@@ -102,10 +102,11 @@ bits must be zero. The writer compresses chunks of at least 512 bytes (level 9)
 when that saves more than 1/16 of their size; the reader rejects frames without
 a content size, frames not exactly `length` bytes long, and content beyond the
 allocation or file budget.
-The layouts are: metadata (ID 1) version `6`, nodes (ID 2) `1`, meshes (ID 3) `6`, materials (ID 4) `3`,
+The layouts are: metadata (ID 1) version `6`, nodes (ID 2) `1`, meshes (ID 3) `6`, materials (ID 4) `4`,
 textures (ID 5) `4`, animation (ID 6) `4`, instances (ID 7) `1`, lights (ID 8) `2` and cameras (ID 9) `1`.
 No other version is decoded, except lights version `1`, which lacks the radius suffix below and decodes
-point lights. IDs must occur in increasing order from 1 through 9.
+point lights, and materials version `3`, which lacks the layers suffix below and decodes materials
+without layers. IDs must occur in increasing order from 1 through 9.
 Each chunk begins at a 16-byte aligned offset and must not overlap earlier data. Padding written between chunks is zero.
 CRC-32 uses reflected polynomial `0xedb88320`, initial state `0xffffffff` and final complement, computed eight bytes per step. It detects corruption; it is not authentication.
 The decoder rejects unknown IDs/versions, missing chunks, duplicate/reordered entries, invalid ranges, checksum failures and trailing chunk/file bytes.
@@ -115,7 +116,7 @@ The decoder rejects unknown IDs/versions, missing chunks, duplicate/reordered en
 | 1 | Name, global origin, source light direction/contrast/brightness, source digest, skeleton dependency digest, source role, texture migration state, source motion ranges, authored bounds, authored reference point, skeleton composition references, external SMB path and bone-name palette |
 | 2 | Node array: names, parent indices, local/inverse-bind transforms and joint markers |
 | 3 | Mesh array: separate position/normal/tangent/color/UV streams, indices, material primitives, variable-length skin influences, authored Priston lighting vectors and collision-plane normals |
-| 4 | Material array: model/blend/color/PBR values, Priston flags, texture bindings and animated-texture selection |
+| 4 | Material array: model/blend/color/PBR values, Priston flags, texture bindings and animated-texture selection; then (version 4) an array of material layers, one per material (below) |
 | 5 | Texture references, optional source opacity paths and color spaces |
 | 6 | Animation clips, tracks, pre-roll keys, affine segments and events |
 | 7 | External asset instances and their transforms |
@@ -374,7 +375,13 @@ and `alphaMode`, `normalScale`, `occlusionStrength`, `heightScale` after the Pri
 that texture's UV tile; a positive value requires exactly one `Height` binding on a non-Priston material, and every
 other binding on the height map's UV set except the lightmap must share its offset, scale and rotation. Binding
 semantics are `BaseColor` 0, `Normal` 1, `Roughness` 2, `Metallic` 3, `Height` 4, `Occlusion` 5, `Emissive` 6,
-`Lightmap` 7 and `Layer` 8.
+`Lightmap` 7, `Layer` 8, `Clearcoat` 9, `ClearcoatRoughness` 10, `ClearcoatNormal` 11, `SheenColor` 12,
+`SheenRoughness` 13, `DiffuseTransmission` 14 and `DiffuseTransmissionColor` 15; 9 to 15 only on
+metallic/roughness materials.
+A material layers record is `clearcoat`, `clearcoatRoughness`, `clearcoatNormalScale`, `sheenColor` (vector),
+`sheenRoughness`, `diffuseTransmission`, `diffuseTransmissionColor` (vector) and `subsurface` (vector), binary64
+each; every value but `clearcoatNormalScale` (finite) lies in [0, 1]. Version-3 files decode with the defaults
+(no clearcoat, sheen, transmission or subsurface; white transmission colour; normal scale one).
 Each texture record is `path:string`, `opacityPath:string`, `colorSpace:u32`,
 `encodedImage:array<u8>`, `alphaCoverage:u8`, `sourcePath:string`,
 `sourceOpacityPath:string`. GLB ReadOnly/import-without-migration retains

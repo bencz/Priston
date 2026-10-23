@@ -112,9 +112,33 @@ std::uint16_t FloatToHalf(float value)
     return static_cast<std::uint16_t>(sign | half);
 }
 
+namespace
+{
+// Estevez and Kulla's fitted shadowing of the Charlie sheen distribution
+// (as the glTF sample viewer evaluates it), at alpha = roughness^2.
+float SheenLambdaHelper(float x, float alpha)
+{
+    const float t = (1.0f - alpha) * (1.0f - alpha);
+    const auto mix = [t](float a, float b) { return a + (b - a) * t; };
+    return mix(21.5473f, 25.3245f) / (1.0f + mix(3.82987f, 3.32435f) * std::pow(x, mix(0.19823f, 0.16801f))) +
+        mix(-1.97760f, -1.27393f) * x + mix(-4.32054f, -4.85967f);
+}
+float SheenLambda(float cosine, float alpha)
+{
+    return cosine < 0.5f ? std::exp(SheenLambdaHelper(cosine, alpha)) :
+        std::exp(2.0f * SheenLambdaHelper(0.5f, alpha) - SheenLambdaHelper(1.0f - cosine, alpha));
+}
+}
+
+float SheenVisibility(float nl, float nv, float alpha)
+{
+    if (nl <= 0.0f || nv <= 0.0f) return 0.0f;
+    return std::clamp(1.0f / ((1.0f + SheenLambda(nv, alpha) + SheenLambda(nl, alpha)) * 4.0f * nv * nl), 0.0f, 1.0f);
+}
+
 std::vector<std::uint16_t> BuildEnvironmentBrdf(int size, unsigned samples)
 {
-    std::vector<std::uint16_t> table(static_cast<std::size_t>(std::max(size, 0)) * std::max(size, 0) * 2);
+    std::vector<std::uint16_t> table(static_cast<std::size_t>(std::max(size, 0)) * std::max(size, 0) * 4);
     constexpr float pi = 3.14159265358979323846f;
     for (int row = 0; row < size; ++row)
     {
@@ -145,9 +169,33 @@ std::vector<std::uint16_t> BuildEnvironmentBrdf(int size, unsigned samples)
                 scale += (1.0f - fresnel) * weight;
                 bias += fresnel * weight;
             }
-            const auto index = (static_cast<std::size_t>(row) * size + column) * 2;
+            // Sheen: cosine-weighted light directions, so that each sample
+            // weighs pi * D * V.
+            const float sheenAlpha = std::max(alpha, 1e-3f);
+            double sheen = 0.0;
+            for (unsigned sample = 0; sample < samples; ++sample)
+            {
+                const float u = (sample + 0.5f) / samples, w = RadicalInverse(sample);
+                const float phi = 2.0f * pi * u;
+                const float sinLight = std::sqrt(w);
+                const Vector light{sinLight * std::cos(phi), sinLight * std::sin(phi), std::sqrt(1.0f - w)};
+                const float nl = light.z;
+                if (nl <= 0.0f) continue;
+                Vector half{view.x + light.x, view.y + light.y, view.z + light.z};
+                const float length = std::sqrt(Dot(half, half));
+                if (length <= 1e-6f) continue;
+                const float nh = half.z / length;
+                const float sinHalf = std::sqrt(std::max(0.0f, 1.0f - nh * nh));
+                const float distribution = (2.0f + 1.0f / sheenAlpha) * std::pow(sinHalf, 1.0f / sheenAlpha) / (2.0f * pi);
+                sheen += pi * distribution * SheenVisibility(nl, nv, sheenAlpha);
+            }
+            const auto index = (static_cast<std::size_t>(row) * size + column) * 4;
             table[index] = FloatToHalf(static_cast<float>(scale / samples));
             table[index + 1] = FloatToHalf(static_cast<float>(bias / samples));
+            // The fitted visibility gains energy at grazing angles below a
+            // roughness of about 0.15; the lobe reflects at most what reaches it.
+            table[index + 2] = FloatToHalf(static_cast<float>(std::min(sheen / samples, 1.0)));
+            table[index + 3] = FloatToHalf(1.0f);
         }
     }
     return table;

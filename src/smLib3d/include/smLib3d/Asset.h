@@ -37,7 +37,17 @@ enum class TextureSemantic : std::uint32_t
 	Occlusion,
 	Emissive,
 	Lightmap,
-	Layer
+	Layer,
+	// Physically based layers (MaterialLayers): clearcoat intensity (R) and
+	// roughness (G), the coat's normal map, sheen colour (RGB) and roughness
+	// (A), diffuse transmission (A) and its colour (RGB).
+	Clearcoat,
+	ClearcoatRoughness,
+	ClearcoatNormal,
+	SheenColor,
+	SheenRoughness,
+	DiffuseTransmission,
+	DiffuseTransmissionColor
 };
 
 enum class ColorSpace : std::uint32_t
@@ -130,6 +140,24 @@ enum RenderFlags : std::uint32_t
 	RenderHidden = 0x00400
 };
 
+// Layers of a physically based material: a clearcoat (glTF
+// KHR_materials_clearcoat), a sheen (KHR_materials_sheen), diffuse
+// transmission through a thin surface (KHR_materials_diffuse_transmission)
+// and subsurface scattering, the light each channel carries around the
+// shading terminator (zero: none). The textures of the same names multiply
+// the factors.
+struct MaterialLayers
+{
+	double clearcoat = 0;
+	double clearcoatRoughness = 0;
+	double clearcoatNormalScale = 1;
+	Vec3 sheenColor;
+	double sheenRoughness = 0;
+	double diffuseTransmission = 0;
+	Vec3 diffuseTransmissionColor = {1, 1, 1};
+	Vec3 subsurface;
+};
+
 struct Material
 {
 	std::string name;
@@ -160,6 +188,7 @@ struct Material
 	double occlusionStrength = 1;
 	// Parallax depth of the Height binding, as a fraction of its texture's UV tile.
 	double heightScale = 0;
+	MaterialLayers layers;
 };
 
 struct Influence

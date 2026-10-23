@@ -23,9 +23,14 @@ void BuildCubeFaceViewProjection(const float eye[3], unsigned face, float farPla
 void CubeFaceDirection(unsigned face, float s, float t, float direction[3]);
 
 // Split-sum environment BRDF for the renderer's GGX and height-correlated Smith
-// visibility: (scale, bias) applied to F0, indexed by N.V (x) and perceptual
-// roughness (y) at texel centres. Row-major RG pairs of IEEE half floats.
+// visibility: (scale, bias) applied to F0, and the directional albedo of the
+// sheen lobe (Estevez and Kulla's Charlie distribution and fitted visibility,
+// white sheen colour), indexed by N.V (x) and
+// perceptual roughness (y) at texel centres. Row-major RGBA quadruples of IEEE
+// half floats (alpha one).
 std::vector<std::uint16_t> BuildEnvironmentBrdf(int size, unsigned samples = 512);
+// The sheen lobe's visibility (pbr.glsl PbrSheenVisibility), bounded by one.
+float SheenVisibility(float nl, float nv, float alpha);
 
 std::uint16_t FloatToHalf(float value);
 } // namespace Priston::Render

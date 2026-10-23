@@ -25,11 +25,12 @@ float RenderFloat(double value)
     return static_cast<float>(value);
 }
 
-unsigned MaterialSlot(const smLib3d::Material &material, unsigned binding)
+constexpr unsigned kNoSlot = ~0u;
+
+// The stage each core physically based map always takes.
+unsigned FixedSlot(const smLib3d::Material &material, smLib3d::TextureSemantic semantic)
 {
-    if (material.model == smLib3d::MaterialModel::Priston)
-        return binding;
-    switch (material.textures[binding].semantic)
+    switch (semantic)
     {
     case smLib3d::TextureSemantic::BaseColor: return 0;
     case smLib3d::TextureSemantic::Normal: return 1;
@@ -39,14 +40,54 @@ unsigned MaterialSlot(const smLib3d::Material &material, unsigned binding)
     case smLib3d::TextureSemantic::Emissive: return 5;
     case smLib3d::TextureSemantic::Height: return 6;
     case smLib3d::TextureSemantic::Lightmap: return 7;
-    default: throw smLib3d::Error("Unsupported PBR texture semantic: " + material.name);
+    default:
+        if (semantic < smLib3d::TextureSemantic::Clearcoat)
+            throw smLib3d::Error("Unsupported PBR texture semantic: " + material.name);
+        return kNoSlot;
     }
+}
+
+// Layer maps take the stages their material leaves free, in binding order;
+// stage 0 always stays the base colour's (shadow cutouts and the ray scene
+// read it).
+unsigned MaterialSlot(const smLib3d::Material &material, unsigned binding)
+{
+    if (material.model == smLib3d::MaterialModel::Priston)
+        return binding;
+    const auto fixed = FixedSlot(material, material.textures[binding].semantic);
+    if (fixed != kNoSlot)
+        return fixed;
+    unsigned used = 1;
+    for (const auto &other : material.textures)
+        if (const auto slot = FixedSlot(material, other.semantic); slot != kNoSlot)
+            used |= 1u << slot;
+    for (unsigned index = 0; index < material.textures.size(); ++index)
+    {
+        if (FixedSlot(material, material.textures[index].semantic) != kNoSlot)
+            continue;
+        unsigned slot = 0;
+        while (slot < kMaxMaterialTextureStages && ((used >> slot) & 1u))
+            ++slot;
+        if (slot >= kMaxMaterialTextureStages)
+            throw smLib3d::Error("Material layer maps exceed its free texture stages: " + material.name);
+        used |= 1u << slot;
+        if (index == binding)
+            return slot;
+    }
+    throw smLib3d::Error("Material texture binding out of range: " + material.name);
 }
 
 bool ScalarSemantic(smLib3d::TextureSemantic semantic)
 {
     return semantic == smLib3d::TextureSemantic::Roughness || semantic == smLib3d::TextureSemantic::Metallic ||
-        semantic == smLib3d::TextureSemantic::Occlusion || semantic == smLib3d::TextureSemantic::Height;
+        semantic == smLib3d::TextureSemantic::Occlusion || semantic == smLib3d::TextureSemantic::Height ||
+        semantic == smLib3d::TextureSemantic::Clearcoat || semantic == smLib3d::TextureSemantic::ClearcoatRoughness ||
+        semantic == smLib3d::TextureSemantic::SheenRoughness || semantic == smLib3d::TextureSemantic::DiffuseTransmission;
+}
+
+bool NormalSemantic(smLib3d::TextureSemantic semantic)
+{
+    return semantic == smLib3d::TextureSemantic::Normal || semantic == smLib3d::TextureSemantic::ClearcoatNormal;
 }
 
 MaterialDescriptor Describe(const smLib3d::Material &material, const std::vector<AssetTextureReads> &reads)
@@ -76,6 +117,21 @@ MaterialDescriptor Describe(const smLib3d::Material &material, const std::vector
     result.occlusionStrength = RenderFloat(material.occlusionStrength);
     result.alphaCutoff = RenderFloat(material.alphaCutoff);
     result.alphaMode = static_cast<unsigned>(material.alphaMode);
+    const auto &layers = material.layers;
+    result.clearcoat = RenderFloat(layers.clearcoat);
+    result.clearcoatRoughness = RenderFloat(layers.clearcoatRoughness);
+    result.clearcoatNormalScale = RenderFloat(layers.clearcoatNormalScale);
+    result.sheenColor[0] = RenderFloat(layers.sheenColor.x);
+    result.sheenColor[1] = RenderFloat(layers.sheenColor.y);
+    result.sheenColor[2] = RenderFloat(layers.sheenColor.z);
+    result.sheenRoughness = RenderFloat(layers.sheenRoughness);
+    result.diffuseTransmission = RenderFloat(layers.diffuseTransmission);
+    result.diffuseTransmissionColor[0] = RenderFloat(layers.diffuseTransmissionColor.x);
+    result.diffuseTransmissionColor[1] = RenderFloat(layers.diffuseTransmissionColor.y);
+    result.diffuseTransmissionColor[2] = RenderFloat(layers.diffuseTransmissionColor.z);
+    result.subsurface[0] = RenderFloat(layers.subsurface.x);
+    result.subsurface[1] = RenderFloat(layers.subsurface.y);
+    result.subsurface[2] = RenderFloat(layers.subsurface.z);
     if (result.shadingModel != ShadingModel::Priston && material.alphaMode == smLib3d::AlphaMode::Source)
         result.alphaMode = static_cast<unsigned>(material.blend == smLib3d::BlendMode::Alpha ?
             smLib3d::AlphaMode::Blend : material.opacityMap ? smLib3d::AlphaMode::Mask : smLib3d::AlphaMode::Opaque);
@@ -111,6 +167,14 @@ MaterialDescriptor Describe(const smLib3d::Material &material, const std::vector
         result.textureSemantic[stage] = static_cast<unsigned>(binding.semantic);
         result.textureUsage[stage] = ResolveAssetTextureUsage(material, binding.semantic, binding.channel, binding.texture, reads);
         result.textureChannel[stage] = IsScalarUsage(result.textureUsage[stage]) ? 0u : binding.channel;
+        if (binding.semantic >= smLib3d::TextureSemantic::Clearcoat && result.shadingModel != ShadingModel::Priston)
+        {
+            auto &layerStage = result.layerStages[static_cast<unsigned>(binding.semantic) -
+                static_cast<unsigned>(smLib3d::TextureSemantic::Clearcoat)];
+            if (layerStage >= 0)
+                throw smLib3d::Error("Duplicate material texture semantic: " + material.name);
+            layerStage = static_cast<int>(stage);
+        }
         auto address = [](std::uint32_t code) {
             switch (code)
             {
@@ -145,10 +209,14 @@ MaterialDescriptor Describe(const smLib3d::Material &material, const std::vector
     {
         result.heightScale = RenderFloat(material.heightScale);
         const auto uvSet = material.textures[static_cast<std::size_t>(result.textureBindingIndex[6])].uvSet;
-        for (unsigned stage = 0; stage < 7; ++stage)
-            if (result.textureBindingIndex[stage] >= 0 &&
-                material.textures[static_cast<std::size_t>(result.textureBindingIndex[stage])].uvSet == uvSet)
+        for (unsigned stage = 0; stage < kMaxMaterialTextureStages; ++stage)
+        {
+            if (result.textureBindingIndex[stage] < 0)
+                continue;
+            const auto &binding = material.textures[static_cast<std::size_t>(result.textureBindingIndex[stage])];
+            if (binding.semantic != smLib3d::TextureSemantic::Lightmap && binding.uvSet == uvSet)
                 result.parallaxStages |= 1u << stage;
+        }
     }
     return result;
 }
@@ -162,7 +230,7 @@ std::vector<AssetTextureReads> ClassifyAssetTextureReads(const smLib3d::Asset &a
         if (material.model == smLib3d::MaterialModel::Priston) continue;
         for (const auto &binding : material.textures)
         {
-            if (binding.texture >= reads.size() || binding.semantic == smLib3d::TextureSemantic::Normal) continue;
+            if (binding.texture >= reads.size() || NormalSemantic(binding.semantic)) continue;
             if (ScalarSemantic(binding.semantic) && binding.channel < 4)
                 reads[binding.texture].scalarChannels |= static_cast<std::uint8_t>(1u << binding.channel);
             else
@@ -178,7 +246,7 @@ AssetTextureUsage ResolveAssetTextureUsage(const smLib3d::Material &material, sm
     std::uint32_t channel, smLib3d::Index texture, const std::vector<AssetTextureReads> &reads)
 {
     if (material.model == smLib3d::MaterialModel::Priston) return AssetTextureUsage::PristonColor;
-    if (semantic == smLib3d::TextureSemantic::Normal) return AssetTextureUsage::Normal;
+    if (NormalSemantic(semantic)) return AssetTextureUsage::Normal;
     if (!ScalarSemantic(semantic) || channel >= 4 || texture >= reads.size()) return AssetTextureUsage::Source;
     const auto &read = reads[texture];
     if (read.other || read.scalarChannels != (1u << channel)) return AssetTextureUsage::Source;

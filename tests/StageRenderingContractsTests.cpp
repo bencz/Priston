@@ -176,6 +176,7 @@ struct GlbStage
     std::string lampExtras = R"({"priston_lamp_night":true,"priston_lamp_flare":true})";
     std::string groundNodeExtras = R"({"blender_note":"kept"})";
     std::string groundNodeTransform;
+    std::string extensionsUsed = R"("KHR_lights_punctual")";
     bool textured = false;
 
     std::vector<std::uint8_t> Bytes() const
@@ -231,7 +232,7 @@ struct GlbStage
             R"({"name":"lamp","translation":[100,50,-30],"extensions":{"KHR_lights_punctual":{"light":0}},"extras":)" + lampExtras + "}";
         std::string materialList;
         for (std::size_t i = 0; i < materials.size(); ++i) materialList += (i ? "," : "") + materials[i];
-        std::string json = R"({"asset":{"version":"2.0"},"extensionsUsed":["KHR_lights_punctual"],)"
+        std::string json = R"({"asset":{"version":"2.0"},"extensionsUsed":[)" + extensionsUsed + "],"
             R"("extensions":{"KHR_lights_punctual":{"lights":[)" + light + "]}},"
             R"("scene":0,"scenes":[{"nodes":[)" + roots + lamps + "]}],"
             R"("nodes":[)" + nodes + "],\"meshes\":[" + meshes + "],\"materials\":[" + materialList + "]," + images +
@@ -423,7 +424,71 @@ void GlbStageSemantics()
     Require(ground != reimported.materials.end() && std::abs(ground->heightScale - 0.05) < 1e-8 &&
         ground->textures.back().semantic == smLib3d::TextureSemantic::Height && ground->textures.back().channel == 2 &&
         ground->textures.back().uvSet == 1, "GLB export did not write back the height map, its channel or its depth");
-    std::cout << "GLB stages: typed surface extras, lamps, lightmaps and height maps verified\n";
+
+    // Material layers: clearcoat, sheen and diffuse transmission with their
+    // maps and channels, and subsurface scattering from the extras; they
+    // survive GLB export and the binary codec.
+    variant = stage;
+    variant.textured = true;
+    variant.extensionsUsed = R"("KHR_lights_punctual","KHR_materials_clearcoat","KHR_materials_sheen",)"
+        R"("KHR_materials_diffuse_transmission")";
+    variant.materials[0] = R"({"name":"ground","pbrMetallicRoughness":{"baseColorTexture":{"index":0}},"extensions":{)"
+        R"("KHR_materials_clearcoat":{"clearcoatFactor":0.8,"clearcoatRoughnessFactor":0.1,"clearcoatTexture":{"index":0},)"
+        R"("clearcoatNormalTexture":{"index":0,"scale":0.5}},)"
+        R"("KHR_materials_sheen":{"sheenColorFactor":[0.5,0.2,0.1],"sheenRoughnessFactor":0.6,)"
+        R"("sheenRoughnessTexture":{"index":0}},)"
+        R"("KHR_materials_diffuse_transmission":{"diffuseTransmissionFactor":0.3,)"
+        R"("diffuseTransmissionColorFactor":[1,0.5,0.25],"diffuseTransmissionColorTexture":{"index":0}}},)"
+        R"("extras":{"priston_subsurface":[0.4,0.15,0.1]}})";
+    const auto checkLayers = [](const smLib3d::Asset &asset, const char *message) {
+        const auto ground = std::find_if(asset.materials.begin(), asset.materials.end(),
+            [](const smLib3d::Material &material) { return material.name == "ground"; });
+        Require(ground != asset.materials.end(), message);
+        const auto &layers = ground->layers;
+        const auto same = [](double a, double b) { return std::abs(a - b) < 1e-6; };
+        Require(same(layers.clearcoat, 0.8) && same(layers.clearcoatRoughness, 0.1) &&
+            same(layers.clearcoatNormalScale, 0.5) && same(layers.sheenColor.x, 0.5) && same(layers.sheenColor.z, 0.1) &&
+            same(layers.sheenRoughness, 0.6) && same(layers.diffuseTransmission, 0.3) &&
+            same(layers.diffuseTransmissionColor.y, 0.5) && same(layers.subsurface.x, 0.4) &&
+            same(layers.subsurface.z, 0.1), message);
+        const auto find = [&](smLib3d::TextureSemantic semantic) {
+            return std::find_if(ground->textures.begin(), ground->textures.end(),
+                [&](const smLib3d::TextureBinding &binding) { return binding.semantic == semantic; });
+        };
+        const auto coat = find(smLib3d::TextureSemantic::Clearcoat);
+        const auto coatNormal = find(smLib3d::TextureSemantic::ClearcoatNormal);
+        const auto sheen = find(smLib3d::TextureSemantic::SheenRoughness);
+        const auto color = find(smLib3d::TextureSemantic::DiffuseTransmissionColor);
+        Require(coat != ground->textures.end() && coat->channel == 0 && coatNormal != ground->textures.end() &&
+            sheen != ground->textures.end() && sheen->channel == 3 && color != ground->textures.end() &&
+            asset.textures[color->texture].colorSpace == smLib3d::ColorSpace::Srgb &&
+            asset.textures[sheen->texture].colorSpace == smLib3d::ColorSpace::Linear, message);
+    };
+    const auto layered = smLib3d::ImportGlb(variant.Bytes(), {}, smLib3d::ImportRole::Stage);
+    checkLayers(layered, "GLB material layers were not imported with their maps and channels");
+    const auto layeredModel = std::make_shared<const smLib3d::Model>(layered);
+    checkLayers(smLib3d::ImportGlb(smLib3d::ExportGlb(layeredModel).bytes, {}, smLib3d::ImportRole::Stage),
+        "GLB export did not write back the material layers");
+    checkLayers(smLib3d::Decode(smLib3d::Encode(layered)), "The binary codec lost the material layers");
+    // Layer maps take the stages the core maps leave free.
+    Priston::Render::StageMesh layeredMesh;
+    Require(layeredMesh.BuildFromAsset(layeredModel, {}), "The layered stage mesh failed");
+    const auto batch = std::find_if(layeredMesh.Batches().begin(), layeredMesh.Batches().end(),
+        [](const Priston::Render::MeshBatch &candidate) { return candidate.descriptor.clearcoat > 0.0f; });
+    Require(batch != layeredMesh.Batches().end() && batch->descriptor.layerStages[0] == 1 &&
+        batch->descriptor.layerStages[2] == 2 && batch->descriptor.layerStages[4] == 3 &&
+        batch->descriptor.layerStages[6] == 4 && batch->descriptor.layerStages[1] == -1 &&
+        batch->descriptor.subsurface[0] == 0.4f, "Layer maps did not take the free stages in binding order");
+    auto unlit = variant;
+    unlit.extensionsUsed += R"(,"KHR_materials_unlit")";
+    unlit.materials[0] = R"({"name":"ground","extensions":{"KHR_materials_unlit":{},)"
+        R"("KHR_materials_clearcoat":{"clearcoatFactor":1}}})";
+    RequireRejected(unlit, "is unlit and has clearcoat, sheen or diffuse transmission");
+    variant.materials[0] = R"({"name":"ground","extras":{"priston_subsurface":[0.4,0.1]}})";
+    RequireRejected(variant, "priston_subsurface must be an array of numbers in groups of 3");
+    variant.materials[0] = R"({"name":"ground","extensions":{"KHR_materials_sheen":{"sheenColorFactor":[2,0,0]}}})";
+    RequireRejected(variant, "Invalid material layer parameters");
+    std::cout << "GLB stages: typed surface extras, lamps, lightmaps, height maps and material layers verified\n";
 }
 
 void AuthoredModelLighting()

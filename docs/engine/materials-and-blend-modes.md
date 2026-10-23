@@ -186,6 +186,40 @@ except on world surfaces, which take classic display-referred authored light;
 see [unlit world surfaces](lighting-and-shadows.md#unlit-world-surfaces).
 GLB materials select collision, water, ice, draw order and hidden walls through
 typed `extras`; see the [GLB authoring guide](glb-authoring.md).
+
+Layers (`smLib3d::MaterialLayers`, glTF clearcoat, sheen and diffuse
+transmission, `priston_subsurface`) shade on top of that base in `ShadePbr`,
+each factor times its optional map (`PbrLayerScalar`, `PbrLayerColor`), as in
+Filament and the glTF specifications:
+
+- **Clearcoat:** a second GGX/Smith lobe (`PbrLayerLight`) with a dielectric's
+  Fresnel (F0 = 0.04) on the coat's normal: the geometric shading normal, or
+  the coat's own normal map through the cotangent frame of its coordinates
+  (`PbrCoatNormal`); its roughness is clamped and specular-antialiased like
+  the base's. Its ambient reflection reads the probes along the reflection
+  about the coat's normal at its roughness (`PbrRadiance`) through the
+  split-sum table at F0 = 0.04.
+- **Sheen:** Estevez and Kulla's Charlie distribution and fitted
+  visibility (bounded by one, as the glTF sample viewer evaluates it), times the sheen colour, for direct lights; the
+  ambient takes the probes' radiance at the sheen roughness times the lobe's
+  directional albedo, the environment BRDF table's blue channel (integrated
+  on the CPU at load). The fitted visibility gains energy at grazing angles below a sheen
+  roughness of about 0.15; the table limits the albedo to one.
+- **Base below the layers:** every base term (ambient and direct) is scaled by
+  `(1 - clearcoat * F_coat(N_coat.V)) * (1 - max(sheenColor) * E_sheen(N.V))`,
+  so the layers add no energy.
+- **Diffuse transmission:** the diffuse lobe (`PbrDiffuseLight`) reflects
+  `1 - t` of the light on the lit side and passes `t` times the transmission
+  colour from behind (Lambert on `-N.L`); the ambient diffuse likewise takes
+  `t` of the irradiance along `-N` (`PbrIrradiance`). Metals transmit nothing.
+- **Subsurface:** the diffuse incidence wraps per channel past the terminator,
+  `saturate((N.L + w) / (1 + w)^2)` with `w` the subsurface colour (Green's
+  energy-conserving wrap), so skin reddens where light turns away.
+
+Layer maps take the texture stages the core maps leave free, in binding
+order, never stage 0 (`MaterialSlot`); `materialLayerStages` carries each
+map's stage and channel and the mask of their stages, which the core maps
+skip (`PbrCoreStage`).
 On world surfaces `base` takes the authored light and night offset in display
 terms first ([details](lighting-and-shadows.md#unlit-world-surfaces)). No path
 has screen-space or planar reflections. The result is encoded once to sRGB,

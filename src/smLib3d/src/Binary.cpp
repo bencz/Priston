@@ -22,13 +22,16 @@ constexpr std::uint64_t HeaderSize = 64;
 constexpr std::uint64_t DirectoryEntrySize = 32;
 constexpr std::uint32_t ChunkCount = 9;
 // The only layout of each chunk (by ID) this codec reads and writes.
-constexpr std::uint32_t ChunkVersions[ChunkCount] = {6, 1, 6, 3, 4, 4, 1, 2, 1};
+constexpr std::uint32_t ChunkVersions[ChunkCount] = {6, 1, 6, 4, 4, 4, 1, 2, 1};
 // Lights version 1 predates the source radii suffix; it still decodes, with
-// point lights.
+// point lights. Materials version 3 predates the layers suffix; it still
+// decodes, without layers.
 constexpr std::uint32_t LightsChunk = 8, LightsRadiusVersion = 2;
+constexpr std::uint32_t MaterialsChunk = 4, MaterialsLayersVersion = 4;
 bool AcceptedChunkVersion(std::uint64_t id, std::uint64_t version)
 {
-	return version == ChunkVersions[id - 1] || (id == LightsChunk && version == 1);
+	return version == ChunkVersions[id - 1] || (id == LightsChunk && version == 1) ||
+		(id == MaterialsChunk && version == 3);
 }
 constexpr std::size_t MatrixExtraIndices[] = {3, 7, 11, 12, 13, 14, 15};
 
@@ -1025,6 +1028,12 @@ std::vector<std::uint8_t> Encode(const Asset &asset, const Limits &limits)
 			for (const auto &light : asset.lights) radii.push_back(light.radius);
 			chunk(radii);
 		}
+		if (id == MaterialsChunk)
+		{
+			std::vector<MaterialLayers> layers;
+			for (const auto &material : asset.materials) layers.push_back(material.layers);
+			chunk(layers);
+		}
 		auto stored = std::move(chunk.bytes);
 		std::uint32_t flags = 0;
 		if (stored.size() >= CompressionThreshold)
@@ -1163,6 +1172,19 @@ detail::BinaryAsset detail::DecodeBinary(const std::vector<std::uint8_t> &bytes,
 					throw Error("Version-2 light radius is invalid");
 				}
 				asset.lights[i].radius = radii[i];
+			}
+		}
+		if (id == MaterialsChunk && version >= MaterialsLayersVersion)
+		{
+			std::vector<MaterialLayers> layers;
+			chunk(layers);
+			if (layers.size() != asset.materials.size())
+			{
+				throw Error("Version-2 material layers differ from the materials");
+			}
+			for (std::size_t i = 0; i < layers.size(); ++i)
+			{
+				asset.materials[i].layers = layers[i];
 			}
 		}
 		if (chunk.Remaining() != 0)

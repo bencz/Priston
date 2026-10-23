@@ -310,8 +310,21 @@ namespace Render
 		// Lamp shadow casters: xyz the lamp's world position, w the reach
 		// within which small pieces are its fixture (zero outside that pass).
 		float casterLight[4] = {};
+		// Physically based layers: x clearcoat, y its roughness, z its normal
+		// map's scale, w sheen roughness.
+		float materialCoat[4] = {};
+		// rgb sheen colour, w diffuse transmission.
+		float materialSheen[4] = {};
+		// rgb diffuse transmission colour.
+		float materialTransmission[4] = {};
+		// rgb subsurface scattering around the terminator.
+		float materialSubsurface[4] = {};
+		// Stage plus eight times the channel of each layer map
+		// (MaterialDescriptor::layerStages order), -1 for none; the last
+		// element is the mask of the stages they take.
+		float materialLayerStages[2][4] = {};
 	};
-	static_assert(sizeof(StageShaderConstants) == 1824,
+	static_assert(sizeof(StageShaderConstants) == 1920,
 		"Stage shader constant layout must remain 16-byte packed");
 	static_assert(offsetof(StageShaderConstants, shadowReceiverOrigin) == 148 &&
 		offsetof(StageShaderConstants, textureStages) == 160 &&

@@ -7,6 +7,9 @@ namespace Priston
 namespace Render
 {
 	constexpr unsigned int kMaxMaterialTextureStages = 8;
+	// Clearcoat, its roughness and normal, sheen colour and roughness, diffuse
+	// transmission and its colour.
+	constexpr unsigned int kMaterialLayerMaps = 7;
 
 	// Backend-neutral material state consumed by the modern renderer. Legacy
 	// smMATERIAL values are translated once while a mesh is built; the renderer
@@ -177,6 +180,14 @@ namespace Render
 		TextureSampling textureSampling[kMaxMaterialTextureStages];
 		// Classic displacement script: kDisplacementWind* or kDisplacementWater.
 		unsigned int displacement = 0;
+		// Physically based layers (smLib3d::MaterialLayers).
+		float clearcoat = 0, clearcoatRoughness = 0, clearcoatNormalScale = 1;
+		float sheenColor[3] = {}, sheenRoughness = 0;
+		float diffuseTransmission = 0, diffuseTransmissionColor[3] = {1, 1, 1};
+		float subsurface[3] = {};
+		// The stage holding each layer map, in smLib3d::TextureSemantic order
+		// from Clearcoat; -1 for none.
+		int layerStages[kMaterialLayerMaps] = {-1, -1, -1, -1, -1, -1, -1};
 	};
 
 }

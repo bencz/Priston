@@ -355,6 +355,9 @@ public:
 		if (!animations_.empty()) body += ",\"animations\":[" + Writer::Join(animations_) + "]";
 		std::vector<std::string> extensions;
 		if (unlit_) extensions.push_back("\"KHR_materials_unlit\"");
+		if (clearcoat_) extensions.push_back("\"KHR_materials_clearcoat\"");
+		if (sheen_) extensions.push_back("\"KHR_materials_sheen\"");
+		if (transmission_) extensions.push_back("\"KHR_materials_diffuse_transmission\"");
 		if (transformed_) extensions.push_back("\"KHR_texture_transform\"");
 		if (!lights_.empty())
 		{
@@ -572,6 +575,8 @@ private:
 			std::string text = "{\"name\":" + writer_.Quote(material.name);
 			const TextureBinding *base = nullptr, *normal = nullptr, *occlusion = nullptr, *emissive = nullptr, *roughness = nullptr, *lightmap = nullptr,
 				*height = nullptr;
+			const TextureBinding *coat = nullptr, *coatRoughness = nullptr, *coatNormal = nullptr, *sheenColor = nullptr,
+				*sheenRoughness = nullptr, *transmission = nullptr, *transmissionColor = nullptr;
 			std::vector<std::string> sources;
 			for (const auto &binding : material.textures)
 			{
@@ -587,6 +592,13 @@ private:
 				case TextureSemantic::Roughness: case TextureSemantic::Metallic: roughness = &binding; break;
 				case TextureSemantic::Lightmap: lightmap = &binding; break;
 				case TextureSemantic::Height: if (material.heightScale > 0) height = &binding; break;
+				case TextureSemantic::Clearcoat: coat = &binding; break;
+				case TextureSemantic::ClearcoatRoughness: coatRoughness = &binding; break;
+				case TextureSemantic::ClearcoatNormal: coatNormal = &binding; break;
+				case TextureSemantic::SheenColor: sheenColor = &binding; break;
+				case TextureSemantic::SheenRoughness: sheenRoughness = &binding; break;
+				case TextureSemantic::DiffuseTransmission: transmission = &binding; break;
+				case TextureSemantic::DiffuseTransmissionColor: transmissionColor = &binding; break;
 				default: break;
 				}
 			}
@@ -638,11 +650,16 @@ private:
 			blended_[index] = blended;
 			if (material.doubleSided) text += ",\"doubleSided\":true";
 			const bool unlit = material.model == MaterialModel::Unlit || (classic && stage);
+			std::vector<std::string> extensions;
 			if (unlit)
 			{
 				unlit_ = true;
-				text += ",\"extensions\":{\"KHR_materials_unlit\":{}}";
+				extensions.push_back("\"KHR_materials_unlit\":{}");
 			}
+			else if (!classic)
+				Layers(material, coat, coatRoughness, coatNormal, sheenColor, sheenRoughness, transmission,
+					transmissionColor, extensions);
+			if (!extensions.empty()) text += ",\"extensions\":{" + Writer::Join(extensions) + "}";
 			// The importer reads height through the base color's coordinates.
 			if (height && base && height->uvSet != base->uvSet)
 				throw Error("Material '" + material.name + "' reads its height map through another UV set than its base color");
@@ -656,9 +673,49 @@ private:
 		}
 	}
 
+	// The extensions of a material's layers, and their maps.
+	void Layers(const Material &material, const TextureBinding *coat, const TextureBinding *coatRoughness,
+		const TextureBinding *coatNormal, const TextureBinding *sheenColor, const TextureBinding *sheenRoughness,
+		const TextureBinding *transmission, const TextureBinding *transmissionColor, std::vector<std::string> &extensions)
+	{
+		const auto &layers = material.layers;
+		const auto map = [&](const char *name, const TextureBinding *binding, const char *extra = "") {
+			if (!binding) return std::string();
+			const auto info = TextureInfo(*binding, extra);
+			return info.empty() ? std::string() : ",\"" + std::string(name) + "\":" + info;
+		};
+		if (layers.clearcoat > 0 || coat)
+		{
+			clearcoat_ = true;
+			extensions.push_back("\"KHR_materials_clearcoat\":{\"clearcoatFactor\":" + Float(layers.clearcoat) +
+				",\"clearcoatRoughnessFactor\":" + Float(layers.clearcoatRoughness) + map("clearcoatTexture", coat) +
+				map("clearcoatRoughnessTexture", coatRoughness) +
+				map("clearcoatNormalTexture", coatNormal, (",\"scale\":" + Float(layers.clearcoatNormalScale)).c_str()) + "}");
+		}
+		const auto &sheen = layers.sheenColor;
+		if (sheen.x > 0 || sheen.y > 0 || sheen.z > 0 || sheenColor)
+		{
+			sheen_ = true;
+			extensions.push_back("\"KHR_materials_sheen\":{\"sheenColorFactor\":" + Array({sheen.x, sheen.y, sheen.z}) +
+				",\"sheenRoughnessFactor\":" + Float(layers.sheenRoughness) + map("sheenColorTexture", sheenColor) +
+				map("sheenRoughnessTexture", sheenRoughness) + "}");
+		}
+		if (layers.diffuseTransmission > 0 || transmission)
+		{
+			const auto &color = layers.diffuseTransmissionColor;
+			transmission_ = true;
+			extensions.push_back("\"KHR_materials_diffuse_transmission\":{\"diffuseTransmissionFactor\":" +
+				Float(layers.diffuseTransmission) + ",\"diffuseTransmissionColorFactor\":" + Array({color.x, color.y, color.z}) +
+				map("diffuseTransmissionTexture", transmission) + map("diffuseTransmissionColorTexture", transmissionColor) + "}");
+		}
+	}
+
 	std::string Semantics(const Material &material, const TextureBinding *lightmap, const TextureBinding *height, bool stage)
 	{
 		std::vector<std::string> members;
+		const auto &subsurface = material.layers.subsurface;
+		if (subsurface.x > 0 || subsurface.y > 0 || subsurface.z > 0)
+			members.push_back("\"priston_subsurface\":" + Array({subsurface.x, subsurface.y, subsurface.z}));
 		if (lightmap)
 			if (const auto texture = Image(lightmap->texture))
 				members.push_back("\"priston_lightmap\":" + std::to_string(*texture) + ",\"priston_lightmap_texcoord\":" +
@@ -1185,6 +1242,7 @@ private:
 	std::vector<bool> blended_;
 	std::vector<Index> materialIndex_;
 	bool unlit_ = false;
+	bool clearcoat_ = false, sheen_ = false, transmission_ = false;
 	bool transformed_ = false;
 };
 }

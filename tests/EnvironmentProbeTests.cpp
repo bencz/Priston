@@ -72,7 +72,7 @@ void TestBrdf()
     const int size = 32;
     const auto table = BuildEnvironmentBrdf(size, 256);
     const auto at = [&](int column, int row, int channel) {
-        return HalfToFloat(table[(static_cast<std::size_t>(row) * size + column) * 2 + channel]);
+        return HalfToFloat(table[(static_cast<std::size_t>(row) * size + column) * 4 + channel]);
     };
     Require(at(size - 1, 0, 0) > 0.95f && at(size - 1, 0, 1) < 0.02f,
         "A smooth surface seen head-on does not reflect F0 exactly");
@@ -85,6 +85,14 @@ void TestBrdf()
         }
     Require(at(size - 1, size - 1, 0) < at(size - 1, 0, 0), "Rough reflection does not lose energy");
     Require(at(0, 0, 1) > at(size - 1, 0, 1), "Grazing reflection does not gain Fresnel bias");
+    // The sheen lobe reflects at most what reaches it, more at grazing view
+    // than head-on, and keeps a share at every roughness.
+    for (int row = 0; row < size; ++row)
+        for (int column = 0; column < size; ++column)
+            Require(at(column, row, 2) >= 0.0f && at(column, row, 2) <= 1.02f && at(column, row, 3) == 1.0f,
+                "The sheen albedo creates energy");
+    Require(at(0, size / 2, 2) > at(size - 1, size / 2, 2), "Sheen does not grow toward grazing view");
+    Require(at(size / 2, size - 1, 2) > 0.05f, "Rough sheen reflects nothing");
 }
 } // namespace
 

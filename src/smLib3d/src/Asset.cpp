@@ -308,10 +308,20 @@ void Validate(const Asset &asset, const Limits &limits)
 		Require(material.alphaCutoff >= 0 && material.alphaCutoff <= 1, "Invalid alpha cutoff");
 		Require(material.alphaMode <= AlphaMode::Blend && material.occlusionStrength >= 0 && material.occlusionStrength <= 1, "Invalid PBR material parameters");
 		Require(material.animationTextures.empty() || material.textureFrameSeconds > 0, "Invalid texture animation rate");
+		const auto &layers = material.layers;
+		const auto unit = [](double value) { return std::isfinite(value) && value >= 0 && value <= 1; };
+		const auto color = [&](const Vec3 &value) { return unit(value.x) && unit(value.y) && unit(value.z); };
+		Require(unit(layers.clearcoat) && unit(layers.clearcoatRoughness) && std::isfinite(layers.clearcoatNormalScale) &&
+			color(layers.sheenColor) &&
+			unit(layers.sheenRoughness) && unit(layers.diffuseTransmission) && color(layers.diffuseTransmissionColor) &&
+			color(layers.subsurface), "Invalid material layer parameters");
 		const TextureBinding *height = nullptr;
 		for (const auto &binding : material.textures)
 		{
-			Require(binding.texture < asset.textures.size() && binding.semantic <= TextureSemantic::Layer && binding.channel < 4, "Invalid texture binding");
+			Require(binding.texture < asset.textures.size() && binding.semantic <= TextureSemantic::DiffuseTransmissionColor &&
+				binding.channel < 4, "Invalid texture binding");
+			Require(binding.semantic < TextureSemantic::Clearcoat || material.model == MaterialModel::MetallicRoughness,
+				"Material layer maps require a physically based material");
 			if (binding.semantic == TextureSemantic::Height)
 			{
 				Require(!height, "Material has more than one height map");

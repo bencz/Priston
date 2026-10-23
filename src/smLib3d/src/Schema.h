@@ -89,6 +89,11 @@ template<class A> void Fields(A &a, Material &v)
 	a(v.renderFlags, v.surfaceFlags, v.displacementEffect, v.textures, v.animationTextures, v.textureFrameSeconds);
 	a(v.animationFrame, v.animationMask, v.alphaMode, v.normalScale, v.occlusionStrength, v.heightScale);
 }
+template<class A> void Fields(A &a, MaterialLayers &v)
+{
+	a(v.clearcoat, v.clearcoatRoughness, v.clearcoatNormalScale, v.sheenColor, v.sheenRoughness, v.diffuseTransmission,
+		v.diffuseTransmissionColor, v.subsurface);
+}
 template<class A> void Fields(A &a, Influence &v)
 {
 	a(v.joint, v.weight);

@@ -754,6 +754,79 @@ void Parallax(Fixture &fixture)
     }
     fixture.constants = saved;
 }
+// Layers of a physically based material under one directional light, without
+// ambient: a clearcoat reflects the light head-on (its map scales it), a sheen
+// reflects grazing light, diffuse transmission passes light from behind and
+// subsurface scattering carries its colour past the terminator.
+void MaterialLayers(Fixture &fixture)
+{
+    const auto saved = fixture.constants;
+    std::fill_n(fixture.constants.environmentAmbient, 3, 0.0f);
+    std::fill_n(fixture.constants.environmentSunlight, 3, 1.0f);
+    const auto sun = [&](float x, float y, float z) {
+        const float length = std::sqrt(x * x + y * y + z * z);
+        fixture.constants.environmentToSun[0] = x / length;
+        fixture.constants.environmentToSun[1] = y / length;
+        fixture.constants.environmentToSun[2] = z / length;
+    };
+    auto plain = Triangle();
+    plain.materials[0].model = smLib3d::MaterialModel::MetallicRoughness;
+    plain.materials[0].baseColor = {0.5, 0.5, 0.5, 1};
+    plain.materials[0].roughness = 0.6;
+    const auto draw = [&](const smLib3d::Asset &asset, unsigned channel = 1) { return int(Center(fixture.Draw(asset), channel)); };
+
+    sun(0, 0, -1);
+    auto coated = plain;
+    coated.materials[0].layers.clearcoat = 1;
+    coated.materials[0].layers.clearcoatRoughness = 0.1;
+    const int head = draw(plain), coat = draw(coated);
+    auto masked = coated;
+    AddTexture(masked, smLib3d::TextureSemantic::Clearcoat, {0, 0, 0, 255});
+    const int maskedCoat = draw(masked);
+
+    sun(1, 0, -0.15f);
+    auto sheened = plain;
+    sheened.materials[0].layers.sheenColor = {1, 1, 1};
+    sheened.materials[0].layers.sheenRoughness = 1;
+    const int grazing = draw(plain), sheen = draw(sheened);
+
+    sun(0, 0, 1);
+    auto translucent = plain;
+    translucent.materials[0].layers.diffuseTransmission = 1;
+    translucent.materials[0].layers.diffuseTransmissionColor = {1, 1, 1};
+    const int behind = draw(plain), through = draw(translucent);
+
+    sun(1, 0, 0);
+    auto skin = plain;
+    skin.materials[0].layers.subsurface = {0.6, 0.1, 0.05};
+    const int terminatorRed = draw(skin, 0), terminatorGreen = draw(skin, 1), plainRed = draw(plain, 0);
+    std::printf("Material layers: head-on %d coat %d masked %d; grazing %d sheen %d; behind %d through %d; "
+        "terminator red %d (plain %d) green %d\n", head, coat, maskedCoat, grazing, sheen, behind, through,
+        terminatorRed, plainRed, terminatorGreen);
+    Require(coat > head + 20, "A clearcoat did not reflect the light head-on");
+    Require(std::abs(maskedCoat - head) <= 3, "A zero clearcoat map left the coat");
+    Require(sheen > grazing + 10, "A sheen did not reflect grazing light");
+    Require(behind <= 3 && through > 40, "Diffuse transmission did not pass light from behind");
+    Require(terminatorRed > plainRed + 15 && terminatorRed > terminatorGreen + 15,
+        "Subsurface scattering did not carry its colour past the terminator");
+
+    // Layer maps take free stages (never the base colour's); a material
+    // without one is refused.
+    auto crowded = plain;
+    for (const auto semantic : {smLib3d::TextureSemantic::Normal,
+        smLib3d::TextureSemantic::Roughness, smLib3d::TextureSemantic::Metallic, smLib3d::TextureSemantic::Occlusion,
+        smLib3d::TextureSemantic::Emissive, smLib3d::TextureSemantic::Lightmap, smLib3d::TextureSemantic::Clearcoat,
+        smLib3d::TextureSemantic::SheenColor})
+        AddTexture(crowded, semantic, {255, 255, 255, 255});
+    bool refused = false;
+    try { fixture.Draw(crowded); }
+    catch (const smLib3d::Error &error)
+    {
+        refused = std::string(error.what()).find("exceed its free texture stages") != std::string::npos;
+    }
+    Require(refused, "Layer maps beyond the free stages were accepted");
+    fixture.constants = saved;
+}
 void Materials(Fixture &fixture)
 {
     auto asset = Triangle();
@@ -915,6 +988,7 @@ void Materials(Fixture &fixture)
     const auto dielectric = Center(fixture.Draw(asset));
     Require(std::abs(int(metal) - int(dielectric)) > 15, "Metallic map channel selection was lost");
     Parallax(fixture);
+    MaterialLayers(fixture);
 }
 void MissingPristonTextures(Fixture &fixture)
 {

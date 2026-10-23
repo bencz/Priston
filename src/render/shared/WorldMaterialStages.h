@@ -50,6 +50,24 @@ inline void ConfigureMaterialConstants(const MaterialDescriptor &material, Stage
     constants->materialHeight[0] = material.heightScale;
     constants->materialHeight[1] = static_cast<float>(material.textureChannel[6]);
     constants->materialHeight[2] = static_cast<float>(material.parallaxStages);
+    constants->materialCoat[0] = material.clearcoat;
+    constants->materialCoat[1] = material.clearcoatRoughness;
+    constants->materialCoat[2] = material.clearcoatNormalScale;
+    constants->materialCoat[3] = material.sheenRoughness;
+    std::copy_n(material.sheenColor, 3, constants->materialSheen);
+    constants->materialSheen[3] = material.diffuseTransmission;
+    std::copy_n(material.diffuseTransmissionColor, 3, constants->materialTransmission);
+    std::copy_n(material.subsurface, 3, constants->materialSubsurface);
+    unsigned int layerMask = 0;
+    for(unsigned int map = 0; map < kMaterialLayerMaps; ++map)
+    {
+        const int stage = material.layerStages[map];
+        constants->materialLayerStages[map / 4][map % 4] = stage < 0 ? -1.0f :
+            static_cast<float>(stage + 8 * static_cast<int>(material.textureChannel[stage]));
+        if(stage >= 0)
+            layerMask |= 1u << stage;
+    }
+    constants->materialLayerStages[1][3] = static_cast<float>(layerMask);
 }
 
 template<class Handle>

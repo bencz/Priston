@@ -63,8 +63,9 @@ required. Replace files while the game is closed, or before the field loads.
 - No cameras and no `EXT_mesh_gpu_instancing`; realize instances as meshes.
 - Animated nodes use translation/rotation/scale, never `matrix`.
 - Allowed extensions: `KHR_materials_unlit`, `KHR_texture_transform`,
-  `KHR_materials_emissive_strength`, `KHR_mesh_quantization` and
-  `KHR_lights_punctual` (stages only). Any other entry in `extensionsUsed`
+  `KHR_materials_emissive_strength`, `KHR_materials_clearcoat`,
+  `KHR_materials_sheen`, `KHR_materials_diffuse_transmission`,
+  `KHR_mesh_quantization` and `KHR_lights_punctual` (stages only). Any other entry in `extensionsUsed`
   rejects the file; export without it.
 - Every node is imported and its extras validated; only meshes and lamps of
   nodes reachable from the default scene are drawn.
@@ -153,7 +154,8 @@ Two shading models are available per material:
 | `priston_lightmap` (material extras, texture index) + `priston_lightmap_texcoord` (default 1) | Baked light (unlit) or baked sky visibility (lit) | sRGB; usually its own UV set |
 | `priston_height` (material extras, texture index) + `priston_height_scale` + `priston_height_channel` (default 0) | Parallax relief | Linear; the selected channel, white at the surface |
 
-- At most eight textures per material, each semantic once. Samplers (wrap
+- At most eight textures per material, each semantic once (layer maps below
+  share the budget). Samplers (wrap
   repeat/clamp/mirror, all glTF filters) are honored; mipmaps are generated;
   trilinear textures get 16x anisotropic filtering.
 - Textures are block-compressed on the GPU (BC7 color, BC5 normal, BC4 single
@@ -177,13 +179,35 @@ surface with relief and sheen (stone, wood, metal, wet ground, glass):
   without a map is almost fully diffuse.
 - `roughnessFactor` and `metallicFactor` multiply the maps; keep them at 1
   when maps carry the values. Use metallic 1 only for bare metal.
-- Reflections show the captured sky (the environment probe), not nearby
-  geometry: there are no screen-space or planar reflections.
+- Reflections show the captured sky, the world around the player (the local
+  probe), what the camera sees (screen-space reflections) and, with
+  `RayTracing`, geometry off screen; there are no planar reflections.
 - `COLOR_0` still multiplies albedo and still takes the night offset, so use
   it only for ambient occlusion or tint. The engine computes sun, moon, shadows
   and lamps itself; baking them in as well darkens the surface twice.
 - At night these surfaces darken like classic stages (the offset is applied in
   display terms before lighting), and lamps light them per pixel with shadows.
+
+**Layers.** A metallic/roughness material may add the layers of physically
+based shading (Blender's Principled BSDF exports them):
+
+| Input | Use | Color space / channel |
+|---|---|---|
+| `KHR_materials_clearcoat`: `clearcoatFactor`, `clearcoatRoughnessFactor`, `clearcoatTexture`, `clearcoatRoughnessTexture`, `clearcoatNormalTexture` (+`scale`) | A clear varnish over the surface: lacquered wood, car paint, wet stone, polished leather. It reflects light and sky with its own roughness and normal (the surface's, unbumped, without its own map) and dims what lies below by its Fresnel | Linear; R intensity, G roughness |
+| `KHR_materials_sheen`: `sheenColorFactor`, `sheenRoughnessFactor`, `sheenColorTexture`, `sheenRoughnessTexture` | The soft rim of fibres: velvet, cloth, felt, dust, peach skin; strongest at grazing light and view | sRGB colour; linear A roughness |
+| `KHR_materials_diffuse_transmission`: `diffuseTransmissionFactor`, `diffuseTransmissionColorFactor`, `diffuseTransmissionTexture`, `diffuseTransmissionColorTexture` | Light through thin surfaces: leaves, paper, curtains, lampshades, ears. The share passes the surface from behind in its colour; the rest reflects | Linear A share; sRGB colour |
+| `priston_subsurface` (material extras, `[r, g, b]` in 0..1) | Light scattered under the skin: each channel carries light past the shading terminator (skin about `[0.6, 0.25, 0.15]`, wax, marble, jade) | Linear |
+
+- Layer maps take the texture stages a material's core maps leave free (the
+  base colour's stage stays its own); a material with more layer maps than
+  free stages is refused when it loads. Share images between channels (the
+  clearcoat's R and G, the sheen's colour and roughness) and keep the count
+  low: a character with base colour, normal, ORM and emission has three free
+  stages.
+- They are ignored on unlit materials (rejected on import); metallic surfaces
+  transmit nothing.
+- They follow the time of day, the sun, the moon, the lamps and their shadows
+  like the rest of the material.
 
 **Lightmaps.** glTF has no lightmap slot, so a material names one in its
 extras: `priston_lightmap` is the index of a texture in the glTF `textures`

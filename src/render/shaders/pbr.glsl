@@ -166,6 +166,24 @@ vec3 PbrMultiBounce(float visibility, vec3 albedo)
     vec3 c = 2.7552 * albedo + 0.6903;
     return max(vec3(visibility), ((visibility * a + b) * visibility + c) * visibility);
 }
+// The material's layers at this pixel (ShadePbr): x clearcoat, y its
+// roughness; sheen colour and roughness; diffuse transmission colour (rgb) and
+// share (a).
+vec2 gCoat = vec2(0.0);
+vec3 gSheenColor = vec3(0.0);
+float gSheenRoughness = 0.0;
+vec4 gTransmission = vec4(0.0);
+
+// Diffuse light toward unit ld per unit irradiance times pi: wrapped around
+// the terminator per channel by the subsurface scattering (energy conserving),
+// and through the surface from behind by diffuse transmission.
+vec3 PbrDiffuseLight(vec3 base, vec3 n, vec3 ld)
+{
+    float nl = dot(n, ld);
+    vec3 wrap = uMaterialSubsurface.rgb;
+    vec3 reflected = saturate((vec3(nl) + wrap) / ((1.0 + wrap) * (1.0 + wrap)));
+    return base * reflected * (1.0 - gTransmission.a) + gTransmission.rgb * (gTransmission.a * saturate(-nl));
+}
 // Lambertian diffuse toward unit ld and GGX/Smith/Schlick specular toward unit
 // ls; the specular distribution takes specularAlpha (an area light's widened
 // lobe), the visibility the surface's own alpha.
@@ -188,7 +206,53 @@ vec3 PbrBrdfLobes(vec3 base, float metallic, float roughness, vec3 n, vec3 v, ve
     vec3 specular = distribution * visibility * fresnel * energy * nl;
     float diffuseVh = saturate(dot(v, PbrUnit(v + ld)));
     vec3 diffuseFresnel = f0 + (f90 - f0) * pow(1.0 - diffuseVh, 5.0);
-    return (1.0 - diffuseFresnel) * (1.0 - metallic) * base / 3.14159265359 * saturate(dot(n, ld)) + specular;
+    return (1.0 - diffuseFresnel) * (1.0 - metallic) / 3.14159265359 * PbrDiffuseLight(base, n, ld) + specular;
+}
+// Estevez and Kulla's fitted shadowing of the Charlie sheen distribution
+// (EnvironmentProbe.cpp SheenVisibility), bounded by one.
+float PbrSheenLambdaHelper(float x, float alpha)
+{
+    float t = (1.0 - alpha) * (1.0 - alpha);
+    return mix(21.5473, 25.3245, t) / (1.0 + mix(3.82987, 3.32435, t) * pow(x, mix(0.19823, 0.16801, t))) +
+        mix(-1.97760, -1.27393, t) * x + mix(-4.32054, -4.85967, t);
+}
+float PbrSheenLambda(float cosine, float alpha)
+{
+    return cosine < 0.5 ? exp(PbrSheenLambdaHelper(cosine, alpha)) :
+        exp(2.0 * PbrSheenLambdaHelper(0.5, alpha) - PbrSheenLambdaHelper(1.0 - cosine, alpha));
+}
+float PbrSheenVisibility(float nl, float nv, float alpha)
+{
+    if(nl <= 0.0 || nv <= 0.0) return 0.0;
+    return saturate(1.0 / ((1.0 + PbrSheenLambda(nv, alpha) + PbrSheenLambda(nl, alpha)) * 4.0 * nv * nl));
+}
+// The clearcoat (GGX/Smith with a dielectric's Fresnel, F0 = 0.04, on the
+// coat's normal) and sheen (Estevez and Kulla's Charlie distribution and
+// fitted visibility) lobes toward unit l.
+vec3 PbrLayerLight(vec3 n, vec3 coatNormal, vec3 v, vec3 l)
+{
+    vec3 result = vec3(0.0);
+    vec3 h = PbrUnit(v + l);
+    if(gCoat.x > 0.0)
+    {
+        float nl = saturate(dot(coatNormal, l)), nv = max(dot(coatNormal, v), 0.0001);
+        float nh = saturate(dot(coatNormal, h));
+        float a = gCoat.y * gCoat.y, a2 = a * a;
+        float denominator = nh * nh * (a2 - 1.0) + 1.0;
+        float distribution = a2 / max(3.14159265359 * denominator * denominator, 1e-7);
+        float visibility = 0.5 / max(nv * sqrt(nl * nl * (1.0 - a2) + a2) + nl * sqrt(nv * nv * (1.0 - a2) + a2), 1e-5);
+        float fresnel = 0.04 + 0.96 * pow(1.0 - saturate(dot(v, h)), 5.0);
+        result += vec3(gCoat.x * distribution * visibility * fresnel * nl);
+    }
+    if(max(gSheenColor.r, max(gSheenColor.g, gSheenColor.b)) > 0.0)
+    {
+        float nl = saturate(dot(n, l)), nv = max(dot(n, v), 0.0001);
+        float nh = saturate(dot(n, h));
+        float a = max(gSheenRoughness * gSheenRoughness, 1e-3);
+        float distribution = (2.0 + 1.0 / a) * pow(sqrt(max(1.0 - nh * nh, 0.0)), 1.0 / a) / (2.0 * 3.14159265359);
+        result += gSheenColor * (distribution * PbrSheenVisibility(nl, nv, a) * nl);
+    }
+    return result;
 }
 vec3 PbrBrdf(vec3 base, float metallic, float roughness, vec3 n, vec3 v, vec3 l, vec3 energy)
 {
@@ -213,12 +277,18 @@ vec3 PbrSphereLight(vec3 base, float metallic, float roughness, vec3 n, vec3 v, 
     float widened = saturate(a + radius / (2.0 * max(length(toLight), radius)));
     return PbrBrdfLobes(base, metallic, roughness, n, v, center, PbrUnit(closest), widened, energy);
 }
+// A core map's stage is bound (layer maps take the stages a material leaves
+// free; core maps never read them).
+bool PbrCoreStage(int stage)
+{
+    return uTextureStage[stage].z > 0.5 && ((int(uMaterialLayerStages[1].w + 0.5) >> stage) & 1) == 0;
+}
 // Parallax occlusion: the height map (white at the surface, black at the full
 // depth) is marched along the view ray in its own UV space. Every stage read
 // through the same coordinates takes the resulting shift.
 vec2 PbrParallaxShift(vec3 dx, vec3 dy, vec3 n)
 {
-    if(uMaterialHeight.x <= 0.0 || uTextureStage[6].z <= 0.5) return vec2(0.0);
+    if(uMaterialHeight.x <= 0.0 || !PbrCoreStage(6)) return vec2(0.0);
     vec2 du = dFdx(STAGE_UV_CENTER(6)), dv = ScreenDdy(STAGE_UV_CENTER(6));
     // Fade out once a pixel covers more than 1/64 of the height map's tile.
     float fade = saturate(2.0 - max(length(du), length(dv)) * 64.0);
@@ -255,10 +325,53 @@ vec2 PbrStageShift(uint stage, vec2 shift)
 // Sampler arrays take constant indices only.
 #define PbrStage(stage, shift) textureGrad(uTexture[stage], STAGE_UV(stage) + PbrStageShift(uint(stage), shift), \
     dFdx(STAGE_UV_CENTER(stage)) * TextureGradientScale(), ScreenDdy(STAGE_UV_CENTER(stage)) * TextureGradientScale())
+// A stage the material chose (layer maps take free stages).
+vec4 PbrStageAt(int stage, vec2 shift)
+{
+    switch(stage)
+    {
+    case 0: return PbrStage(0, shift);
+    case 1: return PbrStage(1, shift);
+    case 2: return PbrStage(2, shift);
+    case 3: return PbrStage(3, shift);
+    case 4: return PbrStage(4, shift);
+    case 5: return PbrStage(5, shift);
+    case 6: return PbrStage(6, shift);
+    default: return PbrStage(7, shift);
+    }
+}
+// Screen derivatives of a chosen stage's coordinates.
+void PbrStageUvDerivatives(int stage, out vec2 du, out vec2 dv)
+{
+    switch(stage)
+    {
+    case 0: du = dFdx(STAGE_UV(0)); dv = ScreenDdy(STAGE_UV(0)); break;
+    case 1: du = dFdx(STAGE_UV(1)); dv = ScreenDdy(STAGE_UV(1)); break;
+    case 2: du = dFdx(STAGE_UV(2)); dv = ScreenDdy(STAGE_UV(2)); break;
+    case 3: du = dFdx(STAGE_UV(3)); dv = ScreenDdy(STAGE_UV(3)); break;
+    case 4: du = dFdx(STAGE_UV(4)); dv = ScreenDdy(STAGE_UV(4)); break;
+    case 5: du = dFdx(STAGE_UV(5)); dv = ScreenDdy(STAGE_UV(5)); break;
+    case 6: du = dFdx(STAGE_UV(6)); dv = ScreenDdy(STAGE_UV(6)); break;
+    default: du = dFdx(STAGE_UV(7)); dv = ScreenDdy(STAGE_UV(7)); break;
+    }
+}
+// A layer map's value (encoded: stage plus eight times its channel, -1 for
+// none): the channel, or one without a map.
+float PbrLayerScalar(float encoded, vec2 shift)
+{
+    if(encoded < 0.0) return 1.0;
+    int code = int(encoded + 0.5);
+    return PbrStageAt(code % 8, shift)[code / 8];
+}
+vec3 PbrLayerColor(float encoded, vec2 shift)
+{
+    if(encoded < 0.0) return vec3(1.0);
+    return PbrStageAt(int(encoded + 0.5) % 8, shift).rgb;
+}
 vec3 PbrNormal(vec3 dx, vec3 dy, vec2 shift)
 {
     vec3 n = SurfaceShadingNormal(dx, dy, vShadingNormal);
-    if(uTextureStage[1].z <= 0.5) return n;
+    if(!PbrCoreStage(1)) return n;
     vec3 t = vSpecular - n * dot(n, vSpecular);
     vec3 b;
     if(uMaterialAlpha.w > 0.5 || dot(t, t) < 1e-12 || abs(vColorClipLevel) < 0.5)
@@ -288,6 +401,57 @@ vec3 PbrNormal(vec3 dx, vec3 dy, vec2 shift)
     sampleNormal.xy *= uMaterialParameters.z;
     return PbrUnit(t * sampleNormal.x + b * sampleNormal.y + n * sampleNormal.z);
 }
+// The clearcoat's normal: the surface's (smooth under a base normal map), or
+// its own map through the cotangent frame of that map's coordinates.
+vec3 PbrCoatNormal(vec3 dx, vec3 dy, vec2 shift)
+{
+    vec3 n = SurfaceShadingNormal(dx, dy, vShadingNormal);
+    float encoded = uMaterialLayerStages[0].z;
+    if(encoded < 0.0) return n;
+    int stage = int(encoded + 0.5) % 8;
+    vec2 du, dv;
+    PbrStageUvDerivatives(stage, du, dv);
+    vec3 dyPerp = cross(dy, n), dxPerp = cross(n, dx);
+    vec3 t = dyPerp * du.x + dxPerp * dv.x;
+    vec3 b = dyPerp * du.y + dxPerp * dv.y;
+    float orientation = dot(n, cross(dx, dy)) < 0.0 ? -1.0 : 1.0;
+    float basisScale = inversesqrt(max(max(dot(t, t), dot(b, b)), 1e-20));
+    t *= basisScale * orientation; b *= -basisScale * orientation;
+    if(dot(t, t) + dot(b, b) < 1e-12) return n;
+    vec3 sampleNormal;
+    sampleNormal.xy = PbrStageAt(stage, shift).xy * 2.0 - 1.0;
+    sampleNormal.z = sqrt(max(1.0 - dot(sampleNormal.xy, sampleNormal.xy), 1e-8));
+    sampleNormal.xy *= uMaterialCoat.z;
+    return PbrUnit(t * sampleNormal.x + b * sampleNormal.y + n * sampleNormal.z);
+}
+// Diffuse irradiance along n as PbrAmbient lights a surface.
+vec3 PbrIrradiance(vec3 n, vec3 position)
+{
+    vec4 localDiffuse = LocalReflection(position, n, 1.0);
+    vec3 sky = SkyAmbient(n);
+    if(uEnvironmentProbe.x > 0.5)
+    {
+        vec4 irradiance = textureLod(uEnvironmentIrradiance, n, 0.0);
+        sky = dot(uEnvironmentAmbient.rgb, vec3(0.2126, 0.7152, 0.0722)) / max(irradiance.a, 0.02) * irradiance.rgb;
+    }
+    return mix(sky, localDiffuse.rgb, localDiffuse.a);
+}
+// Specular radiance along r at a roughness as PbrAmbient reflects it, without
+// screen-space reflections.
+vec3 PbrRadiance(vec3 r, float roughness, vec3 position)
+{
+    vec4 local = LocalReflection(position, r, roughness);
+    vec3 sky = SkyAmbient(r);
+    if(uEnvironmentProbe.x > 0.5)
+    {
+        vec4 irradiance = textureLod(uEnvironmentIrradiance, r, 0.0);
+        float scale = dot(uEnvironmentAmbient.rgb, vec3(0.2126, 0.7152, 0.0722)) / max(irradiance.a, 0.02);
+        float specularScale = min(scale, 1.0);
+        sky = textureLod(uEnvironmentSpecular, r, roughness * uEnvironmentProbe.y).rgb * specularScale +
+            irradiance.rgb * (scale - specularScale);
+    }
+    return mix(sky, local.rgb, local.a);
+}
 // Ambient light. With a captured backdrop: its irradiance and GGX-prefiltered
 // reflection through the split-sum BRDF, scaled so that the backdrop's mean
 // luminance equals the time-of-day ambient. Otherwise a uniform ambient.
@@ -310,7 +474,7 @@ vec3 PbrAmbient(vec3 base, float metallic, float roughness, vec3 f0, vec3 n, vec
     float specularOcclusion = clamp(pow(nv + ao, exp2(-16.0 * roughness - 1.0)) - 1.0 + ao, 0.0, 1.0);
     if(uEnvironmentProbe.x < 0.5)
         return mix(SkyAmbient(n), localDiffuse.rgb, localDiffuse.a) * base * (1.0 - metallic) *
-            (1.0 - f0) * visibility +
+            (1.0 - f0) * visibility * (1.0 - gTransmission.a) +
             mix(mix(SkyAmbient(reflect(-v, n)), local.rgb, local.a) * specularOcclusion, reflection.rgb, reflection.a) *
             f0 * (1.0 - 0.5 * roughness) * energy;
     vec4 irradiance = textureLod(uEnvironmentIrradiance, n, 0.0);
@@ -327,7 +491,7 @@ vec3 PbrAmbient(vec3 base, float metallic, float roughness, vec3 f0, vec3 n, vec
     vec3 fresnel = f0 + (f90 - f0) * pow(1.0 - nv, 5.0);
     vec3 radiance = mix(mix(specular, local.rgb, local.a) * specularOcclusion, reflection.rgb, reflection.a);
     return mix(scale * irradiance.rgb, localDiffuse.rgb, localDiffuse.a) * base * (1.0 - metallic) *
-        (1.0 - fresnel) * visibility +
+        (1.0 - fresnel) * visibility * (1.0 - gTransmission.a) +
         radiance * (f0 * brdf.x + f90 * brdf.y) * energy;
 }
 vec4 ShadePbr()
@@ -335,7 +499,7 @@ vec4 ShadePbr()
     vec3 dx = dFdx(vShadowReceiverPosition), dy = ScreenDdy(vShadowReceiverPosition);
     vec2 parallax = PbrParallaxShift(dx, dy, SurfaceShadingNormal(dx, dy, vShadingNormal));
     vec4 albedo = uMaterialBaseColor;
-    if(uTextureStage[0].z > 0.5) albedo *= PbrStage(0, parallax);
+    if(PbrCoreStage(0)) albedo *= PbrStage(0, parallax);
     // The lighting view shades a white albedo.
     if(int(uEnvironmentProbe.z + 0.5) == 4) albedo.rgb = vec3(1.0);
     vec4 base = albedo * saturate(vLegacyLight / 255.0);
@@ -346,7 +510,7 @@ vec4 ShadePbr()
     // A lightmap is baked light for unlit surfaces and baked sky visibility for
     // lit ones, whose sun and lamps stay dynamic.
     vec3 lightmap = vec3(1.0);
-    if(uTextureStage[7].z > 0.5)
+    if(PbrCoreStage(7))
         lightmap = textureGrad(uTexture[7], STAGE_UV(7), dFdx(STAGE_UV_CENTER(7)), ScreenDdy(STAGE_UV_CENTER(7))).rgb;
     if(uMaterialParameters.x > 1.5) authoredLight *= lightmap;
     if(worldSurface)
@@ -381,25 +545,61 @@ vec4 ShadePbr()
         float roughness = uMaterialEmissiveRoughness.w;
         float metallic = uMaterialParameters.y;
         float occlusion = 1.0;
-        if(uTextureStage[2].z > 0.5)
+        if(PbrCoreStage(2))
             roughness *= PbrStage(2, parallax)[int(uMaterialChannels.x)];
-        if(uTextureStage[3].z > 0.5)
+        if(PbrCoreStage(3))
             metallic *= PbrStage(3, parallax)[int(uMaterialChannels.y)];
-        if(uTextureStage[4].z > 0.5)
+        if(PbrCoreStage(4))
             occlusion = mix(1.0, PbrStage(4, parallax)[int(uMaterialChannels.z)], uMaterialParameters.w);
         roughness = PbrFilteredRoughness(normal, clamp(roughness, 0.045, 1.0)); metallic = saturate(metallic);
         vec3 view = PbrUnit(uCameraPosition.xyz - ReceiverOrigin() - vShadowReceiverPosition);
         vec3 f0 = mix(vec3(0.04), base.rgb, metallic);
         vec3 energy = PbrEnergyCompensation(f0, roughness, saturate(dot(normal, view)));
         vec3 position = ReceiverOrigin() + vShadowReceiverPosition;
+        // The layers at this pixel; the base below them keeps what the coat
+        // and the sheen do not reflect.
+        gCoat = vec2(uMaterialCoat.x * PbrLayerScalar(uMaterialLayerStages[0].x, parallax),
+            uMaterialCoat.y * PbrLayerScalar(uMaterialLayerStages[0].y, parallax));
+        vec3 coatNormal = normal;
+        if(gCoat.x > 0.0)
+        {
+            coatNormal = PbrCoatNormal(dx, dy, parallax);
+            gCoat.y = PbrFilteredRoughness(coatNormal, clamp(gCoat.y, 0.045, 1.0));
+        }
+        gSheenColor = uMaterialSheen.rgb * PbrLayerColor(uMaterialLayerStages[0].w, parallax);
+        gSheenRoughness = uMaterialCoat.w * PbrLayerScalar(uMaterialLayerStages[1].x, parallax);
+        gTransmission = vec4(uMaterialTransmission.rgb * PbrLayerColor(uMaterialLayerStages[1].z, parallax),
+            uMaterialSheen.w * PbrLayerScalar(uMaterialLayerStages[1].y, parallax)) * (1.0 - metallic);
+        float nv = saturate(dot(normal, view));
+        vec3 sheenTable = textureLod(uEnvironmentBrdf, vec2(nv, gSheenRoughness), 0.0).rgb;
+        float coatFresnel = gCoat.x * (0.04 + 0.96 * pow(1.0 - saturate(dot(coatNormal, view)), 5.0));
+        float baseShare = (1.0 - coatFresnel) *
+            (1.0 - max(gSheenColor.r, max(gSheenColor.g, gSheenColor.b)) * sheenTable.b);
+        vec3 layered = vec3(0.0);
+        vec3 visibility = occlusion * lightmap * PbrMultiBounce(gSceneOcclusion.x, base.rgb);
         vec4 reflection = ScreenReflection(position, normal, view, roughness);
-        color = PbrAmbient(base.rgb, metallic, roughness, f0, normal, view,
-            occlusion * lightmap * PbrMultiBounce(gSceneOcclusion.x, base.rgb), energy, reflection, position);
+        color = PbrAmbient(base.rgb, metallic, roughness, f0, normal, view, visibility, energy, reflection, position);
+        // The ambient's layers: light through the surface from behind, the
+        // coat's reflection and the sheen's.
+        float ambientVisibility = dot(visibility, vec3(0.2126, 0.7152, 0.0722));
+        if(gTransmission.a > 0.0)
+            color += gTransmission.rgb * gTransmission.a * PbrIrradiance(-normal, position) * ambientVisibility;
+        if(gCoat.x > 0.0)
+        {
+            vec2 coatTable = textureLod(uEnvironmentBrdf, vec2(saturate(dot(coatNormal, view)), gCoat.y), 0.0).rg;
+            layered += gCoat.x * PbrRadiance(reflect(-view, coatNormal), gCoat.y, position) *
+                (0.04 * coatTable.x + coatTable.y) * ambientVisibility;
+        }
+        if(sheenTable.b > 0.0)
+            layered += gSheenColor * sheenTable.b * PbrRadiance(reflect(-view, normal), gSheenRoughness, position) *
+                ambientVisibility;
         float shadow = EvaluateDirectionalShadowCore(masked && base.a < uMaterialAlpha.y, false);
         // A classic light multiplier m (white diffuse shown as m times its
         // albedo) is the irradiance pi * m for the Lambertian BRDF's 1 / pi.
-        color += PbrBrdf(base.rgb, metallic, roughness, normal, view, PbrUnit(uEnvironmentToSun.xyz), energy) *
+        vec3 toSun = PbrUnit(uEnvironmentToSun.xyz);
+        color += PbrBrdf(base.rgb, metallic, roughness, normal, view, toSun, energy) *
             uEnvironmentSunlight.rgb * shadow * 3.14159265359;
+        layered += PbrLayerLight(normal, coatNormal, view, toSun) * uEnvironmentSunlight.rgb * shadow * 3.14159265359;
         // A backlit cut-out leaf transmits a share of the sun diffusely.
         color += base.rgb * (1.0 - metallic) * uEnvironmentSunlight.rgb *
             (uSurfaceMotion.y * saturate(-dot(normal, PbrUnit(uEnvironmentToSun.xyz))) * shadow *
@@ -419,14 +619,17 @@ vec4 ShadePbr()
                 attenuation *= PointShadowVisibility(light.slot, offset, geometric);
             color += PbrSphereLight(base.rgb, metallic, roughness, normal, view, -offset, light.shape.y, energy) *
                 light.color.rgb / 255.0 * attenuation * 3.14159265359;
+            layered += PbrLayerLight(normal, coatNormal, view, PbrUnit(-offset)) * light.color.rgb / 255.0 *
+                attenuation * 3.14159265359;
             // The irradiance pi * share of the lamp's multiplier, reflected by the Lambertian lobe.
             if(AnimatedModelReceiver())
                 color += base.rgb * (1.0 - metallic) * light.color.rgb / 255.0 * attenuation *
                     LampGroundBounce(offset, normal);
         }
+        color = color * baseShare + layered;
     }
     vec3 emission = uMaterialEmissiveRoughness.rgb;
-    if(uTextureStage[5].z > 0.5) emission *= PbrStage(5, parallax).rgb;
+    if(PbrCoreStage(5)) emission *= PbrStage(5, parallax).rgb;
     if(masked && base.a < uMaterialAlpha.y) discard;
     // OPAQUE and MASK never blend with the destination through source alpha.
     if(uMaterialAlpha.x < 2.5) base.a = 1.0;

@@ -82,6 +82,19 @@ layout(std140, binding = 0) uniform StageConstants
     // Lamp shadow casters (PointFixtureShadowVertex): xyz the lamp's world
     // position, w the reach of its fixture.
     vec4 uCasterLight;
+    // Physically based layers: x clearcoat, y its roughness, z its normal
+    // map's scale, w sheen roughness.
+    vec4 uMaterialCoat;
+    // rgb sheen colour, w diffuse transmission.
+    vec4 uMaterialSheen;
+    // rgb diffuse transmission colour.
+    vec4 uMaterialTransmission;
+    // rgb subsurface scattering around the terminator.
+    vec4 uMaterialSubsurface;
+    // Stage plus eight times the channel of each layer map (clearcoat, its
+    // roughness and normal, sheen colour and roughness, diffuse transmission
+    // and its colour), -1 for none; [1].w the mask of the stages they take.
+    vec4 uMaterialLayerStages[2];
 };
 
 // Classic displacement scripts (MaterialDescriptor.h). Wind sways the whole

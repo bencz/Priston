@@ -449,7 +449,8 @@ void CheckExtensions(const cgltf_data &data)
 		const std::string extension = data.extensions_used[i];
 		Require(extension == "KHR_texture_transform" || extension == "KHR_materials_unlit"
 			|| extension == "KHR_materials_emissive_strength" || extension == "KHR_mesh_quantization"
-			|| extension == "KHR_lights_punctual",
+			|| extension == "KHR_lights_punctual" || extension == "KHR_materials_clearcoat"
+			|| extension == "KHR_materials_sheen" || extension == "KHR_materials_diffuse_transmission",
 			"Unsupported GLB extension (export without it): " + extension);
 	}
 }
@@ -544,7 +545,47 @@ void ImportMaterials(const cgltf_data &data, Asset &asset, ImportBudget &budget)
 		bind(material, source.normal_texture, TextureSemantic::Normal, ColorSpace::Linear);
 		bind(material, source.occlusion_texture, TextureSemantic::Occlusion, ColorSpace::Linear, 0);
 		bind(material, source.emissive_texture, TextureSemantic::Emissive, ColorSpace::Srgb);
+		// Layers of a lit material; their maps read the channels the
+		// extensions name.
+		auto &layers = material.layers;
+		Require(!source.unlit || (!source.has_clearcoat && !source.has_sheen && !source.has_diffuse_transmission),
+			"GLB material '" + material.name + "' is unlit and has clearcoat, sheen or diffuse transmission");
+		if (source.has_clearcoat)
+		{
+			layers.clearcoat = source.clearcoat.clearcoat_factor;
+			layers.clearcoatRoughness = source.clearcoat.clearcoat_roughness_factor;
+			if (source.clearcoat.clearcoat_normal_texture.texture)
+				layers.clearcoatNormalScale = source.clearcoat.clearcoat_normal_texture.scale;
+			bind(material, source.clearcoat.clearcoat_texture, TextureSemantic::Clearcoat, ColorSpace::Linear, 0);
+			bind(material, source.clearcoat.clearcoat_roughness_texture, TextureSemantic::ClearcoatRoughness,
+				ColorSpace::Linear, 1);
+			bind(material, source.clearcoat.clearcoat_normal_texture, TextureSemantic::ClearcoatNormal, ColorSpace::Linear);
+		}
+		if (source.has_sheen)
+		{
+			layers.sheenColor = Vector3(source.sheen.sheen_color_factor);
+			layers.sheenRoughness = source.sheen.sheen_roughness_factor;
+			bind(material, source.sheen.sheen_color_texture, TextureSemantic::SheenColor, ColorSpace::Srgb);
+			bind(material, source.sheen.sheen_roughness_texture, TextureSemantic::SheenRoughness, ColorSpace::Linear, 3);
+		}
+		if (source.has_diffuse_transmission)
+		{
+			layers.diffuseTransmission = source.diffuse_transmission.diffuse_transmission_factor;
+			layers.diffuseTransmissionColor = Vector3(source.diffuse_transmission.diffuse_transmission_color_factor);
+			bind(material, source.diffuse_transmission.diffuse_transmission_texture, TextureSemantic::DiffuseTransmission,
+				ColorSpace::Linear, 3);
+			bind(material, source.diffuse_transmission.diffuse_transmission_color_texture,
+				TextureSemantic::DiffuseTransmissionColor, ColorSpace::Srgb);
+		}
 		Extras extras(data, source.extras, "GLB material '" + material.name + "'");
+		// Subsurface scattering has no ratified glTF extension: the light each
+		// channel carries around the terminator, as linear RGB in [0, 1].
+		if (const auto subsurface = extras.Numbers("priston_subsurface", 3))
+		{
+			Require(subsurface->size() == 3 && !source.unlit,
+				"GLB material '" + material.name + "': priston_subsurface needs three values on a lit material");
+			layers.subsurface = {(*subsurface)[0], (*subsurface)[1], (*subsurface)[2]};
+		}
 		// Baked light has no glTF slot: a material names its lightmap texture.
 		if (const auto lightmap = extras.Integer("priston_lightmap"))
 		{

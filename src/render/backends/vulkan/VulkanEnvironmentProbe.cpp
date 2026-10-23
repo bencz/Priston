@@ -42,7 +42,7 @@ bool VulkanEnvironmentProbe::Initialize(Vulkan::Device *device, bool depth)
     {
         const auto table = BuildEnvironmentBrdf(kEnvironmentBrdfSize);
         Vulkan::ImageDesc desc;
-        desc.format = VK_FORMAT_R16G16_SFLOAT;
+        desc.format = VK_FORMAT_R16G16B16A16_SFLOAT;
         desc.width = desc.height = kEnvironmentBrdfSize;
         desc.usage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
         brdf_ = device->CreateImage(desc, "environment BRDF");

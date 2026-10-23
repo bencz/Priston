@@ -799,8 +799,10 @@ the capture mip matching each sample's solid angle. Mip 0 is the unfiltered
 capture. The irradiance cube (RGBA16F, 16x16) holds the cosine-weighted mean
 radiance (irradiance/pi) from 256 samples. Its alpha is the backdrop's mean
 luminance, the average of the capture's six 1x1 face mips. The split-sum
-environment BRDF (RG16F, 64x64) is computed once on the CPU for the renderer's
-GGX distribution and height-correlated Smith visibility.
+environment BRDF (RGBA16F, 64x64) is computed once on the CPU for the renderer's
+GGX distribution and height-correlated Smith visibility; its blue channel is the
+directional albedo of the sheen lobe (material layers, see
+[materials](materials-and-blend-modes.md)).
 
 Shading (`PbrAmbient` in the PBR shaders). With `environmentProbe.x` set:
 
