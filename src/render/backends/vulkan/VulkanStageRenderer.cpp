@@ -304,6 +304,7 @@ void VulkanStageRenderer::BindFixedTextures(Vulkan::Context &context)
         context.SetTexture(kTextures + 12 + index, environmentViews_[index], environmentSampler_);
     context.SetTexture(kTextures + 15, localProbeView_, environmentSampler_);
     context.SetTexture(kTextures + 16, occlusionView_, shadowSampler_);
+    context.SetTexture(kTextures + 22, indirectView_, shadowSampler_);
     context.SetTexture(kTextures + 17, reflectionViews_[0], shadowSampler_);
     context.SetTexture(kTextures + 18, reflectionViews_[1], shadowSampler_);
     if(RayTraced())

@@ -12,10 +12,17 @@
 
 // Ground-truth ambient occlusion (Jimenez et al. 2016, after XeGTAO) and
 // screen-space contact shadows, evaluated at half resolution from the camera
-// depth of the opaque scene (Direct3D clip depth, one sample per pixel).
+// depth of the opaque scene (Direct3D clip depth, one sample per pixel), and
+// the indirect light of the surfaces that occlude (horizon-based indirect
+// lighting, Mayaux 2018): each sample that raises a slice's horizon covers
+// the arc between the old and the new horizon with its radiance in the
+// previous resolved scene.
 layout(binding = 0) uniform sampler2D uDepth;
+layout(binding = 1) uniform sampler2D uPreviousScene;
 layout(location = 0) in vec2 vUv;
 layout(location = 0) out vec4 fragmentColor;
+// rgb indirect light (cosine-weighted mean radiance of the occluded arcs).
+layout(location = 1) out vec4 indirectColor;
 
 const float kPi = 3.14159265359;
 const int kSliceCount = 2;
@@ -63,9 +70,33 @@ float FastAcos(float x)
     return x >= 0.0 ? result : kPi - result;
 }
 
-float AmbientVisibility(ivec2 texel, vec3 position, vec3 view, vec3 normal,
-    int directionIndex, float stepNoise)
+// The previous resolved scene's light at a camera-relative position, or none
+// off its image or without one.
+vec3 PreviousRadiance(vec3 position)
 {
+    if(uIndirectParameters.x < 0.5)
+        return vec3(0.0);
+    vec4 clip = uPreviousViewProjection * vec4(position, 1.0);
+    if(clip.w <= 0.0)
+        return vec3(0.0);
+    vec2 uv = NdcToTargetUv(clip.xy / clip.w);
+    if(any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0))))
+        return vec3(0.0);
+    ivec2 size = textureSize(uPreviousScene, 0);
+    return max(texelFetch(uPreviousScene, clamp(ivec2(uv * vec2(size)), ivec2(0), size - 1), 0).rgb, vec3(0.0));
+}
+
+// Cosine-weighted arc of a slice side from the normal's angle n to horizon
+// angle h (the visibility integral's terms).
+float HorizonArc(float h, float n, float cosNormal)
+{
+    return (cosNormal + 2.0 * h * sin(n) - cos(2.0 * h - n)) * 0.25;
+}
+
+float AmbientVisibility(ivec2 texel, vec3 position, vec3 view, vec3 normal,
+    int directionIndex, float stepNoise, out vec3 indirect)
+{
+    indirect = vec3(0.0);
     float radius = uOcclusionParameters.x;
     vec2 uv = (vec2(texel) + 0.5) * uDepthSize.zw;
     float depth = DepthAt(texel);
@@ -84,7 +115,10 @@ float AmbientVisibility(ivec2 texel, vec3 position, vec3 view, vec3 normal,
         float radiusPixels = length((ProjectUv(position + direction * radius).xy - uv) * uDepthSize.xy);
         radiusPixels = min(radiusPixels, uOcclusionParameters.y);
         if(radiusPixels < 2.0)
+        {
+            indirect = vec3(0.0);
             return 1.0;
+        }
         vec3 orthoDirection = direction - dot(direction, view) * view;
         vec3 axis = normalize(cross(orthoDirection, view));
         vec3 projectedNormal = normal - axis * dot(normal, axis);
@@ -104,6 +138,20 @@ float AmbientVisibility(ivec2 texel, vec3 position, vec3 view, vec3 normal,
             float length0 = max(length(delta0), 1e-4), length1 = max(length(delta1), 1e-4);
             float cos0 = mix(lowHorizon0, dot(delta0, view) / length0, saturate(length0 * falloffMul + falloffAdd));
             float cos1 = mix(lowHorizon1, dot(delta1, view) / length1, saturate(length1 * falloffMul + falloffAdd));
+            // A sample that raises a side's horizon covers the arc it hides
+            // with its own light.
+            if(cos0 > horizon0)
+            {
+                float before = HorizonArc(n + clamp(FastAcos(horizon0) - n, -kPi * 0.5, kPi * 0.5), n, cosNormal);
+                float after = HorizonArc(n + clamp(FastAcos(cos0) - n, -kPi * 0.5, kPi * 0.5), n, cosNormal);
+                indirect += PreviousRadiance(position + delta0) * (abs(before - after) * projectedLength);
+            }
+            if(cos1 > horizon1)
+            {
+                float before = HorizonArc(n + clamp(-FastAcos(horizon1) - n, -kPi * 0.5, kPi * 0.5), n, cosNormal);
+                float after = HorizonArc(n + clamp(-FastAcos(cos1) - n, -kPi * 0.5, kPi * 0.5), n, cosNormal);
+                indirect += PreviousRadiance(position + delta1) * (abs(before - after) * projectedLength);
+            }
             horizon0 = max(horizon0, cos0);
             horizon1 = max(horizon1, cos1);
         }
@@ -116,6 +164,7 @@ float AmbientVisibility(ivec2 texel, vec3 position, vec3 view, vec3 normal,
     }
     // Unclamped: a pixel's two slices scatter around the true value, and only
     // the filtered average over all directions converges to it.
+    indirect /= float(kSliceCount);
     return visibility / float(kSliceCount);
 }
 
@@ -189,6 +238,7 @@ void main()
     if(depth >= 1.0)
     {
         fragmentColor = vec4(1.0, 1.0, kOcclusionNoSurface, 1.0);
+        indirectColor = vec4(0.0);
         return;
     }
     vec3 position = PositionAt(texel);
@@ -206,11 +256,16 @@ void main()
     int phase = int(uFilterParameters.w);
     int directionIndex = (int(Rank(pixel) * 8.0) + phase) & 7;
     float stepNoise = fract(Rank(pixel.yx + ivec2(1, 2)) + float(phase) * 0.618034);
+    vec3 indirect = vec3(0.0);
 #ifdef PRISTON_RAY_QUERY
+    // The traced rays replace the horizons' occlusion, not their light.
+    if(uIndirectParameters.x > 0.5)
+        AmbientVisibility(texel, position, view, normal, directionIndex, stepNoise, indirect);
     fragmentColor = vec4(RayAmbientVisibility(position, normal, distance,
         fract(Rank(pixel) + float(phase) * 0.381966), stepNoise), 1.0, distance, 1.0);
 #else
-    fragmentColor = vec4(AmbientVisibility(texel, position, view, normal, directionIndex, stepNoise),
+    fragmentColor = vec4(AmbientVisibility(texel, position, view, normal, directionIndex, stepNoise, indirect),
         SunVisibility(position, normal, distance, stepNoise), distance, 1.0);
 #endif
+    indirectColor = vec4(indirect, 1.0);
 }

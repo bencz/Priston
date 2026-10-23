@@ -338,6 +338,9 @@ namespace Render
 		bool PlanAmbientOcclusion();
 		void RecordAmbientOcclusion(ModernContext &context);
 		void PopulateAmbientOcclusion(StageShaderConstants &constants) const;
+		// Notes whether the last captured world draw receives the screen-space
+		// indirect light (a tagged physically based batch).
+		void NoteIndirectReceiver(const StageShaderConstants &constants);
 		// Temporal antialiasing and motion blur (TemporalPass.cpp).
 		void ResolveTemporalFrame();
 		void RecordInstancePose(const ModernActorResources &resource, const void *instance,
@@ -450,6 +453,9 @@ namespace Render
 		bool screenSpaceFrameActive_ = false;
 		bool frameCameraValid_ = false;
 		bool cameraDepthDone_ = false;
+		// A world draw of this frame's camera shades a physically based material:
+		// only those take the indirect light.
+		bool frameIndirectReceivers_ = false;
 		bool cameraMotionValid_ = false;
 		bool cameraDepthRendered_ = false;
 		bool screenReflectionFrame_ = false;
@@ -469,7 +475,7 @@ namespace Render
 		bool currentAmbientOcclusion_ = false;
 		// The occlusion texture's content: valid for resolvedOcclusionCamera_.
 		bool resolvedAmbientOcclusion_ = false;
-		bool resolvedContactShadows_ = false;
+		bool resolvedContactShadows_ = false, resolvedIndirectLight_ = false;
 		float resolvedOcclusionCamera_[16] = {};
 		// Occlusion of this frame's camera depth awaiting ResolveAmbientOcclusion.
 		bool pendingAmbientOcclusion_ = false, pendingContactShadows_ = false;

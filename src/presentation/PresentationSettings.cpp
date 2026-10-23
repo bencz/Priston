@@ -88,6 +88,7 @@ constexpr BooleanKey kBooleanKeys[] = {
     {"AmbientOcclusion", &GraphicsSettings::ambientOcclusion},
     {"ContactShadows", &GraphicsSettings::contactShadows},
     {"ScreenReflections", &GraphicsSettings::screenReflections},
+    {"IndirectLight", &GraphicsSettings::indirectLight},
     {"LocalProbes", &GraphicsSettings::localProbes},
     {"DepthOfField", &GraphicsSettings::depthOfField},
     {"CameraMotionBlur", &GraphicsSettings::cameraMotionBlur},
@@ -101,7 +102,7 @@ constexpr unsigned int kMinimumRenderScale = 50;
 constexpr const char* kGraphicsKeys[] = {
     "GraphicsPreset", "VSync", "FrameRateLimit", "MSAA", "TemporalAA", "RenderScale", "AmbientOcclusion",
     "ContactShadows",
-    "ScreenReflections", "LocalProbes", "VolumetricLight", "DepthOfField", "CameraMotionBlur", "PointShadows",
+    "ScreenReflections", "IndirectLight", "LocalProbes", "VolumetricLight", "DepthOfField", "CameraMotionBlur", "PointShadows",
     "PointLighting", "ToneMapper", "MesopicVision", "LensEffects", "RayTracing"};
 
 Priston::Presentation::GraphicsSettings currentGraphics;
@@ -143,13 +144,13 @@ GraphicsSettings PresetGraphicsSettings(QualityPreset preset)
         settings.renderScale = 100;
         settings.temporalAntialiasing = false;
         settings.ambientOcclusion = settings.contactShadows = settings.screenReflections = false;
-        settings.localProbes = settings.depthOfField = false;
+        settings.indirectLight = settings.localProbes = settings.depthOfField = false;
         settings.volumetric = VolumetricQuality::Off;
         settings.cameraMotionBlur = settings.pointShadows = settings.pixelPointLighting = false;
         break;
     case QualityPreset::Medium:
         settings.renderScale = 77;
-        settings.contactShadows = settings.screenReflections = false;
+        settings.contactShadows = settings.screenReflections = settings.indirectLight = false;
         settings.depthOfField = false;
         settings.volumetric = VolumetricQuality::Low;
         settings.cameraMotionBlur = settings.pointShadows = false;

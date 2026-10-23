@@ -79,8 +79,12 @@ struct AmbientOcclusionShaderConstants
     float filterParameters[4];
     // Ray-traced occlusion: xyz the camera relative to the ray scene's origin.
     float rayParameters[4];
+    // Indirect light: camera-relative world position -> the previous frame's
+    // clip, and x one when the previous resolved scene continues the view.
+    float previousViewProjection[16];
+    float indirectParameters[4];
 };
-static_assert(sizeof(AmbientOcclusionShaderConstants) == 208,
+static_assert(sizeof(AmbientOcclusionShaderConstants) == 288,
     "AmbientOcclusionShaderConstants no longer matches AmbientOcclusionConstants");
 
 // temporal.frag TemporalConstants.

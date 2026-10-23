@@ -75,8 +75,13 @@ class VulkanStageRenderer
         pointShadowView_ = composed;
         pointShadowStaticView_ = staticStage;
     }
-    // Screen-space occlusion of the frame's camera depth (binding 16, read without a sampler).
-    void SetSceneOcclusionTexture(Vulkan::Image *view) { occlusionView_ = view; }
+    // Screen-space occlusion of the frame's camera depth (binding 16) and its
+    // indirect light (22), read without samplers.
+    void SetSceneOcclusionTextures(Vulkan::Image *occlusion, Vulkan::Image *indirect)
+    {
+        occlusionView_ = occlusion;
+        indirectView_ = indirect;
+    }
     // Screen-space reflections: the previous resolved scene (17) and this
     // frame's camera depth (18), both read without samplers.
     void SetScreenReflectionTextures(Vulkan::Image *previousScene, Vulkan::Image *depth)
@@ -281,7 +286,7 @@ class VulkanStageRenderer
     Vulkan::Image *localProbeView_ = nullptr;
     Vulkan::Image *shadowViews_[kDirectionalShadowCascadeCount] = {};
     Vulkan::Image *pointShadowView_ = nullptr, *pointShadowStaticView_ = nullptr;
-    Vulkan::Image *occlusionView_ = nullptr;
+    Vulkan::Image *occlusionView_ = nullptr, *indirectView_ = nullptr;
     Vulkan::Image *reflectionViews_[2] = {};
 
     VulkanRayScene *rayScene_ = nullptr;

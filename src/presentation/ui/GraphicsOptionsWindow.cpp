@@ -25,6 +25,7 @@ enum Row
     AmbientOcclusionRow,
     ContactShadowsRow,
     ScreenReflectionsRow,
+    IndirectLightRow,
     LocalProbesRow,
     VolumetricLightRow,
     DepthOfFieldRow,
@@ -41,7 +42,7 @@ enum Row
 constexpr const char* kLabels[RowCount] = {
     "Quality preset", "VSync", "Frame rate limit", "MSAA", "Temporal anti-aliasing", "Render resolution",
     "Ambient occlusion",
-    "Contact shadows", "Screen reflections", "Reflection probes", "Volumetric light", "Depth of field",
+    "Contact shadows", "Screen reflections", "Indirect light", "Reflection probes", "Volumetric light", "Depth of field",
     "Motion blur", "Lamp shadows", "Ray-traced shadows", "Lamp lighting", "Tone mapper", "Night vision",
     "Lens effects"};
 
@@ -110,6 +111,7 @@ bool* BooleanField(GraphicsSettings& settings, int row)
     case AmbientOcclusionRow: return &settings.ambientOcclusion;
     case ContactShadowsRow: return &settings.contactShadows;
     case ScreenReflectionsRow: return &settings.screenReflections;
+    case IndirectLightRow: return &settings.indirectLight;
     case LocalProbesRow: return &settings.localProbes;
     case DepthOfFieldRow: return &settings.depthOfField;
     case CameraMotionBlurRow: return &settings.cameraMotionBlur;

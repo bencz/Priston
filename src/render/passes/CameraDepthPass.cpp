@@ -22,6 +22,12 @@ namespace Priston::Render
 		{
 			return Presentation::CurrentGraphicsSettings().screenReflections;
 		}
+		// The indirect light fills the hemisphere the occlusion removes.
+		bool IndirectLightEnabled()
+		{
+			const auto &settings = Presentation::CurrentGraphicsSettings();
+			return settings.indirectLight && settings.ambientOcclusion;
+		}
 	}
 
 	void ModernRenderSystem::TagFrameView(StageShaderConstants &constants)
@@ -63,14 +69,20 @@ namespace Priston::Render
 		const bool ambient = beforeReplay && ambientOcclusion_.Ready() &&
 			BuildAmbientOcclusionConstants(frameCamera_, frameCameraPosition_, sceneWidth_, sceneHeight_,
 				contact ? activeShadowFrame_.lightDirection : nullptr, &constants);
-		// Reflections read the previous frame's resolved scene: it must exist at
-		// this size and show the same continuous view.
+		// Reflections and indirect light read the previous frame's resolved
+		// scene: it must exist at this size and show the same continuous view.
 		const float dx = frameCameraPosition_[0] - previousCameraPosition_[0];
 		const float dy = frameCameraPosition_[1] - previousCameraPosition_[1];
 		const float dz = frameCameraPosition_[2] - previousCameraPosition_[2];
-		const bool reflections = beforeReplay && ScreenReflectionsEnabled() && temporal_.Ready() &&
-			temporalHistoryValid_ && previousCameraValid_ && temporal_.Width() == outputWidth_ &&
-			temporal_.Height() == outputHeight_ && dx * dx + dy * dy + dz * dz < kTemporalCameraCut * kTemporalCameraCut;
+		const bool history = beforeReplay && temporal_.Ready() && temporalHistoryValid_ && previousCameraValid_ &&
+			temporal_.Width() == outputWidth_ && temporal_.Height() == outputHeight_ &&
+			dx * dx + dy * dy + dz * dz < kTemporalCameraCut * kTemporalCameraCut;
+		const bool reflections = history && ScreenReflectionsEnabled();
+		if(ambient && history && frameIndirectReceivers_ && IndirectLightEnabled())
+		{
+			CameraRelativeMatrix(previousCamera_, frameCameraPosition_, constants.previousViewProjection);
+			constants.indirectParameters[0] = 1.0f;
+		}
 		const bool volumetric = beforeReplay && volumetric_.Ready() && worldViewRequested_;
 		if(!motion && !ambient && !reflections && !volumetric && !DepthOfFieldFrame())
 			return false;
@@ -122,7 +134,12 @@ namespace Priston::Render
 			return false;
 		pendingAmbientOcclusion_ = false;
 		if(backend_.Device() && ambientOcclusion_.Prepare(*backend_.Device(), sceneWidth_, sceneHeight_))
+		{
+			// Sampled by a pass that may record on another context.
+			if(pendingOcclusionConstants_.indirectParameters[0] > 0.5f)
+				backend_.Context()->TransitionForSampling(*temporal_.HistoryView());
 			return true;
+		}
 		resolvedAmbientOcclusion_ = currentAmbientOcclusion_ = false;
 		return false;
 	}
@@ -136,25 +153,40 @@ namespace Priston::Render
 		if(traced)
 			for(unsigned int axis = 0; axis < 3; ++axis)
 				pendingOcclusionConstants_.rayParameters[axis] = frameCameraPosition_[axis] - rayScene_.Origin()[axis];
+		const bool indirect = pendingOcclusionConstants_.indirectParameters[0] > 0.5f;
 		if(ambientOcclusion_.Resolve(backend_.Device(), &context, cameraDepth_.DepthView(),
-			sceneWidth_, sceneHeight_, pendingOcclusionConstants_, traced ? &rayScene_ : nullptr))
+			sceneWidth_, sceneHeight_, pendingOcclusionConstants_, indirect ? temporal_.HistoryView() : nullptr,
+			traced ? &rayScene_ : nullptr))
 		{
-			stageRenderer_.SetSceneOcclusionTexture(ambientOcclusion_.View());
+			stageRenderer_.SetSceneOcclusionTextures(ambientOcclusion_.View(), ambientOcclusion_.IndirectView());
 			std::copy_n(frameCamera_, 16, resolvedOcclusionCamera_);
 			resolvedAmbientOcclusion_ = currentAmbientOcclusion_ = true;
 			resolvedContactShadows_ = pendingContactShadows_ && !traced;
+			resolvedIndirectLight_ = indirect;
 		}
 		else
 			resolvedAmbientOcclusion_ = currentAmbientOcclusion_ = false;
 		frameMetrics_.End(GpuProfilePass::AmbientOcclusion, context);
 	}
 
+	void ModernRenderSystem::NoteIndirectReceiver(const StageShaderConstants &constants)
+	{
+		if(frameIndirectReceivers_ || constants.ambientOcclusion[0] < 0.5f || !worldFrameResources_.Size())
+			return;
+		const auto &batches = worldFrameResources_.Get(worldFrameResources_.Size() - 1).batches;
+		frameIndirectReceivers_ = std::any_of(batches.begin(), batches.end(), [](const WorldBatchState &batch) {
+			return batch.geometry.descriptor.shadingModel == ShadingModel::MetallicRoughness;
+		});
+	}
+
 	void ModernRenderSystem::PopulateAmbientOcclusion(StageShaderConstants &constants) const
 	{
 		const bool receive = currentAmbientOcclusion_ && constants.ambientOcclusion[0] > 0.5f;
 		std::fill(std::begin(constants.ambientOcclusion), std::end(constants.ambientOcclusion), 0.0f);
+		std::fill(std::begin(constants.indirectLight), std::end(constants.indirectLight), 0.0f);
 		if(!receive)
 			return;
+		constants.indirectLight[0] = resolvedIndirectLight_ && IndirectLightEnabled() ? 1.0f : 0.0f;
 		constants.ambientOcclusion[0] = 1.0f;
 		constants.ambientOcclusion[1] = AmbientOcclusionEnabled() ? 1.0f : 0.0f;
 		constants.ambientOcclusion[2] = resolvedContactShadows_ ? 1.0f : 0.0f;

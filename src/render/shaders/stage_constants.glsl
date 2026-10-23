@@ -95,6 +95,8 @@ layout(std140, binding = 0) uniform StageConstants
     // roughness and normal, sheen colour and roughness, diffuse transmission
     // and its colour), -1 for none; [1].w the mask of the stages they take.
     vec4 uMaterialLayerStages[2];
+    // x one when the screen-space indirect light (binding 22) serves this draw.
+    vec4 uIndirectLight;
 };
 
 // Classic displacement scripts (MaterialDescriptor.h). Wind sways the whole

@@ -45,7 +45,8 @@ namespace Priston::Render
 					if(pass >= 0)
 						after.push_back(static_cast<unsigned int>(pass));
 				replayAfter.push_back(parallelPasses_.Add(
-					[this](ModernContext &context) { RecordAmbientOcclusion(context); }, after, {ambientOcclusion_.View()}));
+					[this](ModernContext &context) { RecordAmbientOcclusion(context); }, after,
+					{ambientOcclusion_.View(), ambientOcclusion_.IndirectView()}));
 			}
 			currentWorldShadows_ = DirectionalShadowsReady();
 			PrepareVolumetricLight();

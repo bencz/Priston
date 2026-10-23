@@ -610,6 +610,80 @@ void CheckScreenReflections(ModernRenderSystem &renderer, Scene &scene)
     std::printf("Screen-space reflections: probe%s, reflected%s\n", Describe(probe).c_str(), Describe(reflected).c_str());
 }
 
+// A white matte floor seen from above before a wall that emits red: with
+// IndirectLight the floor at the wall's foot takes the wall's light from the
+// previous resolved scene, while the open floor below the camera, and the whole
+// floor without the setting, keep their ambient. Local probes are off, so the
+// wall reaches the floor only through the screen.
+void CheckIndirectLight(ModernRenderSystem &renderer, Scene &scene)
+{
+    Model floor(renderer, Surface({0, 1, 0}, 0.0, 1.0));
+    auto wallAsset = RedWall();
+    auto &wallMaterial = wallAsset.materials.front();
+    wallMaterial.model = smLib3d::MaterialModel::MetallicRoughness;
+    wallMaterial.baseColor = {0, 0, 0, 1};
+    wallMaterial.emissive = {2, 0, 0};
+    Model wall(renderer, std::move(wallAsset));
+    scene.environment.enabled = true;
+    for (int c = 0; c < 3; ++c) { scene.environment.ambient[c] = 0.5f; scene.environment.sunlight[c] = 0.0f; }
+    scene.darkness = 0;
+    const auto saved = Priston::Presentation::CurrentGraphicsSettings();
+    auto graphics = saved;
+    graphics.localProbes = false;
+    const float eye[3] = {0, 100, -40};
+    const auto frame = [&](bool indirect)
+    {
+        graphics.indirectLight = indirect;
+        Priston::Presentation::SetGraphicsSettings(graphics);
+        const float black[4] = {0, 0, 0, 1};
+        Require(renderer.BeginFrame(kSize, kSize, black), "Indirect light frame failed");
+        renderer.SetEnvironmentLightingFrame(&scene.environment);
+        const auto constants = Camera(eye);
+        const float anchor[3] = {};
+        renderer.DrawMesh(scene.backdrop.resources, constants, FramePointLights{}, anchor, 0, false, true, {},
+            std::nullopt, nullptr);
+        renderer.DrawMesh(floor.resources, constants, FramePointLights{}, anchor, 0, true, false, {}, std::nullopt, nullptr);
+        renderer.DrawMesh(wall.resources, constants, FramePointLights{}, anchor, 0, true, false, {}, std::nullopt, nullptr);
+        renderer.RequestWorldViewEffects();
+        renderer.CompleteWorld();
+        std::vector<unsigned char> rgba;
+        int width = 0, height = 0;
+        Require(renderer.ReadSceneColor(rgba, width, height) && width == kSize && height == kSize, "Scene readback failed");
+        Require(renderer.EndFrame(kSize, kSize), "End frame failed");
+        return rgba;
+    };
+    // Mean of five pixels around the centre column.
+    const auto at = [](const std::vector<unsigned char> &rgba, int row)
+    {
+        std::array<int, 3> sum{};
+        for (int column = kSize / 2 - 2; column <= kSize / 2 + 2; ++column)
+            for (int c = 0; c < 3; ++c) sum[c] += rgba[(static_cast<std::size_t>(row) * kSize + column) * 4 + c];
+        for (auto &channel : sum) channel /= 5;
+        return sum;
+    };
+    std::vector<unsigned char> off, on;
+    for (int i = 0; i < 4; ++i) off = frame(false);
+    for (int i = 0; i < 5; ++i) on = frame(true);
+    // The wall fills the upper rows; the floor starts below its lowest row.
+    int foot = -1;
+    for (int row = 0; row < kSize; ++row)
+    {
+        const auto pixel = at(off, row);
+        if (pixel[0] > 240 && pixel[1] < 140) foot = row + 1;
+    }
+    Require(foot > 0 && foot + 1 < kSize / 2, "The red wall is not where the check expects it");
+    const auto offFoot = at(off, foot + 1), onFoot = at(on, foot + 1);
+    const auto offOpen = at(off, kSize - 2), onOpen = at(on, kSize - 2);
+    std::printf("Screen-space indirect light: wall foot%s -> %s, open floor%s -> %s\n", Describe(offFoot).c_str(),
+        Describe(onFoot).c_str(), Describe(offOpen).c_str(), Describe(onOpen).c_str());
+    Require(onFoot[0] - onFoot[1] > offFoot[0] - offFoot[1] + 20 && onFoot[0] > offFoot[0] + 15,
+        "The floor at the wall's foot does not take the wall's light" + Describe(onFoot) + Describe(offFoot));
+    for (int c = 0; c < 3; ++c)
+        Require(std::abs(onOpen[c] - offOpen[c]) <= 3,
+            "Indirect light reached the open floor" + Describe(onOpen) + Describe(offOpen));
+    Priston::Presentation::SetGraphicsSettings(saved);
+}
+
 // A mirror facing the camera reflects a red wall behind the camera: off screen,
 // where screen-space reflections cannot reach. Once its six faces are captured
 // the local probe around the camera shows the wall in the mirror, a matte
@@ -950,6 +1024,7 @@ void Run(Priston::Platform::NativeWindowHandle window)
         CheckPhotometricLights(renderer, scene);
         CheckSphereLights(renderer, scene);
         CheckScreenReflections(renderer, scene);
+        CheckIndirectLight(renderer, scene);
         CheckLocalProbe(renderer, scene);
         CheckRayTracedReflections(renderer, scene);
         CheckSkyAmbientAndFog(renderer, scene);

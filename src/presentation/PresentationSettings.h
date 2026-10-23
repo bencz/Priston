@@ -53,6 +53,9 @@ struct GraphicsSettings
     bool ambientOcclusion = true;
     bool contactShadows = true;
     bool screenReflections = true;
+    // Light the occluding surfaces around a physically based surface reflect
+    // onto it, from the previous resolved scene; needs ambient occlusion.
+    bool indirectLight = true;
     bool localProbes = true;
     VolumetricQuality volumetric = VolumetricQuality::High;
     bool depthOfField = true;

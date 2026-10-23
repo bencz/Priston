@@ -51,6 +51,7 @@ namespace Render
 		CollectVolumetricLamps(frameLights);
 		worldFrameResources_.Capture(resource, textureCache_, drawConstants, frameLights,
 			renderTime, depthWriteEnabled, shadowFrameActive_, pointShadowFrameActive_, lod);
+		NoteIndirectReceiver(drawConstants);
 		sceneCommands_.AddWorld(worldFrameResources_.Size() - 1);
 		if(localCaptureFrame_)
 			localResources_.Capture(resource, textureCache_, drawConstants, frameLights, renderTime, depthWriteEnabled);
@@ -104,6 +105,7 @@ namespace Render
 			worldAnchor, renderTime, depthWriteEnabled, shadowFrameActive_ && !backdrop,
 			pointShadowFrameActive_ && !backdrop, overlayTexture, overlay.uvOffset, blend,
 			backdrop ? nullptr : lod);
+		NoteIndirectReceiver(drawConstants);
 		// Rigid props join the local probe's world; skinned characters move.
 		if(localCaptureFrame_ && !backdrop && !resource.IsSkinned())
 			localResources_.Capture(resource, textureCache_, drawConstants, frameLights, worldAnchor, renderTime,

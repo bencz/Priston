@@ -18,6 +18,10 @@ layout(std140, binding = 0) uniform AmbientOcclusionConstants
     // Ray-traced occlusion (AmbientOcclusionRayFragment): xyz the camera
     // relative to the ray scene's origin.
     vec4 uRayParameters;
+    // Indirect light: camera-relative world position -> the previous frame's
+    // clip, and x one when the previous resolved scene continues the view.
+    mat4 uPreviousViewProjection;
+    vec4 uIndirectParameters;
 };
 
 // Raw and filtered results: x ambient visibility, y sun visibility, z camera

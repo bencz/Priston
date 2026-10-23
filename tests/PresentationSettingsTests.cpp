@@ -31,7 +31,8 @@ bool Same(const GraphicsSettings& a, const GraphicsSettings& b)
     return a.preset == b.preset && a.vsync == b.vsync && a.frameRateLimit == b.frameRateLimit &&
         a.multisampleLimit == b.multisampleLimit && a.temporalAntialiasing == b.temporalAntialiasing &&
         a.ambientOcclusion == b.ambientOcclusion && a.contactShadows == b.contactShadows &&
-        a.screenReflections == b.screenReflections && a.localProbes == b.localProbes &&
+        a.screenReflections == b.screenReflections && a.indirectLight == b.indirectLight &&
+        a.localProbes == b.localProbes &&
         a.volumetric == b.volumetric && a.depthOfField == b.depthOfField &&
         a.cameraMotionBlur == b.cameraMotionBlur && a.pointShadows == b.pointShadows &&
         a.pixelPointLighting == b.pixelPointLighting && a.toneMapping == b.toneMapping &&
@@ -43,7 +44,8 @@ void TestPresets()
 {
     const auto high = PresetGraphicsSettings(QualityPreset::High);
     Require(high.vsync && high.frameRateLimit == 0 && high.multisampleLimit == 1 && high.temporalAntialiasing &&
-        high.ambientOcclusion && high.contactShadows && high.screenReflections && high.localProbes &&
+        high.ambientOcclusion && high.contactShadows && high.screenReflections && high.indirectLight &&
+        high.localProbes &&
         high.volumetric == VolumetricQuality::High && high.depthOfField && high.cameraMotionBlur && high.pointShadows &&
         high.pixelPointLighting && high.toneMapping == ToneMapping::PbrNeutral && high.renderScale == 87,
         "the High preset changed");
@@ -52,13 +54,14 @@ void TestPresets()
     const auto low = PresetGraphicsSettings(QualityPreset::Low);
     Require(low.preset == QualityPreset::Low && low.vsync && low.multisampleLimit == 1 &&
         !low.temporalAntialiasing && !low.ambientOcclusion && !low.contactShadows && !low.screenReflections &&
+        !low.indirectLight &&
         !low.localProbes && low.volumetric == VolumetricQuality::Off && !low.depthOfField && !low.cameraMotionBlur &&
         !low.pointShadows && !low.pixelPointLighting,
         "the Low preset changed");
 
     const auto medium = PresetGraphicsSettings(QualityPreset::Medium);
     Require(medium.temporalAntialiasing && medium.ambientOcclusion && medium.localProbes &&
-        medium.pixelPointLighting && !medium.contactShadows && !medium.screenReflections &&
+        medium.pixelPointLighting && !medium.contactShadows && !medium.screenReflections && !medium.indirectLight &&
         medium.volumetric == VolumetricQuality::Low && !medium.depthOfField && !medium.cameraMotionBlur &&
         !medium.pointShadows && medium.renderScale == 77,
         "the Medium preset changed");
@@ -178,7 +181,7 @@ void TestWriting()
 {
     unsigned int count = 0;
     const char* const* keys = GraphicsSettingKeys(&count);
-    Require(keys && count == 19, "the graphics key list changed");
+    Require(keys && count == 20, "the graphics key list changed");
 
     GraphicsSettings custom = PresetGraphicsSettings(QualityPreset::Medium);
     custom.preset = QualityPreset::Custom;
@@ -186,6 +189,7 @@ void TestWriting()
     custom.frameRateLimit = 90;
     custom.multisampleLimit = 8;
     custom.depthOfField = true;
+    custom.indirectLight = true;
     custom.pixelPointLighting = false;
     custom.toneMapping = ToneMapping::AgX;
     custom.renderScale = 67;

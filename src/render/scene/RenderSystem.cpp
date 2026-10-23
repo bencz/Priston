@@ -65,7 +65,7 @@ namespace Render
 		stageRenderer_.SetShadowTextures(nullptr);
 		stageRenderer_.SetPointShadowTextures(nullptr, nullptr);
 		stageRenderer_.SetEnvironmentProbe(nullptr);
-		stageRenderer_.SetSceneOcclusionTexture({});
+		stageRenderer_.SetSceneOcclusionTextures({}, {});
 		ambientOcclusion_.Shutdown();
 		temporal_.Shutdown();
 		motionBlur_.Shutdown();
@@ -88,7 +88,7 @@ namespace Render
 		previousCameraValid_ = false;
 		previousPoses_.clear();
 		currentPoses_.clear();
-		currentAmbientOcclusion_ = resolvedAmbientOcclusion_ = resolvedContactShadows_ = false;
+		currentAmbientOcclusion_ = resolvedAmbientOcclusion_ = resolvedContactShadows_ = resolvedIndirectLight_ = false;
 		environmentResources_.Clear();
 		environmentProbes_[0].Shutdown();
 		environmentProbes_[1].Shutdown();
@@ -165,8 +165,9 @@ namespace Render
 		else if(ambientOcclusion_.Ready())
 		{
 			ambientOcclusion_.Shutdown();
-			stageRenderer_.SetSceneOcclusionTexture({});
+			stageRenderer_.SetSceneOcclusionTextures({}, {});
 			currentAmbientOcclusion_ = resolvedAmbientOcclusion_ = resolvedContactShadows_ = false;
+			resolvedIndirectLight_ = false;
 		}
 		if(settings.rayTracing)
 		{
@@ -339,7 +340,7 @@ namespace Render
 		screenSpaceFrameActive_ = ready && (ambientOcclusion_.Ready() || temporal_.Ready() || motionBlur_.Ready() ||
 			volumetric_.Ready() || depthOfField_.Ready()) && filterEffect_.SceneLinear();
 		frameCameraValid_ = cameraDepthDone_ = cameraMotionValid_ = currentAmbientOcclusion_ = false;
-		pendingAmbientOcclusion_ = false;
+		pendingAmbientOcclusion_ = frameIndirectReceivers_ = false;
 		screenReflectionFrame_ = volumetricFrame_ = cameraDepthRendered_ = false;
 		worldReplayed_ = worldLayerCaptured_ = false;
 		shadowFocusSeen_ = false;

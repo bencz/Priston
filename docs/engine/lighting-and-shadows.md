@@ -276,7 +276,7 @@ import, native round trip and export of the flag and radius.
 
 ### Shader data layout
 
-`StageShaderConstants` is a 1776-byte, 16-byte-register-aligned contract
+`StageShaderConstants` is a 1936-byte, 16-byte-register-aligned contract
 mirrored by the std140 `StageConstants` block of `stage_constants.glsl`.
 Matrices keep the shared memory convention (GLSL column-major `M * v` over the
 C++ row-vector matrices). Offsets are asserted in RenderMesh.h;
@@ -332,6 +332,15 @@ the C++ structure and the block must change together. These are runtime GPU cons
 | 1616 | 16 | localProbeMin | Parallax box minimum, W highest specular mip |
 | 1632 | 16 | localProbeMax | Parallax box maximum; W reserved zero |
 | 1648 | 128 | pointLightShape | Per selected lamp: X 1 for photometric falloff, Y radius of the emitting sphere in world units; ZW zero |
+| 1776 | 16 | surfaceMotion | X classic displacement script, Y share of the directional light a backlit cutout leaf transmits, ZW render clock of this and the previous frame in seconds |
+| 1792 | 16 | rayTracing | X longest traced sun shadow ray in world units; YZW reserved zero |
+| 1808 | 16 | casterLight | Lamp shadow casters: XYZ the lamp's world position, W the reach of its fixture |
+| 1824 | 16 | materialCoat | X clearcoat, Y its roughness, Z its normal-map scale, W sheen roughness. See [material layers](materials-and-blend-modes.md) |
+| 1840 | 16 | materialSheen | RGB sheen colour, W diffuse transmission |
+| 1856 | 16 | materialTransmission | RGB diffuse transmission colour |
+| 1872 | 16 | materialSubsurface | RGB subsurface wrap around the terminator |
+| 1888 | 32 | materialLayerStages[2] | Stage plus eight times the channel of each layer map, -1 for none; the last element the mask of the stages they take |
+| 1920 | 16 | indirectLight | X 1 when the draw reads the [screen-space indirect light](#screen-space-indirect-light); YZW reserved zero |
 
 The extra interpolators carry raw legacy light RGBA, distance color-clip
 level and smooth world-space shading normal alongside diffuse/specular, UVs,
@@ -997,6 +1006,57 @@ generic API) draws a floor
 and a wall and checks that open floor is untouched, that both sides of the
 crease darken, that the depth draws are counted apart from shadows and that an
 early replay reuses the unchanged camera's result.
+
+### Screen-space indirect light
+
+The occlusion removes the part of the sky that nearby geometry hides; that
+geometry reflects light of its own onto the surface. The occlusion pass
+estimates it from the same horizons (horizon-based indirect lighting, Mayaux
+2018): along each slice, a sample that raises a side's horizon covers the arc
+between the old and the new horizon angle, and adds the light it shows in the
+previous frame's resolved scene (the history screen reflections read, at the
+sample's position reprojected through the previous camera) weighted by that
+arc's share of the cosine-weighted visibility integral and the projected
+normal's length, averaged over the slices. Arcs add up to at most the occluded
+share, so a surface enclosed by a surface of radiance L receives L times
+the occluded share of its hemisphere. A ray-traced frame keeps the traced
+occlusion and runs the horizons for the light alone.
+
+The pass writes the light (RGB) to a second half-resolution RGBA16F target;
+the filter averages it with the occlusion's weights and fades it out with
+the occlusion between 1500 and 2500 units. Receivers read it at binding 22
+with the occlusion's bilateral weights (`gSceneIndirect`), and physically
+based materials add it to their diffuse ambient after the occlusion, with the
+base colour, `1 - metallic`, the Fresnel complement and the transmission's
+complement of the diffuse ambient (`PbrAmbient`). Light already includes the
+previous frame's indirect light, so it accumulates bounces.
+
+Activation. `IndirectLight` (graphics setting, on in High and Ultra) with
+`AmbientOcclusion`, in a frame where a tagged world draw has a
+metallic/roughness batch (`NoteIndirectReceiver` at capture; classic and baked
+worlds skip the work), while the previous resolved scene continues the view: the
+conditions of screen reflections (the temporal history exists at the output
+size and the camera moved less than the cut distance), which set
+`indirectParameters.x` and `previousViewProjection` (relative to the current
+camera) in `PlanCameraDepth`. `PopulateAmbientOcclusion` sets
+`indirectLight.x` for tagged draws when this frame's pass evaluated it.
+
+Cost on a GTX 1050 Ti at 1920x1009 (crowd benchmark, Ricarten, 30 actors):
+evaluating the light for every texel raises the occlusion pass from 1.12 to
+1.47 ms by day and from 1.15 to 1.49 ms at night (measured with the receiver
+check bypassed). Ricarten's classic stage has no receiver, so there the pass
+keeps its 1.11 ms with the setting on.
+
+Limits: the 24-unit occlusion radius bounds the reach (contact bounce, not
+room-scale light); only surfaces the camera depth shows emit, and a sample
+outside the previous frame's image adds nothing; classic and baked materials
+keep their authored light.
+
+Tests: `environment-probe-render` draws a white matte floor, seen from above,
+before a wall that emits red, with local probes off, and checks that with
+`IndirectLight` the floor at the wall's foot turns red (181 to 220 in red,
+fading out about 16 units from the wall) while the open floor and the floor
+without the setting keep their ambient.
 
 ### Local reflection probe
 

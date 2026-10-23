@@ -473,8 +473,8 @@ vec3 PbrAmbient(vec3 base, float metallic, float roughness, vec3 f0, vec3 n, vec
     float ao = dot(visibility, vec3(0.2126, 0.7152, 0.0722));
     float specularOcclusion = clamp(pow(nv + ao, exp2(-16.0 * roughness - 1.0)) - 1.0 + ao, 0.0, 1.0);
     if(uEnvironmentProbe.x < 0.5)
-        return mix(SkyAmbient(n), localDiffuse.rgb, localDiffuse.a) * base * (1.0 - metallic) *
-            (1.0 - f0) * visibility * (1.0 - gTransmission.a) +
+        return (mix(SkyAmbient(n), localDiffuse.rgb, localDiffuse.a) * visibility + gSceneIndirect) * base *
+            (1.0 - metallic) * (1.0 - f0) * (1.0 - gTransmission.a) +
             mix(mix(SkyAmbient(reflect(-v, n)), local.rgb, local.a) * specularOcclusion, reflection.rgb, reflection.a) *
             f0 * (1.0 - 0.5 * roughness) * energy;
     vec4 irradiance = textureLod(uEnvironmentIrradiance, n, 0.0);
@@ -490,8 +490,8 @@ vec3 PbrAmbient(vec3 base, float metallic, float roughness, vec3 f0, vec3 n, vec
     vec3 f90 = PbrGrazingReflectance(f0, roughness);
     vec3 fresnel = f0 + (f90 - f0) * pow(1.0 - nv, 5.0);
     vec3 radiance = mix(mix(specular, local.rgb, local.a) * specularOcclusion, reflection.rgb, reflection.a);
-    return mix(scale * irradiance.rgb, localDiffuse.rgb, localDiffuse.a) * base * (1.0 - metallic) *
-        (1.0 - fresnel) * visibility * (1.0 - gTransmission.a) +
+    return (mix(scale * irradiance.rgb, localDiffuse.rgb, localDiffuse.a) * visibility + gSceneIndirect) * base *
+        (1.0 - metallic) * (1.0 - fresnel) * (1.0 - gTransmission.a) +
         radiance * (f0 * brdf.x + f90 * brdf.y) * energy;
 }
 vec4 ShadePbr()

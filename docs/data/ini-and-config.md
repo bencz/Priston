@@ -265,6 +265,7 @@ every key.
 | `AmbientOcclusion` | boolean | on | off | on | on | Screen-space ambient occlusion |
 | `ContactShadows` | boolean | on | off | off | on | Screen-space sun contact shadows |
 | `ScreenReflections` | boolean | on | off | off | on | Screen-space reflections of physically based materials |
+| `IndirectLight` | boolean | on | off | off | on | Screen-space indirect light of physically based materials: the surfaces that occlude them reflect the previous frame's light onto them; needs `AmbientOcclusion` |
 | `LocalProbes` | boolean | on | off | on | on | Local reflection probe |
 | `VolumetricLight` | `off`, `low`, `high` (booleans: on = high) | high | off | low | high | Volumetric sunlight and lamp light in a froxel grid; low has 32 instead of 64 slices |
 | `DepthOfField` | boolean | on | off | off | on | Depth of field around the player |
