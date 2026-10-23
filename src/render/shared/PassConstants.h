@@ -121,8 +121,10 @@ struct DepthOfFieldShaderConstants
     float cocParameters[4];
     // x tile size (half-resolution texels), y spiral rotation (radians), z pass.
     float passParameters[4];
+    // The aperture: x blades, y roundness, z cat's-eye clipping, w rotation (radians).
+    float bokehParameters[4];
 };
-static_assert(sizeof(DepthOfFieldShaderConstants) == 64, "DepthOfFieldShaderConstants no longer matches DepthOfFieldConstants");
+static_assert(sizeof(DepthOfFieldShaderConstants) == 80, "DepthOfFieldShaderConstants no longer matches DepthOfFieldConstants");
 
 // volumetric.frag VolumetricConstants.
 inline constexpr unsigned int kMaxVolumetricLamps = 16;

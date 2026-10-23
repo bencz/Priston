@@ -370,20 +370,45 @@ The spiral rotates by one of eight angles per jitter phase in a temporally
 accumulated frame, which is why depth of field precedes the temporal resolve:
 the history integrates eight rotations into one dense spiral.
 
+Bokeh. The gathers sample the lens's aperture rather than a disc, so
+out-of-focus highlights take its shape (`Aperture`, `CatsEye`; CPU mirror
+`DepthOfFieldAperture`):
+
+- Six straight blades (`kDepthOfFieldBlades`, a vertex toward
+  `kDepthOfFieldBladeRotation`), rounded a quarter of the way toward the disc
+  (`kDepthOfFieldRoundness` 0.25): the aperture reaches the blur's circle at
+  its vertices and 0.9 of it across the blades. The Vogel spiral's samples are
+  stretched to the aperture's extent along their angle, and a sample reaches a
+  texel when the texel lies inside its aperture (the distance divided by the
+  extent along that direction, `ApertureDistance`), in both gathers.
+- Mechanical vignetting: toward the image's corners the lens barrel clips the
+  aperture with a second circle displaced inward by `kDepthOfFieldCatsEye`
+  (0.35) of the radius per unit of normalized distance from the centre, a cat's
+  eye narrower along the direction from the centre.
+
+The aperture stays within the blur's circle, so the tile maxima still bound it.
+
 Cost on a GTX 1050 Ti at 1920x1009 (crowd benchmark, Ricarten with 30 actors,
 8x MSAA, measured on the former OpenGL and Direct3D 11 backends): about 1.1 ms on OpenGL and 1.2 ms on D3D11, inside the GPU `post`
 scope; about 0.9 ms of it is the full-resolution copy and composite, bound by
 memory bandwidth. The crowd benchmark focuses on its camera target.
 
-Limits: one focus (the player); no bokeh shapes beyond the disc and no
-foreground occlusion of the background layer's blur; translucent effects
-drawn in front of the camera depth take the depth behind them.
+Limits: one focus (the player); no foreground occlusion of the background
+layer's blur; a foreground surface smaller than its blur keeps a sharp core
+where its coverage stays below one; the radii are small (at most 1.6% of the
+height in front, 0.5% behind), so the aperture shows mostly on bright
+foreground highlights; translucent effects drawn in front of the camera depth
+take the depth behind them.
 
-Tests: `depth-of-field` checks the radius curve, the tile size and the
-constants; `depth-of-field-render` (on Vulkan) draws striped walls at a
-fifth, one and forty times the focus depth (the last beyond the 2400-unit
-floor) and checks, by the energy of the stripes' gradient, that the focused
-wall keeps its sharpness while the foreground and background walls lose it.
+Tests: `depth-of-field` checks the radius curve, the tile size, the constants
+and the aperture (full extent at every vertex, the rounded blades' extent
+between them, never beyond the circle); `depth-of-field-render` (on Vulkan)
+draws striped walls at a fifth, one and forty times the focus depth (the last
+beyond the 2400-unit floor) and checks, by the energy of the stripes' gradient,
+that the focused wall keeps its sharpness while the foreground and background
+walls lose it, and that a small bright square in the foreground toward a
+corner spreads into a cat's eye (its light's second moment along the
+direction from the centre below 0.93 of that across it; 0.87 measured).
 
 ### HDR composition
 

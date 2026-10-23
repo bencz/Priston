@@ -120,6 +120,69 @@ void Run(Priston::Platform::NativeWindowHandle window)
     Require(ratios[1] > 0.95, "The focused wall lost sharpness");
     Require(ratios[0] < 0.5, "The foreground wall is not blurred");
     Require(ratios[2] < 0.8, "The background wall is not blurred");
+
+    // Bokeh: a small bright square in the foreground toward the image's
+    // lower-right corner spreads into the aperture, which the barrel clips into
+    // a cat's eye there: narrower along the direction from the image's centre
+    // than across it.
+    std::vector<WorldVertex> vertices;
+    std::vector<unsigned int> indices;
+    for(const auto &corner : std::array<std::array<float, 2>, 4>{{{{-0.25f, -0.25f}}, {{0.25f, -0.25f}},
+        {{-0.25f, 0.25f}}, {{0.25f, 0.25f}}}})
+    {
+        WorldVertex vertex{};
+        vertex.x = 17.0f + corner[0]; vertex.y = -17.0f + corner[1]; vertex.z = 60.0f;
+        vertex.nz = -1.0f;
+        vertex.light[0] = vertex.light[1] = vertex.light[2] = 255;
+        vertex.light[3] = 255;
+        vertices.push_back(vertex);
+    }
+    for(unsigned int offset : {0u, 1u, 2u, 2u, 1u, 3u, 0u, 2u, 1u, 1u, 2u, 3u})
+        indices.push_back(offset);
+    StageMesh pointMesh;
+    std::vector<MeshBatch> pointBatches;
+    Require(pointMesh.SetData(vertices, indices, pointBatches), "Point creation failed");
+    ModernStageResources point;
+    Require(renderer.UploadStageResources(point, pointMesh), "Point upload failed");
+    std::vector<unsigned char> spot;
+    for(int i = 0; i < 16; ++i) spot = frame(point, true);
+    SaveRenderEvidence(spot, kSize, kSize, "depth-of-field-bokeh");
+    const auto green = [&](double x, double y) {
+        const int px = std::clamp(static_cast<int>(std::lround(x)), 0, kSize - 1);
+        const int py = std::clamp(static_cast<int>(std::lround(y)), 0, kSize - 1);
+        return static_cast<int>(spot[(static_cast<std::size_t>(py) * kSize + px) * 4 + 1]);
+    };
+    // The spot's centre: the centroid of its light.
+    double sumX = 0.0, sumY = 0.0, total = 0.0;
+    for(int y = 0; y < kSize; ++y)
+        for(int x = 0; x < kSize; ++x)
+        {
+            const double light = green(x, y);
+            if(light < 8) continue;
+            sumX += x * light; sumY += y * light; total += light;
+        }
+    Require(total > 0.0, "The foreground highlight is missing");
+    const double cx = sumX / total, cy = sumY / total;
+    const double rx = cx - kSize / 2.0, ry = cy - kSize / 2.0, rl = std::sqrt(rx * rx + ry * ry);
+    const double peak = green(cx, cy);
+    // Second moments of its light along the direction from the image's centre
+    // and across it: equal for a disc, smaller along it for a cat's eye.
+    double radial = 0.0, tangential = 0.0, extent = 0.0;
+    for(int y = 0; y < kSize; ++y)
+        for(int x = 0; x < kSize; ++x)
+        {
+            const double light = green(x, y);
+            if(light < 8) continue;
+            const double dx = x - cx, dy = y - cy;
+            const double along = (dx * rx + dy * ry) / rl, across = (dy * rx - dx * ry) / rl;
+            radial += light * along * along;
+            tangential += light * across * across;
+            extent = std::max(extent, std::sqrt(dx * dx + dy * dy));
+        }
+    std::printf("Bokeh at (%.0f, %.0f): peak %.0f, extent %.0f px, radial/tangential spread %.2f\n", cx, cy, peak,
+        extent, radial / tangential);
+    Require(rl > kSize * 0.25 && peak > 20.0 && extent >= 8.0, "The foreground highlight did not spread");
+    Require(radial < 0.93 * tangential, "The barrel did not clip the bokeh into a cat's eye toward the corner");
     renderer.Shutdown();
 }
 } // namespace

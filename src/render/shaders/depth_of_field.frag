@@ -8,7 +8,9 @@
 // sharper surfaces in front of it) and of the foreground (which spreads over
 // what lies behind it, with its coverage as alpha), and a full-resolution
 // composite. Passes: 0 half-resolution copy, 1 tile maxima, 2 neighbourhood
-// maxima, 3 background, 4 foreground, 5 composite.
+// maxima, 3 background, 4 foreground, 5 composite. The gathers sample the
+// lens's aperture, a rounded polygon clipped into a cat's eye toward the
+// image's corners, so out-of-focus highlights take its shape (bokeh).
 // DepthOfFieldConstants mirrors DepthOfFieldShaderConstants (render/shared/PassConstants.h).
 layout(std140, binding = 0) uniform DepthOfFieldConstants
 {
@@ -24,6 +26,8 @@ layout(std140, binding = 0) uniform DepthOfFieldConstants
     // x tile size in half-resolution texels, y spiral rotation in radians,
     // z pass.
     vec4 uPassParameters;
+    // The aperture: x blades, y roundness, z cat's-eye clipping, w rotation.
+    vec4 uBokehParameters;
 };
 layout(binding = 0) uniform sampler2D uColor;
 layout(binding = 1) uniform sampler2D uDepth;
@@ -69,10 +73,35 @@ int SampleCount(float radius)
     return clamp(int(ceil(2.0 * radius * radius)), kMinSamples, kMaxSamples);
 }
 
+// The aperture's extent toward angle, a fraction of the circle's
+// (DepthOfFieldAperture): a polygon of straight blades rounded toward the disc.
+float Aperture(float angle)
+{
+    float sector = 6.28318531 / uBokehParameters.x;
+    float local = mod(angle - uBokehParameters.w, sector) - 0.5 * sector;
+    return mix(cos(0.5 * sector) / cos(local), 1.0, uBokehParameters.y);
+}
+// Distance of offset in units of the aperture's extent along it: one on the
+// edge of an aperture of unit radius.
+float ApertureDistance(vec2 offset)
+{
+    float distance = length(offset);
+    return distance > 0.0 ? distance / Aperture(atan(offset.y, offset.x)) : 0.0;
+}
+// Samples of the aperture: the Vogel spiral of the disc stretched to its
+// extent along each angle.
 vec2 SpiralOffset(int index, int count, float radius)
 {
     float angle = float(index) * kGoldenAngle + uPassParameters.y;
-    return radius * sqrt((float(index) + 0.5) / float(count)) * vec2(cos(angle), sin(angle));
+    return radius * Aperture(angle) * sqrt((float(index) + 0.5) / float(count)) * vec2(cos(angle), sin(angle));
+}
+// Mechanical vignetting: toward the image's corners the barrel clips the
+// aperture with a second circle displaced inward, a cat's eye. In the
+// half-resolution gathers.
+float CatsEye(vec2 offset, float radius)
+{
+    vec2 center = (gl_FragCoord.xy * 4.0 * uTargetSize.zw - 1.0) * uBokehParameters.z;
+    return saturate((1.0 - length(offset / max(radius, 1e-4) + center)) * radius + 0.5);
 }
 
 void main()
@@ -155,7 +184,7 @@ void main()
                 vec2 offset = SpiralOffset(i, count, radius);
                 vec4 tap = texelFetch(uHalf, clamp(pixel + ivec2(round(offset)), ivec2(0), lastHalf), 0);
                 float reach = min(max(tap.a, 0.0) * 0.5, radius);
-                float weight = saturate(reach - length(offset) + 0.5);
+                float weight = saturate(reach - ApertureDistance(offset) + 0.5) * CatsEye(offset, radius);
                 sum += tap.rgb * weight;
                 total += weight;
             }
@@ -182,7 +211,8 @@ void main()
             float reach = -tap.a * 0.5;
             if(reach < kSharpRadius * 0.5)
                 continue;
-            float weight = saturate(reach - length(offset) + 0.5) / max(reach * reach, 0.25);
+            float weight = saturate(reach - ApertureDistance(offset) + 0.5) * CatsEye(offset, radius) /
+                max(reach * reach, 0.25);
             sum += tap.rgb * weight;
             total += weight;
         }

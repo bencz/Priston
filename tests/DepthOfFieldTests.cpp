@@ -70,6 +70,24 @@ void TestConstants()
     Require(constants.passParameters[0] == static_cast<float>(DepthOfFieldTileSize(1009)) &&
         constants.passParameters[1] == 0.0f, "A still frame rotated its spiral");
     Require(constants.targetSize[0] == 1920.0f && constants.targetSize[3] == 1.0f / 1009.0f, "Target size is wrong");
+    Require(constants.bokehParameters[0] == static_cast<float>(kDepthOfFieldBlades) &&
+        constants.bokehParameters[1] == kDepthOfFieldRoundness && constants.bokehParameters[2] == kDepthOfFieldCatsEye &&
+        constants.bokehParameters[3] == kDepthOfFieldBladeRotation, "The aperture parameters are missing");
+    // The aperture reaches the circle at its vertices and its rounded blades
+    // fall short between them, the same along every blade.
+    const float sector = 6.28318531f / kDepthOfFieldBlades;
+    const float edge = std::cos(0.5f * sector) + (1.0f - std::cos(0.5f * sector)) * kDepthOfFieldRoundness;
+    for(int blade = 0; blade < kDepthOfFieldBlades; ++blade)
+    {
+        const float vertex = kDepthOfFieldBladeRotation + blade * sector;
+        Require(std::fabs(DepthOfFieldAperture(vertex) - 1.0f) < 1e-4f &&
+            std::fabs(DepthOfFieldAperture(vertex + 0.5f * sector) - edge) < 1e-4f &&
+            std::fabs(DepthOfFieldAperture(vertex - 6.28318531f) - 1.0f) < 1e-4f,
+            "The aperture is not a rounded regular polygon");
+        for(float step = 0.0f; step < sector; step += sector / 16.0f)
+            Require(DepthOfFieldAperture(vertex + step) >= edge - 1e-4f && DepthOfFieldAperture(vertex + step) <= 1.0001f,
+                "The aperture leaves the blur's circle");
+    }
     std::set<float> rotations;
     for(unsigned int phase = 0; phase < kTemporalJitterPhases; ++phase)
     {

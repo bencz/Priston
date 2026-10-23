@@ -14,6 +14,20 @@ inline constexpr float kDepthOfFieldNearRadius = 0.016f;
 inline constexpr float kDepthOfFieldNearStart = 0.5f;
 inline constexpr float kDepthOfFieldFarStart = 1.5f;
 inline constexpr float kDepthOfFieldFarMinimum = 2400.0f;
+// The aperture that shapes the bokeh: kDepthOfFieldBlades straight blades
+// (a vertex toward kDepthOfFieldBladeRotation radians), rounded by
+// kDepthOfFieldRoundness (zero a polygon, one a disc), within the blur's
+// circle; toward the image's corners the lens barrel clips it into a cat's eye
+// (a second aperture circle displaced inward by kDepthOfFieldCatsEye of the
+// radius per unit of normalized distance from the centre).
+inline constexpr int kDepthOfFieldBlades = 6;
+inline constexpr float kDepthOfFieldRoundness = 0.25f;
+inline constexpr float kDepthOfFieldCatsEye = 0.35f;
+inline constexpr float kDepthOfFieldBladeRotation = 0.0f;
+
+// The aperture's extent toward angle (radians), a fraction of the circle's;
+// mirrors Aperture in depth_of_field.frag.
+float DepthOfFieldAperture(float angle);
 
 // Signed blur radius in pixels of a surface at viewDepth for a target of the
 // given height: positive behind the sharp range, negative in front of it.

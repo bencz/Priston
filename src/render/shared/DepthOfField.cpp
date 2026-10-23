@@ -16,6 +16,17 @@ float DepthOfFieldRadius(float viewDepth, float focusDepth, int height)
     return background - foreground;
 }
 
+float DepthOfFieldAperture(float angle)
+{
+    constexpr float twoPi = 6.28318531f;
+    const float sector = twoPi / static_cast<float>(kDepthOfFieldBlades);
+    float local = std::fmod(angle - kDepthOfFieldBladeRotation, sector);
+    if(local < 0.0f)
+        local += sector;
+    const float polygon = std::cos(0.5f * sector) / std::cos(local - 0.5f * sector);
+    return polygon + (1.0f - polygon) * kDepthOfFieldRoundness;
+}
+
 int DepthOfFieldTileSize(int height)
 {
     return std::max(4, static_cast<int>(std::ceil(kDepthOfFieldNearRadius * static_cast<float>(height) * 0.5f)));
@@ -48,6 +59,10 @@ bool BuildDepthOfFieldConstants(const float viewProjection[16], const float focu
     // integrates into one denser spiral.
     constants->passParameters[1] = rotate ?
         static_cast<float>(phase % kTemporalJitterPhases) * (6.28318531f / kTemporalJitterPhases) : 0.0f;
+    constants->bokehParameters[0] = static_cast<float>(kDepthOfFieldBlades);
+    constants->bokehParameters[1] = kDepthOfFieldRoundness;
+    constants->bokehParameters[2] = kDepthOfFieldCatsEye;
+    constants->bokehParameters[3] = kDepthOfFieldBladeRotation;
     return true;
 }
 } // namespace Priston::Render
