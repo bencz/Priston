@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 
 namespace Priston::Render
 {
@@ -92,13 +93,29 @@ float Remap(float value, float low, float high, float newLow, float newHigh)
 }
 } // namespace
 
+float CloudCoverageForSky(float skyShare)
+{
+    // Covered share of the visible sky (uniform in solid angle, optical depth
+    // above one half) for the coverage parameter in steps of 0.05, measured
+    // over the noise volume (atmosphere test's CloudField).
+    static constexpr float kSky[] = {0.0f, 0.004f, 0.017f, 0.045f, 0.102f, 0.187f, 0.358f, 0.539f, 0.679f,
+        0.780f, 0.870f, 0.939f, 0.976f, 0.990f, 0.997f, 1.0f};
+    skyShare = std::clamp(skyShare, 0.0f, 1.0f);
+    for(int i = 1; i < static_cast<int>(std::size(kSky)); ++i)
+        if(skyShare <= kSky[i])
+            return 0.05f * ((i - 1) + (skyShare - kSky[i - 1]) / (kSky[i] - kSky[i - 1]));
+    return 0.05f * (std::size(kSky) - 1);
+}
+
 float CloudCoverage(float fairWeather, float cloud, float rain)
 {
     fairWeather = std::clamp(fairWeather, 0.0f, 1.0f);
     cloud = std::clamp(cloud, 0.0f, 1.0f);
     rain = std::clamp(rain, 0.0f, 1.0f);
-    const float overcast = fairWeather + (0.85f - fairWeather) * cloud;
-    return std::clamp(std::max(overcast, fairWeather) + 0.15f * rain, 0.0f, 1.0f);
+    const float sky = fairWeather + std::max(kOvercastCloudCover - fairWeather, 0.0f) * cloud;
+    const float coverage = CloudCoverageForSky(sky);
+    // Rain closes the sky: past 0.7 the density lays its stratus deck.
+    return coverage + (1.0f - coverage) * rain;
 }
 
 float CloudDensity(float rain)

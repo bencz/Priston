@@ -23,7 +23,7 @@ LightDark: n               darkness level of the period
 Fog: Start: s End: e Color: r g b a     optional distance fog
 Clipping: 0|1              optional
 Atmosphere: hybrid|painted optional; otherwise derived (below)
-Clouds: share             optional fair-weather cloud cover of a physical sky (default 0.4)
+Clouds: share             optional share of a physical sky its fair-weather clouds cover (default 0.25)
 FileName: Effect\\Sky\\...\\layer.ase  FadeDelay: 0|1  RGBA: r g b a  [Role: <role>]
 ...
 }
@@ -145,10 +145,27 @@ thresholded by the coverage; detail noise at a sixth of the scale erodes the
 edges, wispy below and billowing above. A sky closing beyond 0.7 coverage adds
 a uniform stratus deck in the lower half of the layer, so rain leaves no gaps.
 
-Coverage (`CloudCoverage`): the fair-weather share (the block's `Clouds:`, else
-`kFairWeatherCloudCover` 0.4) rises to 0.85 as the weather's cloud blend
-gathers and to one in rain; rain also makes the clouds 2.5 times denser
-(`CloudDensity`), so their bases darken.
+Weather. The client decides it from the game clock the server synchronizes
+(`dwGameWorldTime`, so every player sees the same weather), in `playmain.cpp`:
+within each cycle of 8192 clock units a window of 420 (`RainTime`,
+`RainLength`) is cloudy (`WeatherMode` 1) in its first and last 60 units and
+rainy (2) between them; the rest is clear (0). Ice, Sod and dungeon fields
+never rain, and `RainMode=off` in `ptReg.rgx` turns the weather off.
+`EnvironmentWeatherBlend` (`EnvironmentLighting.h`) eases the cloud and rain
+blends toward the mode over about two seconds; the same blends dim the sun
+(`WeatherTransmission`), start the rain's particles and sound, and gather the
+clouds.
+
+Coverage (`CloudCoverage`): a share of the visible sky. Fair weather covers the
+block's `Clouds:` share, else `kFairWeatherCloudCover` (a quarter of the sky);
+as the cloud blend gathers it rises to `kOvercastCloudCover` (95%, a few gaps
+left) and rain closes the sky (coverage one, the stratus deck); rain also makes
+the clouds 2.5 times denser (`CloudDensity`), so their bases darken.
+`CloudCoverageForSky` turns the share into the density's coverage parameter
+through a table measured over the noise volume: the visible sky fills far
+faster than the ground under it, since low views cross tens of km of the layer
+(the parameter 0.4 covers 44% of the ground but 68% of the sky, which made the
+first fair-weather sky too cloudy).
 
 Marching (`AtmosphereCloudsFragment`): from the viewer through the layer, 32
 jittered steps over at most 120 km; empty air is crossed in double steps after
@@ -267,7 +284,11 @@ darkens under the rain clouds' shadow; that the moon's disc is bright when the
 sun lights its face and dark at its centre when the sun stands beside it, that
 stars show on a clear night but not by day nor behind rain clouds, and that
 painted scenery takes the air's colour. `atmosphere` also checks that the
-noise tiles and spans its range and that the cover follows the weather.
+noise tiles and spans its range, that the cover follows the weather and,
+with a CPU copy of the density over the same noise volume, that a requested
+share of the sky (10, 25, 50 and 80%) is the share covered within 5% (measured
+10.0, 24.2, 50.3 and 79.8%), that an overcast sky covers 95% and that rain
+closes it.
 
 Limits: one cumulus layer (no cirrus or towering cumulonimbus); the cloud
 light takes the sky's light from two directions, not an irradiance probe; the

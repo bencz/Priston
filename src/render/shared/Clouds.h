@@ -22,11 +22,17 @@ inline constexpr float kCloudWind[2] = {0.012f, 0.004f};
 // World units per km: a character, 45 units, stands about 1.8 m tall.
 inline constexpr float kWorldUnitsPerKilometre = 25000.0f;
 
-// Share of the sky a fair-weather sky's clouds cover, unless its sky block
-// names its own ("Clouds:").
-inline constexpr float kFairWeatherCloudCover = 0.4f;
-// Share of the sky clouds cover from the fair-weather share and the
-// weather's cloud and rain blends: overcast as the clouds gather, closed in rain.
+// Share of the visible sky a fair-weather sky's clouds cover, unless its sky
+// block names its own ("Clouds:"), and the share as the weather clouds over.
+inline constexpr float kFairWeatherCloudCover = 0.25f;
+inline constexpr float kOvercastCloudCover = 0.95f;
+// The density's coverage parameter (clouds.glsl) that covers a share of the
+// visible sky, from the share measured over the noise volume: the visible sky
+// fills faster than the ground, since low views cross many km of the layer.
+float CloudCoverageForSky(float skyShare);
+// The coverage parameter from the fair-weather share of the visible sky and
+// the weather's cloud and rain blends: overcast as the clouds gather, closed
+// by a stratus deck in rain.
 float CloudCoverage(float fairWeather, float cloud, float rain);
 // Density scale: rain clouds are darker below.
 float CloudDensity(float rain);

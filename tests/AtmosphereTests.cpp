@@ -5,9 +5,11 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 namespace
 {
@@ -161,12 +163,124 @@ void TestClouds()
     }
     const double mean = sum / (texels.size() / 4) / 255.0;
     Require(mean > 0.2 && mean < 0.8 && most - least > 100, "The cloud shape noise is flat or biased");
-    Require(CloudCoverage(0.0f, 0.0f, 0.0f) == 0.0f && CloudCoverage(0.4f, 0.0f, 0.0f) == 0.4f &&
-        CloudCoverage(0.4f, 1.0f, 0.0f) > 0.8f && CloudCoverage(0.4f, 1.0f, 1.0f) == 1.0f &&
-        CloudCoverage(0.9f, 1.0f, 0.0f) >= 0.9f, "Cloud cover does not follow the weather");
+    Require(CloudCoverage(0.0f, 0.0f, 0.0f) == 0.0f &&
+        CloudCoverage(0.25f, 0.0f, 0.0f) < CloudCoverage(0.25f, 1.0f, 0.0f) &&
+        CloudCoverage(0.25f, 1.0f, 0.0f) < CloudCoverage(0.25f, 1.0f, 1.0f) &&
+        CloudCoverage(0.25f, 1.0f, 1.0f) == 1.0f && CloudCoverageForSky(1.0f) == 0.75f,
+        "Cloud cover does not follow the weather");
     Require(CloudDensity(1.0f) > CloudDensity(0.0f), "Rain clouds are not denser");
     std::printf("Cloud noise: shape mean %.2f, range %d..%d\n", mean, least, most);
 }
+// The clouds' density as clouds.glsl computes it (keep the two in step), on
+// the CPU over the same noise volume with trilinear wrapping lookups: it
+// measures the share of the visible sky the clouds cover, the calibration of
+// CloudCoverageForSky.
+struct CloudField
+{
+    std::vector<std::uint8_t> texels = GenerateCloudNoise(kCloudNoiseSize);
+
+    std::array<float, 4> Sample(float u, float v, float w) const
+    {
+        const int size = static_cast<int>(kCloudNoiseSize);
+        const float x = u * size - 0.5f, y = v * size - 0.5f, z = w * size - 0.5f;
+        const int x0 = static_cast<int>(std::floor(x)), y0 = static_cast<int>(std::floor(y)),
+            z0 = static_cast<int>(std::floor(z));
+        const float fx = x - x0, fy = y - y0, fz = z - z0;
+        std::array<float, 4> result{};
+        for(int corner = 0; corner < 8; ++corner)
+        {
+            const int dx = corner & 1, dy = (corner >> 1) & 1, dz = corner >> 2;
+            const int ix = ((x0 + dx) % size + size) % size, iy = ((y0 + dy) % size + size) % size,
+                iz = ((z0 + dz) % size + size) % size;
+            const float weight = (dx ? fx : 1 - fx) * (dy ? fy : 1 - fy) * (dz ? fz : 1 - fz);
+            const std::uint8_t *texel = &texels[((std::size_t(iz) * size + iy) * size + ix) * 4];
+            for(int c = 0; c < 4; ++c)
+                result[c] += weight * texel[c] / 255.0f;
+        }
+        return result;
+    }
+
+    static float Remap(float value, float low, float high, float newLow, float newHigh)
+    {
+        return newLow + (value - low) * (newHigh - newLow) / std::max(high - low, 1e-5f);
+    }
+
+    float Density(float x, float altitude, float z, float height, float coverage) const
+    {
+        if(height <= 0.0f || height >= 1.0f)
+            return 0.0f;
+        const float pattern = Sample(x / kCloudCoverageTile, 0.37f, z / kCloudCoverageTile)[0];
+        const float local = std::clamp(coverage + (pattern - 0.5f) * 0.7f, 0.0f, 1.0f);
+        float density = 0.0f;
+        if(local > 0.0f)
+        {
+            const float profile = std::clamp(height * 5.0f, 0.0f, 1.0f) *
+                std::clamp((1.0f - height) * (1.0f + 2.0f * (1.0f - local)), 0.0f, 1.0f);
+            const auto shapeNoise = Sample(x / kCloudNoiseTile, altitude / kCloudNoiseTile, z / kCloudNoiseTile);
+            const float fbm = shapeNoise[1] * 0.625f + shapeNoise[2] * 0.25f + shapeNoise[3] * 0.125f;
+            const float shape = Remap(shapeNoise[0], fbm - 1.0f, 1.0f, 0.0f, 1.0f) * profile;
+            density = std::clamp(Remap(shape, 1.0f - local, 1.0f, 0.0f, 1.0f), 0.0f, 1.0f) * local;
+            if(density > 0.0f)
+            {
+                const float detailTile = kCloudNoiseTile * 0.18f;
+                const auto detailNoise = Sample(x / detailTile, altitude / detailTile, z / detailTile);
+                float erosion = detailNoise[1] * 0.625f + detailNoise[2] * 0.25f + detailNoise[3] * 0.125f;
+                erosion += (1.0f - 2.0f * erosion) * std::clamp(height * 4.0f, 0.0f, 1.0f);
+                density = std::clamp(Remap(density, erosion * 0.35f, 1.0f, 0.0f, 1.0f), 0.0f, 1.0f);
+            }
+        }
+        const float stratus = std::clamp((coverage - 0.7f) / 0.3f, 0.0f, 1.0f) * std::clamp(height * 8.0f, 0.0f, 1.0f) *
+            std::clamp((0.6f - height) * 4.0f, 0.0f, 1.0f);
+        return std::max(density, stratus * 0.35f);
+    }
+
+    // Share of the visible sky (uniform in solid angle, flat ground, within
+    // 120 km as the clouds' march) whose optical depth exceeds one half.
+    float SkyShare(float coverage) const
+    {
+        constexpr int kRings = 40, kSegments = 80, kSteps = 48;
+        int covered = 0;
+        for(int ring = 0; ring < kRings; ++ring)
+        {
+            const float y = (ring + 0.5f) / kRings, horizontal = std::sqrt(1.0f - y * y);
+            for(int segment = 0; segment < kSegments; ++segment)
+            {
+                const float angle = 6.2831853f * (segment + 0.5f) / kSegments;
+                const float dx = horizontal * std::cos(angle), dz = horizontal * std::sin(angle);
+                const float enter = kCloudBottom / y;
+                const float step = (std::min((kCloudBottom + kCloudThickness) / y, enter + 120.0f) - enter) / kSteps;
+                float depth = 0.0f;
+                for(int k = 0; k < kSteps && depth < 0.5f; ++k)
+                {
+                    const float t = enter + (k + 0.5f) * step, altitude = y * t;
+                    depth += Density(dx * t + 7.0f, altitude, dz * t + 11.0f, (altitude - kCloudBottom) / kCloudThickness,
+                        coverage) * kCloudExtinction * step;
+                }
+                covered += depth > 0.5f ? 1 : 0;
+            }
+        }
+        return static_cast<float>(covered) / (kRings * kSegments);
+    }
+};
+
+// A requested share of the visible sky is the share the clouds cover, in fair
+// weather, as the weather clouds over and in rain.
+void TestCloudCover()
+{
+    const CloudField field;
+    for(const float share : {0.1f, 0.25f, 0.5f, 0.8f})
+    {
+        const float measured = field.SkyShare(CloudCoverage(share, 0.0f, 0.0f));
+        std::printf("Cloud cover: %.2f of the sky requested, %.3f covered\n", share, measured);
+        Require(std::abs(measured - share) < 0.05f, "The clouds do not cover the requested share of the sky");
+    }
+    const float overcast = field.SkyShare(CloudCoverage(kFairWeatherCloudCover, 1.0f, 0.0f));
+    const float rain = field.SkyShare(CloudCoverage(kFairWeatherCloudCover, 1.0f, 1.0f));
+    std::printf("Cloud cover: overcast %.3f, rain %.3f\n", overcast, rain);
+    Require(std::abs(overcast - kOvercastCloudCover) < 0.05f && rain > 0.995f,
+        "The weather does not cloud the sky over and close it in rain");
+}
+
 } // namespace
 
 int main()
@@ -178,6 +292,7 @@ int main()
         TestConstants();
         TestSkyLights();
         TestClouds();
+        TestCloudCover();
         std::printf("Atmosphere tests passed\n");
         return 0;
     }
