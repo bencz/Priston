@@ -161,7 +161,8 @@ void TestLampSelection()
         constants.lampPositionRange[2][2] == 2900.0f, "Lamps are not ordered nearest first");
     Require(std::fabs(constants.lampColor[1][0] - 0.25f * kVolumetricLampIntensity) < 1e-6f &&
         std::fabs(constants.lampColor[1][1] - 0.125f * kVolumetricLampIntensity) < 1e-6f &&
-        constants.lampColor[1][3] == 0.0f, "A classic lamp's scattering is not its colour over four");
+        constants.lampColor[1][3] == -kVolumetricLampCore * 200.0f,
+        "A classic lamp's scattering is not its colour over four with its core distance");
     Require(constants.lampPositionRange[3][0] == 1050.0f && constants.lampColor[3][3] == 1.0f,
         "A photometric lamp's nearest distance is not at least one unit");
     FramePointLights crowd;

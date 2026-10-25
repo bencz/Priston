@@ -138,7 +138,8 @@ unsigned int SelectVolumetricLamps(const FramePointLights &candidates, const flo
         for(int channel = 0; channel < 3; ++channel)
             constants->lampColor[slot][channel] =
                 std::max(light.color[channel], 0.0f) / 255.0f * 0.25f * kVolumetricLampIntensity;
-        constants->lampColor[slot][3] = light.photometric ? std::max(light.sourceRadius, 1.0f) : 0.0f;
+        constants->lampColor[slot][3] = light.photometric ? std::max(light.sourceRadius, 1.0f) :
+            -kVolumetricLampCore * light.positionRange[3];
     }
     constants->lamps[0] = static_cast<float>(kept);
     return kept;

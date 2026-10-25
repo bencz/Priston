@@ -352,7 +352,7 @@ void VulkanFilterEffect::DrawPass(Vulkan::Context &context, Vulkan::Image *targe
     constants.bloomParameters[1] = hdr_.bloomKnee;
     constants.bloomParameters[2] = kAdaptationHistogramMinLog;
     constants.bloomParameters[3] = kAdaptationHistogramMaxLog;
-    if(grading3d_ && grading_.Valid())
+    if(hdr_.colorGrading && grading3d_ && grading_.Valid())
     {
         constants.gradeParameters[0] = grading_.strength;
         constants.gradeParameters[1] = static_cast<float>(grading_.size);

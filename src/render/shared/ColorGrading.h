@@ -29,14 +29,25 @@ struct ColorGradingTable
 inline constexpr int kMinColorGradingSize = 16;
 inline constexpr int kMaxColorGradingSize = 64;
 // The client looks for this strip relative to its working directory; without it
-// grading is disabled.
+// the built-in look grades the image.
 inline constexpr const char *kColorGradingStripPath = "image/ColorGrading.png";
+
+// The built-in look (Etervale's default grade), applied to display-encoded
+// colour: saturation and a split tone in linear light (shadows scaled toward
+// blue, highlights offset toward warm white), then a smoothstep S-curve of each
+// encoded channel blended by kBuiltInGradeContrast. Black stays black.
+inline constexpr int kBuiltInGradeSize = kMaxColorGradingSize;
+inline constexpr float kBuiltInGradeContrast = 0.12f;
+inline constexpr float kBuiltInGradeSaturation = 1.06f;
+inline constexpr float kBuiltInGradeSplitTone = 0.012f;
+void BuiltInGradeColor(float rgb[3]);
+ColorGradingTable BuiltInColorGrading();
 
 // Converts a decoded strip; false (table unchanged) when the dimensions are not a
 // supported strip.
 bool ColorGradingFromStrip(const std::uint8_t *rgba, int width, int height, ColorGradingTable *table);
 // Decodes a strip file (PNG, BMP or TGA). A missing file is not an error: the
-// table stays empty and grading is disabled.
+// built-in look is returned. An unreadable strip disables grading.
 ColorGradingTable LoadColorGradingStrip(const char *path);
 // CPU mirror of Grade in filter.frag: trilinear lookup at texel centres of the
 // encoded color, blended by strength. rgb is display-encoded in [0, 1].

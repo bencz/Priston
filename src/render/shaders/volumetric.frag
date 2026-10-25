@@ -11,9 +11,9 @@
 // result at the froxel's centre (the mean of the frames so far, then a moving
 // average), clamped to the neighbouring froxels of this frame (changed light
 // and moved casters leave no trails), stores it as the next frame's history
-// and integrates it front to back to each slice's far boundary. Without either, the integrated light at each pixel's distance is
-// added to the resolved scene. The classic per-draw fog keeps its extinction;
-// this adds only in-scattering.
+// and integrates it front to back to each slice's far boundary. Without either,
+// the resolved scene at each pixel's distance is attenuated by the integrated
+// transmittance and the integrated light is added.
 // VolumetricConstants mirrors VolumetricShaderConstants (render/shared/PassConstants.h).
 layout(std140, binding = 0) uniform VolumetricConstants
 {
@@ -43,8 +43,8 @@ layout(std140, binding = 0) uniform VolumetricConstants
     vec4 uFroxel;
     // Lamps: xyz world position, w range.
     vec4 uLampPositionRange[16];
-    // rgb scattered light per unit density and falloff; w zero for the
-    // classic falloff, otherwise the photometric falloff's nearest distance.
+    // rgb scattered light per unit density and falloff; w the photometric
+    // falloff's nearest distance, or minus the core distance of a classic lamp.
     vec4 uLampColor[16];
     // x point-shadow slot plus one (zero: none), y its strength, z its range.
     vec4 uLampShadow[16];
@@ -138,7 +138,9 @@ float LampShadow(int slot, vec3 offset, float range)
 }
 
 // Light the lamps scatter per unit density at a camera-relative position:
-// an isotropic phase, each lamp's falloff and its shadow.
+// an isotropic phase, each lamp's falloff and its shadow. A classic lamp's
+// falloff is windowed by the inverse square beyond its core, so the air glows
+// around the lamp rather than through its whole range.
 vec3 LampLight(vec3 position)
 {
     vec3 light = vec3(0.0);
@@ -154,7 +156,8 @@ vec3 LampLight(vec3 position)
         if(d2 >= r2)
             continue;
         float nearest = uLampColor[i].w;
-        float falloff = nearest > 0.0 ? 1.0 / max(d2, nearest * nearest) - 1.0 / r2 : 1.0 - d2 / r2;
+        float falloff = nearest > 0.0 ? 1.0 / max(d2, nearest * nearest) - 1.0 / r2 :
+            (1.0 - d2 / r2) * min(nearest * nearest / max(d2, 1e-6), 1.0);
         int slot = int(uLampShadow[i].x + 0.5) - 1;
         float visibility = slot >= 0 ? mix(1.0, LampShadow(slot, offset, uLampShadow[i].z), uLampShadow[i].y) : 1.0;
         light += uLampColor[i].rgb * (max(falloff, 0.0) * visibility);
@@ -282,7 +285,8 @@ void main()
     // The slice boundary at this distance: slice k stores the light up to
     // boundary k + 1; nearer than the first boundary the light fades to zero.
     float boundary = log(max(distance, 1e-3) / uFroxel.x) / uGrid.w * uGrid.z;
-    vec3 light = textureLod(uIntegrated, vec3(uv, (boundary - 0.5) / uGrid.z), 0.0).rgb * saturate(boundary);
-    fragmentColor = vec4(scene.rgb + light, scene.a);
+    vec4 integrated = textureLod(uIntegrated, vec3(uv, (boundary - 0.5) / uGrid.z), 0.0);
+    float near = saturate(boundary);
+    fragmentColor = vec4(scene.rgb * mix(1.0, integrated.a, near) + integrated.rgb * near, scene.a);
 }
 #endif

@@ -148,14 +148,23 @@ void CheckPostProcessResources(Fixture& fixture)
         ColorGradingTable table;
         require(ColorGradingFromStrip(strip.data(), size * size, size, &table), "grading strip was rejected");
         filter.SetColorGrading(fixture.backend.Device(), table);
+        auto graded = filter.HdrSettings();
+        graded.colorGrading = true;
+        filter.SetHdrSettings(graded);
         settings = {};
         const std::array<float, 4> display{0.25f, 0.5f, 0.75f, 1.0f};
         const auto encoded = present({SrgbToLinear(display[0]), SrgbToLinear(display[1]), SrgbToLinear(display[2])});
         float rgb[3] = {encoded[0] / 255.0f, encoded[1] / 255.0f, encoded[2] / 255.0f};
         ApplyColorGrading(rgb, table);
         frame(display, {int(std::lround(rgb[0] * 255)), int(std::lround(rgb[1] * 255)), int(std::lround(rgb[2] * 255))});
+        graded.colorGrading = false;
+        filter.SetHdrSettings(graded);
+        frame(display, encoded);
+        graded.colorGrading = true;
+        filter.SetHdrSettings(graded);
         filter.SetColorGrading(fixture.backend.Device(), ColorGradingTable{});
         frame(display, encoded);
+        filter.SetHdrSettings(HdrCompositionSettings{});
     }
     require(filter.BloomTargetTexels() > 0, "bloom chain was not allocated");
     // A memory-driven cap reallocates the scene at its next frame; lifting it restores the limit.

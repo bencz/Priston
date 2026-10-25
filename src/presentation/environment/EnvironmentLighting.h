@@ -124,9 +124,27 @@ inline void ResolveSkyLights(float gameMinutes, Render::EnvironmentLightingFrame
 
 // Largest ambient plus sunlight of a channel by day.
 inline constexpr float kMaxEnvironmentLight = 1.25f;
-// The direct sun's part of the classic daylight level that reaches surfaces;
-// the sky's part stays whole, so sunlit surfaces dim and shadows keep their light.
-inline constexpr float kDirectSunScale = 0.8f;
+
+// Twilight: the classic level holds while the sun is above kTwilightElevation
+// and falls to kTwilightLevel of it at the horizon, so the world darkens with
+// the sky before the night's darkness takes over.
+inline constexpr float kTwilightElevation = 0.26f;
+inline constexpr float kTwilightLevel = 0.5f;
+// Darkness of the standard glow and night skies: between them the night's
+// darkness offset replaces the twilight dimming.
+inline constexpr float kTwilightGlowDarkness = 30.0f;
+inline constexpr float kTwilightNightDarkness = 145.0f;
+
+inline float TwilightLevel(float elevation, int darkness)
+{
+    float day = std::clamp(elevation / kTwilightElevation, 0.0f, 1.0f);
+    day = day * day * (3.0f - 2.0f * day);
+    float night = std::clamp((static_cast<float>(darkness) - kTwilightGlowDarkness) /
+        (kTwilightNightDarkness - kTwilightGlowDarkness), 0.0f, 1.0f);
+    night = night * night * (3.0f - 2.0f * night);
+    const float level = kTwilightLevel + (1.0f - kTwilightLevel) * day;
+    return level + (1.0f - level) * night;
+}
 
 // Share of the direct beam that clouds and rain let through.
 inline float WeatherTransmission(float cloudCover, float rainCover)
@@ -192,12 +210,13 @@ inline Render::EnvironmentLightingFrame ResolveEnvironmentLighting(
     result.skyRain = rainCover;
     if(Game::World::SkyPeriod(minute) != 2)
     {
-        // The keys give the classic brightness of a horizontal surface; the
-        // daylight model divides it between sun and sky, colours both and
-        // dims the sun's part by kDirectSunScale.
+        // The keys give the classic brightness of a horizontal surface, dimmed
+        // in twilight; the daylight model divides it between sun and sky and
+        // colours both.
         const auto balance = ResolveDaylight(SolarElevation(minute), result.toSun[1],
             DaylightTransmission(cloudCover, rainCover), cloudCover);
-        const float level = DaylightLuminance(result.ambient) + DaylightLuminance(result.sunlight) * result.toSun[1];
+        const float level = (DaylightLuminance(result.ambient) + DaylightLuminance(result.sunlight) * result.toSun[1]) *
+            TwilightLevel(SolarElevation(minute), darkness);
         float sky[3], sunHue[3];
         for(int channel = 0; channel < 3; ++channel)
         {
@@ -220,7 +239,16 @@ inline Render::EnvironmentLightingFrame ResolveEnvironmentLighting(
         for(int channel = 0; channel < 3; ++channel)
         {
             result.ambient[channel] = level * (1.0f - share) * sky[channel] / skyLuminance;
-            result.sunlight[channel] = level * share * kDirectSunScale * sunHue[channel];
+            result.sunlight[channel] = level * share * sunHue[channel];
+        }
+    }
+    else
+    {
+        const float twilight = TwilightLevel(0.0f, darkness);
+        for(int channel = 0; channel < 3; ++channel)
+        {
+            result.ambient[channel] *= twilight;
+            result.sunlight[channel] *= twilight;
         }
     }
     return result;

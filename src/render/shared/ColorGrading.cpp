@@ -1,4 +1,5 @@
 #include "render/shared/ColorGrading.h"
+#include "render/shared/HdrComposition.h"
 
 #include "assets/textures/ImageDecode.h"
 #include "core/diagnostics/Log.h"
@@ -30,13 +31,56 @@ bool ColorGradingFromStrip(const std::uint8_t *rgba, int width, int height, Colo
     return true;
 }
 
+void BuiltInGradeColor(float rgb[3])
+{
+    float linear[3];
+    for(int channel = 0; channel < 3; ++channel)
+        linear[channel] = SrgbToLinear(std::min(rgb[channel], 1.0f));
+    const float luminance = 0.2126f * linear[0] + 0.7152f * linear[1] + 0.0722f * linear[2];
+    // The shadows' tint scales the colour, so black stays black.
+    const float shadows = (1.0f - std::clamp(luminance * 4.0f, 0.0f, 1.0f)) * kBuiltInGradeSplitTone * 4.0f;
+    const float highlights = std::clamp((luminance - 0.35f) * 2.0f, 0.0f, 1.0f) * kBuiltInGradeSplitTone;
+    constexpr float cool[3] = {-0.5f, 0.0f, 1.0f};
+    constexpr float warm[3] = {1.0f, 0.4f, -0.6f};
+    for(int channel = 0; channel < 3; ++channel)
+    {
+        float value = std::max(luminance + (linear[channel] - luminance) * kBuiltInGradeSaturation, 0.0f) *
+            (1.0f + cool[channel] * shadows) + warm[channel] * highlights;
+        value = LinearToSrgb(std::min(value, 1.0f));
+        const float smooth = value * value * (3.0f - 2.0f * value);
+        rgb[channel] = value + (smooth - value) * kBuiltInGradeContrast;
+    }
+}
+
+ColorGradingTable BuiltInColorGrading()
+{
+    ColorGradingTable table;
+    const int size = kBuiltInGradeSize;
+    table.size = size;
+    table.rgba.resize(static_cast<std::size_t>(size) * size * size * 4u);
+    for(int blue = 0; blue < size; ++blue)
+        for(int green = 0; green < size; ++green)
+            for(int red = 0; red < size; ++red)
+            {
+                float rgb[3] = {static_cast<float>(red) / (size - 1), static_cast<float>(green) / (size - 1),
+                    static_cast<float>(blue) / (size - 1)};
+                BuiltInGradeColor(rgb);
+                auto *target = table.rgba.data() + ((static_cast<std::size_t>(blue) * size + green) * size + red) * 4u;
+                for(int channel = 0; channel < 3; ++channel)
+                    target[channel] = static_cast<std::uint8_t>(std::lround(std::clamp(rgb[channel], 0.0f, 1.0f) * 255.0f));
+                target[3] = 255;
+            }
+    table.strength = 1.0f;
+    return table;
+}
+
 ColorGradingTable LoadColorGradingStrip(const char *path)
 {
     ColorGradingTable table;
     const std::string normalized = Priston::Platform::NormalizeAssetPath(path);
     std::error_code error;
     if(!std::filesystem::is_regular_file(std::filesystem::u8path(normalized), error))
-        return table;
+        return BuiltInColorGrading();
     DecodedImage image;
     if(!DecodeImageFile(normalized.c_str(), &image) ||
         !ColorGradingFromStrip(image.rgba.data(), image.width, image.height, &table))

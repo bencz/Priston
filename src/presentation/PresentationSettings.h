@@ -73,6 +73,9 @@ struct GraphicsSettings
     // Subtle lens imperfections of the world view: vignetting, lateral
     // chromatic aberration and film grain. A look, not part of a preset.
     bool lensEffects = true;
+    // The colour grade of the composition (image/ColorGrading.png, otherwise
+    // the built-in look). A look, not part of a preset.
+    bool colorGrading = true;
     // Open-field skies show the physical atmosphere and sun behind their
     // painted scenery; off keeps every sky painted. A look, not part of a preset.
     bool physicalSky = true;

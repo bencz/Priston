@@ -390,6 +390,7 @@ namespace Render
 				hdr.mesopicLuminance = 1.0f / Presentation::PhotometricExposure(Presentation::CurrentPhotometricEv100());
 			if(graphics.lensEffects)
 				ApplyLensEffects(hdr, renderFrameIndex_);
+			hdr.colorGrading = graphics.colorGrading;
 			filterEffect_.SetHdrSettings(hdr);
 		}
 		filterEffect_.SetSharpening(temporalHistoryValid_ ? kTemporalSharpening : 0.0f);

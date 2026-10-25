@@ -569,8 +569,9 @@ replaces the keyed split with clear-sky daylight
 (`presentation/environment/DaylightModel.h`):
 
 ```text
-level     = lum(skyRGB) + lum(sunRGB) * toSun.y          (classic horizontal level)
 e         = SolarElevation(minute)                         (full arc, no 0.42 floor)
+level     = (lum(skyRGB) + lum(sunRGB) * toSun.y)           (classic horizontal level)
+            * TwilightLevel(e, DarkLevel)
 airMass   = 1 / (sin e + 0.50572 (e_deg + 6.07995)^-1.6364) (Kasten and Young)
 sun       = 120000 lux * exp(-0.3 airMass)                 (0 once e <= 0)
 sky       = 1500 + 25000 sin(e)^0.8 lux                    (horizontal)
@@ -581,15 +582,12 @@ sunHue    = (1, 0.97, 0.92) * T(e) / T(90 deg), unit luminance (T: the physical 
 skyHue    = skyRGB * tint, tint = lerp((1,1,1), lerp((0.94,1,1.08), (0.97,0.99,1), cloud),
             smoothstep(e / 0.26)), unit luminance
 ambient   = level * (1 - share) * skyHue
-sunlight  = level * share * 0.8 / toSun.y * sunHue
+sunlight  = level * share / toSun.y * sunHue
 ```
 
 A slightly hazy sky (Linke turbidity about 4). The classic level of a
-horizontal surface is divided between sun and sky; the sun's part reaches
-surfaces dimmed to 80% (`kDirectSunScale`), so sunlit ground is about 15% darker
-at noon than the classic level while shadows keep the sky's full part. As the
-sun sets the sky's undimmed part replaces it, so the surface level may recover
-a fraction of a percent in the late afternoon, never above the afternoon's. At noon
+horizontal surface is divided between sun and sky, and sunlit ground keeps the
+whole classic level. At noon
 the sun gives about 76% of the classic level (classic: about 33%), so shadows
 are about two stops below sunlit ground and the sky that fills them is bluer
 than the sun. A low sun passes through
@@ -601,7 +599,37 @@ arc, a low sun would light the surfaces facing it far above the ground; the
 share is therefore limited so that no channel of ambient plus sunlight exceeds
 1.25, the rest staying in the sky (about 30-45% in the early morning and
 evening). Every component is continuous; at 04:00 and 23:00 the share is zero
-and the ambient equals the night palette it continues.
+and the ambient is the night palette it continues, dimmed by the twilight.
+
+Twilight. The keys hold the classic level until the glow sky ends at 23:00, while
+the sun sets and the sky darkens over the last hour; a world lit like the
+afternoon under a darkening sky shows as a flat grey night. `TwilightLevel`
+therefore dims the level with the sun's elevation and hands over to the night's
+darkness offset:
+
+```text
+day       = smoothstep(clamp(e / kTwilightElevation, 0, 1))         kTwilightElevation = 0.26 rad (15 deg)
+night     = smoothstep(clamp((DarkLevel - 30) / (145 - 30), 0, 1))  the standard glow and night darkness
+level     = kTwilightLevel + (1 - kTwilightLevel) * day             kTwilightLevel = 0.5
+twilight  = level + (1 - level) * night
+```
+
+Above 15 degrees the classic level is untouched (noon, the afternoon until
+about 21:00, the morning from about 05:30). Toward the horizon the light falls
+to half of it, a multiplier of the display-referred classic light, so about two
+stops of linear light below the afternoon. In the night period (the sun at
+elevation zero) the ambient and the moon take `TwilightLevel(0, DarkLevel)`: as
+the sky's darkness rises from the glow's (about 29) to the night's (145) over
+its ten-minute blend after 23:00, the darkness offset replaces the dimming, so
+the level is continuous at 23:00 (half the classic level on both sides) and the
+full night keeps its palette. At dawn the darkness falls while the sun is at
+the horizon, so the morning starts at half the classic level and brightens with
+the sun. Sky files whose glow darkness exceeds 30 (desert and others at 50-60)
+dim less, their darkness offset already darkening the glow. In the crowd
+benchmark's Ricarten view the paving's mean level at 22:55 is about 40 display
+levels, between noon's (about 130) and midnight's (about 24), instead of the
+afternoon's level falling to the night's within the eight seconds of the
+darkness blend.
 
 The frame also carries the ground albedo (0.2, `kGroundAlbedo`) in
 `environmentSunlight.w`. Outdoor ambient is directional (`SkyAmbient` in
@@ -1200,10 +1228,12 @@ reflections are traced.
 Sunlight and lamp light scattered toward the camera by the air (`volumetric.frag`,
 `PrepareVolumetricLight` and `ResolveTemporalEffects` in
 `passes/TemporalPass.cpp`, `render/shared/VolumetricLighting.{h,cpp}`,
-`ModernVolumetricLight`, `VulkanVolumetricLight`). The classic per-draw fog keeps its
-extinction; this adds only in-scattered light, so air toward the sun brightens,
-light shafts remain where casters shadow it, and lamps glow in the air around
-them with the shadows of what stands between them and the air.
+`ModernVolumetricLight`, `VulkanVolumetricLight`). The air is a light haze of
+about 2 km visibility: it attenuates what lies behind it by its transmittance
+and adds the light it scatters toward the camera, so air toward the sun
+brightens, light shafts remain where casters shadow it, and lamps glow in the
+air close around them with the shadows of what stands between them and the
+air. The classic per-draw fog keeps its own extinction on top.
 
 Activation. The programs exist while the `VolumetricLight` graphics setting is
 not `off`; a change applies on the next frame. A frame scatters when its world
@@ -1269,10 +1299,12 @@ column-sized target and writes RGBA16F volumes (storage images):
    than 400 units) or a point projected outside the grid takes the current
    evaluation alone.
 3. Composite (full resolution). Each pixel's distance (the camera depth, the
-   far distance for the sky and beyond it) selects the integrated light at
-   that boundary with one trilinear read; nearer than the first boundary it
-   fades to zero. The result is added to the resolved scene in linear HDR light
-   before the temporal resolve, motion blur, bloom and exposure.
+   far distance for the sky and beyond it) selects the integrated light and
+   transmittance at that boundary with one trilinear read; nearer than the
+   first boundary both fade to no haze (no light, transmittance one). In
+   linear HDR light, before the temporal resolve, motion blur, bloom and
+   exposure, the resolved scene becomes `scene * transmittance + light`: the
+   haze replaces what it hides instead of lifting the whole image.
 
 Lamps. World draws pass their light sets through `CollectVolumetricLamps`, which
 keeps the frame's distinct authored map lamps (`RenderPointLight::castsShadow`;
@@ -1283,13 +1315,21 @@ the lamps around the camera come first. At a point at distance `d` from a lamp
 of range `r` inside it:
 
 ```text
-classic      1 - d^2/r^2
+classic      (1 - d^2/r^2) * min(c^2 / d^2, 1),   c = kVolumetricLampCore * r
 photometric  1/max(d^2, sphere radius^2, 1) - 1/r^2
 radiance     density * (color / 255) / 4 * kVolumetricLampIntensity * falloff * shadow
 ```
 
 A lamp that shows a white surface at multiplier `m` (irradiance `pi m`)
-scatters `density * m / 4` per unit with the isotropic phase. A selected lamp
+scatters `density * m / 4` per unit with the isotropic phase, times
+`kVolumetricLampIntensity`. The classic falloff, which lights surfaces almost
+evenly through the whole range, is windowed for the air by the inverse square
+beyond the lamp's core (`lampColor.w` carries minus the core distance; a
+positive value is a photometric lamp's nearest distance): the air glows around
+the lamp instead of filling its whole sphere, and the intensity lets that glow
+stand out of the light haze. The core is wide enough (a third of the range)
+for the froxels to sample the glow evenly; a narrower peak than a froxel
+aliases with the jitter. A selected lamp
 that owns a valid point-shadow slot this frame (matched by position,
 `SamePointShadowLight`) takes one depth comparison in that slot's composed face
 toward the point, blended by the slot's fade strength; the air behind a wall or
@@ -1299,7 +1339,7 @@ when they shine.
 
 | Constant | Value | Meaning |
 |---|---|---|
-| `kVolumetricDensity` | 0.0003 per unit | Scattering coefficient at the ground |
+| `kVolumetricDensity` | 0.00007 per unit | Extinction at the ground: about 2 km visibility (3.912 / (density / 0.035 m)) |
 | `kVolumetricHeightFalloff` | 1/220 per unit | Density halves every 152 units of height |
 | `kVolumetricDistance` | 1000 units | Sunlight scatters within it (the near and middle cascades) |
 | `kVolumetricNear` / `kVolumetricFar` | 10 / 3000 units | The grid's first and last slice boundaries |
@@ -1307,7 +1347,8 @@ when they shine.
 | `kVolumetricCurrentWeight` | 1/16 | Smallest weight of the current frame in the history |
 | `kVolumetricAnisotropy` | 0.7 | Henyey-Greenstein g |
 | `kVolumetricIntensity` | 0.3 | Scattered radiance per unit of the directional light |
-| `kVolumetricLampIntensity` | 1.0 | Scale of the lamps' physical in-scattering |
+| `kVolumetricLampIntensity` | 4.0 | Scale of the lamps' physical in-scattering |
+| `kVolumetricLampCore` | 0.35 | Share of a classic lamp's range within which the air takes its own falloff |
 | `kMaxVolumetricLamps` | 16 | Lamps per frame |
 
 The values were tuned in the crowd benchmark facing a low morning sun
@@ -1321,7 +1362,11 @@ and the pass costs 0.68 ms by day and 0.87 ms at night instead of 1.19 and 1.20 
 on a GTX 1050 Ti at 1920x1009 (crowd benchmark, 30 actors). Shafts are as fine
 as the tiles (16 pixels at 1080p), the scattered light is single (no multiple
 scattering) and translucent effects drawn in front of the camera depth take the
-air behind them.
+air behind them. With the haze attenuating the scene and the lamps' glow held
+near them, Ricarten at midnight (crowd benchmark, no actors) has a mean image
+level 8% above the same view without volumetric light; a denser haze that only
+added light (0.0003 per unit) raised it 25% and the median 55%, a milky veil
+over the whole night.
 
 Tests: `volumetric-lighting` checks the constants (inverse camera, the previous
 camera's reprojection, normalized sun, clamped sunlight, the grid's columns,
@@ -1336,7 +1381,9 @@ stays black and that consecutive frames without temporal antialiasing differ
 by at most one display level; indoors it checks that a classic and a
 photometric lamp light the air of the rays passing them and not the others,
 that an effect light does not, and that a lamp with a point-shadow map leaves
-the air behind a wall dark while the open side keeps its light.
+the air behind a wall dark while the open side keeps its light (measured once
+the lamp's shadow faces are resident; each measurement settles 16 frames, two
+cycles of the jitter).
 
 ### Smooth shading normals versus geometric shadow planes
 

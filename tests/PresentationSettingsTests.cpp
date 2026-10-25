@@ -37,7 +37,7 @@ bool Same(const GraphicsSettings& a, const GraphicsSettings& b)
         a.cameraMotionBlur == b.cameraMotionBlur && a.pointShadows == b.pointShadows &&
         a.pixelPointLighting == b.pixelPointLighting && a.toneMapping == b.toneMapping &&
         a.renderScale == b.renderScale && a.mesopicVision == b.mesopicVision && a.lensEffects == b.lensEffects &&
-        a.physicalSky == b.physicalSky && a.clouds == b.clouds &&
+        a.colorGrading == b.colorGrading && a.physicalSky == b.physicalSky && a.clouds == b.clouds &&
         a.rayTracing == b.rayTracing;
 }
 
@@ -154,10 +154,12 @@ void TestPresetSelection()
     settings.toneMapping = ToneMapping::AgX;
     settings.mesopicVision = true;
     settings.lensEffects = false;
+    settings.colorGrading = false;
     settings.physicalSky = false;
     const auto low = ApplyQualityPreset(settings, QualityPreset::Low);
     Require(low.preset == QualityPreset::Low && !low.vsync && low.frameRateLimit == 75 &&
-        low.toneMapping == ToneMapping::AgX && low.mesopicVision && !low.lensEffects && !low.physicalSky &&
+        low.toneMapping == ToneMapping::AgX && low.mesopicVision && !low.lensEffects && !low.colorGrading &&
+        !low.physicalSky &&
         !low.temporalAntialiasing &&
         !low.pixelPointLighting,
         "a preset did not keep VSync, the frame-rate limit, the tone mapper and night vision");
@@ -184,7 +186,7 @@ void TestWriting()
 {
     unsigned int count = 0;
     const char* const* keys = GraphicsSettingKeys(&count);
-    Require(keys && count == 22, "the graphics key list changed");
+    Require(keys && count == 23, "the graphics key list changed");
 
     GraphicsSettings custom = PresetGraphicsSettings(QualityPreset::Medium);
     custom.preset = QualityPreset::Custom;
@@ -197,6 +199,7 @@ void TestWriting()
     custom.toneMapping = ToneMapping::AgX;
     custom.renderScale = 67;
     custom.rayTracing = true;
+    custom.colorGrading = false;
     for(const auto& settings : {custom, PresetGraphicsSettings(QualityPreset::Low),
         PresetGraphicsSettings(QualityPreset::Ultra)})
     {

@@ -6,7 +6,9 @@
 namespace Priston::Render
 {
 // Volumetric light (volumetric.frag). Distances are renderer world units.
-inline constexpr float kVolumetricDensity = 0.0003f;
+// Extinction per unit at the ground: a light haze of about 2 km visibility
+// (3.912 / (density / 0.035 m)).
+inline constexpr float kVolumetricDensity = 0.00007f;
 // Density halves every ln(2) / falloff units above the player's ground.
 inline constexpr float kVolumetricHeightFalloff = 1.0f / 220.0f;
 // Sunlight scatters within this distance of the camera (the near and middle
@@ -28,8 +30,12 @@ inline constexpr float kVolumetricAnisotropy = 0.7f;
 // 0.3 keeps the haze slightly softer than it was under the classic split.
 inline constexpr float kVolumetricIntensity = 0.3f;
 // Lamps scatter isotropically: a lamp that shows a white surface at light
-// multiplier m (irradiance pi m) gives radiance density * m / 4 per unit.
-inline constexpr float kVolumetricLampIntensity = 1.0f;
+// multiplier m (irradiance pi m) gives radiance density * m / 4 per unit,
+// times this intensity: the glow around a lamp stands out of the light haze.
+inline constexpr float kVolumetricLampIntensity = 4.0f;
+// A classic lamp lights the air with its own falloff within this share of its
+// range and by the inverse square beyond it.
+inline constexpr float kVolumetricLampCore = 0.35f;
 
 // Columns and rows of the froxel grid over a width x height scene: square
 // tiles of at least eight pixels, about 64 rows.

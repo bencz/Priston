@@ -74,6 +74,9 @@ struct HdrCompositionSettings
     float chromaticAberration = 0.0f;
     float grain = 0.0f;
     float grainPhase = 0.0f;
+    // The colour grading table applies to the encoded image (the world view
+    // with the ColorGrading setting on).
+    bool colorGrading = false;
 };
 
 // The world view's lens: a corner keeps 1 - 0.4 * (1 - cos^4) of its light,
@@ -393,7 +396,8 @@ inline void DisplayByteColor(const float source[4], const HdrCompositionSettings
 
 // Presented 8-bit color of one scene pixel read back from the scene target (bloom
 // and eye adaptation excluded). A linear HDR scene is tone mapped, encoded and
-// graded; a scene drawn without composition already holds display color.
+// graded when the settings grade; a scene drawn without composition already
+// holds display color.
 inline void PresentedSceneByteColor(const float source[4], bool linearScene, const HdrCompositionSettings &settings,
     const ColorGradingTable &grading, unsigned char output[4])
 {
@@ -410,7 +414,8 @@ inline void PresentedSceneByteColor(const float source[4], bool linearScene, con
     ToneMapColor(rgb, settings);
     for(float &channel : rgb)
         channel = std::clamp(LinearToSrgb(channel), 0.0f, 1.0f);
-    ApplyColorGrading(rgb, grading);
+    if(settings.colorGrading)
+        ApplyColorGrading(rgb, grading);
     for(unsigned int channel = 0; channel < 3; ++channel)
         output[channel] = static_cast<unsigned char>(std::lround(std::clamp(rgb[channel], 0.0f, 1.0f) * 255.0f));
     const float alpha = std::isfinite(source[3]) ? std::clamp(source[3], 0.0f, 1.0f) : 0.0f;

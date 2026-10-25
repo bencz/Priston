@@ -1037,9 +1037,11 @@ void Run(Priston::Platform::NativeWindowHandle window)
 
 int main()
 {
-    // The checks read the scene itself, at the output's size.
+    // The checks read the scene itself, at the output's size, and compare the
+    // tone-mapped light without the colour grade.
     auto graphics = Priston::Presentation::CurrentGraphicsSettings();
     graphics.renderScale = 100;
+    graphics.colorGrading = false;
     Priston::Presentation::SetGraphicsSettings(graphics);
     return RunRenderTest(L"Environment lighting", kSize, kSize, Run);
 }

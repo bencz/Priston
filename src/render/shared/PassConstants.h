@@ -159,8 +159,8 @@ struct VolumetricShaderConstants
     float froxel[4];
     // Lamps scattering in the fog: xyz world position, w range.
     float lampPositionRange[kMaxVolumetricLamps][4];
-    // rgb scattered light per unit density and falloff; w zero for the classic
-    // falloff, otherwise the photometric falloff's nearest distance.
+    // rgb scattered light per unit density and falloff; w the photometric
+    // falloff's nearest distance, or minus the core distance of a classic lamp.
     float lampColor[kMaxVolumetricLamps][4];
     // x point-shadow slot plus one (zero: none), y its strength, z its range.
     float lampShadow[kMaxVolumetricLamps][4];

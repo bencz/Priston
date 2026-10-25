@@ -96,6 +96,7 @@ constexpr BooleanKey kBooleanKeys[] = {
     {"RayTracing", &GraphicsSettings::rayTracing},
     {"MesopicVision", &GraphicsSettings::mesopicVision},
     {"LensEffects", &GraphicsSettings::lensEffects},
+    {"ColorGrading", &GraphicsSettings::colorGrading},
     {"PhysicalSky", &GraphicsSettings::physicalSky},
     {"Clouds", &GraphicsSettings::clouds}};
 
@@ -105,7 +106,7 @@ constexpr const char* kGraphicsKeys[] = {
     "GraphicsPreset", "VSync", "FrameRateLimit", "MSAA", "TemporalAA", "RenderScale", "AmbientOcclusion",
     "ContactShadows",
     "ScreenReflections", "IndirectLight", "LocalProbes", "VolumetricLight", "DepthOfField", "CameraMotionBlur", "PointShadows",
-    "PointLighting", "ToneMapper", "MesopicVision", "LensEffects", "PhysicalSky", "Clouds", "RayTracing"};
+    "PointLighting", "ToneMapper", "MesopicVision", "LensEffects", "ColorGrading", "PhysicalSky", "Clouds", "RayTracing"};
 
 Priston::Presentation::GraphicsSettings currentGraphics;
 Priston::Presentation::DeveloperSettings currentDeveloper;
@@ -119,7 +120,8 @@ bool SameQuality(const GraphicsSettings& a, const GraphicsSettings& b)
 {
     for(const auto& key : kBooleanKeys)
         if(key.field != &GraphicsSettings::vsync && key.field != &GraphicsSettings::mesopicVision &&
-            key.field != &GraphicsSettings::lensEffects && key.field != &GraphicsSettings::physicalSky &&
+            key.field != &GraphicsSettings::lensEffects && key.field != &GraphicsSettings::colorGrading &&
+            key.field != &GraphicsSettings::physicalSky &&
             a.*key.field != b.*key.field)
             return false;
     return a.multisampleLimit == b.multisampleLimit && a.pixelPointLighting == b.pixelPointLighting &&
@@ -228,6 +230,7 @@ GraphicsSettings ApplyQualityPreset(const GraphicsSettings& settings, QualityPre
     result.toneMapping = settings.toneMapping;
     result.mesopicVision = settings.mesopicVision;
     result.lensEffects = settings.lensEffects;
+    result.colorGrading = settings.colorGrading;
     result.physicalSky = settings.physicalSky;
     return result;
 }

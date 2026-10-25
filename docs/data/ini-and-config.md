@@ -276,13 +276,14 @@ every key.
 | `ToneMapper` | `neutral`, `agx` | neutral | — | — | — | Khronos PBR Neutral or AgX display transform |
 | `MesopicVision` | boolean | off | — | — | — | Night vision look: very dark pixels of the world lose colour toward the rods' blue grey |
 | `LensEffects` | boolean | on | — | — | — | Subtle lens of the world view: vignetting, lateral chromatic aberration and film grain |
+| `ColorGrading` | boolean | on | — | — | — | Colour grade of the world view: `image/ColorGrading.png`, otherwise the built-in look (saturation, split tone, a gentle S-curve; [filter effects](../engine/filter-effects.md)) |
 | `Clouds` | boolean | on | off | on | on | Procedural clouds of physical skies and their shadow on the ground |
 | `PhysicalSky` | boolean | on | — | — | — | Open-field skies show the physical atmosphere, sun and procedural clouds (which follow the weather and shadow the ground) behind their painted scenery ([sky and atmosphere](../engine/sky-and-atmosphere.md)); off keeps every sky painted |
 
 Players change these options in the in-game
 [graphics options window](../engine/ui-camera-forms.md#9-graphics-options-window)
 (System menu, "Graphics"), which saves every key at once. VSync,
-`FrameRateLimit`, `ToneMapper`, `MesopicVision`, `LensEffects` and `PhysicalSky` are not part of a preset:
+`FrameRateLimit`, `ToneMapper`, `MesopicVision`, `LensEffects`, `ColorGrading` and `PhysicalSky` are not part of a preset:
 selecting a preset keeps them, and they never make the selection `Custom`.
 
 Changes made through `SetGraphicsSettings` apply on the next frame:

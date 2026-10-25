@@ -156,6 +156,46 @@ void TestColorGrading()
     Require(Near(half[0], 0.5f, 1.0f / 255.0f), "Grading strength does not blend with the encoded image");
 }
 
+// The built-in look: black stays black, mid grey holds, the S-curve spreads
+// the tones around it and colours gain saturation. Its table reproduces it and
+// stands in for a missing strip; the composition grades only when asked.
+void TestBuiltInColorGrade()
+{
+    float black[3] = {0.0f, 0.0f, 0.0f};
+    BuiltInGradeColor(black);
+    Require(black[0] == 0.0f && black[1] == 0.0f && black[2] == 0.0f, "The built-in grade lifted black");
+    float grey[3] = {0.5f, 0.5f, 0.5f}, dark[3] = {0.25f, 0.25f, 0.25f}, light[3] = {0.75f, 0.75f, 0.75f};
+    BuiltInGradeColor(grey);
+    BuiltInGradeColor(dark);
+    BuiltInGradeColor(light);
+    Require(Near(grey[1], 0.5f, 2.0f / 255.0f) && dark[1] < 0.25f - 2.0f / 255.0f && light[1] > 0.75f + 2.0f / 255.0f,
+        "The built-in grade adds no contrast around mid grey");
+    float colour[3] = {0.6f, 0.4f, 0.3f};
+    BuiltInGradeColor(colour);
+    Require(colour[0] - colour[2] > 0.3f, "The built-in grade does not saturate colour");
+    const auto table = BuiltInColorGrading();
+    Require(table.Valid() && table.size == kBuiltInGradeSize, "The built-in table is not a valid grading table");
+    for(float value = 0.0f; value <= 1.0f; value += 0.05f)
+    {
+        float viaTable[3] = {value, 1.0f - value, value * 0.5f};
+        float exact[3] = {viaTable[0], viaTable[1], viaTable[2]};
+        ApplyColorGrading(viaTable, table);
+        BuiltInGradeColor(exact);
+        for(int channel = 0; channel < 3; ++channel)
+            Require(Near(viaTable[channel], exact[channel], 2.0f / 255.0f), "The built-in table differs from its look");
+    }
+    const auto missing = LoadColorGradingStrip("image/MissingColorGrading.png");
+    Require(missing.Valid() && missing.rgba == table.rgba, "A missing strip did not select the built-in look");
+    const float quarter = SrgbToLinear(0.25f);
+    const float linear[4] = {quarter, quarter, quarter, 1.0f};
+    HdrCompositionSettings settings;
+    unsigned char plain[4], graded[4];
+    PresentedSceneByteColor(linear, true, settings, table, plain);
+    settings.colorGrading = true;
+    PresentedSceneByteColor(linear, true, settings, table, graded);
+    Require(plain[1] == 64 && graded[1] < plain[1], "The readback ignores whether the composition grades");
+}
+
 void TestEyeAdaptation()
 {
     HdrCompositionSettings classic;
@@ -298,6 +338,7 @@ int main()
         TestNeutralOperator();
         TestReadback();
         TestColorGrading();
+        TestBuiltInColorGrade();
         TestEyeAdaptation();
         TestBloomChain();
         TestAgx();

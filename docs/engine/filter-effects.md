@@ -546,14 +546,42 @@ Vulkan that the lens scatter lights the dark air above a lit floor.
 size): inside a tile red grows to the right and green downward, blue selects the
 tile. `tools/make_color_grading_strip.py OUTPUT.png [--size 32]` writes the
 identity strip; grade a screenshot in an image editor, apply the same
-adjustments to the strip and save it at that path. Without the file grading is
-disabled (strength 0); a file whose dimensions are not a strip logs an error and
-is ignored. The table becomes an RGBA8 3D image (`gradingTable`, source texture
-binding 4 of `filter.frag`, descriptor binding 12; linear filtering, clamped).
-The final pass
-samples it at texel centres, `encoded * (size - 1) / size + 0.5 / size`, and
-blends with the encoded color by `gradeParameters.x`; `ApplyColorGrading`
-mirrors it on the CPU.
+adjustments to the strip and save it at that path. Without the file the
+built-in look grades the image (`BuiltInColorGrading`, a 64-texel table); a
+file whose dimensions are not a strip logs an error and disables grading. The
+table becomes an RGBA8 3D image (`gradingTable`, source texture binding 4 of
+`filter.frag`, descriptor binding 12; linear filtering, clamped). The final
+pass grades only when `HdrCompositionSettings::colorGrading` is set, which
+`ModernRenderSystem` does for the world view while the `ColorGrading` graphics
+setting is on (login, character selection and other views without world-view
+effects stay ungraded). It samples the table at texel centres,
+`encoded * (size - 1) / size + 0.5 / size`, and blends with the encoded color
+by `gradeParameters.x`; `ApplyColorGrading` mirrors it on the CPU, and
+`PresentedSceneByteColor` (the scene readback) grades under the same flag.
+
+The built-in look is Etervale's default grade (`BuiltInGradeColor`), applied
+to the encoded colour of each table texel:
+
+```text
+linear    = sRGBDecode(encoded),  Y = Rec. 709 luminance of linear
+shadows   = (1 - clamp(4 Y, 0, 1)) * 0.012 * 4
+highlights = clamp(2 (Y - 0.35), 0, 1) * 0.012
+linear'   = max(Y + (linear - Y) * 1.06, 0) * (1 + (-0.5, 0, 1) * shadows)
+            + (1, 0.4, -0.6) * highlights
+v         = sRGBEncode(clamp(linear', 0, 1))
+graded    = v + (smoothstep(v) - v) * 0.12          (per channel)
+```
+
+Six percent more saturation, shadows scaled slightly toward blue (a factor, so
+black stays black), highlights offset toward warm white, and a 12% blend toward
+a smoothstep S-curve that darkens the lower tones and brightens the upper ones
+around mid grey (`kBuiltInGradeSaturation`, `kBuiltInGradeSplitTone`,
+`kBuiltInGradeContrast`). Through the 64-texel table the trilinear lookup stays
+within two 8-bit steps of the exact look. `hdr-composition` checks that black
+stays black, the contrast around mid grey, the saturation, the table against
+the look, that a missing strip selects it and that the readback grades only
+when the composition does; tests that compare presented light with analytic
+values turn the `ColorGrading` setting off.
 
 **Eye adaptation** (physically based preset only). Before the final pass the
 basis is reduced to a robust log luminance (`kAdaptationLevelChain`): a
