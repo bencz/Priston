@@ -28,6 +28,7 @@ enum Row
     IndirectLightRow,
     LocalProbesRow,
     VolumetricLightRow,
+    ShadowQualityRow,
     DepthOfFieldRow,
     CameraMotionBlurRow,
     PointShadowsRow,
@@ -45,7 +46,8 @@ enum Row
 constexpr const char* kLabels[RowCount] = {
     "Quality preset", "VSync", "Frame rate limit", "MSAA", "Temporal anti-aliasing", "Render resolution",
     "Ambient occlusion",
-    "Contact shadows", "Screen reflections", "Indirect light", "Reflection probes", "Volumetric light", "Depth of field",
+    "Contact shadows", "Screen reflections", "Indirect light", "Reflection probes", "Volumetric light", "Sun shadows",
+    "Depth of field",
     "Motion blur", "Lamp shadows", "Ray-traced shadows", "Lamp lighting", "Tone mapper", "Night vision",
     "Lens effects", "Colour grading", "Physical sky", "Clouds"};
 
@@ -147,6 +149,9 @@ std::string Value(const GraphicsSettings& settings, int row)
     case VolumetricLightRow:
         return settings.volumetric == VolumetricQuality::Off ? "Off" :
             settings.volumetric == VolumetricQuality::Low ? "Low" : "High";
+    case ShadowQualityRow:
+        return settings.shadowQuality == ShadowQuality::Low ? "Low" :
+            settings.shadowQuality == ShadowQuality::High ? "High" : "Ultra";
     default:
     {
         GraphicsSettings copy = settings;
@@ -205,6 +210,12 @@ void Change(int row, int step)
         constexpr VolumetricQuality order[] = {VolumetricQuality::Off, VolumetricQuality::Low, VolumetricQuality::High};
         const int index = static_cast<int>(settings.volumetric);
         settings.volumetric = order[(index + step + 3) % 3];
+    }
+    else if(row == ShadowQualityRow)
+    {
+        constexpr ShadowQuality order[] = {ShadowQuality::Low, ShadowQuality::High, ShadowQuality::Ultra};
+        const int index = static_cast<int>(settings.shadowQuality);
+        settings.shadowQuality = order[(index + step + 3) % 3];
     }
     else if(row == ToneMapperRow)
         settings.toneMapping = settings.toneMapping == ToneMapping::AgX ? ToneMapping::PbrNeutral : ToneMapping::AgX;

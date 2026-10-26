@@ -34,6 +34,15 @@ enum class VolumetricQuality
     High
 };
 
+// Filter of the sun's shadow: a 3x3 tent (Low), a 5x5 tent (High), or the 5x5
+// tent widened into contact-hardening penumbrae (Ultra).
+enum class ShadowQuality
+{
+    Low,
+    High,
+    Ultra
+};
+
 // Options a player may change. A preset fills the quality fields; VSync, the
 // frame-rate limit and the tone mapper are independent of it. Keys present in
 // ptReg.rgx override single fields; a quality field that differs from its
@@ -58,6 +67,7 @@ struct GraphicsSettings
     bool indirectLight = true;
     bool localProbes = true;
     VolumetricQuality volumetric = VolumetricQuality::High;
+    ShadowQuality shadowQuality = ShadowQuality::High;
     bool depthOfField = true;
     bool cameraMotionBlur = true;
     bool pointShadows = true;

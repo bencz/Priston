@@ -268,6 +268,7 @@ every key.
 | `IndirectLight` | boolean | on | off | off | on | Screen-space indirect light of physically based materials: the surfaces that occlude them reflect the previous frame's light onto them; needs `AmbientOcclusion` |
 | `LocalProbes` | boolean | on | off | on | on | Local reflection probe |
 | `VolumetricLight` | `off`, `low`, `high` (booleans: on = high) | high | off | low | high | Volumetric sunlight and lamp light in a froxel grid; low has 32 instead of 64 slices |
+| `ShadowQuality` | `low`, `high`, `ultra` | high | low | low | ultra | Filter of the sun's shadow: a 3x3 tent, a 5x5 tent, or the 5x5 tent with contact-hardening penumbrae ([lighting and shadows](../engine/lighting-and-shadows.md)) |
 | `DepthOfField` | boolean | on | off | off | on | Depth of field around the player |
 | `CameraMotionBlur` | boolean | on | off | off | on | Velocity motion blur of the world view; the skill echo (Vanish, Vague) is unaffected |
 | `PointShadows` | boolean | on | off | off | on | Shadows of animated models from the four lamps nearest the player (the stage casts none); needs `PointLighting=pixel` |

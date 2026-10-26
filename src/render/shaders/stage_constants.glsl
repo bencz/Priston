@@ -76,8 +76,9 @@ layout(std140, binding = 0) uniform StageConstants
     // x classic displacement script, y light share a backlit cut-out leaf
     // transmits, zw render clock of this and the previous frame in seconds.
     vec4 uSurfaceMotion;
-    // Ray-traced sun shadows (StageFragmentRayQuery): x longest shadow ray in
-    // world units.
+    // Sun shadow sampling: x longest traced shadow ray in world units
+    // (StageFragmentRayQuery), y one for the cascades' 5x5 tent filter (zero:
+    // the 3x3 tent).
     vec4 uRayTracing;
     // Physically based layers: x clearcoat, y its roughness, z its normal
     // map's scale, w sheen roughness.

@@ -333,7 +333,7 @@ the C++ structure and the block must change together. These are runtime GPU cons
 | 1392 | 16 | localProbeMax | Parallax box maximum; W reserved zero |
 | 1408 | 128 | pointLightShape | Per selected lamp: X 1 for photometric falloff, Y radius of the emitting sphere in world units; ZW zero |
 | 1536 | 16 | surfaceMotion | X classic displacement script, Y transmission of a thin two-sided cut-out (nonzero marks it as thin foliage: see leaf transmission), ZW render clock of this and the previous frame in seconds |
-| 1552 | 16 | rayTracing | X longest traced sun shadow ray in world units; YZW reserved zero |
+| 1552 | 16 | rayTracing | X longest traced sun shadow ray in world units, Y one for the cascades' 5x5 tent filter (zero: the 3x3 tent); ZW reserved zero |
 | 1568 | 16 | materialCoat | X clearcoat, Y its roughness, Z its normal-map scale, W sheen roughness. See [material layers](materials-and-blend-modes.md) |
 | 1584 | 16 | materialSheen | RGB sheen colour, W diffuse transmission |
 | 1600 | 16 | materialTransmission | RGB diffuse transmission colour |
@@ -2020,18 +2020,27 @@ range compares a clamped reference instead of falling through to a map that
 omits the inner casters; that requires geometry more than 1,800 (near) or 3,200
 (middle) world units off the focus plane along the light. Crossfades use smoothstep
 over normalized width 0.08. The far edge fades toward visibility 1.
-For the near and middle maps, a continuous 5×5 tent spans 6×6 texel centers:
-36 comparisons, implemented as nine gathers or equivalent scalar reads. The far
-map uses a continuous 3×3 tent over 4×4 texel centers (16 comparisons, four
-gathers, weights `max(2 − |d|, 0)` per axis normalized by 16); at its half
-density this keeps the far penumbra close to that of a full-density 5×5 map. The reference at each
+The near and middle filter follows the `ShadowQuality` graphics setting
+(`rayTracing.y` one for the wide tent): `high` and `ultra` use a continuous 5×5
+tent over 6×6 texel centers (36 comparisons, nine gathers); `low` (the Low and
+Medium presets) uses the continuous 3×3 tent over 4×4 texel centers (16
+comparisons, four gathers, weights `max(2 − |d|, 0)` per axis normalized by
+16). The far map always uses the 3×3 tent; at its half density this keeps the
+far penumbra close to that of a full-density 5×5 map. Each comparison carries
+its own receiver-plane reference and crease tolerance, so the filter's cost is
+mostly arithmetic per texel: in Ricarten at noon (crowd benchmark, Low preset,
+30 actors, GTX 1050 Ti) the directional shadow term costs about 3 ms of the 7 ms
+world pass with the 3×3 tent, and about 4.6 ms with the 5×5 tent and the
+blocker search it used to run on every preset. The reference at each
 texel is receiver depth extrapolated with the plane gradient minus 0.00001,
 clamped to [0,1]. Gradient derivatives use focus-relative positions and a
 scaled Jacobian; they are computed before divergent/discard paths.
 
-Soft shadows (percentage-closer soft shadows, near and middle maps). The sun
-and the moon are discs 0.53 degrees across (`kShadowSunTangent` = 0.0093 in
-`shadowParameters.z`; zero keeps the fixed tent), so a shadow's penumbra widens
+Soft shadows (percentage-closer soft shadows, near and middle maps, the
+`ultra` shadow quality of the Ultra preset). The sun and the moon are discs 0.53
+degrees across (`kShadowSunTangent` = 0.0093 in `shadowParameters.z`; zero, on
+the other qualities, keeps the fixed tent and skips the blocker search), so a
+shadow's penumbra widens
 by the caster's height above the receiver times that tangent: sharp where a
 post meets the ground, soft under a high canopy. The tent's 36 comparisons
 also collect the blockers' depths, and four more gathers at about five texels

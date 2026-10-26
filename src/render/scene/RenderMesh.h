@@ -320,7 +320,8 @@ namespace Render
 		// and w the render clock of this and the previous frame in seconds,
 		// wrapped to kSurfaceClockPeriodMilliseconds.
 		float surfaceMotion[4] = {};
-		// Ray-traced sun shadows: x the longest shadow ray in world units.
+		// Sun shadow sampling: x the longest traced shadow ray in world units,
+		// y one for the cascades' 5x5 tent filter (zero: the 3x3 tent).
 		float rayTracing[4] = {};
 		// Physically based layers: x clearcoat, y its roughness, z its normal
 		// map's scale, w sheen roughness.

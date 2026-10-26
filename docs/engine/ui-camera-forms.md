@@ -752,8 +752,8 @@ is the in-game editor of the [graphics settings](../data/ini-and-config.md#graph
 - Window: a centered 360-pixel panel with one row per option (quality preset,
   VSync, frame-rate limit, MSAA, temporal AA, render resolution (50, 67, 77, 87 or
   100%), ambient occlusion, contact shadows,
-  screen reflections, indirect light, reflection probes, volumetric light (off/low/high), depth of
-  field, motion blur, lamp shadows, ray-traced shadows, lamp lighting, tone mapper, night vision,
+  screen reflections, indirect light, reflection probes, volumetric light (off/low/high), sun shadows
+  (low/high/ultra), depth of field, motion blur, lamp shadows, ray-traced shadows, lamp lighting, tone mapper, night vision,
   lens effects, colour grading, physical sky, clouds) and a
   Close button. A left click on a row selects the next value, a right click the previous one. The
   frame-rate limit is greyed while VSync is on, the render resolution while temporal AA is

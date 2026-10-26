@@ -10,6 +10,7 @@ using Priston::Presentation::GraphicsSettings;
 using Priston::Presentation::QualityPreset;
 using Priston::Presentation::ToneMapping;
 using Priston::Presentation::VolumetricQuality;
+using Priston::Presentation::ShadowQuality;
 
 constexpr unsigned int kMaximumPacingRate = 1000;
 
@@ -105,7 +106,8 @@ constexpr unsigned int kMinimumRenderScale = 50;
 constexpr const char* kGraphicsKeys[] = {
     "GraphicsPreset", "VSync", "FrameRateLimit", "MSAA", "TemporalAA", "RenderScale", "AmbientOcclusion",
     "ContactShadows",
-    "ScreenReflections", "IndirectLight", "LocalProbes", "VolumetricLight", "DepthOfField", "CameraMotionBlur", "PointShadows",
+    "ScreenReflections", "IndirectLight", "LocalProbes", "VolumetricLight", "ShadowQuality", "DepthOfField", "CameraMotionBlur",
+    "PointShadows",
     "PointLighting", "ToneMapper", "MesopicVision", "LensEffects", "ColorGrading", "PhysicalSky", "Clouds", "RayTracing"};
 
 Priston::Presentation::GraphicsSettings currentGraphics;
@@ -125,7 +127,7 @@ bool SameQuality(const GraphicsSettings& a, const GraphicsSettings& b)
             a.*key.field != b.*key.field)
             return false;
     return a.multisampleLimit == b.multisampleLimit && a.pixelPointLighting == b.pixelPointLighting &&
-        a.volumetric == b.volumetric && a.renderScale == b.renderScale;
+        a.volumetric == b.volumetric && a.shadowQuality == b.shadowQuality && a.renderScale == b.renderScale;
 }
 
 void UpdatePresentation()
@@ -151,6 +153,7 @@ GraphicsSettings PresetGraphicsSettings(QualityPreset preset)
         settings.ambientOcclusion = settings.contactShadows = settings.screenReflections = false;
         settings.indirectLight = settings.localProbes = settings.depthOfField = false;
         settings.volumetric = VolumetricQuality::Off;
+        settings.shadowQuality = ShadowQuality::Low;
         settings.cameraMotionBlur = settings.pointShadows = settings.pixelPointLighting = false;
         settings.clouds = false;
         break;
@@ -159,12 +162,14 @@ GraphicsSettings PresetGraphicsSettings(QualityPreset preset)
         settings.contactShadows = settings.screenReflections = settings.indirectLight = false;
         settings.depthOfField = false;
         settings.volumetric = VolumetricQuality::Low;
+        settings.shadowQuality = ShadowQuality::Low;
         settings.cameraMotionBlur = settings.pointShadows = false;
         break;
     case QualityPreset::Ultra:
         settings.multisampleLimit = 4;
         settings.renderScale = 100;
         settings.rayTracing = true;
+        settings.shadowQuality = ShadowQuality::Ultra;
         break;
     case QualityPreset::High:
     case QualityPreset::Custom:
@@ -211,6 +216,13 @@ GraphicsSettings ReadGraphicsSettings(const SettingReader& read)
         settings.volumetric = VolumetricQuality::High;
     else if(ParseBoolean(volumetric, &volumetricOn))
         settings.volumetric = volumetricOn ? VolumetricQuality::High : VolumetricQuality::Off;
+    const char* shadows = read("ShadowQuality");
+    if(EqualsAsciiIgnoreCase(shadows, "low"))
+        settings.shadowQuality = ShadowQuality::Low;
+    else if(EqualsAsciiIgnoreCase(shadows, "high"))
+        settings.shadowQuality = ShadowQuality::High;
+    else if(EqualsAsciiIgnoreCase(shadows, "ultra"))
+        settings.shadowQuality = ShadowQuality::Ultra;
     const char* mapper = read("ToneMapper");
     if(EqualsAsciiIgnoreCase(mapper, "neutral"))
         settings.toneMapping = ToneMapping::PbrNeutral;
@@ -288,6 +300,8 @@ void WriteGraphicsSettings(const GraphicsSettings& settings, const SettingWriter
     write("PointLighting", settings.pixelPointLighting ? "pixel" : "vertex");
     write("VolumetricLight", settings.volumetric == VolumetricQuality::Off ? "off" :
         settings.volumetric == VolumetricQuality::Low ? "low" : "high");
+    write("ShadowQuality", settings.shadowQuality == ShadowQuality::Low ? "low" :
+        settings.shadowQuality == ShadowQuality::High ? "high" : "ultra");
     write("ToneMapper", settings.toneMapping == ToneMapping::AgX ? "agx" : "neutral");
 }
 

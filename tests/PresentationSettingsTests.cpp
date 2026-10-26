@@ -33,7 +33,7 @@ bool Same(const GraphicsSettings& a, const GraphicsSettings& b)
         a.ambientOcclusion == b.ambientOcclusion && a.contactShadows == b.contactShadows &&
         a.screenReflections == b.screenReflections && a.indirectLight == b.indirectLight &&
         a.localProbes == b.localProbes &&
-        a.volumetric == b.volumetric && a.depthOfField == b.depthOfField &&
+        a.volumetric == b.volumetric && a.shadowQuality == b.shadowQuality && a.depthOfField == b.depthOfField &&
         a.cameraMotionBlur == b.cameraMotionBlur && a.pointShadows == b.pointShadows &&
         a.pixelPointLighting == b.pixelPointLighting && a.toneMapping == b.toneMapping &&
         a.renderScale == b.renderScale && a.mesopicVision == b.mesopicVision && a.lensEffects == b.lensEffects &&
@@ -68,13 +68,15 @@ void TestPresets()
         "the Medium preset changed");
 
     auto ultra = PresetGraphicsSettings(QualityPreset::Ultra);
-    Require(ultra.multisampleLimit == 4 && ultra.renderScale == 100 && ultra.rayTracing && !high.rayTracing,
+    Require(ultra.multisampleLimit == 4 && ultra.renderScale == 100 && ultra.rayTracing && !high.rayTracing &&
+        ultra.shadowQuality == ShadowQuality::Ultra && high.shadowQuality == ShadowQuality::High,
         "the Ultra preset changed");
     ultra.multisampleLimit = high.multisampleLimit;
     ultra.renderScale = high.renderScale;
     ultra.rayTracing = high.rayTracing;
+    ultra.shadowQuality = high.shadowQuality;
     ultra.preset = high.preset;
-    Require(Same(ultra, high), "Ultra differs from High beyond MSAA, render scale and ray tracing");
+    Require(Same(ultra, high), "Ultra differs from High beyond MSAA, render scale, ray tracing and sun shadows");
 }
 
 void TestReading()
@@ -177,8 +179,9 @@ void TestPresetSelection()
     ultra.multisampleLimit = 4;
     ultra.renderScale = 100;
     ultra.rayTracing = true;
+    ultra.shadowQuality = ShadowQuality::Ultra;
     Require(MatchingPreset(ultra) == QualityPreset::Ultra,
-        "High with MSAA 4, full resolution and ray tracing is not Ultra");
+        "High with MSAA 4, full resolution, ray tracing and soft sun shadows is not Ultra");
     Require(std::string(QualityPresetName(QualityPreset::Medium)) == "Medium", "a preset name changed");
 }
 
@@ -186,7 +189,7 @@ void TestWriting()
 {
     unsigned int count = 0;
     const char* const* keys = GraphicsSettingKeys(&count);
-    Require(keys && count == 23, "the graphics key list changed");
+    Require(keys && count == 24, "the graphics key list changed");
 
     GraphicsSettings custom = PresetGraphicsSettings(QualityPreset::Medium);
     custom.preset = QualityPreset::Custom;
@@ -200,6 +203,7 @@ void TestWriting()
     custom.renderScale = 67;
     custom.rayTracing = true;
     custom.colorGrading = false;
+    custom.shadowQuality = ShadowQuality::Ultra;
     for(const auto& settings : {custom, PresetGraphicsSettings(QualityPreset::Low),
         PresetGraphicsSettings(QualityPreset::Ultra)})
     {

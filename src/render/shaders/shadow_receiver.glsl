@@ -117,9 +117,15 @@ float SampleSoftShadow(sampler2D depthMap, vec2 uv, float referenceDepth, vec2 g
     }
     return visibility / 12.0;
 }
+float SampleShadowCascadeCompact(sampler2D depthMap, vec3 projected, vec2 gradient, float cascadeTexel,
+    mat4 lightMatrix, float creaseSlope);
+// The 5x5 tent (High and Ultra; the 3x3 tent otherwise), widened into
+// contact-hardening penumbrae when the light has an angular size (Ultra).
 float SampleShadowCascade(sampler2D depthMap, vec3 projected, vec2 gradient, float cascadeTexel, mat4 lightMatrix,
     float creaseSlope)
 {
+    if(uRayTracing.y < 0.5)
+        return SampleShadowCascadeCompact(depthMap, projected, gradient, cascadeTexel, lightMatrix, creaseSlope);
     float texel = max(cascadeTexel, 0.0000001);
     vec2 grid = NdcToTargetUv(projected.xy) / texel - 0.5;
     vec2 fraction = grid - floor(grid);
@@ -149,6 +155,8 @@ float SampleShadowCascade(sampler2D depthMap, vec3 projected, vec2 gradient, flo
         }
     }
     visibility /= 81.0;
+    if(uShadowParameters.z <= 0.0)
+        return visibility;
     // Casters a little beyond the tent widen the penumbra outward as well.
     for(int corner = 0; corner < 4; ++corner)
     {

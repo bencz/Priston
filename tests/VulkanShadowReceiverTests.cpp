@@ -235,6 +235,8 @@ struct Fixture
         for(int i = 0; i < 4; ++i)
             constants.worldViewProjection[i * 5] = 1;
         constants.alphaRef = 0.5f;
+        // The High preset's 5x5 tent filter.
+        constants.rayTracing[1] = 1.0f;
         constants.shadowParameters[0] = 0.65f;
         constants.shadowParameters[1] = receiverBias;
         std::fill_n(constants.shadowCascadeTexel, 3, 1.0f / depthSize);

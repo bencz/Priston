@@ -38,7 +38,10 @@ namespace Render
 				constants->lightViewProjection[cascade]);
 		constants->shadowParameters[0] = activeShadowFrame_.strength;
 		constants->shadowParameters[1] = kShadowReceiverDepthBias;
-		constants->shadowParameters[2] = kShadowSunTangent;
+		// Contact-hardening penumbrae (Ultra) and the wide tent (High and Ultra).
+		const auto quality = Presentation::CurrentGraphicsSettings().shadowQuality;
+		constants->shadowParameters[2] = quality == Presentation::ShadowQuality::Ultra ? kShadowSunTangent : 0.0f;
+		constants->rayTracing[1] = quality == Presentation::ShadowQuality::Low ? 0.0f : 1.0f;
 		constants->shadowParameters[3] =
 			static_cast<float>(kDirectionalShadowCascadeCount);
 		for(unsigned int cascade = 0; cascade < kDirectionalShadowCascadeCount; ++cascade)
