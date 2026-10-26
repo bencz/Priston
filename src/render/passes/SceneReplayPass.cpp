@@ -27,7 +27,7 @@ namespace Priston::Render
 					{}, {cameraDepth_.DepthView(), cameraDepthMotion_ ? cameraDepth_.MotionView() : ModernTextureHandle{}}));
 			if(PlanPointShadows())
 				parallelPasses_.Add([this](ModernContext &context) { RecordPointShadows(context); }, {},
-					{pointShadowAtlas_.View(), pointShadowAtlas_.StaticView()});
+					{pointShadowAtlas_.View()});
 			if(PlanDirectionalShadows())
 			{
 				for(unsigned int cascade = 0; cascade < kDirectionalShadowCascadeCount; ++cascade)

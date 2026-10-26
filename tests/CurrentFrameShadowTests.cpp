@@ -210,10 +210,28 @@ namespace
 		auto pointIndices = mesh.Indices();
 		std::vector<MeshBatch> pointBatches{pointBatch};
 		Require(pointMesh.SetData(pointVertices, pointIndices, pointBatches), "point fixture failed");
+		// Lamps cast the shadows of animated models only: the floor is stage,
+		// the elevated quad an animated prop.
+		// SetData takes its vectors: the fixture's are read back from the mesh.
+		std::vector<unsigned int> floorIndices(pointMesh.Indices().begin(), pointMesh.Indices().begin() + 6);
+		std::vector<unsigned int> propIndices(pointMesh.Indices().begin() + 6, pointMesh.Indices().end());
+		pointBatches = pointMesh.Batches();
+		pointBatches[0].indexCount = 6;
+		StageMesh floorMesh;
+		auto floorVertices = pointMesh.Vertices();
+		Require(floorMesh.SetData(floorVertices, floorIndices, pointBatches), "point floor failed");
 		ModernStageResources pointResource;
-		Require(renderer.UploadStageResources(pointResource, pointMesh), "point fixture upload failed");
+		Require(renderer.UploadStageResources(pointResource, floorMesh), "point fixture upload failed");
 		Require(renderer.UpdateStageTextures(pointResource, 0), "point fixture texture upload failed");
 		Require(pointResource.BatchTextures()[0].stages[0] != 0, "point fixture has no resident texture");
+		ActorFrameMesh propMesh;
+		auto propVertices = pointMesh.Vertices();
+		auto propBatches = floorMesh.Batches();
+		auto pointPropIndices = propIndices;
+		Require(propMesh.SetData(propVertices, pointPropIndices, propBatches), "point prop failed");
+		ModernActorResources prop;
+		Require(renderer.UpdateDeformedResources(prop, propMesh, 0), "point prop upload failed");
+		const float propAnchor[3]{};
 		const auto pointFrame = [&](bool shadows, float lightX, bool earlyFlush = false,
 			bool lateDraw = false, bool authored = true, float focusX = 0) {
 			Require(renderer.BeginFrame(64, 64, black), "point frame failed");
@@ -227,6 +245,7 @@ namespace
 			lamps.count = 1;
 			lamps.lights[0] = {{lightX, 120, 20, 500}, {180, 80, 20, 0}, authored};
 			renderer.DrawMesh(pointResource, localConstants, lamps, 0, true);
+			renderer.DrawMesh(prop, localConstants, lamps, propAnchor, 0, true);
 			if(earlyFlush) renderer.FlushWorld();
 			renderer.CompleteWorld();
 			if(lateDraw)
@@ -274,21 +293,14 @@ namespace
 		Require(unshadowedRight == pointFrame(true, 80, true), "early replay sampled another emitter's shadow map");
 		for(unsigned warmup = 0; warmup < 32; ++warmup) pointFrame(true, 80);
 		Require(unshadowedRight != pointFrame(true, 80), "early replay never completed its pending shadow map");
+		prop.Shutdown();
 		pointResource.Shutdown();
 		resource.Shutdown();
 		renderer.Shutdown();
 
-		// Fixed camera/lights, moving opaque prop. More than four residents exposes
-		// a stale cached self-shadow even when light selection never changes.
+		// Fixed camera/lights, moving opaque prop: every resident lamp it reaches
+		// redraws its faces even when light selection never changes.
 		Require(renderer.Initialize(window, 64, 64, false, 1), "moving prop renderer failed");
-		pointVertices = pointMesh.Vertices();
-		pointIndices = pointMesh.Indices();
-		pointBatches = pointMesh.Batches();
-		std::vector<unsigned int> floorIndices(pointIndices.begin(), pointIndices.begin() + 6);
-		std::vector<unsigned int> propIndices(pointIndices.begin() + 6, pointIndices.end());
-		pointBatches[0].indexCount = 6;
-		StageMesh floorMesh;
-		Require(floorMesh.SetData(pointVertices, floorIndices, pointBatches), "moving prop floor failed");
 		Require(renderer.UploadStageResources(pointResource, floorMesh), "moving prop floor upload failed");
 		ActorFrameMesh movingMesh;
 		pointVertices = pointMesh.Vertices();
@@ -296,7 +308,7 @@ namespace
 		Require(movingMesh.SetData(pointVertices, propIndices, pointBatches), "moving prop mesh failed");
 		Require(renderer.UpdateDeformedResources(actor, movingMesh, 0), "moving prop upload failed");
 		FramePointLights fixedLamps{};
-		fixedLamps.count = 9;
+		fixedLamps.count = kPointShadowLightCount;
 		for(unsigned i = 0; i < fixedLamps.count; ++i)
 			fixedLamps.lights[i] = {{80.0f + i, 120, 0, 300}, {18, 18, 18, 0}, true};
 		auto localConstants = constants;
@@ -334,8 +346,8 @@ namespace
 		for(int frame = 0; frame < 4; ++frame) propFrame(false);
 		Require(removed == propFrame(false), "removed prop left cached ghost shadows on the floor");
 		Require(removed != settled, "moving prop fixture did not draw the prop");
-		std::printf("Point shadow pose test: changed=%u maps, unchanged=%u maps; fixed camera, nine lamps.\n",
-			movingUpdates, renderer.Diagnostics().pointShadowUpdates);
+		std::printf("Point shadow pose test: changed=%u maps, unchanged=%u maps; fixed camera, %u lamps.\n",
+			movingUpdates, renderer.Diagnostics().pointShadowUpdates, fixedLamps.count);
 		actor.Shutdown();
 		pointResource.Shutdown();
 		renderer.Shutdown();
@@ -402,58 +414,6 @@ namespace
 			pointResource.Shutdown();
 			renderer.Shutdown();
 		}
-
-		// A stage caster moved by a surface script (wind, water) changes with the
-		// surface clock alone: every frame whose clock advances recomposes the
-		// faces it reaches, so its lamp shadow follows the displaced caster and
-		// equals that of a renderer that only ever saw this time.
-		std::vector<MeshBatch> windBatches(2, pointBatch);
-		windBatches[0].indexCount = 6;
-		windBatches[1].firstIndex = 6;
-		windBatches[1].indexCount = static_cast<unsigned int>(mesh.Indices().size()) - 6;
-		windBatches[1].descriptor.displacement = 0x200;
-		StageMesh windMesh;
-		pointVertices = pointMesh.Vertices();
-		pointIndices = pointMesh.Indices();
-		Require(windMesh.SetData(pointVertices, pointIndices, windBatches), "wind caster fixture failed");
-		const auto windFrame = [&](DWORD time) {
-			Require(renderer.BeginFrame(64, 64, black), "wind caster frame failed");
-			POINT3D focus{};
-			renderer.SetPointShadowFocus(&focus);
-			renderer.DrawMesh(pointResource, localConstants, fixedLamps, time, true);
-			renderer.CompleteWorld();
-			const auto pixels = readScene();
-			renderer.EndFrame(64, 64);
-			return pixels;
-		};
-		const auto settledAt = [&](DWORD time) {
-			Require(renderer.Initialize(window, 64, 64, false, 1), "wind caster renderer failed");
-			renderer.SetDiagnosticsEnabled(true);
-			Require(renderer.UploadStageResources(pointResource, windMesh) && renderer.UpdateStageTextures(pointResource, 0),
-				"wind caster upload failed");
-			Pixels pixels;
-			for(unsigned frame = 0; frame < 8; ++frame) pixels = windFrame(time);
-			pointResource.Shutdown();
-			renderer.Shutdown();
-			return pixels;
-		};
-		const auto reference = settledAt(2048);
-		Require(renderer.Initialize(window, 64, 64, false, 1), "wind caster renderer failed");
-		renderer.SetDiagnosticsEnabled(true);
-		Require(renderer.UploadStageResources(pointResource, windMesh) && renderer.UpdateStageTextures(pointResource, 0),
-			"wind caster upload failed");
-		Pixels before;
-		for(unsigned frame = 0; frame < 8; ++frame) before = windFrame(0);
-		const auto swayed = windFrame(2048);
-		const auto swayUpdates = renderer.Diagnostics().pointShadowUpdates;
-		Require(swayUpdates == fixedLamps.count, "a swaying stage caster did not refresh the lamps it reaches");
-		Require(swayed == reference && swayed != before, "a swaying stage caster kept the shadow of an earlier time");
-		windFrame(2048);
-		Require(renderer.Diagnostics().pointShadowUpdates == 0, "a still stage caster re-rendered cached point shadows");
-		std::printf("Point shadow wind test: clock advanced=%u maps, clock held=%u maps.\n", swayUpdates,
-			renderer.Diagnostics().pointShadowUpdates);
-		pointResource.Shutdown();
-		renderer.Shutdown();
 	}
 }
 

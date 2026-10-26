@@ -19,7 +19,7 @@ namespace Render
 {
 	constexpr unsigned int kMaxFramePointLights = 128;
 	constexpr unsigned int kMaxBatchPointLights = 8;
-	constexpr unsigned int kPointShadowLightCount = 16;
+	constexpr unsigned int kPointShadowLightCount = 4;
 	// A full matrix palette fits the 16 KiB uniform-block minimum of GL 3.3.
 	// Larger selections retain every influence through CPU deformation.
 	constexpr unsigned int kMaxSkinningBones = 256;
@@ -322,9 +322,6 @@ namespace Render
 		float surfaceMotion[4] = {};
 		// Ray-traced sun shadows: x the longest shadow ray in world units.
 		float rayTracing[4] = {};
-		// Lamp shadow casters: xyz the lamp's world position, w the reach
-		// within which small pieces are its fixture (zero outside that pass).
-		float casterLight[4] = {};
 		// Physically based layers: x clearcoat, y its roughness, z its normal
 		// map's scale, w sheen roughness.
 		float materialCoat[4] = {};
@@ -358,7 +355,7 @@ namespace Render
 		// x cosine of the moon's angular radius, y the stars' brightness.
 		float atmosphereNight[4] = {};
 	};
-	static_assert(sizeof(StageShaderConstants) == 2032,
+	static_assert(sizeof(StageShaderConstants) == 1776,
 		"Stage shader constant layout must remain 16-byte packed");
 	static_assert(offsetof(StageShaderConstants, shadowReceiverOrigin) == 148 &&
 		offsetof(StageShaderConstants, textureStages) == 160 &&
@@ -369,38 +366,38 @@ namespace Render
 		offsetof(StageShaderConstants, shadowParameters) == 752 &&
 		offsetof(StageShaderConstants, shadowCascadeCoverage) == 768 &&
 		offsetof(StageShaderConstants, pointShadowPositionRange) == 784 &&
-		offsetof(StageShaderConstants, pointShadowParameters) == 1040 &&
-		offsetof(StageShaderConstants, pointLightShadowSlots) == 1056 &&
-		offsetof(StageShaderConstants, pointShadowStrength) == 1088 &&
-		offsetof(StageShaderConstants, environmentAmbient) == 1152 &&
-		offsetof(StageShaderConstants, environmentSunlight) == 1168 &&
-		offsetof(StageShaderConstants, environmentToSun) == 1184 &&
-		offsetof(StageShaderConstants, actorOutlineOffset) == 1200 &&
-		offsetof(StageShaderConstants, actorOutlineColor) == 1216 &&
-		offsetof(StageShaderConstants, actorMaterialParameters) == 1232 &&
-		offsetof(StageShaderConstants, materialBaseColor) == 1248 &&
-		offsetof(StageShaderConstants, materialEmissiveRoughness) == 1264 &&
-		offsetof(StageShaderConstants, materialParameters) == 1280 &&
-		offsetof(StageShaderConstants, materialAlpha) == 1296 &&
-		offsetof(StageShaderConstants, materialChannels) == 1312 &&
-		offsetof(StageShaderConstants, cameraPosition) == 1328 &&
-		offsetof(StageShaderConstants, actorOrigin) == 1344 &&
-		offsetof(StageShaderConstants, actorSkinLight) == 1360 &&
-		offsetof(StageShaderConstants, shadowCascadeTexel) == 1376 &&
-		offsetof(StageShaderConstants, lodParameters) == 1392 &&
-		offsetof(StageShaderConstants, environmentProbe) == 1408 &&
-		offsetof(StageShaderConstants, lightClusterParameters) == 1424 &&
-		offsetof(StageShaderConstants, materialHeight) == 1440 &&
-		offsetof(StageShaderConstants, outputParameters) == 1456 &&
-		offsetof(StageShaderConstants, ambientOcclusion) == 1472 &&
-		offsetof(StageShaderConstants, previousViewProjection) == 1488 &&
-		offsetof(StageShaderConstants, previousActorOrigin) == 1552 &&
-		offsetof(StageShaderConstants, screenReflection) == 1568 &&
-		offsetof(StageShaderConstants, screenDepth) == 1584 &&
-		offsetof(StageShaderConstants, localProbeCenter) == 1600 &&
-		offsetof(StageShaderConstants, localProbeMax) == 1632 &&
-		offsetof(StageShaderConstants, pointLightShape) == 1648 &&
-		offsetof(StageShaderConstants, surfaceMotion) == 1776,
+		offsetof(StageShaderConstants, pointShadowParameters) == 848 &&
+		offsetof(StageShaderConstants, pointLightShadowSlots) == 864 &&
+		offsetof(StageShaderConstants, pointShadowStrength) == 896 &&
+		offsetof(StageShaderConstants, environmentAmbient) == 912 &&
+		offsetof(StageShaderConstants, environmentSunlight) == 928 &&
+		offsetof(StageShaderConstants, environmentToSun) == 944 &&
+		offsetof(StageShaderConstants, actorOutlineOffset) == 960 &&
+		offsetof(StageShaderConstants, actorOutlineColor) == 976 &&
+		offsetof(StageShaderConstants, actorMaterialParameters) == 992 &&
+		offsetof(StageShaderConstants, materialBaseColor) == 1008 &&
+		offsetof(StageShaderConstants, materialEmissiveRoughness) == 1024 &&
+		offsetof(StageShaderConstants, materialParameters) == 1040 &&
+		offsetof(StageShaderConstants, materialAlpha) == 1056 &&
+		offsetof(StageShaderConstants, materialChannels) == 1072 &&
+		offsetof(StageShaderConstants, cameraPosition) == 1088 &&
+		offsetof(StageShaderConstants, actorOrigin) == 1104 &&
+		offsetof(StageShaderConstants, actorSkinLight) == 1120 &&
+		offsetof(StageShaderConstants, shadowCascadeTexel) == 1136 &&
+		offsetof(StageShaderConstants, lodParameters) == 1152 &&
+		offsetof(StageShaderConstants, environmentProbe) == 1168 &&
+		offsetof(StageShaderConstants, lightClusterParameters) == 1184 &&
+		offsetof(StageShaderConstants, materialHeight) == 1200 &&
+		offsetof(StageShaderConstants, outputParameters) == 1216 &&
+		offsetof(StageShaderConstants, ambientOcclusion) == 1232 &&
+		offsetof(StageShaderConstants, previousViewProjection) == 1248 &&
+		offsetof(StageShaderConstants, previousActorOrigin) == 1312 &&
+		offsetof(StageShaderConstants, screenReflection) == 1328 &&
+		offsetof(StageShaderConstants, screenDepth) == 1344 &&
+		offsetof(StageShaderConstants, localProbeCenter) == 1360 &&
+		offsetof(StageShaderConstants, localProbeMax) == 1392 &&
+		offsetof(StageShaderConstants, pointLightShape) == 1408 &&
+		offsetof(StageShaderConstants, surfaceMotion) == 1536,
 		"Stage shader constant offsets no longer match the backend contract");
 
 	struct DrawStatistics

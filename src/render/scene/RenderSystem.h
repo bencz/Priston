@@ -372,7 +372,6 @@ namespace Render
 			const std::vector<std::size_t>* candidates, const ShadowCascadeReplay* cascadeReplay = nullptr,
 			bool motion = false);
 		void CollectPointShadowLights(const FramePointLights& lights, const StageShaderConstants& view);
-		std::uint64_t PointShadowStaticKey(const float light[4]) const;
 		void PreparePointShadowCasters();
 		void UpdatePointShadows();
 		// Selects the lamps, their casters and the faces to rebuild; false when
@@ -527,26 +526,17 @@ namespace Render
 		static constexpr std::size_t kMaxPointShadowViews = 8;
 		std::vector<std::array<float, 16>> pointShadowViews_;
 		bool pointShadowViewsUnbounded_ = false;
+		// Animated models (the only lamp-shadow casters) and those reaching each face.
 		std::vector<PointShadowCaster> pointShadowActors_;
-		std::vector<PointShadowCaster> pointShadowStageCasters_;
 		std::array<std::array<std::vector<std::size_t>, kPointShadowFaceCount>, kPointShadowLightCount>
 			pointShadowFaceCasters_;
-		// Dynamic caster footprints: this frame's, and those present in the composed face.
-		std::array<std::array<PointShadowRect, kPointShadowFaceCount>, kPointShadowLightCount>
-			pointShadowFaceRects_{}, pointShadowComposedRects_{};
 		// What RecordPointShadows renders, as PlanPointShadows chose it.
 		struct PointShadowPlan
 		{
 			float matrices[kPointShadowLightCount][kPointShadowFaceCount][16]{};
 			bool projected[kPointShadowLightCount][kPointShadowFaceCount]{};
-			bool stageDynamic[kPointShadowLightCount][kPointShadowFaceCount]{};
-			// Lamps whose static stage depth is redrawn.
-			std::vector<unsigned> staticSlots;
-			// Per lamp: faces composed this frame, and those copied whole from the
-			// static depth (the others restore restore[][] from it).
+			// Per lamp: the faces redrawn this frame.
 			unsigned faces[kPointShadowLightCount]{};
-			unsigned uncomposed[kPointShadowLightCount]{};
-			PointShadowRect restore[kPointShadowLightCount][kPointShadowFaceCount]{};
 			bool dynamicDraws = false;
 		};
 		PointShadowPlan pointShadowPlan_;

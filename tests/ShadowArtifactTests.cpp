@@ -295,7 +295,8 @@ void Run(Priston::Platform::NativeWindowHandle window)
     Require(sunFacets == 0, "the sun's shadow darkens facets of a smooth surface facing it");
     Require(fixtureShadows == 0, "a lamp's own fixture shadows its light");
 
-    // The cylinder still shadows the floor from the lantern's lamp.
+    // The stage casts no lamp shadows (its occlusion of its lamps is authored
+    // vertex light): the cylinder leaves the floor under the lantern's lamp lit.
     const float overhead[4] = {0, 160, 0, 600};
     Require(renderer.UploadStageResources(lantern, MakeMesh([] {
         std::vector<WorldVertex> vertices;
@@ -326,8 +327,8 @@ void Run(Priston::Platform::NativeWindowHandle window)
     for(std::size_t pixel = 0; pixel < floorLit.size() / 4; ++pixel)
         if(floorLit[pixel * 4] > floorShadowed[pixel * 4] + 24)
             ++castShadow;
-    std::printf("cylinder shadow on the floor: %u pixels\n", castShadow);
-    Require(castShadow > 50, "the lamp no longer casts the cylinder's shadow");
+    std::printf("stage cylinder shadow on the floor: %u pixels\n", castShadow);
+    Require(castShadow == 0, "the stage cast a lamp shadow");
 
     // Animated models over the floor, under a lamp high at +x: a level receiver
     // R, an occluder above it on the lamp's line to R (as an animated model or
@@ -436,7 +437,7 @@ void Run(Priston::Platform::NativeWindowHandle window)
         stageOnModel.darker, modelOnFloor.darker, leaningGain, floorBounce.largestDrop);
     Require(receiverAlone.mean > 60, "the lamp does not light the animated receiver");
     Require(modelOnModel.largestDrop <= 2, "an animated model shadows another from a lamp");
-    Require(stageOnModel.darker > 50, "the stage no longer shadows an animated model from a lamp");
+    Require(stageOnModel.darker == 0, "the stage shadows an animated model from a lamp");
     Require(modelOnFloor.darker > 50, "an animated model no longer shadows the stage from a lamp");
     Require(leaningGain > 8, "an animated model takes no lamp light from the ground");
     Require(floorBounce.largestDrop <= 2, "the stage takes the lamps' ground bounce");

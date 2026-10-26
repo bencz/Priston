@@ -231,15 +231,12 @@ void main()
     {
         vec3 normal = SurfaceShadingNormal(dFdx(vShadowReceiverPosition), ScreenDdy(vShadowReceiverPosition),
             vShadingNormal);
-        // A cut-out leaf lit from behind transmits part of the sun: the shadow
-        // map's visibility at the leaf without incidence, so only leaves that
-        // the sun reaches through the canopy glow.
-        bool leaf = uSurfaceMotion.y > 0.0;
+        // A thin cut-out takes the sun on either face (ThinSheetSunlight) with
+        // the shadow map's visibility at the leaf without incidence, so only
+        // leaves that the sun reaches through the canopy glow.
+        bool leaf = ThinSheet();
         float shadow = EvaluateDirectionalShadowCore(false, !leaf);
-        float facing = dot(normal, PbrUnit(uEnvironmentToSun.xyz));
-        float sunlight = leaf ? saturate(facing) * shadow : shadow;
-        sunlight += uSurfaceMotion.y * saturate(-facing) * shadow *
-            LeafTransmission(ReceiverOrigin() + vShadowReceiverPosition);
+        float sunlight = leaf ? ThinSheetSunlight(normal, ReceiverOrigin() + vShadowReceiverPosition) * shadow : shadow;
         vec4 light = vLegacyLight;
         vec3 ambient = vComputedLight > 0.5 ?
             ClassicLocalAmbient(ReceiverOrigin() + vShadowReceiverPosition, PbrUnit(vShadingNormal)) :

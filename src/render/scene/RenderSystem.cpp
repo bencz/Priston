@@ -65,7 +65,7 @@ namespace Render
 		previousStageFields_.clear();
 		frameMetrics_.Shutdown();
 		stageRenderer_.SetShadowTextures(nullptr);
-		stageRenderer_.SetPointShadowTextures(nullptr, nullptr);
+		stageRenderer_.SetPointShadowTexture(nullptr);
 		stageRenderer_.SetEnvironmentProbe(nullptr);
 		stageRenderer_.SetSceneOcclusionTextures({}, {});
 		stageRenderer_.SetSkyTextures(nullptr, nullptr, VK_NULL_HANDLE, nullptr, VK_NULL_HANDLE, nullptr);

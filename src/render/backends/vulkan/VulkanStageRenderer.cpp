@@ -111,15 +111,6 @@ Vulkan::VertexLayout ShadowLayout()
     return layout;
 }
 
-// shadow.vert with PRISTON_POINT_FIXTURE: the fixture spheres at stream 1.
-Vulkan::VertexLayout FixtureShadowLayout()
-{
-    Vulkan::VertexLayout layout = ShadowLayout();
-    layout.bindings.push_back({1, sizeof(float) * 4, VK_VERTEX_INPUT_RATE_VERTEX});
-    layout.attributes.push_back({3, 1, VK_FORMAT_R32G32B32A32_SFLOAT, 0});
-    return layout;
-}
-
 // Locations of shadow_skinned.vert and motion_skinned.vert.
 Vulkan::VertexLayout SkinnedShadowLayout()
 {
@@ -154,9 +145,7 @@ bool VulkanStageRenderer::Initialize(Vulkan::Device *device)
         skinnedShadowDepth_.Create(*device, ShadowSkinnedVertex, nullptr, SkinnedShadowLayout()) &&
         skinnedShadowAlpha_.Create(*device, ShadowSkinnedVertex, &ShadowFragment, SkinnedShadowLayout()) &&
         motion_.Create(*device, MotionVertex, &MotionFragment, ShadowLayout()) &&
-        motionSkinned_.Create(*device, MotionSkinnedVertex, &MotionFragment, SkinnedShadowLayout()) &&
-        fixtureDepth_.Create(*device, PointFixtureShadowVertex, nullptr, FixtureShadowLayout()) &&
-        fixtureAlpha_.Create(*device, PointFixtureShadowVertex, &ShadowFragment, FixtureShadowLayout());
+        motionSkinned_.Create(*device, MotionSkinnedVertex, &MotionFragment, SkinnedShadowLayout());
     if(programs && device->Info().rayQuery &&
         !(stageRay_.Create(*device, StageVertex, &StageFragmentRayQuery, StageLayout()) &&
             skinnedRay_.Create(*device, StageSkinnedVertex, &StageFragmentRayQuery, SkinnedLayout()) &&
@@ -197,8 +186,7 @@ void VulkanStageRenderer::Shutdown()
     DestroyClusters();
     lightClusters_.Clear();
     for(Vulkan::Program *program : {&stage_, &skinned_, &shadowDepth_, &shadowAlpha_, &skinnedShadowDepth_,
-        &skinnedShadowAlpha_, &motion_, &motionSkinned_, &stageRay_, &skinnedRay_, &rayPose_, &rayPoseSkinned_,
-        &fixtureDepth_, &fixtureAlpha_})
+        &skinnedShadowAlpha_, &motion_, &motionSkinned_, &stageRay_, &skinnedRay_, &rayPose_, &rayPoseSkinned_})
         program->Destroy();
     rayScene_ = nullptr;
     assetSamplers_.clear();
@@ -208,7 +196,7 @@ void VulkanStageRenderer::Shutdown()
     framePalettes_ = {};
     paletteCache_.BeginFrame();
     std::fill(std::begin(shadowViews_), std::end(shadowViews_), nullptr);
-    pointShadowView_ = pointShadowStaticView_ = nullptr;
+    pointShadowView_ = nullptr;
     device_ = nullptr;
 }
 
@@ -299,7 +287,6 @@ void VulkanStageRenderer::BindFixedTextures(Vulkan::Context &context)
     for(unsigned int cascade = 0; cascade < kDirectionalShadowCascadeCount; ++cascade)
         context.SetTexture(kTextures + 8, shadowViews_[cascade], shadowSampler_, cascade);
     context.SetTexture(kTextures + 11, pointShadowView_, shadowSampler_);
-    context.SetTexture(kTextures + 21, pointShadowStaticView_, shadowSampler_);
     for(unsigned int index = 0; index < 3; ++index)
         context.SetTexture(kTextures + 12 + index, environmentViews_[index], environmentSampler_);
     context.SetTexture(kTextures + 15, localProbeView_, environmentSampler_);
@@ -654,7 +641,6 @@ void VulkanStageRenderer::PrepareShadowPipeline(Vulkan::Context &context, Record
 {
     recording.shadowSkinned = skinned;
     recording.rayIndexBuffer = indexBuffer;
-    recording.fixtureBound = false;
     context.SetVertexBuffer(0, vertexBuffer, 0);
     context.SetIndexBuffer(indexBuffer, 0, VK_INDEX_TYPE_UINT32);
     // The camera depth with motion writes each surface's motion; casters write depth only.
@@ -697,14 +683,7 @@ bool VulkanStageRenderer::DrawShadowRange(Vulkan::Context &context, Recording &r
 {
     if(recording.rayCapture)
         return CaptureRayRange(context, recording, first, count, state, alpha, base);
-    if(recording.fixtureBound)
-    {
-        StageShaderConstants lit = state;
-        std::copy_n(recording.casterLight, 4, lit.casterLight);
-        if(!UpdateStageConstants(context, recording, lit))
-            return false;
-    }
-    else if(!UpdateStageConstants(context, recording, state))
+    if(!UpdateStageConstants(context, recording, state))
         return false;
     Vulkan::RasterState raster;
     raster.depthTest = raster.depthWrite = true;
@@ -728,7 +707,6 @@ bool VulkanStageRenderer::DrawShadowRange(Vulkan::Context &context, Recording &r
     const bool alphaTest = state.alphaRef > 0.0f;
     const bool skinned = recording.shadowSkinned;
     const Vulkan::Program *program = recording.motionPass ? (skinned ? &motionSkinned_ : &motion_) :
-        recording.fixtureBound ? (alphaTest ? &fixtureAlpha_ : &fixtureDepth_) :
         alphaTest ? (skinned ? &skinnedShadowAlpha_ : &shadowAlpha_) :
         (skinned ? &skinnedShadowDepth_ : &shadowDepth_);
     context.SetProgram(program);
@@ -751,11 +729,6 @@ void VulkanStageRenderer::DrawShadow(Vulkan::Context *context, const VulkanMesh 
     Recording &recording = RecordingOf(*context);
     const auto prepare = [&] {
         PrepareShadowPipeline(*context, recording, false, mesh.VertexBuffer(), mesh.IndexBuffer());
-        if(recording.casterLightActive && !recording.motionPass && mesh.FixtureBuffer())
-        {
-            context->SetVertexBuffer(1, mesh.FixtureBuffer(), 0);
-            recording.fixtureBound = true;
-        }
         if(recording.rayCapture)
         {
             recording.rayVertexCount = mesh.VertexCount();

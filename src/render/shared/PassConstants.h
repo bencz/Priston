@@ -55,14 +55,6 @@ struct EnvironmentShaderConstants
 };
 static_assert(sizeof(EnvironmentShaderConstants) == 32, "EnvironmentShaderConstants no longer matches EnvironmentConstants");
 
-// point_shadow_restore_interface.glsl RestoreConstants.
-struct PointShadowRestoreConstants
-{
-    float rect[4];
-    unsigned int slice[4];
-};
-static_assert(sizeof(PointShadowRestoreConstants) == 32, "PointShadowRestoreConstants no longer matches RestoreConstants");
-
 // ambient_occlusion_interface.glsl AmbientOcclusionConstants.
 struct AmbientOcclusionShaderConstants
 {

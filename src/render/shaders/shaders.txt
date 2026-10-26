@@ -5,8 +5,6 @@ UiFragment                      fragment  ui.frag
 FullscreenVertex                vertex    fullscreen.vert
 FilterFragment                  fragment  filter.frag
 EnvironmentFragment             fragment  environment.frag
-PointShadowRestoreVertex        vertex    point_shadow_restore.vert
-PointShadowRestoreFragment      fragment  point_shadow_restore.frag
 ProjectedVertex                 vertex    projected.vert
 ProjectedFragment               fragment  projected.frag
 StageVertex                     vertex    stage.vert
@@ -16,7 +14,6 @@ StageFragmentRayQuery           fragment  stage.frag                     PRISTON
 ShadowVertex                    vertex    shadow.vert
 ShadowSkinnedVertex             vertex    shadow_skinned.vert
 ShadowFragment                  fragment  shadow.frag
-PointFixtureShadowVertex        vertex    shadow.vert                    PRISTON_POINT_FIXTURE
 RayPoseVertex                   vertex    shadow.vert                    PRISTON_RAY_POSE
 RayPoseSkinnedVertex            vertex    shadow_skinned.vert            PRISTON_RAY_POSE
 MotionVertex                    vertex    shadow.vert                    PRISTON_MOTION

@@ -21,10 +21,10 @@ layout(std140, binding = 0) uniform StageConstants
     mat4 uLightViewProjection[3];
     vec4 uShadowParameters;
     vec4 uShadowCascadeCoverage;
-    vec4 uPointShadowPositionRange[16];
+    vec4 uPointShadowPositionRange[4];
     vec4 uPointShadowParameters;
     vec4 uPointLightShadowSlots[2];
-    vec4 uPointShadowStrength[4];
+    vec4 uPointShadowStrength;
     vec4 uEnvironmentAmbient;
     vec4 uEnvironmentSunlight;
     vec4 uEnvironmentToSun;
@@ -79,9 +79,6 @@ layout(std140, binding = 0) uniform StageConstants
     // Ray-traced sun shadows (StageFragmentRayQuery): x longest shadow ray in
     // world units.
     vec4 uRayTracing;
-    // Lamp shadow casters (PointFixtureShadowVertex): xyz the lamp's world
-    // position, w the reach of its fixture.
-    vec4 uCasterLight;
     // Physically based layers: x clearcoat, y its roughness, z its normal
     // map's scale, w sheen roughness.
     vec4 uMaterialCoat;
@@ -114,6 +111,21 @@ layout(std140, binding = 0) uniform StageConstants
     // x cosine of the moon's angular radius, y the stars' brightness.
     vec4 uAtmosphereNight;
 };
+
+// A thin two-sided cut-out (uSurfaceMotion.y, its transmission, above zero:
+// leaves, grass, cloth) stands for a volume of foliage. A light reaches it by
+// the card's orientation to that light, whichever face the camera sees, so a
+// card swaying through edge-on to the camera never flips between lit and
+// unlit; kThinSheetWrap of the light still reaches a card edge-on to it.
+const float kThinSheetWrap = 0.5;
+bool ThinSheet()
+{
+    return uSurfaceMotion.y > 0.0;
+}
+float ThinSheetIncidence(vec3 normal, vec3 toLight)
+{
+    return mix(abs(dot(normal, toLight)), 1.0, kThinSheetWrap);
+}
 
 // Classic displacement scripts (MaterialDescriptor.h). Wind sways the whole
 // material along its axis, as the original renderer did, with a slow sway, a

@@ -118,12 +118,12 @@ void ModernRenderSystem::CollectPointShadowLights(const FramePointLights& lights
         if(index == pointShadowCandidates_.count) ++pointShadowCandidates_.count;
     }
     // Focus alone does not imply an authored visible lamp. Effect-only scenes
-    // and empty candidate sets must not allocate the sixteen-light atlas.
+    // and empty candidate sets must not allocate the atlas.
     if(pointShadowCandidates_.count && !pointShadowAllocationAttempted_)
     {
         pointShadowAllocationAttempted_ = true;
         if(pointShadowAtlas_.Initialize(backend_.Device(), kPointShadowResolution))
-            stageRenderer_.SetPointShadowTextures(pointShadowAtlas_.View(), pointShadowAtlas_.StaticView());
+            stageRenderer_.SetPointShadowTexture(pointShadowAtlas_.View());
         else
             pointShadowFrameActive_ = pendingPointShadows_ = false;
     }
@@ -147,36 +147,6 @@ void ModernRenderSystem::PopulatePointShadowConstants(StageShaderConstants* cons
         std::copy_n(slot.light.positionRange, 4, constants->pointShadowPositionRange[i]);
         constants->pointShadowStrength[i] = slot.strength;
     }
-}
-
-std::uint64_t ModernRenderSystem::PointShadowStaticKey(const float light[4]) const
-{
-    std::uint64_t key = 0;
-    for(const StageShadowSubmission& submission : stageShadowSubmissions_)
-    {
-        const auto& snapshot = shadowFrameResources_.Get(submission.snapshotIndex);
-        key = MixShadowKey(MixShadowKey(key, submission.stageRevision), FloatKey(submission.alphaRef));
-        const auto& batches = snapshot.batches;
-        const bool grouped = snapshot.groups.size() ==
-            (batches.size() + kShadowBatchGroupSize - 1) / kShadowBatchGroupSize;
-        for(std::size_t i = 0; i < batches.size(); ++i)
-        {
-            if(grouped && i % kShadowBatchGroupSize == 0)
-            {
-                const auto& group = snapshot.groups[i / kShadowBatchGroupSize];
-                if(group.hasBounds && !PointShadowInfluenceIntersects(light, group.minimum, group.maximum))
-                {
-                    i += std::min(kShadowBatchGroupSize, batches.size() - i) - 1;
-                    continue;
-                }
-            }
-            const auto& batch = batches[i];
-            if(batch.timeVariant || !batch.geometry.indexCount ||
-                !PointShadowInfluenceIntersects(light, batch.geometry)) continue;
-            key = MixBatchKey(key, i, batch, i < snapshot.textures.size() ? &snapshot.textures[i] : nullptr);
-        }
-    }
-    return key;
 }
 
 void ModernRenderSystem::PreparePointShadowCasters()
@@ -221,25 +191,6 @@ void ModernRenderSystem::PreparePointShadowCasters()
         }
         caster.key = key;
     }
-    // Animated stage cutouts and surface scripts (wind, water) are replayed with
-    // the dynamic casters, never cached: their key follows the surface clock, so
-    // the faces they reach recompose whenever it advances.
-    pointShadowStageCasters_.clear();
-    for(const StageShadowSubmission& submission : stageShadowSubmissions_)
-    {
-        const auto& snapshot = shadowFrameResources_.Get(submission.snapshotIndex);
-        for(std::size_t i = 0; i < snapshot.batches.size(); ++i)
-        {
-            const auto& batch = snapshot.batches[i];
-            if(!batch.timeVariant || !batch.geometry.indexCount || !BatchCastsShadow(batch.geometry)) continue;
-            auto& caster = pointShadowStageCasters_.emplace_back();
-            reset(caster);
-            caster.key = MixShadowKey(MixBatchKey(MixShadowKey(MixShadowKey(0, submission.stageRevision),
-                FloatKey(submission.alphaRef)), i, batch,
-                i < snapshot.textures.size() ? &snapshot.textures[i] : nullptr), FloatKey(surfaceClock_[0]));
-            include(caster, batch.geometry);
-        }
-    }
 }
 
 void ModernRenderSystem::UpdatePointShadows()
@@ -261,12 +212,7 @@ bool ModernRenderSystem::PlanPointShadows()
     PreparePointShadowCasters();
 
     auto& plan = pointShadowPlan_;
-    plan.staticSlots.clear();
     plan.dynamicDraws = false;
-    // Two texels cover rasterization of casters whose centers lie inside the
-    // projected bounds, plus float rounding of the rectangle itself.
-    const float margin = 4.0f * pointShadowAtlas_.TexelSize();
-    unsigned sampledFaces[kPointShadowLightCount]{};
     std::vector<ClipVolume> views;
     views.reserve(pointShadowViews_.size());
     for(const auto& view : pointShadowViews_) views.emplace_back(view.data(), true);
@@ -277,34 +223,22 @@ bool ModernRenderSystem::PlanPointShadows()
         return std::any_of(views.begin(), views.end(),
             [&](const ClipVolume& view) { return view.Intersects(minimum, maximum); });
     };
+    bool drawing = false;
     for(unsigned slot = 0; slot < kPointShadowLightCount; ++slot)
     {
         const auto& resident = pointShadowCache_.Slots()[slot];
         for(auto& casters : pointShadowFaceCasters_[slot]) casters.clear();
-        for(unsigned face = 0; face < kPointShadowFaceCount; ++face)
-            plan.projected[slot][face] = plan.stageDynamic[slot][face] = false;
+        plan.faces[slot] = 0;
         if(!resident.occupied) continue;
         const float* light = resident.light.positionRange;
         PointShadowCache::FaceKeys faceKeys{};
+        unsigned sampledFaces = 0;
         for(unsigned face = 0; face < kPointShadowFaceCount; ++face)
         {
-            if(sampled(light, face)) sampledFaces[slot] |= 1u << face;
-            auto& rect = pointShadowFaceRects_[slot][face];
-            rect = {};
+            if(sampled(light, face)) sampledFaces |= 1u << face;
             plan.projected[slot][face] = BuildPointShadowMatrix(plan.matrices[slot][face], light, face);
             if(!plan.projected[slot][face]) continue;
-            const float* matrix = plan.matrices[slot][face];
-            const ClipVolume volume(matrix, true);
-            const auto reaches = [&](const PointShadowCaster& caster) {
-                if(!caster.casts) return false;
-                if(!caster.bounded) return true;
-                return PointShadowInfluenceIntersects(light, caster.minimum, caster.maximum) &&
-                    volume.Intersects(caster.minimum, caster.maximum);
-            };
-            const auto footprint = [&](const PointShadowCaster& caster) {
-                return caster.bounded ? ProjectPointShadowBounds(matrix, caster.minimum, caster.maximum, margin)
-                    : PointShadowRect::Full();
-            };
+            const ClipVolume volume(plan.matrices[slot][face], true);
             // Order-independent: submission order may change while casters do not.
             std::uint64_t sum = 0;
             std::size_t count = 0;
@@ -312,66 +246,32 @@ bool ModernRenderSystem::PlanPointShadows()
             for(std::size_t index = 0; index < pointShadowActors_.size(); ++index)
             {
                 const auto& caster = pointShadowActors_[index];
-                if(!reaches(caster) || (caster.bounded && IsLampFixture(light, caster.minimum, caster.maximum)))
+                if(!caster.casts || (caster.bounded && (!PointShadowInfluenceIntersects(light, caster.minimum,
+                    caster.maximum) || !volume.Intersects(caster.minimum, caster.maximum) ||
+                    IsLampFixture(light, caster.minimum, caster.maximum))))
                     continue;
                 casters.push_back(index);
                 sum += MixShadowKey(0, caster.key);
                 ++count;
-                rect.Include(footprint(caster));
-            }
-            for(const auto& caster : pointShadowStageCasters_)
-            {
-                if(!reaches(caster)) continue;
-                plan.stageDynamic[slot][face] = true;
-                sum += MixShadowKey(0, caster.key);
-                ++count;
-                rect.Include(footprint(caster));
             }
             faceKeys[face] = CombineCasterKeys(sum, count);
         }
-        pointShadowCache_.SetKeys(slot, PointShadowStaticKey(light), faceKeys);
-    }
-
-    // Stage depth changes only with stage geometry, materials or light
-    // placement; its bounded refresh never delays dynamic casters below.
-    for(unsigned update = 0; update < kPointShadowStaticUpdatesPerFrame; ++update)
-    {
-        const int slot = pointShadowCache_.NextStaticUpdate();
-        if(slot < 0) break;
-        plan.staticSlots.push_back(static_cast<unsigned>(slot));
-        pointShadowCache_.MarkStaticRendered(static_cast<unsigned>(slot));
-    }
-    // A changed pose cannot receive yesterday's silhouette: every stale face that
-    // a receiver of this frame can sample, including faces of retiring maps, is
-    // rebuilt before color replay. Other stale faces keep their pending keys and
-    // rebuild once sampled; never-composed faces always build, since a map fades
-    // in only once complete. New composed faces copy the whole static face;
-    // otherwise only the area of previous and current dynamic casters returns to
-    // static depth.
-    bool composing = false;
-    for(unsigned slot = 0; slot < kPointShadowLightCount; ++slot)
-    {
+        pointShadowCache_.SetKeys(slot, faceKeys);
+        // A changed pose cannot receive yesterday's silhouette: every changed
+        // face a receiver of this frame can sample is redrawn before color
+        // replay; other changed faces keep their pending keys until sampled.
+        // A new map draws every face, since it fades in only once complete.
         plan.faces[slot] = pointShadowCache_.ComposeMask(slot) &
-            (sampledFaces[slot] | pointShadowCache_.UncomposedFaces(slot));
-        plan.uncomposed[slot] = pointShadowCache_.UncomposedFaces(slot);
+            (sampledFaces | pointShadowCache_.UncomposedFaces(slot));
         if(!plan.faces[slot]) continue;
-        composing = true;
+        drawing = true;
         for(unsigned face = 0; face < kPointShadowFaceCount; ++face)
-        {
-            if(!(plan.faces[slot] & (1u << face))) continue;
-            auto& composed = pointShadowComposedRects_[slot][face];
-            if(!(plan.uncomposed[slot] & (1u << face)))
-            {
-                plan.restore[slot][face] = composed;
-                plan.restore[slot][face].Include(pointShadowFaceRects_[slot][face]);
-            }
-            composed = pointShadowFaceRects_[slot][face];
-            plan.dynamicDraws |= !pointShadowFaceCasters_[slot][face].empty() || plan.stageDynamic[slot][face];
-        }
+            if(plan.faces[slot] & (1u << face))
+                plan.dynamicDraws |= !pointShadowFaceCasters_[slot][face].empty();
         pointShadowCache_.MarkComposed(slot, plan.faces[slot]);
         ++pointShadowUpdates_;
     }
-    return composing || !plan.staticSlots.empty();
+    return drawing;
 }
 
 void ModernRenderSystem::RecordPointShadows(ModernContext& context)
@@ -381,59 +281,21 @@ void ModernRenderSystem::RecordPointShadows(ModernContext& context)
     const auto firstShadowDraw = stageRenderer_.Statistics(context).shadowDraws;
     frameMetrics_.Begin(GpuProfilePass::PointShadows, context);
     pointShadowAtlas_.BeginPass(&context);
-    if(!plan.staticSlots.empty())
-    {
-        stageRenderer_.BeginShadowPass(context);
-        for(const unsigned slot : plan.staticSlots)
-        {
-            const float* light = pointShadowCache_.Slots()[slot].light.positionRange;
-            const float fixtureLight[4] = {light[0], light[1], light[2], kLampFixtureReach};
-            stageRenderer_.SetCasterLight(context, fixtureLight);
-            for(unsigned face = 0; face < kPointShadowFaceCount; ++face)
-            {
-                pointShadowAtlas_.BeginStaticFace(&context, slot, face);
-                if(plan.projected[slot][face])
-                    DrawStageShadowCasters(context, plan.matrices[slot][face], ShadowBatchFilter::Static);
-            }
-            stageRenderer_.SetCasterLight(context, nullptr);
-        }
-        stageRenderer_.EndShadowPass(&context);
-    }
+    // An actor shadowed by a finer level of itself than its view drew gets
+    // the finer triangles' shadows on its coarser surface.
+    ShadowCascadeReplay actorReplay;
+    actorReplay.viewLod = true;
+    if(plan.dynamicDraws) stageRenderer_.BeginShadowPass(context);
     for(unsigned slot = 0; slot < kPointShadowLightCount; ++slot)
         for(unsigned face = 0; face < kPointShadowFaceCount; ++face)
         {
             if(!(plan.faces[slot] & (1u << face))) continue;
-            if(plan.uncomposed[slot] & (1u << face))
-                pointShadowAtlas_.CopyStaticFace(&context, slot, face);
-            else
-                pointShadowAtlas_.RestoreStaticRect(&context, slot, face, plan.restore[slot][face]);
+            pointShadowAtlas_.BeginFace(&context, slot, face);
+            const auto& casters = pointShadowFaceCasters_[slot][face];
+            if(plan.projected[slot][face] && !casters.empty())
+                DrawActorShadowCasters(context, plan.matrices[slot][face], &casters, &actorReplay);
         }
-    if(plan.dynamicDraws)
-    {
-        // An actor shadowed by a finer level of itself than its view drew gets
-        // the finer triangles' shadows on its coarser surface.
-        ShadowCascadeReplay actorReplay;
-        actorReplay.viewLod = true;
-        stageRenderer_.BeginShadowPass(context);
-        for(unsigned slot = 0; slot < kPointShadowLightCount; ++slot)
-            for(unsigned face = 0; face < kPointShadowFaceCount; ++face)
-            {
-                const auto& casters = pointShadowFaceCasters_[slot][face];
-                if(!(plan.faces[slot] & (1u << face)) || (casters.empty() && !plan.stageDynamic[slot][face])) continue;
-                pointShadowAtlas_.BindComposedFace(&context, slot, face);
-                if(plan.stageDynamic[slot][face])
-                {
-                    const float* light = pointShadowCache_.Slots()[slot].light.positionRange;
-                    const float fixtureLight[4] = {light[0], light[1], light[2], kLampFixtureReach};
-                    stageRenderer_.SetCasterLight(context, fixtureLight);
-                    DrawStageShadowCasters(context, plan.matrices[slot][face], ShadowBatchFilter::TimeVariant);
-                    stageRenderer_.SetCasterLight(context, nullptr);
-                }
-                if(!casters.empty())
-                    DrawActorShadowCasters(context, plan.matrices[slot][face], &casters, &actorReplay);
-            }
-        stageRenderer_.EndShadowPass(&context);
-    }
+    if(plan.dynamicDraws) stageRenderer_.EndShadowPass(&context);
     pointShadowAtlas_.EndPass(&context);
     frameMetrics_.End(GpuProfilePass::PointShadows, context);
     pointShadowDraws_ += stageRenderer_.Statistics(context).shadowDraws - firstShadowDraw;

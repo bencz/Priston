@@ -276,7 +276,7 @@ import, native round trip and export of the flag and radius.
 
 ### Shader data layout
 
-`StageShaderConstants` is a 2032-byte, 16-byte-register-aligned contract
+`StageShaderConstants` is a 1776-byte, 16-byte-register-aligned contract
 mirrored by the std140 `StageConstants` block of `stage_constants.glsl`.
 Matrices keep the shared memory convention (GLSL column-major `M * v` over the
 C++ row-vector matrices). Offsets are asserted in RenderMesh.h;
@@ -299,54 +299,53 @@ the C++ structure and the block must change together. These are runtime GPU cons
 | 560 | 192 | lightViewProjection[3] | Near/middle/far light transforms |
 | 752 | 16 | shadowParameters | strength (opacity for environment receivers), receiver bias, reciprocal map size, valid cascade count |
 | 768 | 16 | shadowCascadeCoverage | xyz receiver/capture ratios; w transition width |
-| 784 | 256 | pointShadowPositionRange[16] | Resident emitter XYZ and raw radius; unused/invalid slots are zero |
-| 1040 | 16 | pointShadowParameters | x exclusive upper slot bound (0..16), not occupied count; y reciprocal face resolution; z near plane; w reserved |
-| 1056 | 32 | pointLightShadowSlots[8] | Two packed float4s; selected batch light to resident layer index, or -1 |
-| 1088 | 64 | pointShadowStrength[16] | Four packed float4s; visibility blend strength 0..1 per layer, zero for unused/invalid layers |
-| 1152 | 16 | environmentAmbient | RGB authored-base/sky multipliers; w enables the outdoor environment path when >0.5 |
-| 1168 | 16 | environmentSunlight | RGB direct-sun multipliers, including time/weather/darkness transmission; w ground albedo |
-| 1184 | 16 | environmentToSun | xyz surface-to-sun direction; w 1 for world surfaces that take authored light, with or without the outdoor environment (0 for backdrops and additive/shadow-mask batches) |
-| 1200 | 16 | actorOutlineOffset | xy clip displacement multiplied by W; z additive [0,1]-convention clip depth; w enables selection underlay |
-| 1216 | 16 | actorOutlineColor | Normalized captured RGB tint; alpha reserved |
-| 1232 | 16 | actorMaterialParameters | x selects base UVs for an equipment overlay without authored secondary UVs; yzw reserved zero |
-| 1248 | 16 | materialBaseColor | Linear RGBA factor for native materials |
-| 1264 | 16 | materialEmissiveRoughness | Linear emissive RGB, roughness factor W |
-| 1280 | 16 | materialParameters | x shading model (0 Priston, 1 metallic/roughness, 2 unlit); y metallic; z normal-map scale; w occlusion strength |
-| 1296 | 16 | materialAlpha | x AlphaMode (0 source, 1 opaque, 2 mask, 3 blend); y cutoff; z double-sided; w derive tangent frame from normal-map UVs |
-| 1312 | 16 | materialChannels | x roughness, y metallic, z occlusion, w opacity source channel, each 0..3 |
-| 1328 | 16 | cameraPosition | World-space camera XYZ; W reserved zero. Distinct from the shadow focus origin. |
-| 1344 | 16 | actorOrigin | XYZ added after weighted skinning; W reserved zero. Captured independently for color and shadow submissions. |
-| 1360 | 16 | actorSkinLight | XYZ resolved game light direction in Q8; W is 256/presentationScale. |
-| 1376 | 16 | shadowCascadeTexel | XYZ texel size of the near/middle/far cascade maps in normalized map units; W reserved zero |
-| 1392 | 16 | lodParameters | X mesh LOD cross-fade dither: 0 draws every pixel, t>0 keeps pixels whose ordered-dither rank is below t, -t keeps the others; YZW reserved zero. See [mesh level of detail](../architecture/render-pipeline.md#mesh-level-of-detail) |
-| 1408 | 16 | environmentProbe | X 1 when the environment probe holds a captured backdrop; Y its highest specular mip; ZW reserved zero. See [image-based ambient](#image-based-ambient-environment-probe) |
-| 1424 | 16 | lightClusterParameters | X viewport width (0 disables clusters), Y height, Z slice scale, W slice bias. See [clustered point lights](#clustered-point-lights) |
-| 1440 | 16 | materialHeight | X height-map depth (0 disables parallax), Y its channel, Z bit mask of the stages displaced with it; W reserved zero |
-| 1456 | 16 | outputParameters | X 1 when the draw writes the linear HDR scene, 0 when it writes display-encoded color; Y texture level-of-detail bias (log2, -0.5 for jittered draws); ZW temporal jitter in normalized device coordinates. See [temporal antialiasing](filter-effects.md#temporal-antialiasing-and-motion-blur) |
-| 1472 | 16 | ambientOcclusion | X 1 when the draw reads the scene occlusion (captured draws carry 1 as a request that replay resolves), Y ambient and Z contact strength, W relative distance tolerance. See [screen-space ambient occlusion](#screen-space-ambient-occlusion-and-contact-shadows) |
-| 1488 | 64 | previousViewProjection | The previous frame's world-to-clip matrix: camera depth with motion, and color draws with screen reflections |
-| 1552 | 16 | previousActorOrigin | Camera depth with motion only: a skinned caster's origin in the previous frame |
-| 1568 | 16 | screenReflection | X strength (0 disables), Y longest ray and Z thickness in world units, W roughness where screen reflections end |
-| 1584 | 16 | screenDepth | XY view depth `w = y / (z - x)` of the camera depth, Z 1 for perspective, W noise phase |
-| 1600 | 16 | localProbeCenter | Local probe capture position, W 1 when valid |
-| 1616 | 16 | localProbeMin | Parallax box minimum, W highest specular mip |
-| 1632 | 16 | localProbeMax | Parallax box maximum; W reserved zero |
-| 1648 | 128 | pointLightShape | Per selected lamp: X 1 for photometric falloff, Y radius of the emitting sphere in world units; ZW zero |
-| 1776 | 16 | surfaceMotion | X classic displacement script, Y share of the directional light a backlit cutout leaf transmits, ZW render clock of this and the previous frame in seconds |
-| 1792 | 16 | rayTracing | X longest traced sun shadow ray in world units; YZW reserved zero |
-| 1808 | 16 | casterLight | Lamp shadow casters: XYZ the lamp's world position, W the reach of its fixture |
-| 1824 | 16 | materialCoat | X clearcoat, Y its roughness, Z its normal-map scale, W sheen roughness. See [material layers](materials-and-blend-modes.md) |
-| 1840 | 16 | materialSheen | RGB sheen colour, W diffuse transmission |
-| 1856 | 16 | materialTransmission | RGB diffuse transmission colour |
-| 1872 | 16 | materialSubsurface | RGB subsurface wrap around the terminator |
-| 1888 | 32 | materialLayerStages[2] | Stage plus eight times the channel of each layer map, -1 for none; the last element the mask of the stages they take |
-| 1920 | 16 | indirectLight | X 1 when the draw reads the [screen-space indirect light](#screen-space-indirect-light); YZW reserved zero |
-| 1936 | 16 | atmosphere | A backdrop drawn as the [physical sky](sky-and-atmosphere.md): X 1, or 2 for painted scenery seen through the air; Y classic light per sky-view radiance, Z cosine of the sun disc's angular radius, W the scenery's share of the sky's colour |
-| 1952 | 16 | atmosphereSun | XYZ unit direction toward the sun along its true arc |
-| 1968 | 16 | atmosphereSunColor | RGB radiance of the sun's disc |
-| 1984 | 16 | cloudShadow | The [clouds' shadow map](sky-and-atmosphere.md#clouds) on outdoor surfaces: X its extent (0: none) and YZ its centre in world units, W the shadow's strength (one minus the weather's cloud blend) |
-| 2000 | 16 | atmosphereMoon | XYZ the physical sky's moon direction, W radiance of its lit disc (0: none) |
-| 2016 | 16 | atmosphereNight | X cosine of the moon's angular radius, Y the stars' brightness |
+| 784 | 64 | pointShadowPositionRange[4] | Resident emitter XYZ and raw radius; unused/invalid slots are zero |
+| 848 | 16 | pointShadowParameters | x exclusive upper slot bound (0..4), not occupied count; y reciprocal face resolution; z near plane; w reserved |
+| 864 | 32 | pointLightShadowSlots[8] | Two packed float4s; selected batch light to resident layer index, or -1 |
+| 896 | 16 | pointShadowStrength[4] | One float4; visibility blend strength 0..1 per layer, zero for unused/invalid layers |
+| 912 | 16 | environmentAmbient | RGB authored-base/sky multipliers; w enables the outdoor environment path when >0.5 |
+| 928 | 16 | environmentSunlight | RGB direct-sun multipliers, including time/weather/darkness transmission; w ground albedo |
+| 944 | 16 | environmentToSun | xyz surface-to-sun direction; w 1 for world surfaces that take authored light, with or without the outdoor environment (0 for backdrops and additive/shadow-mask batches) |
+| 960 | 16 | actorOutlineOffset | xy clip displacement multiplied by W; z additive [0,1]-convention clip depth; w enables selection underlay |
+| 976 | 16 | actorOutlineColor | Normalized captured RGB tint; alpha reserved |
+| 992 | 16 | actorMaterialParameters | x selects base UVs for an equipment overlay without authored secondary UVs; yzw reserved zero |
+| 1008 | 16 | materialBaseColor | Linear RGBA factor for native materials |
+| 1024 | 16 | materialEmissiveRoughness | Linear emissive RGB, roughness factor W |
+| 1040 | 16 | materialParameters | x shading model (0 Priston, 1 metallic/roughness, 2 unlit); y metallic; z normal-map scale; w occlusion strength |
+| 1056 | 16 | materialAlpha | x AlphaMode (0 source, 1 opaque, 2 mask, 3 blend); y cutoff; z double-sided; w derive tangent frame from normal-map UVs |
+| 1072 | 16 | materialChannels | x roughness, y metallic, z occlusion, w opacity source channel, each 0..3 |
+| 1088 | 16 | cameraPosition | World-space camera XYZ; W reserved zero. Distinct from the shadow focus origin. |
+| 1104 | 16 | actorOrigin | XYZ added after weighted skinning; W reserved zero. Captured independently for color and shadow submissions. |
+| 1120 | 16 | actorSkinLight | XYZ resolved game light direction in Q8; W is 256/presentationScale. |
+| 1136 | 16 | shadowCascadeTexel | XYZ texel size of the near/middle/far cascade maps in normalized map units; W reserved zero |
+| 1152 | 16 | lodParameters | X mesh LOD cross-fade dither: 0 draws every pixel, t>0 keeps pixels whose ordered-dither rank is below t, -t keeps the others; YZW reserved zero. See [mesh level of detail](../architecture/render-pipeline.md#mesh-level-of-detail) |
+| 1168 | 16 | environmentProbe | X 1 when the environment probe holds a captured backdrop; Y its highest specular mip; ZW reserved zero. See [image-based ambient](#image-based-ambient-environment-probe) |
+| 1184 | 16 | lightClusterParameters | X viewport width (0 disables clusters), Y height, Z slice scale, W slice bias. See [clustered point lights](#clustered-point-lights) |
+| 1200 | 16 | materialHeight | X height-map depth (0 disables parallax), Y its channel, Z bit mask of the stages displaced with it; W reserved zero |
+| 1216 | 16 | outputParameters | X 1 when the draw writes the linear HDR scene, 0 when it writes display-encoded color; Y texture level-of-detail bias (log2, -0.5 for jittered draws); ZW temporal jitter in normalized device coordinates. See [temporal antialiasing](filter-effects.md#temporal-antialiasing-and-motion-blur) |
+| 1232 | 16 | ambientOcclusion | X 1 when the draw reads the scene occlusion (captured draws carry 1 as a request that replay resolves), Y ambient and Z contact strength, W relative distance tolerance. See [screen-space ambient occlusion](#screen-space-ambient-occlusion-and-contact-shadows) |
+| 1248 | 64 | previousViewProjection | The previous frame's world-to-clip matrix: camera depth with motion, and color draws with screen reflections |
+| 1312 | 16 | previousActorOrigin | Camera depth with motion only: a skinned caster's origin in the previous frame |
+| 1328 | 16 | screenReflection | X strength (0 disables), Y longest ray and Z thickness in world units, W roughness where screen reflections end |
+| 1344 | 16 | screenDepth | XY view depth `w = y / (z - x)` of the camera depth, Z 1 for perspective, W noise phase |
+| 1360 | 16 | localProbeCenter | Local probe capture position, W 1 when valid |
+| 1376 | 16 | localProbeMin | Parallax box minimum, W highest specular mip |
+| 1392 | 16 | localProbeMax | Parallax box maximum; W reserved zero |
+| 1408 | 128 | pointLightShape | Per selected lamp: X 1 for photometric falloff, Y radius of the emitting sphere in world units; ZW zero |
+| 1536 | 16 | surfaceMotion | X classic displacement script, Y transmission of a thin two-sided cut-out (nonzero marks it as thin foliage: see leaf transmission), ZW render clock of this and the previous frame in seconds |
+| 1552 | 16 | rayTracing | X longest traced sun shadow ray in world units; YZW reserved zero |
+| 1568 | 16 | materialCoat | X clearcoat, Y its roughness, Z its normal-map scale, W sheen roughness. See [material layers](materials-and-blend-modes.md) |
+| 1584 | 16 | materialSheen | RGB sheen colour, W diffuse transmission |
+| 1600 | 16 | materialTransmission | RGB diffuse transmission colour |
+| 1616 | 16 | materialSubsurface | RGB subsurface wrap around the terminator |
+| 1632 | 32 | materialLayerStages[2] | Stage plus eight times the channel of each layer map, -1 for none; the last element the mask of the stages they take |
+| 1664 | 16 | indirectLight | X 1 when the draw reads the [screen-space indirect light](#screen-space-indirect-light); YZW reserved zero |
+| 1680 | 16 | atmosphere | A backdrop drawn as the [physical sky](sky-and-atmosphere.md): X 1, or 2 for painted scenery seen through the air; Y classic light per sky-view radiance, Z cosine of the sun disc's angular radius, W the scenery's share of the sky's colour |
+| 1696 | 16 | atmosphereSun | XYZ unit direction toward the sun along its true arc |
+| 1712 | 16 | atmosphereSunColor | RGB radiance of the sun's disc |
+| 1728 | 16 | cloudShadow | The [clouds' shadow map](sky-and-atmosphere.md#clouds) on outdoor surfaces: X its extent (0: none) and YZ its centre in world units, W the shadow's strength (one minus the weather's cloud blend) |
+| 1744 | 16 | atmosphereMoon | XYZ the physical sky's moon direction, W radiance of its lit disc (0: none) |
+| 1760 | 16 | atmosphereNight | X cosine of the moon's angular radius, Y the stars' brightness |
 
 The extra interpolators carry raw legacy light RGBA, distance color-clip
 level and smooth world-space shading normal alongside diffuse/specular, UVs,
@@ -790,22 +789,36 @@ displaces the previous position with the previous clock. Batch bounds grow by
 time-variant for cached point shadows, and depth replays do not merge batches
 with different scripts.
 
-Leaf transmission. A thin two-sided cut-out (alpha-tested, or a native Mask
+Thin foliage. A thin two-sided cut-out (alpha-tested, or a native Mask
 material, with no face culling and an occluding blend: leaves, grass, cloth,
-hair cards) transmits `kLeafTransmission` = 0.45 of the directional light when
-lit from behind (`surfaceMotion.y`, set by `ConfigureSurfaceMotion`). The
-transmitted light is `sunlight * 0.45 * max(-n.l, 0) * (0.35 + 0.65 * f^4)`, with
-`f = max(dot(-v, l), 0)` for the direction `v` toward the viewer: a diffuse share
-plus a forward-scattering lobe that peaks when looking into the sun through the
-leaf (`LeafTransmission`), times the shadow map's visibility at the leaf without
-incidence, so only leaves the sun
-reaches through the canopy glow. Classic stages compute their visibility once
-for both sides; physically based and unlit (baked) world surfaces add it to
-their sun term. The cut-out itself stays opaque: alpha testing, depth and
-blending are unchanged. `environment-probe-render` checks that a backlit
-two-sided mask brightens while an opaque panel does not, that a front-lit leaf
-transmits nothing, and that wind and water scripts change the image between two
-render times while a material without a script stays byte-identical.
+hair cards; `surfaceMotion.y` = `kLeafTransmission` 0.45, set by
+`ConfigureSurfaceMotion`, `ThinSheet()` in the shaders) stands for a volume of
+foliage. Each light reaches it by the card's orientation to that light,
+whichever face the camera sees (`ThinSheetIncidence`):
+
+```text
+incidence = mix(|n.l|, 1, kThinSheetWrap)        kThinSheetWrap = 0.5
+sun       = incidence + 0.45 * 0.65 * f^4         f = max(dot(-v, l), 0)
+```
+
+`v` is the direction toward the viewer: the second term is the forward
+scattering toward a viewer looking into the sun through the leaves
+(`LeafTransmission`). The sun's share is multiplied by the shadow map's
+visibility at the leaf without incidence, so only leaves the sun reaches
+through the canopy glow; authored lamps take the same incidence. The shading
+normal of other surfaces faces the camera (`SurfaceShadingNormal`): on a card
+that would make a light behind the visible face unlit and, as the card swayed
+through edge-on to the camera or the camera moved, flip it between lit and
+unlit, flickering across a canopy. Physically based thin cut-outs orient the
+normal toward each light for their BRDF instead. Opaque two-sided surfaces
+(walls) keep the camera-facing normal, so a lamp behind a wall does not light
+its visible face. The cut-out itself stays opaque: alpha testing, depth and
+blending are unchanged. `environment-probe-render` checks that a leaf seen from
+its unlit side takes at least the light of its lit side, that a lamp behind a
+leaf lights it like one in front while an opaque panel stays dark behind, that
+a front-lit leaf gains no forward scattering, and that wind and water scripts
+change the image between two render times while a material without a script
+stays byte-identical.
 
 ### Image-based ambient (environment probe)
 
@@ -1331,9 +1344,9 @@ stand out of the light haze. The core is wide enough (a third of the range)
 for the froxels to sample the glow evenly; a narrower peak than a froxel
 aliases with the jitter. A selected lamp
 that owns a valid point-shadow slot this frame (matched by position,
-`SamePointShadowLight`) takes one depth comparison in that slot's composed face
-toward the point, blended by the slot's fade strength; the air behind a wall or
-a roof from the lamp stays dark, and its shafts pass through gaps. Lamps without
+`SamePointShadowLight`) takes one depth comparison in that slot's face toward
+the point, blended by the slot's fade strength: the air behind an animated
+model (the only lamp-shadow casters) stays dark. Lamps without
 a slot scatter unshadowed. Night lamps fade with their colour, so they glow only
 when they shine.
 
@@ -1610,7 +1623,7 @@ stored vertex color must not be treated as unlit albedo.
 
 `PointShadowPass` collects visible candidates and schedules rendering;
 `render/shared/PointShadowCache.h` owns selection, stable slot identity,
-retirement fades and the static/face key comparison that schedules work. The backend shadow-target
+retirement fades and the face key comparison that schedules work. The backend shadow-target
 implementations own allocation, API bindings and viewport restoration. Both
 backends expose the same typed interface to the shared passes. The local and
 directional passes reuse the stage/actor caster replay, immutable ShadowFrameResources,
@@ -1726,7 +1739,7 @@ score *= 1.15  if the same XYZ/radius already owns a resident layer
 ```
 
 At most 128 distinct XYZ/radius candidates are retained; duplicates from actor
-and stage submissions update one entry. Stable top-sixteen selection keeps each
+and stage submissions update one entry. Stable top-four selection keeps each
 existing emitter in its own layer, even when relative ranking changes. Equal
 scores retain insertion order. The 15% preference reduces slot churn. A losing
 owner retains its depth while strength fades to zero over 0.2 seconds; only then
@@ -1736,35 +1749,26 @@ clamped to 0..0.1 seconds per update, not simulation ticks or an assumed FPS.
 Initial scene assignments start at full strength once rendered. Emitters beyond
 the resident budget remain unshadowed; this is not an unlimited-light renderer.
 
-Each resident slot keeps two depth images per face. The static image holds only
-stage submissions; the composed image, sampled by receivers, is a copy of the
-static image plus the dynamic (actor) casters of that face. Keys decide what is
-rebuilt; nothing is refreshed on a timer, and an unchanged scene renders no
-point-shadow views at all.
+Lamps cast the shadows of animated models only (characters, monsters, players
+and props drawn through the actor path). The stage casts none: its occlusion of
+its own lamps is part of its authored vertex light, as in the original renderer
+and in Etervale. Each resident slot keeps one depth image per face, drawn from
+the animated models that reach that face. Keys decide what is redrawn; nothing
+is refreshed on a timer, and a scene whose animated models do not move renders
+no point-shadow views at all.
 
-- Static key (per slot): a hash over every captured stage batch whose bounds
-  intersect the light's cube of influence (group rejection first). It covers the
-  stage upload revision (`StageResources::Revision`), the submission alphaRef,
-  the batch index, base-texture/alpha-test/alpha-stage/blend state, the alpha UV
-  offset and the texture handles replay can sample (stage 0 and the alpha stage). Stage replacement, texture residency, animated cutout images/UVs and
-  thresholds therefore change it. A changed light position or radius is already
-  a different slot owner.
+Casting the whole stage would make swaying foliage shadow its own leaves from
+the lamps, a pattern that changes whenever a face is redrawn, and costs about
+3.7 ms at night in Ricarten for sixteen lamps (crowd benchmark, Ultra, 30
+actors, GTX 1050 Ti); four lamps with animated casters cost about 0.15 ms.
+
 - Face key (per slot face): an order-independent combination of the keys of the
   actor submissions whose casting-batch bounds intersect both the cube of
   influence and the face frustum. An actor key hashes its pose revision,
-  alphaRef, world anchor, asset origin and the per-batch fields above for its
-  casting batches. The same face lists are the only actors drawn into the face.
-  Animated stage casters (time-variant batches: animated cutouts and surface
-  scripts such as wind and water) that reach the face add a key that hashes
-  the stage revision, alphaRef, batch fields and the surface clock
-  (`surfaceClock_[0]`), so their faces recompose every frame the clock
-  advances. Without the clock a swaying bush kept the shadow of the moment its
-  face last recomposed and jumped to the current sway whenever another caster
-  of the face (an idling player) changed: its lamp shadow flickered over its own
-  leaves and the ground. On a GTX 1050 Ti (Ricarten at night, crowd benchmark,
-  30 actors, Ultra) the point-shadow pass takes about 3.5-3.9 ms with the
-  swaying stage casters recomposed each frame (about 2.0 ms when their faces
-  stayed cached).
+  alphaRef, world anchor, asset origin and, for its casting batches, the batch
+  index, base-texture/alpha-test/alpha-stage/blend state, the alpha UV offset
+  and the texture handles replay can sample (stage 0 and the alpha stage). The
+  same face lists are the only actors drawn into the face.
 
 `ActorResources::PoseRevision`
 is a render-thread, backend-local monotonically assigned generation: successful
@@ -1786,32 +1790,21 @@ availability and alpha coverage remain the responsibility of shadow replay;
 listing an actor for a face does not force an otherwise ineligible batch to draw.
 The rule applies to both CPU-deformed and GPU-skinned actor resources.
 
-Per frame, after selection:
+Per frame, after selection, every face that was never drawn since its slot
+was assigned is drawn, and every face whose key changed is redrawn when a
+receiver of this frame can sample it: its receiver box (the light-range cube
+cut at the light along the face's dominant axis) intersects the clip volume of
+at least one point-shadow receiver draw. Receiver clip matrices are collected
+from the same draws that feed candidate selection, up to eight distinct
+matrices; more distinct matrices redraw every changed face. A skipped face keeps
+its pending key, so it is redrawn exactly when it next becomes sampleable. A
+redraw clears the face and draws that face's actors. There is no budget,
+because a current receiver must not sample a previous pose's silhouette; it
+includes retiring maps.
 
-1. Up to four desired slots whose static image is missing or whose static key
-   changed render static depth for all six faces. Invalid slots have priority,
-   then the least recently rendered; ties use slot order. Retiring slots keep
-   their static image. A slot waiting for this budget stays invalid (unsampled).
-2. Every face whose composed image is missing, or whose slot rendered static
-   depth this frame, is rebuilt before color replay. A composed face whose key
-   changed is rebuilt when a receiver of this frame can sample it: its receiver
-   box (the light-range cube cut at the light along the face's dominant axis)
-   intersects the clip volume of at least one point-shadow receiver draw.
-   Receiver clip matrices are collected from the same draws that feed candidate
-   selection, up to eight distinct matrices; more distinct matrices rebuild
-   every stale face. A skipped face keeps its pending key and composed
-   footprint, so it rebuilds exactly when it next becomes sampleable. A
-   rebuild copies the static face (or restores the union of the previous and
-   current dynamic footprints) and then draws that face's actor and animated
-   stage casters. This step has no budget, because a current animated receiver
-   must not sample its own previous-pose silhouette. It includes retiring maps.
-
-A slot becomes valid once all six composed faces exist. A composed face equals
-a full render of the same casters: depth testing keeps the nearest caster
-independently of drawing order. Static stage casters are drawn only by static
-renders; directional middle and far cascades skip casters inside the inner
-cascade's core (see the directional section). Face lists,
-actor keys and bounds are members that reuse capacity.
+A slot becomes valid once all six faces exist; depth testing keeps the nearest
+caster independently of drawing order. Face lists, actor keys and bounds are
+members that reuse capacity.
 
 F9's `Local shadows` row reports the last completed frame's distinct collected
 candidates, valid occupied maps with nonzero strength (including retiring maps),
@@ -1832,22 +1825,15 @@ unique emitters or fragment lighting operations. See the
 [frame trace contract](../architecture/render-pipeline.md#frame-counter-and-trace-contract)
 for column positions, unavailable samples and counter reset semantics.
 
-Two depth texture arrays, static and composed, hold 96 slices of 512x512 each:
-sixteen slots times six faces, slice `slot * 6 + face` (`PointShadowFaceSlice`).
-Each array has 25,165,824 depth texels (96 MiB at 32 bits/texel, 192 MiB for
-both, excluding driver overhead). Vulkan uses `D32_SFLOAT` 2D-array images
-rendered one slice at a time; the composed array is sampled with `texelFetch`.
-A face is composed with a whole-subresource image copy
-(`Context::CopyImage` of the slice), since partial depth copies are not used;
-the restore program (`PointShadowRestoreVertex/Fragment`) rewrites only a
-rectangle of static depth where needed.
-The composed resource
-occupies source texture binding 11, after material stages 0..7 and directional
-maps 8..10; the static array is sampled at binding 21 by animated models (see
-below). Allocation failure disables local shadows without disabling lighting.
-Static faces are cleared individually; composition overwrites the whole face, so
-other cached faces remain intact. One target/viewport save/restore scope
-(`BeginPass`/`EndPass`) covers all static renders and compositions of a frame.
+One depth texture array holds 24 slices of 512x512: four slots times six
+faces, slice `slot * 6 + face` (`PointShadowFaceSlice`), 6,291,456 depth texels
+(24 MiB at 32 bits/texel, excluding driver overhead). Vulkan uses a
+`D32_SFLOAT` 2D-array image rendered one slice at a time and sampled with
+`texelFetch` at source texture binding 11, after material stages 0..7 and
+directional maps 8..10. Allocation failure disables local shadows without
+disabling lighting. Each redrawn face is cleared individually, so the other
+faces remain intact. One target/viewport save/restore scope
+(`BeginPass`/`EndPass`) covers all faces drawn in a frame.
 Face order is +X,-X,+Y,-Y,+Z,-Z; receivers load cell `(x, y)` of the face's
 slice with the top-left texture origin.
 Each face uses a 90-degree perspective, near plane 24 (`kPointShadowNearPlane`)
@@ -1856,37 +1842,28 @@ cannot occlude that source. Ricarten's lanterns enclose their light within 12
 units, which blacked out the lamp, and their frame bars, within 24, cast hard
 wedges on the ground and across passing characters.
 
-A lamp's fixture can reach farther (arms, posts, a lantern on a base), so small
-pieces near a lamp cast nothing from it (`render/shared/LampFixtures.h`). A
-static stage mesh carries, per vertex, the bounding sphere of its connected
-piece (triangles sharing positions within 0.01 units) when that radius is at
-most 64 units (`LampFixtureSpheres`, a second vertex stream of `VulkanMesh`);
-in the lamp's static and animated stage faces, `PointFixtureShadowVertex`
-moves every vertex of a piece whose sphere comes within 24 units of the lamp
-out of the clip volume. Props and actors follow the same rule on their caster
-bounds (`IsLampFixture`). Large pieces (ground, walls, buildings) always cast,
-so no light leaks through a wall beside a lamp. `shadow-artifacts` checks a
-frame hanging 10 to 50 units below a lamp (beyond the near plane) and a cast
-shadow that must remain.
+A lamp carried or mounted on an animated model (a lantern on a prop) must not
+shadow its own light: a small caster (bounding radius at most 64 units) whose
+bounding sphere comes within 24 units of the lamp is part of its fixture and
+casts nothing from that lamp (`IsLampFixture`, `render/shared/LampFixtures.h`).
+Larger casters always cast.
 Actors cast into the atlas with the level of detail their view drew
 (`ShadowCascadeReplay::viewLod`, part of each actor's cache key), so a coarse
 level is not shadowed by its own finer triangles.
 
 Animated models (characters, monsters, players and props drawn through the
 actor path; `actorMaterialParameters.z`, set by `DrawMesh` for every
-non-backdrop actor draw) take lamp shadows from the static array alone
-(`uPointShadowStaticAtlas`): the stage still shadows them, and they still cast
-onto the stage, but neither they nor other animated models shadow them. Their
-low-polygon bodies are shaded with smooth normals, while their faceted
-silhouettes block the lamp along polylines of whole triangles; under a lamp
-high above (a Ricarten street lamp at about 67 degrees) the hat brim, arms and
-facets beyond the geometric terminator cut hard, pose-dependent edges across
-the smooth shading that swept over the body as it animated. A shadow map four
-times finer (2048 per face) produced the same edges, so they are the geometry's,
-not resolution, bias or acne; moving the shadow test onto the smooth surface
-(Hanika's terminator lift), a normal offset of 1.5 texels and a wider tent
-filter each left them in place. Animated stage casters (`TimeVariant`) are
-composed only, so they do not shadow animated models.
+non-backdrop actor draw) take no lamp shadows: they cast onto the stage, but
+nothing shadows them from a lamp. Their low-polygon bodies are shaded with
+smooth normals, while faceted silhouettes (their own and other models') block
+a lamp along polylines of whole triangles; under a lamp high above (a Ricarten
+street lamp at about 67 degrees) the hat brim, arms and facets beyond the
+geometric terminator cut hard, pose-dependent edges across the smooth shading
+that swept over the body as it animated. A shadow map four times finer (2048
+per face) produced the same edges, so they are the geometry's, not resolution,
+bias or acne; moving the shadow test onto the smooth surface (Hanika's
+terminator lift), a normal offset of 1.5 texels and a wider tent filter each
+left them in place. Receivers skip the lookup for animated models.
 
 Animated models also take the light each lamp reflects off the ground, the
 lamp counterpart of the ground term of `SkyAmbient`: the level ground around
@@ -1899,10 +1876,10 @@ environment, whose albedo is zero otherwise. Classic receivers add it to the
 lamp's light share; native materials reflect it with the Lambertian lobe. Lamp
 light of the classic world is not otherwise reflected onto actors:
 `ClassicLocalAmbient` keeps the sky's level and takes only direction and colour
-from the local probe. `shadow-artifacts` checks that an animated occluder
-leaves an animated receiver unchanged, a stage occluder darkens it, the
-animated occluder still shadows the floor, and a model leaning away from the
-lamp brightens with the ground albedo while the stage does not.
+from the local probe. `shadow-artifacts` checks that neither an animated nor a
+stage occluder darkens an animated receiver, that the stage casts no lamp
+shadow on the floor while an animated occluder does, and that a model leaning
+away from the lamp brightens with the ground albedo while the stage does not.
 The runtime does not shift emitters out of housings, enlarge the near plane to
 ignore a fixture, or exclude materials by texture filename. Correcting enclosed
 emitters requires explicit content/light placement or material transmission
@@ -1983,7 +1960,7 @@ preferred set fails to allocate, the whole fallback set is requested. The maps
 are `D32_SFLOAT` depth images sampled as textures. All three projections/maps update together, each snapping
 its focus phase to its own texel size; `shadowCascadeTexel.xyz` carries the
 three texel sizes to the receivers (`shadowParameters.z` is reserved zero).
-The sixteen-light local atlas is allocated independently, only after collection
+The local atlas is allocated independently, only after collection
 finds a visible eligible authored lamp, not merely when a focus is supplied.
 Disabled local shadows, vertex-local lighting, no lamps and effect-only lights
 therefore allocate no atlas. Allocation failure disables local collection until

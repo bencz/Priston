@@ -262,7 +262,7 @@ void TestPrograms(Device &device)
 {
     using namespace CompiledShaders;
     const std::pair<const CompiledShader *, const CompiledShader *> pairs[] = {
-        {&UiVertex, &UiFragment}, {&PointShadowRestoreVertex, &PointShadowRestoreFragment},
+        {&UiVertex, &UiFragment},
         {&ProjectedVertex, &ProjectedFragment}, {&StageVertex, &StageFragment}, {&StageSkinnedVertex, &StageFragment},
         {&ShadowVertex, &ShadowFragment}, {&ShadowSkinnedVertex, &ShadowFragment}, {&MotionVertex, &MotionFragment},
         {&MotionSkinnedVertex, &MotionFragment}};

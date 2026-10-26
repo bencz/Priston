@@ -58,6 +58,9 @@ void CheckOutdoorLampReceivers(Fixture& fixture, bool outdoor = true)
     const auto savedBatch = fixture.batches[0];
     const auto check = [](bool value, const char* message) { if(!value) throw std::runtime_error(message); };
     fixture.SmoothReceiver(false);
+    // An opaque thin wall: a lamp behind it does not light its visible face
+    // (thin two-sided cut-outs, foliage, take light on either face).
+    fixture.batches[0].alphaTest = false;
     fixture.Alpha(0);
     fixture.constants.shadowParameters[0] = 0;
     fixture.constants.pointLightParameters[1] = 1;

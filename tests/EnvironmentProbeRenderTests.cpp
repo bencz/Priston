@@ -948,6 +948,29 @@ void CheckFoliage(ModernRenderSystem &renderer, Scene &scene)
     const auto frontLit = scene.Frame(leaf, eye);
     scene.Frame(solid, eye);
     Require(std::abs(frontLit[0] - scene.Frame(solid, eye)[0]) <= 2, "A front-lit leaf transmits light");
+    // Thin foliage takes a light whichever face the camera sees: seen from its
+    // unlit side the leaf is lit at least as much (the forward scattering adds).
+    for (int c = 0; c < 3; ++c)
+        Require(backlit[c] + 2 >= frontLit[c], "A leaf seen from its unlit side lost the sun" + Describe(backlit) +
+            Describe(frontLit));
+    // An authored lamp (with incidence) behind the leaf lights it like one in
+    // front of it, and does not light the back of an opaque panel.
+    for (int c = 0; c < 3; ++c) scene.environment.sunlight[c] = 0.0f;
+    const auto lampAt = [&](Model &surface, float z) {
+        scene.lights = {};
+        scene.lights.lights[scene.lights.count++] = {{0, 0, z, 120}, {200, 200, 200, 0}, true};
+        scene.Frame(surface, eye);
+        const auto pixel = scene.Frame(surface, eye);
+        scene.lights = {};
+        return pixel;
+    };
+    const auto lampBehind = lampAt(leaf, 40), lampFront = lampAt(leaf, -40), solidBehind = lampAt(solid, 40);
+    std::printf("Foliage lamp: leaf behind%s, leaf in front%s, opaque behind%s\n", Describe(lampBehind).c_str(),
+        Describe(lampFront).c_str(), Describe(solidBehind).c_str());
+    for (int c = 0; c < 3; ++c)
+        Require(std::abs(lampBehind[c] - lampFront[c]) <= 3 && lampBehind[c] > solidBehind[c] + 30,
+            "A lamp behind a leaf does not light it like a lamp in front" + Describe(lampBehind) + Describe(lampFront));
+    for (int c = 0; c < 3; ++c) scene.environment.sunlight[c] = 0.5f;
 
     // A narrow view of the panel's edge: moving geometry changes the image.
     const float edge[3] = {60, 0, -40};

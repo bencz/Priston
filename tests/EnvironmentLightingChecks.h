@@ -66,6 +66,8 @@ void CheckEnvironmentLighting(Fixture& fixture)
     const auto saved = fixture.constants;
     const auto savedBatch = fixture.batches[0];
     const auto check = [](bool value, const char* message) { if(!value) throw std::runtime_error(message); };
+    // An opaque receiver: a thin two-sided cut-out takes light on either face.
+    fixture.batches[0].alphaTest = false;
     fixture.Alpha(0);
     fixture.constants.shadowParameters[0] = 0;
     fixture.constants.environmentAmbient[0] = 0.2f;

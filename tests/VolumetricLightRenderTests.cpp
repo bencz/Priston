@@ -1,4 +1,5 @@
 #include "render/scene/RenderSystem.h"
+#include "render/resources/CaptureImage.h"
 #include "RenderTestMain.h"
 #include "render/scene/RenderMath.h"
 #include "render/shared/HdrComposition.h"
@@ -7,8 +8,11 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
+#include <filesystem>
 #include <stdexcept>
 #include <string>
 
@@ -90,9 +94,39 @@ void Run(Priston::Platform::NativeWindowHandle window)
     ModernRenderSystem renderer;
     Require(renderer.Initialize(window, kSize, kSize, false, 1), "Renderer initialization failed");
     const auto roofMesh = MakeScene(true), openMesh = MakeScene(false), wallMesh = MakeScene(false, true);
-    ModernStageResources roof, open, wall;
-    Require(renderer.UploadStageResources(roof, roofMesh) && renderer.UploadStageResources(open, openMesh) &&
-        renderer.UploadStageResources(wall, wallMesh), "Scene upload failed");
+    ModernStageResources roof, open;
+    Require(renderer.UploadStageResources(roof, roofMesh) && renderer.UploadStageResources(open, openMesh),
+        "Scene upload failed");
+    // Lamps cast the shadows of animated models only: the wall is one, with a
+    // white base image (classic casters need one).
+    const auto texturePath = std::filesystem::temp_directory_path() /
+        ("pt-wall-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count() % 1000000) + ".bmp");
+    struct Cleanup
+    {
+        std::filesystem::path path;
+        ~Cleanup() { std::error_code error; std::filesystem::remove(path, error); }
+    } cleanup{texturePath};
+    Require(Priston::Render::Capture::Save(texturePath.string(), 2, 2, std::vector<std::uint8_t>(2 * 8, 255), false),
+        "Wall texture write failed");
+    TextureReference texture{};
+    std::strncpy(texture.Name, texturePath.string().c_str(), sizeof(texture.Name) - 1);
+    EffectMaterial material{};
+    material.TextureCounter = 1;
+    material.smTexture[0] = &texture;
+    ActorFrameMesh wallFrame;
+    ModernActorResources wallModel;
+    {
+        auto vertices = wallMesh.Vertices();
+        std::vector<unsigned int> indices(wallMesh.Indices().begin() + 12, wallMesh.Indices().end());
+        std::vector<MeshBatch> batches(1);
+        batches[0].legacyMaterial = &material;
+        batches[0].descriptor.textureCount = 1;
+        batches[0].descriptor.cullMode = CullMode::None;
+        batches[0].indexCount = static_cast<unsigned int>(indices.size());
+        Require(wallFrame.SetData(vertices, indices, batches) && renderer.UpdateDeformedResources(wallModel, wallFrame, 0),
+            "Wall model upload failed");
+    }
+    const ModernActorResources *model = nullptr;
     const float length = std::sqrt(0.42f * 0.42f + 0.9f * 0.9f);
     const float toSun[3] = {0.0f, 0.42f / length, 0.9f / length};
     // Horizontal rays from 20 units above the ground through the screen's
@@ -125,6 +159,11 @@ void Run(Priston::Platform::NativeWindowHandle window)
         BuildWorldViewProjection(constants.worldViewProjection, camera, target, kSize, kSize, 0.9f, 20.0f, kSceneFarPlane);
         constants.cameraPosition[1] = 20.0f;
         renderer.DrawMesh(scene, constants, lights, 0, true);
+        if(model)
+        {
+            const float anchor[3] = {};
+            renderer.DrawMesh(*model, constants, lights, anchor, 0, true);
+        }
         if(worldView) renderer.RequestWorldViewEffects();
         renderer.CompleteWorld();
         renderer.SetHdrComposition(composition);
@@ -259,7 +298,10 @@ void Run(Priston::Platform::NativeWindowHandle window)
     // once they are resident.
     settle(open, false, true, shadowing, false, &lampFocus);
     const auto unwalled = columns(settle(open, false, true, shadowing, false, &lampFocus));
-    const auto walledImage = settle(wall, false, true, shadowing, false, &lampFocus);
+    model = &wallModel;
+    settle(open, false, true, shadowing, false, &lampFocus);
+    const auto walledImage = settle(open, false, true, shadowing, false, &lampFocus);
+    model = nullptr;
     SaveRenderEvidence(walledImage, kSize, kSize, "volumetric-lamp-shadow");
     const auto walled = columns(walledImage);
     std::printf("Lamp shadow: open %.1f/%.1f, walled %.1f/%.1f\n", unwalled.left, unwalled.right, walled.left,
@@ -286,6 +328,7 @@ void Run(Priston::Platform::NativeWindowHandle window)
     SaveRenderEvidence(scattered, kSize, kSize, "lens-scatter");
     std::printf("Lens scatter: air above the floor %.2f with, %.2f without\n", band(scattered), band(clean));
     Require(band(scattered) > band(clean) + 0.5, "The lens scattered no light");
+    wallModel.Shutdown();
     renderer.Shutdown();
 }
 } // namespace

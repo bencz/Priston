@@ -89,14 +89,21 @@ vec3 PbrUnit(vec3 value)
 {
     return value * inversesqrt(max(dot(value, value), 1e-20));
 }
-// Sunlight a backlit leaf transmits toward the viewer: a diffuse share plus a
-// forward-scattering lobe that peaks looking into the sun through the leaf.
+// Sunlight thin foliage scatters forward toward a viewer looking into the sun
+// through it, per unit of its transmission: it depends on the view and the
+// sun, not on which face of the card is seen.
 float LeafTransmission(vec3 position)
 {
     vec3 toViewer = PbrUnit(uCameraPosition.xyz - position);
     float forward = saturate(dot(-toViewer, PbrUnit(uEnvironmentToSun.xyz)));
     forward *= forward;
-    return 0.35 + 0.65 * forward * forward;
+    return 0.65 * forward * forward;
+}
+// The sun's share on a classic or baked thin cut-out: its incidence on either
+// face and the forward scattering toward the viewer.
+float ThinSheetSunlight(vec3 normal, vec3 position)
+{
+    return ThinSheetIncidence(normal, PbrUnit(uEnvironmentToSun.xyz)) + uSurfaceMotion.y * LeafTransmission(position);
 }
 // Schlick's Fresnel toward a roughness-limited grazing reflectance: rough
 // surfaces do not turn mirror-bright at the silhouette.
@@ -529,9 +536,8 @@ vec4 ShadePbr()
         float ambientOcclusion = DisplayOcclusion(gSceneOcclusion.x);
         if(uEnvironmentAmbient.w > 0.5)
         {
-            float facing = dot(normal, PbrUnit(uEnvironmentToSun.xyz));
-            float sunlight = (saturate(facing) + uSurfaceMotion.y * saturate(-facing) *
-                LeafTransmission(ReceiverOrigin() + vShadowReceiverPosition)) *
+            float sunlight = (ThinSheet() ? ThinSheetSunlight(normal, ReceiverOrigin() + vShadowReceiverPosition) :
+                saturate(dot(normal, PbrUnit(uEnvironmentToSun.xyz)))) *
                 EvaluateDirectionalShadowCore(masked && base.a < uMaterialAlpha.y, false);
             bakedLight *= SkyAmbient(normal) * ambientOcclusion + uEnvironmentSunlight.rgb * sunlight;
         }
@@ -597,13 +603,14 @@ vec4 ShadePbr()
         // A classic light multiplier m (white diffuse shown as m times its
         // albedo) is the irradiance pi * m for the Lambertian BRDF's 1 / pi.
         vec3 toSun = PbrUnit(uEnvironmentToSun.xyz);
-        color += PbrBrdf(base.rgb, metallic, roughness, normal, view, toSun, energy) *
+        // A thin cut-out takes each light on the face toward it.
+        vec3 sunNormal = ThinSheet() && dot(normal, toSun) < 0.0 ? -normal : normal;
+        color += PbrBrdf(base.rgb, metallic, roughness, sunNormal, view, toSun, energy) *
             uEnvironmentSunlight.rgb * shadow * 3.14159265359;
         layered += PbrLayerLight(normal, coatNormal, view, toSun) * uEnvironmentSunlight.rgb * shadow * 3.14159265359;
-        // A backlit cut-out leaf transmits a share of the sun diffusely.
+        // Thin foliage scatters a share of the sun forward toward the viewer.
         color += base.rgb * (1.0 - metallic) * uEnvironmentSunlight.rgb *
-            (uSurfaceMotion.y * saturate(-dot(normal, PbrUnit(uEnvironmentToSun.xyz))) * shadow *
-            LeafTransmission(ReceiverOrigin() + vShadowReceiverPosition));
+            (uSurfaceMotion.y * shadow * LeafTransmission(ReceiverOrigin() + vShadowReceiverPosition));
         vec3 geometric = PbrUnit(cross(dx, dy));
         uvec2 range = PointLightRange(vShadowReceiverPosition);
         for(uint k = 0u; k < range.y; ++k)
@@ -615,9 +622,11 @@ vec4 ShadePbr()
                 continue;
             PointLightSample light = LoadPointLight(positionRange, record);
             float attenuation = PointLightAttenuation(offset, light.positionRange.w, light.shape);
-            if(attenuation > 0.0 && light.slot >= 0 && light.slot < int(uPointShadowParameters.x))
+            if(attenuation > 0.0 && light.slot >= 0 && light.slot < int(uPointShadowParameters.x) &&
+                !AnimatedModelReceiver())
                 attenuation *= PointShadowVisibility(light.slot, offset, geometric);
-            color += PbrSphereLight(base.rgb, metallic, roughness, normal, view, -offset, light.shape.y, energy) *
+            vec3 lampNormal = ThinSheet() && dot(normal, -offset) < 0.0 ? -normal : normal;
+            color += PbrSphereLight(base.rgb, metallic, roughness, lampNormal, view, -offset, light.shape.y, energy) *
                 light.color.rgb / 255.0 * attenuation * 3.14159265359;
             layered += PbrLayerLight(normal, coatNormal, view, PbrUnit(-offset)) * light.color.rgb / 255.0 *
                 attenuation * 3.14159265359;

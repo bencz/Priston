@@ -123,57 +123,39 @@ void Run()
     candidates.count = kPointShadowLightCount;
     for(unsigned i = 0; i < candidates.count; ++i)
         candidates.lights[i] = {{float(i * 70), 100, 0, 250}, {100, 80, 40, 0}, true};
-    // One frame of the renderer's schedule: bounded static renders, then every
-    // stale face. Returns the static renders and composed faces performed.
+    // One frame of the renderer's schedule: every face never drawn or whose
+    // casters changed is redrawn. Returns the faces drawn.
     const PointShadowCache::FaceKeys noCasters{};
-    const auto runFrame = [](PointShadowCache& cache, unsigned& statics, unsigned& faces) {
-        statics = faces = 0;
-        for(unsigned update = 0; update < kPointShadowStaticUpdatesPerFrame; ++update)
-        {
-            const int slot = cache.NextStaticUpdate();
-            if(slot < 0) break;
-            cache.MarkStaticRendered(static_cast<unsigned>(slot));
-            ++statics;
-        }
+    const auto runFrame = [](PointShadowCache& cache) {
+        unsigned faces = 0;
         for(unsigned slot = 0; slot < kPointShadowLightCount; ++slot)
         {
             const unsigned mask = cache.ComposeMask(slot);
             for(unsigned face = 0; face < kPointShadowFaceCount; ++face) faces += (mask >> face) & 1u;
             cache.MarkComposed(slot, mask);
         }
+        return faces;
     };
-    unsigned statics = 0, faces = 0;
     PointShadowCache cache;
-    for(unsigned frame = 0; frame < 8; ++frame)
+    for(unsigned frame = 0; frame < 4; ++frame)
     {
         cache.Select(candidates, focus, 1.0f / 60);
-        for(unsigned slot = 0; slot < kPointShadowLightCount; ++slot) cache.SetKeys(slot, 7, noCasters);
-        runFrame(cache, statics, faces);
-        Require(statics == (frame < 4 ? kPointShadowStaticUpdatesPerFrame : 0u),
-            "static stage depth was not filled within budget or was re-rendered unchanged");
-        Require(faces == (frame < 4 ? kPointShadowStaticUpdatesPerFrame * kPointShadowFaceCount : 0u),
-            "unchanged faces were recomposed");
-        if(frame >= 3)
-            for(const auto& slot : cache.Slots())
-                Require(slot.valid && slot.strength == 1, "cached map vanished");
+        for(unsigned slot = 0; slot < kPointShadowLightCount; ++slot) cache.SetKeys(slot, noCasters);
+        Require(runFrame(cache) == (frame == 0 ? kPointShadowLightCount * kPointShadowFaceCount : 0u),
+            "new maps were not drawn whole at once, or unchanged faces were redrawn");
+        for(const auto& slot : cache.Slots())
+            Require(slot.valid && slot.strength == 1, "the scene's first maps did not appear at once");
     }
     cache.Select(candidates, focus, 1.0f / 60);
     PointShadowCache::FaceKeys oneFace{};
     oneFace[4] = 99;
-    for(unsigned slot = 0; slot < kPointShadowLightCount; ++slot) cache.SetKeys(slot, 7, slot == 5 ? oneFace : noCasters);
-    Require(cache.NextStaticUpdate() < 0 && cache.ComposeMask(5) == 1u << 4,
-        "a dynamic caster change rebuilt more than its own face");
-    runFrame(cache, statics, faces);
-    Require(faces == 1, "dynamic caster change recomposed other maps");
+    for(unsigned slot = 0; slot < kPointShadowLightCount; ++slot) cache.SetKeys(slot, slot == 1 ? oneFace : noCasters);
+    Require(cache.ComposeMask(1) == 1u << 4, "a caster change rebuilt more than its own face");
+    Require(runFrame(cache) == 1, "a caster change redrew other maps");
     cache.Select(candidates, focus, 1.0f / 60);
-    for(unsigned slot = 0; slot < kPointShadowLightCount; ++slot) cache.SetKeys(slot, 7, noCasters);
-    Require(cache.ComposeMask(5) == 1u << 4, "removed caster left its silhouette in the face");
-    runFrame(cache, statics, faces);
-    cache.Select(candidates, focus, 1.0f / 60);
-    for(unsigned slot = 0; slot < kPointShadowLightCount; ++slot) cache.SetKeys(slot, slot == 2 ? 8 : 7, noCasters);
-    Require(cache.NextStaticUpdate() == 2, "changed stage casters did not refresh static depth");
-    runFrame(cache, statics, faces);
-    Require(statics == 1 && faces == kPointShadowFaceCount, "static refresh did not recompose exactly its faces");
+    for(unsigned slot = 0; slot < kPointShadowLightCount; ++slot) cache.SetKeys(slot, noCasters);
+    Require(cache.ComposeMask(1) == 1u << 4, "a removed caster left its silhouette in the face");
+    runFrame(cache);
     const auto stable = cache.Slots();
     const float farFocus[3]{1800, 0, 0};
     cache.Select(candidates, farFocus, 1.0f / 60);
@@ -204,49 +186,29 @@ void Run()
     Require(admitted, "faded slot was never reusable");
 
     PointShadowCache animatedCache;
-    candidates.count = 9;
+    candidates.count = kPointShadowLightCount;
     PointShadowCache::FaceKeys oldPose{}, movedPose{};
     oldPose.fill(42);
     movedPose.fill(43);
     for(unsigned frame = 0; frame < 4; ++frame)
     {
         animatedCache.Select(candidates, focus, 1.0f / 60);
-        for(unsigned i = 0; i < candidates.count; ++i) animatedCache.SetKeys(i, 7, oldPose);
-        runFrame(animatedCache, statics, faces);
+        for(unsigned i = 0; i < candidates.count; ++i) animatedCache.SetKeys(i, oldPose);
+        runFrame(animatedCache);
     }
     animatedCache.Select(candidates, focus, 1.0f / 60);
-    for(unsigned i = 0; i < candidates.count; ++i) animatedCache.SetKeys(i, 7, movedPose);
-    runFrame(animatedCache, statics, faces);
-    Require(statics == 0 && faces == 9 * kPointShadowFaceCount,
-        "changed poses remained stale or re-rendered static depth");
+    for(unsigned i = 0; i < candidates.count; ++i) animatedCache.SetKeys(i, movedPose);
+    Require(runFrame(animatedCache) == kPointShadowLightCount * kPointShadowFaceCount,
+        "changed poses remained stale");
     FramePointLights noCandidates{};
     animatedCache.Select(noCandidates, focus, 1.0f / 60);
-    animatedCache.SetKeys(0, 8, noCasters);
-    Require(animatedCache.NextStaticUpdate() < 0 && animatedCache.ComposeMask(0) == PointShadowCache::kAllFaces,
-        "retiring map re-rendered static depth or skipped its changed casters");
+    animatedCache.SetKeys(0, noCasters);
+    Require(animatedCache.ComposeMask(0) == PointShadowCache::kAllFaces, "a retiring map skipped its changed casters");
     const float retiringStrength = animatedCache.Slots()[0].strength;
     animatedCache.MarkComposed(0, PointShadowCache::kAllFaces);
     Require(animatedCache.Slots()[0].strength == retiringStrength,
         "pose refresh restarted a retiring lamp's fade");
 
-    {
-        const float lamp[4] = {0, 0, 0, 500};
-        float faceMatrix[16]{};
-        Require(BuildPointShadowMatrix(faceMatrix, lamp, 0), "footprint projection failed");
-        const float boxMin[3] = {90, -10, -10}, boxMax[3] = {110, 10, 10};
-        const auto rect = ProjectPointShadowBounds(faceMatrix, boxMin, boxMax, 0.0f);
-        for(unsigned axis = 0; axis < 2; ++axis)
-            Require(std::fabs(rect.minimum[axis] + 10.0f / 90) < 1e-5f && std::fabs(rect.maximum[axis] - 10.0f / 90) < 1e-5f,
-                "caster footprint is not the projected box");
-        const float behindMin[3] = {-10, -10, -10}, behindMax[3] = {110, 10, 10};
-        const auto full = ProjectPointShadowBounds(faceMatrix, behindMin, behindMax, 0.0f);
-        Require(full.minimum[0] == -1 && full.maximum[0] == 1 && full.minimum[1] == -1 && full.maximum[1] == 1,
-            "a box behind the light's eye plane did not cover the whole face");
-        PointShadowRect merged;
-        Require(merged.Empty(), "default footprint is not empty");
-        merged.Include(rect);
-        Require(!merged.Empty() && merged.maximum[0] == rect.maximum[0], "footprint union failed");
-    }
     MeshBatch influence{};
     influence.hasBounds = true;
     influence.boundsMin[0] = 10000;
@@ -272,25 +234,7 @@ void Run()
     Require(destination.shadowParameters[3] == 3 && destination.pointShadowParameters[0] == kPointShadowLightCount,
         "opaque receiver failed to restore shadow sources");
 
-    // A small bar (one piece of two quads sharing an edge) and a large floor.
-    std::vector<WorldVertex> vertices;
-    const auto vertex = [&](float x, float y, float z) {
-        WorldVertex value{};
-        value.x = x; value.y = y; value.z = z;
-        vertices.push_back(value);
-    };
-    for(const auto& corner : {std::array<float, 3>{0, 0, 0}, {4, 0, 0}, {0, 40, 0}, {4, 40, 0}, {4, 40, 4}})
-        vertex(corner[0], corner[1], corner[2]);
-    for(const auto& corner : {std::array<float, 3>{-200, 0, -200}, {200, 0, -200}, {-200, 0, 200}, {200, 0, 200}})
-        vertex(corner[0], corner[1], corner[2]);
-    const std::vector<unsigned int> indices{0, 1, 2, 2, 1, 3, 2, 3, 4, 5, 6, 7, 7, 6, 8};
-    const auto spheres = LampFixtureSpheres(vertices, indices);
-    Require(spheres.size() == vertices.size(), "fixture spheres do not cover every vertex");
-    for(std::size_t i = 0; i < 5; ++i)
-        Require(spheres[i][3] > 19 && spheres[i][3] < 21 && std::fabs(spheres[i][1] - 20) < 0.001f,
-            "a small piece did not get its bounding sphere");
-    for(std::size_t i = 5; i < vertices.size(); ++i)
-        Require(spheres[i][3] == 0, "a large piece was taken for a lamp fixture");
+    // A small bar near a lamp is its fixture; a wall is not.
     const float bar[2][3] = {{0, 0, 0}, {4, 40, 4}};
     const float closeLamp[3] = {2, 50, 2}, distantLamp[3] = {2, 120, 2};
     Require(IsLampFixture(closeLamp, bar[0], bar[1]) && !IsLampFixture(distantLamp, bar[0], bar[1]),

@@ -69,11 +69,10 @@ class VulkanStageRenderer
         DrawSkinned(context, geometry.vertexBuffer, geometry.indexBuffer, batches, palette, lighting, boneCount,
             constants, lights, anchor, depthWrite, textures, poseRevision);
     }
-    // Composed lamp shadow faces (binding 11) and their static stage depth (21).
-    void SetPointShadowTextures(Vulkan::Image *composed, Vulkan::Image *staticStage)
+    // Lamp shadow faces (binding 11).
+    void SetPointShadowTexture(Vulkan::Image *faces)
     {
-        pointShadowView_ = composed;
-        pointShadowStaticView_ = staticStage;
+        pointShadowView_ = faces;
     }
     // Screen-space occlusion of the frame's camera depth (binding 16) and its
     // indirect light (22), read without samplers.
@@ -127,15 +126,6 @@ class VulkanStageRenderer
     // The ray-traced scene: shadow passes begun while it captures write the
     // casters into it; once built, world draws trace their sun shadows in it.
     void SetRayScene(VulkanRayScene *scene) { rayScene_ = scene && stageRay_.Valid() ? scene : nullptr; }
-    // Static lamp shadow faces: small pieces within reach of the lamp (its
-    // fixture) cast nothing; null ends the lamp's casters.
-    void SetCasterLight(const Vulkan::Context &context, const float *light) noexcept
-    {
-        Recording &recording = RecordingOf(context);
-        recording.casterLightActive = light != nullptr;
-        for(unsigned int i = 0; i < 4; ++i)
-            recording.casterLight[i] = light ? light[i] : 0.0f;
-    }
     void BeginRayCapture(const Vulkan::Context &context) noexcept
     {
         BeginShadowPass(context);
@@ -219,10 +209,6 @@ class VulkanStageRenderer
         std::unordered_map<unsigned, VkSampler> assetSamplers;
         StageShaderConstants lastConstants{};
         UniformRange lastConstantsRange;
-        float casterLight[4] = {};
-        bool casterLightActive = false;
-        // The shadow draw's mesh has fixture spheres bound at stream 1.
-        bool fixtureBound = false;
         bool rayCapture = false;
         // The capture draw's reserved pose vertices and index buffer.
         std::uint32_t rayBase = ~0u, rayVertexCount = 0;
@@ -282,7 +268,6 @@ class VulkanStageRenderer
     Vulkan::Program motion_, motionSkinned_;
     // Ray-query variants (devices with ray queries only).
     Vulkan::Program stageRay_, skinnedRay_, rayPose_, rayPoseSkinned_;
-    Vulkan::Program fixtureDepth_, fixtureAlpha_;
     VkSampler sampler_ = VK_NULL_HANDLE;
     // Legacy cutout casters test mip-filtered alpha without anisotropic taps.
     VkSampler shadowAlphaSampler_ = VK_NULL_HANDLE;
@@ -297,7 +282,7 @@ class VulkanStageRenderer
     VkSampler environmentSampler_ = VK_NULL_HANDLE;
     Vulkan::Image *localProbeView_ = nullptr;
     Vulkan::Image *shadowViews_[kDirectionalShadowCascadeCount] = {};
-    Vulkan::Image *pointShadowView_ = nullptr, *pointShadowStaticView_ = nullptr;
+    Vulkan::Image *pointShadowView_ = nullptr;
     Vulkan::Image *occlusionView_ = nullptr, *indirectView_ = nullptr;
     Vulkan::Image *skyView_ = nullptr, *clouds_ = nullptr, *cloudNoise_ = nullptr, *cloudShadow_ = nullptr;
     VkSampler skyViewSampler_ = VK_NULL_HANDLE, cloudNoiseSampler_ = VK_NULL_HANDLE;

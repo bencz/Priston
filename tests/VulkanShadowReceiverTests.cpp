@@ -113,22 +113,15 @@ void CheckPointShadowTargets(VulkanRenderBackend &backend, VulkanStageRenderer &
         Require(meshes.back()->Upload(backend.Device(), source), "point caster upload failed");
         renderer.DrawShadow(backend.Context(), *meshes.back(), constants, {});
     };
-    const auto staticDepth = [](unsigned slot, unsigned face) { return 80.0f + slot * 20.0f + face * 5.0f; };
+    const auto faceDepth = [](unsigned slot, unsigned face) { return 80.0f + slot * 20.0f + face * 5.0f; };
     atlas.BeginPass(backend.Context());
     renderer.BeginShadowPass(*backend.Context());
     for(unsigned int slot = 0; slot < kPointShadowLightCount; ++slot)
         for(unsigned int face = 0; face < kPointShadowFaceCount; ++face)
         {
-            atlas.BeginStaticFace(backend.Context(), slot, face);
-            drawQuad(face, staticDepth(slot, face));
+            atlas.BeginFace(backend.Context(), slot, face);
+            drawQuad(face, faceDepth(slot, face));
         }
-    renderer.EndShadowPass(backend.Context());
-    for(unsigned int slot = 0; slot < kPointShadowLightCount; ++slot)
-        for(unsigned int face = 0; face < kPointShadowFaceCount; ++face)
-            atlas.CopyStaticFace(backend.Context(), slot, face);
-    renderer.BeginShadowPass(*backend.Context());
-    atlas.BindComposedFace(backend.Context(), 3, 2);
-    drawQuad(2, 40.0f);
     renderer.EndShadowPass(backend.Context());
     atlas.EndPass(backend.Context());
 
@@ -149,20 +142,23 @@ void CheckPointShadowTargets(VulkanRenderBackend &backend, VulkanStageRenderer &
     bool correct = true;
     for(unsigned int slot = 0; slot < kPointShadowLightCount; ++slot)
         for(unsigned int face = 0; face < kPointShadowFaceCount; ++face)
-            correct = correct && std::fabs(centerDepth(slot, face) -
-                expected(slot == 3 && face == 2 ? 40.0f : staticDepth(slot, face))) < 0.00001f;
-    Require(correct, "point faces overwrote neighbors, lost static depth or used an incorrect projection");
+            correct = correct && std::fabs(centerDepth(slot, face) - expected(faceDepth(slot, face))) < 0.00001f;
+    Require(correct, "point faces overwrote neighbors or used an incorrect projection");
+    // Redrawing a face replaces its casters: a moved caster leaves no trace of
+    // its previous position and the other faces keep theirs.
     atlas.BeginPass(backend.Context());
-    atlas.RestoreStaticRect(backend.Context(), 3, 2, PointShadowRect{{0.7f, 0.7f}, {0.9f, 0.9f}});
+    renderer.BeginShadowPass(*backend.Context());
+    atlas.BeginFace(backend.Context(), 3, 2);
+    drawQuad(2, 40.0f);
+    renderer.EndShadowPass(backend.Context());
     atlas.EndPass(backend.Context());
-    Require(std::fabs(centerDepth(3, 2) - expected(40.0f)) < 0.00001f, "point shadow restore wrote outside its rectangle");
+    Require(std::fabs(centerDepth(3, 2) - expected(40.0f)) < 0.00001f &&
+        std::fabs(centerDepth(3, 1) - expected(faceDepth(3, 1))) < 0.00001f &&
+        std::fabs(centerDepth(2, 2) - expected(faceDepth(2, 2))) < 0.00001f, "redrawing a face changed another face");
     atlas.BeginPass(backend.Context());
-    atlas.RestoreStaticRect(backend.Context(), 3, 2, PointShadowRect{{-0.6f, -0.6f}, {0.6f, 0.6f}});
+    atlas.BeginFace(backend.Context(), 3, 2);
     atlas.EndPass(backend.Context());
-    Require(std::fabs(centerDepth(3, 2) - expected(staticDepth(3, 2))) < 0.00001f &&
-        std::fabs(centerDepth(3, 1) - expected(staticDepth(3, 1))) < 0.00001f &&
-        std::fabs(centerDepth(4, 2) - expected(staticDepth(4, 2))) < 0.00001f,
-        "restoring a face kept a removed caster or erased another face");
+    Require(centerDepth(3, 2) == 1.0f, "a face redrawn without casters kept a removed caster");
     for(auto &mesh : meshes)
         mesh->Shutdown();
     atlas.Shutdown();
@@ -334,7 +330,7 @@ struct Fixture
     {
         pointAtlas = UploadTexture(Device(), VK_FORMAT_R32_SFLOAT, static_cast<int>(resolution),
             static_cast<int>(resolution), kPointShadowLightCount * kPointShadowFaceCount, sizeof(float), pixels.data());
-        renderer.SetPointShadowTextures(pointAtlas.get(), pointAtlas.get());
+        renderer.SetPointShadowTexture(pointAtlas.get());
     }
     // Rows are stored top-down, as in Direct3D.
     float PointAtlasYSign() const { return -1; }

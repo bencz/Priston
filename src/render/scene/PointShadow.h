@@ -9,14 +9,13 @@
 namespace Priston::Render
 {
 constexpr unsigned int kPointShadowFaceCount = 6;
-constexpr unsigned int kPointShadowStaticUpdatesPerFrame = 4;
 constexpr int kPointShadowResolution = 512;
 // A lamp's own fixture (lantern frame, housing) lies within this distance of
 // its light: nearer geometry casts no shadow from that light. Ricarten's
 // lanterns enclose the light within 12 units and their frame bars reach 24.
 constexpr float kPointShadowNearPlane = 24.0f;
 
-// Array slice of a light's face in the static and composed depth arrays.
+// Array slice of a light's face in the depth array.
 constexpr unsigned int PointShadowFaceSlice(unsigned int slot, unsigned int face)
 {
     return slot * kPointShadowFaceCount + face;
@@ -63,48 +62,6 @@ inline void PointShadowFaceBounds(const float light[4], unsigned face, float min
     const unsigned axis = face / 2;
     if(face % 2) maximum[axis] = light[axis];
     else minimum[axis] = light[axis];
-}
-
-// Face area in normalized device coordinates; empty when minimum > maximum.
-struct PointShadowRect
-{
-    float minimum[2] = {1.0f, 1.0f};
-    float maximum[2] = {-1.0f, -1.0f};
-
-    bool Empty() const { return minimum[0] > maximum[0] || minimum[1] > maximum[1]; }
-    void Include(const PointShadowRect& other)
-    {
-        for(unsigned axis = 0; axis < 2; ++axis)
-        {
-            minimum[axis] = std::min(minimum[axis], other.minimum[axis]);
-            maximum[axis] = std::max(maximum[axis], other.maximum[axis]);
-        }
-    }
-    static PointShadowRect Full() { return {{-1.0f, -1.0f}, {1.0f, 1.0f}}; }
-};
-
-// Conservative footprint of a box in a face, grown by margin. A box reaching
-// behind the light's eye plane has no bounded projection: the whole face.
-inline PointShadowRect ProjectPointShadowBounds(const float* matrix, const float minimum[3],
-    const float maximum[3], float margin)
-{
-    PointShadowRect rect;
-    for(unsigned corner = 0; corner < 8; ++corner)
-    {
-        const float p[3] = {corner & 1 ? maximum[0] : minimum[0], corner & 2 ? maximum[1] : minimum[1],
-            corner & 4 ? maximum[2] : minimum[2]};
-        const float x = p[0] * matrix[0] + p[1] * matrix[4] + p[2] * matrix[8] + matrix[12];
-        const float y = p[0] * matrix[1] + p[1] * matrix[5] + p[2] * matrix[9] + matrix[13];
-        const float w = p[0] * matrix[3] + p[1] * matrix[7] + p[2] * matrix[11] + matrix[15];
-        if(!(w > 0.001f) || !std::isfinite(x) || !std::isfinite(y)) return PointShadowRect::Full();
-        rect.Include({{x / w, y / w}, {x / w, y / w}});
-    }
-    for(unsigned axis = 0; axis < 2; ++axis)
-    {
-        rect.minimum[axis] = std::max(rect.minimum[axis] - margin, -1.0f);
-        rect.maximum[axis] = std::min(rect.maximum[axis] + margin, 1.0f);
-    }
-    return rect;
 }
 
 inline bool SamePointShadowLight(const float* a, const float* b)
