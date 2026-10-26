@@ -1754,6 +1754,17 @@ point-shadow views at all.
   influence and the face frustum. An actor key hashes its pose revision,
   alphaRef, world anchor, asset origin and the per-batch fields above for its
   casting batches. The same face lists are the only actors drawn into the face.
+  Animated stage casters (time-variant batches: animated cutouts and surface
+  scripts such as wind and water) that reach the face add a key that hashes
+  the stage revision, alphaRef, batch fields and the surface clock
+  (`surfaceClock_[0]`), so their faces recompose every frame the clock
+  advances. Without the clock a swaying bush kept the shadow of the moment its
+  face last recomposed and jumped to the current sway whenever another caster
+  of the face (an idling player) changed: its lamp shadow flickered over its own
+  leaves and the ground. On a GTX 1050 Ti (Ricarten at night, crowd benchmark,
+  30 actors, Ultra) the point-shadow pass takes about 3.5-3.9 ms with the
+  swaying stage casters recomposed each frame (about 2.0 ms when their faces
+  stayed cached).
 
 `ActorResources::PoseRevision`
 is a render-thread, backend-local monotonically assigned generation: successful

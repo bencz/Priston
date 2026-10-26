@@ -221,7 +221,9 @@ void ModernRenderSystem::PreparePointShadowCasters()
         }
         caster.key = key;
     }
-    // Animated stage cutouts are replayed with the dynamic casters, never cached.
+    // Animated stage cutouts and surface scripts (wind, water) are replayed with
+    // the dynamic casters, never cached: their key follows the surface clock, so
+    // the faces they reach recompose whenever it advances.
     pointShadowStageCasters_.clear();
     for(const StageShadowSubmission& submission : stageShadowSubmissions_)
     {
@@ -232,9 +234,9 @@ void ModernRenderSystem::PreparePointShadowCasters()
             if(!batch.timeVariant || !batch.geometry.indexCount || !BatchCastsShadow(batch.geometry)) continue;
             auto& caster = pointShadowStageCasters_.emplace_back();
             reset(caster);
-            caster.key = MixBatchKey(MixShadowKey(MixShadowKey(0, submission.stageRevision),
+            caster.key = MixShadowKey(MixBatchKey(MixShadowKey(MixShadowKey(0, submission.stageRevision),
                 FloatKey(submission.alphaRef)), i, batch,
-                i < snapshot.textures.size() ? &snapshot.textures[i] : nullptr);
+                i < snapshot.textures.size() ? &snapshot.textures[i] : nullptr), FloatKey(surfaceClock_[0]));
             include(caster, batch.geometry);
         }
     }

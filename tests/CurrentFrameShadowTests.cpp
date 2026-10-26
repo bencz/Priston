@@ -402,6 +402,58 @@ namespace
 			pointResource.Shutdown();
 			renderer.Shutdown();
 		}
+
+		// A stage caster moved by a surface script (wind, water) changes with the
+		// surface clock alone: every frame whose clock advances recomposes the
+		// faces it reaches, so its lamp shadow follows the displaced caster and
+		// equals that of a renderer that only ever saw this time.
+		std::vector<MeshBatch> windBatches(2, pointBatch);
+		windBatches[0].indexCount = 6;
+		windBatches[1].firstIndex = 6;
+		windBatches[1].indexCount = static_cast<unsigned int>(mesh.Indices().size()) - 6;
+		windBatches[1].descriptor.displacement = 0x200;
+		StageMesh windMesh;
+		pointVertices = pointMesh.Vertices();
+		pointIndices = pointMesh.Indices();
+		Require(windMesh.SetData(pointVertices, pointIndices, windBatches), "wind caster fixture failed");
+		const auto windFrame = [&](DWORD time) {
+			Require(renderer.BeginFrame(64, 64, black), "wind caster frame failed");
+			POINT3D focus{};
+			renderer.SetPointShadowFocus(&focus);
+			renderer.DrawMesh(pointResource, localConstants, fixedLamps, time, true);
+			renderer.CompleteWorld();
+			const auto pixels = readScene();
+			renderer.EndFrame(64, 64);
+			return pixels;
+		};
+		const auto settledAt = [&](DWORD time) {
+			Require(renderer.Initialize(window, 64, 64, false, 1), "wind caster renderer failed");
+			renderer.SetDiagnosticsEnabled(true);
+			Require(renderer.UploadStageResources(pointResource, windMesh) && renderer.UpdateStageTextures(pointResource, 0),
+				"wind caster upload failed");
+			Pixels pixels;
+			for(unsigned frame = 0; frame < 8; ++frame) pixels = windFrame(time);
+			pointResource.Shutdown();
+			renderer.Shutdown();
+			return pixels;
+		};
+		const auto reference = settledAt(2048);
+		Require(renderer.Initialize(window, 64, 64, false, 1), "wind caster renderer failed");
+		renderer.SetDiagnosticsEnabled(true);
+		Require(renderer.UploadStageResources(pointResource, windMesh) && renderer.UpdateStageTextures(pointResource, 0),
+			"wind caster upload failed");
+		Pixels before;
+		for(unsigned frame = 0; frame < 8; ++frame) before = windFrame(0);
+		const auto swayed = windFrame(2048);
+		const auto swayUpdates = renderer.Diagnostics().pointShadowUpdates;
+		Require(swayUpdates == fixedLamps.count, "a swaying stage caster did not refresh the lamps it reaches");
+		Require(swayed == reference && swayed != before, "a swaying stage caster kept the shadow of an earlier time");
+		windFrame(2048);
+		Require(renderer.Diagnostics().pointShadowUpdates == 0, "a still stage caster re-rendered cached point shadows");
+		std::printf("Point shadow wind test: clock advanced=%u maps, clock held=%u maps.\n", swayUpdates,
+			renderer.Diagnostics().pointShadowUpdates);
+		pointResource.Shutdown();
+		renderer.Shutdown();
 	}
 }
 
