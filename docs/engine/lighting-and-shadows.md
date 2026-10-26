@@ -208,32 +208,28 @@ lamp) with the falloff `1 - d^2/r^2`. A stage lamp flagged `LightPhotometric`
 (GLB `priston_lamp_photometric`, see [GLB authoring](glb-authoring.md#9-lamps-stages-only))
 holds glTF's luminous intensity in candela and falls off physically.
 
-Exposure (`presentation/environment/PhotometricExposure.h`). Photometric light
-meets the display-referred classic world through a camera exposure EV100.
-Outdoors the day value is metered from daylight (`DaylightEv100`): the
-exposure at which a white diffuse surface under the horizontal illuminance of
-the daylight model (see [Daylight balance](#daylight-balance)) shows the level
-the environment gives that surface, `EV100 = log2(E / (1.2 pi level))`. That is
-about 14.8 at a clear noon (the sunny-16 exposure), about 14.3 overcast, 12.1 at
-22:00 and 9.2 at the horizon, so photometric lamps keep their physical ratio to
-daylight at every hour: faint at noon, distinct at dusk. Interiors use 15. The
-night value is 4, the night lamp curve (`NightLampIntensity`) blending toward it
-so that photometric lamps reach full brightness exactly when classic night lamps
-do (`PhotometricExposureEv100`). `WorldPresentation` publishes it each frame
-(`CurrentPhotometricEv100`); it is presentation state, read nowhere by gameplay.
-The exposure factor is
-`H = 1 / (1.2 * 2^EV100)` (ISO 12232 saturation-based sensitivity, K = 12.5,
-q = 0.65). One world unit is 3.5 cm (a classic player is 50 units, 1.75 m).
+Exposure. Outdoors the scene is lit photometrically (see
+[outdoor light](#outdoor-time-of-day-and-weather-lighting)) and its exposure is
+the daylight model's: scene light per cd/m^2 `H = pi * radiancePerLux`, a white
+Lambertian surface under `E` lux showing `E * H / pi`. Interiors keep the
+classic display-referred light and a camera exposure EV100
+(`presentation/environment/PhotometricExposure.h`): 15 by day and 4 at night, the
+night lamp curve (`NightLampIntensity`) blending toward it so that photometric
+lamps reach full brightness exactly when classic night lamps do
+(`PhotometricExposureEv100`), with `H = 1 / (1.2 * 2^EV100)` (ISO 12232
+saturation-based sensitivity, K = 12.5, q = 0.65). `WorldPresentation`
+publishes the frame's `H` (`CurrentSceneExposure`); it is presentation state,
+read nowhere by gameplay. One world unit is 3.5 cm (a classic player is 50
+units, 1.75 m).
 
 Conversion. A lamp of intensity `I` at `d` units gives illuminance
 `E = I / (0.035 d)^2` lux; a white diffuse surface then shows the exposed
-luminance `E * H / pi`, which is the classic light multiplier (255 in bytes).
+luminance `E * H / pi`, which is the light multiplier (255 in bytes).
 `SetStageDynLight` therefore registers a photometric lamp with color
 `I * 255 * H / (pi * 0.035^2)` in byte light times squared world units
 (`PhotometricLampScale`), the `smLIGHT_TYPE_PHOTOMETRIC` type bit and its
 sphere radius, without the darkness scaling of classic non-night lamps (the
-exposure already makes them invisible by day: at EV 15 an 800-lumen bulb adds
-about 0.05% of a full lamp at one metre, at EV 4 about the full lamp).
+exposure already makes them faint by day and distinct at dusk).
 
 Falloff (`render/shared/PointLightFalloff.h` on the CPU, `PointLightAttenuation`
 in `stage_constants.glsl`). Photometric attenuation is
@@ -276,7 +272,7 @@ import, native round trip and export of the flag and radius.
 
 ### Shader data layout
 
-`StageShaderConstants` is a 1776-byte, 16-byte-register-aligned contract
+`StageShaderConstants` is a 1808-byte, 16-byte-register-aligned contract
 mirrored by the std140 `StageConstants` block of `stage_constants.glsl`.
 Matrices keep the shared memory convention (GLSL column-major `M * v` over the
 C++ row-vector matrices). Offsets are asserted in RenderMesh.h;
@@ -303,12 +299,12 @@ the C++ structure and the block must change together. These are runtime GPU cons
 | 848 | 16 | pointShadowParameters | x exclusive upper slot bound (0..4), not occupied count; y reciprocal face resolution; z near plane; w reserved |
 | 864 | 32 | pointLightShadowSlots[8] | Two packed float4s; selected batch light to resident layer index, or -1 |
 | 896 | 16 | pointShadowStrength[4] | One float4; visibility blend strength 0..1 per layer, zero for unused/invalid layers |
-| 912 | 16 | environmentAmbient | RGB authored-base/sky multipliers; w enables the outdoor environment path when >0.5 |
-| 928 | 16 | environmentSunlight | RGB direct-sun multipliers, including time/weather/darkness transmission; w ground albedo |
+| 912 | 16 | environmentAmbient | RGB the sky's light on an upward surface, linear pre-exposed radiance of a white Lambertian surface; w enables the outdoor (photometric) path when >0.5 |
+| 928 | 16 | environmentSunlight | RGB the dominant light (sun or moon) at normal incidence, linear pre-exposed radiance, including time and weather; w ground albedo |
 | 944 | 16 | environmentToSun | xyz surface-to-sun direction; w 1 for world surfaces that take authored light, with or without the outdoor environment (0 for backdrops and additive/shadow-mask batches) |
 | 960 | 16 | actorOutlineOffset | xy clip displacement multiplied by W; z additive [0,1]-convention clip depth; w enables selection underlay |
 | 976 | 16 | actorOutlineColor | Normalized captured RGB tint; alpha reserved |
-| 992 | 16 | actorMaterialParameters | x selects base UVs for an equipment overlay without authored secondary UVs; yzw reserved zero |
+| 992 | 16 | actorMaterialParameters | x selects base UVs for an equipment overlay without authored secondary UVs; y the floor's light under an actor (outdoors its linear authored light, the tint of a character; indoors the share of the ambient; zero without a floor); z one for an animated model; w one when the batch's vertex light is computed from the light direction (a classic character, `MeshBatch::computedLight`) |
 | 1008 | 16 | materialBaseColor | Linear RGBA factor for native materials |
 | 1024 | 16 | materialEmissiveRoughness | Linear emissive RGB, roughness factor W |
 | 1040 | 16 | materialParameters | x shading model (0 Priston, 1 metallic/roughness, 2 unlit); y metallic; z normal-map scale; w occlusion strength |
@@ -346,6 +342,8 @@ the C++ structure and the block must change together. These are runtime GPU cons
 | 1728 | 16 | cloudShadow | The [clouds' shadow map](sky-and-atmosphere.md#clouds) on outdoor surfaces: X its extent (0: none) and YZ its centre in world units, W the shadow's strength (one minus the weather's cloud blend) |
 | 1744 | 16 | atmosphereMoon | XYZ the physical sky's moon direction, W radiance of its lit disc (0: none) |
 | 1760 | 16 | atmosphereNight | X cosine of the moon's angular radius, Y the stars' brightness |
+| 1776 | 16 | photometricLight | Outdoor receivers: X a stage lamp's radiance per level^1.4 at the reference distance, Y an effect light's; ZW zero |
+| 1792 | 16 | environmentColorBase | Outdoor receivers: RGB the environment's share of `colorAdjustment` (the classic night offset and sky tint), which they leave out; W zero |
 
 The extra interpolators carry raw legacy light RGBA, distance color-clip
 level and smooth world-space shading normal alongside diffuse/specular, UVs,
@@ -497,46 +495,21 @@ leaving that fallback reinitializes the outdoor blend. DarkLevel_Fix is still
 applied afterward in debug mode. Sky selection, fog and precipitation retain
 their existing owners and authored settings.
 
-These color multipliers operate in the renderer's existing asset byte-color
-domain. The keys below set how bright the classic game shows a horizontal
-surface at each hour; by day a physical daylight model divides that level
-between sun and sky and colours both (see *Daylight balance* below). At full
-incidence and zero darkness ambient plus sunlight is at most 1.25
-(`kMaxEnvironmentLight`) in each channel. The sun
-direction comes from ResolveEnvironmentDirection, shared with actor base
-lighting and shadow projections: 04:00 dawn, 12:00 solar noon, 23:00 sunset.
-Morning and afternoon each cover half the solar arc but have different
-durations. The normalized direction uses (cos(phase*pi), sin(phase*pi), 0.35),
-then raises Y to at least 0.42 while preserving azimuth and unit length. The
-float direction is never quantized through the legacy fixed-point light vector
-before shadow projection; only the actor compatibility light gets that conversion.
-
-The following keys describe the solar/sky palette before the nighttime
-ambient-to-moon transfer below.
-
-| Game time | Ambient/sky RGB | Sun color RGB | Clear sun strength |
-|---|---|---|---:|
-| 00:00 | 0.64, 0.68, 0.76 | 1.00, 0.84, 0.58 | 0.00 |
-| 04:00 | 0.64, 0.68, 0.76 | 1.00, 0.84, 0.58 | 0.00 |
-| 04:10 | 0.70, 0.68, 0.65 | 1.00, 0.86, 0.62 | 0.34 |
-| 05:00 | 0.70, 0.68, 0.65 | 1.00, 0.86, 0.62 | 0.34 |
-| 07:00 | 0.68, 0.71, 0.77 | 1.00, 0.94, 0.82 | 0.36 |
-| 12:00 | 0.68, 0.71, 0.76 | 1.00, 0.97, 0.90 | 0.34 |
-| 17:00 | 0.68, 0.71, 0.76 | 1.00, 0.97, 0.90 | 0.34 |
-| 22:00 | 0.66, 0.68, 0.76 | 1.00, 0.59, 0.31 | 0.32 |
-| 23:00 | 0.64, 0.68, 0.76 | 1.00, 0.59, 0.31 | 0.00 |
-| 24:00 | same as 00:00 | same as 00:00 | 0.00 |
-
-Time wraps with positive modulo 1440, including negative input. Between the
-two enclosing keys, all components and strength interpolate with
-`s=t*t*(3-2*t)`, where t is normalized segment time. Endpoints and first
-derivatives are continuous, including midnight. A nonfinite clock returns a
-disabled neutral frame. The pure resolver also fills toSun from the same minute.
-From 17:00 through 23:00, for fixed weather/darkness, the level of a horizontal
-surface (`lum(ambient) + lum(sunlight) * toSun.y`) and its direct part are
-nonincreasing: the sky's part grows as the sun sets, but the ground never
-brightens again. This is a lighting-input invariant, not a guarantee that each
-moving or differently oriented visible pixel has decreasing luminance.
+Outdoors the light is photometric, ported from Etervale's light model
+(`PristonPhotometry`, `PristonDayNightCycle`): the sun, the moon and the sky in
+lux, shown through a camera exposure, with the map's authored vertex light as
+the art's tint. The sun direction comes from `ResolveEnvironmentDirection`,
+shared with actor base lighting and shadow projections: 04:00 dawn, 12:00 solar
+noon, 23:00 sunset. Morning and afternoon each cover half the solar arc but have
+different durations. The normalized direction uses (cos(phase*pi),
+sin(phase*pi), 0.35), then raises Y to at least 0.42 while preserving azimuth
+and unit length. The float direction is never quantized through the legacy
+fixed-point light vector before shadow projection; only the actor compatibility
+light gets that conversion. At night the moon follows the night arc, phase
+`(N-1380)/300` for a night minute N (plus 1440 below 240), vector
+`(-cos(phase*pi), sin(phase*pi), 0.35)` with the same normalization and minimum,
+west to east over 23:00..04:00, continuously across midnight and at the shared
+endpoints.
 
 WeatherMode 0/1/2 means clear/cloudy/rain; other values target clear. With
 WeatherSwitch disabled both weather weights target zero. Rain targets cloud
@@ -548,145 +521,102 @@ does not advance a transition; after a long pause the blend converges toward
 current weather. The resolver clamps finite weights to [0,1], substitutes zero
 for nonfinite weights and ensures cloud >= rain.
 
-```text
-daylight     = clamp(1 - DarkLevel/220, 0, 1)
-transmission = (1 - 0.75*cloud) * (1 - 0.68*rain)
-sunRGB       = interpolatedSunColor * interpolatedStrength * daylight * transmission
-skyRGB       = interpolatedAmbient * lerp((1,1,1), (0.96,0.98,1.00), cloud)
-               * (1 - 0.06*rain)
-```
+#### Daylight model
 
-These are the classic multipliers; by day they only set the level that the
-daylight balance divides. Full cloud lets 25% of the direct beam through and
-rain 8%. Diffuse sky remains present, with a modest cool tint and rain dimming,
-instead of preserving hard clear-weather contrast under an overcast sky.
-
-#### Daylight balance
-
-Between 04:00 and 23:00 (`SkyPeriod != 2`) `ResolveEnvironmentLighting`
-replaces the keyed split with clear-sky daylight
-(`presentation/environment/DaylightModel.h`):
+`ResolveEnvironmentLighting` (`presentation/environment/EnvironmentLighting.h`)
+evaluates `ResolvePhotometricDaylight`
+(`presentation/environment/PhotometricDaylight.h`) for the sun's true
+elevation `e` (below the horizon at night) and the shading direction's
+incidence:
 
 ```text
-e         = SolarElevation(minute)                         (full arc, no 0.42 floor)
-level     = (lum(skyRGB) + lum(sunRGB) * toSun.y)           (classic horizontal level)
-            * TwilightLevel(e, DarkLevel)
-airMass   = 1 / (sin e + 0.50572 (e_deg + 6.07995)^-1.6364) (Kasten and Young)
-sun       = 120000 lux * exp(-0.3 airMass)                 (0 once e <= 0)
-sky       = 1500 + 25000 sin(e)^0.8 lux                    (horizontal)
-direct    = sun * toSun.y * transmission * (1 - rain)    (rain clouds leave no direct sun)
-diffuse   = sky (1 - cloud) + 0.35 cloud (sun toSun.y + sky)
-share     = direct / (direct + diffuse) * daylight
-sunHue    = (1, 0.97, 0.92) * T(e) / T(90 deg), unit luminance (T: the physical sky's transmittance)
-skyHue    = skyRGB * tint, tint = lerp((1,1,1), lerp((0.94,1,1.08), (0.97,0.99,1), cloud),
-            smoothstep(e / 0.26)), unit luminance
-ambient   = level * (1 - share) * skyHue
-sunlight  = level * share / toSun.y * sunHue
+airMass   = 1 / (sin e + 0.50572 (e_deg + 6.07995)^-1.6364)      (Kasten and Young)
+sun       = 120000 lux * exp(-0.25 airMass) * clamp(e_deg + 0.5, 0, 1)
+sky       = 1200 + 20000 sin(e)^0.8 lux, below the horizon 1200 exp(e_deg / 1.6)
+keys      = Etervale's sun and ambient colour keys at the same position of its
+            05:30..18:45 day (KeyHour), 00:00 to 24:00
+sunHue    = keys.sun * exp(-(0.04, 0.09, 0.20) (airMass - 1)), unit luminance
+skyHue    = lerp(hue(keys.ambient), hue(0.78, 0.9, 1.2), 0.6 clamp(e_deg/30) clamp((e_deg+4)/10))
+moon      = lum(level(keys.sun)) * 0.5 * clamp(-(e_deg + 2) / 6, 0, 1)
+night sky = level(keys.ambient) * 0.5                             level(c) = 10 lux * c^1.4
+transmit  = (1 - 0.75 cloud) (1 - 0.68 rain) (1 - rain)
+skyLux    = max(skyHue * (sky (1 - cloud) + 0.35 cloud (sun sin e + sky)), night sky)
+direct    = (sun > moon ? sunHue * sun : moonHue * moon) * transmit
+E_h       = lum(direct) * toSun.y + lum(skyLux)
+EV100     = clamp(log2(E_h * 100 / 250), -4, 17)                 (incident meter, C = 250)
+comp      = EV100 >= 15 ? 0.5 : 0.5 - 1.9 (1 - exp(-(15 - EV100) / 6))
+radiancePerLux = (pi 0.4 / 2^EV100) 2^comp / pi
+ambient   = skyLux * radiancePerLux,  sunlight = direct * radiancePerLux
 ```
 
-A slightly hazy sky (Linke turbidity about 4). The classic level of a
-horizontal surface is divided between sun and sky, and sunlit ground keeps the
-whole classic level. At noon
-the sun gives about 76% of the classic level (classic: about 33%), so shadows
-are about two stops below sunlit ground and the sky that fills them is bluer
-than the sun. A low sun passes through
-more air: it reddens (dawn and dusk are orange) and weakens, and the sky's
-part grows. The sun rises from the horizon: at 04:10 it gives under 1% of the
-light and casts full shadows within the first game hour. Because the shading
-direction stops descending at Y = 0.42 while the sun's light follows the full
-arc, a low sun would light the surfaces facing it far above the ground; the
-share is therefore limited so that no channel of ambient plus sunlight exceeds
-1.25, the rest staying in the sky (about 30-45% in the early morning and
-evening). Every component is continuous; at 04:00 and 23:00 the share is zero
-and the ambient is the night palette it continues, dimmed by the twilight.
+A white horizontal surface under the metered light shows `2^comp`: half a
+stop above one by day (the original textures are dark), dimmed toward 1.9
+stops below as the light falls, so a low sun reads as evening and the night
+stays dark instead of adapting to the day's level. A low sun passes through more
+air: it reddens and weakens while the sky's share grows, and the shade under a
+high sun reads blue against it. The moon rises as the sun sinks from 2 to 8
+degrees below the horizon. A slightly hazy sky (Linke turbidity about 3); an
+overcast sky diffuses 35% of the clear day's light and rain leaves no direct
+light. In the crowd benchmark's Ricarten view (GTX 1050 Ti, PBR Neutral) the
+frame matches Etervale at the same hours: mean, 10th and 90th percentile of the
+image's luma 29/3/63 against 28/2/66 at night, 64/13/138 against 66/19/130 at a
+low morning sun.
 
-Twilight. The keys hold the classic level until the glow sky ends at 23:00, while
-the sun sets and the sky darkens over the last hour; a world lit like the
-afternoon under a darkening sky shows as a flat grey night. `TwilightLevel`
-therefore dims the level with the sun's elevation and hands over to the night's
-darkness offset:
+Lamps take the same scale (`lampRadiance`, `effectRadiance`): a classic lamp's
+level `c` (byte / 255) gives `10 c^1.4` lux; a stage lamp (one with authored
+incidence) twice that at 150 world units, by the inverse square of the distance
+held inside 45 units and windowed to its range by `(1 - (d/r)^4)^2`; an effect
+light (spells, hits) keeps its radial `1 - d^2/r^2` with at least 12% of the
+horizontal daylight, so it still reads at noon (`PointLightContribution` in
+`stage_constants.glsl`). Photometric lamps carry their radiance already
+(`PhotometricLampScale` at the scene exposure). The frame's ground albedo (0.2)
+is in `environmentSunlight.w`, its exposure and EV100 feed the
+[automatic exposure](filter-effects.md#automatic-exposure), and `colorBase`
+holds the environment's share of the colour adjustment (`-DarkLevel +
+BackColor`), which outdoor receivers subtract so that only gameplay tints
+remain.
+
+Classic surfaces outdoors (`ShadeClassicPhotometric` in `stage.frag`) compose
+their texture stages over their authored vertex light as the original renderer
+did, which gives the albedo in display terms, then light it linearly:
 
 ```text
-day       = smoothstep(clamp(e / kTwilightElevation, 0, 1))         kTwilightElevation = 0.26 rad (15 deg)
-night     = smoothstep(clamp((DarkLevel - 30) / (145 - 30), 0, 1))  the standard glow and night darkness
-level     = kTwilightLevel + (1 - kTwilightLevel) * day             kTwilightLevel = 0.5
-twilight  = level + (1 - level) * night
+albedo   = sRGBDecode(stages(texture, saturate(authored)))      (a character: white times its floor's light)
+radiance = albedo * (SkyAmbient(n) * ao + sunlight * visibility * n.l + lamps)
+           + albedo * (colorAdjustment - colorBase) / 255         (gameplay tints)
 ```
 
-Above 15 degrees the classic level is untouched (noon, the afternoon until
-about 21:00, the morning from about 05:30). Toward the horizon the light falls
-to half of it, a multiplier of the display-referred classic light, so about two
-stops of linear light below the afternoon. In the night period (the sun at
-elevation zero) the ambient and the moon take `TwilightLevel(0, DarkLevel)`: as
-the sky's darkness rises from the glow's (about 29) to the night's (145) over
-its ten-minute blend after 23:00, the darkness offset replaces the dimming, so
-the level is continuous at 23:00 (half the classic level on both sides) and the
-full night keeps its palette. At dawn the darkness falls while the sun is at
-the horizon, so the morning starts at half the classic level and brightens with
-the sun. Sky files whose glow darkness exceeds 30 (desert and others at 50-60)
-dim less, their darkness offset already darkening the glow. In the crowd
-benchmark's Ricarten view the paving's mean level at 22:55 is about 40 display
-levels, between noon's (about 130) and midnight's (about 24), instead of the
-afternoon's level falling to the night's within the eight seconds of the
-darkness blend.
-
-The frame also carries the ground albedo (0.2, `kGroundAlbedo`) in
-`environmentSunlight.w`. Outdoor ambient is directional (`SkyAmbient` in
-`stage_constants.glsl`): an upward surface takes the sky (`ambient`), a
-downward one the ground, which reflects sky and sun
+The authored light already holds the surroundings' occlusion and bounce, so
+the sky is the analytic hemisphere (`SkyAmbient`): an upward surface takes the
+sky, a downward one the ground, which reflects sky and sun
 (`albedo * (ambient + sunlight * toSun.y)`), and the rest the cosine-weighted
-mix `ambient (1 + n.y)/2 + ground (1 - n.y)/2`. Walls in shade take about half
-the sky plus the ground bounce, undersides about a fifth of the ground's
-light. Classic stages, classic GPU-skinned characters (whose local-probe ratio
-multiplies it), unlit world surfaces and physically based surfaces without a
-backdrop probe use it; with a backdrop probe, physically based surfaces keep
-the probe's irradiance. Without an outdoor environment the ambient is uniform.
+mix `ambient (1 + n.y)/2 + ground (1 - n.y)/2`. A character (computed vertex
+light) has no authored light: its tint is the linear authored light of the floor
+under it (Etervale's `PristonStageLightField`) and its ambient takes the local
+probe's light of the world around it (`PbrIrradiance`). Like the original there
+is no specular lobe; the shine layers add to the albedo and follow the light.
+Distance fog and the colour clip blend in linear light; the result is written
+as linear light to the HDR scene.
 
 Distance fog outdoors takes the colour of the sky behind the surface
-(`ApplySceneFog` in `pbr.glsl`): with a valid backdrop probe and outdoor light,
-the probe is read along the view ray at half its specular mips, the ray's
-elevation halved and limited to tangents -0.03..0.3 (the horizon band where
-the domes paint their haze, so a tall distant structure takes the sky close
-behind its base), plus the forward scattering of the sun or moon,
-`sunlight * 0.2 * HG(g = 0.7)` (Schlick's approximation of
-Henyey-Greenstein). Distant buildings blend into the horizon behind them and
-glow toward a low sun. Without a probe or outdoor light, and for overlay and
-shadow-mask batches, the classic fog colour stays.
+(`SceneFogRadiance` in `pbr.glsl`): with a valid backdrop probe and outdoor
+light, the probe is read along the view ray at half its specular mips, the
+ray's elevation halved and limited to tangents -0.03..0.3 (the horizon band
+where the domes paint their haze, so a tall distant structure takes the sky
+close behind its base), plus the forward scattering of the sun or moon,
+`sunlight * 0.2 * HG(g = 0.7)` (Schlick's approximation of Henyey-Greenstein).
+Distant buildings blend into the horizon behind them and glow toward a low sun.
+Without a probe or outdoor light, and for overlay and shadow-mask batches, the
+classic fog colour stays.
 
-At night, one cool directional moon reuses the same three shadow cascades;
-there is no second directional renderer, additional atlas or shader variant.
 `EnvironmentLightingFrame::sunlight/toSun` and the matching GPU constant names
-hold the **dominant directional light**, sun by day or moon by night. For a
-night minute N, add 1440 when N <240. Then:
-
-```text
-t             = clamp(min(N-1380, 1680-N) / 10, 0, 1)
-moonFade      = t*t*(3-2*t)
-moonStrength  = 0.18 * moonFade * transmission * clamp((220-DarkLevel)/75, 0, 1)
-moonRGB       = (0.65, 0.78, 1.00) * moonStrength
-ambientRGB    = skyRGB - moonRGB
-directionalRGB = moonRGB
-```
-
-The clear full-night transfer at DarkLevel <=145 is (0.117, 0.1404, 0.18).
-Full-incidence unoccluded `ambientRGB + directionalRGB` equals the previous
-sky budget, not a brighter daytime map. Occlusion removes only the directional
-part. Cloud/rain transmission reduces this contrast and returns its missing
-energy to diffuse sky; the weather tint/dimming still applies. DarkLevel >=220
-suppresses direct moonlight. These values remain artistic byte-color-domain
-multipliers, not a physical moon illuminance or simulated lunar phase.
-
-The night direction uses phase `(N-1380)/300`, vector
-`(-cos(phase*pi), sin(phase*pi), 0.35)`, and the same normalization/minimum Y=0.42
-as the sun. It moves west-to-east over 23:00..04:00, continuously across midnight
-and at the shared solar endpoints. Ten-game-minute moon fades at both ends
-avoid an instantaneous color/contrast handoff. Exactly at 23:00 and 04:00 the
-direct components are zero. Outdoors, WorldPresentation sets the directional
-shadow strength to `DirectionalShadowOpacity(environment)`
-(`presentation/environment/EnvironmentLighting.h`) and requests shadows when it
-exceeds 0.001, regardless of SkyPeriod; interiors retain authored lighting.
-Receivers compute `authored * (ambient + directional * visibility)`, so a fully
-shadowed surface loses the directional share of its light:
+hold the **dominant directional light**, sun by day or moon by night; one
+directional light reuses the same three shadow cascades. Outdoors,
+WorldPresentation sets the directional shadow strength to
+`DirectionalShadowOpacity(environment)` and requests shadows when it exceeds
+0.001, regardless of SkyPeriod; interiors retain authored lighting. Receivers
+take `ambient + directional * visibility`, so a fully shadowed surface loses
+the directional share of its light:
 
 ```text
 share   = max over RGB of directional / (ambient + directional)  (channels with directional > 0)
@@ -694,71 +624,81 @@ t       = clamp((share - 0.045) / (0.08 - 0.045), 0, 1)
 opacity = t*t*(3-2*t)
 ```
 
-A clear noon (share about 0.79), overcast without rain (about 0.39) and clear
-night moonlight (about 0.24) give opacity 1. Full rain leaves no direct light
-by day and 1.9% at night: opacity 0, no cascade is updated and receivers take
-the unshadowed path (measured image change at most 7/255, median 1/255). Partial
-weather and the dawn/dusk and moon handoffs fade through the range instead of
-switching. `shadowParameters.x` carries this opacity. Environment receivers
-return the cascade result unchanged when the opacity is 1 and otherwise
-`lerp(uncovered, shadowed, opacity)`, where uncovered is the incidence term
-(1 for PBR, which applies incidence in its BRDF). Legacy receivers without
-environment lighting keep applying `shadowParameters.x` as blend strength at
-their call site. Visible nighttime shadows still cost the same three-map update
-as daytime, subject to existing culling.
-Allocating/enabling maps
-does not control the color gradient: when maps are unavailable, direct light
+A clear noon and clear moonlight give opacity 1; full rain leaves no direct
+light, opacity 0, no cascade is updated and receivers take the unshadowed path.
+Partial weather and the dawn/dusk and moon handoffs fade through the range
+instead of switching. `shadowParameters.x` carries this opacity. Environment
+receivers return the cascade result unchanged when the opacity is 1 and
+otherwise `lerp(uncovered, shadowed, opacity)`, where uncovered is the
+incidence term (1 for PBR, which applies incidence in its BRDF). Legacy
+receivers without environment lighting keep applying `shadowParameters.x` as
+blend strength at their call site. When maps are unavailable, direct light
 still uses smooth incidence with visibility one. No hidden renderer clock or
-new ptReg.rgx keys exist for this policy.
+ptReg.rgx keys exist for this policy.
+
+`environment-lighting` checks the hues of dawn, dusk, noon and night, the
+air mass and the sun and sky curves, that a white horizontal surface shows the
+day's key at noon and is dimmed at night, the lamp and effect scales, that the
+late day never brightens again, the continuity of the level over the whole
+cycle and the weather; `vulkan-shadow-receivers` and `environment-probe-render`
+check the linear shading, lamps, fog and night offsets on the GPU.
 
 WorldPass copies environment constants into each immutable world snapshot;
 changing the caller's frame later does not recolor queued draws. Backdrop actor
 draws opt out. BeginFrame, Shutdown and CompleteWorld reset the active frame;
 CompleteWorld replays captured world lighting before clearing it for effects
 and UI/hover portraits. Additive/AdditiveColor and Shadow/InverseShadow batches
-disable the environmental base multiplier. The shared material policy restores
-the enable flag from source constants for every subsequent batch. Projected
-particles and screen UI use different shaders and do not consume this frame.
+disable the environmental base multiplier and keep the classic display-referred
+path. The shared material policy restores the enable flag from source
+constants for every subsequent batch. Projected particles and screen UI use
+different shaders and do not consume this frame.
 
 ### Unlit world surfaces
 
-A native unlit material drawn as a world surface (`environmentToSun.w`) is lit
-like a classic stage, whose vertex light and night offset are display-referred.
-Its `COLOR_0` is linear per glTF, so the shader first encodes it:
+A native unlit material drawn as a world surface (`environmentToSun.w`) takes
+its `COLOR_0` (linear per glTF) times the lightmap as baked light. Outdoors it
+is the albedo's tint and the photometric light lights it, as on a classic
+stage:
 
 ```text
-authored = saturate((legacyLight.rgb - colorAdjustment.rgb) / 255)   # COLOR_0
-         * lightmap                                           # when bound
-light    = sRGB(authored) * 255 + colorAdjustment.rgb    # night offset, tint
-light   *= ambient + sunlight * saturate(dot(N, toSun)) * directionalShadow
-                                                         # environment mode only
-light   += pixel lamps or vertex-local lamps
+authored = saturate((legacyLight.rgb - colorAdjustment.rgb) / 255) * lightmap
+light    = authored * (SkyAmbient(N) * ao + sunlight * saturate(dot(N, toSun)) * shadow)
+         + (colorAdjustment - colorBase) / 255 + lamps
+radiance = albedo * light + emission
+```
+
+Indoors it keeps the classic display-referred order, the night offset applied
+in display terms:
+
+```text
+light    = (sRGB(authored) * 255 + colorAdjustment.rgb) * ao + lamps
 display  = sRGB(sRGBDecode(sRGB(albedo) * saturate(light / 255)) + emission)
 ```
 
 `N` includes the normal map. Applying the darkness offset in linear light and
 encoding afterwards darkened white vertices by about 31% instead of the classic
 57% for a night offset of 145; the display-domain order reproduces the classic
-result. With zero offset, a neutral environment and no lamps, the
-result equals plain unlit shading up to the product `sRGB(a)*sRGB(b)` versus
-`sRGB(a*b)`, at most about one display step. Emission adds linear light to the
-lit result and is not clamped, so it can exceed white for bloom. Backdrops and additive or shadow-mask batches clear the flag and
-remain plain unlit. The `environment-probe-render` test checks the indoor and
-outdoor night cases, emission, sun incidence and the untouched backdrop on both
-backends. Authoring rules are in the [GLB guide](glb-authoring.md#7-how-unlit-world-surfaces-are-lit).
+result indoors. Emission adds linear light and is not clamped, so it can
+exceed white for bloom. Backdrops and additive or shadow-mask batches clear the
+flag and remain plain unlit. The `environment-probe-render` test checks the
+indoor night offset, and outdoors that the sky's light lights the content
+linearly, the environment's colour base leaves it unchanged, a gameplay tint
+adds `albedo * tint / 255`, emission adds unscaled and the sun adds its share,
+with the backdrop untouched. Authoring rules are in the
+[GLB guide](glb-authoring.md#7-how-unlit-world-surfaces-are-lit).
 
-Metallic/roughness world surfaces take the same display-referred authored light
-and night offset, then light the result linearly:
+Metallic/roughness world surfaces take the authored light and a colour offset
+in display terms, then light the result linearly:
 
 ```text
-base.rgb = albedo * sRGBDecode(saturate(sRGB(authored) + colorAdjustment.rgb / 255))
+base.rgb = albedo * sRGBDecode(saturate(sRGB(authored) + offset / 255))
 ```
 
-Without an offset this is exactly `albedo * COLOR_0`. Subtracting the offset in
-linear light instead left a matte surface with a night offset of 110 about
-twice as bright on screen as a classic stage. `environment-probe-render` checks
-that the night frame equals the day frame's linear color scaled by
-`sRGBDecode(1 - 110/255)`.
+where the offset is the whole `colorAdjustment` indoors and only the gameplay
+tints outdoors. Without an offset this is exactly `albedo * COLOR_0`.
+`environment-probe-render` checks that an indoor night frame equals the day
+frame's linear colour scaled by `sRGBDecode(1 - 110/255)` and that outdoors the
+environment's offset leaves the surface unchanged.
 
 ### Wind, water and leaf transmission
 
@@ -1145,23 +1085,15 @@ render with the local probe disabled, so the bounce does not feed back. Classic
 Priston and unlit (baked) stages keep their authored light, which already
 contains the artists' indirect light.
 
-Classic characters. GPU-skinned characters whose light the sun computes
-(Priston vector or endpoint lighting; `vComputedLight` in the world
-interpolators) take the indirect light in their ambient multiplier
-(`ClassicLocalAmbient` in `pbr.glsl`). Along the shading normal, the ratio of
-the probe's irradiance to the sky's it replaces is divided by that ratio's
-coverage-weighted mean luminance over the six axes around the character, then
-applied to the sky ambient (`SkyAmbient`) through its display encoding (`ratio^(1/2.2)`)
-by the probe's coverage. The comparison is relative because the classic world
-reflects far less than the sky its uniform ambient stands for: an absolute
-ratio darkened Ricarten's characters by about 25%, while the relative one gives
-the ambient direction and colour (a side facing a lit red wall redder and
-brighter than one facing a dark wall; in Ricarten's stone plaza the sides lose
-part of the sky's blue) and keeps the classic level. Directions toward open
-sky keep the sky ambient exactly; CPU-deformed characters (rigs beyond the
-GPU skinning limits) keep it everywhere. `environment-probe-render` checks
-that such a character facing an off-screen red wall shifts toward red once the
-probe is captured.
+Classic characters. Characters whose light the sun computes (Priston vector or
+endpoint lighting, `MeshBatch::computedLight`, `actorMaterialParameters.w`)
+have no authored light: outdoors their ambient is the irradiance along the
+shading normal with the local probe's light by its coverage (`PbrIrradiance`),
+in the same linear radiance as the world it captured, so a side facing a lit
+red wall is redder and brighter than one facing a dark wall. GPU-skinned and
+CPU-deformed characters take the same flag from their batches.
+`environment-probe-render` checks that such a character facing an off-screen
+red wall shifts toward red once the probe is captured.
 
 Floor light for actors. The classic world baked shade into its floors' vertex
 light, but an actor's sky ambient is the same in a dark alley as in the open.
@@ -1170,15 +1102,17 @@ stage upload, keeps the floors: depth-writing, occluding (opaque or the classic
 default alpha blend) triangles without cut-outs whose normal has `|n.y| >= 0.6`,
 binned into a 128-unit XZ grid, each vertex holding the luminance of its
 display-referred light (`light / 255`, clamped). Its reference level is the
-area median of the floors' light (Ricarten: median 0.86, 90th percentile 1.0),
-so actors on typical floors keep the classic level. For each world actor draw,
-`FloorAmbientShare` samples the stages drawn this frame and the previous one at
-the actor's anchor: five taps (the anchor and 24 units along +-X and +-Z), each
-the highest floor from 400 units below to 40 above, interpolated barycentrically.
-Their mean over the reference level, clamped to [0.2, 1], travels in
-`actorMaterialParameters.y` (zero: no floor, full ambient) and scales only the
-ambient term of the classic stage shader's outdoor light (`stage.frag`); the sun
-keeps the shadow map, so shade is not applied twice. The stage upload log
+area median of the floors' light (Ricarten: median 0.86, 90th percentile 1.0).
+For each world actor draw, `FloorAmbientShare` samples the stages drawn this
+frame and the previous one at the actor's anchor: five taps (the anchor and 24
+units along +-X and +-Z), each the highest floor from 400 units below to 40
+above, interpolated barycentrically (`FloorLight`). Outdoors their mean,
+decoded to linear light (at least that of 0.2), travels in
+`actorMaterialParameters.y` and tints a classic character as the stage's vertex
+light tints the stage (Etervale's `PristonStageLightField`): a character in a
+dark alley darkens with the floor. Indoors the mean over the reference level,
+clamped to [0.2, 1], is the share of the ambient it shows. Zero means no
+floor. The stage upload log
 reports `floorTriangles` and `floorReferenceLight`. `stage-light-field` checks the
 floor filter (walls, cut-outs and additive layers excluded, classic alpha floors
 included), the height window under roofs, the reference level, the clamped
@@ -1342,7 +1276,11 @@ positive value is a photometric lamp's nearest distance): the air glows around
 the lamp instead of filling its whole sphere, and the intensity lets that glow
 stand out of the light haze. The core is wide enough (a third of the range)
 for the froxels to sample the glow evenly; a narrower peak than a froxel
-aliases with the jitter. A selected lamp
+aliases with the jitter. Outdoors a classic lamp's multiplier is the radiance
+it gives a surface at its core distance in the photometric light model
+(`c^1.4 * lampRadiance * 150^2 / max(core, 45)^2`, `SelectVolumetricLamps`'
+`lampRadiance`), so the air's glow keeps its ratio to the lamp's pool of light.
+A selected lamp
 that owns a valid point-shadow slot this frame (matched by position,
 `SamePointShadowLight`) takes one depth comparison in that slot's face toward
 the point, blended by the slot's fade strength: the air behind an animated
@@ -1440,13 +1378,9 @@ along as before. The authored vectors stay the input of the classic vertex
 lighting (`lightingVectors`); collision, animation and files are unchanged.
 
 Additive material layers (texture operations 5-7: ADD, ADDSIGNED, ADDSIGNED2X,
-the classic shine and glow layers) used to add their texture after the lit
-colour, so a sphere-mapped shine glowed as brightly in the shade as in the sun.
-With the environment light model, `stage.frag` scales what they add by the light
-the shine reflects, after Etervale's surface model: the sky ambient occluded by
-the screen-space occlusion plus a quarter of the sun shadowed by the cascades,
-normalized to one in open sunlight, where the art was authored
-(`ApplyTextureOperation`'s `additiveLight`).
+the classic shine and glow layers) add to the albedo the stages compose over
+the authored light, so outdoors the light that lights the surface lights the
+shine too: a sphere-mapped shine does not glow in the shade.
 
 The 96-byte SkinnedVertex keeps its existing layout: position at 0, float4 normal
 at 12, bone index at 28, eight UV pairs at 32. BuildActorVertexNormal has already
@@ -1868,15 +1802,13 @@ left them in place. Receivers skip the lookup for animated models.
 Animated models also take the light each lamp reflects off the ground, the
 lamp counterpart of the ground term of `SkyAmbient`: the level ground around
 the receiver takes the lamp at its incidence from above and reflects it by the
-ground albedo (`environmentSunlight.w`, `kGroundAlbedo` 0.2) over
+ground albedo (`environmentSunlight.w`, `Photometry::kGroundAlbedo` 0.2) over
 `(1 - n.y) / 2` of the surface's hemisphere (`LampGroundBounce`). It is added
 for lamps with incidence and shadowed with their direct light (a lamp behind a
 wall lights neither the receiver nor the ground beside it), and only with an outdoor
 environment, whose albedo is zero otherwise. Classic receivers add it to the
-lamp's light share; native materials reflect it with the Lambertian lobe. Lamp
-light of the classic world is not otherwise reflected onto actors:
-`ClassicLocalAmbient` keeps the sky's level and takes only direction and colour
-from the local probe. `shadow-artifacts` checks that neither an animated nor a
+lamp's light share; native materials reflect it with the Lambertian lobe.
+`shadow-artifacts` checks that neither an animated nor a
 stage occluder darkens an animated receiver, that the stage casts no lamp
 shadow on the floor while an animated occluder does, and that a model leaning
 away from the lamp brightens with the ground albedo while the stage does not.

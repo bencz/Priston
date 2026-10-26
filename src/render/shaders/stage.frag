@@ -183,6 +183,68 @@ vec4 DebugView(int view)
     return vec4(pbr ? PbrEncode(albedo.rgb) : albedo.rgb, 1.0);
 }
 
+// Applies the material's texture stages to COLOR (CURRENT): each stage's
+// operation on rgb when RGB holds (the lighting view keeps the light) and the
+// modulated alpha. Centroid coordinates are sampled with pixel-centre
+// derivatives. Constant UVs have no minification footprint: sample level zero
+// explicitly, since zero gradients with anisotropy can otherwise produce black
+// texels on Mesa.
+#define APPLY_STAGE(I, COLOR, RGB) if (uTextureStage[I].z > 0.5) { \
+        vec2 dx = dFdx(STAGE_UV_CENTER(I)) * TextureGradientScale(); \
+        vec2 dy = dFdy(STAGE_UV_CENTER(I)) * TextureGradientScale(); \
+        vec4 sampleColor = dot(dx, dx) + dot(dy, dy) == 0.0 \
+            ? textureLod(uTexture[I], STAGE_UV(I), 0.0) \
+            : textureGrad(uTexture[I], STAGE_UV(I), dx, dy); \
+        if(RGB) \
+            COLOR.rgb = ApplyTextureOperation(uTextureStage[I].w, sampleColor.rgb, COLOR.rgb); \
+        COLOR.a *= sampleColor.a; }
+#define APPLY_STAGES(COLOR, RGB) \
+    APPLY_STAGE(0, COLOR, RGB) APPLY_STAGE(1, COLOR, RGB) \
+    APPLY_STAGE(2, COLOR, RGB) APPLY_STAGE(3, COLOR, RGB) \
+    APPLY_STAGE(4, COLOR, RGB) APPLY_STAGE(5, COLOR, RGB) \
+    APPLY_STAGE(6, COLOR, RGB) APPLY_STAGE(7, COLOR, RGB)
+
+// A classic surface outdoors (Etervale's Surface.fx): its authored vertex
+// light is the art's tint, the texture stages composed over it as the original
+// renderer composed them give the albedo in display terms, and the sky and the
+// ground (SkyAmbient: the authored light already holds the surroundings'
+// occlusion and bounce), the sun or moon and the lamps light it as a
+// Lambertian surface in linear pre-exposed radiance; like the original, it has
+// no specular lobe. A character whose light the sun computes is white, tinted
+// by the authored light of the floor under it.
+vec4 ShadeClassicPhotometric(int debugView)
+{
+    vec3 position = ReceiverOrigin() + vShadowReceiverPosition;
+    vec3 normal = SurfaceShadingNormal(dFdx(vShadowReceiverPosition), ScreenDdy(vShadowReceiverPosition),
+        vShadingNormal);
+    bool leaf = ThinSheet();
+    float shadow = EvaluateDirectionalShadowCore(false, !leaf);
+    vec3 sun = uEnvironmentSunlight.rgb * shadow;
+    if(leaf)
+        sun *= ThinSheetSunlight(normal, position);
+    vec3 lamps = (uPointLightParameters.y > 0.5 ?
+        EvaluateShadowedPointLights(vShadowReceiverPosition, vShadingNormal) : vDiffuse).rgb / 255.0;
+    // A character has no authored light: the local probe gives it the light of
+    // the world around it.
+    bool computed = uActorMaterialParameters.w > 0.5;
+    vec3 irradiance = (computed ? PbrIrradiance(normal, position) : SkyAmbient(normal)) * gSceneOcclusion.x;
+    vec4 surface = vec4(computed ? vec3(1.0) : saturate((vLegacyLight.rgb - uColorAdjustment.rgb) / 255.0),
+        saturate(vLegacyLight.a / 255.0));
+    APPLY_STAGES(surface, debugView != 4)
+    vec3 albedo = debugView == 4 ? vec3(1.0) : SrgbToLinear(surface.rgb);
+    if(computed && uActorMaterialParameters.y > 0.0 && debugView != 4)
+        albedo *= uActorMaterialParameters.y;
+    vec3 radiance = albedo * (irradiance + sun + lamps);
+    // Gameplay tints add light in the original display units.
+    radiance = max(radiance + albedo * (uColorAdjustment.rgb - uEnvironmentColorBase.rgb) / 255.0, vec3(0.0));
+    radiance = mix(radiance, SrgbToLinear(uColorClipTarget.rgb), vColorClipLevel);
+    surface.a *= 1.0 - vColorClipLevel;
+    if(surface.a < uAlphaRef)
+        discard;
+    radiance = ApplySceneFogLinear(radiance);
+    return uOutputParameters.x > 0.5 ? vec4(radiance, surface.a) : vec4(LinearToSrgb(radiance), surface.a);
+}
+
 void main()
 {
     if(uLodParameters.x != 0.0 && !LodDitherKeeps(uvec2(gl_FragCoord.xy), uLodParameters.x))
@@ -225,40 +287,13 @@ void main()
         fragmentColor = SceneOutput(SceneryThroughAir(ShadePbr()));
         return;
     }
-    vec3 specular = vSpecular;
-    float additiveLight = 1.0;
-    if(uEnvironmentAmbient.w > 0.5)
+    if(PhotometricReceiver())
     {
-        vec3 normal = SurfaceShadingNormal(dFdx(vShadowReceiverPosition), ScreenDdy(vShadowReceiverPosition),
-            vShadingNormal);
-        // A thin cut-out takes the sun on either face (ThinSheetSunlight) with
-        // the shadow map's visibility at the leaf without incidence, so only
-        // leaves that the sun reaches through the canopy glow.
-        bool leaf = ThinSheet();
-        float shadow = EvaluateDirectionalShadowCore(false, !leaf);
-        float sunlight = leaf ? ThinSheetSunlight(normal, ReceiverOrigin() + vShadowReceiverPosition) * shadow : shadow;
-        vec4 light = vLegacyLight;
-        vec3 ambient = vComputedLight > 0.5 ?
-            ClassicLocalAmbient(ReceiverOrigin() + vShadowReceiverPosition, PbrUnit(vShadingNormal)) :
-            SkyAmbient(normal);
-        // An actor takes the share of the ambient its floor's authored light shows.
-        if(uActorMaterialParameters.y > 0.0)
-            ambient *= uActorMaterialParameters.y;
-        light.rgb *= ambient * DisplayOcclusion(gSceneOcclusion.x) + uEnvironmentSunlight.rgb * sunlight;
-        // The classic shine reflects the sky and a quarter of the sun (Etervale's
-        // surface model), occluded and shadowed like the surface: one in open
-        // sunlight, where the art was authored, less in the shade.
-        const vec3 kLuminance = vec3(0.2126, 0.7152, 0.0722);
-        float skyLevel = dot(ambient, kLuminance);
-        float sunLevel = 0.25 * dot(uEnvironmentSunlight.rgb, kLuminance);
-        additiveLight = (skyLevel * DisplayOcclusion(gSceneOcclusion.x) + sunLevel * shadow) /
-            max(skyLevel + sunLevel, 1e-4);
-        light += uPointLightParameters.y > 0.5 ?
-            EvaluateShadowedPointLights(vShadowReceiverPosition, vShadingNormal) : vDiffuse;
-        color = saturate(light / 255.0) * (1.0 - vColorClipLevel);
-        specular = mix(saturate((light.rgb - vec3(256.0)) / 255.0), uColorClipTarget.rgb, vColorClipLevel);
+        fragmentColor = ShadeClassicPhotometric(debugView);
+        return;
     }
-    else if(uPointLightParameters.y > 0.5 && (uPointLightParameters.x > 0.5 || uLightClusterParameters.x > 0.0))
+    vec3 specular = vSpecular;
+    if(uPointLightParameters.y > 0.5 && (uPointLightParameters.x > 0.5 || uLightClusterParameters.x > 0.0))
     {
         vec4 local = EvaluateShadowedPointLights(vShadowReceiverPosition, vShadingNormal);
         // Where no clustered lamp reaches, keep the interpolated vertex light.
@@ -272,36 +307,11 @@ void main()
     // SetD3DRendState uses TEXTURE as argument 1 and CURRENT as argument 2.
     // Preserve every operation accepted by the legacy material file contract;
     // alpha remains MODULATE exactly as configured by smRender.
-    // Centroid coordinates are sampled with pixel-centre derivatives. Constant
-    // UVs have no minification footprint: sample level zero explicitly, since
-    // zero gradients with anisotropy can otherwise produce black texels on Mesa.
-#define APPLY_STAGE(I) if (uTextureStage[I].z > 0.5) { \
-        vec2 dx = dFdx(STAGE_UV_CENTER(I)) * TextureGradientScale(); \
-        vec2 dy = dFdy(STAGE_UV_CENTER(I)) * TextureGradientScale(); \
-        vec4 sampleColor = dot(dx, dx) + dot(dy, dy) == 0.0 \
-            ? textureLod(uTexture[I], STAGE_UV(I), 0.0) \
-            : textureGrad(uTexture[I], STAGE_UV(I), dx, dy); \
-        if(debugView != 4) \
-            color.rgb = ApplyTextureOperation(uTextureStage[I].w, sampleColor.rgb, color.rgb, additiveLight); \
-        color.a *= sampleColor.a; }
-    APPLY_STAGE(0)
-    APPLY_STAGE(1)
-    APPLY_STAGE(2)
-    APPLY_STAGE(3)
-    APPLY_STAGE(4)
-    APPLY_STAGE(5)
-    APPLY_STAGE(6)
-    APPLY_STAGE(7)
-#undef APPLY_STAGE
+    APPLY_STAGES(color, debugView != 4)
     // Baked classic light has no separate ambient term: occlusion scales all of it.
-    if(uEnvironmentAmbient.w <= 0.5)
-        color.rgb *= DisplayOcclusion(gSceneOcclusion.x);
+    color.rgb *= DisplayOcclusion(gSceneOcclusion.x);
     color.rgb = saturate(color.rgb + specular);
-    if(uEnvironmentAmbient.w <= 0.5)
-    {
-        float shadow = EvaluateDirectionalShadow(color.a < uAlphaRef);
-        color.rgb *= mix(1.0, shadow, saturate(uShadowParameters.x));
-    }
+    color.rgb *= mix(1.0, EvaluateDirectionalShadow(color.a < uAlphaRef), saturate(uShadowParameters.x));
     if (color.a < uAlphaRef)
     {
         discard;

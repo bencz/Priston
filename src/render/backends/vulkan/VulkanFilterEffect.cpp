@@ -129,9 +129,8 @@ void VulkanFilterEffect::Apply(Vulkan::Context *context, Vulkan::Image *target, 
     BeginSpan(GpuProfilePass::Adaptation);
     Vulkan::Image *adaptation = DrawAdaptation(*context, basis);
     EndSpan(GpuProfilePass::Adaptation);
-    adaptParameters_[0] = adaptParameters_[1] = 0.0f;
-    adaptParameters_[2] = adaptation ? hdr_.adaptationMinimum : 0.0f;
-    adaptParameters_[3] = adaptation ? hdr_.adaptationMaximum : 0.0f;
+    std::fill(std::begin(adaptParameters_), std::end(adaptParameters_), 0.0f);
+    adaptParameters_[3] = adaptation ? 1.0f : 0.0f;
     overlayView_ = overlays;
     BeginSpan(GpuProfilePass::Composition);
     DrawPass(*context, target, width, height, basis, brightContrast ? quarter_.get() : nullptr, 6, width, height,
@@ -144,27 +143,28 @@ void VulkanFilterEffect::Apply(Vulkan::Context *context, Vulkan::Image *target, 
 
 Vulkan::Image *VulkanFilterEffect::DrawAdaptation(Vulkan::Context &context, Vulkan::Image *basis)
 {
-    if(!hdr_.eyeAdaptation || !adaptation_[1])
+    if(!hdr_.autoExposure || !adaptation_[1] || !(hdr_.sceneExposure > 0.0f))
     {
         adaptationValid_ = false;
         return nullptr;
     }
     std::fill(std::begin(adaptParameters_), std::end(adaptParameters_), 0.0f);
-    adaptParameters_[2] = hdr_.adaptationLowPercentile;
-    adaptParameters_[3] = hdr_.adaptationHighPercentile;
+    adaptParameters_[2] = kMeterLowPercentile;
+    adaptParameters_[3] = kMeterHighPercentile;
     for(unsigned int level = 0; level < kAdaptationLevels; ++level)
     {
         const auto &step = kAdaptationLevelChain[level];
-        // The trimmed mean reads the histogram and the level it counts.
         DrawPass(context, adaptationLevels_[level].get(), step.width, step.height,
-            level ? adaptationLevels_[level - 1].get() : basis, step.pass == 11 ? adaptationLevels_[1].get() : nullptr,
+            level ? adaptationLevels_[level - 1].get() : basis, nullptr,
             step.pass, level ? kAdaptationLevelChain[level - 1].width : width_,
             level ? kAdaptationLevelChain[level - 1].height : height_);
     }
     const int write = 1 - adaptationRead_;
-    adaptParameters_[0] = adaptationValid_ ? AdaptationBlend(frameSeconds_, hdr_.adaptationShortSeconds) : 1.0f;
-    adaptParameters_[1] = adaptationValid_ ? AdaptationBlend(frameSeconds_, hdr_.adaptationLongSeconds) : 1.0f;
-    // A reset reads the current mean as its own history.
+    adaptParameters_[0] = frameSeconds_;
+    adaptParameters_[1] = adaptationValid_ ? 0.0f : 1.0f;
+    adaptParameters_[2] = hdr_.incidentEv100;
+    adaptParameters_[3] = IncidentMeterWeight(hdr_.incidentEv100);
+    // A reset adopts the target; its history is never read.
     Vulkan::Image *mean = adaptationLevels_[kAdaptationLevels - 1].get();
     DrawPass(context, adaptation_[write].get(), 1, 1, mean, adaptationValid_ ? adaptation_[adaptationRead_].get() : mean,
         9, 1, 1);
@@ -344,6 +344,7 @@ void VulkanFilterEffect::DrawPass(Vulkan::Context &context, Vulkan::Image *targe
     constants.sourceTexel[2] = 1.0f / static_cast<float>(std::max(width, 1));
     constants.sourceTexel[3] = 1.0f / static_cast<float>(std::max(height, 1));
     std::copy(std::begin(adaptParameters_), std::end(adaptParameters_), constants.adaptParameters);
+    constants.sceneExposureLog2 = hdr_.sceneExposure > 0.0f ? std::log2(hdr_.sceneExposure) : 0.0f;
     constants.toneParameters[0] = hdr_.exposure;
     constants.toneParameters[1] = hdr_.neutralToe ? 1.0f : 0.0f;
     constants.toneParameters[2] = bloom && bloomLevels_ ? hdr_.bloomIntensity / static_cast<float>(bloomLevels_) : 0.0f;
@@ -521,7 +522,7 @@ void VulkanFilterEffect::EnsureEffectTargets(Vulkan::Device &device, int width, 
             bloomLevels_ = level + 1;
         }
     }
-    if(hdr_.eyeAdaptation && !adaptationAllocationAttempted_)
+    if(hdr_.autoExposure && !adaptationAllocationAttempted_)
     {
         adaptationAllocationAttempted_ = true;
         bool created = true;
@@ -532,7 +533,7 @@ void VulkanFilterEffect::EnsureEffectTargets(Vulkan::Device &device, int width, 
             created = (adaptation_[index] = CreateColorTarget(device, 1, 1, "adaptation")) != nullptr;
         if(!created)
         {
-            Log::getInstance()->output(LOG_ERROR, "Create eye adaptation targets failed; adaptation unavailable");
+            Log::getInstance()->output(LOG_ERROR, "Create automatic exposure targets failed; exposure stays fixed");
             ReleaseAdaptation();
             adaptationAllocationAttempted_ = true;
         }

@@ -387,7 +387,14 @@ namespace Render
 			auto hdr = filterEffect_.HdrSettings();
 			const auto &graphics = Presentation::CurrentGraphicsSettings();
 			if(graphics.mesopicVision)
-				hdr.mesopicLuminance = 1.0f / Presentation::PhotometricExposure(Presentation::CurrentPhotometricEv100());
+				hdr.mesopicLuminance = 1.0f / Presentation::CurrentSceneExposure();
+			// Outdoors the view meters its own image against the light model and
+			// takes the full Khronos PBR Neutral operator, toe included, as
+			// Etervale's display transform does.
+			hdr.autoExposure = viewLighting_.enabled && viewLighting_.exposure > 0.0f;
+			hdr.neutralToe = hdr.neutralToe || hdr.autoExposure;
+			hdr.incidentEv100 = viewLighting_.ev100;
+			hdr.sceneExposure = viewLighting_.exposure;
 			if(graphics.lensEffects)
 				ApplyLensEffects(hdr, renderFrameIndex_);
 			hdr.colorGrading = graphics.colorGrading;

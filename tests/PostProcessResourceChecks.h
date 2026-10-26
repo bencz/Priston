@@ -89,8 +89,7 @@ void CheckPostProcessResources(Fixture& fixture)
     };
     for(const auto &hdr : {HdrCompositionSettings{}, PhysicallyBasedHdrComposition()})
     {
-        auto steady = hdr;
-        steady.eyeAdaptation = false;
+        const auto steady = hdr;
         const auto pixel = hdrFrame(steady);
         for(unsigned int channel = 0; channel < 3; ++channel)
             require(std::abs(pixel[channel] - expectedByte(1.0f, steady.bloomIntensity, steady.bloomThreshold,
@@ -98,10 +97,15 @@ void CheckPostProcessResources(Fixture& fixture)
         require(pixel[0] < 255 && pixel[0] > pixel[1] && pixel[1] > pixel[2],
             "overbright scene clipped or lost its hue");
     }
-    // Eye adaptation briefly compensates a sudden brightness change, then the
-    // long average follows and a steady scene returns to exposure one.
-    auto adaptive = PhysicallyBasedHdrComposition();
+    // Automatic exposure: a night scene (incident EV100 3, the image alone
+    // meters) is composed at the multiplier of the CPU mirror; a sudden
+    // brighter scene shows brighter until the exposure adapts to it.
+    auto adaptive = HdrCompositionSettings{};
     adaptive.bloomIntensity = 0.0f;
+    adaptive.autoExposure = true;
+    adaptive.incidentEv100 = 3.0f;
+    adaptive.sceneExposure = Priston::Presentation::Photometry::ExposureAt(3.0f) *
+        std::exp2(Priston::Presentation::Photometry::CompensationStops(3.0f));
     const auto uniformFrame = [&](float value, float seconds)
     {
         filter.SetHdrSettings(adaptive);
@@ -113,21 +117,26 @@ void CheckPostProcessResources(Fixture& fixture)
         const auto pixels = fixture.Pixels();
         return int(pixels[std::size_t((fixture.height / 2) * fixture.width + fixture.width / 2) * 4]);
     };
+    // The clear colour is display-referred: the scene holds its linear light.
+    const auto settledMultiplier = [&](float value)
+    {
+        const float sample = std::log(SrgbToLinear(value)), weight = 1.0f;
+        return AdvanceAutoExposure({}, TrimmedMeanLog(&sample, &weight, 1, kMeterLowPercentile, kMeterHighPercentile),
+            adaptive, 0.0f).multiplier;
+    };
     const auto uniformByte = [&](float value, float exposure)
     {
         return expectedByte(exposure, 0.0f, adaptive.bloomThreshold, adaptive, 0, {value, value, value, 1.0f});
     };
-    // The previous overbright frames are remembered; let both averages settle.
-    for(int frame = 0; frame < 200; ++frame) uniformFrame(0.4f, 1.0f);
-    require(std::abs(uniformFrame(0.4f, 1.0f / 30) - uniformByte(0.4f, 1.0f)) <= 2,
-        "a steady scene was not composed at exposure one");
-    int flash = 0;
-    for(int frame = 0; frame < 30; ++frame) flash = uniformFrame(0.8f, 1.0f / 30);
-    require(std::abs(flash - uniformByte(0.8f, adaptive.adaptationMinimum)) <= 3,
-        "a sudden bright scene was not compensated down to the minimum exposure");
+    int steadyByte = 0;
+    for(int frame = 0; frame < 200; ++frame) steadyByte = uniformFrame(0.05f, 1.0f);
+    require(std::abs(steadyByte - uniformByte(0.05f, settledMultiplier(0.05f))) <= 2,
+        "a steady night scene was not composed at its metered exposure");
+    const int flash = uniformFrame(0.2f, 1.0f / 30);
     int settled = 0;
-    for(int frame = 0; frame < 200; ++frame) settled = uniformFrame(0.8f, 1.0f);
-    require(std::abs(settled - uniformByte(0.8f, 1.0f)) <= 2, "the adapted exposure did not return to one");
+    for(int frame = 0; frame < 200; ++frame) settled = uniformFrame(0.2f, 1.0f);
+    require(std::abs(settled - uniformByte(0.2f, settledMultiplier(0.2f))) <= 2 && flash > settled + 10,
+        "a sudden bright scene was not shown brighter and then adapted to");
     filter.SetFrameSeconds(0.0f);
     filter.SetHdrSettings(HdrCompositionSettings{});
     // Colour grading looks the encoded image up in the table: a 16-texel strip

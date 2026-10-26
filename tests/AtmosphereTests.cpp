@@ -134,7 +134,7 @@ void TestSkyLights()
     const float length = std::sqrt(midnight.skyToSun[0] * midnight.skyToSun[0] +
         midnight.skyToSun[1] * midnight.skyToSun[1] + midnight.skyToSun[2] * midnight.skyToSun[2]);
     Require(std::abs(length - 1.0f) < 1e-4f, "The night sun is not a unit direction");
-    const auto lighting = ResolveEnvironmentLighting(720.0f, 0.0f, 0.0f, 0);
+    const auto lighting = ResolveEnvironmentLighting(720.0f, 0.0f, 0.0f);
     Require(lighting.sky && close(lighting.skyToSun, noon.skyToSun), "Environment lighting does not carry the sky");
 }
 // The noise volume tiles (each channel wraps across the unit cube), stays in

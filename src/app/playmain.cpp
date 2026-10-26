@@ -787,7 +787,7 @@ int SetStageDynLight(Priston::World::Stage *lpStage , int x, int y, int z)
         // this frame's exposure; their brightness needs no darkness scaling.
         const bool photometric = (light.flags & smLIGHT_TYPE_PHOTOMETRIC) != 0;
         const double scale = photometric ?
-            Priston::Presentation::PhotometricLampScale(Priston::Presentation::CurrentPhotometricEv100()) : 255.0;
+            Priston::Presentation::PhotometricLampScale(Priston::Presentation::CurrentSceneExposure()) : 255.0;
         const auto channel = [scale](double value) {
             return static_cast<int>(std::lround(std::clamp(value * scale, -2.0e9, 2.0e9)));
         };

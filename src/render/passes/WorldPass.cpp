@@ -1,6 +1,8 @@
 #include "render/scene/RenderSystem.h"
 #include "presentation/PresentationSettings.h"
 #include "render/shared/EnvironmentLighting.h"
+#include "render/shared/HdrComposition.h"
+#include "render/shared/StageLightField.h"
 #include "render/profiling/CpuDurationScope.h"
 
 #include <algorithm>
@@ -66,14 +68,20 @@ namespace Render
 			FlushWorld();
 	}
 
+	// Outdoors: the floor's authored light in linear terms, the tint of the
+	// whole character as the stage's vertex light tints the stage (Etervale's
+	// PristonStageLightField). Elsewhere the share of the ambient it shows.
 	float ModernRenderSystem::FloorAmbientShare(const float worldAnchor[3]) const
 	{
+		const bool photometric = environmentLighting_.enabled;
 		for(const auto *fields : {&frameStageFields_, &previousStageFields_})
 			for(const auto &field : *fields)
 			{
-				float share = 0.0f;
-				if(field->AmbientShare(worldAnchor, &share))
-					return share;
+				float value = 0.0f;
+				if(photometric && field->FloorLight(worldAnchor, &value))
+					return SrgbToLinear(std::clamp(value, kStageFloorMinimumShare, 1.0f));
+				if(!photometric && field->AmbientShare(worldAnchor, &value))
+					return value;
 			}
 		return 0.0f;
 	}

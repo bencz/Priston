@@ -41,7 +41,9 @@ struct FilterShaderConstants
     // x vignette, y chromatic aberration, z grain, w grain phase (composition).
     float lensParameters[4];
     int passMode;
-    int padding[3];
+    // log2 of the scene light per cd/m^2 (automatic exposure, pass 9).
+    float sceneExposureLog2;
+    float padding[2];
 };
 static_assert(sizeof(FilterShaderConstants) == 160, "FilterShaderConstants no longer matches FilterConstants");
 

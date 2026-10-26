@@ -79,6 +79,7 @@ bool ConfigureTextureStages(const WorldBatchState& batch, const BatchTextureSet<
     const bool outline = constants->actorOutlineOffset[3] > 0.5f;
     constants->actorMaterialParameters[0] =
         batch.equipmentOverlay && !batch.geometry.hasSecondaryUv && !outline ? 1.0f : 0.0f;
+    constants->actorMaterialParameters[3] = batch.geometry.computedLight ? 1.0f : 0.0f;
     if(outline && opacityStage >= 0) return false;
     bool enabled[kMaxMaterialTextureStages]{};
     if(opacityStage >= 0)

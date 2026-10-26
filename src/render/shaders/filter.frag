@@ -15,9 +15,10 @@ layout(std140, binding = 0) uniform FilterConstants
     // x threshold, y knee; zw natural-log luminance range of the adaptation
     // histogram.
     vec4 bloomParameters;
-    // Eye adaptation: x short and y long blend per frame (1 resets), z minimum and
-    // w maximum exposure factor; w zero disables it. In pass 11, zw are the low
-    // and high histogram percentiles.
+    // Automatic exposure. Pass 9: x seconds since the last frame, y one to adopt
+    // the target, z incident EV100, w its weight in the target. Pass 11: zw the
+    // low and high percentiles. Composition: w one when the adaptation texture
+    // holds the scene's multiplier.
     vec4 adaptParameters;
     // Colour grading: x strength (zero skips the table), y table size; z
     // contrast-adaptive sharpening of the composed scene (zero disables); w one
@@ -35,6 +36,8 @@ layout(std140, binding = 0) uniform FilterConstants
     // grey, w grain phase.
     vec4 lensParameters;
     int passMode;
+    // log2 of the scene light per cd/m^2 (pass 9).
+    float sceneExposureLog2;
 };
 layout(binding = 0) uniform sampler2D primaryTexture;
 layout(binding = 1) uniform sampler2D secondaryTexture;
@@ -116,9 +119,11 @@ vec3 Upsample()
     return result / 16.0;
 }
 
-// Mean log luminance of the linear scene; xy of sourceTexel is the source texel,
-// zw the destination texel. Four bilinear taps average a 4x4 block.
-float LogLuminance()
+// Centre-weighted log luminance of the linear scene: red the weight times the
+// mean log of a 4x4 block (four bilinear taps), green the weight, a Gaussian of
+// kMeterCentreSigma image heights around the centre. xy of sourceTexel is the
+// source texel, zw the destination texel.
+vec2 LogLuminance()
 {
     vec2 offset = sourceTexel.zw * 0.25;
     float total = 0.0;
@@ -126,79 +131,99 @@ float LogLuminance()
         for(int x = -1; x <= 1; x += 2)
             total += log(max(dot(max(texture(primaryTexture, vUv + vec2(x, y) * offset).rgb, vec3(0.0)),
                 vec3(0.2126, 0.7152, 0.0722)), 0.0001));
-    return total * 0.25;
+    vec2 d = (vUv - 0.5) * vec2(sourceTexel.y / sourceTexel.x, 1.0);
+    float weight = exp(-dot(d, d) / (2.0 * 0.35 * 0.35));
+    return vec2(total * 0.25 * weight, weight);
 }
 
-float AverageQuarter()
+vec2 AverageQuarter()
 {
     vec2 offset = sourceTexel.zw * 0.25;
-    float total = 0.0;
+    vec2 total = vec2(0.0);
     for(int y = -1; y <= 1; y += 2)
         for(int x = -1; x <= 1; x += 2)
-            total += texture(primaryTexture, vUv + vec2(x, y) * offset).r;
+            total += texture(primaryTexture, vUv + vec2(x, y) * offset).rg;
     return total * 0.25;
 }
 
-// One texel per bin: how many log-luminance texels of the 64x64 level fall in
-// it. Mirrors AdaptationHistogramBin.
+// One texel per bin (x) and row (y) of the log-luminance level: the weight of
+// that row's texels falling in the bin; the destination's width is the number
+// of bins. Mirrors AdaptationHistogramBin.
 float HistogramBin()
 {
-    int bin = int(gl_FragCoord.x);
-    float scale = float(textureSize(primaryTexture, 0).x) / (bloomParameters.w - bloomParameters.z);
-    ivec2 size = textureSize(primaryTexture, 0);
-    float count = 0.0;
-    for(int y = 0; y < size.y; ++y)
-        for(int x = 0; x < size.x; ++x)
-        {
-            float level = texelFetch(primaryTexture, ivec2(x, y), 0).r;
-            int index = clamp(int(floor((level - bloomParameters.z) * scale)), 0, size.x - 1);
-            count += index == bin ? 1.0 : 0.0;
-        }
-    return count;
+    ivec2 cell = ivec2(gl_FragCoord.xy);
+    int bins = int(1.0 / sourceTexel.z + 0.5);
+    float scale = float(bins) / (bloomParameters.w - bloomParameters.z);
+    float weight = 0.0;
+    for(int x = 0; x < textureSize(primaryTexture, 0).x; ++x)
+    {
+        vec2 texel = texelFetch(primaryTexture, ivec2(x, cell.y), 0).rg;
+        float level = texel.r / max(texel.g, 1e-20);
+        int index = clamp(int(floor((level - bloomParameters.z) * scale)), 0, bins - 1);
+        weight += index == cell.x ? texel.g : 0.0;
+    }
+    return weight;
 }
 
-// Mirrors TrimmedMeanLog in render/shared/HdrComposition.h: the histogram
-// (primary) chooses the bins of the low and high percentiles; the level is the
-// exact mean of the 64x64 level's texels (secondary) in those bins.
+// The level's histogram: the rows' histograms summed per bin.
+float HistogramColumn()
+{
+    int bin = int(gl_FragCoord.x);
+    float weight = 0.0;
+    for(int y = 0; y < textureSize(primaryTexture, 0).y; ++y)
+        weight += texelFetch(primaryTexture, ivec2(bin, y), 0).r;
+    return weight;
+}
+
+// Mirrors TrimmedMeanLog in render/shared/HdrComposition.h: the mean of the
+// histogram's bin centres over the weight between the low and high percentiles.
 float HistogramMeanLog()
 {
     int bins = textureSize(primaryTexture, 0).x;
-    ivec2 size = textureSize(secondaryTexture, 0);
-    float total = float(size.x * size.y);
+    float total = 0.0;
+    for(int bin = 0; bin < bins; ++bin)
+        total += texelFetch(primaryTexture, ivec2(bin, 0), 0).r;
     float first = adaptParameters.z * total, last = adaptParameters.w * total;
-    int lowBin = bins - 1, highBin = bins - 1;
-    float cumulative = 0.0;
-    for(int bin = bins - 1; bin >= 0; --bin)
-    {
-        float count = texelFetch(primaryTexture, ivec2(bin, 0), 0).r;
-        if(cumulative + count > 0.0 && total - cumulative - count < first + 0.5) lowBin = min(lowBin, bin);
-        cumulative += count;
-    }
-    cumulative = 0.0;
+    float width = (bloomParameters.w - bloomParameters.z) / float(bins);
+    float cumulative = 0.0, sum = 0.0, kept = 0.0;
     for(int bin = 0; bin < bins; ++bin)
     {
-        cumulative += texelFetch(primaryTexture, ivec2(bin, 0), 0).r;
-        if(cumulative >= last) { highBin = bin; break; }
+        float weight = texelFetch(primaryTexture, ivec2(bin, 0), 0).r;
+        float take = clamp(cumulative + weight, first, last) - clamp(cumulative, first, last);
+        sum += take * (bloomParameters.z + (float(bin) + 0.5) * width);
+        kept += take;
+        cumulative += weight;
     }
-    lowBin = min(lowBin, highBin);
-    float scale = float(bins) / (bloomParameters.w - bloomParameters.z);
-    float sum = 0.0, kept = 0.0;
-    for(int y = 0; y < size.y; ++y)
-        for(int x = 0; x < size.x; ++x)
-        {
-            float level = texelFetch(secondaryTexture, ivec2(x, y), 0).r;
-            int bin = clamp(int(floor((level - bloomParameters.z) * scale)), 0, bins - 1);
-            if(bin >= lowBin && bin <= highBin) { sum += level; kept += 1.0; }
-        }
     return kept > 0.0 ? sum / kept : 0.0;
 }
 
-// Mirrors EyeAdaptationExposure in render/shared/HdrComposition.h.
+// Mirrors Photometry::CompensationStops (presentation/environment/PhotometricDaylight.h).
+float CompensationStops(float ev100)
+{
+    return 0.5 - 1.9 * (1.0 - exp(-max(15.0 - ev100, 0.0) / 6.0));
+}
+
+// Mirrors AdvanceAutoExposure in render/shared/HdrComposition.h: the adapted
+// EV100, the incident reading it followed and the scene's multiplier.
+vec4 AdaptExposure()
+{
+    float meanLog = texelFetch(primaryTexture, ivec2(0, 0), 0).r;
+    vec4 previous = texelFetch(secondaryTexture, ivec2(0, 0), 0);
+    float incident = adaptParameters.z;
+    float reflected = meanLog / log(2.0) - sceneExposureLog2 + log2(100.0 / 12.5);
+    float target = clamp(mix(reflected, incident, adaptParameters.w), -4.0, 17.0);
+    bool snap = adaptParameters.y > 0.5 || previous.a < 0.5;
+    float prior = snap ? target : previous.r + (incident - previous.g);
+    float tau = target > prior ? 0.6 : 2.2;
+    float share = snap ? 1.0 : 1.0 - exp(-clamp(adaptParameters.x, 0.0, 0.5) / tau);
+    float ev = prior + (target - prior) * share;
+    return vec4(ev, incident, exp2(CompensationStops(ev) - CompensationStops(incident) + incident - ev), 1.0);
+}
+
+// The automatic exposure's multiplier (AdaptExposure), one without it.
 float AdaptationExposure()
 {
-    if(adaptParameters.w <= 0.0) return 1.0;
-    vec2 adapted = texelFetch(adaptationTexture, ivec2(0, 0), 0).rg;
-    return clamp(exp(adapted.y - adapted.x), adaptParameters.z, adaptParameters.w);
+    return adaptParameters.w > 0.5 ? texelFetch(adaptationTexture, ivec2(0, 0), 0).b : 1.0;
 }
 
 // Mirrors AgxToneMap in render/shared/HdrComposition.h (AgX, Sobotka; the
@@ -295,9 +320,10 @@ void main()
     }
     if(passMode == 4) { fragmentColor = vec4(Downsample(false), 1.0); return; }
     if(passMode == 5) { fragmentColor = vec4(Upsample(), 1.0); return; }
-    if(passMode == 7) { fragmentColor = vec4(LogLuminance(), 0.0, 0.0, 1.0); return; }
-    if(passMode == 8) { fragmentColor = vec4(AverageQuarter(), 0.0, 0.0, 1.0); return; }
+    if(passMode == 7) { fragmentColor = vec4(LogLuminance(), 0.0, 1.0); return; }
+    if(passMode == 8) { fragmentColor = vec4(AverageQuarter(), 0.0, 1.0); return; }
     if(passMode == 10) { fragmentColor = vec4(HistogramBin(), 0.0, 0.0, 1.0); return; }
+    if(passMode == 13) { fragmentColor = vec4(HistogramColumn(), 0.0, 0.0, 1.0); return; }
     if(passMode == 11) { fragmentColor = vec4(HistogramMeanLog(), 0.0, 0.0, 1.0); return; }
     if(passMode == 12)
     {
@@ -310,13 +336,7 @@ void main()
             vec4(0.0);
         return;
     }
-    if(passMode == 9)
-    {
-        float current = texelFetch(primaryTexture, ivec2(0, 0), 0).r;
-        vec2 previous = texelFetch(secondaryTexture, ivec2(0, 0), 0).rg;
-        fragmentColor = vec4(mix(previous.x, current, adaptParameters.x), mix(previous.y, current, adaptParameters.y), 0.0, 1.0);
-        return;
-    }
+    if(passMode == 9) { fragmentColor = AdaptExposure(); return; }
     vec4 primary = texture(primaryTexture, vUv);
     if(passMode == 1)
     {

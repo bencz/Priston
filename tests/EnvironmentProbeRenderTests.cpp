@@ -195,6 +195,7 @@ struct Scene
         const float anchor[3] = {};
         renderer.DrawMesh(backdrop.resources, constants, FramePointLights{}, anchor, time, false, true, {}, std::nullopt,
             nullptr);
+        for (int channel = 0; channel < 3; ++channel) constants.colorAdjustment[channel] += surfaceOffset;
         if (fog[3] > 0.5f)
         {
             constants.fogParameters[0] = 1;
@@ -214,6 +215,9 @@ struct Scene
     }
     std::array<int, 3> corner{};
     float darkness = 0;
+    // Colour offset of the surface alone, added to darkness; the backdrop and
+    // the probe captured from it keep theirs.
+    float surfaceOffset = 0;
     FramePointLights lights{};
     // Classic fog of the surface, never of the backdrop: rgb, w one to fog the
     // whole surface.
@@ -256,9 +260,13 @@ void RequireNear(const std::array<int, 3> &pixel, const std::array<double, 3> &e
             std::to_string(expected[1] * 255.0) + ", " + std::to_string(expected[2] * 255.0) + ")");
 }
 
-// Unlit world content is lit like a classic stage: its vertex color is authored
-// display light that the night offset reduces and the environment scales, and
-// emission adds linear light on top. The unlit backdrop is unaffected.
+// Unlit world content carries baked light in its vertex color. Indoors it is
+// lit like a classic stage: display light that the night offset reduces, and
+// emission adds linear light on top. Outdoors the baked light tints the albedo
+// in linear light that the sky and the sun light: the light doubles with the
+// ambient, the sun adds its share, the environment's colour base (the classic
+// night offset) leaves it unchanged, a gameplay tint adds albedo * tint / 255
+// and emission adds unscaled. The unlit backdrop is unaffected.
 void CheckBakedUnlitWorld(ModernRenderSystem &renderer, Scene &scene)
 {
     constexpr double albedo[3] = {0.8, 0.6, 0.4};
@@ -273,52 +281,91 @@ void CheckBakedUnlitWorld(ModernRenderSystem &renderer, Scene &scene)
         }
         return result;
     };
+    const auto linear = [](const std::array<int, 3> &pixel, int c) { return DecodeSrgb(pixel[c] / 255.0); };
+    const auto encode = [](const std::array<double, 3> &light) {
+        return std::array<double, 3>{EncodeSrgb(light[0]), EncodeSrgb(light[1]), EncodeSrgb(light[2])};
+    };
     Model plain(renderer, BakedSurface({}));
     Model white(renderer, BakedSurface({}, 1.0));
     Model emissive(renderer, BakedSurface({glow, glow, glow}));
-    scene.environment.enabled = false;
+    scene.environment = {};
     RequireNear(scene.Frame(plain, eye), expect(0.5, 1.0, 0.0), "Unlit world light changed without an environment");
     scene.darkness = -110;
     RequireNear(scene.Frame(white, eye), expect(1.0, 1.0, 0.0), "The night offset is not display-referred indoors");
     const auto skyWithoutEnvironment = scene.corner;
     scene.environment.enabled = true;
-    for (int c = 0; c < 3; ++c) { scene.environment.ambient[c] = 1.0f; scene.environment.sunlight[c] = 0.0f; }
+    for (int c = 0; c < 3; ++c) { scene.environment.ambient[c] = 0.25f; scene.environment.sunlight[c] = 0.0f; }
     scene.darkness = 0;
-    RequireNear(scene.Frame(plain, eye), expect(0.5, 1.0, 0.0), "A neutral environment changed unlit world color");
-    for (int c = 0; c < 3; ++c) scene.environment.ambient[c] = 0.64f;
+    // The backdrop probe is recaptured a face per frame into the probe not in
+    // use: after two captures both hold the current backdrop.
+    const auto settled = [&](Model &model) {
+        for (int frame = 0; frame < 12; ++frame) scene.Frame(model, eye);
+        return scene.Frame(model, eye);
+    };
+    const auto quarter = settled(plain);
+    for (int c = 0; c < 3; ++c) scene.environment.ambient[c] = 0.5f;
+    const auto half = settled(plain);
+    for (int c = 0; c < 3; ++c)
+        Require(std::abs(linear(half, c) / linear(quarter, c) - 2.0) < 0.12,
+            "The sky's light does not light unlit world content linearly" + Describe(quarter) + Describe(half));
+    for (int c = 0; c < 3; ++c) scene.environment.colorBase[c] = -110.0f;
+    scene.surfaceOffset = -110;
+    const auto night = settled(plain);
+    for (int c = 0; c < 3; ++c)
+        Require(std::abs(night[c] - half[c]) <= 1, "The classic night offset darkened outdoor unlit content" +
+            Describe(night));
     scene.darkness = -110;
-    RequireNear(scene.Frame(white, eye), expect(1.0, 0.64, 0.0), "Night did not darken unlit world content like a classic stage");
+    scene.surfaceOffset = 0;
+    scene.Frame(plain, eye);
     Require(scene.corner == skyWithoutEnvironment, "Night darkened the unlit backdrop" + Describe(scene.corner));
     scene.darkness = 0;
-    for (int c = 0; c < 3; ++c) scene.environment.ambient[c] = 0.3f;
-    RequireNear(scene.Frame(emissive, eye), expect(0.5, 0.3, glow), "Night scaled the unlit emission");
+    scene.surfaceOffset = -40;
+    for (int c = 0; c < 3; ++c) scene.environment.colorBase[c] = 0.0f;
+    std::array<double, 3> tinted{};
+    for (int c = 0; c < 3; ++c) tinted[c] = std::max(linear(half, c) - albedo[c] * 40.0 / 255.0, 0.0);
+    RequireNear(settled(plain), encode(tinted), "A gameplay tint does not add display light outdoors");
+    scene.surfaceOffset = 0;
+    std::array<double, 3> glowing{};
+    for (int c = 0; c < 3; ++c) glowing[c] = linear(half, c) + glow;
+    RequireNear(settled(emissive), encode(glowing), "The sky scaled the unlit emission");
     scene.environment.toSun[0] = 0.0f; scene.environment.toSun[1] = 1.0f; scene.environment.toSun[2] = 0.0f;
     for (int c = 0; c < 3; ++c) scene.environment.sunlight[c] = 0.5f;
-    RequireNear(scene.Frame(plain, eye), expect(0.5, 0.8, 0.0), "Sunlight did not light an unlit world surface");
-    std::printf("Unlit world content is lit like a classic stage; backdrop and emission unchanged\n");
+    std::array<double, 3> sunlit{};
+    for (int c = 0; c < 3; ++c) sunlit[c] = linear(half, c) + albedo[c] * 0.5 * 0.5;
+    RequireNear(settled(plain), encode(sunlit), "Sunlight did not light an unlit world surface");
+    scene.environment = {};
+    std::printf("Unlit world content is lit indoors like a classic stage and outdoors in linear light\n");
 }
 
-// Physically based world surfaces take the night offset in display terms,
-// like classic stages, before linear lighting: the offset scales linear base
-// color by DecodeSrgb(1 - offset/255) for white authored light.
+// Physically based world surfaces take a colour offset in display terms before
+// linear lighting: indoors the classic night offset scales linear base colour
+// by DecodeSrgb(1 - offset/255) for white authored light; outdoors the
+// environment's colour base is left out and only gameplay tints apply.
 void CheckPbrNight(ModernRenderSystem &renderer, Scene &scene)
 {
     Model matte(renderer, Surface({0, 1, 0}, 0.0, 1.0));
     const float eye[3] = {-60, 100, -40};
-    scene.environment.enabled = true;
-    for (int c = 0; c < 3; ++c) { scene.environment.ambient[c] = 0.3f; scene.environment.sunlight[c] = 0.0f; }
+    for (bool outdoor : {false, true})
+    {
+        scene.environment = {};
+        scene.environment.enabled = outdoor;
+        for (int c = 0; c < 3; ++c) { scene.environment.ambient[c] = 0.3f; scene.environment.sunlight[c] = 0.0f; }
+        scene.darkness = 0;
+        scene.Frame(matte, eye);
+        const auto day = scene.Frame(matte, eye);
+        scene.darkness = -110;
+        for (int c = 0; c < 3; ++c) scene.environment.colorBase[c] = -110.0f;
+        const auto night = scene.Frame(matte, eye);
+        std::array<double, 3> expected{};
+        for (int c = 0; c < 3; ++c)
+            expected[c] = outdoor ? day[c] / 255.0 : EncodeSrgb(DecodeSrgb(day[c] / 255.0) * DecodeSrgb(1.0 - 110.0 / 255.0));
+        Require(day[1] > 60, "The matte PBR surface is too dark to measure" + Describe(day));
+        RequireNear(night, expected, outdoor ? "The classic night offset darkened an outdoor PBR surface" :
+            "Night did not darken an indoor PBR world surface like a classic stage");
+    }
+    scene.environment = {};
     scene.darkness = 0;
-    scene.Frame(matte, eye);
-    const auto day = scene.Frame(matte, eye);
-    scene.darkness = -110;
-    const auto night = scene.Frame(matte, eye);
-    std::array<double, 3> expected{};
-    for (int c = 0; c < 3; ++c)
-        expected[c] = EncodeSrgb(DecodeSrgb(day[c] / 255.0) * DecodeSrgb(1.0 - 110.0 / 255.0));
-    Require(day[1] > 60, "The matte PBR surface is too dark to measure" + Describe(day));
-    RequireNear(night, expected, "Night did not darken a PBR world surface like a classic stage");
-    scene.darkness = 0;
-    std::printf("PBR world surfaces take the night offset in display terms\n");
+    std::printf("PBR world surfaces take the night offset indoors and gameplay tints outdoors\n");
 }
 
 // Developer buffer views of a white matte PBR wall facing +X with roughness 0.6.
@@ -848,7 +895,8 @@ void CheckRayTracedReflections(ModernRenderSystem &renderer, Scene &scene)
 }
 
 // Outdoors the ambient comes from the sky above and from the ground below,
-// which reflects sky and sun by its albedo. Distance fog takes the colour of
+// which reflects sky and sun by its albedo, and lights the baked albedo in
+// linear light. Distance fog takes the colour of
 // the sky behind the surface (the backdrop probe in the horizon band) and the
 // sun's forward scattering; without outdoor light, the classic fog colour.
 void CheckSkyAmbientAndFog(ModernRenderSystem &renderer, Scene &scene)
@@ -856,7 +904,7 @@ void CheckSkyAmbientAndFog(ModernRenderSystem &renderer, Scene &scene)
     constexpr double albedo[3] = {0.8, 0.6, 0.4};
     const auto expect = [&](double scale) {
         std::array<double, 3> result{};
-        for (int c = 0; c < 3; ++c) result[c] = EncodeSrgb(DecodeSrgb(EncodeSrgb(albedo[c]) * std::min(scale, 1.0)));
+        for (int c = 0; c < 3; ++c) result[c] = EncodeSrgb(std::min(albedo[c] * scale, 1.0));
         return result;
     };
     const auto shade = [&](const smLib3d::Vec3 &normal, const float eye[3]) {
@@ -956,6 +1004,7 @@ void CheckFoliage(ModernRenderSystem &renderer, Scene &scene)
     // An authored lamp (with incidence) behind the leaf lights it like one in
     // front of it, and does not light the back of an opaque panel.
     for (int c = 0; c < 3; ++c) scene.environment.sunlight[c] = 0.0f;
+    scene.environment.lampRadiance = 0.1f;
     const auto lampAt = [&](Model &surface, float z) {
         scene.lights = {};
         scene.lights.lights[scene.lights.count++] = {{0, 0, z, 120}, {200, 200, 200, 0}, true};
@@ -965,6 +1014,7 @@ void CheckFoliage(ModernRenderSystem &renderer, Scene &scene)
         return pixel;
     };
     const auto lampBehind = lampAt(leaf, 40), lampFront = lampAt(leaf, -40), solidBehind = lampAt(solid, 40);
+    scene.environment.lampRadiance = 0.0f;
     std::printf("Foliage lamp: leaf behind%s, leaf in front%s, opaque behind%s\n", Describe(lampBehind).c_str(),
         Describe(lampFront).c_str(), Describe(solidBehind).c_str());
     for (int c = 0; c < 3; ++c)

@@ -183,9 +183,9 @@ bool StageLightField::Sample(float x, float y, float z, float *light, float *hei
     return found;
 }
 
-bool StageLightField::AmbientShare(const float position[3], float *share) const
+bool StageLightField::FloorLight(const float position[3], float *light) const
 {
-    if(!position || !share || referenceLevel_ <= 0.0f)
+    if(!position || !light)
         return false;
     constexpr float kOffsets[5][2] = {{0.0f, 0.0f}, {kStageFloorSpread, 0.0f}, {-kStageFloorSpread, 0.0f},
         {0.0f, kStageFloorSpread}, {0.0f, -kStageFloorSpread}};
@@ -202,7 +202,16 @@ bool StageLightField::AmbientShare(const float position[3], float *share) const
     }
     if(!taps)
         return false;
-    *share = std::clamp(sum / static_cast<float>(taps) / referenceLevel_, kStageFloorMinimumShare, 1.0f);
+    *light = sum / static_cast<float>(taps);
+    return true;
+}
+
+bool StageLightField::AmbientShare(const float position[3], float *share) const
+{
+    float light = 0.0f;
+    if(!share || referenceLevel_ <= 0.0f || !FloorLight(position, &light))
+        return false;
+    *share = std::clamp(light / referenceLevel_, kStageFloorMinimumShare, 1.0f);
     return true;
 }
 }

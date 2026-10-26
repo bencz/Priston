@@ -8,6 +8,7 @@
 
 #include "render/shared/ColorGrading.h"
 #include "presentation/PresentationSettings.h"
+#include "presentation/environment/PhotometricDaylight.h"
 
 namespace Priston::Render
 {
@@ -49,20 +50,13 @@ struct HdrCompositionSettings
     float bloomThreshold = 1.0f;
     float bloomKnee = 0.0f;
     float bloomIntensity = 0.6f;
-    // Eye adaptation compensates sudden changes of the mean log luminance: a
-    // short average follows the scene, a long one the time of day, and the
-    // exposure factor exp(long - short) is limited to [minimum, maximum]. A
-    // steady scene, day or night, keeps factor one.
-    bool eyeAdaptation = false;
-    float adaptationMinimum = 0.8f;
-    float adaptationMaximum = 1.25f;
-    float adaptationShortSeconds = 0.5f;
-    float adaptationLongSeconds = 20.0f;
-    // The scene level is the mean log luminance between these percentiles of
-    // its histogram: the darkest corners and the sun or specular highlights do
-    // not move the exposure.
-    float adaptationLowPercentile = 0.10f;
-    float adaptationHighPercentile = 0.95f;
+    // Automatic exposure of an outdoor world view (AdvanceAutoExposure): the
+    // scene arrives exposed for the light model's incident reading
+    // (incidentEv100, sceneExposure scene light per cd/m^2) and the
+    // composition meters its own image against it.
+    bool autoExposure = false;
+    float incidentEv100 = 0.0f;
+    float sceneExposure = 0.0f;
     // Mesopic vision: absolute luminance in cd/m^2 of one unit of scene light
     // (1.2 * 2^EV100, the photometric exposure); zero disables it.
     float mesopicLuminance = 0.0f;
@@ -146,7 +140,6 @@ inline HdrCompositionSettings PhysicallyBasedHdrComposition()
     HdrCompositionSettings settings;
     settings.neutralToe = true;
     settings.bloomKnee = 0.2f;
-    settings.eyeAdaptation = true;
     return settings;
 }
 
@@ -164,29 +157,76 @@ inline void PopulateOutputParameters(const HdrCompositionSettings &settings, int
     output[3] = mode == 3 && scatter ? settings.lensScatter / settings.bloomIntensity : 0.0f;
 }
 
-// Share of the way an average of time constant seconds moves toward the current
-// value over one frame; one resets it.
-inline float AdaptationBlend(float frameSeconds, float timeConstant)
+// Automatic exposure (Etervale's PristonAutoExposure and PostExposure.fx). The
+// image is metered by its centre-weighted log luminance between
+// kMeterLowPercentile and kMeterHighPercentile of its histogram (the darkest
+// corners and the lamps and sky highlights do not drive it), a reflected
+// reading with calibration K = kReflectedCalibration. The target blends it
+// with the light model's incident reading by IncidentMeterWeight; the adapted
+// EV100 moves toward the target, toward more light in kAdaptBrighterSeconds
+// and toward less in kAdaptDarkerSeconds, while the incident reading's own
+// change (a dusk falling several stops a minute) applies at once. The
+// composition scales the scene by the exposure change and the compensation of
+// the adapted reading against the incident one.
+inline constexpr float kMeterLowPercentile = 0.45f;
+inline constexpr float kMeterHighPercentile = 0.95f;
+// Standard deviation of the centre weight in units of the image height.
+inline constexpr float kMeterCentreSigma = 0.35f;
+inline constexpr float kReflectedCalibration = 12.5f;
+inline constexpr float kAdaptBrighterSeconds = 0.6f;
+inline constexpr float kAdaptDarkerSeconds = 2.2f;
+// The incident reading's share of the target by day; below EV100 4 the image
+// alone meters the night.
+inline constexpr float kDayIncidentWeight = 0.6f;
+
+inline float IncidentMeterWeight(float incidentEv100)
 {
-    if(!(timeConstant > 0.0f)) return 1.0f;
-    return 1.0f - std::exp(-std::clamp(frameSeconds, 0.0f, 1.0f) / timeConstant);
+    return kDayIncidentWeight * std::clamp((incidentEv100 - 4.0f) / 4.0f, 0.0f, 1.0f);
 }
 
-// CPU mirror of AdaptationExposure in the filter shaders.
-inline float EyeAdaptationExposure(float shortLog, float longLog, const HdrCompositionSettings &settings)
+struct AutoExposureState
 {
-    if(!settings.eyeAdaptation) return 1.0f;
-    return std::clamp(std::exp(longLog - shortLog), settings.adaptationMinimum, settings.adaptationMaximum);
+    float ev100 = 0.0f;
+    // The incident reading of the frame that produced ev100.
+    float incidentEv100 = 0.0f;
+    // Scale of the composed scene.
+    float multiplier = 1.0f;
+    bool valid = false;
+};
+
+// CPU mirror of filter pass 9. meanLog: the metered natural-log luminance of
+// the scene (TrimmedMeanLog); an invalid previous state adopts the target.
+inline AutoExposureState AdvanceAutoExposure(const AutoExposureState &previous, float meanLog,
+    const HdrCompositionSettings &settings, float seconds)
+{
+    using namespace Presentation::Photometry;
+    const float incident = settings.incidentEv100;
+    const float reflected = meanLog / std::log(2.0f) - std::log2(std::max(settings.sceneExposure, 1e-20f)) +
+        std::log2(100.0f / kReflectedCalibration);
+    const float weight = IncidentMeterWeight(incident);
+    const float target = std::clamp(reflected + (incident - reflected) * weight, kMinimumEv100, kMaximumEv100);
+    const float prior = previous.valid ? previous.ev100 + (incident - previous.incidentEv100) : target;
+    const float tau = target > prior ? kAdaptBrighterSeconds : kAdaptDarkerSeconds;
+    const float share = previous.valid ? 1.0f - std::exp(-std::clamp(seconds, 0.0f, 0.5f) / tau) : 1.0f;
+    AutoExposureState state;
+    state.ev100 = prior + (target - prior) * share;
+    state.incidentEv100 = incident;
+    state.multiplier = std::exp2(CompensationStops(state.ev100) - CompensationStops(incident) + incident - state.ev100);
+    state.valid = true;
+    return state;
 }
 
-// Eye adaptation's luminance chain: log luminance of the scene (filter pass 7),
-// its 4x4 average (pass 8), a histogram of that level (pass 10, one texel per
-// bin) and the percentile-trimmed mean (pass 11).
+// The metering chain: centre-weighted log luminance of the scene (filter pass
+// 7, red the weighted log, green the weight), its 4x4 average (pass 8), the
+// weighted histogram of each of its rows (pass 10, one texel per bin and row),
+// the histogram of the level (pass 13, the rows summed), its trimmed mean
+// (pass 11) and the adaptation (pass 9).
 struct AdaptationLevel
 {
     int width, height, pass;
 };
-inline constexpr AdaptationLevel kAdaptationLevelChain[] = {{256, 256, 7}, {64, 64, 8}, {64, 1, 10}, {1, 1, 11}};
+inline constexpr AdaptationLevel kAdaptationLevelChain[] = {{256, 256, 7}, {64, 64, 8}, {64, 64, 10}, {64, 1, 13},
+    {1, 1, 11}};
 inline constexpr int kAdaptationHistogramBins = 64;
 // Natural-log luminance range of the histogram's bins.
 inline constexpr float kAdaptationHistogramMinLog = -8.0f;
@@ -199,42 +239,27 @@ inline int AdaptationHistogramBin(float logLuminance)
         kAdaptationHistogramBins - 1);
 }
 
-// CPU mirror of filter passes 10 and 11: the bins holding the low and high
-// percentiles of the samples bound the kept range; the level is the exact
-// mean of the samples in those bins.
-inline float TrimmedMeanLog(const float *samples, int count, float low, float high)
+// CPU mirror of filter passes 10 and 11: the weighted histogram of the
+// samples; the mean of its bin centres over the weight between the low and
+// high percentiles.
+inline float TrimmedMeanLog(const float *samples, const float *weights, int count, float low, float high)
 {
     float bins[kAdaptationHistogramBins] = {};
-    for(int i = 0; i < count; ++i) bins[AdaptationHistogramBin(samples[i])] += 1.0f;
-    const float first = low * static_cast<float>(count), last = high * static_cast<float>(count);
-    int lowBin = kAdaptationHistogramBins - 1, highBin = kAdaptationHistogramBins - 1;
-    float cumulative = 0.0f;
-    for(int bin = kAdaptationHistogramBins - 1; bin >= 0; --bin)
-    {
-        if(cumulative + bins[bin] > 0.0f && static_cast<float>(count) - cumulative - bins[bin] < first + 0.5f)
-            lowBin = std::min(lowBin, bin);
-        cumulative += bins[bin];
-    }
-    cumulative = 0.0f;
-    for(int bin = 0; bin < kAdaptationHistogramBins; ++bin)
-    {
-        cumulative += bins[bin];
-        if(cumulative >= last)
-        {
-            highBin = bin;
-            break;
-        }
-    }
-    lowBin = std::min(lowBin, highBin);
-    float sum = 0.0f, kept = 0.0f;
+    float total = 0.0f;
     for(int i = 0; i < count; ++i)
     {
-        const int bin = AdaptationHistogramBin(samples[i]);
-        if(bin >= lowBin && bin <= highBin)
-        {
-            sum += samples[i];
-            kept += 1.0f;
-        }
+        bins[AdaptationHistogramBin(samples[i])] += weights[i];
+        total += weights[i];
+    }
+    const float first = low * total, last = high * total;
+    const float width = (kAdaptationHistogramMaxLog - kAdaptationHistogramMinLog) / kAdaptationHistogramBins;
+    float cumulative = 0.0f, sum = 0.0f, kept = 0.0f;
+    for(int bin = 0; bin < kAdaptationHistogramBins; ++bin)
+    {
+        const float take = std::clamp(cumulative + bins[bin], first, last) - std::clamp(cumulative, first, last);
+        sum += take * (kAdaptationHistogramMinLog + (bin + 0.5f) * width);
+        kept += take;
+        cumulative += bins[bin];
     }
     return kept > 0.0f ? sum / kept : 0.0f;
 }

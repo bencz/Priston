@@ -55,7 +55,9 @@ bool BuildVolumetricConstants(const float viewProjection[16], const float camera
 // Chooses up to kMaxVolumetricLamps authored map lamps (the player's fill
 // light and effect lights have no visible emitter) whose range meets the view,
 // the strongest and nearest first, and writes them to the constants. Returns
-// their number.
+// their number. lampRadiance: a photometric frame's radiance per classic lamp
+// level^1.4 at kLampReferenceDistance (EnvironmentLightingFrame), zero for the
+// classic display-referred levels.
 unsigned int SelectVolumetricLamps(const FramePointLights &candidates, const float viewProjection[16],
-    const float camera[3], VolumetricShaderConstants *constants);
+    const float camera[3], float lampRadiance, VolumetricShaderConstants *constants);
 } // namespace Priston::Render

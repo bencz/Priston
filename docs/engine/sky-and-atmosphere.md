@@ -153,8 +153,8 @@ rainy (2) between them; the rest is clear (0). Ice, Sod and dungeon fields
 never rain, and `RainMode=off` in `ptReg.rgx` turns the weather off.
 `EnvironmentWeatherBlend` (`EnvironmentLighting.h`) eases the cloud and rain
 blends toward the mode over about two seconds; the same blends dim the sun
-(`WeatherTransmission`), start the rain's particles and sound, and gather the
-clouds.
+(the weather transmission of `ResolvePhotometricDaylight`), start the rain's
+particles and sound, and gather the clouds.
 
 Coverage (`CloudCoverage`): a share of the visible sky. Fair weather covers the
 block's `Clouds:` share, else `kFairWeatherCloudCover` (a quarter of the sky);
@@ -214,7 +214,7 @@ it once per fragment, fading to none at the map's edges, and multiplies the
 directional shadow of outdoor surfaces, so it dims every receiver of the sun or
 moon, classic and physically based. Its strength is one minus the weather's
 cloud blend: the overcast weather already dims the direct light evenly
-(`WeatherTransmission`), so the clouds' shadow fades as it gathers instead of
+(the daylight model's weather transmission), so the clouds' shadow fades as it gathers instead of
 dimming it twice. (Evaluating the density per fragment instead cost 0.6 ms of
 world time.)
 
@@ -260,11 +260,13 @@ spread it into glare, bounded so it does not swamp the classic colour domain.
 The output is linear light for the scene and the probe; alpha is the dome's
 vertex and texture alpha, so fades and cut-outs stay.
 
-Coherence: the sun's light on surfaces takes the same transmittance's hue
-(`SunHue` in `DaylightModel.h`, relative to the zenith), so the disc in the sky
-and the light on the ground have one colour. The environment probe captures
-the atmosphere like any backdrop, so physically based ambient, reflections and
-the distance fog toward the sky behind a surface follow it.
+Coherence: the sky stays display-referred, as Etervale's painted domes are:
+its scale does not follow the photometric exposure of the world (see
+[outdoor light](lighting-and-shadows.md#outdoor-time-of-day-and-weather-lighting)),
+whose sun takes the daylight model's hue, Etervale's colour keys reddened by
+the air mass, and so reddens toward the horizon with the disc. The environment
+probe captures the atmosphere like any backdrop, so physically based ambient,
+reflections and the distance fog toward the sky behind a surface follow it.
 
 ## Cost and tests
 

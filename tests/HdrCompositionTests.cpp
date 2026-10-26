@@ -43,7 +43,7 @@ void TestSrgbTransfer()
 void TestClassicPresentation()
 {
     const HdrCompositionSettings classic;
-    Require(!classic.neutralToe && !classic.eyeAdaptation, "The classic preset enabled the toe or adaptation");
+    Require(!classic.neutralToe && !classic.autoExposure, "The classic preset enabled the toe or adaptation");
     for(int byte = 0; byte <= 255; ++byte)
     {
         const float display = static_cast<float>(byte) / 255.0f;
@@ -65,7 +65,7 @@ void TestClassicPresentation()
 void TestNeutralOperator()
 {
     const auto pbr = PhysicallyBasedHdrComposition();
-    Require(pbr.neutralToe && pbr.eyeAdaptation, "The physically based preset lacks the toe or adaptation");
+    Require(pbr.neutralToe && !pbr.autoExposure, "The physically based preset lacks the toe");
     float previous = -1.0f;
     for(float value = 0.0f; value <= 64.0f; value += 0.01f)
     {
@@ -196,31 +196,65 @@ void TestBuiltInColorGrade()
     Require(plain[1] == 64 && graded[1] < plain[1], "The readback ignores whether the composition grades");
 }
 
-void TestEyeAdaptation()
+void TestAutoExposure()
 {
-    HdrCompositionSettings classic;
-    Require(EyeAdaptationExposure(0.0f, 5.0f, classic) == 1.0f, "The classic presentation adapted its exposure");
-    const auto adaptive = PhysicallyBasedHdrComposition();
-    Require(EyeAdaptationExposure(-1.0f, -1.0f, adaptive) == 1.0f, "A steady scene changed the adapted exposure");
-    Require(EyeAdaptationExposure(0.0f, -3.0f, adaptive) == adaptive.adaptationMinimum &&
-        EyeAdaptationExposure(-3.0f, 0.0f, adaptive) == adaptive.adaptationMaximum, "Adaptation left its limits");
-    Require(std::abs(AdaptationBlend(0.5f, 0.5f) - (1.0f - std::exp(-1.0f))) < 1e-6f &&
-        AdaptationBlend(0.0f, 0.5f) == 0.0f && AdaptationBlend(0.1f, 0.0f) == 1.0f,
-        "Adaptation blend does not follow its time constant");
+    // The incident reading weighs 0.6 by day and nothing below EV100 4.
+    Require(IncidentMeterWeight(16.0f) == kDayIncidentWeight && IncidentMeterWeight(2.0f) == 0.0f &&
+        std::abs(IncidentMeterWeight(6.0f) - 0.5f * kDayIncidentWeight) < 1e-6f, "The incident weight is wrong");
+    HdrCompositionSettings settings;
+    settings.autoExposure = true;
+    settings.sceneExposure = 0.25f;
+    settings.incidentEv100 = 10.0f;
+    // The natural-log luminance whose reflected reading is the incident one.
+    const auto meteredAt = [&](float ev100) {
+        return (ev100 - std::log2(100.0f / kReflectedCalibration) + std::log2(settings.sceneExposure)) * std::log(2.0f);
+    };
+    const auto first = AdvanceAutoExposure({}, meteredAt(10.0f), settings, 0.0f);
+    Require(first.valid && std::abs(first.ev100 - 10.0f) < 1e-4f && std::abs(first.multiplier - 1.0f) < 1e-4f,
+        "An image metered at the incident reading changed the exposure");
+    // A dusk falling a stop moves the exposure at once.
+    settings.incidentEv100 = 9.0f;
+    const auto fallen = AdvanceAutoExposure(first, meteredAt(9.0f), settings, 1.0f / 60.0f);
+    Require(std::abs(fallen.ev100 - 9.0f) < 1e-4f && std::abs(fallen.multiplier - 1.0f) < 1e-4f,
+        "The light model's own change was adapted slowly");
+    // At night the image alone meters: two stops of lamp light darken it.
+    settings.incidentEv100 = 1.0f;
+    const auto night = AdvanceAutoExposure({}, meteredAt(3.0f), settings, 0.0f);
+    Require(std::abs(night.ev100 - 3.0f) < 1e-4f && std::abs(std::log2(night.multiplier) -
+        (Priston::Presentation::Photometry::CompensationStops(3.0f) -
+        Priston::Presentation::Photometry::CompensationStops(1.0f) - 2.0f)) < 1e-4f,
+        "The night is not metered by its image");
+    // Toward more light with kAdaptBrighterSeconds, toward less slower.
+    const auto brighter = AdvanceAutoExposure(night, meteredAt(5.0f), settings, 0.3f);
+    const auto darker = AdvanceAutoExposure(night, meteredAt(1.0f), settings, 0.3f);
+    Require(std::abs(brighter.ev100 - (3.0f + 2.0f * (1.0f - std::exp(-0.3f / kAdaptBrighterSeconds)))) < 1e-4f &&
+        std::abs(darker.ev100 - (3.0f - 2.0f * (1.0f - std::exp(-0.3f / kAdaptDarkerSeconds)))) < 1e-4f,
+        "Adaptation does not follow its time constants");
+    // By day the incident reading holds 0.6 of the target.
+    settings.incidentEv100 = 14.0f;
+    const auto day = AdvanceAutoExposure({}, meteredAt(16.0f), settings, 0.0f);
+    Require(std::abs(day.ev100 - (16.0f - 2.0f * kDayIncidentWeight)) < 1e-4f, "The day ignores the light model");
 
-    // A uniform scene keeps its exact level (no bin quantization); 4% sun or
-    // specular highlights do not move it, while the plain mean would.
-    std::vector<float> samples(1000, -0.37f);
-    Require(std::abs(TrimmedMeanLog(samples.data(), 1000, adaptive.adaptationLowPercentile,
-        adaptive.adaptationHighPercentile) + 0.37f) < 1e-5f, "A uniform scene was quantized to its bin");
+    // The trimmed mean of bin centres: 4% highlights do not move a uniform
+    // scene; weighted samples count by their weight.
+    const float width = (kAdaptationHistogramMaxLog - kAdaptationHistogramMinLog) / kAdaptationHistogramBins;
+    const float centre = kAdaptationHistogramMinLog + (AdaptationHistogramBin(-0.37f) + 0.5f) * width;
+    std::vector<float> samples(1000, -0.37f), weights(1000, 1.0f);
+    Require(std::abs(TrimmedMeanLog(samples.data(), weights.data(), 1000, kMeterLowPercentile, kMeterHighPercentile) -
+        centre) < 1e-5f, "A uniform scene does not meter its bin");
     for(int i = 0; i < 40; ++i) samples[static_cast<std::size_t>(i)] = 3.5f;
-    Require(std::abs(TrimmedMeanLog(samples.data(), 1000, adaptive.adaptationLowPercentile,
-        adaptive.adaptationHighPercentile) + 0.37f) < 1e-5f, "Highlights moved the adapted level");
-    Require(std::abs(TrimmedMeanLog(samples.data(), 1000, 0.0f, 1.0f) + 0.37f) > 0.1f,
+    Require(std::abs(TrimmedMeanLog(samples.data(), weights.data(), 1000, kMeterLowPercentile, kMeterHighPercentile) -
+        centre) < 1e-5f, "Highlights moved the metered level");
+    Require(std::abs(TrimmedMeanLog(samples.data(), weights.data(), 1000, 0.0f, 1.0f) - centre) > 0.1f,
         "The untrimmed mean ignored the highlights");
+    std::fill(weights.begin(), weights.begin() + 40, 30.0f);
+    Require(TrimmedMeanLog(samples.data(), weights.data(), 1000, kMeterLowPercentile, kMeterHighPercentile) > 1.0f,
+        "A heavily weighted centre did not drive the metering");
     Require(AdaptationHistogramBin(-100.0f) == 0 && AdaptationHistogramBin(100.0f) == kAdaptationHistogramBins - 1,
         "Out-of-range luminance left the histogram");
-    Require(kAdaptationLevelChain[2].width == kAdaptationHistogramBins && kAdaptationLevelChain[3].width == 1,
+    constexpr auto levels = sizeof(kAdaptationLevelChain) / sizeof(kAdaptationLevelChain[0]);
+    Require(kAdaptationLevelChain[levels - 2].width == kAdaptationHistogramBins &&
+        kAdaptationLevelChain[levels - 2].height == 1 && kAdaptationLevelChain[levels - 1].width == 1,
         "The adaptation chain does not end in the histogram and its mean");
 }
 
@@ -339,7 +373,7 @@ int main()
         TestReadback();
         TestColorGrading();
         TestBuiltInColorGrade();
-        TestEyeAdaptation();
+        TestAutoExposure();
         TestBloomChain();
         TestAgx();
         TestOutputParameters();

@@ -28,51 +28,6 @@ vec4 LocalReflection(vec3 position, vec3 r, float roughness)
     return vec4(local.rgb / max(local.a, 1e-4), saturate(local.a) * weight);
 }
 
-// Ratio of the local probe's irradiance along n to the sky's it replaces (the
-// backdrop's, or the uniform ambient's without one), in linear light; a: the
-// probe's coverage.
-vec4 LocalAmbientRatio(vec3 position, vec3 n)
-{
-    vec4 local = LocalReflection(position, n, 1.0);
-    if(local.a <= 0.0)
-        return vec4(1.0, 1.0, 1.0, 0.0);
-    vec3 sky = SkyAmbient(n);
-    if(uEnvironmentProbe.x > 0.5)
-    {
-        vec4 irradiance = textureLod(uEnvironmentIrradiance, n, 0.0);
-        sky = dot(uEnvironmentAmbient.rgb, vec3(0.2126, 0.7152, 0.0722)) / max(irradiance.a, 0.02) * irradiance.rgb;
-    }
-    return vec4(local.rgb / max(sky, vec3(1e-3)), local.a);
-}
-// Ambient multiplier of a classic character whose light the sun computes (the
-// display-referred SkyAmbient): inside the local probe's box, the part
-// of the sky that nearby geometry hides takes the light that geometry reflects
-// (one bounce). The classic world reflects far less than the sky its uniform
-// ambient stands for, so the surroundings are compared with themselves: the
-// ratio along the normal is divided by its coverage-weighted mean luminance
-// over the six axes. Indirect light then gives the ambient direction and
-// colour (sides facing a lit red wall redder and brighter than those facing a
-// dark one) while the character keeps the classic level its light was authored
-// for. Directions toward open sky keep the sky ambient exactly.
-vec3 ClassicLocalAmbient(vec3 position, vec3 n)
-{
-    vec4 here = LocalAmbientRatio(position, n);
-    if(here.a <= 0.0)
-        return SkyAmbient(n);
-    const vec3 kAxes[6] = vec3[6](vec3(1, 0, 0), vec3(-1, 0, 0), vec3(0, 1, 0), vec3(0, -1, 0), vec3(0, 0, 1),
-        vec3(0, 0, -1));
-    float weighted = 0.0, coverage = 0.0;
-    for(int axis = 0; axis < 6; ++axis)
-    {
-        vec4 around = LocalAmbientRatio(position, kAxes[axis]);
-        weighted += around.a * dot(around.rgb, vec3(0.2126, 0.7152, 0.0722));
-        coverage += around.a;
-    }
-    float mean = coverage > 0.0 ? weighted / coverage : dot(here.rgb, vec3(0.2126, 0.7152, 0.0722));
-    vec3 ratio = clamp(here.rgb / max(mean, 1e-3), 0.0, 2.0);
-    return SkyAmbient(n) * mix(vec3(1.0), pow(ratio, vec3(1.0 / 2.2)), here.a);
-}
-
 // Metallic/roughness materials operate in linear light. Their result is
 // expressed in display terms like classic draws (fog and authored light are
 // display-referred) and converted by SceneOutput with every other draw.
@@ -111,19 +66,17 @@ vec3 PbrGrazingReflectance(vec3 f0, float roughness)
 {
     return max(vec3(1.0 - roughness), f0);
 }
-// Distance fog toward the sky behind the surface (display terms). Outdoors with
-// a backdrop probe: the probe along the view ray, its elevation halved into the
-// horizon band where the domes paint their haze, so that a tall distant
-// structure takes the sky close behind its base; plus the forward scattering
-// of the sun or moon (Schlick's Henyey-Greenstein phase, g = 0.7). Elsewhere,
-// and for masks without outdoor light, the classic fog colour.
+// Distance fog toward the sky behind the surface. Outdoors with a backdrop
+// probe: the probe along the view ray, its elevation halved into the horizon
+// band where the domes paint their haze, so that a tall distant structure
+// takes the sky close behind its base; plus the forward scattering of the sun
+// or moon (Schlick's Henyey-Greenstein phase, g = 0.7). Elsewhere, and for
+// masks without outdoor light, the classic fog colour. Linear light.
 const float kFogInScatter = 0.2;
-vec3 ApplySceneFog(vec3 display)
+vec3 SceneFogRadiance()
 {
-    if(vFogAmount <= 0.0)
-        return display;
     if(uEnvironmentAmbient.w < 0.5 || uEnvironmentProbe.x < 0.5)
-        return mix(display, uFogColor.rgb, vFogAmount);
+        return SrgbToLinear(uFogColor.rgb);
     vec3 view = PbrUnit(ReceiverOrigin() + vShadowReceiverPosition - uCameraPosition.xyz);
     float horizontal = length(view.xz);
     vec3 direction = horizontal > 1e-4 ?
@@ -132,7 +85,21 @@ vec3 ApplySceneFog(vec3 display)
     const float k = 1.55 * 0.7 - 0.55 * 0.7 * 0.7 * 0.7;
     float denominator = 1.0 - k * dot(view, PbrUnit(uEnvironmentToSun.xyz));
     float phase = (1.0 - k * k) / (4.0 * 3.14159265359 * denominator * denominator);
-    return mix(display, LinearToSrgb(sky + uEnvironmentSunlight.rgb * (kFogInScatter * phase)), vFogAmount);
+    return sky + uEnvironmentSunlight.rgb * (kFogInScatter * phase);
+}
+// Classic draws blend toward the fog in display terms; photometric receivers
+// (ApplySceneFogLinear) in light.
+vec3 ApplySceneFog(vec3 display)
+{
+    if(vFogAmount <= 0.0)
+        return display;
+    if(uEnvironmentAmbient.w < 0.5 || uEnvironmentProbe.x < 0.5)
+        return mix(display, uFogColor.rgb, vFogAmount);
+    return mix(display, LinearToSrgb(SceneFogRadiance()), vFogAmount);
+}
+vec3 ApplySceneFogLinear(vec3 radiance)
+{
+    return vFogAmount <= 0.0 ? radiance : mix(radiance, SceneFogRadiance(), vFogAmount);
 }
 // Directional albedo (scale, bias) of the GGX/Smith/Schlick specular lobe:
 // Karis's analytic fit of the split-sum table.
@@ -520,31 +487,36 @@ vec4 ShadePbr()
     if(PbrCoreStage(7))
         lightmap = textureGrad(uTexture[7], STAGE_UV(7), dFdx(STAGE_UV_CENTER(7)), ScreenDdy(STAGE_UV_CENTER(7))).rgb;
     if(uMaterialParameters.x > 1.5) authoredLight *= lightmap;
+    // A photometric receiver keeps only the gameplay tints of the adjustment.
+    vec3 adjustment = PhotometricReceiver() ? uColorAdjustment.rgb - uEnvironmentColorBase.rgb : uColorAdjustment.rgb;
     if(worldSurface)
-        base.rgb = albedo.rgb * PbrDecode(PbrEncode(authoredLight) + uColorAdjustment.rgb / 255.0);
+        base.rgb = albedo.rgb * PbrDecode(PbrEncode(authoredLight) + adjustment / 255.0);
     bool masked = uMaterialAlpha.x > 1.5 && uMaterialAlpha.x < 2.5;
     vec3 normal = PbrNormal(dx, dy, parallax);
     vec3 color = base.rgb;
-    // Unlit world content carries authored light in its vertex color. As on a
-    // classic stage, that light is display-referred: the night offset subtracts
-    // from it, the outdoor environment scales it and lamps add to it.
+    // Unlit world content carries authored light in its vertex color. Indoors,
+    // as on a classic stage, that light is display-referred: the night offset
+    // subtracts from it and lamps add to it.
     bool bakedWorld = uMaterialParameters.x > 1.5 && worldSurface;
     vec3 bakedLight = vec3(0.0);
-    if(bakedWorld)
+    if(bakedWorld && PhotometricReceiver())
     {
-        bakedLight = PbrEncode(authoredLight) * 255.0 + uColorAdjustment.rgb;
-        float ambientOcclusion = DisplayOcclusion(gSceneOcclusion.x);
-        if(uEnvironmentAmbient.w > 0.5)
-        {
-            float sunlight = (ThinSheet() ? ThinSheetSunlight(normal, ReceiverOrigin() + vShadowReceiverPosition) :
-                saturate(dot(normal, PbrUnit(uEnvironmentToSun.xyz)))) *
-                EvaluateDirectionalShadowCore(masked && base.a < uMaterialAlpha.y, false);
-            bakedLight *= SkyAmbient(normal) * ambientOcclusion + uEnvironmentSunlight.rgb * sunlight;
-        }
-        else
-            bakedLight *= ambientOcclusion;
-        bakedLight += (uPointLightParameters.y > 0.5 ?
-            EvaluateShadowedPointLights(vShadowReceiverPosition, normal) : vDiffuse).rgb;
+        // Outdoors the baked light is the art's tint in linear light; the sky
+        // and the ground (SkyAmbient: the baked light already holds the
+        // surroundings' occlusion and bounce), the sun and the lamps light the
+        // tinted albedo.
+        float sunlight = (ThinSheet() ? ThinSheetSunlight(normal, ReceiverOrigin() + vShadowReceiverPosition) :
+            saturate(dot(normal, PbrUnit(uEnvironmentToSun.xyz)))) *
+            EvaluateDirectionalShadowCore(masked && base.a < uMaterialAlpha.y, false);
+        bakedLight = authoredLight * (SkyAmbient(normal) * gSceneOcclusion.x +
+            uEnvironmentSunlight.rgb * sunlight) + adjustment / 255.0 +
+            (uPointLightParameters.y > 0.5 ? EvaluateShadowedPointLights(vShadowReceiverPosition, normal) : vDiffuse).rgb /
+            255.0;
+    }
+    else if(bakedWorld)
+    {
+        bakedLight = (PbrEncode(authoredLight) * 255.0 + adjustment) * DisplayOcclusion(gSceneOcclusion.x) +
+            (uPointLightParameters.y > 0.5 ? EvaluateShadowedPointLights(vShadowReceiverPosition, normal) : vDiffuse).rgb;
     }
     if(uMaterialParameters.x < 1.5)
     {
@@ -621,19 +593,17 @@ vec4 ShadePbr()
             if(!PointLightReaches(offset, positionRange))
                 continue;
             PointLightSample light = LoadPointLight(positionRange, record);
-            float attenuation = PointLightAttenuation(offset, light.positionRange.w, light.shape);
-            if(attenuation > 0.0 && light.slot >= 0 && light.slot < int(uPointShadowParameters.x) &&
-                !AnimatedModelReceiver())
-                attenuation *= PointShadowVisibility(light.slot, offset, geometric);
+            vec3 lampLight = PointLightContribution(light.color, offset, light.positionRange.w, light.shape,
+                light.incidence).rgb / 255.0;
+            if(light.slot >= 0 && light.slot < int(uPointShadowParameters.x) && !AnimatedModelReceiver())
+                lampLight *= PointShadowVisibility(light.slot, offset, geometric);
             vec3 lampNormal = ThinSheet() && dot(normal, -offset) < 0.0 ? -normal : normal;
             color += PbrSphereLight(base.rgb, metallic, roughness, lampNormal, view, -offset, light.shape.y, energy) *
-                light.color.rgb / 255.0 * attenuation * 3.14159265359;
-            layered += PbrLayerLight(normal, coatNormal, view, PbrUnit(-offset)) * light.color.rgb / 255.0 *
-                attenuation * 3.14159265359;
+                lampLight * 3.14159265359;
+            layered += PbrLayerLight(normal, coatNormal, view, PbrUnit(-offset)) * lampLight * 3.14159265359;
             // The irradiance pi * share of the lamp's multiplier, reflected by the Lambertian lobe.
             if(AnimatedModelReceiver())
-                color += base.rgb * (1.0 - metallic) * light.color.rgb / 255.0 * attenuation *
-                    LampGroundBounce(offset, normal);
+                color += base.rgb * (1.0 - metallic) * lampLight * LampGroundBounce(offset, normal);
         }
         color = color * baseShare + layered;
     }
@@ -642,6 +612,8 @@ vec4 ShadePbr()
     if(masked && base.a < uMaterialAlpha.y) discard;
     // OPAQUE and MASK never blend with the destination through source alpha.
     if(uMaterialAlpha.x < 2.5) base.a = 1.0;
+    if(PhotometricReceiver())
+        return vec4(PbrEncode(ApplySceneFogLinear((bakedWorld ? albedo.rgb * bakedLight : color) + emission)), base.a);
     vec3 display = PbrEncode(color + emission);
     if(bakedWorld)
     {

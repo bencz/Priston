@@ -45,27 +45,32 @@ float ScreenEdgeFade(vec2 uv)
 
 #ifdef PRISTON_RAY_QUERY
 // Light leaving a reflected surface the screen does not show, shaded as the
-// stage and native programs shade it with the receiver's environment, night
-// offset and selected lamps (distance only): authored light times sky and sun
-// (one traced shadow ray) for classic surfaces, display-referred and decoded;
-// linear albedo times the same light for native ones, or its authored light
-// for unlit ones.
+// stage and native programs shade it with the receiver's light and selected
+// lamps (distance only). Outdoors: the albedo, a classic one tinted by its
+// authored light in linear terms, times sky, sun (one traced shadow ray) and
+// lamps. Indoors: authored light plus the night offset and lamps,
+// display-referred and decoded for classic surfaces; linear albedo times
+// unit light and lamps for native ones. Unlit ones show their authored light.
 vec3 ShadeRayHit(RaySurface surface)
 {
     if(surface.unlit)
         return surface.albedo * saturate(surface.light / 255.0);
     vec3 n = surface.normal;
-    vec3 toSun = normalize(uEnvironmentToSun.xyz);
-    float sun = 0.0;
-    if(uEnvironmentAmbient.w > 0.5 && dot(n, toSun) > 0.0 &&
-        TraceCasterDistance(surface.position + n * 0.05, toSun, uRayTracing.x, true) < 0.0)
-        sun = dot(n, toSun);
     vec3 lamps = EvaluatePointLights(surface.position, ReceiverOrigin()).rgb / 255.0;
-    vec3 outdoor = uEnvironmentAmbient.w > 0.5 ? SkyAmbient(n) + uEnvironmentSunlight.rgb * sun : vec3(1.0);
+    if(PhotometricReceiver())
+    {
+        vec3 toSun = normalize(uEnvironmentToSun.xyz);
+        float sun = 0.0;
+        if(dot(n, toSun) > 0.0 && TraceCasterDistance(surface.position + n * 0.05, toSun, uRayTracing.x, true) < 0.0)
+            sun = dot(n, toSun);
+        vec3 light = SkyAmbient(n) + uEnvironmentSunlight.rgb * sun + lamps;
+        return (surface.native ? surface.albedo : SrgbToLinear(surface.albedo * saturate(surface.light / 255.0))) *
+            light;
+    }
     if(surface.native)
-        return surface.albedo * (outdoor + lamps);
+        return surface.albedo * (1.0 + lamps);
     vec3 authored = max(surface.light + uColorAdjustment.rgb, vec3(0.0)) / 255.0;
-    return SrgbToLinear(surface.albedo * saturate(authored * outdoor + lamps));
+    return SrgbToLinear(surface.albedo * saturate(authored + lamps));
 }
 #endif
 

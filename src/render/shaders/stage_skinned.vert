@@ -33,7 +33,6 @@ void main()
     SkinDirections(skin, aNormal, aTangent, aJoints, aWeights, skinnedNormal, skinnedTangent);
     WriteWorldOutputs(worldPosition, skinnedNormal, skinnedTangent,
         SkinVertexLight(skin, aLightingVector, aLightingMode, vec4(aLight)));
-    vComputedLight = aLightingMode > 0.5 ? 1.0 : 0.0;
     WriteStageCoordinates(aTexCoord0, aTexCoord1, aTexCoord2, aTexCoord3,
         aTexCoord4, aTexCoord5, aTexCoord6, aTexCoord7);
 }

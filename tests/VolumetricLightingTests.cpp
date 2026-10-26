@@ -153,7 +153,7 @@ void TestLampSelection()
     lights.lights[lights.count] = Lamp(1050.0f, 50.0f, 2500.0f, 300.0f, 255.0f * 400.0f);
     lights.lights[lights.count].photometric = true;
     lights.lights[lights.count++].sourceRadius = 0.25f;
-    Require(SelectVolumetricLamps(lights, viewProjection, camera, &constants) == 4 && constants.lamps[0] == 4.0f,
+    Require(SelectVolumetricLamps(lights, viewProjection, camera, 0.0f, &constants) == 4 && constants.lamps[0] == 4.0f,
         "Effect lights, negative lamps or lamps behind the camera were selected");
     // The lamp around the camera first, then by strength over distance (the
     // photometric bulb is weak at a quarter of its range).
@@ -168,10 +168,10 @@ void TestLampSelection()
     FramePointLights crowd;
     for(unsigned int i = 0; i < 40; ++i)
         crowd.lights[crowd.count++] = Lamp(1000.0f, 50.0f, 2100.0f + 50.0f * i, 100.0f, 255.0f);
-    Require(SelectVolumetricLamps(crowd, viewProjection, camera, &constants) == kMaxVolumetricLamps &&
+    Require(SelectVolumetricLamps(crowd, viewProjection, camera, 0.0f, &constants) == kMaxVolumetricLamps &&
         constants.lampPositionRange[kMaxVolumetricLamps - 1][2] == 2100.0f + 50.0f * (kMaxVolumetricLamps - 1),
         "More lamps than the pass holds, or not the nearest");
-    Require(SelectVolumetricLamps(FramePointLights{}, viewProjection, camera, &constants) == 0 &&
+    Require(SelectVolumetricLamps(FramePointLights{}, viewProjection, camera, 0.0f, &constants) == 0 &&
         constants.lamps[0] == 0.0f && constants.lampColor[0][0] == 0.0f, "Stale lamps survived an empty frame");
 }
 }

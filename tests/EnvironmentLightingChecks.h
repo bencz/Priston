@@ -6,6 +6,7 @@
 #include <vector>
 #include "render/scene/RenderMesh.h"
 #include "render/shared/EnvironmentLighting.h"
+#include "render/shared/HdrComposition.h"
 #include "presentation/environment/EnvironmentLighting.h"
 #include "RenderEvidence.h"
 
@@ -59,7 +60,14 @@ struct EnvironmentSkinnedReceiver
     }
 };
 
-// Identical pixel assertions exercise both production fragment shaders.
+inline int DisplayByte(float linear)
+{
+    return static_cast<int>(std::lround(255.0f * Priston::Render::LinearToSrgb(linear)));
+}
+
+// Identical pixel assertions exercise both production fragment shaders. An
+// outdoor receiver shows its linear light encoded as sRGB: the white albedo
+// times sky, sun at its incidence and lamps.
 template<class Fixture>
 void CheckEnvironmentLighting(Fixture& fixture)
 {
@@ -78,6 +86,8 @@ void CheckEnvironmentLighting(Fixture& fixture)
     fixture.constants.environmentSunlight[1] = 0.2f;
     fixture.constants.environmentSunlight[2] = 0.1f;
     fixture.constants.environmentToSun[2] = -1;
+    // An effect light's radiance per level^1.4.
+    fixture.constants.photometricLight[1] = 1.0f;
     // A ground as bright as the sky: the ambient is the same in every direction.
     fixture.constants.environmentSunlight[3] = 1;
     fixture.SmoothReceiver(true);
@@ -98,8 +108,8 @@ void CheckEnvironmentLighting(Fixture& fixture)
             const auto index = (fixture.height / 2 * fixture.width + x) * 4;
             for(int channel = 0; channel < 3; ++channel)
             {
-                const int expected = static_cast<int>(std::lround(255 * (fixture.constants.environmentAmbient[channel] +
-                    fixture.constants.environmentSunlight[channel] * incidence)));
+                const int expected = DisplayByte(fixture.constants.environmentAmbient[channel] +
+                    fixture.constants.environmentSunlight[channel] * incidence);
                 check(std::abs(int(pixels[index + channel]) - expected) <= 2,
                     skinned ? "skinned normal transform/interpolation failed" :
                     "directional lighting ignored interpolated authored normals");
@@ -115,9 +125,13 @@ void CheckEnvironmentLighting(Fixture& fixture)
     batch.boundsMax[0] = batch.boundsMax[1] = 3;
     batch.boundsMin[2] = batch.boundsMax[2] = 0.5f;
     // Finite, practically uniform light lets both vertex/pixel modes share
-    // an exact expectation. Local RGB/alpha must not be tinted by the sky.
+    // an exact expectation: the effect light's level^1.4 adds to the sky's
+    // light, neither tinted by it nor changing the opacity.
     fixture.frameLights.count = 1;
     fixture.frameLights.lights[0] = {{0, 0, 0.5f, 10000}, {40, 20, 10, 0}};
+    const auto lampLight = [&](int channel) {
+        return std::pow(fixture.frameLights.lights[0].color[channel] / 255.0f, 1.4f);
+    };
     for(float quality : {0.0f, 1.0f})
     {
         fixture.constants.pointLightParameters[1] = quality;
@@ -127,12 +141,9 @@ void CheckEnvironmentLighting(Fixture& fixture)
             quality > 0.5f ? "environment-night-pixel" : "environment-night-vertex");
         const auto center = (fixture.height / 2 * fixture.width + fixture.width / 2) * 4;
         for(int channel = 0; channel < 3; ++channel)
-        {
-            const int expected = static_cast<int>(std::lround(255 * fixture.constants.environmentAmbient[channel] +
-                fixture.frameLights.lights[0].color[channel]));
-            check(std::abs(int(colored[center + channel]) - expected) <= 1,
+            check(std::abs(int(colored[center + channel]) -
+                DisplayByte(fixture.constants.environmentAmbient[channel] + lampLight(channel))) <= 1,
                 "global illumination tinted or suppressed a local light");
-        }
         check(colored[center + 3] == 255, "environment changed opacity");
     }
     fixture.constants.environmentSunlight[0] = 0.4f;
@@ -145,14 +156,11 @@ void CheckEnvironmentLighting(Fixture& fixture)
     SaveRenderEvidence(shadowed, fixture.width, fixture.height, "environment-sun-occlusion");
     const auto left = (fixture.height / 2 * fixture.width + fixture.width / 4) * 4;
     for(int channel = 0; channel < 3; ++channel)
-    {
-        const int expected = static_cast<int>(std::lround(255 * fixture.constants.environmentAmbient[channel] +
-            fixture.frameLights.lights[0].color[channel]));
-        check(std::abs(int(shadowed[left + channel]) - expected) <= 1,
+        check(std::abs(int(shadowed[left + channel]) -
+            DisplayByte(fixture.constants.environmentAmbient[channel] + lampLight(channel))) <= 1,
             "sun occlusion incorrectly darkened sky or local lamps");
-    }
-    // Opacity fades only the occlusion: half opacity lies midway between the
-    // fully shadowed and the unshadowed receiver.
+    // Opacity fades only the occlusion: half opacity lies midway, in light,
+    // between the fully shadowed and the unshadowed receiver.
     fixture.constants.shadowParameters[0] = 0;
     fixture.Draw();
     const auto unshadowed = fixture.Pixels();
@@ -161,7 +169,8 @@ void CheckEnvironmentLighting(Fixture& fixture)
     const auto faded = fixture.Pixels();
     for(int channel = 0; channel < 3; ++channel)
     {
-        const int expected = (int(shadowed[left + channel]) + int(unshadowed[left + channel]) + 1) / 2;
+        const auto light = [](unsigned char byte) { return Priston::Render::SrgbToLinear(byte / 255.0f); };
+        const int expected = DisplayByte(0.5f * (light(shadowed[left + channel]) + light(unshadowed[left + channel])));
         check(unshadowed[left + channel] > shadowed[left + channel] &&
             std::abs(int(faded[left + channel]) - expected) <= 1,
             "shadow opacity did not fade only the directional occlusion");
@@ -170,8 +179,7 @@ void CheckEnvironmentLighting(Fixture& fixture)
     for(bool rain : {false, true})
     for(bool blocked : {false, true})
     {
-        const auto moon = Priston::Presentation::ResolveEnvironmentLighting(0, rain ? 1.0f : 0.0f,
-            rain ? 1.0f : 0.0f, 145);
+        const auto moon = Priston::Presentation::ResolveEnvironmentLighting(0, rain ? 1.0f : 0.0f, rain ? 1.0f : 0.0f);
         Priston::Render::PopulateEnvironmentLighting(moon, fixture.constants);
         // Orient the real night palette toward this fixture's receiver plane.
         // Arc continuity is tested separately in the pure environment contract.
@@ -187,11 +195,11 @@ void CheckEnvironmentLighting(Fixture& fixture)
             std::string("environment-moon-") + (rain ? "rain-" : "clear-") + (blocked ? "shadow" : "lit"));
         for(int c = 0; c < 3; ++c)
         {
-            // Rain leaves moonlight below the perceptible contrast: no occlusion.
-            // The vertical receiver sees half the sky and half the ground, which
-            // reflects the sky by its albedo (the light here is horizontal).
-            const int expected = static_cast<int>(std::lround(255 *
-                (moon.ambient[c] * 0.5f * (1.0f + moon.groundAlbedo) + (blocked && !rain ? 0.0f : moon.sunlight[c]))));
+            // Rain leaves no moonlight: no occlusion. The vertical receiver sees
+            // half the sky and half the ground, which reflects the sky by its
+            // albedo (the light here is horizontal).
+            const int expected = DisplayByte(moon.ambient[c] * 0.5f * (1.0f + moon.groundAlbedo) +
+                (blocked && !rain ? 0.0f : moon.sunlight[c]));
             check(std::abs(int(pixels[left + c]) - expected) <= 1,
                 "night shadow failed to remove only moonlight from the sky budget");
         }

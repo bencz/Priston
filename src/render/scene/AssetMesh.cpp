@@ -354,6 +354,8 @@ void ActorFrameMesh::InitializeAsset(std::shared_ptr<const smLib3d::Model> model
                 batch.descriptor = Describe(*material, textureReads);
             else
                 batch.descriptor.shadingModel = ShadingModel::Unlit;
+            batch.computedLight = material && material->model == smLib3d::MaterialModel::Priston &&
+                mesh.vertexLighting != smLib3d::VertexLighting::Color;
             // Share corners within a material run; differing binding transforms
             // legitimately require different UV vertices across material runs.
             ++generation;
@@ -404,9 +406,7 @@ void ActorFrameMesh::InitializeAsset(std::shared_ptr<const smLib3d::Model> model
                 stamps[sourceIndex] = generation;
                 next.indices_.push_back(output);
                 next.vertices_.push_back(vertex);
-                next.assetVertices_.push_back({meshIndex, sourceIndex,
-                    material && material->model == smLib3d::MaterialModel::Priston &&
-                    mesh.vertexLighting != smLib3d::VertexLighting::Color});
+                next.assetVertices_.push_back({meshIndex, sourceIndex, batch.computedLight});
             }
             next.batches_.push_back(std::move(batch));
         }

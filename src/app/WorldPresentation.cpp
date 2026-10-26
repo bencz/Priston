@@ -236,8 +236,10 @@ void smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 	resolvedLightDirection = authoredLightDirection;
 	// One synchronized sample drives color, sun direction and shadow eligibility.
 	const float environmentMinute = GetInterpolatedGameTimeOfDayMinutes();
-	// Outdoors the photometric exposure follows daylight and weather.
-	float dayEv100 = Priston::Presentation::kDaylightEv100;
+	// Outdoors the photometric daylight sets the exposure; interiors keep the
+	// classic day and night levels.
+	float sceneExposure = Priston::Presentation::PhotometricExposure(
+		Priston::Presentation::PhotometricExposureEv100(DarkLevel, Priston::Presentation::kDaylightEv100));
 	if(lpCurPlayer && lpCurPlayer->OnStageField >= 0 &&
 		lpCurPlayer->OnStageField < 2 && StageField[lpCurPlayer->OnStageField])
 	{
@@ -247,12 +249,14 @@ void smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 		if(outdoor)
 		{
 			environmentLight = Priston::Presentation::ResolveEnvironmentLighting(
-				environmentMinute, weatherBlend.Cloud(), weatherBlend.Rain(), DarkLevel);
+				environmentMinute, weatherBlend.Cloud(), weatherBlend.Rain());
+			const int colorBase[3] = {-DarkLevel + BackColor_R, -DarkLevel + BackColor_G, -DarkLevel + BackColor_B};
+			for(int channel = 0; channel < 3; ++channel)
+				environmentLight.colorBase[channel] = static_cast<float>(colorBase[channel]);
 			environmentLight.haze = 1.0f - std::clamp(StageField[lpCurPlayer->OnStageField]->HazeReduction, 0.0f, 1.0f);
 			environmentLight.sky = environmentLight.sky && PhysicalSkyShown();
 			environmentLight.skyCloudCover = PhysicalSkyCloudCover();
-			dayEv100 = Priston::Presentation::DaylightEv100(
-				environmentMinute, weatherBlend.Cloud(), weatherBlend.Rain());
+			sceneExposure = environmentLight.exposure;
 		}
 		if(outdoor)
 		{
@@ -287,8 +291,7 @@ void smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 	// applies sky/sun multipliers to authored base lighting before local lights.
 	smSetRuntimeRendLightVect(resolvedLightDirection.x,
 		resolvedLightDirection.y, resolvedLightDirection.z);
-	Priston::Presentation::CurrentPhotometricEv100() =
-		Priston::Presentation::PhotometricExposureEv100(DarkLevel, dayEv100);
+	Priston::Presentation::CurrentSceneExposure() = sceneExposure;
 	renderDevice.SetDirectionalShadowFrame(&directionalShadow);
 	renderDevice.SetEnvironmentLightingFrame(&environmentLight);
 	// Local lights have their own shadow budget, independent of the sun/night

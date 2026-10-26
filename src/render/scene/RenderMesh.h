@@ -121,6 +121,9 @@ namespace Render
 		std::shared_ptr<const smLib3d::Model> asset;
 		std::shared_ptr<const std::filesystem::path> assetDirectory;
 		smLib3d::Index assetMaterial = smLib3d::NoIndex;
+		// A classic character's vertex light, computed from the light direction
+		// (smLib3d::VertexLighting::PristonEndpoint/PristonVector), not authored.
+		bool computedLight = false;
 		// Levels 1..lodCount, each coarser than the previous, with non-decreasing error.
 		BatchLod lods[kMaxBatchLodLevels] = {};
 		unsigned int lodCount = 0;
@@ -208,6 +211,19 @@ namespace Render
 		float skyRain = 0.0f;
 		bool sky = false;
 		bool enabled = false;
+		// The outdoor light is photometric (PhotometricDaylight): ambient and
+		// sunlight are linear pre-exposed radiance of a white Lambertian
+		// surface. lampRadiance and effectRadiance: radiance per lamp level^1.4
+		// of a stage lamp at its reference distance and of an effect light;
+		// exposure: scene light per cd/m^2 at the incident reading ev100;
+		// colorBase: the environment's share
+		// of the colour adjustment (the classic night offset and sky tint),
+		// which its receivers leave out.
+		float lampRadiance = 0.0f;
+		float effectRadiance = 0.0f;
+		float exposure = 0.0f;
+		float ev100 = 0.0f;
+		float colorBase[3] = {};
 	};
 
 	// Displaced surfaces read the render clock in seconds wrapped to this
@@ -261,7 +277,8 @@ namespace Render
 		// share of the open sky's ambient the floor under an actor shows (zero:
 		// no floor data, full ambient); z one for an animated model, which takes
 		// lamp shadows from the static stage alone and the lamps' light the
-		// ground reflects (point_shadow.glsl); w zero.
+		// ground reflects (point_shadow.glsl); w one when the batch's vertex
+		// light is computed (MeshBatch::computedLight).
 		float actorMaterialParameters[4];
 		float materialBaseColor[4] = {};
 		float materialEmissiveRoughness[4] = {};
@@ -355,8 +372,13 @@ namespace Render
 		float atmosphereMoon[4] = {};
 		// x cosine of the moon's angular radius, y the stars' brightness.
 		float atmosphereNight[4] = {};
+		// Outdoor receivers: x a stage lamp's radiance per level^1.4 at
+		// kLampReferenceDistance, y an effect light's; rgb of the second the
+		// environment's share of colorAdjustment.
+		float photometricLight[4] = {};
+		float environmentColorBase[4] = {};
 	};
-	static_assert(sizeof(StageShaderConstants) == 1776,
+	static_assert(sizeof(StageShaderConstants) == 1808,
 		"Stage shader constant layout must remain 16-byte packed");
 	static_assert(offsetof(StageShaderConstants, shadowReceiverOrigin) == 148 &&
 		offsetof(StageShaderConstants, textureStages) == 160 &&
@@ -398,7 +420,8 @@ namespace Render
 		offsetof(StageShaderConstants, localProbeCenter) == 1360 &&
 		offsetof(StageShaderConstants, localProbeMax) == 1392 &&
 		offsetof(StageShaderConstants, pointLightShape) == 1408 &&
-		offsetof(StageShaderConstants, surfaceMotion) == 1536,
+		offsetof(StageShaderConstants, surfaceMotion) == 1536 &&
+		offsetof(StageShaderConstants, photometricLight) == 1776,
 		"Stage shader constant offsets no longer match the backend contract");
 
 	struct DrawStatistics

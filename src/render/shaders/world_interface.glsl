@@ -23,12 +23,8 @@ layout(location = 9) WORLD_VARYING vec4 vTexCoordCenter45;
 layout(location = 10) WORLD_VARYING vec4 vTexCoordCenter67;
 // xyz world position relative to the receiver origin, w fog amount.
 layout(location = 11) WORLD_VARYING vec4 vReceiverFog;
-// xyz shading normal; w one where a character computes its light from the
-// sun (its ambient takes the local probe's indirect light).
-layout(location = 12) WORLD_VARYING vec4 vShadingNormalLight;
+layout(location = 12) WORLD_VARYING vec3 vShadingNormal;
 
-#define vShadingNormal vShadingNormalLight.xyz
-#define vComputedLight vShadingNormalLight.w
 #define vSpecular vSpecularClip.xyz
 #define vColorClipLevel vSpecularClip.w
 #define vShadowReceiverPosition vReceiverFog.xyz
@@ -80,7 +76,6 @@ void WriteWorldOutputs(vec3 worldPosition, vec3 normal, vec4 tangent, vec4 legac
     legacyLight += uColorAdjustment;
     vLegacyLight = legacyLight;
     vShadingNormal = normal;
-    vComputedLight = 0.0;
     vec4 vertexPointLight = vec4(0.0);
     if(uPointLightParameters.y <= 0.5)
     {

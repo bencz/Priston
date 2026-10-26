@@ -68,6 +68,8 @@ namespace Render
 		void SetEnvironmentLightingFrame(const EnvironmentLightingFrame *frame)
 		{
 			environmentLighting_ = frame ? *frame : EnvironmentLightingFrame{};
+			if(frame)
+				viewLighting_ = *frame;
 		}
 		void SetPointShadowFocus(const POINT3D *focus);
 		// The player's position in the coming or current frame's world view:
@@ -609,6 +611,9 @@ namespace Render
 		bool sceneCaptureActive_ = false;
 		bool worldCompleted_ = false;
 		EnvironmentLightingFrame environmentLighting_{};
+		// The frame's last light, kept for its composition after the replay
+		// releases it.
+		EnvironmentLightingFrame viewLighting_{};
 		bool currentWorldShadows_ = false;
 		std::uint64_t statisticsEarlyShadowFrames_ = 0;
 		std::uint64_t statisticsFallbackShadowFrames_ = 0;

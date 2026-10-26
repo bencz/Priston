@@ -296,7 +296,7 @@ with alpha one, and zero elsewhere. Both are resolved from the same samples, so
 untouched pixels compare exactly equal at half-float precision; an overlay pixel
 whose colour exactly equals the world beneath it is taken as world, which the
 portrait's opaque frame makes practically impossible. The composition (pass 6)
-then composes the world layer alone, so bloom, lens scatter, eye adaptation,
+then composes the world layer alone, so bloom, lens scatter, automatic exposure,
 sharpening and bright-contrast read no interface, and shows each overlay pixel
 as drawn (`LinearToSrgb` of its colour, `gradeParameters.w` flags the bound
 overlay texture): no exposure, tone mapping, scatter, grading or dither, like
@@ -412,10 +412,12 @@ direction from the centre below 0.93 of that across it; 0.87 measured).
 
 ### HDR composition
 
-The scene target holds scene-linear HDR light. Every draw still computes its
-color in display terms: Priston materials keep their authored byte-space light,
-fog and saturated RGB, and the PBR shader expresses its linear-light result in
-sRGB before fog. At the output each draw converts that display-referred color to
+The scene target holds scene-linear HDR light. Outdoor world surfaces write
+their photometric light directly (see
+[outdoor light](lighting-and-shadows.md#outdoor-time-of-day-and-weather-lighting)).
+Every other draw computes its color in display terms: indoor Priston materials
+keep their authored byte-space light, fog and saturated RGB, effects their
+blend inputs. At the output each draw converts that display-referred color to
 linear light with the exact sRGB curve (`SceneOutput` in
 `stage_constants.glsl`; the projected and UI programs do the same), so the
 target stores light and the blend unit adds and mixes light. The conversion is
@@ -489,10 +491,11 @@ less saturated under it, so the default remains the PBR Neutral operator.
 
 The tone map is `ToneMapColor` in `src/render/shared/HdrComposition.h`,
 mirrored by `filter.frag`: the Khronos PBR Neutral operator. It multiplies by
-`exposure` (and the eye-adaptation factor) and replaces negative or non-finite
-channels with zero. With `neutralToe` it subtracts the toe offset
+`exposure` (and the automatic exposure's multiplier) and replaces negative or
+non-finite channels with zero. With `neutralToe` it subtracts the toe offset
 `x < 0.08 ? x - 6.25 x^2 : 0.04` (x the smallest channel), removing the 4%
-dielectric reflection every lit PBR material adds. If the largest channel is
+dielectric reflection every lit PBR material adds; outdoor world views take
+it as Etervale's display transform does, which keeps the night's blacks deep. If the largest channel is
 below `kToneCompressionStart` (0.8 - 0.04 = 0.76) the color is then unchanged;
 otherwise the peak becomes `1 - d^2/(peak + d - 0.76)` (d = 0.24), every channel
 is scaled by the same ratio, which keeps the hue, and the result moves toward
@@ -508,10 +511,11 @@ toward the rods' view: the scotopic luminance (Larson, Rushmeier and Piatko
 1997, normalised to one for D65 white) in a blue grey, the moonlight of
 `EnvironmentLighting` at unit luminance (`kScotopicTint`), by
 `0.04 / (0.04 + Y)` of the absolute luminance Y in cd/m^2 (Krawczyk, Myszkowski
-and Seidel 2005). A unit of scene light is `1 / PhotometricExposure(EV100)` =
-`1.2 * 2^EV100` cd/m^2 of the frame's photometric exposure
-(`CurrentPhotometricEv100`), so by day (EV 14.8) every pixel keeps its colour
-and at night (EV 4) only the darkest corners turn grey-blue. World views only
+and Seidel 2005). A unit of scene light is `1 / H` cd/m^2 of the frame's
+exposure (`CurrentSceneExposure`, see
+[photometric lamps and exposure](lighting-and-shadows.md#photometric-lamps-exposure-and-sphere-lamps)),
+so by day every pixel keeps its colour and at night the moonlit world turns
+blue-grey while the lamp pools keep theirs. World views only
 (`EndFrame` sets `HdrCompositionSettings::mesopicLuminance`;
 `FilterShaderConstants::mesopicParameters`); `MesopicColor` is the CPU mirror.
 
@@ -527,12 +531,13 @@ the tone map, 1.5 8-bit steps at mid grey and none at black or white
 (`4 t (1 - t)` of the display luminance t), on top of the output dither.
 Overlays (HUD, portraits) take none of them.
 
-| Preset | exposure | neutralToe | bloomThreshold | bloomKnee | bloomIntensity | lensScatter | eyeAdaptation |
-|---|---|---|---|---|---|---|---|
-| Classic, `HdrCompositionSettings{}` | 1 | no | 1 | 0 | 0.6 | 0.04 | no |
-| Physically based, `PhysicallyBasedHdrComposition()` | 1 | yes | 1 | 0.2 | 0.6 | 0.04 | yes |
+| Preset | exposure | neutralToe | bloomThreshold | bloomKnee | bloomIntensity | lensScatter |
+|---|---|---|---|---|---|---|
+| Classic, `HdrCompositionSettings{}` | 1 | no | 1 | 0 | 0.6 | 0.04 |
+| Physically based, `PhysicallyBasedHdrComposition()` | 1 | yes | 1 | 0.2 | 0.6 | 0.04 |
 
-Both take `outputDither` 1 and the configured tone mapper. The thresholds are
+Both take `outputDither` 1 and the configured tone mapper; an outdoor world
+view adds the automatic exposure and the toe. The thresholds are
 in linear light: classic opaque surfaces never exceed one, so only additive
 accumulations and PBR highlights take the threshold bloom; every surface takes
 the lens scatter. `hdr-composition` checks AgX (middle grey, monotonic, below
@@ -583,30 +588,50 @@ the look, that a missing strip selects it and that the readback grades only
 when the composition does; tests that compare presented light with analytic
 values turn the `ColorGrading` setting off.
 
-**Eye adaptation** (physically based preset only). Before the final pass the
-basis is reduced to a robust log luminance (`kAdaptationLevelChain`): a
-256x256 pass (filter pass 7) stores `log(max(luma, 0.0001))` averaged over four
-bilinear taps (Rec. 709 weights, linear values); pass 8 averages it to 64x64;
-pass 10 writes a 64-bin histogram of that level over natural-log luminance -8
-to 4 (one texel per bin, each counting the 4096 texels in its range); pass 11
-finds the bins that hold the 10th and 95th percentiles
-(`adaptationLowPercentile`, `adaptationHighPercentile`) and returns the exact
-mean of the texels in the bins between them (`TrimmedMeanLog` is its CPU
-mirror). The darkest corners and the sun, specular glints or bright effects
-therefore do not move the exposure, and a uniform scene keeps its exact level:
-the histogram chooses bins, it does not quantize the result. A 1x1 ping-pong pair keeps two exponential averages of that mean,
-short (0.5 s) and long (20 s), blended with `1 - exp(-frameSeconds/constant)`;
-the frame time is the steady-clock interval between compositions measured by
-`ModernRenderSystem`, clamped to one second.
-The first frame, the first after the targets are recreated and the first after
-the legacy preset start both at the current mean. The tone map multiplies by
-`clamp(exp(long - short), 0.8, 1.25)` (`EyeAdaptationExposure`): a sudden
-brightening (a flash, leaving a cave) is darkened at first and recovers as the
-long average follows; a steady scene is composed at exposure one. The limits
-keep it a correction of transients, not an auto-exposure that would change the
-authored brightness of day and night. The targets are half-float RGBA
-(the scene format), allocated once on first use; the cost is
-five tiny passes. The legacy preset disables it and never allocates them.
+#### Automatic exposure
+
+An outdoor world view meters its own image (Etervale's `PristonAutoExposure`
+and `PostExposure.fx`): `EndFrame` sets `HdrCompositionSettings::autoExposure`
+with the frame's incident EV100 and scene exposure (the light the scene was
+pre-exposed with, `EnvironmentLightingFrame::ev100` and `exposure`). Before the
+final pass the basis is reduced to a metered log luminance
+(`kAdaptationLevelChain`): a 256x256 pass (filter pass 7) stores the mean
+`log(max(luma, 0.0001))` of four bilinear taps (Rec. 709 weights, linear
+values) times a centre weight, a Gaussian of 0.35 image heights
+(`kMeterCentreSigma`), and the weight; pass 8 averages both to 64x64; pass 10
+writes the weighted histogram of each row of that level over natural-log
+luminance -8 to 4 (64 bins, one texel per bin and row, 64 reads each), pass 13
+sums the rows into the level's histogram, and pass 11 returns the weighted
+mean of the bin centres between the 45th and 95th percentiles
+(`kMeterLowPercentile`, `kMeterHighPercentile`; `TrimmedMeanLog` is its CPU
+mirror), so the darkest corners and the lamps and sky highlights do not drive
+it. Pass 9 adapts, in a 1x1 ping-pong pair (`AdvanceAutoExposure` is its CPU
+mirror):
+
+```text
+reflected = meanLog / ln 2 - log2(sceneExposure) + log2(100 / 12.5)   (reflected meter, K = 12.5)
+weight    = 0.6 * clamp((incident - 4) / 4, 0, 1)                      (the night: the image alone)
+target    = clamp(lerp(reflected, incident, weight), -4, 17)
+prior     = previous + (incident - previousIncident)                   (the light model's change at once)
+ev        = prior + (target - prior) (1 - exp(-seconds / tau)),  tau 0.6 s brighter, 2.2 s darker
+multiplier = 2^(comp(ev) - comp(incident) + incident - ev)
+```
+
+`comp` is the daylight model's compensation. The tone map multiplies the scene
+by the multiplier: by day the image settles near the light model's key, at
+night lamp pools darken the moonlit world as an eye adapted to them sees it, and
+a sudden change (a flash, leaving a cave) adapts in about a second toward more
+light and two toward less, while a dusk falling several stops a minute is
+followed at once. The frame time is the steady-clock interval between
+compositions, clamped to half a second; the first frame, the first after the
+targets are recreated and the first outdoors adopt the target. The targets are
+half-float RGBA (the scene format), allocated on first use; the chain costs
+about 0.19 ms on a GTX 1050 Ti at 1920x1009. Interiors and views without world
+effects keep exposure one. `hdr-composition` checks the weight, the incident
+change, the night metering, both time constants, the day's blend and the
+trimmed mean; `vulkan-shadow-receivers` that a steady night scene is composed
+at the CPU mirror's multiplier and that a sudden brighter one shows brighter
+before it adapts.
 
 The preset is an engine decision, not a registry or player setting.
 `ModernRenderSystem::SetHdrComposition` sets it for the current frame, and
@@ -616,7 +641,7 @@ batches hold more than half of its triangles (`StageEntry::physicallyBased`,
 computed once when the stage mesh is built): the HD remasters.
 
 `ReadScene` returns the presented bytes of the resolved scene without bloom or
-eye adaptation (`PresentedSceneByteColor`): tone map, sRGB encoding and colour
+automatic exposure (`PresentedSceneByteColor`): tone map, sRGB encoding and colour
 grading for the linear HDR scene, or the stored bytes when the scene was drawn
 display-encoded.
 

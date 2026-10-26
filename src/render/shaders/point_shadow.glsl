@@ -184,24 +184,23 @@ vec4 EvaluateShadowedPointLights(vec3 relativePosition, vec3 shadingNormal)
         if(!PointLightReaches(offset, positionRange))
             continue;
         PointLightSample light = LoadPointLight(positionRange, record);
-        float falloff = PointLightAttenuation(offset, light.positionRange.w, light.shape);
-        float attenuation = falloff;
+        vec4 lampLight = PointLightContribution(light.color, offset, light.positionRange.w, light.shape,
+            light.incidence);
+        float attenuation = 1.0;
         // An animated model also takes the lamp's light reflected off the
         // ground; lamps without incidence already light every side.
         if(light.incidence)
         {
             vec3 toLight = -offset * inversesqrt(max(dot(offset, offset), 1e-12));
-            attenuation *= ThinSheet() ? ThinSheetIncidence(surfaceNormal, toLight) :
+            attenuation = ThinSheet() ? ThinSheetIncidence(surfaceNormal, toLight) :
                 saturate(dot(surfaceNormal, toLight));
             if(AnimatedModelReceiver())
-                attenuation += falloff * LampGroundBounce(offset, surfaceNormal);
+                attenuation += LampGroundBounce(offset, surfaceNormal);
         }
-        float visibility = 1.0;
         if(attenuation > 0.0 && light.slot >= 0 && light.slot < int(uPointShadowParameters.x) &&
             !AnimatedModelReceiver())
-            visibility = PointShadowVisibility(light.slot, offset, normal);
-        attenuation *= visibility;
-        contribution += light.color * attenuation;
+            attenuation *= PointShadowVisibility(light.slot, offset, normal);
+        contribution += lampLight * attenuation;
     }
     return contribution;
 }

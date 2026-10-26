@@ -65,6 +65,9 @@ void CheckOutdoorLampReceivers(Fixture& fixture, bool outdoor = true)
     fixture.constants.shadowParameters[0] = 0;
     fixture.constants.pointLightParameters[1] = 1;
     fixture.constants.environmentAmbient[3] = outdoor ? 1.0f : 0.0f;
+    // Outdoors the lamps' levels become light and the sky shows encoded.
+    fixture.constants.photometricLight[0] = fixture.constants.photometricLight[1] = outdoor ? 1.0f : 0.0f;
+    const int sky = outdoor ? DisplayByte(40.0f / 255) : 40;
     for(int c = 0; c < 3; ++c)
     {
         fixture.constants.environmentAmbient[c] = 40.0f / 255;
@@ -86,7 +89,7 @@ void CheckOutdoorLampReceivers(Fixture& fixture, bool outdoor = true)
     fixture.constants.pointShadowParameters[0] = 0;
     fixture.Draw();
     auto pixels = fixture.Pixels();
-    check(pixels[center] > 130 && std::abs(int(pixels[center + 1]) - 40) <= 1,
+    check(pixels[center] > 130 && std::abs(int(pixels[center + 1]) - sky) <= 1,
         "outdoor lamp illuminates the inside/back of a thin surface");
     fixture.frameLights.lights[1].castsShadow = false;
     fixture.Draw();
@@ -114,11 +117,11 @@ void CheckOutdoorLampReceivers(Fixture& fixture, bool outdoor = true)
         pixels = fixture.Pixels();
         SaveRenderEvidence(pixels, fixture.width, fixture.height,
             std::string(outdoor ? "lamps-outdoor-" : "lamps-indoor-") + std::to_string(blocked));
-        check((blocked & 1) ? std::abs(int(pixels[center]) - 40) <= 1 : pixels[center] > 130,
+        check((blocked & 1) ? std::abs(int(pixels[center]) - sky) <= 1 : pixels[center] > 130,
             "first overlapping lamp has incorrect visibility");
-        check((blocked & 2) ? std::abs(int(pixels[center + 2]) - 40) <= 1 : pixels[center + 2] > 130,
+        check((blocked & 2) ? std::abs(int(pixels[center + 2]) - sky) <= 1 : pixels[center + 2] > 130,
             "second overlapping lamp has incorrect visibility");
-        check(std::abs(int(pixels[center + 1]) - 40) <= 1, "local occlusion darkened ambient sky");
+        check(std::abs(int(pixels[center + 1]) - sky) <= 1, "local occlusion darkened ambient sky");
     }
     fixture.constants = saved;
     fixture.frameLights = savedLights;

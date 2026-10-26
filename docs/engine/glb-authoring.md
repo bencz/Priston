@@ -182,11 +182,13 @@ surface with relief and sheen (stone, wood, metal, wet ground, glass):
 - Reflections show the captured sky, the world around the player (the local
   probe), what the camera sees (screen-space reflections) and, with
   `RayTracing`, geometry off screen; there are no planar reflections.
-- `COLOR_0` still multiplies albedo and still takes the night offset, so use
-  it only for ambient occlusion or tint. The engine computes sun, moon, shadows
-  and lamps itself; baking them in as well darkens the surface twice.
-- At night these surfaces darken like classic stages (the offset is applied in
-  display terms before lighting), and lamps light them per pixel with shadows.
+- `COLOR_0` still multiplies albedo, so use it only for ambient occlusion or
+  tint. The engine computes sun, moon, shadows and lamps itself; baking them
+  in as well darkens the surface twice.
+- Outdoors the night comes from the light itself (moonlight, the exposure);
+  indoors these surfaces darken like classic stages (the night offset is
+  applied in display terms before lighting). Lamps light them per pixel with
+  shadows.
 
 **Layers.** A metallic/roughness material may add the layers of physically
 based shading (Blender's Principled BSDF exports them):
@@ -264,29 +266,30 @@ decides blending; a base factor alpha below 1 has no other effect.
 ## 7. How unlit world surfaces are lit
 
 Unlit materials on a stage, stage object or model in the world behave like a
-classic baked stage. Per pixel, in display (sRGB) terms:
+classic baked stage: `COLOR_0` (times the lightmap) is the baked light. In
+outdoor fields it is the tint of the base colour, lit in linear light by the
+sky, the sun or moon and the lamps of the photometric light model; indoors it
+is display light that the night offset reduces:
 
 ```text
-light   = sRGB(COLOR_0) - nightOffset                 # classic vertex light, may go negative
-light  *= ambient + sun * max(dot(N, toSun), 0) * sunShadow   # outdoor fields only
-light  += lamps
-display = sRGB(linear(sRGB(baseColor) * clamp(light)) + emission)
+outdoors: color = baseColor * (COLOR_0 * (sky(N) * ao + sun * max(dot(N, toSun), 0) * sunShadow)
+                               + gameplayTint + lamps) + emission
+indoors:  light = sRGB(COLOR_0) - nightOffset + lamps         # classic vertex light, may go negative
+          display = sRGB(linear(sRGB(baseColor) * clamp(light)) + emission)
 ```
 
 - `COLOR_0` is the baked light. Pure white is the brightest authored light.
   To reproduce a classic display light byte `L` (0..255), store
   `srgbToLinear(L / 255)`; a Blender *byte color* attribute holding `L`
   exports exactly that.
-- The night offset is the sky's darkness plus its colour tint, subtracted
-  from the display light: with the standard night sky, 195/145/135 of 255 for
-  R/G/B. In village fields (Ricarten) the stage and its objects take half of
-  it (98/73/68); characters take the full offset. Dungeons and rooms keep a
-  constant darkness (usually 110) without the outdoor factor. The offset is
-  not clamped before lamps are added, so a vertex darker than the offset
-  absorbs lamp light first, as on classic stages. Do not bake night into the
-  file.
-- The ambient/sun factor follows the time of day and weather outdoors
-  (neutral indoors), using the normal-mapped normal for sun incidence.
+- Indoors the night offset is the sky's darkness plus its colour tint,
+  subtracted from the display light (dungeons and rooms usually 110). The
+  offset is not clamped before lamps are added, so a vertex darker than the
+  offset absorbs lamp light first, as on classic stages. Outdoors it does not
+  apply: the moonlight and the exposure make the night. Do not bake night into
+  the file.
+- The sky, the sun and the moon follow the time of day and weather outdoors,
+  using the normal-mapped normal for sun incidence.
 - Lamps (section 9) add light at night. In the default pixel-lamp mode their
   incidence uses the normal-mapped normal; the `PointLighting=vertex`
   graphics setting lights by distance only.
@@ -295,7 +298,7 @@ display = sRGB(linear(sRGB(baseColor) * clamp(light)) + emission)
 
 Consequently a stage should carry its daytime baked light (shadows, occlusion,
 bounce) in `COLOR_0`; if it has none, omit `COLOR_0` and the surface is lit
-only by the environment factors.
+only by the environment.
 
 ## 8. Surface semantics (collision, water, ice, draw order)
 

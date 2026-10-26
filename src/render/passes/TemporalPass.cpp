@@ -82,6 +82,7 @@ namespace Priston::Render
 		// The field's haze scales the air's density for the sun and the lamps.
 		volumetricConstants_.sunlight[3] *= std::max(environmentLighting_.haze, 0.0f);
 		const unsigned int lamps = SelectVolumetricLamps(volumetricLamps_, frameCamera_, frameCameraPosition_,
+			environmentLighting_.enabled ? environmentLighting_.lampRadiance : 0.0f,
 			&volumetricConstants_);
 		// Lamps with a point-shadow map this frame cast their shadows into the air.
 		if(pointShadowFrameActive_ && pointShadowAtlas_.Ready())

@@ -30,6 +30,8 @@ layout(std140, binding = 0) uniform StageConstants
     vec4 uEnvironmentToSun;
     vec4 uActorOutlineOffset;
     vec4 uActorOutlineColor;
+    // x UV0 for an equipment overlay, y the floor's light under an actor, z one
+    // for an animated model, w one when the vertex light is computed.
     vec4 uActorMaterialParameters;
     vec4 uMaterialBaseColor;
     vec4 uMaterialEmissiveRoughness;
@@ -111,6 +113,11 @@ layout(std140, binding = 0) uniform StageConstants
     vec4 uAtmosphereMoon;
     // x cosine of the moon's angular radius, y the stars' brightness.
     vec4 uAtmosphereNight;
+    // Outdoor receivers: x a stage lamp's radiance per level^1.4 at
+    // kLampReferenceDistance, y an effect light's; rgb of uEnvironmentColorBase
+    // the environment's share of uColorAdjustment (night offset, sky tint).
+    vec4 uPhotometricLight;
+    vec4 uEnvironmentColorBase;
 };
 
 // A thin two-sided cut-out (uSurfaceMotion.y, its transmission, above zero:
@@ -170,6 +177,36 @@ float PointLightAttenuation(vec3 offset, float inverseRangeSquared, vec2 shape)
     return window * window / max(distanceSquared, max(shape.y * shape.y, 1.0));
 }
 
+// A receiver of the outdoor light (PhotometricDaylight): its light is
+// pre-exposed linear radiance and its authored vertex light the art's tint.
+bool PhotometricReceiver()
+{
+    return uEnvironmentAmbient.w > 0.5;
+}
+
+// Light at offset from a point light, in byte light (255: a white surface's
+// level). In a photometric frame a classic level becomes illuminance by
+// level^1.4 (Etervale's PristonPhotometry): a stage lamp (lamp) falls off by
+// the inverse square of the distance from its level at kLampReferenceDistance,
+// held inside kLampMinimumDistance and windowed to its range by
+// (1 - (d/r)^4)^2; an effect light keeps its radial falloff. Photometric lamps
+// already carry radiance (PhotometricLampScale).
+const float kLampReferenceDistance = 150.0;
+const float kLampMinimumDistance = 45.0;
+vec4 PointLightContribution(vec4 color, vec3 offset, float inverseRangeSquared, vec2 shape, bool lamp)
+{
+    if(!PhotometricReceiver() || shape.x > 0.5)
+        return color * PointLightAttenuation(offset, inverseRangeSquared, shape);
+    vec3 level = sign(color.rgb) * pow(abs(color.rgb) / 255.0, vec3(1.4)) * 255.0;
+    float distanceSquared = dot(offset, offset);
+    if(!lamp)
+        return vec4(level * uPhotometricLight.y * max(1.0 - distanceSquared * inverseRangeSquared, 0.0), 0.0);
+    float ratio = distanceSquared * inverseRangeSquared;
+    float window = saturate(1.0 - ratio * ratio);
+    return vec4(level * (uPhotometricLight.x * window * window * kLampReferenceDistance * kLampReferenceDistance /
+        max(distanceSquared, kLampMinimumDistance * kLampMinimumDistance)), 0.0);
+}
+
 // Outdoor ambient light along unit n: the sky (uEnvironmentAmbient, the light
 // of an upward surface) over the upper hemisphere, and below it the ground,
 // which reflects sky and sun by its albedo (uEnvironmentSunlight.w). Without
@@ -221,9 +258,9 @@ vec4 EvaluatePointLights(vec3 position, vec3 lightOrigin)
         if(lightIndex >= lightCount)
             break;
         vec3 offset = position - (uPointLightPositionRange[lightIndex].xyz - lightOrigin);
-        float attenuation = PointLightAttenuation(offset, uPointLightPositionRange[lightIndex].w,
-            uPointLightShape[lightIndex].xy);
-        contribution += uPointLightColor[lightIndex] * attenuation;
+        bool lamp = (uint(uPointLightParameters.z) & (1u << uint(lightIndex))) != 0u;
+        contribution += PointLightContribution(uPointLightColor[lightIndex], offset,
+            uPointLightPositionRange[lightIndex].w, uPointLightShape[lightIndex].xy, lamp);
     }
     return contribution;
 }

@@ -37,6 +37,8 @@ public:
     // Light and height of the highest floor under (x, z) within the actor window
     // around y; false without one.
     bool Sample(float x, float y, float z, float *light, float *height = nullptr) const;
+    // The floor light under the position, averaged over taps around it.
+    bool FloorLight(const float position[3], float *light) const;
     // The floor light under the position relative to the reference level,
     // clamped to [kStageFloorMinimumShare, 1]; false without a floor.
     bool AmbientShare(const float position[3], float *share) const;

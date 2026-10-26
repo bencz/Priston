@@ -368,6 +368,9 @@ void Run(Priston::Platform::NativeWindowHandle window)
             EnvironmentLightingFrame environment{};
             environment.enabled = true;
             environment.ambient[0] = environment.ambient[1] = environment.ambient[2] = 0.1f;
+            environment.lampRadiance = 0.5f;
+            // The night offset of the lamp scene is the environment's own.
+            std::copy_n(lampConstants.colorAdjustment, 3, environment.colorBase);
             environment.groundAlbedo = groundAlbedo;
             renderer.SetEnvironmentLightingFrame(&environment);
             const POINT3D focus{static_cast<int>(highLamp[0] * fONE), static_cast<int>(highLamp[1] * fONE), 0};

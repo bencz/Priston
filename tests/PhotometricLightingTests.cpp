@@ -54,35 +54,20 @@ void TestFalloff()
 
 void TestExposure()
 {
-    const float noon = Presentation::DaylightEv100(720.0f, 0.0f, 0.0f);
-    Require(noon > 14.5f && noon < 15.2f, "A clear noon is not at a sunny day's exposure");
-    Require(Presentation::PhotometricExposureEv100(0, noon) == noon, "Daylight is not the day exposure");
-    Require(Near(Presentation::PhotometricExposureEv100(220, noon), Presentation::kNightEv100, 1e-6) &&
-        Near(Presentation::PhotometricExposureEv100(220, Presentation::DaylightEv100(720.0f, 1.0f, 1.0f)),
-        Presentation::kNightEv100, 1e-6), "The night exposure depends on the weather");
-    const float cloudy = Presentation::DaylightEv100(720.0f, 1.0f, 0.0f);
-    const float rainy = Presentation::DaylightEv100(720.0f, 1.0f, 1.0f);
-    Require(cloudy < noon - 0.3f && rainy < cloudy, "Clouds and rain do not darken the day");
-    // Lamps keep their physical ratio to daylight: they stand out as the sun sets.
-    float previous = noon;
-    for(float minute = 750.0f; minute < 1380.0f; minute += 30.0f)
-    {
-        const float ev = Presentation::DaylightEv100(minute, 0.0f, 0.0f);
-        Require(ev < previous + 1e-4f, "The afternoon exposure rises again");
-        previous = ev;
-    }
-    Require(previous < noon - 3.0f, "Dusk is not several stops below noon");
-    Require(Presentation::DaylightEv100(std::numeric_limits<float>::quiet_NaN(), 0.0f, 0.0f) ==
-        Presentation::kDaylightEv100, "A nonfinite clock changed the exposure");
-    const float dusk = Presentation::PhotometricExposureEv100(84, noon);
-    Require(dusk < noon && dusk > Presentation::kNightEv100, "Dusk is not between day and night");
+    // Interiors keep the classic day and lamp-lit night exposures.
+    Require(Presentation::PhotometricExposureEv100(0, Presentation::kDaylightEv100) == Presentation::kDaylightEv100 &&
+        Near(Presentation::PhotometricExposureEv100(220, Presentation::kDaylightEv100), Presentation::kNightEv100, 1e-6),
+        "Interiors do not follow the lamp curve");
+    const float dusk = Presentation::PhotometricExposureEv100(84, Presentation::kDaylightEv100);
+    Require(dusk < Presentation::kDaylightEv100 && dusk > Presentation::kNightEv100, "Dusk is not between day and night");
     // One candela at one metre is one lux; a white surface then shows
-    // E * H / pi, the classic multiplier, at 255 per unit.
+    // E * H / pi, at 255 per unit.
     const double unitsPerMeter = 1.0 / Presentation::kWorldMetersPerUnit;
-    const double perMeter = Presentation::PhotometricLampScale(0.0f) / (unitsPerMeter * unitsPerMeter);
+    const float exposure = Presentation::PhotometricExposure(0.0f);
+    const double perMeter = Presentation::PhotometricLampScale(exposure) / (unitsPerMeter * unitsPerMeter);
     Require(Near(perMeter, 255.0 / 1.2 / 3.14159265358979, 1e-5), "Candela do not convert through the exposure");
-    Require(Near(Presentation::PhotometricLampScale(4.0f) * 16.0, Presentation::PhotometricLampScale(0.0f), 1e-5),
-        "Four stops do not divide the lamp scale by sixteen");
+    Require(Near(Presentation::PhotometricLampScale(Presentation::PhotometricExposure(4.0f)) * 16.0,
+        Presentation::PhotometricLampScale(exposure), 1e-5), "Four stops do not divide the lamp scale by sixteen");
 }
 }
 
