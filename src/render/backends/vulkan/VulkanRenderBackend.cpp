@@ -19,7 +19,8 @@ bool VulkanRenderBackend::Initialize(Priston::Platform::NativeWindowHandle windo
         return false;
     Shutdown();
     if(!device_.Initialize(window, width, height, vsync,
-        Priston::Presentation::CurrentDeveloperSettings().vulkanValidation))
+        Priston::Presentation::CurrentDeveloperSettings().vulkanValidation,
+        Priston::Presentation::CurrentDeveloperSettings().shaderStatistics))
         return false;
     const VkFormatFeatureFlags2 depthFeatures = VK_FORMAT_FEATURE_2_DEPTH_STENCIL_ATTACHMENT_BIT |
         VK_FORMAT_FEATURE_2_TRANSFER_DST_BIT;

@@ -1,6 +1,7 @@
 #include "render/backends/vulkan/VulkanStageRenderer.h"
 
 #include "core/diagnostics/Log.h"
+#include "presentation/PresentationSettings.h"
 #include "render/CompiledShaders.h"
 #include "render/passes/ShadowMaterialPolicy.h"
 #include "render/shared/ShadowBatchTraversal.h"
@@ -140,6 +141,18 @@ bool VulkanStageRenderer::Initialize(Vulkan::Device *device)
     using namespace CompiledShaders;
     const bool programs = stage_.Create(*device, StageVertex, &StageFragment, StageLayout()) &&
         skinned_.Create(*device, StageSkinnedVertex, &StageFragment, SkinnedLayout()) &&
+        stageClassic_.Create(*device, StageVertex, &StageClassicFragment, StageLayout()) &&
+        stagePbr_.Create(*device, StageVertex, &StagePbrFragment, StageLayout()) &&
+        stageBackdrop_.Create(*device, StageVertex, &StageBackdropFragment, StageLayout()) &&
+        skinnedClassic_.Create(*device, StageSkinnedVertex, &StageClassicFragment, SkinnedLayout()) &&
+        skinnedPbr_.Create(*device, StageSkinnedVertex, &StagePbrFragment, SkinnedLayout()) &&
+        skinnedBackdrop_.Create(*device, StageSkinnedVertex, &StageBackdropFragment, SkinnedLayout()) &&
+        stageOutdoor_[0].Create(*device, StageVertex, &StageOutdoorLowFragment, StageLayout()) &&
+        stageOutdoor_[1].Create(*device, StageVertex, &StageOutdoorHighFragment, StageLayout()) &&
+        stageOutdoor_[2].Create(*device, StageVertex, &StageOutdoorUltraFragment, StageLayout()) &&
+        skinnedOutdoor_[0].Create(*device, StageSkinnedVertex, &StageOutdoorLowFragment, SkinnedLayout()) &&
+        skinnedOutdoor_[1].Create(*device, StageSkinnedVertex, &StageOutdoorHighFragment, SkinnedLayout()) &&
+        skinnedOutdoor_[2].Create(*device, StageSkinnedVertex, &StageOutdoorUltraFragment, SkinnedLayout()) &&
         shadowDepth_.Create(*device, ShadowVertex, nullptr, ShadowLayout()) &&
         shadowAlpha_.Create(*device, ShadowVertex, &ShadowFragment, ShadowLayout()) &&
         skinnedShadowDepth_.Create(*device, ShadowSkinnedVertex, nullptr, SkinnedShadowLayout()) &&
@@ -164,12 +177,16 @@ bool VulkanStageRenderer::Initialize(Vulkan::Device *device)
     Vulkan::SamplerDesc alpha = world;
     alpha.anisotropy = 1.0f;
     shadowAlphaSampler_ = device->Sampler(alpha);
-    // Receiver-plane comparisons use the depth of each texel independently.
     Vulkan::SamplerDesc shadow;
     shadow.filter = VK_FILTER_NEAREST;
     shadow.mipmap = VK_SAMPLER_MIPMAP_MODE_NEAREST;
     shadowSampler_ = device->Sampler(shadow);
-    if(!programs || !sampler_ || !shadowAlphaSampler_ || !shadowSampler_)
+    // Wide sun penumbrae filter four depth comparisons bilinearly in the sampler.
+    Vulkan::SamplerDesc compare = shadow;
+    compare.filter = VK_FILTER_LINEAR;
+    compare.compare = true;
+    shadowCompareSampler_ = device->Sampler(compare);
+    if(!programs || !sampler_ || !shadowAlphaSampler_ || !shadowSampler_ || !shadowCompareSampler_)
     {
         Log::getInstance()->output(LOG_ERROR, "Vulkan stage renderer initialization failed");
         Shutdown();
@@ -185,12 +202,14 @@ void VulkanStageRenderer::Shutdown()
 {
     DestroyClusters();
     lightClusters_.Clear();
-    for(Vulkan::Program *program : {&stage_, &skinned_, &shadowDepth_, &shadowAlpha_, &skinnedShadowDepth_,
+    for(Vulkan::Program *program : {&stage_, &skinned_, &stageClassic_, &stagePbr_, &stageBackdrop_, &skinnedClassic_,
+        &skinnedPbr_, &skinnedBackdrop_, &stageOutdoor_[0], &stageOutdoor_[1], &stageOutdoor_[2], &skinnedOutdoor_[0],
+        &skinnedOutdoor_[1], &skinnedOutdoor_[2], &shadowDepth_, &shadowAlpha_, &skinnedShadowDepth_,
         &skinnedShadowAlpha_, &motion_, &motionSkinned_, &stageRay_, &skinnedRay_, &rayPose_, &rayPoseSkinned_})
         program->Destroy();
     rayScene_ = nullptr;
     assetSamplers_.clear();
-    sampler_ = shadowAlphaSampler_ = shadowSampler_ = VK_NULL_HANDLE;
+    sampler_ = shadowAlphaSampler_ = shadowSampler_ = shadowCompareSampler_ = VK_NULL_HANDLE;
     for(Recording &recording : recordings_)
         recording = Recording{};
     framePalettes_ = {};
@@ -285,7 +304,10 @@ bool VulkanStageRenderer::ResolveMaterialSamplers(Recording &recording, const Ma
 void VulkanStageRenderer::BindFixedTextures(Vulkan::Context &context)
 {
     for(unsigned int cascade = 0; cascade < kDirectionalShadowCascadeCount; ++cascade)
-        context.SetTexture(kTextures + 8, shadowViews_[cascade], shadowSampler_, cascade);
+    {
+        context.SetTexture(kTextures + 8, shadowViews_[cascade], shadowCompareSampler_, cascade);
+        context.SetTexture(kTextures + 27, shadowViews_[cascade], shadowSampler_, cascade);
+    }
     context.SetTexture(kTextures + 11, pointShadowView_, shadowSampler_);
     for(unsigned int index = 0; index < 3; ++index)
         context.SetTexture(kTextures + 12 + index, environmentViews_[index], environmentSampler_);
@@ -434,6 +456,26 @@ Vulkan::RasterState VulkanStageRenderer::ColorRaster(CullMode cull, bool depthWr
     return raster;
 }
 
+const Vulkan::Program *VulkanStageRenderer::SurfaceProgram(const StageShaderConstants &constants, bool skinned) const
+{
+    if(RayTraced())
+        return skinned ? &skinnedRay_ : &stageRay_;
+    const bool backdrop = constants.atmosphere[0] > 0.5f, pbr = constants.materialParameters[0] > 0.5f;
+    if(Presentation::CurrentDeveloperSettings().renderDebugView != Presentation::RenderDebugView::Off ||
+        (backdrop && pbr))
+        return skinned ? &skinned_ : &stage_;
+    if(backdrop)
+        return skinned ? &skinnedBackdrop_ : &stageBackdrop_;
+    if(pbr)
+        return skinned ? &skinnedPbr_ : &stagePbr_;
+    if(constants.environmentAmbient[3] > 0.5f)
+    {
+        const int filter = constants.rayTracing[1] < 0.5f ? 0 : constants.shadowParameters[2] > 0.0f ? 2 : 1;
+        return skinned ? &skinnedOutdoor_[filter] : &stageOutdoor_[filter];
+    }
+    return skinned ? &skinnedClassic_ : &stageClassic_;
+}
+
 template <class Batches, class Bind>
 void VulkanStageRenderer::DrawBatches(Vulkan::Context &context, const Batches &batches,
     const StageShaderConstants &constants, const FramePointLights &frameLights, bool clustered,
@@ -501,6 +543,7 @@ void VulkanStageRenderer::DrawBatches(Vulkan::Context &context, const Batches &b
         lastCull = cull;
         std::memcpy(lastViews, views, sizeof(views));
         stateBound = true;
+        context.SetProgram(SurfaceProgram(drawConstants, skinned));
         context.SetRaster(ColorRaster(batch.descriptor.cullMode, depthWrite));
         context.SetBlendAll(MaterialBlend(blendMode));
         BindMaterialTextures(context, views, samplers);
@@ -565,6 +608,7 @@ void VulkanStageRenderer::Draw(Vulkan::Context *context, const VulkanMesh &mesh,
             recording.statistics.pointLightsSelected += SelectBatchPointLights(frameLights, nullptr, nullptr, &drawConstants);
         drawConstants.alphaRef = 0.0f;
         std::memset(drawConstants.textureStages, 0, sizeof(drawConstants.textureStages));
+        context->SetProgram(SurfaceProgram(drawConstants, false));
         context->SetRaster(ColorRaster(CullMode::Back, depthWriteEnabled));
         context->SetBlendAll(MaterialBlend(BlendMode::Opaque));
         BindMaterialTextures(*context, nullptr, nullptr);

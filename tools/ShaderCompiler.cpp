@@ -114,7 +114,13 @@ std::vector<unsigned int> CompileSpirv(const Entry &entry, const std::filesystem
     const auto path = root / entry.file;
     const std::string source = ReadText(path);
     std::string preamble = entry.stage == EShLangVertex ? "#define PRISTON_VERTEX_SHADER 1\n" : "#define PRISTON_FRAGMENT_SHADER 1\n";
-    for (const auto &define : entry.defines) preamble += "#define " + define + " 1\n";
+    // NAME defines NAME as 1; NAME=VALUE defines it as VALUE.
+    for (const auto &define : entry.defines)
+    {
+        const auto equals = define.find('=');
+        preamble += "#define " + (equals == std::string::npos ? define + " 1" :
+            define.substr(0, equals) + " " + define.substr(equals + 1)) + "\n";
+    }
 
     glslang::TShader shader(entry.stage);
     const char *strings[] = {source.c_str()};

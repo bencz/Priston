@@ -237,10 +237,11 @@ is not part of the shader contract.
 
 **Manifest.** `src/render/shaders/shaders.txt` lists one compiled stage per line:
 `name stage source [DEFINE...]`. `stage` is `vertex` or `fragment`; each
-`DEFINE` is defined to 1. `#` starts a comment. Names must be unique. The
-current programs are UI, fullscreen (filter and environment probe),
-point-shadow restore, projected primitives, stage and skinned stage, the stage
-fragment, the static/skinned shadow casters and their motion variants
+`DEFINE` is defined to 1, and `NAME=VALUE` to that value. `#` starts a comment.
+Names must be unique. The current programs are UI, fullscreen (filter and
+environment probe), point-shadow restore, projected primitives, stage and
+skinned stage, the stage fragment and its variants (below), the static/skinned
+shadow casters and their motion variants
 (`PRISTON_MOTION`), the screen-space ambient occlusion pass and its filter, the
 temporal resolve, the motion blur, the volumetric light and the depth of field.
 
@@ -834,9 +835,36 @@ plane depth extrapolated to that point, clamped to [0,1] and adjusted by
 kShadowReceiverDepthBias. Sharing one reference for all four texels in a bilinear
 comparison does not preserve sloped contacts.
 
-`StageFragment` always reads the 6×6 texels with nine `textureGather` calls
-(`ShadowDepthQuad` in `shadow_receiver.glsl`); there is no point-read fallback
-variant.
+The tents read the texels with `textureGather` (`ShadowGatherLit` in
+`shadow_receiver.glsl`); there is no point-read fallback. The filter per
+`ShadowQuality` is described in
+[lighting and shadows](../engine/lighting-and-shadows.md).
+
+## Stage fragment variants
+
+`stage.frag` compiles to one full program and five specializations, each with
+only the paths its batches take, so the common surfaces do not pay the
+register allocation of the whole shader (`StageFragment` used 128 registers per
+thread on a GTX 1050 Ti, a quarter of the warps the variants keep resident):
+
+| Program | Define | Batches | Registers |
+|---|---|---|---|
+| `StageClassicFragment` | `PRISTON_STAGE_CLASSIC` | classic surfaces without the outdoor photometric model (indoor, shadow masks) | 72 |
+| `StageOutdoorLowFragment` | `PRISTON_STAGE_OUTDOOR`, `PRISTON_SHADOW_FILTER=0` | classic outdoor surfaces, `ShadowQuality` low | 64 |
+| `StageOutdoorHighFragment` | `PRISTON_STAGE_OUTDOOR`, `PRISTON_SHADOW_FILTER=1` | the same, high | 72 |
+| `StageOutdoorUltraFragment` | `PRISTON_STAGE_OUTDOOR`, `PRISTON_SHADOW_FILTER=2` | the same, ultra | 72 |
+| `StagePbrFragment` | `PRISTON_STAGE_PBR` | physically based materials | not drawn by the crowd benchmark |
+| `StageBackdropFragment` | `PRISTON_STAGE_BACKDROP` | the sky dome and scenery seen through the air | not drawn by the crowd benchmark |
+| `StageFragment` | none | debug views, physically based backdrop batches | 128 |
+
+`VulkanStageRenderer::SurfaceProgram` chooses per batch from its draw
+constants (ray-traced programs first, then debug view, backdrop, physically
+based material, outdoor model by shadow filter, classic), for static and
+skinned vertex programs alike. The classic variant keeps the run-time filter
+choice, because indoor receivers and the receiver fixture draw through it. The
+`DevShaderStatistics` developer key captures the driver's statistics
+(`VK_KHR_pipeline_executable_properties`) and logs registers, stack and
+instruction counts once per program.
 
 Each cascade retains DirectionalShadowSnapState in ModernRenderSystem.
 It accumulates focus displacement along light axes and retains only fractional

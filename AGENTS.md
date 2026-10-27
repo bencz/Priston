@@ -46,6 +46,17 @@ does not require reading every reference or mapping the entire repository.
 
 ## Scope and execution
 
+- **HARD RULE: always keep the agent temporary directory clean.** This means
+  `%LOCALAPPDATA%\Temp\claude` (`AppData/Local/Temp/claude`) on Windows, and
+  `$TMPDIR/claude` or `/tmp/claude` on Linux and macOS. Delete the following
+  as soon as they are no longer needed, not only when the task ends:
+  - scratch files, captures, screenshots and traces;
+  - frame-metric CSVs and benchmark outputs;
+  - copied executables, scripts and build logs.
+
+  When a task ends, the session's directory is left empty. Never leave
+  measurement artifacts behind for a later session. Tests clean their own
+  temporary files.
 - Inspect the working tree before editing and preserve unrelated user changes.
   Do not reset, overwrite or remove changes you did not make to obtain a clean
   baseline. Distinguish existing failures from failures introduced by this task.

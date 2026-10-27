@@ -17,6 +17,7 @@
 #include <mutex>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 #include "render/shared/CompiledShader.h"
@@ -440,9 +441,11 @@ public:
     Device &operator=(const Device &) = delete;
 
     // window may be null for offscreen rendering (tests).
-    // validation enables the Khronos validation layer when it is installed.
+    // validation enables the Khronos validation layer when it is installed;
+    // shaderStatistics logs each program's compiled statistics (registers,
+    // instructions) once, when the driver reports them.
     bool Initialize(Priston::Platform::NativeWindowHandle window, int width, int height, bool vsync,
-        bool validation = false);
+        bool validation = false, bool shaderStatistics = false);
     void Shutdown();
     bool Ready() const { return device_ != VK_NULL_HANDLE; }
     bool Resize(int width, int height);
@@ -606,6 +609,9 @@ private:
     std::vector<std::pair<SamplerDesc, VkSampler>> samplers_;
     std::unordered_map<std::uint64_t, VkPipeline> pipelines_;
     VkPipelineCache pipelineCache_ = VK_NULL_HANDLE;
+    bool shaderStatistics_ = false;
+    std::unordered_set<std::string> reportedPrograms_;
+    void ReportShaderStatistics(const Program &program, VkPipeline pipeline);
     VkDescriptorSetLayout sceneTextureLayout_ = VK_NULL_HANDLE;
     DeviceInfo info_;
     Priston::Platform::NativeWindowHandle window_{};

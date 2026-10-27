@@ -263,7 +263,14 @@ class VulkanStageRenderer
     // Guards the palette uploads and asset samplers that contexts share.
     std::mutex sharedMutex_;
     Vulkan::Device *device_ = nullptr;
+    // The full surface programs (developer views) and their specialized
+    // variants (stage.frag): classic, physically based and backdrop surfaces.
     Vulkan::Program stage_, skinned_;
+    Vulkan::Program stageClassic_, stagePbr_, stageBackdrop_, skinnedClassic_, skinnedPbr_, skinnedBackdrop_;
+    // Classic surfaces in the outdoor light, per sun-shadow filter (3x3 tent,
+    // 5x5 tent, contact hardening).
+    Vulkan::Program stageOutdoor_[3], skinnedOutdoor_[3];
+    const Vulkan::Program *SurfaceProgram(const StageShaderConstants &constants, bool skinned) const;
     Vulkan::Program shadowDepth_, shadowAlpha_, skinnedShadowDepth_, skinnedShadowAlpha_;
     Vulkan::Program motion_, motionSkinned_;
     // Ray-query variants (devices with ray queries only).
@@ -272,6 +279,7 @@ class VulkanStageRenderer
     // Legacy cutout casters test mip-filtered alpha without anisotropic taps.
     VkSampler shadowAlphaSampler_ = VK_NULL_HANDLE;
     VkSampler shadowSampler_ = VK_NULL_HANDLE;
+    VkSampler shadowCompareSampler_ = VK_NULL_HANDLE;
     std::unordered_map<unsigned, VkSampler> assetSamplers_;
     SkinningPaletteCache paletteCache_;
     std::array<UniformRange, SkinningPaletteCache::Capacity> framePalettes_{};

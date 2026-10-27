@@ -113,6 +113,9 @@ struct DeveloperSettings
     // The world passes record one after another on the immediate context
     // instead of in parallel (A/B measurement).
     bool serialRecording = false;
+    // Logs each shader program's compiled statistics (registers, instructions)
+    // once (DevShaderStatistics).
+    bool shaderStatistics = false;
     // Frame-metrics CSV written while non-empty.
     std::string frameMetricsPath;
     // Operator-supplied scene description and entity count for the metrics CSV

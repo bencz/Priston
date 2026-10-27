@@ -10,6 +10,12 @@ ProjectedFragment               fragment  projected.frag
 StageVertex                     vertex    stage.vert
 StageSkinnedVertex              vertex    stage_skinned.vert
 StageFragment                   fragment  stage.frag
+StageClassicFragment            fragment  stage.frag                     PRISTON_STAGE_CLASSIC
+StageOutdoorLowFragment         fragment  stage.frag                     PRISTON_STAGE_OUTDOOR PRISTON_SHADOW_FILTER=0
+StageOutdoorHighFragment        fragment  stage.frag                     PRISTON_STAGE_OUTDOOR PRISTON_SHADOW_FILTER=1
+StageOutdoorUltraFragment       fragment  stage.frag                     PRISTON_STAGE_OUTDOOR PRISTON_SHADOW_FILTER=2
+StagePbrFragment                fragment  stage.frag                     PRISTON_STAGE_PBR
+StageBackdropFragment           fragment  stage.frag                     PRISTON_STAGE_BACKDROP
 StageFragmentRayQuery           fragment  stage.frag                     PRISTON_RAY_QUERY
 ShadowVertex                    vertex    shadow.vert
 ShadowSkinnedVertex             vertex    shadow_skinned.vert

@@ -8,6 +8,19 @@
 #include "stage_constants.glsl"
 #include "world_interface.glsl"
 
+// Programs compiled from this source (shaders.txt): PRISTON_STAGE_OUTDOOR for
+// classic surfaces in the outdoor light, one per sun-shadow filter
+// (PRISTON_SHADOW_FILTER); PRISTON_STAGE_CLASSIC for the other classic draws
+// (interiors, overlays); PRISTON_STAGE_PBR for physically based surfaces;
+// PRISTON_STAGE_BACKDROP for the sky and distant scenery; and the full program
+// (every path: developer views, ray queries). Each variant holds only its own
+// path, so the GPU allocates the registers of that path alone: the full
+// program takes 128 per thread, which leaves a quarter of the warps.
+#if !defined(PRISTON_STAGE_CLASSIC) && !defined(PRISTON_STAGE_OUTDOOR) && !defined(PRISTON_STAGE_PBR) && \
+    !defined(PRISTON_STAGE_BACKDROP)
+#define PRISTON_STAGE_FULL
+#endif
+
 // Material stages 0-7: classic Priston layers or native metallic/roughness
 // textures, each with the sampler state its material selects.
 layout(binding = 0) uniform sampler2D uTexture[8];
@@ -26,13 +39,16 @@ layout(binding = 24) uniform sampler3D uCloudNoise;
 #include "material.glsl"
 #include "screen_reflection.glsl"
 #include "pbr.glsl"
-// LOD cross-fade: the same ordered 4x4 dither as LodDitherKeeps in StageLod.cpp.
+// LOD cross-fade: the same ordered 4x4 dither as LodDitherKeeps in StageLod.cpp,
+// the Bayer matrix 4 B(x mod 2, y mod 2) + B(x/2 mod 2, y/2 mod 2) with
+// B(x, y) = 2 (x xor y) + y, computed rather than indexed (a table indexed per
+// pixel lives in local memory).
 bool LodDitherKeeps(uvec2 pixel, float dither)
 {
-    const float kRank[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0,
-        3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
-    float rank = (kRank[(pixel.y & 3u) * 4u + (pixel.x & 3u)] + 0.5) / 16.0;
-    return dither > 0.0 ? rank < dither : rank >= -dither;
+    uvec2 low = pixel & 1u, high = (pixel >> 1u) & 1u;
+    uint rank = 4u * (2u * (low.x ^ low.y) + low.y) + 2u * (high.x ^ high.y) + high.y;
+    float threshold = (float(rank) + 0.5) / 16.0;
+    return dither > 0.0 ? threshold < dither : threshold >= -dither;
 }
 
 // Cubic B-spline filtering from four bilinear taps (Sigg and Hadwiger): the
@@ -249,6 +265,7 @@ void main()
 {
     if(uLodParameters.x != 0.0 && !LodDitherKeeps(uvec2(gl_FragCoord.xy), uLodParameters.x))
         discard;
+#if defined(PRISTON_STAGE_FULL) || defined(PRISTON_STAGE_BACKDROP)
     // The sky keeps the dome's coverage and fade.
     if(uAtmosphere.x > 0.5 && uAtmosphere.x < 1.5)
     {
@@ -261,6 +278,7 @@ void main()
         fragmentColor = uOutputParameters.x > 0.5 ? vec4(sky, alpha) : vec4(LinearToSrgb(min(sky, vec3(1.0))), alpha);
         return;
     }
+#endif
     vec4 color = vDiffuse;
     if(uActorOutlineOffset.w > 0.5)
     {
@@ -276,22 +294,35 @@ void main()
         return;
     }
     gSceneOcclusion = SceneOcclusion();
+#ifdef PRISTON_STAGE_FULL
     int debugView = int(uEnvironmentProbe.z + 0.5);
     if(debugView > 0 && debugView != 4)
     {
         fragmentColor = SceneOutput(DebugView(debugView));
         return;
     }
+#else
+    const int debugView = 0;
+#endif
+#if defined(PRISTON_STAGE_FULL)
     if(uMaterialParameters.x > 0.5)
     {
         fragmentColor = SceneOutput(SceneryThroughAir(ShadePbr()));
         return;
     }
+#elif defined(PRISTON_STAGE_PBR)
+    fragmentColor = SceneOutput(ShadePbr());
+#endif
+#if defined(PRISTON_STAGE_FULL)
     if(PhotometricReceiver())
     {
         fragmentColor = ShadeClassicPhotometric(debugView);
         return;
     }
+#elif defined(PRISTON_STAGE_OUTDOOR)
+    fragmentColor = ShadeClassicPhotometric(debugView);
+#endif
+#if !defined(PRISTON_STAGE_PBR) && !defined(PRISTON_STAGE_OUTDOOR)
     vec3 specular = vSpecular;
     if(uPointLightParameters.y > 0.5 && (uPointLightParameters.x > 0.5 || uLightClusterParameters.x > 0.0))
     {
@@ -316,7 +347,10 @@ void main()
     {
         discard;
     }
+#if defined(PRISTON_STAGE_FULL) || defined(PRISTON_STAGE_BACKDROP)
     color = SceneryThroughAir(color);
+#endif
     color.rgb = ApplySceneFog(color.rgb);
     fragmentColor = SceneOutput(color);
+#endif
 }

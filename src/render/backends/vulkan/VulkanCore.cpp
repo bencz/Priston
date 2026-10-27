@@ -1296,6 +1296,9 @@ bool Device::CreateDevice()
     const bool memoryBudget = has(VK_EXT_MEMORY_BUDGET_EXTENSION_NAME);
     if(memoryBudget)
         extensions.push_back(VK_EXT_MEMORY_BUDGET_EXTENSION_NAME);
+    shaderStatistics_ = shaderStatistics_ && has(VK_KHR_PIPELINE_EXECUTABLE_PROPERTIES_EXTENSION_NAME);
+    if(shaderStatistics_)
+        extensions.push_back(VK_KHR_PIPELINE_EXECUTABLE_PROPERTIES_EXTENSION_NAME);
 
     VkPhysicalDeviceFeatures supported{};
     vkGetPhysicalDeviceFeatures(physicalDevice_, &supported);
@@ -1339,8 +1342,12 @@ bool Device::CreateDevice()
         features12.descriptorBindingPartiallyBound = VK_TRUE;
         features12.descriptorBindingVariableDescriptorCount = VK_TRUE;
     }
+    VkPhysicalDevicePipelineExecutablePropertiesFeaturesKHR executables{
+        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PIPELINE_EXECUTABLE_PROPERTIES_FEATURES_KHR};
+    executables.pipelineExecutableInfo = VK_TRUE;
+    executables.pNext = &features12;
     VkPhysicalDeviceFeatures2 features{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2};
-    features.pNext = &features12;
+    features.pNext = shaderStatistics_ ? static_cast<void *>(&executables) : static_cast<void *>(&features12);
     features.features.vertexPipelineStoresAndAtomics = rayQuery ? VK_TRUE : VK_FALSE;
     features.features.samplerAnisotropy = supported.samplerAnisotropy;
     features.features.textureCompressionBC = supported.textureCompressionBC;
@@ -1540,9 +1547,10 @@ void Device::DestroySwapchain()
 }
 
 bool Device::Initialize(Priston::Platform::NativeWindowHandle window, int width, int height, bool vsync,
-    bool validation)
+    bool validation, bool shaderStatistics)
 {
     Shutdown();
+    shaderStatistics_ = shaderStatistics;
     window_ = window;
     vsync_ = vsync;
     width_ = width;
@@ -2300,6 +2308,50 @@ VkSampleCountFlagBits Device::MaxSamples(VkFormat color, VkFormat depth) const
     return VK_SAMPLE_COUNT_1_BIT;
 }
 
+void Device::ReportShaderStatistics(const Program &program, VkPipeline pipeline)
+{
+    if(!reportedPrograms_.insert(program.Name()).second)
+        return;
+    VkPipelineInfoKHR pipelineInfo{VK_STRUCTURE_TYPE_PIPELINE_INFO_KHR};
+    pipelineInfo.pipeline = pipeline;
+    std::uint32_t count = 0;
+    if(vkGetPipelineExecutablePropertiesKHR(device_, &pipelineInfo, &count, nullptr) != VK_SUCCESS)
+        return;
+    std::vector<VkPipelineExecutablePropertiesKHR> executables(count,
+        {VK_STRUCTURE_TYPE_PIPELINE_EXECUTABLE_PROPERTIES_KHR});
+    vkGetPipelineExecutablePropertiesKHR(device_, &pipelineInfo, &count, executables.data());
+    for(std::uint32_t index = 0; index < count; ++index)
+    {
+        VkPipelineExecutableInfoKHR executable{VK_STRUCTURE_TYPE_PIPELINE_EXECUTABLE_INFO_KHR};
+        executable.pipeline = pipeline;
+        executable.executableIndex = index;
+        std::uint32_t statisticCount = 0;
+        vkGetPipelineExecutableStatisticsKHR(device_, &executable, &statisticCount, nullptr);
+        std::vector<VkPipelineExecutableStatisticKHR> statistics(statisticCount,
+            {VK_STRUCTURE_TYPE_PIPELINE_EXECUTABLE_STATISTIC_KHR});
+        vkGetPipelineExecutableStatisticsKHR(device_, &executable, &statisticCount, statistics.data());
+        std::string line;
+        for(const auto &statistic : statistics)
+        {
+            char value[64] = {};
+            switch(statistic.format)
+            {
+            case VK_PIPELINE_EXECUTABLE_STATISTIC_FORMAT_BOOL32_KHR:
+                std::snprintf(value, sizeof(value), "%s", statistic.value.b32 ? "true" : "false"); break;
+            case VK_PIPELINE_EXECUTABLE_STATISTIC_FORMAT_INT64_KHR:
+                std::snprintf(value, sizeof(value), "%lld", static_cast<long long>(statistic.value.i64)); break;
+            case VK_PIPELINE_EXECUTABLE_STATISTIC_FORMAT_UINT64_KHR:
+                std::snprintf(value, sizeof(value), "%llu", static_cast<unsigned long long>(statistic.value.u64)); break;
+            default:
+                std::snprintf(value, sizeof(value), "%g", statistic.value.f64); break;
+            }
+            line += std::string(line.empty() ? "" : ", ") + statistic.name + "=" + value;
+        }
+        Log::getInstance()->output(LOG_DEBUG, "Shader statistics %s [%s]: %s", program.Name(),
+            executables[index].name, line.c_str());
+    }
+}
+
 VkPipeline Device::Pipeline(const Program &program, const std::array<BlendState, kMaxColorTargets> &blend,
     const VkFormat *colors, unsigned int colorCount, VkFormat depth, VkSampleCountFlagBits samples,
     bool alphaToCoverage, std::unordered_map<std::uint64_t, VkPipeline> *known)
@@ -2385,6 +2437,8 @@ VkPipeline Device::Pipeline(const Program &program, const std::array<BlendState,
     info.pColorBlendState = &colorBlend;
     info.pDynamicState = &dynamicState;
     info.layout = program.pipelineLayout_;
+    if(shaderStatistics_)
+        info.flags |= VK_PIPELINE_CREATE_CAPTURE_STATISTICS_BIT_KHR;
     VkPipeline pipeline = VK_NULL_HANDLE;
     const VkResult result = vkCreateGraphicsPipelines(device_, pipelineCache_, 1, &info, nullptr, &pipeline);
     if(result != VK_SUCCESS)
@@ -2392,6 +2446,8 @@ VkPipeline Device::Pipeline(const Program &program, const std::array<BlendState,
         Log::getInstance()->output(LOG_ERROR, "Vulkan pipeline for %s failed: %s", program.Name(), ResultName(result));
         return VK_NULL_HANDLE;
     }
+    if(shaderStatistics_)
+        ReportShaderStatistics(program, pipeline);
     pipelines_[key] = pipeline;
     if(known)
         known->emplace(key, pipeline);

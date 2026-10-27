@@ -1950,8 +1950,21 @@ inside the receiver/capture ratio) and the far cascade by XY extent with
 projected Z within [0,1]. A near/middle receiver outside its cascade's depth
 range compares a clamped reference instead of falling through to a map that
 omits the inner casters; that requires geometry more than 1,800 (near) or 3,200
-(middle) world units off the focus plane along the light. Crossfades use smoothstep
-over normalized width 0.08. The far edge fades toward visibility 1.
+(middle) world units off the focus plane along the light. Transitions use smoothstep
+over normalized width 0.08. While the temporal resolve integrates (projection
+jitter in `outputParameters.zw`), each pixel of a transition samples one cascade,
+the outer one where interleaved gradient noise (rotated per frame) falls below the
+blend; without jitter both cascades are filtered and crossfaded, since a dithered
+choice shows as noise there. The far edge fades toward visibility 1.
+
+The tents read raw depth with `textureGather` (`uShadowDepth`, binding 27, the
+point-clamped sampler) and compare each texel against its own reference. The wide
+penumbra disk below reads the same maps through a comparison sampler
+(`uShadowMap`, binding 8, `VK_COMPARE_OP_LESS_OR_EQUAL` with linear filtering).
+Hardware comparison with one plane bias per tap was tried for the tents: a
+half-texel bias self-shadowed sloped receivers and a full-texel bias erased
+sloped contact shadows and nearby opaque blockers (`vulkan-shadow-receivers`), so
+it is used only where the penumbra is wider than the tent.
 The near and middle filter follows the `ShadowQuality` graphics setting
 (`rayTracing.y` one for the wide tent): `high` and `ultra` use a continuous 5×5
 tent over 6×6 texel centers (36 comparisons, nine gathers); `low` (the Low and
@@ -1960,10 +1973,11 @@ comparisons, four gathers, weights `max(2 − |d|, 0)` per axis normalized by
 16). The far map always uses the 3×3 tent; at its half density this keeps the
 far penumbra close to that of a full-density 5×5 map. Each comparison carries
 its own receiver-plane reference and crease tolerance, so the filter's cost is
-mostly arithmetic per texel: in Ricarten at noon (crowd benchmark, Low preset,
-30 actors, GTX 1050 Ti) the directional shadow term costs about 3 ms of the 7 ms
-world pass with the 3×3 tent, and about 4.6 ms with the 5×5 tent and the
-blocker search it used to run on every preset. The reference at each
+mostly arithmetic per texel and register pressure: in Ricarten at noon (crowd
+benchmark, Low preset, 30 actors, GTX 1050 Ti) the world pass is 5.2 ms with the
+3×3 tent in the outdoor variant of the [stage
+fragment](../architecture/render-pipeline.md#stage-fragment-variants), against
+6.9 ms when every surface ran the whole shader. The reference at each
 texel is receiver depth extrapolated with the plane gradient minus 0.00001,
 clamped to [0,1]. Gradient derivatives use focus-relative positions and a
 scaled Jacobian; they are computed before divergent/discard paths.
@@ -1980,9 +1994,10 @@ let casters just beyond the tent widen the penumbra outward. From the mean
 blocker depth, `PenumbraTexels` converts the depth difference to world units
 and then to texels through the cascade matrix itself. A penumbra up to the
 tent's five texels keeps the tent's exact result (contacts and thin casters
-are unchanged); a wider one (at most 24 texels) is filtered by twelve bilinear
-comparisons on a Vogel disk of half its width, each at its own receiver-plane
-depth, rotated per pixel by interleaved gradient noise and per frame by the
+are unchanged); a wider one (at most 24 texels) is filtered by twelve hardware
+bilinear comparisons on a Vogel disk of half its width, each at its own
+receiver-plane depth less a bias of one texel's plane rise plus 1.4 times the
+crease tolerance, rotated per pixel by interleaved gradient noise and per frame by the
 temporal phase (`shadowCascadeTexel.w`), which the temporal resolve
 integrates. Only receivers with blockers within about five texels pay for the
 disk. The far map keeps its fixed tent. `vulkan-shadow-receivers`
@@ -1999,8 +2014,9 @@ the neighbouring facets, and `ShadowCreaseSlope` takes twice the tangent of
 the shading normal's lean from the geometric normal (at most 2). Every
 directional comparison (tent, Vogel disk and far tent) lets a sample lie above
 the plane by that slope (light depth over light-space distance) times its
-distance in texels (`ShadowCreaseTolerance`, converted through the cascade
-matrix). The tolerance is zero on surfaces shaded with their own plane, so
+L1 distance in texels, `|dx| + |dy|`, which is never below the Euclidean one and
+needs no square root per texel (`ShadowCreaseTolerance`, converted through the
+cascade matrix). The tolerance is zero on surfaces shaded with their own plane, so
 contact shadows on flat or sloped receivers keep their exact result. A first
 attempt with a fixed slope (0.5, 0.25 and 0.1 were tried) erased those contact
 shadows (`vulkan-shadow-receivers`), because a fixed slope cannot tell a facet edge
