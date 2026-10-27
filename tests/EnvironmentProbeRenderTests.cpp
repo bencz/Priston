@@ -848,7 +848,8 @@ void CheckRayTracedReflections(ModernRenderSystem &renderer, Scene &scene)
         auto graphics = saved;
         graphics.rayTracing = rayTracing;
         graphics.localProbes = false;
-        graphics.screenReflections = graphics.temporalAntialiasing = true;
+        graphics.screenReflections = true;
+        graphics.antiAliasing = Priston::Presentation::AntiAliasing::Taa;
         Priston::Presentation::SetGraphicsSettings(graphics);
         const float black[4] = {0, 0, 0, 1};
         Require(renderer.BeginFrame(kSize, kSize, black), "Ray reflection frame failed");

@@ -19,8 +19,7 @@ enum Row
     PresetRow,
     VSyncRow,
     FrameRateLimitRow,
-    MultisampleRow,
-    TemporalAntialiasingRow,
+    AntiAliasingRow,
     RenderScaleRow,
     AmbientOcclusionRow,
     ContactShadowsRow,
@@ -44,23 +43,40 @@ enum Row
 };
 
 constexpr const char* kLabels[RowCount] = {
-    "Quality preset", "VSync", "Frame rate limit", "MSAA", "Temporal anti-aliasing", "Render resolution",
-    "Ambient occlusion",
+    "Quality preset", "VSync", "Frame rate limit", "Anti-aliasing", "Render resolution", "Ambient occlusion",
     "Contact shadows", "Screen reflections", "Indirect light", "Reflection probes", "Volumetric light", "Sun shadows",
-    "Depth of field",
-    "Motion blur", "Lamp shadows", "Ray-traced shadows", "Lamp lighting", "Tone mapper", "Night vision",
-    "Lens effects", "Colour grading", "Physical sky", "Clouds"};
+    "Depth of field", "Motion blur", "Lamp shadows", "Ray-traced shadows", "Lamp lighting", "Tone mapper",
+    "Night vision", "Lens effects", "Colour grading", "Physical sky", "Clouds"};
 
 constexpr QualityPreset kPresets[] = {QualityPreset::Low, QualityPreset::Medium, QualityPreset::High,
     QualityPreset::Ultra};
 constexpr unsigned int kFrameRateLimits[] = {0, 30, 60, 75, 120, 144, 165, 240};
-constexpr unsigned int kSampleLimits[] = {1, 2, 4, 8};
 constexpr unsigned int kRenderScales[] = {50, 67, 77, 87, 100};
 
-constexpr int kWidth = 360;
-constexpr int kTitleHeight = 30;
-constexpr int kRowHeight = 18;
-constexpr int kFooterHeight = 36;
+// The anti-aliasing modes in the order the row cycles, MSAA once per sample count.
+struct AntiAliasingChoice
+{
+    AntiAliasing mode;
+    unsigned int samples;
+    const char* name;
+};
+constexpr AntiAliasingChoice kAntiAliasingChoices[] = {{AntiAliasing::Off, 0, "Off"}, {AntiAliasing::Fxaa, 0, "FXAA"},
+    {AntiAliasing::Smaa, 0, "SMAA"}, {AntiAliasing::Msaa, 2, "MSAA 2x"}, {AntiAliasing::Msaa, 4, "MSAA 4x"},
+    {AntiAliasing::Msaa, 8, "MSAA 8x"}, {AntiAliasing::Taa, 0, "TAA"}};
+constexpr int kAntiAliasingChoiceCount = static_cast<int>(sizeof(kAntiAliasingChoices) / sizeof(kAntiAliasingChoices[0]));
+
+// The window is the game's help box (cSINHELP): a frame of 32-pixel tiles,
+// kBoxColumns by kBoxRows, its title plate, the separator line and the OK
+// button plate.
+constexpr int kBoxColumns = 9;
+constexpr int kBoxRows = 16;
+constexpr int kBoxWidth = kBoxColumns * 32 + 64;
+constexpr int kBoxHeight = kBoxRows * 32 + 32;
+constexpr int kRowTop = 64;
+constexpr int kRowHeight = 17;
+constexpr int kTitleWidth = 152, kTitleHeight = 28;
+constexpr int kPlateWidth = 48, kPlateHeight = 23;
+constexpr int kOkWidth = 32, kOkHeight = 16;
 // The System menu is drawn bottom-anchored at (698, 504) of the 800x600 layout;
 // the entry sits directly above it.
 constexpr int kEntryX = 698;
@@ -70,7 +86,7 @@ constexpr int kEntryHeight = 20;
 
 bool windowOpen = false;
 int hoveredRow = -1;
-bool closeHovered = false;
+bool okHovered = false;
 bool entryHovered = false;
 
 struct Area
@@ -82,22 +98,33 @@ struct Area
     }
 };
 
-Area Panel()
+Area Box()
 {
-    const int height = kTitleHeight + RowCount * kRowHeight + kFooterHeight;
-    return {(WinSizeX - kWidth) / 2, (WinSizeY - height) / 2, kWidth, height};
+    return {(WinSizeX - kBoxWidth) / 2, (WinSizeY - kBoxHeight) / 2, kBoxWidth, kBoxHeight};
 }
 
 Area RowArea(int row)
 {
-    const Area panel = Panel();
-    return {panel.x + 8, panel.y + kTitleHeight + row * kRowHeight, panel.width - 16, kRowHeight};
+    const Area box = Box();
+    return {box.x + 24, box.y + kRowTop + row * kRowHeight, box.width - 48, kRowHeight - 1};
 }
 
-Area CloseArea()
+Area TitleArea()
 {
-    const Area panel = Panel();
-    return {panel.x + (panel.width - 100) / 2, panel.y + panel.height - kFooterHeight + 7, 100, 22};
+    const Area box = Box();
+    return {box.x + box.width / 2 - kTitleWidth / 2, box.y + 14, kTitleWidth, kTitleHeight};
+}
+
+Area PlateArea()
+{
+    const Area box = Box();
+    return {box.x + box.width / 2 - kPlateWidth / 2, box.y + kBoxRows * 32 - 2, kPlateWidth, kPlateHeight};
+}
+
+Area OkArea()
+{
+    const Area plate = PlateArea();
+    return {plate.x + 9, plate.y + 4, kOkWidth, kOkHeight};
 }
 
 // dsDrawOffset_Y is only set while sinDraw runs, so the bottom anchor is derived
@@ -107,12 +134,20 @@ Area EntryArea()
     return {kEntryX, kEntryY + WinSizeY - 600, kEntryWidth, kEntryHeight};
 }
 
+int AntiAliasingChoiceIndex(const GraphicsSettings& settings)
+{
+    for(int index = 0; index < kAntiAliasingChoiceCount; ++index)
+        if(kAntiAliasingChoices[index].mode == settings.antiAliasing &&
+            (settings.antiAliasing != AntiAliasing::Msaa || kAntiAliasingChoices[index].samples == settings.msaaSamples))
+            return index;
+    return 0;
+}
+
 bool* BooleanField(GraphicsSettings& settings, int row)
 {
     switch(row)
     {
     case VSyncRow: return &settings.vsync;
-    case TemporalAntialiasingRow: return &settings.temporalAntialiasing;
     case AmbientOcclusionRow: return &settings.ambientOcclusion;
     case ContactShadowsRow: return &settings.contactShadows;
     case ScreenReflectionsRow: return &settings.screenReflections;
@@ -139,8 +174,7 @@ std::string Value(const GraphicsSettings& settings, int row)
     case PresetRow: return QualityPresetName(settings.preset);
     case FrameRateLimitRow:
         return settings.frameRateLimit ? std::to_string(settings.frameRateLimit) + " FPS" : "Unlimited";
-    case MultisampleRow:
-        return settings.multisampleLimit > 1 ? std::to_string(settings.multisampleLimit) + "x" : "Off";
+    case AntiAliasingRow: return kAntiAliasingChoices[AntiAliasingChoiceIndex(settings)].name;
     case RenderScaleRow: return std::to_string(settings.renderScale) + "%";
     case RayTracingRow:
         return !RayTracingSupported() ? "Unsupported" : settings.rayTracing ? "On" : "Off";
@@ -159,6 +193,16 @@ std::string Value(const GraphicsSettings& settings, int row)
         return field && *field ? "On" : "Off";
     }
     }
+}
+
+// The frame-rate limit only paces unsynchronized presentation; the render
+// resolution needs the temporal resolve that reconstructs it.
+bool Inactive(const GraphicsSettings& settings, int row)
+{
+    return (row == FrameRateLimitRow && settings.vsync) ||
+        (row == RenderScaleRow && !settings.TemporalAntialiasing()) ||
+        (row == PointShadowsRow && !settings.pixelPointLighting) ||
+        (row == RayTracingRow && !RayTracingSupported());
 }
 
 // The value after (step 1) or before (step -1) the current one, wrapping; a
@@ -201,8 +245,14 @@ void Change(int row, int step)
     }
     if(row == FrameRateLimitRow)
         settings.frameRateLimit = Step(kFrameRateLimits, settings.frameRateLimit, step);
-    else if(row == MultisampleRow)
-        settings.multisampleLimit = Step(kSampleLimits, settings.multisampleLimit, step);
+    else if(row == AntiAliasingRow)
+    {
+        const auto& choice = kAntiAliasingChoices[(AntiAliasingChoiceIndex(settings) + step + kAntiAliasingChoiceCount) %
+            kAntiAliasingChoiceCount];
+        settings.antiAliasing = choice.mode;
+        if(choice.samples)
+            settings.msaaSamples = choice.samples;
+    }
     else if(row == RenderScaleRow)
         settings.renderScale = Step(kRenderScales, settings.renderScale, step);
     else if(row == VolumetricLightRow)
@@ -231,6 +281,38 @@ void DrawBox(DWORD color, const Area& area)
         static_cast<float>(area.width), static_cast<float>(area.height));
 }
 
+void DrawTile(int material, int x, int y, int width, int height)
+{
+    sinDrawTexImage(material, static_cast<float>(x), static_cast<float>(y), static_cast<float>(width),
+        static_cast<float>(height));
+}
+
+// The help box frame of cSINHELP: corners and edges of HelpBoxCorner,
+// HelpBoxLine and box3-box9, the box5 interior and the Box_Line separator.
+void DrawHelpBox(const Area& box)
+{
+    const int right = box.x + (kBoxColumns - 1) * 32 + 32;
+    const int bottom = box.y + (kBoxRows - 1) * 32;
+    DrawTile(MatHelpBoxImage[0], box.x, box.y, 64, 32);
+    DrawTile(MatHelpBoxImage[2], right, box.y, 64, 32);
+    DrawTile(MatHelpBoxImage[6], box.x, bottom, 64, 64);
+    DrawTile(MatHelpBoxImage[8], right, bottom, 64, 64);
+    for(int column = 1; column < kBoxColumns - 1; ++column)
+    {
+        DrawTile(MatHelpBoxImage[1], box.x + column * 32 + 32, box.y, 32, 32);
+        DrawTile(MatHelpBoxImage[7], box.x + column * 32 + 32, bottom, 32, 64);
+    }
+    for(int row = 1; row < kBoxRows - 1; ++row)
+    {
+        DrawTile(MatHelpBoxImage[3], box.x, box.y + row * 32, 64, 32);
+        DrawTile(MatHelpBoxImage[5], right, box.y + row * 32, 64, 32);
+    }
+    for(int column = 0; column < kBoxColumns - 2; ++column)
+        for(int row = 0; row < kBoxRows - 2; ++row)
+            DrawTile(MatHelpBoxImage[4], box.x + 64 + column * 32, box.y + 32 + row * 32, 32, 32);
+    DrawTile(MatHelpBoxImage[9], box.x + 8, box.y + 48, kBoxColumns * 32 + 50, 10);
+}
+
 int TextWidth(HDC hdc, const std::string& text)
 {
     SIZE extent = {};
@@ -240,10 +322,13 @@ int TextWidth(HDC hdc, const std::string& text)
 
 void DrawLabel(HDC hdc, int x, int y, const std::string& text, COLORREF color)
 {
-    SetTextColor(hdc, RGB(0, 0, 0));
-    TextOut(hdc, x + 1, y + 1, text.c_str(), static_cast<int>(text.size()));
     SetTextColor(hdc, color);
     TextOut(hdc, x, y, text.c_str(), static_cast<int>(text.size()));
+}
+
+bool ShiftHeld()
+{
+    return (GetKeyState(VK_SHIFT) & 0x8000) != 0;
 }
 }
 
@@ -259,26 +344,26 @@ void Open()
     windowOpen = true;
     ExitButtonClick = 0;
     hoveredRow = -1;
-    closeHovered = entryHovered = false;
+    okHovered = entryHovered = false;
 }
 
 void Close()
 {
     windowOpen = false;
     hoveredRow = -1;
-    closeHovered = false;
+    okHovered = false;
 }
 
 void Main()
 {
     hoveredRow = -1;
-    closeHovered = entryHovered = false;
+    okHovered = entryHovered = false;
     if(windowOpen)
     {
         for(int row = 0; row < RowCount; ++row)
             if(RowArea(row).Contains(pRealCursorPos))
                 hoveredRow = row;
-        closeHovered = CloseArea().Contains(pRealCursorPos);
+        okHovered = OkArea().Contains(pRealCursorPos);
     }
     else if(ExitButtonClick)
         entryHovered = EntryArea().Contains(pRealCursorPos);
@@ -288,18 +373,17 @@ void Draw()
 {
     if(windowOpen)
     {
-        const Area panel = Panel();
-        DrawBox(RGBA_MAKE(10, 14, 22, 225), panel);
-        DrawBox(RGBA_MAKE(46, 66, 98, 235), {panel.x, panel.y, panel.width, kTitleHeight - 6});
-        for(int row = 0; row < RowCount; ++row)
-            if(row == hoveredRow)
-                DrawBox(RGBA_MAKE(80, 112, 160, 130), RowArea(row));
-            else if(row % 2)
-                DrawBox(RGBA_MAKE(255, 255, 255, 12), RowArea(row));
-        DrawBox(closeHovered ? RGBA_MAKE(90, 126, 180, 235) : RGBA_MAKE(46, 66, 98, 235), CloseArea());
+        DrawHelpBox(Box());
+        const Area title = TitleArea();
+        DrawSprite(title.x, title.y, cSinHelp.lpHelpTitle, 0, 0, kTitleWidth, kTitleHeight, 777);
+        if(hoveredRow >= 0)
+            DrawBox(RGBA_MAKE(255, 200, 0, 64), RowArea(hoveredRow));
+        const Area plate = PlateArea(), ok = OkArea();
+        DrawSprite(plate.x, plate.y, cSinHelp.lpHelpOk, 0, 0, kPlateWidth, kPlateHeight, 777);
+        DrawSprite(ok.x, ok.y, cMessageBox.lpButtonOk[okHovered ? 1 : 0], 0, 0, kOkWidth, kOkHeight, 777);
     }
     else if(ExitButtonClick)
-        DrawBox(entryHovered ? RGBA_MAKE(70, 100, 150, 230) : RGBA_MAKE(16, 22, 34, 215), EntryArea());
+        DrawBox(entryHovered ? RGBA_MAKE(120, 90, 30, 230) : RGBA_MAKE(20, 16, 10, 215), EntryArea());
 }
 
 void DrawLabels()
@@ -313,37 +397,29 @@ void DrawLabels()
     SetBkMode(hdc, TRANSPARENT);
     if(windowOpen)
     {
-        const Area panel = Panel();
         const GraphicsSettings& settings = CurrentGraphicsSettings();
-        const std::string title = "Graphics";
-        DrawLabel(hdc, panel.x + (panel.width - TextWidth(hdc, title)) / 2, panel.y + 5, title, RGB(255, 236, 190));
+        const Area title = TitleArea();
+        const std::string caption = "Graphics";
+        DrawLabel(hdc, title.x + (title.width - TextWidth(hdc, caption)) / 2, title.y + 7, caption,
+            RGB(255, 255, 180));
         for(int row = 0; row < RowCount; ++row)
         {
             const Area area = RowArea(row);
-            // The frame-rate limit only paces unsynchronized presentation; the
-            // render resolution needs the temporal resolve that reconstructs it.
-            const bool inactive = (row == FrameRateLimitRow && settings.vsync) ||
-                (row == RenderScaleRow && !settings.temporalAntialiasing) ||
-                (row == PointShadowsRow && !settings.pixelPointLighting) ||
-                (row == RayTracingRow && !RayTracingSupported());
-            const COLORREF labelColor = inactive ? RGB(130, 130, 130) : RGB(220, 220, 220);
-            const COLORREF valueColor = inactive ? RGB(130, 130, 130) :
-                (row == hoveredRow ? RGB(255, 255, 255) : RGB(250, 214, 120));
-            DrawLabel(hdc, area.x + 6, area.y + 2, kLabels[row], labelColor);
+            const bool inactive = Inactive(settings, row);
+            DrawLabel(hdc, area.x + 6, area.y + 1, kLabels[row], inactive ? RGB(140, 140, 140) : RGB(255, 255, 255));
             const std::string value = Value(settings, row);
-            DrawLabel(hdc, area.x + area.width - 6 - TextWidth(hdc, value), area.y + 2, value, valueColor);
+            DrawLabel(hdc, area.x + area.width - 6 - TextWidth(hdc, value), area.y + 1, value,
+                inactive ? RGB(140, 140, 140) : row == hoveredRow ? RGB(255, 255, 180) : RGB(255, 220, 0));
         }
-        const Area close = CloseArea();
-        const std::string closeText = "Close";
-        DrawLabel(hdc, close.x + (close.width - TextWidth(hdc, closeText)) / 2, close.y + 4, closeText,
-            RGB(255, 255, 255));
+        const Area hint = RowArea(RowCount);
+        DrawLabel(hdc, hint.x + 6, hint.y + 6, "Click: next   Shift+click: previous", RGB(200, 200, 200));
     }
     else
     {
         const Area entry = EntryArea();
         const std::string text = "Graphics";
         DrawLabel(hdc, entry.x + (entry.width - TextWidth(hdc, text)) / 2, entry.y + 3, text,
-            entryHovered ? RGB(255, 255, 255) : RGB(220, 220, 220));
+            entryHovered ? RGB(255, 255, 180) : RGB(255, 220, 0));
     }
     renderDevice.ReleaseUiTextDC(hdc);
 }
@@ -352,12 +428,12 @@ bool LButtonDown()
 {
     if(windowOpen)
     {
-        if(CloseArea().Contains(pRealCursorPos))
+        if(OkArea().Contains(pRealCursorPos))
             Close();
         else
             for(int row = 0; row < RowCount; ++row)
                 if(RowArea(row).Contains(pRealCursorPos))
-                    Change(row, 1);
+                    Change(row, ShiftHeld() ? -1 : 1);
         return true;
     }
     if(ExitButtonClick && EntryArea().Contains(pRealCursorPos))

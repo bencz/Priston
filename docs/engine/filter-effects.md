@@ -66,7 +66,8 @@ frame-time improvement.
 
 There is no 1024x1024 viewport ceiling in this implementation. The backend owns
 scene MSAA in its offscreen target and selects the largest of 8, 4, 2 and 1
-samples that does not exceed the `MSAA` presentation limit (default 8) or the
+samples that does not exceed the presentation limit (`MSAASamples` with
+`AntiAliasing=msaa`, otherwise one) or the
 current video-memory cap and that the device supports for both the RGBA16F
 colour and the depth format (`Device::MaxSamples`); the swap chain, temporal
 history, glow, bloom and UI remain single-sample. Composition always runs, even
@@ -96,7 +97,7 @@ VMA's `vmaGetHeapBudgets` (backed by `VK_EXT_memory_budget` when the device
 exposes it, which the device enables as optional) summed over every
 `DEVICE_LOCAL` heap. Headroom is `budget - usage` and is negative when the
 process exceeds its budget. With no allocator the status is invalid and the cap
-stays at the `MSAA` limit. The governor reacts to budget headroom only (there
+stays at the presentation limit. The governor reacts to budget headroom only (there
 is no eviction counter).
 
 - The first valid observation selects the largest count up to the limit whose
@@ -105,7 +106,7 @@ is no eviction counter).
 - The cap doubles again, up to the limit, after the headroom has covered the
   extra bytes of the next count plus the larger of 64 MiB and half of those
   bytes for 10 s, and 10 s after the previous change.
-- A lower limit applies at once; the cap never exceeds the `MSAA` setting.
+- A lower limit applies at once; the cap never exceeds the presentation limit.
 
 `FilterEffect::SetSampleCap` stores the cap and the next `BeginScene`
 reallocates the scene at the new count; `SampleLimit` returns the configured
@@ -158,6 +159,56 @@ only exception is the additive bloom upsample. Subsequent passes bind their own
 required state. Scene shadow maps are separate resources and are neither
 temporal filter history nor post-process depth attachments.
 
+### Anti-aliasing
+
+The `AntiAliasing` [graphics setting](../data/ini-and-config.md#graphics-settings-ptregrgx)
+selects one technique for the world view: `off`, `fxaa`, `smaa`, `msaa` (the
+scene target's samples, `MSAASamples`) or `taa` (the temporal resolve below,
+which also reconstructs a `RenderScale` below 100). The Low preset uses FXAA;
+Medium, High and Ultra use TAA, Medium and High at a reduced render scale.
+MSAA and TAA are never combined: the temporal resolve already integrates the
+sub-pixel coverage that MSAA would pay for in every world draw.
+
+FXAA and SMAA (`antialiasing.frag`, `VulkanFilterEffect::DrawAntiAliasing`,
+GPU span `antiAliasing`) filter the composed, display-encoded world. With
+either, the composition writes the tone-mapped, graded and dithered world into
+an output-sized RGBA8 image instead of the target, without the overlays, and
+its display luma (Rec. 601 weights) in alpha; the final pass reads that image,
+filters it, and writes the overlays (the HUD flushed for a portrait, the
+portrait) unfiltered over it, as the composition otherwise does. Edges are
+found by that luma, so the filters act on what is seen. Each pass is its own
+program (`FxaaFragment`, `SmaaEdgesFragment`, `SmaaWeightsFragment`,
+`SmaaBlendFragment`, 16 to 29 registers on a GTX 1050 Ti); one program for all
+four kept the weights pass's registers in every pass. The 3×3 neighbourhood is
+read with two `textureGather` calls of the luma at the pixel's upper-left and
+lower-right corners (a corner, not a centre, keeps the 2×2 footprint exact).
+
+- FXAA: after Lottes, FXAA 3.11 with its default thresholds: a local contrast
+  test (at least 0.0833, or 16.6% of the brightest neighbour), the edge's
+  orientation from the 3×3 luma, a six-step search along it (1, 1, 1.5, 2, 4
+  and 8 texels) and the sub-pixel blend (strength 0.75). One pass. The
+  thresholds of FXAA's visible limit (0.0312 and 12.5%) sent most of Ricarten's
+  textured ground through the edge search, blurring it, for 0.05 ms more.
+- SMAA 1x, preset High (`SMAA.hlsl` of Jimenez et al.): luma edge detection
+  (threshold 0.1, local contrast adaptation 2) into an RG8 image cleared each
+  frame, blending weights from up to 16 search steps, 8 diagonal steps and
+  corner rounding of 25% with the precomputed area (160×560 RG8) and search
+  (64×16 R8, read with `texelFetch`) tables, then neighbourhood blending into
+  the target. The tables are the reference's bytes (`src/render/shaders/smaa`,
+  embedded by the shader compiler's `data` entries; licence in
+  `smaa/CREDITS.md`).
+
+Cost at 1920x1009 on a GTX 1050 Ti (crowd benchmark, Ricarten noon, Low
+preset): FXAA 0.57 ms and SMAA 1.27 ms, of which 0.16 ms is the extra
+full-screen read and write a pass-through costs; MSAA 4x costs about 1.2 ms
+of world pass at Ultra and TAA 0.82 ms.
+
+Pixels without an edge keep the composition's bytes exactly
+(`CheckPostAntiAliasing` in `vulkan-shadow-receivers`: a staircase edge gains
+intermediate values in at least 90% of its columns under either filter, every
+pixel more than three rows away and every overlay pixel is byte-identical to
+the unfiltered composition).
+
 ### Temporal antialiasing and motion blur
 
 Sources: `passes/TemporalPass.cpp`, `passes/CameraDepthPass.cpp`,
@@ -167,7 +218,7 @@ Sources: `passes/TemporalPass.cpp`, `passes/CameraDepthPass.cpp`,
 casters (`MotionVertex`, `MotionSkinnedVertex`, `MotionFragment`: `shadow.vert`,
 `shadow_skinned.vert` and `shadow.frag` with `PRISTON_MOTION`).
 
-Activation. The programs exist while the `TemporalAA` and `CameraMotionBlur`
+Activation. The programs exist while `AntiAliasing=taa` and `CameraMotionBlur`
 [graphics settings](../data/ini-and-config.md#graphics-settings-ptregrgx) are on; a change applies on the next frame. Only the game's world view asks
 for them: `GameRenderDevice`'s stage draw calls `RequestWorldViewEffects` each
 frame (which also enables the local reflection probe), so fixtures, the login scene without a stage and interface-only frames

@@ -11,6 +11,7 @@
 #include "ActorPresentationChecks.h"
 #include "ProjectedMaterialChecks.h"
 #include "OptionalShadowAllocationChecks.h"
+#include "PostAntiAliasingChecks.h"
 #include "PostProcessResourceChecks.h"
 #include "RenderEvidence.h"
 #include "RenderTestMain.h"
@@ -621,6 +622,7 @@ void Run(Priston::Platform::NativeWindowHandle window, int width, int height)
     CheckActorEquipmentOverlay(fixture);
     CheckProjectedMaterials(fixture);
     CheckPostProcessResources(fixture);
+    CheckPostAntiAliasing(fixture);
     CheckPointShadowReceivers(fixture);
     CheckPointShadowReceiverPlane(fixture);
     CheckOutdoorLampReceivers(fixture);

@@ -25,6 +25,18 @@ enum class ToneMapping
     AgX
 };
 
+// Anti-aliasing of the world view: none, FXAA or SMAA 1x on the composed
+// image, MSAA of the scene target (msaaSamples), or the temporal resolve
+// (jittered frames, motion vectors and a history).
+enum class AntiAliasing
+{
+    Off,
+    Fxaa,
+    Smaa,
+    Msaa,
+    Taa
+};
+
 // Volumetric light: off, or marched with half (Low) or all (High) the samples
 // per ray; the temporal resolve integrates either.
 enum class VolumetricQuality
@@ -53,11 +65,12 @@ struct GraphicsSettings
     bool vsync = true;
     // Frames per second when VSync is off; 0 leaves the frame rate unlimited.
     unsigned int frameRateLimit = 0;
-    // Upper bound for scene MSAA (1 = off); the backend uses the largest supported count.
-    unsigned int multisampleLimit = 1;
-    bool temporalAntialiasing = true;
+    AntiAliasing antiAliasing = AntiAliasing::Taa;
+    // Samples of the scene target with MSAA (2, 4 or 8); the backend uses the
+    // largest supported count up to it.
+    unsigned int msaaSamples = 4;
     // Percent of the output size the world and its screen effects render at;
-    // the temporal resolve reconstructs the output. Applies with temporal AA.
+    // the temporal resolve reconstructs the output. Applies with TAA.
     unsigned int renderScale = 87;
     bool ambientOcclusion = true;
     bool contactShadows = true;
@@ -91,6 +104,10 @@ struct GraphicsSettings
     bool physicalSky = true;
     // Procedural clouds of the physical sky and their shadow.
     bool clouds = true;
+
+    // Upper bound of the scene target's samples (1 without MSAA).
+    unsigned int MultisampleLimit() const { return antiAliasing == AntiAliasing::Msaa ? msaaSamples : 1; }
+    bool TemporalAntialiasing() const { return antiAliasing == AntiAliasing::Taa; }
 };
 
 // Buffer views of world draws (DevRenderDebugView): the surface's albedo,

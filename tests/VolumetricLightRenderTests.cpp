@@ -223,7 +223,7 @@ void Run(Priston::Platform::NativeWindowHandle window)
     // per-frame jitter is accumulated: consecutive frames differ by at most the
     // rounding of one display level, nowhere visibly.
     auto graphics = Priston::Presentation::CurrentGraphicsSettings();
-    graphics.temporalAntialiasing = false;
+    graphics.antiAliasing = Priston::Presentation::AntiAliasing::Off;
     graphics.lensEffects = false;
     Priston::Presentation::SetGraphicsSettings(graphics);
     const auto settled = settle(roof, true, true);

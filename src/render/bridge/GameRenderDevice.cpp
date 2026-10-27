@@ -1942,7 +1942,7 @@ BOOL RenderDevice::SetDisplayMode(void* window, DWORD width, DWORD height, DWORD
     // A changed VSync or MSAA option applies on the next frame without a device reset.
     const auto& graphics = Priston::Presentation::CurrentGraphicsSettings();
     if(!impl_->Modern().Initialize(nativeWindow, impl_->width, impl_->height,
-        graphics.vsync, graphics.multisampleLimit))
+        graphics.vsync, graphics.MultisampleLimit()))
         return FALSE;
     impl_->window = nativeWindow;
     impl_->pacedRevision = ~0u;

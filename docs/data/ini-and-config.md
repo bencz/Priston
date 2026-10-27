@@ -226,7 +226,7 @@ If `hotuk.ini` is missing, or (for client builds) after file parse, settings are
 | `MotionBlur` | global `g_IsCreateFilterEffect` | `"true"` = 1, else 0 |
 | `CameraSight` | global `CameraSight` | `"ON"` = 1, else 0 |
 | `ScreenSize` | `ScreenSize` | Legacy presets: 0=800×600, 1=1024×768, 2=1280×1024; widescreen presets 3–9; or direct `WIDTHxHEIGHT` |
-| `MSAA` and the other graphics keys | `GraphicsSettings` | See [graphics settings](#graphics-settings-ptregrgx) |
+| `AntiAliasing` and the other graphics keys | `GraphicsSettings` | See [graphics settings](#graphics-settings-ptregrgx) |
 | `Sound` | `BGM_Mode` | `"off"` = 0, else 1 |
 | `RainMode` | `WeatherSwitch` | `"Off"` = 0, else 1 |
 | `Server1` | `szDataServerIP` | |
@@ -250,18 +250,18 @@ are ASCII case-insensitive; booleans accept `on`/`off`, `true`/`false` and
 
 `GraphicsPreset` selects the starting quality values; every other key present
 then overrides its option, and the preset reads back as `Custom` when a quality
-option differs from it (— in the table: not part of the preset). A file without `GraphicsPreset` (written before this registry)
-starts from `High`, ignoring its old launcher `MSAA` value, and is completed with
-every key.
+option differs from it (— in the table: not part of the preset). A file without `GraphicsPreset` starts from `High`, ignoring its other keys,
+and is completed with every key. Keys the registry no longer knows (`MSAA` and
+`TemporalAA` before `AntiAliasing`) are ignored.
 
 | Key | Values | High (default) | Low | Medium | Ultra | Meaning |
 |-----|--------|----------------|-----|--------|-------|---------|
 | `GraphicsPreset` | `Low`, `Medium`, `High`, `Ultra`, `Custom` | `High` | | | | Preset the other keys start from |
 | `VSync` | boolean | on | — | — | — | Synchronize with the display; off presents immediately (tearing allowed) |
 | `FrameRateLimit` | 0-1000 | 0 | — | — | — | Frames per second paced by the frame loop while VSync is off; 0 = unlimited |
-| `MSAA` | `off`, `2`, `4`, `8` | off | off | off | 4 | Scene MSAA upper bound; the backend uses the largest supported count not above it |
-| `TemporalAA` | boolean | on | off | on | on | Temporal antialiasing |
-| `RenderScale` | 50-100 | 87 | 100 | 77 | 100 | Percent of the output size the world and its screen effects render at; the temporal resolve reconstructs the output. Needs `TemporalAA` |
+| `AntiAliasing` | `off`, `fxaa`, `smaa`, `msaa`, `taa` | taa | fxaa | taa | taa | Anti-aliasing of the world view: FXAA or SMAA 1x on the composed image (overlays stay unfiltered), MSAA of the scene target, or the temporal resolve ([filter effects](../engine/filter-effects.md#anti-aliasing)) |
+| `MSAASamples` | `2`, `4`, `8` | 4 | 4 | 4 | 4 | Scene samples with `AntiAliasing=msaa`; the backend uses the largest supported count not above it |
+| `RenderScale` | 50-100 | 87 | 100 | 77 | 100 | Percent of the output size the world and its screen effects render at; the temporal resolve reconstructs the output. Needs `AntiAliasing=taa` |
 | `AmbientOcclusion` | boolean | on | off | on | on | Screen-space ambient occlusion |
 | `ContactShadows` | boolean | on | off | off | on | Screen-space sun contact shadows |
 | `ScreenReflections` | boolean | on | off | off | on | Screen-space reflections of physically based materials |
@@ -289,7 +289,9 @@ selecting a preset keeps them, and they never make the selection `Custom`.
 
 Changes made through `SetGraphicsSettings` apply on the next frame:
 `ModernRenderSystem::BeginFrame` creates or releases the screen-space effects
-and passes VSync to the swap chain, and the scene sample cap follows `MSAA`.
+and passes VSync to the swap chain, the scene sample cap follows
+`AntiAliasing` and `MSAASamples`, and the composition's FXAA or SMAA follows
+`AntiAliasing`.
 A VSync change recreates the Vulkan swap chain at the next frame: VSync on
 presents in FIFO mode; VSync off presents immediately (tearing) where the
 surface supports it, else in mailbox mode, else FIFO. When VSync is requested

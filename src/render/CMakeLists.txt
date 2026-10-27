@@ -134,7 +134,9 @@ target_link_libraries(PristonShaderCompiler PRIVATE
 file(GLOB PRISTON_SHADER_SOURCES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/shaders/*.glsl"
     "${CMAKE_CURRENT_SOURCE_DIR}/shaders/*.vert"
-    "${CMAKE_CURRENT_SOURCE_DIR}/shaders/*.frag")
+    "${CMAKE_CURRENT_SOURCE_DIR}/shaders/*.frag"
+    "${CMAKE_CURRENT_SOURCE_DIR}/shaders/smaa/*.r8"
+    "${CMAKE_CURRENT_SOURCE_DIR}/shaders/smaa/*.r8g8")
 set(PRISTON_SHADER_MANIFEST "${CMAKE_CURRENT_SOURCE_DIR}/shaders/shaders.txt")
 set(PRISTON_COMPILED_SHADERS "${CMAKE_CURRENT_BINARY_DIR}/generated/render/CompiledShaders.h")
 add_custom_command(OUTPUT "${PRISTON_COMPILED_SHADERS}"
@@ -142,6 +144,8 @@ add_custom_command(OUTPUT "${PRISTON_COMPILED_SHADERS}"
     DEPENDS PristonShaderCompiler "${PRISTON_SHADER_MANIFEST}" ${PRISTON_SHADER_SOURCES}
     COMMENT "Compiling render shaders"
     VERBATIM)
-target_sources(PristonEngine PRIVATE "${PRISTON_COMPILED_SHADERS}")
+# One target owns the generated header: a custom command listed by several
+# targets runs once per target, and parallel runs race on its output.
 add_custom_target(PristonRenderShaders DEPENDS "${PRISTON_COMPILED_SHADERS}")
+add_dependencies(PristonEngine PristonRenderShaders)
 target_include_directories(PristonEngine PUBLIC "${CMAKE_CURRENT_BINARY_DIR}/generated")

@@ -85,6 +85,7 @@ enum class GpuPass : std::size_t
     Composition,
     CameraDepth,
     Atmosphere,
+    AntiAliasing,
     Count
 };
 

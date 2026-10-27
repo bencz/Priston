@@ -30,6 +30,7 @@ namespace Render
 		Composition,
 		CameraDepth,
 		Atmosphere,
+		AntiAliasing,
 		Count
 	};
 

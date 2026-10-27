@@ -18,6 +18,16 @@ struct UiShaderConstants
 };
 static_assert(sizeof(UiShaderConstants) == 80, "UiShaderConstants no longer matches UiConstants");
 
+// antialiasing.frag AntiAliasingConstants.
+struct AntiAliasingShaderConstants
+{
+    // 1 / width, 1 / height, width, height.
+    float metrics[4];
+    int overlays;
+    int padding[3];
+};
+static_assert(sizeof(AntiAliasingShaderConstants) == 32, "AntiAliasingShaderConstants no longer matches AntiAliasingConstants");
+
 // filter.frag FilterConstants; passMode selects the composition step.
 struct FilterShaderConstants
 {
@@ -43,7 +53,9 @@ struct FilterShaderConstants
     int passMode;
     // log2 of the scene light per cd/m^2 (automatic exposure, pass 9).
     float sceneExposureLog2;
-    float padding[2];
+    // One when the composition writes the display luma to alpha (FXAA, SMAA).
+    float lumaAlpha;
+    float padding;
 };
 static_assert(sizeof(FilterShaderConstants) == 160, "FilterShaderConstants no longer matches FilterConstants");
 

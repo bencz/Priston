@@ -1,9 +1,13 @@
 # Programs compiled by PristonShaderCompiler into render/CompiledShaders.h.
-# name stage source [DEFINE...]
+# name stage source [DEFINE...]; stage "data" embeds a file's bytes.
 UiVertex                        vertex    ui.vert
 UiFragment                      fragment  ui.frag
 FullscreenVertex                vertex    fullscreen.vert
 FilterFragment                  fragment  filter.frag
+FxaaFragment                    fragment  antialiasing.frag  PRISTON_FXAA
+SmaaEdgesFragment               fragment  antialiasing.frag  PRISTON_SMAA_EDGES
+SmaaWeightsFragment             fragment  antialiasing.frag  PRISTON_SMAA_WEIGHTS
+SmaaBlendFragment               fragment  antialiasing.frag  PRISTON_SMAA_BLEND
 EnvironmentFragment             fragment  environment.frag
 ProjectedVertex                 vertex    projected.vert
 ProjectedFragment               fragment  projected.frag
@@ -40,3 +44,5 @@ AtmosphereSkyViewFragment       fragment  atmosphere.frag                PRISTON
 AtmosphereCloudsFragment        fragment  atmosphere.frag                PRISTON_ATMOSPHERE_CLOUDS
 AtmosphereCloudShadowFragment   fragment  atmosphere.frag                PRISTON_ATMOSPHERE_CLOUD_SHADOW
 AtmosphereCloudMergeFragment    fragment  atmosphere.frag                PRISTON_ATMOSPHERE_CLOUD_MERGE
+SmaaAreaTable                   data      smaa/AreaTex.r8g8
+SmaaSearchTable                 data      smaa/SearchTex.r8

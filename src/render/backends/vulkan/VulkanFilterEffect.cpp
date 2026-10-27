@@ -14,6 +14,27 @@ namespace
 constexpr VkFormat kSceneFormat = VK_FORMAT_R16G16B16A16_SFLOAT;
 constexpr VkImageUsageFlags kTargetUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT |
     VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
+constexpr std::uint32_t kSmaaAreaWidth = 160, kSmaaAreaHeight = 560;
+constexpr std::uint32_t kSmaaSearchWidth = 64, kSmaaSearchHeight = 16;
+static_assert(sizeof(CompiledShaders::SmaaAreaTable) == kSmaaAreaWidth * kSmaaAreaHeight * 2);
+static_assert(sizeof(CompiledShaders::SmaaSearchTable) == kSmaaSearchWidth * kSmaaSearchHeight);
+
+std::unique_ptr<Vulkan::Image> CreateTable(Vulkan::Device &device, VkFormat format, std::uint32_t width,
+    std::uint32_t height, const unsigned char *bytes, std::size_t size, const char *name)
+{
+    Vulkan::ImageDesc desc;
+    desc.format = format;
+    desc.width = width;
+    desc.height = height;
+    desc.usage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
+    auto image = device.CreateImage(desc, name);
+    if(!image)
+        return nullptr;
+    Vulkan::Context &context = device.Immediate();
+    context.UploadImage(*image, 0, 0, bytes, size);
+    context.TransitionForSampling(*image);
+    return image;
+}
 } // namespace
 
 VulkanFilterEffect::~VulkanFilterEffect()
@@ -28,10 +49,22 @@ bool VulkanFilterEffect::Initialize(Vulkan::Device *device, unsigned int multisa
         return false;
     multisampleLimit_ = std::min(std::max(multisampleLimit, 1u), 8u);
     sampleCap_ = multisampleLimit_;
-    if(!program_.Create(*device, CompiledShaders::FullscreenVertex, &CompiledShaders::FilterFragment))
+    const CompiledShader *antiAliasing[4] = {&CompiledShaders::FxaaFragment, &CompiledShaders::SmaaEdgesFragment,
+        &CompiledShaders::SmaaWeightsFragment, &CompiledShaders::SmaaBlendFragment};
+    bool created = program_.Create(*device, CompiledShaders::FullscreenVertex, &CompiledShaders::FilterFragment);
+    for(int pass = 0; pass < 4 && created; ++pass)
+        created = antiAliasingPrograms_[pass].Create(*device, CompiledShaders::FullscreenVertex, antiAliasing[pass]);
+    if(!created)
+    {
+        Shutdown();
         return false;
+    }
+    smaaArea_ = CreateTable(*device, VK_FORMAT_R8G8_UNORM, kSmaaAreaWidth, kSmaaAreaHeight,
+        CompiledShaders::SmaaAreaTable, sizeof(CompiledShaders::SmaaAreaTable), "SMAA area");
+    smaaSearch_ = CreateTable(*device, VK_FORMAT_R8_UNORM, kSmaaSearchWidth, kSmaaSearchHeight,
+        CompiledShaders::SmaaSearchTable, sizeof(CompiledShaders::SmaaSearchTable), "SMAA search");
     sampler_ = device->Sampler(Vulkan::SamplerDesc{});
-    if(!sampler_)
+    if(!sampler_ || !smaaArea_ || !smaaSearch_)
     {
         Shutdown();
         return false;
@@ -45,6 +78,10 @@ void VulkanFilterEffect::Shutdown()
 {
     ReleaseSceneTarget();
     program_.Destroy();
+    for(auto &program : antiAliasingPrograms_)
+        program.Destroy();
+    smaaArea_.reset();
+    smaaSearch_.reset();
     grading3d_.reset();
     sampler_ = VK_NULL_HANDLE;
     device_ = nullptr;
@@ -131,14 +168,119 @@ void VulkanFilterEffect::Apply(Vulkan::Context *context, Vulkan::Image *target, 
     EndSpan(GpuProfilePass::Adaptation);
     std::fill(std::begin(adaptParameters_), std::end(adaptParameters_), 0.0f);
     adaptParameters_[3] = adaptation ? 1.0f : 0.0f;
-    overlayView_ = overlays;
+    const bool antiAliased = postAntiAliasing_ != PostAntiAliasing::Off &&
+        EnsureAntiAliasingTargets(context->Owner(), width, height);
+    overlayView_ = antiAliased ? nullptr : overlays;
+    lumaAlpha_ = antiAliased;
     BeginSpan(GpuProfilePass::Composition);
-    DrawPass(*context, target, width, height, basis, brightContrast ? quarter_.get() : nullptr, 6, width, height,
-        bloomLevels_ ? bloom_[0].get() : nullptr, adaptation);
+    DrawPass(*context, antiAliased ? display_.get() : target, width, height, basis,
+        brightContrast ? quarter_.get() : nullptr, 6, width, height, bloomLevels_ ? bloom_[0].get() : nullptr,
+        adaptation);
     EndSpan(GpuProfilePass::Composition);
     overlayView_ = nullptr;
+    lumaAlpha_ = false;
     std::fill(std::begin(adaptParameters_), std::end(adaptParameters_), 0.0f);
     context->UnbindTextures(kVulkanTextureBindingBase, 6);
+    if(antiAliased)
+    {
+        BeginSpan(GpuProfilePass::AntiAliasing);
+        DrawAntiAliasing(*context, target, width, height, overlays);
+        EndSpan(GpuProfilePass::AntiAliasing);
+    }
+}
+
+void VulkanFilterEffect::SetPostAntiAliasing(PostAntiAliasing mode)
+{
+    postAntiAliasing_ = mode;
+    if(mode == PostAntiAliasing::Off)
+        ReleaseAntiAliasingTargets();
+}
+
+bool VulkanFilterEffect::EnsureAntiAliasingTargets(Vulkan::Device &device, int width, int height)
+{
+    if(displayWidth_ == width && displayHeight_ == height && allocatedAntiAliasing_ == postAntiAliasing_ &&
+        antiAliasingAllocationAttempted_)
+        return display_ != nullptr;
+    ReleaseAntiAliasingTargets();
+    antiAliasingAllocationAttempted_ = true;
+    displayWidth_ = width;
+    displayHeight_ = height;
+    allocatedAntiAliasing_ = postAntiAliasing_;
+    const bool smaa = postAntiAliasing_ == PostAntiAliasing::Smaa;
+    Vulkan::ImageDesc desc;
+    desc.width = static_cast<std::uint32_t>(width);
+    desc.height = static_cast<std::uint32_t>(height);
+    desc.usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
+    display_ = device.CreateImage(desc, "anti-aliasing display");
+    if(smaa)
+    {
+        weights_ = device.CreateImage(desc, "SMAA weights");
+        desc.format = VK_FORMAT_R8G8_UNORM;
+        edges_ = device.CreateImage(desc, "SMAA edges");
+    }
+    if(!display_ || (smaa && (!edges_ || !weights_)))
+    {
+        Log::getInstance()->output(LOG_ERROR, "Create anti-aliasing targets %dx%d failed; anti-aliasing unavailable",
+            width, height);
+        display_.reset();
+        edges_.reset();
+        weights_.reset();
+        return false;
+    }
+    return true;
+}
+
+void VulkanFilterEffect::ReleaseAntiAliasingTargets()
+{
+    display_.reset();
+    edges_.reset();
+    weights_.reset();
+    displayWidth_ = displayHeight_ = 0;
+    allocatedAntiAliasing_ = PostAntiAliasing::Off;
+    antiAliasingAllocationAttempted_ = false;
+}
+
+void VulkanFilterEffect::DrawAntiAliasing(Vulkan::Context &context, Vulkan::Image *target, int width, int height,
+    Vulkan::Image *overlays)
+{
+    const bool smaa = postAntiAliasing_ == PostAntiAliasing::Smaa;
+    if(smaa)
+    {
+        // Edge detection discards pixels without edges.
+        const Vulkan::RenderTarget edges{edges_.get()};
+        context.SetRenderTargets(&edges, 1, nullptr);
+        const float clear[4] = {};
+        context.ClearColor(0, clear);
+        DrawAntiAliasingPass(context, edges_.get(), width, height, 1, nullptr);
+        DrawAntiAliasingPass(context, weights_.get(), width, height, 2, nullptr);
+    }
+    DrawAntiAliasingPass(context, target, width, height, smaa ? 3 : 0, overlays);
+    context.UnbindTextures(kVulkanTextureBindingBase, 6);
+    context.SetRenderTargets(nullptr, 0, nullptr);
+}
+
+void VulkanFilterEffect::DrawAntiAliasingPass(Vulkan::Context &context, Vulkan::Image *target, int width, int height,
+    int pass, Vulkan::Image *overlays)
+{
+    const Vulkan::RenderTarget color{target};
+    context.SetRenderTargets(&color, 1, nullptr);
+    context.SetViewport(0.0f, 0.0f, static_cast<float>(width), static_cast<float>(height));
+    AntiAliasingShaderConstants constants = {};
+    constants.metrics[0] = 1.0f / static_cast<float>(width);
+    constants.metrics[1] = 1.0f / static_cast<float>(height);
+    constants.metrics[2] = static_cast<float>(width);
+    constants.metrics[3] = static_cast<float>(height);
+    constants.overlays = overlays ? 1 : 0;
+    context.SetProgram(&antiAliasingPrograms_[pass]);
+    context.SetRaster(Vulkan::RasterState{});
+    context.SetBlendAll(Vulkan::BlendState{});
+    context.SetUniform(0, &constants, sizeof(constants));
+    Vulkan::Image *views[6] = {display_.get(), pass == 2 ? edges_.get() : nullptr,
+        pass == 3 ? weights_.get() : nullptr, pass == 2 ? smaaArea_.get() : nullptr,
+        pass == 2 ? smaaSearch_.get() : nullptr, overlays};
+    for(std::uint32_t index = 0; index < 6; ++index)
+        context.SetTexture(kVulkanTextureBindingBase + index, views[index], sampler_);
+    context.Draw(3);
 }
 
 Vulkan::Image *VulkanFilterEffect::DrawAdaptation(Vulkan::Context &context, Vulkan::Image *basis)
@@ -361,6 +503,7 @@ void VulkanFilterEffect::DrawPass(Vulkan::Context &context, Vulkan::Image *targe
     constants.gradeParameters[2] = mode == 6 ? sharpening_ : 0.0f;
     Vulkan::Image *overlays = mode == 6 ? overlayView_ : nullptr;
     constants.gradeParameters[3] = overlays ? 1.0f : 0.0f;
+    constants.lumaAlpha = mode == 6 && lumaAlpha_ ? 1.0f : 0.0f;
     PopulateOutputParameters(hdr_, mode, bloom != nullptr, bloomLevels_, constants.outputParameters);
     PopulateMesopicParameters(hdr_, mode, constants.mesopicParameters);
     PopulateLensParameters(hdr_, mode, constants.lensParameters);
@@ -556,6 +699,7 @@ void VulkanFilterEffect::ReleaseSceneTarget()
     ReleaseOverlayTargets();
     ReleaseBloom();
     ReleaseAdaptation();
+    ReleaseAntiAliasingTargets();
     quarter_.reset();
     for(auto &history : history_)
         history.reset();

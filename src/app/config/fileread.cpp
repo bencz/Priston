@@ -2690,8 +2690,8 @@ smCONFIG *smConfigReg()
 			SetRegStrings(values);
 		}
 		Utils_Log(LOG_DEBUG, "Graphics settings: preset=%d vsync=%d msaaLimit=%u taa=%d",
-			static_cast<int>(graphics.preset), graphics.vsync ? 1 : 0, graphics.multisampleLimit,
-			graphics.temporalAntialiasing ? 1 : 0);
+			static_cast<int>(graphics.preset), graphics.vsync ? 1 : 0, graphics.MultisampleLimit(),
+			graphics.TemporalAntialiasing() ? 1 : 0);
 	}
 	buff = GetRegString( HKEY_LOCAL_MACHINE , InfoRegPath , "FullMode" );
 	if ( buff )

@@ -29,7 +29,7 @@ SettingReader Reader(const Values& values)
 bool Same(const GraphicsSettings& a, const GraphicsSettings& b)
 {
     return a.preset == b.preset && a.vsync == b.vsync && a.frameRateLimit == b.frameRateLimit &&
-        a.multisampleLimit == b.multisampleLimit && a.temporalAntialiasing == b.temporalAntialiasing &&
+        a.antiAliasing == b.antiAliasing && a.msaaSamples == b.msaaSamples &&
         a.ambientOcclusion == b.ambientOcclusion && a.contactShadows == b.contactShadows &&
         a.screenReflections == b.screenReflections && a.indirectLight == b.indirectLight &&
         a.localProbes == b.localProbes &&
@@ -44,7 +44,8 @@ bool Same(const GraphicsSettings& a, const GraphicsSettings& b)
 void TestPresets()
 {
     const auto high = PresetGraphicsSettings(QualityPreset::High);
-    Require(high.vsync && high.frameRateLimit == 0 && high.multisampleLimit == 1 && high.temporalAntialiasing &&
+    Require(high.vsync && high.frameRateLimit == 0 && high.antiAliasing == AntiAliasing::Taa &&
+        high.MultisampleLimit() == 1 && high.TemporalAntialiasing() &&
         high.ambientOcclusion && high.contactShadows && high.screenReflections && high.indirectLight &&
         high.localProbes && high.clouds &&
         high.volumetric == VolumetricQuality::High && high.depthOfField && high.cameraMotionBlur && high.pointShadows &&
@@ -53,52 +54,50 @@ void TestPresets()
     Require(Same(high, GraphicsSettings{}), "the defaults are not the High preset");
 
     const auto low = PresetGraphicsSettings(QualityPreset::Low);
-    Require(low.preset == QualityPreset::Low && low.vsync && low.multisampleLimit == 1 &&
-        !low.temporalAntialiasing && !low.ambientOcclusion && !low.contactShadows && !low.screenReflections &&
+    Require(low.preset == QualityPreset::Low && low.vsync && low.antiAliasing == AntiAliasing::Fxaa &&
+        low.MultisampleLimit() == 1 && !low.TemporalAntialiasing() && !low.ambientOcclusion && !low.contactShadows && !low.screenReflections &&
         !low.indirectLight && !low.clouds &&
         !low.localProbes && low.volumetric == VolumetricQuality::Off && !low.depthOfField && !low.cameraMotionBlur &&
         !low.pointShadows && !low.pixelPointLighting,
         "the Low preset changed");
 
     const auto medium = PresetGraphicsSettings(QualityPreset::Medium);
-    Require(medium.temporalAntialiasing && medium.ambientOcclusion && medium.localProbes &&
+    Require(medium.antiAliasing == AntiAliasing::Taa && medium.ambientOcclusion && medium.localProbes &&
         medium.pixelPointLighting && !medium.contactShadows && !medium.screenReflections && !medium.indirectLight &&
         medium.volumetric == VolumetricQuality::Low && !medium.depthOfField && !medium.cameraMotionBlur &&
         !medium.pointShadows && medium.renderScale == 77,
         "the Medium preset changed");
 
     auto ultra = PresetGraphicsSettings(QualityPreset::Ultra);
-    Require(ultra.multisampleLimit == 4 && ultra.renderScale == 100 && ultra.rayTracing && !high.rayTracing &&
+    Require(ultra.antiAliasing == AntiAliasing::Taa && ultra.MultisampleLimit() == 1 && ultra.renderScale == 100 && ultra.rayTracing && !high.rayTracing &&
         ultra.shadowQuality == ShadowQuality::Ultra && high.shadowQuality == ShadowQuality::High,
         "the Ultra preset changed");
-    ultra.multisampleLimit = high.multisampleLimit;
     ultra.renderScale = high.renderScale;
     ultra.rayTracing = high.rayTracing;
     ultra.shadowQuality = high.shadowQuality;
     ultra.preset = high.preset;
-    Require(Same(ultra, high), "Ultra differs from High beyond MSAA, render scale, ray tracing and sun shadows");
+    Require(Same(ultra, high), "Ultra differs from High beyond render scale, ray tracing and sun shadows");
 }
 
 void TestReading()
 {
-    // A file written before the registry: the launcher's MSAA is ignored.
-    const Values legacy = {{"MSAA", "8"}, {"Graphic", "0"}};
-    Require(Same(ReadGraphicsSettings(Reader(legacy)), PresetGraphicsSettings(QualityPreset::High)),
-        "a legacy file did not start from the High preset");
+    const Values withoutPreset = {{"AntiAliasing", "msaa"}, {"Graphic", "0"}};
+    Require(Same(ReadGraphicsSettings(Reader(withoutPreset)), PresetGraphicsSettings(QualityPreset::High)),
+        "a file without a preset did not start from the High preset");
 
-    const Values ultra = {{"GraphicsPreset", "uLtRa"}, {"MSAA", "4"}, {"VSync", "ON"}};
+    const Values ultra = {{"GraphicsPreset", "uLtRa"}, {"AntiAliasing", "TAA"}, {"VSync", "ON"}};
     Require(Same(ReadGraphicsSettings(Reader(ultra)), PresetGraphicsSettings(QualityPreset::Ultra)),
         "a preset with matching keys did not stay that preset");
 
-    const Values custom = {{"GraphicsPreset", "Low"}, {"TemporalAA", "true"}, {"PointLighting", "PIXEL"},
+    const Values custom = {{"GraphicsPreset", "Low"}, {"AntiAliasing", "Taa"}, {"PointLighting", "PIXEL"},
         {"ToneMapper", "AgX"}, {"FrameRateLimit", "144"}, {"VSync", "0"}};
     const auto read = ReadGraphicsSettings(Reader(custom));
-    Require(read.preset == QualityPreset::Custom && read.temporalAntialiasing && read.pixelPointLighting &&
+    Require(read.preset == QualityPreset::Custom && read.TemporalAntialiasing() && read.pixelPointLighting &&
         read.toneMapping == ToneMapping::AgX && read.frameRateLimit == 144 && !read.vsync &&
         !read.ambientOcclusion && !read.depthOfField,
         "overrides were not applied over the preset");
 
-    const Values invalid = {{"GraphicsPreset", "Medium"}, {"MSAA", "16"}, {"VSync", "maybe"},
+    const Values invalid = {{"GraphicsPreset", "Medium"}, {"AntiAliasing", "msaa16"}, {"MSAASamples", "16"}, {"VSync", "maybe"},
         {"FrameRateLimit", "5000"}, {"DepthOfField", ""}, {"PointLighting", "per-pixel"}, {"ToneMapper", "aces"}};
     Require(Same(ReadGraphicsSettings(Reader(invalid)), PresetGraphicsSettings(QualityPreset::Medium)),
         "invalid values replaced the preset's values");
@@ -126,16 +125,21 @@ void TestReading()
     Require(Same(ReadGraphicsSettings(Reader(unknownPreset)), PresetGraphicsSettings(QualityPreset::High)),
         "an unknown preset did not select High");
 
-    for(const char* value : {"off", "1"})
+    for(const auto& [value, mode] : {std::pair<const char*, AntiAliasing>{"off", AntiAliasing::Off},
+        {"FXAA", AntiAliasing::Fxaa}, {"smaa", AntiAliasing::Smaa}, {"msaa", AntiAliasing::Msaa}, {"taa", AntiAliasing::Taa}})
     {
-        const Values msaa = {{"GraphicsPreset", "Ultra"}, {"MSAA", value}};
-        Require(ReadGraphicsSettings(Reader(msaa)).multisampleLimit == 1, "MSAA off was not parsed");
+        const Values antiAliasing = {{"GraphicsPreset", "Ultra"}, {"AntiAliasing", value}};
+        const auto read = ReadGraphicsSettings(Reader(antiAliasing));
+        Require(read.antiAliasing == mode && read.TemporalAntialiasing() == (mode == AntiAliasing::Taa) &&
+            read.MultisampleLimit() == (mode == AntiAliasing::Msaa ? 4u : 1u), "an anti-aliasing mode was not parsed");
     }
     for(unsigned int samples : {2u, 4u, 8u})
     {
-        const Values msaa = {{"GraphicsPreset", "High"}, {"MSAA", std::to_string(samples)}};
-        Require(ReadGraphicsSettings(Reader(msaa)).multisampleLimit == samples, "an MSAA count was not parsed");
+        const Values msaa = {{"GraphicsPreset", "High"}, {"AntiAliasing", "msaa"}, {"MSAASamples", std::to_string(samples)}};
+        Require(ReadGraphicsSettings(Reader(msaa)).MultisampleLimit() == samples, "an MSAA count was not parsed");
     }
+    const Values withoutMsaa = {{"GraphicsPreset", "High"}, {"MSAASamples", "8"}};
+    Require(ReadGraphicsSettings(Reader(withoutMsaa)).MultisampleLimit() == 1, "MSAA samples applied without MSAA");
     // The render resolution is a percent of the output from 50 to 100.
     for(const auto& [value, percent] : {std::pair<const char*, unsigned int>{"50", 50}, {"67", 67}, {"100", 100},
         {"49", 87}, {"101", 87}, {"half", 87}})
@@ -162,7 +166,7 @@ void TestPresetSelection()
     Require(low.preset == QualityPreset::Low && !low.vsync && low.frameRateLimit == 75 &&
         low.toneMapping == ToneMapping::AgX && low.mesopicVision && !low.lensEffects && !low.colorGrading &&
         !low.physicalSky &&
-        !low.temporalAntialiasing &&
+        low.antiAliasing == AntiAliasing::Fxaa &&
         !low.pixelPointLighting,
         "a preset did not keep VSync, the frame-rate limit, the tone mapper and night vision");
     Require(MatchingPreset(low) == QualityPreset::Low, "a preset's quality was not recognized");
@@ -176,12 +180,11 @@ void TestPresetSelection()
         return expected;
     }()), "Custom changed the quality fields");
     auto ultra = PresetGraphicsSettings(QualityPreset::High);
-    ultra.multisampleLimit = 4;
     ultra.renderScale = 100;
     ultra.rayTracing = true;
     ultra.shadowQuality = ShadowQuality::Ultra;
     Require(MatchingPreset(ultra) == QualityPreset::Ultra,
-        "High with MSAA 4, full resolution, ray tracing and soft sun shadows is not Ultra");
+        "High with full resolution, ray tracing and soft sun shadows is not Ultra");
     Require(std::string(QualityPresetName(QualityPreset::Medium)) == "Medium", "a preset name changed");
 }
 
@@ -195,7 +198,8 @@ void TestWriting()
     custom.preset = QualityPreset::Custom;
     custom.vsync = false;
     custom.frameRateLimit = 90;
-    custom.multisampleLimit = 8;
+    custom.antiAliasing = AntiAliasing::Msaa;
+    custom.msaaSamples = 8;
     custom.depthOfField = true;
     custom.indirectLight = true;
     custom.pixelPointLighting = false;
@@ -258,7 +262,7 @@ void TestPresentation()
 
     GraphicsSettings limited = unlimited;
     limited.frameRateLimit = 120;
-    limited.multisampleLimit = 4;
+    limited.antiAliasing = AntiAliasing::Msaa;
     SetGraphicsSettings(limited);
     Require(CurrentPresentationSettings().pacingRate == 120 && CurrentPresentationSettings().multisampleLimit == 4,
         "the frame-rate limit was not paced");

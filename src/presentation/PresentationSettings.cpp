@@ -6,6 +6,7 @@
 
 namespace
 {
+using Priston::Presentation::AntiAliasing;
 using Priston::Presentation::GraphicsSettings;
 using Priston::Presentation::QualityPreset;
 using Priston::Presentation::ToneMapping;
@@ -54,16 +55,17 @@ bool ParseUnsigned(const char* value, unsigned int maximum, unsigned int* result
     return true;
 }
 
-// Scene MSAA: off (or 1), 2, 4 and 8.
-bool ParseMultisample(const char* value, unsigned int* result)
+struct AntiAliasingName
 {
-    if(EqualsAsciiIgnoreCase(value, "off") || EqualsAsciiIgnoreCase(value, "1"))
-        return *result = 1, true;
-    for(unsigned int samples : {2u, 4u, 8u})
-        if(EqualsAsciiIgnoreCase(value, std::to_string(samples).c_str()))
-            return *result = samples, true;
-    return false;
-}
+    AntiAliasing mode;
+    const char* name;
+};
+constexpr AntiAliasingName kAntiAliasingNames[] = {
+    {AntiAliasing::Off, "off"},
+    {AntiAliasing::Fxaa, "fxaa"},
+    {AntiAliasing::Smaa, "smaa"},
+    {AntiAliasing::Msaa, "msaa"},
+    {AntiAliasing::Taa, "taa"}};
 
 struct PresetName
 {
@@ -85,7 +87,6 @@ struct BooleanKey
 };
 constexpr BooleanKey kBooleanKeys[] = {
     {"VSync", &GraphicsSettings::vsync},
-    {"TemporalAA", &GraphicsSettings::temporalAntialiasing},
     {"AmbientOcclusion", &GraphicsSettings::ambientOcclusion},
     {"ContactShadows", &GraphicsSettings::contactShadows},
     {"ScreenReflections", &GraphicsSettings::screenReflections},
@@ -104,7 +105,7 @@ constexpr BooleanKey kBooleanKeys[] = {
 constexpr unsigned int kMinimumRenderScale = 50;
 
 constexpr const char* kGraphicsKeys[] = {
-    "GraphicsPreset", "VSync", "FrameRateLimit", "MSAA", "TemporalAA", "RenderScale", "AmbientOcclusion",
+    "GraphicsPreset", "VSync", "FrameRateLimit", "AntiAliasing", "MSAASamples", "RenderScale", "AmbientOcclusion",
     "ContactShadows",
     "ScreenReflections", "IndirectLight", "LocalProbes", "VolumetricLight", "ShadowQuality", "DepthOfField", "CameraMotionBlur",
     "PointShadows",
@@ -126,14 +127,15 @@ bool SameQuality(const GraphicsSettings& a, const GraphicsSettings& b)
             key.field != &GraphicsSettings::physicalSky &&
             a.*key.field != b.*key.field)
             return false;
-    return a.multisampleLimit == b.multisampleLimit && a.pixelPointLighting == b.pixelPointLighting &&
+    return a.antiAliasing == b.antiAliasing &&
+        (a.antiAliasing != AntiAliasing::Msaa || a.msaaSamples == b.msaaSamples) && a.pixelPointLighting == b.pixelPointLighting &&
         a.volumetric == b.volumetric && a.shadowQuality == b.shadowQuality && a.renderScale == b.renderScale;
 }
 
 void UpdatePresentation()
 {
     currentPresentation.synchronized = currentGraphics.vsync;
-    currentPresentation.multisampleLimit = currentGraphics.multisampleLimit;
+    currentPresentation.multisampleLimit = currentGraphics.MultisampleLimit();
     currentPresentation.pacingRate = currentGraphics.vsync ? fallbackPacingRate :
         std::min(currentGraphics.frameRateLimit, kMaximumPacingRate);
 }
@@ -149,7 +151,7 @@ GraphicsSettings PresetGraphicsSettings(QualityPreset preset)
     {
     case QualityPreset::Low:
         settings.renderScale = 100;
-        settings.temporalAntialiasing = false;
+        settings.antiAliasing = AntiAliasing::Fxaa;
         settings.ambientOcclusion = settings.contactShadows = settings.screenReflections = false;
         settings.indirectLight = settings.localProbes = settings.depthOfField = false;
         settings.volumetric = VolumetricQuality::Off;
@@ -166,7 +168,6 @@ GraphicsSettings PresetGraphicsSettings(QualityPreset preset)
         settings.cameraMotionBlur = settings.pointShadows = false;
         break;
     case QualityPreset::Ultra:
-        settings.multisampleLimit = 4;
         settings.renderScale = 100;
         settings.rayTracing = true;
         settings.shadowQuality = ShadowQuality::Ultra;
@@ -182,8 +183,6 @@ GraphicsSettings ReadGraphicsSettings(const SettingReader& read)
 {
     QualityPreset preset = QualityPreset::High;
     const char* presetValue = read("GraphicsPreset");
-    // A file written before the registry existed only carries the launcher's
-    // MSAA value: it starts from the High preset instead.
     if(!presetValue)
         return PresetGraphicsSettings(preset);
     for(const auto& entry : kPresetNames)
@@ -199,8 +198,12 @@ GraphicsSettings ReadGraphicsSettings(const SettingReader& read)
     unsigned int number = 0;
     if(ParseUnsigned(read("FrameRateLimit"), kMaximumPacingRate, &number))
         settings.frameRateLimit = number;
-    if(ParseMultisample(read("MSAA"), &number))
-        settings.multisampleLimit = number;
+    const char* antiAliasing = read("AntiAliasing");
+    for(const auto& entry : kAntiAliasingNames)
+        if(EqualsAsciiIgnoreCase(antiAliasing, entry.name))
+            settings.antiAliasing = entry.mode;
+    if(ParseUnsigned(read("MSAASamples"), 8, &number) && (number == 2 || number == 4 || number == 8))
+        settings.msaaSamples = number;
     if(ParseUnsigned(read("RenderScale"), 100, &number) && number >= kMinimumRenderScale)
         settings.renderScale = number;
     const char* lighting = read("PointLighting");
@@ -296,7 +299,10 @@ void WriteGraphicsSettings(const GraphicsSettings& settings, const SettingWriter
     for(const auto& key : kBooleanKeys)
         write(key.key, settings.*key.field ? "on" : "off");
     write("FrameRateLimit", std::to_string(settings.frameRateLimit).c_str());
-    write("MSAA", settings.multisampleLimit <= 1 ? "off" : std::to_string(settings.multisampleLimit).c_str());
+    for(const auto& entry : kAntiAliasingNames)
+        if(entry.mode == settings.antiAliasing)
+            write("AntiAliasing", entry.name);
+    write("MSAASamples", std::to_string(settings.msaaSamples).c_str());
     write("RenderScale", std::to_string(settings.renderScale).c_str());
     write("PointLighting", settings.pixelPointLighting ? "pixel" : "vertex");
     write("VolumetricLight", settings.volumetric == VolumetricQuality::Off ? "off" :

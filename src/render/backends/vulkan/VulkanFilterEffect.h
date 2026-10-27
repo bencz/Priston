@@ -11,6 +11,14 @@
 
 namespace Priston::Render
 {
+// Anti-aliasing of the composed world view before its overlays.
+enum class PostAntiAliasing
+{
+    Off,
+    Fxaa,
+    Smaa
+};
+
 class VulkanFilterEffect
 {
   public:
@@ -26,10 +34,14 @@ class VulkanFilterEffect
     Vulkan::Image *ResolveScene(Vulkan::Context *context);
     // Composes into target. basis replaces the resolved scene (the temporal
     // antialiasing history) when not null; overlays (from SeparateOverlays) are
-    // shown over the composed world as drawn.
+    // shown over the composed world as drawn. With FXAA or SMAA the world is
+    // composed into an 8-bit display image that the filter then writes to target.
     void Apply(Vulkan::Context *context, Vulkan::Image *target, int width, int height, Vulkan::Image *basis = nullptr,
         Vulkan::Image *overlays = nullptr);
-    // Receives the bloom, adaptation and final composition spans of Apply.
+    // Off releases the anti-aliasing targets.
+    void SetPostAntiAliasing(PostAntiAliasing mode);
+    PostAntiAliasing PostAntiAliasingMode() const { return postAntiAliasing_; }
+    // Receives the bloom, adaptation, composition and anti-aliasing spans of Apply.
     void SetPassTimer(GpuPassTimer *timer) { passTimer_ = timer; }
     // Copies the scene drawn so far (the world and its effects, before HUD
     // or portraits drawn into the scene) into the world layer. A scene smaller
@@ -104,6 +116,13 @@ class VulkanFilterEffect
     // averages; returns the image holding them, or null when disabled.
     Vulkan::Image *DrawAdaptation(Vulkan::Context &context, Vulkan::Image *basis);
     void ReleaseAdaptation();
+    bool EnsureAntiAliasingTargets(Vulkan::Device &device, int width, int height);
+    void ReleaseAntiAliasingTargets();
+    void DrawAntiAliasing(Vulkan::Context &context, Vulkan::Image *target, int width, int height,
+        Vulkan::Image *overlays);
+    // pass: 0 FXAA, 1 SMAA edge detection, 2 SMAA blending weights, 3 SMAA blending.
+    void DrawAntiAliasingPass(Vulkan::Context &context, Vulkan::Image *target, int width, int height, int pass,
+        Vulkan::Image *overlays);
     Vulkan::Image *SceneView() const { return resolved_ ? resolved_.get() : scene_.get(); }
 
     GpuPassTimer *passTimer_ = nullptr;
@@ -151,7 +170,17 @@ class VulkanFilterEffect
     float frameSeconds_ = 0.0f;
     float adaptParameters_[4] = {};
 
+    PostAntiAliasing postAntiAliasing_ = PostAntiAliasing::Off;
+    bool lumaAlpha_ = false;
+    // The composed display image, SMAA's edges and blending weights, at the output size.
+    ImagePointer display_, edges_, weights_;
+    int displayWidth_ = 0, displayHeight_ = 0;
+    PostAntiAliasing allocatedAntiAliasing_ = PostAntiAliasing::Off;
+    bool antiAliasingAllocationAttempted_ = false;
+    ImagePointer smaaArea_, smaaSearch_;
+
     Vulkan::Program program_;
+    Vulkan::Program antiAliasingPrograms_[4];
     VkSampler sampler_ = VK_NULL_HANDLE;
     Vulkan::BlendState blend_{};
 };

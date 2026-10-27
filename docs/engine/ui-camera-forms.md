@@ -749,16 +749,24 @@ is the in-game editor of the [graphics settings](../data/ini-and-config.md#graph
   (`(698, 480)` of the bottom-anchored 800x600 layout, 96x20). Clicking it closes
   the System menu and opens the window. The menu's original Option/Help, Replay
   and Exit slots are unchanged.
-- Window: a centered 360-pixel panel with one row per option (quality preset,
-  VSync, frame-rate limit, MSAA, temporal AA, render resolution (50, 67, 77, 87 or
-  100%), ambient occlusion, contact shadows,
-  screen reflections, indirect light, reflection probes, volumetric light (off/low/high), sun shadows
-  (low/high/ultra), depth of field, motion blur, lamp shadows, ray-traced shadows, lamp lighting, tone mapper, night vision,
-  lens effects, colour grading, physical sky, clouds) and a
-  Close button. A left click on a row selects the next value, a right click the previous one. The
-  frame-rate limit is greyed while VSync is on, the render resolution while temporal AA is
-  off, lamp shadows while lamp lighting is per vertex, and ray-traced shadows read "Unsupported"
-  (greyed) on a GPU without ray queries.
+- Window: the game's help box (`cSINHELP`'s art, drawn the same way): a frame of
+  32-pixel tiles 9 columns by 16 rows (352x544, centered) from `HelpBoxCorner`,
+  `HelpBoxLine` and `box3`-`box9`, the `Box_Line` separator, the
+  `box-test-title.bmp` plate titled "Graphics", and the `box-test-title2.bmp`
+  plate with the message box's OK button (grey, yellow under the cursor), which
+  closes it. One 17-pixel row per option, its label left and its value right
+  in yellow (quality preset, VSync, frame-rate limit, anti-aliasing (Off, FXAA,
+  SMAA, MSAA 2x, 4x or 8x, TAA), render resolution (50, 67, 77, 87 or 100%),
+  ambient occlusion, contact shadows, screen reflections, indirect light,
+  reflection probes, volumetric light (off/low/high), sun shadows
+  (low/high/ultra), depth of field, motion blur, lamp shadows, ray-traced
+  shadows, lamp lighting, tone mapper, night vision, lens effects, colour
+  grading, physical sky, clouds); the row under the cursor is highlighted. A
+  click on a row selects the next value, a shift+click or a right click the
+  previous one, as the hint line under the rows says. The frame-rate limit is
+  greyed while VSync is on, the render resolution unless anti-aliasing is TAA,
+  lamp shadows while lamp lighting is per vertex, and ray-traced shadows read
+  "Unsupported" (greyed) on a GPU without ray queries.
 - A preset row change applies `ApplyQualityPreset` (VSync, frame-rate limit and
   tone mapper are kept); any other change re-selects the preset with
   `MatchingPreset`, so a non-matching combination reads Custom.

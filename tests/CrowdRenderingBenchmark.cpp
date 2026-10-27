@@ -461,7 +461,7 @@ int main(int argc, char** argv)
     {
         TakeRenderEvidenceArgument(argc, argv);
         // Graphics options as ptReg.rgx keys ("--set Key=Value", repeatable) over the
-        // game's default High preset; --msaa then overrides the MSAA option.
+        // game's default High preset.
         std::map<std::string, std::string> graphicsValues{{"GraphicsPreset", "High"}};
         for(std::string set; !(set = TakeArgument(argc, argv, "--set")).empty();)
         {
@@ -473,7 +473,7 @@ int main(int argc, char** argv)
             const auto found = graphicsValues.find(key);
             return found == graphicsValues.end() ? nullptr : found->second.c_str();
         });
-        multisampleLimit = graphics.multisampleLimit;
+        multisampleLimit = graphics.MultisampleLimit();
         if(const auto value = TakeArgument(argc, argv, "--frames"); !value.empty())
         {
             frameCount = Argument(value.c_str(), 100000);
@@ -485,8 +485,6 @@ int main(int argc, char** argv)
             evidenceStep = std::max(Argument(value.c_str(), 1000), 1u);
         if(const auto value = TakeArgument(argc, argv, "--rain"); !value.empty())
             rainCover = Argument(value.c_str(), 100) / 100.0f;
-        if(const auto value = TakeArgument(argc, argv, "--msaa"); !value.empty())
-            multisampleLimit = std::max(Argument(value.c_str(), 8), 1u);
         if(const auto value = TakeArgument(argc, argv, "--terrain"); !value.empty())
             terrainQuads = Argument(value.c_str(), 4096);
         if(const auto value = TakeArgument(argc, argv, "--lod"); !value.empty())
@@ -530,7 +528,7 @@ int main(int argc, char** argv)
                 "night[0|1] local[0|1] [client-assets-root]\n"
                 "Options: --stage path --props pattern%%02u --focus x,y,z --eye x,y,z --look x,y,z --minute 0..1439\n"
                 "  --pan units\n"
-                "  --frames n --scale 50..400 --msaa 1|2|4|8 --rain 0..100 --terrain quads --lod 0|1 --actor path\n"
+                "  --frames n --scale 50..400 --rain 0..100 --terrain quads --lod 0|1 --actor path\n"
                 "  --skeleton path (bones of the --actor model)\n"
                 "  --actor-scale percent --backdrop 0|1|2 --set Key=Value --evidence directory\n"
                 "  --evidence-frames n --evidence-step k (n presented frames, k frames apart, ending at the last)\n");
@@ -555,7 +553,6 @@ int main(int argc, char** argv)
             "; actor=" + (actorModel.empty() ? std::string("Ahin/Chimera") : actorModel) +
             "; actorScale=" + std::to_string(actorScalePercent) + "%" +
             "; backdrop=" + std::to_string(skyBackdrop) + "; no HUD/simulation; per-instance resources";
-        graphics.multisampleLimit = multisampleLimit;
         Priston::Presentation::SetGraphicsSettings(graphics);
         auto developer = Priston::Presentation::ReadDeveloperSettings([&](const char* key) -> const char* {
             const auto found = graphicsValues.find(key);

@@ -1,2 +1,4 @@
 # Shader sources keep LF line endings on Windows checkouts too.
 src/render/shaders/** text eol=lf
+src/render/shaders/smaa/*.r8 binary
+src/render/shaders/smaa/*.r8g8 binary

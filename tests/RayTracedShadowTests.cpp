@@ -39,7 +39,8 @@ void Require(bool condition, const char *message)
 void SetRayTracing(bool enabled, bool occlusion = false)
 {
     auto settings = Priston::Presentation::CurrentGraphicsSettings();
-    settings.temporalAntialiasing = settings.ambientOcclusion = settings.contactShadows = false;
+    settings.antiAliasing = Priston::Presentation::AntiAliasing::Off;
+    settings.ambientOcclusion = settings.contactShadows = false;
     settings.ambientOcclusion = occlusion;
     settings.screenReflections = settings.localProbes = settings.depthOfField = false;
     settings.cameraMotionBlur = false;

@@ -34,7 +34,8 @@ namespace
 	void DisableScreenSpaceEffects()
 	{
 		auto settings = Priston::Presentation::CurrentGraphicsSettings();
-		settings.temporalAntialiasing = settings.ambientOcclusion = settings.contactShadows = false;
+		settings.antiAliasing = Priston::Presentation::AntiAliasing::Off;
+		settings.ambientOcclusion = settings.contactShadows = false;
 		settings.screenReflections = settings.localProbes = settings.depthOfField = false;
 		settings.cameraMotionBlur = false;
 		settings.volumetric = Priston::Presentation::VolumetricQuality::Off;

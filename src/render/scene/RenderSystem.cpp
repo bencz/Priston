@@ -155,10 +155,13 @@ namespace Render
 		if(!initializing)
 		{
 			backend_.SetVSync(settings.vsync);
-			sceneSampleLimit_ = std::clamp(settings.multisampleLimit, 1u, 8u);
+			sceneSampleLimit_ = std::clamp(settings.MultisampleLimit(), 1u, 8u);
 		}
 		// The next frame re-evaluates the scene sample cap against the new limit.
 		videoMemoryChecked_ = {};
+		filterEffect_.SetPostAntiAliasing(settings.antiAliasing == Presentation::AntiAliasing::Fxaa ?
+			PostAntiAliasing::Fxaa : settings.antiAliasing == Presentation::AntiAliasing::Smaa ?
+			PostAntiAliasing::Smaa : PostAntiAliasing::Off);
 		// Programs only: the camera depth, occlusion and history targets follow the
 		// first scene that uses them. A disabled effect releases its resources,
 		// so its Ready() keeps it out of every frame.
@@ -184,7 +187,7 @@ namespace Render
 			stageRenderer_.SetRayScene(nullptr);
 			rayScene_.Shutdown();
 		}
-		if(settings.temporalAntialiasing)
+		if(settings.TemporalAntialiasing())
 		{
 			if(!temporal_.Ready())
 				temporal_.Initialize(backend_.Device());

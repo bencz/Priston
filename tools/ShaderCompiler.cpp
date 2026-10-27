@@ -27,10 +27,12 @@ namespace
 // blocks use bindings 0-3, so textures start above them.
 constexpr unsigned int kVulkanTextureBindingBase = 8;
 
-// One manifest line: name stage source [DEFINE...].
+// One manifest line: name stage source [DEFINE...]; stage "data" embeds the
+// source's bytes as an array instead of compiling it.
 struct Entry
 {
     std::string name;
+    bool data = false;
     EShLanguage stage = EShLangVertex;
     std::string file;
     std::vector<std::string> defines;
@@ -60,6 +62,7 @@ std::vector<Entry> ReadManifest(const std::filesystem::path &path)
             throw std::runtime_error(where + "expected name stage source");
         if (stage == "vertex") entry.stage = EShLangVertex;
         else if (stage == "fragment") entry.stage = EShLangFragment;
+        else if (stage == "data") entry.data = true;
         else throw std::runtime_error(where + "unknown stage " + stage);
         for (std::string token; fields >> token;)
             entry.defines.push_back(token);
@@ -287,6 +290,13 @@ std::string Generate(const std::vector<Entry> &entries, const std::vector<std::v
     for (std::size_t index = 0; index < entries.size(); ++index)
     {
         const auto &entry = entries[index];
+        if (entry.data)
+        {
+            out << "inline constexpr unsigned char " << entry.name << "[] = ";
+            WriteBytes(out, outputs[index]);
+            out << "\n";
+            continue;
+        }
         // SPIR-V is read as 32-bit words.
         out << "alignas(4) inline constexpr unsigned char " << entry.name << "Code[] = ";
         WriteBytes(out, outputs[index]);
@@ -334,6 +344,12 @@ int main(int argc, char **argv)
         for (std::size_t index = 0; index < entries.size(); ++index)
         {
             const auto &entry = entries[index];
+            if (entry.data)
+            {
+                const std::string bytes = ReadText(manifestPath.parent_path() / entry.file);
+                outputs.emplace_back(bytes.begin(), bytes.end());
+                continue;
+            }
             auto spirv = CompileSpirv(entry, manifestPath.parent_path());
             OffsetVulkanTextureBindings(entry, spirv);
             reflections[index] = ReflectVulkanBindings(entry, spirv);

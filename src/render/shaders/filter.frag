@@ -38,6 +38,9 @@ layout(std140, binding = 0) uniform FilterConstants
     int passMode;
     // log2 of the scene light per cd/m^2 (pass 9).
     float sceneExposureLog2;
+    // Composition: one to write the display luma (Rec. 601) to alpha for
+    // antialiasing.frag.
+    float lumaAlpha;
 };
 layout(binding = 0) uniform sampler2D primaryTexture;
 layout(binding = 1) uniform sampler2D secondaryTexture;
@@ -395,7 +398,8 @@ void main()
         vec2 pixel = gl_FragCoord.xy;
         float noise = fract(52.9829189 * fract(dot(pixel, vec2(0.06711056, 0.00583715)))) +
             fract(52.9829189 * fract(dot(pixel + vec2(47.0, 17.0), vec2(0.06711056, 0.00583715)))) - 1.0;
-        fragmentColor = vec4(display + noise * outputParameters.y / 255.0, basis.a);
+        display += noise * outputParameters.y / 255.0;
+        fragmentColor = vec4(display, lumaAlpha > 0.5 ? dot(saturate(display), vec3(0.299, 0.587, 0.114)) : basis.a);
         return;
     }
     fragmentColor = primary;

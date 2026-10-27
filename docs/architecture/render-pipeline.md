@@ -116,6 +116,7 @@ Further scopes follow in this order:
 | `composition` | Final tone mapping, grading and dither pass | Post |
 | `cameraDepth` | Camera depth and motion replay of the casters | Frame |
 | `atmosphere` | Physical sky: its lookup tables when they change, the clouds' pass and their shadow map (`UpdateAtmosphere`) | Frame |
+| `antiAliasing` | FXAA or SMAA of the composed world and the overlays over it (`AntiAliasing=fxaa` or `smaa`) | Post |
 
 The filter effect records `bloom`, `adaptation` and `composition` through the
 `GpuPassTimer` interface it receives from `RenderFrameMetrics`
@@ -237,11 +238,13 @@ is not part of the shader contract.
 
 **Manifest.** `src/render/shaders/shaders.txt` lists one compiled stage per line:
 `name stage source [DEFINE...]`. `stage` is `vertex` or `fragment`; each
-`DEFINE` is defined to 1, and `NAME=VALUE` to that value. `#` starts a comment.
+`DEFINE` is defined to 1, and `NAME=VALUE` to that value. Stage `data` embeds
+the source file's bytes as the array `CompiledShaders::name` instead (the SMAA
+lookup tables). `#` starts a comment.
 Names must be unique. The current programs are UI, fullscreen (filter and
 environment probe), point-shadow restore, projected primitives, stage and
-skinned stage, the stage fragment and its variants (below), the static/skinned
-shadow casters and their motion variants
+skinned stage, the stage fragment and its variants (below), the FXAA and SMAA
+passes, the static/skinned shadow casters and their motion variants
 (`PRISTON_MOTION`), the screen-space ambient occlusion pass and its filter, the
 temporal resolve, the motion blur, the volumetric light and the depth of field.
 
@@ -250,7 +253,10 @@ temporal resolve, the motion blur, the volumetric light and the depth of field.
 from vcpkg). A custom command runs
 `PristonShaderCompiler --manifest shaders.txt
 --output <build>/src/render/generated/render/CompiledShaders.h` whenever the
-tool, the manifest or any shader file changes. For each entry it:
+tool, the manifest or any shader file changes. Only the `PristonRenderShaders`
+target runs it (`PristonEngine` depends on that target): a custom command listed
+by several Visual Studio projects runs once per project, and two parallel runs
+failed to rename the same output. For each shader entry it:
 
 1. prepends `PRISTON_VERTEX_SHADER` or `PRISTON_FRAGMENT_SHADER` and the
    entry's defines;
@@ -1220,8 +1226,9 @@ changes the 14 ms simulation step. Benchmarks and tests that construct the
 renderer directly pass their own synchronization and MSAA arguments, which
 hold until the graphics settings change.
 
-The `MSAA` graphics setting (`off`, `2`, `4`, `8`; off in the default High
-preset) bounds the scene sample count. The backend applies it to the offscreen
+With `AntiAliasing=msaa` the `MSAASamples` graphics setting (`2`, `4`, `8`)
+bounds the scene sample count; every other anti-aliasing mode, including every
+preset, renders the scene single-sampled ([anti-aliasing](../engine/filter-effects.md#anti-aliasing)). The backend applies it to the offscreen
 half-float scene; the swap chain is single-sample. The filter still falls back
 to the largest count the device supports below the limit, and
 `FilterEffect::SampleCount` reports the effective value. Under video memory pressure the renderer lowers
@@ -1393,10 +1400,10 @@ LOD state advances 1/60 s per frame. `--lod 0` also disables actor
 levels. `--actor <path>` (a model path relative to the asset root, for
 example a `.glb`) replaces both Ahin and Chimera; its levels are generated once
 and shared by every instance. `--actor-scale <percent>` (integer,
-default 100) scales every actor's root transform. `--msaa <1|2|4|8>`
-(default: the `MSAA` value of the graphics settings below) is the scene sample limit
-passed to the renderer; the effective
-count is recorded as `effectiveMSAA`. All values are recorded in the scene
+default 100) scales every actor's root transform. The scene sample limit
+passed to the renderer follows the graphics settings below (`--set
+AntiAliasing=msaa --set MSAASamples=4`); the effective count is recorded as
+`effectiveMSAA`. All values are recorded in the scene
 metadata. The scene defaults to Ricarten: `--stage <path>` (default
 `field/ricarten/village-2.smd`) and `--props <pattern>` (a pattern with exactly
 one `%02u`, numbered 1..99, missing files skipped; default
@@ -1422,7 +1429,7 @@ and keeps their compressed forms in `<asset root>/cache/textures`.
 The graphics options start from the game's default High preset (pixel local
 lighting and point shadows); `--set Key=Value` (repeatable) applies any
 [graphics setting](../data/ini-and-config.md#graphics-settings-ptregrgx) key,
-for example `--set TemporalAA=off`. The renderer is created unsynchronized;
+for example `--set AntiAliasing=smaa`. The renderer is created unsynchronized;
 `local=0` omits the point-shadow focus. Effective backend/MSAA, scene flags,
 entity count, frame timings, draw/triangle counts and local-shadow metrics are
 recorded by the existing `FrameMetrics` writer. Compare the same backend,
