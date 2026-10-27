@@ -19,9 +19,12 @@ namespace
 constexpr std::uint32_t kTextures = kVulkanTextureBindingBase;
 constexpr VkDeviceSize kPaletteBytes = kMaxSkinningBones * 16 * sizeof(float);
 constexpr VkDeviceSize kNormalBytes = kMaxSkinningBones * sizeof(ActorNormalMatrix);
-constexpr std::uint32_t kLightClusterCapacity =
-    kLightClusterCount + kMaxFramePointLights * kLightClusterWords + kLightClusterIndexCapacity;
-static_assert(kLightClusterCapacity % 4 == 0, "light cluster texels cover whole words");
+// After the stage textures (Vulkan bindings 8 .. 35).
+constexpr std::uint32_t kLightClusterTableBinding = 36;
+constexpr VkDeviceSize kLightClusterTableBytes = kLightClusterTableWords * sizeof(std::uint32_t);
+constexpr VkDeviceSize kLightClusterBytes = kLightClusterBufferWords * sizeof(std::uint32_t);
+// The masks' texel view starts after the table at an offset every device accepts.
+static_assert(kLightClusterTableBytes % 256 == 0, "light cluster masks start on a texel buffer alignment");
 // Caster depth offset, in units of the shadow map's depth precision.
 constexpr float kShadowCasterBias = 30.0f;
 
@@ -242,10 +245,9 @@ void VulkanStageRenderer::DestroyClusters()
             if(device_)
             {
                 VkDevice handle = device_->Handle();
-                const VkBufferView words = copy.words, texels = copy.texels;
-                device_->DestroyLater([handle, words, texels] {
-                    if(words) vkDestroyBufferView(handle, words, nullptr);
-                    if(texels) vkDestroyBufferView(handle, texels, nullptr);
+                const VkBufferView masks = copy.masks;
+                device_->DestroyLater([handle, masks] {
+                    if(masks) vkDestroyBufferView(handle, masks, nullptr);
                 });
                 device_->DestroyBuffer(copy.buffer);
             }
@@ -391,7 +393,7 @@ bool VulkanStageRenderer::BindLightClusters(Vulkan::Context &context, const Fram
     std::fill(std::begin(constants.lightClusterParameters), std::end(constants.lightClusterParameters), 0.0f);
     const auto unbind = [&] {
         context.SetTexelBuffer(kTextures + 19, VK_NULL_HANDLE);
-        context.SetTexelBuffer(kTextures + 20, VK_NULL_HANDLE);
+        context.SetUniformBuffer(kLightClusterTableBinding, VK_NULL_HANDLE, 0, 0);
         return false;
     };
     if(constants.pointLightParameters[1] <= 0.5f)
@@ -408,13 +410,12 @@ bool VulkanStageRenderer::BindLightClusters(Vulkan::Context &context, const Fram
         if(chosen < 0)
         {
             ClusterCopy copy;
-            const VkDeviceSize bytes = kLightClusterCapacity * sizeof(std::uint32_t);
-            if(!device_->CreateBuffer(copy.buffer, bytes, VK_BUFFER_USAGE_UNIFORM_TEXEL_BUFFER_BIT, true,
-                   "light clusters"))
+            if(!device_->CreateBuffer(copy.buffer, kLightClusterBytes,
+                   VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT | VK_BUFFER_USAGE_UNIFORM_TEXEL_BUFFER_BIT, true, "light clusters"))
                 return unbind();
-            copy.words = device_->CreateBufferView(copy.buffer.buffer, VK_FORMAT_R32_UINT, 0, bytes);
-            copy.texels = device_->CreateBufferView(copy.buffer.buffer, VK_FORMAT_R32G32B32A32_UINT, 0, bytes);
-            if(!copy.words || !copy.texels)
+            copy.masks = device_->CreateBufferView(copy.buffer.buffer, VK_FORMAT_R32G32B32A32_UINT,
+                kLightClusterTableBytes, kLightClusterBytes - kLightClusterTableBytes);
+            if(!copy.masks)
             {
                 Log::getInstance()->output(LOG_ERROR, "Vulkan light cluster buffer creation failed");
                 slot.copies.push_back(copy);
@@ -426,7 +427,7 @@ bool VulkanStageRenderer::BindLightClusters(Vulkan::Context &context, const Fram
         if(slot.current >= 0)
             slot.copies[slot.current].retireSerial = device_->RecordingSerial();
         ClusterCopy &target = slot.copies[chosen];
-        const std::size_t bytes = std::min<std::size_t>(resolved.data->words.size(), kLightClusterCapacity) *
+        const std::size_t bytes = std::min<std::size_t>(resolved.data->words.size(), kLightClusterBufferWords) *
             sizeof(std::uint32_t);
         std::memcpy(target.buffer.mapped, resolved.data->words.data(), bytes);
         vmaFlushAllocation(device_->Allocator(), target.buffer.allocation, 0, bytes);
@@ -434,10 +435,10 @@ bool VulkanStageRenderer::BindLightClusters(Vulkan::Context &context, const Fram
         slot.generation = resolved.generation;
     }
     const ClusterCopy &copy = slot.copies[slot.current];
-    if(!copy.words || !copy.texels)
+    if(!copy.masks)
         return unbind();
-    context.SetTexelBuffer(kTextures + 19, copy.words);
-    context.SetTexelBuffer(kTextures + 20, copy.texels);
+    context.SetTexelBuffer(kTextures + 19, copy.masks);
+    context.SetUniformBuffer(kLightClusterTableBinding, copy.buffer.buffer, 0, kLightClusterTableBytes);
     std::copy(std::begin(resolved.data->parameters), std::end(resolved.data->parameters),
         constants.lightClusterParameters);
     return constants.lightClusterParameters[0] > 0.0f;

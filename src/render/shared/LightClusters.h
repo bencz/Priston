@@ -14,17 +14,18 @@ inline constexpr unsigned int kLightClusterColumns = 16;
 inline constexpr unsigned int kLightClusterRows = 9;
 inline constexpr unsigned int kLightClusterSlices = 24;
 inline constexpr unsigned int kLightClusterCount = kLightClusterColumns * kLightClusterRows * kLightClusterSlices;
-inline constexpr unsigned int kMaxClusterLights = 64;
 inline constexpr unsigned int kLightClusterWords = 12;
-inline constexpr unsigned int kLightClusterIndexCapacity = kLightClusterCount * 16;
+inline constexpr unsigned int kLightClusterTableWords = kMaxFramePointLights * kLightClusterWords;
+inline constexpr unsigned int kLightClusterMaskWords = 4;
+inline constexpr unsigned int kLightClusterBufferWords = kLightClusterTableWords + kLightClusterCount * kLightClusterMaskWords;
 inline constexpr float kLightClusterNear = 32.0f;
 inline constexpr float kLightClusterFar = 16384.0f;
+static_assert(kMaxFramePointLights <= 32 * kLightClusterMaskWords, "a cluster mask holds every frame light");
 
-// One uint buffer: kLightClusterCount records (index offset << 8 | count), then
-// kLightClusterWords for each of kMaxFramePointLights (float bits: position and
-// 1/range^2, color, shadow slot or -1, authored-lamp incidence, photometric
-// falloff and emitting sphere radius; unused lights zero), then the light
-// indices.
+// One uint buffer: kLightClusterWords for each of kMaxFramePointLights (float
+// bits: position and 1/range^2, color, shadow slot or -1, authored-lamp
+// incidence, photometric falloff and emitting sphere radius; unused lights
+// zero), then one 128-bit mask of the reaching lights per cluster.
 struct LightClusterData
 {
     std::vector<std::uint32_t> words;

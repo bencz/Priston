@@ -80,16 +80,20 @@ float PointShadowVisibility(int slot, vec3 offset, vec3 normal)
     return mix(1.0, visibility, uPointShadowStrength[slot]);
 }
 
-layout(binding = 19) uniform usamplerBuffer uLightClusterData;
-// The same buffer read as four-word texels: a light's twelve words are three
-// texels (position and 1/range^2, color, slot/incidence/shape).
-layout(binding = 20) uniform usamplerBuffer uLightClusterTexels;
-
-// Layout of uLightClusterData (LightClusters.h): cluster records, a fixed
-// 128-light table of twelve words, then the per-cluster light indices.
-const int kLightTableStart = 16 * 9 * 24;
-const int kLightListStart = kLightTableStart + 128 * 12;
-const int kLightTableTexel = kLightTableStart / 4;
+// Light clusters (LightClusters.h): the frame's light table in constant
+// memory and one 128-bit mask of the lights reaching each cluster.
+layout(binding = 19) uniform usamplerBuffer uLightClusterMasks;
+struct ClusterLight
+{
+    vec4 positionRange;
+    vec4 color;
+    // x shadow slot or -1, y authored-lamp incidence, zw shape.
+    vec4 details;
+};
+layout(std140, binding = 36) uniform LightClusterTable
+{
+    ClusterLight uClusterLights[128];
+};
 
 struct PointLightSample
 {
@@ -101,36 +105,53 @@ struct PointLightSample
     vec2 shape;
 };
 
-uint LightClusterWord(int index)
+// The lights reaching this pixel, lowest first: its cluster's mask when the
+// view has clusters, otherwise the batch's selected lights.
+struct PointLightSet
 {
-    return texelFetch(uLightClusterData, index).r;
-}
+    uvec4 mask;
+    int base;
+};
 
-// First index and count of the lights reaching this pixel: its cluster's list
-// when the view has clusters, otherwise the batch's selected lights.
-uvec2 PointLightRange(vec3 relativePosition)
+PointLightSet PointLights(vec3 relativePosition)
 {
-    if(uLightClusterParameters.x <= 0.0) return uvec2(0u, uint(uPointLightParameters.x + 0.5));
+    PointLightSet set;
+    set.base = 0;
+    if(uLightClusterParameters.x <= 0.0)
+    {
+        set.mask = uvec4((1u << uint(uPointLightParameters.x + 0.5)) - 1u, 0u, 0u, 0u);
+        return set;
+    }
     vec2 ndc = FragmentNdc(uLightClusterParameters.xy);
     int column = min(int(max((ndc.x * 0.5 + 0.5) * 16.0, 0.0)), 15);
     int row = min(int(max((ndc.y * 0.5 + 0.5) * 9.0, 0.0)), 8);
     float distance = length(relativePosition + ReceiverOrigin() - uCameraPosition.xyz);
     int slice = int(clamp(log(max(distance, 32.0)) * uLightClusterParameters.z + uLightClusterParameters.w, 0.0, 23.0));
-    uint record = LightClusterWord((slice * 9 + row) * 16 + column);
-    return uvec2(record >> 8, record & 255u);
+    set.mask = texelFetch(uLightClusterMasks, (slice * 9 + row) * 16 + column);
+    return set;
 }
 
-// Position and 1/range^2 of the k-th light of the range; record locates the
-// rest for LoadPointLight. A cluster lists every light reaching any of its
-// pixels, so most lights are rejected with this read alone.
-vec4 PointLightPositionRange(uvec2 range, uint k, out int record)
+// Removes the set's lowest light into record; false once the set is empty.
+bool NextPointLight(inout PointLightSet set, out int record)
+{
+    while(set.mask.x == 0u)
+    {
+        if(set.mask.y == 0u && set.mask.z == 0u && set.mask.w == 0u)
+            return false;
+        set.mask = uvec4(set.mask.yzw, 0u);
+        set.base += 32;
+    }
+    record = set.base + findLSB(set.mask.x);
+    set.mask.x &= set.mask.x - 1u;
+    return true;
+}
+
+// Position and 1/range^2 of a light. A cluster lists every light reaching any
+// of its pixels, so most lights are rejected with this read alone.
+vec4 PointLightPositionRange(int record)
 {
     if(uLightClusterParameters.x > 0.0)
-    {
-        record = kLightTableTexel + int(LightClusterWord(kLightListStart + int(range.x + k))) * 3;
-        return uintBitsToFloat(texelFetch(uLightClusterTexels, record));
-    }
-    record = int(k);
+        return uClusterLights[record].positionRange;
     return uPointLightPositionRange[record];
 }
 
@@ -146,8 +167,8 @@ PointLightSample LoadPointLight(vec4 positionRange, int record)
     light.positionRange = positionRange;
     if(uLightClusterParameters.x > 0.0)
     {
-        light.color = uintBitsToFloat(texelFetch(uLightClusterTexels, record + 1));
-        vec4 details = uintBitsToFloat(texelFetch(uLightClusterTexels, record + 2));
+        light.color = uClusterLights[record].color;
+        vec4 details = uClusterLights[record].details;
         light.slot = int(details.x);
         light.incidence = details.y > 0.5;
         light.shape = details.zw;
@@ -174,11 +195,11 @@ vec4 EvaluateShadowedPointLights(vec3 relativePosition, vec3 shadingNormal, vec3
     normal *= inversesqrt(max(dot(normal, normal), 0.00000001));
     vec3 surfaceNormal = SurfaceShadingNormal(worldDx, worldDy, shadingNormal);
     vec4 contribution = vec4(0.0);
-    uvec2 range = PointLightRange(relativePosition);
-    for(uint k = 0u; k < range.y; ++k)
+    PointLightSet lights = PointLights(relativePosition);
+    int record;
+    while(NextPointLight(lights, record))
     {
-        int record;
-        vec4 positionRange = PointLightPositionRange(range, k, record);
+        vec4 positionRange = PointLightPositionRange(record);
         vec3 offset = relativePosition - (positionRange.xyz - origin);
         if(!PointLightReaches(offset, positionRange))
             continue;

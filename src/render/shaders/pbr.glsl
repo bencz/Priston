@@ -584,11 +584,11 @@ vec4 ShadePbr()
         color += base.rgb * (1.0 - metallic) * uEnvironmentSunlight.rgb *
             (uSurfaceMotion.y * shadow * LeafTransmission(ReceiverOrigin() + vShadowReceiverPosition));
         vec3 geometric = PbrUnit(cross(dx, dy));
-        uvec2 range = PointLightRange(vShadowReceiverPosition);
-        for(uint k = 0u; k < range.y; ++k)
+        PointLightSet lights = PointLights(vShadowReceiverPosition);
+        int record;
+        while(NextPointLight(lights, record))
         {
-            int record;
-            vec4 positionRange = PointLightPositionRange(range, k, record);
+            vec4 positionRange = PointLightPositionRange(record);
             vec3 offset = vShadowReceiverPosition - (positionRange.xyz - ReceiverOrigin());
             if(!PointLightReaches(offset, positionRange))
                 continue;

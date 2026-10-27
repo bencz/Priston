@@ -632,7 +632,8 @@ void Context::SetUniformBuffer(std::uint32_t binding, VkBuffer buffer, VkDeviceS
         return;
     BindingSlot &slot = slots_[binding];
     dirty_[binding] = true;
-    slot.type = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
+    // A null buffer unbinds: draws read the device's empty buffer.
+    slot.type = buffer ? VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER : VK_DESCRIPTOR_TYPE_MAX_ENUM;
     slot.buffer = {buffer, offset, size};
 }
 

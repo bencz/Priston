@@ -159,45 +159,54 @@ classic stages keep their 512-unit cells.
 ### Clustered point lights
 
 With pixel lighting (`pointLightParameters.y > 0.5`), static and skinned draws
-take their lamps from a per-view cluster list
+take their lamps from per-view clusters
 (`render/shared/LightClusters.{h,cpp}`) instead of eight per-batch slots.
 The view is divided into 16 x 9 screen tiles and 24 camera-distance slices,
 logarithmic between 32 and 16384 world units (slice =
-`log(max(d,32)) * scale + bias`). `BuildLightClusters` projects the eight
-corners of each usable light's range box with the draw's world-view-projection;
-a corner behind the camera widens it to the whole screen, and a box outside the
-screen or beyond the far distance is skipped. Every covered cluster receives the
-light's index, strongest first (maximum absolute RGB), at most 64 lights per
-cluster and 16 per cluster on average (`kLightClusterIndexCapacity`); lights
-past a cap are dropped only in that cluster.
+`log(max(d,32)) * scale + bias`). `BuildLightClusters` tests each usable
+light's sphere against the tile boundary planes of the draw's
+world-view-projection (the plane `ndc = a` of an axis is that axis' row minus
+`a` times the w row, normalised, so every boundary passes through the eye and a
+tile's two planes bound a wedge in front of it): a column or row is covered when
+the sphere reaches its wedge, and the covered slices span the camera distances
+`d - r .. d + r`. A sphere wholly behind the eye or beyond the far distance is
+skipped. Each covered cluster sets the light's bit in its 128-bit mask
+(`kMaxFramePointLights` is 128), so no cluster drops a light. Projecting the
+eight corners of each light's range box instead (the whole screen when a corner
+was behind the camera) listed lights far beyond their reach: on the GTX 1050 Ti
+the night crowd benchmark's world pass (Ricarten, Ultra, 1920x1009) took
+10.26 ms with those boxes and 9.83 ms with the planes; 32 x 18 tiles saved
+another 0.07 ms, within the noise, for four times the masks.
 
-The GPU data is one `uint` buffer, bound twice as uniform texel buffers: as
-single words (source binding 19, `R32_UINT` view) and as four-word texels over
-the same storage (source binding 20, `R32G32B32A32_UINT` view); descriptor
-bindings are offset by `kVulkanTextureBindingBase`. The light table starts on a 16-byte
-boundary, so each light's 12 words are three texels.
+The GPU data is one `uint` buffer: the light table, bound as a uniform buffer at
+Vulkan binding 36 (after the stage textures), then the cluster masks, bound as a
+`R32G32B32A32_UINT` uniform texel buffer at source binding 19 (offset by
+`kVulkanTextureBindingBase`). The table is 6144 bytes, so the masks' view starts
+on a 256-byte boundary.
 
 | Words | Content |
 |---|---|
-| 0 .. 3455 | One record per cluster: `offset << 8 | count` into the index list |
-| 3456 .. 3456+128*12-1 | Fixed light table, 12 words per frame light (float bits): position XYZ, 1/range², RGBA color, resident point-shadow layer or -1, 1 for authored-lamp incidence, 1 for photometric falloff, the emitting sphere's radius. Unused lights are zero. |
-| after the table | Light indices, cluster after cluster |
+| 0 .. 128*12-1 | Fixed light table, 12 words per frame light (float bits): position XYZ, 1/range², RGBA color, resident point-shadow layer or -1, 1 for authored-lamp incidence, 1 for photometric falloff, the emitting sphere's radius. Unused lights are zero. |
+| 1536 .. 1536+3456*4-1 | One 128-bit mask per cluster, bit i for frame light i |
 
-`lightClusterParameters` (offset 1424) holds viewport width and height, slice
+`lightClusterParameters` (offset 1184) holds viewport width and height, slice
 scale and bias; width zero disables clusters and restores the per-batch arrays.
 The shader finds the cluster from the pixel position and the world distance to
-`cameraPosition` and loops over exactly that cluster's lights with the same
-attenuation, incidence and point-shadow visibility as the per-batch path. A
-cluster lists every light that reaches any of its pixels, so the loop first
-reads only a light's position and 1/range² (one texel) and skips the light when
-the pixel lies beyond its range, where both falloffs are exactly zero; colour,
-shadow layer and shape (two more texels) are read only for lights that reach
-the pixel. On the GTX 1050 Ti at 3840x2018 this cut the world pass of the
-night crowd benchmark from 40.2 to 36.7 ms.
+`cameraPosition`, fetches its mask (`PointLights`) and takes its lights lowest
+first (`NextPointLight`, `findLSB`) with the same attenuation, incidence and
+point-shadow visibility as the per-batch path, whose eight lights form the low
+bits of the same kind of set. A cluster lists every light that reaches any of
+its pixels, so the loop first reads only a light's position and 1/range² and
+skips the light when the pixel lies beyond its range, where both falloffs are
+exactly zero; colour, shadow layer and shape are read only for lights that reach
+the pixel. The table is read from constant memory: an earlier layout kept it and
+per-cluster index lists in texel buffers, a chain of dependent fetches per light
+(index, position, then colour and shape), and the night world pass above took
+10.56 ms with it against 10.26 ms with the masks and the uniform table.
 `LightClusterCache` keeps four entries keyed by viewport, camera, matrix, the
 lights and the resident shadow emitters, so all draws of one view share one
 build and the backend uploads a buffer slot only when its generation changes
-(host-visible texel buffers renamed like dynamic meshes).
+(host-visible buffers renamed like dynamic meshes).
 In the classic stage fragment path, a pixel without any reaching lamp keeps the
 interpolated vertex light, as before.
 

@@ -191,7 +191,7 @@ class VulkanStageRenderer
     struct ClusterCopy
     {
         Vulkan::Buffer buffer;
-        VkBufferView words = VK_NULL_HANDLE, texels = VK_NULL_HANDLE;
+        VkBufferView masks = VK_NULL_HANDLE;
         std::uint64_t retireSerial = 0;
     };
     struct ClusterSlot
