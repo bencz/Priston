@@ -177,7 +177,7 @@ vec4 DebugView(int view)
     vec4 albedo = pbr ? uMaterialBaseColor : vec4(1.0);
     if(uTextureStage[0].z > 0.5)
         albedo *= pbr ? PbrStage(0, vec2(0.0)) :
-            textureGrad(uTexture[0], STAGE_UV(0), dFdx(STAGE_UV_CENTER(0)), dFdy(STAGE_UV_CENTER(0)));
+            texture(uTexture[0], STAGE_UV(0));
     if(albedo.a < uAlphaRef)
         discard;
     vec3 normal = pbr ? PbrNormal(dx, dy, vec2(0.0)) : SurfaceShadingNormal(dx, dy, vShadingNormal);
@@ -201,24 +201,34 @@ vec4 DebugView(int view)
 
 // Applies the material's texture stages to COLOR (CURRENT): each stage's
 // operation on rgb when RGB holds (the lighting view keeps the light) and the
-// modulated alpha. Centroid coordinates are sampled with pixel-centre
-// derivatives. Constant UVs have no minification footprint: sample level zero
-// explicitly, since zero gradients with anisotropy can otherwise produce black
-// texels on Mesa.
+// modulated alpha. The level comes from the coordinates' own derivatives,
+// biased by the temporal jitter's log2 scale (outputParameters.y), which
+// textureGrad with scaled derivatives cost 0.3 ms of the High world pass to do.
+// Constant UVs have no minification footprint: sample level zero explicitly,
+// since zero gradients with anisotropy can otherwise produce black texels on
+// Mesa. PRISTON_STAGE_LIMIT 2 compiles stages 0 and 1 alone, for the materials
+// that use no others (most of them): the stages skipped at run time still cost
+// their registers and instructions, 0.6 ms of that pass.
 #define APPLY_STAGE(I, COLOR, RGB) if (uTextureStage[I].z > 0.5) { \
-        vec2 dx = dFdx(STAGE_UV_CENTER(I)) * TextureGradientScale(); \
-        vec2 dy = dFdy(STAGE_UV_CENTER(I)) * TextureGradientScale(); \
-        vec4 sampleColor = dot(dx, dx) + dot(dy, dy) == 0.0 \
-            ? textureLod(uTexture[I], STAGE_UV(I), 0.0) \
-            : textureGrad(uTexture[I], STAGE_UV(I), dx, dy); \
+        vec2 dx = dFdx(STAGE_UV(I)), dy = dFdy(STAGE_UV(I)); \
+        vec4 sampleColor; \
+        if(dot(dx, dx) + dot(dy, dy) == 0.0) \
+            sampleColor = textureLod(uTexture[I], STAGE_UV(I), 0.0); \
+        else \
+            sampleColor = texture(uTexture[I], STAGE_UV(I), uOutputParameters.y); \
         if(RGB) \
             COLOR.rgb = ApplyTextureOperation(uTextureStage[I].w, sampleColor.rgb, COLOR.rgb); \
         COLOR.a *= sampleColor.a; }
-#define APPLY_STAGES(COLOR, RGB) \
-    APPLY_STAGE(0, COLOR, RGB) APPLY_STAGE(1, COLOR, RGB) \
+#if defined(PRISTON_STAGE_LIMIT) && PRISTON_STAGE_LIMIT <= 2
+#define APPLY_UPPER_STAGES(COLOR, RGB)
+#else
+#define APPLY_UPPER_STAGES(COLOR, RGB) \
     APPLY_STAGE(2, COLOR, RGB) APPLY_STAGE(3, COLOR, RGB) \
     APPLY_STAGE(4, COLOR, RGB) APPLY_STAGE(5, COLOR, RGB) \
     APPLY_STAGE(6, COLOR, RGB) APPLY_STAGE(7, COLOR, RGB)
+#endif
+#define APPLY_STAGES(COLOR, RGB) \
+    APPLY_STAGE(0, COLOR, RGB) APPLY_STAGE(1, COLOR, RGB) APPLY_UPPER_STAGES(COLOR, RGB)
 
 // A classic surface outdoors (Etervale's Surface.fx): its authored vertex
 // light is the art's tint, the texture stages composed over it as the original

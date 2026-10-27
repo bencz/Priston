@@ -220,7 +220,7 @@ the including file, then the shader root):
 |---|---|
 | `common.glsl` | `saturate` overloads and the API convention helpers below |
 | `stage_constants.glsl` | `StageConstants` block (binding 0), `ReceiverOrigin`, `ApplyActorOutlineOffset`, per-vertex `EvaluatePointLights` |
-| `world_interface.glsl` | Stage/actor interpolators, `STAGE_UV(I)` / `STAGE_UV_CENTER(I)`, `WriteWorldOutputs`, `WriteStageCoordinates`, `CascadePosition` |
+| `world_interface.glsl` | Stage/actor interpolators, `STAGE_UV(I)`, `WriteWorldOutputs`, `WriteStageCoordinates`, `CascadePosition` |
 | `actor_interface.glsl` | `BonePalette` (binding 1) and `ActorNormals` (binding 2) blocks and skinning functions |
 | `shadow_receiver.glsl` | Directional cascades (comparison maps at bindings 8–10, raw depths at 27–29), normal-offset tent PCF and soft shadows, incidence |
 | `point_shadow.glsl` | Point-shadow atlas (binding 11), clustered light buffer (binding 19 as words, 20 as four-word texels), shadowed local lights |
@@ -846,7 +846,7 @@ point-read fallback. The filter per
 
 ## Stage fragment variants
 
-`stage.frag` compiles to one full program and five specializations, each with
+`stage.frag` compiles to one full program and nine specializations, each with
 only the paths its batches take, so the common surfaces do not pay the
 register allocation of the whole shader (`StageFragment` used 128 registers per
 thread on a GTX 1050 Ti, a quarter of the warps the variants keep resident):
@@ -857,14 +857,23 @@ thread on a GTX 1050 Ti, a quarter of the warps the variants keep resident):
 | `StageOutdoorLowFragment` | `PRISTON_STAGE_OUTDOOR`, `PRISTON_SHADOW_FILTER=0` | classic outdoor surfaces, `ShadowQuality` low | 64 |
 | `StageOutdoorHighFragment` | `PRISTON_STAGE_OUTDOOR`, `PRISTON_SHADOW_FILTER=1` | the same, high | 72 |
 | `StageOutdoorUltraFragment` | `PRISTON_STAGE_OUTDOOR`, `PRISTON_SHADOW_FILTER=2` | the same, ultra | 72 |
+| `StageClassicTwoFragment`, `StageOutdoor{Low,High,Ultra}TwoFragment` | the same defines and `PRISTON_STAGE_LIMIT=2` | those batches whose material enables no stage beyond the second (most classic materials) | |
 | `StagePbrFragment` | `PRISTON_STAGE_PBR` | physically based materials | not drawn by the crowd benchmark |
 | `StageBackdropFragment` | `PRISTON_STAGE_BACKDROP` | the sky dome and scenery seen through the air | not drawn by the crowd benchmark |
 | `StageFragment` | none | debug views, physically based backdrop batches | 128 |
 
 `VulkanStageRenderer::SurfaceProgram` chooses per batch from its draw
 constants (ray-traced programs first, then debug view, backdrop, physically
-based material, outdoor model by shadow filter, classic), for static and
-skinned vertex programs alike. The classic variant keeps the run-time filter
+based material, outdoor model by shadow filter, classic, each classic and
+outdoor one in its two-stage form when `textureStages[2..7].z` are off), for
+static and skinned vertex programs alike. Stages two to seven, skipped at run
+time by a uniform branch, still cost their registers and instructions: the
+two-stage programs and sampling each stage with its coordinates' own
+derivatives and the temporal jitter's level bias (`texture` with
+`outputParameters.y` instead of `textureGrad` with scaled derivatives) took the
+High world pass in Ricarten at noon from 4.12 to 3.47 ms (crowd benchmark,
+GTX 1050 Ti); the image differs only in texture filtering, by 0.7 levels on
+average. The classic variant keeps the run-time filter
 choice, because indoor receivers and the receiver fixture draw through it. The
 `DevShaderStatistics` developer key captures the driver's statistics
 (`VK_KHR_pipeline_executable_properties`) and logs registers, stack and
@@ -933,11 +942,13 @@ sign correction). Normals are interpolated and normalized for incidence;
 geometric derivatives remain the fallback normal for incidence and the
 normal offset. There is no new
 normal palette upload, tessellation, forced higher LOD, or model-format change.
-The stage and actor programs pass thirteen interpolated vectors
-(`world_interface.glsl`, a budget kept from the sixteen output registers of the
-former Direct3D 10.0 target): diffuse, legacy light, specular/clip
-(tangent and sign for native materials), four centroid and four pixel-centre
-UV pairs, receiver position with fog amount, and the shading normal. The
+The stage and actor programs pass nine interpolated vectors
+(`world_interface.glsl`): diffuse, legacy light, specular/clip (tangent and
+sign for native materials), four UV pairs (centroid under multisampling, whose
+derivatives also give the texture level), receiver position with fog amount,
+and the shading normal. Pixel-centre copies of the UVs, kept for exact
+derivatives at multisampled edges, were removed with MSAA no longer the
+default anti-aliasing. The
 environmental branch reuses the diffuse interpolator for vertex-local RGBA.
 Cascade light-space positions are not interpolated: the fragment shader
 transforms the interpolated world position by each orthographic cascade matrix,

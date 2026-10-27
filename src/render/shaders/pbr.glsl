@@ -263,7 +263,7 @@ bool PbrCoreStage(int stage)
 vec2 PbrParallaxShift(vec3 dx, vec3 dy, vec3 n)
 {
     if(uMaterialHeight.x <= 0.0 || !PbrCoreStage(6)) return vec2(0.0);
-    vec2 du = dFdx(STAGE_UV_CENTER(6)), dv = ScreenDdy(STAGE_UV_CENTER(6));
+    vec2 du = dFdx(STAGE_UV(6)), dv = ScreenDdy(STAGE_UV(6));
     // Fade out once a pixel covers more than 1/64 of the height map's tile.
     float fade = saturate(2.0 - max(length(du), length(dv)) * 64.0);
     if(fade <= 0.0) return vec2(0.0);
@@ -298,7 +298,7 @@ vec2 PbrStageShift(uint stage, vec2 shift)
 }
 // Sampler arrays take constant indices only.
 #define PbrStage(stage, shift) textureGrad(uTexture[stage], STAGE_UV(stage) + PbrStageShift(uint(stage), shift), \
-    dFdx(STAGE_UV_CENTER(stage)) * TextureGradientScale(), ScreenDdy(STAGE_UV_CENTER(stage)) * TextureGradientScale())
+    dFdx(STAGE_UV(stage)) * TextureGradientScale(), ScreenDdy(STAGE_UV(stage)) * TextureGradientScale())
 // A stage the material chose (layer maps take free stages).
 vec4 PbrStageAt(int stage, vec2 shift)
 {
@@ -485,7 +485,7 @@ vec4 ShadePbr()
     // lit ones, whose sun and lamps stay dynamic.
     vec3 lightmap = vec3(1.0);
     if(PbrCoreStage(7))
-        lightmap = textureGrad(uTexture[7], STAGE_UV(7), dFdx(STAGE_UV_CENTER(7)), ScreenDdy(STAGE_UV_CENTER(7))).rgb;
+        lightmap = texture(uTexture[7], STAGE_UV(7)).rgb;
     if(uMaterialParameters.x > 1.5) authoredLight *= lightmap;
     // A photometric receiver keeps only the gameplay tints of the adjustment.
     vec3 adjustment = PhotometricReceiver() ? uColorAdjustment.rgb - uEnvironmentColorBase.rgb : uColorAdjustment.rgb;

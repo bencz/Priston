@@ -270,6 +270,8 @@ class VulkanStageRenderer
     // Classic surfaces in the outdoor light, per sun-shadow filter (3x3 tent,
     // 5x5 tent, contact hardening).
     Vulkan::Program stageOutdoor_[3], skinnedOutdoor_[3];
+    // The classic and outdoor programs for materials of at most two stages.
+    Vulkan::Program stageClassicTwo_, skinnedClassicTwo_, stageOutdoorTwo_[3], skinnedOutdoorTwo_[3];
     const Vulkan::Program *SurfaceProgram(const StageShaderConstants &constants, bool skinned) const;
     Vulkan::Program shadowDepth_, shadowAlpha_, skinnedShadowDepth_, skinnedShadowAlpha_;
     Vulkan::Program motion_, motionSkinned_;

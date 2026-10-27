@@ -11,19 +11,14 @@ layout(location = 1) centroid WORLD_VARYING vec4 vLegacyLight;
 // Classic surfaces: overflow light (xyz) and colour-clip level (w). Native
 // materials: tangent (xyz) and bitangent sign (w).
 layout(location = 2) centroid WORLD_VARYING vec4 vSpecularClip;
-// Stage coordinates two per vector: centroid ones are sampled, the pixel-centre
-// copies give derivatives that do not jump at multisampled edges.
+// Stage coordinates two per vector, at the centroid under multisampling.
 layout(location = 3) centroid WORLD_VARYING vec4 vTexCoord01;
 layout(location = 4) centroid WORLD_VARYING vec4 vTexCoord23;
 layout(location = 5) centroid WORLD_VARYING vec4 vTexCoord45;
 layout(location = 6) centroid WORLD_VARYING vec4 vTexCoord67;
-layout(location = 7) WORLD_VARYING vec4 vTexCoordCenter01;
-layout(location = 8) WORLD_VARYING vec4 vTexCoordCenter23;
-layout(location = 9) WORLD_VARYING vec4 vTexCoordCenter45;
-layout(location = 10) WORLD_VARYING vec4 vTexCoordCenter67;
 // xyz world position relative to the receiver origin, w fog amount.
-layout(location = 11) WORLD_VARYING vec4 vReceiverFog;
-layout(location = 12) WORLD_VARYING vec3 vShadingNormal;
+layout(location = 7) WORLD_VARYING vec4 vReceiverFog;
+layout(location = 8) WORLD_VARYING vec3 vShadingNormal;
 
 #define vSpecular vSpecularClip.xyz
 #define vColorClipLevel vSpecularClip.w
@@ -32,7 +27,6 @@ layout(location = 12) WORLD_VARYING vec3 vShadingNormal;
 
 // I is a literal stage index; sampler arrays take constant indices.
 #define STAGE_UV(I) STAGE_UV_##I
-#define STAGE_UV_CENTER(I) STAGE_UV_CENTER_##I
 #define STAGE_UV_0 vTexCoord01.xy
 #define STAGE_UV_1 vTexCoord01.zw
 #define STAGE_UV_2 vTexCoord23.xy
@@ -41,14 +35,6 @@ layout(location = 12) WORLD_VARYING vec3 vShadingNormal;
 #define STAGE_UV_5 vTexCoord45.zw
 #define STAGE_UV_6 vTexCoord67.xy
 #define STAGE_UV_7 vTexCoord67.zw
-#define STAGE_UV_CENTER_0 vTexCoordCenter01.xy
-#define STAGE_UV_CENTER_1 vTexCoordCenter01.zw
-#define STAGE_UV_CENTER_2 vTexCoordCenter23.xy
-#define STAGE_UV_CENTER_3 vTexCoordCenter23.zw
-#define STAGE_UV_CENTER_4 vTexCoordCenter45.xy
-#define STAGE_UV_CENTER_5 vTexCoordCenter45.zw
-#define STAGE_UV_CENTER_6 vTexCoordCenter67.xy
-#define STAGE_UV_CENTER_7 vTexCoordCenter67.zw
 
 #ifdef PRISTON_VERTEX_SHADER
 // Writes the stage coordinates: authored UVs plus each stage's animated offset.
@@ -60,10 +46,6 @@ void WriteStageCoordinates(vec2 uv0, vec2 uv1, vec2 uv2, vec2 uv3, vec2 uv4, vec
     vTexCoord23 = vec4(uv2 + uTextureStage[2].xy, uv3 + uTextureStage[3].xy);
     vTexCoord45 = vec4(uv4 + uTextureStage[4].xy, uv5 + uTextureStage[5].xy);
     vTexCoord67 = vec4(uv6 + uTextureStage[6].xy, uv7 + uTextureStage[7].xy);
-    vTexCoordCenter01 = vTexCoord01;
-    vTexCoordCenter23 = vTexCoord23;
-    vTexCoordCenter45 = vTexCoord45;
-    vTexCoordCenter67 = vTexCoord67;
 }
 
 // The shared outputs of the stage and actor vertex shaders. worldPosition is
