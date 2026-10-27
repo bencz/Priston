@@ -2,6 +2,8 @@
 
 #include "core/diagnostics/Log.h"
 #include "render/CompiledShaders.h"
+#include "render/shared/DepthOfField.h"
+#include "render/shared/TemporalAntialiasing.h"
 
 namespace Priston::Render
 {
@@ -16,7 +18,20 @@ bool VulkanDepthOfField::Initialize(Vulkan::Device *device)
     if(!device || !device->Ready())
         return false;
     sampler_ = device->Sampler(Vulkan::SamplerDesc{});
-    if(!sampler_ ||
+    const std::vector<float> spiral = BuildDepthOfFieldSpiral();
+    Vulkan::ImageDesc desc;
+    desc.format = VK_FORMAT_R32G32B32A32_SFLOAT;
+    desc.width = static_cast<std::uint32_t>(kDepthOfFieldSpiralEntries);
+    desc.height = kTemporalJitterPhases;
+    desc.usage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
+    spiral_ = device->CreateImage(desc, "depth of field spiral");
+    if(spiral_)
+    {
+        Vulkan::Context &context = device->Immediate();
+        context.UploadImage(*spiral_, 0, 0, spiral.data(), spiral.size() * sizeof(float));
+        context.TransitionForSampling(*spiral_);
+    }
+    if(!sampler_ || !spiral_ ||
         !program_.Create(*device, CompiledShaders::FullscreenVertex, &CompiledShaders::DepthOfFieldFragment))
     {
         Log::getInstance()->output(LOG_ERROR, "Vulkan depth of field initialization failed");
@@ -30,6 +45,7 @@ void VulkanDepthOfField::Shutdown()
 {
     ReleaseTargets();
     program_.Destroy();
+    spiral_.reset();
     sampler_ = VK_NULL_HANDLE;
 }
 
@@ -113,9 +129,10 @@ Vulkan::Image *VulkanDepthOfField::Apply(Vulkan::Device *device, Vulkan::Context
             pass == 5 ? targets_[3].get() : nullptr, pass == 5 ? targets_[4].get() : nullptr};
         for(std::uint32_t index = 0; index < 6; ++index)
             context->SetTexture(kVulkanTextureBindingBase + index, inputs[index], sampler_);
+        context->SetTexture(kVulkanTextureBindingBase + 6, pass == 3 || pass == 4 ? spiral_.get() : nullptr, sampler_);
         context->Draw(3);
     }
-    context->UnbindTextures(kVulkanTextureBindingBase, 6);
+    context->UnbindTextures(kVulkanTextureBindingBase, 7);
     context->SetRenderTargets(nullptr, 0, nullptr);
     return targets_[kTargets - 1].get();
 }

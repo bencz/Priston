@@ -422,8 +422,7 @@ accumulated frame, which is why depth of field precedes the temporal resolve:
 the history integrates eight rotations into one dense spiral.
 
 Bokeh. The gathers sample the lens's aperture rather than a disc, so
-out-of-focus highlights take its shape (`Aperture`, `CatsEye`; CPU mirror
-`DepthOfFieldAperture`):
+out-of-focus highlights take its shape (`DepthOfFieldAperture`, `CatsEye`):
 
 - Six straight blades (`kDepthOfFieldBlades`, a vertex toward
   `kDepthOfFieldBladeRotation`), rounded a quarter of the way toward the disc
@@ -431,7 +430,8 @@ out-of-focus highlights take its shape (`Aperture`, `CatsEye`; CPU mirror
   its vertices and 0.9 of it across the blades. The Vogel spiral's samples are
   stretched to the aperture's extent along their angle, and a sample reaches a
   texel when the texel lies inside its aperture (the distance divided by the
-  extent along that direction, `ApertureDistance`), in both gathers.
+  extent along that direction, `sqrt((i + 0.5) / n)` of the radius for sample
+  i of n), in both gathers.
 - Mechanical vignetting: toward the image's corners the lens barrel clips the
   aperture with a second circle displaced inward by `kDepthOfFieldCatsEye`
   (0.35) of the radius per unit of normalized distance from the centre, a cat's
@@ -439,10 +439,20 @@ out-of-focus highlights take its shape (`Aperture`, `CatsEye`; CPU mirror
 
 The aperture stays within the blur's circle, so the tile maxima still bound it.
 
-Cost on a GTX 1050 Ti at 1920x1009 (crowd benchmark, Ricarten with 30 actors,
-8x MSAA, measured on the former OpenGL and Direct3D 11 backends): about 1.1 ms on OpenGL and 1.2 ms on D3D11, inside the GPU `post`
-scope; about 0.9 ms of it is the full-resolution copy and composite, bound by
-memory bandwidth. The crowd benchmark focuses on its camera target.
+The samples depend only on their count and index and the frame's rotation, so
+`BuildDepthOfFieldSpiral` computes them once for a unit aperture: a 500×8
+RGBA32F texture (binding 6), one row per rotation, each count's samples from
+entry `(n (n - 1) - 56) / 2`, holding the offset and the distance in units of
+the aperture's extent. A sample is then one `texelFetch` scaled by the radius
+instead of the arctangent, two cosines and a sine it cost per sample and gather
+(about 0.35 ms of the 1.55 ms pass at Ultra in Ricarten, the result within one
+8-bit level of the per-sample evaluation). A texture, not a uniform array: the
+count varies between neighbouring pixels, and divergent indices serialize in
+the constant cache.
+
+Cost on a GTX 1050 Ti at 1920x1009 (crowd benchmark, Ricarten noon with 30
+actors, Ultra): 1.2 ms (GPU span `depthOfField`). The crowd benchmark focuses on
+its camera target.
 
 Limits: one focus (the player); no foreground occlusion of the background
 layer's blur; a foreground surface smaller than its blur keeps a sharp core

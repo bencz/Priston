@@ -16,13 +16,16 @@
 // the indirect light of the surfaces that occlude (horizon-based indirect
 // lighting, Mayaux 2018): each sample that raises a slice's horizon covers
 // the arc between the old and the new horizon with its radiance in the
-// previous resolved scene.
+// previous resolved scene. Only PRISTON_AO_INDIRECT programs gather that light
+// (frames with physically based receivers and the IndirectLight setting).
 layout(binding = 0) uniform sampler2D uDepth;
-layout(binding = 1) uniform sampler2D uPreviousScene;
 layout(location = 0) in vec2 vUv;
 layout(location = 0) out vec4 fragmentColor;
+#ifdef PRISTON_AO_INDIRECT
+layout(binding = 1) uniform sampler2D uPreviousScene;
 // rgb indirect light (cosine-weighted mean radiance of the occluded arcs).
 layout(location = 1) out vec4 indirectColor;
+#endif
 
 const float kPi = 3.14159265359;
 const int kSliceCount = 2;
@@ -70,6 +73,7 @@ float FastAcos(float x)
     return x >= 0.0 ? result : kPi - result;
 }
 
+#ifdef PRISTON_AO_INDIRECT
 // The previous resolved scene's light at a camera-relative position, or none
 // off its image or without one.
 vec3 PreviousRadiance(vec3 position)
@@ -85,6 +89,7 @@ vec3 PreviousRadiance(vec3 position)
     ivec2 size = textureSize(uPreviousScene, 0);
     return max(texelFetch(uPreviousScene, clamp(ivec2(uv * vec2(size)), ivec2(0), size - 1), 0).rgb, vec3(0.0));
 }
+#endif
 
 // Cosine-weighted arc of a slice side from the normal's angle n to horizon
 // angle h (the visibility integral's terms).
@@ -138,6 +143,7 @@ float AmbientVisibility(ivec2 texel, vec3 position, vec3 view, vec3 normal,
             float length0 = max(length(delta0), 1e-4), length1 = max(length(delta1), 1e-4);
             float cos0 = mix(lowHorizon0, dot(delta0, view) / length0, saturate(length0 * falloffMul + falloffAdd));
             float cos1 = mix(lowHorizon1, dot(delta1, view) / length1, saturate(length1 * falloffMul + falloffAdd));
+#ifdef PRISTON_AO_INDIRECT
             // A sample that raises a side's horizon covers the arc it hides
             // with its own light.
             if(cos0 > horizon0)
@@ -152,6 +158,7 @@ float AmbientVisibility(ivec2 texel, vec3 position, vec3 view, vec3 normal,
                 float after = HorizonArc(n + clamp(-FastAcos(cos1) - n, -kPi * 0.5, kPi * 0.5), n, cosNormal);
                 indirect += PreviousRadiance(position + delta1) * (abs(before - after) * projectedLength);
             }
+#endif
             horizon0 = max(horizon0, cos0);
             horizon1 = max(horizon1, cos1);
         }
@@ -238,7 +245,9 @@ void main()
     if(depth >= 1.0)
     {
         fragmentColor = vec4(1.0, 1.0, kOcclusionNoSurface, 1.0);
+#ifdef PRISTON_AO_INDIRECT
         indirectColor = vec4(0.0);
+#endif
         return;
     }
     vec3 position = PositionAt(texel);
@@ -267,5 +276,7 @@ void main()
     fragmentColor = vec4(AmbientVisibility(texel, position, view, normal, directionIndex, stepNoise, indirect),
         SunVisibility(position, normal, distance, stepNoise), distance, 1.0);
 #endif
+#ifdef PRISTON_AO_INDIRECT
     indirectColor = vec4(indirect, 1.0);
+#endif
 }

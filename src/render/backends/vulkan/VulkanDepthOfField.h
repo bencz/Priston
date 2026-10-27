@@ -32,6 +32,8 @@ class VulkanDepthOfField
     int width_ = 0, height_ = 0, tileSize_ = 0;
     int sizes_[kTargets][2] = {};
     std::unique_ptr<Vulkan::Image> targets_[kTargets];
+    // BuildDepthOfFieldSpiral, RGBA32F.
+    std::unique_ptr<Vulkan::Image> spiral_;
     Vulkan::Program program_;
     VkSampler sampler_ = VK_NULL_HANDLE;
 };

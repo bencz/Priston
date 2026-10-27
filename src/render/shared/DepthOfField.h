@@ -2,6 +2,8 @@
 
 #include "render/shared/PassConstants.h"
 
+#include <vector>
+
 namespace Priston::Render
 {
 // Depth of field around the player (depth_of_field.frag). Radii are fractions
@@ -25,9 +27,24 @@ inline constexpr float kDepthOfFieldRoundness = 0.25f;
 inline constexpr float kDepthOfFieldCatsEye = 0.35f;
 inline constexpr float kDepthOfFieldBladeRotation = 0.0f;
 
-// The aperture's extent toward angle (radians), a fraction of the circle's;
-// mirrors Aperture in depth_of_field.frag.
+// Samples per gather grow with the disc's area, two per square texel, from
+// kDepthOfFieldMinSamples to kDepthOfFieldMaxSamples.
+inline constexpr int kDepthOfFieldMinSamples = 8;
+inline constexpr int kDepthOfFieldMaxSamples = 32;
+// Entries of one spiral rotation: every sample of every count.
+inline constexpr int kDepthOfFieldSpiralEntries =
+    (kDepthOfFieldMaxSamples * (kDepthOfFieldMaxSamples + 1) - kDepthOfFieldMinSamples * (kDepthOfFieldMinSamples - 1)) / 2;
+
+// The aperture's extent toward angle (radians), a fraction of the circle's.
 float DepthOfFieldAperture(float angle);
+// The gathers' samples for an aperture of unit radius, kDepthOfFieldSpiralEntries
+// RGBA texels per row and one row per spiral rotation (kTemporalJitterPhases
+// rows, rotation row * 2 pi / rows): the samples of count n start at entry
+// (n (n - 1) - kDepthOfFieldMinSamples (kDepthOfFieldMinSamples - 1)) / 2.
+// Sample i of n is the Vogel spiral's point at angle i * golden angle +
+// rotation, stretched to the aperture's extent along it: xy its offset, z its
+// distance in units of the aperture's extent, sqrt((i + 0.5) / n).
+std::vector<float> BuildDepthOfFieldSpiral();
 
 // Signed blur radius in pixels of a surface at viewDepth for a target of the
 // given height: positive behind the sharp range, negative in front of it.

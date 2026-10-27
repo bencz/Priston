@@ -39,11 +39,14 @@ class VulkanAmbientOcclusion
   private:
     bool ResizeTargets(Vulkan::Device &device, int width, int height);
     void ReleaseTargets();
+    // indirect null renders the occlusion alone.
     void DrawPass(Vulkan::Context &context, const Vulkan::Program &program, Vulkan::Image &occlusion,
-        Vulkan::Image &indirect, Vulkan::Image *source, Vulkan::Image *second);
+        Vulkan::Image *indirect, Vulkan::Image *source, Vulkan::Image *second);
 
     int halfWidth_ = 0, halfHeight_ = 0;
     std::unique_ptr<Vulkan::Image> targets_[4];
-    Vulkan::Program occlusion_, occlusionRay_, filter_;
+    // The Indirect programs also gather and filter the indirect light; the
+    // traced program always does.
+    Vulkan::Program occlusion_, occlusionIndirect_, occlusionRay_, filter_, filterIndirect_;
 };
 } // namespace Priston::Render

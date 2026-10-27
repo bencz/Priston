@@ -38,13 +38,18 @@ layout(binding = 3) uniform sampler2D uTiles;
 layout(binding = 4) uniform sampler2D uBackground;
 // Foreground colour premultiplied by its coverage (alpha).
 layout(binding = 5) uniform sampler2D uForeground;
+// The gathers' samples for a unit aperture, one row per spiral rotation
+// (BuildDepthOfFieldSpiral): xy the offset, z the distance in units of the
+// aperture's extent.
+layout(binding = 6) uniform sampler2D uSpiral;
 layout(location = 0) in vec2 vUv;
 layout(location = 0) out vec4 fragmentColor;
 
-// Samples per gather grow with the disc's area, two per square texel.
+// Samples per gather grow with the disc's area, two per square texel
+// (kDepthOfFieldMinSamples, kDepthOfFieldMaxSamples).
 const int kMinSamples = 8;
 const int kMaxSamples = 32;
-const float kGoldenAngle = 2.39996323;
+const int kSpiralRows = 8;
 // Foreground and background below this radius (full-resolution pixels) stay
 // sharp at full resolution.
 const float kSharpRadius = 1.0;
@@ -73,35 +78,25 @@ int SampleCount(float radius)
     return clamp(int(ceil(2.0 * radius * radius)), kMinSamples, kMaxSamples);
 }
 
-// The aperture's extent toward angle, a fraction of the circle's
-// (DepthOfFieldAperture): a polygon of straight blades rounded toward the disc.
-float Aperture(float angle)
+// The spiral's first texel for count samples in this frame's rotation (x the
+// entry, y the row).
+ivec2 SpiralStart(int count)
 {
-    float sector = 6.28318531 / uBokehParameters.x;
-    float local = mod(angle - uBokehParameters.w, sector) - 0.5 * sector;
-    return mix(cos(0.5 * sector) / cos(local), 1.0, uBokehParameters.y);
+    int row = int(round(uPassParameters.y * (float(kSpiralRows) / 6.28318531))) % kSpiralRows;
+    return ivec2((count * (count - 1) - kMinSamples * (kMinSamples - 1)) / 2, row);
 }
-// Distance of offset in units of the aperture's extent along it: one on the
-// edge of an aperture of unit radius.
-float ApertureDistance(vec2 offset)
+// The aperture's displaced barrel circle toward the image's corners, in units
+// of the radius (the cat's eye of mechanical vignetting); half-resolution
+// gathers.
+vec2 CatsEyeCenter()
 {
-    float distance = length(offset);
-    return distance > 0.0 ? distance / Aperture(atan(offset.y, offset.x)) : 0.0;
+    return (gl_FragCoord.xy * 4.0 * uTargetSize.zw - 1.0) * uBokehParameters.z;
 }
-// Samples of the aperture: the Vogel spiral of the disc stretched to its
-// extent along each angle.
-vec2 SpiralOffset(int index, int count, float radius)
+// The barrel's clipping of a sample at offset unit (unit radius) of a disc of
+// radius texels.
+float CatsEye(vec2 unit, float radius, vec2 center)
 {
-    float angle = float(index) * kGoldenAngle + uPassParameters.y;
-    return radius * Aperture(angle) * sqrt((float(index) + 0.5) / float(count)) * vec2(cos(angle), sin(angle));
-}
-// Mechanical vignetting: toward the image's corners the barrel clips the
-// aperture with a second circle displaced inward, a cat's eye. In the
-// half-resolution gathers.
-float CatsEye(vec2 offset, float radius)
-{
-    vec2 center = (gl_FragCoord.xy * 4.0 * uTargetSize.zw - 1.0) * uBokehParameters.z;
-    return saturate((1.0 - length(offset / max(radius, 1e-4) + center)) * radius + 0.5);
+    return saturate((1.0 - length(unit + center)) * radius + 0.5);
 }
 
 void main()
@@ -179,12 +174,14 @@ void main()
             vec3 sum = center.rgb;
             float total = 1.0;
             int count = SampleCount(radius);
+            ivec2 start = SpiralStart(count);
+            vec2 eye = CatsEyeCenter();
             for(int i = 0; i < count; ++i)
             {
-                vec2 offset = SpiralOffset(i, count, radius);
-                vec4 tap = texelFetch(uHalf, clamp(pixel + ivec2(round(offset)), ivec2(0), lastHalf), 0);
+                vec3 spiral = texelFetch(uSpiral, start + ivec2(i, 0), 0).xyz;
+                vec4 tap = texelFetch(uHalf, clamp(pixel + ivec2(round(spiral.xy * radius)), ivec2(0), lastHalf), 0);
                 float reach = min(max(tap.a, 0.0) * 0.5, radius);
-                float weight = saturate(reach - ApertureDistance(offset) + 0.5) * CatsEye(offset, radius);
+                float weight = saturate(reach - spiral.z * radius + 0.5) * CatsEye(spiral.xy, radius, eye);
                 sum += tap.rgb * weight;
                 total += weight;
             }
@@ -204,14 +201,17 @@ void main()
         vec3 sum = vec3(0.0);
         float total = 0.0;
         int count = SampleCount(radius);
+        ivec2 start = SpiralStart(count);
+        vec2 eye = CatsEyeCenter();
         for(int i = -1; i < count; ++i)
         {
-            vec2 offset = i < 0 ? vec2(0.0) : SpiralOffset(i, count, radius);
-            vec4 tap = i < 0 ? center : texelFetch(uHalf, clamp(pixel + ivec2(round(offset)), ivec2(0), lastHalf), 0);
+            vec3 spiral = i < 0 ? vec3(0.0) : texelFetch(uSpiral, start + ivec2(i, 0), 0).xyz;
+            vec4 tap = i < 0 ? center :
+                texelFetch(uHalf, clamp(pixel + ivec2(round(spiral.xy * radius)), ivec2(0), lastHalf), 0);
             float reach = -tap.a * 0.5;
             if(reach < kSharpRadius * 0.5)
                 continue;
-            float weight = saturate(reach - ApertureDistance(offset) + 0.5) * CatsEye(offset, radius) /
+            float weight = saturate(reach - spiral.z * radius + 0.5) * CatsEye(spiral.xy, radius, eye) /
                 max(reach * reach, 0.25);
             sum += tap.rgb * weight;
             total += weight;

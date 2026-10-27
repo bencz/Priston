@@ -31,8 +31,10 @@ MotionSkinnedVertex             vertex    shadow_skinned.vert            PRISTON
 MotionFragment                  fragment  shadow.frag                    PRISTON_MOTION
 TemporalFragment                fragment  temporal.frag
 AmbientOcclusionFragment        fragment  ambient_occlusion.frag
-AmbientOcclusionRayFragment     fragment  ambient_occlusion.frag         PRISTON_RAY_QUERY
+AmbientOcclusionIndirectFragment fragment ambient_occlusion.frag         PRISTON_AO_INDIRECT
+AmbientOcclusionRayFragment     fragment  ambient_occlusion.frag         PRISTON_RAY_QUERY PRISTON_AO_INDIRECT
 AmbientOcclusionFilterFragment  fragment  ambient_occlusion_filter.frag
+AmbientOcclusionIndirectFilterFragment fragment ambient_occlusion_filter.frag PRISTON_AO_INDIRECT
 MotionBlurFragment              fragment  motion_blur.frag
 VolumetricFragment              fragment  volumetric.frag
 VolumetricScatterFragment       fragment  volumetric.frag              PRISTON_VOLUMETRIC_SCATTER

@@ -27,6 +27,30 @@ float DepthOfFieldAperture(float angle)
     return polygon + (1.0f - polygon) * kDepthOfFieldRoundness;
 }
 
+std::vector<float> BuildDepthOfFieldSpiral()
+{
+    constexpr float twoPi = 6.28318531f;
+    constexpr float goldenAngle = 2.39996323f;
+    std::vector<float> texels(std::size_t(kDepthOfFieldSpiralEntries) * kTemporalJitterPhases * 4);
+    float *texel = texels.data();
+    for(unsigned int row = 0; row < kTemporalJitterPhases; ++row)
+    {
+        const float rotation = static_cast<float>(row) * (twoPi / kTemporalJitterPhases);
+        for(int count = kDepthOfFieldMinSamples; count <= kDepthOfFieldMaxSamples; ++count)
+            for(int index = 0; index < count; ++index, texel += 4)
+            {
+                const float angle = static_cast<float>(index) * goldenAngle + rotation;
+                const float distance = std::sqrt((static_cast<float>(index) + 0.5f) / static_cast<float>(count));
+                const float extent = DepthOfFieldAperture(angle) * distance;
+                texel[0] = extent * std::cos(angle);
+                texel[1] = extent * std::sin(angle);
+                texel[2] = distance;
+                texel[3] = 0.0f;
+            }
+    }
+    return texels;
+}
+
 int DepthOfFieldTileSize(int height)
 {
     return std::max(4, static_cast<int>(std::ceil(kDepthOfFieldNearRadius * static_cast<float>(height) * 0.5f)));

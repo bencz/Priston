@@ -16,7 +16,11 @@ bool VulkanAmbientOcclusion::Initialize(Vulkan::Device *device)
     if(!device || !device->Ready())
         return false;
     if(!occlusion_.Create(*device, CompiledShaders::FullscreenVertex, &CompiledShaders::AmbientOcclusionFragment) ||
-        !filter_.Create(*device, CompiledShaders::FullscreenVertex, &CompiledShaders::AmbientOcclusionFilterFragment))
+        !occlusionIndirect_.Create(*device, CompiledShaders::FullscreenVertex,
+            &CompiledShaders::AmbientOcclusionIndirectFragment) ||
+        !filter_.Create(*device, CompiledShaders::FullscreenVertex, &CompiledShaders::AmbientOcclusionFilterFragment) ||
+        !filterIndirect_.Create(*device, CompiledShaders::FullscreenVertex,
+            &CompiledShaders::AmbientOcclusionIndirectFilterFragment))
     {
         Log::getInstance()->output(LOG_ERROR, "Vulkan ambient occlusion initialization failed");
         Shutdown();
@@ -32,8 +36,10 @@ void VulkanAmbientOcclusion::Shutdown()
 {
     ReleaseTargets();
     occlusion_.Destroy();
+    occlusionIndirect_.Destroy();
     occlusionRay_.Destroy();
     filter_.Destroy();
+    filterIndirect_.Destroy();
 }
 
 void VulkanAmbientOcclusion::ReleaseTargets()
@@ -69,10 +75,10 @@ bool VulkanAmbientOcclusion::ResizeTargets(Vulkan::Device &device, int width, in
 }
 
 void VulkanAmbientOcclusion::DrawPass(Vulkan::Context &context, const Vulkan::Program &program,
-    Vulkan::Image &occlusion, Vulkan::Image &indirect, Vulkan::Image *source, Vulkan::Image *second)
+    Vulkan::Image &occlusion, Vulkan::Image *indirect, Vulkan::Image *source, Vulkan::Image *second)
 {
-    const Vulkan::RenderTarget colors[2] = {{&occlusion}, {&indirect}};
-    context.SetRenderTargets(colors, 2, nullptr);
+    const Vulkan::RenderTarget colors[2] = {{&occlusion}, {indirect}};
+    context.SetRenderTargets(colors, indirect ? 2 : 1, nullptr);
     context.SetProgram(&program);
     context.SetTexture(kVulkanTextureBindingBase + 0, source, VK_NULL_HANDLE);
     context.SetTexture(kVulkanTextureBindingBase + 1, second, VK_NULL_HANDLE);
@@ -95,8 +101,11 @@ bool VulkanAmbientOcclusion::Resolve(Vulkan::Device *device, Vulkan::Context *co
     const bool traced = rayScene && rayScene->Built() && occlusionRay_.Valid();
     if(traced)
         rayScene->Bind(*context);
-    DrawPass(*context, traced ? occlusionRay_ : occlusion_, *targets_[0], *targets_[2], depth, previousScene);
-    DrawPass(*context, filter_, *targets_[1], *targets_[3], targets_[0].get(), targets_[2].get());
+    const bool indirect = traced || constants.indirectParameters[0] > 0.5f;
+    DrawPass(*context, traced ? occlusionRay_ : indirect ? occlusionIndirect_ : occlusion_, *targets_[0],
+        indirect ? targets_[2].get() : nullptr, depth, indirect ? previousScene : nullptr);
+    DrawPass(*context, indirect ? filterIndirect_ : filter_, *targets_[1], indirect ? targets_[3].get() : nullptr,
+        targets_[0].get(), indirect ? targets_[2].get() : nullptr);
     context->UnbindTextures(kVulkanTextureBindingBase + 0, 2);
     context->RestoreTargets(saved);
     return true;

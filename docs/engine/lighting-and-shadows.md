@@ -952,6 +952,15 @@ their average over all directions converges. The filter then applies XeGTAO's
 final power 2.2 (floor 0.03) and fades occlusion out between 1500 and 2500
 units. Texels without a surface keep visibility one.
 
+The indirect light below is gathered, written and filtered only by the
+`PRISTON_AO_INDIRECT` programs (`AmbientOcclusionIndirectFragment`,
+`AmbientOcclusionIndirectFilterFragment` and the traced program), in frames
+whose constants enable it; the others render the occlusion target alone. A
+classic scene has no physically based receivers, and writing and filtering an
+unused second RGBA16F target cost 0.54 ms of the 1.55 ms occlusion pass (Ricarten
+noon, Ultra, GTX 1050 Ti). The horizon search itself is about 0.8 ms (half the
+steps saved 0.39 ms), the contact-shadow march about 0.15 ms.
+
 Receivers. `PopulateAmbientOcclusion` resolves each replayed draw's request:
 x one, y ambient occlusion strength (one, zero with
 `AmbientOcclusion=off`), z contact strength (one when this frame's

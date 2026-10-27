@@ -106,6 +106,32 @@ void TestConstants()
     Require(!BuildDepthOfFieldConstants(viewProjection, focus, 0, 1009, 0, false, &constants),
         "An empty target was accepted");
 }
+
+// Each row holds every count's spiral at its rotation: sample i of n at the
+// golden angle times i plus the row's rotation, its distance sqrt((i + 0.5) / n)
+// stretched to the aperture's extent along that angle.
+void TestSpiral()
+{
+    const std::vector<float> spiral = BuildDepthOfFieldSpiral();
+    Require(kDepthOfFieldSpiralEntries == 500 &&
+        spiral.size() == std::size_t(kDepthOfFieldSpiralEntries) * kTemporalJitterPhases * 4, "The spiral's size changed");
+    for(unsigned int row = 0; row < kTemporalJitterPhases; ++row)
+        for(int count : {kDepthOfFieldMinSamples, 17, kDepthOfFieldMaxSamples})
+        {
+            const int start = (count * (count - 1) - kDepthOfFieldMinSamples * (kDepthOfFieldMinSamples - 1)) / 2;
+            Require(start + count <= kDepthOfFieldSpiralEntries, "A count's samples leave the row");
+            for(int index = 0; index < count; ++index)
+            {
+                const float *texel = &spiral[(std::size_t(row) * kDepthOfFieldSpiralEntries + start + index) * 4];
+                const float angle = index * 2.39996323f + row * (6.28318531f / kTemporalJitterPhases);
+                const float distance = std::sqrt((index + 0.5f) / count);
+                const float extent = DepthOfFieldAperture(angle) * distance;
+                Require(std::fabs(texel[2] - distance) < 1e-6f &&
+                    std::fabs(texel[0] - extent * std::cos(angle)) < 1e-5f &&
+                    std::fabs(texel[1] - extent * std::sin(angle)) < 1e-5f, "A spiral sample is misplaced");
+            }
+        }
+}
 }
 
 int main()
@@ -114,6 +140,7 @@ int main()
     {
         TestRadius();
         TestConstants();
+        TestSpiral();
     }
     catch(const std::exception &error)
     {
