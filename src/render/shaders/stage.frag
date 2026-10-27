@@ -228,25 +228,30 @@ vec4 DebugView(int view)
 // Lambertian surface in linear pre-exposed radiance; like the original, it has
 // no specular lobe. A character whose light the sun computes is white, tinted
 // by the authored light of the floor under it.
+// The texture stages and the alpha test come first: a cutout's rejected texels
+// discard right after the derivatives, before the sun's filter and the lamps.
 vec4 ShadeClassicPhotometric(int debugView)
 {
     vec3 position = ReceiverOrigin() + vShadowReceiverPosition;
-    vec3 normal = SurfaceShadingNormal(dFdx(vShadowReceiverPosition), ScreenDdy(vShadowReceiverPosition),
-        vShadingNormal);
+    vec3 worldDx = dFdx(vShadowReceiverPosition), worldDy = ScreenDdy(vShadowReceiverPosition);
+    vec3 normal = SurfaceShadingNormal(worldDx, worldDy, vShadingNormal);
+    // A character has no authored light: the local probe gives it the light of
+    // the world around it.
+    bool computed = uActorMaterialParameters.w > 0.5;
+    vec4 surface = vec4(computed ? vec3(1.0) : saturate((vLegacyLight.rgb - uColorAdjustment.rgb) / 255.0),
+        saturate(vLegacyLight.a / 255.0));
+    APPLY_STAGES(surface, debugView != 4)
+    surface.a *= 1.0 - vColorClipLevel;
     bool leaf = ThinSheet();
-    float shadow = EvaluateDirectionalShadowCore(false, !leaf);
+    float shadow = EvaluateDirectionalShadowCore(surface.a < uAlphaRef, !leaf);
+    if(surface.a < uAlphaRef)
+        discard;
     vec3 sun = uEnvironmentSunlight.rgb * shadow;
     if(leaf)
         sun *= ThinSheetSunlight(normal, position);
     vec3 lamps = (uPointLightParameters.y > 0.5 ?
-        EvaluateShadowedPointLights(vShadowReceiverPosition, vShadingNormal) : vDiffuse).rgb / 255.0;
-    // A character has no authored light: the local probe gives it the light of
-    // the world around it.
-    bool computed = uActorMaterialParameters.w > 0.5;
+        EvaluateShadowedPointLights(vShadowReceiverPosition, vShadingNormal, worldDx, worldDy) : vDiffuse).rgb / 255.0;
     vec3 irradiance = (computed ? PbrIrradiance(normal, position) : SkyAmbient(normal)) * gSceneOcclusion.x;
-    vec4 surface = vec4(computed ? vec3(1.0) : saturate((vLegacyLight.rgb - uColorAdjustment.rgb) / 255.0),
-        saturate(vLegacyLight.a / 255.0));
-    APPLY_STAGES(surface, debugView != 4)
     vec3 albedo = debugView == 4 ? vec3(1.0) : SrgbToLinear(surface.rgb);
     if(computed && uActorMaterialParameters.y > 0.0 && debugView != 4)
         albedo *= uActorMaterialParameters.y;
@@ -254,9 +259,6 @@ vec4 ShadeClassicPhotometric(int debugView)
     // Gameplay tints add light in the original display units.
     radiance = max(radiance + albedo * (uColorAdjustment.rgb - uEnvironmentColorBase.rgb) / 255.0, vec3(0.0));
     radiance = mix(radiance, SrgbToLinear(uColorClipTarget.rgb), vColorClipLevel);
-    surface.a *= 1.0 - vColorClipLevel;
-    if(surface.a < uAlphaRef)
-        discard;
     radiance = ApplySceneFogLinear(radiance);
     return uOutputParameters.x > 0.5 ? vec4(radiance, surface.a) : vec4(LinearToSrgb(radiance), surface.a);
 }

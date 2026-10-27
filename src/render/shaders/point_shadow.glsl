@@ -162,15 +162,14 @@ PointLightSample LoadPointLight(vec4 positionRange, int record)
     return light;
 }
 
-vec4 EvaluateShadowedPointLights(vec3 relativePosition, vec3 shadingNormal)
+// worldDx and worldDy are the screen derivatives of relativePosition, taken
+// before any discard.
+vec4 EvaluateShadowedPointLights(vec3 relativePosition, vec3 shadingNormal, vec3 worldDx, vec3 worldDy)
 {
     vec3 origin = ReceiverOrigin();
-    // Effects use distance-only lighting. Keep derivatives in a draw-uniform
-    // branch so only clustered or authored lamp incidence or atlas shadows
-    // require them.
+    // Effects use distance-only lighting.
     if(uLightClusterParameters.x <= 0.0 && uPointShadowParameters.x <= 0.0 && uPointLightParameters.z <= 0.0)
         return EvaluatePointLights(relativePosition, origin);
-    vec3 worldDx = dFdx(relativePosition), worldDy = ScreenDdy(relativePosition);
     vec3 normal = cross(worldDx, worldDy);
     normal *= inversesqrt(max(dot(normal, normal), 0.00000001));
     vec3 surfaceNormal = SurfaceShadingNormal(worldDx, worldDy, shadingNormal);
@@ -203,4 +202,14 @@ vec4 EvaluateShadowedPointLights(vec3 relativePosition, vec3 shadingNormal)
         contribution += lampLight * attenuation;
     }
     return contribution;
+}
+
+vec4 EvaluateShadowedPointLights(vec3 relativePosition, vec3 shadingNormal)
+{
+    // Keep derivatives in a draw-uniform branch so only clustered or authored
+    // lamp incidence or atlas shadows require them.
+    if(uLightClusterParameters.x <= 0.0 && uPointShadowParameters.x <= 0.0 && uPointLightParameters.z <= 0.0)
+        return EvaluatePointLights(relativePosition, ReceiverOrigin());
+    return EvaluateShadowedPointLights(relativePosition, shadingNormal, dFdx(relativePosition),
+        ScreenDdy(relativePosition));
 }

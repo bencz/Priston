@@ -598,6 +598,14 @@ is no specular lobe; the shine layers add to the albedo and follow the light.
 Distance fog and the colour clip blend in linear light; the result is written
 as linear light to the HDR scene.
 
+The stages and the alpha test come before the light: the screen derivatives
+of the position (the shading normal, the shadow receiver's plane and the lamps'
+incidence) are taken first, then a cutout's rejected texel discards inside the
+sun's shadow term right after them, so alpha-tested foliage pays neither the
+cascade filter nor the lamp loop for its transparent texels. The lamps take
+those derivatives as arguments (`EvaluateShadowedPointLights` with `worldDx`,
+`worldDy`), since derivatives after a discard are undefined.
+
 Distance fog outdoors takes the colour of the sky behind the surface
 (`SceneFogRadiance` in `pbr.glsl`): with a valid backdrop probe and outdoor
 light, the probe is read along the view ray at half its specular mips, the
