@@ -249,7 +249,8 @@ vec4 ShadeClassicPhotometric(int debugView)
     vec3 sun = uEnvironmentSunlight.rgb * shadow;
     if(leaf)
         sun *= ThinSheetSunlight(normal, position);
-    vec3 lamps = (uPointLightParameters.y > 0.5 ?
+    // Without clusters or selected lights, vDiffuse holds the (empty) vertex lamps.
+    vec3 lamps = (uPointLightParameters.y > 0.5 && (uPointLightParameters.x > 0.5 || uLightClusterParameters.x > 0.0) ?
         EvaluateShadowedPointLights(vShadowReceiverPosition, vShadingNormal, worldDx, worldDy) : vDiffuse).rgb / 255.0;
     vec3 irradiance = (computed ? PbrIrradiance(normal, position) : SkyAmbient(normal)) * gSceneOcclusion.x;
     vec3 albedo = debugView == 4 ? vec3(1.0) : SrgbToLinear(surface.rgb);

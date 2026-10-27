@@ -92,6 +92,7 @@ void BuildLightClusters(const FramePointLights &lights, const StageShaderConstan
     UnitPlane(m, 3, 0.0f, planes.depth);
 
     std::uint32_t *masks = out.words.data() + kLightClusterTableWords;
+    bool covered = false;
     for(unsigned int index = 0; index < count; ++index)
     {
         const RenderPointLight &light = lights.lights[index];
@@ -122,6 +123,7 @@ void BuildLightClusters(const FramePointLights &lights, const StageShaderConstan
         const std::uint32_t rows = TileMask(planes.rows, kLightClusterRows, p, range);
         if(!columns || !rows)
             continue;
+        covered = true;
         const std::uint32_t bit = 1u << (index % 32);
         const unsigned int lastSlice = Slice(distance + range, scale, bias);
         for(unsigned int slice = Slice(distance - range, scale, bias); slice <= lastSlice; ++slice)
@@ -131,6 +133,9 @@ void BuildLightClusters(const FramePointLights &lights, const StageShaderConstan
                         masks[((slice * kLightClusterRows + row) * kLightClusterColumns + column) *
                             kLightClusterMaskWords + index / 32] |= bit;
     }
+    // No light reaches the view: the draws skip their lamps altogether.
+    if(!covered)
+        out.parameters[0] = 0.0f;
 }
 
 LightClusterCache::Resolved LightClusterCache::Resolve(const FramePointLights &lights,

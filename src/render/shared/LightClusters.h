@@ -29,7 +29,8 @@ static_assert(kMaxFramePointLights <= 32 * kLightClusterMaskWords, "a cluster ma
 struct LightClusterData
 {
     std::vector<std::uint32_t> words;
-    // x viewport width, y viewport height, z slice scale, w slice bias.
+    // x viewport width (zero: no clusters, also when no light reaches the
+    // view), y viewport height, z slice scale, w slice bias.
     float parameters[4] = {};
 };
 

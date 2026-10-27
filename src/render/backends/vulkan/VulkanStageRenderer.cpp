@@ -396,7 +396,7 @@ bool VulkanStageRenderer::BindLightClusters(Vulkan::Context &context, const Fram
         context.SetUniformBuffer(kLightClusterTableBinding, VK_NULL_HANDLE, 0, 0);
         return false;
     };
-    if(constants.pointLightParameters[1] <= 0.5f)
+    if(constants.pointLightParameters[1] <= 0.5f || lights.count == 0)
         return unbind();
     const auto resolved = lightClusters_.Resolve(lights, constants, context.ViewportWidth(), context.ViewportHeight());
     ClusterSlot &slot = clusterSlots_[resolved.slot];

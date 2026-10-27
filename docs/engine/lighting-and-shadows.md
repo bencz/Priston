@@ -191,6 +191,10 @@ on a 256-byte boundary.
 
 `lightClusterParameters` (offset 1184) holds viewport width and height, slice
 scale and bias; width zero disables clusters and restores the per-batch arrays.
+A frame without lights, or whose lights reach none of the view's clusters (the
+game zeroes its night lamps by day), has width zero, and the outdoor surfaces
+then skip the lamp evaluation for their (empty) vertex lamps: the cluster fetch
+alone cost 0.46 ms of the High world pass at noon in Ricarten.
 The shader finds the cluster from the pixel position and the world distance to
 `cameraPosition`, fetches its mask (`PointLights`) and takes its lights lowest
 first (`NextPointLight`, `findLSB`) with the same attenuation, incidence and
