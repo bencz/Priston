@@ -1381,8 +1381,9 @@ of the plane normals at its position that lie within 60 degrees of its own. A
 gentle fold of a hill becomes continuous, while walls and cliff edges stay sharp.
 Positions are matched exactly across materials, so texture borders do not split
 the shading. Meshes with authored normals or tangents (GLB stages, normal-mapped
-materials) are left unchanged. Collision planes, the asset, its SMD2 file and
-shadow receiver planes do not change; only the GPU normal does. `mesh-lod`
+materials) are left unchanged. Collision planes, the asset and its SMD2 file
+do not change; only the GPU normal does (lighting and the directional shadow's
+normal offset). `mesh-lod`
 covers the fold, the wall and the classification. `PristonMeshLodTests --stage`
 reports `planeShadedMeshes` for a real stage (`fore-3.smd`: 1/1).
 
@@ -1422,8 +1423,8 @@ produce a zero shading normal and use the geometric fallback.
 The fragment program normalizes the interpolated shading normal for N dot L,
 orienting it into the camera-facing geometric hemisphere for two-sided content.
 If its squared length is <=1e-12 it uses the position-derivative normal.
-Smooth interpolation affects illumination only. Both directional and local
-shadow receiver-plane gradients still come from geometric position derivatives;
+Smooth interpolation affects illumination and the directional normal offset.
+Local shadow receiver-plane gradients still come from geometric position derivatives;
 using the smooth normal for depth extrapolation would introduce self-shadowing
 on a flat triangle. This restores smooth light across authored soft edges, not
 extra geometry: silhouette facets in low-polygon assets remain real geometry.
@@ -1917,7 +1918,7 @@ geometry, and the middle/far crossfade hides the change. If any cascade of the
 preferred set fails to allocate, the whole fallback set is requested. The maps
 are `D32_SFLOAT` depth images sampled as textures. All three projections/maps update together, each snapping
 its focus phase to its own texel size; `shadowCascadeTexel.xyz` carries the
-three texel sizes to the receivers (`shadowParameters.z` is reserved zero).
+three texel sizes to the receivers.
 The local atlas is allocated independently, only after collection
 finds a visible eligible authored lamp, not merely when a focus is supplied.
 Disabled local shadows, vertex-local lighting, no lamps and effect-only lights
@@ -1952,9 +1953,10 @@ orientation, so a caster only occludes receivers with the same light-space XY.
 A receiver samples cascade *k* only when its XY in cascade *k−1* lies beyond
 that cascade's blend-free core, `receiverRadius/captureRadius − 0.08`.
 Cascade *k* therefore skips every group, batch or actor whose world bounds
-project, with all eight corners, strictly inside that core shrunk by four
-texels of cascade *k* (the tent filter reads at most three texels from a
-receiver) and by 0.0001 NDC for CPU/GPU rounding. The inner cascade's matrix is
+project, with all eight corners, strictly inside that core shrunk by
+thirteen texels of cascade *k* (`kShadowCascadeFilterReach`: the soft-shadow
+disk reads up to nine texels from a receiver, whose normal offset moves it up to
+2.4) and by 0.0001 NDC for CPU/GPU rounding. The inner cascade's matrix is
 the one built earlier in the same update, so snapping phases agree. Missing,
 non-finite or inverted bounds fail open. The test runs in the shared
 `ReplayShadowBatches` group and batch pre-tests and in the
@@ -1984,75 +1986,63 @@ blend; without jitter both cascades are filtered and crossfaded, since a dithere
 choice shows as noise there. The far edge fades toward visibility 1.
 
 The tents read raw depth with `textureGather` (`uShadowDepth`, binding 27, the
-point-clamped sampler) and compare each texel against its own reference. The wide
-penumbra disk below reads the same maps through a comparison sampler
-(`uShadowMap`, binding 8, `VK_COMPARE_OP_LESS_OR_EQUAL` with linear filtering).
-Hardware comparison with one plane bias per tap was tried for the tents: a
-half-texel bias self-shadowed sloped receivers and a full-texel bias erased
-sloped contact shadows and nearby opaque blockers (`vulkan-shadow-receivers`), so
-it is used only where the penumbra is wider than the tent.
+point-clamped sampler) and compare every texel with one reference per receiver
+(`MakeShadowReceiver`, after Etervale's `CascadeVisibility`). The receiver
+moves along its shading normal, turned toward the light, by 0.8 to 2.4 texels
+of the cascade (`0.8 + 1.6 (1 - |n.l|)`, a normal offset) and its light depth
+toward the light by 0.5 to 2 texels (`0.5 + 1.5 (1 - |n.l|)`), less
+kShadowReceiverDepthBias, clamped to [0,1]; the texel's world size and the light
+depth per world unit come from the cascade matrix. The wide penumbra disk below
+reads the same maps through a comparison sampler (`uShadowMap`, binding 8,
+`VK_COMPARE_OP_LESS_OR_EQUAL` with linear filtering) at that reference.
 The near and middle filter follows the `ShadowQuality` graphics setting
-(`rayTracing.y` one for the wide tent): `high` and `ultra` use a continuous 5×5
-tent over 6×6 texel centers (36 comparisons, nine gathers); `low` (the Low and
-Medium presets) uses the continuous 3×3 tent over 4×4 texel centers (16
-comparisons, four gathers, weights `max(2 − |d|, 0)` per axis normalized by
-16). The far map always uses the 3×3 tent; at its half density this keeps the
-far penumbra close to that of a full-density 5×5 map. Each comparison carries
-its own receiver-plane reference and crease tolerance, so the filter's cost is
-mostly arithmetic per texel and register pressure: in Ricarten at noon (crowd
-benchmark, Low preset, 30 actors, GTX 1050 Ti) the world pass is 5.2 ms with the
-3×3 tent in the outdoor variant of the [stage
-fragment](../architecture/render-pipeline.md#stage-fragment-variants), against
-6.9 ms when every surface ran the whole shader. The reference at each
-texel is receiver depth extrapolated with the plane gradient minus 0.00001,
-clamped to [0,1]. Gradient derivatives use focus-relative positions and a
-scaled Jacobian; they are computed before divergent/discard paths.
+(`rayTracing.y` one for the wide tent): `high` uses a continuous 5×5 tent over
+6×6 texel centers (nine gathers, weights `max(3 − |d|, 0)` per axis normalized
+by 81), `low` (the Low and Medium presets) the continuous 3×3 tent over 4×4
+texel centers (four gathers, `max(2 − |d|, 0)` normalized by 16) and `ultra`
+the soft shadows below. The far map always uses the 3×3 tent; at its half
+density this keeps the far penumbra close to that of a full-density 5×5 map.
+
+This receiver replaced a per-texel receiver-plane reference (the plane's depth
+gradient from the screen derivatives through each cascade matrix, extrapolated
+to every gathered texel, with a crease tolerance from the shading normal's
+lean). Its arithmetic per texel and its registers made the sun's visibility
+cost about 3 ms of the High world pass at noon, more than Etervale's whole lit
+pass. In Ricarten at noon (crowd benchmark, 30 actors, GTX 1050 Ti, 1920x1009)
+the world pass went from 4.45 to 3.67 ms at Low, 5.40 to 4.58 ms at High and
+8.60 to 6.40 ms at Ultra. The price is the bias: a blocker nearer its receiver
+than about two texels along the light (half a world unit in the near cascade,
+two in the middle one) casts nothing, where the plane kept contacts down to a
+quarter unit. `vulkan-shadow-receivers` checks that a blocker four texels away
+keeps its shadow at every cascade scale, that sloped receivers do not shadow
+themselves, and (`CheckShadowCrease`) that a concave crease of faceted ground
+draws no line whether the receiver is shaded with its own plane or with
+smoothed normals.
 
 Soft shadows (percentage-closer soft shadows, near and middle maps, the
-`ultra` shadow quality of the Ultra preset). The sun and the moon are discs 0.53
-degrees across (`kShadowSunTangent` = 0.0093 in `shadowParameters.z`; zero, on
-the other qualities, keeps the fixed tent and skips the blocker search), so a
-shadow's penumbra widens
-by the caster's height above the receiver times that tangent: sharp where a
-post meets the ground, soft under a high canopy. The tent's 36 comparisons
-also collect the blockers' depths, and four more gathers at about five texels
-let casters just beyond the tent widen the penumbra outward. From the mean
+`ultra` shadow quality of the Ultra preset), as Etervale's PCSS. The sun and
+the moon are discs 0.53 degrees across (`kShadowSunTangent` = 0.0093 in
+`shadowParameters.z`; zero, on the other qualities, keeps the fixed tent and
+skips the blocker search), so a shadow's penumbra widens by the caster's height
+above the receiver times that tangent: sharp where a post meets the ground,
+soft under a high canopy. The 3×3 tent keeps a contact as sharp as it is and
+collects its blockers' depths; two rings of corner gathers three and five
+texels out let casters beyond it widen the penumbra outward. From the mean
 blocker depth, `PenumbraTexels` converts the depth difference to world units
-and then to texels through the cascade matrix itself. A penumbra up to the
-tent's five texels keeps the tent's exact result (contacts and thin casters
-are unchanged); a wider one (at most 24 texels) is filtered by twelve hardware
-bilinear comparisons on a Vogel disk of half its width, each at its own
-receiver-plane depth less a bias of one texel's plane rise plus 1.4 times the
-crease tolerance, rotated per pixel by interleaved gradient noise and per frame by the
-temporal phase (`shadowCascadeTexel.w`), which the temporal resolve
-integrates. Only receivers with blockers within about five texels pay for the
-disk. The far map keeps its fixed tent. `vulkan-shadow-receivers`
-(`SoftShadowChecks.h`) checks that a caster high above its receiver casts a
-penumbra at least twice the tent's, that deep shadow and open light keep their
-values, and that a contact shadow is byte-identical to the fixed filter.
-
-Each comparison extrapolates the receiver's plane to its texel, which is exact
-on one plane. Across a concave crease of faceted classic terrain, the texels on
-the other side of the edge lie above that plane and drew thin dark lines along
-triangle edges in sunlight (absent at night and with ambient occlusion off).
-The crease is measured where it is shaded. Smoothed terrain normals lean toward
-the neighbouring facets, and `ShadowCreaseSlope` takes twice the tangent of
-the shading normal's lean from the geometric normal (at most 2). Every
-directional comparison (tent, Vogel disk and far tent) lets a sample lie above
-the plane by that slope (light depth over light-space distance) times its
-L1 distance in texels, `|dx| + |dy|`, which is never below the Euclidean one and
-needs no square root per texel (`ShadowCreaseTolerance`, converted through the
-cascade matrix). The tolerance is zero on surfaces shaded with their own plane, so
-contact shadows on flat or sloped receivers keep their exact result. A first
-attempt with a fixed slope (0.5, 0.25 and 0.1 were tried) erased those contact
-shadows (`vulkan-shadow-receivers`), because a fixed slope cannot tell a facet edge
-from a blocker resting on the surface. `CheckShadowCrease` (`SoftShadowChecks.h`,
-on Vulkan) raises half of the shadow map above the receiver's plane. It
-requires the line on a plane-shaded receiver and no line once the shading
-normal leans 10 degrees.
+and then to texels through the cascade matrix itself. A penumbra radius up to
+1.5 texels keeps the tent's result; a wider one blends over 1.5 more texels
+into sixteen hardware bilinear comparisons on a Poisson disk of that radius (at
+most nine texels), turned per pixel by interleaved gradient noise and, while
+the temporal resolve integrates, per frame by the temporal phase
+(`shadowCascadeTexel.w`). The far map keeps its fixed tent.
+`vulkan-shadow-receivers` (`SoftShadowChecks.h`) checks that a caster high
+above its receiver casts a penumbra at least twice the tent's, that deep
+shadow and open light keep their values, and that a contact shadow is
+byte-identical to the fixed filter.
 
 Incidence uses the interpolated authored world normal where valid, with a
-camera-facing geometric normal as fallback; depth gradients always use geometry.
+camera-facing geometric normal as fallback; the same normal sets the normal
+offset.
 With zero incidence, map sampling is skipped
 inside near/middle coverage; far-edge fading and outside-map visibility are
 still honored. Outside an environment frame the final modulation is

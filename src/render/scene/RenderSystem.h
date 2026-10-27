@@ -241,8 +241,9 @@ namespace Render
 			1800.0f, 3200.0f, 7000.0f};
 		// Normalized width over which a receiver crossfades into the next cascade.
 		static constexpr float kShadowCascadeBlendWidth = 0.08f;
-		// Texels a receiver's tent filter reads beyond its own position, plus one.
-		static constexpr float kShadowCascadeFilterReach = 4.0f;
+		// Texels a receiver's filter reads beyond its own position (the Ultra
+		// disk's nine and the normal offset's 2.4), plus one.
+		static constexpr float kShadowCascadeFilterReach = 13.0f;
 		struct StageShadowSubmission
 		{
 			std::size_t snapshotIndex = 0;

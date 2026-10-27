@@ -4,8 +4,8 @@
 
 namespace Priston::Render
 {
-// Normalized-depth allowance for rounding, separate from the receiver-plane
-// slope correction in the shaders. 0.00022 displaced the near receiver by
+// Normalized-depth allowance for rounding, separate from the normal offset in
+// the shaders. 0.00022 displaced the near receiver by
 // 0.792 world units and erased shadows between nearby opaque surfaces.
 inline constexpr float kShadowReceiverDepthBias = 0.00001f;
 // Tangent of the sun's (and the moon's) angular diameter, 0.53 degrees: a

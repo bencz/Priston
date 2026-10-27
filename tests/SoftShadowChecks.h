@@ -58,10 +58,10 @@ void CheckSoftShadows(Fixture& fixture)
 }
 
 // A concave crease: the shadow map's right half rises above the extension of
-// the receiver's plane, as the neighbouring facet of faceted terrain does. Left
-// of the crease the receiver-plane filter darkens a thin line unless the
-// receiver's shading normal leans toward that facet (smoothed terrain), which
-// lets the filter accept the crease.
+// the receiver's plane, as the neighbouring facet of faceted terrain does. The
+// normal offset lifts the receiver toward the light, so neither a plane-shaded
+// nor a smoothed receiver (shading normal leaning toward that facet) darkens a
+// line left of the crease.
 template<class Fixture>
 void CheckShadowCrease(Fixture& fixture)
 {
@@ -89,7 +89,7 @@ void CheckShadowCrease(Fixture& fixture)
     const double flat = line(0.0f, 0.0f, &flatLit);
     const double lean = line(0.17f, 0.98f, &leanLit);
     fixture.ShadingNormal(0.0f, 0.0f, 0.0f);
-    check(flatLit - flat > 30.0, "the crease fixture draws no line on a plane-shaded receiver");
-    check(std::abs(lean - leanLit) <= 2.0, "a smoothed receiver kept the crease line");
+    check(std::abs(flat - flatLit) <= 2.0, "a plane-shaded receiver drew the crease line");
+    check(std::abs(lean - leanLit) <= 2.0, "a smoothed receiver drew the crease line");
     fixture.constants = saved;
 }

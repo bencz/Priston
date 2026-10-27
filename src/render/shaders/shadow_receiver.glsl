@@ -1,7 +1,7 @@
 // Directional shadow receivers. Binding 27 holds the near, middle and far
-// cascade depth maps unfiltered, compared texel by texel; binding 8 the same
-// maps with a comparison sampler (four comparisons filtered bilinearly), for
-// wide penumbrae.
+// cascade depth maps unfiltered, gathered four texels at a time; binding 8 the
+// same maps with a comparison sampler (four comparisons filtered bilinearly),
+// for wide penumbrae.
 layout(binding = 8) uniform sampler2DShadow uShadowMap[3];
 layout(binding = 27) uniform sampler2D uShadowDepth[3];
 #ifdef PRISTON_RAY_QUERY
@@ -38,22 +38,15 @@ float ShadowCascadeBlend(vec3 projected, float coverage)
     float width = max(uShadowCascadeCoverage.w, 0.001);
     return smoothstep(max(coverage - width, 0.0), coverage, max(abs(projected.x), abs(projected.y)));
 }
-vec2 ShadowReceiverGradient(vec3 worldDx, vec3 worldDy, mat4 lightMatrix)
+// Orthographic cascades: map UV per world unit across the light and light depth
+// per world unit along it.
+float CascadeUvPerUnit(mat4 lightMatrix)
 {
-    // Differentiate local world position, then transform the differentials.
-    // Differencing already translated/normalized shadow depth loses the slope
-    // when its change per screen pixel is smaller than a float ULP near 0.5.
-    vec3 dx = (lightMatrix * vec4(worldDx, 0.0)).xyz * vec3(0.5, kTargetUvScaleY, 1.0);
-    vec3 dy = (lightMatrix * vec4(worldDy, 0.0)).xyz * vec3(0.5, kTargetUvScaleY, 1.0);
-    // Normalize before testing the Jacobian. An absolute cutoff makes slope
-    // compensation disappear as cascade scale or screen resolution changes.
-    float derivativeScale = max(max(abs(dx.x), abs(dx.y)), max(abs(dy.x), abs(dy.y)));
-    dx /= max(derivativeScale, 1e-20);
-    dy /= max(derivativeScale, 1e-20);
-    float determinant = dx.x * dy.y - dx.y * dy.x;
-    if(abs(determinant) < 0.000001)
-        return vec2(0.0);
-    return vec2(dy.y * dx.z - dx.y * dy.z, dx.x * dy.z - dy.x * dx.z) / determinant;
+    return 0.5 * length(vec3(lightMatrix[0][0], lightMatrix[1][0], lightMatrix[2][0]));
+}
+float CascadeDepthPerUnit(mat4 lightMatrix)
+{
+    return length(vec3(lightMatrix[0][2], lightMatrix[1][2], lightMatrix[2][2]));
 }
 // Percentage-closer soft shadows (Fernando 2005): the sun and the moon are
 // discs (angular diameter tangent uShadowParameters.z, zero disables), so a
@@ -62,175 +55,125 @@ vec2 ShadowReceiverGradient(vec3 worldDx, vec3 worldDy, mat4 lightMatrix)
 // receiver depthDifference (light depth) behind its blockers.
 float PenumbraTexels(mat4 lightMatrix, float depthDifference, float texel)
 {
-    float depthPerUnit = length(vec3(lightMatrix[0][2], lightMatrix[1][2], lightMatrix[2][2]));
-    float uvPerUnit = 0.5 * length(vec3(lightMatrix[0][0], lightMatrix[1][0], lightMatrix[2][0]));
-    return depthDifference / max(depthPerUnit, 1e-20) * uShadowParameters.z * uvPerUnit / texel;
-}
-// Receiver-plane depths are exact on one plane. Across a concave crease of a
-// faceted surface (classic terrain) the neighbouring texels lie above the
-// extrapolated plane and would darken the edge with a thin line. Smoothed
-// shading normals lean toward the neighbouring facets, so the lean from the
-// geometric normal measures that crease: its slope is twice the lean's
-// tangent (at most 2), and zero on a surface shaded with its own plane.
-float ShadowCreaseSlope(vec3 worldDx, vec3 worldDy)
-{
-    vec3 geometric = cross(worldDx, worldDy);
-    float geometricLength2 = dot(geometric, geometric), shadingLength2 = dot(vShadingNormal, vShadingNormal);
-    if(geometricLength2 < 1e-30 || shadingLength2 < 1e-12)
-        return 0.0;
-    float cosine = abs(dot(geometric, vShadingNormal)) * inversesqrt(geometricLength2 * shadingLength2);
-    float sine = sqrt(max(1.0 - cosine * cosine, 0.0));
-    return min(2.0 * sine / max(cosine, 0.5), 2.0);
-}
-// A sample may lie above the extrapolated plane by the crease slope (light
-// depth over light-space distance) times its distance; returns that depth
-// per texel of the cascade lightMatrix.
-float ShadowCreaseTolerance(mat4 lightMatrix, float texel, float creaseSlope)
-{
-    float depthPerUnit = length(vec3(lightMatrix[0][2], lightMatrix[1][2], lightMatrix[2][2]));
-    float uvPerUnit = 0.5 * length(vec3(lightMatrix[0][0], lightMatrix[1][0], lightMatrix[2][0]));
-    return creaseSlope * texel * depthPerUnit / max(uvPerUnit, 1e-20);
+    return depthDifference / max(CascadeDepthPerUnit(lightMatrix), 1e-20) * uShadowParameters.z *
+        CascadeUvPerUnit(lightMatrix) / texel;
 }
 
-// A receiver in one cascade: its map position, reference depth, the depth
-// slope of its plane per map UV (ShadowReceiverGradient) and the crease
-// tolerance per texel of distance.
+// A receiver in one cascade: its map position and the depth compared with the
+// stored ones. Normal offset (Holbein 2011): the point moves along its normal by
+// 0.8 to 2.4 texels of the cascade and its depth toward the light by 0.5 to 2
+// texels as the surface turns from the light, so grazing faceted ground keeps
+// no acne while a contact on a surface facing the light stays attached.
 struct ShadowReceiver
 {
     vec2 uv;
-    float depth;
-    vec2 gradient;
+    float reference;
     float texel;
-    float tolerance;
 };
-ShadowReceiver MakeShadowReceiver(vec3 projected, vec2 gradient, float cascadeTexel, mat4 lightMatrix,
-    float creaseSlope)
+ShadowReceiver MakeShadowReceiver(int cascade, vec3 position, vec3 offsetNormal, float incidence)
 {
+    mat4 lightMatrix = uLightViewProjection[cascade];
     ShadowReceiver receiver;
-    receiver.uv = NdcToTargetUv(projected.xy);
-    receiver.texel = max(cascadeTexel, 0.0000001);
-    receiver.depth = projected.z - max(uShadowParameters.y, 0.0);
-    receiver.gradient = gradient;
-    receiver.tolerance = ShadowCreaseTolerance(lightMatrix, receiver.texel, creaseSlope);
+    receiver.texel = max(uShadowCascadeTexel[cascade], 0.0000001);
+    float texelWorld = receiver.texel / max(CascadeUvPerUnit(lightMatrix), 1e-20);
+    float slope = 1.0 - incidence;
+    vec4 projected = lightMatrix * vec4(position + offsetNormal * (texelWorld * (0.8 + 1.6 * slope)), 1.0);
+    receiver.uv = NdcToTargetUv(projected.xy / projected.w);
+    receiver.reference = saturate(projected.z / projected.w) - max(uShadowParameters.y, 0.0) -
+        texelWorld * (0.5 + 1.5 * slope) * CascadeDepthPerUnit(lightMatrix);
     return receiver;
 }
-// Gathers the 2x2 texels at grid cell + (x, y) and compares each with the
-// receiver plane at its own centre: one reference for a bilinear quartet
-// erases contacts on grazing receivers, a slope-sized bias detaches them.
-// Gather order is lower-left, lower-right, upper-right, upper-left in texel rows;
-// dx, dy are the texels' offsets from the receiver in texels. The crease
-// tolerance grows with the texel's L1 distance, never below its Euclidean one.
-vec4 ShadowGatherLit(sampler2D depths, ShadowReceiver receiver, vec2 base, vec2 fraction, int x, int y,
-    out vec4 stored)
-{
-    vec4 dx = vec4(x, x + 1, x + 1, x) - fraction.x;
-    vec4 dy = vec4(y + 1, y + 1, y, y) - fraction.y;
-    stored = textureGather(depths, (base + vec2(x + 1, y + 1)) * receiver.texel);
-    vec4 references = saturate(receiver.depth + receiver.texel * (dx * receiver.gradient.x + dy * receiver.gradient.y) -
-        receiver.tolerance * (abs(dx) + abs(dy)));
-    return vec4(lessThanEqual(references, stored));
-}
-// The continuous 3x3 tent over 4x4 texel centres: four gathers, sixteen
-// comparisons, weights max(2 - |d|, 0) per axis.
-float ShadowTent3(sampler2D depths, ShadowReceiver receiver)
+// The continuous tent of half-width reach texels around the receiver: reach 2
+// is the 3x3 tent (four gathers over 4x4 texels), reach 3 the 5x5 tent (nine
+// gathers over 6x6). Each texel weighs (reach - |dx|)(reach - |dy|) by its
+// distance to the receiver, so an edge slides continuously and the result is
+// the same in every frame. Gather order is lower-left, lower-right,
+// upper-right, upper-left in texel rows. Also sums the depth and count of the
+// blocking texels.
+float ShadowTent(sampler2D depths, ShadowReceiver receiver, const int reach, out float blockerDepth,
+    out float blockers)
 {
     vec2 grid = receiver.uv / receiver.texel - 0.5;
     vec2 base = floor(grid), fraction = grid - base;
-    float visibility = 0.0;
-    vec4 stored;
-    for(int y = -1; y <= 1; y += 2)
-        for(int x = -1; x <= 1; x += 2)
-        {
-            vec4 dx = vec4(x, x + 1, x + 1, x) - fraction.x;
-            vec4 dy = vec4(y + 1, y + 1, y, y) - fraction.y;
-            visibility += dot(max(2.0 - abs(dx), 0.0) * max(2.0 - abs(dy), 0.0),
-                ShadowGatherLit(depths, receiver, base, fraction, x, y, stored));
-        }
-    return visibility / 16.0;
-}
-// The continuous 5x5 tent over 6x6 texel centres: nine gathers, thirty-six
-// comparisons, weights max(3 - |d|, 0) per axis. It also returns the mean
-// depth of the blockers among those texels.
-float ShadowTent5(sampler2D depths, ShadowReceiver receiver, out float blockerDepth, out float blockers)
-{
-    vec2 grid = receiver.uv / receiver.texel - 0.5;
-    vec2 base = floor(grid), fraction = grid - base;
-    float visibility = 0.0;
+    float lit = 0.0;
     blockerDepth = blockers = 0.0;
-    vec4 stored;
-    for(int y = -2; y <= 2; y += 2)
-        for(int x = -2; x <= 2; x += 2)
+    for(int y = 1 - reach; y < reach; y += 2)
+        for(int x = 1 - reach; x < reach; x += 2)
         {
             vec4 dx = vec4(x, x + 1, x + 1, x) - fraction.x;
             vec4 dy = vec4(y + 1, y + 1, y, y) - fraction.y;
-            vec4 lit = ShadowGatherLit(depths, receiver, base, fraction, x, y, stored);
-            visibility += dot(max(3.0 - abs(dx), 0.0) * max(3.0 - abs(dy), 0.0), lit);
-            blockerDepth += dot(1.0 - lit, stored);
-            blockers += 4.0 - dot(lit, vec4(1.0));
+            vec4 stored = textureGather(depths, (base + vec2(x + 1, y + 1)) * receiver.texel);
+            vec4 lit4 = vec4(greaterThanEqual(stored, vec4(receiver.reference)));
+            lit += dot(max(float(reach) - abs(dx), 0.0) * max(float(reach) - abs(dy), 0.0), lit4);
+            blockerDepth += dot(1.0 - lit4, stored);
+            blockers += 4.0 - dot(lit4, vec4(1.0));
         }
-    blockerDepth /= max(blockers, 1.0);
-    return visibility / 81.0;
+    return lit / float(reach * reach * reach * reach);
 }
-// Contact-hardening penumbrae (Ultra): the blockers among the 5x5 tent's
-// texels and four quads diagonally beyond it set the penumbra. Up to the tent's width the tent's exact result
-// stays; a wider penumbra, far from any contact, is twelve bilinear
-// comparisons in the sampler on a Vogel disk rotated per pixel and frame (the
-// temporal resolve integrates them), each against the receiver plane less its
-// rise across the compared quad.
-float ShadowContactHardening(sampler2DShadow map, sampler2D depths, ShadowReceiver receiver, mat4 lightMatrix)
+float ShadowTent(sampler2D depths, ShadowReceiver receiver, const int reach)
 {
     float blockerDepth, blockers;
-    float visibility = ShadowTent5(depths, receiver, blockerDepth, blockers);
-    // Casters a little beyond the tent widen the penumbra outward as well.
-    blockerDepth *= blockers;
-    vec2 grid = receiver.uv / receiver.texel - 0.5;
-    vec2 base = floor(grid), fraction = grid - base;
-    for(int corner = 0; corner < 4; ++corner)
+    return ShadowTent(depths, receiver, reach, blockerDepth, blockers);
+}
+const vec2 kShadowDisk[16] = vec2[](
+    vec2(-0.942016, -0.399062), vec2(0.945586, -0.768907), vec2(-0.094184, -0.929388), vec2(0.344959, 0.293877),
+    vec2(-0.915885, 0.457714), vec2(-0.815442, -0.879124), vec2(-0.382775, 0.276768), vec2(0.974844, 0.756484),
+    vec2(0.443233, -0.975115), vec2(0.537430, -0.473734), vec2(-0.264969, -0.418930), vec2(0.791975, 0.190902),
+    vec2(-0.241888, 0.997065), vec2(-0.814100, 0.914376), vec2(0.199841, 0.786414), vec2(0.143832, -0.141008));
+// Contact-hardening penumbrae (Ultra): the 3x3 tent keeps a contact as sharp as
+// it is; the blockers among its texels and two rings of corners three and five
+// texels out set the penumbra. A penumbra radius over 1.5 texels (a tall caster
+// far above the receiver) blends by three texels into a 16-tap disk of that
+// radius (at most nine texels) of bilinear comparisons in the sampler, turned
+// per pixel, and per frame while the temporal resolve integrates it.
+float ShadowContactHardening(sampler2DShadow map, sampler2D depths, ShadowReceiver receiver, mat4 lightMatrix,
+    float noise)
+{
+    float blockerDepth, blockers;
+    float lit = ShadowTent(depths, receiver, 2, blockerDepth, blockers);
+    vec2 base = floor(receiver.uv / receiver.texel - 0.5);
+    for(int corner = 0; corner < 8; ++corner)
     {
-        vec4 stored;
-        vec4 lit = ShadowGatherLit(depths, receiver, base, fraction, (corner & 1) != 0 ? 4 : -5,
-            (corner & 2) != 0 ? 4 : -5, stored);
-        blockerDepth += dot(1.0 - lit, stored);
-        blockers += 4.0 - dot(lit, vec4(1.0));
+        float far = corner < 4 ? 3.0 : 5.0;
+        vec2 offset = vec2((corner & 1) != 0 ? far : -far - 1.0, (corner & 2) != 0 ? far : -far - 1.0);
+        vec4 stored = textureGather(depths, (base + offset + 1.0) * receiver.texel);
+        vec4 blocking = vec4(lessThan(stored, vec4(receiver.reference)));
+        blockerDepth += dot(blocking, stored);
+        blockers += dot(blocking, vec4(1.0));
     }
-    blockerDepth /= max(blockers, 1.0);
-    float penumbra = blockers > 0.0 ?
-        PenumbraTexels(lightMatrix, max(receiver.depth - blockerDepth, 0.0), receiver.texel) : 0.0;
-    if(penumbra <= 5.0)
-        return visibility;
-    float radius = 0.5 * min(penumbra, 24.0) * receiver.texel;
-    float bias = receiver.texel * (abs(receiver.gradient.x) + abs(receiver.gradient.y) + 1.4 * receiver.tolerance /
-        max(receiver.texel, 1e-20));
-    float noise = fract(52.9829189 * fract(dot(gl_FragCoord.xy + uShadowCascadeTexel.w * 5.588238,
-        vec2(0.06711056, 0.00583715))));
-    visibility = 0.0;
-    for(int i = 0; i < 12; ++i)
-    {
-        float angle = 6.28318530718 * noise + 2.39996323 * float(i);
-        vec2 uv = receiver.uv + radius * sqrt((float(i) + 0.5) / 12.0) * vec2(cos(angle), sin(angle));
-        visibility += texture(map, vec3(uv, saturate(receiver.depth + dot(uv - receiver.uv, receiver.gradient) - bias)));
-    }
-    return visibility / 12.0;
+    float radius = blockers > 0.0 ? 0.5 * PenumbraTexels(lightMatrix,
+        max(receiver.reference - blockerDepth / blockers, 0.0), receiver.texel) : 0.0;
+    float disk = saturate((radius - 1.5) / 1.5);
+    if(disk <= 0.0)
+        return lit;
+    float angle = 6.28318530718 * noise;
+    mat2 rotation = mat2(cos(angle), sin(angle), -sin(angle), cos(angle)) * (min(radius, 9.0) * receiver.texel);
+    float diskLit = 0.0;
+    for(int i = 0; i < 16; ++i)
+        diskLit += texture(map, vec3(receiver.uv + rotation * kShadowDisk[i], receiver.reference));
+    return mix(lit, diskLit / 16.0, disk);
 }
 // The near and middle filter of the quality setting: the 3x3 tent (Low and
 // Medium, uRayTracing.y zero), the 5x5 tent (High) or contact hardening (Ultra,
 // uShadowParameters.z the light's tangent). A program compiled for one filter
-// (PRISTON_SHADOW_FILTER 0, 1 or 2) holds only that one.
-float SampleShadowCascade(int cascade, ShadowReceiver receiver, mat4 lightMatrix)
+// (PRISTON_SHADOW_FILTER 0, 1 or 2) holds only that one. The far cascade takes
+// the 3x3 tent.
+float SampleShadowCascade(int cascade, ShadowReceiver receiver, float noise)
 {
+    if(cascade == 2)
+        return ShadowTent(uShadowDepth[2], receiver, 2);
 #if !defined(PRISTON_SHADOW_FILTER)
     int shadowFilter = uRayTracing.y < 0.5 ? 0 : uShadowParameters.z > 0.0 ? 2 : 1;
 #else
     const int shadowFilter = PRISTON_SHADOW_FILTER;
 #endif
     if(shadowFilter == 0)
-        return cascade == 0 ? ShadowTent3(uShadowDepth[0], receiver) : ShadowTent3(uShadowDepth[1], receiver);
+        return cascade == 0 ? ShadowTent(uShadowDepth[0], receiver, 2) : ShadowTent(uShadowDepth[1], receiver, 2);
     if(shadowFilter == 2)
-        return cascade == 0 ? ShadowContactHardening(uShadowMap[0], uShadowDepth[0], receiver, lightMatrix) :
-            ShadowContactHardening(uShadowMap[1], uShadowDepth[1], receiver, lightMatrix);
-    float blockerDepth, blockers;
-    return cascade == 0 ? ShadowTent5(uShadowDepth[0], receiver, blockerDepth, blockers) :
-        ShadowTent5(uShadowDepth[1], receiver, blockerDepth, blockers);
+        return cascade == 0 ?
+            ShadowContactHardening(uShadowMap[0], uShadowDepth[0], receiver, uLightViewProjection[0], noise) :
+            ShadowContactHardening(uShadowMap[1], uShadowDepth[1], receiver, uLightViewProjection[1], noise);
+    return cascade == 0 ? ShadowTent(uShadowDepth[0], receiver, 3) : ShadowTent(uShadowDepth[1], receiver, 3);
 }
 vec3 SurfaceShadingNormal(vec3 worldDx, vec3 worldDy, vec3 shadingNormal)
 {
@@ -239,20 +182,6 @@ vec3 SurfaceShadingNormal(vec3 worldDx, vec3 worldDy, vec3 shadingNormal)
     if(dot(shadingNormal, shadingNormal) > 1e-12)
         normal = dot(shadingNormal, normal) < 0.0 ? -shadingNormal : shadingNormal;
     return normal * inversesqrt(max(dot(normal, normal), 1e-30));
-}
-float ShadowReceiverFacing(vec3 worldDx, vec3 worldDy, mat4 lightMatrix)
-{
-    vec3 normal = SurfaceShadingNormal(worldDx, worldDy, vShadingNormal);
-    vec3 toLight = uEnvironmentAmbient.w > 0.5 ? uEnvironmentToSun.xyz :
-        -vec3(lightMatrix[0][2], lightMatrix[1][2], lightMatrix[2][2]);
-    float normalLength2 = dot(normal, normal);
-    float lightLength2 = dot(toLight, toLight);
-    if(normalLength2 < 1e-30 || lightLength2 < 1e-30)
-        return 1.0;
-    float cosine = dot(normal, toLight) * inversesqrt(normalLength2) * inversesqrt(lightLength2);
-    // Authored smooth normals control incidence; geometric derivatives remain
-    // exclusively responsible for receiver-plane depth correction.
-    return saturate(cosine);
 }
 #ifdef PRISTON_RAY_QUERY
 // The receiver leaves its surface by about two pixel footprints along the
@@ -272,6 +201,11 @@ float RaySunVisibility(vec3 worldDx, vec3 worldDy, mat4 lightMatrix)
     return TraceSunVisibility(origin, toSun, uShadowParameters.z, vec2(noise, noise2), uRayTracing.x);
 }
 #endif
+// Light-space position of a receiver in a cascade (orthographic).
+vec3 CascadePoint(int cascade, vec3 position)
+{
+    return (uLightViewProjection[cascade] * vec4(position, 1.0)).xyz;
+}
 float DirectionalShadowTerm(bool rejectFragment, bool applyIncidence, out float uncoveredValue)
 {
     uncoveredValue = 1.0;
@@ -283,76 +217,71 @@ float DirectionalShadowTerm(bool rejectFragment, bool applyIncidence, out float 
     vec3 worldDy = ScreenDdy(vShadowReceiverPosition);
     // Derivatives are ready; rejected cutouts need no comparison fetches.
     if(rejectFragment) discard;
-    float facing = applyIncidence ? ShadowReceiverFacing(worldDx, worldDy, uLightViewProjection[0]) : 1.0;
-    float creaseSlope = ShadowCreaseSlope(worldDx, worldDy);
+    // Authored smooth normals control incidence and the normal offset.
+    vec3 normal = SurfaceShadingNormal(worldDx, worldDy, vShadingNormal);
+    vec3 toLight = uEnvironmentAmbient.w > 0.5 ? uEnvironmentToSun.xyz :
+        -vec3(uLightViewProjection[0][0][2], uLightViewProjection[0][1][2], uLightViewProjection[0][2][2]);
+    float lightLength2 = dot(toLight, toLight);
+    float cosine = lightLength2 < 1e-30 || dot(normal, normal) < 1e-30 ? 1.0 :
+        dot(normal, toLight) * inversesqrt(lightLength2);
+    float facing = applyIncidence ? saturate(cosine) : 1.0;
     uncoveredValue = uEnvironmentAmbient.w > 0.5 ? facing : 1.0;
     if(!hasShadows) return facing;
-    vec4 nearPosition = CascadePosition(0), middlePosition = CascadePosition(1), farPosition = CascadePosition(2);
-    vec3 nearPoint = nearPosition.xyz / nearPosition.w;
-    vec3 middlePoint = middlePosition.xyz / middlePosition.w;
-    vec3 farPoint = farPosition.xyz / farPosition.w;
-    float uncovered = uEnvironmentAmbient.w > 0.5 ? facing : 1.0;
+    float uncovered = uncoveredValue;
+    vec3 position = vShadowReceiverPosition + ReceiverOrigin();
+    vec3 nearPoint = CascadePoint(0, position), middlePoint = CascadePoint(1, position);
     float nearCoverage = uShadowCascadeCoverage.x;
     float middleCoverage = uShadowCascadeCoverage.y;
     float farCoverage = uShadowCascadeCoverage.z;
 #ifdef PRISTON_RAY_QUERY
     // The cascades' coverage and far fade, with visibility from a ray.
-    if(!InsideShadowCascade(farPoint, farCoverage))
+    vec3 rayFarPoint = CascadePoint(2, position);
+    if(!InsideShadowCascade(rayFarPoint, farCoverage))
         return uncovered;
-    float fade = InsideShadowCascadeXY(middlePoint, middleCoverage) ? 0.0 : ShadowCascadeBlend(farPoint, farCoverage);
+    float rayFade = InsideShadowCascadeXY(middlePoint, middleCoverage) ? 0.0 :
+        ShadowCascadeBlend(rayFarPoint, farCoverage);
     if(facing <= 0.0)
-        return uncovered * fade;
-    return mix(RaySunVisibility(worldDx, worldDy, uLightViewProjection[0]) * facing, uncovered, fade);
+        return uncovered * rayFade;
+    return mix(RaySunVisibility(worldDx, worldDy, uLightViewProjection[0]) * facing, uncovered, rayFade);
 #endif
+    // A sheet takes the offset toward the light on whichever face it shows.
+    vec3 offsetNormal = cosine < 0.0 ? -normal : normal;
+    float incidence = abs(cosine);
     // A receiver in a transition band takes the outer cascade with the band's
     // share: dithered per pixel and frame when the temporal resolve integrates
     // it (one cascade sampled), crossfaded otherwise.
     bool dithered = any(notEqual(uOutputParameters.zw, vec2(0.0)));
-    float noise = fract(52.9829189 * fract(dot(gl_FragCoord.xy + uShadowCascadeTexel.w * 5.588238,
+    float noise = fract(52.9829189 * fract(dot(gl_FragCoord.xy + (dithered ? uShadowCascadeTexel.w : 0.0) * 5.588238,
         vec2(0.06711056, 0.00583715))));
-    if(InsideShadowCascadeXY(nearPoint, nearCoverage) || InsideShadowCascadeXY(middlePoint, middleCoverage))
+    bool near = InsideShadowCascadeXY(nearPoint, nearCoverage);
+    if(near || InsideShadowCascadeXY(middlePoint, middleCoverage))
     {
         // Incidence already makes this receiver fully unlit. Skip all PCF
         // fetches, but only inside coverage (the far edge still fades to lit).
         if(facing <= 0.0)
             return 0.0;
-        bool near = InsideShadowCascadeXY(nearPoint, nearCoverage);
         int inner = near ? 0 : 1;
-        vec3 innerPoint = near ? nearPoint : middlePoint;
-        vec3 outerPoint = near ? middlePoint : farPoint;
-        float blend = ShadowCascadeBlend(innerPoint, near ? nearCoverage : middleCoverage);
+        vec3 outerPoint = near ? middlePoint : CascadePoint(2, position);
+        float blend = ShadowCascadeBlend(near ? nearPoint : middlePoint, near ? nearCoverage : middleCoverage);
         bool outerValid = InsideShadowCascade(outerPoint, near ? middleCoverage : farCoverage);
         if(dithered && outerValid && noise < blend)
-        {
-            ShadowReceiver outer = MakeShadowReceiver(outerPoint,
-                ShadowReceiverGradient(worldDx, worldDy, uLightViewProjection[inner + 1]),
-                inner == 0 ? uShadowCascadeTexel.y : uShadowCascadeTexel.z, uLightViewProjection[inner + 1], creaseSlope);
-            return (inner == 0 ? SampleShadowCascade(1, outer, uLightViewProjection[1]) :
-                ShadowTent3(uShadowDepth[2], outer)) * facing;
-        }
-        ShadowReceiver receiver = MakeShadowReceiver(innerPoint,
-            ShadowReceiverGradient(worldDx, worldDy, uLightViewProjection[inner]),
-            inner == 0 ? uShadowCascadeTexel.x : uShadowCascadeTexel.y, uLightViewProjection[inner], creaseSlope);
-        float visibility = SampleShadowCascade(inner, receiver, uLightViewProjection[inner]);
+            return SampleShadowCascade(inner + 1, MakeShadowReceiver(inner + 1, position, offsetNormal, incidence),
+                noise) * facing;
+        float visibility = SampleShadowCascade(inner, MakeShadowReceiver(inner, position, offsetNormal, incidence),
+            noise);
         if(!dithered && blend > 0.0 && outerValid)
-        {
-            ShadowReceiver outer = MakeShadowReceiver(outerPoint,
-                ShadowReceiverGradient(worldDx, worldDy, uLightViewProjection[inner + 1]),
-                inner == 0 ? uShadowCascadeTexel.y : uShadowCascadeTexel.z, uLightViewProjection[inner + 1], creaseSlope);
-            visibility = mix(visibility, inner == 0 ? SampleShadowCascade(1, outer, uLightViewProjection[1]) :
-                ShadowTent3(uShadowDepth[2], outer), blend);
-        }
+            visibility = mix(visibility, SampleShadowCascade(inner + 1,
+                MakeShadowReceiver(inner + 1, position, offsetNormal, incidence), noise), blend);
         return visibility * facing;
     }
+    vec3 farPoint = CascadePoint(2, position);
     if(InsideShadowCascade(farPoint, farCoverage))
     {
         float fade = ShadowCascadeBlend(farPoint, farCoverage);
         if(facing <= 0.0)
             return uncovered * fade;
-        ShadowReceiver receiver = MakeShadowReceiver(farPoint,
-            ShadowReceiverGradient(worldDx, worldDy, uLightViewProjection[2]), uShadowCascadeTexel.z,
-            uLightViewProjection[2], creaseSlope);
-        return mix(ShadowTent3(uShadowDepth[2], receiver) * facing, uncovered, fade);
+        return mix(SampleShadowCascade(2, MakeShadowReceiver(2, position, offsetNormal, incidence), noise) * facing,
+            uncovered, fade);
     }
     return uncovered;
 }

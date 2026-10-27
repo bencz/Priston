@@ -460,8 +460,8 @@ Absent/zero shading normals use the fragment program's geometric fallback.
 
 Illumination interpolates these shading normals across triangles, then normalizes
 and orients them to the camera-facing geometric hemisphere for two-sided content.
-Only incidence uses the smooth normal. Shadow receiver-plane depth slopes remain
-geometric derivatives, for directional and local maps alike. The complete formulas
+Incidence and the directional shadow's normal offset use the smooth normal.
+Local (point) shadow receiver-plane depth slopes remain geometric derivatives. The complete formulas
 and zero-length behavior are in [lighting and shadows](lighting-and-shadows.md#smooth-shading-normals-versus-geometric-shadow-planes).
 Smoothing lighting cannot round a polygonal silhouette, change topology or add
 texture/normal-map detail absent from the asset.

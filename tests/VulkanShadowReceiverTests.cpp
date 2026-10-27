@@ -511,13 +511,16 @@ struct Fixture
             palette[5 * i] = 1;
         std::copy_n(origin, 3, palette + 12);
         ActorNormalMatrix lighting{{{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}}};
-        // A nearby opaque parallel surface must retain its contact shadow.
+        // An opaque parallel surface four texels of the cascade away (one world
+        // unit in the near cascade), beyond the normal offset's bias, must
+        // retain its contact shadow.
+        const float gap = 4.0f * 2.0f * radius / 3072.0f;
         std::vector<WorldVertex> blockerVertices(4);
         for(int i = 0; i < 4; ++i)
         {
             blockerVertices[i].x = origin[0] + ((i & 1) ? 30.0f : -30.0f);
             blockerVertices[i].y = origin[1] + ((i & 2) ? 30.0f : -30.0f);
-            blockerVertices[i].z = origin[2] - 0.25f;
+            blockerVertices[i].z = origin[2] - gap;
         }
         StageMesh blockerSource;
         std::vector<unsigned> blockerIndices{0, 1, 2, 2, 1, 3};
@@ -596,7 +599,7 @@ struct Fixture
         {
             const auto pixels = drawCascades(sun.data(), blocker, false);
             const int center = pixels[(height / 2 * width + width / 2) * 4];
-            std::printf("contact blocker gap=0.25 sunX=%g radius=%g intensity=%d\n", sun[0], radius, center);
+            std::printf("contact blocker gap=%g sunX=%g radius=%g intensity=%d\n", gap, sun[0], radius, center);
             CheckShadow(center < 120, "depth bias erased a nearby opaque blocker");
         }
         Device().Flush();
@@ -663,11 +666,14 @@ void Run(Priston::Platform::NativeWindowHandle window, int width, int height)
             Require(std::abs(darkest - expected) <= 1, "receiver slope changed with subtexel projection motion");
             std::printf("plane scale=%.4f shift=%.3f darkest=%d\n", scale, shift, darkest);
         }
-    // A nearby blocker on a grazing receiver must not disappear as the sampling
-    // grid moves.
+    // A blocker four texels above a sloped receiver (one world unit in the
+    // game's near cascade, beyond the normal offset's bias) must not disappear
+    // as the sampling grid moves. A cascade of footprint f spans 2 / f world
+    // units over Fixture::depthSize texels.
+    const auto texelWorld = [](float footprint) { return 2.0f / footprint / Fixture::depthSize; };
     for(float shift : {-0.003f, 0.0f, 0.003f})
     {
-        fixture.Plane(5.0f, -0.2f, 0.08f, shift, true, 0.0004f);
+        fixture.Plane(5.0f, -0.2f, 0.08f, shift, true, 4.0f * texelWorld(0.08f));
         fixture.Alpha(0);
         fixture.Draw();
         const auto contact = fixture.Pixels();
@@ -724,7 +730,7 @@ void Run(Priston::Platform::NativeWindowHandle window, int width, int height)
     const auto separated = fixture.Pixels();
     Require(separated[(height / 2 * width + width / 4) * 4] < 120 &&
         separated[(height / 2 * width + width * 3 / 4) * 4] > 250, "receiver bias erased a separated caster");
-    fixture.Plane(0, 0, 0.8f, 0, true, 0.25f / 3600.0f);
+    fixture.Plane(0, 0, 0.8f, 0, true, 2.0f * texelWorld(0.8f));
     fixture.Draw();
     const auto contact = fixture.Pixels();
     Require(contact[(height / 2 * width + width / 4) * 4] < 120 && contact[(height / 2 * width + width * 3 / 4) * 4] > 250,

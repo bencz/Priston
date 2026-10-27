@@ -222,7 +222,7 @@ the including file, then the shader root):
 | `stage_constants.glsl` | `StageConstants` block (binding 0), `ReceiverOrigin`, `ApplyActorOutlineOffset`, per-vertex `EvaluatePointLights` |
 | `world_interface.glsl` | Stage/actor interpolators, `STAGE_UV(I)` / `STAGE_UV_CENTER(I)`, `WriteWorldOutputs`, `WriteStageCoordinates`, `CascadePosition` |
 | `actor_interface.glsl` | `BonePalette` (binding 1) and `ActorNormals` (binding 2) blocks and skinning functions |
-| `shadow_receiver.glsl` | Directional cascades (bindings 8–10), receiver-plane PCF, incidence |
+| `shadow_receiver.glsl` | Directional cascades (comparison maps at bindings 8–10, raw depths at 27–29), normal-offset tent PCF and soft shadows, incidence |
 | `point_shadow.glsl` | Point-shadow atlas (binding 11), clustered light buffer (binding 19 as words, 20 as four-word texels), shadowed local lights |
 | `pbr.glsl` | Environment probe (bindings 12–14), local reflection probe (binding 15), metallic/roughness shading, parallax, normal mapping |
 | `screen_reflection.glsl` | Screen-space reflections: previous resolved scene (binding 17) and camera depth (binding 18) |
@@ -285,9 +285,9 @@ coordinates with v = 0 at the top row, and window coordinates and screen-space
 derivatives growing downward; the Vulkan viewport is flipped (negative height)
 so clip y points up. `common.glsl` holds the helpers built on these
 conventions: `NdcToTargetUv` (v scale −0.5; used for shadow-map, point-atlas
-and fullscreen coordinates and the receiver-plane gradient sign), `ScreenDdy`
-(`dFdy`, the derivative toward the next row below, so geometric normals,
-cotangent frames and receiver gradients use one orientation) and `FragmentNdc`
+and fullscreen coordinates), `ScreenDdy`
+(`dFdy`, the derivative toward the next row below, so geometric normals and
+cotangent frames use one orientation) and `FragmentNdc`
 (light-cluster lookup). Raw `gl_FragCoord` is used where only internal
 consistency matters: LOD dither, the static point-shadow restore copy and the
 environment probe's cube-face rows, which index rows in storage order.
@@ -835,14 +835,12 @@ legacy-style state contracts.
 
 ## Temporal continuity of shadow projections
 
-The shadow filter uses a continuous triangular 5×5 distribution, covering
-6×6 texel centers between grid positions. Each texel compares against receiver-
-plane depth extrapolated to that point, clamped to [0,1] and adjusted by
-kShadowReceiverDepthBias. Sharing one reference for all four texels in a bilinear
-comparison does not preserve sloped contacts.
-
-The tents read the texels with `textureGather` (`ShadowGatherLit` in
-`shadow_receiver.glsl`); there is no point-read fallback. The filter per
+The shadow filters are continuous triangular tents (5×5 over 6×6 texel
+centers, 3×3 over 4×4) whose texels all compare with one reference per
+receiver: its light depth after a normal offset, clamped to [0,1] and lowered
+by kShadowReceiverDepthBias (`MakeShadowReceiver`). The tents read the texels
+with `textureGather` (`ShadowTent` in `shadow_receiver.glsl`); there is no
+point-read fallback. The filter per
 `ShadowQuality` is described in
 [lighting and shadows](../engine/lighting-and-shadows.md).
 
@@ -932,7 +930,8 @@ cyclic smoothstep, two-second exponential weather blend, transmission factors,
 Color vertex programs now bind WorldVertex normals and transform endpoint
 SkinnedVertex normals with the bone inverse-transpose (cofactors with determinant
 sign correction). Normals are interpolated and normalized for incidence;
-geometric derivatives remain the input to receiver-plane PCF. There is no new
+geometric derivatives remain the fallback normal for incidence and the
+normal offset. There is no new
 normal palette upload, tessellation, forced higher LOD, or model-format change.
 The stage and actor programs pass thirteen interpolated vectors
 (`world_interface.glsl`, a budget kept from the sixteen output registers of the
@@ -1047,8 +1046,8 @@ The far cascade still returns its smooth fade toward unshadowed coverage;
 outside all cascades the compatibility result is one. With environmental
 lighting the fade/outside result retains incidence and fades only visibility.
 Derivatives are computed before
-divergent cascade/alpha branches. The lit path retains the 36 comparisons,
-per-texel receiver-plane correction and cross-cascade blending; this shortcut
+divergent cascade/alpha branches. The lit path keeps its filter and
+cross-cascade blending; this shortcut
 does not lower filter quality or change bias. Multiplicative authored shadow
 masks do not receive directional or local visibility again.
 
@@ -1276,7 +1275,7 @@ loss is not implemented.
 | Ambient and reflections | Backdrop captured into a 128x128 cube each frame, GGX-prefiltered specular mips, irradiance cube and split-sum BRDF for physically based materials, scaled to the time-of-day ambient level; a box-projected local probe of the world around the player, captured one face per frame, which also gives physically based materials one bounce of indirect diffuse light; screen-space reflections from the previous resolved frame; screen-space indirect light of the occluding surfaces from that frame, evaluated with the ambient occlusion's horizons | One local probe (no probe grid or blending between probes); only physically based materials reflect or take dynamic indirect light (classic and baked materials keep their authored light); screen-space indirect light reaches only the 24-unit occlusion radius |
 | Local lights | Classic byte lamps and photometric candela lamps with emitting spheres (representative-point specular on physically based materials); 128 captured candidates, eight per batch, finite-radius vertex/pixel evaluation; four resident shadow emitters (the nearest the player) whose faces hold the animated models near them, redrawn per face only when those casters change; the stage's occlusion of its lamps is its authored vertex light | No clustered lists; over-budget emitters remain unshadowed; the stage casts no lamp shadows and animated models receive none |
 | Overdraw | Captured draws replay in authored order with LESS_EQUAL depth; no depth prepass (the single-sample camera depth of the ambient occlusion pass is not used to reject color fragments) | Legacy materials blend while writing depth (soft cutout edges, hair, cloth). Depth laid for later geometry would hide what such a draw blends over, so an exact prepass must first stencil-mark every such draw's coverage. Measured at 3840×2018: laying all eligible opaque batches removed only 9% of world pixel-shader invocations; the exact marked variant broke even at night and cost 0.35 ms by day |
-| Sun/moon | Three directional maps (3072², 3072², 1536²) updated every frame with inner-core caster culling, smooth-normal incidence, geometric receiver-plane tent PCF (5×5 near/middle, 3×3 far), percentage-closer soft shadows from the sun's angular size on the near/middle maps, leaf transmission through thin cut-outs, GPU wind and water displacement of classic scripts, time/weather RGB and moving-light continuity | No simulated lunar phase, ray tracing or indirect light transport |
+| Sun/moon | Three directional maps (3072², 3072², 1536²) updated every frame with inner-core caster culling, smooth-normal incidence, normal-offset tent PCF (5×5 near/middle at High, 3×3 far and at Low), percentage-closer soft shadows from the sun's angular size on the near/middle maps, leaf transmission through thin cut-outs, GPU wind and water displacement of classic scripts, time/weather RGB and moving-light continuity | No simulated lunar phase, ray tracing or indirect light transport |
 | Textures | Native assets generate complete mip chains from the resolved base image; procedural texture references can supply authored levels; trilinear/anisotropic world sampling; physically based and unlit asset textures are prepared on worker threads and stored as BC7/BC5/BC4 through a disk cache | Priston byte-space color is decoded to linear light only at each draw's output (authored lighting stays display-referred); Priston textures stay uncompressed RGBA8 |
 | Level of detail | Asynchronously generated stage, prop and actor levels (joint bands locked) selected per instance by projected error with dithered cross-fades; directional shadows follow the main view's level | Legacy High/Default/Low model groups still switch without a fade; unwelded legacy meshes and batches under 256 triangles have no generated level |
 | Ambient occlusion | Half-resolution GTAO and screen-space contact shadows from a camera depth of the shadow casters, bilateral upsample in the stage shader, applied to ambient light only where the surface matches that depth; the sampling pattern rotates in temporally accumulated frames | Translucent, additive and post-world draws are not occluded; no bent normals or occlusion of local lights |
