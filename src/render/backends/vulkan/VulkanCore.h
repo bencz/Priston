@@ -184,6 +184,14 @@ struct BlendState
     VkBlendFactor sourceAlpha = VK_BLEND_FACTOR_ONE, destinationAlpha = VK_BLEND_FACTOR_ZERO;
     VkBlendOp alphaOp = VK_BLEND_OP_ADD;
     VkColorComponentFlags writeMask = 0xF;
+
+    bool operator==(const BlendState &other) const
+    {
+        return enable == other.enable && sourceColor == other.sourceColor &&
+            destinationColor == other.destinationColor && colorOp == other.colorOp &&
+            sourceAlpha == other.sourceAlpha && destinationAlpha == other.destinationAlpha &&
+            alphaOp == other.alphaOp && writeMask == other.writeMask;
+    }
 };
 
 // State set per draw; everything except the blend is dynamic in Vulkan 1.3.
@@ -551,8 +559,15 @@ private:
         // Chunks added when the ring is full; allocations continue in the last.
         std::vector<Buffer> overflow;
         VkDeviceSize overflowUsed = 0;
-        // Secondary command buffers of parallel sections, one pool per context.
-        std::array<VkCommandPool, kMaxParallelContexts + 1> parallelPools{};
+        // Secondary command buffers of parallel sections, one pool per context;
+        // buffers are allocated once and reused after each pool reset.
+        struct ParallelPool
+        {
+            VkCommandPool pool = VK_NULL_HANDLE;
+            std::vector<VkCommandBuffer> buffers;
+            std::size_t used = 0;
+        };
+        std::array<ParallelPool, kMaxParallelContexts + 1> parallelPools{};
         std::uint64_t serial = 0;
         bool submitted = false;
     };

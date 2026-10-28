@@ -559,7 +559,7 @@ void Context::SetProgram(const Program *program)
 
 void Context::SetBlend(const BlendState &blend, unsigned int target)
 {
-    if(target < kMaxColorTargets && std::memcmp(&blend_[target], &blend, sizeof(blend)) != 0)
+    if(target < kMaxColorTargets && !(blend_[target] == blend))
     {
         blend_[target] = blend;
         pipelineDirty_ = true;
@@ -631,9 +631,12 @@ void Context::SetUniformBuffer(std::uint32_t binding, VkBuffer buffer, VkDeviceS
     if(binding >= kMaxBindings)
         return;
     BindingSlot &slot = slots_[binding];
-    dirty_[binding] = true;
     // A null buffer unbinds: draws read the device's empty buffer.
-    slot.type = buffer ? VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER : VK_DESCRIPTOR_TYPE_MAX_ENUM;
+    const VkDescriptorType type = buffer ? VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER : VK_DESCRIPTOR_TYPE_MAX_ENUM;
+    if(slot.type == type && slot.buffer.buffer == buffer && slot.buffer.offset == offset && slot.buffer.range == size)
+        return;
+    dirty_[binding] = true;
+    slot.type = type;
     slot.buffer = {buffer, offset, size};
 }
 
@@ -643,16 +646,22 @@ void Context::SetTexture(std::uint32_t binding, Image *image, VkSampler sampler,
     if(binding >= kMaxBindings || element >= 8)
         return;
     BindingSlot &slot = slots_[binding];
+    const VkSampler resolved = sampler ? sampler : device_.DefaultSampler();
+    const VkImageView view = !image ? VK_NULL_HANDLE :
+        mip == kAllSubresources || layer == kAllSubresources ? image->View() : image->SubresourceView(mip, layer);
+    VkDescriptorImageInfo &info = slot.images[element];
+    if(slot.type == VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER && slot.imageObjects[element] == image &&
+        slot.mips[element] == mip && slot.layers[element] == layer && info.sampler == resolved &&
+        info.imageView == view)
+        return;
     dirty_[binding] = true;
     slot.type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
     slot.imageObjects[element] = image;
     slot.mips[element] = mip;
     slot.layers[element] = layer;
-    VkDescriptorImageInfo &info = slot.images[element];
-    info.sampler = sampler ? sampler : device_.DefaultSampler();
+    info.sampler = resolved;
     info.imageLayout = VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL;
-    info.imageView = !image ? VK_NULL_HANDLE : mip == kAllSubresources || layer == kAllSubresources ? image->View() :
-        image->SubresourceView(mip, layer);
+    info.imageView = view;
 }
 
 void Context::SetStorageImage(std::uint32_t binding, Image *image)
@@ -671,6 +680,8 @@ void Context::SetStorageImage(std::uint32_t binding, Image *image)
 void Context::SetTexelBuffer(std::uint32_t binding, VkBufferView view)
 {
     if(binding >= kMaxBindings)
+        return;
+    if(slots_[binding].type == VK_DESCRIPTOR_TYPE_UNIFORM_TEXEL_BUFFER && slots_[binding].texelBuffer == view)
         return;
     dirty_[binding] = true;
     slots_[binding].type = VK_DESCRIPTOR_TYPE_UNIFORM_TEXEL_BUFFER;
@@ -1689,8 +1700,8 @@ void Device::Shutdown()
             if(frame.fence) vkDestroyFence(device_, frame.fence, nullptr);
             if(frame.acquired) vkDestroySemaphore(device_, frame.acquired, nullptr);
             if(frame.pool) vkDestroyCommandPool(device_, frame.pool, nullptr);
-            for(VkCommandPool pool : frame.parallelPools)
-                if(pool) vkDestroyCommandPool(device_, pool, nullptr);
+            for(Frame::ParallelPool &parallel : frame.parallelPools)
+                if(parallel.pool) vkDestroyCommandPool(device_, parallel.pool, nullptr);
             frame = Frame{};
         }
         for(auto &pipeline : pipelines_)
@@ -1775,9 +1786,12 @@ void Device::WaitFrame(Frame &frame, bool resetUploads)
 void Device::BeginCommands(Frame &frame, bool keepState)
 {
     vkResetCommandPool(device_, frame.pool, 0);
-    for(VkCommandPool pool : frame.parallelPools)
-        if(pool)
-            vkResetCommandPool(device_, pool, 0);
+    for(Frame::ParallelPool &parallel : frame.parallelPools)
+        if(parallel.pool)
+        {
+            vkResetCommandPool(device_, parallel.pool, 0);
+            parallel.used = 0;
+        }
     VkCommandBufferBeginInfo begin{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
     begin.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
     vkBeginCommandBuffer(frame.commands, &begin);
@@ -1859,24 +1873,30 @@ bool Device::BeginParallel(unsigned int count)
     Frame &frame = frames_[frameIndex_];
     for(unsigned int index = 0; index <= count; ++index)
     {
-        VkCommandPool &pool = frame.parallelPools[index];
-        if(!pool)
+        Frame::ParallelPool &parallel = frame.parallelPools[index];
+        if(!parallel.pool)
         {
             VkCommandPoolCreateInfo poolInfo{VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO};
             poolInfo.flags = VK_COMMAND_POOL_CREATE_TRANSIENT_BIT;
             poolInfo.queueFamilyIndex = queueFamily_;
-            if(vkCreateCommandPool(device_, &poolInfo, nullptr, &pool) != VK_SUCCESS)
+            if(vkCreateCommandPool(device_, &poolInfo, nullptr, &parallel.pool) != VK_SUCCESS)
             {
-                pool = VK_NULL_HANDLE;
+                parallel.pool = VK_NULL_HANDLE;
                 return false;
             }
         }
-        VkCommandBufferAllocateInfo allocate{VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO};
-        allocate.commandPool = pool;
-        allocate.level = VK_COMMAND_BUFFER_LEVEL_SECONDARY;
-        allocate.commandBufferCount = 1;
-        if(vkAllocateCommandBuffers(device_, &allocate, &parallelCommands_[index]) != VK_SUCCESS)
-            return false;
+        if(parallel.used == parallel.buffers.size())
+        {
+            VkCommandBufferAllocateInfo allocate{VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO};
+            allocate.commandPool = parallel.pool;
+            allocate.level = VK_COMMAND_BUFFER_LEVEL_SECONDARY;
+            allocate.commandBufferCount = 1;
+            VkCommandBuffer buffer = VK_NULL_HANDLE;
+            if(vkAllocateCommandBuffers(device_, &allocate, &buffer) != VK_SUCCESS)
+                return false;
+            parallel.buffers.push_back(buffer);
+        }
+        parallelCommands_[index] = parallel.buffers[parallel.used++];
         if(index > 0 && !parallel_[index - 1])
             parallel_[index - 1] = std::make_unique<Context>(*this, index);
     }
