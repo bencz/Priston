@@ -46,6 +46,15 @@
 #include "game/world/fields/Dungeon9.h"
 #include "game/world/fields/Mine1.h"
 #include "game/world/fields/Sod2.h"
+#include "game/world/fields/FallGame.h"
+#include "game/world/fields/Slab.h"
+#include "game/world/fields/Swamp.h"
+#include "game/world/fields/AncientW.h"
+#include "game/world/fields/SeaA.h"
+#include "game/world/fields/Stemple.h"
+#include "game/world/fields/HeartOfFire.h"
+#include "game/world/fields/CrystalNest.h"
+#include "game/world/fields/LandOfNurwn.h"
 
 #include "core/diagnostics/GameLog.h"
 
@@ -90,17 +99,12 @@ sFIELD	*lpLastWarpField = 0;
 
 //필드별 레벨 제한
 int FieldLimitLevel_Table[FIELD_MAX] = {
-	0,0,0,0,					//숲 리카르텐
-	0,0,0,0,					//황무지
-	0,0,0,						//사막 네비스코
-	55,55,40,50,60,				//사막 3,4 , 던전 1,2,3 
-	1000,						//알까기방 ( 코어사용금지 - 1000 )
-	0,0,0,0,0,					//가을숲 , 필라이
-	70,75,						//신전 1, 2
-	55,55,65,					//버섯동굴 벌집동굴 성전
-	80,85,90,0,90,0,			//아이언1, 2, 유라 , 벨라트라 아이스(90)
-	0,70,90,90,					//템스크론성 그리디호수(90) 아이스2필드
-	95,100,1000,100,100		//로스트아일랜드(95) 로스트템플(100), 일그러진숲, 끝없는탑1층, 끝없는탑2층
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0,			// 0-9
+	0, 55, 55, 40, 50, 60, 1000, 0, 0, 0,		// 10-19 (16 Office is closed)
+	0, 0, 70, 75, 55, 55, 65, 80, 85, 90,		// 20-29
+	0, 90, 0, 0, 70, 90, 90, 95, 100, 0,		// 30-39
+	100, 100, 80, 102, 105, 0, 108, 0, 110, 112,	// 40-49
+	116, 125, 130, 132				// 50-53
 };
 
 
@@ -576,12 +580,21 @@ int InitField()
 	Priston::Game::World::Fields::ConfigureBoss(cnt);
 	Priston::Game::World::Fields::ConfigureLostIsland(cnt);
 	Priston::Game::World::Fields::ConfigureLostTemple(cnt);
+	Priston::Game::World::Fields::ConfigureFallGame(cnt);
 	Priston::Game::World::Fields::ConfigureDungeon7(cnt);
 	Priston::Game::World::Fields::ConfigureDungeon8(cnt);
 	Priston::Game::World::Fields::ConfigureDungeon6(cnt);
 	Priston::Game::World::Fields::ConfigureDungeon9(cnt);
 	Priston::Game::World::Fields::ConfigureMine1(cnt);
 	Priston::Game::World::Fields::ConfigureSod2(cnt);
+	Priston::Game::World::Fields::ConfigureSlab(cnt);
+	Priston::Game::World::Fields::ConfigureSwamp(cnt);
+	Priston::Game::World::Fields::ConfigureAncientW(cnt);
+	Priston::Game::World::Fields::ConfigureSeaA(cnt);
+	Priston::Game::World::Fields::ConfigureStemple(cnt);
+	Priston::Game::World::Fields::ConfigureHeartOfFire(cnt);
+	Priston::Game::World::Fields::ConfigureCrystalNest(cnt);
+	Priston::Game::World::Fields::ConfigureLandOfNurwn(cnt);
 
 	++cnt;
 

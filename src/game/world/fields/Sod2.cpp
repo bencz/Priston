@@ -4,7 +4,7 @@
 namespace Priston::Game::World::Fields {
 void ConfigureSod2(int& cnt)
 {
-	cnt = 44;
+	cnt = 45;
 	////////////////////////// // 박재원 - 끝없는 탑 3층 /////////////////////////
 	////////////////////////// 2010.05.07
 	sField[cnt].SetName("Sod\\sod-2.ASE", "sod-2");

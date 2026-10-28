@@ -755,7 +755,7 @@ The fields most important to the quest system (see `docs/data/npc-script-format.
 | `7crystal.npc` | — | `*퀘스트이벤트 5` → WingQuestNpc=5 (sends QUEST_MESSAGE with code 5) |
 | `BloodyBattle.npc` | — | `*퀘스트이벤트 18` (arena/Bloody Battle event) |
 | `PRISTON.npc` | 0 | `*퀘스트이벤트 10`, `*계급 0` (Priston event NPC) |
-| `milter.npc` | — | `*텔레포트 3` + `*자료트 3` with dialog; Pluto dungeon warp |
+| `milter.npc` | — | `*텔레포트 3` + `*자료트 3` with dialog; warp to Endless Tower 1F (field 40) |
 | `phillay-imbue.npc` | — | `*아이템에이징` (item imbue/aging) |
 | `Arad.npc` | — | `*아이템연금` (item alchemy) |
 | `itempost.npc` | — | `*퀘스트파라미터` — mail/item delivery NPC |

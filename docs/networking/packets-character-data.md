@@ -928,6 +928,7 @@ All validation is performed in `rsRECORD_DBASE::RecvRecordDataFromClient()`
 | weight | inline | -11 (log 1100) |
 | job code changed | compare saved vs. login job | -14 |
 | character name mismatch | string compare | -15 |
+| saved field above the character's level (`PlayStageNum` within `FIELD_MAX`, `FieldLimitLevel_Table` entry above the level and not 1000, not `AdminMode`) | inline | saved at the start town, disconnect after 5 s (log 1840) |
 | warehouse checksum | `dwChkSum` weighted byte sum | sets `rsDATA_ERROR_WAREHOUSE` |
 | warehouse item duplication | cross-check vs. `InvenItemInfo` | disconnect |
 

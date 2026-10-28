@@ -425,7 +425,7 @@ Special cases by `MasterMonster->dwCharSoundCode`:
 | `snCHAR_SOUND_DEATHKNIGHT` | field 31 | Fixed position (34042, 36709) |
 | `snCHAR_SOUND_KELVEZU` | `rsKELVEZU_FIELD=36` | Fixed position (33023, 52608) |
 | `snCHAR_SOUND_MOKOVA` | `rsMOKOVA_FIELD=38` | Fixed position (-12057, 13225) |
-| `snCHAR_SOUND_FURY` | field 42 | Fixed position (-872, -45168) |
+| `snCHAR_SOUND_FURY` | field 42 (Dun-6a, Cursed Temple 3F) | Fixed position (-872, -45168) |
 
 After setting `lprsFixedPoint`, calls `lpStgArea->OpenMonster(&StgCharInfo, 0)` for the master, then `OpenMonster` with `SlaveCount` for slaves.  The master `smCHAR` receives `lpAttackDamageList` (an `ATTACK_DAMAGE_LIST[ATTACK_DAMAGE_LIST_MAX]` array) for damage tracking.
 

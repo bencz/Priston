@@ -4,7 +4,7 @@
 namespace Priston::Game::World::Fields {
 void ConfigureDungeon7(int& cnt)
 {
-	cnt = 39;
+	cnt = 40;
 	////////////////////////// pluto 추가 던전 /////////////////////////
 	sField[cnt].SetName( "endless\\dun-7.ase", "dun-7" );
 	sField[cnt].State			= FIELD_STATE_DUNGEON;

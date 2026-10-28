@@ -356,8 +356,8 @@ does not exist (spoofed menu / out-of-bounds interaction).
 > - This appears to be a design defect (should have been `0x80` or `0x100`, with
 >   `MIXTURE_RESET` at `0x100`).
 
-`rsHackTrap_FieldNPC[]` (`HackTrap.h:9-61`) is an `int[]` indexed by **field
-number** (0..50). Selected entries:
+`rsHackTrap_FieldNPC[FIELD_MAX]` (`HackTrap.h`) is an `int[]` indexed by **field
+number**. Selected entries:
 - field 0: `SHOP`
 - field 3: `SHOP|MIX|WARE|SKILL|FORCE|MANUFACTURE`
 - field 6: `SHOP|WARE`
@@ -367,6 +367,7 @@ number** (0..50). Selected entries:
 - field 21: `SHOP|AGING|WARE|SKILL|FORCE|SMELTING`
 - field 29: `SHOP|WARE|FORCE`
 - field 33: `SHOP|WARE`
+- fields 43, 44, 46, 48: `SHOP|WARE`
 - All others: `0` (no service NPC).
 
 > **NOTE:** `sinNPC_MIXTURE_RESET` does **not** appear in any field entry of
@@ -384,11 +385,11 @@ The packet (`smTRANSCODE_HACKTRAP = 0x50320A90`) carries `WParam=100`,
 `LParam=<NPC flag>`, `SParam=<FieldCode>` (filled from
 `StageField[...]->FieldCode`).
 
-Server validates: `rsRecvHackTrap()` (`OnSever.cpp:35530`, case 100): if
+Server validates: `rsRecvHackTrap()` (`OnSever.cpp:33710`, case 100, dispatched at
+`OnSever.cpp:24306`): if `SParam` is outside `0..FIELD_MAX-1` or
 `(rsHackTrap_FieldNPC[SParam] & LParam) == 0` the field lacks that service, and
 (while `WarningCount<20` or `rsServerConfig.TestSeverMode`) it logs reason
-**8900** with the field and flag (`OnSever.cpp:35538-35544`). Dispatched at
-`OnSever.cpp:25746`.
+**8900** with the field and flag.
 
 > **GOTCHA:** adding a new NPC type requires extending `HackTrap.h` masks AND
 > fixing the `sinNPC_SMELTING` overlap, or legitimate use logs as a hack.

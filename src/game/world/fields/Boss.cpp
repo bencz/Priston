@@ -18,6 +18,11 @@ void ConfigureBoss(int& cnt)
 
 	sField[cnt].AddWarpGate( 33012, 49926, 1533 , 64 , 32 );				//보스존출구
 	sField[cnt].AddWarpOutGate( &sField[cnt-1] , 37971 ,50460 , 1209 );
+	sField[cnt].AddWarpGate( 33015, 53075, 1335, 64, 32 );
+	sField[cnt].AddWarpOutGate( &sField[51], 27174, -67848, 1408 );
+	sField[cnt].AddWarpOutGate( &sField[51], 22430, -74461, 1537 );
+	sField[cnt].AddWarpOutGate( &sField[51], 30380, -78001, 1512 );
+	sField[cnt].WarpGate[ sField[cnt].WarpGateActiveNum ].LimitLevel = FieldLimitLevel_Table[51];
 
 
 }

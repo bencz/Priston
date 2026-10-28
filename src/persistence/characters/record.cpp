@@ -2919,8 +2919,10 @@ int rsRECORD_DBASE::RecvRecordDataFromClient( TRANS_RECORD_DATAS *lpTransRecord 
 			}
 		}
 */
-		if ( FieldLimitLevel_Table[TransRecordData.GameSaveInfo.PlayStageNum]>TransRecordData.smCharInfo.Level ) {
-			if ( !lpPlayInfo->AdminMode && FieldLimitLevel_Table[TransRecordData.GameSaveInfo.PlayStageNum]!=1000 ) {
+		const int savedField = TransRecordData.GameSaveInfo.PlayStageNum;
+		if ( savedField>=0 && savedField<FIELD_MAX &&
+			FieldLimitLevel_Table[savedField]>TransRecordData.smCharInfo.Level ) {
+			if ( !lpPlayInfo->AdminMode && FieldLimitLevel_Table[savedField]!=1000 ) {
 				//필드 레벨 제한 벗어난 경우
 				TransRecordData.smCharInfo.Life[0] = 0;
 				lpPlayInfo->dwHopeDisconnectTime = dwPlayServTime+5000;		//5초후 연결 종료

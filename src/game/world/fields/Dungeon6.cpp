@@ -4,7 +4,7 @@
 namespace Priston::Game::World::Fields {
 void ConfigureDungeon6(int& cnt)
 {
-	cnt = 41;
+	cnt = 42;
 	////////////////////////// 박재원 - 신규 던전 추가 /////////////////////////
 	////////////////////////// 09.12.14
 	sField[cnt].SetName( "dungeon\\Dun-6a.ASE", "dun-6" );

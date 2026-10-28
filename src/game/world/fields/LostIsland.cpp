@@ -29,6 +29,10 @@ void ConfigureLostIsland(int& cnt)
 	sField[cnt].AddWarpOutGate( &sField[cnt] , -12555, -1113, 668 );			// 출구
 	sField[cnt].WarpGate[ sField[cnt].WarpGateActiveNum ].SpecialEffect = 2;	//특수효과 
 
+	sField[cnt].AddWarpGate( -14197 , -1788 , 174 , 64 , 32 );
+	sField[cnt].AddWarpOutGate( &sField[49] , -21965, -5655, 159 );
+	sField[cnt].WarpGate[ sField[cnt].WarpGateActiveNum ].LimitLevel = FieldLimitLevel_Table[49];
+
 	
 }
 }

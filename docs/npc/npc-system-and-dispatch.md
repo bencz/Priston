@@ -863,7 +863,7 @@ This single packet handles both teleport and wing/quest event NPCs, distinguishe
 switch( lpTransCommand->LParam ) {
     case 1: sinShowTeleportMap();          // standard teleport UI
     case 2: haShowCastleTeleportMap();     // Bless Island routes
-    case 3: TeleportDungeon();             // Lost Tower / Pluto dungeon
+    case 3: TeleportDungeon();             // Endless Tower 1F (WarpField2(40))
 }
 ```
 

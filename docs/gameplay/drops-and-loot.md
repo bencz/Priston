@@ -195,7 +195,7 @@ Event item overrides (in order of priority in `srGetMonsterItem()`):
 | `Event_NineFox` | `sinGF1|sin03` or `sinGF1|sin04` | level-adjusted probability | `2829` |
 | `EVENT_Christmas` | `sinGF1|sin05` | `rand()%10000 < EVENT_Christmas` | `2869` |
 | `Event_GiftBox` | `sinSP1|sin05..sin10` (level-tiered) | `rand()%10000 < Event_GiftBox` | `2901` |
-| Field `rsACTION_FIELD=39` (Horizontika) | `sinGF1|sin02` | `rand()%10000 < 150` | `2954` |
+| Field `rsACTION_FIELD=39` (Fall_Game) | `sinGF1|sin02` | `rand()%10000 < 150` | `2954` |
 
 After all event checks, `rsLowLevelItem()` (`src/server/OnSever.cpp:35185`) is called. This is the
 "beginner present" system: if the player's `sLowLevel_PresentItem[0]` is set and the level gap is

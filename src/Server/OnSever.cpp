@@ -33715,7 +33715,8 @@ int rsRecvHackTrap(rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCharCommand 
 	{
 	case 100:		//필드와 NPC기능 클릭 확인
 		//lpTransCharCommand->SParam		필드번호
-		if ( (rsHackTrap_FieldNPC[lpTransCharCommand->SParam]&lpTransCharCommand->LParam)==0 ) {
+		if ( lpTransCharCommand->SParam<0 || lpTransCharCommand->SParam>=FIELD_MAX ||
+			(rsHackTrap_FieldNPC[lpTransCharCommand->SParam]&lpTransCharCommand->LParam)==0 ) {
 			//기능불가 필드에서 수행 (로그기록)
 			if ( lpPlayInfo->WarningCount<20 || rsServerConfig.TestSeverMode ) {		//테섭은 무한기록 , 그외는 20개로 제한 (로그파일생성제한)
 				smTransCommand.WParam = 8900;

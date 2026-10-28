@@ -19,7 +19,8 @@ runtime `if (ServerMode)`.
 | Path | Role |
 |------|------|
 | `src/game/world/field.h` | Declares `sFIELD`, `sFGATE`, `sWARPGATE`, `sAMBIENT_POS`, all field-state constants (`FIELD_STATE_*`), and all free functions (`InitField`, `WarpField`, `WarpNextField`, etc.). |
-| `src/game/world/field.cpp` | Implements `sFIELD` methods and the free warp functions; contains `InitField()` which hard-codes every field entry (0–44 + custom). The authoritative map of field index to zone name. |
+| `src/game/world/field.cpp` | Implements `sFIELD` methods and the free warp functions; contains `InitField()`, which calls one `Configure*` function per field (0–53, then the optional custom stage), and `FieldLimitLevel_Table`. |
+| `src/game/world/fields/*.cpp` | One `Configure*` function per field: stage file, state, sky, music, server code, start points, gates, warp gates, stage objects. Each sets its own field number, which follows the original client's numbering. The authoritative map of field index to zone. |
 | `src/app/playmain.cpp` | Client-side stage loading: `LoadStageFromField()`, `LoadStageFromField2()` (dead/unused), `LoadStage()`. Maintains the two-slot active stage array `smGameStage[2]`. |
 | `src/app/playmain.h` | Declares `LoadStageFromField`, `LoadStageFromField2`, `StageField[2]`, `smGameStage[2]`. |
 | `src/server/onserver.h` | Declares `class STG_AREA`, `STG_START_POINT`, `STG_ITEMS`, `STG_CHAR_INFO`, `STAGE_AREA_MAX=64`, `extern STG_AREA *StageArea`. Also declares `struct _sHCORE_MONSTER` and `struct sHCORE_MONSTER` (lines 339–358). |
@@ -200,7 +201,7 @@ Defined in `src/game/world/field.h:29-47`.
 | `FIELD_STATE_ROOM` | `0x800` | Room/instance (Office) |
 | `FIELD_STATE_ICE` | `0x900` | Ice/snow |
 | `FIELD_STATE_CASTLE` | `0xA00` | Bless Castle siege |
-| `FIELD_STATE_ACTION` | `0xB00` | Action field (Babel-style) |
+| `FIELD_STATE_ACTION` | `0xB00` | Side-scrolling action field (Fall_Game 39, swamp 47): fixed `ActionCamera`, arrow-key controls from `ActionGame.cpp` |
 | `FIELD_STATE_ALL` | `0x1000` | Applies everywhere |
 
 ---
@@ -251,13 +252,61 @@ Defined in `src/game/world/field.h:29-47`.
 | 36 | `Boss\Boss.ASE` | Boss Field (Kelvezu) | DUNGEON | EXTEND |
 | 37 | `lost\lostisland.ASE` | Lost Island (Priston Island) | RUIN | EXTEND |
 | 38 | `Losttemple\lost_temple.ASE` | Lost Temple (Mokova) | RUIN | EXTEND |
-| 39 | `endless\dun-7.ase` | Endless Tower 1 | DUNGEON | EXTEND |
-| 40 | `endless\dun-8.ase` | Endless Tower 2 | DUNGEON | EXTEND |
-| 41 | `dungeon\Dun-6a.ASE` | Dungeon 6a | DUNGEON | EXTEND |
-| 42 | `endless\dun-9.ASE` | Bellatra (Endless Tower 3) | DUNGEON | EXTEND |
-| 43 | `Mine\mine-1.ASE` | Mine 1 | DUNGEON | EXTEND |
-| 44 | `Sod\sod-2.ASE` | SoD 2 | RUIN | EXTEND |
-| 45 | (from `smConfig.szFile_Stage`) | Dev/custom test stage | varies | USER |
+| 39 | `Fall_Game\fall_game.ASE` | Fall_Game (side-scrolling action field) | ACTION | MAIN |
+| 40 | `endless\dun-7.ase` | Endless Tower 1F | DUNGEON | EXTEND |
+| 41 | `endless\dun-8.ase` | Endless Tower 2F | DUNGEON | EXTEND |
+| 42 | `dungeon\Dun-6a.ASE` | Cursed Temple 3F | DUNGEON | EXTEND |
+| 43 | `endless\dun-9.ASE` | Endless Tower 3F | DUNGEON | EXTEND |
+| 44 | `Mine\mine-1.ASE` | Ice Mine 1F | DUNGEON | EXTEND |
+| 45 | `Sod\sod-2.ASE` | SoD 2 (second Bellatra arena) | RUIN | EXTEND |
+| 46 | `Slab\Slab.ASE` | Secret Laboratory | DUNGEON | EXTEND |
+| 47 | `swamp\swamp.ASE` | Swamp (side-scrolling action field) | ACTION | MAIN |
+| 48 | `ancientW\ancientW.ASE` | Ancient Weapons | DUNGEON | EXTEND |
+| 49 | `SeaA\SeaA.ASE` | Sea of Abyss | DUNGEON | EXTEND |
+| 50 | `SeaA\Stemple.ASE` | Stemple | DUNGEON | EXTEND |
+| 51 | `HeartOfFire\HeartOfFire.ASE` | Heart of Fire | DUNGEON | EXTEND |
+| 52 | `CrystalNest\CrystalNest.ASE` | Crystal Nest | DUNGEON | EXTEND |
+| 53 | `LandofNurwn\LandofNurwn.ASE` | Land of Nurwn (Greedy skies) | DUNGEON | EXTEND |
+| 54 | (from `smConfig.szFile_Stage`) | Dev/custom test stage, only when configured | varies | USER |
+
+The numbering is the original client's, recovered from the original executables, so code that
+names a field by number (`rsACTION_FIELD`, `WarpField2(39)`/`WarpField2(40)`, Fury's fixed spawn
+on 42, the full zoom map and sky special cases, the teleport core) reaches the intended stage.
+`FieldCount` is 54, or 55 with a custom stage. `tests/MorionFieldTests.cpp` checks the stage at
+each number from 39 to 53, the gates listed below, and that every gate and warp gate leads to a
+defined field.
+
+### Fields 39–53: entry level and connections
+
+Entry level is `FieldLimitLevel_Table[field]` (see below). A warp gate carries its destination's
+`FieldLimitLevel_Table` value as `LimitLevel` unless noted. The teleport core column is the
+`TelePort_FieldNum` row (`src/game/items/HaPremiumItem.cpp`, `TELEPORT_FIELDMAX` = 37 rows of
+number, field and level; rows 30–36 are page 4) that warps there with `WarpField2` when the row's
+level is at most the character's.
+
+| Index | Entry level | Connections | Teleport core | Notes |
+|-------|-------------|-------------|---------------|-------|
+| 39 Fall_Game | 0 | none; reached by `WarpField2(39)` from the `MESSAGE_FALLGAME` box | | Side-scrolling: the camera follows x within 5583–11483; 18 `chandelier-ani*.ASE` stage objects; `rsACTION_FIELD` drop (see [drops-and-loot.md](drops-and-loot.md)) |
+| 40 dun-7 | 100 | warp gate up to 41 (no gate level); warp gate out to Lost Temple (38); reached by `WarpField2(40)` from the Milter teleport (`MESSAGE_TELEPORT_DUNGEON`) | 30 | Endless Tower dark palette in HoSky; full zoom map special case |
+| 41 dun-8 | 100 | warp gate down to 40; warp gate up to 43 (two exits) | 31 | Same as 40 |
+| 42 Dun-6a | 80 | entered from Dungeon 5 (23) through two warp gates, each with two exits; warp gate back to 23 (two exits) | 20 | Fury's fixed spawn position (`rsOpenBossMonster`) |
+| 43 dun-9 | 102 | entered from 41; two stairway warp gates down to 41 | 32 | Full zoom map special case; shop and warehouse in `rsHackTrap_FieldNPC` |
+| 44 mine-1 | 105 | warp gate to Ice Field 1 (31, gate level 105); warp gate to Crystal Nest (52) | 33 | Shop and warehouse in `rsHackTrap_FieldNPC` |
+| 45 sod-2 | 0 | none | | |
+| 46 Slab | 108 | entered from Desert 3 (11, gate without a level); warp gate to AncientW (48); warp gate back to Desert 3 | 34 | Shop and warehouse in `rsHackTrap_FieldNPC` |
+| 47 swamp | 0 | none | | Side-scrolling: the camera follows x within 4350–8550 |
+| 48 AncientW | 110 | warp gate back to Slab (46); four warp gates to Land of Nurwn (53) | 35 | 10 `RotObj*.ASE` stage objects; shop and warehouse in `rsHackTrap_FieldNPC` |
+| 49 SeaA | 112 | entered from Lost Island (37); warp gate back to Lost Island; two warp gates to Stemple (50) | 36 | 10 `sea_ani*.ASE` stage objects |
+| 50 Stemple | 116 | one warp gate back to SeaA with two exits (no gate level) | | |
+| 51 HeartOfFire | 125 | entered from the Boss field (36, Kelvezu's Lair) through one warp gate with three exits; warp gate back to 36 | | |
+| 52 CrystalNest | 130 | entered from mine-1 (44); no exit gate | | |
+| 53 LandofNurwn | 132 | entered from AncientW (48); no exit gate | | Greedy day, glow and night sky codes |
+
+`bin/Server/GameServer/Field` holds server spawn files (`.spm`, `.spp`, `.spc`) for fall_game,
+Slab, swamp, AncientW and SeaA, but none for Stemple, HeartOfFire, CrystalNest or LandofNurwn,
+whose `STG_AREA`s therefore open no monsters or fixed NPCs. The stage geometry and models of the new
+fields come from other distributions (see
+[asset-encryption.md](../engine/asset-encryption.md#assets-from-other-distributions)).
 
 **Constants for special field numbers** (`src/game/world/field.h:106-109`):
 - `START_FIELD_NUM = 3` — Ricarten (default start for jobs 1–4 and job 9)
@@ -267,34 +316,39 @@ Defined in `src/game/world/field.h:29-47`.
 
 **Server field constants** (`src/server/onserver.h:40-47`):
 - `rsSOD_FIELD = 30`, `rsSOD_VILLAGE = 9`, `rsBABEL_FIELD = 27`, `rsKELVEZU_FIELD = 36`
-- `rsMOKOVA_FIELD = 38`, `rsCASTLE_FIELD = 33`, `rsACTION_FIELD = 39`
+- `rsMOKOVA_FIELD = 38`, `rsCASTLE_FIELD = 33`, `rsACTION_FIELD = 39` (Fall_Game)
 - `QUEST_ARENA_FIELD = 32` (with NPC position constants for that field)
 
 ---
 
 ## Field Level Restriction Table
 
-`FieldLimitLevel_Table[FIELD_MAX]` in `src/game/world/field.cpp` (`FIELD_MAX` = 256; entries after the initializer are 0):
+`FieldLimitLevel_Table[FIELD_MAX]` in `src/game/world/field.cpp` is the original client's table
+for fields 0–53 (`FIELD_MAX` = 256; later entries are 0):
 
 ```cpp
-int FieldLimitLevel_Table[] = {
-    0,0,0,0,          // indices 0-3:  Forests 1-3 & Ricarten — no limit
-    0,0,0,0,          // indices 4-7:  Ruins 1-4 — no limit
-    0,0,0,            // indices 8-10: Desert 1, Navisko, Desert 2 — no limit
-    55,55,40,50,60,   // indices 11-15: Desert 3/4, Dungeon 1/2/3
-    1000,             // index 16: Office — effectively blocked (1000)
-    0,0,0,0,0,        // indices 17-21: Forever Fall 1-4, Pilai
-    70,75,            // indices 22-23: Dungeon 4/5
-    55,55,65,         // indices 24-26: Trieste/Misterio/Dragon Cave
-    80,85,90,0,90,0,  // indices 27-32: Iron 1/2, Ice Ura, SoD1 (90), Ice1 (90), Quest (0)
-    0,70,90,90,       // indices 33-36: Castle (0), Greedy (70), Ice2 (90), Boss (90)
-    95,100,1000,100,100 // indices 37-41: Lost Island, Lost Temple, Endless Tower1 (1000), Endless Tower2, Dungeon6a
+int FieldLimitLevel_Table[FIELD_MAX] = {
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0,              // 0-9
+    0, 55, 55, 40, 50, 60, 1000, 0, 0, 0,      // 10-19 (16 Office is closed)
+    0, 0, 70, 75, 55, 55, 65, 80, 85, 90,      // 20-29
+    0, 90, 0, 0, 70, 90, 90, 95, 100, 0,       // 30-39
+    100, 100, 80, 102, 105, 0, 108, 0, 110, 112, // 40-49
+    116, 125, 130, 132                         // 50-53
 };
 ```
 
-The initializer lists 42 entries (indices 0–41); field indices 42–44 (Bellatra, Mine, SoD2) and
-every later index read 0 (no limit). `WingWarpGate_Field` checks this table
-(`src/game/world/field.cpp`): `if (FieldLimitLevel_Table[dwFieldCode] > lpCurPlayer->smCharInfo.Level) return FALSE`.
+The entries for fields 39–53 are the original values, not yet balanced for this server. `1000`
+(Office) closes a field to every level-checked entry; the save check below exempts it.
+
+Readers:
+- `WingWarpGate_Field` (`src/game/world/field.cpp`):
+  `if (FieldLimitLevel_Table[dwFieldCode] > lpCurPlayer->smCharInfo.Level) return FALSE`.
+- Field configurations copy entries into `sFIELD::LimitLevel` and warp-gate `LimitLevel`.
+- The server's character-save check (`rsRECORD_DBASE::RecvRecordDataFromClient`,
+  `src/persistence/characters/record.cpp`) bounds-checks the saved `PlayStageNum` against
+  `FIELD_MAX`, then, when the entry level is above the character's level, is not 1000 and the
+  player is not in `AdminMode`, logs hack code 1840, saves the character at its start town and
+  disconnects it after 5 seconds.
 
 ---
 
@@ -369,12 +423,13 @@ Steps:
    `szTitleDirectory = "field\\title\\"`.
 2. `ZeroMemory` all 256 `sField[]` entries.
 3. Sets `sField[cnt].FieldCode = cnt` for each.
-4. Hard-codes every field entry (indices 0–44) with `SetName`, `State`, `BackImageCode`,
-   `BackMusicCode`, `ServerCode`, `SetCenterPos`, `AddStartPoint`, `AddGate`, `AddWarpGate`,
-   `AddWarpOutGate`, `AddStageObject`, `AddAmbientPos`, `LimitLevel` calls.
-5. If `smConfig.szFile_Stage` is non-empty, adds a custom test field at index 45 with
+4. Calls the `Configure*` function of every field (indices 0–53, `src/game/world/fields/`). Each
+   sets its field number and makes the `SetName`, `State`, `BackImageCode`, `BackMusicCode`,
+   `ServerCode`, `SetCenterPos`, `AddStartPoint`, `AddGate`, `AddWarpGate`, `AddWarpOutGate`,
+   `AddStageObject`, `AddAmbientPos` and `LimitLevel` settings.
+5. If `smConfig.szFile_Stage` is non-empty, adds a custom test field at index 54 with
    `ServerCode = PLAY_SERVER_CODE_USER` and center from `smConfig.Posi_Stage`.
-6. Sets `FieldCount = cnt`.
+6. Sets `FieldCount = cnt` (54 without a custom stage).
 7. **Extend-server merge** (`src/game/world/field.cpp:1885`): If the server is running in combined mode
    (`smWsockServer == smWsockExtendServer`), re-marks all `PLAY_SERVER_CODE_EXTEND` fields as
    `PLAY_SERVER_CODE_USER`. This means the single combined process treats its own extend fields

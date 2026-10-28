@@ -23,7 +23,7 @@ The dedicated server is a Windows 32-bit process that accepts raw TCP connection
 | `src/Language/English/e_PartyMsg.h` | Party chat strings `srPartyMsg1`..`srPartyMsg5`, included directly by `PartySever.cpp`. |
 | `src/network/transport/AreaServer.h` / `AreaServer.cpp` | Client-side Area Server control thread: tracks which GameServer IP should serve the client's two loaded stage fields and reconnects when the IP changes (used by the client, not the server binary). |
 | `src/server/E_serverlog.h` | English printf-style log message macros (`msg1000` through `msg11000`, `msgHack`, `msgHighItem`, etc.) and the log file name patterns; the log-message header `OnSever.cpp` includes. |
-| `src/server/HackTrap.h` | `rsHackTrap_FieldNPC[]` array: maps field index (0–50) to allowed NPC service bitmask (`sinNPC_SHOP`, `sinNPC_MIX`, etc.); used to detect players accessing NPC menus from the wrong field. |
+| `src/server/HackTrap.h` | `rsHackTrap_FieldNPC[FIELD_MAX]` array: maps field index to allowed NPC service bitmask (`sinNPC_SHOP`, `sinNPC_MIX`, etc.); used to detect players accessing NPC menus from the wrong field. |
 | `src/server/svr_Damage.h` / `Svr_Damge.cpp` | Server-side damage validation: `rsRecvAttackData`, `rsRecvRangeAttackData` (both decode with `dm_DecodePacket`), `rsRecordDamageError`, checksum helpers `dm_GetDamgeChkSum`/`dm_GetRangeDamgeChkSum`. |
 | `src/Language/English/e_ServerMsg.h` | Server chat strings (broadcast messages, hack warnings, billing expiry notices), included directly by `OnSever.cpp` under `_W_SERVER`. `e_TimeLimit.h` (play-time-limit notices `MSG_TL_*`) is included next to it. |
 | `src/server/BlessCastle.h` | Hard-coded spawn coordinates for Bless Castle soldiers, crystal towers, and the Valhalla Tower NPC. |
@@ -500,7 +500,7 @@ There is no client function-checksum challenge: no function-check opcodes, no fu
 
 ### HackTrap Field-NPC Validation (`HackTrap.h`)
 
-`rsHackTrap_FieldNPC[51]` maps each field index (0–50) to an OR of `sinNPC_*` flags (`sinNPC_SHOP`, `sinNPC_MIX`, `sinNPC_WARE`, `sinNPC_SKILL`, `sinNPC_FORCE`, `sinNPC_SMELTING`, `sinNPC_MANUFACTURE`).  The server checks whether the player's current field allows the NPC service being accessed.  Fields 3 and 21 are major town hubs; most field indices are `0` (no NPC services).
+`rsHackTrap_FieldNPC[FIELD_MAX]` maps each field index to an OR of `sinNPC_*` flags (`sinNPC_SHOP`, `sinNPC_MIX`, `sinNPC_WARE`, `sinNPC_SKILL`, `sinNPC_FORCE`, `sinNPC_SMELTING`, `sinNPC_MANUFACTURE`).  The server checks whether the player's current field allows the NPC service being accessed; a field number the client sends outside `0..FIELD_MAX-1` is treated as a field without the service.  Fields 3 and 21 are major town hubs; fields 43, 44, 46 and 48 have shop and warehouse; most field indices are `0` (no NPC services).
 
 ### Speed-Hack Detection
 
@@ -689,7 +689,7 @@ The window title and status display use `Svr_DisplayMode` (`OnSever.cpp:191`) to
 | `rsKELVEZU_FIELD` | 36 | Kelvezu (demon king) field |
 | `rsMOKOVA_FIELD` | 38 | Mokova field |
 | `rsCASTLE_FIELD` | 33 | Bless Castle field |
-| `rsACTION_FIELD` | 39 | Action/arena field |
+| `rsACTION_FIELD` | 39 | Fall_Game, the side-scrolling action field |
 | `QUEST_ARENA_FIELD` | 32 | Quest arena field |
 
 ---

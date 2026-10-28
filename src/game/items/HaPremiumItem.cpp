@@ -16,7 +16,7 @@ cHaPremiumItem  chaPremiumitem;
 
 
 // 장별 - 텔레포트 코어 필드 추가
-#define  TELEPORT_FIELDMAX 33
+#define  TELEPORT_FIELDMAX 37
 int TelePort_FieldNum[TELEPORT_FIELDMAX][3] = {
 	// (Number, FieldNum, FieldLevel)
 
@@ -30,7 +30,10 @@ int TelePort_FieldNum[TELEPORT_FIELDMAX][3] = {
 	{20,42,80}, {21,34,70}, {22,27,80}, {23,28,85}, {24,29,90}, {25,31,90}, {26,35,90}, {27,36,90}, {28,37,95}, {29,38,100}, 
 
 	// Page4 -> 끝없는탑1층, 끝없는탑2층, 끝없는탑3층
-	{30,40,100}, {31,41,100}, {32,43,102}
+	{30,40,100}, {31,41,100}, {32,43,102},
+
+	// Page4 -> Ice Mine 1F, Secret Laboratory, Ancient Weapons, Sea of Abyss
+	{33,44,105}, {34,46,108}, {35,48,110}, {36,49,112}
 };
 
 

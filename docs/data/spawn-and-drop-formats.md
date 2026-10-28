@@ -538,7 +538,7 @@ if (!EventBossMonsterFlag
 
 `OpenBossTimeMin` is set at midnight to `rand()%45 + 1` (range 1–45, **not** 1–46 as the source comment incorrectly states). See `src/Server/OnSever.cpp`.
 
-`rsOpenBossMonster()` also handles special coordinate positioning for named bosses (field 27 for Babel coordinates, field 42 for a different boss at `src/Server/OnSever.cpp`, etc.) using hardcoded `pos3D` values.
+`rsOpenBossMonster()` also handles special coordinate positioning for named bosses (field 27 for Babel coordinates, field 42 (Dun-6a, Cursed Temple 3F) for Fury, etc., in `src/Server/OnSever.cpp`) using hardcoded `pos3D` values.
 
 ---
 

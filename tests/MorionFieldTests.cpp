@@ -11,10 +11,11 @@
 #include <memory>
 #include <set>
 #include <stdexcept>
+#include <string>
 
 namespace
 {
-void Require(bool value, const char* message)
+void Require(bool value, const std::string& message)
 {
     if (!value) throw std::runtime_error(message);
 }
@@ -25,7 +26,37 @@ int RunMorionFieldTests()
     Priston::InitializeCpuFeatures();
     initSinCos();
     const auto registered = [] {
-        Require(InitField() && FieldCount == 45, "Field registration is incomplete");
+        Require(InitField() && FieldCount == 54, "Field registration is incomplete");
+        // The original client numbering: Fall_Game at 39 and the later fields after it.
+        const char* const stages[] = { "fall_game", "dun-7", "dun-8", "Dun-6a", "dun-9", "mine-1", "sod-2",
+            "Slab", "swamp", "ancientW", "SeaA", "Stemple", "HeartOfFire", "CrystalNest", "LandofNurwn" };
+        for (int field = 39; field < 54; ++field)
+            Require(std::strstr(sField[field].szName, stages[field - 39]) != nullptr,
+                "A field is not at its original number: " + std::to_string(field));
+        Require(sField[39].State == FIELD_STATE_ACTION && sField[47].State == FIELD_STATE_ACTION,
+            "Fall_Game or the swamp lost its side-scrolling camera");
+        const auto exitsTo = [](int from, int to)
+        {
+            for (int warp = 0; warp < sField[from].WarpGateCount; ++warp)
+                for (int out = 0; out < sField[from].WarpGate[warp].OutGateCount; ++out)
+                    if (sField[from].WarpGate[warp].OutGate[out].lpsField == &sField[to]) return true;
+            return false;
+        };
+        Require(exitsTo(11, 46) && exitsTo(36, 51) && exitsTo(37, 49) && exitsTo(44, 52) && exitsTo(48, 53) &&
+            exitsTo(49, 50) && exitsTo(23, 42) && exitsTo(41, 43) && exitsTo(43, 41),
+            "A gate into or between the later fields leads elsewhere");
+        for (int field = 0; field < FieldCount; ++field)
+        {
+            for (int gate = 0; gate < sField[field].GateCount; ++gate)
+                Require(sField[field].FieldGate[gate].lpsField->szName[0], "A field gate leads to no field");
+            for (int warp = 0; warp < sField[field].WarpGateCount; ++warp)
+                for (int out = 0; out < sField[field].WarpGate[warp].OutGateCount; ++out)
+                    Require(sField[field].WarpGate[warp].OutGate[out].lpsField->szName[0],
+                        "A warp gate leads to no field: " + std::to_string(field));
+        }
+        Require(FieldLimitLevel_Table[42] == 80 && FieldLimitLevel_Table[51] == 125 &&
+            FieldLimitLevel_Table[52] == 130 && FieldLimitLevel_Table[53] == 132,
+            "The later fields lost their entry levels");
         Require(START_FIELD_MORYON == 21 && sField[21].State == FIELD_STATE_VILLAGE &&
             FieldLimitLevel_Table[21] == 0 && sField[21].ServerCode == PLAY_SERVER_CODE_MAIN,
             "Pillai is no longer the Morion home town");
@@ -48,7 +79,7 @@ int RunMorionFieldTests()
         for (int warp = 0; warp < sField[21].WarpGateCount; ++warp)
             wingGate = wingGate || sField[21].WarpGate[warp].SpecialEffect == 2;
         Require(wingGate, "Pillai lost its wing gate service");
-        for (int field = 45; field < FIELD_MAX; ++field)
+        for (int field = 54; field < FIELD_MAX; ++field)
             Require(!sField[field].szName[0], "A field was registered past the standard table");
     };
     for (int repeat = 0; repeat < 2; ++repeat)

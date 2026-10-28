@@ -6,7 +6,7 @@
 #define sinNPC_SKILL			0x00000010	//½ºÅ³ NPC
 */
 
-int	rsHackTrap_FieldNPC[] = {
+int	rsHackTrap_FieldNPC[FIELD_MAX] = {
 	sinNPC_SHOP,															//0
 	0,																		//1
 	0,																		//2
@@ -50,12 +50,12 @@ int	rsHackTrap_FieldNPC[] = {
 	0,																		//40
 	0,																		//41
 	0,																		//42
-	0,																		//43
-	0,																		//44
+	sinNPC_SHOP|sinNPC_WARE,												//43
+	sinNPC_SHOP|sinNPC_WARE,												//44
 	0,																		//45
-	0,																		//46
+	sinNPC_SHOP|sinNPC_WARE,												//46
 	0,																		//47
-	0,																		//48
+	sinNPC_SHOP|sinNPC_WARE,												//48
 	0,																		//49
 	0,																		//50
 };

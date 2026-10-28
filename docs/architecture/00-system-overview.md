@@ -359,7 +359,7 @@ A "field" is a named zone/area. Each field is typed by `FIELD_STATE_*` constants
 | `FIELD_STATE_ROOM` | 0x800 | Instance room |
 | `FIELD_STATE_ICE` | 0x900 | Ice region |
 | `FIELD_STATE_CASTLE` | 0xA00 | Bless Castle siege map |
-| `FIELD_STATE_ACTION` | 0xB00 | SOD (Shrine of Destruction) |
+| `FIELD_STATE_ACTION` | 0xB00 | Side-scrolling action field (Fall_Game, swamp) |
 
 Special field numbers (hard-coded in `src/server/onserver.h:40-50`):
 - `rsSOD_FIELD = 30` — Shrine of Destruction
@@ -367,7 +367,7 @@ Special field numbers (hard-coded in `src/server/onserver.h:40-50`):
 - `rsKELVEZU_FIELD = 36` — Kelvezu area
 - `rsMOKOVA_FIELD = 38` — Mokova area
 - `rsCASTLE_FIELD = 33` — Bless Castle
-- `rsACTION_FIELD = 39` — Action/PvP field
+- `rsACTION_FIELD = 39` — Fall_Game, the side-scrolling action field
 - `QUEST_ARENA_FIELD = 32` — Quest arena
 
 Warp gates (`sWARPGATE`) store up to `FILED_GATE_MAX=12` exit gates (`src/game/world/field.h:1`). The `sFIELD` class aggregates monsters, NPCs, warp gates, and ambient sounds. Field background image type drives sky and lighting (`FIELD_BACKIMAGE_*` constants, `src/game/world/field.h:49-96`).

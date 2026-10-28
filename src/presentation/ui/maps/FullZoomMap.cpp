@@ -285,7 +285,9 @@ static int s_iFzmFieldCodeInfo[FIELD_MAX] =
 	30, // pluto 끝없는 탑 1층
 	20, // 박재원 - 저주받은 신전 3층 추가
 	30, // 박재원 - 끝없는 탑 3층 추가
-	4, // Second Bellatra arena.
+	4, // mine-1
+	4, // sod-2, the second Bellatra arena
+	4, 4, 4, 4, 4, 4, 4, 4, // 46-53: Slab, swamp, AncientW, SeaA, Stemple, Heart of Fire, Crystal Nest, Land of Nurwn
 };
 
 //

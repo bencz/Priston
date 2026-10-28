@@ -4,7 +4,7 @@
 namespace Priston::Game::World::Fields {
 void ConfigureDungeon8(int& cnt)
 {
-	cnt = 40;
+	cnt = 41;
 	////////////////////////// pluto 추가 던전 /////////////////////////
 	sField[cnt].SetName( "endless\\dun-8.ase", "dun-8" );
 	sField[cnt].State			= FIELD_STATE_DUNGEON;
@@ -23,8 +23,8 @@ void ConfigureDungeon8(int& cnt)
 
 	// 박재원 - 끝없는 탑 3층	
 	sField[cnt].AddWarpGate( 5254 , -41500, 139, 64 , 32 );						// 탑 2층 출구(끝없는 탑 2층에서 3층으로 올라가는 출구)
-	sField[cnt].AddWarpOutGate( &sField[42] , 4896, -42220 ,202 );			    // 탑 3층 입구 
-	sField[cnt].AddWarpOutGate( &sField[42] , 6408, -42220 ,202 );			    // 탑 3층 입구 
+	sField[cnt].AddWarpOutGate( &sField[43] , 4896, -42220 ,202 );			    // 탑 3층 입구 
+	sField[cnt].AddWarpOutGate( &sField[43] , 6408, -42220 ,202 );			    // 탑 3층 입구 
 //	sField[cnt].WarpGate[ sField[cnt].WarpGateActiveNum ].LimitLevel =102;		//레벨제한 (102)
 	sField[cnt].WarpGate[ sField[cnt].WarpGateActiveNum ].LimitLevel = FieldLimitLevel_Table[cnt+2];
 

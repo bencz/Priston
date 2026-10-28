@@ -62,7 +62,7 @@ The paths where each subsystem lives and the document that explains it.
 | Combat & damage | `src/game/combat/Damage.cpp`, `src/Server/Svr_Damge.cpp` | [gameplay/combat-damage.md](gameplay/combat-damage.md) |
 | Items & inventory | `src/game/items/sinItem.cpp`, `src/game/items/sinItem.h`, `bin/Server/GameServer/OpenItem/` | [gameplay/items.md](gameplay/items.md) |
 | Quests & NPCs | `src/game/quests/sinQuest.cpp`, `src/game/quests/HaQuest.cpp`, `bin/Server/GameServer/NPC/` | [gameplay/quests-and-npc.md](gameplay/quests-and-npc.md) |
-| Maps & spawning | `src/game/world/field.h`, `src/game/world/field.cpp`, `src/Server/OnSever.cpp`, `bin/Server/GameServer/Field/` | [gameplay/maps-fields.md](gameplay/maps-fields.md) |
+| Maps & spawning | `src/game/world/field.h`, `src/game/world/field.cpp`, `src/game/world/fields/`, `src/Server/OnSever.cpp`, `bin/Server/GameServer/Field/` | [gameplay/maps-fields.md](gameplay/maps-fields.md) |
 | Animation & combat timing | `src/game/world/playsub.cpp`, `src/game/actors/playmodel.h`, `src/game/actors/character.cpp` | [gameplay/animation-and-combat-timing.md](gameplay/animation-and-combat-timing.md) |
 | Movement & collision | `src/game/actors/character.cpp`, `src/game/world/field.cpp`, `src/game/world/Stage.cpp` | [gameplay/movement-and-collision.md](gameplay/movement-and-collision.md) |
 | Status effects & buffs | `src/network/protocol/smPacket.h`, `src/game/skills/SkillSub.cpp`, `src/Server/Svr_Damge.cpp` | [gameplay/status-effects-and-buffs.md](gameplay/status-effects-and-buffs.md) |
@@ -175,7 +175,7 @@ The paths where each subsystem lives and the document that explains it.
 | [gameplay/combat-damage.md](gameplay/combat-damage.md) | Combat & Damage Calculation | Client packet construction, server-authoritative damage formulas, elemental resistance, critical hits, PvP reduction, anti-cheat packet checksums, and the old vs new protocol paths. |
 | [gameplay/items.md](gameplay/items.md) | Items & Inventory System | 32-bit item CODE layout, `sITEMINFO`/`sITEM`/`sDEF_ITEMINFO` structs, OpenItem file format, dual-layer authentication (client checksum + server hash), aging/enchanting up to MAX_AGING=20, crafting. |
 | [gameplay/quests-and-npc.md](gameplay/quests-and-npc.md) | Quests & NPCs | Two quest subsystems (`sinQuest` for job-change, `HaQuest` for tutorial), the `wPlayClass[0]` NPC dispatch code (1001-1022), quest state persistence in `sGAME_SAVE_INFO`, and full network packet flow. |
-| [gameplay/maps-fields.md](gameplay/maps-fields.md) | Maps, Fields & Spawning | The `sFIELD` class (45 hardcoded fields), client two-slot stage loading, gate/warp structures, `STG_AREA` spawn pipeline, `.spm`/`.spp`/`.spc` file formats, boss timed spawns, and Bellatra event spawns. |
+| [gameplay/maps-fields.md](gameplay/maps-fields.md) | Maps, Fields & Spawning | The `sFIELD` class (54 hardcoded fields in the original client numbering, entry levels and connections), client two-slot stage loading, gate/warp structures, `STG_AREA` spawn pipeline, `.spm`/`.spp`/`.spc` file formats, boss timed spawns, and Bellatra event spawns. |
 
 **Gameplay mechanics (deep reference):**
 

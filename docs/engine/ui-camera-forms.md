@@ -94,7 +94,7 @@ Per-frame flow inside `PlayMain()` / the main render block (`src/app/WinMain.cpp
 
 ### Camera Mode: Side-Scroll Action Fields
 
-When `StageField[lpCurPlayer->OnStageField]->State == FIELD_STATE_ACTION` (0xB00):
+When `StageField[lpCurPlayer->OnStageField]->State == FIELD_STATE_ACTION` (0xB00), which holds for Fall_Game (field 39) and swamp (field 47):
 
 - `ActionGameMode` is set `TRUE` (src/app/WinMain.cpp:4376).
 - Camera is fixed to the field's `ACTION_FIELD_CAMERA` struct (`sFIELD::ActionCamera`) (src/game/world/field.h:154).
@@ -332,7 +332,7 @@ struct SFullZoomMapEffect {
 
 ### Field Code → Zone Mapping
 
-`s_iFzmFieldCodeInfo[]` (src/presentation/ui/maps/FullZoomMap.cpp:524) maps `sFIELD::FieldCode` (0-based field index) to a 0-based index into `s_FzmInfo[]`. The array has 43 entries (indices 0–42). Example: FieldCode 21 = Pilait (maps to index 0 in s_FzmInfo, which is `EPilait`). Special FieldCodes 40, 41, 43 (Pluto temple stages) are explicitly excluded from player-dot display (src/presentation/ui/maps/FullZoomMap.cpp:1022–1024).
+`s_iFzmFieldCodeInfo[FIELD_MAX]` (src/presentation/ui/maps/FullZoomMap.cpp:241) maps `sFIELD::FieldCode` (0-based field index) to a 0-based index into `s_FzmInfo[]`. It lists every defined field, 0–53; a later index reads 0, which is Pilai. Example: FieldCode 21 = Pilai (maps to index 0 in s_FzmInfo, which is `EPilait`). Fields without a world-map zone (SoD 30, the quest arena 32, Bless Castle 33, the Boss field 36, Fall_Game 39, mine-1 44, sod-2 45 and the fields 46–53) map to index 4, the Hive Cave entry: it draws the generic `dun.bmp` detail and has `iZoomMapIsCharPos = 0`, so no player position is shown. The Endless Tower floors, FieldCodes 40, 41 and 43, map to Lost Temple (30) but are special-cased: `SetFullZoomMap` loads the index-4 map for them and `SetFzmCharPos` returns before placing the player dot.
 
 ### Player Position on Minimap
 
