@@ -42,7 +42,6 @@
 
 #include "game/items/sinItem.h"
 
-#include "ClientFuncPos.h"
 
 #include "onserver.h"
 #include "svr_Damage.h"

@@ -33,16 +33,7 @@ int dm_AddRangeDamage( smCHAR *lpChar );
 //범위공격 설정후 전송
 int dm_SendRangeDamage( int x, int y, int z, smCHAR *lpMainTraget ,int PowParam1, int PowParam2, int AttackState , int Registance ,  DWORD dwSkillCode );
 
-//데미지 암호화 모듈 수신
-int RecvDamagePacketModule( TRANS_FUNC_MEMORY *lpTransFuncModule );
-int RecvDamagePacketModule2( TRANS_FUNC_MEMORY *lpTransFuncModule );
-//패킷 동적 암호화 모듈 수신
-int RecvDynPacketModule( TRANS_FUNC_MEMORY *lpTransFuncModule );
 
-typedef DWORD (*LPFN_EncodeDamagePacket)( void *lpPacket );
-typedef DWORD (*LPFN_DecodeDamagePacket)( rsPLAYINFO *lpPlayInfo , void *lpPacket );
-extern LPFN_EncodeDamagePacket	fnEncodeDamagePacket;
-extern LPFN_DecodeDamagePacket	fnDecodeDamagePacket;
 extern DWORD	dmAttackCount;
 
 extern smCHAR	*lpSelected_Char[SKIL_ATTACK_CHAR_MAX];
@@ -57,3 +48,6 @@ int CheckMaxDamage();
 int	LockSpeedProtect( smCHAR *lpChar );
 //속도 변수 UnLock
 int UnlockSpeedProtect( smCHAR *lpChar );
+
+// Clears the reported damage limit so that the client sends it again.
+void ResetMaxDamage();

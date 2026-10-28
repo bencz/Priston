@@ -10,7 +10,7 @@ This document describes how combat hit resolution and damage calculation work in
 
 | Path | Role |
 |------|------|
-| `src/game/combat/Damage.cpp` | Client-side: builds `TRANS_ATTACKDATA2` / `TRANS_SKIL_ATTACKDATA2` packets, selects range targets, sends attack to server, packet encoding/decoding (static and dynamic) |
+| `src/game/combat/Damage.cpp` | Client-side: builds `TRANS_ATTACKDATA2` / `TRANS_SKIL_ATTACKDATA2` packets, selects range targets, sends attack to server, packet encoding/decoding (`dm_EncodePacket` / `dm_DecodePacket`) |
 | `src/game/combat/damage.h` | Client-side function declarations; encoding function pointer typedefs |
 | `src/server/Svr_Damge.cpp` | **Server-authoritative damage resolution**: validates packets, applies skill modifiers, elemental resistance, absorption, critical hits, PvP forwarding, and writes HP changes |
 | `src/server/svr_Damage.h` | Server-side function declarations |
@@ -91,7 +91,6 @@ Key combat/anti-cheat fields:
 | `WarningCount` | `int` | Anti-cheat warning counter; stops logging after 20 (`src/server/Svr_Damge.cpp:5852`) |
 | `Send_AttackCount` / `Send_AttackDamage` | `int` | Stats: packets sent _to_ this player |
 | `Recv_AttackCount` / `Recv_AttackDamage` | `int` | Stats: packets received _from_ this player |
-| `dwDamagePacketKey[2]` / `dwDamagePacketKey2[2]` | `DWORD[2]` | Per-session XOR keys for `_USE_DYNAMIC_ENCODE` mode |
 
 ---
 
@@ -122,10 +121,10 @@ Key combat/anti-cheat fields:
   |-- If hit:                                 |
   |     Build TRANS_ATTACKDATA2              |
   |     dm_GetDamgeChkSum() [checksum]       |
-  |     dm_EncodePacket() / fnEncodeDamagePacket()
+  |     dm_EncodePacket()
   |     Send to server socket ─────────────► |
   |                                           |-- rsRecvAttackData() [src/server/Svr_Damge.cpp:4274]
-  |                                           |   dm_DecodePacket() / rsDecodeDamagePacket()
+  |                                           |   dm_DecodePacket()
   |                                           |   Checksum verify (dm_GetDamgeChkSum)
   |                                           |   Monotonic count/time check
   |                                           |   Power range check vs sLimitDamage
@@ -153,7 +152,7 @@ For **area skills** (new protocol):
   dm_SelectRange() / dm_SelectRangeBox()  [client target selection]
   dm_SendRangeDamage()
   dm_SendTransRangeDamage() ───────────► rsRecvRangeAttackData() [src/server/Svr_Damge.cpp:5314]
-                                            dm_DecodePacket() / rsDecodeDamagePacket()
+                                            dm_DecodePacket()
                                             Checksum verify (dm_GetRangeDamgeChkSum)
                                             Monotonic count/time check
                                             Power range check vs sLimitDamage
@@ -655,7 +654,7 @@ dwChkSum ^= 0x68098051;
 Same structure but XOR magic constant is `0x65028086`.
 
 **S2C checksum** (`dm_GetDamgeChkSum_S2V`, `src/game/combat/Damage.cpp:141`):
-Used for server-to-client `smTRANSCODE_ATTACKDATA` packets (CrazyPacket mode):
+Every server-to-client `smTRANSCODE_ATTACKDATA` packet carries it in `dwDamageChkSum`, without re-encoding; the client rejects a mismatch (hack code 8580):
 ```c
 dwChkSum = code;
 dwChkSum += x ^ y ^ z;
@@ -675,17 +674,10 @@ If this fails, `BadPlayer = TRUE` and packet is dropped.
 
 ### Packet Encryption
 
-Two modes, selected by `_USE_DYNAMIC_ENCODE` preprocessor define:
-
-**Static mode** (default when `_USE_DYNAMIC_ENCODE` not defined):
-- `dm_EncodePacket(lpPacket)` / `dm_DecodePacket(dwObjectSerial, lpPacket)` (`src/game/combat/Damage.cpp:1168,1193`).
+- `dm_EncodePacket(lpPacket)` / `dm_DecodePacket(dwObjectSerial, lpPacket)` (`src/game/combat/Damage.cpp:1072,1097`) are the only combat-packet cipher.
 - XOR cipher: initial key `(code ^ (code << 7)) + size * 6604`, with secondary key `(code + objectSerial) & 0xFFCF`, increment = `cnt2 + cnt2 + cnt3` each DWORD.
 
-**Dynamic mode** (`_USE_DYNAMIC_ENCODE`):
-- Server sends machine-code x86 payloads to client (`rsSendDamageFuncToClient`, `rsSendDamageFuncToClient2`) with per-session keys baked in.
-- Client-side function pointers: `fnEncodeDamagePacket` / `fnDecodeDamagePacket` (`src/game/combat/Damage.cpp:79–80`).
-- Server decodes with `rsDecodeDamagePacket()` / `rsEncodeDamagePacket()` using `dwDamagePacketKey[2]` / `dwDamagePacketKey2[2]`.
-- UNVERIFIED: The dynamic ASM blob is x86-specific; behavior under 64-bit builds is unknown.
+The server-sent x86 encoder modules (`_USE_DYNAMIC_ENCODE`) were removed: executing code received from the network is a remote-code-execution risk, the 32-bit blobs cannot run in the 64-bit client, and their keys came from formulas the client binary already contains. Integrity comes from the server-side checks below.
 
 ### Damage Limit Enforcement
 
@@ -696,7 +688,9 @@ On receiving an attack packet, if `Power[0] > sLimitDamage[0]` or `Power[1] > sL
 - **Clamps** the values to the limit rather than dropping the packet.
 - `src/server/Svr_Damge.cpp:4338–4378` (single-target); `src/server/Svr_Damge.cpp:5354–5392` (area).
 
-Client-side `wLimitDamage[8]` obfuscation (`src/game/combat/Damage.cpp:873–956`): The array stores XOR-obfuscated damage/crit limits with a checksum word. The checksum integrity check: `wDamage[0]*3 + wDamage[1]*5 + wDamage[2]*7 + wDamage[3]*9 == wDamage[4]` (evaluated on decoded/plaintext values before XOR). Encoding applies `wLimitDamage[5]` (a time-based word) as XOR key.
+`ResetMaxDamage()` (`src/game/combat/Damage.cpp`) zeroes `wLimitDamage` after the character record loads (`smTRANSCODE_RECORDDATA`) and on `smTRANSCODE_FAILRECORDDATA`, so the next `CheckMaxDamage()` reports the damage limit again.
+
+Client-side `wLimitDamage[8]` obfuscation (`src/game/combat/Damage.cpp`): The array stores XOR-obfuscated damage/crit limits with a checksum word. The checksum integrity check: `wDamage[0]*3 + wDamage[1]*5 + wDamage[2]*7 + wDamage[3]*9 == wDamage[4]` (evaluated on decoded/plaintext values before XOR). Encoding applies `wLimitDamage[5]` (a time-based word) as XOR key.
 
 ### Attack-Rate Limiting
 
@@ -832,7 +826,7 @@ All exclude targets with `smCHAR_MONSTER_USER` brood (player-controlled creature
 
 5. **`Critical[1]` is NOT a crit modifier** — it is the attacker's primary stat sent as context for magic skill formulas on the server. It only influences magic skill damage (e.g., `HolyBolt_Damage[pt][0] + Critical[1] / 8`). It does not affect the critical hit probability roll.
 
-6. **`_USE_DYNAMIC_ENCODE` vs static**: The static path uses `dm_EncodePacket` / `dm_DecodePacket` (keyed on client-side object serial). The dynamic path uses per-session machine code injected from the server. Both compile from the same files; which path is active depends on the `#define`. The dynamic path requires `fnEncodeDamagePacket` and `fnDecodeDamagePacket` to both be non-null before packets are sent (`src/game/combat/Damage.cpp:359`).
+6. **Combat packet cipher is keyed on the object serial**: `dm_EncodePacket` / `dm_DecodePacket` use the client's `dwObjectSerial`, so the server decodes with `lpPlayInfo->dwObjectSerial`; the cipher is obfuscation, not authentication.
 
 7. **`PK_POWER_DIVIDE = 5`**: PvP damage is always one-fifth of the computed monster damage. There is no separate PvP stat or resistance system — just this divisor applied server-side before forwarding. Elemental resistances of the PvP target are applied (in the new protocol path) before dividing.
 
@@ -864,6 +858,5 @@ All exclude targets with `smCHAR_MONSTER_USER` brood (player-controlled creature
 
 ## Open Questions / Unverified Items
 
-- **`_USE_DYNAMIC_ENCODE` ASM blob**: The per-session machine code injection is x86-specific; behavior under 64-bit builds is unknown.
 - **PvP distance checks in `RecvRangeAttack_User()`**: Resolved — see § Area PvP path above. The attacker-origin check at line 1212 is active; the per-target check at line 1239 is commented out (server trusts client-supplied serial list).
 - **`RecvRangeAttack()` no-arg variant at line 2434**: The function body is largely inside a `/* ... */` comment block, making it a near-empty stub. It appears the old protocol area path (`rsRecvRangeAttackData_Old`) relies on this stub and may not properly process damage for stage-based area attacks.

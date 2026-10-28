@@ -1494,14 +1494,10 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 
 		memcpy( &smEncData , pData , sizeof(smTHREADSOCK)-smSOCKBUFF_SIZE );
 
-		if ( dwEncCode==smTRANSCODE_ENCODE_PACKET2 ) {
-			if ( fnDecodePacket )
-				dwDataKey = fnDecodePacket( (BYTE *)pData->Buff , (BYTE *)smEncData.Buff );
-			else
-				return FALSE;
-		}
-		else
-			dwDataKey = DecodePacket( (BYTE *)pData->Buff , (BYTE *)smEncData.Buff );
+		// The per-player variant (ENCODE_PACKET2) is not used.
+		if ( dwEncCode==smTRANSCODE_ENCODE_PACKET2 )
+			return FALSE;
+		dwDataKey = DecodePacket( (BYTE *)pData->Buff , (BYTE *)smEncData.Buff );
 
 		if ( !dwDataKey )
 			return FALSE;
@@ -1838,21 +1834,12 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 		}
 
 		case smTRANSCODE_ATTACKDATA2:
-			#ifdef _USE_DYNAMIC_ENCODE
-				if ( fnDecodeDamagePacket ) 
-					fnDecodeDamagePacket( 0 , pData->Buff );
-
-				if ( ((TRANS_ATTACKDATA *)pData->Buff)->dwDamageChkSum!=dm_GetDamgeChkSum_S2V((TRANS_ATTACKDATA *)pData->Buff) ) {
-										break;
-				}
-			#else
 				dm_DecodePacket(0, pData->Buff);
 
 				if (((TRANS_ATTACKDATA *)pData->Buff)->dwDamageChkSum != dm_GetDamgeChkSum_S2V((TRANS_ATTACKDATA *)pData->Buff)) 
 				{
 										break;
 				}
-			#endif
 		case smTRANSCODE_ATTACKDATA:
 			CheckInvenItemToServer();		//인벤토리의 장착된 아이템을 서버로 보내서 검사
 			Record_RecvDamage( pData->smMySock , ((TRANS_ATTACKDATA *)pData->Buff)->Power ); //받은 공격력 기록
@@ -2296,6 +2283,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 				}
 
 				lpRecorder->ResotrRecordData( &lpCurPlayer->smCharInfo , cInvenTory.InvenItem ,cInvenTory.InvenItemTemp , &MouseItem );
+				ResetMaxDamage();
 
 				if ( smConfig.DebugMode ) 
 					AddChatBuff( lpRecorder->TransRecordData.GameSaveInfo.szMasterID );
@@ -2459,6 +2447,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 
 		case smTRANSCODE_FAILRECORDDATA:
 			//로딩 실패
+			ResetMaxDamage();
 			lpTransCharCommand = (smTRANS_CHAR_COMMAND *)pData->Buff;
 			lpCurPlayer->smCharInfo.dwObjectSerial = lpTransCharCommand->WParam;
 			lpCurPlayer->smCharInfo.dwLoginServerSafeKey = lpTransCharCommand->LParam;		//로그인 서버 안전키 설치
@@ -3654,21 +3643,6 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 		case smTRANSCODE_DISP_DAMAGE:
 			//공격받은 값 출력용
 			LastAttackDamage = ((smTRANS_COMMAND *)pData->Buff)->WParam;
-			break;
-
-		case smTRANSCODE_DAMAGE_ENCODE_MEM:
-			//데미지 암호화 모듈 수신
-			RecvDamagePacketModule((TRANS_FUNC_MEMORY *)pData->Buff );
-			break;
-
-		case smTRANSCODE_DAMAGE_ENCODE_MEM2:
-			//데미지 암호화 모듈 수신
-			RecvDamagePacketModule2((TRANS_FUNC_MEMORY *)pData->Buff );
-			break;
-
-		case smTRANSCODE_PACKET_DYNFUNC:
-			//패킷 동적 암호화 모듈 수신 
-			RecvDynPacketModule((TRANS_FUNC_MEMORY *)pData->Buff );
 			break;
 
 		case smTRANSCODE_GETPLAYERINFO:
@@ -10163,22 +10137,11 @@ int SendProcessSKillToServer( DWORD dwSkillCode , int point , int Param1, int Pa
 
 	smTransCommand.LParam =	dm_GetCommandChkSum( &smTransCommand , lpCurPlayer->dwObjectSerial ); //코맨드 첵크섬
 
-	#ifdef _USE_DYNAMIC_ENCODE
-		if ( fnEncodeDamagePacket ) 
-		{
-			fnEncodeDamagePacket(&smTransCommand);									//패킷 암호화
-
-			lpsmSock = GetAreaServerSock();
-			if ( lpsmSock ) 
-				lpsmSock->Send2( (char *)&smTransCommand , smTransCommand.size , TRUE );
-		}
-	#else
 		dm_EncodePacket(&smTransCommand);										//패킷 암호화
 
 		lpsmSock = GetAreaServerSock();
 		if (lpsmSock)
 			lpsmSock->Send2((char *)&smTransCommand, smTransCommand.size, TRUE);
-	#endif
 
 	return TRUE;
 

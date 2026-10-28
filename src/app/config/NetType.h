@@ -18,7 +18,6 @@
 #endif
 
 //DRZ Defines
-//#define _USE_DYNAMIC_ENCODE		//set this flag for enable the original dynamic encode methods. (dont work yet)
 
 #define USE_NEW_SQLFUNCTIONS
 #define USE_NEW_FEATURES

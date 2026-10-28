@@ -638,7 +638,7 @@ The file is EUC-KR encoded (Korean text in comments).
 | `*DISCONNECT_CLIENT_BADCODE` | flag | `rsServerConfig.bDisconnect_ClientBadCode` | Kick clients with wrong checksum |
 | `*CLSAFE_CODE` | DWORD DWORD | `rsServerConfig.CLSafeCode[0/1]` | Expected memory-safety checksum pair |
 | `*DISCONNECT_CLSAFE_CODE` | flag | `rsServerConfig.bDisconnect_CLSafeCode` | Kick clients with wrong CLSafe code |
-| `*CLIENT_CHECK_FUNC` | int | `rsServerConfig.ClientCheckFunc` | Enable client function-position check |
+| `*CLIENT_CHECK_FUNC` | int | `rsServerConfig.ClientFuncCheckMode` | Parsed but has no effect (function-checksum protocol removed) |
 | `*CLIENT_PROCESS_TIME_OUT` | flag | `rsServerConfig.bClientProcessTimeOut` | Enable client heartbeat timeout |
 | `*GAME_GUARD` | flag | `rsServerConfig.bGameGuard` | Enable GameGuard on server side |
 | `*ENABLE_PK` | int | `rsServerConfig.EnablePK` | PK (player-kill) mode |
@@ -1004,8 +1004,8 @@ Player machine (first run)                                     │
 ## Cross-References
 
 - [docs/systems/anticheat-and-security.md](../systems/anticheat-and-security.md) —
-  full in-game anti-cheat logic (crack-window scanning, function-checksum protocol,
-  HackTrap, damage-anomaly detection, `cracker.cpp`, `checkdll.cpp`, `ClientFuncPos.cpp`)
+  full in-game anti-cheat logic (crack-window scanning, HackTrap, damage-anomaly
+  detection, `cracker.cpp`, `checkdll.cpp`)
 - [docs/architecture/01-build-and-project-structure.md](../architecture/01-build-and-project-structure.md) —
   VS solution configurations, preprocessor defines, library paths
 - [docs/architecture/02-client-server-split.md](../architecture/02-client-server-split.md) —

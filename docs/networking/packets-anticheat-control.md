@@ -1,6 +1,6 @@
 # Packets: Anti-Cheat, Control, and Billing Plane
 
-**Scope** – Every packet that belongs to the protection and control plane: anti-cheat handshakes (XTrap, XignCode, nProtect GameGuard), dynamic-code-execution shellcode (FUNCTION\_MEM / fnChkMem2 / PACKET\_DYNFUNC), CHECK\_\* integrity packets, WARNING\_\*, SET\_BLACKLIST/2/3, ENCODE\_\*, kick/disconnect (CLOSECLIENT), GM/admin control, and the time/billing subsystem (ExpGameTime, SOD, premium items, VERSION/patch).
+**Scope** – Every packet that belongs to the protection and control plane: anti-cheat handshakes (XTrap, XignCode, nProtect GameGuard), the unused function-checksum opcodes (FUNCTION\_MEM family), CHECK\_\* integrity packets, WARNING\_\*, SET\_BLACKLIST/2/3, ENCODE\_\*, kick/disconnect (CLOSECLIENT), GM/admin control, and the time/billing subsystem (ExpGameTime, SOD, premium items, VERSION/patch).
 
 **Source file encoding** – All `.cpp`/`.h` source files are EUC-KR. Comments visible in this document are translated from the Korean originals.
 
@@ -36,16 +36,12 @@ All packets travel over TCP via the `smWINSOCK` class (`src/network/transport/sm
 ### 1.3 XOR Stream Cipher Fields (per socket, `src/network/transport/smwsock.h:198-200`)
 
 ```cpp
-DWORD  dwEncPacketCode;   // 32-bit rolling packet code used as seed
+DWORD  dwEncPacketCode;   // wrapper code OR'd into the key (smTRANSCODE_ENCODE_PACKET)
 BYTE   bEncXor;           // outbound XOR byte
 BYTE   bDecXor;           // inbound XOR byte
 ```
 
-Server-side equivalents live in `rsPLAYINFO` (`src/network/protocol/smPacket.h:1120-1122`):
-```cpp
-DWORD  dwDecPacketCode;   // packet cipher code
-BYTE   bPacketXor[2];     // [0]=enc XOR  [1]=dec XOR
-```
+The server uses the same per-socket fields (`rsPLAYINFO::lpsmSock`); there is no per-player cipher state in `rsPLAYINFO`.
 
 ### 1.4 Replay Prevention (per socket, `src/network/transport/smwsock.h:139,177-181`)
 
@@ -62,27 +58,9 @@ Check at receive time (`src/network/dispatch/netplay.cpp:1596-1605`):
 2. If `cnt < (EncPacketRecvCount - ENC_PACKET_REC_MAX)` → drop as too old.
 3. Otherwise `PushEncRecvPacket(cnt)` to register it.
 
-### 1.5 Encode/Decode Function Pointers (`src/network/transport/smwsock.h:325-326`)
+### 1.5 No server-supplied codecs
 
-```cpp
-extern LPFN_EncodePacket  fnEncodePacket;
-extern LPFN_DecodePacket  fnDecodePacket;
-```
-
-`_USE_DYNAMIC_ENCODE` is commented out in `src/app/config/NetType.h`; the dynamic path is therefore **disabled** in this build. When `fnDecodePacket` is NULL the ENCODE\_PACKET2 branch returns FALSE (drops the packet). See `src/network/dispatch/netplay.cpp:1582-1587`.
-
-### 1.6 Assembly Code Offsets (`src/network/transport/smwsock.h:328-335`)
-
-These are offsets into the `smwsock_EncodePacket_AsmCode` blob that the dynamic-encode shellcode system patches at runtime:
-
-```
-POS_ENC_START    = 0x000   // start of encode function
-POS_ENC_PACCODE  = 0x00B   // patch offset: packet code field
-POS_ENC_XOR      = 0x074   // patch offset: XOR byte
-POS_DEC_START    = 0x0A0   // start of decode function
-POS_DEC_XOR      = 0x11A   // patch offset: XOR byte
-ENC_PACKET_ASM_SIZE = 0x150
-```
+The encode/decode routines are fixed in the binaries. The former server-sent x86 codec modules (`_USE_DYNAMIC_ENCODE`, `fnEncodePacket`/`fnDecodePacket`, `smwsock_EncodePacket_AsmCode`) were removed: executing code received from the network is a remote-code-execution risk, the 32-bit blobs cannot run in the 64-bit client, and their keys came from formulas the client binary already contains. Integrity comes from server-side validation.
 
 ---
 
@@ -124,12 +102,9 @@ The opcode sits at `IPData[1]` (bytes 4-7) when the receive buffer is cast to `D
 dwEncCode = (IPData[1] & 0xFFFF0000);
 if (dwEncCode == smTRANSCODE_ENCODE_PACKET || dwEncCode == smTRANSCODE_ENCODE_PACKET2) {
     // ...
-    if (dwEncCode == smTRANSCODE_ENCODE_PACKET2) {
-        if (fnDecodePacket)
-            dwDataKey = fnDecodePacket((BYTE *)pData->Buff, (BYTE *)smEncData.Buff);
-        else return FALSE;          // dynamic decode not loaded
-    } else
-        dwDataKey = DecodePacket((BYTE *)pData->Buff, (BYTE *)smEncData.Buff);
+    if (dwEncCode == smTRANSCODE_ENCODE_PACKET2)
+        return FALSE;               // reserved wrapper, not used
+    dwDataKey = DecodePacket((BYTE *)pData->Buff, (BYTE *)smEncData.Buff);
 
     cnt = dwDataKey & 0xFFFF;       // sequence counter
     // replay checks (see §1.4)
@@ -144,7 +119,7 @@ if (dwEncCode == smTRANSCODE_ENCODE_PACKET || dwEncCode == smTRANSCODE_ENCODE_PA
 | Hex value | `0x90010000` |
 | Source | `src/network/protocol/smPacket.h:215` |
 
-Uses the dynamic function pointer `fnDecodePacket`. Because `_USE_DYNAMIC_ENCODE` is disabled, this branch **always** returns FALSE in the current build – any packet arriving with this marker is dropped silently.
+A reserved wrapper code the current client and server do not use. The server never sends it and never decodes it (its `RecvMessage` only decodes `smTRANSCODE_ENCODE_PACKET`); the client drops any packet carrying it.
 
 ---
 
@@ -169,8 +144,8 @@ Sent every 4 seconds by `TransCheckNetwork()` (`src/network/dispatch/netplay.cpp
 |---|---|
 | `WParam` | `dwTime` = elapsed game time (computed from `dwConnectedClientTime` + `dwConnectedServerTime`) |
 | `LParam` | `dwCheckNetCount` (monotonically incrementing heartbeat sequence) |
-| `SParam` | `GetSafeCode2() + ((dwMemError ^ dwPlayTime) - 8080)` – obfuscated integrity token |
-| `EParam` | `dwMemFunChkCode` – result of the last `funcCheckMemSum()` call, packed as `(checksum << 16) | (funcAddr & 0xFFFF)` |
+| `SParam` | `0` |
+| `EParam` | `0` |
 
 **Server receive handler:** `src/Server/OnSever.cpp` handles CHECK_NETSTATE and
 CHECK_NETSTATE2 together. After its notice and experience/money-report timeout
@@ -199,7 +174,7 @@ disconnection and exit before that reply; this is not an unconditional echo.
 
 - Direction: Client → Data server (`smWsockDataServer`).
 - Payload: same `smTRANS_COMMAND` with identical fields as CHECK\_NETSTATE.
-- Client receive handler (`src/network/dispatch/netplay.cpp:2757-2776`): same nProtect and `funcCheckMemSum` logic; sets `dwLastRecvGameServerTime2` and `rsRecvDataServer = TRUE`.
+- Client receive handler (`src/network/dispatch/netplay.cpp:2757-2776`): same nProtect logic; sets `dwLastRecvGameServerTime2` and `rsRecvDataServer = TRUE`.
 
 ### 4.3 CHECK\_NETSTATE3
 
@@ -280,210 +255,22 @@ struct _TRANS_SERVER_INFO {
 
 ---
 
-## 6. Dynamic Code Execution Protocol
+## 6. Function-Checksum Opcodes (unused)
 
-This is the most security-critical subsystem. The server sends x86 machine-code shellcode inside a `TRANS_FUNC_MEMORY` packet; the client executes it as a function to verify memory integrity, then reports the result.
+The client code-integrity challenge and the server-sent code modules are gone. Executing code received from the network is a remote-code-execution risk, the 32-bit x86 blobs cannot run in the 64-bit client (and heap memory is not executable), and their keys came from formulas the client binary already contains; integrity comes from server-side validation.
 
-### 6.1 TRANS\_FUNC\_MEMORY struct (`src/network/protocol/smPacket.h:2684-2688`)
+- **Removed opcodes**: `smTRANSCODE_DAMAGE_ENCODE_MEM`, `smTRANSCODE_DAMAGE_ENCODE_MEM2` and `smTRANSCODE_PACKET_DYNFUNC` (server-sent damage/packet encoder modules), together with the `TRANS_FUNC_MEMORY` struct.
+- **Still defined, unused**: `smTRANSCODE_FUNCTION_MEM` (`0x50320420`), `smTRANSCODE_FUNCTION_MEM2` (`0x48478300`), `smTRANSCODE_GETCLIENT_FUNCPOS` (`0x50320410`), `smTRANSCODE_CLIENT_FUNCPOS` (`0x50320400`, payload struct `TRANS_CLIENT_FUNPOS` still declared) and `smTRANSCODE_FUNCTON_RESULT` (`0x50320430`, typo from source). The client neither handles nor sends any of them; the server's `RecvMessage` treats `CLIENT_FUNCPOS`, `FUNCTON_RESULT` and `FUNCTION_MEM2` as no-op `case`s.
 
-```cpp
-struct TRANS_FUNC_MEMORY {
-    int  size, code;
-    int  Param[8];      // Param[0]=target address, Param[1]=byte length
-    char szData[6000];  // shellcode blob (or truncated to 300+rand()%80 bytes)
-};
-```
-
-### 6.2 FUNCTION\_MEM (variant 1 – raw address probe)
-
-| Field | Value |
-|---|---|
-| Opcode constant | `smTRANSCODE_FUNCTION_MEM` |
-| Hex | `0x50320420` |
-| Source | `src/network/protocol/smPacket.h:347` |
-| Direction | Server → Client |
-| Socket | `lpPlayInfo->lpsmSock` (via `rsSendFuncMemToClient()`) |
-
-**Server send path** (`src/server/ClientFuncPos.cpp:213-246`):
-1. Zeros a `TRANS_FUNC_MEMORY`.
-2. Sets `size = 300`, `code = smTRANSCODE_FUNCTION_MEM`.
-3. Sets `Param[0] = dwFuncMem` (VA of function to checksum), `Param[1] = dwLen` (byte count).
-4. Copies `BCode_funcCheckMemSum[300]` – a pre-compiled x86 checksumming stub – into `szData`.
-5. Sends via `lpPlayInfo->lpsmSock->Send2(...)`.
-6. Records `lpPlayInfo->dwClientFuncChk_1 = dwFuncMem` and increments `ClientFunChk1_Count`.
-
-**Client receive handler** (`src/network/dispatch/netplay.cpp:3563-3566`):
-```cpp
-case smTRANSCODE_FUNCTION_MEM:
-    RecvMemFuncData((TRANS_FUNC_MEMORY *)pData->Buff);
-    break;
-```
-`RecvMemFuncData()` implementation is at `src/network/dispatch/netplay.cpp` (line approximately 965-996) – sets up `fnChkMem` function pointer, then executes the shellcode to compute a memory checksum, stores the result in `dwMemFunChkCode` for subsequent transmission inside the next CHECK\_NETSTATE heartbeat's `EParam`.
-
-### 6.3 FUNCTION\_MEM2 (variant 2 – live shellcode + immediate response)
-
-| Field | Value |
-|---|---|
-| Opcode constant | `smTRANSCODE_FUNCTION_MEM2` |
-| Hex | `0x48478300` |
-| Source | `src/network/protocol/smPacket.h:185` |
-| Direction | Server → Client, then Client → Server (response reuses same opcode) |
-| Socket | Inbound: `lpPlayInfo->lpsmSock`. Outbound response: `smWsockDataServer` |
-
-**Server send path** (`src/server/ClientFuncPos.cpp:250-292`):
-1. Looks up `TRANS_CLIENT_FUNPOS` for the player's `Client_Version`.
-2. Sets `size = 300 + rand()%80` (randomised length to frustrate pattern matching).
-3. Sets `code = smTRANSCODE_FUNCTION_MEM2`.
-4. Fills `Param[0]`, `Param[1]` from the stored function-position table.
-5. Copies `BCode_funcCheckMemSum` into `szData`.
-6. Records `lpPlayInfo->dwClientFuncChk_1`.
-
-**Client receive + execute + respond** (`src/network/dispatch/netplay.cpp:999-1015`):
-```cpp
-int RecvMemFuncData2(TRANS_FUNC_MEMORY *TransFuncMem)
-{
-    smTRANS_COMMAND smTransCommand;
-    smTransCommand.size = -1;
-
-    // Cast szData to function pointer and call it
-    fnChkMem2 = (LPFN_CheckMem)((void *)TransFuncMem->szData);
-    fnChkMem2(TransFuncMem, &smTransCommand);
-
-    ZeroMemory(TransFuncMem, 1500);   // scrub shellcode from memory
-
-    if (smTransCommand.size > 0 && smWsockDataServer) {
-        smTransCommand.code = smTRANSCODE_FUNCTION_MEM2;
-        smWsockDataServer->Send2((char *)&smTransCommand, smTransCommand.size, TRUE);
-    }
-    return TRUE;
-}
-```
-
-The function pointer type is (`src/network/dispatch/netplay.cpp:252`):
-```cpp
-typedef DWORD (*LPFN_CheckMem)(TRANS_FUNC_MEMORY*, smTRANS_COMMAND*);
-LPFN_CheckMem fnChkMem2;
-```
-
-**Response packet** (Client → Data server): opcode `smTRANSCODE_FUNCTION_MEM2` (`0x48478300`), struct `smTRANS_COMMAND`. The shellcode populates `smTransCommand` with the checksum result and sets `size > 0` to trigger the send.
-
-**Server verification** (`src/server/ClientFuncPos.cpp:367-418`):
-- `rsCompClientFuncMem2()` extracts `dwFunLow_Code = dwFuncCode & 0xFFFF` and `dwChkLow_Code = dwFuncCode >> 16`.
-- Looks up `lpTransClientFuncPos->dwFuncValue[]` for a match.
-- On mismatch: calls `rsSendGameServer_FuncError(lpPlayInfo, 1, 0)` and sets `dwFuncChkErrorFlag`.
-
-### 6.4 FUNCTON\_RESULT
-
-| Field | Value |
-|---|---|
-| Opcode constant | `smTRANSCODE_FUNCTON_RESULT` (note typo in source) |
-| Hex | `0x50320430` |
-| Source | `src/network/protocol/smPacket.h:349` |
-
-UNVERIFIED – usage not observed in the analysed sections of `netplay.cpp`; may be an older variant of the result path.
-
-### 6.5 DAMAGE\_ENCODE\_MEM
-
-| Field | Value |
-|---|---|
-| Opcode constant | `smTRANSCODE_DAMAGE_ENCODE_MEM` |
-| Hex | `0x50322F00` |
-| Source | `src/network/protocol/smPacket.h:458` |
-| Direction | Server → Client |
-| Struct | `TRANS_FUNC_MEMORY` |
-
-**Client receive handler** (`src/network/dispatch/netplay.cpp:3746-3749`):
-```cpp
-case smTRANSCODE_DAMAGE_ENCODE_MEM:
-    RecvDamagePacketModule((TRANS_FUNC_MEMORY *)pData->Buff);
-    break;
-```
-`RecvDamagePacketModule()` installs shellcode that controls how damage packets are encoded. UNVERIFIED – full implementation not in the analysed range.
-
-### 6.6 DAMAGE\_ENCODE\_MEM2
-
-| Field | Value |
-|---|---|
-| Opcode constant | `smTRANSCODE_DAMAGE_ENCODE_MEM2` |
-| Hex | `0x50322EC0` |
-| Source | `src/network/protocol/smPacket.h:459` |
-| Direction | Server → Client |
-| Struct | `TRANS_FUNC_MEMORY` |
-
-**Client receive handler** (`src/network/dispatch/netplay.cpp:3751-3754`):
-```cpp
-case smTRANSCODE_DAMAGE_ENCODE_MEM2:
-    RecvDamagePacketModule2((TRANS_FUNC_MEMORY *)pData->Buff);
-    break;
-```
-
-### 6.7 PACKET\_DYNFUNC
-
-| Field | Value |
-|---|---|
-| Opcode constant | `smTRANSCODE_PACKET_DYNFUNC` |
-| Hex | `0x50323000` |
-| Source | `src/network/protocol/smPacket.h:462` |
-| Direction | Server → Client |
-| Struct | `TRANS_FUNC_MEMORY` |
-
-**Client receive handler** (`src/network/dispatch/netplay.cpp:3756-3759`):
-```cpp
-case smTRANSCODE_PACKET_DYNFUNC:
-    RecvDynPacketModule((TRANS_FUNC_MEMORY *)pData->Buff);
-    break;
-```
-`RecvDynPacketModule()` installs the dynamic encode/decode function pointers (`fnEncodePacket` / `fnDecodePacket`). In the current build with `_USE_DYNAMIC_ENCODE` commented out these pointers are never set, so the ENCODE\_PACKET2 path is a dead code path.
-
-### 6.8 Client Function Position – GETCLIENT\_FUNCPOS / CLIENT\_FUNCPOS
-
-#### GETCLIENT\_FUNCPOS (Server → Client challenge)
-
-| Field | Value |
-|---|---|
-| Opcode constant | `smTRANSCODE_GETCLIENT_FUNCPOS` |
-| Hex | `0x50320410` |
-| Source | `src/network/protocol/smPacket.h:344` |
-
-**Client receive handler** (`src/network/dispatch/netplay.cpp:3558-3561`):
-```cpp
-case smTRANSCODE_GETCLIENT_FUNCPOS:
-    SendClientFuncPos();
-    break;
-```
-The client responds by sending its function-address table.
-
-#### CLIENT\_FUNCPOS (Client → Server response)
-
-| Field | Value |
-|---|---|
-| Opcode constant | `smTRANSCODE_CLIENT_FUNCPOS` |
-| Hex | `0x50320400` |
-| Source | `src/network/protocol/smPacket.h:342` |
-| Direction | Client → Server |
-| Struct | `TRANS_CLIENT_FUNPOS` |
-
-```cpp
-struct TRANS_CLIENT_FUNPOS {
-    int   size, code;
-    int   ClientVersion;
-    DWORD dwFunc_CheckMemSum;
-    int   FuncCount;
-    sFUNC_VALUE dwFuncValue[dwFUNC_VALUE_MAX];  // array of { dwFunc, dwLen, dwChkSum }
-};
-```
-
-**Server handler** (`src/server/ClientFuncPos.cpp`): `rsRecvClientFuncPos()` stores the function-position table keyed by `ClientVersion`. Tables are persisted in `FuncBox<version>.dat` files. Up to `CLIENT_FUNC_POS_MAX = 8` different client versions are tracked.
-
-#### FUNCERROR (Server → Client on mismatch)
+### 6.1 FUNCERROR
 
 | Field | Value |
 |---|---|
 | Opcode constant | `smTRANSCODE_FUNCERROR` |
 | Hex | `0x48478200` |
-| Source | `src/network/protocol/smPacket.h:182` |
+| Source | `src/network/protocol/smPacket.h:178` |
 
-Sent by `rsSendGameServer_FuncError()` when the checksum response does not match the expected value. No client-side handler case is visible in the analysed dispatch; the client may handle it implicitly or via a default disconnect.
+The server's `RecvMessage` sets `rsPLAYINFO.dwFuncChkErrorFlag` on receipt. A flagged player's `smTRANSCODE_RECORDDATA` save is logged (hack reason 1130), dropped, and the player disconnected; the flag also blocks item-drop saves, trade requests and warehouse access.
 
 ---
 
@@ -1407,8 +1194,8 @@ On logout:
 | `smTRANSCODE_CLOSECLIENT` | `0x484700E6` | S→C | Kick |
 | `smTRANSCODE_CHECKIP` | `0x484700E7` | C→DS | Monitoring |
 | `smTRANSCODE_SAVECLIENT` | `0x484700E8` | S→C | Save/disconnect |
-| `smTRANSCODE_FUNCERROR` | `0x48478200` | S→C | Code integrity |
-| `smTRANSCODE_FUNCTION_MEM2` | `0x48478300` | S↔C | Dynamic shellcode |
+| `smTRANSCODE_FUNCERROR` | `0x48478200` | →S | Sets `dwFuncChkErrorFlag` |
+| `smTRANSCODE_FUNCTION_MEM2` | `0x48478300` | — | Unused (server no-op) |
 | `smTRANSCODE_SET_BLACKLIST2` | `0x48478400` | C→DS | Hack report |
 | `smTRANSCODE_SET_BLACKLIST3` | `0x48478500` | C→DS | Hack report |
 | `smTRANSCODE_BAD_PLAYER` | `0x48478600` | S→C | Anti-cheat |
@@ -1420,7 +1207,7 @@ On logout:
 | `smTRANSCODE_INVEN_POSITION` | `0x48478930` | UNVERIFIED | Inventory integrity |
 | `smTRANSCODE_INVEN_POSITION2` | `0x48478931` | UNVERIFIED | Inventory integrity |
 | `smTRANSCODE_ENCODE_PACKET` | `0x80010000` | Both | Cipher layer |
-| `smTRANSCODE_ENCODE_PACKET2` | `0x90010000` | Both | Cipher layer (disabled) |
+| `smTRANSCODE_ENCODE_PACKET2` | `0x90010000` | — | Reserved, unused (client drops it) |
 | `smTRANSCODE_ADMINMODE2` | `0x5047108C` | C→DS | Admin |
 | `smTRANSCODE_CHECK_NETSTATE20` | `0x5047008E` | C→DS | Heartbeat |
 | `smTRANSCODE_CHECK_EXPMONEY` | `0x50320010` | C→S | EXP/money audit |
@@ -1429,10 +1216,10 @@ On logout:
 | `smTRANSCODE_SEND_GAMESERVER` | `0x50320110` | S→C→GS | Relay |
 | `smTRANSCODE_SEND_AREASERVER` | `0x50320120` | S→C→AS | Relay |
 | `smTRANSCODE_SEND_AGAME_SERVER` | `0x50320130` | S→C→AS+GS | Relay |
-| `smTRANSCODE_CLIENT_FUNCPOS` | `0x50320400` | C→S | Code integrity |
-| `smTRANSCODE_GETCLIENT_FUNCPOS` | `0x50320410` | S→C | Code integrity |
-| `smTRANSCODE_FUNCTION_MEM` | `0x50320420` | S→C | Dynamic shellcode |
-| `smTRANSCODE_FUNCTON_RESULT` | `0x50320430` | C→S | Code integrity |
+| `smTRANSCODE_CLIENT_FUNCPOS` | `0x50320400` | — | Unused (server no-op) |
+| `smTRANSCODE_GETCLIENT_FUNCPOS` | `0x50320410` | — | Unused |
+| `smTRANSCODE_FUNCTION_MEM` | `0x50320420` | — | Unused |
+| `smTRANSCODE_FUNCTON_RESULT` | `0x50320430` | — | Unused (server no-op) |
 | `smTRANSCODE_PROCESS_TIMEMAX` | `0x50320500` | UNVERIFIED | Monitoring |
 | `smTRANSCODE_NSPRITE` | `0x50320600` | UNVERIFIED | Monitoring |
 | `smTRANSCODE_NPROTECT` | `0x50320700` | S→C | nProtect |
@@ -1446,9 +1233,6 @@ On logout:
 | `smTRANSCODE_CHECK_ADMINMODE` | `0x503220A0` | UNVERIFIED | Admin |
 | `smTRANSCODE_USER_ID` | `0x50322100` | UNVERIFIED | Monitoring |
 | `smTRANSCODE_WARNING_BLINK_ATT` | `0x50321010` | UNVERIFIED | Warning |
-| `smTRANSCODE_DAMAGE_ENCODE_MEM` | `0x50322F00` | S→C | Dynamic shellcode |
-| `smTRANSCODE_DAMAGE_ENCODE_MEM2` | `0x50322EC0` | S→C | Dynamic shellcode |
-| `smTRANSCODE_PACKET_DYNFUNC` | `0x50323000` | S→C | Dynamic encode install |
 | `smTRANSCODE_XTRAP_PACKET` | `0x48470300` | Both | XTrap |
 | `smTRANSCODE_XIGNCODE_PACKET` | `0x48470400` | Both | XignCode |
 | `smTRANSCODE_XIGNCODE_START` | `0x48470500` | Both | XignCode |

@@ -57,7 +57,7 @@ struct smTRANS_CHAR_COMMAND {
 
 All opcodes are `#define smTRANSCODE_* 0x...` constants in `src/network/protocol/smPacket.h`.
 
-Packets on the main game server socket are XOR-stream-ciphered when `bPacketXor` is set.
+Packets on the main game server socket are XOR-stream-ciphered when sent through the encoded path (`smTRANSCODE_ENCODE_PACKET`, socket `bEncXor`/`bDecXor`).
 See `docs/networking/wire-format-and-encryption.md` for cipher details.
 
 ---

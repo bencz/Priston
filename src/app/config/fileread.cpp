@@ -2372,12 +2372,6 @@ int SetServerConfig( char *decode , char *lpPoint )
 
 
 
-	if ( !flag && ( lstrcmp( decode , "*크레이지패킷" )==0 || 
-		lstrcmpi( decode , "*CRAZY_PACKET" )==0 ) ) {
-
-		rsServerConfig.CrazyPacketMode = TRUE;
-		flag++;
-	}
 
 	if ( !flag && ( lstrcmp( decode , "*통보주소" )==0 || 
 		lstrcmpi( decode , "*NOTICE_URL" )==0 ) ) {

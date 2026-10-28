@@ -446,11 +446,8 @@
 
 
 //데미지 패킷 암호화 모듈
-#define smTRANSCODE_DAMAGE_ENCODE_MEM	0x50322F00
-#define smTRANSCODE_DAMAGE_ENCODE_MEM2	0x50322EC0
 
 //패킷 동적 암호화 펑션
-#define	smTRANSCODE_PACKET_DYNFUNC		0x50323000
 
 
 //서버 매핑 정보
@@ -1005,10 +1002,6 @@ public:
 
 	int				SendListCnt;
 
-	DWORD			dwDecPacketCode;		//패킷 암호 코드
-	BYTE			bPacketXor[2];			//패킷 암호 해독용 값
-	DWORD			dwDecPacketTime;		//패킷 암호 적용 시간
-	DWORD			dwDecPacketTime2;		//패킷 암호 적용 보류 시간
 
 	smCHAR_INFO		smCharInfo;				//캐릭터 정보
 
@@ -1209,8 +1202,6 @@ public:
 	DWORD			dwClentModulChkSum;			//클라이언트 모듈 첵크섬
 	int				ClentModuleCount;			//클라이언트 모튤 갯수
 
-	DWORD			dwDamagePacketKey[2];		//데미지 패킷 암호용 키 ( 수신용 )
-	DWORD			dwDamagePacketKey2[2];		//데미지 패킷 암호용 키 ( 송신용 )
 
 
 	////////////// 파티 관련 정보 ///////////////////
@@ -2488,7 +2479,6 @@ struct rsSERVER_CONFIG	{
 
 	int		Disable_Quest;									//금지 퀘스트 설정
 
-	int		CrazyPacketMode;							//보안 패킷 모드
 
 	char	szNoticeURL[256];							//Notice URL 설정
 
@@ -2580,11 +2570,6 @@ struct	TRANS_CLIENT_FUNPOS {
 	sFUNC_VALUE	dwFuncValue[dwFUNC_VALUE_MAX];
 };
 
-struct	TRANS_FUNC_MEMORY	{
-	int		size,code;
-	int		Param[8];
-	char	szData[6000];
-};
 
 struct	sCHK_POTION_COUNT  {
 	int	Ps101;

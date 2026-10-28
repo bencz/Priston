@@ -498,8 +498,8 @@ connected player has an `rsPLAYINFO` (declared as `class rsPLAYINFO` at
 `smPacket.h:1094`) that *owns* an `smCHAR_INFO` (`smCharInfo`, line 1125), the
 network socket (`lpsmSock`), the play-buffer rings (`srPlayBuff[][]`), inventory/
 warehouse snapshots, party linkage (`lpPartyMaster`, `lpPartyPlayers[PARTY_PLAYER_MAX]`,
-lines 1324/1326), clan, trade, anti-cheat (`CrackWarning`, `BadPlayer`,
-`dwDamagePacketKey*`), and exp/money accounting fields. An `smCHAR` representing a
+lines 1324/1326), clan, trade, anti-cheat (`CrackWarning`, `BadPlayer`), and
+exp/money accounting fields. An `smCHAR` representing a
 player on the server points back to it via `lpMasterPlayInfo`/`lpLinkPlayInfo`.
 Also exposes a full party management API (`CreateParty`, `JoinPartyPlayer`,
 `DeletePartyPlayer`, `GetPartyMoney`, `GetPartyExp`, etc., lines 1645–1652).

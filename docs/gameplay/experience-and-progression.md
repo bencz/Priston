@@ -224,7 +224,7 @@ Packet codes `smTRANSCODE_ADDEXP = 0x48470031` (killer / solo) and `smTRANSCODE_
 
 ### Client-Side Validation and Application
 
-Handler in `rsTRANS_SERVER::RecvMessage()` (`src/network/dispatch/netplay.cpp:2518`). The server sends both codes inside encoded packets (`smTRANSCODE_ENCODE_PACKET` / `smTRANSCODE_ENCODE_PACKET2`); a plain, unencoded `smTRANSCODE_ADDEXP` is dropped before dispatch (`netplay.cpp:1535`), while the plain-path filter does not name `smTRANSCODE_ADDEXP_PARTY`. Before dispatching a decoded packet, `RecvMessage()` copies `lpCurPlayer->smCharInfo` to a heap backup `lpCharInfo_MsgBack` and resets `addExp` (`std::int64_t`) and `addMoney`.
+Handler in `rsTRANS_SERVER::RecvMessage()` (`src/network/dispatch/netplay.cpp:2518`). The server sends both codes inside encoded packets (`smTRANSCODE_ENCODE_PACKET`); a plain, unencoded `smTRANSCODE_ADDEXP` is dropped before dispatch (`netplay.cpp:1535`), while the plain-path filter does not name `smTRANSCODE_ADDEXP_PARTY`. Before dispatching a decoded packet, `RecvMessage()` copies `lpCurPlayer->smCharInfo` to a heap backup `lpCharInfo_MsgBack` and resets `addExp` (`std::int64_t`) and `addMoney`.
 
 ```cpp
 case smTRANSCODE_ADDEXP:

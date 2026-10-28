@@ -19,7 +19,6 @@ At runtime, the single `WinMain` entry point (`src/app/WinMain.cpp:353`) reads t
 | `src/app/WinMain.cpp` | Single `WinMain` entry point. Routes to `ServerWinMain` when `_W_SERVER` and `smConfig.WinMode < 0` (lines 403–406). |
 | `src/server/OnSever.cpp` | ~36 450-line file. Contains `ServerWinMain` (line 26761), `SetupDefWindow` (line 540, performs all startup), `Serv_ConnectPlayer` (line 26050), `Serv_DisconnectPlayer` (line 26135), `InitAll` (line 11035), `RemoveAll` (line 11177), `rsRefreshConfig` (line 1413), the main server packet dispatcher, all server-side game logic, and all functions gated on `#ifdef _W_SERVER`. |
 | `src/server/onserver.h` | Server-only struct definitions: `STG_AREA` (line 130), `rsBLESS_CASTLE` (line 260), field/area constants, and extern declarations for `StageArea`, `rsPlayInfo` (line 237), `rsServerConfig` (line 235). |
-| `src/Server/ClientFuncPos.cpp/.h` | Server-side anti-cheat: stores expected memory checksums of client functions by version; sends challenge packets; verifies replies. `CLIENT_FUNC_POS_MAX = 8` (line 39). |
 | `src/Server/DllServer.cpp/.h` | External billing / SQL DLL interface (`bSql_*`, `bUrs_*` functions). Defines SQL log codes and the `LogITEM_QUE` (line 101) / `LogEVENT_QUE` (line 140) queues. |
 | `src/Server/openlive.cpp/.h` | Handles the OpenLive billing server protocol (`smTRANSCODE_OPENLIVE = 0x38000000`). Receives billing updates, updates `rsPlayInfo` time/GP fields, and supports admin IP override. The `PACKET` struct is defined in `openlive.h`. |
 | `src/Server/gameSQL.cpp/.h` | SQL database class implementations (`ACCOUNTDB`, `CLANDB`, `SQLDATA_BASE`); entire file body is inside `#ifdef _W_SERVER` (line 12). |
@@ -69,7 +68,6 @@ Notable effects:
 - `src/server/OnSever.cpp:53` — when `_W_SERVER` is defined, includes `ServerMsg.h` (server locale chat strings); otherwise, all string pointers are defined as empty stubs, meaning the same TU compiles into the client build as a no-op placeholder.
 - `src/server/OnSever.cpp:483–489` — selects admin IP range string constants based on build type.
 - `src/server/OnSever.cpp:1416–1472` — `rsRefreshConfig()` body is entirely gated; the client version is a no-op that returns `TRUE` immediately.
-- `src/server/ClientFuncPos.cpp:191–210` — the bytecode blob `BCode_funcCheckMemSum[]` (used for anti-cheat challenges) is only compiled when `_W_SERVER`; client gets a two-byte zeroed array.
 - `src/server/gameSQL.cpp:12` — the entire SQL implementation is inside `#ifdef _W_SERVER`.
 - `src/server/OnSever.cpp:11099–11104` — `InitAll()` initializes `sqlAccountDb` and `sqlClanDb` only when both `_W_SERVER` and `USE_NEW_SQLFUNCTIONS` are defined.
 - `src/network/transport/smwsock.h:68–84` — `CONNECTMAX` is set to **1024** (server) vs **64** (client); if `_W_DATA_SERVER` were also defined (not set anywhere in this source tree), it would rise to **4096**. `_W_DATA_SERVER` is referenced only in `smwsock.h`; no project config or source header currently defines it.
@@ -91,9 +89,9 @@ Controls socket diagnostic output in `src/network/transport/smwsock.cpp`. When s
 
 Commented out. Toggles between old and new item-drop validation. When **defined**, the server skips `CheckItemForm()` when a client drops an item (`src/server/OnSever.cpp:23095–23127`). When **not defined** (current default), the server validates item form codes before placing the item on the ground. Also affects record data decoding in `src/persistence/characters/record.cpp:2696`.
 
-### `_USE_DYNAMIC_ENCODE` (disabled in `src/app/config/NetType.h:21`)
+### `_USE_DYNAMIC_ENCODE` (removed)
 
-Not currently active. Comment says "dont work yet." Gated sections appear in `src/game/combat/Damage.cpp`, `src/network/dispatch/netplay.cpp`, `src/game/skills/SkillSub.cpp`, and `src/server/OnSever.cpp` / `src/server/Svr_Damge.cpp`. Intended to enable the original dynamic XOR encoding of damage packets; currently the simpler static encode is used.
+The flag and its server-sent x86 encoder modules no longer exist; combat packets always use the static `dm_EncodePacket` / `dm_DecodePacket` pair (`src/game/combat/Damage.cpp`). Executing code received from the network is a remote-code-execution risk, the 32-bit blobs cannot run in the 64-bit client, and their keys came from formulas the client already contains; integrity comes from server-side validation.
 
 ### `USE_NEW_SQLFUNCTIONS` (defined in `src/app/config/NetType.h:23`)
 
@@ -187,8 +185,6 @@ Server-side per-connection state object. One instance per connected TCP socket. 
 | `ThrowItemInfo[THROW_ITEM_INFO_MAX]` | `sTHROW_ITEM_INFO[]` | Items on ground from this player |
 | `InvenItemInfo[INVEN_ITEM_INFO_MAX+16]` | `sTHROW_ITEM_INFO[]` | Server-side inventory mirror |
 | `WareHouseItemInfo[120]` | `sTHROW_ITEM_INFO[]` | Warehouse mirror |
-| `dwDecPacketCode` | `DWORD` | Packet XOR key |
-| `bPacketXor[2]` | `BYTE[]` | Packet XOR decode bytes |
 | `lpAreaPlayInfo` | `rsPLAYINFO**` | Cross-area player link (when transferring between areas) |
 | `dwSendFrames[CONNECTMAX]` | `DWORD[]` | Per-other-player data send frame counters (`smPacket.h:1242`) — size varies by build |
 | `szGPCode[16]` | `char[]` | Billing GP code from OpenLive |
@@ -215,7 +211,7 @@ Loaded from `hotuk_server.ini` via `smConfigDecode`. Declared extern in `src/ser
 | `LimitVersionMax` | `int` | Maximum accepted client version |
 | `ConnectUserMax` | `DWORD` | Cap on simultaneous connections (applied at `OnSever.cpp:1443`) |
 | `TestSeverMode` | `int` | Enables debug-server mode when `== (LimitVersion+1)*88` (`rsRefreshConfig:1458`) |
-| `ClientFuncCheckMode` | `int` | Anti-cheat memory check mode selector |
+| `ClientFuncCheckMode` | `int` | Parsed from `*CLIENT_CHECK_FUNC`; no effect (the function-checksum protocol is removed) |
 | `ServerInventoryMode` | `int` | Enables server-authoritative inventory (forced to TRUE in `rsRefreshConfig:1438`) |
 | `UseRecorMemory` | `int` | Record data memory-buffer mode (forced to TRUE in `rsRefreshConfig:1439`) |
 | `PotionMonitor` | `int` | Potion monitoring (forced to TRUE in `rsRefreshConfig:1440`) |
@@ -266,9 +262,9 @@ struct TRANS_SEVER_MAP {
 
 Received by the client via `RecvAreaServerMap` (`src/network/transport/AreaServer.cpp:301`), which copies the map to `TransAreaServer` (global at `AreaServer.cpp:22`), sets `AreaServerMode = TRUE` (line 306), and spawns the `AreaServer_ControlThread` if not already running (line 310).
 
-### `struct TRANS_CLIENT_FUNPOS` (`src/network/protocol/smPacket.h:2673`)
+### `struct TRANS_CLIENT_FUNPOS` (`src/network/protocol/smPacket.h:2562`)
 
-Anti-cheat packet sent from server to client; the client is expected to reply with a memory checksum. `dwFUNC_VALUE_MAX = 64` (smPacket.h:2665).
+Payload of the unused `smTRANSCODE_CLIENT_FUNCPOS` function-checksum table. `dwFUNC_VALUE_MAX = 64`.
 
 ```cpp
 struct sFUNC_VALUE {
@@ -286,7 +282,7 @@ struct TRANS_CLIENT_FUNPOS {
 };
 ```
 
-Server stores up to `CLIENT_FUNC_POS_MAX = 8` of these (one per client version) in `ClientFuncPos[]` (`src/server/ClientFuncPos.cpp:41`).
+The structs remain in `smPacket.h`, but nothing builds or stores them: the function-checksum protocol is gone (the server ignores `smTRANSCODE_CLIENT_FUNCPOS`).
 
 ### `struct rsBLESS_CASTLE` (`src/server/onserver.h:260`)
 
@@ -392,13 +388,12 @@ Called once during startup from `SetupDefWindow()`, and again when the user sele
 5. Copies `rsServerConfig.szServerName` → `TransServerList.szServerName`.
 6. Forces `ServerInventoryMode`, `UseRecorMemory`, `PotionMonitor` all to TRUE (lines 1438–1440).
 7. Calls `rsResetBackList()` (bad-player list reset).
-8. Calls `rsResetClientFuncPos()` (anti-cheat state reset).
-9. Calls `InitCrackFinding()`.
-10. Releases critical section.
-11. Checks if `TestSeverMode == (LimitVersion+1)*88` → sets `DebugServerMode=TRUE`.
-12. Calls `rsInit_SerToServer()` (inter-server connection setup).
-13. Under `_npGAME_GUARD_AUTH`: loads `CSAuth.tab/.idx`.
-14. Under `_XTRAP_GUARD_4_SERVER`: calls `rsXTrap_Init()`.
+8. Calls `InitCrackFinding()`.
+9. Releases critical section.
+10. Checks if `TestSeverMode == (LimitVersion+1)*88` → sets `DebugServerMode=TRUE`.
+11. Calls `rsInit_SerToServer()` (inter-server connection setup).
+12. Under `_npGAME_GUARD_AUTH`: loads `CSAuth.tab/.idx`.
+13. Under `_XTRAP_GUARD_4_SERVER`: calls `rsXTrap_Init()`.
 
 ---
 
@@ -426,11 +421,10 @@ Called once during startup. Loads all game data and allocates runtime structures
 18. Sets `AutoPlayServer = rsServerConfig.AutoPlayer`.
 19. `SetTimer(hwnd, 0, 100, NULL)` — starts the 100ms server tick timer.
 20. `InitLogSql()` — SQL logging init.
-21. `rsResetClientFuncPos()` — anti-cheat function position reset.
-22. `rsLoadCopiedItemList()` — loads list of known-copied items.
-23. `RecordShutdownLog(50020, ...)` — logs server start event to DB.
-24. `rsInit_SerToServer()` — inter-server connection setup.
-25. `rsInit_Castle()` — Bless Castle siege state init.
+21. `rsLoadCopiedItemList()` — loads list of known-copied items.
+22. `RecordShutdownLog(50020, ...)` — logs server start event to DB.
+23. `rsInit_SerToServer()` — inter-server connection setup.
+24. `rsInit_Castle()` — Bless Castle siege state init.
 
 ---
 
@@ -509,18 +503,9 @@ The billing server is a separate process that connects to the game server and se
 
 ---
 
-## ClientFuncPos Anti-Cheat (`src/server/ClientFuncPos.cpp`)
+## Client function-checksum challenge (removed)
 
-A memory-checksum challenge system that detects modified client binaries:
-
-1. **Registration** (`rsRecvClientFuncPos`, `ClientFuncPos.cpp:~50`): When the server receives `smTRANSCODE_CLIENT_FUNCPOS`, it saves the `TRANS_CLIENT_FUNPOS` to `FuncBox/<version>.dat` and adds it to the in-memory `ClientFuncPos[CLIENT_FUNC_POS_MAX]` table.
-
-2. **Challenge** (`rsSendFuncMemToClient`, `ClientFuncPos.cpp:213`): Called periodically per player. Sends two things to the client:
-   - The `BCode_funcCheckMemSum[]` bytecode blob (an x86 checksum routine, compiled only for `_W_SERVER` builds at lines 191–210; client receives a zeroed 2-byte stub).
-   - A `TRANS_FUNC_MEMORY` packet containing target function address and length to checksum.
-   - Records the outstanding challenge in `lpPlayInfo->dwClientFuncChk_1` (or `_2`).
-
-3. **Verification** (`rsCompClientFuncMem`): When the client replies with `smTRANSCODE_FUNCTION_MEM` / `smTRANSCODE_FUNCTION_MEM2`, the server checks the returned checksum against the expected value. Failure increments `FuncChkFailCount1`; on mismatch with a non-admin player, `dwFuncChkErrorFlag` is set and `smTRANSCODE_FUNCERROR` is sent to the client, blocking further item operations.
+The memory-checksum challenge (`smTRANSCODE_CLIENT_FUNCPOS` registration, `smTRANSCODE_FUNCTION_MEM` / `smTRANSCODE_FUNCTION_MEM2` challenges, `smTRANSCODE_FUNCTON_RESULT` replies) and its server file `ClientFuncPos.cpp` no longer exist. The server's `RecvMessage` treats `smTRANSCODE_CLIENT_FUNCPOS`, `smTRANSCODE_FUNCTON_RESULT` and `smTRANSCODE_FUNCTION_MEM2` as no-ops; the opcode defines remain in `smPacket.h`. Only `dwFuncChkErrorFlag` is still acted on: a received `smTRANSCODE_FUNCERROR` sets it, and a flagged player's `smTRANSCODE_RECORDDATA` save is logged (reason 1130) and dropped and the player disconnected. See [anticheat-and-security.md §5](../systems/anticheat-and-security.md).
 
 ---
 
@@ -544,15 +529,13 @@ A memory-checksum challenge system that detects modified client binaries:
 
 9. **`_W_DATA_SERVER` is a dead define.** It is referenced only in `src/network/transport/smwsock.h` (to set `CONNECTMAX = 4096`) but is never actually defined anywhere in the project — not in any header, not in the vcxproj. It would only take effect if manually added to a project configuration.
 
-10. **The "DRZ Defines" comment in `NetType.h`** indicates that `_USE_DYNAMIC_ENCODE` and associated code is a community addition that is non-functional.
+10. **`_SERVER_MODE_OLD` is the compatibility flag for old packet format validation.** With it disabled (current), the server runs `CheckItemForm()` on every dropped item. Old or modified clients that do not produce valid form codes will be flagged/blacklisted.
 
-11. **`_SERVER_MODE_OLD` is the compatibility flag for old packet format validation.** With it disabled (current), the server runs `CheckItemForm()` on every dropped item. Old or modified clients that do not produce valid form codes will be flagged/blacklisted.
+11. **`_WINMODE_DEBUG` is defined in two places**: `NetType.h:14` (unconditional) and `language.h:113` (under `_LANGUAGE_ENGLISH`). Both are currently active, creating a harmless duplicate definition.
 
-12. **`_WINMODE_DEBUG` is defined in two places**: `NetType.h:14` (unconditional) and `language.h:113` (under `_LANGUAGE_ENGLISH`). Both are currently active, creating a harmless duplicate definition.
+12. **`rsServerConfig.ServerInventoryMode`, `UseRecorMemory`, `PotionMonitor` are all force-set to TRUE** in `rsRefreshConfig` regardless of what `hotuk_server.ini` says (`OnSever.cpp:1438–1440`). INI-file settings for these three fields are ignored.
 
-13. **`rsServerConfig.ServerInventoryMode`, `UseRecorMemory`, `PotionMonitor` are all force-set to TRUE** in `rsRefreshConfig` regardless of what `hotuk_server.ini` says (`OnSever.cpp:1438–1440`). INI-file settings for these three fields are ignored.
-
-14. **Language flags also affect gameplay rules**, not just strings. For example, `_LANGUAGE_PHILIPIN` adds the `_DEATH_PANALTY` define, and `_LANGUAGE_ENGLISH` without `_LANGUAGE_PHILIPIN` gets `TCP_SERVPORT = 10009`.
+13. **Language flags also affect gameplay rules**, not just strings. For example, `_LANGUAGE_PHILIPIN` adds the `_DEATH_PANALTY` define, and `_LANGUAGE_ENGLISH` without `_LANGUAGE_PHILIPIN` gets `TCP_SERVPORT = 10009`.
 
 ---
 

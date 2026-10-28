@@ -23,7 +23,7 @@ The file is compiled in both client and server builds — large blocks are `#ifn
 | `src/network/transport/smwsock.cpp` | Winsock wrapper: thread-pool send/recv, packet framing, encode/decode helpers |
 | `src/network/transport/smwsock.h` | `smWINSOCK` class, `smTHREADSOCK` struct, thread pool constants, `CONNECTMAX` |
 | `src/network/protocol/smPacket.h` | All `smTRANSCODE_*` opcode defines, all packet structs (`TRANS_*`, `smTRANS_*`, `rsPLAYINFO`, etc.) |
-| `src/app/config/NetType.h` | Top-level compile-time feature flags (`_W_SERVER`, `_WINMODE_DEBUG`, `USE_NEW_SQLFUNCTIONS`, `_USE_DYNAMIC_ENCODE`, etc.) |
+| `src/app/config/NetType.h` | Top-level compile-time feature flags (`_W_SERVER`, `_WINMODE_DEBUG`, `USE_NEW_SQLFUNCTIONS`, etc.) |
 | `src/platform/settings/smReg.cpp` | Registry/file-based config persistence (`ptReg.rgx`) — stores server IP/port between sessions |
 | `src/platform/settings/smreg.h` | Declares `GetRegString()`, `SetRegString()`, `DeleteRegValue()` |
 | `src/network/transport/AreaServer.cpp` | Area server control thread, `RecvAreaServerMap()`, `lpWSockServer_Area[]` management |
@@ -97,7 +97,7 @@ The core Winsock abstraction. Each live TCP connection is represented by one `sm
 |---|---|---|
 | `ConnectSock` | `int ConnectSock(char *szIP, WORD port)` | Blocking TCP connect; calls `CreateTransThread(TRANSMODE_DUAL)` on success |
 | `Send` | `int Send(char *SendData, int len, int ImpMode=0)` | Primary: copies into `smSendState.Buff` and wakes send thread. Overflow (when send slot busy and `ImpMode`): calls `PushPacketSendQue()` into global 256-slot ring |
-| `Send2` | `int Send2(char *SendData, int len, int ImpMode=0)` | Encodes with `EncodePacket2()` then calls `Send()`. The `fnEncodePacket` dynamic path is hardcoded NULL (smwsock.cpp:1605, `//DRZ_EDIT`) |
+| `Send2` | `int Send2(char *SendData, int len, int ImpMode=0)` | Encodes with `EncodePacket2()` using the socket's `dwEncPacketCode` / `bEncXor`, then calls `Send()` |
 | `Send3` | `int Send3(char *SendData, int len, int ImpMode=0)` | Encodes with `EncodePacket()` (not Packet2), uses `smTRANSCODE_ENCODE_PACKET` opcode tag; used for area server initial player-info send |
 | `CloseSocket` | `int CloseSocket()` | Closes socket, zeros thread routes, clears send queue |
 | `ReconnectSock` | `int ReconnectSock()` | Reconnect using stored `szIPAddr`/`dwPort` |
@@ -313,11 +313,11 @@ Corresponding decode: `DecodePacket(BYTE *lpPacket, BYTE *lpDecBuff)`.
 
 Corresponding decode: `DecodePacket2(BYTE *lpPacket, BYTE *lpDecBuff, BYTE bDecXor)`.
 
-Note: In `Send2()`, `fnEncodePacket` is explicitly set to NULL at smwsock.cpp:1605 (`//DRZ_EDIT` comment). This means the dynamic encode function pointer path is **dead code** in Send2. Only `EncodePacket2` is used.
+`Send2()` always calls `EncodePacket2` with the socket's `dwEncPacketCode` and `bEncXor`.
 
-### Dynamic ASM Patch (disabled: `_USE_DYNAMIC_ENCODE` is commented out in NetType.h:21)
+### Server-sent encoders (removed)
 
-The server could push custom encode/decode routines via `smTRANSCODE_DAMAGE_ENCODE_MEM` / `smTRANSCODE_PACKET_DYNFUNC`. These would install x86 machine code blobs through `fnEncodePacket` / `fnDecodePacket` / `fnDecodeDamagePacket` function pointers. When `_USE_DYNAMIC_ENCODE` is not defined, `dm_DecodePacket()` and `dm_EncodePacket()` (static implementations in `src/game/combat/Damage.cpp`) are used instead. `smTRANSCODE_ENCODE_PACKET2 (0x90010000)` signals that `fnDecodePacket` should be used on the receive path (netplay.cpp:1582-1587), but since `fnDecodePacket` is NULL when the dynamic feature is disabled, packets with that tag are silently dropped (return FALSE).
+The server no longer pushes encode/decode routines (the former `_USE_DYNAMIC_ENCODE` x86 modules): executing code received from the network is a remote-code-execution risk, the 32-bit blobs cannot run in the 64-bit client, and their keys came from formulas the client binary already contains. Combat packets use the static `dm_EncodePacket()` / `dm_DecodePacket()` (`src/game/combat/Damage.cpp`). `smTRANSCODE_ENCODE_PACKET2 (0x90010000)` is a reserved wrapper code the current client and server do not use; the client drops a packet carrying it (`RecvMessage` returns FALSE).
 
 ### Replay Protection (netplay.cpp:1594-1604)
 
@@ -365,7 +365,7 @@ Entry point: `netplay.cpp:1482`. Guarded by `cSection` critical section (entered
 
 **Loading deferral (netplay.cpp:1535-1570)**: When `MessageLoading` is set, movement/attack/item packets (`ATTACKDATA2`, `ATTACKDATA`, `PLAYDATA1-3`, `TRANSPLAYDATA`, `PLAYDATAGROUP`, `PLAYITEM`) are **discarded**. All other packets are queued in `RecvDataQue[]` (heap-allocated `smTHREADSOCK` copy) for later replay via `RecvMessageQue()`.
 
-**Encryption dispatch (netplay.cpp:1572-1615)**: High 16 bits of `IPData[1]` are checked against `smTRANSCODE_ENCODE_PACKET (0x80010000)` and `smTRANSCODE_ENCODE_PACKET2 (0x90010000)`. If encrypted, decode into a stack-local `smEncData` buffer. For `ENCODE_PACKET2`, requires `fnDecodePacket != NULL` (will silently return FALSE if NULL). A heap copy of `lpCurPlayer->smCharInfo` is made before processing so the anti-cheat can detect mutations (`lpCharInfo_MsgBack`, freed at end).
+**Encryption dispatch (netplay.cpp:1572-1615)**: High 16 bits of `IPData[1]` are checked against `smTRANSCODE_ENCODE_PACKET (0x80010000)` and `smTRANSCODE_ENCODE_PACKET2 (0x90010000)`. If encrypted, decode into a stack-local `smEncData` buffer with `DecodePacket()`. An `ENCODE_PACKET2` packet is dropped (returns FALSE); that wrapper is not used. A heap copy of `lpCurPlayer->smCharInfo` is made before processing so the anti-cheat can detect mutations (`lpCharInfo_MsgBack`, freed at end).
 
 ### Important Opcode Handlers
 
@@ -377,7 +377,7 @@ Entry point: `netplay.cpp:1482`. Guarded by `cSection` critical section (entered
 | `smTRANSCODE_PLAYDATAGROUP` | 0x48470014 | Batch of `smPLAYDATA` entries; iterates, finds/creates `chrOtherPlayer` slots |
 | `smTRANSCODE_PLAYDATA1/2/3` | 0x48470010-12 | Single player movement update → `lpChar->RecvPlayData(pData)` |
 | `smTRANSCODE_TRANSPLAYDATA` | 0x48470013 | Transition play data variant → same handler |
-| `smTRANSCODE_ATTACKDATA2` | 0x50322040 | Encrypted attack; decoded via `dm_DecodePacket()` (or `fnDecodeDamagePacket` if `_USE_DYNAMIC_ENCODE`), checksum verified via `dm_GetDamgeChkSum_S2V()`, falls through to ATTACKDATA handler |
+| `smTRANSCODE_ATTACKDATA2` | 0x50322040 | Encrypted attack; decoded via `dm_DecodePacket()`, checksum verified via `dm_GetDamgeChkSum_S2V()`, falls through to ATTACKDATA handler |
 | `smTRANSCODE_ATTACKDATA` | 0x48470030 | Attack: calls `CheckInvenItemToServer()`, `Record_RecvDamage()`; falls through to PLAYDATA handler |
 | `smTRANSCODE_PLAYITEM` | 0x48470050 | Ground item list; populates `scItems[]` display array |
 | `smTRANSCODE_DELITEM` | 0x48470051 | Removes item from `scItems[]` |
@@ -430,10 +430,6 @@ Entry point: `netplay.cpp:1482`. Guarded by `cSection` critical section (entered
 | `smTRANSCODE_SEND_AGAME_SERVER` | 0x50320130 | Relay to area + main server; also updates premium item timers |
 | `smTRANSCODE_NPROTECT` | 0x50320700 | nProtect anti-cheat command (WParam=100 = remove) |
 | `smTRANSCODE_GAMEGUARD_AUTH` | 0x50320710 | GameGuard challenge-response |
-| `smTRANSCODE_FUNCTION_MEM` | 0x50320420 | Memory integrity check request; handled by `RecvMemFuncData()` |
-| `smTRANSCODE_FUNCTION_MEM2` | 0x48478300 | Memory integrity check result 2; may execute embedded code via `fnChkMem2` pointer |
-| `smTRANSCODE_DAMAGE_ENCODE_MEM` | 0x50322F00 | Dynamic damage packet encoder install (inactive without `_USE_DYNAMIC_ENCODE`) |
-| `smTRANSCODE_PACKET_DYNFUNC` | 0x50323000 | Dynamic packet encode function install (inactive without `_USE_DYNAMIC_ENCODE`) |
 | `smTRANSCODE_HACKTRAP` | 0x50320A90 | Hack detection trap packet |
 | `smTRANSCODE_FINDCRACK` | 0x48470036 | Anti-cheat crack check request; calls `CheckCracker()` |
 | `smTRANSCODE_SMELTINGITEM` | 0x50325001 | Smelting result |
@@ -559,7 +555,7 @@ At the end of `RecvMessage()` the EXP gain is re-checked against the `lpCharInfo
 
 ### 4. Memory Integrity
 
-Server can request memory checksum scans via `smTRANSCODE_FUNCTION_MEM`/`smTRANSCODE_FUNCTION_MEM2`. Response computed by `funcCheckMemSum(FuncPoint, count)` (netplay.h:329) and sent back.
+None. The client has no handler for `smTRANSCODE_FUNCTION_MEM` / `smTRANSCODE_FUNCTION_MEM2` and runs no memory-checksum routine; see [anticheat-and-security.md §5](../systems/anticheat-and-security.md).
 
 ### 5. Version Check (netplay.cpp:485-505)
 
@@ -601,8 +597,6 @@ Key fields (smPacket.h:1094-1213):
 | `ThrowItemInfo[THROW_ITEM_INFO_MAX=64]` | `sTHROW_ITEM_INFO[64]` | Server-acknowledged dropped item tracking (code/key/checksum) |
 | `InvenItemInfo[INVEN_ITEM_INFO_MAX+16]` | `sTHROW_ITEM_INFO[316]` | Inventory item server-side checksums (300+16) |
 | `WareHouseItemInfo[120]` | `sTHROW_ITEM_INFO[120]` | Warehouse item checksums |
-| `dwDecPacketCode` | `DWORD` | Current packet decode key |
-| `bPacketXor[2]` | `BYTE[2]` | Packet XOR decode bytes |
 | `lpsmSock` | `smWINSOCK *` | Socket for this player's data (server-side) |
 | `dwObjectSerial` | `DWORD` | Unique object ID assigned by server |
 | `sMyShopList[MYSHOP_LIST_MAX=32]` | `sMYSHOP_SELL_INFO[32]` | Personal shop listing |
@@ -830,7 +824,7 @@ The original design supported direct client-to-client TCP connections on `TCP_GA
 
 3. **`Send3()` is distinct from `Send2()`**: uses `EncodePacket()` (not `EncodePacket2()`). Used specifically by `AreaSetObjectSerial()` to send player info to a newly-connected area server.
 
-4. **`Send2()` dynamic path is hardcoded dead**: `fnEncodePacket = NULL` is set unconditionally at smwsock.cpp:1605. Even if the server pushes a dynamic encoder via `smTRANSCODE_PACKET_DYNFUNC`, it would not be used in Send2.
+4. **`Send2()` encoding is fixed per socket**: it always uses `EncodePacket2` with `dwEncPacketCode` (`smTRANSCODE_ENCODE_PACKET`) and `bEncXor`; the server cannot replace the encoder.
 
 5. **The `PUTITEM`/`GETITEM` two-step**: Server sends `PUTITEM` with item data → client validates → client sends `GETITEM` back via `smWsockDataServer->Send2()` with checksum → server sends second `GETITEM` to confirm. Prevents item duplication.
 
@@ -867,6 +861,6 @@ The original design supported direct client-to-client TCP connections on `TCP_GA
 - **`src/server/onserver.h`** / **`src/server/OnSever.cpp`**: When `_W_SERVER` is defined, `Serv_ConnectPlayer()` / `Serv_DisconnectPlayer()` replace the client paths in `ConnectPlayer()` / `DisconnectPlayer()`.
 - **`src/app/WinMain.cpp:1073`**: Window procedure dispatching `SWM_RECVSUCCESS` to `RecvPlayData()`.
 - **`src/app/playmain.cpp`**: Owns `cSection` critical section and `PlayCounter`; calls `NetWorkPlay()` and `PlayRecvMessageQue()` each frame.
-- **`src/app/config/NetType.h`**: Controls `_USE_DYNAMIC_ENCODE` (commented out), `_W_SERVER`, anti-cheat SDK flags.
+- **`src/app/config/NetType.h`**: Controls `_W_SERVER`, anti-cheat SDK flags.
 
 Cross-link: see `docs/networking/protocol-packets.md` for the complete opcode table with byte layouts.

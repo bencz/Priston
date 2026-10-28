@@ -30,8 +30,7 @@ The dedicated server is a Windows 32-bit process that accepts raw TCP connection
 | `src/server/serverlog.h` | Korean-language printf-style log message macros (`msg1000` through `msg11000`, `msgHack`, `msgHighItem`, etc.).  These are `#define` format strings for `fprintf` to log files. |
 | `src/server/E_serverlog.h` | English-language equivalents of all `serverlog.h` macros (same macro names, English text). Active when `_LANGUAGE_ENGLISH` is defined. |
 | `src/server/HackTrap.h` | `rsHackTrap_FieldNPC[]` array: maps field index (0–50) to allowed NPC service bitmask (`sinNPC_SHOP`, `sinNPC_MIX`, etc.); used to detect players accessing NPC menus from the wrong field. |
-| `src/server/ClientFuncPos.h` / `ClientFuncPos.cpp` | Client executable function-address verification: `rsAddClientFuncPos`, `rsRecvClientFuncPos`, `rsGetClientPos`, `rsSendFuncMemToClient`, `rsCompClientFuncMem`, `rsCheckClientFuncMem`. |
-| `src/server/svr_Damage.h` / `Svr_Damge.cpp` | Server-side damage validation and packet crypto: `rsRecvAttackData` (line 4274), `rsSetDamagePacketKey` (line 5582), `rsDecodeDamagePacket` (line 5767), `rsEncodeDamagePacket` (line 5794), `rsRecordDamageError` (line 5849), checksum helpers `dm_GetDamgeChkSum`/`dm_GetRangeDamgeChkSum`. |
+| `src/server/svr_Damage.h` / `Svr_Damge.cpp` | Server-side damage validation: `rsRecvAttackData`, `rsRecvRangeAttackData` (both decode with `dm_DecodePacket`), `rsRecordDamageError`, checksum helpers `dm_GetDamgeChkSum`/`dm_GetRangeDamgeChkSum`. |
 | `src/server/ServerMsg.h` | Language-dispatched include of server chat strings (broadcast messages, hack warnings, billing expiry notices). |
 | `src/server/BlessCastle.h` | Hard-coded spawn coordinates for Bless Castle soldiers, crystal towers, and the Valhalla Tower NPC. |
 | `src/server/AutoDropItem.h` | Tables `rsPresentItem_LevelType_1/2[class][tier][2]` for level-up gift items per character class. |
@@ -140,10 +139,8 @@ The following table lists the important members with source-confirmed field name
 | `AttackCount` / `dwAttackTime` | `int` / `DWORD` | Attack-rate tracking for speed-hack detection |
 | `DamagePacketCount` / `dwDamagePacketTime` | `int` / `DWORD` | Damage packet flood detection |
 | `Macro_PosX/Z/AngY` / `dwMacroTime` | `int/DWORD` | Macro (auto-mouse) detection: records repeated identical positions |
-| `dwClientFuncChk_1/2` | `DWORD` | Client function-address checksums for tamper detection |
-| `ClientFuncPos` fields | `DWORD` | Timing/count state for anti-cheat code-segment verification |
-| `dwDamagePacketKey[2]` | `DWORD[2]` | Damage packet XOR encryption key (receive side) |
-| `dwDamagePacketKey2[2]` | `DWORD[2]` | Damage packet XOR encryption key (send side) |
+| `dwClientFuncChk_1/2`, `FuncChkFailCount1/2`, `ClientFunChk1/2_Count` | `DWORD` / `int` | Function-checksum state; only initialised (the protocol is removed) |
+| `dwFuncChkErrorFlag` | `DWORD` | Set by `smTRANSCODE_FUNCERROR`; blocks item-drop saves, trade and warehouse and disconnects on `RECORDDATA` |
 | `szGuid[128]` | `char[]` | Session GUID from the billing system |
 | `DisuseDay` | `time_t` | Account expiry date |
 | `UsePeriod` | `int` | Remaining play time (seconds) for time-based billing |
@@ -174,9 +171,6 @@ The following table lists the important members with source-confirmed field name
 | `SystemLine` | `int` | System-line index; used to route data between distinct server processes (`smPacket.h:1111`) |
 | `CharLoadingCount` | `int` | Number of character-load retries; if exceeded, server disconnects the client (`smPacket.h:1113`) |
 | `SendListCnt` | `int` | Count of entries in the outbound send list for this session (`smPacket.h:1118`) |
-| `dwDecPacketCode` | `DWORD` | Per-session XOR key for `ENCODE_PACKET2` decryption (`smPacket.h:1120`) |
-| `bPacketXor[2]` | `BYTE[2]` | Additional XOR byte pair for packet decryption (`smPacket.h:1121`) |
-| `dwDecPacketTime` / `dwDecPacketTime2` | `DWORD` | Tick when packet encryption key was set / when it expires (`smPacket.h:1122–1123`) |
 | `CharLevelMax` | `int` | Maximum level cap enforced for this session (taken from the server's character level table) (`smPacket.h:1127`) |
 | `dwNoticeCount` | `DWORD` | Count of notice messages sent to this player (`smPacket.h:1128`) |
 | `srPlayBuff[5][4096]` | `char[][]` | 5-slot ring buffer for outgoing play-data (size `TRANS_BUFF_SIZE=4096`, slots = `srPLAYBUFF_MAX+1=5`) (`smPacket.h:1130`) |
@@ -256,9 +250,8 @@ Selected fields:
 | `szClanServerIP[CLAN_SERVER_MAX][20]` / `ClanServerPort[3]` | strings/int | Clan server connection addresses (up to 3) |
 | `AreaServer` | `TRANS_SEVER_MAP` | Embedded area-server field→IP map (up to 64 entries) (`smPacket.h:2592`) |
 | `ForeverBlockMode` | `int` | Makes block (ban) permanent rather than temporary |
-| `ClientFuncCheckMode` | `int` | Enables client function-address checking |
+| `ClientFuncCheckMode` | `int` | Parsed from `*CLIENT_CHECK_FUNC`; no effect (the function-checksum protocol is removed) |
 | `CheckPlayField` | `int` | Validates client position matches a known field |
-| `CrazyPacketMode` | `int` | Extra flood-control mode |
 | `GameGuard_Auth` | `int` | Enables nProtect GameGuard mutual authentication |
 | `TT_DataServer_*` / `TT_DATA_SERVER_INFO[16]` | `int` / struct | TournamentTracker (TT) DataServer connection list |
 | `szBackupPath[80]` | `char[]` | Path for character backup files |
@@ -552,14 +545,9 @@ Every player in the Babel field receives an inline `smTRANS_COMMAND` in the next
 
 ## Anti-Cheat and Security (HackTrap)
 
-### Client Executable Verification (`ClientFuncPos`)
+### Client Executable Verification (removed)
 
-`src/server/ClientFuncPos.cpp` maintains a table of `CLIENT_FUNC_POS_MAX=8` versions of `TRANS_CLIENT_FUNPOS`:
-- A `FuncBox/` directory on the server stores `.dat` files (one per client version).
-- At login the server sends a random function address to the client via `rsSendFuncMemToClient()`.
-- Client returns the memory checksum; server validates with `rsCompClientFuncMem()` / `rsCompClientFuncMem2()`.
-- Failure increments `FuncChkFailCount1/2` and sets bits in `dwFuncChkErrorFlag`.
-- Players with non-zero `dwFuncChkErrorFlag` are disconnected at the next `smTRANSCODE_RECORDDATA` packet (`OnSever.cpp:21715–21723`).
+There is no client function-checksum challenge; `RecvMessage` ignores `smTRANSCODE_CLIENT_FUNCPOS`, `smTRANSCODE_FUNCTON_RESULT` and `smTRANSCODE_FUNCTION_MEM2`. Only the error flag remains: a received `smTRANSCODE_FUNCERROR` sets `dwFuncChkErrorFlag`, and a flagged player is logged (reason 1130) and disconnected at the next `smTRANSCODE_RECORDDATA` packet. See [anticheat-and-security.md §5](../systems/anticheat-and-security.md).
 
 ### HackTrap Field-NPC Validation (`HackTrap.h`)
 
@@ -574,11 +562,10 @@ Every player in the Babel field receives an inline `smTRANS_COMMAND` in the next
 
 ### Damage Packet Encryption (`svr_Damage.h` / `Svr_Damge.cpp`)
 
-Attack damage packets are XOR-encrypted with a per-session key pair (`dwDamagePacketKey[2]` for receive, `dwDamagePacketKey2[2]` for send).  Functions:
-- `rsSetDamagePacketKey()` (`Svr_Damge.cpp:5582`) — generates and distributes the key.
-- `rsDecodeDamagePacket()` (`Svr_Damge.cpp:5767`) — decodes an incoming encrypted packet.
-- `rsEncodeDamagePacket()` (`Svr_Damge.cpp:5794`) — encodes an outgoing packet.
+Attack damage packets are XOR-obfuscated by the client's static `dm_EncodePacket()`, keyed on its object serial; there is no per-session damage key.  Functions:
+- `dm_DecodePacket(lpPlayInfo->dwObjectSerial, ...)` — decodes an incoming attack/skill packet.
 - `dm_GetDamgeChkSum()` / `dm_GetRangeDamgeChkSum()` — checksums for tamper detection.
+- `dm_GetDamgeChkSum_S2V()` — checksum placed in `dwDamageChkSum` of outgoing `smTRANSCODE_ATTACKDATA` packets (sent without re-encoding).
 - `rsRecordDamageError()` (`Svr_Damge.cpp:5849`) — logs bad packets to the hack log file.
 
 ### Log Files

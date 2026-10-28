@@ -550,7 +550,6 @@ PTClassic-master/
 │   │   ├── gameSQL.cpp/h     ODBC database layer
 │   │   ├── DllServer.cpp/h   Billing/logging DLL interface; nSprite block at line 2601 is commented out
 │   │   ├── PartySever.cpp    Party management (server side)
-│   │   ├── ClientFuncPos.cpp Client position validation
 │   │   ├── Svr_Damge.cpp     Server-side damage calculation
 │   │   ├── svrEventSpawn.cpp Event spawn system
 │   │   ├── openlive.cpp/h    Real-time event broadcasting
@@ -747,9 +746,9 @@ All paths relative to solution root.
 **src/sinbaram/SkillFunction/** (2 files):
 `Morayion.cpp`, `Tempskron.cpp`
 
-**src/Server/** (8 files):
-`ClientFuncPos.cpp`, `DllServer.cpp`, `gameSQL.cpp`, `OnSever.cpp`,
-`openlive.cpp`, `PartySever.cpp`, `svrEventSpawn.cpp`, `Svr_Damge.cpp`
+**src/Server/** (7 files):
+`DllServer.cpp`, `gameSQL.cpp`, `OnSever.cpp`, `openlive.cpp`,
+`PartySever.cpp`, `svrEventSpawn.cpp`, `Svr_Damge.cpp`
 
 **src/smLib3d/** (13 files):
 `FilterEffect.cpp`, `smDsx.cpp`, `smgeosub.cpp`, `smJpeg.cpp`, `smMap3d.cpp`,
@@ -801,7 +800,6 @@ All paths relative to solution root.
 #define _DEBUG_SOCKET             // (derived from _WINMODE_DEBUG)
 #define USE_NEW_SQLFUNCTIONS      // New SQL function set
 #define USE_NEW_FEATURES          // New feature set
-//#define _USE_DYNAMIC_ENCODE     // Dynamic packet encoding (disabled)
 //#define _SERVER_MODE_OLD        // Old server mode (disabled)
 ```
 

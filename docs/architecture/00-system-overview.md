@@ -549,7 +549,7 @@ SQL is used only for login audit, billing, and clan records — not for characte
 
 See dedicated doc: `docs/systems/anticheat-and-security.md`.
 
-Briefly: the client links against optional `nProtect GameGuard` (`_npGAME_GUARD`), `XTrap D5` (`_XTRAP_GUARD_4_CLIENT`), and `XignCode` (`_XIGNCODE_CLIENT`). These are guarded by `#ifdef` throughout `src/app/WinMain.cpp`. The server performs server-side crack detection via `cracker.cpp` (removed) (`TRANS_FIND_CRACKER`) and function-position checks via `src/server/ClientFuncPos.cpp`.
+Briefly: the client links against optional `nProtect GameGuard` (`_npGAME_GUARD`), `XTrap D5` (`_XTRAP_GUARD_4_CLIENT`), and `XignCode` (`_XIGNCODE_CLIENT`). These are guarded by `#ifdef` throughout `src/app/WinMain.cpp`. The server performs server-side crack detection via `cracker.cpp` (removed) (`TRANS_FIND_CRACKER`); combat integrity comes from server-side validation of attack packets (`src/Server/Svr_Damge.cpp`).
 
 ---
 

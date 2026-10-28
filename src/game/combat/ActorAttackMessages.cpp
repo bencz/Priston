@@ -605,16 +605,7 @@ int smCHAR::SendTransAttack( smCHAR *lpChar , smWINSOCK *lpsmsock , int AttackCo
 		pow = TransAttackData.Power;
 
 		if ( lpsmsock ) {
-			if ( rsServerConfig.CrazyPacketMode && lpPlayInfo && lpPlayInfo->dwDecPacketCode &&
-				lpPlayInfo->dwDecPacketTime2<dwPlayServTime ) {					//크레이지 패킷 모드
-
-				//S2C 공격 첵크섬 ( 크레이지 패킷 )
-				TransAttackData.code = smTRANSCODE_ATTACKDATA2;
-				TransAttackData.dwDamageChkSum = dm_GetDamgeChkSum_S2V( &TransAttackData );
-				rsEncodeDamagePacket( lpPlayInfo , &TransAttackData );
-			}
-			else
-				TransAttackData.dwDamageChkSum = dm_GetDamgeChkSum_S2V( &TransAttackData );
+			TransAttackData.dwDamageChkSum = dm_GetDamgeChkSum_S2V( &TransAttackData );
 		}
 
 		if ( lpsmSendSock->Send2( (char *)&TransAttackData , TransAttackData.size , TRUE ) ) {

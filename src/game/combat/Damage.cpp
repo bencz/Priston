@@ -89,8 +89,6 @@ struct TRANS_ATTACKDATA2 {
 //int dm_SendRangeDamage( int x, int y, int z, smCHAR *lpMainTraget ,int PowParam1, int PowParam2, int AttackState , int Registance ,  DWORD dwSkillCode )
 //int dm_QuickSendTransAttack( smCHAR *lpChar , int power , int AttackState , int Resistance )
 
-LPFN_EncodeDamagePacket	fnEncodeDamagePacket = 0;
-LPFN_DecodeDamagePacket	fnDecodeDamagePacket = 0;
 
 
 TRANS_SKIL_ATTACKDATA2	*lpTransSkill_AttackData = 0;
@@ -368,21 +366,6 @@ int dm_SendTransDamage( smCHAR *lpChar , int PowParam1, int PowParam2, int Attac
 
 	Utils_Log(LOG_DEBUG, "SEND ATTACK DATA");
 
-	#ifdef _USE_DYNAMIC_ENCODE
-		if ( lpsmSendSock && fnEncodeDamagePacket && fnDecodeDamagePacket )
-		{
-			dmg = GetRandomPos( TransAttackData.Power[0] , TransAttackData.Power[1] );
-
-			fnEncodeDamagePacket( &TransAttackData );			//암호화
-
-			result = lpsmSendSock->Send2( (char *)&TransAttackData , TransAttackData.size , TRUE );
-			if ( result )
-			{
-				dm_OpenFireAttack( lpChar , dwSkillCode );		//처음 공격하는 몬스터 에너지바 출력
-				return dmg;
-			}
-		}
-	#else
 		Utils_Log(LOG_DEBUG, "SEND ATTACK DATA - static encode");
 		if ( lpsmSendSock )
 		{
@@ -397,7 +380,6 @@ int dm_SendTransDamage( smCHAR *lpChar , int PowParam1, int PowParam2, int Attac
 				return dmg;
 			}
 		}
-	#endif
 
 	return NULL;
 }
@@ -434,20 +416,6 @@ int dm_SendTransRangeDamage()
 
 	lpsmSendSock = GetAreaServerSock();		//보낼 서버구하기
 
-#ifdef _USE_DYNAMIC_ENCODE
-	if ( lpsmSendSock && lpTransSkill_AttackData->TargetCount>0 && fnEncodeDamagePacket && fnDecodeDamagePacket )
-	{
-		//보낸 공격력 기록
-		//Record_SendDamage( lpsmSendSock , lpTransSkill_AttackData->TargetCount );
-
-		fnEncodeDamagePacket( lpTransSkill_AttackData );			//암호화
-
-		result = lpsmSendSock->Send2( (char *)lpTransSkill_AttackData , lpTransSkill_AttackData->size , TRUE );
-
-		//처음 공격하는 몬스터 에너지바 출력 ( 범위 )
-		dm_OpenFireAttackRange(lpTransSkill_AttackData->SkillCode);
-	}
-#else
 	if (lpsmSendSock && lpTransSkill_AttackData->TargetCount > 0)
 	{
 		//보낸 공격력 기록
@@ -460,7 +428,6 @@ int dm_SendTransRangeDamage()
 		//처음 공격하는 몬스터 에너지바 출력 ( 범위 )
 		dm_OpenFireAttackRange(lpTransSkill_AttackData->SkillCode);
 	}
-#endif
 
 	ZeroMemory( lpTransSkill_AttackData , sizeof(TRANS_SKIL_ATTACKDATA2) );
 	delete	lpTransSkill_AttackData;
@@ -886,57 +853,11 @@ int dm_SendRangeDamage( int x, int y, int z, smCHAR *lpMainTraget ,int PowParam1
 WORD	wLimitDamage[8] = { 0,0,0,0, 0,0,0,0 };
 //							0 1 2 3  4 5
 
-//데미지 암호화 모듈 수신
-int RecvDamagePacketModule( TRANS_FUNC_MEMORY *lpTransFuncModule )
+// The damage limit is reported again (CheckMaxDamage) after a character loads.
+void ResetMaxDamage()
 {
-	BYTE *lpBuff;
-
-	lpBuff = new BYTE[lpTransFuncModule->size];
-	memcpy( lpBuff , lpTransFuncModule->szData , lpTransFuncModule->Param[0] );
-
-	fnEncodeDamagePacket = (LPFN_EncodeDamagePacket)lpBuff;
-
-//	if ( (wLimitDamage[3]^wLimitDamage[5])==0 )
-//		SendMaxDamageToServer( 0,0,0 );
-
 	ZeroMemory( wLimitDamage , sizeof(WORD)*8 );
-
-	return TRUE;
 }
-
-//데미지 암호화 모듈 수신
-int RecvDamagePacketModule2( TRANS_FUNC_MEMORY *lpTransFuncModule )
-{
-	BYTE *lpBuff;
-
-	if ( !fnDecodeDamagePacket )
-		lpBuff = new BYTE[lpTransFuncModule->size];
-	else
-		lpBuff = (BYTE *)fnDecodeDamagePacket;
-
-	memcpy( lpBuff , lpTransFuncModule->szData , lpTransFuncModule->Param[0] );
-	fnDecodeDamagePacket = (LPFN_DecodeDamagePacket)lpBuff;
-
-	return TRUE;
-}
-
-//패킷 동적 암호화 모듈 수신
-int RecvDynPacketModule( TRANS_FUNC_MEMORY *lpTransFuncModule )
-{
-	char *lpBuff;
-
-	if ( !fnEncodePacket )
-		lpBuff = new char[lpTransFuncModule->size];
-	else
-		lpBuff = (char *)fnEncodePacket;
-
-	memcpy( lpBuff , lpTransFuncModule->szData , lpTransFuncModule->Param[0] );
-	fnEncodePacket = (LPFN_EncodePacket)(lpBuff+lpTransFuncModule->Param[1]);
-	fnDecodePacket = (LPFN_DecodePacket)(lpBuff+lpTransFuncModule->Param[2]);
-
-	return TRUE;
-}
-
 
 int CheckMaxDamage()
 {
@@ -1008,26 +929,6 @@ int	SendMaxDamageToServer( WORD MinDamage , WORD MaxDamage , WORD Critical )
 		smTransCommand.EParam = Critical;
 		smTransCommand.WParam = dm_GetCommandChkSum( &smTransCommand , lpCurPlayer->dwObjectSerial );
 
-#ifdef _USE_DYNAMIC_ENCODE
-		if ( fnEncodeDamagePacket )
-		{
-			fnEncodeDamagePacket( &smTransCommand );			//암호화
-
-			if ( smWsockServer ) 
-				smWsockServer->Send2( (char *)&smTransCommand , smTransCommand.size , TRUE );
-			if ( smWsockUserServer && smWsockServer!=smWsockUserServer ) 
-				smWsockUserServer->Send2( (char *)&smTransCommand , smTransCommand.size , TRUE );
-			if ( smWsockExtendServer && smWsockServer!=smWsockExtendServer ) 
-				smWsockExtendServer->Send2( (char *)&smTransCommand , smTransCommand.size , TRUE );
-
-			if ( lpWSockServer_Area[0] )
-				lpWSockServer_Area[0]->Send2( (char *)&smTransCommand , smTransCommand.size , TRUE );
-			if ( lpWSockServer_Area[1] && lpWSockServer_Area[0]!=lpWSockServer_Area[1] )
-				lpWSockServer_Area[1]->Send2( (char *)&smTransCommand , smTransCommand.size , TRUE );
-
-			wLimitDamage[3] = wDamage[3]+1;
-		}
-#else
 		dm_EncodePacket(&smTransCommand);			//암호화
 
 		if (smWsockServer)
@@ -1043,7 +944,6 @@ int	SendMaxDamageToServer( WORD MinDamage , WORD MaxDamage , WORD Critical )
 			lpWSockServer_Area[1]->Send2((char *)&smTransCommand, smTransCommand.size, TRUE);
 
 		wLimitDamage[3] = wDamage[3] + 1;
-#endif
 		wLimitDamage[0] = MinDamage;
 		wLimitDamage[1] = MaxDamage;
 		wLimitDamage[2] = Critical;
@@ -1160,18 +1060,9 @@ int UnlockSpeedProtect( smCHAR *lpChar )
 		smTransCommand.EParam = dm_GetCommandChkSum( &smTransCommand , lpCurPlayer->dwObjectSerial );
 		smTransCommand.size = sizeof(smTRANS_COMMAND);
 
-		#ifdef _USE_DYNAMIC_ENCODE
-			if ( fnEncodeDamagePacket ) 
-			{
-				fnEncodeDamagePacket( &smTransCommand );			//암호화
-				if ( smWsockDataServer )
-					smWsockDataServer->Send2( (char *)&smTransCommand , smTransCommand.size , TRUE );
-			}
-		#else
 			dm_EncodePacket(&smTransCommand);			//암호화
 			if (smWsockDataServer)
 				smWsockDataServer->Send2((char *)&smTransCommand, smTransCommand.size, TRUE);
-		#endif
 	}
 
 	return TRUE;
@@ -1290,22 +1181,4 @@ int	dm_DecodePacket2( DWORD dwKey1, DWORD dwKey2 , void *lpPacket )
 }
 */
 
-//0x1f - ffaa3840
-//0x13 - 11223344
-/*
-struct	TRANS_FUNC_MEMORY	{
-	int		size,code;
-	int		Param[8];
-	char	szData[6000];
-};
-	fnChkMem = (LPFN_CheckMem)((void *)TransFuncMem->szData);
-
-	smTransCommand.size = 0;
-
-	fnChkMem( TransFuncMem , &smTransCommand );
-
-typedef DWORD (*LPFN_CheckMem)( TRANS_FUNC_MEMORY *TransFuncMem , smTRANS_COMMAND	*lpTransCommand );
-LPFN_CheckMem	fnChkMem2;
-
-*/
 

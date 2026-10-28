@@ -21,8 +21,7 @@ mechanisms. They split into two broad groups:
    XTrap (D5), and the npkcrypt keyboard-encryption driver.
 2. **In-house checks compiled directly into game.exe / ServerRelease.exe**:
    crack-window scanning (`cracker.cpp`), loaded-module / DLL checksums
-   (`checkdll.cpp`, `cracker.cpp`), a server-driven **client code-integrity
-   checksum protocol** (`Server/ClientFuncPos.cpp` + `netplay.cpp`), the
+   (`checkdll.cpp`, `cracker.cpp`), the
    `HackTrap` field-NPC validation (`Server/HackTrap.h`), packet-flood and
    speed/damage anomaly detection in the server, the profanity / bad-ID filter
    (`CurseFilter.cpp`), a Win32 crash mini-dump writer (`mini_dump.cpp`), and a
@@ -37,11 +36,10 @@ kick the client.
 > `_npGAME_GUARD`, `_npGAME_GUARD_AUTH`, `_XIGNCODE_CLIENT/_SERVER`,
 > `_XTRAP_GUARD_4_CLIENT/_SERVER` (derived from `_XTRAP_GUARD_4_` in smPacket.h),
 > `_nSPRITE` and `_CHECK_MESH` defines are **off** in the normal build, so most
-> third-party hooks compile out. The self-checksum core in `Check_CodeSafe` has
-> been deliberately **neutered** (see `DRZ_EDIT` comments, `playsub.cpp:279`) by
-> hardcoding the result, so the code-integrity comparison still runs but compares
-> against a constant. The **live** integrity check in this fork is therefore the
-> server-driven function-checksum protocol (§5), not the local self-checksum.
+> third-party hooks compile out. There is no client code-integrity check: the
+> local self-checksum (`Check_CodeSafe`) and the server-driven function-checksum
+> protocol are gone (§5). Integrity comes from server-side validation of what the
+> client reports (§7).
 
 ### Verification status of this document
 
@@ -62,16 +60,14 @@ revision. Source files under `bin/`, `src/`, and `src/Server/` are **EUC-KR**
 | `src/game/social/chat/CurseFilter.cpp` / `.h` | Profanity filter for chat (`IsCurse`/`ConvertString`) and bad-ID filter for Taiwan (`IsCurseID`/`BadTaiwanID`). Loads XOR-obfuscated word lists `*.cht`. |
 | `src/platform/windows/diagnostics/mini_dump.cpp` / `.h` | `SetUnhandledExceptionFilter` crash handler that writes a `.dmp` via `DBGHELP.DLL!MiniDumpWriteDump`, then `TerminateProcess`. Server-only build (`_W_SERVER`). |
 | `src/server/HackTrap.h` | `rsHackTrap_FieldNPC[]` table: per field index, the bitmask of NPC functions that are legitimately available there. |
-| `src/server/ClientFuncPos.cpp` / `.h` | Server side of the **client function-checksum integrity protocol**: stores per-client-version expected checksums, ships an x86 checksum shellcode to the client, and compares results. |
 | `src/platform/security/npkcrypt.h` | Import declarations for nProtect's npkcrypt **keyboard-encryption / anti-keylogger driver** (`NPKOpenDriver`, `NPKSetKbdLock`, ...). Header only; no consumer in `src/` (see §12). |
 | `nprotect/PT_KeyCrypt.cpp` / `.h` | `CKeyCrypt` RAII wrapper around the npkcrypt driver (`OnLoadKeyCrypt`, `OnExitKeyCrypt`, `OnRegisterwindow`). No consumer in `src/` (see §12). |
 | `nprotect/npfgmsdk.h` | `EnterProtect` / `ReleaseProtect` / `nPFindSICE` function-pointer typedefs for `npfgmNT.dll` / `npfgm9x.dll`. Used by the legacy `nP` class (§2 non-GameGuard path). |
 | `nprotect/rc4.cpp` / `.h` | Standalone RC4 implementation (`RC4_set_key`, `RC4`). Included in the nprotect SDK sample but **not linked or called** from `src/`. |
-| `src/network/dispatch/netplay.cpp` | Client side: crack scanning hooks, GameGuard auth reply, function-checksum reply, XignCode probe, `SendHackTrapToServer`, `WinFocusCrack` poll. |
+| `src/network/dispatch/netplay.cpp` | Client side: crack scanning hooks, GameGuard auth reply, XignCode probe, `SendHackTrapToServer`, `WinFocusCrack` poll. |
 | `src/server/OnSever.cpp` | Server side: all security packet handlers, GameGuard CSAuth challenge issuance, HackTrap validation, packet-flood / damage-anomaly detection, `RecordHackLogFile`, XignCode verify. |
 | `src/app/WinMain.cpp` | Boot-time init: `Mini_Dump` instance, XTrap launcher/start, XignCode `ZCWAVE_SysEnter`, curse-list loading, `Check_nProtect`, `CheckCrackProcess`. |
 | `src/app/playmain.cpp` | Main-loop periodic calls (`CheckDLL_Module`, `Ptect_GetAttackCount`). |
-| `src/game/world/playsub.cpp` | `Check_CodeSafe` / `Check_CodeSafe2` self-checksum (neutered in this fork). |
 | `src/game/world/playsub.h` | `sinNPC_*` flag definitions (`sinNPC_SHOP`, `sinNPC_MIX`, etc.) used by HackTrap. |
 | `src/network/protocol/smPacket.h` | Packet structs + transcodes: `npGAME_GUARD_AUTH_INFO`, `XIGNCODE_PACKET`, `TRANS_FIND_CRACKER`, `rsPLAYINFO` security fields, `CCSAuth csa`. |
 | `bin/Client/image/Curse.cht`, `thaicurse.cht`, etc. | XOR-obfuscated profanity/bad-ID word lists loaded by `CurseFilter`. |
@@ -314,136 +310,30 @@ Server side (`_XTRAP_GUARD_4_SERVER`): `rsPLAYINFO.XTrapCS_Session_Buf`
 
 ---
 
-## 5. Client code-integrity checksum protocol (in-house, ACTIVE)
+## 5. Client code-integrity checksums (removed)
 
-This is the most elaborate in-house mechanism and runs over the normal game
-socket. The **server makes the client compute a checksum of selected code
-functions and verifies it against a per-version baseline.**
+There is no client code-integrity check. The server-driven function-checksum
+challenge (`smTRANSCODE_CLIENT_FUNCPOS` baseline registration,
+`smTRANSCODE_FUNCTION_MEM` / `smTRANSCODE_FUNCTION_MEM2` challenges carrying an
+x86 checksum routine, `smTRANSCODE_FUNCTON_RESULT` replies) is gone: the client
+never sends or executes it (only a commented-out fragment remains in
+`netplay.cpp`), and the server's `RecvMessage` accepts
+`smTRANSCODE_CLIENT_FUNCPOS`, `smTRANSCODE_FUNCTON_RESULT` and
+`smTRANSCODE_FUNCTION_MEM2` as no-ops. The opcode defines remain in
+`smPacket.h`. The local self-checksum `Check_CodeSafe` / `Check_CodeSafe2` no
+longer exists; only commented-out calls remain in `playmain.cpp`.
 
-### Baseline registration (client → server, once per version)
-`SendClientFuncPos()` (`netplay.cpp:9923`) builds a `TRANS_CLIENT_FUNPOS`
-(`smTRANSCODE_CLIENT_FUNCPOS`, set at `netplay.cpp:9932`) from the static table
-`dwFuncList[][2]` (`netplay.cpp:9905-9917`). Each entry is
-`{ (DWORD)func<<1 , length }` for a sensitive function:
+Executing code received from the network is a remote-code-execution risk, the
+32-bit x86 routines cannot run in the 64-bit client, and their keys came from
+formulas the client binary already contains, so integrity comes from
+server-side validation instead (§7).
 
-| Index | Function | Length | Notes |
-|-------|----------|--------|-------|
-| 0 | `funcCheckMemSum` | 512 | the checksum routine itself |
-| 1 | `Check_PlaySubReleaseFunc` | 512 | |
-| 2 | `PlayPat3D` | 2048 | |
-| 3 | `Check_CodeSafe` | 1024 | |
-| 4 | `AddExp` | 512 | EXP grant |
-| 5 | `sinSetLife` | 512 | HP set |
-| 6 | `NetWorkPlay` | 2800 | |
-| 7 | `E_Shield_BlockRate` | `(Meteo_UseMana-E_Shield_BlockRate)+10` | a skill-table range |
-| 8 | `Code_VRamBuffOpen` | 3600 | |
-
-> **GOTCHA:** addresses are stored **shifted left by 1** (`<<1`) as light
-> obfuscation; the client `>>1` shifts them back before use
-> (`netplay.cpp:9937-9939, 9948`), and the server stores them already
-> right-shifted. `dwFUNC_VALUE_MAX` bounds the loop (`netplay.cpp:9946`).
-
-`funcCheckMemSum(funcPtr,count)` (`netplay.cpp:9868`) folds
-`mem[cnt]*xcnt` where `xcnt` is a running accumulator (`xcnt += cnt`):
-
-```c
-dwSum = 0; xcnt = 1;
-for( cnt=0; cnt<count; cnt++ ) {        // netplay.cpp:9881
-    xcnt += cnt;
-    dwSum += lpGetPrtectPoint[cnt]*xcnt;
-}
-```
-
-Server: `rsRecvClientFuncPos()` (`ClientFuncPos.cpp:63`) persists the table to
-`FuncBox\<version>.dat` and registers it via `rsAddClientFuncPos`
-(`ClientFuncPos.cpp:84`) into `ClientFuncPos[8]` (`CLIENT_FUNC_POS_MAX=8`,
-`ClientFuncPos.cpp:39`, keyed by `ClientVersion`).
-`rsResetClientFuncPos()` (`ClientFuncPos.cpp:128`) reloads `FuncBox\*.dat` on
-boot, **keeping only** versions `>= rsServerConfig.LimitVersion`
-(`ClientFuncPos.cpp:153`). Handled (recv) at `OnSever.cpp:24909` (dispatched by
-`smTRANSCODE_CLIENT_FUNCPOS`); called at boot from `OnSever.cpp:1447` /
-`:11155`.
-
-### Live challenge (server → client → server)
-The server periodically picks a function and asks the client to recompute it.
-`rsCheckClientFuncMem()` (`ClientFuncPos.cpp:295`) alternates on
-`(ClientFunChk1_Count & 1)`:
-- even → `rsSendFuncMemToClient2()` (`ClientFuncPos.cpp:250`): uses the **last**
-  function in the table, sends with size = `300 + rand()%80` and code
-  `smTRANSCODE_FUNCTION_MEM2`.
-- odd → `rsSendFuncMemToClient()` (`ClientFuncPos.cpp:213`): uses a **random**
-  function, sends with size = `300` and code `smTRANSCODE_FUNCTION_MEM`.
-
-Both ship a `TRANS_FUNC_MEMORY` packet whose `szData` contains
-**`BCode_funcCheckMemSum[]`** — a ~200-byte block of raw x86 machine code
-(`ClientFuncPos.cpp:193-206`, only populated under `_W_SERVER`; on the client
-build it is `{0,0}`, `ClientFuncPos.cpp:209`). `Param[0]=dwFunc`,
-`Param[1]=dwLen`.
-
-**Two client receive paths:**
-
-**Path 1 — `smTRANSCODE_FUNCTION_MEM`:** dispatched at `netplay.cpp:3563` →
-`RecvMemFuncData(...)` (`netplay.cpp:9966`). **Casts the received shellcode to a
-function pointer and executes it** (`netplay.cpp:9970-9974`):
-```c
-fnChkMem = (LPFN_CheckMem)((void *)TransFuncMem->szData);
-fnChkMem( TransFuncMem , &smTransCommand );   // runs server-supplied x86
-```
-The shellcode fills `smTransCommand.code = smTRANSCODE_FUNCTON_RESULT`
-(misspelling preserved from source) and the client sends it back.
-
-**Path 2 — `smTRANSCODE_FUNCTION_MEM2`:** dispatched at `netplay.cpp:3391` →
-`RecvMemFuncData2(...)` (`netplay.cpp:999`). Also executes the shellcode via
-`fnChkMem2`, but then **overrides** `smTransCommand.code` to
-`smTRANSCODE_FUNCTION_MEM2` (`netplay.cpp:1011`) before sending. Also
-`ZeroMemory`s the incoming `TransFuncMem` buffer after execution (`netplay.cpp:1007`).
-
-> **SECURITY NOTE:** running attacker-controllable bytes as code is intentional
-> here (the bytes come from the trusted server), but security depends entirely on
-> the channel; see protocol-packets.md for `smTRANSCODE_ENCODE_PACKET` /
-> `DecodePacket` wrapping these.
-
-Server compares via `rsCompClientFuncMem(dwFunc,dwChkSum)`
-(`ClientFuncPos.cpp:319`) — path 1; or `rsCompClientFuncMem2(dwFuncCode)`
-(`ClientFuncPos.cpp:367`) — path 2, where `dwFuncCode` is low-16-bit packed
-`(func&0xFFFF)|(chk<<16)`. On mismatch both call
-`rsSendGameServer_FuncError(lpPlayInfo,1,0)` (`ClientFuncPos.cpp:167` →
-`smTRANSCODE_FUNCERROR`) and set `dwFuncChkErrorFlag`. **Admin sessions**
-(`AdminMode`) are exempt (`ClientFuncPos.cpp:338, 352, 402, 410`).
-Success/fail counters (`FuncChkSucessCount1/2`, `FuncChkFailCount1/2`) are
-tracked in `rsPLAYINFO`.
-
-### Local self-checksum `Check_CodeSafe` (NEUTERED)
-`Check_CodeSafe(dwStartFunc)` (`playsub.cpp:185`) originally walked the function
-prologue jump table (`JmpCode`) and summed the code segment. In this fork the
-walk is commented out and the result is **hardcoded** (`dwCode = 1697348954;`,
-`playsub.cpp:279`, marked `//DRZ_EDIT (manuelly set dwCode for prevent crashing)`).
-It still time-mixes the value (`FnCode = dwCode ^ ((dwFuncChkTime<<16)|(dwFuncChkTime&0xFFFF))`,
-`playsub.cpp:282`) and stores it to VRAM via `Code_VramSave` (`playsub.cpp:288`)
-for later comparison. `Check_CodeSafe2()` (`playsub.cpp:297`) continues the
-incremental sum; its callers in `playmain.cpp:2738, 3147` are **commented out**
-with `//DRZ_EDIT`.
-`Check_CodeSafe` is called at `Winmain.cpp:3031` (`(DWORD)GameInit`) and
-`Winmain.cpp:3091` (`(DWORD)CloseD3d`).
-
-`rsPLAYINFO` integrity fields (`smPacket.h`):
-
-| Field | Line | Meaning |
-|-------|------|---------|
-| `dwClientFuncChk_1` | `1297` | pending challenge #1 function addr |
-| `dwClientFuncChk_2` | `1298` | pending challenge #2 function addr |
-| `FuncChkFailCount1` | `1299` | failed checksum count (path 1) |
-| `FuncChkFailCount2` | `1300` | failed checksum count (path 2) |
-| `FuncChkSucessCount1` | `1301` | success count (path 1) |
-| `FuncChkSucessCount2` | `1302` | success count (path 2) |
-| `dwFuncChkErrorFlag` | `1303` | nonzero → mismatch detected |
-| `ClientFunChk1_Count` | `1304` | challenge counter (parity selects path) |
-| `RecordWarningCount` | `1309` | persisted warning count |
-| `dwClentModulChkSum` | `1314` | client module-list checksum (unused in this fork) |
-| `ClentModuleCount` | `1315` | client module count (unused in this fork) |
-| `dwDamagePacketKey[2]` | `1317` | damage-packet key (receive) |
-| `dwDamagePacketKey2[2]` | `1318` | damage-packet key (send) |
-| `WarningCount` | `1249` | general warning gate |
+What remains is the error flag: a received `smTRANSCODE_FUNCERROR` sets
+`rsPLAYINFO.dwFuncChkErrorFlag`; a flagged player's `smTRANSCODE_RECORDDATA`
+save is logged with reason 1130 and dropped, and the player is disconnected.
+The other function-check fields in `rsPLAYINFO` (`dwClientFuncChk_1/2`,
+`FuncChkFailCount1/2`, `FuncChkSucessCount1/2`, `ClientFunChk1/2_Count`,
+`dwClientFunChk_NextTime`) are only initialised, never checked.
 
 ---
 
@@ -744,11 +634,11 @@ throughout `OnSever.cpp` for item/trade/skill validation; see grep hits at
 | `smTRANSCODE_XIGNCODE_START` | `0x48470500` | C→S | `smPacket.h:1017` |
 | `smTRANSCODE_XTRAP_PACKET` | `0x48470300` | both | `smPacket.h:1032/1078` |
 | `smTRANSCODE_FUNCERROR` | `0x48478200` | S→Game | `smPacket.h:182` |
-| `smTRANSCODE_FUNCTION_MEM2` | `0x48478300` | S→C and C→S reply | `smPacket.h:185` |
-| `smTRANSCODE_CLIENT_FUNCPOS` | `0x50320400` | C→S | `smPacket.h:342` |
-| `smTRANSCODE_GETCLIENT_FUNCPOS` | `0x50320410` | — | `smPacket.h:344` |
-| `smTRANSCODE_FUNCTION_MEM` | `0x50320420` | S→C | `smPacket.h:347` |
-| `smTRANSCODE_FUNCTON_RESULT` | `0x50320430` | C→S (path 1 reply) | `smPacket.h:349` |
+| `smTRANSCODE_FUNCTION_MEM2` | `0x48478300` | unused (server ignores it, §5) | `smPacket.h:181` |
+| `smTRANSCODE_CLIENT_FUNCPOS` | `0x50320400` | unused (server ignores it, §5) | `smPacket.h:338` |
+| `smTRANSCODE_GETCLIENT_FUNCPOS` | `0x50320410` | unused | `smPacket.h:340` |
+| `smTRANSCODE_FUNCTION_MEM` | `0x50320420` | unused (§5) | `smPacket.h:343` |
+| `smTRANSCODE_FUNCTON_RESULT` | `0x50320430` | unused (server ignores it, §5) | `smPacket.h:345` |
 | `smTRANSCODE_NSPRITE` | `0x50320600` | C→S | `smPacket.h:355` |
 | `smTRANSCODE_GAMEGUARD_AUTH` | `0x50320710` | both | `smPacket.h:358` |
 | `smTRANSCODE_HACKTRAP` | `0x50320A90` | C→S | `smPacket.h:390` |
@@ -775,7 +665,7 @@ dispatch in the server's `rsRecvData` / the client's packet loop.
 | `_XIGNCODE_CLIENT` / `_SERVER` | XignCode zwave probe/verify. | `Winmain.cpp:72`, `OnSever.cpp:25846`, `:36265` |
 | `_nSPRITE` | Periodic `smTRANSCODE_NSPRITE` version ping. | `cracker.cpp:705, 819` |
 | `_CHECK_MESH` | Item-mesh code check (reason 8910). | `OnSever.cpp:35554` |
-| `_W_SERVER` | `Mini_Dump CMiniDump` instance; `BCode_funcCheckMemSum` populated. | `Winmain.cpp:346`, `ClientFuncPos.cpp:191` |
+| `_W_SERVER` | `Mini_Dump CMiniDump` instance. | `Winmain.cpp:346` |
 | `_LANGUAGE_*` | Selects GameGuard product string, curse-list file + magic checksum, `LangMode`. | `cracker.cpp:579+`, `Winmain.cpp:709+` |
 
 ---
@@ -832,9 +722,6 @@ dispatch in the server's `rsRecvData` / the client's packet loop.
 - `checkdll.cpp` `GetProcessModule()` / `arrange()` are dormant — defined but
   never called (§11, CONFIRMED). The intended `dwClentModulChkSum` consumer is
   absent.
-- `Check_CodeSafe` is hardcoded in this fork (`DRZ_EDIT`, `playsub.cpp:279`), so
-  the local self-checksum no longer reflects real code; the server-side
-  function-checksum protocol (§5) remains the live integrity check.
 - The exact runtime polling cadence for `WinFocusCrack` at `netplay.cpp:6435-6446`
   is **confirmed**: gated by `(PlayCounter&0x1FF)==0` (every 512 frames) and
   `!smConfig.DebugMode`, and excluded for `_LANGUAGE_CHINESE`, `_LANGUAGE_VEITNAM`,

@@ -62,7 +62,6 @@
 
 #include "game/items/sinItem.h"
 
-#include "ClientFuncPos.h"
 
 #include "onserver.h"
 #include "data/FixedNpcFile.h"
@@ -8531,17 +8530,7 @@ int rsSendTransSkillAttack( smCHAR *lpChar , rsPLAYINFO *lpPlayInfo )
 		lpPlayInfo->Send_AttackCount++;
 		lpPlayInfo->Send_AttackDamage+=TransAttackData.Power;
 
-		if ( rsServerConfig.CrazyPacketMode && lpPlayInfo->dwDecPacketCode && 
-			lpPlayInfo->dwDecPacketTime2<dwPlayServTime ) {					//크레이지 패킷 모드
-
-			TransAttackData.code = smTRANSCODE_ATTACKDATA2;
-			TransAttackData.dwDamageChkSum = dm_GetDamgeChkSum_S2V( &TransAttackData );		//S2C 공격 첵크섬
-
-			if ( lpPlayInfo ) 
-				rsEncodeDamagePacket( lpPlayInfo , &TransAttackData );
-		}
-		else
-			TransAttackData.dwDamageChkSum = dm_GetDamgeChkSum_S2V( &TransAttackData );		//S2C 공격 첵크섬
+		TransAttackData.dwDamageChkSum = dm_GetDamgeChkSum_S2V( &TransAttackData );		//S2C 공격 첵크섬
 
 
 		return lpPlayInfo->lpsmSock->Send2( (char *)&TransAttackData , TransAttackData.size , TRUE );
@@ -11534,8 +11523,6 @@ int AddNewPlayInfo( smWINSOCK *lpsmSock )
 
 	rsPlayInfo[cnt].ClanTicketCode = 0;
 
-	rsPlayInfo[cnt].dwDecPacketCode = 0;
-	rsPlayInfo[cnt].dwDecPacketTime = 0;
 
 	ZeroMemory( rsPlayInfo[cnt].dwSendFrames , CONNECTMAX*sizeof(DWORD) );
 	ZeroMemory( rsPlayInfo[cnt].InvenItemInfo , INVEN_ITEM_INFO_MAX*sizeof(sTHROW_ITEM_INFO) );
@@ -20841,20 +20828,15 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 
 	dwPacketCode = (IPData[1]&0xFFFF0000);
 
-pRetry:
 
-	if ( dwPacketCode==smTRANSCODE_ENCODE_PACKET || ( lpPlayInfo && dwPacketCode==lpPlayInfo->dwDecPacketCode ) ) {
+	if ( dwPacketCode==smTRANSCODE_ENCODE_PACKET ) {
 		//암호화 패킷
 		smTHREADSOCK smEncData;
 
 		memcpy( &smEncData , SockInfo , sizeof(smTHREADSOCK)-smSOCKBUFF_SIZE );
 
 
-		if ( dwPacketCode==smTRANSCODE_ENCODE_PACKET ) {
-			dwDataKey = DecodePacket( (BYTE *)SockInfo->Buff , (BYTE *)smEncData.Buff );
-		}
-		else
-			dwDataKey = DecodePacket2( (BYTE *)SockInfo->Buff , (BYTE *)smEncData.Buff , lpsmSock->bDecXor );
+		dwDataKey = DecodePacket( (BYTE *)SockInfo->Buff , (BYTE *)smEncData.Buff );
 
 		if ( !dwDataKey )
 			goto quit;
@@ -20883,10 +20865,6 @@ pRetry:
 		smEncData.BuffCnt = smEncData.RecvLen;
 	}
 	else {
-		if ( dwPacketCode>=smTRANSCODE_ENCODE_PACKET2 && !lpPlayInfo->dwDecPacketCode ) {
-			//암호 모듈인지 확인하여 적용
-			if ( rsCompareSafePacket( lpPlayInfo , dwPacketCode )==TRUE ) goto pRetry;
-		}
 		if ( IPData[1]==smTRANSCODE_ATTACKDATA ||
 			IPData[1]==smTRANSCODE_THROWITEM ||
 			IPData[1]==smTRANSCODE_TRADE_ITEMKEY ||
@@ -21277,8 +21255,6 @@ pRetry:
 		}
 
 
-		rsSetDamagePacketKey( lpPlayInfo );						//데미지 암호화 키설정
-		rsSendDamageFuncToClient2( lpPlayInfo );				//데미지 암호화 펑션을 통채로 클라이언트에 보낸다
 
 		if ( !lpPlayInfo->sLimitDamage[1] ) {		//기본 제한 데미지 설정
 			lpPlayInfo->sLimitDamage[0] = (lpPlayInfo->smCharInfo.Attack_Damage[0]*120)/100;
@@ -21405,8 +21381,6 @@ pRetry:
 		rsIssueReconnectKey( lpPlayInfo );
 		lpPlayInfo->dwLastExpMoneyCheckTime = dwPlayServTime;	//경험치 돈 클라이언트라 비교시간
 
-		rsSetDamagePacketKey( lpPlayInfo );							//데미지 암호화 키설정
-		rsSendDamageFuncToClient2( lpPlayInfo );					//데미지 암호화 펑션을 통채로 클라이언트에 보낸다
 
 		if ( !lpPlayInfo->sLimitDamage[1] ) {		//기본 제한 데미지 설정
 			lpPlayInfo->sLimitDamage[0] = (lpPlayInfo->smCharInfo.Attack_Damage[0]*120)/100;
@@ -22161,7 +22135,6 @@ pRetry:
 				lpPlayInfo->spLevel_Start = 1;
 
 				//암호 모듈 시행
-				//rsProcessSafePacket( lpPlayInfo );
 /*
 				if ( !lpPlayInfo->AdminMode ) {
 					lpPlayInfo->smCharInfo.Level = 1;				//레벨 저장
@@ -22395,8 +22368,6 @@ pRetry:
 
 		Server_DebugCount = 1080;
 
-		//데미지 암호화 펑션을 통채로 클라이언트에 보낸다
-		rsSendDamageFuncToClient( lpPlayInfo );
 /*
 		if ( rsServerConfig.FreeLevel && (lpPlayInfo->Bl_Meter&BIMASK_FREE_USER)!=0 ) {
 			//무료 레벨 사용자
@@ -22500,8 +22471,6 @@ pRetry:
 			rsSendUserID_MainServer( lpPlayInfo );
 //#endif
 
-		//암호 모듈 시행
-		rsProcessSafePacket( lpPlayInfo );
 
 
 		Server_DebugCount = 0;
@@ -24785,11 +24754,7 @@ pRetry:
 			//스킬 사용 받음 ( 암호화 )
 			lpTransCommand = (smTRANS_COMMAND *)SockInfo->Buff;
 
-#ifdef _USE_DYNAMIC_ENCODE
-			rsDecodeDamagePacket(lpPlayInfo, lpTransCommand);						//Decryption
-#else
 			dm_DecodePacket(lpPlayInfo->dwObjectSerial, lpTransCommand);			//Decryption
-#endif
 
 			cnt = lpTransCommand->LParam;
 			lpTransCommand->LParam = lpPlayInfo->dwObjectSerial;
@@ -24900,11 +24865,7 @@ pRetry:
 			if ( !lpPlayInfo->dwObjectSerial ) 
 				break;
 
-#ifdef _USE_DYNAMIC_ENCODE
-			rsDecodeDamagePacket( lpPlayInfo , lpTransCommand );			//Decryption
-#else
 			dm_DecodePacket(lpPlayInfo->dwObjectSerial, lpTransCommand);
-#endif
 
 			cnt = lpTransCommand->WParam;
 			lpTransCommand->WParam = 0;
@@ -24943,11 +24904,7 @@ pRetry:
 			//클라이언트로 부터의 경고
 			lpTransCommand = (smTRANS_COMMAND *)SockInfo->Buff;
 
-#ifdef _USE_DYNAMIC_ENCODE
-			rsDecodeDamagePacket( lpPlayInfo , lpTransCommand );			//Decryption
-#else
 			dm_DecodePacket(lpPlayInfo->dwObjectSerial, lpTransCommand);			//Decryption
-#endif
 			cnt = lpTransCommand->EParam;
 			lpTransCommand->EParam = 0;
 			if ( cnt==dm_GetCommandChkSum(lpTransCommand,lpPlayInfo->dwObjectSerial)  ) {
@@ -25003,11 +24960,7 @@ pRetry:
 
 			lpTransCommand = (smTRANS_COMMAND *)SockInfo->Buff;
 
-#ifdef _USE_DYNAMIC_ENCODE
-			rsDecodeDamagePacket(lpPlayInfo, lpTransCommand);						//Decryption
-#else
 			dm_DecodePacket(lpPlayInfo->dwObjectSerial, lpTransCommand);			//Decryption
-#endif
 
 			cnt = lpTransCommand->EParam;
 			lpTransCommand->EParam = 0;

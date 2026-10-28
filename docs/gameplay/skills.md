@@ -811,7 +811,7 @@ Two client→server skill control packets use `smTRANS_COMMAND` (`src/network/pr
 
 ### `SendProcessSKillToServer()` — activate buff skill (`src/network/dispatch/netplay.cpp:10401`)
 
-Sends opcode `smTRANSCODE_PROCESS_SKILL2 = 0x50320A30`. Encrypted with the same `dm_EncodePacket`/`fnEncodeDamagePacket` used for attack packets.
+Sends opcode `smTRANSCODE_PROCESS_SKILL2 = 0x50320A30`. Encrypted with the same `dm_EncodePacket` used for attack packets.
 
 | Field | Value |
 |-------|-------|

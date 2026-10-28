@@ -17,7 +17,7 @@ Every packet begins with two `int` fields at offset 0:
 
 Maximum logical packet size: `TRANS_BUFF_SIZE = 4096` (`src/network/protocol/smPacket.h:498`).
 
-Encrypted wrapper packets replace `code` with `0x80010000` (`ENCODE_PACKET`) or `0x90010000` (`ENCODE_PACKET2`). The client dispatcher at `src/network/dispatch/netplay.cpp:1572` detects the high 16 bits and decodes before dispatching. Unencrypted `PUTITEM` and `ADDEXP` are silently dropped at `src/network/dispatch/netplay.cpp:1535`.
+Encrypted wrapper packets replace `code` with `0x80010000` (`ENCODE_PACKET`); `0x90010000` (`ENCODE_PACKET2`) is a reserved wrapper code the current client and server do not use. The client dispatcher at `src/network/dispatch/netplay.cpp:1572` detects the high 16 bits and decodes before dispatching. Unencrypted `PUTITEM` and `ADDEXP` are silently dropped at `src/network/dispatch/netplay.cpp:1535`.
 
 ---
 
@@ -74,7 +74,7 @@ Columns:
 | Opcode name | Hex | Category | Direction | Payload struct | Client handler | Server handler |
 |---|---|---|---|---|---|---|
 | `smTRANSCODE_ENCODE_PACKET` | `0x80010000` | Crypto wrapper | C↔S | Raw inner packet (XOR v1) | netplay.cpp:1573 (detect) | OnSever.cpp:21042 (detect) |
-| `smTRANSCODE_ENCODE_PACKET2` | `0x90010000` | Crypto wrapper | C↔S | Raw inner packet (XOR v2, per-session key) | netplay.cpp:1582 (detect) | OnSever.cpp:21042 (detect) |
+| `smTRANSCODE_ENCODE_PACKET2` | `0x90010000` | Crypto wrapper (reserved, unused) | — | — | netplay.cpp (detected and dropped) | — (not decoded) |
 
 ### 3.2 System / Connection Management
 
@@ -410,15 +410,12 @@ These arrive from the game server instructing the client to forward the inner `s
 | `smTRANSCODE_XTRAP_PACKET` | `0x48470300` | Anti-cheat | C↔S | `smTRANS_XTRAP_ADDR` or `smTRANS_XTRAP_SECURITY` | netplay.cpp (recv) | OnSever.cpp:25821 |
 | `smTRANSCODE_XIGNCODE_PACKET` | `0x48470400` | Anti-cheat | C↔S | `XIGNCODE_PACKET` (data[512]) | netplay.cpp (recv) | OnSever.cpp:25853 |
 | `smTRANSCODE_XIGNCODE_START` | `0x48470500` | Anti-cheat | C↔S | `smTRANS_COMMAND` | netplay.cpp (send) | OnSever.cpp:25847 |
-| `smTRANSCODE_FUNCTION_MEM` | `0x50320420` | Anti-cheat | S→C | `TRANS_FUNC_MEMORY` (6000-byte machine code blob) | netplay.cpp (recv, `RecvDynPacketModule`) | — (sent by ClientFuncPos.cpp:213) |
-| `smTRANSCODE_FUNCTION_MEM2` | `0x48478300` | Anti-cheat | S→C | `TRANS_FUNC_MEMORY` | netplay.cpp (recv) | OnSever.cpp:24915 (fall-through with FUNCTON_RESULT) |
-| `smTRANSCODE_CLIENT_FUNCPOS` | `0x50320400` | Anti-cheat | C→S | `TRANS_CLIENT_FUNPOS` (FuncCount × `{dwFunc, dwLen, dwChkSum}`) | — (send only) | OnSever.cpp:24909 |
-| `smTRANSCODE_GETCLIENT_FUNCPOS` | `0x50320410` | Anti-cheat | S→C | `smTRANS_COMMAND` (WParam=client version) | netplay.cpp (recv, send CLIENT_FUNCPOS) | — |
-| `smTRANSCODE_FUNCTON_RESULT` | `0x50320430` | Anti-cheat | C→S | `smTRANS_COMMAND` (WParam=func addr, EParam=checksum) | — (send only) | OnSever.cpp:24914 |
+| `smTRANSCODE_FUNCTION_MEM` | `0x50320420` | Anti-cheat (unused) | — | — | — | — |
+| `smTRANSCODE_FUNCTION_MEM2` | `0x48478300` | Anti-cheat (unused) | — | — | — | OnSever.cpp (ignored, no-op `case`) |
+| `smTRANSCODE_CLIENT_FUNCPOS` | `0x50320400` | Anti-cheat (unused) | — | `TRANS_CLIENT_FUNPOS` | — | OnSever.cpp (ignored, no-op `case`) |
+| `smTRANSCODE_GETCLIENT_FUNCPOS` | `0x50320410` | Anti-cheat (unused) | — | — | — | — |
+| `smTRANSCODE_FUNCTON_RESULT` | `0x50320430` | Anti-cheat (unused) | — | — | — | OnSever.cpp (ignored, no-op `case`) |
 | `smTRANSCODE_PROCESS_TIMEMAX` | `0x50320500` | Anti-cheat | C→S | `smTRANS_COMMAND` (LParam=max tick ms) | — (send only) | OnSever.cpp:24921 |
-| `smTRANSCODE_DAMAGE_ENCODE_MEM` | `0x50322F00` | Anti-cheat/crypto | S→C | `TRANS_FUNC_MEMORY` | netplay.cpp (recv) | Svr_Damge.cpp (send) |
-| `smTRANSCODE_DAMAGE_ENCODE_MEM2` | `0x50322EC0` | Anti-cheat/crypto | S→C | `TRANS_FUNC_MEMORY` | netplay.cpp (recv) | Svr_Damge.cpp (send) |
-| `smTRANSCODE_PACKET_DYNFUNC` | `0x50323000` | Anti-cheat/crypto | S→C | `TRANS_FUNC_MEMORY` (x86 machine code; sets `fnEncodePacket`/`fnDecodePacket`) | netplay.cpp (recv, `RecvDynPacketModule`) | Svr_Damge.cpp (send) |
 | `smTRANSCODE_CHECK_ITEMMESH` | `0x50320330` | Anti-cheat | C→S | `smTRANS_COMMAND` | netplay.cpp (send, `#ifdef _CHECK_MESH`) | OnSever.cpp:25816 |
 | `smTRANSCODE_USER_ID` | `0x50322100` | Anti-cheat/billing | C→S | `smTRANS_COMMAND` (SParam=user ID for play-time billing) | netplay.cpp (send) | OnSever.cpp:25740 |
 | `smTRANSCODE_UPDATE_SERVER_PARAM` | `0x503220F0` | System | S→C | `smTRANS_COMMAND` | netplay.cpp (recv) | OnSever.cpp:25690 |
@@ -443,11 +440,11 @@ Both are defined as `0x50320036` in `src/network/protocol/smPacket.h`:
 
 ### `smTRANSCODE_ENCODE_PACKET` detection is prefix-only
 
-The high 16 bits `0x8001` / `0x9001` are matched via `(IPData[1] & 0xFFFF0000)` at `src/network/dispatch/netplay.cpp:1572`. The low 16 bits of the wrapper opcode carry the encrypted-packet sequence counter used for replay detection (`src/network/dispatch/netplay.cpp:1594`).
+The high 16 bits `0x8001` are matched via `(IPData[1] & 0xFFFF0000)` at `src/network/dispatch/netplay.cpp:1572`. The low 16 bits of the wrapper opcode carry the encrypted-packet sequence counter used for replay detection (`src/network/dispatch/netplay.cpp:1594`).
 
-### `smTRANSCODE_PACKET_DYNFUNC` is disabled
+### Server-sent code modules are removed
 
-The server sends this but `src/network/transport/smwsock.cpp:1605` (`//DRZ_EDIT`) forces `fnEncodePacket = NULL` in `Send2()`, so the dynamic code-injection path is never activated in this build.
+`smTRANSCODE_DAMAGE_ENCODE_MEM`, `smTRANSCODE_DAMAGE_ENCODE_MEM2` and `smTRANSCODE_PACKET_DYNFUNC` (x86 encoder modules pushed by the server) no longer exist: executing code received from the network is a remote-code-execution risk and the 32-bit blobs cannot run in the 64-bit client. `ENCODE_PACKET2` (`0x9001`) is still recognised by the client dispatcher, which drops it.
 
 ---
 
@@ -455,7 +452,7 @@ The server sends this but `src/network/transport/smwsock.cpp:1605` (`//DRZ_EDIT`
 
 These opcodes are constructed and sent by the client but the client never receives them (no `case` in `RecvMessage`). The server handles them:
 
-`POSITION`, `GETRECORDDATA`, `GETPLAYERINFO`, `UPDATE_CINFO`, `SKIL_ATTACKDATA`, `SKIL_ATTACKUSER`, `THROWITEM`, `SAVETHROWITEM`, `SAVETHROWMONEY`, `SAVETHROWITEM2`, `SAVETHROWITEMS`, `TRADE_REQUST`, `TRADE_ITEMKEY`, `TRADE_READYITEM`, `PARTY_JOIN`, `PARTY_PLAYUPDATE`, `PARTY_RELEASE`, `PARTY_COMMAND`, `COLLECTMONEY`, `PLAYERKILLING`, `CRAFTITEM`, `AGINGITEM`, `AGING_UPGRADE`, `MAKE_LINKCORE`, `WINGITEM`, `SHOPTITEM`, `SHOP_SELLITEM`, `CLIENT_FUNCPOS`, `FUNCTON_RESULT`, `PROCESS_TIMEMAX`, `BAD_PLAYER` (S→C), `PROCESS_SKILL`, `PROCESS_SKILL2`, `CANCEL_SKILL` (also S→C), `UPDATEL_SKILL`, `CLAN_UPDATE`, `DEAD_USER`, `CHATMESSAGE` (C→S leg), `PARTY_CHATMSG`, `OPENMONSTER`, `FINDCRACK`, `FINDCRACK2`, `MODULE_WARNIG`, `SET_BLACKLIST*`, `CHECKITEM`, `REC_DAMAGEDATA`, `RESISTANCE`, `HACKTRAP`, `CHECK_EXPMONEY`, `QUEST_COMMAND`, `YAHOO_MOTION`, `PAYMENT_MONEY`, `STARPOINT`, `GIVEMONEY`, `CLANMONEY`, `ITEM_EXPRESS`, `OPEN_MYSHOP`, `CLAN_SERVICE`, `PUBLIC_POLLING`, `BLESSCASTLE_TAX`, `USER_ID`, `PROCESSINFO`, `SMELTINGITEM`, `MANUFACTURE`, `MIXTURE_RESET_ITEM`, `ITEMDOC`.
+`POSITION`, `GETRECORDDATA`, `GETPLAYERINFO`, `UPDATE_CINFO`, `SKIL_ATTACKDATA`, `SKIL_ATTACKUSER`, `THROWITEM`, `SAVETHROWITEM`, `SAVETHROWMONEY`, `SAVETHROWITEM2`, `SAVETHROWITEMS`, `TRADE_REQUST`, `TRADE_ITEMKEY`, `TRADE_READYITEM`, `PARTY_JOIN`, `PARTY_PLAYUPDATE`, `PARTY_RELEASE`, `PARTY_COMMAND`, `COLLECTMONEY`, `PLAYERKILLING`, `CRAFTITEM`, `AGINGITEM`, `AGING_UPGRADE`, `MAKE_LINKCORE`, `WINGITEM`, `SHOPTITEM`, `SHOP_SELLITEM`, `PROCESS_TIMEMAX`, `BAD_PLAYER` (S→C), `PROCESS_SKILL`, `PROCESS_SKILL2`, `CANCEL_SKILL` (also S→C), `UPDATEL_SKILL`, `CLAN_UPDATE`, `DEAD_USER`, `CHATMESSAGE` (C→S leg), `PARTY_CHATMSG`, `OPENMONSTER`, `FINDCRACK`, `FINDCRACK2`, `MODULE_WARNIG`, `SET_BLACKLIST*`, `CHECKITEM`, `REC_DAMAGEDATA`, `RESISTANCE`, `HACKTRAP`, `CHECK_EXPMONEY`, `QUEST_COMMAND`, `YAHOO_MOTION`, `PAYMENT_MONEY`, `STARPOINT`, `GIVEMONEY`, `CLANMONEY`, `ITEM_EXPRESS`, `OPEN_MYSHOP`, `CLAN_SERVICE`, `PUBLIC_POLLING`, `BLESSCASTLE_TAX`, `USER_ID`, `PROCESSINFO`, `SMELTINGITEM`, `MANUFACTURE`, `MIXTURE_RESET_ITEM`, `ITEMDOC`.
 
 ---
 
@@ -463,7 +460,7 @@ These opcodes are constructed and sent by the client but the client never receiv
 
 These are sent by the server and received by the client via `RecvMessage`, with no corresponding client send path in the reviewed code:
 
-`SYSTEM`, `RECORDDATA`, `FAILRECORDDATA`, `RECORDRESULT`, `ID_SETUSERINFO`, `VERSION`, `SET_OBJSERIAL`, `FAILCONNECT`, `CLOSECLIENT`, `SAVECLIENT`, `SERVER_INFO`, `PLAYDATA1`, `PLAYDATA2`, `PLAYDATA3`, `PLAYDATAGROUP`, `PLAY_COMMAND`, `WARPFIELD`, `PLAYERINFO` (recv leg), `PLAYERINFO_Q`, `ADDEXP`, `ADDEXP_PARTY`, `ATTACK_RESULT`, `DISP_DAMAGE`, `ATTACK_SLASH_LIST`, `FIX_ATTACK`, `DEAD_PLAYER`, `SKILL_MENU`, `HEALING`, `HOLYMIND`, `GRAND_HEALING`, `VAMPRIC_CUSPID`, `VAMPRIC_CUSPID_EX`, `MANA_RECHARGING`, `VIRTURAL_POTION`, `PLAYITEM`, `DELITEM`, `PUTITEM`, `ERRORITEM`, `CLEARPOTION`, `INVEN_ERR_ITEM`, `INVEN_ERR_MONEY`, `INVEN_POSITION`, `INVEN_POSITION2`, `SHOP_ITEMLIST`, `PARTY_UPDATE`, `PARTY_REQUEST`, `PARTY_POTION`, `OPEN_WAREHOUSE`, `OPEN_MIXITEM`, `OPEN_COLLECT`, `OPEN_AGING`, `OPEN_EVENTGIFT`, `OPEN_CLANMENU`, `OPEN_STARPOINT`, `OPEN_GIVEMONEY`, `EFFECT_*` (all), `MESSAGEBOX`, `NOTICE_BOX`, `BAD_PLAYER`, `FUNCTION_MEM`, `FUNCTION_MEM2`, `GETCLIENT_FUNCPOS`, `DAMAGE_ENCODE_MEM`, `DAMAGE_ENCODE_MEM2`, `PACKET_DYNFUNC`, `WARNING_CLIENT`, `WARNING_SKILL`, `WARNING_BLINK_ATT`, `CHECKIP`, `LIMIT_DAMAGE`, `FORCEORB_DATA`, `PRIMEITEM_DATA*`, `BOOSTER_DATA`, `AGING_DATA`, `SKILLDELAY_DATA`, `PREMIUMITEM_INIT`, `PCBANG_PET`, `PHENIX_PET`, `HELP_PET`, `EFFECT_PCBANGPET`, `SOD_RESULT`, `SOD_RESULT2`, `SOD_INFOMATION`, `BLESSCASTLE_INFO` (S→C leg), `AREA_SERVER_MAP`, `SEND_DATASERVER*` (relay wrappers), `NSPRITE`, `GAMEGUARD_AUTH`, `SUCCESS_EVATION`, `QUEST_MESSAGE`, `CHANGE_EVENT`, `COMIC_SKIN`, `MEDIA_NPC`, `WING_NPC`, `MYSHOP_ITEM`, `MYSHOP_MESSAGE`, `MYSHOP_TRADE` (S→C leg), `CALL_MYSHOP` (S→C leg), `RECORD_TRADE`, `ITEM_FORCEORB`, `OPEN_SMELTING`, `OPEN_MANUFACTURE`, `MANUFACTURE_WEIGHT_PRICE`, `OPEN_MIXTURE_RESET`, `GIFTBOX_MONEY`, `EVENT_GAME`, `UPDATE_SERVER_PARAM`, `CONT_OBJSERIAL`, `SOD_INFOMATION`, `EXITINFO_URL`.
+`SYSTEM`, `RECORDDATA`, `FAILRECORDDATA`, `RECORDRESULT`, `ID_SETUSERINFO`, `VERSION`, `SET_OBJSERIAL`, `FAILCONNECT`, `CLOSECLIENT`, `SAVECLIENT`, `SERVER_INFO`, `PLAYDATA1`, `PLAYDATA2`, `PLAYDATA3`, `PLAYDATAGROUP`, `PLAY_COMMAND`, `WARPFIELD`, `PLAYERINFO` (recv leg), `PLAYERINFO_Q`, `ADDEXP`, `ADDEXP_PARTY`, `ATTACK_RESULT`, `DISP_DAMAGE`, `ATTACK_SLASH_LIST`, `FIX_ATTACK`, `DEAD_PLAYER`, `SKILL_MENU`, `HEALING`, `HOLYMIND`, `GRAND_HEALING`, `VAMPRIC_CUSPID`, `VAMPRIC_CUSPID_EX`, `MANA_RECHARGING`, `VIRTURAL_POTION`, `PLAYITEM`, `DELITEM`, `PUTITEM`, `ERRORITEM`, `CLEARPOTION`, `INVEN_ERR_ITEM`, `INVEN_ERR_MONEY`, `INVEN_POSITION`, `INVEN_POSITION2`, `SHOP_ITEMLIST`, `PARTY_UPDATE`, `PARTY_REQUEST`, `PARTY_POTION`, `OPEN_WAREHOUSE`, `OPEN_MIXITEM`, `OPEN_COLLECT`, `OPEN_AGING`, `OPEN_EVENTGIFT`, `OPEN_CLANMENU`, `OPEN_STARPOINT`, `OPEN_GIVEMONEY`, `EFFECT_*` (all), `MESSAGEBOX`, `NOTICE_BOX`, `BAD_PLAYER`, `WARNING_CLIENT`, `WARNING_SKILL`, `WARNING_BLINK_ATT`, `CHECKIP`, `LIMIT_DAMAGE`, `FORCEORB_DATA`, `PRIMEITEM_DATA*`, `BOOSTER_DATA`, `AGING_DATA`, `SKILLDELAY_DATA`, `PREMIUMITEM_INIT`, `PCBANG_PET`, `PHENIX_PET`, `HELP_PET`, `EFFECT_PCBANGPET`, `SOD_RESULT`, `SOD_RESULT2`, `SOD_INFOMATION`, `BLESSCASTLE_INFO` (S→C leg), `AREA_SERVER_MAP`, `SEND_DATASERVER*` (relay wrappers), `NSPRITE`, `GAMEGUARD_AUTH`, `SUCCESS_EVATION`, `QUEST_MESSAGE`, `CHANGE_EVENT`, `COMIC_SKIN`, `MEDIA_NPC`, `WING_NPC`, `MYSHOP_ITEM`, `MYSHOP_MESSAGE`, `MYSHOP_TRADE` (S→C leg), `CALL_MYSHOP` (S→C leg), `RECORD_TRADE`, `ITEM_FORCEORB`, `OPEN_SMELTING`, `OPEN_MANUFACTURE`, `MANUFACTURE_WEIGHT_PRICE`, `OPEN_MIXTURE_RESET`, `GIFTBOX_MONEY`, `EVENT_GAME`, `UPDATE_SERVER_PARAM`, `CONT_OBJSERIAL`, `SOD_INFOMATION`, `EXITINFO_URL`.
 
 ---
 
@@ -477,6 +474,6 @@ These are sent by the server and received by the client via `RecvMessage`, with 
 | `src/network/protocol/smPacket.h` | Canonical opcode definitions (lines 14–497); all `TRANS_*` structs; `smCHAR_INFO`; `rsPLAYINFO` |
 | `src/network/dispatch/netplay.cpp` | Client dispatcher `rsTRANS_SERVER::RecvMessage` at line 1482; big `switch` starts at line 1627 |
 | `src/server/OnSever.cpp` | Server dispatcher `RecvMessage` at line 20927; main `switch` body from ~line 21069 to ~25870 |
-| `src/server/Svr_Damge.cpp` | Combat handler `rsRecvAttackData_Old`; `rsProcessSafePacket` (installs ENCODE_PACKET2 key); sends `DAMAGE_ENCODE_MEM*`, `PACKET_DYNFUNC`, `ATTACK_RESULT`, `DISP_DAMAGE` |
+| `src/server/Svr_Damge.cpp` | Combat handlers `rsRecvAttackData` / `rsRecvAttackData_Old`; sends `ATTACK_RESULT`, `DISP_DAMAGE` |
 | `src/persistence/characters/record.cpp` | Data-server-side `RECORDDATA` assembly and transmission |
-| `src/network/transport/smwsock.cpp` | `EncodePacket`/`DecodePacket` (v1 XOR); `EncodePacket2`/`DecodePacket2` (v2 per-session XOR) |
+| `src/network/transport/smwsock.cpp` | `EncodePacket`/`DecodePacket` (v1 XOR); `EncodePacket2`/`DecodePacket2` (v2, adds the socket's `bEncXor`/`bDecXor` byte) |

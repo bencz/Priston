@@ -135,7 +135,7 @@ See [AGENTS.md](../AGENTS.md) for the mandatory same-change maintenance rule.
 
 | Doc | Title | Description |
 |---|---|---|
-| [networking/wire-format-and-encryption.md](networking/wire-format-and-encryption.md) | Wire Format, Framing & Encryption | The socket/connection model, packet header layout, the 32-bit `smTRANSCODE` numbering scheme decoded, the XOR stream cipher (`_PACKET_PASS_XOR`, `PACKET_SAFE_CODE/SHIFT1/SHIFT2`, `bPacketXor`), per-packet checksums, buffering/fragmentation, and the send/recv threading model. |
+| [networking/wire-format-and-encryption.md](networking/wire-format-and-encryption.md) | Wire Format, Framing & Encryption | The socket/connection model, packet header layout, the 32-bit `smTRANSCODE` numbering scheme decoded, the XOR stream cipher (`_PACKET_PASS_XOR`, `bEncXor`/`bDecXor`), per-packet checksums, buffering/fragmentation, and the send/recv threading model. |
 | [networking/opcode-reference.md](networking/opcode-reference.md) | Opcode Master Reference (all 251) | The jump-table: every `smTRANSCODE_*` constant with its 32-bit hex value, category, direction (C→S / S→C / S↔S), payload struct, and client+server handler `file:line`. Links to the per-domain docs for field-level detail. |
 | [networking/packets-connection-login.md](networking/packets-connection-login.md) | Packets: Connection, Login & Char Select | The session-establishment sequence: version check, `OPENLIVE`/`SYSTEM`/`CONNECTED` handshake, login/auth, server list, character list/create/delete/select, and enter-world — ordered both directions with senders/handlers. |
 | [networking/packets-character-data.md](networking/packets-character-data.md) | Packets: Character Data & Persistence | The DataServer protocol: `RECORDDATA`/`GETRECORDDATA`/`INSRECORDDATA`/etc., `ID_GET/SETUSERINFO`, canonical character-record serialization (1776-byte fixed prefix, variable item data, 8160-byte fragment payloads), warehouse/post-box sync, and the GameServer↔DataServer flow. |
@@ -143,7 +143,7 @@ See [AGENTS.md](../AGENTS.md) for the mandatory same-change maintenance rule.
 | [networking/packets-combat-skills.md](networking/packets-combat-skills.md) | Packets: Combat, Skills & Damage | `ATTACK_DAMAGE`, `DAMAGE`, range/AoE attack, `PROCESS_SKILL`/`CANCEL_SKILL`, `SKILLDELAY`, `DEAD`, `VAMPRIC`, the damage checksum validation, buff propagation, and the `0x50320036` opcode conflict. |
 | [networking/packets-items-trade.md](networking/packets-items-trade.md) | Packets: Items, Inventory, Trade & Shops | `PUTITEM`/`GETITEM`/`THROWITEM`, `INVEN_*`, the 3-phase player `TRADE`, NPC `SHOP`, `MYSHOP`, `WAREHOUSE`, `PRIMEITEM_*` item auth, `AGING`, `MANUFACTURE`, `WINGITEM`, and anti-dupe validation. |
 | [networking/packets-social-chat-party-clan.md](networking/packets-social-chat-party-clan.md) | Packets: Chat, Party, Clan, NPC & Quests | Chat & `WHISPERMESSAGE`, the 9 `PARTY_*` opcodes, `CLAN_*`, `BLESSCASTLE` siege, NPC service-window packets, and `QUEST` accept/complete — with the party/role state machines. |
-| [networking/packets-anticheat-control.md](networking/packets-anticheat-control.md) | Packets: Anti-cheat, Control & Billing | `XTRAP_*`/`XIGNCODE_*`/nProtect handshakes, `FUNCTION_MEM`/`fnChkMem2` and `PACKET_DYNFUNC` (server-driven function-checksum shellcode), `CHECK_*`, `WARNING_*`, `SET_BLACKLIST/2/3`, kick/disconnect, billing/SOD, and `VERSION`/patch. |
+| [networking/packets-anticheat-control.md](networking/packets-anticheat-control.md) | Packets: Anti-cheat, Control & Billing | `XTRAP_*`/`XIGNCODE_*`/nProtect handshakes, the unused `FUNCTION_MEM` function-checksum opcodes, `CHECK_*`, `WARNING_*`, `SET_BLACKLIST/2/3`, kick/disconnect, billing/SOD, and `VERSION`/patch. |
 
 ---
 
@@ -174,7 +174,7 @@ See [AGENTS.md](../AGENTS.md) for the mandatory same-change maintenance rule.
 | Doc | Title | Description |
 |---|---|---|
 | [systems/record-replay.md](systems/record-replay.md) | Record / Replay System | Server-authoritative character persistence: chunked network transfer protocol, on-disk layout under `DataServer/`, all key structs (`TRANS_RECORD_DATA`, `sGAME_SAVE_INFO`), anti-cheat validation, warehouse, post-box. |
-| [systems/anticheat-and-security.md](systems/anticheat-and-security.md) | Anti-cheat & Security | All protection layers: nProtect GameGuard, XignCode, XTrap D5, crack-window/process scanning, EXE checksums, server-driven function-checksum shellcode protocol, HackTrap, packet-flood detection, profanity filter. |
+| [systems/anticheat-and-security.md](systems/anticheat-and-security.md) | Anti-cheat & Security | All protection layers: nProtect GameGuard, XignCode, XTrap D5, crack-window/process scanning, EXE checksums, HackTrap, packet-flood detection, profanity filter. |
 | [systems/localization.md](systems/localization.md) | Localization & Language System | Compile-time `_LANGUAGE_*` macro system for nine regional markets, per-language string table `#include` chains, multibyte string utilities (`jts.cpp`), font/charset selection, profanity filter, and known bugs. |
 
 ---

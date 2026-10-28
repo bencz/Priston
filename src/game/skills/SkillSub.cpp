@@ -3913,20 +3913,10 @@ int CheckPlaySkill()
 		smTransCommand.EParam = 0;
 		smTransCommand.EParam = dm_GetCommandChkSum( &smTransCommand , lpCurPlayer->dwObjectSerial );
 
-		#ifdef _USE_DYNAMIC_ENCODE
-			if ( fnEncodeDamagePacket ) 
-			{
-				fnEncodeDamagePacket( &smTransCommand );			//암호화
-
-				if ( smWsockDataServer )
-					smWsockDataServer->Send2( (char *)&smTransCommand , smTransCommand.size , TRUE );
-			}
-		#else
 			dm_EncodePacket(&smTransCommand);					//암호화
 
 			if (smWsockDataServer) 
 				smWsockDataServer->Send2((char *)&smTransCommand, smTransCommand.size, TRUE);
-		#endif
 	}
 
 

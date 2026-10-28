@@ -475,7 +475,7 @@ The full documentation index is [docs/README.md](docs/README.md).
 | Packets: anti-cheat/control/billing | `src/Server/database/ServerPersistence.cpp`, `src/network/dispatch/netplay.cpp` | [docs/networking/packets-anticheat-control.md](docs/networking/packets-anticheat-control.md) |
 | Database / SQL | `src/Server/database/`, `src/persistence/characters/record.cpp` | [docs/server/database-and-sql.md](docs/server/database-and-sql.md) |
 | Character persistence | `src/persistence/characters/record.h`, `src/persistence/characters/record.cpp`, `bin/Server/DataServer/userdata/` | [docs/systems/record-replay.md](docs/systems/record-replay.md) |
-| Anti-cheat / security | `src/Server/ClientFuncPos.cpp`, `src/game/combat/Damage.cpp`, `src/network/dispatch/netplay.cpp` | [docs/systems/anticheat-and-security.md](docs/systems/anticheat-and-security.md) |
+| Anti-cheat / security | `src/game/combat/Damage.cpp`, `src/Server/Svr_Damge.cpp`, `src/network/dispatch/netplay.cpp` | [docs/systems/anticheat-and-security.md](docs/systems/anticheat-and-security.md) |
 | Localization | `src/Language/language.h`, `src/presentation/ui/sinMsg.cpp`, `src/Language/jts.cpp` | [docs/systems/localization.md](docs/systems/localization.md) |
 | Web / billing | `src/platform/common/Http.cpp`, `src/game/social/clan/services/isaocheck.cpp` | [docs/web/webserver-billing.md](docs/web/webserver-billing.md) |
 | Tools & packaging | `tools/`, `CMakeLists.txt`, `vcpkg.json` | [docs/tools/tools-and-packaging.md](docs/tools/tools-and-packaging.md) |

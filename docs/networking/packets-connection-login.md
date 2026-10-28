@@ -48,7 +48,7 @@ All values come from `src/network/protocol/smPacket.h`.
 | `smTRANSCODE_CHECKIP` | `0x484700E7` | Client → Server: sub-server IP verification (smPacket.h:153) |
 | `smTRANSCODE_SAVECLIENT` | `0x484700E8` | Server → Client: request client to save state (smPacket.h:156) |
 | `smTRANSCODE_ENCODE_PACKET` | `0x80010000` | Encryption envelope opcode 1 (smPacket.h:214) |
-| `smTRANSCODE_ENCODE_PACKET2` | `0x90010000` | Encryption envelope opcode 2 (smPacket.h:215) |
+| `smTRANSCODE_ENCODE_PACKET2` | `0x90010000` | Reserved encryption envelope code; not used by the current client/server (smPacket.h:211) |
 | `smTRANSCODE_NPROTECT` | `0x50320700` | Server → Client: nProtect control command (smPacket.h:357) |
 | `smTRANSCODE_GAMEGUARD_AUTH` | `0x50320710` | Client → Server: nProtect GameGuard auth response (smPacket.h:358) |
 | `smTRANSCODE_XIGNCODE_PACKET` | `0x48470400` | XignCode data packet (smPacket.h:1016) |
@@ -83,7 +83,7 @@ struct smTRANS_COMMAND {   // smPacket.h:983
 };                         // sizeof == 24 bytes
 ```
 
-Encrypted packets are wrapped with `smTRANSCODE_ENCODE_PACKET` or `smTRANSCODE_ENCODE_PACKET2` as the outer `code`, and carry an inner replay-counter in the low 16 bits of the key word. See [`wire-format-and-encryption.md`](wire-format-and-encryption.md) for the full XOR+sequence scheme. The per-socket XOR byte lives in `smWINSOCK::bDecXor` / `bEncXor` (smwsock.h:200).
+Encrypted packets are wrapped with `smTRANSCODE_ENCODE_PACKET` as the outer `code`, and carry an inner replay-counter in the low 16 bits of the key word. See [`wire-format-and-encryption.md`](wire-format-and-encryption.md) for the full XOR+sequence scheme. The per-socket XOR byte lives in `smWINSOCK::bDecXor` / `bEncXor` (smwsock.h:200).
 
 ---
 
@@ -142,7 +142,6 @@ Client                                        DataServer / LoginServer
 
                                               ◄── smTRANSCODE_CONNECTED  (object serial + server time)
                                               ◄── smTRANSCODE_NPROTECT   (optional nProtect remove)
-                                              ◄── smTRANSCODE_GETCLIENT_FUNCPOS (optional: request func pos)
 
 [Anti-cheat handshake]
 7.    [GameGuard / XignCode / xTrap auth exchange — see §10]
@@ -470,7 +469,7 @@ Key checks:
 - Version check: `lpTransCharCommand->SParam > rsServerConfig.LimitVersionMax` → refuse (OnSever.cpp:22178).
 - EXE checksum: compares `WParam` against `rsServerConfig.dwClientCheckSum[]` (OnSever.cpp:22192–22204). On mismatch, logs a hack warning; if `ClientCheckOut` is set, disconnects.
 - Calls `lpRecordBase->SendRecordDataToClient(lpPlayInfo, szName, lpsmSock, LParam)` which sends the character data in one or more `smTRANSCODE_RECORDDATA` parts (see §14), or sends `smTRANSCODE_FAILRECORDDATA` if no data file exists (new character path, OnSever.cpp:22321).
-- On successful data load: fills `lpPlayInfo->smCharInfo` from the loaded record (OnSever.cpp:22399–22434), logs DB entry (`LOG_SQL_LOGIN`), then continues to send `smTRANSCODE_CONNECTED` (OnSever.cpp:21459), optional `smTRANSCODE_NPROTECT` (OnSever.cpp:22683), `smTRANSCODE_GETCLIENT_FUNCPOS` (OnSever.cpp:22669), and `SendFindCrack()` (OnSever.cpp:22679).
+- On successful data load: fills `lpPlayInfo->smCharInfo` from the loaded record (OnSever.cpp:22399–22434), logs DB entry (`LOG_SQL_LOGIN`), then continues to send `smTRANSCODE_CONNECTED` (OnSever.cpp:21459), optional `smTRANSCODE_NPROTECT` (OnSever.cpp:22683), and `SendFindCrack()` (OnSever.cpp:22679).
 
 ---
 
@@ -840,25 +839,23 @@ The client also receives `smTRANSCODE_CHECK_ADMINMODE` (`0x4847008C` with `WPara
 
 ---
 
-## 24. Packet: smTRANSCODE_ENCODE_PACKET / ENCODE_PACKET2 (Encryption Wrapper)
+## 24. Packet: smTRANSCODE_ENCODE_PACKET (Encryption Wrapper)
 
-**Opcode 1:** `0x80010000`  
-**Opcode 2:** `0x90010000`  
-**Direction:** Both directions (all encrypted packets use one of these as the outer `code` word)
+**Opcode:** `0x80010000`  
+**Direction:** Both directions (all encrypted packets use it as the outer `code` word)
 
 When XOR encryption is active, every outgoing packet is wrapped:
 
 - `Send()` sends plaintext.
-- `Send2()` / `Send3()` encrypt using the per-socket `bEncXor` / `dwEncPacketCode` (smwsock.h:198–200) and set the outer `code` to `smTRANSCODE_ENCODE_PACKET` or `smTRANSCODE_ENCODE_PACKET2`.
-- The outer header's low 16 bits carry an incrementing sequence counter (`EncPacketSendCount`) used to detect replay attacks (`CheckEncRecvPacket`, smwsock.h:306–308).
+- `Send2()` / `Send3()` encrypt (`EncodePacket2` with the per-socket `bEncXor` / `dwEncPacketCode`, or `EncodePacket`) and set the outer `code` to `smTRANSCODE_ENCODE_PACKET`.
+- The outer header's low 16 bits carry an incrementing sequence counter (`EncPacketSendCount`) used to detect replay attacks (`CheckEncRecvPacket`).
 
-**Server decode path** (OnSever.cpp:21004–21048):
+**Server decode path** (`RecvMessage` in OnSever.cpp):
 ```
-if (dwPacketCode == ENCODE_PACKET)       → DecodePacket(Buff, DecBuff)
-if (dwPacketCode == ENCODE_PACKET2 + x) → DecodePacket2(Buff, DecBuff, bDecXor)
+if (dwPacketCode == ENCODE_PACKET) → DecodePacket(Buff, DecBuff)
 ```
 
-`DecodePacket` / `DecodePacket2` functions are declared in smwsock.h:310–317. `ENCODE_PACKET2` is used after the server sends `rsProcessSafePacket()` (OnSever.cpp:22699) which negotiates a per-session XOR byte (`bDecXor`). From that point on, the server matches against `lpPlayInfo->dwDecPacketCode` rather than the static `ENCODE_PACKET` constant.
+`smTRANSCODE_ENCODE_PACKET2` (`0x90010000`) is a reserved wrapper code the current client and server do not use: the server never negotiates or decodes it, and the client drops any packet carrying it.
 
 **See also:** [`wire-format-and-encryption.md`](wire-format-and-encryption.md) for full XOR algorithm and sequence-counter details.
 
@@ -932,7 +929,6 @@ The server's `RecvMessage(smTHREADSOCK *SockInfo)` function (OnSever.cpp:20927) 
     │                                                     │
     │   ◄── smTRANSCODE_CONNECTED (serial + time)       │
     │   ◄── smTRANSCODE_NPROTECT (optional, remove GG)  │
-    │   ◄── smTRANSCODE_GETCLIENT_FUNCPOS (optional)    │
     ▼
 [Anti-cheat handshake: GameGuard/XignCode/xTrap auth exchange]
     ▼
@@ -975,8 +971,6 @@ Server-side per-connection state struct (lives in `rsPlayInfo[]` array, OnSever.
 | `szName[32]` | Character name (set at GETRECORDDATA) |
 | `dwCode_ID` | `GetSpeedSum(szID)` — fast hash for lookup |
 | `dwCode_Name` | `GetSpeedSum(szName)` |
-| `dwDecPacketCode` | Per-session dynamic XOR packet code |
-| `bPacketXor[2]` | XOR bytes for packet decryption |
 | `smCharInfo` | Live smCHAR_INFO copy |
 | `lpsmSock` | Owning socket pointer |
 | `dwObjectSerial` | Unique object ID |
@@ -1046,4 +1040,3 @@ struct RPACKET {
 - `SendUserDataToClient()` (record.h:228, record.cpp) sends `smTRANSCODE_ID_SETUSERINFO`; the exact `Send` / `Send2` call site in `record.cpp` around line 3463–3560 was reviewed but not shown in full detail here.
 - The `openlive.h` struct definitions are partially inferred from openlive.cpp usage; the header was not directly read.
 - XignCode `_XIGNCODE_CLIENT` / `_XIGNCODE_SERVER` conditional compile is not set in the studied `NetType.h` — these code paths are disabled in this build.
-- `rsProcessSafePacket()` / `rsCompareSafePacket()` which enable per-session `ENCODE_PACKET2` are referenced (OnSever.cpp:22699, 21040) but their implementations were not located — **UNVERIFIED**.

@@ -428,12 +428,11 @@ configuration reload clears and re-reads it. See
 | `*DISCONNECT_CLIENT_BADCODE` | `*코드접속종료` | `ClientCheckOut=TRUE` | Disconnect clients with wrong checksum |
 | `*CLSAFE_CODE` | `*내부보호코드` | `dwSafeClientCode[N]`, `SafeClientCodeCount` | Expected client memory-safety codes (repeatable) |
 | `*DISCONNECT_CLSAFE_CODE` | `*보호코드오류종료` | `ClientCodeCheckOut=TRUE` | Disconnect clients with wrong safety code |
-| `*CLIENT_CHECK_FUNC` | `*펑션검사` | `ClientFuncCheckMode` | Integer; enables function address checking |
+| `*CLIENT_CHECK_FUNC` | `*펑션검사` | `ClientFuncCheckMode` | Integer; parsed but has no effect (the function-checksum protocol is removed) |
 | `*GAME_GUARD` | `*게임가드` | `GameGuard_Auth` | GameGuard (nProtect) authentication mode; default 2 if no arg |
 | `*XTRAP_GUARD` | `*엑스트랩` | `XTRAP_Timer`, `XTRAP_MaxDealy` | XTrap anti-cheat timer + delay; only active with `#ifdef _XTRAP_GUARD_4_` |
 | `*CL_PROTECT` | `*보안검사` | `CheckProtect=TRUE` | nProtect check mode |
 | `*REMOVE_PROTECT_TIME` | `*보안제거` | `RemoveNProtectTime` | Time after which nProtect check is removed |
-| `*CRAZY_PACKET` | `*크레이지패킷` | `CrazyPacketMode=TRUE` | Enables aggressive packet validation |
 | `*CHECK_POTION_COUNT` | `*물약갯수확인` | `Dis_PotionError` | Threshold for potion count anomaly disconnect |
 | `*CLIENT_CHECK_PROCESS_TIME` | `*프로세스시간감시` | `ClientProcessTimeChk` | Time window (ms) for client process time check |
 | `*CLIENT_PROCESS_TIME_OUT` | `*프로세스시간종료` | `ClientProcessTimeChkOut=TRUE` | Enables client process time-out enforcement |

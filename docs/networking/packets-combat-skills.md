@@ -49,20 +49,19 @@ Defined in `src/network/transport/smwsock.cpp:2861`:
 #define _PACKET_PASS_XOR  0x33
 ```
 
-The rolling cipher (commented reference at `smwsock.cpp:2864–2943`) XORs each byte against `rKey ^ bNear` where `rKey` accumulates and `bNear = prev_ciphertext_byte ^ 0x33`. Actual implementation is a machine-code blob at `smwsock.cpp:2826`.
+The rolling cipher (commented reference at `smwsock.cpp:2864–2943`) XORs each byte against `rKey ^ bNear` where `rKey` accumulates and `bNear = prev_ciphertext_byte ^ 0x33`. It is implemented in C by `EncodePacket`/`DecodePacket` and `EncodePacket2`/`DecodePacket2` in `smwsock.cpp`.
 
-Outer wrapper opcodes `smTRANSCODE_ENCODE_PACKET` (`0x80010000`) and `smTRANSCODE_ENCODE_PACKET2` (`0x90010000`) carry the encrypted payload. The client strips these in `rsTRANS_SERVER::RecvMessage` (`src/network/dispatch/netplay.cpp:1572–1615`) before the inner opcode switch.
+The outer wrapper opcode `smTRANSCODE_ENCODE_PACKET` (`0x80010000`) carries the encrypted payload; `smTRANSCODE_ENCODE_PACKET2` (`0x90010000`) is a reserved wrapper code the current client and server do not use. The client strips the wrapper in `rsTRANS_SERVER::RecvMessage` (`src/network/dispatch/netplay.cpp`) before the inner opcode switch.
 
-Per-player replay-prevention fields stored in `rsPLAYINFO` (`src/network/protocol/smPacket.h:1094–1679`): `dwDecPacketCode` (rolling decode key), `bPacketXor` (XOR toggle).
+Replay prevention uses the per-socket counters in `smWINSOCK` (`EncPacketRecvCount`, `CheckEncRecvPacket`/`PushEncRecvPacket`); the cipher state is the socket's `dwEncPacketCode` and `bEncXor`/`bDecXor`.
 
 ### 2.2 Damage Packet Encode/Decode Module
 
 New-format combat packets (`smTRANSCODE_ATTACK_DAMAGE`, `smTRANSCODE_RANGE_DAMAGE`, `smTRANSCODE_PROCESS_SKILL2`) are additionally obfuscated.
 
-- `_USE_DYNAMIC_ENCODE` is **commented out** at `src/app/config/NetType.h:21` — static encode is active.
-- **Static path**: `dm_EncodePacket(void *lpPacket)` / `dm_DecodePacket(DWORD dwObjectSerial, void *lpPacket)` declared at `src/game/combat/damage.h:51–52`, implemented in `src/game/combat/Damage.cpp`.
-- **Dynamic path** (`_USE_DYNAMIC_ENCODE`): `fnEncodeDamagePacket` / `fnDecodeDamagePacket` function pointers (`LPFN_EncodeDamagePacket` typedef at `src/game/combat/damage.h:42–45`) loaded from a server-sent memory blob via `smTRANSCODE_DAMAGE_ENCODE_MEM` / `smTRANSCODE_DAMAGE_ENCODE_MEM2` (`netplay.cpp:3746–3758`). NOT active in this build.
-- Server decrypts with `rsDecodeDamagePacket` (wrapper around `dm_DecodePacket`) using `lpPlayInfo->dwObjectSerial` as the key.
+- `dm_EncodePacket(void *lpPacket)` / `dm_DecodePacket(DWORD dwObjectSerial, void *lpPacket)` (declared in `src/game/combat/damage.h`, implemented in `src/game/combat/Damage.cpp`) are the only encode path.
+- Server decrypts with `dm_DecodePacket` using `lpPlayInfo->dwObjectSerial` as the key.
+- The server-sent x86 encoder modules (`_USE_DYNAMIC_ENCODE`, `smTRANSCODE_DAMAGE_ENCODE_MEM`/`MEM2`) were removed: executing code received from the network is a remote-code-execution risk and the 32-bit blobs cannot run in the 64-bit client.
 
 ### 2.3 Legacy Checksum (`dwChkSum`) in old-format packets
 
@@ -76,7 +75,7 @@ Mismatch → `lpPlayInfo->BadPlayer = TRUE`, logs code `1820`.
 
 ### 2.4 `dwDamageChkSum` — Server-to-Victim delivery checksum
 
-Appended by the server when re-relaying `smTRANSCODE_ATTACKDATA` / `smTRANSCODE_ATTACKDATA2` to the victim. Computed by `dm_GetDamgeChkSum_S2V` (`src/game/combat/Damage.cpp:141–154`):
+Appended by the server when relaying `smTRANSCODE_ATTACKDATA` to the victim. Computed by `dm_GetDamgeChkSum_S2V` (`src/game/combat/Damage.cpp:141–154`):
 
 ```c
 DWORD dm_GetDamgeChkSum_S2V(TRANS_ATTACKDATA *p) {
@@ -156,7 +155,7 @@ All values from `src/network/protocol/smPacket.h` lines 19–498.
 | Constant | Value | Direction | Socket | Description |
 |----------|-------|-----------|--------|-------------|
 | `smTRANSCODE_ATTACKDATA` | `0x48470030` | C→S | `GetServerSock(target->ServerCode)` | Old-format single-target attack + NPC click |
-| `smTRANSCODE_ATTACKDATA2` | `0x50322040` | S→C | Victim's `lpsmSock` | Server relay of attack with S2V checksum |
+| `smTRANSCODE_ATTACKDATA2` | `0x50322040` | S→C | — | Encoded relay variant; client still accepts it, the server never sends it (§5) |
 | `smTRANSCODE_SKIL_ATTACKDATA` | `0x48470035` | C→S | `GetAreaServerSock()` | Old-format range/AoE vs monsters |
 | `smTRANSCODE_SKIL_ATTACKUSER` | `0x4847004E` | C→S | `smWsockUserServer` | Old-format range/AoE vs players (PK) |
 | `smTRANSCODE_ATTACK_DAMAGE` | `0x50322000` | C→S | `GetServerSock(target->ServerCode)` | New-format single-target attack |
@@ -272,23 +271,12 @@ case smTRANSCODE_ATTACKDATA:    // 0x48470030 — netplay.cpp:1907
 
 ---
 
-## 5. `smTRANSCODE_ATTACKDATA2` — S→C Encrypted Re-Delivery
+## 5. `smTRANSCODE_ATTACKDATA2` — S→C Encrypted Re-Delivery (not sent)
 
 **Opcode:** `0x50322040`  
-**Direction:** Server → Client (victim)  
-**Socket:** `lpPlayInfo2->lpsmSock`
+**Direction:** Server → Client (victim)
 
-Uses the **same** `TRANS_ATTACKDATA` struct (52 bytes) as §4.1 but:
-- `code = 0x50322040`
-- `dwDamageChkSum` populated with `dm_GetDamgeChkSum_S2V(&TransAttackData)` by the server
-- Packet may be additionally re-encoded by `rsEncodeDamagePacket` if `CrazyPacketMode` active
-
-Set at `Svr_Damge.cpp:~8498`:
-
-```c
-TransAttackData.code = smTRANSCODE_ATTACKDATA2;
-TransAttackData.dwDamageChkSum = dm_GetDamgeChkSum_S2V(&TransAttackData);
-```
+The current server never sends this opcode: server-to-client attack packets always go out as `smTRANSCODE_ATTACKDATA` carrying `dwDamageChkSum = dm_GetDamgeChkSum_S2V(&TransAttackData)`, without re-encoding. The client still accepts it: it decodes the `TRANS_ATTACKDATA` body with `dm_DecodePacket(0, ...)`, drops it on a `dm_GetDamgeChkSum_S2V` mismatch, and otherwise falls through to the `smTRANSCODE_ATTACKDATA` handler (§4.5).
 
 ---
 
@@ -900,7 +888,7 @@ Client                               Area/Game Server
   │                                        │   11. Evasion checks (Vague, HallOfValhalla…)
   │                                        │   12. Life[0] -= final_damage
   │                                        │   13. Life[0]<=0 → CHRMOTION_STATE_DEAD
-  │◄──ATTACKDATA2 (S2V chksum)──────────── │  rsSendAttackUser() → victim socket (PK)
+  │◄──ATTACKDATA (S2V chksum)───────────── │  rsSendAttackUser() → victim socket (PK)
   │◄──ATTACK_RESULT (critical%)──────────── │  → attacker socket
   │◄──DISP_DAMAGE (final dmg)────────────── │  → victim socket
 ```
@@ -992,7 +980,7 @@ Player activates continuous skill
 
 3. **`QuickSendTransAttack` old-format is disabled client-side**: Hard `quit=1; return TRUE` at `netplay.cpp:8546–8548`. The old `ATTACKDATA` path is client-dead. Active path is `dm_SendTransDamage` → `ATTACK_DAMAGE`.
 
-4. **`_USE_DYNAMIC_ENCODE` is disabled** (`NetType.h:21` commented out): Static `dm_EncodePacket`/`dm_DecodePacket` is the only active encoding path. The server-sent machine-code encode module (`DAMAGE_ENCODE_MEM`) is received but the function pointers are never used.
+4. **Combat packet encoding is static**: `dm_EncodePacket`/`dm_DecodePacket` is the only encoding path; the server cannot push replacement encoders.
 
 5. **Vampiric Cuspid EX time tracking broken**: `rsPLAYINFO` field `dwTime_PrimeItem_VampCuspid_EX` exists and is set by the item handler, but the S→C send uses opcode `0x50320036` which the server dispatch routes to `SKILLDELAY_DATA` handler. Vampiric Cuspid EX active-effect notification to the client is non-functional.
 

@@ -27,7 +27,7 @@ explicit codecs preserve selected historical 32-bit boundaries. In particular,
 character-record serialization is specified in
 [record-replay.md](../systems/record-replay.md#canonical-character-record-abi-and-codec).
 
-An optional **per-session XOR stream cipher** (`ENCODE_PACKET` / `ENCODE_PACKET2`) is
+An optional **per-socket XOR stream cipher** (`ENCODE_PACKET`) is
 applied on top of packet bytes for selected operations. A rolling-counter check
 rejects recent duplicates and sufficiently old counters. This is legacy obfuscation,
 not authenticated encryption, and must not be described as a general replay or
@@ -157,7 +157,7 @@ All opcodes are 32-bit hex constants defined in `src/network/protocol/smPacket.h
 | `0x5032` | `0x50320000–0x503220FF` | Anti-cheat, data-server commands, area-server, extended game |
 | `0x5047` | `0x50470000–` | Admin/extended server commands |
 | `0x8001` | `0x80010000` | `smTRANSCODE_ENCODE_PACKET` — cipher packet marker |
-| `0x9001` | `0x90010000` | `smTRANSCODE_ENCODE_PACKET2` — cipher packet marker (v2) |
+| `0x9001` | `0x90010000` | `smTRANSCODE_ENCODE_PACKET2` — reserved cipher marker, not used by the current client/server |
 
 ### 4.2 Special Cipher Opcodes
 
@@ -165,7 +165,7 @@ Two 32-bit constants serve as cipher-envelope identifiers, not real game opcodes
 
 ```c
 #define smTRANSCODE_ENCODE_PACKET   0x80010000   // src/network/protocol/smPacket.h
-#define smTRANSCODE_ENCODE_PACKET2  0x90010000   // src/network/protocol/smPacket.h
+#define smTRANSCODE_ENCODE_PACKET2  0x90010000   // src/network/protocol/smPacket.h (reserved, unused)
 // Also defined locally in smwsock.cpp:
 #define smTRANSCODE_ENCODE_PACKET   0x80010000   // src/network/transport/smwsock.cpp
 ```
@@ -360,7 +360,7 @@ There are **two cipher variants**:
 | Variant | Sender function | Envelope opcode (high 16) | Decode function |
 |---|---|---|---|
 | v1 (`EncodePacket`) | `Send3()` | `0x80010000` | `DecodePacket()` |
-| v2 (`EncodePacket2`) | `Send2()` | `0x80010000` OR per-session `dwEncPacketCode` | `DecodePacket2()` |
+| v2 (`EncodePacket2`) | `Send2()` | `0x80010000` (`dwEncPacketCode`) | `DecodePacket()` |
 
 `Send2()` is the standard path; `Send3()` uses the original v1 code.
 
@@ -575,36 +575,27 @@ and bDecXor are 0xED, and v1 also uses that compile-time chaining byte.
 The assignments are independent preprocessor branches, not a runtime locale
 negotiation. Do not define multiple locale macros and assume one coherent
 protocol. An undefined-macro build initializes XOR bytes to zero, but that is
-not the current English build. A session can subsequently change its dynamic
-XOR state through the safe-packet path. The commented-out ASM example's 0x33
-constant is not evidence for current compiled initialization.
+not the current English build. Nothing changes the XOR bytes after connect, so
+`EncodePacket2` output equals `EncodePacket` output and the server decodes `Send2()`
+traffic with `DecodePacket()`. The commented-out ASM example's 0x33 constant is not
+evidence for current compiled initialization.
 
-The server-side per-session key (`dwDecPacketCode`) is separate and set after login via
-`rsProcessSafePacket()` in `src/Server/Svr_Damge.cpp`.
+### 6.7 No server-supplied encoders
 
-### 6.7 Dynamic Encode (DRZ-commented-out path)
-
-`Send2()` contains a hook for a dynamic per-session encode function pointer
-(`fnEncodePacket`/`fnDecodePacket`) loaded from the compiled-in x86 machine-code blob:
+`Send2()` always calls `EncodePacket2` with the socket's `dwEncPacketCode` and `bEncXor`:
 
 ```c
 // src/network/transport/smwsock.cpp
-fnEncodePacket = NULL;   // DRZ_EDIT — dynamic encode disabled in this build
-if ( fnEncodePacket )
-    fnEncodePacket( dwKey, EncPacketSendCount, ... );
-else {
-    dwKey |= dwEncPacketCode;
-    EncodePacket2( dwKey, EncPacketSendCount, ..., bEncXor );
-}
+dwKey |= dwEncPacketCode;
+EncodePacket2( dwKey, EncPacketSendCount, ..., bEncXor );
 ```
 
-The function-pointer slots and the 336-byte (`ENC_PACKET_ASM_SIZE = 0x150`) x86 blob are
-declared in `src/network/transport/smwsock.h` and the blob itself at `src/network/transport/smwsock.cpp`.
-The blob implements the same `EncodePacket2`/`DecodePacket2` algorithm as inline machine
-code, with the `_PACKET_PASS_XOR=0x33` constant hardcoded at offset `0x74` (encode) and
-`0x11A` (decode) — `src/network/transport/smwsock.h,333`.
-
-`_USE_DYNAMIC_ENCODE` is commented out in `src/app/config/NetType.h`; this path is **inactive**.
+The former dynamic-encode path (`_USE_DYNAMIC_ENCODE`, `fnEncodePacket`/`fnDecodePacket`,
+the `smwsock_EncodePacket_AsmCode` x86 blob and the per-player `ENCODE_PACKET2` key) was
+removed: executing code received from the network is a remote-code-execution risk, the
+32-bit blobs cannot run in the 64-bit client (and heap memory is not executable), and the
+keys came from formulas the client binary already contains. Integrity comes from
+server-side validation.
 
 ---
 
@@ -622,8 +613,7 @@ Each `smWINSOCK` tracks cipher state:
 | `EncRecvPackets[16]` | `int[]` | Ring buffer of last 16 received packet counters for anti-replay. | `src/network/transport/smwsock.h` |
 | `EncRecvPacketCnt` | `int` | Write pointer into `EncRecvPackets[]`. | `src/network/transport/smwsock.h` |
 
-Server-side, `rsPLAYINFO::dwDecPacketCode` holds the custom per-session high-16-bit code
-set by `rsProcessSafePacket()` after successful login — see `src/Server/Svr_Damge.cpp`.
+The server uses the same per-socket state; `rsPLAYINFO` holds no cipher key.
 
 ---
 
@@ -737,7 +727,7 @@ Network OS event (FD_READ)
                       → RecvMessage(SockInfo)  src/Server/OnSever.cpp
                           → EnterCriticalSection(&cSerSection)
                           → rate-limit check (§9)
-                          → decrypt if ENCODE_PACKET / dwDecPacketCode (§6)
+                          → decrypt if ENCODE_PACKET (§6)
                           → anti-replay check (§8)
                           → switch(dwTransCode) — big opcode dispatch
                           → LeaveCriticalSection / goto quit
@@ -775,7 +765,6 @@ by `src/Language/language.h`, as indicated below:
 | `_DEBUG_SOCKET` | **defined** (via `_WINMODE_DEBUG`) | Chat-buffer and log debug output in send/recv threads |
 | `USE_NEW_SQLFUNCTIONS` | **defined** | Server uses new SQL function set |
 | `USE_NEW_FEATURES` | **defined** | Enables miscellaneous new server features |
-| `_USE_DYNAMIC_ENCODE` | **NOT defined** (commented out) | Would enable ASM cipher blob; currently inactive |
 | `_PACKET_PASS_XOR` | Defined by language.h; English = 0xED | Static v1 chaining constant and initial v2 XOR byte; see locale table in §6.6 |
 | `_SERVER_MODE_OLD` | **NOT defined** (commented out) | Old server mode |
 
@@ -803,16 +792,16 @@ Both client and server detect encrypted packets using the same high-16-bit mask 
 // Client — src/network/dispatch/netplay.cpp
 dwEncCode = (IPData[1] & 0xFFFF0000);
 if ( dwEncCode == smTRANSCODE_ENCODE_PACKET || dwEncCode == smTRANSCODE_ENCODE_PACKET2 )
+    // ENCODE_PACKET2 → return FALSE (reserved, unused); otherwise DecodePacket()
 
 // Server — src/Server/OnSever.cpp
 dwPacketCode = (IPData[1] & 0xFFFF0000);
-if ( dwPacketCode == smTRANSCODE_ENCODE_PACKET
-  || (lpPlayInfo && dwPacketCode == lpPlayInfo->dwDecPacketCode) )
+if ( dwPacketCode == smTRANSCODE_ENCODE_PACKET )
+    // DecodePacket()
 ```
 
-The server's additional check against `lpPlayInfo->dwDecPacketCode` supports a
-**per-session custom cipher marker** set after login; `rsCompareSafePacket()` at
-`src/Server/Svr_Damge.cpp` auto-detects the key when no code is yet installed.
+`smTRANSCODE_ENCODE_PACKET2` is a reserved wrapper code the current client and server
+do not use: the server never negotiates or decodes it, and the client drops it.
 
 ---
 

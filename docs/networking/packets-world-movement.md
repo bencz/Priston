@@ -524,15 +524,13 @@ Key actions:
 2. Compute `dwCode_Name = GetSpeedSum( szName )` for tamper detection.
 3. (If `_SECURITY_UPDATE`) validate `dwLoginServerSafeKey`.
 4. Set `lpPlayInfo->dwObjectSerial` from `smCharInfo.dwObjectSerial`.
-5. Call `rsSetDamagePacketKey()` and `rsSendDamageFuncToClient2()` to set up
-   attack-packet encryption keys.
-6. Compute `sLimitDamage` bounds.
-7. Reply with `smTRANSCODE_CONNECTED` carrying `dwObjectSerial` and connect time.
-8. Check for duplicate-login (same name already on another socket) and disconnect the
+5. Compute `sLimitDamage` bounds.
+6. Reply with `smTRANSCODE_CONNECTED` carrying `dwObjectSerial` and connect time.
+7. Check for duplicate-login (same name already on another socket) and disconnect the
    old session.
-9. Check model file names via `rsCheckActiveFile()` if `CheckModelFile` is set.
-10. Send `rsServerConfig.AreaServer` data if area-server IPs are configured.
-11. Set `TransInfoFlag = TRUE` (marks player as active).
+8. Check model file names via `rsCheckActiveFile()` if `CheckModelFile` is set.
+9. Send `rsServerConfig.AreaServer` data if area-server IPs are configured.
+10. Set `TransInfoFlag = TRUE` (marks player as active).
 
 ### Client Receiver
 
@@ -786,18 +784,15 @@ Payload: `smTRANS_COMMAND` (24 bytes).
 |-------|----------------|
 | `WParam` | Current game time (adjusted to server epoch) |
 | `LParam` | `dwCheckNetCount` (rolling counter) |
-| `SParam` | `GetSafeCode2() + ((dwMemError ^ dwPlayTime) - 8080)` — anti-tamper memory code |
-| `EParam` | `dwMemFunChkCode` — result of `funcCheckMemSum()` |
+| `SParam` | `0` |
+| `EParam` | `0` |
 
-Server handler at `src/server/OnSever.cpp:23964`:
+Server handler (`case smTRANSCODE_CHECK_NETSTATE` in `src/server/OnSever.cpp`, shared with
+`CHECK_NETSTATE2`):
 1. Send server notices if pending.
-2. Validate `SParam` against `rsServerConfig.dwSafeClientCode[]`; mismatch → log hack,
-   optionally disconnect.
-3. If `WParam - dwTime > 90 seconds` (or 30s for non-Korean builds): log time-hack,
-   schedule disconnect.
-4. Echo back `smTRANS_COMMAND` with `LParam = CheckProtect`, optional `WParam/EParam`
-   containing memory check challenge (size masked as `sizeof(TRANS_ATTACKDATA)` to
-   disguise it).
+2. If no experience/money report arrived for more than 2 minutes (non-`_SERVER_MODE_OLD`),
+   schedule a disconnect in 20 s and stop.
+3. Otherwise reply via `Send2` with `SParam` = server tick and `LParam/WParam/EParam` = 0.
 
 ### smTRANSCODE_CHECK_NETSTATE2 (0x4847008E)
 
@@ -834,7 +829,7 @@ Instead, it echoes the client's heartbeat modified, as described above.
 ## 18. Packet Encryption Layer
 
 Packet-level encryption applies only to **damage and combat packets** sent via the
-`smTRANSCODE_ENCODE_PACKET` / `smTRANSCODE_ENCODE_PACKET2` wrapper.  World-state and
+`smTRANSCODE_ENCODE_PACKET` wrapper.  World-state and
 movement packets are sent in the clear (no wrapper), which is why they appear in the
 early loading-gate exclusion list (`src/network/dispatch/netplay.cpp:1540–1548`): movement packets are
 simply dropped during initial loading.
@@ -848,8 +843,9 @@ Controlled by `#ifdef _PACKET_PASS_XOR` in `src/network/transport/smwsock.cpp`. 
 
 ### Encode Packet Format
 
-When `dwEncPacketCode == smTRANSCODE_ENCODE_PACKET` (0x80010000) or
-`smTRANSCODE_ENCODE_PACKET2` (0x90010000), the transport layer wraps the plaintext:
+With `dwEncPacketCode == smTRANSCODE_ENCODE_PACKET` (0x80010000), the transport
+layer wraps the plaintext (`smTRANSCODE_ENCODE_PACKET2`, 0x90010000, is a reserved
+wrapper code the current client and server do not use):
 
 | Offset | Field | Meaning |
 |--------|-------|---------|
