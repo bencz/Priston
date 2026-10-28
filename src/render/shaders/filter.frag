@@ -79,7 +79,7 @@ vec3 Tap(vec2 offset)
 
 float KarisWeight(vec3 color)
 {
-    return 1.0 / (1.0 + dot(color, vec3(0.2126, 0.7152, 0.0722)));
+    return 1.0 / (1.0 + Luminance(color));
 }
 
 // 13-tap box downsample; the first bloom level weights each 2x2 group by its
@@ -132,8 +132,7 @@ vec2 LogLuminance()
     float total = 0.0;
     for(int y = -1; y <= 1; y += 2)
         for(int x = -1; x <= 1; x += 2)
-            total += log(max(dot(max(texture(primaryTexture, vUv + vec2(x, y) * offset).rgb, vec3(0.0)),
-                vec3(0.2126, 0.7152, 0.0722)), 0.0001));
+            total += log(max(Luminance(max(texture(primaryTexture, vUv + vec2(x, y) * offset).rgb, vec3(0.0))), 0.0001));
     vec2 d = (vUv - 0.5) * vec2(sourceTexel.y / sourceTexel.x, 1.0);
     float weight = exp(-dot(d, d) / (2.0 * 0.35 * 0.35));
     return vec2(total * 0.25 * weight, weight);
@@ -251,7 +250,7 @@ vec3 AgxToneMap(vec3 color)
 vec3 MesopicVision(vec3 c)
 {
     float x = dot(c, vec3(0.4124, 0.3576, 0.1805));
-    float y = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    float y = Luminance(c);
     float z = dot(c, vec3(0.0193, 0.1192, 0.9505));
     float scotopic = max(y * (1.33 * (1.0 + (y + z) / max(x, 1e-6)) - 1.68), 0.0) / 2.5731;
     float rods = 0.04 / (0.04 + max(y, 0.0) * mesopicParameters.w);
@@ -389,15 +388,15 @@ void main()
         if(lensParameters.z > 0.0)
         {
             vec2 cell = gl_FragCoord.xy + lensParameters.w * vec2(37.0, 17.0);
-            float grain = fract(52.9829189 * fract(dot(cell, vec2(0.06711056, 0.00583715)))) * 2.0 - 1.0;
-            float tone = dot(display, vec3(0.2126, 0.7152, 0.0722));
+            float grain = InterleavedGradientNoise(cell) * 2.0 - 1.0;
+            float tone = Luminance(display);
             display += grain * lensParameters.z / 255.0 * 4.0 * tone * (1.0 - tone);
         }
         // Triangular dither of the 8-bit output from two interleaved gradient
         // noises, fixed per pixel.
         vec2 pixel = gl_FragCoord.xy;
-        float noise = fract(52.9829189 * fract(dot(pixel, vec2(0.06711056, 0.00583715)))) +
-            fract(52.9829189 * fract(dot(pixel + vec2(47.0, 17.0), vec2(0.06711056, 0.00583715)))) - 1.0;
+        float noise = InterleavedGradientNoise(pixel) +
+            InterleavedGradientNoise(pixel + vec2(47.0, 17.0)) - 1.0;
         display += noise * outputParameters.y / 255.0;
         fragmentColor = vec4(display, lumaAlpha > 0.5 ? dot(saturate(display), vec3(0.299, 0.587, 0.114)) : basis.a);
         return;

@@ -430,7 +430,7 @@ void main()
         if(uToMoon.w > 0.0)
             light += TransmittanceToSpace(position, toMoon) * uMoonColor.rgb * uToMoon.w * (moonScatter + diffuse);
         // The base sees the ground and the air below, the top the blue sky.
-        light += mix(vec3(dot(skyLight, vec3(0.2126, 0.7152, 0.0722))) * 0.5, skyLight, height);
+        light += mix(vec3(Luminance(skyLight)) * 0.5, skyLight, height);
         float sampleTransmittance = exp(-extinction * baseStep);
         radiance += transmittance * light * (1.0 - sampleTransmittance);
         transmittance *= sampleTransmittance;

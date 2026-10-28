@@ -114,7 +114,7 @@ vec4 ScreenReflection(vec3 position, vec3 n, vec3 v, float roughness)
     float rough = saturate((uScreenReflection.w - roughness) / (0.4 * uScreenReflection.w));
     if(facing * rough <= 0.0)
         return vec4(0.0);
-    float noise = fract(52.9829189 * fract(dot(gl_FragCoord.xy + uScreenDepth.w * 5.588238, vec2(0.06711056, 0.00583715))));
+    float noise = InterleavedGradientNoise(gl_FragCoord.xy + uScreenDepth.w * 5.588238);
     float maxDistance = uScreenReflection.y;
     vec3 origin = position + n * 0.05;
     float before = 0.0, after = -1.0;

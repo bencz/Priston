@@ -151,7 +151,7 @@ void main()
     vec4 center = texelFetch(uColor, pixel, 0);
     // Interleaved gradient noise offsets the samples and the tile lookup
     // (Guertin), so that neither the steps nor the tile edges form patterns.
-    float noise = fract(52.9829189 * fract(dot(vec2(pixel) + uDepthParameters.w * 5.588238, vec2(0.06711056, 0.00583715))));
+    float noise = InterleavedGradientNoise(vec2(pixel) + uDepthParameters.w * 5.588238);
     float tileSize = uBlurParameters.z;
     vec2 tileJitter = (vec2(noise, fract(noise * 7.31)) - 0.5) * (0.5 * tileSize);
     ivec2 tile = clamp(ivec2((vec2(pixel) + tileJitter) / tileSize), ivec2(0), textureSize(uTiles, 0) - 1);

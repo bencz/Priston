@@ -182,7 +182,7 @@ void main()
     int phase = int(uCascadeCoverage.w + 0.5);
     // A point jittered per frame within the column's tile and, offset per
     // column, within each slice; the history integrates it.
-    float noise = fract(52.9829189 * fract(dot(vec2(column), vec2(0.06711056, 0.00583715))));
+    float noise = InterleavedGradientNoise(vec2(column));
     vec3 jitter = vec3(Halton(phase + 1, 2), Halton(phase + 1, 3), fract(Halton(phase + 1, 5) + noise)) - 0.5;
     vec2 uv = (vec2(column) + 0.5 + jitter.xy) / uGrid.xy;
     // The near-plane point gives a stable direction.

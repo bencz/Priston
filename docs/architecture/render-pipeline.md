@@ -218,7 +218,7 @@ the including file, then the shader root):
 
 | Fragment | Contents |
 |---|---|
-| `common.glsl` | `saturate` overloads and the API convention helpers below |
+| `common.glsl` | `saturate` overloads, `Luminance` (Rec. 709), `InterleavedGradientNoise` (Jimenez 2014) and the API convention helpers below |
 | `stage_constants.glsl` | `StageDraw`, `StageLights` and `StageView` blocks (bindings 0, 38, 37), `ReceiverOrigin`, `ApplyActorOutlineOffset`, per-vertex `EvaluatePointLights` |
 | `world_interface.glsl` | Stage/actor interpolators, `STAGE_UV(I)`, `WriteWorldOutputs`, `WriteStageCoordinates`, `CascadePosition` |
 | `actor_interface.glsl` | `BonePalette` (binding 1) and `ActorNormals` (binding 2) blocks and skinning functions |

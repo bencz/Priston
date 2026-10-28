@@ -9,6 +9,15 @@ vec2 saturate(vec2 value) { return clamp(value, 0.0, 1.0); }
 vec3 saturate(vec3 value) { return clamp(value, 0.0, 1.0); }
 vec4 saturate(vec4 value) { return clamp(value, 0.0, 1.0); }
 
+// Rec. 709 luminance of a linear colour.
+float Luminance(vec3 linear) { return dot(linear, vec3(0.2126, 0.7152, 0.0722)); }
+
+// Interleaved gradient noise (Jimenez 2014) of a pixel position, in [0, 1).
+float InterleavedGradientNoise(vec2 position)
+{
+    return fract(52.9829189 * fract(dot(position, vec2(0.06711056, 0.00583715))));
+}
+
 // Exact sRGB transfer functions; values above one follow the power segment, so
 // high-dynamic-range colors survive a round trip. Negative input is zero.
 vec3 LinearToSrgb(vec3 linear)

@@ -103,7 +103,7 @@ float MeanLuminance()
         textureLod(uSourceCube, vec3(0, -1, 0), lod).rgb +
         textureLod(uSourceCube, vec3(0, 0, 1), lod).rgb +
         textureLod(uSourceCube, vec3(0, 0, -1), lod).rgb;
-    return dot(sum / 6.0, vec3(0.2126, 0.7152, 0.0722));
+    return Luminance(sum / 6.0);
 }
 void main()
 {

@@ -195,8 +195,7 @@ float RaySunVisibility(vec3 worldDx, vec3 worldDy, mat4 lightMatrix)
         normal = -normal;
     float footprint = max(length(worldDx), length(worldDy));
     vec3 origin = vShadowReceiverPosition + normal * (2.0 * footprint + 0.01) + toSun * footprint;
-    float noise = fract(52.9829189 * fract(dot(gl_FragCoord.xy + uShadowCascadeTexel.w * 5.588238,
-        vec2(0.06711056, 0.00583715))));
+    float noise = InterleavedGradientNoise(gl_FragCoord.xy + uShadowCascadeTexel.w * 5.588238);
     float noise2 = fract(noise * 1.61803398875 + 0.5 * uShadowCascadeTexel.w / 8.0);
     return TraceSunVisibility(origin, toSun, uShadowParameters.z, vec2(noise, noise2), uRayTracing.x);
 }
@@ -251,8 +250,7 @@ float DirectionalShadowTerm(bool rejectFragment, bool applyIncidence, out float 
     // share: dithered per pixel and frame when the temporal resolve integrates
     // it (one cascade sampled), crossfaded otherwise.
     bool dithered = any(notEqual(uOutputParameters.zw, vec2(0.0)));
-    float noise = fract(52.9829189 * fract(dot(gl_FragCoord.xy + (dithered ? uShadowCascadeTexel.w : 0.0) * 5.588238,
-        vec2(0.06711056, 0.00583715))));
+    float noise = InterleavedGradientNoise(gl_FragCoord.xy + (dithered ? uShadowCascadeTexel.w : 0.0) * 5.588238);
     bool near = InsideShadowCascadeXY(nearPoint, nearCoverage);
     if(near || InsideShadowCascadeXY(middlePoint, middleCoverage))
     {

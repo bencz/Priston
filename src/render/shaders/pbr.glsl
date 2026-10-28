@@ -406,7 +406,7 @@ vec3 PbrIrradiance(vec3 n, vec3 position)
     if(uEnvironmentProbe.x > 0.5)
     {
         vec4 irradiance = textureLod(uEnvironmentIrradiance, n, 0.0);
-        sky = dot(uEnvironmentAmbient.rgb, vec3(0.2126, 0.7152, 0.0722)) / max(irradiance.a, 0.02) * irradiance.rgb;
+        sky = Luminance(uEnvironmentAmbient.rgb) / max(irradiance.a, 0.02) * irradiance.rgb;
     }
     return mix(sky, localDiffuse.rgb, localDiffuse.a);
 }
@@ -419,7 +419,7 @@ vec3 PbrRadiance(vec3 r, float roughness, vec3 position)
     if(uEnvironmentProbe.x > 0.5)
     {
         vec4 irradiance = textureLod(uEnvironmentIrradiance, r, 0.0);
-        float scale = dot(uEnvironmentAmbient.rgb, vec3(0.2126, 0.7152, 0.0722)) / max(irradiance.a, 0.02);
+        float scale = Luminance(uEnvironmentAmbient.rgb) / max(irradiance.a, 0.02);
         float specularScale = min(scale, 1.0);
         sky = textureLod(uEnvironmentSpecular, r, roughness * uEnvironmentProbe.y).rgb * specularScale +
             irradiance.rgb * (scale - specularScale);
@@ -444,7 +444,7 @@ vec3 PbrAmbient(vec3 base, float metallic, float roughness, vec3 f0, vec3 n, vec
     vec4 local = LocalReflection(position, reflect(-v, n), roughness);
     vec4 localDiffuse = LocalReflection(position, n, 1.0);
     float nv = clamp(dot(n, v), 0.0, 1.0);
-    float ao = dot(visibility, vec3(0.2126, 0.7152, 0.0722));
+    float ao = Luminance(visibility);
     float specularOcclusion = clamp(pow(nv + ao, exp2(-16.0 * roughness - 1.0)) - 1.0 + ao, 0.0, 1.0);
     if(uEnvironmentProbe.x < 0.5)
         return (mix(SkyAmbient(n), localDiffuse.rgb, localDiffuse.a) * visibility + gSceneIndirect) * base *
@@ -452,7 +452,7 @@ vec3 PbrAmbient(vec3 base, float metallic, float roughness, vec3 f0, vec3 n, vec
             mix(mix(SkyAmbient(reflect(-v, n)), local.rgb, local.a) * specularOcclusion, reflection.rgb, reflection.a) *
             f0 * (1.0 - 0.5 * roughness) * energy;
     vec4 irradiance = textureLod(uEnvironmentIrradiance, n, 0.0);
-    float scale = dot(uEnvironmentAmbient.rgb, vec3(0.2126, 0.7152, 0.0722)) / max(irradiance.a, 0.02);
+    float scale = Luminance(uEnvironmentAmbient.rgb) / max(irradiance.a, 0.02);
     // The probe is scaled to the current ambient. Reflections take the captured
     // sky at most at its own level, so a dark night dome does not amplify its
     // horizon band into the reflection; the rest of the ambient reflects as
@@ -565,7 +565,7 @@ vec4 ShadePbr()
         color = PbrAmbient(base.rgb, metallic, roughness, f0, normal, view, visibility, energy, reflection, position);
         // The ambient's layers: light through the surface from behind, the
         // coat's reflection and the sheen's.
-        float ambientVisibility = dot(visibility, vec3(0.2126, 0.7152, 0.0722));
+        float ambientVisibility = Luminance(visibility);
         if(gTransmission.a > 0.0)
             color += gTransmission.rgb * gTransmission.a * PbrIrradiance(-normal, position) * ambientVisibility;
         if(gCoat.x > 0.0)
