@@ -1,6 +1,7 @@
 #include "render/backends/vulkan/VulkanCore.h"
 
 #include "core/diagnostics/Log.h"
+#include "platform/AtomicFile.h"
 
 #ifdef _WIN32
 #include <windows.h>
@@ -12,11 +13,38 @@
 #include <algorithm>
 #include <chrono>
 #include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
 
 namespace Priston::Render::Vulkan
 {
 namespace
 {
+// The driver's compiled pipelines, kept between runs beside the texture cache.
+std::filesystem::path PipelineCachePath()
+{
+    return std::filesystem::current_path() / "cache" / "vulkan-pipelines.bin";
+}
+
+// A blob another device or driver wrote, or a truncated one, is not passed on:
+// some drivers trust the data they are given.
+std::vector<char> LoadPipelineCache(const VkPhysicalDeviceProperties &properties)
+{
+    std::ifstream stream(PipelineCachePath(), std::ios::binary);
+    std::vector<char> bytes{std::istreambuf_iterator<char>(stream), std::istreambuf_iterator<char>()};
+    VkPipelineCacheHeaderVersionOne header{};
+    if(bytes.size() < sizeof(header))
+        return {};
+    std::memcpy(&header, bytes.data(), sizeof(header));
+    if(header.headerSize < sizeof(header) || header.headerSize > bytes.size() ||
+        header.headerVersion != VK_PIPELINE_CACHE_HEADER_VERSION_ONE || header.vendorID != properties.vendorID ||
+        header.deviceID != properties.deviceID ||
+        std::memcmp(header.pipelineCacheUUID, properties.pipelineCacheUUID, VK_UUID_SIZE) != 0)
+        return {};
+    return bytes;
+}
+
 constexpr VkDeviceSize kUploadChunk = 16u << 20;
 constexpr VkDeviceSize kLoadingUploadLimit = 128u << 20;
 constexpr VkBufferUsageFlags kUploadUsage = VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT |
@@ -1409,8 +1437,20 @@ bool Device::CreateDevice()
         Log::getInstance()->output(LOG_ERROR, "Vulkan memory allocator creation failed");
         return false;
     }
+    VkPhysicalDeviceProperties deviceProperties{};
+    vkGetPhysicalDeviceProperties(physicalDevice_, &deviceProperties);
+    const std::vector<char> savedPipelines = LoadPipelineCache(deviceProperties);
     VkPipelineCacheCreateInfo cacheInfo{VK_STRUCTURE_TYPE_PIPELINE_CACHE_CREATE_INFO};
-    vkCreatePipelineCache(device_, &cacheInfo, nullptr, &pipelineCache_);
+    cacheInfo.initialDataSize = savedPipelines.size();
+    cacheInfo.pInitialData = savedPipelines.empty() ? nullptr : savedPipelines.data();
+    if(vkCreatePipelineCache(device_, &cacheInfo, nullptr, &pipelineCache_) != VK_SUCCESS && !savedPipelines.empty())
+    {
+        cacheInfo.initialDataSize = 0;
+        cacheInfo.pInitialData = nullptr;
+        vkCreatePipelineCache(device_, &cacheInfo, nullptr, &pipelineCache_);
+    }
+    pipelineCacheChanged_ = false;
+    loadedPipelineCacheSize_ = savedPipelines.size();
     if(rayQuery)
     {
         VkPhysicalDeviceAccelerationStructurePropertiesKHR structureProperties{
@@ -1657,6 +1697,26 @@ bool Device::Initialize(Priston::Platform::NativeWindowHandle window, int width,
     return true;
 }
 
+void Device::SavePipelineCache()
+{
+    std::size_t size = 0;
+    if(!pipelineCache_ || !pipelineCacheChanged_ ||
+        vkGetPipelineCacheData(device_, pipelineCache_, &size, nullptr) != VK_SUCCESS || size == 0 ||
+        size == loadedPipelineCacheSize_)
+        return;
+    std::string bytes(size, '\0');
+    if(vkGetPipelineCacheData(device_, pipelineCache_, &size, bytes.data()) != VK_SUCCESS)
+        return;
+    bytes.resize(size);
+    const std::filesystem::path path = PipelineCachePath();
+    std::error_code ignored;
+    std::filesystem::create_directories(path.parent_path(), ignored);
+    std::string error;
+    if(!Platform::WriteFileAtomically(path.string(), bytes, error))
+        Log::getInstance()->output(LOG_ERROR, "Vulkan pipeline cache write failed: %s", error.c_str());
+    pipelineCacheChanged_ = false;
+}
+
 void Device::Shutdown()
 {
     if(device_)
@@ -1711,6 +1771,7 @@ void Device::Shutdown()
             vkDestroySampler(device_, sampler.second, nullptr);
         samplers_.clear();
         defaultSampler_ = VK_NULL_HANDLE;
+        SavePipelineCache();
         if(pipelineCache_)
             vkDestroyPipelineCache(device_, pipelineCache_, nullptr);
         pipelineCache_ = VK_NULL_HANDLE;
@@ -2469,6 +2530,7 @@ VkPipeline Device::Pipeline(const Program &program, const std::array<BlendState,
     }
     if(shaderStatistics_)
         ReportShaderStatistics(program, pipeline);
+    pipelineCacheChanged_ = true;
     pipelines_[key] = pipeline;
     if(known)
         known->emplace(key, pipeline);

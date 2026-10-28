@@ -605,6 +605,13 @@ An earlier segment is not automatically replayed again by EndFrame.
   prop submission is needed. CPU deformation precedes those GPU-view tests.
 - FlushWorld releases segment commands/snapshots after replay; it is not a
   second automatic replay of the complete frame.
+- Pipelines are created on first use of each state key through one
+  `VkPipelineCache`. `Vulkan::Device` seeds it from
+  `<working directory>/cache/vulkan-pipelines.bin` (the client's
+  `bin/Client/cache`), ignored unless its header names this GPU's vendor,
+  device and pipeline-cache UUID, and saves it atomically at shutdown when a
+  pipeline compiled since the load grew it. Drivers without their own shader
+  cache then skip recompiling on the next run.
 
 ### Thread ownership and parallel-work constraints
 

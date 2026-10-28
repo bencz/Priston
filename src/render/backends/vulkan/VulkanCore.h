@@ -624,6 +624,11 @@ private:
     std::vector<std::pair<SamplerDesc, VkSampler>> samplers_;
     std::unordered_map<std::uint64_t, VkPipeline> pipelines_;
     VkPipelineCache pipelineCache_ = VK_NULL_HANDLE;
+    // Shutdown saves the cache when a pipeline was created since it was loaded
+    // and the driver's data grew past the loaded size (a compiled pipeline).
+    bool pipelineCacheChanged_ = false;
+    std::size_t loadedPipelineCacheSize_ = 0;
+    void SavePipelineCache();
     bool shaderStatistics_ = false;
     std::unordered_set<std::string> reportedPrograms_;
     void ReportShaderStatistics(const Program &program, VkPipeline pipeline);
