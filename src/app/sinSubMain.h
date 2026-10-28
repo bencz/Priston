@@ -170,7 +170,7 @@ short sinGetLife();		//라이프를 읽어온다
 short sinGetMana();		//마나를 얻어온다 
 short sinGetStamina();	//스테미나를 얻어온다 
 
-void sinSetLife(short Life);	//라이프를 셋팅한다 
+void sinSetLife(int Life);	//라이프를 셋팅한다 
 void sinSetMana(short Mana);	//마나를 셋팅한다 
 void sinSetStamina(short Stamina);//스테미나를 셋팅한다 
 

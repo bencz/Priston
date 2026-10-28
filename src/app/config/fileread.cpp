@@ -4857,7 +4857,7 @@ int smCharDecode( char *szCharFile , smCHAR_INFO *lpCharInfo , smCHAR_MONSTER_IN
 		///////////////// *라이프 ///////////////////////
 		if ( !NextFlag && ( lstrcmp( decode , "*생명력" )==0 || lstrcmp( decode , "*라이프" )==0 ) ) {
 			p=GetConfigWord(strBuff,p);
-			lpCharInfo->Life[0] = atoi(strBuff);
+			lpCharInfo->Life[0] = static_cast<short>( std::clamp( atoi(strBuff) , 1 , 32767 ) );
 			lpCharInfo->Life[1] = lpCharInfo->Life[0];
 
 			NextFlag = TRUE;
@@ -5217,6 +5217,8 @@ int smCharDecode( char *szCharFile , smCHAR_INFO *lpCharInfo , smCHAR_MONSTER_IN
 						lpMonInfo->FallItems[ lpMonInfo->FallItemCount ].sPrice[0] = atoi(strBuff);
 						p=GetConfigWord( strBuff , p );
 						lpMonInfo->FallItems[ lpMonInfo->FallItemCount ].sPrice[1] = atoi(strBuff);
+						if ( lpMonInfo->FallItems[ lpMonInfo->FallItemCount ].sPrice[1]<lpMonInfo->FallItems[ lpMonInfo->FallItemCount ].sPrice[0] )
+							std::swap( lpMonInfo->FallItems[ lpMonInfo->FallItemCount ].sPrice[0] , lpMonInfo->FallItems[ lpMonInfo->FallItemCount ].sPrice[1] );
 						lpMonInfo->FallItems[ lpMonInfo->FallItemCount ].Percentage = percent;
 						lpMonInfo->FallItemCount ++;
 					}

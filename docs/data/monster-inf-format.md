@@ -370,7 +370,7 @@ For monsters (`lpMonInfo != NULL`), locale-specific name keys (`*E_NAME` and `*N
 `*모양파일` and `*화면보정` are read by both client and server but only used by the client renderer. The server stores them in the struct without error or warning.
 
 ### `Life[2]` is `short`, Not `int`
-The `smCHAR_INFO::Life[2]` fields (current HP, max HP) are declared as `short` in `smPacket.h:696`. Values from `.inf` are read as `int` with `atoi()` then implicitly truncated to `short`. Monster HP values above 32767 will overflow silently.
+The `smCHAR_INFO::Life[2]` fields (current HP, max HP) are declared as `short` in `smPacket.h:696`. Values from `.inf` are read with `atoi()` and held to 1..32767 at load (the castle door is exactly 32767). Runtime changes go through `AddSaturated`/`SaturateShort` (`core/GameMath.h`): damage, heals, Holy Incantation's life bonus (1..32767) and the quest arena's level bonus (capped at 30000) saturate instead of wrapping.
 
 ### CHR_MONSTER_MAX = 400
 The server can load at most 400 distinct monster types (`OnSever.cpp:712`). Exceeding this silently truncates — the `FindNextFile` loop breaks without warning when `chrMonsterCnt >= CHR_MONSTER_MAX`.

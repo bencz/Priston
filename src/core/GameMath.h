@@ -112,6 +112,17 @@ extern int	GeoResult_Z;
 bool PointInTri(float a1, float a2, float a3, float b1, float b2, float b3, float mouseX, float mouseY);
 
 
+// Life, mana and stamina are 16-bit in smCHAR_INFO (the wire and save layout):
+// arithmetic happens in 64 bits and the result is stored saturated, never wrapped.
+inline short SaturateShort(long long value)
+{
+	return static_cast<short>(value < -32768 ? -32768 : value > 32767 ? 32767 : value);
+}
+inline void AddSaturated(short &target, long long amount)
+{
+	target = SaturateShort(static_cast<long long>(target) + amount);
+}
+
 // (x, y, z) rotated by Z, then X, then Y; GetMoveLocation stores it in GeoResult_*.
 POINT3D RotateLocation(int x, int y, int z, int AngX, int AngY, int AngZ);
 void GetMoveLocation(int x, int y, int z, int AngX, int AngY, int AngZ);

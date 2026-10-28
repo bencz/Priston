@@ -527,7 +527,7 @@ class	rsRECORD_DBASE;
 struct _FALLITEM{
 	DWORD	dwItemCode;
 	int		Percentage;
-	short	sPrice[2];
+	int  	sPrice[2];
 };
 
 #define	NPC_MESSAGE_MAX		20
@@ -1251,8 +1251,8 @@ public:
 
 	/////////////////////////////////////////////////////////////////
 
-	short	sLimitDamage[2];				//공격력 제한
-	short	sLimitCritical[2];				//크리티컬 제한
+	int  	sLimitDamage[2];				//공격력 제한
+	int  	sLimitCritical[2];				//크리티컬 제한
 
 	/////////////////////////////////////////////////////////////////
 
@@ -1474,7 +1474,7 @@ public:
 	DWORD	dwLinkCharCode;
 
 	/////////////////////////// 공성 관련 //////////////////////////
-	short	sBlessCastle_Damage[2];		//0-Damage 1-Killing Count
+	int  	sBlessCastle_Damage[2];		//0-Damage 1-Killing Count
 	DWORD	dwCheck_MasterClanTime;		//성주 클랜 확인 시간
 
 

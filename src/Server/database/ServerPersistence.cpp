@@ -619,7 +619,7 @@ int bSql_StarPoint(rsPLAYINFO* player, int points, int source)
         return result;
     }, [reference = snapshot.reference](const Result* result, const std::string&) {
         if (result && !result->rows.empty())
-            SendCommand(reference, smTRANSCODE_STARPOINT, static_cast<int>(Integer(*result, 0, 0)), 0);
+            SendCommand(reference, smTRANSCODE_STARPOINT, static_cast<int>(std::clamp<long long>(Integer(*result, 0, 0), INT_MIN, INT_MAX)), 0);
     }) ? TRUE : FALSE;
 }
 
@@ -662,7 +662,7 @@ int bSql_ClanMoney(rsPLAYINFO* player, int cash, int cashFlag, int kind)
         if (!result || result->rows.empty()) return;
         if (auto* current = Resolve(reference))
         {
-            const int balance = static_cast<int>(Integer(*result, 0, 0));
+            const int balance = static_cast<int>(std::clamp<long long>(Integer(*result, 0, 0), INT_MIN, INT_MAX));
             int delta = 0;
             if (cashFlag == 1) { current->AddServerMoney(cash, WHERE_CLAN_MONEY); delta = cash; }
             if (cashFlag == 2) { current->SubServerMoney(cash, WHERE_CLAN_MONEY); delta = -cash; }

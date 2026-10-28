@@ -311,7 +311,7 @@ void smCHAR::Init()
 	dwClanInfoTime = 0;
 	TryAttackCount = 0;
 
-	((DWORD *)sBlessCastle_Damage)[0] = 0;	//Siege individual damage value added
+	sBlessCastle_Damage[0] = sBlessCastle_Damage[1] = 0;	//Siege individual damage value added
 
 
 #else

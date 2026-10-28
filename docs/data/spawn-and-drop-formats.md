@@ -282,7 +282,7 @@ struct _FALLITEM {          // src/network/protocol/smPacket.h
     DWORD dwItemCode;       // item code (0 = empty/nothing slot)
     int   Percentage;       // probability weight for main table;
                             // OR per-10000 probability for FallItems_Plus[]
-    short sPrice[2];        // [0]=min gold, [1]=max gold (used when dwItemCode = sinGG1|sin01)
+    int   sPrice[2];        // [0]=min gold, [1]=max gold (used when dwItemCode = sinGG1|sin01)
 };
 ```
 
@@ -330,7 +330,7 @@ Unlike the main table (where exactly one slot wins), bonus items can all drop si
 
 **Special second-argument values for `*아이템`:**
 - `없음` ("nothing"): `dwItemCode = 0` (empty drop, Percentage still counted in `FallItemPerMax`)
-- `돈` ("money"): `dwItemCode = sinGG1|sin01` (gold coin); followed by `<min>` and `<max>` gold values stored in `sPrice[0]` and `sPrice[1]`; actual gold amount is `GetRandomPos(sPrice[0], sPrice[1])` at drop time
+- `돈` ("money"): `dwItemCode = sinGG1|sin01` (gold coin); followed by `<min>` and `<max>` gold values stored in `sPrice[0]` and `sPrice[1]` (int: the catalogue has ranges up to 40000; a reversed pair is swapped at load); actual gold amount is `GetRandomPos(sPrice[0], sPrice[1])` at drop time
 - Any other token: treated as an item `LastCategory` code (e.g., `da114`, `ws115`). Multiple codes on the same line have the probability **divided equally** among them and each becomes a separate `FallItems[]` entry.
 
 **Test server adjustment** (`src/app/config/fileread.cpp`): If `rsServerConfig.TestSeverMode` is true and a slot is `없음`, the `FallItemPerMax` contribution for that slot is halved (the "nothing" slot's effective weight is cut in half), increasing overall drop rates on test servers.

@@ -181,23 +181,6 @@ int rsRecvAttackData_Old( rsPLAYINFO *lpPlayInfo , TRANS_ATTACKDATA *lpTransAtta
 			return FALSE;
 		}
 
-		if ( lpTransAttackData->Power>=9000 ) {
-			//공격력 크기 터무니 없음
-			smTransCommand.WParam = 1821;
-			smTransCommand.SParam = lpTransAttackData->Power;
-			smTransCommand.LParam = lpTransAttackData->Power;
-			//RecordHackLogFile( lpPlayInfo , &smTransCommand );
-
-			smTransCommand.size = sizeof(smTRANS_COMMAND);
-			smTransCommand.code = smTRANSCODE_SET_BLACKLIST;
-			rsSendDataServer( lpPlayInfo->lpsmSock , &smTransCommand );
-
-			//DisconnectUser( lpsmSock );
-			lpPlayInfo->BadPlayer = TRUE;
-			return FALSE;
-		}
-
-
 		if ( abs(( (long)(dwTime-lpPlayInfo->dwRecvTimePlayBuff) ))>7*1000 ) {			// pluto 형변환
 			//7초 이상 모션 데이타 수신이 없었던 경우 ( 공격인정하지 않음 )
 			return FALSE;
@@ -427,7 +410,7 @@ int rsRecvAttackData_Old( rsPLAYINFO *lpPlayInfo , TRANS_ATTACKDATA *lpTransAtta
 
 								///////////////////////////////////////////////////
 								//명중 ( 공격 성공 )
-								lpChar->smCharInfo.Life[0] -= cnt;
+								AddSaturated( lpChar->smCharInfo.Life[0] , -static_cast<long long>(cnt) );
 
 								if ( lpChar->lpAttackDamageList || lpChar->lpAttackDamageList_BlessCastle ) rsRecordCharDamage( lpPlayInfo , lpChar , cnt );	//받은공격 기억하는 몹
 
@@ -1504,7 +1487,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 							pow = lpTransSkilAttackData->Power-pow;
 							if ( pow>0 ) {
 								//명중 ( 공격 성공 )
-								lpChar->smCharInfo.Life[0] -= pow;
+								AddSaturated( lpChar->smCharInfo.Life[0] , -static_cast<long long>(pow) );
 								if ( lpChar->lpAttackDamageList ) rsRecordCharDamage( lpPlayInfo , lpChar , pow );	//받은공격 기억하는 몹
 
 							}
@@ -1915,7 +1898,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 
 						if ( pow>0 ) {
 							//명중 ( 공격 성공 )
-							lpChar->smCharInfo.Life[0] -= pow;
+							AddSaturated( lpChar->smCharInfo.Life[0] , -static_cast<long long>(pow) );
 
 							if ( lpChar->lpAttackDamageList || lpChar->lpAttackDamageList_BlessCastle ) rsRecordCharDamage( lpPlayInfo , lpChar , pow );	//받은공격 기억하는 몹
 
@@ -2013,7 +1996,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 
 						if ( pow>0 ) {
 							//명중 ( 공격 성공 )
-							lpChar->smCharInfo.Life[0] -= pow;
+							AddSaturated( lpChar->smCharInfo.Life[0] , -static_cast<long long>(pow) );
 						}
 
 						if ( lpChar->smCharInfo.Life[0]<=0 ) {
@@ -2060,7 +2043,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 							pow = lpTransSkilAttackData->Power-pow;
 							if ( pow>0 ) {
 								//명중 ( 공격 성공 )
-								lpChar->smCharInfo.Life[0] -= pow;
+								AddSaturated( lpChar->smCharInfo.Life[0] , -static_cast<long long>(pow) );
 								if ( lpChar->lpAttackDamageList || lpChar->lpAttackDamageList_BlessCastle ) rsRecordCharDamage( lpPlayInfo , lpChar , pow );	//받은공격 기억하는 몹
 
 							}
@@ -2193,7 +2176,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 
 							if ( pow>0 ) {
 								//명중 ( 공격 성공 )
-								lpChar->smCharInfo.Life[0] -= pow;
+								AddSaturated( lpChar->smCharInfo.Life[0] , -static_cast<long long>(pow) );
 								if ( lpChar->lpAttackDamageList || lpChar->lpAttackDamageList_BlessCastle ) rsRecordCharDamage( lpPlayInfo , lpChar , pow );	//받은공격 기억하는 몹
 
 								if ( lpChar->smCharInfo.Life[0] ) {
@@ -2265,7 +2248,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 						if ( pow>0 ) {
 							//명중 ( 공격 성공 )
 							life = (lpChar->smCharInfo.Life[1]*pow)/100;
-							lpChar->smCharInfo.Life[0] -= life;
+							AddSaturated( lpChar->smCharInfo.Life[0] , -static_cast<long long>(life) );
 							if ( lpChar->lpAttackDamageList || lpChar->lpAttackDamageList_BlessCastle ) rsRecordCharDamage( lpPlayInfo , lpChar , life );	//받은공격 기억하는 몹
 							if ( lpChar->smCharInfo.Life[0]<0 ) life+=lpChar->smCharInfo.Life[0];
 							TotalLife += life;
@@ -2345,7 +2328,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 
 							//명중 ( 공격 성공 )
 							life = (lpChar->smCharInfo.Life[0]*Extinction_Amount[ lpTransSkilAttackData->Power-1 ])/100;
-							lpChar->smCharInfo.Life[0] -= life;
+							AddSaturated( lpChar->smCharInfo.Life[0] , -static_cast<long long>(life) );
 							if ( lpChar->lpAttackDamageList || lpChar->lpAttackDamageList_BlessCastle ) rsRecordCharDamage( lpPlayInfo , lpChar , life );	//받은공격 기억하는 몹
 							if ( lpChar->smCharInfo.Life[0]<0 ) life+=lpChar->smCharInfo.Life[0];
 							TotalLife += life;
@@ -2544,7 +2527,7 @@ int RecvRangeAttack( rsPLAYINFO *lpPlayInfo , TRANS_SKIL_ATTACKDATA *lpTransSkil
 
 						if ( pow>0 ) {
 							//명중 ( 공격 성공 )
-							lpChar->smCharInfo.Life[0] -= pow;
+							AddSaturated( lpChar->smCharInfo.Life[0] , -static_cast<long long>(pow) );
 
 							if ( StunFlag && lpChar->smCharInfo.Life[0] && (rand()%100)<lpChar->smMonsterInfo.DamageStunPers ) {
 								//맞으면 뒤로 물러나게 함
@@ -2623,7 +2606,7 @@ int RecvRangeAttack( rsPLAYINFO *lpPlayInfo , TRANS_SKIL_ATTACKDATA *lpTransSkil
 
 						if ( pow>0 ) {
 							//명중 ( 공격 성공 )
-							lpChar->smCharInfo.Life[0] -= pow;
+							AddSaturated( lpChar->smCharInfo.Life[0] , -static_cast<long long>(pow) );
 						}
 
 						if ( lpChar->smCharInfo.Life[0]<=0 ) {
@@ -2671,7 +2654,7 @@ int RecvRangeAttack( rsPLAYINFO *lpPlayInfo , TRANS_SKIL_ATTACKDATA *lpTransSkil
 							pow = lpTransSkilAttackData->Power-pow;
 							if ( pow>0 ) {
 								//명중 ( 공격 성공 )
-								lpChar->smCharInfo.Life[0] -= pow;
+								AddSaturated( lpChar->smCharInfo.Life[0] , -static_cast<long long>(pow) );
 							}
 							lpChar->PlayStunCount = 16*10;			//중립상태 10초
 							lpChar->PlayStunCount = ( lpChar->PlayStunCount * rs )/100;
@@ -2756,7 +2739,7 @@ int RecvRangeAttack( rsPLAYINFO *lpPlayInfo , TRANS_SKIL_ATTACKDATA *lpTransSkil
 
 							if ( pow>0 ) {
 								//명중 ( 공격 성공 )
-								lpChar->smCharInfo.Life[0] -= pow;
+								AddSaturated( lpChar->smCharInfo.Life[0] , -static_cast<long long>(pow) );
 
 								if ( lpChar->smCharInfo.Life[0] ) {
 									//맞으면 뒤로 물러나게 함
@@ -2817,7 +2800,7 @@ int RecvRangeAttack( rsPLAYINFO *lpPlayInfo , TRANS_SKIL_ATTACKDATA *lpTransSkil
 						if ( pow>0 ) {
 							//명중 ( 공격 성공 )
 							life = (lpChar->smCharInfo.Life[1]*pow)/100;
-							lpChar->smCharInfo.Life[0] -= life;
+							AddSaturated( lpChar->smCharInfo.Life[0] , -static_cast<long long>(life) );
 							if ( lpChar->smCharInfo.Life[0]<0 ) life+=lpChar->smCharInfo.Life[0];
 							TotalLife += life;
 
@@ -3465,7 +3448,8 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 			//		lpChar->smCharInfo.Life[0]=lpChar->smCharInfo.Life[1]; // 장별 - 기존 소스
 
 					// 장별 - 홀리 인켄테이션 수정
-					lpChar->smCharInfo.Life[0] = lpChar->smCharInfo.Life[1] = (lpChar->smCharInfo.Life[0]*H_Incantation_AddLife[Point])/100;
+					const int incantationLife = (lpChar->smCharInfo.Life[0]*H_Incantation_AddLife[Point])/100;
+					lpChar->smCharInfo.Life[0] = lpChar->smCharInfo.Life[1] = SaturateShort( std::max( incantationLife , 1 ) );
 
 
 

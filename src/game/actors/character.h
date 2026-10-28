@@ -645,7 +645,7 @@ public:
 	short			sObject_VirtualLife[2]{};	//물체 가상의 생명력
 	short			sObject_DisplayLife[2]{};	//물체 가상의 생명력 출력용
 
-	short			sBlessCastle_Damage[2]{};		//0-Damage 1-Killing Count
+	int				sBlessCastle_Damage[2]{};		//0-Damage 1-Killing Count
 
 
 	ATTACK_DAMAGE_LIST	*lpAttackDamageList{};				//공격을 한 유저와 공격치를 저장하는 경우

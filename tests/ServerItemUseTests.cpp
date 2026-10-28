@@ -10,6 +10,8 @@
 #include "presentation/audio/effectsnd.h"
 #include "core/CpuFeatures.h"
 
+#include <algorithm>
+#include <cstdint>
 #include <filesystem>
 #include <iostream>
 #include <memory>
@@ -55,6 +57,26 @@ void TestContentAndCrystalSpawn()
     std::cerr << "Loaded all " << chrMonsterCnt << " monster definitions.\n";
     for (int i = 0; i < chrMonsterCnt; ++i)
         Require(chrMonsterList[i].lpMonInfo == &chrMonInfoList[i], "Monster metadata pointers moved");
+    // Catalogue values against their storage: gold ranges above 32767 (up to
+    // 37500), life at most 32767 and per-kill experience above INT32_MAX.
+    int widestGold = 0;
+    std::int64_t largestExp = 0;
+    for (int i = 0; i < chrMonsterCnt; ++i)
+    {
+        const auto& info = chrMonInfoList[i];
+        for (int item = 0; item < info.FallItemCount; ++item)
+            if (info.FallItems[item].dwItemCode == (sinGG1 | sin01))
+            {
+                Require(info.FallItems[item].sPrice[0] >= 0 &&
+                    info.FallItems[item].sPrice[0] <= info.FallItems[item].sPrice[1], "A gold drop range wrapped");
+                widestGold = std::max(widestGold, info.FallItems[item].sPrice[1]);
+            }
+        Require(chrMonsterList[i].Life[1] >= 1 && chrMonsterList[i].Life[0] == chrMonsterList[i].Life[1],
+            "A monster's life wrapped on load");
+        largestExp = std::max(largestExp, info.GetExp);
+    }
+    Require(widestGold == 40000, "The widest gold drop range is not the catalogue's 40000: " + std::to_string(widestGold));
+    Require(largestExp == 3050000000LL, "The largest kill experience is not the catalogue's 3,050,000,000");
     Require(InitItems(), "Server item initialization failed");
     std::cerr << "Loaded " << DefaultItemCount << " item definitions.\n";
     std::unordered_set<DWORD> loadedItems;

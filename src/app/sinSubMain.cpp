@@ -2751,13 +2751,11 @@ short sinGetStamina()
 	return sinChar->Stamina[0];
 }
 
-void sinSetLife(short Life)
+void sinSetLife(int Life)
 {
 
-	//CheckCharForm(); //인증 
-	sinChar->Life[0] = Life;
-	if(sinChar->Life[0] < 0 ) sinChar->Life[0] = 0;
-	if(sinChar->Life[0] >= sinChar->Life[1] )sinChar->Life[0] = sinChar->Life[1];
+	// A hit larger than the remaining life must not wrap into a heal.
+	sinChar->Life[0] = Life < 0 ? 0 : Life >= sinChar->Life[1] ? sinChar->Life[1] : static_cast<short>(Life);
 	sinChar->Life[0] ^= CodeXorLife;
 	ReformCharForm(); //재인증 
 

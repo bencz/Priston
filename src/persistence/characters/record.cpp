@@ -4793,7 +4793,7 @@ int	rsLoadPostBox( rsPLAYINFO	*lpPlayInfo )
 			if ( strBuff[0] ) {
 				strBuff[31] = 0;
 				lstrcpy( lpPostItem->szSpeJob , strBuff );
-				lpPostItem->dwJobCode = atoi( strBuff );
+				lpPostItem->dwJobCode = static_cast<DWORD>( std::clamp( std::strtoll( strBuff , nullptr , 10 ) , 0LL , static_cast<long long>(INT_MAX) ) );
 			}
 
 			pb=p;p=GetWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);	//Ό³Έν

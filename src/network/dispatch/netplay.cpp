@@ -1795,8 +1795,8 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 						chaSiege.ShowPlayTime(rsBlessCastle.TimeSec[1]-rsBlessCastle.TimeSec[0]);
 
 						//블레스캐슬 데미지 와 킬링 카운트
-						lpCurPlayer->sBlessCastle_Damage[0] += lpTransCommandEx->SxParam&0xFFFF;
-						lpCurPlayer->sBlessCastle_Damage[1] += lpTransCommandEx->SxParam>>16;
+						lpCurPlayer->sBlessCastle_Damage[0] += lpTransCommandEx->SxParam;
+						lpCurPlayer->sBlessCastle_Damage[1] += lpTransCommandEx->ExParam;
 
 						if ( rsBlessCastle.CastleMode==3 ) {
 							if ( rsBlessCastleOld.CastleMode==1 ) {

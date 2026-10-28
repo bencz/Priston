@@ -646,8 +646,8 @@ int smCHAR::MakeTransPlayData( char *lpTargetBuff , int SendTime , int pBuffStep
 				lpEffectItem->size = sizeof(smEFFECT_ITEM);
 				lpEffectItem->dwItemCode = 0;
 				lpEffectItem->ColorBlink = 0;
-				lpEffectItem->sColors[0] = sBlessCastle_Damage[0];
-				lpEffectItem->sColors[1] = sBlessCastle_Damage[1];
+				lpEffectItem->sColors[0] = SaturateShort( sBlessCastle_Damage[0] );
+				lpEffectItem->sColors[1] = SaturateShort( sBlessCastle_Damage[1] );
 				lpEffectItem->sColors[2] = 0;
 				lpEffectItem->sColors[3] = 0;
 				lpEffectItem->DispEffect = 0;

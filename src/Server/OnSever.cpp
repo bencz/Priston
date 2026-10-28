@@ -1376,7 +1376,7 @@ int rsSendCharInfoToLoginServer( rsPLAYINFO *lpPlayInfo );				//군서버로 연결한 
 int	rsMonHuntCount = 0;			//몹 사냥 카운터 ( 경험치 발생 횟수 )
 int	rsMonOpenCount = 0;			//몹 발생 카운터
 int	rsItemOpenCount = 0;		//아이템 발생 카운터 ( 몹에서 발생한 아이템만 기록 )
-int	rsMoneyTotalCount = 0;		//돈 발생 카운터
+std::int64_t	rsMoneyTotalCount = 0;		//돈 발생 카운터
 int	rsItemBuffOverCount = 0;	//아이템 버퍼 오버 카운터
 /////////////////////////////////////////////////////////////////////////
 
@@ -3811,8 +3811,8 @@ smCHAR *OpenMonster_QuestArena( rsPLAYINFO *lpPlayInfo , DWORD dwQuestCode , int
 				if ( pow<0 ) pow=0;
 				pow+=pow/2;
 
-				lpChar->smCharInfo.Life[0] += (lpChar->smCharInfo.Life[0]*pow)/100;
-				if ( lpChar->smCharInfo.Life[0]<0 || lpChar->smCharInfo.Life[0]>30000 ) lpChar->smCharInfo.Life[0]=30000;
+				const int arenaLife = lpChar->smCharInfo.Life[0] + (lpChar->smCharInfo.Life[0]*pow)/100;
+				lpChar->smCharInfo.Life[0] = static_cast<short>( arenaLife<0 || arenaLife>30000 ? 30000 : arenaLife );
 				lpChar->smCharInfo.Life[1] = lpChar->smCharInfo.Life[0];
 
 				lpChar->smCharInfo.Attack_Damage[0] += (lpChar->smCharInfo.Attack_Damage[0]*pow)/100;
@@ -5357,7 +5357,7 @@ int rsSoD_CatchItem_SD201( rsPLAYINFO *lpPlayInfo , int StagePos , STG_AREA	*lpS
 
 							Damage = lpStgArea->lpCharMonster[cnt]->smCharInfo.Life[1]/3;
 
-							lpStgArea->lpCharMonster[cnt]->smCharInfo.Life[0]-=Damage;
+							AddSaturated( lpStgArea->lpCharMonster[cnt]->smCharInfo.Life[0] , -static_cast<long long>(Damage) );
 							if ( lpStgArea->lpCharMonster[cnt]->smCharInfo.Life[0]<=0 ) {
 								lpStgArea->lpCharMonster[cnt]->smCharInfo.Life[0] = 1;
 							}
@@ -9996,11 +9996,11 @@ int srTransPlayData( rsPLAYINFO *lpPlayInfo )
 		lpTransCommandEx->EParam = rsBlessCastle.dwMasterClan;
 		lpTransCommandEx->WxParam = ((int *)rsBlessCastle.TimeSec)[0];		//진행시간
 		lpTransCommandEx->LxParam = ((int *)rsBlessCastle.bCrystalSolderCount)[0];	//용병수
-		lpTransCommandEx->SxParam = ((int *)lpPlayInfo->sBlessCastle_Damage)[0];	//개인 데미지
-		lpTransCommandEx->ExParam = 0;
+		lpTransCommandEx->SxParam = lpPlayInfo->sBlessCastle_Damage[0];		// damage since the last report
+		lpTransCommandEx->ExParam = lpPlayInfo->sBlessCastle_Damage[1];		// kills since the last report
 		lpTransBuff +=sizeof( smTRANS_COMMAND_EX );
 
-		((int *)lpPlayInfo->sBlessCastle_Damage)[0] = 0;		//보낸후 초기화
+		lpPlayInfo->sBlessCastle_Damage[0] = lpPlayInfo->sBlessCastle_Damage[1] = 0;
 	}
 
 	//PK 허용 필드
@@ -11507,7 +11507,7 @@ int AddNewPlayInfo( smWINSOCK *lpsmSock )
 	rsPlayInfo[cnt].lpLinkChar = 0;					//소환캐릭터 포인트
 
 	//////////////// 블레스캐슬 관련 ////////////////
-	((DWORD *)rsPlayInfo[cnt].sBlessCastle_Damage)[0] = 0;	//공성 개인별 데미지 추가치
+	rsPlayInfo[cnt].sBlessCastle_Damage[0] = rsPlayInfo[cnt].sBlessCastle_Damage[1] = 0;	//공성 개인별 데미지 추가치
 	rsPlayInfo[cnt].dwCheck_MasterClanTime = 0;				//성주 클랜 확인 시간
 
 	rsPlayInfo[cnt].CastleMaster.Flag = 0;
@@ -14837,7 +14837,7 @@ int	rsPlayHealing( smTRANS_COMMAND *lpTransCommand )
 					return TRUE;// 공성문 힐 금지(해외)
 #endif
 
-				lpChar->smCharInfo.Life[0] += lpTransCommand->WParam;
+				AddSaturated( lpChar->smCharInfo.Life[0] , lpTransCommand->WParam );
 				if ( lpChar->smCharInfo.Life[0]>lpChar->smCharInfo.Life[1] )
 					lpChar->smCharInfo.Life[0] = lpChar->smCharInfo.Life[1];
 			}
@@ -16268,9 +16268,10 @@ bool rsReconnectMatches( const rsPLAYINFO &session , const rsPLAYINFO &requester
 int rsLevelLimit( const rsPLAYINFO &player )
 {
 	if ( player.spLevel_Start<=0 ) return CHAR_LEVEL_MAX;
-	std::int64_t exp = static_cast<std::int64_t>(player.spExp_Start) + std::max<std::int64_t>( player.spEXP_Out , 0 );
-	for ( const std::int64_t delivered : player.dwGameServerExp ) exp += std::max<std::int64_t>( delivered , 0 );
-	const int level = GetLevelFromExp( static_cast<std::uint64_t>(exp) );
+	std::uint64_t exp = Priston::Experience::Add( player.spExp_Start , static_cast<std::uint64_t>( std::max<std::int64_t>( player.spEXP_Out , 0 ) ) );
+	for ( const std::int64_t delivered : player.dwGameServerExp )
+		exp = Priston::Experience::Add( exp , static_cast<std::uint64_t>( std::max<std::int64_t>( delivered , 0 ) ) );
+	const int level = GetLevelFromExp( exp );
 	return level>0 ? level : CHAR_LEVEL_MAX;
 }
 
@@ -24514,12 +24515,6 @@ pRetry:
 			break;
 
 
-		case smTRANSCODE_HEALING:
-			//힐링 ( 치료 )
-			lpTransCommand = (smTRANS_COMMAND *)SockInfo->Buff;
-			rsPlayHealing( lpTransCommand );
-			break;
-
 		case smTRANSCODE_GRAND_HEALING:
 			//그랜드힐링 ( 파티 전체 치료 )
 			lpTransCommand = (smTRANS_COMMAND *)SockInfo->Buff;
@@ -25496,11 +25491,11 @@ void DisplayMessage()
 			//게임정보
 #ifdef	_LANGUAGE_KOREAN
 			wsprintf( szMessageBuff, "[게임정보]\r\n경험치발생: %d\r\n몬스터발생: %d\r\n아이템발생: %d [Mny %d]\r\n아이템버퍼초과: %d\r\n",
-				rsMonHuntCount, rsMonOpenCount, rsItemOpenCount, rsMoneyTotalCount , rsItemBuffOverCount );
+				rsMonHuntCount, rsMonOpenCount, rsItemOpenCount, static_cast<int>( std::min<std::int64_t>( rsMoneyTotalCount , INT_MAX ) ), rsItemBuffOverCount );
 				
 #else
 			wsprintf( szMessageBuff, "[Game Infomation]\r\nExp Count: %d\r\nOp.Monster: %d\r\nItem: %d [Mny %d]\r\nItemBuffOver: %d\r\n",
-				rsMonHuntCount, rsMonOpenCount, rsItemOpenCount, rsMoneyTotalCount,rsItemBuffOverCount );
+				rsMonHuntCount, rsMonOpenCount, rsItemOpenCount, static_cast<int>( std::min<std::int64_t>( rsMoneyTotalCount , INT_MAX ) ),rsItemBuffOverCount );
 
 #endif
 			break;
@@ -31177,7 +31172,7 @@ int rsProcessAttack_SkillHolyReflection( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar
 
 	if ( pow>0 ) {
 		//명중 ( 공격 성공 )
-		lpChar->smCharInfo.Life[0] -= pow;
+		AddSaturated( lpChar->smCharInfo.Life[0] , -static_cast<long long>(pow) );
 
 		if ( lpChar->smCharInfo.Life[0]>0 ) {
 
@@ -31284,7 +31279,7 @@ int rsRecvYahooMotion( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand 
 
 			for(cnt=0;cnt<ClanMonCount;cnt++) {
 				if ( lpCharList[cnt]->smCharInfo.Life[0]>0 ) {
-					lpCharList[cnt]->smCharInfo.Life[0]+=ClanPoint;
+					AddSaturated( lpCharList[cnt]->smCharInfo.Life[0] , ClanPoint );
 					if ( lpCharList[cnt]->smCharInfo.Life[0]>lpCharList[cnt]->smCharInfo.Life[1] )
 						lpCharList[cnt]->smCharInfo.Life[0] = lpCharList[cnt]->smCharInfo.Life[1];
 				}
@@ -31368,7 +31363,7 @@ smCHAR *rsSkillDamage_AroundMonster( smCHAR *lpChar )
 					}
 
 					if ( pw>0 ) {
-						lpTargetChar->smCharInfo.Life[0] -= pw;
+						AddSaturated( lpTargetChar->smCharInfo.Life[0] , -static_cast<long long>(pw) );
 						if ( lpTargetChar->smCharInfo.Life[0]<=0 ) {
 							lpTargetChar->smCharInfo.Life[0]=0;
 							lpTargetChar->SetMotionFromCode(CHRMOTION_STATE_DEAD);
@@ -33319,7 +33314,7 @@ int rsMain_CombatCastle()
 
 			if ( lpChar_ValhallaTower->smCharInfo.Life[0]>0 ) {
 				//크리스탈 타워 남은수를 감안하여 발할라타워 생명령업
-				lpChar_ValhallaTower->smCharInfo.Life[0] += (ValhallaTowerCount*20)+40;
+				AddSaturated( lpChar_ValhallaTower->smCharInfo.Life[0] , (ValhallaTowerCount*20)+40 );
 
 				if ( lpChar_ValhallaTower->smCharInfo.Life[0]>lpChar_ValhallaTower->smCharInfo.Life[1] ) 
 					lpChar_ValhallaTower->smCharInfo.Life[0] = lpChar_ValhallaTower->smCharInfo.Life[1];	//최대치
@@ -33829,7 +33824,7 @@ int rsRecvBlessCastInfo( rsPLAYINFO *lpPlayInfo , void *lpPacket )
 		case 1:
 			if ( lpPlayInfo->dwClanCode==rsBlessCastle.dwMasterClan || lpPlayInfo->AdminMode>3 ) {
 				//if ( lpPlayInfo->Position.Area==rsCASTLE_FIELD )
-				if ( StageArea[rsCASTLE_FIELD].dwActiveMode ) {
+				if ( StageArea[rsCASTLE_FIELD].dwActiveMode && lpBlessCastleSetup->TaxRate>=0 && lpBlessCastleSetup->TaxRate<=10 ) {
 					memcpy( &rsBlessCastle.BlessCastleSetup , lpBlessCastleSetup , sizeof(smTRANS_BLESSCASTLE) );
 
 					rsBlessCastle.NextTax = rsBlessCastle.BlessCastleSetup.TaxRate;		//다음 적용 세율
