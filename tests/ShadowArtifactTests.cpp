@@ -1,5 +1,5 @@
 #include "render/scene/RenderSystem.h"
-#include "presentation/PresentationSettings.h"
+#include "render/settings/GraphicsSettings.h"
 #include "render/resources/CaptureImage.h"
 #include "RenderEvidence.h"
 #include "RenderTestMain.h"
@@ -34,14 +34,14 @@ void Require(bool condition, const char *message)
 
 void DisableScreenSpaceEffects()
 {
-    auto settings = Priston::Presentation::CurrentGraphicsSettings();
-    settings.antiAliasing = Priston::Presentation::AntiAliasing::Off;
+    auto settings = Priston::Render::CurrentGraphicsSettings();
+    settings.antiAliasing = Priston::Render::AntiAliasing::Off;
     settings.ambientOcclusion = settings.contactShadows = false;
     settings.screenReflections = settings.localProbes = settings.depthOfField = false;
     settings.cameraMotionBlur = false;
-    settings.volumetric = Priston::Presentation::VolumetricQuality::Off;
+    settings.volumetric = Priston::Render::VolumetricQuality::Off;
     settings.rayTracing = false;
-    Priston::Presentation::SetGraphicsSettings(settings);
+    Priston::Render::SetGraphicsSettings(settings);
 }
 
 WorldVertex Vertex(float x, float y, float z, float nx, float ny, float nz, float u, float v)

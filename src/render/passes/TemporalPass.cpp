@@ -3,7 +3,7 @@
 #include "render/shared/DepthOfField.h"
 #include "render/shared/TemporalAntialiasing.h"
 #include "render/shared/VolumetricLighting.h"
-#include "presentation/PresentationSettings.h"
+#include "render/settings/GraphicsSettings.h"
 
 #include <algorithm>
 #include <cmath>
@@ -76,7 +76,7 @@ namespace Priston::Render
 			continuous ? previousCameraPosition_ : nullptr, sun ? shadowMatrices_ : nullptr, coverage,
 			environmentLighting_.toSun, environmentLighting_.sunlight, ground, static_cast<unsigned int>(renderFrameIndex_),
 			sceneWidth_, sceneHeight_,
-			Presentation::CurrentGraphicsSettings().volumetric == Presentation::VolumetricQuality::Low ?
+			Render::CurrentGraphicsSettings().volumetric == Render::VolumetricQuality::Low ?
 				kVolumetricLowSlices : kVolumetricSlices, &volumetricConstants_))
 			return;
 		// The field's haze scales the air's density for the sun and the lamps.

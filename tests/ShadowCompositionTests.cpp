@@ -1,5 +1,5 @@
 #include "render/scene/RenderSystem.h"
-#include "presentation/PresentationSettings.h"
+#include "render/settings/GraphicsSettings.h"
 #include "render/resources/CaptureImage.h"
 #include "RenderTestMain.h"
 
@@ -34,13 +34,13 @@ namespace
 	// directional visibility; the fixture isolates the shadow composition.
 	void DisableScreenSpaceEffects()
 	{
-		auto settings = Priston::Presentation::CurrentGraphicsSettings();
-		settings.antiAliasing = Priston::Presentation::AntiAliasing::Off;
+		auto settings = Priston::Render::CurrentGraphicsSettings();
+		settings.antiAliasing = Priston::Render::AntiAliasing::Off;
 		settings.ambientOcclusion = settings.contactShadows = false;
 		settings.screenReflections = settings.localProbes = settings.depthOfField = false;
 		settings.cameraMotionBlur = false;
-		settings.volumetric = Priston::Presentation::VolumetricQuality::Off;
-		Priston::Presentation::SetGraphicsSettings(settings);
+		settings.volumetric = Priston::Render::VolumetricQuality::Off;
+		Priston::Render::SetGraphicsSettings(settings);
 	}
 
 	void AddQuad(std::vector<WorldVertex> &vertices, std::vector<unsigned int> &indices, float extent,

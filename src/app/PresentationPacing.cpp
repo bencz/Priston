@@ -1,6 +1,6 @@
 #include "app/PresentationPacing.h"
 #include "platform/System.h"
-#include "presentation/PresentationSettings.h"
+#include "render/settings/GraphicsSettings.h"
 #include <chrono>
 
 namespace Priston::App
@@ -8,7 +8,7 @@ namespace Priston::App
 	void PacePresentation()
 	{
 		using Clock = std::chrono::steady_clock;
-		const unsigned int rate = Priston::Presentation::CurrentPresentationSettings().pacingRate;
+		const unsigned int rate = Priston::Render::CurrentPresentationSettings().pacingRate;
 		if(!rate)
 			return;
 		const auto period = std::chrono::nanoseconds(1000000000LL / rate);

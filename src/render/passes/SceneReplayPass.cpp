@@ -56,7 +56,7 @@ namespace Priston::Render
 		// Later draws (effects, portraits) take neither occlusion nor jitter.
 		screenSpaceFrameActive_ = false;
 		parallelPasses_.Run(*backend_.Device(), [this](ModernContext &) { FlushWorld(); }, replayAfter,
-			!Presentation::CurrentDeveloperSettings().serialRecording);
+			!Render::CurrentDeveloperSettings().serialRecording);
 		stageRenderer_.MergeStatistics();
 		if(early)
 			FinishDirectionalShadows();

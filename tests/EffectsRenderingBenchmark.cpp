@@ -6,7 +6,7 @@
 #include "render/scene/RenderSystem.h"
 #include "RenderTestWindow.h"
 #include "RenderEvidence.h"
-#include "presentation/PresentationSettings.h"
+#include "render/settings/GraphicsSettings.h"
 #include "platform/FileSystem.h"
 #include <algorithm>
 #include <charconv>
@@ -113,11 +113,11 @@ int main(int argc, char** argv)
         std::filesystem::current_path(root);
         const std::string scene = "Projected billboards: " + std::to_string(count) +
             " instances, per-instance Init/camera/clip/RenderD3D, no world geometry";
-        Priston::Presentation::DeveloperSettings developer;
+        Priston::Render::DeveloperSettings developer;
         developer.frameMetricsPath = trace;
         developer.metricsScene = scene;
         developer.metricsEntityCount = argv[1];
-        Priston::Presentation::SetDeveloperSettings(developer);
+        Priston::Render::SetDeveloperSettings(developer);
         initSinCos();
         const auto window = CreateRenderTestWindow(L"Effects probe", width, height);
         Require(window != nullptr, "Window failed");

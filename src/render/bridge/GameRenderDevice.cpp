@@ -8,7 +8,7 @@
 #include "render/scene/RenderMath.h"
 #include "render/scene/RenderSystem.h"
 #include "render/ui/UiDrawList.h"
-#include "presentation/PresentationSettings.h"
+#include "render/settings/GraphicsSettings.h"
 #include "render/scene/ProjectedGeometry.h"
 #include "render/scene/MeshLod.h"
 #include "render/resources/CaptureImage.h"
@@ -774,7 +774,7 @@ smLib3d::Asset CalibrationSpheresAsset()
 
 void DrawCalibrationSpheres(const POINT3D &camera, const POINT3D &cameraAngle, DWORD renderTime)
 {
-    if(!Priston::Presentation::CurrentDeveloperSettings().calibrationSpheres || !bridge.viewFocusValid)
+    if(!Priston::Render::CurrentDeveloperSettings().calibrationSpheres || !bridge.viewFocusValid)
         return;
     try
     {
@@ -1921,7 +1921,7 @@ void RenderDevice::Shutdown()
     impl_->created = false;
     bridge.modern = nullptr;
     bridge.frameThread = nullptr;
-    Priston::Presentation::SetSettingsWriteGuard(nullptr);
+    Priston::Render::SetSettingsWriteGuard(nullptr);
     bridge.drawList = nullptr;
     bridge.owner = nullptr;
     impl_->textCanvas.reset();
@@ -1940,7 +1940,7 @@ BOOL RenderDevice::SetDisplayMode(void* window, DWORD width, DWORD height, DWORD
     impl_->height = static_cast<int>(height);
     auto nativeWindow = static_cast<Priston::Platform::NativeWindowHandle>(window);
     // A changed VSync or MSAA option applies on the next frame without a device reset.
-    const auto& graphics = Priston::Presentation::CurrentGraphicsSettings();
+    const auto& graphics = Priston::Render::CurrentGraphicsSettings();
     if(!impl_->Modern().Initialize(nativeWindow, impl_->width, impl_->height,
         graphics.vsync, graphics.MultisampleLimit()))
         return FALSE;
@@ -1950,7 +1950,7 @@ BOOL RenderDevice::SetDisplayMode(void* window, DWORD width, DWORD height, DWORD
     impl_->initialized = true;
     bridge.modern = &impl_->modern;
     bridge.frameThread = &impl_->frameThread;
-    Priston::Presentation::SetSettingsWriteGuard(&AwaitFrame);
+    Priston::Render::SetSettingsWriteGuard(&AwaitFrame);
     bridge.drawList = &impl_->legacyUi;
     bridge.owner = this;
 	bridge.projectionCache.valid = false;
@@ -2455,13 +2455,13 @@ HRESULT RenderDevice::FillUiRectangle(const RECT* destination, std::uint32_t fil
 
 void RenderDevice::UpdatePresentationPacing()
 {
-    const unsigned int revision = Priston::Presentation::GraphicsSettingsRevision();
+    const unsigned int revision = Priston::Render::GraphicsSettingsRevision();
     if(revision == impl_->pacedRevision)
         return;
     impl_->pacedRevision = revision;
     // VSync that the driver refused still presents at the display rate.
-    const bool refused = Priston::Presentation::CurrentGraphicsSettings().vsync && impl_->Modern().SwapInterval() == 0;
-    Priston::Presentation::SetPresentationPacingRate(refused ? Priston::Platform::DisplayRefreshRate(impl_->window) : 0);
+    const bool refused = Priston::Render::CurrentGraphicsSettings().vsync && impl_->Modern().SwapInterval() == 0;
+    Priston::Render::SetPresentationPacingRate(refused ? Priston::Platform::DisplayRefreshRate(impl_->window) : 0);
 }
 
 void RenderDevice::ClearViewport(Priston::Render::ClearTarget target)
@@ -2588,7 +2588,7 @@ int RenderDevice::GetTextureBPP() const { return 32; }
 Priston::Render::RenderDiagnostics RenderDevice::GetRenderDiagnostics() const
 {
     auto diagnostics = impl_->Modern().Diagnostics();
-    diagnostics.frameRateLimit = Priston::Presentation::CurrentPresentationSettings().pacingRate;
+    diagnostics.frameRateLimit = Priston::Render::CurrentPresentationSettings().pacingRate;
     return diagnostics;
 }
 

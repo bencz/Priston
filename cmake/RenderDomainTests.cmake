@@ -132,7 +132,7 @@ add_test(NAME stage-light-field COMMAND PristonStageLightFieldTests)
 
 add_executable(PristonEnvironmentProbeTests "${PROJECT_SOURCE_DIR}/tests/EnvironmentProbeTests.cpp"
     "${PROJECT_SOURCE_DIR}/src/render/shared/EnvironmentProbe.cpp"
-    "${PROJECT_SOURCE_DIR}/src/presentation/PresentationSettings.cpp")
+    "${PROJECT_SOURCE_DIR}/src/render/settings/GraphicsSettings.cpp")
 target_include_directories(PristonEnvironmentProbeTests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_compile_features(PristonEnvironmentProbeTests PRIVATE cxx_std_17)
 add_test(NAME environment-probe COMMAND PristonEnvironmentProbeTests)
@@ -267,7 +267,7 @@ add_test(NAME render-diagnostics COMMAND PristonRenderDiagnosticsTests)
 
 add_executable(PristonPresentationSettingsTests
     "${PROJECT_SOURCE_DIR}/tests/PresentationSettingsTests.cpp"
-    "${PROJECT_SOURCE_DIR}/src/presentation/PresentationSettings.cpp")
+    "${PROJECT_SOURCE_DIR}/src/render/settings/GraphicsSettings.cpp")
 target_include_directories(PristonPresentationSettingsTests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 add_test(NAME presentation-settings COMMAND PristonPresentationSettingsTests)
 

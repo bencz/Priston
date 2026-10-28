@@ -26,7 +26,7 @@
 #include "presentation/audio/effectsnd.h"
 #include "platform/settings/smreg.h"
 #include "app/playmain.h"
-#include "presentation/PresentationSettings.h"
+#include "render/settings/GraphicsSettings.h"
 #include <string>
 #include "game/world/playsub.h"
 #include "Language/language.h"
@@ -2672,19 +2672,19 @@ smCONFIG *smConfigReg()
 		const auto read = [](const char *key) -> const char * {
 			return GetRegString(HKEY_LOCAL_MACHINE, InfoRegPath, key);
 		};
-		const auto graphics = Priston::Presentation::ReadGraphicsSettings(read);
-		Priston::Presentation::SetGraphicsSettings(graphics);
-		Priston::Presentation::SetDeveloperSettings(Priston::Presentation::ReadDeveloperSettings(read));
+		const auto graphics = Priston::Render::ReadGraphicsSettings(read);
+		Priston::Render::SetGraphicsSettings(graphics);
+		Priston::Render::SetDeveloperSettings(Priston::Render::ReadDeveloperSettings(read));
 		// ptReg.rgx lists every graphics option, so players can find and edit them.
 		unsigned int count = 0;
-		const char *const *keys = Priston::Presentation::GraphicsSettingKeys(&count);
+		const char *const *keys = Priston::Render::GraphicsSettingKeys(&count);
 		bool complete = true;
 		for(unsigned int i = 0; i < count && complete; ++i)
 			complete = read(keys[i]) != NULL;
 		if(!complete)
 		{
 			std::vector<std::pair<std::string, std::string>> values;
-			Priston::Presentation::WriteGraphicsSettings(graphics, [&values](const char *key, const char *value) {
+			Priston::Render::WriteGraphicsSettings(graphics, [&values](const char *key, const char *value) {
 				values.emplace_back(key, value);
 			});
 			SetRegStrings(values);

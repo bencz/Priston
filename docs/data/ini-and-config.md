@@ -240,7 +240,7 @@ The server build does **not** call `smConfigReg()` after parsing (guarded by `#i
 ### Graphics settings (`ptReg.rgx`)
 
 The client reads its graphics options in `src/app/config/fileread.cpp::smConfigReg`
-into the central registry `src/presentation/PresentationSettings.{h,cpp}`
+into the central registry `src/render/settings/GraphicsSettings.{h,cpp}`
 (`GraphicsSettings`, `DeveloperSettings`). They are `ptReg.rgx` keys, not
 asterisk keys in hotuk.ini, and no option is read from a process environment
 variable. When any graphics key is missing at startup the client writes all of

@@ -233,7 +233,7 @@ The device enables `VK_KHR_acceleration_structure`, `VK_KHR_ray_query` and
 `VK_KHR_deferred_host_operations` whenever the GPU offers them with buffer
 device addresses, a runtime-sized sampled-image array (descriptor indexing)
 and vertex-stage stores; `DeviceInfo::rayQuery` reports it and
-`Presentation::RayTracingSupported()` tells the graphics window. Enabling them
+`Render::RayTracingSupported()` tells the graphics window. Enabling them
 costs nothing, so the `RayTracing` key switches the feature at run time. A
 GPU without them (the GTX 1050 Ti) keeps the raster cascades and greys the
 option out.

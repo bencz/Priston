@@ -67,6 +67,7 @@ unchanged at the asset-decoding boundary. See the detailed
 | render/scene | `RenderSystem`, `SceneCommands`, `WorldFrameResources`, `ShadowFrameResources`, `ClipVolume`, `SkinnedBounds` | Captura imutável por frame, referências de geometria/textura, bounds e visibilidade |
 | render/passes | `WorldPass`, `SceneReplayPass`, `DirectionalShadowPass`, `PresentationPass` | Execução ordenada e transições; não avançam o relógio do mundo |
 | render/materials e resources | Headers de material/constantes, caches e helpers de recursos | Contratos de alpha, textura, blend e lifetime; parte da alocação ainda mora nos backends |
+| render/settings | `GraphicsSettings` (registro de opções gráficas, presets, leitura/escrita no ptReg.rgx) | Única declaração das opções; a janela de opções (presentation/ui) e o app só leem e gravam por ela |
 | render/ui | `UiDrawList`, `UiSprite`, `UiBitmapFont` | Lista de desenho de tela e fonte bitmap que o engine consome; os produtores ficam em presentation/ui |
 | render/backends e shaders | Vulkan (`backends/vulkan`); `shaders/*.{vert,frag,glsl}` compilados para SPIR-V | Objetos GPU, uploads, draws, consultas e programas incorporados ao executável |
 | presentation/ui | `GameHud`, `RenderDebugOverlay`; produtores em `presentation/ui/{login,help,party,text}` | HUD/labels/retratos; parte dos produtores ainda escreve estado de jogo e precisa ser auditada |

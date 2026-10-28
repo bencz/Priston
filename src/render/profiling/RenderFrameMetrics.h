@@ -2,7 +2,7 @@
 
 #include <algorithm>
 #include <chrono>
-#include "presentation/PresentationSettings.h"
+#include "render/settings/GraphicsSettings.h"
 #include <limits>
 #include <memory>
 #include <string>
@@ -60,7 +60,7 @@ public:
         backend_ = &backend;
         if(!recorder_) recorder_ = std::make_unique<FrameMetricsRecorder>();
         if(!RecorderEnabled()) return;
-        const auto& developer = Priston::Presentation::CurrentDeveloperSettings();
+        const auto& developer = Priston::Render::CurrentDeveloperSettings();
         projectedRequested_ = ProjectedCpuProfilingAvailable() && developer.projectedMetrics;
         projectedSamples_ = {};
         if(projectedRequested_) projectedCpuSamples = &projectedSamples_;

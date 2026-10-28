@@ -1,7 +1,7 @@
 #include "render/scene/RenderSystem.h"
 #include "render/shared/Atmosphere.h"
 #include "render/shared/Clouds.h"
-#include "presentation/PresentationSettings.h"
+#include "render/settings/GraphicsSettings.h"
 
 #include <algorithm>
 #include <cmath>
@@ -60,7 +60,7 @@ namespace Priston::Render
 		BuildAtmosphereConstants(parameters, frame.skyToSun, frame.skySunIlluminance, frame.skyToMoon,
 			frame.skyMoonIlluminance, kAtmosphereSkyViewWidth, kAtmosphereSkyViewHeight, &constants);
 		// The clouds drift with the wind and stay put as the camera moves.
-		const float coverage = Presentation::CurrentGraphicsSettings().clouds ?
+		const float coverage = Render::CurrentGraphicsSettings().clouds ?
 			CloudCoverage(frame.skyCloudCover, frame.skyCloud, frame.skyRain) : 0.0f;
 		const float density = CloudDensity(frame.skyRain);
 		const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - cloudEpoch_).count();

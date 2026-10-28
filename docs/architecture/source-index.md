@@ -578,8 +578,6 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/platform/windows/System.cpp](../../src/platform/windows/System.cpp) | 62 | not-in-compile-commands |  | platform/windows |
 | [src/platform/windows/diagnostics/mini_dump.cpp](../../src/platform/windows/diagnostics/mini_dump.cpp) | 118 | not-in-compile-commands |  | platform/windows/diagnostics |
 | [src/platform/windows/diagnostics/mini_dump.h](../../src/platform/windows/diagnostics/mini_dump.h) | 28 | header-not-translation-unit |  | platform/windows/diagnostics |
-| [src/presentation/PresentationSettings.cpp](../../src/presentation/PresentationSettings.cpp) | 60 | active | PristonEngine, PristonPresentationSettingsTests | presentation |
-| [src/presentation/PresentationSettings.h](../../src/presentation/PresentationSettings.h) | 27 | header-not-translation-unit |  | presentation |
 | [src/presentation/actors/ActorEffects.cpp](../../src/presentation/actors/ActorEffects.cpp) | 628 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/actors |
 | [src/presentation/actors/ActorRender.cpp](../../src/presentation/actors/ActorRender.cpp) | 922 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/actors |
 | [src/presentation/actors/ActorRenderSupport.h](../../src/presentation/actors/ActorRenderSupport.h) | 15 | header-not-translation-unit |  | presentation/actors |
@@ -791,6 +789,8 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/render/scene/WorldBatchState.h](../../src/render/scene/WorldBatchState.h) | 45 | header-not-translation-unit |  | render/scene |
 | [src/render/scene/WorldFrameResources.cpp](../../src/render/scene/WorldFrameResources.cpp) | 144 | active | PristonEngine | render/scene |
 | [src/render/scene/WorldFrameResources.h](../../src/render/scene/WorldFrameResources.h) | 60 | header-not-translation-unit |  | render/scene |
+| [src/render/settings/GraphicsSettings.cpp](../../src/render/settings/GraphicsSettings.cpp) | 60 | active | PristonEngine, PristonPresentationSettingsTests | render/settings |
+| [src/render/settings/GraphicsSettings.h](../../src/render/settings/GraphicsSettings.h) | 27 | header-not-translation-unit |  | render/settings |
 | [src/render/shaders/glsl/opengl_actor_interface.glsl](../../src/render/shaders/glsl/opengl_actor_interface.glsl) | 71 | shader-not-translation-unit |  | render/shaders/glsl |
 | [src/render/shaders/glsl/opengl_environment_fragment.glsl](../../src/render/shaders/glsl/opengl_environment_fragment.glsl) | 107 | shader-not-translation-unit |  | render/shaders/glsl |
 | [src/render/shaders/glsl/opengl_filter_fragment.glsl](../../src/render/shaders/glsl/opengl_filter_fragment.glsl) | 133 | shader-not-translation-unit |  | render/shaders/glsl |

@@ -3,7 +3,7 @@
 #include <algorithm>
 
 #include "core/diagnostics/Log.h"
-#include "presentation/PresentationSettings.h"
+#include "render/settings/GraphicsSettings.h"
 
 namespace Priston::Render
 {
@@ -19,8 +19,8 @@ bool VulkanRenderBackend::Initialize(Priston::Platform::NativeWindowHandle windo
         return false;
     Shutdown();
     if(!device_.Initialize(window, width, height, vsync,
-        Priston::Presentation::CurrentDeveloperSettings().vulkanValidation,
-        Priston::Presentation::CurrentDeveloperSettings().shaderStatistics))
+        Priston::Render::CurrentDeveloperSettings().vulkanValidation,
+        Priston::Render::CurrentDeveloperSettings().shaderStatistics))
         return false;
     const VkFormatFeatureFlags2 depthFeatures = VK_FORMAT_FEATURE_2_DEPTH_STENCIL_ATTACHMENT_BIT |
         VK_FORMAT_FEATURE_2_TRANSFER_DST_BIT;

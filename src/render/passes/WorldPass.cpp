@@ -1,5 +1,5 @@
 #include "render/scene/RenderSystem.h"
-#include "presentation/PresentationSettings.h"
+#include "render/settings/GraphicsSettings.h"
 #include "render/shared/EnvironmentLighting.h"
 #include "render/shared/HdrComposition.h"
 #include "render/shared/StageLightField.h"
@@ -20,7 +20,7 @@ namespace Render
 		// batches keep the original vertex color/overflow interpolation.
 		float PointLightingQuality()
 		{
-			return Presentation::CurrentGraphicsSettings().pixelPointLighting ? 1.0f : 0.0f;
+			return Render::CurrentGraphicsSettings().pixelPointLighting ? 1.0f : 0.0f;
 		}
 	}
 	void ModernRenderSystem::UpdateSurfaceClock(DWORD renderTime)

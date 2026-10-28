@@ -1,14 +1,14 @@
 #pragma once
 
 #include <chrono>
-#include "presentation/PresentationSettings.h"
+#include "render/settings/GraphicsSettings.h"
 
 namespace Priston::Render::Profiling
 {
 // Presentation diagnostics only. Never supplies a delta or deadline to the game.
 inline bool FrameMetricsRequested()
 {
-    return !Priston::Presentation::CurrentDeveloperSettings().frameMetricsPath.empty();
+    return !Priston::Render::CurrentDeveloperSettings().frameMetricsPath.empty();
 }
 
 inline thread_local double pendingSimulationMs = 0.0;

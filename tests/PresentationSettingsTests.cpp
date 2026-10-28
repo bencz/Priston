@@ -1,4 +1,4 @@
-#include "presentation/PresentationSettings.h"
+#include "render/settings/GraphicsSettings.h"
 
 #include <cstdio>
 #include <map>
@@ -8,7 +8,7 @@
 
 namespace
 {
-using namespace Priston::Presentation;
+using namespace Priston::Render;
 
 void Require(bool condition, const char* message)
 {

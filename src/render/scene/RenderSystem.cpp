@@ -1,6 +1,6 @@
 #include "render/scene/RenderSystem.h"
 #include "render/shared/TemporalAntialiasing.h"
-#include "presentation/PresentationSettings.h"
+#include "render/settings/GraphicsSettings.h"
 #include "presentation/environment/PhotometricExposure.h"
 
 #include <algorithm>
@@ -19,7 +19,7 @@ namespace Render
 		renderingFailed_ = false;
 		if(!backend_.Initialize(window, width, height, vsync, multisampleLimit))
 			return false;
-		Presentation::SetRayTracingSupported(backend_.Device()->Info().rayQuery);
+		Render::SetRayTracingSupported(backend_.Device()->Info().rayQuery);
 		smSetViewportSize(width, height);
 		if(!stageRenderer_.Initialize(backend_.Device()) ||
 		   !filterEffect_.Initialize(backend_.Device(), 8) ||
@@ -145,13 +145,13 @@ namespace Render
 
 	void ModernRenderSystem::ApplyGraphicsSettings()
 	{
-		const unsigned int revision = Presentation::GraphicsSettingsRevision();
+		const unsigned int revision = Render::GraphicsSettingsRevision();
 		if(revision == appliedSettingsRevision_)
 			return;
 		// Initialize's vsync and MSAA arguments hold until the settings change.
 		const bool initializing = appliedSettingsRevision_ == ~0u;
 		appliedSettingsRevision_ = revision;
-		const auto &settings = Presentation::CurrentGraphicsSettings();
+		const auto &settings = Render::CurrentGraphicsSettings();
 		if(!initializing)
 		{
 			backend_.SetVSync(settings.vsync);
@@ -159,8 +159,8 @@ namespace Render
 		}
 		// The next frame re-evaluates the scene sample cap against the new limit.
 		videoMemoryChecked_ = {};
-		filterEffect_.SetPostAntiAliasing(settings.antiAliasing == Presentation::AntiAliasing::Fxaa ?
-			PostAntiAliasing::Fxaa : settings.antiAliasing == Presentation::AntiAliasing::Smaa ?
+		filterEffect_.SetPostAntiAliasing(settings.antiAliasing == Render::AntiAliasing::Fxaa ?
+			PostAntiAliasing::Fxaa : settings.antiAliasing == Render::AntiAliasing::Smaa ?
 			PostAntiAliasing::Smaa : PostAntiAliasing::Off);
 		// Programs only: the camera depth, occlusion and history targets follow the
 		// first scene that uses them. A disabled effect releases its resources,
@@ -220,7 +220,7 @@ namespace Render
 		}
 		else if(motionBlur_.Ready())
 			motionBlur_.Shutdown();
-		if(settings.volumetric != Presentation::VolumetricQuality::Off)
+		if(settings.volumetric != Render::VolumetricQuality::Off)
 		{
 			if(!volumetric_.Ready())
 				volumetric_.Initialize(backend_.Device());
@@ -332,7 +332,7 @@ namespace Render
 		// A smaller scene needs the temporal resolve that reconstructs the output:
 		// world views, judged by the previous frame.
 		const unsigned int scale = temporal_.Ready() && temporalFrameActive_ ?
-			std::clamp(Presentation::CurrentGraphicsSettings().renderScale, 50u, 100u) : 100u;
+			std::clamp(Render::CurrentGraphicsSettings().renderScale, 50u, 100u) : 100u;
 		const int renderWidth = std::max(1, static_cast<int>((static_cast<long long>(width) * scale + 50) / 100));
 		const int renderHeight = std::max(1, static_cast<int>((static_cast<long long>(height) * scale + 50) / 100));
 		UpdateSceneSampleCap(renderWidth, renderHeight);
@@ -388,7 +388,7 @@ namespace Render
 		if(worldViewRequested_)
 		{
 			auto hdr = filterEffect_.HdrSettings();
-			const auto &graphics = Presentation::CurrentGraphicsSettings();
+			const auto &graphics = Render::CurrentGraphicsSettings();
 			if(graphics.mesopicVision)
 				hdr.mesopicLuminance = 1.0f / Presentation::CurrentSceneExposure();
 			// Outdoors the view meters its own image against the light model and
@@ -424,7 +424,7 @@ namespace Render
 			compositionCaptured_ = backend_.ReadPresentation(composition_, compositionWidth_, compositionHeight_);
 		}
 
-		if(Presentation::CurrentDeveloperSettings().renderStatistics)
+		if(Render::CurrentDeveloperSettings().renderStatistics)
 		{
 			const auto elapsed = std::chrono::steady_clock::now() - statisticsFrameStart_;
 			const double renderMs = std::chrono::duration<double, std::milli>(elapsed).count();

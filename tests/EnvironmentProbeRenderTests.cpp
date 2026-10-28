@@ -1,7 +1,7 @@
 #include "render/scene/RenderSystem.h"
 #include "RenderTestMain.h"
 #include "render/scene/RenderMath.h"
-#include "presentation/PresentationSettings.h"
+#include "render/settings/GraphicsSettings.h"
 #include <smLib3d/Library.h>
 
 #include <algorithm>
@@ -371,16 +371,16 @@ void CheckPbrNight(ModernRenderSystem &renderer, Scene &scene)
 // Developer buffer views of a white matte PBR wall facing +X with roughness 0.6.
 void CheckDebugViews(ModernRenderSystem &renderer, Scene &scene)
 {
-    using Priston::Presentation::RenderDebugView;
+    using Priston::Render::RenderDebugView;
     Model wall(renderer, Surface({1, 0, 0}, 0.0, 0.6));
     const float eye[3] = {100, -30, 70};
     const auto view = [&](RenderDebugView mode) {
-        Priston::Presentation::DeveloperSettings developer;
+        Priston::Render::DeveloperSettings developer;
         developer.renderDebugView = mode;
-        Priston::Presentation::SetDeveloperSettings(developer);
+        Priston::Render::SetDeveloperSettings(developer);
         scene.Frame(wall, eye);
         const auto pixel = scene.Frame(wall, eye);
-        Priston::Presentation::SetDeveloperSettings({});
+        Priston::Render::SetDeveloperSettings({});
         return pixel;
     };
     const auto normals = view(RenderDebugView::Normals);
@@ -674,14 +674,14 @@ void CheckIndirectLight(ModernRenderSystem &renderer, Scene &scene)
     scene.environment.enabled = true;
     for (int c = 0; c < 3; ++c) { scene.environment.ambient[c] = 0.5f; scene.environment.sunlight[c] = 0.0f; }
     scene.darkness = 0;
-    const auto saved = Priston::Presentation::CurrentGraphicsSettings();
+    const auto saved = Priston::Render::CurrentGraphicsSettings();
     auto graphics = saved;
     graphics.localProbes = false;
     const float eye[3] = {0, 100, -40};
     const auto frame = [&](bool indirect)
     {
         graphics.indirectLight = indirect;
-        Priston::Presentation::SetGraphicsSettings(graphics);
+        Priston::Render::SetGraphicsSettings(graphics);
         const float black[4] = {0, 0, 0, 1};
         Require(renderer.BeginFrame(kSize, kSize, black), "Indirect light frame failed");
         renderer.SetEnvironmentLightingFrame(&scene.environment);
@@ -728,7 +728,7 @@ void CheckIndirectLight(ModernRenderSystem &renderer, Scene &scene)
     for (int c = 0; c < 3; ++c)
         Require(std::abs(onOpen[c] - offOpen[c]) <= 3,
             "Indirect light reached the open floor" + Describe(onOpen) + Describe(offOpen));
-    Priston::Presentation::SetGraphicsSettings(saved);
+    Priston::Render::SetGraphicsSettings(saved);
 }
 
 // A mirror facing the camera reflects a red wall behind the camera: off screen,
@@ -820,7 +820,7 @@ void CheckLocalProbe(ModernRenderSystem &renderer, Scene &scene)
 // local probes off) any probe holds. Without ray queries the check is skipped.
 void CheckRayTracedReflections(ModernRenderSystem &renderer, Scene &scene)
 {
-    if (!Priston::Presentation::RayTracingSupported())
+    if (!Priston::Render::RayTracingSupported())
     {
         std::printf("Ray-traced reflections: the device has no ray queries; skipped\n");
         return;
@@ -841,7 +841,7 @@ void CheckRayTracedReflections(ModernRenderSystem &renderer, Scene &scene)
     scene.environment.enabled = true;
     for (int c = 0; c < 3; ++c) { scene.environment.ambient[c] = 0.5f; scene.environment.sunlight[c] = 0.0f; }
     scene.darkness = 0;
-    const auto saved = Priston::Presentation::CurrentGraphicsSettings();
+    const auto saved = Priston::Render::CurrentGraphicsSettings();
     const float eye[3] = {static_cast<float>(shift), 0, -90};
     const auto frame = [&](bool rayTracing)
     {
@@ -849,8 +849,8 @@ void CheckRayTracedReflections(ModernRenderSystem &renderer, Scene &scene)
         graphics.rayTracing = rayTracing;
         graphics.localProbes = false;
         graphics.screenReflections = true;
-        graphics.antiAliasing = Priston::Presentation::AntiAliasing::Taa;
-        Priston::Presentation::SetGraphicsSettings(graphics);
+        graphics.antiAliasing = Priston::Render::AntiAliasing::Taa;
+        Priston::Render::SetGraphicsSettings(graphics);
         const float black[4] = {0, 0, 0, 1};
         Require(renderer.BeginFrame(kSize, kSize, black), "Ray reflection frame failed");
         renderer.SetEnvironmentLightingFrame(&scene.environment);
@@ -886,7 +886,7 @@ void CheckRayTracedReflections(ModernRenderSystem &renderer, Scene &scene)
     std::array<int, 3> screen{}, traced{};
     for (int i = 0; i < 6; ++i) screen = frame(false);
     for (int i = 0; i < 6; ++i) traced = frame(true);
-    Priston::Presentation::SetGraphicsSettings(saved);
+    Priston::Render::SetGraphicsSettings(saved);
     Require(!(screen[0] > screen[1] + 60 && screen[0] > screen[2] + 60),
         "Screen-space reflections show a wall behind the camera" + Describe(screen));
     Require(traced[0] > traced[1] + 60 && traced[0] > traced[2] + 60,
@@ -1113,9 +1113,9 @@ int main()
 {
     // The checks read the scene itself, at the output's size, and compare the
     // tone-mapped light without the colour grade.
-    auto graphics = Priston::Presentation::CurrentGraphicsSettings();
+    auto graphics = Priston::Render::CurrentGraphicsSettings();
     graphics.renderScale = 100;
     graphics.colorGrading = false;
-    Priston::Presentation::SetGraphicsSettings(graphics);
+    Priston::Render::SetGraphicsSettings(graphics);
     return RunRenderTest(L"Environment lighting", kSize, kSize, Run);
 }

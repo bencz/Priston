@@ -4,7 +4,7 @@
 #include "render/scene/RenderMath.h"
 #include "render/shared/HdrComposition.h"
 #include "RenderEvidence.h"
-#include "presentation/PresentationSettings.h"
+#include "render/settings/GraphicsSettings.h"
 
 #include <algorithm>
 #include <array>
@@ -222,14 +222,14 @@ void Run(Priston::Platform::NativeWindowHandle window)
     // Without temporal antialiasing (and the lens's grain) the froxels'
     // per-frame jitter is accumulated: consecutive frames differ by at most the
     // rounding of one display level, nowhere visibly.
-    auto graphics = Priston::Presentation::CurrentGraphicsSettings();
-    graphics.antiAliasing = Priston::Presentation::AntiAliasing::Off;
+    auto graphics = Priston::Render::CurrentGraphicsSettings();
+    graphics.antiAliasing = Priston::Render::AntiAliasing::Off;
     graphics.lensEffects = false;
-    Priston::Presentation::SetGraphicsSettings(graphics);
+    Priston::Render::SetGraphicsSettings(graphics);
     const auto settled = settle(roof, true, true);
     const auto next = frame(roof, true, true);
     graphics = {};
-    Priston::Presentation::SetGraphicsSettings(graphics);
+    Priston::Render::SetGraphicsSettings(graphics);
     double flicker = 0.0, roughness = 0.0;
     int samples = 0, largest = 0;
     for(int y = kSize / 2 - 20; y < kSize / 2 + 20; ++y)

@@ -7,7 +7,7 @@
 #include <cstring>
 
 #include "render/shared/ColorGrading.h"
-#include "presentation/PresentationSettings.h"
+#include "render/settings/GraphicsSettings.h"
 #include "presentation/environment/PhotometricDaylight.h"
 
 namespace Priston::Render
@@ -28,7 +28,7 @@ enum class ToneMapper
 };
 inline ToneMapper ConfiguredToneMapper()
 {
-    return Presentation::CurrentGraphicsSettings().toneMapping == Presentation::ToneMapping::AgX ?
+    return Render::CurrentGraphicsSettings().toneMapping == Render::ToneMapping::AgX ?
         ToneMapper::AgX : ToneMapper::PbrNeutral;
 }
 

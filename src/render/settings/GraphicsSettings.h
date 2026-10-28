@@ -3,7 +3,7 @@
 #include <functional>
 #include <string>
 
-namespace Priston::Presentation
+namespace Priston::Render
 {
 // Central registry of the client's graphics options. Every option is declared
 // here once, persisted in bin/Client/ptReg.rgx (keys in docs/data/ini-and-config.md)

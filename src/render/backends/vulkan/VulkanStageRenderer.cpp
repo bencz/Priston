@@ -1,7 +1,7 @@
 #include "render/backends/vulkan/VulkanStageRenderer.h"
 
 #include "core/diagnostics/Log.h"
-#include "presentation/PresentationSettings.h"
+#include "render/settings/GraphicsSettings.h"
 #include "render/CompiledShaders.h"
 #include "render/passes/ShadowMaterialPolicy.h"
 #include "render/shared/ShadowBatchTraversal.h"
@@ -490,7 +490,7 @@ const Vulkan::Program *VulkanStageRenderer::SurfaceProgram(const StageShaderCons
     if(RayTraced())
         return skinned ? &skinnedRay_ : &stageRay_;
     const bool backdrop = constants.atmosphere[0] > 0.5f, pbr = constants.materialParameters[0] > 0.5f;
-    if(Presentation::CurrentDeveloperSettings().renderDebugView != Presentation::RenderDebugView::Off ||
+    if(Render::CurrentDeveloperSettings().renderDebugView != Render::RenderDebugView::Off ||
         (backdrop && pbr))
         return skinned ? &skinned_ : &stage_;
     if(backdrop)

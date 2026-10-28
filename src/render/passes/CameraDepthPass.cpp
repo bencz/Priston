@@ -1,7 +1,7 @@
 #include "render/scene/RenderSystem.h"
 #include "render/shared/AmbientOcclusion.h"
 #include "render/shared/TemporalAntialiasing.h"
-#include "presentation/PresentationSettings.h"
+#include "render/settings/GraphicsSettings.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -12,20 +12,20 @@ namespace Priston::Render
 	{
 		bool AmbientOcclusionEnabled()
 		{
-			return Presentation::CurrentGraphicsSettings().ambientOcclusion;
+			return Render::CurrentGraphicsSettings().ambientOcclusion;
 		}
 		bool ContactShadowsEnabled()
 		{
-			return Presentation::CurrentGraphicsSettings().contactShadows;
+			return Render::CurrentGraphicsSettings().contactShadows;
 		}
 		bool ScreenReflectionsEnabled()
 		{
-			return Presentation::CurrentGraphicsSettings().screenReflections;
+			return Render::CurrentGraphicsSettings().screenReflections;
 		}
 		// The indirect light fills the hemisphere the occlusion removes.
 		bool IndirectLightEnabled()
 		{
-			const auto &settings = Presentation::CurrentGraphicsSettings();
+			const auto &settings = Render::CurrentGraphicsSettings();
 			return settings.indirectLight && settings.ambientOcclusion;
 		}
 	}

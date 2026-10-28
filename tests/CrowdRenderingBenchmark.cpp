@@ -7,7 +7,7 @@
 #include "presentation/environment/StageLighting.h"
 #include "platform/FileSystem.h"
 #include "RenderEvidence.h"
-#include "presentation/PresentationSettings.h"
+#include "render/settings/GraphicsSettings.h"
 #include <smLib3d/Library.h>
 #include <algorithm>
 #include <array>
@@ -469,7 +469,7 @@ int main(int argc, char** argv)
             Require(separator != std::string::npos && separator > 0, "--set expects Key=Value");
             graphicsValues[set.substr(0, separator)] = set.substr(separator + 1);
         }
-        auto graphics = Priston::Presentation::ReadGraphicsSettings([&](const char* key) -> const char* {
+        auto graphics = Priston::Render::ReadGraphicsSettings([&](const char* key) -> const char* {
             const auto found = graphicsValues.find(key);
             return found == graphicsValues.end() ? nullptr : found->second.c_str();
         });
@@ -553,15 +553,15 @@ int main(int argc, char** argv)
             "; actor=" + (actorModel.empty() ? std::string("Ahin/Chimera") : actorModel) +
             "; actorScale=" + std::to_string(actorScalePercent) + "%" +
             "; backdrop=" + std::to_string(skyBackdrop) + "; no HUD/simulation; per-instance resources";
-        Priston::Presentation::SetGraphicsSettings(graphics);
-        auto developer = Priston::Presentation::ReadDeveloperSettings([&](const char* key) -> const char* {
+        Priston::Render::SetGraphicsSettings(graphics);
+        auto developer = Priston::Render::ReadDeveloperSettings([&](const char* key) -> const char* {
             const auto found = graphicsValues.find(key);
             return found == graphicsValues.end() ? nullptr : found->second.c_str();
         });
         developer.frameMetricsPath = trace;
         developer.metricsScene = scene;
         developer.metricsEntityCount = argv[2];
-        Priston::Presentation::SetDeveloperSettings(developer);
+        Priston::Render::SetDeveloperSettings(developer);
         initSinCos();
         const auto window = CreateRenderTestWindow(L"Ricarten crowd probe", width, height, true);
         Require(window != nullptr, "Window failed");

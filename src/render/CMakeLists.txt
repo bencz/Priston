@@ -46,7 +46,7 @@ add_library(PristonEngine STATIC
     scene/RenderMath.cpp
     scene/RenderMesh.cpp
     scene/AssetMesh.cpp
-    ../presentation/PresentationSettings.cpp
+    settings/GraphicsSettings.cpp
     ui/UiBitmapFont.cpp)
 
 target_compile_definitions(PristonEngine PUBLIC

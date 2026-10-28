@@ -7,7 +7,7 @@
 #include "app/sinMain.h"
 #include "game/world/field.h"
 #include "presentation/effects/HoNewParticleLinkHeader.h"
-#include "presentation/PresentationSettings.h"
+#include "render/settings/GraphicsSettings.h"
 
 #include "render/shared/Clouds.h"
 
@@ -223,7 +223,7 @@ int HoSky::Draw(int x, int y, int z, int ax, int ay, int az, unsigned int drawIn
 		if(SkyDrawInfoList[drawIndex].SkyResInfoList.size())
 		{
 			const bool physical = PhysicalSky(drawIndex) &&
-				Priston::Presentation::CurrentGraphicsSettings().physicalSky;
+				Priston::Render::CurrentGraphicsSettings().physicalSky;
 			for(unsigned int index = 0; index < SkyDrawInfoList[drawIndex].SkyResInfoList.size(); index++)
 			{
 				const SkyLayerRole role = SkyDrawInfoList[drawIndex].SkyResInfoList[index].role;
@@ -1265,7 +1265,7 @@ bool PhysicalSkyShown()
 {
 	const int index = SkyBackGround.GetDrawIndex();
 	return index >= 0 && SkyBackGround.PhysicalSky(static_cast<unsigned int>(index)) &&
-		Priston::Presentation::CurrentGraphicsSettings().physicalSky;
+		Priston::Render::CurrentGraphicsSettings().physicalSky;
 }
 
 float PhysicalSkyCloudCover()
@@ -1295,7 +1295,7 @@ int ChangeSky(int codeID)
         if(field && (field->State == FIELD_STATE_DUNGEON || field->State == FIELD_STATE_ROOM))
             return TRUE;
         // A physical sky shows the weather with its own clouds.
-        if(field && Priston::Presentation::CurrentGraphicsSettings().physicalSky)
+        if(field && Priston::Render::CurrentGraphicsSettings().physicalSky)
         {
             const int period = Priston::Game::World::SkyPeriod(GetInterpolatedGameTimeOfDayMinutes());
             const int fieldSky = SkyDrawIndexForCode(field->BackImageCode[period]);

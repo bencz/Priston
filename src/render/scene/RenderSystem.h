@@ -323,7 +323,7 @@ namespace Render
 		// Ends the frame's caster collection, once every pass replayed it.
 		void FinishDirectionalShadows();
 		// Brings VSync, the scene MSAA limit and the screen-space effect programs
-		// in line with Presentation::CurrentGraphicsSettings when they changed;
+		// in line with Render::CurrentGraphicsSettings when they changed;
 		// called before anything of a frame is recorded.
 		void ApplyGraphicsSettings();
 		// Camera depth, motion and screen-space occlusion (CameraDepthPass.cpp): the

@@ -1,5 +1,5 @@
 #include "render/scene/RenderSystem.h"
-#include "presentation/PresentationSettings.h"
+#include "render/settings/GraphicsSettings.h"
 #include "RenderTestMain.h"
 #include <smLib3d/Library.h>
 
@@ -35,13 +35,13 @@ namespace
 	// The fixture counts world and cascade draws only: no camera depth pass.
 	void DisableScreenSpaceEffects()
 	{
-		auto settings = Priston::Presentation::CurrentGraphicsSettings();
-		settings.antiAliasing = Priston::Presentation::AntiAliasing::Off;
+		auto settings = Priston::Render::CurrentGraphicsSettings();
+		settings.antiAliasing = Priston::Render::AntiAliasing::Off;
 		settings.ambientOcclusion = settings.contactShadows = false;
 		settings.screenReflections = settings.localProbes = settings.depthOfField = false;
 		settings.cameraMotionBlur = false;
-		settings.volumetric = Priston::Presentation::VolumetricQuality::Off;
-		Priston::Presentation::SetGraphicsSettings(settings);
+		settings.volumetric = Priston::Render::VolumetricQuality::Off;
+		Priston::Render::SetGraphicsSettings(settings);
 	}
 
 	// Sixteen bones, each owning four stacked white triangles. A twin actor

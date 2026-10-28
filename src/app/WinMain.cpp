@@ -43,7 +43,7 @@
 #include "render/scene/RenderMesh.h"
 #include "render/scene/RenderMath.h"
 #include "render/profiling/GameFrameTiming.h"
-#include "presentation/PresentationSettings.h"
+#include "render/settings/GraphicsSettings.h"
 #include "network/transport/smwsock.h"
 #include "platform/settings/smreg.h"
 

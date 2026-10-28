@@ -5,7 +5,7 @@
 #endif
 #include <windows.h>
 #include "platform/Types.h"
-#include "presentation/PresentationSettings.h"
+#include "render/settings/GraphicsSettings.h"
 #include <algorithm>
 #include "platform/Platform.h"
 #include <stdio.h>
@@ -300,7 +300,7 @@ void smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 	renderDevice.SetPointShadowFocus(&pointShadowFocus);
 	renderDevice.SetViewFocus(&pointShadowFocus);
 	// Opt-in presentation diagnostics; never changes the game clock or sunlight.
-	if(Priston::Presentation::CurrentDeveloperSettings().shadowTrace)
+	if(Priston::Render::CurrentDeveloperSettings().shadowTrace)
 	{
 		using Clock = std::chrono::steady_clock;
 		static Clock::time_point nextTrace{};

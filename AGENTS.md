@@ -244,7 +244,7 @@ Environment variables are not a configuration mechanism in this project.
   switches accumulate until nobody knows which ones exist or what they enable.
 - Every client runtime option (quality presets, VSync, frame-rate limit,
   anti-aliasing, shadows, screen-space effects, tone mapping, diagnostics) is
-  declared once in the central registry `src/presentation/PresentationSettings.h`
+  declared once in the central registry `src/render/settings/GraphicsSettings.h`
   (`GraphicsSettings`, `DeveloperSettings`), persisted in `bin/Client/ptReg.rgx`
   and documented in `docs/data/ini-and-config.md`. Options a
   player may change are also exposed in the in-game graphics options. Server

@@ -1,5 +1,5 @@
 #include "render/scene/RenderSystem.h"
-#include "presentation/PresentationSettings.h"
+#include "render/settings/GraphicsSettings.h"
 #include "RenderTestMain.h"
 #include "render/resources/CaptureImage.h"
 #include "RenderEvidence.h"

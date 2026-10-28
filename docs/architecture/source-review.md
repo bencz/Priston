@@ -579,8 +579,6 @@ No JSON: todos os candidatos a funções, linhas, hashes, sinais e justificativa
 | [src/platform/windows/System.cpp](../../src/platform/windows/System.cpp) | 62 | not-in-compile-commands | SleepUntil @ 40 (21) | 0 / 0 / 0 | retain-until-evidence |
 | [src/platform/windows/diagnostics/mini_dump.cpp](../../src/platform/windows/diagnostics/mini_dump.cpp) | 118 | not-in-compile-commands | Mini_Dump::WriteMiniDump @ 32 (82) | 0 / 0 / 0 | retain-until-evidence |
 | [src/platform/windows/diagnostics/mini_dump.h](../../src/platform/windows/diagnostics/mini_dump.h) | 28 | header-not-translation-unit | VGetUserStreamArray @ 17 (1) | 0 / 0 / 0 | contract-header |
-| [src/presentation/PresentationSettings.cpp](../../src/presentation/PresentationSettings.cpp) | 60 | active | EqualsAsciiIgnoreCase @ 10 (17) | 0 / 0 / 0 | retain-until-evidence |
-| [src/presentation/PresentationSettings.h](../../src/presentation/PresentationSettings.h) | 27 | header-not-translation-unit | — | 0 / 0 / 0 | contract-header |
 | [src/presentation/actors/ActorEffects.cpp](../../src/presentation/actors/ActorEffects.cpp) | 628 | active | smCHAR::DrawMotionBlurTool @ 317 (175) | 0 / 0 / 0 | retain-until-evidence |
 | [src/presentation/actors/ActorRender.cpp](../../src/presentation/actors/ActorRender.cpp) | 922 | active | smCHAR::Draw @ 343 (401) | 0 / 0 / 0 | inspect-cohesion |
 | [src/presentation/actors/ActorRenderSupport.h](../../src/presentation/actors/ActorRenderSupport.h) | 15 | header-not-translation-unit | — | 0 / 0 / 0 | contract-header |
@@ -796,6 +794,8 @@ No JSON: todos os candidatos a funções, linhas, hashes, sinais e justificativa
 | [src/render/scene/WorldBatchState.h](../../src/render/scene/WorldBatchState.h) | 45 | header-not-translation-unit | WorldBatchDraws @ 32 (11) | 0 / 0 / 0 | contract-header |
 | [src/render/scene/WorldFrameResources.cpp](../../src/render/scene/WorldFrameResources.cpp) | 144 | active | WorldFrameResources::CaptureBatches @ 50 (46) | 0 / 0 / 0 | retain-until-evidence + targeted contract review (JSON) |
 | [src/render/scene/WorldFrameResources.h](../../src/render/scene/WorldFrameResources.h) | 60 | header-not-translation-unit | Size @ 48 (1) | 0 / 0 / 0 | contract-header |
+| [src/render/settings/GraphicsSettings.cpp](../../src/render/settings/GraphicsSettings.cpp) | 60 | active | EqualsAsciiIgnoreCase @ 10 (17) | 0 / 0 / 0 | retain-until-evidence |
+| [src/render/settings/GraphicsSettings.h](../../src/render/settings/GraphicsSettings.h) | 27 | header-not-translation-unit | — | 0 / 0 / 0 | contract-header |
 | [src/render/shaders/glsl/opengl_actor_interface.glsl](../../src/render/shaders/glsl/opengl_actor_interface.glsl) | 71 | shader-not-translation-unit | SkinDirections @ 36 (18) | 0 / 0 / 0 | shader |
 | [src/render/shaders/glsl/opengl_environment_fragment.glsl](../../src/render/shaders/glsl/opengl_environment_fragment.glsl) | 107 | shader-not-translation-unit | Specular @ 40 (32) | 0 / 0 / 0 | shader |
 | [src/render/shaders/glsl/opengl_filter_fragment.glsl](../../src/render/shaders/glsl/opengl_filter_fragment.glsl) | 133 | shader-not-translation-unit | main @ 102 (32) | 0 / 0 / 0 | shader |

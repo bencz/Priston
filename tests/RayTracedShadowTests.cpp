@@ -1,5 +1,5 @@
 #include "render/scene/RenderSystem.h"
-#include "presentation/PresentationSettings.h"
+#include "render/settings/GraphicsSettings.h"
 #include "RenderTestMain.h"
 
 #include <array>
@@ -38,15 +38,15 @@ void Require(bool condition, const char *message)
 
 void SetRayTracing(bool enabled, bool occlusion = false)
 {
-    auto settings = Priston::Presentation::CurrentGraphicsSettings();
-    settings.antiAliasing = Priston::Presentation::AntiAliasing::Off;
+    auto settings = Priston::Render::CurrentGraphicsSettings();
+    settings.antiAliasing = Priston::Render::AntiAliasing::Off;
     settings.ambientOcclusion = settings.contactShadows = false;
     settings.ambientOcclusion = occlusion;
     settings.screenReflections = settings.localProbes = settings.depthOfField = false;
     settings.cameraMotionBlur = false;
-    settings.volumetric = Priston::Presentation::VolumetricQuality::Off;
+    settings.volumetric = Priston::Render::VolumetricQuality::Off;
     settings.rayTracing = enabled;
-    Priston::Presentation::SetGraphicsSettings(settings);
+    Priston::Render::SetGraphicsSettings(settings);
 }
 
 // A horizontal quad centred at x; u runs from 0 to 1 along x.
@@ -128,7 +128,7 @@ void Run(Priston::Platform::NativeWindowHandle window, bool &skipped)
     SetRayTracing(true);
     ModernRenderSystem renderer;
     Require(renderer.Initialize(window, kSize, kSize, false, 1), "renderer initialization failed");
-    if(!Priston::Presentation::RayTracingSupported())
+    if(!Priston::Render::RayTracingSupported())
     {
         std::printf("The device has no ray queries; skipped\n");
         skipped = true;

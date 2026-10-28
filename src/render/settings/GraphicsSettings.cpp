@@ -1,4 +1,4 @@
-#include "presentation/PresentationSettings.h"
+#include "render/settings/GraphicsSettings.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -6,12 +6,12 @@
 
 namespace
 {
-using Priston::Presentation::AntiAliasing;
-using Priston::Presentation::GraphicsSettings;
-using Priston::Presentation::QualityPreset;
-using Priston::Presentation::ToneMapping;
-using Priston::Presentation::VolumetricQuality;
-using Priston::Presentation::ShadowQuality;
+using Priston::Render::AntiAliasing;
+using Priston::Render::GraphicsSettings;
+using Priston::Render::QualityPreset;
+using Priston::Render::ToneMapping;
+using Priston::Render::VolumetricQuality;
+using Priston::Render::ShadowQuality;
 
 constexpr unsigned int kMaximumPacingRate = 1000;
 
@@ -111,9 +111,9 @@ constexpr const char* kGraphicsKeys[] = {
     "PointShadows",
     "PointLighting", "ToneMapper", "MesopicVision", "LensEffects", "ColorGrading", "PhysicalSky", "Clouds", "RayTracing"};
 
-Priston::Presentation::GraphicsSettings currentGraphics;
-Priston::Presentation::DeveloperSettings currentDeveloper;
-Priston::Presentation::PresentationSettings currentPresentation;
+Priston::Render::GraphicsSettings currentGraphics;
+Priston::Render::DeveloperSettings currentDeveloper;
+Priston::Render::PresentationSettings currentPresentation;
 unsigned int graphicsRevision = 0;
 unsigned int fallbackPacingRate = 0;
 bool rayTracingSupported = false;
@@ -141,7 +141,7 @@ void UpdatePresentation()
 }
 }
 
-namespace Priston::Presentation
+namespace Priston::Render
 {
 GraphicsSettings PresetGraphicsSettings(QualityPreset preset)
 {

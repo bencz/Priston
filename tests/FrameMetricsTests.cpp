@@ -1,5 +1,5 @@
 #include "render/profiling/FrameMetrics.h"
-#include "presentation/PresentationSettings.h"
+#include "render/settings/GraphicsSettings.h"
 
 #include <array>
 #include <algorithm>
@@ -29,14 +29,14 @@ void Require(bool condition, const char* message)
 
 void SetMetricsPath(const std::string& path)
 {
-    Priston::Presentation::DeveloperSettings developer;
+    Priston::Render::DeveloperSettings developer;
     developer.frameMetricsPath = path;
-    Priston::Presentation::SetDeveloperSettings(developer);
+    Priston::Render::SetDeveloperSettings(developer);
 }
 
 void ClearMetricsPath()
 {
-    Priston::Presentation::SetDeveloperSettings({});
+    Priston::Render::SetDeveloperSettings({});
 }
 
 struct TestDirectory

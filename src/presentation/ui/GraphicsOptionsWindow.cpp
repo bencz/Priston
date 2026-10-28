@@ -2,7 +2,7 @@
 
 #include "app/sinLinkHeader.h"
 #include "platform/settings/smreg.h"
-#include "presentation/PresentationSettings.h"
+#include "render/settings/GraphicsSettings.h"
 
 #include <cstddef>
 #include <cstring>
@@ -12,7 +12,7 @@
 
 namespace
 {
-using namespace Priston::Presentation;
+using namespace Priston::Render;
 
 enum Row
 {

@@ -2,7 +2,7 @@
 #include "RenderTestMain.h"
 #include "render/shared/AmbientOcclusion.h"
 #include "RenderEvidence.h"
-#include "presentation/PresentationSettings.h"
+#include "render/settings/GraphicsSettings.h"
 
 #include <array>
 #include <cstdio>
@@ -185,18 +185,18 @@ namespace
 		// RenderScale: the world renders at half the output's size and the
 		// temporal resolve reconstructs the output from its jittered frames.
 		std::vector<unsigned char> full, upscaled;
-		auto graphics = Priston::Presentation::CurrentGraphicsSettings();
+		auto graphics = Priston::Render::CurrentGraphicsSettings();
 		graphics.renderScale = 100;
-		Priston::Presentation::SetGraphicsSettings(graphics);
+		Priston::Render::SetGraphicsSettings(graphics);
 		for(int step = 0; step < 24; ++step)
 			full = frame(0.0f, true);
 		graphics.renderScale = 50;
-		Priston::Presentation::SetGraphicsSettings(graphics);
+		Priston::Render::SetGraphicsSettings(graphics);
 		int sceneWidth = 0, sceneHeight = 0;
 		for(int step = 0; step < 24; ++step)
 			upscaled = frame(0.0f, true, &sceneWidth, &sceneHeight);
 		graphics.renderScale = 100;
-		Priston::Presentation::SetGraphicsSettings(graphics);
+		Priston::Render::SetGraphicsSettings(graphics);
 		double difference = 0.0;
 		int misplaced = 0;
 		for(std::size_t texel = 0; texel < static_cast<std::size_t>(kSize) * kSize; ++texel)
@@ -285,7 +285,7 @@ namespace
 		const auto measureOverlays = [&](unsigned int renderScale)
 		{
 			graphics.renderScale = renderScale;
-			Priston::Presentation::SetGraphicsSettings(graphics);
+			Priston::Render::SetGraphicsSettings(graphics);
 			for(int step = 0; step < 8; ++step)
 				portraitFrame(step * 2.0f, true);
 			const auto atRest = portraitFrame(14.0f, true);
@@ -343,7 +343,7 @@ namespace
 		const auto [fullRest, fullWorld] = measureOverlays(100);
 		const auto scaledRest = measureOverlays(50).first;
 		graphics.renderScale = 100;
-		Priston::Presentation::SetGraphicsSettings(graphics);
+		Priston::Render::SetGraphicsSettings(graphics);
 		int overlayPixels = 0, moved = 0;
 		for(std::size_t texel = 0; texel < static_cast<std::size_t>(kSize) * kSize; ++texel)
 		{

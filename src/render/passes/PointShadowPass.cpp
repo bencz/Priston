@@ -1,5 +1,5 @@
 #include "render/scene/RenderSystem.h"
-#include "presentation/PresentationSettings.h"
+#include "render/settings/GraphicsSettings.h"
 #include "render/scene/ClipVolume.h"
 #include "render/passes/ShadowMaterialPolicy.h"
 #include "render/shared/LampFixtures.h"
@@ -66,7 +66,7 @@ bool FiniteBounds(const MeshBatch& batch)
 
 void ModernRenderSystem::SetPointShadowFocus(const POINT3D* focus)
 {
-    const auto& settings = Presentation::CurrentGraphicsSettings();
+    const auto& settings = Render::CurrentGraphicsSettings();
     const bool enabled = settings.pointShadows && settings.pixelPointLighting;
     pointShadowFrameActive_ = focus && enabled && !renderingFailed_ &&
         (!pointShadowAllocationAttempted_ || pointShadowAtlas_.Ready());
