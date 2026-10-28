@@ -798,41 +798,6 @@ int sinCheckCharState(cSINEFFECT2 *pEffect)
 	return TRUE;
 }
 /*----------------------------------------------------------------------------*
-*							이펙트 디버깅용 텍스트
-*-----------------------------------------------------------------------------*/	
-int EffectTestDrawText2()
-{
-	HDC	hdc;
-
-	char strBuff[128];
-	memset(strBuff,0,sizeof(strBuff)); 
-	renderDevice.GetUiTextDC(&hdc);
-	SelectObject( hdc, sinFont);
-    SetBkMode( hdc, TRANSPARENT );
-	SetTextColor( hdc, RGB(255,255,255) );
-
-/*
-	for(int i = 0 ; i < 100 ; i++){     
-		if(cSinEffect2[i].Flag){
-			wsprintf(strBuff,"%d",cSinEffect2[i].Max_Time);
-			dsTextLineOut(hdc,100+i*100,400,strBuff,lstrlen(strBuff));
-
-			wsprintf(strBuff,"%d",cSinEffect2[i].Time);
-			dsTextLineOut(hdc,100+i*100,300,strBuff,lstrlen(strBuff));
-
-		}
-	}
-
-	wsprintf(strBuff,"%d",IndexCount);
-	dsTextLineOut(hdc,300,500,strBuff,lstrlen(strBuff));
-*/
-
-	renderDevice.ReleaseUiTextDC(hdc);
-	return TRUE;
-
-}
-
-/*----------------------------------------------------------------------------*
 *							이펙트 초기화 
 *-----------------------------------------------------------------------------*/	
 int sinReleaseEffect()

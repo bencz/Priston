@@ -647,24 +647,3 @@ int sinGetMoveLocation(sinEFFECT *pEffect)
 
 	return TRUE;
 }
-
-
-//////////// 테스트용 Text
-int EffectTestDrawText()
-{
-	HDC	hdc;
-
-	char strBuff[128];
-	memset(strBuff,0,sizeof(strBuff));
-	renderDevice.GetUiTextDC(&hdc);
-	SelectObject( hdc, sinFont);
-    SetBkMode( hdc, TRANSPARENT );
-	SetTextColor( hdc, RGB(255,255,255) );
-
-//	wsprintf(strBuff,"%d",Count);
-//	dsTextLineOut(hdc,300,400,strBuff,lstrlen(strBuff));
-
-	renderDevice.ReleaseUiTextDC(hdc);
-	return TRUE;
-
-}

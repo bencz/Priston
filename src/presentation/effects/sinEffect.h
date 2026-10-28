@@ -161,7 +161,6 @@ std::shared_ptr<const Priston::Render::ActorFrameMesh> sinCreateEffectQuad(int w
 int sinGetMoveLocation(sinEFFECT *pEffect);
 
 //디버그용 TEXT를 찍어준다 
-int EffectTestDrawText();
 
 ////////////TEST
 int TestObjectDraw(int x, int y, int z, int ax, int ay, int az );

@@ -307,8 +307,6 @@ void sinDrawText()
 
 	cSkill.DrawSkillText();		   	
 	sinTestDrawText();             //테스트 메세지 
-	EffectTestDrawText();		   //이펙트 테스트 DrawTest;
-	EffectTestDrawText2();
 /*
 	HDC	hdc;
 	renderDevice.GetUiTextDC( &hdc );

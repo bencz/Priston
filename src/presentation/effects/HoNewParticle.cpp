@@ -2854,6 +2854,21 @@ void HoNewParticleEventSequence::Draw(int x, int y, int z, int ax, int ay, int a
     }
 	
 	//각각의 파티클을 찍는다.
+    // The emitter's rotation is the same for every particle.
+    smMATRIX angleMatrix;
+    if(Angle.x != 0 || Angle.y != 0 || Angle.z != 0)
+    {
+        smMATRIX inRotXMatrix, inRotYMatrix, inRotZMatrix;
+        smIdentityMatrix(angleMatrix);
+        smIdentityMatrix(inRotXMatrix);
+        smIdentityMatrix(inRotYMatrix);
+        smIdentityMatrix(inRotZMatrix);
+        smRotateXMatrix(inRotXMatrix, (int)Angle.x&ANGCLIP);
+        smRotateYMatrix(inRotYMatrix, (int)Angle.y&ANGCLIP);
+        smRotateZMatrix(inRotZMatrix, (int)Angle.z&ANGCLIP);
+        smMatrixMult(angleMatrix, inRotXMatrix, inRotYMatrix);
+        smMatrixMult(angleMatrix, angleMatrix, inRotZMatrix);
+    }
     for (int q=0; q < NumParticles; q++)
     {
         // Render each particle a bunch of times to get a blurring effect
@@ -2903,17 +2918,7 @@ void HoNewParticleEventSequence::Draw(int x, int y, int z, int ax, int ay, int a
 				//전체적으로 각도를 돌리고 싶을때 행렬값들..
 				if(Angle.x != 0 || Angle.y != 0 || Angle.z != 0)
 				{
-					smIdentityMatrix(outMatrix);
-					smIdentityMatrix(inRotXMatrix);
-					smIdentityMatrix(inRotYMatrix);
-					smIdentityMatrix(inRotZMatrix);
-
-					smRotateXMatrix(inRotXMatrix, (int)Angle.x&ANGCLIP);
-					smRotateYMatrix(inRotYMatrix, (int)Angle.y&ANGCLIP);
-					smRotateZMatrix(inRotZMatrix, (int)Angle.z&ANGCLIP);
-
-					smMatrixMult(outMatrix, inRotXMatrix, inRotYMatrix);
-					smMatrixMult(outMatrix, outMatrix, inRotZMatrix);
+					outMatrix = angleMatrix;
 					
 					memcpy(&inlocalPos, &outlocalPos, sizeof(inlocalPos));
 					inlocalPos.x = inlocalPos.x/fONE;
@@ -2946,25 +2951,11 @@ void HoNewParticleEventSequence::Draw(int x, int y, int z, int ax, int ay, int a
 				//전체적으로 각도를 돌리고 싶을때 행렬값들..
 				if(Angle.x != 0 || Angle.y != 0 || Angle.z != 0)
 				{
-					smMATRIX inRotXMatrix;
-					smMATRIX inRotYMatrix;
-					smMATRIX inRotZMatrix;
-
 					smMATRIX outMatrix;
 					POINT3D inlocalPos;
 					
 
- 					smIdentityMatrix(outMatrix);
-					smIdentityMatrix(inRotXMatrix);
-					smIdentityMatrix(inRotYMatrix);
-					smIdentityMatrix(inRotZMatrix);
-
-					smRotateXMatrix(inRotXMatrix, (int)Angle.x&ANGCLIP);
-					smRotateYMatrix(inRotYMatrix, (int)Angle.y&ANGCLIP);
-					smRotateZMatrix(inRotZMatrix, (int)Angle.z&ANGCLIP);
-
-					smMatrixMult(outMatrix, inRotXMatrix, inRotYMatrix);
-					smMatrixMult(outMatrix, outMatrix, inRotZMatrix);
+ 					outMatrix = angleMatrix;
 					
 					memcpy(&inlocalPos, &outlocalPos, sizeof(inlocalPos));
 					inlocalPos.x = (int)(part.LocalPos.x*fONE);

@@ -193,7 +193,6 @@ int sinActiveEffect2();
 
 
 //테스트 텍스트 
-int EffectTestDrawText2();
 
 //캐릭터 정보를 이펙트에 셋팅한다 
 int sinCheckCharState(cSINEFFECT2 *pEffect);
