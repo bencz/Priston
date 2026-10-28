@@ -312,3 +312,5 @@ ex-machina/
 SummitTale/
 TestEngine_/
 PTClassic/
+# Vulkan pipeline cache written beside the working directory
+/cache/
