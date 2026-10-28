@@ -48,10 +48,15 @@ The item system manages every in-game object a player can possess: weapons, armo
 Their assembly order supplies runtime item indices; client and server must use
 the same order for equipment fields that transmit those indices. The unused
 array tail remains zero-filled. `GetSinItemNumFromCode` in
-`game/actors/character.cpp` scans the
-entire array and returns the first matching index, or `-1` if none matches.
-Consequently a search for CODE zero can match an unused slot; this is not a
-registered item identity. `DecodeItemInfo` resolves an OpenItem content name by
+`game/actors/character.cpp` returns the first index whose CODE matches, or `-1`
+if none matches, through `Priston::Items::ItemIndexFromCode`: installing the
+catalogue also builds a CODE-to-index and an ASCII case-folded
+LastCategory-to-index map over the whole array, keeping the lowest index of
+each key (`ItemIndexFromCategory` serves `FindItemByCategory`, used by animation
+weapon identity). The identity fields never change after installation; a table
+filled without `InitializeItemTable` (tests) is scanned instead. Consequently a
+search for CODE zero can match an unused slot; this is not a registered item
+identity. `DecodeItemInfo` resolves an OpenItem content name by
 a case-insensitive scan of `sItem[].LastCategory`.
 
 Each category `.cpp` owns a private `const sITEM entries[]` aggregate table. Its

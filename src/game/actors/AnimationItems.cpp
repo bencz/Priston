@@ -5,6 +5,7 @@
 #include "app/playmain.h"
 #include "assets/models/ModelIndex.h"
 #include "assets/models/ModelMetadata.h"
+#include "game/items/ItemTable.h"
 
 #include <array>
 #include <cstdio>
@@ -84,9 +85,7 @@ std::uint32_t FilterSignature(const smMODELINFO& model)
 
 int FindItemByCategory(const char* category)
 {
-    for (int index = 0; index < MAX_ITEM; ++index)
-        if (lstrcmpi(category, sItem[index].LastCategory) == 0) return index;
-    return -1;
+    return Priston::Items::ItemIndexFromCategory(category);
 }
 
 const std::array<std::uint16_t, ImportedWeaponCount>& WeaponIndices()

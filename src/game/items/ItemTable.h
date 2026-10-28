@@ -12,4 +12,11 @@ bool InitializeItemTable();
 // item checksum, so it is never rewritten); they show the catalogue's
 // English name for their code instead.
 char *ItemDisplayName(unsigned int code, char *name);
+
+// sItem index of the first entry with this CODE, or of the first whose
+// LastCategory equals category ignoring ASCII case; -1 when none. Indexed when
+// InitializeItemTable installs the catalogue (identity fields never change
+// afterwards); a table filled otherwise is scanned.
+int ItemIndexFromCode(unsigned int code);
+int ItemIndexFromCategory(const char *category);
 }
