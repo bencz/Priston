@@ -185,11 +185,14 @@ int RunModelLoadingTests();
 int RunActorNameTests();
 int RunBlessCastleStateTests();
 int RunPerfectItemTests();
+int RunServerSessionTests();
 
 int main(int argc, char** argv)
 {
     if (!Priston::Items::InitializeItemTable()) return 1;
     try {
+        if (argc == 2 && std::string(argv[1]) == "--sessions")
+            return RunServerSessionTests();
         if (argc == 2 && std::string(argv[1]) == "--exp-totals")
             return RunExpTotalsTests();
         if (argc == 2 && std::string(argv[1]) == "--model-loading")

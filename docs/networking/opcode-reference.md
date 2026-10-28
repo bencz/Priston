@@ -95,7 +95,7 @@ Columns:
 | `smTRANSCODE_VERSION` | `0x4847008A` | System/connect | S→C | `smTRANS_COMMAND` (WParam=version) | HoLogin.cpp (recv) | — (sent at login) |
 | `smTRANSCODE_CHECK_NETSTATE` | `0x4847008B` | System/heartbeat | C↔S | `smTRANS_COMMAND` | netplay.cpp:~6327 (send) | OnSever.cpp:23964 |
 | `smTRANSCODE_ADMINMODE` | `0x4847008C` | Admin/control | C→S | `smTRANS_COMMAND` (WParam=admin level) | netplay.cpp (send) | OnSever.cpp:24230 |
-| `smTRANSCODE_SET_OBJSERIAL` | `0x4847008D` | System/connect | S→C | `smTRANS_COMMAND` (WParam=serial) | netplay.cpp (recv) | OnSever.cpp:24310 |
+| `smTRANSCODE_SET_OBJSERIAL` | `0x4847008D` | System/connect | — | `smTRANS_COMMAND` (WParam=serial) | none | none: no client sends it and the server ignores it (a client must not choose its serial) |
 | `smTRANSCODE_CHECK_NETSTATE2` | `0x4847008E` | System/heartbeat | C↔S | `smTRANS_COMMAND` | netplay.cpp (send) | OnSever.cpp:23964 (fall-through) |
 | `smTRANSCODE_CHECK_NETSTATE3` | `0x4847008F` | System/heartbeat | C↔S | `smTRANS_COMMAND` | netplay.cpp (send) | OnSever.cpp:23964 (fall-through) |
 | `smTRANSCODE_CHECK_NETSTATE4` | `0x48470090` | System/heartbeat | C↔S | `smTRANS_COMMAND` | netplay.cpp (send) | OnSever.cpp:23964 (fall-through) |
@@ -234,7 +234,8 @@ Columns:
 | `smTRANSCODE_EFFECT_BLESS_SCORE` | `0x48479012` | Effect/clan | S→C | `smTRANS_COMMAND` | netplay.cpp (recv) | OnSever.cpp (send) |
 | `smTRANSCODE_EFFECT_KEEPSKILL` | `0x48479020` | Effect/skill | S→C | `smTRANS_COMMAND` | netplay.cpp (recv) | OnSever.cpp (send) |
 | `smTRANSCODE_EFFECT_PCBANGPET` | `0x48478AE0` | Effect/premium | S→C | `smTRANS_COMMAND` | netplay.cpp (recv) | OnSever.cpp (send) |
-| `smTRANSCODE_CONT_OBJSERIAL` | `0x48478010` | System | S→C | `smTRANS_COMMAND` | netplay.cpp (recv) | OnSever.cpp:24317 |
+| `smTRANSCODE_CONT_OBJSERIAL` | `0x48478010` | System | C→S | `smTRANS_COMMAND` (WParam=serial, LParam/SParam=reconnect key) | netplay.cpp `SendContinueServer` | OnSever.cpp (`rsReconnectMatches`) |
+| `smTRANSCODE_RECONNECT_KEY` | `0x48479030` | System | S→C | `smTRANS_COMMAND` (WParam/LParam=key low/high) | netplay.cpp `StoreReconnectKey` | OnSever.cpp `rsIssueReconnectKey` |
 
 ### 3.9 Shop / Trade
 

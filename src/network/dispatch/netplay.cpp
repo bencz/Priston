@@ -5,6 +5,9 @@
 
 #include "platform/Platform.h"
 #include <algorithm>
+#include <map>
+#include <string>
+#include <utility>
 #include <stdio.h>
 #include <math.h>
 #include <float.h>
@@ -2514,6 +2517,12 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 			//블레스 캐슬 현재 세율 입수
 			lpTransCommand = (smTRANS_COMMAND *)pData->Buff;
  			cSinSiege.SetTaxRate( lpTransCommand->SParam );	//세율 설정
+			break;
+
+		case smTRANSCODE_RECONNECT_KEY:
+			lpTransCommand = (smTRANS_COMMAND *)pData->Buff;
+			if ( IPData[0]>=static_cast<int>(sizeof(smTRANS_COMMAND)) )
+				StoreReconnectKey( pData->smMySock , lpTransCommand->WParam , lpTransCommand->LParam );
 			break;
 
 		case smTRANSCODE_ADDEXP:
@@ -7649,16 +7658,39 @@ int SendSetObjectSerial_First( DWORD dwObjectSerial )
 }
 
 //서버에 재접속 시도
-int SendContinueServer( DWORD dwObjectSerial , smWINSOCK *lpsmSock )
+namespace
 {
-	smTRANS_COMMAND	TransCommand;
+// The reconnect key each server sent for this character's session, by its
+// address: a reconnect opens a new socket to the same server.
+std::map<std::pair<std::string, DWORD>, std::pair<DWORD, DWORD>> reconnectKeys;
 
+std::pair<std::string, DWORD> ServerAddress( const smWINSOCK *lpsmSock )
+{
+	return { lpsmSock->szIPAddr , lpsmSock->dwPort };
+}
+}
+
+void StoreReconnectKey( smWINSOCK *lpsmSock , DWORD dwKeyLow , DWORD dwKeyHigh )
+{
+	if ( lpsmSock )
+		reconnectKeys[ ServerAddress( lpsmSock ) ] = { dwKeyLow , dwKeyHigh };
+}
+
+smTRANS_COMMAND ContinueServerCommand( DWORD dwObjectSerial , const smWINSOCK *lpsmSock )
+{
+	smTRANS_COMMAND TransCommand{};
+	const auto key = reconnectKeys.find( ServerAddress( lpsmSock ) );
 	TransCommand.code =	smTRANSCODE_CONT_OBJSERIAL;
 	TransCommand.size = sizeof(smTRANS_COMMAND);
 	TransCommand.WParam = dwObjectSerial;
-	TransCommand.LParam = 0;
-	TransCommand.SParam = 0;
+	TransCommand.LParam = key!=reconnectKeys.end() ? static_cast<int>(key->second.first) : 0;
+	TransCommand.SParam = key!=reconnectKeys.end() ? static_cast<int>(key->second.second) : 0;
+	return TransCommand;
+}
 
+int SendContinueServer( DWORD dwObjectSerial , smWINSOCK *lpsmSock )
+{
+	smTRANS_COMMAND TransCommand = ContinueServerCommand( dwObjectSerial , lpsmSock );
 	return lpsmSock->Send( (char *)&TransCommand , TransCommand.size , TRUE );
 }
 

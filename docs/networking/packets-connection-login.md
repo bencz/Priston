@@ -31,7 +31,7 @@ All values come from `src/network/protocol/smPacket.h`.
 | `smTRANSCODE_VERSION` | `0x4847008A` | Version / server-info check (smPacket.h:32) |
 | `smTRANSCODE_CHECK_NETSTATE` | `0x4847008B` | Heartbeat / network state check 1 (smPacket.h:34) |
 | `smTRANSCODE_ADMINMODE` | `0x4847008C` | Client → Server: request admin mode (smPacket.h:36) |
-| `smTRANSCODE_SET_OBJSERIAL` | `0x4847008D` | Server → Client: assign object serial (smPacket.h:38) |
+| `smTRANSCODE_SET_OBJSERIAL` | `0x4847008D` | Unused: no client sends it and the server ignores it |
 | `smTRANSCODE_CHECK_NETSTATE2` | `0x4847008E` | Heartbeat 2 (smPacket.h:40) |
 | `smTRANSCODE_CHECK_NETSTATE3` | `0x4847008F` | Heartbeat 3 (smPacket.h:41) |
 | `smTRANSCODE_CHECK_NETSTATE4` | `0x48470090` | Heartbeat 4 (smPacket.h:42) |
@@ -1043,7 +1043,6 @@ struct RPACKET {
 ## 30. Known Gaps / UNVERIFIED Items
 
 - `smTRANSCODE_VERSION` (`0x4847008A`) is defined but no send or receive handler was located in the studied source. It may be dead code or part of an older protocol variant — **UNVERIFIED**.
-- `smTRANSCODE_SET_OBJSERIAL` (`0x4847008D`) is defined (smPacket.h:38) but no explicit handler was found — **UNVERIFIED**.
 - `SendUserDataToClient()` (record.h:228, record.cpp) sends `smTRANSCODE_ID_SETUSERINFO`; the exact `Send` / `Send2` call site in `record.cpp` around line 3463–3560 was reviewed but not shown in full detail here.
 - The `openlive.h` struct definitions are partially inferred from openlive.cpp usage; the header was not directly read.
 - XignCode `_XIGNCODE_CLIENT` / `_XIGNCODE_SERVER` conditional compile is not set in the studied `NetType.h` — these code paths are disabled in this build.

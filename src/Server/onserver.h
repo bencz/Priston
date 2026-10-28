@@ -482,6 +482,12 @@ int rsDebugMessageToClient( rsPLAYINFO *lpPlayInfo , char *szDmgMsg );	//디버그 
 
 ////////////////////////// 베트남 경험치 시간분배 /////////////////////////////
 int rsGetExp_GameTime( rsPLAYINFO *lpPlayInfo );
+// Session takeover and level reports (OnSever.cpp).
+int rsIssueReconnectKey( rsPLAYINFO *lpPlayInfo );
+bool rsReconnectMatches( const rsPLAYINFO &session , const rsPLAYINFO &requester , DWORD dwObjectSerial ,
+	DWORD dwKeyLow , DWORD dwKeyHigh );
+int rsLevelLimit( const rsPLAYINFO &player );
+int rsAcceptedLevel( rsPLAYINFO *lpPlayInfo , int Level );
 // pluto 제작 룬 검사 // 장별 - 대장장이의 혼
 DWORD ManufactureCheckRune( rsPLAYINFO *lpPlayInfo, DWORD RecipeCode, DWORD *pRuneCode );
 

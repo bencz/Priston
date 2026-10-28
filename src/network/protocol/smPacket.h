@@ -167,6 +167,9 @@
 
 //오브젝트 서버에 번호 설정 
 #define smTRANSCODE_CONT_OBJSERIAL	0x48478010
+// Server -> client: the session's reconnect key (WParam low, LParam high
+// 32 bits), which CONT_OBJSERIAL must return (LParam, SParam).
+#define smTRANSCODE_RECONNECT_KEY	0x48479030
 
 //메세지박스 출력
 #define smTRANSCODE_MESSAGEBOX		0x48478100
@@ -1043,6 +1046,9 @@ public:
 	DWORD			srRecvPlayBuffCnt;								//받은 버퍼 카운터
 
 	DWORD			dwObjectSerial;	//객체의 고유값
+	// Proof a reconnecting client owns this session (smTRANSCODE_RECONNECT_KEY);
+	// zero until the session is established.
+	DWORD			dwReconnectKey[2];
 
 	int				ChatMsgMode;			//채팅 메세지 모드
 	char			szChatMessage[256];		//채팅 메세지

@@ -1,0 +1,140 @@
+#include "game/world/Stage.h"
+#include "platform/Types.h"
+#include "app/sinLinkHeader.h"
+#include "game/world/playsub.h"
+#include "game/world/field.h"
+#include "network/dispatch/netplay.h"
+#include "Server/onserver.h"
+
+#include <cstring>
+#include <iostream>
+#include <memory>
+#include <stdexcept>
+#include <string>
+
+namespace
+{
+void Require(bool ok, const std::string& message)
+{
+    if (!ok) throw std::runtime_error(message);
+}
+
+std::unique_ptr<smWINSOCK> Socket(const char* address, DWORD port, DWORD peer)
+{
+    auto socket = std::make_unique<smWINSOCK>();
+    std::memset(static_cast<void*>(socket.get()), 0, sizeof(smWINSOCK));
+    std::strncpy(socket->szIPAddr, address, sizeof(socket->szIPAddr) - 1);
+    socket->dwPort = port;
+    socket->acc_sin.sin_addr.S_un.S_addr = peer;
+    return socket;
+}
+
+std::unique_ptr<rsPLAYINFO> Player()
+{
+    auto player = std::make_unique<rsPLAYINFO>();
+    ZeroMemory(player.get(), sizeof(rsPLAYINFO));
+    return player;
+}
+
+void TestReconnect()
+{
+    constexpr DWORD serial = 0x1234;
+    constexpr DWORD home = 0x0100007F, elsewhere = 0x0200007F;
+    auto sessionSocket = Socket("10.0.0.1", 10007, home);
+    auto requesterSocket = Socket("10.0.0.1", 10007, home);
+    auto session = Player();
+    auto requester = Player();
+    session->lpsmSock = sessionSocket.get();
+    session->TransInfoFlag = TRUE;
+    session->dwObjectSerial = serial;
+    requester->lpsmSock = requesterSocket.get();
+
+    Require(!rsReconnectMatches(*session, *requester, serial, 0, 0),
+        "a session without a reconnect key was resumed");
+
+    // The key is drawn without sending when the session has no socket.
+    session->lpsmSock = nullptr;
+    Require(rsIssueReconnectKey(session.get()) == FALSE, "a key was sent without a socket");
+    const DWORD low = session->dwReconnectKey[0], high = session->dwReconnectKey[1];
+    Require(low || high, "the reconnect key is zero");
+    rsIssueReconnectKey(session.get());
+    Require(session->dwReconnectKey[0] != low || session->dwReconnectKey[1] != high,
+        "two reconnect keys were equal");
+    session->lpsmSock = sessionSocket.get();
+    const DWORD keyLow = session->dwReconnectKey[0], keyHigh = session->dwReconnectKey[1];
+
+    Require(rsReconnectMatches(*session, *requester, serial, keyLow, keyHigh),
+        "the owner's reconnect was refused");
+    Require(!rsReconnectMatches(*session, *requester, serial, keyLow ^ 1, keyHigh),
+        "a reconnect with a wrong key low word took over the session");
+    Require(!rsReconnectMatches(*session, *requester, serial, keyLow, keyHigh ^ 0x80000000u),
+        "a reconnect with a wrong key high word took over the session");
+    Require(!rsReconnectMatches(*session, *requester, serial, 0, 0),
+        "a reconnect with the serial alone took over the session");
+    Require(!rsReconnectMatches(*session, *requester, serial + 1, keyLow, keyHigh),
+        "a reconnect named another serial");
+    Require(!rsReconnectMatches(*session, *session, serial, keyLow, keyHigh),
+        "a session resumed itself");
+    requesterSocket->acc_sin.sin_addr.S_un.S_addr = elsewhere;
+    Require(!rsReconnectMatches(*session, *requester, serial, keyLow, keyHigh),
+        "a reconnect from another address took over the session");
+    requesterSocket->acc_sin.sin_addr.S_un.S_addr = home;
+    session->TransInfoFlag = FALSE;
+    Require(!rsReconnectMatches(*session, *requester, serial, keyLow, keyHigh),
+        "a session not yet established was resumed");
+
+    // The client returns the key the server at that address sent, on a new
+    // socket to the same server, and nothing to another server.
+    auto oldSocket = Socket("10.0.0.1", 10007, home);
+    StoreReconnectKey(oldSocket.get(), keyLow, keyHigh);
+    auto newSocket = Socket("10.0.0.1", 10007, home);
+    const smTRANS_COMMAND request = ContinueServerCommand(serial, newSocket.get());
+    Require(request.code == smTRANSCODE_CONT_OBJSERIAL && static_cast<DWORD>(request.WParam) == serial &&
+        static_cast<DWORD>(request.LParam) == keyLow && static_cast<DWORD>(request.SParam) == keyHigh,
+        "the reconnect request did not carry the server's key");
+    auto otherServer = Socket("10.0.0.1", 10009, home);
+    const smTRANS_COMMAND other = ContinueServerCommand(serial, otherServer.get());
+    Require(other.LParam == 0 && other.SParam == 0, "a server's key was sent to another server");
+}
+
+void TestLevelReports()
+{
+    auto player = Player();
+    player->smCharInfo.Level = 40;
+
+    // Without the record (another server's session) only the range applies.
+    Require(rsLevelLimit(*player) == CHAR_LEVEL_MAX, "a server without the record limited the level");
+    Require(rsAcceptedLevel(player.get(), 41) == 41, "a level report in range was refused");
+    Require(rsAcceptedLevel(player.get(), 0) == 40, "level 0 was accepted");
+    Require(rsAcceptedLevel(player.get(), -5) == 40, "a negative level was accepted");
+    Require(rsAcceptedLevel(player.get(), CHAR_LEVEL_MAX + 1) == 40, "a level above the maximum was accepted");
+
+    // With the record: the experience at load, the awards sent and the
+    // experience items delivered bound the level.
+    player->spLevel_Start = 40;
+    player->spExp_Start = ExpLevelTable[39];
+    Require(rsLevelLimit(*player) == 40, "the level at load is not the limit");
+    Require(rsAcceptedLevel(player.get(), 40) == 40, "the current level was refused");
+    Require(rsAcceptedLevel(player.get(), 39) == 39, "a lower level was refused");
+    Require(rsAcceptedLevel(player.get(), 41) == 40, "a level without the experience for it was accepted");
+    Require(rsAcceptedLevel(player.get(), 200) == 40, "an inflated level was accepted");
+
+    player->spEXP_Out = static_cast<std::int64_t>(ExpLevelTable[41] - ExpLevelTable[39]);
+    Require(rsLevelLimit(*player) == 42, "the awards sent did not raise the limit");
+    Require(rsAcceptedLevel(player.get(), 42) == 42, "a level reached by awards was refused");
+    Require(rsAcceptedLevel(player.get(), 43) == 40, "a level beyond the awards was accepted");
+
+    player->dwGameServerExp[0] = static_cast<std::int64_t>(ExpLevelTable[42] - ExpLevelTable[41]);
+    Require(rsLevelLimit(*player) == 43, "delivered experience items did not raise the limit");
+    Require(rsAcceptedLevel(player.get(), 43) == 43, "a level reached by an experience item was refused");
+}
+}
+
+int RunServerSessionTests()
+{
+    TestReconnect();
+    TestLevelReports();
+    std::cout << "Reconnects need the session key from the same address; level reports stay within the "
+                 "experience the server knows.\n";
+    return 0;
+}

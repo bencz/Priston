@@ -306,7 +306,7 @@ The magnitude of a negative `Exp` is computed as `uint64(0) - uint64(Exp)`, whic
 
 **Key gotcha**: EXP saturates at `ExpLevelTable[CHAR_LEVEL_MAX] - 1`. `ExpLevelTable[CHAR_LEVEL_MAX]` is the table's upper-bound sentinel `Priston::Experience::Maximum` (`UINT64_MAX`), so this ceiling only prevents wraparound; it is not a gameplay level cap. The job-advance gate at step 4 (`ChangeJob < 3`) additionally discards the whole award when it would move EXP beyond `ExpLevelTable[99]`. These are separate constraints. Because the post-dispatch trap only fires when the observed gain is **greater** than the awarded amount, a gain reduced or discarded by these caps does not trip it.
 
-**UNVERIFIED**: Whether the server maintains its own EXP copy independently or fully trusts `smTRANSCODE_UPDATE_CINFO`. The server updates its level copy at `OnSever.cpp:24441` with no integrity verification beyond the session-level checks at login.
+The server keeps no EXP copy of its own, but it bounds the level a client reports in `smTRANSCODE_UPDATE_CINFO` (`rsAcceptedLevel`): the level must lie in 1..`CHAR_LEVEL_MAX` and, on the server that loaded the character's record (`spLevel_Start` set), must not exceed the level of the EXP it knows of (`rsLevelLimit`: the record's EXP at load `spExp_Start`, every award it sent `spEXP_Out` and the EXP items it delivered from the post box `dwGameServerExp`). Every legitimate EXP source passes through one of these, as `rsCheckTotalExpMoney` already requires of the awards. A report outside the bound keeps the server's previous level and is logged; it never lowers a level. The client-only debug command `/expup` therefore no longer raises the server's level.
 
 ---
 
@@ -604,7 +604,7 @@ Quest drops are also gated: `OnSever.cpp:8955–8958`:
 
 [Server] Receives UPDATE_CINFO →
     OnSever.cpp:24441 →
-    lpPlayInfo->smCharInfo.Level = LParam  // trust client report
+    lpPlayInfo->smCharInfo.Level = rsAcceptedLevel(LParam)  // 1..rsLevelLimit, else unchanged
 ```
 
 ### Party Kill EXP Flow

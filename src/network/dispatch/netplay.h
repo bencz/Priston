@@ -137,6 +137,11 @@ int SendSaveThrowItem2( sITEMINFO *lpItemInfo );
 //데이타 서버에 돈 저장 요구 ( 복사 아이템 방지 )
 int SendSaveMoney();
 //서버에 재접속 시도
+// The session key a server sent (smTRANSCODE_RECONNECT_KEY); SendContinueServer
+// returns it to that server.
+void StoreReconnectKey( smWINSOCK *lpsmSock , DWORD dwKeyLow , DWORD dwKeyHigh );
+// The reconnect request to a server: the serial and that server's key.
+smTRANS_COMMAND ContinueServerCommand( DWORD dwObjectSerial , const smWINSOCK *lpsmSock );
 int SendContinueServer( DWORD dwObjectSerial , smWINSOCK *lpsmSock );
 //크랙 첵크 신고
 //크랙 첵크

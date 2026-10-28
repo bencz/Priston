@@ -2,11 +2,13 @@
 #include "game/world/Stage.h"
 #include "game/actors/progression/Experience.h"
 #include <cstdint>
+#include <algorithm>
 #include <climits>
 #include <cstdlib>
 #include <condition_variable>
 #include <memory>
 #include <mutex>
+#include <random>
 #include <string>
 #include <vector>
 // #define _WIN32_WINNT    0x0403  /* Get new material from the headers */
@@ -11188,6 +11190,7 @@ int AddNewPlayInfo( smWINSOCK *lpsmSock )
 	rsPlayInfo[cnt].srSendPlayBuffCnt = 0;
 	rsPlayInfo[cnt].srRecvPlayBuffCnt = 0;
 	rsPlayInfo[cnt].dwObjectSerial = 0;
+	rsPlayInfo[cnt].dwReconnectKey[0] = rsPlayInfo[cnt].dwReconnectKey[1] = 0;
 	rsPlayInfo[cnt].szChatMessage[0] = 0;
 	rsPlayInfo[cnt].lpRecordBase = 0;
 	rsPlayInfo[cnt].lpPostBoxItem = 0;
@@ -16212,6 +16215,58 @@ int rsSendAGameServer_PrimeItem4( smWINSOCK *lpsmSock , void *szData )
 
 
 //보낸 경험치를 돈을 주기적으로 다시 받아서 맞는지 확인
+// A session's reconnect key: random, never zero, sent to its client only.
+int rsIssueReconnectKey( rsPLAYINFO *lpPlayInfo )
+{
+	static std::random_device source;
+	do {
+		lpPlayInfo->dwReconnectKey[0] = source();
+		lpPlayInfo->dwReconnectKey[1] = source();
+	} while ( !lpPlayInfo->dwReconnectKey[0] && !lpPlayInfo->dwReconnectKey[1] );
+	if ( !lpPlayInfo->lpsmSock ) return FALSE;
+	smTRANS_COMMAND command{};
+	command.code = smTRANSCODE_RECONNECT_KEY;
+	command.size = sizeof(smTRANS_COMMAND);
+	command.WParam = static_cast<int>(lpPlayInfo->dwReconnectKey[0]);
+	command.LParam = static_cast<int>(lpPlayInfo->dwReconnectKey[1]);
+	return lpPlayInfo->lpsmSock->Send( (char *)&command , command.size , TRUE );
+}
+
+// A reconnect resumes session only from its address and with the key its
+// client was sent; the serial alone is public (every nearby player sees it).
+bool rsReconnectMatches( const rsPLAYINFO &session , const rsPLAYINFO &requester , DWORD dwObjectSerial ,
+	DWORD dwKeyLow , DWORD dwKeyHigh )
+{
+	if ( &session==&requester || !session.lpsmSock || !requester.lpsmSock || !session.TransInfoFlag ) return false;
+	if ( session.dwObjectSerial!=dwObjectSerial ) return false;
+	if ( !session.dwReconnectKey[0] && !session.dwReconnectKey[1] ) return false;
+	if ( session.dwReconnectKey[0]!=dwKeyLow || session.dwReconnectKey[1]!=dwKeyHigh ) return false;
+	return session.lpsmSock->acc_sin.sin_addr.S_un.S_addr==requester.lpsmSock->acc_sin.sin_addr.S_un.S_addr;
+}
+
+// The highest level the experience this server knows of reaches: the record's
+// at load, every award it sent and the experience items it delivered. A
+// server that did not load the record (no start level) bounds only the range.
+int rsLevelLimit( const rsPLAYINFO &player )
+{
+	if ( player.spLevel_Start<=0 ) return CHAR_LEVEL_MAX;
+	std::int64_t exp = static_cast<std::int64_t>(player.spExp_Start) + std::max<std::int64_t>( player.spEXP_Out , 0 );
+	for ( const std::int64_t delivered : player.dwGameServerExp ) exp += std::max<std::int64_t>( delivered , 0 );
+	const int level = GetLevelFromExp( static_cast<std::uint64_t>(exp) );
+	return level>0 ? level : CHAR_LEVEL_MAX;
+}
+
+// The level a client reports (smTRANSCODE_UPDATE_CINFO), held to 1..CHAR_LEVEL_MAX
+// and to rsLevelLimit; a report above it is logged.
+int rsAcceptedLevel( rsPLAYINFO *lpPlayInfo , int Level )
+{
+	const int limit = rsLevelLimit( *lpPlayInfo );
+	if ( Level>=1 && Level<=limit ) return Level;
+	Log::getInstance()->output( LOG_ERROR, "Level report out of range (%s): reported %d, limit %d, kept %d",
+		lpPlayInfo->szName, Level, limit, lpPlayInfo->smCharInfo.Level );
+	return lpPlayInfo->smCharInfo.Level;
+}
+
 int	rsCheckTotalExpMoney( rsPLAYINFO *lpPlayInfo , TRANS_TOTAL_EXPMONEY *TransTotalExpMoney )
 {
 	//int Money , Exp;
@@ -21261,6 +21316,7 @@ pRetry:
 		}
 	
 		lpPlayInfo->TransInfoFlag = TRUE;
+		rsIssueReconnectKey( lpPlayInfo );
 		lpPlayInfo->dwLastExpMoneyCheckTime = dwPlayServTime;	//경험치 돈 클라이언트라 비교시간
 		lpPlayInfo->UpdateInfo_WarnigCounter++;
 
@@ -21314,6 +21370,7 @@ pRetry:
 
 		if ( !lpPlayInfo->dwObjectSerial ) lpPlayInfo->dwObjectSerial = lpTransPlayerInfo->dwObjectSerial;
 		lpPlayInfo->TransInfoFlag = TRUE;
+		rsIssueReconnectKey( lpPlayInfo );
 		lpPlayInfo->dwLastExpMoneyCheckTime = dwPlayServTime;	//경험치 돈 클라이언트라 비교시간
 
 		rsSetDamagePacketKey( lpPlayInfo );							//데미지 암호화 키설정
@@ -23831,22 +23888,14 @@ pRetry:
 
 		break;
 
-	case smTRANSCODE_SET_OBJSERIAL:
-		//메인 서버에서 설정된 오브젝트 번호를 클라이언트를 거쳐서 받음
-		lpTransCommand = (smTRANS_COMMAND *)SockInfo->Buff;
-		lpPlayInfo->dwObjectSerial = lpTransCommand->WParam;
-		lpPlayInfo->TransInfoFlag = TRUE;
-		break;
-
 	case smTRANSCODE_CONT_OBJSERIAL:
 		//연결에 문제가 생겨 재접속 한 경우
 		lpTransCommand = (smTRANS_COMMAND *)SockInfo->Buff;
 		lpPlayInfo->TransInfoFlag = TRUE;
 
 		for(cnt=0;cnt<CONNECTMAX;cnt++) {
-			if ( rsPlayInfo[cnt].lpsmSock && rsPlayInfo[cnt].dwObjectSerial==(DWORD)lpTransCommand->WParam &&
-				&rsPlayInfo[cnt]!=lpPlayInfo && rsPlayInfo[cnt].TransInfoFlag &&
-				rsPlayInfo[cnt].lpsmSock->acc_sin.sin_addr.S_un.S_addr==lpPlayInfo->lpsmSock->acc_sin.sin_addr.S_un.S_addr	) {
+			if ( rsReconnectMatches( rsPlayInfo[cnt] , *lpPlayInfo , lpTransCommand->WParam ,
+					lpTransCommand->LParam , lpTransCommand->SParam ) ) {
 
 				lpBuff = lpPlayInfo->lpRecordDataBuff;
 				memcpy( lpPlayInfo , &rsPlayInfo[cnt] , sizeof( rsPLAYINFO ) );
@@ -23859,6 +23908,7 @@ pRetry:
 
 				lpPlayInfo->dwObjectSerial = lpTransCommand->WParam;
 				lpPlayInfo->lpsmSock = lpsmSock;
+				rsIssueReconnectKey( lpPlayInfo );
 
 				if ( lpPlayInfo->dwPartyInfo && lpPlayInfo->lpPartyMaster ) {
 					lpPlayInfo->lpPartyMaster->ChangePartyPlayer( &rsPlayInfo[cnt] , lpPlayInfo );		//파티관련 복구
@@ -23917,10 +23967,10 @@ pRetry:
 		lpTransCommand = (smTRANS_COMMAND *)SockInfo->Buff;
 		switch( lpTransCommand->WParam ) {
 		case 0:
-			lpPlayInfo->smCharInfo.Level = lpTransCommand->LParam;			//레벨 저장
+			lpPlayInfo->smCharInfo.Level = rsAcceptedLevel( lpPlayInfo , lpTransCommand->LParam );			//레벨 저장
 			break;
 		case 1:
-			lpPlayInfo->smCharInfo.Level			= lpTransCommand->LParam;			//레벨 저장
+			lpPlayInfo->smCharInfo.Level			= rsAcceptedLevel( lpPlayInfo , lpTransCommand->LParam );			//레벨 저장
 			lpPlayInfo->smCharInfo.ClassClan		= lpTransCommand->SParam;			//클랜 정보
 			lpPlayInfo->smCharInfo.bUpdateInfo[0]	= lpTransCommand->EParam;			//업데이트 카운터 갱신
 			lpPlayInfo->dwClanCode = GetClanCode(lpPlayInfo->smCharInfo.ClassClan);			//클랜코드 등록

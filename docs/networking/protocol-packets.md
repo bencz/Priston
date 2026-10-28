@@ -63,7 +63,7 @@ Opcodes are 32-bit hex values. The high 16 bits indicate the namespace; the low 
 | `smTRANSCODE_VERSION` | `0x4847008A` | S→C | Server sends version number to client for compatibility check. |
 | `smTRANSCODE_CHECK_NETSTATE` | `0x4847008B` | C→S | Client heartbeat / keepalive #1. |
 | `smTRANSCODE_ADMINMODE` | `0x4847008C` | C→S | Client announces / requests admin mode with a level code. |
-| `smTRANSCODE_SET_OBJSERIAL` | `0x4847008D` | S→C | Server assigns an object serial number to the client. |
+| `smTRANSCODE_SET_OBJSERIAL` | `0x4847008D` | — | Unused: no client sends it and the server ignores it. |
 | `smTRANSCODE_CHECK_NETSTATE2`–`5` | `0x4847008E`–`0x48470091` | C↔S | Additional heartbeat variants. |
 | `smTRANSCODE_FAILCONNECT` | `0x48470023` | S→C | Login/connect failure; WParam encodes reason code (0=account error, -4=debug block, positive=billing). |
 | `smTRANSCODE_CLOSECLIENT` | `0x484700E6` | S→C | Server instructs client to disconnect. |
@@ -82,7 +82,7 @@ Opcodes are 32-bit hex values. The high 16 bits indicate the namespace; the low 
 | `smTRANSCODE_GETPLAYERINFO` | `0x48470021` | C→S | Request another player's `smCHAR_INFO`. Server responds with `PLAYERINFO` or `PLAYERINFO_Q`. |
 | `smTRANSCODE_PLAYERINFO2` | `0x48470032` | C→S | Alternate player info request. |
 | `smTRANSCODE_PLAYERINFO_Q` | `0x4847004C` | S→C | "Quick" player info: `smTRNAS_PLAYERINFO_QUICK` (position + `smCHAR_INFO`, abbreviated to `smCHAR_INFO_QUICK_SIZE = 192` bytes for most uses, or `smCHAR_INFO_QUICK_SIZE2 = 352`). |
-| `smTRANSCODE_UPDATE_CINFO` | `0x48470038` | C→S | Client reports updated character info to server. |
+| `smTRANSCODE_UPDATE_CINFO` | `0x48470038` | C→S | Client reports updated character info to server; the level is bounded by the EXP the server knows (`rsAcceptedLevel`). |
 | `smTRANSCODE_CONTINUEDATA` | `0x48471004` | C→S | Client requests continuation of initial area data after position confirmed. |
 | `smTRANSCODE_CLIENTINFO` | `0x50321000` | C→S | Client sends OS version, module count, client version to server (`CLIENTINFO`). |
 
@@ -346,7 +346,8 @@ Server-side helpers that wrap these: `rsSendDataServer` (`src/server/OnSever.cpp
 
 | Constant | Opcode | Direction | Description |
 |---|---|---|---|
-| `smTRANSCODE_CONT_OBJSERIAL` | `0x48478010` | S→C | Continuous object serial assignment. |
+| `smTRANSCODE_CONT_OBJSERIAL` | `0x48478010` | C→S | Reconnect: resumes the session of serial WParam when LParam/SParam carry the key that session's client was sent and the address matches. |
+| `smTRANSCODE_RECONNECT_KEY` | `0x48479030` | S→C | The session's random 64-bit reconnect key, sent when PLAYERINFO is accepted and after each reconnect; the client keeps it per server address. |
 | `smTRANSCODE_FUNCTION_MEM2` | `0x48478300` | S→C | Server sends a `TRANS_FUNC_MEMORY` blob asking client to check a specific function's memory checksum. Variant 2 picks the function from `TRANS_CLIENT_FUNPOS::dwFuncValue[FuncCount-1]` (the last registered function). Client response: `smTRANSCODE_FUNCTON_RESULT` or `smTRANSCODE_FUNCTION_MEM2`. Server handler: `rsCompClientFuncMem()` (`src/server/ClientFuncPos.cpp:319`). Sender: `rsSendFuncMemToClient2()` (`src/server/ClientFuncPos.cpp:250`). |
 | `smTRANSCODE_FUNCTION_MEM` | `0x50320420` | S→C | Server sends a `TRANS_FUNC_MEMORY` blob (from hardcoded `BCode_funcCheckMemSum[300]` bytes + random-length padding) for a randomly selected client function. `Param[0]` = target function address, `Param[1]` = expected length. Sender: `rsSendFuncMemToClient()` (`src/server/ClientFuncPos.cpp:213`). The server alternates between FUNCTION_MEM and FUNCTION_MEM2 on each `rsCheckClientFuncMem()` tick. |
 | `smTRANSCODE_CLIENT_FUNCPOS` | `0x50320400` | C→S | Client sends function address table (`TRANS_CLIENT_FUNPOS`) containing up to `FuncCount` `{dwFunc, dwLen, dwChkSum}` entries. Server stores it via `rsRecvClientFuncPos()` in `ClientFuncPos[]` array (indexed by `ClientVersion`). Used during login at `OnSever.cpp:24909`. |
@@ -828,7 +829,7 @@ Client                                  Game Server
   |-- RECORDDATA / INSRECORDDATA ---------->|  character record exchange
   |<-- RECORDDATA (char data) --------------|
   |-- PLAYERINFO (smCHAR_INFO) ------------>|  character loaded
-  |<-- SET_OBJSERIAL ----------------------|  server assigns dwObjectSerial
+  |<-- RECONNECT_KEY ----------------------|  session key for CONT_OBJSERIAL
   |<-- CONNECTED (dwObjectSerial, time) ---|  TransInfoFlag = TRUE
   |<-- AREA_SERVER_MAP (optional) ---------|  area server IPs
   |   [rsProcessSafePacket called here] -->|  server derives ENCODE_PACKET2 key
