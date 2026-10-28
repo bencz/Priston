@@ -93,6 +93,7 @@ set(PRISTON_ORIGINAL_SOURCES
     "${PROJECT_SOURCE_DIR}/src/app/WorldPresentation.cpp"
     "${PROJECT_SOURCE_DIR}/src/app/PresentationPacing.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/ui/GameHud.cpp"
+    "${PROJECT_SOURCE_DIR}/src/presentation/ui/RenderDebugOverlay.cpp"
     "${PROJECT_SOURCE_DIR}/src/game/world/action/ActionGame.cpp"
     "${PROJECT_SOURCE_DIR}/src/network/transport/AreaServer.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/ui/events/BellatraFontEffect.cpp"

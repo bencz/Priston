@@ -609,7 +609,7 @@ This converts a **5-5-5 RGB** (X1R5G5B5) source to **5-6-5 RGB** (R5G6B5): the b
 ### Historical API
 
 The table below describes the original DirectDraw/GDI implementation. The compiled
-portable adapter in `src/client/Drawsub.cpp` uses `UiDrawList`; its current contract
+portable adapter in `src/presentation/ui/drawing/Drawsub.cpp` uses `UiDrawList`; its current contract
 and remaining host integration are described below.
 
 | Function | Purpose |

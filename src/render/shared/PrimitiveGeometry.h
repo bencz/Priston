@@ -1,6 +1,6 @@
 #pragma once
 
-#include "presentation/ui/UiSprite.h"
+#include "render/ui/UiSprite.h"
 #include "render/scene/ProjectedPrimitive.h"
 #include "render/bridge/RenderTypes.h"
 #include <array>

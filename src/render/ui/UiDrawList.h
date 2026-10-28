@@ -3,7 +3,7 @@
 #include <vector>
 #include <utility>
 
-#include "presentation/ui/UiSprite.h"
+#include "render/ui/UiSprite.h"
 
 namespace Priston
 {

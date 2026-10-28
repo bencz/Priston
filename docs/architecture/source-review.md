@@ -706,10 +706,6 @@ No JSON: todos os candidatos a funções, linhas, hashes, sinais e justificativa
 | [src/presentation/ui/LoadingIndicator.cpp](../../src/presentation/ui/LoadingIndicator.cpp) | 131 | active | PresentLoadingLamp @ 61 (33) | 0 / 0 / 0 | retain-until-evidence |
 | [src/presentation/ui/RenderDebugOverlay.cpp](../../src/presentation/ui/RenderDebugOverlay.cpp) | 215 | active | DrawRenderDebugOverlay @ 109 (106) | 0 / 0 / 0 | retain-until-evidence |
 | [src/presentation/ui/RenderDebugOverlay.h](../../src/presentation/ui/RenderDebugOverlay.h) | 24 | header-not-translation-unit | — | 0 / 0 / 0 | contract-header |
-| [src/presentation/ui/UiBitmapFont.cpp](../../src/presentation/ui/UiBitmapFont.cpp) | 138 | active | UiBitmapFont::Load @ 26 (51) | 0 / 0 / 0 | retain-until-evidence |
-| [src/presentation/ui/UiBitmapFont.h](../../src/presentation/ui/UiBitmapFont.h) | 55 | header-not-translation-unit | Loaded @ 29 (1) | 0 / 0 / 0 | contract-header |
-| [src/presentation/ui/UiDrawList.h](../../src/presentation/ui/UiDrawList.h) | 110 | header-not-translation-unit | AddTriangles @ 91 (17) | 0 / 0 / 0 | contract-header |
-| [src/presentation/ui/UiSprite.h](../../src/presentation/ui/UiSprite.h) | 34 | header-not-translation-unit | — | 0 / 0 / 0 | contract-header |
 | [src/presentation/ui/drawing/Drawsub.cpp](../../src/presentation/ui/drawing/Drawsub.cpp) | 481 | active | dsDrawTexImageFloat @ 265 (118) | 0 / 0 / 0 | retain-until-evidence |
 | [src/presentation/ui/drawing/TextureDrawing.cpp](../../src/presentation/ui/drawing/TextureDrawing.cpp) | 297 | active | psDrawTexImage2 @ 224 (72) | 0 / 0 / 0 | retain-until-evidence |
 | [src/presentation/ui/drawing/drawsub.h](../../src/presentation/ui/drawing/drawsub.h) | 35 | header-not-translation-unit | — | 0 / 0 / 0 | contract-header |
@@ -865,6 +861,10 @@ No JSON: todos os candidatos a funções, linhas, hashes, sinais e justificativa
 | [src/render/shared/VisibilityQueries.h](../../src/render/shared/VisibilityQueries.h) | 65 | header-not-translation-unit | AdvanceVisibilityQueries @ 48 (17) | 0 / 0 / 0 | contract-header |
 | [src/render/shared/WorldBatchOrder.h](../../src/render/shared/WorldBatchOrder.h) | 44 | header-not-translation-unit | Seek @ 21 (11) | 0 / 0 / 0 | contract-header |
 | [src/render/shared/WorldMaterialStages.h](../../src/render/shared/WorldMaterialStages.h) | 102 | header-not-translation-unit | ConfigureTextureStages @ 53 (49) | 0 / 0 / 0 | contract-header |
+| [src/render/ui/UiBitmapFont.cpp](../../src/render/ui/UiBitmapFont.cpp) | 138 | active | UiBitmapFont::Load @ 26 (51) | 0 / 0 / 0 | retain-until-evidence |
+| [src/render/ui/UiBitmapFont.h](../../src/render/ui/UiBitmapFont.h) | 55 | header-not-translation-unit | Loaded @ 29 (1) | 0 / 0 / 0 | contract-header |
+| [src/render/ui/UiDrawList.h](../../src/render/ui/UiDrawList.h) | 110 | header-not-translation-unit | AddTriangles @ 91 (17) | 0 / 0 / 0 | contract-header |
+| [src/render/ui/UiSprite.h](../../src/render/ui/UiSprite.h) | 34 | header-not-translation-unit | — | 0 / 0 / 0 | contract-header |
 | [src/serialization/LegacyRecordData.cpp](../../src/serialization/LegacyRecordData.cpp) | 264 | active | Decode @ 165 (41) | 0 / 0 / 0 | retain-until-evidence |
 | [src/serialization/LegacyRecordData.h](../../src/serialization/LegacyRecordData.h) | 24 | header-not-translation-unit | — | 0 / 0 / 0 | contract-header |
 | [src/serialization/ZeroRunCodec.cpp](../../src/serialization/ZeroRunCodec.cpp) | 113 | active | EecodeCompress @ 6 (56) | 0 / 0 / 0 | retain-until-evidence + targeted contract review (JSON) |

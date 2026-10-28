@@ -67,8 +67,9 @@ unchanged at the asset-decoding boundary. See the detailed
 | render/scene | `RenderSystem`, `SceneCommands`, `WorldFrameResources`, `ShadowFrameResources`, `ClipVolume`, `SkinnedBounds` | Captura imutável por frame, referências de geometria/textura, bounds e visibilidade |
 | render/passes | `WorldPass`, `SceneReplayPass`, `DirectionalShadowPass`, `PresentationPass` | Execução ordenada e transições; não avançam o relógio do mundo |
 | render/materials e resources | Headers de material/constantes, caches e helpers de recursos | Contratos de alpha, textura, blend e lifetime; parte da alocação ainda mora nos backends |
+| render/ui | `UiDrawList`, `UiSprite`, `UiBitmapFont` | Lista de desenho de tela e fonte bitmap que o engine consome; os produtores ficam em presentation/ui |
 | render/backends e shaders | Vulkan (`backends/vulkan`); `shaders/*.{vert,frag,glsl}` compilados para SPIR-V | Objetos GPU, uploads, draws, consultas e programas incorporados ao executável |
-| presentation/ui | `GameHud`, `RenderDebugOverlay`, `UiBitmapFont`; produtores em `presentation/ui/{login,help,party,text}` | HUD/labels/retratos; parte dos produtores ainda escreve estado de jogo e precisa ser auditada |
+| presentation/ui | `GameHud`, `RenderDebugOverlay`; produtores em `presentation/ui/{login,help,party,text}` | HUD/labels/retratos; parte dos produtores ainda escreve estado de jogo e precisa ser auditada |
 | presentation/effects | `presentation/effects`, `presentation/effects/Particle.cpp`, `presentation/effects/makeshadow.cpp` | Efeitos e composição, com duração/cadência autoradas; produtores Particle/makeshadow agora no mesmo domínio |
 | presentation/audio | `presentation/audio/voice`, `Sound/`, `presentation/audio/effectsnd.cpp` | Recursos e apresentação de áudio; efeitos em presentation/audio, wrapper Sound ainda pendente |
 | presentation/actors | `ActorRender.cpp`, `ActorEffects.cpp`; barras em `presentation/ui/ActorHud.cpp` | Métodos de apresentação de smCHAR; chamadas e efeitos sobre estado preservados |

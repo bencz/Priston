@@ -46,9 +46,8 @@ add_library(PristonEngine STATIC
     scene/RenderMath.cpp
     scene/RenderMesh.cpp
     scene/AssetMesh.cpp
-    ../presentation/ui/RenderDebugOverlay.cpp
     ../presentation/PresentationSettings.cpp
-    ../presentation/ui/UiBitmapFont.cpp)
+    ui/UiBitmapFont.cpp)
 
 target_compile_definitions(PristonEngine PUBLIC
     PRISTON_METRICS_COMPILER="${CMAKE_CXX_COMPILER_ID}-${CMAKE_CXX_COMPILER_VERSION}"

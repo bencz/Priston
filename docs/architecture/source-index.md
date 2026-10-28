@@ -699,12 +699,8 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/presentation/ui/GameHud.cpp](../../src/presentation/ui/GameHud.cpp) | 836 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/ui |
 | [src/presentation/ui/GameHud.h](../../src/presentation/ui/GameHud.h) | 7 | header-not-translation-unit |  | presentation/ui |
 | [src/presentation/ui/LoadingIndicator.cpp](../../src/presentation/ui/LoadingIndicator.cpp) | 131 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/ui |
-| [src/presentation/ui/RenderDebugOverlay.cpp](../../src/presentation/ui/RenderDebugOverlay.cpp) | 215 | active | PristonEngine | presentation/ui |
+| [src/presentation/ui/RenderDebugOverlay.cpp](../../src/presentation/ui/RenderDebugOverlay.cpp) | 215 | active | PristonClient, PristonServer, PristonRenderDebugOverlayTests | presentation/ui |
 | [src/presentation/ui/RenderDebugOverlay.h](../../src/presentation/ui/RenderDebugOverlay.h) | 24 | header-not-translation-unit |  | presentation/ui |
-| [src/presentation/ui/UiBitmapFont.cpp](../../src/presentation/ui/UiBitmapFont.cpp) | 138 | active | PristonEngine | presentation/ui |
-| [src/presentation/ui/UiBitmapFont.h](../../src/presentation/ui/UiBitmapFont.h) | 55 | header-not-translation-unit |  | presentation/ui |
-| [src/presentation/ui/UiDrawList.h](../../src/presentation/ui/UiDrawList.h) | 110 | header-not-translation-unit |  | presentation/ui |
-| [src/presentation/ui/UiSprite.h](../../src/presentation/ui/UiSprite.h) | 34 | header-not-translation-unit |  | presentation/ui |
 | [src/presentation/ui/drawing/Drawsub.cpp](../../src/presentation/ui/drawing/Drawsub.cpp) | 481 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/ui/drawing |
 | [src/presentation/ui/drawing/TextureDrawing.cpp](../../src/presentation/ui/drawing/TextureDrawing.cpp) | 297 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/ui/drawing |
 | [src/presentation/ui/drawing/drawsub.h](../../src/presentation/ui/drawing/drawsub.h) | 35 | header-not-translation-unit |  | presentation/ui/drawing |
@@ -862,6 +858,10 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/render/shared/VisibilityQueries.h](../../src/render/shared/VisibilityQueries.h) | 65 | header-not-translation-unit |  | render/shared |
 | [src/render/shared/WorldBatchOrder.h](../../src/render/shared/WorldBatchOrder.h) | 97 | header-not-translation-unit |  | render/shared |
 | [src/render/shared/WorldMaterialStages.h](../../src/render/shared/WorldMaterialStages.h) | 105 | header-not-translation-unit |  | render/shared |
+| [src/render/ui/UiBitmapFont.cpp](../../src/render/ui/UiBitmapFont.cpp) | 138 | active | PristonEngine | render/ui |
+| [src/render/ui/UiBitmapFont.h](../../src/render/ui/UiBitmapFont.h) | 55 | header-not-translation-unit |  | render/ui |
+| [src/render/ui/UiDrawList.h](../../src/render/ui/UiDrawList.h) | 110 | header-not-translation-unit |  | render/ui |
+| [src/render/ui/UiSprite.h](../../src/render/ui/UiSprite.h) | 34 | header-not-translation-unit |  | render/ui |
 | [src/serialization/LegacyRecordData.cpp](../../src/serialization/LegacyRecordData.cpp) | 264 | active | PristonClient, PristonCompanionSkillTests, PristonLegacyRecordBoundaryTests, PristonServer | legacy/unassigned-review |
 | [src/serialization/LegacyRecordData.h](../../src/serialization/LegacyRecordData.h) | 24 | header-not-translation-unit |  | legacy/unassigned-review |
 | [src/serialization/ZeroRunCodec.cpp](../../src/serialization/ZeroRunCodec.cpp) | 113 | active | PristonClient, PristonCompanionSkillTests, PristonServer | legacy/unassigned-review |

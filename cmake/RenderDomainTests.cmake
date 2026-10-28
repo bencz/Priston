@@ -276,7 +276,8 @@ target_include_directories(PristonPlatformSleepTests PRIVATE "${PROJECT_SOURCE_D
 target_link_libraries(PristonPlatformSleepTests PRIVATE PristonPlatform)
 add_test(NAME platform-sleep COMMAND PristonPlatformSleepTests)
 
-add_executable(PristonRenderDebugOverlayTests "${PROJECT_SOURCE_DIR}/tests/RenderDebugOverlayTests.cpp")
+add_executable(PristonRenderDebugOverlayTests "${PROJECT_SOURCE_DIR}/tests/RenderDebugOverlayTests.cpp"
+    "${PROJECT_SOURCE_DIR}/src/presentation/ui/RenderDebugOverlay.cpp")
 target_link_libraries(PristonRenderDebugOverlayTests PRIVATE PristonEngine)
 if(TARGET PristonSdlHost)
     target_link_libraries(PristonRenderDebugOverlayTests PRIVATE PristonSdlHost)
