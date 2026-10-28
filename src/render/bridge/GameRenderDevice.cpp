@@ -2007,7 +2007,7 @@ bool RenderDevice::DrawModel(const std::shared_ptr<const smLib3d::Model>& model,
     const smLib3d::Pose& pose, const std::filesystem::path& directory, const POINT3D& anchor,
     const POINT3D& camera, const POINT3D& cameraAngle, bool backdrop,
     const std::vector<std::uint64_t>* meshes, std::optional<Priston::Render::BlendMode> blend,
-    double presentationScale)
+    double presentationScale, bool persistentPose)
 {
     if(!model || &pose.Source() != model.get() || (meshes && meshes->empty()) || !EnsureFrame())
         return false;
@@ -2037,7 +2037,9 @@ bool RenderDevice::DrawModel(const std::shared_ptr<const smLib3d::Model>& model,
         const DWORD time = static_cast<DWORD>(GetCurrentTime());
         if(!impl_->Modern().UpdateActorResources(entry.resources, entry.mesh, pose, lightDirection, presentationScale, time))
             return false;
-        if(backdrop)
+        // A pose that lives for one draw has no identity across frames: no LOD
+        // fade state and no previous pose for motion vectors.
+        if(backdrop || !persistentPose)
         {
             SubmitActorResource(entry.resources, camera, cameraAngle, anchor, backdrop, time, blend);
             return true;

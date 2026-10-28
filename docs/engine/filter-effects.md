@@ -243,8 +243,10 @@ current minus previous, to an RG16F target. Previous palettes are kept per
 instance: the bridge passes the actor's `smLib3d::Pose` (or the stage object)
 as the key, combined with the resource. A key drawn twice in one frame is
 ambiguous and takes camera motion only, as do a new key, a different bone
-count and a root that moved more than 64 units (a teleport, or a reused stack
-pose). CPU-deformed and dynamic meshes (pattern shadows, footprints, effect
+count and a root that moved more than 64 units (a teleport). A pose that lives
+for one draw (a flying arrow, the castle crown, effect meshes, an attachment
+before its persistent pose exists) is drawn with `persistentPose = false`: it
+has no key, no LOD fade state and takes camera motion. CPU-deformed and dynamic meshes (pattern shadows, footprints, effect
 quads) are already in world space and take camera motion. Pixels without a
 camera-depth surface reproject the far plane through the camera matrices.
 

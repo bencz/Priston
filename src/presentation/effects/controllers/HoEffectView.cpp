@@ -609,7 +609,7 @@ bool HoEffectView::UpdateMesh(const SMeshRenderInfo *renderInfo, int iX, int iY,
     Priston::Render::projectedGeometry.Color_A = (int)(renderInfo->m_Color.a - 255.f);
     
     renderDevice.DrawModel(renderInfo->m_Mesh->model, pose, renderInfo->m_Mesh->directory,
-        pos, cameraPos, cameraAngle, false, nullptr, renderInfo->m_Blend);
+        pos, cameraPos, cameraAngle, false, nullptr, renderInfo->m_Blend, 1, false);
 
     Priston::Render::projectedGeometry.Color_R = oldR;
     Priston::Render::projectedGeometry.Color_G = oldG;

@@ -89,7 +89,8 @@ bool DrawAttachment(const std::shared_ptr<const Priston::Assets::CharacterModel>
     // their own pose; the extreme-shield pulse scales the complete attachment.
     if (firstMeshTransform && !asset.meshes.empty())
         instance->SetNodeWorldTransform(asset.meshes.front().node, *firstMeshTransform);
-    return renderDevice.DrawModel(model->model, *instance, model->directory, anchor, camera, cameraAngle);
+    return renderDevice.DrawModel(model->model, *instance, model->directory, anchor, camera, cameraAngle, false,
+        nullptr, {}, 1, !transient);
 }
 
 double ToolBlinkScale(const smCHARTOOL &tool, int level)
@@ -722,7 +723,8 @@ int smCHAR::Draw()
             smLib3d::Pose flight(model->model);
             flight.SetRootTransform(Priston::Render::BuildModelTransform(ShootingPosi, angle));
             flight.Evaluate(model->model->Data().animations.empty() ? smLib3d::NoIndex : 0, 0, false);
-            renderDevice.DrawModel(model->model, flight, model->directory, ShootingPosi, CameraPosi, CameraAngle);
+            renderDevice.DrawModel(model->model, flight, model->directory, ShootingPosi, CameraPosi, CameraAngle,
+                false, nullptr, {}, 1, false);
         }
     }
 
@@ -850,7 +852,8 @@ int smCHAR::DrawShadow(bool drawProjectedShadow)
         crown.SetRootTransform(Priston::Render::BuildModelTransform(pos, angle));
         crown.Evaluate(PatCrown->model->Data().animations.empty() ? smLib3d::NoIndex : 0, 0, false);
         renderDevice.SetDepthWriteEnabled(FALSE);
-        renderDevice.DrawModel(PatCrown->model, crown, PatCrown->directory, pos, CameraPosi, CameraAngle);
+        renderDevice.DrawModel(PatCrown->model, crown, PatCrown->directory, pos, CameraPosi, CameraAngle, false,
+            nullptr, {}, 1, false);
         renderDevice.SetDepthWriteEnabled(TRUE);
     }
     return TRUE;

@@ -197,7 +197,8 @@ public:
         const std::filesystem::path& directory, const POINT3D& anchor,
         const POINT3D& camera, const POINT3D& cameraAngle, bool backdrop = false,
         const std::vector<std::uint64_t>* meshes = nullptr,
-        std::optional<Priston::Render::BlendMode> blend = {}, double presentationScale = 1);
+        std::optional<Priston::Render::BlendMode> blend = {}, double presentationScale = 1,
+        bool persistentPose = true);
     // Submits procedural topology through the same ordered world/effect passes.
     // CPU inputs may be released on return; captured GPU resources retain their frame lifetime.
     bool DrawMesh(const Priston::Render::ActorFrameMesh& mesh, const smLib3d::Matrix& transform,
