@@ -21,6 +21,12 @@ namespace Priston::Render::Vulkan
 {
 namespace
 {
+// The stages that write the acquired swapchain image. The frame's submission
+// waits for the acquire only there, so its earlier passes run meanwhile; the
+// image's first barrier starts from them, which chains it to that wait.
+constexpr VkPipelineStageFlags2 kSwapchainWriteStages =
+    VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT;
+
 // The driver's compiled pipelines, kept between runs beside the texture cache.
 std::filesystem::path PipelineCachePath()
 {
@@ -1880,7 +1886,7 @@ bool Device::Submit(Frame &frame, bool present)
     commands.commandBuffer = frame.commands;
     VkSemaphoreSubmitInfo wait{VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO};
     wait.semaphore = frame.acquired;
-    wait.stageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
+    wait.stageMask = kSwapchainWriteStages;
     VkSemaphoreSubmitInfo signal{VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO};
     signal.stageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
     VkSubmitInfo2 submit{VK_STRUCTURE_TYPE_SUBMIT_INFO_2};
@@ -2036,7 +2042,8 @@ bool Device::BeginFrame()
         if(!acquireWaitPending_)
             return false;
         // Every frame redraws the whole image.
-        swapchainImages_[swapchainIndex_]->states_[0] = {};
+        swapchainImages_[swapchainIndex_]->states_[0] = {VK_IMAGE_LAYOUT_UNDEFINED, kSwapchainWriteStages,
+            VK_ACCESS_2_NONE};
     }
     frameWaitMs_ = pendingWaitMs_ +
         std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - acquireStart).count();

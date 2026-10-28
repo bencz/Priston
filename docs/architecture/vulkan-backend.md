@@ -84,7 +84,10 @@ viewport is flipped (negative height) so that clip y points up.
     queue until the GPU completes the submission being recorded when it was
     released (`RecordingSerial`, `CompletedSerial`).
   - The window's swap chain (BGRA8/RGBA8 UNORM, three images): FIFO with VSync,
-    otherwise immediate (tearing) or mailbox.
+    otherwise immediate (tearing) or mailbox. The frame waits for the acquired
+    image only at colour output and transfer (`kSwapchainWriteStages`), so its
+    shadow, world and post passes run before the presentation engine releases
+    it; the image's first barrier starts from those stages.
   - Outside a frame, commands record into a transient command buffer that
     `Flush` submits and waits for. A flush inside a frame (readbacks) consumes
     the acquire semaphore once and keeps the bound state and the frame's
