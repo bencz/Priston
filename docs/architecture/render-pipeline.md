@@ -1185,7 +1185,9 @@ the outgoing level with `-t`, where t is the fade progress. The stage/actor
 pixel shaders discard by a 4x4 ordered dither: rank `(bayer + 0.5) / 16` is kept
 by `t > 0` when below t and by `-t` otherwise, so every pixel is written by
 exactly one level (`LodDitherKeeps` mirrors the shader). Zero draws every
-pixel; the discard precedes all shading. Settled batches draw one range
+pixel. The dropped fragment is rejected with the alpha test (`gLodRejected`),
+after the screen derivatives of its quad, so the fragments it keeps never
+differentiate across a discarded neighbour. Settled batches draw one range
 undithered. The backend's static and skinned draw loops, including the
 secondary opacity pass, submit every selected range.
 

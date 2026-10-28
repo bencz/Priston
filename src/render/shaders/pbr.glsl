@@ -472,8 +472,15 @@ vec4 ShadePbr()
 {
     vec3 dx = dFdx(vShadowReceiverPosition), dy = ScreenDdy(vShadowReceiverPosition);
     vec2 parallax = PbrParallaxShift(dx, dy, SurfaceShadingNormal(dx, dy, vShadingNormal));
+    ResolveSceneOcclusion();
     vec4 albedo = uMaterialBaseColor;
     if(PbrCoreStage(0)) albedo *= PbrStage(0, parallax);
+    // Sampled with the other stages: the shadow term below may discard, after
+    // which the quad's derivatives are undefined.
+    vec3 emission = uMaterialEmissiveRoughness.rgb;
+    if(PbrCoreStage(5)) emission *= PbrStage(5, parallax).rgb;
+    bool rejected = uMaterialAlpha.x > 1.5 && uMaterialAlpha.x < 2.5 && albedo.a * saturate(vLegacyLight.a / 255.0) <
+        uMaterialAlpha.y || gLodRejected;
     // The lighting view shades a white albedo.
     if(int(uEnvironmentProbe.z + 0.5) == 4) albedo.rgb = vec3(1.0);
     vec4 base = albedo * saturate(vLegacyLight / 255.0);
@@ -491,7 +498,6 @@ vec4 ShadePbr()
     vec3 adjustment = PhotometricReceiver() ? uColorAdjustment.rgb - uEnvironmentColorBase.rgb : uColorAdjustment.rgb;
     if(worldSurface)
         base.rgb = albedo.rgb * PbrDecode(PbrEncode(authoredLight) + adjustment / 255.0);
-    bool masked = uMaterialAlpha.x > 1.5 && uMaterialAlpha.x < 2.5;
     vec3 normal = PbrNormal(dx, dy, parallax);
     vec3 color = base.rgb;
     // Unlit world content carries authored light in its vertex color. Indoors,
@@ -507,16 +513,16 @@ vec4 ShadePbr()
         // tinted albedo.
         float sunlight = (ThinSheet() ? ThinSheetSunlight(normal, ReceiverOrigin() + vShadowReceiverPosition) :
             saturate(dot(normal, PbrUnit(uEnvironmentToSun.xyz)))) *
-            EvaluateDirectionalShadowCore(masked && base.a < uMaterialAlpha.y, false);
+            EvaluateDirectionalShadowCore(rejected, false);
         bakedLight = authoredLight * (SkyAmbient(normal) * gSceneOcclusion.x +
             uEnvironmentSunlight.rgb * sunlight) + adjustment / 255.0 +
-            (uPointLightParameters.y > 0.5 ? EvaluateShadowedPointLights(vShadowReceiverPosition, normal) : vDiffuse).rgb /
+            (uPointLightParameters.y > 0.5 ? EvaluateShadowedPointLights(vShadowReceiverPosition, normal, dx, dy) : vDiffuse).rgb /
             255.0;
     }
     else if(bakedWorld)
     {
         bakedLight = (PbrEncode(authoredLight) * 255.0 + adjustment) * DisplayOcclusion(gSceneOcclusion.x) +
-            (uPointLightParameters.y > 0.5 ? EvaluateShadowedPointLights(vShadowReceiverPosition, normal) : vDiffuse).rgb;
+            (uPointLightParameters.y > 0.5 ? EvaluateShadowedPointLights(vShadowReceiverPosition, normal, dx, dy) : vDiffuse).rgb;
     }
     if(uMaterialParameters.x < 1.5)
     {
@@ -571,7 +577,7 @@ vec4 ShadePbr()
         if(sheenTable.b > 0.0)
             layered += gSheenColor * sheenTable.b * PbrRadiance(reflect(-view, normal), gSheenRoughness, position) *
                 ambientVisibility;
-        float shadow = EvaluateDirectionalShadowCore(masked && base.a < uMaterialAlpha.y, false);
+        float shadow = EvaluateDirectionalShadowCore(rejected, false);
         // A classic light multiplier m (white diffuse shown as m times its
         // albedo) is the irradiance pi * m for the Lambertian BRDF's 1 / pi.
         vec3 toSun = PbrUnit(uEnvironmentToSun.xyz);
@@ -607,9 +613,7 @@ vec4 ShadePbr()
         }
         color = color * baseShare + layered;
     }
-    vec3 emission = uMaterialEmissiveRoughness.rgb;
-    if(PbrCoreStage(5)) emission *= PbrStage(5, parallax).rgb;
-    if(masked && base.a < uMaterialAlpha.y) discard;
+    if(rejected) discard;
     // OPAQUE and MASK never blend with the destination through source alpha.
     if(uMaterialAlpha.x < 2.5) base.a = 1.0;
     if(PhotometricReceiver())

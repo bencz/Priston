@@ -41,6 +41,17 @@ vec2 SceneOcclusion()
     return mix(vec2(1.0), occlusion, uAmbientOcclusion.yz);
 }
 vec2 gSceneOcclusion = vec2(1.0);
+bool gSceneOcclusionResolved = false;
+// The occlusion is fetched once, after the fragment's rejection: a cutout's
+// discarded texels skip its taps.
+void ResolveSceneOcclusion()
+{
+    if(!gSceneOcclusionResolved)
+    {
+        gSceneOcclusion = SceneOcclusion();
+        gSceneOcclusionResolved = true;
+    }
+}
 
 // Occlusion of display-referred light: the visibility applied in linear light.
 float DisplayOcclusion(float visibility)

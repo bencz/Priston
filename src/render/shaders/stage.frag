@@ -33,6 +33,10 @@ layout(binding = 25) uniform sampler2D uSkyView;
 // The clouds' noise volume: the moon's maria.
 layout(binding = 24) uniform sampler3D uCloudNoise;
 
+// A fragment the cross-fade drops is rejected with the alpha test, after the
+// derivatives its quad needs.
+bool gLodRejected = false;
+
 #include "occlusion_receiver.glsl"
 #include "shadow_receiver.glsl"
 #include "point_shadow.glsl"
@@ -96,7 +100,7 @@ float StarHash(vec3 p)
 
 // Fixed stars: one in seventy cells of a cube-mapped grid holds a star, most
 // of them faint; each spreads over at least a pixel so it does not flicker.
-vec3 Stars(vec3 direction)
+vec3 Stars(vec3 direction, float pixelSpread)
 {
     vec3 magnitude = abs(direction);
     float face = magnitude.x > magnitude.y && magnitude.x > magnitude.z ? (direction.x > 0.0 ? 0.0 : 1.0) :
@@ -109,7 +113,7 @@ vec3 Stars(vec3 direction)
         return vec3(0.0);
     vec2 centre = 0.2 + 0.6 * vec2(StarHash(vec3(cell, face + 7.0)), StarHash(vec3(cell, face + 13.0)));
     float angle = length(uv * kCells - cell - centre) * (1.57079632679 / kCells);
-    float spread = max(length(fwidth(direction)) * 0.8, 0.0006);
+    float spread = max(pixelSpread * 0.8, 0.0006);
     float brightness = pow(StarHash(vec3(cell, face + 29.0)), 6.0);
     vec3 tint = mix(vec3(0.8, 0.86, 1.0), vec3(1.0, 0.9, 0.78), StarHash(vec3(cell, face + 41.0)));
     return tint * brightness * exp(-angle * angle / (2.0 * spread * spread));
@@ -151,13 +155,12 @@ vec4 SceneryThroughAir(vec4 color)
 
 // The physical sky along the view ray: the sky with its clouds, the sun's
 // disc darkened toward its limb, the moon and the stars, the bodies hidden by
-// the clouds in front of them.
-vec3 AtmosphereRadiance()
+// the clouds in front of them; pixelSpread is the direction's screen footprint.
+vec3 AtmosphereRadiance(vec3 direction, float pixelSpread)
 {
-    vec3 direction = ViewDirection();
     vec4 sky = SkyAlong(direction);
     vec3 radiance = sky.rgb * uAtmosphere.y;
-    radiance += (Moon(direction) + Stars(direction) * uAtmosphereNight.y * 2.0 * uAtmosphere.y) * sky.a;
+    radiance += (Moon(direction) + Stars(direction, pixelSpread) * uAtmosphereNight.y * 2.0 * uAtmosphere.y) * sky.a;
     float cosine = dot(direction, uAtmosphereSun.xyz);
     if(cosine > uAtmosphere.z)
     {
@@ -173,12 +176,13 @@ vec3 AtmosphereRadiance()
 vec4 DebugView(int view)
 {
     vec3 dx = dFdx(vShadowReceiverPosition), dy = ScreenDdy(vShadowReceiverPosition);
+    ResolveSceneOcclusion();
     bool pbr = uMaterialParameters.x > 0.5;
     vec4 albedo = pbr ? uMaterialBaseColor : vec4(1.0);
     if(uTextureStage[0].z > 0.5)
         albedo *= pbr ? PbrStage(0, vec2(0.0)) :
             texture(uTexture[0], STAGE_UV(0));
-    if(albedo.a < uAlphaRef)
+    if(albedo.a < uAlphaRef || gLodRejected)
         discard;
     vec3 normal = pbr ? PbrNormal(dx, dy, vec2(0.0)) : SurfaceShadingNormal(dx, dy, vShadingNormal);
     if(view == 2)
@@ -206,11 +210,12 @@ vec4 DebugView(int view)
 // textureGrad with scaled derivatives cost 0.3 ms of the High world pass to do.
 // Constant UVs have no minification footprint: sample level zero explicitly,
 // since zero gradients with anisotropy can otherwise produce black texels on
-// Mesa. PRISTON_STAGE_LIMIT 2 compiles stages 0 and 1 alone, for the materials
+// Mesa. The test takes the quad's coarse derivatives, so the four fragments
+// take the same branch around the implicit-level sample. PRISTON_STAGE_LIMIT 2 compiles stages 0 and 1 alone, for the materials
 // that use no others (most of them): the stages skipped at run time still cost
 // their registers and instructions, 0.6 ms of that pass.
 #define APPLY_STAGE(I, COLOR, RGB) if (uTextureStage[I].z > 0.5) { \
-        vec2 dx = dFdx(STAGE_UV(I)), dy = dFdy(STAGE_UV(I)); \
+        vec2 dx = dFdxCoarse(STAGE_UV(I)), dy = dFdyCoarse(STAGE_UV(I)); \
         vec4 sampleColor; \
         if(dot(dx, dx) + dot(dy, dy) == 0.0) \
             sampleColor = textureLod(uTexture[I], STAGE_UV(I), 0.0); \
@@ -253,9 +258,7 @@ vec4 ShadeClassicPhotometric(int debugView)
     APPLY_STAGES(surface, debugView != 4)
     surface.a *= 1.0 - vColorClipLevel;
     bool leaf = ThinSheet();
-    float shadow = EvaluateDirectionalShadowCore(surface.a < uAlphaRef, !leaf);
-    if(surface.a < uAlphaRef)
-        discard;
+    float shadow = EvaluateDirectionalShadowCore(surface.a < uAlphaRef || gLodRejected, !leaf);
     vec3 sun = uEnvironmentSunlight.rgb * shadow;
     if(leaf)
         sun *= ThinSheetSunlight(normal, position);
@@ -276,8 +279,7 @@ vec4 ShadeClassicPhotometric(int debugView)
 
 void main()
 {
-    if(uLodParameters.x != 0.0 && !LodDitherKeeps(uvec2(gl_FragCoord.xy), uLodParameters.x))
-        discard;
+    gLodRejected = uLodParameters.x != 0.0 && !LodDitherKeeps(uvec2(gl_FragCoord.xy), uLodParameters.x);
 #if defined(PRISTON_STAGE_FULL) || defined(PRISTON_STAGE_BACKDROP)
     // The sky keeps the dome's coverage and fade.
     if(uAtmosphere.x > 0.5 && uAtmosphere.x < 1.5)
@@ -285,9 +287,11 @@ void main()
         float alpha = vDiffuse.a;
         if(uTextureStage[0].z > 0.5)
             alpha *= textureLod(uTexture[0], STAGE_UV(0), 0.0).a;
-        if(alpha < uAlphaRef)
+        vec3 direction = ViewDirection();
+        float pixelSpread = length(fwidth(direction));
+        if(alpha < uAlphaRef || gLodRejected)
             discard;
-        vec3 sky = AtmosphereRadiance();
+        vec3 sky = AtmosphereRadiance(direction, pixelSpread);
         fragmentColor = uOutputParameters.x > 0.5 ? vec4(sky, alpha) : vec4(LinearToSrgb(min(sky, vec3(1.0))), alpha);
         return;
     }
@@ -302,11 +306,10 @@ void main()
             color.a *= texelFetch(uTexture[0], texel, 0).a;
         }
         color.rgb *= uActorOutlineColor.rgb;
-        if(color.a < uAlphaRef) discard;
+        if(color.a < uAlphaRef || gLodRejected) discard;
         fragmentColor = SceneOutput(vec4(mix(color.rgb, uFogColor.rgb, vFogAmount), color.a));
         return;
     }
-    gSceneOcclusion = SceneOcclusion();
 #ifdef PRISTON_STAGE_FULL
     int debugView = int(uEnvironmentProbe.z + 0.5);
     if(debugView > 0 && debugView != 4)
@@ -352,14 +355,11 @@ void main()
     // Preserve every operation accepted by the legacy material file contract;
     // alpha remains MODULATE exactly as configured by smRender.
     APPLY_STAGES(color, debugView != 4)
+    // Rejected texels discard here, before the occlusion is fetched.
+    float shadow = mix(1.0, EvaluateDirectionalShadow(color.a < uAlphaRef || gLodRejected), saturate(uShadowParameters.x));
     // Baked classic light has no separate ambient term: occlusion scales all of it.
     color.rgb *= DisplayOcclusion(gSceneOcclusion.x);
-    color.rgb = saturate(color.rgb + specular);
-    color.rgb *= mix(1.0, EvaluateDirectionalShadow(color.a < uAlphaRef), saturate(uShadowParameters.x));
-    if (color.a < uAlphaRef)
-    {
-        discard;
-    }
+    color.rgb = saturate(color.rgb + specular) * shadow;
 #if defined(PRISTON_STAGE_FULL) || defined(PRISTON_STAGE_BACKDROP)
     color = SceneryThroughAir(color);
 #endif

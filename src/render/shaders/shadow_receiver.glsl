@@ -290,7 +290,10 @@ float DirectionalShadowTerm(bool rejectFragment, bool applyIncidence, out float 
 float EvaluateDirectionalShadowCore(bool rejectFragment, bool applyIncidence)
 {
     float uncovered;
-    float shadow = DirectionalShadowTerm(rejectFragment, applyIncidence, uncovered) * gSceneOcclusion.y;
+    float shadow = DirectionalShadowTerm(rejectFragment, applyIncidence, uncovered);
+    if(rejectFragment) discard;
+    ResolveSceneOcclusion();
+    shadow *= gSceneOcclusion.y;
     float opacity = saturate(uShadowParameters.x);
     return (uEnvironmentAmbient.w > 0.5 && opacity < 1.0 ? mix(uncovered, shadow, opacity) : shadow) * CloudShadow();
 }
