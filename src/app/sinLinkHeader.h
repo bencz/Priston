@@ -70,7 +70,6 @@
 #include "presentation/effects/AssaTestParticle.h"
 #include "presentation/effects/sinAssaSkillEffect.h"
 
-#include "presentation/effects/YameEffect.h"
 #include "game/world/sinWarpGate.h"
 #include "presentation/ui/help/sinHelpPet.h"
 #include "game/world/events/sinSOD2.h"

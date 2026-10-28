@@ -9,10 +9,9 @@ The `sinbaram` directory (~90 K LOC) is the client-only UI and visual-effects la
 | `sinEffect` (legacy 2-D) | 2002-06 | `sinEffect[1000]` | 1 000 |
 | `sinEffect2` / `cSINEFFECT2` | 2002-06 | `cSinEffect2[1000 + 1]` | 1 000 (+ overflow slot) |
 | `AssaEffect` / `cASSAEFFECT` | 2002-11 | `cAssaEffect[5000 + 1]` | 5 000 (+ overflow slot) |
-| `YameEffect` / `cYAMEEFFECT` | 2003-06 | `cYameEffect[5000]` | 5 000 |
 | Interface particles (`sinParticle`) | — | `sINTER_EFFECT[300]` | 300 |
 
-`AssaEffect` is the primary, highest-capacity system and is the one most heavily used by skill-effect and particle code. `YameEffect` is a refactored successor that uses separate per-concern structs but is effectively non-functional: `MainYameEffect` calls `cYameEffect[i]->Main()` (which is `cYAMEFACE::Main()` with all fade/animation logic commented out) and the movement dispatch call `MoveAssaEffect(cYameEffect[i])` is itself commented out. `sinEffect2` is the older system still used for status effects (stun, ice, boss aura). `sinEffect` is the oldest 2-D particle layer, still active for the legacy "Rage of Sinbaram" effect.
+`AssaEffect` is the primary, highest-capacity system and is the one most heavily used by skill-effect and particle code. `sinEffect2` is the older system still used for status effects (stun, ice, boss aura). `sinEffect` is the oldest 2-D particle layer, still active for the legacy "Rage of Sinbaram" effect.
 
 This document **does not** cover the non-effect sinbaram systems (inventory, shop, trade, quest, etc.) except where they call into or configure effects.
 
@@ -28,16 +27,12 @@ This document **does not** cover the non-effect sinbaram systems (inventory, sho
 | `src/client/sinbaram/AssaEffect.cpp` | `InitAssaEffect`, `MainAssaEffect`, `DrawAssaEffect`, `MoveAssaEffect`, `SetAssaEffect`, helper functions. |
 | `src/client/sinbaram/AssaUtil.h` | `cASSATrace` (trail ribbon), `AssaSearchTexture`, face-drawing helpers. |
 | `src/client/sinbaram/AssaUtil.cpp` | Resource manager (`cASSARES[1000]`), all `AssaAddFace*` implementations, `AssaSearchObjPos`, `AssaSearchWeaponPos`, `AssaTestEffectImage`. |
-| `src/client/sinbaram/AssaParticle7.h` | Declaration of `sinAssaParticle7Process`, `AssaParticle7_Hit`. |
-| `src/client/sinbaram/AssaParticle7.cpp` | Implementation of particle-7 process and `AssaParticle7_Hit` factory — both are **dead code**: process is commented out in `MoveAssaEffect`; `AssaParticle7_Hit` is commented out in `sinAssaParticle7KeyDown` and has no other call sites. |
 | `src/client/sinbaram/sinAssaParticle.h` | High-level particle factory declarations (`AssaParticle_*`). |
 | `src/client/sinbaram/sinAssaParticle.cpp` | Particle factory implementations and per-frame `sinAssaParticleProcess`. |
 | `src/client/sinbaram/sinAssaSkillEffect.h` | Per-skill effect launcher declarations (`sinSkillEffect_*`). |
 | `src/client/sinbaram/sinAssaSkillEffect.cpp` | Per-skill effect launcher implementations; calls into `sinEffect2` and `AssaEffect`. |
 | `src/client/sinbaram/AssaTestParticle.h` | `sinAssaParticleTestProcess`, `AssaParticle_TEST2` – test-only particle. |
 | `src/client/sinbaram/AssaTestParticle.cpp` | Test particle implementation. |
-| `src/client/sinbaram/YameEffect.h` | `cYAMEEFFECT`, `cYAMEFACE`, `cYAMEMESH`, sub-structs; declares `SetYameEffect`, `DrawYameEffect`, `MainYameEffect`, `MoveYameEffect`. |
-| `src/client/sinbaram/YameEffect.cpp` | `InitYameEffect`, `DrawYameEffect`, `MainYameEffect`, `MoveYameEffect` (empty body), `SetYameEffect`; reuses `AssaUtil` helpers. |
 | `src/client/sinbaram/sinEffect.h` | Legacy `sinEFFECT` struct, `sinEFFECT_ZDEPTH`, `sinEFFECT_PROCESS` declarations; type/state `#define`s. |
 | `src/client/sinbaram/sinEffect.cpp` | `sinSetEffect`, `sinActiveEffect`, `sinDrawEffect`, `sinMoveEffect`. |
 | `src/client/sinbaram/sinEffect2.h` | `cSINEFFECT2` class and movement-kind `#define`s; status-effect launchers. |
@@ -125,11 +120,6 @@ position. Thorn Crawler and Snail retain the caller's 40000/50000 fixed-point
 range adjustments and original destination mutation. Snail disables only mesh
 submission; its animation still positions the particle. Both the node position
 and the effect origin remain distinct throughout this path.
-
-Yame has its own aggregate/scalar member initialization; its constructor must
-not clear a polymorphic object with `sizeof(cASSAEFFECT)`. Yame mesh resource
-lookup also uses `AssaSearchModel`. Its pre-existing mesh Main/Draw bodies remain
-disabled; loading a native resource does not activate that unfinished renderer.
 
 **Virtual methods**:
 - `virtual void Main(){}` – per-tick logic (fade, animation frame, movement mode).
@@ -309,33 +299,6 @@ offset remain independent. These resource policies preserve vertex attributes;
 they do not by themselves establish identical lighting to the removed object
 renderer.
 
-### cYAMEEFFECT
-
-Declared in `src/client/sinbaram/YameEffect.h:100`. Mirrors `cASSAEFFECT` structurally but factors state into sub-structs:
-
-| Sub-struct | Type | Contents |
-|---|---|---|
-| `Ani` | `sYAME_ANI` | `{Cnt, DelayTime, MaxCnt, MatIndex[10], Reverse}` |
-| `Fade` | `sYAME_FADE` | `{FADE_CODE, MaxAlpha, NowAlpha, AlphaAmount, AlphaStartTime}` |
-| `Rotate` | `sYAME_ROTATE` | `{RAngle, RAngleSpeed, RPosi, CenterPosi}` |
-| `Angle_Rotate` | `sYAME_ANGLE_ROTATE` | `{ARotate, ARotateSpeed, FACEY}` |
-| `Color` | `sYAME_COLOR` | `{r,g,b,a}` |
-| `Scale` | `sYAME_SCALE` | `{ScalePosi, ScaleSpeed, CenterFlag}` |
-| `BillBoard` | `sYAME_BILLBOARD` | `{FaceY, ZposiFlag}` |
-
-**cYAMEFACE** (`src/client/sinbaram/YameEffect.h:186`): `Draw()` is fully implemented (identical render-state setup to `cASSAFACE::Draw()`). `Main()` compiles but all fade/animation code is commented out. The switch on `Fade.FADE_CODE` exists with four cases (`YAME_DEFAULT_FADE`, `YAME_SMOOTH_FADE`, `YAME_NOT_FADEIN`, `YAME_NOT_FADEOUT`) but every case body is either empty or a commented-out block (`src/client/sinbaram/YameEffect.h:202–224`). The face-position and size fields (`Face.x/y/z`, `Face.width/height`) ARE set from `Posi/w/h`, and `Fade.MaxAlpha` is defaulted to 255 if zero — so the face renders at full alpha with correct position/size.
-
-**cYAMEMESH** (`src/client/sinbaram/YameEffect.h:387`): Both `Main()` and `Draw()` are entirely commented out — the mesh sub-type is non-functional.
-
-**cYAMEEFFECT constructor** (`src/client/sinbaram/YameEffect.h:164`): calls `memset(this, 0, sizeof(cASSAEFFECT))` — this zeroes only `sizeof(cASSAEFFECT)` bytes. Because `cYAMEEFFECT` is larger than `cASSAEFFECT` (it has additional sub-struct fields `Ani`, `Fade`, `Rotate`, etc.), any `cYAMEEFFECT`-specific fields that fall beyond the first `sizeof(cASSAEFFECT)` bytes are **not** zeroed. This is a latent bug that leaves sub-struct padding/fields potentially uninitialized on object creation.
-
-**Movement dispatch in YameEffect** (`src/client/sinbaram/YameEffect.cpp:106–107`):
-```cpp
-if(cYameEffect[i]->Time > 0 ) // -Time option
-    //MoveAssaEffect(cYameEffect[i]);  // COMMENTED OUT
-```
-The call to `MoveAssaEffect` is commented out. `MoveYameEffect` is declared (`YameEffect.h:505`) and defined (`YameEffect.cpp:128`) but has an empty body and is never called. Therefore, YameEffect instances have no movement processing whatsoever — only `Main()` (position sync from Posi to Face) and rendering.
-
 ### cHaPremiumItem
 
 Declared in `src/client/sinbaram/HaPremiumItem.h:81`. Manages up to `SINUPKEEPITEM_MAX` (13) active premium buff items displayed as icon overlays on the HUD.
@@ -396,7 +359,6 @@ Note: When `MOVECODE == ASSA_MOVE_SPREAD` or `MOVECODE == ASSA_MOVE_RANDOM_ROTAT
 | `ASSAFACE_SCALE` | 2 | `AssaAddFace2DLine(&Face, &ScalePosi, CenterFlag)` – scaled line/ribbon to a local destination. |
 | `ASSAFACE_TRACE` | 3 | `AssaAddFaceTrace(&Face, cAssaTrace)` – ribbon through all positions in `cASSATrace::TraceList`. |
 
-`YameEffect` uses the identical values prefixed `YAMEFACE_*` but only `YAMEFACE_BILLBOARD` is active in `cYAMEFACE::Draw()`. The `YAMEFACE_WORLD`, `YAMEFACE_SCALE`, and `YAMEFACE_TRACE` branches exist in the switch statement but are commented out (`src/client/sinbaram/YameEffect.h:367–375`).
 
 ---
 
@@ -516,8 +478,7 @@ sinInit()                 src/client/sinbaram/sinMain.cpp:25
        ├─ InitEffect2()             cSINEFFECT2[] zeroed; hardcoded TGA loads
        ├─ sinInitSkillEffect()      hardcoded TGA loads for per-class skills
        ├─ sinInitPublicEffect()     hardcoded TGA loads for world/monster effects
-       ├─ InitAssaEffect() (again)  (guarded by #define _ASSA_EFFECT_START_)
-       └─ InitYameEffect()          all cYameEffect[] instances deleted and slots cleared
+       └─ InitAssaEffect() (again)  (guarded by #define _ASSA_EFFECT_START_)
 ```
 
 `InitAssaEffect` is called twice: once during login (`HoLogin::Init`) and again when the game world initializes (`cSin3D::Init`). The second call re-scans and re-populates the resource pool. This double-init is intentional — the login screen uses AssaEffect for its own particles (fire torches at `HoLogin.cpp:438–449`).
@@ -532,24 +493,18 @@ cSIN3D::Main()            src/client/sinbaram/sin3D.cpp:114
   ├─ sinActiveInterEffect() sinParticle.cpp – interface particle tick
   ├─ InterEffectAging2Process()
   ├─ sinActiveEffect2()   sinEffect2.cpp – cSINEFFECT2 tick
-  ├─ MainAssaEffect()     AssaEffect.cpp:108
-  │    └─ for each cAssaEffect[i]:
-  │         cAssaEffect[i]->Time++
-  │         cAssaEffect[i]->Main()      (cASSAFACE or cASSAMESH)
-  │         if Time > 0: MoveAssaEffect(pEffect)
-  │              sinAssaSkillEffectProcess(pEffect)
-  │              sinAssaParticleProcess(pEffect)
-  │              sinAssaParticleTestProcess(pEffect)
-  │              [sinAssaParticle7Process – DISABLED, commented out]
-  │              switch(FACE_TYPE): SCALE/TRACE updates
-  │              switch(MOVECODE): positional integration
-  │         if Time >= Max_Time: delete + NULL slot
-  └─ MainYameEffect()     YameEffect.cpp:98
-       └─ for each cYameEffect[i]:
-            cYameEffect[i]->Time++
-            cYameEffect[i]->Main()       (cYAMEFACE, position-to-Face sync only)
-            [MoveAssaEffect call COMMENTED OUT]
+  └─ MainAssaEffect()     AssaEffect.cpp:108
+       └─ for each cAssaEffect[i]:
+            cAssaEffect[i]->Time++
+            cAssaEffect[i]->Main()      (cASSAFACE or cASSAMESH)
+            if Time > 0: MoveAssaEffect(pEffect)
+                 sinAssaSkillEffectProcess(pEffect)
+                 sinAssaParticleProcess(pEffect)
+                 sinAssaParticleTestProcess(pEffect)
+                    switch(FACE_TYPE): SCALE/TRACE updates
+                 switch(MOVECODE): positional integration
             if Time >= Max_Time: delete + NULL slot
+
 
 cSIN3D::Draw(x,y,z,ax,ay,az)   src/client/sinbaram/sin3D.cpp:86
   ├─ SetRenderState ZWRITEENABLE FALSE
@@ -558,15 +513,12 @@ cSIN3D::Draw(x,y,z,ax,ay,az)   src/client/sinbaram/sin3D.cpp:86
   │    └─ Draw() on each slot in depth order (back-to-front)
   ├─ sinDrawEffect(...)
   ├─ sinDrawEffect2(...)
-  ├─ DrawYameEffect(&Posi, &Angle)    YameEffect.cpp:55
-  │    ├─ Z-sort (stable depth sort sinEffect_Zdepth4[])
-  │    └─ Draw() on each YameEffect slot (cYAMEFACE only; Bone!=0 excluded)
   ├─ cHelpPet.Draw(&Posi, &Angle)
   └─ SetRenderState ZWRITEENABLE TRUE
 ```
 
 `sinSortEffectDepth` in `src/presentation/effects/sinEffect.cpp` is the shared
-stable depth-ordering entry point for SinEffect, SinEffect2, Assa, Yame and
+stable depth-ordering entry point for SinEffect, SinEffect2, Assa and
 HoEffectMgr. The record's Index is opaque to sorting: SinBaRam callers store
 one-based pool indices; HoEffectMgr stores zero-based slots.
 Its historical signature accepts the **last occupied index**, so callers pass
@@ -587,9 +539,6 @@ Sorting touches only the occupied range and invokes no draw/update callbacks.
 
 `DrawAssaEffect` resets its complete depth array after every pass. Effects with
 `Bone != 0` are excluded from this queue and are not drawn by this entry point.
-`DrawYameEffect` also appends eligible slots densely in pool order and clears
-its complete array afterward; its per-eligible-slot camera setup and draw-time
-owner visibility checks remain independent of Assa's camera preparation.
 
 `src/presentation/effects/AssaEffect.cpp::DrawAssaEffect` builds its depth queue
 sequentially in the existing `sinEffect_Zdepth3` storage. Eligible entries are
@@ -658,7 +607,6 @@ position on the tick it did before, without reading freed memory.
 - If `pChar->Flag == 0` or the local player is dead (`sinGetLife()==0`), forces `Time = Max_Time` (kills effect).
 - If the character has entered a village field (`StageField[...]->State == FIELD_STATE_VILLAGE`), also kills the effect (except `SKILL_HOLY_REFLECTION` and `ASSA_PARTICLE_UNIONCORE`).
 
-Note: `cYAMEFACE::Main()` has `AssaReSetCharPointer()` in a commented-out block — YameEffect instances never call it, so dangling pChar pointers are not guarded in that system.
 
 ---
 
@@ -682,21 +630,6 @@ Representative factories:
 | `sinEffect_Ratoo_Aura(pChar)` | Boss aura; self-pulsing transparency via `ASSA_EFFECT_RATOO_AURA` code. |
 
 Color codes for `AssaParticle_Char_Light`: `ASSA_COLOR_CODE_YELLOW=1`, `BLUE=2`, `GREEN=3`, `VIOLET=4`, `RED=5`.
-
----
-
-## AssaParticle7 (Dead Code)
-
-`src/client/sinbaram/AssaParticle7.cpp` and `src/client/sinbaram/AssaParticle7.h` define:
-- `sinAssaParticle7Process(cASSAEFFECT *pEffect)` — process function that handles `PARTICLE7_HIT (0x00700001)` effects.
-- `AssaParticle7_Hit(POINT3D *pPosi)` — spawns a flare effect using `PARTICLE7_HIT` code.
-
-**Both are dead code:**
-1. `sinAssaParticle7Process` is commented out in `MoveAssaEffect` (`src/client/sinbaram/AssaEffect.cpp:143`).
-2. `AssaParticle7_Hit` is commented out in `sinAssaParticle7KeyDown` (`src/client/sinbaram/AssaParticle7.cpp:26`) and has no other call sites anywhere in the codebase.
-3. `sinAssaParticle7KeyDown` itself is also commented out in `AssaEffectKeyDown` (`src/client/sinbaram/AssaEffect.cpp:27`).
-
-The `PARTICLE7_HIT` code is locally defined in `AssaParticle7.cpp` only (not exported). The larger commented-out block in `AssaParticle7_Hit` (lines 77–157) references `ASSA_PARTICLE_SPECIAL_HIT` which is defined elsewhere — this was apparently an alternate hit effect under development that was never completed.
 
 ---
 
@@ -766,12 +699,11 @@ empty slot does; it no longer reads or writes past the window arrays.
 1. `sinAssaSkillEffectProcess(pEffect)` – skill-specific overrides (uses `pEffect->CODE` values like `SKILL_HOLY_REFLECTION`)
 2. `sinAssaParticleProcess(pEffect)` – general particle overrides (uses `pEffect->CODE` values like `ASSA_PARTICLE_WINDY`)
 3. `sinAssaParticleTestProcess(pEffect)` – test-mode overrides
-4. ~~`sinAssaParticle7Process(pEffect)`~~ – disabled (commented out at line 143)
-5. `ASSAFACE_SCALE` / `ASSAFACE_TRACE` frame updates
-6. Special case: `MOVECODE == ASSA_MOVE_RANDOM_ROTATE` → handle and `return`
-7. Special case: `MOVECODE == ASSA_MOVE_SPREAD` → handle and `return`
-8. Full MOVECODE bitmask integration (ROTATE, MOVE, ANGLE_ROTATE, MOVE_ANGLE_SPEED, DECRESIZE, INCRESIZE, MOVE_GATHER)
-9. Special case: `MOVECODE == ASSA_CHAR_POSI` (exact) → position from character + preserve initial offset
+4. `ASSAFACE_SCALE` / `ASSAFACE_TRACE` frame updates
+5. Special case: `MOVECODE == ASSA_MOVE_RANDOM_ROTATE` → handle and `return`
+6. Special case: `MOVECODE == ASSA_MOVE_SPREAD` → handle and `return`
+7. Full MOVECODE bitmask integration (ROTATE, MOVE, ANGLE_ROTATE, MOVE_ANGLE_SPEED, DECRESIZE, INCRESIZE, MOVE_GATHER)
+8. Special case: `MOVECODE == ASSA_CHAR_POSI` (exact) → position from character + preserve initial offset
 
 Steps 6–7 use early `return`, bypassing steps 8–9 entirely.
 
@@ -859,28 +791,18 @@ Cross-link: `docs/engine/effects-hobaram.md`.
    from compilation. Client presentation owns drawing. Inspect each caller and
    its role branch before changing a gameplay-triggered effect.
 
-9. **YameEffect is non-functional.** `cYAMEMESH::Main()` and `Draw()` are commented out (`src/client/sinbaram/YameEffect.h:389–493`). `cYAMEFACE::Main()` has all fade/animation logic commented out. `MoveAssaEffect(cYameEffect[i])` is commented out in `MainYameEffect` (`src/client/sinbaram/YameEffect.cpp:107`). `MoveYameEffect` is declared, defined with an empty body (`src/client/sinbaram/YameEffect.cpp:128–131`), and never called. In practice, YameEffect instances: (a) have their Face position synced from `Posi`, (b) render at full alpha with no lifecycle management, and (c) are deleted when `Time >= Max_Time`. The system is scaffolding — structurally complete but never integrated.
+9. **Pool initialization owns deletion.** `InitAssaEffect` deletes each existing
+    effect and sets every pointer slot to null. Resource references, poses and
+    trails are released by their owners; the pointer pool is not cleared using
+    the size of an effect object.
 
-10. **Pool initialization owns deletion.** `InitAssaEffect` and
-    `InitYameEffect` delete each existing effect and set every pointer slot to
-    null. Resource references, poses and trails are released by their owners;
-    neither pointer pool is cleared using the size of an effect object.
+10. **`D3DRENDERSTATE_ZWRITEENABLE` is globally disabled** during all effect rendering (`sin3D.cpp:94`). This prevents effects from occluding each other or overwriting the depth buffer, at the cost of incorrect depth ordering for mesh effects (`cASSAMESH`) relative to the world geometry.
 
-11. **`D3DRENDERSTATE_ZWRITEENABLE` is globally disabled** during all effect rendering (`sin3D.cpp:94`). This prevents effects from occluding each other or overwriting the depth buffer, at the cost of incorrect depth ordering for mesh effects (`cASSAMESH`) relative to the world geometry.
-
-12. **Animation frame stride is 160 game ticks.** `cASSAMESH::Draw()` submits
+11. **Animation frame stride is 160 game ticks.** `cASSAMESH::Draw()` submits
     `AniCount * 160`; the native pose converts game ticks with `/4800.0`.
     This preserves the effect's 30 source frames/second independently of the
     imported file representation. Importers express animation times in seconds.
 
-13. **Yame member initialization is independent of Assa layout.**
-    `cYAMEEFFECT` initializes its own scalar/aggregate members and allocates its
-    own trail. It never overwrites its virtual table or native shared resource
-    with a whole-object byte clear.
-
-14. **`AssaParticle7` is entirely dead code.** `sinAssaParticle7Process` is commented out in `MoveAssaEffect` and `AssaParticle7_Hit` has no call sites outside of its own commented-out `KeyDown` handler. The `PARTICLE7_HIT` code constant (`0x00700001`) is defined only locally in `AssaParticle7.cpp` and never referenced elsewhere.
-
----
 
 ## Cross-References
 

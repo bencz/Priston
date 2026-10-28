@@ -61,7 +61,6 @@ void cSIN3D::Init()
 #ifdef   _ASSA_EFFECT_START_	//AssaEffect Ω√¿€
 	InitAssaEffect(); //æ∆ΩŒ¿Ã∆Â∆Æ √ ±‚»≠ 
 #endif
-	InitYameEffect();
 	
 
 }
@@ -96,7 +95,6 @@ void cSIN3D::Draw(int x, int y,int z,int ax, int ay, int az)
 #endif
 	sinDrawEffect(x,y,z,ax,ay,az); 
 	sinDrawEffect2(x,y,z,ax,ay,az);
-	DrawYameEffect(&Posi,&Angle); 
 	cHelpPet.Draw(&Posi , &Angle); //∆Í¿ª ±◊∏∞¥Ÿ
 
 	renderDevice.SetDepthWriteEnabled(TRUE);
@@ -122,7 +120,6 @@ void cSIN3D::Main()
 #ifdef   _ASSA_EFFECT_START_	//AssaEffect Ω√¿€
 	MainAssaEffect(); //æ∆ΩŒ ¿Ã∆Â∆Æ ∏ﬁ¿Œ 
 #endif
-	MainYameEffect();
 
 }
 /*----------------------------------------------------------------------------*
@@ -130,7 +127,6 @@ void cSIN3D::Main()
 *-----------------------------------------------------------------------------*/	
 void cSIN3D::Close()
 {
-	CloseYameEffect();
 }
 /*----------------------------------------------------------------------------*
 *							   LButtonDown
@@ -182,7 +178,6 @@ void cSIN3D::KeyDown()
 		#ifdef   _ASSA_EFFECT_START_	//AssaEffect Ω√¿€
 			AssaEffectKeyDown(); //æ∆ΩŒ ¿Ã∆Â∆Æ ≈◊Ω∫∆Æ Key
 		#endif
-			YameEffectKeyDown(); //Yame ¿Ã∆Â∆Æ Keydown
 		
 
 //		if(VRKeyBuff['8']){

@@ -734,7 +734,7 @@ All paths relative to solution root.
 `PiScript.cpp`, `PiScriptLuaCommand.cpp`
 
 **src/sinbaram/** (36 files):
-`AssaEffect.cpp`, `AssaParticle7.cpp`, `AssaTestParticle.cpp`, `AssaUtil.cpp`,
+`AssaEffect.cpp`, `AssaTestParticle.cpp`, `AssaUtil.cpp`,
 `HaPremiumItem.cpp`, `HaQuest.cpp`, `sin3D.cpp`, `sinAssaParticle.cpp`,
 `sinAssaSkillEffect.cpp`, `sinCharStatus.cpp`, `sinEffect.cpp`, `sinEffect2.cpp`,
 `sinEvent.cpp`, `sinHelp.cpp`, `sinHelpPet.cpp`, `sinInterFace.cpp`,
@@ -742,7 +742,7 @@ All paths relative to solution root.
 `sinMsg.cpp`, `sinParkPcBangPet.cpp`, `sinParticle.cpp`, `sinPetMessage.cpp`,
 `sinPublicEffect.cpp`, `sinQuest.cpp`, `sinShop.cpp`, `sinSkill.cpp`,
 `sinSkillEffect.cpp`, `sinSkill_Info.cpp`, `sinSOD2.cpp`, `sinSubMain.cpp`,
-`sinTrade.cpp`, `sinUtil.cpp`, `sinWarpGate.cpp`, `YameEffect.cpp`
+`sinTrade.cpp`, `sinUtil.cpp`, `sinWarpGate.cpp`
 
 **src/sinbaram/SkillFunction/** (2 files):
 `Morayion.cpp`, `Tempskron.cpp`

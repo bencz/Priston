@@ -89,8 +89,6 @@ void AssaEffectKeyDown()
 	sinAssaSkillEffectKeyDown();	// Assa 스킬 이펙트 Keydown
 	sinAssaParticleKeyDown();		// Assa 파티클 이펙트 Keydown
 	sinAssaParticleTestKeyDown();   // Assa 파티클 Test 이펙트 Keydown
-	YameEffectKeyDown();            // Yame Effect Keydown
-//	sinAssaParticle7KeyDown();		// Assa 묶음형 파티클 이펙트
 
 	////////////////// 테스트 이미지
 	/*
@@ -204,7 +202,6 @@ void MoveAssaEffect(cASSAEFFECT *pEffect)
 	sinAssaSkillEffectProcess(pEffect);   //세부 움직임
 	sinAssaParticleProcess(pEffect);      //세부 움직임
 	sinAssaParticleTestProcess(pEffect);  //세부 움직임
-//	sinAssaParticle7Process(pEffect);     //세부 움직임
 
 	///////////////////////// FACE TYPE 에 대한 MOVE
 	switch(pEffect->FACE_TYPE){

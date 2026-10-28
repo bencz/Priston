@@ -603,8 +603,6 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/presentation/effects/AssaEffect.h](../../src/presentation/effects/AssaEffect.h) | 536 | header-not-translation-unit |  | presentation/effects |
 | [src/presentation/effects/AssaParticle.cpp](../../src/presentation/effects/AssaParticle.cpp) | 9708 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects |
 | [src/presentation/effects/AssaParticle.h](../../src/presentation/effects/AssaParticle.h) | 1259 | header-not-translation-unit |  | presentation/effects |
-| [src/presentation/effects/AssaParticle7.cpp](../../src/presentation/effects/AssaParticle7.cpp) | 160 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects |
-| [src/presentation/effects/AssaParticle7.h](../../src/presentation/effects/AssaParticle7.h) | 22 | header-not-translation-unit |  | presentation/effects |
 | [src/presentation/effects/AssaTestParticle.cpp](../../src/presentation/effects/AssaTestParticle.cpp) | 79 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects |
 | [src/presentation/effects/AssaTestParticle.h](../../src/presentation/effects/AssaTestParticle.h) | 26 | header-not-translation-unit |  | presentation/effects |
 | [src/presentation/effects/AssaUtil.cpp](../../src/presentation/effects/AssaUtil.cpp) | 1000 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects |
@@ -628,8 +626,6 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/presentation/effects/HoPhysics.h](../../src/presentation/effects/HoPhysics.h) | 129 | header-not-translation-unit |  | presentation/effects |
 | [src/presentation/effects/ParkFireCrackerTable.h](../../src/presentation/effects/ParkFireCrackerTable.h) | 31 | header-not-translation-unit |  | presentation/effects |
 | [src/presentation/effects/Particle.cpp](../../src/presentation/effects/Particle.cpp) | 502 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects |
-| [src/presentation/effects/YameEffect.cpp](../../src/presentation/effects/YameEffect.cpp) | 233 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects |
-| [src/presentation/effects/YameEffect.h](../../src/presentation/effects/YameEffect.h) | 512 | header-not-translation-unit |  | presentation/effects |
 | [src/presentation/effects/controllers/HoEffectController.cpp](../../src/presentation/effects/controllers/HoEffectController.cpp) | 810 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects/controllers |
 | [src/presentation/effects/controllers/HoEffectController.h](../../src/presentation/effects/controllers/HoEffectController.h) | 529 | header-not-translation-unit |  | presentation/effects/controllers |
 | [src/presentation/effects/controllers/HoEffectEvent.h](../../src/presentation/effects/controllers/HoEffectEvent.h) | 101 | header-not-translation-unit |  | presentation/effects/controllers |

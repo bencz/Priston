@@ -711,10 +711,6 @@ void CheckEffectMeshInstances()
     CloseAssaRes();
     Priston::Render::projectedGeometry.Color_R = Priston::Render::projectedGeometry.Color_G = Priston::Render::projectedGeometry.Color_B = Priston::Render::projectedGeometry.Color_A = 0;
 
-    // Yame initialization used to clear memory using sizeof(cASSAEFFECT).
-    auto yame = std::make_unique<cYAMEFACE>();
-    Require(yame->cAssaTrace && yame->Time == 0 && !yame->Mesh,
-        "Yame did not initialize its own state after the Assa layout change");
     CheckFalconController(resource);
     CheckFalconController({});
     CheckPetTiming(authoredNormals);
@@ -913,7 +909,6 @@ int main(int argc, char** argv)
         g_NewParticleMgr.Init();
         CheckEffectDepthSorting();
         CheckEffectDrawQueue(cAssaEffect, DrawAssaEffect, cASSAEFFECT_MAX);
-        CheckEffectDrawQueue(cYameEffect, DrawYameEffect);
         CheckAssaPoolOverflow();
         CheckProceduralEffectQueues();
         CheckFalconIsolation();
