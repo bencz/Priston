@@ -13,6 +13,7 @@ get_target_property(client_libraries PristonClient LINK_LIBRARIES)
 target_link_libraries(PristonCompanionSkillTests PRIVATE ${client_libraries})
 target_sources(PristonCompanionSkillTests PRIVATE
     "${PROJECT_SOURCE_DIR}/tests/CompanionSkillTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/SkillInfoTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/AnimationSkillTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/ShopPurchaseTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/ParticleResourceTests.cpp"
@@ -45,6 +46,9 @@ set_target_properties(PristonCompanionSkillTests PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/tests/$<0:>")
 file(MAKE_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets")
 add_test(NAME companion-skills COMMAND PristonCompanionSkillTests)
+add_test(NAME skill-info COMMAND PristonCompanionSkillTests --skill-info)
+set_tests_properties(skill-info PROPERTIES
+    WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 60)
 add_test(NAME world-items COMMAND PristonCompanionSkillTests --world-items)
 add_test(NAME actor-models COMMAND PristonCompanionSkillTests --actor-models)
 add_test(NAME opening-loading COMMAND PristonCompanionSkillTests --opening-loading)

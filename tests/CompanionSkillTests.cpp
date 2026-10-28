@@ -842,6 +842,7 @@ int RunWeatherLightingTests();
 int RunLampProjectionTests();
 int RunWorldItemTests();
 int RunActorModelTests();
+int RunSkillInfoTests(const char *dumpPath);
 int RunOpeningTests();
 int RunLoginReplyTests();
 int RunModelLoadingTests();
@@ -852,6 +853,10 @@ int main(int argc, char** argv)
     if (!Priston::Items::InitializeItemTable()) return 1;
     try
     {
+        if (argc == 2 && std::string(argv[1]) == "--skill-info")
+            return RunSkillInfoTests(nullptr);
+        if (argc == 3 && std::string(argv[1]) == "--skill-info-dump")
+            return RunSkillInfoTests(argv[2]);
         if (argc == 2 && std::string(argv[1]) == "--opening-loading")
             return RunOpeningTests();
         if (argc == 2 && std::string(argv[1]) == "--login-replies")

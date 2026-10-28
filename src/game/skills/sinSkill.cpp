@@ -5,6 +5,8 @@
 *	적성자 :  박상열 
 *-----------------------------------------------------------------------------*/	
 
+#include <cstdarg>
+#include <cstdio>
 #include <algorithm>
 #include <cstring>
 
@@ -1985,6 +1987,36 @@ DWORD UseSkillItemInfo[10] = {0,sinWA1,sinWM1,sinWH1,sinDS1,sinWP1,sinWS2,sinWC1
 
     
 //스킬의 정보를 보여준다 
+namespace
+{
+// One line of a skill tooltip: the label column (szSkillInfoBuff) and the
+// formatted value column (szSkillInfoBuff2).
+void AddSkillInfoLine(int &lineCount, const char *label, const char *valueFormat, ...)
+{
+	char value[256];
+	va_list args;
+	va_start(args, valueFormat);
+	std::vsnprintf(value, sizeof(value), valueFormat, args);
+	va_end(args);
+	lstrcat(szSkillInfoBuff, label);
+	lstrcat(szSkillInfoBuff2, value);
+	++lineCount;
+}
+
+// A tooltip line written across the label column; the value column stays empty.
+void AddSkillInfoText(int &lineCount, const char *format, ...)
+{
+	char text[256];
+	va_list args;
+	va_start(args, format);
+	std::vsnprintf(text, sizeof(text), format, args);
+	va_end(args);
+	lstrcat(szSkillInfoBuff, text);
+	lstrcat(szSkillInfoBuff2, "\r");
+	++lineCount;
+}
+}
+
 int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 {
 	
@@ -2137,20 +2169,12 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 	// 장별 - 초 -> 한국어 들어가 있는 것 수정
 	if( pSkill->CODE == SCROLL_P_CRITICAL || pSkill->CODE == SCROLL_P_EVASION )		// pluto 페이틀 스크롤 어버트 스크롤 시간 표시
 	{
-		lstrcpy(szTempSkillDoc,CountinueTime);
-		lstrcat(szSkillInfoBuff,szTempSkillDoc);
-		wsprintf(szTempSkillDoc2,"%d%s\r", 3600, SecName );
-		lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-		LineCount++;
+		AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r", 3600, SecName);
 	}
 
 	else if(pSkill->CODE == BOOSTER_ITEM_LIFE || pSkill->CODE == BOOSTER_ITEM_MANA || pSkill->CODE == BOOSTER_ITEM_STAMINA) 
 	{// 박재원 - 부스터 아이템 시간 표시
-		lstrcpy(szTempSkillDoc,CountinueTime);
-		lstrcat(szSkillInfoBuff,szTempSkillDoc);
-		wsprintf(szTempSkillDoc2,"%d%s\r",pSkill->UseTime,SecName);
-		lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-		LineCount++;
+		AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",pSkill->UseTime,SecName);
 	}
 
 	lstrcat(szSkillInfoBuff,"\r");   
@@ -2199,176 +2223,92 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 
 	switch(pSkill->CODE){   
 		case SKILL_MECHANIC_BOMB:
-			wsprintf(szTempSkillDoc,"(%s.%s VS %d%s %s",Mutant7,Mechanic7,50,"%",MonsterAddDamage2); //스킬 이름 
-			lstrcpy(szTempSkillDoc2,"\r");
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoText(LineCount, "(%s.%s VS %d%s %s",Mutant7,Mechanic7,50,"%",MonsterAddDamage2);
 			MonsterDamageLine = LineCount;
 		break;
 		case SKILL_SPARK:
-			wsprintf(szTempSkillDoc,"(%s VS %d%s %s",Mechanic7,50,"%",MonsterAddDamage2); //스킬 이름 
-			lstrcpy(szTempSkillDoc2,"\r");
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoText(LineCount, "(%s VS %d%s %s",Mechanic7,50,"%",MonsterAddDamage2);
 			MonsterDamageLine = LineCount;
 		break;
 		case SKILL_BRUTAL_SWING:
-			wsprintf(szTempSkillDoc,"(%s VS %d%s %s",Demon7,40,"%",MonsterAddDamage2); //스킬 이름 
-			lstrcpy(szTempSkillDoc2,"\r");
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoText(LineCount, "(%s VS %d%s %s",Demon7,40,"%",MonsterAddDamage2);
 			MonsterDamageLine = LineCount;
 		break;
 		case SKILL_JUMPING_CRASH:
-			wsprintf(szTempSkillDoc,"(%s VS %d%s %s",Demon7,30,"%",MonsterAddDamage2); //스킬 이름 
-			lstrcpy(szTempSkillDoc2,"\r");
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoText(LineCount, "(%s VS %d%s %s",Demon7,30,"%",MonsterAddDamage2);
 			MonsterDamageLine = LineCount;
 		break;
 		case SKILL_EXPANSION:
-			wsprintf(szTempSkillDoc,"(%s VS %d%s %s",Mutant7,30,"%",MonsterAddDamage2); //스킬 이름 
-			lstrcpy(szTempSkillDoc2,"\r");
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoText(LineCount, "(%s VS %d%s %s",Mutant7,30,"%",MonsterAddDamage2);
 			MonsterDamageLine = LineCount;
 		break;
 		case SKILL_SWORD_BLAST:
-			wsprintf(szTempSkillDoc,"(%s.%s VS %d%s %s",Nomal7,Mutant7,30,"%",MonsterAddDamage2); //스킬 이름 
-			lstrcpy(szTempSkillDoc2,"\r");
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoText(LineCount, "(%s.%s VS %d%s %s",Nomal7,Mutant7,30,"%",MonsterAddDamage2);
 			MonsterDamageLine = LineCount;
 		break;
 		case SKILL_PIERCING:
-			wsprintf(szTempSkillDoc,"(%s VS %d%s %s",Mutant7,30,"%",MonsterAddDamage2); //스킬 이름 
-			lstrcpy(szTempSkillDoc2,"\r");
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoText(LineCount, "(%s VS %d%s %s",Mutant7,30,"%",MonsterAddDamage2);
 			MonsterDamageLine = LineCount;
 		break;
 		case SKILL_TWIST_JAVELIN:
-			wsprintf(szTempSkillDoc,"(%s VS %d%s %s",Demon7,30,"%",MonsterAddDamage2); //스킬 이름 
-			lstrcpy(szTempSkillDoc2,"\r");
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoText(LineCount, "(%s VS %d%s %s",Demon7,30,"%",MonsterAddDamage2);
 			MonsterDamageLine = LineCount;
 		break;
 		case SKILL_FIRE_JAVELIN:
-			wsprintf(szTempSkillDoc,"(%s VS %d%s %s",Mutant7,50,"%",MonsterAddDamageFire); //스킬 이름 
-			lstrcpy(szTempSkillDoc2,"\r");
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoText(LineCount, "(%s VS %d%s %s",Mutant7,50,"%",MonsterAddDamageFire);
 			MonsterDamageLine = LineCount;
 		break;
 		case SKILL_WIND_ARROW:
-			wsprintf(szTempSkillDoc,"(%s VS %d%s %s",Nomal7,30,"%",MonsterAddDamage2); //스킬 이름 
-			lstrcpy(szTempSkillDoc2,"\r");
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoText(LineCount, "(%s VS %d%s %s",Nomal7,30,"%",MonsterAddDamage2);
 			MonsterDamageLine = LineCount;
 		break;
 		case SKILL_PERFECT_AIM:
-			wsprintf(szTempSkillDoc,"(%s VS %d%s %s",Demon7,30,"%",MonsterAddDamage2); //스킬 이름 
-			lstrcpy(szTempSkillDoc2,"\r");
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoText(LineCount, "(%s VS %d%s %s",Demon7,30,"%",MonsterAddDamage2);
 			MonsterDamageLine = LineCount;
 		break;
 		case SKILL_METAL_ARMOR:
 			//흡수량 인계
-			wsprintf(szTempSkillDoc,"(%s %d%s %s",PhysicalAbsorb3,120,"%",ChainDamage3); //스킬 이름 
-			lstrcpy(szTempSkillDoc2,"\r");
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoText(LineCount, "(%s %d%s %s",PhysicalAbsorb3,120,"%",ChainDamage3);
 			ChainDamageLine = LineCount;
 		break;
 		case SKILL_SPARK_SHIELD:
-			wsprintf(szTempSkillDoc,"(%s VS %d%s %s",Mechanic7,50,"%",MonsterAddDamage2); //스킬 이름  
-			lstrcpy(szTempSkillDoc2,"\r");
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoText(LineCount, "(%s VS %d%s %s",Mechanic7,50,"%",MonsterAddDamage2);
 			MonsterDamageLine = LineCount;
 
 			//데미지 인계
 			/*
-			wsprintf(szTempSkillDoc,"(%s %d%s %s",SparkDamage3,Spark_Shield_Damage[pSkill->Point-1],"%",ChainDamage3); //스킬 이름 
-			lstrcpy(szTempSkillDoc2,"\r");
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoText(LineCount, "(%s %d%s %s",SparkDamage3,Spark_Shield_Damage[pSkill->Point-1],"%",ChainDamage3);
 			ChainDamageLine = LineCount;
 			*/
 
 		break;
 		case SKILL_AVANGING_CRASH:
 			//크리티컬 인계
-			wsprintf(szTempSkillDoc,"(%s %d%s %s",BrutalSwingCritical3,50,"%",ChainDamage3); //스킬 이름 
-			lstrcpy(szTempSkillDoc2,"\r");
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoText(LineCount, "(%s %d%s %s",BrutalSwingCritical3,50,"%",ChainDamage3);
 			ChainDamageLine = LineCount;
 		break;
 		case SKILL_LIGHTNING_JAVELIN:
-			wsprintf(szTempSkillDoc,"(%s VS %d%s %s",Undead7,50,"%",MonsterAddDamage2); //스킬 이름  
-			lstrcpy(szTempSkillDoc2,"\r");
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoText(LineCount, "(%s VS %d%s %s",Undead7,50,"%",MonsterAddDamage2);
 			MonsterDamageLine = LineCount;
 		break;
 		case SKILL_IMPULSION:     //메카닉 몹에 30%가중
-			wsprintf(szTempSkillDoc,"(%s VS %d%s %s",Mechanic7,30,"%",MonsterAddDamage2); //스킬 이름 
-			lstrcpy(szTempSkillDoc2,"\r");
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoText(LineCount, "(%s VS %d%s %s",Mechanic7,30,"%",MonsterAddDamage2);
 			MonsterDamageLine = LineCount;
 		break;
 		case SKILL_MAGNETIC_SPHERE: //메카닉 몹에 30%가중
-			wsprintf(szTempSkillDoc,"(%s VS %d%s %s",Mechanic7,30,"%",MonsterAddDamage2); //스킬 이름 
-			lstrcpy(szTempSkillDoc2,"\r");
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoText(LineCount, "(%s VS %d%s %s",Mechanic7,30,"%",MonsterAddDamage2);
 			MonsterDamageLine = LineCount;
 		break;
 		case SKILL_DETORYER:       //디먼형 몹에 30%가중
-			wsprintf(szTempSkillDoc,"(%s VS %d%s %s",Demon7,30,"%",MonsterAddDamage2); //스킬 이름 
-			lstrcpy(szTempSkillDoc2,"\r");
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoText(LineCount, "(%s VS %d%s %s",Demon7,30,"%",MonsterAddDamage2);
 			MonsterDamageLine = LineCount;
         break;
 		case SKILL_HALL_OF_VALHALLA: //Triumph100%인계
-			wsprintf(szTempSkillDoc,"(%s %d%s %s",Triumph4,100,"%",ChainDamage3); //스킬 이름 
-			lstrcpy(szTempSkillDoc2,"\r");
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoText(LineCount, "(%s %d%s %s",Triumph4,100,"%",ChainDamage3);
 			ChainDamageLine = LineCount;
 		break;
 		case SKILL_GODLY_SHIELD:    //디바인 쉴드 블록율 100%인계
-			wsprintf(szTempSkillDoc,"(%s %d%s %s",DivineShield4,100,"%",ChainDamage3); //스킬 이름 
-			lstrcpy(szTempSkillDoc2,"\r");
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoText(LineCount, "(%s %d%s %s",DivineShield4,100,"%",ChainDamage3);
 			ChainDamageLine = LineCount;
 		break;
 	}
@@ -2390,163 +2330,75 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 		switch(pSkill->CODE){
 		/////////////////////메카니션 
 		case SKILL_EXTREME_SHIELD:	
-			lstrcpy(szTempSkillDoc,IncreBlock);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",E_Shield_BlockRate[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, IncreBlock, "%d%s\r",E_Shield_BlockRate[pSkill->Point+i-1],"%");
 			
-			lstrcpy(szTempSkillDoc,CountinueTime);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",E_Shield_UseTime[pSkill->Point+i-1],SecName);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",E_Shield_UseTime[pSkill->Point+i-1],SecName);
 		break;
 
 		case SKILL_MECHANIC_BOMB:
-			lstrcpy(szTempSkillDoc,DamageName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d-%d\r",Mechanic_Bomb_Damage[pSkill->Point+i-1][0],Mechanic_Bomb_Damage[pSkill->Point+i-1][1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Mechanic_Bomb_Damage[pSkill->Point+i-1][0],Mechanic_Bomb_Damage[pSkill->Point+i-1][1]);
 
-			lstrcpy(szTempSkillDoc,ShootingRangeName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Mechanic_Bomb_Attack_Range[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",Mechanic_Bomb_Attack_Range[pSkill->Point+i-1]);
 			break;
 
 		case SKILL_PHYSICAL_ABSORB:
-			lstrcpy(szTempSkillDoc,IncreAsorb);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d-%d\r",P_Absorb[pSkill->Point+i-1][0],P_Absorb[pSkill->Point+i-1][1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, IncreAsorb, "%d-%d\r",P_Absorb[pSkill->Point+i-1][0],P_Absorb[pSkill->Point+i-1][1]);
 
-			lstrcpy(szTempSkillDoc,CountinueTime);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",P_Absorb_UseTime[pSkill->Point+i-1],SecName);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",P_Absorb_UseTime[pSkill->Point+i-1],SecName);
 			break;
 		case SKILL_POISON_ATTRIBUTE:
-			lstrcpy(szTempSkillDoc,PoisonName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",PlusPoison[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, PoisonName, "%d\r",PlusPoison[pSkill->Point+i-1]);
 
 			break;
 
 		case SKILL_GREAT_SMASH:
-			lstrcpy(szTempSkillDoc,IncreAttack_RateName);   
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",G_Smash_Attack_Rate[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d\r",G_Smash_Attack_Rate[pSkill->Point+i-1]);
 			
-			lstrcpy(szTempSkillDoc,AddMaxDamage); 
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d-%d\r",G_Smash_Attack_Rage[pSkill->Point+i-1],G_Smash_Attack_Rage[pSkill->Point+i-1]+sinChar->Strength/5);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, AddMaxDamage, "%d-%d\r",G_Smash_Attack_Rage[pSkill->Point+i-1],G_Smash_Attack_Rage[pSkill->Point+i-1]+sinChar->Strength/5);
 			
-			lstrcpy(szTempSkillDoc,DamageAddName); 
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",G_Smash_Attack_Rage[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DamageAddName, "%d\r",G_Smash_Attack_Rage[pSkill->Point+i-1]);
 
 			break;
 
 			
 		case SKILL_MAXIMIZE:
-			lstrcpy(szTempSkillDoc,Max_DamageIncre);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Maximize_Damage[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, Max_DamageIncre, "%d%s\r",Maximize_Damage[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,CountinueTime);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Maximize_Time[pSkill->Point+i-1],SecName );
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Maximize_Time[pSkill->Point+i-1],SecName);
 			break;
 
 		case SKILL_AUTOMATION:
-			lstrcpy(szTempSkillDoc,DamageAddName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Automation_Damage[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Automation_Damage[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,Attack_SpeedAdd);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Automation_Speed[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, Attack_SpeedAdd, "%d\r",Automation_Speed[pSkill->Point+i-1]);
 
-			lstrcpy(szTempSkillDoc,CountinueTime);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Automation_Time[pSkill->Point+i-1],SecName );
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Automation_Time[pSkill->Point+i-1],SecName);
 			break;
 		
 
 		case SKILL_SPARK:
-			lstrcpy(szTempSkillDoc,DamageName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d-%d+(LV/5)\r",Spark_Damage[pSkill->Point+i-1][0],Spark_Damage[pSkill->Point+i-1][1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d+(LV/5)\r",Spark_Damage[pSkill->Point+i-1][0],Spark_Damage[pSkill->Point+i-1][1]);
 
-			lstrcpy(szTempSkillDoc,AttackAreaName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Spark_Area[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, AttackAreaName, "%d\r",Spark_Area[pSkill->Point+i-1]);
 			break;
 
 		case SKILL_METAL_ARMOR:
 
-			lstrcpy(szTempSkillDoc,AddDefense8);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Metal_Armor_Defense[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, AddDefense8, "%d%s\r",Metal_Armor_Defense[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,CountinueTime);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Metal_Armor_Time[pSkill->Point+i-1],SecName );
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Metal_Armor_Time[pSkill->Point+i-1],SecName);
 
 
 			break;
 		case SKILL_GRAND_SMASH:
 
-			lstrcpy(szTempSkillDoc,IncreAttack_RateName);  
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Grand_Smash_AttackRate[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d\r",Grand_Smash_AttackRate[pSkill->Point+i-1]);
 
-			lstrcpy(szTempSkillDoc,DamageAddName); 
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Grand_Smash_Damage[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Grand_Smash_Damage[pSkill->Point+i-1],"%");
 
 			break;
 		case SKILL_MECHANIC_WEAPON:
-			lstrcpy(szTempSkillDoc,DamageAddName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",M_Weapon_Mastey[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",M_Weapon_Mastey[pSkill->Point+i-1],"%");
 			//임의대로 한줄을 더 넣어준다 
 			lstrcat(szSkillInfoBuff,"\r"); 
 			lstrcpy(szTempSkillDoc2,"\r");
@@ -2557,41 +2409,21 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 		case SKILL_SPARK_SHIELD:
 
 			/*
-			lstrcpy(szTempSkillDoc,LightningDamage2);  
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%s%d%s\r",SparkDamage3,Spark_Shield_Damage[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, LightningDamage2, "%s%d%s\r",SparkDamage3,Spark_Shield_Damage[pSkill->Point+i-1],"%");
 			*/
 
-			lstrcpy(szTempSkillDoc,SparkDamage10); 
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Spark_Shield_Damage[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, SparkDamage10, "%d%s\r",Spark_Shield_Damage[pSkill->Point+i-1],"%");
 
 
-			lstrcpy(szTempSkillDoc,SheildDefense); 
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Spark_Shield_Defense[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, SheildDefense, "%d\r",Spark_Shield_Defense[pSkill->Point+i-1]);
 
-			lstrcpy(szTempSkillDoc,CountinueTime);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Spark_Shield_Time[pSkill->Point+i-1],SecName );
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Spark_Shield_Time[pSkill->Point+i-1],SecName);
 
 			break;
 
 		/////////////////////파이터 
 		case SKILL_MELEE_MASTERY: 
-			lstrcpy(szTempSkillDoc,DamageAddName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Melee_Mastery_DamagePercent[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Melee_Mastery_DamagePercent[pSkill->Point+i-1],"%");
 			//임의대로 한줄을 더 넣어준다 
 			lstrcat(szSkillInfoBuff,"\r"); 
 			lstrcpy(szTempSkillDoc2,"\r");
@@ -2600,25 +2432,13 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 
 			break;
 		case SKILL_FIRE_ATTRIBUTE:
-			lstrcpy(szTempSkillDoc,FireName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",PlusFire[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, FireName, "%d\r",PlusFire[pSkill->Point+i-1]);
 
 			break;
 		case SKILL_RAVING:
-			lstrcpy(szTempSkillDoc,DamageAddName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Raving_Damage[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Raving_Damage[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,HitNumName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Ravind_Speed[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, HitNumName, "%d\r",Ravind_Speed[pSkill->Point+i-1]);
 
 			lstrcpy(szTempSkillDoc,DecreLifeName);
 			lstrcat(szSkillInfoBuff,szTempSkillDoc);
@@ -2632,155 +2452,71 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			LineCount++;
 			break;
 		case SKILL_IMPACT:
-			lstrcpy(szTempSkillDoc,Attck_RateAdd);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Impact_Attack_Rating[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, Attck_RateAdd, "%d\r",Impact_Attack_Rating[pSkill->Point+i-1]);
 
-			lstrcpy(szTempSkillDoc,DamageAddName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Impact_Damage[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Impact_Damage[pSkill->Point+i-1],"%");
 			break;
 
 		case SKILL_TRIPLE_IMPACT:
-			lstrcpy(szTempSkillDoc,DamageAddName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",T_Impact_Damage[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",T_Impact_Damage[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,HitNumName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",T_Impact_Hit[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, HitNumName, "%d\r",T_Impact_Hit[pSkill->Point+i-1]);
 			break;
 
 		case SKILL_BRUTAL_SWING:
-			lstrcpy(szTempSkillDoc,DamageAddName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",B_Swing_Damage[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",B_Swing_Damage[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,Add_CriticalName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",B_Swing_Critical[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, Add_CriticalName, "%d%s\r",B_Swing_Critical[pSkill->Point+i-1],"%");
 			break;
 		case SKILL_ROAR:
-			lstrcpy(szTempSkillDoc,StunRage);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Roar_Range[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, StunRage, "%d\r",Roar_Range[pSkill->Point+i-1]);
 
-			lstrcpy(szTempSkillDoc,CountinueTime);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Roar_Time[pSkill->Point+i-1],SecName);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Roar_Time[pSkill->Point+i-1],SecName);
 			break;
 
 		case SKILL_RAGE_OF_ZECRAM:
-			lstrcpy(szTempSkillDoc,DamageAddName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",R_Zecram_Damage[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",R_Zecram_Damage[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,FireAttackDamageAdd);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",R_Zecram_Damage[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, FireAttackDamageAdd, "%d%s\r",R_Zecram_Damage[pSkill->Point+i-1],"%");
 			break;
 
 		case SKILL_CONCENTRATION:
-			lstrcpy(szTempSkillDoc,Attck_RateAdd5);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Concentration_AttackRate[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, Attck_RateAdd5, "%d\r",Concentration_AttackRate[pSkill->Point+i-1]);
 
-			lstrcpy(szTempSkillDoc,CountinueTime);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Concentration_Time[pSkill->Point+i-1],SecName );
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Concentration_Time[pSkill->Point+i-1],SecName);
 			
 
 			break;
 
 		case SKILL_AVANGING_CRASH:
-			lstrcpy(szTempSkillDoc,AddAttack_Rate9);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",A_Crash_AttackRate[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, AddAttack_Rate9, "%d%s\r",A_Crash_AttackRate[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,DamageAddName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",A_Crash_Damage[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",A_Crash_Damage[pSkill->Point+i-1],"%");
 
 			break;
 		case SKILL_SWIFT_AXE:
 
-			lstrcpy(szTempSkillDoc,Attack_SpeedAdd);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Swift_Axe_Speed[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, Attack_SpeedAdd, "%d%s\r",Swift_Axe_Speed[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,CountinueTime);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Swift_Axe_Time[pSkill->Point+i-1],SecName );
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Swift_Axe_Time[pSkill->Point+i-1],SecName);
 
 			break;
 		case SKILL_BONE_CRASH:
-			lstrcpy(szTempSkillDoc,DamageAddName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",B_Crash_Damage[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",B_Crash_Damage[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,DemonDamage4);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",B_Crash_DemonDamage[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DemonDamage4, "%d%s\r",B_Crash_DemonDamage[pSkill->Point+i-1],"%");
 
 			break;
 			
 		/////////////////////파이크맨
 		case SKILL_PIKE_WIND:
-			lstrcpy(szTempSkillDoc,DamageName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d-%d\r",Pike_Wind_Damage[pSkill->Point+i-1][0],Pike_Wind_Damage[pSkill->Point+i-1][1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Pike_Wind_Damage[pSkill->Point+i-1][0],Pike_Wind_Damage[pSkill->Point+i-1][1]);
 
-			lstrcpy(szTempSkillDoc,Push_AreaName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Pike_Wind_Push_Lenght[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, Push_AreaName, "%d\r",Pike_Wind_Push_Lenght[pSkill->Point+i-1]);
 			break;
 
 		case SKILL_ICE_ATTRIBUTE:
-			lstrcpy(szTempSkillDoc,IceName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",PlusIce[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, IceName, "%d\r",PlusIce[pSkill->Point+i-1]);
 			//임의대로 한줄을 더 넣어준다 
 			lstrcat(szSkillInfoBuff,"\r"); 
 			lstrcpy(szTempSkillDoc2,"\r");
@@ -2790,69 +2526,33 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 
 			break;
 		case SKILL_CRITICAL_HIT:
-			lstrcpy(szTempSkillDoc,Add_CriticalName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Critical_Hit_Critical[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, Add_CriticalName, "%d%s\r",Critical_Hit_Critical[pSkill->Point+i-1],"%");
 			break;
 
 		case SKILL_JUMPING_CRASH:
-			lstrcpy(szTempSkillDoc,Attck_RateAdd);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Jumping_Crash_Attack_Rating[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, Attck_RateAdd, "%d%s\r",Jumping_Crash_Attack_Rating[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,PlusDamageName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Jumping_Crash_Damage[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, PlusDamageName, "%d%s\r",Jumping_Crash_Damage[pSkill->Point+i-1],"%");
 			break;
 
 		case SKILL_GROUND_PIKE:
 
-			lstrcpy(szTempSkillDoc,sinG_Pike_Time3);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",G_Pike_Time[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, sinG_Pike_Time3, "%d\r",G_Pike_Time[pSkill->Point+i-1]);
 
 
-			lstrcpy(szTempSkillDoc,IceAttackDamageAdd);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d-%d\r",G_Pike_Damage[pSkill->Point+i-1][0],G_Pike_Damage[pSkill->Point+i-1][1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, IceAttackDamageAdd, "%d-%d\r",G_Pike_Damage[pSkill->Point+i-1][0],G_Pike_Damage[pSkill->Point+i-1][1]);
 
-			lstrcpy(szTempSkillDoc,ShootingRangeName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",G_Pike_Range[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",G_Pike_Range[pSkill->Point+i-1]);
 			break;
 
 		case SKILL_TORNADO:
-			lstrcpy(szTempSkillDoc,DamageAddName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Tornado_Damage[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Tornado_Damage[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,ShootingRangeName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Tornado_Range[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",Tornado_Range[pSkill->Point+i-1]);
 			break;
 	
 		case SKILL_WEAPONE_DEFENCE_MASTERY:
-			lstrcpy(szTempSkillDoc,DefenseRateIncre);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",W_D_Mastery_Block[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DefenseRateIncre, "%d%s\r",W_D_Mastery_Block[pSkill->Point+i-1],"%");
 			//임의대로 한줄을 더 넣어준다 
 			lstrcat(szSkillInfoBuff,"\r"); 
 			lstrcpy(szTempSkillDoc2,"\r");
@@ -2863,17 +2563,9 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			break;
 
 		case SKILL_EXPANSION:
-			lstrcpy(szTempSkillDoc,WeaponSizeName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Expansion_Size[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, WeaponSizeName, "%d%s\r",Expansion_Size[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,DamageAddName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Expansion_Damage[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Expansion_Damage[pSkill->Point+i-1],"%");
 
 			break;
 		case SKILL_VENOM_SPEAR:
@@ -2884,29 +2576,13 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 				PlusMinD = cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.Damage[0];
 				PlusMaxD = cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.Damage[1];
 			}
-			lstrcpy(szTempSkillDoc,PoisonDamage3);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d-%d\r",VenomSpear_Damage[pSkill->Point+i-1][0],VenomSpear_Damage[pSkill->Point+i-1][1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, PoisonDamage3, "%d-%d\r",VenomSpear_Damage[pSkill->Point+i-1][0],VenomSpear_Damage[pSkill->Point+i-1][1]);
 			
-			lstrcpy(szTempSkillDoc,PikeNum4);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s",VenomSpear_Num[pSkill->Point+i-1],sinNumCount3);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, PikeNum4, "%d%s",VenomSpear_Num[pSkill->Point+i-1],sinNumCount3);
 
-			lstrcpy(szTempSkillDoc,poisoningTime);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",VenomSpear_Time[pSkill->Point+i-1],SecName );
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, poisoningTime, "%d%s\r",VenomSpear_Time[pSkill->Point+i-1],SecName);
 
-			lstrcpy(szTempSkillDoc,ShootingRangeName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",VenomSpear_Range[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",VenomSpear_Range[pSkill->Point+i-1]);
 
 			break;
 
@@ -2928,26 +2604,14 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 
-			lstrcpy(szTempSkillDoc,MonsterSight7);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Vanish_Range[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, MonsterSight7, "%d%s\r",Vanish_Range[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,CountinueTime);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Vanish_Time[pSkill->Point+i-1],SecName );
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Vanish_Time[pSkill->Point+i-1],SecName);
 
 			break;
 
 		case SKILL_CRITICAL_MASTERY:
-			lstrcpy(szTempSkillDoc,PlusCriticalName); 
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Critical_Mastery_Critical[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, PlusCriticalName, "%d%s\r",Critical_Mastery_Critical[pSkill->Point+i-1],"%");
 			//임의대로 한줄을 더 넣어준다 
 			lstrcat(szSkillInfoBuff,"\r"); 
 			lstrcpy(szTempSkillDoc2,"\r");
@@ -2957,41 +2621,21 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			break;
 
 		case SKILL_CHAIN_LANCE:
-			lstrcpy(szTempSkillDoc,DamageAddName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Chain_Lance_Damage[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Chain_Lance_Damage[pSkill->Point+i-1],"%");
 
 			/*
-			lstrcpy(szTempSkillDoc,IncreAttack_RateName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Chain_Lance_AttackRate[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d\r",Chain_Lance_AttackRate[pSkill->Point+i-1]);
 			*/
 			break;
 
 		///////////////////// 아쳐 
 		case SKILL_SCOUT_HAWK:  
-			lstrcpy(szTempSkillDoc,Attck_RateAdd);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Scout_Hawk_Attack_Rate[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, Attck_RateAdd, "%d%s\r",Scout_Hawk_Attack_Rate[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,HwakRotationNum);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Scout_Hawk_UseTime[pSkill->Point+i-1],sinNum7);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, HwakRotationNum, "%d%s\r",Scout_Hawk_UseTime[pSkill->Point+i-1],sinNum7);
 			break;
 		case SKILL_SHOOTING_MASTERY:
-			lstrcpy(szTempSkillDoc,DamageAddName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",S_Mastery_DamagePercent[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",S_Mastery_DamagePercent[pSkill->Point+i-1],"%");
 			//임의대로 한줄을 더 넣어준다 
 			lstrcat(szSkillInfoBuff,"\r"); 
 			lstrcpy(szTempSkillDoc2,"\r");
@@ -3001,37 +2645,17 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 
 			break;
 		case SKILL_WIND_ARROW:
-			lstrcpy(szTempSkillDoc,WeaponSpeedAddName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Wind_Arrow_Speed[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, WeaponSpeedAddName, "%d\r",Wind_Arrow_Speed[pSkill->Point+i-1]);
 
-			lstrcpy(szTempSkillDoc,DamageAddName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Wind_Arrow_Damage[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Wind_Arrow_Damage[pSkill->Point+i-1],"%");
 			break;
 		case SKILL_PERFECT_AIM:
-			lstrcpy(szTempSkillDoc,IncreAttack_RateName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Perfect_Aim_Attack_Rate[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d%s\r",Perfect_Aim_Attack_Rate[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,DamageAddName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d+(LV/%d)\r",Perfect_Aim_Damage[pSkill->Point+i-1],Perfect_Aim_Damage_LV[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DamageAddName, "%d+(LV/%d)\r",Perfect_Aim_Damage[pSkill->Point+i-1],Perfect_Aim_Damage_LV[pSkill->Point+i-1]);
 			break;
 		case SKILL_DIONS_EYE:
-			lstrcpy(szTempSkillDoc,IncreAttack_RateName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",D_Eye_Attack_Rate[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d%s\r",D_Eye_Attack_Rate[pSkill->Point+i-1],"%");
 			//임의대로 한줄을 더 넣어준다 
 			lstrcat(szSkillInfoBuff,"\r"); 
 			lstrcpy(szTempSkillDoc2,"\r");
@@ -3041,82 +2665,38 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			break;
 
 		case SKILL_FALCON:
-			lstrcpy(szTempSkillDoc,DamageName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d-%d\r",Falcon_Damage[pSkill->Point+i-1][0],Falcon_Damage[pSkill->Point+i-1][1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Falcon_Damage[pSkill->Point+i-1][0],Falcon_Damage[pSkill->Point+i-1][1]);
 
-			lstrcpy(szTempSkillDoc,CountinueTime);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Falcon_Time[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, CountinueTime, "%d\r",Falcon_Time[pSkill->Point+i-1]);
 			break;
 
 		case SKILL_ARROW_OF_RAGE:
 
-			lstrcpy(szTempSkillDoc,DamageAddName); 
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"LV/%d\r",A_Rage_Damage[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DamageAddName, "LV/%d\r",A_Rage_Damage[pSkill->Point+i-1]);
 
-			lstrcpy(szTempSkillDoc,AttackAreaName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",A_Rage_Area[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, AttackAreaName, "%d\r",A_Rage_Area[pSkill->Point+i-1]);
 			break;
 
 		case SKILL_AVALANCHE:
-			lstrcpy(szTempSkillDoc,WeaponSpeedAddName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Avalanche_Speed[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, WeaponSpeedAddName, "%d\r",Avalanche_Speed[pSkill->Point+i-1]);
 
-			lstrcpy(szTempSkillDoc,DamageAddName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Avalanche_Damage[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Avalanche_Damage[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,SeriesShootingCount);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Avalanche_ArrowNum[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, SeriesShootingCount, "%d\r",Avalanche_ArrowNum[pSkill->Point+i-1]);
 			break;
 		case SKILL_ELEMENTAL_SHOT:
-			lstrcpy(szTempSkillDoc,FireDamage); 
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d-%d\r",Elemental_Shot_Fire[pSkill->Point+i-1][0],Elemental_Shot_Fire[pSkill->Point+i-1][1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, FireDamage, "%d-%d\r",Elemental_Shot_Fire[pSkill->Point+i-1][0],Elemental_Shot_Fire[pSkill->Point+i-1][1]);
 
 			/*
-			lstrcpy(szTempSkillDoc,IceDamage); 
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d-%d\r",Elemental_Shot_Ice[pSkill->Point+i-1][0],Elemental_Shot_Ice[pSkill->Point+i-1][1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, IceDamage, "%d-%d\r",Elemental_Shot_Ice[pSkill->Point+i-1][0],Elemental_Shot_Ice[pSkill->Point+i-1][1]);
 			*/
 
-			lstrcpy(szTempSkillDoc,LightningDamage); 
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d-%d\r",Elemental_Shot_Lightning[pSkill->Point+i-1][0],Elemental_Shot_Lightning[pSkill->Point+i-1][1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, LightningDamage, "%d-%d\r",Elemental_Shot_Lightning[pSkill->Point+i-1][0],Elemental_Shot_Lightning[pSkill->Point+i-1][1]);
 
 			break;
 
 		case SKILL_GOLDEN_FALCON:
-			lstrcpy(szTempSkillDoc,SpiritFalconDamage2);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Golden_Falcon_Damage[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, SpiritFalconDamage2, "%d%s\r",Golden_Falcon_Damage[pSkill->Point+i-1],"%");
 
 			lstrcpy(szTempSkillDoc,LifeGegenPlus);     
 			lstrcat(szSkillInfoBuff,szTempSkillDoc);
@@ -3127,73 +2707,33 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 
-			lstrcpy(szTempSkillDoc,CountinueTime);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Golden_Falcon_Time[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, CountinueTime, "%d\r",Golden_Falcon_Time[pSkill->Point+i-1]);
 
 			break;
 
 		case SKILL_BOMB_SHOT:
-			lstrcpy(szTempSkillDoc,DamageAddName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",BombShot_Damage[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",BombShot_Damage[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,DemonDamage4);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",BombShot_DemonDamage[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DemonDamage4, "%d%s\r",BombShot_DemonDamage[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,PlusDamage4); 
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d-%d\r",BombShot_AddDamage[pSkill->Point+i-1][0],BombShot_AddDamage[pSkill->Point+i-1][1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, PlusDamage4, "%d-%d\r",BombShot_AddDamage[pSkill->Point+i-1][0],BombShot_AddDamage[pSkill->Point+i-1][1]);
 
-			lstrcpy(szTempSkillDoc,Area18);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",BombShot_Area[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, Area18, "%d\r",BombShot_Area[pSkill->Point+i-1]);
 
 			break;
 		case SKILL_PERFORATION:
 /*
-			lstrcpy(szTempSkillDoc,PiercingPercent);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Perforation_Percent[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, PiercingPercent, "%d%s\r",Perforation_Percent[pSkill->Point+i-1],"%");
 */
 
-			lstrcpy(szTempSkillDoc,AddShootingRange);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Perforation_Attack_Range[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, AddShootingRange, "%d\r",Perforation_Attack_Range[pSkill->Point+i-1]);
 
-			lstrcpy(szTempSkillDoc,DamageAddName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Perforation_Damage[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Perforation_Damage[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,Add_CriticalName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Perforation_Critical[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, Add_CriticalName, "%d%s\r",Perforation_Critical[pSkill->Point+i-1],"%");
 /*
 			//사정거리 빠졌음 (잠쉬 대기)
-			lstrcpy(szTempSkillDoc,AddShootingRange);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",30);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, AddShootingRange, "%d\r",30);
 */
 			break;
 
@@ -3202,11 +2742,7 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 		
 		//////////////// 나이트 그룹 
 		case SKILL_SWORD_BLAST:
-			lstrcpy(szTempSkillDoc,DamageName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d-%d(+LV/2)\r",Sword_Blast_Damage[pSkill->Point+i-1][0],Sword_Blast_Damage[pSkill->Point+i-1][1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d(+LV/2)\r",Sword_Blast_Damage[pSkill->Point+i-1][0],Sword_Blast_Damage[pSkill->Point+i-1][1]);
 			/*
 			lstrcpy(szTempSkillDoc,sinMaxDamageAdd);
 			lstrcat(szSkillInfoBuff,szTempSkillDoc);
@@ -3215,11 +2751,7 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			LineCount++;
 			*/
 
-			lstrcpy(szTempSkillDoc,ShootingRangeName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Sword_Blast_ShootingRange[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",Sword_Blast_ShootingRange[pSkill->Point+i-1]);
 			/*
 			lstrcpy(szTempSkillDoc,sinDamagePiercing);
 			lstrcat(szSkillInfoBuff,szTempSkillDoc);
@@ -3229,25 +2761,13 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			*/
 		break;
 		case SKILL_HOLY_BODY:
-			lstrcpy(szTempSkillDoc,IncreAsorb);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",HolyBody_Absorb[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, IncreAsorb, "%d%s\r",HolyBody_Absorb[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,CountinueTime);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",HolyBody_Time[pSkill->Point+i-1],SecName);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",HolyBody_Time[pSkill->Point+i-1],SecName);
 
 		break;
 		case SKILL_PHYSICAL_TRANING: 
-			lstrcpy(szTempSkillDoc,sinAddStamina);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",P_Traning_Stamina[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, sinAddStamina, "%d%s\r",P_Traning_Stamina[pSkill->Point+i-1],"%");
 			//임의대로 한줄을 더 넣어준다 
 			lstrcat(szSkillInfoBuff,"\r"); 
 			lstrcpy(szTempSkillDoc2,"\r");
@@ -3257,93 +2777,41 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 
 		break;
 		case SKILL_DOUBLE_CRASH:
-			lstrcpy(szTempSkillDoc,DamageAddName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",D_Crash_Damage[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",D_Crash_Damage[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,Add_CriticalName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",D_Crash_Critical[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, Add_CriticalName, "%d%s\r",D_Crash_Critical[pSkill->Point+i-1],"%");
 
 		break;
 		case SKILL_HOLY_VALOR:
-			lstrcpy(szTempSkillDoc,PartyArea7); 
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",300);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, PartyArea7, "%d\r",300);
 
-			lstrcpy(szTempSkillDoc,DamageAddName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Holy_Valor_Damage[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Holy_Valor_Damage[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,CountinueTime);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Holy_Valor_Time[pSkill->Point+i-1],SecName);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Holy_Valor_Time[pSkill->Point+i-1],SecName);
 
 		break;
 		case SKILL_BRANDISH:
-			lstrcpy(szTempSkillDoc,Area17);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Brandish_Range[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, Area17, "%d\r",Brandish_Range[pSkill->Point+i-1]);
 
-			lstrcpy(szTempSkillDoc,DamageAddName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Brandish_Damage[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Brandish_Damage[pSkill->Point+i-1],"%");
 			
 		break;
 		case SKILL_PIERCING:
-			lstrcpy(szTempSkillDoc,DamageAddName); 
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Piercing_Damage[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Piercing_Damage[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,AddAttack_Rate9);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Piercing_Attack_Rating[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, AddAttack_Rate9, "%d\r",Piercing_Attack_Rating[pSkill->Point+i-1]);
 
-			lstrcpy(szTempSkillDoc,PiercingRange);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",110);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, PiercingRange, "%d\r",110);
 		break;
 		case SKILL_DRASTIC_SPIRIT:
-			lstrcpy(szTempSkillDoc,IncreDefense);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Drastic_Spirit_Defense[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, IncreDefense, "%d%s\r",Drastic_Spirit_Defense[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,CountinueTime);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Drastic_Spirit_Time[pSkill->Point+i-1],SecName);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Drastic_Spirit_Time[pSkill->Point+i-1],SecName);
 
 		break;
 
 		case SKILL_SWORD_MASTERY:
-			lstrcpy(szTempSkillDoc,DamageAddName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Sword_Mastery_DamagePercent[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Sword_Mastery_DamagePercent[pSkill->Point+i-1],"%");
 			//임의대로 한줄을 더 넣어준다 
 			lstrcat(szSkillInfoBuff,"\r"); 
 			lstrcpy(szTempSkillDoc2,"\r");
@@ -3353,64 +2821,28 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 
 		break;
 		case SKILL_DIVINE_INHALATION:
-			lstrcpy(szTempSkillDoc,IncreBlock);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",D_Inhalation_Block[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, IncreBlock, "%d%s\r",D_Inhalation_Block[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,DamageToLife);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",D_Inhalation_Life[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DamageToLife, "%d%s\r",D_Inhalation_Life[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,CountinueTime);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",D_Inhalation_Time[pSkill->Point+i-1],SecName);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",D_Inhalation_Time[pSkill->Point+i-1],SecName);
 
 		break;
 
 		case SKILL_HOLY_INCANTATION:
-			lstrcpy(szTempSkillDoc,MyMonster7);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",H_Incantation_Success[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, MyMonster7, "%d%s\r",H_Incantation_Success[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,LifeIncre4);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",H_Incantation_AddLife[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, LifeIncre4, "%d%s\r",H_Incantation_AddLife[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,CountinueTime);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",H_Incantation_Time[pSkill->Point+i-1],SecName);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",H_Incantation_Time[pSkill->Point+i-1],SecName);
 
 		break;
 		case SKILL_GRAND_CROSS:
-			lstrcpy(szTempSkillDoc,DamageAddName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Grand_Cross_Damage[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Grand_Cross_Damage[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,AddAttack_Rate9);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Grand_Cross_AttackRate[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, AddAttack_Rate9, "%d%s\r",Grand_Cross_AttackRate[pSkill->Point+i-1],"%");
 			
-			lstrcpy(szTempSkillDoc,UndeadDamage3);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Grand_Cross_UndeadDamage[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, UndeadDamage3, "%d%s\r",Grand_Cross_UndeadDamage[pSkill->Point+i-1],"%");
 			
 		break;
 
@@ -3419,11 +2851,7 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 		//////////////// 아탈란타 그룹 
 		case SKILL_SHIELD_STRIKE:
 			/*
-			lstrcpy(szTempSkillDoc,ShootingRangeName); 
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",110);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",110);
 			*/
 			lstrcpy(szTempSkillDoc,sinDamagePiercing);
 			lstrcat(szSkillInfoBuff,szTempSkillDoc);
@@ -3431,42 +2859,22 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 
-			lstrcpy(szTempSkillDoc,DamageName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d-%d(+LV/5)\r",S_Strike_Damage[pSkill->Point+i-1][0],S_Strike_Damage[pSkill->Point+i-1][1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d(+LV/5)\r",S_Strike_Damage[pSkill->Point+i-1][0],S_Strike_Damage[pSkill->Point+i-1][1]);
 
 			/*
-			lstrcpy(szTempSkillDoc,StuneRate);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",S_Strike_Stun[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, StuneRate, "%d%s\r",S_Strike_Stun[pSkill->Point+i-1],"%");
 			*/
 
 		break;
 		
 		case SKILL_FARINA:
-			lstrcpy(szTempSkillDoc,WeaponSpeedAddName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Farina_Speed[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, WeaponSpeedAddName, "%d\r",Farina_Speed[pSkill->Point+i-1]);
 
-			lstrcpy(szTempSkillDoc,IncreAttack_RateName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Farina_AttackRate[pSkill->Point+i-1],"(+LV)");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d%s\r",Farina_AttackRate[pSkill->Point+i-1],"(+LV)");
 
 		break;
 		case SKILL_THROWING_MASTERY:
-			lstrcpy(szTempSkillDoc,DamageAddName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",T_Mastery_Damage[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",T_Mastery_Damage[pSkill->Point+i-1],"%");
 			//임의대로 한줄을 더 넣어준다 
 			lstrcat(szSkillInfoBuff,"\r"); 
 			lstrcpy(szTempSkillDoc2,"\r");
@@ -3475,119 +2883,55 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 
 		break;
 		case SKILL_VIGOR_SPEAR:
-			lstrcpy(szTempSkillDoc,sinAddDamage7);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d-%d+(LV/2)\r",V_Spear_Damage[pSkill->Point+i-1][0],V_Spear_Damage[pSkill->Point+i-1][1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, sinAddDamage7, "%d-%d+(LV/2)\r",V_Spear_Damage[pSkill->Point+i-1][0],V_Spear_Damage[pSkill->Point+i-1][1]);
 
 		break;
 
 		case SKILL_WINDY:
-			lstrcpy(szTempSkillDoc,IncreWeaponAttack_RateName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Windy_Attack_Rating[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, IncreWeaponAttack_RateName, "%d%s\r",Windy_Attack_Rating[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,AddShootingRange);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",30);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, AddShootingRange, "%d\r",30);
 
-			lstrcpy(szTempSkillDoc,CountinueTime);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Windy_Time[pSkill->Point+i-1],SecName);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Windy_Time[pSkill->Point+i-1],SecName);
 			
 
 		break;
 		case SKILL_TWIST_JAVELIN:
-			lstrcpy(szTempSkillDoc,DamageAddName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Twist_Javelin_Damage[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Twist_Javelin_Damage[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,AddAttack_Rate9);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Twist_Javelin_Attack_Rating[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, AddAttack_Rate9, "%d%s\r",Twist_Javelin_Attack_Rating[pSkill->Point+i-1],"%");
 
 		break;
 		case SKILL_SOUL_SUCKER:
-			lstrcpy(szTempSkillDoc,LifeAbsorb);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Soul_Sucker_Absorb[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, LifeAbsorb, "%d%s\r",Soul_Sucker_Absorb[pSkill->Point+i-1],"%");
 		break;
 		case SKILL_FIRE_JAVELIN:
-			lstrcpy(szTempSkillDoc,FireDamage);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d-%d+(LV/3)\r",Fire_Javelin_Damage[pSkill->Point+i-1][0],Fire_Javelin_Damage[pSkill->Point+i-1][1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, FireDamage, "%d-%d+(LV/3)\r",Fire_Javelin_Damage[pSkill->Point+i-1][0],Fire_Javelin_Damage[pSkill->Point+i-1][1]);
 		break;
 		case SKILL_SPLIT_JAVELIN:
-			lstrcpy(szTempSkillDoc,AttackNum3);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Split_Javelin_AttackNum[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, AttackNum3, "%d\r",Split_Javelin_AttackNum[pSkill->Point+i-1]);
 
-			lstrcpy(szTempSkillDoc,DamageAddName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Split_Javelin_Damage[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Split_Javelin_Damage[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,sinAbilityName[5]);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Split_Javelin_AttackRate[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, sinAbilityName[5], "%d%s\r",Split_Javelin_AttackRate[pSkill->Point+i-1],"%");
 
 			/*
-			lstrcpy(szTempSkillDoc,AttackRateMinus);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"-%d%s\r",Split_Javelin_AttackRate[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, AttackRateMinus, "-%d%s\r",Split_Javelin_AttackRate[pSkill->Point+i-1],"%");
 			*/
 
 		break;
 		
 		case SKILL_TRIUMPH_OF_VALHALLA:
-			lstrcpy(szTempSkillDoc,MaxDamagePlus2);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d+(LV/4)\r",T_Of_Valhalla_Damage[pSkill->Point+i-1]); // 장별 - 스킬밸런스 조정(10.08.10)
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, MaxDamagePlus2, "%d+(LV/4)\r",T_Of_Valhalla_Damage[pSkill->Point+i-1]);
 
-			lstrcpy(szTempSkillDoc,CountinueTime);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",T_Of_Valhalla_Time[pSkill->Point+i-1],SecName);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",T_Of_Valhalla_Time[pSkill->Point+i-1],SecName);
 
 		break;
 		case SKILL_LIGHTNING_JAVELIN:
-			lstrcpy(szTempSkillDoc,LightningAddDamage3);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d-%d+(LV/3)\r",Lightning_Javelin_Damage[pSkill->Point+i-1][0],Lightning_Javelin_Damage[pSkill->Point+i-1][1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, LightningAddDamage3, "%d-%d+(LV/3)\r",Lightning_Javelin_Damage[pSkill->Point+i-1][0],Lightning_Javelin_Damage[pSkill->Point+i-1][1]);
 		break;
 		case SKILL_STORM_JAVELIN:
-			lstrcpy(szTempSkillDoc,DamageAddName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Storm_Javelin_Damage[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Storm_Javelin_Damage[pSkill->Point+i-1],"%");
 
 		break;
 
@@ -3608,11 +2952,7 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			PlusMaxD += sinChar->Spirit/6;
 			
 
-			lstrcpy(szTempSkillDoc,sinAddLife); 
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d(+%d)-%d(+%d)\r",Healing_Heal[pSkill->Point+i-1][0],PlusMinD,Healing_Heal[pSkill->Point+i-1][1],PlusMaxD);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, sinAddLife, "%d(+%d)-%d(+%d)\r",Healing_Heal[pSkill->Point+i-1][0],PlusMinD,Healing_Heal[pSkill->Point+i-1][1],PlusMaxD);
 		break;
 		case SKILL_HOLY_BOLT:
 			PlusMinD = 0;
@@ -3657,31 +2997,15 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			PlusMinD += sinChar->Spirit/8;
 			PlusMaxD += sinChar->Spirit/6;
 
-			lstrcpy(szTempSkillDoc,SparkDamage); 
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d(+%d)-%d(+%d)\r",M_Spark_Damage[pSkill->Point+i-1][0],PlusMinD,M_Spark_Damage[pSkill->Point+i-1][1],PlusMaxD);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, SparkDamage, "%d(+%d)-%d(+%d)\r",M_Spark_Damage[pSkill->Point+i-1][0],PlusMinD,M_Spark_Damage[pSkill->Point+i-1][1],PlusMaxD);
 
-			lstrcpy(szTempSkillDoc,SparkNum7); 
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d-%d%s",(M_Spark_Num[pSkill->Point+i-1]/2)+1,M_Spark_Num[pSkill->Point+i-1],sinNumCount3);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, SparkNum7, "%d-%d%s",(M_Spark_Num[pSkill->Point+i-1]/2)+1,M_Spark_Num[pSkill->Point+i-1],sinNumCount3);
 
 		break;
 		case SKILL_HOLY_MIND:
-			lstrcpy(szTempSkillDoc,sinDecreDamage);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",HolyMind_DecDamage[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, sinDecreDamage, "%d%s\r",HolyMind_DecDamage[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,CountinueTime);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"15%s\r",SecName);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, CountinueTime, "15%s\r",SecName);
 
 		break;
 
@@ -3702,11 +3026,7 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 
 		break;
 		case SKILL_DIVINE_LIGHTNING:
-			lstrcpy(szTempSkillDoc,AttackAreaName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",180);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, AttackAreaName, "%d\r",180);
 
 			PlusMinD = 0;
 			PlusMaxD = 0;
@@ -3729,31 +3049,15 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 
 
 
-			lstrcpy(szTempSkillDoc,SparkDamage); 
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d(+%d)-%d(+%d)\r",Divine_Lightning_Damage[pSkill->Point+i-1][0],PlusMinD,Divine_Lightning_Damage[pSkill->Point+i-1][1],PlusMaxD);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, SparkDamage, "%d(+%d)-%d(+%d)\r",Divine_Lightning_Damage[pSkill->Point+i-1][0],PlusMinD,Divine_Lightning_Damage[pSkill->Point+i-1][1],PlusMaxD);
 
-			lstrcpy(szTempSkillDoc,LightNum);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Divine_Lightning_Num[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, LightNum, "%d\r",Divine_Lightning_Num[pSkill->Point+i-1]);
 
 		break;
 		case SKILL_HOLY_REFLECTION:
-			lstrcpy(szTempSkillDoc,ReturnDamage);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Holy_Reflection_Return_Damage[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, ReturnDamage, "%d%s\r",Holy_Reflection_Return_Damage[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,CountinueTime);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Holy_Reflection_Time[pSkill->Point+i-1],SecName);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Holy_Reflection_Time[pSkill->Point+i-1],SecName);
 
 		break;
 		case SKILL_GRAND_HEALING:
@@ -3774,17 +3078,9 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			PlusMaxD += sinChar->Spirit/6;
 
 
-			lstrcpy(szTempSkillDoc,sinAddLife); 
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d(+%d)-%d(+%d)\r",Grand_Healing[pSkill->Point+i-1][0],PlusMinD,Grand_Healing[pSkill->Point+i-1][1],PlusMaxD);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, sinAddLife, "%d(+%d)-%d(+%d)\r",Grand_Healing[pSkill->Point+i-1][0],PlusMinD,Grand_Healing[pSkill->Point+i-1][1],PlusMaxD);
 
-			lstrcpy(szTempSkillDoc,Area18);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Grand_Healing_Range[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, Area18, "%d\r",Grand_Healing_Range[pSkill->Point+i-1]);
 
 		break;
 		case SKILL_VIGOR_BALL:
@@ -3817,57 +3113,29 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 		break;
 		
 		case SKILL_RESURRECTION:
-			lstrcpy(szTempSkillDoc,ReLifePercent4); 
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Resurrection_Percent[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, ReLifePercent4, "%d%s\r",Resurrection_Percent[pSkill->Point+i-1],"%");
 
 			/*
-			lstrcpy(szTempSkillDoc,GetExp3); 
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%dx%s\r",Resurrection_Exp[pSkill->Point+i-1],ResurrectionChar4);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, GetExp3, "%dx%s\r",Resurrection_Exp[pSkill->Point+i-1],ResurrectionChar4);
 			*/
 
 		break;
 
 		case SKILL_EXTINCTION:
-			lstrcpy(szTempSkillDoc,ExtinctionPercent2);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d+(LV/5)%s\r",Extinction_Percent[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, ExtinctionPercent2, "%d+(LV/5)%s\r",Extinction_Percent[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,ExtinctionAmount2);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Extinction_Amount[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, ExtinctionAmount2, "%d%s\r",Extinction_Amount[pSkill->Point+i-1],"%");
 		break;
 		case SKILL_VIRTUAL_LIFE:
-			lstrcpy(szTempSkillDoc,IncreLifePercent2); 
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Virtual_Life_Percent[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, IncreLifePercent2, "%d%s\r",Virtual_Life_Percent[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,CountinueTime);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Virtual_Life_Time[pSkill->Point+i-1],SecName);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Virtual_Life_Time[pSkill->Point+i-1],SecName);
 
 		break;
 
 		//////////////// 메지션 
 		case SKILL_AGONY:
-			lstrcpy(szTempSkillDoc,sinConvert4);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Agony_ConvLife[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, sinConvert4, "%d%s\r",Agony_ConvLife[pSkill->Point+i-1],"%");
 
 		break;
 		case SKILL_FIRE_BOLT:
@@ -3908,25 +3176,13 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			LineCount++;
 			*/
 
-			lstrcpy(szTempSkillDoc,ShootingRangeName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",200);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",200);
 
 		break;
 		case SKILL_ZENITH:
-			lstrcpy(szTempSkillDoc,sinIncreElement); 
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Zenith_Element[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, sinIncreElement, "%d\r",Zenith_Element[pSkill->Point+i-1]);
 
-			lstrcpy(szTempSkillDoc,CountinueTime);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Zenith_Time[pSkill->Point+i-1],SecName);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Zenith_Time[pSkill->Point+i-1],SecName);
 		
 			/*
 			lstrcpy(szTempSkillDoc,sinPartyIncreElement);
@@ -3978,32 +3234,16 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 				PlusMaxD += (FireBall_Damage[pSkill->Point-1][1] * Spirit_Elemental_Damage[TempPoint-1])/100;
 			}
 
-			lstrcpy(szTempSkillDoc,DamageName); 
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d(+%d)-%d(+%d)\r",FireBall_Damage[pSkill->Point+i-1][0],PlusMinD,FireBall_Damage[pSkill->Point+i-1][1],PlusMaxD);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DamageName, "%d(+%d)-%d(+%d)\r",FireBall_Damage[pSkill->Point+i-1][0],PlusMinD,FireBall_Damage[pSkill->Point+i-1][1],PlusMaxD);
 
-			lstrcpy(szTempSkillDoc,ShootingRangeName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",FireBall_Range[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",FireBall_Range[pSkill->Point+i-1]);
 
-			lstrcpy(szTempSkillDoc,AttackAreaName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",FireBall_Area[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, AttackAreaName, "%d\r",FireBall_Area[pSkill->Point+i-1]);
 
 
 		break;
 		case SKILL_MENTAL_MASTERY:
-			lstrcpy(szTempSkillDoc,IncreMana5);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Mental_Mastery_Mana[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, IncreMana5, "%d%s\r",Mental_Mastery_Mana[pSkill->Point+i-1],"%");
 			//임의대로 한줄을 더 넣어준다 
 			lstrcat(szSkillInfoBuff,"\r"); 
 			lstrcpy(szTempSkillDoc2,"\r");
@@ -4038,49 +3278,21 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 				PlusMaxD += (Watornado_Damage[pSkill->Point-1][1] * Spirit_Elemental_Damage[TempPoint-1])/100;
 			}
 
-			lstrcpy(szTempSkillDoc,DamageName); 
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d(+%d)-%d(+%d)\r",Watornado_Damage[pSkill->Point+i-1][0],PlusMinD,Watornado_Damage[pSkill->Point+i-1][1],PlusMaxD);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DamageName, "%d(+%d)-%d(+%d)\r",Watornado_Damage[pSkill->Point+i-1][0],PlusMinD,Watornado_Damage[pSkill->Point+i-1][1],PlusMaxD);
 
-			lstrcpy(szTempSkillDoc,ShootingRangeName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Watornado_Range[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",Watornado_Range[pSkill->Point+i-1]);
 
-			lstrcpy(szTempSkillDoc,AttackAreaName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Watornado_Area[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, AttackAreaName, "%d\r",Watornado_Area[pSkill->Point+i-1]);
 
 		break;
 		case SKILL_ENCHANT_WEAPON:
-			lstrcpy(szTempSkillDoc,FireDamage); 
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d-%d\r",Enchant_Weapon_Damage_Fire[pSkill->Point+i-1][0],Enchant_Weapon_Damage_Fire[pSkill->Point+i-1][1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, FireDamage, "%d-%d\r",Enchant_Weapon_Damage_Fire[pSkill->Point+i-1][0],Enchant_Weapon_Damage_Fire[pSkill->Point+i-1][1]);
 
-			lstrcpy(szTempSkillDoc,IceDamage); 
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d-%d\r",Enchant_Weapon_Damage_Ice[pSkill->Point+i-1][0],Enchant_Weapon_Damage_Ice[pSkill->Point+i-1][1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, IceDamage, "%d-%d\r",Enchant_Weapon_Damage_Ice[pSkill->Point+i-1][0],Enchant_Weapon_Damage_Ice[pSkill->Point+i-1][1]);
 
-			lstrcpy(szTempSkillDoc,LightningDamage); 
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d-%d\r",Enchant_Weapon_Damage_Lightning[pSkill->Point+i-1][0],Enchant_Weapon_Damage_Lightning[pSkill->Point+i-1][1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, LightningDamage, "%d-%d\r",Enchant_Weapon_Damage_Lightning[pSkill->Point+i-1][0],Enchant_Weapon_Damage_Lightning[pSkill->Point+i-1][1]);
 
-			lstrcpy(szTempSkillDoc,CountinueTime);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Enchant_Weapon_Time[pSkill->Point+i-1],SecName);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Enchant_Weapon_Time[pSkill->Point+i-1],SecName);
 		break;
 		case SKILL_DEAD_RAY:
 			PlusMinD = 0;
@@ -4109,32 +3321,16 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 				PlusMaxD += (Dead_Ray_Damage[pSkill->Point-1][1] * Spirit_Elemental_Damage[TempPoint-1])/100;
 			}
 
-			lstrcpy(szTempSkillDoc,DamageName); 
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d(+%d)-%d(+%d)\r",Dead_Ray_Damage[pSkill->Point+i-1][0],PlusMinD,Dead_Ray_Damage[pSkill->Point+i-1][1],PlusMaxD);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DamageName, "%d(+%d)-%d(+%d)\r",Dead_Ray_Damage[pSkill->Point+i-1][0],PlusMinD,Dead_Ray_Damage[pSkill->Point+i-1][1],PlusMaxD);
 
-			lstrcpy(szTempSkillDoc,ShootingRangeName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Dead_Ray_Range[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",Dead_Ray_Range[pSkill->Point+i-1]);
 
 		break;
 
 		case SKILL_ENERGY_SHIELD:
-			lstrcpy(szTempSkillDoc,ReduceDamage3);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Energy_Shield_DecDamage[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, ReduceDamage3, "%d%s\r",Energy_Shield_DecDamage[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,CountinueTime);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Energy_Shield_Time[pSkill->Point+i-1],SecName);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Energy_Shield_Time[pSkill->Point+i-1],SecName);
 
 		break;
 
@@ -4164,17 +3360,9 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 				PlusMaxD += (Diastrophism_Damage[pSkill->Point-1][1] * Spirit_Elemental_Damage[TempPoint-1])/100;
 			}
 
-			lstrcpy(szTempSkillDoc,DamageName); 
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d(+%d)-%d(+%d)\r",Diastrophism_Damage[pSkill->Point+i-1][0],PlusMinD,Diastrophism_Damage[pSkill->Point+i-1][1],PlusMaxD);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DamageName, "%d(+%d)-%d(+%d)\r",Diastrophism_Damage[pSkill->Point+i-1][0],PlusMinD,Diastrophism_Damage[pSkill->Point+i-1][1],PlusMaxD);
 
-			lstrcpy(szTempSkillDoc,Area18);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Diastrophism_Area[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, Area18, "%d\r",Diastrophism_Area[pSkill->Point+i-1]);
 
 		break;
 		case SKILL_SPIRIT_ELEMENTAL:
@@ -4189,17 +3377,9 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			LineCount++;
 			*/
 
-			lstrcpy(szTempSkillDoc,IncreMagicDamage);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Spirit_Elemental_Damage[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, IncreMagicDamage, "%d%s\r",Spirit_Elemental_Damage[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,CountinueTime);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Spirit_Elemental_Time[pSkill->Point+i-1],SecName);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Spirit_Elemental_Time[pSkill->Point+i-1],SecName);
 
 		break;
 
@@ -4222,88 +3402,40 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			PlusMinD += sinChar->Spirit/8;
 			PlusMaxD += sinChar->Spirit/6;
 
-			lstrcpy(szTempSkillDoc,FireDamage2); 
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d(+%d)-%d(+%d)\r",Dancing_Sword_FireDamage[pSkill->Point+i-1][0],PlusMinD,Dancing_Sword_FireDamage[pSkill->Point+i-1][1],PlusMaxD);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, FireDamage2, "%d(+%d)-%d(+%d)\r",Dancing_Sword_FireDamage[pSkill->Point+i-1][0],PlusMinD,Dancing_Sword_FireDamage[pSkill->Point+i-1][1],PlusMaxD);
 
-			lstrcpy(szTempSkillDoc,IceDamage2); 
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d(+%d)-%d(+%d)\r",Dancing_Sword_IceDamage[pSkill->Point+i-1][0],PlusMinD,Dancing_Sword_IceDamage[pSkill->Point+i-1][1],PlusMaxD);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, IceDamage2, "%d(+%d)-%d(+%d)\r",Dancing_Sword_IceDamage[pSkill->Point+i-1][0],PlusMinD,Dancing_Sword_IceDamage[pSkill->Point+i-1][1],PlusMaxD);
 			
-			lstrcpy(szTempSkillDoc,AttackDelay3);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Dancing_Sword_AttackDelay[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, AttackDelay3, "%d\r",Dancing_Sword_AttackDelay[pSkill->Point+i-1]);
 
-			lstrcpy(szTempSkillDoc,CountinueTime);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Dancing_Sword_Time[pSkill->Point+i-1],SecName);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Dancing_Sword_Time[pSkill->Point+i-1],SecName);
 
 		break;
 		case SKILL_FORCE_ORB:
 			if(pSkill->ElementIndex == 1000) // 박재원 - 빌링 매직 포스 사용시 유지형 아이콘에 표시될 내용
 			{
-				lstrcpy(szTempSkillDoc,DamageAddName);     
-				lstrcat(szSkillInfoBuff,szTempSkillDoc);
-				wsprintf(szTempSkillDoc2,"%d%s\r",15,"%");  // 빌링 매직 포스 공격력가중:15%
-				lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-				LineCount++;
+				AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",15,"%");
 
-				lstrcpy(szTempSkillDoc,CountinueTime);
-				lstrcat(szSkillInfoBuff,szTempSkillDoc);
-				wsprintf(szTempSkillDoc2,"%d%s\r",BillingMagicForceOrbUseTime[pSkill->Point+i-1],SecName);
-				lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-				LineCount++;
+				AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",BillingMagicForceOrbUseTime[pSkill->Point+i-1],SecName);
 			}
 			else
 			{
-				lstrcpy(szTempSkillDoc,sinAddDamage7);   
-				lstrcat(szSkillInfoBuff,szTempSkillDoc);
-				wsprintf(szTempSkillDoc2,"%d\r",ForceOrbDamage[pSkill->Point+i-1]);
-				lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-				LineCount++;
+				AddSkillInfoLine(LineCount, sinAddDamage7, "%d\r",ForceOrbDamage[pSkill->Point+i-1]);
 				if(pSkill->Point >= 7 && pSkill->Point <= 10){ // 머키 포스 부터 공격력 가중이 붙는다.
-					lstrcpy(szTempSkillDoc,DamageAddName);     // 머키 ~ 미라지 까지는 10% 공격력가중
-					lstrcat(szSkillInfoBuff,szTempSkillDoc);
-					wsprintf(szTempSkillDoc2,"%d%s\r",10,"%");
-					lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-					LineCount++;
+					AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",10,"%");
 				}
 				else if(pSkill->Point == 11){ // 인페르나 포스
-					lstrcpy(szTempSkillDoc,DamageAddName);
-					lstrcat(szSkillInfoBuff,szTempSkillDoc);
-					wsprintf(szTempSkillDoc2,"%d%s\r",15,"%");
-					lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-					LineCount++;
+					AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",15,"%");
 				}
 				else if(pSkill->Point == 12){ // 이니그마 포스
-					lstrcpy(szTempSkillDoc,DamageAddName);
-					lstrcat(szSkillInfoBuff,szTempSkillDoc);
-					wsprintf(szTempSkillDoc2,"%d%s\r",20,"%");
-					lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-					LineCount++;
+					AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",20,"%");
 				}
-				lstrcpy(szTempSkillDoc,CountinueTime);
-				lstrcat(szSkillInfoBuff,szTempSkillDoc);
-				wsprintf(szTempSkillDoc2,"%d%s\r",ForceOrbUseTime[pSkill->Point+i-1],SecName); // 박재원 - 유지시간은 일반 포스와 매직 포스가 동일하므로 같이 사용한다. ForceOrbUseTime[]
-				lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-				LineCount++;
+				AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",ForceOrbUseTime[pSkill->Point+i-1],SecName);
 			}
 			break;
 		break;
 		case CHANGE_JOB3_QUEST:
-			lstrcpy(szTempSkillDoc,sinLimitTiem2);         
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",70,sinMinute2);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, sinLimitTiem2, "%d%s\r",70,sinMinute2);
 
 			//lstrcpy(szTempSkillDoc,szQuestMonsterName);   
 			wsprintf(szTempSkillDoc,"%s: \r",szQuestMonsterName);
@@ -4336,67 +3468,27 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 		//*****************************************************/
         //[메카니션]
 		case SKILL_IMPULSION:
-			lstrcpy(szTempSkillDoc,LinghtingAddDamage4);//라이트닝 추가 공력
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d-%d\r",Impulsion_LightingDamage[pSkill->Point+i-1][0],Impulsion_LightingDamage[pSkill->Point+i-1][1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, LinghtingAddDamage4, "%d-%d\r",Impulsion_LightingDamage[pSkill->Point+i-1][0],Impulsion_LightingDamage[pSkill->Point+i-1][1]);
 
-			lstrcpy(szTempSkillDoc,Area19); //주변사정거리
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Impulsion_Range[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, Area19, "%d\r",Impulsion_Range[pSkill->Point+i-1]);
  
-			lstrcpy(szTempSkillDoc,MaxBoltNum4); //최대 볼트수
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Impulsion_LightingNum[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, MaxBoltNum4, "%d\r",Impulsion_LightingNum[pSkill->Point+i-1]);
 		break;
 		case SKILL_COMPULSION: 
-			lstrcpy(szTempSkillDoc,AddAbsorb4); //흡수력 추가
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Compulsion_AddAbsorb[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, AddAbsorb4, "%d\r",Compulsion_AddAbsorb[pSkill->Point+i-1]);
 
-			lstrcpy(szTempSkillDoc,IncreArea4);//범위증가
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Compulsion_Area[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, IncreArea4, "%d\r",Compulsion_Area[pSkill->Point+i-1]);
 
-			lstrcpy(szTempSkillDoc,CountinueTime);//유지시간
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Compulsion_Time[pSkill->Point+i-1],SecName);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Compulsion_Time[pSkill->Point+i-1],SecName);
 		break;
 		case SKILL_MAGNETIC_SPHERE:
-			lstrcpy(szTempSkillDoc,IncreAttack4);//자기 공격력 증가
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d-%d\r",Magnetic_Sphere_AddDamage[pSkill->Point+i-1][0],Magnetic_Sphere_AddDamage[pSkill->Point+i-1][1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, IncreAttack4, "%d-%d\r",Magnetic_Sphere_AddDamage[pSkill->Point+i-1][0],Magnetic_Sphere_AddDamage[pSkill->Point+i-1][1]);
 
-			lstrcpy(szTempSkillDoc,Area18); //유효반경
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Magnetic_Sphere_Area[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, Area18, "%d\r",Magnetic_Sphere_Area[pSkill->Point+i-1]);
 
-			lstrcpy(szTempSkillDoc,AttackDelay3); //공격 딜레이
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Magnetic_Sphere_AttackDelay[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, AttackDelay3, "%d\r",Magnetic_Sphere_AttackDelay[pSkill->Point+i-1]);
 
-			lstrcpy(szTempSkillDoc,CountinueTime);//유지시간
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Magnetic_Sphere_Time[pSkill->Point+i-1],SecName);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Magnetic_Sphere_Time[pSkill->Point+i-1],SecName);
 		break;
 		case SKILL_METAL_GOLEM:
 			lstrcpy(szTempSkillDoc,sinAttackType);//공격타입
@@ -4405,133 +3497,53 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 
-			lstrcpy(szTempSkillDoc,CountinueTime);//유지시간
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",360,SecName);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",360,SecName);
 
-			lstrcpy(szTempSkillDoc,DamageName); //공격력
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d-%d\r",Metal_Golem_Damage[pSkill->Point+i-1][0],Metal_Golem_Damage[pSkill->Point+i-1][1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Metal_Golem_Damage[pSkill->Point+i-1][0],Metal_Golem_Damage[pSkill->Point+i-1][1]);
 
-			lstrcpy(szTempSkillDoc,WolverinRate4);//명중력
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Metal_Golem_Hit[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, WolverinRate4, "%d\r",Metal_Golem_Hit[pSkill->Point+i-1]);
 
-			lstrcpy(szTempSkillDoc,WolverinDefense4);//방어력
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Metal_Golem_Defense[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, WolverinDefense4, "%d\r",Metal_Golem_Defense[pSkill->Point+i-1]);
 			
-			lstrcpy(szTempSkillDoc,GolemLife4); //생명력+(힘)
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d+(%d)\r",Metal_Golem_Life[pSkill->Point+i-1],(sinChar->Strength*2));
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, GolemLife4, "%d+(%d)\r",Metal_Golem_Life[pSkill->Point+i-1],(sinChar->Strength*2));
 		break;
 		//[파이터]
 		case SKILL_DETORYER:
-			lstrcpy(szTempSkillDoc,AddPercentDamage4);//공격력가중
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Destoryer_DamagePercent[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, AddPercentDamage4, "%d%s\r",Destoryer_DamagePercent[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,Add_CriticalName);//크리티컬추가
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Destoryer_AddCritical[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, Add_CriticalName, "%d\r",Destoryer_AddCritical[pSkill->Point+i-1]);
 		break;
 		case SKILL_BERSERKER:
-			lstrcpy(szTempSkillDoc,PlusDamageName);//공력력 추가
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Berserker_AddAttack[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, PlusDamageName, "%d\r",Berserker_AddAttack[pSkill->Point+i-1]);
 
-			lstrcpy(szTempSkillDoc,SubAbsorb4);//흠수력 하락
-			lstrcat(szSkillInfoBuff,szTempSkillDoc); 
-			wsprintf(szTempSkillDoc2,"%d\r",Berserker_SubAbsorb[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, SubAbsorb4, "%d\r",Berserker_SubAbsorb[pSkill->Point+i-1]);
 
-			lstrcpy(szTempSkillDoc,CountinueTime);//유지시간
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Berserker_Time[pSkill->Point+i-1],SecName);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Berserker_Time[pSkill->Point+i-1],SecName);
         break;
 		case SKILL_CYCLONE_STRIKE:
-			lstrcpy(szTempSkillDoc,AddPercentDamage4);//공격력가중
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Cyclone_Strike_DamagePercent[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, AddPercentDamage4, "%d%s\r",Cyclone_Strike_DamagePercent[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,AreaDamage4);//범위 공격력
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d-%d\r",Cyclone_Strike_AreaDamage[pSkill->Point+i-1][0],Cyclone_Strike_AreaDamage[pSkill->Point+i-1][1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, AreaDamage4, "%d-%d\r",Cyclone_Strike_AreaDamage[pSkill->Point+i-1][0],Cyclone_Strike_AreaDamage[pSkill->Point+i-1][1]);
 
-			lstrcpy(szTempSkillDoc,MaxAttackNum4); //최대 타격수
-			lstrcat(szSkillInfoBuff,szTempSkillDoc); 
-			wsprintf(szTempSkillDoc2,"%d\r",Cyclone_Strike_AttackNum[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, MaxAttackNum4, "%d\r",Cyclone_Strike_AttackNum[pSkill->Point+i-1]);
 
-			lstrcpy(szTempSkillDoc,AttackAreaName);//흠수력 하락
-			lstrcat(szSkillInfoBuff,szTempSkillDoc); 
-			wsprintf(szTempSkillDoc2,"%d\r",Cyclone_Strike_Area[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, AttackAreaName, "%d\r",Cyclone_Strike_Area[pSkill->Point+i-1]);
         break;
 		case SKILL_BOOST_HEALTH:
-			lstrcpy(szTempSkillDoc,LifeUp4); //생명력 추가량
-			lstrcat(szSkillInfoBuff,szTempSkillDoc); 
-			wsprintf(szTempSkillDoc2,"%d\r",Boost_Health_Life[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, LifeUp4, "%d\r",Boost_Health_Life[pSkill->Point+i-1]);
         break;
 		//[파이크맨]
 		case SKILL_ASSASSIN_EYE:
-			lstrcpy(szTempSkillDoc,CriticalAddDamage4);//크리티컬 공격력 증가
-			lstrcat(szSkillInfoBuff,szTempSkillDoc); 
-			wsprintf(szTempSkillDoc2,"%d\r",Assassin_Eye_AddCritical[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, CriticalAddDamage4, "%d\r",Assassin_Eye_AddCritical[pSkill->Point+i-1]);
 
-			lstrcpy(szTempSkillDoc,MonstervsSubCritical4);//몬스터의 대 크리티컬 능력약화
-			lstrcat(szSkillInfoBuff,szTempSkillDoc); 
-			wsprintf(szTempSkillDoc2,"%d\r",Assassin_Eye_M_SubCritical[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, MonstervsSubCritical4, "%d\r",Assassin_Eye_M_SubCritical[pSkill->Point+i-1]);
 
-			lstrcpy(szTempSkillDoc,CountinueTime);//유지시간
-			lstrcat(szSkillInfoBuff,szTempSkillDoc); 
-			wsprintf(szTempSkillDoc2,"%d%s\r",Assassin_Eye_Time[pSkill->Point+i-1],SecName);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Assassin_Eye_Time[pSkill->Point+i-1],SecName);
 		break;
 		case SKILL_CHARGING_STRIKE:
-			lstrcpy(szTempSkillDoc,AddPercentDamage4);//공격력가중
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Charging_Strike_DamagePercent[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, AddPercentDamage4, "%d%s\r",Charging_Strike_DamagePercent[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,ChargingAddPercentDamage4);//차징시 공격력가중
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Charging_Strike_CharingDamagePercent[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, ChargingAddPercentDamage4, "%d%s\r",Charging_Strike_CharingDamagePercent[pSkill->Point+i-1],"%");
 
 			lstrcpy(szTempSkillDoc,ChargingTime4);//차징시간
 			lstrcat(szSkillInfoBuff,szTempSkillDoc); 
@@ -4544,36 +3556,16 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			LineCount++;
 		break;
 		case SKILL_VAGUE:
-			lstrcpy(szTempSkillDoc,IncreEvasionPercent4);//추가 회피 확률 증가
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Vague_EvasionPercent[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, IncreEvasionPercent4, "%d%s\r",Vague_EvasionPercent[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,CountinueTime);//유지시간
-			lstrcat(szSkillInfoBuff,szTempSkillDoc); 
-			wsprintf(szTempSkillDoc2,"%d%s\r",Vague_Time[pSkill->Point+i-1],SecName);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Vague_Time[pSkill->Point+i-1],SecName);
 		break;
 		case SKILL_SHADOW_MASTER:
-			lstrcpy(szTempSkillDoc,IncreAttack4); //공격력증가
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Shadow_Master_DamagePercent[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, IncreAttack4, "%d%s\r",Shadow_Master_DamagePercent[pSkill->Point+i-1],"%");
            /*
-			lstrcpy(szTempSkillDoc,IncreAttack_RateName);//명중력증가
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Shadow_Master_AddHit[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d\r",Shadow_Master_AddHit[pSkill->Point+i-1]);
 		*/
-			lstrcpy(szTempSkillDoc,AddShadowNum4);//잔상 콤보 증가
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Shadow_Master_ShadowNum[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, AddShadowNum4, "%d\r",Shadow_Master_ShadowNum[pSkill->Point+i-1]);
 		break;
 		//[아쳐]
 		case SKILL_RECALL_WOLVERIN:
@@ -4584,51 +3576,23 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 
-			lstrcpy(szTempSkillDoc,CountinueTime);//유지시간
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",360,SecName);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",360,SecName);
 
-			lstrcpy(szTempSkillDoc,DamageName);//공격력
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d-%d\r",Recall_Wolverin_Damage[pSkill->Point+i-1][0],Recall_Wolverin_Damage[pSkill->Point+i-1][1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Recall_Wolverin_Damage[pSkill->Point+i-1][0],Recall_Wolverin_Damage[pSkill->Point+i-1][1]);
 
-			lstrcpy(szTempSkillDoc,WolverinRate4);//명중력
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Recall_Wolverin_Hit[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, WolverinRate4, "%d\r",Recall_Wolverin_Hit[pSkill->Point+i-1]);
 
-			lstrcpy(szTempSkillDoc,WolverinDefense4);//방어력
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d+(%d)\r",Recall_Wolverin_Defense[pSkill->Point+i-1],(sinChar->Dexterity*2));
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, WolverinDefense4, "%d+(%d)\r",Recall_Wolverin_Defense[pSkill->Point+i-1],(sinChar->Dexterity*2));
 			
-			lstrcpy(szTempSkillDoc,WolverinLife4);//생명력
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Recall_Wolverin_Life[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, WolverinLife4, "%d\r",Recall_Wolverin_Life[pSkill->Point+i-1]);
 		break;
 		case SKILL_EVASION_MASTERY:
-			lstrcpy(szTempSkillDoc,AddEvasion4);//추가 회피 능력 증가
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Evasion_Mastery_AddPercent[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, AddEvasion4, "%d%s\r",Evasion_Mastery_AddPercent[pSkill->Point+i-1],"%");
 		break;
 
 		case SKILL_PHOENIX_SHOT:
 			
-			lstrcpy(szTempSkillDoc,AddPercentDamage4);//공격력가중
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Phoenix_Shot_DamagePercent[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, AddPercentDamage4, "%d%s\r",Phoenix_Shot_DamagePercent[pSkill->Point+i-1],"%");
 
 			lstrcpy(szTempSkillDoc,ChargingTime4);//피닉스타임
 			lstrcat(szSkillInfoBuff,szTempSkillDoc); 
@@ -4642,29 +3606,13 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			LineCount++;
 		break;
 		case SKILL_FORCE_OF_NATURE:
-			lstrcpy(szTempSkillDoc,AddDamage4);//추가 공격력증가
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Force_Of_Nature_AddDamage[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, AddDamage4, "%d\r",Force_Of_Nature_AddDamage[pSkill->Point+i-1]);
 
-			lstrcpy(szTempSkillDoc,IncreAttack_RateName);//명중력증가
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Force_Of_Nature_AddHit[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d\r",Force_Of_Nature_AddHit[pSkill->Point+i-1]);
 
-			lstrcpy(szTempSkillDoc,FalconAddDamage4);//falcon 추가 공격력 증가
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Force_Of_Nature_FalconAddDamage[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, FalconAddDamage4, "%d\r",Force_Of_Nature_FalconAddDamage[pSkill->Point+i-1]);
 
-			lstrcpy(szTempSkillDoc,CountinueTime);//유지시간
-			lstrcat(szSkillInfoBuff,szTempSkillDoc); 
-			wsprintf(szTempSkillDoc2,"%d%s\r",Force_Of_Nature_Time[pSkill->Point+i-1],SecName);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Force_Of_Nature_Time[pSkill->Point+i-1],SecName);
 	
 		break;
 		//*****************************************************/
@@ -4672,141 +3620,61 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 		//*****************************************************/
         //[나이트]
 		case SKILL_DIVINE_PIERCING:
-			lstrcpy(szTempSkillDoc,AddPercentDamage4); //공격력가중
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Divine_Piercing_DamagePercent[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, AddPercentDamage4, "%d%s\r",Divine_Piercing_DamagePercent[pSkill->Point+i-1],"%");
           /*   
-			lstrcpy(szTempSkillDoc,Attck_RateAdd5); //명중력추가
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Divine_Piercing_AddHit[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, Attck_RateAdd5, "%d\r",Divine_Piercing_AddHit[pSkill->Point+i-1]);
 		  */
-			lstrcpy(szTempSkillDoc,AttackNum3);  //연속 공격 횟수
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Divine_Piercing_AttackNum[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, AttackNum3, "%d\r",Divine_Piercing_AttackNum[pSkill->Point+i-1]);
 		break;
 		case SKILL_GODLY_SHIELD:
-			lstrcpy(szTempSkillDoc,IncreAttackAbsorb4);//공격 흡수력 증가
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Godly_Shield_AbsorbPercent[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, IncreAttackAbsorb4, "%d%s\r",Godly_Shield_AbsorbPercent[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,CountinueTime); //유지시간
-			lstrcat(szSkillInfoBuff,szTempSkillDoc); 
-			wsprintf(szTempSkillDoc2,"%d%s\r",Godly_Shield_Time[pSkill->Point+i-1],SecName);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Godly_Shield_Time[pSkill->Point+i-1],SecName);
 		
 		break;
 
 		case SKILL_GOD_BLESS:
-			lstrcpy(szTempSkillDoc,IncreAttack4);//공격력증가
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",God_Bless_AddDamage[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, IncreAttack4, "%d\r",God_Bless_AddDamage[pSkill->Point+i-1]);
 
-			lstrcpy(szTempSkillDoc,CountinueTime);//유지시간
-			lstrcat(szSkillInfoBuff,szTempSkillDoc); 
-			wsprintf(szTempSkillDoc2,"%d%s\r",God_Bless_Time[pSkill->Point+i-1],SecName);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",God_Bless_Time[pSkill->Point+i-1],SecName);
 	
 		break;
 		case SKILL_SWORD_OF_JUSTICE:
-			lstrcpy(szTempSkillDoc,AddPercentDamage4);//공격력가중
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Sword_Of_Justice_DamagePercent[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, AddPercentDamage4, "%d%s\r",Sword_Of_Justice_DamagePercent[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,AttackAreaName);//공격력 범위
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Sword_Of_Justice_Area[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, AttackAreaName, "%d\r",Sword_Of_Justice_Area[pSkill->Point+i-1]);
 
 		break;
 		//[아틀란타]
 		case SKILL_HALL_OF_VALHALLA:
-			lstrcpy(szTempSkillDoc,IncreEvasionPercent4); //추가 회피 확률 증가
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Hall_Of_Valhalla_AddEvation[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, IncreEvasionPercent4, "%d%s\r",Hall_Of_Valhalla_AddEvation[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,CountinueTime); //유지시간
-			lstrcat(szSkillInfoBuff,szTempSkillDoc); 
-			wsprintf(szTempSkillDoc2,"%d%s\r",Hall_Of_Valhalla_Time[pSkill->Point+i-1],SecName);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Hall_Of_Valhalla_Time[pSkill->Point+i-1],SecName);
 	
 		break;
 		case SKILL_X_RAGE:
-			lstrcpy(szTempSkillDoc,AddPercentDamage4);//공격력가중
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",X_Rage_DamagePercent[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, AddPercentDamage4, "%d%s\r",X_Rage_DamagePercent[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,RectAngleArea4);//직각공격 범위
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",X_Rage_Area[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, RectAngleArea4, "%d\r",X_Rage_Area[pSkill->Point+i-1]);
         break;
 		case SKILL_FROST_JAVELIN:
-			lstrcpy(szTempSkillDoc,AddIceDamage4);//ice 추가 공력
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d-%d\r",Frost_Javelin_IceAddDamage[pSkill->Point+i-1][0],Frost_Javelin_IceAddDamage[pSkill->Point+i-1][1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, AddIceDamage4, "%d-%d\r",Frost_Javelin_IceAddDamage[pSkill->Point+i-1][0],Frost_Javelin_IceAddDamage[pSkill->Point+i-1][1]);
 
-		    lstrcpy(szTempSkillDoc,MonsterSubSpeed4);//타격된 적의 속도저하치
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Frost_Javelin_SpeedSubPercent[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+		    AddSkillInfoLine(LineCount, MonsterSubSpeed4, "%d%s\r",Frost_Javelin_SpeedSubPercent[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,IceTime4);//아이싱시간
-			lstrcat(szSkillInfoBuff,szTempSkillDoc); 
-			wsprintf(szTempSkillDoc2,"%d%s\r",Frost_Javelin_IceTime[pSkill->Point+i-1],SecName);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, IceTime4, "%d%s\r",Frost_Javelin_IceTime[pSkill->Point+i-1],SecName);
 
-			lstrcpy(szTempSkillDoc,CountinueTime);//유지시간
-			lstrcat(szSkillInfoBuff,szTempSkillDoc); 
-			wsprintf(szTempSkillDoc2,"%d%s\r",Frost_Javelin_Time[pSkill->Point+i-1],SecName);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Frost_Javelin_Time[pSkill->Point+i-1],SecName);
 		
 		break;
 		case SKILL_VENGEANCE:
-			lstrcpy(szTempSkillDoc,AddPercentDamage4);//공격력가중
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Vengeance_DamagePercent[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, AddPercentDamage4, "%d%s\r",Vengeance_DamagePercent[pSkill->Point+i-1],"%");
 
 			// 장별 - 스킬밸런스 조정(10.08.10)
-			lstrcpy(szTempSkillDoc,Add_CriticalName);//크리티컬추가
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Vengeance_AddCritical[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, Add_CriticalName, "%d%s\r",Vengeance_AddCritical[pSkill->Point+i-1],"%");
 
 
-			lstrcpy(szTempSkillDoc,ShootingRangeName);//공격력 범위
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Vengeance_Range[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",Vengeance_Range[pSkill->Point+i-1]);
 		break;
 		//[프리스티스]
 		case SKILL_GLACIAL_SPIKE:
@@ -4830,17 +3698,9 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			PlusMaxD += sinChar->Spirit/3;	
 			
 
-			lstrcpy(szTempSkillDoc,DamageName);//공격력
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d(+%d)-%d(+%d)\r",Glacial_Spike_Damage[pSkill->Point+i-1][0],PlusMinD,Glacial_Spike_Damage[pSkill->Point+i-1][1],PlusMaxD);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DamageName, "%d(+%d)-%d(+%d)\r",Glacial_Spike_Damage[pSkill->Point+i-1][0],PlusMinD,Glacial_Spike_Damage[pSkill->Point+i-1][1],PlusMaxD);
 
-			lstrcpy(szTempSkillDoc,AttackAreaName);//공격력 범위
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Glacial_Spike_Area[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, AttackAreaName, "%d\r",Glacial_Spike_Area[pSkill->Point+i-1]);
 		break;
 		case SKILL_REGENERATION_FIELD:
 
@@ -4862,17 +3722,9 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 
-			lstrcpy(szTempSkillDoc,CountinueTime);//유지시간
-			lstrcat(szSkillInfoBuff,szTempSkillDoc); 
-			wsprintf(szTempSkillDoc2,"%d%s\r",Regeneration_Field_Time[pSkill->Point+i-1],SecName);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Regeneration_Field_Time[pSkill->Point+i-1],SecName);
 
-		    lstrcpy(szTempSkillDoc,MagicArea4);//시전 범위
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Regeneration_Field_Area[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+		    AddSkillInfoLine(LineCount, MagicArea4, "%d\r",Regeneration_Field_Area[pSkill->Point+i-1]);
 				
 		break;
 		case SKILL_CHAIN_LIGHTNING:
@@ -4900,56 +3752,24 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			PlusMaxD += sinChar->Spirit/3;
 
 
-			lstrcpy(szTempSkillDoc,DamageName);//공격력
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d(+%d)-%d(+%d)\r",Chain_Lightning_Damage[pSkill->Point+i-1][0],PlusMinD,Chain_Lightning_Damage[pSkill->Point+i-1][1],PlusMaxD);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DamageName, "%d(+%d)-%d(+%d)\r",Chain_Lightning_Damage[pSkill->Point+i-1][0],PlusMinD,Chain_Lightning_Damage[pSkill->Point+i-1][1],PlusMaxD);
 
-			lstrcpy(szTempSkillDoc,ChainNum4);//최대 연결갯수
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Chain_Lightning_Num[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, ChainNum4, "%d\r",Chain_Lightning_Num[pSkill->Point+i-1]);
   
-			lstrcpy(szTempSkillDoc,ChainRange4);//최대 연결거리
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Chain_Lightning_Range[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, ChainRange4, "%d\r",Chain_Lightning_Range[pSkill->Point+i-1]);
     	
 		break;
 		case SKILL_SUMMON_MUSPELL:
 
-			lstrcpy(szTempSkillDoc,DamageName);//공격력
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d-%d\r",Summon_Muspell_Damage[pSkill->Point+i-1][0],Summon_Muspell_Damage[pSkill->Point+i-1][1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Summon_Muspell_Damage[pSkill->Point+i-1][0],Summon_Muspell_Damage[pSkill->Point+i-1][1]);
 
-			lstrcpy(szTempSkillDoc,AttackDelay3 );//공격딜레이
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Summon_Muspell_Attack_Delay[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, AttackDelay3, "%d\r",Summon_Muspell_Attack_Delay[pSkill->Point+i-1]);
 
-			lstrcpy(szTempSkillDoc,UndeadDamageAbsorb4);//언데드의 공격력 흡수치
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Summon_Muspell_UndeadAbsorbPercent[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, UndeadDamageAbsorb4, "%d%s\r",Summon_Muspell_UndeadAbsorbPercent[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,UserBlockPercent4);//유저 블럭율
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Summon_Muspell_BlockPercent[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, UserBlockPercent4, "%d%s\r",Summon_Muspell_BlockPercent[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,CountinueTime);//유지시간
-			lstrcat(szSkillInfoBuff,szTempSkillDoc); 
-			wsprintf(szTempSkillDoc2,"%d%s\r",Summon_Muspell_Time[pSkill->Point+i-1],SecName);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Summon_Muspell_Time[pSkill->Point+i-1],SecName);
 
 		break;
 		//[메지션]
@@ -4962,29 +3782,13 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			LineCount++;
 
 
-			lstrcpy(szTempSkillDoc,CountinueTime);//유지시간
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",360,SecName);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",360,SecName);
 
-			lstrcpy(szTempSkillDoc,DamageName);     //공격력
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d-%d\r",Fire_Elemental_Damage[pSkill->Point+i-1][0],Fire_Elemental_Damage[pSkill->Point+i-1][1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Fire_Elemental_Damage[pSkill->Point+i-1][0],Fire_Elemental_Damage[pSkill->Point+i-1][1]);
 
-			lstrcpy(szTempSkillDoc,WolverinRate4);   //명중력
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Fire_Elemental_Hit[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, WolverinRate4, "%d\r",Fire_Elemental_Hit[pSkill->Point+i-1]);
 
-			lstrcpy(szTempSkillDoc,WolverinLife4);    //생명력
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",(Fire_Elemental_Life[pSkill->Point+i-1]));
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, WolverinLife4, "%d\r",(Fire_Elemental_Life[pSkill->Point+i-1]));
 
 		break;
 		case SKILL_FLAME_WAVE:
@@ -5014,43 +3818,19 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 				PlusMaxD += (Flame_Wave_FireDamage[pSkill->Point-1][1] * Spirit_Elemental_Damage[TempPoint-1])/100;
 			}
 
-			lstrcpy(szTempSkillDoc,FireDamage4);//불 공격력
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d(+%d)-%d(+%d)\r",Flame_Wave_FireDamage[pSkill->Point+i-1][0],PlusMinD,Flame_Wave_FireDamage[pSkill->Point+i-1][1],PlusMaxD);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, FireDamage4, "%d(+%d)-%d(+%d)\r",Flame_Wave_FireDamage[pSkill->Point+i-1][0],PlusMinD,Flame_Wave_FireDamage[pSkill->Point+i-1][1],PlusMaxD);
 	
-			lstrcpy(szTempSkillDoc,AttackAreaName);//공격력 범위
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Flame_Wave_Area[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, AttackAreaName, "%d\r",Flame_Wave_Area[pSkill->Point+i-1]);
 	
 		break;
 		case SKILL_DISTORTION:
-			lstrcpy(szTempSkillDoc,DecreSpeed4);//속도 저하
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Distortion_SpeedSubPercent[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DecreSpeed4, "%d%s\r",Distortion_SpeedSubPercent[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,DecreAttack4);//공격 저하
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Distortion_DamageSubPercent[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DecreAttack4, "%d%s\r",Distortion_DamageSubPercent[pSkill->Point+i-1],"%");
 
-		    lstrcpy(szTempSkillDoc,MagicArea4); //시전 범위
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Distortion_Area[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+		    AddSkillInfoLine(LineCount, MagicArea4, "%d\r",Distortion_Area[pSkill->Point+i-1]);
 		
-			lstrcpy(szTempSkillDoc,CountinueTime);//유지시간
-			lstrcat(szSkillInfoBuff,szTempSkillDoc); 
-			wsprintf(szTempSkillDoc2,"%d%s\r",Distortion_Time[pSkill->Point+i-1],SecName);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Distortion_Time[pSkill->Point+i-1],SecName);
 
 		break;
 		case SKILL_M_METEO:
@@ -5083,17 +3863,9 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			}
 
 		
-			lstrcpy(szTempSkillDoc,DamageName);//공격력
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d(+%d)-%d(+%d)\r",Meteo_Damage[pSkill->Point+i-1][0],PlusMinD,Meteo_Damage[pSkill->Point+i-1][1],PlusMaxD);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, DamageName, "%d(+%d)-%d(+%d)\r",Meteo_Damage[pSkill->Point+i-1][0],PlusMinD,Meteo_Damage[pSkill->Point+i-1][1],PlusMaxD);
 
-			lstrcpy(szTempSkillDoc,AttackAreaName);//공격력 범위
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d\r",Meteo_Area[pSkill->Point+i-1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
+			AddSkillInfoLine(LineCount, AttackAreaName, "%d\r",Meteo_Area[pSkill->Point+i-1]);
 	
 		break;
 		}

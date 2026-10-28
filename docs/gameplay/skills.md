@@ -750,7 +750,7 @@ int   Raving_Damage[10]  = {13,16,19,22,25,28,31,34,37,40};
 // Healing
 int Healing_Heal[10][2] = {{64,86},{72,98},...};  // [level][min/max heal]
 
-// 4th-tier examples (FULLY implemented and checksummed)
+// 4th-tier examples
 int Metal_Golem_Life[10]         = {...};  // Metal Golem summon HP
 int Recall_Wolverin_Defense[10]  = {1000,1050,1100,1150,1200,1250,1300,1350,1400,1450};
 int Recall_Wolverin_Life[10]     = {2000,2200,2400,2600,2800,3000,3200,3400,3600,3800};
@@ -759,6 +759,18 @@ int Recall_Wolverin_Life[10]     = {2000,2200,2400,2600,2800,3000,3200,3400,3600
 Damage arrays: `[level][0]` = min damage, `[level][1]` = max damage.
 Cost arrays: single `int[10]` pointed to by `sSKILL_INFO.UseMana`.
 Duration arrays: single `int[10]` in seconds.
+
+## Tooltip Text (`cSKILL::ShowSkillInfo`)
+
+The tooltip is two parallel columns: labels in `szSkillInfoBuff` and values in
+`szSkillInfoBuff2`, one ``-terminated line each, with `LineCount` sizing the
+box. Each skill's case adds its lines with `AddSkillInfoLine(LineCount, label,
+valueFormat, ...)` (a label and a formatted value) or `AddSkillInfoText(LineCount,
+format, ...)` (a formatted label line with an empty value), reading the stat
+tables at `pSkill->Point + i - 1` (`i` 1 is the next level). The `skill-info`
+test (`tests/SkillInfoTests.cpp`) hashes every skill's text at points 0-10 in
+both layouts; any change to a tooltip's wording or values must update its
+expected hash deliberately (`--skill-info-dump <file>` writes the full text).
 
 ---
 
