@@ -236,7 +236,12 @@ int HoEtc2dPrimitive::Draw()
 	{
 		//현재 찍을 Frame을 세팅한다..
 		int mat = AnimationData.ImageDataBuffer[AnimationData.SequenceDataBuffer[AniDataIndex].DataFileIndex].GetMaterialNum();
-		if (FAILED(renderDevice.SetTexture(0, smMaterial[mat].smAnimTexture[AnimationData.SequenceDataBuffer[AniDataIndex].AnimFrame[CurrentFrame].ImageNum])))
+		if (mat < 0 || mat >= MATRIAL_MAX)
+			return FALSE;
+		int image = AnimationData.SequenceDataBuffer[AniDataIndex].AnimFrame[CurrentFrame].ImageNum;
+		if (image < 0 || image >= static_cast<int>(std::min<DWORD>(smMaterial[mat].AnimTexCounter, 32)))
+			image = 0;
+		if (FAILED(renderDevice.SetTexture(0, smMaterial[mat].smAnimTexture[image])))
 		{
 			OutputDebugString("SetTexture Error");
 			return FALSE;

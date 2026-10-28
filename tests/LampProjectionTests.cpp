@@ -140,9 +140,42 @@ void CheckAnchoredBillboard()
     MidX = oldX; MidY = oldY;
 }
 
+// Far effects, bright lamps and faces whose material failed to load: no
+// overflow, no wrapped light and no material table access out of range.
+void CheckProjectedLimits()
+{
+    auto renderer = std::make_unique<Priston::Render::ProjectedGeometry>();
+    renderer->CreateRenderBuff(0);
+    renderer->nMaterial = 0;
+    renderer->Init();
+    renderer->SetCameraPosi(0, 0, 0, 0, 0, 0);
+    const int nearDepth = renderer->GetDepthZ(0, 0, 1000 * fONE);
+    const int farDepth = renderer->GetDepthZ(0, 0, 24000 * fONE);
+    Require(nearDepth > 0 && std::abs(farDepth - 24 * nearDepth) <= 24,
+        "the depth of an effect 24000 units away overflowed");
+
+    smRENDVERTEX vertex{};
+    vertex.sLight[SMC_R] = 32000;
+    vertex.sLight[SMC_G] = -32000;
+    renderer->AddLight(&vertex, 2000, -2000, 0, 0);
+    Require(vertex.sLight[SMC_R] == 32767 && vertex.sLight[SMC_G] == -32768,
+        "vertex light wrapped instead of saturating");
+
+    smFACE2D face{};
+    face.z = 400 * fONE;
+    face.width = face.height = 24 * fONE;
+    face.TexRect.right = face.TexRect.bottom = 1;
+    face.r = face.g = face.b = face.Transparency = 255;
+    face.MatNum = -1;
+    smRENDFACE *added = renderer->AddFace2D(&face);
+    Require(added != nullptr, "the probe face was not added");
+    renderer->ClipRendFace();
+    Require((added->ClipStatus & SMCLIP_DISPLAYOUT) != 0, "a face without a material was kept for drawing");
+}
 }
 int RunLampProjectionTests()
 {
-    try { initSinCos(); CheckAnchoredBillboard(); CheckProductionGlow(); std::puts("lamp anchoring/compositing passed"); return 0; }
+    try { initSinCos(); CheckAnchoredBillboard(); CheckProductionGlow(); CheckProjectedLimits();
+        std::puts("lamp anchoring/compositing passed"); return 0; }
     catch(const std::exception& error) { std::fprintf(stderr, "%s\n", error.what()); return 1; }
 }

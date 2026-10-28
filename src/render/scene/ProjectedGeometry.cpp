@@ -1,3 +1,5 @@
+#include <cstdlib>
+#include <climits>
 #include "render/scene/ProjectedGeometry.h"
 #include "render/bridge/GameRenderDevice.h"
 #include "core/GameMath.h"
@@ -185,6 +187,18 @@ static int PerspectiveWidthBoundary(int x)
 {
 	return static_cast<int>((static_cast<std::int64_t>(x) *
 		PerspectiveWidthMultiplier()) >> FLOATNS);
+}
+
+// A light term (colour * power >> FLOATNS), clamped to the int range.
+static int ScaledLight(int color, int power)
+{
+	const std::int64_t value = (static_cast<std::int64_t>(color) * power) >> FLOATNS;
+	return static_cast<int>(std::clamp<std::int64_t>(value, INT_MIN, INT_MAX));
+}
+
+static int PerspectiveHeightBoundary(std::int64_t y, int multiplier)
+{
+	return static_cast<int>((y * multiplier) >> FLOATNS);
 }
 
 //
@@ -473,11 +487,11 @@ int ProjectedGeometry::GetDepthZ ( int x, int y, int z )
 	y -= CameraPosiY;
 	z -= CameraPosiZ;
 
-	rz = x * mCamera._13 +
-		 y * mCamera._23 +
-		 z * mCamera._33 ;
+	rz = static_cast<int>((static_cast<std::int64_t>(x) * mCamera._13 +
+		static_cast<std::int64_t>(y) * mCamera._23 +
+		static_cast<std::int64_t>(z) * mCamera._33) >> FLOATS_EM);
 
-	return (rz>>FLOATS_EM);
+	return rz;
 }
 
 // 렌더링할 카메라 위치를 입력 
@@ -1003,8 +1017,8 @@ smRENDVERTEX *ProjectedGeometry::AddStageVertex ( smSTAGE_VERTEX *sv , Priston::
 			z = sv->z;
 			y = sv->y;
 
-			rx = (((x<<3)+RendStatTime)>>1);
-			rz = (((z<<3)+RendStatTime)>>1);
+			rx = (((x*8)+RendStatTime)>>1);
+			rz = (((z*8)+RendStatTime)>>1);
 
 			rx = GetSin[ rx&ANGCLIP ];
 			rz = GetSin[ rz&ANGCLIP ];
@@ -1117,7 +1131,7 @@ smRENDVERTEX *ProjectedGeometry::AddStageVertex ( smSTAGE_VERTEX *sv , Priston::
 				if ( z<=ad ) ClipStatus |=SMCLIP_RIGHT;
 			}
 			// 45도 클립핑 , 상하
-			ad = ( abs( y ) * SMMULT_PERSPECTIVE_HEIGHT ) >>FLOATNS;
+			ad = PerspectiveHeightBoundary( std::abs( static_cast<std::int64_t>(y) ), SMMULT_PERSPECTIVE_HEIGHT );
 
 			if ( y<0 ) {
 				if ( z<=ad ) ClipStatus |=SMCLIP_BOTTOM;
@@ -1151,6 +1165,8 @@ smRENDFACE *ProjectedGeometry::AddStageFace ( smSTAGE_FACE *face )
 	if ( SumCount!=face->sum ) 
 	{
 		ClipStatus = 0;
+		if ( face->Vertex[3]>=MATRIAL_MAX )
+			return 0;
 		lpMaterial = &smRendMaterial[ face->Vertex[3] ];
 		face->sum = SumCount;
 
@@ -1324,7 +1340,7 @@ smRENDVERTEX *ProjectedGeometry::AddObjectVertex ( smVERTEX *sv, DWORD dwObjHead
 			}
 
 			// 45도 클립핑 , 상하
-			ad = ( abs( y ) * SMMULT_PERSPECTIVE_HEIGHT ) >>FLOATNS;
+			ad = PerspectiveHeightBoundary( std::abs( static_cast<std::int64_t>(y) ), SMMULT_PERSPECTIVE_HEIGHT );
 			if ( y<0 ) {
 				if ( z<=ad ) ClipStatus |=SMCLIP_BOTTOM;
 			}
@@ -1775,7 +1791,7 @@ smRENDVERTEX *ProjectedGeometry::AddRendVertex ( int x, int y, int z, short *pLi
 		}
 
 		// 45도 클립핑 , 상하
-		ad = ( abs( y ) * SMMULT_PERSPECTIVE_HEIGHT ) >>FLOATNS;
+		ad = PerspectiveHeightBoundary( std::abs( static_cast<std::int64_t>(y) ), SMMULT_PERSPECTIVE_HEIGHT );
 		if ( y<0 ) {
 			if ( z<ad ) ClipStatus |=SMCLIP_BOTTOM;
 		}
@@ -2175,10 +2191,10 @@ int ProjectedGeometry::SetDynamicObjLight( smRENDVERTEX *sv, int z )
 					drg = smRendObjLight[cnt].falloffDivisor;
 
 					power = LegacyLightPower(smRendObjLight[cnt], dist, drange, drg);
-					r = (smRendObjLight[cnt].r * power)>>FLOATNS;
-					g = (smRendObjLight[cnt].g * power)>>FLOATNS;
-					b = (smRendObjLight[cnt].b * power)>>FLOATNS;
-					a = (smRendObjLight[cnt].a * power)>>FLOATNS;
+					r = ScaledLight(smRendObjLight[cnt].r, power);
+					g = ScaledLight(smRendObjLight[cnt].g, power);
+					b = ScaledLight(smRendObjLight[cnt].b, power);
+					a = ScaledLight(smRendObjLight[cnt].a, power);
 					AddLight( sv , r, g, b, a );
 
 					if ( sv->sLight[SMC_R]>540 ) sv->sLight[SMC_R] = 540;
@@ -2226,10 +2242,10 @@ int ProjectedGeometry::SetDynamicLight( smRENDVERTEX *sv , int z )
 				if ( dist<drange ) {
 					drg = smRendLight[cnt].falloffDivisor;
 					power = LegacyLightPower(smRendLight[cnt], dist, drange, drg);
-					r = (smRendLight[cnt].r * power)>>FLOATNS;
-					g = (smRendLight[cnt].g * power)>>FLOATNS;
-					b = (smRendLight[cnt].b * power)>>FLOATNS;
-					a = (smRendLight[cnt].a * power)>>FLOATNS;
+					r = ScaledLight(smRendLight[cnt].r, power);
+					g = ScaledLight(smRendLight[cnt].g, power);
+					b = ScaledLight(smRendLight[cnt].b, power);
+					a = ScaledLight(smRendLight[cnt].a, power);
 					AddLight( sv , r, g, b, a );
 
 					if ( sv->sLight[SMC_R]>540 ) sv->sLight[SMC_R] = 540;
@@ -2317,10 +2333,14 @@ int ProjectedGeometry::ShiftLight( smRENDVERTEX *sv , int lev , int r,int g,int 
 int ProjectedGeometry::AddLight( smRENDVERTEX *sv, int r,int g,int b , int a )
 {
 
-	sv->sLight[ SMC_R ] += r;
-	sv->sLight[ SMC_G ] += g;
-	sv->sLight[ SMC_B ] += b;
-	sv->sLight[ SMC_A ] += a;
+	// Bright photometric lamps near a vertex exceed the 16-bit accumulator.
+	const auto add = [](short &light, int value) {
+		light = static_cast<short>(std::clamp(light + value, -32768, 32767));
+	};
+	add( sv->sLight[ SMC_R ] , r );
+	add( sv->sLight[ SMC_G ] , g );
+	add( sv->sLight[ SMC_B ] , b );
+	add( sv->sLight[ SMC_A ] , a );
 
 	return TRUE;
 }
@@ -2367,6 +2387,11 @@ int ProjectedGeometry::AddRendMaterialList( int MatNum )
 // 전체 렌더링 페이스를 클리핑  
 int ProjectedGeometry::ClipRendFace()
 {
+	// A face whose material could not be created (-1) names no table entry.
+	for( int face=0; face<nRendFace; ++face ) {
+		if ( faces_.At( face ).Matrial>=static_cast<DWORD>(MATRIAL_MAX) )
+			faces_.At( face ).ClipStatus |= SMCLIP_DISPLAYOUT;
+	}
 #if defined(PRISTON_ENABLE_PROJECTED_PROFILING)
     Priston::Render::Profiling::CpuDurationScope profile(
         Priston::Render::Profiling::ProjectedCpuSample(Priston::Render::Profiling::ProjectedCpuSection::ClipFaces));
@@ -2406,13 +2431,12 @@ int ProjectedGeometry::ClipRendFace()
 			{
 				for( cnt=0; cnt<nRendFace; cnt++ )
 				{
+					ClipStatus = faces_.At( cnt ).ClipStatus;
+					if ( (ClipStatus&SMCLIP_DISPLAYOUT) || !(ClipStatus&ClipValue) )
+						continue;
 					smTex = smRendMaterial[ faces_.At(cnt).Matrial ].smTexture[0];
 					if ( smTex && smTex->NameA[0] )
-					{
-						ClipStatus = faces_.At( cnt ).ClipStatus;
-						if ( !(ClipStatus&SMCLIP_DISPLAYOUT) && (ClipStatus&ClipValue) )
-							AddRendFaceClip( &faces_.At(cnt), ClipValue );
-					}
+						AddRendFaceClip( &faces_.At(cnt), ClipValue );
 				}
 			}
 			//######################################################################################
@@ -2672,8 +2696,8 @@ smRENDVERTEX * ProjectedGeometry::AddRendVertex_ClipLeft( smRENDFACE *rendface ,
 	Mult  = (int)( fMult * smCLIP_DETAIL );
 
 	// 교점의 좌표 
-	x = t1->tx + ( ( ( t2->tx - t1->tx ) * Mult ) >> smCLIP_DETAIL_SHIFT );
-	y = t1->ty + ( ( ( t2->ty - t1->ty ) * Mult ) >> smCLIP_DETAIL_SHIFT );
+	x = t1->tx + static_cast<int>( ( static_cast<std::int64_t>( t2->tx - t1->tx ) * Mult ) >> smCLIP_DETAIL_SHIFT );
+	y = t1->ty + static_cast<int>( ( static_cast<std::int64_t>( t2->ty - t1->ty ) * Mult ) >> smCLIP_DETAIL_SHIFT );
 	z = -PerspectiveWidthBoundary(x);
 
 	// 교점의 색상값 
@@ -2735,8 +2759,8 @@ smRENDVERTEX * ProjectedGeometry::AddRendVertex_ClipRight( smRENDFACE *rendface 
 	Mult  = (int)( fMult * smCLIP_DETAIL );
 
 	// 교점의 좌표 
-	x = t1->tx + ( ( ( t2->tx - t1->tx ) * Mult ) >> smCLIP_DETAIL_SHIFT );
-	y = t1->ty + ( ( ( t2->ty - t1->ty ) * Mult ) >> smCLIP_DETAIL_SHIFT );
+	x = t1->tx + static_cast<int>( ( static_cast<std::int64_t>( t2->tx - t1->tx ) * Mult ) >> smCLIP_DETAIL_SHIFT );
+	y = t1->ty + static_cast<int>( ( static_cast<std::int64_t>( t2->ty - t1->ty ) * Mult ) >> smCLIP_DETAIL_SHIFT );
 	z = PerspectiveWidthBoundary(x);
 
 	// 교점의 색상값 
@@ -2786,9 +2810,9 @@ smRENDVERTEX * ProjectedGeometry::AddRendVertex_ClipBottom( smRENDFACE *rendface
 	t2 = rendface->lpRendVertex[b];
 
 	y1 = t1->ty   ;
-	z1 = -( ( y1 * SMMULT_PERSPECTIVE_HEIGHT ) >> FLOATNS );
+	z1 = -PerspectiveHeightBoundary( y1, SMMULT_PERSPECTIVE_HEIGHT );
 	y2 = t2->ty   ;
-	z2 = -( ( y2 * SMMULT_PERSPECTIVE_HEIGHT ) >> FLOATNS );
+	z2 = -PerspectiveHeightBoundary( y2, SMMULT_PERSPECTIVE_HEIGHT );
 
 	s1 = abs( t1->tz - z1 );
 	s2 = abs( t2->tz - z2 );
@@ -2799,9 +2823,9 @@ smRENDVERTEX * ProjectedGeometry::AddRendVertex_ClipBottom( smRENDFACE *rendface
 	Mult  = (int)( fMult * smCLIP_DETAIL );
 
 	// 교점의 좌표 
-	x = t1->tx + ( ( ( t2->tx - t1->tx ) * Mult ) >> smCLIP_DETAIL_SHIFT );
-	y = t1->ty + ( ( ( t2->ty - t1->ty ) * Mult ) >> smCLIP_DETAIL_SHIFT );
-	z = ((-y) * SMMULT_PERSPECTIVE_HEIGHT ) >> FLOATNS;
+	x = t1->tx + static_cast<int>( ( static_cast<std::int64_t>( t2->tx - t1->tx ) * Mult ) >> smCLIP_DETAIL_SHIFT );
+	y = t1->ty + static_cast<int>( ( static_cast<std::int64_t>( t2->ty - t1->ty ) * Mult ) >> smCLIP_DETAIL_SHIFT );
+	z = PerspectiveHeightBoundary( -static_cast<std::int64_t>(y), SMMULT_PERSPECTIVE_HEIGHT );
 
 	// 교점의 색상값 
 	for( cnt=0;cnt<4;cnt++ ) {
@@ -2851,9 +2875,9 @@ smRENDVERTEX * ProjectedGeometry::AddRendVertex_ClipTop( smRENDFACE *rendface , 
 	t2 = rendface->lpRendVertex[b];
 
 	y1 = t1->ty   ;
-	z1 = ( ( y1 * SMMULT_PERSPECTIVE_HEIGHT ) >> FLOATNS );
+	z1 = PerspectiveHeightBoundary( y1, SMMULT_PERSPECTIVE_HEIGHT );
 	y2 = t2->ty   ;
-	z2 = ( ( y2 * SMMULT_PERSPECTIVE_HEIGHT ) >> FLOATNS );
+	z2 = PerspectiveHeightBoundary( y2, SMMULT_PERSPECTIVE_HEIGHT );
 
 	s1 = abs( t1->tz - z1 );
 	s2 = abs( t2->tz - z2 );
@@ -2864,10 +2888,9 @@ smRENDVERTEX * ProjectedGeometry::AddRendVertex_ClipTop( smRENDFACE *rendface , 
 	Mult  = (int)( fMult * smCLIP_DETAIL );
 
 	// 교점의 좌표 
-	x = t1->tx + ( ( ( t2->tx - t1->tx ) * Mult ) >> smCLIP_DETAIL_SHIFT );
-	y = t1->ty + ( ( ( t2->ty - t1->ty ) * Mult ) >> smCLIP_DETAIL_SHIFT );
-	z = y<<SMSHIFT_PERSPECTIVE_WIDTH;
-	z = ( y * SMMULT_PERSPECTIVE_HEIGHT ) >> FLOATNS;
+	x = t1->tx + static_cast<int>( ( static_cast<std::int64_t>( t2->tx - t1->tx ) * Mult ) >> smCLIP_DETAIL_SHIFT );
+	y = t1->ty + static_cast<int>( ( static_cast<std::int64_t>( t2->ty - t1->ty ) * Mult ) >> smCLIP_DETAIL_SHIFT );
+	z = PerspectiveHeightBoundary( y, SMMULT_PERSPECTIVE_HEIGHT );
 
 /*
 	x = t1->tx + (int)( ( (double)( t2->tx - t1->tx ) * fMult ) );
@@ -2923,8 +2946,8 @@ smRENDVERTEX * ProjectedGeometry::AddRendVertex_ClipNearZ( smRENDFACE *rendface 
 	Mult  = (int)( fMult * smCLIP_DETAIL );
 
 	// 교점의 좌표 
-	x = t1->tx + ( ( ( t2->tx - t1->tx ) * Mult ) >> smCLIP_DETAIL_SHIFT );
-	y = t1->ty + ( ( ( t2->ty - t1->ty ) * Mult ) >> smCLIP_DETAIL_SHIFT );
+	x = t1->tx + static_cast<int>( ( static_cast<std::int64_t>( t2->tx - t1->tx ) * Mult ) >> smCLIP_DETAIL_SHIFT );
+	y = t1->ty + static_cast<int>( ( static_cast<std::int64_t>( t2->ty - t1->ty ) * Mult ) >> smCLIP_DETAIL_SHIFT );
 	z = SMFLOAT_DIST_NEARZ;
 
 	// 교점의 색상값 
@@ -2971,8 +2994,8 @@ smRENDVERTEX * ProjectedGeometry::AddRendVertex_ClipFarZ( smRENDFACE *rendface ,
 	Mult  = (int)( fMult * smCLIP_DETAIL );
 
 	// 교점의 좌표 
-	x = t1->tx + ( ( ( t2->tx - t1->tx ) * Mult ) >> smCLIP_DETAIL_SHIFT );
-	y = t1->ty + ( ( ( t2->ty - t1->ty ) * Mult ) >> smCLIP_DETAIL_SHIFT );
+	x = t1->tx + static_cast<int>( ( static_cast<std::int64_t>( t2->tx - t1->tx ) * Mult ) >> smCLIP_DETAIL_SHIFT );
+	y = t1->ty + static_cast<int>( ( static_cast<std::int64_t>( t2->ty - t1->ty ) * Mult ) >> smCLIP_DETAIL_SHIFT );
 	z = SMFLOAT_DIST_FARZ;
 
 	// 교점의 색상값 
@@ -3021,8 +3044,8 @@ smRENDVERTEX * ProjectedGeometry::AddRendVertex_ClipTexture( smRENDFACE *rendfac
 	Mult  = (int)( fMult * smCLIP_DETAIL );
 
 	// 교점의 좌표 
-	x = t1->tx + ( ( ( t2->tx - t1->tx ) * Mult ) >> smCLIP_DETAIL_SHIFT );
-	y = t1->ty + ( ( ( t2->ty - t1->ty ) * Mult ) >> smCLIP_DETAIL_SHIFT );
+	x = t1->tx + static_cast<int>( ( static_cast<std::int64_t>( t2->tx - t1->tx ) * Mult ) >> smCLIP_DETAIL_SHIFT );
+	y = t1->ty + static_cast<int>( ( static_cast<std::int64_t>( t2->ty - t1->ty ) * Mult ) >> smCLIP_DETAIL_SHIFT );
 	z = SMFLOAT_DIST_TEXCLIP;
 
 	// 교점의 색상값 
@@ -3393,6 +3416,9 @@ int ProjectedGeometry::ConfigureProjectedMaterial( Priston::Render::EffectMateri
 			cnt = (RendStatTime>>lpMaterial->Shift_FrameSpeed)&lpMaterial->FrameMask;
 		else
 			cnt = lpMaterial->AnimationFrame;
+		// A frame the effect script names beyond its loaded images shows the first.
+		if ( cnt<0 || cnt>=static_cast<int>(std::min<DWORD>(lpMaterial->AnimTexCounter, 32)) || !lpMaterial->smAnimTexture[cnt] )
+			cnt = 0;
 
 		renderDevice.SetTexture(0, lpMaterial->smAnimTexture[cnt]);
 		MapOpacity += lpMaterial->smAnimTexture[cnt]->MapOpacity;
