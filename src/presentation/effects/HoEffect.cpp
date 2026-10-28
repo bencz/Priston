@@ -3262,6 +3262,19 @@ int HoEffectLight::Start(int x, int y, int z, int r, int g, int b, int a, int po
 
 
 
+namespace
+{
+// Adds an object to a time slot; an object the slot cannot take is deleted.
+template <class Object>
+bool AddTimeObject(HoEffectTime &slot, Object *object, int startTime)
+{
+	if(slot.AddObject(object, startTime))
+		return true;
+	delete object;
+	return false;
+}
+}
+
 HoEffectMgr::HoEffectMgr()
 {
 	memset(EffectObjectBuffer, 0, sizeof(EffectObjectBuffer));
@@ -3816,12 +3829,7 @@ int HoEffectMgr::StartSkillDest(int x, int y, int z, int destX, int destY, int d
 			//ktj : 새로넣음.
 			effectLine->Skill_n = SKILL_TORNADO2;
 
-			if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(effectLine, 0))
-			{
-				delete effectLine;
-				effectLine = NULL;
-				return FALSE;
-			}
+			if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], effectLine, 0)) return FALSE;
 			
 			
 			effectLine = new HoEffectHitLine();
@@ -3829,12 +3837,7 @@ int HoEffectMgr::StartSkillDest(int x, int y, int z, int destX, int destY, int d
 			//ktj : 새로넣음.
 			effectLine->Skill_n = SKILL_TORNADO2;
 
-			if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(effectLine, 2))
-			{
-				delete effectLine;
-				effectLine = NULL;
-				return FALSE;
-			}
+			if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], effectLine, 2)) return FALSE;
 			
 			EffectTimeObjectBuffer[timeObjectIndex].Start();
 			break;
@@ -3863,12 +3866,7 @@ int HoEffectMgr::StartSkillDest(int x, int y, int z, int destX, int destY, int d
 			//ktj : 새로넣음.
 			effectLine->Skill_n = SKILL_TORNADO3;
 
-			if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(effectLine, 0))
-			{
-				delete effectLine;
-				effectLine = NULL;
-				return FALSE;
-			}
+			if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], effectLine, 0)) return FALSE;
 			
 			
 			
@@ -3910,12 +3908,7 @@ int HoEffectMgr::StartSkillDest(int x, int y, int z, int destX, int destY, int d
 			//ktj : 새로넣음.
 			effectLine->Skill_n = SKILL_TORNADO;
 
-			if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(effectLine, 0))
-			{
-				delete effectLine;
-				effectLine = NULL;
-				return FALSE;
-			}
+			if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], effectLine, 0)) return FALSE;
 			
 			
 			effectLine = new HoEffectHitLine();
@@ -3923,12 +3916,7 @@ int HoEffectMgr::StartSkillDest(int x, int y, int z, int destX, int destY, int d
 			//ktj : 새로넣음.
 			effectLine->Skill_n = SKILL_TORNADO;
 
-			if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(effectLine, 2))
-			{
-				delete effectLine;
-				effectLine = NULL;
-				return FALSE;
-			}
+			if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], effectLine, 2)) return FALSE;
 			
 
 			EffectTimeObjectBuffer[timeObjectIndex].Start();
@@ -3958,12 +3946,7 @@ int HoEffectMgr::StartSkillDest(int x, int y, int z, int destX, int destY, int d
 			
 				tracker->Start(currentPos, destPos, skillType, NULL, level);
 				
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(tracker, 0))
-				{
-					delete tracker;
-					tracker = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], tracker, 0)) return FALSE;
 
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
@@ -4008,12 +3991,7 @@ int HoEffectMgr::StartSkillDest(int x, int y, int z, int destX, int destY, int d
 						particleSystem->Start(x, y, z, MaterialNum[1], 3);
 						tracker->Start(currentPos, destPos, startVelocity, particleSystem);
 						
-						if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(tracker, index*10))
-						{
-							delete tracker;
-							tracker = NULL;
-							return FALSE;
-						}
+						if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], tracker, index*10)) return FALSE;
 						EffectTimeObjectBuffer[timeObjectIndex].Start();
 						EffectTimeObjectBuffer[timeObjectIndex].AddObject(particleSystem, index*10);
 						EffectTimeObjectBuffer[timeObjectIndex].Start();
@@ -4081,12 +4059,7 @@ int HoEffectMgr::StartSkillDest(int x, int y, int z, int destX, int destY, int d
 						//tracker->Start(currentPos, destPos, startVelocity, particleSystem);
 						//tracker->SearchSlowDownFlag = FALSE;
 						
-						if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(tracker, index*10))
-						{
-							delete tracker;
-							tracker = NULL;
-							return FALSE;
-						}
+						if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], tracker, index*10)) return FALSE;
 
 						EffectTimeObjectBuffer[timeObjectIndex].Start();
 						EffectTimeObjectBuffer[timeObjectIndex].AddObject(particleSystem, index*10);
@@ -4120,12 +4093,7 @@ int HoEffectMgr::StartSkillDest(int x, int y, int z, int destX, int destY, int d
 				patDest->StartDest(currentPos, destPos, PatObj[6], SKILL_AVALANCHE);
 				patDest->AnimationEnd = PatAnimationEnd[6];
 
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(patDest, 0))
-				{
-					delete patDest;
-					patDest = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], patDest, 0)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 			
@@ -4232,12 +4200,7 @@ int HoEffectMgr::StartSkillDest(int x, int y, int z, int destX, int destY, int d
 				patDest->StartDest(currentPos, destPos, PatObj[9], SKILL_MECHANIC_BOMB, level);
 				patDest->AnimationEnd = PatAnimationEnd[9];
 
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(patDest, 0))
-				{
-					delete patDest;
-					patDest = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], patDest, 0)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 			break;
@@ -4265,12 +4228,7 @@ int HoEffectMgr::StartSkillDest(int x, int y, int z, int destX, int destY, int d
 				patDest->StartDest(currentPos, destPos, PatObj[6], SKILL_WIND_ARROW);
 				patDest->AnimationEnd = PatAnimationEnd[6];
 
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(patDest, 0))
-				{
-					delete patDest;
-					patDest = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], patDest, 0)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 			break;
@@ -4303,12 +4261,7 @@ int HoEffectMgr::StartSkillDest(int x, int y, int z, int destX, int destY, int d
 				physicsDest->Start(destPos, currentPos, 20);
 				primitiveBillBoard->SetPhysics(physicsDest, PRIMITIVE_DEFAULT_RECT_LINE);
 				
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(primitiveBillBoard, index*3))
-				{
-					delete primitiveBillBoard;
-					primitiveBillBoard = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], primitiveBillBoard, index*3)) return FALSE;
 				
 			}
 			
@@ -4329,12 +4282,7 @@ int HoEffectMgr::StartSkillDest(int x, int y, int z, int destX, int destY, int d
 				patDest->StartDest(currentPos, destPos, PatObj[6], SKILL_PERFECT_AIM);
 				patDest->AnimationEnd = PatAnimationEnd[6];
 				
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(patDest, 5))
-				{
-					delete patDest;
-					patDest = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], patDest, 5)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 			break;	
@@ -4360,12 +4308,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 			
 			HoPrimitiveBillboard *primitiveBillBoard = new HoPrimitiveBillboard();
 			primitiveBillBoard->StartBillRect(x, y, z, "SkillZecram1.ini", ANI_ONE);
-			if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(primitiveBillBoard, 0))
-			{
-				delete primitiveBillBoard;
-				primitiveBillBoard = NULL;
-				return FALSE;
-			}
+			if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], primitiveBillBoard, 0)) return FALSE;
 			EffectTimeObjectBuffer[timeObjectIndex].Start();
 			
 			primitiveBillBoard = new HoPrimitiveBillboard();
@@ -4397,12 +4340,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 			size.x = 25;
 			size.y = 25;
 			primitiveBillBoard->SetSize(size);
-			if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(primitiveBillBoard, 0))
-			{
-				delete primitiveBillBoard;
-				primitiveBillBoard = NULL;
-				return FALSE;
-			}
+			if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], primitiveBillBoard, 0)) return FALSE;
 
 			EffectTimeObjectBuffer[timeObjectIndex].Start();
 			break;
@@ -4437,12 +4375,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				if(primitiveBillboard != NULL)
 				{
 					primitiveBillboard->StartBillRect(x, y, z, "SkillRageofZecram1.ini", ANI_ONE);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(primitiveBillboard, index*2))
-					{
-						delete primitiveBillboard;
-						primitiveBillboard = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], primitiveBillboard, index*2)) return FALSE;
 					EffectTimeObjectBuffer[timeObjectIndex].Start();
 				}
 			}
@@ -4464,12 +4397,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 					pat->StartAni(x, y, z,0, 0, 0, PatObj[16]);
 					pat->AnimationEnd = PatAnimationEnd[16];
 
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(pat, index))
-					{
-						delete pat;
-						pat = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], pat, index)) return FALSE;
 					EffectTimeObjectBuffer[timeObjectIndex].Start();
 				}
 			}
@@ -4483,12 +4411,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 					pat->StartAni(x, y-2000, z,0, angleY, 0, PatObj[17]);
 					pat->AnimationEnd = PatAnimationEnd[17];
 
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(pat, index*5))
-					{
-						delete pat;
-						pat = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], pat, index*5)) return FALSE;
 					EffectTimeObjectBuffer[timeObjectIndex].Start();
 				}
 			}
@@ -4502,12 +4425,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 					pat->StartAni(x, y-2000, z,0, angleY+ANGLE_180, 0, PatObj[17]);
 					pat->AnimationEnd = PatAnimationEnd[17];
 
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(pat, index*5))
-					{
-						delete pat;
-						pat = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], pat, index*5)) return FALSE;
 					EffectTimeObjectBuffer[timeObjectIndex].Start();
 				}
 			}
@@ -4516,12 +4434,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 			HoPrimitiveBillboard *extPrimitive;
 			extPrimitive = new HoPrimitiveBillboard();
 			extPrimitive->StartBillRect(x, y, z,100, 100, "SkillTripleImpactHit.ini", ANI_ONE);
-			if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(extPrimitive,5))
-			{
-					delete extPrimitive;
-					extPrimitive = NULL;
-					return FALSE;
-			}
+			if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], extPrimitive, 5)) return FALSE;
 			EffectTimeObjectBuffer[timeObjectIndex].Start();
 			
 			
@@ -4558,12 +4471,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 					localPos.z = 0;
 					
 					billBoard->StartDestPath(worldPos, localPos, destPos, size, "SkillTripleImpactParticle.ini", 800);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(billBoard, index/2))
-					{
-						delete billBoard;
-						billBoard = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], billBoard, index/2)) return FALSE;
 					EffectTimeObjectBuffer[timeObjectIndex].Start();
 				}
 			}
@@ -4586,12 +4494,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 					destPos.z, MaterialNum[5], 2);
 					particleDest->SetAge(0.29f+level*(0.2f/10.f));
 					
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(particleDest, 10))
-					{
-						delete particleDest;
-						particleDest = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], particleDest, 10)) return FALSE;
 					EffectTimeObjectBuffer[timeObjectIndex].Start();
 				}
 			}
@@ -4611,12 +4514,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				pat->AnimationEnd = PatAnimationEnd[13];
 			}
 			
-			if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(pat, 0))
-			{
-				delete pat;
-				pat = NULL;
-				return FALSE;
-			}
+			if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], pat, 0)) return FALSE;
 			EffectTimeObjectBuffer[timeObjectIndex].Start();
 
 			break;
@@ -4639,12 +4537,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 			HoPrimitiveBillboard *extPrimitive;
 			extPrimitive = new HoPrimitiveBillboard();
 			extPrimitive->StartBillRect(x, y, z,120, 120, "SkillRoundImpactHit.ini", ANI_ONE);
-			if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(extPrimitive, 0))
-			{
-					delete extPrimitive;
-					extPrimitive = NULL;
-					return FALSE;
-			}
+			if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], extPrimitive, 0)) return FALSE;
 			EffectTimeObjectBuffer[timeObjectIndex].Start();
 
 			
@@ -4684,12 +4577,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 					//ktj : 바꿈.
 					//billBoard->StartDestPath(worldPos, localPos, destPos, size, "SkillRoundImpactParticle.ini", 800);
 					billBoard->StartDestPath(worldPos, localPos, destPos, size, "ParticleMeteo2.ini", 800);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(billBoard, index))
-					{
-						delete billBoard;
-						billBoard = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], billBoard, index)) return FALSE;
 					EffectTimeObjectBuffer[timeObjectIndex].Start();
 				}
 			}
@@ -4727,12 +4615,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				size.x = 9;
 				size.y = 9;
 				primitiveBillBoard->SetSize(size);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(primitiveBillBoard, 0))
-				{
-					delete primitiveBillBoard;
-					primitiveBillBoard = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], primitiveBillBoard, 0)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 			
@@ -4753,12 +4636,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 			HoPrimitiveBillboard *extPrimitive;
 			extPrimitive = new HoPrimitiveBillboard();
 			extPrimitive->StartBillRect(x, y, z,120, 120, "SkillRoundImpactHit.ini", ANI_ONE);
-			if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(extPrimitive, 0))
-			{
-					delete extPrimitive;
-					extPrimitive = NULL;
-					return FALSE;
-			}
+			if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], extPrimitive, 0)) return FALSE;
 			EffectTimeObjectBuffer[timeObjectIndex].Start();
 
 			
@@ -4796,12 +4674,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 					localPos.z = 0;
 					
 					billBoard->StartDestPath(worldPos, localPos, destPos, size, "SkillRoundImpactParticle.ini", 800);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(billBoard, index))
-					{
-						delete billBoard;
-						billBoard = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], billBoard, index)) return FALSE;
 					EffectTimeObjectBuffer[timeObjectIndex].Start();
 				}
 			}
@@ -4835,12 +4708,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				size.x = 9;
 				size.y = 9;
 				primitiveBillBoard->SetSize(size);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(primitiveBillBoard, 0))
-				{
-					delete primitiveBillBoard;
-					primitiveBillBoard = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], primitiveBillBoard, 0)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 			
@@ -4888,12 +4756,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				localPos.z = 0;
 				
 				billBoard->StartDestPath(worldPos, localPos, destPos, size, "SkillRoundImpactParticle.ini", 800);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(billBoard, index))
-				{
-					delete billBoard;
-					billBoard = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], billBoard, index)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 		}
@@ -4922,12 +4785,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 			HoPrimitiveBillboard *extPrimitive;
 			extPrimitive = new HoPrimitiveBillboard();
 			extPrimitive->StartBillRect(x, y, z,120, 120, "SkillTripleImpactHit.ini", ANI_ONE);
-			if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(extPrimitive, 0))
-			{
-					delete extPrimitive;
-					extPrimitive = NULL;
-					return FALSE;
-			}
+			if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], extPrimitive, 0)) return FALSE;
 			EffectTimeObjectBuffer[timeObjectIndex].Start();
 
 			for(int index = 0; index < 20; index++)
@@ -4963,12 +4821,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 					localPos.z = 0;
 					
 					billBoard->StartDestPath(worldPos, localPos, destPos, size, "SkillTripleImpactParticle.ini", 800);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(billBoard, index))
-					{
-						delete billBoard;
-						billBoard = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], billBoard, index)) return FALSE;
 					EffectTimeObjectBuffer[timeObjectIndex].Start();
 				}
 			}
@@ -5002,12 +4855,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				size.x = 9;
 				size.y = 9;
 				primitiveBillBoard->SetSize(size);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(primitiveBillBoard, 0))
-				{
-					delete primitiveBillBoard;
-					primitiveBillBoard = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], primitiveBillBoard, 0)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 			break;
@@ -5025,12 +4873,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 			HoPrimitiveBillboard *extPrimitive;
 			extPrimitive = new HoPrimitiveBillboard();
 			extPrimitive->StartBillRect(x, y, z,120, 120, "SkillTripleImpactHit.ini", ANI_ONE);
-			if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(extPrimitive, 0))
-			{
-					delete extPrimitive;
-					extPrimitive = NULL;
-					return FALSE;
-			}
+			if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], extPrimitive, 0)) return FALSE;
 			EffectTimeObjectBuffer[timeObjectIndex].Start();
 
 			for(int index = 0; index < 20; index++)
@@ -5066,12 +4909,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 					localPos.z = 0;
 					
 					billBoard->StartDestPath(worldPos, localPos, destPos, size, "SkillTripleImpactParticle.ini", 800);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(billBoard, index))
-					{
-						delete billBoard;
-						billBoard = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], billBoard, index)) return FALSE;
 					EffectTimeObjectBuffer[timeObjectIndex].Start();
 				}
 			}
@@ -5105,12 +4943,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				size.x = 9;
 				size.y = 9;
 				primitiveBillBoard->SetSize(size);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(primitiveBillBoard, 0))
-				{
-					delete primitiveBillBoard;
-					primitiveBillBoard = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], primitiveBillBoard, 0)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 			break;
@@ -5127,12 +4960,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 			if(light != NULL)
 			{
 				light->Start(x, y, z, 200, 150, 80, 255, 150, 2);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(light, 0))
-				{
-					delete light;
-					light = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], light, 0)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 			
@@ -5141,12 +4969,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 			if(light != NULL)
 			{
 				light->Start(x, y, z, 255, 200, 100, 255, 200, 3);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(light, 45))
-				{
-					delete light;
-					light = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], light, 45)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 			
@@ -5158,12 +4981,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 					pat->StartAni(x, y, z,angleX, angleY&ANGCLIP, angleZ, PatObj[10]);
 					pat->AnimationEnd = 9+(level/5); //PatAnimationEnd[10];
 					
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(pat, 45+index*2))
-					{
-						delete pat;
-						pat = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], pat, 45+index*2)) return FALSE;
 					EffectTimeObjectBuffer[timeObjectIndex].Start();
 				}
 			}
@@ -5306,12 +5124,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				size.x = 10;
 				size.y = 10;
 				primitiveBillBoard->SetSize(size);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(primitiveBillBoard, index))
-				{
-					delete primitiveBillBoard;
-					primitiveBillBoard = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], primitiveBillBoard, index)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 
@@ -5342,12 +5155,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				size.x = 9;
 				size.y = 9;
 				primitiveBillBoard->SetSize(size);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(primitiveBillBoard, 40))
-				{
-					delete primitiveBillBoard;
-					primitiveBillBoard = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], primitiveBillBoard, 40)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 
@@ -5384,12 +5192,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 					
 					
 					billBoard->StartDestPath(worldPos, localPos, destPos, size, "PhysicalAbsorbParticle1.ini", 600);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(billBoard, 40))
-					{
-						delete billBoard;
-						billBoard = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], billBoard, 40)) return FALSE;
 					EffectTimeObjectBuffer[timeObjectIndex].Start();
 				}
 			}
@@ -5398,12 +5201,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 			if(light != NULL)
 			{
 				light->Start(x, y, z, 200, 200, 256, 255, 100, 1);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(light, 0))
-				{
-					delete light;
-					light = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], light, 0)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 			
@@ -5412,12 +5210,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 			if(light != NULL)
 			{
 				light->Start(x, y, z, 100, 100, 200, 256, 300, 2);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(light, 45))
-				{
-					delete light;
-					light = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], light, 45)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 			
@@ -5426,12 +5219,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 			if(extPrimitive != NULL)
 			{
 				extPrimitive->StartBillRect(x, y+8000, z, "Pung1.ini", ANI_ONE);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(extPrimitive, 45))
-				{
-					delete extPrimitive;
-					extPrimitive = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], extPrimitive, 45)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 
@@ -5477,12 +5265,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				size.x = 10;
 				size.y = 10;
 				primitiveBillBoard->SetSize(size);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(primitiveBillBoard, index))
-				{
-					delete primitiveBillBoard;
-					primitiveBillBoard = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], primitiveBillBoard, index)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 
@@ -5513,12 +5296,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				size.x = 9;
 				size.y = 9;
 				primitiveBillBoard->SetSize(size);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(primitiveBillBoard, 40))
-				{
-					delete primitiveBillBoard;
-					primitiveBillBoard = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], primitiveBillBoard, 40)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 
@@ -5555,12 +5333,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 					
 					
 					billBoard->StartDestPath(worldPos, localPos, destPos, size, "PhysicalAbsorbParticle1.ini", 600);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(billBoard, 40))
-					{
-						delete billBoard;
-						billBoard = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], billBoard, 40)) return FALSE;
 					EffectTimeObjectBuffer[timeObjectIndex].Start();
 				}
 			}
@@ -5569,12 +5342,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 			if(light != NULL)
 			{
 				light->Start(x, y, z, 200, 200, 256, 255, 100, 1);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(light, 0))
-				{
-					delete light;
-					light = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], light, 0)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 			
@@ -5583,12 +5351,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 			if(light != NULL)
 			{
 				light->Start(x, y, z, 100, 100, 200, 256, 300, 2);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(light, 45))
-				{
-					delete light;
-					light = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], light, 45)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 			
@@ -5601,12 +5364,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				if(extPrimitive != NULL)
 				{
 					extPrimitive->StartBillRect(x, y+8000, z, "AutoMationLeft.ini", ANI_ONE);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(extPrimitive, 45+index*2))
-					{
-						delete extPrimitive;
-						extPrimitive = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], extPrimitive, 45+index*2)) return FALSE;
 					EffectTimeObjectBuffer[timeObjectIndex].Start();
 				}
 				
@@ -5615,12 +5373,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				if(extPrimitive != NULL)
 				{
 					extPrimitive->StartBillRect(x, y+8000, z, "AutoMationRight.ini", ANI_ONE);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(extPrimitive, 45+index*2))
-					{
-						delete extPrimitive;
-						extPrimitive = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], extPrimitive, 45+index*2)) return FALSE;
 					EffectTimeObjectBuffer[timeObjectIndex].Start();
 				}
 			}
@@ -5630,12 +5383,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 			if(extPrimitive != NULL)
 			{
 				extPrimitive->StartBillRect(x, y+8000, z, "Pung1.ini", ANI_ONE);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(extPrimitive, 45))
-				{
-					delete extPrimitive;
-					extPrimitive = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], extPrimitive, 45)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 			break;
@@ -5655,12 +5403,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 			if(extPrimitive != NULL)
 			{
 				extPrimitive->StartBillRect(x, y, z, "SkillExtremeShieldBig.ini", ANI_ONE);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(extPrimitive, 0))
-				{
-					delete extPrimitive;
-					extPrimitive = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], extPrimitive, 0)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 			
@@ -5669,12 +5412,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 			if(extPrimitive != NULL)
 			{
 				extPrimitive->StartBillRect(x, y, z, "SkillExtremeShieldBig.ini", ANI_ONE);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(extPrimitive, 2))
-				{
-					delete extPrimitive;
-					extPrimitive = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], extPrimitive, 2)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 			
@@ -5705,12 +5443,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				size.x = 9;
 				size.y = 9;
 				primitiveBillBoard->SetSize(size);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(primitiveBillBoard, 2))
-				{
-					delete primitiveBillBoard;
-					primitiveBillBoard = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], primitiveBillBoard, 2)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 			
@@ -5719,12 +5452,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 			if(extPrimitive != NULL)
 			{
 				extPrimitive->StartBillRect(x, y, z, "SkillExtremeShieldSmall.ini", ANI_ONE);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(extPrimitive, 15))
-				{
-					delete extPrimitive;
-					extPrimitive = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], extPrimitive, 15)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 			
@@ -5733,12 +5461,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 			if(extPrimitive != NULL)
 			{
 				extPrimitive->StartBillRect(x, y, z, "SkillExtremeShieldSmall.ini", ANI_ONE);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(extPrimitive, 20))
-				{
-					delete extPrimitive;
-					extPrimitive = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], extPrimitive, 20)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 			break;
@@ -5784,12 +5507,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				size.x = 10;
 				size.y = 10;
 				primitiveBillBoard->SetSize(size);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(primitiveBillBoard, index))
-				{
-					delete primitiveBillBoard;
-					primitiveBillBoard = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], primitiveBillBoard, index)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 
@@ -5820,12 +5538,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				size.x = 9;
 				size.y = 9;
 				primitiveBillBoard->SetSize(size);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(primitiveBillBoard, 40))
-				{
-					delete primitiveBillBoard;
-					primitiveBillBoard = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], primitiveBillBoard, 40)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 
@@ -5862,12 +5575,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 					
 					
 					billBoard->StartDestPath(worldPos, localPos, destPos, size, "PhysicalAbsorbParticle1.ini", 600);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(billBoard, 40))
-					{
-						delete billBoard;
-						billBoard = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], billBoard, 40)) return FALSE;
 					EffectTimeObjectBuffer[timeObjectIndex].Start();
 				}
 			}
@@ -5876,12 +5584,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 			if(light != NULL)
 			{
 				light->Start(x, y, z, 200, 200, 256, 255, 100, 1);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(light, 0))
-				{
-					delete light;
-					light = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], light, 0)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 			
@@ -5890,12 +5593,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 			if(light != NULL)
 			{
 				light->Start(x, y, z, 100, 100, 200, 256, 300, 2);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(light, 45))
-				{
-					delete light;
-					light = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], light, 45)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 			
@@ -5908,12 +5606,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				if(extPrimitive != NULL)
 				{
 					extPrimitive->StartBillRect(x, y+8000, z, "MaximizeLeft.ini", ANI_ONE);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(extPrimitive, 45+index*2))
-					{
-						delete extPrimitive;
-						extPrimitive = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], extPrimitive, 45+index*2)) return FALSE;
 					EffectTimeObjectBuffer[timeObjectIndex].Start();
 				}
 				
@@ -5922,12 +5615,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				if(extPrimitive != NULL)
 				{
 					extPrimitive->StartBillRect(x, y+8000, z, "MaximizeRight.ini", ANI_ONE);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(extPrimitive, 45+index*2))
-					{
-						delete extPrimitive;
-						extPrimitive = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], extPrimitive, 45+index*2)) return FALSE;
 					EffectTimeObjectBuffer[timeObjectIndex].Start();
 				}
 			}
@@ -5937,12 +5625,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 			if(extPrimitive != NULL)
 			{
 				extPrimitive->StartBillRect(x, y+8000, z, "Pung1.ini", ANI_ONE);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(extPrimitive, 45))
-				{
-					delete extPrimitive;
-					extPrimitive = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], extPrimitive, 45)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 			break;
@@ -5987,12 +5670,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				size.x = 10;
 				size.y = 10;
 				primitiveBillBoard->SetSize(size);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(primitiveBillBoard, index))
-				{
-					delete primitiveBillBoard;
-					primitiveBillBoard = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], primitiveBillBoard, index)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 
@@ -6023,12 +5701,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				size.x = 9;
 				size.y = 9;
 				primitiveBillBoard->SetSize(size);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(primitiveBillBoard, 40))
-				{
-					delete primitiveBillBoard;
-					primitiveBillBoard = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], primitiveBillBoard, 40)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 				
@@ -6067,12 +5740,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 					
 
 					billBoard->StartDestPath(worldPos, localPos, destPos, size, "PhysicalAbsorbParticle1.ini", 600);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(billBoard, 40))
-					{
-						delete billBoard;
-						billBoard = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], billBoard, 40)) return FALSE;
 					EffectTimeObjectBuffer[timeObjectIndex].Start();
 				}
 			}
@@ -6082,12 +5750,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 			{
 				//light->Start(x, y, z, 400, 400, 700, 255, 0, -1, 50);
 				light->Start(x, y, z, 180, 180, 250, 255, 200, 1);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(light, 0))
-				{
-					delete light;
-					light = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], light, 0)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 			
@@ -6096,12 +5759,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 			if(light != NULL)
 			{
 				light->Start(x, y, z, 200, 200, 300, 255, 200, 2);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(light, 45))
-				{
-					delete light;
-					light = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], light, 45)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 			
@@ -6112,12 +5770,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				pat->StartAni(x, y, z,angleX, angleY&ANGCLIP, angleZ, PatObj[2]);
 				pat->AnimationEnd = PatAnimationEnd[2];
 				
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(pat, 45))
-				{
-					delete pat;
-					pat = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], pat, 45)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 			pat->SetSkillCode(SKILL_PHYSICAL_ABSORB);
@@ -6127,12 +5780,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 			if(extPrimitive != NULL)
 			{
 				extPrimitive->StartBillRect(x, y+8000, z, "Pung1.ini", ANI_ONE);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(extPrimitive, 45))
-				{
-					delete extPrimitive;
-					extPrimitive = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], extPrimitive, 45)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 			break;
@@ -6223,12 +5871,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 
 					pat->AnimationEnd = PatAnimationEnd[3];
 					
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(pat, 8))
-					{
-						delete pat;
-						pat = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], pat, 8)) return FALSE;
 					
 				}
 			}
@@ -6248,12 +5891,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 						int(x+(GetCos[ang]/65536.f)*(18000+level*325)+EffectRandom()%1000-500), y, 
 						int(z+(GetSin[ang]/65536.f)*(18000+level*325)+EffectRandom()%1000-500), MaterialNum[0], 1);
 					
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(particleDest, 10))
-					{
-						delete particleDest;
-						particleDest = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], particleDest, 10)) return FALSE;
 					EffectTimeObjectBuffer[timeObjectIndex].Start();
 				}
 			}
@@ -6275,12 +5913,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				pat->StartAni(x, y, z,angleX, angleY, angleZ, PatObj[6]);
 				pat->AnimationEnd = PatAnimationEnd[6];
 				
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(pat, 0))
-				{
-					delete pat;
-					pat = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], pat, 0)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 			
@@ -6300,12 +5933,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 			if(light != NULL)
 			{
 				light->Start(x, y, z, 255, 10, 10, 255, 150, 2);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(light, 0))
-				{
-					delete light;
-					light = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], light, 0)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 			
@@ -6314,12 +5942,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 			if(light != NULL)
 			{
 				light->Start(x, y, z, 255, 10, 10, 255, 200, 3);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(light, 45))
-				{
-					delete light;
-					light = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], light, 45)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 			
@@ -6331,12 +5954,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 					pat->StartAni(x, y, z,angleX, angleY&ANGCLIP, angleZ, PatObj[10]);
 					pat->AnimationEnd = 9+(level/5); //PatAnimationEnd[10];
 					
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(pat, 45+index*2))
-					{
-						delete pat;
-						pat = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], pat, 45+index*2)) return FALSE;
 					EffectTimeObjectBuffer[timeObjectIndex].Start();
 				}
 			}
@@ -6364,12 +5982,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 			if(extPrimitive != NULL)
 			{
 				extPrimitive->StartBillRect(x, y, z, "SkillExtremeShieldBig.ini", ANI_ONE);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(extPrimitive, 0))
-				{
-					delete extPrimitive;
-					extPrimitive = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], extPrimitive, 0)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 			
@@ -6378,12 +5991,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 			if(extPrimitive != NULL)
 			{
 				extPrimitive->StartBillRect(x, y, z, "SkillExtremeShieldBig.ini", ANI_ONE);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(extPrimitive, 2))
-				{
-					delete extPrimitive;
-					extPrimitive = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], extPrimitive, 2)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 			
@@ -6414,12 +6022,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				size.x = 9;
 				size.y = 9;
 				primitiveBillBoard->SetSize(size);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(primitiveBillBoard, 2))
-				{
-					delete primitiveBillBoard;
-					primitiveBillBoard = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], primitiveBillBoard, 2)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 			
@@ -6428,12 +6031,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 			if(extPrimitive != NULL)
 			{
 				extPrimitive->StartBillRect(x, y, z, "SkillExtremeShieldSmall.ini", ANI_ONE);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(extPrimitive, 15))
-				{
-					delete extPrimitive;
-					extPrimitive = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], extPrimitive, 15)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 			
@@ -6442,12 +6040,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 			if(extPrimitive != NULL)
 			{
 				extPrimitive->StartBillRect(x, y, z, "SkillExtremeShieldSmall.ini", ANI_ONE);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(extPrimitive, 20))
-				{
-					delete extPrimitive;
-					extPrimitive = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], extPrimitive, 20)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 			break;
@@ -6467,12 +6060,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				pat->StartAni(x, y, z,angleX, angleY, angleZ, PatObj[8]);
 				pat->AnimationEnd = PatAnimationEnd[8];
 				
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(pat, 0))
-				{
-					delete pat;
-					pat = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], pat, 0)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 			break;
@@ -6581,12 +6169,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 			HoEffectPower *effectPower = new HoEffectPower();
 			effectPower->Start(x, y, z, character);
 			
-			if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(effectPower, 0))
-			{
-				delete effectPower;
-				effectPower = NULL;
-				return FALSE;
-			}
+			if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], effectPower, 0)) return FALSE;
 			EffectTimeObjectBuffer[timeObjectIndex].Start();
 			break;
 		}
@@ -6615,12 +6198,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 			HoEffectShield *effectShield = new HoEffectShield();
 			effectShield->SetSkillCode(SKILL_SHIELD1);
 			effectShield->Start(x, y+6000, z, SKILL_SHIELD1, ANGLE_45, 3000+(level*100), character);
-			if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(effectShield, 0))
-			{
-				delete effectShield;
-				effectShield = NULL;
-				return FALSE;
-			}
+			if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], effectShield, 0)) return FALSE;
 			EffectTimeObjectBuffer[timeObjectIndex].Start();
 
 			
@@ -6642,12 +6220,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 			effectShield->SetSkillCode(SKILL_SHIELD1);
 			effectShield->Start(x, y+6000, z, SKILL_SHIELD1, ANGLE_360-ANGLE_45, 2500+(level*100), character);
 			
-			if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(effectShield, 8))
-			{
-				delete effectShield;
-				effectShield = NULL;
-				return FALSE;
-			}
+			if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], effectShield, 8)) return FALSE;
 			//Effect에 character 정보가 들어가는 경우.
 			for ( int index = 0; index < CHR_IN_EFFECT_OBJECT_MAX; index++ )
 			{
@@ -6691,12 +6264,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 			HoEffectShield *effectShield = new HoEffectShield();
 			effectShield->SetSkillCode(SKILL_SHIELD1);
 			effectShield->Start(x, y+6000, z, SKILL_SHIELD1, ANGLE_45, 3000+(level*100), character);
-			if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(effectShield, 0))
-			{
-				delete effectShield;
-				effectShield = NULL;
-				return FALSE;
-			}
+			if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], effectShield, 0)) return FALSE;
 			EffectTimeObjectBuffer[timeObjectIndex].Start();
 
 			
@@ -6718,12 +6286,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 			effectShield->SetSkillCode(SKILL_SHIELD1);
 			effectShield->Start(x, y+6000, z, SKILL_SHIELD1, ANGLE_360-ANGLE_45, 2500+(level*100), character);
 			
-			if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(effectShield, 8))
-			{
-				delete effectShield;
-				effectShield = NULL;
-				return FALSE;
-			}
+			if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], effectShield, 8)) return FALSE;
 			//Effect에 character 정보가 들어가는 경우.
 			for(index = 0; index < CHR_IN_EFFECT_OBJECT_MAX; index++)
 			{
@@ -6754,23 +6317,13 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 			effectShield->SetSkillCode(SKILL_SHIELD2);
 
 			effectShield->Start(x, y+6000, z, SKILL_SHIELD2, ANGLE_45, 3000+(level*100), character);
-			if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(effectShield, 0))
-			{
-				delete effectShield;
-				effectShield = NULL;
-				return FALSE;
-			}
+			if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], effectShield, 0)) return FALSE;
 
 			effectShield = new HoEffectShield();
 			effectShield->SetSkillCode(SKILL_SHIELD2);
 			effectShield->Start(x, y+6000, z, SKILL_SHIELD2, ANGLE_360-ANGLE_45, 2500+(level*100), character);
 			
-			if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(effectShield, 8))
-			{
-				delete effectShield;
-				effectShield = NULL;
-				return FALSE;
-			}
+			if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], effectShield, 8)) return FALSE;
 			EffectTimeObjectBuffer[timeObjectIndex].Start();
 			break;
 		}
@@ -6788,12 +6341,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				patFalcon->StartGoldenFalconAni(x, y, z,angleX, angleY, angleZ, PatObj[26], character , level);
 				patFalcon->AnimationEnd = PatAnimationEnd[15];
 				
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(patFalcon, 0))
-				{
-					delete patFalcon;
-					patFalcon = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], patFalcon, 0)) return FALSE;
 
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
@@ -6813,12 +6361,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				patFalcon->StartAni(x, y, z,angleX, angleY, angleZ, PatObj[15], character , level );
 				patFalcon->AnimationEnd = PatAnimationEnd[15];
 				
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(patFalcon, 0))
-				{
-					delete patFalcon;
-					patFalcon = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], patFalcon, 0)) return FALSE;
 
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
@@ -6856,12 +6399,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				patHawk->StartAni(x, y, z,angleX, angleY, angleZ, PatObj[5],character, Scout_Hawk_UseTime[level-1]);
 				patHawk->AnimationEnd = PatAnimationEnd[5];
 				
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(patHawk, 5))
-				{
-					delete patHawk;
-					patHawk = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], patHawk, 5)) return FALSE;
 				
 				//Effect에 character 정보가 들어가는 경우.
 				for(int index = 0; index < CHR_IN_EFFECT_OBJECT_MAX; index++)
@@ -6897,12 +6435,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, HoEffectObject *pare
 			HoPrimitiveBillboard *primitiveBillBoard = new HoPrimitiveBillboard();
 			primitiveBillBoard->StartBillRect(x, y, z, "SkillSpark2.ini", ANI_ONE);
 			primitiveBillBoard->SetParentObject(parent);
-			if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(primitiveBillBoard, 0))
-			{
-				delete primitiveBillBoard;
-				primitiveBillBoard = NULL;
-				return FALSE;
-			}
+			if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], primitiveBillBoard, 0)) return FALSE;
 			EffectTimeObjectBuffer[timeObjectIndex].Start();
 			
 			for(int index = 0; index < 3; index++)
@@ -6939,12 +6472,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, HoEffectObject *pare
 					
 					billBoard->StartDestPath(worldPos, localPos, destPos, size, "SkillSpark1.ini", 300);
 					billBoard->SetParentObject(parent);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(billBoard, 0))
-					{
-						delete billBoard;
-						billBoard = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], billBoard, 0)) return FALSE;
 					EffectTimeObjectBuffer[timeObjectIndex].Start();
 				}
 			}
@@ -6988,12 +6516,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, HoEffectObject *pare
 					if(parent != NULL)
 					billBoard->SetParentObject(parent);
 
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(billBoard, index))
-					{
-						delete billBoard;
-						billBoard = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], billBoard, index)) return FALSE;
 					EffectTimeObjectBuffer[timeObjectIndex].Start();
 				}
 			}
@@ -7032,12 +6555,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 
 			HoPrimitiveBillboard *primitiveBillBoard = new HoPrimitiveBillboard();
 			primitiveBillBoard->StartBillRect(x, y, z, "SkillSpark2.ini", ANI_ONE);
-			if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(primitiveBillBoard, 0))
-			{
-				delete primitiveBillBoard;
-				primitiveBillBoard = NULL;
-				return FALSE;
-			}
+			if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], primitiveBillBoard, 0)) return FALSE;
 			EffectTimeObjectBuffer[timeObjectIndex].Start();
 			
 			for(int index = 0; index < 3; index++)
@@ -7073,12 +6591,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 					localPos.z = EffectRandom()%1000-500;
 					
 					billBoard->StartDestPath(worldPos, localPos, destPos, size, "SkillSpark1.ini", 300);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(billBoard, 0))
-					{
-						delete billBoard;
-						billBoard = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], billBoard, 0)) return FALSE;
 					EffectTimeObjectBuffer[timeObjectIndex].Start();
 				}
 			}
@@ -7123,12 +6636,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 				size.x = 7;
 				size.y = 7;
 				primitiveBillBoard->SetSize(size);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(primitiveBillBoard, index*2))
-				{
-					delete primitiveBillBoard;
-					primitiveBillBoard = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], primitiveBillBoard, index*2)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 			
@@ -7136,12 +6644,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 			if(light != NULL)
 			{
 				light->Start(x, y, z, 250, 250, 250, 255, 100, 1);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(light, 10))
-				{
-					delete light;
-					light = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], light, 10)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 			
@@ -7175,12 +6678,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 					localPos.z = int((GetSin[ang]/65536.f)*1600.f);
 					
 					billBoard->StartDestPath(worldPos, localPos, destPos, size, "Return1.ini", 600,PRIMITIVE_PATH_RECT_STRETCH_LINE);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(billBoard, index*2+10))
-					{
-						delete billBoard;
-						billBoard = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], billBoard, index*2+10)) return FALSE;
 					EffectTimeObjectBuffer[timeObjectIndex].Start();
 				}
 			}
@@ -7279,12 +6777,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 				size.x = 10;
 				size.y = 10;
 				primitiveBillBoard->SetSize(size);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(primitiveBillBoard, index))
-				{
-					delete primitiveBillBoard;
-					primitiveBillBoard = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], primitiveBillBoard, index)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 
@@ -7300,12 +6793,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 			
 			HoPrimitiveBillboard *primitiveBillBoard = new HoPrimitiveBillboard();
 			primitiveBillBoard->StartBillRect(x, y, z, "SkillArrowOfRage1.ini", ANI_ONE);
-			if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(primitiveBillBoard, 0))
-			{
-				delete primitiveBillBoard;
-				primitiveBillBoard = NULL;
-				return FALSE;
-			}
+			if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], primitiveBillBoard, 0)) return FALSE;
 			EffectTimeObjectBuffer[timeObjectIndex].Start();
 
 			break;
@@ -7322,12 +6810,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 			{
 				HoPrimitiveBillboard *primitiveBillBoard = new HoPrimitiveBillboard();
 				primitiveBillBoard->StartBillRect(x, y, z, "SkillSpark3.ini", ANI_ONE);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(primitiveBillBoard, index*4))
-				{
-					delete primitiveBillBoard;
-					primitiveBillBoard = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], primitiveBillBoard, index*4)) return FALSE;
 			}
 			EffectTimeObjectBuffer[timeObjectIndex].Start();
 			
@@ -7360,12 +6843,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 				size.x = 9;
 				size.y = 9;
 				primitiveBillBoard->SetSize(size);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(primitiveBillBoard, 0))
-				{
-					delete primitiveBillBoard;
-					primitiveBillBoard = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], primitiveBillBoard, 0)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 			*/
@@ -7403,12 +6881,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 					localPos.z = 0;
 					
 					billBoard->StartDestPath(worldPos, localPos, destPos, size, "SkillRoundImpactParticle.ini", 800);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(billBoard, index))
-					{
-						delete billBoard;
-						billBoard = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], billBoard, index)) return FALSE;
 					EffectTimeObjectBuffer[timeObjectIndex].Start();
 				}
 			}
@@ -7448,12 +6921,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 					localPos.z = 0;//EffectRandom()%5000-2500;
 					
 					billBoard->StartDestPath(worldPos, localPos, destPos, size, "SkillSpark1.ini", 500+EffectRandom()%400);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(billBoard, index/2))
-					{
-						delete billBoard;
-						billBoard = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], billBoard, index/2)) return FALSE;
 					EffectTimeObjectBuffer[timeObjectIndex].Start();
 				}
 			}
@@ -7473,12 +6941,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 			{
 				HoPrimitiveBillboard *primitiveBillBoard = new HoPrimitiveBillboard();
 				primitiveBillBoard->StartBillRect(x, y, z, "SkillPhysicalAbsorb1.ini", ANI_ONE);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(primitiveBillBoard, index*2))
-				{
-					delete primitiveBillBoard;
-					primitiveBillBoard = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], primitiveBillBoard, index*2)) return FALSE;
 
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
@@ -7537,12 +7000,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 				size.x = 16;
 				size.y = 16;
 				primitiveBillBoard->SetSize(size);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(primitiveBillBoard, index*4))
-				{
-					delete primitiveBillBoard;
-					primitiveBillBoard = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], primitiveBillBoard, index*4)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 		
@@ -7576,12 +7034,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 					localPos.z = int((GetSin[ang]/65536.f)*15000.f);
 					
 					billBoard->StartDestPath(worldPos, localPos, destPos, size, "Return1.ini", 800,PRIMITIVE_PATH_RECT_STRETCH_LINE);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(billBoard, index*4))
-					{
-						delete billBoard;
-						billBoard = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], billBoard, index*4)) return FALSE;
 					EffectTimeObjectBuffer[timeObjectIndex].Start();
 				}
 			}
@@ -7617,12 +7070,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 					localPos.z = int((GetSin[ang]/65536.f)*13000.f);
 					
 					billBoard->StartDestPath(worldPos, localPos, destPos, size, "Return1.ini", 800,PRIMITIVE_PATH_RECT_LINE);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(billBoard, index*4))
-					{
-						delete billBoard;
-						billBoard = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], billBoard, index*4)) return FALSE;
 					EffectTimeObjectBuffer[timeObjectIndex].Start();
 				}
 			}
@@ -7670,12 +7118,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 				size.x = 10;
 				size.y = 10;
 				primitiveBillBoard->SetSize(size);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(primitiveBillBoard, index*2))
-				{
-					delete primitiveBillBoard;
-					primitiveBillBoard = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], primitiveBillBoard, index*2)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 			
@@ -7711,12 +7154,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 				size.x = 16;
 				size.y = 16;
 				primitiveBillBoard->SetSize(size);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(primitiveBillBoard, index*4+60))
-				{
-					delete primitiveBillBoard;
-					primitiveBillBoard = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], primitiveBillBoard, index*4+60)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 			
@@ -7724,12 +7162,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 			if(light != NULL)
 			{
 				light->Start(x, y+5000, z, 250, 250, 250, 255, 200, 1);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(light, 100))
-				{
-					delete light;
-					light = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], light, 100)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 			
@@ -7737,12 +7170,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 			if(light != NULL)
 			{
 				light->Start(x, y+5000, z, 250, 250, 250, 255, 170, 1);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(light, 160))
-				{
-					delete light;
-					light = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], light, 160)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 			for ( int index = 0; index < 25; index++ )
@@ -7849,12 +7277,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 			HoPrimitiveBillboard *extPrimitive;
 			extPrimitive = new HoPrimitiveBillboard();
 			extPrimitive->StartBillRect(x, y, z, "NormalHit1.ini", ANI_ONE);
-			if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(extPrimitive, 0))
-			{
-					delete extPrimitive;
-					extPrimitive = NULL;
-					return FALSE;
-			}
+			if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], extPrimitive, 0)) return FALSE;
 			EffectTimeObjectBuffer[timeObjectIndex].Start();
 
 			break;
@@ -7871,12 +7294,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 			HoPrimitiveBillboard *extPrimitive;
 			extPrimitive = new HoPrimitiveBillboard();
 			extPrimitive->StartBillRect(x, y, z, "NormalHit2.ini", ANI_ONE);
-			if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(extPrimitive, 0))
-			{
-					delete extPrimitive;
-					extPrimitive = NULL;
-					return FALSE;
-			}
+			if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], extPrimitive, 0)) return FALSE;
 			EffectTimeObjectBuffer[timeObjectIndex].Start();
 
 			break;
@@ -7904,23 +7322,13 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 			HoPrimitiveBillboard *extPrimitive;
 			extPrimitive = new HoPrimitiveBillboard();
 			extPrimitive->StartBillRect(x, y, z,120, 120, "Light1.ini", ANI_ONE);
-			if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(extPrimitive, 0))
-			{
-					delete extPrimitive;
-					extPrimitive = NULL;
-					return FALSE;
-			}
+			if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], extPrimitive, 0)) return FALSE;
 			EffectTimeObjectBuffer[timeObjectIndex].Start();
 			
 			
 			extPrimitive = new HoPrimitiveBillboard();
 			extPrimitive->StartBillRect(x, y, z, "CriticalHit1.ini", ANI_ONE);
-			if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(extPrimitive, 0))
-			{
-					delete extPrimitive;
-					extPrimitive = NULL;
-					return FALSE;
-			}
+			if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], extPrimitive, 0)) return FALSE;
 			EffectTimeObjectBuffer[timeObjectIndex].Start();
 			
 
@@ -7942,12 +7350,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 			{
 				extPrimitive = new HoPrimitiveBillboard();
 				extPrimitive->StartBillRect(x, y, z, "CriticalHit21.ini", ANI_ONE);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(extPrimitive, index*4))
-				{
-						delete extPrimitive;
-						extPrimitive = NULL;
-						return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], extPrimitive, index*4)) return FALSE;
 			}
 			EffectTimeObjectBuffer[timeObjectIndex].Start();
 			break;
@@ -7995,12 +7398,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 					size.x = 8;
 					size.y = 70;
 					primitiveBillBoard->SetSize(size);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(primitiveBillBoard, index/4))
-					{
-						delete primitiveBillBoard;
-						primitiveBillBoard = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], primitiveBillBoard, index/4)) return FALSE;
 					EffectTimeObjectBuffer[timeObjectIndex].Start();
 				}
 			}
@@ -8053,24 +7451,14 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 			HoPrimitiveBillboard *extPrimitive = new HoPrimitiveBillboard();
 			extPrimitive->StartBillRect(x, y, z, "MechanicBomb1.ini", ANI_ONE);
 			
-			if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(extPrimitive, 0))
-			{
-					delete extPrimitive;
-					extPrimitive = NULL;
-					return FALSE;
-			}
+			if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], extPrimitive, 0)) return FALSE;
 			EffectTimeObjectBuffer[timeObjectIndex].Start();
 
 			
 			extPrimitive = new HoPrimitiveBillboard();
 			extPrimitive->StartBillRect(x, y, z, "MechanicBomb2.ini", ANI_ONE);
 			
-			if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(extPrimitive, 0))
-			{
-					delete extPrimitive;
-					extPrimitive = NULL;
-					return FALSE;
-			}
+			if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], extPrimitive, 0)) return FALSE;
 			EffectTimeObjectBuffer[timeObjectIndex].Start();
 			break;
 		}
@@ -8117,12 +7505,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 					size.x = 10;
 					size.y = 70;
 					primitiveBillBoard->SetSize(size);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(primitiveBillBoard, index/4))
-					{
-						delete primitiveBillBoard;
-						primitiveBillBoard = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], primitiveBillBoard, index/4)) return FALSE;
 					EffectTimeObjectBuffer[timeObjectIndex].Start();
 				}
 			}
@@ -8245,12 +7628,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 					//particle->SetSize(8,22);
 					//particle->SetGravity(-EffectRandom()%4-3);
 					//particle->SetLive(EffectRandom()%100);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(particle, 0))
-					{
-						delete particle;
-						particle = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], particle, 0)) return FALSE;
 					EffectTimeObjectBuffer[timeObjectIndex].Start();
 				}
 			}
@@ -8259,12 +7637,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 			{
 				HoPrimitiveBillboard *extPrimitive = new HoPrimitiveBillboard();
 				extPrimitive->StartBillRect(x+EffectRandom()%50, y+EffectRandom()%50, z+EffectRandom()%50, "LevelUp.ini", ANI_ONE);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(extPrimitive, index*5+25))
-				{
-					delete extPrimitive;
-					extPrimitive = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], extPrimitive, index*5+25)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 			
@@ -8280,12 +7653,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 					primitiveMove->MoveState = 1;
 					primitiveMove->TranslateMoveX = -230;
 					
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(primitiveMove, index*5))
-					{
-						delete primitiveMove;
-						primitiveMove = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], primitiveMove, index*5)) return FALSE;
 					EffectTimeObjectBuffer[timeObjectIndex].Start();
 				}
 				
@@ -8301,12 +7669,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 					primitiveMove->Start(x, y, z, 40, 10, "LevelUp1Right.ini", ANI_ONE);
 					primitiveMove->MoveState = 3;
 					primitiveMove->TranslateMoveX = 230;
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(primitiveMove, index*5))
-					{
-						delete primitiveMove;
-						primitiveMove = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], primitiveMove, index*5)) return FALSE;
 					EffectTimeObjectBuffer[timeObjectIndex].Start();
 				}
 			}
@@ -8326,12 +7689,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 				if(extPrimitive != NULL)
 				{
 					extPrimitive->StartBillRect(x, y, z, "ScoutHawkLight.ini", ANI_ONE);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(extPrimitive, index))
-					{
-						delete extPrimitive;
-						extPrimitive = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], extPrimitive, index)) return FALSE;
 					EffectTimeObjectBuffer[timeObjectIndex].Start();
 				}
 			}
@@ -8342,12 +7700,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 				if(extPrimitive != NULL)
 				{
 					extPrimitive->StartBillRect(x, y, z, "ScoutHawkGate.ini", ANI_ONE);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(extPrimitive, 5+index))
-					{
-						delete extPrimitive;
-						extPrimitive = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], extPrimitive, 5+index)) return FALSE;
 					EffectTimeObjectBuffer[timeObjectIndex].Start();
 				}
 			}
@@ -8411,12 +7764,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 			size.x = 8;
 			size.y = 8;
 			primitiveBillBoard->SetSize(size);
-			if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(primitiveBillBoard, 0))
-			{
-				delete primitiveBillBoard;
-				primitiveBillBoard = NULL;
-				return FALSE;
-			}
+			if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], primitiveBillBoard, 0)) return FALSE;
 			EffectTimeObjectBuffer[timeObjectIndex].Start();
 
 			break;
@@ -8600,12 +7948,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 					size.x = 20;
 					size.y = 80;
 					primitiveBillBoard->SetSize(size);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(primitiveBillBoard, index*3))
-					{
-						delete primitiveBillBoard;
-						primitiveBillBoard = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], primitiveBillBoard, index*3)) return FALSE;
 					EffectTimeObjectBuffer[timeObjectIndex].Start();
 				}
 			}
@@ -8661,12 +8004,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 					size.x = 8;
 					size.y = 50;
 					primitiveBillBoard->SetSize(size);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(primitiveBillBoard, index/4))
-					{
-						delete primitiveBillBoard;
-						primitiveBillBoard = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], primitiveBillBoard, index/4)) return FALSE;
 					EffectTimeObjectBuffer[timeObjectIndex].Start();
 				}
 			}
@@ -8719,24 +8057,14 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 			HoPrimitiveBillboard *extPrimitive = new HoPrimitiveBillboard();
 			extPrimitive->StartBillRect(x, y, z, "ParticleMeteo1_blue.ini", ANI_ONE);
 			
-			if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(extPrimitive, 0))
-			{
-					delete extPrimitive;
-					extPrimitive = NULL;
-					return FALSE;
-			}
+			if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], extPrimitive, 0)) return FALSE;
 			EffectTimeObjectBuffer[timeObjectIndex].Start();
 
 			
 			extPrimitive = new HoPrimitiveBillboard();
 			extPrimitive->StartBillRect(x, y, z, "ParticleMeteo1_blue.ini", ANI_ONE);
 			
-			if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(extPrimitive, 0))
-			{
-					delete extPrimitive;
-					extPrimitive = NULL;
-					return FALSE;
-			}
+			if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], extPrimitive, 0)) return FALSE;
 			EffectTimeObjectBuffer[timeObjectIndex].Start();
 			break;
 		}
@@ -8782,12 +8110,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 					size.x = 8;
 					size.y = 90;
 					primitiveBillBoard->SetSize(size);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(primitiveBillBoard, index/4))
-					{
-						delete primitiveBillBoard;
-						primitiveBillBoard = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], primitiveBillBoard, index/4)) return FALSE;
 					EffectTimeObjectBuffer[timeObjectIndex].Start();
 				}
 			}
@@ -8840,24 +8163,14 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 			HoPrimitiveBillboard *extPrimitive = new HoPrimitiveBillboard();
 			extPrimitive->StartBillRect(x, y, z, "ParticleMeteo1_blue.ini", ANI_ONE);
 			
-			if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(extPrimitive, 0))
-			{
-					delete extPrimitive;
-					extPrimitive = NULL;
-					return FALSE;
-			}
+			if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], extPrimitive, 0)) return FALSE;
 			EffectTimeObjectBuffer[timeObjectIndex].Start();
 
 			
 			extPrimitive = new HoPrimitiveBillboard();
 			extPrimitive->StartBillRect(x, y, z, "ParticleMeteo1_blue.ini", ANI_ONE);
 			
-			if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(extPrimitive, 0))
-			{
-					delete extPrimitive;
-					extPrimitive = NULL;
-					return FALSE;
-			}
+			if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], extPrimitive, 0)) return FALSE;
 			EffectTimeObjectBuffer[timeObjectIndex].Start();
 			break;
 		}
@@ -8933,12 +8246,7 @@ int	HoEffectMgr::Start(int x, int y, int z, int effectType, smCHAR *character)
 				if(effectStun != NULL)
 				{
 					effectStun->Start(x, y, z, character);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(effectStun, index*80))
-					{
-						delete effectStun;
-						effectStun = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], effectStun, index*80)) return FALSE;
 				}
 			}
 			EffectTimeObjectBuffer[timeObjectIndex].Start();
@@ -9182,12 +8490,7 @@ int HoEffectMgr::StartMonsterDest(POINT3D current, POINT3D dest, int effectType)
 					tracker->Start(currentPos, destPos, effectType, particleSystem);
 					
 					
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(tracker, 0))
-					{
-						delete tracker;
-						tracker = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], tracker, 0)) return FALSE;
 					
 					EffectTimeObjectBuffer[timeObjectIndex].AddObject(particleSystem, 0);
 					EffectTimeObjectBuffer[timeObjectIndex].Start();
@@ -9227,12 +8530,7 @@ int HoEffectMgr::StartMonsterDest(POINT3D current, POINT3D dest, int effectType)
 					tracker->Start(currentPos, destPos, effectType, particleSystem);
 					
 					
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(tracker, 0))
-					{
-						delete tracker;
-						tracker = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], tracker, 0)) return FALSE;
 					
 					EffectTimeObjectBuffer[timeObjectIndex].AddObject(particleSystem, 0);
 					EffectTimeObjectBuffer[timeObjectIndex].Start();
@@ -9271,12 +8569,7 @@ int HoEffectMgr::StartMonsterDest(POINT3D current, POINT3D dest, int effectType)
 					tracker->Start(currentPos, destPos, effectType, particleSystem);
 					
 					
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(tracker, 0))
-					{
-						delete tracker;
-						tracker = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], tracker, 0)) return FALSE;
 					
 					EffectTimeObjectBuffer[timeObjectIndex].AddObject(particleSystem, 0);
 					EffectTimeObjectBuffer[timeObjectIndex].Start();
@@ -9318,12 +8611,7 @@ int HoEffectMgr::StartMonsterDest(POINT3D current, POINT3D dest, int effectType)
 					//tracker->Start(currentPos, destPos, effectType, particleSystem);
 					tracker->Start(currentPos, destPos, MONSTER_IMP_SHOT2, particleSystem);
 
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(tracker, 0))
-					{
-						delete tracker;
-						tracker = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], tracker, 0)) return FALSE;
 					
 					EffectTimeObjectBuffer[timeObjectIndex].AddObject(particleSystem, 0);
 					EffectTimeObjectBuffer[timeObjectIndex].Start();
@@ -9384,12 +8672,7 @@ int HoEffectMgr::StartMonsterDest(POINT3D current, POINT3D dest, int effectType)
 					tracker->Start(currentPos, destPos, MONSTER_IMP_SHOT3, particleSystem);
 					
 
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(tracker, 0))
-					{
-						delete tracker;
-						tracker = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], tracker, 0)) return FALSE;
 					
 					EffectTimeObjectBuffer[timeObjectIndex].AddObject(particleSystem, 0);
 					
@@ -9432,12 +8715,7 @@ int HoEffectMgr::StartMonsterDest(POINT3D current, POINT3D dest, int effectType)
 					tracker->Start(currentPos, destPos, effectType, particleSystem);
 					
 					//tracker->Start(currentPos, destPos, SKILL_MONSTER_FIRE1, effectPower);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(tracker, 0))
-					{
-						delete tracker;
-						tracker = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], tracker, 0)) return FALSE;
 					//EffectTimeObjectBuffer[timeObjectIndex].Start();
 					EffectTimeObjectBuffer[timeObjectIndex].AddObject(particleSystem, 0);
 					EffectTimeObjectBuffer[timeObjectIndex].Start();
@@ -9477,12 +8755,7 @@ int HoEffectMgr::StartMonsterDest(POINT3D current, POINT3D dest, int effectType)
 					//tracker->Start(currentPos, destPos, effectType, particleSystem);
 					tracker->Start(currentPos, destPos, EFFECT_FIRE_CRACKER, particleSystem);
 
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(tracker, 0))
-					{
-						delete tracker;
-						tracker = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], tracker, 0)) return FALSE;
 					
 					EffectTimeObjectBuffer[timeObjectIndex].AddObject(particleSystem, 0);
 					EffectTimeObjectBuffer[timeObjectIndex].Start();
@@ -9522,12 +8795,7 @@ int HoEffectMgr::StartMonsterDest(POINT3D current, POINT3D dest, int effectType)
 					tracker->Start(currentPos, destPos, effectType, particleSystem);
 					
 					//tracker->Start(currentPos, destPos, SKILL_MONSTER_FIRE1, effectPower);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(tracker, 0))
-					{
-						delete tracker;
-						tracker = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], tracker, 0)) return FALSE;
 					//EffectTimeObjectBuffer[timeObjectIndex].Start();
 					EffectTimeObjectBuffer[timeObjectIndex].AddObject(particleSystem, 0);
 					EffectTimeObjectBuffer[timeObjectIndex].Start();
@@ -9565,12 +8833,7 @@ int HoEffectMgr::StartMonsterDest(POINT3D current, POINT3D dest, int effectType)
 					tracker->Start(currentPos, destPos, effectType, particleSystem);
 					
 					//tracker->Start(currentPos, destPos, SKILL_MONSTER_FIRE1, effectPower);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(tracker, 0))
-					{
-						delete tracker;
-						tracker = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], tracker, 0)) return FALSE;
 					//EffectTimeObjectBuffer[timeObjectIndex].Start();
 					EffectTimeObjectBuffer[timeObjectIndex].AddObject(particleSystem, 0);
 					EffectTimeObjectBuffer[timeObjectIndex].Start();
@@ -9604,12 +8867,7 @@ int HoEffectMgr::StartMonsterDest(POINT3D current, POINT3D dest, int effectType)
 				patDest->StartDest(currentPos, destPos, PatObj[11], MONSTER_WEB_SHOT1, 0);
 				patDest->AnimationEnd = PatAnimationEnd[11];
 
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(patDest, 0))
-				{
-					delete patDest;
-					patDest = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], patDest, 0)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 
@@ -9666,12 +8924,7 @@ int HoEffectMgr::StartMonsterDest(POINT3D current, POINT3D dest, int effectType)
 				{
 					primitiveBillBoard->StartBillRect(current.x, current.y, current.z, "MonsterWeb1.ini", ANI_LOOP);
 					tracker->Start(current, dest, effectType, primitiveBillBoard);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(tracker, 0))
-					{
-						delete tracker;
-						tracker = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], tracker, 0)) return FALSE;
 					
 					EffectTimeObjectBuffer[timeObjectIndex].AddObject(primitiveBillBoard, 0);
 					EffectTimeObjectBuffer[timeObjectIndex].Start();
@@ -9701,12 +8954,7 @@ int HoEffectMgr::StartMonster(POINT3D pos, POINT3D angle, int effectType)
 			if(light != NULL)
 			{
 				light->Start(pos.x, pos.y, pos.z, -150, -150, -255, 255, 300, 2);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(light, 0))
-				{
-					delete light;
-					light = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], light, 0)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 
@@ -9717,12 +8965,7 @@ int HoEffectMgr::StartMonster(POINT3D pos, POINT3D angle, int effectType)
 				 pat->StartAni( pos.x, pos.y, pos.z,0,0,0, PatObj[22]);
 				pat->AnimationEnd = PatAnimationEnd[22];
 				pat->SetBlendStep(255);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(pat, 10))
-				{
-					delete pat;
-					pat = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], pat, 10)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 			break;
@@ -9740,12 +8983,7 @@ int HoEffectMgr::StartMonster(POINT3D pos, POINT3D angle, int effectType)
 			if(light != NULL)
 			{
 				light->Start(pos.x, pos.y, pos.z, -150, -150, -255, 255, 300, 2);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(light, 0))
-				{
-					delete light;
-					light = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], light, 0)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 
@@ -9756,12 +8994,7 @@ int HoEffectMgr::StartMonster(POINT3D pos, POINT3D angle, int effectType)
 				 pat->StartAni( pos.x, pos.y, pos.z,0,0,0, PatObj[22]);
 				pat->AnimationEnd = PatAnimationEnd[22];
 				pat->SetBlendStep(255);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(pat, 10))
-				{
-					delete pat;
-					pat = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], pat, 10)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 			break;
@@ -9789,12 +9022,7 @@ int HoEffectMgr::StartMonster(POINT3D pos, POINT3D angle, int effectType)
 			if(light != NULL)
 			{
 				light->Start(pos.x-term*fONE, pos.y, pos.z, 255,100,100,255,190,2);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(light, 0))
-				{
-					delete light;
-					light = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], light, 0)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 		
@@ -9803,12 +9031,7 @@ int HoEffectMgr::StartMonster(POINT3D pos, POINT3D angle, int effectType)
 				pat->StartAni( pos.x, pos.y, pos.z-10*fONE,0,0,0, PatObj[22], "stygianlord1");
 				pat->AnimationEnd = PatAnimationEnd[19];
 
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(pat, 0))
-				{
-					delete pat;
-					pat = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], pat, 0)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 
@@ -9818,12 +9041,7 @@ int HoEffectMgr::StartMonster(POINT3D pos, POINT3D angle, int effectType)
 				pat->StartAni( pos.x, pos.y, pos.z+10*fONE,0,0,0, PatObj[23]);
 				pat->AnimationEnd = PatAnimationEnd[19];
 
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(pat, 0))
-				{
-					delete pat;
-					pat = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], pat, 0)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 
@@ -9833,12 +9051,7 @@ int HoEffectMgr::StartMonster(POINT3D pos, POINT3D angle, int effectType)
 				pat->StartAni( pos.x-10*fONE, pos.y, pos.z,0,0,0, PatObj[24]);
 				pat->AnimationEnd = PatAnimationEnd[19];
 
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(pat, 0))
-				{
-					delete pat;
-					pat = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], pat, 0)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 			
@@ -9850,12 +9063,7 @@ int HoEffectMgr::StartMonster(POINT3D pos, POINT3D angle, int effectType)
 				pat->StartAni( pos.x+10*fONE, pos.y, pos.z,0,0,0, PatObj[25]);
 				pat->AnimationEnd = PatAnimationEnd[19];
 
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(pat, 15))
-				{
-					delete pat;
-					pat = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], pat, 15)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 			*/
@@ -9874,12 +9082,7 @@ int HoEffectMgr::StartMonster(POINT3D pos, POINT3D angle, int effectType)
 			if(light != NULL)
 			{
 				light->Start(pos.x, pos.y, pos.z, 255, 80, 0, 255, 200, 2);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(light, 0))
-				{
-					delete light;
-					light = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], light, 0)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 
@@ -9887,12 +9090,7 @@ int HoEffectMgr::StartMonster(POINT3D pos, POINT3D angle, int effectType)
 			if(light != NULL)
 			{
 				light->Start(pos.x, pos.y, pos.z, 255, 80, 0, 255, 450, 2);
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(light, 25))
-				{
-					delete light;
-					light = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], light, 25)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 			
@@ -9902,12 +9100,7 @@ int HoEffectMgr::StartMonster(POINT3D pos, POINT3D angle, int effectType)
 				pat->StartAni( pos.x, pos.y, pos.z,0,0,0, PatObj[19]);
 				pat->AnimationEnd = PatAnimationEnd[19];
 
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(pat, 25))
-				{
-					delete pat;
-					pat = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], pat, 25)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 			
@@ -9917,12 +9110,7 @@ int HoEffectMgr::StartMonster(POINT3D pos, POINT3D angle, int effectType)
 				pat->StartAni( pos.x, pos.y, pos.z,0,angle.y,0, PatObj[20]);
 				pat->AnimationEnd = PatAnimationEnd[20];
 
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(pat, 25))
-				{
-					delete pat;
-					pat = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], pat, 25)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 
@@ -9932,12 +9120,7 @@ int HoEffectMgr::StartMonster(POINT3D pos, POINT3D angle, int effectType)
 				pat->StartAni( pos.x, pos.y, pos.z,0,angle.y,0, PatObj[20]);
 				pat->AnimationEnd = PatAnimationEnd[20];
 
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(pat, 40))
-				{
-					delete pat;
-					pat = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], pat, 40)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 
@@ -9959,12 +9142,7 @@ int HoEffectMgr::StartMonster(POINT3D pos, POINT3D angle, int effectType)
 				pat->StartAni( pos.x, pos.y, pos.z,angle.x, angle.y, angle.z, PatObj[18]);
 				pat->AnimationEnd = PatAnimationEnd[18];
 
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(pat, 0))
-				{
-					delete pat;
-					pat = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], pat, 0)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 
@@ -9974,12 +9152,7 @@ int HoEffectMgr::StartMonster(POINT3D pos, POINT3D angle, int effectType)
 				pat->StartAni( pos.x, pos.y, pos.z,angle.x, angle.y, angle.z, PatObj[21]);
 				pat->AnimationEnd = PatAnimationEnd[21];
 
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(pat, 6))
-				{
-					delete pat;
-					pat = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], pat, 6)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 			
@@ -10274,12 +9447,7 @@ int HoEffectMgr::StartMonster(POINT3D current, int effectType)
 			HoEffectPower *effectPower = new HoEffectPower();
 			effectPower->Start(current.x, current.y, current.z,  1);	//ktj : 1 -> power1.ini
 			
-			if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(effectPower, 0))
-			{
-				delete effectPower;
-				effectPower = NULL;
-				return FALSE;
-			}
+			if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], effectPower, 0)) return FALSE;
 			EffectTimeObjectBuffer[timeObjectIndex].Start();
 			break;
 		}
@@ -10295,12 +9463,7 @@ int HoEffectMgr::StartMonster(POINT3D current, int effectType)
 			HoEffectPower *effectPower = new HoEffectPower();
 			effectPower->Start(current.x, current.y, current.z, 2);	//ktj : 2 -> power2.ini
 			
-			if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(effectPower, 0))
-			{
-				delete effectPower;
-				effectPower = NULL;
-				return FALSE;
-			}
+			if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], effectPower, 0)) return FALSE;
 			EffectTimeObjectBuffer[timeObjectIndex].Start();
 			
 			break;
@@ -10406,12 +9569,7 @@ int HoEffectMgr::StartMonster(POINT3D current, int effectType)
 
 				primitiveBillBoard->SetSize(size);
 
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(primitiveBillBoard, index))
-				{
-					delete primitiveBillBoard;
-					primitiveBillBoard = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], primitiveBillBoard, index)) return FALSE;
 			}
 			break;
 		}
@@ -10444,12 +9602,7 @@ int HoEffectMgr::StartMonster(POINT3D current, int effectType)
 
 
 
-			if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(primitiveBillBoard, 0))
-			{
-				delete primitiveBillBoard;
-				primitiveBillBoard = NULL;
-				return FALSE;
-			}
+			if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], primitiveBillBoard, 0)) return FALSE;
 
 			EffectTimeObjectBuffer[timeObjectIndex].Start();
 			
@@ -10491,12 +9644,7 @@ int HoEffectMgr::StartMonster(POINT3D current, int effectType)
 				size.y = 20;
 				primitiveBillBoard->SetSize(size);
 
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(primitiveBillBoard, index))
-				{
-					delete primitiveBillBoard;
-					primitiveBillBoard = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], primitiveBillBoard, index)) return FALSE;
 			}
 
 			}
@@ -10562,12 +9710,7 @@ int HoEffectMgr::StartMonster(POINT3D current, int effectType)
 					}
 
 					primitiveBillBoard->SetSize(size);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(primitiveBillBoard, index/4))
-					{
-						delete primitiveBillBoard;
-						primitiveBillBoard = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], primitiveBillBoard, index/4)) return FALSE;
 					EffectTimeObjectBuffer[timeObjectIndex].Start();
 				}
 			}
@@ -10631,12 +9774,7 @@ int HoEffectMgr::StartMonster(POINT3D current, int effectType)
 			primitiveBillBoard->StartBillRect(current.x, current.y, current.z, 100,100, "Power1.ini", ANI_ONE);
 
 
-			if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(primitiveBillBoard, 0))
-			{
-				delete primitiveBillBoard;
-				primitiveBillBoard = NULL;
-				return FALSE;
-			}
+			if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], primitiveBillBoard, 0)) return FALSE;
 
 			EffectTimeObjectBuffer[timeObjectIndex].Start();
 
@@ -10673,12 +9811,7 @@ int HoEffectMgr::StartMonster(POINT3D current, int effectType)
 				size.y = 20;
 				primitiveBillBoard->SetSize(size);
 
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(primitiveBillBoard, index))
-				{
-					delete primitiveBillBoard;
-					primitiveBillBoard = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], primitiveBillBoard, index)) return FALSE;
 			}
 
 			
@@ -10720,12 +9853,7 @@ int HoEffectMgr::StartMonster(POINT3D current, int effectType)
 					size.y *= 2;
 
 					primitiveBillBoard->SetSize(size);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(primitiveBillBoard, index/4))
-					{
-						delete primitiveBillBoard;
-						primitiveBillBoard = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], primitiveBillBoard, index/4)) return FALSE;
 					EffectTimeObjectBuffer[timeObjectIndex].Start();
 				}
 			}
@@ -10816,12 +9944,7 @@ int HoEffectMgr::StartMonster(POINT3D current, int effectType)
 					size.x = 16;
 					size.y = 300;
 					primitiveBillBoard->SetSize(size);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(primitiveBillBoard, index/4))
-					{
-						delete primitiveBillBoard;
-						primitiveBillBoard = NULL;
-						return FALSE;
-					}
+					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], primitiveBillBoard, index/4)) return FALSE;
 					EffectTimeObjectBuffer[timeObjectIndex].Start();
 				}
 			}
@@ -10833,12 +9956,7 @@ int HoEffectMgr::StartMonster(POINT3D current, int effectType)
 				pat->StartAni(current.x, current.y, current.z, 0, 0, 0, PatObj[12]);
 				pat->AnimationEnd = PatAnimationEnd[12];
 				
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(pat, 0))
-				{
-					delete pat;
-					pat = NULL;
-					return FALSE;
-				}
+				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], pat, 0)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 
