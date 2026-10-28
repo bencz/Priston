@@ -12,7 +12,8 @@ namespace Priston::Render
 
 	// An ordered segment of the scene, ending at a readback, mutable texture,
 	// target change or explicit UI flush. Geometry lives in flat reusable arenas;
-	// command indices survive vector growth. No sorting or draw merging is allowed.
+	// command indices survive vector growth. Commands are never sorted; replay
+	// draws adjacent commands of identical state as one draw, in order.
 	class SceneCommands
 	{
 	public:
@@ -43,6 +44,9 @@ namespace Priston::Render
 		{
 			const UiTexture *textures[kMaxMaterialTextureStages] = {};
 			ProjectedPrimitiveState state{};
+			// Same textures, state and target: the next command's triangles may
+			// draw in this command's draw, in order.
+			bool SameDraw(const Projected &next) const;
 		};
 		struct Scissor
 		{

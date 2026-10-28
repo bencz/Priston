@@ -517,9 +517,14 @@ SceneCommands is a segment ending at a readback, mutable-texture update,
 target change or explicit UI flush. It stores an ordered vector of
 `Entry { Kind kind; size_t index; }` and separate typed arrays. Indices and
 vertex offsets remain valid when vectors grow; stored pointers into vector
-storage would not provide that guarantee. The class neither sorts nor merges
-commands; replay may submit adjacent identical-state Screen ranges as one draw
-without reordering them (see FlushWorld below).
+storage would not provide that guarantee. The class never sorts commands.
+Replay submits adjacent identical-state Screen ranges as one draw without
+reordering them (see FlushWorld below), and likewise consecutive Projected
+commands whose vertices are contiguous and whose textures, projected state,
+blend, depth, alpha reference and target size match
+(`SceneCommands::Projected::SameDraw`): effects submit one billboard per
+command, and a draw blends its triangles in submission order, so the merged
+draw composes identically.
 
 | Kind | Payload / replay behavior |
 |---|---|

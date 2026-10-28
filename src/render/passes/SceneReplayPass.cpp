@@ -163,8 +163,10 @@ namespace Priston::Render
 			if(screenPass) uiRenderer_.End(backend_.Context());
 			screenPass = false;
 		};
-		for(const auto &entry : sceneCommands_.Entries())
+		const auto &entries = sceneCommands_.Entries();
+		for(std::size_t entryIndex = 0; entryIndex < entries.size(); ++entryIndex)
 		{
+			const auto &entry = entries[entryIndex];
 			if(entry.kind != SceneCommands::Kind::Screen)
 				endScreen();
 			if(projectedPass != (entry.kind == SceneCommands::Kind::Projected))
@@ -225,9 +227,22 @@ namespace Priston::Render
 			{
 				const auto &command = sceneCommands_.GetProjected(entry.index);
 				const ProjectedPrimitiveVertex *vertices = sceneCommands_.Vertices(command);
+				// Effects submit a billboard at a time; consecutive ones of the
+				// same state draw together, their triangles in submission order.
+				std::size_t count = command.count;
+				for(const SceneCommands::Projected *last = &command; entryIndex + 1 < entries.size() &&
+					entries[entryIndex + 1].kind == SceneCommands::Kind::Projected;)
+				{
+					const auto &next = sceneCommands_.GetProjected(entries[entryIndex + 1].index);
+					if(!last->SameDraw(next))
+						break;
+					count += next.count;
+					last = &next;
+					++entryIndex;
+				}
 				if(scaled)
 				{
-					scaledProjectedVertices_.assign(vertices, vertices + command.count);
+					scaledProjectedVertices_.assign(vertices, vertices + count);
 					for(auto &vertex : scaledProjectedVertices_)
 					{
 						vertex.position[0] *= scaleX;
@@ -235,7 +250,7 @@ namespace Priston::Render
 					}
 					vertices = scaledProjectedVertices_.data();
 				}
-				projectedPrimitiveRenderer_.Draw(backend_.Context(), vertices, command.count, command.textures,
+				projectedPrimitiveRenderer_.Draw(backend_.Context(), vertices, count, command.textures,
 					command.state, command.blend, command.depth, command.alphaRef,
 					scaled ? scaledSize(command.width, scaleX) : command.width,
 					scaled ? scaledSize(command.height, scaleY) : command.height);

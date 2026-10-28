@@ -25,6 +25,25 @@ namespace Priston::Render
 		entries_.push_back({Kind::Projected, projected_.size() - 1});
 	}
 
+	bool SceneCommands::Projected::SameDraw(const Projected &next) const
+	{
+		if(next.offset != offset + count || next.blend != blend || next.depth != depth || next.alphaRef != alphaRef ||
+			next.width != width || next.height != height || next.state.outline != state.outline ||
+			next.state.cullMode != state.cullMode)
+			return false;
+		for(unsigned int channel = 0; channel < 4; ++channel)
+			if(next.state.outlineColor[channel] != state.outlineColor[channel])
+				return false;
+		for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
+		{
+			const ProjectedTextureStage &a = state.textureStages[stage], &b = next.state.textureStages[stage];
+			if(next.textures[stage] != textures[stage] || a.enabled != b.enabled || a.colorOperation != b.colorOperation ||
+				a.sampling != b.sampling || a.addressU != b.addressU || a.addressV != b.addressV)
+				return false;
+		}
+		return true;
+	}
+
 	void SceneCommands::AddClearDepth()
 	{
 		entries_.push_back({Kind::ClearDepth, 0});
