@@ -156,12 +156,12 @@ std::int64_t Now()
 
 const char* RaceName(int job)
 {
-    return job <= 4 || job == 9 ? "Tempskron" : "Moryon";
+    return IsMorionJob(job) ? "Moryon" : "Tempskron";
 }
 
 int Occupation(int job)
 {
-    constexpr int values[] = {0, 2, 1, 4, 3, 7, 6, 5, 8, 5, 5};
+    constexpr int values[] = {0, 2, 1, 4, 3, 7, 6, 5, 8, 9, 10, 11};
     return job >= 0 && job < static_cast<int>(std::size(values)) ? values[job] : 0;
 }
 

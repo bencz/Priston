@@ -71,6 +71,7 @@ std::uint64_t ContentHash()
 
 std::uint64_t ExistingAppearanceHash()
 {
+    constexpr int OriginalClassRows = 8;
     std::set<DWORD> codes;
     for (const auto& item : sItem)
     {
@@ -79,7 +80,7 @@ std::uint64_t ExistingAppearanceHash()
     }
     std::uint64_t hash = HashSeed;
     for (DWORD code : codes)
-        for (int row = 0; row < MAX_JOBNUM; ++row)
+        for (int row = 0; row < OriginalClassRows; ++row)
         {
             if (((code & sinITEM_MASK2) == sinDA1) != (row < 6)) continue;
             const int slot = (code & sinITEM_MASK3) >> 8;

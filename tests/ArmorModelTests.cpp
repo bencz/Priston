@@ -52,6 +52,9 @@ int RunArmorModelTests()
         {JOBCODE_ATALANTA, 5, sinDA1, szModel_AtalantaFaceName[0][0]},
         {JOBCODE_PRIESTESS, 6, sinDA2, szModel_PristessFaceName[0][0]},
         {JOBCODE_MAGICIAN, 7, sinDA2, szModel_MagicanFaceName[0][0]},
+        {JOBCODE_ASSASSIN, 8, sinDA1, szModel_AssassinFaceName[0][0]},
+        {JOBCODE_SHAMAN, 9, sinDA2, szModel_ShamanFaceName[0][0]},
+        {JOBCODE_MARTIALARTIST, 10, sinDA1, szModel_MartialFaceName[0][0]},
     };
     unsigned requests = 0;
     for (const auto& job : jobs)
@@ -100,6 +103,6 @@ int RunArmorModelTests()
         }
     }
     actor->Close();
-    std::cout << "Armor models: " << requests << " local/remote requests loaded for eight classes, normal/comic and costumes.\n";
+    std::cout << "Armor models: " << requests << " local/remote requests loaded for eleven classes, normal/comic and costumes.\n";
     return 0;
 }

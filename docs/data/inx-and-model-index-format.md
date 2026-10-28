@@ -132,7 +132,7 @@ record below is converted field by field.
 | +20 | 16 | `EventFrame[4]` | `DWORD[4]` | Up to four in-animation event trigger points, in units of `(frame - StartFrame) * 160`. Zero = unused. |
 | +36 | 4 | `ItemCodeCount` | `int` | Number of valid entries in `ItemCodeList[]`. The reader accepts -1 through 52; the selector treats 0 as unrestricted, positive counts as filters, and does not match -1 as a wildcard. |
 | +40 | 52 | `ItemCodeList[52]` | `BYTE[52]` | Indices into the author's item catalogue, not category masks (`MOTION_TOOL_MAX = 52`). The byte value 255 denotes unarmed. |
-| +92 | 4 | `dwJobCodeBit` | `DWORD` | Bitmask of applicable character classes (Fighter=0x0001, Mechanician=0x0002, Archer=0x0004, Pikeman=0x0008, Atalanta=0x0010, Knight=0x0020, Magician=0x0040, Priest=0x0080). `0` = all classes. |
+| +92 | 4 | `dwJobCodeBit` | `DWORD` | Bitmask of applicable character classes (Fighter=0x0001, Mechanician=0x0002, Archer=0x0004, Pikeman=0x0008, Atalanta=0x0010, Knight=0x0020, Magician=0x0040, Priest=0x0080, Assassin=0x0100, Shaman=0x0200, MartialArtist=0x0400; `BitMaskJobNames[]`). `0` = all classes. |
 | +96 | 8 | `SkillCodeList[8]` | `BYTE[8]` | Skill codes that trigger this motion when `State == CHRMOTION_STATE_SKILL`. Terminated by `0`. |
 | +104 | 4 | `MapPosition` | `int` | Presentation-area mask: 1 = village, 2 = non-village field (including dungeons), 3 = both; 0 is unrestricted. Without a stage, the client uses 1 in GameMode 1 and 3 otherwise; the server uses 3. |
 | +108 | 4 | `Repeat` | `DWORD` | `1` = loop animation; `0` = play once. |

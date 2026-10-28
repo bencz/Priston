@@ -107,8 +107,8 @@ int RunWikiRobesTests()
             Near(def.fSpecial_Absorb[0], row.specialAbsorbMin) && Near(def.fSpecial_Absorb[1], row.specialAbsorbMax) &&
             Near(def.fSpecial_Mana_Regen[0], row.manaMin) && Near(def.fSpecial_Mana_Regen[1], row.manaMax),
             "Robe wiki specialization ranges: " + code);
-        Require(def.JobBitCodeRandomCount == 2 &&
-            def.dwJobBitCode_Random[0] == JOB_CODE_PRIEST && def.dwJobBitCode_Random[1] == JOB_CODE_MAGICIAN,
+        Require(def.JobBitCodeRandomCount == 3 && def.dwJobBitCode_Random[0] == JOB_CODE_PRIEST &&
+            def.dwJobBitCode_Random[1] == JOB_CODE_MAGICIAN && def.dwJobBitCode_Random[2] == JOB_CODE_SHAMAN,
             "Robe specialization pool: " + code);
         for (int resistance = 0; resistance < 8; ++resistance)
         {

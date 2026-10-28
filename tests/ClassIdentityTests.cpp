@@ -1,0 +1,110 @@
+#include "platform/Types.h"
+#include "app/sinLinkHeader.h"
+#include "app/config/fileread.h"
+#include "game/actors/playmodel.h"
+#include "game/world/playsub.h"
+
+#include <algorithm>
+#include <cstdio>
+#include <iterator>
+#include <cstring>
+#include <iostream>
+#include <set>
+#include <stdexcept>
+#include <string>
+
+extern int ArmorJobNum[MAX_JOBNUM + 1];
+
+namespace
+{
+void Require(bool ok, const std::string &message)
+{
+    if (!ok) throw std::runtime_error(message);
+}
+}
+
+int RunClassIdentityTests()
+{
+    const char *motionNames[MAX_JOBNUM] = {"Fighter", "Mechanician", "Archer", "Pikeman", "Atalanta", "Knight",
+        "Magician", "Priest", "Assassin", "Shaman", "MartialArtist"};
+    const char *bodies[MAX_JOBNUM] = {"B001.ini", "A001.ini", "D001.ini", "C001.ini", "mB001.ini", "mA001.ini",
+        "mD001.ini", "mC001.ini", "e001.ini", "me001.ini", "f001.ini"};
+    std::set<DWORD> classBits, motionBits;
+    for (int job = 1; job <= MAX_JOBNUM; ++job)
+    {
+        const std::string label = "job " + std::to_string(job);
+        const JOB_DATA_CODE *base = GetJobDataCode(job, 0);
+        Require(base && base->JobCode == static_cast<DWORD>(job) && base->JobBitCode && base->LifeFunction &&
+            base->Sight, label + " has no base row with its formulas");
+        Require(classBits.insert(base->JobBitCode).second, label + " shares a specialisation bit");
+        std::set<std::string> names;
+        for (int tier = 1; tier < JOB_TIER_MAX; ++tier)
+        {
+            const JOB_DATA_CODE *row = GetJobDataCode(job, tier);
+            Require(row && row != base && row->JobCode == base->JobCode && row->JobBitCode == base->JobBitCode &&
+                row->Brood == base->Brood, label + " tier " + std::to_string(tier) + " is not its own class row");
+            Require(names.insert(row->szName2).second, label + " repeats a tier name");
+        }
+        Require(GetJobDataCode(job, JOB_TIER_MAX) == GetJobDataCode(job, JOB_TIER_MAX - 1),
+            label + " has a tier past the fifth");
+        Require(IsMorionJob(job) == (base->Brood == BROOD_CODE_MORAYION), label + " is on the wrong side");
+
+        Require(std::strcmp(BitMaskJobNames[job - 1].szName, motionNames[job - 1]) == 0 &&
+            motionBits.insert(BitMaskJobNames[job - 1].dwBitMask).second, label + " has no motion job bit");
+
+        const int *init = FindNewCharacterInit(job);
+        Require(init && init[0] == job && init[1] + init[2] + init[3] + init[4] + init[5] == 99,
+            label + " has no starting stats");
+
+        JobFaceTable *faces = GetJobFaceTable(job);
+        Require(faces != nullptr, label + " has no faces");
+        for (int face = 0; face < FACE_MODEL_MAX; ++face)
+            for (int hair = 0; hair < HEAREPOTION_MAX; ++hair)
+                Require((*faces)[face][hair] != nullptr || job == JOBCODE_KNIGHT,
+                    label + " has an empty face slot");
+        Require(std::strcmp(szArmorNumFile[ArmorJobNum[job]][1], bodies[job - 1]) == 0,
+            label + " wears another class's body");
+
+        smCHAR_INFO info{};
+        info.JOB_CODE = job;
+        std::snprintf(info.szModelName, sizeof(info.szModelName), "char\\tmABCD\\%s", bodies[job - 1]);
+        lstrcpy(info.szModelName2, (*faces)[0][0]);
+        Require(CheckUserModel(&info), label + " fails the login model check");
+        lstrcpy(info.szModelName2, (*GetJobFaceTable(job % MAX_JOBNUM + 1))[0][0]);
+        Require(!CheckUserModel(&info), label + " accepts another class's face");
+    }
+    Require(GetJobDataCode(MAX_JOBNUM + 1, 0) == nullptr, "an undefined job has a row");
+
+    const int women[] = {JOBCODE_ARCHER, JOBCODE_ATALANTA, JOBCODE_PRIESTESS, JOBCODE_ASSASSIN, JOBCODE_MARTIALARTIST};
+    const int robes[] = {JOBCODE_MAGICIAN, JOBCODE_PRIESTESS, JOBCODE_SHAMAN};
+    smCHAR_INFO wearer{};
+    smCHAR_INFO *previous = sinChar;
+    sinChar = &wearer;
+    for (int job = 1; job <= MAX_JOBNUM; ++job)
+    {
+        const bool woman = std::find(std::begin(women), std::end(women), job) != std::end(women);
+        const bool robe = std::find(std::begin(robes), std::end(robes), job) != std::end(robes);
+        Require(IsFemaleJob(job) == woman && IsRobeJob(job) == robe, "job " + std::to_string(job) + " has the wrong gender or robe rule");
+        wearer.JOB_CODE = job;
+        const auto wears = [](DWORD code) {
+            sITEM item{};
+            item.sItemInfo.CODE = code;
+            cInvenTory.CharOnlySetItem(&item);
+            return !item.sItemInfo.NotUseFlag;
+        };
+        Require(wears(sinDA1 | sin10) == !robe && wears(sinDA2 | sin10) == robe &&
+            wears(sinOM1 | sin10) == (job == JOBCODE_MAGICIAN || job == JOBCODE_PRIESTESS),
+            "job " + std::to_string(job) + " wears the wrong armour, robe or orb");
+        const DWORD body = robe ? sinDA2 : sinDA1;
+        Require(wears(body | sin31) == !woman && wears(body | sin33) == woman,
+            "job " + std::to_string(job) + " wears the other gender's costume");
+    }
+    sinChar = previous;
+    Require(std::strcmp(GetJobDataCode(JOBCODE_ASSASSIN, 4)->szName2, "Shadow Master") == 0 &&
+        std::strcmp(GetJobDataCode(JOBCODE_SHAMAN, 4)->szName2, "Soul Master") == 0 &&
+        std::strcmp(GetJobDataCode(JOBCODE_MARTIALARTIST, 4)->szName2, "Grand Master") == 0 &&
+        std::strcmp(GetJobDataCode(JOBCODE_FIGHTER, 4)->szName2, "Warlord") == 0,
+        "fifth tier names differ from the original client");
+    std::cout << "Class identity: " << MAX_JOBNUM << " classes with five tiers, race, motion bits, faces, bodies and start stats.\n";
+    return 0;
+}

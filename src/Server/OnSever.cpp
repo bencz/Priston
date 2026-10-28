@@ -3568,7 +3568,7 @@ smCHAR *OpenMonster_QuestArena( rsPLAYINFO *lpPlayInfo , DWORD dwQuestCode , int
 	switch( dwQuestCode ) 
 	{
 		case SIN_QUEST_CODE_CHANGEJOB4:
-			if (lpPlayInfo->smCharInfo.JOB_CODE <= 4 || lpPlayInfo->smCharInfo.JOB_CODE == 9)
+			if (!IsMorionJob(lpPlayInfo->smCharInfo.JOB_CODE))
 				dwSndCode = snCHAR_SOUND_NPC_SKILLMASTER;
 			else
 				dwSndCode = snCHAR_SOUND_NPC_MAGICMASTER;
@@ -13476,17 +13476,8 @@ int ManufactureItemInfo( rsPLAYINFO *lpPlayInfo )
 	// 장별 - 대장장이의 혼
 	DWORD	dwItem = 0;
 
-	// 프리스티스 일 경우
-	if(lpPlayInfo->smCharInfo.JOB_CODE == JOBCODE_PRIESTESS) 
-		dwItem = (sinDA2|sin52);
-	// 메지션 일 경우
-	else if(lpPlayInfo->smCharInfo.JOB_CODE == JOBCODE_MAGICIAN) 
-		dwItem = (sinDA2|sin51);
-	// 아처, 아틀란타 일 경우
-	else if(lpPlayInfo->smCharInfo.JOB_CODE == JOBCODE_ARCHER || lpPlayInfo->smCharInfo.JOB_CODE == JOBCODE_ATALANTA ) 
-		dwItem = (sinDA1|sin52);
-	// 파이터, 파이크맨, 메카니션, 나이트 일 경우
-	else dwItem = (sinDA1|sin51);
+	dwItem = ( IsRobeJob(lpPlayInfo->smCharInfo.JOB_CODE) ? sinDA2 : sinDA1 ) |
+		( IsFemaleJob(lpPlayInfo->smCharInfo.JOB_CODE) ? sin52 : sin51 );
 
 	DWORD CreateItemCode[176] = {	(sinWA1|sin14), (sinWC1|sin14), (sinWH1|sin15), (sinWP1|sin15), (sinWS1|sin16), (sinWS2|sin17), (sinWT1|sin15), (sinWM1|sin15),  // 잊혀진 레시피 무구
 									(sinWA1|sin15), (sinWC1|sin15), (sinWH1|sin16), (sinWP1|sin16), (sinWS1|sin17), (sinWS2|sin18), (sinWT1|sin16), (sinWM1|sin16), // 고대의 레시피 무구
@@ -13765,10 +13756,10 @@ int rsRecvMixtureResetItem( rsPLAYINFO *lpPlayInfo, sMIXTURE_RESET_ITEM_SERVER *
 	JOB_DATA_CODE *pJobDataCode = 0;
 
 	// 아이템의 특화정보를 얻기위한 코드 - GetJobDataCode() 함수를 써서 만들었다.
-	for( i=1; i<9; i++)		// 직업 8가지
+	for( i=1; i<=MAX_JOBNUM; i++)
 	{	
 		pJobDataCode = GetJobDataCode( i, 0 );
-		if( pJobDataCode->JobBitCode == dwSpecialJob )
+		if( pJobDataCode && pJobDataCode->JobBitCode == dwSpecialJob )
 		{
 			dwJobCode = pJobDataCode->JobCode;
 			break;
@@ -13776,7 +13767,7 @@ int rsRecvMixtureResetItem( rsPLAYINFO *lpPlayInfo, sMIXTURE_RESET_ITEM_SERVER *
 	}
 
 	// for 루프를 전부 돌았다면...
-	if( i == 9 )
+	if( i > MAX_JOBNUM )
 	{
 		dwJobCode = 0;		
 		NotItemSpecial = 1;
@@ -18030,38 +18021,22 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 				return TRUE;
 			}
 
-			switch( lpPlayInfo->smCharInfo.JOB_CODE )
+			if ( IsFemaleJob(lpPlayInfo->smCharInfo.JOB_CODE) )
 			{
-				//DRZ_NEWCLASS (need to add this)
-				case JOBCODE_ARCHER:
-				case JOBCODE_ATALANTA:
-				case JOBCODE_PRIESTESS:
-					Flag1 = 1;					// 여 캐릭
-				break;
-				case JOBCODE_MECHANICIAN:
-				case JOBCODE_FIGHTER:
-				case JOBCODE_PIKEMAN:
-				case JOBCODE_KNIGHT:
-				case JOBCODE_MAGICIAN:
-					Flag1 = 2;					// 남 캐릭
-				break;
+				Flag1 = 1;					// 여 캐릭
+			}
+			else
+			{
+				Flag1 = 2;					// 남 캐릭
 			}
 
-			switch( lpPlayInfo2->smCharInfo.JOB_CODE )
+			if ( IsFemaleJob(lpPlayInfo2->smCharInfo.JOB_CODE) )
 			{
-				//DRZ_NEWCLASS (need to add this)
-				case JOBCODE_ARCHER:
-				case JOBCODE_ATALANTA:
-				case JOBCODE_PRIESTESS:
-					Flag2 = 1;					// 여 캐릭
-				break;
-				case JOBCODE_MECHANICIAN:
-				case JOBCODE_FIGHTER:
-				case JOBCODE_PIKEMAN:
-				case JOBCODE_KNIGHT:
-				case JOBCODE_MAGICIAN:
-					Flag2 = 2;					// 남 캐릭
-				break;
+				Flag2 = 1;					// 여 캐릭
+			}
+			else
+			{
+				Flag2 = 2;					// 남 캐릭
 			}
 
 			if( Flag1 == Flag2 )				// 성별이 같으면 워프 안한다
@@ -18496,7 +18471,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 
 		if ( specJob<0 ) {
 			wsprintf( TransChatMessage.szMessage ,
-				"Unknown spec %s (a class name, MS FS PS AS KS ATA PRS MG, 1-8 or none)" , szTempBuff );
+				"Unknown spec %s (a class name, MS FS PS AS KS ATA PRS MG, 1-11 or none)" , szTempBuff );
 		}
 		else {
 			lpsItem = new psITEM;
@@ -31472,27 +31447,27 @@ int	rsUseLovelyItem( rsPLAYINFO *lpPlayInfo , DWORD	dwItemCode )
 	{
 		case (sinCH1|sin01):		//초꼬렛
 			
-			if ( JobCode!=JOBCODE_ATALANTA && JobCode!=JOBCODE_ARCHER && JobCode!=JOBCODE_PRIESTESS ) 
+			if ( !IsFemaleJob(JobCode) ) 
 				return FALSE;
 			Level = 10;
 			break;
 
 		case (sinCH1|sin02):		//쪼꼬렛
 
-			if ( JobCode==JOBCODE_ATALANTA || JobCode==JOBCODE_ARCHER || JobCode==JOBCODE_PRIESTESS ) 
+			if ( IsFemaleJob(JobCode) ) 
 				return FALSE;
 			Level = 10;
 
 			break;
 
 		case (sinCH1|sin03):		//사탕
-			if ( JobCode!=JOBCODE_ATALANTA && JobCode!=JOBCODE_ARCHER && JobCode!=JOBCODE_PRIESTESS ) 
+			if ( !IsFemaleJob(JobCode) ) 
 				return FALSE;
 			Level = 4;
 			break;
 
 		case (sinCH1|sin04):		//사탕
-			if ( JobCode!=JOBCODE_ATALANTA && JobCode!=JOBCODE_ARCHER && JobCode!=JOBCODE_PRIESTESS ) 
+			if ( !IsFemaleJob(JobCode) ) 
 				return FALSE;
 			Level = 8;
 			break;

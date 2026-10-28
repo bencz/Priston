@@ -1633,11 +1633,10 @@ int cITEM::SearchSpecialItemJob(DWORD SpecialJob_CODE) //Ưȭ ĳ���� �
 	char    szTemp2[64];
 	tooltip_.specialNameCount = 0;
 
-	cnt = 0;
-	while(1) {
-		if ( JobDataBase[cnt].JobBitCode ==0 )break;
-		if ( JobDataBase[cnt].JobBitCode & SpecialJob_CODE ) {
-			wsprintf(szTemp,SpecialName3,JobDataBase[cnt].szName2);
+	for( cnt=1; cnt<=MAX_JOBNUM; cnt++ ) {
+		const JOB_DATA_CODE *job = GetJobDataCode( cnt , 0 );
+		if ( job && (job->JobBitCode & SpecialJob_CODE) ) {
+			wsprintf(szTemp,SpecialName3,job->szName2);
 			lstrcpy(szTemp2,"  \r");
 			lstrcat(tooltip_.leftText,szTemp);
 			lstrcat(tooltip_.rightText,szTemp2);
@@ -1647,7 +1646,6 @@ int cITEM::SearchSpecialItemJob(DWORD SpecialJob_CODE) //Ưȭ ĳ���� �
 			tooltip_.specialItemLine -= (tooltip_.specialNameCount-1);
 
 		}
-		cnt++;
 	}
 	return FALSE;
 }

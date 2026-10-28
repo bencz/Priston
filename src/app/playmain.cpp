@@ -2274,19 +2274,19 @@ int PlayPat3D()
 													switch( lpCharMsTrace->smCharInfo.wPlayClass[0] ) {
 														//NPC Äù½ºÆ® Ã³¸®
 													case 1001:
-														if (lpCurPlayer->smCharInfo.JOB_CODE <= 8)
+														if (lpCurPlayer->smCharInfo.JOB_CODE <= MAX_JOBNUM)
 															sinCheckLevelQuest30();
 														break;
 													case 1002:
-														if (lpCurPlayer->smCharInfo.JOB_CODE>4)
+														if (IsMorionJob(lpCurPlayer->smCharInfo.JOB_CODE))
 															sinCheckLevelQuest30();
 														break;
 													case 1003:
-														if (lpCurPlayer->smCharInfo.JOB_CODE <= 4)
+														if (!IsMorionJob(lpCurPlayer->smCharInfo.JOB_CODE))
 															sinCheckLevelQuest55();
 														break;
 													case 1004:
-														if (lpCurPlayer->smCharInfo.JOB_CODE>4)
+														if (IsMorionJob(lpCurPlayer->smCharInfo.JOB_CODE))
 															sinCheckLevelQuest55_2();
 														break;
 														case 1005:
@@ -2428,32 +2428,23 @@ int PlayPat3D()
 						switch( lpMsTraceItem->ItemCode ) 
 						{
 							case (sinCH1|sin01):
-								if ( lpCurPlayer->smCharInfo.JOB_CODE==JOBCODE_ATALANTA || 
-									lpCurPlayer->smCharInfo.JOB_CODE==JOBCODE_ARCHER	||
-									lpCurPlayer->smCharInfo.JOB_CODE==JOBCODE_PRIESTESS )
+								if ( IsFemaleJob(lpCurPlayer->smCharInfo.JOB_CODE) )
 								{
 									cMessageBox.ShowMessage(MESSAGE_NOT_PICKUP_MALE);
 									cnt = 1;										
 								}
 								break;
 							case (sinCH1|sin02):
-								if ( lpCurPlayer->smCharInfo.JOB_CODE==JOBCODE_MECHANICIAN  ||
-									 lpCurPlayer->smCharInfo.JOB_CODE==JOBCODE_FIGHTER		||
-									 lpCurPlayer->smCharInfo.JOB_CODE==JOBCODE_PIKEMAN		||
-									 lpCurPlayer->smCharInfo.JOB_CODE==JOBCODE_KNIGHT		||
-									 lpCurPlayer->smCharInfo.JOB_CODE==JOBCODE_MAGICIAN		) {
+								if ( !IsFemaleJob(lpCurPlayer->smCharInfo.JOB_CODE) ) {
 										
 										cMessageBox.ShowMessage(MESSAGE_NOT_PICKUP_FEMALE);
 										cnt = 1;										
 									}
 								break;
-							//DRZ_NEWCLASS (add defintion for new classes)
 							case (sinCH1|sin03):
 							case (sinCH1|sin04):
 								//»çÅÁ
-								if ( lpCurPlayer->smCharInfo.JOB_CODE==JOBCODE_ATALANTA || 
-									lpCurPlayer->smCharInfo.JOB_CODE==JOBCODE_ARCHER ||
-									lpCurPlayer->smCharInfo.JOB_CODE==JOBCODE_PRIESTESS ) {
+								if ( IsFemaleJob(lpCurPlayer->smCharInfo.JOB_CODE) ) {
 										
 										cMessageBox.ShowMessage(MESSAGE_NOT_PICKUP_MALE);
 										cnt = 1;

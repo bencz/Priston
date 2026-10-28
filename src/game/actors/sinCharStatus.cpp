@@ -1241,36 +1241,19 @@ int cCHARSTATUS::InitCharStatus(int kind)
 	cMessageBox.ShowMessage(MESSAGE_GYUNGFUM_OK);
 	Total = sinChar->Strength+sinChar->Spirit+sinChar->Talent+sinChar->Dexterity+sinChar->Health+sinChar->StatePoint;
 
-	for(int i = 0 ; i < 4 ; i++)
+	const int *init = FindNewCharacterInit( sinChar->JOB_CODE );
+	if ( init )
 	{
-		if(sinChar->JOB_CODE == TempNewCharacterInit[i][0] )
-		{
-			sinChar->Strength  = TempNewCharacterInit[i][1];
-			sinChar->Spirit    = TempNewCharacterInit[i][2];
-			sinChar->Talent    = TempNewCharacterInit[i][3];
-			sinChar->Dexterity = TempNewCharacterInit[i][4];
-			sinChar->Health    = TempNewCharacterInit[i][5];
-			Total2 = sinChar->Strength+sinChar->Spirit+sinChar->Talent+sinChar->Dexterity+sinChar->Health;
-			sinChar->StatePoint = Total-Total2;
-			sinChar->wVersion[1] = 1;
-			ReformCharForm();//재인증 
-			cInvenTory.SetItemToChar();
-			return TRUE;
-		}
-		if(sinChar->JOB_CODE == MorNewCharacterInit[i][0] ){
-			sinChar->Strength  = MorNewCharacterInit[i][1];
-			sinChar->Spirit    = MorNewCharacterInit[i][2];
-			sinChar->Talent    = MorNewCharacterInit[i][3];
-			sinChar->Dexterity = MorNewCharacterInit[i][4];
-			sinChar->Health    = MorNewCharacterInit[i][5];
-			Total2 = sinChar->Strength+sinChar->Spirit+sinChar->Talent+sinChar->Dexterity+sinChar->Health;
-			sinChar->StatePoint = Total-Total2;
-			sinChar->wVersion[1] = 1;
-			ReformCharForm();//재인증 
-			cInvenTory.SetItemToChar();
-			return TRUE;
-		}
-
+		sinChar->Strength  = init[1];
+		sinChar->Spirit    = init[2];
+		sinChar->Talent    = init[3];
+		sinChar->Dexterity = init[4];
+		sinChar->Health    = init[5];
+		Total2 = sinChar->Strength+sinChar->Spirit+sinChar->Talent+sinChar->Dexterity+sinChar->Health;
+		sinChar->StatePoint = Total-Total2;
+		sinChar->wVersion[1] = 1;
+		ReformCharForm();
+		cInvenTory.SetItemToChar();
 	}
 
 	return TRUE;
@@ -1356,68 +1339,21 @@ int cCHARSTATUS::UseGravityScrool()
 int cCHARSTATUS::InitCharStatus_Attribute(int kind)
 {
 	int Total,Total2;
-	int Brood_code = 0; // 종족 구분
-	int Job_Num = 0;
-
 	cMessageBox.ShowMessage(MESSAGE_GYUNGFUM_OK);
 	Total = sinChar->Strength+sinChar->Spirit+sinChar->Talent+sinChar->Dexterity+sinChar->Health+sinChar->StatePoint;
-	
-	for(int i = 0 ; i < 4 ; i++)
-	{
-		if(sinChar->JOB_CODE == TempNewCharacterInit[i][0])
-		{
-			Brood_code = BROOD_CODE_TEMPSKRON;
-			Job_Num = i;
-		}
-		if(sinChar->JOB_CODE == MorNewCharacterInit[i][0])
-		{
-			Brood_code = BROOD_CODE_MORAYION;
-			Job_Num = i;
-		}
-	}
 
-	if(Brood_code == BROOD_CODE_TEMPSKRON)  // 템스크론
+	const int *init = FindNewCharacterInit( sinChar->JOB_CODE );
+	if ( init )
 	{
 		switch(kind)
 		{
-		case 1: // 힘
-			sinChar->Strength  = TempNewCharacterInit[Job_Num][1];
-			break;
-		case 2: // 정신력
-			sinChar->Spirit    = TempNewCharacterInit[Job_Num][2];
-			break;
-		case 3: // 재능
-			sinChar->Talent    = TempNewCharacterInit[Job_Num][3];
-			break;
-		case 4: // 민첩성
-			sinChar->Dexterity = TempNewCharacterInit[Job_Num][4];
-			break;
-		case 5: // 건강
-			sinChar->Health    = TempNewCharacterInit[Job_Num][5];
-			break;		
+		case 1: sinChar->Strength  = init[1]; break;
+		case 2: sinChar->Spirit    = init[2]; break;
+		case 3: sinChar->Talent    = init[3]; break;
+		case 4: sinChar->Dexterity = init[4]; break;
+		case 5: sinChar->Health    = init[5]; break;
 		}
 	}
-	else // 모라이온
-	{
-		switch(kind)
-		{
-		case 1: // 힘
-			sinChar->Strength  = MorNewCharacterInit[Job_Num][1];
-			break;
-		case 2: // 정신력
-			sinChar->Spirit    = MorNewCharacterInit[Job_Num][2];
-			break;
-		case 3: // 재능
-			sinChar->Talent    = MorNewCharacterInit[Job_Num][3];
-			break;
-		case 4: // 민첩성
-			sinChar->Dexterity = MorNewCharacterInit[Job_Num][4];
-			break;
-		case 5: // 건강
-			sinChar->Health    = MorNewCharacterInit[Job_Num][5];
-			break;		
-		}
-	}	
 
 	sinPlaySound(SIN_SOUND_EAT_POTION2);//대박 사운드
 	StartEffect(lpCurPlayer->pX, lpCurPlayer->pY, lpCurPlayer->pZ, EFFECT_AGING); //에이징이펙트

@@ -141,77 +141,20 @@ int GetRandomPos( int Min , int Max );
 //SOD벨라트라 몬스터 설정 불러오기
 int	Open_SODConfig( char *szFileName , void *lphCoreMonster , int *SodTax , char *szSodText , int *SodScoreDiv );
 
-//Mechanican
-#define		JOB_CODE_MECHANICIAN		0x00000001		//T1
-#define		JOB_CODE_MECHANICMASTER		0x00000010		//T2
-#define		JOB_CODE_METALLEADER		0x00000100		//T3
-#define		JOB_CODE_HEAVYMETAL			0x00001000		//T4
+// One specialisation bit per class, shared by every tier of that class.
+#define		JOB_CODE_MECHANICIAN		0x00000001
+#define		JOB_CODE_FIGHTER			0x00000002
+#define		JOB_CODE_PIKEMAN			0x00000004
+#define		JOB_CODE_ARCHER				0x00000008
+#define		JOB_CODE_ASSASSIN			0x00000010
+#define		JOB_CODE_MARTIALARTIST		0x00000020
+#define		JOB_CODE_KNIGHT				0x00010000
+#define		JOB_CODE_ATALANTA			0x00020000
+#define		JOB_CODE_PRIEST				0x00040000
+#define		JOB_CODE_MAGICIAN			0x00080000
+#define		JOB_CODE_SHAMAN				0x00100000
 
-//Fighter
-#define		JOB_CODE_FIGHTER			0x00000002		//T1
-#define		JOB_CODE_WARRIOR			0x00000020		//T2
-#define		JOB_CODE_CHAMPION			0x00000200		//T3
-#define		JOB_CODE_IMMORTALWARRIOR	0x00002000		//T4
-
-//Pikeman
-#define		JOB_CODE_PIKEMAN			0x00000004		//T1
-#define		JOB_CODE_COMBATANT			0x00000040		//T2
-#define		JOB_CODE_LANCER				0x00000400		//T3
-#define		JOB_CODE_LANCELOT			0x00004000		//T4
-
-//Archer
-#define		JOB_CODE_ARCHER				0x00000008		//T1
-#define		JOB_CODE_HUNTERMASTER		0x00000080		//T2
-#define		JOB_CODE_DIONS_DISCIPLE		0x00000800		//T3
-#define		JOB_CODE_SAGITTARION		0x00008000		//T4
-
-//Knight
-#define		JOB_CODE_KNIGHT				0x00010000		//T1
-#define		JOB_CODE_PALADIN			0x00100000		//T2
-#define		JOB_CODE_HOLYKNIGHT			0x01000000		//T3
-#define		JOB_CODE_SAINTKNIGHT		0x10000000		//T4
-
-//Atalanta
-#define		JOB_CODE_ATALANTA			0x00020000		//T1
-#define		JOB_CODE_VALKYRIE			0x00200000		//T2
-#define		JOB_CODE_BRUNHILD			0x02000000		//T3
-#define		JOB_CODE_VALHALLA			0x20000000		//T4
-
-//Priest
-#define		JOB_CODE_PRIEST				0x00040000		//T1
-#define		JOB_CODE_SAINTESS			0x00400000		//T2
-#define		JOB_CODE_BISHOP				0x04000000		//T3
-#define		JOB_CODE_CELESTIAL			0x40000000		//T4
-
-//Magican
-#define		JOB_CODE_MAGICIAN			0x00080000		//T1
-#define		JOB_CODE_WIZARD				0x00800000		//T2
-#define		JOB_CODE_ROYALKNIGHT		0x08000000		//T3
-#define		JOB_CODE_ARCHMAGE			0x80000000		//T4
-
-//Fighter
-#define		JOB_CODE_WARLORD			0x00008000		//T5
-
-//Mechanican
-#define		JOB_CODE_METALRAGE			0x00008000		//T5
-
-//Pikeman
-#define		JOB_CODE_BAYLOLUNT			0x00008000		//T5
-
-//Archer
-#define		JOB_CODE_ISKAR				0x00008000		//T5
-
-//Knight
-#define		JOB_CODE_VALIANT			0x00008000		//T5
-
-//Atalanta
-#define		JOB_CODE_QUEENOFVALHALA		0x00008000		//T5
-
-//Priestess
-#define		JOB_CODE_ARCANGLE			0x00008000		//T5
-
-//Magican
-#define		JOB_CODE_ELEMENTALMASTER	0x00008000		//T5
+#define		JOB_TIER_MAX				5
 
 
 
@@ -244,7 +187,7 @@ extern	JOB_DATA_CODE	JobDataBase[];
 extern	SKILL_DATA_CODE	SkillDataCode[];
 extern const unsigned SkillDataCodeCount;
 
-//직업 정보 구하기 ( 기본 직업 [0~3] , 전업 횟수 [0~3] )
+// Row of the class at tier JobCnt, clamped to 0..JOB_TIER_MAX-1.
 JOB_DATA_CODE	*GetJobDataCode(	DWORD BaseJob	, int	JobCnt );
 
 extern int NotItemSpecial; // 석지용 - 믹스쳐 리셋

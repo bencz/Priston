@@ -2613,60 +2613,36 @@ void cINVENTORY::RButtonDown(int x , int y)
 
 			if((InvenItem[SelectInvenItemIndex-1].CODE &sinITEM_MASK3) == sin01) // 블랙 초콜렛
 			{
-				switch(sinChar->JOB_CODE)
+				if ( IsFemaleJob(sinChar->JOB_CODE) )
 				{
-					case JOBCODE_MECHANICIAN:
-					case JOBCODE_FIGHTER:
-					case JOBCODE_PIKEMAN:
-					case JOBCODE_KNIGHT:
-					case JOBCODE_MAGICIAN:
-						cMessageBox.ShowMessage(MESSAGE_NOT_USE_MALE);
-
-					break;
-					case JOBCODE_ARCHER:
-					case JOBCODE_ATALANTA:
-					case JOBCODE_PRIESTESS:
-						UseFlag2 = 1;
-					break;
+					UseFlag2 = 1;
+				}
+				else
+				{
+					cMessageBox.ShowMessage(MESSAGE_NOT_USE_MALE);
 				}
 			}
 			else if((InvenItem[SelectInvenItemIndex-1].CODE &sinITEM_MASK3) == sin02 ) // 화이트 초콜렛
 			{
-				switch(sinChar->JOB_CODE)
+				if ( IsFemaleJob(sinChar->JOB_CODE) )
 				{
-					case JOBCODE_ARCHER:
-					case JOBCODE_ATALANTA:
-					case JOBCODE_PRIESTESS:
-						cMessageBox.ShowMessage(MESSAGE_NOT_USE_FEMALE);
-
-					break;
-					case JOBCODE_MECHANICIAN:
-					case JOBCODE_FIGHTER:
-					case JOBCODE_PIKEMAN:
-					case JOBCODE_KNIGHT:
-					case JOBCODE_MAGICIAN:
-						UseFlag2 = 1;
-					break;
+					cMessageBox.ShowMessage(MESSAGE_NOT_USE_FEMALE);
+				}
+				else
+				{
+					UseFlag2 = 1;
 				}
 			}
 
 			if((InvenItem[SelectInvenItemIndex-1].CODE &sinITEM_MASK3) == sin03 ||
 				(InvenItem[SelectInvenItemIndex-1].CODE &sinITEM_MASK3) == sin04 ){ //사탕
-					switch(sinChar->JOB_CODE){
-						case JOBCODE_ARCHER:
-						case JOBCODE_ATALANTA:
-						case JOBCODE_PRIESTESS:
-							UseFlag2 = 1;
-							
-						break;
-						case JOBCODE_MECHANICIAN:
-						case JOBCODE_FIGHTER:
-						case JOBCODE_PIKEMAN:
-						case JOBCODE_KNIGHT:
-						case JOBCODE_MAGICIAN:
-							cMessageBox.ShowMessage(MESSAGE_NOT_USE_MALE);
-						break;
-						//DRZ_NEWCLASS (add defintion for new classes)
+					if ( IsFemaleJob(sinChar->JOB_CODE) )
+					{
+						UseFlag2 = 1;
+					}
+					else
+					{
+						cMessageBox.ShowMessage(MESSAGE_NOT_USE_MALE);
 					}
 
 				}
@@ -4807,7 +4783,7 @@ int cINVENTORY::CharOnlySetItem(sITEM *pItem)
 {
 	//Costume party wearing my suit.
 	//여자
-	if(sinChar->JOB_CODE == JOBCODE_PRIESTESS || sinChar->JOB_CODE == JOBCODE_ATALANTA || sinChar->JOB_CODE == JOBCODE_ARCHER)
+	if(IsFemaleJob(sinChar->JOB_CODE))
 	{	
 		if((pItem->sItemInfo.CODE & sinITEM_MASK2) == sinDA1 || (pItem->sItemInfo.CODE & sinITEM_MASK2) == sinDA2 )
 		{
@@ -4840,16 +4816,19 @@ int cINVENTORY::CharOnlySetItem(sITEM *pItem)
 	}
 
 	///////////// 법사
-	if (sinChar->JOB_CODE == JOBCODE_MAGICIAN || sinChar->JOB_CODE == JOBCODE_PRIESTESS)
+	if (IsRobeJob(sinChar->JOB_CODE))
 	{
 		if((pItem->sItemInfo.CODE & sinITEM_MASK2) == sinDA1)
 			pItem->sItemInfo.NotUseFlag = 1; //일반 갑옷은 법사가 착용할수엄따
 	}
 	else //전사 
 	{
-		if((pItem->sItemInfo.CODE & sinITEM_MASK2) == sinDA2 || (pItem->sItemInfo.CODE & sinITEM_MASK2) == sinOM1 )
-			pItem->sItemInfo.NotUseFlag = 1; //로브 와 오브는 는 전사가 착용할수엄따
-	}	
+		if((pItem->sItemInfo.CODE & sinITEM_MASK2) == sinDA2)
+			pItem->sItemInfo.NotUseFlag = 1;
+	}
+	if ( (pItem->sItemInfo.CODE & sinITEM_MASK2) == sinOM1 &&
+		sinChar->JOB_CODE != JOBCODE_MAGICIAN && sinChar->JOB_CODE != JOBCODE_PRIESTESS )
+		pItem->sItemInfo.NotUseFlag = 1;
 
 	return TRUE;
 }

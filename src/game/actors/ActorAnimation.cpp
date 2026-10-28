@@ -283,7 +283,7 @@ int smCHAR::SetMotionFromCode( DWORD MotionCode )
 
 	const smMODELINFO	*lpMotionInfo;
 
-	if (smCharInfo.JOB_CODE && smCharInfo.JOB_CODE<16)
+	if (smCharInfo.JOB_CODE>0 && smCharInfo.JOB_CODE<=MAX_JOBNUM)
 		dwJobCodeMask = BitMaskJobNames[smCharInfo.JOB_CODE - 1].dwBitMask;
 	else
 		dwJobCodeMask = 0;

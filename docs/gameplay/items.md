@@ -1044,36 +1044,18 @@ When an item has `JobCodeMask != 0`, it carries class-specific bonus stats in `J
 
 `CreateDefItem()` applies specialisation with 40% base probability (raised if `SpJobCode` is specified). The specialisation also modifies requirement stats (Strength, Level, etc.) upward by a percentage defined in `sSpecialRevision[]`.
 
-Job bit codes (`src/app/config/fileread.h:136`): Each class has tiers T1–T4 at increasing bit positions, plus a T5 form.
+Each class has one specialisation bit (`JOB_CODE_*`, `src/app/config/fileread.h`), shared by all of its tiers; `JobDataBase[].JobBitCode` holds it:
 
-**CRITICAL BUG — T5 Code Collision:** All T5 job codes share the **same value `0x00008000`**, which is ALSO the value of Archer T4 (`JOB_CODE_SAGITTARION`). There is no way to distinguish T5 classes from each other, or T5 of any class from Archer T4, using the bitmask alone. This is confirmed from `src/app/config/fileread.h:183-205`:
+| Class | Bit | Class | Bit |
+|-------|-----|-------|-----|
+| Mechanician | `0x00000001` | Knight | `0x00010000` |
+| Fighter | `0x00000002` | Atalanta | `0x00020000` |
+| Pikeman | `0x00000004` | Priestess | `0x00040000` |
+| Archer | `0x00000008` | Magician | `0x00080000` |
+| Assassin | `0x00000010` | Shaman | `0x00100000` |
+| Martial Artist | `0x00000020` | | |
 
-```cpp
-#define JOB_CODE_SAGITTARION    0x00008000  // Archer T4
-#define JOB_CODE_WARLORD        0x00008000  // Fighter T5
-#define JOB_CODE_METALRAGE      0x00008000  // Mechanician T5
-#define JOB_CODE_BAYLOLUNT      0x00008000  // Pikeman T5
-#define JOB_CODE_ISKAR          0x00008000  // Archer T5
-#define JOB_CODE_VALIANT        0x00008000  // Knight T5
-#define JOB_CODE_QUEENOFVALHALA 0x00008000  // Atalanta T5
-#define JOB_CODE_ARCANGLE       0x00008000  // Priestess T5
-#define JOB_CODE_ELEMENTALMASTER 0x00008000 // Magician T5
-```
-
-This means a T5-specialised item is indistinguishable from an Archer-T4-specialised item in the `JobCodeMask` field. Any item with `JobCodeMask = 0x8000` will grant its bonus to ALL of these classes simultaneously, not just one.
-
-Full class bit layout (non-T5 only, each row is one class):
-
-| Class | T1 | T2 | T3 | T4 |
-|-------|----|----|----|----|
-| Mechanician | `0x00000001` | `0x00000010` | `0x00000100` | `0x00001000` |
-| Fighter | `0x00000002` | `0x00000020` | `0x00000200` | `0x00002000` |
-| Pikeman | `0x00000004` | `0x00000040` | `0x00000400` | `0x00004000` |
-| Archer | `0x00000008` | `0x00000080` | `0x00000800` | `0x00008000` (shared with all T5) |
-| Knight | `0x00010000` | `0x00100000` | `0x01000000` | `0x10000000` |
-| Atalanta | `0x00020000` | `0x00200000` | `0x02000000` | `0x20000000` |
-| Priest | `0x00040000` | `0x00400000` | `0x04000000` | `0x40000000` |
-| Magician | `0x00080000` | `0x00800000` | `0x08000000` | `0x80000000` |
+`**특화` and `**특화랜덤` lines name classes by `JobDataBase[].szName`; `sSpecialRevision[]` has a row per class (the new classes' rows are those of the ePT client). When the respec stone excludes the crafter's own spec, the spec is drawn from the rest of the pool; a pool that holds only the crafter's spec gives no spec.
 
 ---
 

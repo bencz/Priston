@@ -152,7 +152,7 @@ public:
 	UiImageHandle	lpHelpOk;
 	UiImageHandle	lpSodMenu;
 	UiImageHandle	lpSodLine;
-	UiImageHandle	lpSodJobFace[8];
+	UiImageHandle	lpSodJobFace[MAX_JOBNUM];
 
 	
 

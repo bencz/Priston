@@ -303,17 +303,18 @@ char *szMorShamanFaceName[2][3] = {
 	}
 };
 
-int TempNewCharacterInit[5][6] =
+int TempNewCharacterInit[CHARACTER_INIT_ROWS][6] =
 {
 	//JobCode, Strentch, Sprit, Talent, Agility, Health
 	{ 2,       24,       8,     25,     18,      24 }, //Mech
 	{ 1,       28,       6,     21,     17,      27 }, //Fighter
 	{ 4,       26,       9,     20,     19,      25 }, //PikeMan
 	{ 3,       17,       11,    21,     27,      23 }, //Archer
-	{ 9,       25,       10,    22,     20,      22 }  //Assassine
+	{ 9,       25,       10,    22,     20,      22 }, //Assassin
+	{ 11,      26,       9,     20,     20,      24 }  //Martial Artist
 };
 
-int MorNewCharacterInit[5][6] =
+int MorNewCharacterInit[CHARACTER_INIT_ROWS][6] =
 {
 	//JobCode, Strentch, Sprit, Talent, Agility, Health
 	{ 6,       26,       13,    17,     19,      24 }, //Knight
@@ -322,6 +323,16 @@ int MorNewCharacterInit[5][6] =
 	{ 7,       16,       29,    19,     14,      21 }, //Magician
 	{ 10,      15,       27,    20,     15,      22 }  //Shaman
 };
+
+const int *FindNewCharacterInit( int jobCode )
+{
+	for( int row=0; row<CHARACTER_INIT_ROWS; row++ )
+	{
+		if ( TempNewCharacterInit[row][0] && TempNewCharacterInit[row][0]==jobCode ) return TempNewCharacterInit[row];
+		if ( MorNewCharacterInit[row][0] && MorNewCharacterInit[row][0]==jobCode ) return MorNewCharacterInit[row];
+	}
+	return nullptr;
+}
 
 static int TempFaceCount[CHARACTER_JOB_MAX] =
 { 3, 3, 3, 3, 3 };
@@ -1853,10 +1864,8 @@ int HoLogin::DrawCharacterInfo()
 
 	jobCode = jobCode & 0xFFFF;
 	memset(buffer, 0, sizeof(buffer));
-	if (jobCode <= 4 || jobCode == 9)
-		wsprintf(buffer, "%s", HoTextTempskron );			//"Tempskron"
-	else if (jobCode <= 8 || jobCode == 10)
-		wsprintf(buffer, "%s", HoTextMoryon );				//"Morion"
+	if (jobCode >= 1 && jobCode <= MAX_JOBNUM)
+		wsprintf(buffer, "%s", IsMorionJob(jobCode) ? HoTextMoryon : HoTextTempskron );
 	
 	dsTextLineOut(hdc, textX, textY+60, buffer, strlen(buffer));
 	

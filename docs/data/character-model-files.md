@@ -49,7 +49,7 @@ own hierarchy and local animation. See the [native binding contract](../engine/s
 bin/
 ├── Client/
 │   ├── char/
-│   │   ├── tmABCD/          # All player character assets (ALL 8 classes share this folder)
+│   │   ├── tmABCD/          # All player character assets (all 11 classes share this folder)
 │   │   ├── monster/
 │   │   │   └── <MonName>/   # One subdirectory per monster type
 │   │   ├── npc/
@@ -93,10 +93,11 @@ File counts (verified):
 
 ### Overview of `char/tmABCD/`
 
-All eight playable classes share a single directory: `bin/Client/char/tmABCD/`. The name
+All eleven playable classes share a single directory: `bin/Client/char/tmABCD/`. The name
 `tmABCD` is an abbreviation for the four Tempskron male classes (A = Mechanician, B = Fighter,
 C = Pikeman, D = Archer) that were present in early development; Morayion classes (Knight,
-Atalanta, Priestess, Magician) and female variants were added later into the same folder.
+Atalanta, Priestess, Magician), female variants and the Assassin, Shaman and Martial Artist
+were added later into the same folder.
 
 The directory contains **2 664 files** on the client (2 201 on the server) covering:
 
@@ -113,9 +114,10 @@ The directory contains **2 664 files** on the client (2 201 on the server) cover
 ### Class Letter Codes
 
 The `szArmorNumFile` table defined in `src/game/actors/ActorModelCatalog.cpp` and
-declared in `src/game/actors/playmodel.h` maps the eight playable class rows to letter
-prefixes used for all armor `.ini` / `.inx` filenames. `MAX_JOBNUM = 8`
-(`src/game/actors/playmodel.h` — actually declared in a build-time macro; confirmed from the 8-row table).
+declared in `src/game/actors/playmodel.h` has one row per class (`MAX_JOBNUM = 11`,
+`src/network/protocol/smPacket.h`); `ArmorJobNum[JOB_CODE]` (`src/game/actors/ActorAppearance.cpp`)
+picks the row. The letter prefixes name every armor `.ini` / `.inx` file; the three newer classes
+ship only the compiled `.inx` descriptors, which the `.ini` names in the table resolve to.
 
 | Row index | Letter prefix | Class (English name) | JOB_CODE constant | Skeleton Bip group |
 |-----------|--------------|----------------------|------------------|-------------------|
@@ -127,12 +129,18 @@ prefixes used for all armor `.ini` / `.inx` filenames. `MAX_JOBNUM = 8`
 | 5 | `mB` / `Cmb` | Atalanta | `JOB_CODE_ATALANTA` `0x00020000` | M2 (`m2.smb`) |
 | 6 | `mC` / `Cmc` | Priestess | `JOB_CODE_PRIEST` `0x00040000` | M5 (`m5.smb`) |
 | 7 | `mD` / `Cmd` | Magician | `JOB_CODE_MAGICIAN` `0x00080000` | M3 (`m3.smb`) |
+| 8 | `e` / `Ce` | Assassin | `JOB_CODE_ASSASSIN` `0x00000010` | M6 (`m6.smb`) |
+| 9 | `me` / `Cme` | Shaman | `JOB_CODE_SHAMAN` `0x00100000` | M7 (`m7.smb`) |
+| 10 | `f` / `Cf` | Martial Artist | `JOB_CODE_MARTIALARTIST` `0x00000020` | M8 (`m8.smb`) |
 
 The `C`-prefixed variants (`Ca`, `Cb`, …, `Cma`, …) are **costume** (event/premium) armor sets
-introduced later. They share the same skeleton Bip group as the base class.
+introduced later. They share the same skeleton Bip group as the base class. The rows of the
+three newer classes follow the Archer row's ordinal layout; the Martial Artist costumes `Cf007`
+and `Cf009` exist in no client, so those two slots show the plain `f001` body.
 
-Brood groups (BROOD_CODE): Mechanician / Fighter / Pikeman / Archer → `BROOD_CODE_TEMPSKRON = 1`;
-Knight / Atalanta / Priestess / Magician → `BROOD_CODE_MORAYION = 2`.
+Brood groups (BROOD_CODE): Mechanician / Fighter / Pikeman / Archer / Assassin / Martial Artist →
+`BROOD_CODE_TEMPSKRON = 1`; Knight / Atalanta / Priestess / Magician / Shaman →
+`BROOD_CODE_MORAYION = 2`.
 
 ### Armor `.ini` / `.inx` Naming Scheme
 
@@ -209,8 +217,9 @@ The three model-name groups (`HighModel`, `DefaultModel`, `LowModel`) correspond
 ### Head-Slot `.inf` Files
 
 Separate from armor, each class has a set of face/head descriptors in `char/tmABCD/*.inf`. These
-are referenced by the `szModel_*FaceName` arrays in `src/game/actors/playmodel.h` (Fighter through
-Magician). There are `FACE_MODEL_MAX = 7` face model variants and `HEAREPOTION_MAX = 13` hair
+are referenced by the `szModel_*FaceName` arrays in `src/game/actors/playmodel.h`, one per class;
+`GetJobFaceTable(jobCode)` returns the array of a class, and the head lookups, the job-change
+face swap and the server's `CheckUserModel` all go through it. There are `FACE_MODEL_MAX = 7` face model variants and `HEAREPOTION_MAX = 13` hair
 potion tint levels for each.
 
 Example for Fighter: `src/game/actors/playmodel.h`
@@ -239,6 +248,13 @@ Class-to-prefix mapping for `.inf` head files:
 | Atalanta | `Mfh-B##` / `Mfh_B##b` | `Mfh-B01.inf`, `Mfh-B01a.inf` |
 | Priestess | `Mfh-C##` / `Mfh_C##b` | `Mfh-C01.inf` |
 | Magician | `Mmh-D##` / `Mmh_D##b` | `Mmh-D01.inf` |
+| Assassin | `Tfh-E##` / `Tfh-E##a`…`c` | `Tfh-E01.inf` |
+| Shaman | `Mmh-E##` / `Mmh-E##a`…`c` | `Mmh-E01.inf` |
+| Martial Artist | `tfh-f##` / `tfh-f##a`…`c` | `tfh-f01.inf` |
+
+The three newer classes have tier faces (`a`, `b`, `c`) only for the faces `01`–`03`; tinted
+faces `04`–`13` exist only untiered, so their tier rows reuse the untiered tinted face. Their
+event rows use `##18t`.
 
 Each `.inf` head file contains only a few lines:
 
@@ -332,9 +348,12 @@ At runtime, a player's visual model is assembled from three independent slots:
 | Atalanta | `mB###`, `Cmb###` | `Mfh-B##` | `m2.smb` | `char/tmABCD/mB001.inx` | `char/tmABCD/Mfh-B01.inf` ✓ |
 | Priestess | `mC###`, `Cmc###` | `Mfh-C##` | `m5.smb` | `char/tmABCD/mC001.inx` | `char/tmABCD/Mfh-C01.inf` ✓ |
 | Magician | `mD###`, `Cmd###` | `Mmh-D##` | `m3.smb` | `char/tmABCD/mD001.inx` | `char/tmABCD/Mmh-D01.inf` ✓ |
+| Assassin | `e###`, `Ce###` | `Tfh-E##` | `m6.smb` | `char/tmABCD/e001.inx` | `char/tmABCD/Tfh-E01.inf` ✓ |
+| Shaman | `me###`, `Cme###` | `Mmh-E##` | `m7.smb` | `char/tmABCD/me001.inx` | `char/tmABCD/Mmh-E01.inf` ✓ |
+| Martial Artist | `f###`, `Cf###` | `tfh-f##` | `m8.smb` | `char/tmABCD/f001.inx` | `char/tmABCD/tfh-f01.inf` ✓ |
 
 Note: Head `.inf` files use the `.inf` extension (not `.ini`). Body descriptors use `.ini`
-(cached as `.inx`). All eight head `.inf` files confirmed present in `bin/Client/char/tmABCD/`.
+(cached as `.inx`). All eleven head `.inf` files confirmed present in `bin/Client/char/tmABCD/`.
 Note that the first-pass docs listed the old-world class heads as lowercase (e.g. `tmh-a01.inf`);
 on disk they are capitalised (`tmh-A01.inf`, `tmh-B01.inf`, `tmh-C01.inf`). The naming pattern
 matches the `szModel_*FaceName` arrays in `src/game/actors/playmodel.h`.

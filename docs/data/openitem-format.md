@@ -613,7 +613,7 @@ FALSE when the spec is neither the item's fixed spec nor in its random pool.
 The GM command `/@get_perf <item code> [spec]` (`RecvCommand`, AdminMode 4, checked before
 `/@get` because `rsCompString` matches prefixes) drops the perfect item at the GM's feet, like
 `/@get`. The spec is a class name of any tier (`Archer`, `Sagittarion`), the abbreviations
-`MS FS PS AS KS ATA PRS MG`, a job code `1`–`8`, or `none`/omitted for no spec. Unique items are
+`MS FS PS AS KS ATA PRS MG`, a job code `1`–`11`, or `none`/omitted for no spec. Unique items are
 excluded, as for `/@get`. Example: `/@get_perf WS133 AS` gives the Verthex Bow 203-226,
 attack rating 273, durability 190/190, Archer spec LV/1, Strength 63 and Agility 272.
 `perfect-items-server` checks every fixture item with each spec against random rolls and

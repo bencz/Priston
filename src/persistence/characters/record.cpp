@@ -2389,7 +2389,7 @@ int rsRECORD_DBASE::SendRecordDataToClient( rsPLAYINFO *lpPlayInfo , char *szNam
 	//SoD장 시작 보정
 	if ( lpTransRecord->GameSaveInfo.PlayStageNum==rsSOD_FIELD ) lpTransRecord->GameSaveInfo.PlayStageNum = rsSOD_VILLAGE;
 	if ( lpTransRecord->GameSaveInfo.PlayStageNum==QUEST_ARENA_FIELD ) {	//대전 격투장
-		if (lpTransRecord->smCharInfo.JOB_CODE <= 4 || lpTransRecord->smCharInfo.JOB_CODE == 9)
+		if (!IsMorionJob(lpTransRecord->smCharInfo.JOB_CODE))
 			lpTransRecord->GameSaveInfo.PlayStageNum = START_FIELD_NUM;
 		else
 			lpTransRecord->GameSaveInfo.PlayStageNum = START_FIELD_MORYON;
@@ -2939,7 +2939,7 @@ int rsRECORD_DBASE::RecvRecordDataFromClient( TRANS_RECORD_DATAS *lpTransRecord 
 			//죽으면서 드롭한 사람 시작 좌표 마을로 보정 후 저장
 			TransRecordData.smCharInfo.Life[0] = TransRecordData.smCharInfo.Life[1]/2;
 
-			if (TransRecordData.smCharInfo.JOB_CODE <= 4 || TransRecordData.smCharInfo.JOB_CODE == 9)
+			if (!IsMorionJob(TransRecordData.smCharInfo.JOB_CODE))
 			{
 				//템스크론
 				TransRecordData.GameSaveInfo.PlayStageNum = START_FIELD_NUM;
@@ -3536,7 +3536,7 @@ int rsRECORD_DBASE::SendUserDataToClient( char *szID , smWINSOCK *lpsmSock , cha
 
 					if ( lpCharInfo->StartField==rsSOD_FIELD ) lpCharInfo->StartField = rsSOD_VILLAGE;
 					if ( lpCharInfo->StartField==QUEST_ARENA_FIELD ) {
-						if (lpCharInfo->JOB_CODE <= 4 || lpCharInfo->JOB_CODE == 9)
+						if (!IsMorionJob(lpCharInfo->JOB_CODE))
 							lpCharInfo->StartField = START_FIELD_NUM;
 						else
 							lpCharInfo->StartField = START_FIELD_MORYON;
@@ -5146,15 +5146,12 @@ int ConvertInitGameBetaData( char *szName )
 	}
 
 	//능력치 초기화
-	for( cnt=0;cnt<4;cnt++ ) {
-		if ( TempNewCharacterInit[ cnt ][0]==(int)lpTransRecord->smCharInfo.JOB_CODE ) {
-			lpTransRecord->smCharInfo.Strength	= TempNewCharacterInit[ cnt ][1];
-			lpTransRecord->smCharInfo.Spirit	= TempNewCharacterInit[ cnt ][2];
-			lpTransRecord->smCharInfo.Talent	= TempNewCharacterInit[ cnt ][3];
-			lpTransRecord->smCharInfo.Dexterity	= TempNewCharacterInit[ cnt ][4];
-			lpTransRecord->smCharInfo.Health	= TempNewCharacterInit[ cnt ][5];
-			break;
-		}
+	if ( const int *init = FindNewCharacterInit( lpTransRecord->smCharInfo.JOB_CODE ) ) {
+		lpTransRecord->smCharInfo.Strength	= init[1];
+		lpTransRecord->smCharInfo.Spirit	= init[2];
+		lpTransRecord->smCharInfo.Talent	= init[3];
+		lpTransRecord->smCharInfo.Dexterity	= init[4];
+		lpTransRecord->smCharInfo.Health	= init[5];
 	}
 
 	//캐릭터 스테이트 값을 새롭게 보정한다

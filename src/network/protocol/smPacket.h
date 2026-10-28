@@ -2546,7 +2546,7 @@ struct	sSOD_SCORE {
 
 };
 
-#define MAX_JOBNUM					8 //Num of Jobs
+#define MAX_JOBNUM					11
 
 #define	JOBCODE_FIGHTER				1
 #define	JOBCODE_MECHANICIAN			2
@@ -2556,6 +2556,26 @@ struct	sSOD_SCORE {
 #define	JOBCODE_KNIGHT				6
 #define	JOBCODE_MAGICIAN			7
 #define	JOBCODE_PRIESTESS			8
+#define	JOBCODE_ASSASSIN			9
+#define	JOBCODE_SHAMAN				10
+#define	JOBCODE_MARTIALARTIST		11
+
+inline bool IsMorionJob( int jobCode )
+{
+	return ( jobCode>=JOBCODE_ATALANTA && jobCode<=JOBCODE_PRIESTESS ) || jobCode==JOBCODE_SHAMAN;
+}
+
+inline bool IsFemaleJob( int jobCode )
+{
+	return jobCode==JOBCODE_ARCHER || jobCode==JOBCODE_ATALANTA || jobCode==JOBCODE_PRIESTESS ||
+		jobCode==JOBCODE_ASSASSIN || jobCode==JOBCODE_MARTIALARTIST;
+}
+
+// Robe wearers, who cannot wear armour.
+inline bool IsRobeJob( int jobCode )
+{
+	return jobCode==JOBCODE_MAGICIAN || jobCode==JOBCODE_PRIESTESS || jobCode==JOBCODE_SHAMAN;
+}
 
 #define	CHAR_EVENT_STARPOINT		300
 

@@ -8682,14 +8682,8 @@ SManufacture_ResultItemInfo CManufacture::ManufactureCheckItem( sITEM *pItemCode
 	// 장별 - 대장장이의 혼
 	DWORD	dwItem = 0;
 
-	// 프리스티스 일 경우
-	if(charInfo->JOB_CODE == JOBCODE_PRIESTESS) dwItem = (sinDA2|sin52);
-	// 메지션 일 경우
-	else if(charInfo->JOB_CODE == JOBCODE_MAGICIAN) dwItem = (sinDA2|sin51);
-	// 아처, 아틀란타 일 경우
-	else if(charInfo->JOB_CODE == JOBCODE_ARCHER || charInfo->JOB_CODE == JOBCODE_ATALANTA ) dwItem = (sinDA1|sin52);
-	// 파이터, 파이크맨, 메카니션, 나이트 일 경우
-	else dwItem = (sinDA1|sin51);
+	dwItem = ( IsRobeJob(charInfo->JOB_CODE) ? sinDA2 : sinDA1 ) |
+		( IsFemaleJob(charInfo->JOB_CODE) ? sin52 : sin51 );
 
 
 	// 장별 배열 숫자 [a][b][c] a = 무구 or 갑주 / b = 레시피 종류 / c = 생성될 아이템 종류(고정)

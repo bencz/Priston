@@ -16,5 +16,11 @@ extern char *szModel_KnightFaceName[FACE_MODEL_MAX][HEAREPOTION_MAX];
 extern char *szModel_AtalantaFaceName[FACE_MODEL_MAX][HEAREPOTION_MAX];
 extern char *szModel_PristessFaceName[FACE_MODEL_MAX][HEAREPOTION_MAX];
 extern char *szModel_MagicanFaceName[FACE_MODEL_MAX][HEAREPOTION_MAX];
+extern char *szModel_AssassinFaceName[FACE_MODEL_MAX][HEAREPOTION_MAX];
+extern char *szModel_ShamanFaceName[FACE_MODEL_MAX][HEAREPOTION_MAX];
+extern char *szModel_MartialFaceName[FACE_MODEL_MAX][HEAREPOTION_MAX];
+
+typedef char *JobFaceTable[FACE_MODEL_MAX][HEAREPOTION_MAX];
+JobFaceTable *GetJobFaceTable( int jobCode );
 extern char *szArmorNumFile[][ARMOR_FILE_MAX];
 extern char *szArmorNumFile_Comic[][ARMOR_FILE_MAX];

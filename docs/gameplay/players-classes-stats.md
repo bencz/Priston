@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This document covers every aspect of the **player character** in Priston Tale Classic: the eight playable classes and their four-tier job advancement trees, the five primary stats and how they drive derived stats (HP/MP/SP, attack, defence, speed, weight), the experience-point level table, stat-point allocation rules, and the integrity-check system that guards against tampering. The primary data structures are `smCHAR_INFO` (the embedded stat block, defined in `src/network/protocol/smPacket.h:644`) and the per-class `JOB_DATA_CODE` table (defined in `src/app/config/fileread.h:214`, populated per-locale in `src/Language/English/e_JobCode.h`). The stat derivation pipeline lives in `src/game/items/sinInvenTory.cpp` inside `cINVENTORY::SetItemToChar()`.
+This document covers every aspect of the **player character** in Priston Tale Classic: the eleven playable classes and their five-tier job tables, the five primary stats and how they drive derived stats (HP/MP/SP, attack, defence, speed, weight), the experience-point level table, stat-point allocation rules, and the integrity-check system that guards against tampering. The primary data structures are `smCHAR_INFO` (the embedded stat block, defined in `src/network/protocol/smPacket.h:644`) and the per-class `JOB_DATA_CODE` table (defined in `src/app/config/fileread.h:214`, populated per-locale in `src/Language/English/e_JobCode.h`). The stat derivation pipeline lives in `src/game/items/sinInvenTory.cpp` inside `cINVENTORY::SetItemToChar()`.
 
 Cross-links: [gameplay/character-system.md](character-system.md), [gameplay/skills.md](skills.md).
 
@@ -30,66 +30,54 @@ Cross-links: [gameplay/character-system.md](character-system.md), [gameplay/skil
 
 ## Character Classes
 
-Priston Tale Classic has **eight base playable classes** divided into two factions:
+There are **eleven playable classes** in two races. `smCHAR_INFO::JOB_CODE` holds the class number (`JOBCODE_*`, `src/network/protocol/smPacket.h`, 1–11, `MAX_JOBNUM`). `IsMorionJob(jobCode)` in the same header is the only race rule, `IsFemaleJob` the gender rule (gender cosmetics, couple rings, gift armour) and `IsRobeJob` the robe rule (Magician, Priestess and Shaman wear robes, not armour; orbs stay Magician and Priestess only). Use them instead of comparing job numbers.
 
-### Faction 1 — Tempskron (Human, `BROOD_CODE_TEMPSKRON = 1`)
+### Tempskron (`BROOD_CODE_TEMPSKRON = 1`)
 
-| Class | English Name | `JOB_CODE` bitmask (T1) | `JobCode` int |
-|-------|-------------|--------------------------|--------------|
-| Mechanician | Mechanician | `0x00000001` (`JOB_CODE_MECHANICIAN`) | 2 |
-| Fighter | Fighter | `0x00000002` (`JOB_CODE_FIGHTER`) | 1 |
-| Pikeman | Pikeman | `0x00000004` (`JOB_CODE_PIKEMAN`) | 4 |
-| Archer | Archer | `0x00000008` (`JOB_CODE_ARCHER`) | 3 |
+| Class | `JOB_CODE` | Specialisation bit | Body / head files |
+|-------|-----------|--------------------|-------------------|
+| Fighter | 1 | `0x00000002` (`JOB_CODE_FIGHTER`) | `B###`, `tmh-B` |
+| Mechanician | 2 | `0x00000001` (`JOB_CODE_MECHANICIAN`) | `A###`, `tmh-A` |
+| Archer | 3 | `0x00000008` (`JOB_CODE_ARCHER`) | `D###`, `tfh-D` |
+| Pikeman | 4 | `0x00000004` (`JOB_CODE_PIKEMAN`) | `C###`, `tmh-C` |
+| Assassin | 9 | `0x00000010` (`JOB_CODE_ASSASSIN`) | `e###`, `Tfh-E` |
+| Martial Artist | 11 | `0x00000020` (`JOB_CODE_MARTIALARTIST`) | `f###`, `tfh-f` |
 
-### Faction 2 — Morayion (Fantasy/elf-like, `BROOD_CODE_MORAYION = 2`)
+### Morion (`BROOD_CODE_MORAYION = 2`)
 
-| Class | English Name | `JOB_CODE` bitmask (T1) | `JobCode` int |
-|-------|-------------|--------------------------|--------------|
-| Knight | Knight | `0x00010000` (`JOB_CODE_KNIGHT`) | 6 |
-| Atalanta | Atalanta | `0x00020000` (`JOB_CODE_ATALANTA`) | 5 |
-| Priestess | Priestess | `0x00040000` (`JOB_CODE_PRIEST`) | 8 |
-| Magician | Magician | `0x00080000` (`JOB_CODE_MAGICIAN`) | 7 |
+| Class | `JOB_CODE` | Specialisation bit | Body / head files |
+|-------|-----------|--------------------|-------------------|
+| Atalanta | 5 | `0x00020000` (`JOB_CODE_ATALANTA`) | `mB###`, `Mfh-B` |
+| Knight | 6 | `0x00010000` (`JOB_CODE_KNIGHT`) | `mA###`, `Mmh-A` |
+| Magician | 7 | `0x00080000` (`JOB_CODE_MAGICIAN`) | `mD###`, `Mmh-D` |
+| Priestess | 8 | `0x00040000` (`JOB_CODE_PRIEST`) | `mC###`, `Mfh-C` |
+| Shaman | 10 | `0x00100000` (`JOB_CODE_SHAMAN`) | `me###`, `Mmh-E` |
 
-A third faction, `BROOD_CODE_SOPPHETIO = 4`, is defined in `src/app/config/fileread.h:211` but has no playable classes in the shipped build or in any locale's `JobDataBase[]` array.
+`BROOD_CODE_SOPPHETIO = 4` is defined in `src/app/config/fileread.h` but no class uses it.
+
+The specialisation bit (`JOB_DATA_CODE::JobBitCode`) is one bit per class, the same on every tier row. Item specialisation (`sITEMINFO::JobCodeMask`, the `**특화`/`**특화랜덤` lines of `OpenItem` files) and `smCHAR_INFO::JobBitMask` use it. Shaman robes and Assassin/Martial Artist armour name the new classes in their `**특화랜덤` pools.
 
 ### Job Advancement Tiers
 
-Each class has **four tiers** of job advancement (T1–T4). `smCHAR_INFO::ChangeJob` (`DWORD`, line 725) tracks the current tier (0 = T1, 3 = T4). The corresponding T1 bit is stored in `smCHAR_INFO::JobBitMask` (`src/network/protocol/smPacket.h:726`). All `JOB_CODE_*` constants are bitmasks — one unique bit per tier (except T5 which are cut content sharing a conflicting value; see below).
+`JobDataBase[]` (`src/Language/English/e_JobCode.h`) holds five rows per class, T1 to T5, listed in tier order. `GetJobDataCode(job, tier)` returns the row of that tier, clamping it to `0..JOB_TIER_MAX-1`. `smCHAR_INFO::ChangeJob` holds the current tier; job change quests advance it to 3 (T4), and `record.cpp` still resets a saved value above 3.
 
-Full tier bitmasks for all Tempskron classes (`src/app/config/fileread.h:136–157`):
+| Class | T1 | T2 | T3 | T4 | T5 |
+|-------|----|----|----|----|----|
+| Mechanician | Mechanician | Mechanic Master | Metal Leader | Metallion | Metal Rage |
+| Fighter | Fighter | Warrior | Champion | Immortal Warrior | Warlord |
+| Pikeman | Pikeman | Combatant | Lancer | Lancelot | Bayiolunt |
+| Archer | Archer | Huntress Master | Dion's Disciple | Sagittarion | Iskar |
+| Assassin | Assassin | Rogue | Shadow | Shadow Walker | Shadow Master |
+| Martial Artist | Martial Artist | Striker | Trick Artist | Master | Grand Master |
+| Knight | Knight | Paladin | Holy Knight | SaintKnight | Valiant |
+| Atalanta | Atalanta | Valkyrie | Brunhild | Valhalla | Queen of Valhalla |
+| Priestess | Priestess | Saintess | Bishop | Celestial | Arc Angel |
+| Magician | Magician | Wizard | RoyalWizard | ArchMage | Elemental Master |
+| Shaman | Shaman | Summoner | High Summoner | Soul Catcher | Soul Master |
 
-| Class | T1 bitmask | T2 bitmask | T3 bitmask | T4 bitmask |
-|-------|-------|-------|-------|-------|
-| Mechanician | `0x00000001` | `0x00000010` | `0x00000100` | `0x00001000` |
-| Fighter | `0x00000002` | `0x00000020` | `0x00000200` | `0x00002000` |
-| Pikeman | `0x00000004` | `0x00000040` | `0x00000400` | `0x00004000` |
-| Archer | `0x00000008` | `0x00000080` | `0x00000800` | `0x00008000` |
+The names shown are `szName2`; `szName` keeps the original identifiers (`MartialArtist`, `TrickArtist`, `GrandMaster`, `MetalRage`, `WarLord`) that the server data uses. The tier names, the class bits of the original clients and the new classes' formulas come from the ePT `game.exe` job table (`notes/re`).
 
-Full tier bitmasks for all Morayion classes (`src/app/config/fileread.h:159–181`):
-
-| Class | T1 bitmask | T2 bitmask | T3 bitmask | T4 bitmask |
-|-------|-------|-------|-------|-------|
-| Knight | `0x00010000` | `0x00100000` | `0x01000000` | `0x10000000` |
-| Atalanta | `0x00020000` | `0x00200000` | `0x02000000` | `0x20000000` |
-| Priestess | `0x00040000` | `0x00400000` | `0x04000000` | `0x40000000` |
-| Magician | `0x00080000` | `0x00800000` | `0x08000000` | `0x80000000` |
-
-Tier name table as shown in `e_JobCode.h`:
-
-| Class | T1 | T2 | T3 | T4 |
-|-------|----|----|----|----|
-| Mechanician | Mechanician | Mechanic Master | Metal Leader | Metallion |
-| Fighter | Fighter | Warrior | Champion | Immortal Warrior |
-| Pikeman | Pikeman | Combatant | Lancer | Lancelot |
-| Archer | Archer | Hunter Master | Dion's Disciple | Sagittarion |
-| Knight | Knight | Paladin | HolyKnight | SaintKnight |
-| Atalanta | Atalanta | Valkyrie | Brunhild | Valhalla |
-| Priestess | Priestess | Saintess | Bishop | Celestial |
-| Magician | Magician | Wizard | RoyalWizard | ArchMage |
-
-**GOTCHA — T5 code collision:** `src/app/config/fileread.h:183–205` defines T5 constants `JOB_CODE_WARLORD`, `JOB_CODE_METALRAGE`, etc., all set to `0x00008000`. This value **collides with `JOB_CODE_SAGITTARION` (Archer T4)**. T5 was cut content; none of these codes appear in any locale's `JobDataBase[]`. Do not use these constants for bit-testing.
-
-`GetJobDataCode(DWORD BaseJob, int JobCnt)` (`src/app/config/fileread.h:238`) looks up the `JOB_DATA_CODE` entry for the given base job code at tier `JobCnt` (0-based, 0=T1, 3=T4).
+`BitMaskJobNames[]` (`src/app/config/fileread.cpp`) is a separate set of bits, indexed by `JOB_CODE-1`, that the `*직업` lines of motion descriptors use to give a motion to some classes only: Fighter `0x1` … Priest `0x80`, Assassin `0x100`, Shaman `0x200`, MartialArtist `0x400`.
 
 ---
 
@@ -110,10 +98,10 @@ Defined at `src/network/protocol/smPacket.h:644`. This struct is embedded in `rs
 | `State` | `int` | 654 | `smCHAR_STATE_NPC=0`, `smCHAR_STATE_ENEMY=1`, `smCHAR_STATE_USER=0x80` — determines combat targeting |
 | `SizeLevel` | `int` | 655 | Visual scale level (0=small … 3=large) |
 | `dwCharSoundCode` | `DWORD` | 656 | Sound set code |
-| `JOB_CODE` | `DWORD` | 661 | Base tier-1 job bitmask (one of the T1 `JOB_CODE_*` constants). This is the T1 bit, always, even after advancement. |
+| `JOB_CODE` | `DWORD` | 661 | Class number 1–11 (`JOBCODE_*`); it does not change with the tier. |
 | `Brood` | `DWORD` | 711 | Faction code (`BROOD_CODE_TEMPSKRON=1`, `BROOD_CODE_MORAYION=2`) |
-| `ChangeJob` | `DWORD` | 725 | Job advancement tier index (0=T1, 1=T2, 2=T3, 3=T4) |
-| `JobBitMask` | `DWORD` | 726 | T1 bitmask of the current base class (same as the T1 `JOB_CODE_*` constant). Set by `SearchJobAndSetting()`. |
+| `ChangeJob` | `DWORD` | 725 | Job advancement tier index (0=T1 … 4=T5) |
+| `JobBitMask` | `DWORD` | 726 | Specialisation bit of the class (`JobBitCode` of its rows). Set by `SearchJobAndSetting()`. |
 | `wPlayClass[2]` | `WORD[2]` | 729 | Class (extended, for internal display) |
 
 ### Primary Stats
@@ -199,8 +187,8 @@ These are recalculated every time `SetItemToChar()` is called (which happens on 
 struct JOB_DATA_CODE {
     char  *szName;           // English display name (szName in e_JobCode, used in UI)
     char  *szName2;          // Second English name (szName2, e.g. "Huntress Master")
-    DWORD  JobBitCode;       // JOB_CODE_* bitmask for this tier
-    DWORD  JobCode;          // Numeric job ID (1-8, base class only)
+    DWORD  JobBitCode;       // class specialisation bit, the same on every tier
+    DWORD  JobCode;          // class number 1-11
     DWORD  Brood;            // Faction
 
     int    Sight;            // Base vision contribution (comment: "+5 overhead")
@@ -211,9 +199,9 @@ struct JOB_DATA_CODE {
 };
 ```
 
-The T2–T4 entries in `JobDataBase[]` only populate `szName`, `szName2`, `JobBitCode`, `JobCode`, and `Brood`; all function-index fields are zero. `SearchJobAndSetting()` always looks up the T1 entry by `smCHAR_INFO::JOB_CODE` to read the function indices, regardless of current tier.
+The T2–T5 entries in `JobDataBase[]` only populate `szName`, `szName2`, `JobBitCode`, `JobCode`, and `Brood`; all function-index fields are zero. `SearchJobAndSetting()` always looks up the T1 entry by `smCHAR_INFO::JOB_CODE` to read the function indices, regardless of current tier.
 
-Values for the eight T1 classes (`src/Language/English/e_JobCode.h:3–27`):
+Values for the eleven T1 rows (`src/Language/English/e_JobCode.h`):
 
 | Class | Sight | LifeFunc | ManaFunc | StamFunc | DmgFunc[0] | DmgFunc[1] | DmgFunc[2] |
 |-------|-------|----------|----------|----------|------------|------------|------------|
@@ -221,20 +209,23 @@ Values for the eight T1 classes (`src/Language/English/e_JobCode.h:3–27`):
 | Fighter | 70 | 1 | 3 | 1 | 1 | 2 | 0 |
 | Pikeman | 75 | 1 | 3 | 1 | 1 | 2 | 0 |
 | Archer | 80 | 3 | 3 | 2 | 3 | 1 | 0 |
+| Assassin | 80 | 3 | 3 | 2 | 1 | 2 | 0 |
+| Martial Artist | 80 | 3 | 3 | 2 | 1 | 2 | 0 |
 | Knight | 190 | 2 | 2 | 2 | 1 | 2 | 0 |
 | Atalanta | 200 | 2 | 2 | 2 | 2 | 1 | 0 |
 | Priestess | 200 | 4 | 1 | 3 | 3 | 2 | 2 |
 | Magician | 190 | 5 | 1 | 3 | 3 | 2 | 1 |
+| Shaman | 200 | 2 | 1 | 2 | 3 | 2 | 1 |
 
-These function indices are read in `cINVENTORY::SearchJobAndSetting()` (`src/game/items/sinInvenTory.cpp:5156–5165`) and written into the live `smCHAR_INFO` fields (`LifeFunction`, `ManaFunction`, `StaminaFunction`) and into the local variables `sinDamageFunction[0/1/2]` used during `SetItemToChar()`.
+These function indices are read in `cINVENTORY::SearchJobAndSetting()` (`src/game/items/sinInvenTory.cpp`) and written into the live `smCHAR_INFO` fields (`LifeFunction`, `ManaFunction`, `StaminaFunction`) and into the local variables `sinDamageFunction[0/1/2]` used during `SetItemToChar()`.
 
 ---
 
 ## Starting Stats at Character Creation
 
-Defined in `src/presentation/ui/login/HoLogin.cpp:304–322`. Format: `{ JobCode, Strength, Spirit, Talent, Dexterity, Health }` (the comment in the source spells Dexterity as "Agility").
+Defined in `src/presentation/ui/login/HoLogin.cpp`, one table per race of `CHARACTER_INIT_ROWS` rows (`src/game/actors/sinCharStatus.h`). Format: `{ JobCode, Strength, Spirit, Talent, Dexterity, Health }` (the comment in the source spells Dexterity as "Agility"). `FindNewCharacterInit(jobCode)` returns the row of a class from either table; character creation, the stat reset and the per-stat reset use it.
 
-### Tempskron (`TempNewCharacterInit[5][6]`)
+### Tempskron (`TempNewCharacterInit`)
 
 | Index | Class | JobCode | Str | Spi | Tal | Dex | Hlt | Stat Sum |
 |-------|-------|---------|-----|-----|-----|-----|-----|----------|
@@ -242,9 +233,10 @@ Defined in `src/presentation/ui/login/HoLogin.cpp:304–322`. Format: `{ JobCode
 | 1 | Fighter | 1 | 28 | 6 | 21 | 17 | 27 | 99 |
 | 2 | Pikeman | 4 | 26 | 9 | 20 | 19 | 25 | 99 |
 | 3 | Archer | 3 | 17 | 11 | 21 | 27 | 23 | 99 |
-| 4 | Assassin (cut content) | 9 | 25 | 10 | 22 | 20 | 22 | 99 |
+| 4 | Assassin | 9 | 25 | 10 | 22 | 20 | 22 | 99 |
+| 5 | Martial Artist | 11 | 26 | 9 | 20 | 20 | 24 | 99 |
 
-### Morayion (`MorNewCharacterInit[5][6]`)
+### Morion (`MorNewCharacterInit`)
 
 | Index | Class | JobCode | Str | Spi | Tal | Dex | Hlt | Stat Sum |
 |-------|-------|---------|-----|-----|-----|-----|-----|----------|
@@ -252,9 +244,9 @@ Defined in `src/presentation/ui/login/HoLogin.cpp:304–322`. Format: `{ JobCode
 | 1 | Atalanta | 5 | 23 | 15 | 19 | 19 | 23 | 99 |
 | 2 | Priestess | 8 | 15 | 28 | 21 | 15 | 20 | 99 |
 | 3 | Magician | 7 | 16 | 29 | 19 | 14 | 21 | 99 |
-| 4 | Shaman (cut content) | 10 | 15 | 27 | 20 | 15 | 22 | 99 |
+| 4 | Shaman | 10 | 15 | 27 | 20 | 15 | 22 | 99 |
 
-Index 4 in both tables (JobCode 9 = Assassin, JobCode 10 = Shaman) are cut content: they are not present in any locale's `JobDataBase[]` and `SearchJobAndSetting()` will fail to match them, leaving `LifeFunction`, etc. at their default-zero values. The Gravity Scroll reset code at `sinCharStatus.cpp:1260–1286` only iterates `i < 4`, so cut-content characters with index 4 cannot be reset.
+The values are the original client's (the ePT `game.exe` holds the same tables, Martial Artist included). The character creation screen offers five classes per race (`CHARACTER_JOB_MAX`), so it does not offer the Martial Artist yet.
 
 At creation, `StatePoint = 0` (`src/app/playmain.cpp:1773`). The total base stat pool at level 1 is always 99.
 
@@ -708,9 +700,9 @@ SetItemToChar() pipeline
 
 ## Non-Obvious Conventions and Gotchas
 
-1. **`JOB_CODE` is always the T1 bitmask.** `smCHAR_INFO::JOB_CODE` always holds the T1 bit (e.g., `0x00000001` for Mechanician). The numeric sequential class ID (1=Fighter, 2=Mechanician, etc.) is `JobDataBase[].JobCode`. The current tier lives in `ChangeJob` (0–3). `JobBitMask` mirrors the T1 bit, not accumulated tier bits.
+1. **`JOB_CODE` is the class number, not a bit.** `smCHAR_INFO::JOB_CODE` holds 1–11 (1=Fighter, 2=Mechanician, …) for every tier; the tier lives in `ChangeJob`. Bit tests use `JobBitMask`/`JobBitCode`, one bit per class.
 
-2. **T5 codes collide with Archer T4.** `JOB_CODE_SAGITTARION = 0x00008000` is the live Archer T4 bit. All eight T5 `#define`s in `fileread.h:183–205` also equal `0x00008000`. T5 is cut content; the defines should never be used for bit-testing in live code.
+2. **Job numbers do not follow race.** Assassin (9) and Martial Artist (11) are Tempskron, Shaman (10) is Morion; a range test such as `JOB_CODE < 5` misplaces them. Use `IsMorionJob()`.
 
 3. **`StatePoint` is repurposed for monsters.** On the server, `StatePoint` is used to store a monster's `ClassCode` in combat categorisation (`Server/OnSever.cpp:3966, 7167, 7297, 8554`). Do not interpret `StatePoint` as stat points on a monster entity.
 
@@ -728,7 +720,7 @@ SetItemToChar() pipeline
 
 10. **Gravity Scroll weight overwrites PremiumItem weight.** `SetItemToChar()` sets max weight from PremiumItem at line 6141, then immediately recalculates max weight again for Gravity Scroll at line 6153–6163 using the plain formula, discarding the PremiumItem bonus. Both code blocks also duplicate the `fMaxWeight = sinChar->Weight[1]` assignment.
 
-11. **Cut classes (JobCode 9, 10) cannot use Gravity Scroll reset.** The reset loop at `sinCharStatus.cpp:1260` only iterates `i < 4`, skipping index 4 (Assassin/Shaman). Characters created with cut-class codes are permanently locked from stat reset.
+11. **Tables indexed by class have `MAX_JOBNUM` rows.** `szArmorNumFile`/`szArmorNumFile_Comic` (through `ArmorJobNum`), `BitMaskJobNames` and the face tables behind `GetJobFaceTable()` cover the eleven classes; a new class needs a row in each.
 
 12. **`ExpLevelTable[99]` is a hard-coded third-job gate.** `AddExp()` (`src/game/actors/progression/Experience.cpp`) discards a gain that would take experience above `ExpLevelTable[99]` (the level-100 threshold) while `ChangeJob < 3`. The index is fixed and does not follow `CHAR_LEVEL_MAX`.
 

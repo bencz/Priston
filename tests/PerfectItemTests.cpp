@@ -7,6 +7,7 @@
 #include <filesystem>
 #include <iostream>
 #include <memory>
+#include <set>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -62,7 +63,9 @@ int RunPerfectItemTests()
 {
     Require(GetSpecJobCode("Archer") == 3 && GetSpecJobCode("as") == 3 && GetSpecJobCode("Sagittarion") == 3 &&
         GetSpecJobCode("MG") == 7 && GetSpecJobCode("mechanician") == 2 && GetSpecJobCode("8") == 8 &&
-        GetSpecJobCode("none") == 0 && GetSpecJobCode("") == 0 && GetSpecJobCode("Assassin") == -1,
+        GetSpecJobCode("none") == 0 && GetSpecJobCode("") == 0 && GetSpecJobCode("Assassin") == 9 &&
+        GetSpecJobCode("Shaman") == 10 && GetSpecJobCode("MartialArtist") == 11 && GetSpecJobCode("11") == 11 &&
+        GetSpecJobCode("12") == -1 && GetSpecJobCode("Soul Master") == 10 && GetSpecJobCode("Paladin2") == -1,
         "spec names resolve to the wrong job codes");
 
     std::vector<std::unique_ptr<sDEF_ITEMINFO>> definitions;
@@ -80,7 +83,7 @@ int RunPerfectItemTests()
     for (const auto &definition : definitions)
     {
         const std::string code = std::to_string(definition->Item.CODE);
-        for (int job = 0; job <= 8; ++job)
+        for (int job = 0; job <= MAX_JOBNUM; ++job)
         {
             sITEMINFO perfect{};
             const bool allowed = job == 0 || CanTakeSpec(*definition, job);
@@ -115,6 +118,31 @@ int RunPerfectItemTests()
     Require(archer.Strength == 63 && archer.Talent == 105 && archer.Dexterity == 272 && archer.Level == 172,
         "WS133's Archer requirements are not at their lowest");
     Require(archer.JobItem.Lev_Attack_Rating == 1, "WS133's spec attack rating is not LV/1");
+    // The respec stone (job + 100) never gives the crafter's own spec, and ends when nothing else is in the pool.
+    auto robe = std::find_if(definitions.begin(), definitions.end(), [](const auto &definition) {
+        return (definition->Item.CODE & sinITEM_MASK2) == sinDA2 && definition->JobBitCodeRandomCount == 3;
+    });
+    Require(robe != definitions.end(), "no robe with a three-class spec pool");
+    sDEF_ITEMINFO pool = **robe;
+    std::set<DWORD> respecs;
+    for (int roll = 0; roll < 400; ++roll)
+    {
+        sITEMINFO item{};
+        CreateDefItem(&item, &pool, JOBCODE_SHAMAN + 100, 0);
+        Require(item.JobCodeMask != JOB_CODE_SHAMAN, "the respec stone kept the crafter's spec");
+        respecs.insert(item.JobCodeMask);
+    }
+    Require(respecs.count(JOB_CODE_PRIEST) && respecs.count(JOB_CODE_MAGICIAN),
+        "the respec stone does not draw from the rest of the pool");
+    pool.JobBitCodeRandomCount = 1;
+    pool.dwJobBitCode_Random[0] = JOB_CODE_SHAMAN;
+    for (int roll = 0; roll < 400; ++roll)
+    {
+        sITEMINFO item{};
+        CreateDefItem(&item, &pool, JOBCODE_SHAMAN + 100, 0);
+        Require(item.JobCodeMask != JOB_CODE_SHAMAN, "a respec of a one-class pool kept the crafter's spec");
+    }
+
     sITEMINFO knight{};
     Require(CreatePerfectItem(&knight, bow->get(), 6) == FALSE, "WS133 accepted a Knight spec");
     std::cout << perfectItems << " perfect items checked against random rolls\n";

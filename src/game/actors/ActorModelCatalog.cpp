@@ -1045,6 +1045,350 @@ char *szModel_MagicanFaceName[FACE_MODEL_MAX][HEAREPOTION_MAX] = {			//Magican
 	}
 };
 
+char *szModel_AssassinFaceName[FACE_MODEL_MAX][HEAREPOTION_MAX] = {		//Assassin
+	{
+		"char\\tmABCD\\Tfh-E01.inf",
+		"char\\tmABCD\\Tfh-E02.inf",
+		"char\\tmABCD\\Tfh-E03.inf",
+		"char\\tmABCD\\Tfh-E04.inf",
+		"char\\tmABCD\\Tfh-E05.inf",
+		"char\\tmABCD\\Tfh-E06.inf",
+		"char\\tmABCD\\Tfh-E07.inf",
+		"char\\tmABCD\\Tfh-E08.inf",
+		"char\\tmABCD\\Tfh-E09.inf",
+		"char\\tmABCD\\Tfh-E10.inf",
+		"char\\tmABCD\\Tfh-E11.inf",
+		"char\\tmABCD\\Tfh-E12.inf",
+		"char\\tmABCD\\Tfh-E13.inf"
+	},
+	{
+		"char\\tmABCD\\Tfh-E01a.inf",
+		"char\\tmABCD\\Tfh-E02a.inf",
+		"char\\tmABCD\\Tfh-E03a.inf",
+		"char\\tmABCD\\Tfh-E04.inf",
+		"char\\tmABCD\\Tfh-E05.inf",
+		"char\\tmABCD\\Tfh-E06.inf",
+		"char\\tmABCD\\Tfh-E07.inf",
+		"char\\tmABCD\\Tfh-E08.inf",
+		"char\\tmABCD\\Tfh-E09.inf",
+		"char\\tmABCD\\Tfh-E10.inf",
+		"char\\tmABCD\\Tfh-E11.inf",
+		"char\\tmABCD\\Tfh-E12.inf",
+		"char\\tmABCD\\Tfh-E13.inf"
+	},
+	{
+		"char\\tmABCD\\Tfh-E01b.inf",
+		"char\\tmABCD\\Tfh-E02b.inf",
+		"char\\tmABCD\\Tfh-E03b.inf",
+		"char\\tmABCD\\Tfh-E04.inf",
+		"char\\tmABCD\\Tfh-E05.inf",
+		"char\\tmABCD\\Tfh-E06.inf",
+		"char\\tmABCD\\Tfh-E07.inf",
+		"char\\tmABCD\\Tfh-E08.inf",
+		"char\\tmABCD\\Tfh-E09.inf",
+		"char\\tmABCD\\Tfh-E10.inf",
+		"char\\tmABCD\\Tfh-E11.inf",
+		"char\\tmABCD\\Tfh-E12.inf",
+		"char\\tmABCD\\Tfh-E13.inf"
+	},
+	{
+		"char\\tmABCD\\Tfh-E01c.inf",
+		"char\\tmABCD\\Tfh-E02c.inf",
+		"char\\tmABCD\\Tfh-E03c.inf",
+		"char\\tmABCD\\Tfh-E04.inf",
+		"char\\tmABCD\\Tfh-E05.inf",
+		"char\\tmABCD\\Tfh-E06.inf",
+		"char\\tmABCD\\Tfh-E07.inf",
+		"char\\tmABCD\\Tfh-E08.inf",
+		"char\\tmABCD\\Tfh-E09.inf",
+		"char\\tmABCD\\Tfh-E10.inf",
+		"char\\tmABCD\\Tfh-E11.inf",
+		"char\\tmABCD\\Tfh-E12.inf",
+		"char\\tmABCD\\Tfh-E13.inf"
+	},
+	{
+		"char\\tmABCD\\Tfh-E01t.inf",
+		"char\\tmABCD\\Tfh-E02t.inf",
+		"char\\tmABCD\\Tfh-E03t.inf",
+		"char\\tmABCD\\Tfh-E01t.inf",
+		"char\\tmABCD\\Tfh-E02t.inf",
+		"char\\tmABCD\\Tfh-E03t.inf",
+		"char\\tmABCD\\Tfh-E01t.inf",
+		"char\\tmABCD\\Tfh-E02t.inf",
+		"char\\tmABCD\\Tfh-E01t.inf",
+		"char\\tmABCD\\Tfh-E02t.inf",
+		"char\\tmABCD\\Tfh-E03t.inf",
+		"char\\tmABCD\\Tfh-E01t.inf",
+		"char\\tmABCD\\Tfh-E02t.inf"
+	},
+	{
+		"char\\tmABCD\\Tfh-E01t.inf",
+		"char\\tmABCD\\Tfh-E02t.inf",
+		"char\\tmABCD\\Tfh-E03t.inf",
+		"char\\tmABCD\\Tfh-E01t.inf",
+		"char\\tmABCD\\Tfh-E02t.inf",
+		"char\\tmABCD\\Tfh-E03t.inf",
+		"char\\tmABCD\\Tfh-E01t.inf",
+		"char\\tmABCD\\Tfh-E02t.inf",
+		"char\\tmABCD\\Tfh-E01t.inf",
+		"char\\tmABCD\\Tfh-E02t.inf",
+		"char\\tmABCD\\Tfh-E03t.inf",
+		"char\\tmABCD\\Tfh-E01t.inf",
+		"char\\tmABCD\\Tfh-E02t.inf"
+	},
+	{
+		"char\\tmABCD\\Tfh-E18t.inf",
+		"char\\tmABCD\\Tfh-E18t.inf",
+		"char\\tmABCD\\Tfh-E18t.inf",
+		"char\\tmABCD\\Tfh-E18t.inf",
+		"char\\tmABCD\\Tfh-E18t.inf",
+		"char\\tmABCD\\Tfh-E18t.inf",
+		"char\\tmABCD\\Tfh-E18t.inf",
+		"char\\tmABCD\\Tfh-E18t.inf",
+		"char\\tmABCD\\Tfh-E18t.inf",
+		"char\\tmABCD\\Tfh-E18t.inf",
+		"char\\tmABCD\\Tfh-E18t.inf",
+		"char\\tmABCD\\Tfh-E18t.inf",
+		"char\\tmABCD\\Tfh-E18t.inf"
+	}
+};
+
+char *szModel_ShamanFaceName[FACE_MODEL_MAX][HEAREPOTION_MAX] = {		//Shaman
+	{
+		"char\\tmABCD\\Mmh-E01.inf",
+		"char\\tmABCD\\Mmh-E02.inf",
+		"char\\tmABCD\\Mmh-E03.inf",
+		"char\\tmABCD\\Mmh-E04.inf",
+		"char\\tmABCD\\Mmh-E05.inf",
+		"char\\tmABCD\\Mmh-E06.inf",
+		"char\\tmABCD\\Mmh-E07.inf",
+		"char\\tmABCD\\Mmh-E08.inf",
+		"char\\tmABCD\\Mmh-E09.inf",
+		"char\\tmABCD\\Mmh-E10.inf",
+		"char\\tmABCD\\Mmh-E11.inf",
+		"char\\tmABCD\\Mmh-E12.inf",
+		"char\\tmABCD\\Mmh-E13.inf"
+	},
+	{
+		"char\\tmABCD\\Mmh-E01a.inf",
+		"char\\tmABCD\\Mmh-E02a.inf",
+		"char\\tmABCD\\Mmh-E03a.inf",
+		"char\\tmABCD\\Mmh-E04.inf",
+		"char\\tmABCD\\Mmh-E05.inf",
+		"char\\tmABCD\\Mmh-E06.inf",
+		"char\\tmABCD\\Mmh-E07.inf",
+		"char\\tmABCD\\Mmh-E08.inf",
+		"char\\tmABCD\\Mmh-E09.inf",
+		"char\\tmABCD\\Mmh-E10.inf",
+		"char\\tmABCD\\Mmh-E11.inf",
+		"char\\tmABCD\\Mmh-E12.inf",
+		"char\\tmABCD\\Mmh-E13.inf"
+	},
+	{
+		"char\\tmABCD\\Mmh-E01b.inf",
+		"char\\tmABCD\\Mmh-E02b.inf",
+		"char\\tmABCD\\Mmh-E03b.inf",
+		"char\\tmABCD\\Mmh-E04.inf",
+		"char\\tmABCD\\Mmh-E05.inf",
+		"char\\tmABCD\\Mmh-E06.inf",
+		"char\\tmABCD\\Mmh-E07.inf",
+		"char\\tmABCD\\Mmh-E08.inf",
+		"char\\tmABCD\\Mmh-E09.inf",
+		"char\\tmABCD\\Mmh-E10.inf",
+		"char\\tmABCD\\Mmh-E11.inf",
+		"char\\tmABCD\\Mmh-E12.inf",
+		"char\\tmABCD\\Mmh-E13.inf"
+	},
+	{
+		"char\\tmABCD\\Mmh-E01c.inf",
+		"char\\tmABCD\\Mmh-E02c.inf",
+		"char\\tmABCD\\Mmh-E03c.inf",
+		"char\\tmABCD\\Mmh-E04.inf",
+		"char\\tmABCD\\Mmh-E05.inf",
+		"char\\tmABCD\\Mmh-E06.inf",
+		"char\\tmABCD\\Mmh-E07.inf",
+		"char\\tmABCD\\Mmh-E08.inf",
+		"char\\tmABCD\\Mmh-E09.inf",
+		"char\\tmABCD\\Mmh-E10.inf",
+		"char\\tmABCD\\Mmh-E11.inf",
+		"char\\tmABCD\\Mmh-E12.inf",
+		"char\\tmABCD\\Mmh-E13.inf"
+	},
+	{
+		"char\\tmABCD\\Mmh-E01t.inf",
+		"char\\tmABCD\\Mmh-E02t.inf",
+		"char\\tmABCD\\Mmh-E03t.inf",
+		"char\\tmABCD\\Mmh-E01t.inf",
+		"char\\tmABCD\\Mmh-E02t.inf",
+		"char\\tmABCD\\Mmh-E03t.inf",
+		"char\\tmABCD\\Mmh-E01t.inf",
+		"char\\tmABCD\\Mmh-E02t.inf",
+		"char\\tmABCD\\Mmh-E01t.inf",
+		"char\\tmABCD\\Mmh-E02t.inf",
+		"char\\tmABCD\\Mmh-E03t.inf",
+		"char\\tmABCD\\Mmh-E01t.inf",
+		"char\\tmABCD\\Mmh-E02t.inf"
+	},
+	{
+		"char\\tmABCD\\Mmh-E01t.inf",
+		"char\\tmABCD\\Mmh-E02t.inf",
+		"char\\tmABCD\\Mmh-E03t.inf",
+		"char\\tmABCD\\Mmh-E01t.inf",
+		"char\\tmABCD\\Mmh-E02t.inf",
+		"char\\tmABCD\\Mmh-E03t.inf",
+		"char\\tmABCD\\Mmh-E01t.inf",
+		"char\\tmABCD\\Mmh-E02t.inf",
+		"char\\tmABCD\\Mmh-E01t.inf",
+		"char\\tmABCD\\Mmh-E02t.inf",
+		"char\\tmABCD\\Mmh-E03t.inf",
+		"char\\tmABCD\\Mmh-E01t.inf",
+		"char\\tmABCD\\Mmh-E02t.inf"
+	},
+	{
+		"char\\tmABCD\\Mmh-E18t.inf",
+		"char\\tmABCD\\Mmh-E18t.inf",
+		"char\\tmABCD\\Mmh-E18t.inf",
+		"char\\tmABCD\\Mmh-E18t.inf",
+		"char\\tmABCD\\Mmh-E18t.inf",
+		"char\\tmABCD\\Mmh-E18t.inf",
+		"char\\tmABCD\\Mmh-E18t.inf",
+		"char\\tmABCD\\Mmh-E18t.inf",
+		"char\\tmABCD\\Mmh-E18t.inf",
+		"char\\tmABCD\\Mmh-E18t.inf",
+		"char\\tmABCD\\Mmh-E18t.inf",
+		"char\\tmABCD\\Mmh-E18t.inf",
+		"char\\tmABCD\\Mmh-E18t.inf"
+	}
+};
+
+char *szModel_MartialFaceName[FACE_MODEL_MAX][HEAREPOTION_MAX] = {		//Martial Artist
+	{
+		"char\\tmABCD\\tfh-f01.inf",
+		"char\\tmABCD\\tfh-f02.inf",
+		"char\\tmABCD\\tfh-f03.inf",
+		"char\\tmABCD\\tfh-f04.inf",
+		"char\\tmABCD\\tfh-f05.inf",
+		"char\\tmABCD\\tfh-f06.inf",
+		"char\\tmABCD\\tfh-f07.inf",
+		"char\\tmABCD\\tfh-f08.inf",
+		"char\\tmABCD\\tfh-f09.inf",
+		"char\\tmABCD\\tfh-f10.inf",
+		"char\\tmABCD\\tfh-f11.inf",
+		"char\\tmABCD\\tfh-f12.inf",
+		"char\\tmABCD\\tfh-f13.inf"
+	},
+	{
+		"char\\tmABCD\\tfh-f01a.inf",
+		"char\\tmABCD\\tfh-f02a.inf",
+		"char\\tmABCD\\tfh-f03a.inf",
+		"char\\tmABCD\\tfh-f04.inf",
+		"char\\tmABCD\\tfh-f05.inf",
+		"char\\tmABCD\\tfh-f06.inf",
+		"char\\tmABCD\\tfh-f07.inf",
+		"char\\tmABCD\\tfh-f08.inf",
+		"char\\tmABCD\\tfh-f09.inf",
+		"char\\tmABCD\\tfh-f10.inf",
+		"char\\tmABCD\\tfh-f11.inf",
+		"char\\tmABCD\\tfh-f12.inf",
+		"char\\tmABCD\\tfh-f13.inf"
+	},
+	{
+		"char\\tmABCD\\tfh-f01b.inf",
+		"char\\tmABCD\\tfh-f02b.inf",
+		"char\\tmABCD\\tfh-f03b.inf",
+		"char\\tmABCD\\tfh-f04.inf",
+		"char\\tmABCD\\tfh-f05.inf",
+		"char\\tmABCD\\tfh-f06.inf",
+		"char\\tmABCD\\tfh-f07.inf",
+		"char\\tmABCD\\tfh-f08.inf",
+		"char\\tmABCD\\tfh-f09.inf",
+		"char\\tmABCD\\tfh-f10.inf",
+		"char\\tmABCD\\tfh-f11.inf",
+		"char\\tmABCD\\tfh-f12.inf",
+		"char\\tmABCD\\tfh-f13.inf"
+	},
+	{
+		"char\\tmABCD\\tfh-f01c.inf",
+		"char\\tmABCD\\tfh-f02c.inf",
+		"char\\tmABCD\\tfh-f03c.inf",
+		"char\\tmABCD\\tfh-f04.inf",
+		"char\\tmABCD\\tfh-f05.inf",
+		"char\\tmABCD\\tfh-f06.inf",
+		"char\\tmABCD\\tfh-f07.inf",
+		"char\\tmABCD\\tfh-f08.inf",
+		"char\\tmABCD\\tfh-f09.inf",
+		"char\\tmABCD\\tfh-f10.inf",
+		"char\\tmABCD\\tfh-f11.inf",
+		"char\\tmABCD\\tfh-f12.inf",
+		"char\\tmABCD\\tfh-f13.inf"
+	},
+	{
+		"char\\tmABCD\\tfh-f01t.inf",
+		"char\\tmABCD\\tfh-f02t.inf",
+		"char\\tmABCD\\tfh-f03t.inf",
+		"char\\tmABCD\\tfh-f01t.inf",
+		"char\\tmABCD\\tfh-f02t.inf",
+		"char\\tmABCD\\tfh-f03t.inf",
+		"char\\tmABCD\\tfh-f01t.inf",
+		"char\\tmABCD\\tfh-f02t.inf",
+		"char\\tmABCD\\tfh-f01t.inf",
+		"char\\tmABCD\\tfh-f02t.inf",
+		"char\\tmABCD\\tfh-f03t.inf",
+		"char\\tmABCD\\tfh-f01t.inf",
+		"char\\tmABCD\\tfh-f02t.inf"
+	},
+	{
+		"char\\tmABCD\\tfh-f01t.inf",
+		"char\\tmABCD\\tfh-f02t.inf",
+		"char\\tmABCD\\tfh-f03t.inf",
+		"char\\tmABCD\\tfh-f01t.inf",
+		"char\\tmABCD\\tfh-f02t.inf",
+		"char\\tmABCD\\tfh-f03t.inf",
+		"char\\tmABCD\\tfh-f01t.inf",
+		"char\\tmABCD\\tfh-f02t.inf",
+		"char\\tmABCD\\tfh-f01t.inf",
+		"char\\tmABCD\\tfh-f02t.inf",
+		"char\\tmABCD\\tfh-f03t.inf",
+		"char\\tmABCD\\tfh-f01t.inf",
+		"char\\tmABCD\\tfh-f02t.inf"
+	},
+	{
+		"char\\tmABCD\\tfh-f18t.inf",
+		"char\\tmABCD\\tfh-f18t.inf",
+		"char\\tmABCD\\tfh-f18t.inf",
+		"char\\tmABCD\\tfh-f18t.inf",
+		"char\\tmABCD\\tfh-f18t.inf",
+		"char\\tmABCD\\tfh-f18t.inf",
+		"char\\tmABCD\\tfh-f18t.inf",
+		"char\\tmABCD\\tfh-f18t.inf",
+		"char\\tmABCD\\tfh-f18t.inf",
+		"char\\tmABCD\\tfh-f18t.inf",
+		"char\\tmABCD\\tfh-f18t.inf",
+		"char\\tmABCD\\tfh-f18t.inf",
+		"char\\tmABCD\\tfh-f18t.inf"
+	}
+};
+
+
+JobFaceTable *GetJobFaceTable( int jobCode )
+{
+	switch( jobCode )
+	{
+	case JOBCODE_FIGHTER:		return &szModel_FighterFaceName;
+	case JOBCODE_MECHANICIAN:	return &szModel_MechFaceName;
+	case JOBCODE_ARCHER:		return &szModel_ArcherFaceName;
+	case JOBCODE_PIKEMAN:		return &szModel_PikeFaceName;
+	case JOBCODE_ATALANTA:		return &szModel_AtalantaFaceName;
+	case JOBCODE_KNIGHT:		return &szModel_KnightFaceName;
+	case JOBCODE_MAGICIAN:		return &szModel_MagicanFaceName;
+	case JOBCODE_PRIESTESS:		return &szModel_PristessFaceName;
+	case JOBCODE_ASSASSIN:		return &szModel_AssassinFaceName;
+	case JOBCODE_SHAMAN:		return &szModel_ShamanFaceName;
+	case JOBCODE_MARTIALARTIST:	return &szModel_MartialFaceName;
+	}
+	return nullptr;
+}
+
 
 //Plain clothes models list
 char *szArmorNumFile[MAX_JOBNUM][ARMOR_FILE_MAX] = {
@@ -1167,6 +1511,51 @@ char *szArmorNumFile[MAX_JOBNUM][ARMOR_FILE_MAX] = {
 		"Cmd004.ini", "Cmd004.ini", "Cmd004.ini", "Cmd005.ini", "Cmd006.ini", "Cmd007.ini", // 60..65
 		"Cmd008.ini", "Cmd009.ini", "Cmd010.ini", "Cmd011.ini", "Cmd012.ini", "Cmd012.ini", // 66..71
 		"mD030.ini", "mD031.ini", "mD032.ini" // 72..74
+	},
+	{ // Assassin; encoded item ordinal (CODE & sinITEM_MASK3) >> 8
+		"e001.ini", "e001.ini", "e002.ini", "e003.ini", "e004.ini", "e005.ini", // 0..5
+		"e006.ini", "e007.ini", "e008.ini", "e009.ini", "e010.ini", "e011.ini", // 6..11
+		"e012.ini", "e013.ini", "e014.ini", "e015.ini", "e016.ini", "e017.ini", // 12..17
+		"e018.ini", "e019.ini", "e020.ini", "e021.ini", "e022.ini", "e022.ini", // 18..23
+		"e023.ini", "e024.ini", "e001.ini", "e001.ini", "e001.ini", "e001.ini", // 24..29
+		"e001.ini", "e001.ini", "e001.ini", "e001.ini", "e001.ini", "e001.ini", // 30..35
+		"e001.ini", "e001.ini", "e001.ini", "e001.ini", "e001.ini", "e001.ini", // 36..41
+		"e025.ini", "e026.ini", "e027.ini", "e028.ini", "e029.ini", "Ce001.ini", // 42..47
+		"Ce001.ini", "Ce001.ini", "Ce001.ini", "Ce002.ini", "Ce002.ini", "Ce002.ini", // 48..53
+		"Ce002.ini", "Ce003.ini", "Ce003.ini", "Ce003.ini", "Ce003.ini", "Ce004.ini", // 54..59
+		"Ce004.ini", "Ce004.ini", "Ce004.ini", "Ce005.ini", "Ce006.ini", "Ce007.ini", // 60..65
+		"Ce008.ini", "Ce009.ini", "Ce010.ini", "Ce011.ini", "Ce012.ini", "Ce012.ini", // 66..71
+		"e030.ini", "e031.ini", "e032.ini" // 72..74
+	},
+	{ // Shaman; encoded item ordinal (CODE & sinITEM_MASK3) >> 8
+		"me001.ini", "me001.ini", "me002.ini", "me003.ini", "me004.ini", "me005.ini", // 0..5
+		"me006.ini", "me007.ini", "me008.ini", "me009.ini", "me010.ini", "me011.ini", // 6..11
+		"me012.ini", "me013.ini", "me014.ini", "me015.ini", "me016.ini", "me017.ini", // 12..17
+		"me018.ini", "me019.ini", "me020.ini", "me021.ini", "me022.ini", "me022.ini", // 18..23
+		"me023.ini", "me024.ini", "me001.ini", "me001.ini", "me001.ini", "me001.ini", // 24..29
+		"me001.ini", "me001.ini", "me001.ini", "me001.ini", "me001.ini", "me001.ini", // 30..35
+		"me001.ini", "me001.ini", "me001.ini", "me001.ini", "me001.ini", "me001.ini", // 36..41
+		"me025.ini", "me026.ini", "me027.ini", "me028.ini", "me029.ini", "Cme001.ini", // 42..47
+		"Cme001.ini", "Cme001.ini", "Cme001.ini", "Cme002.ini", "Cme002.ini", "Cme002.ini", // 48..53
+		"Cme002.ini", "Cme003.ini", "Cme003.ini", "Cme003.ini", "Cme003.ini", "Cme004.ini", // 54..59
+		"Cme004.ini", "Cme004.ini", "Cme004.ini", "Cme005.ini", "Cme006.ini", "Cme007.ini", // 60..65
+		"Cme008.ini", "Cme009.ini", "Cme010.ini", "Cme011.ini", "Cme012.ini", "Cme012.ini", // 66..71
+		"me030.ini", "me031.ini", "me032.ini" // 72..74
+	},
+	{ // Martial Artist; encoded item ordinal (CODE & sinITEM_MASK3) >> 8
+		"f001.ini", "f001.ini", "f002.ini", "f003.ini", "f004.ini", "f005.ini", // 0..5
+		"f006.ini", "f007.ini", "f008.ini", "f009.ini", "f010.ini", "f011.ini", // 6..11
+		"f012.ini", "f013.ini", "f014.ini", "f015.ini", "f016.ini", "f017.ini", // 12..17
+		"f018.ini", "f019.ini", "f020.ini", "f021.ini", "f022.ini", "f022.ini", // 18..23
+		"f023.ini", "f024.ini", "f001.ini", "f001.ini", "f001.ini", "f001.ini", // 24..29
+		"f001.ini", "f001.ini", "f001.ini", "f001.ini", "f001.ini", "f001.ini", // 30..35
+		"f001.ini", "f001.ini", "f001.ini", "f001.ini", "f001.ini", "f001.ini", // 36..41
+		"f025.ini", "f026.ini", "f027.ini", "f028.ini", "f029.ini", "Cf001.ini", // 42..47
+		"Cf001.ini", "Cf001.ini", "Cf001.ini", "Cf002.ini", "Cf002.ini", "Cf002.ini", // 48..53
+		"Cf002.ini", "Cf003.ini", "Cf003.ini", "Cf003.ini", "Cf003.ini", "Cf004.ini", // 54..59
+		"Cf004.ini", "Cf004.ini", "Cf004.ini", "Cf005.ini", "Cf006.ini", "f001.ini", // 60..65
+		"Cf008.ini", "f001.ini", "Cf010.ini", "Cf011.ini", "Cf012.ini", "Cf012.ini", // 66..71
+		"f030.ini", "f031.ini", "f032.ini" // 72..74
 	}
 };
 
@@ -1291,6 +1680,51 @@ char *szArmorNumFile_Comic[MAX_JOBNUM][ARMOR_FILE_MAX] = {
 		"Cmd004.ini", "Cmd004.ini", "Cmd004.ini", "Cmd005.ini", "Cmd006.ini", "Cmd007.ini", // 60..65
 		"Cmd008.ini", "Cmd009.ini", "Cmd010.ini", "Cmd011.ini", "Cmd012.ini", "Cmd012.ini", // 66..71
 		"mD030.ini", "mD031.ini", "mD032.ini" // 72..74
+	},
+	{ // Assassin; encoded item ordinal (CODE & sinITEM_MASK3) >> 8
+		"e001.ini", "e001.ini", "e002.ini", "e003.ini", "e004.ini", "e005.ini", // 0..5
+		"e006.ini", "e007.ini", "e008.ini", "e009.ini", "e010.ini", "e011.ini", // 6..11
+		"e012.ini", "e013.ini", "e014.ini", "e015.ini", "e016.ini", "e017.ini", // 12..17
+		"e018.ini", "e019.ini", "e020.ini", "e021.ini", "e022.ini", "e022.ini", // 18..23
+		"e023.ini", "e024.ini", "e001.ini", "e001.ini", "e001.ini", "e001.ini", // 24..29
+		"e001.ini", "e001.ini", "e001.ini", "e001.ini", "e001.ini", "e001.ini", // 30..35
+		"e001.ini", "e001.ini", "e001.ini", "e001.ini", "e001.ini", "e001.ini", // 36..41
+		"e025.ini", "e026.ini", "e027.ini", "e028.ini", "e029.ini", "Ce001.ini", // 42..47
+		"Ce001.ini", "Ce001.ini", "Ce001.ini", "Ce002.ini", "Ce002.ini", "Ce002.ini", // 48..53
+		"Ce002.ini", "Ce003.ini", "Ce003.ini", "Ce003.ini", "Ce003.ini", "Ce004.ini", // 54..59
+		"Ce004.ini", "Ce004.ini", "Ce004.ini", "Ce005.ini", "Ce006.ini", "Ce007.ini", // 60..65
+		"Ce008.ini", "Ce009.ini", "Ce010.ini", "Ce011.ini", "Ce012.ini", "Ce012.ini", // 66..71
+		"e030.ini", "e031.ini", "e032.ini" // 72..74
+	},
+	{ // Shaman; encoded item ordinal (CODE & sinITEM_MASK3) >> 8
+		"me001.ini", "me001.ini", "me002.ini", "me003.ini", "me004.ini", "me005.ini", // 0..5
+		"me006.ini", "me007.ini", "me008.ini", "me009.ini", "me010.ini", "me011.ini", // 6..11
+		"me012.ini", "me013.ini", "me014.ini", "me015.ini", "me016.ini", "me017.ini", // 12..17
+		"me018.ini", "me019.ini", "me020.ini", "me021.ini", "me022.ini", "me022.ini", // 18..23
+		"me023.ini", "me024.ini", "me001.ini", "me001.ini", "me001.ini", "me001.ini", // 24..29
+		"me001.ini", "me001.ini", "me001.ini", "me001.ini", "me001.ini", "me001.ini", // 30..35
+		"me001.ini", "me001.ini", "me001.ini", "me001.ini", "me001.ini", "me001.ini", // 36..41
+		"me025.ini", "me026.ini", "me027.ini", "me028.ini", "me029.ini", "Cme001.ini", // 42..47
+		"Cme001.ini", "Cme001.ini", "Cme001.ini", "Cme002.ini", "Cme002.ini", "Cme002.ini", // 48..53
+		"Cme002.ini", "Cme003.ini", "Cme003.ini", "Cme003.ini", "Cme003.ini", "Cme004.ini", // 54..59
+		"Cme004.ini", "Cme004.ini", "Cme004.ini", "Cme005.ini", "Cme006.ini", "Cme007.ini", // 60..65
+		"Cme008.ini", "Cme009.ini", "Cme010.ini", "Cme011.ini", "Cme012.ini", "Cme012.ini", // 66..71
+		"me030.ini", "me031.ini", "me032.ini" // 72..74
+	},
+	{ // Martial Artist; encoded item ordinal (CODE & sinITEM_MASK3) >> 8
+		"f001.ini", "f001.ini", "f002.ini", "f003.ini", "f004.ini", "f005.ini", // 0..5
+		"f006.ini", "f007.ini", "f008.ini", "f009.ini", "f010.ini", "f011.ini", // 6..11
+		"f012.ini", "f013.ini", "f014.ini", "f015.ini", "f016.ini", "f017.ini", // 12..17
+		"f018.ini", "f019.ini", "f020.ini", "f021.ini", "f022.ini", "f022.ini", // 18..23
+		"f023.ini", "f024.ini", "f001.ini", "f001.ini", "f001.ini", "f001.ini", // 24..29
+		"f001.ini", "f001.ini", "f001.ini", "f001.ini", "f001.ini", "f001.ini", // 30..35
+		"f001.ini", "f001.ini", "f001.ini", "f001.ini", "f001.ini", "f001.ini", // 36..41
+		"f025.ini", "f026.ini", "f027.ini", "f028.ini", "f029.ini", "Cf001.ini", // 42..47
+		"Cf001.ini", "Cf001.ini", "Cf001.ini", "Cf002.ini", "Cf002.ini", "Cf002.ini", // 48..53
+		"Cf002.ini", "Cf003.ini", "Cf003.ini", "Cf003.ini", "Cf003.ini", "Cf004.ini", // 54..59
+		"Cf004.ini", "Cf004.ini", "Cf004.ini", "Cf005.ini", "Cf006.ini", "f001.ini", // 60..65
+		"Cf008.ini", "f001.ini", "Cf010.ini", "Cf011.ini", "Cf012.ini", "Cf012.ini", // 66..71
+		"f030.ini", "f031.ini", "f032.ini" // 72..74
 	}
 };
 

@@ -60,7 +60,7 @@
 // Existing world clock helper; ownership remains in playsub.cpp.
 DWORD GetPlayTime_T();
 
-int ArmorJobNum[9] = { 0, 1, 0, 3, 2, 5, 4, 7, 6 };
+int ArmorJobNum[MAX_JOBNUM+1] = { 0, 1, 0, 3, 2, 5, 4, 7, 6, 8, 9, 10 };
 
 int	PlayerArmor = 0;
 
@@ -165,169 +165,33 @@ char *GetFaceHairSkin( smCHAR *lpChar )
 
 	if ( CheckHairSkinCode(dwModelCode)==FALSE ) return NULL;
 
-	char *szHeadName = 0;
+	JobFaceTable *faces = GetJobFaceTable( lpChar->smCharInfo.JOB_CODE );
+	if ( !faces || FaceCode>=FACE_MODEL_MAX || HairCode>=HEAREPOTION_MAX ) return NULL;
 
-	switch( lpChar->smCharInfo.JOB_CODE ) 
-	{
-		case 1:		//Fighter
-			szHeadName = szModel_FighterFaceName[FaceCode][HairCode];
-			break;
-		case 2:		//Mechaican
-			szHeadName = szModel_MechFaceName[FaceCode][HairCode];
-			break;
-		case 3:		//Archer
-			szHeadName = szModel_ArcherFaceName[FaceCode][HairCode];
-			break;
-		case 4:		//Pikeman
-			szHeadName = szModel_PikeFaceName[FaceCode][HairCode];
-			break;
-		case 5:		//Atalanta
-			szHeadName = szModel_AtalantaFaceName[FaceCode][HairCode];
-			break;
-		case 6:		//Knight
-			szHeadName = szModel_KnightFaceName[FaceCode][HairCode];
-			break;
-		case 7:		//Magican
-			szHeadName = szModel_MagicanFaceName[FaceCode][HairCode];
-			break;
-		case 8:		//Priestess
-			szHeadName = szModel_PristessFaceName[FaceCode][HairCode];
-			break;
-	}
-
-	return szHeadName;
+	return (*faces)[FaceCode][HairCode];
 }
 
 // 얼큰이 오류 수정
 int FindFaceSkin( smCHAR *lpChar , char *lpHeadName , char ***lpSelFace , char **lpSelFaceName )
 {
-	int cnt,cnt2;
-	int FindCount = 0;
-	int FaceCode;
-	int HairCode;
+	JobFaceTable *faces = GetJobFaceTable( lpChar->smCharInfo.JOB_CODE );
+	if ( !faces ) return -1;
 
-	switch( lpChar->smCharInfo.JOB_CODE ) 
+	for( int face=0;face<FACE_MODEL_MAX;face++ )
 	{
-	case JOBCODE_FIGHTER:		//파이터
-			for( cnt=0;cnt<FACE_MODEL_MAX;cnt++ )
+		for( int hair=0;hair<HEAREPOTION_MAX;hair++ )
+		{
+			char *name = (*faces)[face][hair];
+			if ( name && lstrcmpi( name , lpHeadName )==0 )
 			{
-				for( cnt2=0;cnt2<HEAREPOTION_MAX;cnt2++ ) {
-					if ( lstrcmpi(szModel_FighterFaceName[cnt][cnt2] , lpHeadName )==0 ) 
-					{
-						*lpSelFace = szModel_FighterFaceName[cnt];
-						*lpSelFaceName = szModel_FighterFaceName[cnt][cnt2];
-						FaceCode = cnt; HairCode= cnt2 ; FindCount++;
-						break;
-					}
-				}
-				if ( cnt2<HEAREPOTION_MAX ) break;
+				*lpSelFace = (*faces)[face];
+				*lpSelFaceName = name;
+				return (face<<8)|hair;
 			}
-			break;
-	case JOBCODE_MECHANICIAN:		//메카니션
-			for( cnt=0;cnt<FACE_MODEL_MAX;cnt++ ) {
-				for( cnt2=0;cnt2<HEAREPOTION_MAX;cnt2++ ) {
-					if ( lstrcmpi(szModel_MechFaceName[cnt][cnt2] , lpHeadName )==0 ) 
-					{
-						*lpSelFace = szModel_MechFaceName[cnt];
-						*lpSelFaceName = szModel_MechFaceName[cnt][cnt2];
-						FaceCode = cnt; HairCode= cnt2 ; FindCount++;
-						break;
-					}
-				}
-				if ( cnt2<HEAREPOTION_MAX ) break;
-			}
-			break;
-	case JOBCODE_ARCHER:		//아쳐
-			for( cnt=0;cnt<FACE_MODEL_MAX;cnt++ ) {
-				for( cnt2=0;cnt2<HEAREPOTION_MAX;cnt2++ ) {
-					if ( lstrcmpi(szModel_ArcherFaceName[cnt][cnt2] , lpHeadName )==0 ) 
-					{
-						*lpSelFace = szModel_ArcherFaceName[cnt];
-						*lpSelFaceName = szModel_ArcherFaceName[cnt][cnt2];
-						FaceCode = cnt; HairCode= cnt2 ; FindCount++;
-						break;
-					}
-				}
-				if ( cnt2<HEAREPOTION_MAX ) break;
-			}
-			break;
-	case JOBCODE_PIKEMAN:		//파이크맨
-			for( cnt=0;cnt<FACE_MODEL_MAX;cnt++ ) {
-				for( cnt2=0;cnt2<HEAREPOTION_MAX;cnt2++ ) {
-					if ( lstrcmpi(szModel_PikeFaceName[cnt][cnt2] , lpHeadName )==0 ) 
-					{
-						*lpSelFace = szModel_PikeFaceName[cnt];
-						*lpSelFaceName = szModel_PikeFaceName[cnt][cnt2];
-						FaceCode = cnt; HairCode= cnt2 ; FindCount++;
-						break;
-					}
-				}
-				if ( cnt2<HEAREPOTION_MAX ) break;
-
-			}
-			break;
-	case JOBCODE_ATALANTA:		//아탈란타
-			for( cnt=0;cnt<FACE_MODEL_MAX;cnt++ ) {
-				for( cnt2=0;cnt2<HEAREPOTION_MAX;cnt2++ ) {
-					if ( lstrcmpi(szModel_AtalantaFaceName[cnt][cnt2] , lpHeadName )==0 ) 
-					{
-						*lpSelFace = szModel_AtalantaFaceName[cnt];
-						*lpSelFaceName = szModel_AtalantaFaceName[cnt][cnt2];
-						FaceCode = cnt; HairCode= cnt2 ; FindCount++;
-						break;
-					}
-				}
-				if ( cnt2<HEAREPOTION_MAX ) break;
-			}
-			break;
-	case JOBCODE_KNIGHT:		//나이트
-			for( cnt=0;cnt<FACE_MODEL_MAX;cnt++ ) {
-				for( cnt2=0;cnt2<HEAREPOTION_MAX;cnt2++ ) {
-					if ( lstrcmpi(szModel_KnightFaceName[cnt][cnt2] , lpHeadName )==0 ) 
-					{
-						*lpSelFace = szModel_KnightFaceName[cnt];
-						*lpSelFaceName = szModel_KnightFaceName[cnt][cnt2];
-						FaceCode = cnt; HairCode= cnt2 ; FindCount++;
-						break;
-					}
-				}
-				if ( cnt2<HEAREPOTION_MAX ) break;
-			}
-			break;
-	case JOBCODE_MAGICIAN:		//매지션
-			for( cnt=0;cnt<FACE_MODEL_MAX;cnt++ ) {
-				for( cnt2=0;cnt2<HEAREPOTION_MAX;cnt2++ ) {
-					if ( lstrcmpi(szModel_MagicanFaceName[cnt][cnt2] , lpHeadName )==0 ) 
-					{
-						*lpSelFace = szModel_MagicanFaceName[cnt];
-						*lpSelFaceName = szModel_MagicanFaceName[cnt][cnt2];
-						FaceCode = cnt; HairCode= cnt2 ; FindCount++;
-						break;
-					}
-				}
-				if ( cnt2<HEAREPOTION_MAX ) break;
-			}
-			break;
-	case JOBCODE_PRIESTESS:		//프리스티스
-			for( cnt=0;cnt<FACE_MODEL_MAX;cnt++ ) {
-				for( cnt2=0;cnt2<HEAREPOTION_MAX;cnt2++ ) {
-					if ( lstrcmpi(szModel_PristessFaceName[cnt][cnt2] , lpHeadName )==0 ) 
-					{
-						*lpSelFace = szModel_PristessFaceName[cnt];
-						*lpSelFaceName = szModel_PristessFaceName[cnt][cnt2];
-						FaceCode = cnt; HairCode= cnt2 ; FindCount++;
-						break;
-					}
-				}
-				if ( cnt2<HEAREPOTION_MAX ) break;
-			}
-			break;
+		}
 	}
 
-	if ( !FindCount ) 
-		return -1;
-
-	return (FaceCode<<8)|HairCode;
+	return -1;
 }
 
 //모델 스킨 변경
@@ -434,33 +298,9 @@ int	ChangeModelSkin( smCHAR *lpChar , int ComicArmor , int ComicHeadNum , char *
 		lpChar->smCharInfo.ModelNameCode2 = GetHairSkinCode( FaceCode , HairCode );
 	}
 
-	switch( jobNum ) 
-	{
-	case JOBCODE_FIGHTER:
-		lstrcpy( szHeadName , szModel_FighterFaceName[SelCount][HairCode] );
-		break;
-	case JOBCODE_MECHANICIAN:
-		lstrcpy( szHeadName , szModel_MechFaceName[SelCount][HairCode] );
-		break;
-	case JOBCODE_ARCHER:
-		lstrcpy( szHeadName , szModel_ArcherFaceName[SelCount][HairCode] );
-		break;
-	case JOBCODE_PIKEMAN:
-		lstrcpy( szHeadName , szModel_PikeFaceName[SelCount][HairCode] );
-		break;
-	case JOBCODE_ATALANTA:
-		lstrcpy( szHeadName , szModel_AtalantaFaceName[SelCount][HairCode] );
-		break;
-	case JOBCODE_KNIGHT:
-		lstrcpy( szHeadName , szModel_KnightFaceName[SelCount][HairCode] );
-		break;
-	case JOBCODE_MAGICIAN:
-		lstrcpy(szHeadName, szModel_MagicanFaceName[SelCount][HairCode]);
-		break;
-	case JOBCODE_PRIESTESS:
-		lstrcpy( szHeadName , szModel_PristessFaceName[SelCount][HairCode] );
-		break;
-	}
+	JobFaceTable *faces = GetJobFaceTable( jobNum );
+	if ( !faces || !(*faces)[SelCount][HairCode] ) return FALSE;
+	lstrcpy( szHeadName , (*faces)[SelCount][HairCode] );
 
 	lstrcpy( szbuff1, szArmorDirectory );
 	lstrcat( szbuff1, szArmorName );
@@ -568,122 +408,21 @@ int	CheckUserModel( smCHAR_INFO *lpCharInfo )
 	if ( lstrcmpi( lpBuff , "ini" )!=0 ) return FALSE;
 
 	//직업별 얼굴 확인
-	switch( lpCharInfo->JOB_CODE ) 
-	{
-	case JOBCODE_FIGHTER:
-		for(cnt=0;cnt<_CHANGE_JOB_COUNT_MAX;cnt++) 
-		{
-			for(cnt2=0;cnt2<_FACE_COUNT_MAX;cnt2++) {
-				if ( lstrcmpi( szModel_FighterFaceName[cnt][cnt2] , lpCharInfo->szModelName2 )==0 ) {
-					return TRUE;
-				}
-			}
-		}
-		if ( !lpCharInfo->szModelName2[0] ) {
-			//얼굴없음 아무얼굴이나 설정해주자!
-			lstrcpy( lpCharInfo->szModelName2 , szModel_FighterFaceName[0][0] );
-			return TRUE;
-		}
-		break;
-	case JOBCODE_MECHANICIAN:
-		for(cnt=0;cnt<_CHANGE_JOB_COUNT_MAX;cnt++) {
-			for(cnt2=0;cnt2<_FACE_COUNT_MAX;cnt2++) {
-				if ( lstrcmpi( szModel_MechFaceName[cnt][cnt2] , lpCharInfo->szModelName2 )==0 ) {
-					return TRUE;
-				}
-			}
-		}
-		if ( !lpCharInfo->szModelName2[0] ) {
-			//얼굴없음 아무얼굴이나 설정해주자!
-			lstrcpy( lpCharInfo->szModelName2 , szModel_MechFaceName[0][0] );
-			return TRUE;
-		}
-		break;
-	case JOBCODE_ARCHER:
-		for(cnt=0;cnt<_CHANGE_JOB_COUNT_MAX;cnt++) {
-			for(cnt2=0;cnt2<_FACE_COUNT_MAX;cnt2++) {
-				if ( lstrcmpi( szModel_ArcherFaceName[cnt][cnt2] , lpCharInfo->szModelName2 )==0 ) {
-					return TRUE;
-				}
-			}
-		}
-		if ( !lpCharInfo->szModelName2[0] ) {
-			//얼굴없음 아무얼굴이나 설정해주자!
-			lstrcpy( lpCharInfo->szModelName2 , szModel_ArcherFaceName[0][0] );
-			return TRUE;
-		}
+	JobFaceTable *faces = GetJobFaceTable( lpCharInfo->JOB_CODE );
+	if ( !faces ) return FALSE;
 
-		break;
-	case JOBCODE_PIKEMAN:
-		for(cnt=0;cnt<_CHANGE_JOB_COUNT_MAX;cnt++) {
-			for(cnt2=0;cnt2<_FACE_COUNT_MAX;cnt2++) {
-				if ( lstrcmpi( szModel_PikeFaceName[cnt][cnt2] , lpCharInfo->szModelName2 )==0 ) {
-					return TRUE;
-				}
-			}
+	for(cnt=0;cnt<_CHANGE_JOB_COUNT_MAX;cnt++)
+	{
+		for(cnt2=0;cnt2<_FACE_COUNT_MAX;cnt2++)
+		{
+			if ( (*faces)[cnt][cnt2] && lstrcmpi( (*faces)[cnt][cnt2] , lpCharInfo->szModelName2 )==0 )
+				return TRUE;
 		}
-		if ( !lpCharInfo->szModelName2[0] ) {
-			//얼굴없음 아무얼굴이나 설정해주자!
-			lstrcpy( lpCharInfo->szModelName2 , szModel_PikeFaceName[0][0] );
-			return TRUE;
-		}
-		break;
-	case JOBCODE_ATALANTA:	//아탈란타
-		for(cnt=0;cnt<_CHANGE_JOB_COUNT_MAX;cnt++) {
-			for(cnt2=0;cnt2<_FACE_COUNT_MAX;cnt2++) {
-				if ( lstrcmpi( szModel_AtalantaFaceName[cnt][cnt2] , lpCharInfo->szModelName2 )==0 ) {
-					return TRUE;
-				}
-			}
-		}
-		if ( !lpCharInfo->szModelName2[0] ) {
-			//얼굴없음 아무얼굴이나 설정해주자!
-			lstrcpy( lpCharInfo->szModelName2 , szModel_AtalantaFaceName[0][0] );
-			return TRUE;
-		}
-		break;
-	case JOBCODE_KNIGHT:	//나이트
-		for(cnt=0;cnt<_CHANGE_JOB_COUNT_MAX;cnt++) {
-			for(cnt2=0;cnt2<_FACE_COUNT_MAX;cnt2++) {
-				if ( lstrcmpi( szModel_KnightFaceName[cnt][cnt2] , lpCharInfo->szModelName2 )==0 ) {
-					return TRUE;
-				}
-			}
-		}
-		if ( !lpCharInfo->szModelName2[0] ) {
-			//얼굴없음 아무얼굴이나 설정해주자!
-			lstrcpy( lpCharInfo->szModelName2 , szModel_KnightFaceName[0][0] );
-			return TRUE;
-		}
-		break;
-	case JOBCODE_MAGICIAN:	//메지션
-		for(cnt=0;cnt<_CHANGE_JOB_COUNT_MAX;cnt++) {
-			for(cnt2=0;cnt2<_FACE_COUNT_MAX;cnt2++) {
-				if ( lstrcmpi( szModel_MagicanFaceName[cnt][cnt2] , lpCharInfo->szModelName2 )==0 ) {
-					return TRUE;
-				}
-			}
-		}
-		if ( !lpCharInfo->szModelName2[0] ) {
-			//얼굴없음 아무얼굴이나 설정해주자!
-			lstrcpy(lpCharInfo->szModelName2, szModel_MagicanFaceName[0][0]);
-			return TRUE;
-		}
-		break;
-	case JOBCODE_PRIESTESS:	//프리스티스
-		for(cnt=0;cnt<_CHANGE_JOB_COUNT_MAX;cnt++) {
-			for(cnt2=0;cnt2<_FACE_COUNT_MAX;cnt2++) {
-				if ( lstrcmpi( szModel_PristessFaceName[cnt][cnt2] , lpCharInfo->szModelName2 )==0 ) {
-					return TRUE;
-				}
-			}
-		}
-		if ( !lpCharInfo->szModelName2[0] ) {
-			//얼굴없음 아무얼굴이나 설정해주자!
-			lstrcpy( lpCharInfo->szModelName2 , szModel_PristessFaceName[0][0] );
-			return TRUE;
-		}
-		break;
+	}
+	if ( !lpCharInfo->szModelName2[0] )
+	{
+		lstrcpy( lpCharInfo->szModelName2 , (*faces)[0][0] );
+		return TRUE;
 	}
 
 	return FALSE;

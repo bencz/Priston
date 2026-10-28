@@ -205,26 +205,20 @@ char *szSpecialTalkWord = "특별표정";
 //######################################################################################
 
 
+// Indexed by JOB_CODE-1.
 JOBNAME_BIT BitMaskJobNames[] = {
 	{	"Fighter"		,	0x0001	},
 	{	"Mechanician"	,	0x0002	},
 	{	"Archer"		,	0x0004	},
 	{	"Pikeman"		,	0x0008	},
-
 	{	"Atalanta"		,	0x0010	},
 	{	"Knight"		,	0x0020	},
 	{	"Magician"		,	0x0040	},
 	{	"Priest"		,	0x0080	},
-
-	{	"" , 0 },
-
-	{	"PureBody"		,	0x0040	},
-	{	"PureBody"		,	0x0080	},
-	{	"PureBody"		,	0x0100	},
-	{	"PureBody"		,	0x0200	},
-	{	"PureBody"		,	0x0400	},
-	{	"PureBody"		,	0x0800	},
-	{	"PureBody"		,	0x1000	}
+	{	"Assassin"		,	0x0100	},
+	{	"Shaman"		,	0x0200	},
+	{	"MartialArtist"	,	0x0400	},
+	{	"" , 0 }
 };
 
 
@@ -5305,7 +5299,7 @@ struct sSPECIAL_REVISION
 	short	sHealth[2];
 };
 
-#define	sSPECIAL_REVISION_MAX		8
+#define	sSPECIAL_REVISION_MAX		MAX_JOBNUM
 
 // 특화 지업별  요구 능력치 보정표
 sSPECIAL_REVISION	sSpecialRevision[sSPECIAL_REVISION_MAX] = {
@@ -5317,7 +5311,10 @@ sSPECIAL_REVISION	sSpecialRevision[sSPECIAL_REVISION_MAX] = {
 	{ JOB_CODE_KNIGHT,			0,0,	5,15,		-15,-10,	5,10,		-25,-15,	0,0		},
 	{ JOB_CODE_ATALANTA,		0,0,	-20,-15,	-20,-10,	0,0,		15,25,		0,0		},
 	{ JOB_CODE_PRIEST,			0,0,	-25,-20,	15,20,		-15,-10,	-20,-15,	0,0		},
-	{ JOB_CODE_MAGICIAN,		0,0,	-25,-20,	15,25,		-15,-10,	-20,-15,	0,0		}
+	{ JOB_CODE_MAGICIAN,		0,0,	-25,-20,	15,25,		-15,-10,	-20,-15,	0,0		},
+	{ JOB_CODE_ASSASSIN,		0,0,	5,15,		-20,-10,	0,0,		-20,-15,	0,0		},
+	{ JOB_CODE_SHAMAN,			0,0,	-25,-20,	15,25,		-15,-10,	-20,-15,	0,0		},
+	{ JOB_CODE_MARTIALARTIST,	0,0,	10,15,		-20,-15,	0,0,		-20,-15,	0,0		}
 };
 
 //아이템 생성
@@ -5494,16 +5491,15 @@ int CreateDefItem( sITEMINFO *lpItem , sDEF_ITEMINFO *lpDefItem , int SpJobCode 
 					lpJobDataCode = GetJobDataCode(	tempJobCode, 0 );
 					if(lpJobDataCode)
 					{
-						cnt = rand()%lpDefItem->JobBitCodeRandomCount;
-						while(lpDefItem->dwJobBitCode_Random[cnt] == lpJobDataCode->JobBitCode) // 박재원 - 내 직업코드와 아이템 직업코드가 같을 경우 다른 직업코드가 나올때까지 반복한다.
+						DWORD others[SPECIAL_JOB_RANDOM_MAX];
+						int otherCount = 0;
+						for( cnt=0; cnt<lpDefItem->JobBitCodeRandomCount; cnt++ )
+							if ( lpDefItem->dwJobBitCode_Random[cnt]!=lpJobDataCode->JobBitCode )
+								others[otherCount++] = lpDefItem->dwJobBitCode_Random[cnt];
+						if ( otherCount )
 						{
-							cnt = rand()%lpDefItem->JobBitCodeRandomCount;
-							if(lpDefItem->dwJobBitCode_Random[cnt] != lpJobDataCode->JobBitCode) 
-							{
-								dwSpecialJob = lpDefItem->dwJobBitCode_Random[cnt];
-								lpItem->JobCodeMask = dwSpecialJob;			
-								break;						
-							}	
+							dwSpecialJob = others[rand()%otherCount];
+							lpItem->JobCodeMask = dwSpecialJob;
 						}
 					}
 				}
@@ -5798,7 +5794,11 @@ int GetSpecJobCode( const char *szName )
 	int cnt;
 
 	if ( !szName || !szName[0] ) return 0;
-	if ( szName[0]>='1' && szName[0]<='8' && !szName[1] ) return szName[0]-'0';
+	if ( szName[0]>='0' && szName[0]<='9' ) {
+		char *end = 0;
+		const long job = strtol( szName , &end , 10 );
+		return ( !*end && job>=1 && job<=MAX_JOBNUM ) ? (int)job : -1;
+	}
 	for( cnt=0;cnt<(int)(sizeof(Aliases)/sizeof(Aliases[0]));cnt++ ) {
 		if ( lstrcmpi( Aliases[cnt].szAlias , szName )==0 ) return Aliases[cnt].JobCode;
 	}
@@ -5946,33 +5946,21 @@ int SetLowerItem( sDEF_ITEMINFO *lpDefItem  )
 	return	TRUE;
 }
 
-//직업 정보 구하기 ( 기본 직업 [0~3] , 전업 횟수 [0~3] )
 JOB_DATA_CODE *GetJobDataCode(DWORD BaseJob	, int JobCnt )
 {
-	int	JobCount = 0;
-	int	JobCount2 = JobCnt & 3;
-	int	bJob = BaseJob & 0xFFFF;
+	const DWORD job = BaseJob & 0xFFFF;
+	int tier = JobCnt;
+	if ( tier<0 ) tier = 0;
+	if ( tier>=JOB_TIER_MAX ) tier = JOB_TIER_MAX-1;
 
-	if ( !JobCnt ) 
+	int found = 0;
+	for( int cnt=0; JobDataBase[cnt].szName[0]; cnt++ )
 	{
-		JobCount2 = BaseJob>>24;
+		if ( JobDataBase[cnt].JobCode!=job ) continue;
+		if ( found==tier ) return &JobDataBase[cnt];
+		found++;
 	}
 
-	int cnt = 0;
-	while(1) 
-	{
-		if ( !JobDataBase[cnt].szName[0] )
-			break;
-		if ( bJob==JobDataBase[cnt].JobCode ) 
-		{
-			if ( JobCount2==JobCount ) 
-				return &JobDataBase[cnt];
-			JobCount++;
-		}
-		cnt++;
-	}
-
-	Utils_Log(LOG_DEBUG, "error.....");
 	return NULL;
 }
 

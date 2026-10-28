@@ -104,8 +104,11 @@ extern int OldLevel;		//레벨을 저장한다
 extern int sinLevelPoint;	//레벨 포인트를 저장한다 
 extern int OldLevelTemp;	//레벨을 저장한다 후 또 저장하다 (왜? 나쁜넘들이 설치지못하도록)
 
-extern  int TempNewCharacterInit[5][6];
-extern  int MorNewCharacterInit[5][6];
+#define CHARACTER_INIT_ROWS	6
+extern  int TempNewCharacterInit[CHARACTER_INIT_ROWS][6];
+extern  int MorNewCharacterInit[CHARACTER_INIT_ROWS][6];
+// JobCode, Strength, Spirit, Talent, Agility, Health; null for an unknown job.
+const int *FindNewCharacterInit( int jobCode );
 extern  sDISPLAYSTATE sDisplayState[10];
 
 extern  int ChatKindIndexNum;

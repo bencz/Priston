@@ -760,7 +760,7 @@ int StartField()
 	if ( JobCode==0 ) 
 		JobCode = NewCharInfo.JobCode;
 
-	if (JobCode > 4 && JobCode != 9 && sField[START_FIELD_MORYON].szName[0])
+	if (IsMorionJob(JobCode) && sField[START_FIELD_MORYON].szName[0])
 		StartNum = START_FIELD_MORYON;				//직업이 모라이온 이다!
 	else
 		StartNum = START_FIELD_NUM;
@@ -858,7 +858,7 @@ int WarpStartField( int *mx, int *mz )
 	int cnt;
 	int	StartNum = START_FIELD_NUM;
 
-	if (lpCurPlayer->smCharInfo.JOB_CODE > 4 && lpCurPlayer->smCharInfo.JOB_CODE != 9 && sField[START_FIELD_MORYON].szName[0]) 
+	if (IsMorionJob(lpCurPlayer->smCharInfo.JOB_CODE) && sField[START_FIELD_MORYON].szName[0]) 
 	{
 		StartNum = START_FIELD_MORYON;				//직업이 모라이온 이다!
 	}

@@ -23,6 +23,7 @@ target_sources(PristonCompanionSkillTests PRIVATE
     "${PROJECT_SOURCE_DIR}/tests/MorionFieldTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/ItemOrganizationTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/ArmorModelTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/ClassIdentityTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/ArmorContentTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/WikiRobesTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/WikiEquipmentTests.cpp"
@@ -105,6 +106,9 @@ set_tests_properties(item-organization-client PROPERTIES
 add_test(NAME armor-models COMMAND PristonCompanionSkillTests --armor-models)
 set_tests_properties(armor-models PROPERTIES
     WORKING_DIRECTORY "${PRISTON_TEST_CLIENT_DIR}" TIMEOUT 600)
+add_test(NAME class-identity COMMAND PristonCompanionSkillTests --class-identity)
+set_tests_properties(class-identity PROPERTIES
+    WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)
 add_test(NAME armor-content COMMAND PristonCompanionSkillTests --armor-content)
 set_tests_properties(armor-content PROPERTIES
     WORKING_DIRECTORY "${PRISTON_TEST_CLIENT_DIR}" TIMEOUT 120)

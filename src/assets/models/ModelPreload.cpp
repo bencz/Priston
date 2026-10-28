@@ -160,22 +160,12 @@ int	LoadOftenFullPattern()
 	{
 		for(cnt2=0;cnt2<HEAREPOTION_MAX;cnt2++) 		//0,3 머리 미리 올림
 		{
-			if ( LoadOftenMeshPattern( szModel_FighterFaceName[cnt][cnt2] )==FALSE )
-				ErrorCount++;
-			if ( LoadOftenMeshPattern( szModel_MechFaceName[cnt][cnt2] )==FALSE )
-				ErrorCount++;
-			if ( LoadOftenMeshPattern( szModel_ArcherFaceName[cnt][cnt2] )==FALSE )
-				ErrorCount++;
-			if ( LoadOftenMeshPattern( szModel_PikeFaceName[cnt][cnt2] )==FALSE )
-				ErrorCount++;
-			if ( LoadOftenMeshPattern( szModel_KnightFaceName[cnt][cnt2] )==FALSE )
-				ErrorCount++;
-			if ( LoadOftenMeshPattern( szModel_AtalantaFaceName[cnt][cnt2] )==FALSE )
-				ErrorCount++;
-			if ( LoadOftenMeshPattern( szModel_PristessFaceName[cnt][cnt2] )==FALSE )
-				ErrorCount++;
-			if (LoadOftenMeshPattern(szModel_MagicanFaceName[cnt][cnt2]) == FALSE)
-				ErrorCount++;
+			for( int job=1; job<=MAX_JOBNUM; job++ )
+			{
+				char *head = (*GetJobFaceTable( job ))[cnt][cnt2];
+				if ( head && LoadOftenMeshPattern( head )==FALSE )
+					ErrorCount++;
+			}
 		}
 	}
 

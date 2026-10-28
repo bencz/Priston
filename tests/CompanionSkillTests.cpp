@@ -826,6 +826,7 @@ int RunClassSkillAssetsTests();
 int RunChainLightningTests();
 int RunExperienceTests();
 int RunMorionFieldTests();
+int RunClassIdentityTests();
 int RunItemOrganizationTests(bool dump);
 int RunArmorModelTests();
 int RunArmorContentTests();
@@ -877,6 +878,8 @@ int main(int argc, char** argv)
             return RunItemOrganizationTests(false);
         if (argc == 2 && std::string(argv[1]) == "--armor-models")
             return RunArmorModelTests();
+        if (argc == 2 && std::string(argv[1]) == "--class-identity")
+            return RunClassIdentityTests();
         if (argc == 2 && std::string(argv[1]) == "--armor-content")
             return RunArmorContentTests();
         if (argc == 2 && std::string(argv[1]) == "--wiki-robes")
@@ -909,6 +912,11 @@ int main(int argc, char** argv)
             return RunExperienceTests();
         if (argc == 2 && std::string(argv[1]) == "--morion-fields")
             return RunMorionFieldTests();
+        if (argc != 1)
+        {
+            std::cerr << "Unknown test selection: " << argv[1] << '\n';
+            return 2;
+        }
         auto owner = std::make_unique<smCHAR>();
         lpCurPlayer = owner.get();
         g_NewParticleMgr.Init();

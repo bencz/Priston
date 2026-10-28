@@ -220,7 +220,7 @@ void cSINHELP::Draw()
 				DrawSprite(sSinHelp[i].PosiX+18, sSinHelp[i].PosiY+22,lpSodMenu,0 ,0 , 318,33); 
 				for(int h = 0 ; h < 10 ; h++){
 					DrawSprite(sSinHelp[i].PosiX+18, sSinHelp[i].PosiY+59+(h*24),lpSodLine,0 ,0 , 318,21); 
-					if(sSod_Rank[h].Flag){
+					if(sSod_Rank[h].Flag && sSod_Rank[h].Job>=1 && sSod_Rank[h].Job<=MAX_JOBNUM){
 						DrawSprite(sSinHelp[i].PosiX+18+34, sSinHelp[i].PosiY+59+(h*24)-1,lpSodJobFace[sSod_Rank[h].Job-1],0,0,23,19);
 					}
 					
@@ -951,7 +951,7 @@ InitGuideHelp();
 					}
 					//요건 템스크론
 					if(sinChar->ChangeJob == 0){ //1차전업
-						if (sinChar->JOB_CODE <= 4 || sinChar->JOB_CODE == 9)
+						if (!IsMorionJob(sinChar->JOB_CODE))
 						{
 							switch(sinQuest_ChangeJob.State)
 							{
@@ -973,7 +973,7 @@ InitGuideHelp();
 							}
 						}
 						//요긴 모라이온 
-						if (sinChar->JOB_CODE >4 && sinChar->JOB_CODE <= 8 || sinChar->JOB_CODE == 10)
+						if (IsMorionJob(sinChar->JOB_CODE))
 						{
 							switch(sinQuest_ChangeJob2.State)
 							{   
@@ -2771,7 +2771,7 @@ int cSINHELP::ShowSodRanking(TRANS_SOD_RESULT *SodResult ,int MyGame)
 		lpSodLine = LoadUiImage( "Image\\SinImage\\Help\\sod_list-line.bmp" );
 
 	char szBuff[128];	 
-	for( i = 0 ; i < 8 ; i++){
+	for( i = 0 ; i < MAX_JOBNUM ; i++){
 		if(!lpSodJobFace[i]){
 			wsprintf(szBuff,"Image\\SinImage\\Help\\sod_cr-%d.bmp",i+1);
 			lpSodJobFace[i] = LoadUiImage(szBuff );

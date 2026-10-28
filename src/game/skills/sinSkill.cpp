@@ -4261,24 +4261,15 @@ int cSKILL::ClearSkillPointSection( )
 }
 
 
-unsigned int CharSkillInfoData[8] = {0,}; //캐릭정보 CheckSum이셋팅될 배열 
+unsigned int CharSkillInfoData[MAX_JOBNUM] = {0,}; //캐릭정보 CheckSum이셋팅될 배열 
 int   ChangeJob = -1;
 //캐릭터별 SkillInfo를 갱신한다 
 int cSKILL::ReFormCharSkillInfo()
 {
-	int   i = 0 ,j = 0, k = 0;
+	int   j = 0, k = 0;
 	int   CharNum = 0;
 	
-	int   CharCode[MAX_JOBNUM] = { JOBCODE_MECHANICIAN, JOBCODE_FIGHTER, JOBCODE_ARCHER, JOBCODE_PIKEMAN, JOBCODE_KNIGHT, JOBCODE_ATALANTA, JOBCODE_PRIESTESS, JOBCODE_MAGICIAN };
-	//자신의 직업을 구한다 
-	for (i = 0; i < MAX_JOBNUM; i++)
-	{
-		if(sinChar->JOB_CODE == CharCode[i] )
-		{
-			CharNum = i;
-			break;
-		}
-	}
+	if ( sinChar->JOB_CODE>=1 && sinChar->JOB_CODE<=MAX_JOBNUM ) CharNum = sinChar->JOB_CODE-1;
 
 	if(ChangeJob != sinChar->ChangeJob)
 	{
@@ -4302,21 +4293,11 @@ int cSKILL::ReFormCharSkillInfo()
 int cSKILL::CheckCharSkillInfo()
 {
 	//DWORD	dwXorKey = lpCurPlayer->dwObjectSerial&0x5F;
-	int   i = 0 ,j = 0, k = 0;
+	int   j = 0, k = 0;
 	int   CharNum = 0;
-	int   CharCode[MAX_JOBNUM] = { JOBCODE_MECHANICIAN, JOBCODE_FIGHTER, JOBCODE_ARCHER, JOBCODE_PIKEMAN, JOBCODE_KNIGHT, JOBCODE_ATALANTA, JOBCODE_PRIESTESS, JOBCODE_MAGICIAN };
+	unsigned int CharSkillInfoDataCheckSum[MAX_JOBNUM] ={0,};
 
-	unsigned int CharSkillInfoDataCheckSum[8] ={0,};
-
-	//자신의 직업을 구한다 
-	for (i = 0; i < MAX_JOBNUM; i++)
-	{
-		if(sinChar->JOB_CODE == CharCode[i] )
-		{
-			CharNum = i;
-			break;
-		}
-	}
+	if ( sinChar->JOB_CODE>=1 && sinChar->JOB_CODE<=MAX_JOBNUM ) CharNum = sinChar->JOB_CODE-1;
 
 	//각각 캐릭터에 맞는 스킬테이블을 체크한다 
 	for(j=1;j < SIN_MAX_USE_SKILL; j++){

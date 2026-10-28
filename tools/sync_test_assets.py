@@ -201,13 +201,14 @@ def plan_client(plan):
     comic = SourceTable(catalog, 'char *szArmorNumFile_Comic[')
     added = ['sin26', 'sin27', 'sin28', 'sin29', 'sin30', 'sin56', 'sin57', 'sin58']
     ordinals = ['sin21', 'sin22', 'sin23', 'sin24', 'sin25', 'sin31', 'sin55'] + added
-    for row in range(8):
+    for row in range(len(normal)):
         for table in (normal, comic):
             for slot in [0, 1] + [constants[o] >> 8 for o in ordinals]:
                 if slot < len(table[row]):
                     plan.descriptor('Client', 'char/tmABCD/' + table[row][slot])
     for face in ('szModel_MechFaceName', 'szModel_FighterFaceName', 'szModel_PikeFaceName', 'szModel_ArcherFaceName',
-                 'szModel_KnightFaceName', 'szModel_AtalantaFaceName', 'szModel_PristessFaceName', 'szModel_MagicanFaceName'):
+                 'szModel_KnightFaceName', 'szModel_AtalantaFaceName', 'szModel_PristessFaceName', 'szModel_MagicanFaceName',
+                 'szModel_AssassinFaceName', 'szModel_ShamanFaceName', 'szModel_MartialFaceName'):
         head = SourceTable(catalog, f'char *{face}[')[0][0]
         plan.descriptor('Client', head)
     # armor-content: added armor/robe icons, drop models and tier bodies
