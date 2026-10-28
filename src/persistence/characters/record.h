@@ -147,6 +147,11 @@ inline std::int64_t GetSaveTotalSubExp( const sGAME_SAVE_INFO &info )
 	return static_cast<std::int64_t>( Priston::Experience::FromWords( info.TotalSubExp , info.TotalSubExp_High ) );
 }
 
+// A save is rejected when more than half of the session's experience gain is
+// unexplained: by the awards the client reported (GetSaveTotalSubExp) or by the
+// experience items the server delivered from the post box (dwGameServerExp).
+bool ExperienceGainExplained( std::uint64_t gain , std::int64_t reported , const std::int64_t (&delivered)[8] );
+
 inline void SetSaveTotalExp( sGAME_SAVE_INFO &info , std::int64_t totalExp , std::int64_t totalSubExp )
 {
 	const auto exp = static_cast<std::uint64_t>(totalExp);

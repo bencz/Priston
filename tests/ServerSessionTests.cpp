@@ -5,6 +5,7 @@
 #include "game/world/field.h"
 #include "network/dispatch/netplay.h"
 #include "Server/onserver.h"
+#include "persistence/characters/record.h"
 
 #include <cstring>
 #include <iostream>
@@ -166,6 +167,19 @@ void TestSaturatedLife()
     Require(SaturateShort(60000) == 32767 && SaturateShort(-60000) == -32768 && SaturateShort(1234) == 1234,
         "SaturateShort does not saturate");
 }
+
+void TestExperienceGainCheck()
+{
+    std::int64_t none[8]{};
+    Require(ExperienceGainExplained(2000000, 1500000, none), "a gain the kill awards explain was rejected");
+    Require(!ExperienceGainExplained(2000000, 0, none), "an unexplained gain was accepted");
+    Require(!ExperienceGainExplained(2000000, -1, none), "a negative report was accepted");
+    std::int64_t gift[8]{};
+    gift[0] = 2000000;
+    Require(ExperienceGainExplained(2000000, 0, gift), "a post-box experience gift rejected the save");
+    gift[0] = 500000;
+    Require(!ExperienceGainExplained(4000000, 0, gift), "a gift explained more than it delivered");
+}
 }
 
 int RunServerSessionTests()
@@ -175,6 +189,7 @@ int RunServerSessionTests()
     TestCharacterReports();
     TestPartyJoins();
     TestSaturatedLife();
+    TestExperienceGainCheck();
     std::cout << "Reconnects need the session key from the same address; level reports stay within the "
                  "experience the server knows; character reports name the loaded character; party joins "
                  "answer a request.\n";

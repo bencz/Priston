@@ -2655,6 +2655,16 @@ int	CheckPlayExpTable[15] = {
 #endif
 
 //저장할 데이타를 분할하여 받음
+bool ExperienceGainExplained( std::uint64_t gain , std::int64_t reported , const std::int64_t (&delivered)[8] )
+{
+	if ( reported<0 ) return false;
+	std::uint64_t explained = static_cast<std::uint64_t>(reported);
+	for ( const std::int64_t amount : delivered )
+		explained = Priston::Experience::Add( explained , static_cast<std::uint64_t>( std::max<std::int64_t>( amount , 0 ) ) );
+	// 2 * (gain - explained) > gain, without overflow.
+	return Priston::Experience::Subtract( gain , explained )<=gain/2;
+}
+
 int rsRECORD_DBASE::RecvRecordDataFromClient( TRANS_RECORD_DATAS *lpTransRecord , rsPLAYINFO *lpPlayInfo )
 {
 	char *lpData;
@@ -2780,10 +2790,8 @@ int rsRECORD_DBASE::RecvRecordDataFromClient( TRANS_RECORD_DATAS *lpTransRecord 
 			else if (TransRecordData.smCharInfo.Level >= 100 && TransRecordData.smCharInfo.Level < CHAR_LEVEL_MAX) exp2 = 1500000;
 
 			if (exp > exp2) {	//경험치 획득량 큰경우만 해당
-                const std::int64_t reported = GetSaveTotalSubExp( TransRecordData.GameSaveInfo );
-                // Compare 2 * (gain - reported) > gain without signed overflow.
-                if (reported < 0 || Priston::Experience::Subtract(exp,
-                    static_cast<std::uint64_t>(reported)) > exp / 2) {
+                if (!ExperienceGainExplained(exp, GetSaveTotalSubExp( TransRecordData.GameSaveInfo ),
+                    lpPlayInfo->dwGameServerExp)) {
 					TransRecordData.code = 0;
 					return -9;
 				}
