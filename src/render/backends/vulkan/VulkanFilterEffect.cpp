@@ -256,7 +256,6 @@ void VulkanFilterEffect::DrawAntiAliasing(Vulkan::Context &context, Vulkan::Imag
     }
     DrawAntiAliasingPass(context, target, width, height, smaa ? 3 : 0, overlays);
     context.UnbindTextures(kVulkanTextureBindingBase, 6);
-    context.SetRenderTargets(nullptr, 0, nullptr);
 }
 
 void VulkanFilterEffect::DrawAntiAliasingPass(Vulkan::Context &context, Vulkan::Image *target, int width, int height,

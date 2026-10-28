@@ -36,6 +36,7 @@ class VulkanFilterEffect
     // antialiasing history) when not null; overlays (from SeparateOverlays) are
     // shown over the composed world as drawn. With FXAA or SMAA the world is
     // composed into an 8-bit display image that the filter then writes to target.
+    // target stays bound afterwards: the UI draws onto it.
     void Apply(Vulkan::Context *context, Vulkan::Image *target, int width, int height, Vulkan::Image *basis = nullptr,
         Vulkan::Image *overlays = nullptr);
     // Off releases the anti-aliasing targets.

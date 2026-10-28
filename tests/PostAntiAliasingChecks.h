@@ -9,8 +9,8 @@
 
 // FXAA and SMAA of the composition: a shallow staircase edge between black and
 // grey must gain intermediate values along it, pixels away from it must keep
-// the unfiltered composition exactly, and an overlay drawn after the world
-// must show unfiltered.
+// the unfiltered composition exactly, an overlay drawn after the world must
+// show unfiltered, and the UI drawn after the composition must land on it.
 template<class Fixture>
 void CheckPostAntiAliasing(Fixture& fixture)
 {
@@ -62,6 +62,9 @@ void CheckPostAntiAliasing(Fixture& fixture)
 
     ModernFilterEffect filter;
     require(filter.Initialize(fixture.backend.Device(), 1), "anti-aliasing filter initialization failed");
+    ModernUiRenderer ui;
+    require(ui.Initialize(fixture.backend.Device()), "anti-aliasing UI initialization failed");
+    const int uiX = 4, uiY = height - 12, uiSize = 8;
     HdrCompositionSettings hdr;
     hdr.bloomIntensity = hdr.lensScatter = hdr.outputDither = 0.0f;
     filter.SetHdrSettings(hdr);
@@ -73,6 +76,9 @@ void CheckPostAntiAliasing(Fixture& fixture)
             "anti-aliasing scene allocation failed");
         filter.Apply(fixture.backend.Context(), fixture.backend.BackBufferView(), width, height, scene.get(),
             overlay.get());
+        ui.Begin(fixture.backend.Context(), width, height);
+        ui.DrawQuad(UiRect{float(uiX), float(uiY), float(uiSize), float(uiSize)}, 0, 0, 1, 1, 0xFFFFFFFFu, nullptr);
+        ui.End(fixture.backend.Context());
         return fixture.Pixels();
     };
     const auto plain = compose(PostAntiAliasing::Off);
@@ -111,6 +117,13 @@ void CheckPostAntiAliasing(Fixture& fixture)
                 for(int c = 0; c < 4; ++c)
                     require(filtered[(std::size_t(y) * width + x) * 4 + c] ==
                         plain[(std::size_t(y) * width + x) * 4 + c], "anti-aliasing filtered an overlay");
+        for(int y = uiY; y < uiY + uiSize; ++y)
+            for(int x = uiX; x < uiX + uiSize; ++x)
+                require(at(filtered, x, y) == 255, "the UI drawn after anti-aliasing is missing");
     }
+    for(int y = uiY; y < uiY + uiSize; ++y)
+        for(int x = uiX; x < uiX + uiSize; ++x)
+            require(at(plain, x, y) == 255, "the UI drawn after the composition is missing");
+    ui.Shutdown();
     filter.Shutdown();
 }
