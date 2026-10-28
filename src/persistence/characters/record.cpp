@@ -40,6 +40,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <climits>
 #include <cstdint>
 #include <cstring>
 #include <memory>
