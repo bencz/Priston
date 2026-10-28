@@ -260,23 +260,7 @@ int cHaQuest::haElementaryQuest_B()
 				lstrcpy(szQuestMonsterName ,haQuestMonsterName[1]);
 			}
 			chaQuest.sHaQuestElementary[Quest_B].Monster[1] = 5;
-#ifdef	_LANGUAGE_ENGLISH
 			wsprintf(szBuff,sinLevelQusetDoc2, chaQuest.sHaQuestElementary[Quest_B].Monster[1], szQuestMonsterName );
-#else
-#ifdef	_LANGUAGE_BRAZIL
-			wsprintf(szBuff,sinLevelQusetDoc2, chaQuest.sHaQuestElementary[Quest_B].Monster[1], szQuestMonsterName );
-#else
-#ifdef	_LANGUAGE_ARGENTINA
-			wsprintf(szBuff,sinLevelQusetDoc2, chaQuest.sHaQuestElementary[Quest_B].Monster[1], szQuestMonsterName );
-#else
-#ifdef	_LANGUAGE_CHINESE
-			wsprintf(szBuff,sinLevelQusetDoc2, chaQuest.sHaQuestElementary[Quest_B].Monster[1], szQuestMonsterName );
-#else
-			wsprintf(szBuff,sinLevelQusetDoc2,szQuestMonsterName , chaQuest.sHaQuestElementary[Quest_B].Monster[1]);
-#endif
-#endif
-#endif
-#endif
 			cMessageBox.ShowMessageEvent(szBuff);
 			sHaQuestElementary[Quest_B].State = 2;
 		break;
@@ -366,23 +350,7 @@ int cHaQuest::haElementaryQuest_D(int npcNum)
 						lstrcpy(szQuestMonsterName ,haQuestMonsterName[3]);
 					}
 					chaQuest.sHaQuestElementary[Quest_D].Monster[1] = 5;
-#ifdef	_LANGUAGE_ENGLISH
 					wsprintf(szBuff,sinLevelQusetDoc2, chaQuest.sHaQuestElementary[Quest_D].Monster[1], szQuestMonsterName);
-#else
-#ifdef	_LANGUAGE_BRAZIL
-					wsprintf(szBuff,sinLevelQusetDoc2, chaQuest.sHaQuestElementary[Quest_D].Monster[1], szQuestMonsterName );
-#else
-#ifdef	_LANGUAGE_ARGENTINA
-					wsprintf(szBuff,sinLevelQusetDoc2, chaQuest.sHaQuestElementary[Quest_D].Monster[1], szQuestMonsterName );
-#else
-#ifdef	_LANGUAGE_CHINESE
-					wsprintf(szBuff,sinLevelQusetDoc2, chaQuest.sHaQuestElementary[Quest_D].Monster[1], szQuestMonsterName);
-#else
-					wsprintf(szBuff,sinLevelQusetDoc2, szQuestMonsterName ,chaQuest.sHaQuestElementary[Quest_D].Monster[1]);
-#endif
-#endif
-#endif
-#endif
 					cMessageBox.ShowMessageEvent(szBuff);
 					sHaQuestElementary[Quest_D].State = 2;
 				break;
@@ -437,23 +405,7 @@ int cHaQuest::haElementaryQuest_E(int npcNum)
 						lstrcpy(szQuestMonsterName ,haQuestMonsterName[5]);
 					}
 					chaQuest.sHaQuestElementary[Quest_E].Monster[1] = 10;
-#ifdef	_LANGUAGE_ENGLISH
 					wsprintf(szBuff,sinLevelQusetDoc2, chaQuest.sHaQuestElementary[Quest_E].Monster[1], szQuestMonsterName);
-#else
-#ifdef	_LANGUAGE_BRAZIL
-					wsprintf(szBuff,sinLevelQusetDoc2, chaQuest.sHaQuestElementary[Quest_E].Monster[1], szQuestMonsterName );
-#else
-#ifdef	_LANGUAGE_ARGENTINA
-					wsprintf(szBuff,sinLevelQusetDoc2, chaQuest.sHaQuestElementary[Quest_E].Monster[1], szQuestMonsterName );
-#else
-#ifdef	_LANGUAGE_CHINESE
-					wsprintf(szBuff,sinLevelQusetDoc2, chaQuest.sHaQuestElementary[Quest_E].Monster[1], szQuestMonsterName);
-#else
-					wsprintf(szBuff,sinLevelQusetDoc2, szQuestMonsterName ,chaQuest.sHaQuestElementary[Quest_E].Monster[1]);
-#endif
-#endif
-#endif
-#endif
 					cMessageBox.ShowMessageEvent(szBuff);
 					sHaQuestElementary[Quest_E].State = 2;
 				break;
@@ -494,23 +446,7 @@ int cHaQuest::haElementaryQuest_F()
 			chaQuest.sHaQuestElementary[Quest_F].Kind = MONSTER_CYCLOPS;
 			lstrcpy(szQuestMonsterName ,haQuestMonsterName[6]);
 			chaQuest.sHaQuestElementary[Quest_F].Monster[1] = 10; //Monster Max
-#ifdef	_LANGUAGE_ENGLISH
 			wsprintf(szBuff,sinLevelQusetDoc2, chaQuest.sHaQuestElementary[Quest_F].Monster[1], szQuestMonsterName);
-#else
-#ifdef	_LANGUAGE_BRAZIL
-			wsprintf(szBuff,sinLevelQusetDoc2, chaQuest.sHaQuestElementary[Quest_F].Monster[1], szQuestMonsterName );
-#else
-#ifdef	_LANGUAGE_ARGENTINA
-			wsprintf(szBuff,sinLevelQusetDoc2, chaQuest.sHaQuestElementary[Quest_F].Monster[1], szQuestMonsterName );
-#else
-#ifdef	_LANGUAGE_CHINESE
-			wsprintf(szBuff,sinLevelQusetDoc2, chaQuest.sHaQuestElementary[Quest_F].Monster[1], szQuestMonsterName);
-#else
-			wsprintf(szBuff,sinLevelQusetDoc2, szQuestMonsterName, chaQuest.sHaQuestElementary[Quest_F].Monster[1]);
-#endif
-#endif
-#endif
-#endif
 			cMessageBox.ShowMessageEvent(szBuff);
 			sHaQuestElementary[Quest_F].State = 2;
 		break;
@@ -775,23 +711,7 @@ int  cHaQuest::showFuryQuest()
 			chaQuest.sHaQuest100LV.Kind = MONSTER_FERRUMHEART;
 			lstrcpy(szQuestMonsterName ,ha100LVQuestMonterName[0]);
 			chaQuest.sHaQuest100LV.Monster[1] = 50;
-#ifdef	_LANGUAGE_ENGLISH
 			wsprintf(szBuff,sinLevelQusetDoc2, chaQuest.sHaQuest100LV.Monster[1], szQuestMonsterName);
-#else
-#ifdef	_LANGUAGE_BRAZIL
-			wsprintf(szBuff,sinLevelQusetDoc2, chaQuest.sHaQuest100LV.Monster[1], szQuestMonsterName);
-#else
-#ifdef	_LANGUAGE_ARGENTINA
-			wsprintf(szBuff,sinLevelQusetDoc2, chaQuest.sHaQuest100LV.Monster[1], szQuestMonsterName);
-#else
-#ifdef	_LANGUAGE_CHINESE
-			wsprintf(szBuff,sinLevelQusetDoc2, chaQuest.sHaQuest100LV.Monster[1], szQuestMonsterName);
-#else
-			wsprintf(szBuff,sinLevelQusetDoc2, szQuestMonsterName , chaQuest.sHaQuest100LV.Monster[1]);
-#endif
-#endif
-#endif
-#endif
 			cMessageBox.ShowMessageEvent(szBuff);
 			cSinHelp.sinShowHelp(HAQUEST_CODE_FURYOFPHANTOM,QuestMessageBoxPosi2.x,QuestMessageBoxPosi2.y,QuestMessageBoxSize2.x,QuestMessageBoxSize2.y, RGBA_MAKE(0,15,128,125),haQuestFuryOfPhantom[1]);  																			
 			SaveGameData();		
@@ -818,23 +738,7 @@ int  cHaQuest::showFuryQuest()
 			lstrcpy(szQuestMonsterName ,ha100LVQuestMonterName[1]);
 			chaQuest.sHaQuest100LV.Monster[0] = 0;
 			chaQuest.sHaQuest100LV.Monster[1] = 100;
-#ifdef _LANGUAGE_ENGLISH
 			wsprintf(szBuff, sinLevelQusetDoc2, chaQuest.sHaQuest100LV.Monster[1], szQuestMonsterName);
-#else
-#ifdef _LANGUAGE_BRAZIL
-			wsprintf(szBuff, sinLevelQusetDoc2, chaQuest.sHaQuest100LV.Monster[1], szQuestMonsterName);
-#else
-#ifdef _LANGUAGE_ARGENTINA
-			wsprintf(szBuff, sinLevelQusetDoc2, chaQuest.sHaQuest100LV.Monster[1], szQuestMonsterName);
-#else
-#ifdef _LANGUAGE_CHINESE
-			wsprintf(szBuff, sinLevelQusetDoc2, chaQuest.sHaQuest100LV.Monster[1], szQuestMonsterName);
-#else
-			wsprintf(szBuff, sinLevelQusetDoc2, szQuestMonsterName , chaQuest.sHaQuest100LV.Monster[1]);
-#endif
-#endif
-#endif
-#endif
 			cMessageBox.ShowMessageEvent(szBuff);
 			chaQuest.sHaQuest100LV.State = 7;
 			SetQuestBoard();

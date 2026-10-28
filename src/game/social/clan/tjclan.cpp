@@ -3239,7 +3239,6 @@ void CLAN_MENU::Load()
 						0,0,
 						LR_LOADFROMFILE);
 	//====클랜 버턴설명 부분
-#ifndef _LANGUAGE_BRAZIL //브라질 클랜 //해외
 	hTxt_Remove[0] = (HBITMAP)LoadImage(NULL,"image\\clanImage\\chipbutton\\txt_r_.bmp",
 						IMAGE_BITMAP,
 						0,0,
@@ -3259,7 +3258,6 @@ void CLAN_MENU::Load()
 						IMAGE_BITMAP,
 						0,0,
 						LR_LOADFROMFILE);
-#endif
 
 	hTxt_Mark[0] = (HBITMAP)LoadImage(NULL,"image\\clanImage\\chipbutton\\txt_m_.bmp",
 						IMAGE_BITMAP,
@@ -3404,10 +3402,8 @@ void CLAN_MENU::Close()
 		DeleteObject(hOut[i]);
 		DeleteObject(hClose[i]);
 		DeleteObject(hSecession[i]);
-#ifndef _LANGUAGE_BRAZIL //브라질 클랜 //해외
 		DeleteObject(hTxt_Remove[i]);
 		DeleteObject(hTxt_Release[i]);
-#endif
 		DeleteObject(hTxt_Mark[i]);
 		DeleteObject(hTxt_Help[i]);
 		DeleteObject(hTxt_Secession[i]);

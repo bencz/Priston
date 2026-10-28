@@ -1515,28 +1515,6 @@ int ISAOCHECK::makeClan(char *ClanZang_ID, char* gserver,char* ClanZang_ChaName,
 	
 
 //일본클랜생성	
- #ifdef _LANGUAGE_JAPANESE
-
-	char UTF8_ClanZang_ChaName[1024];		memset(UTF8_ClanZang_ChaName,0,sizeof(UTF8_ClanZang_ChaName));
-	char UTF8_ClanName[1024];				memset(UTF8_ClanName,0,sizeof(UTF8_ClanName));
-	char UTF8_explanation[1024];			memset(UTF8_explanation,0,sizeof(UTF8_explanation));
-	
-	MBCSToWeb(ClanZang_ChaName,		UTF8_ClanZang_ChaName,932);
-	MBCSToWeb(ClanName,				UTF8_ClanName,932);
-	MBCSToWeb(explanation,			UTF8_explanation,932);
-	
-	sprintf	//이부분만 남겨놓음
-	(
-	szWriteBuffer,
-	"http://%s/Clan/clanInsert.php?userid=%s&gserver=%s&chname=%s&clName=%s&expl=%s&ticket=%d&chtype=%d&lv=%d",
-	hostName1,ClanZang_ID, gserver,
-		UTF8_ClanZang_ChaName,
-		UTF8_ClanName,
-		UTF8_explanation,
-		nClanTicket,chtype,level 
-	);
-
- #else  
 
 	sprintf
 	(
@@ -1544,7 +1522,6 @@ int ISAOCHECK::makeClan(char *ClanZang_ID, char* gserver,char* ClanZang_ChaName,
 		hostName, hostPORT, ClanZang_ID, gserver,ClanZang_ChaName,ClanName,explanation,nClanTicket,chtype,level
 	);
 
-#endif
 
 	int cnt=0;
 	while(1) {		//컨넥트되도 답이 안오는경우를 위해 5번정도 재접한다.
@@ -1741,23 +1718,6 @@ int ISAOCHECK::read_ClanData(char *ClanZang_ID,char* gserver,char* ClanZang_ChaN
 	int iRejectCode = 111111;
 	char szWriteBuffer[BUF_LEN];
 	char szReadBuffer [BUF_LEN];
-/*
-//일본클랜 클랜원전부보여줌
-#ifdef _LANGUAGE_JAPANESE
-
-	char UTF8_ClanZang_ChaName[1024];		memset(UTF8_ClanZang_ChaName,0,sizeof(UTF8_ClanZang_ChaName));
-	
-	MBCSToWeb(ClanZang_ChaName,		UTF8_ClanZang_ChaName,932);
-
-	
-	sprintf( szWriteBuffer,
-		"http://%s:%d/clanfiles/ServerMain/GetAllMyClanMember.php?userid=%s&gserver=%s&chname=%s&ticket=%d", 
-		hostName,ClanZang_ID,gserver,
-		UTF8_ClanZang_ChaName,
-		nClanTicket);
-
-#else
-*/
 	sprintf( szWriteBuffer,
 		"http://%s:%d/clanfiles/ServerMain/GetAllMyClanMember.php?userid=%s&gserver=%s&chname=%s&ticket=%d", hostName, hostPORT, ClanZang_ID,gserver,ClanZang_ChaName,nClanTicket);
 //#endif
@@ -1854,25 +1814,6 @@ int ISAOCHECK::BreakUPClan(char *ClanZang_ID,char *gserver,char *ClanZang_ChaNam
 	int iRejectCode = 111111;
 	char szWriteBuffer[BUF_LEN];
 	char szReadBuffer [BUF_LEN];
-/*
-//일본클랜삭제
-#ifdef _LANGUAGE_JAPANESE
-	char UTF8_ClanZang_ChaName[1024];		memset(UTF8_ClanZang_ChaName,0,sizeof(UTF8_ClanZang_ChaName));
-	char UTF8_ClanName[1024];				memset(UTF8_ClanName,0,sizeof(UTF8_ClanName));
-	char UTF8_explanation[1024];			memset(UTF8_explanation,0,sizeof(UTF8_explanation));
-	
-	MBCSToWeb(ClanZang_ChaName,		UTF8_ClanZang_ChaName,932);
-	MBCSToWeb(ClanName,				UTF8_ClanName,932);
-	
-	sprintf( szWriteBuffer,
-	"http://%s:%d/clanfiles/ServerMain/clanRemove.php?userid=%s&gserver=%s&chname=%s&clName=%s&ticket=%d",
-	hostName,hostPORT,ClanZang_ID,gserver,
-		UTF8_ClanZang_ChaName, 
-		UTF8_ClanName,
-	nClanTicket);
-
-#else
-*/
 	sprintf( szWriteBuffer,
 	"http://%s:%d/clanfiles/ServerMain/clanRemove.php?userid=%s&gserver=%s&chname=%s&clName=%s&ticket=%d",
 	hostName, hostPORT, ClanZang_ID,gserver,ClanZang_ChaName, ClanName,nClanTicket);
@@ -2289,27 +2230,6 @@ int ISAOCHECK::Banishiment(char *ClanZang_ID,char *gserver,char *ClanZang_ChaNam
 	int iRejectCode = 111111;
 	char szWriteBuffer[BUF_LEN];
 	char szReadBuffer [BUF_LEN];
-/*
-//일본클랜원추방
-#ifdef _LANGUAGE_JAPANESE
-
-	char UTF8_ClanZang_ChaName[1024];		memset(UTF8_ClanZang_ChaName,0,sizeof(UTF8_ClanZang_ChaName));
-	char UTF8_ClanName[1024];				memset(UTF8_ClanName,0,sizeof(UTF8_ClanName));
-	char UTF8_ClanWon[1024];			memset(UTF8_ClanWon,0,sizeof(UTF8_ClanWon));
-	
-	MBCSToWeb(ClanZang_ChaName,		UTF8_ClanZang_ChaName,932);
-	MBCSToWeb(ClanName,				UTF8_ClanName,932);
-	MBCSToWeb(ClanWon,				UTF8_ClanWon,932);
-	
-	sprintf( szWriteBuffer,
-	"http://%s:%d/clanfiles/ServerMain/clanWonRelease.php?userid=%s&gserver=%s&chname=%s&clName=%s&%s&ticket=%d",
-	hostName,hostPORT,ClanZang_ID,gserver,
-	UTF8_ClanZang_ChaName,
-	UTF8_ClanName,
-	UTF8_ClanWon,
-	nClanTicket);
-#else
-*/
 	sprintf( szWriteBuffer,
 	"http://%s:%d/clanfiles/ServerMain/clanWonRelease.php?userid=%s&gserver=%s&chname=%s&clName=%s&%s&ticket=%d", hostName, hostPORT, ClanZang_ID,gserver,ClanZang_ChaName,ClanName,ClanWon,nClanTicket);
 //#endif
@@ -3731,21 +3651,6 @@ int ISAOCHECK::read_sod2(char *usid, char *charname,char *gserver, int index , c
 	memset(szWriteBuffer,0,sizeof(szWriteBuffer[BUF_LEN]));
 	memset(szReadBuffer,0,sizeof(szReadBuffer));
 
-/*
-//일본클랜이아니고SOD
-#ifdef _LANGUAGE_JAPANESE
-
-	char UTF8_charname[1024];				memset(UTF8_charname,0,sizeof(UTF8_charname));
-
-	MBCSToWeb(charname,				UTF8_charname,932);
-	
-	sprintf( szWriteBuffer,
-	"http://%s:%d/clanfiles/ServerMain/sod2info.php?userid=%s&chname=%s&gserver=%s&index=%d", hostName,hostPORT, usid, 
-	UTF8_charname, 
-	gserver, index);
-
-#else
-*/
 	sprintf( szWriteBuffer,
 	"http://%s:%d/clanfiles/ServerMain/sod2info.php?userid=%s&chname=%s&gserver=%s&index=%d", hostName, hostPORT, usid, charname, gserver, index);
 //#endif

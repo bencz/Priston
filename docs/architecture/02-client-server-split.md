@@ -13,8 +13,8 @@ At runtime, the single `WinMain` entry point (`src/app/WinMain.cpp:353`) reads t
 | Path | Role |
 |------|------|
 | `src/app/config/NetType.h` | Central "feature flag" header — defines `_WINMODE_DEBUG`, `_DEBUG_SOCKET`, `USE_NEW_SQLFUNCTIONS`, `USE_NEW_FEATURES`, `_NEW_ITEM_FORMCODE_/2/3`, `_SERVER_MODE_OLD` (commented out). Included transitively by nearly every TU. |
-| `src/Language/language.h` | Selects the locale via mutually-exclusive `_LANGUAGE_*` defines (`_LANGUAGE_KOREAN`, `_LANGUAGE_ENGLISH`, `_LANGUAGE_CHINESE`, etc.). Also defines anti-cheat feature flags (`_XTRAP_GUARD_4_SERVER`, `_XTRAP_GUARD_4_CLIENT` — currently commented out), packet XOR keys (`_PACKET_PASS_XOR`), and re-defines `_WINMODE_DEBUG` (line 113, currently active for English builds). |
-| `src/network/transport/smwsock.h` | Derives `TCP_SERVPORT` (port number) and `CONNECTMAX` / `CONNECTMAX_MASK` from `_LANGUAGE_*` and `_W_SERVER`. |
+| `src/Language/language.h` | Build-wide switches, identical for both roles: `DEFENSE_RATE` 80, `_NEW_PARTRADE`, `_WINMODE_DEBUG` (also defined in `NetType.h`), `_PACKET_PASS_XOR` 0xED, `_MODE_EXP64`, `_SECURITY_UPDATE`. It does not select a language; the build is English-only (see [localization.md](../systems/localization.md)). |
+| `src/network/transport/smwsock.h` | Defines `TCP_SERVPORT` (10009) and `TCP_GAMEPORT` (8180), and derives `CONNECTMAX` / `CONNECTMAX_MASK` from `_W_SERVER`. |
 | `src/network/protocol/smPacket.h` | Defines all network packet structures and opcodes (`smTRANSCODE_*`). Also declares `class rsPLAYINFO` (server-side per-connection state at line 1094), `struct rsSERVER_CONFIG` (at line 2434), `struct TRANS_SEVER_MAP` (at line 2409), `struct TRANS_CLIENT_FUNPOS` (at line 2673), and the `Serv_ConnectPlayer` / `Serv_DisconnectPlayer` callbacks (at lines 2651/2653). |
 | `src/app/WinMain.cpp` | Single `WinMain` entry point. Routes to `ServerWinMain` when `_W_SERVER` and `smConfig.WinMode < 0` (lines 403–406). |
 | `src/server/OnSever.cpp` | ~36 450-line file. Contains `ServerWinMain` (line 26761), `SetupDefWindow` (line 540, performs all startup), `Serv_ConnectPlayer` (line 26050), `Serv_DisconnectPlayer` (line 26135), `InitAll` (line 11035), `RemoveAll` (line 11177), `rsRefreshConfig` (line 1413), the main server packet dispatcher, all server-side game logic, and all functions gated on `#ifdef _W_SERVER`. |
@@ -65,7 +65,7 @@ Defined **only** by the DebugServer and ServerRelease build configurations in `r
 Notable effects:
 
 - `src/app/WinMain.cpp:344–347` — includes `mini_dump.h` and instantiates `Mini_Dump CMiniDump` for crash handling in server builds only.
-- `src/server/OnSever.cpp:53` — when `_W_SERVER` is defined, includes `ServerMsg.h` (server locale chat strings); otherwise, all string pointers are defined as empty stubs, meaning the same TU compiles into the client build as a no-op placeholder.
+- `src/Server/OnSever.cpp` — when `_W_SERVER` is defined, includes `Language/English/e_ServerMsg.h` (server notice and chat strings); the `#else` branch defines empty stubs. `OnSever.cpp` is only in `PRISTON_SERVER_SOURCES`, so the stub branch is not compiled by the current targets.
 - `src/server/OnSever.cpp:483–489` — selects admin IP range string constants based on build type.
 - `src/server/OnSever.cpp:1416–1472` — `rsRefreshConfig()` body is entirely gated; the client version is a no-op that returns `TRUE` immediately.
 - `src/server/gameSQL.cpp:12` — the entire SQL implementation is inside `#ifdef _W_SERVER`.
@@ -77,9 +77,9 @@ Notable effects:
 
 Defined in **two** places in the current build:
 - `src/app/config/NetType.h:14` — always active (unconditional `#define`).
-- `src/Language/language.h:113` — also active for English builds (comment says "풀어주고 만든다" = "open when building for GM/server").
+- `src/Language/language.h` — also defined there, unconditionally.
 
-When enabled, `fileread.cpp:2877–2884` allows the `hotuk.ini` config to set `WinMode = WINDOW` (windowed mode, `smConfig.WinMode = 1`). Without it, `WinMode` is always forced to 0 (fullscreen). Note: `_LANGUAGE_WINDOW` is a distinct auto-defined symbol (in `language.h`) used for checking windowed-mode support; it is derived from `_LANGUAGE_ENGLISH`/`_LANGUAGE_VEITNAM`/`_LANGUAGE_CHINESE`, not from `_WINMODE_DEBUG`.
+When enabled, `fileread.cpp:2877–2884` allows the `hotuk.ini` config to set `WinMode = WINDOW` (windowed mode, `smConfig.WinMode = 1`). Without it, `WinMode` is always forced to 0 (fullscreen). The windowed-mode window placement in `WinMain.cpp` (sizing the window to the desktop and `SetForegroundWindow`) is compiled unconditionally.
 
 ### `_DEBUG_SOCKET` (defined in `src/app/config/NetType.h:17`, under `_WINMODE_DEBUG`)
 
@@ -103,53 +103,36 @@ A general feature gate checked in several UI/gameplay files: `src/presentation/u
 
 ### `_NEW_ITEM_FORMCODE_` / `_NEW_ITEM_FORMCODE2` / `_NEW_ITEM_FORMCODE3`
 
-All defined in `src/app/config/NetType.h` (lines 5, 8, 10). Control which item authentication checksum algorithm is active. Details in `src/game/items/ItemForm.h` and `src/game/items/ItemForm2.h`. `_NEW_ITEM_FORMCODE_` is the baseline; `_NEW_ITEM_FORMCODE2` was added for Chinese/English servers; `_NEW_ITEM_FORMCODE3` for Thai/Japanese. When neither `_NEW_ITEM_FORMCODE_` nor `_NEW_ITEM_FORMCODE2` is defined, older form-code validation is used (`src/server/OnSever.cpp:15611`, `27915`).
+All defined in `src/app/config/NetType.h` (lines 5, 8, 10). Control which item authentication checksum algorithm is active. Details in `src/game/items/ItemForm.h` and `src/game/items/ItemForm2.h`. `_NEW_ITEM_FORMCODE_` is the baseline; `_NEW_ITEM_FORMCODE2` was originally added for the Chinese/English servers and `_NEW_ITEM_FORMCODE3` for Thai/Japanese; all three are defined, and the hash constants in `ItemForm.h`/`ItemForm2.h` are a single set. When neither `_NEW_ITEM_FORMCODE_` nor `_NEW_ITEM_FORMCODE2` is defined, older form-code validation is used (`src/server/OnSever.cpp:15611`, `27915`).
 
 ### `_BELLATRA_OLD_VERSION` and `_BELLATRA_OLD_VERSION_NOMOEY` (both disabled in `src/server/OnSever.cpp:50–51`)
 
 Both are commented out (`//#define`). They control the **SoD (Sector of Doom, a.k.a. "하드코어" hardcore event)** game mode:
 
-- `_BELLATRA_OLD_VERSION` (lines 4308 and 4316) — controls the `rsSOD_ScoreDiv` value, which is the divisor applied to SoD event scores when computing experience points awarded. When defined: English = 35, other = 18. When not defined (current): English = 30, other = 15. A smaller divisor means higher per-point XP awards.
+- `_BELLATRA_OLD_VERSION` — controls the `rsSOD_ScoreDiv` value, which is the divisor applied to SoD event scores when computing experience points awarded: 35 when defined, 30 when not defined (current). A smaller divisor means higher per-point XP awards.
 - `_BELLATRA_OLD_VERSION_NOMOEY` (line 4954, note typo "NOMOEY" for "NOMONEY") — when defined, sets prize money to 0 for SoD event losers. When not defined (current), losers receive `score - (score * rsSOD_Tax / 100)` Perin (after the server-side tax rate, default 5%).
 
-### `_LANGUAGE_*` defines (in `src/Language/language.h`)
+### `language.h` switches and fixed network constants
 
-Exactly one locale macro is defined at a time. Current default (as committed): `_LANGUAGE_ENGLISH` is active (line 13). These determine:
+There is no language macro; both roles compile the same English build. The following values are the same for both roles:
 
-- `TCP_SERVPORT` — the listen port:
-  - Korean = 10003 (10009 when `_TEST_SERVER`)
-  - Chinese = 10004
-  - Taiwan = 10005
-  - Japanese = 10006
-  - Thai = 10008
-  - English (non-Philippine) = 10009
-  - Philippine = 10010
-  - Vietnam = 10011
-  - Brazil = 10012
-  - Argentina = 10014
-- `_PACKET_PASS_XOR` — the XOR byte for packet encoding/decoding. Defined per-locale in `language.h` (lines 124–146):
-  - Chinese = `0xAE` (line 125)
-  - Taiwan = `0xCA` (line 129)
-  - English = `0xED` (line 133)
-  - Brazil = `0x6E` (line 137)
-  - Argentina = `0x7A` (line 141)
-  - Thai = `0x6A` (line 145)
-  - Korean, Japanese, Vietnam, Philippines (inherits English): **not defined** — for these locales `_PACKET_PASS_XOR` has no `#define`, so `smwsock.cpp:1218` sets `bEncXor = 0` and `bDecXor = 0` (no XOR obfuscation applied).
-- Locale-specific message strings in `src/server/OnSever.cpp`.
-- Minor gameplay rules: `AccountPerl = 40` for non-Korean, `= 100` for Korean (`src/server/OnSever.cpp:617–619`).
-- Feature availability: `_LANGUAGE_ENGLISH` also enables `_ON_MAP`, `_ON_PET`, `_ON_PRIVATE_SHOP`, `_QUEST_CHAOS_WING`, `_CUSTOM_FONT` (language.h lines 202–208).
+- `TCP_SERVPORT` — the listen port, **10009** (`src/network/transport/smwsock.h`).
+- `_PACKET_PASS_XOR` — **0xED** (`src/Language/language.h`). `smwsock.cpp` copies it into `bEncXor` and `bDecXor` when a socket is initialised, on both client and server.
+- `AccountPerl` — **40** (`SetupDefWindow` in `src/Server/OnSever.cpp` overrides the static initializer of 100).
+- Server notice strings come from `Language/English/e_ServerMsg.h`, party strings from `e_PartyMsg.h`.
+- The minimap, pets, private shops and the Chaos Wing quest are always compiled in.
 
 ### Anti-cheat feature flags
 
 | Define | Source File | Purpose |
 |--------|------------|---------|
 | `_npGAME_GUARD_AUTH` | `src/network/protocol/smPacket.h:9` (used), no active `#define` found — must be set per-project | nProtect GameGuard server-side auth; `rsRefreshConfig` loads `CSAuth.tab/.idx` when set. |
-| `_XTRAP_GUARD_4_SERVER` | `src/Language/language.h:157` (commented out) | XTrap D5 server DLL; `ServerWinMain` calls `XTrap_S_LoadDll()` when set. |
-| `_XTRAP_GUARD_4_CLIENT` | `src/Language/language.h:155` (commented out) | XTrap D5 client DLL. |
-| `_XIGNCODE_SERVER` | `src/Language/language.h:119` (**currently active**) | XignCode server SDK; `InitAll` calls `ZSWAVE_Initialize`, `ServerWinMain` calls `ZSWAVE_Uninitialize`. |
-| `_XIGNCODE_CLIENT` | `src/Language/language.h:116` (commented out) | XignCode client SDK. |
-| `_CHECK_MESH` | `src/Language/language.h:102` (commented out) | Server-side model file integrity check (see `OnSever.cpp:1183`). |
-| `_TEST_SERVER` | `src/Language/language.h:122` (commented out) | Switches Korean server port from 10003 to 10009. Also gates special test-server gameplay features. |
+| `_XTRAP_GUARD_4_SERVER` | not defined anywhere; no remaining references in `src/` | XTrap D5 server DLL; `ServerWinMain` calls `XTrap_S_LoadDll()` when set. |
+| `_XTRAP_GUARD_4_CLIENT` | not defined anywhere; no remaining references in `src/` | XTrap D5 client DLL. |
+| `_XIGNCODE_SERVER` | not defined anywhere; the XignCode calls were removed | XignCode server SDK; the original `InitAll` called `ZSWAVE_Initialize` and `ServerWinMain` `ZSWAVE_Uninitialize`. |
+| `_XIGNCODE_CLIENT` | not defined anywhere; no remaining references in `src/` | XignCode client SDK. |
+| `_CHECK_MESH` | not defined anywhere; still tested in `src/assets/models/ModelPreload.cpp` | Model file integrity check. |
+| `_TEST_SERVER` | not defined anywhere; still tested in `src/app/playmain.cpp` | Gates test-server-only code. It no longer affects the port (`TCP_SERVPORT` is always 10009). |
 | `_xTrap_GUARD` | `src/network/protocol/smPacket.h:1028` (used), no active `#define` found | Older XTrap SDK. |
 
 Note: `_npGAME_GUARD_AUTH` and `_xTrap_GUARD` appear to be activated via command-line preprocessor flags in older build configurations that are not present in the current `runmap3d.vcxproj`.
@@ -417,7 +400,7 @@ Called once during startup. Loads all game data and allocates runtime structures
 14. `InitCrackFinding()` — crack-detection setup.
 15. `Stage_StepHeight = fONE*20` — step height for monsters.
 16. `StageArea = new STG_AREA[STAGE_AREA_MAX]` + `srReadStage()` — allocates and populates all area instances from stage files.
-17. `ConvertMonsterNames()` — locale-specific monster name mapping.
+17. `ConvertMonsterNames()` — replaces each monster's Korean name with its English name and recomputes `dwAutoCharCode`.
 18. Sets `AutoPlayServer = rsServerConfig.AutoPlayer`.
 19. `SetTimer(hwnd, 0, 100, NULL)` — starts the 100ms server tick timer.
 20. `InitLogSql()` — SQL logging init.
@@ -519,11 +502,11 @@ The memory-checksum challenge (`smTRANSCODE_CLIENT_FUNCPOS` registration, `smTRA
 
 4. **`smConfig.WinMode = -1` is the actual server trigger**, not `_W_SERVER` alone. If a `_W_SERVER` binary is run with a `hotuk_server.ini` that does not set `WinMode = SERVER`, it falls through to the client rendering path and attempts to start as a (broken) client.
 
-5. **`src/server/OnSever.cpp` is compiled into both client and server builds.** The entire 36 450-line file is in `runmap3d.vcxproj` without any configuration exclusion. Code not inside `#ifdef _W_SERVER` is compiled for both. This includes `rsPlayInfo`, `STG_AREA`, `ServerWinMain` as dead code in the client binary.
+5. **`src/Server/OnSever.cpp` is compiled only into the server.** It is listed in `PRISTON_SERVER_SOURCES` (`cmake/GameSources.cmake`), which only `PristonServer` builds, and that target defines `_W_SERVER=1`. Its `#ifndef _W_SERVER` branches are therefore not compiled by the current targets.
 
 6. **The server starts immediately on window creation.** `SetupDefWindow()` is called directly by `ServerWinMain` and performs full initialization (`ServerMode = TRUE`, `rsRefreshConfig`, `InitAll`, etc.) without waiting for any menu interaction. The `WM_COMMAND / ID_START` case in `WndProc` (line 26650) is an empty stub.
 
-7. **TCP port selection is compile-time via `_LANGUAGE_*`.** There is no runtime port configuration at the network layer. Admins override this via `smConfig.dwServerPort` in `hotuk_server.ini` (checked before `TCP_SERVPORT` at `OnSever.cpp:636–639`).
+7. **The default TCP port is the compile-time constant `TCP_SERVPORT` (10009).** There is no runtime port configuration at the network layer. Admins override this via `smConfig.dwServerPort` in `hotuk_server.ini` (checked before `TCP_SERVPORT` at `OnSever.cpp:636–639`).
 
 8. **`CONNECTMAX` differs by build**: `64` (client), `1024` (server), `4096` (if `_W_DATA_SERVER` were defined — not in current project). Because `dwSendFrames[CONNECTMAX]` is an inline array inside `rsPLAYINFO` (`smPacket.h:1242`), the struct is a different size in each build. Do not serialize `rsPLAYINFO` across builds.
 
@@ -531,11 +514,11 @@ The memory-checksum challenge (`smTRANSCODE_CLIENT_FUNCPOS` registration, `smTRA
 
 10. **`_SERVER_MODE_OLD` is the compatibility flag for old packet format validation.** With it disabled (current), the server runs `CheckItemForm()` on every dropped item. Old or modified clients that do not produce valid form codes will be flagged/blacklisted.
 
-11. **`_WINMODE_DEBUG` is defined in two places**: `NetType.h:14` (unconditional) and `language.h:113` (under `_LANGUAGE_ENGLISH`). Both are currently active, creating a harmless duplicate definition.
+11. **`_WINMODE_DEBUG` is defined in two places**: `NetType.h:14` and `language.h`, both unconditionally. The duplicate definition is harmless.
 
 12. **`rsServerConfig.ServerInventoryMode`, `UseRecorMemory`, `PotionMonitor` are all force-set to TRUE** in `rsRefreshConfig` regardless of what `hotuk_server.ini` says (`OnSever.cpp:1438–1440`). INI-file settings for these three fields are ignored.
 
-13. **Language flags also affect gameplay rules**, not just strings. For example, `_LANGUAGE_PHILIPIN` adds the `_DEATH_PANALTY` define, and `_LANGUAGE_ENGLISH` without `_LANGUAGE_PHILIPIN` gets `TCP_SERVPORT = 10009`.
+13. **`language.h` also carries gameplay values**, not just build switches: `DEFENSE_RATE` (80) sets the Defence a monster keeps during the defence-reduction event, and `_MODE_EXP64` makes experience 64-bit.
 
 ---
 

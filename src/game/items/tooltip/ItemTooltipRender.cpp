@@ -280,49 +280,8 @@ int cITEM::DrawItemText() //������ ���� �ؽ�Ʈ
 						SetTextXposi  = (tooltip_.boxPosition.x + ((tooltip_.boxSize.x*16)/2)) - (Textlen*3);
 					}
 
-#ifdef	_LANGUAGE_VEITNAM
-					char	test[1024];
-  					ZeroMemory(test,sizeof(char)*1024);
-					strcat(test,pItemInfo[Count]);
-					strcat(test,pItemInfo2[Count]);
-
-					SIZE sizecheck;
-					GetTextExtentPoint32(hdc,test,lstrlen(test),&sizecheck);
-					SetTextXposi = tooltip_.boxPosition.x+(((tooltip_.boxSize.x*16)-sizecheck.cx)/2);
-#endif
-#ifdef	_LANGUAGE_THAI
-					char	test[1024];
-  					ZeroMemory(test,sizeof(char)*1024);
-					strcat(test,pItemInfo[Count]);
-					strcat(test,pItemInfo2[Count]);
-
-					SIZE sizecheck;
-					GetTextExtentPoint32(hdc,test,lstrlen(test),&sizecheck);
-					SetTextXposi = tooltip_.boxPosition.x+(((tooltip_.boxSize.x*16)-sizecheck.cx)/2);
-#endif
-#ifdef _LANGUAGE_BRAZIL
-					char	test[1024];
-  					ZeroMemory(test,sizeof(char)*1024);
-					strcat(test,pItemInfo[Count]);
-					strcat(test,pItemInfo2[Count]);
-
-					SIZE sizecheck;
-					GetTextExtentPoint32(hdc,test,lstrlen(test),&sizecheck);
-					SetTextXposi = tooltip_.boxPosition.x+(((tooltip_.boxSize.x*16)-sizecheck.cx)/2);
-#endif
 //�Ƹ���Ƽ��
-#ifdef _LANGUAGE_ARGENTINA
-					char	test[1024];
-  					ZeroMemory(test,sizeof(char)*1024);
-					strcat(test,pItemInfo[Count]);
-					strcat(test,pItemInfo2[Count]);
-
-					SIZE sizecheck;
-					GetTextExtentPoint32(hdc,test,lstrlen(test),&sizecheck);
-					SetTextXposi = tooltip_.boxPosition.x+(((tooltip_.boxSize.x*16)-sizecheck.cx)/2);
-#endif
 //�߱�
-#ifdef	_LANGUAGE_CHINESE
 					char	test[1024];
   					ZeroMemory(test,sizeof(char)*1024);
 					strcat(test,pItemInfo[Count]);
@@ -331,17 +290,6 @@ int cITEM::DrawItemText() //������ ���� �ؽ�Ʈ
 					SIZE sizecheck;
 					GetTextExtentPoint32(hdc,test,lstrlen(test),&sizecheck);
 					SetTextXposi = tooltip_.boxPosition.x+(((tooltip_.boxSize.x*16)-sizecheck.cx)/2);
-#endif
-#ifdef	_LANGUAGE_ENGLISH
-					char	test[1024];
-  					ZeroMemory(test,sizeof(char)*1024);
-					strcat(test,pItemInfo[Count]);
-					strcat(test,pItemInfo2[Count]);
-
-					SIZE sizecheck;
-					GetTextExtentPoint32(hdc,test,lstrlen(test),&sizecheck);
-					SetTextXposi = tooltip_.boxPosition.x+(((tooltip_.boxSize.x*16)-sizecheck.cx)/2);
-#endif
 
 					SetTextColor( hdc, RGB(255,255,255) );
 					
@@ -446,51 +394,11 @@ int cITEM::DrawItemText() //������ ���� �ؽ�Ʈ
 
 					}
 						
-#ifdef	_LANGUAGE_VEITNAM
-					if(!BlodCheckFlag){  
-						dsTextLineOut(hdc,SetTextXposi-TempLen3,tooltip_.boxPosition.y+28+((Count-1)*14), test , Textlen+Textlen2 );
-					}
-#else
-#ifdef	_LANGUAGE_THAI
-					if(!BlodCheckFlag){  
-						dsTextLineOut(hdc,SetTextXposi-TempLen3,tooltip_.boxPosition.y+28+((Count-1)*14), test , Textlen+Textlen2 );
-					}
-#else
-#ifdef _LANGUAGE_BRAZIL
-					if(!BlodCheckFlag){  
-						dsTextLineOut(hdc,SetTextXposi-TempLen3,tooltip_.boxPosition.y+28+((Count-1)*14), test , Textlen+Textlen2 );
-					}
-#else
 //�Ƹ���Ƽ��
-#ifdef _LANGUAGE_ARGENTINA
-					if(!BlodCheckFlag){  
-						dsTextLineOut(hdc,SetTextXposi-TempLen3,tooltip_.boxPosition.y+28+((Count-1)*14), test , Textlen+Textlen2 );
-					}
-#else
 //�߱�
-#ifdef	_LANGUAGE_CHINESE
 					if(!BlodCheckFlag){  
 						dsTextLineOut(hdc,SetTextXposi-TempLen3,tooltip_.boxPosition.y+28+((Count-1)*14), test , Textlen+Textlen2 );
 					}
-#else
-#ifdef	_LANGUAGE_ENGLISH
-					if(!BlodCheckFlag){  
-						dsTextLineOut(hdc,SetTextXposi-TempLen3,tooltip_.boxPosition.y+28+((Count-1)*14), test , Textlen+Textlen2 );
-					}
-#else
-					if(!BlodCheckFlag)
-					{  
-						//if(Count==3) SetTextXposi2=50;
-						dsTextLineOut(hdc,SetTextXposi-TempLen3,tooltip_.boxPosition.y+28+((Count-1)*14), pItemInfo[Count] , Textlen );
-						dsTextLineOut(hdc,SetTextXposi2-TempLen3,tooltip_.boxPosition.y+28+((Count-1)*14), pItemInfo2[Count] , Textlen2 );
-						dsTextLineOut(hdc,SetTextXposi2+1-TempLen3,tooltip_.boxPosition.y+28+((Count-1)*14), pItemInfo2[Count] , Textlen2 );
-					}
-#endif
-#endif
-#endif
-#endif
-#endif
-#endif	
 					BlodCheckFlag = 0;
 
 					Count++;

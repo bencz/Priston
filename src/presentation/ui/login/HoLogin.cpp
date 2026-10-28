@@ -13,7 +13,7 @@
 #include "game/social/chat/CurseFilter.h"		//IsCurse 함수(해외)
 
 #include "Language/language.h"
-#include "Language/jts.h"
+#include "core/text/NameCharacters.h"
 
 int  CharacterPosX = 0;
 int  CharacterPosZ = 0;
@@ -592,8 +592,6 @@ int HoLogin::Init()
 int HoLogin::Load()
 {
 
-#ifdef _LANGUAGE_ENGLISH
-#ifdef	_CUSTOM_FONT
 	hFont = CreateFont( 16,
                         0,
                         0,
@@ -608,194 +606,13 @@ int HoLogin::Load()
                         DEFAULT_QUALITY,
                         VARIABLE_PITCH,
                         "Comic Sans MS" );
-#else
-	Font = CreateFont( 16,
-                    7,
-                    0,
-                    0,
-					FW_NORMAL,
-                    FALSE,
-                    FALSE,
-                    FALSE,
-					DEFAULT_CHARSET,
-                    OUT_DEFAULT_PRECIS,
-                    CLIP_DEFAULT_PRECIS,
-                    DEFAULT_QUALITY,
-                    VARIABLE_PITCH,
-	   	            "Comic Sans MS" );
-#endif
-#endif
-
-#ifdef _LANGUAGE_TAIWAN
-	Font = CreateFont( 12,
-                    0,
-                    0,
-                    0,
-					FW_NORMAL,
-                    FALSE,
-                    FALSE,
-                    FALSE,
-					CHINESEBIG5_CHARSET,
-                    OUT_DEFAULT_PRECIS,
-                    CLIP_DEFAULT_PRECIS,
-                    DEFAULT_QUALITY,
-                    VARIABLE_PITCH,
-	   	            "MingLiu" );
-#endif
 
 
-#ifdef _LANGUAGE_JAPANESE
-	Font = CreateFont( 12,
-                    0,
-                    0,
-                    0,
-					FW_NORMAL,
-                    FALSE,
-                    FALSE,
-                    FALSE,
-					SHIFTJIS_CHARSET,
-                    OUT_DEFAULT_PRECIS,
-                    CLIP_DEFAULT_PRECIS,
-                    DEFAULT_QUALITY,
-                    VARIABLE_PITCH,
-	   	            "MS GOTHIC" );
-#endif
 
 
-#ifdef _LANGUAGE_CHINESE
-	Font = CreateFont( 12,
-                    0,
-                    0,
-                    0,
-					FW_NORMAL,
-                    FALSE,
-                    FALSE,
-                    FALSE,
-					GB2312_CHARSET,
-                    OUT_DEFAULT_PRECIS,
-                    CLIP_DEFAULT_PRECIS,
-                    DEFAULT_QUALITY,
-                    VARIABLE_PITCH,
-	   	            "SimSun" );
-#endif
-#ifdef _LANGUAGE_VEITNAM
-	Font = CreateFont( 16,
-                    0,
-                    0,
-                    0,
-					FW_NORMAL,
-                    FALSE,
-                    FALSE,
-                    FALSE,
-					VIETNAMESE_CHARSET,
-                    OUT_DEFAULT_PRECIS,
-                    CLIP_DEFAULT_PRECIS,
-                    DEFAULT_QUALITY,
-                    VARIABLE_PITCH,
-	   	            "Tahoma" );
-#endif
-#ifdef _LANGUAGE_BRAZIL
-	Font = CreateFont( 16,
-                    0,
-                    0,
-                    0,
-					FW_NORMAL,
-                    FALSE,
-                    FALSE,
-                    FALSE,
-					ANSI_CHARSET|FS_LATIN1,
-                    OUT_DEFAULT_PRECIS,
-                    CLIP_DEFAULT_PRECIS,
-                    DEFAULT_QUALITY,
-                    VARIABLE_PITCH,
-	   	            "Comic Sans MS" );
-#endif
-#ifdef _LANGUAGE_ARGENTINA
-	Font = CreateFont( 16,
-                    0,
-                    0,
-                    0,
-					FW_NORMAL,
-                    FALSE,
-                    FALSE,
-                    FALSE,
-					DEFAULT_CHARSET|FS_LATIN2,//EASTEUROPE_CHARSET,
-					//ANSI_CHARSET|FS_LATIN1,
-                    OUT_DEFAULT_PRECIS,
-                    CLIP_DEFAULT_PRECIS,
-                    DEFAULT_QUALITY,
-                    VARIABLE_PITCH,
-	   	            "Tahoma" );
-#endif
-#ifdef _LANGUAGE_THAI
-#ifdef _CUSTOM_FONT
-/*#ifdef	_ZHOON_TEST
-	Font = CreateFont(z_fonttest.setdata[1].z_nHeight,
-						z_fonttest.setdata[1].z_nWidth,
-						z_fonttest.setdata[1].z_nEscapement,
-						z_fonttest.setdata[1].z_nOrientation,
-						z_fonttest.setdata[1].z_nWeight,
-						z_fonttest.setdata[1].z_bItalic,
-						z_fonttest.setdata[1].z_bUnderline,
-						z_fonttest.setdata[1].z_cStrikeOut,
-						z_fonttest.setdata[1].z_nCharSet,
-						z_fonttest.setdata[1].z_nOutPrecision,
-						z_fonttest.setdata[1].z_nClipPrecision,
-						z_fonttest.setdata[1].z_nQuality,
-                      z_fonttest.setdata[1].z_nPitchAndFamily,
-						z_fonttest.setdata[1].z_lpszFacename);
-#else*/
-
-	Font = CreateFont( 13,
-                    0,
-                    0,
-                    0,
-					FW_THIN,
-                    FALSE,
-                    FALSE,
-                    FALSE,
-					THAI_CHARSET,
-						OUT_TT_PRECIS,
-						CLIP_DEFAULT_PRECIS,
-						ANTIALIASED_QUALITY,
-                        DEFAULT_PITCH | FF_DONTCARE,
-					 "MS Sans Serif");
-//#endif
-#else
-	Font = CreateFont( 20,
-                    0,
-                    0,
-                    0,
-					FW_NORMAL,
-                    FALSE,
-                    FALSE,
-                    FALSE,
-					THAI_CHARSET,
-						OUT_TT_PRECIS,
-						CLIP_DEFAULT_PRECIS,
-						DRAFT_QUALITY,
-                        VARIABLE_PITCH|FF_SWISS,
-					 "FreesiaUPC");
-#endif
-#endif
 
 
-#ifdef _LANGUAGE_KOREAN
-	Font = CreateFont( 12,
-                    0,
-                    0,
-                    0,
-					FW_NORMAL,
-                    FALSE,
-                    FALSE,
-                    FALSE,
-                    HANGEUL_CHARSET,
-                    OUT_DEFAULT_PRECIS,
-                    CLIP_DEFAULT_PRECIS,
-                    DEFAULT_QUALITY,
-                    VARIABLE_PITCH,
-                    "굴림체" );
-#endif
+
 
 	
     auto loadedStage = std::make_unique<Priston::World::Stage>();
@@ -1018,16 +835,12 @@ int HoLogin::Load()
 
 void HoLogin::LoadLoadingImage(int level)
 {
-#ifdef _LANGUAGE_BRAZIL
-	GameMapImage = LoadUiImage( LoadingImageName[EffectRandom()%MAX_LOADING_IMAGE]);
-#else
 	if(level <= 10)
 		GameMapImage = LoadUiImage( LoadingImageName[0]);
 	else
 	{
 		GameMapImage = LoadUiImage( LoadingImageName[EffectRandom()%MAX_LOADING_IMAGE]);
 	}
-#endif
 }
 
 int	HoLogin::AddUserCharacter(char *chrFile1, char *chrFile2, int jobCode)
@@ -1283,9 +1096,6 @@ int HoLogin::Main()
 			{
 				hFocusWnd = hTextWnd;
 				FocusWndFlag = TRUE;
-#ifdef	_LANGUAGE_JAPANESE		//C7
-				SetIME_Mode( 1 );
-#endif
 			}
 			ErrorSelect = ERROR_NONE;
 			MouseButton[0] = FALSE;
@@ -1594,9 +1404,6 @@ int HoLogin::Main()
 				JobFaceSelectNum = 1;
 				hFocusWnd    = hTextWnd;
 				FocusWndFlag = TRUE;
-#ifdef	_LANGUAGE_JAPANESE		//C7
-				SetIME_Mode( 1 );
-#endif
 
 				FaceSelectFirstFlag = FALSE;
 			}
@@ -2042,13 +1849,8 @@ int HoLogin::DrawCharacterInfo()
 	}
 	renderDevice.EndScene();
 
-#ifdef _LANGUAGE_VEITNAM
-   	int textX = smScreenWidth/2-128+102+13;
-	int textY = smScreenHeight/2+smScreenHeight/5-5;
-#else
 	int textX = renderDevice.GetScreenWidth() / 2 - 128 + 102;
 	int textY = renderDevice.GetScreenHeight() / 2 + renderDevice.GetScreenHeight() / 5;
-#endif
 
    	if(DownUserCharacterInfo[MouseMoveCharacterNum].ClanFlag == TRUE)
 		textY += 20;
@@ -2233,9 +2035,6 @@ int HoLogin::DrawSelectSubState()
 				SelectSubState = SUB_SELECT_NONE;
 				hFocusWnd = hTextWnd;
 				FocusWndFlag = TRUE;
-#ifdef	_LANGUAGE_JAPANESE		//C7
-				SetIME_Mode( 1 );
-#endif
 			}
 			break;
 		}
@@ -2327,166 +2126,7 @@ int HoLogin::KeyFilter()
 			{
 			*/
 
-#ifdef	_LANGUAGE_VEITNAM
-//			unsigned char UC = memcpy(&UC,&UserCharacterNewName[index],sizeof(UC));
-			if(
-			   (UserCharacterNewName[index] <    0)												||
-			   (UserCharacterNewName[index] >=   0 && UserCharacterNewName[index] <=  47)		||
-			   (UserCharacterNewName[index] >=  58 && UserCharacterNewName[index] <=  64)		||
-			   (UserCharacterNewName[index] >=  91 && UserCharacterNewName[index] <=  96)		||
-			   (UserCharacterNewName[index] >= 123 && UserCharacterNewName[index] <= 127)		||
-			   (UserCharacterNewName[index] == 0x09 )											||	//탭키 방지
-			   (UserCharacterNewName[index] == 0xff || UserCharacterNewName[index] == 0x20) 		// 스페이스 블럭
-			   )
-			{
-				UserCharacterNewName[index] = 0;
-				SetWindowText(hFocusWnd, 0);
-				SetWindowText(hFocusWnd, UserCharacterNewName);
-				SendMessage(hFocusWnd, EM_SETSEL, lstrlen(UserCharacterNewName), lstrlen(UserCharacterNewName)+1);
-				break;
-			}
-#else
 //중국
-#ifdef _LANGUAGE_CHINESE
-			//cursefilter.cht 파일을 읽어들여 해당 텍스트를 지워버린다.
-			if(IsCurseID(UserCharacterNewName)==TRUE)
-				{
-					UserCharacterNewName[index] = 0;
-					SetWindowText(hFocusWnd, 0);
-					SetWindowText(hFocusWnd, UserCharacterNewName);
-					SendMessage(hFocusWnd, EM_SETSEL, lstrlen(UserCharacterNewName), lstrlen(UserCharacterNewName)+1);
-					break;
-				}
-			if(
-			   (UserCharacterNewName[index] == 86 || UserCharacterNewName[index] == 118 )	||
-			   (UserCharacterNewName[index] <  48 && UserCharacterNewName[index] > 0)	||
-			   (UserCharacterNewName[index] >= 58 && UserCharacterNewName[index] <= 64) ||
-			   (UserCharacterNewName[index] >= 91 && UserCharacterNewName[index] <= 96) ||
-			   (UserCharacterNewName[index] >= 123 && UserCharacterNewName[index] <= 127) ||
-			   (UserCharacterNewName[index] == 0x09 ) ||										//탭키 방지
-			   (UserCharacterNewName[index] == ' ') ||										    //빈공백을 메꿔야 하는데 우선 임시로..
-			   (UserCharacterNewName[index] == 0xff || UserCharacterNewName[index] == 0x20) 		// 스페이스 블럭
-			   )
-			{
-				UserCharacterNewName[index] = 0;
-				SetWindowText(hFocusWnd, 0);
-				SetWindowText(hFocusWnd, UserCharacterNewName);
-				SendMessage(hFocusWnd, EM_SETSEL, lstrlen(UserCharacterNewName), lstrlen(UserCharacterNewName)+1);
-				break;
-			}
-			//전각금지, 반각허용
-
-			if(UserCharacterNewName[index] == -93)
-			{																							//Unicode(중국어 전각)
-				if( UserCharacterNewName[index+1] >= -95 && UserCharacterNewName[index+1] <= -2  )
-				{
-					UserCharacterNewName[index] = 0;
-					SetWindowText(hFocusWnd, 0);
-					SetWindowText(hFocusWnd, UserCharacterNewName);
-					SendMessage(hFocusWnd, EM_SETSEL, lstrlen(UserCharacterNewName), lstrlen(UserCharacterNewName)+1);
-					break;
-				}
-			}
-			
-#else
-#ifdef _LANGUAGE_JAPANESE
-			if(IsCurseID(UserCharacterNewName)==TRUE)
-			{
-				UserCharacterNewName[index] = 0;
-				SetWindowText(hFocusWnd, 0);
-				SetWindowText(hFocusWnd, UserCharacterNewName);
-				SendMessage(hFocusWnd, EM_SETSEL, lstrlen(UserCharacterNewName), lstrlen(UserCharacterNewName)+1);
-				break;
-			}
-			if(index>0)
-			{
-				if((((UserCharacterNewName[index-1]&0xff) >= 0x81) && ((UserCharacterNewName[index-1]&0xff) <= 0x9F))
-					||  (((UserCharacterNewName[index-1]&0xff) >= 0xE0) && ((UserCharacterNewName[index-1]&0xff) <= 0xEF)))
-				{
-						index = index;
-				}
-				else if( (UserCharacterNewName[index] >= 0x1f && UserCharacterNewName[index] <= 0x2f) ||
-					(UserCharacterNewName[index] >= 0x3a && UserCharacterNewName[index] <= 0x40) ||
-					(UserCharacterNewName[index] == 0x5c ) ||
-					(UserCharacterNewName[index] == 0x5e ) ||
-					(UserCharacterNewName[index] == 0x5f ) ||
-					(UserCharacterNewName[index] == 0x60 ) ||
-					(UserCharacterNewName[index] == 0x09 ) ||
-//					(UserCharacterNewName[index] >= 0x80 || UserCharacterNewName[index] >= 0xff)
-					(UserCharacterNewName[index] >= 0x7b && UserCharacterNewName[index] <= 0xff) ) //0x7f) )
-				{
-					UserCharacterNewName[index] = 0;
-					SetWindowText(hFocusWnd, 0);
-					SetWindowText(hFocusWnd, UserCharacterNewName);
-					SendMessage(hFocusWnd, EM_SETSEL, lstrlen(UserCharacterNewName), lstrlen(UserCharacterNewName)+1);
-					break;
-				}
-			}
-			else
-			{
-				if( (UserCharacterNewName[index] >= 0x1f && UserCharacterNewName[index] <= 0x2f) ||
-					(UserCharacterNewName[index] >= 0x3a && UserCharacterNewName[index] <= 0x40) ||
-					(UserCharacterNewName[index] == 0x5c ) ||
-					(UserCharacterNewName[index] == 0x5e ) ||
-					(UserCharacterNewName[index] == 0x5f ) ||
-					(UserCharacterNewName[index] == 0x60 ) ||
-					(UserCharacterNewName[index] == 0x09 ) ||
-//					(UserCharacterNewName[index] >= 0x80 || UserCharacterNewName[index] >= 0xff)
-					(UserCharacterNewName[index] >= 0x7b && UserCharacterNewName[index] <= 0xff) ) //0x7f) )
-				{
-					UserCharacterNewName[index] = 0;
-					SetWindowText(hFocusWnd, 0);
-					SetWindowText(hFocusWnd, UserCharacterNewName);
-					SendMessage(hFocusWnd, EM_SETSEL, lstrlen(UserCharacterNewName), lstrlen(UserCharacterNewName)+1);
-					break;
-				}
-			}
-#else
-#ifdef _LANGUAGE_ARGENTINA
-				if(
-					(UserCharacterNewName[index] >= 0x41 && UserCharacterNewName[index] <= 0x5A ) ||	// Alphabet A to Z
-					(UserCharacterNewName[index] >= 0x61 && UserCharacterNewName[index] <= 0x7A ) ||	// Alphabet a to z
-		#ifdef	_WINMODE_DEBUG
-					(UserCharacterNewName[index] == '[') ||	//193) || A
-					(UserCharacterNewName[index] == ']') ||	//193) || A
-		#endif
-					(UserCharacterNewName[index] == 0xC1) ||	//193) || A
-					(UserCharacterNewName[index] == 0xC9) ||	//201) || E
-					(UserCharacterNewName[index] == 0xCD) ||	//205) || I
-					(UserCharacterNewName[index] == 0xD1) ||	//209) || N
-					(UserCharacterNewName[index] == 0xD3) ||	//211) || O
-					(UserCharacterNewName[index] == 0xDA) ||	//218) || U
-					(UserCharacterNewName[index] == 0xDC) ||	//220) || U
-					(UserCharacterNewName[index] == 0xE1) ||	//225) || a
-					(UserCharacterNewName[index] == 0xE9) ||	//233) || e
-					(UserCharacterNewName[index] == 0xED) ||	//237) || i
-					(UserCharacterNewName[index] == 0xF1) ||	//241) || n
-					(UserCharacterNewName[index] == 0xF3) ||	//243) || o
-					(UserCharacterNewName[index] == 0xFA) ||	//250) || u
-					(UserCharacterNewName[index] == 0xFC)    )	//252	) u
-				{
-				}
-				else
-				{
-					UserCharacterNewName[index] = 0;
-					SetWindowText(hFocusWnd, 0);
-					SetWindowText(hFocusWnd, UserCharacterNewName);
-					SendMessage(hFocusWnd, EM_SETSEL, lstrlen(UserCharacterNewName), lstrlen(UserCharacterNewName)+1);
-				}
-		#ifndef	_WINMODE_DEBUG
-				if(
-					(UserCharacterNewName[index] == 'G' && UserCharacterNewName[index+1] == 'M') ||
-					(UserCharacterNewName[index] == '[') ||	// [
-					(UserCharacterNewName[index] == ']') 	// ]
-				  )
-				{
-					UserCharacterNewName[index] = 0;
-					SetWindowText(hFocusWnd, 0);
-					SetWindowText(hFocusWnd, UserCharacterNewName);
-					SendMessage(hFocusWnd, EM_SETSEL, lstrlen(UserCharacterNewName), lstrlen(UserCharacterNewName)+1);
-				}
-		#endif
-#else
 /*extern BYTE  VRKeyBuff[256];    //키입력 버퍼 
 			if (VRKeyBuff[VK_CONTROL] || VRKeyBuff[VK_SHIFT])
 			{
@@ -2519,115 +2159,9 @@ int HoLogin::KeyFilter()
 				SendMessage(hFocusWnd, EM_SETSEL, lstrlen(UserCharacterNewName), lstrlen(UserCharacterNewName)+1);
 				break;
 			}
-#endif
-#endif
-#endif
-#endif
 		}
 		
-		if(lstrlen(UserCharacterNewName) >= 1)
-		{
-			for ( int index = 0; index < ( int )lstrlen( UserCharacterNewName ); index++ )
-			{
-#ifdef _LANGUAGE_BRAZIL
-				if( (unsigned char)UserCharacterNewName[index] == 255 || (unsigned char)UserCharacterNewName[index] == 160)
-				{
-					UserCharacterNewName[index] = 0;
-					SetWindowText(hFocusWnd, 0);
-					SetWindowText(hFocusWnd, UserCharacterNewName);
-					SendMessage(hFocusWnd, EM_SETSEL, lstrlen(UserCharacterNewName), lstrlen(UserCharacterNewName)+1);
-				}
-#endif
-
-
-				//한글일 경우..
-				if((BYTE)UserCharacterNewName[index] >= 0x80)
-				{
-/*
-#ifdef _LANGUAGE_ARGENTINA
-				if( ((BYTE)UserCharacterNewName[index] == 0xC1) ||	//193) || A
-					((BYTE)UserCharacterNewName[index] == 0xC9) ||	//201) || E
-					((BYTE)UserCharacterNewName[index] == 0xCD) ||	//205) || I
-					((BYTE)UserCharacterNewName[index] == 0xD1) ||	//209) || N
-					((BYTE)UserCharacterNewName[index] == 0xD3) ||	//211) || O
-					((BYTE)UserCharacterNewName[index] == 0xDA) ||	//218) || U
-					((BYTE)UserCharacterNewName[index] == 0xDC) ||	//220) || U
-					((BYTE)UserCharacterNewName[index] == 0xE1) ||	//225) || a
-					((BYTE)UserCharacterNewName[index] == 0xE9) ||	//233) || e
-					((BYTE)UserCharacterNewName[index] == 0xED) ||	//237) || i
-					((BYTE)UserCharacterNewName[index] == 0xF1) ||	//241) || n
-					((BYTE)UserCharacterNewName[index] == 0xF3) ||	//243) || o
-					((BYTE)UserCharacterNewName[index] == 0xFA) ||	//250) || u
-					((BYTE)UserCharacterNewName[index] == 0xFC)    )//252	) u
-				{
-				}
-				else
-				{
-					UserCharacterNewName[index] = 0;
-					SetWindowText(hFocusWnd, 0);
-					SetWindowText(hFocusWnd, UserCharacterNewName);
-					SendMessage(hFocusWnd, EM_SETSEL, lstrlen(UserCharacterNewName), lstrlen(UserCharacterNewName)+1);
-				}
-#endif
-*/
-
-#ifdef _LANGUAGE_CHINESE
-
-					//중국어 필터 ( GB2312 )
-					int fstByte = (BYTE)UserCharacterNewName[index];
-					int sndByte = (BYTE)UserCharacterNewName[index+1]; 
-
-					if ( fstByte<0xA1 || fstByte>0xF7 || sndByte<0xA1 || sndByte>0xFE ) //2바이트인데 중국어코드 아님
-					{
-						UserCharacterNewName[index] = 0;
-						SetWindowText(hFocusWnd, 0);
-						SetWindowText(hFocusWnd, UserCharacterNewName);
-						SendMessage(hFocusWnd, EM_SETSEL, lstrlen(UserCharacterNewName), lstrlen(UserCharacterNewName)+1);
-						break;
-					}
-					else
-						index++;
-
-#endif
-
-#ifdef _LANGUAGE_KOREAN
-					//한글 필터
-					int fstByte = (BYTE)UserCharacterNewName[index]; 
-					int sndByte = (BYTE)UserCharacterNewName[index+1]; 
-
-					result = (fstByte-0xb0)*94 + sndByte-0xa1; 
-
-					if (result < 0 || result >= 2350) //2바이트인데 한글아님.
-					{
-						UserCharacterNewName[index] = 0;
-						SetWindowText(hFocusWnd, 0);
-						SetWindowText(hFocusWnd, UserCharacterNewName);
-						SendMessage(hFocusWnd, EM_SETSEL, lstrlen(UserCharacterNewName), lstrlen(UserCharacterNewName)+1);
-						break;
-					}
-					else
-						index++;
-#endif
-
-				}
-			}
-		}
-
-#ifdef _LANGUAGE_JAPANESE
-		//IsJTS ( 일본 문자 )
-		result = IsJTS(UserCharacterNewName);
-		if ( result>=0 ) {
-			UserCharacterNewName[result] = 0;
-
-			SetWindowText(hFocusWnd, 0);
-			SetWindowText(hFocusWnd, UserCharacterNewName);
-			SendMessage(hFocusWnd, EM_SETSEL, lstrlen(UserCharacterNewName), lstrlen(UserCharacterNewName)+1);
-		}
-
-#endif
-//영어 관련 처리를 넣어야 한다.
-#ifdef _LANGUAGE_ENGLISH
-		result = IsENG(UserCharacterNewName);
+		result = FirstInvalidNameCharacter(UserCharacterNewName);
 		if (result>=0)
 		{
 			UserCharacterNewName[result] = 0;
@@ -2642,35 +2176,7 @@ int HoLogin::KeyFilter()
 			SetWindowText(hFocusWnd,"");
 			ZeroMemory(UserCharacterNewName,sizeof(char)*256);
 		}*/
-#endif
 //태국어 관련 처리를 넣어야 한다.
-#ifdef _LANGUAGE_THAI
-		result = IsTHAI(UserCharacterNewName);
-		if ((result>=0)&&(IsCurse(UserCharacterNewName)==0))
-		{
-			UserCharacterNewName[result] = 0;
-
-			SetWindowText(hFocusWnd, 0);
-			SetWindowText(hFocusWnd, UserCharacterNewName);
-			SendMessage(hFocusWnd, EM_SETSEL, lstrlen(UserCharacterNewName), lstrlen(UserCharacterNewName)+1);  
-		}
-		else if(IsCurse(UserCharacterNewName)!=0)
-		{
-			SetWindowText(hFocusWnd,"");
-			ZeroMemory(UserCharacterNewName,sizeof(char)*256);
-		}
-#endif
-#ifdef _LANGUAGE_TAIWAN
-		//자유중국 문자 ( 번체 )
-		result = IsTaiwan(UserCharacterNewName);
-		if ( result>=0 ) {
-			UserCharacterNewName[result] = 0;
-
-			SetWindowText(hFocusWnd, 0);
-			SetWindowText(hFocusWnd, UserCharacterNewName);
-			SendMessage(hFocusWnd, EM_SETSEL, lstrlen(UserCharacterNewName), lstrlen(UserCharacterNewName)+1);
-		}
-#endif
 
 		SendMessage(hFocusWnd, EM_GETSEL, (WPARAM)&start, NULL);
 		HDC hdc;
@@ -2684,11 +2190,7 @@ int HoLogin::KeyFilter()
 		static int i = 0;
 		if( i < 6)
 		{
-#ifdef	_LANGUAGE_VEITNAM
-			int newTexPosX  = int(((float)smScreenWidth*356.f)/800.f+13);
-#else
 			int newTexPosX = GetFaceSelectLayout().X(356);
-#endif
 			int newTexPosY = GetFaceSelectLayout().Y(397);
 
 			dsTextLineOut(hdc, newTexPosX+start*6, newTexPosY, "|", 1);
@@ -2720,9 +2222,6 @@ int HoLogin::Draw()
 			ErrorSelect = ERROR_NONE;
 			MouseButton[0] = FALSE;
 			MouseDblClick = FALSE;
-#ifdef	_LANGUAGE_JAPANESE		//C7
-				SetIME_Mode( 1 );
-#endif
 
 			StartErrorDelayFlag = FALSE;
 		}
@@ -2735,9 +2234,6 @@ int HoLogin::Draw()
 				{
 					hFocusWnd = hTextWnd;
 					FocusWndFlag = TRUE;
-					#ifdef	_LANGUAGE_JAPANESE		//C7
-						SetIME_Mode( 1 );
-					#endif
 				}
 				
 				ErrorSelect = ERROR_NONE;
@@ -3205,9 +2701,6 @@ int HoLogin::Draw()
 								{
 									hFocusWnd    = hTextWnd;
 									FocusWndFlag = TRUE;
-									#ifdef	_LANGUAGE_JAPANESE		//C7
-										SetIME_Mode( 1 );
-									#endif
 								}
 							}
 						}
@@ -3283,9 +2776,6 @@ int HoLogin::Draw()
 				{
 					FocusWndFlag = FALSE;
 					hFocusWnd = NULL;
-					#ifdef	_LANGUAGE_JAPANESE		//C7
-						SetIME_Mode( 0 );
-					#endif
 
 					if(strlen(UserCharacterNewName) >0)
 					{
@@ -3307,11 +2797,7 @@ int HoLogin::Draw()
 			SetBkMode( hdc, TRANSPARENT );
 			SetTextColor( hdc, RGB(255, 255, 255) );
 			SelectObject( hdc , Font );
-#ifdef	_LANGUAGE_VEITNAM
-			int newTexPosX  = int(((float)renderDevice.GetScreenWidth()*358.f)/800.f+13);
-#else
 			int newTexPosX = GetFaceSelectLayout().X(358);
-#endif
 			int newTexPosY = GetFaceSelectLayout().Y(398);
 
 			//dsTextLineOut(hdc, 358, 398, UserCharacterNewName, strlen(UserCharacterNewName));
@@ -3323,42 +2809,6 @@ int HoLogin::Draw()
 			{
 				//// KYLE ///// 일본어IME /////////////////////////////////////////////////////////////////////////////Begin//
 				int nLength = strlen(UserCharacterNewName);
-				#ifdef _LANGUAGE_JAPANESE
-				#include <imm.h>
-			
-				HIMC hImc = ImmGetContext(hwnd);
-				COMPOSITIONFORM	cf;
-
-				if(hImc)
-				{
-					cf.dwStyle = CFS_FORCE_POSITION;
-
-					if(smConfig.ScreenSize.x == 800)
-					{
-						cf.ptCurrentPos.x = (smConfig.ScreenSize.x/2 - 40) + nLength*7;
-						cf.ptCurrentPos.y = (smConfig.ScreenSize.y/2) + 94;
-					}
-					if(smConfig.ScreenSize.x == 1024)
-					{
-						cf.ptCurrentPos.x = (smConfig.ScreenSize.x/2 - 52) + nLength*7;
-						cf.ptCurrentPos.y = (smConfig.ScreenSize.y/2) + 120;
-					}
-					else if(smConfig.ScreenSize.x == 1280)
-					{
-						cf.ptCurrentPos.x = (smConfig.ScreenSize.x/2 - 70) + nLength*7;
-						cf.ptCurrentPos.y = (smConfig.ScreenSize.y/2) + 166;
-					}
-					else //600 X 480인듯(GM모드)
-					{
-						cf.ptCurrentPos.x = (smConfig.ScreenSize.x/2 - 47) + nLength*7;
-						cf.ptCurrentPos.y = (smConfig.ScreenSize.y/2) + 70;
-					}
-					ImmSetCompositionWindow(hImc, &cf);	//IME 포지션 저장
-					ImePositon.x = cf.ptCurrentPos.x;
-					ImePositon.y = cf.ptCurrentPos.y;
-					ImeChatLen = nLength;
-                }
-				#endif
             }
 
 			//// KYLE ///// 일본어IME /////////////////////////////////////////////////////////////////////////////End////

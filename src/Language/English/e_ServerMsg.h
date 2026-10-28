@@ -267,15 +267,6 @@ char *szWantedMorif = "«Ö«é«Ã«¯«â«ê«×";
 char *szMonsterFlagMsg= "Danger! Monster spawning area";
 
 #define		SERVER_DOWN_MSG_COUNT	5
-#ifdef		_LANGUAGE_PHILIPIN
-char *szServerDownMsg[SERVER_DOWN_MSG_COUNT] = {
-	"Notice> May I have your attention please",
-	"Notice> The servers will be going down soon due to maintenance",
-	"Notice> Please exit the game",
-	"Notice> Servers are going down soon",
-	"Notice> For more maintenance information visit www.netplay.ph. Thank you!"
-};
-#else 
 char *szServerDownMsg[SERVER_DOWN_MSG_COUNT] = {
 	"Notice> May I have your attention please",
 	"Notice> The servers will be going down soon due to maintenance",
@@ -283,7 +274,6 @@ char *szServerDownMsg[SERVER_DOWN_MSG_COUNT] = {
 	"Notice> Servers are going down soon",
 	"Notice> Please exit the game. Thank you"
 };
-#endif
 char *szSeverDownCountMsg = "Shutdown> %d mins %d secs left to exit. Please exit the game";
 
 char *srBlessCastle_LeagueMsg_01 = "Bless Castle is about to begin. Please be ready to participate."; 

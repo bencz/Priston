@@ -1131,7 +1131,6 @@ smCONFIG	smConfig;
 
 
 
-#ifndef _LANGUAGE_KOREAN
 char *szConfigIniCommand[] = {
 	"*MODE",
 	"*SCREENSIZE",
@@ -1165,50 +1164,8 @@ char *szConfigIniCommand[] = {
 	
 //	"Copyright-2002",
 	//"MFC40.DLL",
-#ifdef _LANGUAGE_ENGLISH	
-#ifndef _LANGUAGE_PHILIPIN
 	"알렉스*Bobby&이스마엘~-ㅜㅋ",
 	"파아란",
-#else
-	"나쁜근배Halem$&%Byeㅋㅋ",
-	"이런쉣",
-#endif
-#else
-//중국
-#ifdef _LANGUAGE_CHINESE
-	"피터빤쓰속아름다운파랑고양이",
-	"누런색",
-#else
-#ifdef _LANGUAGE_THAI
-	"그물똥꼬바지속깜장잠자리",
-	"붉은색",
-#else
-#ifdef _LANGUAGE_BRAZIL
-	"아몬드쪼코~원츄>_<",
-	"초코색",
-#else
-//아르헨티나
-#ifdef _LANGUAGE_ARGENTINA
-	"정하지$않았다..쉣더~ㅋ",
-	"아!직%",
-#else
-#ifdef _LANGUAGE_JAPANESE
-	"미래offline$#!대쓰요",
-	"XD1004%선물세트",
-#else
-#ifdef _LANGUAGE_VEITNAM
-	"왜낵가아엠이를하냐%짜증지대로",
-	"프테투도즐겨라",
-#else
-	"망사똥꼬팬티속깜장개미",
-	"핑크색",
-#endif
-#endif
-#endif
-#endif
-#endif
-#endif
-#endif
 
 	"*MONSTER_KEY",
 
@@ -1222,52 +1179,6 @@ char *szConfigIniCommand[] = {
 };
 
 char *szWordWinMode[5] = { "FULLSCREEN" , "WINDOW" , "SERVER" };
-#else
-char *szConfigIniCommand[] = {
-	"*화면모드",
-	"*화면해상도",
-	"*화면색상비트",
-
-	"*배경화면",
-	"*메뉴화면",
-
-	"*캐릭터스킨",
-	"*나쁜놈",
-
-	"*지형모델",
-	"*지형물체",
-
-	"*배경밝기",
-	"*배경선명도",
-	"*조명각도",
-//	"*조명위치",
-
-	"*서버주소",
-	"*서버포트",
-
-	"*화면품질",
-	"*관찰자모드",
-
-	"*데이타서버주소",
-	"*데이타서버포트",
-
-	"*캐릭터서버주소",
-	"*캐릭터서버포트",
-	
-	"포장단체주문환영",
-	"(왕초보가이드)",
-
-	"*몬스터지정",
-
-	//######################################################################################
-	//작 성 자 : 오 영 석
-	"*지형애니",
-	//######################################################################################
-
-	0
-};
-char *szWordWinMode[5] = { "전체화면" , "창모드" , "서버모드" };
-#endif
 
 char *szWordTexQualty[4] = { "좋음" , "보통" , "나쁨" , "아주나쁨" };
 char *InfoRegPath = "SOFTWARE\\Triglow Pictures\\PristonTale";
@@ -1481,14 +1392,6 @@ int SetServerConfig( char *decode , char *lpPoint )
 
 
 
-	#ifdef LOG_THE_PK
-		//PK 로그 남기는거 //해외
-		if ( !flag && ( lstrcmpi( decode , "*PK_LOG" )==0 ) )
-		{
-			rsServerConfig.bPK_LOG = true;
-			flag++;
-		}
-	#endif
 
 
 
@@ -1570,18 +1473,6 @@ int SetServerConfig( char *decode , char *lpPoint )
 
 		flag++;
 	}
-#ifdef	_LANGUAGE_JAPANESE // 장별 - 원래는 필리핀	// 장별 - 몬스터 공격력 할인
-	if ( !flag && ( lstrcmp( decode , "*공격력활인이벤트" )==0 ||
-		lstrcmpi( decode , "*EVENT_DAMAGEOFF" )==0 ) )
-	{
-		p=GetConfigWord(strBuff,p);
-		if ( strBuff[0] )
-			rsServerConfig.Event_DamageOff = atoi( strBuff );
-		else
-			rsServerConfig.Event_DamageOff = 1;
-		flag++;
-	}
-#else
 	if ( !flag && ( lstrcmpi( decode , "*EVENT_DAMAGEOFF1" )==0 ) )
 	{
 		p=GetConfigWord(strBuff,p);
@@ -1600,7 +1491,6 @@ int SetServerConfig( char *decode , char *lpPoint )
 			rsServerConfig.Event_DamageOff2 = 1;
 		flag++;
 	}
-#endif
 	//해외
 	if ( !flag && ( lstrcmp( decode , "*방어력할인이벤트" )==0 ||
 		lstrcmpi( decode , "*EVENT_DEFENSEOFF" )==0 ) )
@@ -2004,24 +1894,6 @@ int SetServerConfig( char *decode , char *lpPoint )
 		flag++;
 	}
 
-#ifdef _LANGUAGE_ARGENTINA
-
-		if ( !flag && ( lstrcmp( decode , "*경험치업_이벤트_라틴" )==0 || lstrcmpi( decode , "*EVENT_EXPUP_LATIN" )==0 ) ) {
-
-		p=GetConfigWord(strBuff,p);
-		if ( strBuff[0] )
-		{
-			rsServerConfig.Event_ExpUp_latin = atoi( strBuff );
-		}
-		else
-		{
-			rsServerConfig.Event_ExpUp_latin = 100;
-		}
-
-		flag++;
-	}
-
-#endif
 
 
 
@@ -2042,7 +1914,6 @@ int SetServerConfig( char *decode , char *lpPoint )
 		flag++;
 	}
 
-//#ifdef _LANGUAGE_VEITNAM
 	//베트남 경험치 시간분배
 	if ( !flag && ( lstrcmp( decode , "*시간경험치" )==0 ||	lstrcmpi( decode , "*EXP_GAMETIME" )==0 ) ) 
 	{
@@ -2054,7 +1925,6 @@ int SetServerConfig( char *decode , char *lpPoint )
 		
 		flag++;
 	}
-//#endif
 
 	if ( !flag && ( lstrcmp( decode , "*블레스캐슬" )==0 ||
 		lstrcmpi( decode , "*EVENT_BLESSCASTLE" )==0 ) ) {
@@ -3243,23 +3113,6 @@ smCONFIG *smConfigDecode( char *iniFile  )
 	fclose(fp);
 
 #ifdef	_WINMODE_DEBUG
-#ifndef _LANGUAGE_VEITNAM	//윈도우 모드
-#ifndef _LANGUAGE_CHINESE	//윈도우 모드
-#ifndef _LANGUAGE_PHILIPIN	//윈도우 모드
-#ifndef _LANGUAGE_ENGLISH	//윈도우 모드
-
-	if ( !Config->DebugMode && Config->WinMode>=0 )
-	{
-		//디버그모드 아니면 화면 설정 불가
-		Config->WinMode = 0;
-		Config->ScreenSize.x = 800;
-		Config->ScreenSize.y = 600;
-		Config->ScreenColorBit = 16;
-	}
-#endif
-#endif
-#endif
-#endif
 #endif
 
 
@@ -3394,9 +3247,7 @@ char *GetDirectoryFromFile( char *filename , char *szDirectory )
 //아이템 정보 파일을 해독하여 돌려준다 
 int DecodeItemInfo( char *szItemFile , sDEF_ITEMINFO *lpDefItem  )
 {
-#ifdef _LANGUAGE_ENGLISH
 	int EnglishNameRank = 0;
-#endif
 	FILE	*fp;
 	char strBuff[128];
 	char *p;
@@ -3428,31 +3279,6 @@ int DecodeItemInfo( char *szItemFile , sDEF_ITEMINFO *lpDefItem  )
 			NextFlag = TRUE;
 		}
 
-#ifdef _LANGUAGE_CHINESE
-		if ( lstrcmpi( decode , "*C_NAME" )==0 ) {
-			pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);	//단어 찾기
-
-			lstrcpy( lpItem->ItemName , strBuff );
-			NextFlag = TRUE;
-		}
-#endif
-#ifdef _LANGUAGE_JAPANESE
-		if ( lstrcmpi( decode , "*J_NAME" )==0 ) {
-			pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);	//단어 찾기
-
-			lstrcpy( lpItem->ItemName , strBuff );
-			NextFlag = TRUE;
-		}
-#endif
-#ifdef _LANGUAGE_TAIWAN
-		if ( lstrcmpi( decode , "*T_NAME" )==0 ) {
-			pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);	//단어 찾기
-
-			lstrcpy( lpItem->ItemName , strBuff );
-			NextFlag = TRUE;
-		}
-#endif
-#ifdef _LANGUAGE_ENGLISH
 		{
 			// English names: *E_NAME, then *Name (the international item files).
 			// Empty names never replace one.
@@ -3468,40 +3294,7 @@ int DecodeItemInfo( char *szItemFile , sDEF_ITEMINFO *lpDefItem  )
 				NextFlag = TRUE;
 			}
 		}
-#endif
-#ifdef _LANGUAGE_THAI
-		if ( lstrcmpi( decode , "*TH_NAME" )==0 ) {
-			pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);	//단어 찾기
-
-			lstrcpy( lpItem->ItemName , strBuff );
-			NextFlag = TRUE;
-		}
-#endif
-#ifdef _LANGUAGE_VEITNAM
-		if ( lstrcmpi( decode , "*V_NAME" )==0 ) {
-			pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);	//단어 찾기
-
-			lstrcpy( lpItem->ItemName , strBuff );
-			NextFlag = TRUE;
-		}
-#endif
-#ifdef _LANGUAGE_BRAZIL
-		if ( lstrcmpi( decode , "*B_NAME" )==0 ) {
-			pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);	//단어 찾기
-
-			lstrcpy( lpItem->ItemName , strBuff );
-			NextFlag = TRUE;
-		}
-#endif
 //아르헨티나
-#ifdef _LANGUAGE_ARGENTINA
-		if ( lstrcmpi( decode , "*A_NAME" )==0 ) {
-			pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);	//단어 찾기
-
-			lstrcpy( lpItem->ItemName , strBuff );
-			NextFlag = TRUE;
-		}
-#endif
 
 		///////////////// 코드 ///////////////////////
 		if ( !NextFlag && lstrcmp( decode , "*코드" )==0 ) {
@@ -4378,7 +4171,6 @@ int smCharDecode( char *szCharFile , smCHAR_INFO *lpCharInfo , smCHAR_MONSTER_IN
 	int cnt;
 	int	percent;
 	int	DialogFlag;
-#ifdef	_LANGUAGE_ENGLISH
 	// English names: *E_NAME (NPC name files), then *Name (the international
 	// monster files); empty names never replace one. English dialog (*E_CHAT)
 	// replaces the Korean lines.
@@ -4386,7 +4178,6 @@ int smCharDecode( char *szCharFile , smCHAR_INFO *lpCharInfo , smCHAR_MONSTER_IN
 	int		EnglishDialogLine = 0;
 	int		KoreanDialogs = 0;
 	int		EnglishDialog = FALSE;
-#endif
 
 	DWORD	dwItemCode[32];
 	int		ItemCodeCnt;
@@ -4432,43 +4223,6 @@ int smCharDecode( char *szCharFile , smCHAR_INFO *lpCharInfo , smCHAR_MONSTER_IN
 			NextFlag = TRUE;
 		}
 
-#ifdef	_LANGUAGE_CHINESE
-		if ( lstrcmpi( decode , "*C_NAME" )==0 ) {
-			pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);	//단어 찾기
-
-			if ( lpMonInfo )
-				lstrcpy( lpMonInfo->szName , strBuff );
-			else
-				lstrcpy( lpCharInfo->szName , strBuff );
-
-			NextFlag = TRUE;
-		}
-#endif
-#ifdef	_LANGUAGE_JAPANESE
-		if ( lstrcmpi( decode , "*J_NAME" )==0 ) {
-			pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);	//단어 찾기
-
-			if ( lpMonInfo )
-				lstrcpy( lpMonInfo->szName , strBuff );
-			else
-				lstrcpy( lpCharInfo->szName , strBuff );
-
-			NextFlag = TRUE;
-		}
-#endif
-#ifdef	_LANGUAGE_TAIWAN
-		if ( lstrcmpi( decode , "*T_NAME" )==0 ) {
-			pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);	//단어 찾기
-
-			if ( lpMonInfo )
-				lstrcpy( lpMonInfo->szName , strBuff );
-			else
-				lstrcpy( lpCharInfo->szName , strBuff );
-
-			NextFlag = TRUE;
-		}
-#endif
-#ifdef	_LANGUAGE_ENGLISH
 		{
 			const int rank = lstrcmpi( decode , "*E_NAME" )==0 ? 2 : lstrcmpi( decode , "*NAME" )==0 ? 1 : 0;
 			if ( rank ) {
@@ -4484,60 +4238,6 @@ int smCharDecode( char *szCharFile , smCHAR_INFO *lpCharInfo , smCHAR_MONSTER_IN
 				NextFlag = TRUE;
 			}
 		}
-#endif
-#ifdef	_LANGUAGE_THAI
-		if ( lstrcmpi( decode , "*TH_NAME" )==0 ) {
-			pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);	//단어 찾기
-
-			if ( lpMonInfo )
-				lstrcpy( lpMonInfo->szName , strBuff );
-			else
-				lstrcpy( lpCharInfo->szName , strBuff );
-
-			NextFlag = TRUE;
-		}
-#endif
-#ifdef _LANGUAGE_VEITNAM
-		if ( lstrcmpi( decode , "*V_NAME" )==0 ) {
-			pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);	//단어 찾기
-
-			if ( lpMonInfo )
-				lstrcpy( lpMonInfo->szName , strBuff );
-			else
-				lstrcpy( lpCharInfo->szName , strBuff );
-
-			NextFlag = TRUE;
-		}
-#endif
-#ifdef _LANGUAGE_BRAZIL
-		if ( lstrcmpi( decode , "*B_NAME" )==0 ) {
-			pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);	//단어 찾기
-
-			if ( lpMonInfo )
-				lstrcpy( lpMonInfo->szName , strBuff );
-			else
-				lstrcpy( lpCharInfo->szName , strBuff );
-
-			NextFlag = TRUE;
-		}
-#endif
-#ifdef _LANGUAGE_ARGENTINA
-		if ( lstrcmpi( decode , "*A_NAME" )==0 ) {
-			pb=p;
-			p=GetConfigWord(strBuff,p);
-			if(strBuff[0]==34)
-			{
-				p=GetString(strBuff,pb);	//단어 찾기
-			}
-
-			if ( lpMonInfo )
-				lstrcpy( lpMonInfo->szName , strBuff );
-			else
-				lstrcpy( lpCharInfo->szName , strBuff );
-
-			NextFlag = TRUE;
-		}
-#endif
 
 		///////////////// 모양파일 ///////////////////////
 		if ( !NextFlag && lstrcmp( decode , "*모양파일" )==0 ) {
@@ -4552,9 +4252,7 @@ int smCharDecode( char *szCharFile , smCHAR_INFO *lpCharInfo , smCHAR_MONSTER_IN
 		///////////////// *대화 ///////////////////////
 
 		DialogFlag = 0;
-#ifdef	_LANGUAGE_ENGLISH
 		EnglishDialogLine = 0;
-#endif
 
 		if ( !NextFlag && lpDialogMessage && lstrcmp( decode , "*대화" )==0 ) {
 			pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);	//단어 찾기
@@ -4564,36 +4262,8 @@ int smCharDecode( char *szCharFile , smCHAR_INFO *lpCharInfo , smCHAR_MONSTER_IN
 			DialogFlag++;
 		}
 
-#ifdef _LANGUAGE_CHINESE
-		if ( lpDialogMessage && lstrcmpi( decode , "*C_CHAT" )==0 ) {
-			pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);	//단어 찾기
 
-			lstrcpy( lpDialogMessage , strBuff );
-			NextFlag = TRUE;
-			DialogFlag++;
-		}
-#endif
 
-#ifdef _LANGUAGE_JAPANESE
-		if ( lpDialogMessage && lstrcmpi( decode , "*J_CHAT" )==0 ) {
-			pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);	//단어 찾기
-
-			lstrcpy( lpDialogMessage , strBuff );
-			NextFlag = TRUE;
-			DialogFlag++;
-		}
-#endif
-
-#ifdef _LANGUAGE_TAIWAN
-		if ( lpDialogMessage && lstrcmpi( decode , "*T_CHAT" )==0 ) {
-			pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);	//단어 찾기
-
-			lstrcpy( lpDialogMessage , strBuff );
-			NextFlag = TRUE;
-			DialogFlag++;
-		}
-#endif
-#ifdef _LANGUAGE_ENGLISH
 		if ( lpDialogMessage && lstrcmpi( decode , "*E_CHAT" )==0 ) {
 			pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);
 
@@ -4602,45 +4272,7 @@ int smCharDecode( char *szCharFile , smCHAR_INFO *lpCharInfo , smCHAR_MONSTER_IN
 			DialogFlag++;
 			EnglishDialogLine = TRUE;
 		}
-#endif
-#ifdef _LANGUAGE_THAI
-		if ( lpDialogMessage && lstrcmpi( decode , "*TH_CHAT" )==0 ) {
-			pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);	//단어 찾기
-
-			lstrcpy( lpDialogMessage , strBuff );
-			NextFlag = TRUE;
-			DialogFlag++;
-		}
-#endif
-#ifdef _LANGUAGE_VEITNAM
-		if ( lpDialogMessage && lstrcmpi( decode , "*V_CHAT" )==0 ) {
-			pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);	//단어 찾기
-
-			lstrcpy( lpDialogMessage , strBuff );
-			NextFlag = TRUE;
-			DialogFlag++;
-		}
-#endif
-#ifdef _LANGUAGE_BRAZIL
-		if ( lpDialogMessage && lstrcmpi( decode , "*B_CHAT" )==0 ) {
-			pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);	//단어 찾기
-
-			lstrcpy( lpDialogMessage , strBuff );
-			NextFlag = TRUE;
-			DialogFlag++;
-		}
-#endif
-#ifdef _LANGUAGE_ARGENTINA
-		if ( lpDialogMessage && lstrcmpi( decode , "*A_CHAT" )==0 ) {
-			pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);	//단어 찾기
-
-			lstrcpy( lpDialogMessage , strBuff );
-			NextFlag = TRUE;
-			DialogFlag++;
-		}
-#endif
 		//대사목록 저장
-#ifdef	_LANGUAGE_ENGLISH
 		// The first English line removes the Korean lines stored before it; later
 		// Korean lines are skipped.
 		if ( DialogFlag && lpMonInfo && EnglishDialogLine && !EnglishDialog ) {
@@ -4654,53 +4286,8 @@ int smCharDecode( char *szCharFile , smCHAR_INFO *lpCharInfo , smCHAR_MONSTER_IN
 			else if ( lpMonInfo->NpcMsgCount<NPC_MESSAGE_MAX )
 				KoreanDialogs++;
 		}
-#endif
 		if ( DialogFlag && lpMonInfo ) {
 			if ( lpMonInfo->NpcMsgCount<NPC_MESSAGE_MAX ) {
-/*
-#ifdef _LANGUAGE_ARGENTINA		//줄바꿈 kyle
-				
-				char szMessage[512];
-				unsigned int iCount = 0;
-				unsigned int nMessageSize = 0;
-
-				ZeroMemory(szMessage, sizeof(szMessage));
-
-				nMessageSize = strlen(lpDialogMessage); //npc 대사내용 길이
-
-				for(unsigned int i=0;i<=nMessageSize;i++)
-				{
-					int y = 0;
-					if( (i!= 0) && (iCount % 35) == 0 )
-					{
-						// 연결된 문자열 사이의 공백 체크
-						if( lpDialogMessage[i-1] != 32	&&		
-							lpDialogMessage[i] != 32	&&
-							lpDialogMessage[i] != 46	)     // 두번째 문자열이 스페이스거나 '.' 이 아닐경우
-						{
-							szMessage[iCount] = '-';
-							iCount++;
-							szMessage[iCount] = ' ';//테스트중
-							iCount++;
-							szMessage[iCount] = ' ';//테스트중
-							iCount++;
-							szMessage[iCount] = lpDialogMessage[i];
-						}
-						else
-						{
-							szMessage[iCount] = lpDialogMessage[i];
-						}
-					}
-					else
-					{
-						szMessage[iCount] = lpDialogMessage[i];
-					}
-
-					iCount++;	
-				}
-
-				lpMonInfo->lpNpcMessage[lpMonInfo->NpcMsgCount++] = SetNPCMsg(szMessage);
-#else*/
 				lpMonInfo->lpNpcMessage[lpMonInfo->NpcMsgCount++] = SetNPCMsg(lpDialogMessage);
 //#endif
 
@@ -5362,12 +4949,6 @@ int smCharDecode( char *szCharFile , smCHAR_INFO *lpCharInfo , smCHAR_MONSTER_IN
 				lpMonInfo->CollectMoney = TRUE;
 				NextFlag = TRUE;
 			}
-#ifdef _LANGUAGE_VEITNAM
-			if ( !NextFlag && lstrcmp( decode , "*꽝이지롱" )==0 ) {
-				lpMonInfo->WowEvent = TRUE;
-				NextFlag = TRUE;
-			}
-#endif
 			if ( !NextFlag && lstrcmp( decode , "*경품추첨" )==0 ) {
 				lpMonInfo->EventGift = TRUE;
 				NextFlag = TRUE;
@@ -6416,47 +5997,16 @@ JOB_DATA_CODE *GetJobDataCode(DWORD BaseJob	, int JobCnt )
 }
 
 
-#ifdef	_LANGUAGE_KOREAN
-//한국어
-#include "Language/Korean/k_JobCode.h"
-#endif
 
-#ifdef	_LANGUAGE_CHINESE
-//중국어
-#include "Language/Chinese/C_JobCode.h"
-#endif
 
-#ifdef	_LANGUAGE_JAPANESE
-//일본어
-#include "Language/Japanese/J_JobCode.h"
-#endif
 
-#ifdef	_LANGUAGE_TAIWAN
-//자유중국
-#include "Language/taiwan/T_JobCode.h"
-#endif
 
-#ifdef	_LANGUAGE_ENGLISH
 //영국어
 #include "Language/English/e_JobCode.h"
-#endif
 
-#ifdef	_LANGUAGE_THAI
-//태국어
-#include "Language/thai/th_JobCode.h"
-#endif
 
-#ifdef _LANGUAGE_VEITNAM
-#include "Language/veitnam/v_JobCode.h"
-#endif
 
-#ifdef _LANGUAGE_BRAZIL
-#include "Language/Brazil/b_JobCode.h"
-#endif
 
-#ifdef _LANGUAGE_ARGENTINA
-#include "Language/Argentina/a_JobCode.h"
-#endif
 
 
 SKILL_DATA_CODE	SkillDataCode[] = {

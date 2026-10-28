@@ -313,36 +313,9 @@ void CreateBellatraFontEffect(void)
 
 	///////////////////////////////////////////////////////////////////////
 	//
-#ifdef _LANGUAGE_KOREAN
-	s_EventScore_Font = ::CreateFont( 12, 0, 0, 0, 1000, 0, 0, 0, HANGEUL_CHARSET, 0, 0, 0, 0, "굴림체" );
-#endif
 
 	///////////////////////////////////////////////////////////////////////
-#ifdef _LANGUAGE_ENGLISH
 	s_EventScore_Font = ::CreateFont( 16,0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,DEFAULT_QUALITY,VARIABLE_PITCH,"Comic Sans MS" );	
-#endif
-#ifdef _LANGUAGE_TAIWAN
-	s_EventScore_Font = ::CreateFont( 12,0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,CHINESEBIG5_CHARSET,OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,DEFAULT_QUALITY,VARIABLE_PITCH,"MingLiu" );
-#endif
-#ifdef _LANGUAGE_JAPANESE
-#include "Japanese/j_font.h"
-	s_EventScore_Font = ::CreateFont( 12,0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,SHIFTJIS_CHARSET,OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,DEFAULT_QUALITY,FIXED_PITCH | FF_MODERN,j_font );
-#endif
-#ifdef _LANGUAGE_CHINESE
-	s_EventScore_Font = ::CreateFont( 12,0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,GB2312_CHARSET,OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,DEFAULT_QUALITY,VARIABLE_PITCH,"SimSun" );
-#endif
-#ifdef _LANGUAGE_THAI
-	s_EventScore_Font = ::CreateFont(13,0,0,0,FW_THIN,FALSE,FALSE,FALSE,THAI_CHARSET,OUT_TT_PRECIS,CLIP_DEFAULT_PRECIS,ANTIALIASED_QUALITY,DEFAULT_PITCH | FF_DONTCARE,"MS Sans Serif");
-#endif
-#ifdef _LANGUAGE_BRAZIL
-	s_EventScore_Font = ::CreateFont(16,0,0,0,FW_THIN,FALSE,FALSE,FALSE,ANSI_CHARSET|FS_LATIN1,OUT_TT_PRECIS,CLIP_DEFAULT_PRECIS,ANTIALIASED_QUALITY,DEFAULT_PITCH | FF_DONTCARE,"Comic Sans MS");
-#endif
-#ifdef _LANGUAGE_ARGENTINA //임시로 브라질과 폰트 동일하게 설정
-	s_EventScore_Font = ::CreateFont(16,0,0,0,FW_THIN,FALSE,FALSE,FALSE,ANSI_CHARSET|FS_LATIN1,OUT_TT_PRECIS,CLIP_DEFAULT_PRECIS,ANTIALIASED_QUALITY,DEFAULT_PITCH | FF_DONTCARE,"Comic Sans MS");
-#endif
-#ifdef _LANGUAGE_VEITNAM
-	s_EventScore_Font = ::CreateFont( 14,0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,VIETNAMESE_CHARSET,OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,DEFAULT_QUALITY,VARIABLE_PITCH,"Tahoma" );
-#endif
 	///////////////////////////////////////////////////////////////////////
 	//
 	s_IsBellatraFontEffect = 1;

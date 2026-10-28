@@ -342,7 +342,7 @@ build the current project.
 | `smrender/smrender.sln` | Standalone SMD/SMB model viewer (separate solution, Win32 only) |
 | `smrender/smrender.vcxproj` | Build file for the model viewer |
 | `src/app/config/NetType.h` | Global feature-flag header, included everywhere — primary on/off switches |
-| `src/Language/language.h` | Locale selector (one `#define _LANGUAGE_*` active at a time) and locale-conditional feature enables |
+| `src/Language/language.h` | Build-wide switches (see [below](#srclanguagelanguageh--build-switches)); the original per-region selection was removed |
 | `src/app/WinMain.cpp` | Client/server entry point (`WinMain` at line 353); `ServerWinMain` extern declaration at line 299 |
 | `src/server/OnSever.cpp` | Server game loop (~36,450 lines); `ServerWinMain` definition at line 26761 |
 | `bin/Server/hotuk_server.ini` | Runtime server configuration (parsed by `smConfigDecode`) |
@@ -512,17 +512,11 @@ PTClassic-master/
 │   ├── smPacket.h            Network packet structures; also #pragma comment CSAuth.lib (line 11)
 │   ├── cracker.cpp           Anti-hack; NPGameLib pragma (lines 568,570) guarded by _npGAME_GUARD (currently DISABLED)
 │   ├── Language/
-│   │   ├── language.h        Active locale selector + locale-gated features
-│   │   ├── jts.h/.cpp        Japanese charset handling
-│   │   ├── English/          English string tables (*.h)
-│   │   ├── Korean/           Korean string tables
-│   │   ├── Chinese/          Chinese string tables
-│   │   ├── Japanese/         Japanese string tables
-│   │   ├── Brazil/           ...
-│   │   ├── Argentina/        ...
-│   │   ├── taiwan/           ...
-│   │   ├── thai/             ...
-│   │   └── veitnam/          ...
+│   │   ├── language.h        Build-wide switches (originally the locale selector)
+│   │   ├── jts.h/.cpp        Japanese charset handling (removed)
+│   │   ├── English/          English string tables (*.h) — the only set kept
+│   │   └── Korean/ Chinese/ Japanese/ Brazil/ Argentina/ taiwan/ thai/ veitnam/
+│   │                         Other regional string tables (removed)
 │   ├── smLib3d/              Custom 3D engine (DirectDraw4 + D3D Immediate Mode)
 │   │   ├── smd3d.h           Umbrella include for the engine
 │   │   ├── smDsx.cpp/h       DirectDraw/D3D device, surface management
@@ -756,7 +750,7 @@ All paths relative to solution root.
 `smStage3d.cpp`, `game/world/StageObjects.cpp`, `smTexture.cpp`
 
 **src/Language/** (1 file):
-`Language/jts.cpp`
+`Language/jts.cpp` (removed; no `.cpp` remains under `src/Language/`)
 
 **src/TJBOY/clanmenu/** (18 files):
 `BMPsmooth.cpp`, `cE_chatlist.cpp`, `cE_chip.cpp`, `cE_CJoin.cpp`,
@@ -803,47 +797,22 @@ All paths relative to solution root.
 //#define _SERVER_MODE_OLD        // Old server mode (disabled)
 ```
 
-### `src/Language/language.h` — Locale & Features
+### `src/Language/language.h` — Build Switches
 
-Only **one** `_LANGUAGE_*` define should be active at a time:
-
-| Define | Region |
-|--------|--------|
-| `_LANGUAGE_ENGLISH` | English (default, currently active) |
-| `_LANGUAGE_KOREAN` | Korea |
-| `_LANGUAGE_CHINESE` | China |
-| `_LANGUAGE_JAPANESE` | Japan |
-| `_LANGUAGE_TAIWAN` | Taiwan |
-| `_LANGUAGE_THAI` | Thailand |
-| `_LANGUAGE_PHILIPIN` | Philippines |
-| `_LANGUAGE_VEITNAM` | Vietnam |
-| `_LANGUAGE_ARGENTINA` | Argentina |
-| `_LANGUAGE_BRAZIL` | Brazil |
-
-Each locale controls additional feature flags, packet XOR key
-(`_PACKET_PASS_XOR`), window mode, and XTrap configuration strings.
-
-Key feature flags derived from locale (examples from language.h, current English config):
+The current file contains only unconditional definitions; there is no locale selector
+(the build is English-only, see [localization.md](../systems/localization.md)):
 
 | Flag | Value/Status | Meaning |
 |------|--------|---------|
-| `_LANGUAGE_WINDOW` | defined | Window mode enabled (English, Vietnamese, Chinese) |
-| `_PACKET_PASS_XOR` | `0xED` (English) | XOR byte for packet obfuscation. Confirmed per `src/Language/language.h:124–146`: Chinese=`0xAE`, Taiwan=`0xCA`, English=`0xED`, Brazil=`0x6E`, Argentina=`0x7A`, Thai=`0x6A`. Korean, Japanese, and Vietnamese locales have **no** `_PACKET_PASS_XOR` define — XOR is disabled (`bEncXor=0`, `src/network/transport/smwsock.cpp:1218`). |
-| `_ON_PET` | defined | Pet system enabled |
-| `_ON_MAP` | defined | In-game map enabled |
-| `_ON_PRIVATE_SHOP` | defined | Private shop enabled |
-| `_QUEST_CHAOS_WING` | defined | Chaos wing quest enabled |
-| `_LANGUAGE_ENGLISH_NEXTUP` | defined | "Next up" feature set |
-| `_CUSTOM_FONT` | defined | Custom TTF font rendering |
-| `_MODE_EXP64` | defined | 64-bit experience points |
-| `_SECURITY_UPDATE` | defined (English) | Security update code paths |
-| `_XIGNCODE_SERVER` | defined | Xigncode server-side anti-cheat (active) |
-| `_XIGNCODE_CLIENT` | commented out | Xigncode client-side (disabled) |
+| `DEFENSE_RATE` | `80` | Percentage of a monster's Defence kept while the defence-reduction event (`rsDefenseOffEvent`) is active |
 | `_NEW_PARTRADE` | defined | New party trade system |
-| `_WINMODE_DEBUG` | defined | GM/debug mode |
-| `ATTACK_RATE` | `70` | Damage reduction factor (global balance constant) |
-| `DEFENSE_RATE` | `80` | Defense reduction factor |
-| `_npGAME_GUARD` | commented out (in cracker.cpp) | nProtect GameGuard client guard (DISABLED) |
+| `_WINMODE_DEBUG` | defined | GM/debug mode (also defined in `NetType.h`) |
+| `_PACKET_PASS_XOR` | `0xED` | XOR byte for packet obfuscation; seeds `bEncXor`/`bDecXor` in `smwsock.cpp` |
+| `_MODE_EXP64` | defined | 64-bit experience points |
+| `_SECURITY_UPDATE` | defined | Server checks the login-server safe key on game-server entry |
+
+Behaviour that the original file switched per region (windowed-mode handling, minimap,
+pets, private shops, the Chaos Wing quest) is compiled unconditionally.
 
 ### Server-Specific Defines (from `hotuk_server.ini`)
 
@@ -866,7 +835,7 @@ These are runtime configuration values (not compile-time), parsed by
 | `*ADMINISTRATOR_IP` | Allowed admin IPs |
 | `*DEBUG_ID` | Account that can use debug commands |
 | `*BLOCK_LEVEL 1` | Minimum level for blocking |
-| `*PK_LOG` | Enable PK logging |
+| `*PK_LOG` | Ignored; PK kills are always logged to `PK_LOG\` |
 | `*SERVER_RECORD_MEM` | Enable memory recording |
 | `*CHECK_POTION_COUNT 10000` | Anti-abuse: max potion count to check |
 
@@ -1205,10 +1174,10 @@ pragma: `nprotect\CSAuth.lib`).
 - **`IgnoreSpecificDefaultLibraries libc.lib;libcmt.lib`**: These older single-
   threaded CRT libs are excluded to prevent conflicts with the multithreaded CRT.
 
-- **Language string tables in headers**: All locale strings are `#define`
-  macros or `extern char*` in header files under `src/Language/English/`,
-  `src/Language/Korean/`, etc. There are no `.resx` or externalized string
-  resources. To localize, you switch the `_LANGUAGE_*` define and rebuild.
+- **Language string tables in headers**: All compiled-in strings are `char*`
+  definitions in the headers under `src/Language/English/`, each included by one
+  translation unit. There are no `.resx` or externalized string resources, and no
+  language switch.
 
 - **`Dependency/DirectX8/DXSDK/` is NOT used by `runmap3d.vcxproj`**: Only
   `smrender/smrender.vcxproj` uses the in-repo SDK via

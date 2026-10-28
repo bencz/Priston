@@ -11,7 +11,7 @@ Monster `.inf` files are the primary data source for every monster and NPC in Pr
 | Path | Role |
 |------|------|
 | `bin/Server/GameServer/Monster/*.inf` | One file per monster/NPC. Filename prefix is the level (e.g. `100_Hest.inf`). Authoritative server data. |
-| `bin/Server/GameServer/Monster/name/*.zhoon` | Chained via `*연결파일` from the main `.inf`; supplies locale-specific name overrides (`*E_NAME`, `*C_NAME`, etc.). |
+| `bin/Server/GameServer/Monster/name/*.zhoon` | Chained via `*연결파일` from the main `.inf`; supplies the English name (`*E_NAME`). Other regional keys that remain in a file are ignored. |
 | `src/app/config/fileread.cpp` | Parser. The function `smCharDecode()` (line 4279) reads every key-value pair from an `.inf`. Also contains `DecodeOpenMonster()` (line 5382) which parses `.spm`/`.spp`/`.spc` spawn lists. |
 | `src/app/config/fileread.h` | Declares `smCharDecode()` (line 19), `DecodeOpenMonster()` (line 117), and the structs `rsSTG_MONSTER`, `rsSTG_MONSTER_LIST`, `sBOSS_MONSTER`. |
 | `src/network/protocol/smPacket.h` | Defines `smCHAR_INFO` (line 644) and `smCHAR_MONSTER_INFO` (line 547), the C++ structures that `.inf` keys fill. |
@@ -55,20 +55,16 @@ All fields below are parsed inside `smCharDecode()` in `src/app/config/fileread.
 | Korean Key | Transliteration | Meaning | Value Format | C++ Variable | Parser Line |
 |-----------|-----------------|---------|--------------|--------------|-------------|
 | `*이름` | ireum | Korean display name. Sets the name used by all server lookups. | quoted string | `lpCharInfo->szName[32]` | fileread.cpp:4330 |
-| `*E_NAME` | E_NAME | English name override (compiled with `_LANGUAGE_ENGLISH`) | quoted string | `lpMonInfo->szName[32]` (if monster) else `lpCharInfo->szName` | fileread.cpp:4374–4383 |
-| `*C_NAME` | C_NAME | Chinese name (`_LANGUAGE_CHINESE`) | quoted string | as above | fileread.cpp:4338–4347 |
-| `*J_NAME` | J_NAME | Japanese name (`_LANGUAGE_JAPANESE`) | quoted string | as above | fileread.cpp:4350–4359 |
-| `*T_NAME` | T_NAME | Taiwanese name (`_LANGUAGE_TAIWAN`) | quoted string | as above | fileread.cpp:4362–4371 |
-| `*TH_NAME` | TH_NAME | Thai name (`_LANGUAGE_THAI`) | quoted string | as above | fileread.cpp:~4385–4395 |
-| `*V_NAME` | V_NAME | Vietnamese name | quoted string | as above | — |
-| `*B_NAME` | B_NAME | Brazilian name | quoted string | as above | — |
-| `*A_NAME` | A_NAME | Argentinian name | quoted string | as above | — |
+| `*E_NAME` | E_NAME | English name; outranks `*Name` whatever the order, empty values are skipped | quoted string | `lpMonInfo->szName[32]` (if monster) else `lpCharInfo->szName` | `smCharDecode` |
+| `*Name` | Name | English name of the international monster files (case-insensitive key); used when no `*E_NAME` is present | quoted string | as above | `smCharDecode` |
 | `*모양파일` | moyangpail | Client model INI path (relative to game root). Loaded by client via `smModelDecode()`. Stored but **not used on the server** (except for pre-cache in `InitMonster()`). | quoted string path | `lpCharInfo->szModelName[64]` | fileread.cpp:4440–4446 |
 | `*예비모델` | yebimodel | Alternate event model path (monster-only). Sets `UseEventModel = TRUE`. | quoted string path | `lpCharInfo->szModelName2[]+1`, `lpMonInfo->UseEventModel` | fileread.cpp:4819–4823 |
 | `*모델크기` | modelkeugi | Model scale factor. Stored as fixed-point (`value * fONE`). If the result equals `fONE` (i.e., 1.0), stored as 0 (no scaling). | float (e.g. `1.5`) | `lpCharInfo->wPlayClass[1]` | fileread.cpp:4655–4659 |
 | `*크기` | keugi | Shadow / hitbox size category. Used client-side. | one of: `소형` (small=0), `중형` (medium=1), `중대형` (medium-large=2), `대형` (large=3), `없음` (-1, no shadow) | `lpCharInfo->SizeLevel` | fileread.cpp:4602–4615 |
 | `*효과음` / `*사운드` | hyogwaeum / saundeu | Sound set name. Looked up in `dwCharSoundCode[]` table. Used to select which audio clips play for this monster. | string token (e.g. `HEST`, `CYCLOPS`) | `lpCharInfo->dwCharSoundCode` | fileread.cpp:4619–4631 |
 | `*화면보정` | hwamyonbojeong | Mini-map arrow position offset (x, y). Client display only. | two ints | `lpCharInfo->ArrowPosi[0]`, `[1]` | fileread.cpp:4804–4813 |
+
+Other regional name keys (`*C_NAME`, `*J_NAME`, `*T_NAME`, `*TH_NAME`, `*V_NAME`, `*B_NAME`, `*A_NAME`) are not recognised; lines using them are ignored like any unknown key.
 
 ### Combat Stats
 
@@ -211,7 +207,6 @@ These fields are only processed when `lpMonInfo` is non-null (i.e., the file is 
 | `*퀘스트이벤트` | `*퀘스트이벤트` | Quest event NPC (value, default=2) | `WingQuestNpc` |
 | `*별포인트적립` | `*별포인트적립` | Star point NPC (value, default=20) | `StarPointNpc` |
 | `*설문조사` | `*설문조사` | Survey/polling NPC (optional int value) | `PollingNpc` |
-| `*꽝이지롱` | `*꽝이지롱` | Vietnam WowEvent flag (`#ifdef _LANGUAGE_VEITNAM`) | `WowEvent = TRUE` |
 | `*동영상제목` | `*동영상제목` | Media-play NPC title (quoted string) | `szMediaPlayNPC_Title` |
 | `*동영상경로` | `*동영상경로` | Media-play NPC file path (quoted string) | `szMediaPlayNPC_Path` |
 | `*출현간격` | `*출현간격` | Respawn interval: `<index> <random_count>` | `lpMonInfo->OpenCount[0]`, `[1]` |
@@ -229,7 +224,7 @@ These fields are only processed when `lpMonInfo` is non-null (i.e., the file is 
 | Korean Key | Meaning | C++ Variable |
 |-----------|---------|--------------|
 | `*대화` (daehwa) | Default dialogue string | `lpDialogMessage` buffer + `lpMonInfo->lpNpcMessage[]` |
-| `*E_CHAT`, `*C_CHAT`, `*J_CHAT`, etc. | Locale-specific dialogue override | same, via `SetNPCMsg()` |
+| `*E_CHAT` | English dialogue; the first one removes the `*대화` lines stored before it and later `*대화` lines are skipped (`*C_CHAT`, `*J_CHAT`, ... are ignored) | same, via `SetNPCMsg()` |
 
 NPC messages are interned via `SetNPCMsg()` into a shared pool (`szSvr_NpcMsgs[]`). Max `NPC_MESSAGE_MAX = 20` messages per NPC.
 
@@ -250,7 +245,7 @@ A `.zhoon` file is simply a tiny `.inf`-format text file whose sole purpose is t
 *E_NAME    "Hest"
 ```
 
-The parser handles `*E_NAME` (and other `*X_NAME` variants) identically whether in the main `.inf` or in a chained `.zhoon`. The `.zhoon` file is reached via `*연결파일` at the end of the main `.inf`. When `_LANGUAGE_ENGLISH` is defined (always, in this build), the English name goes to `lpMonInfo->szName`; see [English names](#english-names).
+The parser handles `*E_NAME` and `*Name` identically whether in the main `.inf` or in a chained `.zhoon`. The `.zhoon` file is reached via `*연결파일` at the end of the main `.inf`. The English name goes to `lpMonInfo->szName`; see [English names](#english-names).
 
 Monster `.zhoon` files live in `bin/Server/GameServer/Monster/name/`.
 
@@ -313,7 +308,7 @@ At runtime, spawning looks up the right `smCHAR_INFO *` by matching `szName` (vi
 ## Non-Obvious Conventions, Gotchas, and Bugs
 
 ### English names
-The shipped files are the international English set: monsters carry their English name as `*Name "Hest"` after the Korean `*이름`, and NPC name files (`.zhoon`) as `*E_NAME` with `*E_CHAT` dialog. (The set originally used the Brazilian keys `*B_NAME`/`*B_CHAT` for its English NPC text; the server data was migrated to `*E_NAME`/`*E_CHAT` and its few Portuguese names and lines translated, so `*B_*` is Brazilian-only again.) In an English build (`_LANGUAGE_ENGLISH`), `smCharDecode()` takes the English name from `*E_NAME`, else `*Name` (the higher-ranked key present wins, whatever its order; empty values are skipped) into `lpMonInfo->szName`, or into `lpCharInfo->szName` when no monster structure is passed. The ranking matters for NPCs: their `.npc` files often hold a placeholder or empty `*Name` (`ricarden-equip2.NPC` has `*Name ""`, which used to blank the blacksmith's name and leave the Korean one). `*이름` still sets `lpCharInfo->szName`, the Korean key under which `InitMonster` and `srReadStage` link spawn lists, crystals and Bellatra defaults. Afterwards `ConvertMonsterNames()` replaces each monster's name with its English one and recomputes `dwAutoCharCode` (`GetSpeedSum` of the final name): clients key their character-info cache by the name they receive, so a code taken from the Korean name would never hit it. Names configured in English (`Bellatra/bellatra.ini`, GM summons through `OpenMonsterFromName`) therefore match the converted list. Before this, `*Name` was ignored and every monster and most NPCs showed their Korean name (as mojibake in English clients). `actor-names-server` checks the keys, their ranking and the NPC dialog replacement.
+The shipped files are the international English set: monsters carry their English name as `*Name "Hest"` after the Korean `*이름`, and NPC name files (`.zhoon`) as `*E_NAME` with `*E_CHAT` dialog. (The set originally used the Brazilian keys `*B_NAME`/`*B_CHAT` for its English NPC text; the server data was migrated to `*E_NAME`/`*E_CHAT` and its few Portuguese names and lines translated, and `*B_*` keys are no longer read.) `smCharDecode()` takes the English name from `*E_NAME`, else `*Name` (the higher-ranked key present wins, whatever its order; empty values are skipped) into `lpMonInfo->szName`, or into `lpCharInfo->szName` when no monster structure is passed. The ranking matters for NPCs: their `.npc` files often hold a placeholder or empty `*Name` (`ricarden-equip2.NPC` has `*Name ""`, which used to blank the blacksmith's name and leave the Korean one). `*이름` still sets `lpCharInfo->szName`, the Korean key under which `InitMonster` and `srReadStage` link spawn lists, crystals and Bellatra defaults. Afterwards `ConvertMonsterNames()` replaces each monster's name with its English one and recomputes `dwAutoCharCode` (`GetSpeedSum` of the final name): clients key their character-info cache by the name they receive, so a code taken from the Korean name would never hit it. Names configured in English (`Bellatra/bellatra.ini`, GM summons through `OpenMonsterFromName`) therefore match the converted list. Before this, `*Name` was ignored and every monster and most NPCs showed their Korean name (as mojibake in English clients). `actor-names-server` checks the keys, their ranking and the NPC dialog replacement.
 
 ### `*이동속도` vs `*이동력` — Critical Bug in Most Monster .inf Files
 The parser at `fileread.cpp:4664` checks for `*이동력` (idongnyeog = "movement power") to set `lpCharInfo->Move_Speed`. However, virtually all monster `.inf` files (e.g. `100_Hest.inf` line 75) use the key `*이동속도` (idong-sodo = "movement speed").
@@ -364,7 +359,7 @@ The `*이동타입` block (`fileread.cpp:4868–4873`) calls `GetWord()` to cons
 In the source code, the comment block above the `*이동범위` parser (line 4876) incorrectly reads `///////////////// *공격속도 ///////////////////////`. This is a copy-paste error in the original source — the code correctly checks for `*이동범위` and writes to `MoveRange`. The comment should read `*이동범위`.
 
 ### Model Name vs. NPC Name: `lpMonInfo->szName` vs. `lpCharInfo->szName`
-For monsters (`lpMonInfo != NULL`), locale-specific name keys (`*E_NAME` and `*Name` in the English build) write into `lpMonInfo->szName`, while `*이름` writes into `lpCharInfo->szName`. Lookups made while the server loads (spawn lists, crystal and hard-core event tables) use the Korean `lpCharInfo->szName`; `ConvertMonsterNames()` then makes the English name the monster's name, which later runtime lookups (`OpenMonsterFromName`, `rsOpen_SODConfig`, `svrEventSpawn.cpp`) compare against. The English event-spawn table (`Language/English/E_Set_EventSpawn.h`) holds corrupted Japanese names that match neither.
+For monsters (`lpMonInfo != NULL`), the English name keys (`*E_NAME` and `*Name`) write into `lpMonInfo->szName`, while `*이름` writes into `lpCharInfo->szName`. Lookups made while the server loads (spawn lists, crystal and hard-core event tables) use the Korean `lpCharInfo->szName`; `ConvertMonsterNames()` then makes the English name the monster's name, which later runtime lookups (`OpenMonsterFromName`, `rsOpen_SODConfig`, `svrEventSpawn.cpp`) compare against. The English event-spawn table (`Language/English/E_Set_EventSpawn.h`) holds corrupted Japanese names that match neither.
 
 ### Client-Only Fields
 `*모양파일` and `*화면보정` are read by both client and server but only used by the client renderer. The server stores them in the struct without error or warning.
@@ -391,7 +386,7 @@ Defined at `src/network/protocol/smPacket.h:535` (in-memory only; never sent or 
 
 ```cpp
 struct smCHAR_MONSTER_INFO {
-    char    szName[32];          // locale name (from *E_NAME etc.); NOT set by *이름
+    char    szName[32];          // English name (from *E_NAME / *Name); NOT set by *이름
     short   SkillDamage[2];      // *기술공격력 min/max
     int     SkillRange;          // *기술공격범위
     int     SkillRating;         // *기술공격률

@@ -593,9 +593,6 @@ struct smCHAR_MONSTER_INFO {
 	int		MixtureReset;			// 석지용 - 믹스쳐 리셋 NPC
 
 
-#ifdef _LANGUAGE_VEITNAM
-	int		WowEvent;
-#endif
 
 	int		EventCode;				//이벤트 코드
 	int		EventInfo;				//이벤트 정보
@@ -2379,10 +2376,8 @@ struct rsSERVER_CONFIG	{
 	int		Event_DamageOff;		//공격력 활인 이벤트
 //해외버전용/////////////////////////////////////////////////////////////////////////////
 	//해외
-//#ifdef _LANGUAGE_PHILIPIN
 	int		Event_DamageOff1;		//몬스터 공격력 할인 이벤트1 (필리핀용)
 	int		Event_DamageOff2;		//몬스터 공격력 할인 이벤트2 (필리핀용)
-//#endif
 
 	int		Event_DefenseOff;		//몬스터 방어력 약화 이벤트
 /////////////////////////////////////////////////////////////////////////////////////////
@@ -2413,9 +2408,6 @@ struct rsSERVER_CONFIG	{
 	int		Event_MovieBloodyBattle; // 장별 - 영화 혈투
 
 
-#ifdef _LANGUAGE_ARGENTINA
-	int		Event_ExpUp_latin;		//경험치업 이벤트(아르헨티나) //해외 Kyle
-#endif
 
 	int		Event_SummerChicken;	//삼계탕 이벤트
 	int		Event_GiftBox;			// pluto 선물상자 이벤트
@@ -2521,14 +2513,6 @@ struct rsSERVER_CONFIG	{
 	int		CheckModelFile;								//모델파일 확인 옵션
 
 
-	#ifdef LOG_THE_PK
-		//PK_LOG관련 //해외
-		bool	bPK_LOG;
-		rsSERVER_CONFIG()
-		{
-			bPK_LOG = false;
-		};
-	#endif
 
 };
 

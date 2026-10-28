@@ -18,7 +18,8 @@ This document describes the three server-side field data file extensions (`.spm`
 | `smType.h` (removed; now `src/core/GameUnits.h`) | Defines `fONE = 256`, `FLOATNS = 8` — the fixed-point scale factor used in all coordinate math |
 | `src/Server/svrEventSpawn.h` | Declares `rsEVENT_SPAWN` class (Bellatra SoD arena monster spawner), `rsEVENT_CODE_SPAWN_FLAG=0x200` |
 | `src/Server/svrEventSpawn.cpp` | Implements `rsEVENT_SPAWN::Main()`, `OpenCoreMonsters()`, `InitCoreMonster()` |
-| `src/Language/English/E_Set_EventSpawn.h` | Inline data arrays `sHCoreEvent1`, `sHCoreEvent2`, `sHCoreEvent3` — hardcoded fallback SoD round configurations used when `bellatra.ini` is absent |
+| `src/Server/OnSever.cpp` (`sHCoreEvent1`, `sHCoreEvent2`, `sHCoreEvent3`) | Inline hardcoded fallback SoD round configurations used when `bellatra.ini` is absent (a second, older set of the same arrays follows inside a `/* ... */` comment) |
+| `src/Language/English/E_Set_EventSpawn.h` | Field-42 event-spawn constants and monster table (`sHCore_EventSpawn42`) for `svrEventSpawn.cpp`; not SoD data |
 | `bin/Server/GameServer/Field/*.spm` | Monster spawn configuration text files (one per field .ASE) |
 | `bin/Server/GameServer/Field/*.spp` | Monster spawn-point binary files (array of `STG_START_POINT`) |
 | `bin/Server/GameServer/Field/*.spc` | NPC fixed-placement binary files (array of `smTRNAS_PLAYERINFO`) |
@@ -382,14 +383,10 @@ They contain only localized name and NPC dialogue keys. They are **not** drop ta
 | Key | Language | C++ target |
 |-----|----------|-----------|
 | `*이름` (default) | Korean | `smCHAR_INFO::szName` or `smCHAR_MONSTER_INFO::szName` |
-| `*C_NAME` | Chinese | Same (conditional `#ifdef _LANGUAGE_CHINESE`) |
-| `*J_NAME` | Japanese | Same (conditional `#ifdef _LANGUAGE_JAPANESE`) |
-| `*T_NAME` | Taiwanese | Same (conditional `#ifdef _LANGUAGE_TAIWAN`) |
-| `*E_NAME` | English | Same (conditional `#ifdef _LANGUAGE_ENGLISH`) |
-| `*TH_NAME` | Thai | Same (conditional `#ifdef _LANGUAGE_THAI`) |
-| `*V_NAME` | Vietnamese | Same (conditional `#ifdef _LANGUAGE_VEITNAM` — typo in source) |
-| `*B_NAME` | Brazilian Portuguese | Same (conditional `#ifdef _LANGUAGE_BRAZIL`) |
-| `*A_NAME` | Argentine Spanish | Same (conditional `#ifdef _LANGUAGE_ARGENTINA`) |
+| `*E_NAME` | English | Same; outranks `*Name` whatever the order, empty values are skipped |
+| `*Name` | English | Same; used when no `*E_NAME` is present |
+
+Other regional keys (`*C_NAME`, `*J_NAME`, `*T_NAME`, `*TH_NAME`, `*V_NAME`, `*B_NAME`, `*A_NAME`) are not recognised and are ignored.
 
 Parser location: `src/app/config/fileread.cpp`–`3425` (for items), `4337`–`4408` (for monsters/NPCs).
 
@@ -397,10 +394,10 @@ Parser location: `src/app/config/fileread.cpp`–`3425` (for items), `4337`–`4
 
 | Key | Language | C++ target |
 |-----|----------|-----------|
-| `*C_CHAT` | Chinese | `lpMonInfo->lpNpcMessage[NpcMsgCount++]` |
-| `*E_CHAT` | English | Same |
-| `*TH_CHAT` | Thai | Same |
-| etc. | ... | Same pattern |
+| `*대화` | Korean | `lpMonInfo->lpNpcMessage[NpcMsgCount++]` |
+| `*E_CHAT` | English | Same; the first `*E_CHAT` removes the `*대화` lines stored before it and later `*대화` lines are skipped |
+
+Other regional keys (`*C_CHAT`, `*TH_CHAT`, ...) are not recognised and are ignored.
 
 NPC message limit: `NPC_MESSAGE_MAX = 20` messages per NPC (`src/network/protocol/smPacket.h`). Each message string is interned into a global pool via `SetNPCMsg()` (`src/app/config/fileread.cpp`).
 
@@ -462,9 +459,9 @@ if (Open_SODConfig("Bellatra\\bellatra.ini", ...) == 0) {
     memcpy(sHCoreEvent_Bellatra[2], sHCoreEvent3, ...);
 }
 ```
-The hardcoded fallback data is in `src/Language/English/E_Set_EventSpawn.h`.
+The hardcoded fallback data is the `sHCoreEvent1`..`3` arrays in `src/Server/OnSever.cpp`.
 
-**Confirmed absent:** The `Bellatra/bellatra.ini` file is not present in this repository. A full `find` across the repository tree returns no match for `bellatra.ini`. When the file is missing `Open_SODConfig()` returns 0 and `InitField()` (`src/Server/OnSever.cpp`) falls back to copying the inline arrays from `src/Language/English/E_Set_EventSpawn.h` into `sHCoreEvent_Bellatra`. The hardcoded English fallback is the only SoD event data present in this repo.
+**Confirmed absent:** The `Bellatra/bellatra.ini` file is not present in this repository. A full `find` across the repository tree returns no match for `bellatra.ini`. When the file is missing `Open_SODConfig()` returns 0 and `InitField()` (`src/Server/OnSever.cpp`) falls back to copying the inline arrays from `src/Server/OnSever.cpp` into `sHCoreEvent_Bellatra`. The hardcoded English fallback is the only SoD event data present in this repo.
 
 ### SoD Probability Selection
 

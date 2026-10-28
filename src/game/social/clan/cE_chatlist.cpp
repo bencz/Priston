@@ -26,7 +26,7 @@
 //작 성 자 : 박철호
 #ifdef PARKMENU
 	#include "presentation/audio/voice/MicVolume.h"
-	#include "Language/Korean/K_VolText.h"
+	#include "Language/English/E_VolText.h"
 #endif
 //######################################################################################
 

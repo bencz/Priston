@@ -16,7 +16,7 @@ Cross-links: [gameplay/character-system.md](character-system.md), [gameplay/skil
 | `src/app/config/fileread.h` | `JOB_DATA_CODE` struct (line 214), all `JOB_CODE_*` bitmask constants (line 136+), and `BROOD_CODE_*` faction constants (line 209–211). |
 | `src/Language/English/e_JobCode.h` | English `JobDataBase[]` array — the canonical list of all classes, tier codes, faction (`Brood`), and per-class function indices (Sight, LifeFunction, ManaFunction, StaminaFunction, DamageFunction). Other locales: `src/Language/Korean/k_JobCode.h`, `src/Language/Brazil/b_JobCode.h`, etc. |
 | `src/game/actors/progression/LevelTable.h` | Raw experience values, one per level (1–120). Included directly into `playsub.cpp:1674` to initialise `INT64 ExpLevelTable[]`. |
-| `src/game/world/playsub.h` | `CHAR_LEVEL_MAX` define (locale-dependent, line 4–36). |
+| `src/game/world/playsub.h` | `CHAR_LEVEL_MAX` define (285). |
 | `src/game/actors/progression/Experience.cpp` | `ExpLevelTable[]` (line 128), `AddExp(std::int64_t)` (line 214), `GetNextExp()`, `GetLevelFromExp()`, `DeadPlayerExp()`, `CheckLevelExp()`. |
 | `src/game/world/playsub.cpp` | `GetRefromCharState()` (line 1161, anti-tamper hash), `ReformCharForm(smCHAR_INFO *)` (line 1429), `CheckCharForm(smCHAR_INFO *)` (line 1443), CharForm mismatch diagnostic (`TakeCharFormSnapshot()` / `LogCharFormMismatch()`, lines 1454–1534), no-argument `ReformCharForm()` (line 1536) and `CheckCharForm()` (line 1548). |
 | `src/persistence/characters/record.cpp` | `ReformCharStatePoint()` (server-authoritative stat-point validator, line 789), `GetStatePoint_LevelQuest()` (bonus points from level quests, line 619), `GetSkillPoint_LevelQuest()` (bonus skill points, line 598), `RestoreSkill()` (line 649), `CheckSkillPoint()` (line 735). |
@@ -289,19 +289,7 @@ Selected XP thresholds from `src/game/actors/progression/LevelTable.h`:
 
 ### Maximum Level
 
-`CHAR_LEVEL_MAX` is locale-dependent (`src/game/world/playsub.h:4–36`):
-
-| Locale define | Max Level |
-|--------|-----------|
-| `_LANGUAGE_ENGLISH` | 120 |
-| Korean (default/no define) | 100 |
-| `_LANGUAGE_ARGENTINA` | 110 |
-| `_LANGUAGE_THAI` | 110 |
-| `_LANGUAGE_BRAZIL` | 120 |
-| `_LANGUAGE_CHINESE` | 120 |
-| `_LANGUAGE_JAPANESE` | 120 |
-| `_LANGUAGE_PHILIPIN` | 120 |
-| `_LANGUAGE_VEITNAM` | 120 |
+`CHAR_LEVEL_MAX` is **285**, a single unconditional define in `src/game/world/playsub.h`. `ExpLevelTable[]` has `CHAR_LEVEL_MAX + 1` entries (enforced by `static_assert`).
 
 ### Experience Encoding (Anti-Cheat)
 
@@ -742,7 +730,7 @@ SetItemToChar() pipeline
 
 11. **Cut classes (JobCode 9, 10) cannot use Gravity Scroll reset.** The reset loop at `sinCharStatus.cpp:1260` only iterates `i < 4`, skipping index 4 (Assassin/Shaman). Characters created with cut-class codes are permanently locked from stat reset.
 
-12. **`CHAR_LEVEL_MAX` affects the EXP cap index.** The XP cap `ExpLevelTable[CHAR_LEVEL_MAX - 2]` means index 98 for the 100-cap Korean build vs index 118 for the 120-cap English build. The guard `exp64 > ExpLevelTable[99]` at `playsub.cpp:1807` is hardcoded to index 99 regardless of build, which matters only for 100-cap builds where level 100 is exactly `ExpLevelTable[99]`.
+12. **`ExpLevelTable[99]` is a hard-coded third-job gate.** `AddExp()` (`src/game/actors/progression/Experience.cpp`) discards a gain that would take experience above `ExpLevelTable[99]` (the level-100 threshold) while `ChangeJob < 3`. The index is fixed and does not follow `CHAR_LEVEL_MAX`.
 
 ---
 

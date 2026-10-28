@@ -567,54 +567,6 @@ int DrawGameState()
 
 	SelectObject( hdc , hFont );
 
-	#ifdef	_IME_ACTIVE
-		////////////////////////// IME Ç¥½Ã //////////////////////////
-		char *ImeStr;
-		//int Num,ImeY;
-		int ImeY;
-		//if ( hFocusWnd ) {
-		if ( DisplayIME ) {
-
-			SetBkColor( hdc , RGB( 255,255,200 ) );
-			SetTextColor( hdc, RGB(0, 0, 0) );
-
-			if (sinChatDisplayMode==1) 
-				ImeY = 442;
-			else 
-				ImeY = 340;
-
-			//ImeStr = IMETest.m_szCOMPOSTR.GetBuffer( IMETest.m_szCOMPOSTR.GetLength() );
-			//if ( ImeStr[0] ) 
-			//	dsTextLineOut( hdc , 8,ImeY-12, ImeStr , lstrlen( ImeStr ) );
-			IMETest.GetImeInfo();
-			ImeStr = IMETest.m_szTitle.GetBuffer( IMETest.m_szTitle.GetLength() );
-			if ( ImeStr[0] )
-				//dsTextLineOut( hdc , 100,ImeY-12, ImeStr , lstrlen( ImeStr ) );
-				dsTextLineOut( hdc , 8,ImeY-12, ImeStr , lstrlen( ImeStr ) );
-
-			//wsprintf( strBuff , "%s %s", 
-			//	IMETest.m_szConvMode.GetBuffer( IMETest.m_szConvMode.GetLength() ) ,
-			//	IMETest.m_szHalfMode.GetBuffer( IMETest.m_szHalfMode.GetLength() ) );
-
-			//dsTextLineOut( hdc , 300,ImeY-12, strBuff , lstrlen( strBuff ) );
-
-			SetBkColor( hdc , RGB( 255,255,255 ) );
-			/*
-			for( cnt=0;cnt<IMETest.nCandListCount;cnt++ ) {
-	
-				ImeStr = IMETest.m_szCandList[cnt].GetBuffer( IMETest.m_szCandList[cnt].GetLength() );
-
-				if ( cnt>=9 ) Num=0;
-				else Num = cnt+1;
-
-				wsprintf( strBuff , " %d: %s ", Num , ImeStr );
-
-				dsTextLineOut( hdc , 344,ImeY+cnt*12, strBuff , lstrlen( strBuff ) );
-			}
-			*/
-		}
-
-	#endif
 
     SetBkMode( hdc, TRANSPARENT );
 

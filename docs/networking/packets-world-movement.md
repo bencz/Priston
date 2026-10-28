@@ -834,12 +834,14 @@ movement packets are sent in the clear (no wrapper), which is why they appear in
 early loading-gate exclusion list (`src/network/dispatch/netplay.cpp:1540–1548`): movement packets are
 simply dropped during initial loading.
 
-### XOR Stream Cipher (compile-time optional)
+### XOR Stream Cipher
 
-Controlled by `#ifdef _PACKET_PASS_XOR` in `src/network/transport/smwsock.cpp`.  When enabled,
-`_PACKET_PASS_XOR = 0x33` is XOR'd into the feedback stream during encode/decode.
-`NetType.h` in this codebase does **not** define `_PACKET_PASS_XOR`, so the XOR is
-**not active** in this build.
+Controlled by `#ifdef _PACKET_PASS_XOR` in `src/network/transport/smwsock.cpp`. The macro is
+defined unconditionally as **0xED** in `src/Language/language.h` (included through
+`smwsock.h`), so the XOR is **active** on client and server: `EncodePacket`/`DecodePacket`
+XOR 0xED into the `bNear` feedback byte, and `bEncXor`/`bDecXor` (used by
+`EncodePacket2`/`DecodePacket2`) are initialised to the same value. The value 0x33 appears
+only in the commented-out `zEncodePacket`/`zDecodePacket` code.
 
 ### Encode Packet Format
 
@@ -933,9 +935,11 @@ The check is controlled by `rsServerConfig.CheckPlayField`.
 
 ### Time-Sync Anti-Cheat (CHECK_NETSTATE)
 
-The server compares `WParam` (client's reported game-time) against the server's own
-`dwTime`.  Skew > 90 seconds (30s for non-Korean builds) flags a time-manipulation hack
-and schedules disconnection: `src/server/OnSever.cpp:24017–24034`.
+The `smTRANSCODE_CHECK_NETSTATE`/`CHECK_NETSTATE2` handler in `src/Server/OnSever.cpp`
+does not compare clocks. It sends pending server notices, and (unless `_SERVER_MODE_OLD`)
+schedules a disconnection 20 seconds later when the player's last exp/money check is more
+than 2 minutes old. Otherwise it echoes the command back with `SParam = dwTime` (server
+time) and `WParam`/`LParam`/`EParam` cleared.
 
 ---
 

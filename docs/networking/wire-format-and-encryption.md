@@ -73,20 +73,12 @@ for multi-zone (area server) deployments.
 
 ### 2.3 Port Numbers
 
-All ports are defined in `src/network/transport/smwsock.h`:
+Both ports are unconditional defines in `src/network/transport/smwsock.h`:
 
-| Language | Game port | Data/login port |
+| Macro | Value | Use |
 |---|---|---|
-| Korean | `TCP_GAMEPORT = 8180` (client bind) | `10003` (game server), `10009` (test) |
-| Chinese | 8180 | `10004` |
-| Taiwan | 8180 | `10005` |
-| Japanese | 8180 | `10006` |
-| English (non-PH) | 8180 | `10009` |
-| English (Philippines) | 8180 | `10010` |
-| Vietnamese | 8180 | `10011` |
-| Brazilian | 8180 | `10012` |
-| Argentine | 8180 | `10014` |
-| Thai | 8180 | `10008` |
+| `TCP_GAMEPORT` | 8180 | Client bind / player-to-player connections |
+| `TCP_SERVPORT` | 10009 | Default game/data/login server port |
 
 ### 2.4 Server-Side Accept Model
 
@@ -558,24 +550,11 @@ Initialised at connection time (`src/network/transport/smwsock.cpp`):
 #endif
 ```
 
-The macro is selected by `src/Language/language.h`, included through
-smwsock.h. Its absence from NetType.h does **not** mean the macro is undefined.
-The default English configuration defines **0xED**, so both initial bEncXor
-and bDecXor are 0xED, and v1 also uses that compile-time chaining byte.
-
-| Locale macro | _PACKET_PASS_XOR |
-|---|---|
-| _LANGUAGE_CHINESE | 0xAE |
-| _LANGUAGE_TAIWAN | 0xCA |
-| _LANGUAGE_ENGLISH | 0xED |
-| _LANGUAGE_BRAZIL | 0x6E |
-| _LANGUAGE_ARGENTINA | 0x7A |
-| _LANGUAGE_THAI | 0x6A |
-
-The assignments are independent preprocessor branches, not a runtime locale
-negotiation. Do not define multiple locale macros and assume one coherent
-protocol. An undefined-macro build initializes XOR bytes to zero, but that is
-not the current English build. Nothing changes the XOR bytes after connect, so
+The macro is defined unconditionally as **0xED** in `src/Language/language.h`,
+which smwsock.h includes. Its absence from NetType.h does **not** mean the macro
+is undefined. Both initial bEncXor and bDecXor are therefore 0xED on client and
+server, and v1 also uses that compile-time chaining byte. The `#else` branch
+(XOR bytes 0) is not compiled. Nothing changes the XOR bytes after connect, so
 `EncodePacket2` output equals `EncodePacket` output and the server decodes `Send2()`
 traffic with `DecodePacket()`. The commented-out ASM example's 0x33 constant is not
 evidence for current compiled initialization.
@@ -606,7 +585,7 @@ Each `smWINSOCK` tracks cipher state:
 | Field | Type | Meaning | Source |
 |---|---|---|---|
 | `dwEncPacketCode` | `DWORD` | Base opcode marker for encrypted packets. Initialised to `smTRANSCODE_ENCODE_PACKET (0x80010000)`. | `src/network/transport/smwsock.h` |
-| `bEncXor` | `BYTE` | Per-session send-side chaining XOR constant. Initially `_PACKET_PASS_XOR` (0xED for English), or zero if undefined. | `src/network/transport/smwsock.h` |
+| `bEncXor` | `BYTE` | Per-session send-side chaining XOR constant. Initially `_PACKET_PASS_XOR` (0xED). | `src/network/transport/smwsock.h` |
 | `bDecXor` | `BYTE` | Per-session recv-side chaining XOR constant. | `src/network/transport/smwsock.h` |
 | `EncPacketSendCount` | `int` | Rolling counter of encrypted packets sent. Starts at `0x0010`. Incremented after successful acceptance of an encoded `Send2()`/`Send3()` submission. | `src/network/transport/smwsock.h` |
 | `EncPacketRecvCount` | `int` | Maximum encrypted packet counter seen on receive side. | `src/network/transport/smwsock.h` |
@@ -765,7 +744,7 @@ by `src/Language/language.h`, as indicated below:
 | `_DEBUG_SOCKET` | **defined** (via `_WINMODE_DEBUG`) | Chat-buffer and log debug output in send/recv threads |
 | `USE_NEW_SQLFUNCTIONS` | **defined** | Server uses new SQL function set |
 | `USE_NEW_FEATURES` | **defined** | Enables miscellaneous new server features |
-| `_PACKET_PASS_XOR` | Defined by language.h; English = 0xED | Static v1 chaining constant and initial v2 XOR byte; see locale table in §6.6 |
+| `_PACKET_PASS_XOR` | **defined**, 0xED (`language.h`) | Static v1 chaining constant and initial v2 XOR byte; see §6.6 |
 | `_SERVER_MODE_OLD` | **NOT defined** (commented out) | Old server mode |
 
 ---

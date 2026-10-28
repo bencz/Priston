@@ -3623,20 +3623,6 @@ int cCRAFTITEM::SetCraftItemAreaCheck(sITEM *pItem , int Kind)
 							return FALSE;				
 						}
 						
-						#ifdef	_LANGUAGE_JAPANESE
-						// 박재원  일본은 미라지까지 사용한다. 일반유저들은 
-						// os101 ~ os110까지만 포스마스터한테 포스를 제작할 수 있다.
-						if(!smConfig.DebugMode)
-						{
-							// 박재원 - 매직 포스는 호떡파일 상관없이 무조건 다 제작이 가능함
-							// 일반 포스는 현재 인페르나 이니그마 벨룸, 오르도는 유저모드에서는 제작 불가능
-							if( ((pItem->sItemInfo.CODE & sinITEM_MASK3) >= sin11) && ((pItem->sItemInfo.CODE & sinITEM_MASK3) <= sin14) )
-							{
-								TradeColorIndex = NOT_SETTING_COLOR;
-								return FALSE;
-							}
-						}
-						#else
 						// Kyle 이니그마까지 사용
 						if(!smConfig.DebugMode){
 							if((pItem->sItemInfo.CODE & sinITEM_MASK3) >= sin12){
@@ -3644,7 +3630,6 @@ int cCRAFTITEM::SetCraftItemAreaCheck(sITEM *pItem , int Kind)
 								return FALSE;
 							}
 						}
-						#endif
 
 						/*
 						// pluto 셀레스토까지 사용

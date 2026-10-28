@@ -89,17 +89,13 @@ CLANEntity::CLANEntity()
 		::ZeroMemory( hClanHelpIcon, sizeof(hClanHelpIcon) );
 		hClanNameInput = NULL;
 
-#ifndef _LANGUAGE_BRAZIL	//브라질 클랜 //해외
 		::ZeroMemory( hTxt_Remove, sizeof(hTxt_Remove) );
 		::ZeroMemory( hTxt_Release, sizeof(hTxt_Release) );
-#endif
 		::ZeroMemory( hTxt_Mark, sizeof(hTxt_Mark) );
 		::ZeroMemory( hTxt_Help, sizeof(hTxt_Help) );
 		::ZeroMemory( hTxt_Secession, sizeof(hTxt_Secession) );
 
-#ifndef _LANGUAGE_BRAZIL	//브라질 클랜 //해외
 		::ZeroMemory( hTxt_LeaveClan, sizeof(hTxt_LeaveClan) );
-#endif
 		
 
 		::ZeroMemory( szHelpMsg1, sizeof(szHelpMsg1) );
@@ -1456,7 +1452,6 @@ void CLANEntity::Load()
 	hClanNameInput = LoadUiImage("image\\clanImage\\chipbutton\\clan_name.bmp");
 
 	//====클랜 버턴설명 부분
-#ifndef _LANGUAGE_BRAZIL //브라질 클랜 //해외
 	hTxt_Remove[0] = LoadUiImage("image\\clanImage\\chipbutton\\txt_r_.bmp");
 
 	hTxt_Remove[1] = LoadUiImage("image\\clanImage\\chipbutton\\txt_r.bmp");
@@ -1464,7 +1459,6 @@ void CLANEntity::Load()
 	hTxt_Release[0] = LoadUiImage("image\\clanImage\\chipbutton\\txt_cr_.bmp");
 
 	hTxt_Release[1] = LoadUiImage("image\\clanImage\\chipbutton\\txt_cr.bmp");
-#endif
 	hTxt_Mark[0] = LoadUiImage("image\\clanImage\\chipbutton\\txt_m_.bmp");
 
 	hTxt_Mark[1] = LoadUiImage("image\\clanImage\\chipbutton\\txt_m.bmp");

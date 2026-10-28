@@ -872,7 +872,6 @@ void cINTERFACE::Draw()
 		wsprintf( strBuff, "  %s" , strBuff2 );
 
 		len = lstrlen(strBuff);
-#ifdef _LANGUAGE_ENGLISH
 		// Keep the editable suffix visible inside the chat input's pixel width.
 		int low = 0;
 		int high = len;
@@ -888,14 +887,6 @@ void cINTERFACE::Draw()
 		}
 		lpInput = strBuff + len - low;
 		len = low;
-#else
-		if (len >= 44) {
-			lpInput = &strBuff[len - 44];
-			len = 44;
-		}
-		else
-			lpInput = strBuff;
-#endif
 
 		if ( sinChatInputMode==1 ) {
 			x = 16 ; y = 584-SubChatHeight;
@@ -906,44 +897,13 @@ void cINTERFACE::Draw()
 		
 		SetTextColor( hdc, RGB(0, 0, 0) );
 
-#ifdef _LANGUAGE_VEITNAM
-		dsTextLineOut( hdc , x+6, y , lpInput , len );
-		SetTextColor( hdc, RGB(255, 255, 255) );
-		dsTextLineOut( hdc , x+5 , y-1 , lpInput , len );
-#else
 		dsTextLineOut( hdc , x+1, y+1 , lpInput , len );
 		SetTextColor( hdc, RGB(255, 255, 255) );
 		dsTextLineOut( hdc , x , y , lpInput , len );
-#endif
 		
 	}
 	
 #include "Language/language.h"
-#ifdef _LANGUAGE_JAPANESE
-#include <imm.h>
-
-		if ( ImeChatLen!=len || ImePositon.x!=len || ImePositon.y!=y ) {
-			HIMC	h=ImmGetContext(hwnd);
-			COMPOSITIONFORM	cf;
-
-			int addPoint = 0;
-
-			if(smConfig.ScreenSize.y == 600) addPoint = 0;
-			else if(smConfig.ScreenSize.y == 768) addPoint = 163;
-			else if(smConfig.ScreenSize.y == 1024) addPoint = 420;
-
-			if ( h ) {
-				cf.dwStyle = CFS_FORCE_POSITION;
-				cf.ptCurrentPos.x = x+6*len;
-				cf.ptCurrentPos.y = y + addPoint;
-				ImmSetCompositionWindow( h, &cf );
-
-				ImePositon.x = len;
-				ImePositon.y = y;
-				ImeChatLen = len;
-			}
-		}
-#endif
 
 
 	if ( sinChatDisplayMode ) {                   

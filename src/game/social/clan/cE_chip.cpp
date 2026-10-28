@@ -1109,14 +1109,10 @@ void CLANEntity_chip::Main()
 			menuMouseOver[2] =1;
 			break;
 		case 3: //Ãß¹æ
-#ifndef _LANGUAGE_BRAZIL	//ºê¶óÁú Å¬·£ //ÇØ¿Ü
 			menuMouseOver[3] =1;
-#endif
 			break;
 		case 4: //Å¬·£ ÇØÃ¼
-#ifndef _LANGUAGE_BRAZIL	//ºê¶óÁú Å¬·£ //ÇØ¿Ü
 			menuMouseOver[4] =1;
-#endif
 			break;
 
 		case 5: //µµ¿ò¸»
@@ -1130,10 +1126,8 @@ void CLANEntity_chip::Main()
 			menuMouseOver[7] =1;
 			break;		
 		case 18: //ÀÌÀÓ
-#ifndef _LANGUAGE_BRAZIL	//ºê¶óÁú Å¬·£ //ÇØ¿Ü
 			if(cldata.stats[0] == '0') menuMouseOver[18] =0;
 			else menuMouseOver[18] =1;
-#endif
 			break;
 		//ktj : Å¬·£¸Þ´ºÁß ºÎÅ¬·£¯… ÀÓ¸í¸Þ´º¸¦ ÀÏ´Ü »èÁ¦
 
@@ -1177,7 +1171,6 @@ void CLANEntity_chip::Main()
 				}
 				break;
 			case 3: //Ãß¹æ
-#ifndef _LANGUAGE_BRAZIL	//ºê¶óÁú Å¬·£ //ÇØ¿Ü
 				ZeroMemory(banisF, sizeof(banisF));
 				ZeroMemory(banisBuf1, sizeof(banisBuf1));
 				ZeroMemory(banisBuf2, sizeof(banisBuf2));
@@ -1186,14 +1179,11 @@ void CLANEntity_chip::Main()
 				C_menuN = CLAN_REMOVE;
 				menuInit(CLAN_REMOVE);
 				C_menuN2 = -1;
-#endif
 				break;
 			case 4: //Å¬·£ ÇØÃ¼ 
-#ifndef _LANGUAGE_BRAZIL	//ºê¶óÁú Å¬·£ //ÇØ¿Ü
 				C_menuN2 = -1;
 				C_menuN = CLAN_RELEASE;
 				menuInit(CLAN_RELEASE);
-#endif
 				break;
 			case 5: //µµ¿ò¸»
 				//ygy : »ì·Á¾ßÇÔ
@@ -1211,7 +1201,6 @@ void CLANEntity_chip::Main()
 				C_menuN = CLAN_AllEnd;		//³ª°¡±â : ³¡³»´Â°É·Î°£´Ù.
 				break;
 			case 18: //ÀÌÀÓ
-#ifndef _LANGUAGE_BRAZIL	//ºê¶óÁú Å¬·£ //ÇØ¿Ü
 				if(cldata.stats[0] == '0')
 				{
 					C_menuN = CLANCHIP_NOLEAVECLAN;
@@ -1222,7 +1211,6 @@ void CLANEntity_chip::Main()
 				}
 				
 				menuInit(C_menuN);
-#endif
 				break;
 			//ktj : Å¬·£¸Þ´ºÁß ºÎÅ¬·£¯… ÀÓ¸í¸Þ´º¸¦ ÀÏ´Ü »èÁ¦
 			
@@ -6417,7 +6405,6 @@ void CLANEntity_chip::Draw()
 			DrawSprite(menuPos[2].left-CLANMARK_TXT_X,menuPos[2].bottom + CLANMARK_TXT_Y, hTxt_Mark[0],  0, 0, 80, 25, 1);
 		}*/
 		//if((menuMouseOver[3] >0)||(menuMouseOver[13] >0)||(menuMouseOver[14] >0)) //Ãß¹æ
-#ifndef _LANGUAGE_BRAZIL	//ºê¶óÁú Å¬·£ //ÇØ¿Ü
 		if(menuMouseOver[3] >0)
 		{
 			//DrawSprite(menuPos[3].left - 31,menuPos[3].top, hRemove[1],   0, 0, 30, 30, 1);	
@@ -6443,7 +6430,6 @@ void CLANEntity_chip::Draw()
 			//DrawSprite(menuPos[4].right+1,menuPos[4].top, hClanRelease[0],  0, 0, 30, 30, 1);
 			DrawSprite(menuPos[4].left,menuPos[4].top, hTxt_Release[0],  0, 0, CLANTEXT_IMAGE_WIDTH, CLANTEXT_IMAGE_HEIGHT, 1);	
 		}
-#endif
 		//if((menuMouseOver[5] >0)||(menuMouseOver[15] >0)||(menuMouseOver[16] >0))
 		if(menuMouseOver[5] >0)
 		{
@@ -6458,7 +6444,6 @@ void CLANEntity_chip::Draw()
 			DrawSprite(menuPos[5].left,menuPos[5].top, hTxt_Help[0],  0, 0, CLANTEXT_IMAGE_WIDTH, CLANTEXT_IMAGE_HEIGHT, 1);	
 		}
 
-#ifndef _LANGUAGE_BRAZIL	//ºê¶óÁú Å¬·£ //ÇØ¿Ü
 		if(menuMouseOver[18] >0)
 		{
 			//DrawSprite(menuPos[5].left-31,menuPos[5].top, hHelp[1],  0, 0, 30, 30, 1);
@@ -6471,7 +6456,6 @@ void CLANEntity_chip::Draw()
 			//DrawSprite(menuPos[5].right + 1,menuPos[5].top, hHelp[0],  0, 0, 30, 30, 1);
 			DrawSprite(menuPos[18].left,menuPos[18].top, hTxt_LeaveClan[0],  0, 0, CLANTEXT_IMAGE_WIDTH, CLANTEXT_IMAGE_HEIGHT, 1);	
 		}
-#endif
 
 		
 		//ktj : Å¬·£¸Þ´ºÁß ºÎÅ¬·£¯… ÀÓ¸í¸Þ´º¸¦ ÀÏ´Ü »èÁ¦
@@ -6625,7 +6609,6 @@ void CLANEntity_chip::Draw()
 
 
 	case CLANCHIP_LEAVECLAN://ÀÌÀÓ
-#ifndef _LANGUAGE_BRAZIL	//ºê¶óÁú Å¬·£ //ÇØ¿Ü
 		nIconCount = 11;
 		if(nClanWon_Num>DISPLAY_MAX)
 		{
@@ -6723,12 +6706,10 @@ void CLANEntity_chip::Draw()
 				nIconCount+=1;
 			}
 		}		
-#endif
 		break;
 
 
 	case CLAN_REMOVE:	//Ãß¹æ
-#ifndef _LANGUAGE_BRAZIL	//ºê¶óÁú Å¬·£ //ÇØ¿Ü
 		nIconCount = 11;
 		if(nClanWon_Num>DISPLAY_MAX)
 		{
@@ -6820,7 +6801,6 @@ void CLANEntity_chip::Draw()
 		}		
 		
 	
-#endif
 		break;
 
 	case CLAN_REMOVE_SHORTCLANWON:
@@ -6986,7 +6966,6 @@ void CLANEntity_chip::Draw()
 
 
 
-#ifndef _LANGUAGE_BRAZIL	//ºê¶óÁú Å¬·£ //ÇØ¿Ü
 	case CLAN_RELEASE:
 		
 		DrawSprite(menuPos[3].left,menuPos[3].top, hButton_Box,  0, 0, 48, 23, 1);
@@ -7030,7 +7009,6 @@ void CLANEntity_chip::Draw()
 		Draw_C_Text(clanFinishReleaseMsg.szMsg, menuPos[3].left, menuPos[3].top);	
 
 		break;
-#endif
 
 	case CLAN_HELP:
 
@@ -7762,7 +7740,6 @@ void CLANEntity_chip::Draw()
 
 			//if((menuMouseOver[3] >0)||(menuMouseOver[13] >0)||(menuMouseOver[14] >0))
 
-#ifndef _LANGUAGE_BRAZIL	//ºê¶óÁú Å¬·£ //ÇØ¿Ü
 			if(menuMouseOver[3] >0)
 			{
 				//SelectObject(sorDC,hRemove[1]);
@@ -7848,7 +7825,6 @@ void CLANEntity_chip::Draw()
 				by = bit.bmHeight;		
 				BitBlt(destdc,menuPos[4].left,menuPos[4].top,menuPos[4].right,menuPos[4].bottom,sorDC,0,0,SRCCOPY);
 			}
-#endif
 			
 			//if((menuMouseOver[5] >0)||(menuMouseOver[15] >0)||(menuMouseOver[16] >0))
 			if(menuMouseOver[5] >0)
@@ -8506,7 +8482,6 @@ void CLANEntity_chip::Draw()
 			ReleaseDC(g_hwnd, hdc );
 			break;
 
-#ifndef _LANGUAGE_BRAZIL	//ºê¶óÁú Å¬·£ //ÇØ¿Ü
 		case CLAN_REMOVE: //Ãß¹æ
 			
 			hdc = GetDC(g_hwnd);
@@ -8671,7 +8646,6 @@ void CLANEntity_chip::Draw()
 			DeleteDC(destdc);
 			ReleaseDC(g_hwnd, hdc );
 			break;
-#endif
 		case CLAN_REMOVE_SHORTCLANWON:
 			hdc = GetDC(g_hwnd);
 			sorDC  = CreateCompatibleDC(hdc);
@@ -9286,7 +9260,6 @@ void CLANEntity_chip::Draw()
 			ReleaseDC(g_hwnd, hdc );
 			break;
 
-#ifndef _LANGUAGE_BRAZIL	//ºê¶óÁú Å¬·£ //ÇØ¿Ü
 		case CLAN_RELEASE:
 			hdc = GetDC(g_hwnd);
 			sorDC  = CreateCompatibleDC(hdc);
@@ -9490,7 +9463,6 @@ void CLANEntity_chip::Draw()
 			DeleteDC(destdc);
 			ReleaseDC(g_hwnd, hdc );
 			break;
-#endif
 
 		case CLAN_HELP:
 			hdc = GetDC(g_hwnd);

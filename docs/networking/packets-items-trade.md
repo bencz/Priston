@@ -33,7 +33,7 @@ for each byte at offset [4..len):
 checksum = lower 16 bits of sum of all plain bytes
 ```
 
-`_PACKET_PASS_XOR` is a compile-time byte constant; the per-connection XOR state (`dwEncPacketCode`, `bEncXor`/`bDecXor`) is stored per-socket in `smWINSOCK`.
+`_PACKET_PASS_XOR` is a compile-time byte constant (0xED, `src/Language/language.h`); the per-connection XOR state (`dwEncPacketCode`, `bEncXor`/`bDecXor`) is stored per-socket in `smWINSOCK`.
 
 ---
 

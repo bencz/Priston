@@ -1993,15 +1993,9 @@ int rsRECORD_DBASE::ResotrRecordData( smCHAR_INFO *lpCharInfo , sITEM *lpItems ,
 			case PRIME_ITEM_PACKAGE_GOLD:
 				chaPremiumitem.SetUpKeepItem(nsPremiumItem::EXPUP_POTION,chaPremiumitem.m_ExpUpPotionTime,true,UpKeepItemName[1],30);
 				break;
-#ifdef _LANGUAGE_VEITNAM
-			case PRIME_ITEM_PACKAGE_ULTRA:	//베트남요청
-				chaPremiumitem.SetUpKeepItem(nsPremiumItem::EXPUP_POTION, chaPremiumitem.m_ExpUpPotionTime,true,UpKeepItemName[1],50);
-				break;
-#else
 			case PRIME_ITEM_PACKAGE_ULTRA:
 				chaPremiumitem.SetUpKeepItem(nsPremiumItem::EXPUP_POTION, chaPremiumitem.m_ExpUpPotionTime,true,UpKeepItemName[1],40);
 				break;
-#endif
 
 			case PRIME_ITEM_PACKAGE_BRONZE2:	// pluto 브론즈 패키지2
 				chaPremiumitem.SetUpKeepItem(nsPremiumItem::EXPUP_POTION,chaPremiumitem.m_ExpUpPotionTime,true,UpKeepItemName[1],10);
@@ -2819,10 +2813,6 @@ int rsRECORD_DBASE::RecvRecordDataFromClient( TRANS_RECORD_DATAS *lpTransRecord 
 			if ( rsServerConfig.Event_ExpUp )
 				exp2 = Priston::Experience::Percent(exp, rsServerConfig.Event_ExpUp);		//경험치업 이벤트일때
 
-#ifdef _LANGUAGE_ARGENTINA		//아르헨티나 해외 KYle
-			if ( rsServerConfig.Event_ExpUp_latin )
-				exp2 = Priston::Experience::Percent(exp, rsServerConfig.Event_ExpUp_latin);		//경험치업 이벤트일때
-#endif
 			if ( rsServerConfig.ExpFixMode>0 )
 			{
 				exp2 = Priston::Experience::Percent(exp2, rsServerConfig.ExpFixMode);
@@ -3097,9 +3087,7 @@ int rsRecordMemoryBuff_CheckInvenItem( rsPLAYINFO *lpPlayInfo , int Mode )
 
 	if ( !lpPlayInfo->lpRecordDataBuff )	return FALSE;
 
-//#ifdef _LANGUAGE_KOREAN
 	if ( lpPlayInfo->AdminMode>=3 ) return FALSE;
-//#endif
 
 	lpTransRecordData = (TRANS_RECORD_DATA *)lpPlayInfo->lpRecordDataBuff;
 
@@ -5841,50 +5829,15 @@ int RestoreBackupData( char *szListFile , char *BackupPath )
 */
 #ifdef _W_SERVER
 
-#ifdef _LANGUAGE_ENGLISH
-#ifndef _LANGUAGE_PHILIPIN
 #define	LOGIN_SERVER_KEY		0x512234a5		//영문
 #define	LOGIN_SERVER_SHIFT		6
-#else 
-#define	LOGIN_SERVER_KEY		0x542634c3
-#define	LOGIN_SERVER_SHIFT		4
-#endif
-#endif
 
 //중국
-#ifdef _LANGUAGE_CHINESE
-#define	LOGIN_SERVER_KEY		0x512234a5
-#define	LOGIN_SERVER_SHIFT		6
-#endif
 
-#ifdef _LANGUAGE_BRAZIL
-#define	LOGIN_SERVER_KEY		0x532254a5
-#define	LOGIN_SERVER_SHIFT		5
-#endif
 
-#ifdef _LANGUAGE_ARGENTINA		//아르헨티나 (브라질 세팅값 임시 적용)
-#define	LOGIN_SERVER_KEY		0x532254a5
-#define	LOGIN_SERVER_SHIFT		5
-#endif
 
-#ifdef _LANGUAGE_VEITNAM
-#define	LOGIN_SERVER_KEY		0x442934c3
-#define	LOGIN_SERVER_SHIFT		3
-#endif
 
-#ifdef _LANGUAGE_JAPANESE
-#define	LOGIN_SERVER_KEY		0x542634c5
-#define	LOGIN_SERVER_SHIFT		6
-/*
-#define	LOGIN_SERVER_KEY		0x542634c3
-#define	LOGIN_SERVER_SHIFT		4
-*/
-#endif
 
-#ifdef _LANGUAGE_THAI
-#define	LOGIN_SERVER_KEY		0x533734c3
-#define	LOGIN_SERVER_SHIFT		7
-#endif
 
 
 //로그인 서버 보안 키 생성

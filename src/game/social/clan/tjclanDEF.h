@@ -11,10 +11,8 @@
 #define PARKMENU
 #endif
 
-#ifndef _LANGUAGE_BRAZIL	//브라질 클랜 //해외
 #ifndef __CLANSUBCHIP__
 #define  __CLANSUBCHIP__
-#endif
 #endif
 
 //#ifndef __CLANSERVER__

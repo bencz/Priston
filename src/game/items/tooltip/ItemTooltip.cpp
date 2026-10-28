@@ -79,51 +79,6 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 		lstrcpyn(tooltip_.info.ItemName, displayName, sizeof(tooltip_.info.ItemName));
 
 	
-	#ifdef	_LANGUAGE_CHINESE //�ؿ� //�߱� 100�� ������ ǥ�� ����
-	{
-		if( tooltip_.info.CODE == (sinWA1|sin20) )
-		{//Minotaur Axe
-			strcpy(tooltip_.info.ItemName, ha100LVQuestItemName[0]);
-		}
-
-		if( tooltip_.info.CODE == (sinWC1|sin20) )
-		{//Extreme Talon
-			strcpy(tooltip_.info.ItemName, ha100LVQuestItemName[1]);
-		}
-
-		if( tooltip_.info.CODE == (sinWH1|sin21) )
-		{//Dragon Bone Hammer
-			strcpy(tooltip_.info.ItemName, ha100LVQuestItemName[2]);
-		}
-
-		if( tooltip_.info.CODE == (sinWM1|sin21) )
-		{//Gothic Staff
-			strcpy(tooltip_.info.ItemName, ha100LVQuestItemName[7]);
-		}
-
-		if( tooltip_.info.CODE == (sinWP1|sin21) )
-		{//Hellfire Scythe
-			strcpy(tooltip_.info.ItemName, ha100LVQuestItemName[3]);
-		}
-
-		if( tooltip_.info.CODE == (sinWS1|sin22) )
-		{//Revenge Bow
-			strcpy(tooltip_.info.ItemName, ha100LVQuestItemName[4]);
-		}
-	
-		if( tooltip_.info.CODE == (sinWS2|sin23) )
-		{//Immortal Sword
-			strcpy(tooltip_.info.ItemName, ha100LVQuestItemName[5]);
-		}
-
-		if( tooltip_.info.CODE == (sinWT1|sin21) )
-		{//Salamander Javelin
-			strcpy(tooltip_.info.ItemName, ha100LVQuestItemName[6]);
-		}
-
-	}
-	#endif
-	#ifdef	_LANGUAGE_ENGLISH //�ؿ� //���� 100�� ������ ǥ�� ����
 	{
 		if( tooltip_.info.CODE == (sinWA1|sin20) )
 		{//Minotaur Axe
@@ -168,51 +123,6 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 		//DRZ_EDIT Add new class Quest Weapon here.
 
 	}
-	#endif
-	#ifdef	_LANGUAGE_VEITNAM //�ؿ� //��Ʈ�� 100�� ������ ǥ�� ����
-	{
-		if( tooltip_.info.CODE == (sinWA1|sin20) )
-		{//Minotaur Axe
-			strcpy(tooltip_.info.ItemName, ha100LVQuestItemName[0]);
-		}
-
-		if( tooltip_.info.CODE == (sinWC1|sin20) )
-		{//Extreme Talon
-			strcpy(tooltip_.info.ItemName, ha100LVQuestItemName[1]);
-		}
-
-		if( tooltip_.info.CODE == (sinWH1|sin21) )
-		{//Dragon Bone Hammer
-			strcpy(tooltip_.info.ItemName, ha100LVQuestItemName[2]);
-		}
-
-		if( tooltip_.info.CODE == (sinWM1|sin21) )
-		{//Gothic Staff
-			strcpy(tooltip_.info.ItemName, ha100LVQuestItemName[7]);
-		}
-
-		if( tooltip_.info.CODE == (sinWP1|sin21) )
-		{//Hellfire Scythe
-			strcpy(tooltip_.info.ItemName, ha100LVQuestItemName[3]);
-		}
-
-		if( tooltip_.info.CODE == (sinWS1|sin22) )
-		{//Revenge Bow
-			strcpy(tooltip_.info.ItemName, ha100LVQuestItemName[4]);
-		}
-	
-		if( tooltip_.info.CODE == (sinWS2|sin23) )
-		{//Immortal Sword
-			strcpy(tooltip_.info.ItemName, ha100LVQuestItemName[5]);
-		}
-
-		if( tooltip_.info.CODE == (sinWT1|sin21) )
-		{//Salamander Javelin
-			strcpy(tooltip_.info.ItemName, ha100LVQuestItemName[6]);
-		}
-
-	}
-	#endif
 
 	if(tooltip_.info.UniqueItem)
 		tooltip_.unique = 1; //����ũ ������ �÷� 

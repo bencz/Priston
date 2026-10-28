@@ -341,11 +341,7 @@ int cHELPPET::PetMessage(char *Id , int Index) //채팅창 메세지
 	MessageIndex = Index;
 	lstrcpy(szTempId,Id);
 	if( Index <= (int)PetMsg_Map[Id].size()-1){
-#ifdef	_LANGUAGE_VEITNAM
-		wsprintf(szPetBuff,"%s :   %s",PetMsg_Map["*PetName"][PetKind-1]->c_str(),PetMsg_Map[Id][Index]->c_str()); //임시 테스트   
-#else
 		wsprintf(szPetBuff,"%s : %s",PetMsg_Map["*PetName"][PetKind-1]->c_str(),PetMsg_Map[Id][Index]->c_str()); //임시 테스트   
-#endif
 	}
 
 	// 박재원 : 유저 캐릭터가 10레벨 이상일 경우에는 가이드 펫(도우미 펫)의 메세지가 나오지 않도록 설정한다.

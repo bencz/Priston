@@ -616,13 +616,6 @@ int smCHAR::RecvPlayData( smTHREADSOCK *pData )
 		memcpy( &AttackTrans , (TRANS_ATTACKDATA *)pData->Buff , sizeof(TRANS_ATTACKDATA) );
 		XorAttackTrans();
 
-/*
-#ifdef	_S2C_DAMAGE_PACKET
-#ifdef _LANGUAGE_CHINESE
-		PlayAttack( TRUE );									//밀린 공격 적용
-#endif
-#endif
-*/
 		/*
 		TRANS_ATTACKDATA	*lpTransAttackData;
 

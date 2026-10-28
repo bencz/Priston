@@ -8,8 +8,9 @@ GDI rasterizes into a CPU text canvas, never a DirectDraw backbuffer. The portab
 path uses FreeType glyph atlases. Windows Edit controls (`hTextWnd`) and IME APIs
 handle live input/composition separately from rendering. CurseFilter and
 CStrClass operate on the game's byte strings; rendering changes do not transcode
-network fields or assets. Language-selected fonts and charset choices are
-controlled by `_LANGUAGE_*` in `src/Language/language.h`.
+network fields or assets. The build is English-only: every GDI font is
+`"Comic Sans MS"` with `DEFAULT_CHARSET`, and there is no language switch (see
+[localization.md](../systems/localization.md)).
 
 ### Active text ownership and submission
 
@@ -76,15 +77,14 @@ where indicated; they are not evidence of an active obsolete graphics API.
 |---|---|
 | `src/presentation/ui/text/FontImage.h` / `FontImage.cpp` | Bitmap atlas and glyph metrics; typed triangle-strip submission. Client rendering caller, shared target membership. |
 | `src/presentation/ui/events/BellatraFontEffect.h` / `BellatraFontEffect.cpp` | Animated event banners (scale, rotate, blend) over CPU BMP images and TGA materials; calls `DrawFontImage` for seal names. Client rendering caller, shared target membership. |
-| `src/presentation/ui/text/TextMessage.h` / `src/presentation/ui/text/TextMessage.cpp` | Compile-time dispatcher: defines the `mg*` UI message globals (`mgRequestTrade`, `mgDiconnect*`, etc.) by `#include`ing the per-language header. |
-| `src/platform/input/Ime.h` / `src/platform/input/Ime.cpp` | `ImeClass`: thin wrapper over `imm.h` APIs; reads composition string, candidate list, and IME info. Used only when `_IME_ACTIVE` is defined (currently Chinese). |
-| `src/game/social/chat/CurseFilter.h` / `src/game/social/chat/CurseFilter.cpp` | Profanity filter: loads XOR-obfuscated word-lists (`.cht`), scans DBCS-aware, masks/replaces matches. Used for chat and character-name validation. |
+| `src/presentation/ui/text/TextMessage.h` / `src/presentation/ui/text/TextMessage.cpp` | Defines the `mg*` UI message globals (`mgRequestTrade`, `mgDiconnect*`, etc.) by `#include`ing `Language/English/e_TextMessage.h` and `e_QuestMsg.h`. |
+| `src/platform/input/Ime.h` / `src/platform/input/Ime.cpp` | `ImeClass`: thin wrapper over `imm.h` APIs; reads composition string, candidate list, and IME info. Instantiated as `IMETest`, but no live code calls `GetInfoPerTime()`. |
+| `src/game/social/chat/CurseFilter.h` / `src/game/social/chat/CurseFilter.cpp` | Profanity filter: loads XOR-obfuscated word-lists (`.cht`), scans DBCS-aware, masks/replaces matches. Compiled, but nothing loads a list or calls a matcher. |
 | `src/shared/STRCLASS.H` / `src/shared/STRCLASS.CPP` | `CStrClass`: a hand-rolled MFC-style string class (heap-allocated `LPTSTR`, copy-on-modify). Used by `ImeClass` and several UI subsystems. |
 | `src/presentation/ui/drawing/drawsub.h` / `src/presentation/ui/drawing/Drawsub.cpp` | `dsTextLineOut()`: thin wrapper over Win32 `TextOut` that applies the menu-offset (`dsDrawOffset_X/Y`). The single call-site for all GDI text output in UI. |
 | `src/app/sinSubMain.cpp` / `sinSubMain.h` | Defines and creates the three game-UI GDI font handles (`sinFont`, `sinMessageFont`, `sinBoldFont`) in `sinCreatFont()`. Called from `InitSub()` at startup. |
-| `src/presentation/ui/sinInterFace.cpp` | Chat input display: reads `hTextWnd` content via `GetWindowText`, draws with `sinFont`/`hFont` + shadow-pass via `dsTextLineOut`. Sets IME composition window position for Japanese. Contains a deliberate mid-function `#include "Language\\language.h"` at line 873. |
-| `src/app/WinMain.cpp` | Entry point for font/input init: declares `hFont` (line 288), creates `hTextWnd` (WS_CHILD EDIT, line 637), calls `SetCreateFont()` (line 4583) for the global `hFont`, registers `EditWndProc01` subclass (line 640), loads curse-word files (lines 711-734). |
-| `src/Language/language.h` | Master compile-time `_LANGUAGE_*` switch; also gates `_CUSTOM_FONT`, `_IME_ACTIVE`, and derives charset/font-face for all `CreateFont` calls. |
+| `src/presentation/ui/sinInterFace.cpp` | Chat input display: reads `hTextWnd` content via `GetWindowText`, draws with `sinFont`/`hFont` + shadow-pass via `dsTextLineOut`. Contains a leftover mid-function `#include "Language/language.h"` in `cINTERFACE::Draw()`. |
+| `src/app/WinMain.cpp` | Entry point for font/input init: declares `hFont` (line 288), creates `hTextWnd` (WS_CHILD EDIT, line 637), calls `SetCreateFont()` (line 4583) for the global `hFont`, registers `EditWndProc01` subclass (line 640). |
 
 ---
 
@@ -172,30 +172,20 @@ Three global `HFONT` handles are central:
 
 Additionally, `s_EventScore_Font` (private `static HFONT` in `BellatraFontEffect.cpp:94`) is used to draw Bellatra event team scores.
 
-### Font creation: per-language table
+### Font creation
 
-`sinCreatFont()` at `src/app/sinSubMain.cpp:815` selects the exact `CreateFont` arguments based on the compile-time `_LANGUAGE_*` define. Here is the full per-language breakdown (verified against source):
+Every GDI font uses face `"Comic Sans MS"`, `DEFAULT_CHARSET`, `OUT_DEFAULT_PRECIS`, `CLIP_DEFAULT_PRECIS`, `DEFAULT_QUALITY` and `VARIABLE_PITCH`:
 
-| Language define | Charset constant | Face name | Height (sinFont) | Notes |
-|---|---|---|---|---|
-| `_LANGUAGE_KOREAN` | `HANGEUL_CHARSET` | `굴림체` (Gulimche) | 11 | sinMessageFont height 12, sinBoldFont height 12 |
-| `_LANGUAGE_CHINESE` | `GB2312_CHARSET` | `SimSun` | 12 | sinMessageFont and sinBoldFont also 12 |
-| `_LANGUAGE_JAPANESE` | `SHIFTJIS_CHARSET` | `j_font` macro (defined in `src/Language/Japanese/j_font.h` as `"ＭＳ ゴシック"`) | 11 | `FIXED_PITCH | FF_MODERN`; sinBoldFont height 12 |
-| `_LANGUAGE_TAIWAN` | `CHINESEBIG5_CHARSET` | `MingLiu` | 11 | sinBoldFont height 12 |
-| `_LANGUAGE_ENGLISH` | `DEFAULT_CHARSET` | `Comic Sans MS` | 16 | All three fonts use explicit width 6 or 7 |
-| `_LANGUAGE_THAI` + `_CUSTOM_FONT` | `THAI_CHARSET` | `MS Sans Serif` | 13 | `FW_THIN`, `ANTIALIASED_QUALITY`, `DEFAULT_PITCH|FF_DONTCARE` |
-| `_LANGUAGE_THAI` (no `_CUSTOM_FONT`) | `THAI_CHARSET` | `FreesiaUPC` | 11 | `DRAFT_QUALITY`, `VARIABLE_PITCH|FF_SWISS` |
-| `_LANGUAGE_VEITNAM` | `VIETNAMESE_CHARSET` | `Tahoma` | 16 | sinFont explicit width 6, sinBoldFont width 7 |
-| `_LANGUAGE_BRAZIL` | `ANSI_CHARSET|FS_LATIN1` | `Comic Sans MS` | 16 | |
-| `_LANGUAGE_ARGENTINA` | `EASTEUROPE_CHARSET|FS_LATIN2` | `Tahoma` | 16 | |
+| Handle | Created by | Height × width | Weight |
+|---|---|---|---|
+| `sinFont` | `sinCreatFont()` (`src/app/sinSubMain.cpp`) | 14 × 6 | `FW_NORMAL` |
+| `sinMessageFont` | `sinCreatFont()` | 16 × 7 | `FW_NORMAL` |
+| `sinBoldFont` | `sinCreatFont()` | 16 × 7 | `FW_ULTRABOLD` |
+| `hFont` (global) | `SetCreateFont()` (`src/app/WinMain.cpp`) at start-up | 16 × 0 (default width) | `FW_NORMAL` |
+| `hFont` (same global) | `HoLogin::Load()` (`src/presentation/ui/login/HoLogin.cpp`) on entering character select | 16 × 0 | `FW_NORMAL` |
+| `s_EventScore_Font` | `BellatraFontEffect.cpp` | 16 × 0 | `FW_NORMAL` |
 
-`sinBoldFont` uses `FW_ULTRABOLD` weight for all languages. `sinFont` and `sinMessageFont` use `FW_NORMAL` (or `FW_THIN` for Thai).
-
-The global `hFont` (used in chat rendering) is created independently by `SetCreateFont()` in `src/app/WinMain.cpp:4583` with essentially the same locale-mapping but slightly different height values (Korean: 12, Chinese: 12, Japanese: 12, English: 16, Vietnam: 14, Brazil/Argentina: 16). The values are **not always identical** to `sinFont`. `SetCreateFont` also re-includes `j_font.h` inline (`src/app/WinMain.cpp:4641`).
-
-The HoLogin screen has a **third** independent font (`Font`/`hFont` local in `HoLogin::Load()` at `src/presentation/ui/login/HoLogin.cpp:563`) for the login/character-select flow, also created per-language.
-
-**The `_CUSTOM_FONT` flag** is defined for `_LANGUAGE_ENGLISH` (at `src/Language/language.h:207`) and `_LANGUAGE_THAI` (at `src/Language/language.h:225`). When set for Thai, `sinCreatFont` uses `MS Sans Serif` instead of `FreesiaUPC`, and `SetCreateFont` uses the same `MS Sans Serif`. For English, `_CUSTOM_FONT` is always set and selects `Comic Sans MS`.
+`HoLogin::Load()` overwrites the global `hFont` without deleting the previous handle; only `WinMain.cpp` deletes `hFont`, at shutdown. `HoLogin` also declares a member `HFONT Font` that it selects into the text DC and deletes in `HoLogin::Close()`, but nothing assigns it and the constructor does not initialise it.
 
 ### Rendering pattern
 
@@ -364,7 +354,7 @@ static SBL_MinFontEffect s_BL_MinFontEffectBuff_3[20]; // E_BL_PRIORITY_3
 
 ### Lifecycle
 
-1. `CreateBellatraFontEffect()` (`src/presentation/ui/events/BellatraFontEffect.cpp:220`) — called from `Winmain.cpp:4922` when entering the Bellatra zone. Reads `image\Bellatra\Bellatra.dat` (raw binary dump of `s_BL_MinFontEffectInfoBuff` + `s_BL_FontEffectInfoBuff`), loads 9 BMP surfaces + 21 TGA materials, creates `s_EventScore_Font` via `CreateFont` (per-language, includes Korean, English, Taiwan, Japanese, Chinese, Thai, Brazil, Vietnam variants at lines 268-295). After reading the file it validates every composite: `Max_MinEffect_Info` must not exceed 20, each sub-effect priority must be 0-2, each `MinEffect_InfoBuff` index must be below 50, and the referenced descriptor's `MaxFrameNum` must be 0-40. A composite that fails any check never starts.
+1. `CreateBellatraFontEffect()` (`src/presentation/ui/events/BellatraFontEffect.cpp:220`) — called from `Winmain.cpp:4922` when entering the Bellatra zone. Reads `image\Bellatra\Bellatra.dat` (raw binary dump of `s_BL_MinFontEffectInfoBuff` + `s_BL_FontEffectInfoBuff`), loads 9 BMP surfaces + 21 TGA materials, creates `s_EventScore_Font` via `CreateFont` (16, `FW_NORMAL`, `DEFAULT_CHARSET`, `"Comic Sans MS"`). After reading the file it validates every composite: `Max_MinEffect_Info` must not exceed 20, each sub-effect priority must be 0-2, each `MinEffect_InfoBuff` index must be below 50, and the referenced descriptor's `MaxFrameNum` must be 0-40. A composite that fails any check never starts.
 
 2. `SetBellatraFontEffect(eBL_Type, ...)` (`src/presentation/ui/events/BellatraFontEffect.cpp:343`) — called by game code to trigger an animation. Finds free slots in priority pools, initializes interpolation steps from frame 0, copies handle into caller's `SBL_SetFontEffect`. Returns 0 if no slots available. A type outside 1-39 (the `smCODE_SOD_EFFECT` packet passes `LParam` directly) or a composite rejected at load is treated like `E_BL_ZERO`: the caller's handle is cleared and 0 is returned.
 
@@ -405,7 +395,7 @@ Windows EDIT control (hTextWnd)  <-- created at Winmain.cpp:637
     |                                  WS_CHILD|WS_BORDER|ES_LEFT|ES_MULTILINE|ES_WANTRETURN
     |                                  positioned off-screen (10,400,500,40)
     |-- subclassed by EditWndProc01()  (Winmain.cpp:913)
-    |      On WM_KEYDOWN: calls IMETest.GetInfoPerTime() if _IME_ACTIVE
+    |      WM_KEYDOWN: no processing (the IMETest calls are commented out)
     |
     v
 sinInterFace.cpp:cINTERFACE::Draw() draws the chat box
@@ -429,15 +419,8 @@ Controls whether the IME is in native (multibyte) or alphanumeric mode:
 if (mode) {    // Enable native input
     DisplayIME = TRUE;
     ImmSetOpenStatus(hImc, TRUE);
-    #ifdef _LANGUAGE_JAPANESE
-        // Sets both hImc and hImcEdit:
-        ImmSetConversionStatus(hImc,     IME_CMODE_NATIVE|IME_CMODE_FULLSHAPE, IME_SMODE_PHRASEPREDICT);
-        ImmSetConversionStatus(hImcEdit, IME_CMODE_NATIVE|IME_CMODE_FULLSHAPE, IME_SMODE_PHRASEPREDICT);
-    #else
-        // Korean/Chinese/others:
-        ImmSetConversionStatus(hImc,     IME_CMODE_NATIVE, IME_CMODE_NATIVE);
-        ImmSetConversionStatus(hImcEdit, IME_CMODE_NATIVE, IME_CMODE_NATIVE);
-    #endif
+    ImmSetConversionStatus(hImc,     IME_CMODE_NATIVE, IME_CMODE_NATIVE);
+    ImmSetConversionStatus(hImcEdit, IME_CMODE_NATIVE, IME_CMODE_NATIVE);
 } else {       // Force ASCII mode (e.g., during password entry)
     ImmSetConversionStatus(hImc,     IME_CMODE_ALPHANUMERIC, IME_CMODE_ALPHANUMERIC);
     ImmSetConversionStatus(hImcEdit, IME_CMODE_ALPHANUMERIC, IME_CMODE_ALPHANUMERIC);
@@ -456,7 +439,7 @@ Both `hImc` (main window IME context, `Winmain.cpp:295`) and `hImcEdit` (EDIT co
 
 ### `ImeClass` (`src/platform/input/Ime.h`, `src/platform/input/Ime.cpp`)
 
-A diagnostic/helper class wrapping `imm.h`. Only instantiated once as `IMETest` (declared in `Winmain.cpp`), and only the `GetInfoPerTime()` path is live (inside `EditWndProc01` under `#ifdef _IME_ACTIVE`). The class exposes:
+A diagnostic/helper class wrapping `imm.h`. Only instantiated once as `IMETest` (declared in `Winmain.cpp`). Start-up calls `IMETest.SetHWND(hTextWnd)`; every other use in `WinMain.cpp` (`GetInfoPerTime()`, copying `m_szCandList[]` into `szIME_Buff[]`) is commented out, and `GameHud.cpp` only declares it `extern`. The class exposes:
 
 | Member | Type | Content |
 |---|---|---|
@@ -473,40 +456,11 @@ A diagnostic/helper class wrapping `imm.h`. Only instantiated once as `IMETest` 
 | `bCandList` | `BOOL` | TRUE if candidate list is showing |
 | `nCurrCompLen` / `nPrevCompLen` | `int` | Composition string lengths |
 
-`GetInfoPerTime()` (`src/platform/input/Ime.cpp:40`) acquires `m_hIMC` via `ImmGetContext`, then calls `GetCompositionString()`, `GetCandidateList()`, `GetImeInfo()`, `GetCompositionStringInfo()` in sequence, then releases. All rendering/display code for the candidate list is commented out — the class collects data but **does not draw its own UI**. This is `_IME_ACTIVE` (Chinese only) and the data flows to game UI through the `hTextWnd` EDIT control path.
+`GetInfoPerTime()` (`src/platform/input/Ime.cpp:40`) acquires `m_hIMC` via `ImmGetContext`, then calls `GetCompositionString()`, `GetCandidateList()`, `GetImeInfo()`, `GetCompositionStringInfo()` in sequence, then releases. All rendering/display code for the candidate list is commented out — the class collects data but **does not draw its own UI**.
 
-**`_IME_ACTIVE` define** is set only for `_LANGUAGE_CHINESE` (`src/Language/language.h:98`).
+### `CheckCode_2Byte(char *Str)` (`src/app/WinMain.cpp`)
 
-### Japanese IME special handling (`src/app/WinMain.cpp:944`)
-
-Under `#ifdef _LANGUAGE_JAPANESE`, a function `WndProc_Japanese()` (defined at `Winmain.cpp:944`, called from `EditWndProc01` at line 1044) processes `WM_IME_COMPOSITION` and `WM_IME_NOTIFY` messages to track composition strings in `g_bufEdit[256]` (line 941) and finalized strings in `g_bufFixed[256]` (line 942). In `sinInterFace.cpp:874-897`, the Japanese build additionally calls `ImmSetCompositionWindow` to position the IME candidate window at the chat cursor position:
-
-```cpp
-// sinInterFace.cpp:877-897
-HIMC h = ImmGetContext(hwnd);
-COMPOSITIONFORM cf;
-int addPoint = 0;
-if(smConfig.ScreenSize.y == 600) addPoint = 0;
-else if(smConfig.ScreenSize.y == 768) addPoint = 163;
-else if(smConfig.ScreenSize.y == 1024) addPoint = 420;
-if (h) {
-    cf.dwStyle = CFS_FORCE_POSITION;
-    cf.ptCurrentPos.x = x + 6 * len;  // 6 pixels per character assumed
-    cf.ptCurrentPos.y = y + addPoint;  // addPoint adjusts for screen height
-    ImmSetCompositionWindow(h, &cf);
-    // ... store state to avoid redundant calls
-}
-```
-
-This code is gated by `#include "Language\\language.h"` at `sinInterFace.cpp:873` followed by `#ifdef _LANGUAGE_JAPANESE` / `#include <imm.h>` at line 875. See Gotcha #6 below.
-
-### `CheckCode_2Byte(char *Str)` (`src/app/WinMain.cpp:883`)
-
-Determines whether the character at `Str[0]` is a 1-byte or 2-byte (DBCS) character:
-- English: always returns 1 (`Winmain.cpp:888`)
-- Thai: delegates to `CheckTHAI_ptr(Str, 0)` (from `src/Language/jts.h`) — returns 1 or 2
-- Japanese: delegates to `CheckJTS_ptr(Str, 0)` — returns 2 for Shift-JIS lead bytes; **falls into the `#else` path for Korean/Chinese** (note the structure: `#ifdef _LANGUAGE_JAPANESE ... #else // Korean/Chinese ... #endif`)
-- Korean/Chinese/others: checks `Str[0] < 0` (high bit set = lead byte of DBCS), returns 2; else returns 1
+Reports whether the character at `Str[0]` is a 1-byte or 2-byte (DBCS) character. It returns 1 unconditionally; the high-bit lead-byte test after the `return` is unreachable. Text is treated as single-byte.
 
 ---
 
@@ -514,25 +468,11 @@ Determines whether the character at `Str[0]` is a 1-byte or 2-byte (DBCS) charac
 
 ### Purpose
 
-Prevents players from using blacklisted words in chat messages and character names. Separate word-list files per region, XOR-obfuscated on disk. The filter is DBCS-aware: the scanning loop at `IsCurse()` advances 2 bytes for multibyte characters (`src/game/social/chat/CurseFilter.cpp:232`: `sub += *sub < 0 ? 2 : 1`).
+Blocks or masks blacklisted words in a string. **No code in the current tree loads a word list or calls the matchers**, so chat and character names are not filtered; the functions below describe the retained implementation. Word lists are XOR-obfuscated on disk. The filter is DBCS-aware: the scanning loop at `IsCurse()` advances 2 bytes for multibyte characters (`src/game/social/chat/CurseFilter.cpp:232`: `sub += *sub < 0 ? 2 : 1`).
 
-### Loading (`src/game/social/chat/CurseFilter.cpp:57`, `src/app/WinMain.cpp:710-734`)
+### Loading (`src/game/social/chat/CurseFilter.cpp:57`)
 
-Word-list files are loaded during startup by a series of `#ifdef`-guarded calls in `Winmain.cpp`:
-
-| Language | Word-list file | Expected checksum |
-|---|---|---|
-| Korean | `Image\Curse.cht` | -81004 |
-| Thai | `Image\thaicurse.cht` | 98085 |
-| Taiwan | `Image\taiwan_curse.cht` | -19406 |
-| Taiwan (ID) | `Image\taiwan_BadID.cht` | -33585 |
-| Brazil | `Image\brazil_curse.cht` | 240 |
-| Brazil (ID) | `Image\brazil_curse.cht` | 240 |
-| Chinese | `Image\chinacurse.cht` | -92461 |
-| Chinese (ID) | `Image\chinacurse.cht` | -92461 |
-| Japanese | `Image\japancurse.cht` | 232284 |
-| Japanese (ID) | `Image\japancurse.cht` | 232284 |
-| Argentina | `Image\argentina_curse.cht` | (commented out — not enforced) |
+`LoadCurses(filename)` / `LoadCursesID(filename)` read a word-list file and return its checksum. Nothing calls them, so both lists stay empty.
 
 **Security mechanism:** The `.cht` files on disk are XOR'd with `0x01` byte-by-byte. `LoadCurses()` decodes them via `PassCode()` (`src/game/social/chat/CurseFilter.cpp:416`):
 
@@ -545,7 +485,7 @@ void PassCode(char PassBefore[], char PassAfter[], int number) {
 }
 ```
 
-The accumulated sum of pre-XOR bytes is the checksum, compared against hard-coded expected values at `Winmain.cpp:711-734`. If mismatch, `LoadCurses` returns the wrong value and the caller returns `FALSE`, aborting game initialization. `LoadCursesDebug()` (`src/game/social/chat/CurseFilter.cpp:136`) loads without XOR (plain-text) for development. Separate `LoadCursesID` / `PassCodeID` variants maintain a separate checksum (`chksumID`) for the character-name blacklist.
+The accumulated sum of pre-XOR bytes is the checksum `LoadCurses` returns; a caller is expected to compare it with a known value and refuse to start on mismatch. `LoadCursesDebug()` (`src/game/social/chat/CurseFilter.cpp:136`) loads without XOR (plain-text) for development. Separate `LoadCursesID` / `PassCodeID` variants maintain a separate checksum (`chksumID`) for the character-name blacklist.
 
 ```cpp
 static char curse_string[32768];   // chat word blacklist  (src/game/social/chat/CurseFilter.cpp:10)
@@ -569,17 +509,15 @@ static char curse_stringID[32768]; // character-name blacklist  (src/game/social
 - Strips spaces via `filterChar`, then does whole-file scan looking for `curse` (tab-field 1) and `replace` (tab-field 2)
 - Uses `strstr` to find each banned word in the filtered string, replaces with the second tab field
 - Modified in-place via `strcpy(str, result)` at the end; guards against length overflow
-- Used in `netplay.cpp:4715` for general chat; `netplay.cpp:3991` path
 
 **`char *ConvertStringTHAI(char *str, int max_len)`** (`src/game/social/chat/CurseFilter.cpp:336`)
 - Does NOT short-circuit on `IsCurse` result — calls it but ignores return value
 - Filters with `filterChar(str, string, "")` (empty filter set — no characters stripped)
 - When a match is found, builds a `replace` string of `strlen(string)` asterisks — blanks the **entire message** (not just the word), length equal to the filtered message length
-- Used for Thai and Taiwan chat (`netplay.cpp:3991, 4734`)
 
 **`ConvertStringTaiwanChat`** (`src/game/social/chat/CurseFilter.cpp:405`) simply calls `ConvertStringTHAI`.
 
-**`BadTaiwanID(const char *str)`** (`src/game/social/chat/CurseFilter.cpp:410`) calls `IsCurseID` — used to block character names that match the ID blacklist.
+**`BadTaiwanID(const char *str)`** (`src/game/social/chat/CurseFilter.cpp:410`) calls `IsCurseID`.
 
 ### `filterChar` internal helper (`src/game/social/chat/CurseFilter.cpp:19`)
 
@@ -591,7 +529,7 @@ Copies `src` to `dst` removing characters listed in `chars`, but passes multi-by
 
 The check fires when the character being evaluated (at `srcp`) is **in** the filtered set (e.g., a space) AND it appears to be the trail byte of a Shift-JIS sequence. In that case it is passed through even though it is in the filter set.
 
-**Key subtlety:** `filterChar` advances by 1 byte at a time. For Korean EUC-KR or Chinese GB2312, DBCS trail bytes can legitimately fall in byte ranges that overlap the ASCII filtered characters. The Shift-JIS protection ranges above do NOT match EUC-KR or GB2312 trail bytes, so those trail bytes are not protected. However, `filterChar` is typically called with `chars=" "` (just space), and EUC-KR/GB2312 trail bytes are never `0x20`, so no corruption occurs in practice for the space-only filter. See Gotcha #5.
+**Key subtlety:** `filterChar` advances by 1 byte at a time and only protects Shift-JIS trail bytes. It is called with `chars=" "` (just space); CP949 trail bytes are never `0x20`, so the space-only filter does not split Korean text either. See Gotcha #5.
 
 ### Usage sites
 
@@ -647,24 +585,17 @@ It **never calls `vsprintf`** to write the formatted string into the buffer. `Ge
 
 ## Text message table (`TextMessage`)
 
-`src/presentation/ui/text/TextMessage.h` declares `extern char *mg...` pointer globals for all client UI messages. `src/presentation/ui/text/TextMessage.cpp` is a pure compile-time dispatcher that `#include`s the correct language header:
-
-```
-_LANGUAGE_KOREAN     -> Language/Korean/k_TextMessage.h  (+ k_QuestMsg.h)
-_LANGUAGE_CHINESE    -> Language/Chinese/C_TextMessage.h (+ C_QuestMsg.h)
-_LANGUAGE_JAPANESE   -> Language/Japanese/J_TextMessage.h (+ J_QuestMsg.h)
-_LANGUAGE_TAIWAN     -> Language/Taiwan/T_TextMessage.h  (+ T_QuestMsg.h)
-_LANGUAGE_ENGLISH    -> Language/English/E_TextMessage.h (+ E_QuestMsg.h)
-_LANGUAGE_THAI       -> Language/THAI/Th_TextMessage.h   (+ Th_QuestMsg.h)
-_LANGUAGE_VEITNAM    -> Language/VEITNAM/V_TextMessage.h (+ V_QuestMsg.h)
-_LANGUAGE_BRAZIL     -> Language/BRAZIL/B_TextMessage.h  (+ B_QuestMsg.h)
-_LANGUAGE_ARGENTINA  -> Language/ARGENTINA/A_TextMessage.h (+ A_QuestMsg.h)
-```
-
-The included header defines the globals as initialized `char*` pointing to string literals:
+`src/presentation/ui/text/TextMessage.h` declares `extern char *mg...` pointer globals for all client UI messages. `src/presentation/ui/text/TextMessage.cpp` contains only two includes:
 
 ```cpp
-// from Language/English/E_TextMessage.h:
+#include "Language/English/e_TextMessage.h"
+#include "Language/English/e_QuestMsg.h"
+```
+
+The included headers define the globals as initialized `char*` pointing to string literals:
+
+```cpp
+// from Language/English/e_TextMessage.h:
 char *mgRequestTrade = "Sent a trade request to %s";
 char *mgDiconnect    = "Connection lost with Server";
 ```
@@ -679,7 +610,7 @@ Notable globals:
 - `mgGetQuestItem`, `mgBlessCrystal_01/02/03` — quest and crystal messages
 - `g_lpBellatraTeamNameText[]`, `g_lpBellatraResult_Text1/2/3/4` — Bellatra event text
 
-The `mgQuestName[][4]` array (quest name, completed name, start-message file, end-message file) is present but commented out in the English build (`e_TextMessage.h:19-70`).
+The `mgQuestName[][4]` and `mgHaQuestName[][4]` arrays (quest name, completed name, start-message file, end-message file) are defined in `e_QuestMsg.h`; an older copy of `mgQuestName` in `e_TextMessage.h` (lines 18–70) is inside a `/* ... */` comment.
 
 ---
 
@@ -689,17 +620,14 @@ The `mgQuestName[][4]` array (quest name, completed name, start-message file, en
 User types text
     -> hTextWnd (WS_CHILD EDIT, off-screen)
        - Windows handles WM_CHAR, DBCS composition, IME
-       - EditWndProc01 subclass intercepts WM_KEYDOWN
-         (calls IMETest.GetInfoPerTime() if _IME_ACTIVE)
+       - EditWndProc01 subclass sees WM_KEYDOWN (no processing)
     -> cINTERFACE::Draw() (sinInterFace.cpp:498) reads
        GetWindowText(hTextWnd, strBuff2, 240)  [line 836]
     -> Displays visually via dsTextLineOut with sinFont/hFont
        Shadow pass (offset by +1,+1), then white text on top
     -> On ENTER key confirm (sinChatInputMode triggers):
-         ConvertString / ConvertStringTHAI called (profanity filter)
-         Sends via netplay: TransChatMessage packet
+         Sends via netplay: TransChatMessage packet (no profanity filter)
     -> netplay.cpp on receive:
-         ConvertString/ConvertStringTHAI on incoming message
          Appends to chat history buffer
          Rendered each frame via dsTextLineOut
 ```
@@ -717,7 +645,6 @@ WinMain / WndProc
   -> hImcEdit = ImmGetContext(hTextWnd)           (Winmain.cpp:644)
   -> SetIME_Mode(0)                               (Winmain.cpp:646)
   -> SetCreateFont()  [creates hFont]             (Winmain.cpp:649, function at 4583)
-  -> LoadCurses("Image\\*.cht")                   (Winmain.cpp:711-734)
   ...enter game loop...
   -> sinInit()                                    (Winmain.cpp:3116)
      -> InitSub()                                 (sinMain.cpp:27)
@@ -736,11 +663,12 @@ WinMain / WndProc
 The rendering entry points above are client presentation paths, but their
 files are in shared `cmake/GameSources.cmake` membership and also compile for
 PristonServer. `_W_SERVER` and actual callers distinguish execution from
-membership. The server uses message declarations (`extern char*`); srMsg_* and
-srPartyMsg_* remain in `Server/ServerMsg.h` and `Server/PartyMsg.h`. Client
-`netplay.cpp` receive handlers call ConvertString. A claim about server-side
-filtering requires reviewing server/dispatch callers, not inferring it from
-these presentation directory names.
+membership. The server's broadcast strings come from
+`Language/English/e_ServerMsg.h` (included by `OnSever.cpp` under `_W_SERVER`)
+and its party strings `srPartyMsg1`..`5` from `e_PartyMsg.h` (included by
+`PartySever.cpp`). Neither client nor server runs the profanity filter on chat.
+A claim about server-side filtering requires reviewing server/dispatch
+callers, not inferring it from these presentation directory names.
 
 ---
 
@@ -748,35 +676,35 @@ these presentation directory names.
 
 1. **`DrawFontImage` requires byte indices 0-125.** The plain-char index is unchecked; out-of-range and negative values are unsafe, not silently skipped. Never pass multibyte strings to this function.
 
-2. **Three separate `HFONT` handles for the same conceptual role.** `hFont` (global at `Winmain.cpp:288`, for chat/login), `sinFont` (game UI), and `HoLogin`'s local font are all created separately with slightly different parameters. They are not interchangeable. Code that uses the wrong handle will render at the wrong size.
+2. **Several `HFONT` handles for the same conceptual role.** `hFont` (global at `Winmain.cpp:288`, for chat/login), `sinFont`/`sinMessageFont`/`sinBoldFont` (game UI) and the never-assigned `HoLogin::Font` are separate handles with different sizes. They are not interchangeable. Code that uses the wrong handle will render at the wrong size.
 
 3. **`CStrClass::Format` is broken.** It computes the required buffer size correctly but never writes the formatted string into the buffer (`src/shared/STRCLASS.CPP:744-746`). Only affects `ImeClass` debug strings which are currently no-ops (all `AddString` calls commented out). Any future use of `CStrClass::Format` to produce output will silently yield empty or garbage strings.
 
-4. **Curse-word checksum is also a tamper check.** The return value of `LoadCurses` is the accumulated checksum of raw (pre-XOR-decode) bytes. The caller in `Winmain.cpp` compares it against a hard-coded constant and returns `FALSE` (aborting initialization) on mismatch. If anyone modifies the `.cht` file without re-computing the XOR encoding, the game refuses to start. `LoadCursesDebug` bypasses this by loading plain-text (non-XOR) files and not enforcing the checksum.
+4. **Curse-word checksum was a tamper check.** The return value of `LoadCurses` is the accumulated checksum of raw (pre-XOR-decode) bytes, meant to be compared with a hard-coded constant by the caller. No caller remains, so no word list is loaded and nothing is checked. `LoadCursesDebug` loads plain-text (non-XOR) files.
 
-5. **`filterChar` assumes Shift-JIS for DBCS trail-byte protection.** The embedded range checks (hiragana, katakana, kanji) in `filterChar` are Shift-JIS byte range constants. On Korean/Chinese builds, these ranges have different or no meaning. However, `filterChar` is only called with `chars=" "` (space character, `0x20`) in `IsCurse` / `ConvertString`. EUC-KR and GB2312 trail bytes are never `0x20`, so no Korean/Chinese text is incorrectly stripped. The Shift-JIS protection code is dead for Korean/Chinese builds but harmless. A future call to `filterChar` with a different `chars` string (e.g., including bytes in the 0x3f-0x9f range) could cause subtle mis-filtering on Korean/Chinese text.
+5. **`filterChar` assumes Shift-JIS for DBCS trail-byte protection.** The embedded range checks (hiragana, katakana, kanji) in `filterChar` are Shift-JIS byte range constants. `filterChar` is only called with `chars=" "` (space character, `0x20`) in `IsCurse` / `ConvertString`, and CP949 trail bytes are never `0x20`, so nothing is mis-stripped. A future call with a different `chars` string (e.g., including bytes in the 0x3f-0x9f range) could mis-filter multibyte text.
 
-6. **`sinInterFace.cpp:873` has a `#include "Language\\language.h"` inside a function body.** The function `cINTERFACE::Draw()` begins at line 498; the `#include` at line 873 re-includes `language.h` mid-function. This is immediately followed by `#ifdef _LANGUAGE_JAPANESE` / `#include <imm.h>` to gate the IME composition window positioning code. This pattern works because `language.h` uses `#define` (not classes or inline functions), so ODR (One Definition Rule) violations do not apply. The `imm.h` re-include on line 875 is similarly safe. While unusual, this is not a bug, just unconventional style. The file lacks standard include guards for `language.h` (it guards specific symbols but not the file itself), which is why re-include works.
+6. **`sinInterFace.cpp` has a `#include "Language/language.h"` inside a function body** (`cINTERFACE::Draw()`). `language.h` is `#pragma once` and contains only `#define`s, so the include is a no-op there; nothing after it depends on it.
 
 7. **Screen resolution scaling.** `BellatraFontEffect` uses `g_fWinSizeRatio_X = WinSizeX / 800.f` and `g_fWinSizeRatio_Y = WinSizeY / 600.f`. All hardcoded pixel positions in the Bellatra system assume an 800x600 baseline. GDI text drawn via `dsTextLineOut` is NOT scaled — it draws at fixed pixel coordinates regardless of resolution, which causes UI overlap at resolutions above 800x600.
 
 8. **Chat display maximum.** The EDIT control is limited to 78 characters (`EM_SETLIMITTEXT` at `Winmain.cpp:3174`). The visual render in `sinInterFace.cpp:844-848` further limits display to 44 characters (showing the rightmost 44 if longer), so long messages are truncated visually regardless of the EDIT control limit.
 
-9. **`_IME_ACTIVE`** is only defined for Chinese (`language.h:98`). Korean uses the same Win32 IME infrastructure (the EDIT control handles Hangul composition natively) but does not use `ImeClass`. Japanese has its own `WndProc_Japanese` path (`Winmain.cpp:944`). The `ImeClass` is effectively dead code for all regions except Chinese, and even there most of its output is commented out.
+9. **`ImeClass` is effectively dead.** The EDIT control handles any IME composition natively; `IMETest` only receives `SetHWND`, and its candidate list is read but never filled.
 
 10. **`DELAY_LOOP = -1`, `DELAY_STOP = -2`** are sentinel values stored in the `DelayTime` array alongside normal positive tick counts. Code that reads `DelayTime[N]` must check for these sentinels before treating the value as a positive duration. Arithmetic on `DelayTime` without a sentinel check would produce very large positive deltas (negative int interpreted as large step).
 
 11. **`sinCreatFont` is misspelled** (missing 'e'). This is the actual function name throughout the codebase. `src/app/sinSubMain.h:126` declares `int sinCreatFont();`.
 
-12. **Argentina curse filter is commented out.** `Winmain.cpp:725-726` shows the Argentina curse file load calls are commented out, so Argentina builds have no profanity filtering.
+12. **No profanity filtering.** `CurseFilter.cpp` is compiled but never loaded or called (see [Profanity filter](#profanity-filter-cursefilter)).
 
 ---
 
 ## Cross-references
 
-- `docs/systems/localization.md` — compile-time `_LANGUAGE_*` switch, per-language string table structure, charset/codepage matrix, JTS text validators, `#include`-dispatch pattern
+- `docs/systems/localization.md` — English string tables and their including translation units, `language.h` switches, text encoding, character/clan name validation
 - `docs/systems/anticheat-and-security.md` — XOR obfuscation of `.cht` files, checksum verification
 - `src/render/bridge/GameRenderDevice.h` and `RenderTypes.h` — native image/text submission, ScreenVertex and PrimitiveTopology used by bitmap-font and Bellatra producers; smMaterial remains owned by smLib3d
 - `src/presentation/ui/sinInterFace.cpp` — primary chat input rendering, calling `sinFont`/`hFont`/`dsTextLineOut`
-- `src/network/dispatch/netplay.cpp` — receives chat messages and calls `ConvertString`/`ConvertStringTHAI`
+- `src/network/dispatch/netplay.cpp` — receives chat messages
 - `src/presentation/ui/login/HoLogin.cpp` — login/character-select font creation and IME mode toggling

@@ -24,7 +24,7 @@ and are ignored.  There is no schema version or magic number header; the parser 
 | Path | Role |
 |------|------|
 | `bin/Server/GameServer/OpenItem/*.txt` | One file per item; 981 files at time of audit. Text, EUC-KR. |
-| `bin/Server/GameServer/OpenItem/name/*.zhoon` | Per-item localisation override files (English `*E_NAME`, Japanese `*J_NAME`). The `.zhoon` extension has no technical significance. |
+| `bin/Server/GameServer/OpenItem/name/*.zhoon` | Per-item name files. `*E_NAME` supplies the English name; the `*J_NAME` lines that some also carry are ignored. The `.zhoon` extension has no technical significance. |
 | `src/app/config/fileread.cpp` | `DecodeItemInfo()` (line 3328) — authoritative parser. `CreateDefItem()` (line 5615) — stat roller. `SetLowerItem()` (line 5968) — sets stats to minimum (used to build the NPC shop compressed baseline). |
 | `src/app/config/fileread.h` | `sDEF_ITEMINFO` struct (line 65). `DecodeItemInfo`, `CreateDefItem`, `SetLowerItem` declarations. Job-code bit-mask defines (`JOB_CODE_*`). `JobDataBase[]` extern (line 234). |
 | `src/game/items/ItemTypes.h`, `ItemConstants.h`, `sinItem.h` | Item records and symbolic constants, exposed together through the `sinItem.h` facade. |
@@ -92,22 +92,17 @@ Exception: `*이름` has no `!NextFlag` guard (line 3354) and always runs, then 
 | Korean Key | Transliteration | English meaning | Arguments | C++ target | Parser line |
 |---|---|---|---|---|---|
 | `*이름` | `*ireum` | Item name (primary / Korean locale) | `"<string>"` | `lpItem->ItemName[32]` | `src/app/config/fileread.cpp:3354` |
-| `*Name` | — | English display name of the international item files | `"<string>"` | `lpItem->ItemName` in the English build, ranked below `*E_NAME` | `DecodeItemInfo` (guarded `#ifdef _LANGUAGE_ENGLISH`) |
+| `*Name` | — | English display name of the international item files | `"<string>"` | `lpItem->ItemName`, ranked below `*E_NAME` | `DecodeItemInfo` |
 | `*코드` | `*kodeu` | Item type code — maps to an entry in `sItem[]` | `"<code>"` e.g., `"WA108"` | `lpItem->CODE` (resolved by scanning `sItem[cnt].LastCategory`) | `src/app/config/fileread.cpp:3428` |
-| `*C_NAME` | — | Chinese locale name override | `"<string>"` | `lpItem->ItemName` | `src/app/config/fileread.cpp:3362` (guarded `#ifdef _LANGUAGE_CHINESE`) |
-| `*J_NAME` | — | Japanese locale name override | `"<string>"` | `lpItem->ItemName` | `src/app/config/fileread.cpp:3370` (guarded `#ifdef _LANGUAGE_JAPANESE`) |
-| `*T_NAME` | — | Taiwan locale name override | `"<string>"` | `lpItem->ItemName` | `src/app/config/fileread.cpp:3378` (guarded `#ifdef _LANGUAGE_TAIWAN`) |
-| `*E_NAME` | — | English locale name override | `"<string>"` | `lpItem->ItemName` | `src/app/config/fileread.cpp:3386` (guarded `#ifdef _LANGUAGE_ENGLISH`) |
-| `*TH_NAME` | — | Thai locale name override | `"<string>"` | `lpItem->ItemName` | `src/app/config/fileread.cpp:3394` (guarded `#ifdef _LANGUAGE_THAI`) |
-| `*V_NAME` | — | Vietnamese locale name override | `"<string>"` | `lpItem->ItemName` | `src/app/config/fileread.cpp:3402` (guarded `#ifdef _LANGUAGE_VEITNAM`) |
-| `*B_NAME` | — | Brazilian-Portuguese locale name override | `"<string>"` | `lpItem->ItemName` | `src/app/config/fileread.cpp:3410` (guarded `#ifdef _LANGUAGE_BRAZIL`) |
-| `*A_NAME` | — | Argentine-Spanish locale name override | `"<string>"` | `lpItem->ItemName` | `src/app/config/fileread.cpp:3419` (guarded `#ifdef _LANGUAGE_ARGENTINA`) |
+| `*E_NAME` | — | English name; outranks `*Name` | `"<string>"` | `lpItem->ItemName` | `DecodeItemInfo` |
 
-**Important:** `*이름` always runs first (no `NextFlag` guard) and overwrites `ItemName`. Any
-locale-specific `*X_NAME` also overwrites `ItemName`; for other locales the last matching keyword
-in the file wins. The English build ranks `*E_NAME` above `*Name` whatever their order (the linked
-`.zhoon` is read after the item file), skips empty values and cuts names to the 31 characters
-`ItemName` holds (`lstrcpyn`). `*B_NAME` is Brazilian only.
+Other regional name keys (`*C_NAME`, `*J_NAME`, `*T_NAME`, `*TH_NAME`, `*V_NAME`, `*B_NAME`,
+`*A_NAME`) are not recognised and are ignored.
+
+**Important:** `*이름` always runs first (no `NextFlag` guard) and overwrites `ItemName`.
+`*E_NAME` and `*Name` then overwrite it: `*E_NAME` ranks above `*Name` whatever their order (the
+linked `.zhoon` is read after the item file), empty values are skipped, and names are cut to the 31
+characters `ItemName` holds (`lstrcpyn`).
 
 English data: 110 items had only Portuguese/Korean names or English names over 31 characters;
 they were given (shortened) English names, written as `*E_NAME` in the linked `.zhoon` (else
@@ -115,9 +110,9 @@ they were given (shortened) English names, written as `*E_NAME` in the linked `.
 `ItemName`), so items created earlier keep their signed Korean name; the client shows the
 catalogue's English name for their code instead (`Priston::Items::ItemDisplayName`, used by the
 tooltip, ground labels and item messages).
-The locale-specific name keywords use `lstrcmpi` (case-insensitive), unlike most other keywords
+The English name keywords use `lstrcmpi` (case-insensitive), unlike most other keywords
 which use `lstrcmp` (case-sensitive).
-The chain-file mechanism (see `*연결파일` below) is used to supply locale names from `name/*.zhoon`
+The chain-file mechanism (see `*연결파일` below) is used to supply English names from `name/*.zhoon`
 files after the main body is parsed.
 
 ### Section: Unique / Visual Effect
@@ -348,9 +343,9 @@ path and appends the argument literally, so `*연결파일 "name\BI111.zhoon"` o
 
 ## name/*.zhoon Files
 
-These are minimal text files that supply locale-specific name overrides. They are read as a
-continuation of the main `.txt` file due to the `*연결파일` chain. Their only active keywords are
-locale overrides:
+These are minimal text files that supply the English name. They are read as a
+continuation of the main `.txt` file due to the `*연결파일` chain. Their only active keyword is
+`*E_NAME`; other regional keys such as `*J_NAME` are ignored:
 
 ```
 *E_NAME   "Demon Hunter"
@@ -664,9 +659,9 @@ path; they can only be generated through explicit GM commands or special event c
 
 ## Non-obvious Conventions and Gotchas
 
-1. **`*Name` is not parsed.** The `*Name "Demon Hunter"` line seen in every file is a
-   human-readable comment that the parser never reads. `*이름` is the actual name keyword.
-   Locale-specific name variants come from `*X_NAME` keys (applied via chained `.zhoon` files).
+1. **Three name keywords.** `*이름` sets the Korean name first; the English `*Name "Demon Hunter"`
+   line seen in every file then replaces it, and `*E_NAME` (usually in the chained `.zhoon`)
+   outranks `*Name`. See [Section: Identity](#section-identity).
 
 2. **Empty argument = zero / no-op.** When a keyword line has no arguments (e.g., `*공격력`
    alone on a line), `GetWord()` returns an empty string, `atoi("")` returns 0, and the stat

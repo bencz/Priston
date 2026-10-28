@@ -88,7 +88,7 @@ The core Winsock abstraction. Each live TCP connection is represented by one `sm
 | `EncRecvPacketCnt` | `int` | Running index into `EncRecvPackets[]` |
 | `ConnectDirection` | `int` | 0 = accepted (server called us), 1 = dialled (we called server) |
 | `dwEncPacketCode` | `DWORD` | Current XOR key base for `Send2` (`smTRANSCODE_ENCODE_PACKET = 0x80010000` default) |
-| `bEncXor / bDecXor` | `BYTE` | Per-byte XOR for `EncodePacket2`/`DecodePacket2`; set by `_PACKET_PASS_XOR` define or zero |
+| `bEncXor / bDecXor` | `BYTE` | Per-byte XOR for `EncodePacket2`/`DecodePacket2`; initialised to `_PACKET_PASS_XOR` (0xED) |
 | `RecvPacketCount / SendPacketCount` | `int` | Diagnostic counters |
 
 ### Key Methods (smwsock.h:204-227)
@@ -181,20 +181,9 @@ Area servers:
 
 ---
 
-## Port Numbers (smwsock.h:16-64)
+## Port Numbers (smwsock.h)
 
-| Language build macro | `TCP_SERVPORT` |
-|---|---|
-| `_LANGUAGE_KOREAN` (default/test) | 10003 (test: 10009) |
-| `_LANGUAGE_CHINESE` | 10004 |
-| `_LANGUAGE_TAIWAN` | 10005 |
-| `_LANGUAGE_JAPANESE` | 10006 |
-| `_LANGUAGE_ENGLISH` (non-Philippines) | 10009 |
-| `_LANGUAGE_PHILIPIN` | 10010 |
-| `_LANGUAGE_VEITNAM` | 10011 |
-| `_LANGUAGE_BRAZIL` | 10012 |
-| `_LANGUAGE_ARGENTINA` | 10014 |
-| `_LANGUAGE_THAI` | 10008 |
+`TCP_SERVPORT = 10009` — the default client-to-server port, a single unconditional define.
 
 `TCP_GAMEPORT = 8180` (smwsock.h:12) — used for peer-to-peer connections (`ConnectOtherPlayer`).
 
@@ -561,7 +550,7 @@ None. The client has no handler for `smTRANSCODE_FUNCTION_MEM` / `smTRANSCODE_FU
 
 `CheckServerInfo()` verifies:
 - `(-Client_Version*2) == CLIENT_VERSION_CHECK` — integrity: ensures `Client_Version` constant has not been patched at runtime. `CLIENT_VERSION_CHECK = -CLIENT_VERSION_NUM*2` (netplay.cpp:172).
-- `Client_Version >= lpTransCommand->WParam` — minimum version required by server is in `WParam` of the VERSION packet. `Client_Version` is set at compile time (`CLIENT_VERSION_NUM`, e.g., 3000 for Korean). `Server_LimitVersion (167)` at netplay.cpp:175 is defined but **never used** in CheckServerInfo.
+- `Client_Version >= lpTransCommand->WParam` — minimum version required by server is in `WParam` of the VERSION packet. `Client_Version` is set at compile time (`CLIENT_VERSION_NUM`: 3122, or 15122 with `_WINMODE_DEBUG`, which the current build defines). `Server_LimitVersion (167)` at netplay.cpp:175 is defined but **never used** in CheckServerInfo.
 
 ### 6. New-Character Validation (netplay.cpp:967)
 
@@ -605,17 +594,16 @@ Key fields (smPacket.h:1094-1213):
 
 ## smReg (src/platform/settings/smReg.cpp, src/platform/settings/smreg.h)
 
-Provides three exported functions (smreg.h:2-4):
+Provides four functions (smreg.h):
 
 ```cpp
-char *GetRegString( HKEY hkeyRoot, char *RegPath, char *RegName );
-int   SetRegString( HKEY hkeyRoot, char *RegPath, char *RegName, char *data );
-int   DeleteRegValue( HKEY hkeyRoot, char *RegPath, char *RegName );
+char *GetRegString( HKEY root, const char *path, const char *name );
+int   SetRegString( HKEY root, const char *path, const char *name, const char *data );
+int   SetRegStrings( const std::vector<std::pair<std::string, std::string>> &values ); // one file rewrite
+int   DeleteRegValue( HKEY root, const char *path, const char *name );
 ```
 
-When `FILE_REG_NAME = "ptReg.rgx"` is defined (all builds except Vietnam and Argentina), these first check/write a local text file `ptReg.rgx` in key-value pairs (`"key" "value"\r\n` format, smReg.cpp:121). On cache miss, fall back to the Windows Registry (`RegOpenKey`/`RegQueryValueEx`). On registry success, the value is written back to the file for future fast lookups.
-
-Vietnam (`_LANGUAGE_VEITNAM`) and Argentina (`_LANGUAGE_ARGENTINA`) builds disable `FILE_REG_NAME` (smReg.cpp:9-15) and use only the Windows Registry.
+All values live in the text file `ptReg.rgx` (working directory), one `"name" "value"\r\n` pair per line with `\` and `"` escaped. The Windows Registry is never read or written: the `root` and `path` arguments are ignored. The file is loaded once on first use (later duplicates of a name replace earlier ones; names compare case-insensitively), access is serialized by a mutex, and every set or delete rewrites the whole file atomically. Names and values must be shorter than 128 bytes; `GetRegString` returns a pointer to one shared static buffer, overwritten by the next call.
 
 `GetRegDword()`/`SetRegDword()` do **not** exist. Callers that need DWORD values convert via `atoi(GetRegString(...))`.
 

@@ -1557,11 +1557,7 @@ int InitPat3D()
 
 
 //인터페이스 설정값(태국수정)
-#ifdef	_LANGUAGE_THAI		//0x57
-	cInterFace.sInterFlags.CameraAutoFlag = 0;			//카메라 고정 ( 기본 )
-#else	
 	cInterFace.sInterFlags.CameraAutoFlag = 2;			//카메라 고정 ( 기본 )
-#endif	
 
 	cInterFace.sInterFlags.MapOnFlag = TRUE;			//미니맵 표시
 	cInterFace.sInterFlags.RunFlag = TRUE;				//달리기 모드
@@ -1946,10 +1942,6 @@ int	DamageExp( smCHAR *lpChar , int AttackDamage )
 {
 	int AttackResult;
 
-//#ifdef _LANGUAGE_CHINESE
-//	lpCurPlayer->AttackExp = 0;
-//	return TRUE;
-//#endif
 
 	//때리기만 해도 경험치 올라감
 	if ( AttackDamage && lpChar->smCharInfo.State==smCHAR_STATE_ENEMY && 
@@ -2034,11 +2026,7 @@ int PlayPat3D()
 
 	if ( PkMode>0 ) PkMode--;			//PK모드 시간 카운터
 
-#ifdef _LANGUAGE_BRAZIL
-	if ( VRKeyBuff[VK_CONTROL] ) PkMode = FALSE;
-#else
 	if ( VRKeyBuff[VK_CONTROL] ) PkMode = TRUE;
-#endif
 
 	else PkMode = FALSE;
 
@@ -2439,7 +2427,6 @@ int PlayPat3D()
 					{
 						switch( lpMsTraceItem->ItemCode ) 
 						{
-							#ifdef _LANGUAGE_ENGLISH
 							case (sinCH1|sin01):
 								if ( lpCurPlayer->smCharInfo.JOB_CODE==JOBCODE_ATALANTA || 
 									lpCurPlayer->smCharInfo.JOB_CODE==JOBCODE_ARCHER	||
@@ -2461,19 +2448,6 @@ int PlayPat3D()
 									}
 								break;
 							//DRZ_NEWCLASS (add defintion for new classes)
-#else
-							case (sinCH1|sin01):
-							case (sinCH1|sin02):
-								//초코렛
-								if ( lpCurPlayer->smCharInfo.JOB_CODE!=JOBCODE_ATALANTA && 
-									lpCurPlayer->smCharInfo.JOB_CODE!=JOBCODE_ARCHER &&
-									lpCurPlayer->smCharInfo.JOB_CODE!=JOBCODE_PRIESTESS ) {
-										
-										cMessageBox.ShowMessage(MESSAGE_NOT_PICKUP_FEMALE);
-										cnt = 1;										
-									}
-								break;
-#endif
 							case (sinCH1|sin03):
 							case (sinCH1|sin04):
 								//사탕
@@ -2695,27 +2669,6 @@ int PlayPat3D()
 			}
 		}
 
-#ifndef _LANGUAGE_CHINESE	//윈도우 모드
-#ifndef _LANGUAGE_VEITNAM	//윈도우 모드
-#ifndef _LANGUAGE_PHILIPIN	//윈도우 모드
-#ifndef _LANGUAGE_ENGLISH	//Windowed Mode
-#ifdef _WINMODE_DEBUG
-		if ( !smConfig.DebugMode && (PlayCounter&0x3FF)==0 ) {
-			if ( GetSystemMetrics( SM_CXSCREEN )!=WinSizeX ) {
-				DisconnectFlag = dwPlayTime;
-				quit = TRUE;
-			}
-		}
-#else
-		if ( GetSystemMetrics( SM_CXSCREEN )!=WinSizeX ) {
-			DisconnectFlag = dwPlayTime;
-			quit = TRUE;
-		}
-#endif
-#endif
-#endif
-#endif
-#endif
 
 		if ( WeatherMode==0 )
 			BackSel = Priston::Game::World::SkyPeriod(static_cast<float>(GetGameTimeOfDayMinutes()));

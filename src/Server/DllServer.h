@@ -57,9 +57,7 @@ int	bSql_Logout(char *lpszPID, char *lpszCID, char *lpszIP, char *lpszGPCode, ti
 int	bSql_EventLogon( rsPLAYINFO *lpPlayInfo );	//이벤트 과금
 int	bSql_EventLogOut( rsPLAYINFO *lpPlayInfo );	//이벤트 로그아웃
 
-//#ifdef _LANGUAGE_VEITNAM
 int	bSql_GetExpGameTime( rsPLAYINFO *lpPlayInfo , int GamePlayTime );		//ExpGameTime 기록및 보기 (베트남)
-//#endif
 
 int	bSql_GetGPCode(char *GPCode, char *PG);
 int	bSql_PCUse( rsPLAYINFO *lpPlayInfo );

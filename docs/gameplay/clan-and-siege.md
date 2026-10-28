@@ -74,7 +74,7 @@ The `CLANDATA::myPosition` field (`src/game/social/clan/tjclan.h:453`) reflects 
 | `101` (`CLANCHIP`) | Clan leader (ClanZang / "Chip") |
 | `102` (`CLANNO_REGESTER`) | Not registered in any clan |
 | `103` | Pending join (requested but not confirmed) |
-| `104` (`CLAN_SUBCHIP`) | Sub-leader (only when `__CLANSUBCHIP__` is defined, i.e., non-Brazil builds) |
+| `104` (`CLAN_SUBCHIP`) | Sub-leader (`__CLANSUBCHIP__` is defined unconditionally in `tjclanDEF.h`) |
 
 The `Permi` column in `clandb.dbo.UL` encodes the same: `Permi=2` = sub-leader, `Permi=0` = regular member (`src/bin/WebServer/htdocs/clanfiles/ServerMain/clanInsertClanWon.php:41`).
 
@@ -349,11 +349,7 @@ Scoreboard is broadcast via `rsBlessCastle.ClanTop10` (code `smTRANSCODE_BLESSCA
 
 **Tax**: `rsBlessCastle.Tax` (current) and `rsBlessCastle.NextTax` (pending). The owner sets `NextTax` via an in-game UI that sends `smTRANS_BLESSCASTLE` with `WParam=1` to the data server. The data server verifies ownership and updates both `rsBlessCastle.BlessCastleSetup.TaxRate` and `NextTax` (`src/server/OnSever.cpp:34432-34446`).
 
-**Tax rollover** occurs at a locale-specific hour (`rsBLESSCASTLE_TAX_TIME`):
-- English (Philippines): 23:00
-- English (default): 04:00
-- Korean/Chinese/etc: 02:00
-- Vietnamese: 23:00
+**Tax rollover** occurs when the server's local hour (`GetLocalTime`) first becomes `rsBLESSCASTLE_TAX_TIME` = 4 (04:00), a constant in `src/Server/OnSever.cpp`.
 
 At rollover (`src/server/OnSever.cpp:6046`):
 ```cpp
@@ -571,7 +567,7 @@ All clan data is stored in `clandb` (SQL Server), separate from the main game da
 
 3. **Siege state persistence**: `BlessCastle.dat` is a raw binary dump of the full `rsBLESS_CASTLE` struct (`sizeof(rsBLESS_CASTLE)` bytes). The struct contains pointers (`lpAttackDamageList`, `lpChar_ValhallaTower`) — these are stale after a server restart. `rsLoadCastleInfo` keeps the running process's two pointers across the read, and `rsInit_Castle` zeroes them at start. The file is also reloaded when the login server starts with the first connection (`if (!rsBlessCastle.CastleMode) rsLoadCastleInfo()`); before the pointers were kept, a file saved during a siege brought back the old process's damage-list address, and ending that siege (`rsEnd_CombatCastle`) deleted it and crashed the server shortly after the first login. `bless-castle-state-server` checks the reload. Only static fields (owner, tax, setup) are meaningfully restored.
 
-4. **Tax rollover timing depends on locale compile flag**: The `rsBLESSCASTLE_TAX_TIME` constant is selected by preprocessor conditionals (`_LANGUAGE_ENGLISH`, `_LANGUAGE_PHILIPIN`, `_LANGUAGE_VEITNAM`). A bug where the wrong locale flag is set will cause the tax to roll over at an unexpected hour.
+4. **Tax rollover follows the server's local clock**: `rsBLESSCASTLE_TAX_TIME` (4) is compared with `GetLocalTime().wHour`, so the rollover hour depends on the host's time zone, not on UTC.
 
 5. **Crystal Tower fire damage list**: `lpAttackDamageList` is heap-allocated at siege start and assigned to crystal towers for tracking per-attacker damage. When the Valhalla Tower has no crystal towers guarding it, the list is transferred to the Valhalla Tower itself (`src/server/OnSever.cpp:33958-33968`). If this pointer transfer fails (e.g., already null), the damage list is re-allocated fresh.
 

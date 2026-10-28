@@ -373,9 +373,9 @@ Absorption is an integer percentage `[0, 100]`. At 0% absorption all damage pass
 
 Note: `Berserker` passive applies `Berserker_SubAbsorb[param]` to PvP targets in `rsSendAttackUser()` (flat subtraction from power, checked after forwarding), and similarly in the PvP passive skill block at `src/server/Svr_Damge.cpp:1016–1025`.
 
-### 8. Monster Level / HP Guard (non-Korean builds only)
+### 8. Monster Level Gap Guard
 
-In non-Korean builds (`#ifndef _LANGUAGE_KOREAN`) at `src/server/Svr_Damge.cpp:226–241`, if a target monster is more than 20 levels above the attacker, damage is capped at a random value from `[level/2, level]` (where level = attacker level), and attack state crit flags are stripped:
+In `rsRecvAttackData_Old` (`src/Server/Svr_Damge.cpp`), when the target is alive (`smCharInfo.State != 0`) and more than 20 levels above the attacker, the gap is increased by `rand() % (gap - 20)`. If the result exceeds 25, a cap is set to 20 for attackers below level 10 and to twice the attacker's level otherwise; a `Power` above the cap is replaced with a random value in `[cap/2, cap]`, and the low 16 bits of `AttackState` are cleared when they exceed 1 (no critical/special state):
 ```c
 cnt = lpChar->smCharInfo.Level - lpPlayInfo->smCharInfo.Level;
 if (cnt > 20) {

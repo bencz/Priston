@@ -25,45 +25,15 @@
 static CAutoCamera		s_AutoCamera;
 //######################################################################################
 
-#ifdef _LANGUAGE_KOREAN
-char *szJoinWebUrl="http://www.pristontale.co.kr";
-#endif
 
-#ifdef _LANGUAGE_CHINESE
-char *szJoinWebUrl="http://www.pristontale.cn";
-#endif
 
-#ifdef _LANGUAGE_JAPANESE
-char *szJoinWebUrl="http://www.pristontale.jp";
-#endif
 
-#ifdef	_LANGUAGE_TAIWAN
-char *szJoinWebUrl="http://www.pristontale.com.tw";
-#endif
 
-#ifdef _LANGUAGE_BRAZIL	
+
+
 char *szJoinWebUrl="http://www.pristontale.com";
-#endif
 
-#ifdef _LANGUAGE_ARGENTINA
-char *szJoinWebUrl="http://www.axeso5.com";
-#endif
 
-#ifdef	_LANGUAGE_ENGLISH
-#ifdef	_LANGUAGE_PHILIPIN
-char *szJoinWebUrl="http://www.netplay.ph";
-#else
-char *szJoinWebUrl="http://www.pristontale.com";
-#endif
-#endif
-
-#ifdef _LANGUAGE_VEITNAM
-char *szJoinWebUrl="http://www.ptv.com.vn";
-#endif
-
-#ifdef	_LANGUAGE_THAI
-char *szJoinWebUrl="http://www.pristontale.in.th";
-#endif
 
 extern POINT3D WaveCameraPosi;									
 extern int	   WaveCameraFactor;
@@ -565,11 +535,7 @@ int HoOpening::Load()
 	ButtonQuitImage[0] = CreateTextureMaterial( "StartImage\\Opening\\S_Exit_.tga"  , 0, 0, 0,0, SMMAT_BLEND_ALPHA );//Test 
 	ButtonQuitImage[1] = CreateTextureMaterial( "StartImage\\Opening\\S_Exit.tga"  , 0, 0, 0,0, SMMAT_BLEND_ALPHA );//Test 
 	
-	#ifdef _LANGUAGE_JAPANESE
-	PristonLogoImage = CreateTextureMaterial( "StartImage\\Opening\\BlackBox.tga"  , 0, 0, 0,0, SMMAT_BLEND_ALPHA );//T
-	#else
 	PristonLogoImage = CreateTextureMaterial( "StartImage\\Opening\\priston_txt.tga"  , 0, 0, 0,0, SMMAT_BLEND_ALPHA );//T
-	#endif
 
 	BlackBoxImage = CreateTextureMaterial( "StartImage\\Login\\BlackBox.tga" ,0 , TRUE ,FALSE , FALSE , SMMAT_BLEND_ALPHA );
 	WhiteBoxImage = CreateTextureMaterial( "StartImage\\Login\\WhiteBox.tga" ,0 , TRUE ,FALSE , FALSE , SMMAT_BLEND_ALPHA );
@@ -1001,9 +967,9 @@ int HoOpening::Draw()
 	else if(ConnectError == ERROR_HOMEAGREE)			//12세 이하 입장 불가
 		DrawMessage(285+m_AddWidth, 300+m_AddHeight, HoTextLoginMessage[17], 30);	
 	else if(ConnectError == ERROR_UNTIL_LOGINDENIED)								//일정기간 로그인정지
-		DrawMessage(295+m_AddWidth, 300+m_AddHeight, HoTextLoginMessage[18], 30);	//_LANGUAGE_JAPANESE (-23)
+		DrawMessage(295+m_AddWidth, 300+m_AddHeight, HoTextLoginMessage[18], 30);
 	else if(ConnectError == ERROR_LOGIN_DENIED)			//로긴정지					//로그인정지
-		DrawMessage(295+m_AddWidth, 300+m_AddHeight, HoTextLoginMessage[19], 30);	//_LANGUAGE_JAPANESE (-24)
+		DrawMessage(295+m_AddWidth, 300+m_AddHeight, HoTextLoginMessage[19], 30);
 
 
 	return TRUE;
@@ -1909,14 +1875,9 @@ int HoOpening::Main()
 	{
 		if(FadeCurrentState == FADE_OUT && FadeNextState == FADE_OUT)
 		{
-#ifdef  _LANGUAGE_KOREAN			
-			SetRegString( HKEY_LOCAL_MACHINE , "SOFTWARE\\Triglow Pictures\\PristonTale" , "Account","  ");
-#endif
 
-#ifndef _LANGUAGE_KOREAN			
 			//Login 계정을 레지스트리에 저장한다..
 			SetRegString( HKEY_LOCAL_MACHINE , "SOFTWARE\\Triglow Pictures\\PristonTale" , "Account", UserAccount);
-#endif
 
 			SetWindowText(hTextWnd, NULL);
 			SendMessage( hTextWnd , EM_SETLIMITTEXT , 80, 0 );

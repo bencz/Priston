@@ -457,21 +457,19 @@ EXP_loss = (ExpLevelTable[Level] - ExpLevelTable[Level-1]) / Penalty
 ```
 EXP is reduced by `EXP_loss`. A floor is enforced: EXP cannot drop below `ExpLevelTable[Level-1]` (i.e., you cannot de-level by dying — you stay at the current level's minimum). The amount actually removed (`ep - exp64`) is recorded with `SetTotalSubExp(std::int64_t)`, which adds it to the client's 64-bit `TotalSubExp` session total (saved through `SetSaveTotalExp()`, see [systems/record-replay.md](../systems/record-replay.md)); `ContGameExp()` does the same.
 
-`GetDeathPenalty()` (`src/game/world/playsub.cpp:1604`) returns different divisors depending on conditions:
+`GetDeathPenalty()` (`src/game/actors/progression/Experience.cpp`) returns a divisor; the conditions are tested in this order and the first match wins:
 
 | Condition | Penalty divisor | Effective EXP loss |
 |-----------|----------------|-------------------|
-| Resurrection Potion (`sinBI1|sin04`) in inventory | 0 (no loss, potion consumed) | 0% |
 | Castle battle zone (`FIELD_STATE_CASTLE` + `rsCASTLE_FIELD`) | 0 (no loss) | 0% |
+| Resurrection Potion (`sinBI1|sin04`) in inventory | 0 (no loss, potion consumed) | 0% |
 | VIP PC-bang user (`BIMASK_VIP_USER`) | 100 | 1.0% |
-| Ring item in slot 4 or 5 with aging ≥ 8 (`ITEM_KIND_AGING`) | 100 | 1.0% |
-| Ring aging ≥ 6 | 50 | 2.0% |
-| Level ≥ 85 + QUESTBIT_LEVEL_85 quest done + `_DEATH_PANALTY` flag | 200 | 0.5% |
-| Level ≥ 85 + QUESTBIT_LEVEL_85 quest done (no flag) | 50 | 2.0% |
-| `_DEATH_PANALTY` event active (no above conditions) | 110 | ~0.9% |
+| Aging ring (`sinOR2|sin01`, `ITEM_KIND_AGING`) in ring slot 4 or 5 with aging ≥ 8 | 100 | 1.0% |
+| Such a ring with aging ≥ 6 | 50 | 2.0% |
+| Level ≥ 85 + QUESTBIT_LEVEL_85 quest done | 50 | 2.0% |
 | Default (no special conditions) | **33** | **~3.03%** |
 
-Note: `_LANGUAGE_THAI_RING` region uses tiered ring aging values (1–8) mapping to penalty 100–1000 (0.1%–1.0%).
+The ring check uses the higher aging count of the two ring slots.
 
 ### Gold Loss on Death
 

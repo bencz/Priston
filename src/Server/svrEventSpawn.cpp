@@ -57,7 +57,7 @@
 rsEVENT_SPAWN	rsEventSpawn[STAGE_AREA_MAX];
 int	rsEventSpawnInit = 0;
 
-#include "Set_EventSpawn.h"
+#include "Language/English/E_Set_EventSpawn.h"
 
 extern int chrMonsterCnt;
 extern smCHAR_INFO			*chrMonsterList;		//[CHR_MONSTER_MAX];

@@ -66,7 +66,7 @@ Monster-exclusive data, loaded alongside `smCHAR_INFO`. Both are global arrays o
 
 | Field | Type | Meaning |
 |---|---|---|
-| `szName[32]` | `char[]` | Alternate localized name (overrides `smCHAR_INFO.szName` when locale matches, e.g., `*C_NAME`, `*E_NAME`) |
+| `szName[32]` | `char[]` | English name from `*E_NAME` or `*NAME` (overrides `smCHAR_INFO.szName`) |
 | `SkillDamage[2]` | `short[2]` | Min/max skill-attack damage |
 | `SkillRange` | `int` | AoE radius for skill attacks |
 | `SkillRating` | `int` | Probability (0–100) that a skill is used instead of a normal attack |
@@ -168,9 +168,9 @@ The parser calls `fgets` per line, extracts the first word as the key (`decode`)
 | Korean key | Transliteration | Meaning | C++ variable | Exact parser line |
 |---|---|---|---|---|
 | `*이름` | i-reum | Display name (Korean) | `lpCharInfo->szName` | `fileread.cpp:4330` |
-| `*E_NAME` | (English) | English name (compiled with `_LANGUAGE_ENGLISH`). Other locale variants: `*C_NAME` (Chinese), `*J_NAME` (Japanese), `*T_NAME` (Taiwan), `*B_NAME` (Brazil), `*A_NAME` (Argentina) | `lpMonInfo->szName` or `lpCharInfo->szName` | `fileread.cpp:~4390` |
+| `*E_NAME` / `*NAME` | (English) | English name. `*E_NAME` outranks `*NAME` regardless of order; an empty value never replaces a name. Other locale keys (`*C_NAME`, `*J_NAME`, ...) are not recognised and are ignored | `lpMonInfo->szName` when monster info is being read, otherwise `lpCharInfo->szName` | `smCharDecode` in `fileread.cpp` |
 | `*모양파일` | mo-yang-pa-il | Path to model `.INI` file | `lpCharInfo->szModelName` | `fileread.cpp:4440` |
-| `*대화` | dae-hwa | NPC dialogue text. Locale variants: `*E_CHAT`, `*C_CHAT`, etc. | `lpDialogMessage`; stored in NPC message pool via `SetNPCMsg()` | `fileread.cpp:4453` |
+| `*대화` | dae-hwa | NPC dialogue text. `*E_CHAT` is the English line: the first `*E_CHAT` removes the `*대화` lines stored before it and later `*대화` lines are skipped. Other locale keys (`*C_CHAT`, ...) are ignored | `lpDialogMessage`; stored in NPC message pool via `SetNPCMsg()` | `smCharDecode` in `fileread.cpp` |
 | `*속성` | sok-seong | Faction: `적` (enemy) → `State=TRUE(1)`, anything else → `0` (NPC) | `lpCharInfo->State` | `fileread.cpp:4589` |
 | `*크기` | keu-gi | Shadow/collision size: `소형`/`중형`/`중대형`/`대형`/`없음` → indexed 0–4; -1 if not matched | `lpCharInfo->SizeLevel` | `fileread.cpp:4601` |
 | `*소리` / `*효과음` | so-ri / hyo-gwa-eum | Sound character code (looked up from `dwCharSoundCode[]` table) | `lpCharInfo->dwCharSoundCode` | `fileread.cpp:4618` |
@@ -337,7 +337,6 @@ smCHAR *STG_AREA::OpenMonster(STG_CHAR_INFO *lpStgCharInfo, int gGroup=1)
   8. Randomizes PotionCount based on PotionPercent
      Exception: DEATHKNIGHT/KELVEZU/MOKOVA use PotionCount as VirtualLife display
   9. Applies event damage/defence reduction if active server event flags are set:
-     - Japanese event: 75% of normal damage
      - rsDamgeOffEvent1: 75%; rsDamgeOffEvent2: 50%; rsDefenseOffEvent: DEFENSE_RATE%
   10. Sets DontMoveFlag=1 for VAMPRICMACHINE monster
   11. ReopenCount = REOPEN_COUNT_NUM=256 (or REOPEN_COUNT_NUM*32=8192 for fixed-point spawns)

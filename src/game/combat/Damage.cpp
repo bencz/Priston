@@ -259,13 +259,6 @@ int dm_SendTransDamage( smCHAR *lpChar , int PowParam1, int PowParam2, int Attac
 				lpCurPlayer->smCharInfo.Attack_Rating = temp;
 
 				rnd = rand()%100;
-#ifdef	_LANGUAGE_KOREAN
-				if ( smConfig.DebugMode && VRKeyBuff[VK_SHIFT] ) {
-					char szBuff[256];
-					wsprintf( szBuff , "Probability: %d/%d" , rnd , accuracy );
-					AddChatBuff( szBuff , 0 );
-				}
-#endif
 				if ( rnd>accuracy ) {
 					return FALSE;		//방어율 실패
 				} 

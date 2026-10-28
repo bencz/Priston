@@ -457,7 +457,7 @@ struct smTRANS_CHAR_COMMAND {
     int    code;     // +4  smTRANSCODE_GETRECORDDATA
     int    LParam;   // +8  = 0 normally; non-zero = admin copy-mode
     int    WParam;   // +12 = dwExeCheckSum (client EXE CRC, anti-cheat)
-    int    SParam;   // +16 = Client_Version (e.g. 3000 for Korean)
+    int    SParam;   // +16 = Client_Version (CLIENT_VERSION_NUM)
     char   szName[32]; // +20 character name to load
 };  // 52 bytes total
 ```
@@ -981,19 +981,9 @@ Server-side per-connection state struct (lives in `rsPlayInfo[]` array, OnSever.
 
 ## 28. Version Checking
 
-**Client version constants** (netplay.cpp:89–170):
-
-| Build flavor | `CLIENT_VERSION_NUM` |
-|---|---|
-| Korean | 3000 |
-| Chinese | 1031 (debug: 15031) |
-| Japanese | 4100 (debug: 15100) |
-| Taiwan | 3003 |
-| English | 3122 (debug: 15122) |
-| Vietnam | 10565 (debug: 15565) |
-| Thai | 3223 (debug: 15223) |
-| Brazil | 4135 (debug: 15135) |
-| Argentina | 4005 (debug: 15005) |
+**Client version constant** (`src/network/dispatch/netplay.cpp`): `CLIENT_VERSION_NUM` is **3122**,
+or **15122** when `_WINMODE_DEBUG` is defined. `_WINMODE_DEBUG` is defined unconditionally in
+`NetType.h` and `language.h`, so the current client reports 15122.
 
 `Client_Version` (netplay.cpp:174) = `CLIENT_VERSION_NUM`.  
 `CLIENT_VERSION_CHECK` = `-CLIENT_VERSION_NUM * 2`.

@@ -416,65 +416,6 @@ HoParty::HoParty()
 	MessageBoxOpenFlag = FALSE;
 	PartyPosState = PARTY_NONE;
 
-/*
-#ifdef _LANGUAGE_JAPANESE
-
-#include "../Japanese/j_font.h"
-
-	hoFont11 = 	CreateFont( 8,
-                        0,
-                        0,
-                        0,
-						FW_NORMAL,
-                        FALSE,
-                        FALSE,
-                        FALSE,
-						SHIFTJIS_CHARSET,
-                        OUT_DEFAULT_PRECIS,
-                        CLIP_DEFAULT_PRECIS,
-                        DEFAULT_QUALITY,
-                        FIXED_PITCH | FF_MODERN,
-						j_font );
-#endif
-
-	
-#ifdef _LANGUAGE_CHINESE
-
-	hoFont11 = 	CreateFont( 8,
-                        0,
-                        0,
-                        0,
-			FW_NORMAL,
-                        FALSE,
-                        FALSE,
-                        FALSE,
-						GB2312_CHARSET,
-                        OUT_DEFAULT_PRECIS,
-                        CLIP_DEFAULT_PRECIS,
-                        DEFAULT_QUALITY,
-                        VARIABLE_PITCH,
-						"SimSun" );
-
-#endif
-
-#ifdef _LANGUAGE_KOREAN
-	hoFont11 = 	CreateFont( 4,
-                        0,
-                        0,
-                        0,
-						FW_NORMAL,
-                        FALSE,
-                        FALSE,
-                        FALSE,
-                        HANGEUL_CHARSET,
-                        OUT_DEFAULT_PRECIS,
-                        CLIP_DEFAULT_PRECIS,
-                        DEFAULT_QUALITY,
-                        VARIABLE_PITCH,
-                        "굴림체" );
-
-#endif
-*/
 
 }
 
@@ -1452,63 +1393,6 @@ HoParty_KTJ::HoParty_KTJ()
 	ZeroMemory(binfo_Bmp, sizeof(binfo_Bmp) );
 	ZeroMemory(butt_Bmp, sizeof(butt_Bmp) );
 
-	/*
-	//ktj : 삭제
-#ifdef _LANGUAGE_JAPANESE
-	hoFont11 = 	CreateFont( 8,
-                        0,
-                        0,
-                        0,
-						FW_NORMAL,
-                        FALSE,
-                        FALSE,
-                        FALSE,
-						SHIFTJIS_CHARSET,
-                        OUT_DEFAULT_PRECIS,
-                        CLIP_DEFAULT_PRECIS,
-                        DEFAULT_QUALITY,
-                        VARIABLE_PITCH,
-						"MS GOTHIC" );
-#endif
-
-	
-#ifdef _LANGUAGE_CHINESE
-
-	hoFont11 = 	CreateFont( 8,
-                        0,
-                        0,
-                        0,
-			FW_NORMAL,
-                        FALSE,
-                        FALSE,
-                        FALSE,
-						GB2312_CHARSET,
-                        OUT_DEFAULT_PRECIS,
-                        CLIP_DEFAULT_PRECIS,
-                        DEFAULT_QUALITY,
-                        VARIABLE_PITCH,
-						"SimSun" );
-
-#endif
-
-#ifdef _LANGUAGE_KOREAN
-	hoFont11 = 	CreateFont( 4,
-                        0,
-                        0,
-                        0,
-						FW_NORMAL,
-                        FALSE,
-                        FALSE,
-                        FALSE,
-                        HANGEUL_CHARSET,
-                        OUT_DEFAULT_PRECIS,
-                        CLIP_DEFAULT_PRECIS,
-                        DEFAULT_QUALITY,
-                        VARIABLE_PITCH,
-                        "굴림체" );
-
-#endif
-	*/
 }
 
 
@@ -3030,18 +2914,10 @@ int HoParty_KTJ::Draw()
 
 
 		if(questSelN == 5) {	//진행중인경우
-#ifdef _LANGUAGE_ARGENTINA
-			dsTextLineOut(hdc, qNamePosx-30, qNamePosy, qNameb[i], lstrlen(qNameb[i])); // 퀘스트명(폰트) 수정
-#else
 			dsTextLineOut(hdc, qNamePosx, qNamePosy, qNameb[i], lstrlen(qNameb[i]));
-#endif
 		}
 		else {					//case 6:		//완수
-#ifdef _LANGUAGE_ARGENTINA
-			dsTextLineOut(hdc, qNamePosx-30, qNamePosy, qNameb_E[i], lstrlen(qNameb_E[i])); // 퀘스트명(폰트) 수정
-#else
 			dsTextLineOut(hdc, qNamePosx, qNamePosy, qNameb_E[i], lstrlen(qNameb_E[i]));
-#endif
 		}
 
 		qNamePosy += 30;
@@ -3066,19 +2942,11 @@ int HoParty_KTJ::Draw()
 
 		if(qN_flag[i]) {//마우스가 위에 있는지의 여부를 0으로 한다.
 			//퀘스트 end표시용 폰트
-#ifdef _LANGUAGE_ARGENTINA
-			DrawSprite(qNamePosx-40, qNamePosy, butt_Bmp[ 40 ],  0, 0, 14, 15,1); // 퀘스트그림 수정
-#else
 			DrawSprite(qNamePosx-15, qNamePosy, butt_Bmp[ 40 ],  0, 0, 14, 15,1);
-#endif
 		}
 		else {
 			//퀘스트 ing표시용 폰트]
-#ifdef _LANGUAGE_ARGENTINA
-			DrawSprite(qNamePosx-40, qNamePosy, butt_Bmp[ 41 ],  0, 0, 14, 15,1); // 퀘스트그림 수정
-#else
 			DrawSprite(qNamePosx-15, qNamePosy, butt_Bmp[ 41 ],  0, 0, 14, 15,1);
-#endif
 		}
 		qNamePosy += 30;
 	}									//퀘스트이름앞의 폰트표시 ==end
@@ -3096,11 +2964,7 @@ int HoParty_KTJ::Draw()
 	}
 
 	//퀘스트 설명글 그린다.//80
-#ifdef _LANGUAGE_ARGENTINA
-	Draw_questExplane(BackStartPos.x-120, BackStartPos.y+55);
-#else
 	Draw_questExplane(BackStartPos.x-105, BackStartPos.y+55);
-#endif
 
 	QuestnotCharMove = 1;
 	QuestnotCharMove2= 1;

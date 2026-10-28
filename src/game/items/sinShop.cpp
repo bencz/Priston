@@ -1915,12 +1915,6 @@ void cSHOP::DrawShopText()
 				if(Conut > 20)break;
 			}
 			memcpy(szBuff2 , &cMyShop.szDoc[Start],End - Start); 
-/*
-//해외 중국(개인상점이름관련)
-#ifdef _LANGUAGE_CHINESE
-			ConvertStringTHAI(szBuff2, lstrlen(szBuff2)+16);
-#endif
-*/
 			dsTextLineOut(hdc,BackStartPos.x+32,BackStartPos.y+60+(i*20),szBuff2,lstrlen(szBuff2));
 
 			if(cMyShop.szDoc[End] != NULL ){
@@ -2332,38 +2326,8 @@ int cMYSHOP::RecvMyShopItem( DWORD dwCharCode , sMYSHOP_ITEM_SERVER *lpShopItem 
 
 										}
 										if ( lpChar ) {
-#ifdef _LANGUAGE_THAI
-											wsprintf(szChatBuff,BuyMyShopItem7,lpChar->smCharInfo.szName,
-												cInvenTory.InvenItem[index-1].sItemInfo.ItemName,lpShopItem->sTime,lpShopItem->Price);
-#else
-#ifdef	_LANGUAGE_ENGLISH		
 											wsprintf(szChatBuff,BuyMyShopItem7,lpChar->smCharInfo.szName,
 												lpShopItem->sTime,cInvenTory.InvenItem[index-1].sItemInfo.ItemName,lpShopItem->Price);
-#else
-#ifdef	_LANGUAGE_CHINESE
-											wsprintf(szChatBuff,BuyMyShopItem7,lpChar->smCharInfo.szName,
-												lpShopItem->sTime,cInvenTory.InvenItem[index-1].sItemInfo.ItemName,lpShopItem->Price);
-#else
-#ifdef	_LANGUAGE_BRAZIL		
-											wsprintf(szChatBuff,BuyMyShopItem7,lpChar->smCharInfo.szName,
-												lpShopItem->sTime,cInvenTory.InvenItem[index-1].sItemInfo.ItemName,lpShopItem->Price);
-#else
-#ifdef	_LANGUAGE_VEITNAM
-											wsprintf(szChatBuff,BuyMyShopItem7,lpChar->smCharInfo.szName,
-												lpShopItem->sTime,cInvenTory.InvenItem[index-1].sItemInfo.ItemName,lpShopItem->Price);
-#else
-#ifdef	_LANGUAGE_ARGENTINA		
-											wsprintf(szChatBuff,BuyMyShopItem7,lpChar->smCharInfo.szName,
-												lpShopItem->sTime,cInvenTory.InvenItem[index-1].sItemInfo.ItemName,lpShopItem->Price);
-#else
-											wsprintf(szChatBuff,BuyMyShopItem7,lpChar->smCharInfo.szName,
-												cInvenTory.InvenItem[index-1].sItemInfo.ItemName,lpShopItem->Price,lpShopItem->sTime);
-#endif
-#endif
-#endif
-#endif
-#endif
-#endif
 											AddChatBuff( szChatBuff , 6 );
 
 										}
@@ -2384,38 +2348,8 @@ int cMYSHOP::RecvMyShopItem( DWORD dwCharCode , sMYSHOP_ITEM_SERVER *lpShopItem 
 								}
 								else{
 									if ( lpChar ) {
-#ifdef _LANGUAGE_THAI
-										wsprintf(szChatBuff,BuyMyShopItem7,lpChar->smCharInfo.szName,
-											cInvenTory.InvenItem[index-1].sItemInfo.ItemName,1,lpShopItem->Price);
-#else
-#ifdef	_LANGUAGE_ENGLISH		
 										wsprintf(szChatBuff,BuyMyShopItem7,lpChar->smCharInfo.szName,
 											1,cInvenTory.InvenItem[index-1].sItemInfo.ItemName,lpShopItem->Price);
-#else
-#ifdef	_LANGUAGE_CHINESE
-										wsprintf(szChatBuff,BuyMyShopItem7,lpChar->smCharInfo.szName,
-											1,cInvenTory.InvenItem[index-1].sItemInfo.ItemName,lpShopItem->Price);
-#else
-#ifdef	_LANGUAGE_BRAZIL
-										wsprintf(szChatBuff,BuyMyShopItem7,lpChar->smCharInfo.szName,
-											1,cInvenTory.InvenItem[index-1].sItemInfo.ItemName,lpShopItem->Price);
-#else
-#ifdef	_LANGUAGE_VEITNAM		
-										wsprintf(szChatBuff,BuyMyShopItem7,lpChar->smCharInfo.szName,
-											1,cInvenTory.InvenItem[index-1].sItemInfo.ItemName,lpShopItem->Price);
-#else
-#ifdef	_LANGUAGE_ARGENTINA
-										wsprintf(szChatBuff,BuyMyShopItem7,lpChar->smCharInfo.szName,
-											1,cInvenTory.InvenItem[index-1].sItemInfo.ItemName,lpShopItem->Price);
-#else
-										wsprintf(szChatBuff,BuyMyShopItem7,lpChar->smCharInfo.szName,
-											cInvenTory.InvenItem[index-1].sItemInfo.ItemName,lpShopItem->Price,1);
-#endif
-#endif
-#endif
-#endif
-#endif
-#endif
 										AddChatBuff( szChatBuff , 6 );
 
 									}
@@ -2463,39 +2397,8 @@ int cMYSHOP::RecvMyShopItem( DWORD dwCharCode , sMYSHOP_ITEM_SERVER *lpShopItem 
 				//물약
 				if(MASK_CODE == sinPM1 || MASK_CODE == sinPL1 || MASK_CODE == sinPS1 ){
 					if ( lpChar ) {
-#ifdef	_LANGUAGE_THAI	
-						wsprintf(szChatBuff,BuyMyShopItem8,sRecvMyShop.sMyShopItem[index-1].sItem.ItemName,
-							lpChar->smCharInfo.szName,lpShopItem->sTime,lpShopItem->Price);
-#else
-#ifdef	_LANGUAGE_ENGLISH		
 						wsprintf(szChatBuff,BuyMyShopItem8,lpChar->smCharInfo.szName,
 							lpShopItem->sTime,sRecvMyShop.sMyShopItem[index-1].sItem.ItemName,lpShopItem->Price);
-#else
-//중국
-#ifdef	_LANGUAGE_CHINESE
-						wsprintf(szChatBuff,BuyMyShopItem8,lpChar->smCharInfo.szName,
-							lpShopItem->sTime,sRecvMyShop.sMyShopItem[index-1].sItem.ItemName,lpShopItem->Price);
-#else
-#ifdef  _LANGUAGE_BRAZIL
-						wsprintf(szChatBuff,BuyMyShopItem8,lpChar->smCharInfo.szName,
-							lpShopItem->sTime,sRecvMyShop.sMyShopItem[index-1].sItem.ItemName,lpShopItem->Price);
-#else
-#ifdef	_LANGUAGE_VEITNAM
-						wsprintf(szChatBuff,BuyMyShopItem8,lpChar->smCharInfo.szName,
-							lpShopItem->sTime,sRecvMyShop.sMyShopItem[index-1].sItem.ItemName,lpShopItem->Price);
-#else
-#ifdef  _LANGUAGE_ARGENTINA
-						wsprintf(szChatBuff,BuyMyShopItem8,lpChar->smCharInfo.szName,
-							lpShopItem->sTime,sRecvMyShop.sMyShopItem[index-1].sItem.ItemName,lpShopItem->Price);
-#else
-						wsprintf(szChatBuff,BuyMyShopItem8,lpChar->smCharInfo.szName,
-							sRecvMyShop.sMyShopItem[index-1].sItem.ItemName,lpShopItem->Price,lpShopItem->sTime);
-#endif
-#endif
-#endif
-#endif
-#endif
-#endif
 						AddChatBuff( szChatBuff , 6 );
 
 					}
@@ -2512,39 +2415,8 @@ int cMYSHOP::RecvMyShopItem( DWORD dwCharCode , sMYSHOP_ITEM_SERVER *lpShopItem 
 				}
 				else{
 					if ( lpChar ) {
-#ifdef	_LANGUAGE_THAI	
-						wsprintf(szChatBuff,BuyMyShopItem8,sRecvMyShop.sMyShopItem[index-1].sItem.ItemName,
-							lpChar->smCharInfo.szName,1,lpShopItem->Price);
-#else
-#ifdef	_LANGUAGE_ENGLISH		
 						wsprintf(szChatBuff,BuyMyShopItem8,lpChar->smCharInfo.szName,
 							1,sRecvMyShop.sMyShopItem[index-1].sItem.ItemName,lpShopItem->Price);
-#else
-//중국
-#ifdef	_LANGUAGE_CHINESE
-						wsprintf(szChatBuff,BuyMyShopItem8,lpChar->smCharInfo.szName,
-							1,sRecvMyShop.sMyShopItem[index-1].sItem.ItemName,lpShopItem->Price);
-#else
-#ifdef _LANGUAGE_BRAZIL
-						wsprintf(szChatBuff,BuyMyShopItem8,lpChar->smCharInfo.szName,
-							1,sRecvMyShop.sMyShopItem[index-1].sItem.ItemName,lpShopItem->Price);
-#else
-#ifdef	_LANGUAGE_VEITNAM
-						wsprintf(szChatBuff,BuyMyShopItem8,lpChar->smCharInfo.szName,
-							1,sRecvMyShop.sMyShopItem[index-1].sItem.ItemName,lpShopItem->Price);
-#else
-#ifdef _LANGUAGE_ARGENTINA
-						wsprintf(szChatBuff,BuyMyShopItem8,lpChar->smCharInfo.szName,
-							1,sRecvMyShop.sMyShopItem[index-1].sItem.ItemName,lpShopItem->Price);
-#else
-						wsprintf(szChatBuff,BuyMyShopItem8,lpChar->smCharInfo.szName,
-							sRecvMyShop.sMyShopItem[index-1].sItem.ItemName,lpShopItem->Price,1);
-#endif
-#endif
-#endif
-#endif
-#endif
-#endif
 						AddChatBuff( szChatBuff , 6 );
 					}
 					sinMinusMoney(lpShopItem->Price);

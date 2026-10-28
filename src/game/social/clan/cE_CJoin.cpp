@@ -327,11 +327,7 @@ void CLANEntity_JOIN::Main()
 					
 					char TempBufferMsg[256];
 					//wsprintf(TempBufferMsg, ClanIs4DayCheckMsg.szMsg, cldata.TargetChar->smCharInfo.szName); 
-					#ifdef	_LANGUAGE_JAPANESE
-					wsprintf(TempBufferMsg, "クラン脱退\n4日経過の?ェック中Error");
-					#else
    					wsprintf(TempBufferMsg, "ﾅｬｷ｣ﾅｻﾅn4ﾀﾏｰ豌愑ｼﾅｩﾁﾟError");
-					#endif
 					cClanReport.InitMsg(TempBufferMsg);
 					cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 					

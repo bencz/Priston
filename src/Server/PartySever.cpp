@@ -33,7 +33,7 @@
 #include "game/world/field.h"
 #include "app/sinLinkHeader.h"
 #include "Language/language.h"
-#include "PartyMsg.h"
+#include "Language/English/e_PartyMsg.h"
 #include "onserver.h"
 
 extern DWORD	dwPlayServTime;

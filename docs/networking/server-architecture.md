@@ -20,18 +20,16 @@ The dedicated server is a Windows 32-bit process that accepts raw TCP connection
 | `src/server/Gamesql.h` / `gameSQL.cpp` | Direct ODBC classes `ACCOUNTDB` and `CLANDB` (only compiled under `_W_SERVER`, `USE_NEW_SQLFUNCTIONS`): login/logout SQL procedures, item log, SOD records, clan points, IP recording.  Enabled at startup via `#ifdef USE_NEW_SQLFUNCTIONS` path in `InitAll()`. |
 | `src/server/openlive.h` / `openlive.cpp` | OpenLive billing server packet handler (`RecvOpenLivePacket`): validates session tickets sent by the billing system and updates `rsPLAYINFO` billing fields. |
 | `src/server/PartySever.cpp` | Party management methods implemented on `rsPLAYINFO`: `CreateParty`, `JoinPartyPlayer`, `DeletePartyPlayer`, `ChangePartyPlayer`, `UpdatePartyPlayer`, `UpdatePartyPlayInfo`, `GetPartyMoney`, `GetPartyExp`, etc. |
-| `src/server/PartyMsg.h` | Language-switched include for party-related chat strings. |
+| `src/Language/English/e_PartyMsg.h` | Party chat strings `srPartyMsg1`..`srPartyMsg5`, included directly by `PartySever.cpp`. |
 | `src/network/transport/AreaServer.h` / `AreaServer.cpp` | Client-side Area Server control thread: tracks which GameServer IP should serve the client's two loaded stage fields and reconnects when the IP changes (used by the client, not the server binary). |
 | `src/server/svrEventGame.h` | Inline implementation of the seasonal/event chat-trigger system (`sveFiltChatMsg`, `rsEventGame_State_Init`). Compiled into `OnSever.cpp` via `#include`. |
 | `src/server/svrEventSpawn.h` / `svrEventSpawn.cpp` | Hardcore/wave event spawn system: `rsEVENT_SPAWN` class; `InitCoreMonster`, `OpenCoreMonster`, `OpenCoreMonsters`, `KillMonstersAll`, etc. |
-| `src/server/Set_EventSpawn.h` | Language-dispatched include of the per-language event-spawn configuration (e.g. `Language/Japanese/J_Set_EventSpawn.h`, `Language/English/E_Set_EventSpawn.h`). |
-| `src/Language/English/E_Set_EventSpawn.h` | English-locale event spawn config: field 42, `EVENTSPAWN_PLAYING_TIME=15` (minutes), `EVENTSPAWN_OPEN_TIME=60` (minutes), wave monsters with 45/30/20/5% weight, boss rounds. |
-| `src/Language/Japanese/J_Set_EventSpawn.h` | Japanese-locale event spawn config: identical structure to the English version. |
-| `src/server/serverlog.h` | Korean-language printf-style log message macros (`msg1000` through `msg11000`, `msgHack`, `msgHighItem`, etc.).  These are `#define` format strings for `fprintf` to log files. |
-| `src/server/E_serverlog.h` | English-language equivalents of all `serverlog.h` macros (same macro names, English text). Active when `_LANGUAGE_ENGLISH` is defined. |
+| `src/Language/English/E_Set_EventSpawn.h` | Event spawn config, included directly by `svrEventSpawn.cpp`: field 42, `EVENTSPAWN_PLAYING_TIME=15` (minutes), `EVENTSPAWN_OPEN_TIME=60` (minutes), wave monsters with 45/30/20/5% weight, boss rounds. Monster names and dialogue are Shift-JIS Japanese strings. |
+| `src/server/serverlog.h` | Korean-language printf-style log message macros (`msg1000` through `msg11000`, `msgHack`, `msgHighItem`, etc.).  These are `#define` format strings for `fprintf` to log files. Not included by any translation unit. |
+| `src/server/E_serverlog.h` | English-language equivalents of all `serverlog.h` macros (same macro names, English text). The log-message header `OnSever.cpp` includes. |
 | `src/server/HackTrap.h` | `rsHackTrap_FieldNPC[]` array: maps field index (0–50) to allowed NPC service bitmask (`sinNPC_SHOP`, `sinNPC_MIX`, etc.); used to detect players accessing NPC menus from the wrong field. |
 | `src/server/svr_Damage.h` / `Svr_Damge.cpp` | Server-side damage validation: `rsRecvAttackData`, `rsRecvRangeAttackData` (both decode with `dm_DecodePacket`), `rsRecordDamageError`, checksum helpers `dm_GetDamgeChkSum`/`dm_GetRangeDamgeChkSum`. |
-| `src/server/ServerMsg.h` | Language-dispatched include of server chat strings (broadcast messages, hack warnings, billing expiry notices). |
+| `src/Language/English/e_ServerMsg.h` | Server chat strings (broadcast messages, hack warnings, billing expiry notices), included directly by `OnSever.cpp` under `_W_SERVER`. `e_TimeLimit.h` (play-time-limit notices `MSG_TL_*`) is included next to it. |
 | `src/server/BlessCastle.h` | Hard-coded spawn coordinates for Bless Castle soldiers, crystal towers, and the Valhalla Tower NPC. |
 | `src/server/AutoDropItem.h` | Tables `rsPresentItem_LevelType_1/2[class][tier][2]` for level-up gift items per character class. |
 | `src/server/svrHaQuest.h` | Inline switch table for Ha (tutorial) quest item rewards, compiled into `OnSever.cpp`. |
@@ -53,7 +51,6 @@ The dedicated server is a Windows 32-bit process that accepts raw TCP connection
 | `AutoPlayServer` | Set from `rsServerConfig.AutoPlayer` in `InitAll()` (`OnSever.cpp:11136`).  `1` when the server process manages NPC/monster AI. |
 | `UserPlayServer` | Set to `TRUE` dynamically when the first `smTRANSCODE_TRANSPLAYDATA` packet arrives from a real player (`OnSever.cpp:21708`).  Activates the `srAutoTransPlay()` UserPlay path. |
 | `LoginServer` | Set to `TRUE` when the login/billing thread is first launched (`OnSever.cpp:27669`).  Controls whether `srBillingMain()` runs each tick. |
-| `_LANGUAGE_*` | Selects the language-variant header for all string tables and spawn configs. |
 
 ---
 
@@ -196,7 +193,7 @@ The following table lists the important members with source-confirmed field name
 | `dwClentOS` / `wClentOSVersion[2]` | `DWORD`/`WORD[2]` | Client-reported OS type and version major/minor (from `smTRANSCODE_CLIENTINFO` packet) (`smPacket.h:1312–1313`) |
 | `dwClentModulChkSum` / `ClentModuleCount` | `DWORD`/`int` | Client module (process list) checksum and count (`smPacket.h:1314–1315`) |
 | `dwHaQuestItemCount` | `DWORD` | Ha-quest (tutorial) item counter (`smPacket.h:1608`) |
-| `szUserExpTimeID[32]` / `szUserExpTimeName[32]` / `dwExpGameTime` | `char[]`/`DWORD` | Vietnam-specific time-limited EXP session: ID, name, play-time tick, check value (`smPacket.h:1612–1616`) |
+| `szUserExpTimeID[32]` / `szUserExpTimeName[32]` / `dwExpGameTime` | `char[]`/`DWORD` | Play-time-limited EXP session (`ExpGameTimeMode`): ID, name, play-time tick, check value (`smPacket.h:1612–1616`) |
 
 ### Key Methods on `rsPLAYINFO`
 
@@ -468,7 +465,7 @@ Methods:
 
 ### `rsEVENT_SPAWN` vs. `svrEventGame.h`
 
-- `svrEventSpawn` handles the recurring wave-spawn Hardcore events (defined per-language in `Set_EventSpawn.h`).
+- `svrEventSpawn` handles the recurring wave-spawn Hardcore events (configured in `Language/English/E_Set_EventSpawn.h`).
 - `svrEventGame.h` handles one-off seasonal events triggered by proximity and chat messages (e.g. "State Init" event where players say a specific phrase near an NPC to receive an item via the post-box system).  This is `#include`d directly into `OnSever.cpp`.
 
 ### Hardcore Event Struct (`onserver.h:345`)
@@ -493,19 +490,15 @@ struct sHCORE_MONSTER {
 
 Up to `hCORE_ROUND_MAX=9` rounds per event, with `rsHARDCORE_COUNT_END=8` rounds before the final wave.
 
-### Language-Specific Event Spawn Configuration
+### Event Spawn Configuration
 
-`src/server/Set_EventSpawn.h` dispatches to per-language files.  Only two are present in this repository:
+`src/Server/svrEventSpawn.cpp` includes `src/Language/English/E_Set_EventSpawn.h`:
 
-- `src/Language/English/E_Set_EventSpawn.h` — English/overseas config:
   - Field 42, coordinates `{ -3647, -46307 }`, range 350.
   - `EVENTSPAWN_PLAYING_TIME = 15` (minutes), `EVENTSPAWN_OPEN_TIME = 60` (minutes).
   - Wave monsters: 45% type1 / 30% type2 / 20% type3 / 5% type4, `PerCount=100`, `StartHour=10`, `MaxMonster=3`, `DelayTime=10`.
   - Boss rounds: 4 rounds defined with distinct boss monster sets.
-
-- `src/Language/Japanese/J_Set_EventSpawn.h` — identical structure with Japanese locale monster names.
-
-Korean, Chinese, and Taiwan configs (`K_Set_EventSpawn.h`, `C_Set_EventSpawn.h`, `T_Set_EventSpawn.h`) are referenced in `Set_EventSpawn.h` but absent from the repository — confirmed not present anywhere under `src/Language/Korean/`, `src/Language/Chinese/`, `src/Language/taiwan/`, or any other path. They were either never committed or removed before this source tree was exported.
+  - The monster names (`szName`) and the order dialogue are Shift-JIS Japanese byte strings.
 
 ### BabelPlayField Dungeon Event Triggering Logic
 
@@ -661,7 +654,7 @@ sqlClanDb.Initialize(rsServerConfig.szServerName, "ClanDB");
 - `PollRecord()` — public poll recording.
 - `IPRecord()` / `IPRecordTime()` — PC-bang IP tracking.
 - `URSLoginIP()` / `URSLogoutIP()` — User Registration System (URS) for overseas publishers.
-- `GetExpGameTime()` — time-limited EXP system (Vietnam-specific).
+- `GetExpGameTime()` — play-time-limited EXP system (`ExpGameTimeMode`).
 
 `CLANDB` (inherits `SQLDATA_BASE`) provides:
 - `GetTicket()`, `ClanUserTicket()` / `ClanUserTicKets()`, `ClanPointInsert()`, `ClanUserMarkNum()`, `GetClanSubIDX()`.

@@ -12,7 +12,7 @@
 	#include "app/sinLinkHeader.h"
 	#include "app/HoLinkHeader.h"
 	#include "Language/language.h"
-	#include "Language/jts.h"
+	#include "core/text/NameCharacters.h"
 	#include "presentation/ui/text/HoTextFile.h"
 #endif
 
@@ -1407,9 +1407,6 @@ void CLANEntity_make::menuInit(int num)
 				oldLIMITchattingWnd = SendMessage( hFocusWnd , EM_GETLIMITTEXT, 0, 0 );	//원래길이 읽어뒀다사용함.(78자임)
 				SendMessage( hFocusWnd , EM_SETLIMITTEXT, 12, 0 );
 				usehFocus = 1;
-#ifdef	_LANGUAGE_JAPANESE		//C7
-				SetIME_Mode( 1 );
-#endif	
 			}
 			#endif
 
@@ -2589,47 +2586,6 @@ void KeyFilter(char *szBuffer)
 		//KeyFilter
 		for(int index = 0; index < (int)lstrlen(szBuffer); index++)
 		{
-#ifdef _LANGUAGE_JAPANESE
-			if(index>0)
-			{
-				if((((szBuffer[index-1]&0xff) >= 0x81) && ((szBuffer[index-1]&0xff) <= 0x9F))
-					||  (((szBuffer[index-1]&0xff) >= 0xE0) && ((szBuffer[index-1]&0xff) <= 0xEF)))
-				{
-						index = index;
-				}
-				else if( (szBuffer[index] >= 0x1f && szBuffer[index] <= 0x2f) ||
-					(szBuffer[index] >= 0x3a && szBuffer[index] <= 0x40) ||
-					(szBuffer[index] == 0x5c ) ||
-					(szBuffer[index] == 0x5e ) ||
-					(szBuffer[index] == 0x5f ) ||
-					(szBuffer[index] == 0x60 ) ||
-					(szBuffer[index] >= 0x7b && szBuffer[index] <= 0x7f) ) 					
-				{
-					szBuffer[index] = 0;
-					SetWindowText(hFocusWnd, 0);
-					SetWindowText(hFocusWnd, szBuffer);
-					SendMessage(hFocusWnd, EM_SETSEL, lstrlen(szBuffer), lstrlen(szBuffer)+1);
-					break;
-				}
-			}
-			else
-			{
-				if( (szBuffer[index] >= 0x1f && szBuffer[index] <= 0x2f) ||
-					(szBuffer[index] >= 0x3a && szBuffer[index] <= 0x40) ||
-					(szBuffer[index] == 0x5c ) ||
-					(szBuffer[index] == 0x5e ) ||
-					(szBuffer[index] == 0x5f ) ||
-					(szBuffer[index] == 0x60 ) ||
-					(szBuffer[index] >= 0x7b && szBuffer[index] <= 0x7f) )
-				{
-					szBuffer[index] = 0;
-					SetWindowText(hFocusWnd, 0);
-					SetWindowText(hFocusWnd, szBuffer);
-					SendMessage(hFocusWnd, EM_SETSEL, lstrlen(szBuffer), lstrlen(szBuffer)+1);
-					break;
-				}
-			}
-#else
 			if( (szBuffer[index] < 48 && szBuffer[index] > 0) ||
 				(szBuffer[index] >= 58 && szBuffer[index] <= 64) ||
 				(szBuffer[index] >= 91 && szBuffer[index] <= 96) ||
@@ -2641,7 +2597,6 @@ void KeyFilter(char *szBuffer)
 				SendMessage(hFocusWnd, EM_SETSEL, lstrlen(szBuffer), lstrlen(szBuffer)+1);
 				break;
 			}
-#endif
 
 			/*
 			if(szBuffer[index] == '@' ||
@@ -2683,88 +2638,7 @@ void KeyFilter(char *szBuffer)
 
 		}
 		
-		if(lstrlen(szBuffer) >= 1)
-		{
-			for( int index = 0; index < (int)lstrlen(szBuffer); index++)
-			{
-
-				//한글일 경우..
-				if((BYTE)szBuffer[index] >= 0x80)
-				{
-
-#ifdef _LANGUAGE_CHINESE
-
-					//중국어 필터 ( GB2312 )
-					int fstByte = (BYTE)szBuffer[index]; 
-					int sndByte = (BYTE)szBuffer[index+1]; 
-
-					if ( fstByte<0xA1 || fstByte>0xF7 || sndByte<0xA1 || sndByte>0xFE ) //2바이트인데 중국어코드 아님
-					{
-						szBuffer[index] = 0;
-						SetWindowText(hFocusWnd, 0);
-						SetWindowText(hFocusWnd, szBuffer);
-						SendMessage(hFocusWnd, EM_SETSEL, lstrlen(szBuffer), lstrlen(szBuffer)+1);
-						break;
-					}
-					else
-						index++;
-
-#endif
-
-#ifdef _LANGUAGE_KOREAN
-					//한글 필터
-					int fstByte = (BYTE)szBuffer[index]; 
-					int sndByte = (BYTE)szBuffer[index+1]; 
-
-					result = (fstByte-0xb0)*94 + sndByte-0xa1; 
-
-					if (result < 0 || result >= 2350) //2바이트인데 한글아님.
-					{
-						szBuffer[index] = 0;
-						SetWindowText(hFocusWnd, 0);
-						SetWindowText(hFocusWnd, szBuffer);
-						SendMessage(hFocusWnd, EM_SETSEL, lstrlen(szBuffer), lstrlen(szBuffer)+1);
-						break;
-					}
-					else
-						index++;
-#endif
-
-				}
-			}
-		}
-
-#ifdef _LANGUAGE_JAPANESE
-		//IsJTS ( 일본 문자 )
-		result = IsJTS(szBuffer);
-		if ( result>=0 ) {
-			szBuffer[result] = 0;
-
-			SetWindowText(hFocusWnd, 0);
-			SetWindowText(hFocusWnd, szBuffer);
-			SendMessage(hFocusWnd, EM_SETSEL, lstrlen(szBuffer), lstrlen(szBuffer)+1);
-		}
-
-#endif
-#ifdef _LANGUAGE_THAI
-		result = IsTHAI(szBuffer);
-		if ((result>=0)&&(IsCurse(szBuffer)==0))
-		{
-			szBuffer[result] = 0;
-
-			SetWindowText(hFocusWnd, 0);
-			SetWindowText(hFocusWnd, szBuffer);
-			SendMessage(hFocusWnd, EM_SETSEL, lstrlen(szBuffer), lstrlen(szBuffer)+1);
-		}
-		else if(IsCurse(szBuffer)!=0)
-		{
-			SetWindowText(hFocusWnd,"");
-			ZeroMemory(szBuffer,sizeof(char)*20);
-		}
-#endif
-//영어 관련 처리를 넣어야 한다.
-#ifdef _LANGUAGE_ENGLISH
-		result = IsENG(szBuffer);
+		result = FirstInvalidNameCharacter(szBuffer);
 		if (result>=0)
 		{
 			szBuffer[result] = 0;
@@ -2780,18 +2654,6 @@ void KeyFilter(char *szBuffer)
 			ZeroMemory(szBuffer,sizeof(char)*256);
 		}*/
 
-#endif
-#ifdef _LANGUAGE_TAIWAN
-		//자유중국 문자 ( 번체 )
-		result = IsTaiwan(szBuffer);
-		if ( result>=0 ) {
-			szBuffer[result] = 0;
-
-			SetWindowText(hFocusWnd, 0);
-			SetWindowText(hFocusWnd, szBuffer);
-			SendMessage(hFocusWnd, EM_SETSEL, lstrlen(szBuffer), lstrlen(szBuffer)+1);
-		}
-#endif
 
 		SendMessage(hFocusWnd, EM_GETSEL, (WPARAM)&start, NULL);
 	}

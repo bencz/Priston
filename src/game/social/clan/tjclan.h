@@ -669,10 +669,8 @@ public:
 	HBITMAP	hScl_icon;
 	HBITMAP   hClanHelpIcon[CLANHELPICON_NUM][4]; //이차원 배열로 처리
 
-#ifndef _LANGUAGE_BRAZIL //브라질 클랜 //해외
 	HBITMAP   hTxt_Remove[2]; //추방
 	HBITMAP   hTxt_Release[2]; //해체
-#endif
 	HBITMAP   hTxt_Mark[2]; //마크
 	HBITMAP   hTxt_Help[2]; //도움말
 	HBITMAP   hTxt_Secession[2]; //탈퇴

@@ -138,44 +138,31 @@ guards (conditional on anti-cheat defines):
 
 ---
 
-## 2. Compile-Time Anti-Cheat Flags (`src/Language/language.h`)
+## 2. Compile-Time Anti-Cheat Flags
 
-`src/Language/language.h` is the single authoritative switch-board for
-all security-related compile-time features. The active state of the current
-tree (as committed) is:
+The current `src/Language/language.h` defines only `DEFENSE_RATE`, `_NEW_PARTRADE`,
+`_WINMODE_DEBUG`, `_PACKET_PASS_XOR`, `_MODE_EXP64` and `_SECURITY_UPDATE`. None of the
+third-party anti-cheat defines below is defined, or referenced, anywhere in `src/`; the
+table records their meaning in the original build:
 
 | Define | State | Effect |
 |--------|-------|--------|
 | `_npGAME_GUARD` | **OFF** (not defined anywhere in tree) | GameGuard `CNPGameLib npgl(...)` not instantiated; `NProtectRun/Check/Free` path used instead (currently commented out in practice). |
 | `_npGAME_GUARD_AUTH` | **OFF** | CSAuth challenge/response not enabled. |
-| `_XIGNCODE_CLIENT` | **OFF** (`language.h:116`) | `ZCWAVE_*` calls in `netplay.cpp` / `Winmain.cpp` compile out. |
-| `_XIGNCODE_SERVER` | **ON** (`language.h:119`) | `ZSWAVE_Initialize/Uninitialize/Open/Verify` compiled into server. |
-| `_XTRAP_GUARD_4_` | **OFF** (commented out block, `language.h:151`) | All XTrap code compiles out. |
+| `_XIGNCODE_CLIENT` | **OFF** (not defined) | `ZCWAVE_*` calls in `netplay.cpp` / `Winmain.cpp` compiled out. |
+| `_XIGNCODE_SERVER` | **OFF** (not defined; the XignCode calls were removed) | `ZSWAVE_Initialize/Uninitialize/Open/Verify` were compiled into the original server. |
+| `_XTRAP_GUARD_4_` | **OFF** (not defined) | All XTrap code compiled out. |
 | `_XTRAP_GUARD_4_CLIENT` | **OFF** | `XTrap_C_KeepAlive`, `XTrap_CS_Step2` compile out. |
 | `_XTRAP_GUARD_4_SERVER` | **OFF** | `ServerXTrap.h` include block compiles out. |
 | `_nSPRITE` | **OFF** | nSprite anti-bot time check compiles out. |
 | `_nProtect_For_Debug` | **OFF** | When ON, skips loading npkcrypt driver in `CKeyCrypt`. |
-| `_WINMODE_DEBUG` | **ON** (`language.h:113`) | Window mode enabled; inside `_npGAME_GUARD`, GameGuard is NOT skipped in debug (unlike a common assumption — see `cracker.cpp` (removed): `#ifndef _WINMODE_DEBUG CrDebug=0 #endif` means when `_WINMODE_DEBUG` is set, `CrDebug` stays as passed). |
-| `_SECURITY_UPDATE` | **ON** (`language.h:197`) | Guards two calls to `rsCheck_LoginServerSafeKey()` in `src/server/OnSever.cpp` at lines 21418 and 21543, inside the `smTRANSCODE_PLAYERINFO` handler. When ON, the server validates the login-server safe-key on every player-info packet; a mismatch calls `DisconnectUser()` immediately. |
+| `_WINMODE_DEBUG` | **ON** (`language.h` and `NetType.h`) | Window mode enabled; inside `_npGAME_GUARD`, GameGuard is NOT skipped in debug (unlike a common assumption — see `cracker.cpp` (removed): `#ifndef _WINMODE_DEBUG CrDebug=0 #endif` means when `_WINMODE_DEBUG` is set, `CrDebug` stays as passed). |
+| `_SECURITY_UPDATE` | **ON** (`language.h`) | Guards the two calls to `rsCheck_LoginServerSafeKey()` in `src/Server/OnSever.cpp`, in the `smTRANSCODE_PLAYERINFO` and `smTRANSCODE_PLAYERINFO2` handlers. The server validates the login-server safe-key on these player-info packets; a mismatch calls `DisconnectUser()` immediately. |
 
-Packet XOR byte per locale (obfuscates all packet payloads, `language.h:124-146`):
-
-| Locale define | `_PACKET_PASS_XOR` |
-|---|---|
-| `_LANGUAGE_CHINESE` | `0xAE` |
-| `_LANGUAGE_TAIWAN` | `0xCA` |
-| `_LANGUAGE_ENGLISH` (active) | `0xED` |
-| `_LANGUAGE_BRAZIL` | `0x6E` |
-| `_LANGUAGE_ARGENTINA` | `0x7A` |
-| `_LANGUAGE_THAI` | `0x6A` |
-| `_LANGUAGE_KOREAN` | **not defined** |
-| `_LANGUAGE_JAPANESE` | **not defined** |
-
-`_LANGUAGE_KOREAN` and `_LANGUAGE_JAPANESE` have no `#ifdef` block assigning `_PACKET_PASS_XOR`
-in `language.h`. This is **intentional, not an omission**: `src/network/transport/smwsock.cpp:1214-1219` and
-`:1359-1364` fall into the `#else` branch and set `bEncXor = 0; bDecXor = 0`, completely
-disabling payload XOR for those locales. Korean and Japanese builds shipped without packet
-obfuscation.
+Packet XOR byte: `_PACKET_PASS_XOR` is `0xED`, defined unconditionally in `language.h`.
+`src/network/transport/smwsock.cpp` copies it into `bEncXor`/`bDecXor` when a socket is
+initialised, and `EncodePacket`/`DecodePacket` chain with it, so the obfuscation is active
+on client and server. See [wire-format-and-encryption.md](../networking/wire-format-and-encryption.md).
 
 ---
 
@@ -418,7 +405,7 @@ in the repository** and must be manually created and populated with the DLLs fro
 
 ### Client side (`#ifdef _XIGNCODE_CLIENT`)
 
-Currently **OFF** in this tree (`language.h:116`). If enabled:
+Not defined anywhere in the current tree, and the calls below were removed. In the original build, when enabled:
 
 1. **Init** (`src/app/WinMain.cpp:604-607`):
    ```cpp
@@ -522,9 +509,9 @@ The server-side SDK header is `Xigncode/Server/zwave_sdk_linker.h` (included fro
 ## 7. XTrap D5 Integration (`XTrapSrcD5/`)
 
 XTrap D5 is by WiseLogic. The game used it for Japanese, Vietnamese, Chinese,
-Philippine, Korean, and other regions. It is entirely **disabled** in the committed
-tree (the outer `#define _XTRAP_GUARD_4_` block at `src/Language/language.h:151`
-is commented out).
+Philippine, Korean, and other regions. It is entirely **absent** from the current
+tree: `_XTRAP_GUARD_4_` is not defined anywhere, and the commented-out definition block
+that the original `src/Language/language.h` carried was removed with the regional builds.
 
 ### Server config key (`src/app/config/fileread.cpp:1459`)
 
@@ -551,8 +538,8 @@ Parsed when `_XTRAP_GUARD_4_` is defined:
 #endif
 ```
 
-`XTRAP_CONFIG_ARG` is a per-locale hex string literal defined in
-`src/Language/language.h:162-194` (one per region: EN/PH/CN/JP/BR/AR/VN/TH).
+`XTRAP_CONFIG_ARG` was a per-region hex string literal (EN/PH/CN/JP/BR/AR/VN/TH) in a
+commented-out block of the original `src/Language/language.h` (removed).
 
 ### Main-loop keep-alive (`src/app/WinMain.cpp:610-612`)
 
@@ -587,9 +574,9 @@ The server guard is `_xTrap_GUARD` (lowercase x), not `_XTRAP_GUARD_4_SERVER`.
 
 ### `XTRAP_CONFIG_ARG` region lock
 
-These are binary license keys. Each region has a unique hex blob (`language.h:162-194`).
-Using the wrong region's config string will cause XTrap init to fail. They have no
-effect in the current tree (entire block is inside `/* ... */`).
+These were binary license keys, one hex blob per region, in the original `language.h`.
+Using the wrong region's config string would make XTrap init fail. They no longer exist
+in the current tree.
 
 ---
 
@@ -619,7 +606,7 @@ The file is EUC-KR encoded (Korean text in comments).
 | `*ODBC_ACCOUNT` | string | `Odbc_Config.OdbcAccount` | Database login user |
 | `*ODBC_PASSWORD` | string | `Odbc_Config.OdbcPassword` | Database login password |
 | `*VERSION` | int [int] | `rsServerConfig.LimitVersion` / `LimitVersionMax` | Minimum (and optional maximum) accepted client version numbers |
-| `*PK_LOG` | flag | `rsServerConfig.bPK_LOG` | Enable player-kill logging |
+| `*PK_LOG` | flag | — | Ignored; player kills are always logged to `PK_LOG\(PK)<month>-<day>.log` |
 | `*XTRAP_GUARD` | int int | `rsServerConfig.XTRAP_Timer` / `XTRAP_MaxDealy` | XTrap heartbeat timer and max delay (only when `_XTRAP_GUARD_4_` defined) |
 | `*ADMIN_COMMAND` | string | `srAdminCmdCnt`, `srAdminCmd[]` | GM command prefix strings (multiple allowed) |
 | `*ADMINISTRATOR_IP` | IP IP | `rsServerConfig.AdminIP[0/1]` | Two allowed GM client IPs |

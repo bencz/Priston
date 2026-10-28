@@ -175,7 +175,7 @@ See [AGENTS.md](../AGENTS.md) for the mandatory same-change maintenance rule.
 |---|---|---|
 | [systems/record-replay.md](systems/record-replay.md) | Record / Replay System | Server-authoritative character persistence: chunked network transfer protocol, on-disk layout under `DataServer/`, all key structs (`TRANS_RECORD_DATA`, `sGAME_SAVE_INFO`), anti-cheat validation, warehouse, post-box. |
 | [systems/anticheat-and-security.md](systems/anticheat-and-security.md) | Anti-cheat & Security | All protection layers: nProtect GameGuard, XignCode, XTrap D5, crack-window/process scanning, EXE checksums, HackTrap, packet-flood detection, profanity filter. |
-| [systems/localization.md](systems/localization.md) | Localization & Language System | Compile-time `_LANGUAGE_*` macro system for nine regional markets, per-language string table `#include` chains, multibyte string utilities (`jts.cpp`), font/charset selection, profanity filter, and known bugs. |
+| [systems/localization.md](systems/localization.md) | Localization & Language System | Single-language (English) build: `src/Language/English` string tables and the translation unit that includes each, `language.h` build switches, GDI fonts, text encoding (CP949 comments, Shift-JIS leftovers), character/clan name validation, the uncalled profanity filter. |
 
 ---
 
@@ -223,7 +223,7 @@ in tree:
 - **External DB/billing DLLs** — `SQL.DLL`, `Clan.DLL`, `URSLogin.DLL`, `ExpGameTime.DLL` ship as binaries only. The imported function **names** are documented (loaded via `GetProcAddress` in `src/server/DllServer.cpp:195-261,347-426` — e.g. Clan.DLL: `GetTicket`, `ClanUserTicKet(s)`, `ClanPointInsert`, `ClanUserMarkNum`; SQL.DLL: 28 logging/billing/siege/rank functions), but the **stored-procedure / table schemas** of `BillingDb`, `GameLogDB`, `ItemLogDB`, `LogDB` can only be *inferred* from those names. This is historical DLL integration only. Active authentication is implemented by `AuthenticateGameAccount` in `src/Server/database/GameDatabase.cpp`; it does not call SQL.DLL.
 - **Attack-speed implementation is available:** `GetAttackSpeedMainFrame()` is defined in `src/game/world/playsub.cpp`. Do not classify it as an unavailable precompiled-library function; inspect the implementation and its callers when documenting timing.
 - **Helper server processes with no source** — `ControllerUser.exe` (PE32 binary in `bin/Server/`), `FuncBox/` (only `15122.dat`), `BlackUser/` (empty). No `src/` for these.
-- **Localized event-spawn headers absent** — `K_Set_EventSpawn.h` / `C_Set_EventSpawn.h` / `T_Set_EventSpawn.h` (Korean/Chinese/Taiwan) are not in the repo; only `E_Set_EventSpawn.h` is present and was used as the documentation source. `bellatra.ini` is likewise absent.
+- **`bellatra.ini` absent** — `Bellatra/bellatra.ini` is not in the repo; the server falls back to the `sHCoreEvent1`..`3` arrays in `src/Server/OnSever.cpp` (see [data/spawn-and-drop-formats.md](data/spawn-and-drop-formats.md)).
 - **Third-party security SDK internals** — `NPGameLib.lib` (nProtect GameGuard, incl. SEED-128 internals), XignCode `zwave_sdk_linker.dll` (`ZSWAVE_*` exports), and `XTrap4Client_mt.lib` (`XTrap_C_Start`, `XTrap_CS_Step2`) are binary-only. Their entry points/exports are documented in [systems/anticheat-and-security.md](systems/anticheat-and-security.md), but the proprietary scanning/auth logic cannot be audited from this tree.
 
 For proprietary internals genuinely absent from the tree, identify the missing

@@ -1,191 +1,23 @@
-/*
-/////////////////////////////// 한국판 인증 /////////////////////////////////
-#ifdef	_LANGUAGE_KOREAN
-
-#define	ITEM_FORM_ADD1			9
-#define	ITEM_FORM_ADD2			7
-#define	ITEM_FORM_MULT			77
-#define	ITEM_FORM_START_MASK	0xFE63
-#define	ITEM_FORM_CODE_MASK		0xF57
-#define	ITEM_FORM_CODE_SHIFT	11
-
-#endif
-
-/////////////////////////////// 중국판 인증 /////////////////////////////////
-#ifdef	_LANGUAGE_CHINESE
-
-#define	ITEM_FORM_ADD1			5
-#define	ITEM_FORM_ADD2			9
-#define	ITEM_FORM_MULT			39
-#define	ITEM_FORM_START_MASK	0xFEC5
-#define	ITEM_FORM_CODE_MASK		0xF57
-#define	ITEM_FORM_CODE_SHIFT	15
-
-#endif
-
-/////////////////////////////// 영문판 인증 /////////////////////////////////
-#ifdef	_LANGUAGE_ENGLISH
-
-
-////////////////////////////// 태국 영문 ///////////////////////////////////
-#ifdef	_LANGUAGE_THAI
-
-#define	ITEM_FORM_ADD1			11
-#define	ITEM_FORM_ADD2			3
-#define	ITEM_FORM_MULT			51
-#define	ITEM_FORM_START_MASK	0xFCCF
-#define	ITEM_FORM_CODE_MASK		0xF5C
-#define	ITEM_FORM_CODE_SHIFT	14
-
-#else
-/////////////////// 영문 /////////////
-#define	ITEM_FORM_ADD1			1
-#define	ITEM_FORM_ADD2			5
-#define	ITEM_FORM_MULT			43
-#define	ITEM_FORM_START_MASK	0xF5F5
-#define	ITEM_FORM_CODE_MASK		0xFCF
-#define	ITEM_FORM_CODE_SHIFT	14
-#endif
-
-#endif
-
-/////////////////////////////// 일본판 인증 /////////////////////////////////
-#ifdef	_LANGUAGE_JAPANESE
-
-#define	ITEM_FORM_ADD1			2
-#define	ITEM_FORM_ADD2			9
-#define	ITEM_FORM_MULT			41
-#define	ITEM_FORM_START_MASK	0xF555
-#define	ITEM_FORM_CODE_MASK		0xF57
-#define	ITEM_FORM_CODE_SHIFT	13
-
-#endif
-
-
-/////////////////////////////// 대만판 인증 /////////////////////////////////
-#ifdef	_LANGUAGE_TAIWAN
-
-#define	ITEM_FORM_ADD1			4
-#define	ITEM_FORM_ADD2			11
-#define	ITEM_FORM_MULT			73
-#define	ITEM_FORM_START_MASK	0xFCEC
-#define	ITEM_FORM_CODE_MASK		0xF7C
-#define	ITEM_FORM_CODE_SHIFT	14
-
-#endif
-
-/////////////////////////////// 태국판 인증 /////////////////////////////////
-#ifdef	_LANGUAGE_THAI
-
-#define	ITEM_FORM_ADD1			2
-#define	ITEM_FORM_ADD2			9
-#define	ITEM_FORM_MULT			41
-#define	ITEM_FORM_START_MASK	0xF555
-#define	ITEM_FORM_CODE_MASK		0xF57
-#define	ITEM_FORM_CODE_SHIFT	13
-
-#endif
-/////////////////////////////// 베트남 인증 /////////////////////////////////
-#ifdef _LANGUAGE_VEITNAM
-
-#define	ITEM_FORM_ADD1			1
-#define	ITEM_FORM_ADD2			5
-#define	ITEM_FORM_MULT			43
-#define	ITEM_FORM_START_MASK	0xF5F5
-#define	ITEM_FORM_CODE_MASK		0xFCF
-#define	ITEM_FORM_CODE_SHIFT	14
-#endif
-/////////////////////////////// 브라질 인증 /////////////////////////////////
-#ifdef _LANGUAGE_BRAZIL	
-
-#define	ITEM_FORM_ADD1			1
-#define	ITEM_FORM_ADD2			5
-#define	ITEM_FORM_MULT			43
-#define	ITEM_FORM_START_MASK	0xF5F5
-#define	ITEM_FORM_CODE_MASK		0xFCF
-#define	ITEM_FORM_CODE_SHIFT	14
-
-#endif
-*/
 
 /////////////////////////////// 한국판 인증 /////////////////////////////////
-#ifdef	_LANGUAGE_KOREAN
-
-#define	ITEM_FORM_ADD1			9
-#define	ITEM_FORM_ADD2			7
-#define	ITEM_FORM_MULT			77
-#define	ITEM_FORM_START_MASK	0xFE63
-#define	ITEM_FORM_CODE_MASK		0xF57
-#define	ITEM_FORM_CODE_SHIFT	11
-
-#endif
 
 /////////////////////////////// 중국판 인증 /////////////////////////////////
-#ifdef	_LANGUAGE_CHINESE
-
-#define	ITEM_FORM_ADD1			5
-#define	ITEM_FORM_ADD2			9
-#define	ITEM_FORM_MULT			39
-#define	ITEM_FORM_START_MASK	0xFEC5
-#define	ITEM_FORM_CODE_MASK		0xF57
-#define	ITEM_FORM_CODE_SHIFT	15
-
-#endif
 
 ////////////////////////////// 태국 영문 ///////////////////////////////////
-#ifdef	_LANGUAGE_THAI
-#define	ITEM_FORM_ADD1			11
-#define	ITEM_FORM_ADD2			3
-#define	ITEM_FORM_MULT			51
-#define	ITEM_FORM_START_MASK	0xFCCF
-#define	ITEM_FORM_CODE_MASK		0xF5C
-#define	ITEM_FORM_CODE_SHIFT	14
-#endif
 
 /////////////////////////////// 영문판 인증 /////////////////////////////////
-#ifdef	_LANGUAGE_ENGLISH
 #define	ITEM_FORM_ADD1			1
 #define	ITEM_FORM_ADD2			5
 #define	ITEM_FORM_MULT			43
 #define	ITEM_FORM_START_MASK	0xF5F5
 #define	ITEM_FORM_CODE_MASK		0xFCF
 #define	ITEM_FORM_CODE_SHIFT	14
-#endif
 /////////////////////////////// 브라질/영문판 인증 /////////////////////////////////
-#ifdef _LANGUAGE_BRAZIL	
-#define	ITEM_FORM_ADD1			1
-#define	ITEM_FORM_ADD2			5
-#define	ITEM_FORM_MULT			43
-#define	ITEM_FORM_START_MASK	0xF5F5
-#define	ITEM_FORM_CODE_MASK		0xFCF
-#define	ITEM_FORM_CODE_SHIFT	14
-
-#endif
 
 /////////////////////////////// 일본판 인증 /////////////////////////////////
-#ifdef	_LANGUAGE_JAPANESE
-
-#define	ITEM_FORM_ADD1			2
-#define	ITEM_FORM_ADD2			9
-#define	ITEM_FORM_MULT			41
-#define	ITEM_FORM_START_MASK	0xF555
-#define	ITEM_FORM_CODE_MASK		0xF57
-#define	ITEM_FORM_CODE_SHIFT	13
-
-#endif
 
 
 /////////////////////////////// 대만판 인증 /////////////////////////////////
-#ifdef	_LANGUAGE_TAIWAN
-
-#define	ITEM_FORM_ADD1			4
-#define	ITEM_FORM_ADD2			11
-#define	ITEM_FORM_MULT			73
-#define	ITEM_FORM_START_MASK	0xFCEC
-#define	ITEM_FORM_CODE_MASK		0xF7C
-#define	ITEM_FORM_CODE_SHIFT	14
-
-#endif
 
 
 #ifdef	_NEW_ITEM_FORMCODE2

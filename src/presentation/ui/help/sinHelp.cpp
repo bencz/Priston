@@ -1952,21 +1952,13 @@ void cSINHELP::DrawText()
 			else if(sSinHelp[i].KindFlag == SIN_HELP_KIND_TELEPORT_SCROLL){
 				SelectObject( hdc, sinBoldFont);
 				SetTextColor( hdc, RGB(255,255,240) ); 
-#ifdef _LANGUAGE_ARGENTINA
-				dsTextLineOut(hdc,sSinHelp[i].TitlePosi.x+17 ,sSinHelp[i].TitlePosi.y+4,TeleportTitle8,lstrlen(TeleportTitle8)); 
-#else
 				dsTextLineOut(hdc,sSinHelp[i].TitlePosi.x+35 ,sSinHelp[i].TitlePosi.y+9,TeleportTitle8,lstrlen(TeleportTitle8)); 
-#endif
 			}
 			else if( sSinHelp[i].KindFlag == SIN_HELP_KIND_TELEPORT_MILTER )	// pluto 밀터 던전 워프
 			{
 				SelectObject( hdc, sinBoldFont);
 				SetTextColor( hdc, RGB(255,255,240) ); 
-#ifdef _LANGUAGE_ARGENTINA
-				dsTextLineOut(hdc,sSinHelp[i].TitlePosi.x+17 ,sSinHelp[i].TitlePosi.y+4,TeleportTitle8,lstrlen(TeleportTitle8)); 	
-#else
 				dsTextLineOut(hdc,sSinHelp[i].TitlePosi.x+35 ,sSinHelp[i].TitlePosi.y+9,TeleportTitle8,lstrlen(TeleportTitle8)); 
-#endif
 			}
 			else{//퀘스트 
 				SelectObject( hdc, sinBoldFont);
@@ -2902,14 +2894,7 @@ int TeleportDungeon()
 {
 	char *TeleportText = "image\\Sinimage\\Help\\EndlessTeleport.sin";
 	cSinHelp.NPCTeleportFlag = 1;
-#ifdef _LANGUAGE_CHINESE
-	if(sinChar->Level >= 102)
-	{
 		cSinHelp.sinShowHelp(SIN_HELP_KIND_TELEPORT_MILTER,QuestMessageBoxPosi2.x,QuestMessageBoxPosi2.y,QuestMessageBoxSize2.x,QuestMessageBoxSize2.y, RGBA_MAKE(0,15,128,125),TeleportText);
-	}
-#else
-		cSinHelp.sinShowHelp(SIN_HELP_KIND_TELEPORT_MILTER,QuestMessageBoxPosi2.x,QuestMessageBoxPosi2.y,QuestMessageBoxSize2.x,QuestMessageBoxSize2.y, RGBA_MAKE(0,15,128,125),TeleportText);
-#endif
 	//cMessageBox.ShowMessage3( MESSAGE_TELEPORT_DUNGEON, "끝없는 탑" );
 	return TRUE;
 }
@@ -2921,9 +2906,6 @@ int haShowCastleTeleportMap()
 	cSinHelp.sinShowHelp(SIN_HELP_KIND_C_TELEPORT,QuestMessageBoxPosi2.x,QuestMessageBoxPosi2.y,QuestMessageBoxSize2.x,QuestMessageBoxSize2.y, RGBA_MAKE(0,15,128,125), haC_TeleportFilePath);
 
 
-#ifdef _LANGUAGE_PHILIPIN
-	haC_TeleportMoney = sinChar->Level*250;    //텔레포트 머니를 셋팅한다.
-#endif
 
 	// 장별 - 블레스 캐슬
 	/*

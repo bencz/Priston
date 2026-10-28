@@ -1120,12 +1120,7 @@ int cMESSAGEBOX::ShowMessageEvent(char *Msg)
 	sMessageBox[49].x = 400-((sMessageBox[49].len*10)/2)+40; 
 	sMessageBox[49].y = 5; 
 	sMessageBox[49].Line = (sMessageBox[49].len*10/16)-6;
-#ifdef _LANGUAGE_ENGLISH
 	sMessageBox[49].Line = (sMessageBox[49].len*10/16)-3;
-#endif
-#ifdef _LANGUAGE_JAPANESE
-	sMessageBox[49].Line = (sMessageBox[49].len*10/16)-4;
-#endif
 	return TRUE;
 }
 /*----------------------------------------------------------------------------*
@@ -1150,24 +1145,14 @@ int cMESSAGEBOX::ShowMessage(int Kind)
 		sMessageBox[Kind].x = 400-((sMessageBox[Kind].len*10)/2)+40; 
 		sMessageBox[Kind].y = 300-(64/2); 
 		sMessageBox[Kind].Line = (sMessageBox[Kind].len*10/16)-6;
-#ifdef _LANGUAGE_ENGLISH
 		sMessageBox[Kind].Line = (sMessageBox[Kind].len*10/16)-3;
-#endif
-#ifdef _LANGUAGE_JAPANESE
-	sMessageBox[Kind].Line = (sMessageBox[Kind].len*10/16)-4;
-#endif
 	}
 	else{
 		sMessageBox[Kind].x = 400-((sMessageBox[Kind].len*10)/2)+40; 
 		//sMessageBox[Kind].y = 300-(64/2); 
 		sMessageBox[Kind].y = 5; 
 		sMessageBox[Kind].Line = (sMessageBox[Kind].len*10/16)-6;
-#ifdef _LANGUAGE_ENGLISH
 		sMessageBox[Kind].Line = (sMessageBox[Kind].len*10/16)-3;
-#endif
-#ifdef _LANGUAGE_JAPANESE
-	sMessageBox[Kind].Line = (sMessageBox[Kind].len*10/16)-4;
-#endif
 	}
 	
 	return TRUE;

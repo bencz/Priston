@@ -723,32 +723,27 @@ dwKey = ((client_ip_addr << 8) & 0xFFFF) | (rand() % 255) | smTRANSCODE_ENCODE_P
 ```
 So `dwKey & 0xFFFF0000` will be the high 16 bits of `smTRANSCODE_ENCODE_PACKET`.
 
-Cipher algorithm (`src/network/transport/smwsock.cpp:2645`):
+Cipher algorithm (`EncodePacket`, `src/network/transport/smwsock.cpp`):
 ```c
 sKey  = (dwKey << 16) | (PacketCnt & 0xFFFF)
-rKey  = sKey >> 4 + len
+rKey  = (sKey >> 4) + len
 bNear = (BYTE)(PacketCnt + dwKey)
 for each byte at plaintext offset [4..len-1]:
     ciphertext = plaintext XOR (BYTE)rKey XOR bNear
     rKey += cnt * (cnt >> 1)
-#ifdef _PACKET_PASS_XOR   // not defined anywhere in the source tree; the entire
-                          // zEncodePacket/zDecodePacket pair that used this define
-                          // (with hardcoded value 0x33) is in a /* */ comment block
-                          // at src/network/transport/smwsock.cpp:2811-2944 and is never compiled.
-    bNear = ciphertext XOR 0x33
-#else
-    bNear = ciphertext   // ← active path in all builds
-#endif
+    bNear = ciphertext XOR _PACKET_PASS_XOR   // 0xED, from src/Language/language.h
 wTotal += plaintext_byte   // accumulate for checksum
 ```
 
-The receiver (`DecodePacket`, `src/network/transport/smwsock.cpp:2677`) inverts this and validates the 16-bit checksum (`lpPacket[1] & 0xFFFF`).
+`_PACKET_PASS_XOR` is defined unconditionally (0xED), so the `#ifdef _PACKET_PASS_XOR` branch is the compiled one; the `#else` branch (`bNear = ciphertext`) is not. Two older variants in the same file are inside `/* ... */` comments and never compiled: an earlier `EncodePacket`/`DecodePacket` pair, and `zEncodePacket`/`zDecodePacket`, which `#define _PACKET_PASS_XOR 0x33` inside the comment.
+
+The receiver (`DecodePacket`, `src/network/transport/smwsock.cpp`) inverts this and validates the 16-bit checksum (`lpPacket[1] & 0xFFFF`).
 
 ### `EncodePacket2` — `Send2()` variant
 
 `smWINSOCK::Send2()` always calls `EncodePacket2` with the socket's `dwEncPacketCode` (initialised to `smTRANSCODE_ENCODE_PACKET`) and `bEncXor`. The algorithm is identical to v1 except:
 - `dwKey |= smTRANSCODE_ENCODE_PACKET` is applied inside `EncodePacket2` before building `sKey`, so the wire wrapper is `0x8001xxxx`.
-- The `bNear` feedback term uses the socket's XOR byte: `bNear = ciphertext XOR bEncXor`. `bEncXor`/`bDecXor` are initialised to `_PACKET_PASS_XOR` when that define is visible in `smwsock.cpp`, otherwise `0`; `EncodePacket`/`DecodePacket` use the same constant, so the output matches `EncodePacket` and the server decodes it with `DecodePacket`.
+- The `bNear` feedback term uses the socket's XOR byte: `bNear = ciphertext XOR bEncXor`. `bEncXor`/`bDecXor` are initialised to `_PACKET_PASS_XOR` (0xED, always visible through `smwsock.h` → `language.h`); `EncodePacket`/`DecodePacket` use the same constant, so the output matches `EncodePacket` and the server decodes it with `DecodePacket`.
 
 `smTRANSCODE_ENCODE_PACKET2` (`0x90010000`) is a reserved wrapper code the current client and server do not use. There is no per-player key negotiation.
 
@@ -944,19 +939,11 @@ Special command codes used as `WParam`/`LParam` in `smTRANS_COMMAND` for `smTRAN
 
 ## Port Numbers
 
-Defined in `src/network/transport/smwsock.h` by language macro:
+Defined unconditionally in `src/network/transport/smwsock.h`:
 
-| Language | `TCP_SERVPORT` |
+| Macro | Value |
 |---|---|
-| Korean | `10003` (test: `10009`) |
-| Chinese | `10004` |
-| Taiwan | `10005` |
-| Japanese | `10006` |
-| English | `10009` (Philippines: `10010`) |
-| Vietnam | `10011` |
-| Brazil | `10012` |
-| Argentina | `10014` |
-| Thai | `10008` |
+| `TCP_SERVPORT` | `10009` |
 | Game (client P2P, unused) | `TCP_GAMEPORT = 8180` |
 
 Connection limits:

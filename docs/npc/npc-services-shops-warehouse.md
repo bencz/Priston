@@ -35,20 +35,19 @@ If the condition passes, `dwLastAttackTime` is updated and every service flag is
 | 7 | `Smelting` | `SendOpenSmelting()` |
 | 8 | `Manufacture` | `SendOpenManufacture()` |
 | 9 | `CollectMoney` | `SendOpenCollectMoney()` |
-| 10 | `WowEvent` (Vietnam only) | Chat message + close |
-| 11 | `EventGift` | `SendOpenEventGift()` |
-| 12 | `GiftExpress` | `smTRANSCODE_ITEM_EXPRESS` |
-| 13 | `WingQuestNpc` | `smTRANSCODE_WING_NPC` (WParam=WingQuestNpc, LParam=0) |
-| 14 | `TelePortNpc` | `smTRANSCODE_WING_NPC` (WParam=temp, LParam=TelePortNpc) |
-| 15 | `StarPointNpc` (level gate) | `smTRANSCODE_OPEN_STARPOINT` |
-| 16 | `GiveMoneyNpc` | `smTRANSCODE_OPEN_GIVEMONEY` |
-| 17 | `EventNPC` | `smTRANSCODE_OPEN_COLLECT` (=5) or `SendOpenEvent()` |
-| 18 | `ItemAging` | `SendOpenAgingItem()` |
-| 19 | `ClanNPC` | `SendOpenClanMenu()` |
-| 20 | `BlessCastleNPC` | `rsSendBlessCastInfo()` |
-| 21 | `PollingNpc` | `smTRANSCODE_PUBLIC_POLLING` (via data server) |
-| 22 | `szMediaPlayNPC_Title` && `szMediaPlayNPC_Path` | `smTRANSCODE_MEDIA_NPC` |
-| 23 | `MixtureReset` | `SendOpenMixtureItemReset()` |
+| 10 | `EventGift` | `SendOpenEventGift()` |
+| 11 | `GiftExpress` | `smTRANSCODE_ITEM_EXPRESS` |
+| 12 | `WingQuestNpc` | `smTRANSCODE_WING_NPC` (WParam=WingQuestNpc, LParam=0) |
+| 13 | `TelePortNpc` | `smTRANSCODE_WING_NPC` (WParam=temp, LParam=TelePortNpc) |
+| 14 | `StarPointNpc` (level gate) | `smTRANSCODE_OPEN_STARPOINT` |
+| 15 | `GiveMoneyNpc` | `smTRANSCODE_OPEN_GIVEMONEY` |
+| 16 | `EventNPC` | `smTRANSCODE_OPEN_COLLECT` (=5) or `SendOpenEvent()` |
+| 17 | `ItemAging` | `SendOpenAgingItem()` |
+| 18 | `ClanNPC` | `SendOpenClanMenu()` |
+| 19 | `BlessCastleNPC` | `rsSendBlessCastInfo()` |
+| 20 | `PollingNpc` | `smTRANSCODE_PUBLIC_POLLING` (via data server) |
+| 21 | `szMediaPlayNPC_Title` && `szMediaPlayNPC_Path` | `smTRANSCODE_MEDIA_NPC` |
+| 22 | `MixtureReset` | `SendOpenMixtureItemReset()` |
 
 ---
 
@@ -468,7 +467,7 @@ These are indexed 1-based via `sinTeleportMoneyIndex`:
 - Index 3: cost 500
 - Index 4: cost 1000 (level-gated at `Svr_Damge.cpp` — see `FieldLimitLevel_Table[12]`)
 
-**Castle teleport** (Bless Castle variant): Uses `haC_TeleportMoney = sinChar->Level * 500` (`sinHelp.cpp:2877`). Philippines locale: `sinChar->Level * 250`.
+**Castle teleport** (Bless Castle variant): Uses `haC_TeleportMoney = sinChar->Level * 500` (`src/presentation/ui/help/sinHelp.cpp`).
 
 **Payment flow** (`src/presentation/ui/sinMessageBox.cpp:2007–2015`, `MESSAGE_TELEPORT` case):
 ```cpp

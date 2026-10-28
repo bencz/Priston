@@ -853,7 +853,6 @@ The warehouse is a separate subsystem using `TRANS_WAREHOUSE` packets and `.war`
 | `#ifndef _SERVER_MODE_OLD` | Full validation (level jump, exp, stat, skill, weight, job checks) is active in `RecvRecordDataFromClient`. When `_SERVER_MODE_OLD` is defined (currently commented out in `NetType.h`), these checks are skipped |
 | `#ifdef _DELETE_FUCKIN_ITEM` | Additional item-specific deletion hook for certain known-bad item codes |
 | `#ifdef _CHECK_MESH` | Enables a mesh checksum packet (`smTRANSCODE_CHECK_ITEMMESH`) |
-| `#ifdef _LANGUAGE_ARGENTINA` | Alternate exp-rate cap based on `rsServerConfig.Event_ExpUp_latin` (`src/persistence/characters/record.cpp`) |
 
 `record.cpp` compiles for **both** client and server. Client-only functions (`MakeRecordData`, `ResotrRecordData`, `RecordSkill`, `RestoreSkill`, `RecordGameData`, `RestoreGameData`) do not use server globals. Server-only functions (`RecvRecordDataFromClient`, `SendRecordDataToClient`, `InsertCharData`, `DeleteCharData`, `rsLoad/SaveWareHouseData`, `rsLoadServerForce`, `rsSaveServerForce`, etc.) reference `rsPLAYINFO`, `dwPlayServTime`, `tServerTime`, `rsServerConfig`, and similar server-only globals.
 

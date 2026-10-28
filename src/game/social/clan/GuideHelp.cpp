@@ -613,11 +613,7 @@ void CGuideHelp::Draw()
 		renderDevice.EndScene();
 
 //		Draw_Title_Text("가   이   드", menuPos[10].left, menuPos[10].top);
-#ifdef _LANGUAGE_JAPANESE
-		Draw_Title_Text("긊   귽   긤", menuPos[10].left, menuPos[10].top);
-#else
 		Draw_Title_Text("G  U  I  D  E", menuPos[10].left, menuPos[10].top);
-#endif
 		//Draw_Title_Text("가이드 도 움 말", menuPos[10].left + 51-5, menuPos[10].top + 11);
 		//Draw_C_Text("가이드 도 움 말", menuPos[10].left + 50, menuPos[10].top + 11);
 		//Draw_C_Text("가이드 도 움 말", menuPos[10].left + 51, menuPos[10].top + 11);
@@ -703,11 +699,7 @@ void CGuideHelp::Draw()
 		renderDevice.EndScene();
 
 //		Draw_Title_Text("가   이   드", menuPos[12].left, menuPos[12].top);
-#ifdef _LANGUAGE_JAPANESE
-		Draw_Title_Text("긊   귽   긤", menuPos[12].left, menuPos[12].top);
-#else
 		Draw_Title_Text("G  U  I  D  E", menuPos[12].left, menuPos[12].top);
-#endif
 		//Draw_C_Text("가이드 도 움 말", menuPos[12].left + 51-5, menuPos[12].top + 11);
 
 		renderDevice.BeginScene();

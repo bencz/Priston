@@ -152,22 +152,12 @@ Declared in `src/network/dispatch/netplay.h:232-235`:
 
 All four main socket pointers can point to the same server process if configured as a single-process deployment (they are set equal to `smWsockServer` when the IPs match, `src/network/dispatch/netplay.cpp:562-601`).
 
-### Network Ports (`src/network/transport/smwsock.h:12-62`)
+### Network Ports (`src/network/transport/smwsock.h`)
 
-| Role | Port | Language define |
+| Role | Port | Source |
 |---|---|---|
-| `TCP_GAMEPORT` (P2P between clients) | **8180** | all |
-| `TCP_SERVPORT` Korean | **10003** | `_LANGUAGE_KOREAN` |
-| `TCP_SERVPORT` Korean test | **10009** | `_LANGUAGE_KOREAN` + `_TEST_SERVER` |
-| `TCP_SERVPORT` Chinese | **10004** | `_LANGUAGE_CHINESE` |
-| `TCP_SERVPORT` Taiwan | **10005** | `_LANGUAGE_TAIWAN` |
-| `TCP_SERVPORT` Japanese | **10006** | `_LANGUAGE_JAPANESE` |
-| `TCP_SERVPORT` Thai | **10008** | `_LANGUAGE_THAI` |
-| `TCP_SERVPORT` English (default) | **10009** | `_LANGUAGE_ENGLISH` |
-| `TCP_SERVPORT` Philippines | **10010** | `_LANGUAGE_ENGLISH` + `_LANGUAGE_PHILIPIN` |
-| `TCP_SERVPORT` Vietnam | **10011** | `_LANGUAGE_VEITNAM` |
-| `TCP_SERVPORT` Brazil | **10012** | `_LANGUAGE_BRAZIL` |
-| `TCP_SERVPORT` Argentina | **10014** | `_LANGUAGE_ARGENTINA` |
+| `TCP_GAMEPORT` (P2P between clients) | **8180** | `smwsock.h` |
+| `TCP_SERVPORT` (client-to-server) | **10009** | `smwsock.h` |
 | Clan server | **8080** | from `hotuk_server.ini` `*CLAN_SERVER` |
 
 **Important:** `TCP_GAMEPORT` (8180) is used only for direct player-to-player connections (`ConnectOtherPlayer()` in `src/network/dispatch/netplay.cpp:5929`). All client-to-server connections use `TCP_SERVPORT`. The server binds on `TCP_SERVPORT` via `InitBindSock()` (not on `TCP_GAMEPORT`).
@@ -571,7 +561,7 @@ Ports are parsed explicitly from config (unlike `*GAME_SERVER` which uses `TCP_S
 
 See dedicated doc: `docs/systems/localization.md`.
 
-Language is selected at compile time via `_LANGUAGE_*` defines (Korean, Chinese, Taiwan, Japanese, English, Thai, Vietnam, Brazil, Argentina, Philippines). Language-specific string tables are in `src/Language/English/` (other languages are header files for the same slot). Japanese character handling uses JTS (`src/Language/jts.cpp`). All game data files are EUC-KR; English and other locales use adapted headers.
+The game is built in English only. The compiled string tables are the headers in `src/Language/English/`, each included by exactly one translation unit; `src/Language/language.h` holds build-wide switches, not a language selector. Game data files keep their CP949 (EUC-KR) Korean keywords next to English name and dialog keys (`*E_NAME`, `*Name`, `*E_CHAT`).
 
 ---
 
@@ -647,7 +637,7 @@ Winmain.cpp
 
 3. **Magic number `8080` for Clan server port** — hard-coded in `hotuk_server.ini` as `*CLAN_SERVER localhost 8080 localhost 8080`. Unlike `*GAME_SERVER` entries (which inherit `TCP_SERVPORT`), the clan server port is read directly from config.
 
-4. **Item encryption codes** — three generations of item authentication codes: `_NEW_ITEM_FORMCODE_`, `_NEW_ITEM_FORMCODE2`, `_NEW_ITEM_FORMCODE3` (for different regional builds). All defined in `src/app/config/NetType.h`.
+4. **Item encryption codes** — three generations of item authentication codes: `_NEW_ITEM_FORMCODE_`, `_NEW_ITEM_FORMCODE2`, `_NEW_ITEM_FORMCODE3` (originally introduced for different regional services). All three are defined in `src/app/config/NetType.h`, and `ItemForm.h`/`ItemForm2.h` carry a single set of hash constants.
 
 5. **`_WINMODE_DEBUG` in NetType.h** — this define is always active in the current source, enabling `_DEBUG_SOCKET` mode. It does NOT control the `_DEBUG` symbol (that comes from MSBuild).
 

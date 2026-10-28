@@ -780,19 +780,7 @@ constexpr DWORD HANGEUL_CHARSET = 129;
 
 inline BOOL IsDBCSLeadByte(BYTE value)
 {
-#if defined(_LANGUAGE_JAPANESE)
-    return (value >= 0x81u && value <= 0x9Fu) ||
-           (value >= 0xE0u && value <= 0xFCu);
-#elif defined(_LANGUAGE_CHINESE) || defined(_LANGUAGE_TAIWAN)
-    return value >= 0x81u && value <= 0xFEu;
-#elif defined(_LANGUAGE_ENGLISH) || defined(_LANGUAGE_BRAZIL) || \
-      defined(_LANGUAGE_ARGENTINA) || defined(_LANGUAGE_VEITNAM) || \
-      defined(_LANGUAGE_THAI)
     return FALSE;
-#else
-    // The unqualified original distribution uses Korean CP949.
-    return value >= 0x81u && value <= 0xFEu;
-#endif
 }
 constexpr DWORD DEFAULT_CHARSET = 1;
 constexpr DWORD OUT_DEFAULT_PRECIS = 0;

@@ -207,7 +207,7 @@ class is the **generic HTTP-to-WebDB bridge**. It is client-only (`wininet`/`Win
 | `init()`, `init(iCheckON,iTimeOUT)` | `isaocheck.cpp:196,224` | reset flags/timeout. |
 | `init_HostName_Port(host,port)` / `_Port1` | `:202,215` | set `hostName/hostPORT` (and `…1`). |
 | `connect_WEBdb(write,read)` | **`:253` (active)** | `write` is already a full URL. Uses WinINet: `InternetOpen` → `InternetOpenUrl(write)` → `HttpQueryInfo(CONTENT_LENGTH)` → `InternetReadFile(read)`. Returns `ISAO_ERR_*`. A second raw-Winsock implementation exists at `:380` but is **`/* commented out */`**. |
-| `connect_WEBdb_1` | `:318` | secondary-host variant (used by `makeClan` for non-Japanese builds). |
+| `connect_WEBdb_1` | `:318` | secondary-host variant (used by `makeClan`). |
 | `connect_WEBdb_BINARY(write,read,*size)` | `:628` | binary download (clan-mark BMP) from image host. |
 | `connect_WEBdb_NOTICE` | `:2249` | clan-notice fetch variant. |
 | `GetHttpRequest(url,buf,max,*len)` | free fn `:123` | underlying WinINet `InternetOpenUrl`+`InternetReadFile` helper. |
@@ -232,7 +232,7 @@ additionally **hard-code `9999`** in their URL regardless of `nClanTicket`
 | `isCheckClanMember(server,user)` | `1488` | `…/ServerMain/isCheckClanwon.php?gserver=&clwon=` | isCheckClanWon.php |
 | `isClanMember(id,gserver,cha,buf)` | `1568` | `…/ServerMain/isClanMember.php?userid=&gserver=&chname=&ticket=` | isClanMember.php |
 | `joinClanMember(…)` | `1685` | `…/ServerMain/clanInsertClanWon.php?userid=&gserver=&chname=&clName=&clwon=&clwonUserid=&lv=&ticket=&chtype=&chlv=&chipflag=…` | clanInsertClanWon.php |
-| `makeClan(…)` | `1787` | `…/clanfiles/Clan/clanInsert.php?userid=&gserver=&chname=&clName=&expl=&ticket=&chtype=&lv=` (uses `hostPORT` for non-Japanese, `hostName1` without port for Japanese path) | Clan/claninsert.php |
+| `makeClan(…)` | `1787` | `…/clanfiles/Clan/clanInsert.php?userid=&gserver=&chname=&clName=&expl=&ticket=&chtype=&lv=` (via `connect_WEBdb_1`, using `hostPORT`) | Clan/claninsert.php |
 | `read_ClanData(id,gserver,cha,buf)` | `2018` | `…/ServerMain/GetAllMyClanMember.php?userid=&gserver=&chname=&ticket=` | GetAllMyClanMember.php |
 | `BreakUPClan(…)` | `2129` | `…/ServerMain/clanRemove.php?userid=&gserver=&chname=&clName=&ticket=` | clanRemove.php |
 | `Banishiment(…)` | `2610` | `…/ServerMain/clanWonRelease.php?userid=&gserver=&chname=&clName=&<clwon1>&ticket=` | ClanWonRelease.php |
@@ -434,9 +434,11 @@ web/billing crossover points are:
   (`$CR2=chr(124)`). The C++ parses by `strstr` + `sscanf`, so **field order is irrelevant but
   field names must match exactly** (e.g. `Code=`, `CName=`, `CMoney=`, `CMem=`).
 * **EUC-KR everywhere.** `isClanMember.php` sets `default_charset=EUC-KR`; clan names/notes are
-  Korean. The C++ side has `MBCSToUTF8`/`UTF8ToWeb`/`MBCSToWeb` helpers (`isaocheck.h:59-61`) for
-  URL-encoding Korean. The Japanese build path (`#ifdef _LANGUAGE_JAPANESE`) in `makeClan` uses
-  codepage 932 (Shift-JIS). Keep encodings aligned or clan names corrupt.
+  Korean. The C++ side defines `MBCSToUTF8`/`UTF8ToWeb`/`MBCSToWeb` helpers (`isaocheck.h:59-61`)
+  for URL-encoding multibyte text, but no request path calls them: `makeClan` and the other
+  requests put clan and character names into the URL as raw bytes. Client names are ASCII (see
+  [name validation](../systems/localization.md#character-and-clan-name-validation)); keep
+  encodings aligned or clan names corrupt.
 * **Filename-case bug** (see above): C++ URL casing ≠ on-disk PHP filenames; only safe on
   case-insensitive web servers (Windows/IIS). Deploying on Linux Apache breaks certain endpoints.
 * **Apache `DocumentRoot`**: `bin/WebServer/apache/conf/httpd.conf` points

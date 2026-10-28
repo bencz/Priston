@@ -11,7 +11,7 @@ This document covers the client-side UI and camera subsystems of PTClassic. The 
 5. **HoMessage / HoButton / HoMessageBox** — reusable 2-D UI primitives used for chat speech bubbles, system/clan message boxes, and NPC shop dialogue.
 6. **Video playback** — FFmpeg/SDL player (`CParkPlayer`); historical VFW pixel conversion is retained below as format context, not an active dependency.
 7. **DrawSub** — low-level 2-D draw helpers (texture-mapped quads, colored rectangles, text output with window-size offset).
-8. **ItemForm / ItemForm2** — per-locale item checksum constants (not UI forms in the visual sense; these are server-side integrity fields embedded in `sITEMINFO`).
+8. **ItemForm / ItemForm2** — item checksum constants (not UI forms in the visual sense; these are server-side integrity fields embedded in `sITEMINFO`).
 
 These visual paths are invoked by the client. Source membership is shared with
 PristonServer through `cmake/GameSources.cmake`; `_W_SERVER` and callers, not
@@ -47,8 +47,8 @@ upload generations and the text-canvas contract.
 | `src/presentation/media/ParkDXPlayer.cpp` | FFmpeg decode, SDL audio, RGBA frame publication and native image-surface upload |
 | `src/Park/HoMessageBox.h` | `HoMessage`, `HoButton`, `HoMessageBox` class declarations |
 | `src/Park/HoMessageBox.cpp` | Implementations; loads all tile-based message box textures (4217 lines) |
-| `src/game/items/ItemForm.h` | Item integrity checksum constants (version 1), locale-specific |
-| `src/game/items/ItemForm2.h` | Item integrity checksum constants (version 2), locale-specific |
+| `src/game/items/ItemForm.h` | Item integrity checksum constants and hash (version 1) |
+| `src/game/items/ItemForm2.h` | Item integrity checksum constants and hash (version 2) |
 | `src/app/WinMain.cpp` | Main game loop: owns all camera globals, calls all subsystems |
 | `src/game/world/field.h` | `ACTION_FIELD_CAMERA` struct, `sFIELD`, `FIELD_STATE_*` constants |
 | `smType.h` (removed; now `src/core/GameUnits.h`) | `fONE=256`, `wfONE=32768`, `FLOATNS=8`, `ANGLE_*` constants |
@@ -708,24 +708,24 @@ hardware validation remain outstanding.
 
 ### Purpose
 
-`src/game/items/ItemForm.h` and `src/game/items/ItemForm2.h` define locale-specific constants used to generate and verify server-side item checksums (`rsGetItem_ServerForm()`). These are **not** visual UI forms.
+`src/game/items/ItemForm.h` and `src/game/items/ItemForm2.h` define the constants used to generate and verify server-side item checksums (`rsGetItem_ServerForm()`). These are **not** visual UI forms.
 
-### Constants Per Locale
+### Constants
 
-Each locale defines:
+Both headers define the same values:
 
-| Macro | Meaning |
-|-------|---------|
-| `ITEM_FORM_ADD1` | Additive constant 1 in hash accumulation |
-| `ITEM_FORM_ADD2` | Additive constant 2 |
-| `ITEM_FORM_MULT` | Multiplier |
-| `ITEM_FORM_START_MASK` | AND mask applied to initial seed `(Key*CODE)` |
-| `ITEM_FORM_CODE_MASK` | AND mask on running counter |
-| `ITEM_FORM_CODE_SHIFT` | Bit shift in final XOR step |
+| Macro | Value | Meaning |
+|-------|-------|---------|
+| `ITEM_FORM_ADD1` | 1 | Additive constant 1 in hash accumulation |
+| `ITEM_FORM_ADD2` | 5 | Additive constant 2 |
+| `ITEM_FORM_MULT` | 43 | Multiplier |
+| `ITEM_FORM_START_MASK` | `0xF5F5` | AND mask applied to initial seed `(Key*CODE)` |
+| `ITEM_FORM_CODE_MASK` | `0xFCF` | AND mask on running counter |
+| `ITEM_FORM_CODE_SHIFT` | 14 | Bit shift in final XOR step |
 
 ### Version 1 (`ItemForm.h`) vs Version 2 (`ItemForm2.h`)
 
-`ItemForm2.h` has different constant values (e.g., Korean: ADD1=9, ADD2=7, MULT=77 vs ADD1=5, ADD2=3, MULT=37 in ItemForm.h). The active version is selected by `#ifdef _NEW_ITEM_FORMCODE2`. Version 2 also hashes fields in a different order (ItemForm2 omits `ItemName`/`CODE` from the beginning, adds them at the end).
+The constants are identical; the active version is selected by `#ifdef _NEW_ITEM_FORMCODE2`. Version 2 also hashes fields in a different order (ItemForm2 omits `ItemName`/`CODE` from the beginning, adds them at the end).
 
 ### `rsGetItem_ServerForm(sITEMINFO *lpItemInfo)` (defined in both headers)
 

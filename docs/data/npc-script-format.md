@@ -11,7 +11,7 @@
 | Path | Role |
 |---|---|
 | `bin/Server/GameServer/NPC/*.npc` / `*.NPC` | Authoritative NPC definition files (110 files, case-insensitive extension mix). All loaded at server startup via `.spc` placement files. |
-| `bin/Server/GameServer/NPC/name/*.zhoon` | Sidecar localization overlays: supply English (`*E_NAME`, `*E_CHAT`) and other locale names/dialog to patch over the Korean base. 183 files. |
+| `bin/Server/GameServer/NPC/name/*.zhoon` | Sidecar localization overlays: supply English names and dialog (`*E_NAME`, `*E_CHAT`) over the Korean base. Other regional keys that remain in a file are ignored. 183 files. |
 | `src/app/config/fileread.cpp` | Sole parser. Function `smCharDecode` at `src/app/config/fileread.cpp:4279` reads both `.npc` and `.inf` files with the same loop. All key-to-struct mappings are here. |
 | `src/app/config/fileread.h` | Declares `smCharDecode`; defines helper structs `rsSTG_MONSTER`, `rsSTG_MONSTER_LIST`. |
 | `src/network/protocol/smPacket.h` | Defines `smCHAR_MONSTER_INFO` (`src/network/protocol/smPacket.h:547`) and `smCHAR_INFO` (`src/network/protocol/smPacket.h:644`) — the two C++ structs that hold parsed NPC data. Also defines `NPC_MESSAGE_MAX=20` at `src/network/protocol/smPacket.h:542` and all `JOBCODE_*` constants at `src/network/protocol/smPacket.h:2735`. |
@@ -56,7 +56,7 @@ Each key below is given in its Korean form (UTF-8 transliteration), its English 
 |---|---|---|---|---|
 | `*속성` | sogsseong | Entity type: value `적` sets `State=1` (enemy); any other value (including `NPC`) sets `State=0` (NPC) | `smCHAR_INFO.State` | `src/app/config/fileread.cpp:4590` |
 | `*모양파일` | moyang-pail | Path to the 3D model `.INI` file relative to the game data root | `smCHAR_INFO.szModelName[64]` | `src/app/config/fileread.cpp:4440` |
-| `*이름` | ireum | Display name in Korean (overridden by locale-specific `*E_NAME` etc.) | `smCHAR_INFO.szName[32]` | `src/app/config/fileread.cpp:4330` |
+| `*이름` | ireum | Display name in Korean (overridden by the English `*E_NAME` / `*Name`) | `smCHAR_INFO.szName[32]` | `src/app/config/fileread.cpp:4330` |
 | `*대화` | daehwa | Dialog line. Multiple `*대화` lines accumulate up to `NPC_MESSAGE_MAX=20` entries | `smCHAR_MONSTER_INFO.lpNpcMessage[]` / `NpcMsgCount` | `src/app/config/fileread.cpp:4453` |
 | `*레벨` | level | NPC level (display/collision only; NPCs have no combat stats by themselves) | `smCHAR_INFO.Level` | `src/app/config/fileread.cpp:4635` |
 | `*크기` | keugi | Size class: `소형` small, `중형` medium, `대형` large, `중대형` medium-large, `초대형` extra-large | `smCHAR_INFO.SizeLevel` | `src/app/config/fileread.cpp:4602` |
@@ -67,34 +67,18 @@ Each key below is given in its Korean form (UTF-8 transliteration), its English 
 | `*두목` | dumok | Sets entity as boss class. No value read; hardcodes `wPlayClass[0]=MONSTER_CLASS_BOSS=1`. There is no `*보스` key in the parser. | `smCHAR_INFO.wPlayClass[0]` | `src/app/config/fileread.cpp:4642` (current: `src/app/config/fileread.cpp:4693–4697`) |
 | `*연결파일` | yeongyeol-pail | Path (relative to current file's directory) of another file to chain-read. Closes current `fp`, reopens named file | Switches `fp` pointer | `src/app/config/fileread.cpp:5354` |
 
-**Locale-variant name keys** (only the matching `#ifdef _LANGUAGE_*` block is compiled in):
+**English name keys:**
 
-| Key | Locale Guard | Destination | Notes |
-|---|---|---|---|
-| `*C_NAME` | `_LANGUAGE_CHINESE` | `lpMonInfo->szName` (if non-null) else `lpCharInfo->szName` | Chinese name override |
-| `*J_NAME` | `_LANGUAGE_JAPANESE` | Same | Japanese name override |
-| `*T_NAME` | `_LANGUAGE_TAIWAN` | Same | Taiwanese name override |
-| `*E_NAME` | `_LANGUAGE_ENGLISH` | Same | English name; every shipped NPC carries it in its `.zhoon` sidecar. Ranked above `*Name` whatever the order; empty values are skipped |
-| `*Name` | `_LANGUAGE_ENGLISH` | Same | English name of the international monster files. In `.npc` files it is often a placeholder (`"Abaranbo"`, `"Mr Lim"`) or `""`, which is why the sidecar's `*E_NAME` outranks it |
-| `*TH_NAME` | `_LANGUAGE_THAI` | Same | Thai name override |
-| `*V_NAME` | `_LANGUAGE_VEITNAM` | Same | Vietnamese name override |
-| `*B_NAME` | `_LANGUAGE_BRAZIL` | Same | Brazilian Portuguese name override |
-| `*A_NAME` | `_LANGUAGE_ARGENTINA` | Same | Argentine Spanish name override |
+| Key | Destination | Notes |
+|---|---|---|
+| `*E_NAME` | `lpMonInfo->szName` (if non-null) else `lpCharInfo->szName` | English name; every shipped NPC carries it in its `.zhoon` sidecar. Ranked above `*Name` whatever the order; empty values are skipped |
+| `*Name` | Same | English name of the international monster files (case-insensitive key). In `.npc` files it is often a placeholder (`"Abaranbo"`, `"Mr Lim"`) or `""`, which is why the sidecar's `*E_NAME` outranks it |
 
-Locale-variant dialog keys follow the same pattern (all call `SetNPCMsg()` at `src/app/config/fileread.cpp:4582`):
+**English dialog key:** `*E_CHAT` (the shipped `.zhoon` files). Each line is interned with `SetNPCMsg()` like `*대화`. The first `*E_CHAT` line removes the `*대화` lines stored before it, and `*대화` lines after it are skipped, so an NPC shows either its English or its Korean dialog, never both.
 
-| Key | Locale |
-|---|---|
-| `*C_CHAT` | Chinese |
-| `*J_CHAT` | Japanese |
-| `*T_CHAT` | Taiwanese |
-| `*E_CHAT` | English (the shipped `.zhoon` files) |
-| `*TH_CHAT` | Thai |
-| `*V_CHAT` | Vietnamese |
-| `*B_CHAT` | Brazilian |
-| `*A_CHAT` | Argentine |
+Other regional keys (`*C_NAME`, `*J_NAME`, `*T_NAME`, `*TH_NAME`, `*V_NAME`, `*B_NAME`, `*A_NAME`, `*C_CHAT`, `*J_CHAT`, `*T_CHAT`, `*TH_CHAT`, `*V_CHAT`, `*B_CHAT`, `*A_CHAT`) are not recognised and are ignored.
 
-All dialog variants (both `*대화` and locale `*X_CHAT`) require `lpDialogMessage != NULL` and `lpMonInfo != NULL` to accumulate into `smCHAR_MONSTER_INFO.lpNpcMessage[]`. The dialog buffer `lpDialogMessage` is populated first; if `lpMonInfo` is also non-null, `SetNPCMsg()` is called to intern the string.
+Both dialog keys (`*대화` and `*E_CHAT`) require `lpDialogMessage != NULL` and `lpMonInfo != NULL` to accumulate into `smCHAR_MONSTER_INFO.lpNpcMessage[]`. The dialog buffer `lpDialogMessage` is populated first; if `lpMonInfo` is also non-null, `SetNPCMsg()` is called to intern the string.
 
 ---
 
@@ -173,12 +157,6 @@ Both are stored via `SetNPCMsg()` into the global NPC message pool and reference
 |---|---|---|---|---|---|---|
 | `*설문조사` | seolmunja | Survey/poll | `PollingNpc` | Optional integer (defaults to 1) | `src/app/config/fileread.cpp:5312` | Sends `smTRANSCODE_PUBLIC_POLLING` with `WParam=PollingNpc` at `Svr_Damge.cpp:663`. |
 
-#### Vietnam-only Key (conditional compile)
-
-| Korean Key | Locale Guard | C++ Field | Parser Location | Notes |
-|---|---|---|---|---|
-| `*꽝이지롱` | `#ifdef _LANGUAGE_VEITNAM` | `WowEvent` | `src/app/config/fileread.cpp:5241` | Vietnam-specific event. Server sends NPC's captor message then closes the NPC at `Svr_Damge.cpp:549`. |
-
 ---
 
 ## The `smCHAR_MONSTER_INFO` Struct (Full NPC Fields)
@@ -212,10 +190,6 @@ struct smCHAR_MONSTER_INFO {
     int     Smelting;               // *아이템제련 (pluto-era)
     int     Manufacture;            // *아이템제작 (pluto-era)
     int     MixtureReset;           // *믹스처리셋
-
-#ifdef _LANGUAGE_VEITNAM
-    int     WowEvent;               // *꽝이지롱
-#endif
 
     // Event and quest fields
     int     EventCode;              // *이벤트코드 (mostly in monster .inf files)
@@ -302,7 +276,7 @@ int cHaQuest::HaCheckQuestElementary(int npcNum, int QuestKey = 0, int KindClan 
 
 - Up to **20** dialog lines per NPC (`NPC_MESSAGE_MAX = 20`, `src/network/protocol/smPacket.h:542`).
 - Lines in the `.npc` file marked with `*대화` are active. Lines prefixed `//` or `//*` are commented out.
-- Locale-specific lines (e.g., `*E_CHAT` in the `.zhoon` sidecar) accumulate into the same `lpNpcMessage[]` array.
+- English lines (`*E_CHAT`, normally in the `.zhoon` sidecar) go into the same `lpNpcMessage[]` array. The first `*E_CHAT` line removes the `*대화` lines stored before it, and later `*대화` lines are skipped.
 - Dialog strings are deduplicated into a global pool via `SetNPCMsg()` (`src/app/config/fileread.cpp:53`). It uses `GetSpeedSum()` (a checksum) plus `lstrcmp` to avoid storing duplicate strings.
 - Pool sizes (`src/app/config/fileread.cpp:36-42`):
   - Server (`#ifdef _W_SERVER`): `SVR_NPC_MSG_MAX=1024` strings of 256 bytes each.
@@ -356,20 +330,19 @@ When a player "attacks" a normal NPC (State==NPC, not enemy), the server checks 
 7. `Smelting` → `SendOpenSmelting()`
 8. `Manufacture` → `SendOpenManufacture()`
 9. `CollectMoney` → `SendOpenCollectMoney()`
-10. `WowEvent` (Vietnam-only) → sends captor message, closes NPC
-11. `EventGift` → `SendOpenEventGift()`
-12. `GiftExpress` → sends `smTRANSCODE_ITEM_EXPRESS`
-13. `WingQuestNpc` → sends `smTRANSCODE_WING_NPC` (`WParam=WingQuestNpc`, `LParam=0`)
-14. `TelePortNpc` → sends `smTRANSCODE_WING_NPC` (`WParam=(value==3 ? -1 : 0)`, `LParam=TelePortNpc`)
-15. `StarPointNpc` → if `player.Level >= StarPointNpc`, sends `smTRANSCODE_OPEN_STARPOINT`
-16. `GiveMoneyNpc` → sends `smTRANSCODE_OPEN_GIVEMONEY`
-17. `EventNPC` → value 5: `smTRANSCODE_OPEN_COLLECT(WParam=5)`; else `SendOpenEvent(char, play, EventNPC)`
-18. `ItemAging` → `SendOpenAgingItem()`
-19. `ClanNPC` → `SendOpenClanMenu()`
-20. `BlessCastleNPC` → `rsSendBlessCastInfo(play, BlessCastleNPC)`
-21. `PollingNpc` → sends `smTRANSCODE_PUBLIC_POLLING(WParam=PollingNpc)`
-22. Media NPC (both `szMediaPlayNPC_Title` and `szMediaPlayNPC_Path` non-null) → sends `smTRANSCODE_MEDIA_NPC`
-23. `MixtureReset` → `SendOpenMixtureItemReset()`
+10. `EventGift` → `SendOpenEventGift()`
+11. `GiftExpress` → sends `smTRANSCODE_ITEM_EXPRESS`
+12. `WingQuestNpc` → sends `smTRANSCODE_WING_NPC` (`WParam=WingQuestNpc`, `LParam=0`)
+13. `TelePortNpc` → sends `smTRANSCODE_WING_NPC` (`WParam=(value==3 ? -1 : 0)`, `LParam=TelePortNpc`)
+14. `StarPointNpc` → if `player.Level >= StarPointNpc`, sends `smTRANSCODE_OPEN_STARPOINT`
+15. `GiveMoneyNpc` → sends `smTRANSCODE_OPEN_GIVEMONEY`
+16. `EventNPC` → value 5: `smTRANSCODE_OPEN_COLLECT(WParam=5)`; else `SendOpenEvent(char, play, EventNPC)`
+17. `ItemAging` → `SendOpenAgingItem()`
+18. `ClanNPC` → `SendOpenClanMenu()`
+19. `BlessCastleNPC` → `rsSendBlessCastInfo(play, BlessCastleNPC)`
+20. `PollingNpc` → sends `smTRANSCODE_PUBLIC_POLLING(WParam=PollingNpc)`
+21. Media NPC (both `szMediaPlayNPC_Title` and `szMediaPlayNPC_Path` non-null) → sends `smTRANSCODE_MEDIA_NPC`
+22. `MixtureReset` → `SendOpenMixtureItemReset()`
 
 **The `ItemMix=200` vs `ItemMix=1` distinction**: Both call `SendOpenMixItem(sock, MixFlag)` which sends `smTRANSCODE_OPEN_MIXITEM` with `WParam=MixFlag` to the client. The client then chooses the item-combination UI (`WParam=1`) or the alchemy UI (`WParam=200`). The server itself does not further distinguish — the discriminator lives entirely in the packet value received by the client.
 
@@ -405,7 +378,7 @@ When a player "attacks" a normal NPC (State==NPC, not enemy), the server checks 
 
 ## The `.zhoon` Sidecar Locale Files
 
-Located in `bin/Server/GameServer/NPC/name/` (183 files). These are chained via `*연결파일` at the end of every `.npc`. They contain locale-specific overrides:
+Located in `bin/Server/GameServer/NPC/name/` (183 files). These are chained via `*연결파일` at the end of every `.npc`. They contain the English name and dialogue:
 
 ```
 *E_NAME    "Skill Master, Verkan"
@@ -549,6 +522,6 @@ The following items from the first-pass open questions are now resolved:
 - `../gameplay/items.md` — Item `LastCategory` codes used in `*무기판매`, `*방어구판매`, `*잡화판매` are defined in `src/game/items/sinItem.cpp`.
 - `../gameplay/skills.md` — `SkillMaster` and `SkillChangeJob` flags connect to the skill system.
 - `../gameplay/character-system.md` — `smCHAR_INFO`, job codes (JOBCODE_FIGHTER=1 through JOBCODE_PRIESTESS=8), and `*직업전환` / `*계급` quest routing.
-- `../systems/localization.md` — EUC-KR encoding and locale `#ifdef` guards (`_LANGUAGE_ENGLISH`, `_LANGUAGE_ARGENTINA`, etc.) are covered in detail.
+- `../systems/localization.md` — the English string tables and text-encoding rules (CP949 data keywords, Shift-JIS leftovers in the English headers).
 - `../networking/client-netplay.md` — NPC click-to-talk packet encoding (`attack_RegState` carrying quest code in upper 16 bits at `src/app/playmain.cpp:2441`).
 - Quest system: `sinCheckLevelQuest*` functions are in `src/sinbaram/` (files like `sinQuest.cpp`). `HaCheckQuestNpc` and `HaCheckQuestElementary` are in `src/game/quests/HaQuest.cpp`. No dedicated quest doc exists yet; planned cross-link: `../gameplay/quests-and-npc.md`.

@@ -57,7 +57,7 @@ revision. Source files under `bin/`, `src/`, and `src/Server/` are **EUC-KR**
 | `cracker.cpp` (removed) / `cracker.h` (removed) | Crack-window enumeration, foreground-focus check, EXE/module checksums, GameGuard wrapper (`Start_/Check_/Remove_nProtect`, `npAuth`, `npSetUserID`), GameGuard callback `NPGameMonCallback`. |
 | `checkdll.cpp` (removed) | Alternate full module-list checksum (`GetProcessModule`) + descending sort `arrange`. Standalone helper; **no caller in tree** (see §11). |
 | `src/assets/models/checkname.h` | Character/ID name validation against per-hash `.txt` blocklists (`c_CheckName`, `c_GetUserCode`, `c_GetFilePath`). Header-only; **included only by `record.cpp`** but the `c_*` functions are never called (orphaned variant of `record.cpp`'s own `GetUserCode`). |
-| `src/game/social/chat/CurseFilter.cpp` / `.h` | Profanity filter for chat (`IsCurse`/`ConvertString`) and bad-ID filter for Taiwan (`IsCurseID`/`BadTaiwanID`). Loads XOR-obfuscated word lists `*.cht`. |
+| `src/game/social/chat/CurseFilter.cpp` / `.h` | Profanity filter (`IsCurse`/`ConvertString`) and bad-ID filter (`IsCurseID`/`BadTaiwanID`) over XOR-obfuscated word lists `*.cht`. Compiled into both executables, but no code loads a list or calls a matcher. |
 | `src/platform/windows/diagnostics/mini_dump.cpp` / `.h` | `SetUnhandledExceptionFilter` crash handler that writes a `.dmp` via `DBGHELP.DLL!MiniDumpWriteDump`, then `TerminateProcess`. Server-only build (`_W_SERVER`). |
 | `src/server/HackTrap.h` | `rsHackTrap_FieldNPC[]` table: per field index, the bitmask of NPC functions that are legitimately available there. |
 | `src/platform/security/npkcrypt.h` | Import declarations for nProtect's npkcrypt **keyboard-encryption / anti-keylogger driver** (`NPKOpenDriver`, `NPKSetKbdLock`, ...). Header only; no consumer in `src/` (see §12). |
@@ -446,27 +446,29 @@ matched window title as `smTRANSCODE_FINDCRACK` (foreground-hold reports use
 
 ## 8. Profanity / bad-ID filter (`CurseFilter.cpp`)
 
-Loads tab-delimited word lists at boot (`Winmain.cpp:709-735`), one per language
-(`Image\Curse.cht`, `thaicurse.cht`, `taiwan_curse.cht`, `taiwan_BadID.cht`,
-`brazil_curse.cht`, `chinacurse.cht`, `japancurse.cht`). On load the list bytes
+`CurseFilter.cpp` is still compiled, but nothing in the current tree calls
+`LoadCurses*`, `IsCurse*` or `ConvertString*`: chat and character names are not
+filtered (names are restricted to ASCII by `FirstInvalidNameCharacter`, see
+[localization.md](localization.md#character-and-clan-name-validation)). The original
+regional builds loaded tab-delimited word lists at boot from `WinMain.cpp`, one
+per region (`Image\Curse.cht`, `thaicurse.cht`, `taiwan_curse.cht`, `taiwan_BadID.cht`,
+`brazil_curse.cht`, `chinacurse.cht`, `japancurse.cht`); the English build loaded
+none, and those load calls were removed with the regional builds. On load the list bytes
 are **XOR-0x1 obfuscated** via `PassCode`/`PassCodeID`
 (`CurseFilter.cpp:416-438`: `PassAfter[j] = PassBefore[j]^0x1` and
-`chksum += PassBefore[j]`). The boot code asserts an exact magic checksum per
-file — **if the file is altered the magic mismatches and `GameInit` returns
-FALSE** (tamper / version check on the word list):
+`chksum += PassBefore[j]`). The removed boot code asserted an exact magic
+checksum per file and aborted start-up on mismatch (tamper / version check on
+the word list). The expected `LoadCurses[ID]` return values were:
 
-| Language | File | Required `LoadCurses[ID]` return | Winmain line |
-|----------|------|----------------------------------|--------------|
-| Korean | `Curse.cht` | `-81004` | `:711` |
-| Thai | `thaicurse.cht` | `98085` | `:714` |
-| Taiwan curse | `taiwan_curse.cht` | `-19406` | `:717` |
-| Taiwan BadID | `taiwan_BadID.cht` | `-33585` | `:718` |
-| Brazil | `brazil_curse.cht` | `240` | `:721-722` |
-| China | `chinacurse.cht` | `-92461` | `:729-730` |
-| Japan | `japancurse.cht` | `232284` | `:733-734` |
-
-Note: Brazil calls both `LoadCurses` and `LoadCursesID` with the same file and
-the same checksum (`240`). Argentina curselist is commented out.
+| Original region | File | Required `LoadCurses[ID]` return |
+|----------|------|----------------------------------|
+| Korean | `Curse.cht` | `-81004` |
+| Thai | `thaicurse.cht` | `98085` |
+| Taiwan curse | `taiwan_curse.cht` | `-19406` |
+| Taiwan BadID | `taiwan_BadID.cht` | `-33585` |
+| Brazil | `brazil_curse.cht` | `240` (same file for `LoadCurses` and `LoadCursesID`) |
+| China | `chinacurse.cht` | `-92461` |
+| Japan | `japancurse.cht` | `232284` |
 
 | Function | Location | Behavior |
 |----------|----------|----------|
@@ -479,9 +481,8 @@ the same checksum (`240`). Argentina curselist is commented out.
 | `PassCode` / `PassCodeID` | `:416` / `:428` | XOR-0x1 de-obfuscation + checksum accumulation. |
 | `ChatChkSum` / `ChatChkSumID` | `:440` / `:445` | Return accumulated checksums. |
 
-Used in `HoBaram/HoLogin.cpp` for character-name / ID creation: `IsCurseID`
-(`HoLogin.cpp:2338, 2379`) and `IsCurse` (`HoLogin.cpp:2635, 2643`) reject bad
-character names before creation.
+`HoLogin.cpp`, `sinShop.cpp`, `cE_Cmake.cpp` and `netplay.cpp` still include
+`CurseFilter.h` but call none of its functions.
 
 > **NOTE:** `MAX_CURSE_STRING = 32768` (`CurseFilter.cpp:7`); `IsCurse`,
 > `IsCurseID`, `ConvertString*` each declare **three** `char[32768]` buffers on
@@ -666,7 +667,7 @@ dispatch in the server's `rsRecvData` / the client's packet loop.
 | `_nSPRITE` | Periodic `smTRANSCODE_NSPRITE` version ping. | `cracker.cpp:705, 819` |
 | `_CHECK_MESH` | Item-mesh code check (reason 8910). | `OnSever.cpp:35554` |
 | `_W_SERVER` | `Mini_Dump CMiniDump` instance. | `Winmain.cpp:346` |
-| `_LANGUAGE_*` | Selects GameGuard product string, curse-list file + magic checksum, `LangMode`. | `cracker.cpp:579+`, `Winmain.cpp:709+` |
+| `_LANGUAGE_*` (removed) | Selected GameGuard product string, curse-list file + magic checksum, `LangMode` in the original regional builds. | `cracker.cpp:579+` (removed), `WinMain.cpp` |
 
 ---
 
@@ -722,8 +723,8 @@ dispatch in the server's `rsRecvData` / the client's packet loop.
 - `checkdll.cpp` `GetProcessModule()` / `arrange()` are dormant — defined but
   never called (§11, CONFIRMED). The intended `dwClentModulChkSum` consumer is
   absent.
-- The exact runtime polling cadence for `WinFocusCrack` at `netplay.cpp:6435-6446`
-  is **confirmed**: gated by `(PlayCounter&0x1FF)==0` (every 512 frames) and
+- `WinFocusCrack` (removed; the English build never ran it): in the original
+  `netplay.cpp:6435-6446` the polling was gated by `(PlayCounter&0x1FF)==0` (every 512 frames) and
   `!smConfig.DebugMode`, and excluded for `_LANGUAGE_CHINESE`, `_LANGUAGE_VEITNAM`,
   `_LANGUAGE_PHILIPIN`, and `_LANGUAGE_ENGLISH` builds via four nested `#ifndef` guards
   (`netplay.cpp:6429-6446`). Korean, Japanese, Thai, Brazil, Argentina, Taiwan, and Vietnam

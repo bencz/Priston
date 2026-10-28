@@ -34,7 +34,6 @@
 #include "game/world/playsub.h"
 #include "game/world/field.h"
 #include "Language/language.h"
-#include "Language/jts.h"
 #include "presentation/ui/text/TextMessage.h"
 
 #include "game/social/clan/tjclanDEF.h"
@@ -101,37 +100,11 @@ DWORD	dwTime_ConnectMS = 0;	//접속시 시간 (클라이언트ms)
 //#define	CLIENT_VERSION_NUM		2235
 
 //중국
-#ifdef	_LANGUAGE_CHINESE
-#ifndef	_WINMODE_DEBUG
-#define	CLIENT_VERSION_NUM		1031
-#else
-#define	CLIENT_VERSION_NUM		15031
-#endif
-#endif
 
 //일본
-#ifdef	_LANGUAGE_JAPANESE
-
-#ifndef	_WINMODE_DEBUG
-#define	CLIENT_VERSION_NUM		4100
-#else
-#define	CLIENT_VERSION_NUM		15100
-#endif
-#endif
 
 //대만
-#ifdef _LANGUAGE_TAIWAN
-#define	CLIENT_VERSION_NUM		3003
-#endif
 
-#ifdef _LANGUAGE_ENGLISH
-//#ifdef _LANGUAGE_PHILIPIN
-//	#ifndef	_WINMODE_DEBUG
-//	#define	CLIENT_VERSION_NUM		4060		//필리핀
-//	#else
-//	#define	CLIENT_VERSION_NUM		15060		//필리핀GM
-//	#endif
-//#else
 	#ifndef	_WINMODE_DEBUG
 	#define	CLIENT_VERSION_NUM		3122		//영문
 	#else
@@ -139,47 +112,15 @@ DWORD	dwTime_ConnectMS = 0;	//접속시 시간 (클라이언트ms)
 #endif
 //#endif
 
-#endif
 
 //베트남
-#ifdef _LANGUAGE_VEITNAM
-#ifndef	_WINMODE_DEBUG
-#define	CLIENT_VERSION_NUM		10565
-#else
-#define	CLIENT_VERSION_NUM		15565
-#endif
-#endif
 
 //태국
-#ifdef _LANGUAGE_THAI
-#ifndef	_WINMODE_DEBUG
-#define	CLIENT_VERSION_NUM		3223
-#else
-#define	CLIENT_VERSION_NUM		15223
-#endif
-#endif
 
 //브라질
-#ifdef _LANGUAGE_BRAZIL
-#ifndef	_WINMODE_DEBUG
-#define	CLIENT_VERSION_NUM		4135
-#else
-#define	CLIENT_VERSION_NUM		15135
-#endif
-#endif
 
 //아르헨티나
-#ifdef _LANGUAGE_ARGENTINA
-#ifndef	_WINMODE_DEBUG
-#define	CLIENT_VERSION_NUM		4005
-#else
-#define	CLIENT_VERSION_NUM		15005
-#endif
-#endif
 
-#ifdef _LANGUAGE_KOREAN
-#define	CLIENT_VERSION_NUM		3000
-#endif
 
 #define CLIENT_VERSION_CHECK	(-CLIENT_VERSION_NUM*2)
 /////////////////////////// 버전 정보 ///////////////////////////////////////////
@@ -3872,12 +3813,6 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 			lpChar = FindAutoPlayer( lpTransChatMessage->dwObjectSerial );
 			if ( lpChar && lpChar->dwTradeMsgCode ) {
 
-/*
-//중국 개인상점 특정언어 사용금지
-#ifdef _LANGUAGE_CHINESE
-				ConvertStringTHAI(lpTransChatMessage->szMessage,  strlen(lpTransChatMessage->szMessage));
-#endif
-*/
 				wsprintf( lpChar->szTradeMessage , "%s: %s" , lpChar->smCharInfo.szName , lpTransChatMessage->szMessage );
 			}
 			break;
@@ -4571,60 +4506,7 @@ int SendChatMessageToServer( char *szChatMessage )
 	if ( szMessage[0]!='/' && szMessage[0]!='~' && szMessage[0]!='`' && szMessage[0]!='@' ) {
 		AddChatBuff( szMessage , 256 );
 
-#ifdef _LANGUAGE_KOREAN
-		cnt = 0;
-		lpMsg = szMessage;
-		while(1) {
-			if ( !szMessage[cnt] ) break;
-			if ( szMessage[cnt]==':' && szMessage[cnt+1]==' ' ) {
-				lpMsg = &szMessage[cnt+2];
-				break;
-			}
-			cnt++;
-		}
-		ConvertString(lpMsg,lstrlen(lpMsg)+16);
-		////////////////////////////////////
-			//szMessage[78] = 0;
-			//AddChatBuff( szMessage , 0 );	//테스트용
-		/////////////////////////////////////
-#endif
-#ifdef _LANGUAGE_CHINESE
-		cnt = 0;
-		lpMsg = szMessage;
-		while(1)
-		{
-			if ( !szMessage[cnt] ) break;
-			if ( szMessage[cnt]==':' && szMessage[cnt+1]==' ' )
-			{
-				lpMsg = &szMessage[cnt+2];
-				break;
-			}
-			cnt++;
-		}
-		ConvertStringTHAI(lpMsg,lstrlen(lpMsg)+16);
-		////////////////////////////////////
-			//szMessage[78] = 0;
-			//AddChatBuff( szMessage , 0 );	//테스트용
-		/////////////////////////////////////
-#endif
 //태국수정
-#ifdef _LANGUAGE_THAI
-		cnt = 0;
-		lpMsg = szMessage;
-		while(1) {
-			if ( !szMessage[cnt] ) break;
-			if ( szMessage[cnt]==':' && szMessage[cnt+1]==' ' ) {
-				lpMsg = &szMessage[cnt+2];
-				break;
-			}
-			cnt++;
-		}
-		ConvertStringTHAI(lpMsg,lstrlen(lpMsg)+16);
-		////////////////////////////////////
-			//szMessage[78] = 0;
-			//AddChatBuff( szMessage , 0 );	//테스트용
-		/////////////////////////////////////
-#endif
 		lstrcpy( lpCurPlayer->szChatMessage , szMessage );
 		lpCurPlayer->dwChatMessageTimer = dwPlayTime + 1000*7;
 	}
@@ -4640,7 +4522,6 @@ int SendChatMessageToServer( char *szChatMessage )
 
 		if ( szMessage[0]=='/' )
 		{
-#ifndef _LANGUAGE_PHILIPIN
 			//네트웍 설정
 			len = rsCompString( "/latency" , szMessage );
 			if ( !len )	len = rsCompString( "/LATENCY" , szMessage );
@@ -4658,7 +4539,6 @@ int SendChatMessageToServer( char *szChatMessage )
 
 				return TRUE;
 			}
-#endif
 
 			//카메라 출렁거림
 			len = rsCompString( "/camera_wave_off" , szMessage );
@@ -5053,61 +4933,7 @@ int SendChatMessageToServer( char *szChatMessage )
 	lstrcpy( szLastChatMessage , szMessage );
 	dwLastChatTime = dwPlayTime;
 
-#ifdef _LANGUAGE_KOREAN
-	if ( (szMessage[0]=='/' && ( szMessage[1]==';' || szMessage[1]==':' )) ||
-		(szMessage[1]=='/' && ( szMessage[2]==';' || szMessage[2]==':' )) ) {
-			//귓말 필터링
-
-			cnt = 0;
-			lpMsg = szMessage;
-			while(1) {
-				if ( !szMessage[cnt] ) break;
-				if ( szMessage[cnt]==' ' ) {
-					lpMsg = &szMessage[cnt+1];
-					break;
-				}
-				cnt++;
-			}
-			ConvertString(lpMsg,lstrlen(lpMsg)+16);
-		}
-#endif
-#ifdef _LANGUAGE_CHINESE
-	if ( (szMessage[0]=='/' && ( szMessage[1]==';' || szMessage[1]==':' )) ||
-		(szMessage[1]=='/' && ( szMessage[2]==';' || szMessage[2]==':' )) ) {
-			//귓말 필터링
-
-			cnt = 0;
-			lpMsg = szMessage;
-			while(1) {
-				if ( !szMessage[cnt] ) break;
-				if ( szMessage[cnt]==' ' ) {
-					lpMsg = &szMessage[cnt+1];
-					break;
-				}
-				cnt++;
-			}
-			ConvertStringTHAI(lpMsg,lstrlen(lpMsg)+16);
-		}
-#endif
 //태국수정
-#ifdef _LANGUAGE_THAI
-	if ( (szMessage[0]=='/' && ( szMessage[1]==';' || szMessage[1]==':' )) ||
-		(szMessage[1]=='/' && ( szMessage[2]==';' || szMessage[2]==':' )) ) {
-			//귓말 필터링
-
-			cnt = 0;
-			lpMsg = szMessage;
-			while(1) {
-				if ( !szMessage[cnt] ) break;
-				if ( szMessage[cnt]==' ' ) {
-					lpMsg = &szMessage[cnt+1];
-					break;
-				}
-				cnt++;
-			}
-			ConvertStringTHAI(lpMsg,lstrlen(lpMsg)+16);
-		}
-#endif
 
 	szMessage[78] = 0;
 	return rsMainServer.SendChat( szMessage );
@@ -5402,7 +5228,6 @@ int DisplayChatMessage2( HDC hdc , int x, int y , int StrMax , int LineMax )
 
 	DispChatMsgHeight = 0;
 
-#ifdef _LANGUAGE_ENGLISH
 	const auto measure = [hdc](const char* value, int length) {
 		SIZE extent = {};
 		GetTextExtentPoint32(hdc, value, length, &extent);
@@ -5431,18 +5256,12 @@ int DisplayChatMessage2( HDC hdc , int x, int y , int StrMax , int LineMax )
 		}
 	}
 	return TRUE;
-#endif
 
 	for( cnt=start;cnt>=end;cnt--) {
 		if ( cnt>=0 ) {
 			chatCnt = cnt & CHATBUFF_MASK;
 
-//#ifdef _LANGUAGE_CHINESE //중국 채팅창 특정언어 사용금지
-//			lpString = ChatBuff2[fl_Count][chatCnt].szMessage;
-//			ConvertStringTHAI(lpString, lstrlen(lpString)+16);
-//#else
 			lpString = ChatBuff2[fl_Count][chatCnt].szMessage;
-//#endif
 
 			//if ( DisplayChatFilter<0 || DisplayChatFilter==ChatBuff[chatCnt].dwIP || ChatBuff[chatCnt].dwIP==0 || ChatBuff[chatCnt].dwIP==3 ) {
 
@@ -5463,7 +5282,6 @@ int DisplayChatMessage2( HDC hdc , int x, int y , int StrMax , int LineMax )
 					LineCnt++;
 					if ( LineCnt>=LineMax ) break;
 
-	#ifdef	_LANGUAGE_ENGLISH
 					//영문 줄바꿈시 '-' 추가
 					char szStrBuff[256];
 
@@ -5482,72 +5300,6 @@ int DisplayChatMessage2( HDC hdc , int x, int y , int StrMax , int LineMax )
 					dsTextLineOut( hdc , x-1, y-1 , szStrBuff , len );
 					SetIpColor( hdc ,  ChatBuff2[fl_Count][chatCnt].dwIP );
 					dsTextLineOut( hdc , x, y , szStrBuff , len );
-#else
-#ifdef	_LANGUAGE_ARGENTINA
-					// 아르헨티나 줄바꿈 kyle
-					char szStrBuff[256];
-
-					memcpy( szStrBuff , lpString , CutPos );
-					szStrBuff[CutPos] = 0;
-
-
-					if ( lpString[CutPos]>' ' && lpString[CutPos+1]>' ' ) {
-						szStrBuff[CutPos] = '-';
-						szStrBuff[CutPos+1] = 0;
-					}
-
-					len = lstrlen(szStrBuff);
-
-					SetTextColor( hdc, shColor );
-					dsTextLineOut( hdc , x-1, y-1 , szStrBuff , len );
-					SetIpColor( hdc ,  ChatBuff2[fl_Count][chatCnt].dwIP );
-					dsTextLineOut( hdc , x, y , szStrBuff , len );
-#else
-					SetTextColor( hdc, shColor );
-					dsTextLineOut( hdc , x-1, y-1 , lpString , CutPos );
-					SetIpColor( hdc ,  ChatBuff2[fl_Count][chatCnt].dwIP );
-#ifdef _LANGUAGE_BRAZIL
-					char semi[MAX_PATH],presemi[MAX_PATH],backsemi[MAX_PATH];
-					ZeroMemory(presemi,MAX_PATH);
-					ZeroMemory(backsemi,MAX_PATH);
-					bool bsemi=0;
-					strcpy(semi,lpString);
-					int k=0, prelen=0, lenth=0;
-					lenth =strlen(semi);
-					//문자열 차례대로 검사
-					for(int i=0; i<lenth;i++)
-					{
-						backsemi[k]=semi[i];
-						k++;
-						if((bsemi==0) && (semi[i]==':'))
-						{
-							strcpy(presemi,backsemi);
-							ZeroMemory(backsemi,MAX_PATH);
-							bsemi++;
-							k=0;
-						}
-					}
-					//:있었으면 색깔을 바꾸자
-					if(bsemi)
-					{
-						SIZE size;
-						//:앞문자열
-						prelen=strlen(presemi);
-						SetTextColor( hdc, RGB(100,255,50) );
-						dsTextLineOut( hdc , x , y , presemi , prelen );
-						GetTextExtentPoint(hdc, presemi, prelen, &size);
-						//뒤문자열
-						int j=0;
-						j=x+size.cx;
-						SetIpColor( hdc ,  ChatBuff2[fl_Count][chatCnt].dwIP );
-						dsTextLineOut( hdc , j , y , backsemi , CutPos-prelen );
-					}
-					else dsTextLineOut( hdc , x, y , lpString , CutPos );
-#else
-					dsTextLineOut( hdc , x, y , lpString , CutPos );
-#endif
-#endif
-#endif
 
 					y-=12;
 					LineCnt++;
@@ -5559,46 +5311,7 @@ int DisplayChatMessage2( HDC hdc , int x, int y , int StrMax , int LineMax )
 					SetTextColor( hdc, shColor );
 					dsTextLineOut( hdc , x-1, y-1 , lpString , len );
 					SetIpColor( hdc ,  ChatBuff2[fl_Count][chatCnt].dwIP );
-#ifdef _LANGUAGE_BRAZIL
-					char semi[MAX_PATH],presemi[MAX_PATH],backsemi[MAX_PATH];
-					ZeroMemory(presemi,MAX_PATH);
-					ZeroMemory(backsemi,MAX_PATH);
-					bool bsemi=0;
-					strcpy(semi,lpString);
-					int k=0, prelen=0, lenth=0;
-					lenth =strlen(semi);
-					//문자열 차례대로 검사
-					for(int i=0; i<lenth;i++)
-					{
-						backsemi[k]=semi[i];
-						k++;
-						if((bsemi==0) && (semi[i]==':'))
-						{
-							strcpy(presemi,backsemi);
-							ZeroMemory(backsemi,MAX_PATH);
-							bsemi++;
-							k=0;
-						}
-					}
-					//:있었으면 색깔을 바꾸자
-					if(bsemi)
-					{
-						SIZE size;
-						//:앞문자열
-						prelen=strlen(presemi);
-						SetTextColor( hdc, RGB(100,255,50) );
-						dsTextLineOut( hdc , x , y , presemi , prelen );
-						GetTextExtentPoint(hdc, presemi, prelen, &size);
-						//뒤문자열
-						int j=0;
-						j=x+size.cx;
-						SetIpColor( hdc ,  ChatBuff2[fl_Count][chatCnt].dwIP );
-						dsTextLineOut( hdc , j , y , backsemi , strlen(backsemi) );
-					}
-					else dsTextLineOut( hdc , x, y , lpString , len );
-#else
 					dsTextLineOut( hdc , x, y , lpString , len );
-#endif
 
 					y-=12;
 					LineCnt++;
@@ -6314,17 +6027,6 @@ int NetWorkPlay()
 	}
 */	
 	}
-#ifndef _LANGUAGE_CHINESE	//윈도우 모드
-#ifndef _LANGUAGE_VEITNAM	//윈도우 모드
-#ifndef _LANGUAGE_PHILIPIN	//윈도우 모드
-#ifndef _LANGUAGE_ENGLISH	//윈도우 모드
-	HWND	hWnd;
-
-
-#endif
-#endif
-#endif
-#endif
 
 
 	//거래후 확인삼아 재시도 ( 0.8초후 )
@@ -7214,24 +6916,6 @@ int	TransUserCommand ( DWORD dwCode , char *szID , char *szName )
 	TransCharCommand2.code = dwCode;
 	TransCharCommand2.size = sizeof(smTRANS_CHAR_COMMAND2);
 
-#ifdef _LANGUAGE_KOREAN
-	if ( dwCode==smTRANSCODE_ID_GETUSERINFO ) {
-		int cnt,len;
-
-		len = lstrlen(szName);
-		for(cnt=0;cnt<len;cnt++) {
-			if ( (szName[cnt]&0x80)!=0 ) {
-				smMessageCommandBuff.code = smTRANSCODE_FAILCONNECT;
-				smMessageCommandBuff.size = sizeof( smTRANS_COMMAND );
-				smMessageCommandBuff.WParam = -19;			//특수문자 오류
-				smMessageCommandBuff.LParam = 0;
-				smMessageCommandBuff.EParam = 2;
-				HoRecvMessage( smTRANSCODE_FAILCONNECT , &smMessageCommandBuff );
-				return FALSE;
-			}
-		}
-	}
-#endif
 
 	if ( szID )
 		lstrcpy( TransCharCommand2.szId , szID );
@@ -11490,18 +11174,9 @@ int SendOpenPersonalTrade( char *szTradeMsg , void *lpPersTrade )
 	lpsmSock = GetAreaServerSock();
 	if ( lpsmSock ) 
 //해외 중국(개인상점이름관련)
-//#ifdef _LANGUAGE_CHINESE
-//		ConvertStringTHAI((char *)&TransChatMessage, lstrlen((char *)&TransChatMessage)+16);
-//#endif
 		result = lpsmSock->Send2( (char *)&TransChatMessage , TransChatMessage.size , TRUE );
 
 	if ( result ) {
-/*
-//해외 중국(개인상점이름관련)
-#ifdef _LANGUAGE_CHINESE
-		ConvertStringTHAI(szTradeMsg, lstrlen(szTradeMsg)+16);
-#endif
-*/
 		wsprintf( lpCurPlayer->szTradeMessage , "%s: %s" , lpCurPlayer->smCharInfo.szName , szTradeMsg );
 		lpCurPlayer->dwTradeMsgCode = dwCode;
 	}
@@ -11746,9 +11421,6 @@ int DeleteEventItem_TimeOut( sITEMINFO	*lpsItem )
 		dwItemCode!=sinPZ1 && dwItemCode!=sinPZ2 ) 
 		return FALSE;
 
-#ifdef _LANGUAGE_THAI_DELETE_RING
-		if(lpsItem->CODE==(sinOR2|sin01)) return TRUE;
-#endif
 
 	tm.tm_year = 2004 - 1900;	// 2004년
 	tm.tm_mon = 4-1;			// 4월

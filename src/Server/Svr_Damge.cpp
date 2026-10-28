@@ -36,9 +36,6 @@
 #include "onserver.h"
 #include "svr_Damage.h"
 #include "game/combat/damage.h"
-#ifdef _LANGUAGE_VEITNAM
-#include "../veitnam/v_event.h"
-#endif
 
 #define	PK_POWER_DIVIDE	5
 #define	PK_SCORE_DIVIDE	10
@@ -218,7 +215,6 @@ int rsRecvAttackData_Old( rsPLAYINFO *lpPlayInfo , TRANS_ATTACKDATA *lpTransAtta
 				//일단 적일 경우만..
 				if ( lpChar->smCharInfo.State ) {
 
-#ifndef	_LANGUAGE_KOREAN
 							//캐릭터와 몬스터와의 레벨차가 큰경우 강제 보정
 							cnt = lpChar->smCharInfo.Level-lpPlayInfo->smCharInfo.Level;
 							if ( cnt>20 ) {
@@ -235,7 +231,6 @@ int rsRecvAttackData_Old( rsPLAYINFO *lpPlayInfo , TRANS_ATTACKDATA *lpTransAtta
 									}
 								}
 							}
-#endif
 
 							if ( lpPlayInfo->BadPlayer==2 || lpPlayInfo->BadPlayer==4 ) {
 								//해킹 유저 공격력 조정
@@ -454,11 +449,6 @@ if ( lpPlayInfo->AdminMode>2 )
 	wsprintf( szDispDamage , ">%s Damaged ( %d %d %d %d )" , lpChar->smCharInfo.szName , Dmg1 , Dmg2, Dmg3, Dmg4 );
 	rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 
-#ifdef _LANGUAGE_VEITNAM
-	//몬스터의 현재HP 출력	//해외
-	wsprintf( szDispDamage2 , ">%s (hp:%d, Total:%d) )" , lpChar->smCharInfo.szName , lpChar->smCharInfo.Life[0], lpChar->smCharInfo.Life[1]);
-	rsDisplayDamgeToClient( lpPlayInfo , szDispDamage2 );
-#endif
 }
 #endif
 
@@ -547,20 +537,6 @@ if ( lpPlayInfo->AdminMode>2 )
 							//불우이웃돕기 모금 NPC
 							SendOpenCollectMoney( lpsmSock );
 						}
-#ifdef _LANGUAGE_VEITNAM
-						if ( lpChar->smMonsterInfo.WowEvent ) 
-						{
-							wsprintf( TransChatMessage.szMessage , "EventGirl: %s",szBadEventGirl_Captor);
-							TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
-							TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
-							TransChatMessage.dwIP = 0;
-							TransChatMessage.dwObjectSerial = 0;
-							lpsmSock->Send( (char *)&TransChatMessage , TransChatMessage.size , TRUE );
-
-							lpChar->Close();
-							return TRUE;
-						}
-#endif
 
 						if ( lpChar->smMonsterInfo.EventGift ) {
 							//선물 추첨 이벤트
@@ -4345,21 +4321,6 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 
 			rsRecordDamageError( lpPlayInfo , (smTRANS_COMMAND *)&smTransCommand );
 
-#ifdef _LANGUAGE_KOREAN
-			if ( lpPlayInfo->AdminMode ) {
-				TRANS_CHATMESSAGE	TransChatMessage;
-
-				wsprintf( TransChatMessage.szMessage , "공격 수치오류 ( %d %d %d ) ( %d %d %d )" ,
-					lpTransAttackData->Power[0] , lpTransAttackData->Power[1] , lpTransAttackData->Critical[0],
-					lpPlayInfo->sLimitDamage[0] , lpPlayInfo->sLimitDamage[1] , lpPlayInfo->sLimitCritical[0] );
-
-				TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
-				TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
-				TransChatMessage.dwIP = 0;
-				TransChatMessage.dwObjectSerial = 0;
-				lpPlayInfo->lpsmSock->Send( (char *)&TransChatMessage , TransChatMessage.size , TRUE );
-			}
-#endif
 
 			//제한 공격 수치 초과 보정
 			lpTransAttackData->Power[0] = lpPlayInfo->sLimitDamage[0];
@@ -5357,21 +5318,6 @@ int rsRecvRangeAttackData( rsPLAYINFO *lpPlayInfo , TRANS_SKIL_ATTACKDATA2 *lpTr
 
 			rsRecordDamageError( lpPlayInfo , (smTRANS_COMMAND *)&smTransCommand );
 
-#ifdef _LANGUAGE_KOREAN
-			if ( lpPlayInfo->AdminMode ) {
-				TRANS_CHATMESSAGE	TransChatMessage;
-
-				wsprintf( TransChatMessage.szMessage , "공격 수치오류 ( %d %d %d ) ( %d %d %d )" ,
-					lpTransRangeAttackData->Power[0] , lpTransRangeAttackData->Power[1] , lpTransRangeAttackData->Critical[0],
-					lpPlayInfo->sLimitDamage[0] , lpPlayInfo->sLimitDamage[1] , lpPlayInfo->sLimitCritical[0] );
-
-				TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
-				TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
-				TransChatMessage.dwIP = 0;
-				TransChatMessage.dwObjectSerial = 0;
-				lpPlayInfo->lpsmSock->Send( (char *)&TransChatMessage , TransChatMessage.size , TRUE );
-			}
-#endif
 			//제한 공격 수치 초과 보정
 			lpTransRangeAttackData->Power[0] = lpPlayInfo->sLimitDamage[0];
 			lpTransRangeAttackData->Power[1] = lpPlayInfo->sLimitDamage[1];
@@ -5725,23 +5671,6 @@ int	rsRecord_PKDamage( rsPLAYINFO *lpPlayInfo , rsPLAYINFO *lpPlayInfo2 , int Da
 }
 
 
-/*
-#ifdef _LANGUAGE_KOREAN
-			if ( lpPlayInfo->AdminMode ) {
-				TRANS_CHATMESSAGE	TransChatMessage;
-
-				wsprintf( TransChatMessage.szMessage , "공격 수치오류 ( %d %d %d ) ( %d %d %d )" ,
-					lpTransAttackData->Power[0] , lpTransAttackData->Power[1] , lpTransAttackData->Critical[0],
-					lpPlayInfo->sLimitDamage[0] , lpPlayInfo->sLimitDamage[1] , lpPlayInfo->sLimitCritical[0] );
-
-				TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
-				TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
-				TransChatMessage.dwIP = 0;
-				TransChatMessage.dwObjectSerial = 0;
-				lpPlayInfo->lpsmSock->Send( (char *)&TransChatMessage , TransChatMessage.size , TRUE );
-			}
-#endif
-*/
 
 //빌링 아이템 스킬 적용
 int	rsBillingItemSkill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , int HitMonsters , int Power , int SkillCode  )
@@ -5785,19 +5714,6 @@ int	rsBillingItemSkill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , int HitMonster
 				lpPlayInfo->lpsmSock->Send2( (char *)&smTransCommand , smTransCommand.size , TRUE );
 
 
-#ifdef _LANGUAGE_KOREAN
-			TRANS_CHATMESSAGE	TransChatMessage;
-			if ( lpPlayInfo->AdminMode>1 ) {
-				wsprintf( TransChatMessage.szMessage , "뱀피릭 커스핏 [%d] Stength(%d) HitMonsters(%d) Power(%d) <%d^%d> Time(%d)" ,
-					smTransCommand.WParam,lpPlayInfo->smCharInfo.Strength,HitMonsters,Power , (int)fp1 , (int)fp2 , (lpPlayInfo->dwTime_PrimeItem_VampCuspid-dwServTime_T)/60 );
-
-				TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
-				TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
-				TransChatMessage.dwIP = 0;
-				TransChatMessage.dwObjectSerial = 0;
-				lpPlayInfo->lpsmSock->Send( (char *)&TransChatMessage , TransChatMessage.size , TRUE );
-			}
-#endif
 
 
 		}
@@ -5827,20 +5743,6 @@ int	rsBillingItemSkill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , int HitMonster
 				lpPlayInfo->lpsmSock->Send2( (char *)&smTransCommand , smTransCommand.size , TRUE );
 
 
-#ifdef _LANGUAGE_JAPANESE 
-			TRANS_CHATMESSAGE	TransChatMessage;
-			if ( lpPlayInfo->AdminMode>1 ) 
-			{
-				wsprintf( TransChatMessage.szMessage , "VAMPRIC_CUSPID EX [%d] Stength(%d) HitMonsters(%d) Power(%d) <%d^%d> Time(%d)" ,
-					smTransCommand.WParam,lpPlayInfo->smCharInfo.Strength,HitMonsters,Power , (int)fp1 , (int)fp2 , (lpPlayInfo->dwTime_PrimeItem_VampCuspid_EX-dwServTime_T)/60 );
-
-				TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
-				TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
-				TransChatMessage.dwIP = 0;
-				TransChatMessage.dwObjectSerial = 0;
-				lpPlayInfo->lpsmSock->Send( (char *)&TransChatMessage , TransChatMessage.size , TRUE );
-			}
-#endif
 
 
 		}
@@ -5873,19 +5775,6 @@ int	rsBillingItemSkill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , int HitMonster
 			if ( smTransCommand.WParam )
 				lpPlayInfo->lpsmSock->Send2( (char *)&smTransCommand , smTransCommand.size , TRUE );
 
-#ifdef _LANGUAGE_KOREAN
-			TRANS_CHATMESSAGE	TransChatMessage;
-			if ( lpPlayInfo->AdminMode>1 ) {
-				wsprintf( TransChatMessage.szMessage , "마나 리차징 [%d] Spirit(%d) HitMonsters(%d) Power(%d) <%d^%d> Time(%d)" ,
-					smTransCommand.WParam,lpPlayInfo->smCharInfo.Spirit,HitMonsters,Power , (int)fp1 , (int)fp2 , (lpPlayInfo->dwTime_PrimeItem_ManaRecharg-dwServTime_T)/60 );
-
-				TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
-				TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
-				TransChatMessage.dwIP = 0;
-				TransChatMessage.dwObjectSerial = 0;
-				lpPlayInfo->lpsmSock->Send( (char *)&TransChatMessage , TransChatMessage.size , TRUE );
-			}
-#endif
 
 
 		}

@@ -89,7 +89,6 @@ sFIELD	*lpLastWarpField = 0;
 //#define	WORLDCUP_FIELD
 
 //필드별 레벨 제한
-#ifdef _LANGUAGE_ENGLISH_FIELDLEVEL
 int FieldLimitLevel_Table[FIELD_MAX] = {
 	0,0,0,0,					//숲 리카르텐
 	0,0,0,0,					//황무지
@@ -103,7 +102,6 @@ int FieldLimitLevel_Table[FIELD_MAX] = {
 	0,70,90,90,					//템스크론성 그리디호수(90) 아이스2필드
 	95,100,1000,100,100		//로스트아일랜드(95) 로스트템플(100), 일그러진숲, 끝없는탑1층, 끝없는탑2층
 };
-#endif
 
 
 int sFIELD::SetName( const char *lpName , const char *lpNameMap )

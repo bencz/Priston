@@ -2137,17 +2137,6 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			szTempSkillDoc[cnt2++] = pSkill->Skill_Info.SkillDoc[cnt];
 			StrCnt++;
 		}
-#ifdef	_LANGUAGE_JAPANESE      //일본어 Win98에서의 폰트문제로 약간 땜빵 
-		if ( StrCnt>26 ) {
-			StrCnt = 0;
-			szTempSkillDoc[cnt2++] = '\r';
-			lstrcpy(szTempSkillDoc2,"\r");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
-			SkillDocLineCnt[LineCount-2] = LineCount;
-		}
-
-#else
 		if ( StrCnt>30 ) {
 			StrCnt = 0;
 			szTempSkillDoc[cnt2++] = '\r';
@@ -2156,7 +2145,6 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			LineCount++;
 			SkillDocLineCnt[LineCount-2] = LineCount;
 		}
-#endif
 	}
 	SkillDocLineCnt[LineCount+1-2] = LineCount+1; //라인 보정 
 
@@ -5041,9 +5029,6 @@ int cSKILL::SearchSkillDoc(sSKILL *pSkill)
 	for(int i = 0; i < SIN_MAX_SKILL ; i++){
 		if(pSkill->CODE == sSkill_Info[i].CODE){
 			if(pSkill->CODE == SKILL_FORCE_ORB){
-#ifdef _LANGUAGE_CHINESE
-				wsprintf(pSkill->Skill_Info.SkillName,"%s%s",SheltomName2[pSkill->Point-1],sSkill_Info[i].SkillName);
-#else
 				if(pSkill->ElementIndex == 1000) // 박재원 - 빌링 매직 포스 유지형 아이콘 글자 표시
 				{
 					wsprintf(pSkill->Skill_Info.SkillName,"%s %s",BillingMagicForceName,sSkill_Info[i].SkillName);
@@ -5054,7 +5039,6 @@ int cSKILL::SearchSkillDoc(sSKILL *pSkill)
 				}
 				else
 					wsprintf(pSkill->Skill_Info.SkillName,"%s %s",SheltomName2[pSkill->Point-1],sSkill_Info[i].SkillName);
-#endif
 
 			}
 			else{

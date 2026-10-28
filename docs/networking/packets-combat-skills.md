@@ -43,13 +43,13 @@ Server dispatch: `src/server/OnSever.cpp:21066` main switch, damage handlers in 
 
 ### 2.1 XOR Stream Cipher (transport layer)
 
-Defined in `src/network/transport/smwsock.cpp:2861`:
+`_PACKET_PASS_XOR` is defined unconditionally in `src/Language/language.h`:
 
 ```c
-#define _PACKET_PASS_XOR  0x33
+#define _PACKET_PASS_XOR  0xED
 ```
 
-The rolling cipher (commented reference at `smwsock.cpp:2864–2943`) XORs each byte against `rKey ^ bNear` where `rKey` accumulates and `bNear = prev_ciphertext_byte ^ 0x33`. It is implemented in C by `EncodePacket`/`DecodePacket` and `EncodePacket2`/`DecodePacket2` in `smwsock.cpp`.
+The rolling cipher XORs each byte against `rKey ^ bNear` where `rKey` accumulates and `bNear = prev_ciphertext_byte ^ 0xED` (the socket's `bEncXor`/`bDecXor`, initialised to the same value, in the v2 functions). A `#define _PACKET_PASS_XOR 0x33` inside `smwsock.cpp` belongs to the commented-out `zEncodePacket`/`zDecodePacket` and is not compiled. The cipher is implemented in C by `EncodePacket`/`DecodePacket` and `EncodePacket2`/`DecodePacket2` in `smwsock.cpp`.
 
 The outer wrapper opcode `smTRANSCODE_ENCODE_PACKET` (`0x80010000`) carries the encrypted payload; `smTRANSCODE_ENCODE_PACKET2` (`0x90010000`) is a reserved wrapper code the current client and server do not use. The client strips the wrapper in `rsTRANS_SERVER::RecvMessage` (`src/network/dispatch/netplay.cpp`) before the inner opcode switch.
 
@@ -235,7 +235,7 @@ case smTRANSCODE_ATTACKDATA:
     rsRecvAttackData_Old(lpPlayInfo, (TRANS_ATTACKDATA *)SockInfo->Buff, 0, 0);
 ```
 
-**China build guard:** Under `#ifndef _LANGUAGE_CHINA`, this opcode is rejected; only `smTRANSCODE_ATTACK_DAMAGE` is accepted in the Chinese build.
+`smTRANSCODE_ATTACKDATA` and `smTRANSCODE_SKIL_ATTACKDATA` (`rsRecvRangeAttackData_Old`) are both dispatched unconditionally, alongside `smTRANSCODE_ATTACK_DAMAGE`.
 
 ### 4.4 Server-Side Damage Pipeline (inside `rsRecvAttackData_Old`, `Svr_Damge.cpp:96–723`)
 

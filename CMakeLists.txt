@@ -40,8 +40,6 @@ find_package(Threads REQUIRED)
 add_library(PristonBuildOptions INTERFACE)
 target_compile_features(PristonBuildOptions INTERFACE cxx_std_17)
 target_compile_definitions(PristonBuildOptions INTERFACE
-    _LANGUAGE_ENGLISH
-    _LANGUAGE_ENGLISH_FIELDLEVEL
     $<$<BOOL:${PRISTON_ENABLE_X86_SIMD}>:PRISTON_ENABLE_X86_SIMD=1>
     $<$<PLATFORM_ID:Windows>:WIN32;_WINDOWS;NOMINMAX;WIN32_LEAN_AND_MEAN;_CRT_SECURE_NO_WARNINGS>)
 

@@ -136,7 +136,6 @@ set(PRISTON_ORIGINAL_SOURCES
     "${PROJECT_SOURCE_DIR}/src/game/actors/pets/PCBangPetSystem.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/effects/hoAssaParticleEffect.cpp"
     "${PROJECT_SOURCE_DIR}/src/platform/input/Ime.cpp"
-    "${PROJECT_SOURCE_DIR}/src/Language/jts.cpp"
     "${PROJECT_SOURCE_DIR}/src/Park/HoMessageBox.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/effects/Particle.cpp"
     "${PROJECT_SOURCE_DIR}/src/core/text/STRCLASS.CPP"

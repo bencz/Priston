@@ -122,23 +122,9 @@ Populated by `smConfigDecode()`, lives in the global `smConfig` (`src/app/config
 | `szCmdOpenMonster[CONFIG_KEY_MONSTER_MAX][32]` | `char[]` | — | Monster names callable via admin command (key `*MONSTER_KEY`/`*몬스터지정`) |
 | `CmdMonsterCount` | `int` | 0 | Count of above |
 
-### `TCP_SERVPORT` — Language-Dependent Port (`src/network/transport/smwsock.h:12-62`)
+### `TCP_SERVPORT` — Default Server Port (`src/network/transport/smwsock.h`)
 
-The default port for all client-server connections is defined per language in `src/network/transport/smwsock.h`:
-
-| Language define | `TCP_SERVPORT` value |
-|-----------------|---------------------|
-| `_LANGUAGE_KOREAN` (non-test) | 10003 |
-| `_LANGUAGE_KOREAN` + `_TEST_SERVER` | 10009 |
-| `_LANGUAGE_CHINESE` | 10004 |
-| `_LANGUAGE_TAIWAN` | 10005 |
-| `_LANGUAGE_JAPANESE` | 10006 |
-| `_LANGUAGE_THAI` | 10008 |
-| `_LANGUAGE_ENGLISH` (non-Philippines) | 10009 |
-| `_LANGUAGE_ENGLISH` + `_LANGUAGE_PHILIPIN` | 10010 |
-| `_LANGUAGE_VEITNAM` | 10011 |
-| `_LANGUAGE_BRAZIL` | 10012 |
-| `_LANGUAGE_ARGENTINA` | 10014 |
+The default port for client-server connections is `TCP_SERVPORT` = **10009**, defined unconditionally in `src/network/transport/smwsock.h` (inside the always-defined `_PS_TALE` block).
 
 The macro `TCP_GAMEPORT` is fixed at **8180** (a separate internal game port, not configurable via INI).
 
@@ -148,69 +134,57 @@ The macro `TCP_GAMEPORT` is fixed at **8180** (a separate internal game port, no
 
 File: `bin/Client/hotuk.ini`
 Parser: `smConfigDecode("hotuk.ini")` → `szConfigIniCommand[]` switch-case dispatch
-Source: `src/app/config/fileread.cpp:1092` (English/non-Korean build array), `src/app/config/fileread.cpp:1184` (Korean build array)
+Source: `szConfigIniCommand[]` in `src/app/config/fileread.cpp`
 
 The command array index maps directly to `case N:` in the switch at `src/app/config/fileread.cpp:2863`.
 
-**Two separate `szConfigIniCommand[]` arrays exist** (`#ifndef _LANGUAGE_KOREAN` vs. `#else`). Both have identical case indices; they differ only in whether the key names are English or Korean.
+There is a single `szConfigIniCommand[]` array, terminated by `0`. Keys are matched with `lstrcmp` (case-sensitive, exact bytes). Five keys are English (`*MODE`, `*SCREENSIZE`, `*COLORMODE`, `*PLAYERSKIN`, `*MONSTER_KEY`); the others are CP949 Korean keywords.
 
-| Index | English Key (`#ifndef _LANGUAGE_KOREAN`) | Korean Key (`#ifdef _LANGUAGE_KOREAN`) | `smCONFIG` Field | Notes |
-|-------|------------------------------------------|---------------------------------------|-------------------|-------|
-| 0 | `*MODE` | `*화면모드` | `WinMode` | Values: `FULLSCREEN`(0), `WINDOW`(1), `SERVER`(-1 server-only) |
-| 1 | `*SCREENSIZE` | `*화면해상도` | `ScreenSize.x`, `ScreenSize.y` | Two integers: width height |
-| 2 | `*COLORMODE` | `*화면색상비트` | _(ignored)_ | Read but assignment is commented out (`src/app/config/fileread.cpp:2896`) |
-| 3 | _(none)_ | `*배경화면` | `szFile_BackGround[0,1]` | Two filenames; dead code — field is written at `fileread.cpp:2904–2906` but never read by any render path (`smType.h` (removed; now `src/core/GameUnits.h`)). |
-| 4 | _(none)_ | `*메뉴화면` | `szFile_Menu` | One filename |
-| 5 | `*PLAYERSKIN` | `*캐릭터스킨` | `szFile_Player`, `Posi_Player` | Debug-only (`#ifdef _WINMODE_DEBUG`) |
-| 6 | _(none)_ | `*나쁜놈` | `szFile_Enemy`, `Posi_Enemy` | Debug-only |
-| 7 | _(none)_ | `*지형모델` | `szFile_Stage`, `Posi_Stage` | Stage mesh filename + position |
-| 8 | _(none)_ | `*지형물체` | `szFile_StageObject[N]`, `IsStageAniObject[N]=0` | Static stage object |
-| 9 | _(none)_ | `*배경밝기` | _(ignored)_ | Commented out in case handler; brightness is hardcoded |
-| 10 | _(none)_ | `*배경선명도` | _(ignored)_ | Commented out |
-| 11 | _(none)_ | `*조명각도` | _(ignored)_ | Commented out; light vector is now hardcoded post-parse |
-| 12 | _(none)_ | `*서버주소` | `szServerIP` | Game server IP |
-| 13 | _(none)_ | `*서버포트` | `dwServerPort` | Game server port (integer) |
-| 14 | _(none)_ | `*화면품질` | `TextureQuality` | Values (Korean): `좋음`=0, `보통`=1, `나쁨`=2, `아주나쁨`=3 |
-| 15 | _(none)_ | `*관찰자모드` | `DebugPlayer` | Sets global `DebugPlayer=TRUE`; debug-only |
-| 16 | _(none)_ | `*데이타서버주소` | `szDataServerIP` | Data server IP |
-| 17 | _(none)_ | `*데이타서버포트` | `dwDataServerPort` | Data server port |
-| 18 | _(none)_ | `*캐릭터서버주소` | `szUserServerIP` | Character/user server IP |
-| 19 | _(none)_ | `*캐릭터서버포트` | `dwUserServerPort` | Character server port |
-| 20 | _(secret token A)_ | _(secret token A)_ | `DebugMode = TRUE` | Debug activation: see below |
-| 21 | _(secret token B)_ | _(secret token B)_ | `DebugMode = 0x100` | Debug level 2: see below |
-| 22 | `*MONSTER_KEY` | `*몬스터지정` | `szCmdOpenMonster[]` | Space-separated quoted monster names |
-| 23 | `*지형애니` | `*지형애니` | `szFile_StageObject[N]`, `IsStageAniObject[N]=1` | Animated stage object (same key in both arrays) |
+| Index | Key | `smCONFIG` Field | Notes |
+|-------|-----|-------------------|-------|
+| 0 | `*MODE` | `WinMode` | Values: `FULLSCREEN`(0), `WINDOW`(1), `SERVER`(-1 server-only) |
+| 1 | `*SCREENSIZE` | `ScreenSize.x`, `ScreenSize.y` | Two integers: width height |
+| 2 | `*COLORMODE` | _(ignored)_ | Read but assignment is commented out (`src/app/config/fileread.cpp:2896`) |
+| 3 | `*배경화면` | `szFile_BackGround[0,1]` | Two filenames; dead code — field is written at `fileread.cpp:2904–2906` but never read by any render path (`smType.h` (removed; now `src/core/GameUnits.h`)). |
+| 4 | `*메뉴화면` | `szFile_Menu` | One filename |
+| 5 | `*PLAYERSKIN` | `szFile_Player`, `Posi_Player` | Debug-only (`#ifdef _WINMODE_DEBUG`) |
+| 6 | `*나쁜놈` | `szFile_Enemy`, `Posi_Enemy` | Debug-only |
+| 7 | `*지형모델` | `szFile_Stage`, `Posi_Stage` | Stage mesh filename + position |
+| 8 | `*지형물체` | `szFile_StageObject[N]`, `IsStageAniObject[N]=0` | Static stage object |
+| 9 | `*배경밝기` | _(ignored)_ | Commented out in case handler; brightness is hardcoded |
+| 10 | `*배경선명도` | _(ignored)_ | Commented out |
+| 11 | `*조명각도` | _(ignored)_ | Commented out; light vector is now hardcoded post-parse |
+| 12 | `*서버주소` | `szServerIP` | Game server IP |
+| 13 | `*서버포트` | `dwServerPort` | Game server port (integer) |
+| 14 | `*화면품질` | `TextureQuality` | Values (Korean): `좋음`=0, `보통`=1, `나쁨`=2, `아주나쁨`=3 |
+| 15 | `*관찰자모드` | `DebugPlayer` | Sets global `DebugPlayer=TRUE`; debug-only |
+| 16 | `*데이타서버주소` | `szDataServerIP` | Data server IP |
+| 17 | `*데이타서버포트` | `dwDataServerPort` | Data server port |
+| 18 | `*캐릭터서버주소` | `szUserServerIP` | Character/user server IP |
+| 19 | `*캐릭터서버포트` | `dwUserServerPort` | Character server port |
+| 20 | _(secret token A)_ | `DebugMode = TRUE` | Debug activation: see below |
+| 21 | _(secret token B)_ | `DebugMode = 0x100` | Debug level 2: see below |
+| 22 | `*MONSTER_KEY` | `szCmdOpenMonster[]` | Space-separated quoted monster names |
+| 23 | `*지형애니` | `szFile_StageObject[N]`, `IsStageAniObject[N]=1` | Animated stage object |
 
 ### Debug-mode activation (cases 20–21)
 
-Protected by `#ifdef _WINMODE_DEBUG`. Cases 20 and 21 each hold a language-specific secret token string in the `szConfigIniCommand[]` array. The exact tokens are:
+Protected by `#ifdef _WINMODE_DEBUG`. Cases 20 and 21 each hold a secret token string (CP949 bytes) in the `szConfigIniCommand[]` array:
 
-| Language condition | Case 20 token (index 20) | Case 21 token (index 21) |
-|-------------------|--------------------------|--------------------------|
-| Default (no specific language) | `망사똥꼬팬티속깜장개미` | `핑크색` |
-| `_LANGUAGE_ENGLISH` (non-Philippines) | `알렉스*Bobby&이스마엘~-ㅜㅋ` | `파아란` |
-| `_LANGUAGE_PHILIPIN` | `나쁜근배Halem$&%Byeㅋㅋ` | `이런x` |
-| `_LANGUAGE_CHINESE` | `피터빤쓰속아름다운파랑고양이` | `누런색` |
-| `_LANGUAGE_THAI` | `그물똥꼬바지속깜장잠자리` | `붉은색` |
-| `_LANGUAGE_BRAZIL` | `아몬드쪼코~원츄>_<` | `초코색` |
-| `_LANGUAGE_ARGENTINA` | `정하지$않았다..x더~ㅋ` | `아!직%` |
-| `_LANGUAGE_JAPANESE` | `미래offline$#!대쓰요` | `XD1004%선물세트` |
-| `_LANGUAGE_VEITNAM` | `왜낵가아엠이를하냐%짜증지대로` | `프테투도즐겨라` |
+| Case 20 token (index 20) | Case 21 token (index 21) |
+|--------------------------|--------------------------|
+| `알렉스*Bobby&이스마엘~-ㅜㅋ` | `파아란` |
 
-**Case 20 activation:** Line in hotuk.ini must start with the case-20 token, then repeat it twice, then a suffix starting with `^^`. Example for default: `망사똥꼬팬티속깜장개미 망사똥꼬팬티속깜장개미 망사똥꼬팬티속깜장개미 ^^` → sets `Config->DebugMode = TRUE` (`src/app/config/fileread.cpp:3105-3117`).
+**Case 20 activation:** Line in hotuk.ini must start with the case-20 token, then repeat it twice, then a suffix starting with `^^`. Example: `알렉스*Bobby&이스마엘~-ㅜㅋ 알렉스*Bobby&이스마엘~-ㅜㅋ 알렉스*Bobby&이스마엘~-ㅜㅋ ^^` → sets `Config->DebugMode = TRUE` (`src/app/config/fileread.cpp:3105-3117`).
 
-**Case 21 activation:** Line must start with case-21 token, then repeat case-20 token, then `/0`. Example for default: `핑크색 망사똥꼬팬티속깜장개미 /0` → sets `Config->DebugMode = 0x100` (`src/app/config/fileread.cpp:3120-3132`).
+**Case 21 activation:** Line must start with case-21 token, then repeat case-20 token, then `/0`. Example: `파아란 알렉스*Bobby&이스마엘~-ㅜㅋ /0` → sets `Config->DebugMode = 0x100` (`src/app/config/fileread.cpp:3120-3132`).
 
-The shipped `bin/Client/hotuk.ini` contains these activation lines commented out with `#`:
-```
-#망사똥꼬팬티속깜장개미 망사똥꼬팬티속깜장개미 망사똥꼬팬티속깜장개미 ^^   (commented)
-```
-And an English build example uncommented:
+The shipped `bin/Client/hotuk.ini` contains commented-out case-20 lines built from older tokens (`#Copyright-2002 ...`, `#망사똥꼬팬티속깜장개미 ... ^^`) and several uncommented case-21-style lines (`MFC40.DLL Copyright-2002 /0`, `핑크색 망사똥꼬팬티속깜장개미 /0`, `(왕초보가이드) 포장단체주문환영 /0`). Lines whose first word is not a key in `szConfigIniCommand[]` are ignored, so only this one has an effect:
 ```
 파아란 알렉스*Bobby&이스마엘~-ㅜㅋ /0
 ```
 
-**After debug activation**, in non-language-specific builds, if `DebugMode` is not set and `WinMode >= 0`, the parser **resets** `WinMode=0`, `ScreenSize=800×600`, `ScreenColorBit=16` to prevent windowed mode without debug access (`src/app/config/fileread.cpp:3190-3205`).
+**After parsing**, `*MODE` and `*SCREENSIZE` are kept whether or not debug mode was activated; windowed mode does not require `DebugMode`.
 
 ### Registry fallback — `smConfigReg()` (`src/app/config/fileread.cpp:2600`)
 
@@ -447,7 +421,7 @@ configuration reload clears and re-reads it. See
 | `*ENABLE_PK` | `*PK허가` | `Enable_PK` | Integer; 0=off, 1=on, 2=special mode. NOTE: if value is 0, it's set to TRUE (1) (`src/app/config/fileread.cpp:1398`) |
 | `*PK_FIELD` | `*PK필드` | `Enable_PKField` | Field index where PK is allowed; default 34 (Greedy Lake) if value is 0 |
 | `*PK_FIELD_ALL` | `*PK모든필드` | `Enable_PKField_All` | Integer; enables PK in all fields |
-| `*PK_LOG` | _(none)_ | `bPK_LOG=true` | Boolean; enables PK action logging (`#ifdef LOG_THE_PK`) |
+| `*PK_LOG` | _(none)_ | — | Not read: there is no `*PK_LOG` key. Every `smTRANSCODE_PLAYERKILLING` report is appended to `PK_LOG\(PK)<month>-<day>.log` (directory created on demand) |
 | `*BLOCK_LEVEL` | `*블럭단계` | `BlockLevel` | Minimum level for block/ban; integer |
 | `*BLOCK_LOGOUT` | `*블럭아웃` | `BlockLevel_LogOut=TRUE` | Forces logout on block |
 | `*ENABLE_BLOCK_FOREVER` | `*영구블럭허가` | `ForeverBlockMode=TRUE` | Enables permanent account bans |
@@ -499,9 +473,9 @@ All event keys populate `rsServerConfig` integer fields. Absent key = event disa
 |-----|--------------|------------------------|-----------------|-------|
 | `*EVENT_MANDOO` | `*송편이벤트` | `Event_Mandoo` | TRUE (1) | Dumpling drop event |
 | `*EVENT_HARDCORE` | `*하드코어이벤트` | `Event_HardCore` | 1 | Hardcore mode event |
-| `*EVENT_DAMAGEOFF` | `*공격력활인이벤트` | `Event_DamageOff` | 1 | Damage-off event; only active with `#ifdef _LANGUAGE_JAPANESE` |
-| `*EVENT_DAMAGEOFF1` | _(none)_ | `Event_DamageOff1` | 1 | Damage-off variant 1 (non-Japanese builds) |
-| `*EVENT_DAMAGEOFF2` | _(none)_ | `Event_DamageOff2` | 1 | Damage-off variant 2 (non-Japanese builds) |
+| `*EVENT_DAMAGEOFF` | `*공격력활인이벤트` | `Event_DamageOff` | — | Not parsed: `Event_DamageOff` stays 0, so `rsDamgeOffEvent` is always `FALSE` |
+| `*EVENT_DAMAGEOFF1` | _(none)_ | `Event_DamageOff1` | 1 | Damage-off variant 1; value 2 sets `rsDamgeOffEvent1` |
+| `*EVENT_DAMAGEOFF2` | _(none)_ | `Event_DamageOff2` | 1 | Damage-off variant 2; value 2 sets `rsDamgeOffEvent2` |
 | `*EVENT_DEFENSEOFF` | `*방어력할인이벤트` | `Event_DefenseOff` | 1 | Defense disabled event |
 | `*EVENT_CHILD` | `*어린이이벤트` | `Event_Child` | 1 | Children's Day event |
 | `*EVENT_CRISTAL` | `*크리스탈이벤트` | `Event_Cristal` | 1 | Crystal drop event |
@@ -534,7 +508,6 @@ All event keys populate `rsServerConfig` integer fields. Absent key = event disa
 | `*EVENT_SUMMER_CHICKEN` | `*삼계탕_이벤트` | `Event_SummerChicken` | 5 | Summer Chicken (samgyetang) event |
 | `*EVENT_PCBANG_PET` | `*피시방펫_이벤트` | `Event_PCBangPet` | 1 | PC-bang pet event |
 | `*EVENT_EXPUP` | `*경험치업_이벤트` | `Event_ExpUp` | 120 | EXP rate multiplier; **clamped** to {100,200,300,400} (`src/app/config/fileread.cpp:1993-2000`) |
-| `*EVENT_EXPUP_LATIN` | `*경험치업_이벤트_라틴` | `Event_ExpUp_latin` | 100 | EXP boost for `_LANGUAGE_ARGENTINA` only |
 | `*EVENT_HALLOWEEN` | `*선물상자_이벤트` | `Event_GiftBox` | 0 | Gift Box / Halloween event |
 | `*EXP_GAMETIME` | `*시간경험치` | `ExpGameTimeMode` | 1 | Time-based EXP mode |
 | `*EVENT_BLESSCASTLE` | `*블레스캐슬` | `BlessCastleMode` | 1 | Bless Castle (siege) mode |
@@ -559,7 +532,7 @@ The shipped `bin/Server/hotuk_server.ini` (converted from EUC-KR):
 *ODBC_ACCOUNT sa                                // SA account
 *ODBC_PASSWORD @pi31415                         // password (plaintext)
 *VERSION     1800                               // required client version
-*PK_LOG                                         // enable PK logging
+*PK_LOG                                         // ignored (PK kills are always logged)
 *REC_ADMIN_CMD 5                                // log 5 recent admin commands
 *EXP_GAMETIME 3                                 // EXP gametime mode = 3
 *ADMIN_COMMAND "gm1"                            // admin password 1
@@ -847,7 +820,7 @@ HoBaram effect system (client only)
 
 ## Cross-References
 
-- `docs/architecture/01-build-and-project-structure.md` — Preprocessor defines (`_W_SERVER`, `_WINMODE_DEBUG`, `_LANGUAGE_*`) that control which keys are compiled in
+- `docs/architecture/01-build-and-project-structure.md` — Preprocessor defines (`_W_SERVER`, `_WINMODE_DEBUG`) that control which keys are compiled in
 - `docs/architecture/02-client-server-split.md` — How the same source tree compiles to both client and server
 - `docs/engine/effects-hobaram.md` — `HoAnimDataMgr` and the `[ANIMATION]` INI files
 - `docs/engine/effects-sinbaram.md` — AssaLoadingFile.txt preload system

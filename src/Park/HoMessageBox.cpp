@@ -1122,7 +1122,6 @@ void HoMessage::DrawCharacterMessageFrame( int x, int y, int messageWidth, int m
 //해외
 int HoMessage::textarrange( char *teststr, bool clanm )
 {
-#ifdef _LANGUAGE_ENGLISH
 	ZeroMemory(textdata, sizeof(textdata));
 	textsize.x = 0;
 	textsize.y = 0;
@@ -1150,7 +1149,6 @@ int HoMessage::textarrange( char *teststr, bool clanm )
 		SelectObject(layoutDC, oldFont);
 	renderDevice.ReleaseUiTextDC(layoutDC);
 	return static_cast<int>(lines.size());
-#endif
 	int		len = 0;
 	int		array1 = 0;
 	int		array2 = 0;
@@ -1271,7 +1269,6 @@ void HoMessage::DrawClanMessage( int x, int y, char *message, int lineSize, DWOR
 	SetBkMode( hdc, TRANSPARENT );
 	SetTextColor( hdc, color );
 
-#ifdef _LANGUAGE_ENGLISH //영문 줄바꿈 kyle
 	if ( lineSize > 10 )
 	{
 		lineSize--;
@@ -1282,17 +1279,6 @@ void HoMessage::DrawClanMessage( int x, int y, char *message, int lineSize, DWOR
 		}
 
 	}
-#endif
-#ifdef _LANGUAGE_ARGENTINA // 아르헨티나 줄바꿈 kyle
-	if ( lineSize>10) {
-		lineSize--;
-		if ( lineSize<messageWidth ) {
-			messageWidth--;
-			lineSize++;
-		}
-
-	}
-#endif
 
 	char buffer[ 1024 ];
 	if ( lineSize != 0 ) //한라인의 수가 결정 되지 않았을 때...
@@ -1329,7 +1315,6 @@ void HoMessage::DrawClanMessage( int x, int y, char *message, int lineSize, DWOR
 			}
 			memcpy( buffer, &message[ start ], end - start );
 
-#ifdef _LANGUAGE_ENGLISH
 			if ( message[ end + 1 ] && message[ end - 1 ] > ' ' && message[ end ] > ' ' )
 			{
 				lstrcat( buffer, "-" );
@@ -1338,15 +1323,6 @@ void HoMessage::DrawClanMessage( int x, int y, char *message, int lineSize, DWOR
 			{
 				buffer[ end - start ] = message[ end ];
 			}
-#endif
-#ifdef _LANGUAGE_ARGENTINA // 아르헨티나 줄바꿈 kyle
-			if ( message[end+1] && message[end-1]>' ' && message[end]>' ' ) {
-				lstrcat( buffer , "-" );
-			}
-			if ( message[end+1]==0 ) {
-				buffer[end-start] = message[end];
-			}
-#endif
 			dsTextLineOut( hdc, x + 11, y + 13 + m * 14, buffer, lstrlen( buffer ) );
 
 			if ( message[ end ] != NULL )
@@ -1373,44 +1349,12 @@ void HoMessage::DrawCharacterMessage( int x, int y, char *message, int lineSize,
 	if ( clanMark != NULL )
 		ClanMarkFlag = true;
 
-#ifdef	_LANGUAGE_VEITNAM					
-	char	cname[256];
-	int linesize=0;
-	ZeroMemory(cname,sizeof(char)*256);
-	linesize = textarrange(message,ClanMarkFlag);
-#endif
-#ifdef _LANGUAGE_THAI
-	char	cname[256];
-	int linesize=0;
-	ZeroMemory(cname,sizeof(char)*256);
-	linesize = textarrange(message,ClanMarkFlag);
-#endif
-#ifdef _LANGUAGE_BRAZIL
-	char	cname[256];
-	int linesize=0;
-	ZeroMemory(cname,sizeof(char)*256);
-	linesize = textarrange(message,ClanMarkFlag);
-#endif
 	//아르헨티나
-#ifdef _LANGUAGE_ARGENTINA
-	char	cname[256];
-	int linesize=0;
-	ZeroMemory(cname,sizeof(char)*256);
-	linesize = textarrange(message,ClanMarkFlag);
-#endif
 	//중국
-#ifdef	_LANGUAGE_CHINESE
-	char	cname[256];
-	int linesize=0;
-	ZeroMemory(cname,sizeof(char)*256);
-	linesize = textarrange(message,ClanMarkFlag);
-#endif
-#ifdef	_LANGUAGE_ENGLISH
 	char	cname[ 256 ];
 	int linesize = 0;
 	ZeroMemory( cname, sizeof( char ) * 256 );
 	linesize = textarrange( message, ClanMarkFlag );
-#endif
 
 	//메시지의 크기가 16보다 크면 메시지로 의심..
 	if ( message != NULL )
@@ -1432,78 +1376,19 @@ void HoMessage::DrawCharacterMessage( int x, int y, char *message, int lineSize,
 				if ( ClanMarkFlag == false )
 				{
 					CopyMessageText( DrawMessageBuffer, index + 1, &message[ index + 1 ] );
-#ifdef	_LANGUAGE_VEITNAM				
-					memcpy(cname, message, index+1);
-#endif
-#ifdef _LANGUAGE_THAI
-					memcpy(cname, message, index+1);
-#endif
-#ifdef _LANGUAGE_BRAZIL
-					memcpy(cname, message, index+1);
-#endif
-#ifdef _LANGUAGE_ARGENTINA
-					memcpy(cname, message, index+1);
-#endif
-#ifdef	_LANGUAGE_ENGLISH
 					memcpy( cname, message, index + 1 );
-#endif
 					//중국
-#ifdef	_LANGUAGE_CHINESE
-					memcpy(cname, message, index+1);
-#endif
 				}
 				else
 				{
 					CopyMessageText( DrawMessageBuffer, index + 4, &message[ index + 1 ] );
-#ifdef	_LANGUAGE_VEITNAM				
-					memcpy(cname, message, index+1);
-					memcpy(cname+4, message, index+1);
-					cname[0] = 0x20;
-					cname[1] = 0x20;
-					cname[2] = 0x20;
-					cname[3] = 0x20;
-#endif
-#ifdef _LANGUAGE_THAI
-					memcpy(cname, message, index+1);
-					memcpy(cname+4, message, index+1);
-					cname[0] = 0x20;
-					cname[1] = 0x20;
-					cname[2] = 0x20;
-					cname[3] = 0x20;
-#endif
-#ifdef _LANGUAGE_BRAZIL
-					memcpy(cname, message, index+1);
-					memcpy(cname+4, message, index+1);
-					cname[0] = 0x20;
-					cname[1] = 0x20;
-					cname[2] = 0x20;
-					cname[3] = 0x20;
-#endif
-#ifdef _LANGUAGE_ARGENTINA
-					memcpy(cname, message, index+1);
-					memcpy(cname+4, message, index+1);
-					cname[0] = 0x20;
-					cname[1] = 0x20;
-					cname[2] = 0x20;
-					cname[3] = 0x20;
-#endif
-#ifdef	_LANGUAGE_ENGLISH
 					memcpy( cname, message, index + 1 );
 					memcpy( cname + 4, message, index + 1 );
 					cname[ 0 ] = 0x20;
 					cname[ 1 ] = 0x20;
 					cname[ 2 ] = 0x20;
 					cname[ 3 ] = 0x20;
-#endif
 					//중국
-#ifdef	_LANGUAGE_CHINESE
-					memcpy(cname, message, index+1);
-					memcpy(cname+4, message, index+1);
-					cname[0] = 0x20;
-					cname[1] = 0x20;
-					cname[2] = 0x20;
-					cname[3] = 0x20;
-#endif
 				}
 				memset( DrawCharacterNameBuffer, 0, sizeof( DrawCharacterNameBuffer ) );
 				memcpy( DrawCharacterNameBuffer, message, index + 1 );
@@ -1536,83 +1421,6 @@ void HoMessage::DrawCharacterMessage( int x, int y, char *message, int lineSize,
 	int messageWidth = 0;
 	int messageHeight = 1;
 
-#ifdef	_LANGUAGE_VEITNAM				
-	HDC hdc;
-	renderDevice.GetUiTextDC(&hdc);
-	if(hFont != NULL)
-		SelectObject( hdc , hFont );
-	SetBkMode( hdc, TRANSPARENT );
-
-	SIZE	sizecheck;
-	textsize.x = 0;
-	textsize.y = 0;	
-
-	for(int i=0;i<linesize;i++)
-	{
-		GetTextExtentPoint32(hdc,textdata[i],lstrlen(textdata[i]),&sizecheck);
-		if(textsize.x<sizecheck.cx) textsize.x = sizecheck.cx;
-		if(textsize.y<sizecheck.cy) textsize.y = sizecheck.cy;
-	}
-	renderDevice.ReleaseUiTextDC(hdc);
-#endif
-#ifdef _LANGUAGE_THAI
-	HDC hdc;
-	renderDevice.GetUiTextDC(&hdc);
-	if(hFont != NULL)
-		SelectObject( hdc , hFont );
-	SetBkMode( hdc, TRANSPARENT );
-
-	SIZE	sizecheck;
-	textsize.x = 0;
-	textsize.y = 0;	
-
-	for(int i=0;i<linesize;i++)
-	{
-		GetTextExtentPoint32(hdc,textdata[i],lstrlen(textdata[i]),&sizecheck);
-		if(textsize.x<sizecheck.cx) textsize.x = sizecheck.cx;
-		if(textsize.y<sizecheck.cy) textsize.y = sizecheck.cy;
-	}
-	renderDevice.ReleaseUiTextDC(hdc);
-#endif
-#ifdef _LANGUAGE_BRAZIL
-	HDC hdc;
-	renderDevice.GetUiTextDC(&hdc);
-	if(hFont != NULL)
-		SelectObject( hdc , hFont );
-	SetBkMode( hdc, TRANSPARENT );
-
-	SIZE	sizecheck;
-	textsize.x = 0;
-	textsize.y = 0;	
-
-	for(int i=0;i<linesize;i++)
-	{
-		GetTextExtentPoint32(hdc,textdata[i],lstrlen(textdata[i]),&sizecheck);
-		if(textsize.x<sizecheck.cx) textsize.x = sizecheck.cx;
-		if(textsize.y<sizecheck.cy) textsize.y = sizecheck.cy;
-	}
-	renderDevice.ReleaseUiTextDC(hdc);
-#endif
-#ifdef _LANGUAGE_ARGENTINA
-	HDC hdc;
-	renderDevice.GetUiTextDC(&hdc);
-	if(hFont != NULL)
-		SelectObject( hdc , hFont );
-	SetBkMode( hdc, TRANSPARENT );
-
-	SIZE	sizecheck;
-	textsize.x = 0;
-	textsize.y = 0;	
-
-	for(int i=0;i<linesize;i++)
-	{
-		GetTextExtentPoint32(hdc,textdata[i],lstrlen(textdata[i]),&sizecheck);
-		if(textsize.x<sizecheck.cx) textsize.x = sizecheck.cx;
-		if(textsize.y<sizecheck.cy) textsize.y = sizecheck.cy;
-	}
-	renderDevice.ReleaseUiTextDC(hdc);
-#endif
-#ifdef	_LANGUAGE_ENGLISH
 	HDC hdc;
 	renderDevice.GetUiTextDC(&hdc);
 	if ( hFont != NULL )
@@ -1630,27 +1438,7 @@ void HoMessage::DrawCharacterMessage( int x, int y, char *message, int lineSize,
 		if ( textsize.y < sizecheck.cy ) textsize.y = sizecheck.cy;
 	}
 	renderDevice.ReleaseUiTextDC(hdc);
-#endif
 	//중국
-#ifdef	_LANGUAGE_CHINESE
-	HDC hdc;
-	renderDevice.GetUiTextDC(&hdc);
-	if(hFont != NULL)
-		SelectObject( hdc , hFont );
-	SetBkMode( hdc, TRANSPARENT );
-
-	SIZE	sizecheck;
-	textsize.x = 0;
-	textsize.y = 0;	
-
-	for(int i=0;i<linesize;i++)
-	{
-		GetTextExtentPoint32(hdc,textdata[i],lstrlen(textdata[i]),&sizecheck);
-		if(textsize.x<sizecheck.cx) textsize.x = sizecheck.cx;
-		if(textsize.y<sizecheck.cy) textsize.y = sizecheck.cy;
-	}
-	renderDevice.ReleaseUiTextDC(hdc);
-#endif
 
 	if ( MessageFlag || CharNameFlag )
 	{
@@ -1667,7 +1455,6 @@ void HoMessage::DrawCharacterMessage( int x, int y, char *message, int lineSize,
 		else
 			messageWidth = messageLen;
 
-#ifdef _LANGUAGE_ENGLISH
 		if (linesize == 0)
 			return;
 		const int frameWidth = textsize.x + 18;
@@ -1676,69 +1463,13 @@ void HoMessage::DrawCharacterMessage( int x, int y, char *message, int lineSize,
 			std::max(0, renderDevice.GetScreenWidth() - frameWidth));
 		y = std::clamp(y - frameHeight - 12, 0,
 			std::max(0, renderDevice.GetScreenHeight() - frameHeight));
-#else
-		if ( messageWidth != 0 )
-			x -= messageWidth / 2 * 6 + 18 / 2;
-		if ( messageHeight != 0 )
-			y -= ( messageHeight - 1 ) * 16 + 14 + 5 * 2 + 12;
-
-		//화면 바깥으로 나갔는지..
-		if ( x < 0 || y < 0 ||
-			(x + 18 + messageWidth * 6) >= renderDevice.GetScreenWidth() ||
-			(y + 5 * 2 + ((messageHeight - 1) * 16 + 14) >= renderDevice.GetScreenHeight()))
-			 return;
-
-#endif
 
 		//SetMessageFrameSelect(FALSE);
-#ifdef	_LANGUAGE_VEITNAM				
-		if(MessageFrameSelectFlag == FALSE && CharNameFlag == FALSE)
-			DrawCharacterMessageFrame1(x-2, y, textsize.x, textsize.y,linesize, CharNameFlag, selected);
-		else
-			DrawCharacterMessageFrame1(x, y, textsize.x, textsize.y,linesize, CharNameFlag, selected);
-#else 
-#ifdef _LANGUAGE_THAI
-		if(MessageFrameSelectFlag == FALSE && CharNameFlag == FALSE)
-			DrawCharacterMessageFrame1(x-2, y, textsize.x, textsize.y,linesize, CharNameFlag, selected);
-		else
-			DrawCharacterMessageFrame1(x, y, textsize.x, textsize.y,linesize, CharNameFlag, selected);
-#else 
-#ifdef _LANGUAGE_BRAZIL
-		if(MessageFrameSelectFlag == FALSE && CharNameFlag == FALSE)
-			DrawCharacterMessageFrame1(x-2, y, textsize.x, textsize.y,linesize, CharNameFlag, selected);
-		else
-			DrawCharacterMessageFrame1(x, y, textsize.x, textsize.y,linesize, CharNameFlag, selected);
-#else 
-#ifdef _LANGUAGE_ARGENTINA
-		if(MessageFrameSelectFlag == FALSE && CharNameFlag == FALSE)
-			DrawCharacterMessageFrame1(x-2, y, textsize.x, textsize.y,linesize, CharNameFlag, selected);
-		else
-			DrawCharacterMessageFrame1(x, y, textsize.x, textsize.y,linesize, CharNameFlag, selected);
-#else 
 		//중국
-#ifdef	_LANGUAGE_CHINESE
-		if(MessageFrameSelectFlag == FALSE && CharNameFlag == FALSE)
-			DrawCharacterMessageFrame1(x-2, y, textsize.x, textsize.y,linesize, CharNameFlag, selected);
-		else
-			DrawCharacterMessageFrame1(x, y, textsize.x, textsize.y,linesize, CharNameFlag, selected);
-#else 
-#ifdef	_LANGUAGE_ENGLISH
 		if ( MessageFrameSelectFlag == FALSE && CharNameFlag == FALSE )
 			DrawCharacterMessageFrame1( x - 2, y, textsize.x, textsize.y, linesize, CharNameFlag, selected );
 		else
 			DrawCharacterMessageFrame1( x, y, textsize.x, textsize.y, linesize, CharNameFlag, selected );
-#else 
-
-		if(MessageFrameSelectFlag == FALSE && CharNameFlag == FALSE)
-			DrawCharacterMessageFrame(x-2, y, messageWidth, messageHeight, CharNameFlag, selected);
-		else
-			DrawCharacterMessageFrame(x, y, messageWidth, messageHeight, CharNameFlag, selected);
-#endif
-#endif
-#endif
-#endif
-#endif
-#endif
 
 	}
 
@@ -1765,26 +1496,7 @@ void HoMessage::DrawCharacterMessage( int x, int y, char *message, int lineSize,
 
 	}
 
-#ifdef	_LANGUAGE_VEITNAM					
-#else 
-#ifdef _LANGUAGE_THAI
-#else
-#ifdef _LANGUAGE_BRAZIL
-#else
-#ifdef _LANGUAGE_ARGENTINA
-#else
 	// 중국
-#ifdef _LANGUAGE_CHINESE
-#else
-#ifdef	_LANGUAGE_ENGLISH
-#else
-	HDC hdc;
-#endif
-#endif
-#endif
-#endif
-#endif
-#endif
 	renderDevice.GetUiTextDC(&hdc);
 	if ( hFont != NULL )
 		SelectObject( hdc, hFont );
@@ -1804,135 +1516,11 @@ void HoMessage::DrawCharacterMessage( int x, int y, char *message, int lineSize,
 
 	if ( MessageFlag )
 	{
-#ifdef	_LANGUAGE_VEITNAM
-		for(int m = 0; m < linesize; m++)
-		{
-			TextOut(hdc, x+9, y+5+m*textsize.y+2, textdata[m], lstrlen(textdata[m]));
-		}
-#else
-#ifdef _LANGUAGE_THAI
-		for(int m = 0; m < linesize; m++)
-		{
-			TextOut(hdc, x+9, y+5+m*textsize.y+2, textdata[m], lstrlen(textdata[m]));
-		}
-#else
-#ifdef _LANGUAGE_BRAZIL
-		for(int m = 0; m < linesize; m++)
-		{
-			TextOut(hdc, x+9, y+5+m*textsize.y+2, textdata[m], lstrlen(textdata[m]));
-		}
-#else
-#ifdef _LANGUAGE_ARGENTINA
-		for(int m = 0; m < linesize; m++)
-		{
-			TextOut(hdc, x+9, y+5+m*textsize.y+2, textdata[m], lstrlen(textdata[m]));
-		}
-#else
 		//중국
-#ifdef _LANGUAGE_CHINESE
-		for(int m = 0; m < linesize; m++)
-		{
-			TextOut(hdc, x+9, y+5+m*textsize.y+2, textdata[m], lstrlen(textdata[m]));
-		}
-#else
-#ifdef	_LANGUAGE_ENGLISH
 		for ( int m = 0; m < linesize; m++ )
 		{
 			TextOut( hdc, x + 9, y + 5 + m*std::max( 16, static_cast<int>( textsize.y ) ) + 2, textdata[ m ], lstrlen( textdata[ m ] ) );
 		}
-#else
-#ifdef _LANGUAGE_ENGLISH	//영문 줄바꿈 관련 kyle
-		if ( lineSize>10) {
-			lineSize--;
-			if ( lineSize<messageWidth ) {
-				messageWidth--;
-				lineSize++;
-			}
-
-		}
-#endif
-#ifdef _LANGUAGE_ARGENTINA	//아르헨티나 줄바꿈 관련 kyle
-		if ( lineSize>10) {
-			lineSize--;
-			if ( lineSize<messageWidth ) {
-				messageWidth--;
-				lineSize++;
-			}
-
-		}
-#endif
-
-		char buffer[1024];
-		if(lineSize != 0) //한라인의 수가 결정 되지 않았을 때...
-		{
-			int start = 0;
-			int end = 0;
-			int lineCount = 0;
-
-			for(int m = 0; m < messageHeight; m++)
-			{
-				memset(buffer, 0, sizeof(buffer));
-				while(1)
-				{
-					if(DrawMessageBuffer[end] == NULL)
-						break;
-
-					if( CheckCode_2Byte( &DrawMessageBuffer[end] )==2 ) //2바이트 검사
-					{
-						if( (lineCount+2) > messageWidth)
-							break;
-						lineCount += 2;
-						end += 2;
-
-					}
-					else
-					{
-						if( (lineCount+1) > messageWidth)
-							break;
-
-						lineCount += 1;
-						end += 1;
-
-					}
-				}
-				memcpy(buffer, &DrawMessageBuffer[start], end-start);
-
-#ifdef _LANGUAGE_ENGLISH
-				if ( DrawMessageBuffer[end+1] && DrawMessageBuffer[end-1]>' ' && DrawMessageBuffer[end]>' ' ) {
-					lstrcat( buffer , "-" );
-				}
-				if ( DrawMessageBuffer[end+1]==0 ) {
-					buffer[end-start] = DrawMessageBuffer[end];
-				}
-#endif
-#ifdef _LANGUAGE_ARGENTINA	//아르헨티나 줄바꿈 관련 kyle
-				if ( DrawMessageBuffer[end+1] && DrawMessageBuffer[end-1]>' ' && DrawMessageBuffer[end]>' ' ) {
-					lstrcat( buffer , "-" );
-				}
-				if ( DrawMessageBuffer[end+1]==0 ) {
-					buffer[end-start] = DrawMessageBuffer[end];
-				}
-#endif
-				TextOut(hdc, x+9, y+5+m*16+2, buffer, lstrlen(buffer));
-				//dsTextLineOut(x+9, y+5+m*16+2, buffer, lstrlen(buffer));
-				if(DrawMessageBuffer[end] != NULL)
-				{
-					start = end;
-					lineCount = 0;
-				}
-				else
-					break;
-			}
-		}
-		else
-			TextOut(hdc, x+9, y+5+2, DrawMessageBuffer, lstrlen(DrawMessageBuffer));
-		//dsTextLineOut(hdc, x+9, y+5+2, DrawMessageBuffer, lstrlen(DrawMessageBuffer));
-#endif
-#endif
-#endif
-#endif
-#endif
-#endif
 	}
 
 	//캐릭터 이름이 있는 경우는 이름만 다른색으로 찍는다..
@@ -1945,39 +1533,8 @@ void HoMessage::DrawCharacterMessage( int x, int y, char *message, int lineSize,
 			//TextSetColor(color1);
 			SetTextColor( hdc, color1 );
 
-#ifdef	_LANGUAGE_VEITNAM
-		TextOut(hdc, x+9, y+5+2, cname, lstrlen(cname));
-#else
-#ifdef _LANGUAGE_THAI
-		TextOut(hdc, x+9, y+5+2, cname, lstrlen(cname));
-#else
-#ifdef _LANGUAGE_BRAZIL
-		TextOut(hdc, x+9, y+5+2, cname, lstrlen(cname));
-#else
-#ifdef _LANGUAGE_ARGENTINA
-		TextOut(hdc, x+9, y+5+2, cname, lstrlen(cname));
-#else
 		//중국
-#ifdef _LANGUAGE_CHINESE
-		TextOut(hdc, x+9, y+5+2, cname, lstrlen(cname));
-#else
-#ifdef	_LANGUAGE_ENGLISH
 		TextOut( hdc, x + 9, y + 5 + 2, cname, lstrlen( cname ) );
-#else
-
-
-		if(ClanMarkFlag == false)
-			TextOut(hdc, x+9, y+5+2, DrawCharacterNameBuffer, lstrlen(DrawCharacterNameBuffer));
-		//dsTextLineOut(hdc, x+9, y+5+2, DrawCharacterNameBuffer, lstrlen(DrawCharacterNameBuffer));
-		else
-			TextOut(hdc, x+9+6*3, y+5+2, DrawCharacterNameBuffer, lstrlen(DrawCharacterNameBuffer));
-		//dsTextLineOut(hdc, x+9+6*3, y+5+2, DrawCharacterNameBuffer, lstrlen(DrawCharacterNameBuffer));
-#endif
-#endif
-#endif
-#endif
-#endif
-#endif
 	}
 
 	//TextReleaseDC();
@@ -1993,43 +1550,11 @@ void HoMessage::DrawShopSellMessage( int x, int y, char *message, int lineSize, 
 	if ( clanMark != NULL )
 		ClanMarkFlag = true;
 
-#ifdef	_LANGUAGE_VEITNAM					
-	char	cname[256];
-	int linesize=0;
-	ZeroMemory(cname,sizeof(char)*256);
-	linesize = textarrange(message,ClanMarkFlag);
-#endif
-#ifdef _LANGUAGE_THAI
-	char	cname[256];
-	int linesize=0;
-	ZeroMemory(cname,sizeof(char)*256);
-	linesize = textarrange(message,ClanMarkFlag);
-#endif
-#ifdef _LANGUAGE_BRAZIL
-	char	cname[256];
-	int linesize=0;
-	ZeroMemory(cname,sizeof(char)*256);
-	linesize = textarrange(message,ClanMarkFlag);
-#endif
-#ifdef _LANGUAGE_ARGENTINA
-	char	cname[256];
-	int linesize=0;
-	ZeroMemory(cname,sizeof(char)*256);
-	linesize = textarrange(message,ClanMarkFlag);
-#endif
 	//중국
-#ifdef _LANGUAGE_CHINESE
-	char	cname[256];
-	int linesize=0;
-	ZeroMemory(cname,sizeof(char)*256);
-	linesize = textarrange(message,ClanMarkFlag);
-#endif
-#ifdef	_LANGUAGE_ENGLISH
 	char	cname[ 256 ];
 	int linesize = 0;
 	ZeroMemory( cname, sizeof( char ) * 256 );
 	linesize = textarrange( message, ClanMarkFlag );
-#endif
 
 	//메시지의 크기가 16보다 크면 메시지로 의심..
 	if ( message != NULL )
@@ -2051,78 +1576,19 @@ void HoMessage::DrawShopSellMessage( int x, int y, char *message, int lineSize, 
 				if ( ClanMarkFlag == false )
 				{
 					CopyMessageText( DrawMessageBuffer, index + 1, &message[ index + 1 ] );
-#ifdef	_LANGUAGE_VEITNAM				
-					memcpy(cname, message, index+1);
-#endif
-#ifdef _LANGUAGE_THAI
-					memcpy(cname, message, index+1);
-#endif
-#ifdef _LANGUAGE_BRAZIL
-					memcpy(cname, message, index+1);
-#endif
-#ifdef _LANGUAGE_ARGENTINA
-					memcpy(cname, message, index+1);
-#endif
 					//중국
-#ifdef _LANGUAGE_CHINESE
-					memcpy(cname, message, index+1);
-#endif
-#ifdef	_LANGUAGE_ENGLISH
 					memcpy( cname, message, index + 1 );
-#endif
 				}
 				else
 				{
 					CopyMessageText( DrawMessageBuffer, index + 4, &message[ index + 1 ] );
-#ifdef	_LANGUAGE_VEITNAM				
-					memcpy(cname, message, index+1);
-					memcpy(cname+4, message, index+1);
-					cname[0] = 0x20;
-					cname[1] = 0x20;
-					cname[2] = 0x20;
-					cname[3] = 0x20;
-#endif
-#ifdef _LANGUAGE_THAI
-					memcpy(cname, message, index+1);
-					memcpy(cname+4, message, index+1);
-					cname[0] = 0x20;
-					cname[1] = 0x20;
-					cname[2] = 0x20;
-					cname[3] = 0x20;
-#endif
-#ifdef _LANGUAGE_BRAZIL
-					memcpy(cname, message, index+1);
-					memcpy(cname+4, message, index+1);
-					cname[0] = 0x20;
-					cname[1] = 0x20;
-					cname[2] = 0x20;
-					cname[3] = 0x20;
-#endif
-#ifdef _LANGUAGE_ARGENTINA
-					memcpy(cname, message, index+1);
-					memcpy(cname+4, message, index+1);
-					cname[0] = 0x20;
-					cname[1] = 0x20;
-					cname[2] = 0x20;
-					cname[3] = 0x20;
-#endif
 					//중국
-#ifdef	_LANGUAGE_CHINESE
-					memcpy(cname, message, index+1);
-					memcpy(cname+4, message, index+1);
-					cname[0] = 0x20;
-					cname[1] = 0x20;
-					cname[2] = 0x20;
-					cname[3] = 0x20;
-#endif
-#ifdef	_LANGUAGE_ENGLISH
 					memcpy( cname, message, index + 1 );
 					memcpy( cname + 4, message, index + 1 );
 					cname[ 0 ] = 0x20;
 					cname[ 1 ] = 0x20;
 					cname[ 2 ] = 0x20;
 					cname[ 3 ] = 0x20;
-#endif
 				}
 				memset( DrawCharacterNameBuffer, 0, sizeof( DrawCharacterNameBuffer ) );
 				memcpy( DrawCharacterNameBuffer, message, index + 1 );
@@ -2155,103 +1621,7 @@ void HoMessage::DrawShopSellMessage( int x, int y, char *message, int lineSize, 
 	int messageWidth = 0;
 	int messageHeight = 1;
 
-#ifdef	_LANGUAGE_VEITNAM				
-	HDC hdc;
-	renderDevice.GetUiTextDC(&hdc);
-	if(hFont != NULL)
-		SelectObject( hdc , hFont );
-	SetBkMode( hdc, TRANSPARENT );
-
-	SIZE	sizecheck;
-	textsize.x = 0;
-	textsize.y = 0;	
-
-	for(int i=0;i<linesize;i++)
-	{
-		GetTextExtentPoint32(hdc,textdata[i],lstrlen(textdata[i]),&sizecheck);
-		if(textsize.x<sizecheck.cx) textsize.x = sizecheck.cx;
-		if(textsize.y<sizecheck.cy) textsize.y = sizecheck.cy;
-	}
-	renderDevice.ReleaseUiTextDC(hdc);
-#endif
-#ifdef _LANGUAGE_THAI
-	HDC hdc;
-	renderDevice.GetUiTextDC(&hdc);
-	if(hFont != NULL)
-		SelectObject( hdc , hFont );
-	SetBkMode( hdc, TRANSPARENT );
-
-	SIZE	sizecheck;
-	textsize.x = 0;
-	textsize.y = 0;	
-
-	for(int i=0;i<linesize;i++)
-	{
-		GetTextExtentPoint32(hdc,textdata[i],lstrlen(textdata[i]),&sizecheck);
-		if(textsize.x<sizecheck.cx) textsize.x = sizecheck.cx;
-		if(textsize.y<sizecheck.cy) textsize.y = sizecheck.cy;
-	}
-	renderDevice.ReleaseUiTextDC(hdc);
-#endif
-#ifdef _LANGUAGE_BRAZIL
-	HDC hdc;
-	renderDevice.GetUiTextDC(&hdc);
-	if(hFont != NULL)
-		SelectObject( hdc , hFont );
-	SetBkMode( hdc, TRANSPARENT );
-
-	SIZE	sizecheck;
-	textsize.x = 0;
-	textsize.y = 0;	
-
-	for(int i=0;i<linesize;i++)
-	{
-		GetTextExtentPoint32(hdc,textdata[i],lstrlen(textdata[i]),&sizecheck);
-		if(textsize.x<sizecheck.cx) textsize.x = sizecheck.cx;
-		if(textsize.y<sizecheck.cy) textsize.y = sizecheck.cy;
-	}
-	renderDevice.ReleaseUiTextDC(hdc);
-#endif
-#ifdef _LANGUAGE_ARGENTINA
-	HDC hdc;
-	renderDevice.GetUiTextDC(&hdc);
-	if(hFont != NULL)
-		SelectObject( hdc , hFont );
-	SetBkMode( hdc, TRANSPARENT );
-
-	SIZE	sizecheck;
-	textsize.x = 0;
-	textsize.y = 0;	
-
-	for(int i=0;i<linesize;i++)
-	{
-		GetTextExtentPoint32(hdc,textdata[i],lstrlen(textdata[i]),&sizecheck);
-		if(textsize.x<sizecheck.cx) textsize.x = sizecheck.cx;
-		if(textsize.y<sizecheck.cy) textsize.y = sizecheck.cy;
-	}
-	renderDevice.ReleaseUiTextDC(hdc);
-#endif
 	//중국
-#ifdef	_LANGUAGE_CHINESE
-	HDC hdc;
-	renderDevice.GetUiTextDC(&hdc);
-	if(hFont != NULL)
-		SelectObject( hdc , hFont );
-	SetBkMode( hdc, TRANSPARENT );
-
-	SIZE	sizecheck;
-	textsize.x = 0;
-	textsize.y = 0;	
-
-	for(int i=0;i<linesize;i++)
-	{
-		GetTextExtentPoint32(hdc,textdata[i],lstrlen(textdata[i]),&sizecheck);
-		if(textsize.x<sizecheck.cx) textsize.x = sizecheck.cx;
-		if(textsize.y<sizecheck.cy) textsize.y = sizecheck.cy;
-	}
-	renderDevice.ReleaseUiTextDC(hdc);
-#endif
-#ifdef	_LANGUAGE_ENGLISH
 	HDC hdc;
 	renderDevice.GetUiTextDC(&hdc);
 	if ( hFont != NULL )
@@ -2269,7 +1639,6 @@ void HoMessage::DrawShopSellMessage( int x, int y, char *message, int lineSize, 
 		if ( textsize.y < sizecheck.cy ) textsize.y = sizecheck.cy;
 	}
 	renderDevice.ReleaseUiTextDC(hdc);
-#endif
 
 	if ( MessageFlag || CharNameFlag )
 	{
@@ -2297,54 +1666,11 @@ void HoMessage::DrawShopSellMessage( int x, int y, char *message, int lineSize, 
 			(y + 5 * 2 + ((messageHeight - 1) * 16 + 14) >= renderDevice.GetScreenHeight()))
 			 return;
 
-#ifdef	_LANGUAGE_VEITNAM
-		if(MessageFrameSelectFlag == FALSE && CharNameFlag == FALSE)
-			DrawShopSellMessageFrame1(x-2, y, textsize.x, textsize.y,linesize, CharNameFlag, selected);
-		else
-			DrawShopSellMessageFrame1(x, y, textsize.x, textsize.y,linesize, CharNameFlag, selected);
-#else 
-#ifdef _LANGUAGE_THAI
-		if(MessageFrameSelectFlag == FALSE && CharNameFlag == FALSE)
-			DrawShopSellMessageFrame1(x-2, y, textsize.x, textsize.y,linesize, CharNameFlag, selected);
-		else
-			DrawShopSellMessageFrame1(x, y, textsize.x, textsize.y,linesize, CharNameFlag, selected);
-#else 	
-#ifdef _LANGUAGE_BRAZIL
-		if(MessageFrameSelectFlag == FALSE && CharNameFlag == FALSE)
-			DrawShopSellMessageFrame1(x-2, y, textsize.x, textsize.y,linesize, CharNameFlag, selected);
-		else
-			DrawShopSellMessageFrame1(x, y, textsize.x, textsize.y,linesize, CharNameFlag, selected);
-#else 	
-#ifdef _LANGUAGE_ARGENTINA
-		if(MessageFrameSelectFlag == FALSE && CharNameFlag == FALSE)
-			DrawShopSellMessageFrame1(x-2, y, textsize.x, textsize.y,linesize, CharNameFlag, selected);
-		else
-			DrawShopSellMessageFrame1(x, y, textsize.x, textsize.y,linesize, CharNameFlag, selected);
-#else 	
 		//중국
-#ifdef _LANGUAGE_CHINESE
-		if(MessageFrameSelectFlag == FALSE && CharNameFlag == FALSE)
-			DrawShopSellMessageFrame1(x-2, y, textsize.x, textsize.y,linesize, CharNameFlag, selected);
-		else
-			DrawShopSellMessageFrame1(x, y, textsize.x, textsize.y,linesize, CharNameFlag, selected);
-#else 	
-#ifdef	_LANGUAGE_ENGLISH
 		if ( MessageFrameSelectFlag == FALSE && CharNameFlag == FALSE )
 			DrawShopSellMessageFrame1( x - 2, y, textsize.x, textsize.y, linesize, CharNameFlag, selected );
 		else
 			DrawShopSellMessageFrame1( x, y, textsize.x, textsize.y, linesize, CharNameFlag, selected );
-#else 	
-
-		if(MessageFrameSelectFlag == FALSE && CharNameFlag == FALSE)
-			DrawShopSellMessageFrame(x-2, y, messageWidth, messageHeight, CharNameFlag, selected);
-		else
-			DrawShopSellMessageFrame(x, y, messageWidth, messageHeight, CharNameFlag, selected);
-#endif
-#endif
-#endif
-#endif
-#endif
-#endif
 
 	}
 
@@ -2365,26 +1691,7 @@ void HoMessage::DrawShopSellMessage( int x, int y, char *message, int lineSize, 
 		DrawClanMark( clanMark, NULL, clanX + 3, clanY );
 	}
 
-#ifdef	_LANGUAGE_VEITNAM					
-#else 
-#ifdef _LANGUAGE_THAI
-#else
-#ifdef _LANGUAGE_BRAZIL
-#else
-#ifdef _LANGUAGE_ARGENTINA
-#else
 	//중국
-#ifdef _LANGUAGE_CHINESE
-#else
-#ifdef	_LANGUAGE_ENGLISH
-#else
-	HDC hdc;
-#endif
-#endif
-#endif
-#endif
-#endif
-#endif
 
 	renderDevice.GetUiTextDC(&hdc);
 	if ( hFont != NULL )
@@ -2405,133 +1712,11 @@ void HoMessage::DrawShopSellMessage( int x, int y, char *message, int lineSize, 
 
 	if ( MessageFlag )
 	{
-#ifdef	_LANGUAGE_VEITNAM
-		for(int m = 0; m < linesize; m++)
-		{
-			TextOut(hdc, x+9, y+5+m*textsize.y+2, textdata[m], lstrlen(textdata[m]));
-		}
-#else
-#ifdef _LANGUAGE_THAI
-		for(int m = 0; m < linesize; m++)
-		{
-			TextOut(hdc, x+9, y+5+m*textsize.y+2, textdata[m], lstrlen(textdata[m]));
-		}
-#else
-#ifdef _LANGUAGE_BRAZIL
-		for(int m = 0; m < linesize; m++)
-		{
-			TextOut(hdc, x+9, y+5+m*textsize.y+2, textdata[m], lstrlen(textdata[m]));
-		}
-#else
-#ifdef _LANGUAGE_ARGENTINA
-		for(int m = 0; m < linesize; m++)
-		{
-			TextOut(hdc, x+9, y+5+m*textsize.y+2, textdata[m], lstrlen(textdata[m]));
-		}
-#else
 		//중국
-#ifdef _LANGUAGE_CHINESE
-		for(int m = 0; m < linesize; m++)
-		{
-			TextOut(hdc, x+9, y+5+m*textsize.y+2, textdata[m], lstrlen(textdata[m]));
-		}
-#else
-#ifdef	_LANGUAGE_ENGLISH
 		for ( int m = 0; m < linesize; m++ )
 		{
 			TextOut( hdc, x + 9, y + 5 + m*textsize.y + 2, textdata[ m ], lstrlen( textdata[ m ] ) );
 		}
-#else
-#ifdef _LANGUAGE_ENGLISH
-		if ( lineSize>10) {
-			lineSize--;
-			if ( lineSize<messageWidth ) {
-				messageWidth--;
-				lineSize++;
-			}
-
-		}
-#endif
-#ifdef _LANGUAGE_ARGENTINA	//아르헨티나 줄바꿈 관련 kyle
-		if ( lineSize>10) {
-			lineSize--;
-			if ( lineSize<messageWidth ) {
-				messageWidth--;
-				lineSize++;
-			}
-
-		}
-#endif
-
-		char buffer[1024];
-		if(lineSize != 0) //한라인의 수가 결정 되지 않았을 때...
-		{
-			int start = 0;
-			int end = 0;
-			int lineCount = 0;
-
-			for(int m = 0; m < messageHeight; m++)
-			{
-				memset(buffer, 0, sizeof(buffer));
-				while(1)
-				{
-					if(DrawMessageBuffer[end] == NULL)
-						break;
-
-					if( CheckCode_2Byte( &DrawMessageBuffer[end] )==2 ) //2바이트 검사
-					{
-						if( (lineCount+2) > messageWidth)
-							break;
-						lineCount += 2;
-						end += 2;
-
-					}
-					else
-					{
-						if( (lineCount+1) > messageWidth)
-							break;
-
-						lineCount += 1;
-						end += 1;
-
-					}
-				}
-				memcpy(buffer, &DrawMessageBuffer[start], end-start);
-
-#ifdef _LANGUAGE_ENGLISH
-				if ( DrawMessageBuffer[end+1] && DrawMessageBuffer[end-1]>' ' && DrawMessageBuffer[end]>' ' ) {
-					lstrcat( buffer , "-" );
-				}
-				if ( DrawMessageBuffer[end+1]==0 ) {
-					buffer[end-start] = DrawMessageBuffer[end];
-				}
-#endif
-#ifdef _LANGUAGE_ARGENTINA	//아르헨티나 줄바꿈 관련 kyle
-				if ( DrawMessageBuffer[end+1] && DrawMessageBuffer[end-1]>' ' && DrawMessageBuffer[end]>' ' ) {
-					lstrcat( buffer , "-" );
-				}
-				if ( DrawMessageBuffer[end+1]==0 ) {
-					buffer[end-start] = DrawMessageBuffer[end];
-				}
-#endif
-				dsTextLineOut(hdc, x+9, y+5+m*16+2, buffer, lstrlen(buffer));
-				if(DrawMessageBuffer[end] != NULL)
-				{
-					start = end;
-					lineCount = 0;
-				}
-				else
-					break;
-			}
-		}
-		else
-			dsTextLineOut(hdc, x+9, y+5+2, DrawMessageBuffer, lstrlen(DrawMessageBuffer));
-#endif
-#endif	
-#endif	
-#endif
-#endif
-#endif
 	}
 
 	//캐릭터 이름이 있는 경우는 이름만 다른색으로 찍는다..
@@ -2542,35 +1727,7 @@ void HoMessage::DrawShopSellMessage( int x, int y, char *message, int lineSize, 
 		else
 			SetTextColor( hdc, color1 );
 
-#ifdef	_LANGUAGE_VEITNAM
-		TextOut(hdc, x+9, y+5+2, cname, lstrlen(cname));
-#else
-#ifdef _LANGUAGE_THAI
-		TextOut(hdc, x+9, y+5+2, cname, lstrlen(cname));
-#else
-#ifdef _LANGUAGE_BRAZIL
-		TextOut(hdc, x+9, y+5+2, cname, lstrlen(cname));
-#else
-#ifdef _LANGUAGE_ARGENTINA
-		TextOut(hdc, x+9, y+5+2, cname, lstrlen(cname));
-#else
-#ifdef _LANGUAGE_CHINESE
-		TextOut(hdc, x+9, y+5+2, cname, lstrlen(cname));
-#else
-#ifdef	_LANGUAGE_ENGLISH
 		TextOut( hdc, x + 9, y + 5 + 2, cname, lstrlen( cname ) );
-#else
-
-		if(ClanMarkFlag == false)
-			dsTextLineOut(hdc, x+9, y+5+2, DrawCharacterNameBuffer, lstrlen(DrawCharacterNameBuffer));
-		else
-			dsTextLineOut(hdc, x+9+6*3, y+5+2, DrawCharacterNameBuffer, lstrlen(DrawCharacterNameBuffer));
-#endif	
-#endif	
-#endif	
-#endif
-#endif
-#endif
 	}
 
 	//TextReleaseDC();
@@ -3013,43 +2170,11 @@ void HoMessage::DrawShopByeMessage( int x, int y, char *message, int lineSize, U
 	if ( clanMark != NULL )
 		ClanMarkFlag = true;
 
-#ifdef	_LANGUAGE_VEITNAM					
-	char	cname[256];
-	int linesize=0;
-	ZeroMemory(cname,sizeof(char)*256);
-	linesize = textarrange(message,ClanMarkFlag);
-#endif
-#ifdef _LANGUAGE_THAI
-	char	cname[256];
-	int linesize=0;
-	ZeroMemory(cname,sizeof(char)*256);
-	linesize = textarrange(message,ClanMarkFlag);
-#endif
-#ifdef _LANGUAGE_BRAZIL
-	char	cname[256];
-	int linesize=0;
-	ZeroMemory(cname,sizeof(char)*256);
-	linesize = textarrange(message,ClanMarkFlag);
-#endif
-#ifdef _LANGUAGE_ARGENTINA
-	char	cname[256];
-	int linesize=0;
-	ZeroMemory(cname,sizeof(char)*256);
-	linesize = textarrange(message,ClanMarkFlag);
-#endif
 	//중국
-#ifdef _LANGUAGE_CHINESE
-	char	cname[256];
-	int linesize=0;
-	ZeroMemory(cname,sizeof(char)*256);
-	linesize = textarrange(message,ClanMarkFlag);
-#endif
-#ifdef	_LANGUAGE_ENGLISH
 	char	cname[ 256 ];
 	int linesize = 0;
 	ZeroMemory( cname, sizeof( char ) * 256 );
 	linesize = textarrange( message, ClanMarkFlag );
-#endif
 
 	//메시지의 크기가 16보다 크면 메시지로 의심..
 	if ( message != NULL )
@@ -3071,78 +2196,19 @@ void HoMessage::DrawShopByeMessage( int x, int y, char *message, int lineSize, U
 				if ( ClanMarkFlag == false )
 				{
 					CopyMessageText( DrawMessageBuffer, index + 1, &message[ index + 1 ] );
-#ifdef	_LANGUAGE_VEITNAM				
-					memcpy(cname, message, index+1);
-#endif
-#ifdef _LANGUAGE_THAI
-					memcpy(cname, message, index+1);
-#endif
-#ifdef _LANGUAGE_BRAZIL
-					memcpy(cname, message, index+1);
-#endif
-#ifdef _LANGUAGE_ARGENTINA
-					memcpy(cname, message, index+1);
-#endif
 					//중국
-#ifdef _LANGUAGE_CHINESE
-					memcpy(cname, message, index+1);
-#endif
-#ifdef	_LANGUAGE_ENGLISH
 					memcpy( cname, message, index + 1 );
-#endif
 				}
 				else
 				{
 					CopyMessageText( DrawMessageBuffer, index + 4, &message[ index + 1 ] );
-#ifdef	_LANGUAGE_VEITNAM				
-					memcpy(cname, message, index+1);
-					memcpy(cname+4, message, index+1);
-					cname[0] = 0x20;
-					cname[1] = 0x20;
-					cname[2] = 0x20;
-					cname[3] = 0x20;
-#endif
-#ifdef _LANGUAGE_THAI
-					memcpy(cname, message, index+1);
-					memcpy(cname+4, message, index+1);
-					cname[0] = 0x20;
-					cname[1] = 0x20;
-					cname[2] = 0x20;
-					cname[3] = 0x20;
-#endif
-#ifdef _LANGUAGE_BRAZIL
-					memcpy(cname, message, index+1);
-					memcpy(cname+4, message, index+1);
-					cname[0] = 0x20;
-					cname[1] = 0x20;
-					cname[2] = 0x20;
-					cname[3] = 0x20;
-#endif
-#ifdef _LANGUAGE_ARGENTINA
-					memcpy(cname, message, index+1);
-					memcpy(cname+4, message, index+1);
-					cname[0] = 0x20;
-					cname[1] = 0x20;
-					cname[2] = 0x20;
-					cname[3] = 0x20;
-#endif
 					//중국
-#ifdef	_LANGUAGE_CHINESE
-					memcpy(cname, message, index+1);
-					memcpy(cname+4, message, index+1);
-					cname[0] = 0x20;
-					cname[1] = 0x20;
-					cname[2] = 0x20;
-					cname[3] = 0x20;
-#endif		
-#ifdef	_LANGUAGE_ENGLISH
 					memcpy( cname, message, index + 1 );
 					memcpy( cname + 4, message, index + 1 );
 					cname[ 0 ] = 0x20;
 					cname[ 1 ] = 0x20;
 					cname[ 2 ] = 0x20;
 					cname[ 3 ] = 0x20;
-#endif
 				}
 				memset( DrawCharacterNameBuffer, 0, sizeof( DrawCharacterNameBuffer ) );
 				memcpy( DrawCharacterNameBuffer, message, index + 1 );
@@ -3175,103 +2241,7 @@ void HoMessage::DrawShopByeMessage( int x, int y, char *message, int lineSize, U
 	int messageWidth = 0;
 	int messageHeight = 1;
 
-#ifdef	_LANGUAGE_VEITNAM				
-	HDC hdc;
-	renderDevice.GetUiTextDC(&hdc);
-	if(hFont != NULL)
-		SelectObject( hdc , hFont );
-	SetBkMode( hdc, TRANSPARENT );
-
-	SIZE	sizecheck;
-	textsize.x = 0;
-	textsize.y = 0;	
-
-	for(int i=0;i<linesize;i++)
-	{
-		GetTextExtentPoint32(hdc,textdata[i],lstrlen(textdata[i]),&sizecheck);
-		if(textsize.x<sizecheck.cx) textsize.x = sizecheck.cx;
-		if(textsize.y<sizecheck.cy) textsize.y = sizecheck.cy;
-	}
-	renderDevice.ReleaseUiTextDC(hdc);
-#endif
-#ifdef _LANGUAGE_THAI
-	HDC hdc;
-	renderDevice.GetUiTextDC(&hdc);
-	if(hFont != NULL)
-		SelectObject( hdc , hFont );
-	SetBkMode( hdc, TRANSPARENT );
-
-	SIZE	sizecheck;
-	textsize.x = 0;
-	textsize.y = 0;	
-
-	for(int i=0;i<linesize;i++)
-	{
-		GetTextExtentPoint32(hdc,textdata[i],lstrlen(textdata[i]),&sizecheck);
-		if(textsize.x<sizecheck.cx) textsize.x = sizecheck.cx;
-		if(textsize.y<sizecheck.cy) textsize.y = sizecheck.cy;
-	}
-	renderDevice.ReleaseUiTextDC(hdc);
-#endif
-#ifdef _LANGUAGE_BRAZIL
-	HDC hdc;
-	renderDevice.GetUiTextDC(&hdc);
-	if(hFont != NULL)
-		SelectObject( hdc , hFont );
-	SetBkMode( hdc, TRANSPARENT );
-
-	SIZE	sizecheck;
-	textsize.x = 0;
-	textsize.y = 0;	
-
-	for(int i=0;i<linesize;i++)
-	{
-		GetTextExtentPoint32(hdc,textdata[i],lstrlen(textdata[i]),&sizecheck);
-		if(textsize.x<sizecheck.cx) textsize.x = sizecheck.cx;
-		if(textsize.y<sizecheck.cy) textsize.y = sizecheck.cy;
-	}
-	renderDevice.ReleaseUiTextDC(hdc);
-#endif
-#ifdef _LANGUAGE_ARGENTINA
-	HDC hdc;
-	renderDevice.GetUiTextDC(&hdc);
-	if(hFont != NULL)
-		SelectObject( hdc , hFont );
-	SetBkMode( hdc, TRANSPARENT );
-
-	SIZE	sizecheck;
-	textsize.x = 0;
-	textsize.y = 0;	
-
-	for(int i=0;i<linesize;i++)
-	{
-		GetTextExtentPoint32(hdc,textdata[i],lstrlen(textdata[i]),&sizecheck);
-		if(textsize.x<sizecheck.cx) textsize.x = sizecheck.cx;
-		if(textsize.y<sizecheck.cy) textsize.y = sizecheck.cy;
-	}
-	renderDevice.ReleaseUiTextDC(hdc);
-#endif
 	//중국
-#ifdef _LANGUAGE_CHINESE
-	HDC hdc;
-	renderDevice.GetUiTextDC(&hdc);
-	if(hFont != NULL)
-		SelectObject( hdc , hFont );
-	SetBkMode( hdc, TRANSPARENT );
-
-	SIZE	sizecheck;
-	textsize.x = 0;
-	textsize.y = 0;	
-
-	for(int i=0;i<linesize;i++)
-	{
-		GetTextExtentPoint32(hdc,textdata[i],lstrlen(textdata[i]),&sizecheck);
-		if(textsize.x<sizecheck.cx) textsize.x = sizecheck.cx;
-		if(textsize.y<sizecheck.cy) textsize.y = sizecheck.cy;
-	}
-	renderDevice.ReleaseUiTextDC(hdc);
-#endif
-#ifdef	_LANGUAGE_ENGLISH
 	HDC hdc;
 	renderDevice.GetUiTextDC(&hdc);
 	if ( hFont != NULL )
@@ -3289,7 +2259,6 @@ void HoMessage::DrawShopByeMessage( int x, int y, char *message, int lineSize, U
 		if ( textsize.y < sizecheck.cy ) textsize.y = sizecheck.cy;
 	}
 	renderDevice.ReleaseUiTextDC(hdc);
-#endif
 
 	if ( MessageFlag || CharNameFlag )
 	{
@@ -3317,53 +2286,11 @@ void HoMessage::DrawShopByeMessage( int x, int y, char *message, int lineSize, U
 			(y + 5 * 2 + ((messageHeight - 1) * 16 + 14) >= renderDevice.GetScreenHeight()))
 			 return;
 
-#ifdef	_LANGUAGE_VEITNAM				
-		if(MessageFrameSelectFlag == FALSE && CharNameFlag == FALSE)
-			DrawShopByeMessageFrame1(x-2, y, textsize.x, textsize.y,linesize, CharNameFlag, selected);
-		else
-			DrawShopByeMessageFrame1(x, y, textsize.x, textsize.y,linesize, CharNameFlag, selected);
-#else 
-#ifdef _LANGUAGE_THAI
-		if(MessageFrameSelectFlag == FALSE && CharNameFlag == FALSE)
-			DrawShopByeMessageFrame1(x-2, y, textsize.x, textsize.y,linesize, CharNameFlag, selected);
-		else
-			DrawShopByeMessageFrame1(x, y, textsize.x, textsize.y,linesize, CharNameFlag, selected);
-#else 	
-#ifdef _LANGUAGE_BRAZIL
-		if(MessageFrameSelectFlag == FALSE && CharNameFlag == FALSE)
-			DrawShopByeMessageFrame1(x-2, y, textsize.x, textsize.y,linesize, CharNameFlag, selected);
-		else
-			DrawShopByeMessageFrame1(x, y, textsize.x, textsize.y,linesize, CharNameFlag, selected);
-#else 	
-#ifdef _LANGUAGE_ARGENTINA
-		if(MessageFrameSelectFlag == FALSE && CharNameFlag == FALSE)
-			DrawShopByeMessageFrame1(x-2, y, textsize.x, textsize.y,linesize, CharNameFlag, selected);
-		else
-			DrawShopByeMessageFrame1(x, y, textsize.x, textsize.y,linesize, CharNameFlag, selected);
-#else 	
 		//중국
-#ifdef	_LANGUAGE_CHINESE
-		if(MessageFrameSelectFlag == FALSE && CharNameFlag == FALSE)
-			DrawShopByeMessageFrame1(x-2, y, textsize.x, textsize.y,linesize, CharNameFlag, selected);
-		else
-			DrawShopByeMessageFrame1(x, y, textsize.x, textsize.y,linesize, CharNameFlag, selected);
-#else
-#ifdef	_LANGUAGE_ENGLISH
 		if ( MessageFrameSelectFlag == FALSE && CharNameFlag == FALSE )
 			DrawShopByeMessageFrame1( x - 2, y, textsize.x, textsize.y, linesize, CharNameFlag, selected );
 		else
 			DrawShopByeMessageFrame1( x, y, textsize.x, textsize.y, linesize, CharNameFlag, selected );
-#else 
-		if(MessageFrameSelectFlag == FALSE && CharNameFlag == FALSE)
-			DrawShopByeMessageFrame(x-2, y, messageWidth, messageHeight, CharNameFlag, selected);
-		else
-			DrawShopByeMessageFrame(x, y, messageWidth, messageHeight, CharNameFlag, selected);
-#endif
-#endif
-#endif
-#endif
-#endif
-#endif
 
 	}
 
@@ -3384,26 +2311,7 @@ void HoMessage::DrawShopByeMessage( int x, int y, char *message, int lineSize, U
 		DrawClanMark( clanMark, NULL, clanX + 3, clanY );
 	}
 
-#ifdef	_LANGUAGE_VEITNAM
-#else 
-#ifdef _LANGUAGE_THAI
-#else
-#ifdef _LANGUAGE_BRAZIL
-#else
-#ifdef _LANGUAGE_ARGENTINA
-#else
 	//중국
-#ifdef _LANGUAGE_CHINESE
-#else
-#ifdef	_LANGUAGE_ENGLISH
-#else
-	HDC hdc;
-#endif
-#endif
-#endif
-#endif
-#endif
-#endif
 
 	renderDevice.GetUiTextDC(&hdc);
 	if ( hFont != NULL )
@@ -3424,133 +2332,11 @@ void HoMessage::DrawShopByeMessage( int x, int y, char *message, int lineSize, U
 
 	if ( MessageFlag )
 	{
-#ifdef	_LANGUAGE_VEITNAM
-		for(int m = 0; m < linesize; m++)
-		{
-			TextOut(hdc, x+9, y+5+m*textsize.y+2, textdata[m], lstrlen(textdata[m]));
-		}
-#else
-#ifdef _LANGUAGE_THAI
-		for(int m = 0; m < linesize; m++)
-		{
-			TextOut(hdc, x+9, y+5+m*textsize.y+2, textdata[m], lstrlen(textdata[m]));
-		}
-#else
-#ifdef _LANGUAGE_BRAZIL
-		for(int m = 0; m < linesize; m++)
-		{
-			TextOut(hdc, x+9, y+5+m*textsize.y+2, textdata[m], lstrlen(textdata[m]));
-		}
-#else
-#ifdef _LANGUAGE_ARGENTINA
-		for(int m = 0; m < linesize; m++)
-		{
-			TextOut(hdc, x+9, y+5+m*textsize.y+2, textdata[m], lstrlen(textdata[m]));
-		}
-#else
 		//중국
-#ifdef _LANGUAGE_CHINESE
-		for(int m = 0; m < linesize; m++)
-		{
-			TextOut(hdc, x+9, y+5+m*textsize.y+2, textdata[m], lstrlen(textdata[m]));
-		}
-#else
-#ifdef	_LANGUAGE_ENGLISH
 		for ( int m = 0; m < linesize; m++ )
 		{
 			TextOut( hdc, x + 9, y + 5 + m*textsize.y + 2, textdata[ m ], lstrlen( textdata[ m ] ) );
 		}
-#else
-#ifdef _LANGUAGE_ENGLISH
-		if ( lineSize>10) {
-			lineSize--;
-			if ( lineSize<messageWidth ) {
-				messageWidth--;
-				lineSize++;
-			}
-
-		}
-#endif
-#ifdef _LANGUAGE_ARGENTINA	//아르헨티나 줄바꿈 관련 kyle
-		if ( lineSize>10) {
-			lineSize--;
-			if ( lineSize<messageWidth ) {
-				messageWidth--;
-				lineSize++;
-			}
-
-		}
-#endif
-
-		char buffer[1024];
-		if(lineSize != 0) //한라인의 수가 결정 되지 않았을 때...
-		{
-			int start = 0;
-			int end = 0;
-			int lineCount = 0;
-
-			for(int m = 0; m < messageHeight; m++)
-			{
-				memset(buffer, 0, sizeof(buffer));
-				while(1)
-				{
-					if(DrawMessageBuffer[end] == NULL)
-						break;
-
-					if( CheckCode_2Byte( &DrawMessageBuffer[end] )==2 ) //2바이트 검사
-					{
-						if( (lineCount+2) > messageWidth)
-							break;
-						lineCount += 2;
-						end += 2;
-
-					}
-					else
-					{
-						if( (lineCount+1) > messageWidth)
-							break;
-
-						lineCount += 1;
-						end += 1;
-
-					}
-				}
-				memcpy(buffer, &DrawMessageBuffer[start], end-start);
-
-#ifdef _LANGUAGE_ENGLISH
-				if ( DrawMessageBuffer[end+1] && DrawMessageBuffer[end-1]>' ' && DrawMessageBuffer[end]>' ' ) {
-					lstrcat( buffer , "-" );
-				}
-				if ( DrawMessageBuffer[end+1]==0 ) {
-					buffer[end-start] = DrawMessageBuffer[end];
-				}
-#endif
-#ifdef _LANGUAGE_ARGENTINA	//아르헨티나 줄바꿈 관련 kyle
-				if ( DrawMessageBuffer[end+1] && DrawMessageBuffer[end-1]>' ' && DrawMessageBuffer[end]>' ' ) {
-					lstrcat( buffer , "-" );
-				}
-				if ( DrawMessageBuffer[end+1]==0 ) {
-					buffer[end-start] = DrawMessageBuffer[end];
-				}
-#endif
-				dsTextLineOut(hdc, x+9, y+5+m*16+2, buffer, lstrlen(buffer));
-				if(DrawMessageBuffer[end] != NULL)
-				{
-					start = end;
-					lineCount = 0;
-				}
-				else
-					break;
-			}
-		}
-		else
-			dsTextLineOut(hdc, x+9, y+5+2, DrawMessageBuffer, lstrlen(DrawMessageBuffer));
-#endif	
-#endif	
-#endif	
-#endif
-#endif
-#endif
 	}
 
 	//캐릭터 이름이 있는 경우는 이름만 다른색으로 찍는다..
@@ -3560,36 +2346,8 @@ void HoMessage::DrawShopByeMessage( int x, int y, char *message, int lineSize, U
 			SetTextColor( hdc, RGB( 255, 220, 100 ) );
 		else
 			SetTextColor( hdc, color1 );
-#ifdef	_LANGUAGE_VEITNAM
-		TextOut(hdc, x+9, y+5+2, cname, lstrlen(cname));
-#else
-#ifdef _LANGUAGE_THAI
-		TextOut(hdc, x+9, y+5+2, cname, lstrlen(cname));
-#else
-#ifdef _LANGUAGE_BRAZIL
-		TextOut(hdc, x+9, y+5+2, cname, lstrlen(cname));
-#else
-#ifdef _LANGUAGE_ARGENTINA
-		TextOut(hdc, x+9, y+5+2, cname, lstrlen(cname));
-#else
 		//중국
-#ifdef _LANGUAGE_CHINESE
-		TextOut(hdc, x+9, y+5+2, cname, lstrlen(cname));
-#else
-#ifdef	_LANGUAGE_ENGLISH
 		TextOut( hdc, x + 9, y + 5 + 2, cname, lstrlen( cname ) );
-#else
-
-		if(ClanMarkFlag == false)
-			dsTextLineOut(hdc, x+9, y+5+2, DrawCharacterNameBuffer, lstrlen(DrawCharacterNameBuffer));
-		else
-			dsTextLineOut(hdc, x+9+6*3, y+5+2, DrawCharacterNameBuffer, lstrlen(DrawCharacterNameBuffer));
-#endif
-#endif
-#endif
-#endif
-#endif
-#endif
 	}
 
 	//TextReleaseDC();

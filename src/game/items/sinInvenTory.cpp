@@ -2611,7 +2611,6 @@ void cINVENTORY::RButtonDown(int x , int y)
 				}
 			}
 
-#ifdef _LANGUAGE_ENGLISH
 			if((InvenItem[SelectInvenItemIndex-1].CODE &sinITEM_MASK3) == sin01) // ∫Ì∑¢ √ ƒ›∑ø
 			{
 				switch(sinChar->JOB_CODE)
@@ -2650,27 +2649,6 @@ void cINVENTORY::RButtonDown(int x , int y)
 					break;
 				}
 			}
-#else
-			if((InvenItem[SelectInvenItemIndex-1].CODE &sinITEM_MASK3) == sin01 ||
-				(InvenItem[SelectInvenItemIndex-1].CODE &sinITEM_MASK3) == sin02 ){ //√ ƒ›∏¥
-					switch(sinChar->JOB_CODE){
-						case JOBCODE_ARCHER:
-						case JOBCODE_ATALANTA:
-						case JOBCODE_PRIESTESS:
-							cMessageBox.ShowMessage(MESSAGE_NOT_USE_FEMALE);
-
-						break;
-						case JOBCODE_MECHANICIAN:
-						case JOBCODE_FIGHTER:
-						case JOBCODE_PIKEMAN:
-						case JOBCODE_KNIGHT:
-						case JOBCODE_MAGICIAN:
-							UseFlag2 = 1;
-						//DRZ_NEWCLASS (add defintion for new classes)
-						break;
-					}
-				}
-#endif
 
 			if((InvenItem[SelectInvenItemIndex-1].CODE &sinITEM_MASK3) == sin03 ||
 				(InvenItem[SelectInvenItemIndex-1].CODE &sinITEM_MASK3) == sin04 ){ //ªÁ≈¡

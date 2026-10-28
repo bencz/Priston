@@ -692,14 +692,8 @@ Korean key (raw) → transliteration → meaning → `sDEF_ITEMINFO` or `sITEMIN
 | Korean Key | Transliteration | Meaning | C++ Field | Parser Line |
 |------------|-----------------|---------|-----------|-------------|
 | `*이름` | ireum | Korean display name (base locale) | `lpItem->ItemName` | 3354 |
-| `*C_NAME` | C_NAME | Chinese name (only with `_LANGUAGE_CHINESE`) | `lpItem->ItemName` | 3362 |
-| `*J_NAME` | J_NAME | Japanese name (only with `_LANGUAGE_JAPANESE`) | `lpItem->ItemName` | 3370 |
-| `*T_NAME` | T_NAME | Taiwan name (only with `_LANGUAGE_TAIWAN`) | `lpItem->ItemName` | 3378 |
-| `*E_NAME` | E_NAME | English name (only with `_LANGUAGE_ENGLISH`) | `lpItem->ItemName` | 3386 |
-| `*TH_NAME` | TH_NAME | Thai name (only with `_LANGUAGE_THAI`) | `lpItem->ItemName` | 3394 |
-| `*V_NAME` | V_NAME | Vietnamese name | `lpItem->ItemName` | 3402 |
-| `*B_NAME` | B_NAME | Brazilian Portuguese name | `lpItem->ItemName` | 3410 |
-| `*A_NAME` | A_NAME | Argentina Spanish name | `lpItem->ItemName` | 3419 |
+| `*Name` | Name | English name of the international item files; replaces `*이름` | `lpItem->ItemName` | `DecodeItemInfo` |
+| `*E_NAME` | E_NAME | English name (usually in the linked `.zhoon`); outranks `*Name` whatever the order, empty values skipped, cut to 31 characters | `lpItem->ItemName` | `DecodeItemInfo` |
 | `*코드` | kodeu | Item code string — looked up in `sItem[]` by `LastCategory` | `lpItem->CODE` | 3428 |
 | `*유니크` | yunikeu | Unique flag (1 arg or none=TRUE) | `lpItem->UniqueItem` | 3441 |
 | `*유니크색상` | yunikeu saeksang | RGBA + blink period for unique glow | `lpItem->EffectColor`, `EffectBlink`, `ScaleBlink` | 3451 |

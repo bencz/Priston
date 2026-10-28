@@ -21,8 +21,7 @@ Cross-links:
 | `src/server/onserver.h` | ~500 | Shared declarations: `STG_AREA`, `STG_CHAR_INFO`, `STG_ITEMS`, `rsSTG_MONSTER_LIST`, `sHCORE_MONSTER`, field constants, extern globals |
 | `src/server/svrEventSpawn.h` | 39 | `rsEVENT_SPAWN` class declaration; `rsEVENT_CODE_SPAWN_FLAG=0x200` |
 | `src/server/svrEventSpawn.cpp` | 512 | `rsEVENT_SPAWN::Main`, `OpenCoreMonsters`, `InitCoreMonster`, `KillMonstersAll`, `FindBossCount`, `Order` (chat trigger) |
-| `src/server/Set_EventSpawn.h` | 25 | Language-dispatched include of per-language event-spawn config |
-| `src/Language/English/E_Set_EventSpawn.h` | 51 | English locale: `EVENTSPAWN_PLAYING_TIME=15` min, `EVENTSPAWN_OPEN_TIME=60` min, Bellatra wave tables |
+| `src/Language/English/E_Set_EventSpawn.h` | 50 | Included directly by `svrEventSpawn.cpp`: `EVENTSPAWN_PLAYING_TIME=15` min, `EVENTSPAWN_OPEN_TIME=60` min, field-42 position/range, order dialogue and the `sHCore_EventSpawn42` monster table |
 | `src/network/transport/AreaServer.h` / `src/network/transport/AreaServer.cpp` | 11 / 329 | **Client-side only**: `AreaServer_ControlThread` manages which GameServer IP the client connects to for the two loaded stage fields.  Irrelevant to the server binary. |
 | `src/app/config/fileread.h` / `src/app/config/fileread.cpp` | — | `DecodeOpenMonster` (parses `.spm`), `rsSTG_MONSTER_LIST`, `sBOSS_MONSTER`, `rsSTG_MONSTER` |
 
@@ -428,7 +427,7 @@ Called every ~51 seconds (every 512 `WM_TIMER` cycles) from the `WM_TIMER` handl
 - At the next `EventMonsterTime` call where `st.wMinute != OpenBossTimeMin`, the flag resets.
 
 **Additional responsibilities in `EventMonsterTime`:**
-- Compute `rsHardCoreEventMode` (SoD / Bellatra event on/off window) based on day-of-week and hour — logic differs by `_LANGUAGE_*` compile flag.
+- Compute `rsHardCoreEventMode` (SoD / Bellatra event on/off window): always `TRUE` when `rsServerConfig.Event_HardCore == 2`; otherwise `TRUE` only while the server's local hour is 00–05 or 12–17.
 - Compute `rsDamgeOffEvent`, `rsDamgeOffEvent1/2`, `rsDefenseOffEvent` from server config.
 - Handle `rsBLESSCASTLE_TAX_TIME` hour transition for castle tax.
 - Trigger Bless Castle start if `rsServerConfig.BlessCastleMode` and time matches.

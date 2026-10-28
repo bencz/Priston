@@ -213,7 +213,7 @@ disconnection and exit before that reply; this is not an unconditional echo.
 **Client receive handler** (`src/network/dispatch/netplay.cpp:2713-2724`):
 - If incoming socket is `smWsockDataServer`: copies the command into `TransServerConnectInfo`.
 - Calls `CheckServerInfo(lpTransCommand)` on either data-server or game-server socket.
-- `CheckServerInfo()` validates the server version, compares with `CLIENT_VERSION_NUM` constants defined at `src/network/dispatch/netplay.cpp:89-172`, and determines the session's `Client_Version` field in `rsPLAYINFO`.
+- `CheckServerInfo()` validates the server version, compares with the `CLIENT_VERSION_NUM` constant defined in `src/network/dispatch/netplay.cpp` (3122, 15122 with `_WINMODE_DEBUG`), and determines the session's `Client_Version` field in `rsPLAYINFO`.
 
 ### 5.2 SERVER\_INFO
 
@@ -1246,13 +1246,4 @@ On logout:
 | Constant | Value | Usage |
 |---|---|---|
 | `TCP_GAMEPORT` | `8180` | Client UDP/TCP game communications |
-| `TCP_SERVPORT` (Korean) | `10003` (release) / `10009` (test) | Login server port |
-| `TCP_SERVPORT` (Chinese) | `10004` | Login server port |
-| `TCP_SERVPORT` (Taiwan) | `10005` | Login server port |
-| `TCP_SERVPORT` (Japanese) | `10006` | Login server port |
-| `TCP_SERVPORT` (English/Philippine) | `10010` | Login server port |
-| `TCP_SERVPORT` (English/other) | `10009` | Login server port |
-| `TCP_SERVPORT` (Vietnam) | `10011` | Login server port |
-| `TCP_SERVPORT` (Brazil) | `10012` | Login server port |
-| `TCP_SERVPORT` (Argentina) | `10014` | Login server port |
-| `TCP_SERVPORT` (Thai) | `10008` | Login server port |
+| `TCP_SERVPORT` | `10009` | Login server port (single unconditional define) |

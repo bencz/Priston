@@ -28,9 +28,8 @@ runtime `if (ServerMode)`.
 | `src/app/config/fileread.h` | Declares `DecodeOpenMonster`, `struct rsSTG_MONSTER`, `struct sBOSS_MONSTER`, `struct rsSTG_MONSTER_LIST`, `rsSTG_MONSTER_MAX=50`, `rsBOSS_MONSTER_MAX=16`. |
 | `src/app/config/fileread.cpp` | Implements `DecodeOpenMonster` (line 5382): parses `.spm` text files. |
 | `src/server/svrEventSpawn.h` | Declares `class rsEVENT_SPAWN`, `rsEVENT_SPAWN rsEventSpawn[STAGE_AREA_MAX]`, event flag constant `rsEVENT_CODE_SPAWN_FLAG=0x200`. |
-| `src/server/svrEventSpawn.cpp` | Implements the event-spawn system for field 42; `#include "Set_EventSpawn.h"` pulls in locale-specific monster names. |
-| `src/server/Set_EventSpawn.h` | Dispatcher to locale headers; for English builds, includes `Language/English/E_Set_EventSpawn.h`. |
-| `src/Language/English/E_Set_EventSpawn.h` | English event spawn config: `EventSpawn_42_Posi`, `sHCore_EventSpawn42`, `sHCore_EventSpawn42_Boss[]`. |
+| `src/server/svrEventSpawn.cpp` | Implements the event-spawn system for field 42; includes `Language/English/E_Set_EventSpawn.h` directly. |
+| `src/Language/English/E_Set_EventSpawn.h` | Event spawn config: `EventSpawn_42_Posi`, `sHCore_EventSpawn42`, `sHCore_EventSpawn42_Boss[]`. Its monster names and dialogue are Shift-JIS Japanese strings. |
 | `src/network/protocol/smPacket.h` | Defines `smTRNAS_PLAYERINFO` (line 1863): the NPC placement record stored in `.spc` binary files. |
 | `smType.h` (removed; now `src/core/GameUnits.h`) | Fixed-point constants: `fONE=256`, `FLOATNS=8`, `SizeMAPCELL=64`. |
 | `bin/Server/GameServer/Field/*.spm` | Monster spawn table (text, EUC-KR). One per field `.ase` file. |
@@ -279,7 +278,7 @@ Defined in `src/game/world/field.h:29-47`.
 
 ## Field Level Restriction Table
 
-`src/game/world/field.cpp:32-44` (compiled only under `#ifdef _LANGUAGE_ENGLISH_FIELDLEVEL`):
+`FieldLimitLevel_Table[FIELD_MAX]` in `src/game/world/field.cpp` (`FIELD_MAX` = 256; entries after the initializer are 0):
 
 ```cpp
 int FieldLimitLevel_Table[] = {
@@ -297,11 +296,9 @@ int FieldLimitLevel_Table[] = {
 };
 ```
 
-Total: 42 entries (indices 0–41). The table covers all defined fields; field indices 42–44 (Bellatra,
-Mine, SoD2) are not in the table. `WingWarpGate_Field` bounds-checks against this table
-(`src/game/world/field.cpp:2177`): `if (FieldLimitLevel_Table[dwFieldCode] > lpCurPlayer->smCharInfo.Level) return FALSE`.
-
-**Non-English builds**: The entire `FieldLimitLevel_Table` definition is wrapped in `#ifdef _LANGUAGE_ENGLISH_FIELDLEVEL` (`field.cpp:31-45`). For non-English builds this macro is not defined, so the table is absent. `WingWarpGate_Field` (`field.cpp:2177`) references it unconditionally — for non-English builds the feature either requires a separate table definition (not present in this repository) or the link would fail. The entry-to-field mapping shown above applies only to the English build.
+The initializer lists 42 entries (indices 0–41); field indices 42–44 (Bellatra, Mine, SoD2) and
+every later index read 0 (no limit). `WingWarpGate_Field` checks this table
+(`src/game/world/field.cpp`): `if (FieldLimitLevel_Table[dwFieldCode] > lpCurPlayer->smCharInfo.Level) return FALSE`.
 
 ---
 
@@ -793,7 +790,7 @@ The struct is initialized as a brace-initializer in `E_Set_EventSpawn.h` (line 2
 { monster1, monster2, monster3, monster4, boss, PerCount, StartHour, State, MaxMonster, DelayTime }
 ```
 
-English build values for `sHCore_EventSpawn42`: `PerCount=100, StartHour=10, State=0, MaxMonster=3, DelayTime=10`.
+Values of `sHCore_EventSpawn42`: `PerCount=100, StartHour=10, State=0, MaxMonster=3, DelayTime=10`.
 The boss spawns 10 minutes after event start. Max 10 enemies alive at once. New wave every 10 seconds.
 
 ---

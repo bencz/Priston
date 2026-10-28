@@ -308,10 +308,10 @@ decorative or dialog NPC (all in `smCharDecode`, `src/app/config/fileread.cpp:43
 |---|---|---|
 | `*속성 NPC` | Any value other than `적` gives `State = 0` (NPC) | 4641–4650 |
 | `*이름 "<name>"` | `szName`; `lstrcpy` without a bound, so at most 31 bytes | 4381–4386 |
-| `*E_NAME "<name>"` | English build only (`_LANGUAGE_ENGLISH`, `CMakeLists.txt:54`); stored in `smMonsterInfo.szName`, then copied over `szName` by `OpenNpc` | 4424–4435 |
+| `*E_NAME "<name>"` (or `*Name`) | English name; `*E_NAME` outranks `*Name` whatever the order and empty values are skipped. Stored in `smMonsterInfo.szName`, then copied over `szName` by `OpenNpc` | `smCharDecode` |
 | `*모양파일 "<path>.ini"` | `szModelName` (quotes are stripped here); at most 63 bytes | 4491–4498 |
-| `*대화 "<text>"` | Dialog line. **Not language-guarded**: parsed in every build, including English. Each line is interned with `SetNPCMsg` (up to `NPC_MESSAGE_MAX = 20` per NPC) and copied into `szChatMessage` | 4504–4510, 4587–4638 |
-| `*E_CHAT "<text>"` | English-only dialog line; accumulates into the same list | 4541–4549 |
+| `*대화 "<text>"` | Korean dialog line. Each line is interned with `SetNPCMsg` (up to `NPC_MESSAGE_MAX = 20` per NPC) and copied into `szChatMessage`. Kept only when the NPC has no `*E_CHAT` line | `smCharDecode` |
+| `*E_CHAT "<text>"` | English dialog line, same list. The first `*E_CHAT` removes the `*대화` lines stored before it; later `*대화` lines are skipped | `smCharDecode` |
 | `*레벨 <n>` | `Level` | 4686–4690 |
 | `*크기 <word>` | `SizeLevel` from `szCharSizeCodeName[]` | 4653–4667 |
 | `*두목` | `wPlayClass[0] = MONSTER_CLASS_BOSS` (the key `*보스` does not exist) | 4693–4697 |
@@ -320,13 +320,13 @@ decorative or dialog NPC (all in `smCharDecode`, `src/app/config/fileread.cpp:43
 | `*이동범위 <f>` | `smMonsterInfo.MoveRange = f*fONE` (wander radius; only matters with a walk motion) | 4927–4931 |
 | `*연결파일 "name\<x>.zhoon"` | Continue parsing another file relative to the `.npc` directory (locale sidecar) | 5405–5416 |
 
-A single `*대화` line with English text is enough for an English build: with
+A single `*대화` line with English text is enough: with
 `NpcMsgCount == 1` the server sends `szChatMessage` as the whisper; with more
 lines it picks a random entry from `lpNpcMessage[]`
 (`src/Server/Svr_Damge.cpp:503–523`). Shipped NPCs comment out their Korean
-`*대화` lines and take English dialog from `*E_CHAT` in `.zhoon` sidecars; that is
-a data convention, not a parser rule. `*B_NAME`/`*B_CHAT` and the other locale
-variants are compiled out of the English build and ignored.
+`*대화` lines and take English dialog from `*E_CHAT` in `.zhoon` sidecars; any
+`*E_CHAT` line also discards the NPC's `*대화` lines. `*B_NAME`/`*B_CHAT` and the
+other regional keys are not recognised and are ignored.
 
 Service keys (shops, warehouse, teleport, quests) are documented in
 [../data/npc-script-format.md](../data/npc-script-format.md).
@@ -575,7 +575,7 @@ shown decoded):
 
 `*모델크기 20` stores 5120 in `wPlayClass[1]`, so the creature renders about
 43 units tall. It has no `*계급` and inherits 0 from the donor record. It has no
-`*연결파일`/`.zhoon`. The English build uses `*이름` as the display name and sends
+`*연결파일`/`.zhoon`. With no `*E_NAME`/`*Name`, the server uses `*이름` as the display name and sends
 the single `*대화` line on click.
 
 **Placement** (`bin\Server\GameServer\Field\village-2.ase.spc`, slot 47, previously
@@ -654,9 +654,6 @@ int    EventGift;                    // *경품추첨 = TRUE
 int    Smelting;                     // *아이템제련 = TRUE
 int    Manufacture;                  // *아이템제작 = TRUE
 int    MixtureReset;                 // *믹스처리셋 = TRUE
-#ifdef _LANGUAGE_VEITNAM
-int    WowEvent;                     // *꽝이지롱 = TRUE
-#endif
 
 // Quest/event flags
 int    EventNPC;                     // *이벤트매표소 N
@@ -680,7 +677,7 @@ int    QuestParam;                   // *퀘스트코드 field 2
 short  OpenCount[2];                 // *출현간격 [0]=sequence, [1]=random count
 
 // Dialog
-char  *lpNpcMessage[NPC_MESSAGE_MAX]; // *대화 / *E_CHAT etc.
+char  *lpNpcMessage[NPC_MESSAGE_MAX]; // *대화 / *E_CHAT
 int    NpcMsgCount;
 ```
 
@@ -826,22 +823,21 @@ When it passes, `lpPlayInfo->dwLastAttackTime = dwTime` is updated, then service
 | 7 | `Smelting` | Open smelting | `SendOpenSmelting(lpsmSock)` → `smTRANSCODE_OPEN_SMELTING` (`0x50325000`) |
 | 8 | `Manufacture` | Open crafting | `SendOpenManufacture(lpsmSock)` → `smTRANSCODE_OPEN_MANUFACTURE` (`0x50326000`) |
 | 9 | `CollectMoney` | Open donation box | `SendOpenCollectMoney(lpsmSock)` |
-| 10 | `WowEvent` (Vietnam only, `#ifdef _LANGUAGE_VEITNAM`) | Vietnam event | Sends captor whisper, calls `lpChar->Close()`, `return TRUE` |
-| 11 | `EventGift` | Open prize lottery | `SendOpenEventGift(lpsmSock)` → `smTRANSCODE_OPEN_EVENTGIFT` (`0x4847004F`) |
-| 12 | `GiftExpress` | Item delivery | Sends `smTRANSCODE_ITEM_EXPRESS` (`0x48478A80`) |
-| 13 | `WingQuestNpc` | Wing/quest event | Sends `smTRANSCODE_WING_NPC` (`0x4847005D`) with `WParam=WingQuestNpc`, `LParam=0` |
-| 14 | `TelePortNpc` | Teleport | Sends `smTRANSCODE_WING_NPC` with `WParam=(TelePortNpc==3 ? -1 : 0)`, `LParam=TelePortNpc` |
-| 15 | `StarPointNpc && player.Level >= StarPointNpc` | Star point shop | Sends `smTRANSCODE_OPEN_STARPOINT` (`0x48478A10`) |
-| 16 | `GiveMoneyNpc` | Money donation | Sends `smTRANSCODE_OPEN_GIVEMONEY` (`0x48478A14`) |
-| 17a | `EventNPC == 5` | SOD ticket booth | Sends `smTRANSCODE_OPEN_COLLECT` (`0x4847004A`) with `WParam=5` |
-| 17b | `EventNPC != 0 && EventNPC != 5` | Other event NPC | `SendOpenEvent(lpChar, lpPlayInfo, EventNPC)` |
-| 17c | `EventNPC != 0` (any) | Attack animation | `lpChar->SetMotionFromCode(CHRMOTION_STATE_ATTACK)` if `MotionInfo->State < 0x100` |
-| 18 | `ItemAging` | Item aging/enchant | `SendOpenAgingItem(lpsmSock)` → `smTRANSCODE_OPEN_AGING` (`0x4847004D`) |
-| 19 | `ClanNPC` | Clan menu | `SendOpenClanMenu(lpsmSock)` → `smTRANSCODE_OPEN_CLANMENU` (`0x48478A00`) |
-| 20 | `BlessCastleNPC` | Bless Castle management | `rsSendBlessCastInfo(lpPlayInfo, BlessCastleNPC)` |
-| 21 | `PollingNpc` | Survey | Sends `smTRANSCODE_PUBLIC_POLLING` (`0x50320A70`) with `WParam=PollingNpc` |
-| 22 | `szMediaPlayNPC_Title && szMediaPlayNPC_Path` | Video stream NPC | Sends `smTRANSCODE_MEDIA_NPC` (`0x4847005F`): `szMessage` = path + `\0` + title |
-| 23 | `MixtureReset` | Mixture reset | `SendOpenMixtureItemReset(lpsmSock)` → `smTRANSCODE_OPEN_MIXTURE_RESET` (`0x484700A6`) |
+| 10 | `EventGift` | Open prize lottery | `SendOpenEventGift(lpsmSock)` → `smTRANSCODE_OPEN_EVENTGIFT` (`0x4847004F`) |
+| 11 | `GiftExpress` | Item delivery | Sends `smTRANSCODE_ITEM_EXPRESS` (`0x48478A80`) |
+| 12 | `WingQuestNpc` | Wing/quest event | Sends `smTRANSCODE_WING_NPC` (`0x4847005D`) with `WParam=WingQuestNpc`, `LParam=0` |
+| 13 | `TelePortNpc` | Teleport | Sends `smTRANSCODE_WING_NPC` with `WParam=(TelePortNpc==3 ? -1 : 0)`, `LParam=TelePortNpc` |
+| 14 | `StarPointNpc && player.Level >= StarPointNpc` | Star point shop | Sends `smTRANSCODE_OPEN_STARPOINT` (`0x48478A10`) |
+| 15 | `GiveMoneyNpc` | Money donation | Sends `smTRANSCODE_OPEN_GIVEMONEY` (`0x48478A14`) |
+| 16a | `EventNPC == 5` | SOD ticket booth | Sends `smTRANSCODE_OPEN_COLLECT` (`0x4847004A`) with `WParam=5` |
+| 16b | `EventNPC != 0 && EventNPC != 5` | Other event NPC | `SendOpenEvent(lpChar, lpPlayInfo, EventNPC)` |
+| 16c | `EventNPC != 0` (any) | Attack animation | `lpChar->SetMotionFromCode(CHRMOTION_STATE_ATTACK)` if `MotionInfo->State < 0x100` |
+| 17 | `ItemAging` | Item aging/enchant | `SendOpenAgingItem(lpsmSock)` → `smTRANSCODE_OPEN_AGING` (`0x4847004D`) |
+| 18 | `ClanNPC` | Clan menu | `SendOpenClanMenu(lpsmSock)` → `smTRANSCODE_OPEN_CLANMENU` (`0x48478A00`) |
+| 19 | `BlessCastleNPC` | Bless Castle management | `rsSendBlessCastInfo(lpPlayInfo, BlessCastleNPC)` |
+| 20 | `PollingNpc` | Survey | Sends `smTRANSCODE_PUBLIC_POLLING` (`0x50320A70`) with `WParam=PollingNpc` |
+| 21 | `szMediaPlayNPC_Title && szMediaPlayNPC_Path` | Video stream NPC | Sends `smTRANSCODE_MEDIA_NPC` (`0x4847005F`): `szMessage` = path + `\0` + title |
+| 22 | `MixtureReset` | Mixture reset | `SendOpenMixtureItemReset(lpsmSock)` → `smTRANSCODE_OPEN_MIXTURE_RESET` (`0x484700A6`) |
 
 Multiple services can fire on a single click; they are not mutually exclusive. The only early-exit is step 1 (`rsProcessQuest` returns `TRUE`).
 

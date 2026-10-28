@@ -91,34 +91,16 @@ int GetDeathPenalty()
 		return 0;								
 	}
 
-#ifndef _DEATH_PANALTY
 	if ( sBiInfo && (sBiInfo->EventPlay[0]&BIMASK_VIP_USER)!=0 ) return 100;			//활인 VIP PC방 IP
-#endif
 
 	//태국수정
-#ifdef _LANGUAGE_THAI_RING
-	if ( Penalty>=8 ) return 1000;														//지존반지
-	if ( Penalty>=7 ) return 700;
-	if ( Penalty>=6 ) return 600;
-	if ( Penalty>=5 ) return 500;														//지존반지
-	if ( Penalty>=4 ) return 400;
-	if ( Penalty>=3 ) return 300;														//지존반지
-	if ( Penalty>=2 ) return 200;
-	if ( Penalty>=1 ) return 100;
-#endif
 	if ( Penalty>=8 ) return 100;														//지존반지
 	if ( Penalty>=6 ) return 50;
 
 	if ( (sinQuest_levelLog&QUESTBIT_LEVEL_85)!=0 && lpCurPlayer->smCharInfo.Level>=85 ) {
 		//90레벨 퀘스트 완료
-#ifdef _DEATH_PANALTY //데쓰페널티 이벤트시 0.5%
-	return 200;
-#endif
 		return 50;
 	}
-#ifdef _DEATH_PANALTY //데쓰페널티 이벤트시 1.0%
-	return 110;
-#endif
 
 
 	return 33;

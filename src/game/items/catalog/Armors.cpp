@@ -79,7 +79,7 @@ const sITEM entries[] = {
 		// pluto 설날 이벤트 한복
 		{ sinDA1 | sin48, "한복 갑옷", "DA148", ITEMSIZE * 3, ITEMSIZE * 4, "Defense", ITEM_CLASS_ARMOR, "da148", INVENTORY_POS_ARMOR, SIN_SOUND_ARMOR },
 
-		//일본전용 _LANGUAGE_JAPANESE
+		//일본전용
 		{ sinDA1 | sin49, "가이아 아머", "DA149", ITEMSIZE * 3, ITEMSIZE * 4, "Defense", ITEM_CLASS_ARMOR, "da149", INVENTORY_POS_ARMOR, SIN_SOUND_ARMOR },
 
 		{ sinDA1 | sin50, "이리스 아머", "DA150", ITEMSIZE * 3, ITEMSIZE * 4, "Defense", ITEM_CLASS_ARMOR, "da150", INVENTORY_POS_ARMOR, SIN_SOUND_ARMOR },

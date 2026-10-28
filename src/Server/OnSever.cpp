@@ -83,7 +83,7 @@ extern int DefaultItemCount;
 //#define	_BELLATRA_OLD_VERSION_NOMOEY
 
 #ifdef _W_SERVER
-#include "ServerMsg.h"			//각종 국가별 메세지
+#include "Language/English/e_ServerMsg.h"
 #else
 //클라이언트 컴파일용 ( 의미없음 )
 #define CHAT_ANGERMONSTER_MAX		2
@@ -142,9 +142,10 @@ char *szEvent_HopeMsg_StateInit;
 
 #endif
 
+#include "Language/English/e_TimeLimit.h"
 
 
-#include "Language/Chinese/C_TimeLimit.h" //해외
+
 
 /////////////////////////////////////////////////////////////////////
 //중국판 만 따로 틀린점 
@@ -154,45 +155,11 @@ char *szEvent_HopeMsg_StateInit;
 //
 /////////////////////////////////////////////////////////////////////
 
-#ifdef	_LANGUAGE_KOREAN
-//SetWindowText( hwnd , "Hotuk GameServer [ PT_CHINESE ]" );
-char	*finehack_message = "http://info.pristontale.com/blackWarning/warning.php?id=%s&name=%s";
-#endif
-#ifdef	_LANGUAGE_CHINESE
-//SetWindowText( hwnd , "Hotuk GameServer [ PT_CHINESE ]" );
-char	*finehack_message = "http://info.pristontale.com/blackWarning/warning.php?id=%s&name=%s";
-#endif
 
-#ifdef	_LANGUAGE_JAPANESE 
-//SetWindowText( hwnd , "Hotuk GameServer [ PT_JAPANESE ]" );
-char	*finehack_message = "http://info.pristontale.com/blackWarning/warning.php?id=%s&name=%s";
-#endif
 
-#ifdef _LANGUAGE_TAIWAN
-//SetWindowText( hwnd , "Hotuk GameServer [ PT_TAIWAN ]" );
-char	*finehack_message = "http://info.pristontale.com/blackWarning/warning.php?id=%s&name=%s";
-#endif
 
-#ifdef _LANGUAGE_ENGLISH
-#ifdef _LANGUAGE_PHILIPIN
-//SetWindowText( hwnd , "Hotuk GameServer [ PT_PHILIPPINE ]" );
-char	*finehack_message = "http://update.netplay.ph/pstale/WarningMsg/warning.php?id=%s&name=%s";
-#else
 //SetWindowText( hwnd , "Hotuk GameServer [ PT_ENGLISH ]" );
 char	*finehack_message = "http://info.pristontale.com/blackWarning/warning.php?id=%s&name=%s";
-#endif
-#endif
-#ifdef _LANGUAGE_VEITNAM
-//SetWindowText( hwnd , "Hotuk GameServer [ PT_VEITNAM ]" );
-char	*finehack_message = "http://info.pristontale.com/blackWarning/warning.php?id=%s&name=%s";
-#endif
-#ifdef _LANGUAGE_THAI
-//SetWindowText( hwnd , "Hotuk GameServer [ PT_THAILAND ]" );
-char	*finehack_message = "http://info.pristontale.com/blackWarning/warning.php?id=%s&name=%s";
-#endif
-#ifdef _LANGUAGE_BRAZIL
-char	*finehack_message = "http://info.pristontale.com/blackWarning/warning.php?id=%s&name=%s";
-#endif
 
 //////////디버깅 /////////////
 int LogOnThread_Count;
@@ -591,11 +558,7 @@ INT SetupDefWindow(HINSTANCE hInstance, HINSTANCE hPreInst, LPSTR lpszCmdParam, 
 
 	HMENU	hMenu;
 	hMenu = CreateMenu(  );
-#ifndef _LANGUAGE_KOREAN
 	hMenu = LoadMenu( hInstance , MAKEINTRESOURCE(IDR_MENU2) );
-#else
-	hMenu = LoadMenu( hInstance , MAKEINTRESOURCE(IDR_MENU1) );
-#endif
 
 	SetMenu( hwnd , hMenu );
 #endif
@@ -604,43 +567,14 @@ INT SetupDefWindow(HINSTANCE hInstance, HINSTANCE hPreInst, LPSTR lpszCmdParam, 
 	UpdateWindow(hwnd);
 
 
-#ifdef	_LANGUAGE_CHINESE
-SetWindowText( hwnd , "Hotuk GameServer [ PT_CHINESE ]" );
-#endif
 
-#ifdef	_LANGUAGE_JAPANESE 
-SetWindowText( hwnd , "Hotuk GameServer [ PT_JAPANESE ]" );
-#endif
 
-#ifdef _LANGUAGE_TAIWAN
-SetWindowText( hwnd , "Hotuk GameServer [ PT_TAIWAN ]" );
-#endif
 
-#ifdef _LANGUAGE_ENGLISH
-#ifdef _LANGUAGE_PHILIPIN
-SetWindowText( hwnd , "Hotuk GameServer [ PT_PHILIPPINE ]" );
-#else
 SetWindowText( hwnd , "Hotuk GameServer [ PT_ENGLISH ]" );
-#endif
-#endif
-#ifdef _LANGUAGE_BRAZIL
-SetWindowText( hwnd , "Hotuk GameServer [ PT_BRAZIL ]" );
-#endif
 
-#ifdef _LANGUAGE_ARGENTINA
-SetWindowText( hwnd , "Hotuk GameServer [ PT_ARGENTINA ]" );
-#endif
 
-#ifdef _LANGUAGE_VEITNAM
-SetWindowText( hwnd , "Hotuk GameServer [ PT_VIETNAM ]" );
-#endif
-#ifdef _LANGUAGE_THAI
-SetWindowText( hwnd , "Hotuk GameServer [ PT_THAILAND ]" );
-#endif
 
-#ifndef _LANGUAGE_KOREAN
 	AccountPerl = 40;
-#endif
 
 	// 트레이 아이콘 생성
 #ifdef _WIN32
@@ -724,15 +658,8 @@ extern	smWINSOCK	smWSock[CONNECTMAX];
 int rsConnectUserLimit = 800;
 
 //캐릭터플레이 데이타 동시 전송 최대치
-#ifdef	_LANGUAGE_THAILOW		//C7
-//#define	TRANS_MAX_CHAR_LIMIT	14
-//#define	TRANS_MAX_USER_LIMIT	10
-#define	TRANS_MAX_CHAR_LIMIT	24
-#define	TRANS_MAX_USER_LIMIT	16
-#else
 #define	TRANS_MAX_CHAR_LIMIT	28
 #define	TRANS_MAX_USER_LIMIT	18
-#endif
 
 
 //수신 시간 초과시 송신 금지 
@@ -790,10 +717,8 @@ int	rsHardCoreEvent = 0;			//하드코어 이벤트 실시
 int	rsDamgeOffEvent = 0;			//공격력 활인 이벤트
 //해외버전용///////////////////////////////////////////////////////
 //필리핀
-//#ifdef	_LANGUAGE_PHILIPIN
 int	rsDamgeOffEvent1 = 0;			//공격력 할인 이벤트1
 int	rsDamgeOffEvent2 = 0;			//공격력 할인 이벤트2
-//#endif
 
 int rsDefenseOffEvent	= 0;			//몬스터 방어력 할인 이벤트
 ///////////////////////////////////////////////////////////////////
@@ -897,19 +822,7 @@ rsUSER_LIST_TOP10	rsUserListDamageTop10;		//데미지준 유저 목록 10명까지
 
 //블레스 캐슬 세율 적용 시간 (새벽2시)
 //공성세율
-#ifdef _LANGUAGE_ENGLISH
-#ifdef _LANGUAGE_PHILIPIN
-#define	rsBLESSCASTLE_TAX_TIME			23
-#else
 #define	rsBLESSCASTLE_TAX_TIME			4
-#endif
-#else
-#ifdef _LANGUAGE_VEITNAM
-#define	rsBLESSCASTLE_TAX_TIME			23
-#else
-#define	rsBLESSCASTLE_TAX_TIME			2
-#endif
-#endif
 
 rsBLESS_CASTLE		rsBlessCastle;				//블래스 캐슬 공성 정보
 
@@ -1397,11 +1310,6 @@ int Server_AllocMemory()
 
 	//----------------------------------------<< _ignore_bug_fix_0x00000000 //해외
 	// bug name : 유니온 코어
-	#ifdef _LANGUAGE_CHINESE
-	{
-		ZeroMemory(DefaultItems,sizeof(sDEF_ITEMINFO)*DEF_ITEM_MAX);
-	}
-	#endif
 	//----------------------------------------   _ignore_bug_fix_0x00000000  >>
 
 	for (int actor = 0; actor < AUTOPLAYER_MAX; ++actor) chrAutoPlayer[actor] = smCHAR{};
@@ -1882,15 +1790,6 @@ int InitItems()
 					sizeof(sITEMINFO), sizeof(DefaultItems[DefaultItemCount].DefCompressData) );
 
 			//-------------------------------------------------------------< _ignore_bug_fix_0x00000000 //해외
-#ifdef _LANGUAGE_CHINESE
-			if( DefaultItems[DefaultItemCount].Item.CODE == 0x6010500 )
-			{// 유니언 코어이면
-				for(int i=9;i<32;i++)
-				{
-					DefaultItems[DefaultItemCount].Item.ItemName[i] = 0;
-				}
-			}
-#endif
 			//-------------------------------------------------------------- _ignore_bug_fix_0x00000000 >
 
 			DefaultItemCount++;
@@ -2345,22 +2244,10 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 				//초콜렛 
 				dwCode = (sinCH1|sin01);
 //태국수정
-#ifdef _LANGUAGE_THAI_RING
-				dwCode = (sinOR2|sin01);
-#endif
-#ifdef _LANGUAGE_JAPANESE_RING
-				dwCode = (sinOR2|sin01);
-#endif
 			}
 			else {
 				//초콜렛 
 				dwCode = (sinCH1|sin02);
-#ifdef _LANGUAGE_THAI_RING
-				dwCode = (sinOR2|sin01);
-#endif
-#ifdef _LANGUAGE_JAPANESE_RING
-				dwCode = (sinOR2|sin01);
-#endif
 			}
 
 			if ( dwCode ) {
@@ -4009,19 +3896,6 @@ smCHAR *rsOpenSubMonster( smCHAR *lpMainChar , DWORD dwCharSoundCode , int x, in
 				}
 			}
 
-#ifdef	_LANGUAGE_JAPANESE // 장별 - 원래는 필리핀	// 장별 - 몬스터 공격력 할인
-			if ( rsDamgeOffEvent )
-			{
-				//공격력 할인 이벤트
-				lpChar->smCharInfo.Attack_Damage[0] = (lpChar->smCharInfo.Attack_Damage[0]*ATTACK_RATE)/100;
-				lpChar->smCharInfo.Attack_Damage[1] = (lpChar->smCharInfo.Attack_Damage[1]*ATTACK_RATE)/100;
-				if ( lpChar->smMonsterInfo.SkillDamage[0] )
-				{
-					lpChar->smMonsterInfo.SkillDamage[0] = (lpChar->smMonsterInfo.SkillDamage[0]*ATTACK_RATE)/100;
-					lpChar->smMonsterInfo.SkillDamage[1] = (lpChar->smMonsterInfo.SkillDamage[1]*ATTACK_RATE)/100;
-				}
-			}
-#else
 //해외(필리핀)/////////////////////////////////////////////////////////////
 			if ( rsDamgeOffEvent1 )
 			{
@@ -4046,7 +3920,6 @@ smCHAR *rsOpenSubMonster( smCHAR *lpMainChar , DWORD dwCharSoundCode , int x, in
 					lpChar->smMonsterInfo.SkillDamage[1] = (lpChar->smMonsterInfo.SkillDamage[1]*50)/100;
 				}
 			}
-#endif
 ////////////////////////////////////////////////////////////////////////////////////
 			//해외버전용
 			if( rsDefenseOffEvent )
@@ -4324,7 +4197,6 @@ int	rsSoD_StartCode;
 int	rsSOD_Tax = 5;		//세율(기본 5%)
 char rsSOD_Text[256] = { 0, };		//SOD 몬스터 배치 설명서
 
-#ifdef _LANGUAGE_ENGLISH
 
 #ifdef _BELLATRA_OLD_VERSION
 int	rsSOD_ScoreDiv = 35;			//SOD 점수 경험치를 나누는 값 (기본 18 - 숫자가 작을수로 점수 높음)
@@ -4332,15 +4204,6 @@ int	rsSOD_ScoreDiv = 35;			//SOD 점수 경험치를 나누는 값 (기본 18 - 숫자가 작을�
 int	rsSOD_ScoreDiv = 30;			//SOD 점수 경험치를 나누는 값 (기본 18 - 숫자가 작을수로 점수 높음)
 #endif
 
-#else
-
-#ifdef _BELLATRA_OLD_VERSION
-int	rsSOD_ScoreDiv = 18;			//SOD 점수 경험치를 나누는 값 (기본 18 - 숫자가 작을수로 점수 높음)
-#else
-int	rsSOD_ScoreDiv = 15;			//SOD 점수 경험치를 나누는 값 (기본 18 - 숫자가 작을수로 점수 높음)
-#endif
-
-#endif
 
 //char	szHardCoreEvent_Course
 
@@ -6104,60 +5967,6 @@ int EventMonsterTime()
 	}
 	else {
 		rsHardCoreEventMode = FALSE;
-#ifndef		_LANGUAGE_ENGLISH
-#ifdef	_LANGUAGE_JAPANESE		//0x57
-		if ( st.wDayOfWeek==0 || st.wDayOfWeek==6 )
-		{
-			rsHardCoreEventMode = TRUE;					//주말 , 일요일을 제한 없이 사용
-		}
-		else {
-			if ( st.wHour>=14 || st.wHour<2 ) {			//평일 14~2 시까지
-			//if ( st.wHour>=16 || st.wHour<1 ) {			//평일 16~1 시까지
-				rsHardCoreEventMode = TRUE;					//주말 , 일요일을 제한 없이 사용
-			}
-		}
-#else
-#ifdef _LANGUAGE_CHINESE
-		if ( st.wDayOfWeek >= 0 && st.wDayOfWeek <= 6 )	//월화수목금토일
-		{
-			if ( st.wHour >= 20 && st.wHour < 22 )		// pm8시-pm10시까지
-			{
-				rsHardCoreEventMode = TRUE;
-			}
-			else
-			{
-				rsHardCoreEventMode = FALSE;			// 이외는 안돼
-			}
-		}
-		else											// 이외는 안돼
-		{
-			rsHardCoreEventMode = FALSE;
-		}
-
-#else
-#ifdef _LANGUAGE_VEITNAM
-		if ( st.wDayOfWeek==0 || st.wDayOfWeek==6 ) 
-		{
-			if ( st.wHour>=7 || st.wHour<3 )
-				rsHardCoreEventMode = TRUE;	
-			
-		}
-		else {
-
-			if ( st.wHour>=8 || st.wHour<2 )
-				rsHardCoreEventMode = TRUE;					//주말 , 일요일을 제한 없이 사용			
-		}
-#else
-#ifdef _LANGUAGE_BRAZIL
-		if ( st.wDayOfWeek==0 || st.wDayOfWeek==6 ) //주말에는 하루종일
-		{
-				rsHardCoreEventMode = TRUE;	
-		}
-		else {
-			if ( st.wHour>=14 || st.wHour<4 )//평일에는 오후2시~오전4시
-				rsHardCoreEventMode = TRUE;
-		}
-#else
 
 		if ( st.wHour>=0 && st.wHour<6 ) {			//평일 16~1 시까지
 
@@ -6167,57 +5976,9 @@ int EventMonsterTime()
 
 			rsHardCoreEventMode = TRUE;					//주말 , 일요일을 제한 없이 사용
 		}
-#endif
-#endif
-#endif
-#endif
-#else
-#ifdef _LANGUAGE_PHILIPIN
-		if ( st.wHour>=20 || st.wHour<2 )	rsHardCoreEventMode = TRUE;	
-		else if ( st.wHour>=13 && st.wHour<19 )		rsHardCoreEventMode = TRUE;					//주말 , 일요일을 제한 없이 사용
-#else
-
-		if ( st.wHour>=0 && st.wHour<6 ) {			//평일 16~1 시까지
-
-			rsHardCoreEventMode = TRUE;					//주말 , 일요일을 제한 없이 사용
-		}
-		else if ( st.wHour>=12 && st.wHour<18 ) {			//평일 16~1 시까지
-
-			rsHardCoreEventMode = TRUE;					//주말 , 일요일을 제한 없이 사용
-		}
-#endif
-#endif
 	}
 
 
-#ifdef _LANGUAGE_JAPANESE // 장별 - 몬스터 공격력 할인
-	//공격력 활인 이벤트
-	if ( rsServerConfig.Event_DamageOff ) {
-	//	if ( (st.wHour>=10 && st.wHour<14) || st.wHour>=22 || st.wHour<2 ) {	//오후 12~1 8~10 시 이벤트 진행
-			rsDamgeOffEvent = TRUE;
-	//	}
-	//	else {
-	//		rsDamgeOffEvent = FALSE;
-	//	}
-		// 박재원 - 공격력 활인 이벤트 호떡으로 실시간으로 On/Off 가능하도록 수정함.
-		if ( rsServerConfig.Event_DamageOff == 2) rsDamgeOffEvent = TRUE;
-	}
-	else // 박재원 - 공격력 활인 이벤트 호떡으로 실시간으로 On/Off 가능하도록 수정함.
-		rsDamgeOffEvent = FALSE;
-	//일본 3차 스킬 관련 이벤트 변경 요청에 의한 .............
-#else
-#ifdef _LANGUAGE_PHILIPIN
-	//공격력 활인 이벤트
-// 필리핀은 1, 2로 적용해서 임시로 주석처리
-//	if ( rsServerConfig.Event_DamageOff ) rsDamgeOffEvent = TRUE;
-//	else  rsDamgeOffEvent = FALSE;
-
-	if ( rsServerConfig.Event_DamageOff1 ) rsDamgeOffEvent1 = TRUE;
-	else  rsDamgeOffEvent1 = FALSE;
-
-	if ( rsServerConfig.Event_DamageOff2 ) rsDamgeOffEvent2 = TRUE;
-	else  rsDamgeOffEvent2 = FALSE;
-#else
 	//공격력 활인 이벤트
 	if ( rsServerConfig.Event_DamageOff ) 
 	{
@@ -6234,13 +5995,9 @@ int EventMonsterTime()
 	}
 	else
 		rsDamgeOffEvent = FALSE;
-#endif
-#endif
 
-//#ifdef _LANGUAGE_PHILIPIN //(필리핀 추가부분)
 	if ( rsServerConfig.Event_DamageOff1 == 2) rsDamgeOffEvent1 = TRUE;
 	if ( rsServerConfig.Event_DamageOff2 == 2) rsDamgeOffEvent2 = TRUE;
-//#endif
 
 //★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★//
 //(해외)몬스터 방어력 약화 이벤트
@@ -6300,21 +6057,6 @@ int EventMonsterTime()
 	}
 	else
 		rsCristalEvent = FALSE;
-/*
-#ifdef _LANGUAGE_TAIWAN
-	if ( st.wMonth==8 && ( st.wDay>=29 && st.wDay<=31 ) ) {			//8월 29~31일
-		if ( st.wHour>=19 && st.wHour<=23 )	{	//오후 7시~12시
-			EventMonster = TRUE;
-		}
-	}
-
-	if ( st.wMonth==9 && st.wDay==1) {			//9월 1일
-		if ( st.wHour>=19 && st.wHour<=23 )	{	//오후 7시~12시
-			EventMonster = TRUE;
-		}
-	}
-#endif
-*/
 	if ( wLastCheckDay!=st.wDay ) {
 		//날짜 바뀜 감지
 		//아이템 날짜별 생성 카운터 초기화
@@ -7036,11 +6778,7 @@ int STG_AREA::SendStartPos( rsPLAYINFO *lpPlayInfo )
 					TransItems.Items[scnt].lpStgArea = (void *)this;
 
 					//lstrcpy( TransItems.Items[scnt].szName , "위험! 몬스터 출현지점" );
-#ifdef _LANGUAGE_KOREAN
-					wsprintf( TransItems.Items[scnt].szName , szMonsterFlagMsg , cnt , StartPointMonCount[cnt] );
-#else
 					lstrcpy( TransItems.Items[scnt].szName , szMonsterFlagMsg );
-#endif
 					scnt++;
 				}
 			}
@@ -7239,19 +6977,6 @@ smCHAR *STG_AREA::OpenMonster( STG_CHAR_INFO *lpStgCharInfo , int gGroup )
 				}
 			}
 
-#ifdef	_LANGUAGE_JAPANESE // 장별 - 원래는 필리핀	// 장별 - 몬스터 공격력 할인
-			if ( rsDamgeOffEvent )
-			{
-				//공격력 활인 이벤트
-				lpChar->smCharInfo.Attack_Damage[0] = (lpChar->smCharInfo.Attack_Damage[0]*ATTACK_RATE)/100;
-				lpChar->smCharInfo.Attack_Damage[1] = (lpChar->smCharInfo.Attack_Damage[1]*ATTACK_RATE)/100;
-				if ( lpChar->smMonsterInfo.SkillDamage[0] )
-				{
-					lpChar->smMonsterInfo.SkillDamage[0] = (lpChar->smMonsterInfo.SkillDamage[0]*ATTACK_RATE)/100;
-					lpChar->smMonsterInfo.SkillDamage[1] = (lpChar->smMonsterInfo.SkillDamage[1]*ATTACK_RATE)/100;
-				}
-			}
-#else
 //해외////////////////////////////////////////////////////////////////////////////
 			if ( rsDamgeOffEvent1 )
 			{
@@ -7276,7 +7001,6 @@ smCHAR *STG_AREA::OpenMonster( STG_CHAR_INFO *lpStgCharInfo , int gGroup )
 					lpChar->smMonsterInfo.SkillDamage[1] = (lpChar->smMonsterInfo.SkillDamage[1]*50)/100;
 				}
 			}
-#endif
 //////////////////////////////////////////////////////////////////////////////////
 
 			//해외
@@ -7359,18 +7083,6 @@ smCHAR *STG_AREA::OpenMonster( STG_CHAR_INFO *lpStgCharInfo , int gGroup )
 				}
 			}
 
-#ifdef	_LANGUAGE_JAPANESE // 장별 - 원래는 필리핀	// 장별 - 몬스터 공격력 할인
-			if ( rsDamgeOffEvent )
-			{
-				//공격력 활인 이벤트
-				lpChar->smCharInfo.Attack_Damage[0] = (lpChar->smCharInfo.Attack_Damage[0]*ATTACK_RATE)/100;
-				lpChar->smCharInfo.Attack_Damage[1] = (lpChar->smCharInfo.Attack_Damage[1]*ATTACK_RATE)/100;
-				if ( lpChar->smMonsterInfo.SkillDamage[0] ) {
-					lpChar->smMonsterInfo.SkillDamage[0] = (lpChar->smMonsterInfo.SkillDamage[0]*ATTACK_RATE)/100;
-					lpChar->smMonsterInfo.SkillDamage[1] = (lpChar->smMonsterInfo.SkillDamage[1]*ATTACK_RATE)/100;
-				}
-			}
-#else
 //해외(필리핀)///////////////////////////////////////////////////////////////////////////////
 			if ( rsDamgeOffEvent1 )
 			{
@@ -7395,7 +7107,6 @@ smCHAR *STG_AREA::OpenMonster( STG_CHAR_INFO *lpStgCharInfo , int gGroup )
 					lpChar->smMonsterInfo.SkillDamage[1] = (lpChar->smMonsterInfo.SkillDamage[1]*50)/100;
 				}
 			}
-#endif
 /////////////////////////////////////////////////////////////////////////////////////////////////////
 			//해외
 			if( rsDefenseOffEvent )
@@ -8205,50 +7916,11 @@ int rsSendCharInfo( smCHAR *lpChar , rsPLAYINFO *lpPlayInfo )
 	if ( !lpPlayInfo->AdminMode ) {
 		TransPlayerInfo.smCharInfo.Attack_Damage[0] = 1000;
 		TransPlayerInfo.smCharInfo.Attack_Damage[1] = 9999;
-/*
-#ifdef _LANGUAGE_CHINESE
-		TransPlayerInfo.smCharInfo.Exp = 0;
-		TransPlayerInfo.smCharInfo.Defence = 0;
-		TransPlayerInfo.smCharInfo.Sight = 0;
-		TransPlayerInfo.smCharInfo.Absorption = 0;
-		TransPlayerInfo.smCharInfo.Level = 79;
-#endif
-*/
 	}
 
 	return lpPlayInfo->lpsmSock->Send( (char *)&TransPlayerInfo , TransPlayerInfo.size , TRUE );
 }
 
-/*
-//캐릭터 정보적어서 되돌려서 보냄
-int rsSendPlayerInfo( smWINSOCK *lpsmsock , smTRANS_COMMAND *lpTransCommand , rsPLAYINFO *lpPlayInfo )
-{
-	smTRNAS_PLAYERINFO	TransPlayerInfo;
-
-	memcpy( &TransPlayerInfo.smCharInfo , &lpPlayInfo->smCharInfo , sizeof( smCHAR_INFO ) );
-	TransPlayerInfo.smCharInfo.lpMonInfo = nullptr;
-
-	if ( !lpPlayInfo->AdminMode ) {
-		//일반 유저에겐 가짜 보내기
-		TransPlayerInfo.smCharInfo.Attack_Damage[0] = 2*TransPlayerInfo.smCharInfo.Level;
-		TransPlayerInfo.smCharInfo.Attack_Damage[1] = 3*TransPlayerInfo.smCharInfo.Level;
-#ifdef _LANGUAGE_CHINESE
-		TransPlayerInfo.smCharInfo.Exp = 0;
-#endif
-
-	}
-
-	TransPlayerInfo.size = sizeof( smTRNAS_PLAYERINFO );
-	TransPlayerInfo.code = smTRANSCODE_PLAYERINFO;
-	TransPlayerInfo.dwObjectSerial = lpPlayInfo->dwObjectSerial;
-
-	TransPlayerInfo.x = lpPlayInfo->Position.x;
-	TransPlayerInfo.y = lpPlayInfo->Position.y;
-	TransPlayerInfo.z = lpPlayInfo->Position.z;
-
-	return lpsmsock->Send( (char *)&TransPlayerInfo , TransPlayerInfo.size , TRUE );
-}
-*/
 
 //캐릭터 정보적어서 되돌려서 보냄
 int rsSendPlayerInfo( rsPLAYINFO *lpSndPlayInfo , smTRANS_COMMAND *lpTransCommand )
@@ -8743,34 +8415,6 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 				lpDamagePlayInfo[cnt] = 0;
 		}
 
-#ifdef _LANGUAGE_KOREAN
-#ifdef _TEST_SERVER
-
-		TRANS_CHATMESSAGE	TransChatMessage;
-
-		for( cnt2=0;cnt2<10;cnt2++ ) {
-			if ( lpDamagePlayInfo[cnt2] && lpDamagePlayInfo[cnt2]->AdminMode>=3 ) {
-				for(cnt=0;cnt<6;cnt++) {
-					if ( lpDamagePlayInfo[cnt] ) {
-
-						wsprintf( TransChatMessage.szMessage , "%s(%d)> %s ( %d  %d )" , 
-							lpChar->smCharInfo.szName , cnt ,
-							lpDamagePlayInfo[cnt]->smCharInfo.szName,
-							rsUserListDamageTop10.Damage[cnt],
-							rsUserListDamageTop10.Counter[cnt] );
-
-						TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
-						TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
-						TransChatMessage.dwIP = 0;
-						TransChatMessage.dwObjectSerial = lpDamagePlayInfo[cnt]->dwObjectSerial;
-						lpDamagePlayInfo[cnt2]->lpsmSock->Send( (char *)&TransChatMessage , TransChatMessage.size , TRUE );
-					}
-				}
-			}
-		}
-
-#endif
-#endif
 
 		ZeroMemory( &rsUserListDamageTop10 , sizeof(rsUSER_LIST_TOP10) );		//데미지준 유저목록 초기화
 		DmgPlayUse = TRUE;
@@ -8966,13 +8610,6 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 			}
 
 ////////////////////////////////// 중국 시간별분배 경험치 //////////////////////////////////
-#ifdef _LANGUAGE_CHINESE
-	if ( rsServerConfig.ExpGameTimeMode==3 && lpsItem->ItemInfo.CODE==(sinGG1|sin01) ) {
-		lpsItem->ItemInfo.Money = (lpsItem->ItemInfo.Money*rsGetExp_GameTime( lprsPlayInfo ))/100;
-		if ( !lpsItem->ItemInfo.Money ) continue;
-		ReformItem( &lpsItem->ItemInfo );
-	}
-#endif
 ////////////////////////////////////////////////////////////////////////////////////////////
 
 
@@ -9040,36 +8677,6 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 	if ( rsServerConfig.Event_ExpUp ) {
 		ExpBack = lpChar->smMonsterInfo.GetExp;
 
-#ifdef	_LANGUAGE_PHILIPIN
-		int ExpBackup;
-//ExpBackup = rsServerConfig.Event_ExpUp;		//ExpBackup=경치이벤트 수치 백업
-//경험치 관련
-		/*
-		if(rsServerConfig.Event_ExpUp == 1)
-		{
-			if(lprsPlayInfo->smCharInfo.Level <=50) ExpBackup = 400;
-			if(lprsPlayInfo->smCharInfo.Level <= 40) ExpBackup = 600;
-		}*/
-		if(lprsPlayInfo->smCharInfo.Level<25) ExpBackup = 400;
-
-		else
-		{
-			if(rsServerConfig.Event_ExpUp >= 100 && rsServerConfig.Event_ExpUp < 200)
-				lpChar->smMonsterInfo.GetExp += (lpChar->smMonsterInfo.GetExp*100)/100;
-			else if(rsServerConfig.Event_ExpUp >= 200 && rsServerConfig.Event_ExpUp < 300)
-				lpChar->smMonsterInfo.GetExp += (lpChar->smMonsterInfo.GetExp*200)/100;
-			else if(rsServerConfig.Event_ExpUp >= 300 && rsServerConfig.Event_ExpUp < 400)
-				lpChar->smMonsterInfo.GetExp += (lpChar->smMonsterInfo.GetExp*300)/100;
-			else if(rsServerConfig.Event_ExpUp >= 400)
-				lpChar->smMonsterInfo.GetExp += (lpChar->smMonsterInfo.GetExp*400)/100;
-	//		else if(rsServerConfig.Event_ExpUp >= 500)
-	//			lpChar->smMonsterInfo.GetExp += (lpChar->smMonsterInfo.GetExp*500)/100;
-			else
-				lpChar->smMonsterInfo.GetExp += (lpChar->smMonsterInfo.GetExp*100)/100;
-			//lpChar->smMonsterInfo.GetExp += (lpChar->smMonsterInfo.GetExp*ExpBackup)/100;//경치 이벤트시 받는 총 경치
-		}
-
-#else
 		if(rsServerConfig.Event_ExpUp >= 100 && rsServerConfig.Event_ExpUp < 200)
 			lpChar->smMonsterInfo.GetExp += (lpChar->smMonsterInfo.GetExp*100)/100;
 		else if(rsServerConfig.Event_ExpUp >= 200 && rsServerConfig.Event_ExpUp < 300)
@@ -9081,33 +8688,9 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 		else
 			lpChar->smMonsterInfo.GetExp += (lpChar->smMonsterInfo.GetExp*100)/100;
 
-#endif
 //#endif
 	}
 
-#ifdef _LANGUAGE_ARGENTINA
-	if ( rsServerConfig.Event_ExpUp_latin )
-	{
-		ExpBack = lpChar->smMonsterInfo.GetExp;
-
-		if(lprsPlayInfo->smCharInfo.Level <= 20)	//20레벨 이하
-		{
-			lpChar->smMonsterInfo.GetExp += (lpChar->smMonsterInfo.GetExp*200)/100;	// 경험치 3배
-		}
-		else if(lprsPlayInfo->smCharInfo.Level > 20 && lprsPlayInfo->smCharInfo.Level <= 30) //21-30 레벨
-		{
-			lpChar->smMonsterInfo.GetExp += (lpChar->smMonsterInfo.GetExp*100)/100; // 경험치 2배
-		}
-		else if(lprsPlayInfo->smCharInfo.Level > 80 && lprsPlayInfo->smCharInfo.Level <= 90) //81-90 레벨
-		{
-			lpChar->smMonsterInfo.GetExp += (lpChar->smMonsterInfo.GetExp*100)/100; // 경험치 2배
-		}
-		else
-		{
-			lpChar->smMonsterInfo.GetExp;
-		}
-	}
-#endif
 
 	if ( lprsPlayInfo->dwPartyInfo ) {
 		//파티원 경험치 획득
@@ -10578,10 +10161,6 @@ static int srBillingCounter = 0;
 
 static DWORD dwBillingTime = 0;
 
-#ifdef _LANGUAGE_PHILIPIN
-char	*srMsg_Bl_100p	= "%sYou can play until %d:%d - %d/%d/%d %s Pay2Play is Ongoing,Top up Now.";
-char	*srMsg_Bl_1001p	= "%sYou can play until %d:0%d - %d/%d/%d %s Pay2Play is Ongoing,Top up Now.";
-#endif
 
 //빌링 남은 시간 표시
 int srDisplayBillingTime( rsPLAYINFO *lpPlayInfo , int Add_BillingTime )
@@ -10640,41 +10219,13 @@ int srDisplayBillingTime( rsPLAYINFO *lpPlayInfo , int Add_BillingTime )
 			hm = today->tm_min;
 			hs = today->tm_sec;
 
-#ifdef	_LANGUAGE_TAIWAN		//0x57
-			wsprintf( TransChatMessage.szMessage ,srMsg_Bl_100, lpBuff,y,m, d , h , hm, szBuff );
-#endif
 
-#ifdef _LANGUAGE_THAI
-			wsprintf( TransChatMessage.szMessage ,srMsg_Bl_100, lpBuff,d,m, y , h , hm, szBuff );
-#endif
 
-#ifdef _LANGUAGE_ENGLISH
-#ifdef _LANGUAGE_PHILIPIN
-			if(hm!=0)	wsprintf( TransChatMessage.szMessage ,srMsg_Bl_100p, lpBuff,h,hm,m,d,y, szBuff );
-			else		wsprintf( TransChatMessage.szMessage ,srMsg_Bl_1001p, lpBuff,h,hm,m,d,y, szBuff );
-#else
 			if(hm!=0)	wsprintf( TransChatMessage.szMessage ,srMsg_Bl_100, lpBuff,h,hm,m,d,y, szBuff );
 			else		wsprintf( TransChatMessage.szMessage ,srMsg_Bl_1001, lpBuff,h,hm,m,d,y, szBuff );
-#endif
-#endif
 
 //중국
-#ifdef _LANGUAGE_CHINESE													   //(년,월,일,시,분)
-			if(hm!=0)	wsprintf( TransChatMessage.szMessage ,srMsg_Bl_100, lpBuff,y,m,d,h,hm, szBuff );
-			else		wsprintf( TransChatMessage.szMessage ,srMsg_Bl_1001, lpBuff,y,m,d,h,hm, szBuff );
-#endif
-#ifdef _LANGUAGE_VEITNAM
-			if(hm!=0)	wsprintf( TransChatMessage.szMessage ,srMsg_Bl_100, lpBuff,h,hm,m,d,y, szBuff );
-			else		wsprintf( TransChatMessage.szMessage ,srMsg_Bl_1001, lpBuff,h,hm,m,d,y, szBuff );			
-#endif
 
-#ifdef _LANGUAGE_BRAZIL
-			if(hm!=0)	wsprintf( TransChatMessage.szMessage ,srMsg_Bl_100, lpBuff,h,hm,m,d,y, szBuff );
-			else		wsprintf( TransChatMessage.szMessage ,srMsg_Bl_1001, lpBuff,h,hm,m,d,y, szBuff );
-#endif
-#ifdef	_LANGUAGE_JAPANESE 
-			wsprintf( TransChatMessage.szMessage ,srMsg_Bl_100, lpBuff,y,m, d , szBuff );
-#endif
 
 			TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 			TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
@@ -13027,14 +12578,6 @@ int rsRecvAgingItem( rsPLAYINFO *lpPlayInfo , sCRAFTITEM_SERVER *pCraftItem_Serv
 	int	AgingCnt,AgingLog;
 
 /*
-#ifdef _LANGUAGE_CHINESE
-	//중국 에이징 금지
-	smTransCommand.WParam = 99000;
-	smTransCommand.SParam = 0;
-	smTransCommand.LParam = 1;
-	RecordHackLogFile( lpPlayInfo , &smTransCommand );
-*/
-/*
 	//오류 아이템 판정 제거 요구
 	TransItemCode.code = smTRANSCODE_ERRORITEM;
 	TransItemCode.size = sizeof(TRANS_ITEM_CODE);
@@ -13313,19 +12856,6 @@ int rsRecvCraftItem( rsPLAYINFO *lpPlayInfo , sCRAFTITEM_SERVER *pCraftItem_Serv
 	int Result;
 	DWORD ItemCraftType = 0;
 	int RandNum = 0; // 박재원 - 리스펙 스톤
-/*
-#ifdef _LANGUAGE_CHINESE
-
-	//중국 믹스쳐 금지
-	smTransCommand.WParam = 99000;
-	smTransCommand.SParam = 0;
-	smTransCommand.LParam = 0;
-	RecordHackLogFile( lpPlayInfo , &smTransCommand );
-	return TRUE;
-
-#endif
-
-*/
 
 	//sinSE1
 	ErrorFlag = 0;
@@ -14146,12 +13676,8 @@ int rsRecvManufactureItem( rsPLAYINFO *lpPlayInfo, SManufactureItem_Server *pMan
 		if( ResultItemCode !=0 )
 		{
 			srand((UINT)time(NULL));		//kyle
-#ifdef _LANGUAGE_VEITNAM
-			if( (rand()%10) < 4) // 33% 확률 (제작 성공확률)
-#else
 			
 			if( (rand()%100) < 50 ) // 20% 확률 (제작 성공확률)
-#endif
 			{
 				for(cnt=0;cnt<DefaultItemCount;cnt++)
 				{
@@ -14808,12 +14334,6 @@ int	rsPlayHealing( smTRANS_COMMAND *lpTransCommand )
 		if ( lpChar && lpChar->smCharInfo.Life[0]>0 ) {
 			if ( !lpChar->DontMoveFlag || lpChar->smCharInfo.dwCharSoundCode!=snCHAR_SOUND_CASTLE_TOWER_B ) 
 			{
-#ifdef _LANGUAGE_PHILIPIN
-				if(lpChar->smCharInfo.dwCharSoundCode == snCHAR_SOUND_CASTLE_DOOR	||		//공성문
-				   lpChar->smCharInfo.dwCharSoundCode == snCHAR_SOUND_CASTLE_TOWER_B		//
-					)
-					return TRUE;// 공성문 힐 금지(해외)
-#else
 
 				if(lpChar->smCharInfo.dwCharSoundCode == snCHAR_SOUND_CASTLE_DOOR			//공성문
 				//	lpChar->smCharInfo.dwCharSoundCode == snCHAR_SOUND_CASTLE_CRYSTAL_R	||	//공성크리스탈
@@ -14822,7 +14342,6 @@ int	rsPlayHealing( smTRANS_COMMAND *lpTransCommand )
 				//	lpChar->smCharInfo.dwCharSoundCode == snCHAR_SOUND_CASTLE_CRYSTAL_N
 					)
 					return TRUE;// 공성문 힐 금지(해외)
-#endif
 
 				AddSaturated( lpChar->smCharInfo.Life[0] , lpTransCommand->WParam );
 				if ( lpChar->smCharInfo.Life[0]>lpChar->smCharInfo.Life[1] )
@@ -15421,23 +14940,6 @@ int	rsCheckItemCode( rsPLAYINFO *lpPlayInfo , sITEMINFO *lpItem )
 	result = CheckItemForm( lpItem );
 
 	if ( result==TRUE ) result = CheckMixItem( lpItem );		//믹스 아이템 코드 확인
-/*
-#ifdef _LANGUAGE_CHINESE
-
-	//중국판은 유니크 와 이펙트 아이템 없음 ( 무조건 불량 아이템 처리 )
-	int cnt;
-
-	cnt = 0;
-	cnt |= lpItem->ScaleBlink[0];
-	cnt |= lpItem->ScaleBlink[1];
-	cnt |= lpItem->UniqueItem;
-	cnt |= lpItem->EffectBlink[0];
-	cnt |= lpItem->EffectBlink[1];
-
-	if ( cnt ) result=FALSE;
-
-#endif
-*/
 
 	if ( result==TRUE ) {
 		//아이템 임시 체크섬 확인
@@ -18233,16 +17735,6 @@ char *szAdminSpecialSucess = "헛~~ 진짜야 ?";
 
 
 
-#ifdef _LANGUAGE_KOREAN
-
-char *szAdminSucess[4] = {
-	"오늘의미션 >> 훈련소집통지서 전부돌리기....",
-	"오늘부터 민방위면제~",
-	"행사장 입구에서 본권을 제시하면 입장할수 있습니다",
-	0
-};
-
-#else
 
 char *szAdminSucess[4] = {
 	"Command Level (1)  d(+ _ +)b",
@@ -18251,7 +17743,6 @@ char *szAdminSucess[4] = {
 	0
 };
 
-#endif
 
 /*
 	char *temp_Windowname[7] = { "GameWiz3", "Game Mas" , "GameHack" ,
@@ -18674,40 +18165,6 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 //해외
 	//귓속말거부 ( /**아이디 대화문장 )
 	//브라질에서 이걸 쓰면 Red Whisper가 발생되어서 막음.
-//#ifdef _LANGUAGE_BRAZIL
-/*
-	if(	( szChatCommand[1]=='*' && szChatCommand[2]=='*') ||
-		( szChatCommand[1]=='/' && szChatCommand[2]=='*') ||
-		( szChatCommand[1]=='*' && szChatCommand[2]==';') ||
-		( szChatCommand[1]=='*' && szChatCommand[2]==';' && szChatCommand[3]=='+')
-	  )
-	{
-	}
-	else
-	{
-		//귓속말거부 ( /**아이디 대화문장 )
-		if ( szChatCommand[1]=='*' || szChatCommand[2]=='*' )
-		{
-			lpBuff = szChatCommand + 3;
-			lpBuff = rsGetWord( szCmdBuff , lpBuff );	//ID 읽어옴
-
-			lpPlayInfo2=FindUserFromName( szCmdBuff );
-			if ( lpPlayInfo2 )
-			{
-				if ( lpPlayInfo2->lpsmSock )
-				{
-					wsprintf( TransChatMessage.szMessage , "%s> %s" , lpPlayInfo->smCharInfo.szName , lpBuff ); 
-					TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
-					TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
-					TransChatMessage.dwIP = 0;
-					TransChatMessage.dwObjectSerial = 0;
-					lpPlayInfo2->lpsmSock->Send( (char *)&TransChatMessage , TransChatMessage.size , TRUE );
-				}
-			}
-		}
-	}
-*/
-//#endif
 	//귓말거부
 	len = rsCompString( "/귓말거부" , szChatCommand );
 	if ( !len ) 
@@ -18777,47 +18234,8 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 		}
 	}
 
-#ifdef _LANGUAGE_VEITNAM
-	//시간분배경험치 정보 표시 (베트남)
-	len = rsCompString( "/get_expgametime" , szChatCommand );
-	if ( len  ) {
 
-		cnt = lpPlayInfo->dwExpGameTime/1000;
-		len = cnt%(60*60);
-		wsprintf( TransChatMessage.szMessage , "> ExpGameTime Exp( %d ) ExpTime( %d:%d:%d )" , 
-			rsGetExp_GameTime(lpPlayInfo) , cnt/(60*60) , len/60 , cnt%60 );
 
-		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
-		TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
-		TransChatMessage.dwIP = 0;
-		TransChatMessage.dwObjectSerial = 0;
-		lpPlayInfo->lpsmSock->Send( (char *)&TransChatMessage , TransChatMessage.size , TRUE );
-
-		return TRUE;
-	}
-#else
-
-#ifdef	_LANGUAGE_CHINESE
-	//시간분배경험치 정보 표시 (중국)
-	len = rsCompString( "/get_expgametime" , szChatCommand );
-	if ( len  ) {
-
-		cnt = lpPlayInfo->dwExpGameTime/1000;
-		len = cnt%(60*60);
-		wsprintf( TransChatMessage.szMessage , "> ExpGameTime Exp( %d ) ExpTime( %d:%d:%d )" , 
-			rsGetExp_GameTime(lpPlayInfo) , cnt/(60*60) , len/60 , cnt%60 );
-
-		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
-		TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
-		TransChatMessage.dwIP = 0;
-		TransChatMessage.dwObjectSerial = 0;
-		lpPlayInfo->lpsmSock->Send( (char *)&TransChatMessage , TransChatMessage.size , TRUE );
-
-		return TRUE;
-	}
-#endif
-
-#endif
 
 	//남은 시간 표시
 	len = rsCompString( "/time" , szChatCommand );
@@ -19231,11 +18649,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	}
 
 	// 박재원 - 에이징내맘대로 : 에이징아이템 생성하는 치트 /에이징내맘대로 아이템코드 아이템차수 직업코드 
-#ifdef _LANGUAGE_KOREAN
-	len = rsCompString( "/에이징내맘대로" , szChatCommand );
-#else
 	len = rsCompString( "/AgingSetting" , szChatCommand ); // 사용법 ->  /AgingSetting	아이템코드 아이템차수 직업코드 
-#endif
 	if ( len && lpPlayInfo->AdminMode>=3 ) {
 		lpBuff = szChatCommand + len;
 		lpBuff2 = rsGetWord( szCmdBuff , lpBuff );  // szCmdBuff = 아이템코드,  lpBuff2 = 에이징차수 포인트
@@ -19944,7 +19358,6 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 
 
 	//유저 정보 보기
-#ifndef _LANGUAGE_CHINESE
 	len = rsCompString( "/user" , szChatCommand );
 	if ( len && lpPlayInfo->AdminMode ) {
 		//wsprintf( TransChatMessage.szMessage , "접속인원 %d명 / 활동몬스터 %d개", rsGetUserCounter(PlayerCount) ,ActivePlayCounter  );
@@ -19958,7 +19371,6 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 		rsRecordAdminCommand( lpPlayInfo , szChatCommand , 3 );		//운영자 명령 사용기록
 		return TRUE;
 	}
-#endif
 
 	//유저 정보 보기
 	len = rsCompString( "/소켓" , szChatCommand );
@@ -20708,31 +20120,6 @@ int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage )
 
 
 
-/*
-#ifdef _LANGUAGE_KOREAN
-//내국어
-#define CHAT_ANGERMONSTER_MAX		5
-char *szAngerMonster[CHAT_ANGERMONSTER_MAX] = {
-	"더 이상은 참을수 없다!",
-	"종족의 복수다.",
-	"우리를 괴롭히지 마라.",
-	"참을수 없다",
-	"우리를 괴롭히지 마라."
-};
-
-#else
-//외국어 바꿔야됨
-#define CHAT_ANGERMONSTER_MAX		5
-char *szAngerMonster[CHAT_ANGERMONSTER_MAX] = {
-	"더 이상은 참을수 없다!",
-	"종족의 복수다.",
-	"우리를 괴롭히지 마라.",
-	"참을수 없다",
-	"우리를 괴롭히지 마라."
-};
-
-#endif
-*/
 
 
 //클라이언트로 부터 메세지 받음
@@ -21043,7 +20430,6 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 		}
 		break;
 
-#ifndef _LANGUAGE_CHINA
 	case smTRANSCODE_ATTACKDATA:
 		//공격 수신 받음
 		rsRecvAttackData_Old( lpPlayInfo , (TRANS_ATTACKDATA *)SockInfo->Buff , 0 , 0 );
@@ -21053,7 +20439,6 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 		//공격 범위형 수신
 		rsRecvRangeAttackData_Old( lpPlayInfo , (TRANS_SKIL_ATTACKDATA *)SockInfo->Buff , 0 );
 		break;
-#endif
 
 	case smTRANSCODE_ATTACK_DAMAGE:
 		//공격 수신 받음
@@ -21420,12 +20805,6 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 			lpPlayInfo->PlayBuffSleep = 0;
 			lpPlayInfo->srRecvPlayBuffCnt++;
 		}
-/*
-#ifdef	_LANGUAGE_CHINESE
-		//중국판 해킹이 많기 때문에 이펙트 기능 제한함
-		lpTransPlayData->bEventInfo[TRANS_PLAYDATA_EVENT_EXT] = 0;
-#endif
-*/
 
 		memcpy( &lpPlayInfo->srPlayBuff[cnt] , lpTransPlayData , dwTransSize );
 		lpPlayInfo->srPlayBuffSize[cnt] = dwTransSize;
@@ -22465,11 +21844,9 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 		}
 
 
-//#ifdef _LANGUAGE_VEITNAM
 		//계정정보 메인서버로 보내기 (베트남)
 		if ( rsServerConfig.ExpGameTimeMode )
 			rsSendUserID_MainServer( lpPlayInfo );
-//#endif
 
 
 
@@ -24326,70 +23703,7 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 
 
 
-#ifdef _LANGUAGE_VEITNAM
-				lpPlayInfo2 = srFindUserFromSerial( lpTransCommand->WParam );
-				if ( lpPlayInfo2 && lpPlayInfo2->lpsmSock ) 
-				{
-					//PK를 한놈에게 패킷을 보내면, netplay.cpp에서 이 패킷을 받고 감옥에 보내는 처리를 한다.
-					lpPlayInfo2->lpsmSock->Send2( (char *)lpTransCommand , lpTransCommand->size , TRUE );
-				}
 
-				HANDLE hFile;
-				char szFileName[255];
-				char szLog[500];
-				SYSTEMTIME	SystemTime;
-
-				GetLocalTime(&SystemTime);
-				sprintf(szFileName,"PK_LOG\\(PK)%d-%d.log",SystemTime.wMonth,SystemTime.wDay);
-				CreateDirectory("PK_LOG",NULL);
-				sprintf(szLog,"%d:%d:%d - (ID : %s) (Name : %s)is killed by (ID : %s) (Name : %s)",SystemTime.wHour,SystemTime.wMinute,SystemTime.wSecond,
-					lpPlayInfo->szID,lpPlayInfo->szName,lpPlayInfo2->szID,lpPlayInfo2->szName	);
-				hFile = CreateFile(szFileName,GENERIC_WRITE , FILE_SHARE_READ|FILE_SHARE_WRITE,NULL,OPEN_ALWAYS,FILE_ATTRIBUTE_NORMAL,NULL);
-				if( hFile != INVALID_HANDLE_VALUE )
-				{
-					DWORD dwFileLength = GetFileSize(hFile,NULL);
-					DWORD dwAccess;
-					SetFilePointer(hFile,dwFileLength,NULL,FILE_BEGIN);
-					WriteFile(hFile,szLog,strlen(szLog),&dwAccess,NULL);
-					CloseHandle(hFile);
-				}
-#else
-
-			#ifdef LOG_THE_PK
-				if ( rsServerConfig.Enable_PK==1 ) 
-				{
-					lpPlayInfo2 = srFindUserFromSerial( lpTransCommand->WParam );
-					if ( lpPlayInfo2 && lpPlayInfo2->lpsmSock ) 
-					{
-						//PK를 한놈에게 패킷을 보내면, netplay.cpp에서 이 패킷을 받고 감옥에 보내는 처리를 한다.
-						lpPlayInfo2->lpsmSock->Send2( (char *)lpTransCommand , lpTransCommand->size , TRUE );
-					}
-				}
-
-				if( rsServerConfig.bPK_LOG == true )
-				{
-					HANDLE hFile;
-					char szFileName[255];
-					char szLog[500];
-					SYSTEMTIME	SystemTime;
-
-					GetLocalTime(&SystemTime);
-					sprintf(szFileName,"PK_LOG\\(PK)%d-%d.log",SystemTime.wMonth,SystemTime.wDay);
-					CreateDirectory("PK_LOG",NULL);
-					sprintf(szLog,"%d:%d:%d - (ID : %s) (Name : %s)is killed by (ID : %s) (Name : %s)",SystemTime.wHour,SystemTime.wMinute,SystemTime.wSecond,
-						lpPlayInfo->szID,lpPlayInfo->szName,lpPlayInfo2->szID,lpPlayInfo2->szName	);
-					hFile = CreateFile(szFileName,GENERIC_WRITE , FILE_SHARE_READ|FILE_SHARE_WRITE,NULL,OPEN_ALWAYS,FILE_ATTRIBUTE_NORMAL,NULL);
-					if( hFile != INVALID_HANDLE_VALUE )
-					{
-						DWORD dwFileLength = GetFileSize(hFile,NULL);
-						DWORD dwAccess;
-						SetFilePointer(hFile,dwFileLength,NULL,FILE_BEGIN);
-						WriteFile(hFile,szLog,strlen(szLog),&dwAccess,NULL);
-						CloseHandle(hFile);
-					}
-				}
-			#endif
-#endif
 		}break;
 
 
@@ -24916,19 +24230,6 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 						smTransCommand.LParam = ((smTRANS_COMMAND *)SockInfo->Buff)->LParam;
 						smTransCommand.SParam = 0;
 						RecordHackLogFile( lpPlayInfo , &smTransCommand );
-/*
-#ifndef _LANGUAGE_CHINESE
-						if ( lpPlayInfo->AdminMode ) {
-							//속도 오류 클라이언트에 출력
-							wsprintf( TransChatMessage.szMessage , "속도오류 ( %d )" , smTransCommand.LParam );
-							TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
-							TransChatMessage.dwIP = 0;
-							TransChatMessage.dwObjectSerial = 0;
-							TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
-							lpPlayInfo->lpsmSock->Send( (char *)&TransChatMessage , TransChatMessage.size , TRUE );
-						}
-#endif
-*/
 						break;
 					case 101:
 						//스킬 공격 오류
@@ -24936,19 +24237,6 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 						smTransCommand.LParam = ((smTRANS_COMMAND *)SockInfo->Buff)->LParam;
 						smTransCommand.SParam = 0;
 						RecordHackLogFile( lpPlayInfo , &smTransCommand );
-/*
-#ifndef _LANGUAGE_CHINESE
-						if ( lpPlayInfo->AdminMode ) {
-							//속도 오류 클라이언트에 출력
-							wsprintf( TransChatMessage.szMessage , "스킬오류 ( %d )" , smTransCommand.LParam );
-							TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
-							TransChatMessage.dwIP = 0;
-							TransChatMessage.dwObjectSerial = 0;
-							TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
-							lpPlayInfo->lpsmSock->Send( (char *)&TransChatMessage , TransChatMessage.size , TRUE );
-						}
-#endif
-*/
 						break;
 				}
 			}
@@ -25211,11 +24499,9 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 			}
 			break;
 
-//#ifdef _LANGUAGE_VEITNAM
 		case smTRANSCODE_USER_ID:	//계정정보 획득 (베트남)
 			rsRecvUserID_MainServer( lpPlayInfo , (smTRANS_CHAR_COMMAND2 *)SockInfo->Buff );
 			break;
-//#endif
 
 		case smTRANSCODE_HACKTRAP:	//해킹용 함정
 			rsRecvHackTrap( lpPlayInfo, (smTRANS_COMMAND *)SockInfo->Buff );
@@ -25374,29 +24660,6 @@ void DisplayMessage()
 		case 0:
 
 			if ( AutoPlayServer || UserPlayServer ) {
-		#ifdef	_LANGUAGE_KOREAN
-				if ( LoginServer ) {
-					//pCnt = b_SqlGetQueProcessTime( &pTimeMax , &pAvgTime );
-
-					wsprintf( szMessageBuff, "데이타 서버모드\r\n접속자 : %d\r\n인증실패: %d\r\n인증쓰레드: %d/%d Proc(%d)\r\n최근인증: %s (%d)\r\n인증큐: %d\r\n로그큐 사용율: %d\r\n로그큐 처리: %d/ Avg(%d) Max(%d)\r\n로그큐 실패 : %d\r\n아이템로그 : 사용(%d) 실패(%d)\r\n이벤트로그 : 사용(%d) 실패(%d)\r\n",
-					cnt ,srLogFailedCount ,
-					LogOnThread_Sucess,LogOnThread_Count,LogOnThread_Process,
-					szLastLogInID ,	LastLogInResult,
-					rsGetLogOnQueCount(),
-					b_SqlGetQueSize(), pCnt , pAvgTime , pTimeMax ,
-					b_SqlGetLossCount(),
-					b_SqlGetItemQueSize() , b_SqlGetItemLossCount() ,
-					b_SqlGetEventQueSize() , b_SqlGetEventLossCount() );
-				}
-				else {
-					wsprintf( szMessageBuff, "접속자 현황\r\n현재 접속인원 : %d명\r\n활동 몬스터 : %d\r\n받은메세지 : %d\r\n연결상태: ( Snd:%d Rcv:%d )\r\n라우트오류: %d\r\n연결오류 : %d (%d)" ,
-						cnt,ActivePlayCounter,  WSA_RecvMsgCount,
-						GetUseingSendThreadCount() , GetUseingRecvThreadCount() ,
-						srRouteErrorCount,
-						srAcceptErrorCount , srLastAcceptRsult );
-				}
-
-		#else
 
 				wsprintf( szMessageBuff, "Server State\r\nUsers : %d\r\nMonsters: %d\r\nRecvMsg : %d\r\nThread: ( Snd:%d Rcv:%d )\r\nRouteError: %d\r\nConnectError : %d (%d)" ,
 					cnt,ActivePlayCounter,  WSA_RecvMsgCount,
@@ -25404,28 +24667,12 @@ void DisplayMessage()
 					srRouteErrorCount,
 					srAcceptErrorCount , srLastAcceptRsult );
 
-		#endif
 
 //				WSA_RecvMsgCount = 0;
 //				srRouteErrorCount = 0;
 			}
 			else {
 
-		#ifdef	_LANGUAGE_KOREAN
-
-					//pCnt = b_SqlGetQueProcessTime( &pTimeMax , &pAvgTime );
-
-					wsprintf( szMessageBuff, "데이타 서버모드\r\n접속자 : %d\r\n인증실패: %d\r\n인증쓰레드: %d/%d Proc(%d)\r\n최근인증: %s (%d)\r\n인증큐: %d\r\n로그큐 사용율: %d\r\n로그큐 처리: %d/ Avg(%d) Max(%d)\r\n로그큐 실패 : %d\r\n아이템로그 : 사용(%d) 실패(%d)\r\n이벤트로그 : 사용(%d) 실패(%d)\r\n",
-					cnt ,srLogFailedCount ,
-					LogOnThread_Sucess,LogOnThread_Count,LogOnThread_Process,
-					szLastLogInID ,	LastLogInResult,
-					rsGetLogOnQueCount(),
-					b_SqlGetQueSize(), pCnt , pAvgTime , pTimeMax ,
-					b_SqlGetLossCount(),
-					b_SqlGetItemQueSize() , b_SqlGetItemLossCount() ,
-					b_SqlGetEventQueSize() , b_SqlGetEventLossCount() );
-
-		#else
 					//wsprintf( szMessageBuff, "Data Server Mode\r\nBuffer State : %d" ,cnt );
 					wsprintf( szMessageBuff, "[Login Server]\r\nUsers : %d\r\nLogin Failed: %d\r\nLogin Thread: %d/%d Proc(%d) DLL_Code(%d)\r\nLast Login: %s (%d)\r\nLogin Que: %d\r\nLogQue Using: %d\r\nLogQue Process: %d/ Avg(%d) Max(%d)\r\nLogQue Failed: %d\r\nItem Log: Using(%d) Failed(%d)\r\nEvent Log: Using(%d) Failed(%d)\r\n",
 					cnt ,srLogFailedCount ,
@@ -25436,48 +24683,29 @@ void DisplayMessage()
 					b_SqlGetLossCount(),
 					b_SqlGetItemQueSize() , b_SqlGetItemLossCount() ,
 					b_SqlGetEventQueSize() , b_SqlGetEventLossCount() );
-		#endif
 			}
 			break;
 
 		case 1:
 			//게임정보
-#ifdef	_LANGUAGE_KOREAN
-			wsprintf( szMessageBuff, "[게임정보]\r\n경험치발생: %d\r\n몬스터발생: %d\r\n아이템발생: %d [Mny %d]\r\n아이템버퍼초과: %d\r\n",
-				rsMonHuntCount, rsMonOpenCount, rsItemOpenCount, static_cast<int>( std::min<std::int64_t>( rsMoneyTotalCount , INT_MAX ) ), rsItemBuffOverCount );
-				
-#else
 			wsprintf( szMessageBuff, "[Game Infomation]\r\nExp Count: %d\r\nOp.Monster: %d\r\nItem: %d [Mny %d]\r\nItemBuffOver: %d\r\n",
 				rsMonHuntCount, rsMonOpenCount, rsItemOpenCount, static_cast<int>( std::min<std::int64_t>( rsMoneyTotalCount , INT_MAX ) ),rsItemBuffOverCount );
 
-#endif
 			break;
 
 		case 2:
 			//설정정보
-#ifdef	_LANGUAGE_KOREAN
-			wsprintf( szMessageBuff, "[설정정보]\r\n서버코드: %d\r\n서버이름: %s\r\n제한버전: %d - %d\r\n보호코드설정: %d개\r\n접속코드설정: %d개\r\n몬스터: %d\r\n아이템: %d\r\n",
-				rsServerConfig.ServerCode, rsServerConfig.szServerName, rsServerConfig.LimitVersion, rsServerConfig.LimitVersionMax,
-				rsServerConfig.SafeClientCodeCount , rsServerConfig.ClientCheckSumCount, chrMonsterCnt, DefaultItemCount );				
-#else
 			wsprintf( szMessageBuff, "[Confguation]\r\nServer Code: %d\r\nServerName: %s\r\nVersion: %d - %d\r\nSafeCode Count: %d\r\nCheckSum Count: %d\r\nMonster: %d\r\nItem: %d",
 				rsServerConfig.ServerCode, rsServerConfig.szServerName, rsServerConfig.LimitVersion, rsServerConfig.LimitVersionMax,
 				rsServerConfig.SafeClientCodeCount , rsServerConfig.ClientCheckSumCount, chrMonsterCnt, DefaultItemCount );				
 
-#endif
 			break;
 				
 		case 3:
 			//지역정보
-#ifdef	_LANGUAGE_KOREAN
-			wsprintf( szMessageBuff, "[지역정보]\r\n[Aser]라인: %d\r\n[Aser]상태확인: %d\r\n[Aser]연결: %d (%d)\r\n[Aser]처리: %d",
-				rsGetSystemLineCount(), rsSystemNetCount, rsSystemLineConnCount, rsSystemLineFailedCount, rsSystemLinePlayCount );
-				
-#else
 			wsprintf( szMessageBuff, "[Area Infomation]\r\n[Aser]Line: %d\r\n[Aser]NetState.: %d\r\n[Aser]Conn.: %d (%d)\r\n[Aser]Process: %d",
 				rsGetSystemLineCount(), rsSystemNetCount, rsSystemLineConnCount, rsSystemLineFailedCount, rsSystemLinePlayCount );
 
-#endif
 			break;
 
 	}
@@ -25951,24 +25179,6 @@ static LRESULT APIENTRY WndProc(HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam
 			MoveWindow( hMsgTextWnd, 16, 16, 320-32, 200-32 , TRUE );
 			ShowWindow(hMsgTextWnd,SW_SHOW);
 
-#ifdef	_LANGUAGE_KOREAN
-			hServerFont = CreateFont( 13,
-										0,
-										0,
-										0,
-										FW_NORMAL,
-										FALSE,
-										FALSE,
-										FALSE,
-										HANGEUL_CHARSET,
-										OUT_DEFAULT_PRECIS,
-										CLIP_DEFAULT_PRECIS,
-										DEFAULT_QUALITY,
-										VARIABLE_PITCH,
-										"굴림체" );
-
-		    SendMessage( hMsgTextWnd, WM_SETFONT, (WPARAM)hServerFont, 0L);
-#endif
 
 			wsprintf( szMessageBuff , "System Initializing ( %d )" , CONNECTMAX );
 			//lstrcpy( szMessageBuff , "게임서버\r\n실행 준비중" );
@@ -26806,7 +26016,6 @@ skip1:
 
 			cbCnt = val;
 
-//#ifndef _LANGUAGE_CHINESE
 			//중국판이 아닐경우
 			if ( UseDLL_Code!=LOAD_DLL_URS && cbCnt==TRUE && LogAccount->lpPlayInfo->AdminMode<4 ) {
 				for( cnt=0;cnt<CONNECTMAX;cnt++) {
@@ -26828,7 +26037,6 @@ skip1:
 					}
 				}
 			}
-//#endif
 			//아이디 재확인
 			if ( lstrcmpi( LogAccount->szID , LogAccount->lpPlayInfo->szID )==0 ) {
 				if ( cbCnt==TRUE ) {
@@ -27017,19 +26225,6 @@ int rsLogAccount( rsPLAYINFO *lpPlayInfo , char *szID , char *szPassword )
 		SetThreadPriority( hLogAccountThread , THREAD_PRIORITY_ABOVE_NORMAL );
 
 		CreateDataServerDirectory();		//데이타 저장서버 디렉토리 생성
-/*
-		LoadUsrLoginDLL();
-
-#ifdef _LANGUAGE_CHINESE
-		if ( URSLoginIP ) {
-			for( int cnt=0;cnt<URS_LOG_THREAD_MAX;cnt++ ) {
-				hUrsLogAccountThread[cnt]=CreateThread( NULL , 0, LogAccountThreadProc , 0 , 0, &dwUrsLogAccountThreadId[cnt] );
-				SetThreadPriority( hUrsLogAccountThread[cnt] , THREAD_PRIORITY_ABOVE_NORMAL );
-			}
-			hUrsMutiThreadFlag = TRUE;
-		}
-#endif
-*/
 		LoginServer = TRUE;
 		
 		if ( !rsBlessCastle.CastleMode ) rsLoadCastleInfo();			//로그인서버 블레스 캐슬 정보 로딩
@@ -27224,20 +26419,9 @@ int	rsShutDown()
 
 //
 // define 처리 방법
-// #ifdef _LANGUAGE_KOREAN
-//		한글로처리
-//		wsprintf( "어쩌구 저쩌구" , ?? , ?? );
-// #else
-//		영문으로처리
-//		wsprintf( "Hello Mello Mallo" , ?? , ?? );
-// #endif
 //
 
-#ifdef	_LANGUAGE_KOREAN
-#include "serverlog.h"
-#else
 #include "E_serverlog.h"
-#endif
 
 int	rsSendTransCommand( rsPLAYINFO *lpPlayInfo , DWORD	dwCode	, int WParam , int LParam , int SParam, int EParam )
 {
@@ -27286,14 +26470,6 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 	}
 #endif
 
-#ifdef	_LANGUAGE_KOREAN
-#ifndef _TEST_SERVER
-	if ( lpTransCommand->WParam==7100 ) {
-		//로그 취소
-		return FALSE;
-	}
-#endif
-#endif
 
 	GetLocalTime( &st );
 	wsprintf( szFileName ,filenameHack, HackLogDirectory , st.wMonth , st.wDay );
@@ -27409,13 +26585,6 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 		wsprintf( szBuff,msg1110, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->SParam,lpTransCommand->LParam );
-/*
-#ifdef	_LANGUAGE_CHINESE
-		//나쁜자들 명단에 등록
-		if ( !lpPlayInfo->BlockTime )
-			lpPlayInfo->BlockTime = rsAddBackListID( lpPlayInfo->szID , 1000*60*60*12 );	//1시간 등록
-#else
-*/
 		//나쁜자들 명단에 등록
 		if ( !lpPlayInfo->BlockTime )
 			lpPlayInfo->BlockTime = rsAddBackListID( lpPlayInfo->szID , 1000*60*60*1 );		//1시간 등록
@@ -27965,13 +27134,6 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 	if ( lpTransCommand->WParam==7110 ) {
 		//클라이언트 에너지바 오류 ( 20개 까지 기록 )
 		if ( lpPlayInfo->WarningCount>10+(rand()%10) ) {
-/*
-#ifdef _LANGUAGE_CHINESE
-			lpPlayInfo->BlockTime = rsAddBackListID( lpPlayInfo->szID , 0x7FFFFFFF );	//블럭
-			if ( !lpPlayInfo->dwHopeDisconnectTime )
-				lpPlayInfo->dwHopeDisconnectTime = dwPlayServTime+11000;
-#endif
-*/
 				return FALSE;
 		}
 
@@ -28059,22 +27221,8 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 			rsSendCloseClient( lpPlayInfo );
 
 // 중국 임시주석
-#ifdef	_LANGUAGE_CHINESE
 			lpPlayInfo->BlockTime = rsAddBackListID( lpPlayInfo->szID , 0x7FFFFFFF );	//영구블럭
 			lpPlayInfo->dwHopeDisconnectTime = dwPlayServTime+3*60*1000;				//3분후 종료
-#endif
-#ifdef	_LANGUAGE_ENGLISH
-			lpPlayInfo->BlockTime = rsAddBackListID( lpPlayInfo->szID , 0x7FFFFFFF );	//영구블럭
-			lpPlayInfo->dwHopeDisconnectTime = dwPlayServTime+3*60*1000;				//3분후 종료
-#endif
-#ifdef	_LANGUAGE_BRAZIL
-			lpPlayInfo->BlockTime = rsAddBackListID( lpPlayInfo->szID , 0x7FFFFFFF );	//영구블럭
-			lpPlayInfo->dwHopeDisconnectTime = dwPlayServTime+3*60*1000;				//3분후 종료
-#endif
-#ifdef	_LANGUAGE_ARGENTINA
-			lpPlayInfo->BlockTime = rsAddBackListID( lpPlayInfo->szID , 0x7FFFFFFF );	//영구블럭
-			lpPlayInfo->dwHopeDisconnectTime = dwPlayServTime+3*60*1000;				//3분후 종료
-#endif
 		}
 
 		if ( lpPlayInfo->WarningCount>10 ) return FALSE;
@@ -28235,11 +27383,6 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 		wsprintf( szBuff,msg8540, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam );
-/*
-#ifdef _LANGUAGE_CHINESE
-		lpPlayInfo->BlockTime = rsAddBackListID( lpPlayInfo->szID , 0x7FFFFFFF );	//블럭
-#endif
-*/
 		DisconnectUser( lpPlayInfo->lpsmSock );
 	}
 
@@ -28251,11 +27394,6 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 		wsprintf( szBuff,msg8550, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam , lpTransCommand->EParam );
-/*
-#ifdef _LANGUAGE_CHINESE
-		lpPlayInfo->dwHopeDisconnectTime = dwPlayServTime+6000;
-#endif
-*/
 
 	}
 
@@ -28264,11 +27402,6 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 		wsprintf( szBuff,msg8560, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam );
-/*
-#ifdef _LANGUAGE_CHINESE
-		lpPlayInfo->BlockTime = rsAddBackListID( lpPlayInfo->szID , 0x7FFFFFFF );	//블럭
-#endif
-*/
 	}
 
 	if ( lpTransCommand->WParam==8570 ) {
@@ -28292,13 +27425,6 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 	if ( lpTransCommand->WParam==8600 ) {
 		//무적 모드 경고
 		if ( lpPlayInfo->WarningCount>20+(rand()%10) ) {
-/*
-#ifdef _LANGUAGE_CHINESE
-			lpPlayInfo->BlockTime = rsAddBackListID( lpPlayInfo->szID , 0x7FFFFFFF );	//블럭
-			if ( !lpPlayInfo->dwHopeDisconnectTime )
-				lpPlayInfo->dwHopeDisconnectTime = dwPlayServTime+11000;
-#endif
-*/
 			return FALSE;
 		}
 
@@ -28786,11 +27912,7 @@ int Record_DeadUser( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand )
 	if ( !lpPlayInfo->lpsmSock || lpPlayInfo->smCharInfo.Level<30 ) return FALSE;
 
 	GetLocalTime( &st );
-#ifdef _LANGUAGE_KOREAN
-	wsprintf( szFileName , "LogFile\\(Death)%d월%d일.log" , st.wMonth , st.wDay );
-#else
 	wsprintf( szFileName , "LogFile\\(Death)%d-%d.log" , st.wMonth , st.wDay );
-#endif
 
 	wsprintf( szBuff, "%d:%d:%d - ID( %s ) Name( %s ) IP( %s ) - Level( %d )/Area( %d )\r\n", 
 		st.wHour, st.wMinute , st.wSecond , 
@@ -31931,14 +31053,7 @@ int	rsSaveAdminCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand , int Level
 
 	len = lstrlen(szBuff);
 
-#ifdef _LANGUAGE_KOREAN				//한국판 암호화
-	wsprintf( szFileName , "%s\\(Admin)%d-%d.xog" , AdminLogDirectory , st.wMonth , st.wDay );
-	for(int cnt=0;cnt<len;cnt++) {
-		szBuff[cnt] = szBuff[cnt]^0x55;
-	}
-#else
 	wsprintf( szFileName , "%s\\(Admin)%d-%d.log" , AdminLogDirectory , st.wMonth , st.wDay );
-#endif
 
 	hFile = CreateFile( szFileName , GENERIC_WRITE , FILE_SHARE_READ|FILE_SHARE_WRITE, NULL, OPEN_ALWAYS , FILE_ATTRIBUTE_NORMAL , NULL );
 	if ( hFile==INVALID_HANDLE_VALUE ) return FALSE;
@@ -32583,28 +31698,16 @@ int	rsUseLovelyItem( rsPLAYINFO *lpPlayInfo , DWORD	dwItemCode )
 	{
 		case (sinCH1|sin01):		//초꼬렛
 			
-#ifdef _LANGUAGE_ENGLISH
 			if ( JobCode!=JOBCODE_ATALANTA && JobCode!=JOBCODE_ARCHER && JobCode!=JOBCODE_PRIESTESS ) 
 				return FALSE;
 			Level = 10;
-#else
-			if ( JobCode==JOBCODE_ATALANTA || JobCode==JOBCODE_ARCHER || JobCode==JOBCODE_PRIESTESS ) 
-				return FALSE;
-			Level = 4;
-#endif
 			break;
 
 		case (sinCH1|sin02):		//쪼꼬렛
 
-#ifdef _LANGUAGE_ENGLISH
 			if ( JobCode==JOBCODE_ATALANTA || JobCode==JOBCODE_ARCHER || JobCode==JOBCODE_PRIESTESS ) 
 				return FALSE;
 			Level = 10;
-#else
-			if ( JobCode==JOBCODE_ATALANTA || JobCode==JOBCODE_ARCHER || JobCode==JOBCODE_PRIESTESS ) 
-				return FALSE;			
-			Level = 8;
-#endif
 
 			break;
 
@@ -32703,18 +31806,6 @@ int rsGetMonsterLifeRegen( smCHAR *lpChar )
 		else
 			RegenLife = Babel_LifeRegenTable[cnt][0];
 
-#ifdef _LANGUAGE_KOREAN
-		if ( lpDebugPlayInfo ) {		//재생 디버깅 코드
-			TRANS_CHATMESSAGE	TransChatMessage;
-
-			wsprintf( TransChatMessage.szMessage , "바벨 생명 재생 ( 주변:%d명 ) ( 재생력:%d )",NearUserCnt,RegenLife );
-			TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
-			TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
-			TransChatMessage.dwIP = 0;
-			TransChatMessage.dwObjectSerial = 0;
-			lpDebugPlayInfo->lpsmSock->Send( (char *)&TransChatMessage , TransChatMessage.size , TRUE );
-		}
-#endif
 		return RegenLife;
 	}
 
@@ -34678,38 +33769,6 @@ int rsStartUser_PresentItem( rsPLAYINFO *lpPlayInfo )
 		case 5:
 			lpDefItem = rsPutItem3( lpPlayInfo , (sinGP1|sin01) );
 			break;
-#ifdef _LANGUAGE_PHILIPIN	//(해외)
-		case 6:
-			lpDefItem = rsPutItem3( lpPlayInfo , (sinPL1|sin02) );
-			break;
-		case 7:
-			lpDefItem = rsPutItem3( lpPlayInfo , (sinPL1|sin02) );
-			break;
-		case 8:
-			lpDefItem = rsPutItem3( lpPlayInfo , (sinPL1|sin02) );
-			break;
-		case 9:
-			lpDefItem = rsPutItem3( lpPlayInfo , (sinPL1|sin02) );
-			break;
-		case 10:
-			lpDefItem = rsPutItem3( lpPlayInfo , (sinPL1|sin02) );
-			break;
-		case 11:
-			lpDefItem = rsPutItem3( lpPlayInfo , (sinPS1|sin02) );
-			break;
-		case 12:
-			lpDefItem = rsPutItem3( lpPlayInfo , (sinPS1|sin02) );
-			break;
-		case 13:
-			lpDefItem = rsPutItem3( lpPlayInfo , (sinPS1|sin02) );
-			break;
-		case 14:
-			lpDefItem = rsPutItem3( lpPlayInfo , (sinPS1|sin02) );
-			break;
-		case 15:
-			lpDefItem = rsPutItem3( lpPlayInfo , (sinPS1|sin02) );
-			break;
-#endif
 	}
 
 
@@ -34733,11 +33792,7 @@ int rsStartUser_PresentItem( rsPLAYINFO *lpPlayInfo )
 	}
 
 	lpPlayInfo->dwStartUser_PresentItem_Count++;
-#ifndef _LANGUAGE_PHILIPIN
 	lpPlayInfo->dwStartUser_PresentItem_Time = dwPlayServTime+1000*60*1;		//일단 1 분후에 다시 준다
-#else 
-	lpPlayInfo->dwStartUser_PresentItem_Time = dwPlayServTime+1000*3*1;		//일단 1 분후에 다시 준다
-#endif
 
 	return TRUE;
 }

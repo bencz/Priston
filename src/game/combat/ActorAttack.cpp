@@ -855,11 +855,7 @@ int smCHAR::PlayAttack( int EventFlag )
 								WeaponEffect = 0;
 								dwWeaponEffectTime = 0;
 				
-								#ifdef LOG_THE_PK
-								if ( smCharInfo.State!=smCHAR_STATE_USER && PkMode_CharState!=smCHAR_STATE_USER )
-								#else
 								if ( smCharInfo.State!=smCHAR_STATE_USER )
-								#endif
 								{//해외
 									DeadPlayerExp( lpCurPlayer );				//죽어서 경험치 깍임 (PK당했을때는 제외)
 								}
@@ -869,11 +865,7 @@ int smCHAR::PlayAttack( int EventFlag )
 								//게임을 저장
 								SaveGameData();
 								
-								#ifdef LOG_THE_PK
-								if ( smCharInfo.State==smCHAR_STATE_USER || PkMode_CharState==smCHAR_STATE_USER ) 
-								#else
 								if ( smCharInfo.State==smCHAR_STATE_USER ) 
-								#endif
 								{//해외
 									//PK당해서 죽음
 									PlayerKilling( dwObjectSerial );

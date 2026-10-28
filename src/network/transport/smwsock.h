@@ -17,53 +17,16 @@
 //#define TCP_SERVPORT		9110
 #include "Language/language.h"
 
-#ifdef	_LANGUAGE_KOREAN				//한국어
 
-#ifdef	_TEST_SERVER
-//테스트 버전
+
+
+
+
 #define TCP_SERVPORT		10009
-#else
-#define TCP_SERVPORT		10003
-#endif
 
-#endif
 
-#ifdef	_LANGUAGE_CHINESE				//중국어
-#define TCP_SERVPORT		10004
-#endif
 
-#ifdef	_LANGUAGE_TAIWAN				//중화민국어
-#define TCP_SERVPORT		10005
-#endif
 
-#ifdef	_LANGUAGE_JAPANESE				//일본어
-#define TCP_SERVPORT		10006
-#endif
-
-#ifdef	_LANGUAGE_ENGLISH				//영어
-
-#ifdef	_LANGUAGE_PHILIPIN				//영어
-#define TCP_SERVPORT		10010
-#else 
-#define TCP_SERVPORT		10009
-#endif
-#endif
-
-#ifdef _LANGUAGE_VEITNAM				//베트남
-#define TCP_SERVPORT		10011
-#endif
-
-#ifdef _LANGUAGE_BRAZIL					//브라질
-#define TCP_SERVPORT		10012
-#endif
-
-#ifdef _LANGUAGE_ARGENTINA				//아르헨티나
-#define TCP_SERVPORT		10014
-#endif
-
-#ifdef	_LANGUAGE_THAI					//태국
-#define TCP_SERVPORT		10008
-#endif
 
 
 //최대 연결 소켓수 ( 100 개 - 서버용 )

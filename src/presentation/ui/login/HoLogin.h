@@ -266,8 +266,4 @@ extern char *szTempArcherFaceName[2][3];
 extern char *szTempMechFaceName[2][3];
 extern char *szTempFighterFaceName[2][3];
 
-#ifdef _LANGUAGE_BRAZIL
-#define MAX_LOADING_IMAGE	6
-#else
 #define MAX_LOADING_IMAGE	19
-#endif
