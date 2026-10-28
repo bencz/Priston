@@ -5,19 +5,100 @@ The active runtime is 64-bit, with Vulkan rendering (Windows and Linux) and an i
 SQLite/PostgreSQL persistence layer. Historical Windows x86/ODBC references are
 not the build or database contract for current targets.
 
-## How to use these docs (note for LLMs)
+## How to use these docs
 
-Read the relevant subsystem reference before editing its implementation.
-The set contains current technical contracts and older references; a historical
-file:line citation is not proof that a statement still matches the checkout.
-Use exact symbols and current source ownership when an old path no longer exists.
-Preserve technical tables, algorithms, examples and failure semantics when
-updating a document; a shorter overview is not an equivalent replacement.
-See [AGENTS.md](../AGENTS.md) for the mandatory same-change maintenance rule.
+Find the subsystem in the code map below, read its document, then the code it names. The documents describe the
+current implementation; when a document and the code disagree, the code is right and the document is corrected in the
+same change ([AGENTS.md](../AGENTS.md)). Cross-links use relative paths (`../gameplay/character-system.md`).
 
-- **Trust the source, not the doc**: when in doubt, read the `.cpp` file the doc references.
-- **Gaps are marked explicitly**: each doc records what it did not verify. See the aggregated "Known gaps" section at the bottom of this file.
-- **Cross-links use relative paths**: docs refer to each other as `../gameplay/character-system.md` etc.
+## Code map
+
+The paths where each subsystem lives and the document that explains it.
+
+| Subsystem | Key paths | Detailed doc |
+|---|---|---|
+| Build system | `CMakeLists.txt`, `CMakePresets.json`, `cmake/GameSources.cmake` | [architecture/01-build-and-project-structure.md](architecture/01-build-and-project-structure.md) |
+| Client/server split | `src/app/config/NetType.h`, `cmake/GameSources.cmake`, `src/app/WinMain.cpp` | [architecture/02-client-server-split.md](architecture/02-client-server-split.md) |
+| 3D engine | `src/smLib3d/` | [engine/smlib3d-overview.md](engine/smlib3d-overview.md) |
+| Binary model format | `src/smLib3d/src/ImportVersion1.cpp`, `src/smLib3d/src/Binary.cpp`, `src/smLib3d/include/smLib3d/Asset.h`, `docs/engine/smd-smb-format.md`, `docs/engine/render-device-and-states.md` | [engine/smd-smb-format.md](engine/smd-smb-format.md) |
+| Native SMD/SMB 2.00 codec, streams and importer preparation (weld, MikkTSpace, material pruning) | `src/smLib3d/src/Binary.cpp`, `src/smLib3d/src/Schema.h`, `src/smLib3d/src/MeshPreparation.cpp`, `src/smLib3d/src/Library.cpp`, `tools/AssetInspect.cpp` | [engine/smd-smb-v2-format.md](engine/smd-smb-v2-format.md) |
+| Test content (tests never use `bin/`) | `tools/sync_test_assets.py`, `cmake/RuntimeDirectories.cmake`, `tests/assets_test/{Client,Server}` | [architecture/01-build-and-project-structure.md](architecture/01-build-and-project-structure.md) |
+| ASE↔SMD conversion | `src/smLib3d/src/ImportAse.cpp`, `src/smLib3d/src/ImportVersion1.cpp` | [engine/ase-to-smd-conversion.md](engine/ase-to-smd-conversion.md) |
+| GLB authoring (stages, props, models) and original-content conversion | `src/smLib3d/src/ImportGlb.cpp`, `src/smLib3d/src/ExportGlb.cpp`, `tools/GlbExport.cpp`, `tools/convert_original_assets.py`, `src/smLib3d/src/Library.cpp`, `src/game/world/Stage.cpp` | [engine/glb-authoring.md](engine/glb-authoring.md) |
+| Asset decoding and obfuscation | `src/assets/textures/ImageDecode.cpp` | [engine/asset-encryption.md](engine/asset-encryption.md) |
+| `.inx` model index & char `.ini` | `src/assets/models/ModelIndex.cpp`, `src/app/config/fileread.cpp`, `bin/Client/char/**/*.ini` | [data/inx-and-model-index-format.md](data/inx-and-model-index-format.md) |
+| Character model files | `bin/Client/char/`, `bin/Client/weapons/`, `src/game/actors/playmodel.h` | [data/character-model-files.md](data/character-model-files.md) |
+| Effects (HoBaram) | `src/presentation/effects/` | [engine/effects-hobaram.md](engine/effects-hobaram.md) |
+| Effects (SinBaRam) | `src/game/`, `src/presentation/` | [engine/effects-sinbaram.md](engine/effects-sinbaram.md) |
+| Sound | `src/Sound/Dxwav.cpp`, `src/presentation/audio/effectsnd.cpp` | [engine/sound-system.md](engine/sound-system.md) |
+| Fonts & text | `src/presentation/ui/text/FontImage.cpp`, `src/presentation/ui/sinInterFace.cpp` | [engine/fonts-and-text.md](engine/fonts-and-text.md) |
+| UI, camera, forms | `src/app/WinMain.cpp`, `src/presentation/ui/login/HoOpening.cpp` | [engine/ui-camera-forms.md](engine/ui-camera-forms.md) |
+| Render device & states | `src/render/bridge/GameRenderDevice.cpp` | [engine/render-device-and-states.md](engine/render-device-and-states.md) |
+| Vulkan backend: SPIR-V with remapped bindings, core device/context/synchronization layer, milestones | `src/render/backends/vulkan/`, `tools/ShaderCompiler.cpp`, `tests/VulkanCoreTests.cpp` | [architecture/vulkan-backend.md](architecture/vulkan-backend.md) |
+| Shaders: single GLSL 4.50 source, build-time compiler (optimized SPIR-V with reflected bindings), bindings and API conventions | `src/render/shaders/`, `src/render/shaders/shaders.txt`, `tools/ShaderCompiler.cpp`, `src/render/backends/vulkan/VulkanCore.cpp` (`Program`), `src/render/shared/PassConstants.h` | [architecture/render-pipeline.md](architecture/render-pipeline.md#shader-sources-and-build-time-compilation) |
+| Projected (procedural) geometry | `src/render/scene/ProjectedGeometry.cpp` | [engine/software-render-pipeline.md](engine/software-render-pipeline.md) |
+| Materials & blend modes | `src/render/materials/MaterialDescriptor.h`, `src/render/materials/EffectMaterials.cpp` | [engine/materials-and-blend-modes.md](engine/materials-and-blend-modes.md) |
+| Vertex lighting & shadows | `src/render/scene/RenderMesh.cpp`, `src/render/shaders/stage.frag`, `src/presentation/effects/makeshadow.cpp` | [engine/lighting-and-shadows.md](engine/lighting-and-shadows.md) |
+| Screen-space ambient occlusion and contact shadows (GTAO) | `src/render/passes/CameraDepthPass.cpp`, `src/render/shared/AmbientOcclusion.cpp`, `src/render/backends/vulkan/Vulkan{CameraDepth,AmbientOcclusion}.cpp`, `src/render/shaders/ambient_occlusion*.frag`, `src/render/shaders/occlusion_receiver.glsl` | [engine/lighting-and-shadows.md](engine/lighting-and-shadows.md#screen-space-ambient-occlusion-and-contact-shadows) |
+| Temporal antialiasing, motion vectors, velocity motion blur, composition capture | `src/render/passes/TemporalPass.cpp`, `src/render/shared/TemporalAntialiasing.cpp`, `src/render/backends/vulkan/Vulkan{TemporalAntialiasing,MotionBlur}.cpp`, `src/render/shaders/{temporal,motion_blur}.frag` | [engine/filter-effects.md](engine/filter-effects.md#temporal-antialiasing-and-motion-blur) |
+| Depth of field around the player | `src/render/passes/TemporalPass.cpp`, `src/render/shared/DepthOfField.cpp`, `src/render/backends/vulkan/VulkanDepthOfField.cpp`, `src/render/shaders/depth_of_field.frag`, `src/app/WorldPresentation.cpp` (`SetViewFocus`) | [engine/filter-effects.md](engine/filter-effects.md#depth-of-field) |
+| Photometric lamps, scene exposure, sphere lamps | `src/presentation/environment/PhotometricExposure.h`, `src/render/shared/PointLightFalloff.h`, `src/app/playmain.cpp` (`SetStageDynLight`), `src/render/shaders/pbr.glsl` (`PbrSphereLight`), `src/smLib3d/src/ImportGlb.cpp` (`ImportLamps`) | [engine/lighting-and-shadows.md](engine/lighting-and-shadows.md#photometric-lamps-exposure-and-sphere-lamps) |
+| Photometric daylight model, outdoor shading, sky/ground ambient, sky fog, automatic exposure | `src/presentation/environment/PhotometricDaylight.h`, `src/render/shared/Photometry.h`, `src/presentation/environment/EnvironmentLighting.h` (`ResolveEnvironmentLighting`), `src/render/shaders/stage.frag` (`ShadeClassicPhotometric`), `src/render/shaders/stage_constants.glsl` (`SkyAmbient`, `PointLightContribution`), `src/render/shaders/pbr.glsl` (`SceneFogRadiance`), `src/render/shared/HdrComposition.h` (`AdvanceAutoExposure`), `src/render/shaders/filter.frag` | [engine/lighting-and-shadows.md](engine/lighting-and-shadows.md#daylight-model) |
+| Wind/water displacement, leaf transmission, soft shadows, alpha-coverage mips | `src/render/shaders/stage_constants.glsl` (`SurfaceDisplacement`), `src/render/passes/ShadowMaterialPolicy.h` (`ConfigureSurfaceMotion`, `kShadowSunTangent`), `src/render/shaders/shadow_receiver.glsl` (`SampleSoftShadow`), `src/render/shared/TexturePixels.cpp` (`PreserveAlphaCoverage`) | [engine/lighting-and-shadows.md](engine/lighting-and-shadows.md#wind-water-and-leaf-transmission) |
+| Volumetric sunlight and light shafts | `src/render/passes/TemporalPass.cpp`, `src/render/shared/VolumetricLighting.cpp`, `src/render/backends/vulkan/VulkanVolumetricLight.cpp`, `src/render/shaders/volumetric.frag` | [engine/lighting-and-shadows.md](engine/lighting-and-shadows.md#volumetric-sunlight) |
+| Screen-space reflections and the local reflection probe | `src/render/shaders/screen_reflection.glsl`, `src/render/shaders/pbr.glsl`, `src/render/passes/LocalProbePass.cpp`, `src/render/passes/CameraDepthPass.cpp` | [engine/lighting-and-shadows.md](engine/lighting-and-shadows.md#local-reflection-probe) |
+| Physical sky, HoSky layers and the sky file | `src/presentation/environment/HoSky.cpp`, `src/render/shared/Atmosphere.cpp`, `src/render/passes/AtmospherePass.cpp`, `src/render/backends/vulkan/VulkanAtmosphere.cpp`, `src/render/shaders/atmosphere.frag`, `src/render/shaders/stage.frag` (`AtmosphereRadiance`) | [engine/sky-and-atmosphere.md](engine/sky-and-atmosphere.md) |
+| Image-based ambient (environment probe) | `src/render/passes/EnvironmentProbePass.cpp`, `src/render/shared/EnvironmentProbe.cpp`, `src/render/backends/vulkan/VulkanEnvironmentProbe.cpp` | [engine/lighting-and-shadows.md](engine/lighting-and-shadows.md#image-based-ambient-environment-probe) |
+| Textures & image loading, block compression | `src/render/shared/TexturePixels.cpp`, `src/render/shared/AssetTexturePreparation.cpp`, `src/assets/textures/{ImageDecode,BlockCompression,CompressedTextureFile}.cpp`, `src/render/backends/vulkan/VulkanTextureCache.cpp` | [engine/textures-and-image-loading.md](engine/textures-and-image-loading.md) |
+| Geometry, models & skinning | `src/smLib3d/src/Asset.cpp`, `src/smLib3d/src/Pose.cpp`, `src/smLib3d/src/MeshPreparation.cpp` | [engine/geometry-models-and-skinning.md](engine/geometry-models-and-skinning.md) |
+| Stage & map system | `src/game/world/Stage.cpp`, `src/game/world/StageObjects.cpp` | [engine/stage-and-map-system.md](engine/stage-and-map-system.md) |
+| Engine math & fixed-point | `src/core/GameMath.cpp`, `src/core/GameUnits.h`, `src/smLib3d/src/Math.cpp` | [engine/math-matrix-fixedpoint.md](engine/math-matrix-fixedpoint.md), [core-types](engine/core-types-smtype.md) |
+| Filter / full-screen FX, scene-linear HDR composition, PBR Neutral tone map, colour grading, video-memory MSAA cap | `src/compat/render/GameFilterEffect.cpp`, `src/render/backends/vulkan/VulkanFilterEffect.cpp`, `src/render/shared/HdrComposition.h`, `src/render/shared/ColorGrading.cpp`, `src/render/shaders/filter.frag`, `tools/make_color_grading_strip.py`, `src/render/shared/VideoMemoryBudget.h` | [engine/filter-effects.md](engine/filter-effects.md) |
+| Frame render loop & draw order | `src/app/playmain.cpp`, `src/presentation/ui/drawing/Drawsub.cpp` | [engine/frame-render-loop.md](engine/frame-render-loop.md) |
+| Character system | `src/game/actors/character.h`, `src/game/actors/character.cpp` | [gameplay/character-system.md](gameplay/character-system.md) |
+| Player classes & stats | `src/game/items/sinInvenTory.cpp`, `src/game/world/playsub.cpp`, `src/persistence/characters/record.cpp` | [gameplay/players-classes-stats.md](gameplay/players-classes-stats.md) |
+| Monsters & AI | `src/game/actors/character.cpp`, `src/Server/OnSever.cpp`, `bin/Server/GameServer/Monster/*.inf` | [gameplay/monsters-ai.md](gameplay/monsters-ai.md) |
+| Skills | `src/game/skills/`, `src/game/skills/sinSkill_Info.h` | [gameplay/skills.md](gameplay/skills.md) |
+| Combat & damage | `src/game/combat/Damage.cpp`, `src/Server/Svr_Damge.cpp` | [gameplay/combat-damage.md](gameplay/combat-damage.md) |
+| Items & inventory | `src/game/items/sinItem.cpp`, `src/game/items/sinItem.h`, `bin/Server/GameServer/OpenItem/` | [gameplay/items.md](gameplay/items.md) |
+| Quests & NPCs | `src/game/quests/sinQuest.cpp`, `src/game/quests/HaQuest.cpp`, `bin/Server/GameServer/NPC/` | [gameplay/quests-and-npc.md](gameplay/quests-and-npc.md) |
+| Maps & spawning | `src/game/world/field.h`, `src/game/world/field.cpp`, `src/Server/OnSever.cpp`, `bin/Server/GameServer/Field/` | [gameplay/maps-fields.md](gameplay/maps-fields.md) |
+| Animation & combat timing | `src/game/world/playsub.cpp`, `src/game/actors/playmodel.h`, `src/game/actors/character.cpp` | [gameplay/animation-and-combat-timing.md](gameplay/animation-and-combat-timing.md) |
+| Movement & collision | `src/game/actors/character.cpp`, `src/game/world/field.cpp`, `src/game/world/Stage.cpp` | [gameplay/movement-and-collision.md](gameplay/movement-and-collision.md) |
+| Status effects & buffs | `src/network/protocol/smPacket.h`, `src/game/skills/SkillSub.cpp`, `src/Server/Svr_Damge.cpp` | [gameplay/status-effects-and-buffs.md](gameplay/status-effects-and-buffs.md) |
+| EXP & progression | `src/game/actors/progression/LevelTable.h`, `src/game/actors/character.cpp`, `src/Server/OnSever.cpp` | [gameplay/experience-and-progression.md](gameplay/experience-and-progression.md) |
+| Inventory & equipment | `src/game/items/sinInvenTory.cpp`, `src/game/actors/character.cpp` (`SetItemToChar`) | [gameplay/inventory-and-equipment.md](gameplay/inventory-and-equipment.md) |
+| Party & PvP | `src/Server/PartySever.cpp`, `src/Server/Svr_Damge.cpp` | [gameplay/party-and-pvp.md](gameplay/party-and-pvp.md) |
+| Clan & castle siege | `src/Server/BlessCastle.h`, `src/Server/database/ServerPersistence.cpp` | [gameplay/clan-and-siege.md](gameplay/clan-and-siege.md) |
+| Trade & warehouse | `src/Server/OnSever.cpp` (`rsTradeInvenItem`), `bin/Server/DataServer/warehouse/` | [gameplay/trade-and-warehouse.md](gameplay/trade-and-warehouse.md) |
+| Drops & loot | `src/app/config/fileread.cpp` (`CreateDefItem`), `src/Server/OnSever.cpp` | [gameplay/drops-and-loot.md](gameplay/drops-and-loot.md) |
+| Server game loop (70 fps) | `src/Server/OnSever.cpp`, `src/network/transport/AreaServer.cpp`, `src/Server/svrEventSpawn.cpp` | [gameplay/server-game-loop.md](gameplay/server-game-loop.md) |
+| NPC system & dispatch | `src/Server/Svr_Damge.cpp` (`rsRecvAttackData_Old`), `src/app/playmain.cpp` (`wPlayClass`) | [npc/npc-system-and-dispatch.md](npc/npc-system-and-dispatch.md) |
+| NPC services (shop/warehouse/teleport/skills) | `src/Server/OnSever.cpp`, `src/game/`, `src/presentation/` | [npc/npc-services-shops-warehouse.md](npc/npc-services-shops-warehouse.md) |
+| NPC dialog, behavior & quests | `src/app/config/fileread.cpp` (`SetNPCMsg`), `src/game/quests/sinHaQuest.cpp`, `src/Server/svrHaQuest.h` | [npc/npc-dialog-behavior-and-quests.md](npc/npc-dialog-behavior-and-quests.md) |
+| Network protocol | `src/network/protocol/smPacket.h`, `src/network/transport/smwsock.h`, `src/network/transport/smwsock.cpp` | [networking/protocol-packets.md](networking/protocol-packets.md) |
+| Client networking | `src/network/dispatch/netplay.h`, `src/network/dispatch/netplay.cpp` | [networking/client-netplay.md](networking/client-netplay.md) |
+| Server architecture | `src/Server/OnSever.cpp`, `src/Server/onserver.h` | [networking/server-architecture.md](networking/server-architecture.md) |
+| Wire format & encryption | `src/network/transport/smwsock.cpp`, `src/network/protocol/smPacket.h`, `src/app/config/NetType.h` | [networking/wire-format-and-encryption.md](networking/wire-format-and-encryption.md) |
+| Opcode master reference | `src/network/protocol/smPacket.h` | [networking/opcode-reference.md](networking/opcode-reference.md) |
+| Packets: login/char-select | `src/Server/openlive.cpp`, `src/network/dispatch/netplay.cpp` | [networking/packets-connection-login.md](networking/packets-connection-login.md) |
+| Packets: character data (DataServer) | `src/persistence/characters/record.cpp`, `src/network/dispatch/netplay.cpp` | [networking/packets-character-data.md](networking/packets-character-data.md) |
+| Packets: world & movement | `src/network/dispatch/netplay.cpp`, `src/Server/OnSever.cpp` | [networking/packets-world-movement.md](networking/packets-world-movement.md) |
+| Packets: combat & skills | `src/Server/Svr_Damge.cpp`, `src/network/dispatch/netplay.cpp` | [networking/packets-combat-skills.md](networking/packets-combat-skills.md) |
+| Packets: items/trade/shops | `src/network/dispatch/netplay.cpp`, `src/Server/OnSever.cpp` | [networking/packets-items-trade.md](networking/packets-items-trade.md) |
+| Packets: chat/party/clan/NPC | `src/Server/PartySever.cpp`, `src/network/dispatch/netplay.cpp` | [networking/packets-social-chat-party-clan.md](networking/packets-social-chat-party-clan.md) |
+| Packets: anti-cheat/control/billing | `src/Server/database/ServerPersistence.cpp`, `src/network/dispatch/netplay.cpp` | [networking/packets-anticheat-control.md](networking/packets-anticheat-control.md) |
+| Database / SQL | `src/Server/database/`, `src/persistence/characters/record.cpp` | [server/database-and-sql.md](server/database-and-sql.md) |
+| Character persistence | `src/persistence/characters/record.h`, `src/persistence/characters/record.cpp`, `bin/Server/DataServer/userdata/` | [systems/record-replay.md](systems/record-replay.md) |
+| Anti-cheat / security | `src/game/combat/Damage.cpp`, `src/Server/Svr_Damge.cpp`, `src/network/dispatch/netplay.cpp` | [systems/anticheat-and-security.md](systems/anticheat-and-security.md) |
+| Localization | `src/Language/language.h`, `src/Language/English/`, `src/core/text/NameCharacters.h` | [systems/localization.md](systems/localization.md) |
+| Web / billing | `src/platform/common/Http.cpp`, `src/game/social/clan/services/isaocheck.cpp` | [web/webserver-billing.md](web/webserver-billing.md) |
+| Tools & packaging | `tools/`, `CMakeLists.txt`, `vcpkg.json` | [tools/tools-and-packaging.md](tools/tools-and-packaging.md) |
+| Data: monster .inf | `bin/Server/GameServer/Monster/*.inf` | [data/monster-inf-format.md](data/monster-inf-format.md) |
+| Data: NPC .npc | `bin/Server/GameServer/NPC/*.npc` | [data/npc-script-format.md](data/npc-script-format.md) |
+| Data: item .txt | `bin/Server/GameServer/OpenItem/*.txt` | [data/openitem-format.md](data/openitem-format.md) |
+| Data: spawn files | `bin/Server/GameServer/Field/*.spm/.spp/.spc` | [data/spawn-and-drop-formats.md](data/spawn-and-drop-formats.md) |
+| Data: config files | `bin/Client/hotuk.ini`, `bin/Server/hotuk_server.ini` | [data/ini-and-config.md](data/ini-and-config.md) |
 
 ---
 
