@@ -10,19 +10,19 @@ This document describes the runtime behavior of NPCs in Priston Tale Classic: ho
 
 | File | Role |
 |---|---|
-| `src/shared/fileread.cpp` | Sole NPC data parser. `smCharDecode()` at line 4279. Dialog string pool (`SetNPCMsg`, `szSvr_NpcMsgs`, `dwSvr_NpcMsgCode`) at lines 36–78. |
-| `src/shared/smPacket.h` | `smCHAR_MONSTER_INFO` (line 547): NPC runtime descriptor with `lpNpcMessage[]`, `NpcMsgCount`, `QuestCode`, `QuestParam`, service flags. `smCHAR_INFO` (line 644): base character data with `szName`, `State`, `wPlayClass[]`. `smCHAR_STATE_NPC=0`, `smCHAR_STATE_ENEMY=1`, `smCHAR_STATE_USER=0x80` at line 500. `NPC_MESSAGE_MAX=20` at line 542. |
-| `src/shared/character.h` | `smCHAR` class declaration. `szChatMessage[256]` at line 503, `dwChatMessageTimer` at line 504. `ActionPattern` (integer field controlling AI mode). `lpTalkModelParent`, `lpTalkMotionInfo` (talk-animation state) at lines 547–548. |
-| `src/shared/character.cpp` | NPC AI loops: `switch(ActionPattern)` at line 4075. `case 10` (Animal/wander) at line 6111. `case 11` (NPC basic) at line 6112. `case 12` (NPC advanced) at line 6188. Arena-boss NPC behavior (Fury of Phantom / 4th job) inside `case 5` at lines 5409–5470. |
-| `src/shared/playmain.cpp` | Client NPC click handler. `switch(wPlayClass[0])` at line 2456, `HaCheckQuestNpc(wPlayClass[0])` at line 2500, 5-second cooldown at line 2502. Attack-packet encoding at line 2441 (`attack_RegState`). |
-| `src/shared/netplay.cpp` | `smTRANSCODE_WHISPERMESSAGE` handler at line 2215: writes `szChatMessage` into the target `smCHAR`; for NPC targets (`smCHAR_STATE_NPC`), copies to `chrEachPlayer.szChatMessage` and triggers talk-sound at line 2242. `SendQuestCommandToServer()` at line 12336. `Start_QuestArena()` at line 12367. |
+| `src/app/config/fileread.cpp` | Sole NPC data parser. `smCharDecode()` at line 4279. Dialog string pool (`SetNPCMsg`, `szSvr_NpcMsgs`, `dwSvr_NpcMsgCode`) at lines 36–78. |
+| `src/network/protocol/smPacket.h` | `smCHAR_MONSTER_INFO` (line 547): NPC runtime descriptor with `lpNpcMessage[]`, `NpcMsgCount`, `QuestCode`, `QuestParam`, service flags. `smCHAR_INFO` (line 644): base character data with `szName`, `State`, `wPlayClass[]`. `smCHAR_STATE_NPC=0`, `smCHAR_STATE_ENEMY=1`, `smCHAR_STATE_USER=0x80` at line 500. `NPC_MESSAGE_MAX=20` at line 542. |
+| `src/game/actors/character.h` | `smCHAR` class declaration. `szChatMessage[256]` at line 503, `dwChatMessageTimer` at line 504. `ActionPattern` (integer field controlling AI mode). `lpTalkModelParent`, `lpTalkMotionInfo` (talk-animation state) at lines 547–548. |
+| `src/game/actors/character.cpp` | NPC AI loops: `switch(ActionPattern)` at line 4075. `case 10` (Animal/wander) at line 6111. `case 11` (NPC basic) at line 6112. `case 12` (NPC advanced) at line 6188. Arena-boss NPC behavior (Fury of Phantom / 4th job) inside `case 5` at lines 5409–5470. |
+| `src/app/playmain.cpp` | Client NPC click handler. `switch(wPlayClass[0])` at line 2456, `HaCheckQuestNpc(wPlayClass[0])` at line 2500, 5-second cooldown at line 2502. Attack-packet encoding at line 2441 (`attack_RegState`). |
+| `src/network/dispatch/netplay.cpp` | `smTRANSCODE_WHISPERMESSAGE` handler at line 2215: writes `szChatMessage` into the target `smCHAR`; for NPC targets (`smCHAR_STATE_NPC`), copies to `chrEachPlayer.szChatMessage` and triggers talk-sound at line 2242. `SendQuestCommandToServer()` at line 12336. `Start_QuestArena()` at line 12367. |
 | `src/server/Svr_Damge.cpp` | Server NPC service dispatch, `rsRecvAttackData_Old()` starting at line 471. NPC dialog selection at lines 484–505. Full service-dispatch sequence at lines 478–700. |
 | `src/server/OnSever.cpp` | `rsProcessQuest()` at line 13023. `rsGetQuestCommand()` at line 13059. `OpenMonster_QuestArena()` at line 3712 (arena boss spawn). `szNpcInfoPath = "GameServer\\npc\\"` at line 773. |
 | `src/server/svrHaQuest.h` | Switch-case fragment `#include`d inside `rsGetQuestCommand()` at `OnSever.cpp:13093`. All Ha-quest item reward logic. |
-| `src/client/sinbaram/HaQuest.h` | `cHaQuest` class definition and `HAQUEST_CODE_*` constants. |
-| `src/client/sinbaram/HaQuest.cpp` | `HaCheckQuestNpc()` at line 587. `cHaQuest::HaCheckQuestElementary()` at line 108. Elementary quest state machines `haElementaryQuest_A()` through `haElementaryQuest_G()`. `showFuryQuest()`, `RecvBattleNpcResult()`. |
-| `src/client/sinbaram/sinQuest.h` | `SIN_QUEST_CODE_*` constants, monster-ID constants, quest structs `sQUEST_CHANGEJOB` and `sQUEST_CHANGEJOB3`. |
-| `src/client/sinbaram/sinQuest.cpp` | Global quest state instances (`sinQuest_ChangeJob`, `sinQuest_Level30`, etc.). `sinLoadQuest()` at line 278. `sinCheckLevelQuest*()` functions. |
+| `src/game/quests/HaQuest.h` | `cHaQuest` class definition and `HAQUEST_CODE_*` constants. |
+| `src/game/quests/HaQuest.cpp` | `HaCheckQuestNpc()` at line 587. `cHaQuest::HaCheckQuestElementary()` at line 108. Elementary quest state machines `haElementaryQuest_A()` through `haElementaryQuest_G()`. `showFuryQuest()`, `RecvBattleNpcResult()`. |
+| `src/game/quests/sinQuest.h` | `SIN_QUEST_CODE_*` constants, monster-ID constants, quest structs `sQUEST_CHANGEJOB` and `sQUEST_CHANGEJOB3`. |
+| `src/game/quests/sinQuest.cpp` | Global quest state instances (`sinQuest_ChangeJob`, `sinQuest_Level30`, etc.). `sinLoadQuest()` at line 278. `sinCheckLevelQuest*()` functions. |
 | `bin/Server/GameServer/NPC/*.npc` | NPC data files (81 total, EUC-KR encoded). |
 | `bin/Server/GameServer/NPC/name/*.zhoon` | English/locale sidecar overlays (183 files). |
 
@@ -30,7 +30,7 @@ This document describes the runtime behavior of NPCs in Priston Tale Classic: ho
 
 ## NPC Identity: `smCHAR` with `State == smCHAR_STATE_NPC`
 
-NPCs are instances of the same `smCHAR` class that is used for players and monsters. The distinguishing sentinel is `smCHAR_INFO.State == smCHAR_STATE_NPC (= 0)` (`src/shared/smPacket.h:500`). Enemy monsters have `State == 1`; player characters have `State == 0x80`.
+NPCs are instances of the same `smCHAR` class that is used for players and monsters. The distinguishing sentinel is `smCHAR_INFO.State == smCHAR_STATE_NPC (= 0)` (`src/network/protocol/smPacket.h:500`). Enemy monsters have `State == 1`; player characters have `State == 0x80`.
 
 The NPC's service capabilities are stored in the embedded `smCHAR_MONSTER_INFO smMonsterInfo` sub-struct (accessed directly on server-side `smCHAR` objects, or via `lpMonInfo` pointer in the client's copy). Service flags are all integers initialized from `.npc` file parser keys.
 
@@ -42,7 +42,7 @@ The field `smCHAR_INFO.wPlayClass[0]` is repurposed for NPCs as a quest-dispatch
 
 ### Pool Architecture
 
-All NPC dialog strings are interned at load time into a flat global array. Defined in `src/shared/fileread.cpp:36-42`:
+All NPC dialog strings are interned at load time into a flat global array. Defined in `src/app/config/fileread.cpp:36-42`:
 
 ```cpp
 // Server build (_W_SERVER defined):
@@ -56,9 +56,9 @@ char  szSvr_NpcMsgs[SVR_NPC_MSG_MAX][128];   // 32 strings, 128 bytes each
 DWORD dwSvr_NpcMsgCode[SVR_NPC_MSG_MAX];
 ```
 
-`int NpcMsgCount = 0;` (`src/shared/fileread.cpp:45`) tracks used slots.
+`int NpcMsgCount = 0;` (`src/app/config/fileread.cpp:45`) tracks used slots.
 
-### `SetNPCMsg(char* szMsg)` (`src/shared/fileread.cpp:53`)
+### `SetNPCMsg(char* szMsg)` (`src/app/config/fileread.cpp:53`)
 
 Called by the parser for every `*대화` / `*E_CHAT` / `*C_CHAT` etc. line. Logic:
 
@@ -67,11 +67,11 @@ Called by the parser for every `*대화` / `*E_CHAT` / `*C_CHAT` etc. line. Logi
 3. Linearly scans `szSvr_NpcMsgs[0..NpcMsgCount-1]` for an entry whose checksum matches and whose `lstrcmp` also matches. If found, returns the existing pointer (deduplication).
 4. Otherwise: writes the string at `szSvr_NpcMsgs[NpcMsgCount]`, increments `NpcMsgCount`, returns the pointer.
 
-The returned pointer is then written into `smCHAR_MONSTER_INFO.lpNpcMessage[NpcMsgCount]` and `NpcMsgCount` is incremented on the NPC struct. Up to 20 dialog lines per NPC (`NPC_MESSAGE_MAX = 20`, `src/shared/smPacket.h:542`).
+The returned pointer is then written into `smCHAR_MONSTER_INFO.lpNpcMessage[NpcMsgCount]` and `NpcMsgCount` is incremented on the NPC struct. Up to 20 dialog lines per NPC (`NPC_MESSAGE_MAX = 20`, `src/network/protocol/smPacket.h:542`).
 
 ### Dialog Parsing in `smCharDecode`
 
-The `*대화` key parser (`src/shared/fileread.cpp:4453`) calls `SetNPCMsg()` only when both `lpDialogMessage != NULL` (a caller-provided buffer that each dialog line overwrites) and `lpMonInfo != NULL` (server-side loading). The locale override keys (`*E_CHAT`, `*C_CHAT`, `*J_CHAT`, etc.) at `src/shared/fileread.cpp:4582` follow the same rule. During client admin-mode loading, `lpMonInfo=0`, so service flags and pool entries are never populated.
+The `*대화` key parser (`src/app/config/fileread.cpp:4453`) calls `SetNPCMsg()` only when both `lpDialogMessage != NULL` (a caller-provided buffer that each dialog line overwrites) and `lpMonInfo != NULL` (server-side loading). The locale override keys (`*E_CHAT`, `*C_CHAT`, `*J_CHAT`, etc.) at `src/app/config/fileread.cpp:4582` follow the same rule. During client admin-mode loading, `lpMonInfo=0`, so service flags and pool entries are never populated.
 
 ### Single-Line Cache: `szChatMessage`
 
@@ -107,7 +107,7 @@ if (lpChar->szChatMessage[0] &&
 
 Selection is purely random (`rand() % NpcMsgCount`) — no ordering, no cooldown between specific lines. Each click draws one random line.
 
-### Client: Receiving the Dialog (`src/shared/netplay.cpp:2215`)
+### Client: Receiving the Dialog (`src/network/dispatch/netplay.cpp:2215`)
 
 The `smTRANSCODE_WHISPERMESSAGE` handler:
 
@@ -121,7 +121,7 @@ The `smTRANSCODE_WHISPERMESSAGE` handler:
 
 ### Client: Rendering the Dialog Bubble
 
-The dialog text from `chrEachPlayer.szChatMessage` is drawn in `src/shared/playmain.cpp:4695`:
+The dialog text from `chrEachPlayer.szChatMessage` is drawn in `src/app/playmain.cpp:4695`:
 
 ```cpp
 if (chrEachPlayer.szChatMessage[0]) {
@@ -144,7 +144,7 @@ There is **no conditional dialog** mechanism in the dialog system itself. The `.
 
 ## NPC Idle Behavior and Wandering
 
-NPCs have no monster-AI combat logic. Their runtime `ActionPattern` integer (a field of `smCHAR`) selects the behavior mode. The switch is at `src/shared/character.cpp:4075`. Three values are used for NPC-type entities:
+NPCs have no monster-AI combat logic. Their runtime `ActionPattern` integer (a field of `smCHAR`) selects the behavior mode. The switch is at `src/game/actors/character.cpp:4075`. Three values are used for NPC-type entities:
 
 ### ActionPattern 10: Animal / Wandering (`character.cpp:6111`)
 
@@ -189,22 +189,22 @@ Each `smCHAR` has `PosiAround` (spawn point in world fixed-point) and `DistAroun
 
 ### Talk Animation (`lpTalkModelParent`, `lpTalkMotionInfo`)
 
-Fields declared at `src/shared/character.h:547-548`:
+Fields declared at `src/game/actors/character.h:547-548`:
 
 ```cpp
 smMODELINFO  *lpTalkModelParent;   // Model that owns the talk-animation sub-model
 smMOTIONINFO *lpTalkMotionInfo;    // The specific talk-motion to blend/switch
 ```
 
-These support the face/expression animation system documented in the model file format (`*표정모션파일`, `*표정애니`, etc. keywords parsed in `src/shared/fileread.cpp:125-178`). When a model has a `lpTalkLink` attachment (a separate face/head model for lip-sync/expressions), the `DISP_MODE_PATTALK` display mode drives the talk animation separately from the body animation. The talk-animation model and motion pointers are populated by `smCharDecode` when the parent model has a `*표정모션파일` entry. The `ActionPattern 101` case (enlarged character display, `character.cpp:6918`) also maintains a separate `TalkFrame` counter.
+These support the face/expression animation system documented in the model file format (`*표정모션파일`, `*표정애니`, etc. keywords parsed in `src/app/config/fileread.cpp:125-178`). When a model has a `lpTalkLink` attachment (a separate face/head model for lip-sync/expressions), the `DISP_MODE_PATTALK` display mode drives the talk animation separately from the body animation. The talk-animation model and motion pointers are populated by `smCharDecode` when the parent model has a `*표정모션파일` entry. The `ActionPattern 101` case (enlarged character display, `character.cpp:6918`) also maintains a separate `TalkFrame` counter.
 
-UNVERIFIED: The exact conditions under which `lpTalkMotionInfo` is activated on NPC dialog receipt are not confirmed from source. The `DISP_MODE_PATTALK (= 4)` constant at `src/shared/character.h:111` exists, and `smDPAT.lpTalkLink` is declared at `src/shared/character.h:65`, but the rendering path from dialog-received to face-animation-start was not traced to a confirmed call site in the available source.
+UNVERIFIED: The exact conditions under which `lpTalkMotionInfo` is activated on NPC dialog receipt are not confirmed from source. The `DISP_MODE_PATTALK (= 4)` constant at `src/game/actors/character.h:111` exists, and `smDPAT.lpTalkLink` is declared at `src/game/actors/character.h:65`, but the rendering path from dialog-received to face-animation-start was not traced to a confirmed call site in the available source.
 
 ---
 
 ## NPC Click → Service Dispatch: The Full Sequence
 
-### Client Side: Attack Packet Encoding (`src/shared/playmain.cpp:2440-2511`)
+### Client Side: Attack Packet Encoding (`src/app/playmain.cpp:2440-2511`)
 
 When a player clicks an NPC, the client does two things:
 
@@ -252,7 +252,7 @@ Multiple services can fire on a single click if multiple flags are set on the NP
 
 ## `wPlayClass[0]` as Quest-Dispatch Code
 
-The `.npc` file field `*계급` (Korean: "rank/class", romanized: "gyegeup") is parsed by `smCharDecode` into `smCHAR_INFO.wPlayClass[0]` (`src/shared/fileread.cpp:4648`). For quest NPCs, values in the range 1001–1022 are used. The client `playmain.cpp` switch at line 2456 maps each value to a client function call. See [`docs/data/npc-script-format.md`](../data/npc-script-format.md) and [`docs/gameplay/quests-and-npc.md`](../gameplay/quests-and-npc.md) for the complete dispatch table.
+The `.npc` file field `*계급` (Korean: "rank/class", romanized: "gyegeup") is parsed by `smCharDecode` into `smCHAR_INFO.wPlayClass[0]` (`src/app/config/fileread.cpp:4648`). For quest NPCs, values in the range 1001–1022 are used. The client `playmain.cpp` switch at line 2456 maps each value to a client function call. See [`docs/data/npc-script-format.md`](../data/npc-script-format.md) and [`docs/gameplay/quests-and-npc.md`](../gameplay/quests-and-npc.md) for the complete dispatch table.
 
 Key points relevant to dialog/behavior:
 
@@ -310,7 +310,7 @@ rsSendMoneyToUser(rsPLAYINFO *lpPlayInfo, int Money);
 
 Item codes are C preprocessor macros: `sinQT1|sin15` expands to a single `DWORD` combining category mask and item index. These are compile-time constants with no runtime table lookup. If item category or index assignments change, all reward tables must be manually updated.
 
-`ITEM_UNIQUE_CODE_QUEST = 2` (`src/shared/smPacket.h`): quest reward items (Fury of Phantom weapons) use this unique-item subtype.
+`ITEM_UNIQUE_CODE_QUEST = 2` (`src/network/protocol/smPacket.h`): quest reward items (Fury of Phantom weapons) use this unique-item subtype.
 
 ### Reward Table Ground Truth
 
@@ -326,7 +326,7 @@ Job-change 2nd job initial item: `rsProcessQuest()` at `OnSever.cpp:13042` gives
 
 ## Localization of NPC Text: `.zhoon` Overlay Files
 
-Every `.npc` file ends with `*연결파일 "name/<npcname>.zhoon"`. The parser (`src/shared/fileread.cpp:5354`) closes the `.npc` file and immediately continues parsing the named `.zhoon` file in the `name/` subdirectory. All struct state is preserved across this boundary.
+Every `.npc` file ends with `*연결파일 "name/<npcname>.zhoon"`. The parser (`src/app/config/fileread.cpp:5354`) closes the `.npc` file and immediately continues parsing the named `.zhoon` file in the `name/` subdirectory. All struct state is preserved across this boundary.
 
 The `.zhoon` files in `bin/Server/GameServer/NPC/name/` (183 files) contain locale-specific keys:
 
@@ -346,7 +346,7 @@ The `*E_CHAT` / `*C_CHAT` / `*J_CHAT` etc. keys are guarded by `#ifdef _LANGUAGE
 
 **Consequence**: A new NPC for an English build can use either active `*대화` lines in the `.npc` (with English text) or `*E_CHAT` lines in a `.zhoon` sidecar chained by `*연결파일`. Only commented-out or non-displayable dialog produces a silent NPC. Example: `Mythcreature.npc` uses one English `*대화` line and no sidecar (see [npc-system-and-dispatch.md](npc-system-and-dispatch.md#worked-example-mythcreature-in-ricarten)).
 
-**Dialog pool size danger**: The client-side pool has `SVR_NPC_MSG_MAX = 32` slots (`src/shared/fileread.cpp:40`). The admin NPC-preview tool loads multiple NPC files in sequence, all sharing the same global pool. If 32 unique dialog strings are accumulated across all previewed NPCs, subsequent strings are silently dropped. This is a client-only limitation; the server pool has 1024 slots.
+**Dialog pool size danger**: The client-side pool has `SVR_NPC_MSG_MAX = 32` slots (`src/app/config/fileread.cpp:40`). The admin NPC-preview tool loads multiple NPC files in sequence, all sharing the same global pool. If 32 unique dialog strings are accumulated across all previewed NPCs, subsequent strings are silently dropped. This is a client-only limitation; the server pool has 1024 slots.
 
 Cross-reference: [`docs/systems/localization.md`](../systems/localization.md) covers the full language macro system, charset selection, and all locale-specific `#ifdef` guards.
 
@@ -356,29 +356,29 @@ Cross-reference: [`docs/systems/localization.md`](../systems/localization.md) co
 
 | Constant | Value | Location |
 |---|---|---|
-| `smCHAR_STATE_NPC` | `0` | `src/shared/smPacket.h:500` |
-| `smCHAR_STATE_ENEMY` | `1` | `src/shared/smPacket.h:501` |
-| `smCHAR_STATE_USER` | `0x80` | `src/shared/smPacket.h:502` |
-| `NPC_MESSAGE_MAX` | `20` | `src/shared/smPacket.h:542` |
-| `SVR_NPC_MSG_MAX` (server) | `1024` | `src/shared/fileread.cpp:36` |
-| `SVR_NPC_MSG_MAX` (client) | `32` | `src/shared/fileread.cpp:40` |
-| `smTRANSCODE_WHISPERMESSAGE` | `0x48471005` | `src/shared/smPacket.h:51` |
-| `smTRANSCODE_QUEST_COMMAND` | `0x50320220` | `src/shared/smPacket.h:324` |
-| `smTRANSCODE_QUEST_MESSAGE` | `0x50320D00` | `src/shared/smPacket.h:402` |
-| `smTRANSCODE_WING_NPC` | `0x4847005D` | `src/shared/smPacket.h:111` |
-| `HAQUEST_CODE_ELEMENTARY_A` | `0x0020` | `src/client/sinbaram/HaQuest.h:22` |
-| `HAQUEST_CODE_FURYOFPHANTOM` | `0x0028` | `src/client/sinbaram/HaQuest.h:31` |
-| `SIN_QUEST_CODE_CHANGEJOB` | `0x0001` | `src/client/sinbaram/sinQuest.h:85` |
-| `SIN_QUEST_CODE_CHANGEJOB4` | `0x0010` | `src/client/sinbaram/sinQuest.h:89` |
-| `SIN_QUEST_CODE_LEVEL30` | `0x0005` | `src/client/sinbaram/sinQuest.h:92` |
-| `SIN_QUEST_CODE_LEVEL90_2` | `0x000D` | `src/client/sinbaram/sinQuest.h:102` |
+| `smCHAR_STATE_NPC` | `0` | `src/network/protocol/smPacket.h:500` |
+| `smCHAR_STATE_ENEMY` | `1` | `src/network/protocol/smPacket.h:501` |
+| `smCHAR_STATE_USER` | `0x80` | `src/network/protocol/smPacket.h:502` |
+| `NPC_MESSAGE_MAX` | `20` | `src/network/protocol/smPacket.h:542` |
+| `SVR_NPC_MSG_MAX` (server) | `1024` | `src/app/config/fileread.cpp:36` |
+| `SVR_NPC_MSG_MAX` (client) | `32` | `src/app/config/fileread.cpp:40` |
+| `smTRANSCODE_WHISPERMESSAGE` | `0x48471005` | `src/network/protocol/smPacket.h:51` |
+| `smTRANSCODE_QUEST_COMMAND` | `0x50320220` | `src/network/protocol/smPacket.h:324` |
+| `smTRANSCODE_QUEST_MESSAGE` | `0x50320D00` | `src/network/protocol/smPacket.h:402` |
+| `smTRANSCODE_WING_NPC` | `0x4847005D` | `src/network/protocol/smPacket.h:111` |
+| `HAQUEST_CODE_ELEMENTARY_A` | `0x0020` | `src/game/quests/HaQuest.h:22` |
+| `HAQUEST_CODE_FURYOFPHANTOM` | `0x0028` | `src/game/quests/HaQuest.h:31` |
+| `SIN_QUEST_CODE_CHANGEJOB` | `0x0001` | `src/game/quests/sinQuest.h:85` |
+| `SIN_QUEST_CODE_CHANGEJOB4` | `0x0010` | `src/game/quests/sinQuest.h:89` |
+| `SIN_QUEST_CODE_LEVEL30` | `0x0005` | `src/game/quests/sinQuest.h:92` |
+| `SIN_QUEST_CODE_LEVEL90_2` | `0x000D` | `src/game/quests/sinQuest.h:102` |
 | `QUEST_ARENA_FIELD` | `32` | `src/server/onserver.h:50` |
 | `QUEST_ARENA_NPC_POS_X` | `22091*fONE` | `src/server/onserver.h:51` |
 | `QUEST_ARENA_NPC_POS_Z` | `9673*fONE` | `src/server/onserver.h:52` |
-| `ActionPattern 10` | Animal/wander | `src/shared/character.cpp:6111` |
-| `ActionPattern 11` | NPC basic (no SOMETIME) | `src/shared/character.cpp:6112` |
-| `ActionPattern 12` | NPC advanced (NpcMotionRate) | `src/shared/character.cpp:6188` |
-| `ITEM_UNIQUE_CODE_QUEST` | `2` | `src/shared/smPacket.h` (UNVERIFIED exact line) |
+| `ActionPattern 10` | Animal/wander | `src/game/actors/character.cpp:6111` |
+| `ActionPattern 11` | NPC basic (no SOMETIME) | `src/game/actors/character.cpp:6112` |
+| `ActionPattern 12` | NPC advanced (NpcMotionRate) | `src/game/actors/character.cpp:6188` |
+| `ITEM_UNIQUE_CODE_QUEST` | `2` | `src/network/protocol/smPacket.h` (UNVERIFIED exact line) |
 
 ---
 

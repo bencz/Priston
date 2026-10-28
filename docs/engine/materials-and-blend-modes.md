@@ -349,8 +349,8 @@ The subsystem covers:
 | `src/shared/smLib3d/smRead3d.cpp` | `ReadASE_MATERIAL()`: parses `.ase` text files; populates `ASE_MATERIAL`; decodes blend-type keywords from material name. |
 | `src/shared/smLib3d/smRend3d.cpp` | `SetD3DRendState()`, `SetD3DRendStateOnlyAlpha()`, `SetItem2PassD3DRendState()`, `SetD3DRendBuff()`, `SetD3DRendBuff2()`, `SetD3DRendBuff3()`, `RenderD3D()`. |
 | `src/shared/smLib3d/smDsx.cpp` | `RenderDevice::InitRender()` — global default pipeline states including `AlphaTestDepth=60` (line 422). |
-| `src/client/HoBaram/HoNewParticleMgr.cpp` | Runtime creation with `SMMAT_BLEND_LAMP` for particles. |
-| `src/client/HoBaram/HoLogin.cpp` | Runtime creation with `SMMAT_BLEND_ALPHA` for UI overlays. |
+| `src/presentation/effects/HoNewParticleMgr.cpp` | Runtime creation with `SMMAT_BLEND_LAMP` for particles. |
+| `src/presentation/ui/login/HoLogin.cpp` | Runtime creation with `SMMAT_BLEND_ALPHA` for UI overlays. |
 
 ---
 

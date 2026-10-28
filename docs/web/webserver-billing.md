@@ -34,18 +34,18 @@ subject of the sibling doc [`../server/database-and-sql.md`](../server/database-
 | `bin/WebServer/htdocs/clanfiles/ServerMain/*.php` | The clan HTTP endpoints (member list, kick, leave, sub-chief, SoD score, etc.). |
 | `bin/WebServer/htdocs/clanfiles/Clan/claninsert.php` | Clan-creation endpoint. |
 | `bin/WebServer/htdocs/clanfiles/ClanContent/*.bmp` | 1476 clan-mark/emblem bitmaps (verified count), named by numeric image id (`1000000000.bmp`...). |
-| `src/client/TJBOY/isaocheck/isaocheck.cpp` / `.h` | **C++ WebDB HTTP client** (`ISAOCHECK` class). Builds `http://host/...php?...` URLs, fetches via WinINet, parses `Code=`/`CName=` responses. |
-| `src/client/TJBOY/isaocheck/auth.cpp` / `auth.h` | **WebDB request queue/thread** (`WebDB_Thread`). Maps `AUTH_QUE_CMD_*` commands to `ISAOCHECK` method calls; holds `web_DBip0/1`, `nClanTicket`. |
+| `src/game/social/clan/services/isaocheck.cpp` / `.h` | **C++ WebDB HTTP client** (`ISAOCHECK` class). Builds `http://host/...php?...` URLs, fetches via WinINet, parses `Code=`/`CName=` responses. |
+| `src/game/social/clan/services/auth.cpp` / `auth.h` | **WebDB request queue/thread** (`WebDB_Thread`). Maps `AUTH_QUE_CMD_*` commands to `ISAOCHECK` method calls; holds `web_DBip0/1`, `nClanTicket`. |
 | `src/TJBOY/clanmenu/` | Client-side clan UI (`tjclan`, `cE_*`) that enqueues WebDB commands. |
-| `src/shared/fileread.cpp:2561` | Server `.ini` parser for `*CLAN_SERVER` -> `TransServerList` (`ClanServerCount++` at `:2591`). |
-| `src/shared/netplay.cpp:2605`,`:2618` | Client receives `smTRANSCODE_SERVER_INFO` (`:2605`), then calls `web_DB_ip_port_init(...)` (`:2618`) with clan-server IP/port/ticket. |
+| `src/app/config/fileread.cpp:2561` | Server `.ini` parser for `*CLAN_SERVER` -> `TransServerList` (`ClanServerCount++` at `:2591`). |
+| `src/network/dispatch/netplay.cpp:2605`,`:2618` | Client receives `smTRANSCODE_SERVER_INFO` (`:2605`), then calls `web_DB_ip_port_init(...)` (`:2618`) with clan-server IP/port/ticket. |
 | `bin/Server/hotuk_server.ini` | Dedicated-server config: `*CLAN_SERVER`, `*ODBC_NAME/ACCOUNT/PASSWORD`, commented `*DISP_BILLING_GMT`. |
 | `bin/Client/pristontale.reg` | `HKLM\SOFTWARE\PristonTale\GameServer` registry: `BillingDbIP/ID/Pwd/Name`, `LogDbIP/...`, `GameLogDB`. |
 | `bin/Database/DATA/*.mdf` | SQL Server data files: `PTClassPortal`, `BillingDb`, `BillingLogDb`, `ClanDB`, `SodDb`, `SoD2DB`, `accountdb`, `PCRoom`, `PCRoomLog`, `GameLogDB`, `ItemLogDB`, `LogDB`. |
 | `bin/Server/Clan.dll`, `bin/Server/PristonSQLDll.dll` | Prebuilt server-side helper DLLs. `PristonSQLDll` source is `src/server/gameSQL.cpp`. `Clan.dll` source not in tree, but bypassed when `USE_NEW_SQLFUNCTIONS` is defined (see below). |
 | `src/server/gameSQL.cpp`, `src/server/Gamesql.h` | Server ODBC layer (`SQLDATA_BASE`, `ACCOUNTDB`, `CLANDB`, `ODBC_CONFIG`). Connects to SQL Server. See sibling SQL doc. |
 | `src/server/DllServer.cpp` | Dispatches clan ticket events to either `Clan.dll` (old path) or `sqlClanDb` (`CLANDB` from `gameSQL.cpp`) based on `#ifdef USE_NEW_SQLFUNCTIONS`. |
-| `src/shared/NetType.h:23` | `#define USE_NEW_SQLFUNCTIONS` — **active in this build**, routes clan SQL through `gameSQL.cpp` CLANDB, bypassing `Clan.dll`. |
+| `src/app/config/NetType.h:23` | `#define USE_NEW_SQLFUNCTIONS` — **active in this build**, routes clan SQL through `gameSQL.cpp` CLANDB, bypassing `Clan.dll`. |
 | `src/server/OnSever.cpp:29403` | `Record_BillingLogFile()` — server-side per-day billing log writer (`LogFile\(Billing)M-D.log`). Prototype at `:1049`, called at `:10946` and `:10971`. |
 
 Boilerplate directories you can ignore entirely: `apache/`, `php/`, `perl/`, `tomcat/`, `mysql`
@@ -185,7 +185,7 @@ Return codes from `LogOn()` (`gameSQL.cpp:174`): `TRUE(1)` = OK, `-1` = user not
 
 ---
 
-## C++ WebDB client: `ISAOCHECK` (`src/client/TJBOY/isaocheck/isaocheck.cpp`)
+## C++ WebDB client: `ISAOCHECK` (`src/game/social/clan/services/isaocheck.cpp`)
 
 Despite the name (originally "ISAO" — the Japanese billing/auth provider Priston Tale used), this
 class is the **generic HTTP-to-WebDB bridge**. It is client-only (`wininet`/`Winsock`).
@@ -286,7 +286,7 @@ Japanese-ISAO HTTP path. Mark as **legacy/unused**.
 
 ---
 
-## Request queue & threading: `WebDB_Thread` (`src/client/TJBOY/isaocheck/auth.cpp`)
+## Request queue & threading: `WebDB_Thread` (`src/game/social/clan/services/auth.cpp`)
 
 The clan UI must not block the render loop, so HTTP calls are dispatched through an async queue.
 
@@ -311,21 +311,21 @@ The clan UI must not block the render loop, so HTTP calls are dispatched through
   `web_DBip0/1` values instead (`auth.cpp:3663`).
 * **`bip_port_error`** (`:3673`): if any host/port is zero, the thread parks in `FLAG_WAIT` and clan
   features are disabled — surfaced to the player as `ERROR_CLAN_SERVER_NONE` (=100,
-  `src/client/HoBaram/HoLogin.h:52`), checked at `HoLogin.cpp:2169` / `:3410`.
+  `src/presentation/ui/login/HoLogin.h:52`), checked at `HoLogin.cpp:2169` / `:3410`.
 
 ### `web_DB_start` called from
 
-`src/client/HoBaram/HoLogin.cpp:534-535` (character-select screen initialization).
+`src/presentation/ui/login/HoLogin.cpp:534-535` (character-select screen initialization).
 
 ### Where the host/port come from (config flow)
 
 1. **Server side**, `hotuk_server.ini:18` has `*CLAN_SERVER  <ip0> <port0> <ip1> <port1>` (default
    `localhost 8080 localhost 8080`). Korean ini key: `*클랜서버`. Parsed in
-   `src/shared/fileread.cpp:2560-2593` into `TransServerList.ServerInfo[cnt]` at index
+   `src/app/config/fileread.cpp:2560-2593` into `TransServerList.ServerInfo[cnt]` at index
    `cnt = ServerCount + ClanServerCount`, filling `szServerIp1/dwServerPort1` (ip0/port0) and
    `szServerIp2/dwServerPort2` (ip1/port1), then `ClanServerCount++`.
 2. The server sends `TRANS_SERVER_LIST` to the client in the `smTRANSCODE_SERVER_INFO` packet.
-3. **Client side**, `src/shared/netplay.cpp:2605` handles `smTRANSCODE_SERVER_INFO`. The struct
+3. **Client side**, `src/network/dispatch/netplay.cpp:2605` handles `smTRANSCODE_SERVER_INFO`. The struct
    `TRANS_SERVER_LIST` (`smPacket.h:2394`) has `ClanServerCount`, `ServerCount`, `ClanTicket`,
    and `ServerInfo[]`. If `ClanServerCount` is non-zero, the client reads
    `ServerInfo[ServerCount]` (the first clan-server entry) and calls
@@ -353,7 +353,7 @@ The server previously used a prebuilt `bin/Server/Clan.dll` (loaded via `LoadLib
 `DllServer.cpp:350`) for clan ticket operations (`GetTicket`, `ClanUserTicket`, etc.). The source
 for `Clan.dll` is **not in this tree**.
 
-However, `src/shared/NetType.h:23` defines `#define USE_NEW_SQLFUNCTIONS`. When this is defined:
+However, `src/app/config/NetType.h:23` defines `#define USE_NEW_SQLFUNCTIONS`. When this is defined:
 - `DllServer.cpp:2287-2302` dispatches `CLAN_USER_TICKET` events to `sqlClanDb.ClanUserTicKets()`
   (from `gameSQL.cpp`) instead of `BillSql.ClanUserTicKets()` (from `Clan.dll`).
 - `DllServer.cpp:1864-1868`: the `bClan_UserTicket()` function skips the `hClanDLL` check when
@@ -385,7 +385,7 @@ web/billing crossover points are:
   `Table[32]`, `Table_Id[32]`, `Table_Password` (int), `Table_Play` (int), `CloseAccount` (int).
   Global `extern ODBC_CONFIG Odbc_Config` (`Gamesql.h:146`).
 * **Billing time display**: `*DISP_BILLING_TIME` / `*사용시간표시` parsed at
-  `src/shared/fileread.cpp:2155` → `rsServerConfig.DispBillingTime` (default 1). `*DISP_BILLING_GMT` is
+  `src/app/config/fileread.cpp:2155` → `rsServerConfig.DispBillingTime` (default 1). `*DISP_BILLING_GMT` is
   present but commented out in `hotuk_server.ini`.
 * **Billing session log**: `Record_BillingLogFile()` (`src/server/OnSever.cpp:29403`) — signature:
   `int Record_BillingLogFile(rsPLAYINFO *lpPlayInfo, DWORD wParam, DWORD lParam, DWORD sParam, DWORD eParam)`.
@@ -395,8 +395,8 @@ web/billing crossover points are:
   `(lpPlayInfo, DisuseDay, dwPeriodTime, tServerTime, Bl_RNo)` — i.e.
   `wParam=DisuseDay`, `lParam=dwPeriodTime`, `sParam=serverTime`, `eParam=Bl_RNo (PCRNo)`.
   Called on user disconnect/session-end handling.
-* **PC-room billing**: `sBILLING_INFO { int PCRNo; int EventPlay[2]; }` (`src/shared/record.h:339`),
-  pointer `sBiInfo` declared `record.h:344`, allocated at `src/shared/playmain.cpp:1671`.
+* **PC-room billing**: `sBILLING_INFO { int PCRNo; int EventPlay[2]; }` (`src/persistence/characters/record.h:339`),
+  pointer `sBiInfo` declared `record.h:344`, allocated at `src/app/playmain.cpp:1671`.
   `PCRNo` = PC-room id; ties to the `PCRoom`/`PCRoomLog` SQL databases.
 * **Portal**: `PTClassPortal.mdf` is the website/community-portal account DB. **No C++ source in
   this tree references `PTClassPortal` by name**; the portal is a separate web application not
@@ -461,7 +461,7 @@ web/billing crossover points are:
   exist on disk (2026-06).
 * The clan **UI/menu** client code (`src/TJBOY/clanmenu/*`, `cE_*`) that enqueues
   `AUTH_QUE_CMD_*` — candidate for a sibling "clan system / UI" doc.
-* `src/shared/netplay.cpp` / `src/shared/smPacket.h` (`smTRANSCODE_SERVER_INFO`, `TRANS_SERVER_LIST`) — see the
+* `src/network/dispatch/netplay.cpp` / `src/network/protocol/smPacket.h` (`smTRANSCODE_SERVER_INFO`, `TRANS_SERVER_LIST`) — see the
   networking/packet doc for how the clan-server address reaches the client.
 * `src/server/DllServer.cpp` — dispatches `CLAN_USER_TICKET`/`CLAN_INSERT_POINT` events to
   `sqlClanDb` or `BillSql` (Clan.dll) based on `USE_NEW_SQLFUNCTIONS`.
@@ -471,7 +471,7 @@ web/billing crossover points are:
 ## Open items / UNVERIFIED
 
 * `bin/Server/Clan.dll` source not located in `src/`. **PARTIALLY RESOLVED**: `USE_NEW_SQLFUNCTIONS`
-  is defined in `src/shared/NetType.h:23`, so the `CLANDB` methods in `gameSQL.cpp` are used instead of
+  is defined in `src/app/config/NetType.h:23`, so the `CLANDB` methods in `gameSQL.cpp` are used instead of
   `Clan.dll` for ticket operations. `Clan.dll` is still loaded (`DllServer.cpp:350`) but falls
   through to the new SQL path. The only `Clan.dll`-exclusive function that may remain active is
   `ClanUserMarkNum` (clan mark association) — not wrapped by `#ifdef USE_NEW_SQLFUNCTIONS` in

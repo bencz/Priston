@@ -20,14 +20,14 @@ exception is cosmetic counter-decrement for the local player's `PlayVanish`, `Pl
 
 | File | Role |
 |---|---|
-| `src/shared/smPacket.h` | `smPLAYBUFF` movement struct; `smTRANS_PLAYDATA`; `smEFFECT_ITEM`; `rsPLAYINFO` buff timer fields (lines 938–1600) |
-| `src/shared/character.h` | `smCHAR` transient debuff fields (`PlaySlowCount`, `PlayStunCount`, etc., lines 625–641); `SKILL_PLAY_*` constants |
-| `src/shared/character.cpp` | Init of all debuff fields (line 1251–1266); player-side per-tick decrement (lines 4400–4444); monster-side per-tick decrement (lines 6029–6068); `MakeTransPlayData()` — serialises effects into outgoing packet (lines 10814–10945); `GetResistancePower()` (line 125); Succubus curse application (lines 5757–5769); client-side skill debuff switch (lines 8945–9000) |
-| `src/shared/SkillSub.cpp` | Client-side skill invocation; calls `SendProcessSKillToServer()` for persistent buffs |
-| `src/shared/netplay.cpp` | Client packet dispatcher; `SendProcessSKillToServer()` (line 10401); `SendCancelSkillToServer()` (line 10363); `RecvProcessSkill()` — applies buff state locally from server echo (line 3670) |
+| `src/network/protocol/smPacket.h` | `smPLAYBUFF` movement struct; `smTRANS_PLAYDATA`; `smEFFECT_ITEM`; `rsPLAYINFO` buff timer fields (lines 938–1600) |
+| `src/game/actors/character.h` | `smCHAR` transient debuff fields (`PlaySlowCount`, `PlayStunCount`, etc., lines 625–641); `SKILL_PLAY_*` constants |
+| `src/game/actors/character.cpp` | Init of all debuff fields (line 1251–1266); player-side per-tick decrement (lines 4400–4444); monster-side per-tick decrement (lines 6029–6068); `MakeTransPlayData()` — serialises effects into outgoing packet (lines 10814–10945); `GetResistancePower()` (line 125); Succubus curse application (lines 5757–5769); client-side skill debuff switch (lines 8945–9000) |
+| `src/game/skills/SkillSub.cpp` | Client-side skill invocation; calls `SendProcessSKillToServer()` for persistent buffs |
+| `src/network/dispatch/netplay.cpp` | Client packet dispatcher; `SendProcessSKillToServer()` (line 10401); `SendCancelSkillToServer()` (line 10363); `RecvProcessSkill()` — applies buff state locally from server echo (line 3670) |
 | `src/server/OnSever.cpp` | `rsRecvProcessSkill()` (line 31254) — server buff registration; `rsCancelSkill()` (line 31075) — full or selective buff clearing; `rsPlayHolyMind()` (line 15054); `rsPlayHealing()` (line 14962); `rsPlayGrandHealing()` (line 15012); zero-init on player connect (lines 11488–11574) |
 | `src/server/Svr_Damge.cpp` | Buff effect on outgoing player damage (lines 3742–3919); incoming damage reduction via PhysicalAbsorb / Berserker / Vague / VirtualLife / EnergyShield / GodlyShield / Compulsion (lines 946–1067); ice-attribute slow on hit (lines 321–356); VenomSpear poison application (line 1811); stun application from skills (lines 1490, 2032, 2046); curse attack/defense reduction (lines 4421–4426) |
-| `src/client/HoBaram/hoAssaParticleEffect.h` | `STINGRAY_POSION_TIME` constant (line 325) |
+| `src/presentation/effects/hoAssaParticleEffect.h` | `STINGRAY_POSION_TIME` constant (line 325) |
 
 ---
 

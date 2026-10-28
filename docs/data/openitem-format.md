@@ -8,9 +8,9 @@ Inventory icon paths, ground model names and equipped body selection are separat
 catalogue/appearance metadata, not properties inferred from the OpenItem filename.
 At server startup `InitItems()` reads `*.txt` files in the
 directory into a fixed-size array `DefaultItems[DEF_ITEM_MAX]` (`src/server/OnSever.cpp:1813`).
-Each entry is parsed into a `sDEF_ITEMINFO` struct (defined in `src/shared/fileread.h:65`) which stores
+Each entry is parsed into a `sDEF_ITEMINFO` struct (defined in `src/app/config/fileread.h:65`) which stores
 min/max pairs for randomisable stats.  When the server must produce a live item — on monster drop,
-NPC sale, or admin command — it calls `CreateDefItem()` (`src/shared/fileread.cpp:5615`) to roll random
+NPC sale, or admin command — it calls `CreateDefItem()` (`src/app/config/fileread.cpp:5615`) to roll random
 values within those ranges, producing a fully populated `sITEMINFO` struct.
 
 The files are EUC-KR encoded.  Each non-blank, non-comment line starts with a `*` or `**` keyword
@@ -25,12 +25,12 @@ and are ignored.  There is no schema version or magic number header; the parser 
 |------|------|
 | `bin/Server/GameServer/OpenItem/*.txt` | One file per item; 981 files at time of audit. Text, EUC-KR. |
 | `bin/Server/GameServer/OpenItem/name/*.zhoon` | Per-item localisation override files (English `*E_NAME`, Japanese `*J_NAME`). The `.zhoon` extension has no technical significance. |
-| `src/shared/fileread.cpp` | `DecodeItemInfo()` (line 3328) — authoritative parser. `CreateDefItem()` (line 5615) — stat roller. `SetLowerItem()` (line 5968) — sets stats to minimum (used to build the NPC shop compressed baseline). |
-| `src/shared/fileread.h` | `sDEF_ITEMINFO` struct (line 65). `DecodeItemInfo`, `CreateDefItem`, `SetLowerItem` declarations. Job-code bit-mask defines (`JOB_CODE_*`). `JobDataBase[]` extern (line 234). |
+| `src/app/config/fileread.cpp` | `DecodeItemInfo()` (line 3328) — authoritative parser. `CreateDefItem()` (line 5615) — stat roller. `SetLowerItem()` (line 5968) — sets stats to minimum (used to build the NPC shop compressed baseline). |
+| `src/app/config/fileread.h` | `sDEF_ITEMINFO` struct (line 65). `DecodeItemInfo`, `CreateDefItem`, `SetLowerItem` declarations. Job-code bit-mask defines (`JOB_CODE_*`). `JobDataBase[]` extern (line 234). |
 | `src/game/items/ItemTypes.h`, `ItemConstants.h`, `sinItem.h` | Item records and symbolic constants, exposed together through the `sinItem.h` facade. |
 | `src/game/items/ItemTable.cpp/.h`, `catalog/*.cpp/.h` | Shared catalogue `sItem[MAX_ITEM]` — maps string codes ("WA108") to `DWORD CODE` values used by `*코드` lookup; entries are grouped by family, not assigned persistent array indices. |
 | `src/Server/OnSever.cpp` | `InitItems()` — startup loader. `srSetItemFromCode()`, `srSetItemFromName()`, `srGetMonsterItem()`, `srGetRandomItem()`. `DEF_ITEM_MAX=2000` bounds parsed definition variants independently of the shared catalogue capacity. |
-| `src/shared/playsub.cpp` | `ReformItem()` (line 4126) — stamps `ItemHeader` checksum on newly created items (server-only). |
+| `src/game/world/playsub.cpp` | `ReformItem()` (line 4126) — stamps `ItemHeader` checksum on newly created items (server-only). |
 | `src/shared/smLib3d/smType.h` | Color channel index constants: `SMC_B=0`, `SMC_G=1`, `SMC_R=2` (lines 60-62). Critical for understanding `EffectColor[]` field order. |
 
 ---
@@ -74,8 +74,8 @@ identity comes from the `*코드` keyword inside the file.
 
 ### Parsing machinery
 
-`DecodeItemInfo()` (`src/shared/fileread.cpp:3328`) opens the file in binary mode, reads it line by line
-with `fgets`, and calls `GetWord()` (`src/shared/fileread.cpp:81`) to extract the first token as the
+`DecodeItemInfo()` (`src/app/config/fileread.cpp:3328`) opens the file in binary mode, reads it line by line
+with `fgets`, and calls `GetWord()` (`src/app/config/fileread.cpp:81`) to extract the first token as the
 keyword.  It then matches the keyword using `lstrcmp` (case-sensitive unless noted otherwise) and
 reads subsequent tokens as argument values.  Lines that do not match any keyword are silently
 skipped.  A non-matched `*` line is never treated as an error.
@@ -91,17 +91,17 @@ Exception: `*이름` has no `!NextFlag` guard (line 3354) and always runs, then 
 
 | Korean Key | Transliteration | English meaning | Arguments | C++ target | Parser line |
 |---|---|---|---|---|---|
-| `*이름` | `*ireum` | Item name (primary / Korean locale) | `"<string>"` | `lpItem->ItemName[32]` | `src/shared/fileread.cpp:3354` |
+| `*이름` | `*ireum` | Item name (primary / Korean locale) | `"<string>"` | `lpItem->ItemName[32]` | `src/app/config/fileread.cpp:3354` |
 | `*Name` | — | English display name of the international item files | `"<string>"` | `lpItem->ItemName` in the English build, ranked below `*E_NAME` | `DecodeItemInfo` (guarded `#ifdef _LANGUAGE_ENGLISH`) |
-| `*코드` | `*kodeu` | Item type code — maps to an entry in `sItem[]` | `"<code>"` e.g., `"WA108"` | `lpItem->CODE` (resolved by scanning `sItem[cnt].LastCategory`) | `src/shared/fileread.cpp:3428` |
-| `*C_NAME` | — | Chinese locale name override | `"<string>"` | `lpItem->ItemName` | `src/shared/fileread.cpp:3362` (guarded `#ifdef _LANGUAGE_CHINESE`) |
-| `*J_NAME` | — | Japanese locale name override | `"<string>"` | `lpItem->ItemName` | `src/shared/fileread.cpp:3370` (guarded `#ifdef _LANGUAGE_JAPANESE`) |
-| `*T_NAME` | — | Taiwan locale name override | `"<string>"` | `lpItem->ItemName` | `src/shared/fileread.cpp:3378` (guarded `#ifdef _LANGUAGE_TAIWAN`) |
-| `*E_NAME` | — | English locale name override | `"<string>"` | `lpItem->ItemName` | `src/shared/fileread.cpp:3386` (guarded `#ifdef _LANGUAGE_ENGLISH`) |
-| `*TH_NAME` | — | Thai locale name override | `"<string>"` | `lpItem->ItemName` | `src/shared/fileread.cpp:3394` (guarded `#ifdef _LANGUAGE_THAI`) |
-| `*V_NAME` | — | Vietnamese locale name override | `"<string>"` | `lpItem->ItemName` | `src/shared/fileread.cpp:3402` (guarded `#ifdef _LANGUAGE_VEITNAM`) |
-| `*B_NAME` | — | Brazilian-Portuguese locale name override | `"<string>"` | `lpItem->ItemName` | `src/shared/fileread.cpp:3410` (guarded `#ifdef _LANGUAGE_BRAZIL`) |
-| `*A_NAME` | — | Argentine-Spanish locale name override | `"<string>"` | `lpItem->ItemName` | `src/shared/fileread.cpp:3419` (guarded `#ifdef _LANGUAGE_ARGENTINA`) |
+| `*코드` | `*kodeu` | Item type code — maps to an entry in `sItem[]` | `"<code>"` e.g., `"WA108"` | `lpItem->CODE` (resolved by scanning `sItem[cnt].LastCategory`) | `src/app/config/fileread.cpp:3428` |
+| `*C_NAME` | — | Chinese locale name override | `"<string>"` | `lpItem->ItemName` | `src/app/config/fileread.cpp:3362` (guarded `#ifdef _LANGUAGE_CHINESE`) |
+| `*J_NAME` | — | Japanese locale name override | `"<string>"` | `lpItem->ItemName` | `src/app/config/fileread.cpp:3370` (guarded `#ifdef _LANGUAGE_JAPANESE`) |
+| `*T_NAME` | — | Taiwan locale name override | `"<string>"` | `lpItem->ItemName` | `src/app/config/fileread.cpp:3378` (guarded `#ifdef _LANGUAGE_TAIWAN`) |
+| `*E_NAME` | — | English locale name override | `"<string>"` | `lpItem->ItemName` | `src/app/config/fileread.cpp:3386` (guarded `#ifdef _LANGUAGE_ENGLISH`) |
+| `*TH_NAME` | — | Thai locale name override | `"<string>"` | `lpItem->ItemName` | `src/app/config/fileread.cpp:3394` (guarded `#ifdef _LANGUAGE_THAI`) |
+| `*V_NAME` | — | Vietnamese locale name override | `"<string>"` | `lpItem->ItemName` | `src/app/config/fileread.cpp:3402` (guarded `#ifdef _LANGUAGE_VEITNAM`) |
+| `*B_NAME` | — | Brazilian-Portuguese locale name override | `"<string>"` | `lpItem->ItemName` | `src/app/config/fileread.cpp:3410` (guarded `#ifdef _LANGUAGE_BRAZIL`) |
+| `*A_NAME` | — | Argentine-Spanish locale name override | `"<string>"` | `lpItem->ItemName` | `src/app/config/fileread.cpp:3419` (guarded `#ifdef _LANGUAGE_ARGENTINA`) |
 
 **Important:** `*이름` always runs first (no `NextFlag` guard) and overwrites `ItemName`. Any
 locale-specific `*X_NAME` also overwrites `ItemName`; for other locales the last matching keyword
@@ -124,63 +124,63 @@ files after the main body is parsed.
 
 | Korean Key | Transliteration | Arguments | C++ target | Notes | Parser line |
 |---|---|---|---|---|---|
-| `*유니크` | `*yuniikeu` | optional integer (default: 1 = TRUE) | `lpItem->UniqueItem` | Non-zero marks item as unique. Unique items are excluded from NPC-sell and random drop pools (`DefaultItems[cnt].Item.UniqueItem` check in `srSetItemFromCode`). | `src/shared/fileread.cpp:3441` |
-| `*유니크색상` | `*yuniikeu saeksang` | `B G R Alpha Blink [Scale]` (5 or 6 values) | `lpItem->EffectColor[0..3]`, `lpItem->EffectBlink[0]`, `lpItem->ScaleBlink[0]` | See gotcha below for critical BGR vs RGB note. Scale is multiplied by `fONE` before storing. `EffectBlink[1]` is auto-computed at end of `DecodeItemInfo()`: `EffectColor[0]+[1]+[2]+[3]+DispEffect`. | `src/shared/fileread.cpp:3451` |
-| `*이펙트설정` | `*ipekeuteu seoljeong` | integer | `lpItem->DispEffect` | Display-effect ID (DWORD). Controls which engine visual effect plays when the item is equipped. | `src/shared/fileread.cpp:3469` |
+| `*유니크` | `*yuniikeu` | optional integer (default: 1 = TRUE) | `lpItem->UniqueItem` | Non-zero marks item as unique. Unique items are excluded from NPC-sell and random drop pools (`DefaultItems[cnt].Item.UniqueItem` check in `srSetItemFromCode`). | `src/app/config/fileread.cpp:3441` |
+| `*유니크색상` | `*yuniikeu saeksang` | `B G R Alpha Blink [Scale]` (5 or 6 values) | `lpItem->EffectColor[0..3]`, `lpItem->EffectBlink[0]`, `lpItem->ScaleBlink[0]` | See gotcha below for critical BGR vs RGB note. Scale is multiplied by `fONE` before storing. `EffectBlink[1]` is auto-computed at end of `DecodeItemInfo()`: `EffectColor[0]+[1]+[2]+[3]+DispEffect`. | `src/app/config/fileread.cpp:3451` |
+| `*이펙트설정` | `*ipekeuteu seoljeong` | integer | `lpItem->DispEffect` | Display-effect ID (DWORD). Controls which engine visual effect plays when the item is equipped. | `src/app/config/fileread.cpp:3469` |
 
 ### Section: Base Properties (단순속성)
 
 | Korean Key | Transliteration | Arguments | C++ target | Notes | Parser line |
 |---|---|---|---|---|---|
-| `*내구력` | `*naeguryeok` | `min max` | `lpDefItem->sDurability[0]`, `[1]` | Min/max durability.  If only one value, that is the fixed value. `CreateDefItem()` rolls `Durability[1]` as a random in `[min,max]` then sets `Durability[0]` randomly in `[max/2, max]`. | `src/shared/fileread.cpp:3479` |
-| `*무게` | `*muge` | integer | `lpItem->Weight` | Item weight (affects carry limit). Fixed value, no range. | `src/shared/fileread.cpp:3488` |
-| `*가격` | `*gagyeok` | integer | `lpItem->Price` | Base sell/buy price in gold. Fixed value. When a job-specialisation triggers during `CreateDefItem()`, price is increased by 20%: `lpItem->Price += (lpItem->Price*2)/10` (`src/shared/fileread.cpp:5819`). | `src/shared/fileread.cpp:3495` |
+| `*내구력` | `*naeguryeok` | `min max` | `lpDefItem->sDurability[0]`, `[1]` | Min/max durability.  If only one value, that is the fixed value. `CreateDefItem()` rolls `Durability[1]` as a random in `[min,max]` then sets `Durability[0]` randomly in `[max/2, max]`. | `src/app/config/fileread.cpp:3479` |
+| `*무게` | `*muge` | integer | `lpItem->Weight` | Item weight (affects carry limit). Fixed value, no range. | `src/app/config/fileread.cpp:3488` |
+| `*가격` | `*gagyeok` | integer | `lpItem->Price` | Base sell/buy price in gold. Fixed value. When a job-specialisation triggers during `CreateDefItem()`, price is increased by 20%: `lpItem->Price += (lpItem->Price*2)/10` (`src/app/config/fileread.cpp:5819`). | `src/app/config/fileread.cpp:3495` |
 
 ### Section: Elemental Resistances (속성)
 
 Each resistance key takes two arguments: `min max`.  If `max==0` the value is used as-is without
-randomisation.  Randomised by `GetRandomPos_Normal()` in `CreateDefItem()` (`src/shared/fileread.cpp:5642`).
+randomisation.  Randomised by `GetRandomPos_Normal()` in `CreateDefItem()` (`src/app/config/fileread.cpp:5642`).
 
 | Korean Key | Transliteration | `sITEMINFO_*` constant | `lpDefItem->sResistance[n]` index | Parser line |
 |---|---|---|---|---|
-| `*생체` | `*saengche` | `sITEMINFO_BIONIC` (0) | `[0]` | `src/shared/fileread.cpp:3502` |
-| `*대자연` | `*daejayeon` | `sITEMINFO_EARTH` (1) | `[1]` | `src/shared/fileread.cpp:3509` |
-| `*불` | `*bul` | `sITEMINFO_FIRE` (2) | `[2]` | `src/shared/fileread.cpp:3516` |
-| `*냉기` | `*naenggi` | `sITEMINFO_ICE` (3) | `[3]` | `src/shared/fileread.cpp:3523` |
-| `*번개` | `*beongae` | `sITEMINFO_LIGHTING` (4) | `[4]` | `src/shared/fileread.cpp:3530` |
-| `*독` | `*dok` | `sITEMINFO_POISON` (5) | `[5]` | `src/shared/fileread.cpp:3537` |
-| `*물` | `*mul` | `sITEMINFO_WATER` (6) | `[6]` | `src/shared/fileread.cpp:3544` |
-| `*바람` | `*baram` | `sITEMINFO_WIND` (7) | `[7]` | `src/shared/fileread.cpp:3551` |
+| `*생체` | `*saengche` | `sITEMINFO_BIONIC` (0) | `[0]` | `src/app/config/fileread.cpp:3502` |
+| `*대자연` | `*daejayeon` | `sITEMINFO_EARTH` (1) | `[1]` | `src/app/config/fileread.cpp:3509` |
+| `*불` | `*bul` | `sITEMINFO_FIRE` (2) | `[2]` | `src/app/config/fileread.cpp:3516` |
+| `*냉기` | `*naenggi` | `sITEMINFO_ICE` (3) | `[3]` | `src/app/config/fileread.cpp:3523` |
+| `*번개` | `*beongae` | `sITEMINFO_LIGHTING` (4) | `[4]` | `src/app/config/fileread.cpp:3530` |
+| `*독` | `*dok` | `sITEMINFO_POISON` (5) | `[5]` | `src/app/config/fileread.cpp:3537` |
+| `*물` | `*mul` | `sITEMINFO_WATER` (6) | `[6]` | `src/app/config/fileread.cpp:3544` |
+| `*바람` | `*baram` | `sITEMINFO_WIND` (7) | `[7]` | `src/app/config/fileread.cpp:3551` |
 
 ### Section: Attack Properties (공격속성)
 
 | Korean Key | Transliteration | Arguments | C++ target | Notes | Parser line |
 |---|---|---|---|---|---|
-| `*공격력` | `*gonggyeongnyeok` | `minDmg1 maxDmg1 minDmg2 maxDmg2` | `lpDefItem->sDamage[0..3]` | Four values: `sDamage[0/1]` are the min-damage range, `sDamage[2/3]` are the max-damage range. `CreateDefItem()` rolls `Damage[0]` from `sDamage[0..1]` and `Damage[1]` from `sDamage[2..3]`. Empty means no damage stat. | `src/shared/fileread.cpp:3564` |
-| `*사정거리` | `*sajeonggeobi` | integer | `lpItem->Shooting_Range` | Attack range (for bows/throwing). Fixed value. | `src/shared/fileread.cpp:3577` |
-| `*공격속도` | `*gonggyeoksokdo` | integer | `lpItem->Attack_Speed` | Attack speed. Fixed value (not randomised). | `src/shared/fileread.cpp:3583` |
-| `*명중력` | `*myeongjungnyeok` | `min max` | `lpDefItem->sAttack_Rating[0]`, `[1]` | Attack (hit) rating range. Randomised in `CreateDefItem()` (`src/shared/fileread.cpp:5658`). Single-value form (`**명중력 1`) works correctly: `[1]` gets `atoi("")=0`, triggering the fixed-value branch. | `src/shared/fileread.cpp:3590` |
-| `*크리티컬` | `*keullitikkeol` | integer | `lpItem->Critical_Hit` | Critical hit chance percent. Fixed value. | `src/shared/fileread.cpp:3599` |
+| `*공격력` | `*gonggyeongnyeok` | `minDmg1 maxDmg1 minDmg2 maxDmg2` | `lpDefItem->sDamage[0..3]` | Four values: `sDamage[0/1]` are the min-damage range, `sDamage[2/3]` are the max-damage range. `CreateDefItem()` rolls `Damage[0]` from `sDamage[0..1]` and `Damage[1]` from `sDamage[2..3]`. Empty means no damage stat. | `src/app/config/fileread.cpp:3564` |
+| `*사정거리` | `*sajeonggeobi` | integer | `lpItem->Shooting_Range` | Attack range (for bows/throwing). Fixed value. | `src/app/config/fileread.cpp:3577` |
+| `*공격속도` | `*gonggyeoksokdo` | integer | `lpItem->Attack_Speed` | Attack speed. Fixed value (not randomised). | `src/app/config/fileread.cpp:3583` |
+| `*명중력` | `*myeongjungnyeok` | `min max` | `lpDefItem->sAttack_Rating[0]`, `[1]` | Attack (hit) rating range. Randomised in `CreateDefItem()` (`src/app/config/fileread.cpp:5658`). Single-value form (`**명중력 1`) works correctly: `[1]` gets `atoi("")=0`, triggering the fixed-value branch. | `src/app/config/fileread.cpp:3590` |
+| `*크리티컬` | `*keullitikkeol` | integer | `lpItem->Critical_Hit` | Critical hit chance percent. Fixed value. | `src/app/config/fileread.cpp:3599` |
 
 ### Section: Defense Properties (방어)
 
 | Korean Key | Transliteration | Arguments | C++ target | Notes | Parser line |
 |---|---|---|---|---|---|
-| `*흡수력` | `*heupsuryeok` | `min max` | `lpDefItem->fAbsorb[0]`, `[1]` | Damage absorption rate (float). If `max==0`, value is fixed. | `src/shared/fileread.cpp:3609` |
-| `*방어력` | `*bang-eoryeok` | `min max` | `lpDefItem->sDefence[0]`, `[1]` | Defense value (integer). Randomised. | `src/shared/fileread.cpp:3618` |
-| `*블럭율` | `*beullleok-yul` | `min max` | `lpDefItem->fBlock_Rating[0]`, `[1]` | Block rating (float). Randomised. | `src/shared/fileread.cpp:3627` |
+| `*흡수력` | `*heupsuryeok` | `min max` | `lpDefItem->fAbsorb[0]`, `[1]` | Damage absorption rate (float). If `max==0`, value is fixed. | `src/app/config/fileread.cpp:3609` |
+| `*방어력` | `*bang-eoryeok` | `min max` | `lpDefItem->sDefence[0]`, `[1]` | Defense value (integer). Randomised. | `src/app/config/fileread.cpp:3618` |
+| `*블럭율` | `*beullleok-yul` | `min max` | `lpDefItem->fBlock_Rating[0]`, `[1]` | Block rating (float). Randomised. | `src/app/config/fileread.cpp:3627` |
 
 ### Section: Movement (이동속성)
 
 | Korean Key | Transliteration | Arguments | C++ target | Notes | Parser line |
 |---|---|---|---|---|---|
-| `*이동속도` | `*idong sokdo` | `min max` | `lpDefItem->fSpeed[0]`, `[1]` | Movement speed modifier (float). Randomised. Empty means no modifier. | `src/shared/fileread.cpp:3637` |
+| `*이동속도` | `*idong sokdo` | `min max` | `lpDefItem->fSpeed[0]`, `[1]` | Movement speed modifier (float). Randomised. Empty means no modifier. | `src/app/config/fileread.cpp:3637` |
 
 ### Section: Potion / Container (약병)
 
 | Korean Key | Transliteration | Arguments | C++ target | Notes | Parser line |
 |---|---|---|---|---|---|
-| `*보유공간` | `*boyugonggan` | integer | `lpItem->Potion_Space` | Container / stack capacity for potions. Fixed. Distinct from `sITEMINFO.PotionCount` (a separate field used by client rendering for puzzle/lotto box items and not set by this parser). | `src/shared/fileread.cpp:3647` |
+| `*보유공간` | `*boyugonggan` | integer | `lpItem->Potion_Space` | Container / stack capacity for potions. Fixed. Distinct from `sITEMINFO.PotionCount` (a separate field used by client rendering for puzzle/lotto box items and not set by this parser). | `src/app/config/fileread.cpp:3647` |
 
 ### Section: Special Abilities (특수능력)
 
@@ -188,13 +188,13 @@ These fields relate to regeneration bonuses and maximum-stat bonuses granted by 
 
 | Korean Key | Alternate Key | Transliteration | Arguments | C++ target | Parser line |
 |---|---|---|---|---|---|
-| `*마법숙련도` | — | `*mabeop sukryeondo` | float | `lpItem->fMagic_Mastery` | Magic mastery bonus. Fixed single value. | `src/shared/fileread.cpp:3655` |
-| `*마나재생` | `*기력재생` | `*mana jaesaeng` / `*giryeok jaesaeng` | `min max` | `lpDefItem->fMana_Regen[0]`, `[1]` | Mana regeneration rate. Randomised. | `src/shared/fileread.cpp:3661` |
-| `*라이프재생` | `*생명력재생` | `*laipeu jaesaeng` | `min max` | `lpDefItem->fLife_Regen[0]`, `[1]` | HP regeneration rate. Randomised. | `src/shared/fileread.cpp:3669` |
-| `*스테미나재생` | `*근력재생` | `*seutemina jaesaeng` | `min max` | `lpDefItem->fStamina_Regen[0]`, `[1]` | Stamina regeneration rate. Randomised. | `src/shared/fileread.cpp:3677` |
-| `*마나추가` | `*기력추가` | `*mana chuga` | `min max` | `lpDefItem->Increase_Mana[0]`, `[1]` | Maximum Mana increase. Integer, randomised. | `src/shared/fileread.cpp:3686` |
-| `*라이프추가` | `*생명력추가` | `*laipeu chuga` | `min max` | `lpDefItem->Increase_Life[0]`, `[1]` | Maximum HP increase. Integer, randomised. | `src/shared/fileread.cpp:3694` |
-| `*스테미나추가` | `*근력추가` | `*seutemina chuga` | `min max` | `lpDefItem->Increase_Stamina[0]`, `[1]` | Maximum Stamina increase. Integer, randomised. | `src/shared/fileread.cpp:3702` |
+| `*마법숙련도` | — | `*mabeop sukryeondo` | float | `lpItem->fMagic_Mastery` | Magic mastery bonus. Fixed single value. | `src/app/config/fileread.cpp:3655` |
+| `*마나재생` | `*기력재생` | `*mana jaesaeng` / `*giryeok jaesaeng` | `min max` | `lpDefItem->fMana_Regen[0]`, `[1]` | Mana regeneration rate. Randomised. | `src/app/config/fileread.cpp:3661` |
+| `*라이프재생` | `*생명력재생` | `*laipeu jaesaeng` | `min max` | `lpDefItem->fLife_Regen[0]`, `[1]` | HP regeneration rate. Randomised. | `src/app/config/fileread.cpp:3669` |
+| `*스테미나재생` | `*근력재생` | `*seutemina jaesaeng` | `min max` | `lpDefItem->fStamina_Regen[0]`, `[1]` | Stamina regeneration rate. Randomised. | `src/app/config/fileread.cpp:3677` |
+| `*마나추가` | `*기력추가` | `*mana chuga` | `min max` | `lpDefItem->Increase_Mana[0]`, `[1]` | Maximum Mana increase. Integer, randomised. | `src/app/config/fileread.cpp:3686` |
+| `*라이프추가` | `*생명력추가` | `*laipeu chuga` | `min max` | `lpDefItem->Increase_Life[0]`, `[1]` | Maximum HP increase. Integer, randomised. | `src/app/config/fileread.cpp:3694` |
+| `*스테미나추가` | `*근력추가` | `*seutemina chuga` | `min max` | `lpDefItem->Increase_Stamina[0]`, `[1]` | Maximum Stamina increase. Integer, randomised. | `src/app/config/fileread.cpp:3702` |
 
 ### Section: Requirement Stats (요구특성)
 
@@ -203,12 +203,12 @@ absent the requirement does not apply.
 
 | Korean Key | Transliteration | C++ target | Parser line |
 |---|---|---|---|
-| `*레벨` | `*rebel` | `lpItem->Level` | `src/shared/fileread.cpp:3714` |
-| `*힘` | `*him` | `lpItem->Strength` | `src/shared/fileread.cpp:3721` |
-| `*정신력` | `*jeongshinnyeok` | `lpItem->Spirit` | `src/shared/fileread.cpp:3728` |
-| `*재능` | `*jaeneung` | `lpItem->Talent` | `src/shared/fileread.cpp:3734` |
-| `*민첩성` | `*mincheopseong` | `lpItem->Dexterity` | `src/shared/fileread.cpp:3740` |
-| `*건강` | `*geongang` | `lpItem->Health` | `src/shared/fileread.cpp:3746` |
+| `*레벨` | `*rebel` | `lpItem->Level` | `src/app/config/fileread.cpp:3714` |
+| `*힘` | `*him` | `lpItem->Strength` | `src/app/config/fileread.cpp:3721` |
+| `*정신력` | `*jeongshinnyeok` | `lpItem->Spirit` | `src/app/config/fileread.cpp:3728` |
+| `*재능` | `*jaeneung` | `lpItem->Talent` | `src/app/config/fileread.cpp:3734` |
+| `*민첩성` | `*mincheopseong` | `lpItem->Dexterity` | `src/app/config/fileread.cpp:3740` |
+| `*건강` | `*geongang` | `lpItem->Health` | `src/app/config/fileread.cpp:3746` |
 
 ### Section: Potion Recovery (회복약)
 
@@ -217,16 +217,16 @@ in fixed fields of `sITEMINFO` (not in `sDEF_ITEMINFO` ranges — no randomisati
 
 | Korean Key | Alternate | Transliteration | Arguments | C++ target | Parser line |
 |---|---|---|---|---|---|
-| `*스테미너상승` | `*근력상승` | `*seutemineosang-seung` | `min max` | `lpItem->Stamina[0]`, `[1]` | Stamina restoration range. | `src/shared/fileread.cpp:3756` |
-| `*마나상승` | `*기력상승` | `*mana sang-seung` | `min max` | `lpItem->Mana[0]`, `[1]` | Mana restoration range. | `src/shared/fileread.cpp:3765` |
-| `*라이프상승` | `*생명력상승` | `*laipeu sang-seung` | `min max` | `lpItem->Life[0]`, `[1]` | HP restoration range. | `src/shared/fileread.cpp:3774` |
+| `*스테미너상승` | `*근력상승` | `*seutemineosang-seung` | `min max` | `lpItem->Stamina[0]`, `[1]` | Stamina restoration range. | `src/app/config/fileread.cpp:3756` |
+| `*마나상승` | `*기력상승` | `*mana sang-seung` | `min max` | `lpItem->Mana[0]`, `[1]` | Mana restoration range. | `src/app/config/fileread.cpp:3765` |
+| `*라이프상승` | `*생명력상승` | `*laipeu sang-seung` | `min max` | `lpItem->Life[0]`, `[1]` | HP restoration range. | `src/app/config/fileread.cpp:3774` |
 
 ### Section: Job Specialisation (캐릭터 특화) — `**` prefix
 
 Lines starting with `**` define job-specialisation bonuses that are _conditionally applied_ based
 on a probability roll inside `CreateDefItem()`. If a specialisation fires, `JobCodeMask` is set in
 `sITEMINFO` to identify the target job class, and `sITEM_SPECIAL JobItem` fields are populated.
-The 40% roll at `src/shared/fileread.cpp:5761` (`rand()%10 <= 3`) decides whether any specialisation
+The 40% roll at `src/app/config/fileread.cpp:5761` (`rand()%10 <= 3`) decides whether any specialisation
 applies at all.
 
 #### `**특화` — Primary job lock
@@ -239,10 +239,10 @@ Sets `lpItem->JobCodeMask` to the bit-mask for a single job class. The item beco
 usable / stat-modified for that class.  Only one job name is accepted per line (parser loops but
 overwrites each time using `=` not `|=`, keeping only the last match).
 
-Parser line: `src/shared/fileread.cpp:3787`. Lookup is against `JobDataBase[]` array (declared in
-`src/shared/fileread.h:234`). The `lstrcmpi` call is case-insensitive.
+Parser line: `src/app/config/fileread.cpp:3787`. Lookup is against `JobDataBase[]` array (declared in
+`src/app/config/fileread.h:234`). The `lstrcmpi` call is case-insensitive.
 
-Job name strings and their `JOB_CODE_*` bit-mask values (from `src/shared/fileread.h`):
+Job name strings and their `JOB_CODE_*` bit-mask values (from `src/app/config/fileread.h`):
 
 | Name in file | `JOB_CODE_*` constant | Hex mask | Tier |
 |---|---|---|---|
@@ -268,7 +268,7 @@ Adds one or more job names to `lpDefItem->dwJobBitCode_Random[]` (max 12 entries
 When `CreateDefItem()` fires the 30% random-job branch (`rand()%10 < 3`), it picks one entry at
 random from this pool for the live item.
 
-Parser line: `src/shared/fileread.cpp:3807`.
+Parser line: `src/app/config/fileread.cpp:3807`.
 
 #### Job-specialisation stat bonuses (`**` lines)
 
@@ -308,27 +308,27 @@ exact value. Neither sampler is changed by registering additional items.
 
 | Key | Alternate | C++ target | Description | Parser line |
 |---|---|---|---|---|
-| `**흡수력` | — | `lpDefItem->fSpecial_Absorb[0/1]` → `JobItem.Add_fAbsorb` | Bonus absorb rate | `src/shared/fileread.cpp:3833` |
-| `**방어력` | — | `lpDefItem->sSpecial_Defence[0/1]` → `JobItem.Add_Defence` | Bonus defense | `src/shared/fileread.cpp:3842` |
-| `**이동속도` | — | `lpDefItem->fSpecial_fSpeed[0/1]` → `JobItem.Add_fSpeed` | Bonus movement speed | `src/shared/fileread.cpp:3861` |
-| `**블럭율` | — | `lpItem->JobItem.Add_fBlock_Rating` | Bonus block rating (single value, stored directly) | `src/shared/fileread.cpp:3870` |
-| `**공격속도` | — | `lpItem->JobItem.Add_Attack_Speed` | Bonus attack speed (single value) | `src/shared/fileread.cpp:3876` |
-| `**크리티컬` | — | `lpItem->JobItem.Add_Critical_Hit` | Bonus critical hit (single value) | `src/shared/fileread.cpp:3882` |
-| `**사정거리` | — | `lpItem->JobItem.Add_Shooting_Range` | Bonus shooting range (single value) | `src/shared/fileread.cpp:3888` |
-| `**마법숙련도` | — | `lpDefItem->fSpecial_Magic_Mastery[0/1]` → `JobItem.Add_fMagic_Mastery` | Bonus magic mastery | `src/shared/fileread.cpp:3894` |
-| `**기력재생` / `**마나재생` | — | `lpDefItem->fSpecial_Mana_Regen[0/1]` → `JobItem.Per_Mana_Regen` | Bonus mana regen | `src/shared/fileread.cpp:3949` |
-| `**라이프재생` / `**생명력재생` | — | `lpItem->JobItem.Per_Life_Regen` (single value) | Bonus HP regen | `src/shared/fileread.cpp:3959` |
-| `**스테미나재생` / `**근력재생` | — | `lpItem->JobItem.Per_Stamina_Regen` (single value) | Bonus stamina regen | `src/shared/fileread.cpp:3965` |
-| `**기력추가` / `**마나추가` | — | `lpItem->JobItem.Lev_Mana` (single value) | Per-level mana bonus | `src/shared/fileread.cpp:3911` |
-| `**생명력추가` / `**라이프추가` | — | `lpItem->JobItem.Lev_Life` (single value) | Per-level HP bonus | `src/shared/fileread.cpp:3917` |
-| `**명중력` | — | `lpDefItem->Lev_Attack_Rating[0/1]` → `JobItem.Lev_Attack_Rating` | Per-level attack rating bonus. Single value → fixed. `CreateDefItem()` rolls range only if `[1]!=0`. | `src/shared/fileread.cpp:3923` |
-| `**공격력` | — | `lpItem->JobItem.Lev_Damage[0/1]` (two values: min/max per-level bonus) | Per-level damage bonus | `src/shared/fileread.cpp:3932` |
+| `**흡수력` | — | `lpDefItem->fSpecial_Absorb[0/1]` → `JobItem.Add_fAbsorb` | Bonus absorb rate | `src/app/config/fileread.cpp:3833` |
+| `**방어력` | — | `lpDefItem->sSpecial_Defence[0/1]` → `JobItem.Add_Defence` | Bonus defense | `src/app/config/fileread.cpp:3842` |
+| `**이동속도` | — | `lpDefItem->fSpecial_fSpeed[0/1]` → `JobItem.Add_fSpeed` | Bonus movement speed | `src/app/config/fileread.cpp:3861` |
+| `**블럭율` | — | `lpItem->JobItem.Add_fBlock_Rating` | Bonus block rating (single value, stored directly) | `src/app/config/fileread.cpp:3870` |
+| `**공격속도` | — | `lpItem->JobItem.Add_Attack_Speed` | Bonus attack speed (single value) | `src/app/config/fileread.cpp:3876` |
+| `**크리티컬` | — | `lpItem->JobItem.Add_Critical_Hit` | Bonus critical hit (single value) | `src/app/config/fileread.cpp:3882` |
+| `**사정거리` | — | `lpItem->JobItem.Add_Shooting_Range` | Bonus shooting range (single value) | `src/app/config/fileread.cpp:3888` |
+| `**마법숙련도` | — | `lpDefItem->fSpecial_Magic_Mastery[0/1]` → `JobItem.Add_fMagic_Mastery` | Bonus magic mastery | `src/app/config/fileread.cpp:3894` |
+| `**기력재생` / `**마나재생` | — | `lpDefItem->fSpecial_Mana_Regen[0/1]` → `JobItem.Per_Mana_Regen` | Bonus mana regen | `src/app/config/fileread.cpp:3949` |
+| `**라이프재생` / `**생명력재생` | — | `lpItem->JobItem.Per_Life_Regen` (single value) | Bonus HP regen | `src/app/config/fileread.cpp:3959` |
+| `**스테미나재생` / `**근력재생` | — | `lpItem->JobItem.Per_Stamina_Regen` (single value) | Bonus stamina regen | `src/app/config/fileread.cpp:3965` |
+| `**기력추가` / `**마나추가` | — | `lpItem->JobItem.Lev_Mana` (single value) | Per-level mana bonus | `src/app/config/fileread.cpp:3911` |
+| `**생명력추가` / `**라이프추가` | — | `lpItem->JobItem.Lev_Life` (single value) | Per-level HP bonus | `src/app/config/fileread.cpp:3917` |
+| `**명중력` | — | `lpDefItem->Lev_Attack_Rating[0/1]` → `JobItem.Lev_Attack_Rating` | Per-level attack rating bonus. Single value → fixed. `CreateDefItem()` rolls range only if `[1]!=0`. | `src/app/config/fileread.cpp:3923` |
+| `**공격력` | — | `lpItem->JobItem.Lev_Damage[0/1]` (two values: min/max per-level bonus) | Per-level damage bonus | `src/app/config/fileread.cpp:3932` |
 
 ### Section: Generation Limit (발생제한)
 
 | Korean Key | Transliteration | Arguments | C++ target | Notes | Parser line |
 |---|---|---|---|---|---|
-| `*발생제한` | `*balsaeng jehhan` | integer | `lpDefItem->sGenDay[0]` | Daily generation limit. `sGenDay[1]` is a runtime counter (not in the file; initialised to 0 by `ZeroMemory` in `InitItems()`). On each monster drop, if `sGenDay[0]>0` and `sGenDay[1]>=sGenDay[0]`, the drop is refused. Otherwise `sGenDay[1]++`. The counter is reset to 0 every day at midnight (`src/server/OnSever.cpp:6301`). Also enforced in Sheltom crafting (`src/server/OnSever.cpp:14744`). This is active, non-dead functionality. | `src/shared/fileread.cpp:3971` |
+| `*발생제한` | `*balsaeng jehhan` | integer | `lpDefItem->sGenDay[0]` | Daily generation limit. `sGenDay[1]` is a runtime counter (not in the file; initialised to 0 by `ZeroMemory` in `InitItems()`). On each monster drop, if `sGenDay[0]>0` and `sGenDay[1]>=sGenDay[0]`, the drop is refused. Otherwise `sGenDay[1]++`. The counter is reset to 0 every day at midnight (`src/server/OnSever.cpp:6301`). Also enforced in Sheltom crafting (`src/server/OnSever.cpp:14744`). This is active, non-dead functionality. | `src/app/config/fileread.cpp:3971` |
 
 ### Section: File Chaining (연결파일)
 
@@ -338,7 +338,7 @@ exact value. Neither sampler is changed by registering additional items.
 
 | Korean Key | Transliteration | Arguments | C++ target | Notes | Parser line |
 |---|---|---|---|---|---|
-| `*연결파일` | `*yeongyeol pail` | `"<relative path>"` | (n/a — triggers file switch) | Closes the current file handle and opens the named file relative to the OpenItem directory. The parser then continues reading keywords from that new file. Used universally as the last line of every `.txt` file to chain to a `name/*.zhoon` locale file. | `src/shared/fileread.cpp:3978` |
+| `*연결파일` | `*yeongyeol pail` | `"<relative path>"` | (n/a — triggers file switch) | Closes the current file handle and opens the named file relative to the OpenItem directory. The parser then continues reading keywords from that new file. Used universally as the last line of every `.txt` file to chain to a `name/*.zhoon` locale file. | `src/app/config/fileread.cpp:3978` |
 
 The chaining mechanism (`GetDirectoryFromFile` + `lstrcat`) strips the filename from the current
 path and appends the argument literally, so `*연결파일 "name\BI111.zhoon"` opens
@@ -366,7 +366,7 @@ format.
 
 ## Data Structures
 
-### `sDEF_ITEMINFO` (`src/shared/fileread.h:65`)
+### `sDEF_ITEMINFO` (`src/app/config/fileread.h:65`)
 
 This is the in-memory representation of one parsed `.txt` file. It stores min/max pairs for all
 randomisable stats and a pre-built compressed baseline for NPC-sell packet transmission.
@@ -409,7 +409,7 @@ struct sDEF_ITEMINFO {
 };
 ```
 
-### `sITEMINFO` (key fields, `src/client/sinbaram/sinItem.h:427`)
+### `sITEMINFO` (key fields, `src/game/items/sinItem.h:427`)
 
 The live item struct sent across the network and stored in the database. Key fields:
 
@@ -472,7 +472,7 @@ BGR convention of the 3D engine (`SMC_B=0`, `SMC_G=1`, `SMC_R=2` in `src/shared/
 The parser source comments (`//R //G //B` at lines 3453-3457) are **mislabeled** — the in-file
 comment (`// B G R 투명도 반복시간`) is the correct description.
 
-### `sITEM_SPECIAL` (`src/client/sinbaram/sinItem.h:398`)
+### `sITEM_SPECIAL` (`src/game/items/sinItem.h:398`)
 
 Bonus stats applied when `JobCodeMask != 0`:
 
@@ -530,7 +530,7 @@ persisted to disk.
 
 ### Item Creation: `CreateDefItem()`
 
-`src/shared/fileread.cpp:5615`
+`src/app/config/fileread.cpp:5615`
 
 ```
 CreateDefItem( sITEMINFO *lpItem, sDEF_ITEMINFO *lpDefItem, int SpJobCode, int ItemNormam )
@@ -555,7 +555,7 @@ CreateDefItem( sITEMINFO *lpItem, sDEF_ITEMINFO *lpDefItem, int SpJobCode, int I
         else: keep JobCodeMask from baseline (fixed spec from **특화)
       SpJobCode > 0: forced to specific job
       apply sSpecialRevision[] stat requirement adjustments
-      price += price*20% (src/shared/fileread.cpp:5819)
+      price += price*20% (src/app/config/fileread.cpp:5819)
       roll JobItem.Add_* fields from fSpecial_* ranges
       roll JobItem.Lev_Attack_Rating from Lev_Attack_Rating range
     > 3 (60%): clear JobCodeMask, zero JobItem
@@ -563,16 +563,16 @@ CreateDefItem( sITEMINFO *lpItem, sDEF_ITEMINFO *lpDefItem, int SpJobCode, int I
   ReformItem( lpItem )                      // stamp anti-cheat header (SERVER only)
 ```
 
-`Random_NormalMode` (static int, `src/shared/fileread.cpp:5560`) controls distribution:
+`Random_NormalMode` (static int, `src/app/config/fileread.cpp:5560`) controls distribution:
 - `ItemNormam == 0` (default): uniform distribution in `[min, max]`
 - `ItemNormam == 1`: "normal" distribution — inner 50% of range via `GetRandomPos_Normal()`
 
-`NotItemSpecial` global (`src/shared/fileread.h:240`): when non-zero, forces `cnt=100` (skips
+`NotItemSpecial` global (`src/app/config/fileread.h:240`): when non-zero, forces `cnt=100` (skips
 specialisation), then clears itself. Used for admin commands to generate plain non-spec items.
 
 ### Job Specialisation Requirement Revision: `sSpecialRevision[]`
 
-`src/shared/fileread.cpp:5602`
+`src/app/config/fileread.cpp:5602`
 
 When a job specialisation fires, the item's stat requirements are adjusted by a percentage.
 Negative percentages make the item easier to equip for that job.
@@ -648,7 +648,7 @@ for each DefaultItems[]: if sGenDay[0]: sGenDay[1] = 0;
 
 After `DecodeItemInfo()`, `InitItems()` calls `SetLowerItem()` on a copy to produce a
 minimum-stat version, then compresses it with `EecodeCompress()` (a run-length / XOR codec
-in `src/shared/playsub.cpp`). The compressed bytes are stored in `DefCompressData[]` and sent to the
+in `src/game/world/playsub.cpp`). The compressed bytes are stored in `DefCompressData[]` and sent to the
 client to display NPC shop inventory without transmitting full `sITEMINFO` structs every time.
 
 ### Monster Drops: `srGetMonsterItem()` / `srSetItemFromCode()`
@@ -691,16 +691,16 @@ path; they can only be generated through explicit GM commands or special event c
    - `EffectColor[3]` = Alpha (fourth value)
    - `EffectBlink[0]` = Blink period (fifth value)
    
-   The parser source comments `//R //G //B` at `src/shared/fileread.cpp:3453-3457` are **backwards** and
+   The parser source comments `//R //G //B` at `src/app/config/fileread.cpp:3453-3457` are **backwards** and
    wrong. The in-file data comment `// B G R 투명도 반복시간` is the correct description.
 
 6. **`**특화` overwrites, does not accumulate.** The parser loops over job name tokens but
-   uses `=` not `|=` when setting `JobCodeMask` (`src/shared/fileread.cpp:3796`), so only the last
+   uses `=` not `|=` when setting `JobCodeMask` (`src/app/config/fileread.cpp:3796`), so only the last
    job name on the line takes effect. Multiple classes cannot share a fixed specialisation
    through `**특화`. Use `**특화랜덤` for multi-class pools.
 
 7. **`*연결파일` terminates the current file.** The parser closes the file handle and re-opens
-   the chained file immediately (`src/shared/fileread.cpp:3985`). Keywords in the `.zhoon` file
+   the chained file immediately (`src/app/config/fileread.cpp:3985`). Keywords in the `.zhoon` file
    continue to be parsed exactly as if they were in the main file. Any `*이름` in a `.zhoon`
    file would overwrite the primary name.
 
@@ -719,11 +719,11 @@ path; they can only be generated through explicit GM commands or special event c
    are differentiated by the `UniqueItem` flag: the regular file has no `*유니크`, the named
    variant sets `*유니크`.
 
-10. **Anti-cheat stamp `ReformItem()` is server-only.** `ReformItem()` at `src/shared/playsub.cpp:4126`
+10. **Anti-cheat stamp `ReformItem()` is server-only.** `ReformItem()` at `src/game/world/playsub.cpp:4126`
     is guarded `#ifdef _W_SERVER`. Calling `CreateDefItem()` from the client (if ever done) would
     produce an item with no valid integrity stamp.
 
-11. **`NotItemSpecial` global bypass.** `src/shared/fileread.h:240`. When the extern
+11. **`NotItemSpecial` global bypass.** `src/app/config/fileread.h:240`. When the extern
     `int NotItemSpecial` is non-zero, the specialisation roll is bypassed and `cnt` is forced
     to 100 (>3), so no job spec applies. The variable is cleared after use. This is an admin
     override mechanism for generating plain non-special items.
@@ -831,7 +831,7 @@ The corresponding `name\2_WA108.zhoon`:
   `sDEF_ITEMINFO`.
 
 - **Drop tables (`*.zhoon` monster files)**: Monsters reference items by their `sItem.LastCategory`
-  string (e.g., `"WA108"`) or by `CODE`. The drop system in `src/shared/fileread.cpp` (function
+  string (e.g., `"WA108"`) or by `CODE`. The drop system in `src/app/config/fileread.cpp` (function
   `smCharDecode`, around line 3000) reads monster files; the item code it stores is later
   resolved against `DefaultItems[]` via `srGetMonsterItem()`.
 
@@ -839,15 +839,15 @@ The corresponding `name\2_WA108.zhoon`:
   `srLinkNpcItem()` (`src/server/OnSever.cpp:2155`) to pointers into `DefaultItems[]`. The
   compressed baseline (`DefCompressData`) from `InitItems()` is then transmitted to the client.
 
-- **`src/client/sinbaram/sinCraftItem_Server.h`**: Sheltom crafting recipes reference item `CODE` values
+- **`src/game/items/sinCraftItem_Server.h`**: Sheltom crafting recipes reference item `CODE` values
   that must match entries in `DefaultItems[]`. The `sGenDay` daily-limit check also applies to
   crafted items (`src/server/OnSever.cpp:14744`).
 
-- **`src/client/sinbaram/sinMakeItem.h`**: "Make Item" recipes reference `sinMA1`/`sinMA2` codes which
+- **`src/game/items/sinMakeItem.h`**: "Make Item" recipes reference `sinMA1`/`sinMA2` codes which
   also require corresponding `OpenItem/*.txt` files to be present.
 
 - **`src/shared/smLib3d/smType.h:60-62`**: Defines `SMC_B=0`, `SMC_G=1`, `SMC_R=2` — the color channel
   index convention that determines the real meaning of `EffectColor[0..2]` (BGR order).
 
-- **`src/server/OnSever.cpp:5819`** (actually `src/shared/fileread.cpp:5819`): Job-spec price bonus:
+- **`src/server/OnSever.cpp:5819`** (actually `src/app/config/fileread.cpp:5819`): Job-spec price bonus:
   items with active `JobCodeMask` have their `Price` field increased by 20% at creation time.

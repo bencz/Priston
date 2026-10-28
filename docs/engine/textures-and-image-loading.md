@@ -438,7 +438,7 @@ pixel format conversion is done on the CPU, and the result is blitted into a Dir
 | `src/shared/smLib3d/smDsx.h` | Defines `DIRECTDRAWSURFACE` = `LPDIRECTDRAWSURFACE4`, `DRZTEXTURE2` = `LPDIRECT3DTEXTURE2`. |
 | `src/shared/smLib3d/smd3d.h` | Aggregator header; includes `smTexture.h`, `smJpeg.h`, and the full engine interface. |
 | `smrender/nettype.h` | Contains `_WINMODE_DEBUG` and build mode flags; included by `smType.h` to decide `MAX_TEXTURE`. |
-| `src/shared/character.cpp` | Defines `GetSpeedSum()` (line 360) — the hash function used for fast texture-name lookup. |
+| `src/game/actors/character.cpp` | Defines `GetSpeedSum()` (line 360) — the hash function used for fast texture-name lookup. |
 
 ---
 
@@ -683,7 +683,7 @@ DWORD dwCode = GetSpeedSum(name);   // character.cpp:360
 TexNum = Find(dwCode, name);
 ```
 
-`GetSpeedSum` (`src/shared/character.cpp:360-388`) computes:
+`GetSpeedSum` (`src/game/actors/character.cpp:360-388`) computes:
 
 ```
 Sum2 = sum over i of: toupper(name[i]) * (i+1)

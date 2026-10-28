@@ -21,13 +21,13 @@ Cross-links:
 | `src/game/items/sinItem.h`, `ItemTypes.h`, `ItemConstants.h` | Public facade, `sITEM`, `sITEMINFO`, `sITEM_CREATE`, `sITEM_SPECIAL`, `INVENTORY_POS_*` slot masks, `ITEM_CLASS_*`, item category macros (`sinWA1` … `sinGP2`) |
 | `src/game/items/ItemTable.cpp/.h`, `catalog/*.cpp/.h` | Shared mutable `sItem[MAX_ITEM]` catalogue, assembled once before configuration loading; category modules own immutable source records |
 | `src/game/items/sinItem.cpp`, `ItemController.h`, `tooltip/` | Item controller, privately owned tooltip state and `ShowItemInfo()` implementation; not-sell / not-drop / not-equip lists |
-| `src/client/sinbaram/sinInvenTory.h` | `cINVENTORY` class declaration, `sINVENTORY` slot struct, all constants |
-| `src/client/sinbaram/sinInvenTory.cpp` | 10 901-line implementation: `Init()`, `SetItemToChar()`, `CheckRequireItem()`, `CheckWeight()`, `AutoSetInvenItem()`, `LastSetInvenItem()`, `PickUpInvenItem()`, `ChangeInvenItem()`, `DeleteInvenItemToServer()`, `HackCharStateCheck()`, `CheckInvenItemForm()` / `ReFormInvenItem()`, potion helpers |
-| `src/shared/smPacket.h` | `smCHAR_INFO` struct (stat fields written by `SetItemToChar()`); all `smTRANSCODE_*` item packet codes; `TRANS_ITEMINFO`, `smTRANS_COMMAND_EX` |
-| `src/shared/netplay.cpp` | Client packet dispatcher: `smTRANSCODE_PUTITEM` (~line 2272), `smTRANSCODE_GETITEM` (~line 2379), `smTRANSCODE_CHECKITEM` / `smTRANSCODE_ERRORITEM` (~line 4126), `smTRANSCODE_THROWITEM` send path (~line 7288) |
+| `src/game/items/sinInvenTory.h` | `cINVENTORY` class declaration, `sINVENTORY` slot struct, all constants |
+| `src/game/items/sinInvenTory.cpp` | 10 901-line implementation: `Init()`, `SetItemToChar()`, `CheckRequireItem()`, `CheckWeight()`, `AutoSetInvenItem()`, `LastSetInvenItem()`, `PickUpInvenItem()`, `ChangeInvenItem()`, `DeleteInvenItemToServer()`, `HackCharStateCheck()`, `CheckInvenItemForm()` / `ReFormInvenItem()`, potion helpers |
+| `src/network/protocol/smPacket.h` | `smCHAR_INFO` struct (stat fields written by `SetItemToChar()`); all `smTRANSCODE_*` item packet codes; `TRANS_ITEMINFO`, `smTRANS_COMMAND_EX` |
+| `src/network/dispatch/netplay.cpp` | Client packet dispatcher: `smTRANSCODE_PUTITEM` (~line 2272), `smTRANSCODE_GETITEM` (~line 2379), `smTRANSCODE_CHECKITEM` / `smTRANSCODE_ERRORITEM` (~line 4126), `smTRANSCODE_THROWITEM` send path (~line 7288) |
 | `src/server/OnSever.cpp` | Server dispatcher: `smTRANSCODE_PUTITEM` handler (~line 24253), `smTRANSCODE_THROWITEM` handler (~line 26207), `rsCheckItemCode()` (~line 17923), `rsCheckItemTempCode()` (~line 17886), `rsRegist_ItemSecCode()` (~line 18109), `rsCheck_ItemSecCode()` (~line 18174) |
-| `src/shared/record.cpp` | `rsRECORD_DBASE::MakeRecordData()` — item serialisation to DB; `rsRECORD_DBASE::ResotrRecordData()` — item deserialisation from DB; `sRECORD_ITEM` struct |
-| `src/shared/playmain.h` | `sinITEM_MASK1 = 0xFF000000`, `sinITEM_MASK2 = 0xFFFF0000`, `sinITEM_MASK3 = 0x0000FFFF` |
+| `src/persistence/characters/record.cpp` | `rsRECORD_DBASE::MakeRecordData()` — item serialisation to DB; `rsRECORD_DBASE::ResotrRecordData()` — item deserialisation from DB; `sRECORD_ITEM` struct |
+| `src/app/playmain.h` | `sinITEM_MASK1 = 0xFF000000`, `sinITEM_MASK2 = 0xFFFF0000`, `sinITEM_MASK3 = 0x0000FFFF` |
 
 ---
 
@@ -48,7 +48,7 @@ dimensions and serialized item data do not depend on the BMP bit depth. See
 [UI image ownership](../engine/render-device-and-states.md#cpu-images-text-workspace-and-ui-submission)
 and [decode policy](../engine/textures-and-image-loading.md#decode-ownership-and-upload).
 
-### `sITEM` — Live Inventory Entry (`src/client/sinbaram/sinItem.h:559`)
+### `sITEM` — Live Inventory Entry (`src/game/items/sinItem.h:559`)
 
 The live representation of one item slot in the client inventory array. This is a superset of `sITEMINFO`; static catalogue fields are populated by matching on `CODE` against `sItem[MAX_ITEM]`.
 
@@ -78,7 +78,7 @@ struct sITEM {
 };
 ```
 
-### `sITEMINFO` — Item Data (`src/client/sinbaram/sinItem.h:427`)
+### `sITEMINFO` — Item Data (`src/game/items/sinItem.h:427`)
 
 See [items.md](items.md) for the full field table. Fields most relevant to inventory/equip:
 
@@ -122,7 +122,7 @@ See [items.md](items.md) for the full field table. Fields most relevant to inven
 | `UniqueItem` | `DWORD` | 1=unique; 2=mechanician unique weapon (special mechanic in `SetItemToChar`) |
 | `BackUpKey/BackUpChkSum` | `DWORD` | Backup copies of `ItemHeader` fields for restore validation |
 
-### `sITEM_SPECIAL` — Class Bonus (`src/client/sinbaram/sinItem.h:398`)
+### `sITEM_SPECIAL` — Class Bonus (`src/game/items/sinItem.h:398`)
 
 Applied only when `sinChar->JobBitMask & sITEMINFO.JobCodeMask` is non-zero:
 
@@ -147,7 +147,7 @@ Applied only when `sinChar->JobBitMask & sITEMINFO.JobCodeMask` is non-zero:
 | `Per_Stamina_Regen` | `float` | Adds `Per_Stamina_Regen / 2` to stamina regen |
 | `dwTemp[32]` | `DWORD[32]` | Reserved |
 
-### `sINVENTORY` — Equip Slot Descriptor (`src/client/sinbaram/sinInvenTory.h:29`)
+### `sINVENTORY` — Equip Slot Descriptor (`src/game/items/sinInvenTory.h:29`)
 
 ```cpp
 struct sINVENTORY {
@@ -158,7 +158,7 @@ struct sINVENTORY {
 };
 ```
 
-### `cINVENTORY` — Inventory Controller (`src/client/sinbaram/sinInvenTory.h:103`)
+### `cINVENTORY` — Inventory Controller (`src/game/items/sinInvenTory.h:103`)
 
 The singleton `cInvenTory` (declared `extern cINVENTORY cInvenTory` in `sinInvenTory.h:484`) owns:
 
@@ -182,7 +182,7 @@ int   ViewDamageNum;                     // display bonus flat
 
 ### `sInven[INVENTORY_MAX_POS]` — Equip-Slot Array
 
-Defined and initialised at `src/client/sinbaram/sinInvenTory.cpp:239`:
+Defined and initialised at `src/game/items/sinInvenTory.cpp:239`:
 
 | Index | `Position` flag | Screen `Rect` (pixels) | Meaning |
 |-------|----------------|------------------------|---------|
@@ -210,7 +210,7 @@ When a two-hand weapon (`ITEM_CLASS_WEAPON_TWO = INVENTORY_POS_RHAND | INVENTORY
 - `SetItemToChar()` skips phantom slots: `if(InvenItem[i].Class == ITEM_CLASS_WEAPON_TWO) if(InvenItem[i].ItemPosition == 2) continue;` (sinInvenTory.cpp strings output ~line 7205).
 - `PickUpTwoHandItem()` removes both the real and phantom slots when the player picks up the weapon.
 
-**Source:** `src/client/sinbaram/sinInvenTory.cpp`, `SetTwoHandItem()` at strings-line 5360, `PickUpTwoHandItem()` at strings-line 5418, `ClearTwoHandPosiAndItem()` at strings-line 5329.
+**Source:** `src/game/items/sinInvenTory.cpp`, `SetTwoHandItem()` at strings-line 5360, `PickUpTwoHandItem()` at strings-line 5418, `ClearTwoHandPosiAndItem()` at strings-line 5329.
 
 ### Equipped models and town carry positions
 
@@ -273,7 +273,7 @@ The bag occupies `InvenItem[]` entries with `ItemPosition = 0`. Grid starts at:
 
 ## `INVENTORY_POS_*` Constants and `ITEM_CLASS_*` Aliases
 
-Defined in `src/client/sinbaram/sinItem.h:58`:
+Defined in `src/game/items/sinItem.h:58`:
 
 ```cpp
 #define INVENTORY_POS_BOX      0x00000001  // bag slot (not an equip slot)
@@ -318,7 +318,7 @@ ITEM_CLASS_SEEL         = INVENTORY_POS_BOX
 
 ## `SetItemToChar()` — Stat Derivation Pipeline
 
-**Signature:** `int cINVENTORY::SetItemToChar(int CheckHackFlag = 0)` (`src/client/sinbaram/sinInvenTory.cpp`, strings-line 7143)
+**Signature:** `int cINVENTORY::SetItemToChar(int CheckHackFlag = 0)` (`src/game/items/sinInvenTory.cpp`, strings-line 7143)
 
 This is the central function that translates all equipped items into derived `smCHAR_INFO` stat fields. It is **client-only**; the server maintains its own authoritative stat block (in `rsPLAYINFO` / `smCHAR_INFO` within `smCHAR`). The client's result is **display-only** except for the anti-cheat delta-check.
 
@@ -543,13 +543,13 @@ After skill-phase adjustments (Boost-Health, Physical-Training stamina bonus, sk
 4. If `CheckHackFlag == 0`: `memcpy(&sinCharDisplay, sinChar, sizeof(smCHAR_INFO))` — latches display copy
 5. If `CheckHackFlag != 0`: `HackCharStateCheck(sinChar, &sinCharDisplay)` — see Anti-Cheat section
 
-**Source:** `src/client/sinbaram/sinInvenTory.cpp` strings-lines 7143–8913.
+**Source:** `src/game/items/sinInvenTory.cpp` strings-lines 7143–8913.
 
 ---
 
 ## Weight & Carry Capacity
 
-### `CheckWeight()` (`src/client/sinbaram/sinInvenTory.cpp` strings-line 9279)
+### `CheckWeight()` (`src/game/items/sinInvenTory.cpp` strings-line 9279)
 
 ```cpp
 sinChar->Weight[0] = 0;
@@ -569,7 +569,7 @@ Weight[1] = (Strength*2) + (Health*1.5) + Level*3 + 60
 ```
 Premium item "Might of Awell" (`chaPremiumitem.m_MightofAwellTime > 0`) adds an extra increment to `Weight[1]`.
 
-### `CheckSetOk()` (`src/client/sinbaram/sinInvenTory.cpp` strings-line 9317)
+### `CheckSetOk()` (`src/game/items/sinInvenTory.cpp` strings-line 9317)
 
 Called before placing any item to confirm weight is not exceeded:
 
@@ -593,7 +593,7 @@ Non-potion items never stack: two items of the same `CODE` always occupy separat
 
 ## Item Requirement Checks
 
-### `CheckRequireItem()` (`src/client/sinbaram/sinInvenTory.cpp` strings-line 6844)
+### `CheckRequireItem()` (`src/game/items/sinInvenTory.cpp` strings-line 6844)
 
 Runs after `SetItemToChar()` on every item in `InvenItem[]`. Sets `sItemInfo.NotUseFlag = 1` if **any** of:
 - `sItemInfo.Level > sinChar->Level`
@@ -607,7 +607,7 @@ Runs after `SetItemToChar()` on every item in `InvenItem[]`. Sets `sItemInfo.Not
 
 Also calls `CharOnlySetItem()` per item.
 
-### `CharOnlySetItem()` (`src/client/sinbaram/sinInvenTory.cpp` strings-line 6787)
+### `CharOnlySetItem()` (`src/game/items/sinInvenTory.cpp` strings-line 6787)
 
 Applies **class-exclusive** armour restrictions by setting `NotUseFlag = 1`:
 - Priestess / Atalanta / Archer: cannot equip `sinDA1` entries with indices sin31, sin32, sin35, sin36, sin39, sin40, sin43, sin44, sin51, sin54.
@@ -704,11 +704,11 @@ CLIENT                                  SERVER
    │     if mismatch → blacklist player]   │
 ```
 
-**Source:** `src/shared/netplay.cpp:2272–2415` (PUTITEM/GETITEM handlers), `src/server/OnSever.cpp:24253–24390` (server PUTITEM handler).
+**Source:** `src/network/dispatch/netplay.cpp:2272–2415` (PUTITEM/GETITEM handlers), `src/server/OnSever.cpp:24253–24390` (server PUTITEM handler).
 
 ### Two-Phase Pick-Up with Queue
 
-If a PUTITEM arrives before the client has "clicked" in the expected sequence, `PushRecvTransItemQue()` buffers the `TRANS_ITEMINFO`. The client immediately sends `smTRANSCODE_GETITEM` to drain the queue (`src/shared/netplay.cpp:2283–2302`). The server's `rsCheck_ItemSecCode()` validates the `dwSeCode[0..3]` four-field security envelope.
+If a PUTITEM arrives before the client has "clicked" in the expected sequence, `PushRecvTransItemQue()` buffers the `TRANS_ITEMINFO`. The client immediately sends `smTRANSCODE_GETITEM` to drain the queue (`src/network/dispatch/netplay.cpp:2283–2302`). The server's `rsCheck_ItemSecCode()` validates the `dwSeCode[0..3]` four-field security envelope.
 
 ---
 
@@ -731,13 +731,13 @@ CLIENT                               SERVER
    │    (server logs the throw)         │
 ```
 
-**Source:** `src/shared/netplay.cpp:7288` (client throw send), `src/server/OnSever.cpp:26207` (server handler).
+**Source:** `src/network/dispatch/netplay.cpp:7288` (client throw send), `src/server/OnSever.cpp:26207` (server handler).
 
 ---
 
 ## Server-Side Item Validation
 
-### `CheckItemForm()` (`src/shared/playsub.cpp`)
+### `CheckItemForm()` (`src/game/world/playsub.cpp`)
 
 Cryptographic integrity check for a `sITEMINFO`. Calls `GetRefromItemCode()` / `rsGetRefromItemCode2()` (from `ItemForm.h` / `ItemForm2.h`) over a large subset of `sITEMINFO` fields, then XORs with `ItemHeader.Head` and `ItemHeader.dwChkSum`. Returns `FALSE` if mismatch. Called on both client and server.
 
@@ -771,7 +771,7 @@ Validates the `dwSeCode[]` envelope received in `smTRANSCODE_GETITEM` or `smTRAN
 
 ## Anti-Cheat Checks
 
-### `CheckInvenItemForm()` / `ReFormInvenItem()` (`src/client/sinbaram/sinInvenTory.cpp:9820`)
+### `CheckInvenItemForm()` / `ReFormInvenItem()` (`src/game/items/sinInvenTory.cpp:9820`)
 
 Rolling checksum over the client inventory to detect memory tampering:
 
@@ -792,7 +792,7 @@ if (TempCheckDataSum != InvenDataCheckSum):
 
 `ReFormInvenItem()` is called after every placement/removal. `CheckInvenItemForm()` is called at the start of drag operations.
 
-### `HackCharStateCheck()` (`src/client/sinbaram/sinInvenTory.cpp:10701`)
+### `HackCharStateCheck()` (`src/game/items/sinInvenTory.cpp:10701`)
 
 When `SetItemToChar(CheckHackFlag = TRUE)` is called (from `Main()` on a timer: `dwCheckHackCharStateTime`, line ~997), after computing `sinChar` stats it compares against the previously latched `sinCharDisplay`. If any of these are _lower_ in the fresh `sinChar` than in `sinCharDisplay` (impossible if no tampering), it fires `smTRANSCODE_FIX_ATTACK`:
 
@@ -814,7 +814,7 @@ Called per-equipped-item (strings-line ~7230). Failure: clears the item slot and
 
 ---
 
-## Item Save / Load (`src/shared/record.cpp`)
+## Item Save / Load (`src/persistence/characters/record.cpp`)
 
 ### Serialisation — `MakeRecordData()` (strings-line 1121)
 
@@ -851,11 +851,11 @@ if (Weight[0] < 0 || Weight[0] > Weight[1]):
 
 ## Edge Cases and Gotchas
 
-1. **`sinAdd_fMagic_Mastery` is assignment, not accumulation.** `src/client/sinbaram/sinInvenTory.cpp` (strings ~7329): `sinAdd_fMagic_Mastery = InvenItem[i].sItemInfo.fMagic_Mastery`. Multiple items with `fMagic_Mastery` set will override each other; the last one processed in slot-order wins.
+1. **`sinAdd_fMagic_Mastery` is assignment, not accumulation.** `src/game/items/sinInvenTory.cpp` (strings ~7329): `sinAdd_fMagic_Mastery = InvenItem[i].sItemInfo.fMagic_Mastery`. Multiple items with `fMagic_Mastery` set will override each other; the last one processed in slot-order wins.
 
 2. **Absorption rounding.** Raw `fAbsorb` is multiplied by 10, truncated to integer, then divided back by 10.0 plus 0.000001f before accumulation. This means items with `fAbsorb` values that lose precision at ×10 truncation will not accumulate correctly. The +0.000001f avoids floating-point equal-comparison issues.
 
-3. **Damage formula `+1` at the end.** Both `Attack_Damage[0]` and `[1]` receive an unconditional `+= 1` after all formula branches (`src/client/sinbaram/sinInvenTory.cpp` strings ~8383). This is separate from the base formula; every character always has at least min=2, max=3 without any equipment.
+3. **Damage formula `+1` at the end.** Both `Attack_Damage[0]` and `[1]` receive an unconditional `+= 1` after all formula branches (`src/game/items/sinInvenTory.cpp` strings ~8383). This is separate from the base formula; every character always has at least min=2, max=3 without any equipment.
 
 4. **Two-hand phantom consumes an `InvenItem[]` slot.** The phantom at `ItemPosition = 2` with `dwChkSum = 0` occupies a real slot index in `InvenItem[]`, reducing effective bag capacity by 1 while a two-hand weapon is equipped.
 

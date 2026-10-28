@@ -79,7 +79,7 @@ There is no hard limit documented in this function beyond the `smSOCKBUFF_SIZE` 
 if ( lpDefItem && (TransLen+lpDefItem->DefCompressDataLen)<smSOCKBUFF_SIZE )
 ```
 
-The client `cSHOP` class (defined in `src/client/sinbaram/sinShop.h`) stores up to `ShopItem[60]` total items and displays `ShowShopItem[30]` at a time.
+The client `cSHOP` class (defined in `src/game/items/sinShop.h`) stores up to `ShopItem[60]` total items and displays `ShowShopItem[30]` at a time.
 
 ### 2.3 Client shop category constants (`sinShop.h`)
 
@@ -97,7 +97,7 @@ SIN_ETC      = 3    // ItemKind=3
 
 ### 2.4 Buy flow
 
-**Client side** (`src/client/sinbaram/sinShop.cpp:1442`, `cSHOP::SendBuyItemToServer`):
+**Client side** (`src/game/items/sinShop.cpp:1442`, `cSHOP::SendBuyItemToServer`):
 1. Check inventory space: `cInvenTory.CheckSetEmptyArea(pItem)` — fails with `MESSAGE_OVER_SPACE`.
 2. Check money: `sinChar->Money - (pItem->sItemInfo.Price * ItemCount) < 0` — fails with `MESSAGE_NOT_ENOUGH_MONEY`.
 3. Check weight: `pItem->sItemInfo.Weight + sinChar->Weight[0] > sinChar->Weight[1]` — fails with `MESSAGE_OVER_WEIGHT`.
@@ -116,7 +116,7 @@ SIN_ETC      = 3    // ItemKind=3
    - All other items: `SubServerMoney(Price, WHERE_BUY_ITEM)` — logged to `CurrencyLog.int64_ShopMoney`.
 8. Echo the `TRANS_BUY_SHOPITEM` packet back to the client via `lpsmSock->Send2()`.
 
-**Client receive** (`src/client/sinbaram/sinShop.cpp:1479`, `cSHOP::RecvBuyItemToServer`):
+**Client receive** (`src/game/items/sinShop.cpp:1479`, `cSHOP::RecvBuyItemToServer`):
 1. Clear `BuyItemServerFlag = 0`.
 2. Deduct money client-side: `sinMinusMoney(Price * ItemCount, 1)`.
 3. For potions, set `PotionCount = ItemCount`.
@@ -125,7 +125,7 @@ SIN_ETC      = 3    // ItemKind=3
 
 ### 2.5 Sell flow
 
-**Client side** (`src/client/sinbaram/sinShop.cpp:1558`, `cSHOP::SellItemToShop`):
+**Client side** (`src/game/items/sinShop.cpp:1558`, `cSHOP::SellItemToShop`):
 1. Validate item form with `CheckItemForm()`. If invalid, penalizes the player (hack countermeasure at line 1563).
 2. Check carry limit by job level (lines 1576–1619):
    - Level ≤ 10: max on-hand gold = 200,000
@@ -145,7 +145,7 @@ SIN_ETC      = 3    // ItemKind=3
 6. Call `lpPlayInfo->AddServerMoney(EParam, WHERE_SELL_ITEM)`.
 7. Call `SaveThrowItem()` and `rsRecord_ItemLog(..., ITEMLOG_SELLSHOP)` (constant = 7, `OnSever.cpp:1214`).
 
-**Client receive** (`src/shared/netplay.cpp:3535`):
+**Client receive** (`src/network/dispatch/netplay.cpp:3535`):
 - Find the item in inventory by `CODE`, `Head`, `ChkSum`.
 - Call `sinPlusMoney(EParam)` and `AddInvenMoney(EParam)`.
 
@@ -180,7 +180,7 @@ Breaking this down:
 
 The capped value `min(PriceMax, Price2)` is sent as `EParam` and added to the player's money.
 
-**Client** (`src/client/sinbaram/sinInvenTory.cpp:6732`, `cINVENTORY::GetInvenItemPrice`):
+**Client** (`src/game/items/sinInvenTory.cpp:6732`, `cINVENTORY::GetInvenItemPrice`):
 ```cpp
 sinItemPrice.PureSellPrice = (int)((Price*(Dur[0]/Dur[1]))+(Price-(Price*(Dur[0]/Dur[1])))*0.25);
 sinItemPrice.SellPrice     = (int)sinItemPrice.PureSellPrice / 5;
@@ -284,7 +284,7 @@ smTransCommand.SParam = 0;
 
 ### 3.3 Client handling of OPEN_WAREHOUSE
 
-`src/shared/netplay.cpp:3165` receives `smTRANSCODE_OPEN_WAREHOUSE`. It checks weight constraints (UNVERIFIED: exact condition), then forwards the packet to `smWsockDataServer`. The data server responds with the actual warehouse data in a `smTRANSCODE_WAREHOUSE` packet.
+`src/network/dispatch/netplay.cpp:3165` receives `smTRANSCODE_OPEN_WAREHOUSE`. It checks weight constraints (UNVERIFIED: exact condition), then forwards the packet to `smWsockDataServer`. The data server responds with the actual warehouse data in a `smTRANSCODE_WAREHOUSE` packet.
 
 Handler at `src/server/OnSever.cpp:24720`:
 ```cpp
@@ -298,7 +298,7 @@ case smTRANSCODE_OPEN_WAREHOUSE:
 ### 3.4 Warehouse data structure
 
 The `sWAREHOUSE` struct contains:
-- `WareHouseItem[100]` — array of 100 `sITEM` slots (confirmed at `src/shared/netplay.cpp:9159` where the loop runs `cnt < 100`)
+- `WareHouseItem[100]` — array of 100 `sITEM` slots (confirmed at `src/network/dispatch/netplay.cpp:9159` where the loop runs `cnt < 100`)
 - `Money` — warehouse-deposited money (separate from character money)
 - `Weight[2]` — UNVERIFIED: may track weight used vs. max
 
@@ -306,7 +306,7 @@ The structure is per-account: the player's account ID (`lpPlayInfo->szID`) is us
 
 ### 3.5 Wire format: compression and checksumming
 
-`SaveWareHouse()` in `src/shared/netplay.cpp:9143`:
+`SaveWareHouse()` in `src/network/dispatch/netplay.cpp:9143`:
 
 1. Zero out any empty item slots (unflagged entries).
 2. Compress the entire `sWAREHOUSE` struct into `TransWareHouse.Data` using `EecodeCompress()`. Compressed size is recorded in `CompSize` and `TransWareHouse.DataSize`.
@@ -337,11 +337,11 @@ Rationale for the XOR encoding: prevents trivial packet editing to fake money va
 
 ### 3.7 Warehouse money tracking
 
-Two global variables in `src/shared/netplay.cpp`:
+Two global variables in `src/network/dispatch/netplay.cpp`:
 - `CompWareHouseMoney` (line 256) — snapshot of warehouse money at last load
 - `WareHouseSubMoney` (line 257) — accumulates total money moved out of warehouse
 
-At each save, `src/shared/netplay.cpp:9195`:
+At each save, `src/network/dispatch/netplay.cpp:9195`:
 ```cpp
 WareHouseSubMoney += (CompWareHouseMoney - lpWareHouse->Money);
 CompWareHouseMoney = 0;
@@ -374,7 +374,7 @@ This means the server never independently validates whether a repair happened. M
 
 ### 4.2 Repair cost formula
 
-Defined at `src/client/sinbaram/sinInvenTory.cpp:6732`, `cINVENTORY::GetInvenItemPrice`:
+Defined at `src/game/items/sinInvenTory.cpp:6732`, `cINVENTORY::GetInvenItemPrice`:
 
 ```cpp
 float Dur[2], Price;
@@ -396,7 +396,7 @@ Intuitively: `RepairCost` is proportional to how much durability was lost. A bra
 
 ### 4.3 Repair execution
 
-`src/client/sinbaram/sinInvenTory.cpp:6783`, `cINVENTORY::RepairInvenItem`:
+`src/game/items/sinInvenTory.cpp:6783`, `cINVENTORY::RepairInvenItem`:
 
 ```cpp
 if(!pItem->sItemInfo.Durability[1]) return FALSE;     // Cannot repair if max dur = 0
@@ -452,12 +452,12 @@ if ( lpChar->smMonsterInfo.TelePortNpc ) {
 }
 ```
 
-**Client dispatch** (`src/shared/netplay.cpp:3864`, `smTRANSCODE_WING_NPC` handler): LParam value routes to different teleport UIs:
+**Client dispatch** (`src/network/dispatch/netplay.cpp:3864`, `smTRANSCODE_WING_NPC` handler): LParam value routes to different teleport UIs:
 - `LParam = 1` — standard town teleport (sinHelp.cpp)
 - `LParam = 2` — UNVERIFIED
 - `LParam = 3` — dungeon/milter teleport (endless dungeon variant)
 
-**Teleport destinations and costs** (`src/client/sinbaram/sinHelp.cpp:51`):
+**Teleport destinations and costs** (`src/presentation/ui/help/sinHelp.cpp:51`):
 ```cpp
 int TeleportUseCose[] = {100, 100, 500, 1000};
 ```
@@ -470,7 +470,7 @@ These are indexed 1-based via `sinTeleportMoneyIndex`:
 
 **Castle teleport** (Bless Castle variant): Uses `haC_TeleportMoney = sinChar->Level * 500` (`sinHelp.cpp:2877`). Philippines locale: `sinChar->Level * 250`.
 
-**Payment flow** (`src/client/sinbaram/sinMessageBox.cpp:2007–2015`, `MESSAGE_TELEPORT` case):
+**Payment flow** (`src/presentation/ui/sinMessageBox.cpp:2007–2015`, `MESSAGE_TELEPORT` case):
 ```cpp
 SendPaymentMoneyToServer(
     TeleportUseCose[sinTeleportMoneyIndex-1] +
@@ -497,7 +497,7 @@ smTransCommand.SParam = 0;
 
 **Client**: Opens the warp gate map UI (`sinWarpGate.cpp`).
 
-**Destination codes** (`src/client/sinbaram/sinWarpGate.cpp:20`):
+**Destination codes** (`src/game/world/sinWarpGate.cpp:20`):
 ```cpp
 int sinWarpGateCODE[10] = {3, 21, 18, 1, 6, 9, 12, 29, 37};
 ```
@@ -509,7 +509,7 @@ These are field IDs for the nine gate icons shown on the map. Field `33` is Bles
 {96,199}, {64,21}, {88,84}, {67,177}, {78,116}, {150,165}, {158,137}, {155,65}, {140,225}
 ```
 
-**Cost array** (`src/client/sinbaram/sinWarpGate.cpp:19`):
+**Cost array** (`src/game/world/sinWarpGate.cpp:19`):
 ```cpp
 int WarpGateUseCost[10] = {100, 300, 500, 1000, 2000, 4000};
 ```
@@ -545,7 +545,7 @@ apply this guard.
 
 ### 5.3 Payment Money packet processing
 
-**Client sends** (`src/shared/netplay.cpp:11723`, `SendPaymentMoneyToServer`):
+**Client sends** (`src/network/dispatch/netplay.cpp:11723`, `SendPaymentMoneyToServer`):
 ```cpp
 smTRANS_COMMAND.code   = smTRANSCODE_PAYMENT_MONEY;   // 0x4847005E
 smTRANS_COMMAND.WParam = Flag;      // 1=skill, 2=warp
@@ -593,11 +593,11 @@ Admin players always receive `Mode = 2` (granting full access).
 
 ### 6.3 Client receives skill menu
 
-`src/shared/netplay.cpp:2685`, `smTRANSCODE_SKILL_MENU` handler:
+`src/network/dispatch/netplay.cpp:2685`, `smTRANSCODE_SKILL_MENU` handler:
 - Checks field state and character job.
 - Calls `sinSkillMaster(WParam)` where `WParam` is the `ChangeJob` value.
 
-`sinSkillMaster(ChangeJob)` is defined in `src/client/sinbaram/sinSubMain.cpp:2369`:
+`sinSkillMaster(ChangeJob)` is defined in `src/app/sinSubMain.cpp:2369`:
 1. Aborts if any help window is already open.
 2. If `ChangeJob` is non-zero, checks for second/third/fourth job change quest items in inventory and shows the appropriate help/quest UI.
 3. Sets `SkillMasterFlag = 1`.
@@ -651,7 +651,7 @@ Example for SkillNum=15 (most expensive):
 
 ### 6.5 Skill purchase execution
 
-`src/client/sinbaram/sinMessageBox.cpp:1596`, `MESSAGE_MASTER_SKILL` case:
+`src/presentation/ui/sinMessageBox.cpp:1596`, `MESSAGE_MASTER_SKILL` case:
 
 1. Check money: `sinChar->Money >= TotalCost`. If insufficient, shows `MESSAGE_NOT_ENOUGH_MONEY`.
 2. Send to server:
@@ -1110,7 +1110,7 @@ This global accumulates all currency flows for server-side statistical logging. 
 
 ## 27. Key Packet Codes Summary
 
-Defined in `src/shared/smPacket.h`:
+Defined in `src/network/protocol/smPacket.h`:
 
 | Packet Code | Hex Value | Direction | Purpose |
 |-------------|-----------|-----------|---------|

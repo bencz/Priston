@@ -19,19 +19,19 @@ runtime `if (ServerMode)`.
 
 | Path | Role |
 |------|------|
-| `src/shared/field.h` | Declares `sFIELD`, `sFGATE`, `sWARPGATE`, `sAMBIENT_POS`, all field-state constants (`FIELD_STATE_*`), and all free functions (`InitField`, `WarpField`, `WarpNextField`, etc.). |
-| `src/shared/field.cpp` | Implements `sFIELD` methods and the free warp functions; contains `InitField()` which hard-codes every field entry (0–44 + custom). The authoritative map of field index to zone name. |
-| `src/shared/playmain.cpp` | Client-side stage loading: `LoadStageFromField()`, `LoadStageFromField2()` (dead/unused), `LoadStage()`. Maintains the two-slot active stage array `smGameStage[2]`. |
-| `src/shared/playmain.h` | Declares `LoadStageFromField`, `LoadStageFromField2`, `StageField[2]`, `smGameStage[2]`. |
+| `src/game/world/field.h` | Declares `sFIELD`, `sFGATE`, `sWARPGATE`, `sAMBIENT_POS`, all field-state constants (`FIELD_STATE_*`), and all free functions (`InitField`, `WarpField`, `WarpNextField`, etc.). |
+| `src/game/world/field.cpp` | Implements `sFIELD` methods and the free warp functions; contains `InitField()` which hard-codes every field entry (0–44 + custom). The authoritative map of field index to zone name. |
+| `src/app/playmain.cpp` | Client-side stage loading: `LoadStageFromField()`, `LoadStageFromField2()` (dead/unused), `LoadStage()`. Maintains the two-slot active stage array `smGameStage[2]`. |
+| `src/app/playmain.h` | Declares `LoadStageFromField`, `LoadStageFromField2`, `StageField[2]`, `smGameStage[2]`. |
 | `src/server/onserver.h` | Declares `class STG_AREA`, `STG_START_POINT`, `STG_ITEMS`, `STG_CHAR_INFO`, `STAGE_AREA_MAX=64`, `extern STG_AREA *StageArea`. Also declares `struct _sHCORE_MONSTER` and `struct sHCORE_MONSTER` (lines 339–358). |
 | `src/server/OnSever.cpp` | Implements all `STG_AREA` methods: `LoadStage`, `LoadStartPoint`, `LoadCharInfoFixed`, `OpenNpc`, `OpenMonster`, `Main`, `AddItem`, `SetStartPosChar`, etc. Also defines `SetFieldInfoPath` (line 1894) and the global `szFieldInfoPath = "GameServer\\Field\\"` (line 774). SoD event tables `sHCoreEvent1/2/3[]` at lines 4202–4237. |
-| `src/shared/fileread.h` | Declares `DecodeOpenMonster`, `struct rsSTG_MONSTER`, `struct sBOSS_MONSTER`, `struct rsSTG_MONSTER_LIST`, `rsSTG_MONSTER_MAX=50`, `rsBOSS_MONSTER_MAX=16`. |
-| `src/shared/fileread.cpp` | Implements `DecodeOpenMonster` (line 5382): parses `.spm` text files. |
+| `src/app/config/fileread.h` | Declares `DecodeOpenMonster`, `struct rsSTG_MONSTER`, `struct sBOSS_MONSTER`, `struct rsSTG_MONSTER_LIST`, `rsSTG_MONSTER_MAX=50`, `rsBOSS_MONSTER_MAX=16`. |
+| `src/app/config/fileread.cpp` | Implements `DecodeOpenMonster` (line 5382): parses `.spm` text files. |
 | `src/server/svrEventSpawn.h` | Declares `class rsEVENT_SPAWN`, `rsEVENT_SPAWN rsEventSpawn[STAGE_AREA_MAX]`, event flag constant `rsEVENT_CODE_SPAWN_FLAG=0x200`. |
 | `src/server/svrEventSpawn.cpp` | Implements the event-spawn system for field 42; `#include "Set_EventSpawn.h"` pulls in locale-specific monster names. |
 | `src/server/Set_EventSpawn.h` | Dispatcher to locale headers; for English builds, includes `Language/English/E_Set_EventSpawn.h`. |
-| `src/shared/Language/English/E_Set_EventSpawn.h` | English event spawn config: `EventSpawn_42_Posi`, `sHCore_EventSpawn42`, `sHCore_EventSpawn42_Boss[]`. |
-| `src/shared/smPacket.h` | Defines `smTRNAS_PLAYERINFO` (line 1863): the NPC placement record stored in `.spc` binary files. |
+| `src/Language/English/E_Set_EventSpawn.h` | English event spawn config: `EventSpawn_42_Posi`, `sHCore_EventSpawn42`, `sHCore_EventSpawn42_Boss[]`. |
+| `src/network/protocol/smPacket.h` | Defines `smTRNAS_PLAYERINFO` (line 1863): the NPC placement record stored in `.spc` binary files. |
 | `src/shared/smLib3d/smType.h` | Fixed-point constants: `fONE=256`, `FLOATNS=8`, `SizeMAPCELL=64`. |
 | `bin/Server/GameServer/Field/*.spm` | Monster spawn table (text, EUC-KR). One per field `.ase` file. |
 | `bin/Server/GameServer/Field/*.spp` | Start-point binary. Raw array of `STG_START_POINT[STG_START_POINT_MAX]`. |
@@ -52,9 +52,9 @@ When reading `field.cpp` coordinates like `sField[0].SetCenterPos(-16419, -7054)
 ambient positions use the `<<FLOATNS` shift when stored:
 
 ```cpp
-// src/shared/field.cpp:161
+// src/game/world/field.cpp:161
 WarpGate[n].x = x << FLOATNS;
-// src/shared/field.cpp:398
+// src/game/world/field.cpp:398
 AmbientPos[n].x = x * fONE;   // same as x << FLOATNS
 ```
 
@@ -68,10 +68,10 @@ Current active value is `FLOATNS=8` / `fONE=256`. All coordinate math uses the c
 
 ## The `sFIELD` Class
 
-**Declared** `src/shared/field.h:117`. **Implemented** `src/shared/field.cpp:48–422`.
+**Declared** `src/game/world/field.h:117`. **Implemented** `src/game/world/field.cpp:48–422`.
 
 Global array: `sFIELD sField[FIELD_MAX]` (`FIELD_MAX=256`), initialized to zero then populated by
-`InitField()`. `extern sFIELD sField[FIELD_MAX]` declared at `src/shared/field.h:212`.
+`InitField()`. `extern sFIELD sField[FIELD_MAX]` declared at `src/game/world/field.h:212`.
 
 ### Fields
 
@@ -96,7 +96,7 @@ Global array: `sFIELD sField[FIELD_MAX]` (`FIELD_MAX=256`), initialized to zero 
 | `WarpGateActiveNum` | `int` | Index of the most recently added warp gate (used during `InitField` construction by `AddWarpOutGate`). |
 | `WarpGate[FILED_GATE_MAX]` | `sWARPGATE[]` | Portal gate definitions. |
 | `PosWarpOut` | `POINT3D` | Default exit position when entering this field via a warp gate that targets `this`. Set by `AddWarpOutGate(this, ...)`. |
-| `AmbientPos[FIELD_AMBENT_MAX]` | `sAMBIENT_POS[]` | Ambient sound source positions. `FIELD_AMBENT_MAX=80` (confirmed: `#define FIELD_AMBENT_MAX 80` at `src/shared/field.h:3`; array declaration `sAMBIENT_POS AmbientPos[FIELD_AMBENT_MAX]` at `src/shared/field.h:136`). |
+| `AmbientPos[FIELD_AMBENT_MAX]` | `sAMBIENT_POS[]` | Ambient sound source positions. `FIELD_AMBENT_MAX=80` (confirmed: `#define FIELD_AMBENT_MAX 80` at `src/game/world/field.h:3`; array declaration `sAMBIENT_POS AmbientPos[FIELD_AMBENT_MAX]` at `src/game/world/field.h:136`). |
 | `AmbentCount` | `int` | Number of ambient positions loaded. |
 | `lpStageObjectName[FIELD_STAGE_OBJ_MAX]` | `char*[]` | Animated sub-object names (raw pointers to string literals). `FIELD_STAGE_OBJ_MAX=50`. |
 | `StgObjBip[FIELD_STAGE_OBJ_MAX]` | `DWORD[]` | Non-zero = use BIP animation for that object slot. |
@@ -109,20 +109,20 @@ Global array: `sFIELD sField[FIELD_MAX]` (`FIELD_MAX=256`), initialized to zero 
 
 | Signature | Behavior |
 |-----------|----------|
-| `SetName(char *lpName, char *lpNameMap=0)` | Prefixes `szFieldDirectory` to build `szName`; builds map/title paths. `src/shared/field.cpp:48`. |
-| `SetCenterPos(int x, int z)` | Stores tile-unit center. `src/shared/field.cpp:68`. |
-| `AddStageObject(char *name, int BipAnimation=0)` | Appends an animated sub-mesh filename pointer. `src/shared/field.cpp:76`. |
-| `GetStageObjectName(int num, char *buf)` | Returns prefixed path in `buf`, returns `StgObjBip[num]`. `src/shared/field.cpp:89`. |
-| `AddGate(sFIELD *target, int x, int z, int y)` | Adds a walk-through gate. Also calls `target->AddGate2((sFIELD*)&head, x, z, y)` to register the reverse. `src/shared/field.cpp:102`. The `(sFIELD*)&head` idiom is equivalent to `this` because `head` is the first struct member. |
-| `AddGate2(sFIELD *source, int x, int z, int y)` | Adds a one-directional gate (reverse path). Does NOT recurse. `src/shared/field.cpp:119`. |
-| `AddWarpGate(int x, int z, int y, int size, int height)` | Adds a portal gate; stores coords pre-shifted by `FLOATNS`. Note: signature in `field.h:163` shows `(x, y, z, size, height)` but actual code at `field.cpp:154` uses them as `(x, z, y, size, height)`. `src/shared/field.cpp:154`. |
-| `AddWarpOutGate(sFIELD *target, int x, int z, int y)` | Adds an exit destination to the most recently created warp gate (`WarpGateActiveNum`). If `target==this`, also sets `PosWarpOut`. `src/shared/field.cpp:175`. |
-| `CheckWarpGate(int x, int y, int z)` | Client-only. Checks each frame if the player is inside any warp gate cylinder. Respects a cooldown (see Warp Cooldown note below). Triggers wing-warp override or normal warp. `src/shared/field.cpp:203`. |
-| `AddStartPoint(int x, int z)` | Appends a safe-spawn tile position. Stored in `StartPoint[n].x` and `StartPoint[n].y` (y holds Z). `src/shared/field.cpp:326`. |
-| `GetStartPoint(int x, int z, int *mx, int *mz)` | Returns the nearest start point to the given (scaled) coordinates, output in scaled units. Falls back to `cX/cZ * fONE` if no start points. `src/shared/field.cpp:338`. |
-| `CheckStartPoint(int x, int z)` | Returns TRUE if a player-size footprint (`24*fONE` radius on each axis) overlaps a start point. `src/shared/field.cpp:376`. |
-| `AddAmbientPos(int x, int y, int z, int round, int AmbCode)` | Registers a looping ambient sound emitter. Coordinates multiplied by `fONE`. `src/shared/field.cpp:393`. |
-| `PlayAmbient()` | Calls `esPlayObjectSound2` for each ambient entry; called periodically client-side. `src/shared/field.cpp:410`. |
+| `SetName(char *lpName, char *lpNameMap=0)` | Prefixes `szFieldDirectory` to build `szName`; builds map/title paths. `src/game/world/field.cpp:48`. |
+| `SetCenterPos(int x, int z)` | Stores tile-unit center. `src/game/world/field.cpp:68`. |
+| `AddStageObject(char *name, int BipAnimation=0)` | Appends an animated sub-mesh filename pointer. `src/game/world/field.cpp:76`. |
+| `GetStageObjectName(int num, char *buf)` | Returns prefixed path in `buf`, returns `StgObjBip[num]`. `src/game/world/field.cpp:89`. |
+| `AddGate(sFIELD *target, int x, int z, int y)` | Adds a walk-through gate. Also calls `target->AddGate2((sFIELD*)&head, x, z, y)` to register the reverse. `src/game/world/field.cpp:102`. The `(sFIELD*)&head` idiom is equivalent to `this` because `head` is the first struct member. |
+| `AddGate2(sFIELD *source, int x, int z, int y)` | Adds a one-directional gate (reverse path). Does NOT recurse. `src/game/world/field.cpp:119`. |
+| `AddWarpGate(int x, int z, int y, int size, int height)` | Adds a portal gate; stores coords pre-shifted by `FLOATNS`. Note: signature in `field.h:163` shows `(x, y, z, size, height)` but actual code at `field.cpp:154` uses them as `(x, z, y, size, height)`. `src/game/world/field.cpp:154`. |
+| `AddWarpOutGate(sFIELD *target, int x, int z, int y)` | Adds an exit destination to the most recently created warp gate (`WarpGateActiveNum`). If `target==this`, also sets `PosWarpOut`. `src/game/world/field.cpp:175`. |
+| `CheckWarpGate(int x, int y, int z)` | Client-only. Checks each frame if the player is inside any warp gate cylinder. Respects a cooldown (see Warp Cooldown note below). Triggers wing-warp override or normal warp. `src/game/world/field.cpp:203`. |
+| `AddStartPoint(int x, int z)` | Appends a safe-spawn tile position. Stored in `StartPoint[n].x` and `StartPoint[n].y` (y holds Z). `src/game/world/field.cpp:326`. |
+| `GetStartPoint(int x, int z, int *mx, int *mz)` | Returns the nearest start point to the given (scaled) coordinates, output in scaled units. Falls back to `cX/cZ * fONE` if no start points. `src/game/world/field.cpp:338`. |
+| `CheckStartPoint(int x, int z)` | Returns TRUE if a player-size footprint (`24*fONE` radius on each axis) overlaps a start point. `src/game/world/field.cpp:376`. |
+| `AddAmbientPos(int x, int y, int z, int round, int AmbCode)` | Registers a looping ambient sound emitter. Coordinates multiplied by `fONE`. `src/game/world/field.cpp:393`. |
+| `PlayAmbient()` | Calls `esPlayObjectSound2` for each ambient entry; called periodically client-side. `src/game/world/field.cpp:410`. |
 
 ---
 
@@ -130,30 +130,30 @@ Global array: `sFIELD sField[FIELD_MAX]` (`FIELD_MAX=256`), initialized to zero 
 
 ### Walk-Through Gates (`sFGATE` / `FieldGate[]`)
 
-`struct sFGATE` (declared `src/shared/field.h:8`):
+`struct sFGATE` (declared `src/game/world/field.h:8`):
 
 | Field | Type | Meaning |
 |-------|------|---------|
 | `x, z, y` | `int` | Gate position in tile units (non-scaled) |
 | `lpsField` | `sFIELD*` | Target field to load when proximity is detected |
 
-`FieldMain()` (`src/shared/field.cpp:2153`) increments `FieldCheckCount` every call. When
+`FieldMain()` (`src/game/world/field.cpp:2153`) increments `FieldCheckCount` every call. When
 `(FieldCheckCount & 0x3F) == 0` (i.e., every 64 calls), it invokes
 `PlayNearGateField(StageField[0], StageField[1], x, y, z)`.
 
-`PlayNearGateField` (`src/shared/field.cpp:1900`) scans both active fields' `FieldGate[]` arrays looking
+`PlayNearGateField` (`src/game/world/field.cpp:1900`) scans both active fields' `FieldGate[]` arrays looking
 for the nearest gate not already connected to the other loaded field. Logic:
 - If both fields find a nearby gate (ambiguous), returns NULL — no action.
 - If neither finds one, returns NULL — no action.
 - If exactly one side finds a gate, calls `LoadStageFromField(nearField, thatSide)` to swap the
   adjacent slot.
 
-Proximity distance constant: `DIST_TRANSLEVEL_CONNECT = 0x120000` (confirmed: `src/shared/character.h:31`; formula `((64*12)^2)*2 = 18874368 = 0x120000`). Additional guard: `abs(dx) < 16384` and
+Proximity distance constant: `DIST_TRANSLEVEL_CONNECT = 0x120000` (confirmed: `src/game/actors/character.h:31`; formula `((64*12)^2)*2 = 18874368 = 0x120000`). Additional guard: `abs(dx) < 16384` and
 `abs(dz) < 16384`.
 
 ### Portal Warp Gates (`sWARPGATE` / `WarpGate[]`)
 
-`struct sWARPGATE` (declared `src/shared/field.h:14`):
+`struct sWARPGATE` (declared `src/game/world/field.h:14`):
 
 | Field | Type | Meaning |
 |-------|------|---------|
@@ -164,11 +164,11 @@ Proximity distance constant: `DIST_TRANSLEVEL_CONNECT = 0x120000` (confirmed: `s
 | `LimitLevel` | `int` | Minimum character level required to enter |
 | `SpecialEffect` | `int` | Effect mode (0=instant, 1=wing scroll, 2=teleport gate UI) |
 
-Activated when `CheckWarpGate` (`src/shared/field.cpp:203`) finds the player inside the portal's cylinder:
+Activated when `CheckWarpGate` (`src/game/world/field.cpp:203`) finds the player inside the portal's cylinder:
 - `dist² = dx² + dz²` where `dx, dz = (gate.pos - player.pos) >> FLOATNS`
 - Passes when `dist² < (size >> FLOATNS)²` and `dy < gate.height`
 
-**Warp Cooldown** (`src/shared/field.cpp:210-212`):
+**Warp Cooldown** (`src/game/world/field.cpp:210-212`):
 ```cpp
 if ( dwWarpDelayTime ) {
     if ( (dwWarpDelayTime+3000) > dwPlayTime ) return FALSE;
@@ -192,7 +192,7 @@ Portal exit coordinates (`OutGate[]`) are selected randomly when `OutGateCount >
 
 ## Field State Constants (`FIELD_STATE_*`)
 
-Defined in `src/shared/field.h:29-47`.
+Defined in `src/game/world/field.h:29-47`.
 
 | Constant | Value | Zone type |
 |----------|-------|-----------|
@@ -212,8 +212,8 @@ Defined in `src/shared/field.h:29-47`.
 
 ## Complete Field Index Table
 
-`InitField()` at `src/shared/field.cpp:432` builds all entries. The `FieldCount` global (declared
-`src/shared/field.h:230`, defined `src/shared/field.cpp:426`) is set to the last-registered index + 1.
+`InitField()` at `src/game/world/field.cpp:432` builds all entries. The `FieldCount` global (declared
+`src/game/world/field.h:230`, defined `src/game/world/field.cpp:426`) is set to the last-registered index + 1.
 
 | Index | Name (szName after prefix) | Zone / Common Name | State | ServerCode |
 |-------|---------------------------|-------------------|-------|------------|
@@ -264,7 +264,7 @@ Defined in `src/shared/field.h:29-47`.
 | 44 | `Sod\sod-2.ASE` | SoD 2 | RUIN | EXTEND |
 | 45 | (from `smConfig.szFile_Stage`) | Dev/custom test stage | varies | USER |
 
-**Constants for special field numbers** (`src/shared/field.h:106-109`):
+**Constants for special field numbers** (`src/game/world/field.h:106-109`):
 - `START_FIELD_NUM = 3` — Ricarten (default start for jobs 1–4 and job 9)
 - `START_FIELD_NEBISCO = 9` — Navisko
 - `START_FIELD_MORYON = 21` — Pilai (start for jobs 5–8 and beyond; `JOB_CODE > 4 && JOB_CODE != 9`)
@@ -279,7 +279,7 @@ Defined in `src/shared/field.h:29-47`.
 
 ## Field Level Restriction Table
 
-`src/shared/field.cpp:32-44` (compiled only under `#ifdef _LANGUAGE_ENGLISH_FIELDLEVEL`):
+`src/game/world/field.cpp:32-44` (compiled only under `#ifdef _LANGUAGE_ENGLISH_FIELDLEVEL`):
 
 ```cpp
 int FieldLimitLevel_Table[] = {
@@ -299,7 +299,7 @@ int FieldLimitLevel_Table[] = {
 
 Total: 42 entries (indices 0–41). The table covers all defined fields; field indices 42–44 (Bellatra,
 Mine, SoD2) are not in the table. `WingWarpGate_Field` bounds-checks against this table
-(`src/shared/field.cpp:2177`): `if (FieldLimitLevel_Table[dwFieldCode] > lpCurPlayer->smCharInfo.Level) return FALSE`.
+(`src/game/world/field.cpp:2177`): `if (FieldLimitLevel_Table[dwFieldCode] > lpCurPlayer->smCharInfo.Level) return FALSE`.
 
 **Non-English builds**: The entire `FieldLimitLevel_Table` definition is wrapped in `#ifdef _LANGUAGE_ENGLISH_FIELDLEVEL` (`field.cpp:31-45`). For non-English builds this macro is not defined, so the table is absent. `WingWarpGate_Field` (`field.cpp:2177`) references it unconditionally — for non-English builds the feature either requires a separate table definition (not present in this repository) or the link would fail. The entry-to-field mapping shown above applies only to the English build.
 
@@ -307,7 +307,7 @@ Mine, SoD2) are not in the table. `WingWarpGate_Field` bounds-checks against thi
 
 ## Prison / PK Coordinates
 
-Declared at `src/shared/field.cpp:2116-2121`:
+Declared at `src/game/world/field.cpp:2116-2121`:
 
 ```cpp
 int  PrisonX    = 1746 * fONE;
@@ -315,11 +315,11 @@ int  PrisonZ    = -19756 * fONE;
 RECT PrisonRect = { 1601*fONE, -19896*fONE, 1928*fONE, -19571*fONE };
 ```
 
-`WarpPrisonField()` (`src/shared/field.cpp:2124`) teleports to `START_FIELD_NUM` (Ricarten) at the prison
+`WarpPrisonField()` (`src/game/world/field.cpp:2124`) teleports to `START_FIELD_NUM` (Ricarten) at the prison
 position. It calls `LoadStageFromField(&sField[3], 0)` and also loads the first gate's connected
 field if available.
 
-**Server call sites confirmed**: `src/shared/netplay.cpp:3274` contains the only reference to
+**Server call sites confirmed**: `src/network/dispatch/netplay.cpp:3274` contains the only reference to
 `WarpPrisonField` — but it is **commented out** in a block starting at `smTRANSCODE_PLAYERKILLING`
 (line 3268). There is no active server-side call to `WarpPrisonField` in this codebase; the prison
 warp feature is disabled. `OnSever.cpp` does not call it.
@@ -328,7 +328,7 @@ warp feature is disabled. `OnSever.cpp` does not call it.
 
 ## Client Stage Loading
 
-### `LoadStageFromField` (`src/shared/playmain.cpp:264`)
+### `LoadStageFromField` (`src/app/playmain.cpp:264`)
 
 Called by the client to load a field's `.ase` mesh. Signature:
 ```cpp
@@ -356,9 +356,9 @@ Behavior:
 **Two-stage rendering**: The client always has up to two stages loaded simultaneously
 (`smGameStage[0]` and `smGameStage[1]`), allowing seamless zone transitions as the player walks
 near gate boundaries. `StageField[0/1]` track which `sFIELD*` each slot corresponds to.
-`PlayNearGateField()` (`src/shared/field.cpp:1900`) manages swapping.
+`PlayNearGateField()` (`src/game/world/field.cpp:1900`) manages swapping.
 
-### `LoadStageFromField2` (`src/shared/playmain.cpp:370`)
+### `LoadStageFromField2` (`src/app/playmain.cpp:370`)
 
 Defined in `playmain.cpp` and declared in `field.h:222`, but **never called from anywhere** in the
 codebase. It is functionally identical to `LoadStageFromField` — same slot assignment logic, same
@@ -368,7 +368,7 @@ error handling. It is a dead function that can be safely ignored.
 
 ## `InitField()` — Map Bootstrap
 
-`src/shared/field.cpp:432`. Called once at startup (client-side from game initialization, server-side
+`src/game/world/field.cpp:432`. Called once at startup (client-side from game initialization, server-side
 from `InitAll`).
 
 Steps:
@@ -382,7 +382,7 @@ Steps:
 5. If `smConfig.szFile_Stage` is non-empty, adds a custom test field at index 45 with
    `ServerCode = PLAY_SERVER_CODE_USER` and center from `smConfig.Posi_Stage`.
 6. Sets `FieldCount = cnt`.
-7. **Extend-server merge** (`src/shared/field.cpp:1885`): If the server is running in combined mode
+7. **Extend-server merge** (`src/game/world/field.cpp:1885`): If the server is running in combined mode
    (`smWsockServer == smWsockExtendServer`), re-marks all `PLAY_SERVER_CODE_EXTEND` fields as
    `PLAY_SERVER_CODE_USER`. This means the single combined process treats its own extend fields
    as local ("user") rather than remote.
@@ -477,7 +477,7 @@ constructs the full path: strips directory, appends `szFieldInfoPath + basename 
 
 ### `.spm` — Monster Spawn Table (Text, EUC-KR)
 
-Parsed by `DecodeOpenMonster()` at `src/shared/fileread.cpp:5382`.
+Parsed by `DecodeOpenMonster()` at `src/app/config/fileread.cpp:5382`.
 
 The file is a line-by-line text format (opened in binary mode `"rb"` with `fgets(line, 255, fp)`).
 Comments use `//` but these are not explicitly skipped — they simply fail keyword matching and are
@@ -496,7 +496,7 @@ ignored. Keywords begin with a Korean `*` token or have ASCII aliases.
 #### `OpenInterval` Formula (verified)
 
 ```
-// src/shared/fileread.cpp:5477-5478
+// src/app/config/fileread.cpp:5477-5478
 lpStgMonList->OpenInterval = (1 << atoi(strBuff));
 if (lpStgMonList->OpenInterval > 1) lpStgMonList->OpenInterval--;
 ```
@@ -504,7 +504,7 @@ if (lpStgMonList->OpenInterval > 1) lpStgMonList->OpenInterval--;
 Effective values: N=0 → 1, N=1 → 1, N=2 → 3, N=3 → 7, N=4 → 15, N=5 → 31 (0x1F), N=7 → 127 (0x7F, the default).
 Spawn fires when `(Counter & OpenInterval) == 0`. For N=5 (mask 0x1F), fires every 32 ticks.
 
-#### Parser Details (`src/shared/fileread.cpp:5382`)
+#### Parser Details (`src/app/config/fileread.cpp:5382`)
 
 - `ZeroMemory` only the `rsSTG_MONSTER` portion (not the full struct), then sets `OpenInterval = 0x7F`, `OpenLimit = 3`.
 - `GetWord` tokenizes; `GetString` handles quoted names.
@@ -586,7 +586,7 @@ fread(TransCharFixed, sizeof(smTRNAS_PLAYERINFO) * FIX_CHAR_MAX, 1, fp);
 
 `FIX_CHAR_MAX = 100` (`src/server/onserver.h:123`).
 
-#### `struct smTRNAS_PLAYERINFO` (`src/shared/smPacket.h:1863`)
+#### `struct smTRNAS_PLAYERINFO` (`src/network/protocol/smPacket.h:1863`)
 
 Verified layout:
 
@@ -660,7 +660,7 @@ Per server tick (every frame):
 
 ## `rsSTG_MONSTER_LIST` and Related Structs
 
-Defined in `src/shared/fileread.h:26-59`.
+Defined in `src/app/config/fileread.h:26-59`.
 
 ```cpp
 struct rsSTG_MONSTER {
@@ -875,7 +875,7 @@ the SoD hardcore/round system via `rsInitHardCoreEvent()` and the per-tick spawn
 
 ---
 
-## Warp Free Functions (`src/shared/field.cpp`)
+## Warp Free Functions (`src/game/world/field.cpp`)
 
 | Function | Line | Behavior |
 |----------|------|----------|

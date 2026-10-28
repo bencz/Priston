@@ -12,7 +12,7 @@
 
 ## 1. Opcode Constants (Connection / Login Group)
 
-All values come from `src/shared/smPacket.h`.
+All values come from `src/network/protocol/smPacket.h`.
 
 | Constant | Hex Value | Comment |
 |---|---|---|

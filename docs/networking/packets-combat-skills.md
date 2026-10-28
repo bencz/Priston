@@ -22,7 +22,7 @@ Every packet starts with a fixed 8-byte header:
 
 All fields are little-endian (Windows x86). Game text is EUC-KR Korean.
 
-All `smTRANSCODE_*` constants are defined in `src/shared/smPacket.h` lines 19–498. Payload structs are also in `src/shared/smPacket.h`.
+All `smTRANSCODE_*` constants are defined in `src/network/protocol/smPacket.h` lines 19–498. Payload structs are also in `src/network/protocol/smPacket.h`.
 
 **Sockets used in this document:**
 
@@ -34,7 +34,7 @@ All `smTRANSCODE_*` constants are defined in `src/shared/smPacket.h` lines 19–
 | `GetServerSock(lpChar->ServerCode)` | C→S | Per-target server socket (follows target) |
 | `rsSendDataServer()` / `rsSendAreaServer()` | S→DataSvr / S→AreaSvr | Server-to-server relay |
 
-Client-side receive dispatch: `rsTRANS_SERVER::RecvMessage` in `src/shared/netplay.cpp:1482`.
+Client-side receive dispatch: `rsTRANS_SERVER::RecvMessage` in `src/network/dispatch/netplay.cpp:1482`.
 Server dispatch: `src/server/OnSever.cpp:21066` main switch, damage handlers in `src/server/Svr_Damge.cpp`.
 
 ---
@@ -43,7 +43,7 @@ Server dispatch: `src/server/OnSever.cpp:21066` main switch, damage handlers in 
 
 ### 2.1 XOR Stream Cipher (transport layer)
 
-Defined in `src/shared/smwsock.cpp:2861`:
+Defined in `src/network/transport/smwsock.cpp:2861`:
 
 ```c
 #define _PACKET_PASS_XOR  0x33
@@ -51,17 +51,17 @@ Defined in `src/shared/smwsock.cpp:2861`:
 
 The rolling cipher (commented reference at `smwsock.cpp:2864–2943`) XORs each byte against `rKey ^ bNear` where `rKey` accumulates and `bNear = prev_ciphertext_byte ^ 0x33`. Actual implementation is a machine-code blob at `smwsock.cpp:2826`.
 
-Outer wrapper opcodes `smTRANSCODE_ENCODE_PACKET` (`0x80010000`) and `smTRANSCODE_ENCODE_PACKET2` (`0x90010000`) carry the encrypted payload. The client strips these in `rsTRANS_SERVER::RecvMessage` (`src/shared/netplay.cpp:1572–1615`) before the inner opcode switch.
+Outer wrapper opcodes `smTRANSCODE_ENCODE_PACKET` (`0x80010000`) and `smTRANSCODE_ENCODE_PACKET2` (`0x90010000`) carry the encrypted payload. The client strips these in `rsTRANS_SERVER::RecvMessage` (`src/network/dispatch/netplay.cpp:1572–1615`) before the inner opcode switch.
 
-Per-player replay-prevention fields stored in `rsPLAYINFO` (`src/shared/smPacket.h:1094–1679`): `dwDecPacketCode` (rolling decode key), `bPacketXor` (XOR toggle).
+Per-player replay-prevention fields stored in `rsPLAYINFO` (`src/network/protocol/smPacket.h:1094–1679`): `dwDecPacketCode` (rolling decode key), `bPacketXor` (XOR toggle).
 
 ### 2.2 Damage Packet Encode/Decode Module
 
 New-format combat packets (`smTRANSCODE_ATTACK_DAMAGE`, `smTRANSCODE_RANGE_DAMAGE`, `smTRANSCODE_PROCESS_SKILL2`) are additionally obfuscated.
 
-- `_USE_DYNAMIC_ENCODE` is **commented out** at `src/shared/NetType.h:21` — static encode is active.
-- **Static path**: `dm_EncodePacket(void *lpPacket)` / `dm_DecodePacket(DWORD dwObjectSerial, void *lpPacket)` declared at `src/shared/damage.h:51–52`, implemented in `src/shared/Damage.cpp`.
-- **Dynamic path** (`_USE_DYNAMIC_ENCODE`): `fnEncodeDamagePacket` / `fnDecodeDamagePacket` function pointers (`LPFN_EncodeDamagePacket` typedef at `src/shared/damage.h:42–45`) loaded from a server-sent memory blob via `smTRANSCODE_DAMAGE_ENCODE_MEM` / `smTRANSCODE_DAMAGE_ENCODE_MEM2` (`netplay.cpp:3746–3758`). NOT active in this build.
+- `_USE_DYNAMIC_ENCODE` is **commented out** at `src/app/config/NetType.h:21` — static encode is active.
+- **Static path**: `dm_EncodePacket(void *lpPacket)` / `dm_DecodePacket(DWORD dwObjectSerial, void *lpPacket)` declared at `src/game/combat/damage.h:51–52`, implemented in `src/game/combat/Damage.cpp`.
+- **Dynamic path** (`_USE_DYNAMIC_ENCODE`): `fnEncodeDamagePacket` / `fnDecodeDamagePacket` function pointers (`LPFN_EncodeDamagePacket` typedef at `src/game/combat/damage.h:42–45`) loaded from a server-sent memory blob via `smTRANSCODE_DAMAGE_ENCODE_MEM` / `smTRANSCODE_DAMAGE_ENCODE_MEM2` (`netplay.cpp:3746–3758`). NOT active in this build.
 - Server decrypts with `rsDecodeDamagePacket` (wrapper around `dm_DecodePacket`) using `lpPlayInfo->dwObjectSerial` as the key.
 
 ### 2.3 Legacy Checksum (`dwChkSum`) in old-format packets
@@ -76,7 +76,7 @@ Mismatch → `lpPlayInfo->BadPlayer = TRUE`, logs code `1820`.
 
 ### 2.4 `dwDamageChkSum` — Server-to-Victim delivery checksum
 
-Appended by the server when re-relaying `smTRANSCODE_ATTACKDATA` / `smTRANSCODE_ATTACKDATA2` to the victim. Computed by `dm_GetDamgeChkSum_S2V` (`src/shared/Damage.cpp:141–154`):
+Appended by the server when re-relaying `smTRANSCODE_ATTACKDATA` / `smTRANSCODE_ATTACKDATA2` to the victim. Computed by `dm_GetDamgeChkSum_S2V` (`src/game/combat/Damage.cpp:141–154`):
 
 ```c
 DWORD dm_GetDamgeChkSum_S2V(TRANS_ATTACKDATA *p) {
@@ -91,11 +91,11 @@ DWORD dm_GetDamgeChkSum_S2V(TRANS_ATTACKDATA *p) {
 }
 ```
 
-Client validates on receipt at `src/shared/netplay.cpp:1894–1906`; mismatch → `SendSetHackUser3(8580, ...)`.
+Client validates on receipt at `src/network/dispatch/netplay.cpp:1894–1906`; mismatch → `SendSetHackUser3(8580, ...)`.
 
 ### 2.5 `dm_GetDamgeChkSum` — New C→S single-target checksum
 
-For `TRANS_ATTACKDATA2` (`src/shared/Damage.cpp:108–123`):
+For `TRANS_ATTACKDATA2` (`src/game/combat/Damage.cpp:108–123`):
 
 ```c
 DWORD dm_GetDamgeChkSum(TRANS_ATTACKDATA2 *p) {
@@ -114,7 +114,7 @@ DWORD dm_GetDamgeChkSum(TRANS_ATTACKDATA2 *p) {
 
 ### 2.6 `dm_GetRangeDamgeChkSum` — New C→S range/AoE checksum
 
-For `TRANS_SKIL_ATTACKDATA2` (`src/shared/Damage.cpp:90–105`):
+For `TRANS_SKIL_ATTACKDATA2` (`src/game/combat/Damage.cpp:90–105`):
 
 ```c
 DWORD dm_GetRangeDamgeChkSum(TRANS_SKIL_ATTACKDATA2 *p) {
@@ -133,7 +133,7 @@ DWORD dm_GetRangeDamgeChkSum(TRANS_SKIL_ATTACKDATA2 *p) {
 
 ### 2.7 `dm_GetCommandChkSum` — Skill/limit command checksum
 
-Used by `smTRANSCODE_PROCESS_SKILL2`, `smTRANSCODE_LIMIT_DAMAGE`, `smTRANSCODE_WARNING_CLIENT`, `smTRANSCODE_WARNING_SKILL` (`src/shared/Damage.cpp:126–138`):
+Used by `smTRANSCODE_PROCESS_SKILL2`, `smTRANSCODE_LIMIT_DAMAGE`, `smTRANSCODE_WARNING_CLIENT`, `smTRANSCODE_WARNING_SKILL` (`src/game/combat/Damage.cpp:126–138`):
 
 ```c
 DWORD dm_GetCommandChkSum(smTRANS_COMMAND *p, DWORD dwObjectSerial) {
@@ -151,7 +151,7 @@ DWORD dm_GetCommandChkSum(smTRANS_COMMAND *p, DWORD dwObjectSerial) {
 
 ## 3. Opcode Reference Table (Combat & Skills)
 
-All values from `src/shared/smPacket.h` lines 19–498.
+All values from `src/network/protocol/smPacket.h` lines 19–498.
 
 | Constant | Value | Direction | Socket | Description |
 |----------|-------|-----------|--------|-------------|
@@ -196,7 +196,7 @@ All values from `src/shared/smPacket.h` lines 19–498.
 **Direction:** Client → Server  
 **Socket:** `GetServerSock(lpChar->ServerCode)` (enemy/NPC) or `smWsockUserServer` (PK)
 
-### 4.1 Struct: `TRANS_ATTACKDATA` (`src/shared/smPacket.h:790–804`)
+### 4.1 Struct: `TRANS_ATTACKDATA` (`src/network/protocol/smPacket.h:790–804`)
 
 | Byte offset | Type | Field | Meaning |
 |-------------|------|-------|---------|
@@ -222,7 +222,7 @@ When `State == smCHAR_STATE_ENEMY` the server applies damage.
 
 ### 4.2 Client Sender
 
-Function: `QuickSendTransAttack` (`src/shared/netplay.cpp:8539–8596`)
+Function: `QuickSendTransAttack` (`src/network/dispatch/netplay.cpp:8539–8596`)
 
 **NOTE:** As of the current code, lines `8546–8548` contain `quit=1; return TRUE;` — the old-format send is **disabled** on the client. The active path is `dm_SendTransDamage` (new format, see §6.2).
 
@@ -258,7 +258,7 @@ case smTRANSCODE_ATTACKDATA:
 
 ### 4.5 Client Receiver of Relayed Attack
 
-Dispatch at `src/shared/netplay.cpp:1907–1978`:
+Dispatch at `src/network/dispatch/netplay.cpp:1907–1978`:
 
 ```c
 case smTRANSCODE_ATTACKDATA2:   // 0x50322040 — netplay.cpp:1889
@@ -298,7 +298,7 @@ TransAttackData.dwDamageChkSum = dm_GetDamgeChkSum_S2V(&TransAttackData);
 **Direction:** Client → Server  
 **Socket:** `GetServerSock(lpChar->ServerCode)` or `smWsockUserServer`
 
-### 6.1 Struct: `TRANS_ATTACKDATA2` (`src/shared/smPacket.h:806–827`)
+### 6.1 Struct: `TRANS_ATTACKDATA2` (`src/network/protocol/smPacket.h:806–827`)
 
 | Byte offset | Type | Field | Meaning |
 |-------------|------|-------|---------|
@@ -327,7 +327,7 @@ TransAttackData.dwDamageChkSum = dm_GetDamgeChkSum_S2V(&TransAttackData);
 
 ### 6.2 Client Sender
 
-Function: `dm_SendTransDamage` (`src/shared/Damage.cpp:201–390`)
+Function: `dm_SendTransDamage` (`src/game/combat/Damage.cpp:201–390`)
 
 Key logic:
 - `sinGetAccuracy` hit-chance check against `Defence`; miss → no packet.
@@ -364,9 +364,9 @@ Server-side flow in `rsRecvAttackData`:
 
 ### 7.1 Old-Format: `smTRANSCODE_SKIL_ATTACKDATA` (`0x48470035`)
 
-`SKIL_ATTACK_CHAR_MAX = 42` — maximum targets per AoE packet (`src/shared/smPacket.h:831`).
+`SKIL_ATTACK_CHAR_MAX = 42` — maximum targets per AoE packet (`src/network/protocol/smPacket.h:831`).
 
-**Struct: `TRANS_SKIL_ATTACKDATA`** (`src/shared/smPacket.h:833–847`)
+**Struct: `TRANS_SKIL_ATTACKDATA`** (`src/network/protocol/smPacket.h:833–847`)
 
 | Byte offset | Type | Field | Meaning |
 |-------------|------|-------|---------|
@@ -383,9 +383,9 @@ Server-side flow in `rsRecvAttackData`:
 | 40 | `int` | `TargetCount` | Count of valid entries in `dwTarObjectSerial[]` (0–42) |
 | 44 | `DWORD[42]` | `dwTarObjectSerial` | Target object serials (only `TargetCount` entries transmitted) |
 
-**NOTE:** Client sender `Skil_RangeAttack` (`src/shared/netplay.cpp:8173–8256`) is **disabled**. Lines `8187–8188` contain `quit=1; return TRUE;` before any logic executes.
+**NOTE:** Client sender `Skil_RangeAttack` (`src/network/dispatch/netplay.cpp:8173–8256`) is **disabled**. Lines `8187–8188` contain `quit=1; return TRUE;` before any logic executes.
 
-**Client sender (vs players/PK):** `Skil_RangeAttack_User` (`src/shared/netplay.cpp:8261–8326`), uses opcode `smTRANSCODE_SKIL_ATTACKUSER` (`0x4847004E`) and sends on `smWsockUserServer`.
+**Client sender (vs players/PK):** `Skil_RangeAttack_User` (`src/network/dispatch/netplay.cpp:8261–8326`), uses opcode `smTRANSCODE_SKIL_ATTACKUSER` (`0x4847004E`) and sends on `smWsockUserServer`.
 
 **Server dispatch:**
 
@@ -415,7 +415,7 @@ case smTRANSCODE_SKIL_ATTACKUSER:
 
 ### 7.2 New-Format: `smTRANSCODE_RANGE_DAMAGE` (`0x50322010`)
 
-**Struct: `TRANS_SKIL_ATTACKDATA2`** (`src/shared/smPacket.h:849–874`)
+**Struct: `TRANS_SKIL_ATTACKDATA2`** (`src/network/protocol/smPacket.h:849–874`)
 
 | Byte offset | Type | Field | Meaning |
 |-------------|------|-------|---------|
@@ -442,7 +442,7 @@ case smTRANSCODE_SKIL_ATTACKUSER:
 | 92 | `int` | `TargetCount` | Target count (0–42) |
 | 96 | `DWORD[42]` | `dwTarObjectSerial[42]` | Target serials |
 
-**Client sender:** `dm_SendTransRangeDamage` (`src/shared/Damage.cpp:412–457`). Targets selected by `dm_SelectRange` / `dm_SelectRangeBox` / `dm_SelectDamageCount` (`Damage.cpp:462–`). Encoded with `dm_EncodePacket` before send on `GetAreaServerSock()`.
+**Client sender:** `dm_SendTransRangeDamage` (`src/game/combat/Damage.cpp:412–457`). Targets selected by `dm_SelectRange` / `dm_SelectRangeBox` / `dm_SelectDamageCount` (`Damage.cpp:462–`). Encoded with `dm_EncodePacket` before send on `GetAreaServerSock()`.
 
 **Server dispatch (`src/server/OnSever.cpp:21258–21261`):**
 
@@ -464,7 +464,7 @@ case smTRANSCODE_RANGE_DAMAGE:
 **Direction:** Client → Server  
 **Socket:** `GetAreaServerSock()`
 
-### 8.1 Struct: `smTRANS_COMMAND` (`src/shared/smPacket.h:983–992`)
+### 8.1 Struct: `smTRANS_COMMAND` (`src/network/protocol/smPacket.h:983–992`)
 
 | Byte offset | Type | Field | Meaning |
 |-------------|------|-------|---------|
@@ -475,7 +475,7 @@ case smTRANSCODE_RANGE_DAMAGE:
 | 16 | `int` | `SParam` | Optional param 1 (e.g. target serial for EnchantWeapon) |
 | 20 | `int` | `EParam` | Optional param 2 (e.g. elemental type for EnchantWeapon) |
 
-### 8.2 Client Sender (`src/shared/netplay.cpp:10401–10436`)
+### 8.2 Client Sender (`src/network/dispatch/netplay.cpp:10401–10436`)
 
 ```c
 int SendProcessSKillToServer(DWORD dwSkillCode, int point, int Param1, int Param2) {
@@ -555,9 +555,9 @@ All time fields are set to `dwPlayServTime + <duration_ms>`.
 | `WParam` | Skill play code (e.g. `SKILL_PLAY_METAL_GOLEM`), or `0` to cancel all active skills |
 | `LParam`, `SParam`, `EParam` | Reserved (0) |
 
-**Client sender:** `SendCancelSkillToServer` (`src/shared/netplay.cpp:10363–10378`).
+**Client sender:** `SendCancelSkillToServer` (`src/network/dispatch/netplay.cpp:10363–10378`).
 
-**Client receiver** (`src/shared/netplay.cpp:3683–3698`):
+**Client receiver** (`src/network/dispatch/netplay.cpp:3683–3698`):
 
 ```c
 case smTRANSCODE_CANCEL_SKILL:
@@ -582,7 +582,7 @@ Also triggered server-side on `smTRANSCODE_DEAD_USER` (`OnSever.cpp:25355`) to c
 
 ## 10. Opcode Conflict: `smTRANSCODE_PRIMEITEM_DATA4` vs `smTRANSCODE_SKILLDELAY_DATA`
 
-**Both mapped to `0x50320036`** in `src/shared/smPacket.h`:
+**Both mapped to `0x50320036`** in `src/network/protocol/smPacket.h`:
 
 ```c
 // smPacket.h:270
@@ -645,7 +645,7 @@ duration  = lpTransCommand->LParam ^ dwMaskKey;
 attrData  = lpTransCommand->SParam ^ dwMaskKey;
 ```
 
-**Server `rsPLAYINFO` fields** (in `src/shared/smPacket.h:1094–1679`):
+**Server `rsPLAYINFO` fields** (in `src/network/protocol/smPacket.h:1094–1679`):
 
 | Field | Meaning |
 |-------|---------|
@@ -683,7 +683,7 @@ attrData  = lpTransCommand->SParam ^ dwMaskKey;
 **Direction:** Server → Client.  
 **Struct:** `smTRANS_COMMAND`
 
-**Client handler (`src/shared/netplay.cpp:3587–3599`):**
+**Client handler (`src/network/dispatch/netplay.cpp:3587–3599`):**
 
 ```c
 case smTRANSCODE_DEAD_PLAYER:
@@ -713,7 +713,7 @@ case smTRANSCODE_DEAD_PLAYER:
 | `WParam` | HP amount restored |
 | `LParam` | MP restored (if applicable) |
 
-**Client handler (`src/shared/netplay.cpp:3573–3580`):**
+**Client handler (`src/network/dispatch/netplay.cpp:3573–3580`):**
 
 ```c
 case smTRANSCODE_HEALING:
@@ -762,9 +762,9 @@ case smTRANSCODE_HOLYMIND:
 
 **Opcode:** `0x48478000` (and sub-opcodes below)  
 **Direction:** Server → Client  
-**Transport:** Appended after `smTRANS_PLAYDATA` as extension blocks; count in `smTRANS_PLAYDATA.bEventInfo[TRANS_PLAYDATA_EVENT_EXT]` (`src/shared/smPacket.h:1818`). NOT sent as a standalone top-level packet.
+**Transport:** Appended after `smTRANS_PLAYDATA` as extension blocks; count in `smTRANS_PLAYDATA.bEventInfo[TRANS_PLAYDATA_EVENT_EXT]` (`src/network/protocol/smPacket.h:1818`). NOT sent as a standalone top-level packet.
 
-### 15.1 Struct: `smEFFECT_ITEM` (`src/shared/smPacket.h:1822–1831`)
+### 15.1 Struct: `smEFFECT_ITEM` (`src/network/protocol/smPacket.h:1822–1831`)
 
 | Byte offset | Type | Field | Meaning |
 |-------------|------|-------|---------|
@@ -778,7 +778,7 @@ case smTRANSCODE_HOLYMIND:
 
 **Total size:** 32 bytes.
 
-### 15.2 Sub-opcode Dispatch (`src/shared/character.cpp:10085–10237`)
+### 15.2 Sub-opcode Dispatch (`src/game/actors/character.cpp:10085–10237`)
 
 | Sub-opcode | Value | Client effect |
 |------------|-------|---------------|
@@ -850,7 +850,7 @@ Sent when skill-based or scroll-based evasion triggers inside `rsSendAttackUser`
 
 ### `smTRANSCODE_ATTACK_RESULT` (`0x50322020`) — S→C to attacker
 
-Carries the server-computed critical-hit result back to the attacker (`src/shared/netplay.cpp:3734–3739`):
+Carries the server-computed critical-hit result back to the attacker (`src/network/dispatch/netplay.cpp:3734–3739`):
 
 ```c
 case smTRANSCODE_ATTACK_RESULT:
@@ -862,7 +862,7 @@ case smTRANSCODE_ATTACK_RESULT:
 
 ### `smTRANSCODE_DISP_DAMAGE` (`0x50322030`) — S→C to victim
 
-Delivers the final applied damage number for on-screen display (`src/shared/netplay.cpp:3741–3744`):
+Delivers the final applied damage number for on-screen display (`src/network/dispatch/netplay.cpp:3741–3744`):
 
 ```c
 case smTRANSCODE_DISP_DAMAGE:
@@ -871,7 +871,7 @@ case smTRANSCODE_DISP_DAMAGE:
 
 ### `smTRANSCODE_ATTACK_SLASH_LIST` (`0x503220E0`) — S→C broadcast
 
-Slash-skill target list broadcast to nearby clients (`src/shared/netplay.cpp:1980`):
+Slash-skill target list broadcast to nearby clients (`src/network/dispatch/netplay.cpp:1980`):
 
 ```c
 case smTRANSCODE_ATTACK_SLASH_LIST:

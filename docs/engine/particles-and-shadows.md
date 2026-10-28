@@ -17,19 +17,19 @@ not imply that its runtime invokes their rendering entry points.
 
 | Path | Role |
 |---|---|
-| `src/client/Particle.cpp` | `smPARTICLE` class (file-local), `scDYNLIGHT` class (file-local); global pool arrays, and the five public C functions (`InitParticle`, `SetParticle`, `PlayParticle`, `DrawParticle`, `SetDynLight`, `InitDynLight`, `CloseDynLight`, `DynLightMain`, `DynLightApply`) |
-| `src/client/particle.h` | Public API of `Particle.cpp`: `PARTICLE_MAX`, `SMPARTICLETYPE_*` constants, and all function declarations |
-| `src/client/makeshadow.cpp` | `CollisionLineVSPolygon` (ray-polygon hit test), `smVectMatrix` (normal-aligned float-matrix builder), auxiliary `smD/FRotate*MatrixSin` helpers, and `mksInit` (self-contained test stub) |
-| `src/client/makeshadow.h` | Single declaration: `void mksInit()` |
+| `src/presentation/effects/Particle.cpp` | `smPARTICLE` class (file-local), `scDYNLIGHT` class (file-local); global pool arrays, and the five public C functions (`InitParticle`, `SetParticle`, `PlayParticle`, `DrawParticle`, `SetDynLight`, `InitDynLight`, `CloseDynLight`, `DynLightMain`, `DynLightApply`) |
+| `src/presentation/effects/particle.h` | Public API of `Particle.cpp`: `PARTICLE_MAX`, `SMPARTICLETYPE_*` constants, and all function declarations |
+| `src/presentation/effects/makeshadow.cpp` | `CollisionLineVSPolygon` (ray-polygon hit test), `smVectMatrix` (normal-aligned float-matrix builder), auxiliary `smD/FRotate*MatrixSin` helpers, and `mksInit` (self-contained test stub) |
+| `src/presentation/effects/makeshadow.h` | Single declaration: `void mksInit()` |
 | `src/presentation/environment/pbackground.cpp` | `smBACKGROUND` implementation: sky geometry construction, per-frame fade, submission of native procedural geometry through `RenderDevice::DrawMesh` |
 | `src/presentation/environment/pbackground.h` | `smBACKGROUND` class declaration |
-| `src/client/Drawsub.cpp` | 2D screen-quad drawing (`dsDrawColorBox`, `dsDrawTexImage*`), menu-cursor simulation (`dsMenuCursorPos`), draw-offset helpers |
-| `src/client/drawsub.h` / `src/client/drawsub.h` | Public API for the 2D draw helpers; `dsARRAY_*` flags |
-| `src/shared/field.h` | `FIELD_BACKIMAGE_*` constants (lines 49–96) consumed by `smBACKGROUND::Init` |
+| `src/presentation/ui/drawing/Drawsub.cpp` | 2D screen-quad drawing (`dsDrawColorBox`, `dsDrawTexImage*`), menu-cursor simulation (`dsMenuCursorPos`), draw-offset helpers |
+| `src/presentation/ui/drawing/drawsub.h` / `src/presentation/ui/drawing/drawsub.h` | Public API for the 2D draw helpers; `dsARRAY_*` flags |
+| `src/game/world/field.h` | `FIELD_BACKIMAGE_*` constants (lines 49–96) consumed by `smBACKGROUND::Init` |
 
 ---
 
-## 1. `smPARTICLE` — Primitive Particle Pool (`src/client/Particle.cpp`)
+## 1. `smPARTICLE` — Primitive Particle Pool (`src/presentation/effects/Particle.cpp`)
 
 ### Overview
 
@@ -47,7 +47,7 @@ effect stacks (see [effects-hobaram.md](effects-hobaram.md) and
 architecturally simpler: no scripting, no inheritance, no per-effect
 configuration files.
 
-### Constants (`src/client/particle.h`)
+### Constants (`src/presentation/effects/particle.h`)
 
 ```
 PARTICLE_MAX            = 500           // particle.h:1
@@ -197,14 +197,14 @@ designed to be called as a standalone mini-render.
 `PlayParticle`, and `DrawParticle` are declared in `particle.h` but exhaustive
 grep across all `.cpp` and `.h` files in `src/`, `Shared/`, `UnusedCode/`, and
 `smrender/` finds zero callers. The only file that ever included `particle.h`
-was `src/client/HoBaram/HoNewParticleMgr.cpp`, and that include is commented out
+was `src/presentation/effects/HoNewParticleMgr.cpp`, and that include is commented out
 (`HoNewParticleMgr.cpp:4: //#include "..\\particle.h"`). These functions are
 dead code in the available source tree; they were presumably called from a
 higher-level game-loop translation unit that is not present in this repository.
 
 ---
 
-## 2. `scDYNLIGHT` — Dynamic Point Lights (`src/client/Particle.cpp:328`)
+## 2. `scDYNLIGHT` — Dynamic Point Lights (`src/presentation/effects/Particle.cpp:328`)
 
 `scDYNLIGHT` is also a **file-local** class inside `Particle.cpp`. It provides
 a simple decaying point light that feeds into `smRENDER3D::AddDynamicLight`
@@ -279,7 +279,7 @@ inferred from the implementation, would have been:
 
 ---
 
-## 3. `makeshadow` — Geometry / Shadow Utilities (`src/client/makeshadow.cpp`)
+## 3. `makeshadow` — Geometry / Shadow Utilities (`src/presentation/effects/makeshadow.cpp`)
 
 ### Overview
 
@@ -591,7 +591,7 @@ see [map fields](../gameplay/maps-fields.md).
 
 ---
 
-## 5. `Drawsub` — 2D Screen-Space Draw Helpers (`src/client/Drawsub.cpp`)
+## 5. `Drawsub` — 2D Screen-Space Draw Helpers (`src/presentation/ui/drawing/Drawsub.cpp`)
 
 ### Purpose
 
@@ -761,9 +761,9 @@ surface during menu and item info display.
 
 ### Call Sites
 
-- `src/client/HoBaram/HoLogin.cpp` — extensive use of `dsDrawTexImage` and
+- `src/presentation/ui/login/HoLogin.cpp` — extensive use of `dsDrawTexImage` and
   `dsTextLineOut` for the character selection/creation screen.
-- `src/client/sinbaram/sinItem.cpp` — `dsDrawColorBox` and `dsDrawTexImage` for item
+- `src/game/items/sinItem.cpp` — `dsDrawColorBox` and `dsDrawTexImage` for item
   info tooltip boxes; `dsDrawOffsetArray` manipulation for widescreen offset.
 
 ---
@@ -890,7 +890,7 @@ at runtime because `renderDevice` is never initialised).
   `smPARTICLE` for all in-game skill/combat effects.
 - [engine/effects-sinbaram.md](effects-sinbaram.md) — the sinbaram effect layer
   (`sINTER_EFFECT`, `sinAssaParticle*`) that also operates above `smPARTICLE`.
-- `src/shared/field.h:49-96` — `FIELD_BACKIMAGE_*` constants that select the sky type
+- `src/game/world/field.h:49-96` — `FIELD_BACKIMAGE_*` constants that select the sky type
   passed to `smBACKGROUND::Init`.
 - `docs/gameplay/maps-fields.md` — documents `sFIELD::BackImageCode[3]` and
   how day/dusk/night sky types are chosen per field.

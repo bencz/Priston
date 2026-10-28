@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Priston Tale Classic uses a bespoke binary TCP protocol between the game client (`game.exe`) and the dedicated game server (`ServerRelease.exe` / `DebugServer.exe`). Every logical message is a flat C struct whose first two `int` fields are always `{ size, code }`. The `code` field holds one of the `smTRANSCODE_*` constants defined in `src/shared/smPacket.h`. Packets are sent over Windows TCP sockets managed by the `smWINSOCK` class (`src/shared/smwsock.h` / `src/shared/smwsock.cpp`). Two stream-cipher wrappers exist — `ENCODE_PACKET` (`0x80010000` range) and `ENCODE_PACKET2` (`0x90010000` range) — for opcodes that require transport-level confidentiality. The client-side packet-receive dispatcher lives in `src/shared/netplay.cpp` (the `rsTRANS_SERVER::RecvMessage` method); the server-side dispatcher is `RecvMessage()` in `src/server/OnSever.cpp`.
+Priston Tale Classic uses a bespoke binary TCP protocol between the game client (`game.exe`) and the dedicated game server (`ServerRelease.exe` / `DebugServer.exe`). Every logical message is a flat C struct whose first two `int` fields are always `{ size, code }`. The `code` field holds one of the `smTRANSCODE_*` constants defined in `src/network/protocol/smPacket.h`. Packets are sent over Windows TCP sockets managed by the `smWINSOCK` class (`src/network/transport/smwsock.h` / `src/network/transport/smwsock.cpp`). Two stream-cipher wrappers exist — `ENCODE_PACKET` (`0x80010000` range) and `ENCODE_PACKET2` (`0x90010000` range) — for opcodes that require transport-level confidentiality. The client-side packet-receive dispatcher lives in `src/network/dispatch/netplay.cpp` (the `rsTRANS_SERVER::RecvMessage` method); the server-side dispatcher is `RecvMessage()` in `src/server/OnSever.cpp`.
 
 ---
 
@@ -10,15 +10,15 @@ Priston Tale Classic uses a bespoke binary TCP protocol between the game client 
 
 | Path | Role |
 |---|---|
-| `src/shared/smPacket.h` | **Canonical opcode table.** All `smTRANSCODE_*` constants (~490 lines), all network-level structs (`TRANS_PLAYPOS`, `TRANS_ATTACKDATA`, `smPLAYDATA`, etc.), `rsPLAYINFO` (per-connection server-side player state), `smCHAR_INFO`, `rsSERVER_CONFIG`. |
-| `src/shared/NetType.h` | Build-time feature flags: `_NEW_ITEM_FORMCODE_`, `_NEW_ITEM_FORMCODE2`, `_NEW_ITEM_FORMCODE3`, `_WINMODE_DEBUG`, `_DEBUG_SOCKET`, `USE_NEW_SQLFUNCTIONS`, `USE_NEW_FEATURES`. |
-| `src/shared/smwsock.h` / `src/shared/smwsock.cpp` | `smWINSOCK` socket class (~2945 lines). Thread-pool send/recv, packet encryption functions `EncodePacket`/`DecodePacket` (v1) and `EncodePacket2`/`DecodePacket2` (v2, per-session XOR), and an embedded x86 machine-code blob for anti-tamper. |
-| `src/shared/netplay.h` / `src/shared/netplay.cpp` | **Client-side** network layer (~12850 lines). `rsTRANS_SERVER::RecvMessage` dispatches all inbound packets; `SendPlayData`, `SendChatMessageToServer`, etc. are client-to-server senders. |
+| `src/network/protocol/smPacket.h` | **Canonical opcode table.** All `smTRANSCODE_*` constants (~490 lines), all network-level structs (`TRANS_PLAYPOS`, `TRANS_ATTACKDATA`, `smPLAYDATA`, etc.), `rsPLAYINFO` (per-connection server-side player state), `smCHAR_INFO`, `rsSERVER_CONFIG`. |
+| `src/app/config/NetType.h` | Build-time feature flags: `_NEW_ITEM_FORMCODE_`, `_NEW_ITEM_FORMCODE2`, `_NEW_ITEM_FORMCODE3`, `_WINMODE_DEBUG`, `_DEBUG_SOCKET`, `USE_NEW_SQLFUNCTIONS`, `USE_NEW_FEATURES`. |
+| `src/network/transport/smwsock.h` / `src/network/transport/smwsock.cpp` | `smWINSOCK` socket class (~2945 lines). Thread-pool send/recv, packet encryption functions `EncodePacket`/`DecodePacket` (v1) and `EncodePacket2`/`DecodePacket2` (v2, per-session XOR), and an embedded x86 machine-code blob for anti-tamper. |
+| `src/network/dispatch/netplay.h` / `src/network/dispatch/netplay.cpp` | **Client-side** network layer (~12850 lines). `rsTRANS_SERVER::RecvMessage` dispatches all inbound packets; `SendPlayData`, `SendChatMessageToServer`, etc. are client-to-server senders. |
 | `src/server/OnSever.cpp` | **Server-side** packet dispatcher (~36450 lines). `RecvMessage(smTHREADSOCK*)` entry point at line 20927; server forwarding helpers `rsSendDataServer` (line 16182), `rsSendGameServer` (line 16202), `rsSendAreaServer` (line 16222). |
 | `src/server/Svr_Damge.cpp` | `rsProcessSafePacket()` — derives and installs the per-session `ENCODE_PACKET2` key into `rsPLAYINFO::dwDecPacketCode` after player login. `rsCompareSafePacket()` at line 5730 — server-side auto-detect of a pre-computed ENCODE_PACKET2 key before the key is formally sent. |
 | `src/server/openlive.h` / `src/server/openlive.cpp` | Billing/OpenLive authentication handshake (opcode `0x38000000`). |
-| `src/shared/damage.h` / `src/shared/Damage.cpp` | Per-attack-packet checksum (`dm_GetDamgeChkSum`, `dm_GetDamgeChkSum_S2V`) and optional dynamic encode/decode for damage packets. |
-| `src/shared/playsub.cpp` | `CheckItemForm()` at line 4211 (server) and 4260 (client) — item authentication integrity check; `rsGetItemForm_Server()` at line 3908 computes expected `ItemHeader.dwTime`. |
+| `src/game/combat/damage.h` / `src/game/combat/Damage.cpp` | Per-attack-packet checksum (`dm_GetDamgeChkSum`, `dm_GetDamgeChkSum_S2V`) and optional dynamic encode/decode for damage packets. |
+| `src/game/world/playsub.cpp` | `CheckItemForm()` at line 4211 (server) and 4260 (client) — item authentication integrity check; `rsGetItemForm_Server()` at line 3908 computes expected `ItemHeader.dwTime`. |
 
 ---
 
@@ -35,15 +35,15 @@ Every packet starts with:
 
 Both fields are in native little-endian (the game is Windows x86 only). There is no framing byte, no length prefix beyond `size`, and no checksum at the transport layer (checksums live inside individual structs when present).
 
-`TRANS_BUFF_SIZE = 4096` (`src/shared/smPacket.h:498`) is the maximum logical packet size.
-`smSOCKBUFF_SIZE = 8192` (`src/shared/smwsock.h:99`) is the socket receive buffer.
-`smTHREADSOCK::Buff` is `smSOCKBUFF_SIZE + 256 = 8448` bytes (`src/shared/smwsock.h:124`).
+`TRANS_BUFF_SIZE = 4096` (`src/network/protocol/smPacket.h:498`) is the maximum logical packet size.
+`smSOCKBUFF_SIZE = 8192` (`src/network/transport/smwsock.h:99`) is the socket receive buffer.
+`smTHREADSOCK::Buff` is `smSOCKBUFF_SIZE + 256 = 8448` bytes (`src/network/transport/smwsock.h:124`).
 
 ---
 
 ## Opcode Reference Table
 
-Opcodes are 32-bit hex values. The high 16 bits indicate the namespace; the low 16 bits identify the message. The table uses the symbolic names from `src/shared/smPacket.h`. All values verified against source.
+Opcodes are 32-bit hex values. The high 16 bits indicate the namespace; the low 16 bits identify the message. The table uses the symbolic names from `src/network/protocol/smPacket.h`. All values verified against source.
 
 ### System / Connection Management (0x4847_00xx and 0x5047_xxxx)
 
@@ -97,8 +97,8 @@ Opcodes are 32-bit hex values. The high 16 bits indicate the namespace; the low 
 | `smTRANSCODE_TRANSPLAYDATA` | `0x48470013` | S→C | Transmitted play data — `smTRANS_PLAYDATA` with HP + event flags. |
 | `smTRANSCODE_PLAYDATAGROUP` | `0x48470014` | S→C | Batch of multiple play data blocks (`smPLAYDATA_GROUP` header + variable payload). Can be followed by an inline `smTRANS_COMMAND` for in-band events. |
 | `smTRANSCODE_PLAY_COMMAND` | `0x48470018` | S→C | In-band command appended after `PLAYDATAGROUP`; `LParam` = `smCOMMAND_PLAY_BABEL`, `smCOMMAND_PLAY_BELSS_CASTLE`, `smCOMMAND_PLAY_PK_FIELD`, or `smCOMMAND_PLAY_KELVEZU`. See `smCOMMAND_PLAY_*` constants table below. |
-| `smTRANSCODE_IPLIST` | `0x48471000` | S→C | (OBSOLETE) Originally intended for P2P IP list (`TRANS_IPLIST`). The entire `PLAYLIST` handler block in `src/shared/netplay.cpp:1642` is commented out; the feature was never production-enabled. |
-| `smTRANSCODE_PLAYLIST` | `0x48471003` | S→C | Player list for area. Client dispatch at `src/shared/netplay.cpp:1642` — currently a no-op (commented out). |
+| `smTRANSCODE_IPLIST` | `0x48471000` | S→C | (OBSOLETE) Originally intended for P2P IP list (`TRANS_IPLIST`). The entire `PLAYLIST` handler block in `src/network/dispatch/netplay.cpp:1642` is commented out; the feature was never production-enabled. |
+| `smTRANSCODE_PLAYLIST` | `0x48471003` | S→C | Player list for area. Client dispatch at `src/network/dispatch/netplay.cpp:1642` — currently a no-op (commented out). |
 | `smTRANSCODE_WARPFIELD` | `0x48470040` | S→C | Server tells client to warp to a field. |
 | `smTRANSCODE_ADD_STARTPOSI` | `0x48470060` | C→S | Admin adds a monster spawn start point. |
 | `smTRANSCODE_DEL_STARTPOSI` | `0x48470061` | C→S | Admin removes a start point. |
@@ -328,7 +328,7 @@ Opcodes are 32-bit hex values. The high 16 bits indicate the namespace; the low 
 
 ### Server-to-Server Forwarding Wrappers (0x5032_01xx)
 
-These packets are sent from the **game server to the client**, instructing the client to relay the inner payload to another server connection. The client dispatch is at `src/shared/netplay.cpp:3308`.
+These packets are sent from the **game server to the client**, instructing the client to relay the inner payload to another server connection. The client dispatch is at `src/network/dispatch/netplay.cpp:3308`.
 
 | Constant | Opcode | Direction | Description |
 |---|---|---|---|
@@ -355,7 +355,7 @@ Server-side helpers that wrap these: `rsSendDataServer` (`src/server/OnSever.cpp
 | `smTRANSCODE_PROCESS_TIMEMAX` | `0x50320500` | C→S | Client reports max processing time (anti-speedhack). |
 | `smTRANSCODE_DAMAGE_ENCODE_MEM` | `0x50322F00` | S→C | Damage packet encode key (injected machine code). |
 | `smTRANSCODE_DAMAGE_ENCODE_MEM2` | `0x50322EC0` | S→C | Damage encode key variant 2. |
-| `smTRANSCODE_PACKET_DYNFUNC` | `0x50323000` | S→C | Server sends a `TRANS_FUNC_MEMORY` blob containing raw x86 machine code. Client handler `RecvDynPacketModule()` (`src/shared/Damage.cpp:911`) copies the blob to a heap buffer and sets `fnEncodePacket = blob + Param[1]` and `fnDecodePacket = blob + Param[2]`, replacing the static packet encode/decode function pointers. This is the dynamic code-injection anti-tamper mechanism. In practice it is disabled: `Send2()` forces `fnEncodePacket = NULL` (`src/shared/smwsock.cpp:1605`, `//DRZ_EDIT`). |
+| `smTRANSCODE_PACKET_DYNFUNC` | `0x50323000` | S→C | Server sends a `TRANS_FUNC_MEMORY` blob containing raw x86 machine code. Client handler `RecvDynPacketModule()` (`src/game/combat/Damage.cpp:911`) copies the blob to a heap buffer and sets `fnEncodePacket = blob + Param[1]` and `fnDecodePacket = blob + Param[2]`, replacing the static packet encode/decode function pointers. This is the dynamic code-injection anti-tamper mechanism. In practice it is disabled: `Send2()` forces `fnEncodePacket = NULL` (`src/network/transport/smwsock.cpp:1605`, `//DRZ_EDIT`). |
 | `smTRANSCODE_NETWORK_QUALITY` | `0x484700E0` | C→S | Client reports network quality metric. |
 | `smTRANSCODE_YAHOO_MOTION` | `0x50320E10` | C→S | Emote/yahoo motion. |
 | `smTRANSCODE_CHANGE_EVENT` | `0x50320F00` | S→C | Event-mode change. |
@@ -408,7 +408,7 @@ Server-side helpers that wrap these: `rsSendDataServer` (`src/server/OnSever.cpp
 ### Universal Packet Header
 Every packet opens with `int size, code` at offset 0. This is not a dedicated struct; it is present in every `TRANS_*` / `sm*` struct by convention.
 
-### `smTRANS_COMMAND` (`src/shared/smPacket.h:983`)
+### `smTRANS_COMMAND` (`src/network/protocol/smPacket.h:983`)
 ```cpp
 struct smTRANS_COMMAND {
     int size, code;
@@ -417,11 +417,11 @@ struct smTRANS_COMMAND {
 ```
 Most control messages reuse this struct. `LParam`/`WParam`/`SParam`/`EParam` meaning is opcode-specific.
 
-`smTRANS_COMMAND_EX` (`src/shared/smPacket.h:1903`) adds `LxParam`, `WxParam`, `SxParam`, `ExParam`.
+`smTRANS_COMMAND_EX` (`src/network/protocol/smPacket.h:1903`) adds `LxParam`, `WxParam`, `SxParam`, `ExParam`.
 
-`smTRANS_COMMAND_DWORD` (`src/shared/smPacket.h:1892`) uses `DWORD` fields instead of `int`.
+`smTRANS_COMMAND_DWORD` (`src/network/protocol/smPacket.h:1892`) uses `DWORD` fields instead of `int`.
 
-### `rsPLAYPOS` (`src/shared/smPacket.h:769`)
+### `rsPLAYPOS` (`src/network/protocol/smPacket.h:769`)
 ```cpp
 struct rsPLAYPOS {
     DWORD Area;   // Low word = World code, High word = Area code
@@ -429,7 +429,7 @@ struct rsPLAYPOS {
 };
 ```
 
-### `TRANS_PLAYPOS` (`src/shared/smPacket.h:778`) — opcode `smTRANSCODE_POSITION`
+### `TRANS_PLAYPOS` (`src/network/protocol/smPacket.h:778`) — opcode `smTRANSCODE_POSITION`
 ```cpp
 struct TRANS_PLAYPOS {
     int size, code;
@@ -439,7 +439,7 @@ struct TRANS_PLAYPOS {
 ```
 Sent by client every ~10 seconds as keepalive; server validates HP sanity and updates party.
 
-### `TRANS_ATTACKDATA` (`src/shared/smPacket.h:790`) — opcode `smTRANSCODE_ATTACKDATA`
+### `TRANS_ATTACKDATA` (`src/network/protocol/smPacket.h:790`) — opcode `smTRANSCODE_ATTACKDATA`
 ```cpp
 struct TRANS_ATTACKDATA {
     int size, code;
@@ -458,7 +458,7 @@ Must arrive wrapped in an encrypted packet; unencrypted `ATTACKDATA` is silently
 
 **IMPORTANT**: The field order in the source is `dwChkSum` before `sRating[2]` before `dwDamageChkSum` — different from the intuitive naming order.
 
-### `TRANS_ATTACKDATA2` (`src/shared/smPacket.h:806`) — opcode `smTRANSCODE_ATTACKDATA2`
+### `TRANS_ATTACKDATA2` (`src/network/protocol/smPacket.h:806`) — opcode `smTRANSCODE_ATTACKDATA2`
 This is a **completely different struct** from `TRANS_ATTACKDATA`, not an extension:
 ```cpp
 struct TRANS_ATTACKDATA2 {
@@ -482,7 +482,7 @@ struct TRANS_ATTACKDATA2 {
 };
 ```
 
-### `TRANS_SKIL_ATTACKDATA` (`src/shared/smPacket.h:833`) — opcode `smTRANSCODE_SKIL_ATTACKDATA`
+### `TRANS_SKIL_ATTACKDATA` (`src/network/protocol/smPacket.h:833`) — opcode `smTRANSCODE_SKIL_ATTACKDATA`
 ```cpp
 struct TRANS_SKIL_ATTACKDATA {
     int size, code;
@@ -494,9 +494,9 @@ struct TRANS_SKIL_ATTACKDATA {
     DWORD dwTarObjectSerial[42]; // SKIL_ATTACK_CHAR_MAX=42
 };
 ```
-`TRANS_SKIL_ATTACKDATA2` (`src/shared/smPacket.h:849`) further adds `Power2[2]`, `Critical[2]`, `SkillCode`, `dwTime`, `MotionCount`, `dwWeaponCode`, `dwMainTargetObject`, and the same 42-element target array.
+`TRANS_SKIL_ATTACKDATA2` (`src/network/protocol/smPacket.h:849`) further adds `Power2[2]`, `Critical[2]`, `SkillCode`, `dwTime`, `MotionCount`, `dwWeaponCode`, `dwMainTargetObject`, and the same 42-element target array.
 
-### `smPLAYDATA` (`src/shared/smPacket.h:1753`) — opcodes `PLAYDATA1`/`TRANSPLAYDATA`
+### `smPLAYDATA` (`src/network/protocol/smPacket.h:1753`) — opcodes `PLAYDATA1`/`TRANSPLAYDATA`
 ```cpp
 struct smPLAYDATA {
     int size, code;
@@ -507,13 +507,13 @@ struct smPLAYDATA {
     DWORD dwAutoCharCode; // auto-character (NPC) code
 };
 ```
-`smPLAYDATA2` (`src/shared/smPacket.h:1767`) wraps `short BuffCount[2]` + `smPLAYBUFF PlayBuff[2]` + `DWORD dwTarget`.
-`smPLAYDATA3` (`src/shared/smPacket.h:1779`) uses 3 play buff frames.
-`smPLAYBUFF` (`src/shared/smPacket.h:1741`) adds `short wStickItems[4]` (equipped item IDs) and `DWORD dwTargetSerial`.
+`smPLAYDATA2` (`src/network/protocol/smPacket.h:1767`) wraps `short BuffCount[2]` + `smPLAYBUFF PlayBuff[2]` + `DWORD dwTarget`.
+`smPLAYDATA3` (`src/network/protocol/smPacket.h:1779`) uses 3 play buff frames.
+`smPLAYBUFF` (`src/network/protocol/smPacket.h:1741`) adds `short wStickItems[4]` (equipped item IDs) and `DWORD dwTargetSerial`.
 
-### `smTRANS_PLAYDATA` (`src/shared/smPacket.h:1803`) — opcode `smTRANSCODE_TRANSPLAYDATA`
+### `smTRANS_PLAYDATA` (`src/network/protocol/smPacket.h:1803`) — opcode `smTRANSCODE_TRANSPLAYDATA`
 
-Richer motion-state update used by the server when per-character state beyond position must accompany movement.  Struct definition confirmed at `src/shared/smPacket.h:1803–1819`.
+Richer motion-state update used by the server when per-character state beyond position must accompany movement.  Struct definition confirmed at `src/network/protocol/smPacket.h:1803–1819`.
 
 **Fixed header fields** (all present in every packet):
 
@@ -533,16 +533,16 @@ Richer motion-state update used by the server when per-character state beyond po
 
 **Variable-length section** (immediately follows the 44-byte fixed header):
 
-`PlayBuffCnt` consecutive `smTRANS_PLAYBUFF` entries (`src/shared/smPacket.h:1792–1795`):
+`PlayBuffCnt` consecutive `smTRANS_PLAYBUFF` entries (`src/network/protocol/smPacket.h:1792–1795`):
 
 ```cpp
-struct smTRANS_PLAYBUFF {   // src/shared/smPacket.h:1792
+struct smTRANS_PLAYBUFF {   // src/network/protocol/smPacket.h:1792
     int         BuffCount;  // ring-buffer index of this frame
     smPLAYBUFF  PlayBuff;   // position + angle + stick items + target
 };
 ```
 
-Each `smPLAYBUFF` (`src/shared/smPacket.h:1741–1748`) contains:
+Each `smPLAYBUFF` (`src/network/protocol/smPacket.h:1741–1748`) contains:
 
 | Field | Type | Meaning |
 |-------|------|---------|
@@ -552,7 +552,7 @@ Each `smPLAYBUFF` (`src/shared/smPacket.h:1741–1748`) contains:
 | `wStickItems[4]` | `short[4]` | Currently equipped item IDs: `[0]`=Body, `[1]`=Left hand, `[2]`=Right hand, `[3]`=Skill slot |
 | `dwTargetSerial` | `DWORD` | Object serial of the current attack/action target |
 
-### `smPLAYDATA_GROUP` (`src/shared/smPacket.h:1727`) — opcode `smTRANSCODE_PLAYDATAGROUP`
+### `smPLAYDATA_GROUP` (`src/network/protocol/smPacket.h:1727`) — opcode `smTRANSCODE_PLAYDATAGROUP`
 ```cpp
 struct smPLAYDATA_GROUP {
     int size, code;
@@ -571,9 +571,9 @@ Wire layout after the 16-byte `smPLAYDATA_GROUP` header:
 [smTRANS_COMMAND]          // optional — only appended for in-band field events (BABEL, BELSS_CASTLE, PK_FIELD)
 ```
 
-Each blob starts with `int size, int code`. The client reads exactly `PlayDataCnt` blobs, advancing by `((smPLAYDATA*)ptr)->size` each step (`src/shared/netplay.cpp:1751-1803`). Blob opcode determines the struct type (`smTRANSCODE_PLAYDATA1/2/3` or `smTRANSCODE_TRANSPLAYDATA`). If the packet ends with a `smTRANS_COMMAND` bearing code `smTRANSCODE_PLAY_COMMAND`, it delivers an in-band field event; `WParam` must equal the local player's `dwObjectSerial` for the command to be accepted.
+Each blob starts with `int size, int code`. The client reads exactly `PlayDataCnt` blobs, advancing by `((smPLAYDATA*)ptr)->size` each step (`src/network/dispatch/netplay.cpp:1751-1803`). Blob opcode determines the struct type (`smTRANSCODE_PLAYDATA1/2/3` or `smTRANSCODE_TRANSPLAYDATA`). If the packet ends with a `smTRANS_COMMAND` bearing code `smTRANSCODE_PLAY_COMMAND`, it delivers an in-band field event; `WParam` must equal the local player's `dwObjectSerial` for the command to be accepted.
 
-### `TRANS_CHATMESSAGE` (`src/shared/smPacket.h:1718`) — opcode `smTRANSCODE_CHATMESSAGE`
+### `TRANS_CHATMESSAGE` (`src/network/protocol/smPacket.h:1718`) — opcode `smTRANSCODE_CHATMESSAGE`
 ```cpp
 struct TRANS_CHATMESSAGE {
     int size, code;
@@ -583,7 +583,7 @@ struct TRANS_CHATMESSAGE {
 };
 ```
 
-### `smTRNAS_PLAYERINFO` (`src/shared/smPacket.h:1863`) — opcode `smTRANSCODE_PLAYERINFO`
+### `smTRNAS_PLAYERINFO` (`src/network/protocol/smPacket.h:1863`) — opcode `smTRANSCODE_PLAYERINFO`
 ```cpp
 struct smTRNAS_PLAYERINFO {
     int size, code;
@@ -595,10 +595,10 @@ struct smTRNAS_PLAYERINFO {
 };
 ```
 
-### `smTRNAS_PLAYERINFO_QUICK` (`src/shared/smPacket.h:1877`) — opcode `smTRANSCODE_PLAYERINFO_Q`
+### `smTRNAS_PLAYERINFO_QUICK` (`src/network/protocol/smPacket.h:1877`) — opcode `smTRANSCODE_PLAYERINFO_Q`
 Same fields but `smCHAR_INFO` is placed **after** position/angle (not before). Server uses `rsSendPlayerInfoQuick` by default (non-admin), `rsSendPlayerInfo` for admins.
 
-### `TRANS_ITEMINFO` (`src/shared/smPacket.h:2033`) — opcode `smTRANSCODE_PUTITEM`
+### `TRANS_ITEMINFO` (`src/network/protocol/smPacket.h:2033`) — opcode `smTRANSCODE_PUTITEM`
 ```cpp
 struct TRANS_ITEMINFO {
     int size, code;
@@ -608,7 +608,7 @@ struct TRANS_ITEMINFO {
 };
 ```
 
-### `TRANS_TRADEITEMS` (`src/shared/smPacket.h:2174`) — opcode `smTRANSCODE_TRADEITEMS`
+### `TRANS_TRADEITEMS` (`src/network/protocol/smPacket.h:2174`) — opcode `smTRANSCODE_TRADEITEMS`
 ```cpp
 struct TRANS_TRADEITEMS {
     int size, code;
@@ -621,7 +621,7 @@ struct TRANS_TRADEITEMS {
 ```
 Max body `TRANS_TRADE_BUFF_SIZE = 4000` bytes. Must fit within the 4096 transport limit.
 
-### `TRANS_TRADE_ITEMKEY` (`src/shared/smPacket.h:2112`) — opcode `smTRANSCODE_TRADE_ITEMKEY`
+### `TRANS_TRADE_ITEMKEY` (`src/network/protocol/smPacket.h:2112`) — opcode `smTRANSCODE_TRADE_ITEMKEY`
 ```cpp
 struct TRANS_TRADE_ITEMKEY {
     int size, code;
@@ -635,7 +635,7 @@ struct TRANS_TRADE_ITEMKEY {
 };
 ```
 
-### `TRANS_WAREHOUSE` (`src/shared/smPacket.h:2364`) — opcode `smTRANSCODE_WAREHOUSE`
+### `TRANS_WAREHOUSE` (`src/network/protocol/smPacket.h:2364`) — opcode `smTRANSCODE_WAREHOUSE`
 ```cpp
 struct TRANS_WAREHOUSE {
     int size, code;
@@ -649,10 +649,10 @@ struct TRANS_WAREHOUSE {
 };
 ```
 
-### `TRANS_SERVER_LIST` (`src/shared/smPacket.h:2394`) — opcode `smTRANSCODE_SERVER_INFO`
+### `TRANS_SERVER_LIST` (`src/network/protocol/smPacket.h:2394`) — opcode `smTRANSCODE_SERVER_INFO`
 Carries `dwServerTime_t`, `ClanTicket`, `ClanServerCount`, `ServerCount`, and up to `TRANS_SERVER_MAX=8` entries of `_TRANS_SERVER_INFO` (name, three IP strings, three ports, connection state).
 
-### `smCHAR_INFO` (`src/shared/smPacket.h:644`)
+### `smCHAR_INFO` (`src/network/protocol/smPacket.h:644`)
 Large character state snapshot. Key fields:
 - `char szName[32]`, `char szModelName[64]`, `char szModelName2[60]`, `DWORD ModelNameCode2`
 - `DWORD dwObjectSerial`
@@ -670,7 +670,7 @@ Large character state snapshot. Key fields:
 
 `smCHAR_INFO_QUICK_SIZE = 192` bytes — only this prefix is sent in quick playerinfo. `smCHAR_INFO_QUICK_SIZE2 = 352` bytes for a larger subset.
 
-### `rsPLAYINFO` (`src/shared/smPacket.h:1094`)
+### `rsPLAYINFO` (`src/network/protocol/smPacket.h:1094`)
 Per-connection server-side session object. Key protocol-relevant fields:
 - `char szID[32]`, `char szName[32]`
 - `int TransInfoFlag` — `TRUE` after initial character data loaded; before this, most game packets are ignored.
@@ -687,7 +687,7 @@ Per-connection server-side session object. Key protocol-relevant fields:
 - `DWORD dwClanCode` — current clan.
 - `int AdminMode`, `int HideMode`, `int AdminIP`.
 
-### `rsSERVER_CONFIG` (`src/shared/smPacket.h:2434`)
+### `rsSERVER_CONFIG` (`src/network/protocol/smPacket.h:2434`)
 Loaded from server config file. Key networking fields:
 - `DWORD ConnectUserMax` — maximum allowed concurrent connections.
 - `int CheckProtect` — nProtect enable flag.
@@ -713,7 +713,7 @@ Two wrappers exist. The server knows which wrapper is in use by checking the hig
 
 ### `smTRANSCODE_ENCODE_PACKET` (`0x80010000`) — v1 cipher
 
-Used by `smWINSOCK::Send3()` (`src/shared/smwsock.cpp:1631`). The encoded wire packet is 8 bytes longer than the original:
+Used by `smWINSOCK::Send3()` (`src/network/transport/smwsock.cpp:1631`). The encoded wire packet is 8 bytes longer than the original:
 
 ```
 Wire layout (indices are 4-byte DWORD slots):
@@ -729,7 +729,7 @@ dwKey = ((client_ip_addr << 8) & 0xFFFF) | (rand() % 255) | smTRANSCODE_ENCODE_P
 ```
 So `dwKey & 0xFFFF0000` will be the high 16 bits of `smTRANSCODE_ENCODE_PACKET`.
 
-Cipher algorithm (`src/shared/smwsock.cpp:2645`):
+Cipher algorithm (`src/network/transport/smwsock.cpp:2645`):
 ```c
 sKey  = (dwKey << 16) | (PacketCnt & 0xFFFF)
 rKey  = sKey >> 4 + len
@@ -740,7 +740,7 @@ for each byte at plaintext offset [4..len-1]:
 #ifdef _PACKET_PASS_XOR   // not defined anywhere in the source tree; the entire
                           // zEncodePacket/zDecodePacket pair that used this define
                           // (with hardcoded value 0x33) is in a /* */ comment block
-                          // at src/shared/smwsock.cpp:2811-2944 and is never compiled.
+                          // at src/network/transport/smwsock.cpp:2811-2944 and is never compiled.
     bNear = ciphertext XOR 0x33
 #else
     bNear = ciphertext   // ← active path in all builds
@@ -748,11 +748,11 @@ for each byte at plaintext offset [4..len-1]:
 wTotal += plaintext_byte   // accumulate for checksum
 ```
 
-The receiver (`DecodePacket`, `src/shared/smwsock.cpp:2677`) inverts this and validates the 16-bit checksum (`lpPacket[1] & 0xFFFF`).
+The receiver (`DecodePacket`, `src/network/transport/smwsock.cpp:2677`) inverts this and validates the 16-bit checksum (`lpPacket[1] & 0xFFFF`).
 
 ### `smTRANSCODE_ENCODE_PACKET2` (`0x90010000`) — v2 cipher
 
-Used by `smWINSOCK::Send2()` (`src/shared/smwsock.cpp:1589`). The algorithm is identical to v1 except:
+Used by `smWINSOCK::Send2()` (`src/network/transport/smwsock.cpp:1589`). The algorithm is identical to v1 except:
 - `dwKey |= smTRANSCODE_ENCODE_PACKET` is applied inside `EncodePacket2` before building `sKey`, making the high-word of wire `sKey` encode as `0x8001xxxx`.
 - The `bNear` feedback term uses `bEncXor` (a per-session byte): `bNear = ciphertext XOR bEncXor`.
 - `bEncXor` is stored in `smWINSOCK::bEncXor`; the receiver uses `smWINSOCK::bDecXor` in `DecodePacket2`.
@@ -778,11 +778,11 @@ The key is then stored in `rsPLAYINFO::dwDecPacketCode` and both sockets' XOR by
 
 ### The x86 Machine-Code Blob
 
-`smwsock_EncodePacket_AsmCode[ENC_PACKET_ASM_SIZE]` (`ENC_PACKET_ASM_SIZE = 0x150 = 336` bytes) at `src/shared/smwsock.cpp:2826` is a hardcoded x86 machine-code buffer containing both an encode and a decode function. Defined only when `_W_SERVER` is set (server builds). On the client, the array is zero-filled (`src/shared/smwsock.cpp:2856`). The server can dynamically set `fnEncodePacket` / `fnDecodePacket` function pointers to point into this blob (offsets `POS_ENC_START=0x0`, `POS_DEC_START=0xA0`). The blob implements a variant of the v1 algorithm with XOR value `0x33` (analogous to a hardcoded `_PACKET_PASS_XOR=0x33`). This anti-tamper mechanism is currently disabled in practice — both pointers are set to NULL in `Send2()`.
+`smwsock_EncodePacket_AsmCode[ENC_PACKET_ASM_SIZE]` (`ENC_PACKET_ASM_SIZE = 0x150 = 336` bytes) at `src/network/transport/smwsock.cpp:2826` is a hardcoded x86 machine-code buffer containing both an encode and a decode function. Defined only when `_W_SERVER` is set (server builds). On the client, the array is zero-filled (`src/network/transport/smwsock.cpp:2856`). The server can dynamically set `fnEncodePacket` / `fnDecodePacket` function pointers to point into this blob (offsets `POS_ENC_START=0x0`, `POS_DEC_START=0xA0`). The blob implements a variant of the v1 algorithm with XOR value `0x33` (analogous to a hardcoded `_PACKET_PASS_XOR=0x33`). This anti-tamper mechanism is currently disabled in practice — both pointers are set to NULL in `Send2()`.
 
 ### Damage Packet Encoding
 
-Separately from session-level encryption, attack data packets have per-packet integrity via `dm_GetDamgeChkSum` / `dm_GetDamgeChkSum_S2V` (`src/shared/Damage.cpp`). When `_USE_DYNAMIC_ENCODE` is defined (currently commented out in `NetType.h` — `DRZ_EDIT` note), the server can inject a custom encode/decode function via `smTRANSCODE_DAMAGE_ENCODE_MEM` / `DAMAGE_ENCODE_MEM2` packets (function pointers `fnEncodeDamagePacket`, `fnDecodeDamagePacket` in `src/shared/damage.h`). Without the define, `dm_DecodePacket` is called and `dwDamageChkSum` is verified against `dm_GetDamgeChkSum_S2V`.
+Separately from session-level encryption, attack data packets have per-packet integrity via `dm_GetDamgeChkSum` / `dm_GetDamgeChkSum_S2V` (`src/game/combat/Damage.cpp`). When `_USE_DYNAMIC_ENCODE` is defined (currently commented out in `NetType.h` — `DRZ_EDIT` note), the server can inject a custom encode/decode function via `smTRANSCODE_DAMAGE_ENCODE_MEM` / `DAMAGE_ENCODE_MEM2` packets (function pointers `fnEncodeDamagePacket`, `fnDecodeDamagePacket` in `src/game/combat/damage.h`). Without the define, `dm_DecodePacket` is called and `dwDamageChkSum` is verified against `dm_GetDamgeChkSum_S2V`.
 
 ---
 
@@ -803,12 +803,12 @@ Under `_DEBUG` (defined when `_WINMODE_DEBUG` is set), each packet is logged as 
 
 ## Client-Side Packet Dispatch
 
-**Entry point:** `rsTRANS_SERVER::RecvMessage(smTHREADSOCK *pData)` at `src/shared/netplay.cpp:1482`.
+**Entry point:** `rsTRANS_SERVER::RecvMessage(smTHREADSOCK *pData)` at `src/network/dispatch/netplay.cpp:1482`.
 
 1. If `MessageLoading` (game is loading), buffer the packet in `RecvDataQue` ring buffer (except movement/attack which are discarded).
 2. Decrypt if `high16 == ENCODE_PACKET` or `ENCODE_PACKET2`.
 3. Verify replay counter.
-4. **Special drop**: If packet is NOT encrypted and the opcode is `smTRANSCODE_PUTITEM` or `smTRANSCODE_ADDEXP`, return `FALSE` immediately (`src/shared/netplay.cpp:1618`). This prevents fake item/exp injection.
+4. **Special drop**: If packet is NOT encrypted and the opcode is `smTRANSCODE_PUTITEM` or `smTRANSCODE_ADDEXP`, return `FALSE` immediately (`src/network/dispatch/netplay.cpp:1618`). This prevents fake item/exp injection.
 5. Snapshot `smCHAR_INFO` before processing (so it can be restored on hack detection).
 6. **`switch(IPData[1])`** dispatches all client-facing opcodes.
 
@@ -846,19 +846,19 @@ Client                                  Game Server
   |<-- CLOSECLIENT ------------------------|  server-initiated disconnect
 ```
 
-**Login to DataServer (separate connection):** The client maintains `smWsockDataServer` (pointer in `src/shared/netplay.cpp`). Item pickup confirmations (`GETITEM`), save requests, premium item data, etc. are sent directly to the DataServer. The game server bridges via `smTRANSCODE_SEND_DATASERVER` wrappers when it needs to forward a message to the DataServer on behalf of the client.
+**Login to DataServer (separate connection):** The client maintains `smWsockDataServer` (pointer in `src/network/dispatch/netplay.cpp`). Item pickup confirmations (`GETITEM`), save requests, premium item data, etc. are sent directly to the DataServer. The game server bridges via `smTRANSCODE_SEND_DATASERVER` wrappers when it needs to forward a message to the DataServer on behalf of the client.
 
 ---
 
 ## Item Authentication (Form Codes)
 
-`src/shared/NetType.h` defines three feature flags controlling item integrity:
+`src/app/config/NetType.h` defines three feature flags controlling item integrity:
 
-- `_NEW_ITEM_FORMCODE_` — always enabled; basic integrity via `CheckItemForm()` at `src/shared/playsub.cpp:4211` (server) and `4260` (client).
+- `_NEW_ITEM_FORMCODE_` — always enabled; basic integrity via `CheckItemForm()` at `src/game/world/playsub.cpp:4211` (server) and `4260` (client).
 - `_NEW_ITEM_FORMCODE2` — complex cryptographic auth for Chinese/English servers.
 - `_NEW_ITEM_FORMCODE3` — hybrid encryption for Thai/Japanese.
 
-`CheckItemForm(sITEMINFO *lpItemInfo)` computes `rsGetItemForm_Server(lpItemInfo)` (a polynomial roll over item stat bytes, defined at `src/shared/playsub.cpp:3908`) and compares against `lpItemInfo->ItemHeader.dwTime`. For gold/coin items it uses `GetRefromItemCode()` (line 3610) against `ItemHeader.dwChkSum`.
+`CheckItemForm(sITEMINFO *lpItemInfo)` computes `rsGetItemForm_Server(lpItemInfo)` (a polynomial roll over item stat bytes, defined at `src/game/world/playsub.cpp:3908`) and compares against `lpItemInfo->ItemHeader.dwTime`. For gold/coin items it uses `GetRefromItemCode()` (line 3610) against `ItemHeader.dwChkSum`.
 
 When an item is picked up (opcode `PUTITEM`), the client sends `GETITEM` with `dwSeCode[0..3]` security codes that the server validates before crediting the item to the character's inventory.
 
@@ -891,41 +891,41 @@ Two anti-cheat guards beyond GameGuard:
 
 ## Gotchas & Non-Obvious Conventions
 
-1. **Opcode 0x50320036 is defined TWICE** (`src/shared/smPacket.h:270` and `src/shared/smPacket.h:279`): Both `smTRANSCODE_PRIMEITEM_DATA4` and `smTRANSCODE_SKILLDELAY_DATA` map to `0x50320036`. In C, the preprocessor `#define` simply replaces the text; both names resolve to `0x50320036` in any `switch` statement, causing a duplicate-case error or silently preferring one. The `PRIMEITEM_DATA4` case in `OnSever.cpp` is commented out (`src/server/OnSever.cpp:25659`: `// case smTRANSCODE_PRIMEITEM_DATA4:`); the active case is `smTRANSCODE_SKILLDELAY_DATA` at `OnSever.cpp:25642`. This is a copy-paste error in the original code.
+1. **Opcode 0x50320036 is defined TWICE** (`src/network/protocol/smPacket.h:270` and `src/network/protocol/smPacket.h:279`): Both `smTRANSCODE_PRIMEITEM_DATA4` and `smTRANSCODE_SKILLDELAY_DATA` map to `0x50320036`. In C, the preprocessor `#define` simply replaces the text; both names resolve to `0x50320036` in any `switch` statement, causing a duplicate-case error or silently preferring one. The `PRIMEITEM_DATA4` case in `OnSever.cpp` is commented out (`src/server/OnSever.cpp:25659`: `// case smTRANSCODE_PRIMEITEM_DATA4:`); the active case is `smTRANSCODE_SKILLDELAY_DATA` at `OnSever.cpp:25642`. This is a copy-paste error in the original code.
 
-2. **`SEND_DATASERVER` / `SEND_GAMESERVER` relay pattern:** The server sends a wrapper packet to the **client** instructing the client to relay an inner packet to another server connection. The inner packet is in `TRANS_SEND_DATASERVER::szBuff` (1024-byte field). This exists because the server process may not have a direct persistent socket to all DataServer/AreaServer connections for that session. Client dispatch: `src/shared/netplay.cpp:3308`.
+2. **`SEND_DATASERVER` / `SEND_GAMESERVER` relay pattern:** The server sends a wrapper packet to the **client** instructing the client to relay an inner packet to another server connection. The inner packet is in `TRANS_SEND_DATASERVER::szBuff` (1024-byte field). This exists because the server process may not have a direct persistent socket to all DataServer/AreaServer connections for that session. Client dispatch: `src/network/dispatch/netplay.cpp:3308`.
 
-3. **`smTRANSCODE_PUTITEM` and `smTRANSCODE_ADDEXP` rejected when not encrypted** (`src/shared/netplay.cpp:1618`): if these opcodes arrive without valid decryption on the client side, they are silently dropped (`return FALSE`). This prevents cheaters from injecting fake item/XP grants.
+3. **`smTRANSCODE_PUTITEM` and `smTRANSCODE_ADDEXP` rejected when not encrypted** (`src/network/dispatch/netplay.cpp:1618`): if these opcodes arrive without valid decryption on the client side, they are silently dropped (`return FALSE`). This prevents cheaters from injecting fake item/XP grants.
 
 4. **`ATTACKDATA` and `THROWITEM` and `TRADE_ITEMKEY` and `TRADE_READYITEM` rejected when not encrypted on the server** (`src/server/OnSever.cpp:21042`): analogous server-side guard.
 
-5. **`smCHAR_STATE_USER = 0x80`, `smCHAR_STATE_ENEMY = 1`, `smCHAR_STATE_NPC = 0`** (`src/shared/smPacket.h:500-502`): the `State` field in `smCHAR_INFO` determines whether a character is a player, monster, or NPC. All packet dispatch branches check this to route AI vs. player logic.
+5. **`smCHAR_STATE_USER = 0x80`, `smCHAR_STATE_ENEMY = 1`, `smCHAR_STATE_NPC = 0`** (`src/network/protocol/smPacket.h:500-502`): the `State` field in `smCHAR_INFO` determines whether a character is a player, monster, or NPC. All packet dispatch branches check this to route AI vs. player logic.
 
 6. **`PLAYDATAGROUP` ends with inline `smTRANS_COMMAND`** with code `smTRANSCODE_PLAY_COMMAND`. The `WParam` must equal the local player's `dwObjectSerial` for the command to be processed. This is the in-band event delivery mechanism for field transitions (Babel, Bless Castle, PK field, Kelvezu).
 
 7. **Thread safety:** The server uses `EnterCriticalSection(&cSerSection)` at the start of every `RecvMessage()` call (`OnSever.cpp:20971`). The client uses `cSection` inside `rsTRANS_SERVER::RecvMessageQue()`. There is also `cDrawSection` and `smEnterTextureCriticalSection()` when modifying the scene graph from packet handlers.
 
-8. **`_WINMODE_DEBUG` / `_DEBUG_SOCKET`** (both defined by default in `src/shared/NetType.h`): enables extra logging of packet opcodes via `Utils_Log(LOG_DEBUG, ...)` before the dispatch switch in both server (`OnSever.cpp:21063`) and client (`netplay.cpp:1624`). The format is `"Recv %s (%x)"` / `"Recv %s (%x) %d"` where `%s` comes from `GetTranscodeNameByOpcode()`.
+8. **`_WINMODE_DEBUG` / `_DEBUG_SOCKET`** (both defined by default in `src/app/config/NetType.h`): enables extra logging of packet opcodes via `Utils_Log(LOG_DEBUG, ...)` before the dispatch switch in both server (`OnSever.cpp:21063`) and client (`netplay.cpp:1624`). The format is `"Recv %s (%x)"` / `"Recv %s (%x) %d"` where `%s` comes from `GetTranscodeNameByOpcode()`.
 
 9. **Connection multiplexing:** The client holds up to four concurrent server connections — `smWsockServer`, `smWsockDataServer`, `smWsockUserServer`, `smWsockExtendServer`. `PLAY_SERVER_CODE_MAIN=1`, `PLAY_SERVER_CODE_USER=2`, `PLAY_SERVER_CODE_EXTEND=3`, `PLAY_SERVER_CODE_AREA1=11`, `PLAY_SERVER_CODE_AREA2=12` tag received play data to the correct `smCHAR::ServerCode`.
 
 10. **Packet send queue:** `smWINSOCK::Send()` buffers into `PacketSendQue` ring (server: `CONNECTMAX=1024`; client: `CONNECTMAX=64`). `smWINSOCK::Send2()` uses v2 encryption (ENCODE_PACKET2). `smWINSOCK::Send3()` uses v1 encryption (ENCODE_PACKET).
 
-11. **Buffer overflow footgun in `TRANS_SEND_DATASERVER`:** `TRANS_SEND_DATASERVER::szBuff` is declared as `char szBuff[1024]` (`src/shared/smPacket.h:2238`), yet `rsSendDataServer()` (`src/server/OnSever.cpp:16192`) rejects only payloads `> 4096` bytes and then does `memcpy(TransSendDataServer.szBuff, szData, size)`. Any `size` between 1025 and 4096 silently overflows the 1024-byte field — a stack buffer overflow in the local `TRANS_SEND_DATASERVER TransSendDataServer` variable. The same overflow exists in `rsSendGameServer` and `rsSendAreaServer` (lines 16202, 16222). `TRANS_TRADEITEMS.TradeBuff` is 4000 bytes and must fit within the 4096 transport limit. `TRANS_WAREHOUSE.Data` can be up to `sizeof(sITEM)*100 + 256` bytes.
+11. **Buffer overflow footgun in `TRANS_SEND_DATASERVER`:** `TRANS_SEND_DATASERVER::szBuff` is declared as `char szBuff[1024]` (`src/network/protocol/smPacket.h:2238`), yet `rsSendDataServer()` (`src/server/OnSever.cpp:16192`) rejects only payloads `> 4096` bytes and then does `memcpy(TransSendDataServer.szBuff, szData, size)`. Any `size` between 1025 and 4096 silently overflows the 1024-byte field — a stack buffer overflow in the local `TRANS_SEND_DATASERVER TransSendDataServer` variable. The same overflow exists in `rsSendGameServer` and `rsSendAreaServer` (lines 16202, 16222). `TRANS_TRADEITEMS.TradeBuff` is 4000 bytes and must fit within the 4096 transport limit. `TRANS_WAREHOUSE.Data` can be up to `sizeof(sITEM)*100 + 256` bytes.
 
-12. **P2P `PLAYLIST` / `IPLIST` dead code:** The entire player-to-player direct-connect flow (`smTRANSCODE_PLAYLIST` handler at `src/shared/netplay.cpp:1642`) is wrapped in a `/* ... */` block comment. It was never production-enabled in this codebase.
+12. **P2P `PLAYLIST` / `IPLIST` dead code:** The entire player-to-player direct-connect flow (`smTRANSCODE_PLAYLIST` handler at `src/network/dispatch/netplay.cpp:1642`) is wrapped in a `/* ... */` block comment. It was never production-enabled in this codebase.
 
-13. **`smTRANSCODE_KELVEZU` (`smCOMMAND_PLAY_KELVEZU=0x230`):** The constant is defined in `src/shared/smPacket.h:527`. Both the server send path (`OnSever.cpp:9935-9947`) and the client receive handler (`netplay.cpp:1820-1826`) are wrapped in `/* */` block comments and are never compiled. The feature was planned (sets `dwKelvezuPlayTime` and `KelvezuPlayField`) but shipped disabled.
+13. **`smTRANSCODE_KELVEZU` (`smCOMMAND_PLAY_KELVEZU=0x230`):** The constant is defined in `src/network/protocol/smPacket.h:527`. Both the server send path (`OnSever.cpp:9935-9947`) and the client receive handler (`netplay.cpp:1820-1826`) are wrapped in `/* */` block comments and are never compiled. The feature was planned (sets `dwKelvezuPlayTime` and `KelvezuPlayField`) but shipped disabled.
 
 14. **`TRANS_ATTACKDATA` field order gotcha**: The fields in the source are `dwChkSum` then `sRating[2]` then `dwDamageChkSum` — not in the order one might intuit from names. Any code reading this struct by offset must use the struct definition directly.
 
-15. **`EncodePacket2` internally OR's `smTRANSCODE_ENCODE_PACKET` into `dwKey`** (`src/shared/smwsock.cpp:2737`): so even though `Send2()` ultimately sends packets tagged as `ENCODE_PACKET2` at the session level, the sKey word embedded in the wire packet will have the `0x8001` prefix (because `smTRANSCODE_ENCODE_PACKET = 0x80010000` is OR'd into dwKey before left-shifting). The outer opcode remains `0x9xxx0000` from `dwDecPacketCode`.
+15. **`EncodePacket2` internally OR's `smTRANSCODE_ENCODE_PACKET` into `dwKey`** (`src/network/transport/smwsock.cpp:2737`): so even though `Send2()` ultimately sends packets tagged as `ENCODE_PACKET2` at the session level, the sKey word embedded in the wire packet will have the `0x8001` prefix (because `smTRANSCODE_ENCODE_PACKET = 0x80010000` is OR'd into dwKey before left-shifting). The outer opcode remains `0x9xxx0000` from `dwDecPacketCode`.
 
 ---
 
 ## `smCOMMAND_USER_*` Constants
 
-Special command codes used as `WParam`/`LParam` in `smTRANS_COMMAND` for `smTRANSCODE_COMMAND_USER` packets (`src/shared/smPacket.h:516`):
+Special command codes used as `WParam`/`LParam` in `smTRANS_COMMAND` for `smTRANSCODE_COMMAND_USER` packets (`src/network/protocol/smPacket.h:516`):
 
 | Constant | Value | Meaning |
 |---|---|---|
@@ -937,7 +937,7 @@ Special command codes used as `WParam`/`LParam` in `smTRANS_COMMAND` for `smTRAN
 | `smCOMMNAD_USER_VALENTO` | `0x150` | Valento (Valentine event). |
 | `smCOMMNAD_USER_FIREFLOWER` | `0x160` | Fire Flower event item. `LParam` indexes the 20⁴ firework table (`GetTableNum`, 0..159 999; other values yield `0xFFFFFFFF`); each of its four bytes selects a `TableFireCracker` entry, and bytes outside 0..19 launch no firework. |
 
-`smCOMMAND_PLAY_*` constants appear as `LParam` in the `smTRANS_COMMAND` appended to `PLAYDATAGROUP` (`src/shared/smPacket.h:524`):
+`smCOMMAND_PLAY_*` constants appear as `LParam` in the `smTRANS_COMMAND` appended to `PLAYDATAGROUP` (`src/network/protocol/smPacket.h:524`):
 
 | Constant | Value | Meaning |
 |---|---|---|
@@ -948,7 +948,7 @@ Special command codes used as `WParam`/`LParam` in `smTRANS_COMMAND` for `smTRAN
 
 ---
 
-## Character State Constants (`src/shared/smPacket.h:500`)
+## Character State Constants (`src/network/protocol/smPacket.h:500`)
 
 | Constant | Value | Meaning |
 |---|---|---|
@@ -968,7 +968,7 @@ Special command codes used as `WParam`/`LParam` in `smTRANS_COMMAND` for `smTRAN
 
 ## Port Numbers
 
-Defined in `src/shared/smwsock.h` by language macro:
+Defined in `src/network/transport/smwsock.h` by language macro:
 
 | Language | `TCP_SERVPORT` |
 |---|---|

@@ -2,7 +2,7 @@
 
 > **Navigation:** [protocol-packets.md](protocol-packets.md) | [client-netplay.md](client-netplay.md) | [server-architecture.md](server-architecture.md)
 >
-> This document is the **jump-table index** for every opcode defined in `src/shared/smPacket.h`. For field-level struct detail on major packets see [protocol-packets.md](protocol-packets.md). All hex values are verified against `src/shared/smPacket.h` lines cited. Client handler lines are in `src/shared/netplay.cpp`; server handler lines are in `src/server/OnSever.cpp` unless noted. Game text is EUC-KR Korean; comment translations are approximate.
+> This document is the **jump-table index** for every opcode defined in `src/network/protocol/smPacket.h`. For field-level struct detail on major packets see [protocol-packets.md](protocol-packets.md). All hex values are verified against `src/network/protocol/smPacket.h` lines cited. Client handler lines are in `src/network/dispatch/netplay.cpp`; server handler lines are in `src/server/OnSever.cpp` unless noted. Game text is EUC-KR Korean; comment translations are approximate.
 
 ---
 
@@ -15,9 +15,9 @@ Every packet begins with two `int` fields at offset 0:
 [1] int  code  – smTRANSCODE_* opcode (32-bit, little-endian)
 ```
 
-Maximum logical packet size: `TRANS_BUFF_SIZE = 4096` (`src/shared/smPacket.h:498`).
+Maximum logical packet size: `TRANS_BUFF_SIZE = 4096` (`src/network/protocol/smPacket.h:498`).
 
-Encrypted wrapper packets replace `code` with `0x80010000` (`ENCODE_PACKET`) or `0x90010000` (`ENCODE_PACKET2`). The client dispatcher at `src/shared/netplay.cpp:1572` detects the high 16 bits and decodes before dispatching. Unencrypted `PUTITEM` and `ADDEXP` are silently dropped at `src/network/dispatch/netplay.cpp:1535`.
+Encrypted wrapper packets replace `code` with `0x80010000` (`ENCODE_PACKET`) or `0x90010000` (`ENCODE_PACKET2`). The client dispatcher at `src/network/dispatch/netplay.cpp:1572` detects the high 16 bits and decodes before dispatching. Unencrypted `PUTITEM` and `ADDEXP` are silently dropped at `src/network/dispatch/netplay.cpp:1535`.
 
 ---
 
@@ -61,7 +61,7 @@ Within the `0x4847_00xx` block, sub-groups are:
 ## 3. Opcode Master Table
 
 Columns:
-- **Opcode name** — C preprocessor constant from `src/shared/smPacket.h`
+- **Opcode name** — C preprocessor constant from `src/network/protocol/smPacket.h`
 - **Hex** — 32-bit value (verified)
 - **Category** — functional group
 - **Direction** — `C→S` client-to-server, `S→C` server-to-client, `S↔S` inter-server, `C↔S` bidirectional same opcode, `→D` to data-server leg
@@ -373,7 +373,7 @@ Columns:
 
 ### 3.19 Server-to-Server Relay Wrappers
 
-These arrive from the game server instructing the client to forward the inner `szBuff` payload to another server socket. Client dispatch at `src/shared/netplay.cpp:3308`.
+These arrive from the game server instructing the client to forward the inner `szBuff` payload to another server socket. Client dispatch at `src/network/dispatch/netplay.cpp:3308`.
 
 | Opcode name | Hex | Category | Direction | Payload struct | Client handler | Server handler |
 |---|---|---|---|---|---|---|
@@ -429,12 +429,12 @@ These arrive from the game server instructing the client to forward the inner `s
 
 ### `smTRANSCODE_PRIMEITEM_DATA4` vs `smTRANSCODE_SKILLDELAY_DATA`
 
-Both are defined as `0x50320036` in `src/shared/smPacket.h`:
+Both are defined as `0x50320036` in `src/network/protocol/smPacket.h`:
 
 ```c
-// src/shared/smPacket.h:270
+// src/network/protocol/smPacket.h:270
 #define smTRANSCODE_PRIMEITEM_DATA4     0x50320036   // (line 270)
-// src/shared/smPacket.h:279
+// src/network/protocol/smPacket.h:279
 #define smTRANSCODE_SKILLDELAY_DATA     0x50320036   // (line 279) SAME VALUE
 ```
 
@@ -442,11 +442,11 @@ Both are defined as `0x50320036` in `src/shared/smPacket.h`:
 
 ### `smTRANSCODE_ENCODE_PACKET` detection is prefix-only
 
-The high 16 bits `0x8001` / `0x9001` are matched via `(IPData[1] & 0xFFFF0000)` at `src/shared/netplay.cpp:1572`. The low 16 bits of the wrapper opcode carry the encrypted-packet sequence counter used for replay detection (`src/shared/netplay.cpp:1594`).
+The high 16 bits `0x8001` / `0x9001` are matched via `(IPData[1] & 0xFFFF0000)` at `src/network/dispatch/netplay.cpp:1572`. The low 16 bits of the wrapper opcode carry the encrypted-packet sequence counter used for replay detection (`src/network/dispatch/netplay.cpp:1594`).
 
 ### `smTRANSCODE_PACKET_DYNFUNC` is disabled
 
-The server sends this but `src/shared/smwsock.cpp:1605` (`//DRZ_EDIT`) forces `fnEncodePacket = NULL` in `Send2()`, so the dynamic code-injection path is never activated in this build.
+The server sends this but `src/network/transport/smwsock.cpp:1605` (`//DRZ_EDIT`) forces `fnEncodePacket = NULL` in `Send2()`, so the dynamic code-injection path is never activated in this build.
 
 ---
 
@@ -473,9 +473,9 @@ These are sent by the server and received by the client via `RecvMessage`, with 
 | [protocol-packets.md](protocol-packets.md) | Full struct field tables for every major opcode; wire-format detail; encryption mechanism |
 | [client-netplay.md](client-netplay.md) | `rsTRANS_SERVER::RecvMessage` architecture; socket topology; send helper functions |
 | [server-architecture.md](server-architecture.md) | `RecvMessage` entry point (`OnSever.cpp:20927`); inter-server forwarding helpers; `rsPLAYINFO` lifecycle |
-| `src/shared/smPacket.h` | Canonical opcode definitions (lines 14–497); all `TRANS_*` structs; `smCHAR_INFO`; `rsPLAYINFO` |
-| `src/shared/netplay.cpp` | Client dispatcher `rsTRANS_SERVER::RecvMessage` at line 1482; big `switch` starts at line 1627 |
+| `src/network/protocol/smPacket.h` | Canonical opcode definitions (lines 14–497); all `TRANS_*` structs; `smCHAR_INFO`; `rsPLAYINFO` |
+| `src/network/dispatch/netplay.cpp` | Client dispatcher `rsTRANS_SERVER::RecvMessage` at line 1482; big `switch` starts at line 1627 |
 | `src/server/OnSever.cpp` | Server dispatcher `RecvMessage` at line 20927; main `switch` body from ~line 21069 to ~25870 |
 | `src/server/Svr_Damge.cpp` | Combat handler `rsRecvAttackData_Old`; `rsProcessSafePacket` (installs ENCODE_PACKET2 key); sends `DAMAGE_ENCODE_MEM*`, `PACKET_DYNFUNC`, `ATTACK_RESULT`, `DISP_DAMAGE` |
-| `src/shared/record.cpp` | Data-server-side `RECORDDATA` assembly and transmission |
-| `src/shared/smwsock.cpp` | `EncodePacket`/`DecodePacket` (v1 XOR); `EncodePacket2`/`DecodePacket2` (v2 per-session XOR) |
+| `src/persistence/characters/record.cpp` | Data-server-side `RECORDDATA` assembly and transmission |
+| `src/network/transport/smwsock.cpp` | `EncodePacket`/`DecodePacket` (v1 XOR); `EncodePacket2`/`DecodePacket2` (v2 per-session XOR) |

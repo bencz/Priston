@@ -58,22 +58,22 @@ revision. Source files under `bin/`, `src/`, and `src/Server/` are **EUC-KR**
 |------|------|
 | `src/client/cracker.cpp` / `src/client/cracker.h` | Crack-window enumeration, foreground-focus check, EXE/module checksums, GameGuard wrapper (`Start_/Check_/Remove_nProtect`, `npAuth`, `npSetUserID`), GameGuard callback `NPGameMonCallback`. |
 | `src/client/checkdll.cpp` | Alternate full module-list checksum (`GetProcessModule`) + descending sort `arrange`. Standalone helper; **no caller in tree** (see §11). |
-| `src/shared/checkname.h` | Character/ID name validation against per-hash `.txt` blocklists (`c_CheckName`, `c_GetUserCode`, `c_GetFilePath`). Header-only; **included only by `record.cpp`** but the `c_*` functions are never called (orphaned variant of `record.cpp`'s own `GetUserCode`). |
-| `src/shared/CurseFilter.cpp` / `.h` | Profanity filter for chat (`IsCurse`/`ConvertString`) and bad-ID filter for Taiwan (`IsCurseID`/`BadTaiwanID`). Loads XOR-obfuscated word lists `*.cht`. |
-| `src/client/mini_dump.cpp` / `.h` | `SetUnhandledExceptionFilter` crash handler that writes a `.dmp` via `DBGHELP.DLL!MiniDumpWriteDump`, then `TerminateProcess`. Server-only build (`_W_SERVER`). |
+| `src/assets/models/checkname.h` | Character/ID name validation against per-hash `.txt` blocklists (`c_CheckName`, `c_GetUserCode`, `c_GetFilePath`). Header-only; **included only by `record.cpp`** but the `c_*` functions are never called (orphaned variant of `record.cpp`'s own `GetUserCode`). |
+| `src/game/social/chat/CurseFilter.cpp` / `.h` | Profanity filter for chat (`IsCurse`/`ConvertString`) and bad-ID filter for Taiwan (`IsCurseID`/`BadTaiwanID`). Loads XOR-obfuscated word lists `*.cht`. |
+| `src/platform/windows/diagnostics/mini_dump.cpp` / `.h` | `SetUnhandledExceptionFilter` crash handler that writes a `.dmp` via `DBGHELP.DLL!MiniDumpWriteDump`, then `TerminateProcess`. Server-only build (`_W_SERVER`). |
 | `src/server/HackTrap.h` | `rsHackTrap_FieldNPC[]` table: per field index, the bitmask of NPC functions that are legitimately available there. |
 | `src/server/ClientFuncPos.cpp` / `.h` | Server side of the **client function-checksum integrity protocol**: stores per-client-version expected checksums, ships an x86 checksum shellcode to the client, and compares results. |
-| `src/shared/npkcrypt.h` | Import declarations for nProtect's npkcrypt **keyboard-encryption / anti-keylogger driver** (`NPKOpenDriver`, `NPKSetKbdLock`, ...). Header only; no consumer in `src/` (see §12). |
+| `src/platform/security/npkcrypt.h` | Import declarations for nProtect's npkcrypt **keyboard-encryption / anti-keylogger driver** (`NPKOpenDriver`, `NPKSetKbdLock`, ...). Header only; no consumer in `src/` (see §12). |
 | `nprotect/PT_KeyCrypt.cpp` / `.h` | `CKeyCrypt` RAII wrapper around the npkcrypt driver (`OnLoadKeyCrypt`, `OnExitKeyCrypt`, `OnRegisterwindow`). No consumer in `src/` (see §12). |
 | `nprotect/npfgmsdk.h` | `EnterProtect` / `ReleaseProtect` / `nPFindSICE` function-pointer typedefs for `npfgmNT.dll` / `npfgm9x.dll`. Used by the legacy `nP` class (§2 non-GameGuard path). |
 | `nprotect/rc4.cpp` / `.h` | Standalone RC4 implementation (`RC4_set_key`, `RC4`). Included in the nprotect SDK sample but **not linked or called** from `src/`. |
-| `src/shared/netplay.cpp` | Client side: crack scanning hooks, GameGuard auth reply, function-checksum reply, XignCode probe, `SendHackTrapToServer`, `WinFocusCrack` poll. |
+| `src/network/dispatch/netplay.cpp` | Client side: crack scanning hooks, GameGuard auth reply, function-checksum reply, XignCode probe, `SendHackTrapToServer`, `WinFocusCrack` poll. |
 | `src/server/OnSever.cpp` | Server side: all security packet handlers, GameGuard CSAuth challenge issuance, HackTrap validation, packet-flood / damage-anomaly detection, `RecordHackLogFile`, XignCode verify. |
-| `src/client/Winmain.cpp` | Boot-time init: `Mini_Dump` instance, XTrap launcher/start, XignCode `ZCWAVE_SysEnter`, curse-list loading, `Check_nProtect`, `CheckCrackProcess`. |
-| `src/shared/playmain.cpp` | Main-loop periodic calls (`CheckDLL_Module`, `Ptect_GetAttackCount`). |
-| `src/shared/playsub.cpp` | `Check_CodeSafe` / `Check_CodeSafe2` self-checksum (neutered in this fork). |
-| `src/shared/playsub.h` | `sinNPC_*` flag definitions (`sinNPC_SHOP`, `sinNPC_MIX`, etc.) used by HackTrap. |
-| `src/shared/smPacket.h` | Packet structs + transcodes: `npGAME_GUARD_AUTH_INFO`, `XIGNCODE_PACKET`, `TRANS_FIND_CRACKER`, `rsPLAYINFO` security fields, `CCSAuth csa`. |
+| `src/app/WinMain.cpp` | Boot-time init: `Mini_Dump` instance, XTrap launcher/start, XignCode `ZCWAVE_SysEnter`, curse-list loading, `Check_nProtect`, `CheckCrackProcess`. |
+| `src/app/playmain.cpp` | Main-loop periodic calls (`CheckDLL_Module`, `Ptect_GetAttackCount`). |
+| `src/game/world/playsub.cpp` | `Check_CodeSafe` / `Check_CodeSafe2` self-checksum (neutered in this fork). |
+| `src/game/world/playsub.h` | `sinNPC_*` flag definitions (`sinNPC_SHOP`, `sinNPC_MIX`, etc.) used by HackTrap. |
+| `src/network/protocol/smPacket.h` | Packet structs + transcodes: `npGAME_GUARD_AUTH_INFO`, `XIGNCODE_PACKET`, `TRANS_FIND_CRACKER`, `rsPLAYINFO` security fields, `CCSAuth csa`. |
 | `bin/Client/image/Curse.cht`, `thaicurse.cht`, etc. | XOR-obfuscated profanity/bad-ID word lists loaded by `CurseFilter`. |
 
 Cross-link: the wire codes and packet-encryption referenced here are documented
@@ -452,7 +452,7 @@ with `//DRZ_EDIT`.
 Detects clients that opened an NPC service window in a field where that NPC type
 does not exist (spoofed menu / out-of-bounds interaction).
 
-### `sinNPC_*` flag values (`src/shared/playsub.h:38-46`)
+### `sinNPC_*` flag values (`src/game/world/playsub.h:38-46`)
 
 | Constant | Value | Meaning |
 |----------|-------|---------|

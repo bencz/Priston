@@ -10,19 +10,19 @@ This document describes the complete quest system and NPC interaction pipeline f
 
 | File | Role |
 |---|---|
-| `src/client/sinbaram/sinQuest.h` | Struct definitions, monster ID constants, quest code defines, and extern declarations for the sinQuest subsystem |
-| `src/client/sinbaram/sinQuest.cpp` | Client-side state machines: `sinLoadQuest`, `sinSaveQuest`, `sinCheckLevelQuest*`, `sinBattleNpcResult`, `sinCompleteChangeJob4` |
-| `src/client/sinbaram/HaQuest.h` | Struct definitions and constants for the HaQuest subsystem (elementary + Fury of Phantom); defines `cHaQuest` class |
-| `src/client/sinbaram/HaQuest.cpp` | `cHaQuest` class methods: elementary state machines A–G, Fury of Phantom 13-state machine; free function `HaCheckQuestNpc()` at line 587 |
-| `src/client/sinbaram/HaQuestBoard.h` | Quest board UI: `SetQuestBoard()` populates active and completed quest UI entries |
-| `src/client/sinHaQuest.h` / `src/client/sinHaQuest.cpp` | Near-empty stub class; do not confuse with `src/sinbaram/HaQuest.*` — all logic is in the sinbaram directory |
+| `src/game/quests/sinQuest.h` | Struct definitions, monster ID constants, quest code defines, and extern declarations for the sinQuest subsystem |
+| `src/game/quests/sinQuest.cpp` | Client-side state machines: `sinLoadQuest`, `sinSaveQuest`, `sinCheckLevelQuest*`, `sinBattleNpcResult`, `sinCompleteChangeJob4` |
+| `src/game/quests/HaQuest.h` | Struct definitions and constants for the HaQuest subsystem (elementary + Fury of Phantom); defines `cHaQuest` class |
+| `src/game/quests/HaQuest.cpp` | `cHaQuest` class methods: elementary state machines A–G, Fury of Phantom 13-state machine; free function `HaCheckQuestNpc()` at line 587 |
+| `src/game/quests/HaQuestBoard.h` | Quest board UI: `SetQuestBoard()` populates active and completed quest UI entries |
+| `src/game/quests/sinHaQuest.h` / `src/game/quests/sinHaQuest.cpp` | Near-empty stub class; do not confuse with `src/sinbaram/HaQuest.*` — all logic is in the sinbaram directory |
 | `src/server/svrHaQuest.h` | **Not a real header.** A raw switch-case code fragment `#include`d inside `rsGetQuestCommand()` in `OnSever.cpp:13093`. Issues item and money rewards for every Ha-quest step. |
 | `src/server/OnSever.cpp` | `rsProcessQuest()` (line 13023), `rsGetQuestCommand()` (line 13059), `OpenMonster_QuestArena()` (line 3712), `rsPutItem()` (line 18079), `srLinkNpcItem()` (line 2155); dispatcher at line 25675 |
 | `src/server/Svr_Damge.cpp` | `rsRecvAttackData_Old()` (line 96): handles the NPC "click-attack" on the server; dispatches to `rsProcessQuest()` and every other NPC service |
-| `src/shared/playmain.cpp` | Client NPC click handler (~line 2456): switch on `wPlayClass[0]` dispatches to sinQuest functions; then always calls `HaCheckQuestNpc(wPlayClass[0])` at line 2500 |
-| `src/shared/netplay.cpp` | `SendQuestCommandToServer()` (line 12336), `Start_QuestArena()` (line 12367), `smTRANSCODE_QUEST_MESSAGE` handler (line 3710) |
-| `src/shared/smPacket.h` | `smCHAR_MONSTER_INFO`, `smTRANS_COMMAND`, quest packet codes |
-| `src/shared/record.h` / `src/shared/record.cpp` | `sGAME_SAVE_INFO`, `sQUEST_INFO`, `sLAST_QUEST_INFO`, skill-point calculation from quest bitmasks |
+| `src/app/playmain.cpp` | Client NPC click handler (~line 2456): switch on `wPlayClass[0]` dispatches to sinQuest functions; then always calls `HaCheckQuestNpc(wPlayClass[0])` at line 2500 |
+| `src/network/dispatch/netplay.cpp` | `SendQuestCommandToServer()` (line 12336), `Start_QuestArena()` (line 12367), `smTRANSCODE_QUEST_MESSAGE` handler (line 3710) |
+| `src/network/protocol/smPacket.h` | `smCHAR_MONSTER_INFO`, `smTRANS_COMMAND`, quest packet codes |
+| `src/persistence/characters/record.h` / `src/persistence/characters/record.cpp` | `sGAME_SAVE_INFO`, `sQUEST_INFO`, `sLAST_QUEST_INFO`, skill-point calculation from quest bitmasks |
 | `src/server/onserver.h` | `QUEST_ARENA_FIELD=32`, `QUEST_ARENA_NPC_POS_X=22091*fONE`, `QUEST_ARENA_NPC_POS_Z=9673*fONE` |
 | `bin/Server/GameServer/NPC/*.npc` | NPC script data files (81 total, EUC-KR encoded) |
 | `docs/data/npc-script-format.md` | **Cross-reference**: comprehensive field-by-field coverage of the `.npc` file format and parser |
@@ -33,12 +33,12 @@ This document describes the complete quest system and NPC interaction pipeline f
 
 ### sinQuest: Job-Change and Level Milestone Quests
 
-Defined in `src/client/sinbaram/sinQuest.h`. Covers:
+Defined in `src/game/quests/sinQuest.h`. Covers:
 
 - **Job-change quests** for 2nd, 3rd, and 4th job transitions
 - **Level milestone quests** at levels 30, 55 (two branches), 70, 80, 85, 90, and secondary chains at 80 and 90
 
-Quest codes (verified from `src/client/sinbaram/sinQuest.h:85-102`):
+Quest codes (verified from `src/game/quests/sinQuest.h:85-102`):
 
 ```
 SIN_QUEST_CODE_CHANGEJOB        = 0x0001   // 2nd job (Tempskron branch, first NPC contact)
@@ -57,7 +57,7 @@ SIN_QUEST_CODE_LEVEL80_2        = 0x000C   // secondary 80 quest ("+7 item" chai
 SIN_QUEST_CODE_LEVEL90_2        = 0x000D   // secondary 90 quest
 ```
 
-Completion bitmask flags stored in `sGAME_SAVE_INFO.dwLevelQuestLog` (verified from `src/client/sinbaram/sinQuest.h:71-78`):
+Completion bitmask flags stored in `sGAME_SAVE_INFO.dwLevelQuestLog` (verified from `src/game/quests/sinQuest.h:71-78`):
 
 ```
 QUESTBIT_LEVEL_30   = 1
@@ -74,12 +74,12 @@ QUESTBIT_LEVEL_90_2 = 128
 
 ### HaQuest: Elementary and Fury of Phantom Quests
 
-Defined in `src/client/sinbaram/HaQuest.h`. Covers:
+Defined in `src/game/quests/HaQuest.h`. Covers:
 
 - **Elementary quests A–G**: seven tutorial quests for characters level ≤39
 - **Fury of Phantom**: special 100LV quest with a 13-state boss-battle machine
 
-Ha-quest codes (verified from `src/client/sinbaram/HaQuest.h:22-31`):
+Ha-quest codes (verified from `src/game/quests/HaQuest.h:22-31`):
 
 ```
 HAQUEST_CODE_ELEMENTARY_A = 0x0020
@@ -93,7 +93,7 @@ HAQUEST_CODE_ELEMENTARY_X = 0x0027   // "level over" message popup (not a real q
 HAQUEST_CODE_FURYOFPHANTOM= 0x0028
 ```
 
-Completion bitmask flags stored in `sGAME_SAVE_INFO.dwElementaryQuestLog` (verified from `src/client/sinbaram/HaQuest.h:11-19`):
+Completion bitmask flags stored in `sGAME_SAVE_INFO.dwElementaryQuestLog` (verified from `src/game/quests/HaQuest.h:11-19`):
 
 ```
 QUESTBIT_ELEMENTARY_A  = 1
@@ -110,7 +110,7 @@ QUESTBIT_FURYOFPHANTOM = 128
 
 ## Key Structs and Classes
 
-### `sQUEST_CHANGEJOB` (`src/client/sinbaram/sinQuest.h:112-118`)
+### `sQUEST_CHANGEJOB` (`src/game/quests/sinQuest.h:112-118`)
 
 Active quest state for 2nd-job quests:
 
@@ -125,7 +125,7 @@ struct sQUEST_CHANGEJOB {
 
 Global instances: `sinQuest_ChangeJob` (Tempskron 2nd-job), `sinQuest_ChangeJob2` (Morayion 2nd-job).
 
-### `sQUEST_CHANGEJOB3` (`src/client/sinbaram/sinQuest.h:120-129`)
+### `sQUEST_CHANGEJOB3` (`src/game/quests/sinQuest.h:120-129`)
 
 Extends the base layout for 3rd-job, 4th-job, and all level milestone quests. Additional fields:
 
@@ -144,7 +144,7 @@ struct sQUEST_CHANGEJOB3 {
 
 Global instances: `sinQuest_ChangeJob3`, `sinQuest_ChangeJob4`, `sinQuest_Level30`, `sinQuest_Level55`, `sinQuest_Level55_2`, `sinQuest_Level70`, `sinQuest_Level80`, `sinQuest_Level85`, `sinQuest_Level90`, `sinQuest_Level80_2`, `sinQuest_Level90_2`.
 
-### Monster ID Constants (`src/client/sinbaram/sinQuest.h:9-64`)
+### Monster ID Constants (`src/game/quests/sinQuest.h:9-64`)
 
 These constants map quest monster targets to integer IDs:
 
@@ -163,7 +163,7 @@ These constants map quest monster targets to integer IDs:
 
 Used in `sQUEST_CHANGEJOB3.Kind` and `sQUEST_ELEMENTARY.Kind` to identify the target monster for kill-type quests.
 
-### `sQUEST_ELEMENTARY` (`src/client/sinbaram/HaQuest.h:45-51`)
+### `sQUEST_ELEMENTARY` (`src/game/quests/HaQuest.h:45-51`)
 
 Active state for each elementary Ha-quest slot:
 
@@ -182,7 +182,7 @@ struct sQUEST_ELEMENTARY {
 
 `Kind` holds the `MONSTER_*` constant for kill-type quests. For quests that do not require kills (like Quest A which only requires item delivery), the kill tracking fields may be unused.
 
-### `cHaQuest` (`src/client/sinbaram/HaQuest.h:55-113`)
+### `cHaQuest` (`src/game/quests/HaQuest.h:55-113`)
 
 The main class managing all Ha-quests. Key members (verified):
 
@@ -226,7 +226,7 @@ extern cHaQuest chaQuest;
 extern DWORD    haElementaryQuestLog;  // mirrors sGAME_SAVE_INFO.dwElementaryQuestLog
 ```
 
-### `sQUEST_WINGITEM` (`src/client/sinbaram/sinQuest.h:146-151`)
+### `sQUEST_WINGITEM` (`src/game/quests/sinQuest.h:146-151`)
 
 State for wing-item quests (distinct from elementary and level quests):
 
@@ -238,7 +238,7 @@ struct sQUEST_WINGITEM {
 };
 ```
 
-### `sQUEST_INFO` (`src/shared/record.h:43`)
+### `sQUEST_INFO` (`src/persistence/characters/record.h:43`)
 
 Per-character quest save record (30 bytes):
 
@@ -249,7 +249,7 @@ struct sQUEST_INFO {
 };
 ```
 
-### `sLAST_QUEST_INFO` (`src/shared/record.h:52`)
+### `sLAST_QUEST_INFO` (`src/persistence/characters/record.h:52`)
 
 Ring buffer of recently completed quests:
 
@@ -261,7 +261,7 @@ struct sLAST_QUEST_INFO {
 #define LAST_QUEST_MASK  31  // index = (LastQuestCount++) & LAST_QUEST_MASK
 ```
 
-### `sGAME_SAVE_INFO` (`src/shared/record.h:61`)
+### `sGAME_SAVE_INFO` (`src/persistence/characters/record.h:61`)
 
 Per-character persistent state. Quest-relevant fields:
 
@@ -272,7 +272,7 @@ Per-character persistent state. Quest-relevant fields:
     sLAST_QUEST_INFO LastQuestInfo;         // ring buffer of completed quest codes
 ```
 
-### `smCHAR_MONSTER_INFO` (`src/shared/smPacket.h`)
+### `smCHAR_MONSTER_INFO` (`src/network/protocol/smPacket.h`)
 
 The NPC runtime descriptor, populated from `.npc` file fields. Quest-relevant members:
 
@@ -291,7 +291,7 @@ The NPC runtime descriptor, populated from `.npc` file fields. Quest-relevant me
     // ... shop lists, item aging, alchemy, etc.
 ```
 
-### `smTRANS_COMMAND` (`src/shared/smPacket.h`)
+### `smTRANS_COMMAND` (`src/network/protocol/smPacket.h`)
 
 The generic command packet used for quest communications:
 
@@ -350,7 +350,7 @@ For the `*속성` (attribute) field, NPC characters use the value `NPC` which ma
 
 ## `HaCheckQuestNpc` and `HaCheckQuestElementary`: Dispatch and Parameter Sources
 
-`HaCheckQuestNpc` is a **free (non-member) function** defined at `src/client/sinbaram/HaQuest.cpp:587`. It directly maps each NPC number to a hardcoded call to `chaQuest.HaCheckQuestElementary()` with fixed parameters:
+`HaCheckQuestNpc` is a **free (non-member) function** defined at `src/game/quests/HaQuest.cpp:587`. It directly maps each NPC number to a hardcoded call to `chaQuest.HaCheckQuestElementary()` with fixed parameters:
 
 ```cpp
 void HaCheckQuestNpc(int NpcCount) {            // HaQuest.cpp:587
@@ -525,7 +525,7 @@ Called on character load. Dispatches by `CODE` to `memcpy` the saved data back i
 - If the quest has an active kill timer (State 2 or 3), restores the timer via `haSetQuestTimer()` and sets `szQuestMonsterName` from the hardcoded `haQuestMonsterName[]` array.
 - For the 4th-job quest with `AgingCount != 0`: restores the timer using `sinSetQuestTimer`.
 
-### Save Call Site (`src/shared/record.cpp:856`)
+### Save Call Site (`src/persistence/characters/record.cpp:856`)
 
 ```cpp
 sinSaveQuest(&QuestInfo.Data);
@@ -536,7 +536,7 @@ lpGameSaveInfo->dwElementaryQuestLog = haElementaryQuestLog;
 // LastQuestInfo ring buffer also copied
 ```
 
-### Skill Points from Quest Log (`src/shared/record.cpp:598`)
+### Skill Points from Quest Log (`src/persistence/characters/record.cpp:598`)
 
 `GetSkillPoint_LevelQuest(int Level, DWORD dwLevelQuestLog)` awards bonus skill points based on completed quests:
 
@@ -873,7 +873,7 @@ Player clicks NPC
 
 1. **`svrHaQuest.h` is not a header.** It is raw C++ switch-case code `#include`d literally inside the function body of `rsGetQuestCommand()` in `OnSever.cpp:13093`. It has no include guards. It will break compilation if included anywhere else.
 
-2. **`sinHaQuest.h/.cpp` vs `src/sinbaram/HaQuest.h/.cpp`**: The file `src/client/sinHaQuest.cpp` is an almost-empty stub. All real Ha-quest logic is in `src/client/sinbaram/HaQuest.cpp`. Do not edit the stub file expecting it to affect quest behavior.
+2. **`sinHaQuest.h/.cpp` vs `src/sinbaram/HaQuest.h/.cpp`**: The file `src/game/quests/sinHaQuest.cpp` is an almost-empty stub. All real Ha-quest logic is in `src/game/quests/HaQuest.cpp`. Do not edit the stub file expecting it to affect quest behavior.
 
 3. **One active quest at a time.** `sinSaveQuest()` enforces a fixed priority ordering. If two quests are simultaneously in-progress (a bug state), the higher-priority one's data overwrites the lower one at save time, and the lower one's state is lost permanently.
 
@@ -915,5 +915,5 @@ Player clicks NPC
 - **Skills** (`docs/gameplay/skills.md`): `GetSkillPoint_LevelQuest()` awards bonus skill points from level quest completion. The quest timer UI is implemented as a continue-skill with code `CHANGE_ELEMENTARY_QUEST` and `UseTime = 4900`.
 - **Characters/Classes** (`docs/gameplay/players-classes-stats.md`): Job-change quests gate character class advancement. `iJob_Index` (1=Tempskron, 2=Morayion) is derived from `sinChar->JOB_CODE`. `JOBCODE_MECHANICIAN`, `JOBCODE_FIGHTER`, etc. constants appear in `svrHaQuest.h` for job-specific item rewards.
 - **Maps/Fields** (`docs/gameplay/maps-fields.md`): The quest arena is field 32 (`QUEST_ARENA_FIELD`). `WarpField2()` and `OpenMonster_QuestArena()` interact with the field system.
-- **NPC Script Format** (`docs/data/npc-script-format.md`): All `.npc` file syntax, parser internals (`src/shared/fileread.cpp`), the server load pipeline, and runtime dispatch are documented there. The current document focuses on quest mechanics and cross-links to that reference.
+- **NPC Script Format** (`docs/data/npc-script-format.md`): All `.npc` file syntax, parser internals (`src/app/config/fileread.cpp`), the server load pipeline, and runtime dispatch are documented there. The current document focuses on quest mechanics and cross-links to that reference.
 - **Combat/Damage** (`docs/gameplay/combat-damage.md`): `rsRecvAttackData_Old()` in `Svr_Damge.cpp` is the unified handler for both combat attacks and NPC interactions. NPC service dispatch lives inside that function.

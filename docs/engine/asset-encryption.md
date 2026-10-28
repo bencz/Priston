@@ -54,8 +54,8 @@ Two distinct protection mechanisms apply:
 
 | Path | Role |
 |------|------|
-| `src/shared/npkcrypt.h` | Canonical import-declaration header for the npkcrypt DLL. All 17 exported functions and all constants are declared here. |
-| `nprotect/npkcrypt.h` | Byte-identical copy of `src/shared/npkcrypt.h`. |
+| `src/platform/security/npkcrypt.h` | Canonical import-declaration header for the npkcrypt DLL. All 17 exported functions and all constants are declared here. |
+| `nprotect/npkcrypt.h` | Byte-identical copy of `src/platform/security/npkcrypt.h`. |
 | `nprotect/npkcrypt.lib` | Import library linked into every build configuration (`runmap3d.vcxproj` lines 150, 198, 244, 297). |
 | `nprotect/npkcrypt.dll` | User-mode DLL that loads the kernel driver and exposes the API. Shipped to `bin/Client/` and `bin/Server/`. |
 | `nprotect/npkcrypt.sys` | Kernel-mode driver (Windows NT/2000/XP). Loaded by the DLL to hook keyboard I/O at ring-0. |
@@ -68,7 +68,7 @@ Two distinct protection mechanisms apply:
 | `Library/npkcrypt.lib` | Copy of the import library used by the VS linker (identical to `nprotect/npkcrypt.lib`). |
 | `bin/Client/npkcrypt.dll` | Runtime copy deployed to the client directory. |
 | `bin/Server/npkcrypt.dll` | Runtime copy deployed to the server directory. |
-| `src/shared/fileread.cpp` | Contains `smModelDecode`, `AddModelDecode`, `ModelKeyWordEncode`, `ModelKeyWordDecode`, `MotionKeyWordEncode`, `MotionKeyWordDecode` — the `.inx` obfuscation layer and all model/data file loading. |
+| `src/app/config/fileread.cpp` | Contains `smModelDecode`, `AddModelDecode`, `ModelKeyWordEncode`, `ModelKeyWordDecode`, `MotionKeyWordEncode`, `MotionKeyWordDecode` — the `.inx` obfuscation layer and all model/data file loading. |
 | `src/shared/smLib3d/smTexture.cpp` | Texture registry (`class smTEXTURE`). Defers actual pixel data loading to `new_smCreateTexture`. Handles `.bmp` and `.tga` via DIB / TGA loaders. |
 | `src/shared/smLib3d/smJpeg.cpp` | Custom software JPEG decoder (`class CJpeg`). Opens `.jpg` files directly with `_lopen` / `_lread`. |
 | `src/shared/smLib3d/smRead3d.cpp` | ASE/SMD reader; also declares `smFindFile` and `smFindPatFile` used by `smModelDecode`. |
@@ -79,16 +79,16 @@ Two distinct protection mechanisms apply:
 
 ## npkcrypt API Reference
 
-`src/shared/npkcrypt.h` declares every exported function with `extern "C" __declspec(dllimport)`.
+`src/platform/security/npkcrypt.h` declares every exported function with `extern "C" __declspec(dllimport)`.
 The DLL is loaded implicitly via `nprotect\npkcrypt.lib`.
 
 ### Type Definitions
 
 ```c
-// src/shared/npkcrypt.h:8
+// src/platform/security/npkcrypt.h:8
 typedef INT HKCRYPT;   // driver handle; > 0 on success, <= 0 on error
 
-// src/shared/npkcrypt.h:9
+// src/platform/security/npkcrypt.h:9
 typedef VOID (CALLBACK *FCryptAction)(PVOID pUserData, LPBYTE pData, DWORD dwLen);
 // Callback invoked on each keyboard event when registered via NPKRegCryptFunc.
 ```
@@ -96,7 +96,7 @@ typedef VOID (CALLBACK *FCryptAction)(PVOID pUserData, LPBYTE pData, DWORD dwLen
 ### Security Option Flags
 
 ```c
-// src/shared/npkcrypt.h:25-27
+// src/platform/security/npkcrypt.h:25-27
 #define NPKSECOPT_NONE      0   // No additional options
 #define NPKSECOPT_CRYPTRC4  2   // Enable RC4 stream cipher on keyboard data
 #define NPKSECOPT_UPPERCASE 4   // Normalise keystrokes to uppercase before delivery
@@ -116,7 +116,7 @@ reconstruct the string from the hook callback.
 ### Hook Type Constants
 
 ```c
-// src/shared/npkcrypt.h:11-14
+// src/platform/security/npkcrypt.h:11-14
 #define KEYHOOK_NONE      0
 #define KEYHOOK_INTERRUPT 1   // Hook at interrupt/IDT level (ring-0 trap)
 #define KEYHOOK_FILTER    2   // Hook at keyboard filter-driver level
@@ -126,7 +126,7 @@ reconstruct the string from the hook callback.
 ### Window Message
 
 ```c
-// src/shared/npkcrypt.h:16
+// src/platform/security/npkcrypt.h:16
 #define WM_HOOKNOTIFY  (WM_APP + 14)
 // Posted to the registered HWND when a key event arrives (message-based notification path).
 ```
@@ -146,7 +146,7 @@ These are returned by `GetLastError()` after `NPKOpenDriver` / `NPKOpenDriverEx`
 ### `KEY_LOGGER_INFO` Structure
 
 ```c
-// src/shared/npkcrypt.h:29-35
+// src/platform/security/npkcrypt.h:29-35
 typedef struct _KEY_LOGGER_INFO {
     BOOLEAN bExistIdtHooker;   // TRUE if an IDT (Interrupt Descriptor Table) hook
                                // was detected — indicates a ring-0 key logger or debugger
@@ -163,7 +163,7 @@ typical response is to terminate the game process.
 ### `APPCOMPATFLAG` Enumeration
 
 ```c
-// src/shared/npkcrypt.h:37-44
+// src/platform/security/npkcrypt.h:37-44
 typedef enum _APPCOMPATFLAG {
     apcfNone     = -1,
     apcfWin95    =  0,
@@ -191,13 +191,13 @@ with an unexpected compatibility mode active (`nprotect/PT_KeyCrypt.cpp:37-48`).
 | `NPKRegCryptMsg` | `BOOL WINAPI NPKRegCryptMsg(HKCRYPT hKCrypt, HWND hWnd, UINT nCallBackMsg)` | Register a window (`hWnd`) to receive keyboard events as a Windows message (`nCallBackMsg`). `CKeyCrypt` uses `WM_USER + 1094`. The wParam/lParam carry the encrypted key data. |
 | `NPKRegCryptFunc` | `BOOL WINAPI NPKRegCryptFunc(HKCRYPT hKCrypt, HWND hWnd, FCryptAction fnCryptAction, PVOID pUserData)` | Register a callback function instead of a window message. The function receives `(pUserData, pData, dwLen)` on each key event. |
 | `NPKUnregCrypt` | `BOOL WINAPI NPKUnregCrypt(HKCRYPT hKCrypt, HWND hWnd)` | Unregister a previously registered window from key-event delivery. |
-| `NPKSetKeyMode` | `BOOL WINAPI NPKSetKeyMode(DWORD dwMode)` | Set raw key-delivery mode flags. No callers exist in the source tree (declared only in `src/shared/npkcrypt.h:71` and `nprotect/npkcrypt.h:71`); purpose inferred from INCA GameGuard documentation. |
+| `NPKSetKeyMode` | `BOOL WINAPI NPKSetKeyMode(DWORD dwMode)` | Set raw key-delivery mode flags. No callers exist in the source tree (declared only in `src/platform/security/npkcrypt.h:71` and `nprotect/npkcrypt.h:71`); purpose inferred from INCA GameGuard documentation. |
 | `NPKSetKbdLock` | `BOOL WINAPI NPKSetKbdLock(BOOL bLock)` | Lock (`TRUE`) or unlock (`FALSE`) the keyboard entirely. Intended for use during login to prevent other processes from intercepting input while the password is being typed. |
 | `NPKRegNotifyWindow` | `VOID WINAPI NPKRegNotifyWindow(HKCRYPT hkcrypt, HWND hWnd)` | Register a window to receive `WM_HOOKNOTIFY` (= `WM_APP+14`) notifications when the driver detects a key logger or debugger. |
-| `NPKGetWindowText` | `INT NPKGetWindowText(HWND hWnd, LPTSTR lpString, INT nMaxCount)` | Driver-aware replacement for `GetWindowText`; routes through the kernel driver to prevent hook-based interception of the text read. Note: this function does **not** have `WINAPI` calling convention in the header (`src/shared/npkcrypt.h:86`). |
+| `NPKGetWindowText` | `INT NPKGetWindowText(HWND hWnd, LPTSTR lpString, INT nMaxCount)` | Driver-aware replacement for `GetWindowText`; routes through the kernel driver to prevent hook-based interception of the text read. Note: this function does **not** have `WINAPI` calling convention in the header (`src/platform/security/npkcrypt.h:86`). |
 | `NPKSetSecOpt` | `BOOL WINAPI NPKSetSecOpt(HKCRYPT hKCrypt, HWND hWnd, DWORD dwSecOpt)` | Apply a combination of `NPKSECOPT_*` flags for the registered window. |
 | `NPKGetSecOpt` | `DWORD WINAPI NPKGetSecOpt(HKCRYPT hKCrypt, HWND hWnd)` | Query the currently active security options for the registered window. |
-| `NPKSetUseMsgType` | `VOID WINAPI NPKSetUseMsgType(int Type)` | Select the notification delivery mode (message vs. callback). No callers exist in the source tree (declared only in `src/shared/npkcrypt.h:95` and `nprotect/npkcrypt.h:95`). |
+| `NPKSetUseMsgType` | `VOID WINAPI NPKSetUseMsgType(int Type)` | Select the notification delivery mode (message vs. callback). No callers exist in the source tree (declared only in `src/platform/security/npkcrypt.h:95` and `nprotect/npkcrypt.h:95`). |
 | `NPKGetAppCompatFlag` | `APPCOMPATFLAG WINAPI NPKGetAppCompatFlag(LPCTSTR szFileName)` | Read the OS-compatibility shim flag recorded for `szFileName`. |
 | `NPKSetAppCompatFlag` | `BOOL WINAPI NPKSetAppCompatFlag(LPCTSTR szFileName, APPCOMPATFLAG apcfNewValue)` | Write or clear the OS-compatibility shim flag for `szFileName`. |
 
@@ -311,7 +311,7 @@ screenshots or textures back to JPEG.
 ### SMD/SMB Model Read Path
 
 ```
-smModelDecode(iniFile, &Info)     (src/shared/fileread.cpp:967)
+smModelDecode(iniFile, &Info)     (src/app/config/fileread.cpp:967)
   │
   ├── [check for .ase extension] → store szModelFile directly, done
   │
@@ -327,7 +327,7 @@ smModelDecode(iniFile, &Info)     (src/shared/fileread.cpp:967)
         │     memcpy(Info, &smModelInfo, ...)
         │
         └── [.inx missing or wrong size]
-              AddModelDecode(szFile, Info)          (src/shared/fileread.cpp:274)
+              AddModelDecode(szFile, Info)          (src/app/config/fileread.cpp:274)
                 fopen(szFile, "rb")                -- read plain-text .ini script
                 [parse motion/model script keywords]
                 smFindPatFile(szMotionFile, "smb") -- check if .smb exists
@@ -366,14 +366,14 @@ value (`dwCode`) is the key used to both encode and verify the `.inx` file. If t
 is renamed the checksum changes, the decode returns `FALSE`, and the game falls back to
 re-parsing the source script (`AddModelDecode`).
 
-### `ModelKeyWordEncode` (`src/shared/fileread.cpp:6364`)
+### `ModelKeyWordEncode` (`src/app/config/fileread.cpp:6364`)
 
 Encodes `smMODELINFO.FileTypeKeyWord` and `LinkFileKeyWord` using nibble-swapping and
 byte rotation of `dwFileCode` (and `dwLinkCode` if a linked file exists). The encoding
 is reversible only if you know the original filename checksum.
 
 ```cpp
-// src/shared/fileread.cpp:6388-6393 (no-link-file branch)
+// src/app/config/fileread.cpp:6388-6393 (no-link-file branch)
 dwCode_1 = ( (dwFileCode & 0x0000ff00) << 16 );
 dwCode_2 = ( (dwFileCode & 0xff000000) >> 8 );
 dwCode_3 = ( (dwFileCode & 0x000000ff) << 8 );
@@ -381,13 +381,13 @@ dwCode_4 = ( (dwFileCode & 0x00ff0000) >> 16 );
 lpMODELINFO->FileTypeKeyWord = ( dwCode_1 | dwCode_2 | dwCode_3 | dwCode_4 );
 ```
 
-### `ModelKeyWordDecode` (`src/shared/fileread.cpp:6397`)
+### `ModelKeyWordDecode` (`src/app/config/fileread.cpp:6397`)
 
 Applies the inverse rotation and checks that the reconstructed `dwFileCode` matches the
 checksum of the file being opened. Returns `FALSE` if the check fails (file corrupted or
 renamed).
 
-### `MotionKeyWordEncode` / `MotionKeyWordDecode` (`src/shared/fileread.cpp:6435`, `6474`)
+### `MotionKeyWordEncode` / `MotionKeyWordDecode` (`src/app/config/fileread.cpp:6435`, `6474`)
 
 Similar bit-rotation applied to `StartFrame`/`EndFrame` for each motion entry, with
 `MotionKeyWord_1`/`MotionKeyWord_2` storing the scrambled key material. Decode verifies

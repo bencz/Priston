@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This document covers every aspect of the **player character** in Priston Tale Classic: the eight playable classes and their four-tier job advancement trees, the five primary stats and how they drive derived stats (HP/MP/SP, attack, defence, speed, weight), the experience-point level table, stat-point allocation rules, and the integrity-check system that guards against tampering. The primary data structures are `smCHAR_INFO` (the embedded stat block, defined in `src/shared/smPacket.h:644`) and the per-class `JOB_DATA_CODE` table (defined in `src/shared/fileread.h:214`, populated per-locale in `src/shared/Language/English/e_JobCode.h`). The stat derivation pipeline lives in `src/client/sinbaram/sinInvenTory.cpp` inside `cINVENTORY::SetItemToChar()`.
+This document covers every aspect of the **player character** in Priston Tale Classic: the eight playable classes and their four-tier job advancement trees, the five primary stats and how they drive derived stats (HP/MP/SP, attack, defence, speed, weight), the experience-point level table, stat-point allocation rules, and the integrity-check system that guards against tampering. The primary data structures are `smCHAR_INFO` (the embedded stat block, defined in `src/network/protocol/smPacket.h:644`) and the per-class `JOB_DATA_CODE` table (defined in `src/app/config/fileread.h:214`, populated per-locale in `src/Language/English/e_JobCode.h`). The stat derivation pipeline lives in `src/game/items/sinInvenTory.cpp` inside `cINVENTORY::SetItemToChar()`.
 
 Cross-links: [gameplay/character-system.md](character-system.md), [gameplay/skills.md](skills.md).
 
@@ -12,19 +12,19 @@ Cross-links: [gameplay/character-system.md](character-system.md), [gameplay/skil
 
 | Path | Role |
 |------|------|
-| `src/shared/smPacket.h` | Defines `smCHAR_INFO` (stat block, line 644), `rsPLAYINFO` (server-side player session, line 1094), and `smCHAR_MONSTER_INFO` (NPC/monster-specific fields). |
-| `src/shared/fileread.h` | `JOB_DATA_CODE` struct (line 214), all `JOB_CODE_*` bitmask constants (line 136+), and `BROOD_CODE_*` faction constants (line 209–211). |
-| `src/shared/Language/English/e_JobCode.h` | English `JobDataBase[]` array — the canonical list of all classes, tier codes, faction (`Brood`), and per-class function indices (Sight, LifeFunction, ManaFunction, StaminaFunction, DamageFunction). Other locales: `src/shared/Language/Korean/k_JobCode.h`, `src/shared/Language/Brazil/b_JobCode.h`, etc. |
-| `src/shared/LevelTable.h` | Raw experience values, one per level (1–120). Included directly into `playsub.cpp:1674` to initialise `INT64 ExpLevelTable[]`. |
-| `src/shared/playsub.h` | `CHAR_LEVEL_MAX` define (locale-dependent, line 4–36). |
+| `src/network/protocol/smPacket.h` | Defines `smCHAR_INFO` (stat block, line 644), `rsPLAYINFO` (server-side player session, line 1094), and `smCHAR_MONSTER_INFO` (NPC/monster-specific fields). |
+| `src/app/config/fileread.h` | `JOB_DATA_CODE` struct (line 214), all `JOB_CODE_*` bitmask constants (line 136+), and `BROOD_CODE_*` faction constants (line 209–211). |
+| `src/Language/English/e_JobCode.h` | English `JobDataBase[]` array — the canonical list of all classes, tier codes, faction (`Brood`), and per-class function indices (Sight, LifeFunction, ManaFunction, StaminaFunction, DamageFunction). Other locales: `src/Language/Korean/k_JobCode.h`, `src/Language/Brazil/b_JobCode.h`, etc. |
+| `src/game/actors/progression/LevelTable.h` | Raw experience values, one per level (1–120). Included directly into `playsub.cpp:1674` to initialise `INT64 ExpLevelTable[]`. |
+| `src/game/world/playsub.h` | `CHAR_LEVEL_MAX` define (locale-dependent, line 4–36). |
 | `src/game/actors/progression/Experience.cpp` | `ExpLevelTable[]` (line 128), `AddExp(std::int64_t)` (line 214), `GetNextExp()`, `GetLevelFromExp()`, `DeadPlayerExp()`, `CheckLevelExp()`. |
 | `src/game/world/playsub.cpp` | `GetRefromCharState()` (line 1161, anti-tamper hash), `ReformCharForm(smCHAR_INFO *)` (line 1429), `CheckCharForm(smCHAR_INFO *)` (line 1443), CharForm mismatch diagnostic (`TakeCharFormSnapshot()` / `LogCharFormMismatch()`, lines 1454–1534), no-argument `ReformCharForm()` (line 1536) and `CheckCharForm()` (line 1548). |
-| `src/shared/record.cpp` | `ReformCharStatePoint()` (server-authoritative stat-point validator, line 789), `GetStatePoint_LevelQuest()` (bonus points from level quests, line 619), `GetSkillPoint_LevelQuest()` (bonus skill points, line 598), `RestoreSkill()` (line 649), `CheckSkillPoint()` (line 735). |
-| `src/client/sinbaram/sinInvenTory.cpp` | `cINVENTORY::SearchJobAndSetting()` (line 5140) — sets `LifeFunction`, `ManaFunction`, `StaminaFunction`, `DamageFunction` from `JobDataBase[]`. `cINVENTORY::SetItemToChar()` (line 5176) — the **full stat derivation pipeline**: reads primary stats, applies item bonuses and skill modifiers, and writes every derived stat back into `smCHAR_INFO`. |
-| `src/client/sinbaram/sinCharStatus.cpp` | Client-side character screen: `CheckLevel()` (handles client level-up, awards StatePoints and SkillPoints, line 1095), `cCHARSTATUS::LButtonDown()` (stat-point spend, line 452). |
-| `src/client/sinbaram/sinCharStatus.h` | `POINT_STRENGTH/SPIRIT/TALENT/DEXTERITY/HEALTH` constants (line 9–13); declares `cCHARSTATUS`. |
-| `src/client/HoBaram/HoLogin.cpp` | `TempNewCharacterInit[5][6]` and `MorNewCharacterInit[5][6]` — starting stats for each class at character creation (line 304–322). |
-| `src/client/sinbaram/sinQuest.h` | `QUESTBIT_LEVEL_*` bitmask constants used by `GetStatePoint_LevelQuest()` (line 71–77). |
+| `src/persistence/characters/record.cpp` | `ReformCharStatePoint()` (server-authoritative stat-point validator, line 789), `GetStatePoint_LevelQuest()` (bonus points from level quests, line 619), `GetSkillPoint_LevelQuest()` (bonus skill points, line 598), `RestoreSkill()` (line 649), `CheckSkillPoint()` (line 735). |
+| `src/game/items/sinInvenTory.cpp` | `cINVENTORY::SearchJobAndSetting()` (line 5140) — sets `LifeFunction`, `ManaFunction`, `StaminaFunction`, `DamageFunction` from `JobDataBase[]`. `cINVENTORY::SetItemToChar()` (line 5176) — the **full stat derivation pipeline**: reads primary stats, applies item bonuses and skill modifiers, and writes every derived stat back into `smCHAR_INFO`. |
+| `src/game/actors/sinCharStatus.cpp` | Client-side character screen: `CheckLevel()` (handles client level-up, awards StatePoints and SkillPoints, line 1095), `cCHARSTATUS::LButtonDown()` (stat-point spend, line 452). |
+| `src/game/actors/sinCharStatus.h` | `POINT_STRENGTH/SPIRIT/TALENT/DEXTERITY/HEALTH` constants (line 9–13); declares `cCHARSTATUS`. |
+| `src/presentation/ui/login/HoLogin.cpp` | `TempNewCharacterInit[5][6]` and `MorNewCharacterInit[5][6]` — starting stats for each class at character creation (line 304–322). |
+| `src/game/quests/sinQuest.h` | `QUESTBIT_LEVEL_*` bitmask constants used by `GetStatePoint_LevelQuest()` (line 71–77). |
 
 ---
 
@@ -50,13 +50,13 @@ Priston Tale Classic has **eight base playable classes** divided into two factio
 | Priestess | Priestess | `0x00040000` (`JOB_CODE_PRIEST`) | 8 |
 | Magician | Magician | `0x00080000` (`JOB_CODE_MAGICIAN`) | 7 |
 
-A third faction, `BROOD_CODE_SOPPHETIO = 4`, is defined in `src/shared/fileread.h:211` but has no playable classes in the shipped build or in any locale's `JobDataBase[]` array.
+A third faction, `BROOD_CODE_SOPPHETIO = 4`, is defined in `src/app/config/fileread.h:211` but has no playable classes in the shipped build or in any locale's `JobDataBase[]` array.
 
 ### Job Advancement Tiers
 
-Each class has **four tiers** of job advancement (T1–T4). `smCHAR_INFO::ChangeJob` (`DWORD`, line 725) tracks the current tier (0 = T1, 3 = T4). The corresponding T1 bit is stored in `smCHAR_INFO::JobBitMask` (`src/shared/smPacket.h:726`). All `JOB_CODE_*` constants are bitmasks — one unique bit per tier (except T5 which are cut content sharing a conflicting value; see below).
+Each class has **four tiers** of job advancement (T1–T4). `smCHAR_INFO::ChangeJob` (`DWORD`, line 725) tracks the current tier (0 = T1, 3 = T4). The corresponding T1 bit is stored in `smCHAR_INFO::JobBitMask` (`src/network/protocol/smPacket.h:726`). All `JOB_CODE_*` constants are bitmasks — one unique bit per tier (except T5 which are cut content sharing a conflicting value; see below).
 
-Full tier bitmasks for all Tempskron classes (`src/shared/fileread.h:136–157`):
+Full tier bitmasks for all Tempskron classes (`src/app/config/fileread.h:136–157`):
 
 | Class | T1 bitmask | T2 bitmask | T3 bitmask | T4 bitmask |
 |-------|-------|-------|-------|-------|
@@ -65,7 +65,7 @@ Full tier bitmasks for all Tempskron classes (`src/shared/fileread.h:136–157`)
 | Pikeman | `0x00000004` | `0x00000040` | `0x00000400` | `0x00004000` |
 | Archer | `0x00000008` | `0x00000080` | `0x00000800` | `0x00008000` |
 
-Full tier bitmasks for all Morayion classes (`src/shared/fileread.h:159–181`):
+Full tier bitmasks for all Morayion classes (`src/app/config/fileread.h:159–181`):
 
 | Class | T1 bitmask | T2 bitmask | T3 bitmask | T4 bitmask |
 |-------|-------|-------|-------|-------|
@@ -87,15 +87,15 @@ Tier name table as shown in `e_JobCode.h`:
 | Priestess | Priestess | Saintess | Bishop | Celestial |
 | Magician | Magician | Wizard | RoyalWizard | ArchMage |
 
-**GOTCHA — T5 code collision:** `src/shared/fileread.h:183–205` defines T5 constants `JOB_CODE_WARLORD`, `JOB_CODE_METALRAGE`, etc., all set to `0x00008000`. This value **collides with `JOB_CODE_SAGITTARION` (Archer T4)**. T5 was cut content; none of these codes appear in any locale's `JobDataBase[]`. Do not use these constants for bit-testing.
+**GOTCHA — T5 code collision:** `src/app/config/fileread.h:183–205` defines T5 constants `JOB_CODE_WARLORD`, `JOB_CODE_METALRAGE`, etc., all set to `0x00008000`. This value **collides with `JOB_CODE_SAGITTARION` (Archer T4)**. T5 was cut content; none of these codes appear in any locale's `JobDataBase[]`. Do not use these constants for bit-testing.
 
-`GetJobDataCode(DWORD BaseJob, int JobCnt)` (`src/shared/fileread.h:238`) looks up the `JOB_DATA_CODE` entry for the given base job code at tier `JobCnt` (0-based, 0=T1, 3=T4).
+`GetJobDataCode(DWORD BaseJob, int JobCnt)` (`src/app/config/fileread.h:238`) looks up the `JOB_DATA_CODE` entry for the given base job code at tier `JobCnt` (0-based, 0=T1, 3=T4).
 
 ---
 
 ## `smCHAR_INFO` — The Stat Block
 
-Defined at `src/shared/smPacket.h:644`. This struct is embedded in `rsPLAYINFO::smCharInfo` (server player session, `smPacket.h:1125`) and in the client's `lpCurPlayer->smCharInfo`. It is the authoritative stat record for a player character.
+Defined at `src/network/protocol/smPacket.h:644`. This struct is embedded in `rsPLAYINFO::smCharInfo` (server player session, `smPacket.h:1125`) and in the client's `lpCurPlayer->smCharInfo`. It is the authoritative stat record for a player character.
 
 ### Identity and Classification Fields
 
@@ -127,7 +127,7 @@ Defined at `src/shared/smPacket.h:644`. This struct is embedded in `rsPLAYINFO::
 | `Dexterity` | `int` | 666 | 민첩성 | Dexterity — governs ranged attack rating and ranged damage. Called "Agility" in the character-creation table comments (`HoLogin.cpp:306`) but stored in `Dexterity`. |
 | `Health` | `int` | 667 | 건강 | Health — governs HP and stamina pool |
 
-These five map to the in-game "Ability Points" display and to the `POINT_STRENGTH=1 … POINT_HEALTH=5` constants in `src/client/sinbaram/sinCharStatus.h:9–13`.
+These five map to the in-game "Ability Points" display and to the `POINT_STRENGTH=1 … POINT_HEALTH=5` constants in `src/game/actors/sinCharStatus.h:9–13`.
 
 ### Derived / Computed Stats
 
@@ -147,7 +147,7 @@ These are recalculated every time `SetItemToChar()` is called (which happens on 
 | `Move_Speed` | `int` | 683 | Movement speed |
 | `Sight` | `int` | 684 | Vision range (set to `sinSight + 180` — the `+180` is hardcoded at `sinInvenTory.cpp:6132`) |
 | `Weight[2]` | `short[2]` | 685 | `[0]`=current carry weight, `[1]`=max carry weight |
-| `Resistance[8]` | `short[8]` | 690 | Elemental resistances. Full verified index mapping (from `src/client/sinbaram/sinItem.h:344`): 0=Bionic (`sITEMINFO_BIONIC`), 1=Earth (`sITEMINFO_EARTH`), 2=Fire (`sITEMINFO_FIRE`), 3=Ice (`sITEMINFO_ICE`), 4=Lightning (`sITEMINFO_LIGHTING`), 5=Poison (`sITEMINFO_POISON`), 6=Water (`sITEMINFO_WATER`), 7=Wind (`sITEMINFO_WIND`). Note: the previous entry listed 3=Lightning and 4=Ice, which was reversed. |
+| `Resistance[8]` | `short[8]` | 690 | Elemental resistances. Full verified index mapping (from `src/game/items/sinItem.h:344`): 0=Bionic (`sITEMINFO_BIONIC`), 1=Earth (`sITEMINFO_EARTH`), 2=Fire (`sITEMINFO_FIRE`), 3=Ice (`sITEMINFO_ICE`), 4=Lightning (`sITEMINFO_LIGHTING`), 5=Poison (`sITEMINFO_POISON`), 6=Water (`sITEMINFO_WATER`), 7=Wind (`sITEMINFO_WIND`). Note: the previous entry listed 3=Lightning and 4=Ice, which was reversed. |
 | `Attack_Resistance[8]` | `short[8]` | 691 | Elemental attack power bonuses |
 | `Life_Regen` | `float` | 700 | HP regeneration rate per tick |
 | `Mana_Regen` | `float` | 701 | MP regeneration rate per tick |
@@ -195,7 +195,7 @@ These are recalculated every time `SetItemToChar()` is called (which happens on 
 ## `JOB_DATA_CODE` — Per-Class Function Indices
 
 ```cpp
-// src/shared/fileread.h:214
+// src/app/config/fileread.h:214
 struct JOB_DATA_CODE {
     char  *szName;           // English display name (szName in e_JobCode, used in UI)
     char  *szName2;          // Second English name (szName2, e.g. "Huntress Master")
@@ -213,7 +213,7 @@ struct JOB_DATA_CODE {
 
 The T2–T4 entries in `JobDataBase[]` only populate `szName`, `szName2`, `JobBitCode`, `JobCode`, and `Brood`; all function-index fields are zero. `SearchJobAndSetting()` always looks up the T1 entry by `smCHAR_INFO::JOB_CODE` to read the function indices, regardless of current tier.
 
-Values for the eight T1 classes (`src/shared/Language/English/e_JobCode.h:3–27`):
+Values for the eight T1 classes (`src/Language/English/e_JobCode.h:3–27`):
 
 | Class | Sight | LifeFunc | ManaFunc | StamFunc | DmgFunc[0] | DmgFunc[1] | DmgFunc[2] |
 |-------|-------|----------|----------|----------|------------|------------|------------|
@@ -226,13 +226,13 @@ Values for the eight T1 classes (`src/shared/Language/English/e_JobCode.h:3–27
 | Priestess | 200 | 4 | 1 | 3 | 3 | 2 | 2 |
 | Magician | 190 | 5 | 1 | 3 | 3 | 2 | 1 |
 
-These function indices are read in `cINVENTORY::SearchJobAndSetting()` (`src/client/sinbaram/sinInvenTory.cpp:5156–5165`) and written into the live `smCHAR_INFO` fields (`LifeFunction`, `ManaFunction`, `StaminaFunction`) and into the local variables `sinDamageFunction[0/1/2]` used during `SetItemToChar()`.
+These function indices are read in `cINVENTORY::SearchJobAndSetting()` (`src/game/items/sinInvenTory.cpp:5156–5165`) and written into the live `smCHAR_INFO` fields (`LifeFunction`, `ManaFunction`, `StaminaFunction`) and into the local variables `sinDamageFunction[0/1/2]` used during `SetItemToChar()`.
 
 ---
 
 ## Starting Stats at Character Creation
 
-Defined in `src/client/HoBaram/HoLogin.cpp:304–322`. Format: `{ JobCode, Strength, Spirit, Talent, Dexterity, Health }` (the comment in the source spells Dexterity as "Agility").
+Defined in `src/presentation/ui/login/HoLogin.cpp:304–322`. Format: `{ JobCode, Strength, Spirit, Talent, Dexterity, Health }` (the comment in the source spells Dexterity as "Agility").
 
 ### Tempskron (`TempNewCharacterInit[5][6]`)
 
@@ -256,7 +256,7 @@ Defined in `src/client/HoBaram/HoLogin.cpp:304–322`. Format: `{ JobCode, Stren
 
 Index 4 in both tables (JobCode 9 = Assassin, JobCode 10 = Shaman) are cut content: they are not present in any locale's `JobDataBase[]` and `SearchJobAndSetting()` will fail to match them, leaving `LifeFunction`, etc. at their default-zero values. The Gravity Scroll reset code at `sinCharStatus.cpp:1260–1286` only iterates `i < 4`, so cut-content characters with index 4 cannot be reset.
 
-At creation, `StatePoint = 0` (`src/shared/playmain.cpp:1773`). The total base stat pool at level 1 is always 99.
+At creation, `StatePoint = 0` (`src/app/playmain.cpp:1773`). The total base stat pool at level 1 is always 99.
 
 ---
 
@@ -264,7 +264,7 @@ At creation, `StatePoint = 0` (`src/shared/playmain.cpp:1773`). The total base s
 
 ### Experience Table
 
-`ExpLevelTable[]` is a global `INT64` array defined at `src/shared/playsub.cpp:1674`:
+`ExpLevelTable[]` is a global `INT64` array defined at `src/game/world/playsub.cpp:1674`:
 
 ```cpp
 INT64 ExpLevelTable[] = {
@@ -274,7 +274,7 @@ INT64 ExpLevelTable[] = {
 
 `LevelTable.h` contains 120 values (one per level from 1 to 120, where entry index 0 = XP floor for level 1 = 0). The sentinel value `-1` marks end-of-table. Entry `[i]` is the cumulative XP required to be at level `i+1`.
 
-Selected XP thresholds from `src/shared/LevelTable.h`:
+Selected XP thresholds from `src/game/actors/progression/LevelTable.h`:
 
 | Level | XP Required |
 |-------|------------|
@@ -289,7 +289,7 @@ Selected XP thresholds from `src/shared/LevelTable.h`:
 
 ### Maximum Level
 
-`CHAR_LEVEL_MAX` is locale-dependent (`src/shared/playsub.h:4–36`):
+`CHAR_LEVEL_MAX` is locale-dependent (`src/game/world/playsub.h:4–36`):
 
 | Locale define | Max Level |
 |--------|-----------|
@@ -309,7 +309,7 @@ The `Exp` and `Exp_High` fields are XOR-encoded in memory using two rolling keys
 
 ### Level-Up Flow (Client)
 
-`CheckLevel()` (`src/client/sinbaram/sinCharStatus.cpp:1095`) is called every frame from `cCHARSTATUS::Main()`. Guard: `OldLevelTemp - 176 != OldLevel` returns early (tamper detection on `OldLevel`). When `sinChar->Level > OldLevel`:
+`CheckLevel()` (`src/game/actors/sinCharStatus.cpp:1095`) is called every frame from `cCHARSTATUS::Main()`. Guard: `OldLevelTemp - 176 != OldLevel` returns early (tamper detection on `OldLevel`). When `sinChar->Level > OldLevel`:
 
 1. `cInvenTory.SetItemToChar()` — recompute all derived stats.
 2. `CheckCharForm()` — verify integrity.
@@ -337,7 +337,7 @@ In `int AddExp(std::int64_t Exp)` (`src/game/actors/progression/Experience.cpp:2
 
 ### Death EXP Penalty
 
-`DeadPlayerExp()` (`src/shared/playsub.cpp:1884`) applies XP loss on death for characters at level ≥ 11:
+`DeadPlayerExp()` (`src/game/world/playsub.cpp:1884`) applies XP loss on death for characters at level ≥ 11:
 
 - Loss = `(HighExp - LowExp) / Penalty`, where Penalty comes from `GetDeathPenalty()`.
 - Default penalty divisor is `100` (= 1% loss per death). Equipping aging rings (item slot 4 or 5 with `ITEM_KIND_AGING`) increases the divisor, reducing loss.
@@ -363,7 +363,7 @@ Quest bonus stat points are additionally awarded:
 - If `QUESTBIT_LEVEL_80_2` and `QUESTBIT_LEVEL_90_2` are set and `Level >= 90`: `+3 StatePoints` per level.
 - If `QUESTBIT_LEVEL_80_2` is set and `Level >= 80`: `+2 StatePoints` per level.
 
-**Total lump-sum bonus from `GetStatePoint_LevelQuest()`** (`src/shared/record.cpp:619`) used by `ReformCharStatePoint()` for server-side validation:
+**Total lump-sum bonus from `GetStatePoint_LevelQuest()`** (`src/persistence/characters/record.cpp:619`) used by `ReformCharStatePoint()` for server-side validation:
 
 | Quest Bit | Bit Value | Level Threshold | Bonus |
 |-----------|-----------|----------------|-------|
@@ -387,7 +387,7 @@ Additional defined constants with no effect in `GetStatePoint_LevelQuest()`: `QU
 
 ### Spending (Client)
 
-The character screen (`cCHARSTATUS::LButtonDown()`, `src/client/sinbaram/sinCharStatus.cpp:452`) processes clicks on five stat arrow buttons:
+The character screen (`cCHARSTATUS::LButtonDown()`, `src/game/actors/sinCharStatus.cpp:452`) processes clicks on five stat arrow buttons:
 - **1 click** (normal): `sinChar->Strength/Spirit/Talent/Dexterity/Health += 1; sinChar->StatePoint -= 1;`
 - **'B' key held** (`#ifdef USE_NEW_FEATURES` or `smConfig.DebugMode`, `sinCharStatus.cpp:494–497`): spends 9 points at once.
 - **Undo button (button 6, `PointButtonPosi == 6`)**: reverts the last stat spend using a 5-slot history ring `TempStatePoint[5]`.
@@ -396,7 +396,7 @@ After each spend: `CheckCharForm()`, stat change, `ReformCharForm()`, `cInvenTor
 
 ### Server-Side Validation
 
-`ReformCharStatePoint()` (`src/shared/record.cpp:789`) is called when loading a character from the database:
+`ReformCharStatePoint()` (`src/persistence/characters/record.cpp:789`) is called when loading a character from the database:
 
 ```cpp
 int ReformCharStatePoint( smCHAR_INFO *lpCharInfo, DWORD dwLevelQuestLog )
@@ -415,7 +415,7 @@ The formula `99 + (Level-1)*5` means total stat pool at level 1 = 99; each level
 
 ## Derived Stat Formulas
 
-All formulas are computed in `cINVENTORY::SetItemToChar()` (`src/client/sinbaram/sinInvenTory.cpp:5176`). Local float variables `fstrength`, `fhealth`, `ftalent`, `fSpirit`, `fDexterity`, `fLevel` are cast from primary stats before computation.
+All formulas are computed in `cINVENTORY::SetItemToChar()` (`src/game/items/sinInvenTory.cpp:5176`). Local float variables `fstrength`, `fhealth`, `ftalent`, `fSpirit`, `fDexterity`, `fLevel` are cast from primary stats before computation.
 
 ### Attack Rating
 
@@ -642,7 +642,7 @@ The snapshot is taken only by the no-argument wrapper, so a mismatch caused by a
 
 Distinct from stat points. Accumulated in `sinSkill.SkillPoint` (primary, for skills 1–12) and `sinSkill.SkillPoint4` (extended, for skills 13+, available from level 60).
 
-Server-side formulas in `RestoreSkill()` (`src/shared/record.cpp:692–723`):
+Server-side formulas in `RestoreSkill()` (`src/persistence/characters/record.cpp:692–723`):
 ```
 SkillPoint  = ((Level - 8) / 2) - sum(UseSkill[1..12].Point)   // for Level >= 10
 SkillPoint4 = ((Level - 58) / 2) - sum(UseSkill[13..].Point)   // for Level >= 60
@@ -751,5 +751,5 @@ SetItemToChar() pipeline
 - **[gameplay/character-system.md](character-system.md)**: The `smCHAR` class that wraps `smCHAR_INFO`; motion state machine; how stats affect physics (weight affects move speed via `fNowWeight/fMaxWeight` ratio in the Move_Speed formula).
 - **[gameplay/skills.md](skills.md)**: Skill points are a parallel currency to stat points; many skills in `SetItemToChar()` inject bonuses (`sinSkillDamage`, `sinAdd_Critical_Hit`, `Mental_Mastery_Mana`, `P_Traning_Stamina`, `Boost_Health_Life`, etc.) before final stat values are sealed. Continuous skills (e.g., `SKILL_DRASTIC_SPIRIT`, `SKILL_HOLY_BODY`) modify Defence and Absorption directly.
 - **[gameplay/quests-and-npc.md](quests-and-npc.md)**: `QUESTBIT_LEVEL_*` constants in `sinQuest.h` are set by quest completion and control both stat bonuses (via `GetStatePoint_LevelQuest()`) and the +40 HP bonus.
-- **Combat/Damage** (no doc yet): `Attack_Damage[2]`, `Critical_Hit`, `Defence`, and `Absorption` from `smCHAR_INFO` are consumed by the damage resolution code in `src/shared/Damage.cpp` and `Server/OnSever.cpp`.
-- **Inventory/Items** (`src/client/sinbaram/sinInvenTory.cpp`): Item stat bonuses feed into local accumulator variables (`sinAttack_Rating`, `sinAttack_Damage[]`, `sinDefense`, `sinAbsorption`, etc.) that are summed during the item scan loop in `SetItemToChar()` starting around line 5260.
+- **Combat/Damage** (no doc yet): `Attack_Damage[2]`, `Critical_Hit`, `Defence`, and `Absorption` from `smCHAR_INFO` are consumed by the damage resolution code in `src/game/combat/Damage.cpp` and `Server/OnSever.cpp`.
+- **Inventory/Items** (`src/game/items/sinInvenTory.cpp`): Item stat bonuses feed into local accumulator variables (`sinAttack_Rating`, `sinAttack_Damage[]`, `sinDefense`, `sinAbsorption`, etc.) that are summed during the item scan loop in `SetItemToChar()` starting around line 5260.

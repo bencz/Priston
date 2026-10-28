@@ -341,9 +341,9 @@ build the current project.
 | `Shared.vcxproj` | Static library project for shared utilities; outputs `Library/Shared.lib` |
 | `smrender/smrender.sln` | Standalone SMD/SMB model viewer (separate solution, Win32 only) |
 | `smrender/smrender.vcxproj` | Build file for the model viewer |
-| `src/shared/NetType.h` | Global feature-flag header, included everywhere — primary on/off switches |
-| `src/shared/Language/language.h` | Locale selector (one `#define _LANGUAGE_*` active at a time) and locale-conditional feature enables |
-| `src/client/Winmain.cpp` | Client/server entry point (`WinMain` at line 353); `ServerWinMain` extern declaration at line 299 |
+| `src/app/config/NetType.h` | Global feature-flag header, included everywhere — primary on/off switches |
+| `src/Language/language.h` | Locale selector (one `#define _LANGUAGE_*` active at a time) and locale-conditional feature enables |
+| `src/app/WinMain.cpp` | Client/server entry point (`WinMain` at line 353); `ServerWinMain` extern declaration at line 299 |
 | `src/server/OnSever.cpp` | Server game loop (~36,450 lines); `ServerWinMain` definition at line 26761 |
 | `bin/Server/hotuk_server.ini` | Runtime server configuration (parsed by `smConfigDecode`) |
 | `bin/Client/hotuk.ini` | Runtime client configuration (encrypted; plaintext equivalent not committed) |
@@ -457,7 +457,7 @@ Builds as a static library (`ConfigurationType=StaticLibrary`).
 | `Utils/utils_testing.h/.cpp` | Lightweight test helpers |
 
 `common.h` is included as the first header in virtually every `.cpp` in the
-project (e.g. `src/client/Winmain.cpp:9`, `src/client/HoBaram/HoLogin.cpp:1`,
+project (e.g. `src/app/WinMain.cpp:9`, `src/presentation/ui/login/HoLogin.cpp:1`,
 `src/server/OnSever.cpp:13`).
 
 ### `smrender/smrender.sln` & `smrender.vcxproj`
@@ -791,7 +791,7 @@ All paths relative to solution root.
 
 ### Preprocessor Defines & Feature Flags
 
-### `src/shared/NetType.h` — Global Flags
+### `src/app/config/NetType.h` — Global Flags
 
 ```cpp
 #define _NEW_ITEM_FORMCODE_       // New item authentication
@@ -805,7 +805,7 @@ All paths relative to solution root.
 //#define _SERVER_MODE_OLD        // Old server mode (disabled)
 ```
 
-### `src/shared/Language/language.h` — Locale & Features
+### `src/Language/language.h` — Locale & Features
 
 Only **one** `_LANGUAGE_*` define should be active at a time:
 
@@ -830,7 +830,7 @@ Key feature flags derived from locale (examples from language.h, current English
 | Flag | Value/Status | Meaning |
 |------|--------|---------|
 | `_LANGUAGE_WINDOW` | defined | Window mode enabled (English, Vietnamese, Chinese) |
-| `_PACKET_PASS_XOR` | `0xED` (English) | XOR byte for packet obfuscation. Confirmed per `src/shared/Language/language.h:124–146`: Chinese=`0xAE`, Taiwan=`0xCA`, English=`0xED`, Brazil=`0x6E`, Argentina=`0x7A`, Thai=`0x6A`. Korean, Japanese, and Vietnamese locales have **no** `_PACKET_PASS_XOR` define — XOR is disabled (`bEncXor=0`, `src/shared/smwsock.cpp:1218`). |
+| `_PACKET_PASS_XOR` | `0xED` (English) | XOR byte for packet obfuscation. Confirmed per `src/Language/language.h:124–146`: Chinese=`0xAE`, Taiwan=`0xCA`, English=`0xED`, Brazil=`0x6E`, Argentina=`0x7A`, Thai=`0x6A`. Korean, Japanese, and Vietnamese locales have **no** `_PACKET_PASS_XOR` define — XOR is disabled (`bEncXor=0`, `src/network/transport/smwsock.cpp:1218`). |
 | `_ON_PET` | defined | Pet system enabled |
 | `_ON_MAP` | defined | In-game map enabled |
 | `_ON_PRIVATE_SHOP` | defined | Private shop enabled |
@@ -850,7 +850,7 @@ Key feature flags derived from locale (examples from language.h, current English
 ### Server-Specific Defines (from `hotuk_server.ini`)
 
 These are runtime configuration values (not compile-time), parsed by
-`smConfigDecode("hotuk_server.ini")` (`src/client/Winmain.cpp:388`):
+`smConfigDecode("hotuk_server.ini")` (`src/app/WinMain.cpp:388`):
 
 | INI key | Meaning |
 |---------|---------|
@@ -904,31 +904,31 @@ Full accounting of how each library is linked:
 | Library | Linked via | Active? | Purpose |
 |---------|------------|---------|---------|
 | `Library/Shared.lib` | Project reference (vcxproj:800) | Yes | Shared utilities |
-| `Library/Lua.lib` | `#pragma comment` in `src/client/HoBaram/NewEffect/Script/lua/lua.h:22` | Yes | Lua 5.x VM |
+| `Library/Lua.lib` | `#pragma comment` in `src/presentation/effects/script/lua/lua.h:22` | Yes | Lua 5.x VM |
 | `Library/lualib.lib` | `#pragma comment` in `lauxlib.h:17` | Yes | Lua standard libraries |
 | `Library/NPGameLib.lib` | `#pragma comment` in `src/client/cracker.cpp:568,570` under `#ifdef _npGAME_GUARD` | **No** — `_npGAME_GUARD` is commented out | nProtect GameGuard client |
 | `Library/npkcrypt.lib` (in nprotect/) | Explicit in AdditionalDependencies as `nprotect\npkcrypt.lib` | Yes | nProtect encryption |
 | `Library/HanDes.lib` | `<Library Include="HanDes.lib">` MSBuild item at vcxproj:774 | Yes | Korean character handling |
 | `Library/nsprite.lib` | `#pragma comment` at `src/client/cracker.cpp:554` is **COMMENTED OUT** (`//#pragma`) | **No** | nSprite client rendering |
 | `Library/nsprtsvr.lib` | The `#pragma comment(lib,"nSprite\\nsprtsvr.lib")` at `DllServer.cpp:2606` is **inside a block comment** (`/* ... */` spanning lines 2602–2639). The entire nSprite section is commented out. | **No** | nSprite server anti-cheat renderer (Chinese build only); not linked in any active configuration |
-| `Library/ohZipLib.lib` | `#pragma comment` in `src/client/WinInt/WinIntThread.h:15` | Yes | ZIP decompression |
+| `Library/ohZipLib.lib` | `#pragma comment` in `src/WinInt/WinIntThread.h:15` | Yes | ZIP decompression |
 | `Library/PristonSQLDll.lib` | `#pragma comment` in `src/server/DllServer.cpp:45` | Yes (server) | Import lib for PristonSQLDll.dll |
 | `Library/smlib3d.lib` | **Not referenced anywhere** in vcxproj or source pragmas | **No** | Prebuilt artifact; smLib3d sources are compiled directly instead |
 | `Library/odbc32.lib` | Explicit in AdditionalDependencies | Yes | ODBC (local copy of system lib) |
 | `Library/odbcbcp.lib` | Resolved via LibraryPath | Yes | ODBC bulk-copy |
 | `Library/odbccp32.lib` | Explicit in AdditionalDependencies | Yes | ODBC control panel |
 | `Library/XPatchIC_mt.lib` | **Not referenced anywhere** in vcxproj or source pragmas | **No** | XPatch auto-patcher client library (exports `XPatchStart`, `LoadXPatchDll`, `PatchDllBin`, `GetXPatchPath`, etc.); present as an unused artifact — XPatch update integration was never enabled in this build |
-| `Library/XTrap4Launcher_mt.lib` | `#pragma comment` in `src/client/Winmain.cpp:366` under `#ifdef _XTRAP_GUARD_4_` + `#ifdef _LANGUAGE_VEITNAM` | **No** (both guards disabled) | XTrap launcher integration |
+| `Library/XTrap4Launcher_mt.lib` | `#pragma comment` in `src/app/WinMain.cpp:366` under `#ifdef _XTRAP_GUARD_4_` + `#ifdef _LANGUAGE_VEITNAM` | **No** (both guards disabled) | XTrap launcher integration |
 
 ### Anti-Cheat Libraries (conditional on language/feature flags)
 
 | Library | Condition | Location | Status |
 |---------|-----------|----------|--------|
-| `XTrapSrcD5/Client/XTrap4Client_mt.lib` | `#ifdef _XTRAP_GUARD_4_CLIENT` | `#pragma comment` in `src/client/Winmain.cpp:61` | Disabled |
-| `XTrapSrcD5/ClientExt/XTrap4ClientExt1_st.lib` | `#ifdef _XTRAP_GUARD_4_CLIENT` | `#pragma comment` in `src/client/Winmain.cpp:66` | Disabled |
-| `XTrapSrcD5/ClientExt/XTrap4ClientExt1_mt.lib` | `#ifdef _XTRAP_GUARD_4_CLIENT` | `#pragma comment` in `src/client/Winmain.cpp:67` | Disabled |
-| `XTrapSrcD5/ClientExt/XTrap4ClientExt1_mtdll.lib` | `#ifdef _XTRAP_GUARD_4_CLIENT` | `#pragma comment` in `src/client/Winmain.cpp:68` | Disabled |
-| `XTrapSrcD5/Launcher/XTrap4Launcher_mt.lib` | `#ifdef _XTRAP_GUARD_4_` + `#ifdef _LANGUAGE_VEITNAM` | `#pragma comment` in `src/client/Winmain.cpp:366` | Disabled |
+| `XTrapSrcD5/Client/XTrap4Client_mt.lib` | `#ifdef _XTRAP_GUARD_4_CLIENT` | `#pragma comment` in `src/app/WinMain.cpp:61` | Disabled |
+| `XTrapSrcD5/ClientExt/XTrap4ClientExt1_st.lib` | `#ifdef _XTRAP_GUARD_4_CLIENT` | `#pragma comment` in `src/app/WinMain.cpp:66` | Disabled |
+| `XTrapSrcD5/ClientExt/XTrap4ClientExt1_mt.lib` | `#ifdef _XTRAP_GUARD_4_CLIENT` | `#pragma comment` in `src/app/WinMain.cpp:67` | Disabled |
+| `XTrapSrcD5/ClientExt/XTrap4ClientExt1_mtdll.lib` | `#ifdef _XTRAP_GUARD_4_CLIENT` | `#pragma comment` in `src/app/WinMain.cpp:68` | Disabled |
+| `XTrapSrcD5/Launcher/XTrap4Launcher_mt.lib` | `#ifdef _XTRAP_GUARD_4_` + `#ifdef _LANGUAGE_VEITNAM` | `#pragma comment` in `src/app/WinMain.cpp:366` | Disabled |
 | `XTrapSvrSrc/XTrapCC_mt.lib` | Unconditional `#pragma comment` in `src/server/OnSever.cpp` | Inside OnSever.cpp | Active (server) |
 
 XTrap client guard is currently **disabled** in `language.h` (all `_XTRAP_GUARD_4_*`
@@ -939,17 +939,17 @@ Note: `XTrapCC_mt.lib` is the only XTrap lib that appears unconditionally linked
 ### System Libraries (via `#pragma comment`)
 
 ```cpp
-imm32.lib      — IME input method (src/client/Winmain.cpp:136)
+imm32.lib      — IME input method (src/app/WinMain.cpp:136)
 vfw32.lib      — Video for Windows (src/client/avictrl.h:4)
-strmiids.lib   — DirectShow stream GUIDs (src/client/TJBOY/park/ParkDXPlayer.cpp:5)
-dxguid.lib     — DirectX GUIDs (src/client/TJBOY/park/ParkDXPlayer.cpp:6, also in AdditionalDependencies)
+strmiids.lib   — DirectShow stream GUIDs (src/presentation/media/ParkDXPlayer.cpp:5)
+dxguid.lib     — DirectX GUIDs (src/presentation/media/ParkDXPlayer.cpp:6, also in AdditionalDependencies)
 shlwapi.lib    — Shell string/path functions (Shared/src/common.h via pragma)
-wsock32.lib    — Winsock (src/shared/smwsock.cpp:25)
-wininet.lib    — WinINet HTTP (src/client/WinInt/WinIntThread.h:14; also src/client/Winmain.cpp:368 under VEITNAM)
-Urlmon.lib     — URL Moniker (src/client/Winmain.cpp:367 under _XTRAP_GUARD_4_ + VEITNAM; disabled)
-nprotect/CSAuth.lib — nProtect CS auth (src/shared/smPacket.h:11)
-ws2_32.lib     — Winsock 2 (src/client/TJBOY/isaocheck/auth.cpp:1)
-tjboy/HookDll.lib — TJBOY hook DLL (src/client/TJBOY/Ygy/Process/Process.cpp)
+wsock32.lib    — Winsock (src/network/transport/smwsock.cpp:25)
+wininet.lib    — WinINet HTTP (src/WinInt/WinIntThread.h:14; also src/app/WinMain.cpp:368 under VEITNAM)
+Urlmon.lib     — URL Moniker (src/app/WinMain.cpp:367 under _XTRAP_GUARD_4_ + VEITNAM; disabled)
+nprotect/CSAuth.lib — nProtect CS auth (src/network/protocol/smPacket.h:11)
+ws2_32.lib     — Winsock 2 (src/game/social/clan/services/auth.cpp:1)
+tjboy/HookDll.lib — TJBOY hook DLL (src/presentation/audio/voice/Process/Process.cpp)
 ```
 
 ---
@@ -958,7 +958,7 @@ tjboy/HookDll.lib — TJBOY hook DLL (src/client/TJBOY/Ygy/Process/Process.cpp)
 
 ### Client Entry Point
 
-`src/client/Winmain.cpp:353`:
+`src/app/WinMain.cpp:353`:
 ```cpp
 INT WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPreInst, LPSTR lpCmdLine, INT nCmdShow)
 ```
@@ -976,7 +976,7 @@ Execution flow:
 
 When `*MODE SERVER` is set in `hotuk_server.ini`, `smConfig.WinMode` is
 negative and `WinMain` delegates to `ServerWinMain` declared at
-`src/client/Winmain.cpp:299`:
+`src/app/WinMain.cpp:299`:
 ```cpp
 extern INT WINAPI ServerWinMain(HINSTANCE hInst, HINSTANCE hPreInst,
                                 LPSTR lpCmdLine, INT nCmdShow);
@@ -994,7 +994,7 @@ is also in this file.
 ### Debug Console
 
 When `_DEBUG` is defined (Debug configs), `WinMain` calls `AllocConsole()` and
-redirects `stdout` to it (`src/client/Winmain.cpp:350-360`), providing a console
+redirects `stdout` to it (`src/app/WinMain.cpp:350-360`), providing a console
 window alongside the game window for debug output.
 
 ---
@@ -1021,11 +1021,11 @@ exclusively by `#ifdef _W_SERVER` in server configurations. Key patterns:
 ```
 
 Notable files with dual-mode code:
-- `src/client/Winmain.cpp` — `WinMain` conditionally invokes `ServerWinMain`
+- `src/app/WinMain.cpp` — `WinMain` conditionally invokes `ServerWinMain`
 - `src/server/gameSQL.cpp:12` — entire ODBC DB layer is `#ifdef _W_SERVER`
 - `src/server/OnSever.cpp` — ~36,450 line server loop with heavy `#ifdef _W_SERVER` sections; `ServerWinMain` at line 26761
-- `src/shared/character.cpp` (~16K lines) — entity logic with scattered server/client guards
-- `src/shared/netplay.cpp` (~13K lines) — network I/O with client/server packet handlers
+- `src/game/actors/character.cpp` (~16K lines) — entity logic with scattered server/client guards
+- `src/network/dispatch/netplay.cpp` (~13K lines) — network I/O with client/server packet handlers
 
 ---
 
@@ -1051,7 +1051,7 @@ paths relative to `src/`, e.g.:
 Note the Windows-style double backslash in many older includes — these work on
 MSVC but would fail with GCC/Clang.
 
-Notable: `src/client/Winmain.cpp:1` defines `#define _SINBARAM` before any includes. This
+Notable: `src/app/WinMain.cpp:1` defines `#define _SINBARAM` before any includes. This
 guards several sinbaram subsystem initializations within Winmain.cpp itself.
 
 ---
@@ -1113,7 +1113,7 @@ CRC checking, and encrypted function name tables (obfuscated with XOR `0xff`,
 The DLL/EXE names are stored as XOR-obfuscated strings in `securetext[6][20]`
 and decoded at runtime via the pass_char array.
 
-The `nprotect/nProtect.cpp` also references `nprotect/CSAuth.h` (via `src/shared/smPacket.h:10-11`
+The `nprotect/nProtect.cpp` also references `nprotect/CSAuth.h` (via `src/network/protocol/smPacket.h:10-11`
 pragma: `nprotect\CSAuth.lib`).
 
 ---
@@ -1158,7 +1158,7 @@ pragma: `nprotect\CSAuth.lib`).
   `GetXPatchPath`). XPatch update integration was never enabled in this build.
 
 - **`ServerWinMain` is confirmed at `src/server/OnSever.cpp:26761`**: The extern
-  declaration at `src/client/Winmain.cpp:299` is fulfilled by the definition in
+  declaration at `src/app/WinMain.cpp:299` is fulfilled by the definition in
   `OnSever.cpp`. The file is EUC-KR encoded (making text search unreliable in
   UTF-8 tools) and 36,450 lines long.
 
@@ -1219,7 +1219,7 @@ pragma: `nprotect\CSAuth.lib`).
   new machine, copy the `Dependency/DirectX8/DXSDK/lib/` contents to that path
   or add an override in user.props.
 
-- **`_SINBARAM` define**: `src/client/Winmain.cpp:1` defines `#define _SINBARAM` at
+- **`_SINBARAM` define**: `src/app/WinMain.cpp:1` defines `#define _SINBARAM` at
   the very top, before any includes. This guards sinbaram subsystem
   initialization blocks within Winmain.cpp. It is not defined globally (not in
   vcxproj preprocessor definitions).

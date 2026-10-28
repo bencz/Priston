@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This document describes the dedicated server architecture of Priston Tale Classic.  The same source tree under `src/` compiles both the game client (`game.exe`) and the game server (`ServerRelease.exe`/`DebugServer.exe`), selected by the `_W_SERVER` preprocessor define (see `src/shared/smwsock.h:68`).  The server side is concentrated in `src/Server/` and the main packet dispatch loop in `src/server/OnSever.cpp` (note the deliberate typo in the file name; that is the real file name).
+This document describes the dedicated server architecture of Priston Tale Classic.  The same source tree under `src/` compiles both the game client (`game.exe`) and the game server (`ServerRelease.exe`/`DebugServer.exe`), selected by the `_W_SERVER` preprocessor define (see `src/network/transport/smwsock.h:68`).  The server side is concentrated in `src/Server/` and the main packet dispatch loop in `src/server/OnSever.cpp` (note the deliberate typo in the file name; that is the real file name).
 
 The dedicated server is a Windows 32-bit process that accepts raw TCP connections from game clients, maintains authoritative game state for up to 1 024 simultaneous players per GameServer instance, persists character data to flat binary files on disk and to a SQL database via ODBC, and communicates with several helper processes (DataServer, AreaServer, login/billing, Clan) through the same TCP socket layer.
 
@@ -14,19 +14,19 @@ The dedicated server is a Windows 32-bit process that accepts raw TCP connection
 |------|------|
 | `src/server/OnSever.cpp` | Heart of the server (~36 450 lines).  Packet dispatch (`RecvPlayData`), connection/disconnection handlers, all game-logic handlers for server-side packet codes, main server loop `srPlayMain()`, NPC AI loop `srAutoPlayMain()`, billing loop `srBillingMain()`, admin commands, anti-cheat recording.  Entry point is `ServerWinMain()` at line 26761. |
 | `src/server/onserver.h` | Declarations shared between server modules: `STG_AREA`, `STG_CHAR_INFO`, `STG_ITEMS`, `rsBLESS_CASTLE`, `rsCURRENCY_LOG`, helper function prototypes, extern globals (`StageArea`, `rsPlayInfo`, `rsServerConfig`, etc.). |
-| `src/shared/smPacket.h` | Shared client+server packet structures and opcodes.  Defines `rsPLAYINFO` (the per-connection player state class, ~600 fields), `rsSERVER_CONFIG`, `smCHAR_INFO`, `TRANS_*` packet structs, all `smTRANSCODE_*` opcode constants. |
-| `src/shared/smwsock.h` | TCP socket wrapper `smWINSOCK`; defines `CONNECTMAX` (1 024 on the GameServer, 4 096 on the DataServer, 64 on the client). |
+| `src/network/protocol/smPacket.h` | Shared client+server packet structures and opcodes.  Defines `rsPLAYINFO` (the per-connection player state class, ~600 fields), `rsSERVER_CONFIG`, `smCHAR_INFO`, `TRANS_*` packet structs, all `smTRANSCODE_*` opcode constants. |
+| `src/network/transport/smwsock.h` | TCP socket wrapper `smWINSOCK`; defines `CONNECTMAX` (1 024 on the GameServer, 4 096 on the DataServer, 64 on the client). |
 | `src/server/DllServer.h` / `DllServer.cpp` | Billing DLL interface: `bSql_LogOn`, `bSql_Logout`, `bSql_PCUse`, asynchronous SQL logging queues for login/session events, items, and events.  All SQL calls are dispatched via `SQL.DLL` loaded by `LoadLibrary("SQL")`.  `DllServer.cpp:94`: `LOG_SQL_BUFF_MAX=2048`. |
 | `src/server/Gamesql.h` / `gameSQL.cpp` | Direct ODBC classes `ACCOUNTDB` and `CLANDB` (only compiled under `_W_SERVER`, `USE_NEW_SQLFUNCTIONS`): login/logout SQL procedures, item log, SOD records, clan points, IP recording.  Enabled at startup via `#ifdef USE_NEW_SQLFUNCTIONS` path in `InitAll()`. |
 | `src/server/openlive.h` / `openlive.cpp` | OpenLive billing server packet handler (`RecvOpenLivePacket`): validates session tickets sent by the billing system and updates `rsPLAYINFO` billing fields. |
 | `src/server/PartySever.cpp` | Party management methods implemented on `rsPLAYINFO`: `CreateParty`, `JoinPartyPlayer`, `DeletePartyPlayer`, `ChangePartyPlayer`, `UpdatePartyPlayer`, `UpdatePartyPlayInfo`, `GetPartyMoney`, `GetPartyExp`, etc. |
 | `src/server/PartyMsg.h` | Language-switched include for party-related chat strings. |
-| `src/shared/AreaServer.h` / `AreaServer.cpp` | Client-side Area Server control thread: tracks which GameServer IP should serve the client's two loaded stage fields and reconnects when the IP changes (used by the client, not the server binary). |
+| `src/network/transport/AreaServer.h` / `AreaServer.cpp` | Client-side Area Server control thread: tracks which GameServer IP should serve the client's two loaded stage fields and reconnects when the IP changes (used by the client, not the server binary). |
 | `src/server/svrEventGame.h` | Inline implementation of the seasonal/event chat-trigger system (`sveFiltChatMsg`, `rsEventGame_State_Init`). Compiled into `OnSever.cpp` via `#include`. |
 | `src/server/svrEventSpawn.h` / `svrEventSpawn.cpp` | Hardcore/wave event spawn system: `rsEVENT_SPAWN` class; `InitCoreMonster`, `OpenCoreMonster`, `OpenCoreMonsters`, `KillMonstersAll`, etc. |
 | `src/server/Set_EventSpawn.h` | Language-dispatched include of the per-language event-spawn configuration (e.g. `Language/Japanese/J_Set_EventSpawn.h`, `Language/English/E_Set_EventSpawn.h`). |
-| `src/shared/Language/English/E_Set_EventSpawn.h` | English-locale event spawn config: field 42, `EVENTSPAWN_PLAYING_TIME=15` (minutes), `EVENTSPAWN_OPEN_TIME=60` (minutes), wave monsters with 45/30/20/5% weight, boss rounds. |
-| `src/shared/Language/Japanese/J_Set_EventSpawn.h` | Japanese-locale event spawn config: identical structure to the English version. |
+| `src/Language/English/E_Set_EventSpawn.h` | English-locale event spawn config: field 42, `EVENTSPAWN_PLAYING_TIME=15` (minutes), `EVENTSPAWN_OPEN_TIME=60` (minutes), wave monsters with 45/30/20/5% weight, boss rounds. |
+| `src/Language/Japanese/J_Set_EventSpawn.h` | Japanese-locale event spawn config: identical structure to the English version. |
 | `src/server/serverlog.h` | Korean-language printf-style log message macros (`msg1000` through `msg11000`, `msgHack`, `msgHighItem`, etc.).  These are `#define` format strings for `fprintf` to log files. |
 | `src/server/E_serverlog.h` | English-language equivalents of all `serverlog.h` macros (same macro names, English text). Active when `_LANGUAGE_ENGLISH` is defined. |
 | `src/server/HackTrap.h` | `rsHackTrap_FieldNPC[]` array: maps field index (0–50) to allowed NPC service bitmask (`sinNPC_SHOP`, `sinNPC_MIX`, etc.); used to detect players accessing NPC menus from the wrong field. |
@@ -38,8 +38,8 @@ The dedicated server is a Windows 32-bit process that accepts raw TCP connection
 | `src/server/svrHaQuest.h` | Inline switch table for Ha (tutorial) quest item rewards, compiled into `OnSever.cpp`. |
 | `src/server/SqlStructuresh.h` | Plain C structs for SQL data transfer: `JUNGIP`, `LogITEM`, `LogITEM_TRADE`, `LogGiftITEM`. |
 | `src/server/PristonSQLDll.h` | Declaration of the legacy `PristonSQLDll.dll` export interface (`SQLLoginProcess`, `SQLLogoutProcess`, etc.). |
-| `src/shared/NetType.h` | Top-level feature flag file (`_NEW_ITEM_FORMCODE_`, `_WINMODE_DEBUG`, `USE_NEW_SQLFUNCTIONS`, `USE_NEW_FEATURES`). Does NOT define `_W_SERVER`; that must come from the project preprocessor settings. |
-| `src/shared/netplay.cpp` | Shared client+server packet receive pump (~12 850 lines).  On the server path all incoming data is routed through `RecvPlayData` which dispatches by opcode. `ConnectPlayer` (line 5723) / `DisconnectPlayer` (line 5761) call `Serv_ConnectPlayer` / `Serv_DisconnectPlayer` when `ServerMode==TRUE`. |
+| `src/app/config/NetType.h` | Top-level feature flag file (`_NEW_ITEM_FORMCODE_`, `_WINMODE_DEBUG`, `USE_NEW_SQLFUNCTIONS`, `USE_NEW_FEATURES`). Does NOT define `_W_SERVER`; that must come from the project preprocessor settings. |
+| `src/network/dispatch/netplay.cpp` | Shared client+server packet receive pump (~12 850 lines).  On the server path all incoming data is routed through `RecvPlayData` which dispatches by opcode. `ConnectPlayer` (line 5723) / `DisconnectPlayer` (line 5761) call `Serv_ConnectPlayer` / `Serv_DisconnectPlayer` when `ServerMode==TRUE`. |
 
 ---
 
@@ -106,9 +106,9 @@ Each function wraps the inner `smTRANS_COMMAND` payload in a `TRANS_SEND_DATASER
 
 ## The `rsPLAYINFO` Class (Per-Connection Player State)
 
-Defined in `src/shared/smPacket.h:1094–1679` (class body confirmed by reading source).  One instance exists per socket slot in the heap-allocated array `rsPlayInfo[CONNECTMAX]` (allocated in `Server_AllocMemory()` at `OnSever.cpp:1371`, declared at `OnSever.cpp:804`).  `smWSock[cnt].ExtData1` points to the corresponding `rsPLAYINFO` entry (`OnSever.cpp:11300`).
+Defined in `src/network/protocol/smPacket.h:1094–1679` (class body confirmed by reading source).  One instance exists per socket slot in the heap-allocated array `rsPlayInfo[CONNECTMAX]` (allocated in `Server_AllocMemory()` at `OnSever.cpp:1371`, declared at `OnSever.cpp:804`).  `smWSock[cnt].ExtData1` points to the corresponding `rsPLAYINFO` entry (`OnSever.cpp:11300`).
 
-The following table lists the important members with source-confirmed field names, types, and meanings (comments translated from Korean source). Field locations are `src/shared/smPacket.h:1094–1679` unless noted.
+The following table lists the important members with source-confirmed field names, types, and meanings (comments translated from Korean source). Field locations are `src/network/protocol/smPacket.h:1094–1679` unless noted.
 
 | Field | Type | Meaning |
 |-------|------|---------|
@@ -206,7 +206,7 @@ The following table lists the important members with source-confirmed field name
 
 ### Key Methods on `rsPLAYINFO`
 
-Defined in `src/server/PartySever.cpp` (and declared in `src/shared/smPacket.h`):
+Defined in `src/server/PartySever.cpp` (and declared in `src/network/protocol/smPacket.h`):
 
 | Method | Signature | Behavior |
 |--------|-----------|----------|
@@ -226,7 +226,7 @@ Defined in `src/server/PartySever.cpp` (and declared in `src/shared/smPacket.h`)
 
 ## The `rsSERVER_CONFIG` Struct
 
-Defined in `src/shared/smPacket.h:2434`.  Populated from `hotuk_server.ini` by `rsRefreshConfig()` (`OnSever.cpp:1413`) via `smConfigDecode("hotuk_server.ini")` (`OnSever.cpp:1421`).
+Defined in `src/network/protocol/smPacket.h:2434`.  Populated from `hotuk_server.ini` by `rsRefreshConfig()` (`OnSever.cpp:1413`) via `smConfigDecode("hotuk_server.ini")` (`OnSever.cpp:1421`).
 
 Selected fields:
 
@@ -504,13 +504,13 @@ Up to `hCORE_ROUND_MAX=9` rounds per event, with `rsHARDCORE_COUNT_END=8` rounds
 
 `src/server/Set_EventSpawn.h` dispatches to per-language files.  Only two are present in this repository:
 
-- `src/shared/Language/English/E_Set_EventSpawn.h` — English/overseas config:
+- `src/Language/English/E_Set_EventSpawn.h` — English/overseas config:
   - Field 42, coordinates `{ -3647, -46307 }`, range 350.
   - `EVENTSPAWN_PLAYING_TIME = 15` (minutes), `EVENTSPAWN_OPEN_TIME = 60` (minutes).
   - Wave monsters: 45% type1 / 30% type2 / 20% type3 / 5% type4, `PerCount=100`, `StartHour=10`, `MaxMonster=3`, `DelayTime=10`.
   - Boss rounds: 4 rounds defined with distinct boss monster sets.
 
-- `src/shared/Language/Japanese/J_Set_EventSpawn.h` — identical structure with Japanese locale monster names.
+- `src/Language/Japanese/J_Set_EventSpawn.h` — identical structure with Japanese locale monster names.
 
 Korean, Chinese, and Taiwan configs (`K_Set_EventSpawn.h`, `C_Set_EventSpawn.h`, `T_Set_EventSpawn.h`) are referenced in `Set_EventSpawn.h` but absent from the repository — confirmed not present anywhere under `src/Language/Korean/`, `src/Language/Chinese/`, `src/Language/taiwan/`, or any other path. They were either never committed or removed before this source tree was exported.
 
@@ -810,10 +810,10 @@ Premium items (`PrimeItem`) are time-based consumables.  Server stores expiry ti
 
 ## `rsRECORD_DBASE` — File-Based Character Save/Load
 
-**Definition**: `src/shared/record.h:202–246`; **implementation**: `src/shared/record.cpp`.  
+**Definition**: `src/persistence/characters/record.h:202–246`; **implementation**: `src/persistence/characters/record.cpp`.  
 **Role**: Owns the complete file-based character persistence protocol.  Every `rsPLAYINFO` session holds a pointer `lpRecordBase` (`smPacket.h:1177`) to an `rsRECORD_DBASE` instance.
 
-### Fields (`src/shared/record.h:203–208`)
+### Fields (`src/persistence/characters/record.h:203–208`)
 
 | Field | Type | Meaning |
 |-------|------|---------|
@@ -823,7 +823,7 @@ Premium items (`PrimeItem`) are time-based consumables.  Server stores expiry ti
 | `dwRecordTime` | `DWORD` | Server tick of the last save |
 | `dwNextRecordTime` | `DWORD` | Server tick at which the next periodic save is due |
 
-### `TRANS_RECORD_DATA` Blob Layout (`src/shared/record.h:137–155`)
+### `TRANS_RECORD_DATA` Blob Layout (`src/persistence/characters/record.h:137–155`)
 
 ```cpp
 struct TRANS_RECORD_DATA {

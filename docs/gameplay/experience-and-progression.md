@@ -23,10 +23,10 @@ Cross-links: [gameplay/players-classes-stats.md](players-classes-stats.md), [gam
 | `src/network/dispatch/netplay.cpp` | `SendTotalExpMoney()` (line 973), `CheckServerExp()` (line 1047), `smTRANSCODE_ADDEXP` / `smTRANSCODE_ADDEXP_PARTY` packet handler (line 2518), post-dispatch EXP/money trap at the end of `rsTRANS_SERVER::RecvMessage()` (line 4177), `SendSetHackUser()` (line 7682), `SendPlayUpdateInfo()` (line 7908), `SetTotalAddExp()` / `SetTotalSubExp()` / `GetTotalSubExp()` / `GetTotalExp()` (line 8910 onward). |
 | `src/Server/OnSever.cpp` | `InitMonster()` test-server ×4 (line 1637), `ClampExpToInt()` (line 8330), `srGetTotalExp()` — level-difference EXP scaling (line 8337), `rsOpen_MonsterItemExp()` (line 8729): bad-player reduction (line 9036), event EXP multiplier (line 9046), party/solo dispatch (line 9118–9188); `rsGetExp_GameTime()` (definitions at lines 10414 and 34646, identical ratios), `rsCheckTotalExpMoney()` (line 16212), `rsSendGameServerExp()` / `rsRecvGameServerExp()` (lines 16275 / 16298), `smTRANSCODE_UPDATE_CINFO` handler, `rsRecordFixExp()`, login-time level check. |
 | `src/Server/PartySever.cpp` | `PartyExpTable[8][2]` (line 463), `rsPLAYINFO::GetPartyExp()` (line 475). |
-| `src/shared/record.cpp` | `ReformCharStatePoint()` (line 789), `GetStatePoint_LevelQuest()` (line 619), `GetSkillPoint_LevelQuest()` (line 598), `CheckSkillPoint()` (line 735), `RestoreSkill()` (line 649). |
-| `src/client/sinbaram/sinCharStatus.cpp` | `cCHARSTATUS::CheckLevel()` — client-side level-up UI handler (line 1095). |
-| `src/client/sinbaram/sinQuest.h` | `QUESTBIT_LEVEL_*` bitmask constants (line 71–78), `SIN_QUEST_CODE_CHANGEJOB*` constants (line 85–89). |
-| `src/client/sinbaram/sinQuest.cpp` | `sinCheckChageJob()` — client-side button show logic for job change (line 229). |
+| `src/persistence/characters/record.cpp` | `ReformCharStatePoint()` (line 789), `GetStatePoint_LevelQuest()` (line 619), `GetSkillPoint_LevelQuest()` (line 598), `CheckSkillPoint()` (line 735), `RestoreSkill()` (line 649). |
+| `src/game/actors/sinCharStatus.cpp` | `cCHARSTATUS::CheckLevel()` — client-side level-up UI handler (line 1095). |
+| `src/game/quests/sinQuest.h` | `QUESTBIT_LEVEL_*` bitmask constants (line 71–78), `SIN_QUEST_CODE_CHANGEJOB*` constants (line 85–89). |
+| `src/game/quests/sinQuest.cpp` | `sinCheckChageJob()` — client-side button show logic for job change (line 229). |
 | `src/network/protocol/smPacket.h` | `smCHAR_INFO` fields `Exp`, `Next_Exp`, `Exp_High`, `Level`, `ChangeJob`, `StatePoint`. Packet codes `smTRANSCODE_ADDEXP_PARTY = 0x48470029` (line 58), `smTRANSCODE_ADDEXP = 0x48470031` (line 60), `smTRANSCODE_CHECK_EXPMONEY = 0x50320010` (line 247), `smTRANSCODE_CHECK_EXPDATA = 0x50320020` (line 249). `smCHAR_MONSTER_INFO::GetExp` (`std::int64_t`, line 551), `rsPLAYINFO::spEXP_Out` (`std::int64_t`, line 1166), `rsPLAYINFO::dwGameServerExp[8]` (`std::int64_t`, line 1179), `sSERVER_EXP` / `TRANS_TOTAL_EXPMONEY` (line 2091 onward), `TRANS_ADD_EXP` + `GetAddExpProtectCode()` (line 2111 onward), `TRANS_CHECK_EXPDATA` + `GetCheckExpDataMask()` / `GetCheckExpDataProtect()` (line 2129 onward). |
 | `src/game/actors/character.h` | `smCHAR::RecvExp` (`std::int64_t`, line 406) — per-monster EXP already received. |
 
@@ -331,7 +331,7 @@ int PartyExpTable[8][2] = {
 };
 ```
 
-`PARTY_PLAYER_MAX = 6` is defined at `src/shared/smPacket.h:941`, so the last two rows are dead code in normal operation.
+`PARTY_PLAYER_MAX = 6` is defined at `src/network/protocol/smPacket.h:941`, so the last two rows are dead code in normal operation.
 
 **Index**: `PartyExpTable[PartyUserCount - 1][0]` = killer share, `[1]` = all other members' share.
 
@@ -342,7 +342,7 @@ int PartyExpTable[8][2] = {
 3. `PartyExp[1] = (Exp * PartyExpTable[N-1][1]) / 100` — member share
 4. For each party member with a socket:
    - Killer receives `PartyExp[0]` via `smTRANSCODE_ADDEXP`
-   - Other members receive `PartyExp[1]` via `smTRANSCODE_ADDEXP_PARTY` **only if** distance to killer `< PARTY_GETTING_DIST` (squared distance < `18*64*18*64 = 1,327,104`, i.e. radius ≤ 1152 world units, defined at `src/shared/character.h:34`)
+   - Other members receive `PartyExp[1]` via `smTRANSCODE_ADDEXP_PARTY` **only if** distance to killer `< PARTY_GETTING_DIST` (squared distance < `18*64*18*64 = 1,327,104`, i.e. radius ≤ 1152 world units, defined at `src/game/actors/character.h:34`)
    - If out of range the amount is 0 and **no packet is sent** to that member
 
 5. Premium/VIP/PC-bang/Phoenix pet bonuses are applied per-member individually after party split (`Exp += (Exp*ExpUp)/100`).
@@ -370,7 +370,7 @@ int PartyExpTable[8][2] = {
 
 ### Stat Points (StatePoint)
 
-The client-side level-up UI handler `cCHARSTATUS::CheckLevel()` (`src/client/sinbaram/sinCharStatus.cpp:1095`) runs when the character screen detects a level change:
+The client-side level-up UI handler `cCHARSTATUS::CheckLevel()` (`src/game/actors/sinCharStatus.cpp:1095`) runs when the character screen detects a level change:
 
 ```cpp
 // sinCharStatus.cpp:1123
@@ -385,7 +385,7 @@ Conditional bonus points for players who completed certain level quests:
 ```
 Total = 99 + (L - 1) * 5
 ```
-(via `ReformCharStatePoint()`, `src/shared/record.cpp:802`). At level 1 = 99, at level 50 = 344, at level 100 = 594.
+(via `ReformCharStatePoint()`, `src/persistence/characters/record.cpp:802`). At level 1 = 99, at level 50 = 344, at level 100 = 594.
 
 **Allocation**: Each stat point spend costs `StatePoint -= 9` and increases the chosen stat by 9 (`sinCharStatus.cpp:504–505`). The UI button is only enabled when `StatePoint > 9`. This means that 5 unspent pool units per level require 2 levels to accumulate enough (≥9) to spend once on a stat.
 
@@ -446,7 +446,7 @@ The maximum values (`Life[1]`, `Mana[1]`, `Stamina[1]`) are derived from primary
 
 ### EXP Loss on Death
 
-`DeadPlayerExp(smCHAR *lpChar)` at `src/shared/playsub.cpp:1884`. Runs **on the client**.
+`DeadPlayerExp(smCHAR *lpChar)` at `src/game/world/playsub.cpp:1884`. Runs **on the client**.
 
 **Conditions**: Only applied when `Level >= 11` (`playsub.cpp:1897`). Below level 11, no EXP is lost.
 
@@ -457,7 +457,7 @@ EXP_loss = (ExpLevelTable[Level] - ExpLevelTable[Level-1]) / Penalty
 ```
 EXP is reduced by `EXP_loss`. A floor is enforced: EXP cannot drop below `ExpLevelTable[Level-1]` (i.e., you cannot de-level by dying — you stay at the current level's minimum). The amount actually removed (`ep - exp64`) is recorded with `SetTotalSubExp(std::int64_t)`, which adds it to the client's 64-bit `TotalSubExp` session total (saved through `SetSaveTotalExp()`, see [systems/record-replay.md](../systems/record-replay.md)); `ContGameExp()` does the same.
 
-`GetDeathPenalty()` (`src/shared/playsub.cpp:1604`) returns different divisors depending on conditions:
+`GetDeathPenalty()` (`src/game/world/playsub.cpp:1604`) returns different divisors depending on conditions:
 
 | Condition | Penalty divisor | Effective EXP loss |
 |-----------|----------------|-------------------|
@@ -484,7 +484,7 @@ Uses the same `Penalty` divisor as EXP loss. Gold cannot go below 0.
 
 ### EXP Loss from Field Exit (ContGameExp)
 
-`ContGameExp(smCHAR *lpChar)` at `src/shared/playsub.cpp:1941`. Called when a character exits a dangerous field without meeting the level requirement. Only applies at `Level >= 11`.
+`ContGameExp(smCHAR *lpChar)` at `src/game/world/playsub.cpp:1941`. Called when a character exits a dangerous field without meeting the level requirement. Only applies at `Level >= 11`.
 
 ```
 EXP_loss = (ExpLevelTable[Level] - ExpLevelTable[Level-1]) / 100   // exactly 1%
@@ -501,7 +501,7 @@ EXP floor: cannot drop below `ExpLevelTable[Level-1]`.
 
 ### Overview
 
-Job advancement is tracked in `smCHAR_INFO::ChangeJob` (`src/shared/smPacket.h:725`). Values:
+Job advancement is tracked in `smCHAR_INFO::ChangeJob` (`src/network/protocol/smPacket.h:725`). Values:
 - `0` = Tier 1 (starting class)
 - `1` = Tier 2 (first advancement)
 - `2` = Tier 3 (second advancement)
@@ -511,7 +511,7 @@ Each tier has unique quest codes, visual models, and skill unlocks. See `players
 
 ### Job Advancement Level Requirements
 
-Discovered in `sinCheckChageJob()` (`src/client/sinbaram/sinQuest.cpp:229–272`), which controls whether the UI button appears:
+Discovered in `sinCheckChageJob()` (`src/game/quests/sinQuest.cpp:229–272`), which controls whether the UI button appears:
 
 | Advancement | Minimum Level | `ChangeJob` before | Quest Code |
 |-------------|--------------|---------------------|------------|

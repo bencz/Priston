@@ -22,9 +22,9 @@ Cross-links:
 | `src/server/svrEventSpawn.h` | 39 | `rsEVENT_SPAWN` class declaration; `rsEVENT_CODE_SPAWN_FLAG=0x200` |
 | `src/server/svrEventSpawn.cpp` | 512 | `rsEVENT_SPAWN::Main`, `OpenCoreMonsters`, `InitCoreMonster`, `KillMonstersAll`, `FindBossCount`, `Order` (chat trigger) |
 | `src/server/Set_EventSpawn.h` | 25 | Language-dispatched include of per-language event-spawn config |
-| `src/shared/Language/English/E_Set_EventSpawn.h` | 51 | English locale: `EVENTSPAWN_PLAYING_TIME=15` min, `EVENTSPAWN_OPEN_TIME=60` min, Bellatra wave tables |
-| `src/shared/AreaServer.h` / `src/shared/AreaServer.cpp` | 11 / 329 | **Client-side only**: `AreaServer_ControlThread` manages which GameServer IP the client connects to for the two loaded stage fields.  Irrelevant to the server binary. |
-| `src/shared/fileread.h` / `src/shared/fileread.cpp` | — | `DecodeOpenMonster` (parses `.spm`), `rsSTG_MONSTER_LIST`, `sBOSS_MONSTER`, `rsSTG_MONSTER` |
+| `src/Language/English/E_Set_EventSpawn.h` | 51 | English locale: `EVENTSPAWN_PLAYING_TIME=15` min, `EVENTSPAWN_OPEN_TIME=60` min, Bellatra wave tables |
+| `src/network/transport/AreaServer.h` / `src/network/transport/AreaServer.cpp` | 11 / 329 | **Client-side only**: `AreaServer_ControlThread` manages which GameServer IP the client connects to for the two loaded stage fields.  Irrelevant to the server binary. |
+| `src/app/config/fileread.h` / `src/app/config/fileread.cpp` | — | `DecodeOpenMonster` (parses `.spm`), `rsSTG_MONSTER_LIST`, `sBOSS_MONSTER`, `rsSTG_MONSTER` |
 
 ---
 
@@ -91,7 +91,7 @@ public:
 - `REOPEN_COUNT_NUM = 256` (`OnSever.cpp:715`) — sleep-countdown for idle monsters
 - `AUTOPLAYER_MAX = 2048` (`OnSever.cpp:685`) — total monster/NPC slots server-wide
 
-### `rsSTG_MONSTER_LIST` (declared `src/shared/fileread.h:45`)
+### `rsSTG_MONSTER_LIST` (declared `src/app/config/fileread.h:45`)
 
 Populated by `DecodeOpenMonster` from the `.spm` file.  Governs automatic spawning from `STG_AREA::Main`.
 
@@ -347,7 +347,7 @@ The `.spm` field `*출현간격 N` encodes `OpenInterval = (1 << N) - 1`.  The c
 | 5 | 31 | every 32 ticks | ~457 ms |
 | 7 | 127 | every 128 ticks | ~1.8 s (default) |
 
-(See `src/shared/fileread.cpp:5477` and `docs/data/spawn-and-drop-formats.md` for full parser details.)
+(See `src/app/config/fileread.cpp:5477` and `docs/data/spawn-and-drop-formats.md` for full parser details.)
 
 Default `OpenInterval = 0x7F` (127) is set before parsing (`fileread.cpp:5396`).
 

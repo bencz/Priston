@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This document describes the top-level per-frame assembly that ties the entire smLib3d engine together. It traces the execution path from the Win32 message loop in `src/client/Winmain.cpp` through frame timing, game-logic updates, 3D scene rendering (sky, stage geometry, opaque characters, alpha characters, shadows, particles, special effects), fullscreen post-processing, 2D UI overlay (`sinbaram`), and the final page-flip. This is the integrative document: every subsystem encountered here is cross-referenced to its dedicated engine doc.
+This document describes the top-level per-frame assembly that ties the entire smLib3d engine together. It traces the execution path from the Win32 message loop in `src/app/WinMain.cpp` through frame timing, game-logic updates, 3D scene rendering (sky, stage geometry, opaque characters, alpha characters, shadows, particles, special effects), fullscreen post-processing, 2D UI overlay (`sinbaram`), and the final page-flip. This is the integrative document: every subsystem encountered here is cross-referenced to its dedicated engine doc.
 
 ---
 
@@ -74,18 +74,18 @@ load real sky profiles must use an isolated asset copy.
 
 | Path | Role |
 |------|------|
-| `src/client/Winmain.cpp` | Win32 entry point, message loop, `PlayD3D()`, `smPlayD3D()`, `DrawGameState()`, `VirtualDrawGameState()` |
-| `src/shared/playmain.cpp` | `PlayMain()` (camera/input/AI update), `PlayPat3D()` (character/item logic), `DrawPat3D()` (opaque character render), `DrawPat3D_Alpha()` (alpha/vanish characters), `DrawPatShadow()` (shadow render), `DrawPat2D()` (motion blur + particles) |
-| `src/client/HoBaram/HoEffect.cpp` | `DrawEffect()` (particle/effect render), `MainEffect()` (effect logic update) |
-| `src/client/HoBaram/HoSky.cpp` | `DrawSky()`, `MainSky()`, sky background render |
-| `src/client/HoBaram/HoLinkHeader.cpp` | `DrawOpening()`, `MainOpening()` for the login/opening screen |
-| `src/client/sinbaram/sinMain.cpp` | `sinMain()` (UI logic update), `sinDraw()` (UI panels render) |
-| `src/client/sinbaram/sinSubMain.cpp:180` | `DrawCursor()` |
+| `src/app/WinMain.cpp` | Win32 entry point, message loop, `PlayD3D()`, `smPlayD3D()`, `DrawGameState()`, `VirtualDrawGameState()` |
+| `src/app/playmain.cpp` | `PlayMain()` (camera/input/AI update), `PlayPat3D()` (character/item logic), `DrawPat3D()` (opaque character render), `DrawPat3D_Alpha()` (alpha/vanish characters), `DrawPatShadow()` (shadow render), `DrawPat2D()` (motion blur + particles) |
+| `src/presentation/effects/HoEffect.cpp` | `DrawEffect()` (particle/effect render), `MainEffect()` (effect logic update) |
+| `src/presentation/environment/HoSky.cpp` | `DrawSky()`, `MainSky()`, sky background render |
+| `src/app/HoLinkHeader.cpp` | `DrawOpening()`, `MainOpening()` for the login/opening screen |
+| `src/app/sinMain.cpp` | `sinMain()` (UI logic update), `sinDraw()` (UI panels render) |
+| `src/app/sinSubMain.cpp:180` | `DrawCursor()` |
 | `src/shared/smLib3d/smDsx.cpp` | `RenderDevice::BeginScene()`, `EndScene()`, `Flip()`, `InitRender()` |
 | `src/shared/smLib3d/smRend3d.cpp` | `smRENDER3D::RenderD3D()`, blend-mode dispatch (`SetD3DRendState`), `AlphaTestDepth`, `ZWriteAuto` |
 | `src/shared/smLib3d/FilterEffect.cpp` | `RenderFilterEffect()`, `SetFilterEffect()`, render-target management for motion blur/brightness |
-| `src/client/Particle.cpp` | `DynLightApply()`, `DrawParticle()` |
-| `src/client/Drawsub.cpp` | `dsDrawTexImageFloat()`, `dsDrawColorBox()`, raw 2D blit helpers |
+| `src/presentation/effects/Particle.cpp` | `DynLightApply()`, `DrawParticle()` |
+| `src/presentation/ui/drawing/Drawsub.cpp` | `dsDrawTexImageFloat()`, `dsDrawColorBox()`, raw 2D blit helpers |
 | `src/shared/smLib3d/smTexture.cpp:1185` | `IncTextureFrame()` — advances animated-texture frame counter at end of render |
 
 ---
@@ -152,7 +152,7 @@ The message loop uses `PeekMessage` with `PM_REMOVE`, so it is non-blocking. Whe
 
 ## PlayD3D() — The Master Per-Frame Function
 
-**Location:** `src/client/Winmain.cpp:2324`
+**Location:** `src/app/WinMain.cpp:2324`
 
 This function has two distinct phases:
 1. **Logic phase** — execute as many fixed-rate ticks as needed to catch up with wall-clock time.
@@ -250,7 +250,7 @@ The critical section `cDrawSection` (separate from `cSection_Main`) guards all 3
 
 ## smPlayD3D() — The Scene Assembler
 
-**Location:** `src/client/Winmain.cpp:4227`
+**Location:** `src/app/WinMain.cpp:4227`
 
 This is the single function that assembles every visual layer of the in-game 3D frame. It runs entirely within the `cDrawSection` critical section.
 
@@ -361,7 +361,7 @@ The complete ordered sequence of rendering passes within a single `smPlayD3D()` 
     DrawSky(x, y, z, ax, ay, az);                   // Winmain.cpp:4413
 ```
 
-**Function:** `src/client/HoBaram/HoSky.cpp:959`
+**Function:** `src/presentation/environment/HoSky.cpp:959`
 
 Draws the sky dome/backdrop. Skips draw for `FIELD_STATE_DUNGEON` and `FIELD_STATE_ROOM` (dungeons have no sky). The sky is rendered before `BeginScene()`, meaning it uses a separate scene (the sky system manages its own `BeginScene`/`EndScene` internally).
 
@@ -386,7 +386,7 @@ This is the primary `BeginScene`/`EndScene` block. `DeviceRendMode = FALSE` sign
     DrawPat3D(x, y, z, ax, ay, az);                 // Winmain.cpp:4422
 ```
 
-**Function:** `src/shared/playmain.cpp:3449`
+**Function:** `src/app/playmain.cpp:3449`
 
 This pass renders the local player and all `chrOtherPlayer[]` entries in OPAQUE mode (i.e., `DisplayAlpha == 0` and `RendAlpha == 0` and `AttackIce == 0` and `!RenderLatter` and `PlayVanish <= 0`). It also renders all ground items (`scItems[]`).
 
@@ -406,7 +406,7 @@ Mouse-over selection is performed here by testing `pCursorPos` against each char
     NumPoly = DisplayStage(x, y, z, ax, ay, az);    // Winmain.cpp:4425
 ```
 
-**Function:** `src/shared/playmain.cpp:917`
+**Function:** `src/app/playmain.cpp:917`
 
 Calls `smGameStage[cnt]->DrawStage2()` for up to two loaded stages (indices 0 and 1). For village stages with `DarkLevel > 0`, the ambient light is halved before drawing (`Color_R >>= 1` etc.). After `DrawStage2()`, calls:
 - `DrawLightImage(smGameStage[cnt], x,y,z)` — lens flare / light halo sprites
@@ -423,7 +423,7 @@ Calls `smGameStage[cnt]->DrawStage2()` for up to two loaded stages (indices 0 an
     DrawPat3D_Alpha();                               // Winmain.cpp:4428
 ```
 
-**Function:** `src/shared/playmain.cpp:3817`
+**Function:** `src/app/playmain.cpp:3817`
 
 Draws characters that were deferred from Pass 2 because they have non-zero alpha state:
 - `DisplayAlpha != 0` (globally semi-transparent)
@@ -451,7 +451,7 @@ Shadow-master skill ghost trails are rendered here: up to 6 ghost copies of the 
     DrawPatShadow(x, y, z, ax, ay, az);             // Winmain.cpp:4442
 ```
 
-**Function:** `src/shared/playmain.cpp:3967`
+**Function:** `src/app/playmain.cpp:3967`
 
 Draws projected blob shadows for the local player and all opaque characters. Shadow patches are quad geometry with `SMMAT_BLEND_SHADOW` material.
 
@@ -483,7 +483,7 @@ Only characters with `DisplayAlpha == 0` and `RendAlpha == 0` get shadows drawn.
     DrawEffect(x, y, z, ax, ay, az);                // Winmain.cpp:4450
 ```
 
-**Function:** `src/client/HoBaram/HoEffect.cpp:13488`
+**Function:** `src/presentation/effects/HoEffect.cpp:13488`
 
 Draws all HoBaram effect particles and new-particle-manager objects. Each effect manages its own `BeginScene`/`EndScene` internally. Internally calls:
 - `HoEffectManager::GetInstance()->UpdateView(...)` — frustum update
@@ -506,7 +506,7 @@ Draws 3D-world-space UI elements from the sinbaram 3D system (e.g., warp gates r
     DrawPat2D(x, y, z, ax, ay, az);                 // Winmain.cpp:4452
 ```
 
-**Function:** `src/shared/playmain.cpp:4006`
+**Function:** `src/app/playmain.cpp:4006`
 
 - Calls `chrOtherPlayer[cnt].DrawMotionBlur()` for all characters and `lpCurPlayer->DrawMotionBlur()` — renders motion-blur ghost trails as 2D screen-space quads.
 - Calls `DrawParticle(x,y,z, ax,ay,az)` — legacy particle system draw.
@@ -688,7 +688,7 @@ Near/far clip planes are `20.0f` / `4000.0f` world units (projection set in `Win
 
 ## PlayMain() — Per-Tick Logic
 
-**Location:** `src/client/Winmain.cpp:1978`
+**Location:** `src/app/WinMain.cpp:1978`
 
 Called once per 14ms tick (GameMode 2). Does NOT render; purely updates game state:
 

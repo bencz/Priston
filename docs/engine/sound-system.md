@@ -94,8 +94,8 @@ The sound system provides all audio output for the Priston Tale Classic client: 
 
 The system is split into two layers:
 
-1. **Low-level DirectSound wrapper** (`src/client/Sound/Dxwav.cpp`): manages the DirectSound object, a global flat array of up to 1700 static sound buffers, and a separate streaming DirectSoundBuffer for BGM.
-2. **Effect/game sound manager** (`src/client/effectsnd.cpp`): builds the buffer index table from filesystem discovery at startup, and provides high-level play functions for every audio category.
+1. **Low-level DirectSound wrapper** (`src/Sound/Dxwav.cpp`): manages the DirectSound object, a global flat array of up to 1700 static sound buffers, and a separate streaming DirectSoundBuffer for BGM.
+2. **Effect/game sound manager** (`src/presentation/audio/effectsnd.cpp`): builds the buffer index table from filesystem discovery at startup, and provides high-level play functions for every audio category.
 
 ---
 
@@ -103,19 +103,19 @@ The system is split into two layers:
 
 | Path | Role |
 |---|---|
-| `src/client/Sound/Dxwav.h` | Public API for the low-level DirectSound layer. Declares all `PlayWav*`, `InitDX_Wav*`, buffer management, BGM streaming functions, and the three `WaveHeader*` structs. |
-| `src/client/Sound/Dxwav.cpp` | Implementation of the DirectSound wrapper. Contains `g_lpDS`, `g_lpSounds[]`, the WAV header parser, streaming BGM engine driven by a multimedia timer callback, and the `mouTH` lip-sync helper. |
-| `src/client/Sound/Wave.h` | MMIO-based WAV file open/read/close/write API (Microsoft sample code, adapted). Used exclusively by the BGM streaming engine in `Dxwav.cpp`. |
-| `src/client/Sound/Wave.cpp` | Implementation of Wave.h. Contains `LSEnable` global (BOOL, set TRUE when the BGM DirectSound instance initialises successfully). |
+| `src/Sound/Dxwav.h` | Public API for the low-level DirectSound layer. Declares all `PlayWav*`, `InitDX_Wav*`, buffer management, BGM streaming functions, and the three `WaveHeader*` structs. |
+| `src/Sound/Dxwav.cpp` | Implementation of the DirectSound wrapper. Contains `g_lpDS`, `g_lpSounds[]`, the WAV header parser, streaming BGM engine driven by a multimedia timer callback, and the `mouTH` lip-sync helper. |
+| `src/Sound/Wave.h` | MMIO-based WAV file open/read/close/write API (Microsoft sample code, adapted). Used exclusively by the BGM streaming engine in `Dxwav.cpp`. |
+| `src/Sound/Wave.cpp` | Implementation of Wave.h. Contains `LSEnable` global (BOOL, set TRUE when the BGM DirectSound instance initialises successfully). |
 | `src/client/Sound/SHELL.H` | Compile-time constants for the pan/volume/frequency slider ranges used throughout the audio subsystem (e.g. `MINVOL_TB=0`, `MAXVOL_TB=400`, `PAN_CENTER=400`). |
 | `src/client/Sound/STREAM.H` | Constants and the `WAVEINFOCA` struct for the BGM streaming engine (segment count `NUM_BUFFER_SEGMENTS=6`, timer period `PLAYBACK_TIMER_PERIOD=200` ms, oversample factor 4). Also defines `VOL_SHIFT`, `VOL_MULT`, `PAN_SHIFT`, `PAN_MULT` etc. — these are `#define`d a second time locally in `Dxwav.cpp` around line 690. |
-| `src/client/effectsnd.h` | Declares all game-level sound functions, every `snCHAR_SOUND_*` monster/player code constant, every `SKILL_SOUND_*` code constant, BGM code constants, and the talk-sound extern declarations. |
-| `src/client/effectsnd.cpp` | Game sound manager: index table construction, all high-level play/stop functions, distance-volume calculation, BGM fade logic, ambient environment sound, footstep logic, talk-sound system. |
-| `src/client/sinbaram/sinSubMain.cpp` | Defines `sinSoundWav[]` — the UI/inventory click sound path array indexed by `SIN_SOUND_*` constants. Called via `sinPlaySound()`. |
-| `src/client/sinbaram/sinItem.h` | Defines `SIN_SOUND_*` constants 0–25 (item equip sounds, potion drinks, coin, repair, sheltom failure, interface open/close). |
-| `src/client/WinInt/WavIntHttp.cpp` | HTTP downloader for NPC talk WAV files. Downloads a zipped WAV from a URL base + filename, unzips into `SaveData\TalkWav\`. |
-| `src/client/WinInt/WavIntHttp.h` | Public interface for the HTTP WAV download system: `CreateWavIntHttp`, `WavIntHttpPush`, `MainWavIntHttp`. |
-| `src/shared/field.h` | `sFIELD::BackMusicCode` — per-field BGM index used by `ChangeBGM()`. `sAMBIENT_POS` — ambient sound position/radius entries per field. |
+| `src/presentation/audio/effectsnd.h` | Declares all game-level sound functions, every `snCHAR_SOUND_*` monster/player code constant, every `SKILL_SOUND_*` code constant, BGM code constants, and the talk-sound extern declarations. |
+| `src/presentation/audio/effectsnd.cpp` | Game sound manager: index table construction, all high-level play/stop functions, distance-volume calculation, BGM fade logic, ambient environment sound, footstep logic, talk-sound system. |
+| `src/app/sinSubMain.cpp` | Defines `sinSoundWav[]` — the UI/inventory click sound path array indexed by `SIN_SOUND_*` constants. Called via `sinPlaySound()`. |
+| `src/game/items/sinItem.h` | Defines `SIN_SOUND_*` constants 0–25 (item equip sounds, potion drinks, coin, repair, sheltom failure, interface open/close). |
+| `src/WinInt/WavIntHttp.cpp` | HTTP downloader for NPC talk WAV files. Downloads a zipped WAV from a URL base + filename, unzips into `SaveData\TalkWav\`. |
+| `src/WinInt/WavIntHttp.h` | Public interface for the HTTP WAV download system: `CreateWavIntHttp`, `WavIntHttpPush`, `MainWavIntHttp`. |
+| `src/game/world/field.h` | `sFIELD::BackMusicCode` — per-field BGM index used by `ChangeBGM()`. `sAMBIENT_POS` — ambient sound position/radius entries per field. |
 | `src/shared/smLib3d/smType.h` | `smCONFIG::BGM_Mode` — global flag; when 0, BGM is suppressed in `PlayBGM_Direct()` and `ChangeBGM()`. |
 | `bin/Client/wav/` | All client-side audio assets. ~1711 WAV files plus 11 BGM (streaming) files. |
 
@@ -125,7 +125,7 @@ The system is split into two layers:
 
 | Variable | Type | Meaning |
 |---|---|---|
-| `g_lpDS` | `LPDIRECTSOUND` | Primary DirectSound object for static SFX buffers. Created in `InitDX_Wav2()` by a direct `DirectSoundCreate` call (`src/client/Sound/Dxwav.cpp:1004`). |
+| `g_lpDS` | `LPDIRECTSOUND` | Primary DirectSound object for static SFX buffers. Created in `InitDX_Wav2()` by a direct `DirectSoundCreate` call (`src/Sound/Dxwav.cpp:1004`). |
 | `g_lpSounds[NUM_SOUNDS]` | `LPDIRECTSOUNDBUFFER[1700]` | Flat array of all loaded static sound buffers. Index 0 is reserved for the legacy BGM slot. In the current path, indices are assigned sequentially starting at 1 during `InitSoundEffect`. |
 | `g_bSoundPresent` | `BOOL` | Set TRUE when `g_lpDS` creation succeeds. All `PlayWav*` functions early-exit if FALSE. |
 | `g_bSoundPaused` | `BOOL` | Set externally (e.g. on Alt-Tab via `allWAVE_playORstop`). All `PlayWav*` return TRUE without playing when set. |
@@ -138,7 +138,7 @@ The system is split into two layers:
 | `wnameBuf[NUM_SOUNDS]` | `char*[]` | Legacy WAV path list used only by the old `InitDX_Wav` path. Contains `bgm0.wav`, `rain01.wav`, etc. Not used in the current `InitDX_Wav2` path. |
 | `rval_g_lpDs` | `HRESULT` | Stores HRESULT from `DirectSoundCreate` called in `InitDirectSound()`. Used **only** by the legacy `InitDX_Wav` path to check sound capability. `InitDX_Wav2` does NOT read this; it calls `DirectSoundCreate` independently. |
 | `dsrval_lpDirectSound` | `HRESULT` | HRESULT from the second `DirectSoundCreate` in `InitDirectSound()`. Not used anywhere after that call — the object created is leaked when `Init_BGM` creates a new `lpDirectSound`. |
-| `lpDirectSound` | `LPDIRECTSOUND` | Second DirectSound object, used exclusively for BGM streaming. Created in `Init_BGM()` via a fresh `DirectSoundCreate` call (`src/client/Sound/Dxwav.cpp:1844`). |
+| `lpDirectSound` | `LPDIRECTSOUND` | Second DirectSound object, used exclusively for BGM streaming. Created in `Init_BGM()` via a fresh `DirectSoundCreate` call (`src/Sound/Dxwav.cpp:1844`). |
 | `lpDSBStreamBuffer` | `LPDIRECTSOUNDBUFFER` | The single streaming DirectSoundBuffer for BGM playback. |
 | `m_wiWave` | `WAVEINFOCA` | State for the BGM streaming engine (MMIO handle, chunk info, buffer size, write offset, loop flag, end detection). |
 | `m_bPlaying` | `BOOL` | TRUE while BGM timer is active. |
@@ -153,7 +153,7 @@ The system is split into two layers:
 
 ## WAV Header Structs
 
-Defined in `src/client/Sound/Dxwav.h`. The custom parser handles three RIFF variants because some source WAV files have non-standard chunk layout:
+Defined in `src/Sound/Dxwav.h`. The custom parser handles three RIFF variants because some source WAV files have non-standard chunk layout:
 
 | Struct | DATA field size | Detection | Usage |
 |---|---|---|---|
@@ -161,7 +161,7 @@ Defined in `src/client/Sound/Dxwav.h`. The custom parser handles three RIFF vari
 | `WaveHeader1` | 4 bytes (`"data"`) | `DATA[0]=='d' && DATA[1]=='a'` — standard `"data"` chunk | Standard PCM WAV |
 | `WaveHeader2` | 16 bytes (`"fact...data"`) | `DATA[0]=='f' && DATA[1]=='a'` — `"fact"` chunk present | Non-PCM or extended WAV |
 
-Detection logic in `CreateBufferFromWaveFile` (`src/client/Sound/Dxwav.cpp:345`):
+Detection logic in `CreateBufferFromWaveFile` (`src/Sound/Dxwav.cpp:345`):
 
 1. Read `WaveHeader0` (18-byte DATA field).
 2. If `DATA[0,1] == 'd','a'`: seek to 0 and reparse as `WaveHeader1`.
@@ -188,7 +188,7 @@ Default call parameters: `dwVol=400` (maximum, 0 dB), `dwfreq=2205` (×10 = 2205
 
 ---
 
-## Low-Level API (src/client/Sound/Dxwav.h / Dxwav.cpp)
+## Low-Level API (src/Sound/Dxwav.h / Dxwav.cpp)
 
 ### Initialisation and Teardown
 
@@ -202,7 +202,7 @@ void InitDirectSound()                 // Called from WinMain before InitSoundEf
                                        // CAUTION: InitDX_Wav2 and Init_BGM each call
                                        // DirectSoundCreate again, overwriting g_lpDS and
                                        // lpDirectSound — the objects created here are LEAKED.
-                                       // (src/client/Sound/Dxwav.cpp:1921)
+                                       // (src/Sound/Dxwav.cpp:1921)
 
 BOOL InitDX_Wav(HWND g_hwnd)          // LEGACY init path. Checks rval_g_lpDs, uses wnameBuf[].
                                        // Not called in the current build; InitSoundEffect calls Wav2.
@@ -210,11 +210,11 @@ BOOL InitDX_Wav(HWND g_hwnd)          // LEGACY init path. Checks rval_g_lpDs, u
 BOOL InitDX_Wav2(HWND g_hwnd)         // Current init: calls DirectSoundCreate independently
                                        // (ignores rval_g_lpDs), nulls all g_lpSounds[], loads
                                        // sangJuWav[] buffers where F==1, then calls Init_BGM(hwnd).
-                                       // (src/client/Sound/Dxwav.cpp:990)
+                                       // (src/Sound/Dxwav.cpp:990)
 
 void TermDX_Wav()                      // Releases legacy path buffers and g_lpDS.
 void TermDX_Wav2()                     // Releases all g_lpSounds[] + g_lpDS, calls Uninit_BGM().
-                                       // (src/client/Sound/Dxwav.cpp:1069)
+                                       // (src/Sound/Dxwav.cpp:1069)
 ```
 
 `InitSoundEffect(HWND)` in `effectsnd.cpp` is the actual startup entry point. It populates `sangJuWav[]`, then calls `InitDX_Wav2`.
@@ -226,20 +226,20 @@ BOOL CreateBufferFromWaveFile(char* FileName, DWORD dwBuf)
     // Opens FileName, detects header variant, calls CreateSoundBuffer then ReadData.
     // Also sets mouThRead = dwBuf and (on first call when mouThRead==0) sets mouThdataOfs.
     // Returns FALSE silently on file-not-found; buffer slot stays NULL.
-    // src/client/Sound/Dxwav.cpp:345
+    // src/Sound/Dxwav.cpp:345
 
 BOOL CreateBufferFromWavBUF(unsigned char* wavBUf, unsigned int dwBuf)
     // Same logic but reads from in-memory buffer instead of file.
-    // src/client/Sound/Dxwav.cpp:520
+    // src/Sound/Dxwav.cpp:520
 
 BOOL CreateBufferFromWaveFile2(char* FileName, int sbufN)
     // Stops any playing sound at sbufN, frees old buffer, calls CreateBufferFromWaveFile.
     // Used for one-shot replacement (ambient, streaming short sounds, talk WAVs).
-    // src/client/Sound/Dxwav.cpp:1088
+    // src/Sound/Dxwav.cpp:1088
 
 BOOL sBufferClear(int sbufN)
     // Releases g_lpSounds[sbufN] and sets it NULL.
-    // src/client/Sound/Dxwav.cpp:1104
+    // src/Sound/Dxwav.cpp:1104
 ```
 
 ### Play Functions
@@ -249,16 +249,16 @@ BOOL PlayWav(DWORD dwSound, DWORD dwFlags=0, DWORD dwVol=400, DWORD dwfreq=2205)
     // Plays only if buffer is NOT already playing. dwFlags=0 → one-shot; dwFlags=1 → loop.
     // Lazy-loads via chk_load_sangJuWav if sangJuWav_F[dwSound-1]==0.
     // Special case: dwSound==0 resets play position to 0 (can restart the legacy BGM slot).
-    // src/client/Sound/Dxwav.cpp:706
+    // src/Sound/Dxwav.cpp:706
 
 BOOL PlayWav2(DWORD dwSound, DWORD dwFlags=0, DWORD dwVol=400, DWORD dwfreq=2205)
     // If already playing, resets position to 0 and replays immediately (no skip).
     // This is the primary play function used by most of effectsnd.cpp.
-    // src/client/Sound/Dxwav.cpp:744
+    // src/Sound/Dxwav.cpp:744
 
 BOOL PlayWav3(DWORD dwSound, DWORD dwFlags=0, DWORD dwVol=400, DWORD dwfreq=2205, DWORD dwPan=400)
     // Like PlayWav2 but also sets stereo pan. dwPan=0 full left, 400 center, 800 full right.
-    // src/client/Sound/Dxwav.cpp:795
+    // src/Sound/Dxwav.cpp:795
 
 BOOL PlayWav_VolChange(DWORD dwSound, DWORD dwVol=400)   // Change volume while playing
 BOOL PlayWav_FrequencyChange(DWORD dwSound, DWORD dwfreq=2205) // Change pitch while playing
@@ -274,7 +274,7 @@ void allWAVE_playORstop(int flag)      // flag=0: stop all; flag≠0: restart bu
 Monster/character sound buffers are deferred. During `InitSoundEffect`, all monster-category paths (CharSoundCode >= 0x1000) are registered with `sangJuWav_F[slot] = 0`. When `PlayWav` or `PlayWav2` is called for any slot, `chk_load_sangJuWav(dwSound)` fires:
 
 ```c
-// src/client/Sound/Dxwav.cpp:59
+// src/Sound/Dxwav.cpp:59
 int chk_load_sangJuWav(int wavN) {
     if(sangJuWav_F[wavN-1] == 1) return 1;  // already loaded
     sangJuWav_F[wavN-1] = 1;
@@ -288,14 +288,14 @@ Note: `chk_load_sangJuWav` is called for EVERY `PlayWav`/`PlayWav2` invocation (
 ### Lip Sync Helper
 
 ```c
-BYTE getmouTH()   // src/client/Sound/Dxwav.cpp:1210
+BYTE getmouTH()   // src/Sound/Dxwav.cpp:1210
 ```
 
 Reads a single PCM byte from `mouThdataOfs[pos]` where `pos` is the current play cursor position of `g_lpSounds[0]` (buffer 0, the legacy BGM slot). The raw byte amplitude approximates mouth-open level for a character lip-sync animation system.
 
 Caveats:
 - `mouThdataOfs` is set only on the very first `ReadData` call (when `mouThRead==0`). If the first loaded buffer is not buffer 0, the pointer points into a non-BGM buffer's data while `get_pos(0)` queries buffer 0's cursor — a mismatch. In practice, `sangJuWav2[0]` = "wav\\rain01.wav" is the first buffer loaded at index 1, setting `mouThRead=1` and leaving `mouThdataOfs` set from that buffer's PCM data. Buffer 0 is the legacy BGM slot.
-- **Dead code**: `getmouTH()` has no callers anywhere in the source tree (confirmed by exhaustive grep across `src/**/*.cpp` and `src/**/*.h`). The function is defined at `src/client/Sound/Dxwav.cpp:1210` and declared at `src/client/Sound/Dxwav.h:148` (comment: "입의 움직임을 알기위한것" — "for knowing mouth movement"), but it is never invoked. The lip-sync animation concept was never wired up to the character rendering code.
+- **Dead code**: `getmouTH()` has no callers anywhere in the source tree (confirmed by exhaustive grep across `src/**/*.cpp` and `src/**/*.h`). The function is defined at `src/Sound/Dxwav.cpp:1210` and declared at `src/Sound/Dxwav.h:148` (comment: "입의 움직임을 알기위한것" — "for knowing mouth movement"), but it is never invoked. The lip-sync animation concept was never wired up to the character rendering code.
 
 ---
 
@@ -305,7 +305,7 @@ BGM uses a completely separate DirectSound object (`lpDirectSound`, `DSSCL_PRIOR
 
 ### BGM Files
 
-BGM tracks are stored as `.bgm` files in `bin/Client/wav/BGM/` and `bin/Client/wav/Sod/BGM/`. The `.bgm` extension is cosmetic — they are standard PCM WAV files opened via `mmioOpen`. The streaming engine requires `WAVE_FORMAT_PCM`; non-PCM formats are rejected at `SetupStreamBuffer` (`src/client/Sound/Dxwav.cpp:1725`).
+BGM tracks are stored as `.bgm` files in `bin/Client/wav/BGM/` and `bin/Client/wav/Sod/BGM/`. The `.bgm` extension is cosmetic — they are standard PCM WAV files opened via `mmioOpen`. The streaming engine requires `WAVE_FORMAT_PCM`; non-PCM formats are rejected at `SetupStreamBuffer` (`src/Sound/Dxwav.cpp:1725`).
 
 ### Key Functions
 
@@ -314,29 +314,29 @@ BOOL Init_BGM(HWND hwnd)
     // Calls DirectSoundCreate to create lpDirectSound (DSSCL_PRIORITY).
     // Sets LSEnable = TRUE on success.
     // Called from InitDX_Wav2 at the end of sound init.
-    // src/client/Sound/Dxwav.cpp:1826
+    // src/Sound/Dxwav.cpp:1826
 
 void Uninit_BGM(void)
     // Kills timer, stops/releases stream buffer and lpDirectSound.
     // Busy-waits for timer callback to exit before releasing.
-    // src/client/Sound/Dxwav.cpp:1886
+    // src/Sound/Dxwav.cpp:1886
 
 BOOL OpenBGM(LPSTR lpszFileName)
     // Stops existing stream if open, calls SetupStreamBuffer.
     // Returns TRUE even if LSEnable==FALSE (silently does nothing).
-    // src/client/Sound/Dxwav.cpp:1697
+    // src/Sound/Dxwav.cpp:1697
 
 void PlayBGM(void)
     // Resets stream to start, calls lpDSBStreamBuffer->Play(LOOPING), starts multimedia timer.
-    // src/client/Sound/Dxwav.cpp:1775
+    // src/Sound/Dxwav.cpp:1775
 
 void StopBGM(void)
     // Calls LSStopBackground(0).
-    // src/client/Sound/Dxwav.cpp:1810
+    // src/Sound/Dxwav.cpp:1810
 
 void SetVolumeBGM(DWORD dwVol)
     // Applies volume in 0–400 range while playing: SetVolume((dwVol+VOL_SHIFT)*VOL_MULT).
-    // src/client/Sound/Dxwav.cpp:1816
+    // src/Sound/Dxwav.cpp:1816
 ```
 
 ### Streaming Buffer Layout
@@ -344,13 +344,13 @@ void SetVolumeBGM(DWORD dwVol)
 Buffer size = `nAvgBytesPerSec * (NUM_BUFFER_SEGMENTS * PLAYBACK_TIMER_PERIOD / 10) / 100`
 = `nAvgBytesPerSec * (6 * 200 / 10) / 100` = `nAvgBytesPerSec * 1.2` seconds.
 
-(`src/client/Sound/Dxwav.cpp:1739`)
+(`src/Sound/Dxwav.cpp:1739`)
 
-The multimedia timer fires every `PLAYBACK_TIMER_PERIOD / PLAYBACK_OVERSAMPLE = 200 / 4 = 50 ms`. Each callback (`LSTimeRunFuncForDSound`, `src/client/Sound/Dxwav.cpp:1469`) uses `InterlockedExchange(&m_lInTimer, TRUE)` as a re-entry guard, calculates how much of the buffer has been played since the last call, and fills the consumed region from the MMIO WAVE file. When the file end is reached and `bLoopFile=TRUE` (always set for BGM), `WaveStartDataRead` is called to seek back to the data chunk start. Silence fill value: 128 for 8-bit PCM, 0 for 16-bit PCM.
+The multimedia timer fires every `PLAYBACK_TIMER_PERIOD / PLAYBACK_OVERSAMPLE = 200 / 4 = 50 ms`. Each callback (`LSTimeRunFuncForDSound`, `src/Sound/Dxwav.cpp:1469`) uses `InterlockedExchange(&m_lInTimer, TRUE)` as a re-entry guard, calculates how much of the buffer has been played since the last call, and fills the consumed region from the MMIO WAVE file. When the file end is reached and `bLoopFile=TRUE` (always set for BGM), `WaveStartDataRead` is called to seek back to the data chunk start. Silence fill value: 128 for 8-bit PCM, 0 for 16-bit PCM.
 
 ---
 
-## Effect Sound Manager (src/client/effectsnd.cpp)
+## Effect Sound Manager (src/presentation/audio/effectsnd.cpp)
 
 ### Buffer Index Layout
 
@@ -377,12 +377,12 @@ SkillSoundNum = LoadSoundNum + 1 (base index for SkillSoundWav[])
 
 All category base offsets use `LoadSoundNum + 1` (not +0) to preserve slot 0 for the legacy BGM. Individual sounds are played as `PlayWav2(BaseNum + RelativeIndex, ...)`.
 
-(`src/client/effectsnd.cpp:827–854`)
+(`src/presentation/audio/effectsnd.cpp:827–854`)
 
 ### Effect Sound Tables
 
 ```c
-// src/client/effectsnd.cpp:378
+// src/presentation/audio/effectsnd.cpp:378
 #define snEFFECT_MAX    1300
 
 snEFFECT snEffect[snEFFECT_MAX];       // Monster/player character sounds
@@ -392,7 +392,7 @@ snEFFECT snEffectWeapon[snEFFECT_MAX]; // Weapon swing sounds
 int snEffectWeaponCnt;
 ```
 
-`snEFFECT` struct (`src/client/effectsnd.cpp:27`):
+`snEFFECT` struct (`src/presentation/audio/effectsnd.cpp:27`):
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -420,16 +420,16 @@ For each entry in `snFindEffects[snFIND_EFFECT_MAX]` (166 entries), `FindFirstFi
 | `skill` | `CHRMOTION_STATE_SKILL` |
 | `hammer` | `CHRMOTION_STATE_HAMMER` |
 
-(`src/client/effectsnd.cpp:290`)
+(`src/presentation/audio/effectsnd.cpp:290`)
 
 3. Registered in `snEffect[snEffectCnt]` with `RealSoundNum = LoadSoundNum + 1`.
 4. If the entity's `CharSoundCode >= 0x1000` (all monsters/NPCs), `sangJuWav_F[slot] = 0` (deferred load).
 
-Weapon sounds are discovered similarly from `wav\Effects\weapon\*.wav` using `snFindEffectsWeapon[18]` for substring-based type matching (`src/client/effectsnd.cpp:303`).
+Weapon sounds are discovered similarly from `wav\Effects\weapon\*.wav` using `snFindEffectsWeapon[18]` for substring-based type matching (`src/presentation/audio/effectsnd.cpp:303`).
 
 ### Sound Category Constants
 
-#### Character Sound Codes (`snCHAR_SOUND_*`) — defined in `src/client/effectsnd.h`
+#### Character Sound Codes (`snCHAR_SOUND_*`) — defined in `src/presentation/audio/effectsnd.h`
 
 | Range | Category |
 |---|---|
@@ -456,7 +456,7 @@ Weapon sounds are discovered similarly from `wav\Effects\weapon\*.wav` using `sn
 
 Each code occupies 0x10 steps to allow up to 16 sub-codes without collision.
 
-#### BGM Codes (`BGM_CODE_*`) — defined in `src/client/effectsnd.h`
+#### BGM Codes (`BGM_CODE_*`) — defined in `src/presentation/audio/effectsnd.h`
 
 Mapped to `szMusicFile[]` in `effectsnd.cpp:1571`. The array is **0-indexed** and `BGM_CODE_*` constants equal their array index directly. Index 0 contains "Field - Desert - Pilgrim.bgm" but no BGM_CODE maps to 0 — it is an unreachable phantom entry.
 
@@ -492,7 +492,7 @@ The fade duration is approximately 3.6 seconds (360 vol units × 10 ms/unit = 36
 
 `BGM_Main()` also calls `esContSound()` on every invocation (every frame) to drain the SoD sound queue.
 
-(`src/client/effectsnd.cpp:1636`)
+(`src/presentation/audio/effectsnd.cpp:1636`)
 
 ---
 
@@ -552,7 +552,7 @@ return 400 - vol;
 
 Result 400 = at player position (full volume); result 0 = at or beyond audible range.
 
-Companion `GetDistVolume2(dx,dy,dz,round)` subtracts `round*round` from the squared distance before dividing, for circular ambient objects (`src/client/effectsnd.cpp:~1040`).
+Companion `GetDistVolume2(dx,dy,dz,round)` subtracts `round*round` from the squared distance before dividing, for circular ambient objects (`src/presentation/audio/effectsnd.cpp:~1040`).
 
 ### Skill Sounds
 
@@ -562,7 +562,7 @@ int SkillPlaySound(DWORD dwCode, int x, int y, int z, int Flag=0)  // effectsnd.
 
 Searches `SkillSoundWav[]` (a `{szFile, dwCode}` array) for matching `dwCode`, computes distance volume, plays via `PlayWav2(SkillSoundNum + index, Flag, vol, 2205)`. `Flag=1` loops the sound.
 
-Over 130 `SKILL_SOUND_*` constants (defined in `src/client/effectsnd.h:317–557`) cover all skills for all classes.
+Over 130 `SKILL_SOUND_*` constants (defined in `src/presentation/audio/effectsnd.h:317–557`) cover all skills for all classes.
 
 ```c
 int SkillStopSound(DWORD dwCode)  // effectsnd.cpp:1175
@@ -591,9 +591,9 @@ Water footsteps use `FootStepCount&1` as a gate — only every-other call produc
 
 Two concurrent ambient layers:
 
-**Layer 1 (environment loop):** `esPlayEffectBgm(int Num)` plays `szAmbientSound[Num]` looping at volume 400 in buffer slot `AmbientSoundNum` (= `esSoundNum + 9`). Called from `playmain.cpp` based on field type. `Num=-1` stops it. 13 entries in `szAmbientSound[]`: town, forest-day, forest-night, ruin wind, desert wind, dungeon, temple, cave, dark sanctuary, iron (×2), Babel approach, icewind. (`src/client/effectsnd.cpp:448`)
+**Layer 1 (environment loop):** `esPlayEffectBgm(int Num)` plays `szAmbientSound[Num]` looping at volume 400 in buffer slot `AmbientSoundNum` (= `esSoundNum + 9`). Called from `playmain.cpp` based on field type. `Num=-1` stops it. 13 entries in `szAmbientSound[]`: town, forest-day, forest-night, ruin wind, desert wind, dungeon, temple, cave, dark sanctuary, iron (×2), Babel approach, icewind. (`src/presentation/audio/effectsnd.cpp:448`)
 
-**Layer 2 (object-attached):** `esPlayObjectSound2(AmbNum, round, x, y, z)` plays from `szAmbientSound2[AmbNum]` in slot `AmbientSoundNum2` (= `esSoundNum + 5`), with volume attenuated by `GetDistVolume2`. 27 entries in `szAmbientSound2[]`: stone-mill, dungeon pump/spin sounds, lake, mystic (×2), ship swinging, stream, town bells (×2), town spin, waterfall, etc. (`src/client/effectsnd.cpp:953`)
+**Layer 2 (object-attached):** `esPlayObjectSound2(AmbNum, round, x, y, z)` plays from `szAmbientSound2[AmbNum]` in slot `AmbientSoundNum2` (= `esSoundNum + 5`), with volume attenuated by `GetDistVolume2`. 27 entries in `szAmbientSound2[]`: stone-mill, dungeon pump/spin sounds, lake, mystic (×2), ship swinging, stream, town bells (×2), town spin, waterfall, etc. (`src/presentation/audio/effectsnd.cpp:953`)
 
 `sFIELD::AmbientPos[]` (up to 80 entries per field) stores object ambient sound positions. `sFIELD::PlayAmbient()` iterates them and calls `esPlayObjectSound2`.
 
@@ -614,13 +614,13 @@ int esPlaySound(int Num, int Volume, int SampleRate) // effectsnd.cpp:895
 
 Play `esSoundWav[Num]` via `PlayWav2(esSoundNum+Num, ...)`. 26 entries (0–25): footsteps (0–4), stone-mill ambient (5), field-start fanfare (6), level-up sound (7), hosound (8), tempskron-town (9), Figon impact (10), dungeon footsteps (11–13), water footsteps (14–16), SoD turn (18), SoD item (19), meteo (20–21), sheltom break (22), fireworks (23–25).
 
-(`src/client/effectsnd.cpp:394`)
+(`src/presentation/audio/effectsnd.cpp:394`)
 
 ### SoD (Seal of Darkness) Sounds
 
 `esPlayContSound(SoundNum)` enqueues an index into a ring buffer (`ContSoundBuff[8]`, mask `CONT_SOUND_MASK`). `esContSound()` (called from `BGM_Main` every frame; internally it only acts every 8th call via `(ContSoundCount & 0x7) != 0`) dequeues and plays via `szSodSound[]` into buffer slot `ContinueSoundNum`. These are voice-over announcements for SoD rounds and outcomes.
 
-(`src/client/effectsnd.cpp:1101`)
+(`src/presentation/audio/effectsnd.cpp:1101`)
 
 ### Talk Sounds (NPC Voice-Over)
 
@@ -635,7 +635,7 @@ int  IsPlayTalkSound(void)              // effectsnd.cpp:1728
 
 `FindTalkSound` computes `GetSpeedSum(lpSrcMessage)` (a checksum of the message string), converts it to decimal as `g_szTalkSoundName` (e.g., `"12345678.wav"`), and checks if `wav\Talk\<checksum>.wav` exists locally. Note: the constant is misspelled in source: `TALK_SOUND_DIRECOTRY` (missing 'E' in "DIRECTORY"). If found, `PlayTalkSound` calls `CreateBufferFromWaveFile2(g_szTalkSoundFullName, s_TalkSoundBuffNum)` and plays via `PlayWav2`. The buffer slot `s_TalkSoundBuffNum` is allocated lazily from `LoadSoundNum` on first use.
 
-If not found locally, in `netplay.cpp` (confirmed via string search): `WavIntHttpPush(szDownName)` queues the filename for HTTP download to `SaveData\TalkWav\` (zipped format, unzipped by `ZipLib`). The HTTP download system (`CreateWavIntHttp`, `WavIntHttpPush`) requires a non-NULL `g_hInternetOpen` and a URL base. Both are fully configured in the classic build: `src/client/Winmain.cpp:3219` calls `CreateWinIntThread()` unconditionally at startup, which opens `g_hInternetOpen = InternetOpen("WinThrHttp", INTERNET_OPEN_TYPE_PRECONFIG, ...)` (`src/client/WinInt/WinIntThread.cpp:41`) and then calls `CreateWavIntHttp("http://211.39.144.158/NPCSound/")` (`src/client/WinInt/WinIntThread.cpp:62`). The URL base is therefore hardcoded to `http://211.39.144.158/NPCSound/` and is active whenever `CreateWinIntThread` succeeds. The server at that IP is not expected to be reachable today (it was the original publisher's internal server), but the download path is unconditionally armed in the shipped binary.
+If not found locally, in `netplay.cpp` (confirmed via string search): `WavIntHttpPush(szDownName)` queues the filename for HTTP download to `SaveData\TalkWav\` (zipped format, unzipped by `ZipLib`). The HTTP download system (`CreateWavIntHttp`, `WavIntHttpPush`) requires a non-NULL `g_hInternetOpen` and a URL base. Both are fully configured in the classic build: `src/app/WinMain.cpp:3219` calls `CreateWinIntThread()` unconditionally at startup, which opens `g_hInternetOpen = InternetOpen("WinThrHttp", INTERNET_OPEN_TYPE_PRECONFIG, ...)` (`src/WinInt/WinIntThread.cpp:41`) and then calls `CreateWavIntHttp("http://211.39.144.158/NPCSound/")` (`src/WinInt/WinIntThread.cpp:62`). The URL base is therefore hardcoded to `http://211.39.144.158/NPCSound/` and is active whenever `CreateWinIntThread` succeeds. The server at that IP is not expected to be reachable today (it was the original publisher's internal server), but the download path is unconditionally armed in the shipped binary.
 
 ---
 
@@ -768,7 +768,7 @@ bin/Client/wav/
 
 12. **`BGM_CODE_SOD2=8` intentional duplicate**: `szMusicFile[8]` contains "Stage_Play1.bgm" (same as index 7). The source comment says "임시 2번 더미" (temporary #2 dummy). This is intentional placeholder behaviour.
 
-13. **`TALK_SOUND_DIRECOTRY` typo**: The constant name at `src/client/effectsnd.cpp:1692` is spelled `DIRECOTRY` (missing 'E'). The string value `"wav\\Talk\\"` is correct.
+13. **`TALK_SOUND_DIRECOTRY` typo**: The constant name at `src/presentation/audio/effectsnd.cpp:1692` is spelled `DIRECOTRY` (missing 'E'). The string value `"wav\\Talk\\"` is correct.
 
 14. **`chk_load_sangJuWav` is called on every play**: Both `PlayWav` and `PlayWav2` always call `chk_load_sangJuWav(dwSound)` before checking the buffer. The fast-path `(sangJuWav_F[wavN-1] == 1) return 1` handles the already-loaded case, but the function call overhead exists for every sound play operation.
 

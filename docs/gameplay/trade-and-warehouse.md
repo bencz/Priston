@@ -24,24 +24,24 @@ All three are **server-authoritative**: the server validates every transfer and 
 
 | File | Role |
 |---|---|
-| `src/client/sinbaram/sinTrade.h` | Client-side data structures: `sTRADE`, `sWAREHOUSE`, `cTRADE`, `cWAREHOUSE`, `cSHOP`, `cMYSHOP`, `cCHARSHOP`, related constants |
-| `src/client/sinbaram/sinTrade.cpp` | Client-side implementations of all trade/warehouse UI actions (8889 lines) |
-| `src/client/sinbaram/sinShop.h` | `cSHOP`, `cMYSHOP`, `cCHARSHOP`, `sMYSHOP`, `sMYSHOP_ITEM_SERVER` structs |
-| `src/shared/netplay.cpp` | Client packet handlers for all trade/warehouse opcodes; `SaveWareHouse`, `LoadWareHouse`, `SendTradeItem`, `SendTradeCheckItem`, `SendTradeSucessKey`, `RecvTradeItems`, `RecvTradeSucessKey`, `RecvTradeCheckItem` |
+| `src/game/social/trade/sinTrade.h` | Client-side data structures: `sTRADE`, `sWAREHOUSE`, `cTRADE`, `cWAREHOUSE`, `cSHOP`, `cMYSHOP`, `cCHARSHOP`, related constants |
+| `src/game/social/trade/sinTrade.cpp` | Client-side implementations of all trade/warehouse UI actions (8889 lines) |
+| `src/game/items/sinShop.h` | `cSHOP`, `cMYSHOP`, `cCHARSHOP`, `sMYSHOP`, `sMYSHOP_ITEM_SERVER` structs |
+| `src/network/dispatch/netplay.cpp` | Client packet handlers for all trade/warehouse opcodes; `SaveWareHouse`, `LoadWareHouse`, `SendTradeItem`, `SendTradeCheckItem`, `SendTradeSucessKey`, `RecvTradeItems`, `RecvTradeSucessKey`, `RecvTradeCheckItem` |
 | `src/server/OnSever.cpp` | Server dispatch loop; `rsTradeInvenItem`, `rsTrade_PersonalShop`, `SendWareHouseToClient`, `SendOpenWareHouse`, `rsRecord_ItemLog_Trade`, `SaveThrowItem2` (36450 lines) |
-| `src/shared/record.cpp` | Server persistence: `rsSaveWareHouseData`, `rsLoadWareHouseData`, `GetWareHouseFile`, `SaveThrowItem`/`SaveThrowItem2`, throw-list management |
-| `src/shared/smPacket.h` | Wire protocol structures: `TRANS_TRADEITEMS`, `TRANS_TRADE_ITEMKEY`, `TRANS_TRADE_CHECKITEM` (local), `TRANS_WAREHOUSE`, `sMYSHOP_SELL_INFO`, opcode constants; `rsPLAYINFO` server player record |
+| `src/persistence/characters/record.cpp` | Server persistence: `rsSaveWareHouseData`, `rsLoadWareHouseData`, `GetWareHouseFile`, `SaveThrowItem`/`SaveThrowItem2`, throw-list management |
+| `src/network/protocol/smPacket.h` | Wire protocol structures: `TRANS_TRADEITEMS`, `TRANS_TRADE_ITEMKEY`, `TRANS_TRADE_CHECKITEM` (local), `TRANS_WAREHOUSE`, `sMYSHOP_SELL_INFO`, opcode constants; `rsPLAYINFO` server player record |
 | `src/server/onserver.h` | `WHERE_TRADE` (300), `WHERE_PERSONAL_SHOP` (320), `WHERE_OPEN_WAREHOUES` (500) money-accounting codes |
 | `src/server/SqlStructuresh.h` | `LogITEM_TRADE`, `LogITEM` log structs written to the ODBC log queue |
-| `src/shared/playsub.cpp` | `CheckTrade`, `ReformTrade`, `GetRefromTradeCode` – client-side integrity hash for `sTRADE` |
-| `src/client/sinbaram/sinItem.cpp` | `NotSet_Item_CODE[]`, `NotSet_Item_MASK[]`, `NotSet_Item_KIND[]` – the compile-time tables of items that cannot enter the trade window |
+| `src/game/world/playsub.cpp` | `CheckTrade`, `ReformTrade`, `GetRefromTradeCode` – client-side integrity hash for `sTRADE` |
+| `src/game/items/sinItem.cpp` | `NotSet_Item_CODE[]`, `NotSet_Item_MASK[]`, `NotSet_Item_KIND[]` – the compile-time tables of items that cannot enter the trade window |
 
 ---
 
 ## 3. Data Structures
 
 ### 3.1 `sTRADE` (client)
-`src/client/sinbaram/sinTrade.h:31`
+`src/game/social/trade/sinTrade.h:31`
 ```
 struct sTRADE {
     sITEM  TradeItem[MAX_TRADE_ITEM];  // 20 slots, see sinTrade.h:7
@@ -54,7 +54,7 @@ struct sTRADE {
 Two global instances: `sTrade` (local offer) and `sTradeRecv` (partner's offer).
 
 ### 3.2 `sWAREHOUSE` (client)
-`src/client/sinbaram/sinTrade.h:40`
+`src/game/social/trade/sinTrade.h:40`
 ```
 struct sWAREHOUSE {
     sITEM WareHouseItem[100];  // 100 item slots
@@ -66,7 +66,7 @@ struct sWAREHOUSE {
 ```
 
 ### 3.3 `TRANS_TRADE_ITEMKEY` (wire, shared)
-`src/shared/smPacket.h:2112`
+`src/network/protocol/smPacket.h:2112`
 ```
 struct TRANS_TRADE_ITEMKEY {
     int   size, code;          // code = smTRANSCODE_TRADE_ITEMKEY (0x48470043)
@@ -81,7 +81,7 @@ struct TRANS_TRADE_ITEMKEY {
 ```
 
 ### 3.4 `TRANS_TRADEITEMS` (wire)
-`src/shared/smPacket.h:2174` – carries the compressed full `sTRADE` blob.
+`src/network/protocol/smPacket.h:2174` – carries the compressed full `sTRADE` blob.
 ```
 struct TRANS_TRADEITEMS {
     int   size, code;          // code = smTRANSCODE_TRADEITEMS (0x48470041)
@@ -94,7 +94,7 @@ struct TRANS_TRADEITEMS {
 ```
 
 ### 3.5 `TRANS_TRADE_CHECKITEM` (local struct, not in smPacket.h as of checked version)
-`src/shared/netplay.cpp:305`
+`src/network/dispatch/netplay.cpp:305`
 ```
 struct TRANS_TRADE_CHECKITEM {
     int   size, code;          // code = smTRANSCODE_TRADE_READYITEM (0x48470044)
@@ -109,7 +109,7 @@ struct TRANS_TRADE_CHECKITEM {
 ```
 
 ### 3.6 `TRANS_WAREHOUSE` (wire)
-`src/shared/smPacket.h:2364`
+`src/network/protocol/smPacket.h:2364`
 ```
 struct TRANS_WAREHOUSE {
     int   size, code;              // code = smTRANSCODE_WAREHOUSE (0x48470047)
@@ -124,7 +124,7 @@ struct TRANS_WAREHOUSE {
 ```
 
 ### 3.7 `rsPLAYINFO` relevant fields (server)
-`src/shared/smPacket.h:1125–1220`
+`src/network/protocol/smPacket.h:1125–1220`
 ```
 int    OpenWarehouseInfoFlag;           // TRUE once warehouse data is loaded for this session
 sTHROW_ITEM_INFO  WareHouseItemInfo[120]; // server-side copy of warehouse item keys
@@ -215,7 +215,7 @@ Player A                        Server                       Player B
 
 ### 5.3 `TRADE_REQUST` LParam values
 
-`src/shared/netplay.cpp:2939`
+`src/network/dispatch/netplay.cpp:2939`
 
 | LParam | Meaning |
 |---|---|
@@ -230,10 +230,10 @@ Server-side checks before relaying `TRADE_REQUST` (`src/server/OnSever.cpp:24588
 
 ### 5.4 Trade Window Anti-Cheat: CheckTrade / ReformTrade
 
-Before sending any offer (`SendTradeItem`, `src/shared/netplay.cpp:8634`) the client calls `CheckTrade`:
+Before sending any offer (`SendTradeItem`, `src/network/dispatch/netplay.cpp:8634`) the client calls `CheckTrade`:
 
 ```
-// src/shared/playsub.cpp:4391
+// src/game/world/playsub.cpp:4391
 int CheckTrade( void *lpTrade ) {
     DWORD dwCode = GetRefromTradeCode( (sTRADE *)lpTrade , 84 );
     if ( ((sTRADE *)lpTrade)->CheckMoney == (int)dwCode ) return TRUE;
@@ -242,13 +242,13 @@ int CheckTrade( void *lpTrade ) {
 }
 ```
 
-`GetRefromTradeCode` (`src/shared/playsub.cpp:4035`) iterates over every item's `CODE` and `dwChkSum`, plus `Money`, and accumulates a hash via `ReformStateCode`. This hash is stored in `sTrade.CheckMoney` by `ReformTrade` (`src/shared/playsub.cpp:4377`) and re-verified on every send. If an external process modifies `sTrade` in memory (memory hack), the hash will not match and the client notifies the server.
+`GetRefromTradeCode` (`src/game/world/playsub.cpp:4035`) iterates over every item's `CODE` and `dwChkSum`, plus `Money`, and accumulates a hash via `ReformStateCode`. This hash is stored in `sTrade.CheckMoney` by `ReformTrade` (`src/game/world/playsub.cpp:4377`) and re-verified on every send. If an external process modifies `sTrade` in memory (memory hack), the hash will not match and the client notifies the server.
 
-On receive: `RecvTradeItems` checks the decoded `sTradeRecv` through `CheckTrade` and sends cancel if it fails (`src/shared/netplay.cpp:8714`).
+On receive: `RecvTradeItems` checks the decoded `sTradeRecv` through `CheckTrade` and sends cancel if it fails (`src/network/dispatch/netplay.cpp:8714`).
 
 ### 5.5 Money Obfuscation
 
-Wire format uses `Money = actual_gold + 193` for trade money (`src/shared/netplay.cpp:2870`, `src/server/OnSever.cpp:12430`). The constant 193 is a trivial XOR-avoidance offset. On the server:
+Wire format uses `Money = actual_gold + 193` for trade money (`src/network/dispatch/netplay.cpp:2870`, `src/server/OnSever.cpp:12430`). The constant 193 is a trivial XOR-avoidance offset. On the server:
 
 ```cpp
 // src/server/OnSever.cpp:12428
@@ -265,7 +265,7 @@ if ( lpTransTradeItemKey->Money ) {
 Potions (items where `(CODE & sinITEM_MASK1) == (sinPM1 & sinITEM_MASK1)`) use a different encoding in `TRANS_TRADE_ITEMKEY.dwItemSum`:
 
 ```cpp
-// src/shared/netplay.cpp:8790-8794
+// src/network/dispatch/netplay.cpp:8790-8794
 dwItemSum[cnt]  = PotionCount & 0xFFFF;
 dwItemSum[cnt] |= (ItemHeader.dwChkSum) << 16;
 dwItemSum[cnt] ^= (dwItemSum[cnt] >> 16) ^ 0x5cbc;
@@ -281,15 +281,15 @@ This prevents potion quantity duplication by cross-referencing the count in both
 
 ### 5.7 `TRADE_READYITEM` Cross-Validation
 
-When local `CheckFlag` is set and a `TRADEITEMS` arrives (partner also locked), the client sends `TRADE_READYITEM` (via `cTrade.CheckTradeButtonOk` → `SendTradeCheckItem`, `src/shared/netplay.cpp:6232`).
+When local `CheckFlag` is set and a `TRADEITEMS` arrives (partner also locked), the client sends `TRADE_READYITEM` (via `cTrade.CheckTradeButtonOk` → `SendTradeCheckItem`, `src/network/dispatch/netplay.cpp:6232`).
 
-`SendTradeCheckItem` (`src/shared/netplay.cpp:8913`):
+`SendTradeCheckItem` (`src/network/dispatch/netplay.cpp:8913`):
 1. Calls `SendSaveMoney()` if money is offered (logs money deduction).
 2. Calls `CheckItemForm` on each offered item (format integrity).
 3. Fills `dwSendItemCode`/`dwSendItemSum` from `sTrade` and `dwRecvItemCode`/`dwRecvItemSum` from `sTradeRecv`.
 4. Sends via `smWsockServer` AND `smWsockUserServer` (both paths, since either may reach the partner's socket).
 
-On receipt, `RecvTradeCheckItem` (`src/shared/netplay.cpp:8988`) verifies:
+On receipt, `RecvTradeCheckItem` (`src/network/dispatch/netplay.cpp:8988`) verifies:
 - `dwRecvItemCode[cnt]` matches `sTrade.TradeItem[cnt].sItemInfo.CODE` (the partner claims to be receiving what we offered).
 - `dwSendItemCode[cnt]` matches `sTradeRecv.TradeItem[cnt].sItemInfo.CODE` (the partner's offer matches what we see).
 - Potions (masked by `sinPM1`) skip the `dwChkSum` comparison.
@@ -334,7 +334,7 @@ After server validates, it forwards the `TRANS_TRADE_ITEMKEY` packet to the rece
 
 ### 5.9 Client Item Receipt (`CheckOkTradeItem`)
 
-`src/client/sinbaram/sinTrade.cpp:2927`
+`src/game/social/trade/sinTrade.cpp:2927`
 
 Called after both `TradeItemSucessFlag` and `TradeRecvItemKeyFlag` are set:
 1. Calls `RecvTradeSucessKey` to validate item keys from the server-forwarded packet.
@@ -345,34 +345,34 @@ Called after both `TradeItemSucessFlag` and `TradeRecvItemKeyFlag` are set:
 
 ### 5.10 Cancel Path
 
-`cTrade.CancelTradeItem()` (`src/client/sinbaram/sinTrade.cpp:2961`):
+`cTrade.CancelTradeItem()` (`src/game/social/trade/sinTrade.cpp:2961`):
 - If `TradeItemSucessFlag` was set (server already transferred), zeroes both `sTrade` and `sTradeRecv` first.
 - Returns all items in `sTrade.TradeItem` back to inventory via `AutoSetInvenItem` (or drop on ground if full).
 - Returns `sTrade.Money - 193` gold to player.
 - Clears window and flags.
 - `MESSAGE_TRADE_CANCEL` message box shown.
 
-Cancel is also triggered on disconnect (`SendRequestTrade(dwCode, 3)` fired from multiple disconnect hooks, `src/shared/netplay.cpp:5787, 5803, 5817, 5831`).
+Cancel is also triggered on disconnect (`SendRequestTrade(dwCode, 3)` fired from multiple disconnect hooks, `src/network/dispatch/netplay.cpp:5787, 5803, 5817, 5831`).
 
 ### 5.11 Item Restrictions (Cannot Enter Trade Window)
 
-Checked in `cWAREHOUSE::SetWareHouseItemAreaCheck` (`src/client/sinbaram/sinTrade.cpp:3113`) and analogous trade check. Items are rejected (set `TradeColorIndex = NOT_SETTING_COLOR`) if:
+Checked in `cWAREHOUSE::SetWareHouseItemAreaCheck` (`src/game/social/trade/sinTrade.cpp:3113`) and analogous trade check. Items are rejected (set `TradeColorIndex = NOT_SETTING_COLOR`) if:
 
 1. `ItemKindCode == ITEM_KIND_QUEST` – quest items.
 2. `(CODE & sinITEM_MASK2) == sinMA1` or `sinMA2` – map items.
 3. `(CODE & sinITEM_MASK2) == sinQW1` – quest weapon type.
 4. `CODE == (sinGF1|sin01)` – hardcoded single item exclusion.
-5. `NotSet_Item_CODE[]` – currently `{(sinQT1|sin07), (sinQT1|sin08)}` (two specific quest tokens), `src/client/sinbaram/sinItem.cpp:59`.
-6. `NotSet_Item_MASK[]` – currently empty, `src/client/sinbaram/sinItem.cpp:60`.
-7. `NotSet_Item_KIND[]` – currently `{ITEM_KIND_QUEST_WEAPON}`, `src/client/sinbaram/sinItem.cpp:61`.
+5. `NotSet_Item_CODE[]` – currently `{(sinQT1|sin07), (sinQT1|sin08)}` (two specific quest tokens), `src/game/items/sinItem.cpp:59`.
+6. `NotSet_Item_MASK[]` – currently empty, `src/game/items/sinItem.cpp:60`.
+7. `NotSet_Item_KIND[]` – currently `{ITEM_KIND_QUEST_WEAPON}`, `src/game/items/sinItem.cpp:61`.
 8. `ItemKindCode == ITEM_KIND_EVENT` – event items blocked.
 9. `(CODE & sinITEM_MASK2) == sinCH1` – cash/billing items.
 
-These lists are loaded at startup (`src/client/sinbaram/sinItem.cpp:1465-1476`). Unique items (`sItemInfo.UniqueItem != 0`) are also dropped by several inventory functions (`src/client/sinbaram/sinInvenTory.cpp:7554, 7577, 7597`).
+These lists are loaded at startup (`src/game/items/sinItem.cpp:1465-1476`). Unique items (`sItemInfo.UniqueItem != 0`) are also dropped by several inventory functions (`src/game/items/sinInvenTory.cpp:7554, 7577, 7597`).
 
 ### 5.12 Distance Check
 
-`GetTradeDistance` (`src/shared/netplay.cpp:935`):
+`GetTradeDistance` (`src/network/dispatch/netplay.cpp:935`):
 ```cpp
 x = (lpCurPlayer->pX - lpChar->pX) >> FLOATNS;
 y = (lpCurPlayer->pY - lpChar->pY) >> FLOATNS;
@@ -433,7 +433,7 @@ The warehouse is per-account (keyed on `szID`, the login account name, not the c
 
 ### 7.2 File Layout
 
-`src/shared/record.cpp:33`, `src/shared/record.cpp:372`
+`src/persistence/characters/record.cpp:33`, `src/persistence/characters/record.cpp:372`
 ```
 DataServer/warehouse/<GetUserCode(szID)>/<szID>.war
 ```
@@ -441,7 +441,7 @@ DataServer/warehouse/<GetUserCode(szID)>/<szID>.war
 
 ### 7.3 Open Warehouse Flow
 
-**Client side** (`src/shared/netplay.cpp:3165`):
+**Client side** (`src/network/dispatch/netplay.cpp:3165`):
 1. NPC dialogue triggers `smTRANSCODE_OPEN_WAREHOUSE` → client forwards to `smWsockDataServer`.
 2. Weight overload is checked first; if `Weight[0] > Weight[1]` the request is blocked.
 3. Guards: must not have trade or warehouse already open.
@@ -456,7 +456,7 @@ case smTRANSCODE_OPEN_WAREHOUSE:
 - Returns FALSE if `dwDataError & rsDATA_ERROR_WAREHOUSE` (checksum error on load).
 - Calls `rsLoadWareHouseData(lpPlayInfo)`.
 
-**`rsLoadWareHouseData`** (`src/shared/record.cpp:3776`):
+**`rsLoadWareHouseData`** (`src/persistence/characters/record.cpp:3776`):
 1. Constructs filename via `GetWareHouseFile(szID, szFileName)`.
 2. Reads `TRANS_WAREHOUSE` from disk.
 3. Decompresses `Data` into `WareHouseCheck`.
@@ -469,7 +469,7 @@ case smTRANSCODE_OPEN_WAREHOUSE:
 10. Sets `OpenWarehouseInfoFlag = TRUE`.
 11. Returns the warehouse money (decoded: `Money - 2023`).
 
-**Client receipt** (`src/shared/netplay.cpp:3152`):
+**Client receipt** (`src/network/dispatch/netplay.cpp:3152`):
 ```
 case smTRANSCODE_WAREHOUSE:
     if (!cWareHouse.OpenFlag && !cTrade.OpenFlag && !cMyShop.OpenFlag) {
@@ -481,19 +481,19 @@ case smTRANSCODE_WAREHOUSE:
         }
     }
 ```
-`LoadWareHouse` client-side (`src/shared/netplay.cpp:9260`) also validates the checksum, version, and applies `DeleteEventItem_TimeOut` (removes expired event items). If `dwLastWareHouseChkSum` is non-zero and does not match the incoming checksum, the load is refused (prevents replaying a stale warehouse snapshot).
+`LoadWareHouse` client-side (`src/network/dispatch/netplay.cpp:9260`) also validates the checksum, version, and applies `DeleteEventItem_TimeOut` (removes expired event items). If `dwLastWareHouseChkSum` is non-zero and does not match the incoming checksum, the load is refused (prevents replaying a stale warehouse snapshot).
 
-Empty warehouse initialization: if `DataSize == 0`, `Money = 2023`, `Weight[0] = 197` (actual gold = 0, actual weight overhead = 197 offset). `src/shared/netplay.cpp:9268-9273`.
+Empty warehouse initialization: if `DataSize == 0`, `Money = 2023`, `Weight[0] = 197` (actual gold = 0, actual weight overhead = 197 offset). `src/network/dispatch/netplay.cpp:9268-9273`.
 
 ### 7.4 Save Warehouse Flow
 
-**Client side** (`src/client/sinbaram/sinTrade.cpp:3239`, `cWAREHOUSE::CloseWareHouse`):
+**Client side** (`src/game/social/trade/sinTrade.cpp:3239`, `cWAREHOUSE::CloseWareHouse`):
 1. Called when warehouse window is closed.
 2. If `WareHouseSaveFlag` is set (at least one change was made): calls `SaveWareHouse(&sWareHouse)`.
 3. If save fails: calls `RestoreInvenItem()` to revert the inventory backup made at open time.
 4. On success: frees `BackUpInvenItem2`/`BackUpInvenTempItem2`/`BackUpsInven` backup buffers.
 
-**`SaveWareHouse`** (`src/shared/netplay.cpp:9142`):
+**`SaveWareHouse`** (`src/network/dispatch/netplay.cpp:9142`):
 1. Zeroes items with `Flag==0`.
 2. `EecodeCompress(sWareHouse, Data, sizeof(sWAREHOUSE))` – compresses the struct.
 3. Verifies by decompressing again and comparing byte-by-byte; computes checksum.
@@ -513,14 +513,14 @@ case smTRANSCODE_WAREHOUSE:
     }
 ```
 
-**`rsSaveWareHouseData`** (`src/shared/record.cpp:3757`): Simple `fwrite(lpTransWareHouse, size, 1, fp)` to the `.war` file.
+**`rsSaveWareHouseData`** (`src/persistence/characters/record.cpp:3757`): Simple `fwrite(lpTransWareHouse, size, 1, fp)` to the `.war` file.
 
 ### 7.5 Warehouse Money
 
 - Wire value: `actual_gold + 2023`. The constant 2023 distinguishes warehouse money from trade money (193).
 - On open: server integrates warehouse money into `ServerMoney` (`WHERE_OPEN_WAREHOUES = 500`).
 - On close: `SaveWareHouse` subtracts from `WareHouseSubMoney` to track the net money flow for session auditing.
-- `GetTotalMoney()` (`src/shared/netplay.cpp:9115`) includes `WareHouseSubMoney` in the session accounting:
+- `GetTotalMoney()` (`src/network/dispatch/netplay.cpp:9115`) includes `WareHouseSubMoney` in the session accounting:
   ```cpp
   m = sServerMoney[0].InputMoney + sServerMoney[1].InputMoney + sServerMoney[2].InputMoney
       + WareHouseSubMoney + TotalAddMoney - TotalSubMoney;
@@ -528,11 +528,11 @@ case smTRANSCODE_WAREHOUSE:
 
 ### 7.6 Warehouse Item Capacity
 
-The `sWAREHOUSE.BuyAreaCount` field tracks purchased warehouse expansions. The base is 100 slots (`src/client/sinbaram/sinTrade.h:40`). The field exists but the expansion logic is UNVERIFIED (no expansion purchase handler found in this source tree; the field may be legacy from a billing feature).
+The `sWAREHOUSE.BuyAreaCount` field tracks purchased warehouse expansions. The base is 100 slots (`src/game/social/trade/sinTrade.h:40`). The field exists but the expansion logic is UNVERIFIED (no expansion purchase handler found in this source tree; the field may be legacy from a billing feature).
 
 ### 7.7 Mutual Exclusion
 
-The server prevents opening the warehouse when `dwFuncChkErrorFlag` is set (anti-cheat failure). The client prevents opening while trade is open (`!cTrade.OpenFlag`) and vice versa (`src/shared/netplay.cpp:3155`). The server also rejects warehouse save if the flag is set.
+The server prevents opening the warehouse when `dwFuncChkErrorFlag` is set (anti-cheat failure). The client prevents opening while trade is open (`!cTrade.OpenFlag`) and vice versa (`src/network/dispatch/netplay.cpp:3155`). The server also rejects warehouse save if the flag is set.
 
 ---
 
@@ -544,7 +544,7 @@ One player ("seller") opens a street stall advertising up to 30 items. Any other
 
 ### 8.2 Key Structs
 
-`src/client/sinbaram/sinShop.h:26`
+`src/game/items/sinShop.h:26`
 ```
 sMYSHOP_ITEM { sITEMINFO sItem; int Price; short Posi[2]; DWORD dwTemp[3]; }
 sMYSHOP     { DWORD CHAR_CODE; DWORD dwTemp[6]; sMYSHOP_ITEM sMyShopItem[30]; }
@@ -553,13 +553,13 @@ sMYSHOP_ITEM_SERVER { DWORD CODE, CkSum, Head, sTime, Price, SendFlag, Buyer; DW
 
 ### 8.3 Open Shop Flow
 
-1. Seller calls `SendOpenPersonalTrade` (`src/shared/netplay.cpp:11864`) which broadcasts `smTRANSCODE_OPEN_MYSHOP` (a chat-style broadcast containing the shop advertisement text) and `smTRANSCODE_MYSHOP_ITEM` (compressed `sMYSHOP` list).
+1. Seller calls `SendOpenPersonalTrade` (`src/network/dispatch/netplay.cpp:11864`) which broadcasts `smTRANSCODE_OPEN_MYSHOP` (a chat-style broadcast containing the shop advertisement text) and `smTRANSCODE_MYSHOP_ITEM` (compressed `sMYSHOP` list).
 2. Nearby clients receive the broadcast, display the shop icon over the seller.
 
 ### 8.4 Buy Flow
 
 1. Buyer clicks on seller → sends `smTRANSCODE_CALL_MYSHOP` to server.
-2. Server relays to seller: `Send_MyShopItemList` (`src/shared/netplay.cpp:11780`) sends `TransTradeItems_MyShop` (compressed `sMYSHOP`) to buyer.
+2. Server relays to seller: `Send_MyShopItemList` (`src/network/dispatch/netplay.cpp:11780`) sends `TransTradeItems_MyShop` (compressed `sMYSHOP`) to buyer.
 3. Buyer receives `smTRANSCODE_MYSHOP_ITEM` → `Recv_MyShopItemList` → `cCharShop.RecvShopItem`.
 4. Buyer selects item, sends `smTRANSCODE_MYSHOP_TRADE` with `sMYSHOP_ITEM_SERVER.SendFlag = 1` (purchase request) to server (directed at the seller).
 5. Server `rsTrade_PersonalShop` case 1 (`src/server/OnSever.cpp:33091`):
@@ -586,16 +586,16 @@ sMYSHOP_ITEM_SERVER { DWORD CODE, CkSum, Head, sTime, Price, SendFlag, Buyer; DW
 ## 9. Edge Cases and Gotchas
 
 ### 9.1 Trade Cancel Race Condition
-If partner edits the trade offer after this side has locked (`CheckFlag = 1`), the server will receive a new `TRADEITEMS` (with `CheckFlag = 0`). Client code resets `sTrade.CheckFlag = 0` and increments `TradeItemCancelCount` (`src/shared/netplay.cpp:8721-8733`). After 3 such events the trade is forcibly cancelled.
+If partner edits the trade offer after this side has locked (`CheckFlag = 1`), the server will receive a new `TRADEITEMS` (with `CheckFlag = 0`). Client code resets `sTrade.CheckFlag = 0` and increments `TradeItemCancelCount` (`src/network/dispatch/netplay.cpp:8721-8733`). After 3 such events the trade is forcibly cancelled.
 
 ### 9.2 Disconnect Mid-Trade
-Four separate places in `src/shared/netplay.cpp` send `SendRequestTrade(code, 3)` on disconnect events (lines 5787, 5803, 5817, 5831) to inform the partner. However, if the disconnect packet is lost, the partner will have a stale open trade window. The server does not track active trades; cleanup is purely client-driven.
+Four separate places in `src/network/dispatch/netplay.cpp` send `SendRequestTrade(code, 3)` on disconnect events (lines 5787, 5803, 5817, 5831) to inform the partner. However, if the disconnect packet is lost, the partner will have a stale open trade window. The server does not track active trades; cleanup is purely client-driven.
 
 ### 9.3 Double-Transfer Replay Guard
 The 8-second guard in `rsTradeInvenItem` uses `dwLastTradeTime` and `dwLastTradeChksum` to detect if the exact same `TRADE_ITEMKEY` packet is processed twice. If the items were already deleted from inventory (`rsDeleteInvenItem` returns `>= 0` on second call), the server logs a hack event but still returns TRUE silently (no harm done because the item is already gone).
 
 ### 9.4 Inventory Full on Receipt
-If a received trade item cannot fit in inventory (`AutoSetInvenItem` fails), `sinThrowItemToFeild` drops it on the ground (`src/client/sinbaram/sinTrade.cpp:2934`). The server-side transfer is already complete at this point; dropped items may be picked up by anyone.
+If a received trade item cannot fit in inventory (`AutoSetInvenItem` fails), `sinThrowItemToFeild` drops it on the ground (`src/game/social/trade/sinTrade.cpp:2934`). The server-side transfer is already complete at this point; dropped items may be picked up by anyone.
 
 ### 9.5 Warehouse Save During Disconnect
 If a player disconnects while the warehouse is open, `lpPlayInfo->dwRecordDataTime = 1` causes an immediate character save on the next server tick, but the warehouse data may not have been saved. This is a known data-loss risk — the warehouse save only happens when the client sends `smTRANSCODE_WAREHOUSE`, which requires the client to properly close the window.
@@ -611,7 +611,7 @@ if (lpPlayInfo->szServerID[0] || rsServerConfig.DisableThrowItem) break;
 `szServerID` is populated for accounts on the area (party) server. These accounts cannot initiate or receive trade requests or participate in personal shops.
 
 ### 9.8 Version_WareHouse
-`src/shared/netplay.cpp:178`: `int Version_WareHouse = 1`. The `TRANS_WAREHOUSE.wVersion[0]` field exists for future migration. The commented-out migration code in `rsLoadWareHouseData` (`src/shared/record.cpp:3821-3844`) shows an old migration path (applying `rsReformItem_Server` and re-saving) that was present but was disabled. Any future format change must bump this version and implement migration.
+`src/network/dispatch/netplay.cpp:178`: `int Version_WareHouse = 1`. The `TRANS_WAREHOUSE.wVersion[0]` field exists for future migration. The commented-out migration code in `rsLoadWareHouseData` (`src/persistence/characters/record.cpp:3821-3844`) shows an old migration path (applying `rsReformItem_Server` and re-saving) that was present but was disabled. Any future format change must bump this version and implement migration.
 
 ---
 
@@ -619,14 +619,14 @@ if (lpPlayInfo->szServerID[0] || rsServerConfig.DisableThrowItem) break;
 
 | Layer | Mechanism | Location |
 |---|---|---|
-| Client trade offer hash | `CheckTrade`/`ReformTrade` on every send | `src/shared/playsub.cpp:4391` |
-| Cross-validation packet | `TRADE_READYITEM` → `RecvTradeCheckItem` mutual code/checksum check | `src/shared/netplay.cpp:8988` |
+| Client trade offer hash | `CheckTrade`/`ReformTrade` on every send | `src/game/world/playsub.cpp:4391` |
+| Cross-validation packet | `TRADE_READYITEM` → `RecvTradeCheckItem` mutual code/checksum check | `src/network/dispatch/netplay.cpp:8988` |
 | Server inventory lookup | `rsDeleteInvenItem` must find the item before granting it to recipient | `src/server/OnSever.cpp:12452` |
 | Replay guard | `dwLastTradeTime + dwLastTradeChksum` 8-second window | `src/server/OnSever.cpp:12401` |
 | Throw-list | `SaveThrowItem2` records every transferred item; prevents transfer/drop being re-claimed | `src/server/OnSever.cpp:11950` |
-| Warehouse/inventory cross-check | On warehouse open: every warehouse item checked against `InvenItemInfo` | `src/shared/record.cpp:3887-3914` |
-| Warehouse checksum | `dwChkSum = sum(byte[i] * (i+1))` both on save and load; mismatch → `rsDATA_ERROR_WAREHOUSE` | `src/shared/record.cpp:3874`, `src/shared/netplay.cpp:9184` |
-| Money obfuscation | Wire value = actual + 193 (trade) or + 2023 (warehouse) | `src/server/OnSever.cpp:12430`, `src/shared/netplay.cpp:9271` |
+| Warehouse/inventory cross-check | On warehouse open: every warehouse item checked against `InvenItemInfo` | `src/persistence/characters/record.cpp:3887-3914` |
+| Warehouse checksum | `dwChkSum = sum(byte[i] * (i+1))` both on save and load; mismatch → `rsDATA_ERROR_WAREHOUSE` | `src/persistence/characters/record.cpp:3874`, `src/network/dispatch/netplay.cpp:9184` |
+| Money obfuscation | Wire value = actual + 193 (trade) or + 2023 (warehouse) | `src/server/OnSever.cpp:12430`, `src/network/dispatch/netplay.cpp:9271` |
 | Personal shop cooldown | 500ms per-buyer throttle; ring buffer dedup | `src/server/OnSever.cpp:33095, 33126` |
 
 ---

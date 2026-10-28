@@ -737,12 +737,12 @@ techniques; no off-card VRAM blit tricks or software pixel loops are used.
 | `src/shared/smLib3d/smDsx.cpp` | `RenderDevice` methods called by FilterEffect; Z-pixel-format capture at :395; `CreateNewRenderTarget()` call at :607–608; `ReleaseNewRenderTarget()` call at :243 |
 | `src/shared/smLib3d/smDsx.h` | Typedef `DIRECTDRAWSURFACE` = `LPDIRECTDRAWSURFACE4`, `DRZTEXTURE2` = `LPDIRECT3DTEXTURE2`; `RenderDevice` class declaration |
 | `src/shared/smLib3d/smrend3d.h` | `struct DRZD3DTLVERTEX` (sx,sy,sz,rhw,color,specular,tu,tv) and `D3DFVF_TLVERTEX` macro used by every full-screen quad draw |
-| `src/shared/fileread.cpp` | Reads `HKEY_LOCAL_MACHINE/.../MotionBlur` registry key at :2662–2669 and sets `g_IsCreateFilterEffect` |
-| `src/client/Winmain.cpp` | Main game render loop: activates BRIGHT_CONTRAST on mode switch (:3316–3325), manages `dwM_BlurTime` motion-blur timer (:2244–2248, :4315–4322), redirects rendering to `NEW_TARGET_BACK` (:4325–4329), and calls `RenderFilterEffect()` (:4455–4462; `RenderFilterEffect` at :4459) |
-| `src/shared/character.cpp` | Triggers MOTION_BLUR for Vanish skill (:13267–13270) and Vague skill (:14407–14410) |
-| `src/client/HoBaram/HoLogin.cpp` | Login/character-select render path: BRIGHT_CONTRAST redirect (:2756–2760), `RenderFilterEffect()` call (:2785–2792; `RenderFilterEffect` at :2789); separate `DrawFade()` via `BlackBoxImage` (:3427–3479) |
-| `src/client/HoBaram/HoOpening.cpp` | Opening cinematic render path: BRIGHT_CONTRAST redirect (:521–525), `RenderFilterEffect()` call (:559–566; `RenderFilterEffect` at :563); `DrawCinemaFadeEffect()` (:1180–1191); `DrawFade()` (:1259–1265) |
-| `src/client/Drawsub.cpp` | `dsDrawTexImage()` / `dsDrawTexImageFloat()`: the 2D sprite blit used by all fade overlays; blends via `RGBA_MAKE(255,255,255,alpha)` vertex colour with `SRCALPHA`/`INVSRCALPHA` blend (:136–387) |
+| `src/app/config/fileread.cpp` | Reads `HKEY_LOCAL_MACHINE/.../MotionBlur` registry key at :2662–2669 and sets `g_IsCreateFilterEffect` |
+| `src/app/WinMain.cpp` | Main game render loop: activates BRIGHT_CONTRAST on mode switch (:3316–3325), manages `dwM_BlurTime` motion-blur timer (:2244–2248, :4315–4322), redirects rendering to `NEW_TARGET_BACK` (:4325–4329), and calls `RenderFilterEffect()` (:4455–4462; `RenderFilterEffect` at :4459) |
+| `src/game/actors/character.cpp` | Triggers MOTION_BLUR for Vanish skill (:13267–13270) and Vague skill (:14407–14410) |
+| `src/presentation/ui/login/HoLogin.cpp` | Login/character-select render path: BRIGHT_CONTRAST redirect (:2756–2760), `RenderFilterEffect()` call (:2785–2792; `RenderFilterEffect` at :2789); separate `DrawFade()` via `BlackBoxImage` (:3427–3479) |
+| `src/presentation/ui/login/HoOpening.cpp` | Opening cinematic render path: BRIGHT_CONTRAST redirect (:521–525), `RenderFilterEffect()` call (:559–566; `RenderFilterEffect` at :563); `DrawCinemaFadeEffect()` (:1180–1191); `DrawFade()` (:1259–1265) |
+| `src/presentation/ui/drawing/Drawsub.cpp` | `dsDrawTexImage()` / `dsDrawTexImageFloat()`: the 2D sprite blit used by all fade overlays; blends via `RGBA_MAKE(255,255,255,alpha)` vertex colour with `SRCALPHA`/`INVSRCALPHA` blend (:136–387) |
 
 ---
 

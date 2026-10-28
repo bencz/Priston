@@ -65,7 +65,7 @@ The client maintains up to four simultaneous TCP connections to game-server proc
 | `smWsockExtendServer` | Extend / secondary game server | another relay for wider-area coverage |
 | `lpWSockServer_DispArea[0/1]` | Area server(s) | used when `AreaServerMode` is true |
 
-On the server side, `OnSever.cpp` receives all packets on the main game-server listen socket (`smWSock[]` array, `CONNECTMAX` entries); each connected client is tracked by `rsPLAYINFO rsPlayInfo[CONNECTMAX]`.  `CONNECTMAX` is 1024 for the normal game server and 4096 for the data server (`#ifdef _W_DATA_SERVER`); client-side `CONNECTMAX = 64`.  Source: `src/shared/smwsock.h:68–92`.
+On the server side, `OnSever.cpp` receives all packets on the main game-server listen socket (`smWSock[]` array, `CONNECTMAX` entries); each connected client is tracked by `rsPLAYINFO rsPlayInfo[CONNECTMAX]`.  `CONNECTMAX` is 1024 for the normal game server and 4096 for the data server (`#ifdef _W_DATA_SERVER`); client-side `CONNECTMAX = 64`.  Source: `src/network/transport/smwsock.h:68–92`.
 
 ---
 
@@ -74,11 +74,11 @@ On the server side, `OnSever.cpp` receives all packets on the main game-server l
 **Client predicts, server corrects.**
 
 1. Every `PLAYSERVER_SENDCOUNTER` frames (~1 second / 70 game frames at 70 Hz,
-   `src/shared/character.h:39`) the client calls `SendPlayDataToServer()` which forwards
+   `src/game/actors/character.h:39`) the client calls `SendPlayDataToServer()` which forwards
    `rsTRANS_SERVER::SendPlayData()` → sends `TRANS_PLAYPOS` on `smWsockServer`.
 
 2. Every 64 game frames **and** at least 400 ms apart
-   (`NET_SENDING_WAIT_TIME = 400`, `src/shared/netplay.cpp:6117`), the client calls
+   (`NET_SENDING_WAIT_TIME = 400`, `src/network/dispatch/netplay.cpp:6117`), the client calls
    `smCHAR::MakeTransPlayData( srTransBuff, 0x40 )` and sends the resulting
    `smTRANS_PLAYDATA` packet on `smWsockUserServer`.
 
@@ -142,7 +142,7 @@ The primary per-character motion update.  Used in **both** directions:
 
 ### Payload Structure
 
-#### Fixed Header — `smTRANS_PLAYDATA` (`src/shared/smPacket.h:1803–1819`)
+#### Fixed Header — `smTRANS_PLAYDATA` (`src/network/protocol/smPacket.h:1803–1819`)
 
 | Byte offset | Type | Field | Meaning |
 |-------------|------|-------|---------|
@@ -160,7 +160,7 @@ The primary per-character motion update.  Used in **both** directions:
 
 Total fixed header size: **44 bytes**.
 
-#### Variable Part — `smTRANS_PLAYBUFF` array (`src/shared/smPacket.h:1792–1795`)
+#### Variable Part — `smTRANS_PLAYBUFF` array (`src/network/protocol/smPacket.h:1792–1795`)
 
 `PlayBuffCnt` entries follow directly after the fixed header:
 
@@ -169,7 +169,7 @@ Total fixed header size: **44 bytes**.
 | 0 | `int` | `BuffCount` | Normalized time index for interpolation (frames × pBuffStep) |
 | 4 | `smPLAYBUFF` | `PlayBuff` | Snapshot (see below) |
 
-Each `smPLAYBUFF` (`src/shared/smPacket.h:1741–1748`):
+Each `smPLAYBUFF` (`src/network/protocol/smPacket.h:1741–1748`):
 
 | Byte offset | Type | Field | Meaning |
 |-------------|------|-------|---------|
@@ -193,28 +193,28 @@ Known codes: `smTRANSCODE_EFFECT_ITEM` (0x48478000), `smTRANSCODE_EFFECT_WEAPON`
 `smTRANSCODE_EFFECT_POISION` (0x4847800A), `smTRANSCODE_EFFECT_VANISH`
 (0x4847800C), `smTRANSCODE_EFFECT_KEEPSKILL` (0x48479020).
 
-All hex values verified in `src/shared/smPacket.h:159–172`.
+All hex values verified in `src/network/protocol/smPacket.h:159–172`.
 
 ### Client-Side Sender
 
 `smCHAR::MakeTransPlayData( char *lpTargetBuff, int SendTime, int pBuffStep )`
-`src/shared/character.cpp:10592`
+`src/game/actors/character.cpp:10592`
 
-Called from `src/shared/netplay.cpp:6291`:
+Called from `src/network/dispatch/netplay.cpp:6291`:
 ```
 lpCurPlayer->MakeTransPlayData( lpCurPlayer->srTransBuff, 0x40 );
 lpsmSock->Send( lpCurPlayer->srTransBuff, ((smTRANS_PLAYDATA*)lpCurPlayer->srTransBuff)->size, TRUE );
 ```
 
 `SendTime = 0x40` (64 frames).  The function samples `PlayBuff[]` (circular ring of 256
-`smPLAYBUFF` snapshots, `PLAYBUFF_SIZE = 256`, `src/shared/character.h:8`) over the last 64
+`smPLAYBUFF` snapshots, `PLAYBUFF_SIZE = 256`, `src/game/actors/character.h:8`) over the last 64
 frames, emitting a keyframe whenever the action code or animation track changes.  If the
 player is standing still, `PlayBuffCnt` is reduced to 1 (single keyframe).
 
-The built packet is stored in `smCHAR::srTransBuff[TRANS_BUFF_SIZE]` (`src/shared/character.h:511`)
-and its size in `smCHAR::srTransBuffSize` (`src/shared/character.h:512`).
+The built packet is stored in `smCHAR::srTransBuff[TRANS_BUFF_SIZE]` (`src/game/actors/character.h:511`)
+and its size in `smCHAR::srTransBuffSize` (`src/game/actors/character.h:512`).
 
-Sending condition (all must be true, `src/shared/netplay.cpp:6271–6294`):
+Sending condition (all must be true, `src/network/dispatch/netplay.cpp:6271–6294`):
 - `(lpCurPlayer->PlayBuffCnt & 0x3F) == 0` — every 64 ticks
 - `dwTime > NET_SENDING_WAIT_TIME` (400 ms since last send)
 - `lpCurPlayer->dwObjectSerial != 0` — character is fully initialised
@@ -229,7 +229,7 @@ Socket: `smWsockUserServer` (or `lpWSockServer_DispArea[OnStageField]` if `AreaS
 2. If `PlayBuffCnt <= 1`: set `PlayBuffSleep = 1` (standing/idle flag); store in
    `srPlayBuff[srPLAYBUFF_MAX]` (index 4).  Otherwise: store in
    `srPlayBuff[srRecvPlayBuffCnt & srPLAYBUFF_MASK]` and increment `srRecvPlayBuffCnt`.
-   (`srPLAYBUFF_MAX = 4`, `srPLAYBUFF_MASK = 3`, `src/shared/smPacket.h:938–939`).
+   (`srPLAYBUFF_MAX = 4`, `srPLAYBUFF_MASK = 3`, `src/network/protocol/smPacket.h:938–939`).
 3. Update HP: `lpPlayInfo->smCharInfo.Life[0/1] = lpTransPlayData->Hp[0/1]`.
 4. Update level: `lpPlayInfo->smCharInfo.Level = bEventInfo[TRANS_PLAYDATA_EVENT_LEVEL]`.
 5. Extract last `smTRANS_PLAYBUFF` entry and copy its `x/y/z` into
@@ -246,10 +246,10 @@ Socket: `smWsockUserServer` (or `lpWSockServer_DispArea[OnStageField]` if `AreaS
 
 ### Client-Side Receiver (from server)
 
-`smCHAR::RecvPlayData2( char *lpData )` at `src/shared/character.cpp:9796`
+`smCHAR::RecvPlayData2( char *lpData )` at `src/game/actors/character.cpp:9796`
 
 Called from `rsTRANS_SERVER::RecvMessage` for `case smTRANSCODE_TRANSPLAYDATA:` at
-`src/shared/character.cpp:9850`.
+`src/game/actors/character.cpp:9850`.
 
 Key actions:
 - Copy HP into `smCharInfo.Life[0/1]`.
@@ -285,7 +285,7 @@ game-server listen socket).
 
 ### Payload Structure
 
-#### Header — `smPLAYDATA_GROUP` (`src/shared/smPacket.h:1727–1731`)
+#### Header — `smPLAYDATA_GROUP` (`src/network/protocol/smPacket.h:1727–1731`)
 
 | Offset | Type | Field | Meaning |
 |--------|------|-------|---------|
@@ -315,7 +315,7 @@ If accepted, `LParam` selects the event:
 - `smCOMMAND_PLAY_BELSS_CASTLE` (0x210) — Bless Castle state update
 - `smCOMMAND_PLAY_PK_FIELD` (0x220) — PK field activation
 
-`src/shared/netplay.cpp:1811–1886`.
+`src/network/dispatch/netplay.cpp:1811–1886`.
 
 ### Server-Side Sender — Monsters/NPCs
 
@@ -327,7 +327,7 @@ If accepted, `LParam` selects the event:
   - `dist < DIST_TRANSLEVEL_HIGH`: full `smTRANS_PLAYDATA` blob from `srTransBuff`.
   - Otherwise (far): compact `smPLAYDATA` blob with `PLAYDATA1` code, no effect data.
 - Buffer overflow guard: if accumulated size approaches `TRANS_BUFF_SIZE` (4096 bytes,
-  `src/shared/smPacket.h:498`), the current partial group is flushed immediately and a new group
+  `src/network/protocol/smPacket.h:498`), the current partial group is flushed immediately and a new group
   started.
 - Priority: `lpPlayInfo->lpChrTarget` (player's current attack target) is always sent
   first, regardless of iteration order.
@@ -350,7 +350,7 @@ If accepted, `LParam` selects the event:
 
 ### Client-Side Receiver
 
-`case smTRANSCODE_PLAYDATAGROUP:` at `src/shared/netplay.cpp:1716`
+`case smTRANSCODE_PLAYDATAGROUP:` at `src/network/dispatch/netplay.cpp:1716`
 
 1. Cast to `smPLAYDATA_GROUP *`.
 2. If `!(dwSendCode & 0x80000000)` → `rsRecvUserServer = TRUE` (marks user-server alive).
@@ -377,7 +377,7 @@ Compact single-frame snapshot for **far-distance** or **dead** characters, used 
 lightweight fallback inside `smPLAYDATA_GROUP` when the full `smTRANS_PLAYDATA` is too
 expensive.
 
-### Payload — `smPLAYDATA` (`src/shared/smPacket.h:1753–1765`)
+### Payload — `smPLAYDATA` (`src/network/protocol/smPacket.h:1753–1765`)
 
 | Offset | Type | Field | Meaning |
 |--------|------|-------|---------|
@@ -404,7 +404,7 @@ to zero by `srTransPlayUserData()`.
 
 ### Receiver
 
-`smCHAR::RecvPlayData2()` case `smTRANSCODE_PLAYDATA1` at `src/shared/character.cpp:9811–9848`:
+`smCHAR::RecvPlayData2()` case `smTRANSCODE_PLAYDATA1` at `src/game/actors/character.cpp:9811–9848`:
 calls `MakePlayBuffFromPosi()` to synthesise a path to the given position.
 
 ---
@@ -413,7 +413,7 @@ calls `MakePlayBuffFromPosi()` to synthesise a path to the given position.
 
 ### Overview
 
-Two- and three-frame motion snapshots defined in `src/shared/smPacket.h:1767–1788`.
+Two- and three-frame motion snapshots defined in `src/network/protocol/smPacket.h:1767–1788`.
 
 `smPLAYDATA2` contains `BuffCount[2]` and `PlayBuff[2]` (begin + end).
 `smPLAYDATA3` contains `BuffCount[3]` and `PlayBuff[3]` (begin + last + change).
@@ -421,7 +421,7 @@ Two- and three-frame motion snapshots defined in `src/shared/smPacket.h:1767–1
 Both also carry `dwTarget` (target serial).
 
 **These opcodes are present in the client's loading-phase exclusion list
-(`src/shared/netplay.cpp:1433–1438`) but no server code currently emits them.**  They appear to
+(`src/network/dispatch/netplay.cpp:1433–1438`) but no server code currently emits them.**  They appear to
 be superseded by `smTRANS_PLAYDATA`+`PLAYDATAGROUP` and are documented here for
 completeness only.
 
@@ -432,9 +432,9 @@ completeness only.
 ### Overview
 
 Client-to-server position keepalive / heartbeat.  Sent approximately once per second
-(every `PLAYSERVER_SENDCOUNTER = 70` game frames at ~70 Hz, `src/shared/character.h:39`).
+(every `PLAYSERVER_SENDCOUNTER = 70` game frames at ~70 Hz, `src/game/actors/character.h:39`).
 
-### Payload — `TRANS_PLAYPOS` (`src/shared/smPacket.h:778–783`)
+### Payload — `TRANS_PLAYPOS` (`src/network/protocol/smPacket.h:778–783`)
 
 | Offset | Type | Field | Meaning |
 |--------|------|-------|---------|
@@ -451,9 +451,9 @@ Client-to-server position keepalive / heartbeat.  Sent approximately once per se
 
 ### Client Sender
 
-`rsTRANS_SERVER::SendPlayData( smCHAR *lpChar )` at `src/shared/netplay.cpp:4442`.
+`rsTRANS_SERVER::SendPlayData( smCHAR *lpChar )` at `src/network/dispatch/netplay.cpp:4442`.
 
-Called from `SendPlayDataToServer()` at `src/shared/netplay.cpp:5892–5924`.
+Called from `SendPlayDataToServer()` at `src/network/dispatch/netplay.cpp:5892–5924`.
 
 Distance optimisation: every other call (`TransPlayPosCount & 1 == 0`), if the position
 has moved less than 16 world units from `TransPlayPosLast` and HP is positive, the send
@@ -494,13 +494,13 @@ Full character info packet used when a character first becomes visible to anothe
 Sent by the **client** after connecting (includes the player's own `smCHAR_INFO`) and
 also used by the server to relay another player's info on request.
 
-### Payload — `smTRNAS_PLAYERINFO` (`src/shared/smPacket.h:1863–1875`)
+### Payload — `smTRNAS_PLAYERINFO` (`src/network/protocol/smPacket.h:1863–1875`)
 
 | Offset | Type | Field | Meaning |
 |--------|------|-------|---------|
 | 0 | `int` | `size` | Total size |
 | 4 | `int` | `code` | `smTRANSCODE_PLAYERINFO` = `0x48470020` |
-| 8 | `smCHAR_INFO` | `smCharInfo` | Full character stats/appearance struct (see `src/shared/smPacket.h:644–749`) |
+| 8 | `smCHAR_INFO` | `smCharInfo` | Full character stats/appearance struct (see `src/network/protocol/smPacket.h:644–749`) |
 | 8+sizeof(smCHAR_INFO) | `DWORD` | `dwObjectSerial` | Character's unique object serial |
 | ... | `int` | `x,y,z` | Current world position (fixed-point) |
 | ... | `int` | `ax,ay,az` | Current angles |
@@ -508,7 +508,7 @@ also used by the server to relay another player's info on request.
 
 `smCHAR_INFO` is approximately 800+ bytes (contains all stat fields, model names, clan
 info etc.).  `smCHAR_INFO_QUICK_SIZE = 192`, `smCHAR_INFO_QUICK_SIZE2 = 352` are
-abbreviated sizes used by the quick variant (`src/shared/smPacket.h:752–753`).
+abbreviated sizes used by the quick variant (`src/network/protocol/smPacket.h:752–753`).
 
 ### Client Sender
 
@@ -536,7 +536,7 @@ Key actions:
 
 ### Client Receiver
 
-`case smTRANSCODE_PLAYERINFO:` at `src/shared/netplay.cpp:1687`
+`case smTRANSCODE_PLAYERINFO:` at `src/network/dispatch/netplay.cpp:1687`
 
 Calls `lpChar->RecvPlayData( pData )` then `RequestPartyPlayers( lpChar )`.
 Caches info in `SaveCharInfoCache()` for monsters/enemies. The cache holds
@@ -551,7 +551,7 @@ see the 200 most recently cached names.
 ### Overview
 
 Quick (smaller) variant of player info, defined as `smTRNAS_PLAYERINFO_QUICK`
-(`src/shared/smPacket.h:1877–1889`).  Contains the same fields as `smTRNAS_PLAYERINFO` but
+(`src/network/protocol/smPacket.h:1877–1889`).  Contains the same fields as `smTRNAS_PLAYERINFO` but
 `smCHAR_INFO` follows the position/state fields instead of leading them.
 
 ### Sender
@@ -561,7 +561,7 @@ Quick (smaller) variant of player info, defined as `smTRNAS_PLAYERINFO_QUICK`
 
 ### Receiver
 
-`case smTRANSCODE_PLAYERINFO_Q:` at `src/shared/netplay.cpp:1705`; same dispatch as
+`case smTRANSCODE_PLAYERINFO_Q:` at `src/network/dispatch/netplay.cpp:1705`; same dispatch as
 `PLAYERINFO`.
 
 ---
@@ -573,7 +573,7 @@ Quick (smaller) variant of player info, defined as `smTRNAS_PLAYERINFO_QUICK`
 Server-authoritative teleport.  The server sends this to force the client to change map
 areas or to enforce event-zone transitions (SoD rounds, Bless Castle, PK fields).
 
-### Payload — `smTRANS_COMMAND` (`src/shared/smPacket.h:983–992`)
+### Payload — `smTRANS_COMMAND` (`src/network/protocol/smPacket.h:983–992`)
 
 | Offset | Type | Field | Meaning |
 |--------|------|-------|---------|
@@ -591,7 +591,7 @@ Multiple sites in `src/server/OnSever.cpp`:
 - SoD time-out: `src/server/OnSever.cpp:5048–5052`
 - Various event warps: `src/server/OnSever.cpp:18759`, `19870`, `19898`
 - Bless Castle end: inside `PLAYDATAGROUP` trailing command `smCOMMAND_PLAY_BELSS_CASTLE`,
-  `src/shared/netplay.cpp:1864–1868`
+  `src/network/dispatch/netplay.cpp:1864–1868`
 
 Example construction (SoD village warp):
 ```cpp
@@ -605,7 +605,7 @@ rsPlayInfo[cnt].lpsmSock->Send2( &smTransCommand, smTransCommand.size, TRUE );
 
 ### Client Receiver
 
-`case smTRANSCODE_WARPFIELD:` at `src/shared/netplay.cpp:2806`
+`case smTRANSCODE_WARPFIELD:` at `src/network/dispatch/netplay.cpp:2806`
 
 1. Close all nearby characters: `CloseEachPlayer()`.
 2. Call `WarpFieldNearPos( WParam, SParam, LParam, &x, &z )` to find the nearest valid
@@ -629,13 +629,13 @@ All nearby `smCHAR` objects closed.
 
 ### smTRANSCODE_PLAYLIST (0x48471003)
 
-`case smTRANSCODE_PLAYLIST:` at `src/shared/netplay.cpp:1642`.
+`case smTRANSCODE_PLAYLIST:` at `src/network/dispatch/netplay.cpp:1642`.
 
 The entire handler body is commented out (`/* ... */`).  This was a P2P IP-list feature
 where the server would send a list of nearby players' IPs and the client would directly
 connect to each.  The feature was abandoned; the handler is now a complete no-op (`break`
 only).  The original code is visible in the comment block at lines 1643–1684 of
-`src/shared/netplay.cpp`.
+`src/network/dispatch/netplay.cpp`.
 
 ### smTRANSCODE_CONTINUEDATA (0x48471004)
 
@@ -644,7 +644,7 @@ only).  The original code is visible in the comment block at lines 1643–1684 o
 Server handler is also a no-op (`break` with comment "request to continue area data").
 
 The client still constructs and sends this packet in the commented-out `PLAYLIST` handler
-(`src/shared/netplay.cpp:1681`):
+(`src/network/dispatch/netplay.cpp:1681`):
 ```cpp
 TempBuff[1] = smTRANSCODE_CONTINUEDATA;
 pData->smMySock->Send( TransBuff, TempBuff[0], TRUE );
@@ -679,8 +679,8 @@ Gate: `lpPlayInfo->AdminMode >= 3`.
 
 ### Client Senders
 
-- `SendAddStartPoint( int x, int z )` at `src/shared/netplay.cpp:7041` → `smTRANSCODE_ADD_STARTPOSI`
-- `SendDeleteStartPoint( int x, int z )` at `src/shared/netplay.cpp:7059` → `smTRANSCODE_DEL_STARTPOSI`
+- `SendAddStartPoint( int x, int z )` at `src/network/dispatch/netplay.cpp:7041` → `smTRANSCODE_ADD_STARTPOSI`
+- `SendDeleteStartPoint( int x, int z )` at `src/network/dispatch/netplay.cpp:7059` → `smTRANSCODE_DEL_STARTPOSI`
 
 Socket: `GetAreaServerSock()` (returns the area server socket for the player's current zone).
 
@@ -709,8 +709,8 @@ Life/Mana set to 100 each.
 
 ### Client Senders
 
-- `SendAdd_Npc( smCHAR *lpCharSample, int state )` at `src/shared/netplay.cpp:7089` → `smTRANSCODE_ADD_NPC`
-- `SendDelete_Npc( smCHAR *lpCharSample )` at `src/shared/netplay.cpp:7125` → `smTRANSCODE_DEL_NPC`
+- `SendAdd_Npc( smCHAR *lpCharSample, int state )` at `src/network/dispatch/netplay.cpp:7089` → `smTRANSCODE_ADD_NPC`
+- `SendDelete_Npc( smCHAR *lpCharSample )` at `src/network/dispatch/netplay.cpp:7125` → `smTRANSCODE_DEL_NPC`
 
 Socket: `GetAreaServerSock()` for add; `GetServerSock(lpCharSample->ServerCode)` for delete.
 
@@ -731,7 +731,7 @@ Both call `FindStageField( x, z )` then `lpStgArea->AddCharInfoFixed()` or
 Admin-triggered special-monster spawn.  Used for event boss encounters (e.g., kid-monster
 events, SoD crystal-guard monsters).
 
-### Payload — `smTRANS_CHAR_COMMAND` (`src/shared/smPacket.h:1834–1844`)
+### Payload — `smTRANS_CHAR_COMMAND` (`src/network/protocol/smPacket.h:1834–1844`)
 
 | Offset | Type | Field | Meaning |
 |--------|------|-------|---------|
@@ -748,7 +748,7 @@ struct or overlay.
 
 ### Client Sender
 
-`SendOpenMonster( int State )` at `src/shared/netplay.cpp:7188`.  Sets `WParam = State`,
+`SendOpenMonster( int State )` at `src/network/dispatch/netplay.cpp:7188`.  Sets `WParam = State`,
 `LParam = 0`, `SParam = 0`, then copies the monster name into `szName` from
 `smConfig.szCmdOpenMonster[State]` (falls back to `szCmdOpenMonster[State]` if config
 entry is empty).  Socket: `GetAreaServerSock()`.
@@ -773,8 +773,8 @@ at `src/server/OnSever.cpp:36008` and `36094`.
 
 ### Client-Side Sender
 
-All heartbeats are sent from `TransCheckNetwork()` at `src/shared/netplay.cpp:7394`.
-Triggered every 512 game frames (`PlayCounter & 0x1FF == 0`, `src/shared/netplay.cpp:6326–6329`).
+All heartbeats are sent from `TransCheckNetwork()` at `src/network/dispatch/netplay.cpp:7394`.
+Triggered every 512 game frames (`PlayCounter & 0x1FF == 0`, `src/network/dispatch/netplay.cpp:6326–6329`).
 
 ### smTRANSCODE_CHECK_NETSTATE (0x4847008B)
 
@@ -821,7 +821,7 @@ so the server can identify which area socket was probed.
 ### Client Deadlock Detection
 
 If any server socket fails to reply within `DEADLOCK_CHECK_LIMIT_TIME` ms, the client
-sets `DisconnectFlag` and reconnects.  Values are defined in `src/shared/netplay.cpp` but not
+sets `DisconnectFlag` and reconnects.  Values are defined in `src/network/dispatch/netplay.cpp` but not
 exported; they are approximately 60–90 seconds.
 
 ### Server-Side Outgoing Heartbeat
@@ -836,12 +836,12 @@ Instead, it echoes the client's heartbeat modified, as described above.
 Packet-level encryption applies only to **damage and combat packets** sent via the
 `smTRANSCODE_ENCODE_PACKET` / `smTRANSCODE_ENCODE_PACKET2` wrapper.  World-state and
 movement packets are sent in the clear (no wrapper), which is why they appear in the
-early loading-gate exclusion list (`src/shared/netplay.cpp:1540–1548`): movement packets are
+early loading-gate exclusion list (`src/network/dispatch/netplay.cpp:1540–1548`): movement packets are
 simply dropped during initial loading.
 
 ### XOR Stream Cipher (compile-time optional)
 
-Controlled by `#ifdef _PACKET_PASS_XOR` in `src/shared/smwsock.cpp`.  When enabled,
+Controlled by `#ifdef _PACKET_PASS_XOR` in `src/network/transport/smwsock.cpp`.  When enabled,
 `_PACKET_PASS_XOR = 0x33` is XOR'd into the feedback stream during encode/decode.
 `NetType.h` in this codebase does **not** define `_PACKET_PASS_XOR`, so the XOR is
 **not active** in this build.
@@ -858,7 +858,7 @@ When `dwEncPacketCode == smTRANSCODE_ENCODE_PACKET` (0x80010000) or
 | 8 | `DWORD sKey` | `(dwKey<<16) | (PacketCnt & 0xFFFF)` |
 | 12 | `BYTE[size-12]` | Encrypted payload |
 
-`src/shared/smwsock.cpp:2636–2674` (`EncodePacket`), `src/shared/smwsock.cpp:2677–2725` (`DecodePacket`).
+`src/network/transport/smwsock.cpp:2636–2674` (`EncodePacket`), `src/network/transport/smwsock.cpp:2677–2725` (`DecodePacket`).
 
 The client validates the 16-bit checksum in `key & 0xFFFF` and rejects replayed packets
 using a rolling counter (`EncPacketRecvCount`).  Duplicate counter values are rejected
@@ -873,9 +873,9 @@ via `CheckEncRecvPacket()`.
 
 | Event | Interval | Mechanism | Source |
 |-------|----------|-----------|--------|
-| Client position keepalive (`POSITION`) | ~1 Hz (every 70 frames) | `(PlayCounter - Ts_LastSendCounter) > PLAYSERVER_SENDCOUNTER (70)` | `src/shared/character.h:39`, `src/shared/netplay.cpp:6246` |
-| Client motion update (`TRANSPLAYDATA`) | ~1.1 Hz when moving; `< 400 ms` minimum gap | `(PlayBuffCnt & 0x3F) == 0` and `dwTime > 400 ms` | `src/shared/netplay.cpp:6271–6294` |
-| Heartbeat (`CHECK_NETSTATE`) | Every 512 frames | `PlayCounter & 0x1FF == 0` | `src/shared/netplay.cpp:6326–6329` |
+| Client position keepalive (`POSITION`) | ~1 Hz (every 70 frames) | `(PlayCounter - Ts_LastSendCounter) > PLAYSERVER_SENDCOUNTER (70)` | `src/game/actors/character.h:39`, `src/network/dispatch/netplay.cpp:6246` |
+| Client motion update (`TRANSPLAYDATA`) | ~1.1 Hz when moving; `< 400 ms` minimum gap | `(PlayBuffCnt & 0x3F) == 0` and `dwTime > 400 ms` | `src/network/dispatch/netplay.cpp:6271–6294` |
+| Heartbeat (`CHECK_NETSTATE`) | Every 512 frames | `PlayCounter & 0x1FF == 0` | `src/network/dispatch/netplay.cpp:6326–6329` |
 | Server monster state rebuild | Every 64 server frames | `(srAutoPlayCount & 0x3F) == 0` | `src/server/OnSever.cpp:9449` |
 | Server group broadcast (monsters) | Each active-player loop iteration | called from `srAutoTransPlay()` | `src/server/OnSever.cpp:10298+` |
 | Server group broadcast (players) | Each active-player loop iteration | called alongside monster broadcast | same |
@@ -892,7 +892,7 @@ The client uses `smConfig.NetworkQuality` (0–3) to set `NetScoopTime`:
 | 2 | 1000 ms |
 | 3 | 5000 ms (plus turbo receive mode) |
 
-`src/shared/netplay.cpp:6210–6224`.
+`src/network/dispatch/netplay.cpp:6210–6224`.
 
 ---
 
@@ -980,6 +980,6 @@ AREA SERVER transitions (when AreaServerMode):
 ---
 
 *All opcode hex values, struct field offsets and file:line citations verified against
-`src/shared/smPacket.h`, `src/shared/netplay.cpp`, `src/shared/character.cpp`, `src/shared/character.h`,
-`src/server/OnSever.cpp`, `src/shared/smwsock.cpp`, `src/shared/smwsock.h`, `src/shared/smLib3d/smType.h`,
-and `src/shared/NetType.h`.*
+`src/network/protocol/smPacket.h`, `src/network/dispatch/netplay.cpp`, `src/game/actors/character.cpp`, `src/game/actors/character.h`,
+`src/server/OnSever.cpp`, `src/network/transport/smwsock.cpp`, `src/network/transport/smwsock.h`, `src/shared/smLib3d/smType.h`,
+and `src/app/config/NetType.h`.*

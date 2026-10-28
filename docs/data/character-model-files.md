@@ -636,7 +636,7 @@ a supported ModelIndex disk size, it is ignored and the source `.ini` is re-pars
 written only by the server or a DebugMode client (see Step 3 above).
 
 For both complete INX layouts and conversion checks, see
-[INX model index](inx-and-model-index-format.md) and `src/smLib3d/ModelIndex.cpp`.
+[INX model index](inx-and-model-index-format.md) and `src/assets/models/ModelIndex.cpp`.
 Mesh/bone serialization is a separate family documented in
 [SMD/SMB](../engine/smd-smb-format.md); the former smtoase header is not present
 in this checkout.

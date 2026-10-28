@@ -33,8 +33,8 @@ glue them into the game.
 | `bin/Tools/HotukMgr.exe` | Server management / admin GUI tool. Binary only; manages server settings, connected players, etc. Named after "Hotuk" (a Korean internet café / publishing partner brand visible throughout server window titles in `src/server/OnSever.cpp:584-614`). |
 | `bin/Tools/FINDHACK.EXE` | Legacy nProtect standalone hack-scanner. Launched by `nP::NProtectRun()` via `spawnl(P_WAIT, ...)` (`nprotect/nProtect.cpp:240`). Displays the `WWW.NPROTECT.COM` window; sends `WM_NPROTECT_EXIT_TWO` on exit. |
 | `bin/Tools/NPGEClient.exe` | **NPGE Client** — a proprietary encrypted file-transfer client used during development (~2003) to push `game.exe` builds from a developer machine to a build server. The log (`bin/Tools/NPGEClient.LOG`) shows TCP login with credentials, file transfer in both directions, and an encrypt step before transfer. Protocol is opaque (binary only). |
-| `src/shared/npkcrypt.h` | Import declarations for the **nProtect KeyCrypt** keyboard-encryption driver DLL (`npkcrypt.dll`). Declares `NPKOpenDriver`, `NPKCloseDriver`, `NPKSetKbdLock`, `NPKRegCryptMsg`, `NPKSetSecOpt`, `NPKGetAppCompatFlag`, etc. |
-| `nprotect/npkcrypt.h` | Identical copy of `src/shared/npkcrypt.h`. |
+| `src/platform/security/npkcrypt.h` | Import declarations for the **nProtect KeyCrypt** keyboard-encryption driver DLL (`npkcrypt.dll`). Declares `NPKOpenDriver`, `NPKCloseDriver`, `NPKSetKbdLock`, `NPKRegCryptMsg`, `NPKSetSecOpt`, `NPKGetAppCompatFlag`, etc. |
+| `nprotect/npkcrypt.h` | Identical copy of `src/platform/security/npkcrypt.h`. |
 | `nprotect/npkcrypt.lib` | Import library for `npkcrypt.dll`. |
 | `nprotect/npkcrypt.dll` | The actual DLL (binary). Shipped to `bin/Client/npkcrypt.dll` and `bin/Server/npkcrypt.dll`. |
 | `nprotect/npkcrypt.sys` | Kernel-mode driver (Windows NT). |
@@ -51,7 +51,7 @@ glue them into the game.
 | `Xigncode/Server/zwave_sdk_linker.cpp` | Implementation stub that loads `zwave_sdk_linker.dll` dynamically. |
 | `Xigncode/*.dll` | XignCode server runtime DLLs: `zwave_sdk_linker.dll`, `zwave_sdk_server.dll`, `zwave_sdk_coredb.dll`, `zwave_sdk_helper.dll`, `ncb.dll`, `zcev.dll`, plus x64 variants. These must be deployed to `bin/Server/Xigncode/` (see §6). |
 | `Xigncode/ini/config.ini` | XignCode server configuration: `[remote] active=enable port=8080`, `[download] active=disable url=http://www.wellbia.com/zex/xigncode/`, `[filter] blackcode=enable suspicios=enable`, `[server] license=S37cccjcVi8vKR autodelete=disable`. |
-| `_Xigncode/Client/zwave_sdk_client.h` | **XignCode client SDK header** (older version 2.0). Declares `ZCWAVE_Init`, `ZCWAVE_Cleanup`, `ZCWAVE_SysEnter`, `ZCWAVE_SysExit`, `ZCWAVE_Probe`. Used in `src/shared/netplay.cpp`, `src/shared/playsub.cpp`, `src/client/Winmain.cpp` under `#ifdef _XIGNCODE_CLIENT`. **Note:** the active include path in source is `"Xigncode\Client\..."`, which would map to a `Xigncode/Client/` directory that does not exist in the tree; this is harmless because `_XIGNCODE_CLIENT` is OFF. |
+| `_Xigncode/Client/zwave_sdk_client.h` | **XignCode client SDK header** (older version 2.0). Declares `ZCWAVE_Init`, `ZCWAVE_Cleanup`, `ZCWAVE_SysEnter`, `ZCWAVE_SysExit`, `ZCWAVE_Probe`. Used in `src/network/dispatch/netplay.cpp`, `src/game/world/playsub.cpp`, `src/app/WinMain.cpp` under `#ifdef _XIGNCODE_CLIENT`. **Note:** the active include path in source is `"Xigncode\Client\..."`, which would map to a `Xigncode/Client/` directory that does not exist in the tree; this is harmless because `_XIGNCODE_CLIENT` is OFF. |
 | `_Xigncode/Server/zwave_sdk_linker.h` | Older XignCode server SDK (version 2.0). **NOT compiled** — the build uses `Xigncode/Server/zwave_sdk_linker.cpp` instead. Has different API: includes `ZSWAVE_WaitForStop`, `ZSWAVE_WaitForState`, `ZSWAVE_SetVerifyValue`. Kept for reference. |
 | `_Xigncode/` (other DLLs) | Version 2.0 DLLs: `zwave_sdk_server.dll`, `zwave_sdk_server_lib.dll`, `zcoredb.dll`. Superseded by `Xigncode/*.dll`. |
 | `_Xigncode/int.2.0.0.0.Pristontale.JP` | XignCode update index for Japanese region (version 2.0). |
@@ -59,29 +59,29 @@ glue them into the game.
 | `_Xigncode/xsg32.exe` / `_Xigncode/XSG.exe` | XignCode signature-generation tools (binary). |
 | `XTrapSrcD5/Client/XTrap4Client.h` | **XTrap D5 client** SDK. Declares `XTrap_C_Start`, `XTrap_C_KeepAlive`, `XTrap_C_SetUserInfo`, `XTrap_CS_Step2`. Buffer size constants: `XTRAP_CS4_COMSIZE_PACKDATA=128`, `XTRAP_CS4_BUFSIZE_SESSION=320`. |
 | `XTrapSrcD5/ClientExt/XTrap4ClientExt1.h` | XTrap D5 extended client API. |
-| `XTrapSrcD5/Launcher/XTrap4Launcher.h` | `XTrap_L_Patch(config_arg, NULL, timeout)` — initialises the XTrap launcher/patcher component. Called in `src/client/Winmain.cpp:369` inside `#ifdef _XTRAP_GUARD_4_CLIENT`. |
+| `XTrapSrcD5/Launcher/XTrap4Launcher.h` | `XTrap_L_Patch(config_arg, NULL, timeout)` — initialises the XTrap launcher/patcher component. Called in `src/app/WinMain.cpp:369` inside `#ifdef _XTRAP_GUARD_4_CLIENT`. |
 | `XTrapSrcD5/Server/ServerXTrap.h` / `XTrapSrcD5/Server/MessageProtocol.h` | XTrap D5 server SDK. |
 | `XTrapSrcD5/Server/XTrap4Server.dll` | XTrap D5 server runtime DLL. |
 | `Library/npkcrypt.lib` | Import library for npkcrypt (symlink/copy of `nprotect/npkcrypt.lib`). Linked in all four VS configurations (`runmap3d.vcxproj:150,198,244,297`). |
 | `Library/NPGameLib.lib` | GameGuard NPGame import library. Linked via `#pragma comment(lib,"nprotect\\NPGameLib.lib")` in `src/client/cracker.cpp:570` under `#ifdef _npGAME_GUARD`. |
 | `Library/HanDes.lib` | Korean-input (Hangul descriptor?) library. Listed as `<Library Include="HanDes.lib" />` in `runmap3d.vcxproj:774`. No explicit `#pragma comment` found in `src/`; likely an item-level link entry in the VS project. |
 | `Library/Lua.lib` / `Library/lualib.lib` | Lua 5.0.2 (used in `src/HoBaram/NewEffect/Script/`). |
-| `Library/ohZipLib.lib` | Zip compression library. **Active caller confirmed**: `src/client/WinInt/WinIntThread.h:15` has `#pragma comment(lib, "Library\\ohZipLib.lib")`. Used in `src/client/WinInt/WavIntHttp.cpp` via `ZipLib.h` to decompress downloaded voice WAV files (`UnZipDataToDirectory("SaveData\\TalkWav\\", ...)` at `src/client/WinInt/WavIntHttp.cpp:160`). |
+| `Library/ohZipLib.lib` | Zip compression library. **Active caller confirmed**: `src/WinInt/WinIntThread.h:15` has `#pragma comment(lib, "Library\\ohZipLib.lib")`. Used in `src/WinInt/WavIntHttp.cpp` via `ZipLib.h` to decompress downloaded voice WAV files (`UnZipDataToDirectory("SaveData\\TalkWav\\", ...)` at `src/WinInt/WavIntHttp.cpp:160`). |
 | `Library/XPatchIC_mt.lib` | **XTrap Patch Interface Core** (MT = multi-threaded) static library. Built from `C:\XTrapPjt\X-Trap_Vista\XPatch\XPatchIC_B5000002\` (confirmed from embedded `.obj` path strings in the archive). Exports `XPatchStart(argv1, gamePath)` / `XPatchStart(argv1, gamePath, timeoutMs)`, `LoadXPatchDll`, `PatchDllBin`, `XPatchURL_Dec`, `XPatchGetPathName`, `CXPatchCallback` (COM-style download progress callback), plus Unipher encryption helpers. Its purpose is to download and apply updated XTrap security modules (the embedded string `"The game security module update has failed [%08X:%08X]"` confirms this). Referenced in the older `XTrapSrc4/XTrap.h:57-58` as optional function signatures; **no `#pragma comment` linking it is found in `src/` or `XTrapSrcD5/`** — the current tree uses `XTrapSrcD5` exclusively and does not call `XPatchStart()`. Orphaned artifact; cannot be removed without breaking any active code. |
-| `Library/XTrap4Launcher_mt.lib` | XTrap launcher MT import lib. Linked via `#pragma comment(lib,".\\XTrapSrcD5\\Launcher\\XTrap4Launcher_mt.lib")` in `src/client/Winmain.cpp:366`. |
+| `Library/XTrap4Launcher_mt.lib` | XTrap launcher MT import lib. Linked via `#pragma comment(lib,".\\XTrapSrcD5\\Launcher\\XTrap4Launcher_mt.lib")` in `src/app/WinMain.cpp:366`. |
 | `Library/PristonSQLDll.lib` | Import lib for `bin/Server/PristonSQLDll.dll`. The DLL wraps ODBC-based SQL Server access. Linked from `src/Server/` code. |
 | `Library/Shared.lib` | Output of `Shared.vcxproj` — shared utility code compiled once and linked into both client and server. |
 | `Library/smlib3d.lib` | 3D engine static library — **confirmed inlined into the main project**. `src/smLib3d/*.cpp` files (`FilterEffect.cpp`, `smDsx.cpp`, `smgeosub.cpp`, `smJpeg.cpp`, `smMap3d.cpp`, `smmatrix.cpp`, `smObj3d.cpp`, `smRead3d.cpp`, `smRend3d.cpp`, `smSin.cpp`) are listed as `ClCompile` items directly in `runmap3d.vcxproj:485-494`. `Library/smlib3d.lib` is not listed in any `AdditionalDependencies` or `#pragma comment`; it is an artifact from an older build arrangement and is unused. |
 | `Library/nsprite.lib` / `Library/nsprtsvr.lib` | NHN nSprite client / server anti-cheat time-check library. Activated by `#define _nSPRITE` (disabled/commented out in current tree). |
-| `src/client/WinInt/WinIntThread.h` | HTTP download thread for voice WAVs. Pulls in `ohZipLib` via pragma. |
-| `src/client/WinInt/WavIntHttp.cpp` | Implements HTTP download + unzip for `SaveData\TalkWav\` files. |
-| `src/client/WinInt/ZipLib.h` | ZIP API declarations: `ZipData`, `UnZipData`, `ZipFile`, `UnZipFile`, `UnZipDataToDirectory`. Backed by `ohZipLib.lib`. |
+| `src/WinInt/WinIntThread.h` | HTTP download thread for voice WAVs. Pulls in `ohZipLib` via pragma. |
+| `src/WinInt/WavIntHttp.cpp` | Implements HTTP download + unzip for `SaveData\TalkWav\` files. |
+| `src/WinInt/ZipLib.h` | ZIP API declarations: `ZipData`, `UnZipData`, `ZipFile`, `UnZipFile`, `UnZipDataToDirectory`. Backed by `ohZipLib.lib`. |
 | `bin/copyServer.bat` | Post-deployment script. Copies `bin/Client/char/*` and `bin/Client/field/*` to `bin/Server/char/` and `bin/Server/field/`, skipping if target directories already exist. Excludes textures (`.bmp`, `.tga`, `.jpg`) via `bin/serverCopyExclude.txt`. |
 | `bin/serverCopyExclude.txt` | `xcopy /EXCLUDE:` file listing extensions to skip: `.bmp`, `.BMP`, `.tga`, `.TGA`, `.jpg`, `.JPG`. |
 | `bin/howToUseWebserver.txt` | Four-step setup note: use grepWin to replace all hardcoded absolute path `D:\MyProjects\...\bin\WebServer\` strings in PHP/Apache config files with the local installation path, then run `bin/WebServer/xampp-control.exe`. |
 | `guide.txt` | Repository setup note pointing to GitExtensions steps for cloning the repository. |
-| `bin/Server/hotuk_server.ini` | **Server runtime configuration** — parsed by `smConfigDecode("hotuk_server.ini")` (`src/client/Winmain.cpp:388`, `src/server/OnSever.cpp:1421`). See §8 for full field reference. |
-| `bin/Client/hotuk.ini` | **Client runtime configuration** — plaintext file parsed by `smConfigDecode("hotuk.ini")` (`src/client/Winmain.cpp:390`). Contains a subset of the server keywords (game-server list, version, etc.). |
+| `bin/Server/hotuk_server.ini` | **Server runtime configuration** — parsed by `smConfigDecode("hotuk_server.ini")` (`src/app/WinMain.cpp:388`, `src/server/OnSever.cpp:1421`). See §8 for full field reference. |
+| `bin/Client/hotuk.ini` | **Client runtime configuration** — plaintext file parsed by `smConfigDecode("hotuk.ini")` (`src/app/WinMain.cpp:390`). Contains a subset of the server keywords (game-server list, version, etc.). |
 | `bin/Client/PristonTale.ini` | Encrypted binary — stores client persisted settings (graphics mode, last-login, etc.). Content is binary-scrambled; not directly readable. |
 | `bin/WebServer/` | Full XAMPP 1.x stack (Apache + PHP + MySQL + Tomcat + Perl). Only the `htdocs/` and `cgi-bin/` contents are custom Priston Tale code. |
 | `bin/Server/PriTaTor.Config.txt` | Configuration for **PriTaTor** (a third-party Priston Tale admin/GM tool, version 1.8.857). Defines item selector categories, monster selector ranges, server path, and misc editor flags. |
@@ -130,17 +130,17 @@ guards (conditional on anti-cheat defines):
 |---|---|---|
 | `src/client/cracker.cpp:570` | `nprotect\NPGameLib.lib` | `#ifdef _npGAME_GUARD` |
 | `src/client/cracker.cpp:568` (Thai path) | `nprotect\OLD\NPGameLib.lib` | `#ifdef _LANGUAGE_THAI` inside `_npGAME_GUARD` |
-| `src/client/WinInt/WinIntThread.h:15` | `Library\ohZipLib.lib` | Always (included from netplay.cpp, Winmain.cpp, playsub.cpp) |
+| `src/WinInt/WinIntThread.h:15` | `Library\ohZipLib.lib` | Always (included from netplay.cpp, Winmain.cpp, playsub.cpp) |
 | `src/server/DllServer.cpp:2606` | `nSprite\nsprtsvr.lib` | `#define _nSPRITE` (disabled) |
 | `src/client/cracker.cpp:554` | `nSprite\nsprite.lib` | `#define _nSPRITE` (disabled) |
-| `src/client/Winmain.cpp:366` | `XTrapSrcD5\Launcher\XTrap4Launcher_mt.lib` | `#ifdef _XTRAP_GUARD_4_CLIENT` |
+| `src/app/WinMain.cpp:366` | `XTrapSrcD5\Launcher\XTrap4Launcher_mt.lib` | `#ifdef _XTRAP_GUARD_4_CLIENT` |
 | `src/server/OnSever.cpp:20813` | `XTrapSvrSrc/XTrapCC_mt.lib` | `#ifdef _xTrap_GUARD` + `#ifdef _W_SERVER` |
 
 ---
 
-## 2. Compile-Time Anti-Cheat Flags (`src/shared/Language/language.h`)
+## 2. Compile-Time Anti-Cheat Flags (`src/Language/language.h`)
 
-`src/shared/Language/language.h` is the single authoritative switch-board for
+`src/Language/language.h` is the single authoritative switch-board for
 all security-related compile-time features. The active state of the current
 tree (as committed) is:
 
@@ -172,7 +172,7 @@ Packet XOR byte per locale (obfuscates all packet payloads, `language.h:124-146`
 | `_LANGUAGE_JAPANESE` | **not defined** |
 
 `_LANGUAGE_KOREAN` and `_LANGUAGE_JAPANESE` have no `#ifdef` block assigning `_PACKET_PASS_XOR`
-in `language.h`. This is **intentional, not an omission**: `src/shared/smwsock.cpp:1214-1219` and
+in `language.h`. This is **intentional, not an omission**: `src/network/transport/smwsock.cpp:1214-1219` and
 `:1359-1364` fall into the `#else` branch and set `bEncXor = 0; bDecXor = 0`, completely
 disabling payload XOR for those locales. Korean and Japanese builds shipped without packet
 obfuscation.
@@ -334,13 +334,13 @@ Language code values (`src/client/cracker.cpp:885-912`): 100=KR, 101→104=CN (t
 
 ---
 
-## 5. npkcrypt Keyboard Encryption (`src/shared/npkcrypt.h`)
+## 5. npkcrypt Keyboard Encryption (`src/platform/security/npkcrypt.h`)
 
 npkcrypt is a kernel-mode keyboard-encryption driver from INCA Internet (nProtect).
 It intercepts keystrokes at the driver level and delivers encrypted scan-codes to
 the game, preventing keyloggers from reading passwords.
 
-### API (exported by `npkcrypt.dll`, declared in `src/shared/npkcrypt.h`)
+### API (exported by `npkcrypt.dll`, declared in `src/platform/security/npkcrypt.h`)
 
 | Function | Signature | Behavior |
 |---|---|---|
@@ -420,15 +420,15 @@ in the repository** and must be manually created and populated with the DLLs fro
 
 Currently **OFF** in this tree (`language.h:116`). If enabled:
 
-1. **Init** (`src/client/Winmain.cpp:604-607`):
+1. **Init** (`src/app/WinMain.cpp:604-607`):
    ```cpp
    if(!ZCWAVE_SysEnter("_97cpcxcIB3A", _T("Xigncode"), ZSOPT_USESYSGUARD))
        quit = 1;
-   ZCWAVE_Init();  // called at src/shared/netplay.cpp:6136
+   ZCWAVE_Init();  // called at src/network/dispatch/netplay.cpp:6136
    ```
 
 2. **Probe loop** — when a packet `smTRANSCODE_XIGNCODE_PACKET` arrives
-   (`src/shared/netplay.cpp:4288-4291`):
+   (`src/network/dispatch/netplay.cpp:4288-4291`):
    ```cpp
    XIGNCODE_PACKET *pack = (XIGNCODE_PACKET *)pData->Buff;
    Xigncode_Client_Recv(smWsockDataServer, pack);
@@ -436,10 +436,10 @@ Currently **OFF** in this tree (`language.h:116`). If enabled:
    // and sends reply back via smTRANSCODE_XIGNCODE_PACKET
    ```
 
-3. **Start signal** (`src/shared/netplay.cpp:12807`, inside `Xigncode_Client_Start()`):
+3. **Start signal** (`src/network/dispatch/netplay.cpp:12807`, inside `Xigncode_Client_Start()`):
    sends `smTRANSCODE_XIGNCODE_START` to server when entering game.
 
-4. **Cleanup** (`src/client/Winmain.cpp:3231`, `src/shared/playsub.cpp:4868`):
+4. **Cleanup** (`src/app/WinMain.cpp:3231`, `src/game/world/playsub.cpp:4868`):
    ```cpp
    ZCWAVE_Cleanup();
    ZCWAVE_SysExit();
@@ -523,10 +523,10 @@ The server-side SDK header is `Xigncode/Server/zwave_sdk_linker.h` (included fro
 
 XTrap D5 is by WiseLogic. The game used it for Japanese, Vietnamese, Chinese,
 Philippine, Korean, and other regions. It is entirely **disabled** in the committed
-tree (the outer `#define _XTRAP_GUARD_4_` block at `src/shared/Language/language.h:151`
+tree (the outer `#define _XTRAP_GUARD_4_` block at `src/Language/language.h:151`
 is commented out).
 
-### Server config key (`src/shared/fileread.cpp:1459`)
+### Server config key (`src/app/config/fileread.cpp:1459`)
 
 ```ini
 *XTRAP_GUARD  <timer_ms> <max_delay>
@@ -536,7 +536,7 @@ Parsed when `_XTRAP_GUARD_4_` is defined:
 - `rsServerConfig.XTRAP_Timer` = first arg (default 200)
 - `rsServerConfig.XTRAP_MaxDealy` = second arg (default 1)
 
-### Client init (`src/client/Winmain.cpp:362-372`)
+### Client init (`src/app/WinMain.cpp:362-372`)
 
 ```cpp
 #ifdef _LANGUAGE_VEITNAM
@@ -552,9 +552,9 @@ Parsed when `_XTRAP_GUARD_4_` is defined:
 ```
 
 `XTRAP_CONFIG_ARG` is a per-locale hex string literal defined in
-`src/shared/Language/language.h:162-194` (one per region: EN/PH/CN/JP/BR/AR/VN/TH).
+`src/Language/language.h:162-194` (one per region: EN/PH/CN/JP/BR/AR/VN/TH).
 
-### Main-loop keep-alive (`src/client/Winmain.cpp:610-612`)
+### Main-loop keep-alive (`src/app/WinMain.cpp:610-612`)
 
 ```cpp
 #ifdef _XTRAP_GUARD_4_CLIENT
@@ -562,7 +562,7 @@ Parsed when `_XTRAP_GUARD_4_` is defined:
 #endif
 ```
 
-### Packet handling (`src/shared/netplay.cpp:4281`)
+### Packet handling (`src/network/dispatch/netplay.cpp:4281`)
 
 ```cpp
 #ifdef _XTRAP_GUARD_4_CLIENT
@@ -572,7 +572,7 @@ Parsed when `_XTRAP_GUARD_4_` is defined:
 #endif
 ```
 
-`XTrap_Recv` (`src/shared/netplay.cpp:12514`) dispatches on `smXTRAP_COMMAND_LOGIN`,
+`XTrap_Recv` (`src/network/dispatch/netplay.cpp:12514`) dispatches on `smXTRAP_COMMAND_LOGIN`,
 `smXTRAP_COMMAND_*` sub-codes, calling `XTrap_CS_Step2` for the challenge/response.
 
 ### Server pragma (`src/server/OnSever.cpp:20810-20813`)
@@ -596,10 +596,10 @@ effect in the current tree (entire block is inside `/* ... */`).
 ## 8. Server Runtime Configuration (`hotuk_server.ini`)
 
 The server reads `hotuk_server.ini` via `smConfigDecode` at startup
-(`src/client/Winmain.cpp:388` under `#ifdef _W_SERVER`, then again at
+(`src/app/WinMain.cpp:388` under `#ifdef _W_SERVER`, then again at
 `src/server/OnSever.cpp:1421` during server init). The file uses `*KEYWORD value`
 lines; lines starting with `//` are comments. Korean keyword aliases exist
-alongside English aliases. Parsing is in `src/shared/fileread.cpp` starting at
+alongside English aliases. Parsing is in `src/app/config/fileread.cpp` starting at
 approximately line 900.
 
 The file is EUC-KR encoded (Korean text in comments).
@@ -658,9 +658,9 @@ checksum enforcement is disabled in this configuration.
 ## 9. Client Configuration (`hotuk.ini`)
 
 The file `bin/Client/hotuk.ini` is a **plaintext** file (despite what `PristonTale.ini`
-suggests about binary settings). `smConfigDecode("hotuk.ini")` (`src/client/Winmain.cpp:390`)
+suggests about binary settings). `smConfigDecode("hotuk.ini")` (`src/app/WinMain.cpp:390`)
 reads it. The same parser as the server is used; only the relevant client keywords
-are consumed. Based on the parser in `src/shared/fileread.cpp`, client-consumed keywords include:
+are consumed. Based on the parser in `src/app/config/fileread.cpp`, client-consumed keywords include:
 
 | `*Keyword` | Meaning |
 |---|---|
@@ -921,7 +921,7 @@ Player machine (first run)                                     │
 1. **`npkcrypt.lib` is always linked** regardless of whether keyboard encryption
    is actually activated in game code. Removing it from `AdditionalDependencies`
    would break the build even in the default English build where `CKeyCrypt` is
-   never constructed. This is because `src/shared/npkcrypt.h` declares functions with
+   never constructed. This is because `src/platform/security/npkcrypt.h` declares functions with
    `extern "C" __declspec(dllimport)` — the linker picks up the import records
    at link time.
 
@@ -930,7 +930,7 @@ Player machine (first run)                                     │
    keyboard encryption is only useful on the client. The server copy exists for
    completeness / historical reasons; no server code calls `NPKOpenDriver`.
 
-3. **hotuk_server.ini is read twice**: once from `src/client/Winmain.cpp:388` (early
+3. **hotuk_server.ini is read twice**: once from `src/app/WinMain.cpp:388` (early
    startup) and once from `src/server/OnSever.cpp:1421` (server init). The
    second call re-initialises `rsServerConfig` cleanly.
 
@@ -976,9 +976,9 @@ Player machine (first run)                                     │
     and `src/server/DllServer.cpp`, so it is fully disabled.
 
 11. **`ohZipLib.lib` is an always-linked library** (not conditional): `#pragma
-    comment(lib, "Library\\ohZipLib.lib")` appears in `src/client/WinInt/WinIntThread.h`
-    which is included unconditionally from `src/shared/netplay.cpp`, `src/client/Winmain.cpp`,
-    and `src/shared/playsub.cpp`. It is used to decompress voice WAV files downloaded
+    comment(lib, "Library\\ohZipLib.lib")` appears in `src/WinInt/WinIntThread.h`
+    which is included unconditionally from `src/network/dispatch/netplay.cpp`, `src/app/WinMain.cpp`,
+    and `src/game/world/playsub.cpp`. It is used to decompress voice WAV files downloaded
     over HTTP into `SaveData\TalkWav\`.
 
 12. **XTrap server guard define is `_xTrap_GUARD` (lowercase x)**, not

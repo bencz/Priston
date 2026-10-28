@@ -53,9 +53,9 @@ struct smTRANS_CHAR_COMMAND {
 ```
 
 `smTRANS_CHAR_COMMAND2` extends with a second serial field — used for CLAN_SERVICE relay
-(src/smPacket.h, general struct region).
+(src/network/protocol/smPacket.h, general struct region).
 
-All opcodes are `#define smTRANSCODE_* 0x...` constants in `src/shared/smPacket.h`.
+All opcodes are `#define smTRANSCODE_* 0x...` constants in `src/network/protocol/smPacket.h`.
 
 Packets on the main game server socket are XOR-stream-ciphered when `bPacketXor` is set.
 See `docs/networking/wire-format-and-encryption.md` for cipher details.
@@ -66,7 +66,7 @@ See `docs/networking/wire-format-and-encryption.md` for cipher details.
 
 ### 2.1 smTRANSCODE_CHATMESSAGE — 0x48471001
 
-**Definition:** `src/shared/smPacket.h` line 46  
+**Definition:** `src/network/protocol/smPacket.h` line 46  
 **Direction:** Client → Game Server, and Game Server → all nearby clients  
 **Socket:** Main game server socket (`smWsockUserServer`)
 
@@ -82,7 +82,7 @@ struct TRANS_CHATMESSAGE {
 };
 ```
 
-Source: `src/shared/smPacket.h` lines 1718–1725.
+Source: `src/network/protocol/smPacket.h` lines 1718–1725.
 
 `size` is computed as `32 + lstrlen(szMessage)` (not the full 272 bytes), so the packet is
 variable-length and only as long as the actual text plus the fixed 16-byte prefix and one NUL.
@@ -100,7 +100,7 @@ variable-length and only as long as the actual text plus the fixed 16-byte prefi
 
 Source for dwIP=4 party case: `src/server/PartySever.cpp` line 637.  
 Source for dwIP=1 whisper: `src/server/OnSever.cpp` lines 18621, 18629.  
-Source for dwIP=3 shout: `src/shared/netplay.cpp` line 2278 (plays whisper sound for both 1 and 3).
+Source for dwIP=3 shout: `src/network/dispatch/netplay.cpp` line 2278 (plays whisper sound for both 1 and 3).
 
 **Server receive handler:** `case smTRANSCODE_CHATMESSAGE` — `src/server/OnSever.cpp` line 21100.
 
@@ -110,7 +110,7 @@ Server-side logic:
 2. Otherwise, store message in `lpPlayInfo->szChatMessage`, reset anti-spam macro timer, and relay
    via the game server area broadcast mechanism.
 
-**Client receive handler:** `case smTRANSCODE_CHATMESSAGE` — `src/shared/netplay.cpp` line 1629.
+**Client receive handler:** `case smTRANSCODE_CHATMESSAGE` — `src/network/dispatch/netplay.cpp` line 1629.
 
 Client-side logic:
 - Stores the message in `ChatBuff[ChatCnt]` ring buffer using `ChatBuff[ChatCnt].dwIP = IPData[2]`
@@ -122,7 +122,7 @@ Client-side logic:
 
 ### 2.2 smTRANSCODE_WHISPERMESSAGE — 0x48471005
 
-**Definition:** `src/shared/smPacket.h` line 50  
+**Definition:** `src/network/protocol/smPacket.h` line 50  
 **Direction:** Server → Client only (the server synthesises and sends this; the client never sends it)  
 **Socket:** Main game server socket
 
@@ -135,9 +135,9 @@ DWORD dwObjectSerial; // 0 or sender's object serial
 char  szMessage[256]; // EUC-KR text
 ```
 
-Source: `src/shared/smPacket.h` lines 1705–1725; `src/server/PartySever.cpp` lines 80–103.
+Source: `src/network/protocol/smPacket.h` lines 1705–1725; `src/server/PartySever.cpp` lines 80–103.
 
-**Client receive handler:** `case smTRANSCODE_WHISPERMESSAGE` — `src/shared/netplay.cpp` line 2215.
+**Client receive handler:** `case smTRANSCODE_WHISPERMESSAGE` — `src/network/dispatch/netplay.cpp` line 2215.
 
 Client-side logic in full:
 1. Look up `lpTransChatMessage->dwObjectSerial` in the area-object table via `FindAutoPlayer()`.
@@ -151,7 +151,7 @@ Client-side logic in full:
    - If `dwIP == 1` or `dwIP == 3`, play whisper sound effect (sound slot 8, volume 360) via
      `esPlaySound(8, 360)` and set `cInterFace.ChatFlag = 1`.
 
-Source: `src/shared/netplay.cpp` lines 2215–2288.
+Source: `src/network/dispatch/netplay.cpp` lines 2215–2288.
 
 **How whisper is sent by the server:**
 
@@ -175,7 +175,7 @@ System/party notification messages:
 
 ### 2.3 smTRANSCODE_PARTY_CHATMSG — 0x48471015
 
-**Definition:** `src/shared/smPacket.h` line 60  
+**Definition:** `src/network/protocol/smPacket.h` line 60  
 **Direction:** Client → Server  
 **Socket:** Main game server socket
 
@@ -193,7 +193,7 @@ server (`lpPartyPlayers[cnt] != lpPlayInfo` condition, `src/server/PartySever.cp
 
 ### Party State Model
 
-Per-player party state is held in `rsPLAYINFO` fields (`src/shared/smPacket.h` lines 1320–1329):
+Per-player party state is held in `rsPLAYINFO` fields (`src/network/protocol/smPacket.h` lines 1320–1329):
 
 | Field | Type | Meaning |
 |-------|------|---------|
@@ -206,7 +206,7 @@ Per-player party state is held in `rsPLAYINFO` fields (`src/shared/smPacket.h` l
 | `PartyUserCount` | `int` | Current party member count |
 | `PartyUpdateFlag` | `DWORD` | Dirty flag for update broadcasts |
 
-State constants (`src/shared/smPacket.h` lines 2282–2284):
+State constants (`src/network/protocol/smPacket.h` lines 2282–2284):
 ```c
 #define PARTY_STATE_NONE    0
 #define PARTY_STATE_MASTER  1
@@ -219,7 +219,7 @@ Maximum party size: `PARTY_PLAYER_MAX = 6` (all arrays above are sized 6).
 
 ### 3.1 smTRANSCODE_PARTY_REQUEST — 0x484700A1
 
-**Definition:** `src/shared/smPacket.h` line 122  
+**Definition:** `src/network/protocol/smPacket.h` line 122  
 **Direction:** Server → Client (invitation target)  
 **Socket:** Main game server socket
 
@@ -249,7 +249,7 @@ Invitation logic:
 4. Otherwise send PARTY_REQUEST to the target player's socket.
 5. A feedback WHISPERMESSAGE (dwIP=0) is sent to the inviting player with a status string.
 
-**Client receive handler:** `case smTRANSCODE_PARTY_REQUEST` — `src/shared/netplay.cpp` line 3024.
+**Client receive handler:** `case smTRANSCODE_PARTY_REQUEST` — `src/network/dispatch/netplay.cpp` line 3024.
 
 ```
 if (!cWareHouse.OpenFlag)
@@ -262,7 +262,7 @@ Shows the party-invitation UI dialog. Invitation is suppressed if the warehouse 
 
 ### 3.2 smTRANSCODE_PARTY_JOIN — 0x484700A2
 
-**Definition:** `src/shared/smPacket.h` line 123  
+**Definition:** `src/network/protocol/smPacket.h` line 123  
 **Direction:** Client → Server  
 **Socket:** Main game server socket
 
@@ -300,7 +300,7 @@ Server logic:
 
 ### 3.3 smTRANSCODE_PARTY_UPDATE — 0x484700A0
 
-**Definition:** `src/shared/smPacket.h` line 121  
+**Definition:** `src/network/protocol/smPacket.h` line 121  
 **Direction:** Server → All party members  
 **Socket:** Main game server socket
 
@@ -315,7 +315,7 @@ struct _PARTY_USER {
     DWORD Level;             // character level
     short Life[2];           // [0]=current HP, [1]=max HP
     int   x, z;              // world position (fixed-point, shift right by FLOATNS to get game units)
-};  // src/shared/smPacket.h lines 2287-2296
+};  // src/network/protocol/smPacket.h lines 2287-2296
 
 struct TRANS_PARTY_USERS {
     int   size, code;        // code = 0x484700A0
@@ -323,7 +323,7 @@ struct TRANS_PARTY_USERS {
     DWORD dwTemp[8];         // zeroed (reserved)
     int   PartyUserCount;    // number of valid PartyUser entries
     _PARTY_USER PartyUser[PARTY_PLAYER_MAX];  // 6 entries max
-};  // src/shared/smPacket.h lines 2298-2307
+};  // src/network/protocol/smPacket.h lines 2298-2307
 ```
 
 **Important:** The packet is size-trimmed. Unused `_PARTY_USER` entries at the end are not sent:
@@ -340,7 +340,7 @@ Source: `src/server/PartySever.cpp` line 285.
 `PartyLevelAverage = LevelAvg / cnt2`, sets `PartyUserCount = cnt2`, and sends to all members
 whose `lpsmSock` is non-NULL.
 
-**Client receive handler:** `case smTRANSCODE_PARTY_UPDATE` — `src/shared/netplay.cpp` line 3032.
+**Client receive handler:** `case smTRANSCODE_PARTY_UPDATE` — `src/network/dispatch/netplay.cpp` line 3032.
 
 Client logic:
 - If `InterfaceParty.PartyMemberCount == 0`, calls `InterfaceParty.Main_menuSet(1)` and
@@ -355,7 +355,7 @@ State mutation: `InterfaceParty.PartyMemberCount` is updated to `PartyUserCount`
 
 ### 3.4 smTRANSCODE_PARTY_PLAYUPDATE — 0x484700A3
 
-**Definition:** `src/shared/smPacket.h` line 124  
+**Definition:** `src/network/protocol/smPacket.h` line 124  
 **Direction:** Bidirectional — Area server → Game server; Game server → all party members; also
   Client → Game server (for cross-server relay)  
 **Socket:** Main game server socket and area server socket
@@ -368,7 +368,7 @@ struct _PARTY_PLAYINFO {
     DWORD Level;          // current level
     short Life[2];        // [0]=current HP, [1]=max HP
     int   x, z;           // position (fixed-point)
-};  // src/shared/smPacket.h lines 2309-2314
+};  // src/network/protocol/smPacket.h lines 2309-2314
 
 struct TRANS_PARTY_PLAYINFO {
     int   size, code;      // code = 0x484700A3
@@ -376,7 +376,7 @@ struct TRANS_PARTY_PLAYINFO {
     DWORD dwTemp;          // zeroed
     int   PartyUserCount;  // number of valid entries
     _PARTY_PLAYINFO PlayInfo[PARTY_PLAYER_MAX];
-};  // src/shared/smPacket.h lines 2316-2325
+};  // src/network/protocol/smPacket.h lines 2316-2325
 ```
 
 Note: Unlike PARTY_UPDATE, this struct is sent at full `sizeof(TRANS_PARTY_PLAYINFO)` every time
@@ -396,20 +396,20 @@ Calls `UpdateServerPartyPlayer(lpTransPartyPlayInfo)` (`src/server/PartySever.cp
 **Server send:** `UpdatePartyPlayInfo()` (`src/server/PartySever.cpp` line 316) fills and sends the
 struct to all party members periodically when `PartyUpdateFlag` is set.
 
-**Client receive handler:** `case smTRANSCODE_PARTY_PLAYUPDATE` — `src/shared/netplay.cpp` line 3090.
+**Client receive handler:** `case smTRANSCODE_PARTY_PLAYUPDATE` — `src/network/dispatch/netplay.cpp` line 3090.
 
 Client logic:
 - Calls `InterfaceParty.PARTY_PLAYUPDATE(&save_PM, cnt)` for each entry.
 - **Cross-server relay:** If `PlayInfo[0].dwObjectSerial == lpCurPlayer->dwObjectSerial` (the local
   player is the party master in this packet), the client re-sends the packet to `smWsockServer`
   (game server) and to `smWsockExtendServer` (extend server) so those servers have up-to-date
-  party state. Source: `src/shared/netplay.cpp` lines 3118–3126.
+  party state. Source: `src/network/dispatch/netplay.cpp` lines 3118–3126.
 
 ---
 
 ### 3.5 smTRANSCODE_PARTY_RELEASE — 0x484700A4
 
-**Definition:** `src/shared/smPacket.h` line 125  
+**Definition:** `src/network/protocol/smPacket.h` line 125  
 **Direction:** Server → Client (on disband or kick); also relayed Client → Server → other servers  
 **Socket:** Main game server socket
 
@@ -438,7 +438,7 @@ new roster.
 **Server receive handler:** `case smTRANSCODE_PARTY_RELEASE` — `src/server/OnSever.cpp` line 24694.
 Resets `lpPlayInfo->dwPartyInfo = 0` and `lpPlayInfo->lpPartyMaster = NULL` for the receiving player.
 
-**Client receive handler:** `case smTRANSCODE_PARTY_RELEASE` — `src/shared/netplay.cpp` line 3129.
+**Client receive handler:** `case smTRANSCODE_PARTY_RELEASE` — `src/network/dispatch/netplay.cpp` line 3129.
 - Calls `InterfaceParty.PARTY_RELEASE()` (clears party UI).
 - Calls `RequestPartyPlayers(0)`.
 - Relays the packet to `smWsockServer` and `smWsockExtendServer` so area servers also clear party state.
@@ -447,7 +447,7 @@ Resets `lpPlayInfo->dwPartyInfo = 0` and `lpPlayInfo->lpPartyMaster = NULL` for 
 
 ### 3.6 smTRANSCODE_PARTY_COMMAND — 0x484700A5
 
-**Definition:** `src/shared/smPacket.h` line 126  
+**Definition:** `src/network/protocol/smPacket.h` line 126  
 **Direction:** Client → Server  
 **Socket:** Main game server socket
 
@@ -485,7 +485,7 @@ LParam == 3  →  lpPlayInfo->SecedeParty() called on self
 
 ### 3.7 smTRANSCODE_PARTY_POTION — 0x484700D0
 
-**Definition:** `src/shared/smPacket.h` line 135  
+**Definition:** `src/network/protocol/smPacket.h` line 135  
 **Direction:** Client → Server → all party members (relay)  
 **Socket:** Main game server socket
 
@@ -500,7 +500,7 @@ lpPartyMaster->SendPartyData(lpPlayInfo, SockInfo->Buff);
 The master's `SendPartyData()` retransmits the raw buffer to every party member. This is used to
 broadcast shared-potion or party-HP-pack effects.
 
-**Client receive handler:** `case smTRANSCODE_PARTY_POTION` — `src/shared/netplay.cpp` line 3568.
+**Client receive handler:** `case smTRANSCODE_PARTY_POTION` — `src/network/dispatch/netplay.cpp` line 3568.
 
 Calls `SetPartyPosion(...)` which applies the potion/buff effect on the local client.
 
@@ -508,7 +508,7 @@ Calls `SetPartyPosion(...)` which applies the potion/buff effect on the local cl
 
 ### 3.8 smTRANSCODE_PARTY_SKILL — 0x50320A00
 
-**Definition:** `src/shared/smPacket.h` line 369  
+**Definition:** `src/network/protocol/smPacket.h` line 369  
 **Direction:** Server → multiple clients (multi-cast skill hit)  
 **Socket:** Main game server socket
 
@@ -528,14 +528,14 @@ struct TRANS_PARTY_SKILL {
 };
 ```
 
-Source: `src/shared/smPacket.h` lines 2327–2337.
+Source: `src/network/protocol/smPacket.h` lines 2327–2337.
 
 **Server receive handler:** `case smTRANSCODE_PARTY_SKILL` — `src/server/OnSever.cpp` line 25252.
 
 Calls `rsRecvSkillPartyUser(lpPlayInfo, (TRANS_PARTY_SKILL *)SockInfo->Buff)` which applies the
 AOE skill damage/buff to the listed target serials.
 
-**Client receive handler:** `case smTRANSCODE_PARTY_SKILL` — `src/shared/netplay.cpp` line 3700.
+**Client receive handler:** `case smTRANSCODE_PARTY_SKILL` — `src/network/dispatch/netplay.cpp` line 3700.
 
 Calls `RecvPartySkillFromServer(...)` which renders the skill effect on each player listed in
 `dwPartyUser[]`.
@@ -624,7 +624,7 @@ for the post-dispatch EXP trap that disconnects the client when the observed EXP
 
 ### 4.1 smTRANSCODE_CLAN_SERVICE — 0x50320C00
 
-**Definition:** `src/shared/smPacket.h` line 397  
+**Definition:** `src/network/protocol/smPacket.h` line 397  
 **Direction:** Client → Server → target client (relay)  
 **Socket:** Main game server socket
 
@@ -649,7 +649,7 @@ if (lpPlayInfo2 && lpPlayInfo2->lpsmSock)
 The server performs a pure relay: it looks up the target by `LParam` serial and forwards the
 unmodified packet. No server-side clan state is mutated by this opcode.
 
-**Client receive handler:** `case smTRANSCODE_CLAN_SERVICE` — `src/shared/netplay.cpp` line 3648.
+**Client receive handler:** `case smTRANSCODE_CLAN_SERVICE` — `src/network/dispatch/netplay.cpp` line 3648.
 
 Calls `RecvClanJoinService(smTRANS_CHAR_COMMAND2 *)` which displays the clan invitation or
 join-acceptance dialog.
@@ -658,7 +658,7 @@ join-acceptance dialog.
 
 ### 4.2 smTRANSCODE_CLAN_UPDATE — 0x50320C10
 
-**Definition:** `src/shared/smPacket.h` line 399  
+**Definition:** `src/network/protocol/smPacket.h` line 399  
 **Direction:** Client → Server (request broadcast); Server → clan members (notification)  
 **Socket:** Main game server socket
 
@@ -673,7 +673,7 @@ struct TRANS_CLAN_COMMAND_USER {
 };
 ```
 
-Source: `src/shared/smPacket.h` lines 2339–2345.
+Source: `src/network/protocol/smPacket.h` lines 2339–2345.
 
 **Server receive handler:** `case smTRANSCODE_CLAN_UPDATE` — `src/server/OnSever.cpp` line 25310.
 
@@ -695,7 +695,7 @@ Calls `rsClanUpdate(lpPlayInfo, (TRANS_CLAN_COMMAND_USER *)SockInfo->Buff)`.
 
 Source: `src/server/OnSever.cpp` lines 31838–31848.
 
-**Client receive handler:** `case smTRANSCODE_CLAN_UPDATE` — `src/shared/netplay.cpp` line 3705.
+**Client receive handler:** `case smTRANSCODE_CLAN_UPDATE` — `src/network/dispatch/netplay.cpp` line 3705.
 
 Calls `Updatecldata()` which refreshes the local clan member list and clan UI.
 
@@ -703,14 +703,14 @@ Calls `Updatecldata()` which refreshes the local clan member list and clan UI.
 
 ### 4.3 smTRANSCODE_OPEN_CLANMENU — 0x48478A00
 
-**Definition:** `src/shared/smPacket.h` line 218  
+**Definition:** `src/network/protocol/smPacket.h` line 218  
 **Direction:** Server → Client (NPC triggers clan menu)  
 **Socket:** Main game server socket
 
 **Payload struct:** `smTRANS_COMMAND` (or minimal header — UNVERIFIED exact body fields used by
 the clan menu NPC flow).
 
-**Client receive handler:** `case smTRANSCODE_OPEN_CLANMENU` — `src/shared/netplay.cpp` line 3621.
+**Client receive handler:** `case smTRANSCODE_OPEN_CLANMENU` — `src/network/dispatch/netplay.cpp` line 3621.
 
 Calls `CLANmenu_meetNPC()` which opens the clan-management NPC dialog window.
 
@@ -721,7 +721,7 @@ packet exists — the client sends a generic NPC interaction and the server resp
 
 ### 4.4 smTRANSCODE_CLANMONEY — 0x48478A18
 
-**Definition:** `src/shared/smPacket.h` line 226  
+**Definition:** `src/network/protocol/smPacket.h` line 226  
 **Direction:** Bidirectional  
 **Socket:** Main game server socket
 
@@ -737,7 +737,7 @@ packet exists — the client sends a generic NPC interaction and the server resp
 Calls `rsRecvSodClanCash(lpPlayInfo, (smTRANS_COMMAND *)SockInfo->Buff)`. This handles Clan Cash
 (SoD clan currency) operations.
 
-**Client receive handler:** `case smTRANSCODE_CLANMONEY` — `src/shared/netplay.cpp` line 3945.
+**Client receive handler:** `case smTRANSCODE_CLANMONEY` — `src/network/dispatch/netplay.cpp` line 3945.
 
 Calls `sinRecvClanMoney(WParam, LParam)` which updates the clan money display.
 
@@ -745,28 +745,28 @@ Calls `sinRecvClanMoney(WParam, LParam)` which updates the clan money display.
 
 ### 4.5 smTRANSCODE_OPEN_STARPOINT — 0x48478A10 and smTRANSCODE_STARPOINT — 0x48478A12
 
-**Definitions:** `src/shared/smPacket.h` lines 220–221.  
+**Definitions:** `src/network/protocol/smPacket.h` lines 220–221.  
 **Direction:** Server → Client (OPEN_STARPOINT); Client → Server (STARPOINT request); Server → Client (STARPOINT result)  
 **Socket:** Main game server socket
 
 **OPEN_STARPOINT (0x48478A10):** Sent by server to open the Star Point NPC shop window.  
-**Client receive handler:** `case smTRANSCODE_OPEN_STARPOINT` — `src/shared/netplay.cpp` line 3934.  
+**Client receive handler:** `case smTRANSCODE_OPEN_STARPOINT` — `src/network/dispatch/netplay.cpp` line 3934.  
 Calls `StarShopNPC()` to display the star-point shop.
 
 **STARPOINT (0x48478A12):** Sent by client to request a star-point action; sent by server as result.  
 **Server receive handler:** `case smTRANSCODE_STARPOINT` — `src/server/OnSever.cpp` line 25512.  
 Calls `rsRecvStarPoint(lpPlayInfo, (smTRANS_COMMAND *)SockInfo->Buff)`.  
-**Client receive handler:** `case smTRANSCODE_STARPOINT` — `src/shared/netplay.cpp` line 3939.  
+**Client receive handler:** `case smTRANSCODE_STARPOINT` — `src/network/dispatch/netplay.cpp` line 3939.  
 Calls `sinStarPoint(WParam)`.
 
 ---
 
 ### 4.6 smTRANSCODE_OPEN_GIVEMONEY — 0x48478A14 and smTRANSCODE_GIVEMONEY — 0x48478A16
 
-**Definitions:** `src/shared/smPacket.h` lines 223–224.
+**Definitions:** `src/network/protocol/smPacket.h` lines 223–224.
 
 **OPEN_GIVEMONEY (0x48478A14):** Server → Client.  
-**Client receive handler:** `case smTRANSCODE_OPEN_GIVEMONEY` — `src/shared/netplay.cpp` line 3950.  
+**Client receive handler:** `case smTRANSCODE_OPEN_GIVEMONEY` — `src/network/dispatch/netplay.cpp` line 3950.  
 Shows `MESSAGE_GIVE_MONEY` dialog for player-to-player money transfer input.
 
 **GIVEMONEY (0x48478A16):** Client → Server (transfer request).  
@@ -786,13 +786,13 @@ Payload of GIVEMONEY (UNVERIFIED field mapping):
 
 ### 5.1 smTRANSCODE_WING_NPC — 0x4847005D
 
-**Definition:** `src/shared/smPacket.h` line 111  
+**Definition:** `src/network/protocol/smPacket.h` line 111  
 **Direction:** Server → Client  
 **Socket:** Main game server socket
 
 **Payload struct:** `smTRANS_COMMAND`
 
-**Client receive handler:** `case smTRANSCODE_WING_NPC` — `src/shared/netplay.cpp` line 3864.
+**Client receive handler:** `case smTRANSCODE_WING_NPC` — `src/network/dispatch/netplay.cpp` line 3864.
 
 The handler dispatches on both `WParam` and `LParam`:
 
@@ -823,13 +823,13 @@ The handler dispatches on both `WParam` and `LParam`:
 | 2 | Castle teleport |
 | 3 | Dungeon teleport |
 
-Source: `src/shared/netplay.cpp` lines 3864–3934 (UNVERIFIED exact sub-case line numbers within this range).
+Source: `src/network/dispatch/netplay.cpp` lines 3864–3934 (UNVERIFIED exact sub-case line numbers within this range).
 
 ---
 
 ### 5.2 smTRANSCODE_MEDIA_NPC — 0x4847005F
 
-**Definition:** `src/shared/smPacket.h` line 113  
+**Definition:** `src/network/protocol/smPacket.h` line 113  
 **Direction:** Server → Client  
 **Socket:** Main game server socket
 
@@ -838,7 +838,7 @@ Source: `src/shared/netplay.cpp` lines 3864–3934 (UNVERIFIED exact sub-case li
 The `szMessage` field contains a title string and a file path string separated by a NUL byte:
 `title\x00path\x00`.
 
-**Client receive handler:** `case smTRANSCODE_MEDIA_NPC` — `src/shared/netplay.cpp` line 4019.
+**Client receive handler:** `case smTRANSCODE_MEDIA_NPC` — `src/network/dispatch/netplay.cpp` line 4019.
 
 Calls `chaSiege.ShowCastlePlayMovie(title, path, 0)` to display an in-game cutscene or
 movie clip. Used for siege-related cinematic events.
@@ -849,7 +849,7 @@ movie clip. Used for siege-related cinematic events.
 
 ### 6.1 smTRANSCODE_QUEST_COMMAND — 0x50320220
 
-**Definition:** `src/shared/smPacket.h` line 324  
+**Definition:** `src/network/protocol/smPacket.h` line 324  
 **Direction:** Client → Server  
 **Socket:** Main game server socket
 
@@ -892,7 +892,7 @@ line 13093.
 
 ### 6.2 smTRANSCODE_QUEST_MESSAGE — 0x50320D00
 
-**Definition:** `src/shared/smPacket.h` line 402  
+**Definition:** `src/network/protocol/smPacket.h` line 402  
 **Direction:** Server → Client  
 **Socket:** Main game server socket
 
@@ -923,7 +923,7 @@ Special cases:
 
 Source: `src/server/OnSever.cpp` lines 13029–13053.
 
-**Client receive handler:** `case smTRANSCODE_QUEST_MESSAGE` — `src/shared/netplay.cpp` line 3710.
+**Client receive handler:** `case smTRANSCODE_QUEST_MESSAGE` — `src/network/dispatch/netplay.cpp` line 3710.
 
 ```
 if (WParam == SIN_QUEST_CODE_CHANGEJOB4):
@@ -942,7 +942,7 @@ else:
 
 ### 7.1 smTRANSCODE_BLESSCASTLE_INFO — 0x503220C0
 
-**Definition:** `src/shared/smPacket.h` line 442  
+**Definition:** `src/network/protocol/smPacket.h` line 442  
 **Direction:** Bidirectional  
 **Socket:** Main game server socket
 
@@ -961,7 +961,7 @@ struct smTRANS_BLESSCASTLE {
 };
 ```
 
-Source: `src/shared/smPacket.h` lines 1948–1957.
+Source: `src/network/protocol/smPacket.h` lines 1948–1957.
 
 **WParam semantics in server receive (`rsRecvBlessCastInfo()` — `src/server/OnSever.cpp` line 34411):**
 
@@ -975,19 +975,19 @@ Source: `src/shared/smPacket.h` lines 1948–1957.
 Sends the full `smTRANS_BLESSCASTLE` struct with current castle state. Mode 1 restricts sending
 to the requesting player only if they are the master clan.
 
-**Client receive handler:** `case smTRANSCODE_BLESSCASTLE_INFO` — `src/shared/netplay.cpp` line 4014.
+**Client receive handler:** `case smTRANSCODE_BLESSCASTLE_INFO` — `src/network/dispatch/netplay.cpp` line 4014.
 
 Calls `RecvBlessCastInfo(pData->Buff)` which parses the full struct and updates local castle state,
 UI elements (tower indicators, tax display), and siege mode flags.
 
-A related `smCOMMAND_PLAY_BELSS_CASTLE` sub-case (around line 1833 in `src/shared/netplay.cpp`) handles
+A related `smCOMMAND_PLAY_BELSS_CASTLE` sub-case (around line 1833 in `src/network/dispatch/netplay.cpp`) handles
 castle siege mode state transitions (`smTRANS_COMMAND_EX` payload).
 
 ---
 
 ### 7.2 smTRANSCODE_BLESSCASTLE_TAX — 0x503220D0
 
-**Definition:** `src/shared/smPacket.h` line 443  
+**Definition:** `src/network/protocol/smPacket.h` line 443  
 **Direction:** Data server → Game server (via `rsSendBlessCastleInfoToDataServer()`);
   also Game server → Client  
 **Socket:** Data server socket / main game server socket
@@ -1036,13 +1036,13 @@ if (rsCheck_BlessCastleTax(lpPlayInfo, lpTransCommand) == lpTransCommand->ExPara
 
 Calls `rsRecvBlessCastleInfoFromGameServer(lpPlayInfo, (smTRANS_COMMAND_EX *)SockInfo->Buff)`.
 
-**Client receive handler:** `case smTRANSCODE_BLESSCASTLE_TAX` — `src/shared/netplay.cpp` line 2568.
+**Client receive handler:** `case smTRANSCODE_BLESSCASTLE_TAX` — `src/network/dispatch/netplay.cpp` line 2568.
 
 When sent from server to client (simpler form without full XOR chain):
 ```c
 cSinSiege.SetTaxRate(SParam);
 ```
-Updates the local siege tax rate display. Source: `src/shared/netplay.cpp` line 2568.
+Updates the local siege tax rate display. Source: `src/network/dispatch/netplay.cpp` line 2568.
 
 ---
 

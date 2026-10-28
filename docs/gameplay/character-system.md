@@ -5,8 +5,8 @@
 `smCHAR` is the central in-world entity in Priston Tale Classic. **One single class
 represents every animated actor in the game**: the local player ("me"), other
 remote players, server-spawned monsters, NPCs, summoned pets, and event objects
-(castle doors, Babel, etc.). The same `src/shared/character.cpp` (~15,894 lines) and
-`src/shared/character.h` are compiled into **both** the client (`game.exe`) and the
+(castle doors, Babel, etc.). The same `src/game/actors/character.cpp` (~15,894 lines) and
+`src/game/actors/character.h` are compiled into **both** the client (`game.exe`) and the
 dedicated server (`ServerRelease.exe`/`DebugServer.exe`), with the server build
 selected by the preprocessor macro `_W_SERVER`, defined in the MSVC project file
 `runmap3d.vcxproj` as a `PreprocessorDefinitions` entry (confirmed at lines
@@ -34,21 +34,21 @@ replication (`PlayBuff`), buff/debuff timers, and the attack-data packet
 
 | Path | Role |
 |------|------|
-| `src/shared/character.h` | Declaration of `smCHAR`, `scITEM` (dropped item), `smCHARTOOL` (equipped weapon/shield), `smDPAT`/`smPATTERN` (model-pattern cache), motion-state constants (`CHRMOTION_STATE_*`), skill-play codes (`SKILL_PLAY_*`), `SIceFootInfo`, distance constants. |
-| `src/shared/character.cpp` | All `smCHAR::` and `scITEM::` method bodies (15,894 lines). Contains `Init`, `Main` (the think loop, line 4040–~6918), `Draw`, the network (de)serialization (`MakeTransPlayData`/`RecvPlayData2`), and combat/skill entry points. |
-| `src/shared/playmodel.h` | **Not** a class header — a set of large `char*` tables mapping job + face/hair index to model file names: `szModel_<Job>FaceName[FACE_MODEL_MAX][HEAREPOTION_MAX]` (one table per class), plus body-armor tables `szArmorNumFile[MAX_JOBNUM][ARMOR_FILE_MAX]` and `szArmorNumFile_Comic[...]`. `FACE_MODEL_MAX = 7` and **the face-index semantics are documented in the comment at `playmodel.h:1`**: `[0]` = default/base face, `[1]/[2]/[3]` = first/second/third extra faces, `[4]/[5]` = the two "token" (cash-shop) versions, `[6]` = the 2010 World-Cup soccer-ball event face. Second dimension is the hair/"hair-potion" index (`HEAREPOTION_MAX = 13`). |
-| `src/shared/smPacket.h` | Defines the embedded data blocks: `smCHAR_INFO` (stat block, line 644), `smCHAR_MONSTER_INFO` (monster/NPC block, line 547), `smPLAYBUFF` (motion snapshot, line 1741), the server-side player session `rsPLAYINFO` (line 1094), `smCHAR_STATE_*` / `smCHAR_MONSTER_*` constants (lines 500–514), attack packet structs `TRANS_ATTACKDATA` (line 790) and `TRANS_ATTACKDATA2` (line 806), skill-attack variants `TRANS_SKIL_ATTACKDATA` (line 833) and `TRANS_SKIL_ATTACKDATA2` (line 849), and the play-data packet structs `smPLAYDATA`/`2`/`3` (lines 1753–1788) and `smTRANS_PLAYDATA` (line 1803). |
-| `src/shared/playmain.cpp` | Client-side owner of the global character tables: `chrOtherPlayer[OTHER_PLAYER_MAX]` (`playmain.cpp:183`; `OTHER_PLAYER_MAX = 1024`, `playmain.h:1`), `lpCurPlayer` (the local player pointer, declared `playmain.cpp:164`, actually assigned from `InitRotPlayer()` in `Winmain.cpp:3037`; `InitRotPlayer()` is defined in `playsub.cpp:5528`). Calls `lpCurPlayer->Main()` (`playmain.cpp:2200`) and `chrOtherPlayer[cnt].Main()` (`playmain.cpp:2710`). |
+| `src/game/actors/character.h` | Declaration of `smCHAR`, `scITEM` (dropped item), `smCHARTOOL` (equipped weapon/shield), `smDPAT`/`smPATTERN` (model-pattern cache), motion-state constants (`CHRMOTION_STATE_*`), skill-play codes (`SKILL_PLAY_*`), `SIceFootInfo`, distance constants. |
+| `src/game/actors/character.cpp` | All `smCHAR::` and `scITEM::` method bodies (15,894 lines). Contains `Init`, `Main` (the think loop, line 4040–~6918), `Draw`, the network (de)serialization (`MakeTransPlayData`/`RecvPlayData2`), and combat/skill entry points. |
+| `src/game/actors/playmodel.h` | **Not** a class header — a set of large `char*` tables mapping job + face/hair index to model file names: `szModel_<Job>FaceName[FACE_MODEL_MAX][HEAREPOTION_MAX]` (one table per class), plus body-armor tables `szArmorNumFile[MAX_JOBNUM][ARMOR_FILE_MAX]` and `szArmorNumFile_Comic[...]`. `FACE_MODEL_MAX = 7` and **the face-index semantics are documented in the comment at `playmodel.h:1`**: `[0]` = default/base face, `[1]/[2]/[3]` = first/second/third extra faces, `[4]/[5]` = the two "token" (cash-shop) versions, `[6]` = the 2010 World-Cup soccer-ball event face. Second dimension is the hair/"hair-potion" index (`HEAREPOTION_MAX = 13`). |
+| `src/network/protocol/smPacket.h` | Defines the embedded data blocks: `smCHAR_INFO` (stat block, line 644), `smCHAR_MONSTER_INFO` (monster/NPC block, line 547), `smPLAYBUFF` (motion snapshot, line 1741), the server-side player session `rsPLAYINFO` (line 1094), `smCHAR_STATE_*` / `smCHAR_MONSTER_*` constants (lines 500–514), attack packet structs `TRANS_ATTACKDATA` (line 790) and `TRANS_ATTACKDATA2` (line 806), skill-attack variants `TRANS_SKIL_ATTACKDATA` (line 833) and `TRANS_SKIL_ATTACKDATA2` (line 849), and the play-data packet structs `smPLAYDATA`/`2`/`3` (lines 1753–1788) and `smTRANS_PLAYDATA` (line 1803). |
+| `src/app/playmain.cpp` | Client-side owner of the global character tables: `chrOtherPlayer[OTHER_PLAYER_MAX]` (`playmain.cpp:183`; `OTHER_PLAYER_MAX = 1024`, `playmain.h:1`), `lpCurPlayer` (the local player pointer, declared `playmain.cpp:164`, actually assigned from `InitRotPlayer()` in `Winmain.cpp:3037`; `InitRotPlayer()` is defined in `playsub.cpp:5528`). Calls `lpCurPlayer->Main()` (`playmain.cpp:2200`) and `chrOtherPlayer[cnt].Main()` (`playmain.cpp:2710`). |
 | `src/server/OnSever.cpp` | Server-side owner: spawns monsters with `ActionPattern=5` (`OnSever.cpp:3960,7161,7291,8536`), NPCs with `ActionPattern=12` (`OnSever.cpp:6516`), auto/summoned chars with `ActionPattern=5` (`OnSever.cpp:7669`). Owns the `chrAutoPlayer` heap array — declared `smCHAR *chrAutoPlayer;` (`OnSever.cpp:808`), allocated `new smCHAR[AUTOPLAYER_MAX]` (`OnSever.cpp:1374`) and zeroed (`OnSever.cpp:1385`). `AUTOPLAYER_MAX = 2048` (defined at `onserver.h:4`, re-defined at `OnSever.cpp:685`). |
 | `src/server/onserver.h` | Server constants including `AUTOPLAYER_MAX = 2048` (line 4), extern declaration for `chrAutoPlayer` (line 236). |
-| `src/shared/fileread.cpp` | Parses `.inf` monster files and other game-data into `smCHAR_MONSTER_INFO` (ground truth for monster fields — see [monsters-ai.md](monsters-ai.md)). |
-| `src/client/effectsnd.h` | Defines `snCHAR_SOUND_*` monster species codes (e.g. `snCHAR_SOUND_ARMA = 0x10C0`) used in `BeginAttack_Monster`/`BeginSkill_Monster` to switch monster-specific behaviour. ~100+ codes defined ranging from `0x0001` (player classes) to `0x5120` (castle soldiers). |
+| `src/app/config/fileread.cpp` | Parses `.inf` monster files and other game-data into `smCHAR_MONSTER_INFO` (ground truth for monster fields — see [monsters-ai.md](monsters-ai.md)). |
+| `src/presentation/audio/effectsnd.h` | Defines `snCHAR_SOUND_*` monster species codes (e.g. `snCHAR_SOUND_ARMA = 0x10C0`) used in `BeginAttack_Monster`/`BeginSkill_Monster` to switch monster-specific behaviour. ~100+ codes defined ranging from `0x0001` (player classes) to `0x5120` (castle soldiers). |
 | `src/shared/smLib3d/smType.h` | Defines fixed-point constants: `fONE = 256`, `FLOATNS = 8`, `ANGCLIP = ANGLE_MASK`, `SizeMAPCELL = 64` (one map cell/tile = 64 world units). |
-| `src/shared/field.h` | Defines `FIELD_STATE_*` constants used in `OnStageFieldState` (see table below). |
-| `src/shared/NetType.h` | Build-mode flags (e.g. `_WINMODE_DEBUG`, `_NEW_ITEM_FORMCODE_`). **`_W_SERVER` is NOT defined here** — it is injected as a compiler-level preprocessor definition in the `.vcxproj` project file. |
-| `src/shared/netplay.cpp` | Assigns `ActionPattern = 99` to newly-received remote player chars (`netplay.cpp:1771,1960,5745`). |
-| `src/shared/playsub.cpp` | Contains `InitRotPlayer()` (line 5528), which allocates and initialises `lpCurPlayer`. Also sets `ActionPattern=101` for party-window preview char (`playsub.cpp:5038`). |
-| `src/client/Winmain.cpp` | Calls `lpCurPlayer = InitRotPlayer()` at `Winmain.cpp:3037` — the actual site where the local player object is first assigned. |
+| `src/game/world/field.h` | Defines `FIELD_STATE_*` constants used in `OnStageFieldState` (see table below). |
+| `src/app/config/NetType.h` | Build-mode flags (e.g. `_WINMODE_DEBUG`, `_NEW_ITEM_FORMCODE_`). **`_W_SERVER` is NOT defined here** — it is injected as a compiler-level preprocessor definition in the `.vcxproj` project file. |
+| `src/network/dispatch/netplay.cpp` | Assigns `ActionPattern = 99` to newly-received remote player chars (`netplay.cpp:1771,1960,5745`). |
+| `src/game/world/playsub.cpp` | Contains `InitRotPlayer()` (line 5528), which allocates and initialises `lpCurPlayer`. Also sets `ActionPattern=101` for party-window preview char (`playsub.cpp:5038`). |
+| `src/app/WinMain.cpp` | Calls `lpCurPlayer = InitRotPlayer()` at `Winmain.cpp:3037` — the actual site where the local player object is first assigned. |
 
 ---
 
@@ -58,7 +58,7 @@ There is no inheritance. The runtime role is a 3-way classification.
 
 ### 1. `ActionPattern` — selects the *think* behaviour in `Main()`
 
-`Main()` is one giant `switch( ActionPattern )` (`src/shared/character.cpp:4075`). The
+`Main()` is one giant `switch( ActionPattern )` (`src/game/actors/character.cpp:4075`). The
 value is assigned when the entity is created:
 
 | `ActionPattern` | Meaning | Assigned at |
@@ -112,7 +112,7 @@ summon or crystal — these are excluded from many AoE/auto-target loops (e.g.
 `Damage.cpp:483`, `netplay.cpp:1250`, `HoBaram/HoEffect.cpp:13555`). When fixing
 targeting/AoE bugs, **always check the `Brood != smCHAR_MONSTER_USER` guard.**
 
-### `FIELD_STATE_*` constants (`src/shared/field.h:29`–47)
+### `FIELD_STATE_*` constants (`src/game/world/field.h:29`–47)
 
 `OnStageFieldState` holds one of these values, driving movement speed, walk-vs-run
 animation, dust particles, and castle-zone boundary clamping:
@@ -145,8 +145,8 @@ animation, dust particles, and castle-zone boundary clamping:
 
 ## The `smCHAR` class — field reference
 
-Fields below are grouped by concern. Types are as declared in `src/shared/character.h`.
-Korean comments in the source are translated. Line numbers refer to `src/shared/character.h`
+Fields below are grouped by concern. Types are as declared in `src/game/actors/character.h`.
+Korean comments in the source are translated. Line numbers refer to `src/game/actors/character.h`
 unless otherwise noted.
 
 ### Identity / membership
@@ -304,7 +304,7 @@ time or duration.
 
 ## Embedded structs
 
-### `smCHAR_INFO` — the stat block (`src/shared/smPacket.h:644`)
+### `smCHAR_INFO` — the stat block (`src/network/protocol/smPacket.h:644`)
 
 This is the **persisted, network-replicated** character record. It is embedded in
 `smCHAR::smCharInfo` and also in `rsPLAYINFO::smCharInfo`. See
@@ -382,9 +382,9 @@ Complete field list (struct begins at `smPacket.h:644`):
 > layout-sensitive. Adding a field by consuming `dwTemp[11]` is safe only if the
 > total `sizeof(smCHAR_INFO)` remains unchanged (464 bytes / 32-bit).
 
-### `smCHAR_MONSTER_INFO` — monster/NPC behaviour block (`src/shared/smPacket.h:547`)
+### `smCHAR_MONSTER_INFO` — monster/NPC behaviour block (`src/network/protocol/smPacket.h:547`)
 
-Parsed from `.inf`/`.npc` files by `src/shared/fileread.cpp` (the authoritative
+Parsed from `.inf`/`.npc` files by `src/app/config/fileread.cpp` (the authoritative
 key→field mapping is documented in [monsters-ai.md](monsters-ai.md)). Full field
 list:
 
@@ -425,7 +425,7 @@ list:
 | `dwAutoCharCode` | `DWORD` | SpeedSum model code used for auto/summoned chars. |
 | `lpNpcMessage[NPC_MESSAGE_MAX]`, `NpcMsgCount` | `char*[]`/`int` | NPC dialogue lines and count. |
 
-### `smPLAYBUFF` — motion snapshot (`src/shared/smPacket.h:1741`)
+### `smPLAYBUFF` — motion snapshot (`src/network/protocol/smPacket.h:1741`)
 
 ```c
 struct smPLAYBUFF {
@@ -477,7 +477,7 @@ Skill-attack variants `TRANS_SKIL_ATTACKDATA` (line 833) and
 `TRANS_SKIL_ATTACKDATA2` (line 849) add a `TargetCount` + `dwTarObjectSerial[SKIL_ATTACK_CHAR_MAX]`
 array (`SKIL_ATTACK_CHAR_MAX = 42`).
 
-### `smCHARTOOL` — an equipped weapon/shield (`src/shared/character.h:117`)
+### `smCHARTOOL` — an equipped weapon/shield (`src/game/actors/character.h:117`)
 
 `ObjBip` (`smOBJ3D*`, model object), `PatTool` (`smPAT3D*`, pattern),
 `dwItemCode`, `SizeMax`/`SizeMin`, `ColorBlink`, `sColors[4]`, `DispEffect`,
@@ -485,13 +485,13 @@ array (`SKIL_ATTACK_CHAR_MAX = 42`).
 animation). Set by `smCHAR::SetTool(dwItemCode, hvPosi)` (`character.cpp:1608`),
 where `hvPosi` is `hvPOSI_RHAND = 0x0001` / `hvPOSI_LHAND = 0x0002`.
 
-### `scITEM` — a dropped world item (`src/shared/character.h:971`)
+### `scITEM` — a dropped world item (`src/game/actors/character.h:971`)
 
 A lightweight sibling class (not a full character) for items lying on the ground:
 position, model name/pattern, `ItemCode`, `ServerCode`, `RendPoint`. Methods
 `SetPosi`, `SetTransItem`, `Draw` (`character.cpp:15614`+).
 
-### `rsPLAYINFO` — server-side player session (`src/shared/smPacket.h:1094`)
+### `rsPLAYINFO` — server-side player session (`src/network/protocol/smPacket.h:1094`)
 
 This is **not** part of `smCHAR` but is tightly coupled. On the server, each
 connected player has an `rsPLAYINFO` (declared as `class rsPLAYINFO` at
@@ -509,8 +509,8 @@ Also exposes a full party management API (`CreateParty`, `JoinPartyPlayer`,
 ## Key methods
 
 **Convention for this section:** parenthetical line numbers are **method body
-locations in `src/shared/character.cpp`** (confirmed against the source). Matching
-prototypes live in `src/shared/character.h` at lower line numbers.
+locations in `src/game/actors/character.cpp`** (confirmed against the source). Matching
+prototypes live in `src/game/actors/character.h` at lower line numbers.
 
 ### Lifecycle
 - **`smCHAR()` / `~smCHAR()`** (`1070`/`1078`): constructor/destructor (zeroing
@@ -745,7 +745,7 @@ to stand and re-rolls a wander motion (NPCs).
 
 ---
 
-## Skill codes (`SKILL_PLAY_*`, `src/shared/character.h:136`)
+## Skill codes (`SKILL_PLAY_*`, `src/game/actors/character.h:136`)
 
 Each playable skill has a hex code used in `AttackSkil`, `BeginSkill`, and
 `SetMotionFromCode`. Classes and their ranges:
@@ -840,9 +840,9 @@ of Blaze use the same code."
   player-stat system → [players-classes-stats.md](players-classes-stats.md).
 - **Monster AI & spawning**: `ActionPattern==5`, `smCHAR_MONSTER_INFO`, and the
   `*_Monster()` methods → [monsters-ai.md](monsters-ai.md); the `.inf` field
-  mapping lives in `src/shared/fileread.cpp`.
+  mapping lives in `src/app/config/fileread.cpp`.
 - **Combat / damage**: `PlayAttack`, `SendTransAttack`, `AttackTrans`,
-  `lpAttackDamageList` → [combat-damage.md](combat-damage.md) and `src/shared/Damage.cpp`.
+  `lpAttackDamageList` → [combat-damage.md](combat-damage.md) and `src/game/combat/Damage.cpp`.
 - **Networking / replication**: `PlayBuff`, `MakeTransPlayData`, `RecvPlayData*`,
   `rsPLAYINFO` → networking docs under `docs/networking/` (directory exists; the
   specific file is not yet written), with server flow in `Server/OnSever.cpp` and
@@ -852,7 +852,7 @@ of Blaze use the same code."
   `smrender/README.md`.
 - **Effects**: weapon glows, ice-foot, monster skill particles call into
   `src/HoBaram`/`src/sinbaram` (`Assa*`/`Park*` functions) → effects docs.
-- **Field types**: `OnStageFieldState` values from `src/shared/field.h` drive movement
+- **Field types**: `OnStageFieldState` values from `src/game/world/field.h` drive movement
   speed, walk-vs-run, dust particles, and castle-zone clamping.
 
 ---

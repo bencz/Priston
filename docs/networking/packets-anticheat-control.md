@@ -13,9 +13,9 @@
 
 ## 1. Transport Layer Recap
 
-All packets travel over TCP via the `smWINSOCK` class (`src/shared/smwsock.h:142`).
+All packets travel over TCP via the `smWINSOCK` class (`src/network/transport/smwsock.h:142`).
 
-### 1.1 Socket Variables (client side, `src/shared/netplay.cpp`)
+### 1.1 Socket Variables (client side, `src/network/dispatch/netplay.cpp`)
 
 | Variable | Role |
 |---|---|
@@ -33,7 +33,7 @@ All packets travel over TCP via the `smWINSOCK` class (`src/shared/smwsock.h:142
 | `Send2()` | Static `EncodePacket()` / `EncodePacket2()` |
 | `Send3()` | Same as `Send2()` but acquires socket critical section |
 
-### 1.3 XOR Stream Cipher Fields (per socket, `src/shared/smwsock.h:198-200`)
+### 1.3 XOR Stream Cipher Fields (per socket, `src/network/transport/smwsock.h:198-200`)
 
 ```cpp
 DWORD  dwEncPacketCode;   // 32-bit rolling packet code used as seed
@@ -41,13 +41,13 @@ BYTE   bEncXor;           // outbound XOR byte
 BYTE   bDecXor;           // inbound XOR byte
 ```
 
-Server-side equivalents live in `rsPLAYINFO` (`src/shared/smPacket.h:1120-1122`):
+Server-side equivalents live in `rsPLAYINFO` (`src/network/protocol/smPacket.h:1120-1122`):
 ```cpp
 DWORD  dwDecPacketCode;   // packet cipher code
 BYTE   bPacketXor[2];     // [0]=enc XOR  [1]=dec XOR
 ```
 
-### 1.4 Replay Prevention (per socket, `src/shared/smwsock.h:139,177-181`)
+### 1.4 Replay Prevention (per socket, `src/network/transport/smwsock.h:139,177-181`)
 
 ```cpp
 #define ENC_PACKET_REC_MAX  16
@@ -57,21 +57,21 @@ int  EncRecvPackets[ENC_PACKET_REC_MAX]; // ring buffer of last 16 sequence numb
 int  EncRecvPacketCnt;
 ```
 
-Check at receive time (`src/shared/netplay.cpp:1596-1605`):
+Check at receive time (`src/network/dispatch/netplay.cpp:1596-1605`):
 1. `CheckEncRecvPacket(cnt)` returns TRUE if the counter is already in the ring → drop as replay.
 2. If `cnt < (EncPacketRecvCount - ENC_PACKET_REC_MAX)` → drop as too old.
 3. Otherwise `PushEncRecvPacket(cnt)` to register it.
 
-### 1.5 Encode/Decode Function Pointers (`src/shared/smwsock.h:325-326`)
+### 1.5 Encode/Decode Function Pointers (`src/network/transport/smwsock.h:325-326`)
 
 ```cpp
 extern LPFN_EncodePacket  fnEncodePacket;
 extern LPFN_DecodePacket  fnDecodePacket;
 ```
 
-`_USE_DYNAMIC_ENCODE` is commented out in `src/shared/NetType.h`; the dynamic path is therefore **disabled** in this build. When `fnDecodePacket` is NULL the ENCODE\_PACKET2 branch returns FALSE (drops the packet). See `src/shared/netplay.cpp:1582-1587`.
+`_USE_DYNAMIC_ENCODE` is commented out in `src/app/config/NetType.h`; the dynamic path is therefore **disabled** in this build. When `fnDecodePacket` is NULL the ENCODE\_PACKET2 branch returns FALSE (drops the packet). See `src/network/dispatch/netplay.cpp:1582-1587`.
 
-### 1.6 Assembly Code Offsets (`src/shared/smwsock.h:328-335`)
+### 1.6 Assembly Code Offsets (`src/network/transport/smwsock.h:328-335`)
 
 These are offsets into the `smwsock_EncodePacket_AsmCode` blob that the dynamic-encode shellcode system patches at runtime:
 
@@ -88,7 +88,7 @@ ENC_PACKET_ASM_SIZE = 0x150
 
 ## 2. Base Packet Structure
 
-Every packet begins with the `smTRANS_COMMAND` header (`src/shared/smPacket.h:983-992`, 24 bytes):
+Every packet begins with the `smTRANS_COMMAND` header (`src/network/protocol/smPacket.h:983-992`, 24 bytes):
 
 ```cpp
 struct smTRANS_COMMAND {
@@ -101,7 +101,7 @@ struct smTRANS_COMMAND {
 };
 ```
 
-The opcode sits at `IPData[1]` (bytes 4-7) when the receive buffer is cast to `DWORD *`. The dispatch switch in `rsTRANS_SERVER::RecvMessage()` (`src/shared/netplay.cpp:1627`) branches on this value.
+The opcode sits at `IPData[1]` (bytes 4-7) when the receive buffer is cast to `DWORD *`. The dispatch switch in `rsTRANS_SERVER::RecvMessage()` (`src/network/dispatch/netplay.cpp:1627`) branches on this value.
 
 ---
 
@@ -113,13 +113,13 @@ The opcode sits at `IPData[1]` (bytes 4-7) when the receive buffer is cast to `D
 |---|---|
 | Opcode constant | `smTRANSCODE_ENCODE_PACKET` |
 | Hex value | `0x80010000` |
-| Source | `src/shared/smPacket.h:214` |
+| Source | `src/network/protocol/smPacket.h:214` |
 | Direction | Server → Client (also Client → Server for encoded uplink) |
 | Socket | All sockets |
 
 **Payload** – the entire inner packet is XOR-encrypted using the static `EncodePacket()` algorithm. The top 16 bits of the opcode field (`0x8001xxxx`) carry the frame marker; the lower 16 bits carry the per-packet sequence counter.
 
-**Receive path** (`src/shared/netplay.cpp:1572-1615`):
+**Receive path** (`src/network/dispatch/netplay.cpp:1572-1615`):
 ```cpp
 dwEncCode = (IPData[1] & 0xFFFF0000);
 if (dwEncCode == smTRANSCODE_ENCODE_PACKET || dwEncCode == smTRANSCODE_ENCODE_PACKET2) {
@@ -142,7 +142,7 @@ if (dwEncCode == smTRANSCODE_ENCODE_PACKET || dwEncCode == smTRANSCODE_ENCODE_PA
 |---|---|
 | Opcode constant | `smTRANSCODE_ENCODE_PACKET2` |
 | Hex value | `0x90010000` |
-| Source | `src/shared/smPacket.h:215` |
+| Source | `src/network/protocol/smPacket.h:215` |
 
 Uses the dynamic function pointer `fnDecodePacket`. Because `_USE_DYNAMIC_ENCODE` is disabled, this branch **always** returns FALSE in the current build – any packet arriving with this marker is dropped silently.
 
@@ -150,7 +150,7 @@ Uses the dynamic function pointer `fnDecodePacket`. Because `_USE_DYNAMIC_ENCODE
 
 ## 4. Heartbeat / Network-State Packets (CHECK\_NETSTATE family)
 
-Sent every 4 seconds by `TransCheckNetwork()` (`src/shared/netplay.cpp:7394`).
+Sent every 4 seconds by `TransCheckNetwork()` (`src/network/dispatch/netplay.cpp:7394`).
 
 ### 4.1 CHECK\_NETSTATE
 
@@ -158,12 +158,12 @@ Sent every 4 seconds by `TransCheckNetwork()` (`src/shared/netplay.cpp:7394`).
 |---|---|
 | Opcode constant | `smTRANSCODE_CHECK_NETSTATE` |
 | Hex | `0x4847008B` |
-| Source | `src/shared/smPacket.h:34` |
+| Source | `src/network/protocol/smPacket.h:34` |
 | Direction | Client → Primary game server |
 | Socket | `smWsockServer` |
 | Struct | `smTRANS_COMMAND` (24 bytes) |
 
-**Payload fields** (`src/shared/netplay.cpp:7469-7474`):
+**Payload fields** (`src/network/dispatch/netplay.cpp:7469-7474`):
 
 | Field | Content |
 |---|---|
@@ -194,31 +194,31 @@ disconnection and exit before that reply; this is not an unconditional echo.
 
 | Constant | Hex | Source line |
 |---|---|---|
-| `smTRANSCODE_CHECK_NETSTATE2` | `0x4847008E` | `src/shared/smPacket.h:40` |
-| `smTRANSCODE_CHECK_NETSTATE20` | `0x5047008E` | `src/shared/smPacket.h:251` |
+| `smTRANSCODE_CHECK_NETSTATE2` | `0x4847008E` | `src/network/protocol/smPacket.h:40` |
+| `smTRANSCODE_CHECK_NETSTATE20` | `0x5047008E` | `src/network/protocol/smPacket.h:251` |
 
 - Direction: Client → Data server (`smWsockDataServer`).
 - Payload: same `smTRANS_COMMAND` with identical fields as CHECK\_NETSTATE.
-- Client receive handler (`src/shared/netplay.cpp:2757-2776`): same nProtect and `funcCheckMemSum` logic; sets `dwLastRecvGameServerTime2` and `rsRecvDataServer = TRUE`.
+- Client receive handler (`src/network/dispatch/netplay.cpp:2757-2776`): same nProtect and `funcCheckMemSum` logic; sets `dwLastRecvGameServerTime2` and `rsRecvDataServer = TRUE`.
 
 ### 4.3 CHECK\_NETSTATE3
 
 | Constant | Hex | Source line |
 |---|---|---|
-| `smTRANSCODE_CHECK_NETSTATE3` | `0x4847008F` | `src/shared/smPacket.h:41` |
+| `smTRANSCODE_CHECK_NETSTATE3` | `0x4847008F` | `src/network/protocol/smPacket.h:41` |
 
 - Direction: Client → User server (`smWsockUserServer`).
-- Client receive handler (`src/shared/netplay.cpp:2779-2783`): sets `dwLastRecvGameServerTime3` and `rsRecvUserServer = TRUE`. No nProtect or memory-check logic.
+- Client receive handler (`src/network/dispatch/netplay.cpp:2779-2783`): sets `dwLastRecvGameServerTime3` and `rsRecvUserServer = TRUE`. No nProtect or memory-check logic.
 
 ### 4.4 CHECK\_NETSTATE4 / CHECK\_NETSTATE5
 
 | Constant | Hex | Source line |
 |---|---|---|
-| `smTRANSCODE_CHECK_NETSTATE4` | `0x48470090` | `src/shared/smPacket.h:42` |
-| `smTRANSCODE_CHECK_NETSTATE5` | `0x48470091` | `src/shared/smPacket.h:43` |
+| `smTRANSCODE_CHECK_NETSTATE4` | `0x48470090` | `src/network/protocol/smPacket.h:42` |
+| `smTRANSCODE_CHECK_NETSTATE5` | `0x48470091` | `src/network/protocol/smPacket.h:43` |
 
 - Direction: Client → Extend server (`smWsockExtendServer`) or area server.
-- Client receive handler (`src/shared/netplay.cpp:2785-2803`): updates `lpWSockServer_Area[0/1]->dwDeadLockTime` if in area-server mode, otherwise sets `dwLastRecvGameServerTime4` and `rsRecvExtendServer = TRUE`.
+- Client receive handler (`src/network/dispatch/netplay.cpp:2785-2803`): updates `lpWSockServer_Area[0/1]->dwDeadLockTime` if in area-server mode, otherwise sets `dwLastRecvGameServerTime4` and `rsRecvExtendServer = TRUE`.
 
 ---
 
@@ -230,15 +230,15 @@ disconnection and exit before that reply; this is not an unconditional echo.
 |---|---|
 | Opcode constant | `smTRANSCODE_VERSION` |
 | Hex | `0x4847008A` |
-| Source | `src/shared/smPacket.h:32` |
+| Source | `src/network/protocol/smPacket.h:32` |
 | Direction | Server → Client |
 | Socket | `smWsockDataServer` or `smWsockServer` |
 | Struct | `smTRANS_COMMAND` (24 bytes) |
 
-**Client receive handler** (`src/shared/netplay.cpp:2713-2724`):
+**Client receive handler** (`src/network/dispatch/netplay.cpp:2713-2724`):
 - If incoming socket is `smWsockDataServer`: copies the command into `TransServerConnectInfo`.
 - Calls `CheckServerInfo(lpTransCommand)` on either data-server or game-server socket.
-- `CheckServerInfo()` validates the server version, compares with `CLIENT_VERSION_NUM` constants defined at `src/shared/netplay.cpp:89-172`, and determines the session's `Client_Version` field in `rsPLAYINFO`.
+- `CheckServerInfo()` validates the server version, compares with `CLIENT_VERSION_NUM` constants defined at `src/network/dispatch/netplay.cpp:89-172`, and determines the session's `Client_Version` field in `rsPLAYINFO`.
 
 ### 5.2 SERVER\_INFO
 
@@ -246,13 +246,13 @@ disconnection and exit before that reply; this is not an unconditional echo.
 |---|---|
 | Opcode constant | `smTRANSCODE_SERVER_INFO` |
 | Hex | `0x484700C0` |
-| Source | `src/shared/smPacket.h:133` |
+| Source | `src/network/protocol/smPacket.h:133` |
 | Direction | Server → Client |
 | Struct | UNVERIFIED – contains server name, IP/port list, and web-DB connection string |
 
 **Server-side action** (`src/server/OnSever.cpp:2618`): On receipt, calls `web_DB_ip_port_init()` to initialise the web-database connection parameters.
 
-### 5.3 TRANS\_SERVER\_LIST struct (`src/shared/smPacket.h:2394-2405`)
+### 5.3 TRANS\_SERVER\_LIST struct (`src/network/protocol/smPacket.h:2394-2405`)
 
 ```cpp
 struct TRANS_SERVER_LIST {
@@ -284,7 +284,7 @@ struct _TRANS_SERVER_INFO {
 
 This is the most security-critical subsystem. The server sends x86 machine-code shellcode inside a `TRANS_FUNC_MEMORY` packet; the client executes it as a function to verify memory integrity, then reports the result.
 
-### 6.1 TRANS\_FUNC\_MEMORY struct (`src/shared/smPacket.h:2684-2688`)
+### 6.1 TRANS\_FUNC\_MEMORY struct (`src/network/protocol/smPacket.h:2684-2688`)
 
 ```cpp
 struct TRANS_FUNC_MEMORY {
@@ -300,7 +300,7 @@ struct TRANS_FUNC_MEMORY {
 |---|---|
 | Opcode constant | `smTRANSCODE_FUNCTION_MEM` |
 | Hex | `0x50320420` |
-| Source | `src/shared/smPacket.h:347` |
+| Source | `src/network/protocol/smPacket.h:347` |
 | Direction | Server → Client |
 | Socket | `lpPlayInfo->lpsmSock` (via `rsSendFuncMemToClient()`) |
 
@@ -312,13 +312,13 @@ struct TRANS_FUNC_MEMORY {
 5. Sends via `lpPlayInfo->lpsmSock->Send2(...)`.
 6. Records `lpPlayInfo->dwClientFuncChk_1 = dwFuncMem` and increments `ClientFunChk1_Count`.
 
-**Client receive handler** (`src/shared/netplay.cpp:3563-3566`):
+**Client receive handler** (`src/network/dispatch/netplay.cpp:3563-3566`):
 ```cpp
 case smTRANSCODE_FUNCTION_MEM:
     RecvMemFuncData((TRANS_FUNC_MEMORY *)pData->Buff);
     break;
 ```
-`RecvMemFuncData()` implementation is at `src/shared/netplay.cpp` (line approximately 965-996) – sets up `fnChkMem` function pointer, then executes the shellcode to compute a memory checksum, stores the result in `dwMemFunChkCode` for subsequent transmission inside the next CHECK\_NETSTATE heartbeat's `EParam`.
+`RecvMemFuncData()` implementation is at `src/network/dispatch/netplay.cpp` (line approximately 965-996) – sets up `fnChkMem` function pointer, then executes the shellcode to compute a memory checksum, stores the result in `dwMemFunChkCode` for subsequent transmission inside the next CHECK\_NETSTATE heartbeat's `EParam`.
 
 ### 6.3 FUNCTION\_MEM2 (variant 2 – live shellcode + immediate response)
 
@@ -326,7 +326,7 @@ case smTRANSCODE_FUNCTION_MEM:
 |---|---|
 | Opcode constant | `smTRANSCODE_FUNCTION_MEM2` |
 | Hex | `0x48478300` |
-| Source | `src/shared/smPacket.h:185` |
+| Source | `src/network/protocol/smPacket.h:185` |
 | Direction | Server → Client, then Client → Server (response reuses same opcode) |
 | Socket | Inbound: `lpPlayInfo->lpsmSock`. Outbound response: `smWsockDataServer` |
 
@@ -338,7 +338,7 @@ case smTRANSCODE_FUNCTION_MEM:
 5. Copies `BCode_funcCheckMemSum` into `szData`.
 6. Records `lpPlayInfo->dwClientFuncChk_1`.
 
-**Client receive + execute + respond** (`src/shared/netplay.cpp:999-1015`):
+**Client receive + execute + respond** (`src/network/dispatch/netplay.cpp:999-1015`):
 ```cpp
 int RecvMemFuncData2(TRANS_FUNC_MEMORY *TransFuncMem)
 {
@@ -359,7 +359,7 @@ int RecvMemFuncData2(TRANS_FUNC_MEMORY *TransFuncMem)
 }
 ```
 
-The function pointer type is (`src/shared/netplay.cpp:252`):
+The function pointer type is (`src/network/dispatch/netplay.cpp:252`):
 ```cpp
 typedef DWORD (*LPFN_CheckMem)(TRANS_FUNC_MEMORY*, smTRANS_COMMAND*);
 LPFN_CheckMem fnChkMem2;
@@ -378,7 +378,7 @@ LPFN_CheckMem fnChkMem2;
 |---|---|
 | Opcode constant | `smTRANSCODE_FUNCTON_RESULT` (note typo in source) |
 | Hex | `0x50320430` |
-| Source | `src/shared/smPacket.h:349` |
+| Source | `src/network/protocol/smPacket.h:349` |
 
 UNVERIFIED – usage not observed in the analysed sections of `netplay.cpp`; may be an older variant of the result path.
 
@@ -388,11 +388,11 @@ UNVERIFIED – usage not observed in the analysed sections of `netplay.cpp`; may
 |---|---|
 | Opcode constant | `smTRANSCODE_DAMAGE_ENCODE_MEM` |
 | Hex | `0x50322F00` |
-| Source | `src/shared/smPacket.h:458` |
+| Source | `src/network/protocol/smPacket.h:458` |
 | Direction | Server → Client |
 | Struct | `TRANS_FUNC_MEMORY` |
 
-**Client receive handler** (`src/shared/netplay.cpp:3746-3749`):
+**Client receive handler** (`src/network/dispatch/netplay.cpp:3746-3749`):
 ```cpp
 case smTRANSCODE_DAMAGE_ENCODE_MEM:
     RecvDamagePacketModule((TRANS_FUNC_MEMORY *)pData->Buff);
@@ -406,11 +406,11 @@ case smTRANSCODE_DAMAGE_ENCODE_MEM:
 |---|---|
 | Opcode constant | `smTRANSCODE_DAMAGE_ENCODE_MEM2` |
 | Hex | `0x50322EC0` |
-| Source | `src/shared/smPacket.h:459` |
+| Source | `src/network/protocol/smPacket.h:459` |
 | Direction | Server → Client |
 | Struct | `TRANS_FUNC_MEMORY` |
 
-**Client receive handler** (`src/shared/netplay.cpp:3751-3754`):
+**Client receive handler** (`src/network/dispatch/netplay.cpp:3751-3754`):
 ```cpp
 case smTRANSCODE_DAMAGE_ENCODE_MEM2:
     RecvDamagePacketModule2((TRANS_FUNC_MEMORY *)pData->Buff);
@@ -423,11 +423,11 @@ case smTRANSCODE_DAMAGE_ENCODE_MEM2:
 |---|---|
 | Opcode constant | `smTRANSCODE_PACKET_DYNFUNC` |
 | Hex | `0x50323000` |
-| Source | `src/shared/smPacket.h:462` |
+| Source | `src/network/protocol/smPacket.h:462` |
 | Direction | Server → Client |
 | Struct | `TRANS_FUNC_MEMORY` |
 
-**Client receive handler** (`src/shared/netplay.cpp:3756-3759`):
+**Client receive handler** (`src/network/dispatch/netplay.cpp:3756-3759`):
 ```cpp
 case smTRANSCODE_PACKET_DYNFUNC:
     RecvDynPacketModule((TRANS_FUNC_MEMORY *)pData->Buff);
@@ -443,9 +443,9 @@ case smTRANSCODE_PACKET_DYNFUNC:
 |---|---|
 | Opcode constant | `smTRANSCODE_GETCLIENT_FUNCPOS` |
 | Hex | `0x50320410` |
-| Source | `src/shared/smPacket.h:344` |
+| Source | `src/network/protocol/smPacket.h:344` |
 
-**Client receive handler** (`src/shared/netplay.cpp:3558-3561`):
+**Client receive handler** (`src/network/dispatch/netplay.cpp:3558-3561`):
 ```cpp
 case smTRANSCODE_GETCLIENT_FUNCPOS:
     SendClientFuncPos();
@@ -459,7 +459,7 @@ The client responds by sending its function-address table.
 |---|---|
 | Opcode constant | `smTRANSCODE_CLIENT_FUNCPOS` |
 | Hex | `0x50320400` |
-| Source | `src/shared/smPacket.h:342` |
+| Source | `src/network/protocol/smPacket.h:342` |
 | Direction | Client → Server |
 | Struct | `TRANS_CLIENT_FUNPOS` |
 
@@ -481,7 +481,7 @@ struct TRANS_CLIENT_FUNPOS {
 |---|---|
 | Opcode constant | `smTRANSCODE_FUNCERROR` |
 | Hex | `0x48478200` |
-| Source | `src/shared/smPacket.h:182` |
+| Source | `src/network/protocol/smPacket.h:182` |
 
 Sent by `rsSendGameServer_FuncError()` when the checksum response does not match the expected value. No client-side handler case is visible in the analysed dispatch; the client may handle it implicitly or via a default disconnect.
 
@@ -489,7 +489,7 @@ Sent by `rsSendGameServer_FuncError()` when the checksum response does not match
 
 ## 7. Anti-Cheat: nProtect GameGuard
 
-Compiled under `#ifdef _npGAME_GUARD_AUTH` (requires `nProtect\CSAuth.lib`, `src/shared/smPacket.h:9-12`).
+Compiled under `#ifdef _npGAME_GUARD_AUTH` (requires `nProtect\CSAuth.lib`, `src/network/protocol/smPacket.h:9-12`).
 
 ### 7.1 NPROTECT
 
@@ -497,11 +497,11 @@ Compiled under `#ifdef _npGAME_GUARD_AUTH` (requires `nProtect\CSAuth.lib`, `src
 |---|---|
 | Opcode constant | `smTRANSCODE_NPROTECT` |
 | Hex | `0x50320700` |
-| Source | `src/shared/smPacket.h:357` |
+| Source | `src/network/protocol/smPacket.h:357` |
 | Direction | Server → Client |
 | Struct | `smTRANS_COMMAND` |
 
-**Client receive handler** (`src/shared/netplay.cpp:3606-3614`):
+**Client receive handler** (`src/network/dispatch/netplay.cpp:3606-3614`):
 ```cpp
 case smTRANSCODE_NPROTECT:
     switch (((smTRANS_COMMAND *)pData->Buff)->WParam) {
@@ -513,7 +513,7 @@ case smTRANSCODE_NPROTECT:
 ```
 `WParam = 100` instructs the client to unload the nProtect module. Other `WParam` values are not handled in the dispatched code.
 
-**nProtect heartbeat**: the CHECK\_NETSTATE handler (`src/shared/netplay.cpp:2740-2744`) calls `Check_nProtect()` whenever `LParam != 0` is set in the inbound heartbeat, checking that the nProtect module is still loaded. Failure sets `quit = TRUE` (terminates the game session).
+**nProtect heartbeat**: the CHECK\_NETSTATE handler (`src/network/dispatch/netplay.cpp:2740-2744`) calls `Check_nProtect()` whenever `LParam != 0` is set in the inbound heartbeat, checking that the nProtect module is still loaded. Failure sets `quit = TRUE` (terminates the game session).
 
 Server-side: `LoadAuthTable("CSAuth.tab")` and `LoadAuthIndex("CSAuth.idx")` called during server init (`src/server/OnSever.cpp:1464`).
 
@@ -523,17 +523,17 @@ Server-side: `LoadAuthTable("CSAuth.tab")` and `LoadAuthIndex("CSAuth.idx")` cal
 |---|---|
 | Opcode constant | `smTRANSCODE_GAMEGUARD_AUTH` |
 | Hex | `0x50320710` |
-| Source | `src/shared/smPacket.h:358` |
+| Source | `src/network/protocol/smPacket.h:358` |
 | Direction | Server → Client |
 | Struct | `smTRANS_COMMAND_DWORD` (UNVERIFIED exact layout) |
 
-**Client receive handler** (`src/shared/netplay.cpp:3616-3619`):
+**Client receive handler** (`src/network/dispatch/netplay.cpp:3616-3619`):
 ```cpp
 case smTRANSCODE_GAMEGUARD_AUTH:
     npAuth(((smTRANS_COMMAND_DWORD *)pData->Buff)->WParam);
     break;
 ```
-`npAuth()` passes the auth challenge value to the nProtect GameGuard module. Also defined in `src/shared/smPacket.h:953`:
+`npAuth()` passes the auth challenge value to the nProtect GameGuard module. Also defined in `src/network/protocol/smPacket.h:953`:
 ```cpp
 struct npGAME_GUARD_AUTH_INFO {
     // UNVERIFIED layout – fields not visible in analysed lines
@@ -544,7 +544,7 @@ struct npGAME_GUARD_AUTH_INFO {
 
 ## 8. Anti-Cheat: XTrap
 
-Compiled under `#ifdef _XTRAP_GUARD_4_` (client) / `#ifdef _XTRAP_GUARD_4_SERVER` (server). These defines are set inside `src/shared/smPacket.h:1063-1077`.
+Compiled under `#ifdef _XTRAP_GUARD_4_` (client) / `#ifdef _XTRAP_GUARD_4_SERVER` (server). These defines are set inside `src/network/protocol/smPacket.h:1063-1077`.
 
 ### 8.1 XTRAP\_PACKET
 
@@ -552,10 +552,10 @@ Compiled under `#ifdef _XTRAP_GUARD_4_` (client) / `#ifdef _XTRAP_GUARD_4_SERVER
 |---|---|
 | Opcode constant | `smTRANSCODE_XTRAP_PACKET` |
 | Hex | `0x48470300` |
-| Source | `src/shared/smPacket.h:1032` (first occurrence at `_xTrap_GUARD`) and `src/shared/smPacket.h:1078` (`_XTRAP_GUARD_4_`) |
+| Source | `src/network/protocol/smPacket.h:1032` (first occurrence at `_xTrap_GUARD`) and `src/network/protocol/smPacket.h:1078` (`_XTRAP_GUARD_4_`) |
 | Direction | Bidirectional (Server ↔ Client) |
 
-### 8.2 Structs (`src/shared/smPacket.h:1036-1053`)
+### 8.2 Structs (`src/network/protocol/smPacket.h:1036-1053`)
 
 ```cpp
 // Legacy (non-v4) XTrap
@@ -574,15 +574,15 @@ struct smXTRAP_PLAYINFO {
 };
 ```
 
-For XTrap v4, the `PacketBuf` uses `XTRAP_CC4_BUFFERSIZE_COMMUNICATION_BASE` (`src/shared/smPacket.h:1085`).
+For XTrap v4, the `PacketBuf` uses `XTRAP_CC4_BUFFERSIZE_COMMUNICATION_BASE` (`src/network/protocol/smPacket.h:1085`).
 
-**Constants** (`src/shared/smPacket.h:1033-1034`):
+**Constants** (`src/network/protocol/smPacket.h:1033-1034`):
 ```
 smXTRAP_COMMAND_LOGIN    = 0x00001000
 smXTRAP_COMMAND_SECURITY = 0x00001010
 ```
 
-**Client receive handler** (`src/shared/netplay.cpp:4281-4284`):
+**Client receive handler** (`src/network/dispatch/netplay.cpp:4281-4284`):
 ```cpp
 #ifdef _XTRAP_GUARD_4_CLIENT
 case smTRANSCODE_XTRAP_PACKET:
@@ -590,11 +590,11 @@ case smTRANSCODE_XTRAP_PACKET:
     break;
 #endif
 ```
-Also present at `src/shared/netplay.cpp:4061-4063` under `#ifdef _xTrap_GUARD`.
+Also present at `src/network/dispatch/netplay.cpp:4061-4063` under `#ifdef _xTrap_GUARD`.
 
 **Server functions** (behind `#ifdef _XTRAP_GUARD_4_SERVER`, `src/server/OnSever.cpp:1358-1410`):
 - `rsXTrap_Login()` – handles login handshake.
-- `rsXTrap_Init()` – initialises XTrap session state in `rsPLAYINFO::XTrapCS_Session_Buf` (`src/shared/smPacket.h:1631`).
+- `rsXTrap_Init()` – initialises XTrap session state in `rsPLAYINFO::XTrapCS_Session_Buf` (`src/network/protocol/smPacket.h:1631`).
 
 ---
 
@@ -608,7 +608,7 @@ Compiled under `#ifdef _XIGNCODE_CLIENT` (client) / `#ifdef _XIGNCODE_SERVER` (s
 |---|---|
 | Opcode constant | `smTRANSCODE_XIGNCODE_PACKET` |
 | Hex | `0x48470400` |
-| Source | `src/shared/smPacket.h:1016` |
+| Source | `src/network/protocol/smPacket.h:1016` |
 | Direction | Bidirectional |
 
 ### 9.2 XIGNCODE\_START
@@ -617,9 +617,9 @@ Compiled under `#ifdef _XIGNCODE_CLIENT` (client) / `#ifdef _XIGNCODE_SERVER` (s
 |---|---|
 | Opcode constant | `smTRANSCODE_XIGNCODE_START` |
 | Hex | `0x48470500` |
-| Source | `src/shared/smPacket.h:1017` |
+| Source | `src/network/protocol/smPacket.h:1017` |
 
-### 9.3 XIGNCODE\_PACKET struct (`src/shared/smPacket.h:999-1003`)
+### 9.3 XIGNCODE\_PACKET struct (`src/network/protocol/smPacket.h:999-1003`)
 
 ```cpp
 #define PACKET_SIZE 512
@@ -630,7 +630,7 @@ typedef struct _XIGNCODE_PACKET {
 } XIGNCODE_PACKET;
 ```
 
-### 9.4 XIGNCODE\_TempData (per-player server state) (`src/shared/smPacket.h:1005-1013`)
+### 9.4 XIGNCODE\_TempData (per-player server state) (`src/network/protocol/smPacket.h:1005-1013`)
 
 ```cpp
 typedef struct _XIGNCODE_TempData {
@@ -643,9 +643,9 @@ typedef struct _XIGNCODE_TempData {
     int    m_pcount;
 } XIGNCODE_TempData;
 ```
-Stored in `rsPLAYINFO::Xigncode_tempdata` (`src/shared/smPacket.h:1636`).
+Stored in `rsPLAYINFO::Xigncode_tempdata` (`src/network/protocol/smPacket.h:1636`).
 
-**Client receive handler** (`src/shared/netplay.cpp:4288-4293`):
+**Client receive handler** (`src/network/dispatch/netplay.cpp:4288-4293`):
 ```cpp
 #ifdef _XIGNCODE_CLIENT
 case smTRANSCODE_XIGNCODE_PACKET:
@@ -672,12 +672,12 @@ rsXignCode_recordLog()                 // records result to log
 |---|---|
 | Opcode constant | `smTRANSCODE_SET_BLACKLIST` |
 | Hex | `0x48470033` |
-| Source | `src/shared/smPacket.h:66` |
+| Source | `src/network/protocol/smPacket.h:66` |
 | Direction | Client → Data server |
 | Socket | `smWsockDataServer` |
 | Struct | `smTRANS_COMMAND` |
 
-**Send function `SendSetHackUser(int StopGame)`** (`src/shared/netplay.cpp:7873-7897`):
+**Send function `SendSetHackUser(int StopGame)`** (`src/network/dispatch/netplay.cpp:7873-7897`):
 ```
 TransCommand.WParam = StopGame    // non-zero = stop the game / ban
 TransCommand.LParam = 0
@@ -686,7 +686,7 @@ WarningHack = StopGame
 ```
 When `WarningHack != 0`, sets `DisconnectServerCode = 4` and `DisconnectFlag = GetCurrentTime()` to trigger immediate disconnect.
 
-**Send function `SendSetHackUser2(int Type, int LParam)`** (`src/shared/netplay.cpp:7901-7917`):
+**Send function `SendSetHackUser2(int Type, int LParam)`** (`src/network/dispatch/netplay.cpp:7901-7917`):
 - Same opcode `smTRANSCODE_SET_BLACKLIST`.
 - Does NOT set `WarningHack` or trigger disconnect.
 - `WParam = Type`, `LParam = LParam`.
@@ -698,10 +698,10 @@ When `WarningHack != 0`, sets `DisconnectServerCode = 4` and `DisconnectFlag = G
 |---|---|
 | Opcode constant | `smTRANSCODE_SET_BLACKLIST2` |
 | Hex | `0x48478400` |
-| Source | `src/shared/smPacket.h:188` |
+| Source | `src/network/protocol/smPacket.h:188` |
 | Direction | Client → Data server |
 
-**Send function `SendSetHackUser3(int Type, int LParam, int SParam)`** (`src/shared/netplay.cpp:7764-7779`):
+**Send function `SendSetHackUser3(int Type, int LParam, int SParam)`** (`src/network/dispatch/netplay.cpp:7764-7779`):
 ```
 TransCommand.WParam = Type
 TransCommand.LParam = LParam
@@ -714,7 +714,7 @@ TransCommand.SParam = SParam
 |---|---|
 | Opcode constant | `smTRANSCODE_SET_BLACKLIST3` |
 | Hex | `0x48478500` |
-| Source | `src/shared/smPacket.h:190` |
+| Source | `src/network/protocol/smPacket.h:190` |
 
 Send path UNVERIFIED in the analysed code.
 
@@ -724,10 +724,10 @@ Send path UNVERIFIED in the analysed code.
 |---|---|
 | Opcode constant | `smTRANSCODE_SET_ITEMCOPYLIST` |
 | Hex | `0x48470034` |
-| Source | `src/shared/smPacket.h:67` |
+| Source | `src/network/protocol/smPacket.h:67` |
 | Direction | Client → Data server |
 
-**Send function `SendCopyItemUser(int CopyItemCount)`** (`src/shared/netplay.cpp:7939-7955`):
+**Send function `SendCopyItemUser(int CopyItemCount)`** (`src/network/dispatch/netplay.cpp:7939-7955`):
 ```
 TransCommand.WParam = CopyItemCount
 ```
@@ -741,10 +741,10 @@ Reports item duplication detection to the data server.
 |---|---|
 | Opcode constant | `smTRANSCODE_FINDCRACK` |
 | Hex | `0x48470036` |
-| Source | `src/shared/smPacket.h:69` |
+| Source | `src/network/protocol/smPacket.h:69` |
 | Direction | Client → Data server |
 
-**Send function `CheckCracker()`** (`src/shared/netplay.cpp:7783-7806`):
+**Send function `CheckCracker()`** (`src/network/dispatch/netplay.cpp:7783-7806`):
 ```cpp
 len = lstrlen(szName) + 9;
 strcpy(TransBuff + 8, szName);   // cracker process name
@@ -762,10 +762,10 @@ Also has an overload `CheckCracker(TRANS_FIND_CRACKER *lpTransFindCrack)` that u
 |---|---|
 | Opcode constant | `smTRANSCODE_FINDCRACK2` |
 | Hex | `0x48470046` |
-| Source | `src/shared/smPacket.h:79` |
+| Source | `src/network/protocol/smPacket.h:79` |
 | Direction | Client → Game server |
 
-**Send function `SendCrackWindow(HWND hWnd)`** (`src/shared/netplay.cpp:7850-7869`):
+**Send function `SendCrackWindow(HWND hWnd)`** (`src/network/dispatch/netplay.cpp:7850-7869`):
 ```cpp
 GetWindowText(hWnd, szName, 32);
 ((int *)TransBuff)[1] = smTRANSCODE_FINDCRACK2;
@@ -773,7 +773,7 @@ smWsockServer->Send2(TransBuff, len, TRUE);
 ```
 Reports a window title (suspected cheat tool) to the game server.
 
-#### TRANS\_FIND\_CRACKER struct (`src/shared/smPacket.h:2266-2280`)
+#### TRANS\_FIND\_CRACKER struct (`src/network/protocol/smPacket.h:2266-2280`)
 
 ```cpp
 #define FIND_CRACK_LIST_MAX  64
@@ -798,7 +798,7 @@ struct TRANS_FIND_CRACKER {
 |---|---|
 | Opcode constant | `smTRANSCODE_MODULE_WARNIG` |
 | Hex | `0x48470037` |
-| Source | `src/shared/smPacket.h:70` |
+| Source | `src/network/protocol/smPacket.h:70` |
 
 UNVERIFIED – send/receive path not observed in analysed sections.
 
@@ -808,7 +808,7 @@ UNVERIFIED – send/receive path not observed in analysed sections.
 |---|---|
 | Opcode constant | `smTRANSCODE_HACKTRAP` |
 | Hex | `0x50320A90` |
-| Source | `src/shared/smPacket.h:390` |
+| Source | `src/network/protocol/smPacket.h:390` |
 | Direction | Server → Client (UNVERIFIED) |
 
 Server send function: `rsRecvHackTrap()` at `src/server/OnSever.cpp:1181`. Full payload layout UNVERIFIED.
@@ -819,7 +819,7 @@ Server send function: `rsRecvHackTrap()` at `src/server/OnSever.cpp:1181`. Full 
 |---|---|
 | Opcode constant | `smTRANSCODE_BAD_PLAYER` |
 | Hex | `0x48478600` |
-| Source | `src/shared/smPacket.h:193` |
+| Source | `src/network/protocol/smPacket.h:193` |
 
 Sent by server to flag an abusive player. Client-side handler UNVERIFIED in the analysed dispatch.
 
@@ -829,7 +829,7 @@ Sent by server to flag an abusive player. Client-side handler UNVERIFIED in the 
 |---|---|
 | Opcode constant | `smTRANSCODE_WARNING_CLIENT` |
 | Hex | `0x50322060` |
-| Source | `src/shared/smPacket.h:428` |
+| Source | `src/network/protocol/smPacket.h:428` |
 
 ### 10.10 WARNING\_SKILL
 
@@ -837,7 +837,7 @@ Sent by server to flag an abusive player. Client-side handler UNVERIFIED in the 
 |---|---|
 | Opcode constant | `smTRANSCODE_WARNING_SKILL` |
 | Hex | `0x50322080` |
-| Source | `src/shared/smPacket.h:429` |
+| Source | `src/network/protocol/smPacket.h:429` |
 
 Client-side handlers for WARNING\_CLIENT and WARNING\_SKILL are UNVERIFIED in the analysed range.
 
@@ -847,7 +847,7 @@ Client-side handlers for WARNING\_CLIENT and WARNING\_SKILL are UNVERIFIED in th
 |---|---|
 | Opcode constant | `smTRANSCODE_WARNING_BLINK_ATT` |
 | Hex | `0x50321010` |
-| Source | `src/shared/smPacket.h:415` |
+| Source | `src/network/protocol/smPacket.h:415` |
 
 UNVERIFIED – possibly a rapid-attack warning.
 
@@ -857,7 +857,7 @@ UNVERIFIED – possibly a rapid-attack warning.
 |---|---|
 | Opcode constant | `smTRANSCODE_FIX_ATTACK` |
 | Hex | `0x48478700` |
-| Source | `src/shared/smPacket.h:196` |
+| Source | `src/network/protocol/smPacket.h:196` |
 
 Server sends to correct an invalid attack position. Client-side handler UNVERIFIED.
 
@@ -867,11 +867,11 @@ Server sends to correct an invalid attack position. Client-side handler UNVERIFI
 |---|---|
 | Opcode constant | `smTRANSCODE_DEAD_PLAYER` |
 | Hex | `0x48478800` |
-| Source | `src/shared/smPacket.h:198` |
+| Source | `src/network/protocol/smPacket.h:198` |
 | Direction | Server → Client |
 | Struct | `smTRANS_COMMAND` |
 
-**Client receive handler** (`src/shared/netplay.cpp:3587-3599`):
+**Client receive handler** (`src/network/dispatch/netplay.cpp:3587-3599`):
 Forces the local player into dead state: `SetMotionFromCode(CHRMOTION_STATE_DEAD)`, calls `DeadPlayerExp()`, `SaveGameData()`.
 
 ### 10.14 CLIENT\_ERROR
@@ -880,7 +880,7 @@ Forces the local player into dead state: `SetMotionFromCode(CHRMOTION_STATE_DEAD
 |---|---|
 | Opcode constant | `smTRANSCODE_CLIENT_ERROR` |
 | Hex | `0x48478900` |
-| Source | `src/shared/smPacket.h:201` |
+| Source | `src/network/protocol/smPacket.h:201` |
 
 UNVERIFIED.
 
@@ -894,11 +894,11 @@ UNVERIFIED.
 |---|---|
 | Opcode constant | `smTRANSCODE_CLOSECLIENT` |
 | Hex | `0x484700E6` |
-| Source | `src/shared/smPacket.h:152` |
+| Source | `src/network/protocol/smPacket.h:152` |
 | Direction | Server → Client |
 | Struct | `smTRANS_COMMAND` |
 
-**Client receive handler** (`src/shared/netplay.cpp:3261-3266`):
+**Client receive handler** (`src/network/dispatch/netplay.cpp:3261-3266`):
 ```cpp
 case smTRANSCODE_CLOSECLIENT:
     DisconnectServerCode = 0;
@@ -916,11 +916,11 @@ Sets the global `DisconnectFlag` to the current time; the main game loop detects
 |---|---|
 | Opcode constant | `smTRANSCODE_SAVECLIENT` |
 | Hex | `0x484700E8` |
-| Source | `src/shared/smPacket.h:156` |
+| Source | `src/network/protocol/smPacket.h:156` |
 | Direction | Server → Client |
 | Struct | `smTRANS_COMMAND` |
 
-**Client receive handler** (`src/shared/netplay.cpp:3582-3585`):
+**Client receive handler** (`src/network/dispatch/netplay.cpp:3582-3585`):
 ```cpp
 case smTRANSCODE_SAVECLIENT:
     SaveGameData();
@@ -938,7 +938,7 @@ Forces the client to save character data immediately.
 |---|---|
 | Opcode constant | `smTRANSCODE_INVEN_ERR_ITEM` |
 | Hex | `0x48478910` |
-| Source | `src/shared/smPacket.h:204` |
+| Source | `src/network/protocol/smPacket.h:204` |
 
 ### 12.2 INVEN\_ERR\_MONEY
 
@@ -946,14 +946,14 @@ Forces the client to save character data immediately.
 |---|---|
 | Opcode constant | `smTRANSCODE_INVEN_ERR_MONEY` |
 | Hex | `0x48478920` |
-| Source | `src/shared/smPacket.h:206` |
+| Source | `src/network/protocol/smPacket.h:206` |
 
 ### 12.3 INVEN\_POSITION / INVEN\_POSITION2
 
 | Constant | Hex | Source |
 |---|---|---|
-| `smTRANSCODE_INVEN_POSITION` | `0x48478930` | `src/shared/smPacket.h:209` |
-| `smTRANSCODE_INVEN_POSITION2` | `0x48478931` | `src/shared/smPacket.h:210` |
+| `smTRANSCODE_INVEN_POSITION` | `0x48478930` | `src/network/protocol/smPacket.h:209` |
+| `smTRANSCODE_INVEN_POSITION2` | `0x48478931` | `src/network/protocol/smPacket.h:210` |
 
 Client-side handlers for all four inventory-error packets are UNVERIFIED in the analysed dispatch.
 
@@ -1097,18 +1097,18 @@ The EXP comparison uses the full decoded 64-bit values (`Exp` and `Exp_High`), s
 |---|---|
 | Opcode constant | `smTRANSCODE_ADMINMODE` |
 | Hex | `0x4847008C` |
-| Source | `src/shared/smPacket.h:36` |
+| Source | `src/network/protocol/smPacket.h:36` |
 | Direction | Client → All servers |
 | Struct | `smTRANS_COMMAND` |
 
-**Send function `SendAdminMode(DWORD AdminNum)`** (`src/shared/netplay.cpp:7617-7639`):
+**Send function `SendAdminMode(DWORD AdminNum)`** (`src/network/dispatch/netplay.cpp:7617-7639`):
 ```
 TransCommand.WParam = AdminNum
 TransCommand.SParam = ServerHideMode
 ```
 Sent to `smWsockDataServer`, `smWsockUserServer`, `smWsockExtendServer`, and `smWsockServer`.
 
-An overloaded form `SendAdminMode(DWORD AdminNum, smWINSOCK *lpsmSock)` (`src/shared/netplay.cpp:7642-7654`) sends to a specific socket using `Send3()`.
+An overloaded form `SendAdminMode(DWORD AdminNum, smWINSOCK *lpsmSock)` (`src/network/dispatch/netplay.cpp:7642-7654`) sends to a specific socket using `Send3()`.
 
 ### 14.2 ADMINMODE2
 
@@ -1116,10 +1116,10 @@ An overloaded form `SendAdminMode(DWORD AdminNum, smWINSOCK *lpsmSock)` (`src/sh
 |---|---|
 | Opcode constant | `smTRANSCODE_ADMINMODE2` |
 | Hex | `0x5047108C` |
-| Source | `src/shared/smPacket.h:249` |
+| Source | `src/network/protocol/smPacket.h:249` |
 | Direction | Client → Data server only |
 
-**Send function `SendAdminMode2(DWORD AdminNum)`** (`src/shared/netplay.cpp:7920-7935`):
+**Send function `SendAdminMode2(DWORD AdminNum)`** (`src/network/dispatch/netplay.cpp:7920-7935`):
 ```
 TransCommand.WParam = AdminNum
 TransCommand.LParam = 1
@@ -1131,7 +1131,7 @@ TransCommand.LParam = 1
 |---|---|
 | Opcode constant | `smTRANSCODE_CHECK_ADMINMODE` |
 | Hex | `0x503220A0` |
-| Source | `src/shared/smPacket.h:436` |
+| Source | `src/network/protocol/smPacket.h:436` |
 
 ### 14.4 REC\_ADMIN\_COMMAND
 
@@ -1139,7 +1139,7 @@ TransCommand.LParam = 1
 |---|---|
 | Opcode constant | `smTRANSCODE_REC_ADMIN_COMMAND` |
 | Hex | `0x50322090` |
-| Source | `src/shared/smPacket.h:433` |
+| Source | `src/network/protocol/smPacket.h:433` |
 
 Client-side handlers for CHECK\_ADMINMODE and REC\_ADMIN\_COMMAND are UNVERIFIED in the analysed dispatch.
 
@@ -1153,7 +1153,7 @@ Client-side handlers for CHECK\_ADMINMODE and REC\_ADMIN\_COMMAND are UNVERIFIED
 |---|---|
 | Opcode constant | `smTRANSCODE_PROCESSINFO` |
 | Hex | `0x484700E4` |
-| Source | `src/shared/smPacket.h:151` |
+| Source | `src/network/protocol/smPacket.h:151` |
 
 ### 15.2 PROCESS\_TIMEMAX
 
@@ -1161,7 +1161,7 @@ Client-side handlers for CHECK\_ADMINMODE and REC\_ADMIN\_COMMAND are UNVERIFIED
 |---|---|
 | Opcode constant | `smTRANSCODE_PROCESS_TIMEMAX` |
 | Hex | `0x50320500` |
-| Source | `src/shared/smPacket.h:352` |
+| Source | `src/network/protocol/smPacket.h:352` |
 
 Carries the maximum allowed process time. UNVERIFIED.
 
@@ -1171,11 +1171,11 @@ Carries the maximum allowed process time. UNVERIFIED.
 |---|---|
 | Opcode constant | `smTRANSCODE_CHECKIP` |
 | Hex | `0x484700E7` |
-| Source | `src/shared/smPacket.h:153` |
+| Source | `src/network/protocol/smPacket.h:153` |
 | Direction | Client → Data server |
 | Struct | `smTRANS_CHAR_COMMAND` (contains `szName` field) |
 
-**Send function `SendCheckIP(int Code, smWINSOCK *lpsmSock)`** (`src/shared/netplay.cpp:7677-7689`):
+**Send function `SendCheckIP(int Code, smWINSOCK *lpsmSock)`** (`src/network/dispatch/netplay.cpp:7677-7689`):
 ```
 TransCharCommand.WParam = Code
 lstrcpy(TransCharCommand.szName, lpsmSock->szIPAddr)
@@ -1189,11 +1189,11 @@ Reports the IP address of a connected socket to the data server for validation.
 |---|---|
 | Opcode constant | `smTRANSCODE_NETWORK_QUALITY` |
 | Hex | `0x484700E0` |
-| Source | `src/shared/smPacket.h:150` |
+| Source | `src/network/protocol/smPacket.h:150` |
 | Direction | Client → All servers |
 | Struct | `smTRANS_COMMAND` |
 
-**Send function `SendNetworkQuality(DWORD NetworkQuality)`** (`src/shared/netplay.cpp:7657-7673`):
+**Send function `SendNetworkQuality(DWORD NetworkQuality)`** (`src/network/dispatch/netplay.cpp:7657-7673`):
 ```
 TransCommand.WParam = NetworkQuality
 ```
@@ -1205,7 +1205,7 @@ Sent to `smWsockUserServer`, `smWsockExtendServer`, and `smWsockServer` using `S
 |---|---|
 | Opcode constant | `smTRANSCODE_NSPRITE` |
 | Hex | `0x50320600` |
-| Source | `src/shared/smPacket.h:355` |
+| Source | `src/network/protocol/smPacket.h:355` |
 
 nSprite auxiliary program integration. UNVERIFIED.
 
@@ -1215,7 +1215,7 @@ nSprite auxiliary program integration. UNVERIFIED.
 |---|---|
 | Opcode constant | `smTRANSCODE_USER_ID` |
 | Hex | `0x50322100` |
-| Source | `src/shared/smPacket.h:453` |
+| Source | `src/network/protocol/smPacket.h:453` |
 
 Process ID report. UNVERIFIED.
 
@@ -1225,7 +1225,7 @@ Process ID report. UNVERIFIED.
 
 These opcodes carry an inner packet (another full packet header + payload) in a wrapper struct. The client's `RecvMessage()` extracts the inner payload and forwards it to the appropriate server socket.
 
-### 16.1 Wrapper Struct (`src/shared/smPacket.h:2236-2239`)
+### 16.1 Wrapper Struct (`src/network/protocol/smPacket.h:2236-2239`)
 
 ```cpp
 struct TRANS_SEND_DATASERVER {
@@ -1240,10 +1240,10 @@ struct TRANS_SEND_DATASERVER {
 |---|---|
 | Opcode constant | `smTRANSCODE_SEND_DATASERVER` |
 | Hex | `0x50320100` |
-| Source | `src/shared/smPacket.h:282` |
+| Source | `src/network/protocol/smPacket.h:282` |
 | Direction | Server (GameServer) → Client → DataServer |
 
-**Client relay handler** (`src/shared/netplay.cpp:3308-3313`):
+**Client relay handler** (`src/network/dispatch/netplay.cpp:3308-3313`):
 ```cpp
 if (smWsockDataServer)
     smWsockDataServer->Send2(szBuff, innerSize, TRUE);
@@ -1255,9 +1255,9 @@ if (smWsockDataServer)
 |---|---|
 | Opcode constant | `smTRANSCODE_SEND_GAMESERVER` |
 | Hex | `0x50320110` |
-| Source | `src/shared/smPacket.h:284` |
+| Source | `src/network/protocol/smPacket.h:284` |
 
-**Client relay handler** (`src/shared/netplay.cpp:3315-3326`): Forwards inner packet to `smWsockServer`, `smWsockUserServer` (if different), and `smWsockExtendServer` (if different).
+**Client relay handler** (`src/network/dispatch/netplay.cpp:3315-3326`): Forwards inner packet to `smWsockServer`, `smWsockUserServer` (if different), and `smWsockExtendServer` (if different).
 
 ### 16.4 SEND\_AREASERVER
 
@@ -1265,9 +1265,9 @@ if (smWsockDataServer)
 |---|---|
 | Opcode constant | `smTRANSCODE_SEND_AREASERVER` |
 | Hex | `0x50320120` |
-| Source | `src/shared/smPacket.h:286` |
+| Source | `src/network/protocol/smPacket.h:286` |
 
-**Client relay handler** (`src/shared/netplay.cpp:3328-3336`): Forwards to area server socket (from `GetAreaServerSock()`); falls back to `smWsockServer` if no area server.
+**Client relay handler** (`src/network/dispatch/netplay.cpp:3328-3336`): Forwards to area server socket (from `GetAreaServerSock()`); falls back to `smWsockServer` if no area server.
 
 ### 16.5 SEND\_AGAME\_SERVER
 
@@ -1275,9 +1275,9 @@ if (smWsockDataServer)
 |---|---|
 | Opcode constant | `smTRANSCODE_SEND_AGAME_SERVER` |
 | Hex | `0x50320130` |
-| Source | `src/shared/smPacket.h:288` |
+| Source | `src/network/protocol/smPacket.h:288` |
 
-**Client relay handler** (`src/shared/netplay.cpp:3338-3389`): Updates premium item timers for THIRD\_EYES, EXPUP\_POTION, VAMPIRIC\_CUS, MANA\_RECHAR\_P, then forwards inner packet to area server and to `smWsockServer` (if different).
+**Client relay handler** (`src/network/dispatch/netplay.cpp:3338-3389`): Updates premium item timers for THIRD\_EYES, EXPUP\_POTION, VAMPIRIC\_CUS, MANA\_RECHAR\_P, then forwards inner packet to area server and to `smWsockServer` (if different).
 
 ---
 
@@ -1319,7 +1319,7 @@ Time             // session time in seconds
 
 ### 17.3 Block Time
 
-Field `rsPLAYINFO::BlockTime` (`src/shared/smPacket.h:1262`):
+Field `rsPLAYINFO::BlockTime` (`src/network/protocol/smPacket.h:1262`):
 - `BlockTime == 0` → not blocked.
 - `BlockTime == 0x7FFFFFFF` → permanent 3-month ban (`src/server/OnSever.cpp:1546-1549`).
 
@@ -1327,12 +1327,12 @@ Field `rsPLAYINFO::BlockTime` (`src/shared/smPacket.h:1262`):
 
 | Constant | Hex | Source |
 |---|---|---|
-| `smTRANSCODE_SOD_RESULT` | `0x50320900` | `src/shared/smPacket.h:365` |
-| `smTRANSCODE_SOD_RESULT2` | `0x50320901` | `src/shared/smPacket.h:366` |
+| `smTRANSCODE_SOD_RESULT` | `0x50320900` | `src/network/protocol/smPacket.h:365` |
+| `smTRANSCODE_SOD_RESULT2` | `0x50320901` | `src/network/protocol/smPacket.h:366` |
 
 Direction: Server → Client.
 
-**Client receive handlers** (`src/shared/netplay.cpp:3848-3856`):
+**Client receive handlers** (`src/network/dispatch/netplay.cpp:3848-3856`):
 ```cpp
 case smTRANSCODE_SOD_RESULT:
     cSinHelp.ShowSodRanking((TRANS_SOD_RESULT *)pData->Buff, 1);
@@ -1343,7 +1343,7 @@ case smTRANSCODE_SOD_RESULT2:
 ```
 `SOD_RESULT` = triggered automatically; `SOD_RESULT2` = triggered by NPC interaction (second parameter 0 vs 1).
 
-**Struct** (`src/shared/smPacket.h:2197-2210`):
+**Struct** (`src/network/protocol/smPacket.h:2197-2210`):
 ```cpp
 struct TRANS_SOD_RESULT {
     int   size, code;
@@ -1457,7 +1457,7 @@ On logout:
 
 ---
 
-## 21. Port Constants (`src/shared/smwsock.h`)
+## 21. Port Constants (`src/network/transport/smwsock.h`)
 
 | Constant | Value | Usage |
 |---|---|---|

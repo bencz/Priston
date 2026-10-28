@@ -21,34 +21,34 @@ This document **does not** cover the non-effect sinbaram systems (inventory, sho
 
 | Path | Role |
 |---|---|
-| `src/client/sinbaram/sin3D.cpp` | **Integration hub.** `cSIN3D` owns Init/Draw/Main/Close calls for all effect subsystems. Called from `sinMain.cpp`. |
-| `src/client/sinbaram/sin3D.h` | `cSIN3D` class declaration; material handles for basic geometry. |
-| `src/client/sinbaram/AssaEffect.h` | `cASSAEFFECT` (base), `cASSAFACE`, `cASSAMESH` class definitions; all movement-code `#define`s; free-function declarations. |
-| `src/client/sinbaram/AssaEffect.cpp` | `InitAssaEffect`, `MainAssaEffect`, `DrawAssaEffect`, `MoveAssaEffect`, `SetAssaEffect`, helper functions. |
-| `src/client/sinbaram/AssaUtil.h` | `cASSATrace` (trail ribbon), `AssaSearchTexture`, face-drawing helpers. |
-| `src/client/sinbaram/AssaUtil.cpp` | Resource manager (`cASSARES[1000]`), all `AssaAddFace*` implementations, `AssaSearchObjPos`, `AssaSearchWeaponPos`, `AssaTestEffectImage`. |
-| `src/client/sinbaram/sinAssaParticle.h` | High-level particle factory declarations (`AssaParticle_*`). |
-| `src/client/sinbaram/sinAssaParticle.cpp` | Particle factory implementations and per-frame `sinAssaParticleProcess`. |
-| `src/client/sinbaram/sinAssaSkillEffect.h` | Per-skill effect launcher declarations (`sinSkillEffect_*`). |
-| `src/client/sinbaram/sinAssaSkillEffect.cpp` | Per-skill effect launcher implementations; calls into `sinEffect2` and `AssaEffect`. |
-| `src/client/sinbaram/AssaTestParticle.h` | `sinAssaParticleTestProcess`, `AssaParticle_TEST2` – test-only particle. |
-| `src/client/sinbaram/AssaTestParticle.cpp` | Test particle implementation. |
-| `src/client/sinbaram/sinEffect.h` | Legacy `sinEFFECT` struct, `sinEFFECT_ZDEPTH`, `sinEFFECT_PROCESS` declarations; type/state `#define`s. |
-| `src/client/sinbaram/sinEffect.cpp` | `sinSetEffect`, `sinActiveEffect`, `sinDrawEffect`, `sinMoveEffect`. |
-| `src/client/sinbaram/sinEffect2.h` | `cSINEFFECT2` class and movement-kind `#define`s; status-effect launchers. |
-| `src/client/sinbaram/sinEffect2.cpp` | `InitEffect2`, `sinActiveEffect2`, `sinDrawEffect2`, `sinMoveEffect2`, effect factory functions. |
-| `src/client/sinbaram/sinSkillEffect.h` | Per-class skill-effect declarations (Farina, HolyBody, MultiSpark, Agony, FireBolt, etc.). |
-| `src/client/sinbaram/sinSkillEffect.cpp` | `sinInitSkillEffect`, per-skill effect launcher implementations; references `cSinEffect2`. |
-| `src/client/sinbaram/sinPublicEffect.h` | Shared/environmental effect declarations (WideLine, BombParticle, Monster effects). |
-| `src/client/sinbaram/sinPublicEffect.cpp` | `sinInitPublicEffect`; world and monster visual effects. |
-| `src/client/sinbaram/sinParticle.h` | Interface particle (`sINTER_EFFECT`), aging/crafting animation structs. |
-| `src/client/sinbaram/sinParticle.cpp` | Interface particle implementations: aging animation, smelting, crafting success. |
-| `src/client/sinbaram/HaPremiumItem.h` | `cHaPremiumItem` class; premium-item buff icon management. |
-| `src/client/sinbaram/HaPremiumItem.cpp` | `cHaPremiumItem::init/Main/Draw`; per-item visual buff timers. |
-| `src/client/sinbaram/sinItem.h` | Item defines, `MAX_ITEM 1300`, inventory-position bitmasks. |
-| `src/client/sinbaram/sinTable.h` | Accuracy lookup table data (`Accuracy_Table[][2]`), `#include`d by `sinSubMain.cpp`. |
-| `src/client/sinbaram/sinLinkHeader.h` | Master header that `#include`s everything in sinbaram; used by all `.cpp` files in the directory. |
-| `src/client/sinbaram/sinMain.cpp` | Top-level `sinInit/sinMain/sinDraw/sinClose`; calls `cSin3D.Init()` which chains all effect inits. |
+| `src/presentation/effects/sin3D.cpp` | **Integration hub.** `cSIN3D` owns Init/Draw/Main/Close calls for all effect subsystems. Called from `sinMain.cpp`. |
+| `src/presentation/effects/sin3D.h` | `cSIN3D` class declaration; material handles for basic geometry. |
+| `src/presentation/effects/AssaEffect.h` | `cASSAEFFECT` (base), `cASSAFACE`, `cASSAMESH` class definitions; all movement-code `#define`s; free-function declarations. |
+| `src/presentation/effects/AssaEffect.cpp` | `InitAssaEffect`, `MainAssaEffect`, `DrawAssaEffect`, `MoveAssaEffect`, `SetAssaEffect`, helper functions. |
+| `src/presentation/effects/AssaUtil.h` | `cASSATrace` (trail ribbon), `AssaSearchTexture`, face-drawing helpers. |
+| `src/presentation/effects/AssaUtil.cpp` | Resource manager (`cASSARES[1000]`), all `AssaAddFace*` implementations, `AssaSearchObjPos`, `AssaSearchWeaponPos`, `AssaTestEffectImage`. |
+| `src/presentation/effects/sinAssaParticle.h` | High-level particle factory declarations (`AssaParticle_*`). |
+| `src/presentation/effects/sinAssaParticle.cpp` | Particle factory implementations and per-frame `sinAssaParticleProcess`. |
+| `src/presentation/effects/sinAssaSkillEffect.h` | Per-skill effect launcher declarations (`sinSkillEffect_*`). |
+| `src/presentation/effects/sinAssaSkillEffect.cpp` | Per-skill effect launcher implementations; calls into `sinEffect2` and `AssaEffect`. |
+| `src/presentation/effects/AssaTestParticle.h` | `sinAssaParticleTestProcess`, `AssaParticle_TEST2` – test-only particle. |
+| `src/presentation/effects/AssaTestParticle.cpp` | Test particle implementation. |
+| `src/presentation/effects/sinEffect.h` | Legacy `sinEFFECT` struct, `sinEFFECT_ZDEPTH`, `sinEFFECT_PROCESS` declarations; type/state `#define`s. |
+| `src/presentation/effects/sinEffect.cpp` | `sinSetEffect`, `sinActiveEffect`, `sinDrawEffect`, `sinMoveEffect`. |
+| `src/presentation/effects/sinEffect2.h` | `cSINEFFECT2` class and movement-kind `#define`s; status-effect launchers. |
+| `src/presentation/effects/sinEffect2.cpp` | `InitEffect2`, `sinActiveEffect2`, `sinDrawEffect2`, `sinMoveEffect2`, effect factory functions. |
+| `src/presentation/effects/sinSkillEffect.h` | Per-class skill-effect declarations (Farina, HolyBody, MultiSpark, Agony, FireBolt, etc.). |
+| `src/presentation/effects/sinSkillEffect.cpp` | `sinInitSkillEffect`, per-skill effect launcher implementations; references `cSinEffect2`. |
+| `src/presentation/effects/sinPublicEffect.h` | Shared/environmental effect declarations (WideLine, BombParticle, Monster effects). |
+| `src/presentation/effects/sinPublicEffect.cpp` | `sinInitPublicEffect`; world and monster visual effects. |
+| `src/presentation/effects/sinParticle.h` | Interface particle (`sINTER_EFFECT`), aging/crafting animation structs. |
+| `src/presentation/effects/sinParticle.cpp` | Interface particle implementations: aging animation, smelting, crafting success. |
+| `src/game/items/HaPremiumItem.h` | `cHaPremiumItem` class; premium-item buff icon management. |
+| `src/game/items/HaPremiumItem.cpp` | `cHaPremiumItem::init/Main/Draw`; per-item visual buff timers. |
+| `src/game/items/sinItem.h` | Item defines, `MAX_ITEM 1300`, inventory-position bitmasks. |
+| `src/game/skills/sinTable.h` | Accuracy lookup table data (`Accuracy_Table[][2]`), `#include`d by `sinSubMain.cpp`. |
+| `src/app/sinLinkHeader.h` | Master header that `#include`s everything in sinbaram; used by all `.cpp` files in the directory. |
+| `src/app/sinMain.cpp` | Top-level `sinInit/sinMain/sinDraw/sinClose`; calls `cSin3D.Init()` which chains all effect inits. |
 | `bin/Client/SinBaRam.ini` | Data file: accuracy rate lookup table (developer reference only; not read at runtime). |
 
 ---
@@ -57,7 +57,7 @@ This document **does not** cover the non-effect sinbaram systems (inventory, sho
 
 ### cASSAEFFECT (base class)
 
-Declared in `src/client/sinbaram/AssaEffect.h`. Every active effect in the `cAssaEffect[5000]` pool is an instance of a subclass.
+Declared in `src/presentation/effects/AssaEffect.h`. Every active effect in the `cAssaEffect[5000]` pool is an instance of a subclass.
 
 **Constructor** (`src/presentation/effects/AssaEffect.h`): scalar/aggregate fields
 have explicit defaults; the constructor allocates `new cASSATrace` for the trail
@@ -125,7 +125,7 @@ and the effect origin remain distinct throughout this path.
 - `virtual void Main(){}` – per-tick logic (fade, animation frame, movement mode).
 - `virtual void Draw(POINT3D *pPosi, POINT3D *pAngle){}` – issues render commands.
 
-**Fields** (all declared at `src/client/sinbaram/AssaEffect.h:59–163`):
+**Fields** (all declared at `src/presentation/effects/AssaEffect.h:59–163`):
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -199,20 +199,20 @@ and the effect origin remain distinct throughout this path.
 
 ### Subclasses of cASSAEFFECT
 
-**`cASSAFACE`** (`src/client/sinbaram/AssaEffect.h:187`)
+**`cASSAFACE`** (`src/presentation/effects/AssaEffect.h:187`)
 - Created by `SetAssaEffect` when the resource is `.bmp` or `.tga`.
 - `Main()`: Runs fade-in/out alpha logic using `Face.Transparency`; advances animation frame via `AniMatIndex`. Calls `AssaReSetCharPointer()` at end.
 - `Draw()`: Calls `AssaAddFace2D / AssaAddFaceWorld / AssaAddFace2DLine / AssaAddFaceTrace` based on `FACE_TYPE`; sets D3D render states (alpha blend `SRC*DST_INV`); calls `smRender.RenderD3D()`.
 
-**`cASSAMESH`** (`src/client/sinbaram/AssaEffect.h:358`)
+**`cASSAMESH`** (`src/presentation/effects/AssaEffect.h:358`)
 - Created by `SetAssaEffect` when the resource is `.ase`.
 - `Main()`: Computes `Max_Time` from `AniMaxCount * AniDelayTime` if not set; runs fade-in/out by adjusting `Color.RGBA` (negative range = darkened; clamped at 0).
 - `Draw()`: Backs up `smRender.Color_*`, applies `Color.RGBA`, calls `DrawMesh(AniCount * 160, ...)`, and restores the previous tint. The pose samples seconds at `AniCount / 30.0`.
-- **Note:** When `Bone != 0`, the effect slot is created as `cASSAFACE` (not `cASSAMESH`) with `Bone=1`. It is excluded from `DrawAssaEffect`'s Z-sort loop (`src/client/sinbaram/AssaEffect.cpp:75`) and its `Draw()` is never called by any code path. This is confirmed dead rendering.
+- **Note:** When `Bone != 0`, the effect slot is created as `cASSAFACE` (not `cASSAMESH`) with `Bone=1`. It is excluded from `DrawAssaEffect`'s Z-sort loop (`src/presentation/effects/AssaEffect.cpp:75`) and its `Draw()` is never called by any code path. This is confirmed dead rendering.
 
 ### cASSATrace
 
-Declared in `src/client/sinbaram/AssaUtil.h:25`. A `std::list<POINT3D>` capped at `Length` (default 50) positions. The oldest entry is evicted when full. Used by `ASSAFACE_TRACE` mode to draw a ribbon effect from the accumulated history.
+Declared in `src/presentation/effects/AssaUtil.h:25`. A `std::list<POINT3D>` capped at `Length` (default 50) positions. The oldest entry is evicted when full. Used by `ASSAFACE_TRACE` mode to draw a ribbon effect from the accumulated history.
 
 ### sinEFFECT procedural geometry
 
@@ -301,7 +301,7 @@ renderer.
 
 ### cHaPremiumItem
 
-Declared in `src/client/sinbaram/HaPremiumItem.h:81`. Manages up to `SINUPKEEPITEM_MAX` (13) active premium buff items displayed as icon overlays on the HUD.
+Declared in `src/game/items/HaPremiumItem.h:81`. Manages up to `SINUPKEEPITEM_MAX` (13) active premium buff items displayed as icon overlays on the HUD.
 
 **Key fields:**
 - `UpKeepItemTGAImage[13]` – material handles loaded from `image\Sinimage\Premium\*.tga`.
@@ -311,7 +311,7 @@ Declared in `src/client/sinbaram/HaPremiumItem.h:81`. Manages up to `SINUPKEEPIT
 
 **Key methods:**
 - `init()`: loads TGA materials; sets up `UpKeepItem` display positions.
-- `Main()`: called from `sinMain()` (`src/client/sinbaram/sinMain.cpp:116`); checks elapsed time on each buff, hides expired icons.
+- `Main()`: called from `sinMain()` (`src/app/sinMain.cpp:116`); checks elapsed time on each buff, hides expired icons.
 - `Draw() / DrawUp()`: renders buff icons at screen positions; `DrawUp()` uses `dsARRAY_TOP` layer.
 - `UsePremiumItem(int kind)`: sends a network packet to activate the selected item.
 - `SetUpKeepItem(kind, time, visible, id, percent, type)`: registers a new active buff icon.
@@ -322,7 +322,7 @@ The item enum `nsPremiumItem::_Item` maps kind indices 1–13 to logical item na
 
 ## Movement Codes (AssaEffect)
 
-Defined in `src/client/sinbaram/AssaEffect.h:14–25`. These are ORed bitmask nibbles in `MOVECODE`:
+Defined in `src/presentation/effects/AssaEffect.h:14–25`. These are ORed bitmask nibbles in `MOVECODE`:
 
 | Constant | Value | Behaviour |
 |---|---|---|
@@ -342,11 +342,11 @@ Two special values share the upper nibble (causing aliasing — the code guards 
 | `ASSA_MOVE_SPREAD` | `0x70000000` | Per-tick outward spread using `RAngle`/`RAngleSpeed` plus `Gravity` Y-deceleration. |
 | `ASSA_MOVE_RANDOM_ROTATE` | `0x70000001` | Ball-rotate: applies `RAngleSpeed` to `Angle.y`, then translates forward and optionally follows `pChar` (checked via `MOVECODESUB & ASSA_CHAR_POSI`). |
 
-The comment "8 bits exceeded" at `src/client/sinbaram/AssaEffect.h:23` notes that `ASSA_MOVE_SPREAD` and `ASSA_MOVE_GATHER` share nibble `0x7` / `0xF`, so they cannot safely coexist in one `MOVECODE`.
+The comment "8 bits exceeded" at `src/presentation/effects/AssaEffect.h:23` notes that `ASSA_MOVE_SPREAD` and `ASSA_MOVE_GATHER` share nibble `0x7` / `0xF`, so they cannot safely coexist in one `MOVECODE`.
 
-Time-scheduled movement-code transitions: `MOVECODE_List[10]` / `MOVECODE_Time[10]` arrays let an effect switch its `MOVECODE` at specific ticks, processed in `sinAssaParticleProcess` at `src/client/sinbaram/sinAssaParticle.cpp:201–208`.
+Time-scheduled movement-code transitions: `MOVECODE_List[10]` / `MOVECODE_Time[10]` arrays let an effect switch its `MOVECODE` at specific ticks, processed in `sinAssaParticleProcess` at `src/presentation/effects/sinAssaParticle.cpp:201–208`.
 
-Note: When `MOVECODE == ASSA_MOVE_SPREAD` or `MOVECODE == ASSA_MOVE_RANDOM_ROTATE`, `MoveAssaEffect` handles them at the top with an early `return`, bypassing all bitmask integration. When `MOVECODE == ASSA_CHAR_POSI` (the exact value, not OR'd with anything), a special case near the bottom of `MoveAssaEffect` (`src/client/sinbaram/AssaEffect.cpp:318–330`) positions the effect relative to the character while preserving an initial offset stored in `TempPosi`.
+Note: When `MOVECODE == ASSA_MOVE_SPREAD` or `MOVECODE == ASSA_MOVE_RANDOM_ROTATE`, `MoveAssaEffect` handles them at the top with an early `return`, bypassing all bitmask integration. When `MOVECODE == ASSA_CHAR_POSI` (the exact value, not OR'd with anything), a special case near the bottom of `MoveAssaEffect` (`src/presentation/effects/AssaEffect.cpp:318–330`) positions the effect relative to the character while preserving an initial offset stored in `TempPosi`.
 
 ---
 
@@ -364,7 +364,7 @@ Note: When `MOVECODE == ASSA_MOVE_SPREAD` or `MOVECODE == ASSA_MOVE_RANDOM_ROTAT
 
 ## Face and Angle Direction Constants
 
-`src/client/sinbaram/AssaEffect.h:27–30`:
+`src/presentation/effects/AssaEffect.h:27–30`:
 
 | Constant | Value | Meaning |
 |---|---|---|
@@ -372,7 +372,7 @@ Note: When `MOVECODE == ASSA_MOVE_SPREAD` or `MOVECODE == ASSA_MOVE_RANDOM_ROTAT
 | `ASSA_ANG_DESCHAR` | 2 | Set angle from `pChar` to `desChar` using 3-D radian; inverts `Angle.y`. |
 | `ASSA_ANG_BONE` | 3 | Same as DESCHAR but stores raw Y (`GeoResult_Y`) without inversion. |
 
-Fade direction constants (`src/client/sinbaram/AssaEffect.h:32–33`): `ASSAFADEOUT = 0`, `ASSAFADEIN = 1` (informational only; the actual fade logic checks `NotFadeIn`/`NotFadeOut` flags).
+Fade direction constants (`src/presentation/effects/AssaEffect.h:32–33`): `ASSAFADEOUT = 0`, `ASSAFADEIN = 1` (informational only; the actual fade logic checks `NotFadeIn`/`NotFadeOut` flags).
 
 ---
 
@@ -467,13 +467,13 @@ All operate in camera space (world coords transformed via `smRender.mCamera`). N
 ### Initialization Sequence
 
 ```
-HoLogin::Init()           src/client/HoBaram/HoLogin.cpp:431
-  └─ InitAssaEffect()     src/client/sinbaram/AssaEffect.cpp:51
+HoLogin::Init()           src/presentation/ui/login/HoLogin.cpp:431
+  └─ InitAssaEffect()     src/presentation/effects/AssaEffect.cpp:51
        ├─ InitAssaRes()   zeros AssaRes[]
        └─ LoadAssaRes()   walks Effect\AssaEffect\ and image\Sinimage\AssaEffect\
 
-sinInit()                 src/client/sinbaram/sinMain.cpp:25
-  └─ cSin3D.Init()        src/client/sinbaram/sin3D.cpp:32
+sinInit()                 src/app/sinMain.cpp:25
+  └─ cSin3D.Init()        src/presentation/effects/sin3D.cpp:32
        ├─ InitInterEffect()         sINTER_EFFECT[] zeroed
        ├─ InitEffect2()             cSINEFFECT2[] zeroed; hardcoded TGA loads
        ├─ sinInitSkillEffect()      hardcoded TGA loads for per-class skills
@@ -488,7 +488,7 @@ sinInit()                 src/client/sinbaram/sinMain.cpp:25
 ### Per-Frame Loop
 
 ```
-cSIN3D::Main()            src/client/sinbaram/sin3D.cpp:114
+cSIN3D::Main()            src/presentation/effects/sin3D.cpp:114
   ├─ sinActiveEffect()    sinEffect.cpp  – legacy 2D particle tick
   ├─ sinActiveInterEffect() sinParticle.cpp – interface particle tick
   ├─ InterEffectAging2Process()
@@ -506,7 +506,7 @@ cSIN3D::Main()            src/client/sinbaram/sin3D.cpp:114
             if Time >= Max_Time: delete + NULL slot
 
 
-cSIN3D::Draw(x,y,z,ax,ay,az)   src/client/sinbaram/sin3D.cpp:86
+cSIN3D::Draw(x,y,z,ax,ay,az)   src/presentation/effects/sin3D.cpp:86
   ├─ SetRenderState ZWRITEENABLE FALSE
   ├─ DrawAssaEffect(&Posi, &Angle)    AssaEffect.cpp:66
   │    ├─ Z-sort (stable depth sort sinEffect_Zdepth3[])
@@ -556,7 +556,7 @@ is presentation-thread scratch, not an active simulation list: using it to drive
 
 ### Effect Spawning
 
-All effects are spawned through `SetAssaEffect` (`src/client/sinbaram/AssaEffect.cpp:348`):
+All effects are spawned through `SetAssaEffect` (`src/presentation/effects/AssaEffect.cpp:348`):
 
 ```c
 int SetAssaEffect(int MaxTime, char *FileName, smCHAR *pChar,
@@ -574,9 +574,9 @@ int SetAssaEffect(int MaxTime, char *FileName, smCHAR *pChar,
 - Sets `MyPointerFlag = 1` if `pChar == lpCurPlayer`.
 - Returns the slot index; callers store it in the global `int Assa` and configure the effect through `cAssaEffect[Assa]->fieldName = value`.
 
-Blend-type mapping (`src/client/sinbaram/AssaEffect.cpp:354–373`): 0 = `SMMAT_BLEND_LAMP`, 1 = `SMMAT_BLEND_ALPHA`, 2 = `SMMAT_BLEND_COLOR`, 3 = `SMMAT_BLEND_SHADOW`, 4 = `SMMAT_BLEND_ADDCOLOR`, 5 = `SMMAT_BLEND_INVSHADOW`.
+Blend-type mapping (`src/presentation/effects/AssaEffect.cpp:354–373`): 0 = `SMMAT_BLEND_LAMP`, 1 = `SMMAT_BLEND_ALPHA`, 2 = `SMMAT_BLEND_COLOR`, 3 = `SMMAT_BLEND_SHADOW`, 4 = `SMMAT_BLEND_ADDCOLOR`, 5 = `SMMAT_BLEND_INVSHADOW`.
 
-**Stopping an effect early:** `StopAssaEffect(pEffect)` sets `pEffect->Time = pEffect->Max_Time`, causing deletion on the next `MainAssaEffect` tick (`src/client/sinbaram/AssaEffect.cpp:336`).
+**Stopping an effect early:** `StopAssaEffect(pEffect)` sets `pEffect->Time = pEffect->Max_Time`, causing deletion on the next `MainAssaEffect` tick (`src/presentation/effects/AssaEffect.cpp:336`).
 
 **Full pools and the overflow slot.** `cAssaEffect` and `cSinEffect2` carry one
 slot beyond their capacity (`cASSAEFFECT_MAX`, `SIN_MAX_EFFECT2`). Every Main,
@@ -602,7 +602,7 @@ position on the tick it did before, without reading freed memory.
 
 ### Character Pointer Validity
 
-`AssaReSetCharPointer()` (`src/client/sinbaram/AssaEffect.cpp:631`, member method of `cASSAEFFECT`) guards against dangling `pChar` pointers:
+`AssaReSetCharPointer()` (`src/presentation/effects/AssaEffect.cpp:631`, member method of `cASSAEFFECT`) guards against dangling `pChar` pointers:
 - If `MyPointerFlag == 1` and `pChar != lpCurPlayer`, updates `pChar = lpCurPlayer` (handles reconnect/relog).
 - If `pChar->Flag == 0` or the local player is dead (`sinGetLife()==0`), forces `Time = Max_Time` (kills effect).
 - If the character has entered a village field (`StageField[...]->State == FIELD_STATE_VILLAGE`), also kills the effect (except `SKILL_HOLY_REFLECTION` and `ASSA_PARTICLE_UNIONCORE`).
@@ -612,7 +612,7 @@ position on the tick it did before, without reading freed memory.
 
 ## Particle Factory Functions
 
-Defined in `src/client/sinbaram/sinAssaParticle.h`, implemented in `src/client/sinbaram/sinAssaParticle.cpp`. Each function is a multi-effect spawner — it calls `SetAssaEffect` multiple times, configures each slot, and returns.
+Defined in `src/presentation/effects/sinAssaParticle.h`, implemented in `src/presentation/effects/sinAssaParticle.cpp`. Each function is a multi-effect spawner — it calls `SetAssaEffect` multiple times, configures each slot, and returns.
 
 Representative factories:
 
@@ -621,7 +621,7 @@ Representative factories:
 | `AssaParticle_RisingParticle(pPosi, file, size, time, range, count, speedY)` | `count` upward-rising billboard particles in a random `range` cylinder. |
 | `AssaParticle_Gather(pPosi, file, range, speed, num)` | `num` particles from `range` radius converging to `pPosi`. Uses `ASSA_MOVE_GATHER`. |
 | `AssaParticle_BallLight_Rotate(pPosi, file, range, speed)` | Orbital billboard around `pPosi`. Uses `ASSA_ROTATE`. |
-| `AssaParticle_SpecialHit(pPosi, Time)` | 25+ slots: flare streaks, expanding ring, glow pulse. (`src/client/sinbaram/sinAssaParticle.cpp:229`) |
+| `AssaParticle_SpecialHit(pPosi, Time)` | 25+ slots: flare streaks, expanding ring, glow pulse. (`src/presentation/effects/sinAssaParticle.cpp:229`) |
 | `AssaParticle_Piercing(pEffect)` | Continuous wave at `pEffect->Posi`; calls `g_NewParticleMgr.SetPos()` to update the HoBaram particle emitter in sync. |
 | `AssaParticle_Char_Light(pChar, colorCode, time, maxAlpha, sizeW, sizeH)` | Halo billboard attached to a character via `ASSA_CHAR_POSI`. |
 | `AssaParticle_Wave(pPosi, file, size)` | Single expanding ring billboard. |
@@ -635,7 +635,7 @@ Color codes for `AssaParticle_Char_Light`: `ASSA_COLOR_CODE_YELLOW=1`, `BLUE=2`,
 
 ## Skill Effect Launchers
 
-**Per-character skill effects** are in `src/client/sinbaram/sinAssaSkillEffect.cpp`. Each `sinSkillEffect_*` function:
+**Per-character skill effects** are in `src/presentation/effects/sinAssaSkillEffect.cpp`. Each `sinSkillEffect_*` function:
 1. Calls one or more `SetAssaEffect` calls for the primary visual (rotating aura, glow, etc.).
 2. Spawns a continuous particle emitter via `sinAssaParticle.cpp` factories.
 3. Optionally calls into `HoBaram::g_NewParticleMgr` for particle systems (e.g., `sinSkillEffect_Piercing_Attack`).
@@ -659,7 +659,7 @@ Skill-effect process function `sinSkillEffectMove(pEffect)` handles `cSINEFFECT2
 
 ## sinEffect2 Status Effects
 
-`src/client/sinbaram/sinEffect2.cpp`. Named constructors:
+`src/presentation/effects/sinEffect2.cpp`. Named constructors:
 
 | Function | CODE | Description |
 |---|---|---|
@@ -676,7 +676,7 @@ Move kinds for `sinMoveEffect2`: `SIN_MOVE_ROTATE`, `SIN_MOVE_DOWN`, `SIN_MOVE_B
 
 ## Interface Particle System (sinParticle)
 
-`src/client/sinbaram/sinParticle.cpp`. Slot pool: `sINTER_EFFECT[300]`. Used for 2-D screen-space animations (crafting, aging, smelting success). Not rendered in 3-D world space — it uses `DIRECTDRAWSURFACE` blitting.
+`src/presentation/effects/sinParticle.cpp`. Slot pool: `sINTER_EFFECT[300]`. Used for 2-D screen-space animations (crafting, aging, smelting success). Not rendered in 3-D world space — it uses `DIRECTDRAWSURFACE` blitting.
 
 Effect kinds:
 - `SIN_INTER_EFFECT_AGING (1)` – aging-tool animation frames
@@ -695,7 +695,7 @@ empty slot does; it no longer reads or writes past the window arrays.
 
 ## AssaEffect Process Dispatch
 
-`MoveAssaEffect(pEffect)` at `src/client/sinbaram/AssaEffect.cpp:138` dispatches in order:
+`MoveAssaEffect(pEffect)` at `src/presentation/effects/AssaEffect.cpp:138` dispatches in order:
 1. `sinAssaSkillEffectProcess(pEffect)` – skill-specific overrides (uses `pEffect->CODE` values like `SKILL_HOLY_REFLECTION`)
 2. `sinAssaParticleProcess(pEffect)` – general particle overrides (uses `pEffect->CODE` values like `ASSA_PARTICLE_WINDY`)
 3. `sinAssaParticleTestProcess(pEffect)` – test-mode overrides
@@ -716,13 +716,13 @@ Encoding: EUC-KR
 
 This file contains a single section `*명중률테이블` ("Accuracy Rate Table") with comment "added for search purposes." Its data is **not** read from this INI file at runtime; instead, `sinTable.h` is `#include`d directly into `sinSubMain.cpp` as a C++ initializer list for `Accuracy_Table[][2]`. The INI file is a developer reference copy only.
 
-`sinTable.h` (`src/client/sinbaram/sinTable.h`) defines 49 `{attack_rating_difference, accuracy_percent}` pairs. The table is queried by `sinGetAccuracy()` (declared in `sinSubMain.h`), which maps the difference between attacker's `Attack_Rating` and defender's `Defence` to a hit probability (50–95%).
+`sinTable.h` (`src/game/skills/sinTable.h`) defines 49 `{attack_rating_difference, accuracy_percent}` pairs. The table is queried by `sinGetAccuracy()` (declared in `sinSubMain.h`), which maps the difference between attacker's `Attack_Rating` and defender's `Defence` to a hit probability (50–95%).
 
 ---
 
 ## AssaTestEffectImage INI Parser
 
-`AssaTestEffectImage()` in `src/client/sinbaram/AssaUtil.cpp:1275` reads `image\Sinimage\AssaEffect\AssaTest.INI` at runtime (debug/test mode only). It parses:
+`AssaTestEffectImage()` in `src/presentation/effects/AssaUtil.cpp:1275` reads `image\Sinimage\AssaEffect\AssaTest.INI` at runtime (debug/test mode only). It parses:
 
 | Korean key | Transliteration | Meaning | C++ variable set |
 |---|---|---|---|
@@ -733,13 +733,13 @@ This file contains a single section `*명중률테이블` ("Accuracy Rate Table"
 
 Filenames beginning with `b_` are treated as bone files: `Bone=1` is set, the `b_`-prefixed file is loaded, then the name without prefix is loaded as the mesh body.
 
-This parser is invoked only from debug-mode keyboard input (`AssaEffectKeyDown`, key `'A'`) and is not used in production (`src/client/sinbaram/AssaEffect.cpp:40`).
+This parser is invoked only from debug-mode keyboard input (`AssaEffectKeyDown`, key `'A'`) and is not used in production (`src/presentation/effects/AssaEffect.cpp:40`).
 
 ---
 
 ## Public (World/Monster) Effects
 
-`src/client/sinbaram/sinPublicEffect.cpp`. Loaded in `sinInitPublicEffect()` from `Image\SinImage\Effect\PublicEffect\` and `Image\SinImage\Effect\MonsterEffect\`.
+`src/presentation/effects/sinPublicEffect.cpp`. Loaded in `sinInitPublicEffect()` from `Image\SinImage\Effect\PublicEffect\` and `Image\SinImage\Effect\MonsterEffect\`.
 
 Material arrays: `MatLine2[5]`, `MatLight5[5]`, `MatHit2Circle[3]`, `MatMonParticle[10]`, `MatMonVigorRatoo[5]`.
 
@@ -761,7 +761,7 @@ Named effects (all use `cSINEFFECT2`):
 
 ## Integration with HoBaram
 
-`sinAssaSkillEffect.cpp` includes `HoBaram\HoNewParticleLinkHeader.h` and calls `g_NewParticleMgr.SetPos()` and `g_NewParticleMgr.SetStop()` to synchronize AssaEffect billboard positions with HoBaram's particle emitter positions (notably for the Piercing skill at `src/client/sinbaram/sinAssaParticle.cpp:131–138`). This creates a tight coupling: AssaEffect owns the main visual billboard, HoBaram's NewParticleMgr owns the physics-simulated trail particles.
+`sinAssaSkillEffect.cpp` includes `HoBaram\HoNewParticleLinkHeader.h` and calls `g_NewParticleMgr.SetPos()` and `g_NewParticleMgr.SetStop()` to synchronize AssaEffect billboard positions with HoBaram's particle emitter positions (notably for the Piercing skill at `src/presentation/effects/sinAssaParticle.cpp:131–138`). This creates a tight coupling: AssaEffect owns the main visual billboard, HoBaram's NewParticleMgr owns the physics-simulated trail particles.
 
 `HoLogin::Init()` calls `InitAssaEffect()` then starts three `g_NewParticleMgr.Start("Fire", pos)` emitters for login-screen torches, demonstrating that AssaEffect and the HoBaram new-particle system coexist in the same render pass.
 
@@ -771,7 +771,7 @@ Cross-link: `docs/engine/effects-hobaram.md`.
 
 ## Non-obvious Conventions and Gotchas
 
-1. **Global `int Assa`** (`src/client/sinbaram/AssaEffect.cpp:16`): All callers write to the same global after `SetAssaEffect`. This is not thread-safe and is only safe because the game is single-threaded on the render side.
+1. **Global `int Assa`** (`src/presentation/effects/AssaEffect.cpp:16`): All callers write to the same global after `SetAssaEffect`. This is not thread-safe and is only safe because the game is single-threaded on the render side.
 
 2. **Time can start negative.** Callers write `cAssaEffect[Assa]->Time = -N` to defer effect activation by `N` ticks. The check `if(cAssaEffect[i]->Time > 0) MoveAssaEffect(...)` in `MainAssaEffect` ensures movement starts only after `Time` crosses zero.
 
@@ -779,7 +779,7 @@ Cross-link: `docs/engine/effects-hobaram.md`.
 
 4. **`SetAssaEffect` returns 0 (FALSE) if the pool is full.** No error is surfaced to the caller; the effect is silently dropped.
 
-5. **Bone effects are never rendered.** `cASSAFACE` slots with `Bone != 0` are excluded from `DrawAssaEffect`'s Z-sort (`src/client/sinbaram/AssaEffect.cpp:75`: `!cAssaEffect[i]->Bone`). Their `Draw()` is never called from any code path. They exist as a "marker slot" technique — the bone placeholder occupies a slot while the paired mesh handles rendering separately (UNVERIFIED whether the mesh half has its own draw path; no evidence of it was found).
+5. **Bone effects are never rendered.** `cASSAFACE` slots with `Bone != 0` are excluded from `DrawAssaEffect`'s Z-sort (`src/presentation/effects/AssaEffect.cpp:75`: `!cAssaEffect[i]->Bone`). Their `Draw()` is never called from any code path. They exist as a "marker slot" technique — the bone placeholder occupies a slot while the paired mesh handles rendering separately (UNVERIFIED whether the mesh half has its own draw path; no evidence of it was found).
 
 6. **`ReSize` is auto-computed on first use.** Both `ASSA_DECRESIZE` and `ASSA_INCRESIZE` check `if(!ReSize.w) ReSize.w = Size.w / Max_Time` on the first tick. If `Max_Time` is 0 at that point, division by zero occurs. Callers must always set `Max_Time` before enabling resize codes.
 
@@ -819,7 +819,7 @@ Cross-link: `docs/engine/effects-hobaram.md`.
 
 - `docs/engine/effects-hobaram.md` — HoBaram effect system (`HoEffect`, `HoParticle`, `HoNewParticleMgr`); the two systems integrate in `sinAssaParticle.cpp` and `HoLogin.cpp`.
 - `src/smLib3d/` — 3-D engine: `smFACE2D`, `smPAT3D`, `smOBJ3D`, `smRender`, `renderDevice`, `CreateTextureMaterial`.
-- `src/shared/character.h` — `smCHAR` struct (position fields `pX/pY/pZ`, `Angle`, `Flag`, `FlagShow`, `frame`, `HvRightHand`).
-- `src/client/sinbaram/sinSubMain.cpp` — `Accuracy_Table`, `GetRandomPos`, character stat helpers.
-- `src/client/sinbaram/sinInvenTory.cpp` — Calls `AssaParticle_*` for upgrade/craft visuals.
-- `src/client/sinbaram/sinSkill.cpp` — Calls `sinSkillEffect_*` / `sinEffect_*` on skill activation.
+- `src/game/actors/character.h` — `smCHAR` struct (position fields `pX/pY/pZ`, `Angle`, `Flag`, `FlagShow`, `frame`, `HvRightHand`).
+- `src/app/sinSubMain.cpp` — `Accuracy_Table`, `GetRandomPos`, character stat helpers.
+- `src/game/items/sinInvenTory.cpp` — Calls `AssaParticle_*` for upgrade/craft visuals.
+- `src/game/skills/sinSkill.cpp` — Calls `sinSkillEffect_*` / `sinEffect_*` on skill activation.

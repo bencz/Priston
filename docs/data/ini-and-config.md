@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Priston Tale Classic uses a set of custom INI and config files to control runtime behavior for both the client (game.exe) and dedicated server (ServerRelease.exe / DebugServer.exe). These are **not** Windows-API-style `[Section]\nKey=Value` files in the main game config — they use a bespoke line-oriented parser in `src/shared/fileread.cpp` where each key starts with `*` (asterisk). `smConfigDecode()` reads either `hotuk.ini` (client build) or `hotuk_server.ini` (server build), selected at compile time by `#ifdef _W_SERVER` in `src/client/Winmain.cpp:388-390`. Animation-effect INIs under `bin/Client/Effect/AnimationData/` and `bin/Client/Effect/ObjAnimationData/` are the only group that actually use `GetPrivateProfileString` / `GetPrivateProfileInt`.
+Priston Tale Classic uses a set of custom INI and config files to control runtime behavior for both the client (game.exe) and dedicated server (ServerRelease.exe / DebugServer.exe). These are **not** Windows-API-style `[Section]\nKey=Value` files in the main game config — they use a bespoke line-oriented parser in `src/app/config/fileread.cpp` where each key starts with `*` (asterisk). `smConfigDecode()` reads either `hotuk.ini` (client build) or `hotuk_server.ini` (server build), selected at compile time by `#ifdef _W_SERVER` in `src/app/WinMain.cpp:388-390`. Animation-effect INIs under `bin/Client/Effect/AnimationData/` and `bin/Client/Effect/ObjAnimationData/` are the only group that actually use `GetPrivateProfileString` / `GetPrivateProfileInt`.
 
 All config files are **EUC-KR (Korean) encoded**. Keys appear both in Korean and English aliases; the parser accepts either via `lstrcmp` (case-sensitive, Korean) and `lstrcmpi` (case-insensitive, English alias). Lines beginning with `//` or `#` are comments. Bare values following a key word are read by `GetWord()` which splits on space and TAB.
 
@@ -14,7 +14,7 @@ All config files are **EUC-KR (Korean) encoded**. Keys appear both in Korean and
 |------|------|------|
 | `bin/Client/hotuk.ini` | Client | Main client config: display mode, server IPs, texture quality, debug toggle |
 | `bin/Server/hotuk_server.ini` | Server | Server config: ODBC credentials, max users, event flags, admin IPs, PK rules |
-| `bin/Client/SinBaRam.ini` | Client | Hit-rate (accuracy) lookup table (`*명중률테이블`); pairs of `(attack_rating, hit_percent)`. Design-reference document only — no C++ source opens this file. The live accuracy table is `Accuracy_Table[][2]` hardcoded in `src/client/sinbaram/sinTable.h`, included by `src/client/sinbaram/sinSubMain.cpp:62`. Values in the `.ini` differ from the compiled table. |
+| `bin/Client/SinBaRam.ini` | Client | Hit-rate (accuracy) lookup table (`*명중률테이블`); pairs of `(attack_rating, hit_percent)`. Design-reference document only — no C++ source opens this file. The live accuracy table is `Accuracy_Table[][2]` hardcoded in `src/game/skills/sinTable.h`, included by `src/app/sinSubMain.cpp:62`. Values in the `.ini` differ from the compiled table. |
 | `bin/Client/shortcut.ini` | Client | Quick-chat shortcut messages (10 lines, plain text, EUC-KR) |
 | `bin/Client/AssaLoadingFile.txt` | Client | Asset preload manifest: one file path per line, loaded at startup by the Assa effect system |
 | `bin/Server/PriTaTor.Config.txt` | Tool | PriTaTor (GM / admin tool) item-selector categories, monster ranges, server path, editor settings |
@@ -28,13 +28,13 @@ All config files are **EUC-KR (Korean) encoded**. Keys appear both in Korean and
 
 ## Parser Architecture
 
-### `smConfigDecode()` — `src/shared/fileread.cpp:2775`
+### `smConfigDecode()` — `src/app/config/fileread.cpp:2775`
 
 ```c
 smCONFIG *smConfigDecode( char *iniFile )
 ```
 
-**Called from** `src/client/Winmain.cpp:388-390`:
+**Called from** `src/app/WinMain.cpp:388-390`:
 
 ```c
 #ifdef _W_SERVER
@@ -47,19 +47,19 @@ smCONFIG *smConfigDecode( char *iniFile )
 Only **one** of the two filenames is ever called — the choice is made at compile time by `_W_SERVER`. The server build calls `hotuk_server.ini`; the client build calls `hotuk.ini`.
 
 **Flow:**
-1. Zeros `smConfig`, `Odbc_Config`, `TransServerList`, `rsServerConfig` (`src/shared/fileread.cpp:2793-2796`).
+1. Zeros `smConfig`, `Odbc_Config`, `TransServerList`, `rsServerConfig` (`src/app/config/fileread.cpp:2793-2796`).
 2. Sets client defaults: `WinMode=0`, `ScreenSize=800×600`, `ScreenColorBit=16`, `TextureQuality=0`, `NetworkQuality=2`, `BGM_Mode=1`, `WeatherSwitch=0`.
 3. Sets initial `MapBright=DEFAULT_BRIGHT` (160) and `MapContrast=DEFAULT_CONTRAST` (300) from `src/shared/smLib3d/smType.h:40-41`.
 4. Initializes `rsServerConfig.Enable_PKField=-1`, `Enable_PKField_All=0`.
 5. Opens the file with `fopen(iniFile, "rb")`.
-6. If the file cannot be opened, falls back to `smConfigReg()` which reads from registry key `HKEY_LOCAL_MACHINE\SOFTWARE\Triglow Pictures\PristonTale` (`src/shared/fileread.cpp:2833`).
+6. If the file cannot be opened, falls back to `smConfigReg()` which reads from registry key `HKEY_LOCAL_MACHINE\SOFTWARE\Triglow Pictures\PristonTale` (`src/app/config/fileread.cpp:2833`).
 7. Reads lines with `fgets(line, 255, fp)`.
 8. Tokenises first word into `decode[]` using `GetWord()` (splits on space / TAB / CR / LF).
 9. Compares against `szConfigIniCommand[]` array (index = switch-case dispatch number).
-10. Inside `#ifdef _W_SERVER`, before the switch: tries `SetOdbcConfig()`, `SetServerSelectList()`, `SetServerConfig()` in sequence; if any returns non-zero, `break` skips the switch case (`src/shared/fileread.cpp:2857-2859`).
+10. Inside `#ifdef _W_SERVER`, before the switch: tries `SetOdbcConfig()`, `SetServerSelectList()`, `SetServerConfig()` in sequence; if any returns non-zero, `break` skips the switch case (`src/app/config/fileread.cpp:2857-2859`).
 11. Runs the `switch(CmdNum)` for cases 0–23.
-12. After the loop, **hardcodes** `MapBright=130` and `MapContrast=300` (`src/shared/fileread.cpp:3241,3244`), and computes `MapLightVector` from fixed angles (MapLightAngY=128×16, MapLightAngX=(128-10)×16 → rotated from `z=1.5×fONE`).
-13. Client build (not `_W_SERVER`) calls `smConfigReg()` after parsing to overlay registry overrides (`src/shared/fileread.cpp:3247`).
+12. After the loop, **hardcodes** `MapBright=130` and `MapContrast=300` (`src/app/config/fileread.cpp:3241,3244`), and computes `MapLightVector` from fixed angles (MapLightAngY=128×16, MapLightAngX=(128-10)×16 → rotated from `z=1.5×fONE`).
+13. Client build (not `_W_SERVER`) calls `smConfigReg()` after parsing to overlay registry overrides (`src/app/config/fileread.cpp:3247`).
 
 **Note on initial defaults vs. hardcoded finals:** `DEFAULT_BRIGHT=160` is set at step 3 but then overwritten by the hardcoded `130` at step 12. The net result for `MapBright` is always `130`; the `DEFAULT_BRIGHT` constant only applies during the brief window while the file is being parsed (the INI key handlers for brightness/contrast/lighting are entirely commented out).
 
@@ -67,28 +67,28 @@ Only **one** of the two filenames is ever called — the choice is made at compi
 
 | Function | Location | Handles |
 |----------|----------|---------|
-| `SetOdbcConfig()` | `src/shared/fileread.cpp:2453` | `*ODBC_*` keys → `Odbc_Config` |
-| `SetServerSelectList()` | `src/shared/fileread.cpp:2517` | `*GAME_SERVER`, `*CLAN_SERVER` → `TransServerList` |
-| `SetServerConfig()` | `src/shared/fileread.cpp:1248` | All remaining server keys → `rsServerConfig` |
+| `SetOdbcConfig()` | `src/app/config/fileread.cpp:2453` | `*ODBC_*` keys → `Odbc_Config` |
+| `SetServerSelectList()` | `src/app/config/fileread.cpp:2517` | `*GAME_SERVER`, `*CLAN_SERVER` → `TransServerList` |
+| `SetServerConfig()` | `src/app/config/fileread.cpp:1248` | All remaining server keys → `rsServerConfig` |
 
-### `ReadShotcutMessage()` — `src/shared/fileread.cpp:3256`
+### `ReadShotcutMessage()` — `src/app/config/fileread.cpp:3256`
 
 ```c
 int ReadShotcutMessage( char *szFileName )
 ```
 
-Called from `src/client/Winmain.cpp:393`:
+Called from `src/app/WinMain.cpp:393`:
 ```c
 ReadShotcutMessage( "ShortCut.ini" );
 ```
 
-Reads `shortcut.ini` — plain text, up to 10 lines. Each line is stored into `szShotCutMessage[0..9]` (global `char[10][100]` in `src/shared/fileread.cpp:48`). The first line occupies index 1; if there are exactly 10 lines the 10th wraps to index 0. `\\r` inside a line is converted to `\r` (0x0D) to allow embedded carriage returns in chat macros.
+Reads `shortcut.ini` — plain text, up to 10 lines. Each line is stored into `szShotCutMessage[0..9]` (global `char[10][100]` in `src/app/config/fileread.cpp:48`). The first line occupies index 1; if there are exactly 10 lines the 10th wraps to index 0. `\\r` inside a line is converted to `\r` (0x0D) to allow embedded carriage returns in chat macros.
 
 ---
 
 ## `smCONFIG` Struct — `src/shared/smLib3d/smType.h`
 
-Populated by `smConfigDecode()`, lives in the global `smConfig` (`src/shared/fileread.cpp:1088`).
+Populated by `smConfigDecode()`, lives in the global `smConfig` (`src/app/config/fileread.cpp:1088`).
 
 | Field | Type | Default | Meaning |
 |-------|------|---------|---------|
@@ -99,7 +99,7 @@ Populated by `smConfigDecode()`, lives in the global `smConfig` (`src/shared/fil
 | `BGM_Mode` | `int` | 1 | 0 = sound off, 1 = sound on |
 | `NetworkQuality` | `int` | 2 | Network packet quality level |
 | `WeatherSwitch` | `int` | 0 | 0 = no weather effects, 1 = rain/weather enabled |
-| `szFile_BackGround[2][64]` | `char[]` | — | Background image paths (key `*배경화면`; case 3 fills both slots). Confirmed dead: no code outside `fileread.cpp` reads this field — a full-source search finds the field declared at `src/shared/smLib3d/smType.h:344` and written at `src/shared/fileread.cpp:2904–2906` but never consumed by any render path. |
+| `szFile_BackGround[2][64]` | `char[]` | — | Background image paths (key `*배경화면`; case 3 fills both slots). Confirmed dead: no code outside `fileread.cpp` reads this field — a full-source search finds the field declared at `src/shared/smLib3d/smType.h:344` and written at `src/app/config/fileread.cpp:2904–2906` but never consumed by any render path. |
 | `szFile_Menu[64]` | `char[]` | — | Menu screen image path (key `*메뉴화면`) |
 | `szFile_Player[64]` | `char[]` | — | Player model file (debug only, key `*PLAYERSKIN`/`*캐릭터스킨`) |
 | `szFile_Enemy[64]` | `char[]` | — | Enemy model file (debug only, key `*나쁜놈`) |
@@ -107,8 +107,8 @@ Populated by `smConfigDecode()`, lives in the global `smConfig` (`src/shared/fil
 | `szFile_StageObject[100][64]` | `char[]` | — | Stage object file list (keys `*지형물체`, `*지형애니`) |
 | `StageObjCnt` | `int` | 0 | Count of loaded stage objects |
 | `IsStageAniObject[100]` | `int` | 0 | 1 if corresponding stage object is animated (set by `*지형애니`), 0 if static (set by `*지형물체`) |
-| `MapBright` | `int` | 160 initial → **130 final** | Map brightness (hardcoded to 130 after parse at `src/shared/fileread.cpp:3241`; initial value `DEFAULT_BRIGHT=160` from `src/shared/smLib3d/smType.h:41`; INI key commented out) |
-| `MapContrast` | `int` | 300 | Map contrast (hardcoded to 300 after parse at `src/shared/fileread.cpp:3244`; INI key commented out) |
+| `MapBright` | `int` | 160 initial → **130 final** | Map brightness (hardcoded to 130 after parse at `src/app/config/fileread.cpp:3241`; initial value `DEFAULT_BRIGHT=160` from `src/shared/smLib3d/smType.h:41`; INI key commented out) |
+| `MapContrast` | `int` | 300 | Map contrast (hardcoded to 300 after parse at `src/app/config/fileread.cpp:3244`; INI key commented out) |
 | `MapLightVector` | `POINT3D` | computed | Directional light vector (hardcoded from fixed angles post-parse) |
 | `szServerIP[32]` | `char[]` | — | Game server IP (key `*서버주소`; registry `Server2`) |
 | `dwServerPort` | `DWORD` | `TCP_SERVPORT` | Game server port (key `*서버포트`); `TCP_SERVPORT` value is language-dependent (see below) |
@@ -122,9 +122,9 @@ Populated by `smConfigDecode()`, lives in the global `smConfig` (`src/shared/fil
 | `szCmdOpenMonster[CONFIG_KEY_MONSTER_MAX][32]` | `char[]` | — | Monster names callable via admin command (key `*MONSTER_KEY`/`*몬스터지정`) |
 | `CmdMonsterCount` | `int` | 0 | Count of above |
 
-### `TCP_SERVPORT` — Language-Dependent Port (`src/shared/smwsock.h:12-62`)
+### `TCP_SERVPORT` — Language-Dependent Port (`src/network/transport/smwsock.h:12-62`)
 
-The default port for all client-server connections is defined per language in `src/shared/smwsock.h`:
+The default port for all client-server connections is defined per language in `src/network/transport/smwsock.h`:
 
 | Language define | `TCP_SERVPORT` value |
 |-----------------|---------------------|
@@ -148,9 +148,9 @@ The macro `TCP_GAMEPORT` is fixed at **8180** (a separate internal game port, no
 
 File: `bin/Client/hotuk.ini`
 Parser: `smConfigDecode("hotuk.ini")` → `szConfigIniCommand[]` switch-case dispatch
-Source: `src/shared/fileread.cpp:1092` (English/non-Korean build array), `src/shared/fileread.cpp:1184` (Korean build array)
+Source: `src/app/config/fileread.cpp:1092` (English/non-Korean build array), `src/app/config/fileread.cpp:1184` (Korean build array)
 
-The command array index maps directly to `case N:` in the switch at `src/shared/fileread.cpp:2863`.
+The command array index maps directly to `case N:` in the switch at `src/app/config/fileread.cpp:2863`.
 
 **Two separate `szConfigIniCommand[]` arrays exist** (`#ifndef _LANGUAGE_KOREAN` vs. `#else`). Both have identical case indices; they differ only in whether the key names are English or Korean.
 
@@ -158,7 +158,7 @@ The command array index maps directly to `case N:` in the switch at `src/shared/
 |-------|------------------------------------------|---------------------------------------|-------------------|-------|
 | 0 | `*MODE` | `*화면모드` | `WinMode` | Values: `FULLSCREEN`(0), `WINDOW`(1), `SERVER`(-1 server-only) |
 | 1 | `*SCREENSIZE` | `*화면해상도` | `ScreenSize.x`, `ScreenSize.y` | Two integers: width height |
-| 2 | `*COLORMODE` | `*화면색상비트` | _(ignored)_ | Read but assignment is commented out (`src/shared/fileread.cpp:2896`) |
+| 2 | `*COLORMODE` | `*화면색상비트` | _(ignored)_ | Read but assignment is commented out (`src/app/config/fileread.cpp:2896`) |
 | 3 | _(none)_ | `*배경화면` | `szFile_BackGround[0,1]` | Two filenames; dead code — field is written at `fileread.cpp:2904–2906` but never read by any render path (`src/shared/smLib3d/smType.h:344`). |
 | 4 | _(none)_ | `*메뉴화면` | `szFile_Menu` | One filename |
 | 5 | `*PLAYERSKIN` | `*캐릭터스킨` | `szFile_Player`, `Posi_Player` | Debug-only (`#ifdef _WINMODE_DEBUG`) |
@@ -197,9 +197,9 @@ Protected by `#ifdef _WINMODE_DEBUG`. Cases 20 and 21 each hold a language-speci
 | `_LANGUAGE_JAPANESE` | `미래offline$#!대쓰요` | `XD1004%선물세트` |
 | `_LANGUAGE_VEITNAM` | `왜낵가아엠이를하냐%짜증지대로` | `프테투도즐겨라` |
 
-**Case 20 activation:** Line in hotuk.ini must start with the case-20 token, then repeat it twice, then a suffix starting with `^^`. Example for default: `망사똥꼬팬티속깜장개미 망사똥꼬팬티속깜장개미 망사똥꼬팬티속깜장개미 ^^` → sets `Config->DebugMode = TRUE` (`src/shared/fileread.cpp:3105-3117`).
+**Case 20 activation:** Line in hotuk.ini must start with the case-20 token, then repeat it twice, then a suffix starting with `^^`. Example for default: `망사똥꼬팬티속깜장개미 망사똥꼬팬티속깜장개미 망사똥꼬팬티속깜장개미 ^^` → sets `Config->DebugMode = TRUE` (`src/app/config/fileread.cpp:3105-3117`).
 
-**Case 21 activation:** Line must start with case-21 token, then repeat case-20 token, then `/0`. Example for default: `핑크색 망사똥꼬팬티속깜장개미 /0` → sets `Config->DebugMode = 0x100` (`src/shared/fileread.cpp:3120-3132`).
+**Case 21 activation:** Line must start with case-21 token, then repeat case-20 token, then `/0`. Example for default: `핑크색 망사똥꼬팬티속깜장개미 /0` → sets `Config->DebugMode = 0x100` (`src/app/config/fileread.cpp:3120-3132`).
 
 The shipped `bin/Client/hotuk.ini` contains these activation lines commented out with `#`:
 ```
@@ -210,9 +210,9 @@ And an English build example uncommented:
 파아란 알렉스*Bobby&이스마엘~-ㅜㅋ /0
 ```
 
-**After debug activation**, in non-language-specific builds, if `DebugMode` is not set and `WinMode >= 0`, the parser **resets** `WinMode=0`, `ScreenSize=800×600`, `ScreenColorBit=16` to prevent windowed mode without debug access (`src/shared/fileread.cpp:3190-3205`).
+**After debug activation**, in non-language-specific builds, if `DebugMode` is not set and `WinMode >= 0`, the parser **resets** `WinMode=0`, `ScreenSize=800×600`, `ScreenColorBit=16` to prevent windowed mode without debug access (`src/app/config/fileread.cpp:3190-3205`).
 
-### Registry fallback — `smConfigReg()` (`src/shared/fileread.cpp:2600`)
+### Registry fallback — `smConfigReg()` (`src/app/config/fileread.cpp:2600`)
 
 If `hotuk.ini` is missing, or (for client builds) after file parse, settings are read from / overridden by `HKEY_LOCAL_MACHINE\SOFTWARE\Triglow Pictures\PristonTale`:
 
@@ -233,9 +233,9 @@ If `hotuk.ini` is missing, or (for client builds) after file parse, settings are
 | `Server2` | `szServerIP`, `szExtendServerIP` | Both set from same value |
 | `Server3` | `szUserServerIP` | |
 
-After registry reads, all four port fields (`dwDataServerPort`, `dwServerPort`, `dwUserServerPort`, `dwExtendServerPort`) are set to `TCP_SERVPORT` (`src/shared/fileread.cpp:2756-2759`).
+After registry reads, all four port fields (`dwDataServerPort`, `dwServerPort`, `dwUserServerPort`, `dwExtendServerPort`) are set to `TCP_SERVPORT` (`src/app/config/fileread.cpp:2756-2759`).
 
-The server build does **not** call `smConfigReg()` after parsing (guarded by `#ifndef _W_SERVER` at `src/shared/fileread.cpp:3246`).
+The server build does **not** call `smConfigReg()` after parsing (guarded by `#ifndef _W_SERVER` at `src/app/config/fileread.cpp:3246`).
 
 ### Graphics settings (`ptReg.rgx`)
 
@@ -353,8 +353,8 @@ This does not give every particle or city lamp a shadow map. See
 ## `hotuk_server.ini` (Server) — Key Reference
 
 File: `bin/Server/hotuk_server.ini`
-Parser: `SetServerConfig()` at `src/shared/fileread.cpp:1248`, called inside `#ifdef _W_SERVER` block within `smConfigDecode`.
-Global struct: `rsSERVER_CONFIG rsServerConfig` (declared at `src/shared/fileread.cpp:1241`, struct defined in `src/shared/smPacket.h`).
+Parser: `SetServerConfig()` at `src/app/config/fileread.cpp:1248`, called inside `#ifdef _W_SERVER` block within `smConfigDecode`.
+Global struct: `rsSERVER_CONFIG rsServerConfig` (declared at `src/app/config/fileread.cpp:1241`, struct defined in `src/network/protocol/smPacket.h`).
 
 Comments in the file use `//`. Values are optional; bare presence of a flag key (no argument) sets the corresponding bool to TRUE.
 
@@ -384,7 +384,7 @@ Comments in the file use `//`. Values are optional; bare presence of a flag key 
 
 ### ODBC / Database Keys
 
-Parsed by `SetOdbcConfig()` at `src/shared/fileread.cpp:2453`. Fills global `ODBC_CONFIG Odbc_Config`.
+Parsed by `SetOdbcConfig()` at `src/app/config/fileread.cpp:2453`. Fills global `ODBC_CONFIG Odbc_Config`.
 
 | Key | Korean alias | `Odbc_Config` field | Description |
 |-----|--------------|---------------------|-------------|
@@ -411,11 +411,11 @@ configuration reload clears and re-reads it. See
 | `*ADMIN_COMMAND` | `*관리권한부여` | `szAdminPassword[N][64]` | Admin password (quoted). Repeatable; each entry increments `srAdminCmdCnt`. |
 | `*ADMIN_NAME` | `*관리자이름` | `szAdminName[32]` | Admin display name (quoted) |
 | `*ADMIN_IP` | `*관리자IP주소` | `szAdminIP[16]` | Admin IP address (legacy single string) |
-| `*ADMINISTRATOR_IP` | `*관접속IP` | `AdminIP[N][0..1]` | IP range (start IP, end IP). Repeatable up to `ADMIN_IP_MAX` = **16** (`src/shared/smPacket.h:2428`). |
+| `*ADMINISTRATOR_IP` | `*관접속IP` | `AdminIP[N][0..1]` | IP range (start IP, end IP). Repeatable up to `ADMIN_IP_MAX` = **16** (`src/network/protocol/smPacket.h:2428`). |
 | `*ADMIN_LOGIN` | `*관리자접속암호` | `szAdminLogPassword[32]` | Admin login password for logging command (quoted) |
-| `*SYSTEM_IP` | `*시스템IP` | `SystemIP[N][0..1]` | System-level IP range; repeatable up to `SYSTEM_IP_MAX` = **32** (`src/shared/smPacket.h:2424`). |
-| `*DISABLE_IP` | `*접속제한IP` | `DisableIP[N][0..1]` | Banned IP range; repeatable up to `DISABLE_IP_MAX` = **500** (`src/shared/smPacket.h:2426`). |
-| `*ENABLE_IP` | `*접속허가IP` | `EnableIP[N][0..1]` | Whitelist IP range; repeatable up to `ENABLE_IP_MAX` = **100** (`src/shared/smPacket.h:2427`). |
+| `*SYSTEM_IP` | `*시스템IP` | `SystemIP[N][0..1]` | System-level IP range; repeatable up to `SYSTEM_IP_MAX` = **32** (`src/network/protocol/smPacket.h:2424`). |
+| `*DISABLE_IP` | `*접속제한IP` | `DisableIP[N][0..1]` | Banned IP range; repeatable up to `DISABLE_IP_MAX` = **500** (`src/network/protocol/smPacket.h:2426`). |
+| `*ENABLE_IP` | `*접속허가IP` | `EnableIP[N][0..1]` | Whitelist IP range; repeatable up to `ENABLE_IP_MAX` = **100** (`src/network/protocol/smPacket.h:2427`). |
 | `*DEBUG_IP` | `*디버그IP` | `szDebugIP[N][32]` | IP(s) allowed to use debug commands; repeatable up to 10 |
 | `*DEBUG_ID` | `*디버그ID` | `szDebugID[N][32]` | Account ID(s) allowed to use debug commands; repeatable up to 32 |
 | `*REC_ADMIN_CMD` | `*관리명령기록` | `RecordAdminCommand` | Number of recent admin commands to log (default 2 if no arg) |
@@ -445,7 +445,7 @@ configuration reload clears and re-reads it. See
 
 | Key | Korean alias | `rsServerConfig` field | Description |
 |-----|--------------|------------------------|-------------|
-| `*ENABLE_PK` | `*PK허가` | `Enable_PK` | Integer; 0=off, 1=on, 2=special mode. NOTE: if value is 0, it's set to TRUE (1) (`src/shared/fileread.cpp:1398`) |
+| `*ENABLE_PK` | `*PK허가` | `Enable_PK` | Integer; 0=off, 1=on, 2=special mode. NOTE: if value is 0, it's set to TRUE (1) (`src/app/config/fileread.cpp:1398`) |
 | `*PK_FIELD` | `*PK필드` | `Enable_PKField` | Field index where PK is allowed; default 34 (Greedy Lake) if value is 0 |
 | `*PK_FIELD_ALL` | `*PK모든필드` | `Enable_PKField_All` | Integer; enables PK in all fields |
 | `*PK_LOG` | _(none)_ | `bPK_LOG=true` | Boolean; enables PK action logging (`#ifdef LOG_THE_PK`) |
@@ -483,7 +483,7 @@ configuration reload clears and re-reads it. See
 
 ### Dead / Unused Fields in `rsSERVER_CONFIG`
 
-The following fields exist in `rsSERVER_CONFIG` (`src/shared/smPacket.h:2580-2581`) but have **no corresponding INI key** in `SetServerConfig()`. No parser in `src/shared/fileread.cpp` fills them:
+The following fields exist in `rsSERVER_CONFIG` (`src/network/protocol/smPacket.h:2580-2581`) but have **no corresponding INI key** in `SetServerConfig()`. No parser in `src/app/config/fileread.cpp` fills them:
 
 | Field | Type | Note |
 |-------|------|------|
@@ -534,7 +534,7 @@ All event keys populate `rsServerConfig` integer fields. Absent key = event disa
 | `*EVENT_SANTAGOBLIN` | `*산타고블린_이벤트` | `Event_SantaGoblin` | 5 | Santa Goblin event |
 | `*EVENT_SUMMER_CHICKEN` | `*삼계탕_이벤트` | `Event_SummerChicken` | 5 | Summer Chicken (samgyetang) event |
 | `*EVENT_PCBANG_PET` | `*피시방펫_이벤트` | `Event_PCBangPet` | 1 | PC-bang pet event |
-| `*EVENT_EXPUP` | `*경험치업_이벤트` | `Event_ExpUp` | 120 | EXP rate multiplier; **clamped** to {100,200,300,400} (`src/shared/fileread.cpp:1993-2000`) |
+| `*EVENT_EXPUP` | `*경험치업_이벤트` | `Event_ExpUp` | 120 | EXP rate multiplier; **clamped** to {100,200,300,400} (`src/app/config/fileread.cpp:1993-2000`) |
 | `*EVENT_EXPUP_LATIN` | `*경험치업_이벤트_라틴` | `Event_ExpUp_latin` | 100 | EXP boost for `_LANGUAGE_ARGENTINA` only |
 | `*EVENT_HALLOWEEN` | `*선물상자_이벤트` | `Event_GiftBox` | 0 | Gift Box / Halloween event |
 | `*EXP_GAMETIME` | `*시간경험치` | `ExpGameTimeMode` | 1 | Time-based EXP mode |
@@ -593,7 +593,7 @@ Section key: `*명중률테이블` (Hit-Rate Table)
 
 This file defines a lookup table mapping attack rating to hit-rate percentage. The note `<----- 검색을위해서 넣어주었음` ("inserted for search purposes") on the first data row means the sentinel `1,1` is a dummy entry to mark the table start.
 
-**Confirmed design-reference only**: No C++ source file opens `SinBaRam.ini`. The runtime accuracy table is `Accuracy_Table[][2]` defined by `#include "sinTable.h"` inside `src/client/sinbaram/sinSubMain.cpp:62`. That inline header (`src/client/sinbaram/sinTable.h`) supplies the 48 compiled entries. The values in `SinBaRam.ini` differ from those in `sinTable.h` (e.g. the `.ini` has `{25,65}` as the first real entry while the header starts at `{-380,50}`), confirming the file was a developer worksheet and is never loaded at runtime.
+**Confirmed design-reference only**: No C++ source file opens `SinBaRam.ini`. The runtime accuracy table is `Accuracy_Table[][2]` defined by `#include "sinTable.h"` inside `src/app/sinSubMain.cpp:62`. That inline header (`src/game/skills/sinTable.h`) supplies the 48 compiled entries. The values in `SinBaRam.ini` differ from those in `sinTable.h` (e.g. the `.ini` has `{25,65}` as the first real entry while the header starts at `{-380,50}`), confirming the file was a developer worksheet and is never loaded at runtime.
 
 Format (each subsequent line): `attack_rating, hit_percent`
 
@@ -637,9 +637,9 @@ Format (each subsequent line): `attack_rating, hit_percent`
 ## `shortcut.ini` — Chat Shortcuts
 
 File: `bin/Client/shortcut.ini`
-Parser: `ReadShotcutMessage("ShortCut.ini")` at `src/shared/fileread.cpp:3256`; called from `src/client/Winmain.cpp:393`.
+Parser: `ReadShotcutMessage("ShortCut.ini")` at `src/app/config/fileread.cpp:3256`; called from `src/app/WinMain.cpp:393`.
 
-Plain text file, one macro per line, up to 10 lines. Lines are stored in `szShotCutMessage[0..9]` (global `char[10][100]` at `src/shared/fileread.cpp:48`). Storage order: first line → index 1, second → index 2, ..., if a 10th line is present it goes to index 0. `\\r` sequences in a line become real `\r` (0x0D) to support multi-part chat.
+Plain text file, one macro per line, up to 10 lines. Lines are stored in `szShotCutMessage[0..9]` (global `char[10][100]` at `src/app/config/fileread.cpp:48`). Storage order: first line → index 1, second → index 2, ..., if a 10th line is present it goes to index 0. `\\r` sequences in a line become real `\r` (0x0D) to support multi-part chat.
 
 The shipped file (EUC-KR):
 ```
@@ -669,32 +669,32 @@ Lists `.ase` model files and `.bmp`/`.tga` texture files to be loaded at startup
 ## `Effect/AnimationData/*.ini` — Sprite Animation Sequences
 
 Directory: `bin/Client/Effect/AnimationData/`
-Parser: `HoAnimSequenceData::Load()` at `src/client/HoBaram/HoAnimData.cpp:46`
+Parser: `HoAnimSequenceData::Load()` at `src/assets/animation/HoAnimData.cpp:46`
 API: Windows `GetPrivateProfileString` / `GetPrivateProfileInt` (standard INI format)
 
-These are standard Windows INI files with a single `[ANIMATION]` section. They are loaded by `HoAnimDataMgr::SequenceLoad(iniName)` (`src/client/HoBaram/HoAnimData.cpp:391`).
+These are standard Windows INI files with a single `[ANIMATION]` section. They are loaded by `HoAnimDataMgr::SequenceLoad(iniName)` (`src/assets/animation/HoAnimData.cpp:391`).
 
 ### `[ANIMATION]` Keys
 
 | Key | Type | Field in `HoAnimSequenceData` | Source line | Description |
 |-----|------|-------------------------------|-------------|-------------|
-| `DataFile` | string | `DataFileIndex` (lookup) | `src/client/HoBaram/HoAnimData.cpp:60` | Filename of a sibling `.ini` describing the sprite sheet (`[IMAGE]` section) |
-| `BlendType` | int | `BlendType` | `src/client/HoBaram/HoAnimData.cpp:65` | Blend mode constant (maps to `SMMAT_BLEND_*`) |
-| `StartBlendValue` | int | `StartBlendValue` | `src/client/HoBaram/HoAnimData.cpp:64` | Initial alpha/blend value (0–255) for the first frame |
-| `ImageNum` | CSV int list | `AnimFrame[N].ImageNum` | `src/client/HoBaram/HoAnimData.cpp:70` | Index into sprite sheet for each animation frame |
-| `Delay` | CSV int list | `AnimFrame[N].Delay` | `src/client/HoBaram/HoAnimData.cpp:114` | Frame delay in game ticks for each frame |
-| `BlendValue` | CSV int list | `AnimFrame[N].AlphaValue` | `src/client/HoBaram/HoAnimData.cpp:145` | Alpha value (0–255) for each frame; **required** (returns FALSE if absent) |
-| `Size` | CSV int list | `AnimFrame[N].SizeWidth` | `src/client/HoBaram/HoAnimData.cpp:177` | Render size (pixels) for each frame (optional) |
-| `Angle` | CSV float list | `AnimFrame[N].Angle` | `src/client/HoBaram/HoAnimData.cpp:209` | Rotation angle (degrees) for each frame (optional) |
+| `DataFile` | string | `DataFileIndex` (lookup) | `src/assets/animation/HoAnimData.cpp:60` | Filename of a sibling `.ini` describing the sprite sheet (`[IMAGE]` section) |
+| `BlendType` | int | `BlendType` | `src/assets/animation/HoAnimData.cpp:65` | Blend mode constant (maps to `SMMAT_BLEND_*`) |
+| `StartBlendValue` | int | `StartBlendValue` | `src/assets/animation/HoAnimData.cpp:64` | Initial alpha/blend value (0–255) for the first frame |
+| `ImageNum` | CSV int list | `AnimFrame[N].ImageNum` | `src/assets/animation/HoAnimData.cpp:70` | Index into sprite sheet for each animation frame |
+| `Delay` | CSV int list | `AnimFrame[N].Delay` | `src/assets/animation/HoAnimData.cpp:114` | Frame delay in game ticks for each frame |
+| `BlendValue` | CSV int list | `AnimFrame[N].AlphaValue` | `src/assets/animation/HoAnimData.cpp:145` | Alpha value (0–255) for each frame; **required** (returns FALSE if absent) |
+| `Size` | CSV int list | `AnimFrame[N].SizeWidth` | `src/assets/animation/HoAnimData.cpp:177` | Render size (pixels) for each frame (optional) |
+| `Angle` | CSV float list | `AnimFrame[N].Angle` | `src/assets/animation/HoAnimData.cpp:209` | Rotation angle (degrees) for each frame (optional) |
 
-The referenced `DataFile` is a second INI with section `[IMAGE]` (`src/client/HoBaram/HoAnimData.cpp:283-284`):
+The referenced `DataFile` is a second INI with section `[IMAGE]` (`src/assets/animation/HoAnimData.cpp:283-284`):
 
 | Key | Type | Description |
 |-----|------|-------------|
 | `Name` | string | Base texture filename; engine appends `1`, `2`, … `Count` before extension |
 | `Count` | int | Number of sprite frames in the animation sheet |
 
-Textures are loaded from `effect\particle\<Name>` directory (`src/client/HoBaram/HoAnimData.cpp:188`).
+Textures are loaded from `effect\particle\<Name>` directory (`src/assets/animation/HoAnimData.cpp:188`).
 
 The frame count is determined by counting commas in `ImageNum` + 1. All CSV lists must have the same count. Absence of `BlendValue` returns FALSE (load failure). Absence of `Size` and `Angle` determines which `InfoFlag` variant is used (`INFO_DEFAULT`, `INFO_ONESIZE`, `INFO_ONESIZEANGLE`).
 
@@ -703,7 +703,7 @@ The frame count is determined by counting commas in `ImageNum` + 1. All CSV list
 ## `Effect/ObjAnimationData/**/*.ini` — 3D Object Animation References
 
 Directory: `bin/Client/Effect/ObjAnimationData/`
-Parser: Inline `GetPrivateProfileString` / `GetPrivateProfileInt` calls in `src/client/HoBaram/HoEffect.cpp:3366+`
+Parser: Inline `GetPrivateProfileString` / `GetPrivateProfileInt` calls in `src/presentation/effects/HoEffect.cpp:3366+`
 
 These are standard Windows INI files with a single `[3DANIMATION]` section. They associate a 3D effect with a `.ase` model file and an animation end frame.
 
@@ -772,19 +772,19 @@ This is a standard XAMPP control panel INI, not related to game runtime. It conf
 
 ## Client vs. Server Differences (`#ifdef _W_SERVER`)
 
-The preprocessor define `_W_SERVER` is set in the server project configurations (see `runmap3d.vcxproj`, `PreprocessorDefinitions` containing `_W_SERVER`). The **filename** passed to `smConfigDecode()` is selected by this define in `src/client/Winmain.cpp:388-390`; the same function handles both but:
+The preprocessor define `_W_SERVER` is set in the server project configurations (see `runmap3d.vcxproj`, `PreprocessorDefinitions` containing `_W_SERVER`). The **filename** passed to `smConfigDecode()` is selected by this define in `src/app/WinMain.cpp:388-390`; the same function handles both but:
 
 - **Client build** (`_W_SERVER` not defined): `smConfigDecode("hotuk.ini")` is called. Only `szConfigIniCommand[]` switch cases 0–23 are processed; server sub-parsers (`SetOdbcConfig`, `SetServerSelectList`, `SetServerConfig`) are compiled out (`#ifdef _W_SERVER` guard). After file parse, `smConfigReg()` is called to overlay registry settings.
 - **Server build** (`_W_SERVER` defined): `smConfigDecode("hotuk_server.ini")` is called. `case 0` additionally recognizes `SERVER` mode token and sets `WinMode=-1`. Sub-parsers are compiled in and called before the switch. The server reads `hotuk_server.ini` which primarily contains `*MODE SERVER` as the first line, so most client display keys are absent.
 
-The server does **not** call `smConfigReg()` after parsing (see `#ifndef _W_SERVER` guard at `src/shared/fileread.cpp:3246`).
+The server does **not** call `smConfigReg()` after parsing (see `#ifndef _W_SERVER` guard at `src/app/config/fileread.cpp:3246`).
 
 ---
 
 ## Data Flow Summary
 
 ```
-src/client/Winmain.cpp::GameInit()
+src/app/WinMain.cpp::GameInit()
   |
   ├─ [#ifdef _W_SERVER] smConfigDecode("hotuk_server.ini")
   |     ├─ zeroes smConfig, rsServerConfig, Odbc_Config, TransServerList
@@ -814,33 +814,33 @@ HoBaram effect system (client only)
 
 ## Non-obvious Conventions and Gotchas
 
-1. **`smConfigDecode` is NOT called for both files** — a common misreading of the code. `src/client/Winmain.cpp:388-390` uses `#ifdef _W_SERVER / #else`. The server binary never reads `hotuk.ini`; the client binary never reads `hotuk_server.ini`.
+1. **`smConfigDecode` is NOT called for both files** — a common misreading of the code. `src/app/WinMain.cpp:388-390` uses `#ifdef _W_SERVER / #else`. The server binary never reads `hotuk.ini`; the client binary never reads `hotuk_server.ini`.
 
 2. **`*MODE` is parsed by both client and server** but produces different behavior: the client reads `FULLSCREEN`/`WINDOW`, the server reads `SERVER`. The server build ignores `FULLSCREEN`/`WINDOW`.
 
-3. **The MapBright/MapContrast/MapLightVector INI keys exist in the command array but their case handlers are entirely commented out**. Values in `hotuk.ini` for these keys have no effect. The values are hardcoded at `src/shared/fileread.cpp:3241-3244`. Additionally, the initial default for `MapBright` (from `DEFAULT_BRIGHT=160` in `src/shared/smLib3d/smType.h:41`) is immediately overwritten to `130` at the end of parsing.
+3. **The MapBright/MapContrast/MapLightVector INI keys exist in the command array but their case handlers are entirely commented out**. Values in `hotuk.ini` for these keys have no effect. The values are hardcoded at `src/app/config/fileread.cpp:3241-3244`. Additionally, the initial default for `MapBright` (from `DEFAULT_BRIGHT=160` in `src/shared/smLib3d/smType.h:41`) is immediately overwritten to `130` at the end of parsing.
 
-4. **`*COLORMODE` / `*화면색상비트` (case 2) is read but the assignment is commented out** (`src/shared/fileread.cpp:2898`). The effective color bit depth is either 16 (default) or 32 (only set via registry `ColorBPP=32`). The Korean key name is `*화면색상비트` (color bit), NOT `*화면컬러비트`.
+4. **`*COLORMODE` / `*화면색상비트` (case 2) is read but the assignment is commented out** (`src/app/config/fileread.cpp:2898`). The effective color bit depth is either 16 (default) or 32 (only set via registry `ColorBPP=32`). The Korean key name is `*화면색상비트` (color bit), NOT `*화면컬러비트`.
 
 5. **`*ENABLE_SERVER_EXP` with no argument defaults to 50** (not 1 or 100). With argument, the value is stored as-is.
 
-6. **`*EVENT_EXPUP` is clamped** to one of {100, 200, 300, 400} at `src/shared/fileread.cpp:1993-2000`. The default value (no arg) is 120 which falls in the 100–199 range and is clamped to 100. The sample ini has `30000` which is clamped to 400.
+6. **`*EVENT_EXPUP` is clamped** to one of {100, 200, 300, 400} at `src/app/config/fileread.cpp:1993-2000`. The default value (no arg) is 120 which falls in the 100–199 range and is clamped to 100. The sample ini has `30000` which is clamped to 400.
 
 7. **All ODBC credentials are stored in plaintext** in `hotuk_server.ini`. The sample has password `@pi31415`.
 
 8. **`*ADMIN_COMMAND` stores passwords, not command names**. The key name is misleading; the values (`"gm1"`, `"gm2"`, `"gm3"`) are the passwords that unlock GM commands when typed in chat.
 
-9. **`shortcut.ini` storage is 1-based** with index 0 as overflow for a 10th entry: line 1 → `[1]`, line 2 → `[2]`, …, line 10 → `[0]`. This is a subtle off-by-one artifact (`src/shared/fileread.cpp:3291-3296`).
+9. **`shortcut.ini` storage is 1-based** with index 0 as overflow for a 10th entry: line 1 → `[1]`, line 2 → `[2]`, …, line 10 → `[0]`. This is a subtle off-by-one artifact (`src/app/config/fileread.cpp:3291-3296`).
 
 10. **`AssaLoadingFile.txt` paths use Windows backslashes** and are relative to the game executable directory. On non-Windows systems these would need to be adjusted.
 
-11. **`_WINMODE_DEBUG` controls client windowed mode**. Without this define (production builds), `WinMode` is forced to 0 (fullscreen) regardless of the INI setting — see `src/shared/fileread.cpp:2882`. Furthermore, without `_WINMODE_DEBUG`, the debug-mode activation tokens (cases 20–21) are silently ignored.
+11. **`_WINMODE_DEBUG` controls client windowed mode**. Without this define (production builds), `WinMode` is forced to 0 (fullscreen) regardless of the INI setting — see `src/app/config/fileread.cpp:2882`. Furthermore, without `_WINMODE_DEBUG`, the debug-mode activation tokens (cases 20–21) are silently ignored.
 
 12. **`smConfigReg()` applies `FullMode` only to client builds.** This keeps the portable `ptReg.rgx` setting consistent across languages without changing the headless server mode.
 
-13. **`*PK_FIELD` default when argument is 0**: if the parsed integer value equals 0, it is overridden to 34 (Greedy Lake field index). This means you cannot set `Enable_PKField=0` via INI; use -1 (no PK, which is the startup default from `src/shared/fileread.cpp:2820`).
+13. **`*PK_FIELD` default when argument is 0**: if the parsed integer value equals 0, it is overridden to 34 (Greedy Lake field index). This means you cannot set `Enable_PKField=0` via INI; use -1 (no PK, which is the startup default from `src/app/config/fileread.cpp:2820`).
 
-14. **`Enable_ClientModule[]` and `Enable_ClientModuleCount` exist in `rsSERVER_CONFIG`** (`src/shared/smPacket.h:2580-2581`) but have no corresponding INI key anywhere in `SetServerConfig()`. These fields are dead/unused.
+14. **`Enable_ClientModule[]` and `Enable_ClientModuleCount` exist in `rsSERVER_CONFIG`** (`src/network/protocol/smPacket.h:2580-2581`) but have no corresponding INI key anywhere in `SetServerConfig()`. These fields are dead/unused.
 
 15. **`SetServerConfig()` is defined twice** in `fileread.cpp`: once for `#ifdef _W_SERVER` at line 1248 (the real implementation) and once as a stub returning NULL at line 2444 (for client builds). The dual definition is controlled by `#ifdef _W_SERVER / #else / #endif`.
 
@@ -853,11 +853,11 @@ HoBaram effect system (client only)
 - `docs/engine/effects-hobaram.md` — `HoAnimDataMgr` and the `[ANIMATION]` INI files
 - `docs/engine/effects-sinbaram.md` — AssaLoadingFile.txt preload system
 - `docs/data/npc-script-format.md` — The same `*keyword` parser convention is used in NPC script files
-- `src/shared/fileread.cpp` — All config parsers (`smConfigDecode`, `ReadShotcutMessage`, `SetServerConfig`, `SetOdbcConfig`, `SetServerSelectList`, `smConfigReg`)
+- `src/app/config/fileread.cpp` — All config parsers (`smConfigDecode`, `ReadShotcutMessage`, `SetServerConfig`, `SetOdbcConfig`, `SetServerSelectList`, `smConfigReg`)
 - `src/shared/smLib3d/smType.h` — `smCONFIG` struct definition; `DEFAULT_BRIGHT=160`, `DEFAULT_CONTRAST=300`
-- `src/shared/smPacket.h` — `rsSERVER_CONFIG` struct definition with all server event/control fields
-- `src/shared/smwsock.h` — `TCP_SERVPORT` and `TCP_GAMEPORT` definitions (language-dependent)
-- `src/client/HoBaram/HoAnimData.cpp` — `HoAnimSequenceData::Load()` for `[ANIMATION]` INI files
-- `src/client/HoBaram/HoEffect.cpp:3366` — Inline `[3DANIMATION]` INI loading for ObjAnimationData
-- `src/client/HoBaram/HoParty.cpp:94` — `read_INI()` / `save_INI()` helpers for `savedata/*.ini`
-- `src/client/Winmain.cpp:388` — Startup sequence: `#ifdef _W_SERVER` selects `hotuk_server.ini` vs `hotuk.ini`
+- `src/network/protocol/smPacket.h` — `rsSERVER_CONFIG` struct definition with all server event/control fields
+- `src/network/transport/smwsock.h` — `TCP_SERVPORT` and `TCP_GAMEPORT` definitions (language-dependent)
+- `src/assets/animation/HoAnimData.cpp` — `HoAnimSequenceData::Load()` for `[ANIMATION]` INI files
+- `src/presentation/effects/HoEffect.cpp:3366` — Inline `[3DANIMATION]` INI loading for ObjAnimationData
+- `src/presentation/ui/party/HoParty.cpp:94` — `read_INI()` / `save_INI()` helpers for `savedata/*.ini`
+- `src/app/WinMain.cpp:388` — Startup sequence: `#ifdef _W_SERVER` selects `hotuk_server.ini` vs `hotuk.ini`

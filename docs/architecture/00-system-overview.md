@@ -17,17 +17,17 @@ This document provides a complete high-level map of the PTClassic codebase. The 
 |---|---|
 | `runmap3d.sln` | Visual Studio solution — single project `runmap3d.vcxproj` that builds both client and server |
 | `runmap3d.vcxproj` | MSBuild project; defines all six build configurations and compiles essentially the same file set for each |
-| `src/client/Winmain.cpp` | Win32 entry point (`WinMain` at line 353). Branches to `ServerWinMain()` when `smConfig.WinMode < 0` (server mode). Contains the client message pump, IME handling, and `WndProc`. |
-| `src/shared/NetType.h` | Top-level feature flags (`_W_SERVER` is injected by MSBuild, not this file; this file holds toggle flags like `_NEW_ITEM_FORMCODE_`, `USE_NEW_FEATURES`, `_WINMODE_DEBUG`) |
-| `src/shared/smwsock.h` / `src/shared/smwsock.cpp` | TCP socket wrapper (`smWINSOCK` class) used by every networked component |
-| `src/shared/smPacket.h` | All `smTRANSCODE_*` packet-opcode constants (over 200) and all network packet structs — the single-file protocol definition |
-| `src/shared/character.h` / `src/shared/character.cpp` | Character struct (`smCHAR`, ~16 KLOC), pattern cache (`smPATTERN`), used by both client and server |
-| `src/shared/netplay.h` / `src/shared/netplay.cpp` | Client networking: connecting to servers, packet dispatch, chat (~13 KLOC) |
-| `src/shared/playmain.h` / `src/shared/playmain.cpp` | Client game loop body: stage loading, rendering orchestration, game-time clock |
-| `src/shared/playsub.h` / `src/shared/playsub.cpp` | Client gameplay helpers: quit flow, save-on-exit, miscellaneous |
-| `src/shared/field.h` / `src/shared/field.cpp` | Field/zone data structures and field-transition logic |
-| `src/shared/fileread.h` / `src/shared/fileread.cpp` | All data-file parsers (`.ini`, `.inf`, `hotuk.ini`, `hotuk_server.ini`; 6,714 lines) |
-| `src/shared/record.h` / `src/shared/record.cpp` | Character save/load: `TRANS_RECORD_DATA`, `GetUserDataFile()`, `rsRECORD_DBASE` |
+| `src/app/WinMain.cpp` | Win32 entry point (`WinMain` at line 353). Branches to `ServerWinMain()` when `smConfig.WinMode < 0` (server mode). Contains the client message pump, IME handling, and `WndProc`. |
+| `src/app/config/NetType.h` | Top-level feature flags (`_W_SERVER` is injected by MSBuild, not this file; this file holds toggle flags like `_NEW_ITEM_FORMCODE_`, `USE_NEW_FEATURES`, `_WINMODE_DEBUG`) |
+| `src/network/transport/smwsock.h` / `src/network/transport/smwsock.cpp` | TCP socket wrapper (`smWINSOCK` class) used by every networked component |
+| `src/network/protocol/smPacket.h` | All `smTRANSCODE_*` packet-opcode constants (over 200) and all network packet structs — the single-file protocol definition |
+| `src/game/actors/character.h` / `src/game/actors/character.cpp` | Character struct (`smCHAR`, ~16 KLOC), pattern cache (`smPATTERN`), used by both client and server |
+| `src/network/dispatch/netplay.h` / `src/network/dispatch/netplay.cpp` | Client networking: connecting to servers, packet dispatch, chat (~13 KLOC) |
+| `src/app/playmain.h` / `src/app/playmain.cpp` | Client game loop body: stage loading, rendering orchestration, game-time clock |
+| `src/game/world/playsub.h` / `src/game/world/playsub.cpp` | Client gameplay helpers: quit flow, save-on-exit, miscellaneous |
+| `src/game/world/field.h` / `src/game/world/field.cpp` | Field/zone data structures and field-transition logic |
+| `src/app/config/fileread.h` / `src/app/config/fileread.cpp` | All data-file parsers (`.ini`, `.inf`, `hotuk.ini`, `hotuk_server.ini`; 6,714 lines) |
+| `src/persistence/characters/record.h` / `src/persistence/characters/record.cpp` | Character save/load: `TRANS_RECORD_DATA`, `GetUserDataFile()`, `rsRECORD_DBASE` |
 | `src/server/OnSever.cpp` | Server core: `ServerWinMain` (line 26761), `SetupDefWindow` (line 540), field-level player management, packet dispatch (~36 KLOC) |
 | `src/server/onserver.h` | Server-side constants: `AUTOPLAYER_MAX=2048`, field numbers, prime-item timers |
 | `src/server/gameSQL.cpp` / `src/server/DllServer.cpp` | SQL logging thread, `PristonSQLDll.dll` integration |
@@ -35,7 +35,7 @@ This document provides a complete high-level map of the PTClassic codebase. The 
 | `src/server/Svr_Damge.cpp` | Server-authoritative damage calculation |
 | `src/server/PartySever.cpp` | Party management on server |
 | `src/server/openlive.cpp` | Live player-list management |
-| `src/shared/AreaServer.h` / `src/shared/AreaServer.cpp` | Client-side AreaServer connection and control thread (`AreaServer_ControlThread`) |
+| `src/network/transport/AreaServer.h` / `src/network/transport/AreaServer.cpp` | Client-side AreaServer connection and control thread (`AreaServer_ControlThread`) |
 | `src/shared/smLib3d/smd3d.h` | Mega-include header for the 3D engine subsystem |
 | `src/shared/smLib3d/smDsx.h` | `RenderDevice` class (DirectDraw4 + Direct3D Immediate Mode) |
 | `src/shared/smLib3d/smType.h` | Fixed-point constants (`fONE=256`, `FLOATNS=8`), texture limits, clip flags |
@@ -46,7 +46,7 @@ This document provides a complete high-level map of the PTClassic codebase. The 
 | `src/smtoase/smd_format.h` | Binary layout of `.smd` / `.smb` files (authoritative documentation) |
 | `src/HoBaram/` | "HoBaram" effect / UI / login subsystem (see below) |
 | `src/sinbaram/` | "SinBaram" UI / gameplay subsystem (see below) |
-| `src/client/TJBOY/clanmenu/tjclan.cpp` | Clan system UI and protocol |
+| `src/game/social/clan/tjclan.cpp` | Clan system UI and protocol |
 | `bin/Client/hotuk.ini` | Client configuration (screen mode, language region) |
 | `bin/Server/hotuk_server.ini` | Server configuration (server code, max users, ODBC, GAME_SERVER list) |
 | `bin/Server/GameServer/Monster/` | Per-monster `.inf` data files (EUC-KR, Korean keys) |
@@ -75,11 +75,11 @@ The project is built from a **single `.vcxproj`** file (`runmap3d.vcxproj`). The
 
 The decisive compile-time define is **`_W_SERVER`**, which appears in `runmap3d.vcxproj:224` (DebugServer) and `vcxproj:274` (ServerRelease).
 
-There is also **`_W_DATA_SERVER`** referenced in `src/shared/smwsock.h:70` which, when defined, raises `CONNECTMAX` from 1024 to 4096 for a dedicated DataServer mode. There is **no separate build configuration** for it in the `.vcxproj` — it would need to be manually injected as a preprocessor define. Only one reference to this define exists in the entire codebase.
+There is also **`_W_DATA_SERVER`** referenced in `src/network/transport/smwsock.h:70` which, when defined, raises `CONNECTMAX` from 1024 to 4096 for a dedicated DataServer mode. There is **no separate build configuration** for it in the `.vcxproj` — it would need to be manually injected as a preprocessor define. Only one reference to this define exists in the entire codebase.
 
 ### The WinMode Dispatch
 
-At runtime both server and client binaries enter `WinMain` (`src/client/Winmain.cpp:353`). The server branch is at `src/client/Winmain.cpp:403-408`:
+At runtime both server and client binaries enter `WinMain` (`src/app/WinMain.cpp:353`). The server branch is at `src/app/WinMain.cpp:403-408`:
 
 ```cpp
 #ifdef _W_SERVER
@@ -90,9 +90,9 @@ At runtime both server and client binaries enter `WinMain` (`src/client/Winmain.
 #endif
 ```
 
-`hotuk_server.ini` contains `*MODE SERVER` which sets `WinMode < 0`. `hotuk.ini` (client) contains `*MODE WINDOW` or `*MODE FULLSCREEN`. The `smConfigDecode()` function in `src/shared/fileread.cpp` parses both files; the `#ifdef _W_SERVER` path reads `hotuk_server.ini` (`src/client/Winmain.cpp:388`).
+`hotuk_server.ini` contains `*MODE SERVER` which sets `WinMode < 0`. `hotuk.ini` (client) contains `*MODE WINDOW` or `*MODE FULLSCREEN`. The `smConfigDecode()` function in `src/app/config/fileread.cpp` parses both files; the `#ifdef _W_SERVER` path reads `hotuk_server.ini` (`src/app/WinMain.cpp:388`).
 
-`ServerWinMain` is declared `extern` at `src/client/Winmain.cpp:299` and defined at `src/server/OnSever.cpp:26761`. It calls `SetupDefWindow()` (`src/server/OnSever.cpp:540`) which creates the server window/tray icon, calls `rsRefreshConfig()`, `InitGameSocket(TRUE)`, `InitAll()`, and then binds on `TCP_SERVPORT` via `InitBindSock()` (`src/server/OnSever.cpp:636-639`).
+`ServerWinMain` is declared `extern` at `src/app/WinMain.cpp:299` and defined at `src/server/OnSever.cpp:26761`. It calls `SetupDefWindow()` (`src/server/OnSever.cpp:540`) which creates the server window/tray icon, calls `rsRefreshConfig()`, `InitGameSocket(TRUE)`, `InitAll()`, and then binds on `TCP_SERVPORT` via `InitBindSock()` (`src/server/OnSever.cpp:636-639`).
 
 ---
 
@@ -124,7 +124,7 @@ At runtime both server and client binaries enter `WinMain` (`src/client/Winmain.
   │  src/server/OnSever.cpp   │  │   or same binary   │  │   or same)      │
   │  ├── player/monster mgmt  │  │   with different   │  │  bin/Server/    │
   │  ├── combat (Svr_Damge)   │  │   config)          │  │  DataServer/    │
-  │  ├── spawn (svrEventSpawn)│  │  src/shared/AreaServer.h  │  │  userdata/      │
+  │  ├── spawn (svrEventSpawn)│  │  src/network/transport/AreaServer.h  │  │  userdata/      │
   │  ├── party (PartySever)   │  └────────────────────┘  └─────────────────┘
   │  ├── SQL log (DllServer)  │
   │  └── PristonSQLDll.dll    │
@@ -140,7 +140,7 @@ At runtime both server and client binaries enter `WinMain` (`src/client/Winmain.
 
 ### Key Socket Globals
 
-Declared in `src/shared/netplay.h:232-235`:
+Declared in `src/network/dispatch/netplay.h:232-235`:
 
 | Global | Role |
 |---|---|
@@ -150,9 +150,9 @@ Declared in `src/shared/netplay.h:232-235`:
 | `smWINSOCK *smWsockExtendServer` | Field-extension server socket |
 | `smWINSOCK *lpWSockServer_Area[2]` | Area server sockets (current + backup) for field transitions |
 
-All four main socket pointers can point to the same server process if configured as a single-process deployment (they are set equal to `smWsockServer` when the IPs match, `src/shared/netplay.cpp:562-601`).
+All four main socket pointers can point to the same server process if configured as a single-process deployment (they are set equal to `smWsockServer` when the IPs match, `src/network/dispatch/netplay.cpp:562-601`).
 
-### Network Ports (`src/shared/smwsock.h:12-62`)
+### Network Ports (`src/network/transport/smwsock.h:12-62`)
 
 | Role | Port | Language define |
 |---|---|---|
@@ -170,13 +170,13 @@ All four main socket pointers can point to the same server process if configured
 | `TCP_SERVPORT` Argentina | **10014** | `_LANGUAGE_ARGENTINA` |
 | Clan server | **8080** | from `hotuk_server.ini` `*CLAN_SERVER` |
 
-**Important:** `TCP_GAMEPORT` (8180) is used only for direct player-to-player connections (`ConnectOtherPlayer()` in `src/shared/netplay.cpp:5929`). All client-to-server connections use `TCP_SERVPORT`. The server binds on `TCP_SERVPORT` via `InitBindSock()` (not on `TCP_GAMEPORT`).
+**Important:** `TCP_GAMEPORT` (8180) is used only for direct player-to-player connections (`ConnectOtherPlayer()` in `src/network/dispatch/netplay.cpp:5929`). All client-to-server connections use `TCP_SERVPORT`. The server binds on `TCP_SERVPORT` via `InitBindSock()` (not on `TCP_GAMEPORT`).
 
 ### Server Discovery and Port Assignment
 
-The client connects initially to the InfoServer using `TCP_SERVPORT`. The InfoServer sends a `smTRANSCODE_SERVER_INFO` packet containing `TRANS_SERVER_LIST` (`src/shared/smPacket.h:2394`). This struct contains `_TRANS_SERVER_INFO ServerInfo[TRANS_SERVER_MAX]` (`src/shared/smPacket.h:2380`) where each entry holds three IP addresses (`szServerIp1/2/3`) and three port numbers (`dwServerPort1/2/3`).
+The client connects initially to the InfoServer using `TCP_SERVPORT`. The InfoServer sends a `smTRANSCODE_SERVER_INFO` packet containing `TRANS_SERVER_LIST` (`src/network/protocol/smPacket.h:2394`). This struct contains `_TRANS_SERVER_INFO ServerInfo[TRANS_SERVER_MAX]` (`src/network/protocol/smPacket.h:2380`) where each entry holds three IP addresses (`szServerIp1/2/3`) and three port numbers (`dwServerPort1/2/3`).
 
-The server populates this list from `hotuk_server.ini` entries (`src/shared/fileread.cpp:2527-2556`):
+The server populates this list from `hotuk_server.ini` entries (`src/app/config/fileread.cpp:2527-2556`):
 - `*GAME_SERVER ServerName IP1 IP2 IP3` — ports default to `TCP_SERVPORT` (compile-time)
 - `*CLAN_SERVER IP1 Port1 IP2 Port2` — ports read explicitly from config
 
@@ -187,27 +187,27 @@ The DataServer and UserServer ports are therefore determined at compile time via
 ## Client Lifecycle
 
 ```
-WinMain()                        src/client/Winmain.cpp:353
+WinMain()                        src/app/WinMain.cpp:353
   Utils_DeleteLogFiles()
-  initSinCos()                   — trig table setup (src/client/Winmain.cpp:385)
-  smConfigDecode("hotuk.ini")    — parse client config (src/client/Winmain.cpp:390)
-  DecodeCmdLine()                — server IP override from CLI (src/client/Winmain.cpp:394)
+  initSinCos()                   — trig table setup (src/app/WinMain.cpp:385)
+  smConfigDecode("hotuk.ini")    — parse client config (src/app/WinMain.cpp:390)
+  DecodeCmdLine()                — server IP override from CLI (src/app/WinMain.cpp:394)
   InitializeCriticalSection()    — cSection, cDrawSection, cSection_Main
   [_W_SERVER branch, skipped for client]
-  InitDirectSound()              — src/client/Winmain.cpp:410
-  WinSizeX/Y/ColBit setup        — from smConfig (src/client/Winmain.cpp:415-417)
+  InitDirectSound()              — src/app/WinMain.cpp:410
+  WinSizeX/Y/ColBit setup        — from smConfig (src/app/WinMain.cpp:415-417)
   [Window creation, RegisterClass, CreateWindow, ShowWindow]
-  InitD3D(hwnd)                  — DirectDraw4 + D3D device creation (src/client/Winmain.cpp:629)
-  InitGameSocket()               — WSA startup (src/client/Winmain.cpp:653)
-  GameInit()                     — src/client/Winmain.cpp:3062 (allocates character arrays etc.)
-  SetGameMode(1)                 — set GameMode=1 (title screen, src/client/Winmain.cpp:692)
+  InitD3D(hwnd)                  — DirectDraw4 + D3D device creation (src/app/WinMain.cpp:629)
+  InitGameSocket()               — WSA startup (src/app/WinMain.cpp:653)
+  GameInit()                     — src/app/WinMain.cpp:3062 (allocates character arrays etc.)
+  SetGameMode(1)                 — set GameMode=1 (title screen, src/app/WinMain.cpp:692)
   [main message pump]
-    PlayD3D()                    — per-frame render + logic (src/client/Winmain.cpp:760 calls it)
-    PlayRecvMessageQue()         — drain socket receive queue (src/client/Winmain.cpp:763)
+    PlayD3D()                    — per-frame render + logic (src/app/WinMain.cpp:760 calls it)
+    PlayRecvMessageQue()         — drain socket receive queue (src/app/WinMain.cpp:763)
     [on WM_QUIT] → GameClose() + quit
 ```
 
-`GameMode` values (extern in `src/shared/playmain.h:28`):
+`GameMode` values (extern in `src/app/playmain.h:28`):
 
 | Value | State |
 |---|---|
@@ -215,7 +215,7 @@ WinMain()                        src/client/Winmain.cpp:353
 | 1 | title / login screen (HoBaram HoLogin flow) |
 | 2 | in-game |
 
-`PlayD3D()` (`src/client/Winmain.cpp:2324`) calls into the 3D engine via `smPlayD3D()` (`src/client/Winmain.cpp:4227`), then delegates to the `sinbaram` UI overlay (`sinMain()`, `sinDraw()`), effect systems, and per-frame network sends.
+`PlayD3D()` (`src/app/WinMain.cpp:2324`) calls into the 3D engine via `smPlayD3D()` (`src/app/WinMain.cpp:4227`), then delegates to the `sinbaram` UI overlay (`sinMain()`, `sinDraw()`), effect systems, and per-frame network sends.
 
 ---
 
@@ -224,9 +224,9 @@ WinMain()                        src/client/Winmain.cpp:353
 The server binary also enters `WinMain` but branches to `ServerWinMain()` when `WinMode < 0`:
 
 ```
-WinMain()                           src/client/Winmain.cpp:353
+WinMain()                           src/app/WinMain.cpp:353
   initSinCos()
-  smConfigDecode("hotuk_server.ini")  — src/client/Winmain.cpp:388
+  smConfigDecode("hotuk_server.ini")  — src/app/WinMain.cpp:388
   DecodeCmdLine()
   [WinMode < 0 check]
   ServerWinMain()                   src/server/OnSever.cpp:26761
@@ -261,7 +261,7 @@ Key classes:
 - `smSTAGE3D` (`src/shared/smLib3d/smStage3d.h`) — terrain/map: vertex array, face array, UV links (`smTEXLINK`), area grid (256×256 cells of `WORD*`)
 - `smOBJ3D` (`src/shared/smLib3d/smObj3d.h`) — individual mesh object; vertex array (`smVERTEX*`), bones (`smFRAME_POS`)
 - `smPAT3D` — animated pattern (character/NPC model with skeleton)
-- `smPATTERN` (`src/shared/character.h:81`) — pattern cache; array of `smDPAT[DPAT_MAX=2048]`, loads `.ini`/`.smd`/`.smb`
+- `smPATTERN` (`src/game/actors/character.h:81`) — pattern cache; array of `smDPAT[DPAT_MAX=2048]`, loads `.ini`/`.smd`/`.smb`
 
 Fixed-point math: all world coordinates use **`fONE = 256`** (`FLOATNS = 8` shift bits) (`src/shared/smLib3d/smType.h:21-22`). A commented-out alternative (`fONE=512`, `FLOATNS=9`) exists at `smType.h:14-15`. Cell size is `SizeMAPCELL=64` raw units (`src/shared/smLib3d/smType.h:31`). Near/far clip: near=16 units, far=64×25=1600 units (`src/shared/smLib3d/smRend3d.cpp:4-7`).
 
@@ -284,16 +284,16 @@ See sibling doc: `docs/engine/` (to be written).
 
 ### 2. Gameplay — character.cpp / playmain.cpp / playsub.cpp
 
-**Location:** `src/shared/character.cpp` (~16 KLOC), `src/shared/playmain.cpp`, `src/shared/playsub.cpp`
+**Location:** `src/game/actors/character.cpp` (~16 KLOC), `src/app/playmain.cpp`, `src/game/world/playsub.cpp`
 
-The `smCHAR` struct (declared in `src/shared/smPacket.h`, built on `smCHAR_INFO`) is the universal entity for players, monsters, and NPCs — used identically on client and server. The server's `chrAutoPlayer` array (size `AUTOPLAYER_MAX=2048`, `src/server/onserver.h:4`) holds all connected/simulated entities per field.
+The `smCHAR` struct (declared in `src/network/protocol/smPacket.h`, built on `smCHAR_INFO`) is the universal entity for players, monsters, and NPCs — used identically on client and server. The server's `chrAutoPlayer` array (size `AUTOPLAYER_MAX=2048`, `src/server/onserver.h:4`) holds all connected/simulated entities per field.
 
 On the **client**:
 - `lpCurPlayer` (extern `smCHAR*`) — the local player
-- `chrOtherPlayer[OTHER_PLAYER_MAX]` (`OTHER_PLAYER_MAX=1024`, `src/shared/playmain.h:1`) — visible other players/monsters
+- `chrOtherPlayer[OTHER_PLAYER_MAX]` (`OTHER_PLAYER_MAX=1024`, `src/app/playmain.h:1`) — visible other players/monsters
 - `scItems[DISP_ITEM_MAX]` (`DISP_ITEM_MAX=128`) — items visible on the ground
 
-**Entity type discrimination** (`src/shared/smPacket.h:500-502`):
+**Entity type discrimination** (`src/network/protocol/smPacket.h:500-502`):
 
 | Constant | Value | Meaning |
 |---|---|---|
@@ -301,16 +301,16 @@ On the **client**:
 | `smCHAR_STATE_ENEMY` | 1 | Monster |
 | `smCHAR_STATE_USER` | 0x80 | Player character |
 
-**Game world time** (`src/shared/playmain.h:14-21`):
+**Game world time** (`src/app/playmain.h:14-21`):
 - `GAME_WORLDTIME_MIN = 800` ms — one in-game minute
 - Day phases: `GAME_HOUR_DAY=4`, `GAME_HOUR_GLOW=22`, `GAME_HOUR_DARKNESS=23`, `GAME_HOUR_NIGHT=24`
 
 **Stage/field management:**
 - `smGameStage[2]` — double-buffered `smSTAGE3D*` (current + loading next)
 - `StageField[2]` — `sFIELD*` meta-info for each stage slot
-- Stage loading calls `LoadStage()` / `LoadStage2()` (`src/shared/playmain.h:195-197`)
+- Stage loading calls `LoadStage()` / `LoadStage2()` (`src/app/playmain.h:195-197`)
 
-**Loop rate:** `PLAYCOUNT_PER_SECOND = 70` (`src/shared/character.h:12`) — all per-frame counters are calibrated to 70 Hz.
+**Loop rate:** `PLAYCOUNT_PER_SECOND = 70` (`src/game/actors/character.h:12`) — all per-frame counters are calibrated to 70 Hz.
 
 See sibling doc: `docs/gameplay/character-system.md`.
 
@@ -318,16 +318,16 @@ See sibling doc: `docs/gameplay/character-system.md`.
 
 ### 3. Networking — smwsock / netplay / smPacket
 
-**Location:** `src/shared/smwsock.h`, `src/shared/netplay.h`, `src/shared/smPacket.h`
+**Location:** `src/network/transport/smwsock.h`, `src/network/dispatch/netplay.h`, `src/network/protocol/smPacket.h`
 
-The socket layer uses a **thread-per-connection** model (not `WSAAsyncSelect`). Each `smWINSOCK` (`src/shared/smwsock.h:142`) has:
+The socket layer uses a **thread-per-connection** model (not `WSAAsyncSelect`). Each `smWINSOCK` (`src/network/transport/smwsock.h:142`) has:
 - Separate receive and send threads (`hRecvThread`, `hSendThread`)
-- 8 KB packet buffer (`smSOCKBUFF_SIZE = 8192`, `src/shared/smwsock.h:99`)
-- Per-connection XOR-based packet encryption (`bEncXor`, `bDecXor`, `dwEncPacketCode`, `src/shared/smwsock.h:198-200`)
-- Three send methods: `Send()` (plain), `Send2()` (XOR-encrypted), `Send3()` (encrypted + per-packet sequence tracking) — `src/shared/smwsock.h:210-212`
+- 8 KB packet buffer (`smSOCKBUFF_SIZE = 8192`, `src/network/transport/smwsock.h:99`)
+- Per-connection XOR-based packet encryption (`bEncXor`, `bDecXor`, `dwEncPacketCode`, `src/network/transport/smwsock.h:198-200`)
+- Three send methods: `Send()` (plain), `Send2()` (XOR-encrypted), `Send3()` (encrypted + per-packet sequence tracking) — `src/network/transport/smwsock.h:210-212`
 - A global array `smWSock[CONNECTMAX]` where `CONNECTMAX=1024` (server), 64 (client), or 4096 if `_W_DATA_SERVER`
 
-The packet protocol uses 4-byte opcodes (`smTRANSCODE_*` in `src/shared/smPacket.h`). All packets begin with `int size` + `DWORD code` (the opcode). The opcode space is divided into ranges:
+The packet protocol uses 4-byte opcodes (`smTRANSCODE_*` in `src/network/protocol/smPacket.h`). All packets begin with `int size` + `DWORD code` (the opcode). The opcode space is divided into ranges:
 
 | Opcode range | Domain |
 |---|---|
@@ -355,9 +355,9 @@ See sibling doc: `docs/networking/` (to be written).
 
 ### 4. Field System
 
-**Location:** `src/shared/field.h`, `src/shared/field.cpp`
+**Location:** `src/game/world/field.h`, `src/game/world/field.cpp`
 
-A "field" is a named zone/area. Each field is typed by `FIELD_STATE_*` constants (`src/shared/field.h:29-44`):
+A "field" is a named zone/area. Each field is typed by `FIELD_STATE_*` constants (`src/game/world/field.h:29-44`):
 
 | Constant | Value | Description |
 |---|---|---|
@@ -381,7 +381,7 @@ Special field numbers (hard-coded in `src/server/onserver.h:40-50`):
 - `rsACTION_FIELD = 39` — Action/PvP field
 - `QUEST_ARENA_FIELD = 32` — Quest arena
 
-Warp gates (`sWARPGATE`) store up to `FILED_GATE_MAX=12` exit gates (`src/shared/field.h:1`). The `sFIELD` class aggregates monsters, NPCs, warp gates, and ambient sounds. Field background image type drives sky and lighting (`FIELD_BACKIMAGE_*` constants, `src/shared/field.h:49-96`).
+Warp gates (`sWARPGATE`) store up to `FILED_GATE_MAX=12` exit gates (`src/game/world/field.h:1`). The `sFIELD` class aggregates monsters, NPCs, warp gates, and ambient sounds. Field background image type drives sky and lighting (`FIELD_BACKIMAGE_*` constants, `src/game/world/field.h:49-96`).
 
 ---
 
@@ -413,13 +413,13 @@ Warp gates (`sWARPGATE`) store up to `FILED_GATE_MAX=12` exit gates (`src/shared
 - `sinMsg.cpp` — server message display
 - `sinCharStatus.cpp` — character status window
 
-The `#define _SINBARAM` at `src/client/Winmain.cpp:1` gates the sinbaram include path.
+The `#define _SINBARAM` at `src/app/WinMain.cpp:1` gates the sinbaram include path.
 
 ---
 
 ### 6. Data-File System (fileread.cpp)
 
-**Location:** `src/shared/fileread.cpp` (6,714 lines), `src/shared/fileread.h`
+**Location:** `src/app/config/fileread.cpp` (6,714 lines), `src/app/config/fileread.h`
 
 All game data is text-based (except cached `.inx` binary blobs). Files are **EUC-KR encoded** (Windows Korean code page 949). Korean keyword keys are prefixed with `*`. The parser function is `GetWord()` (reads whitespace-separated tokens) and `GetString()` (quoted strings).
 
@@ -444,11 +444,11 @@ Parsed by `smConfigDecode()`. The server variant additionally calls `rsRefreshCo
 | *(Korean)* | `*GAME_SERVER` | `TransServerList.ServerInfo[cnt]` | ServerName IP1 IP2 IP3 (ports = TCP_SERVPORT) |
 | *(Korean)* | `*CLAN_SERVER` | `TransServerList.ServerInfo[cnt]` | IP1 Port1 IP2 Port2 (explicit ports) |
 
-Event flags follow the same pattern: `*크리스마스_이벤트` / `*EVENT_CHRISTMAS` → `rsServerConfig.EVENT_Christmas`, etc. (see `src/shared/fileread.cpp:1700-2350` for the full enumeration).
+Event flags follow the same pattern: `*크리스마스_이벤트` / `*EVENT_CHRISTMAS` → `rsServerConfig.EVENT_Christmas`, etc. (see `src/app/config/fileread.cpp:1700-2350` for the full enumeration).
 
 #### Monster `.inf` Files
 
-Located at `bin/Server/GameServer/Monster/`. Each file describes one monster type. Parsed by `smCharDecode()` in `src/shared/fileread.cpp`. Sample fields (from `4_Hopy.inf`):
+Located at `bin/Server/GameServer/Monster/`. Each file describes one monster type. Parsed by `smCharDecode()` in `src/app/config/fileread.cpp`. Sample fields (from `4_Hopy.inf`):
 
 | Korean key | Meaning | C++ variable |
 |---|---|---|
@@ -471,7 +471,7 @@ Located at `bin/Server/GameServer/Monster/`. Each file describes one monster typ
 
 #### Model `.ini` Files
 
-Parsed by `smModelDecode()` / `AddModelDecode()`. These reference `.smd`/`.smb` model files and define motion tables. Motion command words are Korean strings (`src/shared/fileread.cpp:133-178`):
+Parsed by `smModelDecode()` / `AddModelDecode()`. These reference `.smd`/`.smb` model files and define motion tables. Motion command words are Korean strings (`src/app/config/fileread.cpp:133-178`):
 
 | Korean keyword | Motion type |
 |---|---|
@@ -483,13 +483,13 @@ Parsed by `smModelDecode()` / `AddModelDecode()`. These reference `.smd`/`.smb` 
 | `타격` / `맞았다` / `피격` | Hit/damage received |
 | `기술` | Skill |
 
-Parsed motion data stored in `smMOTIONINFO` array within `smMODELINFO`. Cache: after parsing, the result is written to a `.inx` binary cache file (`src/shared/fileread.cpp:947-953`), XOR-encoded via `ModelKeyWordEncode()`. If the `.inx` exists but has the wrong size (`sizeof(smMODELINFO)`) it is ignored and the `.ini` is re-parsed.
+Parsed motion data stored in `smMOTIONINFO` array within `smMODELINFO`. Cache: after parsing, the result is written to a `.inx` binary cache file (`src/app/config/fileread.cpp:947-953`), XOR-encoded via `ModelKeyWordEncode()`. If the `.inx` exists but has the wrong size (`sizeof(smMODELINFO)`) it is ignored and the `.ini` is re-parsed.
 
 ---
 
 ### 7. Character Save System
 
-**Location:** `src/shared/record.h`, `src/shared/record.cpp`, `src/server/OnSever.cpp`
+**Location:** `src/persistence/characters/record.h`, `src/persistence/characters/record.cpp`, `src/server/OnSever.cpp`
 
 Character data is stored in flat binary files (one per character). The file path format is:
 
@@ -497,14 +497,14 @@ Character data is stored in flat binary files (one per character). The file path
 DataServer\userdata\{GetUserCode(name)}\{name}.dat
 ```
 
-where `GetUserCode()` returns a numeric hash of the character name for directory bucketing, and `szRecordUserDataDir = "userdata"` (`src/shared/record.cpp:30`). The server binary runs from `bin/Server/` so the full path on disk is `bin/Server/DataServer/userdata/{code}/{name}.dat`.
+where `GetUserCode()` returns a numeric hash of the character name for directory bucketing, and `szRecordUserDataDir = "userdata"` (`src/persistence/characters/record.cpp:30`). The server binary runs from `bin/Server/` so the full path on disk is `bin/Server/DataServer/userdata/{code}/{name}.dat`.
 
-The file contains a binary dump of `TRANS_RECORD_DATA` (`src/shared/record.h:137`):
+The file contains a binary dump of `TRANS_RECORD_DATA` (`src/persistence/characters/record.h:137`):
 
 ```cpp
 struct TRANS_RECORD_DATA {
     int size, code;
-    char szHeader[8];           // "RC 1.50" (src/shared/record.cpp:27)
+    char szHeader[8];           // "RC 1.50" (src/persistence/characters/record.cpp:27)
     smCHAR_INFO smCharInfo;     // stats, inventory, equipment
     sGAME_SAVE_INFO GameSaveInfo;
     sTHROW_ITEM_INFO ThrowItemInfo[THROW_ITEM_INFO_MAX];  // dropped items
@@ -516,9 +516,9 @@ struct TRANS_RECORD_DATA {
 };
 ```
 
-This is **not** a raw `smCHAR_INFO` dump — it wraps `smCHAR_INFO` inside a larger struct that also includes dropped items and additional game-save metadata. Load function: `src/shared/record.cpp:26102` (`fread`); save: `src/shared/record.cpp` (`rsRecordMemoryBuffToFile`).
+This is **not** a raw `smCHAR_INFO` dump — it wraps `smCHAR_INFO` inside a larger struct that also includes dropped items and additional game-save metadata. Load function: `src/persistence/characters/record.cpp:26102` (`fread`); save: `src/persistence/characters/record.cpp` (`rsRecordMemoryBuffToFile`).
 
-Additional data directories (`src/shared/record.cpp:31-35`):
+Additional data directories (`src/persistence/characters/record.cpp:31-35`):
 - `DataServer\userdata_backup\` — backup copies
 - `DataServer\userinfo\` — per-account character list (up to 6 chars)
 - `DataServer\warehouse\` — warehouse storage
@@ -549,7 +549,7 @@ SQL is used only for login audit, billing, and clan records — not for characte
 
 See dedicated doc: `docs/systems/anticheat-and-security.md`.
 
-Briefly: the client links against optional `nProtect GameGuard` (`_npGAME_GUARD`), `XTrap D5` (`_XTRAP_GUARD_4_CLIENT`), and `XignCode` (`_XIGNCODE_CLIENT`). These are guarded by `#ifdef` throughout `src/client/Winmain.cpp`. The server performs server-side crack detection via `src/client/cracker.cpp` (`TRANS_FIND_CRACKER`) and function-position checks via `src/server/ClientFuncPos.cpp`.
+Briefly: the client links against optional `nProtect GameGuard` (`_npGAME_GUARD`), `XTrap D5` (`_XTRAP_GUARD_4_CLIENT`), and `XignCode` (`_XIGNCODE_CLIENT`). These are guarded by `#ifdef` throughout `src/app/WinMain.cpp`. The server performs server-side crack detection via `src/client/cracker.cpp` (`TRANS_FIND_CRACKER`) and function-position checks via `src/server/ClientFuncPos.cpp`.
 
 ---
 
@@ -571,7 +571,7 @@ Ports are parsed explicitly from config (unlike `*GAME_SERVER` which uses `TCP_S
 
 See dedicated doc: `docs/systems/localization.md`.
 
-Language is selected at compile time via `_LANGUAGE_*` defines (Korean, Chinese, Taiwan, Japanese, English, Thai, Vietnam, Brazil, Argentina, Philippines). Language-specific string tables are in `src/Language/English/` (other languages are header files for the same slot). Japanese character handling uses JTS (`src/shared/Language/jts.cpp`). All game data files are EUC-KR; English and other locales use adapted headers.
+Language is selected at compile time via `_LANGUAGE_*` defines (Korean, Chinese, Taiwan, Japanese, English, Thai, Vietnam, Brazil, Argentina, Philippines). Language-specific string tables are in `src/Language/English/` (other languages are header files for the same slot). Japanese character handling uses JTS (`src/Language/jts.cpp`). All game data files are EUC-KR; English and other locales use adapted headers.
 
 ---
 
@@ -589,12 +589,12 @@ Language is selected at compile time via `_LANGUAGE_*` defines (Korean, Chinese,
 
 The `#ifdef _W_SERVER` / `#else` pattern appears throughout the shared files. Examples:
 
-- `src/shared/fileread.cpp:35-43` — server allocates 1024 NPC message slots; client only 32
-- `src/shared/fileread.cpp:929-933` — if not server and no debug mode, `quit = TRUE` on model decode failure
+- `src/app/config/fileread.cpp:35-43` — server allocates 1024 NPC message slots; client only 32
+- `src/app/config/fileread.cpp:929-933` — if not server and no debug mode, `quit = TRUE` on model decode failure
 - `src/shared/smLib3d/smType.h:72-76` — `MAX_TEXTURE` is 8000 server vs 5000 client
 - `src/server/OnSever.cpp:53-58` — chat anger-monster strings only exist on server
 - `src/server/DllServer.cpp:40` — `PristonSQLDll.h` included only under `_W_SERVER`
-- `src/shared/smwsock.h:68-85` — `CONNECTMAX` is 1024 server (or 4096 if `_W_DATA_SERVER`), 64 client
+- `src/network/transport/smwsock.h:68-85` — `CONNECTMAX` is 1024 server (or 4096 if `_W_DATA_SERVER`), 64 client
 
 On the server, all rendering code is compiled in but never exercised (the `WinMode < 0` branch never reaches `InitD3D`). The server uses the engine code for map/collision data loading (`smSTAGE3D_ReadASE`, `smMAP3D_ReadASE`) but does no rendering. This is why DirectDraw/D3D are still linked in both server configurations.
 
@@ -643,33 +643,33 @@ Winmain.cpp
 
 1. **Fixed-point arithmetic everywhere.** World units are integer multiples of `fONE=256`. Divide by `fONE` to get "real" units. A map cell is `SizeMAPCELL=64` raw units, so `64/256 = 0.25` world metres per cell. NPC sight range 240 from `.inf` ≈ 240/27 ≈ 8.9 cells.
 
-2. **`TCP_GAMEPORT 8180` is NOT the game server port.** It is only used for direct player-to-player connections (`ConnectOtherPlayer()` at `src/shared/netplay.cpp:5929`). All client-to-server connections use `TCP_SERVPORT`. The server binds its accept socket on `TCP_SERVPORT` (`src/server/OnSever.cpp:639`).
+2. **`TCP_GAMEPORT 8180` is NOT the game server port.** It is only used for direct player-to-player connections (`ConnectOtherPlayer()` at `src/network/dispatch/netplay.cpp:5929`). All client-to-server connections use `TCP_SERVPORT`. The server binds its accept socket on `TCP_SERVPORT` (`src/server/OnSever.cpp:639`).
 
 3. **Magic number `8080` for Clan server port** — hard-coded in `hotuk_server.ini` as `*CLAN_SERVER localhost 8080 localhost 8080`. Unlike `*GAME_SERVER` entries (which inherit `TCP_SERVPORT`), the clan server port is read directly from config.
 
-4. **Item encryption codes** — three generations of item authentication codes: `_NEW_ITEM_FORMCODE_`, `_NEW_ITEM_FORMCODE2`, `_NEW_ITEM_FORMCODE3` (for different regional builds). All defined in `src/shared/NetType.h`.
+4. **Item encryption codes** — three generations of item authentication codes: `_NEW_ITEM_FORMCODE_`, `_NEW_ITEM_FORMCODE2`, `_NEW_ITEM_FORMCODE3` (for different regional builds). All defined in `src/app/config/NetType.h`.
 
 5. **`_WINMODE_DEBUG` in NetType.h** — this define is always active in the current source, enabling `_DEBUG_SOCKET` mode. It does NOT control the `_DEBUG` symbol (that comes from MSBuild).
 
 6. **Server binary is named after config, not compile** — `DebugServer.exe` and `ServerRelease.exe` are both compiled with `_W_SERVER`. The server mode is activated at runtime by `*MODE SERVER` in `hotuk_server.ini`. Without that file (or with `*MODE WINDOW`), the same binary would attempt to run as a client.
 
-7. **`PLAYCOUNT_PER_SECOND = 70`** (`src/shared/character.h:12`) — the game logic loop targets 70 Hz. All per-frame counters are calibrated to this.
+7. **`PLAYCOUNT_PER_SECOND = 70`** (`src/game/actors/character.h:12`) — the game logic loop targets 70 Hz. All per-frame counters are calibrated to this.
 
 8. **`OTHER_PLAYER_MAX = 1024`** (client) vs **`AUTOPLAYER_MAX = 2048`** (server). The client can see at most 1024 other entities simultaneously. The server tracks up to 2048 per field (`src/server/onserver.h:4`).
 
-9. **`.inx` binary cache.** `smModelDecode()` in `src/shared/fileread.cpp` writes a binary cache (`.inx` extension) after parsing a model `.ini`. On subsequent loads it reads the `.inx` directly — XOR-obfuscated with a checksum of the filename. If the `.inx` exists but has the wrong size (`sizeof(smMODELINFO)`) it is ignored and the `.ini` is re-parsed.
+9. **`.inx` binary cache.** `smModelDecode()` in `src/app/config/fileread.cpp` writes a binary cache (`.inx` extension) after parsing a model `.ini`. On subsequent loads it reads the `.inx` directly — XOR-obfuscated with a checksum of the filename. If the `.inx` exists but has the wrong size (`sizeof(smMODELINFO)`) it is ignored and the `.ini` is re-parsed.
 
-10. **Korean keywords have both Korean and English aliases** in `hotuk_server.ini` parsing (`src/shared/fileread.cpp:1259-2350`). Either the `lstrcmp` Korean form or the `lstrcmpi` English form triggers the same config field. This was added for international deployments.
+10. **Korean keywords have both Korean and English aliases** in `hotuk_server.ini` parsing (`src/app/config/fileread.cpp:1259-2350`). Either the `lstrcmp` Korean form or the `lstrcmpi` English form triggers the same config field. This was added for international deployments.
 
 11. **Packet send modes.** `smWINSOCK::Send()` = raw; `Send2()` = XOR-encrypted; `Send3()` = XOR + per-packet sequence tracking. Client→Server important packets use `Send3`. Broadcast to nearby players on server uses `Send` or `Send2`.
 
-12. **`WM_CALLMEMMAP` (`WM_USER+3`)** (`src/client/Winmain.cpp:86`) — a custom Windows message posted from the VoIP subsystem (`TJBOY/Park` module) to trigger `PacketParsing()` for voice-chat packets delivered via shared memory map (`vrun2.dat` / `vrun.dat`).
+12. **`WM_CALLMEMMAP` (`WM_USER+3`)** (`src/app/WinMain.cpp:86`) — a custom Windows message posted from the VoIP subsystem (`TJBOY/Park` module) to trigger `PacketParsing()` for voice-chat packets delivered via shared memory map (`vrun2.dat` / `vrun.dat`).
 
-13. **AreaServer connection uses TCP_SERVPORT, not TCP_GAMEPORT.** `lpWSockServer_AreaTemp = smConnectSock3(lpBuff, TCP_SERVPORT)` (`src/shared/AreaServer.cpp:175`). The AreaServer is the server responsible for map-segment hand-off when a player crosses a field boundary. The client maintains two `lpWSockServer_Area[0/1]` connections for seamless transitions.
+13. **AreaServer connection uses TCP_SERVPORT, not TCP_GAMEPORT.** `lpWSockServer_AreaTemp = smConnectSock3(lpBuff, TCP_SERVPORT)` (`src/network/transport/AreaServer.cpp:175`). The AreaServer is the server responsible for map-segment hand-off when a player crosses a field boundary. The client maintains two `lpWSockServer_Area[0/1]` connections for seamless transitions.
 
 14. **Four server socket connections, not two.** The document originally mentioned only `smWsockServer` and `smWsockDataServer`. In fact there are four: additionally `smWsockUserServer` (user data exchange) and `smWsockExtendServer` (field extension). All four may point to the same server process in a single-machine deployment.
 
-15. **Character save format is `TRANS_RECORD_DATA`, not raw `smCHAR_INFO`.** The binary file contains a header (`"RC 1.50"`), a full `smCHAR_INFO`, additional `sGAME_SAVE_INFO`, dropped-item info, and a flat item array. Size is `sizeof(TRANS_RECORD_DATA)` as written by `fwrite` at `src/shared/record.cpp:2868+`.
+15. **Character save format is `TRANS_RECORD_DATA`, not raw `smCHAR_INFO`.** The binary file contains a header (`"RC 1.50"`), a full `smCHAR_INFO`, additional `sGAME_SAVE_INFO`, dropped-item info, and a flat item array. Size is `sizeof(TRANS_RECORD_DATA)` as written by `fwrite` at `src/persistence/characters/record.cpp:2868+`.
 
 16. **`DebugClient|Win32` configuration has no explicit output path.** Unlike `Debug|Win32` (which sets `OutDir=bin/Client/` and `TargetName=DebugClient`), the `DebugClient|Win32` config only specifies `PlatformToolset=v143` — it will use Visual Studio default output directories. The `DebugClient.exe` that exists in `bin/Client/` was produced by the `Debug|Win32` configuration.
 

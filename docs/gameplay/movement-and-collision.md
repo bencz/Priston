@@ -12,19 +12,19 @@ Cross-links: [Character System](character-system.md) | [Players Classes Stats](p
 
 | File | Role |
 |---|---|
-| `src/shared/character.cpp` | `smCHAR::MoveAngle2()`, speed formula, fall/overlap logic, `SavePlayBuff()`, `RecvPlayData()`, `SendPlayData()`, server-side monster step (ActionPattern 5) |
-| `src/shared/character.h` | `smCHAR` fields: `pX/pY/pZ`, `Angle`, `MoveSpeed`, `MoveFlag`, `MoveMode`, `PlaySlowSpeed`, `CHRMOTION_STATE_*` defines, `DIST_TRANSLEVEL_*` constants |
+| `src/game/actors/character.cpp` | `smCHAR::MoveAngle2()`, speed formula, fall/overlap logic, `SavePlayBuff()`, `RecvPlayData()`, `SendPlayData()`, server-side monster step (ActionPattern 5) |
+| `src/game/actors/character.h` | `smCHAR` fields: `pX/pY/pZ`, `Angle`, `MoveSpeed`, `MoveFlag`, `MoveMode`, `PlaySlowSpeed`, `CHRMOTION_STATE_*` defines, `DIST_TRANSLEVEL_*` constants |
 | `src/game/world/Stage.cpp` | `Priston::World::Stage::CheckNextMove()`, `GetFloorHeight()`, `MakeAreaFaceList()`, `GetTriangleImact()`, `MovementLines()` |
 | `src/game/world/Stage.h` | `Priston::World::Stage` class; instance-owned 256 by 256 cell grid; `Stage::stepHeight` |
 | `src/shared/smLib3d/smType.h` | `fONE=256`, `FLOATNS=8`, `CLIP_OUT=-32767`, `ANGCLIP=ANGLE_MASK`, `SizeMAPCELL=64` |
 | `src/shared/smLib3d/smSin.h` | `ANGLE_360=4096`, trig table pointers `GetSin`/`GetCos` |
 | `src/core/GameMath.cpp` | `GetMoveLocation()` (rotation of a local-space offset into world space), `GetRadian2D()` |
-| `src/shared/field.cpp` | `sFIELD::CheckWarpGate()`, `WarpField()`, `FieldMain()`, `PlayNearGateField()`, gate/warp transition, `dwWarpDelayTime` |
-| `src/shared/field.h` | `sFIELD`, `sWARPGATE`, `sFGATE`, `FIELD_STATE_*` constants |
-| `src/shared/netplay.cpp` | `rsTRANS_SERVER::SendPlayData()`, `SendPlayDataToServer()`, P2P position relay |
-| `src/shared/smPacket.h` | `rsPLAYPOS`, `TRANS_PLAYPOS`, `smPLAYBUFF`, `smPLAYDATA`, `smPLAYDATA2`, `smPLAYDATA3`, `smCHAR_INFO.Move_Speed` |
-| `src/shared/playmain.cpp` | `PlayMain()` game loop, `CheckWarpGate()` call per frame, `FieldMain()` call per frame |
-| `src/client/Winmain.cpp` | `FPS_TIME=(1000/70)`, `fps=70`, `FrameSkipTimer`, speed-hack wall-clock check |
+| `src/game/world/field.cpp` | `sFIELD::CheckWarpGate()`, `WarpField()`, `FieldMain()`, `PlayNearGateField()`, gate/warp transition, `dwWarpDelayTime` |
+| `src/game/world/field.h` | `sFIELD`, `sWARPGATE`, `sFGATE`, `FIELD_STATE_*` constants |
+| `src/network/dispatch/netplay.cpp` | `rsTRANS_SERVER::SendPlayData()`, `SendPlayDataToServer()`, P2P position relay |
+| `src/network/protocol/smPacket.h` | `rsPLAYPOS`, `TRANS_PLAYPOS`, `smPLAYBUFF`, `smPLAYDATA`, `smPLAYDATA2`, `smPLAYDATA3`, `smCHAR_INFO.Move_Speed` |
+| `src/app/playmain.cpp` | `PlayMain()` game loop, `CheckWarpGate()` call per frame, `FieldMain()` call per frame |
+| `src/app/WinMain.cpp` | `FPS_TIME=(1000/70)`, `fps=70`, `FrameSkipTimer`, speed-hack wall-clock check |
 | `src/server/OnSever.cpp` | `smTRANSCODE_POSITION` handler, monster AI target/step (ActionPattern 5 server side), `OVER_TRANS_TIME=1500`, `DIST_TRANSLEVEL_*` usage |
 
 ---
@@ -62,7 +62,7 @@ Source: `src/shared/smLib3d/smSin.h:25-33`
 
 Sine/cosine are looked up from precomputed integer tables (`GetSin[angle & ANGCLIP]`, `GetCos[angle & ANGCLIP]`) with precision `FLOATNS` (8-bit fractional). The tables use a finer scale (`sdGetSin`) also accessible; the standard tables are dereferenced as `GetSin[Angle.y & ANGCLIP]`.
 
-### Key position fields on `smCHAR` (src/shared/character.h:405-411)
+### Key position fields on `smCHAR` (src/game/actors/character.h:405-411)
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -80,7 +80,7 @@ Sine/cosine are looked up from precomputed integer tables (`GetSin[angle & ANGCL
 
 ### Speed stat → pixel-per-tick conversion
 
-The runtime movement distance per tick is computed in `smCHAR::Update()` (ActionPattern 0, client), at `src/shared/character.cpp:4102-4124`:
+The runtime movement distance per tick is computed in `smCHAR::Update()` (ActionPattern 0, client), at `src/game/actors/character.cpp:4102-4124`:
 
 ```cpp
 cnt = smCharInfo.Move_Speed - 1;
@@ -90,7 +90,7 @@ if (cnt > 8) cnt = 8;
 MoveSpeed = 250 + 10 * cnt;
 ```
 
-So `MoveSpeed` is clamped from **Move_Speed=1 → MoveSpeed=250** to **Move_Speed=9 → MoveSpeed=330** (step of 10 per Move_Speed level). The `smCharInfo.Move_Speed` field is in `smCHAR_INFO` (`src/shared/smPacket.h:683`), set by the server when character stats are loaded.
+So `MoveSpeed` is clamped from **Move_Speed=1 → MoveSpeed=250** to **Move_Speed=9 → MoveSpeed=330** (step of 10 per Move_Speed level). The `smCharInfo.Move_Speed` field is in `smCHAR_INFO` (`src/network/protocol/smPacket.h:683`), set by the server when character stats are loaded.
 
 > **Note on speed-buff scrolls**: If certain event items (item codes `sinDB1|sin30` through `sin34`) are equipped in slot 9 and have not expired, `cnt` is overridden to `smCharInfo.Move_Speed` (not -1), giving the full speed stat without the -1 penalty.
 
@@ -103,18 +103,18 @@ if (PlaySlowCount)
     MoveSpeed = (MoveSpeed * UserSlowSpeed) >> 8;   // ~70% at UserSlowSpeed=180
 ```
 
-`PlaySlowSpeed` values set at `src/shared/character.cpp:8748,8961-8988`:
+`PlaySlowSpeed` values set at `src/game/actors/character.cpp:8748,8961-8988`:
 - Most slows: `180` (≈70.3% speed)
 - Partial slow: `200` (≈78%)
 - Very mild slow: `210` (≈82%)
 - Skill-based: `Param2 * 70` (variable)
 
-Source: `src/shared/character.h:626-627` for the fields, `src/shared/character.cpp:4058-4124` for the computation.
+Source: `src/game/actors/character.h:626-627` for the fields, `src/game/actors/character.cpp:4058-4124` for the computation.
 
 ### Walk vs Run
 
 `MoveMode == 0` → walk; `MoveMode == 1` → run.  
-The decision at `src/shared/character.cpp:4139-4165`:
+The decision at `src/game/actors/character.cpp:4139-4165`:
 - Forced to walk (MoveMode=0) when:
   - `smConfig.DebugMode && !Pattern2` (no second model)
   - `smCharInfo.Weight[0] > smCharInfo.Weight[1]` (overweight)
@@ -128,11 +128,11 @@ Walk factor `180/256 ≈ 0.703`; run factor `460/256 ≈ 1.797`. So at Move_Spee
 - Field walk: ~175.8 fp/tick
 - Field run: ~449 fp/tick
 
-`ChangeMoveMode()` at `src/shared/character.cpp:2544` toggles `MoveMode` and updates the motion state.
+`ChangeMoveMode()` at `src/game/actors/character.cpp:2544` toggles `MoveMode` and updates the motion state.
 
 ### Animation frame step (FrameStep)
 
-While moving, the animation frame counter advances by `FrameStep` each game tick (`src/shared/character.cpp:4281-4287`):
+While moving, the animation frame counter advances by `FrameStep` each game tick (`src/game/actors/character.cpp:4281-4287`):
 
 ```cpp
 if (MoveSpeed > 350)
@@ -147,13 +147,13 @@ The cap at `MoveSpeed=350` prevents runaway animation speed from speed items.
 
 ## 3. Server-Side Monster Movement Step
 
-Monsters run `ActionPattern == 5` in `smCHAR::Update()` (`src/shared/character.cpp:5009-5140`). The server uses simpler fixed step values instead of the player speed formula:
+Monsters run `ActionPattern == 5` in `smCHAR::Update()` (`src/game/actors/character.cpp:5009-5140`). The server uses simpler fixed step values instead of the player speed formula:
 
 ```cpp
 #define SERVER_CHAR_FRAME_STEP    320
 #define SERVER_CHAR_SKIP          4
 ```
-Source: `src/shared/character.cpp:2862-2863`
+Source: `src/game/actors/character.cpp:2862-2863`
 
 Each server tick, if the monster is in WALK or RUN state:
 
@@ -169,7 +169,7 @@ if (PlaySlowCount) {
 
 Then `MoveAngle(moveStep)` is called (which calls `MoveAngle2(moveStep * fONE)` — see section 4). For RUN state, `MoveAngle` is called twice: once for walk, once extra for run. For specific boss monsters (Dark Knight, Greven, Wolverlin), multiplied moveSteps apply.
 
-The `sMoveStepCount[2]` field (`src/shared/character.h:492`) can force multiple calls per tick (used by large/fast monsters): `sMoveStepCount[0]` is the call count and `sMoveStepCount[1]` is the per-call multiplier.
+The `sMoveStepCount[2]` field (`src/game/actors/character.h:492`) can force multiple calls per tick (used by large/fast monsters): `sMoveStepCount[0]` is the call count and `sMoveStepCount[1]` is the per-call multiplier.
 
 Monster targeting is handled in `OnSever.cpp:9559-9658` by scanning `rsPlayInfo[]` for players within `DIST_TRANSLEVEL_CONNECT` and `abs(rX) < TRANS_VIEW_LIMIT` (`64*64` world units). The nearest player's position is passed to `lpChar->SetNextTarget()` → `ptNextTarget`, then `SetTargetPosi()` sets heading angle toward it.
 
@@ -177,7 +177,7 @@ Monster targeting is handled in `OnSever.cpp:9559-9658` by scanning `rsPlayInfo[
 
 ## 4. The Core Step Function: `smCHAR::MoveAngle2()`
 
-**Signature** (`src/shared/character.cpp:1948`):
+**Signature** (`src/game/actors/character.cpp:1948`):
 ```cpp
 int smCHAR::MoveAngle2(int step)
 ```
@@ -188,7 +188,7 @@ int smCHAR::MoveAngle2(int step)
 
 ### Step-by-step logic
 
-1. **Server guard** (`_W_SERVER`): If `DontMoveFlag` is set, return immediately (line 1976). This flag (`src/shared/character.h:691`) is set on objects that must not self-move (stationary NPCs, doors, etc.).
+1. **Server guard** (`_W_SERVER`): If `DontMoveFlag` is set, return immediately (line 1976). This flag (`src/game/actors/character.h:691`) is set on objects that must not self-move (stationary NPCs, doors, etc.).
 
 2. **Zero step or character is airborne** (`step==0 || PHeight < y`): Only height-correct (floor snap), do NOT translate (x,z). Call `GetFloorHeight()` on current (x,z) from available stage meshes. If `he != CLIP_OUT`, set `pY = he`. If character is more than `8*fONE` (8 world units) above floor, descend by `8*fONE` per tick rather than snapping. If gap exceeds `32*fONE`, enter `CHRMOTION_STATE_FALLDOWN`. On landing, if `FallHeight > 200*fONE`, trigger `CHRMOTION_STATE_FALLDAMAGE`, else `CHRMOTION_STATE_FALLSTAND`.
 
@@ -198,7 +198,7 @@ int smCHAR::MoveAngle2(int step)
 
 5. **Field transition**: If `OnStageField` changed, update `OnStageFieldState` and call `SetMotionFromCode()` to refresh animation (e.g., switching between dungeon and outdoor may change available animations).
 
-Source: `src/shared/character.cpp:1948-2128`
+Source: `src/game/actors/character.cpp:1948-2128`
 
 ---
 
@@ -279,7 +279,7 @@ before that slot's level-limit check, preserving the original order.
 
 ## 6. Character-vs-Character Overlap
 
-`CheckOtherPlayPosi(pX, pY, pZ)` is called after each move step (`src/shared/character.cpp:4187-4217` for players, `5111-5133` for monsters). If another character occupies the same tile:
+`CheckOtherPlayPosi(pX, pY, pZ)` is called after each move step (`src/game/actors/character.cpp:4187-4217` for players, `5111-5133` for monsters). If another character occupies the same tile:
 
 1. If `OverLapPosi` is not yet set, revert `pX/pZ` to `OldPos` and retry with `OverLapPosi=TRUE` and `OverLapPosi2=FALSE` — this is a passthrough retry with overlap flags.
 2. If still blocked, set `OverLapPosi=TRUE` and `OverLapPosi2=FALSE`: the character is glued (cannot advance).
@@ -292,19 +292,19 @@ preserves the no-overlap-query path. With a predicate, `CheckNextMove` requires
 nor accepted in this mode. Do not replace this with an unconditional occupancy
 check on all three directions; that changes movement behavior.
 
-When two player characters collide (`smCHAR_STATE_USER`), `OpenEachPlayer()` is called to initiate the "each" trade/interact UI (`src/shared/character.cpp:4194-4206`).
+When two player characters collide (`smCHAR_STATE_USER`), `OpenEachPlayer()` is called to initiate the "each" trade/interact UI (`src/game/actors/character.cpp:4194-4206`).
 
 ---
 
 ## 7. `SetTargetPosi()` and Monster Path Updates
 
-**`smCHAR::SetTargetPosi(int x, int z)`** (`src/shared/character.cpp:1882`):
+**`smCHAR::SetTargetPosi(int x, int z)`** (`src/game/actors/character.cpp:1882`):
 - Sets `tx = x << FLOATNS`, `tz = z << FLOATNS`
 - Sets `MoveFlag = TRUE`
 - Computes `Angle.y = GetRadian2D(pX, pZ, tx, tz)` to face the target
 - Sets motion state to WALK or RUN based on `MoveMode`
 
-**`smCHAR::SetTargetPosi2(int x, int z)`** (`src/shared/character.cpp:1901`):
+**`smCHAR::SetTargetPosi2(int x, int z)`** (`src/game/actors/character.cpp:1901`):
 - Same angle calculation but does NOT set `MoveFlag` (used for mid-chase steering without interrupting current motion state)
 
 `GetRadian2D()` (`src/core/GameMath.cpp`) uses octant decomposition with fixed-point atan approximation to return an angle in `[0, ANGLE_360)`. It operates on integer coordinates (no fixed-point shift needed for the ratio).
@@ -317,7 +317,7 @@ When two player characters collide (`smCHAR_STATE_USER`), `OpenEachPlayer()` is 
 
 ### Ring buffer
 
-`smCHAR::PlayBuff[PLAYBUFF_SIZE]` (`PLAYBUFF_SIZE=256`, mask `PLAYBUFF_MASK=255`) is a ring buffer of position snapshots. Each entry is a `smPLAYBUFF` struct (`src/shared/smPacket.h:1741`):
+`smCHAR::PlayBuff[PLAYBUFF_SIZE]` (`PLAYBUFF_SIZE=256`, mask `PLAYBUFF_MASK=255`) is a ring buffer of position snapshots. Each entry is a `smPLAYBUFF` struct (`src/network/protocol/smPacket.h:1741`):
 
 ```cpp
 struct smPLAYBUFF {
@@ -329,11 +329,11 @@ struct smPLAYBUFF {
 };
 ```
 
-`SavePlayBuff()` (`src/shared/character.cpp:2487`) increments `PlayBuffCnt`, writes current state. Called every tick during movement and combat (ActionPattern 0) for the local player. `SavePlayBuff2()` (`src/shared/character.cpp:2514`) is the same except it prefers `lpTargetChar->dwObjectSerial` over `chrAttackTarget` — used during NPC/monster combat.
+`SavePlayBuff()` (`src/game/actors/character.cpp:2487`) increments `PlayBuffCnt`, writes current state. Called every tick during movement and combat (ActionPattern 0) for the local player. `SavePlayBuff2()` (`src/game/actors/character.cpp:2514`) is the same except it prefers `lpTargetChar->dwObjectSerial` over `chrAttackTarget` — used during NPC/monster combat.
 
 ### Playback on remote clients
 
-When `RecvPlayData()` receives `smTRANSCODE_PLAYDATA2` or `PLAYDATA3`, it calls `MakePlayBuffFromRecvData()` to interpolate intermediate frames between two received `smPLAYBUFF` snapshots and fill the buffer. The remote character then steps through the buffer each tick (ActionPattern 99 or similar). Source: `src/shared/character.cpp:10306-10328`
+When `RecvPlayData()` receives `smTRANSCODE_PLAYDATA2` or `PLAYDATA3`, it calls `MakePlayBuffFromRecvData()` to interpolate intermediate frames between two received `smPLAYBUFF` snapshots and fill the buffer. The remote character then steps through the buffer each tick (ActionPattern 99 or similar). Source: `src/game/actors/character.cpp:10306-10328`
 
 ---
 
@@ -341,7 +341,7 @@ When `RecvPlayData()` receives `smTRANSCODE_PLAYDATA2` or `PLAYDATA3`, it calls 
 
 ### Client sends position (TRANS_PLAYPOS)
 
-`rsTRANS_SERVER::SendPlayData(smCHAR *lpChar)` (`src/shared/netplay.cpp:4442`) constructs and sends a `TRANS_PLAYPOS` packet (`smTRANSCODE_POSITION`, `src/shared/smPacket.h:778`):
+`rsTRANS_SERVER::SendPlayData(smCHAR *lpChar)` (`src/network/dispatch/netplay.cpp:4442`) constructs and sends a `TRANS_PLAYPOS` packet (`smTRANSCODE_POSITION`, `src/network/protocol/smPacket.h:778`):
 
 ```cpp
 struct TRANS_PLAYPOS {
@@ -351,11 +351,11 @@ struct TRANS_PLAYPOS {
 };
 ```
 
-**Optimization**: Every other call (`TransPlayPosCount & 1 == 0`) checks if the character has moved less than `16 * 16 * 16` fixed-point units (squared distance) from the previous send. If so, and if HP > 0, skip the send. Source: `src/shared/netplay.cpp:4451-4460`
+**Optimization**: Every other call (`TransPlayPosCount & 1 == 0`) checks if the character has moved less than `16 * 16 * 16` fixed-point units (squared distance) from the previous send. If so, and if HP > 0, skip the send. Source: `src/network/dispatch/netplay.cpp:4451-4460`
 
 The send also goes to `smWsockExtendServer` (the secondary zone server) and any active area server sockets.
 
-`SendPlayDataToServer()` (`src/shared/netplay.cpp:5892`) is the outward-facing wrapper; it calls `rsMainServer.SendPlayData(lpCurPlayer)` when connected to a game server.
+`SendPlayDataToServer()` (`src/network/dispatch/netplay.cpp:5892`) is the outward-facing wrapper; it calls `rsMainServer.SendPlayData(lpCurPlayer)` when connected to a game server.
 
 ### Server receives position (smTRANSCODE_POSITION)
 
@@ -370,11 +370,11 @@ lpPlayInfo->smCharInfo.Life[1] = lpTransPlayPos->Hp[1];
 
 **Timeout check**: If no `smTRANSCODE_POSITION` or motion packet has been received for `4 * 60 * 1000` ms (4 minutes), `DisconnectUser()` is called (`src/server/OnSever.cpp:21199-21203`). Updated via `lpPlayInfo->dwRecvTimePlayBuff`.
 
-The server stores the position in `rsPLAYINFO::Position` (type `rsPLAYPOS`, `src/shared/smPacket.h:769`) and uses it for combat range checks, spawn proximity, party XP range, and broadcasting to nearby clients.
+The server stores the position in `rsPLAYINFO::Position` (type `rsPLAYPOS`, `src/network/protocol/smPacket.h:769`) and uses it for combat range checks, spawn proximity, party XP range, and broadcasting to nearby clients.
 
 ### Client-to-client motion relay (P2P)
 
-For nearby players within `DIST_TRANSLEVEL_HIGH` or lower, clients send motion data directly P2P via `smCHAR::SendPlayData(smCHAR *player)` (`src/shared/character.cpp:~10480-10588`). The update interval scales with distance:
+For nearby players within `DIST_TRANSLEVEL_HIGH` or lower, clients send motion data directly P2P via `smCHAR::SendPlayData(smCHAR *player)` (`src/game/actors/character.cpp:~10480-10588`). The update interval scales with distance:
 
 | `TransLevel` | Distance threshold | `TransMinCnt` (ticks) | Notes |
 |---|---|---|---|
@@ -383,9 +383,9 @@ For nearby players within `DIST_TRANSLEVEL_HIGH` or lower, clients send motion d
 | 2 | `< DIST_TRANSLEVEL_LOW` (`0x320000`) | `70 * 5` = 350 | ~5 seconds |
 | 3 | Beyond LOW | `70 * 15` = 1050 | ~15 seconds |
 
-Source: `src/shared/character.cpp:9460-9483`
+Source: `src/game/actors/character.cpp:9460-9483`
 
-At `TransLevel <= 1`, the `smPLAYDATA2` / `smPLAYDATA3` packets (containing two or three `smPLAYBUFF` keyframes with the number of buffer steps between them) are sent. At `TransLevel > 1`, only the compact `smPLAYDATA` packet (single snapshot, x/y/z/angle/frame) is sent. Source: `src/shared/character.cpp:10515-10585`
+At `TransLevel <= 1`, the `smPLAYDATA2` / `smPLAYDATA3` packets (containing two or three `smPLAYBUFF` keyframes with the number of buffer steps between them) are sent. At `TransLevel > 1`, only the compact `smPLAYDATA` packet (single snapshot, x/y/z/angle/frame) is sent. Source: `src/game/actors/character.cpp:10515-10585`
 
 ### OVER_TRANS_TIME (server inactivity detection)
 
@@ -397,25 +397,25 @@ At `TransLevel <= 1`, the `smPLAYDATA2` / `smPLAYDATA3` packets (containing two 
 
 ### Field gate (seamless transition): `PlayNearGateField()`
 
-Every `(FieldCheckCount & 0x3F) == 0` ticks (≈ every 64 game ticks, ~0.9 seconds), `FieldMain()` calls `PlayNearGateField()` (`src/shared/field.cpp:1900`). This scans the `FieldGate[]` list of both active stage fields (`StageField[0]`, `StageField[1]`) and checks whether the player is within `DIST_TRANSLEVEL_CONNECT` (`0x120000`, commented as `(64*12)^2 * 2`) and `abs(dx) < 16384` world units of a gate point.
+Every `(FieldCheckCount & 0x3F) == 0` ticks (≈ every 64 game ticks, ~0.9 seconds), `FieldMain()` calls `PlayNearGateField()` (`src/game/world/field.cpp:1900`). This scans the `FieldGate[]` list of both active stage fields (`StageField[0]`, `StageField[1]`) and checks whether the player is within `DIST_TRANSLEVEL_CONNECT` (`0x120000`, commented as `(64*12)^2 * 2`) and `abs(dx) < 16384` world units of a gate point.
 
-If a unique adjacent field is found near the player (but not already loaded), it is loaded via `LoadStageFromField()` into the secondary stage slot. This allows the engine to hold **two overlapping stage meshes** simultaneously (`smGameStage[0]` and `smGameStage[1]`), enabling collision queries that span field boundaries (`src/shared/character.cpp:2047-2086`).
+If a unique adjacent field is found near the player (but not already loaded), it is loaded via `LoadStageFromField()` into the secondary stage slot. This allows the engine to hold **two overlapping stage meshes** simultaneously (`smGameStage[0]` and `smGameStage[1]`), enabling collision queries that span field boundaries (`src/game/actors/character.cpp:2047-2086`).
 
-Fields can define multiple `FieldGate` entries (`FILED_GATE_MAX=12` gates per field, defined at `src/shared/field.h:1`). Each gate holds a raw world position in non-fixed-point units (stored in the `sFGATE` struct, `x/z/y` are integers). The AddGate calls at e.g. `src/shared/field.cpp:106` do NOT shift by `FLOATNS`; gate coordinates are stored as world integers and compared against `(pX>>FLOATNS)` etc.
+Fields can define multiple `FieldGate` entries (`FILED_GATE_MAX=12` gates per field, defined at `src/game/world/field.h:1`). Each gate holds a raw world position in non-fixed-point units (stored in the `sFGATE` struct, `x/z/y` are integers). The AddGate calls at e.g. `src/game/world/field.cpp:106` do NOT shift by `FLOATNS`; gate coordinates are stored as world integers and compared against `(pX>>FLOATNS)` etc.
 
 ### Warp gate (teleport): `sFIELD::CheckWarpGate()`
 
-Called every game frame from `PlayMain()` (`src/shared/playmain.cpp:3231`):
+Called every game frame from `PlayMain()` (`src/app/playmain.cpp:3231`):
 ```cpp
 StageField[lpCurPlayer->OnStageField]->CheckWarpGate(lpCurPlayer->pX, lpCurPlayer->pY, lpCurPlayer->pZ);
 ```
 
-`CheckWarpGate()` (`src/shared/field.cpp:203`) iterates `WarpGate[]` (up to `FILED_GATE_MAX=12`) for the active field:
+`CheckWarpGate()` (`src/game/world/field.cpp:203`) iterates `WarpGate[]` (up to `FILED_GATE_MAX=12`) for the active field:
 
-1. **3-second cooldown**: `dwWarpDelayTime + 3000 > dwPlayTime` → skip (`src/shared/field.cpp:210-212`)
+1. **3-second cooldown**: `dwWarpDelayTime + 3000 > dwPlayTime` → skip (`src/game/world/field.cpp:210-212`)
 2. Distance check: `dist = dx*dx + dz*dz < ddist * ddist` where `ddist = sWARPGATE.size >> FLOATNS`; also `abs(dx) < 1024` and `abs(dz) < 1024` world units (hard sanity cap)
 3. **Level restriction**: `sWARPGATE.LimitLevel <= lpCurPlayer->smCharInfo.Level`
-4. **Height check**: `dy = abs(y - lpWarpGate->y) < lpWarpGate->height` (in fixed-point — gate y, height, size are all stored `<< FLOATNS`, see `src/shared/field.cpp:161-165`)
+4. **Height check**: `dy = abs(y - lpWarpGate->y) < lpWarpGate->height` (in fixed-point — gate y, height, size are all stored `<< FLOATNS`, see `src/game/world/field.cpp:161-165`)
 5. **Special effects (SpecialEffect flag)**:
    - `SpecialEffect == 0`: Immediate random-gate teleport, set `RestartPlayCount = 700` (~10 second spawn-freeze)
    - `SpecialEffect == 1`: Plays a warp animation effect (`EFFECT_RETURN1`) and sets a 1-second delay before warping
@@ -428,7 +428,7 @@ On successful warp:
 - `MoveFlag = 0`, all mouse buttons cleared
 - `dwWarpDelayTime = dwPlayTime` (starts cooldown)
 
-### `sWARPGATE` structure (`src/shared/field.h:14-21`)
+### `sWARPGATE` structure (`src/game/world/field.h:14-21`)
 
 ```cpp
 struct sWARPGATE {
@@ -443,11 +443,11 @@ struct sWARPGATE {
 
 ### Wing warp (return wing items)
 
-`WingWarpGate_Field(int dwFieldCode)` (`src/shared/field.cpp:2167`) is a player-triggered warp using return wings. It checks `dist > DIST_TRANSLEVEL_LOW` from the last warp-gate entrance position (`lpLastWarpField->PosWarpOut`) and rejects if too far. Source: `src/shared/field.cpp:2184`
+`WingWarpGate_Field(int dwFieldCode)` (`src/game/world/field.cpp:2167`) is a player-triggered warp using return wings. It checks `dist > DIST_TRANSLEVEL_LOW` from the last warp-gate entrance position (`lpLastWarpField->PosWarpOut`) and rejects if too far. Source: `src/game/world/field.cpp:2184`
 
 ### Field start points and login spawn
 
-`sFIELD::GetStartPoint()` (`src/shared/field.cpp:338`) finds the nearest start point to a requested (x,z) using integer arithmetic (start point coordinates stored in `POINT` as raw world-unit integers, shifted by FLOATNS on comparison). `CheckStartPoint()` (`src/shared/field.cpp:377`) verifies a position is within `24*fONE` world-units of a start point.
+`sFIELD::GetStartPoint()` (`src/game/world/field.cpp:338`) finds the nearest start point to a requested (x,z) using integer arithmetic (start point coordinates stored in `POINT` as raw world-unit integers, shifted by FLOATNS on comparison). `CheckStartPoint()` (`src/game/world/field.cpp:377`) verifies a position is within `24*fONE` world-units of a start point.
 
 ---
 
@@ -455,16 +455,16 @@ struct sWARPGATE {
 
 ### Target frame rate
 
-`src/client/Winmain.cpp:1967`: `#define FPS_TIME (1000/70)` = 14 ms per frame  
-`src/client/Winmain.cpp:1970`: `int fps = 70`
+`src/app/WinMain.cpp:1967`: `#define FPS_TIME (1000/70)` = 14 ms per frame  
+`src/app/WinMain.cpp:1970`: `int fps = 70`
 
-The game loop (`PlayD3D()` at `src/client/Winmain.cpp:2324`) uses `FrameSkipTimer` to fire exactly `FPS_TIME` ms per simulation step. If the real clock falls behind by more than 5 seconds (`FrameSkipTimer > dwTime + 5000`), the timer is reset to prevent catch-up flooding. Source: `src/client/Winmain.cpp:2339-2363`
+The game loop (`PlayD3D()` at `src/app/WinMain.cpp:2324`) uses `FrameSkipTimer` to fire exactly `FPS_TIME` ms per simulation step. If the real clock falls behind by more than 5 seconds (`FrameSkipTimer > dwTime + 5000`), the timer is reset to prevent catch-up flooding. Source: `src/app/WinMain.cpp:2339-2363`
 
-PLAYCOUNT_PER_SECOND is also defined as `70` (`src/shared/character.h:12`), confirming the tick rate assumption.
+PLAYCOUNT_PER_SECOND is also defined as `70` (`src/game/actors/character.h:12`), confirming the tick rate assumption.
 
 ### Client-side wall-clock check
 
-At `src/client/Winmain.cpp:2327-2335`:
+At `src/app/WinMain.cpp:2327-2335`:
 ```cpp
 if (dwTime < dwLastPlayTime && dwLastOverSpeedCount > 1000) {
     SendSetHackUser2(1200, dwLastPlayTime - dwTime);  // report to server
@@ -481,7 +481,7 @@ This is a **client-side self-report** and is not authoritative; a compromised cl
 
 The server has **no geometric speed-hack check** (no comparison of position delta vs elapsed time to cap movement distance). The server trusts the client-reported position from `TRANS_PLAYPOS` entirely, storing it as-is. The only position-related disconnect logic is the HP sanity check (`Hp[0] < 0 || Hp[0] > Hp[1]*2`).
 
-> **UNVERIFIED**: It is possible that the area server or zone server performs additional cross-checks not visible in this codebase. Checked `src/server/OnSever.cpp` around `smTRANSCODE_POSITION` (line 21171) and `src/shared/AreaServer.cpp` but no distance delta validation was found.
+> **UNVERIFIED**: It is possible that the area server or zone server performs additional cross-checks not visible in this codebase. Checked `src/server/OnSever.cpp` around `smTRANSCODE_POSITION` (line 21171) and `src/network/transport/AreaServer.cpp` but no distance delta validation was found.
 
 ---
 
@@ -519,7 +519,7 @@ Fall detection is in `MoveAngle2()`:
   - If `FallHeight > 200*fONE` (>200 world units): `CHRMOTION_STATE_FALLDAMAGE` (fall damage)
   - Otherwise: `CHRMOTION_STATE_FALLSTAND` (normal landing)
 
-`PHeight` tracks the last known floor y (`src/shared/character.h:407`). When `PHeight < y` (floor has risen above tracked floor — e.g. walking up a slope from below), only floor-snapping occurs without movement, handled in the `step==0 || PHeight<y` branch of `MoveAngle2`.
+`PHeight` tracks the last known floor y (`src/game/actors/character.h:407`). When `PHeight < y` (floor has risen above tracked floor — e.g. walking up a slope from below), only floor-snapping occurs without movement, handled in the `step==0 || PHeight<y` branch of `MoveAngle2`.
 
 ---
 
@@ -531,19 +531,19 @@ Fall detection is in `MoveAngle2()`:
 
 3. **Dual-stage selection**: The exact slot order, boolean assignment to `MovLevel[1]`, level checks and strict height comparisons are described in section 12. Do not normalize the two assignment expressions during a model/rendering migration.
 
-4. **Over-encumbered walk**: Exceeding `Weight[1]` (max carry weight) forces `MoveMode=0` (walk) permanently regardless of the toggle key state (`src/shared/character.cpp:4140`). No speed penalty beyond this is applied at the movement level; stamina depletion (`Stamina[0]==0`) also forces walk.
+4. **Over-encumbered walk**: Exceeding `Weight[1]` (max carry weight) forces `MoveMode=0` (walk) permanently regardless of the toggle key state (`src/game/actors/character.cpp:4140`). No speed penalty beyond this is applied at the movement level; stamina depletion (`Stamina[0]==0`) also forces walk.
 
-5. **Village vs field walk speed**: In `FIELD_STATE_VILLAGE` (`0x100`), walk speed is `MoveAngle2(MoveSpeed)` (full); in all other field states, walk speed is `MoveAngle2((MoveSpeed*180)>>8)` (~70%). This creates a notable speed difference between towns and combat areas. Source: `src/shared/character.cpp:4148-4151`
+5. **Village vs field walk speed**: In `FIELD_STATE_VILLAGE` (`0x100`), walk speed is `MoveAngle2(MoveSpeed)` (full); in all other field states, walk speed is `MoveAngle2((MoveSpeed*180)>>8)` (~70%). This creates a notable speed difference between towns and combat areas. Source: `src/game/actors/character.cpp:4148-4151`
 
-6. **MoveFlag and MoveCnt**: `MoveFlag=TRUE` initiates movement; `MoveCnt` is a countdown (set on automated moves like NPC approach). When `MoveCnt` reaches 0, `MoveFlag` is cleared. Source: `src/shared/character.h:427-428`
+6. **MoveFlag and MoveCnt**: `MoveFlag=TRUE` initiates movement; `MoveCnt` is a countdown (set on automated moves like NPC approach). When `MoveCnt` reaches 0, `MoveFlag` is cleared. Source: `src/game/actors/character.h:427-428`
 
-7. **Warp cooldown reset**: After a warp, `dwWarpDelayTime = dwPlayTime` starts a 3000 ms cooldown before `CheckWarpGate` will trigger again (`src/shared/field.cpp:297`, guard at `src/shared/field.cpp:210-212`). The `RestartPlayCount = 700` (≈10-second timer) prevents spawn mechanics for ~700 ticks after an instant warp.
+7. **Warp cooldown reset**: After a warp, `dwWarpDelayTime = dwPlayTime` starts a 3000 ms cooldown before `CheckWarpGate` will trigger again (`src/game/world/field.cpp:297`, guard at `src/game/world/field.cpp:210-212`). The `RestartPlayCount = 700` (≈10-second timer) prevents spawn mechanics for ~700 ticks after an instant warp.
 
-8. **Remote player position trust**: The client unconditionally accepts `pX/pY/pZ` from `smTRANSCODE_PLAYDATA1` packets from other clients without geometric bounds checking (`src/shared/character.cpp:10286-10288`). Sanitization is limited to the HP check on position packets (server side only).
+8. **Remote player position trust**: The client unconditionally accepts `pX/pY/pZ` from `smTRANSCODE_PLAYDATA1` packets from other clients without geometric bounds checking (`src/game/actors/character.cpp:10286-10288`). Sanitization is limited to the HP check on position packets (server side only).
 
-9. **FrameStep cap at MoveSpeed=350**: `(80*350)/300 = 93` max frame step for walk animation. Speed items that push `MoveSpeed` above 350 do not further accelerate animation but still accelerate the physical step (`MoveAngle2` receives the unbuffered `MoveSpeed`). Source: `src/shared/character.cpp:4281-4287`
+9. **FrameStep cap at MoveSpeed=350**: `(80*350)/300 = 93` max frame step for walk animation. Speed items that push `MoveSpeed` above 350 do not further accelerate animation but still accelerate the physical step (`MoveAngle2` receives the unbuffered `MoveSpeed`). Source: `src/game/actors/character.cpp:4281-4287`
 
-10. **`DontMoveFlag`**: Server-side flag set on static enemies (castle doors, vampire machines). When set, `MoveAngle2()` returns immediately without any position change — not even height correction. Source: `src/shared/character.cpp:1976-1977`, field `src/shared/character.h:691`
+10. **`DontMoveFlag`**: Server-side flag set on static enemies (castle doors, vampire machines). When set, `MoveAngle2()` returns immediately without any position change — not even height correction. Source: `src/game/actors/character.cpp:1976-1977`, field `src/game/actors/character.h:691`
 
 ---
 

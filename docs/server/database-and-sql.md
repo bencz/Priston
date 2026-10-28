@@ -720,7 +720,7 @@ frequently confused:
    SQL Server `.mdf` databases in `bin/Database/DATA/`.
 
 2. **File-based character persistence** — character data, inventory, warehouse, post-box, skill
-   data. Implemented entirely in `src/shared/record.cpp`. No SQL at all. Binary `.dat` files written to
+   data. Implemented entirely in `src/persistence/characters/record.cpp`. No SQL at all. Binary `.dat` files written to
    `DataServer/{userdata,userinfo,warehouse,PostBox,...}/`.
 
 This document covers both, with the SQL layer as the primary subject. It also covers the
@@ -740,11 +740,11 @@ I/O from the game loop, and the connection-lifetime model.
 | `src/server/DllServer.cpp` | The real billing I/O engine. Defines `BILL_SQL` class (wraps external DLL function pointers), `LoadLogSqlDLL()`, three worker threads (`LogSqlDataThreadProc`, `LogItemDataThreadProc`, `LogEventDataThreadProc`), and three lock-free ring-buffer queues. The global `BillSql` instance. |
 | `src/server/DllServer.h` | Public API for `DllServer.cpp`: event code `#define`s (`LOG_SQL_*`, `BILLING_SQL_*`, `GAMELOG_SQL_*`, `CLAN_*`, `EGT_*`), queue/stat accessors, `LogITEM_QUE`, `LogEVENT_QUE`. |
 | `src/server/OnSever.cpp` | Login thread (`LogOnThread`), logout handling. `Record_BillingLogFile()` (`src/server/OnSever.cpp:29403`) writes flat billing log files. |
-| `src/shared/fileread.cpp:1234` | Global `ODBC_CONFIG Odbc_Config` definition. `SetOdbcConfig()` at line 2453 parses `*ODBC_NAME`, `*ODBC_ACCOUNT`, `*ODBC_PASSWORD` etc. from `hotuk_server.ini`. |
-| `src/shared/record.cpp` | All file-based character persistence: `rsRECORD_DBASE` class, `RecDataThreadProc` async save thread, `rsInitDataBase()`, `rsCloseDataBase()`, path helpers. |
-| `src/shared/record.h` | Data structures: `TRANS_RECORD_DATA`, `sGAME_SAVE_INFO`, `RECORD_SKILL`, `sQUEST_INFO`, `rsRECORD_DBASE`. |
-| `src/shared/smPacket.h:944` | `srRECORD_DEFAULT_SIZE = 16384` and `srRECORD_MEMORY_SIZE = 24576` constants. |
-| `src/shared/NetType.h:23` | `#define USE_NEW_SQLFUNCTIONS` — when defined (it always is in this build), the server routes `CLAN_USER_TICKET` through the built-in `sqlClanDb` ODBC path instead of `Clan.DLL`. |
+| `src/app/config/fileread.cpp:1234` | Global `ODBC_CONFIG Odbc_Config` definition. `SetOdbcConfig()` at line 2453 parses `*ODBC_NAME`, `*ODBC_ACCOUNT`, `*ODBC_PASSWORD` etc. from `hotuk_server.ini`. |
+| `src/persistence/characters/record.cpp` | All file-based character persistence: `rsRECORD_DBASE` class, `RecDataThreadProc` async save thread, `rsInitDataBase()`, `rsCloseDataBase()`, path helpers. |
+| `src/persistence/characters/record.h` | Data structures: `TRANS_RECORD_DATA`, `sGAME_SAVE_INFO`, `RECORD_SKILL`, `sQUEST_INFO`, `rsRECORD_DBASE`. |
+| `src/network/protocol/smPacket.h:944` | `srRECORD_DEFAULT_SIZE = 16384` and `srRECORD_MEMORY_SIZE = 24576` constants. |
+| `src/app/config/NetType.h:23` | `#define USE_NEW_SQLFUNCTIONS` — when defined (it always is in this build), the server routes `CLAN_USER_TICKET` through the built-in `sqlClanDb` ODBC path instead of `Clan.DLL`. |
 | `bin/Database/DATA/*.mdf` | SQL Server data files (MSSQL 2014 Express). See database table below. |
 | `bin/Server/hotuk_server.ini` | Server config file: `*ODBC_NAME`, `*ODBC_ACCOUNT`, `*ODBC_PASSWORD` lines configure the ODBC connection. |
 | `bin/Client/pristontale.reg` | Registry import for `HKLM\SOFTWARE\PristonTale\GameServer`. Keys: `BillingDbIP`, `BillingDbID`, `BillingDbPwd`, `BillingDbName`, `LogDbIP`, `LogDbID`, `LogDbPwd`, `GameLogDB`. Used by external billing DLLs (not by the server's own ODBC path). |
@@ -801,7 +801,7 @@ Base class providing ODBC handle management. Not instantiated directly.
 **Critical gotcha:** `Start_ODBC()` / `End_ODBC()` are called **per-query**, not once at startup.
 Every method in `ACCOUNTDB` or `CLANDB` that actually issues a query opens a fresh ODBC
 connection and closes it afterward. This is very slow and single-threaded (protected by
-`cSqlSection` in `DllServer.cpp`). `USE_NEW_SQLFUNCTIONS` in `src/shared/NetType.h:23` enables the
+`cSqlSection` in `DllServer.cpp`). `USE_NEW_SQLFUNCTIONS` in `src/app/config/NetType.h:23` enables the
 built-in ODBC path instead of external DLLs for clan operations.
 
 ---
@@ -861,9 +861,9 @@ Global instance: `sqlClanDb` (defined at `src/server/gameSQL.cpp:18`).
 ### `ODBC_CONFIG` (`src/server/Gamesql.h:132`)
 
 Struct is declared outside `#ifdef _W_SERVER` so it compiles for both client and server.
-Global instance `Odbc_Config` is **defined** at `src/shared/fileread.cpp:1234`.
+Global instance `Odbc_Config` is **defined** at `src/app/config/fileread.cpp:1234`.
 The `extern` declaration is in `Gamesql.h:146`.
-Populated by `SetOdbcConfig()` at `src/shared/fileread.cpp:2453` when parsing `hotuk_server.ini`.
+Populated by `SetOdbcConfig()` at `src/app/config/fileread.cpp:2453` when parsing `hotuk_server.ini`.
 
 | Field | Type | INI Key (Korean / English fallback) | Meaning |
 |-------|------|--------------------------------------|---------|
@@ -876,7 +876,7 @@ Populated by `SetOdbcConfig()` at `src/shared/fileread.cpp:2453` when parsing `h
 | `Table_Play` | `int` | `*테이블허가열` / `*ODBC_TABLE_PLAY` | Table "allow play" column index |
 | `CloseAccount` | `int` | `*테스트전용인증` / `*LOGIN_TESTER` | If set (any value present = `TRUE`), only `sell==1` accounts may log in |
 
-**Note:** `Table_Password` and `Table_Play` are parsed into `Odbc_Config` (`src/shared/fileread.cpp:2496, 2502`) but are never read back anywhere in the source tree. The only reads of `Odbc_Config` in `src/server/gameSQL.cpp` are `.Dsn`, `.Name`, `.Password`, and `.CloseAccount` (confirmed by exhaustive grep of the source). They are dead configuration fields.
+**Note:** `Table_Password` and `Table_Play` are parsed into `Odbc_Config` (`src/app/config/fileread.cpp:2496, 2502`) but are never read back anywhere in the source tree. The only reads of `Odbc_Config` in `src/server/gameSQL.cpp` are `.Dsn`, `.Name`, `.Password`, and `.CloseAccount` (confirmed by exhaustive grep of the source). They are dead configuration fields.
 
 **Fallback**: If `Odbc_Config.Dsn[0] == 0`, `Start_ODBC()` uses hardcoded `localhost\SQLEXPRESS` /
 `c8master` / `c8master` (`src/server/gameSQL.cpp:86`).
@@ -1150,7 +1150,7 @@ Server:
          - Checks CharForm code, level change sanity (max 2 levels jump), exp/money plausibility
          - If dead (Life[0]==0), resets to start town position (Tempskron: PlayStageNum=START_FIELD_NUM,
            PosX=746752, PosZ=-4464384; Moryon: PlayStageNum=START_FIELD_MORYON, PosX=505344, PosZ=18948864)
-           (src/shared/record.cpp:2900-2913)
+           (src/persistence/characters/record.cpp:2900-2913)
          - Writes szMasterID = lpPlayInfo->szID
          - Saves directly (fwrite) to DataServer\userdata\<hash>\<charname>.dat
            using max(TransRecordData.size, srRECORD_DEFAULT_SIZE=16384) bytes
@@ -1160,7 +1160,7 @@ Billing async thread processes `LOG_SQL_LOGOUT` → `SQLLogoutProcess(ID, charna
 
 ---
 
-### File-Based Character Persistence (`src/shared/record.cpp`)
+### File-Based Character Persistence (`src/persistence/characters/record.cpp`)
 
 **This is entirely separate from SQL.** No SQL calls. No ODBC.
 
@@ -1176,10 +1176,10 @@ DataServer/
   PostBox/<hash>/<accountid>.dat       ← In-game mail item list
 ```
 
-`<hash>` = `GetUserCode(name)` (`src/shared/record.cpp:160`): sum of each byte of the name, with lowercase
+`<hash>` = `GetUserCode(name)` (`src/persistence/characters/record.cpp:160`): sum of each byte of the name, with lowercase
 converted to uppercase before summing. Result range 0–255. This shards files into up to 256 subdirectories.
 
-### `TRANS_RECORD_DATA` (`src/shared/record.h:137`)
+### `TRANS_RECORD_DATA` (`src/persistence/characters/record.h:137`)
 
 The on-disk character save structure. Header string: `"RC 1.50"` (pointed to by global `szRecordHeader`). Version number: `dwRecordVersion = 150`.
 
@@ -1197,7 +1197,7 @@ The on-disk character save structure. Header string: `"RC 1.50"` (pointed to by 
 | `DataSize` | `int` | Used bytes in `Data[]` |
 | `Data[sizeof(sRECORD_ITEM)*200]` | `BYTE[]` | Raw item data (up to `RECORD_ITEM_MAX=200` `sRECORD_ITEM` structs) |
 
-### `sGAME_SAVE_INFO` (`src/shared/record.h:61`)
+### `sGAME_SAVE_INFO` (`src/persistence/characters/record.h:61`)
 
 Fields saved alongside character stats. Listed in struct order:
 
@@ -1249,7 +1249,7 @@ Fields saved alongside character stats. Listed in struct order:
 | `TotalExp_High` | `int` | Offset 380: high 32 bits of `TotalExp`, not masked by `PosX` (0 in older saves) |
 | `dwTemp2[32]` | `DWORD` | Reserved buffer, offsets 384–511; the struct remains exactly 512 bytes (`static_assert` in `src/serialization/LegacyRecordData.cpp`, which also pins offsets 376/380) |
 
-### `rsRECORD_DBASE` class (`src/shared/record.h:202`, `src/shared/record.cpp`)
+### `rsRECORD_DBASE` class (`src/persistence/characters/record.h:202`, `src/persistence/characters/record.cpp`)
 
 One instance per connected player session (stored via `rsPLAYINFO::lpRecordBase`).
 
@@ -1266,7 +1266,7 @@ One instance per connected player session (stored via `rsPLAYINFO::lpRecordBase`
 | `SendUserDataToClient(szID, sock, szServerID)` | Reads `userinfo/<hash>/<id>.dat` (character list) and sends character selection data to client. |
 | `SaveThrowData(szName, list, count, money)` | Saves dropped item list to a `.throw` file alongside the character data. |
 
-### Async File Save Thread (`RecDataThreadProc`, `src/shared/record.cpp:4547`)
+### Async File Save Thread (`RecDataThreadProc`, `src/persistence/characters/record.cpp:4547`)
 
 There are **two separate character save paths**:
 
@@ -1283,7 +1283,7 @@ fwrite( &TransRecordData, size, 1, fp );
 `sREC_DATABUFF[128]` (`REC_DATABUFF_MAX=128`). Protected by `cRecDataSection` (Critical Section).
 The thread uses a hardcoded minimum of **16000** bytes (not `srRECORD_DEFAULT_SIZE`):
 ```cpp
-// src/shared/record.cpp:4586
+// src/persistence/characters/record.cpp:4586
 size = recDataBuff[cnt].TransRecData.size;
 if ( size < 16000 ) size = 16000;
 fwrite( &recDataBuff[cnt].TransRecData, size, 1, fp );
@@ -1347,7 +1347,7 @@ This is consistent across both functions.
 
 1. **Per-query ODBC connections**: `SQLDATA_BASE::Start_ODBC()` / `End_ODBC()` are called for every single query in the built-in path. There is no connection pooling. Concurrent calls would race on the shared `stmt_hdl` — protected by `cSqlSection` critical section in `DllServer.cpp`.
 
-2. **`USE_NEW_SQLFUNCTIONS`** (`src/shared/NetType.h:23`): Always `#define`d in this codebase. When defined, the `CLAN_USER_TICKET` handler in `LogEventDataThreadProc` calls `sqlClanDb.ClanUserTicKets` then `break`. The fallback `sqlClanDb.ClanUserTicket` call at `DllServer.cpp:2291` is dead code — the `break` at line 2289 exits the switch before it is reached. This is effectively resolved: the code always uses `ClanUserTicKets`.
+2. **`USE_NEW_SQLFUNCTIONS`** (`src/app/config/NetType.h:23`): Always `#define`d in this codebase. When defined, the `CLAN_USER_TICKET` handler in `LogEventDataThreadProc` calls `sqlClanDb.ClanUserTicKets` then `break`. The fallback `sqlClanDb.ClanUserTicket` call at `DllServer.cpp:2291` is dead code — the `break` at line 2289 exits the switch before it is reached. This is effectively resolved: the code always uses `ClanUserTicKets`.
 
 3. **DLL loading order matters**: If both `SQL.DLL` and `URSLogin.DLL` are present, `UseDLL_Code` ends up as `LOAD_DLL_URS` (2) because `URSLogin.DLL` is loaded after `SQL.DLL` and overwrites the value. URS mode skips billing subscription checks entirely. Both DLLs are still loaded; only `UseDLL_Code` is overwritten.
 
@@ -1359,15 +1359,15 @@ This is consistent across both functions.
 
 7. **SQL injection**: The `LogOn` query uses `wsprintf`-formatted string with `szID` directly interpolated without escaping: `"SELECT * FROM %sGameUser WHERE userid='%s'"`. A user ID containing a single quote (`'`) would break the SQL. No escaping is performed anywhere in `gameSQL.cpp`.
 
-8. **Two save paths, two minimum sizes**: The direct save in `RecvRecordDataFromClient` uses `srRECORD_DEFAULT_SIZE = 16384` (from `src/shared/smPacket.h:944`). The async `RecDataThreadProc` uses hardcoded `16000`. These are slightly different minimum sizes. The discrepancy means a file saved by one path may be slightly smaller than expected by the other.
+8. **Two save paths, two minimum sizes**: The direct save in `RecvRecordDataFromClient` uses `srRECORD_DEFAULT_SIZE = 16384` (from `src/network/protocol/smPacket.h:944`). The async `RecDataThreadProc` uses hardcoded `16000`. These are slightly different minimum sizes. The discrepancy means a file saved by one path may be slightly smaller than expected by the other.
 
 9. **Character file naming convention**: Character file names are the character's in-game display name (e.g., `Panzer.dat`), NOT the account ID. Multiple characters per account are tracked via `userinfo/<hash>/<accountid>.dat`.
 
-10. **Reserved Windows device names**: For IDs of length 3–4 starting with `COM` or `LPT` (e.g., `COM1`–`COM9`, `LPT1`–`LPT9`), and for IDs of length 3 equal to `PRN` or `CON`, a full-width `＃` prefix (Unicode `FF03`, rendered as Korean `＃`) is prepended to the filename to avoid OS conflicts (`src/shared/record.cpp:190–209`). The hash-based subdirectory is based on the original (unprefixed) name.
+10. **Reserved Windows device names**: For IDs of length 3–4 starting with `COM` or `LPT` (e.g., `COM1`–`COM9`, `LPT1`–`LPT9`), and for IDs of length 3 equal to `PRN` or `CON`, a full-width `＃` prefix (Unicode `FF03`, rendered as Korean `＃`) is prepended to the filename to avoid OS conflicts (`src/persistence/characters/record.cpp:190–209`). The hash-based subdirectory is based on the original (unprefixed) name.
 
-11. **`sGAME_SAVE_INFO.LastMoeny` typo**: The field is spelled `LastMoeny` (not `LastMoney`) in the C++ source (`src/shared/record.h:67`). This is a long-standing source-level typo — the binary format uses that spelling.
+11. **`sGAME_SAVE_INFO.LastMoeny` typo**: The field is spelled `LastMoeny` (not `LastMoney`) in the C++ source (`src/persistence/characters/record.h:67`). This is a long-standing source-level typo — the binary format uses that spelling.
 
-12. **`Odbc_Config` cross-file linkage**: The global is **defined** in `src/shared/fileread.cpp:1234` but declared `extern` in `src/server/Gamesql.h:146`. Both files reference it. The `Gamesql.h` include of `ODBC_CONFIG` struct is outside `#ifdef _W_SERVER` so the struct itself compiles for client builds; but the `extern ODBC_CONFIG Odbc_Config` declaration is inside the `#endif` scope — only `fileread.cpp` uses it for both builds via the definition at line 1234.
+12. **`Odbc_Config` cross-file linkage**: The global is **defined** in `src/app/config/fileread.cpp:1234` but declared `extern` in `src/server/Gamesql.h:146`. Both files reference it. The `Gamesql.h` include of `ODBC_CONFIG` struct is outside `#ifdef _W_SERVER` so the struct itself compiles for client builds; but the `extern ODBC_CONFIG Odbc_Config` declaration is inside the `#endif` scope — only `fileread.cpp` uses it for both builds via the definition at line 1234.
 
 ---
 
@@ -1448,5 +1448,5 @@ This is consistent across both functions.
 - [`../../docs/systems/anticheat-and-security.md`](../../docs/systems/anticheat-and-security.md) — `RecordHackLogFile()`, character data validation in `RecvRecordDataFromClient`, `CheckRecordDataItem()`.
 - [`../../docs/systems/record-replay.md`](../../docs/systems/record-replay.md) — detailed breakdown of record/save packet flow, `srRECORD_DEFAULT_SIZE`, `srRECORD_MEMORY_SIZE`.
 - `src/server/OnSever.cpp` — login thread, `rsPLAYINFO` billing fields (`szGPCode`, `DisuseDay`, `UsePeriod`, `dwPeriodTime`, `Bl_RNo`, `GpCode`, `szGuid`).
-- `src/shared/NetType.h:23` — `USE_NEW_SQLFUNCTIONS` preprocessor flag.
-- `src/shared/smPacket.h:944` — `srRECORD_DEFAULT_SIZE = 16384`, `srRECORD_MEMORY_SIZE = 24576`.
+- `src/app/config/NetType.h:23` — `USE_NEW_SQLFUNCTIONS` preprocessor flag.
+- `src/network/protocol/smPacket.h:944` — `srRECORD_DEFAULT_SIZE = 16384`, `srRECORD_MEMORY_SIZE = 24576`.

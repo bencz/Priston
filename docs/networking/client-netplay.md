@@ -2,7 +2,7 @@
 
 ## Purpose
 
-`src/shared/netplay.cpp` (12,850 lines) and its header `src/shared/netplay.h` implement the entire client-side networking stack for the game client (game.exe). This layer sits on top of the raw Winsock wrapper in `src/shared/smwsock.cpp`/`src/shared/smwsock.h` and is responsible for:
+`src/network/dispatch/netplay.cpp` (12,850 lines) and its header `src/network/dispatch/netplay.h` implement the entire client-side networking stack for the game client (game.exe). This layer sits on top of the raw Winsock wrapper in `src/network/transport/smwsock.cpp`/`src/network/transport/smwsock.h` and is responsible for:
 
 - Establishing and maintaining TCP connections to up to four distinct server roles (main game server, data server, user/player server, extended server) plus optional area servers.
 - Dispatching every inbound packet through a single large `switch` statement keyed on the 32-bit opcode in each packet header.
@@ -18,17 +18,17 @@ The file is compiled in both client and server builds — large blocks are `#ifn
 
 | Path | Role |
 |---|---|
-| `src/shared/netplay.cpp` | All client networking logic, 12,850 lines |
-| `src/shared/netplay.h` | Declarations of every exported send helper, extern socket pointers, constants |
-| `src/shared/smwsock.cpp` | Winsock wrapper: thread-pool send/recv, packet framing, encode/decode helpers |
-| `src/shared/smwsock.h` | `smWINSOCK` class, `smTHREADSOCK` struct, thread pool constants, `CONNECTMAX` |
-| `src/shared/smPacket.h` | All `smTRANSCODE_*` opcode defines, all packet structs (`TRANS_*`, `smTRANS_*`, `rsPLAYINFO`, etc.) |
-| `src/shared/NetType.h` | Top-level compile-time feature flags (`_W_SERVER`, `_WINMODE_DEBUG`, `USE_NEW_SQLFUNCTIONS`, `_USE_DYNAMIC_ENCODE`, etc.) |
-| `src/client/smReg.cpp` | Registry/file-based config persistence (`ptReg.rgx`) — stores server IP/port between sessions |
-| `src/client/smreg.h` | Declares `GetRegString()`, `SetRegString()`, `DeleteRegValue()` |
-| `src/shared/AreaServer.cpp` | Area server control thread, `RecvAreaServerMap()`, `lpWSockServer_Area[]` management |
-| `src/shared/AreaServer.h` | Minimal header for AreaServer |
-| `src/client/Winmain.cpp` | Window procedure — dispatches `SWM_RECVSUCCESS` (WM_USER+11) to `RecvPlayData()` |
+| `src/network/dispatch/netplay.cpp` | All client networking logic, 12,850 lines |
+| `src/network/dispatch/netplay.h` | Declarations of every exported send helper, extern socket pointers, constants |
+| `src/network/transport/smwsock.cpp` | Winsock wrapper: thread-pool send/recv, packet framing, encode/decode helpers |
+| `src/network/transport/smwsock.h` | `smWINSOCK` class, `smTHREADSOCK` struct, thread pool constants, `CONNECTMAX` |
+| `src/network/protocol/smPacket.h` | All `smTRANSCODE_*` opcode defines, all packet structs (`TRANS_*`, `smTRANS_*`, `rsPLAYINFO`, etc.) |
+| `src/app/config/NetType.h` | Top-level compile-time feature flags (`_W_SERVER`, `_WINMODE_DEBUG`, `USE_NEW_SQLFUNCTIONS`, `_USE_DYNAMIC_ENCODE`, etc.) |
+| `src/platform/settings/smReg.cpp` | Registry/file-based config persistence (`ptReg.rgx`) — stores server IP/port between sessions |
+| `src/platform/settings/smreg.h` | Declares `GetRegString()`, `SetRegString()`, `DeleteRegValue()` |
+| `src/network/transport/AreaServer.cpp` | Area server control thread, `RecvAreaServerMap()`, `lpWSockServer_Area[]` management |
+| `src/network/transport/AreaServer.h` | Minimal header for AreaServer |
+| `src/app/WinMain.cpp` | Window procedure — dispatches `SWM_RECVSUCCESS` (WM_USER+11) to `RecvPlayData()` |
 
 ---
 
@@ -54,7 +54,7 @@ Inbound thread pool (smwsock.cpp)
 
 ---
 
-## smWINSOCK (src/shared/smwsock.h:142)
+## smWINSOCK (src/network/transport/smwsock.h:142)
 
 The core Winsock abstraction. Each live TCP connection is represented by one `smWINSOCK` instance. The global array `smWSock[CONNECTMAX]` holds all instances:
 
@@ -107,7 +107,7 @@ The core Winsock abstraction. Each live TCP connection is represented by one `sm
 
 ---
 
-## Thread Pool (src/shared/smwsock.cpp:49-75)
+## Thread Pool (src/network/transport/smwsock.cpp:49-75)
 
 ### Client Constants
 
@@ -164,7 +164,7 @@ smWINSOCK *smWsockExtendServer= 0;  // Extended server for large field populatio
 In single-server deployments all four pointers alias the **same** `smWINSOCK`. `ConnectServer_Main()` (netplay.cpp:528) checks each IP against the main server IP; if they match, the pointer is aliased rather than creating a new connection. Code that sends to multiple servers must check for equality to avoid duplicate sends (e.g., `if (smWsockExtendServer && smWsockExtendServer!=smWsockServer)`).
 
 Area servers:
-- `lpWSockServer_Area[0..1]` — raw area server connections (managed in `src/shared/AreaServer.cpp`)
+- `lpWSockServer_Area[0..1]` — raw area server connections (managed in `src/network/transport/AreaServer.cpp`)
 - `lpWSockServer_DispArea[0..1]` — display-routing view (may alias Area[0/1] or both point to same socket when zones share a server)
 
 ### Server Code Constants (netplay.h:273-278)
@@ -317,7 +317,7 @@ Note: In `Send2()`, `fnEncodePacket` is explicitly set to NULL at smwsock.cpp:16
 
 ### Dynamic ASM Patch (disabled: `_USE_DYNAMIC_ENCODE` is commented out in NetType.h:21)
 
-The server could push custom encode/decode routines via `smTRANSCODE_DAMAGE_ENCODE_MEM` / `smTRANSCODE_PACKET_DYNFUNC`. These would install x86 machine code blobs through `fnEncodePacket` / `fnDecodePacket` / `fnDecodeDamagePacket` function pointers. When `_USE_DYNAMIC_ENCODE` is not defined, `dm_DecodePacket()` and `dm_EncodePacket()` (static implementations in `src/shared/Damage.cpp`) are used instead. `smTRANSCODE_ENCODE_PACKET2 (0x90010000)` signals that `fnDecodePacket` should be used on the receive path (netplay.cpp:1582-1587), but since `fnDecodePacket` is NULL when the dynamic feature is disabled, packets with that tag are silently dropped (return FALSE).
+The server could push custom encode/decode routines via `smTRANSCODE_DAMAGE_ENCODE_MEM` / `smTRANSCODE_PACKET_DYNFUNC`. These would install x86 machine code blobs through `fnEncodePacket` / `fnDecodePacket` / `fnDecodeDamagePacket` function pointers. When `_USE_DYNAMIC_ENCODE` is not defined, `dm_DecodePacket()` and `dm_EncodePacket()` (static implementations in `src/game/combat/Damage.cpp`) are used instead. `smTRANSCODE_ENCODE_PACKET2 (0x90010000)` signals that `fnDecodePacket` should be used on the receive path (netplay.cpp:1582-1587), but since `fnDecodePacket` is NULL when the dynamic feature is disabled, packets with that tag are silently dropped (return FALSE).
 
 ### Replay Protection (netplay.cpp:1594-1604)
 
@@ -609,7 +609,7 @@ Key fields (smPacket.h:1094-1213):
 
 ---
 
-## smReg (src/smReg.cpp, src/client/smreg.h)
+## smReg (src/platform/settings/smReg.cpp, src/platform/settings/smreg.h)
 
 Provides three exported functions (smreg.h:2-4):
 
@@ -784,7 +784,7 @@ For a NEW character (no saved data):
 
 ---
 
-## Area Server Architecture (src/shared/AreaServer.cpp)
+## Area Server Architecture (src/network/transport/AreaServer.cpp)
 
 When `smTRANSCODE_AREA_SERVER_MAP (0x50324000)` is received, `RecvAreaServerMap()` is called:
 
@@ -858,15 +858,15 @@ The original design supported direct client-to-client TCP connections on `TCP_GA
 
 ## Connections to Other Domains
 
-- **`src/shared/character.cpp`**: `smCHAR::RecvPlayData()`, `smCHAR::SendCharInfo()`, `MakeTransPlayData()` — actual character movement/state deserialization and serialization.
-- **`src/shared/record.cpp`**: `rsRECORD_DBASE` — character save/load packet assembly and parsing; referenced as `lpRecorder` in `rsTRANS_SERVER`.
-- **`src/shared/AreaServer.cpp`**: Area server connect/disconnect thread, `RecvAreaServerMap()`, `lpWSockServer_Area[]` arrays, `AreaSetObjectSerial()`.
-- **`src/shared/Damage.cpp`**: `dm_DecodePacket()`, `dm_EncodePacket()`, `dm_GetDamgeChkSum_S2V()` — damage packet static encode/decode and integrity checks.
+- **`src/game/actors/character.cpp`**: `smCHAR::RecvPlayData()`, `smCHAR::SendCharInfo()`, `MakeTransPlayData()` — actual character movement/state deserialization and serialization.
+- **`src/persistence/characters/record.cpp`**: `rsRECORD_DBASE` — character save/load packet assembly and parsing; referenced as `lpRecorder` in `rsTRANS_SERVER`.
+- **`src/network/transport/AreaServer.cpp`**: Area server connect/disconnect thread, `RecvAreaServerMap()`, `lpWSockServer_Area[]` arrays, `AreaSetObjectSerial()`.
+- **`src/game/combat/Damage.cpp`**: `dm_DecodePacket()`, `dm_EncodePacket()`, `dm_GetDamgeChkSum_S2V()` — damage packet static encode/decode and integrity checks.
 - **`src/client/cracker.cpp`**: `CheckCracker()` — anti-tamper window check called from `netplay.cpp`.
 - **`src/sinbaram/`**: `sinRecvMessage()` — shop/NPC packet routing on the server side.
 - **`src/server/onserver.h`** / **`src/server/OnSever.cpp`**: When `_W_SERVER` is defined, `Serv_ConnectPlayer()` / `Serv_DisconnectPlayer()` replace the client paths in `ConnectPlayer()` / `DisconnectPlayer()`.
-- **`src/client/Winmain.cpp:1073`**: Window procedure dispatching `SWM_RECVSUCCESS` to `RecvPlayData()`.
-- **`src/shared/playmain.cpp`**: Owns `cSection` critical section and `PlayCounter`; calls `NetWorkPlay()` and `PlayRecvMessageQue()` each frame.
-- **`src/shared/NetType.h`**: Controls `_USE_DYNAMIC_ENCODE` (commented out), `_W_SERVER`, anti-cheat SDK flags.
+- **`src/app/WinMain.cpp:1073`**: Window procedure dispatching `SWM_RECVSUCCESS` to `RecvPlayData()`.
+- **`src/app/playmain.cpp`**: Owns `cSection` critical section and `PlayCounter`; calls `NetWorkPlay()` and `PlayRecvMessageQue()` each frame.
+- **`src/app/config/NetType.h`**: Controls `_USE_DYNAMIC_ENCODE` (commented out), `_W_SERVER`, anti-cheat SDK flags.
 
 Cross-link: see `docs/networking/protocol-packets.md` for the complete opcode table with byte layouts.

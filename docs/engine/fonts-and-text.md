@@ -76,15 +76,15 @@ where indicated; they are not evidence of an active obsolete graphics API.
 |---|---|
 | `src/presentation/ui/text/FontImage.h` / `FontImage.cpp` | Bitmap atlas and glyph metrics; typed triangle-strip submission. Client rendering caller, shared target membership. |
 | `src/presentation/ui/events/BellatraFontEffect.h` / `BellatraFontEffect.cpp` | Animated event banners (scale, rotate, blend) over CPU BMP images and TGA materials; calls `DrawFontImage` for seal names. Client rendering caller, shared target membership. |
-| `src/client/TextMessage.h` / `src/client/TextMessage.cpp` | Compile-time dispatcher: defines the `mg*` UI message globals (`mgRequestTrade`, `mgDiconnect*`, etc.) by `#include`ing the per-language header. |
-| `src/client/Ime.h` / `src/client/Ime.cpp` | `ImeClass`: thin wrapper over `imm.h` APIs; reads composition string, candidate list, and IME info. Used only when `_IME_ACTIVE` is defined (currently Chinese). |
-| `src/shared/CurseFilter.h` / `src/shared/CurseFilter.cpp` | Profanity filter: loads XOR-obfuscated word-lists (`.cht`), scans DBCS-aware, masks/replaces matches. Used for chat and character-name validation. |
+| `src/presentation/ui/text/TextMessage.h` / `src/presentation/ui/text/TextMessage.cpp` | Compile-time dispatcher: defines the `mg*` UI message globals (`mgRequestTrade`, `mgDiconnect*`, etc.) by `#include`ing the per-language header. |
+| `src/platform/input/Ime.h` / `src/platform/input/Ime.cpp` | `ImeClass`: thin wrapper over `imm.h` APIs; reads composition string, candidate list, and IME info. Used only when `_IME_ACTIVE` is defined (currently Chinese). |
+| `src/game/social/chat/CurseFilter.h` / `src/game/social/chat/CurseFilter.cpp` | Profanity filter: loads XOR-obfuscated word-lists (`.cht`), scans DBCS-aware, masks/replaces matches. Used for chat and character-name validation. |
 | `src/shared/STRCLASS.H` / `src/shared/STRCLASS.CPP` | `CStrClass`: a hand-rolled MFC-style string class (heap-allocated `LPTSTR`, copy-on-modify). Used by `ImeClass` and several UI subsystems. |
-| `src/client/drawsub.h` / `src/client/Drawsub.cpp` | `dsTextLineOut()`: thin wrapper over Win32 `TextOut` that applies the menu-offset (`dsDrawOffset_X/Y`). The single call-site for all GDI text output in UI. |
-| `src/client/sinbaram/sinSubMain.cpp` / `sinSubMain.h` | Defines and creates the three game-UI GDI font handles (`sinFont`, `sinMessageFont`, `sinBoldFont`) in `sinCreatFont()`. Called from `InitSub()` at startup. |
-| `src/client/sinbaram/sinInterFace.cpp` | Chat input display: reads `hTextWnd` content via `GetWindowText`, draws with `sinFont`/`hFont` + shadow-pass via `dsTextLineOut`. Sets IME composition window position for Japanese. Contains a deliberate mid-function `#include "Language\\language.h"` at line 873. |
-| `src/client/Winmain.cpp` | Entry point for font/input init: declares `hFont` (line 288), creates `hTextWnd` (WS_CHILD EDIT, line 637), calls `SetCreateFont()` (line 4583) for the global `hFont`, registers `EditWndProc01` subclass (line 640), loads curse-word files (lines 711-734). |
-| `src/shared/Language/language.h` | Master compile-time `_LANGUAGE_*` switch; also gates `_CUSTOM_FONT`, `_IME_ACTIVE`, and derives charset/font-face for all `CreateFont` calls. |
+| `src/presentation/ui/drawing/drawsub.h` / `src/presentation/ui/drawing/Drawsub.cpp` | `dsTextLineOut()`: thin wrapper over Win32 `TextOut` that applies the menu-offset (`dsDrawOffset_X/Y`). The single call-site for all GDI text output in UI. |
+| `src/app/sinSubMain.cpp` / `sinSubMain.h` | Defines and creates the three game-UI GDI font handles (`sinFont`, `sinMessageFont`, `sinBoldFont`) in `sinCreatFont()`. Called from `InitSub()` at startup. |
+| `src/presentation/ui/sinInterFace.cpp` | Chat input display: reads `hTextWnd` content via `GetWindowText`, draws with `sinFont`/`hFont` + shadow-pass via `dsTextLineOut`. Sets IME composition window position for Japanese. Contains a deliberate mid-function `#include "Language\\language.h"` at line 873. |
+| `src/app/WinMain.cpp` | Entry point for font/input init: declares `hFont` (line 288), creates `hTextWnd` (WS_CHILD EDIT, line 637), calls `SetCreateFont()` (line 4583) for the global `hFont`, registers `EditWndProc01` subclass (line 640), loads curse-word files (lines 711-734). |
+| `src/Language/language.h` | Master compile-time `_LANGUAGE_*` switch; also gates `_CUSTOM_FONT`, `_IME_ACTIVE`, and derives charset/font-face for all `CreateFont` calls. |
 
 ---
 
@@ -99,9 +99,9 @@ SFontImageChInfo s_FontImageChInfo[126];        // ASCII chars 0-125
 SFontImageChInfo s_SpecialFontImageChInfo[10];  // special symbols
 ```
 
-(`src/client/FontImage.cpp:13-14`: `#define DMAX_FONT_IMAGE 126` and `#define DMAX_SPECIAL_FONT_IMAGE 10`)
+(`src/presentation/ui/text/FontImage.cpp:13-14`: `#define DMAX_FONT_IMAGE 126` and `#define DMAX_SPECIAL_FONT_IMAGE 10`)
 
-### `SFontImageChInfo` struct (`src/client/FontImage.cpp:22-31`)
+### `SFontImageChInfo` struct (`src/presentation/ui/text/FontImage.cpp:22-31`)
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -110,28 +110,28 @@ SFontImageChInfo s_SpecialFontImageChInfo[10];  // special symbols
 | `fTexSt_x/y` | `float` | UV top-left in the atlas texture |
 | `fTexEnd_x/y` | `float` | UV bottom-right in the atlas texture |
 
-All glyphs share a fixed height of `DFONT_HEIGHT_PIXEL = 26.f` pixels (`src/client/FontImage.cpp:17`).
+All glyphs share a fixed height of `DFONT_HEIGHT_PIXEL = 26.f` pixels (`src/presentation/ui/text/FontImage.cpp:17`).
 
 ### Key functions
 
 ```cpp
-void CreateFontImage(void);   // src/client/FontImage.cpp:96
+void CreateFontImage(void);   // src/presentation/ui/text/FontImage.cpp:96
 ```
 Called once at game startup from `Winmain.cpp:3127` (inside `playmain`'s init block, after `sinInit()`). Loads the TGA texture as a material, then `fread`s both `SFontImageChInfo` arrays from `FontImagePos.dat`.
 
 ```cpp
 int DrawFontImage(char *lpStr, int xPos, int yPos, DWORD rgba, float fRatio=1.f);
-// src/client/FontImage.cpp:117
+// src/presentation/ui/text/FontImage.cpp:117
 ```
 Iterates the string byte by byte (single-byte only; **not DBCS-safe**). For each character, looks up `s_FontImageChInfo[lpStr[i]]`. If `IsCh` is set, calls `DrawFontBackToTexture2D` to emit a native `PrimitiveTopology::TriangleStrip` quad scaled by `fRatio`. Space (`lpStr[i] == 32`) advances `retNum` by `int(16*fRatio)` without drawing (but note: `xOffset = retNum` so this also advances position). Wraps the entire loop in `BeginScene`/`EndScene`. Returns the right edge pixel of the last glyph drawn.
 
 ```cpp
 int DrawSpecialFontImage(int SpecialNum, int xPos, int yPos, DWORD rgba, float fRatio=1.f);
-// src/client/FontImage.cpp:147
+// src/presentation/ui/text/FontImage.cpp:147
 ```
 Renders a single special glyph (0 to `DMAX_SPECIAL_FONT_IMAGE-1`) from `s_SpecialFontImageChInfo`. Guards: `SpecialNum` out of range or `IsCh <= 0` returns 0. Used by `BellatraFontEffect.cpp` to draw team mark icons.
 
-### Internal renderer (`src/client/FontImage.cpp:48`)
+### Internal renderer (`src/presentation/ui/text/FontImage.cpp:48`)
 
 ```cpp
 static int DrawFontBackToTexture2D(SFontImageChInfo *lpFontInfo, float fPos_x, float fPos_y,
@@ -165,8 +165,8 @@ Three global `HFONT` handles are central:
 
 | Variable | Declared in | Created in | Used for |
 |---|---|---|---|
-| `hFont` | `src/client/Winmain.cpp:288` (global), `extern` in `src/shared/playmain.h:203` | `SetCreateFont()` in `src/client/Winmain.cpp:4583` | Chat input display (`sinInterFace.cpp:826`), login UI (`HoLogin.cpp`) |
-| `sinFont` | `src/client/sinbaram/sinSubMain.cpp:23` / `extern` in `sinSubMain.h:275` | `sinCreatFont()` in `sinSubMain.cpp:815` | Item tooltips, inventory text, skill names, all in-game overlay text |
+| `hFont` | `src/app/WinMain.cpp:288` (global), `extern` in `src/app/playmain.h:203` | `SetCreateFont()` in `src/app/WinMain.cpp:4583` | Chat input display (`sinInterFace.cpp:826`), login UI (`HoLogin.cpp`) |
+| `sinFont` | `src/app/sinSubMain.cpp:23` / `extern` in `sinSubMain.h:275` | `sinCreatFont()` in `sinSubMain.cpp:815` | Item tooltips, inventory text, skill names, all in-game overlay text |
 | `sinMessageFont` | `sinSubMain.cpp:24` / `sinSubMain.h:276` | `sinCreatFont()` | Message-box text |
 | `sinBoldFont` | `sinSubMain.cpp:25` / `sinSubMain.h:277` | `sinCreatFont()` | Bold item names, emphasis text |
 
@@ -174,13 +174,13 @@ Additionally, `s_EventScore_Font` (private `static HFONT` in `BellatraFontEffect
 
 ### Font creation: per-language table
 
-`sinCreatFont()` at `src/client/sinbaram/sinSubMain.cpp:815` selects the exact `CreateFont` arguments based on the compile-time `_LANGUAGE_*` define. Here is the full per-language breakdown (verified against source):
+`sinCreatFont()` at `src/app/sinSubMain.cpp:815` selects the exact `CreateFont` arguments based on the compile-time `_LANGUAGE_*` define. Here is the full per-language breakdown (verified against source):
 
 | Language define | Charset constant | Face name | Height (sinFont) | Notes |
 |---|---|---|---|---|
 | `_LANGUAGE_KOREAN` | `HANGEUL_CHARSET` | `굴림체` (Gulimche) | 11 | sinMessageFont height 12, sinBoldFont height 12 |
 | `_LANGUAGE_CHINESE` | `GB2312_CHARSET` | `SimSun` | 12 | sinMessageFont and sinBoldFont also 12 |
-| `_LANGUAGE_JAPANESE` | `SHIFTJIS_CHARSET` | `j_font` macro (defined in `src/shared/Language/Japanese/j_font.h` as `"ＭＳ ゴシック"`) | 11 | `FIXED_PITCH | FF_MODERN`; sinBoldFont height 12 |
+| `_LANGUAGE_JAPANESE` | `SHIFTJIS_CHARSET` | `j_font` macro (defined in `src/Language/Japanese/j_font.h` as `"ＭＳ ゴシック"`) | 11 | `FIXED_PITCH | FF_MODERN`; sinBoldFont height 12 |
 | `_LANGUAGE_TAIWAN` | `CHINESEBIG5_CHARSET` | `MingLiu` | 11 | sinBoldFont height 12 |
 | `_LANGUAGE_ENGLISH` | `DEFAULT_CHARSET` | `Comic Sans MS` | 16 | All three fonts use explicit width 6 or 7 |
 | `_LANGUAGE_THAI` + `_CUSTOM_FONT` | `THAI_CHARSET` | `MS Sans Serif` | 13 | `FW_THIN`, `ANTIALIASED_QUALITY`, `DEFAULT_PITCH|FF_DONTCARE` |
@@ -191,11 +191,11 @@ Additionally, `s_EventScore_Font` (private `static HFONT` in `BellatraFontEffect
 
 `sinBoldFont` uses `FW_ULTRABOLD` weight for all languages. `sinFont` and `sinMessageFont` use `FW_NORMAL` (or `FW_THIN` for Thai).
 
-The global `hFont` (used in chat rendering) is created independently by `SetCreateFont()` in `src/client/Winmain.cpp:4583` with essentially the same locale-mapping but slightly different height values (Korean: 12, Chinese: 12, Japanese: 12, English: 16, Vietnam: 14, Brazil/Argentina: 16). The values are **not always identical** to `sinFont`. `SetCreateFont` also re-includes `j_font.h` inline (`src/client/Winmain.cpp:4641`).
+The global `hFont` (used in chat rendering) is created independently by `SetCreateFont()` in `src/app/WinMain.cpp:4583` with essentially the same locale-mapping but slightly different height values (Korean: 12, Chinese: 12, Japanese: 12, English: 16, Vietnam: 14, Brazil/Argentina: 16). The values are **not always identical** to `sinFont`. `SetCreateFont` also re-includes `j_font.h` inline (`src/app/WinMain.cpp:4641`).
 
-The HoLogin screen has a **third** independent font (`Font`/`hFont` local in `HoLogin::Load()` at `src/client/HoBaram/HoLogin.cpp:563`) for the login/character-select flow, also created per-language.
+The HoLogin screen has a **third** independent font (`Font`/`hFont` local in `HoLogin::Load()` at `src/presentation/ui/login/HoLogin.cpp:563`) for the login/character-select flow, also created per-language.
 
-**The `_CUSTOM_FONT` flag** is defined for `_LANGUAGE_ENGLISH` (at `src/shared/Language/language.h:207`) and `_LANGUAGE_THAI` (at `src/shared/Language/language.h:225`). When set for Thai, `sinCreatFont` uses `MS Sans Serif` instead of `FreesiaUPC`, and `SetCreateFont` uses the same `MS Sans Serif`. For English, `_CUSTOM_FONT` is always set and selects `Comic Sans MS`.
+**The `_CUSTOM_FONT` flag** is defined for `_LANGUAGE_ENGLISH` (at `src/Language/language.h:207`) and `_LANGUAGE_THAI` (at `src/Language/language.h:225`). When set for Thai, `sinCreatFont` uses `MS Sans Serif` instead of `FreesiaUPC`, and `SetCreateFont` uses the same `MS Sans Serif`. For English, `_CUSTOM_FONT` is always set and selects `Comic Sans MS`.
 
 ### Rendering pattern
 
@@ -212,7 +212,7 @@ dsTextLineOut(hdc, x, y, szText, len);    // wraps TextOut() with offset
 renderDevice.ReleaseUiTextDC(hdc);        // Queue the text, without presenting
 ```
 
-`dsTextLineOut` is defined at `src/client/Drawsub.cpp:13`:
+`dsTextLineOut` is defined at `src/presentation/ui/drawing/Drawsub.cpp:13`:
 ```cpp
 int dsTextLineOut(HDC hdc, int x, int y, LPCTSTR lpszString, int nCount) {
     if (dsDrawOffset_X || dsDrawOffset_Y) {
@@ -223,9 +223,9 @@ int dsTextLineOut(HDC hdc, int x, int y, LPCTSTR lpszString, int nCount) {
 }
 ```
 
-The offset variables `dsDrawOffset_X`, `dsDrawOffset_Y`, `dsDrawOffsetArray` (defined in `src/client/Drawsub.cpp:9-11`, declared in `src/client/drawsub.h`) allow the menu system to shift all text output when UI panels are repositioned. The `dsARRAY_RIGHT` / `dsARRAY_BOTTOM` flags in `dsDrawOffsetArray` gate whether each axis is shifted.
+The offset variables `dsDrawOffset_X`, `dsDrawOffset_Y`, `dsDrawOffsetArray` (defined in `src/presentation/ui/drawing/Drawsub.cpp:9-11`, declared in `src/presentation/ui/drawing/drawsub.h`) allow the menu system to shift all text output when UI panels are repositioned. The `dsARRAY_RIGHT` / `dsARRAY_BOTTOM` flags in `dsDrawOffsetArray` gate whether each axis is shifted.
 
-### Item tooltip color coding (`src/client/sinbaram/sinItem.cpp:4114-4210`)
+### Item tooltip color coding (`src/game/items/sinItem.cpp:4114-4210`)
 
 Item tooltip text uses extensive `SetTextColor` changes to convey quality/type.
 All 17 `SetTextColor` calls in the tooltip draw loop are at lines 4114-4210; lines
@@ -264,7 +264,7 @@ inactive alternatives left in the source.
 
 A separate animation system for Bellatra dungeon event banners (loading, countdowns, round start/end, team scores). Entirely client-side.
 
-### Constants (`src/client/BellatraFontEffect.h`)
+### Constants (`src/presentation/ui/events/BellatraFontEffect.h`)
 
 ```
 BELLATRA_IMAGE_COUNT         = 9    // CPU UiImage objects (BMP)
@@ -278,7 +278,7 @@ DELAY_LOOP = -1   // special sentinel: loop forever
 DELAY_STOP = -2   // special sentinel: hold last frame
 ```
 
-### Effect type enum `EBL_FontEffectType` (`src/client/BellatraFontEffect.h:25-59`)
+### Effect type enum `EBL_FontEffectType` (`src/presentation/ui/events/BellatraFontEffect.h:25-59`)
 
 32 values (0–31):
 
@@ -298,7 +298,7 @@ DELAY_STOP = -2   // special sentinel: hold last frame
 | 18-24 | `E_BL_QUAKE_SEAL` – `E_BL_POINT_SEAL` | Seal-type image overlays |
 | 25-31 | `E_BL_FONT_QUAKE_SEAL` – `E_BL_FONT_POINT_SEAL` | Seal name text (uses `DrawFontImage`) |
 
-### Image type enum `EBL_IMAGE_TYPE` (`src/client/BellatraFontEffect.h:62-67`)
+### Image type enum `EBL_IMAGE_TYPE` (`src/presentation/ui/events/BellatraFontEffect.h:62-67`)
 
 ```
 E_BL_SURFACE       = 0  // CPU BMP image submitted through DrawFzmImage
@@ -306,7 +306,7 @@ E_BL_MAT_GROUP     = 1  // typed textured quad (TGA material)
 E_BL_FONT_MAT_GROUP = 2 // calls DrawFontImage() for ASCII seal name
 ```
 
-### Priority enum `EBL_FontEffectPriority` (`src/client/BellatraFontEffect.h:71-76`)
+### Priority enum `EBL_FontEffectPriority` (`src/presentation/ui/events/BellatraFontEffect.h:71-76`)
 
 ```
 E_BL_PRIORITY_1 = 0
@@ -317,7 +317,7 @@ Priority 3 is drawn first (back-to-front reversed loop in `DrawBellatraFontEffec
 
 ### Key structs
 
-**`SBL_MinFontEffectInfo`** (`src/client/BellatraFontEffect.h:100-110`) — static descriptor for one animation sequence (loaded from `Bellatra.dat`):
+**`SBL_MinFontEffectInfo`** (`src/presentation/ui/events/BellatraFontEffect.h:100-110`) — static descriptor for one animation sequence (loaded from `Bellatra.dat`):
 - `eBL_ImageType` (`EBL_IMAGE_TYPE`): rendering mode
 - `MaxFrameNum` (`int`): number of keyframes
 - Per-keyframe arrays (indexed 0..MaxFrameNum-1, size `DMAX_BL_MIN_EFFECT_INFO_SUBNUM=40`):
@@ -328,7 +328,7 @@ Priority 3 is drawn first (back-to-front reversed loop in `DrawBellatraFontEffec
   - `Rot3d[]` (`POINT3D`): rotation target
   - `BlendNum[]` (`BYTE`): alpha/blend target
 
-**`SBL_MinFontEffect`** (`src/client/BellatraFontEffect.h:114-147`) — live instance of an animation (one of `DMAX_BL_MIN_EFFECT=20` pooled per priority bucket):
+**`SBL_MinFontEffect`** (`src/presentation/ui/events/BellatraFontEffect.h:114-147`) — live instance of an animation (one of `DMAX_BL_MIN_EFFECT=20` pooled per priority bucket):
 - `lpBL_MinEffectInfo` (`SBL_MinFontEffectInfo*`): pointer to static descriptor
 - `eBL_Type` (`EBL_FontEffectType`): effect type
 - `Life` (`int`): 0 = dead slot, 1 = active
@@ -338,23 +338,23 @@ Priority 3 is drawn first (back-to-front reversed loop in `DrawBellatraFontEffec
 - `fPosStep_x/y`, `fScaleStep_x/y`, `fAngStep_x/y/z`, `fBlendStep` (`float`): per-tick deltas computed from keyframe targets / `DelayTime`
 - `eEventNum` (`EBL_EVENT_TYPE`): triggers `DrawEventScore()` when frame reaches `DELAY_STOP`
 
-**`SBL_FontEffectInfo`** (`src/client/BellatraFontEffect.h:151-160`) — descriptor for a composite effect (loaded from `Bellatra.dat`):
+**`SBL_FontEffectInfo`** (`src/presentation/ui/events/BellatraFontEffect.h:151-160`) — descriptor for a composite effect (loaded from `Bellatra.dat`):
 - `eBL_Type` (`EBL_FontEffectType`)
 - `Max_MinEffect_Info` (`int`)
 - `MinEffect_InfoBuff[]` (`int[DMAX_BL_EFFECT_INFO_SUBNUM]`): indices into min-effect descriptor table
 - `eMinEffect_PriorityBuff[]` (`EBL_FontEffectPriority[]`): priority for each sub-effect
 - `Pos[]` (`POINT[]`), `Size[]` (`SIZE[]`): screen positions/sizes per sub-effect
 
-**`SBL_SetFontEffect`** (`src/client/BellatraFontEffect.h:165-171`) — live composite instance returned to callers; holds pointers into the three priority pools:
+**`SBL_SetFontEffect`** (`src/presentation/ui/events/BellatraFontEffect.h:165-171`) — live composite instance returned to callers; holds pointers into the three priority pools:
 - `eBL_Type`, `Max_MinEffect_Info`
 - `eMinEffect_PriorityBuff[]` (`EBL_FontEffectPriority[DMAX_BL_EFFECT_INFO_SUBNUM]`)
 - `lpMinFontEffectPtrBuff[]` (`SBL_MinFontEffect*[DMAX_BL_EFFECT_INFO_SUBNUM]`): pointers to live slots
 
-**`SBL_EventScore`** (`src/client/BellatraFontEffect.h:88-96`) — score data for team score display:
+**`SBL_EventScore`** (`src/presentation/ui/events/BellatraFontEffect.h:88-96`) — score data for team score display:
 - `TeamNum`, `TeamMarkBuff[4]`, `szTeamPointBuff[4][32]`
 - `EntryTeamNum`, `EntryTeamMarkBuff[2]`
 
-### Priority pools (`src/client/BellatraFontEffect.cpp:103-108`)
+### Priority pools (`src/presentation/ui/events/BellatraFontEffect.cpp:103-108`)
 
 ```cpp
 static SBL_MinFontEffect s_BL_MinFontEffectBuff_1[20]; // E_BL_PRIORITY_1
@@ -364,25 +364,25 @@ static SBL_MinFontEffect s_BL_MinFontEffectBuff_3[20]; // E_BL_PRIORITY_3
 
 ### Lifecycle
 
-1. `CreateBellatraFontEffect()` (`src/client/BellatraFontEffect.cpp:220`) — called from `Winmain.cpp:4922` when entering the Bellatra zone. Reads `image\Bellatra\Bellatra.dat` (raw binary dump of `s_BL_MinFontEffectInfoBuff` + `s_BL_FontEffectInfoBuff`), loads 9 BMP surfaces + 21 TGA materials, creates `s_EventScore_Font` via `CreateFont` (per-language, includes Korean, English, Taiwan, Japanese, Chinese, Thai, Brazil, Vietnam variants at lines 268-295). After reading the file it validates every composite: `Max_MinEffect_Info` must not exceed 20, each sub-effect priority must be 0-2, each `MinEffect_InfoBuff` index must be below 50, and the referenced descriptor's `MaxFrameNum` must be 0-40. A composite that fails any check never starts.
+1. `CreateBellatraFontEffect()` (`src/presentation/ui/events/BellatraFontEffect.cpp:220`) — called from `Winmain.cpp:4922` when entering the Bellatra zone. Reads `image\Bellatra\Bellatra.dat` (raw binary dump of `s_BL_MinFontEffectInfoBuff` + `s_BL_FontEffectInfoBuff`), loads 9 BMP surfaces + 21 TGA materials, creates `s_EventScore_Font` via `CreateFont` (per-language, includes Korean, English, Taiwan, Japanese, Chinese, Thai, Brazil, Vietnam variants at lines 268-295). After reading the file it validates every composite: `Max_MinEffect_Info` must not exceed 20, each sub-effect priority must be 0-2, each `MinEffect_InfoBuff` index must be below 50, and the referenced descriptor's `MaxFrameNum` must be 0-40. A composite that fails any check never starts.
 
-2. `SetBellatraFontEffect(eBL_Type, ...)` (`src/client/BellatraFontEffect.cpp:343`) — called by game code to trigger an animation. Finds free slots in priority pools, initializes interpolation steps from frame 0, copies handle into caller's `SBL_SetFontEffect`. Returns 0 if no slots available. A type outside 1-39 (the `smCODE_SOD_EFFECT` packet passes `LParam` directly) or a composite rejected at load is treated like `E_BL_ZERO`: the caller's handle is cleared and 0 is returned.
+2. `SetBellatraFontEffect(eBL_Type, ...)` (`src/presentation/ui/events/BellatraFontEffect.cpp:343`) — called by game code to trigger an animation. Finds free slots in priority pools, initializes interpolation steps from frame 0, copies handle into caller's `SBL_SetFontEffect`. Returns 0 if no slots available. A type outside 1-39 (the `smCODE_SOD_EFFECT` packet passes `LParam` directly) or a composite rejected at load is treated like `E_BL_ZERO`: the caller's handle is cleared and 0 is returned.
 
-3. `MainBellatraFontEffect()` (`src/client/BellatraFontEffect.cpp:443`) — called once per game tick. Advances `FrameTime` for each live instance; transitions keyframes (computing new interpolation deltas on frame advance). Handles `DELAY_LOOP` by resetting to frame 0 with new deltas; handles `DELAY_STOP` by freezing. Kills instances that exhaust `MaxFrameNum`. Sweeps `s_IsSetFontEffectBuff` and calls `CheckBellatraFontEffect` to clean up dead composites.
+3. `MainBellatraFontEffect()` (`src/presentation/ui/events/BellatraFontEffect.cpp:443`) — called once per game tick. Advances `FrameTime` for each live instance; transitions keyframes (computing new interpolation deltas on frame advance). Handles `DELAY_LOOP` by resetting to frame 0 with new deltas; handles `DELAY_STOP` by freezing. Kills instances that exhaust `MaxFrameNum`. Sweeps `s_IsSetFontEffectBuff` and calls `CheckBellatraFontEffect` to clean up dead composites.
 
 4. `DrawBellatraFontEffect()` (`src/presentation/ui/events/BellatraFontEffect.cpp`) — renders live instances. For the preserved data discriminator `E_BL_SURFACE=0`: clips bounds and calls `DrawFzmImage` to submit the CPU image with color-keying. For `E_BL_MAT_GROUP`: builds a 4-corner rotation matrix from `fAng_*`, scales `size + fScale`, calls `DrawBellatraBackToTexture2D`. For `E_BL_FONT_MAT_GROUP`: calls `psSetDefaultRenderState()` then `DrawFontImage()` for the seal name string. These enum numbers remain compatible with Bellatra.dat; they do not select obsolete graphics APIs. A keyframe whose `FrameMatBuff` image index is outside the 9 surfaces or 21 materials draws nothing for that frame.
 
-5. `CheckBellatraFontEffect(lpCheckFontEffect, isKill)` (`src/client/BellatraFontEffect.cpp:786`) — returns 0 (dead/invalid), 1 (all sub-effects stopped/held at `DELAY_STOP`), or 2 (still animating). Pass `isKill=1` to forcibly terminate.
+5. `CheckBellatraFontEffect(lpCheckFontEffect, isKill)` (`src/presentation/ui/events/BellatraFontEffect.cpp:786`) — returns 0 (dead/invalid), 1 (all sub-effects stopped/held at `DELAY_STOP`), or 2 (still animating). Pass `isKill=1` to forcibly terminate.
 
-6. `DestroyBellatraFontEffect()` (`src/client/BellatraFontEffect.cpp:309`) — releases surfaces, closes material group, deletes `s_EventScore_Font` (`src/client/BellatraFontEffect.cpp:329`).
+6. `DestroyBellatraFontEffect()` (`src/presentation/ui/events/BellatraFontEffect.cpp:309`) — releases surfaces, closes material group, deletes `s_EventScore_Font` (`src/presentation/ui/events/BellatraFontEffect.cpp:329`).
 
-### `DrawBellatraBackToTexture2D` (`src/client/BellatraFontEffect.cpp:739`)
+### `DrawBellatraBackToTexture2D` (`src/presentation/ui/events/BellatraFontEffect.cpp:739`)
 
 Signature: `void DrawBellatraBackToTexture2D(smTEXTUREHANDLE *hTexHandle, int X, int Y, smFMATRIX *lpMatrix, int HalfSize_x, int HalfSize_y, int Blend)`
 
 Renders a texture-mapped quad centered at `(X, Y)` with half-extents `(HalfSize_x, HalfSize_y)`, optionally rotated via a 2x2 sub-matrix `lpMatrix`. Multiplies all positions by `g_fWinSizeRatio_X/Y` for resolution scaling. Delegates to `psDrawTexImage2`.
 
-### Event score display (`DrawEventScore`, `src/client/BellatraFontEffect.cpp:125`)
+### Event score display (`DrawEventScore`, `src/presentation/ui/events/BellatraFontEffect.cpp:125`)
 
 Draws team scores using `s_EventScore_Font` and the CPU text context acquired
 from `GetUiTextDC`; `ReleaseUiTextDC` submits the result. Calls
@@ -421,7 +421,7 @@ The EDIT control is never actually visible on-screen. It acts as a text composit
 
 Text length is limited to 78 characters: `SendMessage(hTextWnd, EM_SETLIMITTEXT, 78, 0)` at `Winmain.cpp:3174`.
 
-### `SetIME_Mode(BOOL mode)` (`src/client/Winmain.cpp:842`)
+### `SetIME_Mode(BOOL mode)` (`src/app/WinMain.cpp:842`)
 
 Controls whether the IME is in native (multibyte) or alphanumeric mode:
 
@@ -454,7 +454,7 @@ This function is called from:
 
 Both `hImc` (main window IME context, `Winmain.cpp:295`) and `hImcEdit` (EDIT control IME context, `Winmain.cpp:296`) are updated together by `ImmSetConversionStatus`, but only `hImc` is opened/closed.
 
-### `ImeClass` (`src/client/Ime.h`, `src/client/Ime.cpp`)
+### `ImeClass` (`src/platform/input/Ime.h`, `src/platform/input/Ime.cpp`)
 
 A diagnostic/helper class wrapping `imm.h`. Only instantiated once as `IMETest` (declared in `Winmain.cpp`), and only the `GetInfoPerTime()` path is live (inside `EditWndProc01` under `#ifdef _IME_ACTIVE`). The class exposes:
 
@@ -473,11 +473,11 @@ A diagnostic/helper class wrapping `imm.h`. Only instantiated once as `IMETest` 
 | `bCandList` | `BOOL` | TRUE if candidate list is showing |
 | `nCurrCompLen` / `nPrevCompLen` | `int` | Composition string lengths |
 
-`GetInfoPerTime()` (`src/client/Ime.cpp:40`) acquires `m_hIMC` via `ImmGetContext`, then calls `GetCompositionString()`, `GetCandidateList()`, `GetImeInfo()`, `GetCompositionStringInfo()` in sequence, then releases. All rendering/display code for the candidate list is commented out — the class collects data but **does not draw its own UI**. This is `_IME_ACTIVE` (Chinese only) and the data flows to game UI through the `hTextWnd` EDIT control path.
+`GetInfoPerTime()` (`src/platform/input/Ime.cpp:40`) acquires `m_hIMC` via `ImmGetContext`, then calls `GetCompositionString()`, `GetCandidateList()`, `GetImeInfo()`, `GetCompositionStringInfo()` in sequence, then releases. All rendering/display code for the candidate list is commented out — the class collects data but **does not draw its own UI**. This is `_IME_ACTIVE` (Chinese only) and the data flows to game UI through the `hTextWnd` EDIT control path.
 
-**`_IME_ACTIVE` define** is set only for `_LANGUAGE_CHINESE` (`src/shared/Language/language.h:98`).
+**`_IME_ACTIVE` define** is set only for `_LANGUAGE_CHINESE` (`src/Language/language.h:98`).
 
-### Japanese IME special handling (`src/client/Winmain.cpp:944`)
+### Japanese IME special handling (`src/app/WinMain.cpp:944`)
 
 Under `#ifdef _LANGUAGE_JAPANESE`, a function `WndProc_Japanese()` (defined at `Winmain.cpp:944`, called from `EditWndProc01` at line 1044) processes `WM_IME_COMPOSITION` and `WM_IME_NOTIFY` messages to track composition strings in `g_bufEdit[256]` (line 941) and finalized strings in `g_bufFixed[256]` (line 942). In `sinInterFace.cpp:874-897`, the Japanese build additionally calls `ImmSetCompositionWindow` to position the IME candidate window at the chat cursor position:
 
@@ -500,11 +500,11 @@ if (h) {
 
 This code is gated by `#include "Language\\language.h"` at `sinInterFace.cpp:873` followed by `#ifdef _LANGUAGE_JAPANESE` / `#include <imm.h>` at line 875. See Gotcha #6 below.
 
-### `CheckCode_2Byte(char *Str)` (`src/client/Winmain.cpp:883`)
+### `CheckCode_2Byte(char *Str)` (`src/app/WinMain.cpp:883`)
 
 Determines whether the character at `Str[0]` is a 1-byte or 2-byte (DBCS) character:
 - English: always returns 1 (`Winmain.cpp:888`)
-- Thai: delegates to `CheckTHAI_ptr(Str, 0)` (from `src/shared/Language/jts.h`) — returns 1 or 2
+- Thai: delegates to `CheckTHAI_ptr(Str, 0)` (from `src/Language/jts.h`) — returns 1 or 2
 - Japanese: delegates to `CheckJTS_ptr(Str, 0)` — returns 2 for Shift-JIS lead bytes; **falls into the `#else` path for Korean/Chinese** (note the structure: `#ifdef _LANGUAGE_JAPANESE ... #else // Korean/Chinese ... #endif`)
 - Korean/Chinese/others: checks `Str[0] < 0` (high bit set = lead byte of DBCS), returns 2; else returns 1
 
@@ -514,9 +514,9 @@ Determines whether the character at `Str[0]` is a 1-byte or 2-byte (DBCS) charac
 
 ### Purpose
 
-Prevents players from using blacklisted words in chat messages and character names. Separate word-list files per region, XOR-obfuscated on disk. The filter is DBCS-aware: the scanning loop at `IsCurse()` advances 2 bytes for multibyte characters (`src/shared/CurseFilter.cpp:232`: `sub += *sub < 0 ? 2 : 1`).
+Prevents players from using blacklisted words in chat messages and character names. Separate word-list files per region, XOR-obfuscated on disk. The filter is DBCS-aware: the scanning loop at `IsCurse()` advances 2 bytes for multibyte characters (`src/game/social/chat/CurseFilter.cpp:232`: `sub += *sub < 0 ? 2 : 1`).
 
-### Loading (`src/shared/CurseFilter.cpp:57`, `src/client/Winmain.cpp:710-734`)
+### Loading (`src/game/social/chat/CurseFilter.cpp:57`, `src/app/WinMain.cpp:710-734`)
 
 Word-list files are loaded during startup by a series of `#ifdef`-guarded calls in `Winmain.cpp`:
 
@@ -534,7 +534,7 @@ Word-list files are loaded during startup by a series of `#ifdef`-guarded calls 
 | Japanese (ID) | `Image\japancurse.cht` | 232284 |
 | Argentina | `Image\argentina_curse.cht` | (commented out — not enforced) |
 
-**Security mechanism:** The `.cht` files on disk are XOR'd with `0x01` byte-by-byte. `LoadCurses()` decodes them via `PassCode()` (`src/shared/CurseFilter.cpp:416`):
+**Security mechanism:** The `.cht` files on disk are XOR'd with `0x01` byte-by-byte. `LoadCurses()` decodes them via `PassCode()` (`src/game/social/chat/CurseFilter.cpp:416`):
 
 ```cpp
 void PassCode(char PassBefore[], char PassAfter[], int number) {
@@ -545,18 +545,18 @@ void PassCode(char PassBefore[], char PassAfter[], int number) {
 }
 ```
 
-The accumulated sum of pre-XOR bytes is the checksum, compared against hard-coded expected values at `Winmain.cpp:711-734`. If mismatch, `LoadCurses` returns the wrong value and the caller returns `FALSE`, aborting game initialization. `LoadCursesDebug()` (`src/shared/CurseFilter.cpp:136`) loads without XOR (plain-text) for development. Separate `LoadCursesID` / `PassCodeID` variants maintain a separate checksum (`chksumID`) for the character-name blacklist.
+The accumulated sum of pre-XOR bytes is the checksum, compared against hard-coded expected values at `Winmain.cpp:711-734`. If mismatch, `LoadCurses` returns the wrong value and the caller returns `FALSE`, aborting game initialization. `LoadCursesDebug()` (`src/game/social/chat/CurseFilter.cpp:136`) loads without XOR (plain-text) for development. Separate `LoadCursesID` / `PassCodeID` variants maintain a separate checksum (`chksumID`) for the character-name blacklist.
 
 ```cpp
-static char curse_string[32768];   // chat word blacklist  (src/shared/CurseFilter.cpp:10)
-static char curse_stringID[32768]; // character-name blacklist  (src/shared/CurseFilter.cpp:12)
+static char curse_string[32768];   // chat word blacklist  (src/game/social/chat/CurseFilter.cpp:10)
+static char curse_stringID[32768]; // character-name blacklist  (src/game/social/chat/CurseFilter.cpp:12)
 ```
 
-(`MAX_CURSE_STRING = 32768`, defined at `src/shared/CurseFilter.cpp:7`)
+(`MAX_CURSE_STRING = 32768`, defined at `src/game/social/chat/CurseFilter.cpp:7`)
 
 ### Scanning
 
-**`bool IsCurse(const char *str)`** (`src/shared/CurseFilter.cpp:202`)
+**`bool IsCurse(const char *str)`** (`src/game/social/chat/CurseFilter.cpp:202`)
 - Strips spaces from the input via `filterChar(str, string, " ")` — so users can't bypass with spaces between chars
 - Walks the word-list buffer line-by-line (newline-delimited), `getField` extracts tab-delimited first field (the banned word)
 - Does a substring scan: advances one logical DBCS character at a time through the **original** `str` (not `string`), comparing against each word. Returns `true` immediately on any match.
@@ -564,24 +564,24 @@ static char curse_stringID[32768]; // character-name blacklist  (src/shared/Curs
 
 **`bool IsCurseID(const char *str)`** — identical logic against `curse_stringID`.
 
-**`char *ConvertString(char *str, int max_len)`** (`src/shared/CurseFilter.cpp:275`)
+**`char *ConvertString(char *str, int max_len)`** (`src/game/social/chat/CurseFilter.cpp:275`)
 - First calls `IsCurse(str)` — if no match, returns immediately (optimization: most messages are clean)
 - Strips spaces via `filterChar`, then does whole-file scan looking for `curse` (tab-field 1) and `replace` (tab-field 2)
 - Uses `strstr` to find each banned word in the filtered string, replaces with the second tab field
 - Modified in-place via `strcpy(str, result)` at the end; guards against length overflow
 - Used in `netplay.cpp:4715` for general chat; `netplay.cpp:3991` path
 
-**`char *ConvertStringTHAI(char *str, int max_len)`** (`src/shared/CurseFilter.cpp:336`)
+**`char *ConvertStringTHAI(char *str, int max_len)`** (`src/game/social/chat/CurseFilter.cpp:336`)
 - Does NOT short-circuit on `IsCurse` result — calls it but ignores return value
 - Filters with `filterChar(str, string, "")` (empty filter set — no characters stripped)
 - When a match is found, builds a `replace` string of `strlen(string)` asterisks — blanks the **entire message** (not just the word), length equal to the filtered message length
 - Used for Thai and Taiwan chat (`netplay.cpp:3991, 4734`)
 
-**`ConvertStringTaiwanChat`** (`src/shared/CurseFilter.cpp:405`) simply calls `ConvertStringTHAI`.
+**`ConvertStringTaiwanChat`** (`src/game/social/chat/CurseFilter.cpp:405`) simply calls `ConvertStringTHAI`.
 
-**`BadTaiwanID(const char *str)`** (`src/shared/CurseFilter.cpp:410`) calls `IsCurseID` — used to block character names that match the ID blacklist.
+**`BadTaiwanID(const char *str)`** (`src/game/social/chat/CurseFilter.cpp:410`) calls `IsCurseID` — used to block character names that match the ID blacklist.
 
-### `filterChar` internal helper (`src/shared/CurseFilter.cpp:19`)
+### `filterChar` internal helper (`src/game/social/chat/CurseFilter.cpp:19`)
 
 Copies `src` to `dst` removing characters listed in `chars`, but passes multi-byte sequences intact by checking for Shift-JIS byte ranges in the previous byte (MSB) and current byte (LSB):
 - Hiragana: `msb==0x82` and `lsb` in `(0x9e, 0xf2)` (exclusive)
@@ -597,12 +597,12 @@ The check fires when the character being evaluated (at `srcp`) is **in** the fil
 
 | Location | Function called | Purpose |
 |---|---|---|
-| `src/client/Winmain.cpp:710-734` | `LoadCurses`, `LoadCursesID` | Startup initialization |
-| `src/shared/netplay.cpp:3991, 4715, 4734, 5210, 5228, 5247, 11916` | `ConvertString`, `ConvertStringTHAI` | Incoming chat filtering |
-| `src/client/HoBaram/HoLogin.cpp:2338, 2379` | `IsCurseID` | Character-name validation at creation |
-| `src/client/HoBaram/HoLogin.cpp:2635, 2643` | `IsCurse` | Character-name chat validation |
-| `src/client/sinbaram/sinShop.cpp` (2 references) | `ConvertString` | Private-shop name filtering |
-| `src/client/TJBOY/clanmenu/cE_Cmake.cpp` (3 references) | Various | Clan name validation |
+| `src/app/WinMain.cpp:710-734` | `LoadCurses`, `LoadCursesID` | Startup initialization |
+| `src/network/dispatch/netplay.cpp:3991, 4715, 4734, 5210, 5228, 5247, 11916` | `ConvertString`, `ConvertStringTHAI` | Incoming chat filtering |
+| `src/presentation/ui/login/HoLogin.cpp:2338, 2379` | `IsCurseID` | Character-name validation at creation |
+| `src/presentation/ui/login/HoLogin.cpp:2635, 2643` | `IsCurse` | Character-name chat validation |
+| `src/game/items/sinShop.cpp` (2 references) | `ConvertString` | Private-shop name filtering |
+| `src/game/social/clan/cE_Cmake.cpp` (3 references) | Various | Clan name validation |
 
 ---
 
@@ -647,7 +647,7 @@ It **never calls `vsprintf`** to write the formatted string into the buffer. `Ge
 
 ## Text message table (`TextMessage`)
 
-`src/client/TextMessage.h` declares `extern char *mg...` pointer globals for all client UI messages. `src/client/TextMessage.cpp` is a pure compile-time dispatcher that `#include`s the correct language header:
+`src/presentation/ui/text/TextMessage.h` declares `extern char *mg...` pointer globals for all client UI messages. `src/presentation/ui/text/TextMessage.cpp` is a pure compile-time dispatcher that `#include`s the correct language header:
 
 ```
 _LANGUAGE_KOREAN     -> Language/Korean/k_TextMessage.h  (+ k_QuestMsg.h)
@@ -766,7 +766,7 @@ these presentation directory names.
 
 10. **`DELAY_LOOP = -1`, `DELAY_STOP = -2`** are sentinel values stored in the `DelayTime` array alongside normal positive tick counts. Code that reads `DelayTime[N]` must check for these sentinels before treating the value as a positive duration. Arithmetic on `DelayTime` without a sentinel check would produce very large positive deltas (negative int interpreted as large step).
 
-11. **`sinCreatFont` is misspelled** (missing 'e'). This is the actual function name throughout the codebase. `src/client/sinbaram/sinSubMain.h:126` declares `int sinCreatFont();`.
+11. **`sinCreatFont` is misspelled** (missing 'e'). This is the actual function name throughout the codebase. `src/app/sinSubMain.h:126` declares `int sinCreatFont();`.
 
 12. **Argentina curse filter is commented out.** `Winmain.cpp:725-726` shows the Argentina curse file load calls are commented out, so Argentina builds have no profanity filtering.
 
@@ -777,6 +777,6 @@ these presentation directory names.
 - `docs/systems/localization.md` — compile-time `_LANGUAGE_*` switch, per-language string table structure, charset/codepage matrix, JTS text validators, `#include`-dispatch pattern
 - `docs/systems/anticheat-and-security.md` — XOR obfuscation of `.cht` files, checksum verification
 - `src/render/bridge/GameRenderDevice.h` and `RenderTypes.h` — native image/text submission, ScreenVertex and PrimitiveTopology used by bitmap-font and Bellatra producers; smMaterial remains owned by smLib3d
-- `src/client/sinbaram/sinInterFace.cpp` — primary chat input rendering, calling `sinFont`/`hFont`/`dsTextLineOut`
-- `src/shared/netplay.cpp` — receives chat messages and calls `ConvertString`/`ConvertStringTHAI`
-- `src/client/HoBaram/HoLogin.cpp` — login/character-select font creation and IME mode toggling
+- `src/presentation/ui/sinInterFace.cpp` — primary chat input rendering, calling `sinFont`/`hFont`/`dsTextLineOut`
+- `src/network/dispatch/netplay.cpp` — receives chat messages and calls `ConvertString`/`ConvertStringTHAI`
+- `src/presentation/ui/login/HoLogin.cpp` — login/character-select font creation and IME mode toggling

@@ -72,7 +72,7 @@ The shared byte-script helpers (`GetWord`, `GetString`) live in `src/core/text/S
 Logical path helpers used by INX keyword checksums and camera files live with
 asset path/open handling in `platform/common/AssetPath.cpp`. Frozen model header
 and range fixtures belong to `tests/LegacyModelFixtures.h`; production decoding
-reads explicit offsets in `smLib3d/src/ImportVersion1.cpp`. The current game motion interval
+reads explicit offsets in `smLib3d/src/smLib3d/src/ImportVersion1.cpp`. The current game motion interval
 belongs to `assets/models/ModelMetadata.h`. No model loader owns those game or
 filesystem responsibilities.
 
@@ -177,7 +177,7 @@ members are:
 
 ### Initialisation Sequence
 
-Called from `src/client/Winmain.cpp`:
+Called from `src/app/WinMain.cpp`:
 
 1. `renderDevice.CreateD3D()` — `DirectDrawCreate` → QI to `IDirectDraw4` → QI
    to `IDirect3D3` → `EnumDevices` to fill `DEVICEDESC` linked list →
@@ -258,7 +258,7 @@ O(MAX_TEXTURE) string compares on nearly every call.
 
 **`GetSpeedSum(char* name)`** — called by `smTEXTURE::Add` (`smTexture.cpp:241`
 `extern` declaration; `smTexture.cpp:243` call site) to compute the hash code.
-The real implementation lives in `src/shared/character.cpp:360` — it is a lightweight
+The real implementation lives in `src/game/actors/character.cpp:360` — it is a lightweight
 polynomial checksum: for each byte `ch` (uppercased), `Sum2 += ch*(pos+1)` and
 `dwSum += ch*(pos*pos)`; the result packs `(dwSum<<24)|(len<<16)|Sum2` into a
 `DWORD`. The standalone viewer (`smrender/glue.cpp:36`) provides a zero-returning
@@ -904,7 +904,7 @@ A hand-rolled baseline JPEG decoder/encoder. Implements:
 - `SaveJPG(filename, w, h, pixels)` — encode RGB to JPEG.
 
 Included as part of the smLib3d compilation unit (`smd3d.h:25`). `SaveJPG` is
-called from `src/client/HoBaram/HoLinkHeader.cpp:315-316` inside the
+called from `src/app/HoLinkHeader.cpp:315-316` inside the
 `CAPTURE_JPG` branch of the screenshot-save function — when the user triggers a
 JPEG screenshot, a `CJpeg tempJpeg` is stack-allocated and
 `tempJpeg.SaveJPG(Path, width, height, buffer)` converts and writes the file.
@@ -981,7 +981,7 @@ giving `fONE = 256` normalisation.
 
 ## Full Render Loop (Per Frame)
 
-The main render function in the client is in `src/client/Winmain.cpp`, called from
+The main render function in the client is in `src/app/WinMain.cpp`, called from
 the Windows message loop. Typical game frame (field mode):
 
 ```
@@ -1146,5 +1146,5 @@ texture loading are all dead code on the server.
   smLib3d (including `GetSpeedSum` stub).
 - `src/HoBaram/` — particle system and effect rendering that calls
   `smRender.AddRendVertex` / `AddRendFace` / `AddFace2D` and `RenderD3D`.
-- `src/shared/character.cpp` — `smPAT3D::RenderD3D` calls and animation state machine.
+- `src/game/actors/character.cpp` — `smPAT3D::RenderD3D` calls and animation state machine.
 - `src/shared/smLib3d/smType.h` — ground-truth for all constants and struct layouts.

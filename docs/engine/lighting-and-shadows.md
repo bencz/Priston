@@ -17,7 +17,7 @@ authored blend semantics that the modern shaders preserve; its Direct3D 7
 device descriptions, old paths and line numbers are historical, not the active
 GPU implementation. Procedural fixed-point lighting and geometry are owned by
 `src/render/scene/ProjectedGeometry.cpp`; the old `smRend3d.cpp` class/file is
-removed. `src/client/makeshadow.cpp` is now
+removed. `src/presentation/effects/makeshadow.cpp` is now
 `src/presentation/effects/makeshadow.cpp`.
 
 The procedural emitter uses one `BuildProjectedVertices` implementation with
@@ -2329,7 +2329,7 @@ VectLight.z = fONE / 2;   // 128
 
 `VectLight` is an instance field (`src/shared/smLib3d/smStage3d.h:49`) and can be
 overridden before `SetVertexShade()` is called. Login code at
-`src/client/HoBaram/HoLogin.cpp:774–776` sets it from a config value.
+`src/presentation/ui/login/HoLogin.cpp:774–776` sets it from a config value.
 
 ### SetVertexShade Algorithm
 
@@ -2445,7 +2445,7 @@ smRendLight[n].dRange = dRange * dRange;
 Object lights are cleared per-object; `bApplyRendObjLight` (`smrend3d.h:121`)
 controls whether object lights are applied.
 
-World lights are cleared once per frame via `ClearLight()`. `src/client/HoBaram/HoLogin.cpp:1981`
+World lights are cleared once per frame via `ClearLight()`. `src/presentation/ui/login/HoLogin.cpp:1981`
 calls `smRender.ClearLight()` before registering dynamic lights each frame.
 
 ### SetDynamicObjLight (`src/shared/smLib3d/smRend3d.cpp:2239–2288`)
@@ -2809,7 +2809,7 @@ to other opaque geometry.
 
 ## 10. `makeshadow.cpp` — Actual Contents
 
-`src/client/makeshadow.cpp` (`src/client/makeshadow.h`) does **not** contain any shadow
+`src/presentation/effects/makeshadow.cpp` (`src/presentation/effects/makeshadow.h`) does **not** contain any shadow
 rendering code. The sole declaration in `makeshadow.h` is `void mksInit()`.
 The file contains:
 

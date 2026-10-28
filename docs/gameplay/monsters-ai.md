@@ -12,11 +12,11 @@ The monster system is **server-authoritative**: the server runs `smCHAR::Main()`
 
 | Path | Role |
 |---|---|
-| `src/shared/smPacket.h` | Defines `smCHAR_INFO` (line 644), `smCHAR_MONSTER_INFO` (line 547), `_FALLITEM` (line 536), `smCHAR_STATE_*` constants (line 500), `MONSTER_CLASS_*` constants (line 2759), race constants `smCHAR_MONSTER_*` (line 504) |
-| `src/shared/fileread.h` | Declares `smCharDecode()`, `DecodeOpenMonster()`, `rsSTG_MONSTER_LIST` (line 45), `sBOSS_MONSTER` (line 37), `rsSTG_MONSTER` (line 26) |
-| `src/shared/fileread.cpp` | Implements `smCharDecode()` — the `.inf` key parser (lines 4279–5380). Also implements `DecodeOpenMonster()` — the `.spm` spawn-list parser (lines 5382–5503) |
-| `src/shared/character.h` | Declares `smCHAR` class; `smCHAR::smMonsterInfo` and `smCHAR::smCharInfo` are the per-instance stat copies. `CHRMOTION_STATE_*` constants at line 894. `DIST_TRANSLEVEL_*` constants at line 24. |
-| `src/shared/character.cpp` | Monster AI logic in `smCHAR::Main()` via `switch(ActionPattern)` (line 4075), monster case at line 5012. `BeginAttack_Monster()` (line 11870), `BeginSkill_Monster()` (line 11917), `EventSkill_Monster()` (line 12051) |
+| `src/network/protocol/smPacket.h` | Defines `smCHAR_INFO` (line 644), `smCHAR_MONSTER_INFO` (line 547), `_FALLITEM` (line 536), `smCHAR_STATE_*` constants (line 500), `MONSTER_CLASS_*` constants (line 2759), race constants `smCHAR_MONSTER_*` (line 504) |
+| `src/app/config/fileread.h` | Declares `smCharDecode()`, `DecodeOpenMonster()`, `rsSTG_MONSTER_LIST` (line 45), `sBOSS_MONSTER` (line 37), `rsSTG_MONSTER` (line 26) |
+| `src/app/config/fileread.cpp` | Implements `smCharDecode()` — the `.inf` key parser (lines 4279–5380). Also implements `DecodeOpenMonster()` — the `.spm` spawn-list parser (lines 5382–5503) |
+| `src/game/actors/character.h` | Declares `smCHAR` class; `smCHAR::smMonsterInfo` and `smCHAR::smCharInfo` are the per-instance stat copies. `CHRMOTION_STATE_*` constants at line 894. `DIST_TRANSLEVEL_*` constants at line 24. |
+| `src/game/actors/character.cpp` | Monster AI logic in `smCHAR::Main()` via `switch(ActionPattern)` (line 4075), monster case at line 5012. `BeginAttack_Monster()` (line 11870), `BeginSkill_Monster()` (line 11917), `EventSkill_Monster()` (line 12051) |
 | `src/server/OnSever.cpp` | `STG_AREA::OpenMonster()` (line 7143), `STG_AREA::Main()` (line 7410), `srAutoCharMain()` (line 9209), `srAutoPlayMain()` (line 9719), `InitMonster()` (line 1585), `srGetMonsterItem()` (line 2272), `rsPushKillMonster()` (line 32323), `srGetTotalExp()` (line 8303) |
 | `src/server/onserver.h` | `STG_AREA` class definition (line 130); `STG_MONSTER_MAX=256` (line 125); `STG_CHAR_INFO` struct |
 | `src/server/svrEventSpawn.cpp` | Event-monster spawning helpers; shows `Sight` override: `lpChar->smCharInfo.Sight = 800*800` (line 128) |
@@ -27,7 +27,7 @@ The monster system is **server-authoritative**: the server runs `smCHAR::Main()`
 
 ## Data Structures
 
-### `smCHAR_INFO` (`src/shared/smPacket.h:644`)
+### `smCHAR_INFO` (`src/network/protocol/smPacket.h:644`)
 
 Holds the base stats shared by both players and monsters. Key monster-relevant fields:
 
@@ -49,8 +49,8 @@ Holds the base stats shared by both players and monsters. Key monster-relevant f
 | `Chance_Block` | `int` | Block percentage |
 | `Absorption` | `int` | Damage absorption percentage |
 | `Move_Speed` | `int` | Walk speed (converted via `ConvMoveSpeed()` on load) |
-| `Sight` | `int` | **Squared** sight distance; raw value is squared at load time: `Sight *= Sight` (`src/shared/fileread.cpp:4794`) |
-| `Resistance[8]` | `short[8]` | Elemental resistances. Index-to-element mapping (confirmed from `src/client/sinbaram/sinItem.h:344`): 0=Bionic, 1=Earth, 2=Fire, 3=Ice, 4=Lightning, 5=Poison, 6=Water, 7=Wind. The `.inf` parser in `fileread.cpp` writes each element by name (`*생체`, `*물`, `*번개`, `*얼음`, `*바람`, `*지동력`, `*불`, `*독`) via the `sITEMINFO_*` constants, so the parse order differs from the numeric index order. |
+| `Sight` | `int` | **Squared** sight distance; raw value is squared at load time: `Sight *= Sight` (`src/app/config/fileread.cpp:4794`) |
+| `Resistance[8]` | `short[8]` | Elemental resistances. Index-to-element mapping (confirmed from `src/game/items/sinItem.h:344`): 0=Bionic, 1=Earth, 2=Fire, 3=Ice, 4=Lightning, 5=Poison, 6=Water, 7=Wind. The `.inf` parser in `fileread.cpp` writes each element by name (`*생체`, `*물`, `*번개`, `*얼음`, `*바람`, `*지동력`, `*불`, `*독`) via the `sITEMINFO_*` constants, so the parse order differs from the numeric index order. |
 | `Life[2]` | `short[2]` | `[0]` = current HP, `[1]` = max HP |
 | `Mana[2]` | `short[2]` | `[0]` = current MP, `[1]` = max MP |
 | `Exp` / `Exp_High` | `int` / `int` | Low and high 32-bit words of the monster's EXP value, written by `SetExp64(lpCharInfo, GetExp)` from the `*경험치` line (and again after the test-server ×4). `Exp_High` is not adjacent to `Exp` in `smCHAR_INFO`. The kill award itself is taken from `smCHAR_MONSTER_INFO::GetExp`; the client's `DamageExp()` reads the pair with `GetExp64()`. |
@@ -60,7 +60,7 @@ Holds the base stats shared by both players and monsters. Key monster-relevant f
 | `StatePoint` | `int` | On spawning, overwritten with `ClassCode` from monster info (`OnSever.cpp:7167`) |
 | `ClassClan` | `int` | Clan affiliation; monsters with non-zero value won't attack players of the same clan |
 
-### `smCHAR_MONSTER_INFO` (`src/shared/smPacket.h:547`)
+### `smCHAR_MONSTER_INFO` (`src/network/protocol/smPacket.h:547`)
 
 Monster-exclusive data, loaded alongside `smCHAR_INFO`. Both are global arrays on the server (`chrMonsterList[]` / `chrMonInfoList[]`, declared in `OnSever.cpp:795–796`).
 
@@ -114,7 +114,7 @@ Monster-exclusive data, loaded alongside `smCHAR_INFO`. Both are global arrays o
 | `szMediaPlayNPC_Title` | `char*` | Media NPC video title (pointer into NPC msg pool) |
 | `szMediaPlayNPC_Path` | `char*` | Media NPC video path (pointer into NPC msg pool) |
 
-### `_FALLITEM` (`src/shared/smPacket.h:536`)
+### `_FALLITEM` (`src/network/protocol/smPacket.h:536`)
 
 ```cpp
 struct _FALLITEM {
@@ -137,7 +137,7 @@ struct STG_CHAR_INFO {
 };
 ```
 
-### `rsSTG_MONSTER_LIST` (`src/shared/fileread.h:45`)
+### `rsSTG_MONSTER_LIST` (`src/app/config/fileread.h:45`)
 
 Per-field spawn configuration, parsed from `.spm` files:
 
@@ -159,7 +159,7 @@ struct rsSTG_MONSTER_LIST {
 
 ## `.inf` File Format — Field-by-Field
 
-Files are text, EUC-KR/CP949 encoded. Lines beginning with `//` are comments. Each key is prefixed with `*`. Parsed by `smCharDecode()` in `src/shared/fileread.cpp:4279`.
+Files are text, EUC-KR/CP949 encoded. Lines beginning with `//` are comments. Each key is prefixed with `*`. Parsed by `smCharDecode()` in `src/app/config/fileread.cpp:4279`.
 
 The parser calls `fgets` per line, extracts the first word as the key (`decode`), then reads subsequent whitespace-separated tokens as values. String values may be quoted with `"`.
 
@@ -198,7 +198,7 @@ The parser calls `fgets` per line, extracts the first word as the key (`decode`)
 | `*시야` | si-ya | Sight distance (integer, in world units). **CRITICAL**: Raw is saved to `lpMonInfo->Real_Sight` first, then **squared**: `Sight *= Sight`. | `lpCharInfo->Sight` (squared); `lpMonInfo->Real_Sight` (raw) | `fileread.cpp:4794` |
 | `*화면보정` | hwa-myeon-bo-jeong | Minimap arrow offset [x, y] | `lpCharInfo->ArrowPosi[0/1]` | `fileread.cpp:4805` |
 
-### Monster-only fields (`if (lpMonInfo)` block, `src/shared/fileread.cpp:4816+`)
+### Monster-only fields (`if (lpMonInfo)` block, `src/app/config/fileread.cpp:4816+`)
 
 | Korean key | Transliteration | Meaning | C++ variable | Exact parser line |
 |---|---|---|---|---|
@@ -263,7 +263,7 @@ The parser calls `fgets` per line, extracts the first word as the key (`decode`)
 
 ## `.spm` Spawn-Zone File Format
 
-Parsed by `DecodeOpenMonster()` in `src/shared/fileread.cpp:5382`. One `.spm` file per field, path stored in `STG_AREA::szCharMonsterFile`. Default values: `OpenInterval=0x7F`, `OpenLimit=3`.
+Parsed by `DecodeOpenMonster()` in `src/app/config/fileread.cpp:5382`. One `.spm` file per field, path stored in `STG_AREA::szCharMonsterFile`. Default values: `OpenInterval=0x7F`, `OpenLimit=3`.
 
 | Key | English alias | Meaning | C++ variable |
 |---|---|---|---|
@@ -286,7 +286,7 @@ Parsed by `DecodeOpenMonster()` in `src/shared/fileread.cpp:5382`. One `.spm` fi
 3. For each file, calls `smCharDecode` with the corresponding entries in the temporary character/monster arrays. After decoding finishes, these arrays are published as `chrMonsterList` and `chrMonInfoList`; the following steps describe entries by those global names.
 4. Sets `chrMonInfoList[n].dwAutoCharCode = GetSpeedSum(szName)` for fast name lookup.
 5. In test-server mode (`rsServerConfig.TestSeverMode`), multiplies `chrMonInfoList[n].GetExp` by 4 (64-bit) and then rewrites `chrMonsterList[n].Exp` / `Exp_High` from it with `SetExp64()` (`OnSever.cpp:1635–1639`), so the character block always mirrors the multiplied 64-bit value.
-6. Calls `ReformCharForm(&chrMonsterList[n])` (`src/shared/playsub.cpp:4321`) to compute and store an integrity hash of the monster's stat block. The function calls `GetRefromCharState(lpCharInfo, 10)` (`playsub.cpp:4053`), which XORs together the bytes of key fields (Level, Strength, Spirit, Talent, Dexterity, Health, Accuracy, Attack_Rating, Attack_Damage[2], Attack_Speed, Shooting_Range, Critical_Hit, Defence, Chance_Block, Absorption, Move_Speed, Sight, Weight[2], Resistance[8], Attack_Resistance[8], Life[2], Mana[2], Stamina[2], Exp, Next_Exp, Money, StatePoint) using a `Key`-seeded rolling accumulator, then stores the result in `smCHAR_INFO::RefomCode`. The companion `CheckCharForm()` recomputes the hash and compares — a mismatch triggers `SendSetHackUser(81)` and disconnects the client.
+6. Calls `ReformCharForm(&chrMonsterList[n])` (`src/game/world/playsub.cpp:4321`) to compute and store an integrity hash of the monster's stat block. The function calls `GetRefromCharState(lpCharInfo, 10)` (`playsub.cpp:4053`), which XORs together the bytes of key fields (Level, Strength, Spirit, Talent, Dexterity, Health, Accuracy, Attack_Rating, Attack_Damage[2], Attack_Speed, Shooting_Range, Critical_Hit, Defence, Chance_Block, Absorption, Move_Speed, Sight, Weight[2], Resistance[8], Attack_Resistance[8], Life[2], Mana[2], Stamina[2], Exp, Next_Exp, Money, StatePoint) using a `Key`-seeded rolling accumulator, then stores the result in `smCHAR_INFO::RefomCode`. The companion `CheckCharForm()` recomputes the hash and compares — a mismatch triggers `SendSetHackUser(81)` and disconnects the client.
 7. Increments `chrMonsterCnt` for each decoded definition; there is no fixed 400-definition cutoff. Unreadable definitions are logged and skipped without stopping the remaining enumeration. A source path that cannot fit the decoder's 64-byte buffer, including its NUL terminator, is also logged and skipped.
 8. After loading all files, runs `rsInitHardCoreEvent()` then scans `chrMonsterList[]` to link special-purpose monsters (crystals, billing monsters, event NPCs, skill monsters) by name.
 
@@ -366,7 +366,7 @@ Within `srAutoCharMain()`, the targeting search only executes when `(srAutoPlayC
 
 `srAutoCharMain()` calls `lpChar->Main()` first (motion/physics), then handles death processing and targeting.
 
-The AI entry point in `smCHAR::Main()` is `switch(ActionPattern)` at `src/shared/character.cpp:4075`.
+The AI entry point in `smCHAR::Main()` is `switch(ActionPattern)` at `src/game/actors/character.cpp:4075`.
 
 ### ActionPattern values
 
@@ -383,7 +383,7 @@ The AI entry point in `smCHAR::Main()` is `switch(ActionPattern)` at `src/shared
 
 ### Case 5: Monster AI (the main AI loop)
 
-Located at `src/shared/character.cpp:5012`.
+Located at `src/game/actors/character.cpp:5012`.
 
 **Motion tick:** Each call advances `frame += frameStep`. When the frame reaches `MotionInfo->EndFrame*160`:
 - If `Repeat == TRUE`: restart from `StartFrame * 160`.
@@ -451,7 +451,7 @@ else if cnt > DIST_TRANSLEVEL_LOW:
 3. Skip if `dist >= DIST_TRANSLEVEL_CONNECT` (`0x120000`) or clip limits exceeded.
 4. If player uses Vanish skill and monster is not a boss type (BABEL/DEATHKNIGHT/KELVEZU/MOKOVA):
    - Adjusted sight: `dist2 = Real_Sight + (Real_Sight * Vanish_Range[param]) / 100` then squared.
-   - Note: `Vanish_Range[param]` is **negative** (percentage reduction), so sight shrinks. Confirmed array definition at `src/client/sinbaram/sinSkill_Info.cpp:174`: `int Vanish_Range[10] = {-40,-46,-52,-58,-64,-70,-75,-80,-85,-90}`. Index 0 (skill level 1) = −40% sight reduction; index 9 (skill level 10) = −90% sight reduction.
+   - Note: `Vanish_Range[param]` is **negative** (percentage reduction), so sight shrinks. Confirmed array definition at `src/game/skills/sinSkill_Info.cpp:174`: `int Vanish_Range[10] = {-40,-46,-52,-58,-64,-70,-75,-80,-85,-90}`. Index 0 (skill level 1) = −40% sight reduction; index 9 (skill level 10) = −90% sight reduction.
 5. If `dist < dist2` and not `HideMode`: candidate; update `lprsPlayInfo` if this is the nearest so far (`MinDist = dist`).
 6. Set `lpChar->lpTargetPlayInfo = lprsPlayInfo`.
 7. Call `SetNextTarget(position)`.
@@ -485,7 +485,7 @@ Summons are time-limited: if `dwUpdateCharInfoTime` has expired, `Life[0]=0` and
 
 ## Motion States Relevant to Monster AI
 
-All states are defined as `CHRMOTION_STATE_*` in `src/shared/character.h:894`:
+All states are defined as `CHRMOTION_STATE_*` in `src/game/actors/character.h:894`:
 
 | Constant | Value | Meaning |
 |---|---|---|
@@ -585,7 +585,7 @@ Clients call `BeginAttack_Monster()` (`character.cpp:11870`) and `BeginSkill_Mon
 
 ### `EventSkill_Monster()` — Per-Species Skill Effect Dispatcher
 
-**Confirmed at `src/shared/character.cpp:12051`** (function definition). Called from `smCHAR::EventSkill()` (`character.cpp:12977`) when the monster's state is `smCHAR_STATE_ENEMY`, which delegates immediately to `EventSkill_Monster()` (`character.cpp:12990`).
+**Confirmed at `src/game/actors/character.cpp:12051`** (function definition). Called from `smCHAR::EventSkill()` (`character.cpp:12977`) when the monster's state is `smCHAR_STATE_ENEMY`, which delegates immediately to `EventSkill_Monster()` (`character.cpp:12990`).
 
 **Purpose**: Fires the client-side particle/sound effect for each monster species' special skill animation frame event. This is purely a *visual/audio* client function — it does not compute or apply damage. The server drives the actual attack; this is triggered by the replayed motion data (`ActionPattern=99`).
 
@@ -623,7 +623,7 @@ Clients call `BeginAttack_Monster()` (`character.cpp:11870`) and `BeginSkill_Mon
 1. `PlayAttack()` — applies the motion's normal attack logic (hit detection frame sync).
 2. `CharPlaySound(this)` — plays the monster's configured sound effect.
 
-**Evidence**: `src/shared/character.cpp:12051–12976` (full function body).
+**Evidence**: `src/game/actors/character.cpp:12051–12976` (full function body).
 
 ---
 
@@ -637,8 +637,8 @@ Clients call `BeginAttack_Monster()` (`character.cpp:11870`) and `BeginSkill_Mon
 | `chrMonsterCnt` | Runtime count | Successfully decoded monster type definitions; storage is sized to the startup file enumeration, not a fixed definition limit |
 | `STG_MONSTER_MAX` | `256` | Maximum monsters per field (`STG_AREA::lpCharMonster[]`) (`onserver.h:125`) |
 | `REOPEN_COUNT_NUM` | `256` | Tick countdown before an off-screen inactive monster is removed (`OnSever.cpp:716`) |
-| `DIST_TRANSLEVEL_LOW` | `0x320000` | Monster targeting scan radius limit and leash-break threshold. Confirmed: `#define DIST_TRANSLEVEL_LOW 0x320000` at `src/shared/character.h:28` with comment `((64*20)^2)*2`. |
-| `DIST_TRANSLEVEL_CONNECT` | `0x120000` | Player update streaming radius; also gate-proximity limit. Confirmed: `#define DIST_TRANSLEVEL_CONNECT 0x120000` at `src/shared/character.h:31` with comment `((64*16)^2)*2` (note: the active block, lines 24–31, supersedes the commented-out block at lines 14–21 which had different values). |
+| `DIST_TRANSLEVEL_LOW` | `0x320000` | Monster targeting scan radius limit and leash-break threshold. Confirmed: `#define DIST_TRANSLEVEL_LOW 0x320000` at `src/game/actors/character.h:28` with comment `((64*20)^2)*2`. |
+| `DIST_TRANSLEVEL_CONNECT` | `0x120000` | Player update streaming radius; also gate-proximity limit. Confirmed: `#define DIST_TRANSLEVEL_CONNECT 0x120000` at `src/game/actors/character.h:31` with comment `((64*16)^2)*2` (note: the active block, lines 24–31, supersedes the commented-out block at lines 14–21 which had different values). |
 | `DIST_AROUND_NEAR` | `256*256` | Small leash radius (`OnSever.cpp:673`) |
 | `DIST_AROUND_MIDDLE` | `(16*64)*(16*64)` | Medium leash radius (`OnSever.cpp:674`) |
 | Default spawn leash | `(64*20)^2 = 1,638,400` | `DistAroundDbl` set in `OpenMonster()` (`OnSever.cpp:7169–7170`) |
@@ -648,9 +648,9 @@ Clients call `BeginAttack_Monster()` (`character.cpp:11870`) and `BeginSkill_Mon
 | `rsSTG_MONSTER_MAX` | `50` | Maximum monster entries per `.spm` file (`fileread.h:34`) |
 | `rsBOSS_MONSTER_MAX` | `16` | Maximum boss entries per `.spm` file (`fileread.h:35`) |
 | `800*800 = 640000` | override | Sight value set for hardcore event boss monsters (`svrEventSpawn.cpp:128`) |
-| `MONSTER_CLASS_BOSS` | `1` | Boss class code. Confirmed: `#define MONSTER_CLASS_BOSS 1` at `src/shared/smPacket.h:2759`. |
-| `MONSTER_CLASS_HAMMER` | `200` | Hammer monster class code. Confirmed: `#define MONSTER_CLASS_HAMMER 200` at `src/shared/smPacket.h:2760`. |
-| `MONSTER_CLASS_GHOST` | `300` | Ghost monster class code. Confirmed: `#define MONSTER_CLASS_GHOST 300` at `src/shared/smPacket.h:2761`. Used in server spawn logic: `OnSever.cpp:7530` checks `wPlayClass[0]==MONSTER_CLASS_GHOST` when `rsServerConfig.Event_Ghost` is set to select the ghost event variant (`snCHAR_SOUND_MRGHOST`). Also used at `OnSever.cpp:1744` to handle `MONSTER_CLASS_HAMMER` spawning. |
+| `MONSTER_CLASS_BOSS` | `1` | Boss class code. Confirmed: `#define MONSTER_CLASS_BOSS 1` at `src/network/protocol/smPacket.h:2759`. |
+| `MONSTER_CLASS_HAMMER` | `200` | Hammer monster class code. Confirmed: `#define MONSTER_CLASS_HAMMER 200` at `src/network/protocol/smPacket.h:2760`. |
+| `MONSTER_CLASS_GHOST` | `300` | Ghost monster class code. Confirmed: `#define MONSTER_CLASS_GHOST 300` at `src/network/protocol/smPacket.h:2761`. Used in server spawn logic: `OnSever.cpp:7530` checks `wPlayClass[0]==MONSTER_CLASS_GHOST` when `rsServerConfig.Event_Ghost` is set to select the ghost event variant (`snCHAR_SOUND_MRGHOST`). Also used at `OnSever.cpp:1744` to handle `MONSTER_CLASS_HAMMER` spawning. |
 
 ---
 

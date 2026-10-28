@@ -19,18 +19,18 @@ Companion documents that must be read alongside this one:
 | `src/server/PartySever.cpp` | 1–1058 | **Server-authoritative** party state machine: formation, join, leave, disband, EXP split, money split, chat relay, disconnect cleanup |
 | `src/server/OnSever.cpp` | 18465–18548, 19674–19743, 21141–21169, 24599–24698 | Main server packet switch: routes party packets to PartySever functions; also contains the `//party` chat command that initiates invite |
 | `src/server/Svr_Damge.cpp` | 704–720, 814–1168, 1173–1621, 2850–2902, 4191–4271 | **Server-authoritative** PvP damage routing: `rsSendAttackUser`, `rsSendAttackDataToUser`, `RecvRangeAttack_User`, `RecvRangeAttackUser`; PvP zone gating; damage factor `PK_POWER_DIVIDE` |
-| `src/shared/netplay.cpp` | 3024–3150, 9037–9078, 4396, 3568 | **Client** packet handlers for party update, join, release, chat, potion; `SendJoinPartyUser`, `PartyButton` |
-| `src/shared/smPacket.h` | 941, 1282–1329, 2282–2337, 2434–2660 | `PARTY_PLAYER_MAX`, `PARTY_STATE_*`, packet structs (`TRANS_PARTY_USERS`, `TRANS_PARTY_PLAYINFO`, `TRANS_PARTY_SKILL`), `rsSERVER_CONFIG` PK fields, `rsPLAYINFO` party fields |
+| `src/network/dispatch/netplay.cpp` | 3024–3150, 9037–9078, 4396, 3568 | **Client** packet handlers for party update, join, release, chat, potion; `SendJoinPartyUser`, `PartyButton` |
+| `src/network/protocol/smPacket.h` | 941, 1282–1329, 2282–2337, 2434–2660 | `PARTY_PLAYER_MAX`, `PARTY_STATE_*`, packet structs (`TRANS_PARTY_USERS`, `TRANS_PARTY_PLAYINFO`, `TRANS_PARTY_SKILL`), `rsSERVER_CONFIG` PK fields, `rsPLAYINFO` party fields |
 | `src/server/onserver.h` | 2, 46 | `LIMIT_PK_LEVEL = 20`, `rsCASTLE_FIELD = 33` |
 | `src/shared/smLib3d/smType.h` | 19–22 | `fONE = 256`, `FLOATNS = 8` — fixed-point scale for position arithmetic |
-| `src/shared/character.h` | 34–36 | `PARTY_GETTING_DIST = (18*64*18*64)`, `PARTY_GETTING_DIST2 = (17*64*17*64)` |
-| `src/client/HoBaram/HoParty.h` | 1–138 | Client-side party UI struct `hoPartyMember`, `HoParty` class |
+| `src/game/actors/character.h` | 34–36 | `PARTY_GETTING_DIST = (18*64*18*64)`, `PARTY_GETTING_DIST2 = (17*64*17*64)` |
+| `src/presentation/ui/party/HoParty.h` | 1–138 | Client-side party UI struct `hoPartyMember`, `HoParty` class |
 
 ---
 
 ## Core Party Structs and Constants
 
-### Constants (`src/shared/smPacket.h`, `src/shared/character.h`, `src/shared/smLib3d/smType.h`)
+### Constants (`src/network/protocol/smPacket.h`, `src/game/actors/character.h`, `src/shared/smLib3d/smType.h`)
 
 | Name | Value | Meaning |
 |------|-------|---------|
@@ -43,7 +43,7 @@ Companion documents that must be read alongside this one:
 | `fONE` | `256` | Fixed-point scale: 1 world unit = 256 position units |
 | `FLOATNS` | `8` | Right-shift to convert fixed-point to integer: `int_dist = (pos_a - pos_b) >> 8` |
 
-### `rsPLAYINFO` Party Fields (`src/shared/smPacket.h:1282–1329`, server-side struct)
+### `rsPLAYINFO` Party Fields (`src/network/protocol/smPacket.h:1282–1329`, server-side struct)
 
 | Field | Type | Meaning |
 |-------|------|---------|
@@ -58,7 +58,7 @@ Companion documents that must be read alongside this one:
 
 **Note**: The party state is maintained **only in memory** on the server. There is no party table in the database; the party collapses when any member disconnects or re-logs.
 
-### `_PARTY_USER` — One-member record inside `TRANS_PARTY_USERS` (`src/shared/smPacket.h:2287`)
+### `_PARTY_USER` — One-member record inside `TRANS_PARTY_USERS` (`src/network/protocol/smPacket.h:2287`)
 
 | Field | Type | Meaning |
 |-------|------|---------|
@@ -70,7 +70,7 @@ Companion documents that must be read alongside this one:
 | `Life[2]` | `short[2]` | Current / max HP |
 | `x`, `z` | `int` | World position (fixed-point) |
 
-### `TRANS_PARTY_USERS` — S→C full party snapshot (`src/shared/smPacket.h:2298`)
+### `TRANS_PARTY_USERS` — S→C full party snapshot (`src/network/protocol/smPacket.h:2298`)
 
 ```
 struct TRANS_PARTY_USERS {
@@ -90,7 +90,7 @@ party window arrays and before storing the member count. Life percent is
 32-byte field even without a terminator, and each model path up to 63 bytes, so
 the local `hoPartyMember` strings are always terminated.
 
-### `TRANS_PARTY_PLAYINFO` — S→C incremental HP/pos update (`src/shared/smPacket.h:2316`)
+### `TRANS_PARTY_PLAYINFO` — S→C incremental HP/pos update (`src/network/protocol/smPacket.h:2316`)
 
 ```
 struct TRANS_PARTY_PLAYINFO {
@@ -101,10 +101,10 @@ struct TRANS_PARTY_PLAYINFO {
     _PARTY_PLAYINFO PlayInfo[PARTY_PLAYER_MAX];  // dwObjectSerial, Level, Life[2], x, z
 };
 ```
-Sent at every `smTRANSCODE_POSITION` tick from the master's client (`src/shared/netplay.cpp:3118–3126`).
+Sent at every `smTRANSCODE_POSITION` tick from the master's client (`src/network/dispatch/netplay.cpp:3118–3126`).
 The client reader applies the same `0..PARTY_PLAYER_MAX` count clamp and zero-max-life rule.
 
-### `TRANS_PARTY_SKILL` — Party-wide skill broadcast (`src/shared/smPacket.h:2327`)
+### `TRANS_PARTY_SKILL` — Party-wide skill broadcast (`src/network/protocol/smPacket.h:2327`)
 
 ```
 struct TRANS_PARTY_SKILL {
@@ -142,12 +142,12 @@ smTRANS_CHAR_COMMAND {
 }
 ```
 
-**Client receives** `smTRANSCODE_PARTY_REQUEST` (`src/shared/netplay.cpp:3024–3030`):
+**Client receives** `smTRANSCODE_PARTY_REQUEST` (`src/network/dispatch/netplay.cpp:3024–3030`):
 Calls `SetInterfaceParty(szName, WParam)` to show the accept/decline dialog (only if warehouse is not open).
 
 ### Accept / Join
 
-When the target accepts, the client sends `smTRANSCODE_PARTY_JOIN` with `WParam = inviter's dwObjectSerial` (`src/shared/netplay.cpp:9041–9047`):
+When the target accepts, the client sends `smTRANSCODE_PARTY_JOIN` with `WParam = inviter's dwObjectSerial` (`src/network/dispatch/netplay.cpp:9041–9047`):
 
 **Server handler** (`src/server/OnSever.cpp:24599–24622`):
 ```
@@ -196,7 +196,7 @@ Serialises the entire current roster into `TRANS_PARTY_USERS` and broadcasts to 
 
 ### PARTY_COMMAND packet (`smTRANSCODE_PARTY_COMMAND = 0x484700A5`)
 
-Sent by the client UI (`src/shared/netplay.cpp:9068`, `PartyButton` function) or via chat commands on the server. The `LParam` field selects the operation:
+Sent by the client UI (`src/network/dispatch/netplay.cpp:9068`, `PartyButton` function) or via chat commands on the server. The `LParam` field selects the operation:
 
 | `LParam` | Operation | Server function | Notes |
 |----------|-----------|-----------------|-------|
@@ -205,7 +205,7 @@ Sent by the client UI (`src/shared/netplay.cpp:9068`, `PartyButton` function) or
 | `2` | Kick member | `lpPlayInfo2->SecedeParty()` | Caller must be master; `WParam` = target's serial |
 | `3` | Leave party (self) | `lpPlayInfo->SecedeParty()` | Any member |
 
-Non-master clients are blocked from commands 0–2 client-side (`src/shared/netplay.cpp:9073`): `if (Button < 3 && InterfaceParty.PartyMember[0].ChrCode != lpCurPlayer->dwObjectSerial) return FALSE`.
+Non-master clients are blocked from commands 0–2 client-side (`src/network/dispatch/netplay.cpp:9073`): `if (Button < 3 && InterfaceParty.PartyMember[0].ChrCode != lpCurPlayer->dwObjectSerial) return FALSE`.
 
 ### `SecedeParty()` (`src/server/PartySever.cpp:774–811`)
 
@@ -406,13 +406,13 @@ if (lpPlayInfo->lpPartyMaster && rsServerConfig.AreaServer.IP_Count > 0) {
 
 `UpdatePartyPlayInfo()` (`src/server/PartySever.cpp:316–368`) broadcasts `TRANS_PARTY_PLAYINFO` (code `smTRANSCODE_PARTY_PLAYUPDATE`) to all members with current level, HP, and XZ position. This also recomputes `PartyLevelAverage`.
 
-On the client side, `smTRANSCODE_PARTY_PLAYUPDATE` triggers: if the first member in the update is `lpCurPlayer`, the client re-forwards the packet to any linked area servers (`src/shared/netplay.cpp:3118–3126`).
+On the client side, `smTRANSCODE_PARTY_PLAYUPDATE` triggers: if the first member in the update is `lpCurPlayer`, the client re-forwards the packet to any linked area servers (`src/network/dispatch/netplay.cpp:3118–3126`).
 
 ---
 
 ## Incremental Party Update Rate
 
-`PLAYSERVER_SENDCOUNTER = (70 * 1) = 70` ticks per second (1 second) is the server tick interval hint (`src/shared/character.h:51`). Party position/HP updates are driven by `smTRANSCODE_POSITION` packets from the client, not on a fixed timer.
+`PLAYSERVER_SENDCOUNTER = (70 * 1) = 70` ticks per second (1 second) is the server tick interval hint (`src/game/actors/character.h:51`). Party position/HP updates are driven by `smTRANSCODE_POSITION` packets from the client, not on a fixed timer.
 
 ---
 
@@ -424,7 +424,7 @@ PvP is **server-authoritative**. The client never applies PvP damage locally; it
 
 ### Character State Field
 
-`smCHAR_INFO.State` (`src/shared/smPacket.h:500–502, 654`) distinguishes entity types:
+`smCHAR_INFO.State` (`src/network/protocol/smPacket.h:500–502, 654`) distinguishes entity types:
 
 | `State` value | Constant | Meaning |
 |---------------|----------|---------|
@@ -442,7 +442,7 @@ The `else` branch at line 704 handles the case where `lpChar == NULL` or the tar
 
 ### PvP Enable Conditions
 
-**Three modes** are implemented, controlled by `rsSERVER_CONFIG` (`src/shared/smPacket.h:2464, 2627, 2629`):
+**Three modes** are implemented, controlled by `rsSERVER_CONFIG` (`src/network/protocol/smPacket.h:2464, 2627, 2629`):
 
 #### Mode 1 — Global PK enabled (`Enable_PK != 0`)
 
@@ -638,7 +638,7 @@ It records the **attacker's** damage contribution against castle-related structu
 
 ## Party State Across Area Servers
 
-When `rsServerConfig.AreaServer.IP_Count > 0` (multi-server setup), the client relays `TRANS_PARTY_PLAYINFO` to area servers via `smWsockServer` and `smWsockExtendServer` (`src/shared/netplay.cpp:3119–3126`). Similarly, `smTRANSCODE_PARTY_RELEASE` is forwarded to area servers (`src/shared/netplay.cpp:3143–3148`). The `smTRANSCODE_PARTY_PLAYUPDATE` server-side handler calls `UpdateServerPartyPlayer` which rebuilds the master's `lpPartyPlayers[]` array from the transmitted serials (`src/server/PartySever.cpp:373–442`) — necessary when party members are on different area servers.
+When `rsServerConfig.AreaServer.IP_Count > 0` (multi-server setup), the client relays `TRANS_PARTY_PLAYINFO` to area servers via `smWsockServer` and `smWsockExtendServer` (`src/network/dispatch/netplay.cpp:3119–3126`). Similarly, `smTRANSCODE_PARTY_RELEASE` is forwarded to area servers (`src/network/dispatch/netplay.cpp:3143–3148`). The `smTRANSCODE_PARTY_PLAYUPDATE` server-side handler calls `UpdateServerPartyPlayer` which rebuilds the master's `lpPartyPlayers[]` array from the transmitted serials (`src/server/PartySever.cpp:373–442`) — necessary when party members are on different area servers.
 
 ---
 

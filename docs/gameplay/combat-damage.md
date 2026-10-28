@@ -10,22 +10,22 @@ This document describes how combat hit resolution and damage calculation work in
 
 | Path | Role |
 |------|------|
-| `src/shared/Damage.cpp` | Client-side: builds `TRANS_ATTACKDATA2` / `TRANS_SKIL_ATTACKDATA2` packets, selects range targets, sends attack to server, packet encoding/decoding (static and dynamic) |
-| `src/shared/damage.h` | Client-side function declarations; encoding function pointer typedefs |
+| `src/game/combat/Damage.cpp` | Client-side: builds `TRANS_ATTACKDATA2` / `TRANS_SKIL_ATTACKDATA2` packets, selects range targets, sends attack to server, packet encoding/decoding (static and dynamic) |
+| `src/game/combat/damage.h` | Client-side function declarations; encoding function pointer typedefs |
 | `src/server/Svr_Damge.cpp` | **Server-authoritative damage resolution**: validates packets, applies skill modifiers, elemental resistance, absorption, critical hits, PvP forwarding, and writes HP changes |
 | `src/server/svr_Damage.h` | Server-side function declarations |
-| `src/shared/smPacket.h` | Packet structs (`TRANS_ATTACKDATA`, `TRANS_ATTACKDATA2`, `TRANS_SKIL_ATTACKDATA`, `TRANS_SKIL_ATTACKDATA2`) and `rsPLAYINFO` fields for limits and anti-cheat |
-| `src/client/sinbaram/sinSubMain.cpp` | `sinGetAccuracy()` and `sinGetMonsterAccuracy()` — hit-chance formulas used by the client |
-| `src/client/sinbaram/sinInvenTory.h` | Element type constants (`sITEMINFO_BIONIC` through `sITEMINFO_NONE`) |
-| `src/shared/fileread.cpp` | `GetRandomPos(Min, Max)` — uniform random in `[Min, Max]` |
-| `src/shared/character.h` | `smCHAR_INFO` struct fields referenced throughout |
+| `src/network/protocol/smPacket.h` | Packet structs (`TRANS_ATTACKDATA`, `TRANS_ATTACKDATA2`, `TRANS_SKIL_ATTACKDATA`, `TRANS_SKIL_ATTACKDATA2`) and `rsPLAYINFO` fields for limits and anti-cheat |
+| `src/app/sinSubMain.cpp` | `sinGetAccuracy()` and `sinGetMonsterAccuracy()` — hit-chance formulas used by the client |
+| `src/game/items/sinInvenTory.h` | Element type constants (`sITEMINFO_BIONIC` through `sITEMINFO_NONE`) |
+| `src/app/config/fileread.cpp` | `GetRandomPos(Min, Max)` — uniform random in `[Min, Max]` |
+| `src/game/actors/character.h` | `smCHAR_INFO` struct fields referenced throughout |
 | `src/server/onserver.h` | `LIMIT_PK_LEVEL` and server config constants |
 
 ---
 
 ## Core Structs
 
-### `smCHAR_INFO` — Combat-relevant fields (`src/shared/smPacket.h:644`)
+### `smCHAR_INFO` — Combat-relevant fields (`src/network/protocol/smPacket.h:644`)
 
 | Field | Type | Meaning |
 |-------|------|---------|
@@ -42,7 +42,7 @@ This document describes how combat hit resolution and damage calculation work in
 | `Dexterity` | `int` | Sent in `Critical[1]` for archer/atalanta classes |
 | `Brood` | `DWORD` | Monster faction (NORMAL, UNDEAD, DEMON, MUTANT, MECHANIC, USER, etc.) — used for skill bonus damage vs. specific factions |
 
-### `TRANS_ATTACKDATA2` — C2S single-target attack packet (`src/shared/smPacket.h:806`)
+### `TRANS_ATTACKDATA2` — C2S single-target attack packet (`src/network/protocol/smPacket.h:806`)
 
 | Field | Type | Meaning |
 |-------|------|---------|
@@ -64,7 +64,7 @@ This document describes how combat hit resolution and damage calculation work in
 | `dwWeaponCode` | `DWORD` | Active weapon item code |
 | `Area[0]` | `short` | Stage field code (`Area` is `short[2]`); -1 if not in a stage |
 
-### `TRANS_SKIL_ATTACKDATA2` — C2S area/skill attack packet (`src/shared/smPacket.h:849`)
+### `TRANS_SKIL_ATTACKDATA2` — C2S area/skill attack packet (`src/network/protocol/smPacket.h:849`)
 
 Same layout as `TRANS_ATTACKDATA2` but also has:
 
@@ -75,19 +75,19 @@ Same layout as `TRANS_ATTACKDATA2` but also has:
 | `TargetCount` | `int` | Number of targets hit (up to `SKIL_ATTACK_CHAR_MAX = 42`) |
 | `dwTarObjectSerial[]` | `DWORD[]` | Array of target serials |
 
-### `rsPLAYINFO` — Server-side per-connection record (`src/shared/smPacket.h:~1190+`)
+### `rsPLAYINFO` — Server-side per-connection record (`src/network/protocol/smPacket.h:~1190+`)
 
 Key combat/anti-cheat fields:
 
 | Field | Type | Meaning |
 |-------|------|---------|
-| `sLimitDamage[2]` | `short[2]` | Server-set max allowed `Power[Min, Max]` the client may send (`src/shared/smPacket.h:1359`) |
+| `sLimitDamage[2]` | `short[2]` | Server-set max allowed `Power[Min, Max]` the client may send (`src/network/protocol/smPacket.h:1359`) |
 | `sLimitCritical[2]` | `short[2]` | Server-set max allowed `Critical[0]` |
-| `AttackCount` | `int` | Attacks in the current 5-second window (`src/shared/smPacket.h:1205`) |
+| `AttackCount` | `int` | Attacks in the current 5-second window (`src/network/protocol/smPacket.h:1205`) |
 | `dwAttackTime` | `DWORD` | Start of current 5-second window |
-| `DamagePacketCount` | `int` | Last received `AttackCount`; used to reject replayed/reordered packets (`src/shared/smPacket.h:1208`) |
+| `DamagePacketCount` | `int` | Last received `AttackCount`; used to reject replayed/reordered packets (`src/network/protocol/smPacket.h:1208`) |
 | `dwDamagePacketTime` | `DWORD` | Last received `dwTime`; must be strictly increasing |
-| `BadPlayer` | `int` | When nonzero, all attack processing is silently dropped or capped (`src/shared/smPacket.h:1246`) |
+| `BadPlayer` | `int` | When nonzero, all attack processing is silently dropped or capped (`src/network/protocol/smPacket.h:1246`) |
 | `WarningCount` | `int` | Anti-cheat warning counter; stops logging after 20 (`src/server/Svr_Damge.cpp:5852`) |
 | `Send_AttackCount` / `Send_AttackDamage` | `int` | Stats: packets sent _to_ this player |
 | `Recv_AttackCount` / `Recv_AttackDamage` | `int` | Stats: packets received _from_ this player |
@@ -95,7 +95,7 @@ Key combat/anti-cheat fields:
 
 ---
 
-## Element Type Constants (`src/client/sinbaram/sinInvenTory.h:45`)
+## Element Type Constants (`src/game/items/sinInvenTory.h:45`)
 
 | Constant | Value | Element |
 |----------|-------|---------|
@@ -181,7 +181,7 @@ All authoritative damage resolution is in `src/server/Svr_Damge.cpp`.
 ### 1. Base Damage Roll
 
 ```c
-// src/shared/fileread.cpp
+// src/app/config/fileread.cpp
 int GetRandomPos(int Min, int Max) {
     int sb = (Max + 1) - Min;
     if (sb == 0) return Max;
@@ -412,13 +412,13 @@ If a single hit would exceed 25% of a higher-level target's max HP, it is capped
 The client checks accuracy before sending the attack packet. This is NOT re-validated on the server for monster targets (the server trusts the client's hit decision for PvE).
 
 ```c
-// src/shared/Damage.cpp:247-258
+// src/game/combat/Damage.cpp:247-258
 accuracy = sinGetAccuracy(lpChar->smCharInfo.Level, lpChar->smCharInfo.Defence);
 rnd = rand() % 100;
 if (rnd > accuracy) return FALSE;  // miss — packet not sent
 ```
 
-### `sinGetAccuracy` formula (`src/client/sinbaram/sinSubMain.cpp:1662`)
+### `sinGetAccuracy` formula (`src/app/sinSubMain.cpp:1662`)
 
 ```c
 int sinGetAccuracy(int desLV, int desDefense) {
@@ -436,7 +436,7 @@ int sinGetAccuracy(int desLV, int desDefense) {
 }
 ```
 
-**`Accuracy_Table[][]`** is defined at `src/client/sinbaram/sinSubMain.cpp:62` via `#include "sinTable.h"` and contains 46 bracketing pairs `{AC_R_threshold, RealAC_percent}`. The full table from `src/client/sinbaram/sinTable.h`:
+**`Accuracy_Table[][]`** is defined at `src/app/sinSubMain.cpp:62` via `#include "sinTable.h"` and contains 46 bracketing pairs `{AC_R_threshold, RealAC_percent}`. The full table from `src/game/skills/sinTable.h`:
 
 | `AC_R` lower bound | `RealAC` (%) | | `AC_R` lower bound | `RealAC` (%) |
 |---|---|---|---|---|
@@ -472,7 +472,7 @@ Lookup uses bracketing: if `AC_R >= Accuracy_Table[cnt][0] && AC_R <= Accuracy_T
 - Higher-level defenders shift result down (28% per 100 level difference).
 - `sinChar` is a module-global pointer to the local player's `smCHAR_INFO`.
 
-### `sinGetMonsterAccuracy` — monster attacking player (`src/client/sinbaram/sinSubMain.cpp:1699`)
+### `sinGetMonsterAccuracy` — monster attacking player (`src/app/sinSubMain.cpp:1699`)
 
 ```c
 int sinGetMonsterAccuracy(int MonsterLV, int MonsterAttack_Rating) {
@@ -638,7 +638,7 @@ The `AttackState` value passed in range packets maps to branches in `RecvRangeAt
 
 Two checksums protect attack packets:
 
-**Single-target (`dm_GetDamgeChkSum`, `src/shared/Damage.cpp:108`)**:
+**Single-target (`dm_GetDamgeChkSum`, `src/game/combat/Damage.cpp:108`)**:
 ```c
 DWORD dwChkSum = code;
 dwChkSum += x ^ y ^ z;
@@ -651,10 +651,10 @@ dwChkSum += SkillCode;
 dwChkSum ^= 0x68098051;
 ```
 
-**Area (`dm_GetRangeDamgeChkSum`, `src/shared/Damage.cpp:90`)**:
+**Area (`dm_GetRangeDamgeChkSum`, `src/game/combat/Damage.cpp:90`)**:
 Same structure but XOR magic constant is `0x65028086`.
 
-**S2C checksum** (`dm_GetDamgeChkSum_S2V`, `src/shared/Damage.cpp:141`):
+**S2C checksum** (`dm_GetDamgeChkSum_S2V`, `src/game/combat/Damage.cpp:141`):
 Used for server-to-client `smTRANSCODE_ATTACKDATA` packets (CrazyPacket mode):
 ```c
 dwChkSum = code;
@@ -678,25 +678,25 @@ If this fails, `BadPlayer = TRUE` and packet is dropped.
 Two modes, selected by `_USE_DYNAMIC_ENCODE` preprocessor define:
 
 **Static mode** (default when `_USE_DYNAMIC_ENCODE` not defined):
-- `dm_EncodePacket(lpPacket)` / `dm_DecodePacket(dwObjectSerial, lpPacket)` (`src/shared/Damage.cpp:1168,1193`).
+- `dm_EncodePacket(lpPacket)` / `dm_DecodePacket(dwObjectSerial, lpPacket)` (`src/game/combat/Damage.cpp:1168,1193`).
 - XOR cipher: initial key `(code ^ (code << 7)) + size * 6604`, with secondary key `(code + objectSerial) & 0xFFCF`, increment = `cnt2 + cnt2 + cnt3` each DWORD.
 
 **Dynamic mode** (`_USE_DYNAMIC_ENCODE`):
 - Server sends machine-code x86 payloads to client (`rsSendDamageFuncToClient`, `rsSendDamageFuncToClient2`) with per-session keys baked in.
-- Client-side function pointers: `fnEncodeDamagePacket` / `fnDecodeDamagePacket` (`src/shared/Damage.cpp:79–80`).
+- Client-side function pointers: `fnEncodeDamagePacket` / `fnDecodeDamagePacket` (`src/game/combat/Damage.cpp:79–80`).
 - Server decodes with `rsDecodeDamagePacket()` / `rsEncodeDamagePacket()` using `dwDamagePacketKey[2]` / `dwDamagePacketKey2[2]`.
 - UNVERIFIED: The dynamic ASM blob is x86-specific; behavior under 64-bit builds is unknown.
 
 ### Damage Limit Enforcement
 
-The server stores per-player `sLimitDamage[2]` and `sLimitCritical[2]` (`src/shared/smPacket.h:1359`). These are set when the client sends `smTRANSCODE_LIMIT_DAMAGE` during character equip/stat updates (`CheckMaxDamage()` / `SendMaxDamageToServer()`).
+The server stores per-player `sLimitDamage[2]` and `sLimitCritical[2]` (`src/network/protocol/smPacket.h:1359`). These are set when the client sends `smTRANSCODE_LIMIT_DAMAGE` during character equip/stat updates (`CheckMaxDamage()` / `SendMaxDamageToServer()`).
 
 On receiving an attack packet, if `Power[0] > sLimitDamage[0]` or `Power[1] > sLimitDamage[1]` or `Critical[0] > sLimitCritical[0]`:
 - Logs to blacklist server (error code `8510`).
 - **Clamps** the values to the limit rather than dropping the packet.
 - `src/server/Svr_Damge.cpp:4338–4378` (single-target); `src/server/Svr_Damge.cpp:5354–5392` (area).
 
-Client-side `wLimitDamage[8]` obfuscation (`src/shared/Damage.cpp:873–956`): The array stores XOR-obfuscated damage/crit limits with a checksum word. The checksum integrity check: `wDamage[0]*3 + wDamage[1]*5 + wDamage[2]*7 + wDamage[3]*9 == wDamage[4]` (evaluated on decoded/plaintext values before XOR). Encoding applies `wLimitDamage[5]` (a time-based word) as XOR key.
+Client-side `wLimitDamage[8]` obfuscation (`src/game/combat/Damage.cpp:873–956`): The array stores XOR-obfuscated damage/crit limits with a checksum word. The checksum integrity check: `wDamage[0]*3 + wDamage[1]*5 + wDamage[2]*7 + wDamage[3]*9 == wDamage[4]` (evaluated on decoded/plaintext values before XOR). Encoding applies `wLimitDamage[5]` (a time-based word) as XOR key.
 
 ### Attack-Rate Limiting
 
@@ -734,7 +734,7 @@ Exception: `SKILL_PLAY_FALCON`, `SKILL_PLAY_MAGNETIC_SPHERE`, `SKILL_PLAY_CHARGI
 
 ### Speed Protection (Client-Side)
 
-`LockSpeedProtect()` / `UnlockSpeedProtect()` (`src/shared/Damage.cpp:1083–1165`) capture hashes of `FrameStep`, `AttackSkil` before and after an attack. If the hash changes (e.g., a speed hack modifies these), the client sends `smTRANSCODE_WARNING_CLIENT` to the server with `WParam = 100` (speed change) or `WParam = 101` (skill code change).
+`LockSpeedProtect()` / `UnlockSpeedProtect()` (`src/game/combat/Damage.cpp:1083–1165`) capture hashes of `FrameStep`, `AttackSkil` before and after an attack. If the hash changes (e.g., a speed hack modifies these), the client sends `smTRANSCODE_WARNING_CLIENT` to the server with `WParam = 100` (speed change) or `WParam = 101` (skill code change).
 
 ---
 
@@ -808,13 +808,13 @@ These prepare the `lpTransSkill_AttackData->dwTarObjectSerial[]` array and `lpSe
 
 | Function | Location | Behavior |
 |----------|----------|---------|
-| `dm_SelectRange(x,y,z,range,useAR,count)` | `src/shared/Damage.cpp:462` | Sphere selection; optional accuracy roll per target; optional max count |
-| `dm_SelectRange(x,y,z,range,useAR)` | `src/shared/Damage.cpp:519` | Overload wrapper (no count limit) |
-| `dm_SelectRangeBox(lpCurChar,rect,useAR)` | `src/shared/Damage.cpp:526` | Box selection in attacker-local space (uses `GetMoveLocation` rotation) |
-| `dm_SelectDamageCount(char,count,size)` | `src/shared/Damage.cpp:575` | Select up to `count` nearest enemies within `size` radius |
-| `dm_SelectDamageCount(char,target,count,size)` | `src/shared/Damage.cpp:630` | Chain-hit variant: primary target first, then nearest |
-| `dm_SelectDamageChainCount(char,target,count,size)` | `src/shared/Damage.cpp:691` | True chain: each next target must be near the previous target |
-| `dm_AddRangeDamage(char)` | `src/shared/Damage.cpp:774` | Manually add a specific target |
+| `dm_SelectRange(x,y,z,range,useAR,count)` | `src/game/combat/Damage.cpp:462` | Sphere selection; optional accuracy roll per target; optional max count |
+| `dm_SelectRange(x,y,z,range,useAR)` | `src/game/combat/Damage.cpp:519` | Overload wrapper (no count limit) |
+| `dm_SelectRangeBox(lpCurChar,rect,useAR)` | `src/game/combat/Damage.cpp:526` | Box selection in attacker-local space (uses `GetMoveLocation` rotation) |
+| `dm_SelectDamageCount(char,count,size)` | `src/game/combat/Damage.cpp:575` | Select up to `count` nearest enemies within `size` radius |
+| `dm_SelectDamageCount(char,target,count,size)` | `src/game/combat/Damage.cpp:630` | Chain-hit variant: primary target first, then nearest |
+| `dm_SelectDamageChainCount(char,target,count,size)` | `src/game/combat/Damage.cpp:691` | True chain: each next target must be near the previous target |
+| `dm_AddRangeDamage(char)` | `src/game/combat/Damage.cpp:774` | Manually add a specific target |
 
 All exclude targets with `smCHAR_MONSTER_USER` brood (player-controlled creatures like pets). Height check: `abs(dy) < 65` for most, `< 70` for chain variants.
 
@@ -832,7 +832,7 @@ All exclude targets with `smCHAR_MONSTER_USER` brood (player-controlled creature
 
 5. **`Critical[1]` is NOT a crit modifier** — it is the attacker's primary stat sent as context for magic skill formulas on the server. It only influences magic skill damage (e.g., `HolyBolt_Damage[pt][0] + Critical[1] / 8`). It does not affect the critical hit probability roll.
 
-6. **`_USE_DYNAMIC_ENCODE` vs static**: The static path uses `dm_EncodePacket` / `dm_DecodePacket` (keyed on client-side object serial). The dynamic path uses per-session machine code injected from the server. Both compile from the same files; which path is active depends on the `#define`. The dynamic path requires `fnEncodeDamagePacket` and `fnDecodeDamagePacket` to both be non-null before packets are sent (`src/shared/Damage.cpp:359`).
+6. **`_USE_DYNAMIC_ENCODE` vs static**: The static path uses `dm_EncodePacket` / `dm_DecodePacket` (keyed on client-side object serial). The dynamic path uses per-session machine code injected from the server. Both compile from the same files; which path is active depends on the `#define`. The dynamic path requires `fnEncodeDamagePacket` and `fnDecodeDamagePacket` to both be non-null before packets are sent (`src/game/combat/Damage.cpp:359`).
 
 7. **`PK_POWER_DIVIDE = 5`**: PvP damage is always one-fifth of the computed monster damage. There is no separate PvP stat or resistance system — just this divisor applied server-side before forwarding. Elemental resistances of the PvP target are applied (in the new protocol path) before dividing.
 

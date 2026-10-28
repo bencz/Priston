@@ -12,18 +12,18 @@ Skill activation follows a two-phase dispatch: first a validation gate (`sinChec
 
 | File | Lines | Role |
 |------|-------|------|
-| `src/shared/SkillSub.h` | 19 | Public API of the skill logic module (8 function declarations) |
-| `src/shared/SkillSub.cpp` | ~3928 | Implementations: `OpenPlaySkill`, `PlaySkillAttack`, `PlaySkillLoop`, `CheckPlaySkill`, `GetSkillDistRange`, `SetSkillMotionBlurColor`, `GetSkillPower`, `LearnSkillEffect` |
-| `src/client/sinbaram/sinSkill.h` | 674 | Data structures: `sSKILL_INFO`, `sSKILL`, `sUSESKILL`, `cSKILL`; all SKILL_CODE defines; global array declarations |
-| `src/client/sinbaram/sinSkill.cpp` | 7097 | `cSKILL` class implementation: per-frame `Main()`, `CheckUseSkillState()`, `CheckSkillPoints()`, `SearchUseSkill()`, etc. |
-| `src/client/sinbaram/sinSkill_Info.h` | ~850 | Static initializer data for `sSkill_Info[]` — name, doc, requirements, weapon codes, function pointers, mana pointers |
-| `src/client/sinbaram/sinSkill_Info.cpp` | ~600 | Per-skill stat tables (damage ranges, mana costs, durations, ranges) indexed [0..9] for levels 1..10 |
+| `src/game/skills/SkillSub.h` | 19 | Public API of the skill logic module (8 function declarations) |
+| `src/game/skills/SkillSub.cpp` | ~3928 | Implementations: `OpenPlaySkill`, `PlaySkillAttack`, `PlaySkillLoop`, `CheckPlaySkill`, `GetSkillDistRange`, `SetSkillMotionBlurColor`, `GetSkillPower`, `LearnSkillEffect` |
+| `src/game/skills/sinSkill.h` | 674 | Data structures: `sSKILL_INFO`, `sSKILL`, `sUSESKILL`, `cSKILL`; all SKILL_CODE defines; global array declarations |
+| `src/game/skills/sinSkill.cpp` | 7097 | `cSKILL` class implementation: per-frame `Main()`, `CheckUseSkillState()`, `CheckSkillPoints()`, `SearchUseSkill()`, etc. |
+| `src/game/skills/sinSkill_Info.h` | ~850 | Static initializer data for `sSkill_Info[]` — name, doc, requirements, weapon codes, function pointers, mana pointers |
+| `src/game/skills/sinSkill_Info.cpp` | ~600 | Per-skill stat tables (damage ranges, mana costs, durations, ranges) indexed [0..9] for levels 1..10 |
 | `src/client/sinbaram/SkillFunction/Morayion.h` | 448 | Declares `sinCheckSkillUseOk`, `sinUseManaStamina`, `sinContinueSkillSet`, `sinCheckContinueSkill`, all `F_xxx()` function pointers for Knight/Atalanta/Priestess/Magician |
 | `src/client/sinbaram/SkillFunction/Morayion.cpp` | ~400 | Implements: mutual exclusion table `sinNotToggleSkill_CODE[][5]`, `sinCheckSkillUseOk`, `sinUseManaStamina`, `sinContinueSkillSet`, `sinCheckContinueSkill` (stub), and all `F_xxx()` for Knight/Atalanta/Priestess/Magician class skills |
 | `src/client/sinbaram/SkillFunction/Tempskron.h` | ~60 | Declares `CheckContinueSkill`, `SwitchSkill`, `ContinueSkillUse`, and `F_xxx()` for Mechanician/Fighter/Pikeman/Archer class skills |
 | `src/client/sinbaram/SkillFunction/Tempskron.cpp` | ~700 | Implements Mechanician/Fighter skill `F_xxx()` functions; **the real buff expiry handler `CheckContinueSkill()`**; `SwitchSkill()` exclusion logic; `sinMasteryIncreaIndex[16]` table |
-| `src/client/sinbaram/sinSubMain.cpp` | — | Per-frame `sinSubMain()` — calls `CheckContinueSkill()` and `cSkill.CheckSkillMastery()` every frame |
-| `src/shared/character.h` | — | `SKILL_PLAY_xxx` byte constants (animation/dispatch IDs), `BeginSkill()`, `SetMotionFromCode()`, `CHRMOTION_STATE_SKILL=0x150` |
+| `src/app/sinSubMain.cpp` | — | Per-frame `sinSubMain()` — calls `CheckContinueSkill()` and `cSkill.CheckSkillMastery()` every frame |
+| `src/game/actors/character.h` | — | `SKILL_PLAY_xxx` byte constants (animation/dispatch IDs), `BeginSkill()`, `SetMotionFromCode()`, `CHRMOTION_STATE_SKILL=0x150` |
 
 ---
 
@@ -31,7 +31,7 @@ Skill activation follows a two-phase dispatch: first a validation gate (`sinChec
 
 ### `sSKILL_INFO` — Skill Template (static per skill type)
 
-Defined in `src/client/sinbaram/sinSkill.h:307`. Populated from `sinSkill_Info.h` at startup.
+Defined in `src/game/skills/sinSkill.h:307`. Populated from `sinSkill_Info.h` at startup.
 
 ```cpp
 struct sSKILL_INFO {
@@ -56,7 +56,7 @@ USECODE constants: `SIN_SKILL_USE_RIGHT=0x01000000`, `SIN_SKILL_USE_LEFT=0x02000
 
 ### `sSKILL` — Skill Runtime Instance (per character per skill slot)
 
-Defined in `src/client/sinbaram/sinSkill.h:333`.
+Defined in `src/game/skills/sinSkill.h:333`.
 
 ```cpp
 struct sSKILL {
@@ -94,7 +94,7 @@ struct sSKILL {
 
 ### `sUSESKILL` — Per-Character Usable Skill Set
 
-Defined in `src/client/sinbaram/sinSkill.h:374`.
+Defined in `src/game/skills/sinSkill.h:374`.
 
 ```cpp
 struct sUSESKILL {
@@ -128,7 +128,7 @@ sSKILL ContinueSkill[10];  // slots for concurrent active buff skills
 
 ### `sSKILLPASSIVE`
 
-Tracks passive skill bonuses and elemental resistances (`src/client/sinbaram/sinSkill.h:394`):
+Tracks passive skill bonuses and elemental resistances (`src/game/skills/sinSkill.h:394`):
 
 ```cpp
 struct sSKILLPASSIVE {
@@ -156,7 +156,7 @@ cSKILL      cSkill;                      // UI/management class instance
 
 ## Skill CODE Encoding
 
-Every skill has a 32-bit `DWORD CODE` bitmask built from three fields (defined in `src/client/sinbaram/sinSkill.h:11-50`):
+Every skill has a 32-bit `DWORD CODE` bitmask built from three fields (defined in `src/game/skills/sinSkill.h:11-50`):
 
 ```
 Bits 31-24: CLASS GROUP   (top byte)
@@ -306,18 +306,18 @@ Bits 11- 8: Point           — skill level (1–10) in nibble form
 Bits 15-12: param           — extra parameter (multi-hit count, loop index, etc.)
 ```
 
-Setting pattern from `src/shared/SkillSub.cpp`:
+Setting pattern from `src/game/skills/SkillSub.cpp`:
 ```cpp
 lpCurPlayer->AttackSkil = SKILL_PLAY_EXTREME_SHIELD | (lpSkill->Point << 8);
 ```
 
-Extracting in `PlaySkillLoop()` (`src/shared/SkillSub.cpp:3572`):
+Extracting in `PlaySkillLoop()` (`src/game/skills/SkillSub.cpp:3572`):
 ```cpp
 int point = (SkillCode >> 8) & 0xF;
 int param = (SkillCode >> 12) & 0xF;
 ```
 
-`SKILL_PLAY_xxx` constants are defined in `src/shared/character.h` lines 137–325. Values are allocated by class range:
+`SKILL_PLAY_xxx` constants are defined in `src/game/actors/character.h` lines 137–325. Values are allocated by class range:
 
 | Range | Class |
 |-------|-------|
@@ -421,7 +421,7 @@ int F_Extreme_Shield() {
 
 ### Phase 4 — Animation and Damage Dispatch
 
-**For self/AOE skills — `OpenPlaySkill()` (`src/shared/SkillSub.cpp:41`):**
+**For self/AOE skills — `OpenPlaySkill()` (`src/game/skills/SkillSub.cpp:41`):**
 
 1. Checks village field state (some skills blocked in safe zones — `StageField[OnStageField]->State==FIELD_STATE_VILLAGE`).
 2. Calls `sinCheckSkillUseOk()`. On failure, returns 0.
@@ -432,7 +432,7 @@ int F_Extreme_Shield() {
 7. Optionally sets `MotionLoopSpeed` and `MotionLoop` count for multi-hit skills.
 8. For instant AOE: calls `dm_SelectRange(radius)` then `dm_SendRangeDamage()`.
 
-**For targeted attack skills — `PlaySkillAttack()` (`src/shared/SkillSub.cpp:1357`):**
+**For targeted attack skills — `PlaySkillAttack()` (`src/game/skills/SkillSub.cpp:1357`):**
 
 1. Validates PK mode and target state.
 2. Calls `sinCheckSkillUseOk()`. On failure, returns 0.
@@ -475,7 +475,7 @@ Formula: `SP_cost = UseStamina[0] + UseStamina[1] * (Point - 1)`.
 
 ### HP Cost (Raving Only)
 
-Raving deducts a percentage of max HP per multi-hit loop tick (`src/shared/SkillSub.cpp:3633`):
+Raving deducts a percentage of max HP per multi-hit loop tick (`src/game/skills/SkillSub.cpp:3633`):
 ```cpp
 PlaySkillSubLife(
     ((int)(Raving_UseLife[point-1] * 10) * lpChar->smCharInfo.Life[1]) / 1000
@@ -489,7 +489,7 @@ PlaySkillSubLife(
 
 Some skills deal damage multiple times per activation (Critical Hit, Raving, Avalanche, Elemental Shot, Storm Javelin, Bomb Shot). These set `MotionLoop = hitCount` during `PlaySkillAttack()`, causing the animation system to call `PlaySkillLoop(SkillCode, lpChar)` once per loop tick.
 
-`PlaySkillLoop()` is defined at `src/shared/SkillSub.cpp:3565`:
+`PlaySkillLoop()` is defined at `src/game/skills/SkillSub.cpp:3565`:
 
 ```cpp
 int PlaySkillLoop(int SkillCode, smCHAR *lpChar) {
@@ -519,7 +519,7 @@ Blink warning: CheckTime > (UseTime - 4) * 70 ticks
 Alpha fade:    (UseTime*70 - CheckTime) < 180 ticks (~2.5 sec)
 ```
 
-**The real buff expiry handler is `CheckContinueSkill()` in `src/client/sinbaram/SkillFunction/Tempskron.cpp:121`**, called every frame from `sinSubMain()` (`src/client/sinbaram/sinSubMain.cpp:140`). It:
+**The real buff expiry handler is `CheckContinueSkill()` in `src/client/sinbaram/SkillFunction/Tempskron.cpp:121`**, called every frame from `sinSubMain()` (`src/app/sinSubMain.cpp:140`). It:
 - Increments `ContinueSkill[i].CheckTime++` each frame for all active slots (`Tempskron.cpp:170`).
 - Forces `CheckTime = UseTime * 70` (instant expiry) when player HP reaches 0, except for quest markers, clan skills, scroll buffs, and booster items (`Tempskron.cpp:151-156`).
 - Forces instant expiry when entering a village field for most combat buffs (`Tempskron.cpp:158-167`).
@@ -620,7 +620,7 @@ Note: `SkillNum` in `SearchUseSkill()` is overridden to `j-1` (sinSkill.cpp:1440
 
 ## Attack Range Override (`GetSkillDistRange`)
 
-Defined at `src/shared/SkillSub.cpp:1199`. Returns an overridden attack range (in world units = `value * fONE`) for skills that extend or change reach, or returns 0 for skills that use the weapon's default range.
+Defined at `src/game/skills/SkillSub.cpp:1199`. Returns an overridden attack range (in world units = `value * fONE`) for skills that extend or change reach, or returns 0 for skills that use the weapon's default range.
 
 Skills with non-default ranges include:
 - `SKILL_MECHANIC_BOMB`: `Mechanic_Bomb_Attack_Range[Point-1] * 3 * fONE`
@@ -639,7 +639,7 @@ Skills with non-default ranges include:
 
 ## Motion Blur (`SetSkillMotionBlurColor`)
 
-Defined at `src/shared/SkillSub.cpp:3744`. Applies additive RGB tints to `smRender.Color_R/G/B` for specific skills that use motion blur. Only applied for:
+Defined at `src/game/skills/SkillSub.cpp:3744`. Applies additive RGB tints to `smRender.Color_R/G/B` for specific skills that use motion blur. Only applied for:
 
 - Critical Hit, Raving, Impact, Triple Impact, Brutal Swing, Chain Lance.
 
@@ -649,7 +649,7 @@ This is purely a visual effect driven by the `SKILL_PLAY_xxx` code stored in `At
 
 ## Scout Hawk Bonus (`GetSkillPower`)
 
-Defined at `src/shared/SkillSub.cpp:3796`. The Scout Hawk skill places a hawk familiar at a world position tracked by the file-local static `static sSKILL Skill_ScoutHawk` (`SkillSub.cpp:34`).
+Defined at `src/game/skills/SkillSub.cpp:3796`. The Scout Hawk skill places a hawk familiar at a world position tracked by the file-local static `static sSKILL Skill_ScoutHawk` (`SkillSub.cpp:34`).
 
 ```cpp
 int GetSkillPower(smCHAR *lpChar, smCHAR *lpChar2, int dx, int dy, int dz) {
@@ -674,7 +674,7 @@ This bonus is applied to ranged attack calculations when the target is within th
 
 ### `CheckPlaySkill()` — Point Allocation Validation
 
-Defined at `src/shared/SkillSub.cpp:3837`. Called periodically to catch client-side skill point tampering.
+Defined at `src/game/skills/SkillSub.cpp:3837`. Called periodically to catch client-side skill point tampering.
 
 The function sums `sinSkill.UseSkill[cnt].Point` for `cnt=1..12` (only first 12 skills, not all 17 — the loop is `for(cnt=1;cnt<13;cnt++)`). Any skill with `Point > 10` adds `16384` as a penalty signal.
 
@@ -704,7 +704,7 @@ For every used skill slot `j = 1 .. SIN_MAX_USE_SKILL-1` with `Flag` set:
 
 ## Skill Data Initializer Format (`sinSkill_Info.h`)
 
-The file `src/client/sinbaram/sinSkill_Info.h` is an array initializer included directly inside the `sSkill_Info[]` array initializer in `sinSkill.cpp`. Each entry follows:
+The file `src/game/skills/sinSkill_Info.h` is an array initializer included directly inside the `sSkill_Info[]` array initializer in `sinSkill.cpp`. Each entry follows:
 
 ```cpp
 {"SkillName", "Description text",
@@ -764,7 +764,7 @@ Duration arrays: single `int[10]` in seconds.
 
 ## `SearchUseSkill()` — Populating the Active Skill Set
 
-Defined at `src/client/sinbaram/sinSkill.cpp:1388`. Called on character load and on job change.
+Defined at `src/game/skills/sinSkill.cpp:1388`. Called on character load and on job change.
 
 Maps `JOB_CODE` (1–8) to `UseSkillBox` group code:
 - JOB_CODE 1 → FIGHTER, 2 → MECHANICIAN, 3 → ARCHER, 4 → PIKEMAN
@@ -795,9 +795,9 @@ Each game frame:
 
 ## Skill Network Packet Formats
 
-Two client→server skill control packets use `smTRANS_COMMAND` (`src/shared/smPacket.h:983`):
+Two client→server skill control packets use `smTRANS_COMMAND` (`src/network/protocol/smPacket.h:983`):
 
-### `SendProcessSKillToServer()` — activate buff skill (`src/shared/netplay.cpp:10401`)
+### `SendProcessSKillToServer()` — activate buff skill (`src/network/dispatch/netplay.cpp:10401`)
 
 Sends opcode `smTRANSCODE_PROCESS_SKILL2 = 0x50320A30`. Encrypted with the same `dm_EncodePacket`/`fnEncodeDamagePacket` used for attack packets.
 
@@ -812,7 +812,7 @@ Sends opcode `smTRANSCODE_PROCESS_SKILL2 = 0x50320A30`. Encrypted with the same 
 
 The server decrypts the packet, re-computes `dm_GetCommandChkSum` and compares to the stored `LParam`; mismatch logs blacklist code 8500 (`src/server/OnSever.cpp:25263–25288`).
 
-### `SendCancelSkillToServer()` — cancel/deactivate buff skill (`src/shared/netplay.cpp:10363`)
+### `SendCancelSkillToServer()` — cancel/deactivate buff skill (`src/network/dispatch/netplay.cpp:10363`)
 
 Sends opcode `smTRANSCODE_CANCEL_SKILL = 0x50320A10`. **Not** encrypted.
 
@@ -866,7 +866,7 @@ The server does NOT validate MP/SP cost or re-check mastery — it trusts the cl
 
 ## Non-Obvious Conventions and Gotchas
 
-1. **`SKILL_PLAY_BLADE_OF_BLAZE` and `SKILL_PLAY_VANISH` share `0x1A`** (`character.h:168-169`). The comment explicitly says "SKILL_PLAY_BLADE_OF_BLAZE와 같은 코드" (same code as BLADE_OF_BLAZE). This is intentional — they share the animation dispatch byte. **Confirmed** (`src/server/OnSever.cpp:31264`, `src/shared/netplay.cpp:10409`): `SendProcessSKillToServer()` puts `SKILL_PLAY_xxx` in `WParam & 0xFF`; the server reads `dwSkillCode = WParam & 0xFF`. So the server receives `0x1A` for both and disambiguates using `JOB_CODE == JOBCODE_PIKEMAN` gating in `rsRecvProcessSkill()` — only the Pikeman case will match VANISH's buff registration block, while BLADE_OF_BLAZE is handled through the `rsSetSkillAttack()` path in damage packets which also extracts only the low byte but gates on job code.
+1. **`SKILL_PLAY_BLADE_OF_BLAZE` and `SKILL_PLAY_VANISH` share `0x1A`** (`character.h:168-169`). The comment explicitly says "SKILL_PLAY_BLADE_OF_BLAZE와 같은 코드" (same code as BLADE_OF_BLAZE). This is intentional — they share the animation dispatch byte. **Confirmed** (`src/server/OnSever.cpp:31264`, `src/network/dispatch/netplay.cpp:10409`): `SendProcessSKillToServer()` puts `SKILL_PLAY_xxx` in `WParam & 0xFF`; the server reads `dwSkillCode = WParam & 0xFF`. So the server receives `0x1A` for both and disambiguates using `JOB_CODE == JOBCODE_PIKEMAN` gating in `rsRecvProcessSkill()` — only the Pikeman case will match VANISH's buff registration block, while BLADE_OF_BLAZE is handled through the `rsSetSkillAttack()` path in damage packets which also extracts only the low byte but gates on job code.
 
 2. **`SKILL_PLAY_PIKEWIND = 0x12`**, skipping `0x10` and `0x11`. Comment: "1st-tier Pikeman skill originally 0x10 → 0x12 due to conflict" (character.h:158). Do not assume sequential numbering within a class range.
 

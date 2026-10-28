@@ -12,13 +12,13 @@ Monster `.inf` files are the primary data source for every monster and NPC in Pr
 |------|------|
 | `bin/Server/GameServer/Monster/*.inf` | One file per monster/NPC. Filename prefix is the level (e.g. `100_Hest.inf`). Authoritative server data. |
 | `bin/Server/GameServer/Monster/name/*.zhoon` | Chained via `*연결파일` from the main `.inf`; supplies locale-specific name overrides (`*E_NAME`, `*C_NAME`, etc.). |
-| `src/shared/fileread.cpp` | Parser. The function `smCharDecode()` (line 4279) reads every key-value pair from an `.inf`. Also contains `DecodeOpenMonster()` (line 5382) which parses `.spm`/`.spp`/`.spc` spawn lists. |
-| `src/shared/fileread.h` | Declares `smCharDecode()` (line 19), `DecodeOpenMonster()` (line 117), and the structs `rsSTG_MONSTER`, `rsSTG_MONSTER_LIST`, `sBOSS_MONSTER`. |
-| `src/shared/smPacket.h` | Defines `smCHAR_INFO` (line 644) and `smCHAR_MONSTER_INFO` (line 547), the C++ structures that `.inf` keys fill. |
-| `src/client/sinbaram/sinItem.h` | Defines element-resistance index constants (`sITEMINFO_BIONIC=0` … `sITEMINFO_WIND=7`) used when parsing `*생체`, `*불`, etc. (lines 344–351). |
+| `src/app/config/fileread.cpp` | Parser. The function `smCharDecode()` (line 4279) reads every key-value pair from an `.inf`. Also contains `DecodeOpenMonster()` (line 5382) which parses `.spm`/`.spp`/`.spc` spawn lists. |
+| `src/app/config/fileread.h` | Declares `smCharDecode()` (line 19), `DecodeOpenMonster()` (line 117), and the structs `rsSTG_MONSTER`, `rsSTG_MONSTER_LIST`, `sBOSS_MONSTER`. |
+| `src/network/protocol/smPacket.h` | Defines `smCHAR_INFO` (line 644) and `smCHAR_MONSTER_INFO` (line 547), the C++ structures that `.inf` keys fill. |
+| `src/game/items/sinItem.h` | Defines element-resistance index constants (`sITEMINFO_BIONIC=0` … `sITEMINFO_WIND=7`) used when parsing `*생체`, `*불`, etc. (lines 344–351). |
 | `src/shared/smLib3d/smType.h` | Defines `fONE = 256` (line 21), the fixed-point scale factor used throughout. |
 | `src/server/OnSever.cpp` | Calls `InitMonster()` (definition at line 1585, called at line 11114) which glob-walks `GameServer\monster\*.inf` and calls `smCharDecode()` for each file. Max 400 monsters (`CHR_MONSTER_MAX`, line 712). Monster path constant `MonsterPath = "GameServer\\monster\\"` (line 771). |
-| `src/shared/playmain.cpp` | Calls `smCharDecode()` (line 1452) to load NPC `.inf` files on the client side (no `lpMonInfo` argument, so monster-only fields are skipped). |
+| `src/app/playmain.cpp` | Calls `smCharDecode()` (line 1452) to load NPC `.inf` files on the client side (no `lpMonInfo` argument, so monster-only fields are skipped). |
 | `bin/Server/GameServer/Field/*.spm` | Spawn-point mapping files: list which monsters appear at each field node and in what ratios. Parsed by `DecodeOpenMonster()`. |
 
 ---
@@ -48,7 +48,7 @@ A minimal monster `.inf` looks like this (shown decoded to UTF-8):
 
 ## Field-by-Field Reference
 
-All fields below are parsed inside `smCharDecode()` in `src/shared/fileread.cpp`. The C++ destination variable is listed in the "Variable" column; all fields feed into an `smCHAR_INFO *lpCharInfo` and (for monsters) an `smCHAR_MONSTER_INFO *lpMonInfo`.
+All fields below are parsed inside `smCharDecode()` in `src/app/config/fileread.cpp`. The C++ destination variable is listed in the "Variable" column; all fields feed into an `smCHAR_INFO *lpCharInfo` and (for monsters) an `smCHAR_MONSTER_INFO *lpMonInfo`.
 
 ### Identity / Display
 
@@ -93,7 +93,7 @@ All fields below are parsed inside `smCharDecode()` in `src/shared/fileread.cpp`
 
 ### Elemental Resistances
 
-All resistance values are stored as `short` in `lpCharInfo->Resistance[8]`. Indices are defined in `src/client/sinbaram/sinItem.h` (lines 344–351):
+All resistance values are stored as `short` in `lpCharInfo->Resistance[8]`. Indices are defined in `src/game/items/sinItem.h` (lines 344–351):
 
 | Korean Key | Index Constant | Element (in-game label) | C++ Field | Parser Line |
 |-----------|----------------|------------------------|-----------|-------------|
@@ -183,7 +183,7 @@ Class constants (`smPacket.h` lines 2758–2761):
 
 ### Special NPC Fields (Monster-only, used on NPCs too)
 
-These fields are only processed when `lpMonInfo` is non-null (i.e., the file is loaded as a monster/NPC, not as a player character). All are parsed inside the `if ( lpMonInfo && !NextFlag )` block at `src/shared/fileread.cpp:4816`.
+These fields are only processed when `lpMonInfo` is non-null (i.e., the file is loaded as a monster/NPC, not as a player character). All are parsed inside the `if ( lpMonInfo && !NextFlag )` block at `src/app/config/fileread.cpp:4816`.
 
 | Korean Key | Actual Key in Code | Meaning | C++ Field |
 |-----------|-------------------|---------|-----------|
@@ -258,9 +258,9 @@ Monster `.zhoon` files live in `bin/Server/GameServer/Monster/name/`.
 
 ## The Client Model `.INI` File (`*모양파일`)
 
-The `*모양파일` key stores a Windows-style relative path such as `char\monster\Hest\Hest.INI`. This is a **client-only** path loaded by `smModelDecode()` (`src/shared/fileread.cpp:967`). The function uses `szFileExt = "inx"` (line 268) to look for a compiled binary cache: it calls `smFindFile(szFile, "inx", &dwFileLen)` which converts the extension. If the `.inx` exists and its file size matches `sizeof(smMODELINFO)`, it reads that; otherwise it falls back to parsing the `.INI` text file.
+The `*모양파일` key stores a Windows-style relative path such as `char\monster\Hest\Hest.INI`. This is a **client-only** path loaded by `smModelDecode()` (`src/app/config/fileread.cpp:967`). The function uses `szFileExt = "inx"` (line 268) to look for a compiled binary cache: it calls `smFindFile(szFile, "inx", &dwFileLen)` which converts the extension. If the `.inx` exists and its file size matches `sizeof(smMODELINFO)`, it reads that; otherwise it falls back to parsing the `.INI` text file.
 
-The `.inx` binary is XOR-encoded with a key derived from `GetSpeedSum()` of the filename (`src/shared/fileread.cpp:939`), then decoded with `ModelKeyWordDecode()` on read (line 1025).
+The `.inx` binary is XOR-encoded with a key derived from `GetSpeedSum()` of the filename (`src/app/config/fileread.cpp:939`), then decoded with `ModelKeyWordDecode()` on read (line 1025).
 
 The server-side loading code (`OnSever.cpp:1639–1640`) calls `LoadOftenMeshPattern(chrMonsterList[cnt].szModelName)` after parsing all `.inf` files, so the model path is used even on the server but only for pre-caching geometry patterns.
 
@@ -268,9 +268,9 @@ The server-side loading code (`OnSever.cpp:1639–1640`) calls `LoadOftenMeshPat
 
 ## The Spawn List Files (`.spm` / `.spp` / `.spc`)
 
-These files are separate from the `.inf` files and are parsed by `DecodeOpenMonster()` (`src/shared/fileread.cpp:5382`). They reference monsters by their **Korean name** (`szName` from `*이름`), matched with `lstrcmp()` against `lpCharInfoList[cnt].szName`.
+These files are separate from the `.inf` files and are parsed by `DecodeOpenMonster()` (`src/app/config/fileread.cpp:5382`). They reference monsters by their **Korean name** (`szName` from `*이름`), matched with `lstrcmp()` against `lpCharInfoList[cnt].szName`.
 
-Default values at parse start (`src/shared/fileread.cpp:5396–5397`): `OpenInterval = 0x7F`, `OpenLimit = 3`.
+Default values at parse start (`src/app/config/fileread.cpp:5396–5397`): `OpenInterval = 0x7F`, `OpenLimit = 3`.
 
 | Key (Korean) | English alias | Meaning | C++ Field | Parser Line |
 |-------------|--------------|---------|-----------|-------------|
@@ -320,16 +320,16 @@ The parser at `fileread.cpp:4664` checks for `*이동력` (idongnyeog = "movemen
 
 The key `*이동속도` **is** parsed in `smCharDecode()` — but it is in the **item attribute parser** sub-block (line 3637), where it sets shoe speed bonuses (`lpDefItem->fSpeed[]`). In the monster context, `*이동속도` falls through every check and is silently ignored. As a result, **every monster that only has `*이동속도` ends up with `lpCharInfo->Move_Speed = 0`** (uninitialized/default).
 
-**What `Move_Speed = 0` means at runtime (confirmed):** In the client motion loop at `src/shared/character.cpp:4104–4121`, the code does:
+**What `Move_Speed = 0` means at runtime (confirmed):** In the client motion loop at `src/game/actors/character.cpp:4104–4121`, the code does:
 ```cpp
 cnt = smCharInfo.Move_Speed - 1;   // 0 - 1 = -1
 if (cnt < 0) cnt = 0;              // clamped to 0
 if (cnt > 8) cnt = 8;
 MoveSpeed = 250 + 10 * cnt;        // 250 + 0 = 250
 ```
-So `Move_Speed = 0` does **not** make the monster stationary — it falls back to the minimum movement speed of **250** engine units (the lowest tick-step value in the formula). The monster still moves; it just moves at the base minimum walk speed. This is confirmed at `src/shared/character.cpp:4104` and `4121`.
+So `Move_Speed = 0` does **not** make the monster stationary — it falls back to the minimum movement speed of **250** engine units (the lowest tick-step value in the formula). The monster still moves; it just moves at the base minimum walk speed. This is confirmed at `src/game/actors/character.cpp:4104` and `4121`.
 
-Monsters that actually move at runtime (boss monsters that use `*이동력`) get the correctly converted speed via `ConvMoveSpeed(v) = ((v-9)*16) + fONE` (`src/shared/fileread.cpp:4269`). The vast majority of standard monsters never have their `Move_Speed` set from the `.inf` file at all — they default to speed 250.
+Monsters that actually move at runtime (boss monsters that use `*이동력`) get the correctly converted speed via `ConvMoveSpeed(v) = ((v-9)*16) + fONE` (`src/app/config/fileread.cpp:4269`). The vast majority of standard monsters never have their `Move_Speed` set from the `.inf` file at all — they default to speed 250.
 
 ### Attack Speed Double-Read Bug
 The `*공격속도` block (`fileread.cpp:4681–4687`) calls `GetWord()` and assigns `Attack_Speed` **twice**:
@@ -347,15 +347,15 @@ This means:
 
 Observed in data files: nearly all monster `.inf` files supply a single numeric value. This means the effective attack speed for almost every monster is `0 * fONE = 0`. This is almost certainly a bug — the intent was likely a min/max pair like `Attack_Damage`, but the overwrite makes the first read meaningless and causes the second (empty) read to zero out the value.
 
-**What `Attack_Speed = 0` means at runtime (confirmed):** The client passes this value directly to `GetAttackSpeedMainFrame(smCharInfo.Attack_Speed)` at `src/shared/character.cpp:4930`. `GetAttackSpeedMainFrame` is **declared** at `src/shared/playsub.h:325` but its implementation does not appear anywhere in the project source — it is linked from a pre-compiled library. Therefore the return value for input `0` **cannot be confirmed from source alone**. Based on the function's name and the formula used for player attack speed, input `0` likely maps to a hardcoded minimum frame count (maximum attack rate), but this is unresolvable from the available code. Evidence: `src/shared/character.cpp:4930`, `src/shared/playsub.h:325`, `src/shared/fileread.cpp:4681–4687`.
+**What `Attack_Speed = 0` means at runtime (confirmed):** The client passes this value directly to `GetAttackSpeedMainFrame(smCharInfo.Attack_Speed)` at `src/game/actors/character.cpp:4930`. `GetAttackSpeedMainFrame` is **declared** at `src/game/world/playsub.h:325` but its implementation does not appear anywhere in the project source — it is linked from a pre-compiled library. Therefore the return value for input `0` **cannot be confirmed from source alone**. Based on the function's name and the formula used for player attack speed, input `0` likely maps to a hardcoded minimum frame count (maximum attack rate), but this is unresolvable from the available code. Evidence: `src/game/actors/character.cpp:4930`, `src/game/world/playsub.h:325`, `src/app/config/fileread.cpp:4681–4687`.
 
 ### Sight Value is Stored Squared
 After parsing `*시야`, the raw value is saved to `lpMonInfo->Real_Sight` but `lpCharInfo->Sight` is set to `value * value` (`fileread.cpp:4800`). All runtime distance checks compare squared distances (avoiding a `sqrt` call), so this is intentional. When reading `lpCharInfo->Sight` directly, remember it is the square of the listed vision distance in raw units.
 
 ### `*매직` Is Dead
-The `*매직` key (meaning "magic") appears in at least some `.inf` files (e.g. Hest line 69 in `100_Hest.inf`) with a numeric value but there is no `lstrcmp("*매직")` branch anywhere in `smCharDecode()` in `src/shared/fileread.cpp`. The value is **silently discarded** by the parser (confirmed: searched all 4,739–4,801 lines of resistance key handling — only the 8 keys `*생체`, `*물`, `*번개`, `*얼음`, `*바람`, `*지동력`, `*불`, `*독` are parsed; `*매직` is absent).
+The `*매직` key (meaning "magic") appears in at least some `.inf` files (e.g. Hest line 69 in `100_Hest.inf`) with a numeric value but there is no `lstrcmp("*매직")` branch anywhere in `smCharDecode()` in `src/app/config/fileread.cpp`. The value is **silently discarded** by the parser (confirmed: searched all 4,739–4,801 lines of resistance key handling — only the 8 keys `*생체`, `*물`, `*번개`, `*얼음`, `*바람`, `*지동력`, `*불`, `*독` are parsed; `*매직` is absent).
 
-There are exactly **8 resistance slots** in the struct: `short Resistance[8]` at `src/shared/smPacket.h:690`. Indices 0–7 correspond to the 8 parsed keys above. There is no 9th slot and no planned "magic" resistance at the binary level. Any `.inf` value under `*매직` has always been a no-op. This was likely a field planned during early development but never implemented before the resistance array was finalised at 8 elements. Evidence: `src/shared/smPacket.h:690` (array declaration), `src/shared/fileread.cpp:4739–4784` (all 8 resistance parsers, no `*매직` branch).
+There are exactly **8 resistance slots** in the struct: `short Resistance[8]` at `src/network/protocol/smPacket.h:690`. Indices 0–7 correspond to the 8 parsed keys above. There is no 9th slot and no planned "magic" resistance at the binary level. Any `.inf` value under `*매직` has always been a no-op. This was likely a field planned during early development but never implemented before the resistance array was finalised at 8 elements. Evidence: `src/network/protocol/smPacket.h:690` (array declaration), `src/app/config/fileread.cpp:4739–4784` (all 8 resistance parsers, no `*매직` branch).
 
 ### `*이동타입` Reads a Token But Stores Nothing
 The `*이동타입` block (`fileread.cpp:4868–4873`) calls `GetWord()` to consume the token but does not assign it to any variable. This is either a stub for a never-implemented movement type system or the data was moved elsewhere. The value is `0` in all known files.

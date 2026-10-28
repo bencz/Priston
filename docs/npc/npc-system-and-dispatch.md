@@ -10,17 +10,17 @@ This document describes the NPC object model, runtime lifecycle, interaction dis
 
 | File | Role |
 |---|---|
-| `src/shared/character.h` | `smCHAR` class declaration; `ActionPattern` field; `CHRMOTION_STATE_*` constants. |
-| `src/shared/character.cpp` | `smCHAR::Main()` `case 12:` (lines 6188–6359): NPC think loop — motion, wander, idle; `SetTransPlayerInfo()` (line 9730); `SetMotionFromCode()` (line 2302). Also `case 12:` reassignment at line 5421 (arena boss reverts to NPC after defeating player in job-change quest). |
-| `src/shared/smPacket.h` | `smCHAR_INFO` (line 644): `State`, `wPlayClass[2]`; `smCHAR_MONSTER_INFO` (line 547): all NPC service flags; `smTRNAS_PLAYERINFO` (line 1863): NPC spawn packet. `MONSTER_CLASS_BOSS=1` (line 2759). `JOBCODE_*` constants (lines 2735–2742). All `smTRANSCODE_*` packet codes (lines 14–495). |
-| `src/shared/fileread.cpp` | `smCharDecode()` (line 4279): sole parser for `.npc` and `.inf` files; `wPlayClass[0]` written at line 4648–4650; `wPlayClass[1]` (model scale) at line 4655–4659. |
+| `src/game/actors/character.h` | `smCHAR` class declaration; `ActionPattern` field; `CHRMOTION_STATE_*` constants. |
+| `src/game/actors/character.cpp` | `smCHAR::Main()` `case 12:` (lines 6188–6359): NPC think loop — motion, wander, idle; `SetTransPlayerInfo()` (line 9730); `SetMotionFromCode()` (line 2302). Also `case 12:` reassignment at line 5421 (arena boss reverts to NPC after defeating player in job-change quest). |
+| `src/network/protocol/smPacket.h` | `smCHAR_INFO` (line 644): `State`, `wPlayClass[2]`; `smCHAR_MONSTER_INFO` (line 547): all NPC service flags; `smTRNAS_PLAYERINFO` (line 1863): NPC spawn packet. `MONSTER_CLASS_BOSS=1` (line 2759). `JOBCODE_*` constants (lines 2735–2742). All `smTRANSCODE_*` packet codes (lines 14–495). |
+| `src/app/config/fileread.cpp` | `smCharDecode()` (line 4279): sole parser for `.npc` and `.inf` files; `wPlayClass[0]` written at line 4648–4650; `wPlayClass[1]` (model scale) at line 4655–4659. |
 | `src/server/OnSever.cpp` | `STG_AREA::OpenNpc()` (line 6472): spawns NPC into `chrAutoPlayer[]`; `STG_AREA::LoadStage()` (line 7745): loads `.spc` → triggers `OpenNpc()`; `srLinkNpcItem()` (line 2155): resolves item codes to `sDEF_ITEMINFO*` pointers; `Server_AllocMemory()` (line 1367): allocates `chrAutoPlayer[AUTOPLAYER_MAX=2048]`; `smTRANSCODE_ADD_NPC` handler (line 21302); `smTRANSCODE_DEL_NPC` handler (line 21314). Path variable `szNpcInfoPath = "GameServer\\npc\\"` (line 773). |
 | `src/server/onserver.h` | `AUTOPLAYER_MAX = 2048` (line 4); `FIX_CHAR_MAX = 100` (line 123); `STG_AREA` class (line 130) with `TransCharFixed[FIX_CHAR_MAX]` (line 155). |
 | `src/server/Svr_Damge.cpp` | `rsRecvAttackData_Old()` (line 96): handles all NPC clicks arriving as attack packets; NPC dispatch block at lines 471–691. |
-| `src/shared/netplay.cpp` | `SendAdd_Npc()` (line 7088): admin tool — packs and sends `smTRANSCODE_ADD_NPC`; `SendDelete_Npc()` (line 7124): sends `smTRANSCODE_DEL_NPC`; `smTRANSCODE_WHISPERMESSAGE` handler (line 2215): receives NPC dialog and activates talk animation/sound; `smTRANSCODE_WING_NPC` handler (line 3864): routes to teleport/quest functions; `smTRANSCODE_OPEN_WAREHOUSE` (line 3165), `smTRANSCODE_OPEN_MIXITEM` (line 3179), `smTRANSCODE_SKILL_MENU` (line 2685), `smTRANSCODE_OPEN_AGING` (line 3221), `smTRANSCODE_OPEN_SMELTING` (line 3229), `smTRANSCODE_OPEN_MANUFACTURE` (line 3238). |
-| `src/shared/playmain.cpp` | `wPlayClass[0]` switch block (line 2456–2497): client NPC click dispatches sinQuest functions; `HaCheckQuestNpc()` call (line 2500); 5-second cooldown `dwClassDelayTime` (line 2502); admin NPC preview `SetNpcFileList()` (line 1397). |
-| `src/shared/Damage.cpp` | `dm_SendTransDamage()` (line 202): client-side NPC "click" encoded as `smTRANSCODE_ATTACK_DAMAGE`; `case smCHAR_STATE_NPC:` at line 263 sets `AttackState = Resistance` (encodes quest code). |
-| `src/client/sinbaram/HaQuest.cpp` | `HaCheckQuestNpc(int NpcCount)` (line 587): free function maps NPC codes 1014–1022 to `cHaQuest::HaCheckQuestElementary()`. |
+| `src/network/dispatch/netplay.cpp` | `SendAdd_Npc()` (line 7088): admin tool — packs and sends `smTRANSCODE_ADD_NPC`; `SendDelete_Npc()` (line 7124): sends `smTRANSCODE_DEL_NPC`; `smTRANSCODE_WHISPERMESSAGE` handler (line 2215): receives NPC dialog and activates talk animation/sound; `smTRANSCODE_WING_NPC` handler (line 3864): routes to teleport/quest functions; `smTRANSCODE_OPEN_WAREHOUSE` (line 3165), `smTRANSCODE_OPEN_MIXITEM` (line 3179), `smTRANSCODE_SKILL_MENU` (line 2685), `smTRANSCODE_OPEN_AGING` (line 3221), `smTRANSCODE_OPEN_SMELTING` (line 3229), `smTRANSCODE_OPEN_MANUFACTURE` (line 3238). |
+| `src/app/playmain.cpp` | `wPlayClass[0]` switch block (line 2456–2497): client NPC click dispatches sinQuest functions; `HaCheckQuestNpc()` call (line 2500); 5-second cooldown `dwClassDelayTime` (line 2502); admin NPC preview `SetNpcFileList()` (line 1397). |
+| `src/game/combat/Damage.cpp` | `dm_SendTransDamage()` (line 202): client-side NPC "click" encoded as `smTRANSCODE_ATTACK_DAMAGE`; `case smCHAR_STATE_NPC:` at line 263 sets `AttackState = Resistance` (encodes quest code). |
+| `src/game/quests/HaQuest.cpp` | `HaCheckQuestNpc(int NpcCount)` (line 587): free function maps NPC codes 1014–1022 to `cHaQuest::HaCheckQuestElementary()`. |
 | `bin/Server/GameServer/Field/*.spc` | Binary fixed-character placement files. Each entry is an `smTRNAS_PLAYERINFO` with `szModelName2` holding the NPC file path (e.g., `GameServer\npc\phillay-store.npc`). |
 | `bin/Server/GameServer/NPC/*.npc` | NPC definition text files (EUC-KR/CP949 bytes). |
 | `src/Server/data/FixedNpcFile.cpp` | Current `.spc` codec: fixed 504-byte records, exact `FIX_CHAR_MAX*504` file size, NUL-termination validation of the three name strings of active records (`Load` lines 130–167, `IsValid` 66–77). |
@@ -35,7 +35,7 @@ This document describes the NPC object model, runtime lifecycle, interaction dis
 
 The same `smCHAR` class represents every in-world entity. Three fields distinguish an NPC from a player or monster:
 
-### 1. `ActionPattern` (in `smCHAR`, `src/shared/character.h`)
+### 1. `ActionPattern` (in `smCHAR`, `src/game/actors/character.h`)
 
 Assigned by the server in `STG_AREA::OpenNpc()` at `src/server/OnSever.cpp:6516`:
 
@@ -44,10 +44,10 @@ lpChar->ActionPattern = 12;
 ```
 
 The `smCHAR::Main()` switch dispatches `case 12:` twice:
-- `src/shared/character.cpp:6188`: NPCs with an **extended motion table** (`smMotionInfo->NpcMotionRate[CHRMOTION_EXT] != 0`) — handles walking, random motion selection from a weighted table.
-- `src/shared/character.cpp:6267` (the `else` branch of the same `case 12:`): **plain NPCs** — stand, occasionally wander within `DistAroundDbl`, random idle animation.
+- `src/game/actors/character.cpp:6188`: NPCs with an **extended motion table** (`smMotionInfo->NpcMotionRate[CHRMOTION_EXT] != 0`) — handles walking, random motion selection from a weighted table.
+- `src/game/actors/character.cpp:6267` (the `else` branch of the same `case 12:`): **plain NPCs** — stand, occasionally wander within `DistAroundDbl`, random idle animation.
 
-Both paths share the same `case 12:` label. When a server-side arena boss NPC is defeated in a job-change quest it reverts to `ActionPattern = 12` at `src/shared/character.cpp:5421`.
+Both paths share the same `case 12:` label. When a server-side arena boss NPC is defeated in a job-change quest it reverts to `ActionPattern = 12` at `src/game/actors/character.cpp:5421`.
 
 `ActionPattern` values for non-NPC entities:
 | Value | Role |
@@ -59,7 +59,7 @@ Both paths share the same `case 12:` label. When a server-side arena boss NPC is
 | `99` | Remote player (replays buffered motion) |
 | `101` | Trade/party preview |
 
-### 2. `smCHAR_INFO.State` (`src/shared/smPacket.h:654`)
+### 2. `smCHAR_INFO.State` (`src/network/protocol/smPacket.h:654`)
 
 ```
 smCHAR_STATE_NPC   = 0   // (smPacket.h:~500) non-hostile; set by *속성 NPC
@@ -67,9 +67,9 @@ smCHAR_STATE_ENEMY = 1   // hostile monster; set by *속성 적
 smCHAR_STATE_USER  = 0x80 // player
 ```
 
-Set by `smCharDecode()` at `src/shared/fileread.cpp:4590–4598`. In `rsRecvAttackData_Old()`, the branch `if (lpChar->smCharInfo.State)` at line 223 routes to monster damage logic; the `else` branch at line 471 is the **NPC service dispatch**. Any NPC that mistakenly has `State = 1` will be treated as a damageable enemy.
+Set by `smCharDecode()` at `src/app/config/fileread.cpp:4590–4598`. In `rsRecvAttackData_Old()`, the branch `if (lpChar->smCharInfo.State)` at line 223 routes to monster damage logic; the `else` branch at line 471 is the **NPC service dispatch**. Any NPC that mistakenly has `State = 1` will be treated as a damageable enemy.
 
-### 3. `smCHAR_INFO.wPlayClass[0]` (`src/shared/smPacket.h:729`)
+### 3. `smCHAR_INFO.wPlayClass[0]` (`src/network/protocol/smPacket.h:729`)
 
 ```cpp
 WORD  wPlayClass[2];   // [0] = NPC quest/service code; [1] = model scale
@@ -80,7 +80,7 @@ Comment in source: `계급 ( 몬스터의 보스설정 )` ("rank/class — monst
 - Values **1001–1022**: NPC quest-dispatch codes (see the dispatch table below).
 - Value **0**: no quest trigger (most service-only NPCs like pure warehouse keepers).
 
-Parsed from `.npc` file directive `*계급` at `src/shared/fileread.cpp:4648–4651`:
+Parsed from `.npc` file directive `*계급` at `src/app/config/fileread.cpp:4648–4651`:
 ```cpp
 if ( !NextFlag && lstrcmp( decode , "*계급" )==0 ) {
     p=GetWord(strBuff,p);
@@ -629,7 +629,7 @@ change, and the server file was copied to the client again.
 
 ## `smCHAR_MONSTER_INFO`: NPC Runtime Descriptor
 
-Defined at `src/shared/smPacket.h:547`. Populated by `smCharDecode()` from the `.npc` file. On the server, embedded directly as `smCHAR::smMonsterInfo` (not a pointer).
+Defined at `src/network/protocol/smPacket.h:547`. Populated by `smCharDecode()` from the `.npc` file. On the server, embedded directly as `smCHAR::smMonsterInfo` (not a pointer).
 
 NPC-relevant fields (for full field list including monster combat fields see [../gameplay/character-system.md](../gameplay/character-system.md)):
 
@@ -684,7 +684,7 @@ char  *lpNpcMessage[NPC_MESSAGE_MAX]; // *대화 / *E_CHAT etc.
 int    NpcMsgCount;
 ```
 
-`NPC_MESSAGE_MAX = 20` (`src/shared/smPacket.h:542`).
+`NPC_MESSAGE_MAX = 20` (`src/network/protocol/smPacket.h:542`).
 
 ---
 
@@ -736,9 +736,9 @@ The 5-second cooldown at `playmain.cpp:2454` (`if (dwClassDelayTime < dwPlayTime
 
 **Dead code note on `1010`:** `case 1010: sinCheckLevelQuest80_2(0)` exists at line 2483 in the compiled source but no `.npc` file in `bin/Server/GameServer/NPC/` uses `*계급 1010`. This is confirmed by exhaustive grep of all shipped NPC files.
 
-**Codes 1014–1022** are handled exclusively by `HaCheckQuestNpc()` (`src/client/sinbaram/HaQuest.cpp:587`), which is called unconditionally after the `switch`. The `switch` has no cases for these values, so they fall through silently.
+**Codes 1014–1022** are handled exclusively by `HaCheckQuestNpc()` (`src/game/quests/HaQuest.cpp:587`), which is called unconditionally after the `switch`. The `switch` has no cases for these values, so they fall through silently.
 
-**JOBCODE constants** (`src/shared/smPacket.h:2735`):
+**JOBCODE constants** (`src/network/protocol/smPacket.h:2735`):
 - Tempskron (JOB_CODE 1–4): `JOBCODE_FIGHTER=1`, `JOBCODE_MECHANICIAN=2`, `JOBCODE_ARCHER=3`, `JOBCODE_PIKEMAN=4`
 - Morayion (JOB_CODE 5–8): `JOBCODE_ATALANTA=5`, `JOBCODE_KNIGHT=6`, `JOBCODE_MAGICIAN=7`, `JOBCODE_PRIESTESS=8`
 
@@ -773,7 +773,7 @@ if ( lpCharMsTrace->smCharInfo.State == smCHAR_STATE_NPC ) {
 
 ### Step 2: `dm_SendTransDamage()` handles `smCHAR_STATE_NPC`
 
-`src/shared/Damage.cpp:263–269`:
+`src/game/combat/Damage.cpp:263–269`:
 
 ```cpp
 case smCHAR_STATE_NPC:
@@ -970,7 +970,7 @@ Note: Some `.npc` files define "NPC monsters" (e.g., `bronzWolverin.npc`, `golde
 
 ## `smCHAR_INFO.wPlayClass` Field Layout
 
-`src/shared/smPacket.h:729`:
+`src/network/protocol/smPacket.h:729`:
 ```cpp
 WORD  wPlayClass[2];   // 계급 (몬스터의 보스설정)
 ```
@@ -984,7 +984,7 @@ WORD  wPlayClass[2];   // 계급 (몬스터의 보스설정)
 
 ## Packet Code Quick Reference for NPC Operations
 
-All codes are `DWORD` constants from `src/shared/smPacket.h`:
+All codes are `DWORD` constants from `src/network/protocol/smPacket.h`:
 
 | Packet Code | Value | Direction | Purpose |
 |---|---|---|---|

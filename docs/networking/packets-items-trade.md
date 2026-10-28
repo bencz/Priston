@@ -53,7 +53,7 @@ checksum = lower 16 bits of sum of all plain bytes
 ## 3. Core Item Structures
 
 ### 3.1 `sITEMINFO` — wire item payload
-**Definition:** `src/client/sinbaram/sinItem.h:427–554`
+**Definition:** `src/game/items/sinItem.h:427–554`
 
 | Offset (approx) | Type | Field | Meaning |
 |-----------------|------|-------|---------|
@@ -87,7 +87,7 @@ checksum = lower 16 bits of sum of all plain bytes
 | … | `DWORD[9]` | `dwTemp[9]` | Reserved |
 
 ### 3.2 `TRANS_ITEMINFO` — ground-item packet payload
-**Definition:** `src/shared/smPacket.h:2033–2058`
+**Definition:** `src/network/protocol/smPacket.h:2033–2058`
 
 | Field | Type | Meaning |
 |-------|------|---------|
@@ -98,14 +98,14 @@ checksum = lower 16 bits of sum of all plain bytes
 | `dwSeCode[4]` | `DWORD[4]` | Item security codes (see §11) |
 
 ### 3.3 `smTRANS_COMMAND` — generic 4-param command
-**Definition:** `src/shared/smPacket.h:983–992`
+**Definition:** `src/network/protocol/smPacket.h:983–992`
 
 ```c
 struct smTRANS_COMMAND { int size; int code; int LParam; int WParam; int SParam; int EParam; };
 ```
 
 ### 3.4 `smTRANS_COMMAND_EX` — extended 8-param command
-**Definition:** `src/shared/smPacket.h:1903–1918`
+**Definition:** `src/network/protocol/smPacket.h:1903–1918`
 
 ```c
 struct smTRANS_COMMAND_EX {
@@ -128,7 +128,7 @@ Bits 15–8:  Tertiary index (sin00–sin98, e.g. sin01=0x00000100, sin09=0x0000
 Bits 7–0:   Reserved / item-specific
 ```
 
-Masks defined in `src/client/sinbaram/sinItem.h`:
+Masks defined in `src/game/items/sinItem.h`:
 - `sinITEM_MASK1` = primary category mask
 - `sinITEM_MASK2` = primary+secondary category mask
 - `sinITEM_MASK3` = tertiary index mask
@@ -147,7 +147,7 @@ Gold: `CODE == (sinGG1|sin01)` = `0x05010100`.
 | **Direction** | Client → Game Server (request), then Game Server → Client (confirmation) |
 | **Socket** | `smWsockServer` |
 
-**Client sends:** `smTRANS_ACITON_ITEM` (defined locally in `src/shared/netplay.cpp`):
+**Client sends:** `smTRANS_ACITON_ITEM` (defined locally in `src/network/dispatch/netplay.cpp`):
 ```
 [int size][int code=0x48470052][int state][int x][int y][int z][void* lpStgArea]
 ```
@@ -168,7 +168,7 @@ Server-side flow:
 8. Send `TRANS_ITEMINFO` to client via `lpsmSock->Send2()`.
 9. Delete item from stage with `lpStgArea->DeleteItem(lpStgItem)`.
 
-**Client receives (same opcode 0x48470052):** `src/shared/netplay.cpp:2047–2130`
+**Client receives (same opcode 0x48470052):** `src/network/dispatch/netplay.cpp:2047–2130`
 
 Client-side flow:
 1. If data-server connection active (`smWsockDataServer`), first send `smTRANSCODE_GETITEM` (see §5.2) to data server for two-phase pickup.
@@ -184,7 +184,7 @@ Client-side flow:
 | **Direction** | Client → Data Server (phase-1 confirm), Data Server → Game Server → Client (phase-2 confirm) |
 | **Socket** | Phase 1: `smWsockDataServer`; Phase 2: `lpsmSock` (game server to client) |
 
-**Client sends to Data Server** (`src/shared/netplay.cpp:2058–2070`):
+**Client sends to Data Server** (`src/network/dispatch/netplay.cpp:2058–2070`):
 - Struct: `smTRANS_COMMAND_EX`
 - `WParam` = `Item.CODE`
 - `LParam` = `Item.ItemHeader.Head`
@@ -204,7 +204,7 @@ case smTRANSCODE_GETITEM:
         lpsmSock->Send2(lpTransCommandEx, size, TRUE)  // forward to client
 ```
 
-**Client receives:** `src/shared/netplay.cpp:2132–2205` — same processing as direct PUTITEM.
+**Client receives:** `src/network/dispatch/netplay.cpp:2132–2205` — same processing as direct PUTITEM.
 
 **Anti-dupe validation in `rsCheck_ItemSecCode`** (`src/server/OnSever.cpp:15802–15903`):
 1. Decode security codes using XOR keys derived from `lpPlayInfo->dwObjectSerial`, `dwCode_Name`, server code.
@@ -224,16 +224,16 @@ case smTRANSCODE_GETITEM:
 |-------|-------|
 | **Opcode** | `0x48470053` |
 | **Direction** | Client → Game Server |
-| **Socket** | `smWsockServer` (ordinary items); `GetAreaServerSock()` (ForceOrb/special items); `src/shared/netplay.cpp:6613–6617` |
+| **Socket** | `smWsockServer` (ordinary items); `GetAreaServerSock()` (ForceOrb/special items); `src/network/dispatch/netplay.cpp:6613–6617` |
 
 **Client sends:** `TRANS_ITEMINFO` with `code = 0x48470053`, item data, and target position `(x, y, z)`.
 
-Pre-send sequence (`src/shared/netplay.cpp:6466–6521`):
+Pre-send sequence (`src/network/dispatch/netplay.cpp:6466–6521`):
 1. Guard checks: server response recent (< 4 sec), `QuitSave` flag clear, no pending throw.
 2. Call `SendSaveThrowItem2(&lpItem->sItemInfo)` — send `smTRANSCODE_SAVETHROWITEM2` to data server first.
 3. Stage `TransThrowItem` locally; actual `Send2()` occurs in `ThrowItemToServer()` after data-server confirmation.
 
-**`ThrowItemToServer()`** (`src/shared/netplay.cpp:6531–6651`):
+**`ThrowItemToServer()`** (`src/network/dispatch/netplay.cpp:6531–6651`):
 - Matches `lpTransCommand->WParam/LParam/SParam` against staged `TransThrowItem` by `CODE/Head/ChkSum`.
 - Non-potion: `cInvenTory.DeleteInvenItemToServer()`, then `FindInvenItem()` anti-dupe check.
 - Potion: guards against dropping ≥ 15 in batch without a save (`SaveGameData()`).
@@ -265,7 +265,7 @@ Pre-send sequence (`src/shared/netplay.cpp:6466–6521`):
 Struct: `smTRANS_COMMAND` — `WParam=CODE`, `LParam=Head`, `SParam=ChkSum`.
 
 Only sent when item is a potion (`(CODE&sinITEM_MASK1)==(sinPM1&sinITEM_MASK1)`).
-(`src/shared/netplay.cpp:7958–7975`)
+(`src/network/dispatch/netplay.cpp:7958–7975`)
 
 **Server handler:** `src/server/OnSever.cpp:23139–23145`
 ```c
@@ -281,7 +281,7 @@ case smTRANSCODE_SAVETHROWITEM:
 | **Direction** | Client → Data Server |
 | **Socket** | `smWsockDataServer` |
 
-Struct: `smTRANS_COMMAND_EX` (`src/shared/netplay.cpp:8021–8044`):
+Struct: `smTRANS_COMMAND_EX` (`src/network/dispatch/netplay.cpp:8021–8044`):
 - `WParam = CODE`
 - `LParam = Head`
 - `SParam = ChkSum`
@@ -304,7 +304,7 @@ Struct: `smTRANS_COMMAND_EX` (`src/shared/netplay.cpp:8021–8044`):
 | **Direction** | Client → Data Server |
 | **Socket** | `smWsockDataServer` |
 
-Struct: `smTRANS_COMMAND` (`src/shared/netplay.cpp:8047–8061`):
+Struct: `smTRANS_COMMAND` (`src/network/dispatch/netplay.cpp:8047–8061`):
 - `WParam = Money`
 - `LParam = EncodeParam(WParam)`
 - `SParam = GetTotalMoney() ^ LParam`
@@ -319,7 +319,7 @@ Struct: `smTRANS_COMMAND` (`src/shared/netplay.cpp:8047–8061`):
 | **Direction** | Client → Data Server |
 | **Socket** | `smWsockDataServer` |
 
-Struct: `TRANS_THROW_ITEMS` (`src/shared/smPacket.h:2093–2099`) — header (4×int) + array of up to 32 `_TRANS_THROW_ITEM{dwCode, dwHead, dwChkSum}`.
+Struct: `TRANS_THROW_ITEMS` (`src/network/protocol/smPacket.h:2093–2099`) — header (4×int) + array of up to 32 `_TRANS_THROW_ITEM{dwCode, dwHead, dwChkSum}`.
 
 ### 6.6 `smTRANSCODE_DELITEM` — Server removes item from ground (broadcast)
 
@@ -330,7 +330,7 @@ Struct: `TRANS_THROW_ITEMS` (`src/shared/smPacket.h:2093–2099`) — header (4�
 | **Socket** | `lpsmSock` (game server → client) |
 
 Struct: `smTRANS_ACITON_ITEM` — provides coordinates; client calls `FindScItem(x, z)` and removes it from scene.
-(`src/shared/netplay.cpp:2028–2044`)
+(`src/network/dispatch/netplay.cpp:2028–2044`)
 
 ### 6.7 `smTRANSCODE_PLAYITEM` — Item visible on ground
 
@@ -341,7 +341,7 @@ Struct: `smTRANS_ACITON_ITEM` — provides coordinates; client calls `FindScItem
 | **Socket** | `lpsmSock` |
 
 Sent when a new item appears on the ground (monster drop, other player drop). Client renders the item at position.
-(`src/shared/netplay.cpp:1986–2027`, `src/shared/netplay.cpp:1438`)
+(`src/network/dispatch/netplay.cpp:1986–2027`, `src/network/dispatch/netplay.cpp:1438`)
 
 ---
 
@@ -377,7 +377,7 @@ Struct: `smTRANS_COMMAND` — `LParam=CODE`, `SParam=Head`, `EParam=ChkSum`.
 | **Direction** | Client → Game Server |
 | **Socket** | `smWsockServer` |
 
-Struct: `TRANS_USINGITEM` (`src/shared/smPacket.h:2255–2259`) — `ItemListCount` + array of `_TRANS_USINGITEM{dwCode; short Performance[8]}` (up to 16 entries).
+Struct: `TRANS_USINGITEM` (`src/network/protocol/smPacket.h:2255–2259`) — `ItemListCount` + array of `_TRANS_USINGITEM{dwCode; short Performance[8]}` (up to 16 entries).
 
 **Server handler:** `src/server/OnSever.cpp:25179–25186` — calls `CheckInvenItemPosition[2]()`.
 
@@ -400,7 +400,7 @@ Phase 2 – Lock/ready:  TRADE_READYITEM    (A→server→B, both directions)
 Phase 3 – Key/commit:  TRADE_ITEMKEY      (A→server, server validates, server→B)
 ```
 
-State variables (`src/shared/netplay.cpp` globals):
+State variables (`src/network/dispatch/netplay.cpp` globals):
 - `TradeItemSucessFlag` — own lock set
 - `TradeRecvItemKeyFlag` — received partner's key
 - `TradeSendSucessFlag` — sent own key
@@ -426,7 +426,7 @@ Struct: `smTRANS_COMMAND`
 - Guards: no `dwFuncChkErrorFlag`, no `szServerID[0]` (multi-server link), no `DisableThrowItem`.
 - Finds target with `srFindUserFromSerial(WParam)`, forwards to target's socket.
 
-**Client handler:** `src/shared/netplay.cpp:2931–3010`
+**Client handler:** `src/network/dispatch/netplay.cpp:2931–3010`
 - Sub-command `0`: checks distance, opens `EachPlayer` display.
 - Sub-command `2`: sets `cTrade.OpenFlag=TRUE`, opens trade window, stores `cTrade.TradeCharCode`.
 - Sub-command `3`: cancel — calls `cTrade.CancelTradeItem()`.
@@ -439,7 +439,7 @@ Struct: `smTRANS_COMMAND`
 | **Direction** | Client → Game Server → Peer Client (both directions, simultaneously) |
 | **Socket** | `smWsockServer` |
 
-Struct: `TRANS_TRADEITEMS` (`src/shared/smPacket.h:2174–2182`):
+Struct: `TRANS_TRADEITEMS` (`src/network/protocol/smPacket.h:2174–2182`):
 
 | Field | Type | Meaning |
 |-------|------|---------|
@@ -453,7 +453,7 @@ Struct: `TRANS_TRADEITEMS` (`src/shared/smPacket.h:2174–2182`):
 **Server handler:** `src/server/OnSever.cpp:24557–24563`
 - Find receiver `srFindUserFromSerial(dwRecver)`, forward raw packet via `lpPlayInfo2->lpsmSock->Send()`.
 
-**Client handler:** `src/shared/netplay.cpp:2851–2857`
+**Client handler:** `src/network/dispatch/netplay.cpp:2851–2857`
 - Guard: `cTrade.OpenFlag && cTrade.TradeCharCode==dwSender`.
 - Call `RecvTradeItems((TRANS_TRADEITEMS*)Buff)`.
 
@@ -467,7 +467,7 @@ Struct: `TRANS_TRADEITEMS` (`src/shared/smPacket.h:2174–2182`):
 
 Struct: `TRANS_TRADEITEMS` (same as above, but used as `TRANS_TRADE_CHECKITEM` by client).
 
-`TRANS_TRADE_CHECKITEM` (defined locally in `src/shared/netplay.cpp:305–316`):
+`TRANS_TRADE_CHECKITEM` (defined locally in `src/network/dispatch/netplay.cpp:305–316`):
 ```c
 struct TRANS_TRADE_CHECKITEM {
     int size, code;
@@ -484,7 +484,7 @@ struct TRANS_TRADE_CHECKITEM {
 **Server handler:** `src/server/OnSever.cpp:24577–24585`
 - Forward raw packet to peer's socket.
 
-**Client handler:** `src/shared/netplay.cpp:2891–2928`
+**Client handler:** `src/network/dispatch/netplay.cpp:2891–2928`
 1. Guard: `!DisconnectFlag`, `!TradeItemSucessFlag`, `sTrade.CheckFlag` must be set.
 2. Set `TradeItemSucessFlag = TRUE`, `sTradeRecv.CheckFlag = TRUE`.
 3. Call `RecvTradeCheckItem()` — validate partner's item list.
@@ -499,7 +499,7 @@ struct TRANS_TRADE_CHECKITEM {
 | **Direction** | Client → Game Server (with server validation), Game Server → Peer Client |
 | **Socket** | `smWsockServer` |
 
-Struct: `TRANS_TRADE_ITEMKEY` (`src/shared/smPacket.h:2112–2123`):
+Struct: `TRANS_TRADE_ITEMKEY` (`src/network/protocol/smPacket.h:2112–2123`):
 
 | Field | Type | Meaning |
 |-------|------|---------|
@@ -525,12 +525,12 @@ Struct: `TRANS_TRADE_ITEMKEY` (`src/shared/smPacket.h:2112–2123`):
 5. Record trade in log.
 6. `lpPlayInfo->dwLastTradeTime = dwTradeTime`, `dwLastTradeChksum = dwTradeCode`.
 
-**Client handler:** `src/shared/netplay.cpp:2859–2888`
+**Client handler:** `src/network/dispatch/netplay.cpp:2859–2888`
 1. Call `RecvTradeSucessKey()` — validates contents against what client offered.
 2. Set `TradeRecvItemKeyFlag = TRUE`.
 3. If `TradeItemSucessFlag` also set: finalize — `cTrade.CheckOkTradeItem()`, `SaveGameData()`.
 
-**Trade record:** `smTRANSCODE_RECORD_TRADE` (`0x48480010`) sent to data server via `SendRecordTradeItems()` (`src/shared/netplay.cpp:7993–8017`) — logs item codes/heads/checksums and partner name.
+**Trade record:** `smTRANSCODE_RECORD_TRADE` (`0x48480010`) sent to data server via `SendRecordTradeItems()` (`src/network/dispatch/netplay.cpp:7993–8017`) — logs item codes/heads/checksums and partner name.
 
 ---
 
@@ -544,7 +544,7 @@ Struct: `TRANS_TRADE_ITEMKEY` (`src/shared/smPacket.h:2112–2123`):
 | **Direction** | Server → Client |
 | **Socket** | `lpsmSock` |
 
-Struct: `smTRANS_SELL_ITEM` (`src/shared/smPacket.h:2165–2170`) header, followed by variable-length compressed item data.
+Struct: `smTRANS_SELL_ITEM` (`src/network/protocol/smPacket.h:2165–2170`) header, followed by variable-length compressed item data.
 
 | Field | Type | Meaning |
 |-------|------|---------|
@@ -559,7 +559,7 @@ Struct: `smTRANS_SELL_ITEM` (`src/shared/smPacket.h:2165–2170`) header, follow
 - Appends each item's `DefCompressData` blob.
 - Sends three packets, one per category (`ItemKind = 0, 1, 2`).
 
-**Client handler:** `src/shared/netplay.cpp:2661` — fills `cShop.ShopItem[]`.
+**Client handler:** `src/network/dispatch/netplay.cpp:2661` — fills `cShop.ShopItem[]`.
 
 ### 9.2 `smTRANSCODE_SHOPTITEM` — Client buys from NPC shop
 
@@ -569,7 +569,7 @@ Struct: `smTRANS_SELL_ITEM` (`src/shared/smPacket.h:2165–2170`) header, follow
 | **Direction** | Client → Game Server (validated), Game Server → Client (confirmation) |
 | **Socket** | `smWsockServer` |
 
-Struct: `TRANS_BUY_SHOPITEM` (`src/shared/smPacket.h:2242–2247`):
+Struct: `TRANS_BUY_SHOPITEM` (`src/network/protocol/smPacket.h:2242–2247`):
 
 | Field | Type | Meaning |
 |-------|------|---------|
@@ -586,7 +586,7 @@ Struct: `TRANS_BUY_SHOPITEM` (`src/shared/smPacket.h:2242–2247`):
 6. Add potions to server-side potion counter.
 7. Forward `TRANS_BUY_SHOPITEM` back to client as confirmation.
 
-**Client receives:** `src/shared/netplay.cpp:3518–3533`
+**Client receives:** `src/network/dispatch/netplay.cpp:3518–3533`
 - `cShop.RecvBuyItemToServer(&sItem, ItemCount)` — adds to inventory display.
 - Resets potion count if potion.
 - `ResetInvenItemCode()`.
@@ -609,7 +609,7 @@ Struct: `TRANS_BUY_SHOPITEM` (`src/shared/smPacket.h:2242–2247`):
 5. Reply: `smTRANS_COMMAND` with `code=smTRANSCODE_SHOP_SELLITEM`, `WParam=CODE`, `LParam=Head`, `SParam=ChkSum`, `EParam=sell_price`.
 6. `AddServerMoney(sell_price)`, `SaveThrowItem()`, `rsRecord_ItemLog(ITEMLOG_SELLSHOP)`.
 
-**Client receives:** `src/shared/netplay.cpp:3535–3549`
+**Client receives:** `src/network/dispatch/netplay.cpp:3535–3549`
 - Checks `FindInvenItem(WParam, LParam, SParam) == 0` (item gone from inventory).
 - `sinPlusMoney(EParam)` — add sell proceeds.
 - `AddInvenMoney(EParam)`.
@@ -628,7 +628,7 @@ Struct: `TRANS_BUY_SHOPITEM` (`src/shared/smPacket.h:2242–2247`):
 
 **NPC opens warehouse:** `SendOpenWareHouse()` `src/server/OnSever.cpp:12670–12682` — sends `smTRANS_COMMAND` with `code=0x48470048` to client.
 
-**Client receives:** `src/shared/netplay.cpp:3165–3177`
+**Client receives:** `src/network/dispatch/netplay.cpp:3165–3177`
 - Weight-check guard.
 - Forwards same `smTRANS_COMMAND` to `smWsockDataServer` — requests data.
 
@@ -642,7 +642,7 @@ Struct: `TRANS_BUY_SHOPITEM` (`src/shared/smPacket.h:2242–2247`):
 | **Direction** | Data Server → Client (load), Client → Data Server / Game Server (save) |
 | **Socket** | Load: `smWsockDataServer`; Save: `smWsockDataServer` |
 
-Struct: `TRANS_WAREHOUSE` (`src/shared/smPacket.h:2364–2375`):
+Struct: `TRANS_WAREHOUSE` (`src/network/protocol/smPacket.h:2364–2375`):
 
 | Field | Type | Meaning |
 |-------|------|---------|
@@ -655,7 +655,7 @@ Struct: `TRANS_WAREHOUSE` (`src/shared/smPacket.h:2364–2375`):
 | `DataSize` | `int` | Size of compressed data that follows |
 | `Data[]` | `BYTE[sizeof(sITEM)*100+256]` | Compressed `sWAREHOUSE` structure |
 
-`sWAREHOUSE` (`src/client/sinbaram/sinTrade.h:40–47`):
+`sWAREHOUSE` (`src/game/social/trade/sinTrade.h:40–47`):
 ```c
 struct sWAREHOUSE {
     sITEM WareHouseItem[100];  // 100 item slots
@@ -666,7 +666,7 @@ struct sWAREHOUSE {
 };
 ```
 
-**Client receives (server→client load):** `src/shared/netplay.cpp:3152–3163`
+**Client receives (server→client load):** `src/network/dispatch/netplay.cpp:3152–3163`
 - Guard: not `cWareHouse.OpenFlag`, not `cTrade.OpenFlag`, not `cMyShop.OpenFlag`.
 - `LoadWareHouse(TRANS_WAREHOUSE*, &sWareHouse)` — decode/decompress.
 - `cWareHouse.LoadWareHouseItemIamge()`, `BackUpInvenItem()`.
@@ -680,7 +680,7 @@ struct sWAREHOUSE {
 - `rsSaveWareHouseData(szID, TRANS_WAREHOUSE*)` — write to file.
 - Set `lpPlayInfo->dwRecordDataTime = 1` for immediate record-save trigger.
 
-**Anti-dupe in load:** `rsLoadWareHouseData()` `src/shared/record.cpp:3776–3960`
+**Anti-dupe in load:** `rsLoadWareHouseData()` `src/persistence/characters/record.cpp:3776–3960`
 - Reads file, decodes/decompresses via `DecodeCompress()`.
 - Iterates warehouse items vs `lpPlayInfo->InvenItemInfo[]` — flags duplicates.
 - Sets `lpPlayInfo->dwDataError |= rsDATA_ERROR_WAREHOUSE` on anomaly.
@@ -701,11 +701,11 @@ struct sITEM_CREATE {
 };
 ```
 
-`CheckItemForm()` (`src/server/OnSever.cpp:15574` calls → `src/shared/fileread.cpp`) verifies these fields using the FORMCODE algorithm.
+`CheckItemForm()` (`src/server/OnSever.cpp:15574` calls → `src/app/config/fileread.cpp`) verifies these fields using the FORMCODE algorithm.
 
-**`_NEW_ITEM_FORMCODE_`** (`src/shared/NetType.h:5`): enabled in this build.
+**`_NEW_ITEM_FORMCODE_`** (`src/app/config/NetType.h:5`): enabled in this build.
 
-**ItemForm constants** per locale (`src/shared/ItemForm.h`):
+**ItemForm constants** per locale (`src/game/items/ItemForm.h`):
 ```
 ITEM_FORM_ADD1, ITEM_FORM_ADD2, ITEM_FORM_MULT (37 for Korean)
 ITEM_FORM_START_MASK (0xFF65), ITEM_FORM_CODE_MASK (0xF3F), ITEM_FORM_CODE_SHIFT (13)
@@ -771,7 +771,7 @@ Struct: `TRANS_ITEMINFO` — full item data.
 | **Direction** | Server → Client |
 | **Socket** | `lpsmSock` |
 
-Struct: `TRANS_ITEM_CODE` (`src/shared/smPacket.h:2060–2069`):
+Struct: `TRANS_ITEM_CODE` (`src/network/protocol/smPacket.h:2060–2069`):
 ```c
 struct TRANS_ITEM_CODE {
     int size, code;
@@ -783,7 +783,7 @@ struct TRANS_ITEM_CODE {
 };
 ```
 
-Client handler: `RecvCheckItemFromServer()` at `src/shared/netplay.cpp:3551–3555` — removes/re-authenticates item.
+Client handler: `RecvCheckItemFromServer()` at `src/network/dispatch/netplay.cpp:3551–3555` — removes/re-authenticates item.
 
 ### 11.3 `smTRANSCODE_CLEARPOTION` — Server resets potion stack
 
@@ -809,7 +809,7 @@ Struct: `TRANS_ITEM_CODE`. Client handler: same as `ERRORITEM` — calls `RecvCh
 
 **Server sender:** `SendOpenAging()` `src/server/OnSever.cpp:12951–12964` — sends `smTRANS_COMMAND` with `code=0x4847004D`.
 
-**Client receives:** `src/shared/netplay.cpp:3221–3228` — `cInterFace.CheckAllBox(SIN_AGING)`.
+**Client receives:** `src/network/dispatch/netplay.cpp:3221–3228` — `cInterFace.CheckAllBox(SIN_AGING)`.
 
 ### 12.2 `smTRANSCODE_AGINGITEM` — Aging request/result
 
@@ -819,7 +819,7 @@ Struct: `TRANS_ITEM_CODE`. Client handler: same as `ERRORITEM` — calls `RecvCh
 | **Direction** | Client → Game Server (request), Game Server → Client (result) |
 | **Socket** | `smWsockServer` |
 
-Struct: `sCRAFTITEM_SERVER` (`src/client/sinbaram/sinTrade.h:58–72`):
+Struct: `sCRAFTITEM_SERVER` (`src/game/social/trade/sinTrade.h:58–72`):
 
 | Field | Type | Meaning |
 |-------|------|---------|
@@ -841,7 +841,7 @@ Struct: `sCRAFTITEM_SERVER` (`src/client/sinbaram/sinTrade.h:58–72`):
 4. Build `sCRAFTITEM_SERVER` response with `Result=1/0`, new stats in `DesCraftItem`.
 5. Send to client.
 
-**Client receives:** `src/shared/netplay.cpp:3428–3458`
+**Client receives:** `src/network/dispatch/netplay.cpp:3428–3458`
 - `cAging.sinRecvAgingItemResult()` — update inventory display.
 - If success: `DeleteInvenItemToServer()` for the original, anti-dupe `FindInvenItem()` check.
 - `SaveGameData()`.
@@ -858,7 +858,7 @@ Struct: `TRANS_ITEMINFO` — contains the upgraded item.
 
 **Server handler:** `rsRecvAgingUpgradeItem()` `src/server/OnSever.cpp:24874–24876`.
 
-**Client receives:** `src/shared/netplay.cpp:3460–3484`
+**Client receives:** `src/network/dispatch/netplay.cpp:3460–3484`
 - `sinRecvAgingIncreStateItem(&Item)` — apply stat increase.
 - `TransAgingItemFlag = FALSE`.
 - Send `smCOMMNAD_USER_AGINGUP` event to nearby players.
@@ -878,7 +878,7 @@ Struct: `TRANS_ITEMINFO` — contains the upgraded item.
 
 Struct: `smTRANS_COMMAND`; `WParam=200` means alchemist (force mode).
 
-**Client receives:** `src/shared/netplay.cpp:3179–3196`.
+**Client receives:** `src/network/dispatch/netplay.cpp:3179–3196`.
 
 ### 13.2 `smTRANSCODE_CRAFTITEM` — Crafting request/result (mixture)
 
@@ -895,7 +895,7 @@ Struct: `sCRAFTITEM_SERVER` (same as aging, see §12.2).
 - Applies craft formula.
 - Sends result back with `Result=TRUE/FALSE` and new `DesCraftItem`.
 
-**Client receives:** `src/shared/netplay.cpp:3396–3426`
+**Client receives:** `src/network/dispatch/netplay.cpp:3396–3426`
 - Success: `cCraftItem.sinRecvCraftItemResult()`, `DeleteInvenItemToServer()`, anti-dupe check.
 - Failure: `cCraftItem.sinRecvCraftItemResult()` (shows failure message).
 - `SaveGameData()`.
@@ -909,7 +909,7 @@ Struct: `sCRAFTITEM_SERVER` (same as aging, see §12.2).
 | **Direction** | Server→Client (open), bidirectional (item) |
 | **Socket** | `lpsmSock` / `smWsockServer` |
 
-Struct: `sSMELTINGITEM_SERVER` (`src/client/sinbaram/sinTrade.h:151–165`) — similar to `sCRAFTITEM_SERVER` but with 5 items max.
+Struct: `sSMELTINGITEM_SERVER` (`src/game/social/trade/sinTrade.h:151–165`) — similar to `sCRAFTITEM_SERVER` but with 5 items max.
 
 ### 13.4 `smTRANSCODE_OPEN_MANUFACTURE` / `smTRANSCODE_MANUFACTURE` — Item manufacture
 
@@ -921,7 +921,7 @@ Struct: `sSMELTINGITEM_SERVER` (`src/client/sinbaram/sinTrade.h:151–165`) — 
 | **Direction** | Server→Client (open), bidirectional (request) |
 | **Socket** | `lpsmSock` / `smWsockServer` |
 
-Struct: `SManufactureItem_Server` (`src/client/sinbaram/sinTrade.h:176–191`):
+Struct: `SManufactureItem_Server` (`src/game/social/trade/sinTrade.h:176–191`):
 
 | Field | Type | Meaning |
 |-------|------|---------|
@@ -938,8 +938,8 @@ Struct: `SManufactureItem_Server` (`src/client/sinbaram/sinTrade.h:176–191`):
 **Weight/price:** `ManufactureItemInfo(lpPlayInfo)` → sends `SManufacture_ResultItemInfo_Server`.
 
 **Client:**
-- `smTRANSCODE_MANUFACTURE`: `ManufactureItem.RecvManufactureItemResult()` `src/shared/netplay.cpp:4071`.
-- `smTRANSCODE_MANUFACTURE_WEIGHT_PRICE`: `ManufactureItemResultInfo()` `src/shared/netplay.cpp:4082`.
+- `smTRANSCODE_MANUFACTURE`: `ManufactureItem.RecvManufactureItemResult()` `src/network/dispatch/netplay.cpp:4071`.
+- `smTRANSCODE_MANUFACTURE_WEIGHT_PRICE`: `ManufactureItemResultInfo()` `src/network/dispatch/netplay.cpp:4082`.
 
 ---
 
@@ -957,7 +957,7 @@ Struct: `sCRAFTITEM_SERVER`.
 
 **Server handler:** `rsRecvWingItem()` `src/server/OnSever.cpp:14554–~14700`. Validates quest state, gives wing item.
 
-**Client receives:** `src/shared/netplay.cpp:3498–3509`
+**Client receives:** `src/network/dispatch/netplay.cpp:3498–3509`
 - `RecvWingItem((sCRAFTITEM_SERVER*)Buff)`.
 - `ResetInvenItemCode()`, `SaveGameData()`.
 
@@ -973,11 +973,11 @@ Struct: `sCRAFTITEM_SERVER`.
 | **Direction** | Server → Client |
 | **Socket** | `lpsmSock` / area server |
 
-Struct: `TRANS_ITEMINFO_GROUP2` (`src/shared/smPacket.h:2019–2030`) — header + array of up to 16 `sITEMINFO` in a char buffer.
+Struct: `TRANS_ITEMINFO_GROUP2` (`src/network/protocol/smPacket.h:2019–2030`) — header + array of up to 16 `sITEMINFO` in a char buffer.
 
 **Server sender:** `src/server/OnSever.cpp:14711` — `TransItemGroup2.code = smTRANSCODE_ITEM_FORCEORB`.
 
-**Client receives:** `src/shared/netplay.cpp:3511–3516` — `RecvForceOrbItem()`.
+**Client receives:** `src/network/dispatch/netplay.cpp:3511–3516` — `RecvForceOrbItem()`.
 
 ---
 
@@ -1010,7 +1010,7 @@ Struct: `smTRANS_COMMAND` — `LParam` = target player `dwObjectSerial`.
 **Server handler:** `src/server/OnSever.cpp:25579–25587`
 - Find owner `srFindUserFromSerial(LParam)`, forward to owner's socket.
 
-**Client (shop owner) receives:** `src/shared/netplay.cpp:3970–3974`
+**Client (shop owner) receives:** `src/network/dispatch/netplay.cpp:3970–3974`
 - If `lpCurPlayer->dwTradeMsgCode` is set, call `Send_MyShopItemList()` to send item list back.
 
 ### 16.3 `smTRANSCODE_MYSHOP_ITEM` — Shop owner sends item list
@@ -1023,7 +1023,7 @@ Struct: `smTRANS_COMMAND` — `LParam` = target player `dwObjectSerial`.
 
 Struct: `TRANS_TRADEITEMS` (same as trade — `dwSender`=owner serial, `dwRecver`=browser serial, `TradeBuff`=compressed `sMYSHOP` data).
 
-`sMYSHOP` (`src/client/sinbaram/sinShop.h:33–37`):
+`sMYSHOP` (`src/game/items/sinShop.h:33–37`):
 ```c
 struct sMYSHOP {
     DWORD CHAR_CODE;
@@ -1032,7 +1032,7 @@ struct sMYSHOP {
 };
 ```
 
-`sMYSHOP_ITEM` (`src/client/sinbaram/sinShop.h:26–30`):
+`sMYSHOP_ITEM` (`src/game/items/sinShop.h:26–30`):
 ```c
 struct sMYSHOP_ITEM {
     sITEMINFO sItem;   // full item data
@@ -1044,7 +1044,7 @@ struct sMYSHOP_ITEM {
 
 **Server handler:** `src/server/OnSever.cpp:25589–25594` — find browser, forward raw packet.
 
-**Client (browser) receives:** `src/shared/netplay.cpp:3976–3979` — `Recv_MyShopItemList()`.
+**Client (browser) receives:** `src/network/dispatch/netplay.cpp:3976–3979` — `Recv_MyShopItemList()`.
 
 ### 16.4 `smTRANSCODE_MYSHOP_MESSAGE` — Retrieve shop description text
 
@@ -1060,7 +1060,7 @@ struct sMYSHOP_ITEM {
 - Validates `lpPlayInfo2->dwTradeMsgCode == SParam`.
 - Sends `TRANS_CHATMESSAGE` with shop message back to browser.
 
-**Client receives:** `src/shared/netplay.cpp:3981–3995` — finds owner `FindAutoPlayer(dwObjectSerial)`, copies message to `lpChar->szTradeMessage`.
+**Client receives:** `src/network/dispatch/netplay.cpp:3981–3995` — finds owner `FindAutoPlayer(dwObjectSerial)`, copies message to `lpChar->szTradeMessage`.
 
 ### 16.5 `smTRANSCODE_MYSHOP_TRADE` — Buy item from personal shop
 
@@ -1072,7 +1072,7 @@ struct sMYSHOP_ITEM {
 
 **Browser sends:** `smTRANS_COMMAND_BUFF` — `LParam`=owner serial; `Buff` contains `sMYSHOP_ITEM_SERVER`.
 
-`sMYSHOP_ITEM_SERVER` (`src/client/sinbaram/sinShop.h:39–50`):
+`sMYSHOP_ITEM_SERVER` (`src/game/items/sinShop.h:39–50`):
 ```c
 struct sMYSHOP_ITEM_SERVER {
     DWORD CODE;       // item code
@@ -1091,7 +1091,7 @@ struct sMYSHOP_ITEM_SERVER {
 - `rsTrade_PersonalShop(lpPlayInfo, lpPlayInfo2, lpTransCommandBuff)` — performs item/money transfer.
 - If success, forward `smTRANS_COMMAND` to shop owner.
 
-`sMYSHOP_SELL_INFO` in `rsPLAYINFO` (`src/shared/smPacket.h:961–966`):
+`sMYSHOP_SELL_INFO` in `rsPLAYINFO` (`src/network/protocol/smPacket.h:961–966`):
 ```c
 struct sMYSHOP_SELL_INFO {
     DWORD dwCode, dwHead, dwChkSum;
@@ -1100,7 +1100,7 @@ struct sMYSHOP_SELL_INFO {
 rsPLAYINFO.sMyShopList[MYSHOP_LIST_MAX]  // 32 entries
 ```
 
-**Client (browser) receives:** `src/shared/netplay.cpp:3998–4004` — `cMyShop.RecvMyShopItem(SParam, sMYSHOP_ITEM_SERVER*)`.
+**Client (browser) receives:** `src/network/dispatch/netplay.cpp:3998–4004` — `cMyShop.RecvMyShopItem(SParam, sMYSHOP_ITEM_SERVER*)`.
 
 ---
 
@@ -1149,7 +1149,7 @@ Struct: `smTRANS_COMMAND` — `WParam`=amount donated, `LParam`=remaining player
 - `SendOpenGiftExpress(lpPlayInfo, WParam, LParam)`.
 
 **Server delivery:** `SendOpenGiftExpress()` `src/server/OnSever.cpp:12754–12787`
-- Builds `TRANS_POST_ITEM` (`src/shared/smPacket.h:920–931`) and sends to client.
+- Builds `TRANS_POST_ITEM` (`src/network/protocol/smPacket.h:920–931`) and sends to client.
 
 ---
 
@@ -1183,7 +1183,7 @@ ExParam = dwPrimeItem_PackageCode ^ (WParam+LParam) ^ dwMaskKey
 **Server handler (game server side):** `src/server/OnSever.cpp:25646–25648`
 - `rsRecvGameServer_PrimeItem(lpPlayInfo, smTRANS_COMMAND_EX*)` — decodes and applies timers to `lpPlayInfo`.
 
-**Client handler:** `src/shared/netplay.cpp:4085` (`smTRANSCODE_SEND_AGAME_PRIMEITEM_DATA2`) — forwards to area server and updates client premium-item state.
+**Client handler:** `src/network/dispatch/netplay.cpp:4085` (`smTRANSCODE_SEND_AGAME_PRIMEITEM_DATA2`) — forwards to area server and updates client premium-item state.
 
 ### 19.2 `smTRANSCODE_PRIMEITEM_DATA2` — Mana Reduce / Might of Awell / Phoenix Pet
 
@@ -1216,7 +1216,7 @@ Carries: `dwTime_PrimeItem_HelpPet`, `dwTime_PrimeItem_VampCuspid_EX`, `dwTime_P
 | `smTRANSCODE_SEND_AGAME_PRIMEITEM_DATA3` | `0x50320150` | Area relay for DATA3 |
 | `smTRANSCODE_SEND_AGAME_PRIMEITEM_DATA4` | `0x50320160` | Area relay for DATA4 |
 
-**Client handler for relays:** `src/shared/netplay.cpp:4085–4242` — updates premium-item UI state, checks expiry, then re-broadcasts to area server socket.
+**Client handler for relays:** `src/network/dispatch/netplay.cpp:4085–4242` — updates premium-item UI state, checks expiry, then re-broadcasts to area server socket.
 
 ### 19.6 `smTRANSCODE_PREMIUMITEM_INIT` — Admin cheat: reset premium item
 
@@ -1239,7 +1239,7 @@ Carries: `dwTime_PrimeItem_HelpPet`, `dwTime_PrimeItem_VampCuspid_EX`, `dwTime_P
 | **Direction** | Client → Game Server (request), Game Server → Client (result) |
 | **Socket** | `smWsockServer` |
 
-Struct: `sMIXTURE_RESET_ITEM_SERVER` (`src/client/sinbaram/sinTrade.h:92–104`):
+Struct: `sMIXTURE_RESET_ITEM_SERVER` (`src/game/social/trade/sinTrade.h:92–104`):
 
 | Field | Type | Meaning |
 |-------|------|---------|
@@ -1250,7 +1250,7 @@ Struct: `sMIXTURE_RESET_ITEM_SERVER` (`src/client/sinbaram/sinTrade.h:92–104`)
 | `DesMixtureResetItem` | `sITEM` | Target item (after reset) |
 | `dwMixtureResetStoneItemCode/Head/CheckSum` | `DWORD[3]` | Reset stone used |
 
-**Client receives:** `src/shared/netplay.cpp:4076–4080` — `cMixtureReset.sinRecvMixtureItemResetResult()`.
+**Client receives:** `src/network/dispatch/netplay.cpp:4076–4080` — `cMixtureReset.sinRecvMixtureItemResetResult()`.
 
 ---
 

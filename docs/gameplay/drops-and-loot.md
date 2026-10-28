@@ -18,13 +18,13 @@ truth; the client has no drop logic.
 
 | Path | Role |
 |------|------|
-| `src/shared/smPacket.h` | `_FALLITEM` struct (line 536); `FALLITEM_MAX=200`, `FALLITEM2_MAX=3` (lines 533-534); `smCHAR_MONSTER_INFO` drop fields (lines 547-585); `TRANS_ITEM_MAX=16` (line 2140); packet opcodes `smTRANSCODE_PLAYITEM=0x48470050`, `smTRANSCODE_DELITEM=0x48470051`, `smTRANSCODE_PUTITEM=0x48470052`, `smTRANSCODE_GETITEM=0x4847005A` (lines 98-108) |
+| `src/network/protocol/smPacket.h` | `_FALLITEM` struct (line 536); `FALLITEM_MAX=200`, `FALLITEM2_MAX=3` (lines 533-534); `smCHAR_MONSTER_INFO` drop fields (lines 547-585); `TRANS_ITEM_MAX=16` (line 2140); packet opcodes `smTRANSCODE_PLAYITEM=0x48470050`, `smTRANSCODE_DELITEM=0x48470051`, `smTRANSCODE_PUTITEM=0x48470052`, `smTRANSCODE_GETITEM=0x4847005A` (lines 98-108) |
 | `src/server/onserver.h` | `STG_ITEMS` struct (line 104); `STG_ITEM_MAX=1024` (line 93) |
 | `src/server/OnSever.cpp` | `srGetMonsterItem()` — main drop roll (line 2272); `rsOpen_MonsterItemExp()` — death handler (line 8695); bonus drop roll `FallItems_Plus` (line 8811); `FallItemMax` loop (line 8929), `srGetMonsterItem()` call (line 8931); `FallItemMax` adjustment for premium items (lines 8868–8914); `STG_AREA::AddItem()` (line 6577); `STG_AREA::DeleteItem()` (line 6647); `STG_AREA::SendStgItem()` individual-send (line 6809); `STG_AREA::SendStgItemToNearUsers()` (line 6856); item pickup handler `smTRANSCODE_PUTITEM` (line 21326); `smTRANSCODE_GETITEM` data-server handler (line 25071); `rsSaveCreateItemToHDD()` (line 30755); `STG_ITEM_WAIT_TIME=(1000*60*3)` and `STG_ITEM_WAIT_TIME_LOW=(1000*90)` (lines 725-726) |
-| `src/shared/fileread.cpp` | Drop table parser in `smCharDecode()` (lines 5036-5128); `CreateDefItem()` — item stat roller (line 5615) |
-| `src/shared/fileread.h` | `sDEF_ITEMINFO` struct (line 65); `sGenDay[2]` daily limit fields |
-| `src/shared/netplay.cpp` | Client-side `smTRANSCODE_PLAYITEM` handler (line 1986); `smTRANSCODE_PUTITEM` handler (line 2047); `smTRANSCODE_GETITEM` handler (line 2132) |
-| `src/shared/playsub.cpp` | `ReformItem()` — anti-cheat stamp (line 4126); `CheckItemForm()` — integrity verification (line 4211) |
+| `src/app/config/fileread.cpp` | Drop table parser in `smCharDecode()` (lines 5036-5128); `CreateDefItem()` — item stat roller (line 5615) |
+| `src/app/config/fileread.h` | `sDEF_ITEMINFO` struct (line 65); `sGenDay[2]` daily limit fields |
+| `src/network/dispatch/netplay.cpp` | Client-side `smTRANSCODE_PLAYITEM` handler (line 1986); `smTRANSCODE_PUTITEM` handler (line 2047); `smTRANSCODE_GETITEM` handler (line 2132) |
+| `src/game/world/playsub.cpp` | `ReformItem()` — anti-cheat stamp (line 4126); `CheckItemForm()` — integrity verification (line 4211) |
 | `src/server/PartySever.cpp` | `GetPartyMoney()` — party gold split (line 565) |
 | `bin/Server/GameServer/Monster/*.inf` | Per-monster drop tables; directives `*아이템`, `*아이템카운터`, `*추가아이템`, `*아이템모두` |
 | `bin/Server/GameServer/OpenItem/*.txt` | Per-item stat definition files; `*발생제한` daily drop limit |
@@ -40,7 +40,7 @@ Cross-references:
 
 ## Data Structures
 
-### `_FALLITEM` (`src/shared/smPacket.h:536`)
+### `_FALLITEM` (`src/network/protocol/smPacket.h:536`)
 
 One slot in a monster's primary or bonus drop table:
 
@@ -55,22 +55,22 @@ struct _FALLITEM {
 
 Array sizes: `FALLITEM_MAX = 200` primary slots; `FALLITEM2_MAX = 3` bonus slots.
 
-### `smCHAR_MONSTER_INFO` drop-relevant fields (`src/shared/smPacket.h:547`)
+### `smCHAR_MONSTER_INFO` drop-relevant fields (`src/network/protocol/smPacket.h:547`)
 
 These fields are populated from the monster `.inf` file at server startup by `smCharDecode()`
-(`src/shared/fileread.cpp`). They travel with every live `smCHAR` monster object.
+(`src/app/config/fileread.cpp`). They travel with every live `smCHAR` monster object.
 
 | Field | Type | Meaning | Parsed from |
 |-------|------|---------|-------------|
-| `AllSeeItem` | `int` | Non-zero: any nearby player can see/pick up drops (else restricted to killer) | `*아이템모두` directive, `src/shared/fileread.cpp:5037` |
+| `AllSeeItem` | `int` | Non-zero: any nearby player can see/pick up drops (else restricted to killer) | `*아이템모두` directive, `src/app/config/fileread.cpp:5037` |
 | `FallItemCount` | `int` | Number of active entries in `FallItems[]` | Incremented at each `*아이템` parse |
-| `FallItemPerMax` | `int` | Sum of all `Percentage` weights — the denominator for the primary drop roll | Accumulated at `src/shared/fileread.cpp:5068` |
-| `FallItemMax` | `int` | Maximum number of items that may drop per kill | `*아이템카운터`, `src/shared/fileread.cpp:5043` |
+| `FallItemPerMax` | `int` | Sum of all `Percentage` weights — the denominator for the primary drop roll | Accumulated at `src/app/config/fileread.cpp:5068` |
+| `FallItemMax` | `int` | Maximum number of items that may drop per kill | `*아이템카운터`, `src/app/config/fileread.cpp:5043` |
 | `FallItemPlusCount` | `int` | Number of active bonus drop entries | Incremented at each `*추가아이템` parse |
 | `FallItems[200]` | `_FALLITEM[]` | Primary drop table | Filled by `*아이템` lines |
 | `FallItems_Plus[3]` | `_FALLITEM[]` | Bonus drop table (independent per-10000 rolls) | Filled by `*추가아이템` lines |
-| `PotionCount` | `int` | Virtual HP shields for special bosses | `*물약보유수`, `src/shared/fileread.cpp:5020` |
-| `PotionPercent` | `int` | Probability of potion drop (special bosses) | `*물약보유율`, `src/shared/fileread.cpp:5027` |
+| `PotionCount` | `int` | Virtual HP shields for special bosses | `*물약보유수`, `src/app/config/fileread.cpp:5020` |
+| `PotionPercent` | `int` | Probability of potion drop (special bosses) | `*물약보유율`, `src/app/config/fileread.cpp:5027` |
 
 ### `STG_ITEMS` (`src/server/onserver.h:104`)
 
@@ -128,23 +128,23 @@ struct psITEM {
 ## Drop Table Format (in `.inf` files)
 
 Drop tables live in `bin/Server/GameServer/Monster/*.inf`, parsed by `smCharDecode()` in
-`src/shared/fileread.cpp`. See `docs/data/spawn-and-drop-formats.md` for the full file-format reference.
+`src/app/config/fileread.cpp`. See `docs/data/spawn-and-drop-formats.md` for the full file-format reference.
 Key directives:
 
 | Korean directive | Meaning | C++ field set |
 |-----------------|---------|---------------|
-| `*아이템모두` | Flag: all nearby players can see the drop, not just the killer | `lpMonInfo->AllSeeItem = TRUE` — `src/shared/fileread.cpp:5037` (keyword match at line 5036) |
-| `*아이템카운터 <N>` | Max items per kill | `lpMonInfo->FallItemMax = N` — `src/shared/fileread.cpp:5043` (keyword match at line 5041) |
-| `*아이템 <prob> 없음` | "Nothing" slot with weight `prob` | `FallItems[n].dwItemCode=0, Percentage=prob` — `src/shared/fileread.cpp:5080` (keyword match at line 5064) |
-| `*아이템 <prob> 돈 <min> <max>` | Gold slot; rolls `[min, max]` gold | `FallItems[n].dwItemCode=sinGG1|sin01, sPrice[0]=min, sPrice[1]=max` — `src/shared/fileread.cpp:5087` |
-| `*아이템 <prob> <code1> [<code2> ...]` | Item slot(s); multiple codes divide `prob` equally | `prob/N` weight per code — `src/shared/fileread.cpp:5119` |
-| `*추가아이템 <p> <code>` | Bonus slot: independent roll of `rand()%10000 < p` | `FallItems_Plus[n].dwItemCode=code, Percentage=p` — `src/shared/fileread.cpp:5049` (keyword match at line 5047) |
+| `*아이템모두` | Flag: all nearby players can see the drop, not just the killer | `lpMonInfo->AllSeeItem = TRUE` — `src/app/config/fileread.cpp:5037` (keyword match at line 5036) |
+| `*아이템카운터 <N>` | Max items per kill | `lpMonInfo->FallItemMax = N` — `src/app/config/fileread.cpp:5043` (keyword match at line 5041) |
+| `*아이템 <prob> 없음` | "Nothing" slot with weight `prob` | `FallItems[n].dwItemCode=0, Percentage=prob` — `src/app/config/fileread.cpp:5080` (keyword match at line 5064) |
+| `*아이템 <prob> 돈 <min> <max>` | Gold slot; rolls `[min, max]` gold | `FallItems[n].dwItemCode=sinGG1|sin01, sPrice[0]=min, sPrice[1]=max` — `src/app/config/fileread.cpp:5087` |
+| `*아이템 <prob> <code1> [<code2> ...]` | Item slot(s); multiple codes divide `prob` equally | `prob/N` weight per code — `src/app/config/fileread.cpp:5119` |
+| `*추가아이템 <p> <code>` | Bonus slot: independent roll of `rand()%10000 < p` | `FallItems_Plus[n].dwItemCode=code, Percentage=p` — `src/app/config/fileread.cpp:5049` (keyword match at line 5047) |
 
-**TestSeverMode adjustment** (`src/shared/fileread.cpp:5073-5076`): When `rsServerConfig.TestSeverMode` is true,
+**TestSeverMode adjustment** (`src/app/config/fileread.cpp:5073-5076`): When `rsServerConfig.TestSeverMode` is true,
 any "nothing" slot (`없음`) has its probability weight halved before being added to `FallItemPerMax`,
 increasing effective drop rates on test servers.
 
-**Multiple codes on one `*아이템` line** — `percent = percent / ItemCodeCnt` at `src/shared/fileread.cpp:5119`.
+**Multiple codes on one `*아이템` line** — `percent = percent / ItemCodeCnt` at `src/app/config/fileread.cpp:5119`.
 Each code gets an equal share. Repeated codes accumulate (e.g., `pm104 pm104` → effectively double
 the weight of `pl104`).
 
@@ -361,7 +361,7 @@ If `FallItemMax = 0`, the primary loop never runs and no primary item drops. Bon
 
 ## Item Generation: `CreateDefItem()`
 
-Once a slot wins, `CreateDefItem()` (`src/shared/fileread.cpp:5615`) instantiates a live `sITEMINFO`
+Once a slot wins, `CreateDefItem()` (`src/app/config/fileread.cpp:5615`) instantiates a live `sITEMINFO`
 from the template `sDEF_ITEMINFO` stored in `DefaultItems[]`.
 
 ### Step-by-step
@@ -369,30 +369,30 @@ from the template `sDEF_ITEMINFO` stored in `DefaultItems[]`.
 1. **`memcpy` baseline**: Copy `DefaultItems[cnt2].Item` → `lpsItem->ItemInfo`. All fixed fields
    (CODE, ItemName, Weight, Price, Level requirement, etc.) come from this copy.
 
-2. **Durability roll** (`src/shared/fileread.cpp:5629-5638`):
+2. **Durability roll** (`src/app/config/fileread.cpp:5629-5638`):
    ```
    Durability[1] (max) = GetRandomPos_Normal(sDurability[0], sDurability[1])
    Durability[0] (cur) = GetRandomPos_Normal(max/2, max)
    ```
    If `sDurability[1] == 0`, `Durability[1]` is fixed at `sDurability[0]`.
 
-3. **Resistance roll** (×8 elements, `src/shared/fileread.cpp:5641-5648`):
+3. **Resistance roll** (×8 elements, `src/app/config/fileread.cpp:5641-5648`):
    Each `Resistance[i]` rolled from `[sResistance[i][0], sResistance[i][1]]`.
    If `sResistance[i][1] == 0`, the value is fixed.
 
-4. **Damage roll** (`src/shared/fileread.cpp:5651-5655`):
+4. **Damage roll** (`src/app/config/fileread.cpp:5651-5655`):
    ```
    Damage[0] (min dmg) = GetRandomPos_Normal(sDamage[0], sDamage[1])
    Damage[1] (max dmg) = GetRandomPos_Normal(sDamage[2], sDamage[3])
    ```
 
-5. **Attack rating** (`src/shared/fileread.cpp:5657-5661`):
+5. **Attack rating** (`src/app/config/fileread.cpp:5657-5661`):
    Rolled from `[sAttack_Rating[0], sAttack_Rating[1]]`.
 
 6. **Absorb, Defence, Block, Speed, Regen values**: similar pattern — rolled from min/max range
    or fixed if `max == 0`.
 
-7. **Job specialisation roll** (`src/shared/fileread.cpp:5756-5926`):
+7. **Job specialisation roll** (`src/app/config/fileread.cpp:5756-5926`):
    Only fires if the item has `JobCodeMask != 0` OR `JobBitCodeRandomCount > 0` OR `SpJobCode > 0`.
 
    ```
@@ -409,12 +409,12 @@ from the template `sDEF_ITEMINFO` stored in `DefaultItems[]`.
    else (60%):
        JobCodeMask = 0 (no spec)
    ```
-   (`src/shared/fileread.cpp:5761, 5770`)
+   (`src/app/config/fileread.cpp:5761, 5770`)
 
-   `NotItemSpecial` global (`src/shared/fileread.h:240`): when set non-zero, forces `cnt = 100` (>3),
+   `NotItemSpecial` global (`src/app/config/fileread.h:240`): when set non-zero, forces `cnt = 100` (>3),
    bypassing specialisation. Cleared after use. Used by GM commands to generate plain items.
 
-8. **Anti-cheat stamp** — `ReformItem(lpItem)` (`src/shared/playsub.cpp:4126`):
+8. **Anti-cheat stamp** — `ReformItem(lpItem)` (`src/game/world/playsub.cpp:4126`):
    Server-only. Computes `ItemHeader.dwTime` and `ItemHeader.dwChkSum` based on item fields,
    `BackUpKey`, and `BackUpChkSum`. Any client-modified item will fail the `CheckItemForm()` check
    performed by the data server on pickup (`src/server/OnSever.cpp:13148`).
@@ -582,7 +582,7 @@ case smTRANSCODE_PUTITEM:
   7. DeleteItem(lpStgItem) → broadcast smTRANSCODE_DELITEM to all nearby players
 ```
 
-### Client processes `smTRANSCODE_PUTITEM` (`src/shared/netplay.cpp:2047`)
+### Client processes `smTRANSCODE_PUTITEM` (`src/network/dispatch/netplay.cpp:2047`)
 
 The server sends `TRANS_ITEMINFO` with code `smTRANSCODE_PUTITEM`. The client:
 1. Calls `FiltQuestItem()` — filters quest items to the quest system instead of inventory.
@@ -629,7 +629,7 @@ When a party member picks up gold < 10,000:
   independently.
 - Gold ≥ 10,000 goes entirely to the picker (no split).
 
-(`src/shared/character.h:34` for `PARTY_GETTING_DIST = 18*64*18*64`)
+(`src/game/actors/character.h:34` for `PARTY_GETTING_DIST = 18*64*18*64`)
 
 ---
 
@@ -653,7 +653,7 @@ This file is the backup used by `srSetItemFromLogData()` to restore a specific i
 Logs high-value item pickups (item tier ≥ `sin09`, or OS category ≥ `sin05`) to a dated text log
 file in `HackLogDirectory`. Only fires for items with `BeginMode != 0` (monster-spawned drops).
 
-### `CheckItemForm()` (`src/shared/playsub.cpp:4211` server, `4260` client)
+### `CheckItemForm()` (`src/game/world/playsub.cpp:4211` server, `4260` client)
 
 Validates the `ItemHeader.dwTime` and `ItemHeader.dwChkSum` anti-cheat stamp. Called:
 - Client: when processing `smTRANSCODE_PUTITEM` (line 2081 in netplay.cpp).
@@ -672,7 +672,7 @@ sends a fabricated `smTRANSCODE_GETITEM` to claim items.
 ## Daily Generation Limit (`sGenDay`)
 
 Certain high-value items have a `*발생제한 <N>` directive in their `.txt` file
-(`src/shared/fileread.cpp:3971`). This sets `DefaultItems[n].sGenDay[0] = N`.
+(`src/app/config/fileread.cpp:3971`). This sets `DefaultItems[n].sGenDay[0] = N`.
 
 At each item drop:
 ```cpp

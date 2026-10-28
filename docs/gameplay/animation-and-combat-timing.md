@@ -22,14 +22,14 @@ wherever the two systems touch.
 
 | File | Role | Authority |
 |------|------|-----------|
-| `src/shared/character.h` | `CHRMOTION_STATE_*` constants (lines 894–930); `smCHAR` class fields | shared |
-| `src/shared/character.cpp` | `smCHAR::Main()`, `ChangeMotion()`, `SetMotionFromCode()`, `EventAttack()`, `PlayAttack()`, `BeginAttack_Monster()`, `BeginSkill_Monster()`, `EventSkill_Monster()` | client (ActionPattern 0) + server (ActionPattern 5,10–12) |
+| `src/game/actors/character.h` | `CHRMOTION_STATE_*` constants (lines 894–930); `smCHAR` class fields | shared |
+| `src/game/actors/character.cpp` | `smCHAR::Main()`, `ChangeMotion()`, `SetMotionFromCode()`, `EventAttack()`, `PlayAttack()`, `BeginAttack_Monster()`, `BeginSkill_Monster()`, `EventSkill_Monster()` | client (ActionPattern 0) + server (ActionPattern 5,10–12) |
 | `src/shared/smLib3d/smType.h` | `smMOTIONINFO` struct (lines 408–433); `smMODELINFO` (lines 440–480) | shared |
-| `src/shared/playsub.cpp` | `GetAttackSpeedMainFrame()`, `GetAttackSpeedFrame()` (lines 6701–6732) | shared |
-| `src/shared/smPacket.h` | `smPLAYBUFF`, `smPLAYDATA`, `TRANS_ATTACKDATA`, `smTRANS_PLAYDATA` | network |
+| `src/game/world/playsub.cpp` | `GetAttackSpeedMainFrame()`, `GetAttackSpeedFrame()` (lines 6701–6732) | shared |
+| `src/network/protocol/smPacket.h` | `smPLAYBUFF`, `smPLAYDATA`, `TRANS_ATTACKDATA`, `smTRANS_PLAYDATA` | network |
 | `src/server/Svr_Damge.cpp` | Server-side motion state changes on hit (`SetMotionFromCode(CHRMOTION_STATE_DAMAGE/DEAD)`) | server |
 | `src/server/OnSever.cpp` | Server game loop calling `MonsterMain()` per tick | server |
-| `src/shared/fileread.cpp` | `.ini` / `.inx` parser filling `smMOTIONINFO` | shared load |
+| `src/app/config/fileread.cpp` | `.ini` / `.inx` parser filling `smMOTIONINFO` | shared load |
 
 ---
 
@@ -37,7 +37,7 @@ wherever the two systems touch.
 
 ### `smCHAR` — per-character motion state
 
-Fields that drive the animation state machine (all in `src/shared/character.h`):
+Fields that drive the animation state machine (all in `src/game/actors/character.h`):
 
 | Field | Type | Notes |
 |-------|------|-------|
@@ -85,7 +85,7 @@ bytes and is widened by `ModelIndex::Read`. The key fields for gameplay timing:
 
 ## `CHRMOTION_STATE_*` Constants
 
-Defined in `src/shared/character.h:894–930`:
+Defined in `src/game/actors/character.h:894–930`:
 
 | Constant | Value | Meaning | Looping? |
 |----------|-------|---------|---------|
@@ -159,7 +159,7 @@ A 20-raw-frame clip lasts **40 game ticks = ~0.57 seconds** at default speed.
 
 ## Attack-Speed → Frame-Rate Formula
 
-### `GetAttackSpeedMainFrame` (`src/shared/playsub.cpp:6701–6710`)
+### `GetAttackSpeedMainFrame` (`src/game/world/playsub.cpp:6701–6710`)
 
 ```cpp
 int GetAttackSpeedMainFrame( int AttackSpeed )
@@ -507,7 +507,7 @@ if (smCharInfo.State != smCHAR_STATE_USER &&
 }
 ```
 
-The sound system (`CharPlaySound`, `WeaponPlaySound`, `CharPlaySound`) reads `smCharInfo.dwCharSoundCode` to pick the appropriate `.wav` bank.  This is outside scope here; see `src/client/effectsnd.cpp`.
+The sound system (`CharPlaySound`, `WeaponPlaySound`, `CharPlaySound`) reads `smCharInfo.dwCharSoundCode` to pick the appropriate `.wav` bank.  This is outside scope here; see `src/presentation/audio/effectsnd.cpp`.
 
 ---
 
@@ -523,7 +523,7 @@ and applies damage; it does **not** wait for an animation event.
 
 ### `smPLAYBUFF` — ring-buffer position/motion log
 
-Defined in `src/shared/smPacket.h:1741–1748`:
+Defined in `src/network/protocol/smPacket.h:1741–1748`:
 
 ```cpp
 struct smPLAYBUFF {

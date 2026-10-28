@@ -15,13 +15,13 @@ This document describes the complete clan membership system and the Bless Castle
 | `src/server/OnSever.cpp` | All siege logic: `rsInit_Castle`, `rsStart_CombatCastle`, `rsEnd_CombatCastle`, `rsMain_CombatCastle`, score tracking, save/load, siege item handling, `GetClanCode` formula, tax collect, soul fountain |
 | `src/server/DllServer.cpp` | `BILL_SQL` class, `GetProcAddress` imports for `Clan.DLL` and `SQL.DLL`; wrapper functions `bClan_GetTicket`, `bClan_UserTicket`, `bClan_InsertPoint`, `bClan_GetClanMarkCode`; siege money DLL functions |
 | `src/server/PartySever.cpp` | `rsPLAYINFO::CallBack_ClanMarkNum` — anti-cheat cross-check of clan mark number after async DLL response |
-| `src/shared/smPacket.h` | `smCHAR_INFO::ClassClan` field; `rsPLAYINFO` clan/siege fields; `smTRANS_BLESSCASTLE` packet; `rsUSER_LIST_TOP10` packet; `TRANS_CLAN_COMMAND_USER` packet; `sCASTLE_MASTER` struct; packet opcodes |
-| `src/shared/netplay.cpp` | Client-side packet dispatch for all clan/siege opcodes; `RecvClanJoinService`, `SendClanJoinService`, `SendUpdateClanInfo`, `RecvBlessCastInfo`, `Send_GetBlessCastleTax`, `SetBlessCastleMaster` |
-| `src/client/TJBOY/clanmenu/tjclan.h` | `CLANDATA` struct (client-side parsed web response); `CLAN_MENU` class; rank constants (`myPosition`); `CLANWON_MAX` (100) |
-| `src/client/TJBOY/clanmenu/tjclan.h` | `MAKEMONEY` = 500,000 Gigas (creation cost), `ABILITY` = 10,000 (stat requirement), `CLAN_MAKELEVEL` = 40 (minimum level), `CLANCHIP_LEAVECLAN_MONEY` = 300,000 |
-| `src/client/sinbaram/sinSOD2.h` | `SIN_CLANSKILL_*`, `SIN_GURAD_CRISTAL_*`, `SIN_CASTLEITEMSKILL_*` constants |
-| `src/shared/character.h` | `SKILL_PLAY_BLESS_ABSORB` (0xA0), `SKILL_PLAY_BLESS_DAMAGE` (0xA1), `SKILL_PLAY_BLESS_EVADE` (0xA2), `SKILL_PLAY_BLESS_SIEGE_ITEM` (0xA8) |
-| `src/client/effectsnd.h` | Castle monster sound codes (`snCHAR_SOUND_CASTLE_*`) used as monster type tags |
+| `src/network/protocol/smPacket.h` | `smCHAR_INFO::ClassClan` field; `rsPLAYINFO` clan/siege fields; `smTRANS_BLESSCASTLE` packet; `rsUSER_LIST_TOP10` packet; `TRANS_CLAN_COMMAND_USER` packet; `sCASTLE_MASTER` struct; packet opcodes |
+| `src/network/dispatch/netplay.cpp` | Client-side packet dispatch for all clan/siege opcodes; `RecvClanJoinService`, `SendClanJoinService`, `SendUpdateClanInfo`, `RecvBlessCastInfo`, `Send_GetBlessCastleTax`, `SetBlessCastleMaster` |
+| `src/game/social/clan/tjclan.h` | `CLANDATA` struct (client-side parsed web response); `CLAN_MENU` class; rank constants (`myPosition`); `CLANWON_MAX` (100) |
+| `src/game/social/clan/tjclan.h` | `MAKEMONEY` = 500,000 Gigas (creation cost), `ABILITY` = 10,000 (stat requirement), `CLAN_MAKELEVEL` = 40 (minimum level), `CLANCHIP_LEAVECLAN_MONEY` = 300,000 |
+| `src/game/world/events/sinSOD2.h` | `SIN_CLANSKILL_*`, `SIN_GURAD_CRISTAL_*`, `SIN_CASTLEITEMSKILL_*` constants |
+| `src/game/actors/character.h` | `SKILL_PLAY_BLESS_ABSORB` (0xA0), `SKILL_PLAY_BLESS_DAMAGE` (0xA1), `SKILL_PLAY_BLESS_EVADE` (0xA2), `SKILL_PLAY_BLESS_SIEGE_ITEM` (0xA8) |
+| `src/presentation/audio/effectsnd.h` | Castle monster sound codes (`snCHAR_SOUND_CASTLE_*`) used as monster type tags |
 | `bin/WebServer/htdocs/clanfiles/Clan/claninsert.php` | PHP endpoint: creates CL/UL rows for new clan |
 | `bin/WebServer/htdocs/clanfiles/ServerMain/*.php` | PHP endpoints for member join, kick, leader change, sub-chip, self-leave |
 | `bin/WebServer/htdocs/clanfiles/ClanContent/*.bmp` | Per-clan mark BMP images, named `<MIconCnt>.bmp`; served by the embedded XAMPP Apache |
@@ -32,14 +32,14 @@ This document describes the complete clan membership system and the Bless Castle
 
 ### 1.1 Overview
 
-A **clan** ("Clan" / Korean: 클랜) is a group of up to **100 characters** (`CLANWON_MAX = 100`, `src/client/TJBOY/clanmenu/tjclan.h:184`). The clan system is implemented as a two-tier architecture:
+A **clan** ("Clan" / Korean: 클랜) is a group of up to **100 characters** (`CLANWON_MAX = 100`, `src/game/social/clan/tjclan.h:184`). The clan system is implemented as a two-tier architecture:
 
 - **Web tier**: A PHP/SQL web service (XAMPP Apache + SQL Server) stores clan records in a `clandb` database. The client and game server communicate with this tier via HTTP GET requests formatted as key=value pairs. This is entirely separate from the main game SQL database.
 - **Game server tier**: A binary-only `Clan.DLL` provides five functions for ticket issuance and membership validation. The game server also maintains a per-player `ClassClan` integer in `smCHAR_INFO` that encodes both clan identity and rank in a single integer.
 
 ### 1.2 `ClassClan` Encoding and `GetClanCode`
 
-The `smCHAR_INFO::ClassClan` field (`src/shared/smPacket.h:653`) is a single `int` that encodes clan membership. The function `GetClanCode` (`src/server/OnSever.cpp:34650`) extracts the canonical clan identifier:
+The `smCHAR_INFO::ClassClan` field (`src/network/protocol/smPacket.h:653`) is a single `int` that encodes clan membership. The function `GetClanCode` (`src/server/OnSever.cpp:34650`) extracts the canonical clan identifier:
 
 ```cpp
 DWORD GetClanCode( int ClassClanCode )
@@ -58,15 +58,15 @@ lpPlayInfo->dwClanCode = GetClanCode(lpPlayInfo->smCharInfo.ClassClan);
 
 The `dwClanCode` is then compared against `rsBlessCastle.dwMasterClan` throughout combat logic. The `ClassClan` integer is loaded from the character save record and broadcast to all nearby clients inside `smCHAR_INFO`.
 
-The `CLANDATA::intClanMark` field (client-side, `src/client/TJBOY/clanmenu/tjclan.h:491`) holds the numeric mark ID (`MIconCnt` from the database). On character load, if clan membership is confirmed (positions 100, 101, or 104), the client sets:
+The `CLANDATA::intClanMark` field (client-side, `src/game/social/clan/tjclan.h:491`) holds the numeric mark ID (`MIconCnt` from the database). On character load, if clan membership is confirmed (positions 100, 101, or 104), the client sets:
 ```cpp
-lpCurPlayer->smCharInfo.ClassClan = cldata.intClanMark;   // src/shared/netplay.cpp:2426
-lpCurPlayer->dwClanManageBit = cldata.CNFlag;              // src/shared/netplay.cpp:2427
+lpCurPlayer->smCharInfo.ClassClan = cldata.intClanMark;   // src/network/dispatch/netplay.cpp:2426
+lpCurPlayer->dwClanManageBit = cldata.CNFlag;              // src/network/dispatch/netplay.cpp:2427
 ```
 
 ### 1.3 Clan Ranks (Client-Side `myPosition`)
 
-The `CLANDATA::myPosition` field (`src/client/TJBOY/clanmenu/tjclan.h:453`) reflects the player's role after querying the web service:
+The `CLANDATA::myPosition` field (`src/game/social/clan/tjclan.h:453`) reflects the player's role after querying the web service:
 
 | Value | Meaning |
 |-------|---------|
@@ -82,13 +82,13 @@ The server-side `dwClanManageBit` / `CNFlag` is a bitmask; its interpretation is
 
 ### 1.4 Clan Creation Requirements
 
-From `src/client/TJBOY/clanmenu/tjclan.h:409-413`:
+From `src/game/social/clan/tjclan.h:409-413`:
 - **Cost**: `MAKEMONEY = 500000` Gigas (500,000 currency units)
 - **Minimum total character stats**: `ABILITY = 10000`
 - **Minimum character level**: `CLAN_MAKELEVEL = 40`
 - **Leave-clan fee**: `CLANCHIP_LEAVECLAN_MONEY = 300000` Gigas
 
-Creation flow (client-side `CLAN_MAKE_*` state machine in `src/client/TJBOY/clanmenu/tjclan.h`):
+Creation flow (client-side `CLAN_MAKE_*` state machine in `src/game/social/clan/tjclan.h`):
 1. Player talks to Clan NPC → `CLAN_NPC_START` (state 0)
 2. Menu checks money, ability, level → `CLAN_MAKE_is` (state 1)
 3. Player inputs clan name → `CLAN_NAME_is` (state 3)
@@ -114,17 +114,17 @@ The PHP also allocates the next `MIconCnt` (clan mark image ID) from `clandb.dbo
 
 **Sub-chip appointment / release** (`ClanSubChipUpdate.php`, `ClanSubChipRelease.php`): sets `Permi=2` in `UL`.
 
-**In-game join invitation**: The in-game join flow uses `smTRANSCODE_CLAN_SERVICE` (`0x50320C00`, `src/shared/smPacket.h:397`). The server sends a `TRANS_CLAN_COMMAND_USER` (`src/shared/smPacket.h:2339`) containing the inviting player's name; the invited player accepts via `SendJoinClan` / `RecvClanJoinService` in `src/shared/netplay.cpp:10572,10593`.
+**In-game join invitation**: The in-game join flow uses `smTRANSCODE_CLAN_SERVICE` (`0x50320C00`, `src/network/protocol/smPacket.h:397`). The server sends a `TRANS_CLAN_COMMAND_USER` (`src/network/protocol/smPacket.h:2339`) containing the inviting player's name; the invited player accepts via `SendJoinClan` / `RecvClanJoinService` in `src/network/dispatch/netplay.cpp:10572,10593`.
 
 ### 1.6 Clan Mark Images
 
-Clan marks are BMP images stored under `bin/WebServer/htdocs/clanfiles/ClanContent/<MIconCnt>.bmp`. The embedded Apache web server at the game server IP serves these to clients on demand. The client renders the mark next to the character name. The `ReadClanInfo` / `ReadClanInfo_32X32` functions (declared in `src/client/TJBOY/clanmenu/tjclan.h:1257`) download the BMP from the web server.
+Clan marks are BMP images stored under `bin/WebServer/htdocs/clanfiles/ClanContent/<MIconCnt>.bmp`. The embedded Apache web server at the game server IP serves these to clients on demand. The client renders the mark next to the character name. The `ReadClanInfo` / `ReadClanInfo_32X32` functions (declared in `src/game/social/clan/tjclan.h:1257`) download the BMP from the web server.
 
 The `ClanContent/` directory ships with pre-seeded marks numbered `1000000000` through `1000000xxx`, representing the default mark library players can choose from during clan creation.
 
 ### 1.7 Clan Money (Treasury)
 
-The clan has a treasury stored in `clandb.dbo.CL.ClanMoney`. Server-side, `SendClanMoneyToServer` (`src/shared/netplay.cpp:11700,11717`) sends requests to the data server. The async event `GAMELOG_SQL_CLANMONEY` in `src/server/DllServer.cpp:2352` dispatches to either `BillSql.ClanMoney` (regular treasury) or `BillSql.SiegeMoney` (siege-specific treasury) from `SQL.DLL`. The result is sent back to the client via `smTRANSCODE_CLANMONEY` (`0x48478A18`).
+The clan has a treasury stored in `clandb.dbo.CL.ClanMoney`. Server-side, `SendClanMoneyToServer` (`src/network/dispatch/netplay.cpp:11700,11717`) sends requests to the data server. The async event `GAMELOG_SQL_CLANMONEY` in `src/server/DllServer.cpp:2352` dispatches to either `BillSql.ClanMoney` (regular treasury) or `BillSql.SiegeMoney` (siege-specific treasury) from `SQL.DLL`. The result is sent back to the client via `smTRANSCODE_CLANMONEY` (`0x48478A18`).
 
 `SiegeMoney` prototype (`src/server/DllServer.cpp:238`):
 ```cpp
@@ -224,7 +224,7 @@ struct rsBLESS_CASTLE {
 
 ### 3.2 `smTRANS_BLESSCASTLE` Packet / Owner Setup
 
-Defined in `src/shared/smPacket.h:1948`. Used for owner configuration (castle lord sets defenses), broadcast at `smTRANSCODE_BLESSCASTLE_INFO` (`0x503220C0`):
+Defined in `src/network/protocol/smPacket.h:1948`. Used for owner configuration (castle lord sets defenses), broadcast at `smTRANSCODE_BLESSCASTLE_INFO` (`0x503220C0`):
 
 ```cpp
 struct smTRANS_BLESSCASTLE {
@@ -239,7 +239,7 @@ struct smTRANS_BLESSCASTLE {
 };
 ```
 
-**Crystal Tower types** (`src/client/sinbaram/sinSOD2.h`):
+**Crystal Tower types** (`src/game/world/events/sinSOD2.h`):
 | Constant | Value | Tower Type |
 |----------|-------|-----------|
 | `SIN_GURAD_CRISTAL_ICE` | 1 | Ice (Blue = `snCHAR_SOUND_CASTLE_CRYSTAL_B = 0x5022`) |
@@ -247,7 +247,7 @@ struct smTRANS_BLESSCASTLE {
 | `SIN_GURAD_CRISTAL_FIRE` | 3 | Fire (Red = `snCHAR_SOUND_CASTLE_CRYSTAL_R = 0x5020`) |
 | (default) | — | Neutral (White = `snCHAR_SOUND_CASTLE_CRYSTAL_N = 0x5023`) |
 
-**Clan skills** (`src/client/sinbaram/sinSOD2.h`):
+**Clan skills** (`src/game/world/events/sinSOD2.h`):
 | Constant | Value | Client skill code |
 |----------|-------|------------------|
 | `SIN_CLANSKILL_ABSORB` | 1 | `SKILL_PLAY_BLESS_ABSORB = 0xA0` (damage absorption) |
@@ -256,7 +256,7 @@ struct smTRANS_BLESSCASTLE {
 
 ### 3.3 Siege Schedule and Start
 
-**Configuration** in `rsServerConfig` (`src/shared/smPacket.h:2528`):
+**Configuration** in `rsServerConfig` (`src/network/protocol/smPacket.h:2528`):
 - `BlessCastleMode`: 0=disabled, 1=normal weekly, 2=open league mode
 - `sBlessCastle_StartTime[0]`: day-of-week (0=Sunday)
 - `sBlessCastle_StartTime[1]`: hour (24h)
@@ -311,7 +311,7 @@ LxParam = bCrystalSolderCount (packed as int)
 SxParam = sBlessCastle_Damage[0] | (sBlessCastle_Damage[1] << 16)
 ```
 
-The client unpacks this in `src/shared/netplay.cpp:1833-1884` under `case smCOMMAND_PLAY_BELSS_CASTLE`.
+The client unpacks this in `src/network/dispatch/netplay.cpp:1833-1884` under `case smCOMMAND_PLAY_BELSS_CASTLE`.
 
 ### 3.5 Castle Field Constant
 
@@ -396,7 +396,7 @@ ExParam = rsCheck_BlessCastleTax(lpPlayInfo, &packet)   // XOR integrity code
 
 **Data Server → Game Server** (`rsRecvBlessCastleInfoFromGameServer`, `src/server/OnSever.cpp:34381`): verifies `ExParam` integrity code, then XOR-decodes to recover `Tax`, `NextTax`, `dwMasterClan`, and `ClanSkill`.
 
-Client → data server sends current tax via `Send_GetBlessCastleTax` (`src/shared/netplay.cpp:12414`), which uses `smTRANSCODE_BLESSCASTLE_INFO` with `SParam = cSinSiege.GetTaxRate()` and `WParam=0` (query mode). If the data server's tax differs, it replies with the canonical value.
+Client → data server sends current tax via `Send_GetBlessCastleTax` (`src/network/dispatch/netplay.cpp:12414`), which uses `smTRANSCODE_BLESSCASTLE_INFO` with `SParam = cSinSiege.GetTaxRate()` and `WParam=0` (query mode). If the data server's tax differs, it replies with the canonical value.
 
 ### 3.10 Clan Skill Broadcast
 
@@ -408,9 +408,9 @@ Client → data server sends current tax via `Send_GetBlessCastleTax` (`src/shar
    LParam = lpPlayInfo->dwClanCode
    EParam = rsCheck_BlessCastleClanSkill(lpPlayInfo, &packet)  // XOR integrity code
    ```
-3. Client receives this and calls `chaSiege.SetClanSkill(WParam)` (`src/shared/netplay.cpp:3676`), applying the passive bonus. A `WParam` outside the three `SIN_CLANSKILL_*` values (1–3), such as the 0 sent while no skill is selected, names no skill and leaves the active continuous skills unchanged
+3. Client receives this and calls `chaSiege.SetClanSkill(WParam)` (`src/network/dispatch/netplay.cpp:3676`), applying the passive bonus. A `WParam` outside the three `SIN_CLANSKILL_*` values (1–3), such as the 0 sent while no skill is selected, names no skill and leaves the active continuous skills unchanged
 
-The client also forwards this packet to the area server (`src/shared/netplay.cpp:3679-3680`).
+The client also forwards this packet to the area server (`src/network/dispatch/netplay.cpp:3679-3680`).
 
 ### 3.11 Siege Items
 
@@ -488,7 +488,7 @@ The `smCOMMAND_PLAY_BELSS_CASTLE` sub-command is carried inside a `smTRANS_COMMA
 
 ## Part 5: `rsPLAYINFO` Clan/Siege Fields
 
-From `src/shared/smPacket.h`:
+From `src/network/protocol/smPacket.h`:
 
 | Field | Type | Purpose |
 |-------|------|---------|
@@ -583,7 +583,7 @@ All clan data is stored in `clandb` (SQL Server), separate from the main game da
 
 9. **`smTRANSCODE_CLAN_UPDATE` (0x50320C10)**: Server sends this when clan membership changes. Client calls `Updatecldata()` to re-fetch from web service. This is a full reload, not incremental.
 
-10. **`sinRecvClanMoney`** (`src/shared/netplay.cpp:3947`): Triggered by `smTRANSCODE_CLANMONEY`. Displays the clan money result on the client UI.
+10. **`sinRecvClanMoney`** (`src/network/dispatch/netplay.cpp:3947`): Triggered by `smTRANSCODE_CLANMONEY`. Displays the clan money result on the client UI.
 
 ---
 

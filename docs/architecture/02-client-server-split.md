@@ -4,7 +4,7 @@
 
 The PTClassic source tree compiles **both** the game client (`game.exe`) and the dedicated game server (`ServerRelease.exe` / `DebugServer.exe`) from the **same set of `.cpp`/`.h` files**. The build target is selected entirely through preprocessor defines — principally `_W_SERVER` — set by the Visual C++ project configurations in `runmap3d.vcxproj`. There is no separate server-only source tree; server-specific logic lives in `src/Server/` and inside `#ifdef _W_SERVER` blocks scattered through shared files.
 
-At runtime, the single `WinMain` entry point (`src/client/Winmain.cpp:353`) reads the appropriate `.ini` config file, then — only when the `_W_SERVER` binary is run — delegates to `ServerWinMain` in `src/server/OnSever.cpp:26761` if `smConfig.WinMode < 0`. Server initialization then happens unconditionally inside `SetupDefWindow()` (`src/server/OnSever.cpp:540`), which sets `ServerMode = TRUE` and calls `rsRefreshConfig()`, `InitGameSocket()`, `InitAll()`, and `InitBindSock()` in sequence.
+At runtime, the single `WinMain` entry point (`src/app/WinMain.cpp:353`) reads the appropriate `.ini` config file, then — only when the `_W_SERVER` binary is run — delegates to `ServerWinMain` in `src/server/OnSever.cpp:26761` if `smConfig.WinMode < 0`. Server initialization then happens unconditionally inside `SetupDefWindow()` (`src/server/OnSever.cpp:540`), which sets `ServerMode = TRUE` and calls `rsRefreshConfig()`, `InitGameSocket()`, `InitAll()`, and `InitBindSock()` in sequence.
 
 ---
 
@@ -12,11 +12,11 @@ At runtime, the single `WinMain` entry point (`src/client/Winmain.cpp:353`) read
 
 | Path | Role |
 |------|------|
-| `src/shared/NetType.h` | Central "feature flag" header — defines `_WINMODE_DEBUG`, `_DEBUG_SOCKET`, `USE_NEW_SQLFUNCTIONS`, `USE_NEW_FEATURES`, `_NEW_ITEM_FORMCODE_/2/3`, `_SERVER_MODE_OLD` (commented out). Included transitively by nearly every TU. |
-| `src/shared/Language/language.h` | Selects the locale via mutually-exclusive `_LANGUAGE_*` defines (`_LANGUAGE_KOREAN`, `_LANGUAGE_ENGLISH`, `_LANGUAGE_CHINESE`, etc.). Also defines anti-cheat feature flags (`_XTRAP_GUARD_4_SERVER`, `_XTRAP_GUARD_4_CLIENT` — currently commented out), packet XOR keys (`_PACKET_PASS_XOR`), and re-defines `_WINMODE_DEBUG` (line 113, currently active for English builds). |
-| `src/shared/smwsock.h` | Derives `TCP_SERVPORT` (port number) and `CONNECTMAX` / `CONNECTMAX_MASK` from `_LANGUAGE_*` and `_W_SERVER`. |
-| `src/shared/smPacket.h` | Defines all network packet structures and opcodes (`smTRANSCODE_*`). Also declares `class rsPLAYINFO` (server-side per-connection state at line 1094), `struct rsSERVER_CONFIG` (at line 2434), `struct TRANS_SEVER_MAP` (at line 2409), `struct TRANS_CLIENT_FUNPOS` (at line 2673), and the `Serv_ConnectPlayer` / `Serv_DisconnectPlayer` callbacks (at lines 2651/2653). |
-| `src/client/Winmain.cpp` | Single `WinMain` entry point. Routes to `ServerWinMain` when `_W_SERVER` and `smConfig.WinMode < 0` (lines 403–406). |
+| `src/app/config/NetType.h` | Central "feature flag" header — defines `_WINMODE_DEBUG`, `_DEBUG_SOCKET`, `USE_NEW_SQLFUNCTIONS`, `USE_NEW_FEATURES`, `_NEW_ITEM_FORMCODE_/2/3`, `_SERVER_MODE_OLD` (commented out). Included transitively by nearly every TU. |
+| `src/Language/language.h` | Selects the locale via mutually-exclusive `_LANGUAGE_*` defines (`_LANGUAGE_KOREAN`, `_LANGUAGE_ENGLISH`, `_LANGUAGE_CHINESE`, etc.). Also defines anti-cheat feature flags (`_XTRAP_GUARD_4_SERVER`, `_XTRAP_GUARD_4_CLIENT` — currently commented out), packet XOR keys (`_PACKET_PASS_XOR`), and re-defines `_WINMODE_DEBUG` (line 113, currently active for English builds). |
+| `src/network/transport/smwsock.h` | Derives `TCP_SERVPORT` (port number) and `CONNECTMAX` / `CONNECTMAX_MASK` from `_LANGUAGE_*` and `_W_SERVER`. |
+| `src/network/protocol/smPacket.h` | Defines all network packet structures and opcodes (`smTRANSCODE_*`). Also declares `class rsPLAYINFO` (server-side per-connection state at line 1094), `struct rsSERVER_CONFIG` (at line 2434), `struct TRANS_SEVER_MAP` (at line 2409), `struct TRANS_CLIENT_FUNPOS` (at line 2673), and the `Serv_ConnectPlayer` / `Serv_DisconnectPlayer` callbacks (at lines 2651/2653). |
+| `src/app/WinMain.cpp` | Single `WinMain` entry point. Routes to `ServerWinMain` when `_W_SERVER` and `smConfig.WinMode < 0` (lines 403–406). |
 | `src/server/OnSever.cpp` | ~36 450-line file. Contains `ServerWinMain` (line 26761), `SetupDefWindow` (line 540, performs all startup), `Serv_ConnectPlayer` (line 26050), `Serv_DisconnectPlayer` (line 26135), `InitAll` (line 11035), `RemoveAll` (line 11177), `rsRefreshConfig` (line 1413), the main server packet dispatcher, all server-side game logic, and all functions gated on `#ifdef _W_SERVER`. |
 | `src/server/onserver.h` | Server-only struct definitions: `STG_AREA` (line 130), `rsBLESS_CASTLE` (line 260), field/area constants, and extern declarations for `StageArea`, `rsPlayInfo` (line 237), `rsServerConfig` (line 235). |
 | `src/Server/ClientFuncPos.cpp/.h` | Server-side anti-cheat: stores expected memory checksums of client functions by version; sends challenge packets; verifies replies. `CLIENT_FUNC_POS_MAX = 8` (line 39). |
@@ -27,9 +27,9 @@ At runtime, the single `WinMain` entry point (`src/client/Winmain.cpp:353`) read
 | `src/Server/Svr_Damge.cpp/.h` | Server-authoritative damage computation. |
 | `src/Server/svrEventSpawn.cpp/.h` | Server-side event monster spawning system. |
 | `src/AreaServer.cpp/.h` | **Client-side** area-server connection manager. Maintains connections to up to two game-server instances for dual-field display; runs as a background thread. `AreaServerMode` global defined at line 23. |
-| `src/shared/netplay.cpp` | Shared network packet dispatch (~12 850 lines). Uses `if (ServerMode)` / `if (AreaServerMode)` runtime branches where behavior differs, rather than compile-time `#ifdef`. |
-| `src/shared/character.cpp` | Shared character simulation (~15 900 lines). Uses `if (!ServerMode)` to skip client rendering paths. |
-| `src/shared/fileread.cpp` | Config/data file parser. WinMode parsing is at lines 2864–2885; `_W_SERVER` guard around "SERVER" keyword at lines 2869–2874. |
+| `src/network/dispatch/netplay.cpp` | Shared network packet dispatch (~12 850 lines). Uses `if (ServerMode)` / `if (AreaServerMode)` runtime branches where behavior differs, rather than compile-time `#ifdef`. |
+| `src/game/actors/character.cpp` | Shared character simulation (~15 900 lines). Uses `if (!ServerMode)` to skip client rendering paths. |
+| `src/app/config/fileread.cpp` | Config/data file parser. WinMode parsing is at lines 2864–2885; `_W_SERVER` guard around "SERVER" keyword at lines 2869–2874. |
 | `runmap3d.vcxproj` | VS project file. Defines the six build configurations and sets `_W_SERVER` for the two server configs (lines 224 and 274). |
 
 ---
@@ -65,47 +65,47 @@ Defined **only** by the DebugServer and ServerRelease build configurations in `r
 
 Notable effects:
 
-- `src/client/Winmain.cpp:344–347` — includes `mini_dump.h` and instantiates `Mini_Dump CMiniDump` for crash handling in server builds only.
+- `src/app/WinMain.cpp:344–347` — includes `mini_dump.h` and instantiates `Mini_Dump CMiniDump` for crash handling in server builds only.
 - `src/server/OnSever.cpp:53` — when `_W_SERVER` is defined, includes `ServerMsg.h` (server locale chat strings); otherwise, all string pointers are defined as empty stubs, meaning the same TU compiles into the client build as a no-op placeholder.
 - `src/server/OnSever.cpp:483–489` — selects admin IP range string constants based on build type.
 - `src/server/OnSever.cpp:1416–1472` — `rsRefreshConfig()` body is entirely gated; the client version is a no-op that returns `TRUE` immediately.
 - `src/server/ClientFuncPos.cpp:191–210` — the bytecode blob `BCode_funcCheckMemSum[]` (used for anti-cheat challenges) is only compiled when `_W_SERVER`; client gets a two-byte zeroed array.
 - `src/server/gameSQL.cpp:12` — the entire SQL implementation is inside `#ifdef _W_SERVER`.
 - `src/server/OnSever.cpp:11099–11104` — `InitAll()` initializes `sqlAccountDb` and `sqlClanDb` only when both `_W_SERVER` and `USE_NEW_SQLFUNCTIONS` are defined.
-- `src/shared/smwsock.h:68–84` — `CONNECTMAX` is set to **1024** (server) vs **64** (client); if `_W_DATA_SERVER` were also defined (not set anywhere in this source tree), it would rise to **4096**. `_W_DATA_SERVER` is referenced only in `smwsock.h`; no project config or source header currently defines it.
-- `src/shared/fileread.cpp:2869–2874` — the "SERVER" keyword branch in WinMode parsing only exists when `_W_SERVER` is defined, so a client binary ignores `WinMode = SERVER` even if placed in a config file.
+- `src/network/transport/smwsock.h:68–84` — `CONNECTMAX` is set to **1024** (server) vs **64** (client); if `_W_DATA_SERVER` were also defined (not set anywhere in this source tree), it would rise to **4096**. `_W_DATA_SERVER` is referenced only in `smwsock.h`; no project config or source header currently defines it.
+- `src/app/config/fileread.cpp:2869–2874` — the "SERVER" keyword branch in WinMode parsing only exists when `_W_SERVER` is defined, so a client binary ignores `WinMode = SERVER` even if placed in a config file.
 
 ### `_WINMODE_DEBUG`
 
 Defined in **two** places in the current build:
-- `src/shared/NetType.h:14` — always active (unconditional `#define`).
-- `src/shared/Language/language.h:113` — also active for English builds (comment says "풀어주고 만든다" = "open when building for GM/server").
+- `src/app/config/NetType.h:14` — always active (unconditional `#define`).
+- `src/Language/language.h:113` — also active for English builds (comment says "풀어주고 만든다" = "open when building for GM/server").
 
 When enabled, `fileread.cpp:2877–2884` allows the `hotuk.ini` config to set `WinMode = WINDOW` (windowed mode, `smConfig.WinMode = 1`). Without it, `WinMode` is always forced to 0 (fullscreen). Note: `_LANGUAGE_WINDOW` is a distinct auto-defined symbol (in `language.h`) used for checking windowed-mode support; it is derived from `_LANGUAGE_ENGLISH`/`_LANGUAGE_VEITNAM`/`_LANGUAGE_CHINESE`, not from `_WINMODE_DEBUG`.
 
-### `_DEBUG_SOCKET` (defined in `src/shared/NetType.h:17`, under `_WINMODE_DEBUG`)
+### `_DEBUG_SOCKET` (defined in `src/app/config/NetType.h:17`, under `_WINMODE_DEBUG`)
 
-Controls socket diagnostic output in `src/shared/smwsock.cpp`. When set, the socket layer `#include`s `smlib3d/smd3d.h` and can call `AddChatBuff` to show network errors in the chat buffer. Note: `smwsock.cpp` also unconditionally `#define`s `_DEBUG_SOCKET` at line 100 (overriding the header for that TU regardless), making `NetType.h`'s define redundant for that specific file.
+Controls socket diagnostic output in `src/network/transport/smwsock.cpp`. When set, the socket layer `#include`s `smlib3d/smd3d.h` and can call `AddChatBuff` to show network errors in the chat buffer. Note: `smwsock.cpp` also unconditionally `#define`s `_DEBUG_SOCKET` at line 100 (overriding the header for that TU regardless), making `NetType.h`'s define redundant for that specific file.
 
-### `_SERVER_MODE_OLD` (disabled in `src/shared/NetType.h:12`)
+### `_SERVER_MODE_OLD` (disabled in `src/app/config/NetType.h:12`)
 
-Commented out. Toggles between old and new item-drop validation. When **defined**, the server skips `CheckItemForm()` when a client drops an item (`src/server/OnSever.cpp:23095–23127`). When **not defined** (current default), the server validates item form codes before placing the item on the ground. Also affects record data decoding in `src/shared/record.cpp:2696`.
+Commented out. Toggles between old and new item-drop validation. When **defined**, the server skips `CheckItemForm()` when a client drops an item (`src/server/OnSever.cpp:23095–23127`). When **not defined** (current default), the server validates item form codes before placing the item on the ground. Also affects record data decoding in `src/persistence/characters/record.cpp:2696`.
 
-### `_USE_DYNAMIC_ENCODE` (disabled in `src/shared/NetType.h:21`)
+### `_USE_DYNAMIC_ENCODE` (disabled in `src/app/config/NetType.h:21`)
 
-Not currently active. Comment says "dont work yet." Gated sections appear in `src/shared/Damage.cpp`, `src/shared/netplay.cpp`, `src/shared/SkillSub.cpp`, and `src/server/OnSever.cpp` / `src/server/Svr_Damge.cpp`. Intended to enable the original dynamic XOR encoding of damage packets; currently the simpler static encode is used.
+Not currently active. Comment says "dont work yet." Gated sections appear in `src/game/combat/Damage.cpp`, `src/network/dispatch/netplay.cpp`, `src/game/skills/SkillSub.cpp`, and `src/server/OnSever.cpp` / `src/server/Svr_Damge.cpp`. Intended to enable the original dynamic XOR encoding of damage packets; currently the simpler static encode is used.
 
-### `USE_NEW_SQLFUNCTIONS` (defined in `src/shared/NetType.h:23`)
+### `USE_NEW_SQLFUNCTIONS` (defined in `src/app/config/NetType.h:23`)
 
 When active, `src/server/OnSever.cpp:11100–11103` (inside `InitAll()`) initializes `sqlAccountDb` and `sqlClanDb` (the new ODBC-based classes in `gameSQL.cpp`). `src/server/DllServer.cpp:2287` also switches to a new SQL path for clan tickets. Without it, the older DLL-based billing interface (`bSql_*` functions) is used exclusively.
 
-### `USE_NEW_FEATURES` (defined in `src/shared/NetType.h:24`)
+### `USE_NEW_FEATURES` (defined in `src/app/config/NetType.h:24`)
 
-A general feature gate checked in several UI/gameplay files: `src/client/HoBaram/HoOpening.cpp:161`, `src/client/sinbaram/sinCharStatus.cpp:494`, `src/client/sinbaram/HaPremiumItem.cpp:1663`, `src/client/sinbaram/sinShop.cpp:1514–1522`, `src/server/OnSever.cpp:18414`, etc. Enables various newer game mechanics (exact scope varies per callsite — see each file).
+A general feature gate checked in several UI/gameplay files: `src/presentation/ui/login/HoOpening.cpp:161`, `src/game/actors/sinCharStatus.cpp:494`, `src/game/items/HaPremiumItem.cpp:1663`, `src/game/items/sinShop.cpp:1514–1522`, `src/server/OnSever.cpp:18414`, etc. Enables various newer game mechanics (exact scope varies per callsite — see each file).
 
 ### `_NEW_ITEM_FORMCODE_` / `_NEW_ITEM_FORMCODE2` / `_NEW_ITEM_FORMCODE3`
 
-All defined in `src/shared/NetType.h` (lines 5, 8, 10). Control which item authentication checksum algorithm is active. Details in `src/shared/ItemForm.h` and `src/shared/ItemForm2.h`. `_NEW_ITEM_FORMCODE_` is the baseline; `_NEW_ITEM_FORMCODE2` was added for Chinese/English servers; `_NEW_ITEM_FORMCODE3` for Thai/Japanese. When neither `_NEW_ITEM_FORMCODE_` nor `_NEW_ITEM_FORMCODE2` is defined, older form-code validation is used (`src/server/OnSever.cpp:15611`, `27915`).
+All defined in `src/app/config/NetType.h` (lines 5, 8, 10). Control which item authentication checksum algorithm is active. Details in `src/game/items/ItemForm.h` and `src/game/items/ItemForm2.h`. `_NEW_ITEM_FORMCODE_` is the baseline; `_NEW_ITEM_FORMCODE2` was added for Chinese/English servers; `_NEW_ITEM_FORMCODE3` for Thai/Japanese. When neither `_NEW_ITEM_FORMCODE_` nor `_NEW_ITEM_FORMCODE2` is defined, older form-code validation is used (`src/server/OnSever.cpp:15611`, `27915`).
 
 ### `_BELLATRA_OLD_VERSION` and `_BELLATRA_OLD_VERSION_NOMOEY` (both disabled in `src/server/OnSever.cpp:50–51`)
 
@@ -114,7 +114,7 @@ Both are commented out (`//#define`). They control the **SoD (Sector of Doom, a.
 - `_BELLATRA_OLD_VERSION` (lines 4308 and 4316) — controls the `rsSOD_ScoreDiv` value, which is the divisor applied to SoD event scores when computing experience points awarded. When defined: English = 35, other = 18. When not defined (current): English = 30, other = 15. A smaller divisor means higher per-point XP awards.
 - `_BELLATRA_OLD_VERSION_NOMOEY` (line 4954, note typo "NOMOEY" for "NOMONEY") — when defined, sets prize money to 0 for SoD event losers. When not defined (current), losers receive `score - (score * rsSOD_Tax / 100)` Perin (after the server-side tax rate, default 5%).
 
-### `_LANGUAGE_*` defines (in `src/shared/Language/language.h`)
+### `_LANGUAGE_*` defines (in `src/Language/language.h`)
 
 Exactly one locale macro is defined at a time. Current default (as committed): `_LANGUAGE_ENGLISH` is active (line 13). These determine:
 
@@ -145,14 +145,14 @@ Exactly one locale macro is defined at a time. Current default (as committed): `
 
 | Define | Source File | Purpose |
 |--------|------------|---------|
-| `_npGAME_GUARD_AUTH` | `src/shared/smPacket.h:9` (used), no active `#define` found — must be set per-project | nProtect GameGuard server-side auth; `rsRefreshConfig` loads `CSAuth.tab/.idx` when set. |
-| `_XTRAP_GUARD_4_SERVER` | `src/shared/Language/language.h:157` (commented out) | XTrap D5 server DLL; `ServerWinMain` calls `XTrap_S_LoadDll()` when set. |
-| `_XTRAP_GUARD_4_CLIENT` | `src/shared/Language/language.h:155` (commented out) | XTrap D5 client DLL. |
-| `_XIGNCODE_SERVER` | `src/shared/Language/language.h:119` (**currently active**) | XignCode server SDK; `InitAll` calls `ZSWAVE_Initialize`, `ServerWinMain` calls `ZSWAVE_Uninitialize`. |
-| `_XIGNCODE_CLIENT` | `src/shared/Language/language.h:116` (commented out) | XignCode client SDK. |
-| `_CHECK_MESH` | `src/shared/Language/language.h:102` (commented out) | Server-side model file integrity check (see `OnSever.cpp:1183`). |
-| `_TEST_SERVER` | `src/shared/Language/language.h:122` (commented out) | Switches Korean server port from 10003 to 10009. Also gates special test-server gameplay features. |
-| `_xTrap_GUARD` | `src/shared/smPacket.h:1028` (used), no active `#define` found | Older XTrap SDK. |
+| `_npGAME_GUARD_AUTH` | `src/network/protocol/smPacket.h:9` (used), no active `#define` found — must be set per-project | nProtect GameGuard server-side auth; `rsRefreshConfig` loads `CSAuth.tab/.idx` when set. |
+| `_XTRAP_GUARD_4_SERVER` | `src/Language/language.h:157` (commented out) | XTrap D5 server DLL; `ServerWinMain` calls `XTrap_S_LoadDll()` when set. |
+| `_XTRAP_GUARD_4_CLIENT` | `src/Language/language.h:155` (commented out) | XTrap D5 client DLL. |
+| `_XIGNCODE_SERVER` | `src/Language/language.h:119` (**currently active**) | XignCode server SDK; `InitAll` calls `ZSWAVE_Initialize`, `ServerWinMain` calls `ZSWAVE_Uninitialize`. |
+| `_XIGNCODE_CLIENT` | `src/Language/language.h:116` (commented out) | XignCode client SDK. |
+| `_CHECK_MESH` | `src/Language/language.h:102` (commented out) | Server-side model file integrity check (see `OnSever.cpp:1183`). |
+| `_TEST_SERVER` | `src/Language/language.h:122` (commented out) | Switches Korean server port from 10003 to 10009. Also gates special test-server gameplay features. |
+| `_xTrap_GUARD` | `src/network/protocol/smPacket.h:1028` (used), no active `#define` found | Older XTrap SDK. |
 
 Note: `_npGAME_GUARD_AUTH` and `_xTrap_GUARD` appear to be activated via command-line preprocessor flags in older build configurations that are not present in the current `runmap3d.vcxproj`.
 
@@ -160,7 +160,7 @@ Note: `_npGAME_GUARD_AUTH` and `_xTrap_GUARD` appear to be activated via command
 
 ## Key Classes and Structures
 
-### `class rsPLAYINFO` (`src/shared/smPacket.h:1094`)
+### `class rsPLAYINFO` (`src/network/protocol/smPacket.h:1094`)
 
 Server-side per-connection state object. One instance per connected TCP socket. The global array is `extern rsPLAYINFO *rsPlayInfo` (declared in `src/server/onserver.h:237`; the pointer is allocated at server startup). Key fields:
 
@@ -204,7 +204,7 @@ Server-side per-connection state object. One instance per connected TCP socket. 
 
 **Critical gotcha**: `dwSendFrames[CONNECTMAX]` is an in-struct array whose size depends on the build's `CONNECTMAX` (64 / 1024 / 4096). Do not serialize `rsPLAYINFO` across builds or across network boundaries.
 
-### `struct rsSERVER_CONFIG` (`src/shared/smPacket.h:2434`)
+### `struct rsSERVER_CONFIG` (`src/network/protocol/smPacket.h:2434`)
 
 Loaded from `hotuk_server.ini` via `smConfigDecode`. Declared extern in `src/server/onserver.h:235`. Notable fields:
 
@@ -251,7 +251,7 @@ Key methods:
 - `STG_AREA::SendStgItemToNearUsers(lpStgItem)` — broadcasts item placement to nearby connected players.
 - `STG_AREA::SetStartPosChar(lpChar)` — finds a respawn point for a player.
 
-### `struct TRANS_SEVER_MAP` (`src/shared/smPacket.h:2409`)
+### `struct TRANS_SEVER_MAP` (`src/network/protocol/smPacket.h:2409`)
 
 Packet from the server to the client listing IP addresses of all game servers, indexed by field code. `SERVER_MAP_MAX = 64` (defined at `smPacket.h:2407`).
 
@@ -264,9 +264,9 @@ struct TRANS_SEVER_MAP {
 };
 ```
 
-Received by the client via `RecvAreaServerMap` (`src/shared/AreaServer.cpp:301`), which copies the map to `TransAreaServer` (global at `AreaServer.cpp:22`), sets `AreaServerMode = TRUE` (line 306), and spawns the `AreaServer_ControlThread` if not already running (line 310).
+Received by the client via `RecvAreaServerMap` (`src/network/transport/AreaServer.cpp:301`), which copies the map to `TransAreaServer` (global at `AreaServer.cpp:22`), sets `AreaServerMode = TRUE` (line 306), and spawns the `AreaServer_ControlThread` if not already running (line 310).
 
-### `struct TRANS_CLIENT_FUNPOS` (`src/shared/smPacket.h:2673`)
+### `struct TRANS_CLIENT_FUNPOS` (`src/network/protocol/smPacket.h:2673`)
 
 Anti-cheat packet sent from server to client; the client is expected to reply with a memory checksum. `dwFUNC_VALUE_MAX = 64` (smPacket.h:2665).
 
@@ -322,10 +322,10 @@ typedef struct _RPACKET {
 
 ## Runtime Mode Selection
 
-The `WinMain` in `src/client/Winmain.cpp` dispatches between client and server **at runtime** based on the `WinMode` key in the INI file:
+The `WinMain` in `src/app/WinMain.cpp` dispatches between client and server **at runtime** based on the `WinMode` key in the INI file:
 
 ```cpp
-// src/client/Winmain.cpp:387-406:
+// src/app/WinMain.cpp:387-406:
 #ifdef _W_SERVER
     smConfigDecode("hotuk_server.ini");
 #else
@@ -344,7 +344,7 @@ The `WinMain` in `src/client/Winmain.cpp` dispatches between client and server *
 - `0` — fullscreen client
 - `1` — windowed client (only when `_WINMODE_DEBUG` is active)
 
-The INI parser in `src/shared/fileread.cpp:2864–2885` accepts "FULLSCREEN" → 0, "WINDOW" → 1 (only under `_WINMODE_DEBUG`), and "SERVER" → -1 (only under `_W_SERVER`), or their Korean equivalents ("전체화면"/"창모드"/"서버모드"). The "SERVER" keyword branch is itself gated on `#ifdef _W_SERVER` (`fileread.cpp:2869–2874`).
+The INI parser in `src/app/config/fileread.cpp:2864–2885` accepts "FULLSCREEN" → 0, "WINDOW" → 1 (only under `_WINMODE_DEBUG`), and "SERVER" → -1 (only under `_W_SERVER`), or their Korean equivalents ("전체화면"/"창모드"/"서버모드"). The "SERVER" keyword branch is itself gated on `#ifdef _W_SERVER` (`fileread.cpp:2869–2874`).
 
 Once `ServerWinMain` is called, it immediately calls `SetupDefWindow()` (`src/server/OnSever.cpp:26787`). It is inside `SetupDefWindow` — not a menu handler — that `ServerMode = TRUE` is set and the entire server initialization runs:
 
@@ -377,7 +377,7 @@ ServerWinMain (OnSever.cpp:26761)
 
 **Important**: The `WM_COMMAND / ID_START` case in `WndProc` (line 26650) is a stub — it does nothing and immediately `break`s. The server starts automatically when the window is created, not when a user clicks a menu item.
 
-`ServerMode` global is declared in `src/server/OnSever.cpp:520` and declared `extern int ServerMode` in `src/shared/smPacket.h:2647`. This is the **runtime gate** used in shared files (instead of `#ifdef`) to choose server vs client code paths.
+`ServerMode` global is declared in `src/server/OnSever.cpp:520` and declared `extern int ServerMode` in `src/network/protocol/smPacket.h:2647`. This is the **runtime gate** used in shared files (instead of `#ifdef`) to choose server vs client code paths.
 
 ---
 
@@ -440,7 +440,7 @@ Called once during startup. Loads all game data and allocates runtime structures
 TCP accept (smwsock layer)
     |
     v
-ConnectPlayer(lpsmSock)          [src/shared/netplay.cpp:5723]
+ConnectPlayer(lpsmSock)          [src/network/dispatch/netplay.cpp:5723]
     |
     +-- if (ServerMode) --> Serv_ConnectPlayer(lpsmSock)
                                 [src/server/OnSever.cpp:26050]
@@ -465,7 +465,7 @@ RecvPacket (smwsock layer) --> game packet dispatch
 TCP close
     |
     v
-DisconnectPlayer(lpsmSock)       [src/shared/netplay.cpp:5761]
+DisconnectPlayer(lpsmSock)       [src/network/dispatch/netplay.cpp:5761]
     |
     +-- if (ServerMode) --> Serv_DisconnectPlayer(lpsmSock)
                                 [src/server/OnSever.cpp:26135]
@@ -478,7 +478,7 @@ DisconnectPlayer(lpsmSock)       [src/shared/netplay.cpp:5761]
 
 ## Data Flow: Area Server (Client Side)
 
-The client can be connected to **two** game server instances simultaneously (for dual-area rendering at field boundaries). The logic lives entirely in `src/shared/AreaServer.cpp`:
+The client can be connected to **two** game server instances simultaneously (for dual-area rendering at field boundaries). The logic lives entirely in `src/network/transport/AreaServer.cpp`:
 
 1. Server sends `TRANS_SEVER_MAP` packet → `RecvAreaServerMap()` (`AreaServer.cpp:301`) copies the map to `TransAreaServer`, sets `AreaServerMode = TRUE` (line 306), and spawns `AreaServer_ControlThread` if not already running (line 310).
 2. The control thread (defined at `AreaServer.cpp:65`, period: 1 second) inspects `StageField[0/1]` to find which two field codes the player is adjacent to, maps them to IPs via `TransAreaServer.dwIP[FieldCode]`.
@@ -487,7 +487,7 @@ The client can be connected to **two** game server instances simultaneously (for
 5. The display-facing pointers `lpWSockServer_DispArea[0/1]` are updated to the current live sockets.
 6. When the client first connects to an area server, `AreaSetObjectSerial()` (`AreaServer.cpp:36`) is called to send the player's `smCHAR_INFO` and object serial to the new area server.
 
-The `AreaServerMode` flag (global in `src/shared/AreaServer.cpp:23`, set to `TRUE` at line 306) is checked in many places in `src/shared/netplay.cpp` and `src/shared/playmain.cpp` to route certain packets through the area-server connection instead of (or in addition to) the main connection.
+The `AreaServerMode` flag (global in `src/network/transport/AreaServer.cpp:23`, set to `TRUE` at line 306) is checked in many places in `src/network/dispatch/netplay.cpp` and `src/app/playmain.cpp` to route certain packets through the area-server connection instead of (or in addition to) the main connection.
 
 ---
 
@@ -530,7 +530,7 @@ A memory-checksum challenge system that detects modified client binaries:
 
 2. **`ServerMode` global is the runtime analog to `_W_SERVER`.** Shared files (`netplay.cpp`, `playsub.cpp`, `character.cpp`) use `if (ServerMode)` runtime checks rather than compile-time `#ifdef`. This is intentional: the shared code must compile into both binaries, and some functions (e.g., `ConnectPlayer`, `DisconnectPlayer`) are called from socket callbacks.
 
-3. **`AreaServerMode` is a second runtime flag** (`src/shared/AreaServer.cpp:23`) separate from `ServerMode`. It is set to `TRUE` in the **client** when the server sends a `TRANS_SEVER_MAP` packet, enabling multi-area connections. `ServerMode` and `AreaServerMode` are never both `TRUE` simultaneously.
+3. **`AreaServerMode` is a second runtime flag** (`src/network/transport/AreaServer.cpp:23`) separate from `ServerMode`. It is set to `TRUE` in the **client** when the server sends a `TRANS_SEVER_MAP` packet, enabling multi-area connections. `ServerMode` and `AreaServerMode` are never both `TRUE` simultaneously.
 
 4. **`smConfig.WinMode = -1` is the actual server trigger**, not `_W_SERVER` alone. If a `_W_SERVER` binary is run with a `hotuk_server.ini` that does not set `WinMode = SERVER`, it falls through to the client rendering path and attempts to start as a (broken) client.
 
@@ -542,7 +542,7 @@ A memory-checksum challenge system that detects modified client binaries:
 
 8. **`CONNECTMAX` differs by build**: `64` (client), `1024` (server), `4096` (if `_W_DATA_SERVER` were defined — not in current project). Because `dwSendFrames[CONNECTMAX]` is an inline array inside `rsPLAYINFO` (`smPacket.h:1242`), the struct is a different size in each build. Do not serialize `rsPLAYINFO` across builds.
 
-9. **`_W_DATA_SERVER` is a dead define.** It is referenced only in `src/shared/smwsock.h` (to set `CONNECTMAX = 4096`) but is never actually defined anywhere in the project — not in any header, not in the vcxproj. It would only take effect if manually added to a project configuration.
+9. **`_W_DATA_SERVER` is a dead define.** It is referenced only in `src/network/transport/smwsock.h` (to set `CONNECTMAX = 4096`) but is never actually defined anywhere in the project — not in any header, not in the vcxproj. It would only take effect if manually added to a project configuration.
 
 10. **The "DRZ Defines" comment in `NetType.h`** indicates that `_USE_DYNAMIC_ENCODE` and associated code is a community addition that is non-functional.
 

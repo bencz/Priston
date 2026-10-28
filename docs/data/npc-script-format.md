@@ -2,7 +2,7 @@
 
 ## Purpose
 
-`.npc` files are plain-text, EUC-KR-encoded configuration scripts that define every interactive entity placed in the game world as an NPC — town merchants, guards, civilians, quest-givers, teleporters, warehouse keepers, skill trainers, and special-case event entities (e.g., boss-type NPCs that accept "attacks" to trigger quest logic). They are distinct from monster definition files (`.inf`, stored in `GameServer/monster/`) even though both use the same C++ parser (`smCharDecode` in `src/shared/fileread.cpp`). At startup the server loads all `.npc` files referenced from `.spc` (character placement) files. The client never reads `.npc` files: it receives the resulting `smCHAR_INFO` (name, model path, level, scale, `wPlayClass[0]`) over the network. The only client-side decode path is the debug admin NPC preview, whose file list is populated only in `_W_SERVER` builds from `GameServer\npc\` (see [Client Loading](#client-loading-admin-mode-only)). Each `.npc` file describes the NPC's visual model, display name, dialog lines, shop inventories, and a set of integer flags that activate server-side service UIs (shop, warehouse, skill master, teleport, etc.).
+`.npc` files are plain-text, EUC-KR-encoded configuration scripts that define every interactive entity placed in the game world as an NPC — town merchants, guards, civilians, quest-givers, teleporters, warehouse keepers, skill trainers, and special-case event entities (e.g., boss-type NPCs that accept "attacks" to trigger quest logic). They are distinct from monster definition files (`.inf`, stored in `GameServer/monster/`) even though both use the same C++ parser (`smCharDecode` in `src/app/config/fileread.cpp`). At startup the server loads all `.npc` files referenced from `.spc` (character placement) files. The client never reads `.npc` files: it receives the resulting `smCHAR_INFO` (name, model path, level, scale, `wPlayClass[0]`) over the network. The only client-side decode path is the debug admin NPC preview, whose file list is populated only in `_W_SERVER` builds from `GameServer\npc\` (see [Client Loading](#client-loading-admin-mode-only)). Each `.npc` file describes the NPC's visual model, display name, dialog lines, shop inventories, and a set of integer flags that activate server-side service UIs (shop, warehouse, skill master, teleport, etc.).
 
 ---
 
@@ -12,13 +12,13 @@
 |---|---|
 | `bin/Server/GameServer/NPC/*.npc` / `*.NPC` | Authoritative NPC definition files (110 files, case-insensitive extension mix). All loaded at server startup via `.spc` placement files. |
 | `bin/Server/GameServer/NPC/name/*.zhoon` | Sidecar localization overlays: supply English (`*E_NAME`, `*E_CHAT`) and other locale names/dialog to patch over the Korean base. 183 files. |
-| `src/shared/fileread.cpp` | Sole parser. Function `smCharDecode` at `src/shared/fileread.cpp:4279` reads both `.npc` and `.inf` files with the same loop. All key-to-struct mappings are here. |
-| `src/shared/fileread.h` | Declares `smCharDecode`; defines helper structs `rsSTG_MONSTER`, `rsSTG_MONSTER_LIST`. |
-| `src/shared/smPacket.h` | Defines `smCHAR_MONSTER_INFO` (`src/shared/smPacket.h:547`) and `smCHAR_INFO` (`src/shared/smPacket.h:644`) — the two C++ structs that hold parsed NPC data. Also defines `NPC_MESSAGE_MAX=20` at `src/shared/smPacket.h:542` and all `JOBCODE_*` constants at `src/shared/smPacket.h:2735`. |
-| `src/shared/playmain.cpp` | Client-side NPC interaction dispatch: click-to-talk, quest trigger on "attack", 5-second cooldown. Quest-code switch at `src/shared/playmain.cpp:2456`. |
+| `src/app/config/fileread.cpp` | Sole parser. Function `smCharDecode` at `src/app/config/fileread.cpp:4279` reads both `.npc` and `.inf` files with the same loop. All key-to-struct mappings are here. |
+| `src/app/config/fileread.h` | Declares `smCharDecode`; defines helper structs `rsSTG_MONSTER`, `rsSTG_MONSTER_LIST`. |
+| `src/network/protocol/smPacket.h` | Defines `smCHAR_MONSTER_INFO` (`src/network/protocol/smPacket.h:547`) and `smCHAR_INFO` (`src/network/protocol/smPacket.h:644`) — the two C++ structs that hold parsed NPC data. Also defines `NPC_MESSAGE_MAX=20` at `src/network/protocol/smPacket.h:542` and all `JOBCODE_*` constants at `src/network/protocol/smPacket.h:2735`. |
+| `src/app/playmain.cpp` | Client-side NPC interaction dispatch: click-to-talk, quest trigger on "attack", 5-second cooldown. Quest-code switch at `src/app/playmain.cpp:2456`. |
 | `src/server/Svr_Damge.cpp` | Server NPC service dispatch on player-attacks-NPC packet. Opens shop, warehouse, mix-item, teleport, etc. based on `smMonsterInfo` flags. NPC handler at `src/server/Svr_Damge.cpp:471`. |
 | `src/server/OnSever.cpp` | Server init: `szNpcInfoPath = "GameServer\\npc\\"` (`src/server/OnSever.cpp:773`). NPC loading via `smCharDecode` at `src/server/OnSever.cpp:1607`. `SendOpenMixItem()` defined here (passes `MixFlag` as `WParam` in `smTRANSCODE_OPEN_MIXITEM`). |
-| `src/client/sinbaram/HaQuest.cpp` | Defines `HaCheckQuestNpc(int NpcCount)` at `src/client/sinbaram/HaQuest.cpp:587`. Dispatches Ha-era novice quest codes 1014–1022 to `cHaQuest::HaCheckQuestElementary()`. |
+| `src/game/quests/HaQuest.cpp` | Defines `HaCheckQuestNpc(int NpcCount)` at `src/game/quests/HaQuest.cpp:587`. Dispatches Ha-era novice quest codes 1014–1022 to `cHaQuest::HaCheckQuestElementary()`. |
 | `bin/Server/GameServer/Field/*.spc` | Binary character-placement files. Each entry embeds a full path like `GameServer\npc\phillay-store.npc`. These trigger the server to call `smCharDecode` on that `.npc` file. |
 
 ---
@@ -30,7 +30,7 @@
 - Encoding: **EUC-KR** (Korean code page 949).
 - Line-oriented text. Lines beginning with `//` are comments and are skipped by the parser.
 - Each directive is a `*keyword` token followed by a value (a bare word or a **double-quoted string**).
-- The parser (`GetWord` / `GetString` at `src/shared/fileread.cpp:81`) splits on spaces and tabs. If the first character of a value is `"` (ASCII 34), `GetString` reads until the next `"`. Otherwise `GetWord` reads until space/tab/newline.
+- The parser (`GetWord` / `GetString` at `src/app/config/fileread.cpp:81`) splits on spaces and tabs. If the first character of a value is `"` (ASCII 34), `GetString` reads until the next `"`. Otherwise `GetWord` reads until space/tab/newline.
 - Unknown keywords are silently ignored.
 - The `*연결파일` directive (see below) chains to another file, forming a two-file include system used for locale overlays.
 
@@ -42,7 +42,7 @@ Every `.npc` file ends with:
 *연결파일 "name\<npcname>.zhoon"
 ```
 
-The parser closes the `.npc` file and immediately reopens and continues parsing the named `.zhoon` file in the same directory as the `.npc` file (`src/shared/fileread.cpp:5354`). The `.zhoon` file typically contains locale-specific `*E_NAME`/`*E_CHAT` etc. keys. All struct state filled so far is preserved across the boundary.
+The parser closes the `.npc` file and immediately reopens and continues parsing the named `.zhoon` file in the same directory as the `.npc` file (`src/app/config/fileread.cpp:5354`). The `.zhoon` file typically contains locale-specific `*E_NAME`/`*E_CHAT` etc. keys. All struct state filled so far is preserved across the boundary.
 
 ---
 
@@ -54,18 +54,18 @@ Each key below is given in its Korean form (UTF-8 transliteration), its English 
 
 | Korean Key | Romanization | English Meaning | C++ Variable | Parser Location |
 |---|---|---|---|---|
-| `*속성` | sogsseong | Entity type: value `적` sets `State=1` (enemy); any other value (including `NPC`) sets `State=0` (NPC) | `smCHAR_INFO.State` | `src/shared/fileread.cpp:4590` |
-| `*모양파일` | moyang-pail | Path to the 3D model `.INI` file relative to the game data root | `smCHAR_INFO.szModelName[64]` | `src/shared/fileread.cpp:4440` |
-| `*이름` | ireum | Display name in Korean (overridden by locale-specific `*E_NAME` etc.) | `smCHAR_INFO.szName[32]` | `src/shared/fileread.cpp:4330` |
-| `*대화` | daehwa | Dialog line. Multiple `*대화` lines accumulate up to `NPC_MESSAGE_MAX=20` entries | `smCHAR_MONSTER_INFO.lpNpcMessage[]` / `NpcMsgCount` | `src/shared/fileread.cpp:4453` |
-| `*레벨` | level | NPC level (display/collision only; NPCs have no combat stats by themselves) | `smCHAR_INFO.Level` | `src/shared/fileread.cpp:4635` |
-| `*크기` | keugi | Size class: `소형` small, `중형` medium, `대형` large, `중대형` medium-large, `초대형` extra-large | `smCHAR_INFO.SizeLevel` | `src/shared/fileread.cpp:4602` |
-| `*효과음` (also `*소리`) | hyogwaeum / sori | Sound code name (matched against `dwCharSoundCode[]` table) | `smCHAR_INFO.dwCharSoundCode` | `src/shared/fileread.cpp:4619` |
-| `*모델크기` | model-keugi | Scale multiplier as float (e.g., `1.5` = 150% of normal). Stored as `(short)(atof*fONE)` in `wPlayClass[1]`; value `fONE` (=1.0 in fixed-point) is remapped to 0 (no scale). Must stay below 128. Scales rendering and the click-rectangle height, not collision (see [NPC system: choose the scale](../npc/npc-system-and-dispatch.md#step-3-choose-the-scale)); metre-scale glTF NPCs typically need about 20 | `smCHAR_INFO.wPlayClass[1]` | `src/shared/fileread.cpp:4655` (current: `src/app/config/fileread.cpp:4706–4711`) |
-| `*화면보정` | hwamyeon-bojeong | Camera Y-offset and Z-distance correction for the admin NPC-preview tool. Two integers: Y shift and Z distance | `smCHAR_INFO.ArrowPosi[0]`, `ArrowPosi[1]` | `src/shared/fileread.cpp:4805` |
-| `*계급` | gyegeup | Quest-trigger code (integer). See Quest-trigger Codes section. Overloaded: the `*두목` keyword uses value 1 (`MONSTER_CLASS_BOSS`) for monsters; values ≥1001 are NPC quest codes for the client. Not reset by the parser: when neither `*계급` nor `*두목` is present, an NPC keeps the value stored in its `.spc` record. | `smCHAR_INFO.wPlayClass[0]` | `src/shared/fileread.cpp:4648` (current: `src/app/config/fileread.cpp:4699–4703`) |
-| `*두목` | dumok | Sets entity as boss class. No value read; hardcodes `wPlayClass[0]=MONSTER_CLASS_BOSS=1`. There is no `*보스` key in the parser. | `smCHAR_INFO.wPlayClass[0]` | `src/shared/fileread.cpp:4642` (current: `src/app/config/fileread.cpp:4693–4697`) |
-| `*연결파일` | yeongyeol-pail | Path (relative to current file's directory) of another file to chain-read. Closes current `fp`, reopens named file | Switches `fp` pointer | `src/shared/fileread.cpp:5354` |
+| `*속성` | sogsseong | Entity type: value `적` sets `State=1` (enemy); any other value (including `NPC`) sets `State=0` (NPC) | `smCHAR_INFO.State` | `src/app/config/fileread.cpp:4590` |
+| `*모양파일` | moyang-pail | Path to the 3D model `.INI` file relative to the game data root | `smCHAR_INFO.szModelName[64]` | `src/app/config/fileread.cpp:4440` |
+| `*이름` | ireum | Display name in Korean (overridden by locale-specific `*E_NAME` etc.) | `smCHAR_INFO.szName[32]` | `src/app/config/fileread.cpp:4330` |
+| `*대화` | daehwa | Dialog line. Multiple `*대화` lines accumulate up to `NPC_MESSAGE_MAX=20` entries | `smCHAR_MONSTER_INFO.lpNpcMessage[]` / `NpcMsgCount` | `src/app/config/fileread.cpp:4453` |
+| `*레벨` | level | NPC level (display/collision only; NPCs have no combat stats by themselves) | `smCHAR_INFO.Level` | `src/app/config/fileread.cpp:4635` |
+| `*크기` | keugi | Size class: `소형` small, `중형` medium, `대형` large, `중대형` medium-large, `초대형` extra-large | `smCHAR_INFO.SizeLevel` | `src/app/config/fileread.cpp:4602` |
+| `*효과음` (also `*소리`) | hyogwaeum / sori | Sound code name (matched against `dwCharSoundCode[]` table) | `smCHAR_INFO.dwCharSoundCode` | `src/app/config/fileread.cpp:4619` |
+| `*모델크기` | model-keugi | Scale multiplier as float (e.g., `1.5` = 150% of normal). Stored as `(short)(atof*fONE)` in `wPlayClass[1]`; value `fONE` (=1.0 in fixed-point) is remapped to 0 (no scale). Must stay below 128. Scales rendering and the click-rectangle height, not collision (see [NPC system: choose the scale](../npc/npc-system-and-dispatch.md#step-3-choose-the-scale)); metre-scale glTF NPCs typically need about 20 | `smCHAR_INFO.wPlayClass[1]` | `src/app/config/fileread.cpp:4655` (current: `src/app/config/fileread.cpp:4706–4711`) |
+| `*화면보정` | hwamyeon-bojeong | Camera Y-offset and Z-distance correction for the admin NPC-preview tool. Two integers: Y shift and Z distance | `smCHAR_INFO.ArrowPosi[0]`, `ArrowPosi[1]` | `src/app/config/fileread.cpp:4805` |
+| `*계급` | gyegeup | Quest-trigger code (integer). See Quest-trigger Codes section. Overloaded: the `*두목` keyword uses value 1 (`MONSTER_CLASS_BOSS`) for monsters; values ≥1001 are NPC quest codes for the client. Not reset by the parser: when neither `*계급` nor `*두목` is present, an NPC keeps the value stored in its `.spc` record. | `smCHAR_INFO.wPlayClass[0]` | `src/app/config/fileread.cpp:4648` (current: `src/app/config/fileread.cpp:4699–4703`) |
+| `*두목` | dumok | Sets entity as boss class. No value read; hardcodes `wPlayClass[0]=MONSTER_CLASS_BOSS=1`. There is no `*보스` key in the parser. | `smCHAR_INFO.wPlayClass[0]` | `src/app/config/fileread.cpp:4642` (current: `src/app/config/fileread.cpp:4693–4697`) |
+| `*연결파일` | yeongyeol-pail | Path (relative to current file's directory) of another file to chain-read. Closes current `fp`, reopens named file | Switches `fp` pointer | `src/app/config/fileread.cpp:5354` |
 
 **Locale-variant name keys** (only the matching `#ifdef _LANGUAGE_*` block is compiled in):
 
@@ -81,7 +81,7 @@ Each key below is given in its Korean form (UTF-8 transliteration), its English 
 | `*B_NAME` | `_LANGUAGE_BRAZIL` | Same | Brazilian Portuguese name override |
 | `*A_NAME` | `_LANGUAGE_ARGENTINA` | Same | Argentine Spanish name override |
 
-Locale-variant dialog keys follow the same pattern (all call `SetNPCMsg()` at `src/shared/fileread.cpp:4582`):
+Locale-variant dialog keys follow the same pattern (all call `SetNPCMsg()` at `src/app/config/fileread.cpp:4582`):
 
 | Key | Locale |
 |---|---|
@@ -106,9 +106,9 @@ These keys are only parsed when `lpMonInfo != NULL` (i.e., during server-side NP
 
 | Korean Key | Romanization | English | C++ Field | Parser Location | Notes |
 |---|---|---|---|---|---|
-| `*무기판매` | muki-panme | Weapon sales | `smCHAR_MONSTER_INFO.SellAttackItem[]`, `SellAttackItemCount` | `src/shared/fileread.cpp:5132` | Space-separated list of item `LastCategory` codes (e.g., `ws105 ws106`). The token `없음` (none) is silently ignored — no item in `sItem[]` matches it. Max 32 items. Multiple `*방어구판매` directives in a file accumulate (bug: `ricarden-store.NPC` has two `*방어구판매` lines). |
-| `*방어구판매` | bangeogu-panme | Armor sales | `SellDefenceItem[]`, `SellDefenceItemCount` | `src/shared/fileread.cpp:5148` | Same format as `*무기판매`. Max 32 items. |
-| `*잡화판매` | jabwa-panme | Miscellaneous sales | `SellEtcItem[]`, `SellEtcItemCount` | `src/shared/fileread.cpp:5164` | Same format. Used for potions, consumables, crafting supplies. Max 32 items. |
+| `*무기판매` | muki-panme | Weapon sales | `smCHAR_MONSTER_INFO.SellAttackItem[]`, `SellAttackItemCount` | `src/app/config/fileread.cpp:5132` | Space-separated list of item `LastCategory` codes (e.g., `ws105 ws106`). The token `없음` (none) is silently ignored — no item in `sItem[]` matches it. Max 32 items. Multiple `*방어구판매` directives in a file accumulate (bug: `ricarden-store.NPC` has two `*방어구판매` lines). |
+| `*방어구판매` | bangeogu-panme | Armor sales | `SellDefenceItem[]`, `SellDefenceItemCount` | `src/app/config/fileread.cpp:5148` | Same format as `*무기판매`. Max 32 items. |
+| `*잡화판매` | jabwa-panme | Miscellaneous sales | `SellEtcItem[]`, `SellEtcItemCount` | `src/app/config/fileread.cpp:5164` | Same format. Used for potions, consumables, crafting supplies. Max 32 items. |
 
 Item codes are matched case-insensitively against `sItem[cnt].LastCategory`. The resolved `sItem[cnt].CODE` (a `DWORD`) is stored as a `void*` cast in the array — retrieved later by re-casting to `DWORD`. The server sends shop contents via `SendShopItemList()` (`src/server/Svr_Damge.cpp:512`) whenever any of the three item counts is non-zero.
 
@@ -125,45 +125,45 @@ Each of these keys sets a single `int` field on `smCHAR_MONSTER_INFO`. The serve
 
 | Korean Key | Romanization | English | C++ Field | Value Set | Parser Location | Server dispatch (`Svr_Damge.cpp`) |
 |---|---|---|---|---|---|---|
-| `*스킬수련` | seukil-suryon | Skill training | `SkillMaster` | `TRUE` (1) | `src/shared/fileread.cpp:5180` | `SendSkillMenu(sock, char, SkillChangeJob)` at line 521 |
-| `*직업전환` | jigeob-jeonhwan | Job change/class transfer | `SkillChangeJob` | Integer arg (or `TRUE` if no arg) | `src/shared/fileread.cpp:5184` | Passed as second arg to `SendSkillMenu()`. Value `2`=Tempskron group, `3`=Morayion group |
-| `*아이템보관` | item-bogwan | Item storage/warehouse | `WareHouseMaster` | `TRUE` (1) | `src/shared/fileread.cpp:5203` | `SendOpenWareHouse(sock)` at line 526 |
-| `*아이템조합` | item-johab | Item combination/mix | `ItemMix` | `TRUE` (1) | `src/shared/fileread.cpp:5207` | `SendOpenMixItem(sock, 1)` — client opens item-combination UI |
-| `*아이템연금` | item-yeongeum | Item alchemy | `ItemMix` | `200` | `src/shared/fileread.cpp:5223` | `SendOpenMixItem(sock, 200)` — client opens alchemy UI. Same C++ field as `*아이템조합`, but value 200 selects the alchemy window |
-| `*아이템에이징` | item-eijing | Item aging/enchantment | `ItemAging` | `TRUE` (1) | `src/shared/fileread.cpp:5227` | `SendOpenAgingItem(sock)` at line 647 |
-| `*아이템제련` | item-jeryon | Item smelting (Pluto-era) | `Smelting` | `TRUE` (1) | `src/shared/fileread.cpp:5212` | `SendOpenSmelting(sock)` at line 537 |
-| `*아이템제작` | item-jejak | Item crafting (Pluto-era) | `Manufacture` | `TRUE` (1) | `src/shared/fileread.cpp:5218` | `SendOpenManufacture(sock)` at line 542 |
-| `*믹스처리셋` | mixcheo-riset | Mixture reset | `MixtureReset` | `TRUE` (1) | `src/shared/fileread.cpp:5232` | `SendOpenMixtureItemReset(sock)` at line 689 |
-| `*모금함` | mogeumham | Collection box/donation receiver | `CollectMoney` | `TRUE` (1) | `src/shared/fileread.cpp:5237` | `SendOpenCollectMoney(sock)` at line 546 |
-| `*기부함` | gibuham | Give-money box | `GiveMoneyNpc` | `TRUE` (1) | `src/shared/fileread.cpp:5289` | Sends `smTRANSCODE_OPEN_GIVEMONEY` command at line 615 |
-| `*경품추첨` | gyeongpum-chuchom | Prize lottery | `EventGift` | `TRUE` (1) | `src/shared/fileread.cpp:5247` | `SendOpenEventGift(sock)` at line 565 |
-| `*경품배달` | gyeongpum-baedal | Prize delivery | `GiftExpress` | `TRUE` (1) | `src/shared/fileread.cpp:5255` | Sends `smTRANSCODE_ITEM_EXPRESS` command at line 569 |
-| `*클랜기능` | keulaen-gineung | Clan function | `ClanNPC` | `TRUE` (1) | `src/shared/fileread.cpp:5251` | `SendOpenClanMenu(sock)` at line 652 |
+| `*스킬수련` | seukil-suryon | Skill training | `SkillMaster` | `TRUE` (1) | `src/app/config/fileread.cpp:5180` | `SendSkillMenu(sock, char, SkillChangeJob)` at line 521 |
+| `*직업전환` | jigeob-jeonhwan | Job change/class transfer | `SkillChangeJob` | Integer arg (or `TRUE` if no arg) | `src/app/config/fileread.cpp:5184` | Passed as second arg to `SendSkillMenu()`. Value `2`=Tempskron group, `3`=Morayion group |
+| `*아이템보관` | item-bogwan | Item storage/warehouse | `WareHouseMaster` | `TRUE` (1) | `src/app/config/fileread.cpp:5203` | `SendOpenWareHouse(sock)` at line 526 |
+| `*아이템조합` | item-johab | Item combination/mix | `ItemMix` | `TRUE` (1) | `src/app/config/fileread.cpp:5207` | `SendOpenMixItem(sock, 1)` — client opens item-combination UI |
+| `*아이템연금` | item-yeongeum | Item alchemy | `ItemMix` | `200` | `src/app/config/fileread.cpp:5223` | `SendOpenMixItem(sock, 200)` — client opens alchemy UI. Same C++ field as `*아이템조합`, but value 200 selects the alchemy window |
+| `*아이템에이징` | item-eijing | Item aging/enchantment | `ItemAging` | `TRUE` (1) | `src/app/config/fileread.cpp:5227` | `SendOpenAgingItem(sock)` at line 647 |
+| `*아이템제련` | item-jeryon | Item smelting (Pluto-era) | `Smelting` | `TRUE` (1) | `src/app/config/fileread.cpp:5212` | `SendOpenSmelting(sock)` at line 537 |
+| `*아이템제작` | item-jejak | Item crafting (Pluto-era) | `Manufacture` | `TRUE` (1) | `src/app/config/fileread.cpp:5218` | `SendOpenManufacture(sock)` at line 542 |
+| `*믹스처리셋` | mixcheo-riset | Mixture reset | `MixtureReset` | `TRUE` (1) | `src/app/config/fileread.cpp:5232` | `SendOpenMixtureItemReset(sock)` at line 689 |
+| `*모금함` | mogeumham | Collection box/donation receiver | `CollectMoney` | `TRUE` (1) | `src/app/config/fileread.cpp:5237` | `SendOpenCollectMoney(sock)` at line 546 |
+| `*기부함` | gibuham | Give-money box | `GiveMoneyNpc` | `TRUE` (1) | `src/app/config/fileread.cpp:5289` | Sends `smTRANSCODE_OPEN_GIVEMONEY` command at line 615 |
+| `*경품추첨` | gyeongpum-chuchom | Prize lottery | `EventGift` | `TRUE` (1) | `src/app/config/fileread.cpp:5247` | `SendOpenEventGift(sock)` at line 565 |
+| `*경품배달` | gyeongpum-baedal | Prize delivery | `GiftExpress` | `TRUE` (1) | `src/app/config/fileread.cpp:5255` | Sends `smTRANSCODE_ITEM_EXPRESS` command at line 569 |
+| `*클랜기능` | keulaen-gineung | Clan function | `ClanNPC` | `TRUE` (1) | `src/app/config/fileread.cpp:5251` | `SendOpenClanMenu(sock)` at line 652 |
 
 #### Teleport and Zone Routing Keys
 
 | Korean Key | Romanization | English | C++ Field | Value | Parser Location | Server behavior |
 |---|---|---|---|---|---|---|
-| `*텔레포트` | telleopoteu | Teleport | `TelePortNpc` | Optional integer (defaults to 1 if no arg) | `src/shared/fileread.cpp:5294` | Sends `smTRANSCODE_WING_NPC` with `WParam=(TelePortNpc==3 ? -1 : 0)`, `LParam=TelePortNpc`. Known shipped values: **1** (standard teleport, e.g. `phillay-civilian2.npc`), **2** (Bless Island route, `mn-013.npc`), **3** (Lost Tower route, `milter.npc`). The server comment at line 589 explains that value 3 sets `WParam=-1` to suppress the "message-window" and use "Lost Tower message" instead. |
-| `*블레스캐슬` | beulleseu-kaeseul | Bless Castle management | `BlessCastleNPC` | Optional integer (defaults to 1) | `src/shared/fileread.cpp:5303` | Calls `rsSendBlessCastInfo(playInfo, BlessCastleNPC)` at line 657. Used by Bcn01–Bcn06.npc; `Bcn05.npc` is the castle butler. |
+| `*텔레포트` | telleopoteu | Teleport | `TelePortNpc` | Optional integer (defaults to 1 if no arg) | `src/app/config/fileread.cpp:5294` | Sends `smTRANSCODE_WING_NPC` with `WParam=(TelePortNpc==3 ? -1 : 0)`, `LParam=TelePortNpc`. Known shipped values: **1** (standard teleport, e.g. `phillay-civilian2.npc`), **2** (Bless Island route, `mn-013.npc`), **3** (Lost Tower route, `milter.npc`). The server comment at line 589 explains that value 3 sets `WParam=-1` to suppress the "message-window" and use "Lost Tower message" instead. |
+| `*블레스캐슬` | beulleseu-kaeseul | Bless Castle management | `BlessCastleNPC` | Optional integer (defaults to 1) | `src/app/config/fileread.cpp:5303` | Calls `rsSendBlessCastInfo(playInfo, BlessCastleNPC)` at line 657. Used by Bcn01–Bcn06.npc; `Bcn05.npc` is the castle butler. |
 
 #### Quest and Event Keys
 
 | Korean Key | Romanization | English | C++ Field | Value | Parser Location | Server behavior |
 |---|---|---|---|---|---|---|
-| `*윙퀘스트` | wing-kweoseuteu | Wing quest | `WingQuestNpc` | Optional integer (defaults to **1**) | `src/shared/fileread.cpp:5260` | Sends `smTRANSCODE_WING_NPC` with `WParam=WingQuestNpc`. Wing-item crafting quest NPC (e.g., `wfzone.npc`). |
-| `*퀘스트이벤트` | kweoseuteu-ibenteu | Quest event | `WingQuestNpc` | Optional integer (defaults to **2**) | `src/shared/fileread.cpp:5269` | Same field and same packet as `*윙퀘스트`. Default differs (2 vs 1). General-purpose quest event NPC. Used for seasonal/item-collection quests (e.g., `Chocolate.npc`, `Pumpkin.npc`, `BloodyBattle.npc`). |
-| `*별포인트적립` | byeol-pointeu-jeokrib | Star point accumulation | `StarPointNpc` | Optional integer (defaults to 20) | `src/shared/fileread.cpp:5280` | Server checks `player.Level >= StarPointNpc` before sending `smTRANSCODE_OPEN_STARPOINT` (line 602). `rosemari.npc` uses value 10, meaning level-10+ players are eligible. |
-| `*이벤트매표소` | ibenteu-maepyoso | Event ticket booth | `EventNPC` | Optional integer (defaults to 1) | `src/shared/fileread.cpp:5194` | Value `5` = SOD ticket booth (sends `smTRANSCODE_OPEN_COLLECT` with `WParam=5`); other values call `SendOpenEvent(char, playInfo, EventNPC)` at line 636. |
-| `*퀘스트코드` | kweoseuteu-kodeu | Quest code | `QuestCode`, `QuestParam` | Two integers: code and parameter | `src/shared/fileread.cpp:5344` | Server checks `QuestCode==(AttackState>>16)` then calls `rsProcessQuest()` at line 478. Low-level quest hook; rarely used in shipped files. |
-| `*출현간격` | chulhyeon-gangyeok | Appearance interval | `OpenCount[0]`, `OpenCount[1]` | Two short integers | `src/shared/fileread.cpp:5337` | Comment says `[0]=sequence number`, `[1]=random count`. Controls respawn-interval sequencing for NPC monsters. |
+| `*윙퀘스트` | wing-kweoseuteu | Wing quest | `WingQuestNpc` | Optional integer (defaults to **1**) | `src/app/config/fileread.cpp:5260` | Sends `smTRANSCODE_WING_NPC` with `WParam=WingQuestNpc`. Wing-item crafting quest NPC (e.g., `wfzone.npc`). |
+| `*퀘스트이벤트` | kweoseuteu-ibenteu | Quest event | `WingQuestNpc` | Optional integer (defaults to **2**) | `src/app/config/fileread.cpp:5269` | Same field and same packet as `*윙퀘스트`. Default differs (2 vs 1). General-purpose quest event NPC. Used for seasonal/item-collection quests (e.g., `Chocolate.npc`, `Pumpkin.npc`, `BloodyBattle.npc`). |
+| `*별포인트적립` | byeol-pointeu-jeokrib | Star point accumulation | `StarPointNpc` | Optional integer (defaults to 20) | `src/app/config/fileread.cpp:5280` | Server checks `player.Level >= StarPointNpc` before sending `smTRANSCODE_OPEN_STARPOINT` (line 602). `rosemari.npc` uses value 10, meaning level-10+ players are eligible. |
+| `*이벤트매표소` | ibenteu-maepyoso | Event ticket booth | `EventNPC` | Optional integer (defaults to 1) | `src/app/config/fileread.cpp:5194` | Value `5` = SOD ticket booth (sends `smTRANSCODE_OPEN_COLLECT` with `WParam=5`); other values call `SendOpenEvent(char, playInfo, EventNPC)` at line 636. |
+| `*퀘스트코드` | kweoseuteu-kodeu | Quest code | `QuestCode`, `QuestParam` | Two integers: code and parameter | `src/app/config/fileread.cpp:5344` | Server checks `QuestCode==(AttackState>>16)` then calls `rsProcessQuest()` at line 478. Low-level quest hook; rarely used in shipped files. |
+| `*출현간격` | chulhyeon-gangyeok | Appearance interval | `OpenCount[0]`, `OpenCount[1]` | Two short integers | `src/app/config/fileread.cpp:5337` | Comment says `[0]=sequence number`, `[1]=random count`. Controls respawn-interval sequencing for NPC monsters. |
 
 #### Media Playback Keys
 
 | Korean Key | Romanization | English | C++ Field | Parser Location | Server behavior |
 |---|---|---|---|---|---|
-| `*동영상제목` | dong-yongsang-jemok | Video title | `szMediaPlayNPC_Title` (char*) | `src/shared/fileread.cpp:5322` | Title of media stream (e.g., `"공성전 생중계"` = "Castle Siege Live Broadcast"). Sent concatenated with Path in a `smTRANSCODE_MEDIA_NPC` packet at `Svr_Damge.cpp:679`. |
-| `*동영상경로` | dong-yongsang-gyeongno | Video path/URL | `szMediaPlayNPC_Path` (char*) | `src/shared/fileread.cpp:5329` | MMS stream URL (e.g., `"mms://media.pristontale.com/siegewartest"`). Sent before Title in same packet (Path first, then Title at `Path+len+1`). |
+| `*동영상제목` | dong-yongsang-jemok | Video title | `szMediaPlayNPC_Title` (char*) | `src/app/config/fileread.cpp:5322` | Title of media stream (e.g., `"공성전 생중계"` = "Castle Siege Live Broadcast"). Sent concatenated with Path in a `smTRANSCODE_MEDIA_NPC` packet at `Svr_Damge.cpp:679`. |
+| `*동영상경로` | dong-yongsang-gyeongno | Video path/URL | `szMediaPlayNPC_Path` (char*) | `src/app/config/fileread.cpp:5329` | MMS stream URL (e.g., `"mms://media.pristontale.com/siegewartest"`). Sent before Title in same packet (Path first, then Title at `Path+len+1`). |
 
 Both are stored via `SetNPCMsg()` into the global NPC message pool and referenced by pointer.
 
@@ -171,22 +171,22 @@ Both are stored via `SetNPCMsg()` into the global NPC message pool and reference
 
 | Korean Key | Romanization | English | C++ Field | Value | Parser Location | Server behavior |
 |---|---|---|---|---|---|---|
-| `*설문조사` | seolmunja | Survey/poll | `PollingNpc` | Optional integer (defaults to 1) | `src/shared/fileread.cpp:5312` | Sends `smTRANSCODE_PUBLIC_POLLING` with `WParam=PollingNpc` at `Svr_Damge.cpp:663`. |
+| `*설문조사` | seolmunja | Survey/poll | `PollingNpc` | Optional integer (defaults to 1) | `src/app/config/fileread.cpp:5312` | Sends `smTRANSCODE_PUBLIC_POLLING` with `WParam=PollingNpc` at `Svr_Damge.cpp:663`. |
 
 #### Vietnam-only Key (conditional compile)
 
 | Korean Key | Locale Guard | C++ Field | Parser Location | Notes |
 |---|---|---|---|---|
-| `*꽝이지롱` | `#ifdef _LANGUAGE_VEITNAM` | `WowEvent` | `src/shared/fileread.cpp:5241` | Vietnam-specific event. Server sends NPC's captor message then closes the NPC at `Svr_Damge.cpp:549`. |
+| `*꽝이지롱` | `#ifdef _LANGUAGE_VEITNAM` | `WowEvent` | `src/app/config/fileread.cpp:5241` | Vietnam-specific event. Server sends NPC's captor message then closes the NPC at `Svr_Damge.cpp:549`. |
 
 ---
 
 ## The `smCHAR_MONSTER_INFO` Struct (Full NPC Fields)
 
-Defined in `src/shared/smPacket.h:547`. Fields relevant to NPC files (monster-combat fields like `SkillDamage`, `IQ`, `FallItems` exist but are unused in `.npc` files):
+Defined in `src/network/protocol/smPacket.h:547`. Fields relevant to NPC files (monster-combat fields like `SkillDamage`, `IQ`, `FallItems` exist but are unused in `.npc` files):
 
 ```cpp
-#define NPC_MESSAGE_MAX 20   // src/shared/smPacket.h:542
+#define NPC_MESSAGE_MAX 20   // src/network/protocol/smPacket.h:542
 
 struct smCHAR_MONSTER_INFO {
     char    szName[32];             // NPC display name (filled by *E_NAME etc. when lpMonInfo is non-null)
@@ -248,15 +248,15 @@ struct smCHAR_MONSTER_INFO {
 };
 ```
 
-The `smCHAR_INFO.lpMonInfo` pointer is set to the `smCHAR_MONSTER_INFO` instance at `src/shared/fileread.cpp:5370`. Note that the server code accesses NPC info as `lpChar->smMonsterInfo` (a direct embedded struct on the server-side character object), not via pointer. The struct layout is identical.
+The `smCHAR_INFO.lpMonInfo` pointer is set to the `smCHAR_MONSTER_INFO` instance at `src/app/config/fileread.cpp:5370`. Note that the server code accesses NPC info as `lpChar->smMonsterInfo` (a direct embedded struct on the server-side character object), not via pointer. The struct layout is identical.
 
 ---
 
 ## Quest-Trigger Codes (`*계급`)
 
-The `*계급` field (`smCHAR_INFO.wPlayClass[0]`) is a numeric code that the **client** tests when the player "attacks" (clicks on) an NPC. The switch/case at `src/shared/playmain.cpp:2456` defines the known values. After the switch, `HaCheckQuestNpc(wPlayClass[0])` is **always** called unconditionally (line 2500) for all non-zero codes.
+The `*계급` field (`smCHAR_INFO.wPlayClass[0]`) is a numeric code that the **client** tests when the player "attacks" (clicks on) an NPC. The switch/case at `src/app/playmain.cpp:2456` defines the known values. After the switch, `HaCheckQuestNpc(wPlayClass[0])` is **always** called unconditionally (line 2500) for all non-zero codes.
 
-**Job code reference** (`src/shared/smPacket.h:2735`):
+**Job code reference** (`src/network/protocol/smPacket.h:2735`):
 - Tempskron jobs: Fighter=1, Mechanician=2, Archer=3, Pikeman=4 (JOB_CODE 1–4)
 - Morayion jobs: Atalanta=5, Knight=6, Magician=7, Priestess=8 (JOB_CODE 5–8)
 
@@ -284,12 +284,12 @@ The `*계급` field (`smCHAR_INFO.wPlayClass[0]`) is a numeric code that the **c
 | `1022` | (no switch case) | `chaQuest.HaCheckQuestElementary(1,7)` — Navisko equip shop | `navisko-equip.npc` |
 
 **Important behavior details:**
-- After the `switch`, `HaCheckQuestNpc(code)` is called **always** (not just for unhandled codes) — `src/shared/playmain.cpp:2500`. Codes 1001–1013 both fire the switch case AND call `HaCheckQuestNpc`, but `HaCheckQuestNpc` has no case for those codes so they exit silently.
-- There is a 5-second client-side cooldown: `dwClassDelayTime = dwPlayTime + 1000*5` (`src/shared/playmain.cpp:2502`). The entire block is skipped if `dwClassDelayTime >= dwPlayTime`.
+- After the `switch`, `HaCheckQuestNpc(code)` is called **always** (not just for unhandled codes) — `src/app/playmain.cpp:2500`. Codes 1001–1013 both fire the switch case AND call `HaCheckQuestNpc`, but `HaCheckQuestNpc` has no case for those codes so they exit silently.
+- There is a 5-second client-side cooldown: `dwClassDelayTime = dwPlayTime + 1000*5` (`src/app/playmain.cpp:2502`). The entire block is skipped if `dwClassDelayTime >= dwPlayTime`.
 - `*계급 0` (or omitting `*계급`) means no quest check. The `wPlayClass[0]` field will be 0, and the guard `if(wPlayClass[0])` skips the entire quest dispatch.
 - `*계급` values below 1000 are monster-class codes (`1` = `MONSTER_CLASS_BOSS`). Creating an NPC with `*계급 1` would mark it as boss-class, not trigger quest code 1.
 
-**`HaCheckQuestElementary` signature** (`src/client/sinbaram/HaQuest.cpp:108`):
+**`HaCheckQuestElementary` signature** (`src/game/quests/HaQuest.cpp:108`):
 ```cpp
 int cHaQuest::HaCheckQuestElementary(int npcNum, int QuestKey = 0, int KindClan = 0)
 ```
@@ -300,11 +300,11 @@ int cHaQuest::HaCheckQuestElementary(int npcNum, int QuestKey = 0, int KindClan 
 
 ## Dialog System
 
-- Up to **20** dialog lines per NPC (`NPC_MESSAGE_MAX = 20`, `src/shared/smPacket.h:542`).
+- Up to **20** dialog lines per NPC (`NPC_MESSAGE_MAX = 20`, `src/network/protocol/smPacket.h:542`).
 - Lines in the `.npc` file marked with `*대화` are active. Lines prefixed `//` or `//*` are commented out.
 - Locale-specific lines (e.g., `*E_CHAT` in the `.zhoon` sidecar) accumulate into the same `lpNpcMessage[]` array.
-- Dialog strings are deduplicated into a global pool via `SetNPCMsg()` (`src/shared/fileread.cpp:53`). It uses `GetSpeedSum()` (a checksum) plus `lstrcmp` to avoid storing duplicate strings.
-- Pool sizes (`src/shared/fileread.cpp:36-42`):
+- Dialog strings are deduplicated into a global pool via `SetNPCMsg()` (`src/app/config/fileread.cpp:53`). It uses `GetSpeedSum()` (a checksum) plus `lstrcmp` to avoid storing duplicate strings.
+- Pool sizes (`src/app/config/fileread.cpp:36-42`):
   - Server (`#ifdef _W_SERVER`): `SVR_NPC_MSG_MAX=1024` strings of 256 bytes each.
   - Client (else branch): `SVR_NPC_MSG_MAX=32` strings of 128 bytes each.
 - The server selects a random dialog line and sends it as a `smTRANSCODE_WHISPERMESSAGE` packet when the player clicks the NPC (`src/server/Svr_Damge.cpp:486-505`). If `NpcMsgCount > 1`, a random line is chosen; otherwise the single `szChatMessage` is used.
@@ -331,8 +331,8 @@ The admin tool has an NPC file viewer, `SetNextNpcPattern()` (`src/app/playmain.
 ### Parser Entry Point
 
 ```cpp
-// src/shared/fileread.cpp:4279
-// src/shared/fileread.h:19 (declaration)
+// src/app/config/fileread.cpp:4279
+// src/app/config/fileread.h:19 (declaration)
 int smCharDecode(
     char *szCharFile,                   // full path to .npc (or .inf) file
     smCHAR_INFO *lpCharInfo,            // always provided
@@ -429,13 +429,13 @@ Because the parser simply continues reading after `*연결파일` reopens the fi
 
 5. **All `*대화` lines in most shipped files are commented out (`//*대화`).** For those NPCs, active dialog depends entirely on the English `*E_CHAT` lines in the `.zhoon` sidecar. `*대화` itself is **not** language-guarded, so a new NPC for an English build may use active `*대화` lines with English text in the `.npc`. In an English build the first English chat line removes the `*대화` lines stored before it and later `*대화` lines are skipped, so NPCs that keep Korean lines next to an English sidecar (the Bless Castle `Bcn0*.npc`, `navisko-equip`, `ruiden-equip`) speak English only; an NPC without English lines keeps its `*대화` lines.
 
-6. **Dialog pool exhaustion is a client risk.** On the server, `SVR_NPC_MSG_MAX=1024` strings (256 bytes each, guarded by `#ifdef _W_SERVER`). On the client, `SVR_NPC_MSG_MAX=32` strings (128 bytes each). If more than 32 unique dialog strings are needed in admin NPC mode, new ones are silently dropped (`src/shared/fileread.cpp:59`).
+6. **Dialog pool exhaustion is a client risk.** On the server, `SVR_NPC_MSG_MAX=1024` strings (256 bytes each, guarded by `#ifdef _W_SERVER`). On the client, `SVR_NPC_MSG_MAX=32` strings (128 bytes each). If more than 32 unique dialog strings are needed in admin NPC mode, new ones are silently dropped (`src/app/config/fileread.cpp:59`).
 
-7. **`*모델크기` reuses `wPlayClass[1]`.** When `(short)(atof*fONE) == fONE`, the parser resets it to `0` to mean "no scaling" (`src/shared/fileread.cpp:4658`). Scale `1.0` and default (0) are therefore equivalent.
+7. **`*모델크기` reuses `wPlayClass[1]`.** When `(short)(atof*fONE) == fONE`, the parser resets it to `0` to mean "no scaling" (`src/app/config/fileread.cpp:4658`). Scale `1.0` and default (0) are therefore equivalent.
 
 8. **`*계급` values below 1000 are monster-class codes (`1 = MONSTER_CLASS_BOSS`).** Do not use values 1–999 in `.npc` files; they will incorrectly mark the NPC as boss-class rather than triggering a quest-code dispatch.
 
-9. **`*계급 1001` fires `sinCheckLevelQuest30()` for `JOB_CODE <= 8` — that is, ALL 8 base job classes.** The label "Tempskron" in comments can be misleading. It is not Tempskron-only; see the actual condition at `src/shared/playmain.cpp:2459`. Compare with `1002` which checks `JOB_CODE > 4` (Morayion-only) and `1003` which checks `JOB_CODE <= 4` (Tempskron-only).
+9. **`*계급 1001` fires `sinCheckLevelQuest30()` for `JOB_CODE <= 8` — that is, ALL 8 base job classes.** The label "Tempskron" in comments can be misleading. It is not Tempskron-only; see the actual condition at `src/app/playmain.cpp:2459`. Compare with `1002` which checks `JOB_CODE > 4` (Morayion-only) and `1003` which checks `JOB_CODE <= 4` (Tempskron-only).
 
 10. **Shop item arrays use `void*` to store `DWORD` codes.** `SellAttackItem[32]` is declared `void*[]` but stores `(void*)sItem[cnt].CODE` — a DWORD cast to a pointer. Retrieving the value requires casting back to `DWORD`. This is a 32-bit Windows assumption (`sizeof(void*) == sizeof(DWORD) == 4`).
 
@@ -535,8 +535,8 @@ Note that this NPC has **both** a quest code (`*계급 1006`) and a service flag
 The following items from the first-pass open questions are now resolved:
 
 - **TelePortNpc values**: Value `1` = standard general teleport (e.g., `phillay-civilian2.npc`), `2` = Bless Island routes (`mn-013.npc`, NPC "Daemon"), `3` = Lost Tower (`milter.npc`). No other values appear in shipped files. Value 3 has special server handling (`WParam=-1`).
-- **`*계급` values 1006–1013**: All confirmed with shipped NPC files. 1006=`yura-Force-master.NPC`, 1011=`navisko-civilian2.npc`, 1012=`derik.NPC`, 1013=`ray.NPC`. `1010` has a client handler (`sinCheckLevelQuest80_2(0)` at `src/shared/playmain.cpp:2483-2484`) but no shipped `.npc` file assigns this code — confirmed by exhaustive grep of all 110 shipped NPC files.
-- **`HaCheckQuestNpc()` for codes 1015–1022**: Fully documented. See `src/client/sinbaram/HaQuest.cpp:587`. Dispatches to `cHaQuest::HaCheckQuestElementary(npcNum, QuestKey, KindClan)`.
+- **`*계급` values 1006–1013**: All confirmed with shipped NPC files. 1006=`yura-Force-master.NPC`, 1011=`navisko-civilian2.npc`, 1012=`derik.NPC`, 1013=`ray.NPC`. `1010` has a client handler (`sinCheckLevelQuest80_2(0)` at `src/app/playmain.cpp:2483-2484`) but no shipped `.npc` file assigns this code — confirmed by exhaustive grep of all 110 shipped NPC files.
+- **`HaCheckQuestNpc()` for codes 1015–1022**: Fully documented. See `src/game/quests/HaQuest.cpp:587`. Dispatches to `cHaQuest::HaCheckQuestElementary(npcNum, QuestKey, KindClan)`.
 - **`*아이템연금` (ItemMix=200) vs `*아이템조합` (ItemMix=1)**: The server passes the raw value as `WParam` in `smTRANSCODE_OPEN_MIXITEM`. The client selects the UI based on that value. See `src/server/Svr_Damge.cpp:529-532` and `src/server/OnSever.cpp` (`SendOpenMixItem`).
 - **Eventgirl.NPC and Force-master.NPC**: Both files are present. `Eventgirl.NPC` uses `*경품추첨`. `Force-master.NPC` (Ricarden/Phillay area variant) uses `*아이템연금` without a `*계급`. (The NPC directory also contains `HEventgirl.NPC` as a holiday variant.) The earlier claim of "absent files" was incorrect.
 
@@ -546,9 +546,9 @@ The following items from the first-pass open questions are now resolved:
 
 - `../gameplay/monsters-ai.md` — `.inf` files use the same `smCharDecode` parser; monster-specific keys (`*공격력`, `*이동력`, `*낙하물`, etc.) are documented there.
 - `../gameplay/maps-fields.md` — `.spc` placement files that reference `.npc` paths; `.spm` (spawn monster) and `.spp` (spawn point) sibling formats.
-- `../gameplay/items.md` — Item `LastCategory` codes used in `*무기판매`, `*방어구판매`, `*잡화판매` are defined in `src/client/sinbaram/sinItem.cpp`.
+- `../gameplay/items.md` — Item `LastCategory` codes used in `*무기판매`, `*방어구판매`, `*잡화판매` are defined in `src/game/items/sinItem.cpp`.
 - `../gameplay/skills.md` — `SkillMaster` and `SkillChangeJob` flags connect to the skill system.
 - `../gameplay/character-system.md` — `smCHAR_INFO`, job codes (JOBCODE_FIGHTER=1 through JOBCODE_PRIESTESS=8), and `*직업전환` / `*계급` quest routing.
 - `../systems/localization.md` — EUC-KR encoding and locale `#ifdef` guards (`_LANGUAGE_ENGLISH`, `_LANGUAGE_ARGENTINA`, etc.) are covered in detail.
-- `../networking/client-netplay.md` — NPC click-to-talk packet encoding (`attack_RegState` carrying quest code in upper 16 bits at `src/shared/playmain.cpp:2441`).
-- Quest system: `sinCheckLevelQuest*` functions are in `src/sinbaram/` (files like `sinQuest.cpp`). `HaCheckQuestNpc` and `HaCheckQuestElementary` are in `src/client/sinbaram/HaQuest.cpp`. No dedicated quest doc exists yet; planned cross-link: `../gameplay/quests-and-npc.md`.
+- `../networking/client-netplay.md` — NPC click-to-talk packet encoding (`attack_RegState` carrying quest code in upper 16 bits at `src/app/playmain.cpp:2441`).
+- Quest system: `sinCheckLevelQuest*` functions are in `src/sinbaram/` (files like `sinQuest.cpp`). `HaCheckQuestNpc` and `HaCheckQuestElementary` are in `src/game/quests/HaQuest.cpp`. No dedicated quest doc exists yet; planned cross-link: `../gameplay/quests-and-npc.md`.

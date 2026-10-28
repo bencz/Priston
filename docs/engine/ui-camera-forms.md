@@ -32,25 +32,25 @@ upload generations and the text-canvas contract.
 
 | Path | Role |
 |------|------|
-| `src/client/CAutoCamera.h` | `CAutoCamera` class declaration, `SRotAngle` struct |
-| `src/client/CAutoCamera.cpp` | Cinematic camera: ASE import, binary cache, per-frame interpolation (794 lines) |
-| `src/client/HoBaram/HoOpening.h` | `HoOpening` class — login/opening screen, owns `CAutoCamera` via `s_AutoCamera` |
-| `src/client/HoBaram/HoOpening.cpp` | Opening logic; drives `s_AutoCamera`, reads `opening_camera.ASE` |
-| `src/client/FullZoomMap.h` | Public API for the world-map overlay |
-| `src/client/FullZoomMap.cpp` | All full-zoom-map state, structs, draw, mouse/key handling (1660 lines) |
-| `src/shared/ActionGame.h` | Minimal header — exports `ActionGameMain()` and key globals |
-| `src/shared/ActionGame.cpp` | Arrow-key + SPACE/CTRL input handler for side-scroll fields (421 lines) |
-| `src/client/drawsub.h` | Header for 2-D draw helpers |
-| `src/client/Drawsub.cpp` | `dsDrawTexImage`, `dsDrawColorBox`, `dsTextLineOut`, cursor adjustment (494 lines) |
+| `src/presentation/camera/CAutoCamera.h` | `CAutoCamera` class declaration, `SRotAngle` struct |
+| `src/presentation/camera/CAutoCamera.cpp` | Cinematic camera: ASE import, binary cache, per-frame interpolation (794 lines) |
+| `src/presentation/ui/login/HoOpening.h` | `HoOpening` class — login/opening screen, owns `CAutoCamera` via `s_AutoCamera` |
+| `src/presentation/ui/login/HoOpening.cpp` | Opening logic; drives `s_AutoCamera`, reads `opening_camera.ASE` |
+| `src/presentation/ui/maps/FullZoomMap.h` | Public API for the world-map overlay |
+| `src/presentation/ui/maps/FullZoomMap.cpp` | All full-zoom-map state, structs, draw, mouse/key handling (1660 lines) |
+| `src/game/world/action/ActionGame.h` | Minimal header — exports `ActionGameMain()` and key globals |
+| `src/game/world/action/ActionGame.cpp` | Arrow-key + SPACE/CTRL input handler for side-scroll fields (421 lines) |
+| `src/presentation/ui/drawing/drawsub.h` | Header for 2-D draw helpers |
+| `src/presentation/ui/drawing/Drawsub.cpp` | `dsDrawTexImage`, `dsDrawColorBox`, `dsTextLineOut`, cursor adjustment (494 lines) |
 | `src/presentation/ui/GraphicsOptionsWindow.cpp` | In-game graphics options window and its System menu entry |
 | `src/presentation/media/ParkDXPlayer.h` | Current CParkPlayer interface; the filename does not imply an old DirectX graphics dependency |
 | `src/presentation/media/ParkDXPlayer.cpp` | FFmpeg decode, SDL audio, RGBA frame publication and native image-surface upload |
-| `src/client/Park/HoMessageBox.h` | `HoMessage`, `HoButton`, `HoMessageBox` class declarations |
-| `src/client/Park/HoMessageBox.cpp` | Implementations; loads all tile-based message box textures (4217 lines) |
-| `src/shared/ItemForm.h` | Item integrity checksum constants (version 1), locale-specific |
-| `src/shared/ItemForm2.h` | Item integrity checksum constants (version 2), locale-specific |
-| `src/client/Winmain.cpp` | Main game loop: owns all camera globals, calls all subsystems |
-| `src/shared/field.h` | `ACTION_FIELD_CAMERA` struct, `sFIELD`, `FIELD_STATE_*` constants |
+| `src/Park/HoMessageBox.h` | `HoMessage`, `HoButton`, `HoMessageBox` class declarations |
+| `src/Park/HoMessageBox.cpp` | Implementations; loads all tile-based message box textures (4217 lines) |
+| `src/game/items/ItemForm.h` | Item integrity checksum constants (version 1), locale-specific |
+| `src/game/items/ItemForm2.h` | Item integrity checksum constants (version 2), locale-specific |
+| `src/app/WinMain.cpp` | Main game loop: owns all camera globals, calls all subsystems |
+| `src/game/world/field.h` | `ACTION_FIELD_CAMERA` struct, `sFIELD`, `FIELD_STATE_*` constants |
 | `src/shared/smLib3d/smType.h` | `fONE=256`, `wfONE=32768`, `FLOATNS=8`, `ANGLE_*` constants |
 
 ---
@@ -59,9 +59,9 @@ upload generations and the text-canvas contract.
 
 ### Overview
 
-The in-game camera is a polar-coordinate third-person camera. It is **not** represented by a class; state is held in file-scope globals in `src/client/Winmain.cpp`.
+The in-game camera is a polar-coordinate third-person camera. It is **not** represented by a class; state is held in file-scope globals in `src/app/WinMain.cpp`.
 
-### Camera Globals (`src/client/Winmain.cpp`, lines 163–242)
+### Camera Globals (`src/app/WinMain.cpp`, lines 163–242)
 
 | Variable | Type | Meaning |
 |----------|------|---------|
@@ -84,27 +84,27 @@ The in-game camera is a polar-coordinate third-person camera. It is **not** repr
 
 ### Camera Mode: Normal Play
 
-Per-frame flow inside `PlayMain()` / the main render block (`src/client/Winmain.cpp`):
+Per-frame flow inside `PlayMain()` / the main render block (`src/app/WinMain.cpp`):
 
-1. Arrow keys update `any` (yaw) and `anx` (pitch) only when **not** in `ActionGameMode`. Any key press sets `AutoCameraFlag = FALSE` (src/client/Winmain.cpp:1991–2003).
+1. Arrow keys update `any` (yaw) and `anx` (pitch) only when **not** in `ActionGameMode`. Any key press sets `AutoCameraFlag = FALSE` (src/app/WinMain.cpp:1991–2003).
 2. Mouse wheel or keys adjust `dist` (zoom).
-3. When character starts moving and `PlayCameraMode==1`, `AutoCameraFlag` is set TRUE and `any` slides toward `lpCurPlayer->Angle.y` at `AC_MOVE_STEP` (= 4 angle units) per frame, wrapping around correctly at 0/360 (src/client/Winmain.cpp:2251–2113).
-4. `TraceCameraMain()` (src/client/Winmain.cpp:1885) eases `TraceCameraPosi` toward `TraceTargetPosi` by `CAMERA_MOVE_STEP` (= `8*fONE`) per frame, separately on each axis (Y steps at half speed for a floatier feel).
-5. Camera position is finally passed to the renderer: `smRender.OpenCameraPosi(x, y, z, &eTrace.eRotMatrix)` (src/client/Winmain.cpp:4384).
+3. When character starts moving and `PlayCameraMode==1`, `AutoCameraFlag` is set TRUE and `any` slides toward `lpCurPlayer->Angle.y` at `AC_MOVE_STEP` (= 4 angle units) per frame, wrapping around correctly at 0/360 (src/app/WinMain.cpp:2251–2113).
+4. `TraceCameraMain()` (src/app/WinMain.cpp:1885) eases `TraceCameraPosi` toward `TraceTargetPosi` by `CAMERA_MOVE_STEP` (= `8*fONE`) per frame, separately on each axis (Y steps at half speed for a floatier feel).
+5. Camera position is finally passed to the renderer: `smRender.OpenCameraPosi(x, y, z, &eTrace.eRotMatrix)` (src/app/WinMain.cpp:4384).
 
 ### Camera Mode: Side-Scroll Action Fields
 
 When `StageField[lpCurPlayer->OnStageField]->State == FIELD_STATE_ACTION` (0xB00):
 
-- `ActionGameMode` is set `TRUE` (src/client/Winmain.cpp:4376).
-- Camera is fixed to the field's `ACTION_FIELD_CAMERA` struct (`sFIELD::ActionCamera`) (src/shared/field.h:154).
+- `ActionGameMode` is set `TRUE` (src/app/WinMain.cpp:4376).
+- Camera is fixed to the field's `ACTION_FIELD_CAMERA` struct (`sFIELD::ActionCamera`) (src/game/world/field.h:154).
 - Camera X is clamped between `ActionCamera.LeftX` and `ActionCamera.RightX` (world units).
 - Camera Y = `ActionCamera.FixPos.y + 80*fONE`.
 - Camera Z = `ActionCamera.FixPos.z * fONE`.
-- A look-at matrix is built via `MakeTraceMatrix()` toward the player's ground position (src/client/Winmain.cpp:4370).
+- A look-at matrix is built via `MakeTraceMatrix()` toward the player's ground position (src/app/WinMain.cpp:4370).
 
 ```cpp
-// src/shared/field.h:111-114
+// src/game/world/field.h:111-114
 struct ACTION_FIELD_CAMERA {
     POINT3D FixPos;     // Fixed Y and Z camera reference (Z = depth axis)
     int     LeftX;      // World-space left clamp for camera X
@@ -118,7 +118,7 @@ Triggered from effect/damage code by setting `WaveCameraFlag = TRUE`, `WaveCamer
 - If `WaveCameraDelay > 1` and `WaveCameraFactor < 40`: decayed by ×0.9 (slow path)
 - Otherwise: decayed by ×0.8 (fast path)
 
-Sign is flipped each step (oscillating). Applied to `ViewDist` or Z offset (src/client/Winmain.cpp:2457–2479; also used in HoOpening as `WaveCameraFactor*8` added to Z). Shake ends when `|WaveCameraFactor| < 1`.
+Sign is flipped each step (oscillating). Applied to `ViewDist` or Z offset (src/app/WinMain.cpp:2457–2479; also used in HoOpening as `WaveCameraFactor*8` added to Z). Shake ends when `|WaveCameraFactor| < 1`.
 
 ---
 
@@ -140,7 +140,7 @@ not a portable native-model chunk and its reader/writer still use raw records.
 
 Used exclusively during the opening/login sequence (`HoOpening`). Reads a camera path baked from 3ds Max as an ASE file, stores it as a binary `.cam` cache, and replays it each frame.
 
-### Class: `CAutoCamera` (`src/client/CAutoCamera.h`)
+### Class: `CAutoCamera` (`src/presentation/camera/CAutoCamera.h`)
 
 | Field | Type | Meaning |
 |-------|------|---------|
@@ -159,7 +159,7 @@ Used exclusively during the opening/login sequence (`HoOpening`). Reads a camera
 | `m_WarpFrameStBuff[]` | `int[10]` | Start tick of each "warp" (jump-cut) range |
 | `m_WarpFrameEndBuff[]` | `int[10]` | End tick of each "warp" range |
 
-### Struct: `SRotAngle` (`src/client/CAutoCamera.h:13`)
+### Struct: `SRotAngle` (`src/presentation/camera/CAutoCamera.h:13`)
 
 ```cpp
 struct SRotAngle {
@@ -172,40 +172,40 @@ struct SRotAngle {
 
 ### Key Methods
 
-**`int ReadASE_AutoCamera(char *lpFileName)`** (src/client/CAutoCamera.cpp:106)
+**`int ReadASE_AutoCamera(char *lpFileName)`** (src/presentation/camera/CAutoCamera.cpp:106)
 - Tries to load a pre-baked `.cam` binary first (`smFindFile()` with extension "cam").
 - If not found, parses the text ASE file: reads `*SCENE_LASTFRAME` (multiplied by 160 ticks/frame), then position samples (`*CONTROL_POS_SAMPLE`) and quaternion rotation samples (`*CONTROL_ROT_SAMPLE`).
-- Position: ASE `x y z` are read into TmPos as `TmPos[cnt].x`, `TmPos[cnt].z`, `TmPos[cnt].y` — the ASE second value (y in the file) goes into `.z`, and the third (z in file) goes into `.y`. This is the Y/Z axis swap to match the engine's coordinate convention (src/client/CAutoCamera.cpp:245–249).
+- Position: ASE `x y z` are read into TmPos as `TmPos[cnt].x`, `TmPos[cnt].z`, `TmPos[cnt].y` — the ASE second value (y in the file) goes into `.z`, and the third (z in file) goes into `.y`. This is the Y/Z axis swap to match the engine's coordinate convention (src/presentation/camera/CAutoCamera.cpp:245–249).
 - Rotation: quaternions are accumulated via `smDMatrixFromQuaternion` + `smDMatrixMult` to produce absolute rotation matrices; then converted to Euler angles via an iterative grid search (`CameraMatrixCheckUnit`) at diminishing step sizes (starting at 128, down to 1).
 - Samples accumulate in growable buffers, so a track has no fixed key limit, and
   the file is closed on every exit path.
 - Saves `.cam` binary cache via `Save_AutoCamera()`.
 
-**`int FrameMain(int FrameStep)`** (src/client/CAutoCamera.cpp:606)
+**`int FrameMain(int FrameStep)`** (src/presentation/camera/CAutoCamera.cpp:606)
 - Advances `m_Frame += FrameStep`.
 - Returns 0 when `m_Frame >= m_LastFrame` (animation complete).
 - Returns 1 during normal playback.
-- Returns 2 when `m_Frame >= 166000` (tick threshold) — this signals the caller (`HoOpening::Main`) to begin the cinema fade-out: `CinemaFadeState = STATE_FADE_IN` (src/client/HoBaram/HoOpening.cpp:1375–1378), leading to transition to the login input screen.
+- Returns 2 when `m_Frame >= 166000` (tick threshold) — this signals the caller (`HoOpening::Main`) to begin the cinema fade-out: `CinemaFadeState = STATE_FADE_IN` (src/presentation/ui/login/HoOpening.cpp:1375–1378), leading to transition to the login input screen.
 - Key lookup: the first section `[key, key+1)` holding `m_Frame` is used, exactly
   as before, but the search stops at the last key. Outside every section (a
   one-key track, or a frame before the first key) the nearest end key holds as a
   zero-length section (`fUnit` 0), instead of reading past the arrays.
-- Warp ranges: if the interpolation bracket `[st, end]` falls inside a registered warp range, the camera jumps instantly to the end-key value rather than interpolating (src/client/CAutoCamera.cpp:640–651).
-- Position: linear interpolation between adjacent `smTM_POS` keys; result scaled by 256.f (`fONE`) into `m_fCameraPos_x/y/z` (src/client/CAutoCamera.cpp:662–668).
-- Rotation: linear Euler interpolation for `m_iCameraRot_*`, with special-case handling for wraparound across 0/ANGLE_360; SLERP for `m_eCameraRotMat` using `D3DMath_QuaternionSlerp` then `smEMatrixInvert` (src/client/CAutoCamera.cpp:769–783).
+- Warp ranges: if the interpolation bracket `[st, end]` falls inside a registered warp range, the camera jumps instantly to the end-key value rather than interpolating (src/presentation/camera/CAutoCamera.cpp:640–651).
+- Position: linear interpolation between adjacent `smTM_POS` keys; result scaled by 256.f (`fONE`) into `m_fCameraPos_x/y/z` (src/presentation/camera/CAutoCamera.cpp:662–668).
+- Rotation: linear Euler interpolation for `m_iCameraRot_*`, with special-case handling for wraparound across 0/ANGLE_360; SLERP for `m_eCameraRotMat` using `D3DMath_QuaternionSlerp` then `smEMatrixInvert` (src/presentation/camera/CAutoCamera.cpp:769–783).
 
-**`int SetWarpFrame(int StFrame, int EndFrame)`** (src/client/CAutoCamera.cpp:587)
+**`int SetWarpFrame(int StFrame, int EndFrame)`** (src/presentation/camera/CAutoCamera.cpp:587)
 - Registers a jump-cut range (in source frames, internally multiplied by 160 to convert to ticks).
 - Max `MAX_WARP_FRAME` (10) entries.
 
-**`int Load_AutoCamera(char*)` / `Save_AutoCamera(char*)`** (src/client/CAutoCamera.cpp:484, 525)
+**`int Load_AutoCamera(char*)` / `Save_AutoCamera(char*)`** (src/presentation/camera/CAutoCamera.cpp:484, 525)
 - Binary format: sequential `fwrite`/`fread` of `m_Frame`, `m_LastFrame`, `m_TmPosCnt`, `m_RotCnt`, then the four arrays (`smTM_POS`, `SRotAngle`, `smDTM_ROT`, `smEMATRIX`).
 - The loader accepts a cache only when both counts are non-negative, the file
   size after the header equals exactly what the counts require, and every read
   succeeds. Anything else is a cache miss: the camera state is left untouched and
   `ReadASE_AutoCamera` parses the ASE instead.
 
-**`void DXtoEMatrixFromFMatrix(smEMATRIX &smEmat, smFMATRIX &smFmat)`** (src/client/CAutoCamera.cpp:557)
+**`void DXtoEMatrixFromFMatrix(smEMATRIX &smEmat, smFMATRIX &smFmat)`** (src/presentation/camera/CAutoCamera.cpp:557)
 - Converts a float matrix from Direct3D convention to smLib3d `smEMATRIX` convention.
 - Also swaps rows/columns to match the engine's coordinate system (rows 1 and 3 of `smFmat` are swapped).
 - Matrix elements are scaled by `wfONE` (32768) — the 15-bit fixed-point scale used by `smEMATRIX`.
@@ -230,7 +230,7 @@ Successful loading retains the opening's camera timing, fade transitions and
 login state machine.
 
 ```cpp
-// src/client/HoBaram/HoOpening.cpp:16
+// src/presentation/ui/login/HoOpening.cpp:16
 static CAutoCamera s_AutoCamera;
 ```
 
@@ -241,9 +241,9 @@ static CAutoCamera s_AutoCamera;
 - `WaveCameraFactor*8` is added to the Z position for any shake effect active during the opening (HoOpening.cpp:536).
 - `SetCameraCharPos()` (HoOpening.cpp:213) uses the inverted rotation matrix to compute `lpCurPlayer->pX/Y/Z` so that particle effects can spawn at scene-relative positions during the intro.
 
-**Gotcha — coordinate swap:** ASE second value (ASE file `y`) goes to `TmPos[cnt].z`, ASE third value (ASE file `z`) goes to `TmPos[cnt].y` (src/client/CAutoCamera.cpp:247–249). The matrix conversion `DXtoEMatrixFromFMatrix` also rearranges rows/columns (row 2 and 3 of `smFmat` are swapped) to match the engine (src/client/CAutoCamera.cpp:559–577).
+**Gotcha — coordinate swap:** ASE second value (ASE file `y`) goes to `TmPos[cnt].z`, ASE third value (ASE file `z`) goes to `TmPos[cnt].y` (src/presentation/camera/CAutoCamera.cpp:247–249). The matrix conversion `DXtoEMatrixFromFMatrix` also rearranges rows/columns (row 2 and 3 of `smFmat` are swapped) to match the engine (src/presentation/camera/CAutoCamera.cpp:559–577).
 
-**Scale factors:** `m_fCameraPos_* *= 256.f` (src/client/CAutoCamera.cpp:666–668), where 256 = `fONE` (src/shared/smLib3d/smType.h:21). The rotation matrix uses `wfONE = 32768` (15-bit fixed-point). This is the standard smLib3d matrix scale, distinct from the world-coordinate scale.
+**Scale factors:** `m_fCameraPos_* *= 256.f` (src/presentation/camera/CAutoCamera.cpp:666–668), where 256 = `fONE` (src/shared/smLib3d/smType.h:21). The rotation matrix uses `wfONE = 32768` (15-bit fixed-point). This is the standard smLib3d matrix scale, distinct from the world-coordinate scale.
 
 ---
 
@@ -255,11 +255,11 @@ A full-screen (800×600) overlay showing the world map. Triggered by the `M` key
 
 ### Activation Conditions
 
-- Player alive, no modal UI open (src/client/sinbaram/sinSubMain.cpp:4969–4979).
-- Dead characters force-close it: `SetFullZoomMap(0)` called when `CHRMOTION_STATE_DEAD` (src/shared/character.cpp:4648).
+- Player alive, no modal UI open (src/app/sinSubMain.cpp:4969–4979).
+- Dead characters force-close it: `SetFullZoomMap(0)` called when `CHRMOTION_STATE_DEAD` (src/game/actors/character.cpp:4648).
 - `g_IsDxProjectZoomIn` (global, set by `SetFullZoomMap`) gates both drawing and key routing.
 
-### Zone Enumeration (`EFzmNameType`, src/client/FullZoomMap.cpp:36)
+### Zone Enumeration (`EFzmNameType`, src/presentation/ui/maps/FullZoomMap.cpp:36)
 
 31 named zones (indices 1–31). Notable entries:
 
@@ -285,7 +285,7 @@ A full-screen (800×600) overlay showing the world map. Triggered by the `M` key
 ### Key Structs
 
 ```cpp
-// src/client/FullZoomMap.cpp:72
+// src/presentation/ui/maps/FullZoomMap.cpp:72
 // Zone metadata entry (one per enum value)
 struct SFullZoomMapInfo {
     EFzmNameType    eNameType;         // 1-based zone index
@@ -298,7 +298,7 @@ struct SFullZoomMapInfo {
     float           fRatio;            // Non-zero = override the default 320px scale
 };
 
-// src/client/FullZoomMap.cpp:87
+// src/presentation/ui/maps/FullZoomMap.cpp:87
 // Per-zone loaded image data
 struct SFullZoomMapImage {
     int                 iCheckWideh;    // Pixel width of zone name BMP
@@ -308,7 +308,7 @@ struct SFullZoomMapImage {
     int                 iMapOffset_y;   // Minimap sub-image Y offset
 };
 
-// src/client/FullZoomMap.cpp:98
+// src/presentation/ui/maps/FullZoomMap.cpp:98
 // Stage bounding-box cache (for player-dot positioning)
 struct SMapStageInfo {
     RECT    rcStageMapRect;   // Bounding box of field geometry in world coords
@@ -317,7 +317,7 @@ struct SMapStageInfo {
     float   fRatio;           // World units per pixel (computed from zone width/320)
 };
 
-// src/client/FullZoomMap.cpp:124
+// src/presentation/ui/maps/FullZoomMap.cpp:124
 // Sprite effect (pulsing glow on zone names and player dot)
 struct SFullZoomMapEffect {
     EFzmEffectType          eEffectType;   // NAME_EFFECT, CHAR_POS_EFFECT, CHAR_POS_NAME_EFFECT
@@ -332,11 +332,11 @@ struct SFullZoomMapEffect {
 
 ### Field Code → Zone Mapping
 
-`s_iFzmFieldCodeInfo[]` (src/client/FullZoomMap.cpp:524) maps `sFIELD::FieldCode` (0-based field index) to a 0-based index into `s_FzmInfo[]`. The array has 43 entries (indices 0–42). Example: FieldCode 21 = Pilait (maps to index 0 in s_FzmInfo, which is `EPilait`). Special FieldCodes 40, 41, 43 (Pluto temple stages) are explicitly excluded from player-dot display (src/client/FullZoomMap.cpp:1022–1024).
+`s_iFzmFieldCodeInfo[]` (src/presentation/ui/maps/FullZoomMap.cpp:524) maps `sFIELD::FieldCode` (0-based field index) to a 0-based index into `s_FzmInfo[]`. The array has 43 entries (indices 0–42). Example: FieldCode 21 = Pilait (maps to index 0 in s_FzmInfo, which is `EPilait`). Special FieldCodes 40, 41, 43 (Pluto temple stages) are explicitly excluded from player-dot display (src/presentation/ui/maps/FullZoomMap.cpp:1022–1024).
 
 ### Player Position on Minimap
 
-Computed in `SetFzmCharPos()` (src/client/FullZoomMap.cpp:1010):
+Computed in `SetFzmCharPos()` (src/presentation/ui/maps/FullZoomMap.cpp:1010):
 
 ```cpp
 s_FzmCharPosBuff[n].iXpos = int( float(lpCurPlayer->pX - lpRect->left)   / fRatio );
@@ -347,9 +347,9 @@ Y is inverted because world Z increases northward but bitmap Y increases downwar
 
 ### Image Asset Convention
 
-Zone images live under `image\GuideMap\`. Naming scheme in `s_lpFzmINamePtrBuff[]` (src/client/FullZoomMap.cpp:574): each zone has two entries — `[i*2]` = name label BMP, `[i*2+1]` = minimap detail BMP with embedded offset in the filename (e.g., `"town_PLX-40Y-36.bmp"` = X offset -40, Y offset -36). If the minimap entry starts with `@N`, it reuses the detail BMP from zone N (e.g., `"@4"` = reuse zone 4's minimap, used for EMcavet, Edunt, ETcavet, Esint).
+Zone images live under `image\GuideMap\`. Naming scheme in `s_lpFzmINamePtrBuff[]` (src/presentation/ui/maps/FullZoomMap.cpp:574): each zone has two entries — `[i*2]` = name label BMP, `[i*2+1]` = minimap detail BMP with embedded offset in the filename (e.g., `"town_PLX-40Y-36.bmp"` = X offset -40, Y offset -36). If the minimap entry starts with `@N`, it reuses the detail BMP from zone N (e.g., `"@4"` = reuse zone 4's minimap, used for EMcavet, Edunt, ETcavet, Esint).
 
-Sub-image pixel offsets are also stored as a redundant parallel table in `s_iFzmMapOffset[]` (src/client/FullZoomMap.cpp:703).
+Sub-image pixel offsets are also stored as a redundant parallel table in `s_iFzmMapOffset[]` (src/presentation/ui/maps/FullZoomMap.cpp:703).
 
 ### Public API
 
@@ -366,7 +366,7 @@ Sub-image pixel offsets are also stored as a redundant parallel table in `s_iFzm
 
 ### Stage Info Binary Cache
 
-`image\GuideMap\StageInfo.dat` caches `s_MapStageInfoBuff[FIELD_MAX]`. Written in debug mode by rebuilding from all field ASE files. On release, the binary is loaded by `SetMapStageInfo()` (src/client/FullZoomMap.cpp:938). If missing, player dots will not appear.
+`image\GuideMap\StageInfo.dat` caches `s_MapStageInfoBuff[FIELD_MAX]`. Written in debug mode by rebuilding from all field ASE files. On release, the binary is loaded by `SetMapStageInfo()` (src/presentation/ui/maps/FullZoomMap.cpp:938). If missing, player dots will not appear.
 
 ---
 
@@ -374,9 +374,9 @@ Sub-image pixel offsets are also stored as a redundant parallel table in `s_iFzm
 
 ### Purpose
 
-`src/shared/ActionGame.cpp` replaces the normal mouse-look movement when the player is in a `FIELD_STATE_ACTION` field (0xB00). Arrow keys set facing angle; SPACE triggers attack; CTRL triggers right-skill or secondary attack.
+`src/game/world/action/ActionGame.cpp` replaces the normal mouse-look movement when the player is in a `FIELD_STATE_ACTION` field (0xB00). Arrow keys set facing angle; SPACE triggers attack; CTRL triggers right-skill or secondary attack.
 
-### Globals (`src/shared/ActionGame.cpp:31–40`)
+### Globals (`src/game/world/action/ActionGame.cpp:31–40`)
 
 | Variable | Meaning |
 |----------|---------|
@@ -388,7 +388,7 @@ Sub-image pixel offsets are also stored as a redundant parallel table in `s_iFzm
 | `ActionKeyDash` | Key that was last released (for dash window) |
 | `dwActionKeyTime` | `dwPlayTime` when last key was released |
 
-### `ActionGameMain()` Flow (src/shared/ActionGame.cpp:47)
+### `ActionGameMain()` Flow (src/game/world/action/ActionGame.cpp:47)
 
 1. Build `dwKeyBitFlag` from `VRKeyBuff[VK_UP/DOWN/LEFT/RIGHT]`. Also checks double-tap within 500 ms for dash activation.
 2. Convert `dwKeyBitFlag` to `ActionKeyAngle` (one of 8 compass directions in smLib3d angle units: 0, ANGLE_45, ANGLE_90, etc.).
@@ -398,7 +398,7 @@ Sub-image pixel offsets are also stored as a redundant parallel table in `s_iFzm
 
 ### Target Finders
 
-**`agFindAttack()`** (src/shared/ActionGame.cpp:282): scans `chrOtherPlayer[0..OTHER_PLAYER_MAX]`, checks:
+**`agFindAttack()`** (src/game/world/action/ActionGame.cpp:282): scans `chrOtherPlayer[0..OTHER_PLAYER_MAX]`, checks:
 - `chrOtherPlayer[cnt].Flag && DisplayFlag` (valid, visible)
 - Not `CHRMOTION_STATE_DEAD`
 - Not `smCHAR_STATE_USER` (not a friendly player target) and not `smCHAR_MONSTER_USER` brood
@@ -408,12 +408,12 @@ Sub-image pixel offsets are also stored as a redundant parallel table in `s_iFzm
 - Facing: `Angle.y < ANGLE_180` means attacking rightward, `>= ANGLE_180` means attacking leftward
 - Returns the closest valid enemy in range.
 
-**`agFindUser()`** (src/shared/ActionGame.cpp:333): same structure as `agFindAttack()` but filtered to `smCHAR_STATE_USER` or `smCHAR_MONSTER_USER` (friendly targets for healing skills).
+**`agFindUser()`** (src/game/world/action/ActionGame.cpp:333): same structure as `agFindAttack()` but filtered to `smCHAR_STATE_USER` or `smCHAR_MONSTER_USER` (friendly targets for healing skills).
 
-**`agFindItem()`** (src/shared/ActionGame.cpp:384): scans `scItems[0..DISP_ITEM_MAX]`, range 32*fONE with depth tolerance `abs(pZ_delta >> FLOATNS) < 16`. No facing check.
+**`agFindItem()`** (src/game/world/action/ActionGame.cpp:384): scans `scItems[0..DISP_ITEM_MAX]`, range 32*fONE with depth tolerance `abs(pZ_delta >> FLOATNS) < 16`. No facing check.
 
 **Magic numbers:**
-- Default melee range: `50*fONE` (= 50×256 = 12800 world units) (src/shared/ActionGame.cpp:289).
+- Default melee range: `50*fONE` (= 50×256 = 12800 world units) (src/game/world/action/ActionGame.cpp:289).
 - Ranged attack uses `lpCurPlayer->smCharInfo.Shooting_Range * fONE`.
 - Weapon range adds `lpCurPlayer->AttackToolRange`.
 - Default item pickup range: `32*fONE`.
@@ -429,7 +429,7 @@ Sub-image pixel offsets are also stored as a redundant parallel table in `s_iFzm
 
 Provides chat speech bubbles above NPCs and players, clan message banners, shop buy/sell message frames, and modal yes/no dialog boxes. All UI is raster-based (DirectDraw surfaces + GDI `TextOut`).
 
-### `HoMessage` Class (`src/client/Park/HoMessageBox.h:19`)
+### `HoMessage` Class (`src/Park/HoMessageBox.h:19`)
 
 Singleton instance `ChatMessage` (file-scope in `HoMessageBox.cpp:4`).
 
@@ -462,7 +462,7 @@ Key methods:
 | `DrawShopSellMessage / DrawShopByeMessage` | Shop-specific colored speech bubbles. |
 | `textarrange(char*, bool)` | Splits a multi-byte string into up to 12 lines of 64 bytes each (handles EUC-KR multi-byte). Returns line count. |
 
-**BOX attribute constants** (src/client/Park/HoMessageBox.h:9–11):
+**BOX attribute constants** (src/Park/HoMessageBox.h:9–11):
 
 ```cpp
 #define BOX_ONE   0  // Standard 9-piece border
@@ -470,15 +470,15 @@ Key methods:
 #define BOX_THREE 2  // (unused in rendering code)
 ```
 
-**BoxImage1 layout (9-slice):** Corners at [0] TL, [2] TR, [6] BL, [8] BR (16×16 px each); top/bottom edge [1],[7] (12×16 px); left/right edge [3],[5] (16×12 px); fill [4] (12×12 px). (src/client/Park/HoMessageBox.cpp:155–191).
+**BoxImage1 layout (9-slice):** Corners at [0] TL, [2] TR, [6] BL, [8] BR (16×16 px each); top/bottom edge [1],[7] (12×16 px); left/right edge [3],[5] (16×12 px); fill [4] (12×12 px). (src/Park/HoMessageBox.cpp:155–191).
 
-**BoxImage2 layout (4-corner):** [0] TL, [1] TR, [2] BL, [3] BR (all 16×16 px). Edges are still drawn from BoxImage1[1],[7],[3],[5] and fill from BoxImage1[4] even when using BOX_TWO (src/client/Park/HoMessageBox.cpp:169–191).
+**BoxImage2 layout (4-corner):** [0] TL, [1] TR, [2] BL, [3] BR (all 16×16 px). Edges are still drawn from BoxImage1[1],[7],[3],[5] and fill from BoxImage1[4] even when using BOX_TWO (src/Park/HoMessageBox.cpp:169–191).
 
-**Index 4 gap in BoxImage4 and Shop arrays:** The init code at (src/client/Park/HoMessageBox.cpp:51–56) explicitly skips `BoxImage4[4]` — it assigns indices 0,1,2,3,5,6,7,8,9. Same gap exists in `ShopBoxByeImage1`, `ShopBoxByeImage2`, `ShopBoxSellImage1`, `ShopBoxSellImage2`. The `MessageBoxa004.tga`, `BMessageBox004.tga`, etc. files are simply absent or skipped. This means `array[4]` holds an uninitialized (0 or garbage) material handle. Any code path that tries to draw tile index 4 from these four arrays will either crash or draw nothing. **`BoxImage3` does NOT have this gap** — all 10 tiles (MessageBox000–009) are loaded correctly.
+**Index 4 gap in BoxImage4 and Shop arrays:** The init code at (src/Park/HoMessageBox.cpp:51–56) explicitly skips `BoxImage4[4]` — it assigns indices 0,1,2,3,5,6,7,8,9. Same gap exists in `ShopBoxByeImage1`, `ShopBoxByeImage2`, `ShopBoxSellImage1`, `ShopBoxSellImage2`. The `MessageBoxa004.tga`, `BMessageBox004.tga`, etc. files are simply absent or skipped. This means `array[4]` holds an uninitialized (0 or garbage) material handle. Any code path that tries to draw tile index 4 from these four arrays will either crash or draw nothing. **`BoxImage3` does NOT have this gap** — all 10 tiles (MessageBox000–009) are loaded correctly.
 
-**`InitMessageBox()`** (src/client/Park/HoMessageBox.cpp:4043): calls `ChatMessage.Init()`. Called from `GameInit()` (Winmain.cpp:3138) and `HoLogin::Init()`.
+**`InitMessageBox()`** (src/Park/HoMessageBox.cpp:4043): calls `ChatMessage.Init()`. Called from `GameInit()` (Winmain.cpp:3138) and `HoLogin::Init()`.
 
-### `HoButton` Class (`src/client/Park/HoMessageBox.h:114`)
+### `HoButton` Class (`src/Park/HoMessageBox.h:114`)
 
 Mouse-hover and click tracking for one button with two images (normal / pressed).
 
@@ -495,9 +495,9 @@ Mouse-hover and click tracking for one button with two images (normal / pressed)
 `BOOL Main(mouseX, mouseY, downFlag)` — call each frame; returns TRUE on click release.
 `BOOL Draw(x, y, BlendFlag)` — renders the button at (x,y).
 
-Note: `HoButton::Init(char* stateFirstImage, char* stateThirdImage)` in practice only calls `CreateTextureMaterial` for `stateFirstImage`; the `stateThirdImage` line is commented out (src/client/Park/HoMessageBox.cpp:4064–4068). The overload `Init(char*, int, int)` also only loads the first image.
+Note: `HoButton::Init(char* stateFirstImage, char* stateThirdImage)` in practice only calls `CreateTextureMaterial` for `stateFirstImage`; the `stateThirdImage` line is commented out (src/Park/HoMessageBox.cpp:4064–4068). The overload `Init(char*, int, int)` also only loads the first image.
 
-### `HoMessageBox` Class (`src/client/Park/HoMessageBox.h:146`)
+### `HoMessageBox` Class (`src/Park/HoMessageBox.h:146`)
 
 Combines one `HoMessage` with two `HoButton` instances for a modal yes/no dialog.
 
@@ -513,7 +513,7 @@ public:
 };
 ```
 
-### `HoDrawTexImage()` (src/client/Park/HoMessageBox.h:15)
+### `HoDrawTexImage()` (src/Park/HoMessageBox.h:15)
 
 Two overloads of a direct blit helper that wraps `dsDrawTexImage` / `HoDrawLinearTexImage`. Used internally by the message box renderers.
 
@@ -628,7 +628,7 @@ and remaining host integration are described below.
 ### Offset Globals
 
 ```cpp
-// src/client/Drawsub.cpp:9-11
+// src/presentation/ui/drawing/Drawsub.cpp:9-11
 int dsDrawOffsetArray = 0;  // Bitmask: dsARRAY_RIGHT(1) and/or dsARRAY_BOTTOM(2)
 int dsDrawOffset_X    = 0;  // Added to X when dsARRAY_RIGHT is set
 int dsDrawOffset_Y    = 0;  // Added to Y when dsARRAY_BOTTOM is set
@@ -636,14 +636,14 @@ int dsDrawOffset_Y    = 0;  // Added to Y when dsARRAY_BOTTOM is set
 
 These are set by UI layout code to push elements toward the right/bottom edges in higher-than-800×600 resolution.
 
-**Bitmask constants** (src/client/drawsub.h):
+**Bitmask constants** (src/presentation/ui/drawing/drawsub.h):
 - `dsARRAY_LEFT = 0`, `dsARRAY_TOP = 0` (no-ops)
 - `dsARRAY_RIGHT = 1` — add `dsDrawOffset_X` to x coordinate
 - `dsARRAY_BOTTOM = 2` — add `dsDrawOffset_Y` to y coordinate
 
 ### Resolution Cursor Adjustment
 
-`dsMenuCursorPos` (src/client/Drawsub.cpp:44) compensates for windows wider than 800 px by shifting cursor coordinates inward before passing them to menu hit-tests. Called with `mode=1` to enter menu space, `mode=0` to restore original coordinates. Saves/restores to `BackCursorPos` (static local).
+`dsMenuCursorPos` (src/presentation/ui/drawing/Drawsub.cpp:44) compensates for windows wider than 800 px by shifting cursor coordinates inward before passing them to menu hit-tests. Called with `mode=1` to enter menu space, `mode=0` to restore original coordinates. Saves/restores to `BackCursorPos` (static local).
 
 ### Portable presentation contract
 
@@ -708,7 +708,7 @@ hardware validation remain outstanding.
 
 ### Purpose
 
-`src/shared/ItemForm.h` and `src/shared/ItemForm2.h` define locale-specific constants used to generate and verify server-side item checksums (`rsGetItem_ServerForm()`). These are **not** visual UI forms.
+`src/game/items/ItemForm.h` and `src/game/items/ItemForm2.h` define locale-specific constants used to generate and verify server-side item checksums (`rsGetItem_ServerForm()`). These are **not** visual UI forms.
 
 ### Constants Per Locale
 
@@ -828,11 +828,11 @@ Opening sequence (HoOpening::Main/Draw):
 
 ## Non-Obvious Conventions and Gotchas
 
-1. **Coordinate swap in ASE parsing** — `*CONTROL_POS_SAMPLE` stores `x y z` but the engine reads them as x→x, y→z, z→y (src/client/CAutoCamera.cpp:245–249). Fixing a camera path bug requires accounting for this swap.
+1. **Coordinate swap in ASE parsing** — `*CONTROL_POS_SAMPLE` stores `x y z` but the engine reads them as x→x, y→z, z→y (src/presentation/camera/CAutoCamera.cpp:245–249). Fixing a camera path bug requires accounting for this swap.
 
 2. **Angle units** — smLib3d uses integers where `ANGLE_360` is the full rotation. `ANGLE_90`, `ANGLE_45`, etc. are fractions of `ANGLE_360`. The `& ANGLE_MASK` (= `ANGCLIP`) wraps values. All of `m_iCameraRot_*`, `any`, `anx` use these units.
 
-3. **Position scale: 256 = fONE** — `m_fCameraPos_* *= 256.f` (src/client/CAutoCamera.cpp:666–668). This 256 is `fONE` (src/shared/smLib3d/smType.h:21) — the same world-coordinate fixed-point scale used everywhere in the engine. Camera positions coming out of `FrameMain` are in the same units as `lpCurPlayer->pX/Y/Z`.
+3. **Position scale: 256 = fONE** — `m_fCameraPos_* *= 256.f` (src/presentation/camera/CAutoCamera.cpp:666–668). This 256 is `fONE` (src/shared/smLib3d/smType.h:21) — the same world-coordinate fixed-point scale used everywhere in the engine. Camera positions coming out of `FrameMain` are in the same units as `lpCurPlayer->pX/Y/Z`.
 
 4. **Rotation matrix scale: wfONE = 32768** — `smEMATRIX` elements use `wfONE = 32768` as their scale (15-bit fractional). When `DXtoEMatrixFromFMatrix` converts a Direct3D float matrix to `smEMATRIX`, it multiplies by `wfONE`. This is distinct from `fONE`.
 
@@ -840,7 +840,7 @@ Opening sequence (HoOpening::Main/Draw):
 
 6. **`g_IsDxProjectZoomIn`** — Used as a boolean but is `int`; values > 1 are possible in theory but only 0/1 are set in practice.
 
-7. **Index 4 gap in BoxImage4 and Shop arrays** — `BoxImage4[4]`, `ShopBoxByeImage1[4]`, `ShopBoxByeImage2[4]`, `ShopBoxSellImage1[4]`, `ShopBoxSellImage2[4]` are never initialized in `HoMessage::Init()` (src/client/Park/HoMessageBox.cpp:51–113). They contain zero/garbage material handles. Accessing them will silently draw nothing or crash. `BoxImage3[4]` IS properly loaded (no gap in BoxImage3).
+7. **Index 4 gap in BoxImage4 and Shop arrays** — `BoxImage4[4]`, `ShopBoxByeImage1[4]`, `ShopBoxByeImage2[4]`, `ShopBoxSellImage1[4]`, `ShopBoxSellImage2[4]` are never initialized in `HoMessage::Init()` (src/Park/HoMessageBox.cpp:51–113). They contain zero/garbage material handles. Accessing them will silently draw nothing or crash. `BoxImage3[4]` IS properly loaded (no gap in BoxImage3).
 
 8. **`HoMessage::MessageFrameSelectFlag`** — Static member, default TRUE. If FALSE, the message box skips drawing the decorative frame. Controlled via `SetMessageFrameSelect()`. Used to hide frames during certain intro states.
 
@@ -850,16 +850,16 @@ Opening sequence (HoOpening::Main/Draw):
 
 11. **Server does not compile any of these files** — The entire `src/Park/`, `src/HoBaram/`, `FullZoomMap.cpp`, `ActionGame.cpp`, `CAutoCamera.cpp`, `avictrl.cpp`, `Drawsub.cpp` are client-only. They are absent from the server project files.
 
-12. **HoButton::StateThirdImage never loaded** — In `HoButton::Init(char*, char*)`, the line that would load `stateThirdImage` is commented out (src/client/Park/HoMessageBox.cpp:4067). Only the normal-state image is ever loaded.
+12. **HoButton::StateThirdImage never loaded** — In `HoButton::Init(char*, char*)`, the line that would load `stateThirdImage` is commented out (src/Park/HoMessageBox.cpp:4067). Only the normal-state image is ever loaded.
 
 ---
 
 ## Cross-References
 
 - `docs/gameplay/character-system.md` — `sITEMINFO` struct (referenced by `ItemForm.h`); `smCHAR` / `CHRMOTION_STATE_*` used by `ActionGame`.
-- `src/shared/field.h` — `sFIELD`, `ACTION_FIELD_CAMERA` (at line 111), `FIELD_STATE_ACTION` (0xB00 at line 44) used by the camera mode switch.
-- `src/client/sinbaram/sinInterFace.cpp` — holds the `sinCheck_ShowHelpMap()` function that calls `SetFullZoomMap(1)`.
-- `src/shared/character.cpp` — calls `SetFullZoomMap(0)` on player death (line 4648).
+- `src/game/world/field.h` — `sFIELD`, `ACTION_FIELD_CAMERA` (at line 111), `FIELD_STATE_ACTION` (0xB00 at line 44) used by the camera mode switch.
+- `src/presentation/ui/sinInterFace.cpp` — holds the `sinCheck_ShowHelpMap()` function that calls `SetFullZoomMap(1)`.
+- `src/game/actors/character.cpp` — calls `SetFullZoomMap(0)` on player death (line 4648).
 - `src/shared/smLib3d/smType.h` — `fONE=256`, `wfONE=32768`, `FLOATNS=8`, `ANGLE_*` constants, `smEMATRIX`, `smMATRIX`.
 - `src/smLib3d/` — `smTM_POS`, `smDTM_ROT`, `smRender`, `smDMatrixFromQuaternion`, `D3DMath_QuaternionSlerp`, `smEMatrixInvert`, `smEMatrixMult`.
-- `src/client/HoBaram/HoLinkHeader.h` — exports `InitMessageBox()`, `extern HoMessage ChatMessage`.
+- `src/app/HoLinkHeader.h` — exports `InitMessageBox()`, `extern HoMessage ChatMessage`.
