@@ -483,6 +483,12 @@ public:
 
 extern cINVENTORY	cInvenTory;
 
+// The class that alone may use a weapon family (daggers, phantoms, vambraces); 0 for any class.
+int ExclusiveWeaponJob( DWORD itemCode );
+// The weapon family that earns a class the Level/6 damage bonus; 0 for the Mechanician,
+// whose bonus comes from a Mechanician-specialised or Mechanician-only weapon.
+DWORD ClassWeaponFamily( int jobCode );
+
 extern sINVENTORY sInven[INVENTORY_MAX_POS];
 
 extern DWORD sinInvenColor[7];

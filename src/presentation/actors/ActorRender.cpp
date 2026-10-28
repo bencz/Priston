@@ -698,8 +698,9 @@ int smCHAR::Draw()
         {
             if (dwActionItemCode && dwItemSetting >= 1 && dwItemSetting <= 3)
             {
-                if (HvLeftHand.dwItemCode == dwActionItemCode) drawTool(HvLeftHand, true, true);
-                else if (HvRightHand.dwItemCode == dwActionItemCode) drawTool(HvRightHand, false, true);
+                // A dual weapon goes on the back once, as its right-hand model.
+                if (HvRightHand.dwItemCode == dwActionItemCode) drawTool(HvRightHand, false, true);
+                else if (HvLeftHand.dwItemCode == dwActionItemCode) drawTool(HvLeftHand, true, true);
             }
             if (HvLeftHand.dwItemCode != dwActionItemCode) drawTool(HvLeftHand, true, false);
         }

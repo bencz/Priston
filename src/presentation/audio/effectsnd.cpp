@@ -1458,6 +1458,7 @@ int	WeaponPlaySound( smCHAR *lpChar )
 				break;
 
 			case sinWS2:
+			case sinWD1:
 				//Ä®
 				if ( (lpChar->dwActionItemCode&sinITEM_MASK3)<=sin03 ) {
 					//ÀÛÀºÄ®
@@ -1485,14 +1486,20 @@ int	WeaponPlaySound( smCHAR *lpChar )
 				dwCode = 7;
 				break;
 
+			case sinWV1:
+				dwCode = 10;
+				break;
+
 			case sinWS1:
 				//È° ¼®±Ã
 				dwCode = 8;
 				break;
 
 			case sinWM1:
+			case sinWN1:
 				//¸¶¹ýÁöÆÎÀÌ
-				if ( lpChar->smCharInfo.JOB_CODE==8 || lpChar->smCharInfo.JOB_CODE==7 ) {
+				if ( lpChar->smCharInfo.JOB_CODE==JOBCODE_PRIESTESS || lpChar->smCharInfo.JOB_CODE==JOBCODE_MAGICIAN ||
+					lpChar->smCharInfo.JOB_CODE==JOBCODE_SHAMAN ) {
 					if ( lpChar->WeaponEffect ) return TRUE;
 					//¸¶¹ý
 					if (HandType==ITEM_CLASS_WEAPON_ONE) 

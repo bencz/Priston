@@ -694,6 +694,8 @@ public:
 //	int SetAnimatioInfo( const smMODELINFO *ModelInfo );
 	//무기 장착
 	int SetTool( DWORD dwItemCode , int hvPosi  );
+	// Copies the right hand's aging/craft glow to the left copy of a dual weapon.
+	void MirrorDualWeaponEffects();
 
 	//패턴설정
 	//2차 패턴 설정

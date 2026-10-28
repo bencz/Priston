@@ -100,6 +100,9 @@
 #define sinWS1			0x01060000	//Shooters
 #define sinWS2			0x01070000	//Swords
 #define sinWT1			0x01080000	//Throwing Arms
+#define sinWN1			0x01090000	//Phantoms (Shaman)
+#define sinWD1			0x010A0000	//Daggers (Assassin)
+#define sinWV1			0x010B0000	//Vambraces (Martial Artist)
 
 
 /*---------------------------------------------*

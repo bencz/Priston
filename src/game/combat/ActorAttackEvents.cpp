@@ -1044,7 +1044,7 @@ int smCHAR::EventAttack(int Flag)
 
 					}
 
-					if (wp == sinWM1) {
+					if (wp == sinWM1 || wp == sinWN1) {
 						//마법 지팡이
 
 						if (WeaponEffect) {

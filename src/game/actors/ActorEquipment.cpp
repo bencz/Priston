@@ -44,6 +44,49 @@
 
 #include "game/actors/ActorInternalState.h"
 
+namespace
+{
+// Weapons held twice: the Assassin's dagger in both hands, the Martial Artist's vambrace on
+// both forearms. Null sockets keep the hand bones; the left model is <prefix><code>.
+struct DualWeapon
+{
+	int jobCode;
+	DWORD family;
+	const char *rightSocket;
+	const char *leftSocket;
+	const char *leftModelPrefix;
+};
+constexpr DualWeapon DualWeapons[] = {
+	{ JOBCODE_ASSASSIN, sinWD1, nullptr, "Bip weapon05", "it" },
+	{ JOBCODE_MARTIALARTIST, sinWV1, "Bip01 R Forearm", "Bip01 L Forearm", "Lit" },
+};
+
+const DualWeapon *FindDualWeapon( int jobCode , DWORD itemCode )
+{
+	for ( const auto &dual : DualWeapons )
+		if ( dual.jobCode==jobCode && dual.family==(itemCode & sinITEM_MASK2) ) return &dual;
+	return nullptr;
+}
+
+bool IsDualWeapon( int jobCode , DWORD itemCode )
+{
+	return FindDualWeapon( jobCode , itemCode )!=nullptr;
+}
+
+smLib3d::Index FindToolSocket( const smLib3d::Model &model , int jobCode , DWORD itemCode , bool left )
+{
+	const DualWeapon *dual = FindDualWeapon( jobCode , itemCode );
+	const char *preferred = dual ? ( left ? dual->leftSocket : dual->rightSocket ) : nullptr;
+	if ( preferred )
+	{
+		const auto socket = model.FindNode( preferred );
+		if ( socket!=smLib3d::NoIndex ) return socket;
+	}
+	return model.FindNode( !left ? szBipName_RightHand :
+		(itemCode & sinITEM_MASK2)==sinDS1 ? szBipName_Shield : szBipName_LeftHand );
+}
+}
+
 int smCHAR::GetToolBipPoint(smCHARTOOL *tool, int *x, int *y, int *z)
 {
     if (!DisplayFlag || !tool) return FALSE;
@@ -77,9 +120,10 @@ void smCHAR::BindModelSockets()
     const auto find = [&](const char *name) {
         return BodyModel ? BodyModel->model->FindNode(name) : smLib3d::NoIndex;
     };
-    HvRightHand.Socket = find(szBipName_RightHand);
-    HvLeftHand.Socket = find((HvLeftHand.dwItemCode & sinITEM_MASK2) == sinDS1 ?
-        szBipName_Shield : szBipName_LeftHand);
+    HvRightHand.Socket = BodyModel ?
+        FindToolSocket(*BodyModel->model, smCharInfo.JOB_CODE, HvRightHand.dwItemCode, false) : smLib3d::NoIndex;
+    HvLeftHand.Socket = BodyModel ?
+        FindToolSocket(*BodyModel->model, smCharInfo.JOB_CODE, HvLeftHand.dwItemCode, true) : smLib3d::NoIndex;
     BackSockets[0] = find(szBipName_BackSpine);
     BackSockets[1] = find(szBipName_BackSpineBow);
     BackSockets[2] = find(szBipName_BackSpineCross);
@@ -89,6 +133,18 @@ void smCHAR::BindModelSockets()
     if (smCharInfo.JOB_CODE == 7) AttackSocket = find(szBipName_Head);
     PatHeight = BodyModel ? BodyModel->heightFixed : 0;
     PatWidth = BodyModel ? int((std::int64_t(BodyModel->widthFixed) * 160) >> FLOATNS) : 0;
+}
+
+void smCHAR::MirrorDualWeaponEffects()
+{
+	if ( !HvLeftHand.dwItemCode || HvLeftHand.dwItemCode!=HvRightHand.dwItemCode ||
+		!IsDualWeapon( smCharInfo.JOB_CODE , HvRightHand.dwItemCode ) )
+		return;
+	HvLeftHand.ColorBlink = HvRightHand.ColorBlink;
+	memcpy( HvLeftHand.sColors , HvRightHand.sColors , sizeof( HvLeftHand.sColors ) );
+	HvLeftHand.DispEffect = HvRightHand.DispEffect;
+	HvLeftHand.BlinkScale = HvRightHand.BlinkScale;
+	HvLeftHand.EffectKind = HvRightHand.EffectKind;
 }
 
 int smCHAR::SetTool( DWORD dwItemCode , int hvPosi  )
@@ -111,33 +167,47 @@ int smCHAR::SetTool( DWORD dwItemCode , int hvPosi  )
         hvPosi == hvPOSI_LHAND ? &HvLeftHand : nullptr;
     if (!tool || !BodyModel || tool->Socket == smLib3d::NoIndex) return FALSE;
     const bool left = tool == &HvLeftHand;
-    const auto stick = left ? smPLAYBUFF_ITEM_LEFT : smPLAYBUFF_ITEM_RIGHT;
-    std::shared_ptr<const Priston::Assets::CharacterModel> model;
-    std::optional<smLib3d::Pose> pose;
     // Orbs are represented by their skill effect; they are not hand meshes.
     if (left && (dwItemCode & sinITEM_MASK2) == sinOM1) dwItemCode = 0;
-    if (dwItemCode)
+    const auto attach = [&](smCHARTOOL &target, bool targetLeft, DWORD code, const char *meshName) {
+        std::shared_ptr<const Priston::Assets::CharacterModel> model;
+        std::optional<smLib3d::Pose> pose;
+        if (code)
+        {
+            try
+            {
+                model = Priston::Assets::LoadCharacterModel(meshName);
+                pose.emplace(model->model);
+            }
+            catch (const std::exception &error)
+            {
+                Log::getInstance()->output(LOG_ERROR, "Equipment model load failed: %s: %s", meshName, error.what());
+                code = 0;
+            }
+        }
+        Priston::Assets::RetireCharacterModel(std::move(target.Model));
+        target.Model = std::move(model);
+        target.Pose = std::move(pose);
+        target.dwItemCode = code;
+        target.SizeMax = target.Model ? target.Model->heightFixed : 0;
+        target.SizeMin = 0;
+        wStickItems[targetLeft ? smPLAYBUFF_ITEM_LEFT : smPLAYBUFF_ITEM_RIGHT] = code ? GetSinItemNumFromCode(code) : -1;
+        target.Socket = FindToolSocket(*BodyModel->model, smCharInfo.JOB_CODE, code, targetLeft);
+        return code;
+    };
+    const bool pairedLeft = !left && HvLeftHand.dwItemCode && HvLeftHand.dwItemCode == HvRightHand.dwItemCode &&
+        IsDualWeapon(smCharInfo.JOB_CODE, HvRightHand.dwItemCode);
+    dwItemCode = attach(*tool, left, dwItemCode, szToolMeshName);
+    const DualWeapon *dual = left ? nullptr : FindDualWeapon(smCharInfo.JOB_CODE, dwItemCode);
+    if (dual)
     {
-        try
-        {
-            model = Priston::Assets::LoadCharacterModel(szToolMeshName);
-            pose.emplace(model->model);
-        }
-        catch (const std::exception &error)
-        {
-            Log::getInstance()->output(LOG_ERROR, "Equipment model load failed: %s: %s", szToolMeshName, error.what());
-            dwItemCode = 0;
-        }
+        char leftMeshName[64] = {};
+        sinGetItemInfo(dwItemCode, leftMeshName, dual->leftModelPrefix);
+        attach(HvLeftHand, true, dwItemCode, leftMeshName);
+        MirrorDualWeaponEffects();
     }
-    Priston::Assets::RetireCharacterModel(std::move(tool->Model));
-    tool->Model = std::move(model);
-    tool->Pose = std::move(pose);
-    tool->dwItemCode = dwItemCode;
-    tool->SizeMax = tool->Model ? tool->Model->heightFixed : 0;
-    tool->SizeMin = 0;
-    wStickItems[stick] = dwItemCode ? GetSinItemNumFromCode(dwItemCode) : -1;
-    tool->Socket = BodyModel->model->FindNode(!left ? szBipName_RightHand :
-        (dwItemCode & sinITEM_MASK2) == sinDS1 ? szBipName_Shield : szBipName_LeftHand);
+    else if (pairedLeft)
+        attach(HvLeftHand, true, 0, nullptr);
     if (dwItemCode && (!left || (dwItemCode & sinITEM_MASK2) != sinDS1)) dwActionItemCode = dwItemCode;
 
 	if ( dwActionItemCode ) 
@@ -212,7 +282,8 @@ int smCHAR::SetTool( DWORD dwItemCode , int hvPosi  )
 
 
 	if ( (dwActionItemCode&sinITEM_MASK2)==sinWS1 || (dwActionItemCode&sinITEM_MASK2)==sinWT1 ||
-		( (dwActionItemCode&sinITEM_MASK2)==sinWM1 && ( smCharInfo.JOB_CODE==7 || smCharInfo.JOB_CODE==8 ) ) )
+		( (dwActionItemCode&sinITEM_MASK2)==sinWM1 && ( smCharInfo.JOB_CODE==JOBCODE_MAGICIAN || smCharInfo.JOB_CODE==JOBCODE_PRIESTESS ) ) ||
+		( (dwActionItemCode&sinITEM_MASK2)==sinWN1 && smCharInfo.JOB_CODE==JOBCODE_SHAMAN ) )
 	{
 		//활 , 마법 지팡이
 		ShootingMode = TRUE;

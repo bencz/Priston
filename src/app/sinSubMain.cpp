@@ -278,14 +278,14 @@ void DrawSprite(int winX ,int winY,UiImageHandle pdds,int x, int y, int width , 
 /*----------------------------------------------------------------------------*
 *		Come and rescue information (ASE) of the item and set a pointer (* szImagePath)
 *-----------------------------------------------------------------------------*/	
-int sinGetItemInfo(DWORD CODE , char *szImagePath)
+int sinGetItemInfo(DWORD CODE , char *szImagePath , const char *modelPrefix)
 {
 
 	if(!szImagePath) return FALSE;
 
 	for(int j=0 ; j < MAX_ITEM ; j++){
 		if(sItem[j].CODE == CODE){	
-			wsprintf(szImagePath ,"Image\\sinImage\\Items\\DropItem\\it%s.ASE",sItem[j].DorpItem);
+			wsprintf(szImagePath ,"Image\\sinImage\\Items\\DropItem\\%s%s.ASE",modelPrefix,sItem[j].DorpItem);
 			return TRUE;
 		}
 	}
@@ -2401,7 +2401,7 @@ int sinSetAgingItemIncreState(sITEMINFO *pItem)
 {
 	float TempDefense[2] = {0,0};
 	//에이징 초기화
-	switch(pItem->CODE & sinITEM_MASK2){
+	switch(AgingFamily(pItem->CODE)){
 		case sinWA1: //도끼 
 			//공격력 
 			sinSetDamageAging(pItem);
@@ -2717,7 +2717,7 @@ int sinAgingItemInit(sITEMINFO *pItem , int Down)
 	
 */	
 	//에이징 레벨다운 --
-	switch(pItem->CODE & sinITEM_MASK2){
+	switch(AgingFamily(pItem->CODE)){
 		case sinWA1: //도끼 
 			//공격력 
 			sinDownDamageAging(pItem,AgingLevelTemp);
@@ -2893,9 +2893,9 @@ int sinCheckAgingLevel(int Kind, bool bBillingUse)
 			if(!cInvenTory.InvenItem[sInven[0].ItemIndex-1].Flag ||
 			!cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.ItemAgingNum[1])return FALSE;
 			
-			if((cInvenTory.InvenItem[sInven[0].ItemIndex-1].CODE &sinITEM_MASK2) == sinWA1 ||
-				(cInvenTory.InvenItem[sInven[0].ItemIndex-1].CODE &sinITEM_MASK2) == sinWH1 ||
-				(cInvenTory.InvenItem[sInven[0].ItemIndex-1].CODE &sinITEM_MASK2) == sinWM1 ){
+			if(AgingFamily(cInvenTory.InvenItem[sInven[0].ItemIndex-1].CODE) == sinWA1 ||
+				AgingFamily(cInvenTory.InvenItem[sInven[0].ItemIndex-1].CODE) == sinWH1 ||
+				AgingFamily(cInvenTory.InvenItem[sInven[0].ItemIndex-1].CODE) == sinWM1 ){
 					pItem = &cInvenTory.InvenItem[sInven[0].ItemIndex-1];
 				}
 
@@ -2939,11 +2939,11 @@ int sinCheckAgingLevel(int Kind, bool bBillingUse)
 			if(!sInven[0].ItemIndex) return FALSE;
 			if(!cInvenTory.InvenItem[sInven[0].ItemIndex-1].Flag ||
 			!cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.ItemAgingNum[1])return FALSE;
-			if((cInvenTory.InvenItem[sInven[0].ItemIndex-1].CODE &sinITEM_MASK2) == sinWC1 ||
-				(cInvenTory.InvenItem[sInven[0].ItemIndex-1].CODE &sinITEM_MASK2) == sinWS2 ||
-				(cInvenTory.InvenItem[sInven[0].ItemIndex-1].CODE &sinITEM_MASK2) == sinWS1 ||
-				(cInvenTory.InvenItem[sInven[0].ItemIndex-1].CODE &sinITEM_MASK2) == sinWP1 ||
-				(cInvenTory.InvenItem[sInven[0].ItemIndex-1].CODE &sinITEM_MASK2) == sinWT1){
+			if(AgingFamily(cInvenTory.InvenItem[sInven[0].ItemIndex-1].CODE) == sinWC1 ||
+				AgingFamily(cInvenTory.InvenItem[sInven[0].ItemIndex-1].CODE) == sinWS2 ||
+				AgingFamily(cInvenTory.InvenItem[sInven[0].ItemIndex-1].CODE) == sinWS1 ||
+				AgingFamily(cInvenTory.InvenItem[sInven[0].ItemIndex-1].CODE) == sinWP1 ||
+				AgingFamily(cInvenTory.InvenItem[sInven[0].ItemIndex-1].CODE) == sinWT1){
 					pItem = &cInvenTory.InvenItem[sInven[0].ItemIndex-1];
 
 				}

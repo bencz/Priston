@@ -72,8 +72,9 @@ struct sCRAFTITEM_SERVER{
 };
 
 ///// 크래프트 아이템 
+constexpr int CRAFT_ITEM_FAMILY_MAX = 11;
 struct sCRAFTITEM_INFO{
-	DWORD MainItemCode[8];	//조합할 아이템 코드 
+	DWORD MainItemCode[CRAFT_ITEM_FAMILY_MAX];	//조합할 아이템 코드 
 	int AddItem[9];			//추가할 아이템 (쉘텀)
 	int PlusElementCode[8];	//추가될 요인 
 	float AddElement[8];	//추가된 수치 
@@ -369,7 +370,6 @@ public:
 	int CraftCheckEmptyArea(sITEM *pItem);
 	int CancelMixItem(); //믹스쳐 아이템을 취소한다 
 
-	int CheckHackCraftItem(); //크래프트 아이템 조작 방지
 	int CheckCraftItemForm(); //조작하는 상놈의 자식들을 죽여버리자 퉤!!
 	int ReFormCraftItem();    //조작하는 상놈의 자식들을 죽여버리자 퉤!!
 
@@ -582,6 +582,9 @@ extern cAGING	cAging;		  //에이징
 extern sAGINGITEM sAgingItem;
 extern sAGINGITEM_INFO sAgingItem_Info[MAX_AGINGITEM_INFO];
 
+// The family whose aging rules an item follows: daggers age as claws, phantoms as
+// staffs, vambraces as axes (ePT).
+DWORD AgingFamily( DWORD itemCode );
 extern int AgingLevelAttack[21];
 extern int AgingLevelCritical[21];
 

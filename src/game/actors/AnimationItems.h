@@ -9,6 +9,10 @@ namespace Priston::Game
 {
 inline constexpr std::uint16_t UnarmedMotionItem = 0xffff;
 inline constexpr std::uint16_t UnavailableMotionItem = 0xfffe;
+// Phantoms, daggers and vambraces follow each other in the M6/M7/M8 filters from here,
+// ordinals 01-37 each.
+inline constexpr unsigned WholeFamilyFirstReference = 308;
+inline constexpr unsigned WholeFamilyLength = 37;
 
 // Bind the shipped player INX weapon references to the current sItem indices.
 // Call once on the freshly read model, before linked motions are published.

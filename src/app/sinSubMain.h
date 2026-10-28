@@ -76,7 +76,8 @@ int sinRecvMessage( DWORD dwCode , void *RecvBuff , int RecvSize ); //서버에서 D
 
 void DrawSprite(int winX ,int winY,UiImageHandle pdds,int x, int y, int width , int height,int Bltflag=1); //컬러키는 현재 무조건 빼준다
 
-int sinGetItemInfo(DWORD CODE , char *szImagePath); //아이템의 정보(ASE)를 구해와서 포인터(*szImagePath)에 셋팅한다 
+// modelPrefix "Lit" selects the left-hand model of a vambrace.
+int sinGetItemInfo(DWORD CODE , char *szImagePath , const char *modelPrefix = "it");
 
 int sinUsePotion(); //모션이 끝난다음에 포션을 사용한다 
 

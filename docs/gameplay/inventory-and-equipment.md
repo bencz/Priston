@@ -610,10 +610,22 @@ Also calls `CharOnlySetItem()` per item.
 ### `CharOnlySetItem()` (`src/game/items/sinInvenTory.cpp` strings-line 6787)
 
 Applies **class-exclusive** armour restrictions by setting `NotUseFlag = 1`:
-- Priestess / Atalanta / Archer: cannot equip `sinDA1` entries with indices sin31, sin32, sin35, sin36, sin39, sin40, sin43, sin44, sin51, sin54.
+- Women (`IsFemaleJob`: Archer, Atalanta, Priestess, Assassin, Martial Artist): cannot equip `sinDA1` entries with indices sin31, sin32, sin35, sin36, sin39, sin40, sin43, sin44, sin51, sin54.
 - Other classes: cannot equip `sinDA1` entries with indices sin33, sin34, sin37, sin38, sin41, sin42, sin45, sin46, sin52, sin55.
-- Magician / Priestess: cannot equip any `sinDA1` (heavy armour).
+- Robe classes (`IsRobeJob`: Magician, Priestess, Shaman): cannot equip any `sinDA1` (heavy armour).
 - All others: cannot equip `sinDA2` (robe) or `sinOM1` (magical staff off-hand).
+- Daggers, phantoms and vambraces: only their class (`ExclusiveWeaponJob`: Assassin, Shaman, Martial Artist).
+- Martial Artist: no weapon but a vambrace.
+
+
+### Dual weapons
+
+`smCHAR::SetTool` gives the Assassin's dagger and the Martial Artist's vambrace a second
+model: equipping the right hand also fills the left tool with the same code, and clearing the
+right hand clears that copy. The dagger's copy is the same model on `Bip weapon05` (M6 rig);
+the vambraces use `it<code>` on `Bip01 R Forearm` and the left model `Lit<code>` on
+`Bip01 L Forearm` (M8 rig), each falling back to the hand bones. `BindModelSockets` applies the
+same choice when the body model changes.
 
 ---
 

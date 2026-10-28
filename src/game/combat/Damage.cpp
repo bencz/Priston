@@ -208,6 +208,23 @@ int dm_OpenFireAttackRange( DWORD dwSkillCode )
 	return OpenCount;
 }
 
+// The stat that scales a class's attacks: Spirit for casters, Agility for the ranged
+// women, Strength for the rest.
+static int ClassAttackStat( const smCHAR_INFO &info )
+{
+	switch( info.JOB_CODE )
+	{
+	case JOBCODE_PRIESTESS:
+	case JOBCODE_MAGICIAN:
+	case JOBCODE_SHAMAN:
+		return info.Spirit;
+	case JOBCODE_ARCHER:
+	case JOBCODE_ATALANTA:
+		return info.Dexterity;
+	}
+	return info.Strength;
+}
+
 
 //상대 캐릭터에 공격 가함 
 int dm_SendTransDamage( smCHAR *lpChar , int PowParam1, int PowParam2, int AttackState, int Resistance, DWORD dwSkillCode , int UseAccuracy ,  smWINSOCK *lpsmSock )
@@ -301,29 +318,10 @@ int dm_SendTransDamage( smCHAR *lpChar , int PowParam1, int PowParam2, int Attac
 		}
 	}
 
-	if ( ((lpCurPlayer->dwActionItemCode^sinWM1)&sinITEM_MASK2)!=0 )		//지팡이 크리티컬 없음
+	if ( (lpCurPlayer->dwActionItemCode&sinITEM_MASK2)!=sinWM1 && (lpCurPlayer->dwActionItemCode&sinITEM_MASK2)!=sinWN1 )		//지팡이 크리티컬 없음
 		TransAttackData.Critical[0] = lpCurPlayer->smCharInfo.Critical_Hit;
 
-	switch( lpCurPlayer->smCharInfo.JOB_CODE )
-	{
-		case JOBCODE_PRIESTESS:
-		case JOBCODE_MAGICIAN:
-			TransAttackData.Critical[1] = lpCurPlayer->smCharInfo.Spirit;			//정신력 저장
-			break;
-
-		case JOBCODE_MECHANICIAN:
-		case JOBCODE_FIGHTER:
-		case JOBCODE_PIKEMAN:
-		case JOBCODE_KNIGHT:
-			TransAttackData.Critical[1] = lpCurPlayer->smCharInfo.Strength;			//힘 저장
-			break;
-
-		case JOBCODE_ARCHER:
-		case JOBCODE_ATALANTA:
-			TransAttackData.Critical[1] = lpCurPlayer->smCharInfo.Dexterity;		//민첩 저장
-			break;
-		//DRZ_NEWCLASS (add defintion for new classes)
-	}
+	TransAttackData.Critical[1] = ClassAttackStat( lpCurPlayer->smCharInfo );
 
 	TransAttackData.AttackState = AttackState;
 	TransAttackData.AttackSize  = 48*fONE;
@@ -807,26 +805,7 @@ int dm_SendRangeDamage( int x, int y, int z, smCHAR *lpMainTraget ,int PowParam1
 	lpTransSkill_AttackData->Power2[0] = PowParam1;
 	lpTransSkill_AttackData->Power2[1] = PowParam2;
 
-	switch( lpCurPlayer->smCharInfo.JOB_CODE ) 
-	{
-		case JOBCODE_PRIESTESS:
-		case JOBCODE_MAGICIAN:
-			lpTransSkill_AttackData->Critical[1] = lpCurPlayer->smCharInfo.Spirit;			//정신력 저장
-			break;
-
-		case JOBCODE_MECHANICIAN:
-		case JOBCODE_FIGHTER:
-		case JOBCODE_PIKEMAN:
-		case JOBCODE_KNIGHT:
-			lpTransSkill_AttackData->Critical[1] = lpCurPlayer->smCharInfo.Strength;			//힘 저장
-			break;
-
-		case JOBCODE_ARCHER:
-		case JOBCODE_ATALANTA:
-			lpTransSkill_AttackData->Critical[1] = lpCurPlayer->smCharInfo.Dexterity;		//민첩 저장
-			break;
-		//DRZ_NEWCLASS (add defintion for new classes)
-	}
+	lpTransSkill_AttackData->Critical[1] = ClassAttackStat( lpCurPlayer->smCharInfo );
 
 	lpTransSkill_AttackData->AttackSize = 240;
 

@@ -345,6 +345,19 @@ Gold currency: `CODE = sinGG1 | sin01 = 0x05010100`. The server identifies the "
 | `sinWS1` | `0x01060000` | Shooters (bows) |
 | `sinWS2` | `0x01070000` | Swords |
 | `sinWT1` | `0x01080000` | Throwing Arms |
+| `sinWN1` | `0x01090000` | Phantoms (Shaman only) |
+| `sinWD1` | `0x010A0000` | Daggers (Assassin only) |
+| `sinWV1` | `0x010B0000` | Vambraces (Martial Artist only) |
+
+The three newer families come from the ePT client: their item table rows (size,
+two-handed class, sound, attack kind) are those of `game.exe`, and their GameServer
+definitions are those of pristonworld.com/EPT (tiers 01–37: Normal Dagger … Anima
+Dagger, Shield Phantom … Anima Phantom, Vambrace … Anima Vambrace; timed 51–53;
+Dark 57, vambraces also 54–56). Tiers 36–37 have no model in any client and reuse
+tier 35's model through `DorpItem`; their icons come from the same site.
+`ExclusiveWeaponJob(code)` (`sinInvenTory.cpp`) names the only class that may use a
+family; `CharOnlySetItem` marks the item unusable for any other class, and the
+Martial Artist cannot use any weapon but a vambrace.
 
 **Armour:**
 
@@ -947,7 +960,7 @@ Each craft recipe is a `sCRAFTITEM_INFO` entry:
 
 ```cpp
 struct sCRAFTITEM_INFO {
-    DWORD MainItemCode[8];    // item categories that accept this recipe
+    DWORD MainItemCode[CRAFT_ITEM_FAMILY_MAX]; // item categories that accept this recipe
     int   AddItem[9];         // sheltom count requirements per element slot
     int   PlusElementCode[8]; // SIN_ADD_* bitmasks -- which stat is boosted
     float AddElement[8];      // amount of stat to add
@@ -1020,6 +1033,12 @@ struct sAGINGITEM_INFO {
 | `sinWS1` (Bow) | `sinSetDamageAging`; `sinSetCriticalAging`; `sinSetDurabilityAging` |
 | `sinWS2` (Sword) | `sinSetDamageAging`; `sinSetAttackRateAging(5)`; `sinSetCriticalAging` |
 | `sinWT1` (Throwing) | `sinSetDamageAging`; `sinSetCriticalAging` |
+| `sinWD1` (Dagger) | as `sinWC1` |
+| `sinWN1` (Phantom) | as `sinWM1` |
+| `sinWV1` (Vambrace) | as `sinWA1` |
+
+`AgingFamily(code)` (`sinTrade.cpp`) maps the three newer families to the family they age as;
+every aging rule (increments, removal, hit targets, hit counting, tooltip highlights) uses it.
 | `sinDS1` (Shield) | `sinSetBlockRateAging` (+1 block on odd tiers); `sinSetAbsorbAging`; `sinSetDurabilityAging` |
 | `sinOM1` (Off-hand) | `sinSetDefenseAging(10)` (+10% defence); `sinSetAbsorbAging`; `sinSetDurabilityAging` |
 | `sinDA1/sinDA2` (Armour) | `sinSetDefenseAging(5)` (+5% defence); `sinSetAbsorbAging`; `sinSetDurabilityAging` |

@@ -306,6 +306,7 @@ InvenItem[sInven[2].ItemIndex-1] //갑옷
 
 				//색상으로 아이템의 상태를 판별한다
 				GetItemKindFromBliankColor( &lpCurPlayer->HvRightHand );
+				lpCurPlayer->MirrorDualWeaponEffects();
 
 				//////////////////////////////////////////////////////////////////
 				if ( lpCurPlayer->HvRightHand.DispEffect ) AssaParticle_ClassUpWeapon(lpCurPlayer);

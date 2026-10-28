@@ -4823,14 +4823,47 @@ int cINVENTORY::CharOnlySetItem(sITEM *pItem)
 	}
 	else //전사 
 	{
-		if((pItem->sItemInfo.CODE & sinITEM_MASK2) == sinDA2)
+		if((pItem->sItemInfo.CODE & sinITEM_MASK2) == sinDA2 || (pItem->sItemInfo.CODE & sinITEM_MASK2) == sinOM1 )
 			pItem->sItemInfo.NotUseFlag = 1;
 	}
-	if ( (pItem->sItemInfo.CODE & sinITEM_MASK2) == sinOM1 &&
-		sinChar->JOB_CODE != JOBCODE_MAGICIAN && sinChar->JOB_CODE != JOBCODE_PRIESTESS )
+
+	const int weaponJob = ExclusiveWeaponJob( pItem->sItemInfo.CODE );
+	if ( weaponJob && weaponJob != sinChar->JOB_CODE )
+		pItem->sItemInfo.NotUseFlag = 1;
+	if ( sinChar->JOB_CODE == JOBCODE_MARTIALARTIST && (pItem->sItemInfo.CODE & sinITEM_MASK1) == sinITEM_WEAPON &&
+		(pItem->sItemInfo.CODE & sinITEM_MASK2) != sinWV1 )
 		pItem->sItemInfo.NotUseFlag = 1;
 
 	return TRUE;
+}
+
+DWORD ClassWeaponFamily( int jobCode )
+{
+	switch ( jobCode )
+	{
+	case JOBCODE_FIGHTER:		return sinWA1;
+	case JOBCODE_ARCHER:		return sinWS1;
+	case JOBCODE_PIKEMAN:		return sinWP1;
+	case JOBCODE_KNIGHT:		return sinWS2;
+	case JOBCODE_ATALANTA:		return sinWT1;
+	case JOBCODE_PRIESTESS:
+	case JOBCODE_MAGICIAN:		return sinWM1;
+	case JOBCODE_ASSASSIN:		return sinWD1;
+	case JOBCODE_SHAMAN:		return sinWN1;
+	case JOBCODE_MARTIALARTIST:	return sinWV1;
+	}
+	return 0;
+}
+
+int ExclusiveWeaponJob( DWORD itemCode )
+{
+	switch ( itemCode & sinITEM_MASK2 )
+	{
+	case sinWD1: return JOBCODE_ASSASSIN;
+	case sinWN1: return JOBCODE_SHAMAN;
+	case sinWV1: return JOBCODE_MARTIALARTIST;
+	}
+	return 0;
 }
 
 //Check the current status (level, strength, agility ...)
@@ -5793,53 +5826,16 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 	}
 
 	//Add your weapon damage when used for the character
-	switch(sinChar->JOB_CODE)
+	if(sInven[0].ItemIndex)
 	{
-	case JOBCODE_FIGHTER:
-		if(sinWA1==(cInvenTory.InvenItem[sInven[0].ItemIndex-1].CODE&sinITEM_MASK2))
-			sinCharItemDamage = sinChar->Level/6;
-		break;
-
-	case JOBCODE_MECHANICIAN:
-		if(sInven[0].ItemIndex)
+		const sITEM &weapon = InvenItem[sInven[0].ItemIndex-1];
+		if(sinChar->JOB_CODE == JOBCODE_MECHANICIAN)
 		{
-			if(sinChar->JobBitMask & InvenItem[sInven[0].ItemIndex-1].sItemInfo.JobCodeMask)
+			if((sinChar->JobBitMask & weapon.sItemInfo.JobCodeMask) || weapon.sItemInfo.UniqueItem == 2)
 				sinCharItemDamage = sinChar->Level/6;
-			//메카니션 유니크 아이템 주무기군 설정 
-			if(InvenItem[sInven[0].ItemIndex-1].sItemInfo.UniqueItem == 2)
-				sinCharItemDamage = sinChar->Level/6;				
-		}		
-		break;
-
-	case JOBCODE_ARCHER:
-		if(sinWS1==(cInvenTory.InvenItem[sInven[0].ItemIndex-1].CODE&sinITEM_MASK2))
+		}
+		else if(ClassWeaponFamily(sinChar->JOB_CODE) == (weapon.CODE&sinITEM_MASK2))
 			sinCharItemDamage = sinChar->Level/6;
-		break;
-
-	case JOBCODE_PIKEMAN:
-		if(sinWP1==(cInvenTory.InvenItem[sInven[0].ItemIndex-1].CODE&sinITEM_MASK2))
-			sinCharItemDamage = sinChar->Level/6;
-		break; 
-
-	case JOBCODE_KNIGHT:
-		if(sinWS2==(cInvenTory.InvenItem[sInven[0].ItemIndex-1].CODE&sinITEM_MASK2))
-			sinCharItemDamage = sinChar->Level/6;
-		break;
-
-	case JOBCODE_ATALANTA:
-		if(sinWT1==(cInvenTory.InvenItem[sInven[0].ItemIndex-1].CODE&sinITEM_MASK2))
-			sinCharItemDamage = sinChar->Level/6;
-		break;
-
-	case JOBCODE_PRIESTESS:
-		if(sinWM1==(cInvenTory.InvenItem[sInven[0].ItemIndex-1].CODE&sinITEM_MASK2))
-			sinCharItemDamage = sinChar->Level/6;
-		break;
-
-	case JOBCODE_MAGICIAN:
-		if(sinWM1==(cInvenTory.InvenItem[sInven[0].ItemIndex-1].CODE&sinITEM_MASK2))
-			sinCharItemDamage = sinChar->Level/6;
-		break;
 	}
 	int TempChangeDamageFlag = 0;
 	int TempChangeAbsorbFlag = 0;
@@ -8158,8 +8154,6 @@ int cINVENTORY::CheckDamage()
 
 	int i = 0 , j = 0 , k=0 ,t=0;
 
-	DWORD WeaponCode[7] = {sinWA1,sinWS1,sinWP1,sinWS2,sinWT1,sinWM1,sinWM1};
-	int   CharCode[7] = { JOBCODE_FIGHTER, JOBCODE_ARCHER, JOBCODE_PIKEMAN, JOBCODE_KNIGHT, JOBCODE_ATALANTA, JOBCODE_PRIESTESS, JOBCODE_MAGICIAN };
 
 	sITEM *pItem=0;
 	pItem = new sITEM;
@@ -8248,14 +8242,9 @@ int cINVENTORY::CheckDamage()
 											((sinChar->Talent)/30);
 			}
 
-			//주무기군 
-			for( j= 0 ; j < 7 ; j++){ 
-				if(CharCode[j] == sinChar->JOB_CODE){
-					if(WeaponCode[j] == (pItem->sItemInfo.CODE & sinITEM_MASK2)){
-						SendDamage[0] += sinChar->Level/6;
-						SendDamage[1] += sinChar->Level/6;
-					}
-				}
+			if(ClassWeaponFamily(sinChar->JOB_CODE) == (pItem->sItemInfo.CODE & sinITEM_MASK2)){
+				SendDamage[0] += sinChar->Level/6;
+				SendDamage[1] += sinChar->Level/6;
 			}
 			//메카니션은 주무기군이 특화루 설정되어있다 
 			if (sinChar->JOB_CODE == JOBCODE_MECHANICIAN){

@@ -8,6 +8,7 @@
 #include <cstring>
 #include <chrono>
 #include <filesystem>
+#include <initializer_list>
 #include "platform/FileSystem.h"
 #include <iostream>
 #include <memory>
@@ -23,10 +24,10 @@ void Require(bool ok, const std::string& message)
 
 // Exercise the real native loader with isolated serialized equipment fixtures.
 // Every catalogue path resolves normally; no cache internals are substituted.
-void CacheTool(const sITEM& item)
+void CacheTool(const sITEM& item, const char* prefix = "it")
 {
     char path[64]{};
-    Require(sinGetItemInfo(item.CODE, path) != 0, "Missing tool path");
+    Require(sinGetItemInfo(item.CODE, path, prefix) != 0, "Missing tool path");
     auto stored = std::filesystem::path(Priston::Platform::NormalizeAssetPath(path));
     stored.replace_extension(".smd");
     if (std::filesystem::exists(stored)) return;
@@ -93,8 +94,9 @@ int RunEquipmentPlacementTests()
         }
     } restore{previous, directory};
     smLib3d::Asset skeleton;
-    for (const char* name : {szBipName_RightHand, szBipName_LeftHand, szBipName_Shield,
-        szBipName_BackSpine, szBipName_BackSpineBow, szBipName_BackSpineCross})
+    for (const char* name : std::initializer_list<const char*>{szBipName_RightHand, szBipName_LeftHand, szBipName_Shield,
+        szBipName_BackSpine, szBipName_BackSpineBow, szBipName_BackSpineCross,
+        "Bip weapon05", "Bip01 L Forearm", "Bip01 R Forearm"})
     {
         smLib3d::Node node;
         node.name = name;
@@ -155,7 +157,7 @@ int RunEquipmentPlacementTests()
             ++statsOnly;
         }
     }
-    Require(added == WikiItemFixtures::AddedCount && weapons == 56 && shields == 7 &&
+    Require(added == WikiItemFixtures::AddedCount && weapons == 56 + WikiItemFixtures::ClassWeaponCount && shields == 7 &&
         orbs == 1 && bodies == 16 && statsOnly == 39, "Placement audit missed an added category");
 
     // All claws, including older late tiers and timed variants, stay on the hand.
@@ -182,6 +184,37 @@ int RunEquipmentPlacementTests()
         Require(index >= 0, "Missing placement control");
         CheckPlacement(*actor, sItem[index], control.carry);
     }
+    // The Assassin's dagger is held in both hands, the Martial Artist's vambraces sit on both
+    // forearms (left model Lit<code>); other classes and weapons keep the left hand free.
+    struct Dual { int job; DWORD code; const char* right; const char* left; };
+    const Dual duals[] = {
+        {JOBCODE_ASSASSIN, sinWD1 | sin01, szBipName_RightHand, "Bip weapon05"},
+        {JOBCODE_MARTIALARTIST, sinWV1 | sin01, "Bip01 R Forearm", "Bip01 L Forearm"},
+        {JOBCODE_SHAMAN, sinWN1 | sin01, szBipName_RightHand, nullptr},
+        {JOBCODE_MECHANICIAN, sinWD1 | sin01, szBipName_RightHand, nullptr},
+    };
+    for (const auto& dual : duals)
+    {
+        const int index = GetSinItemNumFromCode(dual.code);
+        Require(index >= 0, "Missing dual weapon control");
+        CacheTool(sItem[index]);
+        CacheTool(sItem[index], "Lit");
+        actor->smCharInfo.JOB_CODE = dual.job;
+        Require(actor->SetTool(0, hvPOSI_RHAND) && actor->SetTool(0, hvPOSI_LHAND) &&
+            actor->SetTool(dual.code, hvPOSI_RHAND), "Dual weapon request failed");
+        Require(actor->HvRightHand.dwItemCode == dual.code &&
+            actor->HvRightHand.Socket == model->model->FindNode(dual.right), "Dual weapon right attachment");
+        if (dual.left)
+            Require(actor->HvLeftHand.dwItemCode == dual.code && actor->HvLeftHand.Model &&
+                (actor->HvLeftHand.Model != actor->HvRightHand.Model) == (dual.job == JOBCODE_MARTIALARTIST) &&
+                actor->HvLeftHand.Socket == model->model->FindNode(dual.left), "Dual weapon left copy");
+        else
+            Require(!actor->HvLeftHand.dwItemCode && !actor->HvLeftHand.Model, "Single weapon filled the left hand");
+        Require(actor->SetTool(0, hvPOSI_RHAND) && !actor->HvLeftHand.dwItemCode && !actor->HvLeftHand.Model,
+            "Removing a dual weapon left its copy behind");
+    }
+    actor->smCharInfo.JOB_CODE = JOBCODE_MECHANICIAN;
+
     actor->Close();
     std::cout << added << " added items audited; " << weapons << " weapons, " << shields
         << " shields, " << orbs << " orb, " << bodies << " body entries, " << statsOnly

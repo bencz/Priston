@@ -297,8 +297,8 @@ asset indices but do **not** advance the regular content ordinal:
 | WS2 | 95–112 | 224–239 | 240–241 | WS234 |
 | WT1 | 113–128 | 242–256 | None | WT131 |
 
-The later references (257 onward) are also unidentified. They must not be
-assigned subsequent regular item names by arithmetic. In the supplied filters,
+References 257–307 are a third, unidentified block of the older families. They
+must not be assigned subsequent regular item names by arithmetic. In the supplied filters,
 240 occurs with one-hand swords and 275 with one-hand wands; they cannot identify
 the two-hand WS235 and WM133. A valid filter signature proves the asset layout
 is recognized, not that every reference has a known item identity.
@@ -308,15 +308,17 @@ case-insensitively, not by recreating the item catalogue or assuming contiguous
 numeric `sinNN` values. Numeric weapon identities use `GetSinItemNumFromCode`.
 For example, reference 17 resolves `WC103`; reference 185 resolves `WM126`,
 whose numeric identity uses `sin26`, not the arithmetic value `26 << 8`.
-The 257-entry runtime lookup occupies 514 bytes, including the four unavailable
-tail slots. It is generated once from the static shared catalogue and reused by
+The three newer families follow whole, ordinals 01–37 each: 308–344 phantoms
+(`WN101`–`WN137`), 345–381 daggers, 382–418 vambraces. The M7/M6/M8 rigs reference
+exactly these ranges for the Shaman, Assassin and Martial Artist motions. The
+419-entry runtime lookup includes the unavailable tail slots and the third block. It is generated once from the static shared catalogue and reused by
 subsequent model loads. Do not populate it from uninitialized catalogue storage.
 
 Unidentified tails, missing content and references outside these blocks become
 `UnavailableMotionItem` (65534), an out-of-catalogue nonmatch. They do not become
 unarmed, index zero, or a zero-length unrestricted filter. `UnarmedMotionItem`
-(65535) is preserved. Importing `M6`/`M7`/`M8` does not register their additional
-classes, skills or weapons as playable content. Supporting a different supplied
+(65535) is preserved. The `M6`/`M7`/`M8` filters resolve only through the
+ranges above; their skill references are a separate binding. Supporting a different supplied
 filter layout requires verifying its references before extending the binding;
 do not merely accept a new signature with an assumed item order.
 

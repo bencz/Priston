@@ -18,10 +18,11 @@ namespace
 static_assert(MAX_ITEM < UnavailableMotionItem, "Motion sentinels must remain outside the item catalogue");
 // Verified regular weapons occupy two family-ordered blocks in these assets.
 // Some families have additional, unidentified references after their regular
-// items. Neither those slots nor the later block continue the content ordinals:
-// e.g. 240 and 275 select one-hand sword/wand clips, NOT WS235/WM133.
-// Keep unknown references unavailable so the existing family/handedness motion
-// selection can handle newer weapons without manufacturing exact matches.
+// items, and a third unidentified block follows. None of these continue the
+// content ordinals: e.g. 240 and 275 select one-hand sword/wand clips, NOT
+// WS235/WM133. Keep unknown references unavailable so the existing
+// family/handedness motion selection can handle newer weapons without
+// manufacturing exact matches. The newer classes' families follow whole.
 struct WeaponFamily
 {
     const char* category;
@@ -38,7 +39,7 @@ constexpr WeaponFamily families[] = {
     {"WS2", {18, 16}, 2},
     {"WT1", {16, 15}, 0},
 };
-constexpr std::size_t ImportedWeaponCount = [] {
+constexpr std::size_t BlockWeaponCount = [] {
     std::size_t count = 0;
     for (const auto& family : families)
     {
@@ -47,6 +48,9 @@ constexpr std::size_t ImportedWeaponCount = [] {
     }
     return count;
 }();
+constexpr const char* wholeFamilies[] = {"WN1", "WD1", "WV1"};
+static_assert(BlockWeaponCount <= WholeFamilyFirstReference, "Whole families overlap the block layout");
+constexpr std::size_t ImportedWeaponCount = WholeFamilyFirstReference + std::size(wholeFamilies) * WholeFamilyLength;
 
 int PlayerCatalog(const char* path)
 {
@@ -111,6 +115,16 @@ const std::array<std::uint16_t, ImportedWeaponCount>& WeaponIndices()
                         static_cast<std::uint16_t>(runtimeIndex);
                 }
                 if (block == 1) index += family.unresolvedTail;
+            }
+        index = WholeFamilyFirstReference;
+        for (const auto* family : wholeFamilies)
+            for (unsigned ordinal = 1; ordinal <= WholeFamilyLength; ++ordinal)
+            {
+                char category[16];
+                std::snprintf(category, sizeof(category), "%s%02u", family, ordinal);
+                const int runtimeIndex = FindItemByCategory(category);
+                result[index++] = runtimeIndex < 0 ? UnavailableMotionItem :
+                    static_cast<std::uint16_t>(runtimeIndex);
             }
         return result;
     }();

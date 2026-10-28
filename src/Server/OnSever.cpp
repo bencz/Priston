@@ -33475,9 +33475,14 @@ int rsStartUser_PresentItem( rsPLAYINFO *lpPlayInfo )
 
 	switch( lpPlayInfo->dwStartUser_PresentItem_Count ) 
 	{
-		//DRZ_NEWCLASS (add new class definition)
 		case 1:
-			if ( lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_ARCHER ) 
+			if ( lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_ASSASSIN )
+				lpDefItem = rsPutItem3( lpPlayInfo , (sinWD1|sin01) );
+			else if ( lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_SHAMAN )
+				lpDefItem = rsPutItem3( lpPlayInfo , (sinWN1|sin01) );
+			else if ( lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_MARTIALARTIST )
+				lpDefItem = rsPutItem3( lpPlayInfo , (sinWV1|sin01) );
+			else if ( lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_ARCHER ) 
 				lpDefItem = rsPutItem3( lpPlayInfo , (sinWS1|sin01) );	//Archer bow
 			else if ( lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_ATALANTA ) 
 				lpDefItem = rsPutItem3( lpPlayInfo , (sinWT1|sin01) );	//Atalanta Weapon

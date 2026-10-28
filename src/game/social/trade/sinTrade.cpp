@@ -992,7 +992,6 @@ void cTRADE::Main()
 
 	}
 
-	//cCraftItem.CheckHackCraftItem(); //믹스쳐 아이템의 해킹 방지 (서버에서 하는방식으로 바뀌어서 의미가없다)
 	int i,j=0;
 	CraftItemButtonIndex = 0;
 	RequestTradeButtonFlag = 0;
@@ -4368,7 +4367,7 @@ int cCRAFTITEM::MixingItem()
 
 
 	for(i = 0 ; i < MAX_CRAFTITEM_INFO ; i++){
-		for(j = 0;j < 8 ; j++){ //무기 코드 검사 
+		for(j = 0;j < CRAFT_ITEM_FAMILY_MAX ; j++){ //무기 코드 검사 
 			if(sCraftItem_Recv.DesCraftItem.Flag){ 
 				//방패와 갑옷도 이젠 믹스가된다 +_+ 띠요요요요용
 				/*
@@ -4713,39 +4712,6 @@ int cCRAFTITEM::CancelMixItem()
 	ForceFlag = 0; 
 	ForceItemPrice = 0;
 	ForceItemPrice2 = 0;
-	return TRUE;
-}
-
-int CraftItemCheckDelayTime = 0;
-
-//크래프트 아이템을 조작하는 망할 유저를 병신 만든다 
-int cCRAFTITEM::CheckHackCraftItem()
-{
-	//현제 서버에서 하도록 되어있어 적용이 안된다 
-	CraftItemCheckDelayTime++;
-	if(CraftItemCheckDelayTime < 70*10)return FALSE;
-	CraftItemCheckDelayTime = 0;
-
-
-	unsigned int AddItemCheckSum = 0;
-	unsigned int CheckAddItemData = 2774094026;
-
-	for(int i=0 ;i < MAX_CRAFTITEM_INFO ; i++){
-		for(int j=0; j < 8 ;j++){
-			AddItemCheckSum += (int)((j+1)*sCraftItem_Info[i].AddElement[j]);
-			AddItemCheckSum += (j+1)*sCraftItem_Info[i].AddItem[j];
-			AddItemCheckSum += (j+1)*sCraftItem_Info[i].ElementKind[j];
-			AddItemCheckSum += (j+1)*sCraftItem_Info[i].PlusElementCode[j];
-			AddItemCheckSum += (j+1)*sCraftItem_Info[i].MainItemCode[j];
-
-		}
-
-	}
-	if( CheckAddItemData != AddItemCheckSum){
-		SendSetHackUser(8); //해킹을 하려고했던 못된 유저를 고발 TRUE 접속 종료 
-
-	}
-	 
 	return TRUE;
 }
 
@@ -5522,9 +5488,9 @@ int cAGING::AgingItem(int MakeItemFlag)
 
 
 	//크리티컬 
-	if( (pItem->CODE & sinITEM_MASK2) == sinWC1 || 
-		(pItem->CODE & sinITEM_MASK2) == sinWS2 ||
-		(pItem->CODE & sinITEM_MASK2) == sinWP1 ) {
+	if( AgingFamily(pItem->CODE) == sinWC1 || 
+		AgingFamily(pItem->CODE) == sinWS2 ||
+		AgingFamily(pItem->CODE) == sinWP1 ) {
 		pItem->sItemInfo.ItemAgingCount[1] = AgingLevelCritical[pItem->sItemInfo.ItemAgingNum[0]];
 		if(AgingItemFaildNum <= 2)
 			pItem->sItemInfo.ItemAgingCount[0] = pItem->sItemInfo.ItemAgingCount[1]/2;
@@ -5532,11 +5498,11 @@ int cAGING::AgingItem(int MakeItemFlag)
 		}
 
 	//공격 
-	if( (pItem->CODE & sinITEM_MASK2) == sinWA1 || 
-		(pItem->CODE & sinITEM_MASK2) == sinWH1 ||
-		(pItem->CODE & sinITEM_MASK2) == sinWM1 ||
-		(pItem->CODE & sinITEM_MASK2) == sinWS1 ||
-		(pItem->CODE & sinITEM_MASK2) == sinWT1 ){
+	if( AgingFamily(pItem->CODE) == sinWA1 || 
+		AgingFamily(pItem->CODE) == sinWH1 ||
+		AgingFamily(pItem->CODE) == sinWM1 ||
+		AgingFamily(pItem->CODE) == sinWS1 ||
+		AgingFamily(pItem->CODE) == sinWT1 ){
 		pItem->sItemInfo.ItemAgingCount[1] = AgingLevelAttack[pItem->sItemInfo.ItemAgingNum[0]];
 		if(AgingItemFaildNum <= 2)
 			pItem->sItemInfo.ItemAgingCount[0] = pItem->sItemInfo.ItemAgingCount[1]/2;
@@ -5678,7 +5644,18 @@ int cAGING::CheckItem(sITEM *pItem)
 }
 
 // 박재원 - 에이징 아이템 추가(장갑, 부츠, 암릿)
-DWORD AgingItemCode3[15] = {sinWA1,sinWC1,sinWH1,sinWM1,sinWP1,sinWS1,sinWS2,sinWT1,sinDA1,sinDS1,sinOM1,sinDA2,sinDG1,sinDB1,sinOA2};
+DWORD AgingFamily( DWORD itemCode )
+{
+	switch ( itemCode & sinITEM_MASK2 )
+	{
+	case sinWD1: return sinWC1;
+	case sinWN1: return sinWM1;
+	case sinWV1: return sinWA1;
+	}
+	return itemCode & sinITEM_MASK2;
+}
+
+DWORD AgingItemCode3[18] = {sinWA1,sinWC1,sinWH1,sinWM1,sinWP1,sinWS1,sinWS2,sinWT1,sinWD1,sinWN1,sinWV1,sinDA1,sinDS1,sinOM1,sinDA2,sinDG1,sinDB1,sinOA2};
 //에이징할 아이템의 공간을 체크한다 
 int cAGING::SetAgingItemAreaCheck(sITEM *pItem)
 {
@@ -5915,8 +5892,8 @@ int cAGING::SetAgingItemAreaCheck(sITEM *pItem)
 			pItem->ItemPosition = 0; //배열의 인덱스를 저장한다 
 			TradeColorIndex = SET_ITEM_CHECK_COLOR; //셋팅할영역
 			
-			for(int i =0 ; i < 15 ; i++){
-				if((pItem->CODE &  sinITEM_MASK2) == AgingItemCode3[i]){
+			for(const DWORD family : AgingItemCode3){
+				if((pItem->CODE &  sinITEM_MASK2) == family){
 					AgingOkWeaponGroupFlag = 1;
 
 				}
@@ -6035,40 +6012,6 @@ int cAGING::SetAgingItemAreaCheck(sITEM *pItem)
 
 	return TRUE;
 }
-/*
-int CraftItemCheckDelayTime = 0;
-
-//크래프트 아이템을 조작하는 망할 유저를 병신 만든다  (서버에서 하는관계로 의미가 없긴하나 혹시나해서 주석처리함)
-int cCRAFTITEM::CheckHackCraftItem()
-{
-	CraftItemCheckDelayTime++;
-	if(CraftItemCheckDelayTime < 70*10)return FALSE;
-	CraftItemCheckDelayTime = 0;
-
-
-	unsigned int AddItemCheckSum = 0;
-	unsigned int CheckAddItemData = 750604968;
-
-	for(int i=0 ;i < MAX_CRAFTITEM_INFO ; i++){
-		for(int j=0; j < 8 ;j++){
-			AddItemCheckSum += (int)((j+1)*sCraftItem_Info[i].AddElement[j]);
-			AddItemCheckSum += (j+1)*sCraftItem_Info[i].AddItem[j];
-			AddItemCheckSum += (j+1)*sCraftItem_Info[i].ElementKind[j];
-			AddItemCheckSum += (j+1)*sCraftItem_Info[i].PlusElementCode[j];
-			AddItemCheckSum += (j+1)*sCraftItem_Info[i].MainItemCode[j];
-
-		}
-
-	}
-	if( CheckAddItemData != AddItemCheckSum){
-		SendSetHackUser(8); //해킹을 하려고했던 못된 유저를 고발 TRUE 접속 종료 
-
-	}
-	 
-	return TRUE;
-}
-
-*/
 
 ////////////창고에 복사된아이템이 있는지를 찾는다 
 int cWAREHOUSE::CopyItemNotPickUp(sITEM *pItem,int JumpIndex)

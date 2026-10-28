@@ -1383,8 +1383,7 @@ void InitGuideContentHelp()
 //haGoon가이드 초보 도움말
 int CHelp::haGuidHelpLevel_1(DWORD Code)
 {
-	if((Code&sinITEM_MASK2)==sinWA1||(Code&sinITEM_MASK2)==sinWC1||(Code&sinITEM_MASK2)==sinWH1||(Code&sinITEM_MASK2)==sinWM1||
-		(Code&sinITEM_MASK2)==sinWP1||(Code&sinITEM_MASK2)==sinWS1||(Code&sinITEM_MASK2)==sinWS2||(Code&sinITEM_MASK2)==sinWT1){
+	if((Code&sinITEM_MASK1)==sinITEM_WEAPON){
 		haGuidHelpLevel_1Flag = 1;
 	}
 	else

@@ -92,14 +92,26 @@ int RunClassIdentityTests()
             cInvenTory.CharOnlySetItem(&item);
             return !item.sItemInfo.NotUseFlag;
         };
-        Require(wears(sinDA1 | sin10) == !robe && wears(sinDA2 | sin10) == robe &&
-            wears(sinOM1 | sin10) == (job == JOBCODE_MAGICIAN || job == JOBCODE_PRIESTESS),
+        Require(wears(sinDA1 | sin10) == !robe && wears(sinDA2 | sin10) == robe && wears(sinOM1 | sin10) == robe,
             "job " + std::to_string(job) + " wears the wrong armour, robe or orb");
+        const bool fists = job == JOBCODE_MARTIALARTIST;
+        Require(wears(sinWD1 | sin01) == (job == JOBCODE_ASSASSIN) && wears(sinWN1 | sin01) == (job == JOBCODE_SHAMAN) &&
+            wears(sinWV1 | sin01) == fists && wears(sinWA1 | sin01) == !fists && wears(sinWS2 | sin05) == !fists,
+            "job " + std::to_string(job) + " uses another class's weapons");
         const DWORD body = robe ? sinDA2 : sinDA1;
         Require(wears(body | sin31) == !woman && wears(body | sin33) == woman,
             "job " + std::to_string(job) + " wears the other gender's costume");
     }
     sinChar = previous;
+
+    const struct { int job; DWORD weapons, agesAs; } owners[] = {
+        {JOBCODE_ASSASSIN, sinWD1, sinWC1}, {JOBCODE_SHAMAN, sinWN1, sinWM1}, {JOBCODE_MARTIALARTIST, sinWV1, sinWA1}};
+    for (const auto& owner : owners)
+        Require(ExclusiveWeaponJob(owner.weapons | sin01) == owner.job && ClassWeaponFamily(owner.job) == owner.weapons &&
+            AgingFamily(owner.weapons | sin05) == owner.agesAs, "a class weapon family has the wrong owner or aging rule");
+    Require(ExclusiveWeaponJob(sinWS2 | sin01) == 0 && AgingFamily(sinWS2 | sin01) == sinWS2 &&
+        ClassWeaponFamily(JOBCODE_MECHANICIAN) == 0 && ClassWeaponFamily(JOBCODE_KNIGHT) == sinWS2,
+        "an older weapon family changed its owner or aging rule");
     Require(std::strcmp(GetJobDataCode(JOBCODE_ASSASSIN, 4)->szName2, "Shadow Master") == 0 &&
         std::strcmp(GetJobDataCode(JOBCODE_SHAMAN, 4)->szName2, "Soul Master") == 0 &&
         std::strcmp(GetJobDataCode(JOBCODE_MARTIALARTIST, 4)->szName2, "Grand Master") == 0 &&

@@ -138,9 +138,23 @@ int RunAnimationSkillTests()
                     "Weapon reference escaped the runtime catalogue");
                 const unsigned reference = before.ItemCodeList[j];
                 if (reference == 207 || reference == 223 || reference == 240 || reference == 241 ||
-                    (reference >= 257 && reference != UnarmedMotionItem))
+                    (reference >= 257 && reference < WholeFamilyFirstReference) ||
+                    (reference >= WholeFamilyFirstReference + 3 * WholeFamilyLength && reference != UnarmedMotionItem))
                     Require(after.ItemCodeList[j] == UnavailableMotionItem,
                         "Unidentified asset reference was assigned a regular item identity");
+                if (reference >= WholeFamilyFirstReference && reference < WholeFamilyFirstReference + 3 * WholeFamilyLength)
+                {
+                    static const char* const newer[] = {"WN1", "WD1", "WV1"};
+                    const unsigned offset = reference - WholeFamilyFirstReference;
+                    char category[16];
+                    std::snprintf(category, sizeof(category), "%s%02u", newer[offset / WholeFamilyLength],
+                        offset % WholeFamilyLength + 1);
+                    int item = -1;
+                    for (int index = 0; index < MAX_ITEM && item < 0; ++index)
+                        if (lstrcmpi(category, sItem[index].LastCategory) == 0) item = index;
+                    Require(after.ItemCodeList[j] == (item < 0 ? UnavailableMotionItem : item),
+                        "A newer-class weapon reference resolved to another item");
+                }
             }
             if (catalog <= 7)
                 for (auto index : after.SkillCodeList)
@@ -154,7 +168,7 @@ int RunAnimationSkillTests()
             for (std::size_t index = 0; index < MAX_ITEM; ++index)
             {
                 const auto code = sItem[index].CODE;
-                if ((code & sinITEM_MASK1) != sinITEM_WEAPON) continue;
+                if ((code & sinITEM_MASK1) != sinITEM_WEAPON || ExclusiveWeaponJob(code)) continue;
                 actor->dwActionItemCode = code;
                 for (int variation = 0; variation < 16; ++variation)
                 {
@@ -238,6 +252,12 @@ int RunAnimationSkillTests()
             {4, JOBCODE_PIKEMAN, sinWP1 | sin04},
             {3, JOBCODE_MAGICIAN, sinWM1 | sin01},
             {5, JOBCODE_PRIESTESS, sinWM1 | sin04},
+            {6, JOBCODE_ASSASSIN, sinWD1 | sin01},
+            {6, JOBCODE_ASSASSIN, sinWD1 | sin29},
+            {7, JOBCODE_SHAMAN, sinWN1 | sin01},
+            {7, JOBCODE_SHAMAN, sinWN1 | sin29},
+            {8, JOBCODE_MARTIALARTIST, sinWV1 | sin01},
+            {8, JOBCODE_MARTIALARTIST, sinWV1 | sin28},
         };
         for (const auto& weapon : equipped)
         {

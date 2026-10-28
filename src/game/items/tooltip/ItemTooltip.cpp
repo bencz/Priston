@@ -341,14 +341,14 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 		}
 		//����¡ ���� 
 		if(tooltip_.info.ItemAgingNum[0]){
-			if((tooltip_.info.CODE & sinITEM_MASK2)==sinWA1 ||
-				(tooltip_.info.CODE & sinITEM_MASK2)==sinWC1 ||
-				(tooltip_.info.CODE & sinITEM_MASK2)==sinWH1 ||
-				(tooltip_.info.CODE & sinITEM_MASK2)==sinWM1 ||
-				(tooltip_.info.CODE & sinITEM_MASK2)==sinWP1 ||
-				(tooltip_.info.CODE & sinITEM_MASK2)==sinWS1 ||
-				(tooltip_.info.CODE & sinITEM_MASK2)==sinWS2 ||
-				(tooltip_.info.CODE & sinITEM_MASK2)==sinWT1 )
+			if(AgingFamily(tooltip_.info.CODE)==sinWA1 ||
+				AgingFamily(tooltip_.info.CODE)==sinWC1 ||
+				AgingFamily(tooltip_.info.CODE)==sinWH1 ||
+				AgingFamily(tooltip_.info.CODE)==sinWM1 ||
+				AgingFamily(tooltip_.info.CODE)==sinWP1 ||
+				AgingFamily(tooltip_.info.CODE)==sinWS1 ||
+				AgingFamily(tooltip_.info.CODE)==sinWS2 ||
+				AgingFamily(tooltip_.info.CODE)==sinWT1 )
 
 				tooltip_.agingLines[AgingCnt++] = tooltip_.infoLineCount;
 
@@ -422,11 +422,11 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 		}
 		//����¡ ���� 
 		if(tooltip_.info.ItemAgingNum[0]){
-			if(	(tooltip_.info.CODE & sinITEM_MASK2)==sinWC1 ||
-				(tooltip_.info.CODE & sinITEM_MASK2)==sinWP1 ||
-				(tooltip_.info.CODE & sinITEM_MASK2)==sinWS1 ||
-				(tooltip_.info.CODE & sinITEM_MASK2)==sinWT1 ||
-				(tooltip_.info.CODE & sinITEM_MASK2)==sinWS2 )
+			if(	AgingFamily(tooltip_.info.CODE)==sinWC1 ||
+				AgingFamily(tooltip_.info.CODE)==sinWP1 ||
+				AgingFamily(tooltip_.info.CODE)==sinWS1 ||
+				AgingFamily(tooltip_.info.CODE)==sinWT1 ||
+				AgingFamily(tooltip_.info.CODE)==sinWS2 )
 				tooltip_.agingLines[AgingCnt++] = tooltip_.infoLineCount;
 
 		}				
@@ -450,12 +450,12 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 
 		//����¡ ���� 
 		if(tooltip_.info.ItemAgingNum[0]){
-			if(	(tooltip_.info.CODE & sinITEM_MASK2)==sinOM1 ||
-				(tooltip_.info.CODE & sinITEM_MASK2)==sinDA1 ||
-				(tooltip_.info.CODE & sinITEM_MASK2)==sinDA2 ||
-				(tooltip_.info.CODE & sinITEM_MASK2)==sinDB1 || // ����� - ����¡ ������ �߰�(����)
-				(tooltip_.info.CODE & sinITEM_MASK2)==sinDG1 || // ����� - ����¡ ������ �߰�(�尩)
-				(tooltip_.info.CODE & sinITEM_MASK2)==sinOA2 ){ // ����� - ����¡ ������ �߰�(�ϸ�)
+			if(	AgingFamily(tooltip_.info.CODE)==sinOM1 ||
+				AgingFamily(tooltip_.info.CODE)==sinDA1 ||
+				AgingFamily(tooltip_.info.CODE)==sinDA2 ||
+				AgingFamily(tooltip_.info.CODE)==sinDB1 || // ����� - ����¡ ������ �߰�(����)
+				AgingFamily(tooltip_.info.CODE)==sinDG1 || // ����� - ����¡ ������ �߰�(�尩)
+				AgingFamily(tooltip_.info.CODE)==sinOA2 ){ // ����� - ����¡ ������ �߰�(�ϸ�)
 				tooltip_.agingLines[AgingCnt++] = tooltip_.infoLineCount;
 			}
 
@@ -479,13 +479,13 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 		}
 		//����¡ ���� 
 		if(tooltip_.info.ItemAgingNum[0]){
-			if((tooltip_.info.CODE & sinITEM_MASK2)==sinWA1 ||
-				(tooltip_.info.CODE & sinITEM_MASK2)==sinWC1 ||
-				(tooltip_.info.CODE & sinITEM_MASK2)==sinWM1 ||
-				(tooltip_.info.CODE & sinITEM_MASK2)==sinWH1 ||
-				(tooltip_.info.CODE & sinITEM_MASK2)==sinWP1 ||
-				(tooltip_.info.CODE & sinITEM_MASK2)==sinWS2 ||
-				(tooltip_.info.CODE & sinITEM_MASK2)==sinOA2 ){ // ����� - ����¡ ������ �߰�(�ϸ�)
+			if(AgingFamily(tooltip_.info.CODE)==sinWA1 ||
+				AgingFamily(tooltip_.info.CODE)==sinWC1 ||
+				AgingFamily(tooltip_.info.CODE)==sinWM1 ||
+				AgingFamily(tooltip_.info.CODE)==sinWH1 ||
+				AgingFamily(tooltip_.info.CODE)==sinWP1 ||
+				AgingFamily(tooltip_.info.CODE)==sinWS2 ||
+				AgingFamily(tooltip_.info.CODE)==sinOA2 ){ // ����� - ����¡ ������ �߰�(�ϸ�)
 				tooltip_.agingLines[AgingCnt++] = tooltip_.infoLineCount;
 			}
 		}		
@@ -511,12 +511,12 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 
 		}
 		if(tooltip_.info.ItemAgingNum[0]){
-			if(	(tooltip_.info.CODE & sinITEM_MASK2)==sinOM1 ||
-				(tooltip_.info.CODE & sinITEM_MASK2)==sinDA1 ||
-				(tooltip_.info.CODE & sinITEM_MASK2)==sinDS1 ||
-				(tooltip_.info.CODE & sinITEM_MASK2)==sinDA2 ||
-				(tooltip_.info.CODE & sinITEM_MASK2)==sinDB1 || // ����� - ����¡ ������ �߰�(����)
-				(tooltip_.info.CODE & sinITEM_MASK2)==sinDG1 ){  // ����� - ����¡ ������ �߰�(�尩)
+			if(	AgingFamily(tooltip_.info.CODE)==sinOM1 ||
+				AgingFamily(tooltip_.info.CODE)==sinDA1 ||
+				AgingFamily(tooltip_.info.CODE)==sinDS1 ||
+				AgingFamily(tooltip_.info.CODE)==sinDA2 ||
+				AgingFamily(tooltip_.info.CODE)==sinDB1 || // ����� - ����¡ ������ �߰�(����)
+				AgingFamily(tooltip_.info.CODE)==sinDG1 ){  // ����� - ����¡ ������ �߰�(�尩)
 				tooltip_.agingLines[AgingCnt++] = tooltip_.infoLineCount;
 			}
 		}				
@@ -542,7 +542,7 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 
 		//����¡ ���� 
 		if(tooltip_.info.ItemAgingNum[0]){
-			if(	(tooltip_.info.CODE & sinITEM_MASK2)==sinDS1)
+			if(	AgingFamily(tooltip_.info.CODE)==sinDS1)
 				tooltip_.agingLines[AgingCnt++] = tooltip_.infoLineCount;
 
 		}				
@@ -580,16 +580,16 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 		tooltip_.infoLineCount++;
 
 		if(tooltip_.info.ItemAgingNum[0]){
-			if((tooltip_.info.CODE & sinITEM_MASK2)==sinWA1 ||
-				(tooltip_.info.CODE & sinITEM_MASK2)==sinWH1 ||
-				(tooltip_.info.CODE & sinITEM_MASK2)==sinWS1 ||
-				(tooltip_.info.CODE & sinITEM_MASK2)==sinDS1 ||
-				(tooltip_.info.CODE & sinITEM_MASK2)==sinOM1 ||
-				(tooltip_.info.CODE & sinITEM_MASK2)==sinDA1 ||
-				(tooltip_.info.CODE & sinITEM_MASK2)==sinDA2 ||
-				(tooltip_.info.CODE & sinITEM_MASK2)==sinDB1 || // ����� - ����¡ ������ �߰�(����)
-				(tooltip_.info.CODE & sinITEM_MASK2)==sinDG1 || // ����� - ����¡ ������ �߰�(�尩)
-				(tooltip_.info.CODE & sinITEM_MASK2)==sinOA2 ){ // ����� - ����¡ ������ �߰�(�ϸ�)
+			if(AgingFamily(tooltip_.info.CODE)==sinWA1 ||
+				AgingFamily(tooltip_.info.CODE)==sinWH1 ||
+				AgingFamily(tooltip_.info.CODE)==sinWS1 ||
+				AgingFamily(tooltip_.info.CODE)==sinDS1 ||
+				AgingFamily(tooltip_.info.CODE)==sinOM1 ||
+				AgingFamily(tooltip_.info.CODE)==sinDA1 ||
+				AgingFamily(tooltip_.info.CODE)==sinDA2 ||
+				AgingFamily(tooltip_.info.CODE)==sinDB1 || // ����� - ����¡ ������ �߰�(����)
+				AgingFamily(tooltip_.info.CODE)==sinDG1 || // ����� - ����¡ ������ �߰�(�尩)
+				AgingFamily(tooltip_.info.CODE)==sinOA2 ){ // ����� - ����¡ ������ �߰�(�ϸ�)
 				tooltip_.agingLines[AgingCnt++] = tooltip_.infoLineCount;
 			}
 
@@ -822,9 +822,9 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 
 		//����¡ ���� 
 		if(tooltip_.info.ItemAgingNum[0]){
-			if((tooltip_.info.CODE & sinITEM_MASK2)==sinWM1 ||
-				(tooltip_.info.CODE & sinITEM_MASK2)==sinWS1 ||
-				(tooltip_.info.CODE & sinITEM_MASK2)==sinWT1){
+			if(AgingFamily(tooltip_.info.CODE)==sinWM1 ||
+				AgingFamily(tooltip_.info.CODE)==sinWS1 ||
+				AgingFamily(tooltip_.info.CODE)==sinWT1){
 				tooltip_.agingLines[AgingCnt++] = tooltip_.infoLineCount;
 			}
 
