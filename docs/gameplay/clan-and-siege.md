@@ -279,6 +279,8 @@ struct smTRANS_BLESSCASTLE {
    - 6 Crystal Towers at `pCastle_CrystalTower[]` (BlessCastle.h:109-117)
    - Mercenary soldiers A/B/C at arrays `PosMercenarySolder_A/B/C[]` (BlessCastle.h:7-105), each array holding up to 20 positions
 
+The castle door and the crystal towers are also parents in the kill-triggered summon table `srOpenSODCrystalGuardMonster`: when one dies in field 33, `rsOpenKilledMonsterSummons()` opens 10 cursed militia, guards or royal guards (one kind, chosen at random) for a crystal tower, or 6 castle door soldiers for the door, at each guard point of `rsSOD_CRYSTAL_GUARD_MONSTER_POS` within 300 units of the dead structure, leashed to that point. See [monsters-ai.md](monsters-ai.md#kill-triggered-summons).
+
 ### 3.4 Siege Main Loop (`rsMain_CombatCastle`)
 
 Called every server tick (`src/server/OnSever.cpp:33798`). Runs only when `CastleMode != 0`.

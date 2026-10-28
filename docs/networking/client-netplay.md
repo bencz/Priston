@@ -392,7 +392,7 @@ Entry point: `netplay.cpp:1482`. Guarded by `cSection` critical section (entered
 | `smTRANSCODE_PARTY_UPDATE` | 0x484700A0 | Full party member list |
 | `smTRANSCODE_PARTY_PLAYUPDATE` | 0x484700A3 | Party HP/position ticks; forwarded to other connected servers |
 | `smTRANSCODE_PARTY_RELEASE` | 0x484700A4 | Party dissolved; forwarded to all servers |
-| `smTRANSCODE_PLAYERKILLING` | 0x48470059 | PK death notification; calls `DeadPlayerExp()` |
+| `smTRANSCODE_PLAYERKILLING` | 0x48470059 | PK death notification; calls `DeadPlayerExp()` (the server's `rsSend_PlayerKilling()` is never called, so nothing sends it) |
 | `smTRANSCODE_DEAD_PLAYER` | 0x50320E00 | Server-authoritative death; forces dead animation and triggers EXP loss |
 | `smTRANSCODE_CRAFTITEM` | 0x50320200 | Item crafting result |
 | `smTRANSCODE_AGINGITEM` | 0x50320202 | Item aging result |
@@ -544,7 +544,7 @@ At the end of `RecvMessage()` the EXP gain is re-checked against the `lpCharInfo
 
 ### 4. Memory Integrity
 
-None. The client has no handler for `smTRANSCODE_FUNCTION_MEM` / `smTRANSCODE_FUNCTION_MEM2` and runs no memory-checksum routine; see [anticheat-and-security.md §5](../systems/anticheat-and-security.md).
+None. There are no function-checksum opcodes and the client runs no memory-checksum routine; see [anticheat-and-security.md §5](../systems/anticheat-and-security.md).
 
 ### 5. Version Check (netplay.cpp:485-505)
 

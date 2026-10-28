@@ -159,8 +159,6 @@ int SendCopyOtherUser( char *szName , int Mode );
 int SendPlayUpdateInfo();
 //서버에 변경된 클랜 정보 보냄
 int SendUpdateClanInfo();
-//몬스터 생성
-int SendOpenMonster( int State );
 
 //아이템 교환 신청
 int SendRequestTrade( int dwObjectSerial , int Flag );

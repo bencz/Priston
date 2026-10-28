@@ -163,7 +163,7 @@ Columns:
 | `smTRANSCODE_FIX_ATTACK` | `0x48478700` | Combat/anti-cheat | S→C | `smTRANS_COMMAND` | netplay.cpp (recv) | OnSever.cpp:24981 |
 | `smTRANSCODE_DEAD_PLAYER` | `0x48478800` | Combat | S→C | `smTRANS_COMMAND` (WParam=victim serial) | netplay.cpp:3587 | OnSever.cpp (send) |
 | `smTRANSCODE_DEAD_USER` | `0x50320E00` | Combat | C→S | `smTRANS_COMMAND` | — (send only) | OnSever.cpp:25315 |
-| `smTRANSCODE_PLAYERKILLING` | `0x48470059` | Combat/PK | C→S | `smTRANS_COMMAND` | netplay.cpp (send) | OnSever.cpp:24767 |
+| `smTRANSCODE_PLAYERKILLING` | `0x48470059` | Combat/PK | C→S | `smTRANS_COMMAND` (from the victim: WParam=killer serial, LParam=victim serial) | netplay.cpp:8895 `PlayerKilling()` (send); netplay.cpp:3129 has a receive case (`DeadPlayerExp`), but the only server sender, `rsSend_PlayerKilling()`, is never called | OnSever.cpp:23600 → `rsLogPlayerKilling()` (appends to `PK_LOG` when WParam names a connected player) |
 | `smTRANSCODE_REC_DAMAGEDATA` | `0x50320800` | Combat/audit | C→S | `smTRANS_COMMAND` (damage history for audit) | netplay.cpp (send — multiple call sites ~8-10k range) | OnSever.cpp:25225 |
 | `smTRANSCODE_SUCCESS_EVATION` | `0x50320A50` | Combat | S→C | `smTRANS_COMMAND` | netplay.cpp (AddTimeEffect call) | Svr_Damge.cpp (send) |
 | `smTRANSCODE_LIMIT_DAMAGE` | `0x50322050` | Combat/anti-cheat | S→C | `smTRANS_COMMAND` (WParam=min, SParam=max damage cap) | netplay.cpp (recv) | OnSever.cpp:25374 |
@@ -303,7 +303,6 @@ Columns:
 | `smTRANSCODE_MEDIA_NPC` | `0x4847005F` | NPC | S→C | `TRANS_CHATMESSAGE` (szMessage=video path) | netplay.cpp (recv) | Svr_Damge.cpp (send) |
 | `smTRANSCODE_EXITINFO_URL` | `0x50320230` | UI | S→C | `TRANS_SEND_DATASERVER` (szBuff=URL) | netplay.cpp (recv) | OnSever.cpp (send) |
 | `smTRANSCODE_CHANGE_EVENT` | `0x50320F00` | UI/event | S→C | `smTRANS_COMMAND` | netplay.cpp (recv) | OnSever.cpp (send) |
-| `smTRANSCODE_EVENT_GAME` | `0x50326007` | UI/event | S↔C | `smTRANS_COMMAND` (LParam=smCODE_EVENT_STATE_INIT=100) | netplay.cpp (recv) | OnSever.cpp:25761 |
 
 ### 3.13 Party
 
@@ -336,7 +335,6 @@ Columns:
 
 | Opcode name | Hex | Category | Direction | Payload struct | Client handler | Server handler |
 |---|---|---|---|---|---|---|
-| `smTRANSCODE_OPENMONSTER` | `0x48470039` | NPC/world | C→S | `smTRANS_CHAR_COMMAND` (szName=field) | netplay.cpp (send) | OnSever.cpp:24490 |
 | `smTRANSCODE_WING_NPC` | `0x4847005D` | NPC | S→C | `smTRANS_COMMAND` | netplay.cpp (recv) | Svr_Damge.cpp (send) |
 | `smTRANSCODE_COMMAND_USER` | `0x4847005C` | NPC/command | C↔S | `smTRANS_COMMAND_EX` (LParam=smCOMMNAD_USER_* code) | netplay.cpp (recv) | OnSever.cpp:25188 |
 
@@ -398,7 +396,6 @@ These arrive from the game server instructing the client to forward the inner `s
 | `smTRANSCODE_MODULE_WARNIG` | `0x48470037` | Anti-cheat | C→S | `smTRANS_COMMAND` (WParam=module code) | netplay.cpp (send) | OnSever.cpp:24422 |
 | `smTRANSCODE_BAD_PLAYER` | `0x48478600` | Anti-cheat | S→C | `smTRANS_COMMAND` | netplay.cpp (recv) | OnSever.cpp:24955 |
 | `smTRANSCODE_HACKTRAP` | `0x50320A90` | Anti-cheat | C→S | `smTRANS_COMMAND` | netplay.cpp (send) | OnSever.cpp:25745 |
-| `smTRANSCODE_FUNCERROR` | `0x48478200` | Anti-cheat | C→S | `smTRANS_COMMAND` | netplay.cpp (send) | OnSever.cpp:24949 |
 | `smTRANSCODE_CLIENT_ERROR` | `0x48478900` | Anti-cheat | C→S | `smTRANS_COMMAND` | netplay.cpp (send) | OnSever.cpp:25013 |
 | `smTRANSCODE_WARNING_CLIENT` | `0x50322060` | Anti-cheat | S→C | `smTRANS_COMMAND` | netplay.cpp (recv) | OnSever.cpp:25420 |
 | `smTRANSCODE_REC_ADMIN_COMMAND` | `0x50322090` | Anti-cheat/admin | C→S | `smTRANS_COMMAND` | netplay.cpp (send) | OnSever.cpp:25544 |
@@ -410,11 +407,6 @@ These arrive from the game server instructing the client to forward the inner `s
 | `smTRANSCODE_XTRAP_PACKET` | `0x48470300` | Anti-cheat | C↔S | `smTRANS_XTRAP_ADDR` or `smTRANS_XTRAP_SECURITY` | netplay.cpp (recv) | OnSever.cpp:25821 |
 | `smTRANSCODE_XIGNCODE_PACKET` | `0x48470400` | Anti-cheat | C↔S | `XIGNCODE_PACKET` (data[512]) | netplay.cpp (recv) | OnSever.cpp:25853 |
 | `smTRANSCODE_XIGNCODE_START` | `0x48470500` | Anti-cheat | C↔S | `smTRANS_COMMAND` | netplay.cpp (send) | OnSever.cpp:25847 |
-| `smTRANSCODE_FUNCTION_MEM` | `0x50320420` | Anti-cheat (unused) | — | — | — | — |
-| `smTRANSCODE_FUNCTION_MEM2` | `0x48478300` | Anti-cheat (unused) | — | — | — | OnSever.cpp (ignored, no-op `case`) |
-| `smTRANSCODE_CLIENT_FUNCPOS` | `0x50320400` | Anti-cheat (unused) | — | `TRANS_CLIENT_FUNPOS` | — | OnSever.cpp (ignored, no-op `case`) |
-| `smTRANSCODE_GETCLIENT_FUNCPOS` | `0x50320410` | Anti-cheat (unused) | — | — | — | — |
-| `smTRANSCODE_FUNCTON_RESULT` | `0x50320430` | Anti-cheat (unused) | — | — | — | OnSever.cpp (ignored, no-op `case`) |
 | `smTRANSCODE_PROCESS_TIMEMAX` | `0x50320500` | Anti-cheat | C→S | `smTRANS_COMMAND` (LParam=max tick ms) | — (send only) | OnSever.cpp:24921 |
 | `smTRANSCODE_CHECK_ITEMMESH` | `0x50320330` | Anti-cheat | C→S | `smTRANS_COMMAND` | netplay.cpp (send, `#ifdef _CHECK_MESH`) | OnSever.cpp:25816 |
 | `smTRANSCODE_USER_ID` | `0x50322100` | Anti-cheat/billing | C→S | `smTRANS_COMMAND` (SParam=user ID for play-time billing) | netplay.cpp (send) | OnSever.cpp:25740 |
@@ -444,7 +436,7 @@ The high 16 bits `0x8001` are matched via `(IPData[1] & 0xFFFF0000)` at `src/net
 
 ### Server-sent code modules are removed
 
-`smTRANSCODE_DAMAGE_ENCODE_MEM`, `smTRANSCODE_DAMAGE_ENCODE_MEM2` and `smTRANSCODE_PACKET_DYNFUNC` (x86 encoder modules pushed by the server) no longer exist: executing code received from the network is a remote-code-execution risk and the 32-bit blobs cannot run in the 64-bit client. `ENCODE_PACKET2` (`0x9001`) is still recognised by the client dispatcher, which drops it.
+`smTRANSCODE_DAMAGE_ENCODE_MEM`, `smTRANSCODE_DAMAGE_ENCODE_MEM2` and `smTRANSCODE_PACKET_DYNFUNC` (x86 encoder modules pushed by the server) no longer exist: executing code received from the network is a remote-code-execution risk and the 32-bit blobs cannot run in the 64-bit client. `ENCODE_PACKET2` (`0x9001`) is still recognised by the client dispatcher, which drops it. The client function-checksum opcodes (`FUNCTION_MEM`, `FUNCTION_MEM2`, `CLIENT_FUNCPOS`, `GETCLIENT_FUNCPOS`, `FUNCTON_RESULT`, `FUNCERROR`) do not exist either.
 
 ---
 
@@ -452,7 +444,7 @@ The high 16 bits `0x8001` are matched via `(IPData[1] & 0xFFFF0000)` at `src/net
 
 These opcodes are constructed and sent by the client but the client never receives them (no `case` in `RecvMessage`). The server handles them:
 
-`POSITION`, `GETRECORDDATA`, `GETPLAYERINFO`, `UPDATE_CINFO`, `SKIL_ATTACKDATA`, `SKIL_ATTACKUSER`, `THROWITEM`, `SAVETHROWITEM`, `SAVETHROWMONEY`, `SAVETHROWITEM2`, `SAVETHROWITEMS`, `TRADE_REQUST`, `TRADE_ITEMKEY`, `TRADE_READYITEM`, `PARTY_JOIN`, `PARTY_PLAYUPDATE`, `PARTY_RELEASE`, `PARTY_COMMAND`, `COLLECTMONEY`, `PLAYERKILLING`, `CRAFTITEM`, `AGINGITEM`, `AGING_UPGRADE`, `MAKE_LINKCORE`, `WINGITEM`, `SHOPTITEM`, `SHOP_SELLITEM`, `PROCESS_TIMEMAX`, `BAD_PLAYER` (S→C), `PROCESS_SKILL`, `PROCESS_SKILL2`, `CANCEL_SKILL` (also S→C), `UPDATEL_SKILL`, `CLAN_UPDATE`, `DEAD_USER`, `CHATMESSAGE` (C→S leg), `PARTY_CHATMSG`, `OPENMONSTER`, `FINDCRACK`, `FINDCRACK2`, `MODULE_WARNIG`, `SET_BLACKLIST*`, `CHECKITEM`, `REC_DAMAGEDATA`, `RESISTANCE`, `HACKTRAP`, `CHECK_EXPMONEY`, `QUEST_COMMAND`, `YAHOO_MOTION`, `PAYMENT_MONEY`, `STARPOINT`, `GIVEMONEY`, `CLANMONEY`, `ITEM_EXPRESS`, `OPEN_MYSHOP`, `CLAN_SERVICE`, `PUBLIC_POLLING`, `BLESSCASTLE_TAX`, `USER_ID`, `PROCESSINFO`, `SMELTINGITEM`, `MANUFACTURE`, `MIXTURE_RESET_ITEM`, `ITEMDOC`.
+`POSITION`, `GETRECORDDATA`, `GETPLAYERINFO`, `UPDATE_CINFO`, `SKIL_ATTACKDATA`, `SKIL_ATTACKUSER`, `THROWITEM`, `SAVETHROWITEM`, `SAVETHROWMONEY`, `SAVETHROWITEM2`, `SAVETHROWITEMS`, `TRADE_REQUST`, `TRADE_ITEMKEY`, `TRADE_READYITEM`, `PARTY_JOIN`, `PARTY_PLAYUPDATE`, `PARTY_RELEASE`, `PARTY_COMMAND`, `COLLECTMONEY`, `CRAFTITEM`, `AGINGITEM`, `AGING_UPGRADE`, `MAKE_LINKCORE`, `WINGITEM`, `SHOPTITEM`, `SHOP_SELLITEM`, `PROCESS_TIMEMAX`, `BAD_PLAYER` (S→C), `PROCESS_SKILL`, `PROCESS_SKILL2`, `CANCEL_SKILL` (also S→C), `UPDATEL_SKILL`, `CLAN_UPDATE`, `DEAD_USER`, `CHATMESSAGE` (C→S leg), `PARTY_CHATMSG`, `FINDCRACK`, `FINDCRACK2`, `MODULE_WARNIG`, `SET_BLACKLIST*`, `CHECKITEM`, `REC_DAMAGEDATA`, `RESISTANCE`, `HACKTRAP`, `CHECK_EXPMONEY`, `QUEST_COMMAND`, `YAHOO_MOTION`, `PAYMENT_MONEY`, `STARPOINT`, `GIVEMONEY`, `CLANMONEY`, `ITEM_EXPRESS`, `OPEN_MYSHOP`, `CLAN_SERVICE`, `PUBLIC_POLLING`, `BLESSCASTLE_TAX`, `USER_ID`, `PROCESSINFO`, `SMELTINGITEM`, `MANUFACTURE`, `MIXTURE_RESET_ITEM`, `ITEMDOC`.
 
 ---
 
@@ -460,7 +452,7 @@ These opcodes are constructed and sent by the client but the client never receiv
 
 These are sent by the server and received by the client via `RecvMessage`, with no corresponding client send path in the reviewed code:
 
-`SYSTEM`, `RECORDDATA`, `FAILRECORDDATA`, `RECORDRESULT`, `ID_SETUSERINFO`, `VERSION`, `SET_OBJSERIAL`, `FAILCONNECT`, `CLOSECLIENT`, `SAVECLIENT`, `SERVER_INFO`, `PLAYDATA1`, `PLAYDATA2`, `PLAYDATA3`, `PLAYDATAGROUP`, `PLAY_COMMAND`, `WARPFIELD`, `PLAYERINFO` (recv leg), `PLAYERINFO_Q`, `ADDEXP`, `ADDEXP_PARTY`, `ATTACK_RESULT`, `DISP_DAMAGE`, `ATTACK_SLASH_LIST`, `FIX_ATTACK`, `DEAD_PLAYER`, `SKILL_MENU`, `HEALING`, `HOLYMIND`, `GRAND_HEALING`, `VAMPRIC_CUSPID`, `VAMPRIC_CUSPID_EX`, `MANA_RECHARGING`, `VIRTURAL_POTION`, `PLAYITEM`, `DELITEM`, `PUTITEM`, `ERRORITEM`, `CLEARPOTION`, `INVEN_ERR_ITEM`, `INVEN_ERR_MONEY`, `INVEN_POSITION`, `INVEN_POSITION2`, `SHOP_ITEMLIST`, `PARTY_UPDATE`, `PARTY_REQUEST`, `PARTY_POTION`, `OPEN_WAREHOUSE`, `OPEN_MIXITEM`, `OPEN_COLLECT`, `OPEN_AGING`, `OPEN_EVENTGIFT`, `OPEN_CLANMENU`, `OPEN_STARPOINT`, `OPEN_GIVEMONEY`, `EFFECT_*` (all), `MESSAGEBOX`, `NOTICE_BOX`, `BAD_PLAYER`, `WARNING_CLIENT`, `WARNING_SKILL`, `WARNING_BLINK_ATT`, `CHECKIP`, `LIMIT_DAMAGE`, `FORCEORB_DATA`, `PRIMEITEM_DATA*`, `BOOSTER_DATA`, `AGING_DATA`, `SKILLDELAY_DATA`, `PREMIUMITEM_INIT`, `PCBANG_PET`, `PHENIX_PET`, `HELP_PET`, `EFFECT_PCBANGPET`, `SOD_RESULT`, `SOD_RESULT2`, `SOD_INFOMATION`, `BLESSCASTLE_INFO` (S→C leg), `AREA_SERVER_MAP`, `SEND_DATASERVER*` (relay wrappers), `NSPRITE`, `GAMEGUARD_AUTH`, `SUCCESS_EVATION`, `QUEST_MESSAGE`, `CHANGE_EVENT`, `COMIC_SKIN`, `MEDIA_NPC`, `WING_NPC`, `MYSHOP_ITEM`, `MYSHOP_MESSAGE`, `MYSHOP_TRADE` (S→C leg), `CALL_MYSHOP` (S→C leg), `RECORD_TRADE`, `ITEM_FORCEORB`, `OPEN_SMELTING`, `OPEN_MANUFACTURE`, `MANUFACTURE_WEIGHT_PRICE`, `OPEN_MIXTURE_RESET`, `GIFTBOX_MONEY`, `EVENT_GAME`, `UPDATE_SERVER_PARAM`, `CONT_OBJSERIAL`, `SOD_INFOMATION`, `EXITINFO_URL`.
+`SYSTEM`, `RECORDDATA`, `FAILRECORDDATA`, `RECORDRESULT`, `ID_SETUSERINFO`, `VERSION`, `SET_OBJSERIAL`, `FAILCONNECT`, `CLOSECLIENT`, `SAVECLIENT`, `SERVER_INFO`, `PLAYDATA1`, `PLAYDATA2`, `PLAYDATA3`, `PLAYDATAGROUP`, `PLAY_COMMAND`, `WARPFIELD`, `PLAYERINFO` (recv leg), `PLAYERINFO_Q`, `ADDEXP`, `ADDEXP_PARTY`, `ATTACK_RESULT`, `DISP_DAMAGE`, `ATTACK_SLASH_LIST`, `FIX_ATTACK`, `DEAD_PLAYER`, `SKILL_MENU`, `HEALING`, `HOLYMIND`, `GRAND_HEALING`, `VAMPRIC_CUSPID`, `VAMPRIC_CUSPID_EX`, `MANA_RECHARGING`, `VIRTURAL_POTION`, `PLAYITEM`, `DELITEM`, `PUTITEM`, `ERRORITEM`, `CLEARPOTION`, `INVEN_ERR_ITEM`, `INVEN_ERR_MONEY`, `INVEN_POSITION`, `INVEN_POSITION2`, `SHOP_ITEMLIST`, `PARTY_UPDATE`, `PARTY_REQUEST`, `PARTY_POTION`, `OPEN_WAREHOUSE`, `OPEN_MIXITEM`, `OPEN_COLLECT`, `OPEN_AGING`, `OPEN_EVENTGIFT`, `OPEN_CLANMENU`, `OPEN_STARPOINT`, `OPEN_GIVEMONEY`, `EFFECT_*` (all), `MESSAGEBOX`, `NOTICE_BOX`, `BAD_PLAYER`, `WARNING_CLIENT`, `WARNING_SKILL`, `WARNING_BLINK_ATT`, `CHECKIP`, `LIMIT_DAMAGE`, `FORCEORB_DATA`, `PRIMEITEM_DATA*`, `BOOSTER_DATA`, `AGING_DATA`, `SKILLDELAY_DATA`, `PREMIUMITEM_INIT`, `PCBANG_PET`, `PHENIX_PET`, `HELP_PET`, `EFFECT_PCBANGPET`, `SOD_RESULT`, `SOD_RESULT2`, `SOD_INFOMATION`, `BLESSCASTLE_INFO` (S→C leg), `AREA_SERVER_MAP`, `SEND_DATASERVER*` (relay wrappers), `NSPRITE`, `GAMEGUARD_AUTH`, `SUCCESS_EVATION`, `QUEST_MESSAGE`, `CHANGE_EVENT`, `COMIC_SKIN`, `MEDIA_NPC`, `WING_NPC`, `MYSHOP_ITEM`, `MYSHOP_MESSAGE`, `MYSHOP_TRADE` (S→C leg), `CALL_MYSHOP` (S→C leg), `RECORD_TRADE`, `ITEM_FORCEORB`, `OPEN_SMELTING`, `OPEN_MANUFACTURE`, `MANUFACTURE_WEIGHT_PRICE`, `OPEN_MIXTURE_RESET`, `GIFTBOX_MONEY`, `UPDATE_SERVER_PARAM`, `CONT_OBJSERIAL`, `SOD_INFOMATION`, `EXITINFO_URL`.
 
 ---
 

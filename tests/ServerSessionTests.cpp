@@ -8,8 +8,11 @@
 #include "persistence/characters/record.h"
 
 #include <cstring>
+#include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <memory>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 
@@ -180,6 +183,42 @@ void TestExperienceGainCheck()
     gift[0] = 500000;
     Require(!ExperienceGainExplained(4000000, 0, gift), "a gift explained more than it delivered");
 }
+
+void TestPlayerKillReports()
+{
+    namespace fs = std::filesystem;
+    auto players = std::make_unique<rsPLAYINFO[]>(CONNECTMAX);
+    ZeroMemory(players.get(), sizeof(rsPLAYINFO) * CONNECTMAX);
+    rsPLAYINFO* const connected = rsPlayInfo;
+    rsPlayInfo = players.get();
+    auto socket = Socket("10.0.0.2", 10007, 0x0100007F);
+    rsPLAYINFO& killer = players[3];
+    killer.lpsmSock = socket.get();
+    killer.dwObjectSerial = 0x3003;
+    std::strcpy(killer.szID, "killerid");
+    std::strcpy(killer.szName, "Killer");
+    auto victim = Player();
+    std::strcpy(victim->szID, "victimid");
+    std::strcpy(victim->szName, "Victim");
+    fs::remove_all("PK_LOG");
+
+    Require(!rsLogPlayerKilling(*victim, 0), "a kill report naming no killer was logged");
+    Require(!rsLogPlayerKilling(*victim, 0x3004), "a kill report naming a player who is not connected was logged");
+    Require(!fs::exists("PK_LOG"), "a refused kill report wrote the log");
+    Require(rsLogPlayerKilling(*victim, killer.dwObjectSerial), "a kill by a connected player was not logged");
+    std::string logged;
+    for(const auto& entry : fs::directory_iterator("PK_LOG"))
+    {
+        std::ifstream file(entry.path(), std::ios::binary);
+        std::ostringstream text;
+        text << file.rdbuf();
+        logged += text.str();
+    }
+    fs::remove_all("PK_LOG");
+    rsPlayInfo = connected;
+    Require(logged.find("(Name : Victim)is killed by (ID : killerid) (Name : Killer)") != std::string::npos,
+        "the kill log does not name the victim and the killer");
+}
 }
 
 int RunServerSessionTests()
@@ -190,8 +229,9 @@ int RunServerSessionTests()
     TestPartyJoins();
     TestSaturatedLife();
     TestExperienceGainCheck();
+    TestPlayerKillReports();
     std::cout << "Reconnects need the session key from the same address; level reports stay within the "
                  "experience the server knows; character reports name the loaded character; party joins "
-                 "answer a request.\n";
+                 "answer a request; kill reports name a connected killer.\n";
     return 0;
 }

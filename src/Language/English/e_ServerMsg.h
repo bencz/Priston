@@ -244,26 +244,24 @@ char *szMagicMasterChatMsg[MAGICMASTER_CHAT_MAX] = {
 // Chichen_Day
 #define PAPACHICHEN_CHAT_MAX        7
 char *szPaPaChichenChatMsg[PAPACHICHEN_CHAT_MAX] = {
-    "?ª·ª¯ªÊªÃªÆª­ª¿ªÊ¡£ª¤ªÃªÑª¤ãÝªÙªÊª¤ªÈ£¡",
-    "ªªîñª¬ª¦ªÁªÎí­ªò?ªÃª¿ªÎª«£¿",
-    "?××ªÊª¯ªÁªÐª·ªÇªªîñªòªÄªÄª¤ªÆªäªë£¡",
-    "?ª·ª¯ªÊªëªÈªÊª¼ª«ñêÊàª¬ÊõªÃªÆª·ªÞª¦ªóªÀ¡¦",
-    "«Ð«¿«Ð«¿¢¦ÞçªÎ«­«Ã«¯ªÎÚ«ªïªÃªÆªßªí¢¦",
-    "«Õ«é«¤«É«Á«­«óªÈÚ«Üõª±«Á«­«óªÉªÃªÁª¬ª¤ª¤£¿",
-    "ªÊªóªÈª¤ªÃªÆªâª³ªìª«ªéªÏâ©ö§ª­ª¬õÌÍÔ£¡"
+    "It is getting hot. I need to eat plenty!",
+    "Was it you who hit my chick?",
+    "I will peck you with my sharp beak!",
+    "Whenever it gets hot, my friends somehow disappear...",
+    "Flap flap~ Have a taste of my kick~",
+    "Fried chicken or seasoned chicken, which do you like?",
+    "Nothing beats chicken hot pot this season!"
 };
 
 #define PAPACHICHEN_CHAT_DROP_MAX        5
 char *szPaPaChichenChatDropMsg[PAPACHICHEN_CHAT_DROP_MAX] = {
-    "ãáª¸ªéªìªÊª¤¢¦Þçª¬ªäªéªìªëªÊªóªÆ¡£¡£",
-    "Þçªò?ªÃªÆªâãýªÏ÷ÔªÞªÊª¤ªÎ£¿",
-    "«¯«ª«ª«ª«ª«ª«ª£¡",
-    "ãáª¸ªéªìªÊª¤£¡ªªîñªÎÙ£îñªò?ª¨ªÆªäªë¡£",
-    "ó­ªËªÏªªîñªËªäªéªìªÊª¤¡£ª­ªÃªÈªÀª¾£¡"
+    "Unbelievable~ To think I was beaten...",
+    "Does hitting me not hurt your heart?",
+    "Kwooooooo!",
+    "Unbelievable! I will remember your name.",
+    "Next time you will not beat me. Count on it!"
 };
 
-char *szMiniMorif = "«ß«Ë«â«ê«×";
-char *szWantedMorif = "«Ö«é«Ã«¯«â«ê«×";
 char *szMonsterFlagMsg= "Danger! Monster spawning area";
 
 #define		SERVER_DOWN_MSG_COUNT	5
@@ -304,20 +302,3 @@ char	*srMsg_Bl_102	= "%sThere are %d minutes left.%s";
 
 ////////////////////////////////////////////////////////////////////////
 
-////////BlessCastleMonster_20100526
-char *szMon_FireCrystal = "«Õ«¡«¤«¢«¯«ê«¹«¿«ë";  
-char *szMon_LightningCrystal = "«é«¤«È«Ë«ó«°«¯«ê«¹«¿«ë";
-char *szMon_IceCrystal = "«¢«¤«¹«¯«ê«¹«¿«ë";
-char *szMon_TowerCrystal = "«¿«ï?«¯«ê«¹«¿«ë";
-char *szMon_Castledoor = "àòÚ¦";
-
-char *szMon_Curse_Soldier_A = "ñ±ªïªìª¿ÚÅÜ²";
-char *szMon_Curse_Soldier_B = "ñ±ªïªìª¿ÌíÝáÜ²";
-char *szMon_Curse_Soldier_C = "ñ±ªïªìª¿áúûÞÜ²";
-char *szMon_Castledoor_Soldier = "àòÚ¦áúûÞÜ²";
-
-char *szEvent_HopeMsg_StateInit = "«ì«Ã«É«¹«È?«óªÎî¢ÛÕøÖªòªªêÃª¤ª·ªÞª¹¡£";
-char *StateInitEvent1 = "«¯«ê«¹£ºéÄëòª·ª¿«ì«Ã«É«¹«È?«óªÏîïªÆÎßüµªµªìªÆª·ªÞªÃª¿¡£";
-char *StateInitEvent2 = "«¯«ê«¹£ºÏÖªÏªâª¦á®ªÃªÆªë¡£ªâªÃªÈé°ª·ª±ªìªÐ«¢«¤«Æ«à«·«ç«Ã«×ªËú¼ªÃªÆªßªÊªµª¤¡£";
-char *StateInitEvent3 = "«ì«Ã«É«¹«È?«ó";
-char *StateInitEvent4 = "«¯«ê«¹£º«ê«««ë«Æ«óªÏáÈôçªéª·ª¤ïëªÇª·ªç£¿«¢«¤«Æ«àÛÕÐåá¶ªË«¢«¤«Æ«àªòáêªêªÞª·ª¿ªè£¡";

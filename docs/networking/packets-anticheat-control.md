@@ -1,6 +1,6 @@
 # Packets: Anti-Cheat, Control, and Billing Plane
 
-**Scope** – Every packet that belongs to the protection and control plane: anti-cheat handshakes (XTrap, XignCode, nProtect GameGuard), the unused function-checksum opcodes (FUNCTION\_MEM family), CHECK\_\* integrity packets, WARNING\_\*, SET\_BLACKLIST/2/3, ENCODE\_\*, kick/disconnect (CLOSECLIENT), GM/admin control, and the time/billing subsystem (ExpGameTime, SOD, premium items, VERSION/patch).
+**Scope** – Every packet that belongs to the protection and control plane: anti-cheat handshakes (XTrap, XignCode, nProtect GameGuard), a note on the removed function-checksum opcodes (FUNCTION\_MEM family), CHECK\_\* integrity packets, WARNING\_\*, SET\_BLACKLIST/2/3, ENCODE\_\*, kick/disconnect (CLOSECLIENT), GM/admin control, and the time/billing subsystem (ExpGameTime, SOD, premium items, VERSION/patch).
 
 **Source file encoding** – All `.cpp`/`.h` source files are EUC-KR. Comments visible in this document are translated from the Korean originals.
 
@@ -255,22 +255,11 @@ struct _TRANS_SERVER_INFO {
 
 ---
 
-## 6. Function-Checksum Opcodes (unused)
+## 6. Function-Checksum Opcodes (removed)
 
-The client code-integrity challenge and the server-sent code modules are gone. Executing code received from the network is a remote-code-execution risk, the 32-bit x86 blobs cannot run in the 64-bit client (and heap memory is not executable), and their keys came from formulas the client binary already contains; integrity comes from server-side validation.
+There is no client code-integrity challenge and no server-sent code module. Executing code received from the network is a remote-code-execution risk, the 32-bit x86 blobs cannot run in the 64-bit client (and heap memory is not executable), and their keys came from formulas the client binary already contains; integrity comes from server-side validation.
 
-- **Removed opcodes**: `smTRANSCODE_DAMAGE_ENCODE_MEM`, `smTRANSCODE_DAMAGE_ENCODE_MEM2` and `smTRANSCODE_PACKET_DYNFUNC` (server-sent damage/packet encoder modules), together with the `TRANS_FUNC_MEMORY` struct.
-- **Still defined, unused**: `smTRANSCODE_FUNCTION_MEM` (`0x50320420`), `smTRANSCODE_FUNCTION_MEM2` (`0x48478300`), `smTRANSCODE_GETCLIENT_FUNCPOS` (`0x50320410`), `smTRANSCODE_CLIENT_FUNCPOS` (`0x50320400`, payload struct `TRANS_CLIENT_FUNPOS` still declared) and `smTRANSCODE_FUNCTON_RESULT` (`0x50320430`, typo from source). The client neither handles nor sends any of them; the server's `RecvMessage` treats `CLIENT_FUNCPOS`, `FUNCTON_RESULT` and `FUNCTION_MEM2` as no-op `case`s.
-
-### 6.1 FUNCERROR
-
-| Field | Value |
-|---|---|
-| Opcode constant | `smTRANSCODE_FUNCERROR` |
-| Hex | `0x48478200` |
-| Source | `src/network/protocol/smPacket.h:178` |
-
-The server's `RecvMessage` sets `rsPLAYINFO.dwFuncChkErrorFlag` on receipt. A flagged player's `smTRANSCODE_RECORDDATA` save is logged (hack reason 1130), dropped, and the player disconnected; the flag also blocks item-drop saves, trade requests and warehouse access.
+None of these opcodes or payloads exists: `smTRANSCODE_DAMAGE_ENCODE_MEM`, `smTRANSCODE_DAMAGE_ENCODE_MEM2`, `smTRANSCODE_PACKET_DYNFUNC` (`TRANS_FUNC_MEMORY`), `smTRANSCODE_FUNCTION_MEM`, `smTRANSCODE_FUNCTION_MEM2`, `smTRANSCODE_CLIENT_FUNCPOS`, `smTRANSCODE_GETCLIENT_FUNCPOS`, `smTRANSCODE_FUNCTON_RESULT` (`TRANS_CLIENT_FUNPOS`, `sFUNC_VALUE`) and `smTRANSCODE_FUNCERROR`. `rsPLAYINFO` holds no function-check state.
 
 ---
 
@@ -1194,8 +1183,6 @@ On logout:
 | `smTRANSCODE_CLOSECLIENT` | `0x484700E6` | S→C | Kick |
 | `smTRANSCODE_CHECKIP` | `0x484700E7` | C→DS | Monitoring |
 | `smTRANSCODE_SAVECLIENT` | `0x484700E8` | S→C | Save/disconnect |
-| `smTRANSCODE_FUNCERROR` | `0x48478200` | →S | Sets `dwFuncChkErrorFlag` |
-| `smTRANSCODE_FUNCTION_MEM2` | `0x48478300` | — | Unused (server no-op) |
 | `smTRANSCODE_SET_BLACKLIST2` | `0x48478400` | C→DS | Hack report |
 | `smTRANSCODE_SET_BLACKLIST3` | `0x48478500` | C→DS | Hack report |
 | `smTRANSCODE_BAD_PLAYER` | `0x48478600` | S→C | Anti-cheat |
@@ -1216,10 +1203,6 @@ On logout:
 | `smTRANSCODE_SEND_GAMESERVER` | `0x50320110` | S→C→GS | Relay |
 | `smTRANSCODE_SEND_AREASERVER` | `0x50320120` | S→C→AS | Relay |
 | `smTRANSCODE_SEND_AGAME_SERVER` | `0x50320130` | S→C→AS+GS | Relay |
-| `smTRANSCODE_CLIENT_FUNCPOS` | `0x50320400` | — | Unused (server no-op) |
-| `smTRANSCODE_GETCLIENT_FUNCPOS` | `0x50320410` | — | Unused |
-| `smTRANSCODE_FUNCTION_MEM` | `0x50320420` | — | Unused |
-| `smTRANSCODE_FUNCTON_RESULT` | `0x50320430` | — | Unused (server no-op) |
 | `smTRANSCODE_PROCESS_TIMEMAX` | `0x50320500` | UNVERIFIED | Monitoring |
 | `smTRANSCODE_NSPRITE` | `0x50320600` | UNVERIFIED | Monitoring |
 | `smTRANSCODE_NPROTECT` | `0x50320700` | S→C | nProtect |

@@ -1167,8 +1167,6 @@ char *szConfigIniCommand[] = {
 	"알렉스*Bobby&이스마엘~-ㅜㅋ",
 	"파아란",
 
-	"*MONSTER_KEY",
-
 	//######################################################################################
 	//작 성 자 : 오 영 석
 	"*지형애니",
@@ -1446,14 +1444,6 @@ int SetServerConfig( char *decode , char *lpPoint )
 		else
 			rsServerConfig.ItemCodeOut = 1;
 
-		flag++;
-	}
-
-	if ( !flag && ( lstrcmp( decode , "*펑션검사" )==0 ||
-		lstrcmpi( decode , "*CLIENT_CHECK_FUNC" )==0 ) ) {
-		rsServerConfig.ClientFuncCheckMode = 1;
-		pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);
-		rsServerConfig.ClientFuncCheckMode = atoi(strBuff);
 		flag++;
 	}
 
@@ -3083,19 +3073,9 @@ smCONFIG *smConfigDecode( char *iniFile  )
 
 		}break;
 
-		case 22:
-			//몬스터 키보드 설정
-			for(cnt=0;cnt<CONFIG_KEY_MONSTER_MAX;cnt++) {
-				pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);
-				if ( !strBuff[0] ) break;			
-				if ( Config->CmdMonsterCount>=CONFIG_KEY_MONSTER_MAX ) break;
-				lstrcpy( Config->szCmdOpenMonster[Config->CmdMonsterCount++] , strBuff );
-			}
-			break;
-
 		//######################################################################################
 		//작 성 자 : 오 영 석
-		case 23:
+		case 22:
 			// *지형애니
 			p = GetConfigWord( strBuff, p );
 			if( Config->StageObjCnt < FIELD_STAGE_OBJ_MAX )

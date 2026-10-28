@@ -884,7 +884,7 @@ The warehouse is a separate subsystem using `TRANS_WAREHOUSE` packets and `.war`
 
 ## Cross-References
 
-- `docs/systems/anticheat-and-security.md` — For `RecordHackLogFile`, `CheckCracker`, `dwFuncChkErrorFlag`, and the broader hack-detection ecosystem referenced throughout `RecvRecordDataFromClient`.
+- `docs/systems/anticheat-and-security.md` — For `RecordHackLogFile`, `CheckCracker`, and the broader hack-detection ecosystem referenced throughout `RecvRecordDataFromClient`.
 - `src/game/actors/character.h` / `src/game/actors/character.cpp` — `smCHAR_INFO` definition, `CheckCharForm`, `CheckLevelExp`, `GetExp64`, `SetExp64`.
 - `src/game/items/sinItem.h` — `sITEMINFO`, `sITEM`, item code macros (`sinWA1`, `sinPM1`, etc.).
 - `src/game/items/sinInvenTory.h` — `INVENTORY_MAXITEM = 100` and `sInvenTory` class.

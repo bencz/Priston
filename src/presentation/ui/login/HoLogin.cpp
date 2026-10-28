@@ -591,30 +591,6 @@ int HoLogin::Init()
 //초기화 캐릭터 선택
 int HoLogin::Load()
 {
-
-	hFont = CreateFont( 16,
-                        0,
-                        0,
-                        0,
-						FW_NORMAL,
-                        FALSE,
-                        FALSE,
-                        FALSE,
-                        DEFAULT_CHARSET,
-                        OUT_DEFAULT_PRECIS,
-                        CLIP_DEFAULT_PRECIS,
-                        DEFAULT_QUALITY,
-                        VARIABLE_PITCH,
-                        "Comic Sans MS" );
-
-
-
-
-
-
-
-
-	
     auto loadedStage = std::make_unique<Priston::World::Stage>();
     if (!Priston::World::LoadStage(*loadedStage, "cSelect\\Login.ASE")) loadedStage.reset();
     Stage = loadedStage.release();
@@ -997,10 +973,6 @@ int HoLogin::SetChangeJobFace(char *charFile1, char *chrFile2, int jobIndex)
 
 int HoLogin::Close()
 {
-	//폰트 제거
-	if(Font != NULL)
-		DeleteObject( Font );
-
 	CloseEachPlayer();
 
 	if( Stage)
@@ -1859,7 +1831,7 @@ int HoLogin::DrawCharacterInfo()
 	char *szJobName;
 	renderDevice.GetUiTextDC(&hdc);
 	SetBkMode( hdc, TRANSPARENT );
-	SelectObject( hdc , Font );
+	SelectObject( hdc , hFont );
 
 	
 	if(DownUserCharacterInfo[MouseMoveCharacterNum].ClanFlag) //클랜 이름찍기..
@@ -2184,7 +2156,7 @@ int HoLogin::KeyFilter()
 
 		SetBkMode( hdc, TRANSPARENT );
 		SetTextColor( hdc, RGB(255, 255, 255) );
-		SelectObject( hdc , Font );
+		SelectObject( hdc , hFont );
 
 		
 		static int i = 0;
@@ -2796,7 +2768,7 @@ int HoLogin::Draw()
 			renderDevice.GetUiTextDC(&hdc);
 			SetBkMode( hdc, TRANSPARENT );
 			SetTextColor( hdc, RGB(255, 255, 255) );
-			SelectObject( hdc , Font );
+			SelectObject( hdc , hFont );
 			int newTexPosX = GetFaceSelectLayout().X(358);
 			int newTexPosY = GetFaceSelectLayout().Y(398);
 

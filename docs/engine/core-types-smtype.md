@@ -299,7 +299,6 @@ policy and is not a serialized pointer-array capacity in the native model format
 #define TALK_MOTION_FILE_MAX  2    // talk motion file count (face + body)
 #define TALK_MOTION_FILE      0    // index: body talk motion file
 #define FACIAL_MOTION_FILE    1    // index: facial animation file
-#define CONFIG_KEY_MONSTER_MAX 5   // monster-name shortcut keys in smCONFIG
 ```
 
 ### Map/collision
@@ -1123,8 +1122,6 @@ struct smCONFIG {
     char  szExtendServerIP[32];       // extended/relay server IP
     DWORD dwExtendServerPort;
     DWORD DebugMode;                  // debug flag bitmask
-    char  szCmdOpenMonster[CONFIG_KEY_MONSTER_MAX][32]; // 5 monster debug names
-    int   CmdMonsterCount;
 };
 ```
 

@@ -6,7 +6,6 @@
 // Game configuration contract retained from the original smLib integration.
 // This is process configuration, not serialized geometry; its integer widths
 // deliberately follow the original 32-bit fields on every host architecture.
-#define CONFIG_KEY_MONSTER_MAX 5
 struct smCONFIG
 {
 	int WinMode;
@@ -45,7 +44,5 @@ struct smCONFIG
 	DWORD dwExtendServerPort;
 
 	DWORD DebugMode;
-	char szCmdOpenMonster[CONFIG_KEY_MONSTER_MAX][32];
-	int CmdMonsterCount;
 };
 

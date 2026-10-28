@@ -63,7 +63,6 @@
 #define smTRANSCODE_SET_ITEMCOPYLIST 0x48470034
 #define smTRANSCODE_SKIL_ATTACKDATA	0x48470035
 #define smTRANSCODE_UPDATE_CINFO	0x48470038
-#define smTRANSCODE_OPENMONSTER		0x48470039
 #define smTRANSCODE_WARPFIELD		0x48470040
 #define smTRANSCODE_TRADEITEMS		0x48470041
 #define smTRANSCODE_TRADE_REQUST	0x48470042
@@ -174,11 +173,7 @@
 //메세지박스 출력
 #define smTRANSCODE_MESSAGEBOX		0x48478100
 
-//펑션 에러난것을 감지
-#define	smTRANSCODE_FUNCERROR		0x48478200
 
-//클라이언트 펑션메모리 전송
-#define smTRANSCODE_FUNCTION_MEM2	0x48478300
 
 //해킹유저 등록 2
 #define	smTRANSCODE_SET_BLACKLIST2	0x48478400
@@ -334,15 +329,7 @@
 #define smTRANSCODE_CHECK_ITEMMESH		0x50320330
 #endif
 
-//클라이언트 펑션포지션 보고
-#define smTRANSCODE_CLIENT_FUNCPOS		0x50320400
-//클라이언트 펑션포지션 값을 요구 ( 초기설정을 위함 )
-#define smTRANSCODE_GETCLIENT_FUNCPOS	0x50320410
 
-//클라이언트 펑션메모리 전송
-#define smTRANSCODE_FUNCTION_MEM		0x50320420
-//클라이언트 펑션포지션 결과 값
-#define smTRANSCODE_FUNCTON_RESULT		0x50320430
 
 //클라이언트 프로세스 타임 최대치
 #define smTRANSCODE_PROCESS_TIMEMAX		0x50320500
@@ -473,11 +460,6 @@
 //이벤트 플랙모드
 #define	rsHARDCORE_EVENT_FLAG		0x100
 
-#define smCODE_SOD_EFFECT		100			//주문 시스템 추가 - SOD 이펙트 재사용
-
-// 장별 - 재분배 이벤트
-#define smTRANSCODE_EVENT_GAME		0x50326007
-#define smCODE_EVENT_STATE_INIT		100
 
 // 장별 - 입력창
 #define smTRANSCODE_ITEMDOC			0x50326008
@@ -1178,18 +1160,6 @@ public:
 	std::int64_t	dwGameServerExp[8];			//게임서버 경험치 저장
 
 
-	//클라이언트 펑션 첵크
-	DWORD			dwClientFuncChk_1;			//첵크한 펑션1
-	DWORD			dwClientFuncChk_2;			//켁크한 펑션2
-	int				FuncChkFailCount1;			//실패
-	int				FuncChkFailCount2;			//실패
-	int				FuncChkSucessCount1;		//성공
-	int				FuncChkSucessCount2;		//성공
-	DWORD			dwFuncChkErrorFlag;			//에러
-	int				ClientFunChk1_Count;
-	int				ClientFunChk2_Count;
-
-	DWORD			dwClientFunChk_NextTime;	//다음 첵크할 시간
 
 	int				RecordWarningCount;			//게임 저장기록 경고 카운터
 	int				RecordWarningExp;			//경고 받은 경험치
@@ -2367,7 +2337,6 @@ struct rsSERVER_CONFIG	{
 	int		BlockLevel_LogOut;		//로그 아웃시에만 적용( 중국측 요구 )
 	int		ItemCodeOut;			//아이템 코드 오류시 종료
 
-	int		ClientFuncCheckMode;	//클라이언트 펑션 검사 모드
 	int		Enable_PartyItem;		//동료가 획득한 아이템 출력
 
 	
@@ -2532,27 +2501,6 @@ smCHAR *Serv_CheckOtherPlayPosi( int x, int y, int z );
 #define	TOTAL_CHECK_EXP_MAX			100000
 
 
-
-
-/////////////////// 클라이언트 펑션 위치 구조체 ////////////////////////
-#define	dwFUNC_VALUE_MAX	64
-
-struct	sFUNC_VALUE {
-	DWORD	dwFunc;
-	DWORD	dwLen;
-	DWORD	dwChkSum;
-};
-
-struct	TRANS_CLIENT_FUNPOS {
-	int	size,code;
-
-	int	ClientVersion;
-
-	DWORD	dwFunc_CheckMemSum;
-	int		FuncCount;
-
-	sFUNC_VALUE	dwFuncValue[dwFUNC_VALUE_MAX];
-};
 
 
 struct	sCHK_POTION_COUNT  {

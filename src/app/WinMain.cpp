@@ -3241,37 +3241,6 @@ extern int	SOD_StringCount;
 					}
 
 
-					//몬스터 생성
-					//int SendOpenMonster( int State )
-					//if ( lpCurPlayer->smCharInfo.State!=smCHAR_STATE_USER && VRKeyBuff[wParam]==0 ) {
-/*
-					if ( VRKeyBuff[VK_CONTROL] && VRKeyBuff[wParam]==0 ) {
-						//몬스터 생성
-						if ( wParam == '6' ){
-								SendOpenMonster( -1 );				//랜덤
-						}
-						//몬스터 생성
-						if ( wParam == '7' ){
-								SendOpenMonster( 0 );
-						}
-						//몬스터 생성
-						if ( wParam == '8' ) {
-								SendOpenMonster( 1 );
-						}
-						//몬스터 생성
-						if ( wParam == '9' ) {
-								SendOpenMonster( 2 );
-						}
-						//몬스터 생성
-						if ( wParam == '0' ) {
-								SendOpenMonster( 3 );
-						}
-						//몬스터 생성
-						if ( wParam == 189 ) {//'-' ) {
-								SendOpenMonster( 4 );
-						}
-					}
-*/
 					//######################################################################################
 					//작 성 자 : 오 영 석
 					//if ( VRKeyBuff[VK_SHIFT] ) {

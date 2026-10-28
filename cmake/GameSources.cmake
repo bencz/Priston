@@ -242,7 +242,6 @@ set(PRISTON_SERVER_SOURCES
     "${PROJECT_SOURCE_DIR}/src/Server/Svr_Damge.cpp"
     "${PROJECT_SOURCE_DIR}/src/Server/data/FixedNpcFile.cpp"
     "${PROJECT_SOURCE_DIR}/src/Server/openlive.cpp"
-    "${PROJECT_SOURCE_DIR}/src/Server/svrEventSpawn.cpp"
 )
 
 if(PRISTON_ENABLE_LEGACY_VOICE_CHAT)

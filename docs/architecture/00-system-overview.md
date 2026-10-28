@@ -31,7 +31,6 @@ This document provides a complete high-level map of the PTClassic codebase. The 
 | `src/server/OnSever.cpp` | Server core: `ServerWinMain` (line 26761), `SetupDefWindow` (line 540), field-level player management, packet dispatch (~36 KLOC) |
 | `src/server/onserver.h` | Server-side constants: `AUTOPLAYER_MAX=2048`, field numbers, prime-item timers |
 | `src/server/gameSQL.cpp` / `src/server/DllServer.cpp` | SQL logging thread, `PristonSQLDll.dll` integration |
-| `src/server/svrEventSpawn.cpp` | Server-side monster spawn scheduler |
 | `src/server/Svr_Damge.cpp` | Server-authoritative damage calculation |
 | `src/server/PartySever.cpp` | Party management on server |
 | `src/server/openlive.cpp` | Live player-list management |
@@ -124,7 +123,7 @@ At runtime both server and client binaries enter `WinMain` (`src/app/WinMain.cpp
   │  src/server/OnSever.cpp   │  │   or same binary   │  │   or same)      │
   │  ├── player/monster mgmt  │  │   with different   │  │  bin/Server/    │
   │  ├── combat (Svr_Damge)   │  │   config)          │  │  DataServer/    │
-  │  ├── spawn (svrEventSpawn)│  │  src/network/transport/AreaServer.h  │  │  userdata/      │
+  │  ├── spawn (STG_AREA)     │  │  src/network/transport/AreaServer.h  │  │  userdata/      │
   │  ├── party (PartySever)   │  └────────────────────┘  └─────────────────┘
   │  ├── SQL log (DllServer)  │
   │  └── PristonSQLDll.dll    │
@@ -230,7 +229,7 @@ WinMain()                           src/app/WinMain.cpp:353
       [On WM_QUIT] → rsSaveCastleInfo(), CloseBindSock(), RemoveAll()
 ```
 
-The server's receive dispatch is a large `switch(code)` on `smTRANSCODE_*` values throughout `src/server/OnSever.cpp`. The server creates separate worker threads for connected clients. Monster spawning runs via `svrEventSpawn`, party logic via `PartySever`, and player-list broadcast via `openlive`.
+The server's receive dispatch is a large `switch(code)` on `smTRANSCODE_*` values throughout `src/server/OnSever.cpp`. The server creates separate worker threads for connected clients. Monster spawning runs in `STG_AREA::Main` (`OnSever.cpp`), party logic via `PartySever`, and player-list broadcast via `openlive`.
 
 ### InitLogSql
 
@@ -616,7 +615,6 @@ Winmain.cpp
   ├── Server/          (#ifdef _W_SERVER — server logic)
   │     ├── OnSever.cpp       (ServerWinMain, SetupDefWindow, player/monster management)
   │     ├── DllServer.cpp     (SQL DLL integration)
-  │     ├── svrEventSpawn.cpp (monster spawning)
   │     ├── Svr_Damge.cpp     (damage calculation)
   │     └── PartySever.cpp    (party EXP share)
   ├── damage.cpp       (damage helpers, shared client+server)

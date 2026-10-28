@@ -33,8 +33,6 @@
 #define msg1103		"%d:%d:%d - ID:( %s ) / Name:( %s ) / IP ( %s ) Process Checksum Error ( %d )( %s )\r\n"
 #define msg1110		"%d:%d:%d - ID:( %s ) / Name:( %s ) / IP ( %s ) Memory Function Code Error ( %d )( %d )\r\n"
 #define msg1120		"%d:%d:%d - ID:( %s ) / Name:( %s ) / IP ( %s ) Memory Function Code Error2 ( %d )( %d )\r\n"
-#define msg1130		"%d:%d:%d - ID:( %s ) / Name:( %s ) / IP ( %s ) Client Function Checking Error ( %d )( %d )\r\n"
-#define msg1132		"%d:%d:%d - ID:( %s ) / Name:( %s ) / IP ( %s ) Client Function Checking Count Error ( %d )( %d )\r\n"
 
 #define msg1150		"%d:%d:%d - ID:( %s ) / Name:( %s ) / IP ( %s ) Gold Limit Exceeded, Potion Copy Attempt ( %d )( %d )\r\n"
 #define msg1200		"%d:%d:%d - ID:( %s ) / Name:( %s ) / IP ( %s ) Speed Hack ( %d )\r\n"

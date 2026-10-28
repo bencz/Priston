@@ -204,7 +204,6 @@ private:
 	int						BlackBoxImage;
 	//int						FaceBoxImage;
 
-	HFONT					Font;
 	
 	//상태에 따라 변화 되는것들.
 	int						RaceMarkBlendCount;

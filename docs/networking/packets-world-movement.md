@@ -28,12 +28,11 @@ reporting, player-spawn/despawn, area transitions, and keepalive heartbeats.
 13. [smTRANSCODE_PLAYLIST / CONTINUEDATA / IPLIST](#13-smtranscode_playlist--continuedata--iplist)
 14. [smTRANSCODE_ADD_STARTPOSI / DEL_STARTPOSI (0x48470060/61)](#14-smtranscode_add_startposi--del_startposi-0x4847006061)
 15. [smTRANSCODE_ADD_NPC / DEL_NPC (0x48470070/71)](#15-smtranscode_add_npc--del_npc-0x4847007071)
-16. [smTRANSCODE_OPENMONSTER (0x48470039)](#16-smtranscode_openmonster-0x48470039)
-17. [Heartbeat / Keepalive Packets](#17-heartbeat--keepalive-packets)
-18. [Packet Encryption Layer](#18-packet-encryption-layer)
-19. [Timing and Send Intervals](#19-timing-and-send-intervals)
-20. [Anti-Cheat Validation in Movement Packets](#20-anti-cheat-validation-in-movement-packets)
-21. [Sequencing Diagram](#21-sequencing-diagram)
+16. [Heartbeat / Keepalive Packets](#16-heartbeat--keepalive-packets)
+17. [Packet Encryption Layer](#17-packet-encryption-layer)
+18. [Timing and Send Intervals](#18-timing-and-send-intervals)
+19. [Anti-Cheat Validation in Movement Packets](#19-anti-cheat-validation-in-movement-packets)
+20. [Sequencing Diagram](#20-sequencing-diagram)
 
 ---
 
@@ -121,7 +120,6 @@ On the server side, `OnSever.cpp` receives all packets on the main game-server l
 | `smTRANSCODE_DEL_STARTPOSI` | `0x48470061` | C→S (admin) | Delete spawn point |
 | `smTRANSCODE_ADD_NPC` | `0x48470070` | C→S (admin) | Place NPC character |
 | `smTRANSCODE_DEL_NPC` | `0x48470071` | C→S (admin) | Remove NPC character |
-| `smTRANSCODE_OPENMONSTER` | `0x48470039` | C→S (admin) | Spawn event monster |
 | `smTRANSCODE_CHECK_NETSTATE` | `0x4847008B` | C→S | Keepalive to game server |
 | `smTRANSCODE_CHECK_NETSTATE2` | `0x4847008E` | C→S | Keepalive to data server |
 | `smTRANSCODE_CHECK_NETSTATE20` | `0x5047008E` | S→C | Data server echo |
@@ -722,52 +720,7 @@ Both call `FindStageField( x, z )` then `lpStgArea->AddCharInfoFixed()` or
 
 ---
 
-## 16. smTRANSCODE_OPENMONSTER (0x48470039)
-
-### Overview
-
-Admin-triggered special-monster spawn.  Used for event boss encounters (e.g., kid-monster
-events, SoD crystal-guard monsters).
-
-### Payload — `smTRANS_CHAR_COMMAND` (`src/network/protocol/smPacket.h:1834–1844`)
-
-| Offset | Type | Field | Meaning |
-|--------|------|-------|---------|
-| 0 | `int` | `size` | `sizeof(smTRANS_CHAR_COMMAND)` |
-| 4 | `int` | `code` | `smTRANSCODE_OPENMONSTER` = `0x48470039` |
-| 8 | `int` | `LParam` | Set to 0 by the client sender |
-| 12 | `int` | `WParam` | `State` — index into `smConfig.szCmdOpenMonster[]` for monster name lookup |
-| 16 | `int` | `SParam` | Set to 0 by the client sender |
-| 20 | `char[32]` | `szName` | Monster name string (EUC-KR), from `szCmdOpenMonster[State]` |
-
-`smTRANS_CHAR_COMMAND` has no `EParam` field (unlike `smTRANS_COMMAND`).  When the server
-itself builds this packet internally for SoD crystal-guard events, it may use a different
-struct or overlay.
-
-### Client Sender
-
-`SendOpenMonster( int State )` at `src/network/dispatch/netplay.cpp:7188`.  Sets `WParam = State`,
-`LParam = 0`, `SParam = 0`, then copies the monster name into `szName` from
-`smConfig.szCmdOpenMonster[State]` (falls back to `szCmdOpenMonster[State]` if config
-entry is empty).  Socket: `GetAreaServerSock()`.
-
-### Server Receiver
-
-`case smTRANSCODE_OPENMONSTER:` at `src/server/OnSever.cpp:24490`
-
-The server casts the buffer to `smTRANS_COMMAND` (note: `smTRANS_COMMAND` has `EParam`
-whereas the client sends `smTRANS_CHAR_COMMAND` which does not — the `EParam` read by the
-server falls on `szName[0:3]` bytes).  Server dispatch switch at `src/server/OnSever.cpp:24494`:
-- `EParam == 0` (szName starts with `\0`): `rsOpenKidMonster(lpPlayInfo, lpTransCommand, 0)`
-- `EParam == 100`: `rsOpenSODGuardMonster(lpPlayInfo, lpTransCommand, 0)`
-- `EParam == 101`: `rsOpenSODGuardMonster(lpPlayInfo, lpTransCommand, 4)`
-
-The server also auto-sends `smTRANSCODE_OPENMONSTER` itself to trigger SoD crystal events
-at `src/server/OnSever.cpp:36008` and `36094`.
-
----
-
-## 17. Heartbeat / Keepalive Packets
+## 16. Heartbeat / Keepalive Packets
 
 ### Client-Side Sender
 
@@ -826,7 +779,7 @@ Instead, it echoes the client's heartbeat modified, as described above.
 
 ---
 
-## 18. Packet Encryption Layer
+## 17. Packet Encryption Layer
 
 Packet-level encryption applies only to **damage and combat packets** sent via the
 `smTRANSCODE_ENCODE_PACKET` wrapper.  World-state and
@@ -867,7 +820,7 @@ via `CheckEncRecvPacket()`.
 
 ---
 
-## 19. Timing and Send Intervals
+## 18. Timing and Send Intervals
 
 | Event | Interval | Mechanism | Source |
 |-------|----------|-----------|--------|
@@ -894,7 +847,7 @@ The client uses `smConfig.NetworkQuality` (0–3) to set `NetScoopTime`:
 
 ---
 
-## 20. Anti-Cheat Validation in Movement Packets
+## 19. Anti-Cheat Validation in Movement Packets
 
 ### POSITION Packet Checks (server, `src/server/OnSever.cpp:21209–21211`)
 
@@ -943,7 +896,7 @@ time) and `WParam`/`LParam`/`EParam` cleared.
 
 ---
 
-## 21. Sequencing Diagram
+## 20. Sequencing Diagram
 
 ```
 CLIENT                              GAME SERVER (smWsockServer)
@@ -973,7 +926,6 @@ CLIENT                              GAME SERVER (smWsockServer)
 
 AREA SERVER transitions (when AreaServerMode):
   |-- ADD_STARTPOSI / ADD_NPC ---------->| area server (admin)
-  |-- OPENMONSTER ----------------------->| area server (admin/event)
   |-- DEL_STARTPOSI / DEL_NPC --------->| area server (admin)
 ```
 

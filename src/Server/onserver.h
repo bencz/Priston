@@ -490,6 +490,24 @@ int rsLevelLimit( const rsPLAYINFO &player );
 int rsAcceptedLevel( rsPLAYINFO *lpPlayInfo , int Level );
 bool rsCharacterMatchesRecord( const rsPLAYINFO &player );
 bool rsAcceptsPartyJoin( rsPLAYINFO *lpPlayInfo , DWORD dwSerial );
+bool rsLogPlayerKilling( const rsPLAYINFO &victim , DWORD killerSerial );
+
+// Monsters that summon others when killed, by the catalogue name the running
+// server holds (*Name, after ConvertMonsterNames).
+struct srOPENKID_MONSTER {
+	const char *szParentMonName;
+	const char *szChildMonName;
+	int mon_Count;
+};
+#define srKIDMONSTER_MAX	1
+#define srSOD_GUARD_MONSTER_MAX	5
+#define srSOD_GUARD_CASTLE_DOOR	4
+extern srOPENKID_MONSTER srOpenKidMonster[srKIDMONSTER_MAX];
+extern srOPENKID_MONSTER srOpenSODCrystalGuardMonster[srSOD_GUARD_MONSTER_MAX];
+smCHAR_INFO *rsFindCatalogueMonster( const char *szName );
+// Opens the monsters a killed summoner calls; returns how many were opened.
+int rsOpenKilledMonsterSummons( smCHAR *lpChar , rsPLAYINFO *lpPlayInfo );
+
 // pluto 제작 룬 검사 // 장별 - 대장장이의 혼
 DWORD ManufactureCheckRune( rsPLAYINFO *lpPlayInfo, DWORD RecipeCode, DWORD *pRuneCode );
 

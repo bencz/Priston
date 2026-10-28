@@ -22,11 +22,7 @@ The dedicated server is a Windows 32-bit process that accepts raw TCP connection
 | `src/server/PartySever.cpp` | Party management methods implemented on `rsPLAYINFO`: `CreateParty`, `JoinPartyPlayer`, `DeletePartyPlayer`, `ChangePartyPlayer`, `UpdatePartyPlayer`, `UpdatePartyPlayInfo`, `GetPartyMoney`, `GetPartyExp`, etc. |
 | `src/Language/English/e_PartyMsg.h` | Party chat strings `srPartyMsg1`..`srPartyMsg5`, included directly by `PartySever.cpp`. |
 | `src/network/transport/AreaServer.h` / `AreaServer.cpp` | Client-side Area Server control thread: tracks which GameServer IP should serve the client's two loaded stage fields and reconnects when the IP changes (used by the client, not the server binary). |
-| `src/server/svrEventGame.h` | Inline implementation of the seasonal/event chat-trigger system (`sveFiltChatMsg`, `rsEventGame_State_Init`). Compiled into `OnSever.cpp` via `#include`. |
-| `src/server/svrEventSpawn.h` / `svrEventSpawn.cpp` | Hardcore/wave event spawn system: `rsEVENT_SPAWN` class; `InitCoreMonster`, `OpenCoreMonster`, `OpenCoreMonsters`, `KillMonstersAll`, etc. |
-| `src/Language/English/E_Set_EventSpawn.h` | Event spawn config, included directly by `svrEventSpawn.cpp`: field 42, `EVENTSPAWN_PLAYING_TIME=15` (minutes), `EVENTSPAWN_OPEN_TIME=60` (minutes), wave monsters with 45/30/20/5% weight, boss rounds. Monster names and dialogue are Shift-JIS Japanese strings. |
-| `src/server/serverlog.h` | Korean-language printf-style log message macros (`msg1000` through `msg11000`, `msgHack`, `msgHighItem`, etc.).  These are `#define` format strings for `fprintf` to log files. Not included by any translation unit. |
-| `src/server/E_serverlog.h` | English-language equivalents of all `serverlog.h` macros (same macro names, English text). The log-message header `OnSever.cpp` includes. |
+| `src/server/E_serverlog.h` | English printf-style log message macros (`msg1000` through `msg11000`, `msgHack`, `msgHighItem`, etc.) and the log file name patterns; the log-message header `OnSever.cpp` includes. |
 | `src/server/HackTrap.h` | `rsHackTrap_FieldNPC[]` array: maps field index (0–50) to allowed NPC service bitmask (`sinNPC_SHOP`, `sinNPC_MIX`, etc.); used to detect players accessing NPC menus from the wrong field. |
 | `src/server/svr_Damage.h` / `Svr_Damge.cpp` | Server-side damage validation: `rsRecvAttackData`, `rsRecvRangeAttackData` (both decode with `dm_DecodePacket`), `rsRecordDamageError`, checksum helpers `dm_GetDamgeChkSum`/`dm_GetRangeDamgeChkSum`. |
 | `src/Language/English/e_ServerMsg.h` | Server chat strings (broadcast messages, hack warnings, billing expiry notices), included directly by `OnSever.cpp` under `_W_SERVER`. `e_TimeLimit.h` (play-time-limit notices `MSG_TL_*`) is included next to it. |
@@ -136,8 +132,6 @@ The following table lists the important members with source-confirmed field name
 | `AttackCount` / `dwAttackTime` | `int` / `DWORD` | Attack-rate tracking for speed-hack detection |
 | `DamagePacketCount` / `dwDamagePacketTime` | `int` / `DWORD` | Damage packet flood detection |
 | `Macro_PosX/Z/AngY` / `dwMacroTime` | `int/DWORD` | Macro (auto-mouse) detection: records repeated identical positions |
-| `dwClientFuncChk_1/2`, `FuncChkFailCount1/2`, `ClientFunChk1/2_Count` | `DWORD` / `int` | Function-checksum state; only initialised (the protocol is removed) |
-| `dwFuncChkErrorFlag` | `DWORD` | Set by `smTRANSCODE_FUNCERROR`; blocks item-drop saves, trade and warehouse and disconnects on `RECORDDATA` |
 | `szGuid[128]` | `char[]` | Session GUID from the billing system |
 | `DisuseDay` | `time_t` | Account expiry date |
 | `UsePeriod` | `int` | Remaining play time (seconds) for time-based billing |
@@ -247,7 +241,6 @@ Selected fields:
 | `szClanServerIP[CLAN_SERVER_MAX][20]` / `ClanServerPort[3]` | strings/int | Clan server connection addresses (up to 3) |
 | `AreaServer` | `TRANS_SEVER_MAP` | Embedded area-server field→IP map (up to 64 entries) (`smPacket.h:2592`) |
 | `ForeverBlockMode` | `int` | Makes block (ban) permanent rather than temporary |
-| `ClientFuncCheckMode` | `int` | Parsed from `*CLIENT_CHECK_FUNC`; no effect (the function-checksum protocol is removed) |
 | `CheckPlayField` | `int` | Validates client position matches a known field |
 | `GameGuard_Auth` | `int` | Enables nProtect GameGuard mutual authentication |
 | `TT_DataServer_*` / `TT_DATA_SERVER_INFO[16]` | `int` / struct | TournamentTracker (TT) DataServer connection list |
@@ -439,66 +432,29 @@ Hard-coded spawn coordinates for soldiers and towers are in `src/server/BlessCas
 
 ## Event/Spawn System
 
-### `rsEVENT_SPAWN` Class (`src/server/svrEventSpawn.h`)
-
-One instance per stage area: `rsEventSpawn[STAGE_AREA_MAX]` (`svrEventSpawn.cpp:45`).
-
-| Field | Meaning |
-|-------|---------|
-| `dwOpenTime` | Tick when this event wave opened |
-| `dwEventPlayTime` | Tick when gameplay phase started |
-| `dwSpawnTime` | Last spawn tick |
-| `dwBossTime` | Tick when boss monster appears |
-| `EventFlag` | Active/inactive flag |
-| `EventCondition` | Current phase/condition index |
-| `lpStageArea` | Owning `STG_AREA*` |
-| `FieldCode` | Which map this event is on |
-
-Methods:
-- `Main()` — called each frame, manages wave timing and progression.
-- `InitCoreMonster(sHCORE_MONSTER*)` — resolves monster names to `smCHAR_INFO*` pointers from the loaded monster table.  `svrEventSpawn.cpp:54`
-- `OpenCoreMonster(smCHAR_INFO*, int, int)` — spawns a monster at given world coordinates.
-- `OpenCoreMonsters(sHCORE_MONSTER*, int, int, int)` — spawns a randomized group.
-- `KillMonstersAll()` — kills all living event monsters.
-- `Event_KillMonster(rsPLAYINFO*, smCHAR*)` — called when a player kills a monster; advances event conditions.
-- `Order(rsPLAYINFO*, char*)` — processes a chat command for the event.
-
-### `rsEVENT_SPAWN` vs. `svrEventGame.h`
-
-- `svrEventSpawn` handles the recurring wave-spawn Hardcore events (configured in `Language/English/E_Set_EventSpawn.h`).
-- `svrEventGame.h` handles one-off seasonal events triggered by proximity and chat messages (e.g. "State Init" event where players say a specific phrase near an NPC to receive an item via the post-box system).  This is `#include`d directly into `OnSever.cpp`.
+The Bellatra SoD rounds (`sHCoreEvent*`, `rsHardCoreEvent_OpenMonster()`) are described in [server-game-loop.md](../gameplay/server-game-loop.md) and [maps-fields.md](../gameplay/maps-fields.md). Kill-triggered summons (the Wanted Morif's Mini Morifs and the Bless Castle crystal tower and castle door guards, `srOpenKidMonster` / `srOpenSODCrystalGuardMonster`) are described in [monsters-ai.md](../gameplay/monsters-ai.md#kill-triggered-summons).
 
 ### Hardcore Event Struct (`onserver.h:345`)
 
 ```cpp
 struct _sHCORE_MONSTER {
     char        szName[32];       // monster name string
-    smCHAR_INFO *lpCharInfo;      // resolved at Init time
-    int         perCount;         // cumulative weight for this monster type
+    smCHAR_INFO *lpCharInfo;      // resolved by rsInitHardCoreEvent
+    int         perCount;         // weight, made cumulative by rsInitHardCoreEvent
 };
 
 struct sHCORE_MONSTER {
     _sHCORE_MONSTER hCoreMonster1..4;    // wave monster types (4 variants)
     _sHCORE_MONSTER hCoreMonsterBoss;    // boss wave
-    int PerCount;     // sum of all perCount weights (typically 100)
-    int StartHour;    // hour of day the event starts (e.g. 10 = 10AM)
-    int State;        // current round state
-    int MaxMonster;   // monsters per spawn batch
-    int DelayTime;    // seconds before next batch spawns
+    int PerCount;     // not read
+    int StartHour;    // game hour at which the round starts
+    int State;        // score threshold: the round is skipped when the best arena score is below it
+    int MaxMonster;   // monster cap per arena room
+    int DelayTime;    // seconds before the round's monsters start to spawn
 };
 ```
 
 Up to `hCORE_ROUND_MAX=9` rounds per event, with `rsHARDCORE_COUNT_END=8` rounds before the final wave.
-
-### Event Spawn Configuration
-
-`src/Server/svrEventSpawn.cpp` includes `src/Language/English/E_Set_EventSpawn.h`:
-
-  - Field 42, coordinates `{ -3647, -46307 }`, range 350.
-  - `EVENTSPAWN_PLAYING_TIME = 15` (minutes), `EVENTSPAWN_OPEN_TIME = 60` (minutes).
-  - Wave monsters: 45% type1 / 30% type2 / 20% type3 / 5% type4, `PerCount=100`, `StartHour=10`, `MaxMonster=3`, `DelayTime=10`.
-  - Boss rounds: 4 rounds defined with distinct boss monster sets.
-  - The monster names (`szName`) and the order dialogue are Shift-JIS Japanese byte strings.
 
 ### BabelPlayField Dungeon Event Triggering Logic
 
@@ -540,7 +496,7 @@ Every player in the Babel field receives an inline `smTRANS_COMMAND` in the next
 
 ### Client Executable Verification (removed)
 
-There is no client function-checksum challenge; `RecvMessage` ignores `smTRANSCODE_CLIENT_FUNCPOS`, `smTRANSCODE_FUNCTON_RESULT` and `smTRANSCODE_FUNCTION_MEM2`. Only the error flag remains: a received `smTRANSCODE_FUNCERROR` sets `dwFuncChkErrorFlag`, and a flagged player is logged (reason 1130) and disconnected at the next `smTRANSCODE_RECORDDATA` packet. See [anticheat-and-security.md §5](../systems/anticheat-and-security.md).
+There is no client function-checksum challenge: no function-check opcodes, no function-check state in `rsPLAYINFO` and no `*CLIENT_CHECK_FUNC` setting. See [anticheat-and-security.md §5](../systems/anticheat-and-security.md).
 
 ### HackTrap Field-NPC Validation (`HackTrap.h`)
 
@@ -563,8 +519,8 @@ Attack damage packets are XOR-obfuscated by the client's static `dm_EncodePacket
 
 ### Log Files
 
-Server logs are written to the `LogFile/` directory (path: `HackLogDirectory = "LogFile"`, referenced in `OnSever.cpp`).  File naming follows the patterns in `serverlog.h` / `E_serverlog.h`:
-- Hack log: `LogFile/YYYY-MM.log` (Korean) or `LogFile/YYYY-M.log` (English)
+Server logs are written to the `LogFile/` directory (path: `HackLogDirectory = "LogFile"`, referenced in `OnSever.cpp`).  File naming follows the patterns in `E_serverlog.h`:
+- Hack log: `LogFile/YYYY-M.log`
 - Gold hack: `LogFile/(Gold)YYYY-M.log`
 - Item hack: `LogFile/(Item)YYYY-M.log`
 - Aging: `LogFile/(Aging)YYYY-M.log`
@@ -713,7 +669,6 @@ The window title and status display use `Svr_DisplayMode` (`OnSever.cpp:191`) to
 | `LoginServer` | `int` | `OnSever.cpp:744` | This process handles billing; set `TRUE` when login thread spawns |
 | `AutoPlayServer` | `int` | `OnSever.cpp:745` | This process runs monster AI; set from `rsServerConfig.AutoPlayer` |
 | `UserPlayServer` | `int` | `OnSever.cpp:746` | This process serves players; set `TRUE` on first `TRANSPLAYDATA` |
-| `rsEventSpawn[]` | `rsEVENT_SPAWN[64]` | `svrEventSpawn.cpp:45` | Per-area event spawn controllers |
 | `dwBabelPlayTime` | `DWORD` | `OnSever.cpp:767` (extern at `onserver.h:246`) | Server tick when Babel field opened |
 | `BabelPlayField` | `int` | `OnSever.cpp:768` (extern at `onserver.h:247`) | Field index of active Babel dungeon (default -1) |
 | `dwKelvezuPlayTime` | `DWORD` | — (extern at `onserver.h:249`) | Server tick when Kelvezu field opened |

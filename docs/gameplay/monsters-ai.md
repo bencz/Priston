@@ -19,7 +19,6 @@ The monster system is **server-authoritative**: the server runs `smCHAR::Main()`
 | `src/game/actors/character.cpp` | Monster AI logic in `smCHAR::Main()` via `switch(ActionPattern)` (line 4075), monster case at line 5012. `BeginAttack_Monster()` (line 11870), `BeginSkill_Monster()` (line 11917), `EventSkill_Monster()` (line 12051) |
 | `src/server/OnSever.cpp` | `STG_AREA::OpenMonster()` (line 7143), `STG_AREA::Main()` (line 7410), `srAutoCharMain()` (line 9209), `srAutoPlayMain()` (line 9719), `InitMonster()` (line 1585), `srGetMonsterItem()` (line 2272), `rsPushKillMonster()` (line 32323), `srGetTotalExp()` (line 8303) |
 | `src/server/onserver.h` | `STG_AREA` class definition (line 130); `STG_MONSTER_MAX=256` (line 125); `STG_CHAR_INFO` struct |
-| `src/server/svrEventSpawn.cpp` | Event-monster spawning helpers; shows `Sight` override: `lpChar->smCharInfo.Sight = 800*800` (line 128) |
 | `bin/Server/GameServer/Monster/*.inf` | Individual monster stat files (EUC-KR / CP949 encoded) |
 | `bin/Server/GameServer/Field/*.spm` | Per-field spawn-zone files listing which monsters appear where |
 
@@ -512,6 +511,7 @@ When a monster's `Life[0] <= 0` and the death state is detected in `srAutoCharMa
    - `lprsPlayInfo = (rsPLAYINFO*)lpChar->lpExt2` (last attacker).
    - If `lpExpAttackPlayInfo` dealt >= 40% of max HP: override to that player.
    - If `dwEvnetItem` set: calls `rsReOpenEventMonster()` to spawn replacement.
+   - Calls `rsOpenKilledMonsterSummons()` (see [Kill-triggered summons](#kill-triggered-summons)).
    - Calls `rsPushKillMonster()` to queue kill data to main server. If queue is full (returns FALSE), calls `rsOpen_MonsterItemExp()` directly to distribute items and EXP.
    - Increments `lprsPlayInfo->MonsterKillCounter`.
 4. After `FrameCounter > 400` the monster is closed and removed from the area tables.
@@ -536,13 +536,45 @@ Additional multipliers apply for premium items (`PRIME_ITEM_PACKAGE_*`): bronze=
 ### Item drop flow (`srGetMonsterItem()`, `OnSever.cpp:2272`)
 
 1. Early return if `FallItemPerMax==0` or `FallItemCount==0`.
-2. Checks numerous server event flags (Mandoo, ValentineDay, CoupleRing, Watermelon, WhiteContrast, Candydays, BlackSmith, MagicalGreen, TearOfKara, etc.) — these can short-circuit and replace the normal drop with an event item.
+2. Checks numerous server event flags (Mandoo, ValentineDay, CoupleRing, Watermelon, WhiteContrast, Candydays, BlackSmith, MagicalGreen, TearOfKara, etc.) and the low-level item roll — these can short-circuit and replace the normal drop with an event item.
 3. Normal drop draw: `rnd = ((rand()<<7) | ((GetCurrentTime()>>2)&0x7F)) % FallItemPerMax` (`OnSever.cpp:2995`). Note: this is **not** plain `rand()%FallItemPerMax` — uses a mixed randomizer.
 4. Single-server mode adjustment (`!AreaServer.IP_Count`): if the first slot is "nothing" (`dwItemCode==0`), 1% chance to force no drop.
 5. Iterates `FallItems[]` accumulating `rcnt`; when `rnd` in `[rcnt, rcnt + Percentage)`, that slot is selected.
 6. Selected slot: `dwItemCode==0` → FALSE (nothing); `sinGG1|sin01` → gold with `GetRandomPos(sPrice[0], sPrice[1])`; otherwise → looks up in `DefaultItems[]` by CODE and calls `CreateDefItem()`.
 7. Daily cap check: if `DefaultItems[].sGenDay[0] > 0` and `sGenDay[1] >= sGenDay[0]`, suppress the drop.
 8. **Bonus drops**: `FallItems_Plus[]` entries are processed separately (from `rsOpen_MonsterItemExp()`).
+
+### Kill-triggered summons
+
+Two tables in `OnSever.cpp` name a parent monster whose death opens child monsters. The entry type `srOPENKID_MONSTER` (parent name, child name, `mon_Count`), both tables, `rsFindCatalogueMonster()` and `rsOpenKilledMonsterSummons()` are declared in `src/Server/onserver.h`. Names are the English names the running server holds in `smCharInfo.szName`: `ConvertMonsterNames()` replaces each catalogue name with the monster's `*Name` at startup.
+
+| Entry | Parent | Child | `mon_Count` |
+|---|---|---|---|
+| `srOpenKidMonster[0]` | `Wanted Morif` (`event_morif.inf`) | `Mini morif` (`M_morif.inf`) | 3 |
+| `srOpenSODCrystalGuardMonster[0]` | `fire crystal` | `Course ricarten militia` | 10 |
+| `srOpenSODCrystalGuardMonster[1]` | `ice crystal` | `Course ricarten guard` | 10 |
+| `srOpenSODCrystalGuardMonster[2]` | `lightning crystal` | `Course bless royal guard` | 10 |
+| `srOpenSODCrystalGuardMonster[3]` | `tower crystal` | `Course ricarten guard` | 10 |
+| `srOpenSODCrystalGuardMonster[4]` (`srSOD_GUARD_CASTLE_DOOR`) | `castledoor` | `Castledoor soldier` | 6 |
+
+**Trigger.** `srAutoCharMain()` calls `rsOpenKilledMonsterSummons(lpChar, lprsPlayInfo)` when it awards a dead monster (the step after `rsReOpenEventMonster()` and before `rsPushKillMonster()`), on the server that runs the monster. It does not depend on the drop roll or on the monster's drop table. Children are found in `chrMonsterList` by `rsFindCatalogueMonster()` and opened in the dead monster's own area (`lpExt1`) with `STG_AREA::OpenMonster()` (`EvnMonster` set). Each opened monster sends a `smCOMMNAD_USER_WARP` effect at its position through `rsSendCommandUser()`, which reaches the players near the killer. The function returns how many monsters it opened.
+
+- **Kid table** (any field): a Wanted Morif opens 3 Mini Morifs, each within ±64 units (x and z) of the death point, with no leash (`DistAroundDbl = 0`).
+- **Guard table** (only when the dead monster's area index is `rsCASTLE_FIELD`, 33): a crystal tower opens the guards of a random row 0–2 (`GetRandomPos(0,2)`), whichever crystal died; the castle door opens row 4. The guards go to every point of `rsSOD_CRYSTAL_GUARD_MONSTER_POS[7]` in field 33 within 300 units (x/z) of the death point, `mon_Count` per matching point, each within ±64 units of the point, leashed to it (`PosiAround`) with `DIST_AROUND_MIDDLE`. A crystal tower or door killed outside field 33 opens nothing.
+
+The points sit next to the castle door and the six crystal towers (`pCastle_Door`, `pCastle_CrystalTower[]` in `BlessCastle.h`):
+
+| Point | x | z | Location |
+|---|---|---|---|
+| 0 | 34560 | -25785 | castle gate entrance |
+| 1 | 34200 | -26080 | near the gate, right |
+| 2 | 34900 | -26080 | near the gate, left |
+| 3 | 33745 | -28575 | castle middle, right |
+| 4 | 35345 | -28575 | castle middle, left |
+| 5 | 34135 | -30575 | Valhalla, right |
+| 6 | 34975 | -30575 | Valhalla, left |
+
+`TestContentAndCrystalSpawn` (`tests/ServerItemUseTests.cpp`) runs `ConvertMonsterNames()`, checks that every table name is in the catalogue, and kills a Wanted Morif (3 opened), a crystal outside the castle (0), a castle crystal and the castle door at point 0 (10 and 6) and a Mini Morif (0). `tools/sync_test_assets.py` copies the children's models into `tests/assets_test`.
 
 ---
 
@@ -646,7 +678,6 @@ Clients call `BeginAttack_Monster()` (`character.cpp:11870`) and `BeginSkill_Mon
 | `NPC_MESSAGE_MAX` | `20` | Maximum NPC dialogue lines (`smPacket.h:542`) |
 | `rsSTG_MONSTER_MAX` | `50` | Maximum monster entries per `.spm` file (`fileread.h:34`) |
 | `rsBOSS_MONSTER_MAX` | `16` | Maximum boss entries per `.spm` file (`fileread.h:35`) |
-| `800*800 = 640000` | override | Sight value set for hardcore event boss monsters (`svrEventSpawn.cpp:128`) |
 | `MONSTER_CLASS_BOSS` | `1` | Boss class code. Confirmed: `#define MONSTER_CLASS_BOSS 1` at `src/network/protocol/smPacket.h:2759`. |
 | `MONSTER_CLASS_HAMMER` | `200` | Hammer monster class code. Confirmed: `#define MONSTER_CLASS_HAMMER 200` at `src/network/protocol/smPacket.h:2760`. |
 | `MONSTER_CLASS_GHOST` | `300` | Ghost monster class code. Confirmed: `#define MONSTER_CLASS_GHOST 300` at `src/network/protocol/smPacket.h:2761`. Used in server spawn logic: `OnSever.cpp:7530` checks `wPlayClass[0]==MONSTER_CLASS_GHOST` when `rsServerConfig.Event_Ghost` is set to select the ghost event variant (`snCHAR_SOUND_MRGHOST`). Also used at `OnSever.cpp:1744` to handle `MONSTER_CLASS_HAMMER` spawning. |

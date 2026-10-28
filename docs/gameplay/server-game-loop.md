@@ -19,9 +19,6 @@ Cross-links:
 |------|-------|------|
 | `src/server/OnSever.cpp` | ~36 450 | All server logic: main loop `srPlayMain`, area tick `STG_AREA::Main`, spawn `STG_AREA::OpenMonster`, boss spawn `rsOpenBossMonster`, event timers `EventMonsterTime`, stage loader `srReadStage`, hardcore-event init `rsInitHardCoreEvent`, entire WndProc |
 | `src/server/onserver.h` | ~500 | Shared declarations: `STG_AREA`, `STG_CHAR_INFO`, `STG_ITEMS`, `rsSTG_MONSTER_LIST`, `sHCORE_MONSTER`, field constants, extern globals |
-| `src/server/svrEventSpawn.h` | 39 | `rsEVENT_SPAWN` class declaration; `rsEVENT_CODE_SPAWN_FLAG=0x200` |
-| `src/server/svrEventSpawn.cpp` | 512 | `rsEVENT_SPAWN::Main`, `OpenCoreMonsters`, `InitCoreMonster`, `KillMonstersAll`, `FindBossCount`, `Order` (chat trigger) |
-| `src/Language/English/E_Set_EventSpawn.h` | 50 | Included directly by `svrEventSpawn.cpp`: `EVENTSPAWN_PLAYING_TIME=15` min, `EVENTSPAWN_OPEN_TIME=60` min, field-42 position/range, order dialogue and the `sHCore_EventSpawn42` monster table |
 | `src/network/transport/AreaServer.h` / `src/network/transport/AreaServer.cpp` | 11 / 329 | **Client-side only**: `AreaServer_ControlThread` manages which GameServer IP the client connects to for the two loaded stage fields.  Irrelevant to the server binary. |
 | `src/app/config/fileread.h` / `src/app/config/fileread.cpp` | — | `DecodeOpenMonster` (parses `.spm`), `rsSTG_MONSTER_LIST`, `sBOSS_MONSTER`, `rsSTG_MONSTER` |
 
@@ -111,38 +108,20 @@ struct rsSTG_MONSTER_LIST {
 
 ### `sHCORE_MONSTER` (declared `src/server/onserver.h:345`)
 
-Used by the Bellatra SoD hardcore event and wave spawns.
+Used by the Bellatra SoD hardcore event.
 
 ```cpp
 struct sHCORE_MONSTER {
-    _sHCORE_MONSTER hCoreMonster1;    // primary monster (45% weight in code)
-    _sHCORE_MONSTER hCoreMonster2;    // secondary (30%)
-    _sHCORE_MONSTER hCoreMonster3;    // tertiary (15%)
-    _sHCORE_MONSTER hCoreMonster4;    // rare (5%)
+    _sHCORE_MONSTER hCoreMonster1;    // round monsters 1-4, chosen by cumulative perCount
+    _sHCORE_MONSTER hCoreMonster2;
+    _sHCORE_MONSTER hCoreMonster3;
+    _sHCORE_MONSTER hCoreMonster4;
     _sHCORE_MONSTER hCoreMonsterBoss; // boss monster for this round
-    int  PerCount;      // sum of perCount for random selection
-    int  StartHour;     // minutes until boss spawns
-    int  State;         // EventCondition threshold for boss progression
-    int  MaxMonster;    // max monsters to spawn per wave call
-    int  DelayTime;     // seconds between wave ticks
-};
-```
-
-### `rsEVENT_SPAWN` (declared `src/server/svrEventSpawn.h:3`)
-
-One instance per area slot, held in `rsEventSpawn[STAGE_AREA_MAX]` (`svrEventSpawn.cpp:45`).
-
-```cpp
-class rsEVENT_SPAWN {
-public:
-    DWORD       dwOpenTime;         // next time this event may be triggered
-    DWORD       dwEventPlayTime;    // deadline: event ends when dwPlayServTime > this
-    DWORD       dwSpawnTime;        // next regular-wave spawn time
-    DWORD       dwBossTime;         // when to spawn the boss wave
-    int         EventFlag;          // non-zero while event is running
-    int         EventCondition;     // kill count toward boss spawn
-    STG_AREA   *lpStageArea;        // owning area
-    int         FieldCode;          // area index
+    int  PerCount;      // not read
+    int  StartHour;     // game hour at which the round starts
+    int  State;         // score threshold: the round is skipped when the best arena score is below it
+    int  MaxMonster;    // monster cap per arena room
+    int  DelayTime;     // seconds before the round's monsters start to spawn
 };
 ```
 
@@ -328,8 +307,6 @@ if Event_HardCore && lpField->FieldCode == rsSOD_FIELD (30)
 if lpField->FieldCode == rsCASTLE_FIELD (33):
     → rsMain_CombatCastle()                 // Bless Castle logic
 
-rsEventSpawn_Main(this)                     // Bellatra wave event (field 42 only)
-
 if FieldNightDay != dwServ_NightDay:
     → handle nightmare-field NPC-to-monster or monster-to-NPC transformation
     FieldNightDay = dwServ_NightDay
@@ -373,7 +350,7 @@ The first match overwrites `StgCharInfo.smCharInfo` with the event monster's dat
 
 ## Monster Spawn Lifecycle: `STG_AREA::OpenMonster` (`OnSever.cpp:7143`)
 
-**Caller:** `STG_AREA::Main()`, `rsOpenBossMonster()`, `rsEVENT_SPAWN::OpenCoreMonster()`, skill-summoned monsters, event monsters.
+**Caller:** `STG_AREA::Main()`, `rsOpenBossMonster()`, `rsHardCoreEvent_OpenMonster()`, the kill-triggered summons (`rsOpenKilledMonsterSummons()`), skill-summoned monsters, event monsters.
 
 **Signature:**
 ```cpp
@@ -469,61 +446,6 @@ Walks three hardcoded `sHCORE_MONSTER` arrays (`sHCoreEvent1`, `sHCoreEvent2`, `
 After server start, `rsOpen_SODConfig()` (`OnSever.cpp:4506`) may reload these from `Bellatra/bellatra.ini`, overriding the hardcoded arrays.
 
 The `rsHardCoreEvent_OpenMonster` function called inside `STG_AREA::Main` (for field 30 every 64 area ticks, `OnSever.cpp:6632`) spawns waves from the current SoD round's monster table.
-
----
-
-## Bellatra Event Spawn: `rsEVENT_SPAWN` (`src/server/svrEventSpawn.cpp`)
-
-Only field 42 is wired into this system (`rsEVENT_SPAWN::Main` at `svrEventSpawn.cpp:332`).
-
-### Trigger
-
-A player in field 42 within `EventSpawn_42_Range` (350 world units) of `EventSpawn_42_Posi` sends one of the three trigger phrases (`szEventSpawn_Order42[]`).  The `rsEVENT_SPAWN::Order()` function (`svrEventSpawn.cpp:380`) checks:
-
-1. `dwOpenTime < dwPlayServTime` (cooldown expired — 60-minute recast, `EVENTSPAWN_OPEN_TIME`).
-2. Sets `dwEventPlayTime = dwPlayServTime + 60000 * EVENTSPAWN_PLAYING_TIME` (15 minutes).
-3. Sets `dwOpenTime = dwPlayServTime + 60000 * EVENTSPAWN_OPEN_TIME` (60 minutes).
-4. Sets `dwBossTime = dwPlayServTime + sHCore_EventSpawn42.StartHour * 60000`.
-5. Broadcasts `E_BL_FONT_START` effect to nearby players.
-
-### Wave Loop (`rsEVENT_SPAWN::Main`, `svrEventSpawn.cpp:332`)
-
-Called each area tick from `STG_AREA::Main` via `rsEventSpawn_Main(this)` (`OnSever.cpp:7646`).  Only acts for field 42.
-
-```
-while dwEventPlayTime > dwPlayServTime:       // event is running
-    if dwSpawnTime < dwPlayServTime:          // wave interval elapsed
-        if FindEnemyCount() < 10:            // cap at 10 event monsters
-            OpenCoreMonsters(sHCore_EventSpawn42, pos, range)
-        dwSpawnTime = dwPlayServTime + DelayTime*1000   // (10 s default)
-        if dwBossTime && dwBossTime < dwPlayServTime:   // boss timer expired
-            select boss wave by EventCondition
-            OpenCoreMonsters(boss_wave, pos, range=16)
-            dwBossTime = 0
-
-if dwEventPlayTime < dwPlayServTime (event expired):
-    KillMonstersAll()
-    dwEventPlayTime = 0
-    broadcast E_BL_FONT_FAIL
-```
-
-### Kill Accounting (`rsEVENT_SPAWN::Event_KillMonster`, `svrEventSpawn.cpp:270`)
-
-Called from `srAutoCharMain` whenever a monster with `EventCode == rsEVENT_CODE_SPAWN_FLAG (0x200)` dies.  Increments `EventCondition`.  If the killed monster is `MONSTER_CLASS_BOSS`:  kills all remaining event monsters, clears `dwEventPlayTime`, broadcasts `E_BL_FONT_CON`.
-
-### Monster Weights (`OpenCoreMonsters`, `svrEventSpawn.cpp:137`)
-
-**Note:** The perCount-based weighted selection in the initialisation code is overridden at runtime.  `OpenCoreMonsters` uses a hardcoded split independent of `PerCount`:
-
-```cpp
-int rnd = rand() % 100;
-if (rnd < 45) lpCharInfo = hCoreMonster1;        // 45%
-else if (rnd < 50) lpCharInfo = hCoreMonster4;   // 5%
-else if (rnd < 80) lpCharInfo = hCoreMonster2;   // 30%
-else lpCharInfo = hCoreMonster3;                 // 20%
-```
-
-The commented-out perCount-based branch above this is **not used** (`svrEventSpawn.cpp:147–157`).
 
 ---
 

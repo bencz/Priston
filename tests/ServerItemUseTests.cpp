@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <cstring>
 #include <filesystem>
 #include <iostream>
 #include <memory>
@@ -23,6 +24,7 @@ int Server_AllocMemory();
 int Server_RemoveMemory();
 int InitMonster();
 int InitItems();
+int ConvertMonsterNames();
 int OpenMonsterFromCristal(DWORD, int, int, int, rsPLAYINFO*);
 extern int chrMonsterCnt;
 extern smCHAR_INFO* chrMonsterList;
@@ -157,6 +159,45 @@ void TestContentAndCrystalSpawn()
             area.MonsterCount == previous + 1,
             "Standard crystal spawn failed: " + std::to_string(sinGP1 | crystal));
     }
+
+    // Kill-triggered summons, with the names the running server holds.
+    ConvertMonsterNames();
+    for (const auto& summon : srOpenKidMonster)
+        Require(rsFindCatalogueMonster(summon.szParentMonName) && rsFindCatalogueMonster(summon.szChildMonName),
+            "A kid-monster summon names a monster outside the catalogue");
+    for (const auto& summon : srOpenSODCrystalGuardMonster)
+        Require(rsFindCatalogueMonster(summon.szParentMonName) && rsFindCatalogueMonster(summon.szChildMonName),
+            "A crystal tower guard names a monster outside the catalogue");
+    auto killerInfo = std::make_unique<rsPLAYINFO>();
+    ZeroMemory(killerInfo.get(), sizeof(rsPLAYINFO));
+    rsPLAYINFO& killer = *killerInfo;
+    const auto kill = [&](STG_AREA& in, const char* name, int atX, int atZ)
+    {
+        auto monster = std::make_unique<smCHAR>();
+        std::memcpy(&monster->smCharInfo, rsFindCatalogueMonster(name), sizeof(smCHAR_INFO));
+        monster->pX = atX;
+        monster->pY = y;
+        monster->pZ = atZ;
+        monster->lpExt1 = &in;
+        const int before = in.MonsterCount;
+        const int opened = rsOpenKilledMonsterSummons(monster.get(), &killer);
+        Require(in.MonsterCount == before + opened, "Summons were reported but not opened");
+        return opened;
+    };
+    Require(kill(area, "Wanted Morif", x, z) == 3, "The Wanted Morif did not call its three Mini Morifs");
+    Require(kill(area, "fire crystal", x, z) == 0, "A crystal tower outside Bless Castle called guards");
+    auto& castle = areas[rsCASTLE_FIELD];
+    castle.lpField = &field;
+    castle.lpStage = stage.get();
+    castle.StartPoint[0] = area.StartPoint[0];
+    const int gateX = 34560 * fONE, gateZ = -25785 * fONE;
+    Require(kill(castle, "fire crystal", gateX, gateZ) == 10, "A Bless Castle crystal tower did not call its guards");
+    Require(kill(castle, "castledoor", gateX, gateZ) == 6, "The Bless Castle gate did not call its soldiers");
+    Require(kill(castle, "Mini morif", gateX, gateZ) == 0, "A monster that summons nothing called others");
+    for (auto* monster : castle.lpCharMonster)
+        if (monster) monster->Close();
+    castle.lpStage = nullptr;
+
     for (auto* monster : area.lpCharMonster)
         if (monster) monster->Close();
     area.lpStage = nullptr;

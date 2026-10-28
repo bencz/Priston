@@ -801,10 +801,9 @@ Calls `SendWareHouseToClient(lpPlayInfo)` (`src/Server/OnSever.cpp`):
 **Payload struct**: `TRANS_WAREHOUSE`
 
 `case smTRANSCODE_WAREHOUSE:` in `src/Server/OnSever.cpp`:
-1. Checks `lpPlayInfo->dwFuncChkErrorFlag`; on error logs WParam=1130 and disconnects.
-2. If `OpenWarehouseInfoFlag` is set: calls `rsSaveWareHouseData(lpPlayInfo->szID, TRANS_WAREHOUSE*)` 
+1. If `OpenWarehouseInfoFlag` is set: calls `rsSaveWareHouseData(lpPlayInfo->szID, TRANS_WAREHOUSE*)` 
    (`src/persistence/characters/record.cpp`) — writes the `TRANS_WAREHOUSE` blob verbatim to the `.war` file.
-3. Sets `lpPlayInfo->dwRecordDataTime = 1` to force an immediate character-data save on
+2. Sets `lpPlayInfo->dwRecordDataTime = 1` to force an immediate character-data save on
    the same tick (prevents warehouse exploit where items are duplicated by timing the
    character save separately).
 

@@ -38,7 +38,7 @@ kick the client.
 > `_nSPRITE` and `_CHECK_MESH` defines are **off** in the normal build, so most
 > third-party hooks compile out. There is no client code-integrity check: the
 > local self-checksum (`Check_CodeSafe`) and the server-driven function-checksum
-> protocol are gone (§5). Integrity comes from server-side validation of what the
+> protocol do not exist (§5). Integrity comes from server-side validation of what the
 > client reports (§7).
 
 ### Verification status of this document
@@ -313,27 +313,17 @@ Server side (`_XTRAP_GUARD_4_SERVER`): `rsPLAYINFO.XTrapCS_Session_Buf`
 ## 5. Client code-integrity checksums (removed)
 
 There is no client code-integrity check. The server-driven function-checksum
-challenge (`smTRANSCODE_CLIENT_FUNCPOS` baseline registration,
-`smTRANSCODE_FUNCTION_MEM` / `smTRANSCODE_FUNCTION_MEM2` challenges carrying an
-x86 checksum routine, `smTRANSCODE_FUNCTON_RESULT` replies) is gone: the client
-never sends or executes it (only a commented-out fragment remains in
-`netplay.cpp`), and the server's `RecvMessage` accepts
-`smTRANSCODE_CLIENT_FUNCPOS`, `smTRANSCODE_FUNCTON_RESULT` and
-`smTRANSCODE_FUNCTION_MEM2` as no-ops. The opcode defines remain in
-`smPacket.h`. The local self-checksum `Check_CodeSafe` / `Check_CodeSafe2` no
+challenge does not exist: there are no `smTRANSCODE_CLIENT_FUNCPOS`,
+`GETCLIENT_FUNCPOS`, `FUNCTION_MEM`, `FUNCTION_MEM2`, `FUNCTON_RESULT` or
+`FUNCERROR` opcodes, no `TRANS_CLIENT_FUNPOS` / `sFUNC_VALUE` payload, no
+function-check fields in `rsPLAYINFO` and no `*CLIENT_CHECK_FUNC` server
+setting. The local self-checksum `Check_CodeSafe` / `Check_CodeSafe2` no
 longer exists; only commented-out calls remain in `playmain.cpp`.
 
 Executing code received from the network is a remote-code-execution risk, the
 32-bit x86 routines cannot run in the 64-bit client, and their keys came from
 formulas the client binary already contains, so integrity comes from
 server-side validation instead (§7).
-
-What remains is the error flag: a received `smTRANSCODE_FUNCERROR` sets
-`rsPLAYINFO.dwFuncChkErrorFlag`; a flagged player's `smTRANSCODE_RECORDDATA`
-save is logged with reason 1130 and dropped, and the player is disconnected.
-The other function-check fields in `rsPLAYINFO` (`dwClientFuncChk_1/2`,
-`FuncChkFailCount1/2`, `FuncChkSucessCount1/2`, `ClientFunChk1/2_Count`,
-`dwClientFunChk_NextTime`) are only initialised, never checked.
 
 ---
 
@@ -634,18 +624,9 @@ throughout `OnSever.cpp` for item/trade/skill validation; see grep hits at
 | `smTRANSCODE_XIGNCODE_PACKET` | `0x48470400` | both | `smPacket.h:1016` |
 | `smTRANSCODE_XIGNCODE_START` | `0x48470500` | C→S | `smPacket.h:1017` |
 | `smTRANSCODE_XTRAP_PACKET` | `0x48470300` | both | `smPacket.h:1032/1078` |
-| `smTRANSCODE_FUNCERROR` | `0x48478200` | S→Game | `smPacket.h:182` |
-| `smTRANSCODE_FUNCTION_MEM2` | `0x48478300` | unused (server ignores it, §5) | `smPacket.h:181` |
-| `smTRANSCODE_CLIENT_FUNCPOS` | `0x50320400` | unused (server ignores it, §5) | `smPacket.h:338` |
-| `smTRANSCODE_GETCLIENT_FUNCPOS` | `0x50320410` | unused | `smPacket.h:340` |
-| `smTRANSCODE_FUNCTION_MEM` | `0x50320420` | unused (§5) | `smPacket.h:343` |
-| `smTRANSCODE_FUNCTON_RESULT` | `0x50320430` | unused (server ignores it, §5) | `smPacket.h:345` |
 | `smTRANSCODE_NSPRITE` | `0x50320600` | C→S | `smPacket.h:355` |
 | `smTRANSCODE_GAMEGUARD_AUTH` | `0x50320710` | both | `smPacket.h:358` |
 | `smTRANSCODE_HACKTRAP` | `0x50320A90` | C→S | `smPacket.h:390` |
-
-(`smTRANSCODE_FUNCTON_RESULT` keeps the misspelling from the source — it is
-**not** `_FUNCTION_`.)
 
 See [networking/protocol-packets.md](../networking/protocol-packets.md) for the
 `smTRANS_COMMAND` / `smTRANS_COMMAND_DWORD` layout, the

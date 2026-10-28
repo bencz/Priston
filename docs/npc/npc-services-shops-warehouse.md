@@ -285,14 +285,13 @@ smTransCommand.SParam = 0;
 
 `src/network/dispatch/netplay.cpp:3165` receives `smTRANSCODE_OPEN_WAREHOUSE`. It checks weight constraints (UNVERIFIED: exact condition), then forwards the packet to `smWsockDataServer`. The data server responds with the actual warehouse data in a `smTRANSCODE_WAREHOUSE` packet.
 
-Handler at `src/server/OnSever.cpp:24720`:
+Handler at `src/Server/OnSever.cpp:23553`:
 ```cpp
 case smTRANSCODE_OPEN_WAREHOUSE:
-    if ( !lpPlayInfo->dwFuncChkErrorFlag )
-        SendWareHouseToClient( lpPlayInfo );
+    SendWareHouseToClient( lpPlayInfo );
 ```
 
-`SendWareHouseToClient()` (`OnSever.cpp:12656`) calls `rsLoadWareHouseData(lpPlayInfo)` which loads the player's saved warehouse binary data and sends it to the client.
+`SendWareHouseToClient()` (`OnSever.cpp:11976`) calls `rsLoadWareHouseData(lpPlayInfo)` which loads the player's saved warehouse binary data and sends it to the client.
 
 ### 3.4 Warehouse data structure
 

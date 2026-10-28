@@ -289,10 +289,9 @@ Struct: `smTRANS_COMMAND_EX` (`src/network/dispatch/netplay.cpp:8021–8044`):
 - `SxParam = GetTotalMoney() ^ LxParam`
 - `ExParam = Item.Money`
 
-**Server handler:** `src/server/OnSever.cpp:23148–23230`
-1. Check `lpPlayInfo->dwFuncChkErrorFlag` — block if function-check error.
-2. `rsDeleteInvenItem(lpPlayInfo, WParam, LParam, SParam)` — remove from server inventory; log if not found.
-3. Reply with `smTRANS_COMMAND_EX` back to client containing security codes via `rsRegist_ItemSecCode()`.
+**Server handler:** `case smTRANSCODE_SAVETHROWITEM2` (`src/Server/OnSever.cpp:22234`)
+1. `rsDeleteInvenItem(lpPlayInfo, WParam, LParam, SParam)` — remove from server inventory; log if not found.
+2. Reply with `smTRANS_COMMAND_EX` back to client containing security codes via `rsRegist_ItemSecCode()`.
 
 ### 6.4 `smTRANSCODE_SAVETHROWMONEY` — Pre-drop money save
 
@@ -420,8 +419,8 @@ Struct: `smTRANS_COMMAND`
 | `LParam` | Sub-command: `0`=invite, `1`=accept, `2`=open window, `3`=cancel |
 | `SParam` | Sender's `dwObjectSerial` |
 
-**Server handler:** `src/server/OnSever.cpp:24588–24596`
-- Guards: no `dwFuncChkErrorFlag`, no `szServerID[0]` (multi-server link), no `DisableThrowItem`.
+**Server handler:** `case smTRANSCODE_TRADE_REQUST` (`src/Server/OnSever.cpp:23432`)
+- Guards: no `szServerID[0]` (multi-server link), no `DisableThrowItem`.
 - Finds target with `srFindUserFromSerial(WParam)`, forwards to target's socket.
 
 **Client handler:** `src/network/dispatch/netplay.cpp:2931–3010`
@@ -672,8 +671,7 @@ struct sWAREHOUSE {
 
 **Client saves (client→data server):** Client sends `TRANS_WAREHOUSE` to `smWsockDataServer`.
 
-**Server handler (save):** `src/server/OnSever.cpp:24700–24718`
-- Guard: `lpPlayInfo->dwFuncChkErrorFlag` — disconnect on error.
+**Server handler (save):** `case smTRANSCODE_WAREHOUSE` (`src/Server/OnSever.cpp:23544`)
 - Guard: `lpPlayInfo->OpenWarehouseInfoFlag` must be set.
 - `rsSaveWareHouseData(szID, TRANS_WAREHOUSE*)` — write to file.
 - Set `lpPlayInfo->dwRecordDataTime = 1` for immediate record-save trigger.
@@ -1364,6 +1362,4 @@ These opcodes are sent by the server to the client to open UI windows:
 
 5. **Item FormCode:** `CheckItemForm()` (Korean: MULT=37, ADD1=5, ADD2=3, MASK=0xFF65, SHIFT=13) runs on every item received via THROWITEM, trade, and CHECKITEM. Failure logs to hack file and may send `smTRANSCODE_ERRORITEM` to strip the item from the client.
 
-6. **`dwFuncChkErrorFlag`:** If set (function-check error detected), the server blocks: SAVETHROWITEM2 (drop), warehouse save, trade requests. Logged to hack file.
-
-7. **`DisableThrowItem` / `szServerID[0]`:** Config flags that block drop, trade, and personal-shop operations on multi-server relay nodes.
+6. **`DisableThrowItem` / `szServerID[0]`:** Config flags that block drop, trade, and personal-shop operations on multi-server relay nodes.

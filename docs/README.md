@@ -72,7 +72,7 @@ The paths where each subsystem lives and the document that explains it.
 | Clan & castle siege | `src/Server/BlessCastle.h`, `src/Server/database/ServerPersistence.cpp` | [gameplay/clan-and-siege.md](gameplay/clan-and-siege.md) |
 | Trade & warehouse | `src/Server/OnSever.cpp` (`rsTradeInvenItem`), `bin/Server/DataServer/warehouse/` | [gameplay/trade-and-warehouse.md](gameplay/trade-and-warehouse.md) |
 | Drops & loot | `src/app/config/fileread.cpp` (`CreateDefItem`), `src/Server/OnSever.cpp` | [gameplay/drops-and-loot.md](gameplay/drops-and-loot.md) |
-| Server game loop (70 fps) | `src/Server/OnSever.cpp`, `src/network/transport/AreaServer.cpp`, `src/Server/svrEventSpawn.cpp` | [gameplay/server-game-loop.md](gameplay/server-game-loop.md) |
+| Server game loop (70 fps) | `src/Server/OnSever.cpp`, `src/network/transport/AreaServer.cpp` | [gameplay/server-game-loop.md](gameplay/server-game-loop.md) |
 | NPC system & dispatch | `src/Server/Svr_Damge.cpp` (`rsRecvAttackData_Old`), `src/app/playmain.cpp` (`wPlayClass`) | [npc/npc-system-and-dispatch.md](npc/npc-system-and-dispatch.md) |
 | NPC services (shop/warehouse/teleport/skills) | `src/Server/OnSever.cpp`, `src/game/`, `src/presentation/` | [npc/npc-services-shops-warehouse.md](npc/npc-services-shops-warehouse.md) |
 | NPC dialog, behavior & quests | `src/app/config/fileread.cpp` (`SetNPCMsg`), `src/game/quests/sinHaQuest.cpp`, `src/Server/svrHaQuest.h` | [npc/npc-dialog-behavior-and-quests.md](npc/npc-dialog-behavior-and-quests.md) |
@@ -224,7 +224,7 @@ The paths where each subsystem lives and the document that explains it.
 | [networking/packets-combat-skills.md](networking/packets-combat-skills.md) | Packets: Combat, Skills & Damage | `ATTACK_DAMAGE`, `DAMAGE`, range/AoE attack, `PROCESS_SKILL`/`CANCEL_SKILL`, `SKILLDELAY`, `DEAD`, `VAMPRIC`, the damage checksum validation, buff propagation, and the `0x50320036` opcode conflict. |
 | [networking/packets-items-trade.md](networking/packets-items-trade.md) | Packets: Items, Inventory, Trade & Shops | `PUTITEM`/`GETITEM`/`THROWITEM`, `INVEN_*`, the 3-phase player `TRADE`, NPC `SHOP`, `MYSHOP`, `WAREHOUSE`, `PRIMEITEM_*` item auth, `AGING`, `MANUFACTURE`, `WINGITEM`, and anti-dupe validation. |
 | [networking/packets-social-chat-party-clan.md](networking/packets-social-chat-party-clan.md) | Packets: Chat, Party, Clan, NPC & Quests | Chat & `WHISPERMESSAGE`, the 9 `PARTY_*` opcodes, `CLAN_*`, `BLESSCASTLE` siege, NPC service-window packets, and `QUEST` accept/complete — with the party/role state machines. |
-| [networking/packets-anticheat-control.md](networking/packets-anticheat-control.md) | Packets: Anti-cheat, Control & Billing | `XTRAP_*`/`XIGNCODE_*`/nProtect handshakes, the unused `FUNCTION_MEM` function-checksum opcodes, `CHECK_*`, `WARNING_*`, `SET_BLACKLIST/2/3`, kick/disconnect, billing/SOD, and `VERSION`/patch. |
+| [networking/packets-anticheat-control.md](networking/packets-anticheat-control.md) | Packets: Anti-cheat, Control & Billing | `XTRAP_*`/`XIGNCODE_*`/nProtect handshakes, the removed `FUNCTION_MEM` function-checksum opcodes, `CHECK_*`, `WARNING_*`, `SET_BLACKLIST/2/3`, kick/disconnect, billing/SOD, and `VERSION`/patch. |
 
 ---
 

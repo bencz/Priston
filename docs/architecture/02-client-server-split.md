@@ -15,7 +15,7 @@ At runtime, the single `WinMain` entry point (`src/app/WinMain.cpp:353`) reads t
 | `src/app/config/NetType.h` | Central "feature flag" header — defines `_WINMODE_DEBUG`, `_DEBUG_SOCKET`, `USE_NEW_SQLFUNCTIONS`, `USE_NEW_FEATURES`, `_NEW_ITEM_FORMCODE_/2/3`, `_SERVER_MODE_OLD` (commented out). Included transitively by nearly every TU. |
 | `src/Language/language.h` | Build-wide switches, identical for both roles: `DEFENSE_RATE` 80, `_NEW_PARTRADE`, `_WINMODE_DEBUG` (also defined in `NetType.h`), `_PACKET_PASS_XOR` 0xED, `_MODE_EXP64`, `_SECURITY_UPDATE`. It does not select a language; the build is English-only (see [localization.md](../systems/localization.md)). |
 | `src/network/transport/smwsock.h` | Defines `TCP_SERVPORT` (10009) and `TCP_GAMEPORT` (8180), and derives `CONNECTMAX` / `CONNECTMAX_MASK` from `_W_SERVER`. |
-| `src/network/protocol/smPacket.h` | Defines all network packet structures and opcodes (`smTRANSCODE_*`). Also declares `class rsPLAYINFO` (server-side per-connection state at line 1094), `struct rsSERVER_CONFIG` (at line 2434), `struct TRANS_SEVER_MAP` (at line 2409), `struct TRANS_CLIENT_FUNPOS` (at line 2673), and the `Serv_ConnectPlayer` / `Serv_DisconnectPlayer` callbacks (at lines 2651/2653). |
+| `src/network/protocol/smPacket.h` | Defines all network packet structures and opcodes (`smTRANSCODE_*`). Also declares `class rsPLAYINFO` (server-side per-connection state at line 959), `struct rsSERVER_CONFIG` (at line 2299), `struct TRANS_SEVER_MAP` (at line 2274), and the `Serv_ConnectPlayer` / `Serv_DisconnectPlayer` callbacks (at lines 2494/2496). |
 | `src/app/WinMain.cpp` | Single `WinMain` entry point. Routes to `ServerWinMain` when `_W_SERVER` and `smConfig.WinMode < 0` (lines 403–406). |
 | `src/server/OnSever.cpp` | ~36 450-line file. Contains `ServerWinMain` (line 26761), `SetupDefWindow` (line 540, performs all startup), `Serv_ConnectPlayer` (line 26050), `Serv_DisconnectPlayer` (line 26135), `InitAll` (line 11035), `RemoveAll` (line 11177), `rsRefreshConfig` (line 1413), the main server packet dispatcher, all server-side game logic, and all functions gated on `#ifdef _W_SERVER`. |
 | `src/server/onserver.h` | Server-only struct definitions: `STG_AREA` (line 130), `rsBLESS_CASTLE` (line 260), field/area constants, and extern declarations for `StageArea`, `rsPlayInfo` (line 237), `rsServerConfig` (line 235). |
@@ -24,7 +24,6 @@ At runtime, the single `WinMain` entry point (`src/app/WinMain.cpp:353`) reads t
 | `src/Server/gameSQL.cpp/.h` | SQL database class implementations (`ACCOUNTDB`, `CLANDB`, `SQLDATA_BASE`); entire file body is inside `#ifdef _W_SERVER` (line 12). |
 | `src/server/PartySever.cpp` | Server-side party management logic. |
 | `src/Server/Svr_Damge.cpp/.h` | Server-authoritative damage computation. |
-| `src/Server/svrEventSpawn.cpp/.h` | Server-side event monster spawning system. |
 | `src/AreaServer.cpp/.h` | **Client-side** area-server connection manager. Maintains connections to up to two game-server instances for dual-field display; runs as a background thread. `AreaServerMode` global defined at line 23. |
 | `src/network/dispatch/netplay.cpp` | Shared network packet dispatch (~12 850 lines). Uses `if (ServerMode)` / `if (AreaServerMode)` runtime branches where behavior differs, rather than compile-time `#ifdef`. |
 | `src/game/actors/character.cpp` | Shared character simulation (~15 900 lines). Uses `if (!ServerMode)` to skip client rendering paths. |
@@ -160,10 +159,6 @@ Server-side per-connection state object. One instance per connected TCP socket. 
 | `AdminIP` | `int` | Logged in from an admin IP address |
 | `dwObjectSerial` | `DWORD` | Unique runtime object serial |
 | `Client_Version` | `int` | Client version reported at login (`smPacket.h:1288`) |
-| `dwClientFuncChk_1/2` | `DWORD` | Outstanding anti-cheat challenge addresses |
-| `FuncChkFailCount1/2` | `int` | Failure counters for anti-cheat checks |
-| `FuncChkSucessCount1/2` | `int` | Success counters for anti-cheat checks |
-| `dwFuncChkErrorFlag` | `DWORD` | Non-zero disables item handling for this connection |
 | `srPlayBuff[srPLAYBUFF_MAX+1][TRANS_BUFF_SIZE]` | `char[][]` | Pending outbound data queue |
 | `ThrowItemInfo[THROW_ITEM_INFO_MAX]` | `sTHROW_ITEM_INFO[]` | Items on ground from this player |
 | `InvenItemInfo[INVEN_ITEM_INFO_MAX+16]` | `sTHROW_ITEM_INFO[]` | Server-side inventory mirror |
@@ -194,7 +189,6 @@ Loaded from `hotuk_server.ini` via `smConfigDecode`. Declared extern in `src/ser
 | `LimitVersionMax` | `int` | Maximum accepted client version |
 | `ConnectUserMax` | `DWORD` | Cap on simultaneous connections (applied at `OnSever.cpp:1443`) |
 | `TestSeverMode` | `int` | Enables debug-server mode when `== (LimitVersion+1)*88` (`rsRefreshConfig:1458`) |
-| `ClientFuncCheckMode` | `int` | Parsed from `*CLIENT_CHECK_FUNC`; no effect (the function-checksum protocol is removed) |
 | `ServerInventoryMode` | `int` | Enables server-authoritative inventory (forced to TRUE in `rsRefreshConfig:1438`) |
 | `UseRecorMemory` | `int` | Record data memory-buffer mode (forced to TRUE in `rsRefreshConfig:1439`) |
 | `PotionMonitor` | `int` | Potion monitoring (forced to TRUE in `rsRefreshConfig:1440`) |
@@ -244,28 +238,6 @@ struct TRANS_SEVER_MAP {
 ```
 
 Received by the client via `RecvAreaServerMap` (`src/network/transport/AreaServer.cpp:301`), which copies the map to `TransAreaServer` (global at `AreaServer.cpp:22`), sets `AreaServerMode = TRUE` (line 306), and spawns the `AreaServer_ControlThread` if not already running (line 310).
-
-### `struct TRANS_CLIENT_FUNPOS` (`src/network/protocol/smPacket.h:2562`)
-
-Payload of the unused `smTRANSCODE_CLIENT_FUNCPOS` function-checksum table. `dwFUNC_VALUE_MAX = 64`.
-
-```cpp
-struct sFUNC_VALUE {
-    DWORD dwFunc;    // base address of function in client memory
-    DWORD dwLen;     // length to checksum
-    DWORD dwChkSum;  // expected checksum
-};
-
-struct TRANS_CLIENT_FUNPOS {
-    int  size, code;
-    int  ClientVersion;
-    DWORD dwFunc_CheckMemSum;
-    int   FuncCount;
-    sFUNC_VALUE dwFuncValue[dwFUNC_VALUE_MAX];  // max 64 entries
-};
-```
-
-The structs remain in `smPacket.h`, but nothing builds or stores them: the function-checksum protocol is gone (the server ignores `smTRANSCODE_CLIENT_FUNCPOS`).
 
 ### `struct rsBLESS_CASTLE` (`src/server/onserver.h:260`)
 
@@ -488,7 +460,7 @@ The billing server is a separate process that connects to the game server and se
 
 ## Client function-checksum challenge (removed)
 
-The memory-checksum challenge (`smTRANSCODE_CLIENT_FUNCPOS` registration, `smTRANSCODE_FUNCTION_MEM` / `smTRANSCODE_FUNCTION_MEM2` challenges, `smTRANSCODE_FUNCTON_RESULT` replies) and its server file `ClientFuncPos.cpp` no longer exist. The server's `RecvMessage` treats `smTRANSCODE_CLIENT_FUNCPOS`, `smTRANSCODE_FUNCTON_RESULT` and `smTRANSCODE_FUNCTION_MEM2` as no-ops; the opcode defines remain in `smPacket.h`. Only `dwFuncChkErrorFlag` is still acted on: a received `smTRANSCODE_FUNCERROR` sets it, and a flagged player's `smTRANSCODE_RECORDDATA` save is logged (reason 1130) and dropped and the player disconnected. See [anticheat-and-security.md §5](../systems/anticheat-and-security.md).
+There is no client memory-checksum challenge. Its opcodes (`smTRANSCODE_CLIENT_FUNCPOS`, `GETCLIENT_FUNCPOS`, `FUNCTION_MEM`, `FUNCTION_MEM2`, `FUNCTON_RESULT`, `FUNCERROR`), the `TRANS_CLIENT_FUNPOS` / `sFUNC_VALUE` payload, the function-check fields of `rsPLAYINFO` and the `*CLIENT_CHECK_FUNC` server setting do not exist. See [anticheat-and-security.md §5](../systems/anticheat-and-security.md).
 
 ---
 

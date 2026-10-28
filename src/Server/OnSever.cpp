@@ -70,10 +70,6 @@
 #include "svr_Damage.h"
 #include "openlive.h"
 
-#include "svrEventSpawn.h"			//주문 시스템 추가
-
-#include "svrEventGame.h"				// 장별 - 재분배 이벤트
-
 #include "game/combat/damage.h"
 
 extern int chrMonsterCnt;
@@ -116,29 +112,6 @@ char *srBlessCastle_LeagueMsg_05;//
 
 char *srMsg_StartUser_PresentItem;
 char *srMsg_ThanksPolling;
-
-char *szMiniMorif;
-char *szWantedMorif;
-
-
-
-// 박재원 - 공성전 크리스탈 타워 방어 몬스터 이름 
-char *szMon_FireCrystal;
-char *szMon_LightningCrystal;
-char *szMon_IceCrystal;
-char *szMon_TowerCrystal;
-char *szMon_Castledoor;
-
-char *szMon_Curse_Soldier_A;
-char *szMon_Curse_Soldier_B;
-char *szMon_Curse_Soldier_C;
-char *szMon_Castledoor_Soldier;
-
-char *StateInitEvent1;
-char *StateInitEvent2;
-char *StateInitEvent3;
-char *StateInitEvent4;
-char *szEvent_HopeMsg_StateInit;
 
 #endif
 
@@ -183,8 +156,6 @@ char *srEventMonName1 = "좀비";
 
 #define	srCRISTAL_MAX		20		// pluto 가디안 디바인 추가 20
 #define MARVELCRISTAL_MAX	8
-#define srKIDMONSTER_MAX	1	// 박재원 - 미니(키드) 몬스터 소환 // 박재원 - 미니 모리프 이벤트 
-#define srSOD_GUARD_MONSTER_MAX	5	// 박재원 - 공성전 크리스탈 타워 방어 몬스터
 
 struct srCRISTAL_MONSTER {
 	char *szName;
@@ -206,29 +177,16 @@ static int rsSOD_CRYSTAL_GUARD_MONSTER_POS[7][3] = {
 };
 
 
-// 박재원 - 미니(키드) 몬스터 소환(미리 모리프 이벤트)
-struct srOPENKID_MONSTER {
-	char *szParentMonName;
-	char *szChildMonName;
-	int	mon_Num;
-	int mon_Count;
-};
-
-
-// 박재원 - 미니(키드) 몬스터 리스트 
 srOPENKID_MONSTER srOpenKidMonster[srKIDMONSTER_MAX] = {
-//	부모몬스터이름,			키드몬스터이름	  몬스터순번,	소환할 몬스터count
-	{szWantedMorif,		szMiniMorif,			0,		3}	// 박재원 - 미니 모리프 이벤트
+	{ "Wanted Morif" , "Mini morif" , 3 }
 };
 
-// 박재원 - 공성전 크리스탈 타워 방어 몬스터 리스트
 srOPENKID_MONSTER srOpenSODCrystalGuardMonster[srSOD_GUARD_MONSTER_MAX] = {
-//  크리스탈 타워,				방어몬스터이름			몬스터순번,	  소환할 방어몬스터count
-	{szMon_FireCrystal ,		szMon_Curse_Soldier_A,		100,		10}, // 0 // 저주 받은 민병
-	{szMon_IceCrystal,			szMon_Curse_Soldier_B,		100,		10}, // 1 // 저주 받은 경비병
-	{szMon_LightningCrystal,	szMon_Curse_Soldier_C,		100,		10}, // 2 // 저주 받은 수호병
-	{szMon_TowerCrystal,		szMon_Curse_Soldier_B,		100,		10}, // 3 // 저주 받은 경비병
-	{szMon_Castledoor,			szMon_Castledoor_Soldier,	101,		6}   // 4 // 성문 수호병
+	{ "fire crystal" , "Course ricarten militia" , 10 },
+	{ "ice crystal" , "Course ricarten guard" , 10 },
+	{ "lightning crystal" , "Course bless royal guard" , 10 },
+	{ "tower crystal" , "Course ricarten guard" , 10 },
+	{ "castledoor" , "Castledoor soldier" , 6 }
 };
 
 #define	srCRISTAL_RANDOM		8
@@ -1142,10 +1100,6 @@ int rsPutItem_TreasureBox( rsPLAYINFO *lpPlayInfo, DWORD Code );
 int rsPutItem_CapsuleItem( rsPLAYINFO *lpPlayInfo, DWORD Code );
 
 
-///////// 재분배 이벤트 ////////////// // 장별 - 재분배 이벤트
-int rsFiltChatMsg( rsPLAYINFO *lpPlayInfo , char *szMsg , int len );
-int rsRecvEventGame( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand );
-
 int Event_UserInfo_Init(rsPLAYINFO *lpPlayInfo, WORD sTime); //박재원 : PC방 출석이벤트시 자정마다 유저리스트 초기화
 
 
@@ -1213,13 +1167,6 @@ int rsRecord_MixtureResetItemLog( rsPLAYINFO *lpPlayInfo, sMIXTURE_RESET_ITEM_SE
 
 ////////////////////////////////////////////////////////////////////////////////////////////////
 
-// 박재원 - 미니 몬스터 소환 // 박재원 - 미니 모리프 이벤트때 미니 모리프를 소환한다.
-int rsSendAreaOpenKidMonster(rsPLAYINFO	*lpPlayInfo, smCHAR *lpChar);
-int rsOpenKidMonster(rsPLAYINFO *lpPlayInfo, smTRANS_COMMAND *lpTransCommand, int mon_Num);
-
-// 박재원 - 공성전 크리스탈 타워 방어 몬스터(용병 몬스터) 소환
-int rsSendAreaOpenSODGuardMonster(rsPLAYINFO *lpPlayInfo, smCHAR *lpChar);
-int rsOpenSODGuardMonster(rsPLAYINFO *lpPlayInfo, smTRANS_COMMAND *lpTransCommand, int mon_Num);
 
 
 //////////////////////////////// 시스템 라인 관련 ///////////////////////
@@ -2886,15 +2833,6 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 				return TRUE;
 			}
 		}
-	}
-
-	// 박재원 - 미니 몬스터 소환 // 박재원 - 미니 모리프 이벤트
-	rsSendAreaOpenKidMonster(lpPlayInfo, lpChar);
-
-	// 박재원 - 공성전 크리스탈 타워 방어 몬스터(용병 몬스터) 소환
-	if(lpPlayInfo->Position.Area == rsCASTLE_FIELD)
-	{
-		rsSendAreaOpenSODGuardMonster(lpPlayInfo, lpChar); // 공성전에서 크리스탈 타워를 격파하면 방어하는 용병들이 나온다.
 	}
 
 	//rnd = (rand()%lpMonInfo->FallItemPerMax);
@@ -7391,7 +7329,6 @@ int STG_AREA::Main()
 		rsMain_CombatCastle();
 	}
 
-	rsEventSpawn_Main( this );				//주문 시스템 추가
 
 	//밤과 낮이 바뀜
 	if ( FieldNightDay!=dwServ_NightDay ) {
@@ -8903,6 +8840,8 @@ int srAutoCharMain( smCHAR *lpChar )
 						rsReOpenEventMonster( (STG_AREA *)lpChar->lpExt1 , lpChar );
 				}
 
+				rsOpenKilledMonsterSummons( lpChar , lprsPlayInfo );
+
 				if ( lprsPlayInfo->lpsmSock && lprsPlayInfo->dwObjectSerial ) {
 
 
@@ -8948,7 +8887,6 @@ int srAutoCharMain( smCHAR *lpChar )
 
 				}
 
-				rsEventSpawn_KillMonster( lprsPlayInfo , lpChar ); //주문 시스템 추가
 
 			}
 
@@ -10098,17 +10036,6 @@ int rsGetExp_GameTime( rsPLAYINFO *lpPlayInfo )
 
 				DisconnectUser( rsPlayInfo[cnt].lpsmSock );
 			}
-
-
-
-
-
-
-
-
-			//클라이언트 펑션 포지션 검사시 10회 이상 실패면 연결 종료 ( 60,80 회마다 초기화 )
-
-
 		}
 
 		if ( smWSock[cnt].sock && smWSock[cnt].dwLastRecvTime && 
@@ -10563,8 +10490,6 @@ int InitAll()
 	InitLogSql();			//DB LOG 초기화
 	//rsInitDataBase();		//서버DB함수 초기화
 
-	//클라이언트 펑션 포지션 리셋
-
 	rsLoadCopiedItemList();			//복사 아이템 목록 불러 오기
 
 
@@ -10850,18 +10775,6 @@ int AddNewPlayInfo( smWINSOCK *lpsmSock )
 	rsPlayInfo[cnt].dwMacroTime	= 0;				//매크로 감지 시간
 	rsPlayInfo[cnt].dwMacroAngTime = 0;
 	rsPlayInfo[cnt].dwMacroChkTime = 0;
-
-	//클라이언트 펑션 첵크 초기화
-	rsPlayInfo[cnt].dwClientFuncChk_1 = 0;
-	rsPlayInfo[cnt].dwClientFuncChk_2 = 0;
-	rsPlayInfo[cnt].FuncChkFailCount1 = 0;
-	rsPlayInfo[cnt].FuncChkFailCount2 = 0;
-	rsPlayInfo[cnt].dwFuncChkErrorFlag = 0;
-	rsPlayInfo[cnt].ClientFunChk1_Count = 0;
-	rsPlayInfo[cnt].ClientFunChk2_Count = 0;
-	rsPlayInfo[cnt].FuncChkSucessCount1 = 0;
-	rsPlayInfo[cnt].FuncChkSucessCount2 = 0;
-	rsPlayInfo[cnt].dwClientFunChk_NextTime = dwPlayServTime+60*1000*5;			//3분후 설정
 
 	rsPlayInfo[cnt].dwLastSaveTime = 0;
 
@@ -12373,6 +12286,35 @@ int rsSend_BadPlayerToGameServer( smWINSOCK *lpsmSock , int BadPlayer )
 	smTransCommand.EParam = 0;
 
 	return rsSendGameServer( lpsmSock , &smTransCommand );
+}
+
+// A victim's report of the player who killed it, appended to PK_LOG. A killer
+// serial that names no connected player is not logged.
+bool rsLogPlayerKilling( const rsPLAYINFO &victim , DWORD killerSerial )
+{
+	const rsPLAYINFO *killer = srFindUserFromSerial( killerSerial );
+	if ( !killer ) return false;
+
+	SYSTEMTIME	SystemTime;
+	GetLocalTime( &SystemTime );
+	char szFileName[64];
+	snprintf( szFileName , sizeof(szFileName) , "PK_LOG\\(PK)%d-%d.log" , SystemTime.wMonth , SystemTime.wDay );
+	char szLog[256];
+	snprintf( szLog , sizeof(szLog) , "%d:%d:%d - (ID : %s) (Name : %s)is killed by (ID : %s) (Name : %s)\r\n" ,
+		SystemTime.wHour , SystemTime.wMinute , SystemTime.wSecond ,
+		victim.szID , victim.szName , killer->szID , killer->szName );
+
+	CreateDirectory( "PK_LOG" , NULL );
+	HANDLE hFile = CreateFile( szFileName , GENERIC_WRITE , FILE_SHARE_READ|FILE_SHARE_WRITE , NULL , OPEN_ALWAYS ,
+		FILE_ATTRIBUTE_NORMAL , NULL );
+	if ( hFile != INVALID_HANDLE_VALUE )
+	{
+		SetFilePointer( hFile , GetFileSize( hFile , NULL ) , NULL , FILE_BEGIN );
+		DWORD dwAccess;
+		WriteFile( hFile , szLog , static_cast<DWORD>(strlen(szLog)) , &dwAccess , NULL );
+		CloseHandle( hFile );
+	}
+	return true;
 }
 
 //배드 플레이어 게임서버에 설정
@@ -20159,7 +20101,6 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 	TRANS_CHATMESSAGE	TransChatMessage;
 	TRANS_CHATMESSAGE	*lpTransChatMessage;
 	TRANS_TRADEITEMS	*lpTransTradeItems;
-	TRANS_CLIENT_FUNPOS	*lpTransClientFunPos;
 
 	TRANS_ITEMINFO		*lpTransItemInfo;
 	psITEM		*lpsItem;
@@ -20304,10 +20245,6 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 		}
 
 		len = lstrlen( lpPlayInfo->szChatMessage );
-
-		if( rsEventSpawn_Order( lpPlayInfo , lpBuff )==0 ) break;		//주문 시스템 추가
-
-		if ( rsFiltChatMsg( lpPlayInfo , lpBuff , len )==0 ) break;		// 박재원 svrEventGame.h 추가 // 장별 - 재분배 이벤트
 
 		//긴말 ... 으로 끈음
 		if ( len>70 ) {
@@ -20915,20 +20852,6 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 		break;
 
 	case smTRANSCODE_RECORDDATA:
-		if ( lpPlayInfo->dwFuncChkErrorFlag ) {
-			//펑션첵크 에러
-			smTransCommand.WParam = 1130;
-			smTransCommand.SParam = lpPlayInfo->Client_Version;
-			smTransCommand.LParam = lpPlayInfo->dwFuncChkErrorFlag;
-			RecordHackLogFile( lpPlayInfo , &smTransCommand );
-
-			if ( lpPlayInfo->lpRecordDataBuff ) 
-				((TRANS_RECORD_DATA *)lpPlayInfo->lpRecordDataBuff)->size = 0;
-
-			DisconnectUser(lpsmSock);
-			break;
-		}
-
 		if ( lpPlayInfo->dwHopeDisconnectTime ) break;			//종료 시간 예약되 있음 ( 저장 하지 않기 )
 		if ( !lpPlayInfo->szID[0] ) break;						//로그인이 제대로 되지 않음 ( 아이디가 없다 )
 
@@ -21357,9 +21280,6 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 		if ( !lpPlayInfo->szID[0] ) break;
 		if ( !lpPlayInfo->AdminMode && lpPlayInfo->dwTime_Disconnect ) break;
 		if ( rsServerConfig.LimitVersionMax && lpTransCharCommand->SParam>rsServerConfig.LimitVersionMax ) break;//최상위 버전 검사
-
-		if ( !lpPlayInfo->szName[0] )
-			lpPlayInfo->dwClientFunChk_NextTime = dwPlayServTime+60*1000;			//1분후 부터 검사 설정
 
 		lpRecordBase = new rsRECORD_DBASE;
 
@@ -22296,7 +22216,6 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 	case smTRANSCODE_SAVETHROWITEM2:
 		lpTransCommandEx = (smTRANS_COMMAND_EX *)SockInfo->Buff;
 
-		if ( lpPlayInfo->dwFuncChkErrorFlag ) break;		//펑션 오류 캐릭 아이템 땅에 버릴수 없음
 
 #ifndef _SERVER_MODE_OLD
 		len = 0;
@@ -23394,73 +23313,6 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 		}
 		break;
 
-	case smTRANSCODE_OPENMONSTER:
-		//몬스터 출현 요구
-		// 박재원 - 미니 몬스터 소환 // 박재원 - 미니 모리프 이벤트
-		lpTransCommand = (smTRANS_COMMAND *)SockInfo->Buff;
-		switch(lpTransCommand->EParam) // 박재원 - 몬스터 순번 srOpenSODCrystalGuardMonster->mon_Num
-		{
-		case	0: // 현상수배 모리프 -> 미니모리프
-			rsOpenKidMonster(lpPlayInfo, lpTransCommand, 0);
-			break;
-		case	100: // 박재원 - 공성전 크리스탈 타워 방어 몬스터 소환(크리스탈 타워를 방어할 몬스터를 소환한다.)
-			rsOpenSODGuardMonster(lpPlayInfo, lpTransCommand, 0);
-			break;
-		case	101: // 박재원 - 공성전 크리스탈 타워 방어 몬스터 소환(성문을 방어할 몬스터를 소환한다.)
-			rsOpenSODGuardMonster(lpPlayInfo, lpTransCommand, 4);
-			break;
-		}
-	break;
-
-		lpTransCharCommand = (smTRANS_CHAR_COMMAND *)SockInfo->Buff;
-		//(땅에 떨어뜨림)
-		lpStgArea = FindStageField( lpPlayInfo->Position.x, lpPlayInfo->Position.z );
-		if ( lpStgArea ) {
-			lpStgArea->EvnMonster = TRUE;
-			STG_CHAR_INFO StgCharInfo;
-
-			len = 0;
-
-			StgCharInfo.PosiState = smCHAR_STATE_ENEMY;
-			StgCharInfo.smCharInfo.Life[0] = 100;
-			StgCharInfo.smCharInfo.Mana[0] = 100;
-			StgCharInfo.smCharInfo.Life[1] = 100;
-			StgCharInfo.smCharInfo.State = TRUE;
-
-			if ( lpStgArea->rsMonsterList.Counter ) {
-				//몬스터 설정이 있을경우
-				rnd = (rand()%lpStgArea->rsMonsterList.PecetageCount);
-				for( cnt=0;cnt<lpStgArea->rsMonsterList.Counter;cnt++ ) {
-					if ( lpStgArea->rsMonsterList.rsMonster[cnt].NumOpenStart>rnd ) break;
-				}
-				memcpy( &StgCharInfo.smCharInfo , lpStgArea->rsMonsterList.rsMonster[cnt-1].lpCharInfo , sizeof( smCHAR_INFO ) );
-				len++;
-			}
-
-			if ( lpTransCharCommand->szName[0] ) {
-				//특정 몬스터 호출
-				for(cnt=0;cnt<chrMonsterCnt;cnt++) {
-					if ( lstrcmp(chrMonsterList[cnt].szName , lpTransCharCommand->szName )==0 ) {
-						memcpy(	&StgCharInfo.smCharInfo , &chrMonsterList[cnt] , sizeof( smCHAR_INFO ) ); 
-						len++;
-						break;
-					}
-				}
-			}
-
-			if ( len ) {
-				lpChar = lpStgArea->OpenMonster( &StgCharInfo , 0 );
-				if ( lpChar ) {
-					lpChar->pX = lpPlayInfo->Position.x;
-					lpChar->pY = lpPlayInfo->Position.y;
-					lpChar->pZ = lpPlayInfo->Position.z;
-					lpChar->SetMotionFromCode( CHRMOTION_STATE_STAND );
-					lpChar->TargetMoveCount = 0;
-				}
-			}
-		}
-		break;
-
 	case smTRANSCODE_TRADEITEMS:
 		//아이템 교환 데이타 보냄
 		lpTransTradeItems = (TRANS_TRADEITEMS *)SockInfo->Buff;
@@ -23497,7 +23349,6 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 		lpTransCommand = (smTRANS_COMMAND *)SockInfo->Buff;
 		lpPlayInfo2 = srFindUserFromSerial( lpTransCommand->WParam );
 		if ( lpPlayInfo2 && lpPlayInfo2->lpsmSock ) {
-			if ( lpPlayInfo->dwFuncChkErrorFlag || lpPlayInfo2->dwFuncChkErrorFlag ) break;			//펑션 오류 캐릭 거래 금지
 			if ( lpPlayInfo->szServerID[0] || rsServerConfig.DisableThrowItem ) break;													//멀티군 연동서버 거래금지
 			lpPlayInfo2->lpsmSock->Send( (char *)lpTransCommand , lpTransCommand->size , TRUE );
 		}
@@ -23608,17 +23459,6 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 		case smTRANSCODE_WAREHOUSE:
 			//아이템 보관 창고 데이타 입수
 			//창고 데이타 저장
-			if ( lpPlayInfo->dwFuncChkErrorFlag ) {
-				//펑션첵크 에러
-				smTransCommand.WParam = 1130;
-				smTransCommand.SParam = lpPlayInfo->Client_Version;
-				smTransCommand.LParam = lpPlayInfo->dwFuncChkErrorFlag;
-				RecordHackLogFile( lpPlayInfo , &smTransCommand );
-
-				DisconnectUser(lpsmSock);
-				break;
-			}
-
 			if ( lpPlayInfo->OpenWarehouseInfoFlag ) {
 				rsSaveWareHouseData( lpPlayInfo->szID , (TRANS_WAREHOUSE *)SockInfo->Buff );
 				lpPlayInfo->dwRecordDataTime = 1;			//창고 저장시 실제 저장도 같은 시기에 하도록 ( 창고 복템 문제땜 )
@@ -23627,8 +23467,7 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 
 		case smTRANSCODE_OPEN_WAREHOUSE:
 			//창고 데이타 요구
-			if ( !lpPlayInfo->dwFuncChkErrorFlag )
-				SendWareHouseToClient( lpPlayInfo );
+			SendWareHouseToClient( lpPlayInfo );
 			break;
 
 		case smTRANSCODE_COLLECTMONEY:
@@ -23674,37 +23513,8 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 			break;
 
 		case smTRANSCODE_PLAYERKILLING:
-		{
-			//PK당한 캐릭터 정보 보내옴
-			lpTransCommand = (smTRANS_COMMAND *)SockInfo->Buff;
-
-
-			// 장별 - PK 로그
-			lpPlayInfo2 = srFindUserFromSerial( lpTransCommand->WParam );
-			HANDLE hFile;
-					char szFileName[255];
-					char szLog[500];
-					SYSTEMTIME	SystemTime;
-
-					GetLocalTime(&SystemTime);
-					sprintf(szFileName,"PK_LOG\\(PK)%d-%d.log",SystemTime.wMonth,SystemTime.wDay);
-					CreateDirectory("PK_LOG",NULL);
-					sprintf(szLog,"%d:%d:%d - (ID : %s) (Name : %s)is killed by (ID : %s) (Name : %s)\r\n",SystemTime.wHour,SystemTime.wMinute,SystemTime.wSecond,
-						lpPlayInfo->szID,lpPlayInfo->szName,lpPlayInfo2->szID,lpPlayInfo2->szName	);
-					hFile = CreateFile(szFileName,GENERIC_WRITE , FILE_SHARE_READ|FILE_SHARE_WRITE,NULL,OPEN_ALWAYS,FILE_ATTRIBUTE_NORMAL,NULL);
-					if( hFile != INVALID_HANDLE_VALUE )
-					{
-						DWORD dwFileLength = GetFileSize(hFile,NULL);
-						DWORD dwAccess;
-						SetFilePointer(hFile,dwFileLength,NULL,FILE_BEGIN);
-						WriteFile(hFile,szLog,strlen(szLog),&dwAccess,NULL);
-						CloseHandle(hFile);
-					}
-
-
-
-
-		}break;
+			rsLogPlayerKilling( *lpPlayInfo , ((smTRANS_COMMAND *)SockInfo->Buff)->WParam );
+			break;
 
 
 		case smTRANSCODE_CRAFTITEM:
@@ -23752,11 +23562,6 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 			rsCheckItemCode( lpPlayInfo , &((TRANS_ITEMINFO *)SockInfo->Buff)->Item );
 			break;
 
-		case smTRANSCODE_CLIENT_FUNCPOS:
-		case smTRANSCODE_FUNCTON_RESULT:
-		case smTRANSCODE_FUNCTION_MEM2:
-			break;
-
 		case smTRANSCODE_PROCESS_TIMEMAX:
 			//Process time monitoring results obtained values
 			lpTransCommand = (smTRANS_COMMAND *)SockInfo->Buff;
@@ -23783,12 +23588,6 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 						lpPlayInfo->BlockTime = rsAddBackListID( lpPlayInfo->szID , 1000*60*40 );	//40 분동안 블럭
 				}
 			}
-			break;
-
-		case smTRANSCODE_FUNCERROR:
-			//데이타 서버에서 펑션첵크에러 난것을 알려줌
-			if ( !lpPlayInfo->dwFuncChkErrorFlag ) 
-				lpPlayInfo->dwFuncChkErrorFlag = TRUE;
 			break;
 
 		case smTRANSCODE_BAD_PLAYER:
@@ -24518,10 +24317,6 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 			// pluto 제작 아이템 받음
 			rsRecvManufactureItem( lpPlayInfo, ( SManufactureItem_Server *)SockInfo->Buff );
 			break;
-
-		case smTRANSCODE_EVENT_GAME: // 장별 - 재분배 이벤트
-			rsRecvEventGame( lpPlayInfo, (smTRANS_COMMAND *)SockInfo->Buff  );
-		break;
 
 		case smTRANSCODE_PREMIUMITEM_INIT: //박재원 - 빌링 아이템 초기화 치트
 			lpTransCommand = (smTRANS_COMMAND *)SockInfo->Buff;
@@ -26603,27 +26398,6 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 
 		//연결종료
 		DisconnectUser( lpPlayInfo->lpsmSock );
-	}
-
-	if ( lpTransCommand->WParam==1130 ) {
-		//클라이언트 펑션 검사 오류
-		wsprintf( szBuff,msg1130, 
-			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
-			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam );
-
-		lpPlayInfo->BlockTime = rsAddBackListID( lpPlayInfo->szID , 0x7FFFFFFF );			//영구 블럭
-		//lpPlayInfo->BlockTime = rsAddBackListID( lpPlayInfo->szID , 1000*60*60*24*15 );	//보름 등록
-		rsAddBlockUserFile( lpPlayInfo->szID , szBuff );		//유저를 영구 블럭
-	}
-
-	if ( lpTransCommand->WParam==1132 ) {
-		//클라이언트 펑션 검사 횟수 오류
-		wsprintf( szBuff,msg1132, 
-			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
-			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam );
-
-		if ( !lpPlayInfo->BlockTime )
-			lpPlayInfo->BlockTime = rsAddBackListID( lpPlayInfo->szID , 1000*60*60*24 );		//24 시간 등록
 	}
 
 
@@ -34400,228 +34174,90 @@ int rsPutItem_CapsuleItem( rsPLAYINFO *lpPlayInfo, DWORD Code )
 
 }
 
-// 박재원 - 미니 몬스터 소환 // 박재원 - 미니 모리프 이벤트때 미니 모리프를 소환한다.
-int rsSendAreaOpenKidMonster(rsPLAYINFO	*lpPlayInfo, smCHAR *lpChar)
+smCHAR_INFO *rsFindCatalogueMonster( const char *szName )
 {
-	int cnt2;
-
-	for(cnt2=0 ; cnt2<srKIDMONSTER_MAX ; cnt2++)
-	{
-		if( lstrcmp(lpChar->smCharInfo.szName, srOpenKidMonster[cnt2].szParentMonName)==0 )
-		{
-			smTRANS_COMMAND smTransCommand;
-			smTransCommand.size = sizeof(smTRANS_COMMAND);
-			smTransCommand.code = smTRANSCODE_OPENMONSTER;
-			smTransCommand.WParam = lpChar->pX;
-			smTransCommand.SParam = lpChar->pY;
-			smTransCommand.LParam = lpChar->pZ;
-			smTransCommand.EParam = srOpenKidMonster[cnt2].mon_Num;; 
-			rsSendAreaServer(lpPlayInfo->lpsmSock , &smTransCommand);
-
-			break;
-		}
-	}
-
-	return TRUE;
+	for( int cnt=0;cnt<chrMonsterCnt;cnt++ )
+		if ( lstrcmp( chrMonsterList[cnt].szName , szName )==0 ) return &chrMonsterList[cnt];
+	return nullptr;
 }
 
-// 박재원 - 미니 모리프 이벤트때 미니 모리프를 소환한다.
-int rsOpenKidMonster(rsPLAYINFO *lpPlayInfo, smTRANS_COMMAND *lpTransCommand, int mon_Num)
+// Opens a summoned monster at (x, y, z) with the warp effect around the killer;
+// a leash keeps it near that point.
+static smCHAR *rsOpenSummonedMonster( STG_AREA *lpStgArea , const smCHAR_INFO *lpCharInfo , rsPLAYINFO *lpPlayInfo ,
+	int x , int y , int z , int leash )
 {
-	int x = 0;
-	int z = 0;
-	STG_AREA		*lpStgArea;
 	STG_CHAR_INFO	StgCharInfo;
-	smCHAR			*lpChar;
+	StgCharInfo.PosiState = smCHAR_STATE_ENEMY;
+	memcpy( &StgCharInfo.smCharInfo , lpCharInfo , sizeof(smCHAR_INFO) );
+	lpStgArea->EvnMonster = TRUE;
+	smCHAR *lpChar = lpStgArea->OpenMonster( &StgCharInfo , 0 );
+	if ( !lpChar ) return nullptr;
 
-	for(int cnt=0;cnt<chrMonsterCnt;cnt++ ) 
-	{
-		if(lstrcmp(chrMonsterList[cnt].szName, srOpenKidMonster[mon_Num].szChildMonName)==0 ) 
-		{	
-			for(int i=0 ; i<srOpenKidMonster[mon_Num].mon_Count ; i++)
-			{
-				x = rand()%(128*fONE);
-				z = rand()%(128*fONE);
-				x -= 64*fONE;
-				z -= 64*fONE;
-				lpStgArea = FindStageField(lpPlayInfo->Position.x, lpPlayInfo->Position.z);
+	lpChar->pX = x;
+	lpChar->pY = y;
+	lpChar->pZ = z;
+	if ( leash ) {
+		lpChar->PosiAround.x = x;
+		lpChar->PosiAround.y = y;
+		lpChar->PosiAround.z = z;
+	}
+	lpChar->DistAroundDbl = leash;
+	lpChar->SetMotionFromCode( CHRMOTION_STATE_STAND );
+	lpChar->TargetMoveCount = 0;
 
-				if(lpStgArea)
-				{
-					StgCharInfo.PosiState = smCHAR_STATE_ENEMY;
-					StgCharInfo.smCharInfo.Life[0] = 100;
-					StgCharInfo.smCharInfo.Mana[0] = 100;
-					StgCharInfo.smCharInfo.Life[1] = 100;
-					StgCharInfo.smCharInfo.State = TRUE;
+	smTRANS_COMMAND_EX	TransCommandEx;
+	ZeroMemory( &TransCommandEx , sizeof(smTRANS_COMMAND_EX) );
+	TransCommandEx.WParam = smCOMMNAD_USER_WARP;
+	TransCommandEx.LParam = x;
+	TransCommandEx.SParam = y;
+	TransCommandEx.EParam = z;
+	rsSendCommandUser( lpPlayInfo , &TransCommandEx );
+	return lpChar;
+}
 
-					memcpy(&StgCharInfo.smCharInfo, &chrMonsterList[cnt], sizeof( smCHAR_INFO) );
+// A summoned monster lands within 64 units of its point.
+static int rsSummonOffset()
+{
+	return rand()%(128*fONE) - 64*fONE;
+}
 
-					lpStgArea->EvnMonster = TRUE;
-					lpChar = lpStgArea->OpenMonster( &StgCharInfo, 0);
-					if(lpChar)
-					{
-						lpChar->pX = lpTransCommand->WParam+x;
-						lpChar->pY = lpTransCommand->SParam;
-						lpChar->pZ = lpTransCommand->LParam+z;
-						lpChar->DistAroundDbl  = 0;
-						lpChar->SetMotionFromCode(CHRMOTION_STATE_STAND);
-						lpChar->TargetMoveCount = 0;
+int rsOpenKilledMonsterSummons( smCHAR *lpChar , rsPLAYINFO *lpPlayInfo )
+{
+	STG_AREA *lpStgArea = (STG_AREA *)lpChar->lpExt1;
+	if ( !lpStgArea || !lpStgArea->lpStage ) return 0;
+	int opened = 0;
 
-						smTRANS_COMMAND_EX	TransCommandEx;
+	for( const auto &summon : srOpenKidMonster ) {
+		if ( lstrcmp( lpChar->smCharInfo.szName , summon.szParentMonName ) ) continue;
+		const smCHAR_INFO *lpChild = rsFindCatalogueMonster( summon.szChildMonName );
+		for( int cnt=0;lpChild && cnt<summon.mon_Count;cnt++ )
+			if ( rsOpenSummonedMonster( lpStgArea , lpChild , lpPlayInfo ,
+				lpChar->pX+rsSummonOffset() , lpChar->pY , lpChar->pZ+rsSummonOffset() , 0 ) )
+				opened++;
+	}
 
-						ZeroMemory( &TransCommandEx , sizeof(smTRANS_COMMAND_EX) );
-						TransCommandEx.WParam = smCOMMNAD_USER_WARP;
-						TransCommandEx.LParam = lpTransCommand->WParam+x;
-						TransCommandEx.SParam = lpTransCommand->SParam;
-						TransCommandEx.EParam = lpTransCommand->LParam+z;
-						rsSendCommandUser( lpPlayInfo , &TransCommandEx );			//이펙트 호출
-					}
-				}
-			}
-			break;
+	if ( lpStgArea-StageArea!=rsCASTLE_FIELD ) return opened;
+	for( int guard=0;guard<srSOD_GUARD_MONSTER_MAX;guard++ ) {
+		if ( lstrcmp( lpChar->smCharInfo.szName , srOpenSODCrystalGuardMonster[guard].szParentMonName ) ) continue;
+		// The gate calls its own soldiers; any crystal tower calls one of the first three kinds.
+		const auto &summon = srOpenSODCrystalGuardMonster[guard==srSOD_GUARD_CASTLE_DOOR ? guard : GetRandomPos( 0 , 2 )];
+		const smCHAR_INFO *lpChild = rsFindCatalogueMonster( summon.szChildMonName );
+		if ( !lpChild ) break;
+		for( const auto &point : rsSOD_CRYSTAL_GUARD_MONSTER_POS ) {
+			if ( point[0]!=rsCASTLE_FIELD ) continue;
+			const int dx = lpChar->pX/fONE - point[1];
+			const int dz = lpChar->pZ/fONE - point[2];
+			if ( dx*dx+dz*dz>=300*300 ) continue;
+			for( int cnt=0;cnt<summon.mon_Count;cnt++ )
+				if ( rsOpenSummonedMonster( lpStgArea , lpChild , lpPlayInfo , point[1]*fONE+rsSummonOffset() ,
+					lpChar->pY , point[2]*fONE+rsSummonOffset() , DIST_AROUND_MIDDLE ) )
+					opened++;
 		}
-	}
-
-	return TRUE;
-}
-
-
-// 박재원 - 공성전 크리스탈 타워 방어 몬스터 소환
-int rsSendAreaOpenSODGuardMonster(rsPLAYINFO *lpPlayInfo, smCHAR *lpChar)
-{
-	int cnt2;
-
-	for(cnt2=0 ; cnt2<srSOD_GUARD_MONSTER_MAX ; cnt2++)
-	{
-		if( lstrcmp(lpChar->smCharInfo.szName, srOpenSODCrystalGuardMonster[cnt2].szParentMonName)==0 )
-		{
-			smTRANS_COMMAND smTransCommand;
-			smTransCommand.size = sizeof(smTRANS_COMMAND);
-			smTransCommand.code = smTRANSCODE_OPENMONSTER;
-			smTransCommand.WParam = lpChar->pX;
-			smTransCommand.SParam = lpChar->pY;
-			smTransCommand.LParam = lpChar->pZ;
-			smTransCommand.EParam = srOpenSODCrystalGuardMonster[cnt2].mon_Num; // 몬스터 순번 
-			rsSendAreaServer(lpPlayInfo->lpsmSock , &smTransCommand);
-
-			break;
-		}
-	}
-
-	return TRUE;
-}
-
-
-// 박재원 - 공성전 크리스탈 타워 방어 몬스터(크리스탈 타워를 사냥하면 방어할 몬스터가 소환된다.)
-int rsOpenSODGuardMonster(rsPLAYINFO *lpPlayInfo, smTRANS_COMMAND *lpTransCommand, int mon_Num)
-{
-	int x = 0;
-	int z = 0;
-	STG_AREA		*lpStgArea;
-	STG_CHAR_INFO	StgCharInfo;
-	smCHAR			*lpChar;
-	int mon_x = 0;
-	int mon_z = 0;
-	int dist = 0;
-	int rand_num = 0;
-
-	if(mon_Num == 4)  // 몬스터 순번 4는 성문 수호병은 고정
-	{
-		rand_num = 4;
-	}
-	else
-		rand_num = GetRandomPos(0,2); // 1."리카르텐 민병대"  2."리카르텐 경비대"  3."블레스왕국 경비대"
-
-	for(int cnt=0;cnt<chrMonsterCnt;cnt++ ) 
-	{
-		if(lstrcmp(chrMonsterList[cnt].szName, srOpenSODCrystalGuardMonster[rand_num].szChildMonName)==0 ) // 박재원 - 방어할 몬스터 이름
-		{
-			for(int j=0 ; j<7 ; j++)
-			{
-				if(lpPlayInfo->Position.Area == rsSOD_CRYSTAL_GUARD_MONSTER_POS[j][0])  // 해당 필드
-				{
-					mon_x = abs(lpTransCommand->WParam/fONE - rsSOD_CRYSTAL_GUARD_MONSTER_POS[j][1]);	 // 해당 위치 x좌표
-					mon_z = abs(lpTransCommand->LParam/fONE - rsSOD_CRYSTAL_GUARD_MONSTER_POS[j][2]);	 // 해당 위치 z좌표
-					dist = mon_x*mon_x + mon_z*mon_z;
-					if(dist < 300*300) // 박재원 - 해당 좌표 반경
-					{
-						for(int i=0 ; i<srOpenSODCrystalGuardMonster[rand_num].mon_Count ; i++) // 소환할 방어 몬스터 개수 만큼
-						{
-							x = rand()%(128*fONE);
-							z = rand()%(128*fONE);
-							x -= 64*fONE;
-							z -= 64*fONE;
-							lpStgArea = FindStageField(lpPlayInfo->Position.x, lpPlayInfo->Position.z);
-
-							if(lpStgArea)
-							{
-								StgCharInfo.PosiState = smCHAR_STATE_ENEMY;
-								StgCharInfo.smCharInfo.Life[0] = 100;
-								StgCharInfo.smCharInfo.Mana[0] = 100;
-								StgCharInfo.smCharInfo.Life[1] = 100;
-								StgCharInfo.smCharInfo.State = TRUE;
-
-								memcpy(&StgCharInfo.smCharInfo, &chrMonsterList[cnt], sizeof( smCHAR_INFO) );
- 
-								lpStgArea->EvnMonster = TRUE;
-								lpChar = lpStgArea->OpenMonster( &StgCharInfo, 0);
-								if(lpChar)
-								{
-									lpChar->pX = rsSOD_CRYSTAL_GUARD_MONSTER_POS[j][1]*fONE+x;
-									lpChar->pY = lpTransCommand->SParam;
-									lpChar->pZ = rsSOD_CRYSTAL_GUARD_MONSTER_POS[j][2]*fONE+z;
-									lpChar->PosiAround.x = rsSOD_CRYSTAL_GUARD_MONSTER_POS[j][1]*fONE+x;
-									lpChar->PosiAround.y = lpTransCommand->SParam;
-									lpChar->PosiAround.z = rsSOD_CRYSTAL_GUARD_MONSTER_POS[j][2]*fONE+z;
-									lpChar->DistAroundDbl  = DIST_AROUND_MIDDLE;
-									lpChar->SetMotionFromCode(CHRMOTION_STATE_STAND);
-									lpChar->TargetMoveCount = 0;
-
-									smTRANS_COMMAND_EX	TransCommandEx;
-									// 워크 이펙트 호출
-									ZeroMemory( &TransCommandEx , sizeof(smTRANS_COMMAND_EX) );
-									TransCommandEx.WParam = smCOMMNAD_USER_WARP;
-									TransCommandEx.LParam = rsSOD_CRYSTAL_GUARD_MONSTER_POS[j][1]*fONE+x;
-									TransCommandEx.SParam = lpTransCommand->SParam;
-									TransCommandEx.EParam = rsSOD_CRYSTAL_GUARD_MONSTER_POS[j][2]*fONE+z;
-									rsSendCommandUser( lpPlayInfo , &TransCommandEx );			//이펙트 호출
-								}
-							}
-						}
-		
-					}
-				}
-			}
-			break;
-		}
-	}
-
-	return TRUE;
-}
-
-
-// 장별 - 재분배 이벤트
-int rsFiltChatMsg( rsPLAYINFO *lpPlayInfo , char *szMsg , int len )
-{
-
-	sveFiltChatMsg( lpPlayInfo , szMsg , len );
-
-	return TRUE;
-}
-
-// 장별 - 재분배 이벤트
-int rsRecvEventGame( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand )
-{
-
-	switch( lpTransCommand->WParam ) 
-	{
-		case smCODE_EVENT_STATE_INIT: //박재원 : 스텟 초기화 이벤트(재분배 이벤트) 
-			rsEventGame_State_Init( lpPlayInfo , lpTransCommand );
 		break;
 	}
-
-	return TRUE;
+	return opened;
 }
+
 
 // 박재원 - 2010 월드컵 이벤트 - 축구공 포션 사용
 int	rsUseSoccerBallPotionItem( DWORD dwItemCode , rsPLAYINFO *lpPlayInfo )

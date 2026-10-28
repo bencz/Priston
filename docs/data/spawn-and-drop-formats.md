@@ -16,10 +16,7 @@ This document describes the three server-side field data file extensions (`.spm`
 | `src/Server/onserver.h` | Declares `STG_AREA`, `rsSTG_MONSTER_LIST`, `sBOSS_MONSTER`, `sHCORE_MONSTER`, `_sHCORE_MONSTER`, `STG_START_POINT`, `smTRNAS_PLAYERINFO`; field constants `rsSOD_FIELD=30`, `rsBABEL_FIELD=27`, etc. |
 | `src/network/protocol/smPacket.h` | Defines `smCHAR_MONSTER_INFO` (line 547), `_FALLITEM` (line 536), `smTRNAS_PLAYERINFO` (line 1863), `FALLITEM_MAX=200`, `FALLITEM2_MAX=3`, `smTRANSCODE_PLAYERINFO=0x48470020` |
 | `smType.h` (removed; now `src/core/GameUnits.h`) | Defines `fONE = 256`, `FLOATNS = 8` — the fixed-point scale factor used in all coordinate math |
-| `src/Server/svrEventSpawn.h` | Declares `rsEVENT_SPAWN` class (Bellatra SoD arena monster spawner), `rsEVENT_CODE_SPAWN_FLAG=0x200` |
-| `src/Server/svrEventSpawn.cpp` | Implements `rsEVENT_SPAWN::Main()`, `OpenCoreMonsters()`, `InitCoreMonster()` |
 | `src/Server/OnSever.cpp` (`sHCoreEvent1`, `sHCoreEvent2`, `sHCoreEvent3`) | Inline hardcoded fallback SoD round configurations used when `bellatra.ini` is absent (a second, older set of the same arrays follows inside a `/* ... */` comment) |
-| `src/Language/English/E_Set_EventSpawn.h` | Field-42 event-spawn constants and monster table (`sHCore_EventSpawn42`) for `svrEventSpawn.cpp`; not SoD data |
 | `bin/Server/GameServer/Field/*.spm` | Monster spawn configuration text files (one per field .ASE) |
 | `bin/Server/GameServer/Field/*.spp` | Monster spawn-point binary files (array of `STG_START_POINT`) |
 | `bin/Server/GameServer/Field/*.spc` | NPC fixed-placement binary files (array of `smTRNAS_PLAYERINFO`) |
@@ -413,7 +410,7 @@ The `*연결파일` path in an `.inf` file is relative to the directory of the `
 
 ## SoD (Survival of Darkness / Bellatra) Event Config
 
-The Bellatra arena uses field code `rsSOD_FIELD = 30` (defined in `src/Server/onserver.h`). Its monster-spawn system is implemented by `rsEVENT_SPAWN` (`src/Server/svrEventSpawn.h`), which is a generic event spawner that can be bound to any field via its `FieldCode` member — it is not hardcoded to a single field number.
+The Bellatra arena uses field code `rsSOD_FIELD = 30` (defined in `src/Server/onserver.h`). Its round monsters are opened by `rsHardCoreEvent_OpenMonster()` (`src/Server/OnSever.cpp`) from the current round of `sHCoreEvent`.
 
 The arena rounds use a special text-format configuration file `Bellatra\bellatra.ini`, parsed by `Open_SODConfig()` at `src/app/config/fileread.cpp`. This is a plain text config file, completely unrelated to the binary `.spc` NPC placement files.
 
@@ -422,8 +419,8 @@ The arena rounds use a special text-format configuration file `Bellatra\bellatra
 ```cpp
 struct _sHCORE_MONSTER {   // src/Server/onserver.h
     char        szName[32];     // monster name (looked up in chrMonsterList[])
-    smCHAR_INFO *lpCharInfo;    // resolved pointer (set at runtime by InitCoreMonster)
-    int         perCount;       // weight value — stored but EFFECTIVELY IGNORED at runtime
+    smCHAR_INFO *lpCharInfo;    // resolved pointer (set at load by a chrMonsterList name match)
+    int         perCount;       // weight; made cumulative at init (see SoD Probability Selection)
 };
 
 struct sHCORE_MONSTER {    // src/Server/onserver.h
@@ -465,21 +462,17 @@ The hardcoded fallback data is the `sHCoreEvent1`..`3` arrays in `src/Server/OnS
 
 ### SoD Probability Selection
 
-At runtime, `OpenCoreMonsters()` (`src/Server/svrEventSpawn.cpp`) uses **hardcoded probability buckets**, ignoring the `perCount` field entirely:
+At load, each round's `perCount` values become cumulative: monster 2's weight adds monster 1's, monster 3's adds monster 2's, and monster 4's adds monster 3's, each only when that monster's name resolved to a `chrMonsterList` entry. `rsHardCoreEvent_OpenMonster()` then draws `cnt = rand() % 100` and takes the first of monsters 1–4 that resolved and whose cumulative weight is `>= cnt`:
 
 ```cpp
-int rnd = rand() % 100;
-// (rand()%100 range, 0-99):
-if (rnd < 50) {
-    if (rnd < 45) lpCharInfo = hCoreMonster1.lpCharInfo;  // 45% chance
-    else          lpCharInfo = hCoreMonster4.lpCharInfo;  // 5% chance
-} else {
-    if (rnd < 80) lpCharInfo = hCoreMonster2.lpCharInfo;  // 30% chance
-    else          lpCharInfo = hCoreMonster3.lpCharInfo;  // 20% chance
-}
+cnt = rand() % 100;
+if      (hCoreMonsters[0].lpCharInfo && cnt <= hCoreMonsters[0].perCount) /* monster 1 */;
+else if (hCoreMonsters[1].lpCharInfo && cnt <= hCoreMonsters[1].perCount) /* monster 2 */;
+else if (hCoreMonsters[2].lpCharInfo && cnt <= hCoreMonsters[2].perCount) /* monster 3 */;
+else if (hCoreMonsters[3].lpCharInfo && cnt <= hCoreMonsters[3].perCount) /* monster 4 */;
 ```
 
-The `perCount` fields in the data files are **effectively ignored** at runtime. The commented-out original code used the proportional system — the change was made directly in code without updating the data format.
+A draw above every cumulative weight selects nothing and leaves `lpStgCharInfo->smCharInfo` as it was. The round's boss replaces this draw for a spawn slot once that slot has opened more than `MaxMonster - 10` monsters and its boss has not appeared yet.
 
 ---
 
@@ -641,7 +634,7 @@ struct smTRNAS_PLAYERINFO {  // logical field order, disk encoding is explicit
 
 2. **Monster name matching is case-sensitive** in `.spm` files: `DecodeOpenMonster()` uses `lstrcmp()` (case-sensitive) to match `.spm` names against `chrMonsterList[i].szName` (line 5418 for regular, line 5440 for boss). If a monster's Korean name in the `.spm` doesn't exactly match the `*이름` field in the `.inf`, the `lpCharInfo` pointer remains `NULL` and the monster type is silently skipped at spawn time.
 
-3. **Event spawn uses `lstrcmpi` (case-insensitive)**: The `Open_SODConfig()` / `InitCoreMonster()` code uses `lstrcmpi()` (lines 4529, 4532, etc. in `OnSever.cpp`). This inconsistency with the `.spm` parser can cause silent failures if names differ only in case.
+3. **Event spawn uses `lstrcmpi` (case-insensitive)**: The SoD round tables resolve their names with `lstrcmpi()` (the `sHCoreEvent` name loops in `OnSever.cpp`). This inconsistency with the `.spm` parser can cause silent failures if names differ only in case.
 
 4. **`OpenBossTimeMin` range is 1–45, not 1–46**: The source comment at line 6306 says "1~46분 중 하나선택" (one of 1–46 minutes) but the code `rand()%45+1` produces values 1–45 only. The comment is wrong.
 
@@ -659,9 +652,9 @@ struct smTRNAS_PLAYERINFO {  // logical field order, disk encoding is explicit
 
 11. **`smCHAR_MONSTER_INFO::lpNpcMessage[]` holds pointers into a global pool**: `SetNPCMsg()` (`src/app/config/fileread.cpp`) interns NPC dialogue strings into `szSvr_NpcMsgs[]`, a global array limited to `SVR_NPC_MSG_MAX = 1024` entries on the server (or `32` on the client). Exceeding 1024 unique NPC lines across all files silently drops subsequent ones.
 
-12. **Event spawn monsters bypass `OpenLimit`**: Monsters spawned via `rsEVENT_SPAWN::OpenCoreMonster()` set `lpStageArea->EvnMonster = TRUE` temporarily, bypassing the normal `StartPointMonCount < OpenLimit` check. They are tracked separately by `rsEVENT_CODE_SPAWN_FLAG` (`0x200`) in `smMonsterInfo.EventCode`.
+12. **Event spawn monsters bypass `OpenLimit`**: Event openers such as `rsHardCoreEvent_OpenMonster()` (Bellatra rounds, tagged with `PartyFlag = rsHARDCORE_EVENT_FLAG`) and the kill-triggered summons set `lpStageArea->EvnMonster = TRUE` before `OpenMonster()`, bypassing the normal `StartPointMonCount < OpenLimit` check: when no start point is under its limit, `STG_AREA::SetStartPosChar()` still places the monster at an active start point and clears the flag.
 
-13. **Server-only**: All `.spm`/`.spp`/`.spc` parsing is inside `#ifdef _W_SERVER` blocks or called from server-only code paths. The client has no awareness of these files. The client only learns about monsters via network packets (`smTRANSCODE_OPENMONSTER`, `smTRANSCODE_PLAYERINFO = 0x48470020`).
+13. **Server-only**: All `.spm`/`.spp`/`.spc` parsing is inside `#ifdef _W_SERVER` blocks or called from server-only code paths. The client has no awareness of these files. The client only learns about monsters via network packets (`smTRANSCODE_PLAYERINFO = 0x48470020` and the play-data streams).
 
 14. **`fONE = 256` (FLOATNS = 8)**: The active fixed-point scale. An older commented-out definition used `fONE = 512` (FLOATNS = 9). Defined in `smType.h` (removed; now `src/core/GameUnits.h`). All spawn coordinates and distances in 3D world space are in fixed-point units where integer 1 = 1/256th of a "world unit". The `.spp` integer coordinates multiplied by `fONE = 256` give actual world positions.
 

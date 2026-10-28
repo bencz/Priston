@@ -606,7 +606,7 @@ The file is EUC-KR encoded (Korean text in comments).
 | `*ODBC_ACCOUNT` | string | `Odbc_Config.OdbcAccount` | Database login user |
 | `*ODBC_PASSWORD` | string | `Odbc_Config.OdbcPassword` | Database login password |
 | `*VERSION` | int [int] | `rsServerConfig.LimitVersion` / `LimitVersionMax` | Minimum (and optional maximum) accepted client version numbers |
-| `*PK_LOG` | flag | — | Ignored; player kills are always logged to `PK_LOG\(PK)<month>-<day>.log` |
+| `*PK_LOG` | flag | — | Ignored; a PK report that names a connected killer is always logged to `PK_LOG\(PK)<month>-<day>.log` |
 | `*XTRAP_GUARD` | int int | `rsServerConfig.XTRAP_Timer` / `XTRAP_MaxDealy` | XTrap heartbeat timer and max delay (only when `_XTRAP_GUARD_4_` defined) |
 | `*ADMIN_COMMAND` | string | `srAdminCmdCnt`, `srAdminCmd[]` | GM command prefix strings (multiple allowed) |
 | `*ADMINISTRATOR_IP` | IP IP | `rsServerConfig.AdminIP[0/1]` | Two allowed GM client IPs |
@@ -625,7 +625,6 @@ The file is EUC-KR encoded (Korean text in comments).
 | `*DISCONNECT_CLIENT_BADCODE` | flag | `rsServerConfig.bDisconnect_ClientBadCode` | Kick clients with wrong checksum |
 | `*CLSAFE_CODE` | DWORD DWORD | `rsServerConfig.CLSafeCode[0/1]` | Expected memory-safety checksum pair |
 | `*DISCONNECT_CLSAFE_CODE` | flag | `rsServerConfig.bDisconnect_CLSafeCode` | Kick clients with wrong CLSafe code |
-| `*CLIENT_CHECK_FUNC` | int | `rsServerConfig.ClientFuncCheckMode` | Parsed but has no effect (function-checksum protocol removed) |
 | `*CLIENT_PROCESS_TIME_OUT` | flag | `rsServerConfig.bClientProcessTimeOut` | Enable client heartbeat timeout |
 | `*GAME_GUARD` | flag | `rsServerConfig.bGameGuard` | Enable GameGuard on server side |
 | `*ENABLE_PK` | int | `rsServerConfig.EnablePK` | PK (player-kill) mode |

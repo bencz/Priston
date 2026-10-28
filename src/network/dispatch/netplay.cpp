@@ -6759,49 +6759,6 @@ int SendGetRecordData( char *szName )
 	return FALSE;
 }
 
-char *szCmdOpenMonster[10] = {
-	"홉고블린",
-	"홉고블린",
-	"홉고블린",
-	"킹호피",
-	"타이탄",
-	0,0,0,0,0
-};
-
-
-//몬스터 생성
-int SendOpenMonster( int State )
-{
-	smTRANS_CHAR_COMMAND	smTransCharCommand;
-	char *szMonName;
-
-	smTransCharCommand.code = smTRANSCODE_OPENMONSTER;
-	smTransCharCommand.size = sizeof( smTRANS_CHAR_COMMAND );
-	smTransCharCommand.WParam = State;
-	smTransCharCommand.LParam = 0;
-	smTransCharCommand.SParam = 0;
-
-	if ( State>=0 ) {
-		szMonName = smConfig.szCmdOpenMonster[State];
-		if ( !szMonName[0] ) szMonName = szCmdOpenMonster[State];
-	}
-
-	if ( State>=0 && szMonName )
-		lstrcpy( smTransCharCommand.szName , szMonName );
-	else
-		smTransCharCommand.szName[0];
-
-
-	smWINSOCK *lpsmSock;
-	lpsmSock = GetAreaServerSock();		//지역서버 소켓을 찾음
-	if ( lpsmSock ) {
-		return lpsmSock->Send( (char *)&smTransCharCommand , smTransCharCommand.size , TRUE );
-	}
-
-	return FALSE;
-
-}
-
 //각 코드 데이타를 반전
 int	CodeXorCharInfo()
 {
@@ -9370,19 +9327,6 @@ int SendPlayTimerMax()
 
 
 
-//서버에서 메모리 값을 정해서 가져간다
-/*
-		dwResult = fnChkMem( TransFuncMem->Param[0] , TransFuncMem->Param[1] );
-
-		smTransCommand.code = smTRANSCODE_FUNCTON_RESULT;
-		smTransCommand.size = sizeof(smTRANS_COMMAND);
-		smTransCommand.WParam = TransFuncMem->Param[0];
-		smTransCommand.LParam = TransFuncMem->Param[1];
-		smTransCommand.SParam = TransFuncMem->Param[2];
-		smTransCommand.EParam = dwResult;
-
-*/
-//서버에서 메모리 값을 정해서 가져간다
 
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -11557,14 +11501,6 @@ int RecvSodGameInfomation( void *Info )
 			sSodScore.TeamScore[2] = lpTransCommand->TeamScore[2];
 			sSodScore.TeamScore[3] = lpTransCommand->TeamScore[3];
 
-			break;
-
-		case smCODE_SOD_EFFECT:					//주문 시스템 추가 - SOD 이펙트 재사용
-			if ( !BellatraEffectInitFlag ) {
-				CreateBellatraFontEffect();
-				BellatraEffectInitFlag = TRUE;
-			}
-			SetBellatraFontEffect((EBL_FontEffectType)lpTransCommand->smTransCommand.LParam);
 			break;
 
 	}

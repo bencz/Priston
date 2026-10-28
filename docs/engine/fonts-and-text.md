@@ -84,7 +84,7 @@ where indicated; they are not evidence of an active obsolete graphics API.
 | `src/presentation/ui/drawing/drawsub.h` / `src/presentation/ui/drawing/Drawsub.cpp` | `dsTextLineOut()`: thin wrapper over Win32 `TextOut` that applies the menu-offset (`dsDrawOffset_X/Y`). The single call-site for all GDI text output in UI. |
 | `src/app/sinSubMain.cpp` / `sinSubMain.h` | Defines and creates the three game-UI GDI font handles (`sinFont`, `sinMessageFont`, `sinBoldFont`) in `sinCreatFont()`. Called from `InitSub()` at startup. |
 | `src/presentation/ui/sinInterFace.cpp` | Chat input display: reads `hTextWnd` content via `GetWindowText`, draws with `sinFont`/`hFont` + shadow-pass via `dsTextLineOut`. Contains a leftover mid-function `#include "Language/language.h"` in `cINTERFACE::Draw()`. |
-| `src/app/WinMain.cpp` | Entry point for font/input init: declares `hFont` (line 288), creates `hTextWnd` (WS_CHILD EDIT, line 637), calls `SetCreateFont()` (line 4583) for the global `hFont`, registers `EditWndProc01` subclass (line 640). |
+| `src/app/WinMain.cpp` | Entry point for font/input init: declares `hFont` (line 291), creates `hTextWnd` (WS_CHILD EDIT, line 459), calls `SetCreateFont()` (defined at line 3074, called once at line 472) for the global `hFont`, registers `EditWndProc01` subclass (line 463). |
 
 ---
 
@@ -165,7 +165,7 @@ Three global `HFONT` handles are central:
 
 | Variable | Declared in | Created in | Used for |
 |---|---|---|---|
-| `hFont` | `src/app/WinMain.cpp:288` (global), `extern` in `src/app/playmain.h:203` | `SetCreateFont()` in `src/app/WinMain.cpp:4583` | Chat input display (`sinInterFace.cpp:826`), login UI (`HoLogin.cpp`) |
+| `hFont` | `src/app/WinMain.cpp:291` (global), `extern` in `src/app/playmain.h:206` | `SetCreateFont()` in `src/app/WinMain.cpp:3074` | Chat input display (`sinInterFace.cpp:856`), character select text (`HoLogin.cpp`) |
 | `sinFont` | `src/app/sinSubMain.cpp:23` / `extern` in `sinSubMain.h:275` | `sinCreatFont()` in `sinSubMain.cpp:815` | Item tooltips, inventory text, skill names, all in-game overlay text |
 | `sinMessageFont` | `sinSubMain.cpp:24` / `sinSubMain.h:276` | `sinCreatFont()` | Message-box text |
 | `sinBoldFont` | `sinSubMain.cpp:25` / `sinSubMain.h:277` | `sinCreatFont()` | Bold item names, emphasis text |
@@ -182,10 +182,9 @@ Every GDI font uses face `"Comic Sans MS"`, `DEFAULT_CHARSET`, `OUT_DEFAULT_PREC
 | `sinMessageFont` | `sinCreatFont()` | 16 × 7 | `FW_NORMAL` |
 | `sinBoldFont` | `sinCreatFont()` | 16 × 7 | `FW_ULTRABOLD` |
 | `hFont` (global) | `SetCreateFont()` (`src/app/WinMain.cpp`) at start-up | 16 × 0 (default width) | `FW_NORMAL` |
-| `hFont` (same global) | `HoLogin::Load()` (`src/presentation/ui/login/HoLogin.cpp`) on entering character select | 16 × 0 | `FW_NORMAL` |
 | `s_EventScore_Font` | `BellatraFontEffect.cpp` | 16 × 0 | `FW_NORMAL` |
 
-`HoLogin::Load()` overwrites the global `hFont` without deleting the previous handle; only `WinMain.cpp` deletes `hFont`, at shutdown. `HoLogin` also declares a member `HFONT Font` that it selects into the text DC and deletes in `HoLogin::Close()`, but nothing assigns it and the constructor does not initialise it.
+`hFont` is created once and deleted by `WinMain.cpp` at shutdown. The character select screen (`HoLogin::DrawCharacterInfo`, `KeyFilter`, `Draw`) selects it into the text DC and owns no font of its own.
 
 ### Rendering pattern
 
@@ -356,7 +355,7 @@ static SBL_MinFontEffect s_BL_MinFontEffectBuff_3[20]; // E_BL_PRIORITY_3
 
 1. `CreateBellatraFontEffect()` (`src/presentation/ui/events/BellatraFontEffect.cpp:220`) — called from `Winmain.cpp:4922` when entering the Bellatra zone. Reads `image\Bellatra\Bellatra.dat` (raw binary dump of `s_BL_MinFontEffectInfoBuff` + `s_BL_FontEffectInfoBuff`), loads 9 BMP surfaces + 21 TGA materials, creates `s_EventScore_Font` via `CreateFont` (16, `FW_NORMAL`, `DEFAULT_CHARSET`, `"Comic Sans MS"`). After reading the file it validates every composite: `Max_MinEffect_Info` must not exceed 20, each sub-effect priority must be 0-2, each `MinEffect_InfoBuff` index must be below 50, and the referenced descriptor's `MaxFrameNum` must be 0-40. A composite that fails any check never starts.
 
-2. `SetBellatraFontEffect(eBL_Type, ...)` (`src/presentation/ui/events/BellatraFontEffect.cpp:343`) — called by game code to trigger an animation. Finds free slots in priority pools, initializes interpolation steps from frame 0, copies handle into caller's `SBL_SetFontEffect`. Returns 0 if no slots available. A type outside 1-39 (the `smCODE_SOD_EFFECT` packet passes `LParam` directly) or a composite rejected at load is treated like `E_BL_ZERO`: the caller's handle is cleared and 0 is returned.
+2. `SetBellatraFontEffect(eBL_Type, ...)` (`src/presentation/ui/events/BellatraFontEffect.cpp:343`) — called by game code to trigger an animation. Finds free slots in priority pools, initializes interpolation steps from frame 0, copies handle into caller's `SBL_SetFontEffect`. Returns 0 if no slots available. A type outside 1-39 or a composite rejected at load is treated like `E_BL_ZERO`: the caller's handle is cleared and 0 is returned.
 
 3. `MainBellatraFontEffect()` (`src/presentation/ui/events/BellatraFontEffect.cpp:443`) — called once per game tick. Advances `FrameTime` for each live instance; transitions keyframes (computing new interpolation deltas on frame advance). Handles `DELAY_LOOP` by resetting to frame 0 with new deltas; handles `DELAY_STOP` by freezing. Kills instances that exhaust `MaxFrameNum`. Sweeps `s_IsSetFontEffectBuff` and calls `CheckBellatraFontEffect` to clean up dead composites.
 
@@ -644,7 +643,7 @@ WinMain / WndProc
   -> hImc = ImmGetContext(hwnd)                   (Winmain.cpp:643)
   -> hImcEdit = ImmGetContext(hTextWnd)           (Winmain.cpp:644)
   -> SetIME_Mode(0)                               (Winmain.cpp:646)
-  -> SetCreateFont()  [creates hFont]             (Winmain.cpp:649, function at 4583)
+  -> SetCreateFont()  [creates hFont]             (Winmain.cpp:472, function at 3074)
   ...enter game loop...
   -> sinInit()                                    (Winmain.cpp:3116)
      -> InitSub()                                 (sinMain.cpp:27)
@@ -676,7 +675,7 @@ callers, not inferring it from these presentation directory names.
 
 1. **`DrawFontImage` requires byte indices 0-125.** The plain-char index is unchecked; out-of-range and negative values are unsafe, not silently skipped. Never pass multibyte strings to this function.
 
-2. **Several `HFONT` handles for the same conceptual role.** `hFont` (global at `Winmain.cpp:288`, for chat/login), `sinFont`/`sinMessageFont`/`sinBoldFont` (game UI) and the never-assigned `HoLogin::Font` are separate handles with different sizes. They are not interchangeable. Code that uses the wrong handle will render at the wrong size.
+2. **Several `HFONT` handles for the same conceptual role.** `hFont` (global at `Winmain.cpp:291`, for chat and character select) and `sinFont`/`sinMessageFont`/`sinBoldFont` (game UI) are separate handles with different sizes. They are not interchangeable. Code that uses the wrong handle will render at the wrong size.
 
 3. **`CStrClass::Format` is broken.** It computes the required buffer size correctly but never writes the formatted string into the buffer (`src/shared/STRCLASS.CPP:744-746`). Only affects `ImeClass` debug strings which are currently no-ops (all `AddString` calls commented out). Any future use of `CStrClass::Format` to produce output will silently yield empty or garbage strings.
 
@@ -707,4 +706,4 @@ callers, not inferring it from these presentation directory names.
 - `src/render/bridge/GameRenderDevice.h` and `RenderTypes.h` — native image/text submission, ScreenVertex and PrimitiveTopology used by bitmap-font and Bellatra producers; smMaterial remains owned by smLib3d
 - `src/presentation/ui/sinInterFace.cpp` — primary chat input rendering, calling `sinFont`/`hFont`/`dsTextLineOut`
 - `src/network/dispatch/netplay.cpp` — receives chat messages
-- `src/presentation/ui/login/HoLogin.cpp` — login/character-select font creation and IME mode toggling
+- `src/presentation/ui/login/HoLogin.cpp` — character-select text drawn with `hFont`, and IME mode toggling

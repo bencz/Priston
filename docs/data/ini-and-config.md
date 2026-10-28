@@ -119,8 +119,6 @@ Populated by `smConfigDecode()`, lives in the global `smConfig` (`src/app/config
 | `szExtendServerIP[32]` | `char[]` | — | Extended server IP (set equal to `szServerIP` by registry path; not a distinct INI key) |
 | `dwExtendServerPort` | `DWORD` | `TCP_SERVPORT` | Extended server port |
 | `DebugMode` | `DWORD` | 0 | Non-zero enables debug commands (chat `/`, `~`, F8 key); set via secret token in hotuk.ini; protected by `_WINMODE_DEBUG` |
-| `szCmdOpenMonster[CONFIG_KEY_MONSTER_MAX][32]` | `char[]` | — | Monster names callable via admin command (key `*MONSTER_KEY`/`*몬스터지정`) |
-| `CmdMonsterCount` | `int` | 0 | Count of above |
 
 ### `TCP_SERVPORT` — Default Server Port (`src/network/transport/smwsock.h`)
 
@@ -138,7 +136,7 @@ Source: `szConfigIniCommand[]` in `src/app/config/fileread.cpp`
 
 The command array index maps directly to `case N:` in the switch at `src/app/config/fileread.cpp:2863`.
 
-There is a single `szConfigIniCommand[]` array, terminated by `0`. Keys are matched with `lstrcmp` (case-sensitive, exact bytes). Five keys are English (`*MODE`, `*SCREENSIZE`, `*COLORMODE`, `*PLAYERSKIN`, `*MONSTER_KEY`); the others are CP949 Korean keywords.
+There is a single `szConfigIniCommand[]` array, terminated by `0`. Keys are matched with `lstrcmp` (case-sensitive, exact bytes). Four keys are English (`*MODE`, `*SCREENSIZE`, `*COLORMODE`, `*PLAYERSKIN`); the others are CP949 Korean keywords.
 
 | Index | Key | `smCONFIG` Field | Notes |
 |-------|-----|-------------------|-------|
@@ -164,8 +162,7 @@ There is a single `szConfigIniCommand[]` array, terminated by `0`. Keys are matc
 | 19 | `*캐릭터서버포트` | `dwUserServerPort` | Character server port |
 | 20 | _(secret token A)_ | `DebugMode = TRUE` | Debug activation: see below |
 | 21 | _(secret token B)_ | `DebugMode = 0x100` | Debug level 2: see below |
-| 22 | `*MONSTER_KEY` | `szCmdOpenMonster[]` | Space-separated quoted monster names |
-| 23 | `*지형애니` | `szFile_StageObject[N]`, `IsStageAniObject[N]=1` | Animated stage object |
+| 22 | `*지형애니` | `szFile_StageObject[N]`, `IsStageAniObject[N]=1` | Animated stage object |
 
 ### Debug-mode activation (cases 20–21)
 
@@ -402,7 +399,6 @@ configuration reload clears and re-reads it. See
 | `*DISCONNECT_CLIENT_BADCODE` | `*코드접속종료` | `ClientCheckOut=TRUE` | Disconnect clients with wrong checksum |
 | `*CLSAFE_CODE` | `*내부보호코드` | `dwSafeClientCode[N]`, `SafeClientCodeCount` | Expected client memory-safety codes (repeatable) |
 | `*DISCONNECT_CLSAFE_CODE` | `*보호코드오류종료` | `ClientCodeCheckOut=TRUE` | Disconnect clients with wrong safety code |
-| `*CLIENT_CHECK_FUNC` | `*펑션검사` | `ClientFuncCheckMode` | Integer; parsed but has no effect (the function-checksum protocol is removed) |
 | `*GAME_GUARD` | `*게임가드` | `GameGuard_Auth` | GameGuard (nProtect) authentication mode; default 2 if no arg |
 | `*XTRAP_GUARD` | `*엑스트랩` | `XTRAP_Timer`, `XTRAP_MaxDealy` | XTrap anti-cheat timer + delay; only active with `#ifdef _XTRAP_GUARD_4_` |
 | `*CL_PROTECT` | `*보안검사` | `CheckProtect=TRUE` | nProtect check mode |
@@ -421,7 +417,7 @@ configuration reload clears and re-reads it. See
 | `*ENABLE_PK` | `*PK허가` | `Enable_PK` | Integer; 0=off, 1=on, 2=special mode. NOTE: if value is 0, it's set to TRUE (1) (`src/app/config/fileread.cpp:1398`) |
 | `*PK_FIELD` | `*PK필드` | `Enable_PKField` | Field index where PK is allowed; default 34 (Greedy Lake) if value is 0 |
 | `*PK_FIELD_ALL` | `*PK모든필드` | `Enable_PKField_All` | Integer; enables PK in all fields |
-| `*PK_LOG` | _(none)_ | — | Not read: there is no `*PK_LOG` key. Every `smTRANSCODE_PLAYERKILLING` report is appended to `PK_LOG\(PK)<month>-<day>.log` (directory created on demand) |
+| `*PK_LOG` | _(none)_ | — | Not read: there is no `*PK_LOG` key. Every `smTRANSCODE_PLAYERKILLING` report whose `WParam` names a connected player is appended to `PK_LOG\(PK)<month>-<day>.log` by `rsLogPlayerKilling` (directory created on demand); other reports are not logged |
 | `*BLOCK_LEVEL` | `*블럭단계` | `BlockLevel` | Minimum level for block/ban; integer |
 | `*BLOCK_LOGOUT` | `*블럭아웃` | `BlockLevel_LogOut=TRUE` | Forces logout on block |
 | `*ENABLE_BLOCK_FOREVER` | `*영구블럭허가` | `ForeverBlockMode=TRUE` | Enables permanent account bans |
@@ -532,7 +528,7 @@ The shipped `bin/Server/hotuk_server.ini` (converted from EUC-KR):
 *ODBC_ACCOUNT sa                                // SA account
 *ODBC_PASSWORD @pi31415                         // password (plaintext)
 *VERSION     1800                               // required client version
-*PK_LOG                                         // ignored (PK kills are always logged)
+*PK_LOG                                         // ignored (no such key; see PK keys)
 *REC_ADMIN_CMD 5                                // log 5 recent admin commands
 *EXP_GAMETIME 3                                 // EXP gametime mode = 3
 *ADMIN_COMMAND "gm1"                            // admin password 1

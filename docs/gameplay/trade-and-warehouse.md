@@ -224,8 +224,8 @@ Player A                        Server                       Player B
 | `2` | Open trade window on recipient |
 | `3` | Cancel/close trade on both sides |
 
-Server-side checks before relaying `TRADE_REQUST` (`src/server/OnSever.cpp:24588`):
-- `lpPlayInfo->dwFuncChkErrorFlag || lpPlayInfo2->dwFuncChkErrorFlag` → drop (anti-cheat)
+Server-side checks before relaying `TRADE_REQUST` (`src/Server/OnSever.cpp:23432`):
+- the target serial (`WParam`) must name a connected player
 - `lpPlayInfo->szServerID[0] || rsServerConfig.DisableThrowItem` → drop (party-server accounts or disabled trading)
 
 ### 5.4 Trade Window Anti-Cheat: CheckTrade / ReformTrade
@@ -446,13 +446,12 @@ DataServer/warehouse/<GetUserCode(szID)>/<szID>.war
 2. Weight overload is checked first; if `Weight[0] > Weight[1]` the request is blocked.
 3. Guards: must not have trade or warehouse already open.
 
-**Server side** (`src/server/OnSever.cpp:24720`):
+**Server side** (`src/Server/OnSever.cpp:23553`):
 ```
 case smTRANSCODE_OPEN_WAREHOUSE:
-    if ( !lpPlayInfo->dwFuncChkErrorFlag )
-        SendWareHouseToClient( lpPlayInfo );
+    SendWareHouseToClient( lpPlayInfo );
 ```
-`SendWareHouseToClient` (`src/server/OnSever.cpp:12656`):
+`SendWareHouseToClient` (`src/Server/OnSever.cpp:11976`):
 - Returns FALSE if `dwDataError & rsDATA_ERROR_WAREHOUSE` (checksum error on load).
 - Calls `rsLoadWareHouseData(lpPlayInfo)`.
 
@@ -501,12 +500,9 @@ Empty warehouse initialization: if `DataSize == 0`, `Money = 2023`, `Weight[0] =
 5. Obfuscates money: `WareHouseMoney = Money XOR (dwChkSum XOR 0x48470047)`.
 6. Sends `TRANS_WAREHOUSE` to `smWsockDataServer`.
 
-**Server receipt** (`src/server/OnSever.cpp:24700`):
+**Server receipt** (`src/Server/OnSever.cpp:23544`):
 ```
 case smTRANSCODE_WAREHOUSE:
-    if (lpPlayInfo->dwFuncChkErrorFlag) {
-        // log hack 1130, disconnect
-    }
     if (lpPlayInfo->OpenWarehouseInfoFlag) {
         rsSaveWareHouseData(lpPlayInfo->szID, (TRANS_WAREHOUSE*)buff);
         lpPlayInfo->dwRecordDataTime = 1;  // trigger early character save
@@ -532,7 +528,7 @@ The `sWAREHOUSE.BuyAreaCount` field tracks purchased warehouse expansions. The b
 
 ### 7.7 Mutual Exclusion
 
-The server prevents opening the warehouse when `dwFuncChkErrorFlag` is set (anti-cheat failure). The client prevents opening while trade is open (`!cTrade.OpenFlag`) and vice versa (`src/network/dispatch/netplay.cpp:3155`). The server also rejects warehouse save if the flag is set.
+The client prevents opening the warehouse while trade is open (`!cTrade.OpenFlag`) and vice versa (`src/network/dispatch/netplay.cpp:3155`). The server passes every `smTRANSCODE_OPEN_WAREHOUSE` to `SendWareHouseToClient` and saves a `smTRANSCODE_WAREHOUSE` only while `OpenWarehouseInfoFlag` is set.
 
 ---
 

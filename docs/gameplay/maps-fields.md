@@ -6,9 +6,8 @@ This document covers the entire world-map system in PTClassic: how individual `s
 define every named zone (field), how the client loads and transitions between `.ase` stage meshes,
 the gate/warp-gate/start-point coordinate structures, server-side field instances (`STG_AREA`), and
 the three data-file formats that drive monster spawning per stage — `.spm` (monster spawn table),
-`.spp` (start-point binary), and `.spc` (fixed NPC/character binary). The event-spawn subsystem
-(`rsEVENT_SPAWN`) for field 42 (Bellatra) and the SoD `sHCoreEvent*` second event system are also
-documented.
+`.spp` (start-point binary), and `.spc` (fixed NPC/character binary). The SoD / Bellatra
+`sHCoreEvent*` round system is also documented.
 
 Everything here is client+server shared, with server-only logic gated on `#ifdef _W_SERVER` or
 runtime `if (ServerMode)`.
@@ -27,9 +26,6 @@ runtime `if (ServerMode)`.
 | `src/server/OnSever.cpp` | Implements all `STG_AREA` methods: `LoadStage`, `LoadStartPoint`, `LoadCharInfoFixed`, `OpenNpc`, `OpenMonster`, `Main`, `AddItem`, `SetStartPosChar`, etc. Also defines `SetFieldInfoPath` (line 1894) and the global `szFieldInfoPath = "GameServer\\Field\\"` (line 774). SoD event tables `sHCoreEvent1/2/3[]` at lines 4202–4237. |
 | `src/app/config/fileread.h` | Declares `DecodeOpenMonster`, `struct rsSTG_MONSTER`, `struct sBOSS_MONSTER`, `struct rsSTG_MONSTER_LIST`, `rsSTG_MONSTER_MAX=50`, `rsBOSS_MONSTER_MAX=16`. |
 | `src/app/config/fileread.cpp` | Implements `DecodeOpenMonster` (line 5382): parses `.spm` text files. |
-| `src/server/svrEventSpawn.h` | Declares `class rsEVENT_SPAWN`, `rsEVENT_SPAWN rsEventSpawn[STAGE_AREA_MAX]`, event flag constant `rsEVENT_CODE_SPAWN_FLAG=0x200`. |
-| `src/server/svrEventSpawn.cpp` | Implements the event-spawn system for field 42; includes `Language/English/E_Set_EventSpawn.h` directly. |
-| `src/Language/English/E_Set_EventSpawn.h` | Event spawn config: `EventSpawn_42_Posi`, `sHCore_EventSpawn42`, `sHCore_EventSpawn42_Boss[]`. Its monster names and dialogue are Shift-JIS Japanese strings. |
 | `src/network/protocol/smPacket.h` | Defines `smTRNAS_PLAYERINFO` (line 1863): the NPC placement record stored in `.spc` binary files. |
 | `smType.h` (removed; now `src/core/GameUnits.h`) | Fixed-point constants: `fONE=256`, `FLOATNS=8`, `SizeMAPCELL=64`. |
 | `bin/Server/GameServer/Field/*.spm` | Monster spawn table (text, EUC-KR). One per field `.ase` file. |
@@ -636,7 +632,6 @@ ServerWinMain / InitAll
                            └─ populate rsMonsterList.rsMonster[], LimitMax, OpenInterval, etc.
 
 Per server tick (every frame):
-    └─ rsEventSpawn_Main(lpStgArea)   ← Bellatra/SoD event system
     └─ STG_AREA::Main()
            Counter++
            if chrMonsterCnt > 0 && MonsterCount < LimitMax &&
@@ -710,55 +705,6 @@ guarded by `EventBossMonsterFlag` to prevent repeated triggers within the same m
 
 ---
 
-## Event Spawn System (`rsEVENT_SPAWN`)
-
-**Header**: `src/server/svrEventSpawn.h`
-**Implementation**: `src/server/svrEventSpawn.cpp`
-
-This subsystem handles a scripted arena event in field 42 (Bellatra), where players trigger a
-wave-defense by sending a trigger keyword in chat near the event position.
-
-### `class rsEVENT_SPAWN`
-
-One instance per `STG_AREA` (`rsEVENT_SPAWN rsEventSpawn[STAGE_AREA_MAX]`).
-
-| Field | Type | Meaning |
-|-------|------|---------|
-| `dwOpenTime` | `DWORD` | Server time when event is next allowed to start (cooldown timestamp). |
-| `dwEventPlayTime` | `DWORD` | Server time when the current event run expires. |
-| `dwSpawnTime` | `DWORD` | Next time to spawn a wave of monsters. |
-| `dwBossTime` | `DWORD` | Time to spawn the boss wave. Set to `dwPlayServTime + StartHour*60*1000` (StartHour is in **minutes**, not hours, despite the name). |
-| `EventFlag` | `int` | 1 when event is active. |
-| `EventCondition` | `int` | Kill count since event started (drives boss tier selection). |
-| `lpStageArea` | `STG_AREA*` | Owning stage area. |
-| `FieldCode` | `int` | The `sFIELD::FieldCode` of this area. |
-
-#### Initialization
-
-`rsEventSpawn_Main` (`svrEventSpawn.cpp:487`) initializes all slots on first call (lazy init via
-`rsEventSpawnInit` flag). For each `StageArea[cnt]` that has a loaded stage, sets
-`rsEventSpawn[cnt].lpStageArea` and `.FieldCode = cnt`.
-
-#### Key Methods
-
-| Method | Behavior |
-|--------|----------|
-| `Main()` | Called from `rsEventSpawn_Main()` each tick. For field 42: if event active and not expired, spawn waves when `FindEnemyCount() < 10`; spawn boss tier when `dwBossTime` passes; kill all and broadcast FAIL on expiry. |
-| `Order(rsPLAYINFO*, char *szText)` | Called when a player sends a chat message. Checks player is in area 42 and within `EventSpawn_42_Range` of `EventSpawn_42_Posi`. If text matches a trigger keyword in `szEventSpawn_Order42[]` and cooldown passed: starts event with 15-minute run time (`EVENTSPAWN_PLAYING_TIME=15`) and 60-minute cooldown (`EVENTSPAWN_OPEN_TIME=60`). Sets `dwBossTime = dwPlayServTime + StartHour*60*1000`. |
-| `Event_KillMonster(rsPLAYINFO*, smCHAR*)` | Increments `EventCondition` when an event monster (`EventCode == rsEVENT_CODE_SPAWN_FLAG`) dies. Boss kill (`wPlayClass[0] == MONSTER_CLASS_BOSS`) calls `KillMonstersAll()`, sets `dwEventPlayTime = 0`, broadcasts CON font effect. |
-| `InitCoreMonster(sHCORE_MONSTER*)` | Resolves monster-name strings to `chrMonsterList` pointers (guard: skips if `hCoreMonster1.lpCharInfo` already set). Computes `PerCount` as sum of the four non-boss `perCount` values. Then cumulates: `hCoreMonster2.perCount += hCoreMonster1.perCount`, etc. |
-| `OpenCoreMonster(smCHAR_INFO*, x, z)` | Spawns one instance at position `(x*fONE, z*fONE)`. Sets `smMonsterInfo.EventCode = rsEVENT_CODE_SPAWN_FLAG`. Temporarily sets `EvnMonster = TRUE` to bypass player-proximity check for start points. |
-| `OpenCoreMonsters(sHCORE_MONSTER*, x, z, range)` | Spawns `MaxMonster` instances using **hard-coded** probability: `rnd = rand()%100`: `rnd<45` → type1, `45<=rnd<50` → type4, `50<=rnd<80` → type2, `rnd>=80` → type3. **Important**: the `perCount` cumulation in `InitCoreMonster` is NOT used here; the commented-out code that would use it exists but is disabled. Positions randomized within `range` of center. |
-| `OpenUserEffect(FontEffectType, x, z, range)` | Broadcasts `smTRANSCODE_SOD_INFOMATION / smCODE_SOD_EFFECT` with the font effect code to all players within `range` tiles. |
-
-**Hard-coded probability distribution in `OpenCoreMonsters`** (verified `svrEventSpawn.cpp:158-167`):
-- type1 (`hCoreMonster1`): 45%
-- type2 (`hCoreMonster2`): 30%
-- type3 (`hCoreMonster3`): 20%
-- type4 (`hCoreMonster4`): 5%
-
----
-
 ## `sHCORE_MONSTER` / `_sHCORE_MONSTER` Structs
 
 **Defined** `src/server/onserver.h:339-358` (verified):
@@ -766,38 +712,29 @@ One instance per `STG_AREA` (`rsEVENT_SPAWN rsEventSpawn[STAGE_AREA_MAX]`).
 ```cpp
 struct _sHCORE_MONSTER {
     char        szName[32];      // monster name for chrMonsterList lookup
-    smCHAR_INFO *lpCharInfo;     // resolved pointer (null until InitCoreMonster)
-    int         perCount;        // weight used for cumulative threshold in InitCoreMonster
-                                 // (NOTE: OpenCoreMonsters uses hard-coded % instead)
+    smCHAR_INFO *lpCharInfo;     // resolved pointer (null until rsInitHardCoreEvent)
+    int         perCount;        // weight; made cumulative by rsInitHardCoreEvent
 };
 
 struct sHCORE_MONSTER {
-    _sHCORE_MONSTER hCoreMonster1;      // slot 1 (most common, 45%)
-    _sHCORE_MONSTER hCoreMonster2;      // slot 2 (30%)
-    _sHCORE_MONSTER hCoreMonster3;      // slot 3 (20%)
-    _sHCORE_MONSTER hCoreMonster4;      // slot 4 (rare, 5%)
+    _sHCORE_MONSTER hCoreMonster1;      // slot 1
+    _sHCORE_MONSTER hCoreMonster2;      // slot 2
+    _sHCORE_MONSTER hCoreMonster3;      // slot 3
+    _sHCORE_MONSTER hCoreMonster4;      // slot 4
     _sHCORE_MONSTER hCoreMonsterBoss;   // boss slot
-    int             PerCount;           // sum of 4 non-boss perCount values (computed by InitCoreMonster)
-    int             StartHour;          // minutes (misleadingly named) until boss spawns after event start
-    int             State;              // kill-count threshold for boss tier selection
-    int             MaxMonster;         // monsters to spawn per wave call
-    int             DelayTime;          // wave respawn interval in seconds
+    int             PerCount;           // not read
+    int             StartHour;          // game hour (dwServ_GameTimeHour) at which the round starts
+    int             State;              // score threshold: the round is skipped when the best arena score is below it
+    int             MaxMonster;         // monster cap per arena room
+    int             DelayTime;          // seconds before the round's monsters start to spawn
 };
 ```
 
-The struct is initialized as a brace-initializer in `E_Set_EventSpawn.h` (line 26-28):
-```
-{ monster1, monster2, monster3, monster4, boss, PerCount, StartHour, State, MaxMonster, DelayTime }
-```
-
-Values of `sHCore_EventSpawn42`: `PerCount=100, StartHour=10, State=0, MaxMonster=3, DelayTime=10`.
-The boss spawns 10 minutes after event start. Max 10 enemies alive at once. New wave every 10 seconds.
-
 ---
 
-## SoD / Bellatra Second Event System (`sHCoreEvent*` tables)
+## SoD / Bellatra Event System (`sHCoreEvent*` tables)
 
-A second, separate event mechanism is compiled directly into `OnSever.cpp` (lines 4202–4237) as
+The SoD event mechanism is compiled directly into `OnSever.cpp` (lines 4202–4237) as
 three `sHCORE_MONSTER[]` tables representing three difficulty variants for the Shrine of Destruction
 (SoD) / Bellatra content:
 
@@ -851,10 +788,6 @@ in `rsTransUpdateSod`, line 5232).
 `rsInitHardCoreEvent()` is called at server startup via `InitAll()` → `rsInitHardCoreEvent()` at
 `src/server/OnSever.cpp:1633`.
 
-This system is distinct from `rsEVENT_SPAWN` (the `rsEventSpawn[]` array). The `rsEVENT_SPAWN`
-class handles the field-42-specific chat-triggered wave event; the `sHCoreEvent*` tables drive
-the SoD hardcore/round system via `rsInitHardCoreEvent()` and the per-tick spawn loop.
-
 ---
 
 ## Client vs. Server Differences
@@ -867,7 +800,6 @@ the SoD hardcore/round system via `rsInitHardCoreEvent()` and the per-tick spawn
 | Start points | `sFIELD::StartPoint[8]` — player login/respawn positions (tile units). | `STG_AREA::StartPoint[200]` — monster spawn anchor grid loaded from `.spp`. Completely separate concept and array. |
 | Monster spawning | Not applicable. | `STG_AREA::Main()` every tick. |
 | Warp gate checks | `sFIELD::CheckWarpGate()` called client-side per frame. | Server only validates area transitions via network packets (`TRANS_SEVER_MAP`); `sFIELD` gates not checked server-side. |
-| Event spawn | Not involved. | `rsEventSpawn_Main(STG_AREA*)` called each tick for each area. |
 | Prison warp | `WarpPrisonField()` defined and declared. | Call in `netplay.cpp:3274` is commented out. Feature is disabled. |
 
 ---
@@ -938,34 +870,28 @@ not warp.
 9. **`LoadStageFromField2` is a dead function.** Declared and defined, but never called from
    anywhere. Functionally identical to `LoadStageFromField`.
 
-10. **`sHCORE_MONSTER::StartHour` is in minutes, not hours.** The field name is misleading.
-    It is multiplied by `60*1000` ms (`svrEventSpawn.cpp:429`), making it a minute count.
-    English config sets it to 10 → boss spawns 10 minutes after event start.
+10. **`sHCORE_MONSTER::StartHour` is a game hour.** A round starts when `dwServ_GameTimeHour`
+    equals the current round's `StartHour`.
 
-11. **`OpenCoreMonsters` ignores `InitCoreMonster`'s `perCount` cumulation.** The active spawn
-    code uses hard-coded `rand()%100` thresholds (45/5/30/20). The `perCount` values in the
-    `_sHCORE_MONSTER` structs and `InitCoreMonster`'s cumulation logic exist but are used only
-    in the commented-out `OpenCoreMonsters` block (`svrEventSpawn.cpp:152-155`).
+11. **`perCount` weights are cumulative at runtime.** `rsInitHardCoreEvent()` adds each
+    resolved slot's weight to the next, and `rsHardCoreEvent_OpenMonster()` takes the first
+    resolved slot whose cumulative weight is `>= rand()%100`.
 
-12. **`rsEVENT_CODE_SPAWN_FLAG = 0x200` tags event monsters.** Set in `smMonsterInfo.EventCode`.
-    `FindEnemyCount()`, `FindBossCount()`, and `KillMonstersAll()` all filter by this flag.
-    Boss identification additionally requires `wPlayClass[0] == MONSTER_CLASS_BOSS`.
-
-13. **Start point semantics differ between client and server.** `sFIELD::StartPoint[]` (max 8
+12. **Start point semantics differ between client and server.** `sFIELD::StartPoint[]` (max 8
     entries, stored in `POINT.y` for Z) are player login/respawn positions. `STG_AREA::StartPoint[]`
     (max 200 entries, `STG_START_POINT.z` field) are monster spawn anchors from `.spp`. These
     are completely separate arrays with the same name; do not confuse them.
 
-14. **Extend-server vs. main-server routing.** Fields with `PLAY_SERVER_CODE_EXTEND` are normally
+13. **Extend-server vs. main-server routing.** Fields with `PLAY_SERVER_CODE_EXTEND` are normally
     served by the "extend" process. `TRANS_SEVER_MAP` packets tell the client each field's server
     IP. When `smWsockServer == smWsockExtendServer` (single combined process), all EXTEND fields
     are re-tagged as USER at `InitField` time.
 
-15. **`ReopenCount` countdown.** `REOPEN_COUNT_NUM = 256` ticks before a dead monster's slot is
+14. **`ReopenCount` countdown.** `REOPEN_COUNT_NUM = 256` ticks before a dead monster's slot is
     freed. Fixed-position spawns (`lprsFixedPoint != NULL`) use `256 * 32 = 8192` ticks before
     removal (much longer grace period).
 
-16. **`AddWarpGate` signature note.** The declaration at `field.h:163` reads `(x, y, z, size, height)`
+15. **`AddWarpGate` signature note.** The declaration at `field.h:163` reads `(x, y, z, size, height)`
     but calling code and the implementation at `field.cpp:154` shows the second parameter is `z`
     (not `y`) in the gate position semantics. Coordinates are stored as `WarpGate[n].x`, `.y`, `.z`
     after `<< FLOATNS` shift.

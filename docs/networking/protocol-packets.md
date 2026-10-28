@@ -125,7 +125,7 @@ Opcodes are 32-bit hex values. The high 16 bits indicate the namespace; the low 
 | `smTRANSCODE_FIX_ATTACK` | `0x48478700` | S→C | Correct/cancel an invalid attack position. |
 | `smTRANSCODE_DEAD_PLAYER` | `0x48478800` | S→C | Another player died. |
 | `smTRANSCODE_DEAD_USER` | `0x50320E00` | C→S | Local player died. |
-| `smTRANSCODE_PLAYERKILLING` | `0x48470059` | C→S | PK (player killing) event. |
+| `smTRANSCODE_PLAYERKILLING` | `0x48470059` | C→S | PK report from the victim (WParam = killer serial), appended to `PK_LOG` when the killer is connected. |
 | `smTRANSCODE_REC_DAMAGEDATA` | `0x50320800` | C→S | Client reports damage history for audit. |
 | `smTRANSCODE_SUCCESS_EVATION` | `0x50320A50` | S→C | Successful evasion event. |
 | `smTRANSCODE_RESISTANCE` | `0x50320A60` | C→S | Client reports its element resistances to the server. Struct `smTRANS_RESISTANCE`. |
@@ -182,7 +182,6 @@ Opcodes are 32-bit hex values. The high 16 bits indicate the namespace; the low 
 | `smTRANSCODE_MANUFACTURE_WEIGHT_PRICE` | `0x50326002` | S→C | Price/weight info for manufacture. |
 | `smTRANSCODE_MIXTURE_RESET_ITEM` | `0x50326006` | C↔S | Reset mix item. |
 | `smTRANSCODE_OPEN_MIXTURE_RESET` | `0x484700A6` | S→C | Open mixture reset dialog. |
-| `smTRANSCODE_EVENT_GAME` | `0x50326007` | S↔C | Event game state. |
 
 ### Shop / Trade (0x4847_00xx and 0x5032_02xx)
 
@@ -284,7 +283,6 @@ Opcodes are 32-bit hex values. The high 16 bits indicate the namespace; the low 
 
 | Constant | Opcode | Direction | Description |
 |---|---|---|---|
-| `smTRANSCODE_OPENMONSTER` | `0x48470039` | C→S | Client requests to open (reveal/spawn) monsters in view. |
 | `smTRANSCODE_WING_NPC` | `0x4847005D` | S→C | Wing quest NPC interaction. |
 | `smTRANSCODE_MEDIA_NPC` | `0x4847005F` | S→C | Media/video NPC. |
 | `smTRANSCODE_COMMAND_USER` | `0x4847005C` | C↔S | Generic command to nearby characters (`smTRANS_COMMAND_EX`). Used for event items, warp, resurrection, etc. |
@@ -302,7 +300,6 @@ Opcodes are 32-bit hex values. The high 16 bits indicate the namespace; the low 
 | `smTRANSCODE_MODULE_WARNIG` | `0x48470037` | C→S | Client module warning (unauthorized DLL detected). |
 | `smTRANSCODE_BAD_PLAYER` | `0x48478600` | S→C | Server marks client as bad player. |
 | `smTRANSCODE_HACKTRAP` | `0x50320A90` | C→S | HackTrap check result from client. |
-| `smTRANSCODE_FUNCERROR` | `0x48478200` | C→S | Client function error report. |
 | `smTRANSCODE_CLIENT_ERROR` | `0x48478900` | C→S | Client error report. |
 | `smTRANSCODE_WARNING_CLIENT` | `0x50322060` | S→C | Server warns client. |
 | `smTRANSCODE_REC_ADMIN_COMMAND` | `0x50322090` | C→S | Record of admin command. |
@@ -348,11 +345,6 @@ Server-side helpers that wrap these: `rsSendDataServer` (`src/server/OnSever.cpp
 |---|---|---|---|
 | `smTRANSCODE_CONT_OBJSERIAL` | `0x48478010` | C→S | Reconnect: resumes the session of serial WParam when LParam/SParam carry the key that session's client was sent and the address matches. |
 | `smTRANSCODE_RECONNECT_KEY` | `0x48479030` | S→C | The session's random 64-bit reconnect key, sent when PLAYERINFO is accepted and after each reconnect; the client keeps it per server address. |
-| `smTRANSCODE_FUNCTION_MEM2` | `0x48478300` | — | Unused function-checksum opcode; the server's `RecvMessage` ignores it. |
-| `smTRANSCODE_FUNCTION_MEM` | `0x50320420` | — | Unused function-checksum opcode. |
-| `smTRANSCODE_CLIENT_FUNCPOS` | `0x50320400` | — | Unused (payload struct `TRANS_CLIENT_FUNPOS` still declared); the server ignores it. |
-| `smTRANSCODE_GETCLIENT_FUNCPOS` | `0x50320410` | — | Unused. |
-| `smTRANSCODE_FUNCTON_RESULT` | `0x50320430` | — | Unused (typo from source); the server ignores it. |
 | `smTRANSCODE_PROCESS_TIMEMAX` | `0x50320500` | C→S | Client reports max processing time (anti-speedhack). |
 | `smTRANSCODE_NETWORK_QUALITY` | `0x484700E0` | C→S | Client reports network quality metric. |
 | `smTRANSCODE_YAHOO_MOTION` | `0x50320E10` | C→S | Emote/yahoo motion. |
@@ -691,7 +683,6 @@ Loaded from server config file. Key networking fields:
 - `char szLinkServerIP[32]`.
 - `TRANS_SEVER_MAP AreaServer` — area server IP table (up to `SERVER_MAP_MAX=64` IPs).
 - `int GameGuard_Auth` — enables per-session GameGuard challenge.
-- `int ClientFuncCheckMode` — parsed from `*CLIENT_CHECK_FUNC`; the function-checksum protocol it once enabled no longer exists.
 - `int DisableThrowItem` — prevents item dropping.
 
 ---

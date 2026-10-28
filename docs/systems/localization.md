@@ -70,10 +70,9 @@ that includes it and the role(s) that compile it.
 | `e_sinSkill_Info.h` | Skill-info initializer list (name, description, level, mana, ...) for all classes. | `src/game/skills/sinSkill_Info.h` → `src/game/skills/sinSkill.cpp` | both |
 | `e_sinCraftItem.h` | Craft (mixing) recipe initializer list for `sCraftItem_Info[]`; repeats the `SIN_ADD_*` masks. | `sinCraftItem_Client.h` / `sinCraftItem_Server.h` → `src/game/social/trade/sinTrade.cpp` | both (one wrapper per role) |
 | `e_JobCode.h` | `JOB_DATA_CODE JobDataBase[]` (see [below](#job_data_code-and-jobdatabase)). | `src/app/config/fileread.cpp` | both |
-| `e_ServerMsg.h` | Server broadcast and notice strings: anger-monster chat, monster-flag notice, `szServerDownMsg[5]` and countdown, Bless Castle league and billing messages (`srMsg_Bl_*`), party/GM/event responses, Bless Castle monster names (`szMon_*`), Papa Chichen chat, state-init event text. | `src/Server/OnSever.cpp`, under `#ifdef _W_SERVER` | server (`OnSever.cpp` is in `PRISTON_SERVER_SOURCES`, and `PristonServer` defines `_W_SERVER=1`). The `#else` branch, which defines empty placeholders, is not compiled by the current targets. |
+| `e_ServerMsg.h` | Server broadcast and notice strings: anger-monster chat, monster-flag notice, `szServerDownMsg[5]` and countdown, Bless Castle league and billing messages (`srMsg_Bl_*`), party/GM/event responses, Papa Chichen chat and drop lines (`szPaPaChichenChatMsg[]`, `szPaPaChichenChatDropMsg[]`). | `src/Server/OnSever.cpp`, under `#ifdef _W_SERVER` | server (`OnSever.cpp` is in `PRISTON_SERVER_SOURCES`, and `PristonServer` defines `_W_SERVER=1`). The `#else` branch, which defines empty placeholders, is not compiled by the current targets. |
 | `e_TimeLimit.h` | Play-time-limit notices `MSG_TL_1_00`, `MSG_TL_2_00`, `MSG_TL_3_00`, `MSG_TL_3_30`, `MSG_TL_X_00`; `MSG_TL_4_00` and `MSG_TL_4_30` alias `MSG_TL_3_30`. | `src/Server/OnSever.cpp`, after the `_W_SERVER` block | server |
 | `e_PartyMsg.h` | `srPartyMsg1`..`srPartyMsg5`: leader changed, party disbanded, member joined, could not join, member left. | `src/Server/PartySever.cpp` (after `language.h`) | server |
-| `E_Set_EventSpawn.h` | Event-spawn constants for field 42 (`EVENTSPAWN_PLAYING_TIME` 15, `EVENTSPAWN_OPEN_TIME` 60, `EventSpawn_42_Posi`, `EventSpawn_42_Range` 350), the order dialogue `szEventSpawn_Order42[][3]` and the monster table `sHCore_EventSpawn42`. | `src/Server/svrEventSpawn.cpp` | server |
 | `E_VolText.h` | Voice-chat option labels `parkTextVO`, `parkTextMIC`, `parkTextMicON`/`OFF`, `parkTextVol`, `parkTextVolLow`/`High`, `parkTextVolErr1`/`2`. | `src/game/social/clan/cE_chatlist.cpp` inside `#ifdef PARKMENU` | client; `PARKMENU` is defined in `tjclanDEF.h` only when `PRISTON_ENABLE_LEGACY_VOICE_CHAT` is set (CMake option, default `OFF`, Windows only). |
 
 ### Play-time-limit messages
@@ -124,19 +123,15 @@ random-job keys), `GetSpecJobCode()` in the same file (after its numeric and
 
 ## Text encoding
 
-- String literals that players see are ASCII. Many English headers keep the
+- Every string literal in the English headers is ASCII. Many of them keep the
   original Korean comments in CP949 bytes (`e_sinMsg.h` most of all); edit them
   as byte-preserving text, never re-encode the file.
-- Some literals are still **Shift-JIS Japanese**, inherited from the source the
-  English set was copied from:
-  - `E_Set_EventSpawn.h`: the field-42 dialogue (`szEventSpawn_Order42`) and the
-    monster names in `sHCore_EventSpawn42`;
-  - `e_ServerMsg.h`: `szPaPaChichenChatMsg[]`, `szPaPaChichenChatDropMsg[]`,
-    the Bless Castle monster names `szMon_FireCrystal` ... `szMon_Curse_Soldier_C`
-    and `szMon_Castledoor_Soldier`, and `szEvent_HopeMsg_StateInit` /
-    `StateInitEvent1`..`4`.
-  These bytes are what the server sends or compares, so they must stay as they
-  are unless the matching data files and messages are changed together.
+- Monster names the server compares in code are not localized text: they are
+  catalogue names written in the source that uses them. Tables compared at
+  runtime use the English `*Name` that `ConvertMonsterNames()` leaves in
+  `szName` (for example the summon tables `srOpenKidMonster` and
+  `srOpenSODCrystalGuardMonster` in `OnSever.cpp`; see
+  [monsters-ai.md](../gameplay/monsters-ai.md#kill-triggered-summons)).
 - `IsDBCSLeadByte` decides where some clan UI code (`cE_Notice.cpp`,
   `clan_Enti.cpp`) splits a string. On Windows it is the Win32 API and follows
   the system ANSI code page. On Linux the shim in
@@ -157,15 +152,13 @@ The GDI fonts used for UI text are English-only:
 
 | Handle | Created in | Parameters |
 |---|---|---|
-| `hFont` (global, `src/app/WinMain.cpp`) | `SetCreateFont()` at start-up; `HoLogin::Load()` creates it again on entering character select | height 16, `FW_NORMAL`, `DEFAULT_CHARSET`, `DEFAULT_QUALITY`, `VARIABLE_PITCH`, `"Comic Sans MS"`; deleted in `WinMain.cpp` at shutdown |
+| `hFont` (global, `src/app/WinMain.cpp`) | `SetCreateFont()`, once at start-up | height 16, `FW_NORMAL`, `DEFAULT_CHARSET`, `DEFAULT_QUALITY`, `VARIABLE_PITCH`, `"Comic Sans MS"`; deleted in `WinMain.cpp` at shutdown |
 | `sinFont`, `sinMessageFont`, `sinBoldFont` | `sinCreatFont()` in `src/app/sinSubMain.cpp` | `"Comic Sans MS"`, `DEFAULT_CHARSET`; 14×6 normal, 16×7 normal, 16×7 `FW_ULTRABOLD` |
 | `s_EventScore_Font` | `src/presentation/ui/events/BellatraFontEffect.cpp` | 16, `FW_NORMAL`, `DEFAULT_CHARSET`, `"Comic Sans MS"` |
 
-`HoLogin` also has a member `HFONT Font` that is selected into the UI text DC
-(`SelectObject(hdc, Font)`) and deleted in `HoLogin::Close()`, but nothing
-assigns it; the constructor does not initialise it either. See
-[fonts-and-text.md](../engine/fonts-and-text.md) for how these GDI calls map onto
-the portable font renderer.
+The character select screen (`HoLogin`) selects `hFont` into the UI text DC.
+See [fonts-and-text.md](../engine/fonts-and-text.md) for how these GDI calls map
+onto the portable font renderer.
 
 Item tooltips measure text with `GetTextExtentPoint32` (proportional width) in
 `src/game/items/tooltip/ItemTooltipRender.cpp`: the title is centred by
@@ -241,19 +234,14 @@ nothing from it.
    new strings to the header that already owns the category and declare them in
    the matching `extern` header (`TextMessage.h`, `HoTextFile.h`, `sinMsg.h`,
    `fileread.h`, or the declarations at the top of `OnSever.cpp`).
-2. **Server text lives in server-only sources.** `OnSever.cpp`,
-   `PartySever.cpp` and `svrEventSpawn.cpp` are compiled only into
-   `PristonServer`, so `e_ServerMsg.h`, `e_TimeLimit.h`, `e_PartyMsg.h` and
-   `E_Set_EventSpawn.h` never reach the client. A string the client must show
+2. **Server text lives in server-only sources.** `OnSever.cpp` and
+   `PartySever.cpp` are compiled only into `PristonServer`, so
+   `e_ServerMsg.h`, `e_TimeLimit.h` and `e_PartyMsg.h` never reach the client. A string the client must show
    belongs in a client-side table such as `e_TextMessage.h` or `e_sinMsg.h`.
 3. **`TextMessage.h` has no include guard.** `e_TextMessage.h` includes it again
    in `TextMessage.cpp`; that is harmless because it only contains `extern`
    declarations.
-4. **Shift-JIS strings remain in the English set** (see
-   [Text encoding](#text-encoding)). They are data, not comments.
-5. **`HoLogin::Font` is never assigned** but is selected and deleted (see
-   [Fonts](#fonts)).
-6. **`sinCraftItem_Client.h` and `sinCraftItem_Server.h` are fragments**, not
+4. **`sinCraftItem_Client.h` and `sinCraftItem_Server.h` are fragments**, not
    headers: they are included inside an array initializer and must not be
    included anywhere else.
 
