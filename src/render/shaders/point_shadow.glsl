@@ -80,6 +80,8 @@ float PointShadowVisibility(int slot, vec3 offset, vec3 normal)
     return mix(1.0, visibility, uPointShadowStrength[slot]);
 }
 
+#include "../shared/LightClusterGrid.h"
+
 // Light clusters (LightClusters.h): the frame's light table in constant
 // memory and one 128-bit mask of the lights reaching each cluster.
 layout(binding = 19) uniform usamplerBuffer uLightClusterMasks;
@@ -92,7 +94,7 @@ struct ClusterLight
 };
 layout(std140, binding = 36) uniform LightClusterTable
 {
-    ClusterLight uClusterLights[128];
+    ClusterLight uClusterLights[PRISTON_MAX_FRAME_POINT_LIGHTS];
 };
 
 struct PointLightSample
@@ -123,11 +125,13 @@ PointLightSet PointLights(vec3 relativePosition)
         return set;
     }
     vec2 ndc = FragmentNdc(uLightClusterParameters.xy);
-    int column = min(int(max((ndc.x * 0.5 + 0.5) * 16.0, 0.0)), 15);
-    int row = min(int(max((ndc.y * 0.5 + 0.5) * 9.0, 0.0)), 8);
+    const int columns = PRISTON_LIGHT_CLUSTER_COLUMNS, rows = PRISTON_LIGHT_CLUSTER_ROWS;
+    int column = min(int(max((ndc.x * 0.5 + 0.5) * float(columns), 0.0)), columns - 1);
+    int row = min(int(max((ndc.y * 0.5 + 0.5) * float(rows), 0.0)), rows - 1);
     float distance = length(relativePosition + ReceiverOrigin() - uCameraPosition.xyz);
-    int slice = int(clamp(log(max(distance, 32.0)) * uLightClusterParameters.z + uLightClusterParameters.w, 0.0, 23.0));
-    set.mask = texelFetch(uLightClusterMasks, (slice * 9 + row) * 16 + column);
+    int slice = int(clamp(log(max(distance, PRISTON_LIGHT_CLUSTER_NEAR)) * uLightClusterParameters.z +
+        uLightClusterParameters.w, 0.0, float(PRISTON_LIGHT_CLUSTER_SLICES - 1)));
+    set.mask = texelFetch(uLightClusterMasks, (slice * rows + row) * columns + column);
     return set;
 }
 

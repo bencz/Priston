@@ -10,15 +10,15 @@ namespace Priston::Render
 {
 // Point lights are assigned to screen tiles and camera-distance slices once per
 // view, so every pixel evaluates exactly the lights that reach its cluster.
-inline constexpr unsigned int kLightClusterColumns = 16;
-inline constexpr unsigned int kLightClusterRows = 9;
-inline constexpr unsigned int kLightClusterSlices = 24;
+inline constexpr unsigned int kLightClusterColumns = PRISTON_LIGHT_CLUSTER_COLUMNS;
+inline constexpr unsigned int kLightClusterRows = PRISTON_LIGHT_CLUSTER_ROWS;
+inline constexpr unsigned int kLightClusterSlices = PRISTON_LIGHT_CLUSTER_SLICES;
 inline constexpr unsigned int kLightClusterCount = kLightClusterColumns * kLightClusterRows * kLightClusterSlices;
 inline constexpr unsigned int kLightClusterWords = 12;
 inline constexpr unsigned int kLightClusterTableWords = kMaxFramePointLights * kLightClusterWords;
 inline constexpr unsigned int kLightClusterMaskWords = 4;
 inline constexpr unsigned int kLightClusterBufferWords = kLightClusterTableWords + kLightClusterCount * kLightClusterMaskWords;
-inline constexpr float kLightClusterNear = 32.0f;
+inline constexpr float kLightClusterNear = static_cast<float>(PRISTON_LIGHT_CLUSTER_NEAR);
 inline constexpr float kLightClusterFar = 16384.0f;
 static_assert(kMaxFramePointLights <= 32 * kLightClusterMaskWords, "a cluster mask holds every frame light");
 

@@ -11,13 +11,14 @@
 #include "platform/Types.h"
 #include "render/materials/EffectMaterials.h"
 #include "render/materials/MaterialDescriptor.h"
+#include "render/shared/LightClusterGrid.h"
 #include "render/shared/Clouds.h"
 
 namespace Priston
 {
 namespace Render
 {
-	constexpr unsigned int kMaxFramePointLights = 128;
+	constexpr unsigned int kMaxFramePointLights = PRISTON_MAX_FRAME_POINT_LIGHTS;
 	constexpr unsigned int kMaxBatchPointLights = 8;
 	constexpr unsigned int kPointShadowLightCount = 4;
 	// A full matrix palette fits the 16 KiB uniform-block minimum of GL 3.3.

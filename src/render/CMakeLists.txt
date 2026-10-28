@@ -135,7 +135,8 @@ file(GLOB PRISTON_SHADER_SOURCES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/shaders/*.vert"
     "${CMAKE_CURRENT_SOURCE_DIR}/shaders/*.frag"
     "${CMAKE_CURRENT_SOURCE_DIR}/shaders/smaa/*.r8"
-    "${CMAKE_CURRENT_SOURCE_DIR}/shaders/smaa/*.r8g8")
+    "${CMAKE_CURRENT_SOURCE_DIR}/shaders/smaa/*.r8g8"
+    "${CMAKE_CURRENT_SOURCE_DIR}/shared/LightClusterGrid.h")
 set(PRISTON_SHADER_MANIFEST "${CMAKE_CURRENT_SOURCE_DIR}/shaders/shaders.txt")
 set(PRISTON_COMPILED_SHADERS "${CMAKE_CURRENT_BINARY_DIR}/generated/render/CompiledShaders.h")
 add_custom_command(OUTPUT "${PRISTON_COMPILED_SHADERS}"
