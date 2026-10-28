@@ -1,5 +1,6 @@
 #ifndef _HO_MIN_MAX_H
 #define _HO_MIN_MAX_H
+#include "presentation/effects/EffectRandom.h"
 #include <vector>
 #include <string>
 
@@ -40,7 +41,7 @@ Priston::Render::Color4 RandomNumber(Priston::Render::Color4 Min, Priston::Rende
 float RandomNumber(float fMin, float fMax)
 {
   if (fMin == fMax) return(fMin);
-  float fRandom = (float)rand() / (float)RAND_MAX;
+  float fRandom = (float)EffectRandom() / (float)RAND_MAX;
   return((fRandom * (float)fabs(fMax-fMin))+fMin);
 }
 
@@ -48,7 +49,7 @@ float RandomNumber(float fMin, float fMax)
 int RandomNumber(int iMin, int iMax)
 {
   if (iMin == iMax) return(iMin);
-  return((rand() % (abs(iMax-iMin)+1))+iMin);
+  return((EffectRandom() % (abs(iMax-iMin)+1))+iMin);
 }
 
 Priston::Render::Float3 RandomNumber(Priston::Render::Float3 vMin, Priston::Render::Float3 vMax)

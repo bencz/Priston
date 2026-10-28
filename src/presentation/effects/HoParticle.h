@@ -1,5 +1,6 @@
 #ifndef _HO_PARTICLE_H_
 #define _HO_PARTICLE_H_
+#include "presentation/effects/EffectRandom.h"
 
 #ifndef D3D_OVERLOADS
 #define D3D_OVERLOADS
@@ -8,7 +9,7 @@
 
 //계속 생성 되어야 하는 파티클들에 대한 정리...(불, 먼지, 피등) 
 #define MAX_PARTICLES	200
-#define RANDOM_NUM	(((FLOAT)rand()-(FLOAT)rand())/RAND_MAX)
+#define RANDOM_NUM	(((FLOAT)EffectRandom()-(FLOAT)EffectRandom())/RAND_MAX)
 
 #define MIN_SPEED		0.0f	// unit/초    (한프레임)
 #define MIN_LIFETIME	0.1f	// 최소 생명. (초단위)

@@ -6,6 +6,7 @@
 *-----------------------------------------------------------------------------*/	
 
 #include "app/sinLinkHeader.h"
+#include "presentation/effects/EffectRandom.h"
 #include "presentation/effects/AssaEffect.h"
 #include "presentation/effects/hoAssaParticleEffect.h"
 
@@ -85,15 +86,15 @@ int AssaParticle_LineIn(POINT3D *pPosi, char *texName, int continueTime, int spe
    	for(int index = 0; index < continueTime*4; index++)
 	{
 		//파티클이 나올 영역.. 
-        rand.x = GetRandomPos(-18000/1000, 18000/1000);
-		rand.y = GetRandomPos(-18000/1000, 18000/1000);
-		rand.z = GetRandomPos(-18000/1000, 18000/1000);
+        rand.x = EffectRandomPos(-18000/1000, 18000/1000);
+		rand.y = EffectRandomPos(-18000/1000, 18000/1000);
+		rand.z = EffectRandomPos(-18000/1000, 18000/1000);
 		
 		double length = sqrt((float)rand.x*(float)rand.x+
 			                 (float)rand.y*(float)rand.y+
   	 						 (float)rand.z*(float)rand.z);
 		
-	 	int range = GetRandomPos(20000, 21000);
+	 	int range = EffectRandomPos(20000, 21000);
  		curPos.x = int(((float)rand.x/length)*(float)range+(float)pPosi->x);
 		curPos.y = int(((float)rand.y/length)*(float)range+(float)pPosi->y);
 		curPos.z = int(((float)rand.z/length)*(float)range+(float)pPosi->z);
@@ -157,15 +158,15 @@ int AssaParticle_LineOut(POINT3D *pPosi , char *texName, int continueTime, int s
 	for(int index = 0; index < continueTime*4; index++)
 	{
 		//파티클이 나올 영역..
- 		rand.x = GetRandomPos(-10000, 10000)/100;
-		rand.y = GetRandomPos(-10000, 10000)/100;
-		rand.z = GetRandomPos(-10000, 10000)/100;
+ 		rand.x = EffectRandomPos(-10000, 10000)/100;
+		rand.y = EffectRandomPos(-10000, 10000)/100;
+		rand.z = EffectRandomPos(-10000, 10000)/100;
 		
 		double length = sqrt((float)rand.x*(float)rand.x+
 			                 (float)rand.y*(float)rand.y+
 							 (float)rand.z*(float)rand.z);
 		
- 		int range = GetRandomPos(5000,7000);
+ 		int range = EffectRandomPos(5000,7000);
      	curPos.x = int(float(rand.x)/length*(float)range+(float)pPosi->x);
 		curPos.y = int(float(rand.y)/length*(float)range+(float)pPosi->y);
 		curPos.z = int(float(rand.z)/length*(float)range+(float)pPosi->z);
@@ -176,7 +177,7 @@ int AssaParticle_LineOut(POINT3D *pPosi , char *texName, int continueTime, int s
 			Assa = SetAssaEffect(150-(speed/2),texName,0,&curPos,0);                
 		
   		cAssaEffect[Assa]->FACE_TYPE = ASSAFACE_SCALE;
-  		cAssaEffect[Assa]->Time = GetRandomPos(-2,0)-delay;
+  		cAssaEffect[Assa]->Time = EffectRandomPos(-2,0)-delay;
 		
 		if(length == 0)
 			length = 1;
@@ -221,15 +222,15 @@ void SkillGodBless(smCHAR *pChar)
     for(int index = 0; index < 20; index++)
 	{
 		//파티클이 나올 영역.. 
-        rand.x = GetRandomPos(-18, 18);
-		rand.y = GetRandomPos(-18, 18);
-		rand.z = GetRandomPos(-18, 18);
+        rand.x = EffectRandomPos(-18, 18);
+		rand.y = EffectRandomPos(-18, 18);
+		rand.z = EffectRandomPos(-18, 18);
 		
 		double length = sqrt((float)rand.x*(float)rand.x+(float)rand.y*(float)rand.y+(float)rand.z*(float)rand.z);
 		
 		if(length == 0)
 			length = 1;
-	 	int range = GetRandomPos(19000, 20000);
+	 	int range = EffectRandomPos(19000, 20000);
  		curPos.x = int(((float)rand.x/length)*(float)range+(float)pos.x);
 		curPos.y = int(((float)rand.y/length)*(float)range+(float)pos.y);
 		curPos.z = int(((float)rand.z/length)*(float)range+(float)pos.z);
@@ -267,16 +268,16 @@ void SkillGodBless(smCHAR *pChar)
     for(int index = 0; index < 40; index++)
 	{
 		//파티클이 나올 영역..
-   		rand.x = GetRandomPos(-100, 100);
-		rand.y = GetRandomPos(-100, 100);
-		rand.z = GetRandomPos(-100, 100);
+   		rand.x = EffectRandomPos(-100, 100);
+		rand.y = EffectRandomPos(-100, 100);
+		rand.z = EffectRandomPos(-100, 100);
 		
 		double length = sqrt((float)rand.x*(float)rand.x+(float)rand.y*(float)rand.y+(float)rand.z*(float)rand.z);
 		
 		if(length == 0)
 			length = 1;
 		
- 		int range = GetRandomPos(5000,7000);
+ 		int range = EffectRandomPos(5000,7000);
      	curPos.x = int(float(rand.x)/length*(float)range+(float)pos.x);
 		curPos.y = int(float(rand.y)/length*(float)range+(float)pos.y);
 		curPos.z = int(float(rand.z)/length*(float)range+(float)pos.z);
@@ -326,15 +327,15 @@ int AssaParticle_HolyValor_Jang(smCHAR *pChar, int maxTime)
     for(int index = 0; index < 20; index++)
 	{
 		//파티클이 나올 영역.. 
-        rand.x = GetRandomPos(-18, 18);
-		rand.y = GetRandomPos(-18, 18);
-		rand.z = GetRandomPos(-18, 18);
+        rand.x = EffectRandomPos(-18, 18);
+		rand.y = EffectRandomPos(-18, 18);
+		rand.z = EffectRandomPos(-18, 18);
 		
 		double length = sqrt((float)rand.x*(float)rand.x+(float)rand.y*(float)rand.y+(float)rand.z*(float)rand.z);
 		
 		if(length == 0)
 			length = 1;
-	 	int range = GetRandomPos(19000, 20000);
+	 	int range = EffectRandomPos(19000, 20000);
  		curPos.x = int(((float)rand.x/length)*(float)range+(float)pos.x);
 		curPos.y = int(((float)rand.y/length)*(float)range+(float)pos.y);
 		curPos.z = int(((float)rand.z/length)*(float)range+(float)pos.z);
@@ -372,16 +373,16 @@ int AssaParticle_HolyValor_Jang(smCHAR *pChar, int maxTime)
     for(int index = 0; index < 40; index++)
 	{
 		//파티클이 나올 영역..
-   		rand.x = GetRandomPos(-100, 100);
-		rand.y = GetRandomPos(-100, 100);
-		rand.z = GetRandomPos(-100, 100);
+   		rand.x = EffectRandomPos(-100, 100);
+		rand.y = EffectRandomPos(-100, 100);
+		rand.z = EffectRandomPos(-100, 100);
 		
 		double length = sqrt((float)rand.x*(float)rand.x+(float)rand.y*(float)rand.y+(float)rand.z*(float)rand.z);
 		
 		if(length == 0)
 			length = 1;
 		
- 		int range = GetRandomPos(5000,7000);
+ 		int range = EffectRandomPos(5000,7000);
      	curPos.x = int(float(rand.x)/length*(float)range+(float)pos.x);
 		curPos.y = int(float(rand.y)/length*(float)range+(float)pos.y);
 		curPos.z = int(float(rand.z)/length*(float)range+(float)pos.z);
@@ -463,15 +464,15 @@ int AssaParticle_DrasticSpirit_Jang(smCHAR *pChar, int maxTime)
     for(int index = 0; index < 20; index++)
 	{
 		//파티클이 나올 영역.. 
-        rand.x = GetRandomPos(-18, 18);
-		rand.y = GetRandomPos(-18, 18);
-		rand.z = GetRandomPos(-18, 18);
+        rand.x = EffectRandomPos(-18, 18);
+		rand.y = EffectRandomPos(-18, 18);
+		rand.z = EffectRandomPos(-18, 18);
 		
 		double length = sqrt((float)rand.x*(float)rand.x+(float)rand.y*(float)rand.y+(float)rand.z*(float)rand.z);
 		
 		if(length == 0)
 			length = 1;
-	 	int range = GetRandomPos(19000, 20000);
+	 	int range = EffectRandomPos(19000, 20000);
  		curPos.x = int(((float)rand.x/length)*(float)range+(float)pos.x);
 		curPos.y = int(((float)rand.y/length)*(float)range+(float)pos.y);
 		curPos.z = int(((float)rand.z/length)*(float)range+(float)pos.z);
@@ -507,16 +508,16 @@ int AssaParticle_DrasticSpirit_Jang(smCHAR *pChar, int maxTime)
     for(int index = 0; index < 40; index++)
 	{
 		//파티클이 나올 영역..
-  		rand.x = GetRandomPos(-100, 100);
-		rand.y = GetRandomPos(-100, 100);
-		rand.z = GetRandomPos(-100, 100);
+  		rand.x = EffectRandomPos(-100, 100);
+		rand.y = EffectRandomPos(-100, 100);
+		rand.z = EffectRandomPos(-100, 100);
 		
 		double length = sqrt((float)rand.x*(float)rand.x+(float)rand.y*(float)rand.y+(float)rand.z*(float)rand.z);
 		
 		if(length == 0)
 			length = 1;
 		
-		int range = GetRandomPos(5000,7000);
+		int range = EffectRandomPos(5000,7000);
      	curPos.x = int(float(rand.x)/length*(float)range+(float)pos.x);
 		curPos.y = int(float(rand.y)/length*(float)range+(float)pos.y);
 		curPos.z = int(float(rand.z)/length*(float)range+(float)pos.z);
@@ -653,13 +654,13 @@ int AssaParticle_Star(POINT3D *pPosi)
 	POINT3D curPos;
    	for(int index = 0; index < 40; index++)
 	{
-	 	curPos.x = rand()%10000-5000+pPosi->x;
- 		curPos.y = rand()%10000-5000+pPosi->y;
-		curPos.z = rand()%10000-5000+pPosi->z;
+	 	curPos.x = EffectRandom()%10000-5000+pPosi->x;
+ 		curPos.y = EffectRandom()%10000-5000+pPosi->y;
+		curPos.z = EffectRandom()%10000-5000+pPosi->z;
 		
 		Assa = SetAssaEffect(50,"star04B_01.bmp",0,&curPos,0);
 		AssaGetAniFileMat(cAssaEffect[Assa]);
-		int temp = rand()%4000-2000;
+		int temp = EffectRandom()%4000-2000;
  		cAssaEffect[Assa]->Size.w = 4000+temp;
 		cAssaEffect[Assa]->Size.h = 4000+temp;
 		cAssaEffect[Assa]->AniDelayTime = 10;
@@ -719,7 +720,7 @@ int AssaParticle_Sprak(POINT3D *pPosi)
 		cASSAPARTSPARK *partSpark = new cASSAPARTSPARK;
 		
 		partSpark->Start(pPosi);
-		partSpark->Time = GetRandomPos(0,20);
+		partSpark->Time = EffectRandomPos(0,20);
 		cAssaEffect[i] = partSpark;
 	}
 	
@@ -1648,7 +1649,7 @@ int ParkAssaParticle_Sprak1(POINT3D *pPosi)
 		cASSAPARTSPARK *partSpark = new cASSAPARTSPARK;
 		
 		partSpark->Start(pPosi, "spark04_01.bmp");
-		partSpark->Time = GetRandomPos(0,20);
+		partSpark->Time = EffectRandomPos(0,20);
 		cAssaEffect[i] = partSpark;
 	}
 	
@@ -3094,7 +3095,7 @@ int AssaParticle_Sprak1(POINT3D *pPosi)
 		cASSAPARTSPARK *partSpark = new cASSAPARTSPARK;
 		
 		partSpark->Start(pPosi, "spark01_01.bmp");
-		partSpark->Time = GetRandomPos(0,15);
+		partSpark->Time = EffectRandomPos(0,15);
 		cAssaEffect[i] = partSpark;
 	}
 	SetDynLight( pPosi->x, pPosi->y, pPosi->z, 200, 255, 255, 200, 100, 2);
@@ -3122,15 +3123,15 @@ void AssaParticle_Concentration(smCHAR *pChar, int liveCount)
     for(int index = 0; index < 20; index++)
 	{
 		//파티클이 나올 영역.. 
-        rand.x = GetRandomPos(-18, 18);
-		rand.y = GetRandomPos(-18, 18);
-		rand.z = GetRandomPos(-18, 18);
+        rand.x = EffectRandomPos(-18, 18);
+		rand.y = EffectRandomPos(-18, 18);
+		rand.z = EffectRandomPos(-18, 18);
 		
 		double length = sqrt((float)rand.x*(float)rand.x+(float)rand.y*(float)rand.y+(float)rand.z*(float)rand.z);
 		
 		if(length == 0)
 			length = 1;
-	 	int range = GetRandomPos(19000, 20000);
+	 	int range = EffectRandomPos(19000, 20000);
  		curPos.x = int(((float)rand.x/length)*(float)range+(float)pos.x);
 		curPos.y = int(((float)rand.y/length)*(float)range+(float)pos.y);
 		curPos.z = int(((float)rand.z/length)*(float)range+(float)pos.z);
@@ -3168,16 +3169,16 @@ void AssaParticle_Concentration(smCHAR *pChar, int liveCount)
     for(int index = 0; index < 40; index++)
 	{
 		//파티클이 나올 영역..
-   		rand.x = GetRandomPos(-100, 100);
-		rand.y = GetRandomPos(-100, 100);
-		rand.z = GetRandomPos(-100, 100);
+   		rand.x = EffectRandomPos(-100, 100);
+		rand.y = EffectRandomPos(-100, 100);
+		rand.z = EffectRandomPos(-100, 100);
 		
 		double length = sqrt((float)rand.x*(float)rand.x+(float)rand.y*(float)rand.y+(float)rand.z*(float)rand.z);
 		
 		if(length == 0)
 			length = 1;
 		
- 		int range = GetRandomPos(5000,7000);
+ 		int range = EffectRandomPos(5000,7000);
      	curPos.x = int(float(rand.x)/length*(float)range+(float)pos.x);
 		curPos.y = int(float(rand.y)/length*(float)range+(float)pos.y);
 		curPos.z = int(float(rand.z)/length*(float)range+(float)pos.z);
@@ -3295,15 +3296,15 @@ void AssaParticle_SwiftAxe(smCHAR *pChar, int liveCount)
     for(int index = 0; index < 20; index++)
 	{
 		//파티클이 나올 영역.. 
-        rand.x = GetRandomPos(-18, 18);
-		rand.y = GetRandomPos(-18, 18);
-		rand.z = GetRandomPos(-18, 18);
+        rand.x = EffectRandomPos(-18, 18);
+		rand.y = EffectRandomPos(-18, 18);
+		rand.z = EffectRandomPos(-18, 18);
 		
 		double length = sqrt((float)rand.x*(float)rand.x+(float)rand.y*(float)rand.y+(float)rand.z*(float)rand.z);
 		
 		if(length == 0)
 			length = 1;
-	 	int range = GetRandomPos(19000, 20000);
+	 	int range = EffectRandomPos(19000, 20000);
  		curPos.x = int(((float)rand.x/length)*(float)range+(float)pos.x);
 		curPos.y = int(((float)rand.y/length)*(float)range+(float)pos.y);
 		curPos.z = int(((float)rand.z/length)*(float)range+(float)pos.z);
@@ -3341,16 +3342,16 @@ void AssaParticle_SwiftAxe(smCHAR *pChar, int liveCount)
     for(int index = 0; index < 40; index++)
 	{
 		//파티클이 나올 영역..
-   		rand.x = GetRandomPos(-100, 100);
-		rand.y = GetRandomPos(-100, 100);
-		rand.z = GetRandomPos(-100, 100);
+   		rand.x = EffectRandomPos(-100, 100);
+		rand.y = EffectRandomPos(-100, 100);
+		rand.z = EffectRandomPos(-100, 100);
 		
 		double length = sqrt((float)rand.x*(float)rand.x+(float)rand.y*(float)rand.y+(float)rand.z*(float)rand.z);
 		
 		if(length == 0)
 			length = 1;
 		
- 		int range = GetRandomPos(5000,7000);
+ 		int range = EffectRandomPos(5000,7000);
      	curPos.x = int(float(rand.x)/length*(float)range+(float)pos.x);
 		curPos.y = int(float(rand.y)/length*(float)range+(float)pos.y);
 		curPos.z = int(float(rand.z)/length*(float)range+(float)pos.z);
@@ -3415,9 +3416,9 @@ void AssaParticle_ChainLance(POINT3D *pPosi)
 	int partID = g_NewParticleMgr.Start("Skill3Hit3", *pPosi);
 
 	POINT3D angle;
-	angle.x = rand()%ANGLE_45;
-	angle.y = rand()%ANGLE_360;
-	angle.z = rand()%ANGLE_45;
+	angle.x = EffectRandom()%ANGLE_45;
+	angle.y = EffectRandom()%ANGLE_360;
+	angle.z = EffectRandom()%ANGLE_45;
 	g_NewParticleMgr.SetAngle(partID, angle); 
    	SetDynLight( pPosi->x, pPosi->y, pPosi->z, 100,50,0,0, 250 , 5);
 }
@@ -3434,7 +3435,7 @@ void AssaParticle_VeonmSpear(smCHAR *pDest)
 	charPos.y = pDest->pY;
 	charPos.z = pDest->pZ;
 	
-    float delayTime = float(rand()%3);
+    float delayTime = float(EffectRandom()%3);
  	delayTime = delayTime / 3.f;
   	g_NewParticleMgr.Start("Skill3PikeManVenomSpear", charPos, delayTime);
 	
@@ -3477,15 +3478,15 @@ void AssaParticle_Vanish(smCHAR *pChar)
      for(int index = 0; index < 100; index++)
 	{
 		//파티클이 나올 영역.. 
-		rand.x = GetRandomPos(-20, 20);
-		rand.y = GetRandomPos(-20, 20);
-		rand.z = GetRandomPos(-20, 20);
+		rand.x = EffectRandomPos(-20, 20);
+		rand.y = EffectRandomPos(-20, 20);
+		rand.z = EffectRandomPos(-20, 20);
 		
  		double length = sqrt((float)rand.x*(float)rand.x+(float)rand.y*(float)rand.y+(float)rand.z*(float)rand.z);
 		
 		if(length == 0)
 			length = 1;
-	 	int range = GetRandomPos(19000, 20000);
+	 	int range = EffectRandomPos(19000, 20000);
  		curPos.x = int(((float)rand.x/length)*(float)range+(float)pos.x);
 		curPos.y = int(((float)rand.y/length)*(float)range+(float)pos.y);
 		curPos.z = int(((float)rand.z/length)*(float)range+(float)pos.z);
@@ -3506,7 +3507,7 @@ void AssaParticle_Vanish(smCHAR *pChar)
  		cAssaEffect[Assa]->MoveSpeed.z = -int(float(rand.z)/length*610.f);
 		
 		//파티클의 넓이..
-   		cAssaEffect[Assa]->Size.w = 1200+GetRandomPos(0,500);
+   		cAssaEffect[Assa]->Size.w = 1200+EffectRandomPos(0,500);
 	}
 
 }
@@ -3558,12 +3559,12 @@ void AssaParticle_BombHit1(POINT3D *pPosi)
  	for(int index = 0; index < 3; index++)
   	{
 		int i = GetAssaEffect(); 
-		velocity.x = float(rand()%2400-1200);
-		velocity.y = float(rand()%500+800);
-		velocity.z = float(rand()%2400-1200);
+		velocity.x = float(EffectRandom()%2400-1200);
+		velocity.y = float(EffectRandom()%500+800);
+		velocity.z = float(EffectRandom()%2400-1200);
 
   		gravity.x = 0;
- 		gravity.y = float((rand()%500-670));
+ 		gravity.y = float((EffectRandom()%500-670));
 		gravity.z = 0;
 		
 		AssaSkill3BombShotExplision *explision = new AssaSkill3BombShotExplision;
@@ -3612,9 +3613,9 @@ void AssaParticle_GrandSmash(smCHAR *pChar)//(POINT3D *pPosi)
 	int partID = g_NewParticleMgr.Start("Skill3Hit2", *pPosi);
 
 	POINT3D angle;
-	angle.x = rand()%ANGLE_90;
-	angle.y = rand()%ANGLE_360;
-	angle.z = rand()%ANGLE_90;
+	angle.x = EffectRandom()%ANGLE_90;
+	angle.y = EffectRandom()%ANGLE_360;
+	angle.z = EffectRandom()%ANGLE_90;
 	g_NewParticleMgr.SetAngle(partID, angle); 
 	*/
 
@@ -4039,16 +4040,16 @@ void AssaParticle_DivineInhalationStart(smCHAR* pChar, int liveCount)
    		for(int index = 0; index < 30; index++)
 		{
 			//파티클이 나올 영역..
-   			rand.x = GetRandomPos(-100, 100);
-			rand.y = GetRandomPos(-100, 100);
-			rand.z = GetRandomPos(-100, 100);
+   			rand.x = EffectRandomPos(-100, 100);
+			rand.y = EffectRandomPos(-100, 100);
+			rand.z = EffectRandomPos(-100, 100);
 			
 			double length = sqrt((float)rand.x*(float)rand.x+(float)rand.y*(float)rand.y+(float)rand.z*(float)rand.z);
 			
 			if(length == 0)
 				length = 1;
 			
-  			int range = GetRandomPos(5000,7000);
+  			int range = EffectRandomPos(5000,7000);
      		curPos.x = int(float(rand.x)/length*(float)range+(float)pos.x);
 			curPos.y = int(float(rand.y)/length*(float)range+(float)pos.y);
  			curPos.z = int(float(rand.z)/length*(float)range+(float)pos.z);
@@ -4118,16 +4119,16 @@ void SkillSaintGodlyShield(smCHAR *pChar, float time)
    	for(int index = 0; index < 30; index++)
 	{
 		//파티클이 나올 영역..
-   		rand.x = GetRandomPos(-100, 100);
-		rand.y = GetRandomPos(-100, 100);
-		rand.z = GetRandomPos(-100, 100);
+   		rand.x = EffectRandomPos(-100, 100);
+		rand.y = EffectRandomPos(-100, 100);
+		rand.z = EffectRandomPos(-100, 100);
 		
 		double length = sqrt((float)rand.x*(float)rand.x+(float)rand.y*(float)rand.y+(float)rand.z*(float)rand.z);
 		
 		if(length == 0)
 			length = 1;
 		
-  		int range = GetRandomPos(5000,7000);
+  		int range = EffectRandomPos(5000,7000);
      	curPos.x = int(float(rand.x)/length*(float)range+(float)pos.x);
 		curPos.y = int(float(rand.y)/length*(float)range+(float)pos.y);
  		curPos.z = int(float(rand.z)/length*(float)range+(float)pos.z);
@@ -4202,7 +4203,7 @@ void AssaParticle_VigorBall(smCHAR* pCurChar, smCHAR* pDestChar)
 		velocity.y = 0.f;
 		velocity.z = 0.f;
 
-		GetMoveLocation( 0, 0, 3*fONE+rand()%(2*fONE)-fONE, 0, pCurChar->Angle.y-ANGLE_45, 0);
+		GetMoveLocation( 0, 0, 3*fONE+EffectRandom()%(2*fONE)-fONE, 0, pCurChar->Angle.y-ANGLE_45, 0);
 		velocity.x += ((float)GeoResult_X*2.f/(float)fONE);
 		velocity.z += ((float)GeoResult_Z*2.f/(float)fONE);
 		vigorBall->Start(&curPos, pDestChar, &velocity, 0);
@@ -4217,7 +4218,7 @@ void AssaParticle_VigorBall(smCHAR* pCurChar, smCHAR* pDestChar)
 		velocity.y = 0.f;
 		velocity.z = 0.f;
 
- 		GetMoveLocation( 0, 0, 3*fONE+rand()%(2*fONE)-fONE, 0, pCurChar->Angle.y+ANGLE_45, 0);
+ 		GetMoveLocation( 0, 0, 3*fONE+EffectRandom()%(2*fONE)-fONE, 0, pCurChar->Angle.y+ANGLE_45, 0);
 		velocity.x += ((float)GeoResult_X*2.f/(float)fONE);
 		velocity.z += ((float)GeoResult_Z*2.f/(float)fONE);
 		vigorBall->Start(&curPos, pDestChar, &velocity, 0);
@@ -5236,13 +5237,13 @@ void ParkAssaParticle_FireCracker(smCHAR *pChar, int nFireCracker )
 
 		POINT3D BomePos;	// 터지는 위치
 
-		xpos = GetRandomPos(-20, 20)*fONE;
-		ypos = GetRandomPos(-5, 5);
-		zpos = GetRandomPos(-20, 20)*fONE;
+		xpos = EffectRandomPos(-20, 20)*fONE;
+		ypos = EffectRandomPos(-5, 5);
+		zpos = EffectRandomPos(-20, 20)*fONE;
 		GetMoveLocation( xpos , (ypos+50)*fONE, zpos , 0, 0, 0 );
 
 		BomePos.x = pChar->pX+GeoResult_X;
-		BomePos.y = pChar->pY+ 100 *fONE+GeoResult_Y; //(60+GetRandomPos(-20, 50))*fONE+GeoResult_Y;
+		BomePos.y = pChar->pY+ 100 *fONE+GeoResult_Y; //(60+EffectRandomPos(-20, 50))*fONE+GeoResult_Y;
 		BomePos.z = pChar->pZ+GeoResult_Z;
 
 		StartEffectMonsterDest( pChar->pX+GeoResult_X,pChar->pY+GeoResult_Y,pChar->pZ+GeoResult_Z, 
@@ -5586,7 +5587,7 @@ void AssaParticle_MonsterRunicGuardianBossShot(smCHAR *pChar, int blendType)
 	
      for(int index = 0; index < 5; index++)
 	{
-   		GetMoveLocation(0, 12*fONE, -5*fONE, 0, index*(ANGLE_45+ANGLE_45/2+GetRandomPos(0,ANGLE_45)), 0);
+   		GetMoveLocation(0, 12*fONE, -5*fONE, 0, index*(ANGLE_45+ANGLE_45/2+EffectRandomPos(0,ANGLE_45)), 0);
 		
 		velocity.x = (float)GeoResult_X/256.f;
 		velocity.y = (float)GeoResult_Y/256.f;
@@ -5694,7 +5695,7 @@ void AssaParticle_MonsterRunicGuardianBossHit(smCHAR *pCurChar, smCHAR *pDestCha
 		velocity.y = 0.f;
 		velocity.z = 0.f;
 
-		GetMoveLocation( 0, 0, 3*fONE+rand()%(2*fONE)-fONE, 0, pCurChar->Angle.y-ANGLE_45, 0);
+		GetMoveLocation( 0, 0, 3*fONE+EffectRandom()%(2*fONE)-fONE, 0, pCurChar->Angle.y-ANGLE_45, 0);
 		velocity.x += ((float)GeoResult_X*2.f/(float)fONE);
 		velocity.z += ((float)GeoResult_Z*2.f/(float)fONE);
 		if(charCount == 0)
@@ -5713,7 +5714,7 @@ void AssaParticle_MonsterRunicGuardianBossHit(smCHAR *pCurChar, smCHAR *pDestCha
 		velocity.y = 0.f;
 		velocity.z = 0.f;
 
- 		GetMoveLocation( 0, 0, 3*fONE+rand()%(2*fONE)-fONE, 0, pCurChar->Angle.y+ANGLE_45, 0);
+ 		GetMoveLocation( 0, 0, 3*fONE+EffectRandom()%(2*fONE)-fONE, 0, pCurChar->Angle.y+ANGLE_45, 0);
 		velocity.x += ((float)GeoResult_X*2.f/(float)fONE);
 		velocity.z += ((float)GeoResult_Z*2.f/(float)fONE);
 		if(charCount == 0)
@@ -5777,15 +5778,15 @@ void AssaParticle_MonsterRunicGrardianBossSkill(smCHAR *pChar)
      for(int index = 0; index < 100; index++)
 	{
 		//파티클이 나올 영역.. 
-        rand.x = GetRandomPos(-80, 80);
-		rand.y = GetRandomPos(-80, 80);
-		rand.z = GetRandomPos(-80, 80);
+        rand.x = EffectRandomPos(-80, 80);
+		rand.y = EffectRandomPos(-80, 80);
+		rand.z = EffectRandomPos(-80, 80);
 		
 		double length = sqrt((float)rand.x*(float)rand.x+(float)rand.y*(float)rand.y+(float)rand.z*(float)rand.z);
 		
 		if(length == 0)
 			length = 1;
-	 	int range = GetRandomPos(19000, 20000);
+	 	int range = EffectRandomPos(19000, 20000);
  		curPos.x = int(((float)rand.x/length)*(float)range+(float)pos.x);
 		curPos.y = int(((float)rand.y/length)*(float)range+(float)pos.y);
 		curPos.z = int(((float)rand.z/length)*(float)range+(float)pos.z);
@@ -5806,7 +5807,7 @@ void AssaParticle_MonsterRunicGrardianBossSkill(smCHAR *pChar)
 		cAssaEffect[Assa]->MoveSpeed.z = -int(float(rand.z)/length*600.f);
 		
 		//파티클의 넓이..
-  		cAssaEffect[Assa]->Size.w = 600+GetRandomPos(0,500);
+  		cAssaEffect[Assa]->Size.w = 600+EffectRandomPos(0,500);
 
 		//파티클의 길이..
 		POINT3D inScale;
@@ -5872,12 +5873,12 @@ void AssaParticle_MonsterExplision(POINT3D *pPosi)
   	for(int index = 0; index < 3; index++)
   	{
 		int i = GetAssaEffect(); 
-		velocity.x = float(rand()%2400-1200);
-		velocity.y = float(rand()%500+900);
-		velocity.z = float(rand()%2400-1200);
+		velocity.x = float(EffectRandom()%2400-1200);
+		velocity.y = float(EffectRandom()%500+900);
+		velocity.z = float(EffectRandom()%2400-1200);
 
   		gravity.x = 0;
- 		gravity.y = float((rand()%500-670));
+ 		gravity.y = float((EffectRandom()%500-670));
 		gravity.z = 0;
 		
 		AssaSkill3BombShotExplision *explision = new AssaSkill3BombShotExplision;

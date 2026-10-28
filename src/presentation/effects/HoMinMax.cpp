@@ -1,11 +1,12 @@
 //#include "smLib3d\\smd3d.h"
 #include "app/HoLinkHeader.h"
+#include "presentation/effects/EffectRandom.h"
 #include "presentation/effects/HoMinMax.h"
 
 float RandomNumber(float fMin, float fMax)
 {
   if (fMin == fMax) return(fMin);
-  float fRandom = (float)rand() / (float)RAND_MAX;
+  float fRandom = (float)EffectRandom() / (float)RAND_MAX;
   return((fRandom * (float)fabs(fMax-fMin))+fMin);
 }
 
@@ -13,7 +14,7 @@ float RandomNumber(float fMin, float fMax)
 int RandomNumber(int iMin, int iMax)
 {
   if (iMin == iMax) return(iMin);
-  return((rand() % (abs(iMax-iMin)+1))+iMin);
+  return((EffectRandom() % (abs(iMax-iMin)+1))+iMin);
 }
 
 

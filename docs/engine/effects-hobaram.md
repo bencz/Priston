@@ -1258,6 +1258,13 @@ Magic numbers used as `effectType` / `skillType` in `StartEffect*` / `StartSkill
 
 ## Non-Obvious Conventions and Gotchas
 
+### Random numbers
+Effect code never calls `rand()`: `RandomNumber`, `RANDOM_NUM`, the `SIN_RAND_*`
+macros and the effect start functions draw from `EffectRandom`
+(`src/presentation/effects/EffectRandom.h`), a stream separate from gameplay's
+`rand()`, so the number of live effects does not change gameplay's random
+sequence (see `docs/engine/effects-sinbaram.md`).
+
 ### `fONE` fixed-point scaling
 All world positions inside `cASSAEFFECT`, `HoEffectObject`, etc. are in the engine's fixed-point coordinate system (multiply game-units by `fONE`, which is typically 256 for character positions — observable in `CelestialChainLighting` at `HoNewEffectFunction.cpp:690`: `pChar[index]->pX / 256.f`). The `HoNewParticleEmitter::SetPos` divides by `fONE` when converting to D3D world space.
 

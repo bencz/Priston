@@ -1,4 +1,5 @@
 #include "presentation/effects/controllers/HoEffectUtil.h"
+#include "presentation/effects/EffectRandom.h"
 
 #include "presentation/effects/controllers/HoNewEffectHeader.h"
 #ifndef _HO_NEW_WIN32_
@@ -6,7 +7,7 @@ float RandomNumber(float fMin, float fMax)
 {
     //randomize();
     if (fMin == fMax) return(fMin);
-    float fRandom = (float)rand() / (float)RAND_MAX;
+    float fRandom = (float)EffectRandom() / (float)RAND_MAX;
     return((fRandom * (float)fabs(fMax-fMin))+fMin);
 }
 
@@ -15,7 +16,7 @@ int RandomNumber(int iMin, int iMax)
 {
     //randomize();
     if (iMin == iMax) return(iMin);
-    return((rand() % (abs(iMax-iMin)+1))+iMin);
+    return((EffectRandom() % (abs(iMax-iMin)+1))+iMin);
 }
 #endif 
 

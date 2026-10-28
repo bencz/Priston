@@ -1,4 +1,5 @@
 #include <algorithm>
+#include "presentation/effects/EffectRandom.h"
 #include "presentation/effects/particle.h"
 #include "app/HoLinkHeader.h"
 #include "app/sinLinkHeader.h"
@@ -1575,7 +1576,7 @@ int HoEffectCircleLine::Start(int x, int y, int z, int sizeX, int sizeY, char *i
 	int		angle;
 	float	velocity;
 	angle = 45;
-	velocity = rand()%100+100.0f;
+	velocity = EffectRandom()%100+100.0f;
 
 	DxVelocity = float(velocity*cos(temp*angle));
 	DyVelocity = float(-velocity*sin(temp*angle));
@@ -2608,7 +2609,7 @@ int HoEffectPatFalcon::Main()
 						StartSkill(int(WorldX+LocalX), int(WorldY+LocalY), int(WorldZ+LocalZ), 0, 0, 0, SKILL_TRIPLE_IMPACT);
 
 						//소리
-						if ( (rand()%1)==0 ) 
+						if ( (EffectRandom()%1)==0 ) 
 							SkillPlaySound( SKILL_SOUND_SKILL_FALCON_ATTACK1 , int(WorldX+LocalX),int(WorldY+LocalY),int(WorldZ+LocalZ) );
 						else
 							SkillPlaySound( SKILL_SOUND_SKILL_FALCON_ATTACK2 , int(WorldX+LocalX),int(WorldY+LocalY),int(WorldZ+LocalZ) );
@@ -2747,7 +2748,7 @@ int HoEffectPatFalcon::Main()
 
 						/*
 						//공격데이타 서버로 보냄
-						int dmg = GetRandomPos(pAttackDamage[0],pAttackDamage[1]);
+						int dmg = EffectRandomPos(pAttackDamage[0],pAttackDamage[1]);
 						if ( QuickSendTransAttack( Character->chrAttackTarget ,  dmg , 1 , 0 )==TRUE ) {
 							//DamageExp( Character->chrAttackTarget , dmg );		//데미지에 따른 경험치 상승
 						}
@@ -2755,7 +2756,7 @@ int HoEffectPatFalcon::Main()
 
 					}
 /*
-					if ( (rand()%1)==0 ) 
+					if ( (EffectRandom()%1)==0 ) 
 						SkillPlaySound( SKILL_SOUND_SKILL_FALCON_ATTACK1 , WorldX+LocalX,WorldY+LocalY,WorldZ+LocalZ );
 					else
 						SkillPlaySound( SKILL_SOUND_SKILL_FALCON_ATTACK2 , WorldX+LocalX,WorldY+LocalY,WorldZ+LocalZ );
@@ -3998,8 +3999,8 @@ int HoEffectMgr::StartSkillDest(int x, int y, int z, int destX, int destY, int d
 					
 					
 					startVelocity.x = 0;
-					startVelocity.y = rand()%1000;
-					startVelocity.z = rand()%2000-1000;
+					startVelocity.y = EffectRandom()%1000;
+					startVelocity.z = EffectRandom()%2000-1000;
 					
 					HoParticleSystem *particleSystem = new HoParticleSystem();
 					if(particleSystem != NULL)
@@ -4157,7 +4158,7 @@ int HoEffectMgr::StartSkillDest(int x, int y, int z, int destX, int destY, int d
 					patDest->StartDest(currentPos, destPos, PatObj[6], SKILL_ARROW_OF_RAGE, level);
 					patDest->AnimationEnd = PatAnimationEnd[6];
 
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(patDest, rand()%30))
+					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(patDest, EffectRandom()%30))
 					{
 						delete patDest;
 						patDest = NULL;
@@ -4188,14 +4189,14 @@ int HoEffectMgr::StartSkillDest(int x, int y, int z, int destX, int destY, int d
 					currentPos.y = y;
 					currentPos.z = z;
 
-					destPos.x = int(destX+(GetCos[ang]/65536.f)*(4000.f+rand()%(level*500)));
+					destPos.x = int(destX+(GetCos[ang]/65536.f)*(4000.f+EffectRandom()%(level*500)));
 					destPos.y = int(destY);
-					destPos.z = int(destZ+(GetSin[ang]/65536.f)*(4000.f+rand()%(level*500)));
+					destPos.z = int(destZ+(GetSin[ang]/65536.f)*(4000.f+EffectRandom()%(level*500)));
 					
 					patDest->StartDest(currentPos, destPos, PatObj[6], SKILL_ARROW_OF_RAGE_END);
 					patDest->AnimationEnd = PatAnimationEnd[6];
 
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(patDest, rand()%30))
+					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(patDest, EffectRandom()%30))
 					{
 						delete patDest;
 						patDest = NULL;
@@ -4374,7 +4375,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 			current.z = z;
 			primitiveBillBoard->StartPath(current, "FireParticle1.ini", ANI_LOOP);
 			
-			int ang = rand()%ANGLE_360;
+			int ang = EffectRandom()%ANGLE_360;
 			HoPhysicsParticle *physicsParticle = new HoPhysicsParticle();
 			POINT3D velocity;
 			velocity.x = int(((float)GetCos[ang]/65536.f)*85.f);
@@ -4382,8 +4383,8 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 			velocity.z = int(((float)GetSin[ang]/65536.f)*85.f);
 
 			physicsParticle->Start(velocity);
-			physicsParticle->SetGravity(float(rand()%3+2));
-			physicsParticle->SetLive(rand()%5+15);
+			physicsParticle->SetGravity(float(EffectRandom()%3+2));
+			physicsParticle->SetLive(EffectRandom()%5+15);
 			
 			POINT3D angle;
 			angle.x = 0;
@@ -4411,7 +4412,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 		case SKILL_RAGE_OF_ZECRAM_POWER1:
 		{
 			int objIndex;
-			StartBillRectPrimitive(x+rand()%50, y+rand()%50, z+rand()%50, 120, 120, "Light1.ini");
+			StartBillRectPrimitive(x+EffectRandom()%50, y+EffectRandom()%50, z+EffectRandom()%50, 120, 120, "Light1.ini");
 			objIndex = EmptyZSortBufferIndex();
 			if(objIndex == -1)
 			{
@@ -4422,7 +4423,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 			if(primitiveBillboard == NULL)
 				return FALSE;
 			
-			primitiveBillboard->StartBillRect(x+rand()%50, y+rand()%50, z+rand()%50, "CriticalHit1.ini", ANI_ONE);
+			primitiveBillboard->StartBillRect(x+EffectRandom()%50, y+EffectRandom()%50, z+EffectRandom()%50, "CriticalHit1.ini", ANI_ONE);
 			EffectObjectBuffer[objIndex] = primitiveBillboard;
 			
 			int timeObjectIndex = EmptyTimeObjectBufferIndex();
@@ -4529,7 +4530,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				HoPrimitiveBillboard *billBoard = new HoPrimitiveBillboard();
 				if(billBoard != NULL)
 				{
-					int ang = rand()%ANGLE_360;
+					int ang = EffectRandom()%ANGLE_360;
 
 					//POINT3D currentPos;
 					POINT3D worldPos;
@@ -4537,7 +4538,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 					POINT3D destPos;
 					POINT	size;
 					size.x = 25;
-					size.y = 100+rand()%200;
+					size.y = 100+EffectRandom()%200;
 					
 					float RandomYaw = RANDOM_NUM   * 3.14159f * 2.0f;
 					float RandomPitch = RANDOM_NUM * 180.f * 3.14159f / 180.0f ;
@@ -4653,7 +4654,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				HoPrimitiveBillboard *billBoard = new HoPrimitiveBillboard();
 				if(billBoard != NULL)
 				{
-					int ang = rand()%ANGLE_360;
+					int ang = EffectRandom()%ANGLE_360;
 
 					//POINT3D currentPos;
 					POINT3D worldPos;
@@ -4661,7 +4662,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 					POINT3D destPos;
 					POINT	size;
 					size.x = 25;
-					size.y = 100+rand()%200;
+					size.y = 100+EffectRandom()%200;
 					
 					float RandomYaw = RANDOM_NUM   * 3.14159f * 2.0f;
 					float RandomPitch = RANDOM_NUM * 180.f * 3.14159f / 180.0f ;
@@ -4707,7 +4708,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				primitiveBillBoard->StartPath(currentPos, "ParticleMeteo3.ini", ANI_LOOP);
 				
 				
-				int ang = rand()%ANGLE_360;
+				int ang = EffectRandom()%ANGLE_360;
 				HoPhysicsParticle *physicsParticle = new HoPhysicsParticle();
 				POINT3D velocity;
 				velocity.x = int(((float)GetCos[ang]/65536.f)*200.f);
@@ -4716,8 +4717,8 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				velocity.z = int(((float)GetSin[ang]/65536.f)*200.f);
 
 				physicsParticle->Start(velocity);
-				physicsParticle->SetGravity(float(-rand()%6));
-				physicsParticle->SetLive(rand()%20+40);
+				physicsParticle->SetGravity(float(-EffectRandom()%6));
+				physicsParticle->SetLive(EffectRandom()%20+40);
 				
 			
 				primitiveBillBoard->SetPhysics(physicsParticle, PRIMITIVE_DEFAULT_RECT_PARTICLE);
@@ -4767,7 +4768,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				HoPrimitiveBillboard *billBoard = new HoPrimitiveBillboard();
 				if(billBoard != NULL)
 				{
-					int ang = rand()%ANGLE_360;
+					int ang = EffectRandom()%ANGLE_360;
 
 					//POINT3D currentPos;
 					POINT3D worldPos;
@@ -4775,7 +4776,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 					POINT3D destPos;
 					POINT	size;
 					size.x = 25;
-					size.y = 100+rand()%200;
+					size.y = 100+EffectRandom()%200;
 					
 					float RandomYaw = RANDOM_NUM   * 3.14159f * 2.0f;
 					float RandomPitch = RANDOM_NUM * 180.f * 3.14159f / 180.0f ;
@@ -4815,7 +4816,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				currentPos.z = z;
 				primitiveBillBoard->StartPath(currentPos, "PhysicalAbsorbParticle2.ini", ANI_LOOP);
 				
-				int ang = rand()%ANGLE_360;
+				int ang = EffectRandom()%ANGLE_360;
 				HoPhysicsParticle *physicsParticle = new HoPhysicsParticle();
 				POINT3D velocity;
 				velocity.x = int(((float)GetCos[ang]/65536.f)*200.f);
@@ -4824,8 +4825,8 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				velocity.z = int(((float)GetSin[ang]/65536.f)*200.f);
 
 				physicsParticle->Start(velocity);
-				physicsParticle->SetGravity(float(-rand()%6));
-				physicsParticle->SetLive(rand()%20+40);
+				physicsParticle->SetGravity(float(-EffectRandom()%6));
+				physicsParticle->SetLive(EffectRandom()%20+40);
 				
 			
 				primitiveBillBoard->SetPhysics(physicsParticle, PRIMITIVE_DEFAULT_RECT_PARTICLE);
@@ -4859,7 +4860,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 			HoPrimitiveBillboard *billBoard = new HoPrimitiveBillboard();
 			if(billBoard != NULL)
 			{
-				int ang = rand()%ANGLE_360;
+				int ang = EffectRandom()%ANGLE_360;
 
 				//POINT3D currentPos;
 				POINT3D worldPos;
@@ -4867,7 +4868,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				POINT3D destPos;
 				POINT	size;
 				size.x = 25;
-				size.y = 100+rand()%200;
+				size.y = 100+EffectRandom()%200;
 				
 				float RandomYaw = RANDOM_NUM   * 3.14159f * 2.0f;
 				float RandomPitch = RANDOM_NUM * 180.f * 3.14159f / 180.0f ;
@@ -4934,7 +4935,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				HoPrimitiveBillboard *billBoard = new HoPrimitiveBillboard();
 				if(billBoard != NULL)
 				{
-					int ang = rand()%ANGLE_360;
+					int ang = EffectRandom()%ANGLE_360;
 
 					//POINT3D currentPos;
 					POINT3D worldPos;
@@ -4942,7 +4943,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 					POINT3D destPos;
 					POINT	size;
 					size.x = 25;
-					size.y = 100+rand()%200;
+					size.y = 100+EffectRandom()%200;
 					
 					float RandomYaw = RANDOM_NUM   * 3.14159f * 2.0f;
 					float RandomPitch = RANDOM_NUM * 180.f * 3.14159f / 180.0f ;
@@ -4982,7 +4983,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				currentPos.z = z;
 				primitiveBillBoard->StartPath(currentPos, "returnParticle1.ini", ANI_LOOP);
 				
-				int ang = rand()%ANGLE_360;
+				int ang = EffectRandom()%ANGLE_360;
 				HoPhysicsParticle *physicsParticle = new HoPhysicsParticle();
 				POINT3D velocity;
 				velocity.x = int(((float)GetCos[ang]/65536.f)*200.f);
@@ -4991,8 +4992,8 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				velocity.z = int(((float)GetSin[ang]/65536.f)*200.f);
 
 				physicsParticle->Start(velocity);
-				physicsParticle->SetGravity(float(-rand()%6));
-				physicsParticle->SetLive(rand()%20+40);
+				physicsParticle->SetGravity(float(-EffectRandom()%6));
+				physicsParticle->SetLive(EffectRandom()%20+40);
 				
 			
 				primitiveBillBoard->SetPhysics(physicsParticle, PRIMITIVE_DEFAULT_RECT_PARTICLE);
@@ -5037,7 +5038,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				HoPrimitiveBillboard *billBoard = new HoPrimitiveBillboard();
 				if(billBoard != NULL)
 				{
-					int ang = rand()%ANGLE_360;
+					int ang = EffectRandom()%ANGLE_360;
 
 					//POINT3D currentPos;
 					POINT3D worldPos;
@@ -5045,7 +5046,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 					POINT3D destPos;
 					POINT	size;
 					size.x = 25;
-					size.y = 100+rand()%200;
+					size.y = 100+EffectRandom()%200;
 					
 					float RandomYaw = RANDOM_NUM   * 3.14159f * 2.0f;
 					float RandomPitch = RANDOM_NUM * 180.f * 3.14159f / 180.0f ;
@@ -5085,7 +5086,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				currentPos.z = z;
 				primitiveBillBoard->StartPath(currentPos, "returnParticle1.ini", ANI_LOOP);
 				
-				int ang = rand()%ANGLE_360;
+				int ang = EffectRandom()%ANGLE_360;
 				HoPhysicsParticle *physicsParticle = new HoPhysicsParticle();
 				POINT3D velocity;
 				velocity.x = int(((float)GetCos[ang]/65536.f)*200.f);
@@ -5094,8 +5095,8 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				velocity.z = int(((float)GetSin[ang]/65536.f)*200.f);
 
 				physicsParticle->Start(velocity);
-				physicsParticle->SetGravity(float(-rand()%6));
-				physicsParticle->SetLive(rand()%20+40);
+				physicsParticle->SetGravity(float(-EffectRandom()%6));
+				physicsParticle->SetLive(EffectRandom()%20+40);
 				
 			
 				primitiveBillBoard->SetPhysics(physicsParticle, PRIMITIVE_DEFAULT_RECT_PARTICLE);
@@ -5190,7 +5191,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				HoPrimitiveBillboard *billBoard = new HoPrimitiveBillboard();
 				if(billBoard != NULL)
 				{
-					int ang = rand()%ANGLE_360;
+					int ang = EffectRandom()%ANGLE_360;
 
 					
 					POINT3D destPos;
@@ -5199,7 +5200,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 					
 					POINT	size;
 					size.x = 40;
-					size.y = 300+rand()%300;
+					size.y = 300+EffectRandom()%300;
 					
 					worldPos.x = x;
 					worldPos.y = y;
@@ -5214,7 +5215,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 					destPos.z = int((GetSin[ang]/65536.f)*(4000.f-(4000.f-2900.f)/40*index))+z;
 
 					billBoard->StartDestPath(worldPos, localPos, destPos, size, "SkillUp2.ini", 600);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(billBoard, rand()%20))
+					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(billBoard, EffectRandom()%20))
 					{
 						delete billBoard;
 						billBoard = NULL;
@@ -5229,7 +5230,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				HoPrimitiveBillboard *billBoard = new HoPrimitiveBillboard();
 				if(billBoard != NULL)
 				{
-					int ang = rand()%ANGLE_360;
+					int ang = EffectRandom()%ANGLE_360;
 					//POINT3D currentPos;
 					POINT3D worldPos;
 					POINT3D localPos;
@@ -5237,7 +5238,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 
 					POINT	size;
 					size.x = 25;
-					size.y =500+rand()%300;
+					size.y =500+EffectRandom()%300;
 
 					worldPos.x = x;
 					worldPos.y = y;
@@ -5254,7 +5255,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 					
 					
 					billBoard->StartDestPath(worldPos, localPos, destPos, size, "SkillUp1.ini", 1000);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(billBoard, rand()%35+15))
+					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(billBoard, EffectRandom()%35+15))
 					{
 						delete billBoard;
 						billBoard = NULL;
@@ -5283,7 +5284,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				currentPos.z = z;
 				primitiveBillBoard->StartPath(currentPos, "PhysicalAbsorbParticle2.ini", ANI_LOOP);
 				
-				int ang = rand()%ANGLE_360;
+				int ang = EffectRandom()%ANGLE_360;
 				HoPhysicsParticle *physicsParticle = new HoPhysicsParticle();
 				POINT3D velocity;
 				velocity.x = int(((float)GetCos[ang]/65536.f)*120.f);
@@ -5291,8 +5292,8 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				velocity.z = int(((float)GetSin[ang]/65536.f)*120.f);
 
 				physicsParticle->Start(velocity);
-				physicsParticle->SetGravity(float(rand()%3+2));
-				physicsParticle->SetLive(rand()%20+30);
+				physicsParticle->SetGravity(float(EffectRandom()%3+2));
+				physicsParticle->SetLive(EffectRandom()%20+30);
 				
 				POINT3D angle;
 				angle.x = 0;
@@ -5323,7 +5324,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				currentPos.z = z;
 				primitiveBillBoard->StartPath(currentPos, "PhysicalAbsorbParticle2.ini", ANI_LOOP);
 				
-				int ang = rand()%ANGLE_360;
+				int ang = EffectRandom()%ANGLE_360;
 				HoPhysicsParticle *physicsParticle = new HoPhysicsParticle();
 				POINT3D velocity;
 				velocity.x = int(((float)GetCos[ang]/65536.f)*220.f);
@@ -5331,8 +5332,8 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				velocity.z = int(((float)GetSin[ang]/65536.f)*220.f);
 
 				physicsParticle->Start(velocity);
-				physicsParticle->SetGravity(float(-rand()%6));
-				physicsParticle->SetLive(rand()%20+40);
+				physicsParticle->SetGravity(float(-EffectRandom()%6));
+				physicsParticle->SetLive(EffectRandom()%20+40);
 				
 			
 				primitiveBillBoard->SetPhysics(physicsParticle, PRIMITIVE_DEFAULT_RECT_PARTICLE);
@@ -5355,7 +5356,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				HoPrimitiveBillboard *billBoard = new HoPrimitiveBillboard();
 				if(billBoard != NULL)
 				{
-					int ang = rand()%ANGLE_360;
+					int ang = EffectRandom()%ANGLE_360;
 
 					//POINT3D currentPos;
 					POINT3D worldPos;
@@ -5363,7 +5364,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 					POINT3D destPos;
 					POINT	size;
 					size.x = 20;
-					size.y = 130+rand()%300;
+					size.y = 130+EffectRandom()%300;
 					
 					float RandomYaw = RANDOM_NUM   * 3.14159f * 2.0f;
 					float RandomPitch = RANDOM_NUM * 180.f * 3.14159f / 180.0f ;
@@ -5454,7 +5455,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				currentPos.z = z;
 				primitiveBillBoard->StartPath(currentPos, "PhysicalAbsorbParticle2.ini", ANI_LOOP);
 				
-				int ang = rand()%ANGLE_360;
+				int ang = EffectRandom()%ANGLE_360;
 				HoPhysicsParticle *physicsParticle = new HoPhysicsParticle();
 				POINT3D velocity;
 				velocity.x = int(((float)GetCos[ang]/65536.f)*120.f);
@@ -5462,8 +5463,8 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				velocity.z = int(((float)GetSin[ang]/65536.f)*120.f);
 
 				physicsParticle->Start(velocity);
-				physicsParticle->SetGravity(float(rand()%3+2));
-				physicsParticle->SetLive(rand()%20+30);
+				physicsParticle->SetGravity(float(EffectRandom()%3+2));
+				physicsParticle->SetLive(EffectRandom()%20+30);
 				
 				POINT3D angle;
 				angle.x = 0;
@@ -5494,7 +5495,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				currentPos.z = z;
 				primitiveBillBoard->StartPath(currentPos, "PhysicalAbsorbParticle2.ini", ANI_LOOP);
 				
-				int ang = rand()%ANGLE_360;
+				int ang = EffectRandom()%ANGLE_360;
 				HoPhysicsParticle *physicsParticle = new HoPhysicsParticle();
 				POINT3D velocity;
 				velocity.x = int(((float)GetCos[ang]/65536.f)*220.f);
@@ -5502,8 +5503,8 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				velocity.z = int(((float)GetSin[ang]/65536.f)*220.f);
 
 				physicsParticle->Start(velocity);
-				physicsParticle->SetGravity(float(-rand()%6));
-				physicsParticle->SetLive(rand()%20+40);
+				physicsParticle->SetGravity(float(-EffectRandom()%6));
+				physicsParticle->SetLive(EffectRandom()%20+40);
 				
 			
 				primitiveBillBoard->SetPhysics(physicsParticle, PRIMITIVE_DEFAULT_RECT_PARTICLE);
@@ -5526,7 +5527,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				HoPrimitiveBillboard *billBoard = new HoPrimitiveBillboard();
 				if(billBoard != NULL)
 				{
-					int ang = rand()%ANGLE_360;
+					int ang = EffectRandom()%ANGLE_360;
 
 					//POINT3D currentPos;
 					POINT3D worldPos;
@@ -5534,7 +5535,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 					POINT3D destPos;
 					POINT	size;
 					size.x = 20;
-					size.y = 130+rand()%300;
+					size.y = 130+EffectRandom()%300;
 					
 					float RandomYaw = RANDOM_NUM   * 3.14159f * 2.0f;
 					float RandomPitch = RANDOM_NUM * 180.f * 3.14159f / 180.0f ;
@@ -5644,7 +5645,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 		case SKILL_EXTREME_SHIELD:
 		{
 			SetDynLight( x, y, z, 230, 150, 150, 255, 200 , 1);
-			StartBillRectPrimitive(x+rand()%50, y+rand()%50, z+rand()%50, 120, 120, "Light1.ini");
+			StartBillRectPrimitive(x+EffectRandom()%50, y+EffectRandom()%50, z+EffectRandom()%50, 120, 120, "Light1.ini");
 
 			int timeObjectIndex = EmptyTimeObjectBufferIndex();
 			if(timeObjectIndex == -1)
@@ -5686,7 +5687,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				currentPos.z = z;
 				primitiveBillBoard->StartPath(currentPos, "returnParticle1.ini", ANI_LOOP);
 				
-				int ang = rand()%ANGLE_360;
+				int ang = EffectRandom()%ANGLE_360;
 				HoPhysicsParticle *physicsParticle = new HoPhysicsParticle();
 				POINT3D velocity;
 				velocity.x = int(((float)GetCos[ang]/65536.f)*220.f);
@@ -5694,8 +5695,8 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				velocity.z = int(((float)GetSin[ang]/65536.f)*220.f);
 
 				physicsParticle->Start(velocity);
-				physicsParticle->SetGravity(float(-rand()%6));
-				physicsParticle->SetLive(rand()%20+40);
+				physicsParticle->SetGravity(float(-EffectRandom()%6));
+				physicsParticle->SetLive(EffectRandom()%20+40);
 				
 			
 				primitiveBillBoard->SetPhysics(physicsParticle, PRIMITIVE_DEFAULT_RECT_PARTICLE);
@@ -5761,7 +5762,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				currentPos.z = z;
 				primitiveBillBoard->StartPath(currentPos, "PhysicalAbsorbParticle2.ini", ANI_LOOP);
 				
-				int ang = rand()%ANGLE_360;
+				int ang = EffectRandom()%ANGLE_360;
 				HoPhysicsParticle *physicsParticle = new HoPhysicsParticle();
 				POINT3D velocity;
 				velocity.x = int(((float)GetCos[ang]/65536.f)*120.f);
@@ -5769,8 +5770,8 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				velocity.z = int(((float)GetSin[ang]/65536.f)*120.f);
 
 				physicsParticle->Start(velocity);
-				physicsParticle->SetGravity(float(rand()%3+2));
-				physicsParticle->SetLive(rand()%20+30);
+				physicsParticle->SetGravity(float(EffectRandom()%3+2));
+				physicsParticle->SetLive(EffectRandom()%20+30);
 				
 				POINT3D angle;
 				angle.x = 0;
@@ -5801,7 +5802,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				currentPos.z = z;
 				primitiveBillBoard->StartPath(currentPos, "PhysicalAbsorbParticle2.ini", ANI_LOOP);
 				
-				int ang = rand()%ANGLE_360;
+				int ang = EffectRandom()%ANGLE_360;
 				HoPhysicsParticle *physicsParticle = new HoPhysicsParticle();
 				POINT3D velocity;
 				velocity.x = int(((float)GetCos[ang]/65536.f)*220.f);
@@ -5809,8 +5810,8 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				velocity.z = int(((float)GetSin[ang]/65536.f)*220.f);
 
 				physicsParticle->Start(velocity);
-				physicsParticle->SetGravity(float(-rand()%6));
-				physicsParticle->SetLive(rand()%20+40);
+				physicsParticle->SetGravity(float(-EffectRandom()%6));
+				physicsParticle->SetLive(EffectRandom()%20+40);
 				
 			
 				primitiveBillBoard->SetPhysics(physicsParticle, PRIMITIVE_DEFAULT_RECT_PARTICLE);
@@ -5833,7 +5834,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				HoPrimitiveBillboard *billBoard = new HoPrimitiveBillboard();
 				if(billBoard != NULL)
 				{
-					int ang = rand()%ANGLE_360;
+					int ang = EffectRandom()%ANGLE_360;
 
 					//POINT3D currentPos;
 					POINT3D worldPos;
@@ -5841,7 +5842,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 					POINT3D destPos;
 					POINT	size;
 					size.x = 20;
-					size.y = 130+rand()%300;
+					size.y = 130+EffectRandom()%300;
 					
 					float RandomYaw = RANDOM_NUM   * 3.14159f * 2.0f;
 					float RandomPitch = RANDOM_NUM * 180.f * 3.14159f / 180.0f ;
@@ -5964,7 +5965,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				currentPos.z = z;
 				primitiveBillBoard->StartPath(currentPos, "PhysicalAbsorbParticle2.ini", ANI_LOOP);
 				
-				int ang = rand()%ANGLE_360;
+				int ang = EffectRandom()%ANGLE_360;
 				HoPhysicsParticle *physicsParticle = new HoPhysicsParticle();
 				POINT3D velocity;
 				velocity.x = int(((float)GetCos[ang]/65536.f)*120.f);
@@ -5972,8 +5973,8 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				velocity.z = int(((float)GetSin[ang]/65536.f)*120.f);
 
 				physicsParticle->Start(velocity);
-				physicsParticle->SetGravity(float(rand()%3+2));
-				physicsParticle->SetLive(rand()%20+30);
+				physicsParticle->SetGravity(float(EffectRandom()%3+2));
+				physicsParticle->SetLive(EffectRandom()%20+30);
 				
 				POINT3D angle;
 				angle.x = 0;
@@ -6004,7 +6005,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				currentPos.z = z;
 				primitiveBillBoard->StartPath(currentPos, "PhysicalAbsorbParticle2.ini", ANI_LOOP);
 				
-				int ang = rand()%ANGLE_360;
+				int ang = EffectRandom()%ANGLE_360;
 				HoPhysicsParticle *physicsParticle = new HoPhysicsParticle();
 				POINT3D velocity;
 				velocity.x = int(((float)GetCos[ang]/65536.f)*220.f);
@@ -6012,8 +6013,8 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				velocity.z = int(((float)GetSin[ang]/65536.f)*220.f);
 
 				physicsParticle->Start(velocity);
-				physicsParticle->SetGravity(float(-rand()%6));
-				physicsParticle->SetLive(rand()%20+40);
+				physicsParticle->SetGravity(float(-EffectRandom()%6));
+				physicsParticle->SetLive(EffectRandom()%20+40);
 				
 			
 				primitiveBillBoard->SetPhysics(physicsParticle, PRIMITIVE_DEFAULT_RECT_PARTICLE);
@@ -6037,7 +6038,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				HoPrimitiveBillboard *billBoard = new HoPrimitiveBillboard();
 				if(billBoard != NULL)
 				{
-					int ang = rand()%ANGLE_360;
+					int ang = EffectRandom()%ANGLE_360;
 
 					//POINT3D currentPos;
 					POINT3D worldPos;
@@ -6045,7 +6046,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 					POINT3D destPos;
 					POINT	size;
 					size.x = 20;
-					size.y = 130+rand()%300;
+					size.y = 130+EffectRandom()%300;
 					
 					float RandomYaw = RANDOM_NUM   * 3.14159f * 2.0f;
 					float RandomPitch = RANDOM_NUM * 180.f * 3.14159f / 180.0f ;
@@ -6164,7 +6165,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 					patDest->StartDest(currentPos, destPos, PatObj[1], SKILL_GROUND_PIKE);
 					patDest->AnimationEnd = PatAnimationEnd[1];
 
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(patDest, rand()%10))
+					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(patDest, EffectRandom()%10))
 					{
 						delete patDest;
 						patDest = NULL;
@@ -6186,7 +6187,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 					destPos.z, MaterialNum[3], 0);
 					particleDest->SetAge(0.29f+level*(0.2f/10.f));
 					
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(particleDest, rand()%10))
+					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(particleDest, EffectRandom()%10))
 					{
 						delete particleDest;
 						particleDest = NULL;
@@ -6244,8 +6245,8 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 					particleDest->Start( int(x+(GetCos[ang]/65536.f)*(8000+level*325)), y,
 
 						int(z+(GetSin[ang]/65536.f)*(8000+level*325)),
-						int(x+(GetCos[ang]/65536.f)*(18000+level*325)+rand()%1000-500), y, 
-						int(z+(GetSin[ang]/65536.f)*(18000+level*325)+rand()%1000-500), MaterialNum[0], 1);
+						int(x+(GetCos[ang]/65536.f)*(18000+level*325)+EffectRandom()%1000-500), y, 
+						int(z+(GetSin[ang]/65536.f)*(18000+level*325)+EffectRandom()%1000-500), MaterialNum[0], 1);
 					
 					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(particleDest, 10))
 					{
@@ -6353,7 +6354,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 		case EFFECT_CHIMERA_SKILL:
 		{
 			SetDynLight( x, y, z, 230, 150, 150, 255, 200 , 1);
-			StartBillRectPrimitive(x+rand()%50, y+rand()%50, z+rand()%50, 120, 120, "Light1.ini");
+			StartBillRectPrimitive(x+EffectRandom()%50, y+EffectRandom()%50, z+EffectRandom()%50, 120, 120, "Light1.ini");
 
 			int timeObjectIndex = EmptyTimeObjectBufferIndex();
 			if(timeObjectIndex == -1)
@@ -6395,7 +6396,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				currentPos.z = z;
 				primitiveBillBoard->StartPath(currentPos, "returnParticle1.ini", ANI_LOOP);
 				
-				int ang = rand()%ANGLE_360;
+				int ang = EffectRandom()%ANGLE_360;
 				HoPhysicsParticle *physicsParticle = new HoPhysicsParticle();
 				POINT3D velocity;
 				velocity.x = int(((float)GetCos[ang]/65536.f)*220.f);
@@ -6403,8 +6404,8 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				velocity.z = int(((float)GetSin[ang]/65536.f)*220.f);
 
 				physicsParticle->Start(velocity);
-				physicsParticle->SetGravity(float(-rand()%6));
-				physicsParticle->SetLive(rand()%20+40);
+				physicsParticle->SetGravity(float(-EffectRandom()%6));
+				physicsParticle->SetLive(EffectRandom()%20+40);
 				
 			
 				primitiveBillBoard->SetPhysics(physicsParticle, PRIMITIVE_DEFAULT_RECT_PARTICLE);
@@ -6909,7 +6910,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, HoEffectObject *pare
 				HoPrimitiveBillboard *billBoard = new HoPrimitiveBillboard();
 				if(billBoard != NULL)
 				{
-					int ang = rand()%ANGLE_360;
+					int ang = EffectRandom()%ANGLE_360;
 
 					//POINT3D currentPos;
 					POINT3D worldPos;
@@ -6932,9 +6933,9 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, HoEffectObject *pare
 					worldPos.y = y;
 					worldPos.z = z;
 
-					localPos.y = rand()%1000-500;
-					localPos.x = rand()%1000-500;
-					localPos.z = rand()%1000-500;
+					localPos.y = EffectRandom()%1000-500;
+					localPos.x = EffectRandom()%1000-500;
+					localPos.z = EffectRandom()%1000-500;
 					
 					billBoard->StartDestPath(worldPos, localPos, destPos, size, "SkillSpark1.ini", 300);
 					billBoard->SetParentObject(parent);
@@ -6961,7 +6962,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, HoEffectObject *pare
 				HoPrimitiveBillboard *billBoard = new HoPrimitiveBillboard();
 				if(billBoard != NULL)
 				{
-					int ang = rand()%ANGLE_360;
+					int ang = EffectRandom()%ANGLE_360;
 
 					//POINT3D currentPos;
 					POINT3D worldPos;
@@ -7044,7 +7045,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 				HoPrimitiveBillboard *billBoard = new HoPrimitiveBillboard();
 				if(billBoard != NULL)
 				{
-					int ang = rand()%ANGLE_360;
+					int ang = EffectRandom()%ANGLE_360;
 
 					//POINT3D currentPos;
 					POINT3D worldPos;
@@ -7067,9 +7068,9 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 					worldPos.y = y;
 					worldPos.z = z;
 
-					localPos.y = rand()%1000-500;
-					localPos.x = rand()%1000-500;
-					localPos.z = rand()%1000-500;
+					localPos.y = EffectRandom()%1000-500;
+					localPos.x = EffectRandom()%1000-500;
+					localPos.z = EffectRandom()%1000-500;
 					
 					billBoard->StartDestPath(worldPos, localPos, destPos, size, "SkillSpark1.ini", 300);
 					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(billBoard, 0))
@@ -7100,7 +7101,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 				currentPos.z = z;
 				primitiveBillBoard->StartPath(currentPos, "ReturnParticle1.ini", ANI_LOOP);
 				
-				int ang = rand()%ANGLE_360;
+				int ang = EffectRandom()%ANGLE_360;
 				HoPhysicsParticle *physicsParticle = new HoPhysicsParticle();
 				POINT3D velocity;
 				velocity.x = int(((float)GetCos[ang]/65536.f)*50.f);
@@ -7108,8 +7109,8 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 				velocity.z = int(((float)GetSin[ang]/65536.f)*50.f);
 
 				physicsParticle->Start(velocity);
-				physicsParticle->SetGravity(float(rand()%5+3));
-				physicsParticle->SetLive(rand()%20+40);
+				physicsParticle->SetGravity(float(EffectRandom()%5+3));
+				physicsParticle->SetLive(EffectRandom()%20+40);
 				
 				POINT3D angle;
 				angle.x = 0;
@@ -7162,7 +7163,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 					
 
 					destPos.x = int((GetCos[ang]/65536.f)*1600.f)+x;
-					destPos.y = y+600+rand()%400;
+					destPos.y = y+600+EffectRandom()%400;
 					destPos.z = int((GetSin[ang]/65536.f)*1600.f)+z;
 
 					worldPos.x = x;
@@ -7198,7 +7199,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 				HoPrimitiveBillboard *billBoard = new HoPrimitiveBillboard();
 				if(billBoard != NULL)
 				{
-					int ang = rand()%ANGLE_360;
+					int ang = EffectRandom()%ANGLE_360;
 
 					//POINT3D currentPos;
 					POINT3D worldPos;
@@ -7206,7 +7207,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 					POINT3D destPos;
 					POINT	size;
 					size.x = 10;
-					size.y = 200+rand()%50;
+					size.y = 200+EffectRandom()%50;
 					
 					float RandomYaw = RANDOM_NUM   * 3.14159f * 2.0f;
 					float RandomPitch = RANDOM_NUM * 180.f * 3.14159f / 180.0f ;
@@ -7226,7 +7227,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 					
 					billBoard->StartDestPath(worldPos, localPos
 						, destPos, size, "MonsterMephit2.ini", 200,PRIMITIVE_PATH_RECT_LINE);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(billBoard, index*rand()%5))
+					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(billBoard, index*EffectRandom()%5))
 					{
 						delete billBoard;
 						billBoard = NULL;
@@ -7254,7 +7255,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 				currentPos.z = z;
 				primitiveBillBoard->StartPath(currentPos, "SkillMechanicBombDust1.ini", ANI_LOOP);
 				
-				int ang = rand()%ANGLE_360;
+				int ang = EffectRandom()%ANGLE_360;
 				HoPhysicsParticle *physicsParticle = new HoPhysicsParticle();
 				POINT3D velocity;
 				velocity.x = int(((float)GetCos[ang]/65536.f)*100.f);
@@ -7262,8 +7263,8 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 				velocity.z = int(((float)GetSin[ang]/65536.f)*100.f);
 
 				physicsParticle->Start(velocity);
-				physicsParticle->SetGravity(float(rand()%3+6));
-				physicsParticle->SetLive(rand()%20+10);
+				physicsParticle->SetGravity(float(EffectRandom()%3+6));
+				physicsParticle->SetLive(EffectRandom()%20+10);
 				
 				POINT3D angle;
 				angle.x = 0;
@@ -7340,7 +7341,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 				currentPos.z = z;
 				primitiveBillBoard->StartPath(currentPos, "SkillSpark4.ini", ANI_LOOP);
 				
-				int ang = rand()%ANGLE_360;
+				int ang = EffectRandom()%ANGLE_360;
 				HoPhysicsParticle *physicsParticle = new HoPhysicsParticle();
 				POINT3D velocity;
 				velocity.x = int(((float)GetCos[ang]/65536.f)*200.f);
@@ -7349,8 +7350,8 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 				velocity.z = int(((float)GetSin[ang]/65536.f)*200.f);
 
 				physicsParticle->Start(velocity);
-				physicsParticle->SetGravity(float(-rand()%6));
-				physicsParticle->SetLive(rand()%20+40);
+				physicsParticle->SetGravity(float(-EffectRandom()%6));
+				physicsParticle->SetLive(EffectRandom()%20+40);
 				
 			
 				primitiveBillBoard->SetPhysics(physicsParticle, PRIMITIVE_DEFAULT_RECT_PARTICLE);
@@ -7374,7 +7375,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 				HoPrimitiveBillboard *billBoard = new HoPrimitiveBillboard();
 				if(billBoard != NULL)
 				{
-					int ang = rand()%ANGLE_360;
+					int ang = EffectRandom()%ANGLE_360;
 
 					//POINT3D currentPos;
 					POINT3D worldPos;
@@ -7382,7 +7383,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 					POINT3D destPos;
 					POINT	size;
 					size.x = 25;
-					size.y = 100+rand()%200;
+					size.y = 100+EffectRandom()%200;
 					
 					float RandomYaw = RANDOM_NUM   * 3.14159f * 2.0f;
 					float RandomPitch = RANDOM_NUM * 180.f * 3.14159f / 180.0f ;
@@ -7418,7 +7419,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 				HoPrimitiveBillboard *billBoard = new HoPrimitiveBillboard();
 				if(billBoard != NULL)
 				{
-					int ang = rand()%ANGLE_360;
+					int ang = EffectRandom()%ANGLE_360;
 
 					//POINT3D currentPos;
 					POINT3D worldPos;
@@ -7428,7 +7429,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 
 					size.x = 15;
 
-					size.y = 1600+rand()%300;
+					size.y = 1600+EffectRandom()%300;
 					
 					float RandomYaw = RANDOM_NUM   * 3.14159f * 2.0f;
 					float RandomPitch = RANDOM_NUM * 180.f * 3.14159f / 180.0f ;
@@ -7442,11 +7443,11 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 					worldPos.y = y;
 					worldPos.z = z;
 
-					localPos.y = 0;//rand()%5000-2500;
-					localPos.x = 0;//rand()%5000-2500;
-					localPos.z = 0;//rand()%5000-2500;
+					localPos.y = 0;//EffectRandom()%5000-2500;
+					localPos.x = 0;//EffectRandom()%5000-2500;
+					localPos.z = 0;//EffectRandom()%5000-2500;
 					
-					billBoard->StartDestPath(worldPos, localPos, destPos, size, "SkillSpark1.ini", 500+rand()%400);
+					billBoard->StartDestPath(worldPos, localPos, destPos, size, "SkillSpark1.ini", 500+EffectRandom()%400);
 					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(billBoard, index/2))
 					{
 						delete billBoard;
@@ -7493,7 +7494,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 			}
 			
 			HoPrimitiveBillboard *extPrimitive = new HoPrimitiveBillboard();
-			extPrimitive->StartBillRect(x+rand()%50, y+rand()%50, z+rand()%50, "SkillMechanicBombDust1.ini", ANI_ONE);
+			extPrimitive->StartBillRect(x+EffectRandom()%50, y+EffectRandom()%50, z+EffectRandom()%50, "SkillMechanicBombDust1.ini", ANI_ONE);
 			EffectZSortBuffer[objIndex] = extPrimitive;
 
 			break;
@@ -7514,7 +7515,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 				currentPos.z = z;
 				primitiveBillBoard->StartPath(currentPos, "ReturnParticle1.ini", ANI_LOOP);
 				
-				int ang = rand()%ANGLE_360;
+				int ang = EffectRandom()%ANGLE_360;
 				HoPhysicsParticle *physicsParticle = new HoPhysicsParticle();
 				POINT3D velocity;
 				velocity.x = int(((float)GetCos[ang]/65536.f)*400.f);
@@ -7522,8 +7523,8 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 				velocity.z = int(((float)GetSin[ang]/65536.f)*400.f);
 
 				physicsParticle->Start(velocity);
-				physicsParticle->SetGravity(float(rand()%3+2));
-				physicsParticle->SetLive(rand()%20+200);
+				physicsParticle->SetGravity(float(EffectRandom()%3+2));
+				physicsParticle->SetLive(EffectRandom()%20+200);
 				
 				POINT3D angle;
 				angle.x = 0;
@@ -7647,7 +7648,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 				currentPos.z = z;
 				primitiveBillBoard->StartPath(currentPos, "ReturnParticle1.ini", ANI_LOOP);
 				
-				int ang = rand()%ANGLE_360;
+				int ang = EffectRandom()%ANGLE_360;
 				HoPhysicsParticle *physicsParticle = new HoPhysicsParticle();
 				POINT3D velocity;
 				velocity.x = int(((float)GetCos[ang]/65536.f)*70.f);
@@ -7655,8 +7656,8 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 				velocity.z = int(((float)GetSin[ang]/65536.f)*70.f);
 
 				physicsParticle->Start(velocity);
-				physicsParticle->SetGravity(float(-rand()%3-6));
-				physicsParticle->SetLive(rand()%20+60);
+				physicsParticle->SetGravity(float(-EffectRandom()%3-6));
+				physicsParticle->SetLive(EffectRandom()%20+60);
 				
 				POINT3D angle;
 				angle.x = 0;
@@ -7688,7 +7689,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 				currentPos.z = z;
 				primitiveBillBoard->StartPath(currentPos, "ReturnParticle1.ini", ANI_LOOP);
 				
-				int ang = rand()%ANGLE_360;
+				int ang = EffectRandom()%ANGLE_360;
 				HoPhysicsParticle *physicsParticle = new HoPhysicsParticle();
 				POINT3D velocity;
 				velocity.x = int(((float)GetCos[ang]/65536.f)*70.f);
@@ -7696,8 +7697,8 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 				velocity.z = int(((float)GetSin[ang]/65536.f)*70.f);
 
 				physicsParticle->Start(velocity);
-				physicsParticle->SetGravity(float(rand()%3+2));
-				physicsParticle->SetLive(rand()%20+80);
+				physicsParticle->SetGravity(float(EffectRandom()%3+2));
+				physicsParticle->SetLive(EffectRandom()%20+80);
 				
 				POINT3D angle;
 				angle.x = 0;
@@ -7773,7 +7774,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 					localPos.z = int((GetSin[ang]/65536.f)*3000.f);
 					
 					billBoard->StartDestPath(worldPos, localPos, destPos, size, "Return1.ini", 800,PRIMITIVE_PATH_RECT_STRETCH_LINE);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(billBoard, index*rand()%35+100))
+					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(billBoard, index*EffectRandom()%35+100))
 					{
 						delete billBoard;
 						billBoard = NULL;
@@ -7814,7 +7815,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 					localPos.z = int((GetSin[ang]/65536.f)*2000.f);
 					
 					billBoard->StartDestPath(worldPos, localPos, destPos, size, "Return1.ini", 800,PRIMITIVE_PATH_RECT_LINE);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(billBoard, index*rand()%35+130))
+					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(billBoard, index*EffectRandom()%35+130))
 					{
 						delete billBoard;
 						billBoard = NULL;
@@ -7837,7 +7838,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 			}
 			
 			HoPrimitiveBillboard *extPrimitive = new HoPrimitiveBillboard();
-			extPrimitive->StartBillRect(x+rand()%50, y+rand()%50, z+rand()%50, "NormalHit1.ini", ANI_ONE);
+			extPrimitive->StartBillRect(x+EffectRandom()%50, y+EffectRandom()%50, z+EffectRandom()%50, "NormalHit1.ini", ANI_ONE);
 			EffectZSortBuffer[objIndex] = extPrimitive;
 			*/
 
@@ -7862,7 +7863,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 		case EFFECT_NORMAL_HIT2:
 		{
 
-			//StartBillRectPrimitive(x+rand()%50, y+rand()%50, z+rand()%50, 5, 5, "NormalHit2.ini");
+			//StartBillRectPrimitive(x+EffectRandom()%50, y+EffectRandom()%50, z+EffectRandom()%50, 5, 5, "NormalHit2.ini");
 			int timeObjectIndex = EmptyTimeObjectBufferIndex();
 			if(timeObjectIndex == -1)
 				return FALSE;
@@ -7884,7 +7885,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 		case EFFECT_CRITICAL_HIT1:
 		{
 			/*
-			StartBillRectPrimitive(x+rand()%50, y+rand()%50, z+rand()%50, 120, 120, "Light1.ini");
+			StartBillRectPrimitive(x+EffectRandom()%50, y+EffectRandom()%50, z+EffectRandom()%50, 120, 120, "Light1.ini");
 			objIndex = EmptyZSortBufferIndex();
 			if(objIndex == -1)
 			{
@@ -7892,7 +7893,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 			}
 			
 			HoPrimitiveBillboard *extPrimitive = new HoPrimitiveBillboard();
-			extPrimitive->StartBillRect(x+rand()%50, y+rand()%50, z+rand()%50, "CriticalHit1.ini", ANI_ONE);
+			extPrimitive->StartBillRect(x+EffectRandom()%50, y+EffectRandom()%50, z+EffectRandom()%50, "CriticalHit1.ini", ANI_ONE);
 			EffectObjectBuffer[objIndex] = extPrimitive;
 			*/
 			
@@ -7928,7 +7929,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 
 		case EFFECT_CRITICAL_HIT2:
 		{
-			//StartBillRectPrimitive(x+rand()%50, y+rand()%50, z+rand()%50, 120, 120, "Light1.ini");
+			//StartBillRectPrimitive(x+EffectRandom()%50, y+EffectRandom()%50, z+EffectRandom()%50, 120, 120, "Light1.ini");
 			SetDynLight( x, y, z, 200, 0, 0, 255, 200, 3);
 			int timeObjectIndex = EmptyTimeObjectBufferIndex();
 			if(timeObjectIndex == -1)
@@ -7976,16 +7977,16 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 					currentPos.z = z;
 					primitiveBillBoard->StartPath(currentPos, "ParticleMeteo1.ini", ANI_LOOP);
 					
-					int ang = rand()%ANGLE_360;
+					int ang = EffectRandom()%ANGLE_360;
 					HoPhysicsParticle *physicsParticle = new HoPhysicsParticle();
 					POINT3D velocity;
-					velocity.x = int((GetCos[ang]/65536.f)*(150.f+rand()%150));
-					velocity.y = 150+rand()%250;
-					velocity.z = int((GetSin[ang]/65536.f)*(150.f+rand()%150));
+					velocity.x = int((GetCos[ang]/65536.f)*(150.f+EffectRandom()%150));
+					velocity.y = 150+EffectRandom()%250;
+					velocity.z = int((GetSin[ang]/65536.f)*(150.f+EffectRandom()%150));
 
 					physicsParticle->Start(velocity);
-					physicsParticle->SetGravity(float(-rand()%5-6));
-					physicsParticle->SetLive(rand()%20+55);
+					physicsParticle->SetGravity(float(-EffectRandom()%5-6));
+					physicsParticle->SetLive(EffectRandom()%20+55);
 					
 					primitiveBillBoard->SetPhysics(physicsParticle, PRIMITIVE_PATH_RECT_LINE);
 
@@ -8009,7 +8010,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 				HoPrimitiveBillboard *billBoard = new HoPrimitiveBillboard();
 				if(billBoard != NULL)
 				{
-					int ang = rand()%ANGLE_360;
+					int ang = EffectRandom()%ANGLE_360;
 
 					//POINT3D currentPos;
 					POINT3D worldPos;
@@ -8017,7 +8018,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 					POINT3D destPos;
 					POINT	size;
 					size.x = 25;
-					size.y = 100+rand()%300;
+					size.y = 100+EffectRandom()%300;
 					
 					float RandomYaw = RANDOM_NUM   * 3.14159f * 2.0f;
 					float RandomPitch = RANDOM_NUM * 180.f * 3.14159f / 180.0f ;
@@ -8037,7 +8038,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 					localPos.z = int(sinf( RandomPitch)*85.f * sinf(RandomYaw)*85.f);
 					
 					billBoard->StartDestPath(worldPos, localPos, destPos, size, "ParticleMeteo2.ini", 600);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(billBoard, index*rand()%15))
+					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(billBoard, index*EffectRandom()%15))
 					{
 						delete billBoard;
 						billBoard = NULL;
@@ -8098,16 +8099,16 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 					currentPos.z = z;
 					primitiveBillBoard->StartPath(currentPos, "ParticleMeteo1.ini", ANI_LOOP);
 					
-					int ang = rand()%ANGLE_360;
+					int ang = EffectRandom()%ANGLE_360;
 					HoPhysicsParticle *physicsParticle = new HoPhysicsParticle();
 					POINT3D velocity;
-					velocity.x = int((GetCos[ang]/65536.f)*(150.f+rand()%150));
-					velocity.y = 240+rand()%250;
-					velocity.z = int((GetSin[ang]/65536.f)*(150.f+rand()%150));
+					velocity.x = int((GetCos[ang]/65536.f)*(150.f+EffectRandom()%150));
+					velocity.y = 240+EffectRandom()%250;
+					velocity.z = int((GetSin[ang]/65536.f)*(150.f+EffectRandom()%150));
 
 					physicsParticle->Start(velocity);
-					physicsParticle->SetGravity(float(-rand()%5-6));
-					physicsParticle->SetLive(rand()%20+55);
+					physicsParticle->SetGravity(float(-EffectRandom()%5-6));
+					physicsParticle->SetLive(EffectRandom()%20+55);
 					
 					primitiveBillBoard->SetPhysics(physicsParticle, PRIMITIVE_PATH_RECT_LINE);
 
@@ -8133,7 +8134,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 				HoPrimitiveBillboard *billBoard = new HoPrimitiveBillboard();
 				if(billBoard != NULL)
 				{
-					int ang = rand()%ANGLE_360;
+					int ang = EffectRandom()%ANGLE_360;
 
 					//POINT3D currentPos;
 					POINT3D worldPos;
@@ -8141,13 +8142,13 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 					POINT3D destPos;
 					POINT	size;
 					size.x = 25;
-					size.y = 100+rand()%300;
+					size.y = 100+EffectRandom()%300;
 					
 					float RandomYaw = RANDOM_NUM   * 3.14159f * 2.0f;
 					float RandomPitch = RANDOM_NUM * 180.f * 3.14159f / 180.0f ;
 					
 					//구모양으로 파티클이 날아가게 벡터를 조정한다.
-					destPos.y = rand()%100+10000+y;
+					destPos.y = EffectRandom()%100+10000+y;
 					destPos.x = int(sinf( RandomPitch)*180.f * cosf(RandomYaw)*180.f+x);
 					destPos.z = int(sinf( RandomPitch)*180.f * sinf(RandomYaw)*180.f+z);
 					
@@ -8161,7 +8162,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 					localPos.z = int(sinf( RandomPitch)*80.f * sinf(RandomYaw)*80.f);
 					
 					billBoard->StartDestPath(worldPos, localPos, destPos, size, "ParticleMeteo2.ini", 700);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(billBoard, index*rand()%20))
+					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(billBoard, index*EffectRandom()%20))
 					{
 						delete billBoard;
 						billBoard = NULL;
@@ -8175,9 +8176,9 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 			for ( int index = 0; index < 3; index++ )
 			{
 				HoPrimitiveBillboard *extPrimitive = new HoPrimitiveBillboard();
-				extPrimitive->StartBillRect(x+rand()%2800*index, y, z+rand()%2800*index, "Meteo1.ini", ANI_ONE);
+				extPrimitive->StartBillRect(x+EffectRandom()%2800*index, y, z+EffectRandom()%2800*index, "Meteo1.ini", ANI_ONE);
 				
-				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(extPrimitive, index*rand()%7))
+				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(extPrimitive, index*EffectRandom()%7))
 				{
 						delete extPrimitive;
 						extPrimitive = NULL;
@@ -8199,7 +8200,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 				HoEffectCircleLine *circleLine = new HoEffectCircleLine();
 				if(circleLine != NULL)
 				{
-					circleLine->Start(x+(rand()%10000-5000)*22, y+(rand()%10000)*3, z+(rand()%10000-5000)*22,3, 3, "Bandi1.ini", ANI_LOOP);
+					circleLine->Start(x+(EffectRandom()%10000-5000)*22, y+(EffectRandom()%10000)*3, z+(EffectRandom()%10000-5000)*22,3, 3, "Bandi1.ini", ANI_LOOP);
 					EffectZSortBuffer[objIndex] = circleLine;
 				}
 			}
@@ -8236,14 +8237,14 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 					destPos.z = z;
 					
 					POINT3D currentPos;
-					currentPos.x = int(x+((float)GetCos[ang]/65536.f)*(21000+rand()%10*1000));
-					currentPos.y = int(y+GetCos[ang%ANGLE_90]/65536.f*10000);//y+rand()%10000;
-					currentPos.z = int(z+((float)GetSin[ang]/65536.f)*(21000+rand()%10*1000));			
+					currentPos.x = int(x+((float)GetCos[ang]/65536.f)*(21000+EffectRandom()%10*1000));
+					currentPos.y = int(y+GetCos[ang%ANGLE_90]/65536.f*10000);//y+EffectRandom()%10000;
+					currentPos.z = int(z+((float)GetSin[ang]/65536.f)*(21000+EffectRandom()%10*1000));			
 					
 					particle->StartPathTri(currentPos, destPos, "LevelUpParticle1.ini");
 					//particle->SetSize(8,22);
-					//particle->SetGravity(-rand()%4-3);
-					//particle->SetLive(rand()%100);
+					//particle->SetGravity(-EffectRandom()%4-3);
+					//particle->SetLive(EffectRandom()%100);
 					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(particle, 0))
 					{
 						delete particle;
@@ -8257,7 +8258,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 			for ( int index = 0; index < 5; index++ )
 			{
 				HoPrimitiveBillboard *extPrimitive = new HoPrimitiveBillboard();
-				extPrimitive->StartBillRect(x+rand()%50, y+rand()%50, z+rand()%50, "LevelUp.ini", ANI_ONE);
+				extPrimitive->StartBillRect(x+EffectRandom()%50, y+EffectRandom()%50, z+EffectRandom()%50, "LevelUp.ini", ANI_ONE);
 				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(extPrimitive, index*5+25))
 				{
 					delete extPrimitive;
@@ -8388,7 +8389,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 			currentPos.z = z;
 			primitiveBillBoard->StartPath(currentPos, "PhysicalAbsorbParticle2.ini", ANI_LOOP);
 			
-			int ang = rand()%ANGLE_360;
+			int ang = EffectRandom()%ANGLE_360;
 			HoPhysicsParticle *physicsParticle = new HoPhysicsParticle();
 			POINT3D velocity;
 			velocity.x = int(((float)GetCos[ang]/65536.f)*70.f);
@@ -8396,8 +8397,8 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 			velocity.z = int(((float)GetSin[ang]/65536.f)*70.f);
 
 			physicsParticle->Start(velocity);
-			physicsParticle->SetGravity(float(rand()%3+2));
-			physicsParticle->SetLive(rand()%20+20);
+			physicsParticle->SetGravity(float(EffectRandom()%3+2));
+			physicsParticle->SetLive(EffectRandom()%20+20);
 			
 			POINT3D angle;
 			angle.x = 0;
@@ -8423,7 +8424,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 
 		case EFFECT_POTION1:
 		{
-			StartBillRectPrimitive(x+rand()%50, y+rand()%50, z+rand()%50, 120, 120, "Light1.ini");
+			StartBillRectPrimitive(x+EffectRandom()%50, y+EffectRandom()%50, z+EffectRandom()%50, 120, 120, "Light1.ini");
 			for(int index = 0; index < 30; index++)
 			{
 				HoPrimitiveBillboard *primitiveBillBoard = new HoPrimitiveBillboard();
@@ -8433,7 +8434,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 				currentPos.z = z;
 				primitiveBillBoard->StartPath(currentPos, "Potion1.ini", ANI_LOOP);
 				
-				int ang = rand()%ANGLE_360;
+				int ang = EffectRandom()%ANGLE_360;
 				HoPhysicsParticle *physicsParticle = new HoPhysicsParticle();
 				POINT3D velocity;
 				velocity.x = int(((float)GetCos[ang]/65536.f)*70.f);
@@ -8441,8 +8442,8 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 				velocity.z = int(((float)GetSin[ang]/65536.f)*70.f);
 
 				physicsParticle->Start(velocity);
-				physicsParticle->SetGravity(float(-rand()%3-3));
-				physicsParticle->SetLive(rand()%20+55);
+				physicsParticle->SetGravity(float(-EffectRandom()%3-3));
+				physicsParticle->SetLive(EffectRandom()%20+55);
 				
 				POINT3D angle;
 				angle.x = 0;
@@ -8466,7 +8467,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 		}
 		case EFFECT_POTION2:
 		{
-			StartBillRectPrimitive(x+rand()%50, y+rand()%50, z+rand()%50, 120, 120, "Light1.ini");
+			StartBillRectPrimitive(x+EffectRandom()%50, y+EffectRandom()%50, z+EffectRandom()%50, 120, 120, "Light1.ini");
 			for(int index = 0; index < 30; index++)
 			{
 				HoPrimitiveBillboard *primitiveBillBoard = new HoPrimitiveBillboard();
@@ -8476,7 +8477,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 				currentPos.z = z;
 				primitiveBillBoard->StartPath(currentPos, "Potion2.ini", ANI_LOOP);
 				
-				int ang = rand()%ANGLE_360;
+				int ang = EffectRandom()%ANGLE_360;
 				HoPhysicsParticle *physicsParticle = new HoPhysicsParticle();
 				POINT3D velocity;
 				velocity.x = int(((float)GetCos[ang]/65536.f)*70.f);
@@ -8484,8 +8485,8 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 				velocity.z = int(((float)GetSin[ang]/65536.f)*70.f);
 
 				physicsParticle->Start(velocity);
-				physicsParticle->SetGravity(float(-rand()%3-3));
-				physicsParticle->SetLive(rand()%20+55);
+				physicsParticle->SetGravity(float(-EffectRandom()%3-3));
+				physicsParticle->SetLive(EffectRandom()%20+55);
 				
 				POINT3D angle;
 				angle.x = 0;
@@ -8510,7 +8511,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 
 		case EFFECT_POTION3:
 		{
-			StartBillRectPrimitive(x+rand()%50, y+rand()%50, z+rand()%50, 120, 120, "Light1.ini");
+			StartBillRectPrimitive(x+EffectRandom()%50, y+EffectRandom()%50, z+EffectRandom()%50, 120, 120, "Light1.ini");
 			for(int index = 0; index < 30; index++)
 			{
 				HoPrimitiveBillboard *primitiveBillBoard = new HoPrimitiveBillboard();
@@ -8520,7 +8521,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 				currentPos.z = z;
 				primitiveBillBoard->StartPath(currentPos, "Potion3.ini", ANI_LOOP);
 				
-				int ang = rand()%ANGLE_360;
+				int ang = EffectRandom()%ANGLE_360;
 				HoPhysicsParticle *physicsParticle = new HoPhysicsParticle();
 				POINT3D velocity;
 				velocity.x = int(((float)GetCos[ang]/65536.f)*70.f);
@@ -8528,8 +8529,8 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 				velocity.z = int(((float)GetSin[ang]/65536.f)*70.f);
 
 				physicsParticle->Start(velocity);
-				physicsParticle->SetGravity(float(-rand()%3-3));
-				physicsParticle->SetLive(rand()%20+55);
+				physicsParticle->SetGravity(float(-EffectRandom()%3-3));
+				physicsParticle->SetLive(EffectRandom()%20+55);
 				
 				POINT3D angle;
 				angle.x = 0;
@@ -8581,16 +8582,16 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 					currentPos.z = z;
 					primitiveBillBoard->StartPath(currentPos, "DamageParticle1.ini", ANI_LOOP);
 					
-					int ang = rand()%ANGLE_360;
+					int ang = EffectRandom()%ANGLE_360;
 					HoPhysicsParticle *physicsParticle = new HoPhysicsParticle();
 					POINT3D velocity;
-					velocity.x = int((GetCos[ang]/65536.f)*(50.f+rand()%30));
-					velocity.y = 90+rand()%100;
-					velocity.z = int((GetSin[ang]/65536.f)*(50.f+rand()%30));
+					velocity.x = int((GetCos[ang]/65536.f)*(50.f+EffectRandom()%30));
+					velocity.y = 90+EffectRandom()%100;
+					velocity.z = int((GetSin[ang]/65536.f)*(50.f+EffectRandom()%30));
 
 					physicsParticle->Start(velocity);
-					physicsParticle->SetGravity(float(-rand()%3-1));
-					physicsParticle->SetLive(rand()%20+55);
+					physicsParticle->SetGravity(float(-EffectRandom()%3-1));
+					physicsParticle->SetLive(EffectRandom()%20+55);
 					
 					primitiveBillBoard->SetPhysics(physicsParticle, PRIMITIVE_PATH_RECT_LINE);
 
@@ -8642,16 +8643,16 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 					currentPos.z = z;
 					primitiveBillBoard->StartPath(currentPos, "ParticleMeteo1_blue.ini", ANI_LOOP);
 					
-					int ang = rand()%ANGLE_360;
+					int ang = EffectRandom()%ANGLE_360;
 					HoPhysicsParticle *physicsParticle = new HoPhysicsParticle();
 					POINT3D velocity;
-					velocity.x = int((GetCos[ang]/65536.f)*(150.f+rand()%150));
-					velocity.y = 150+rand()%250;
-					velocity.z = int((GetSin[ang]/65536.f)*(150.f+rand()%150));
+					velocity.x = int((GetCos[ang]/65536.f)*(150.f+EffectRandom()%150));
+					velocity.y = 150+EffectRandom()%250;
+					velocity.z = int((GetSin[ang]/65536.f)*(150.f+EffectRandom()%150));
 
 					physicsParticle->Start(velocity);
-					physicsParticle->SetGravity(float(-rand()%5-6));
-					physicsParticle->SetLive(rand()%20+55);
+					physicsParticle->SetGravity(float(-EffectRandom()%5-6));
+					physicsParticle->SetLive(EffectRandom()%20+55);
 					
 					primitiveBillBoard->SetPhysics(physicsParticle, PRIMITIVE_PATH_RECT_LINE);
 
@@ -8675,7 +8676,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 				HoPrimitiveBillboard *billBoard = new HoPrimitiveBillboard();
 				if(billBoard != NULL)
 				{
-					int ang = rand()%ANGLE_360;
+					int ang = EffectRandom()%ANGLE_360;
 
 					//POINT3D currentPos;
 					POINT3D worldPos;
@@ -8683,7 +8684,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 					POINT3D destPos;
 					POINT	size;
 					size.x = 25;
-					size.y = 100+rand()%300;
+					size.y = 100+EffectRandom()%300;
 					
 					float RandomYaw = RANDOM_NUM   * 3.14159f * 2.0f;
 					float RandomPitch = RANDOM_NUM * 180.f * 3.14159f / 180.0f ;
@@ -8703,7 +8704,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 					localPos.z = int(sinf( RandomPitch)*85.f * sinf(RandomYaw)*85.f);
 					
 					billBoard->StartDestPath(worldPos, localPos, destPos, size, "ParticleMeteo1_blue.ini", 600);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(billBoard, index*rand()%15))
+					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(billBoard, index*EffectRandom()%15))
 					{
 						delete billBoard;
 						billBoard = NULL;
@@ -8763,16 +8764,16 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 					currentPos.z = z;
 					primitiveBillBoard->StartPath(currentPos, "ParticleMeteo1_blue.ini", ANI_LOOP);
 					
-					int ang = rand()%ANGLE_360;
+					int ang = EffectRandom()%ANGLE_360;
 					HoPhysicsParticle *physicsParticle = new HoPhysicsParticle();
 					POINT3D velocity;
-					velocity.x = int((GetCos[ang]/65536.f)*(150.f+rand()%150));
-					velocity.y = 150+rand()%250;
-					velocity.z = int((GetSin[ang]/65536.f)*(150.f+rand()%150));
+					velocity.x = int((GetCos[ang]/65536.f)*(150.f+EffectRandom()%150));
+					velocity.y = 150+EffectRandom()%250;
+					velocity.z = int((GetSin[ang]/65536.f)*(150.f+EffectRandom()%150));
 
 					physicsParticle->Start(velocity);
-					physicsParticle->SetGravity(float(-rand()%5-6));
-					physicsParticle->SetLive(rand()%20+55);
+					physicsParticle->SetGravity(float(-EffectRandom()%5-6));
+					physicsParticle->SetLive(EffectRandom()%20+55);
 					
 					primitiveBillBoard->SetPhysics(physicsParticle, PRIMITIVE_PATH_RECT_LINE);
 
@@ -8796,7 +8797,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 				HoPrimitiveBillboard *billBoard = new HoPrimitiveBillboard();
 				if(billBoard != NULL)
 				{
-					int ang = rand()%ANGLE_360;
+					int ang = EffectRandom()%ANGLE_360;
 
 					//POINT3D currentPos;
 					POINT3D worldPos;
@@ -8804,7 +8805,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 					POINT3D destPos;
 					POINT	size;
 					size.x = 25;
-					size.y = 100+rand()%300;
+					size.y = 100+EffectRandom()%300;
 					
 					float RandomYaw = RANDOM_NUM   * 3.14159f * 2.0f;
 					float RandomPitch = RANDOM_NUM * 180.f * 3.14159f / 180.0f ;
@@ -8824,7 +8825,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 					localPos.z = int(sinf( RandomPitch)*85.f * sinf(RandomYaw)*85.f);
 					
 					billBoard->StartDestPath(worldPos, localPos, destPos, size, "ParticleMeteo1_blue.ini", 600);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(billBoard, index*rand()%15))
+					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(billBoard, index*EffectRandom()%15))
 					{
 						delete billBoard;
 						billBoard = NULL;
@@ -9618,13 +9619,13 @@ int HoEffectMgr::StartMonsterDest(POINT3D current, POINT3D dest, int effectType)
 				HoPrimitiveBillboard *billBoard = new HoPrimitiveBillboard();
 				if(billBoard != NULL)
 				{
-					int ang = rand()%ANGLE_360;
+					int ang = EffectRandom()%ANGLE_360;
 
 					POINT3D currentPos;
 					POINT3D destPos;
 					POINT	size;
 					size.x = 15;
-					size.y = 200+rand()%50;
+					size.y = 200+EffectRandom()%50;
 					
 					float RandomYaw = RANDOM_NUM   * 3.14159f * 2.0f;
 					float RandomPitch = RANDOM_NUM * 180.f * 3.14159f / 180.0f ;
@@ -9639,7 +9640,7 @@ int HoEffectMgr::StartMonsterDest(POINT3D current, POINT3D dest, int effectType)
 					currentPos.z = int(sinf( RandomPitch)*85.f * sinf(RandomYaw)*85.f+current.z);
 					
 					billBoard->StartDestPath(currentPos, destPos, size, "MonsterWebHit1.ini", 300,PRIMITIVE_PATH_RECT_LINE);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(billBoard, index*rand()%5))
+					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(billBoard, index*EffectRandom()%5))
 					{
 						delete billBoard;
 						billBoard = NULL;
@@ -10094,12 +10095,12 @@ int HoEffectMgr::StartMonster(POINT3D current, int effectType)
 
 					POINT3D dest;
 					POINT3D cur;
-					cur.x = current.x+int((GetCos[ang]/65536.f)*(float(12000)+rand()%6000) );
+					cur.x = current.x+int((GetCos[ang]/65536.f)*(float(12000)+EffectRandom()%6000) );
 					cur.y = current.y;
-					cur.z = current.z+int((GetSin[ang]/65536.f)*(float(12000)+rand()%6000) );
+					cur.z = current.z+int((GetSin[ang]/65536.f)*(float(12000)+EffectRandom()%6000) );
 
 					dest.x = cur.x;
-					dest.y = cur.y+15000+rand()%5000;
+					dest.y = cur.y+15000+EffectRandom()%5000;
 					dest.z = cur.z;
 
 
@@ -10128,7 +10129,7 @@ int HoEffectMgr::StartMonster(POINT3D current, int effectType)
 			HoPrimitiveBillboard *primitiveBillBoard = new HoPrimitiveBillboard();
 			primitiveBillBoard->StartPath(current, "FireParticle1.ini", ANI_LOOP);	//ktj : 붉은색파티클
 			
-			int ang = rand()%ANGLE_360;
+			int ang = EffectRandom()%ANGLE_360;
 			HoPhysicsParticle *physicsParticle = new HoPhysicsParticle();
 			POINT3D velocity;
 			velocity.x = int(((float)GetCos[ang]/65536.f)*85.f);
@@ -10136,8 +10137,8 @@ int HoEffectMgr::StartMonster(POINT3D current, int effectType)
 			velocity.z = int(((float)GetSin[ang]/65536.f)*85.f);
 
 			physicsParticle->Start(velocity);
-			physicsParticle->SetGravity(float(rand()%3+2));
-			physicsParticle->SetLive(rand()%5+15);
+			physicsParticle->SetGravity(float(EffectRandom()%3+2));
+			physicsParticle->SetLive(EffectRandom()%5+15);
 			
 			POINT3D angle;
 			angle.x = 0;
@@ -10181,7 +10182,7 @@ int HoEffectMgr::StartMonster(POINT3D current, int effectType)
 			HoPrimitiveBillboard *primitiveBillBoard = new HoPrimitiveBillboard();
 			primitiveBillBoard->StartPath(current, "FireParticle1_blh.ini", ANI_LOOP);	//ktj : 붉은색파티클
 			
-			int ang = rand()%ANGLE_360;
+			int ang = EffectRandom()%ANGLE_360;
 			HoPhysicsParticle *physicsParticle = new HoPhysicsParticle();
 			POINT3D velocity;
 			velocity.x = int(((float)GetCos[ang]/65536.f)*85.f);
@@ -10189,8 +10190,8 @@ int HoEffectMgr::StartMonster(POINT3D current, int effectType)
 			velocity.z = int(((float)GetSin[ang]/65536.f)*85.f);
 
 			physicsParticle->Start(velocity);
-			physicsParticle->SetGravity(float(rand()%3+2));
-			physicsParticle->SetLive(rand()%5+15);
+			physicsParticle->SetGravity(float(EffectRandom()%3+2));
+			physicsParticle->SetLive(EffectRandom()%5+15);
 			
 			POINT3D angle;
 			angle.x = 0;
@@ -10226,8 +10227,8 @@ int HoEffectMgr::StartMonster(POINT3D current, int effectType)
 			primitiveBillBoard->StartPath(current, "FireParticle2.ini", ANI_LOOP);	//ktj : 검은색파티클
 			
 			//ktj : 새로만듦
-			int ang = rand()%ANGLE_360;	//원본
-			//int ang = rand()%ANGLE_90;
+			int ang = EffectRandom()%ANGLE_360;	//원본
+			//int ang = EffectRandom()%ANGLE_90;
 			HoPhysicsParticle *physicsParticle = new HoPhysicsParticle();
 			POINT3D velocity;
 			velocity.x = int(((float)GetCos[ang]/65536.f)*85.f);
@@ -10235,8 +10236,8 @@ int HoEffectMgr::StartMonster(POINT3D current, int effectType)
 			velocity.z = int(((float)GetSin[ang]/65536.f)*85.f);
 
 			physicsParticle->Start(velocity);
-			physicsParticle->SetGravity(float(rand()%3+2));
-			physicsParticle->SetLive(rand()%5+15);
+			physicsParticle->SetGravity(float(EffectRandom()%3+2));
+			physicsParticle->SetLive(EffectRandom()%5+15);
 			
 			POINT3D angle;
 			angle.x = 0;
@@ -10318,7 +10319,7 @@ int HoEffectMgr::StartMonster(POINT3D current, int effectType)
 				HoPrimitiveBillboard *billBoard = new HoPrimitiveBillboard();
 				if(billBoard != NULL)
 				{
-					int ang = rand()%ANGLE_360;
+					int ang = EffectRandom()%ANGLE_360;
 
 					//POINT3D currentPos;
 					POINT3D worldPos;
@@ -10326,7 +10327,7 @@ int HoEffectMgr::StartMonster(POINT3D current, int effectType)
 					POINT3D destPos;
 					POINT	size;
 					size.x = 6;
-					size.y = 70+rand()%50;
+					size.y = 70+EffectRandom()%50;
 					
 					float RandomYaw = RANDOM_NUM   * 3.14159f * 2.0f;
 					float RandomPitch = RANDOM_NUM * 180.f * 3.14159f / 180.0f ;
@@ -10346,7 +10347,7 @@ int HoEffectMgr::StartMonster(POINT3D current, int effectType)
 					
 					billBoard->StartDestPath(worldPos, localPos
 						, destPos, size, "MonsterMephit2.ini", 200,PRIMITIVE_PATH_RECT_LINE);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(billBoard, index*rand()%5))
+					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(billBoard, index*EffectRandom()%5))
 					{
 						delete billBoard;
 						billBoard = NULL;
@@ -10367,7 +10368,7 @@ int HoEffectMgr::StartMonster(POINT3D current, int effectType)
 				currentPos.z = current.z;
 				primitiveBillBoard->StartPath(currentPos, "MonsterMephit1.ini", ANI_LOOP);
 				
-				int ang = rand()%ANGLE_360;
+				int ang = EffectRandom()%ANGLE_360;
 				HoPhysicsParticle *physicsParticle = new HoPhysicsParticle();
 				POINT3D velocity;
 				velocity.x = int(((float)GetCos[ang]/65536.f)*85.f);
@@ -10383,8 +10384,8 @@ int HoEffectMgr::StartMonster(POINT3D current, int effectType)
 
 
 				physicsParticle->Start(velocity);
-				physicsParticle->SetGravity(float(rand()%3+2));
-				physicsParticle->SetLive(rand()%5+10);
+				physicsParticle->SetGravity(float(EffectRandom()%3+2));
+				physicsParticle->SetLive(EffectRandom()%5+10);
 				
 				POINT3D angle;
 				angle.x = 0;
@@ -10467,7 +10468,7 @@ int HoEffectMgr::StartMonster(POINT3D current, int effectType)
 				currentPos.z = current.z;
 				primitiveBillBoard->StartPath(currentPos, "MonsterImp1.ini", ANI_LOOP);
 				
-				int ang = rand()%ANGLE_360;
+				int ang = EffectRandom()%ANGLE_360;
 				HoPhysicsParticle *physicsParticle = new HoPhysicsParticle();
 				POINT3D velocity;
 				velocity.x = int(((float)GetCos[ang]/65536.f)*85.f);
@@ -10475,8 +10476,8 @@ int HoEffectMgr::StartMonster(POINT3D current, int effectType)
 				velocity.z = int(((float)GetSin[ang]/65536.f)*85.f);
 
 				physicsParticle->Start(velocity);
-				physicsParticle->SetGravity(float(rand()%3+2));
-				physicsParticle->SetLive(rand()%5+10);
+				physicsParticle->SetGravity(float(EffectRandom()%3+2));
+				physicsParticle->SetLive(EffectRandom()%5+10);
 				
 				POINT3D angle;
 				angle.x = 0;
@@ -10513,39 +10514,39 @@ int HoEffectMgr::StartMonster(POINT3D current, int effectType)
 					currentPos.z = current.z;
 					primitiveBillBoard->StartPath(currentPos, "ParticleMeteo1_blue.ini", ANI_LOOP);
 					
-					int ang = rand()%ANGLE_360;
+					int ang = EffectRandom()%ANGLE_360;
 					HoPhysicsParticle *physicsParticle = new HoPhysicsParticle();
 					POINT3D velocity;
 					/*
 					//ktj : 원본
-					velocity.x = int((GetCos[ang]/65536.f)*(150.f+rand()%50));
-					velocity.y = 100+rand()%250;
-					velocity.z = int((GetSin[ang]/65536.f)*(150.f+rand()%50));
+					velocity.x = int((GetCos[ang]/65536.f)*(150.f+EffectRandom()%50));
+					velocity.y = 100+EffectRandom()%250;
+					velocity.z = int((GetSin[ang]/65536.f)*(150.f+EffectRandom()%50));
 					*/
 
 
 					//ktj : 추가
 					if(effectType == MONSTER_IMP_HIT2) {
-						velocity.x = int((GetCos[ang]/65536.f)*(170.f+rand()%50));
-						velocity.y = 100+rand()%250;
-						velocity.z = int((GetSin[ang]/65536.f)*(170.f+rand()%50));
+						velocity.x = int((GetCos[ang]/65536.f)*(170.f+EffectRandom()%50));
+						velocity.y = 100+EffectRandom()%250;
+						velocity.z = int((GetSin[ang]/65536.f)*(170.f+EffectRandom()%50));
 					}
 					else {
-						velocity.x = int((GetCos[ang]/65536.f)*(150.f+rand()%50));
-						velocity.y = 100+rand()%250;
-						velocity.z = int((GetSin[ang]/65536.f)*(150.f+rand()%50));
+						velocity.x = int((GetCos[ang]/65536.f)*(150.f+EffectRandom()%50));
+						velocity.y = 100+EffectRandom()%250;
+						velocity.z = int((GetSin[ang]/65536.f)*(150.f+EffectRandom()%50));
 					}
 
 
 					physicsParticle->Start(velocity);
 
 					if(effectType == MONSTER_IMP_HIT2) {
-						physicsParticle->SetGravity(float(-rand()%8-8));
+						physicsParticle->SetGravity(float(-EffectRandom()%8-8));
 					}
 					else {
-						physicsParticle->SetGravity(float(-rand()%5-5));
+						physicsParticle->SetGravity(float(-EffectRandom()%5-5));
 					}
-					physicsParticle->SetLive(rand()%20+30);
+					physicsParticle->SetLive(EffectRandom()%20+30);
 					
 					primitiveBillBoard->SetPhysics(physicsParticle, PRIMITIVE_PATH_RECT_LINE);
 
@@ -10595,13 +10596,13 @@ int HoEffectMgr::StartMonster(POINT3D current, int effectType)
 
 					POINT3D dest;
 					POINT3D cur;
-					cur.x = current.x+int((GetSin[ang]/65536.f)*(float(10000)+rand()%3500) );
+					cur.x = current.x+int((GetSin[ang]/65536.f)*(float(10000)+EffectRandom()%3500) );
 					cur.y = current.y+8000;//;
-					cur.z = current.z+int((GetCos[ang]/65536.f)*(float(10000)+rand()%3500) );
+					cur.z = current.z+int((GetCos[ang]/65536.f)*(float(10000)+EffectRandom()%3500) );
 
-					dest.x = cur.x+int((GetSin[ang]/65536.f)*(float(22000)+rand()%6000) );
+					dest.x = cur.x+int((GetSin[ang]/65536.f)*(float(22000)+EffectRandom()%6000) );
 					dest.y = cur.y;
-					dest.z = cur.z+int((GetCos[ang]/65536.f)*(float(22000)+rand()%6000) );
+					dest.z = cur.z+int((GetCos[ang]/65536.f)*(float(22000)+EffectRandom()%6000) );
 
 
 					effectMove->Start(cur, dest, MONSTER_COLDEYE_SKILL);
@@ -10649,7 +10650,7 @@ int HoEffectMgr::StartMonster(POINT3D current, int effectType)
 				currentPos.z = current.z;
 				primitiveBillBoard->StartPath(currentPos, "MonsterImp1.ini", ANI_LOOP);
 				
-				int ang = rand()%ANGLE_360;
+				int ang = EffectRandom()%ANGLE_360;
 				HoPhysicsParticle *physicsParticle = new HoPhysicsParticle();
 				POINT3D velocity;
 				velocity.x = int(((float)GetCos[ang]/65536.f)*85.f);
@@ -10657,8 +10658,8 @@ int HoEffectMgr::StartMonster(POINT3D current, int effectType)
 				velocity.z = int(((float)GetSin[ang]/65536.f)*85.f);
 
 				physicsParticle->Start(velocity);
-				physicsParticle->SetGravity(float(rand()%3+2));
-				physicsParticle->SetLive(rand()%5+10);
+				physicsParticle->SetGravity(float(EffectRandom()%3+2));
+				physicsParticle->SetLive(EffectRandom()%5+10);
 				
 				POINT3D angle;
 				angle.x = 0;
@@ -10693,20 +10694,20 @@ int HoEffectMgr::StartMonster(POINT3D current, int effectType)
 					currentPos.z = current.z;
 					primitiveBillBoard->StartPath(currentPos, "ParticleMeteo1_blue.ini", ANI_LOOP);
 					
-					int ang = rand()%ANGLE_360;
+					int ang = EffectRandom()%ANGLE_360;
 					HoPhysicsParticle *physicsParticle = new HoPhysicsParticle();
 					POINT3D velocity;
 
-					velocity.x = int((GetCos[ang]/65536.f)*(120.f+rand()%50));
-					velocity.y = 70+rand()%250;
-					velocity.z = int((GetSin[ang]/65536.f)*(120.f+rand()%50));
+					velocity.x = int((GetCos[ang]/65536.f)*(120.f+EffectRandom()%50));
+					velocity.y = 70+EffectRandom()%250;
+					velocity.z = int((GetSin[ang]/65536.f)*(120.f+EffectRandom()%50));
 
 
 					physicsParticle->Start(velocity);
 
-					physicsParticle->SetGravity(float(-rand()%8-8));
+					physicsParticle->SetGravity(float(-EffectRandom()%8-8));
 
-					physicsParticle->SetLive(rand()%20+50);
+					physicsParticle->SetLive(EffectRandom()%20+50);
 					
 					primitiveBillBoard->SetPhysics(physicsParticle, PRIMITIVE_PATH_RECT_LINE);
 
@@ -10747,7 +10748,7 @@ int HoEffectMgr::StartMonster(POINT3D current, int effectType)
 				HoPrimitiveBillboard *billBoard = new HoPrimitiveBillboard();
 				if(billBoard != NULL)
 				{
-					int ang = rand()%ANGLE_360;
+					int ang = EffectRandom()%ANGLE_360;
 
 					//POINT3D currentPos;
 					POINT3D worldPos;
@@ -10755,7 +10756,7 @@ int HoEffectMgr::StartMonster(POINT3D current, int effectType)
 					POINT3D destPos;
 					POINT	size;
 					size.x = 15;
-					size.y = 200+rand()%50;
+					size.y = 200+EffectRandom()%50;
 					
 					float RandomYaw = RANDOM_NUM   * 3.14159f * 2.0f;
 					float RandomPitch = RANDOM_NUM * 180.f * 3.14159f / 180.0f ;
@@ -10775,7 +10776,7 @@ int HoEffectMgr::StartMonster(POINT3D current, int effectType)
 					localPos.z = int(sinf( RandomPitch)*85.f * sinf(RandomYaw)*85.f);
 					
 					billBoard->StartDestPath(worldPos, localPos, destPos, size, "MonsterWebHit1.ini", 300,PRIMITIVE_PATH_RECT_LINE);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(billBoard, index*rand()%5))
+					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(billBoard, index*EffectRandom()%5))
 					{
 						delete billBoard;
 						billBoard = NULL;
@@ -10795,17 +10796,17 @@ int HoEffectMgr::StartMonster(POINT3D current, int effectType)
 				
 					primitiveBillBoard->StartPath(current, "MonsterWebHit1.ini", ANI_LOOP);
 					
-					int ang = rand()%ANGLE_360;
+					int ang = EffectRandom()%ANGLE_360;
 					HoPhysicsParticle *physicsParticle = new HoPhysicsParticle();
 					POINT3D velocity;
-					velocity.x = int((GetCos[ang]/65536.f)*(100.f+rand()%150));
-					velocity.y = 250+rand()%200;
-					velocity.z = int((GetSin[ang]/65536.f)*(100.f+rand()%150));
+					velocity.x = int((GetCos[ang]/65536.f)*(100.f+EffectRandom()%150));
+					velocity.y = 250+EffectRandom()%200;
+					velocity.z = int((GetSin[ang]/65536.f)*(100.f+EffectRandom()%150));
 
 
 					physicsParticle->Start(velocity);
-					physicsParticle->SetGravity(float(-rand()%5-8));
-					physicsParticle->SetLive(rand()%20+65);
+					physicsParticle->SetGravity(float(-EffectRandom()%5-8));
+					physicsParticle->SetLive(EffectRandom()%20+65);
 					
 					primitiveBillBoard->SetPhysics(physicsParticle, PRIMITIVE_PATH_RECT_LINE);
 
@@ -10847,19 +10848,19 @@ int HoEffectMgr::StartMonster(POINT3D current, int effectType)
 				HoPrimitiveBillboard *billBoard = new HoPrimitiveBillboard();
 				if(billBoard != NULL)
 				{
-					int ang = rand()%ANGLE_360;
+					int ang = EffectRandom()%ANGLE_360;
 
 					POINT3D currentPos;
 					POINT3D destPos;
 					POINT	size;
 					size.x = 8;
-					size.y = 100+rand()%100;
+					size.y = 100+EffectRandom()%100;
 					
 					float RandomYaw = RANDOM_NUM   * 3.14159f * 2.0f;
 					float RandomPitch = RANDOM_NUM * 180.f * 3.14159f / 180.0f ;
 					
 					//구모양으로 파티클이 날아가게 벡터를 조정한다.
-					destPos.y = rand()%100+10000+current.y;
+					destPos.y = EffectRandom()%100+10000+current.y;
 					destPos.x = int(sinf( RandomPitch)*180.f * cosf(RandomYaw)*180.f+current.x);
 					destPos.z = int(sinf( RandomPitch)*180.f * sinf(RandomYaw)*180.f+current.z);
 					
@@ -10868,7 +10869,7 @@ int HoEffectMgr::StartMonster(POINT3D current, int effectType)
 					currentPos.z = int(sinf( RandomPitch)*80.f * sinf(RandomYaw)*80.f+current.z);
 					
 					billBoard->StartDestPath(currentPos, destPos, size, "MonsterWebHit2.ini", 700);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(billBoard, index*rand()%20))
+					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(billBoard, index*EffectRandom()%20))
 					{
 						delete billBoard;
 						billBoard = NULL;
@@ -11832,9 +11833,9 @@ int HoNewEffectMove::Start(POINT3D curPos, POINT3D destPos, std::shared_ptr<cons
 		Velocity.y = 0.0f;
 		Velocity.z = 0.0f;
 		
-		Velocity.x += float(rand()%4-2);
+		Velocity.x += float(EffectRandom()%4-2);
 		Velocity.y += 6.0f;
-		Velocity.z += float(rand()%4-2);
+		Velocity.z += float(EffectRandom()%4-2);
 		
 		GetRadian3D( int(WorldX+LocalX), int(WorldY+LocalY), int(WorldZ+LocalZ), int(WorldX+LocalX), int(WorldY+LocalY)+int(Velocity.y), int(WorldZ+LocalZ));
 		Angle.x = GeoResult_X;
@@ -12695,7 +12696,7 @@ int StartEffectMonster(int x, int y, int z, int effectType)
 		case MONSTER_HULK_HIT1:
 		{
 			SetDynLight( pos.x, pos.y, pos.z, 100, 255, 100, 255, 100, 1);
-			int i = rand()%3;
+			int i = EffectRandom()%3;
 			if(i == 0)
 				g_NewParticleMgr.Start("HulkHit1", pos);
 			else if(i == 1)

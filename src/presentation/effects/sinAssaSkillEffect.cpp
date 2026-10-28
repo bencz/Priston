@@ -5,6 +5,7 @@
 *	적성자 :  박상열 
 *-----------------------------------------------------------------------------*/	
 #include "app/sinLinkHeader.h"
+#include "presentation/effects/EffectRandom.h"
 #include "presentation/effects/HoNewParticleLinkHeader.h" //새로운 호바람
 
 /*----------------------------------------------------------------------------*
@@ -140,7 +141,7 @@ int sinAssaSkillEffectProcess(cASSAEFFECT *pEffect)
 					//AssaParticle_Piercing_Aura(pEffect);
 				}
 				if((pEffect->Time %3) == 0 ){
-					AssaParticle_RisingParticleContinue(&pEffect->CenterPosi,"star05B_02.bmp",500,128,GetRandomPos(20,80));
+					AssaParticle_RisingParticleContinue(&pEffect->CenterPosi,"star05B_02.bmp",500,128,EffectRandomPos(20,80));
 					AssaParticle_After_Image(&pEffect->CenterPosi,"star01B_04.bmp",16,0);
 
 				}
@@ -215,7 +216,7 @@ int sinAssaSkillEffectProcess(cASSAEFFECT *pEffect)
 
 			if(pEffect->Bone){
 				if((pEffect->Time %3) == 0 ){
-					AssaParticle_RisingParticleContinue(&pEffect->CenterPosi,"star05G_02.bmp",500,128,GetRandomPos(20,80));
+					AssaParticle_RisingParticleContinue(&pEffect->CenterPosi,"star05G_02.bmp",500,128,EffectRandomPos(20,80));
 					AssaParticle_After_Image(&pEffect->CenterPosi,"star01G_04.bmp",16,0);
 
 				}
@@ -362,7 +363,7 @@ int sinSkillEffect_Piercing(smCHAR *pChar)
 		cAssaEffect[Assa]->CODE = SKILL_PIERCING;//cAssaEffect[TempIndex]->CODE;
 		
 		for(int j = 0 ; j < 10 ; j++)
-			AssaParticle_RisingParticleContinue(&cAssaEffect[Assa]->Posi,"star05B_02.bmp",500,128,GetRandomPos(20,80));
+			AssaParticle_RisingParticleContinue(&cAssaEffect[Assa]->Posi,"star05B_02.bmp",500,128,EffectRandomPos(20,80));
 
 	}
 	*/
@@ -377,8 +378,8 @@ int sinSkillEffect_Piercing(smCHAR *pChar)
 		//cAssaEffect[Assa]->cAssaTrace->SetLength(30); //연결길이를 잡는다
 		cAssaEffect[Assa]->RAngleSpeed = 100;
 		cAssaEffect[Assa]->MoveSpeed.z = 256*2;
-		cAssaEffect[Assa]->Angle.x = GetRandomPos(0,4096);
-		cAssaEffect[Assa]->Angle.y = GetRandomPos(0,4096);
+		cAssaEffect[Assa]->Angle.x = EffectRandomPos(0,4096);
+		cAssaEffect[Assa]->Angle.y = EffectRandomPos(0,4096);
 		cAssaEffect[Assa]->CODE = SKILL_PIERCING;
 		//cAssaEffect[Assa]->Time = -30;
 
@@ -397,7 +398,7 @@ int sinSkillEffect_Piercing(smCHAR *pChar)
 		if(Temp4 > 0 )Temp4 = -1;
 		else Temp4 = 1;
 		cAssaEffect[Assa]->RAngleSpeed = 25*Temp4;
-		cAssaEffect[Assa]->Time = GetRandomPos(i*-5,i*-10);
+		cAssaEffect[Assa]->Time = EffectRandomPos(i*-5,i*-10);
 		cAssaEffect[Assa]->FACE_TYPE = ASSAFACE_SCALE;
 		cAssaEffect[Assa]->ScalePosi.y = 10000;
 		//cAssaEffect[Assa]->NotFadeIn = 1;
@@ -534,7 +535,7 @@ int sinSkillEffect_Energy_Shelter(smCHAR *pChar)
 		cAssaEffect[Assa]->CODE = SKILL_ENERGY_SHELTER;//cAssaEffect[TempIndex]->CODE;
 		
 		for(int j = 0 ; j < 10 ; j++)
-			AssaParticle_RisingParticleContinue(&cAssaEffect[Assa]->Posi,"star05G_02.bmp",500,128,GetRandomPos(20,80));
+			AssaParticle_RisingParticleContinue(&cAssaEffect[Assa]->Posi,"star05G_02.bmp",500,128,EffectRandomPos(20,80));
 
 	}
 
@@ -548,8 +549,8 @@ int sinSkillEffect_Energy_Shelter(smCHAR *pChar)
 		//cAssaEffect[Assa]->cAssaTrace->SetLength(30); //연결길이를 잡는다
 		cAssaEffect[Assa]->RAngleSpeed = 100;
 		cAssaEffect[Assa]->MoveSpeed.z = 256;
-		cAssaEffect[Assa]->Angle.x = GetRandomPos(0,4096);
-		cAssaEffect[Assa]->Angle.y = GetRandomPos(0,4096);
+		cAssaEffect[Assa]->Angle.x = EffectRandomPos(0,4096);
+		cAssaEffect[Assa]->Angle.y = EffectRandomPos(0,4096);
 		cAssaEffect[Assa]->CODE = SKILL_ENERGY_SHELTER;
 		//cAssaEffect[Assa]->NotFadeIn = 1;
 		
@@ -565,7 +566,7 @@ int sinSkillEffect_Energy_Shelter(smCHAR *pChar)
 		if(Temp4 > 0 )Temp4 = -1;
 		else Temp4 = 1;
 		cAssaEffect[Assa]->RAngleSpeed = 25*Temp4;
-		cAssaEffect[Assa]->Time = GetRandomPos(i*-10,i*-20);
+		cAssaEffect[Assa]->Time = EffectRandomPos(i*-10,i*-20);
 		cAssaEffect[Assa]->FACE_TYPE = ASSAFACE_SCALE;
 		cAssaEffect[Assa]->ScalePosi.y = 10000;
 		//cAssaEffect[Assa]->NotFadeIn = 1;
@@ -602,14 +603,14 @@ int sinSkillEffect_Great_Healing(smCHAR *pChar)
 	
 	for(int i = 0 ; i < 20 ; i++){                  
 		Assa = SetAssaEffect(200,"star04Y_01.bmp",pChar,0,7000);    //기본적으로 Char일경우는 AngleY를 잡아주기때문에 초기화해준다
-		//cAssaEffect[Assa]->Angle.y = GetRandomPos(0,2046); //Angle 을 초기화해준다 
+		//cAssaEffect[Assa]->Angle.y = EffectRandomPos(0,2046); //Angle 을 초기화해준다 
 		cAssaEffect[Assa]->Angle.y = 0;
 		cAssaEffect[Assa]->Size.w = 1000;  
 		AssaGetAniFileMat(cAssaEffect[Assa]);
-		cAssaEffect[Assa]->AniCount = GetRandomPos(0,cAssaEffect[Assa]->AniMaxCount);
-		cAssaEffect[Assa]->AniDelayTime = GetRandomPos(30,45);
+		cAssaEffect[Assa]->AniCount = EffectRandomPos(0,cAssaEffect[Assa]->AniMaxCount);
+		cAssaEffect[Assa]->AniDelayTime = EffectRandomPos(30,45);
 		cAssaEffect[Assa]->AniReverse = 1;
-		cAssaEffect[Assa]->StartPosi.z = GetRandomPos(256*16,256*32);
+		cAssaEffect[Assa]->StartPosi.z = EffectRandomPos(256*16,256*32);
 		cAssaEffect[Assa]->MOVECODE = ASSA_MOVE;
 		if(Temp > 0 )Temp = -1;
 		else Temp = 1;
@@ -621,12 +622,12 @@ int sinSkillEffect_Great_Healing(smCHAR *pChar)
 		Assa = SetAssaEffect(120,"star06Y_04.bmp",pChar,0,0);                              
 		cAssaEffect[Assa]->Size.w = 800;  
 		cAssaEffect[Assa]->MoveSpeed.y = 300;
-		AssaGetCirclePosi(cAssaEffect[Assa],256*7,GetRandomPos(0,4096));
+		AssaGetCirclePosi(cAssaEffect[Assa],256*7,EffectRandomPos(0,4096));
 		cAssaEffect[Assa]->MOVECODE = ASSA_MOVE | ASSA_ROTATE |ASSA_CHAR_POSI;
 		if(Temp4 > 0 )Temp4 = -1;
 		else Temp4 = 1;
 		cAssaEffect[Assa]->RAngleSpeed = 50*Temp4;
-		cAssaEffect[Assa]->Time = GetRandomPos(-5*i,-i*4);
+		cAssaEffect[Assa]->Time = EffectRandomPos(-5*i,-i*4);
 		cAssaEffect[Assa]->FACE_TYPE = ASSAFACE_SCALE;
 		cAssaEffect[Assa]->ScalePosi.y = 15000;
 		cAssaEffect[Assa]->NotFadeIn = 1;
@@ -637,12 +638,12 @@ int sinSkillEffect_Great_Healing(smCHAR *pChar)
 		Assa = SetAssaEffect(120,"star06Y_04.bmp",pChar,0,0);             
 		cAssaEffect[Assa]->Size.w = 1000; 
 		cAssaEffect[Assa]->MoveSpeed.y = 300;
-		AssaGetCirclePosi(cAssaEffect[Assa],256*8,GetRandomPos(0,4096));
+		AssaGetCirclePosi(cAssaEffect[Assa],256*8,EffectRandomPos(0,4096));
 		cAssaEffect[Assa]->MOVECODE = ASSA_MOVE | ASSA_ROTATE |ASSA_CHAR_POSI;
 		if(Temp4 > 0 )Temp4 = -1;
 		else Temp4 = 1;
 		cAssaEffect[Assa]->RAngleSpeed = 50*Temp4;
-		cAssaEffect[Assa]->Time = GetRandomPos(-5*i,-i*4);
+		cAssaEffect[Assa]->Time = EffectRandomPos(-5*i,-i*4);
 		cAssaEffect[Assa]->FACE_TYPE = ASSAFACE_TRACE;
 		cAssaEffect[Assa]->cAssaTrace->SetLength(30); //연결길이를 잡는다
 		cAssaEffect[Assa]->NotFadeIn = 1;
@@ -653,16 +654,16 @@ int sinSkillEffect_Great_Healing(smCHAR *pChar)
 		Assa = SetAssaEffect(120,"star01Y_01.bmp",pChar,0,0);         
 		cAssaEffect[Assa]->Size.w = 1000;  
 		cAssaEffect[Assa]->MoveSpeed.y = 300;
-		AssaGetCirclePosi(cAssaEffect[Assa],256*10,GetRandomPos(0,4096));
+		AssaGetCirclePosi(cAssaEffect[Assa],256*10,EffectRandomPos(0,4096));
 		cAssaEffect[Assa]->MOVECODE = ASSA_MOVE | ASSA_ROTATE | ASSA_CHAR_POSI;
 		if(Temp2 > 0 )Temp2 = -1;
 		else Temp2 = 1;
 		cAssaEffect[Assa]->RAngleSpeed = 50*Temp2;
-		cAssaEffect[Assa]->Time = GetRandomPos(-5*i,-i*4);
+		cAssaEffect[Assa]->Time = EffectRandomPos(-5*i,-i*4);
 		cAssaEffect[Assa]->NotFadeIn = 1;
 		AssaGetAniFileMat(cAssaEffect[Assa]);
-		cAssaEffect[Assa]->AniDelayTime = GetRandomPos(10,15);
-		cAssaEffect[Assa]->AniCount = GetRandomPos(0,cAssaEffect[Assa]->AniMaxCount);
+		cAssaEffect[Assa]->AniDelayTime = EffectRandomPos(10,15);
+		cAssaEffect[Assa]->AniCount = EffectRandomPos(0,cAssaEffect[Assa]->AniMaxCount);
 		*/
 	
 
@@ -680,12 +681,12 @@ int sinSkillEffect_Great_Healing_Party(smCHAR *pChar)
 		Assa = SetAssaEffect(120,"fire01_02.bmp",pChar,0,0);          
 		cAssaEffect[Assa]->Size.w = 600; 
 		cAssaEffect[Assa]->MoveSpeed.y = 300;
-		AssaGetCirclePosi(cAssaEffect[Assa],256*6,GetRandomPos(0,4096));
+		AssaGetCirclePosi(cAssaEffect[Assa],256*6,EffectRandomPos(0,4096));
 		cAssaEffect[Assa]->MOVECODE = ASSA_MOVE | ASSA_ROTATE |ASSA_CHAR_POSI;
 		if(Temp > 0 )Temp = -1;
 		else Temp = 1;
 		cAssaEffect[Assa]->RAngleSpeed = 100*Temp;
-		cAssaEffect[Assa]->Time = GetRandomPos(-5*i,-i*4);
+		cAssaEffect[Assa]->Time = EffectRandomPos(-5*i,-i*4);
 		cAssaEffect[Assa]->FACE_TYPE = ASSAFACE_TRACE;
 		cAssaEffect[Assa]->cAssaTrace->SetLength(30); //연결길이를 잡는다
 		cAssaEffect[Assa]->NotFadeIn = 1;
@@ -694,41 +695,41 @@ int sinSkillEffect_Great_Healing_Party(smCHAR *pChar)
 		Assa = SetAssaEffect(120,"star01Y_01.bmp",pChar,0,0);         
 		cAssaEffect[Assa]->Size.w = 2000;  
 		cAssaEffect[Assa]->MoveSpeed.y = 200;
-		AssaGetCirclePosi(cAssaEffect[Assa],256*8,GetRandomPos(0,4096));
+		AssaGetCirclePosi(cAssaEffect[Assa],256*8,EffectRandomPos(0,4096));
 		cAssaEffect[Assa]->MOVECODE = ASSA_MOVE | ASSA_ROTATE | ASSA_CHAR_POSI;
 		if(Temp2 > 0 )Temp2 = -1;
 		else Temp2 = 1;
 		cAssaEffect[Assa]->RAngleSpeed = 50*Temp2;
-		cAssaEffect[Assa]->Time = GetRandomPos(-5*i,-i*4);
+		cAssaEffect[Assa]->Time = EffectRandomPos(-5*i,-i*4);
 		cAssaEffect[Assa]->cAssaTrace->SetLength(30); //연결길이를 잡는다
 		cAssaEffect[Assa]->NotFadeIn = 1;
 		AssaGetAniFileMat(cAssaEffect[Assa]);
-		cAssaEffect[Assa]->AniDelayTime = GetRandomPos(10,15);
-		cAssaEffect[Assa]->AniCount = GetRandomPos(0,cAssaEffect[Assa]->AniMaxCount);
+		cAssaEffect[Assa]->AniDelayTime = EffectRandomPos(10,15);
+		cAssaEffect[Assa]->AniCount = EffectRandomPos(0,cAssaEffect[Assa]->AniMaxCount);
 
 		//메쉬 
 		Assa = SetAssaEffect(70,"GreatHealing.ASE",pChar,0,4000);         
 		cAssaEffect[Assa]->AniMaxCount = 32; 
 		cAssaEffect[Assa]->AniDelayTime = 4;
-		AssaGetCirclePosi(cAssaEffect[Assa],256*8,GetRandomPos(0,4096));
+		AssaGetCirclePosi(cAssaEffect[Assa],256*8,EffectRandomPos(0,4096));
 		cAssaEffect[Assa]->MOVECODE = ASSA_MOVE | ASSA_ROTATE|ASSA_CHAR_POSI;
 		cAssaEffect[Assa]->MoveSpeed.y = 200;
 		if(Temp3 > 0 )Temp3 = -1;
 		else Temp3 = 1;
 		cAssaEffect[Assa]->RAngleSpeed = 50 *Temp3;
 		cAssaEffect[Assa]->CODE = SKILL_GRAND_HEALING;
-		cAssaEffect[Assa]->Time = GetRandomPos(-5*i,-i*4);
+		cAssaEffect[Assa]->Time = EffectRandomPos(-5*i,-i*4);
 
 		//회전 
 		Assa = SetAssaEffect(120,"star06Y_04.bmp",pChar,0,0);                              
 		cAssaEffect[Assa]->Size.w = 1000;  
 		//cAssaEffect[Assa]->MoveSpeed.y = 300;
-		AssaGetCirclePosi(cAssaEffect[Assa],256*7,GetRandomPos(0,4096));
+		AssaGetCirclePosi(cAssaEffect[Assa],256*7,EffectRandomPos(0,4096));
 		cAssaEffect[Assa]->MOVECODE = ASSA_MOVE | ASSA_ROTATE |ASSA_CHAR_POSI;
 		if(Temp4 > 0 )Temp4 = -1;
 		else Temp4 = 1;
 		cAssaEffect[Assa]->RAngleSpeed = 50*Temp4;
-		cAssaEffect[Assa]->Time = GetRandomPos(-5*i,-i*4);
+		cAssaEffect[Assa]->Time = EffectRandomPos(-5*i,-i*4);
 		cAssaEffect[Assa]->FACE_TYPE = ASSAFACE_SCALE;
 		cAssaEffect[Assa]->ScalePosi.y = 15000;
 		cAssaEffect[Assa]->NotFadeIn = 1;
@@ -823,7 +824,7 @@ int sinSkillEffect_Soul_Sucker(smCHAR *pChar , smCHAR *DesChar)
 		if(Temp3 > 0 )Temp3 = -1;
 		else Temp3 = 1;
 		cAssaEffect[Assa]->RAngleSpeed = 50*Temp3;
-		cAssaEffect[Assa]->Time = GetRandomPos(-5*i,-i*4);
+		cAssaEffect[Assa]->Time = EffectRandomPos(-5*i,-i*4);
 		cAssaEffect[Assa]->cAssaTrace->SetLength(30); //연결길이를 잡는다
 		cAssaEffect[Assa]->NotFadeIn = 1;
 		cAssaEffect[Assa]->FACE_TYPE = ASSAFACE_TRACE; 
@@ -836,16 +837,16 @@ int sinSkillEffect_Soul_Sucker(smCHAR *pChar , smCHAR *DesChar)
 			Assa = SetAssaEffect(30,"star01Y_01.bmp",pChar,0,pChar->PatHeight-2500);         
 			cAssaEffect[Assa]->Size.w = 2000;  
 			cAssaEffect[Assa]->MoveSpeed.y = -200;
-			AssaGetCirclePosi(cAssaEffect[Assa],256*8,GetRandomPos(0,4098));
+			AssaGetCirclePosi(cAssaEffect[Assa],256*8,EffectRandomPos(0,4098));
 			cAssaEffect[Assa]->MOVECODE = ASSA_MOVE | ASSA_ROTATE | ASSA_CHAR_POSI;
 			if(Temp2 > 0 )Temp2 = -1;
 			else Temp2 = 1;
 			cAssaEffect[Assa]->RAngleSpeed = 50*Temp2;
-			cAssaEffect[Assa]->Time = GetRandomPos(-5*i,-i*4);
+			cAssaEffect[Assa]->Time = EffectRandomPos(-5*i,-i*4);
 			cAssaEffect[Assa]->NotFadeIn = 1;
 			AssaGetAniFileMat(cAssaEffect[Assa]);
-			cAssaEffect[Assa]->AniDelayTime = GetRandomPos(10,15);
-			cAssaEffect[Assa]->AniCount = GetRandomPos(0,cAssaEffect[Assa]->AniMaxCount);
+			cAssaEffect[Assa]->AniDelayTime = EffectRandomPos(10,15);
+			cAssaEffect[Assa]->AniCount = EffectRandomPos(0,cAssaEffect[Assa]->AniMaxCount);
 			cAssaEffect[Assa]->Time = -30+TempTime;
 
 			////////라인으로 감싼다 
@@ -853,12 +854,12 @@ int sinSkillEffect_Soul_Sucker(smCHAR *pChar , smCHAR *DesChar)
 			Assa = SetAssaEffect(50,"star06Y_04.bmp",pChar,0,3000);                            
 			cAssaEffect[Assa]->Size.w = 800;  
 			cAssaEffect[Assa]->MoveSpeed.y = -200;
-			AssaGetCirclePosi(cAssaEffect[Assa],256*7,GetRandomPos(0,4096));
+			AssaGetCirclePosi(cAssaEffect[Assa],256*7,EffectRandomPos(0,4096));
 			cAssaEffect[Assa]->MOVECODE = ASSA_MOVE | ASSA_ROTATE |ASSA_CHAR_POSI;
 			if(Temp4 > 0 )Temp4 = -1;
 			else Temp4 = 1;
 			cAssaEffect[Assa]->RAngleSpeed = 50*Temp4;
-			cAssaEffect[Assa]->Time = GetRandomPos(-5*i,-i*4);
+			cAssaEffect[Assa]->Time = EffectRandomPos(-5*i,-i*4);
 			cAssaEffect[Assa]->FACE_TYPE = ASSAFACE_SCALE;
 			cAssaEffect[Assa]->ScalePosi.y = 10000;
 			cAssaEffect[Assa]->NotFadeIn = 1;
@@ -885,12 +886,12 @@ int sinSkillEffect_Holy_Reflection_Defense(smCHAR *pChar)
 		Assa = SetAssaEffect(120,"HolyReplection3.tga",pChar,0,3000);           
 		cAssaEffect[Assa]->Size.w = 600; 
 		cAssaEffect[Assa]->MoveSpeed.y = 200;
-		AssaGetCirclePosi(cAssaEffect[Assa],256*12,GetRandomPos(0,4096));
+		AssaGetCirclePosi(cAssaEffect[Assa],256*12,EffectRandomPos(0,4096));
 		cAssaEffect[Assa]->MOVECODE = ASSA_MOVE | ASSA_ROTATE |ASSA_CHAR_POSI;
 		if(Temp > 0 )Temp = -1;
 		else Temp = 1;
 		cAssaEffect[Assa]->RAngleSpeed = 50*Temp;
-		//cAssaEffect[Assa]->Time = GetRandomPos(-5*i,-i*4);
+		//cAssaEffect[Assa]->Time = EffectRandomPos(-5*i,-i*4);
 		cAssaEffect[Assa]->FACE_TYPE = ASSAFACE_TRACE;
 		cAssaEffect[Assa]->cAssaTrace->SetLength(30); //연결길이를 잡는다
 		cAssaEffect[Assa]->NotFadeIn = 1;
@@ -899,10 +900,10 @@ int sinSkillEffect_Holy_Reflection_Defense(smCHAR *pChar)
 
 	/*
 	for(int i = 0 ; i < 30 ; i++){                          
-		Assa = SetAssaEffect(100,"star01M_04.bmp",pChar,0,GetRandomPos(5000,10000));
+		Assa = SetAssaEffect(100,"star01M_04.bmp",pChar,0,EffectRandomPos(5000,10000));
 		cAssaEffect[Assa]->Size.w = 500;  
 		cAssaEffect[Assa]->MOVECODE = ASSA_MOVE_SPREAD;
-		cAssaEffect[Assa]->RAngle = rand()%4096;
+		cAssaEffect[Assa]->RAngle = EffectRandom()%4096;
 		cAssaEffect[Assa]->RDistance.z = 64;
 		cAssaEffect[Assa]->Gravity = 10;
 		cAssaEffect[Assa]->MoveSpeed.y = 300;
@@ -912,10 +913,10 @@ int sinSkillEffect_Holy_Reflection_Defense(smCHAR *pChar)
 	
 	for(int i = 0 ; i < 7 ; i++){                           
 		Assa = SetAssaEffect(100,"star01M_04.bmp",pChar,0,7000);    //기본적으로 Char일경우는 AngleY를 잡아주기때문에 초기화해준다
-		//cAssaEffect[Assa]->Angle.y = GetRandomPos(0,2046); //Angle 을 초기화해준다 
+		//cAssaEffect[Assa]->Angle.y = EffectRandomPos(0,2046); //Angle 을 초기화해준다 
 		cAssaEffect[Assa]->Angle.y = 0;
-		cAssaEffect[Assa]->Size.w = GetRandomPos(700,1000);  
-		cAssaEffect[Assa]->StartPosi.z = GetRandomPos(256*15,256*31);
+		cAssaEffect[Assa]->Size.w = EffectRandomPos(700,1000);  
+		cAssaEffect[Assa]->StartPosi.z = EffectRandomPos(256*15,256*31);
 		cAssaEffect[Assa]->MOVECODE = ASSA_MOVE;
 		if(Temp > 0 )Temp = -1;
 		else Temp = 1;
@@ -957,8 +958,8 @@ int sinSkillEffect_Holy_Reflection(smCHAR *pChar , int Time)
 	//선형 라이트 
 	for(int i = 0 ; i < 3 ; i++){             
 		Assa = SetAssaEffect(70,"flare.tga",pChar,0,12500);      
-		cAssaEffect[Assa]->Size.w = GetRandomPos(3000,5000); 
-		cAssaEffect[Assa]->Size.h = GetRandomPos(200,500); 
+		cAssaEffect[Assa]->Size.w = EffectRandomPos(3000,5000); 
+		cAssaEffect[Assa]->Size.h = EffectRandomPos(200,500); 
 		cAssaEffect[Assa]->FACEY  = (i+1)*(4096/6);
 		cAssaEffect[Assa]->NotFadeIn = 1;
 		//cAssaEffect[Assa]->ZposiFlag = 1;
@@ -972,10 +973,10 @@ int sinSkillEffect_Holy_Reflection(smCHAR *pChar , int Time)
 	//작은 파티클 
 	for(int i = 0 ; i < 20 ; i++){   
 		Assa = SetAssaEffect(100,"star05M_02.bmp",pChar,0,12500);                   
-		cAssaEffect[Assa]->Size.w = GetRandomPos(300,500);
+		cAssaEffect[Assa]->Size.w = EffectRandomPos(300,500);
 		//cAssaEffect[Assa]->NotFadeIn = 1;
 		cAssaEffect[Assa]->MOVECODE = ASSA_MOVE_ANGLE_SPEED;
-		cAssaEffect[Assa]->MoveSpeed.z = GetRandomPos(20,40);
+		cAssaEffect[Assa]->MoveSpeed.z = EffectRandomPos(20,40);
 		cAssaEffect[Assa]->Angle.y = 0; //Angle을 초기화해주고 Random한 값을 얻는다
 		cAssaEffect[Assa]->Time = -90;
 		cAssaEffect[Assa]->Gravity = 50;
@@ -986,20 +987,20 @@ int sinSkillEffect_Holy_Reflection(smCHAR *pChar , int Time)
 	//꽃잎 파티클 
 	for(int i = 0 ; i < 50 ; i++){                               
 		Assa = SetAssaEffect(120,"flw.ase",pChar,0,12000);                       
-		cAssaEffect[Assa]->Size.w = GetRandomPos(700,1500);
-		AssaGetCirclePosi(cAssaEffect[Assa],GetRandomPos(256*4,256*5),GetRandomPos(0,4096));
+		cAssaEffect[Assa]->Size.w = EffectRandomPos(700,1500);
+		AssaGetCirclePosi(cAssaEffect[Assa],EffectRandomPos(256*4,256*5),EffectRandomPos(0,4096));
 		cAssaEffect[Assa]->MOVECODE = ASSA_MOVE | ASSA_ROTATE | ASSA_CHAR_POSI;
 		if(Temp2 > 0 )Temp2 = -1;
 		else Temp2 = 1;
-		cAssaEffect[Assa]->RAngleSpeed = GetRandomPos(20,30)*Temp2;
-		cAssaEffect[Assa]->Time = GetRandomPos(-50,0)-90;
+		cAssaEffect[Assa]->RAngleSpeed = EffectRandomPos(20,30)*Temp2;
+		cAssaEffect[Assa]->Time = EffectRandomPos(-50,0)-90;
 		//cAssaEffect[Assa]->NotFadeIn = 1;
-		cAssaEffect[Assa]->Gravity = GetRandomPos(30,50);
+		cAssaEffect[Assa]->Gravity = EffectRandomPos(30,50);
 		cAssaEffect[Assa]->ActionIndex[0] = 1;
 		cAssaEffect[Assa]->CODE   = SKILL_HOLY_REFLECTION;
-		cAssaEffect[Assa]->Angle.x = GetRandomPos(0,4096);
-		cAssaEffect[Assa]->Angle.y = GetRandomPos(0,4096);
-		cAssaEffect[Assa]->Angle.z = GetRandomPos(0,4096);
+		cAssaEffect[Assa]->Angle.x = EffectRandomPos(0,4096);
+		cAssaEffect[Assa]->Angle.y = EffectRandomPos(0,4096);
+		cAssaEffect[Assa]->Angle.z = EffectRandomPos(0,4096);
 		cAssaEffect[Assa]->FACE_TYPE = ASSAFACE_WORLD;
 		//cAssaEffect[Assa]->ZposiFlag = 1;
 
@@ -1092,7 +1093,7 @@ int sinSkillEffect_Windy_Gather(smCHAR *pChar)
 
 		
 		for(int j = 0 ; j < 10 ; j++)
-			AssaParticle_RisingParticleContinue(&cAssaEffect[Assa]->Posi,"star05G_02.bmp",700,200,GetRandomPos(40,100));
+			AssaParticle_RisingParticleContinue(&cAssaEffect[Assa]->Posi,"star05G_02.bmp",700,200,EffectRandomPos(40,100));
 
 	}
 	/*
@@ -1105,7 +1106,7 @@ int sinSkillEffect_Windy_Gather(smCHAR *pChar)
 		if(Temp4 > 0 )Temp4 = -1;
 		else Temp4 = 1;
 		cAssaEffect[Assa]->RAngleSpeed = 25*Temp4;
-		cAssaEffect[Assa]->Time = GetRandomPos(0,100);
+		cAssaEffect[Assa]->Time = EffectRandomPos(0,100);
 		cAssaEffect[Assa]->FACE_TYPE = ASSAFACE_SCALE;
 		cAssaEffect[Assa]->ScalePosi.y = 10000*2;
 		//cAssaEffect[Assa]->NotFadeIn = 1;
@@ -1139,8 +1140,8 @@ int sinSkillEffect_HolyMind(smCHAR *pChar ,int Time)
 		cAssaEffect[Assa]->NotFadeIn = 1;
 		cAssaEffect[Assa]->MOVECODE = ASSA_MOVE_RANDOM_ROTATE; 
 		cAssaEffect[Assa]->MOVECODESUB = ASSA_CHAR_POSI; //&연산이 안되는 코드를 사용할때 SUB를 쓴다 (물론 땜빵이다 -_-)
-		cAssaEffect[Assa]->Angle.x = GetRandomPos(0,4096);
-		cAssaEffect[Assa]->Angle.y = GetRandomPos(0,4096);
+		cAssaEffect[Assa]->Angle.x = EffectRandomPos(0,4096);
+		cAssaEffect[Assa]->Angle.y = EffectRandomPos(0,4096);
 		cAssaEffect[Assa]->MoveSpeed.z = 256*8;
 		cAssaEffect[Assa]->RAngleSpeed = 30;
 		cAssaEffect[Assa]->CODE = SKILL_HOLY_MIND;

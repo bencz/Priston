@@ -1,4 +1,5 @@
 #include <iterator>
+#include "presentation/effects/EffectRandom.h"
 #include <algorithm>
 #include "core/diagnostics/GameLog.h"
 
@@ -998,21 +999,21 @@ void cASSAPARTSPARK::Start(POINT3D *pCurPosi, char *fileName)
 	memset(&Velocity, 0, sizeof(Velocity));
 
   	DesPosi.y -= 5000;
- 	DesPosi.x += GetRandomPos(-1300,1300);
-	DesPosi.z += GetRandomPos(-1300,1300);
+ 	DesPosi.x += EffectRandomPos(-1300,1300);
+	DesPosi.z += EffectRandomPos(-1300,1300);
 
-	int flag = GetRandomPos(0,1);
+	int flag = EffectRandomPos(0,1);
 	if(flag == 0)
-		Velocity.x = (float)GetRandomPos(10,18);
+		Velocity.x = (float)EffectRandomPos(10,18);
 	else if(flag == 1)
-		Velocity.x = (float)GetRandomPos(-10,-18);
+		Velocity.x = (float)EffectRandomPos(-10,-18);
 
-	Velocity.y = (float)GetRandomPos( 6,8);
-	flag = GetRandomPos(0,1);
+	Velocity.y = (float)EffectRandomPos( 6,8);
+	flag = EffectRandomPos(0,1);
 	if(flag == 0)
-		Velocity.z = (float)GetRandomPos(10,18);
+		Velocity.z = (float)EffectRandomPos(10,18);
 	else if(flag == 1)
-		Velocity.z = (float)GetRandomPos(-10,-18);
+		Velocity.z = (float)EffectRandomPos(-10,-18);
 
  	Face.x = Posi.x;
 	Face.y = Posi.y;
@@ -1043,21 +1044,21 @@ void cASSAPARTSPARK::Start(POINT3D *pCurPosi)
 	memset(&Velocity, 0, sizeof(Velocity));
 
  	DesPosi.y -= 5000;
-	DesPosi.x += GetRandomPos(-1000,1000);
-	DesPosi.z += GetRandomPos(-1000,1000);
+	DesPosi.x += EffectRandomPos(-1000,1000);
+	DesPosi.z += EffectRandomPos(-1000,1000);
 
-	int flag = GetRandomPos(0,1);
+	int flag = EffectRandomPos(0,1);
 	if(flag == 0)
-		Velocity.x = (float)GetRandomPos(10,18);
+		Velocity.x = (float)EffectRandomPos(10,18);
 	else if(flag == 1)
-		Velocity.x = (float)GetRandomPos(-10,-18);
+		Velocity.x = (float)EffectRandomPos(-10,-18);
 
-	Velocity.y = (float)GetRandomPos( 6,8);
-	flag = GetRandomPos(0,1);
+	Velocity.y = (float)EffectRandomPos( 6,8);
+	flag = EffectRandomPos(0,1);
 	if(flag == 0)
-		Velocity.z = (float)GetRandomPos(10,18);
+		Velocity.z = (float)EffectRandomPos(10,18);
 	else if(flag == 1)
-		Velocity.z = (float)GetRandomPos(-10,-18);
+		Velocity.z = (float)EffectRandomPos(-10,-18);
 
  	Face.x = Posi.x;
 	Face.y = Posi.y;
@@ -3161,7 +3162,7 @@ void AssaSkill3ElementalShot::Main()
 
 			if(Type == ELEMENTAL_FIRE)
 			{
-				if ( (rand()%1)==0 )
+				if ( (EffectRandom()%1)==0 )
 					SkillPlaySound( SKILL_SOUND_SKILL_ENCHANTWEAPON_FIRE1 	 , Posi.x, Posi.y, Posi.z);
 				else
 					SkillPlaySound( SKILL_SOUND_SKILL_ENCHANTWEAPON_FIRE2 	 , Posi.x, Posi.y, Posi.z);
@@ -3169,7 +3170,7 @@ void AssaSkill3ElementalShot::Main()
 			}
 			else if(Type == ELEMENTAL_LIGHTING)
 			{
-				if ( (rand()%1)==0 )
+				if ( (EffectRandom()%1)==0 )
 					SkillPlaySound( SKILL_SOUND_SKILL_ENCHANTWEAPON_LIGHTNING1   , Posi.x, Posi.y, Posi.z);
 				else
 					SkillPlaySound( SKILL_SOUND_SKILL_ENCHANTWEAPON_LIGHTNING2 , Posi.x, Posi.y, Posi.z);
@@ -6096,7 +6097,7 @@ void AssaSkill3LightingJavelin::Main()
  	 	Time = Max_Time;
 		//AssaParticle_LightHit1(&Posi);
 		AssaParticle_Sprak(&Posi);
-		if ( (rand()%1)==0 )
+		if ( (EffectRandom()%1)==0 )
 			SkillPlaySound( SKILL_SOUND_SKILL_ENCHANTWEAPON_LIGHTNING1   , Posi.x, Posi.y, Posi.z);
 		else
 			SkillPlaySound( SKILL_SOUND_SKILL_ENCHANTWEAPON_LIGHTNING2 , Posi.x, Posi.y, Posi.z);

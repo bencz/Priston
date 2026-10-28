@@ -803,6 +803,17 @@ Cross-link: `docs/engine/effects-hobaram.md`.
     This preserves the effect's 30 source frames/second independently of the
     imported file representation. Importers express animation times in seconds.
 
+12. **Effects draw from their own random stream.** Every `rand()`,
+    `GetRandomPos` and `GetRandomFloatPos` under `src/presentation/effects`
+    (and the effect sounds, sky and login scenery) calls `EffectRandom`,
+    `EffectRandomPos` and `EffectRandomFloatPos`
+    (`src/presentation/effects/EffectRandom.h`): a per-thread xorshift64* stream
+    seeded from the clock, spanning `[0, RAND_MAX]` like `rand()`, with the same
+    range arithmetic as the fileread helpers. How many effects run depends on the
+    frame rate and on visibility; on the shared `rand()` stream they shifted the
+    sequence that gameplay code (motion choice, NPC idles, inventory rolls) reads.
+    Gameplay and UI code keep `rand()`.
+
 
 ## Cross-References
 

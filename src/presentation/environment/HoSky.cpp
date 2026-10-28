@@ -1,4 +1,5 @@
 #include "assets/models/PatternCache.h"
+#include "presentation/effects/EffectRandom.h"
 #include "platform/FileSystem.h"
 #include "core/diagnostics/Log.h"
 #include "platform/Types.h"
@@ -376,9 +377,9 @@ void HoSky::ParticleEffectSpawn()
 	POINT3D desPos;
 
     GetMoveLocation(200*fONE, 0, 0, 0, Priston::Render::projectedGeometry.CameraAngY, 0);
-	curPos.x = lpCurPlayer->pX + int(termX * 256.f * float(rand()%700 + 100))+GeoResult_X;
+	curPos.x = lpCurPlayer->pX + int(termX * 256.f * float(EffectRandom()%700 + 100))+GeoResult_X;
 	curPos.y = lpCurPlayer->pY + 130000;
-	curPos.z = lpCurPlayer->pZ + int(termZ * 256.f * float(rand()%700 + 100))+GeoResult_Z;
+	curPos.z = lpCurPlayer->pZ + int(termZ * 256.f * float(EffectRandom()%700 + 100))+GeoResult_Z;
 
     GetMoveLocation(-200*fONE, 0, 0, 0, Priston::Render::projectedGeometry.CameraAngY, 0);
 	desPos.x = curPos.x+GeoResult_X;

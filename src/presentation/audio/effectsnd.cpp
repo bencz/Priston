@@ -1,4 +1,5 @@
 #include "platform/Platform.h"
+#include "presentation/effects/EffectRandom.h"
 #include <stdio.h>
 #include <math.h>
 #include <float.h>
@@ -1253,7 +1254,7 @@ int PlayFootStep( smCHAR *lpChar )
 					//拱 惯家府
 					cnt = 14;
 					esPlaySound( cnt+((FootStepCount>>1)%3) , 400 );
-					//esPlaySound( cnt+(rand()%3) , 400 );
+					//esPlaySound( cnt+(EffectRandom()%3) , 400 );
 				}
 				return TRUE;
 			}
@@ -1263,20 +1264,20 @@ int PlayFootStep( smCHAR *lpChar )
 		case FIELD_STATE_RUIN:
 			//迭迭茄 惯家府
 			cnt = 2;
-			esPlaySound( cnt+(rand()%3) , 400 );
+			esPlaySound( cnt+(EffectRandom()%3) , 400 );
 			break;
 
 		case FIELD_STATE_FOREST:
 		case FIELD_STATE_DESERT:
 			//何靛矾款 惯家府
 			cnt = 0;
-			esPlaySound( cnt+(rand()%2) , 400 );
+			esPlaySound( cnt+(EffectRandom()%2) , 400 );
 			break;
 
 		case FIELD_STATE_DUNGEON:
 			//何靛矾款 惯家府
 			cnt = 11;
-			esPlaySound( cnt+(rand()%3) , 400 );
+			esPlaySound( cnt+(EffectRandom()%3) , 400 );
 			break;
 		}
 	}
@@ -1361,7 +1362,7 @@ int	CharPlaySound( smCHAR *lpChar, DWORD motionOverride )
 		if ( lpChar->smCharInfo.State==smCHAR_STATE_USER && lpChar->smCharInfo.SizeLevel>=0x1000 )
 			Feq = 2800;
 
-		PlayWav2( snEffect[CodeBuff[ rand()%CodeBuffCnt ]].RealSoundNum , 0 , vol , Feq );
+		PlayWav2( snEffect[CodeBuff[ EffectRandom()%CodeBuffCnt ]].RealSoundNum , 0 , vol , Feq );
 		return TRUE;
 	}
 
@@ -1530,7 +1531,7 @@ int	WeaponPlaySound( smCHAR *lpChar )
 	}
 
 	if ( CodeBuffCnt ) {
-		PlayWav2( snEffectWeapon[CodeBuff[ rand()%CodeBuffCnt ]].RealSoundNum , 0 , vol , 2205 );
+		PlayWav2( snEffectWeapon[CodeBuff[ EffectRandom()%CodeBuffCnt ]].RealSoundNum , 0 , vol , 2205 );
 
 		if ( (lpChar->AttackCritcal>0 || (lpChar->AttackCritcal>=0 && lpChar->AttackEffect) ) && 
 			lpChar->dwActionItemCode) {
@@ -1543,7 +1544,7 @@ int	WeaponPlaySound( smCHAR *lpChar )
 				}
 			}
 			if ( CodeBuffCnt ) 
-				PlayWav2( snEffectWeapon[CodeBuff[ rand()%CodeBuffCnt ]].RealSoundNum , 0 , vol , 2205 );
+				PlayWav2( snEffectWeapon[CodeBuff[ EffectRandom()%CodeBuffCnt ]].RealSoundNum , 0 , vol , 2205 );
 		}
 		return TRUE;
 	}
@@ -1572,7 +1573,7 @@ int PlayWaponSoundDirect( int x,int y, int z , DWORD dwCode )
 	vol = GetDistVolume( x,y,z );
 
 	if ( CodeBuffCnt && vol>10 ) 
-		PlayWav2( snEffectWeapon[CodeBuff[ rand()%CodeBuffCnt ]].RealSoundNum , 0 , vol , 2205 );
+		PlayWav2( snEffectWeapon[CodeBuff[ EffectRandom()%CodeBuffCnt ]].RealSoundNum , 0 , vol , 2205 );
 
 
 	return TRUE;

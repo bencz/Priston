@@ -10,6 +10,7 @@
 
 #ifndef _MATHGLOBAL_H
 #define _MATHGLOBAL_H
+#include "presentation/effects/EffectRandom.h"
 
 #ifndef EPSILON
 #define EPSILON 0.001f
@@ -40,7 +41,7 @@ inline float FastFabs( const float &in )
 // generates a random number between -1 and 1
 inline float FRand()
 {
-	return (float)(rand()-RAND_MAX/2) / (RAND_MAX/2);
+	return (float)(EffectRandom()-RAND_MAX/2) / (RAND_MAX/2);
 }
 
 #endif //_MATHGLOBAL_H

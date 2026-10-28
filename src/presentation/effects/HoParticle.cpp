@@ -1,4 +1,5 @@
 #include "presentation/effects/particle.h"
+#include "presentation/effects/EffectRandom.h"
 #include "app/HoLinkHeader.h"
 
 
@@ -102,7 +103,7 @@ bool HoParticle::Main()
 				length = (float)sqrt(attractDir.x*attractDir.x+attractDir.y*attractDir.y+attractDir.z*attractDir.z);
 				
 				//length = length*0.5;
-				float speed = float(rand()%10+5);
+				float speed = float(EffectRandom()%10+5);
 				
 				if(speed < 4)
 				{

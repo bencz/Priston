@@ -6,6 +6,7 @@
 *-----------------------------------------------------------------------------*/
 
 #include <vector>
+#include "presentation/effects/EffectRandom.h"
 #include "app/sinLinkHeader.h"
 #include "game/world/field.h"
 #include "presentation/effects/controllers/HoEffectResMgr.h"
@@ -326,8 +327,8 @@ void MoveAssaEffect(cASSAEFFECT *pEffect)
 	}
 	if(pEffect->MOVECODE & ASSA_MOVE_ANGLE_SPEED){ //각도와 속도에 맞게 이동
 		if(!pEffect->Angle.x && !pEffect->Angle.y && !pEffect->Angle.z){ //Angle이 없으면 랜덤으로 설정
-			pEffect->Angle.x = rand()%4096;
-			pEffect->Angle.y = rand()%4096;
+			pEffect->Angle.x = EffectRandom()%4096;
+			pEffect->Angle.y = EffectRandom()%4096;
 		}
 		AssaGetMoveLocation(pEffect); //각도와 속도의 설정을 해야한다 (잠시뺀다)
 
@@ -530,8 +531,8 @@ int AssaSetAngle(cASSAEFFECT *pEffect , int AngleKind)
 int AssaSetStartPosi(cASSAEFFECT *pEffect)
 {
 	if(!pEffect->Angle.x && !pEffect->Angle.y && !pEffect->Angle.z){ //Angle이 없으면 랜덤으로 설정
-		pEffect->Angle.x = rand()%4096;
-		pEffect->Angle.y = rand()%4096;
+		pEffect->Angle.x = EffectRandom()%4096;
+		pEffect->Angle.y = EffectRandom()%4096;
 	}
 
 	//GetMoveLocation(  pEffect->StartPosi.x, pEffect->StartPosi.y,pEffect->StartPosi.z , pEffect->Angle.x, (-(pEffect->Angle.y&ANGCLIP)+ANGLE_180)&ANGCLIP, 0 );

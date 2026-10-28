@@ -1,4 +1,5 @@
 #include <atomic>
+#include "presentation/effects/EffectRandom.h"
 #include <memory>
 #include <string>
 #include <system_error>
@@ -350,11 +351,11 @@ void HoOpening::SetParticleEffectSpawn(void)
 	POINT3D curPos;
 	POINT3D desPos;
 	int		rx, ry, rz;
-	int		Type   = (rand() % 100);
-	int		rand_1 = (rand() % 1000) << 8;
-	int		rand_2 = (rand() % 1000) << 8;
-	int		rand_3 = (rand() % 1000) << 8;
-	int		rand_4 = (rand() % 1000) << 8;
+	int		Type   = (EffectRandom() % 100);
+	int		rand_1 = (EffectRandom() % 1000) << 8;
+	int		rand_2 = (EffectRandom() % 1000) << 8;
+	int		rand_3 = (EffectRandom() % 1000) << 8;
+	int		rand_4 = (EffectRandom() % 1000) << 8;
 	
 	//
 	if( Type < 10 )

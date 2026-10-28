@@ -1,4 +1,5 @@
 #include "platform/Platform.h"
+#include "presentation/effects/EffectRandom.h"
 #include <stdio.h>
 #include <math.h>
 #include <float.h>
@@ -149,8 +150,8 @@ int smPARTICLE::SetParticle( int x, int y, int z , int MatNum , int Type , int C
 		ColB = 255;
 		ColA = 255;
 
-		angY = Param+(rand()%512)-256;
-		angX = (rand()%512)-256;
+		angY = Param+(EffectRandom()%512)-256;
+		angX = (EffectRandom()%512)-256;
 		angY &= ANGCLIP;
 		angX &= ANGCLIP;
 

@@ -1,5 +1,6 @@
 ﻿#include "game/world/Stage.h"
 #include "platform/Types.h"
+#include "presentation/effects/EffectRandom.h"
 #include "app/sinLinkHeader.h"
 #include "app/HoLinkHeader.h"
 #include "presentation/ui/text/HoTextFile.h"
@@ -1018,13 +1019,13 @@ int HoLogin::Load()
 void HoLogin::LoadLoadingImage(int level)
 {
 #ifdef _LANGUAGE_BRAZIL
-	GameMapImage = LoadUiImage( LoadingImageName[rand()%MAX_LOADING_IMAGE]);
+	GameMapImage = LoadUiImage( LoadingImageName[EffectRandom()%MAX_LOADING_IMAGE]);
 #else
 	if(level <= 10)
 		GameMapImage = LoadUiImage( LoadingImageName[0]);
 	else
 	{
-		GameMapImage = LoadUiImage( LoadingImageName[rand()%MAX_LOADING_IMAGE]);
+		GameMapImage = LoadUiImage( LoadingImageName[EffectRandom()%MAX_LOADING_IMAGE]);
 	}
 #endif
 }

@@ -5,6 +5,7 @@
 *	적성자 :  박상열 
 *-----------------------------------------------------------------------------*/	
 #include "core/text/ScriptTokens.h"
+#include "presentation/effects/EffectRandom.h"
 #include "app/sinLinkHeader.h"
 #include "presentation/effects/controllers/HoEffectResMgr.h"
 #include "render/scene/RenderMath.h"
@@ -234,10 +235,10 @@ int setBossMonsterEffect2(POINT3D Posi)
 	int TempSize;
 	Index = sinSearchEmptyIndex(); 
 	cSinEffect2[Index].Flag = 1;
-	cSinEffect2[Index].Max_Time = 200+rand()%20;
+	cSinEffect2[Index].Max_Time = 200+EffectRandom()%20;
 	cSinEffect2[Index].ObjMat = MatParticle2[1];
 	cSinEffect2[Index].Posi = Posi;
-	TempSize = 200+rand()%200;
+	TempSize = 200+EffectRandom()%200;
 
 	cSinEffect2[Index].Size.x  = TempSize;
 	cSinEffect2[Index].Size.y  = TempSize;
@@ -257,15 +258,15 @@ int sinSetParticleTail(POINT3D Posi)
 	for(int i = 0 ; i < 1 ; i++){  
 		Index = sinSearchEmptyIndex();                            
 		cSinEffect2[Index].Flag = 1; 
-		cSinEffect2[Index].Max_Time = 200+rand()%20;
+		cSinEffect2[Index].Max_Time = 200+EffectRandom()%20;
 
-		TempSize = 200+rand()%200;
+		TempSize = 200+EffectRandom()%200;
 		cSinEffect2[Index].sinFace.width  = TempSize;
 		cSinEffect2[Index].sinFace.height = TempSize;
 
-		cSinEffect2[Index].sinFace.x = Posi.x+rand()%500 - rand()%500;
-		cSinEffect2[Index].sinFace.y = Posi.y+rand()%500 - rand()%500;
-		cSinEffect2[Index].sinFace.z = Posi.z+rand()%500 - rand()%500;
+		cSinEffect2[Index].sinFace.x = Posi.x+EffectRandom()%500 - EffectRandom()%500;
+		cSinEffect2[Index].sinFace.y = Posi.y+EffectRandom()%500 - EffectRandom()%500;
+		cSinEffect2[Index].sinFace.z = Posi.z+EffectRandom()%500 - EffectRandom()%500;
 
 		cSinEffect2[Index].Posi.x = cSinEffect2[Index].sinFace.x;
 		cSinEffect2[Index].Posi.y = cSinEffect2[Index].sinFace.y;
@@ -1321,10 +1322,10 @@ int sinParticleLine(int Mat , POINT3D Posi , int R ,int G , int B)
 		cSinEffect2[Index].Posi.x = Posi.x;
 		cSinEffect2[Index].Posi.y = Posi.y;
 		cSinEffect2[Index].Posi.z = Posi.z;
-		cSinEffect2[Index].Max_Time = rand()%50;
-		cSinEffect2[Index].Angle.x = ((rand()%(4096/2))-ANGLE_90)&ANGCLIP; 
+		cSinEffect2[Index].Max_Time = EffectRandom()%50;
+		cSinEffect2[Index].Angle.x = ((EffectRandom()%(4096/2))-ANGLE_90)&ANGCLIP; 
 		cSinEffect2[Index].Angle.z = 0;
-		cSinEffect2[Index].Angle.y = rand()%4096;
+		cSinEffect2[Index].Angle.y = EffectRandom()%4096;
 		cSinEffect2[Index].MoveSpeed.z = 256;
 		sinCreateObject(&cSinEffect2[Index]);
 		cSinEffect2[Index].MoveKind = SIN_MOVE_LINE;
@@ -1364,9 +1365,9 @@ int sinParticleLine(int Mat , POINT3D Posi , int R ,int G , int B)
 		cSinEffect2[Index].sinFace.TexRect = sinTexRect;
 		
 		cSinEffect2[Index].Max_Time = 100;
-		cSinEffect2[Index].Angle.x = ((rand()%(4096/2))-ANGLE_90)&ANGCLIP; 
+		cSinEffect2[Index].Angle.x = ((EffectRandom()%(4096/2))-ANGLE_90)&ANGCLIP; 
 		cSinEffect2[Index].Angle.z = 0;
-		cSinEffect2[Index].Angle.y = rand()%4096;
+		cSinEffect2[Index].Angle.y = EffectRandom()%4096;
 		cSinEffect2[Index].MoveSpeed.z = 256;
 		//sinCreateObject(&cSinEffect2[Index]);
 		cSinEffect2[Index].MoveKind = SIN_MOVE_LINE;
@@ -1392,7 +1393,7 @@ int sinHitParticle(int Mat , POINT3D Posi)
 		cSinEffect2[Index].sinFace.g = 255;
 		cSinEffect2[Index].sinFace.b = 255;
 		cSinEffect2[Index].sinFace.Transparency = 255;
-		Size = rand()%500 + 500;
+		Size = EffectRandom()%500 + 500;
 		cSinEffect2[Index].sinFace.height = Size;
 		cSinEffect2[Index].sinFace.width  = Size;
 		cSinEffect2[Index].sinFace.MatNum = MatTestParticle;//Mat;
@@ -1402,12 +1403,12 @@ int sinHitParticle(int Mat , POINT3D Posi)
 		cSinEffect2[Index].Posi.x = cSinEffect2[Index].sinFace.x;
 		cSinEffect2[Index].Posi.y = cSinEffect2[Index].sinFace.y;
 		cSinEffect2[Index].Posi.z = cSinEffect2[Index].sinFace.z;
-		cSinEffect2[Index].Max_Time = rand()%50+50;
+		cSinEffect2[Index].Max_Time = EffectRandom()%50+50;
 		cSinEffect2[Index].sinFace.TexRect = sinTexRect;
-		cSinEffect2[Index].Gravity = rand()%100;
-		cSinEffect2[Index].RotateSpeedCnt = rand()%4096;
+		cSinEffect2[Index].Gravity = EffectRandom()%100;
+		cSinEffect2[Index].RotateSpeedCnt = EffectRandom()%4096;
 		cSinEffect2[Index].RotateDistance.z = cSinEffect2[Index].Gravity+10;
-		cSinEffect2[Index].MoveSpeed.y = rand()%50+50;
+		cSinEffect2[Index].MoveSpeed.y = EffectRandom()%50+50;
 		cSinEffect2[Index].MoveKind = SIN_MOVE_BOMB;
 		cSinEffect2[Index].AlphaTime = cSinEffect2[Index].Max_Time - 30;
 		cSinEffect2[Index].AlphaCount = 1;
@@ -1430,7 +1431,7 @@ int sinTornadoParticle(int Mat , POINT3D Posi)
 	cSinEffect2[Index].sinFace.g = 255;
 	cSinEffect2[Index].sinFace.b = 255;
 	cSinEffect2[Index].sinFace.Transparency = 255;
-	Size = rand()%500 + 500;
+	Size = EffectRandom()%500 + 500;
 	cSinEffect2[Index].sinFace.height = Size;
 	cSinEffect2[Index].sinFace.width  = Size;
 	cSinEffect2[Index].sinFace.MatNum = MatTestParticle;//Mat;
@@ -1440,13 +1441,13 @@ int sinTornadoParticle(int Mat , POINT3D Posi)
 	cSinEffect2[Index].Posi.x = cSinEffect2[Index].sinFace.x;
 	cSinEffect2[Index].Posi.y = cSinEffect2[Index].sinFace.y;
 	cSinEffect2[Index].Posi.z = cSinEffect2[Index].sinFace.z;
-	cSinEffect2[Index].Max_Time = rand()%50+50+1000;
+	cSinEffect2[Index].Max_Time = EffectRandom()%50+50+1000;
 	cSinEffect2[Index].sinFace.TexRect = sinTexRect;
-	cSinEffect2[Index].Gravity = rand()%100;
+	cSinEffect2[Index].Gravity = EffectRandom()%100;
 	cSinEffect2[Index].RotateDistance.z = cSinEffect2[Index].Gravity+10;
 	cSinEffect2[Index].RotateDistance.y = cSinEffect2[Index].Gravity+10;
 
-	cSinEffect2[Index].RotateSpeedCnt = rand()%4096;
+	cSinEffect2[Index].RotateSpeedCnt = EffectRandom()%4096;
 	cSinEffect2[Index].MoveKind = SIN_MOVE_TORNADO;
 
 	cSinEffect2[Index].AlphaTime = cSinEffect2[Index].Max_Time - 30;
@@ -1469,7 +1470,7 @@ int sinSparkParticle(int Mat , POINT3D Posi)
 	cSinEffect2[Index].sinFace.g = 255;
 	cSinEffect2[Index].sinFace.b = 255;
 	cSinEffect2[Index].sinFace.Transparency = 255;
-	Size = rand()%250 + 150;
+	Size = EffectRandom()%250 + 150;
 	cSinEffect2[Index].sinFace.height = Size;
 	cSinEffect2[Index].sinFace.width  = Size;
 	cSinEffect2[Index].sinFace.MatNum = MatTestParticle;//Mat;
@@ -1479,12 +1480,12 @@ int sinSparkParticle(int Mat , POINT3D Posi)
 	cSinEffect2[Index].Posi.x = cSinEffect2[Index].sinFace.x;
 	cSinEffect2[Index].Posi.y = cSinEffect2[Index].sinFace.y;
 	cSinEffect2[Index].Posi.z = cSinEffect2[Index].sinFace.z;
-	cSinEffect2[Index].Max_Time = rand()%50+50;
+	cSinEffect2[Index].Max_Time = EffectRandom()%50+50;
 	cSinEffect2[Index].sinFace.TexRect = sinTexRect;
 	cSinEffect2[Index].RotateDistance.z = cSinEffect2[Index].Gravity+10;
-	cSinEffect2[Index].RotateSpeedCnt = rand()%4096;
+	cSinEffect2[Index].RotateSpeedCnt = EffectRandom()%4096;
 	cSinEffect2[Index].MoveKind = SIN_MOVE_SPARK;
-	cSinEffect2[Index].MoveSpeed.y = 5 - rand()%10; 
+	cSinEffect2[Index].MoveSpeed.y = 5 - EffectRandom()%10; 
 
 	cSinEffect2[Index].AlphaTime = cSinEffect2[Index].Max_Time - 30;
 	cSinEffect2[Index].AlphaCount = 1;
@@ -1509,16 +1510,16 @@ int sinSongPyeunEffect(POINT3D Posi)
 		cSinEffect2[Index].sinFace.width  = 1000;
 		cSinEffect2[Index].sinFace.height = 1000;
 	
-		cSinEffect2[Index].Max_Time = rand()%20+10;
-		cSinEffect2[Index].Angle.x = ((rand()%(4096/2))-ANGLE_90)&ANGCLIP; 
+		cSinEffect2[Index].Max_Time = EffectRandom()%20+10;
+		cSinEffect2[Index].Angle.x = ((EffectRandom()%(4096/2))-ANGLE_90)&ANGCLIP; 
 		cSinEffect2[Index].Angle.z = 0;
-		cSinEffect2[Index].Angle.y = rand()%4096;
+		cSinEffect2[Index].Angle.y = EffectRandom()%4096;
 		cSinEffect2[Index].MoveSpeed.z = 64;
 		cSinEffect2[Index].MoveKind = SIN_MOVE_SONGPYEUN;
 		cSinEffect2[Index].AlphaTime = cSinEffect2[Index].Max_Time - 10;
 		cSinEffect2[Index].AlphaCount = 1;
 		cSinEffect2[Index].AlphaAmount = 15;
-		cSinEffect2[Index].MoveSpeed.y = rand()%4 + 1;
+		cSinEffect2[Index].MoveSpeed.y = EffectRandom()%4 + 1;
 
 
 	}
@@ -1530,15 +1531,15 @@ int sinSongPyeunEffect(POINT3D Posi)
 		SetDynLight( Posi.x  , Posi.y , Posi.z ,100, 100,100, 255, 100 ,1);        
 		Index = sinSearchEmptyIndex();                                     
 		sinEffectDefaultSet(Index , SIN_EFFECT_FACE ,  0,&Posi,5000); //테스트할때 +10000을 해줬다 
-		Size = rand()%1000 + 500;
+		Size = EffectRandom()%1000 + 500;
 		cSinEffect2[Index].sinFace.height = Size;
 		cSinEffect2[Index].sinFace.width  = Size;
 		cSinEffect2[Index].sinFace.MatNum = MatSongPyeun;//Mat;
-		cSinEffect2[Index].Max_Time = rand()%50+50;
+		cSinEffect2[Index].Max_Time = EffectRandom()%50+50;
 		cSinEffect2[Index].RotateDistance.z = cSinEffect2[Index].Gravity+10;
-		cSinEffect2[Index].RotateSpeedCnt = rand()%4096;
+		cSinEffect2[Index].RotateSpeedCnt = EffectRandom()%4096;
 		cSinEffect2[Index].MoveKind = SIN_MOVE_SONGPYEUN;
-		cSinEffect2[Index].MoveSpeed.y = -(rand()%2+1);
+		cSinEffect2[Index].MoveSpeed.y = -(EffectRandom()%2+1);
 		cSinEffect2[Index].AlphaTime = cSinEffect2[Index].Max_Time - 30;
 		cSinEffect2[Index].AlphaCount = 1;
 		cSinEffect2[Index].AlphaAmount = 5;

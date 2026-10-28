@@ -5,6 +5,7 @@
 *	적성자 :  박상열 
 *-----------------------------------------------------------------------------*/	
 #include "app/sinLinkHeader.h"
+#include "presentation/effects/EffectRandom.h"
 #include "render/scene/RenderMesh.h"
 #include "render/scene/RenderMath.h"
 
@@ -88,11 +89,11 @@ int sinSetEffect(int CODE , int x, int y, int z , int Size , int Color ,int Angl
 			sinEffect[i].Color = Color; 
 			switch(sinEffect[i].CODE){
 				case SIN_PARTICLE_SPOUT:		//분출 
-					ResultSize = Size+rand()%Size;                     
+					ResultSize = Size+EffectRandom()%Size;                     
 					sinEffect[i].sinFace = sinSetFace(cSin3D.MatParticleGold[0] ,x+SIN_RAND_1000-1000,y+SIN_RAND_1000,z+SIN_RAND_1000-1000,ResultSize,ResultSize,255,255,255,255);
 					sinEffect[i].MoveGravity = SIN_RAND_100;
 					sinEffect[i].LifeTime_MAX = SIN_RAND_100+50;
-					sinEffect[i].RotateRadian = rand()%4096;    
+					sinEffect[i].RotateRadian = EffectRandom()%4096;    
 					sinEffect[i].RotateDistance = sinEffect[i].MoveGravity+10; 
 
 
@@ -105,11 +106,11 @@ int sinSetEffect(int CODE , int x, int y, int z , int Size , int Color ,int Angl
 					if(Count2 < 2)break; 
 					Count2 = 0;
 
-					ResultSize = Size+rand()%Size;           
+					ResultSize = Size+EffectRandom()%Size;           
 	
 					sinEffect[i].MoveGravity = SIN_RAND_100; 
 					sinEffect[i].LifeTime_MAX = SIN_RAND_100+80; 
-					sinEffect[i].RotateRadian = rand()%4096;    
+					sinEffect[i].RotateRadian = EffectRandom()%4096;    
 					sinEffect[i].RotateDistance = sinEffect[i].MoveGravity+10;      
 
 					sinEffect[i].MoveAngle.x = GetCos[ i*256&ANGCLIP ] + (AngleY+8*256)*GetSin[ i*256&ANGCLIP ];     
@@ -122,11 +123,11 @@ int sinSetEffect(int CODE , int x, int y, int z , int Size , int Color ,int Angl
 					sinEffect[i].sinFace = sinSetFace(cSin3D.MatParticleBlue[0] ,x+SIN_RAND_1000-1000+sinEffect[i].MoveAngle.x,
 						y+SIN_RAND_1000,z+SIN_RAND_1000-1000+sinEffect[i].MoveAngle.z,ResultSize,ResultSize,255,255,255,255);
 
-					sinEffect[i].sinFace.r = rand()%256;
-					sinEffect[i].sinFace.g = rand()%256;
-					//sinEffect[i].sinFace.b = rand()%256;
+					sinEffect[i].sinFace.r = EffectRandom()%256;
+					sinEffect[i].sinFace.g = EffectRandom()%256;
+					//sinEffect[i].sinFace.b = EffectRandom()%256;
 
-					//sinEffect[i].sinFace.r = rand()%256;
+					//sinEffect[i].sinFace.r = EffectRandom()%256;
 
 
 
@@ -147,9 +148,9 @@ int sinSetEffect(int CODE , int x, int y, int z , int Size , int Color ,int Angl
 					sinEffect[i].ObjectPosi.y = y;
 					sinEffect[i].ObjectPosi.z = z;
 
-					sinEffect[i].MoveAngle.x = ((rand()%(4096/2))-ANGLE_90)&ANGCLIP; 
+					sinEffect[i].MoveAngle.x = ((EffectRandom()%(4096/2))-ANGLE_90)&ANGCLIP; 
 					sinEffect[i].MoveAngle.z = 0;
-					sinEffect[i].MoveAngle.y = rand()%4096;
+					sinEffect[i].MoveAngle.y = EffectRandom()%4096;
 //					sinEffect[i].MoveAngle.y = (-sinEffect[i].MoveAngle.y+ANGLE_180)&ANGCLIP; 
 
 					sinEffect[i].MoveSpeed.x = 0; 

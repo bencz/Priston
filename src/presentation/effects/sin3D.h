@@ -1,3 +1,4 @@
+#include "presentation/effects/EffectRandom.h"
 /*----------------------------------------------------------------------------*
 *	파일명 :  sin3D.h	
 *	하는일 :  3D관련 작업을 한다 
@@ -9,12 +10,12 @@
 #define SIN_EFFECT_RAGE_OF_SINBARAM			100	//레이지 오브 신바람 
 
 
-#define SIN_RAND_1000000  (rand()%1000000) 
-#define SIN_RAND_100000   (rand()%100000) 
-#define SIN_RAND_10000    (rand()%10000) 
-#define SIN_RAND_1000     (rand()%1000) 
-#define SIN_RAND_100      (rand()%100) 
-#define SIN_RAND_10       (rand()%10) 
+#define SIN_RAND_1000000  (EffectRandom()%1000000) 
+#define SIN_RAND_100000   (EffectRandom()%100000) 
+#define SIN_RAND_10000    (EffectRandom()%10000) 
+#define SIN_RAND_1000     (EffectRandom()%1000) 
+#define SIN_RAND_100      (EffectRandom()%100) 
+#define SIN_RAND_10       (EffectRandom()%10) 
 
 
 /////////////////////신바람 3D

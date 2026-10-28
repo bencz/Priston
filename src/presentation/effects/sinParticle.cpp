@@ -6,6 +6,7 @@
 *-----------------------------------------------------------------------------*/
 
 #include "app/sinLinkHeader.h"
+#include "presentation/effects/EffectRandom.h"
 
 #include <cstddef>
 
@@ -182,20 +183,20 @@ int sinSuccessCraftEffect()
 		if(!sInter_Effect[i].Time){
 			sInter_Effect[i].Kind = SIN_INTER_EFFECT_AGING_SUCCESS;
 			sInter_Effect[i].Time = 1;
-			sInter_Effect[i].Face.x =  58+11+rand()%22;
-			sInter_Effect[i].Face.y =  193+11+rand()%44;
-			sInter_Effect[i].Face.width = rand()%5 + 4;
+			sInter_Effect[i].Face.x =  58+11+EffectRandom()%22;
+			sInter_Effect[i].Face.y =  193+11+EffectRandom()%44;
+			sInter_Effect[i].Face.width = EffectRandom()%5 + 4;
 			sInter_Effect[i].Face.height= sInter_Effect[i].Face.width;
-			sInter_Effect[i].Max_Time = rand()%3+5;
+			sInter_Effect[i].Max_Time = EffectRandom()%3+5;
 			sInter_Effect[i].Face.Transparency = 255;
 			sInter_Effect[i].FadeType = 1;
 			sInter_Effect[i].Face.r = 255;
 			sInter_Effect[i].Face.g = 255;
 			sInter_Effect[i].Face.b = 255;
 			sInter_Effect[i].Face.MatNum = MatSuccessEffectAging;
-			sInter_Effect[i].Gravity  = rand()%10 - 5;
-			sInter_Effect[i].Speed2.x = rand()%10 - 5;
-			sInter_Effect[i].Speed2.y = rand()%10 - 5;
+			sInter_Effect[i].Gravity  = EffectRandom()%10 - 5;
+			sInter_Effect[i].Speed2.x = EffectRandom()%10 - 5;
+			sInter_Effect[i].Speed2.y = EffectRandom()%10 - 5;
 
 			Count5++;
 			if(Count5 > 30 ) {
@@ -312,9 +313,9 @@ int SetPuzzleEffect(int x , int y)
 			sInter_Effect[i].Time = 1;
 			sInter_Effect[i].Face.x =  x;
 			sInter_Effect[i].Face.y =  y;
-			sInter_Effect[i].Face.width = rand()%5 + 10;
+			sInter_Effect[i].Face.width = EffectRandom()%5 + 10;
 			sInter_Effect[i].Face.height= sInter_Effect[i].Face.width;
-			sInter_Effect[i].Max_Time = rand()%10+5;
+			sInter_Effect[i].Max_Time = EffectRandom()%10+5;
 			sInter_Effect[i].Face.Transparency = 255;
 			sInter_Effect[i].FadeType = 1;
 			sInter_Effect[i].Face.r = 255;
@@ -323,15 +324,15 @@ int SetPuzzleEffect(int x , int y)
 			sInter_Effect[i].Face.MatNum = MatPuzzleEffect;
 			sInter_Effect[i].Direction = CountTemp%8; 
 			
-			sInter_Effect[i].Speed.x = rand()%3 +1;
-			sInter_Effect[i].Speed.y = rand()%3 +1;
+			sInter_Effect[i].Speed.x = EffectRandom()%3 +1;
+			sInter_Effect[i].Speed.y = EffectRandom()%3 +1;
 
-			//sInter_Effect[i].Speed.x = rand()%10 - 5;
-			//sInter_Effect[i].Speed.y = rand()%10 - 5;
-			//sInter_Effect[i].Gravity = -1*(rand()%10);
-			//sInter_Effect[i].Face.r = rand()%155+100;
-			//sInter_Effect[i].Face.g = rand()%155+100;
-			//sInter_Effect[i].Face.b = rand()%155+100;
+			//sInter_Effect[i].Speed.x = EffectRandom()%10 - 5;
+			//sInter_Effect[i].Speed.y = EffectRandom()%10 - 5;
+			//sInter_Effect[i].Gravity = -1*(EffectRandom()%10);
+			//sInter_Effect[i].Face.r = EffectRandom()%155+100;
+			//sInter_Effect[i].Face.g = EffectRandom()%155+100;
+			//sInter_Effect[i].Face.b = EffectRandom()%155+100;
 
 			CountTemp++;
 			if(CountTemp >= MAX_AGING )break;
@@ -361,9 +362,9 @@ int SetInterEffectAging2()
 						sInter_Effect[i].Time = 1;
 						sInter_Effect[i].Face.x =  sAgingItem.AgingItem[j].x +5;
 						sInter_Effect[i].Face.y =  sAgingItem.AgingItem[j].y +5;
-						sInter_Effect[i].Face.width = rand()%5 + 10;
+						sInter_Effect[i].Face.width = EffectRandom()%5 + 10;
 						sInter_Effect[i].Face.height= sInter_Effect[i].Face.width;
-						sInter_Effect[i].Max_Time = rand()%10+5;
+						sInter_Effect[i].Max_Time = EffectRandom()%10+5;
 						sInter_Effect[i].Face.Transparency = 255;
 						sInter_Effect[i].FadeType = 1;
 						sInter_Effect[i].Face.r = 255;
@@ -372,15 +373,15 @@ int SetInterEffectAging2()
 						sInter_Effect[i].Face.MatNum = MatInterEffectAging2[sInter_Effect[i].AniCount];
 						sInter_Effect[i].Direction = CountTemp%8; 
 						
-						sInter_Effect[i].Speed.x = rand()%3 +1;
-						sInter_Effect[i].Speed.y = rand()%3 +1;
+						sInter_Effect[i].Speed.x = EffectRandom()%3 +1;
+						sInter_Effect[i].Speed.y = EffectRandom()%3 +1;
 
-						//sInter_Effect[i].Speed.x = rand()%10 - 5;
-						//sInter_Effect[i].Speed.y = rand()%10 - 5;
-						//sInter_Effect[i].Gravity = -1*(rand()%10);
-						//sInter_Effect[i].Face.r = rand()%155+100;
-						//sInter_Effect[i].Face.g = rand()%155+100;
-						//sInter_Effect[i].Face.b = rand()%155+100;
+						//sInter_Effect[i].Speed.x = EffectRandom()%10 - 5;
+						//sInter_Effect[i].Speed.y = EffectRandom()%10 - 5;
+						//sInter_Effect[i].Gravity = -1*(EffectRandom()%10);
+						//sInter_Effect[i].Face.r = EffectRandom()%155+100;
+						//sInter_Effect[i].Face.g = EffectRandom()%155+100;
+						//sInter_Effect[i].Face.b = EffectRandom()%155+100;
 
 						CountTemp++;
 						if(CountTemp >= MAX_AGING ){
@@ -424,9 +425,9 @@ int SetInterEffectAging2()
 						sInter_Effect[i].Time = 1;
 						sInter_Effect[i].Face.x =  sCraftItem.CraftItem[j].x +5;
 						sInter_Effect[i].Face.y =  sCraftItem.CraftItem[j].y +5;
-						sInter_Effect[i].Face.width = rand()%5 + 5;
+						sInter_Effect[i].Face.width = EffectRandom()%5 + 5;
 						sInter_Effect[i].Face.height= sInter_Effect[i].Face.width;
-						sInter_Effect[i].Max_Time = rand()%10+5;
+						sInter_Effect[i].Max_Time = EffectRandom()%10+5;
 						sInter_Effect[i].Face.Transparency = 255;
 						sInter_Effect[i].FadeType = 1;
 						sInter_Effect[i].Face.r = 255;
@@ -435,15 +436,15 @@ int SetInterEffectAging2()
 						sInter_Effect[i].Face.MatNum = MatInterEffectAging2[sInter_Effect[i].AniCount];
 						sInter_Effect[i].Direction = CountTemp%8; 
 						
-						sInter_Effect[i].Speed.x = rand()%2 +1;
-						sInter_Effect[i].Speed.y = rand()%2 +1;
+						sInter_Effect[i].Speed.x = EffectRandom()%2 +1;
+						sInter_Effect[i].Speed.y = EffectRandom()%2 +1;
 						
-						//sInter_Effect[i].Speed.x = rand()%10 - 5;
-						//sInter_Effect[i].Speed.y = rand()%10 - 5;
-						//sInter_Effect[i].Gravity = -1*(rand()%10);
-						//sInter_Effect[i].Face.r = rand()%155+100;
-						//sInter_Effect[i].Face.g = rand()%155+100;
-						//sInter_Effect[i].Face.b = rand()%155+100;
+						//sInter_Effect[i].Speed.x = EffectRandom()%10 - 5;
+						//sInter_Effect[i].Speed.y = EffectRandom()%10 - 5;
+						//sInter_Effect[i].Gravity = -1*(EffectRandom()%10);
+						//sInter_Effect[i].Face.r = EffectRandom()%155+100;
+						//sInter_Effect[i].Face.g = EffectRandom()%155+100;
+						//sInter_Effect[i].Face.b = EffectRandom()%155+100;
 
 						CountTemp++;
 						if(CountTemp >= 24 ){
@@ -486,9 +487,9 @@ int SetInterEffectAging2()
 						sInter_Effect[i].Time = 1;
 						sInter_Effect[i].Face.x =  S_smeltingItem.SmeltingItem[j].x +5;
 						sInter_Effect[i].Face.y =  S_smeltingItem.SmeltingItem[j].y +5;
-						sInter_Effect[i].Face.width = rand()%5 + 5;
+						sInter_Effect[i].Face.width = EffectRandom()%5 + 5;
 						sInter_Effect[i].Face.height= sInter_Effect[i].Face.width;
-						sInter_Effect[i].Max_Time = rand()%10+5;
+						sInter_Effect[i].Max_Time = EffectRandom()%10+5;
 						sInter_Effect[i].Face.Transparency = 255;	
 						sInter_Effect[i].FadeType = 1;
 						sInter_Effect[i].Face.r = 255;
@@ -497,15 +498,15 @@ int SetInterEffectAging2()
 						sInter_Effect[i].Face.MatNum = MatInterEffectAging2[sInter_Effect[i].AniCount];
 						sInter_Effect[i].Direction = CountTemp%8; 
 
-						sInter_Effect[i].Speed.x = rand()%2 +1;
-						sInter_Effect[i].Speed.y = rand()%2 +1;
+						sInter_Effect[i].Speed.x = EffectRandom()%2 +1;
+						sInter_Effect[i].Speed.y = EffectRandom()%2 +1;
 
-						//sInter_Effect[i].Speed.x = rand()%10 - 5;
-						//sInter_Effect[i].Speed.y = rand()%10 - 5;
-						//sInter_Effect[i].Gravity = -1*(rand()%10);
-						//sInter_Effect[i].Face.r = rand()%155+100;
-						//sInter_Effect[i].Face.g = rand()%155+100;
-						//sInter_Effect[i].Face.b = rand()%155+100;
+						//sInter_Effect[i].Speed.x = EffectRandom()%10 - 5;
+						//sInter_Effect[i].Speed.y = EffectRandom()%10 - 5;
+						//sInter_Effect[i].Gravity = -1*(EffectRandom()%10);
+						//sInter_Effect[i].Face.r = EffectRandom()%155+100;
+						//sInter_Effect[i].Face.g = EffectRandom()%155+100;
+						//sInter_Effect[i].Face.b = EffectRandom()%155+100;
 
 						CountTemp++;
 						if(CountTemp >= 5 )
@@ -557,9 +558,9 @@ int SetInterEffectAging2()
 						sInter_Effect[i].Time = 1;
 						sInter_Effect[i].Face.x =  g_sManufactureItem.ManufactureItem[j].x +5;
 						sInter_Effect[i].Face.y =  g_sManufactureItem.ManufactureItem[j].y +5;
-						sInter_Effect[i].Face.width = rand()%5 + 5;
+						sInter_Effect[i].Face.width = EffectRandom()%5 + 5;
 						sInter_Effect[i].Face.height= sInter_Effect[i].Face.width;
-						sInter_Effect[i].Max_Time = rand()%10+5;
+						sInter_Effect[i].Max_Time = EffectRandom()%10+5;
 						sInter_Effect[i].Face.Transparency = 255;
 						sInter_Effect[i].FadeType = 1;
 						sInter_Effect[i].Face.r = 255;
@@ -568,15 +569,15 @@ int SetInterEffectAging2()
 						sInter_Effect[i].Face.MatNum = MatInterEffectAging2[sInter_Effect[i].AniCount];
 						sInter_Effect[i].Direction = CountTemp%8; 
 
-						sInter_Effect[i].Speed.x = rand()%2 +1;
-						sInter_Effect[i].Speed.y = rand()%2 +1;
+						sInter_Effect[i].Speed.x = EffectRandom()%2 +1;
+						sInter_Effect[i].Speed.y = EffectRandom()%2 +1;
 
-						//sInter_Effect[i].Speed.x = rand()%10 - 5;
-						//sInter_Effect[i].Speed.y = rand()%10 - 5;
-						//sInter_Effect[i].Gravity = -1*(rand()%10);
-						//sInter_Effect[i].Face.r = rand()%155+100;
-						//sInter_Effect[i].Face.g = rand()%155+100;
-						//sInter_Effect[i].Face.b = rand()%155+100;
+						//sInter_Effect[i].Speed.x = EffectRandom()%10 - 5;
+						//sInter_Effect[i].Speed.y = EffectRandom()%10 - 5;
+						//sInter_Effect[i].Gravity = -1*(EffectRandom()%10);
+						//sInter_Effect[i].Face.r = EffectRandom()%155+100;
+						//sInter_Effect[i].Face.g = EffectRandom()%155+100;
+						//sInter_Effect[i].Face.b = EffectRandom()%155+100;
 
 						CountTemp++;
 						if(CountTemp >= 24 )
@@ -620,9 +621,9 @@ int SetInterEffectAging2()
 						sInter_Effect[i].Time = 1;
 						sInter_Effect[i].Face.x =  sMixtureResetItem.MixtureResetItem[1].x +5;
 						sInter_Effect[i].Face.y =  sMixtureResetItem.MixtureResetItem[1].y +5;
-						sInter_Effect[i].Face.width = rand()%5 + 5;
+						sInter_Effect[i].Face.width = EffectRandom()%5 + 5;
 						sInter_Effect[i].Face.height= sInter_Effect[i].Face.width;
-						sInter_Effect[i].Max_Time = rand()%10+5;
+						sInter_Effect[i].Max_Time = EffectRandom()%10+5;
 						sInter_Effect[i].Face.Transparency = 255;
 						sInter_Effect[i].FadeType = 1;
 						sInter_Effect[i].Face.r = 255;
@@ -631,8 +632,8 @@ int SetInterEffectAging2()
 						sInter_Effect[i].Face.MatNum = MatInterEffectAging2[sInter_Effect[i].AniCount];
 						sInter_Effect[i].Direction = CountTemp%8; 
 
-						sInter_Effect[i].Speed.x = rand()%2 +1;
-						sInter_Effect[i].Speed.y = rand()%2 +1;
+						sInter_Effect[i].Speed.x = EffectRandom()%2 +1;
+						sInter_Effect[i].Speed.y = EffectRandom()%2 +1;
 
 						CountTemp++;
 						if(CountTemp >= 24 )
@@ -1212,14 +1213,14 @@ int sinSetParticle(int Kind ,int Color ,  int x , int y, int z)
 			sinEffect[i].Color = Color;
 			switch(sinEffect[i].Kind){
 				case SIN_PARTICLE_SPOUT:
-					SizeTemp = 500+rand()%500;                  
+					SizeTemp = 500+EffectRandom()%500;                  
 					sinEffect[i].sinFace = sinSetFace(0 ,x+SIN_RAND_1000-1000,y+SIN_RAND_1000,z+SIN_RAND_1000-1000,SizeTemp,SizeTemp,255,255,255,0,sinTexRect);
 					sinEffect[i].Gravity = SIN_RAND_100;
 					sinEffect[i].AniSpeed = 5;
 					sinEffect[i].LifeTime_MAX = SIN_RAND_100+50;
-					sinEffect[i].Speed.x = rand()%10;
-					sinEffect[i].Speed.y = rand()%10;
-					sinEffect[i].Speed.z = rand()%10;
+					sinEffect[i].Speed.x = EffectRandom()%10;
+					sinEffect[i].Speed.y = EffectRandom()%10;
+					sinEffect[i].Speed.z = EffectRandom()%10;
 
 					sinEffect[i].ExpandTime   = sinEffect[i].LifeTime_MAX/3;
 					sinEffect[i].DecreaseTime = sinEffect[i].LifeTime_MAX/2;
@@ -1234,11 +1235,11 @@ int sinSetParticle(int Kind ,int Color ,  int x , int y, int z)
 					//sinEffect[i].sinFace = sinSetFace(0 ,x,y,z,1000,1000,255,255,255,0,sinTexRect);
 				break;
 				case SIN_PARTICLE_ROTATE_RISE: 
-					SizeTemp = 2000+rand()%2000;                  
+					SizeTemp = 2000+EffectRandom()%2000;                  
 					sinEffect[i].sinFace = sinSetFace(0 ,x+SIN_RAND_1000-1000,y-10000,z+SIN_RAND_1000-1000,SizeTemp,SizeTemp,255,255,255,0,sinTexRect);
 					sinEffect[i].AniSpeed = 5;
 					sinEffect[i].LifeTime_MAX = SIN_RAND_100+50;
-					sinEffect[i].Speed.y = rand()%100+200;
+					sinEffect[i].Speed.y = EffectRandom()%100+200;
   
 					sinEffect[i].ExpandTime   = sinEffect[i].LifeTime_MAX/3;
 					sinEffect[i].DecreaseTime = sinEffect[i].LifeTime_MAX/2;

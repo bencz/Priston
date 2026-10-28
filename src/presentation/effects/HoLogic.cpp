@@ -1,4 +1,5 @@
 #include "app/HoLinkHeader.h"
+#include "presentation/effects/EffectRandom.h"
 #include "presentation/effects/controllers/HoEffectResMgr.h"
 #include "app/sinLinkHeader.h"
 #include "app/playmain.h"
@@ -251,7 +252,7 @@ int HoEffectPatDest::Main()
 			LocalY += VelocityY;
 			LocalZ += GeoResult_Z;
 
-			StartEffect(int(WorldX+LocalX)+rand()%2000-1000+GeoResult_X, int(WorldY+LocalY)+rand()%1000-1000, int(WorldZ+LocalZ)+rand()%2000-1000+GeoResult_Z, EFFECT_MECHANICBOMB_DUST1);
+			StartEffect(int(WorldX+LocalX)+EffectRandom()%2000-1000+GeoResult_X, int(WorldY+LocalY)+EffectRandom()%1000-1000, int(WorldZ+LocalZ)+EffectRandom()%2000-1000+GeoResult_Z, EFFECT_MECHANICBOMB_DUST1);
 
 			Angle.x += ANGLE_45/4;
 			Angle.x = Angle.x&ANGCLIP;
