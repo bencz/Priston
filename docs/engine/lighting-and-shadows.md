@@ -231,8 +231,9 @@ night lamp curve (`NightLampIntensity`) blending toward it so that photometric
 lamps reach full brightness exactly when classic night lamps do
 (`PhotometricExposureEv100`), with `H = 1 / (1.2 * 2^EV100)` (ISO 12232
 saturation-based sensitivity, K = 12.5, q = 0.65). `WorldPresentation`
-publishes the frame's `H` (`CurrentSceneExposure`); it is presentation state,
-read nowhere by gameplay. One world unit is 3.5 cm (a classic player is 50
+publishes the frame's `H` (`CurrentSceneExposure`, which the app's lamp scale
+reads) and hands it to the renderer in `EnvironmentLightingFrame::sceneExposure`
+(mesopic vision); it is presentation state, read nowhere by gameplay. One world unit is 3.5 cm (a classic player is 50
 units, 1.75 m).
 
 Conversion. A lamp of intensity `I` at `d` units gives illuminance
@@ -546,7 +547,8 @@ for nonfinite weights and ensures cloud >= rain.
 
 `ResolveEnvironmentLighting` (`presentation/environment/EnvironmentLighting.h`)
 evaluates `ResolvePhotometricDaylight`
-(`presentation/environment/PhotometricDaylight.h`) for the sun's true
+(`presentation/environment/PhotometricDaylight.h`; its constants and formulas,
+shared with the renderer, are `render/shared/Photometry.h`) for the sun's true
 elevation `e` (below the horizon at night) and the shading direction's
 incidence:
 

@@ -573,7 +573,7 @@ toward the rods' view: the scotopic luminance (Larson, Rushmeier and Piatko
 `EnvironmentLighting` at unit luminance (`kScotopicTint`), by
 `0.04 / (0.04 + Y)` of the absolute luminance Y in cd/m^2 (Krawczyk, Myszkowski
 and Seidel 2005). A unit of scene light is `1 / H` cd/m^2 of the frame's
-exposure (`CurrentSceneExposure`, see
+exposure (`EnvironmentLightingFrame::sceneExposure`, see
 [photometric lamps and exposure](lighting-and-shadows.md#photometric-lamps-exposure-and-sphere-lamps)),
 so by day every pixel keeps its colour and at night the moonlit world turns
 blue-grey while the lamp pools keep theirs. World views only

@@ -292,6 +292,7 @@ void smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 	smSetRuntimeRendLightVect(resolvedLightDirection.x,
 		resolvedLightDirection.y, resolvedLightDirection.z);
 	Priston::Presentation::CurrentSceneExposure() = sceneExposure;
+	environmentLight.sceneExposure = sceneExposure;
 	renderDevice.SetDirectionalShadowFrame(&directionalShadow);
 	renderDevice.SetEnvironmentLightingFrame(&environmentLight);
 	// Local lights have their own shadow budget, independent of the sun/night

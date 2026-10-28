@@ -221,8 +221,8 @@ void TestAutoExposure()
     settings.incidentEv100 = 1.0f;
     const auto night = AdvanceAutoExposure({}, meteredAt(3.0f), settings, 0.0f);
     Require(std::abs(night.ev100 - 3.0f) < 1e-4f && std::abs(std::log2(night.multiplier) -
-        (Priston::Presentation::Photometry::CompensationStops(3.0f) -
-        Priston::Presentation::Photometry::CompensationStops(1.0f) - 2.0f)) < 1e-4f,
+        (Priston::Render::Photometry::CompensationStops(3.0f) -
+        Priston::Render::Photometry::CompensationStops(1.0f) - 2.0f)) < 1e-4f,
         "The night is not metered by its image");
     // Toward more light with kAdaptBrighterSeconds, toward less slower.
     const auto brighter = AdvanceAutoExposure(night, meteredAt(5.0f), settings, 0.3f);

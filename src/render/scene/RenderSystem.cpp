@@ -1,7 +1,6 @@
 #include "render/scene/RenderSystem.h"
 #include "render/shared/TemporalAntialiasing.h"
 #include "render/settings/GraphicsSettings.h"
-#include "presentation/environment/PhotometricExposure.h"
 
 #include <algorithm>
 #include <cmath>
@@ -389,8 +388,8 @@ namespace Render
 		{
 			auto hdr = filterEffect_.HdrSettings();
 			const auto &graphics = Render::CurrentGraphicsSettings();
-			if(graphics.mesopicVision)
-				hdr.mesopicLuminance = 1.0f / Presentation::CurrentSceneExposure();
+			if(graphics.mesopicVision && viewLighting_.sceneExposure > 0.0f)
+				hdr.mesopicLuminance = 1.0f / viewLighting_.sceneExposure;
 			// Outdoors the view meters its own image against the light model and
 			// takes the full Khronos PBR Neutral operator, toe included, as
 			// Etervale's display transform does.

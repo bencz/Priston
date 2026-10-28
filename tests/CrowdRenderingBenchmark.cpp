@@ -3,7 +3,6 @@
 #include "game/world/StageObjects.h"
 #include "render/scene/RenderSystem.h"
 #include "presentation/environment/EnvironmentLighting.h"
-#include "presentation/environment/PhotometricExposure.h"
 #include "presentation/environment/StageLighting.h"
 #include "platform/FileSystem.h"
 #include "RenderEvidence.h"
@@ -214,7 +213,7 @@ void Run(Priston::Platform::NativeWindowHandle window, const std::filesystem::pa
     const POINT3D camera = sceneEye.value_or(POINT3D{focus.x, focus.y + 450 * 256, focus.z + 850 * 256});
     const float anchor[]{focus.x / 256.f, focus.y / 256.f, focus.z / 256.f};
     auto environment = Priston::Presentation::ResolveEnvironmentLighting(night ? 0.f : static_cast<float>(dayMinute), rainCover, rainCover);
-    Priston::Presentation::CurrentSceneExposure() = environment.exposure;
+    environment.sceneExposure = environment.exposure;
     POINT3D light{int(std::lround(environment.toSun[0] * 256)),
         int(std::lround(environment.toSun[1] * 256)), int(std::lround(environment.toSun[2] * 256))};
     DirectionalShadowFrame sun{};

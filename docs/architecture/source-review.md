@@ -846,6 +846,7 @@ No JSON: todos os candidatos a funções, linhas, hashes, sinais e justificativa
 | [src/render/shared/HdrComposition.h](../../src/render/shared/HdrComposition.h) | 134 | header-not-translation-unit | HalfToFloat @ 93 (30) | 0 / 0 / 0 | contract-header |
 | [src/render/shared/ImageMapping.h](../../src/render/shared/ImageMapping.h) | 38 | header-not-translation-unit | ClipUiImageAxis @ 16 (22) | 0 / 0 / 0 | contract-header |
 | [src/render/shared/MeshMetadata.h](../../src/render/shared/MeshMetadata.h) | 53 | header-not-translation-unit | CaptureMetadataInto @ 26 (11) | 0 / 0 / 0 | contract-header |
+| [src/render/shared/Photometry.h](../../src/render/shared/Photometry.h) | 117 | header-not-translation-unit | — | 0 / 0 / 0 | contract-header |
 | [src/render/shared/PointShadowCache.h](../../src/render/shared/PointShadowCache.h) | 161 | header-not-translation-unit | Select @ 34 (57) | 0 / 0 / 0 | contract-header |
 | [src/render/shared/PrimitiveGeometry.h](../../src/render/shared/PrimitiveGeometry.h) | 50 | header-not-translation-unit | ExpandPrimitive @ 25 (13) | 0 / 0 / 0 | contract-header |
 | [src/render/shared/ProjectedMaterial.h](../../src/render/shared/ProjectedMaterial.h) | 35 | header-not-translation-unit | BuildProjectedMaterialConstants @ 20 (15) | 0 / 0 / 0 | contract-header |

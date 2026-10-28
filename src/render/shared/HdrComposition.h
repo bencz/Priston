@@ -8,7 +8,7 @@
 
 #include "render/shared/ColorGrading.h"
 #include "render/settings/GraphicsSettings.h"
-#include "presentation/environment/PhotometricDaylight.h"
+#include "render/shared/Photometry.h"
 
 namespace Priston::Render
 {
@@ -199,7 +199,7 @@ struct AutoExposureState
 inline AutoExposureState AdvanceAutoExposure(const AutoExposureState &previous, float meanLog,
     const HdrCompositionSettings &settings, float seconds)
 {
-    using namespace Presentation::Photometry;
+    using namespace Photometry;
     const float incident = settings.incidentEv100;
     const float reflected = meanLog / std::log(2.0f) - std::log2(std::max(settings.sceneExposure, 1e-20f)) +
         std::log2(100.0f / kReflectedCalibration);

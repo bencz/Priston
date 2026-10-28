@@ -104,8 +104,8 @@ void CheckPostProcessResources(Fixture& fixture)
     adaptive.bloomIntensity = 0.0f;
     adaptive.autoExposure = true;
     adaptive.incidentEv100 = 3.0f;
-    adaptive.sceneExposure = Priston::Presentation::Photometry::ExposureAt(3.0f) *
-        std::exp2(Priston::Presentation::Photometry::CompensationStops(3.0f));
+    adaptive.sceneExposure = Priston::Render::Photometry::ExposureAt(3.0f) *
+        std::exp2(Priston::Render::Photometry::CompensationStops(3.0f));
     const auto uniformFrame = [&](float value, float seconds)
     {
         filter.SetHdrSettings(adaptive);

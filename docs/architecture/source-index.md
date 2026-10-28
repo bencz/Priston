@@ -843,6 +843,7 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/render/shared/LightClusters.cpp](../../src/render/shared/LightClusters.cpp) | 220 | active | PristonEngine | render/shared |
 | [src/render/shared/LightClusters.h](../../src/render/shared/LightClusters.h) | 65 | header-not-translation-unit |  | render/shared |
 | [src/render/shared/MeshMetadata.h](../../src/render/shared/MeshMetadata.h) | 53 | header-not-translation-unit |  | render/shared |
+| [src/render/shared/Photometry.h](../../src/render/shared/Photometry.h) | 117 | header-not-translation-unit |  | render/shared |
 | [src/render/shared/PointShadowCache.h](../../src/render/shared/PointShadowCache.h) | 161 | header-not-translation-unit |  | render/shared |
 | [src/render/shared/PrimitiveGeometry.h](../../src/render/shared/PrimitiveGeometry.h) | 50 | header-not-translation-unit |  | render/shared |
 | [src/render/shared/ProjectedMaterial.h](../../src/render/shared/ProjectedMaterial.h) | 35 | header-not-translation-unit |  | render/shared |

@@ -1,7 +1,7 @@
 #include "render/shared/VolumetricLighting.h"
 #include "render/shared/AmbientOcclusion.h"
 #include "render/shared/PointLightFalloff.h"
-#include "presentation/environment/PhotometricDaylight.h"
+#include "render/shared/Photometry.h"
 
 #include <algorithm>
 #include <cmath>
@@ -138,15 +138,15 @@ unsigned int SelectVolumetricLamps(const FramePointLights &candidates, const flo
         std::copy_n(light.positionRange, 4, constants->lampPositionRange[slot]);
         // A photometric frame's classic lamp scatters the light it gives a
         // surface at its core distance.
-        const float core = std::max(kVolumetricLampCore * light.positionRange[3], Presentation::Photometry::kLampMinimumDistance);
-        const float photometricScale = lampRadiance * Presentation::Photometry::kLampReferenceDistance *
-            Presentation::Photometry::kLampReferenceDistance / (core * core);
+        const float core = std::max(kVolumetricLampCore * light.positionRange[3], Photometry::kLampMinimumDistance);
+        const float photometricScale = lampRadiance * Photometry::kLampReferenceDistance *
+            Photometry::kLampReferenceDistance / (core * core);
         for(int channel = 0; channel < 3; ++channel)
         {
             const float level = std::max(light.color[channel], 0.0f) / 255.0f;
             constants->lampColor[slot][channel] = 0.25f * kVolumetricLampIntensity *
                 (lampRadiance > 0.0f && !light.photometric ?
-                    std::pow(level, Presentation::Photometry::kLevelExponent) * photometricScale : level);
+                    std::pow(level, Photometry::kLevelExponent) * photometricScale : level);
         }
         constants->lampColor[slot][3] = light.photometric ? std::max(light.sourceRadius, 1.0f) :
             -kVolumetricLampCore * light.positionRange[3];

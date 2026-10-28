@@ -224,6 +224,10 @@ namespace Render
 		float exposure = 0.0f;
 		float ev100 = 0.0f;
 		float colorBase[3] = {};
+		// Scene light per cd/m^2 of the presented frame, indoors too (the
+		// classic day and night levels); zero when unknown. Mesopic vision
+		// reads it.
+		float sceneExposure = 0.0f;
 	};
 
 	// Displaced surfaces read the render clock in seconds wrapped to this
