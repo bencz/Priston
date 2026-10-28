@@ -421,11 +421,11 @@ Priston::Render::StageShaderConstants BuildSceneConstants(
 	// The former 4000-unit projection clipped large backdrop meshes and wide
 	// views. World visibility remains controlled by the scene's own culling.
 	constexpr float farPlane = Priston::Render::kSceneFarPlane;
-    GetMoveLocation(0, 0, fONE, cameraAngle.x, cameraAngle.y, cameraAngle.z);
+    const POINT3D forward = RotateLocation(0, 0, fONE, cameraAngle.x, cameraAngle.y, cameraAngle.z);
     const POINT3D target = {
-        camera.x + GeoResult_X,
-        camera.y + GeoResult_Y,
-        camera.z + GeoResult_Z
+        camera.x + forward.x,
+        camera.y + forward.y,
+        camera.z + forward.z
     };
 
     Priston::Render::StageShaderConstants constants{};

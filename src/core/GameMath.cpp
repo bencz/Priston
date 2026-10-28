@@ -1289,7 +1289,7 @@ bool PointInTri(float a1, float a2, float a3, float b1, float b2, float b3, floa
 
 
 
-void GetMoveLocation(int x, int y, int z, int AngX, int AngY, int AngZ)
+POINT3D RotateLocation(int x, int y, int z, int AngX, int AngY, int AngZ)
 {
 	int i, j, k;
 	int dx, dy, dz;
@@ -1322,9 +1322,15 @@ void GetMoveLocation(int x, int y, int z, int AngX, int AngY, int AngZ)
 	dx = (k * sinY + i * cosY) >> SH_ANGF_SFLOAT;
 	dz = (k * cosY - i * sinY) >> SH_ANGF_SFLOAT;
 
-	GeoResult_X = dx;
-	GeoResult_Y = dy;
-	GeoResult_Z = dz;
+	return {dx, dy, dz};
+}
+
+void GetMoveLocation(int x, int y, int z, int AngX, int AngY, int AngZ)
+{
+	const POINT3D result = RotateLocation(x, y, z, AngX, AngY, AngZ);
+	GeoResult_X = result.x;
+	GeoResult_Y = result.y;
+	GeoResult_Z = result.z;
 }
 
 

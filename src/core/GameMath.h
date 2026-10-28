@@ -112,6 +112,8 @@ extern int	GeoResult_Z;
 bool PointInTri(float a1, float a2, float a3, float b1, float b2, float b3, float mouseX, float mouseY);
 
 
+// (x, y, z) rotated by Z, then X, then Y; GetMoveLocation stores it in GeoResult_*.
+POINT3D RotateLocation(int x, int y, int z, int AngX, int AngY, int AngZ);
 void GetMoveLocation(int x, int y, int z, int AngX, int AngY, int AngZ);
 
 void GetTraceAngle(POINT3D *posi, POINT3D *angle, int tx, int ty, int tz);
