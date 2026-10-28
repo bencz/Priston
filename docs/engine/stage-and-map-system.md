@@ -1099,9 +1099,9 @@ For model geometry internals, see [`docs/engine/smlib3d-overview.md`](smlib3d-ov
 projection tables described above. The "map" in its name refers to the spatial extent of the stage
 (the `StageArea` grid), not a UI map.
 
-The `smMAP3D_ReadASE` function referenced in documentation (`src/shared/smLib3d/smRead3d.h:35`) is
+The `smMAP3D_ReadASE` function referenced in documentation (`smRead3d.h` (removed; now `src/smLib3d/include/smLib3d/Asset.h`)) is
 declared as `int smMAP3D_ReadASE(char *file)` but its implementation was **not found** in
-`src/shared/smLib3d/smRead3d.cpp` (3332 lines searched). It may have existed in an earlier version or in
+`smRead3d.cpp` (removed; now `src/smLib3d/src/ImportVersion1.cpp`) (3332 lines searched). It may have existed in an earlier version or in
 a library-only build. The architecture overview (`docs/architecture/00-system-overview.md:593`)
 states the server uses `smMAP3D_ReadASE` for map data loading, but no call site was found in
 `src/`. UNVERIFIED — the function declaration exists in `smRead3d.h:35` but no definition or call

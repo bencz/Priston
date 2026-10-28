@@ -26,7 +26,7 @@ glue them into the game.
 
 | Path | Role |
 |------|------|
-| `bin/Tools/HashGen.exe` | Computes a rolling checksum of `game.exe` modules at runtime. No source in tree. Used for generating the expected checksum values that go into `*CONNECT_CLIENT_CODE` / `*CLSAFE_CODE` in `hotuk_server.ini`. Algorithm similar to `src/client/cracker.cpp:385-403` and `src/client/checkdll.cpp`. |
+| `bin/Tools/HashGen.exe` | Computes a rolling checksum of `game.exe` modules at runtime. No source in tree. Used for generating the expected checksum values that go into `*CONNECT_CLIENT_CODE` / `*CLSAFE_CODE` in `hotuk_server.ini`. Algorithm similar to `cracker.cpp` (removed) and `checkdll.cpp` (removed). |
 | `bin/Tools/PsUpdate.exe` | Patch-server/patcher GUI. Connects to an update server, downloads a replacement `game.exe`, and writes it back. See `NPGEClient.LOG` for protocol trace. |
 | `bin/Tools/psupdate.patch.exe` | Variant patcher binary (debug / staging build). |
 | `bin/Tools/psupdate(test).patch.exe` | Alternate test patcher. |
@@ -63,7 +63,7 @@ glue them into the game.
 | `XTrapSrcD5/Server/ServerXTrap.h` / `XTrapSrcD5/Server/MessageProtocol.h` | XTrap D5 server SDK. |
 | `XTrapSrcD5/Server/XTrap4Server.dll` | XTrap D5 server runtime DLL. |
 | `Library/npkcrypt.lib` | Import library for npkcrypt (symlink/copy of `nprotect/npkcrypt.lib`). Linked in all four VS configurations (`runmap3d.vcxproj:150,198,244,297`). |
-| `Library/NPGameLib.lib` | GameGuard NPGame import library. Linked via `#pragma comment(lib,"nprotect\\NPGameLib.lib")` in `src/client/cracker.cpp:570` under `#ifdef _npGAME_GUARD`. |
+| `Library/NPGameLib.lib` | GameGuard NPGame import library. Linked via `#pragma comment(lib,"nprotect\\NPGameLib.lib")` in `cracker.cpp` (removed) under `#ifdef _npGAME_GUARD`. |
 | `Library/HanDes.lib` | Korean-input (Hangul descriptor?) library. Listed as `<Library Include="HanDes.lib" />` in `runmap3d.vcxproj:774`. No explicit `#pragma comment` found in `src/`; likely an item-level link entry in the VS project. |
 | `Library/Lua.lib` / `Library/lualib.lib` | Lua 5.0.2 (used in `src/HoBaram/NewEffect/Script/`). |
 | `Library/ohZipLib.lib` | Zip compression library. **Active caller confirmed**: `src/WinInt/WinIntThread.h:15` has `#pragma comment(lib, "Library\\ohZipLib.lib")`. Used in `src/WinInt/WavIntHttp.cpp` via `ZipLib.h` to decompress downloaded voice WAV files (`UnZipDataToDirectory("SaveData\\TalkWav\\", ...)` at `src/WinInt/WavIntHttp.cpp:160`). |
@@ -128,11 +128,11 @@ guards (conditional on anti-cheat defines):
 
 | Source location | Library linked | Guard |
 |---|---|---|
-| `src/client/cracker.cpp:570` | `nprotect\NPGameLib.lib` | `#ifdef _npGAME_GUARD` |
-| `src/client/cracker.cpp:568` (Thai path) | `nprotect\OLD\NPGameLib.lib` | `#ifdef _LANGUAGE_THAI` inside `_npGAME_GUARD` |
+| `cracker.cpp` (removed) | `nprotect\NPGameLib.lib` | `#ifdef _npGAME_GUARD` |
+| `cracker.cpp` (removed) (Thai path) | `nprotect\OLD\NPGameLib.lib` | `#ifdef _LANGUAGE_THAI` inside `_npGAME_GUARD` |
 | `src/WinInt/WinIntThread.h:15` | `Library\ohZipLib.lib` | Always (included from netplay.cpp, Winmain.cpp, playsub.cpp) |
 | `src/server/DllServer.cpp:2606` | `nSprite\nsprtsvr.lib` | `#define _nSPRITE` (disabled) |
-| `src/client/cracker.cpp:554` | `nSprite\nsprite.lib` | `#define _nSPRITE` (disabled) |
+| `cracker.cpp` (removed) | `nSprite\nsprite.lib` | `#define _nSPRITE` (disabled) |
 | `src/app/WinMain.cpp:366` | `XTrapSrcD5\Launcher\XTrap4Launcher_mt.lib` | `#ifdef _XTRAP_GUARD_4_CLIENT` |
 | `src/server/OnSever.cpp:20813` | `XTrapSvrSrc/XTrapCC_mt.lib` | `#ifdef _xTrap_GUARD` + `#ifdef _W_SERVER` |
 
@@ -155,7 +155,7 @@ tree (as committed) is:
 | `_XTRAP_GUARD_4_SERVER` | **OFF** | `ServerXTrap.h` include block compiles out. |
 | `_nSPRITE` | **OFF** | nSprite anti-bot time check compiles out. |
 | `_nProtect_For_Debug` | **OFF** | When ON, skips loading npkcrypt driver in `CKeyCrypt`. |
-| `_WINMODE_DEBUG` | **ON** (`language.h:113`) | Window mode enabled; inside `_npGAME_GUARD`, GameGuard is NOT skipped in debug (unlike a common assumption — see `src/client/cracker.cpp:712`: `#ifndef _WINMODE_DEBUG CrDebug=0 #endif` means when `_WINMODE_DEBUG` is set, `CrDebug` stays as passed). |
+| `_WINMODE_DEBUG` | **ON** (`language.h:113`) | Window mode enabled; inside `_npGAME_GUARD`, GameGuard is NOT skipped in debug (unlike a common assumption — see `cracker.cpp` (removed): `#ifndef _WINMODE_DEBUG CrDebug=0 #endif` means when `_WINMODE_DEBUG` is set, `CrDebug` stays as passed). |
 | `_SECURITY_UPDATE` | **ON** (`language.h:197`) | Guards two calls to `rsCheck_LoginServerSafeKey()` in `src/server/OnSever.cpp` at lines 21418 and 21543, inside the `smTRANSCODE_PLAYERINFO` handler. When ON, the server validates the login-server safe-key on every player-info packet; a mismatch calls `DisconnectUser()` immediately. |
 
 Packet XOR byte per locale (obfuscates all packet payloads, `language.h:124-146`):
@@ -181,7 +181,7 @@ obfuscation.
 
 ## 3. nProtect Legacy Path (`nprotect/nProtect.cpp`)
 
-When `_npGAME_GUARD` is **not** defined, `src/client/cracker.cpp` uses the `nP` class
+When `_npGAME_GUARD` is **not** defined, `cracker.cpp` (removed) uses the `nP` class
 (`nprotect/nProtect.h`, `nprotect/nProtect.cpp`).
 
 ### `class nP` — key fields
@@ -239,10 +239,10 @@ Return-value legend for `NProtectRun()` (`nprotect/nProtect.cpp:224-233`):
 - `1029` = exception occurred inside nProtect
 - `1030` = user clicked "Exit" button
 
-### Integration into game (`src/client/cracker.cpp`)
+### Integration into game (`cracker.cpp` (removed))
 
 ```cpp
-// src/client/cracker.cpp:638-755
+// `cracker.cpp` (removed)
 int Start_nProtect(int deMode) {
   CrDebug = deMode;   // set per-locale (lines 644-700)
 
@@ -259,15 +259,15 @@ int Start_nProtect(int deMode) {
 }
 ```
 
-`Check_nProtect()` (`src/client/cracker.cpp:804`) calls `nProtect.findNPMON()` three
-times in a row (triple-check) when not `_npGAME_GUARD` (`src/client/cracker.cpp:809-815`).
+`Check_nProtect()` (`cracker.cpp` (removed)) calls `nProtect.findNPMON()` three
+times in a row (triple-check) when not `_npGAME_GUARD` (`cracker.cpp` (removed)).
 
 ---
 
-## 4. nProtect GameGuard Path (`nprotect/NPGameLib.h`, `src/client/cracker.cpp`)
+## 4. nProtect GameGuard Path (`nprotect/NPGameLib.h`, `cracker.cpp` (removed))
 
 When `_npGAME_GUARD` is defined, `CNPGameLib npgl(game_name)` is instantiated
-at file scope in `src/client/cracker.cpp` (lines 579-624). The game name string is
+at file scope in `cracker.cpp` (removed) (lines 579-624). The game name string is
 locale-dependent:
 
 | Locale | Game name string | Source line |
@@ -311,7 +311,7 @@ DWORD InitPacketProtect(LPCSTR userKey, DWORD useSeqCheck);
 // EncryptPacket / DecryptPacket for packet-level encryption
 ```
 
-### `NPGameMonCallback` (`src/client/cracker.cpp:928`)
+### `NPGameMonCallback` (`cracker.cpp` (removed))
 
 The GameGuard callback is registered in the client. Key message codes:
 
@@ -326,11 +326,11 @@ The GameGuard callback is registered in the client. Key message codes:
 | `1015` | `NPGAMEMON_GAMEHACK_DOUBT` | Disconnect + error URL; quit |
 | `1016` | `NPGAMEMON_CHECK_CSAUTH` | Send `smTRANSCODE_GAMEGUARD_AUTH` packet to server with `dwArg` as `WParam` |
 
-Error URL format (`src/client/cracker.cpp:919`):
+Error URL format (`cracker.cpp` (removed)):
 ```
 http://info.pristontale.com/nP_Msg/advice.php?id={ID}&msg={code}&lang={lang}
 ```
-Language code values (`src/client/cracker.cpp:885-912`): 100=KR, 101→104=CN (temporary English settings), 102=JP, 103=TW, 104=EN/CN/BR/AR/VN, 105=TH.
+Language code values (`cracker.cpp` (removed)): 100=KR, 101→104=CN (temporary English settings), 102=JP, 103=TW, 104=EN/CN/BR/AR/VN, 105=TH.
 
 ---
 
@@ -678,10 +678,10 @@ mode, last login, keybindings) that is binary-scrambled at runtime.
 
 ### `bin/Tools/HashGen.exe`
 
-Binary-only tool with no source in the tree. Based on `src/client/cracker.cpp` and
-`src/client/checkdll.cpp` it likely generates:
+Binary-only tool with no source in the tree. Based on `cracker.cpp` (removed) and
+`checkdll.cpp` (removed) it likely generates:
 
-1. **EXE checksum** (similar to `src/client/cracker.cpp:383-406`): opens `game.exe` via
+1. **EXE checksum** (similar to `cracker.cpp` (removed)): opens `game.exe` via
    `CreateFile`, reads into a `DWORD` buffer, computes:
    ```cpp
    // start at offset 0x1000 DWORD, end at (FileLength - 0x8000) / 4
@@ -690,7 +690,7 @@ Binary-only tool with no source in the tree. Based on `src/client/cracker.cpp` a
    if (!dwExeCheckSum) dwExeCheckSum = 1;  // never zero
    ```
 
-2. **Module list checksum** (`src/client/checkdll.cpp:18-93`): enumerates all loaded
+2. **Module list checksum** (`checkdll.cpp` (removed)): enumerates all loaded
    DLLs via `CreateToolhelp32Snapshot(TH32CS_SNAPMODULE)`, skipping `game.exe`
    and IME modules. For each DLL:
    - `filechecksum = sum(mbuf[i] * i)` for `i=1,3,5,...` (odd indices only)
@@ -700,17 +700,17 @@ Binary-only tool with no source in the tree. Based on `src/client/cracker.cpp` a
    - final: `allChecksum.x += sumdata[i].allchecksum * i`
    - Returns `POINT {x=combined_checksum, y=file_count}`
 
-**`bin/Tools/HashGen.exe` is a separate third-party tool, NOT compiled from `src/client/checkdll.cpp`.**
+**`bin/Tools/HashGen.exe` is a separate third-party tool, NOT compiled from `checkdll.cpp` (removed).**
 Binary string analysis confirms it is "HashGet Version 1.1" by WiseLogic Co.,Ltd. (embedded
 in its string table: `"HashGet Version 1.1   WiseLogic Co.,Ltd."`). Its usage is
 `HashGen -f<exe> -w<ms> -q<ms>`, outputting a `Hashmap.txt`. This is a distinct product from
-`src/client/checkdll.cpp`'s `GetProcessModule()`, which enumerates all loaded DLLs in the running
+`checkdll.cpp` (removed)'s `GetProcessModule()`, which enumerates all loaded DLLs in the running
 process and computes a weighted checksum. The two tools solve different problems and share no
 source.
 
-### `src/client/checkdll.cpp` — caller status
+### `checkdll.cpp` (removed) — caller status
 
-`GetProcessModule()` is **declared and defined** in `src/client/checkdll.cpp` but as of
+`GetProcessModule()` is **declared and defined** in `checkdll.cpp` (removed) but as of
 this tree has **no caller in `src/`** (the function is orphaned). The server
 receives checksums sent by the client (generated by the client-side equivalent
 in `cracker.cpp`). The `checkdll.cpp` implementation may be the HashGen tool's
@@ -810,7 +810,7 @@ The web server is a bundled **XAMPP 1.x** distribution (Apache + PHP + MySQL +
 Tomcat + FileZilla FTP + Mercury Mail). It backs:
 
 - Clan management PHP endpoints (`htdocs/clanfiles/`)
-- Game notice pages (referenced by `szExitInfo_URL` in `src/client/cracker.cpp:919`)
+- Game notice pages (referenced by `szExitInfo_URL` in `cracker.cpp` (removed))
 - Possibly billing/registration pages
 
 ### Configuration
@@ -901,12 +901,12 @@ Player machine (first run)                                     │
             │
             └── writes game.exe to disk
                     │
-                    ├── On launch: cracker.cpp reads game.exe via CreateFile (src/client/cracker.cpp:384)
-                    │   → computes dwExeCheckSum (src/client/cracker.cpp:399-402)
+                    ├── On launch: cracker.cpp reads game.exe via CreateFile (`cracker.cpp` (removed))
+                    │   → computes dwExeCheckSum (`cracker.cpp` (removed))
                     │   → sends in smTRANSCODE_CONNECT_CODE packet
                     │
                     ├── On launch: checkdll.cpp reads all loaded DLLs
-                    │   → computes combined allChecksum (src/client/checkdll.cpp:90)
+                    │   → computes combined allChecksum (`checkdll.cpp` (removed))
                     │   → sends as CLSafe code
                     │
                     └── Server (OnSever.cpp): compares vs *CONNECT_CLIENT_CODE
@@ -972,7 +972,7 @@ Player machine (first run)                                     │
 10. **nSprite (`Library/nsprite.lib`, `Library/nsprtsvr.lib`)** is an NHN
     anti-bot time-played reporting library. It was used in the Chinese service
     (`#ifdef _LANGUAGE_CHINESE`) to report play time to the government time-limit
-    system. The `#define _nSPRITE` directive is commented out in `src/client/cracker.cpp`
+    system. The `#define _nSPRITE` directive is commented out in `cracker.cpp` (removed)
     and `src/server/DllServer.cpp`, so it is fully disabled.
 
 11. **`ohZipLib.lib` is an always-linked library** (not conditional): `#pragma

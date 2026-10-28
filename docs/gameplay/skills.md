@@ -18,10 +18,10 @@ Skill activation follows a two-phase dispatch: first a validation gate (`sinChec
 | `src/game/skills/sinSkill.cpp` | 7097 | `cSKILL` class implementation: per-frame `Main()`, `CheckUseSkillState()`, `CheckSkillPoints()`, `SearchUseSkill()`, etc. |
 | `src/game/skills/sinSkill_Info.h` | ~850 | Static initializer data for `sSkill_Info[]` — name, doc, requirements, weapon codes, function pointers, mana pointers |
 | `src/game/skills/sinSkill_Info.cpp` | ~600 | Per-skill stat tables (damage ranges, mana costs, durations, ranges) indexed [0..9] for levels 1..10 |
-| `src/client/sinbaram/SkillFunction/Morayion.h` | 448 | Declares `sinCheckSkillUseOk`, `sinUseManaStamina`, `sinContinueSkillSet`, `sinCheckContinueSkill`, all `F_xxx()` function pointers for Knight/Atalanta/Priestess/Magician |
-| `src/client/sinbaram/SkillFunction/Morayion.cpp` | ~400 | Implements: mutual exclusion table `sinNotToggleSkill_CODE[][5]`, `sinCheckSkillUseOk`, `sinUseManaStamina`, `sinContinueSkillSet`, `sinCheckContinueSkill` (stub), and all `F_xxx()` for Knight/Atalanta/Priestess/Magician class skills |
-| `src/client/sinbaram/SkillFunction/Tempskron.h` | ~60 | Declares `CheckContinueSkill`, `SwitchSkill`, `ContinueSkillUse`, and `F_xxx()` for Mechanician/Fighter/Pikeman/Archer class skills |
-| `src/client/sinbaram/SkillFunction/Tempskron.cpp` | ~700 | Implements Mechanician/Fighter skill `F_xxx()` functions; **the real buff expiry handler `CheckContinueSkill()`**; `SwitchSkill()` exclusion logic; `sinMasteryIncreaIndex[16]` table |
+| `Morayion.h` (removed; now `src/game/skills/morion/MorionSkills.h`) | 448 | Declares `sinCheckSkillUseOk`, `sinUseManaStamina`, `sinContinueSkillSet`, `sinCheckContinueSkill`, all `F_xxx()` function pointers for Knight/Atalanta/Priestess/Magician |
+| `Morayion.cpp` (removed; now `src/game/skills/morion/`) | ~400 | Implements: mutual exclusion table `sinNotToggleSkill_CODE[][5]`, `sinCheckSkillUseOk`, `sinUseManaStamina`, `sinContinueSkillSet`, `sinCheckContinueSkill` (stub), and all `F_xxx()` for Knight/Atalanta/Priestess/Magician class skills |
+| `Tempskron.h` (removed; now `src/game/skills/tempskron/TempskronSkills.h`) | ~60 | Declares `CheckContinueSkill`, `SwitchSkill`, `ContinueSkillUse`, and `F_xxx()` for Mechanician/Fighter/Pikeman/Archer class skills |
+| `Tempskron.cpp` (removed; now `src/game/skills/tempskron/`) | ~700 | Implements Mechanician/Fighter skill `F_xxx()` functions; **the real buff expiry handler `CheckContinueSkill()`**; `SwitchSkill()` exclusion logic; `sinMasteryIncreaIndex[16]` table |
 | `src/app/sinSubMain.cpp` | — | Per-frame `sinSubMain()` — calls `CheckContinueSkill()` and `cSkill.CheckSkillMastery()` every frame |
 | `src/game/actors/character.h` | — | `SKILL_PLAY_xxx` byte constants (animation/dispatch IDs), `BeginSkill()`, `SetMotionFromCode()`, `CHRMOTION_STATE_SKILL=0x150` |
 
@@ -347,7 +347,7 @@ The UI detects a left-click or right-click (or hotkey) and resolves the bound sk
 
 ### Phase 2 — Validation (`sinCheckSkillUseOk`)
 
-Defined in `src/client/sinbaram/SkillFunction/Morayion.cpp:63`. Called at the start of both `OpenPlaySkill()` and `PlaySkillAttack()`.
+Defined in `Morayion.cpp` (removed; now `src/game/skills/morion/`). Called at the start of both `OpenPlaySkill()` and `PlaySkillAttack()`.
 
 Checks performed in order:
 1. `CheckCharSkillInfo()` — anti-tamper of in-memory skill data.
@@ -368,7 +368,7 @@ Returns `FALSE` on any failure; returns `TRUE` to proceed.
 
 ### Phase 3 — Resource Deduction and State Commit (`FuncPointer`)
 
-Each `sSKILL_INFO` has a `FuncPointer` field that points to the `F_xxx()` function for that specific skill. These are declared in `src/client/sinbaram/SkillFunction/Morayion.h` and `Tempskron.h` and implemented in their respective `.cpp` files.
+Each `sSKILL_INFO` has a `FuncPointer` field that points to the `F_xxx()` function for that specific skill. These are declared in `Morayion.h` (removed; now `src/game/skills/morion/MorionSkills.h`) and `Tempskron.h` and implemented in their respective `.cpp` files.
 
 **For Mechanician/Fighter/Pikeman/Archer** — `F_xxx()` implementations are in `Tempskron.cpp`. They typically call `RequireStateCheck(CheckMana)` for validation, then `ContinueSkillUse()` for buff skills or inline the mana deduction via `sinSetMana()`/`sinSetStamina()`.
 
@@ -519,7 +519,7 @@ Blink warning: CheckTime > (UseTime - 4) * 70 ticks
 Alpha fade:    (UseTime*70 - CheckTime) < 180 ticks (~2.5 sec)
 ```
 
-**The real buff expiry handler is `CheckContinueSkill()` in `src/client/sinbaram/SkillFunction/Tempskron.cpp:121`**, called every frame from `sinSubMain()` (`src/app/sinSubMain.cpp:140`). It:
+**The real buff expiry handler is `CheckContinueSkill()` in `Tempskron.cpp` (removed; now `src/game/skills/tempskron/`)**, called every frame from `sinSubMain()` (`src/app/sinSubMain.cpp:140`). It:
 - Increments `ContinueSkill[i].CheckTime++` each frame for all active slots (`Tempskron.cpp:170`).
 - Forces `CheckTime = UseTime * 70` (instant expiry) when player HP reaches 0, except for quest markers, clan skills, scroll buffs, and booster items (`Tempskron.cpp:151-156`).
 - Forces instant expiry when entering a village field for most combat buffs (`Tempskron.cpp:158-167`).

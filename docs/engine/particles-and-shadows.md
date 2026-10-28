@@ -894,5 +894,5 @@ at runtime because `renderDevice` is never initialised).
   passed to `smBACKGROUND::Init`.
 - `docs/gameplay/maps-fields.md` — documents `sFIELD::BackImageCode[3]` and
   how day/dusk/night sky types are chosen per field.
-- `src/shared/smLib3d/smSin.h` — `ANGLE_360 = 4096`, `ANGLE_MASK = 4095` (= `ANGCLIP`),
+- `smSin.h` (removed; now `src/core/AngleTables.h`) — `ANGLE_360 = 4096`, `ANGLE_MASK = 4095` (= `ANGCLIP`),
   `GetSin[]`/`GetCos[]` lookup table pointers used in `Particle.cpp::Play`.

@@ -81,12 +81,12 @@ load real sky profiles must use an isolated asset copy.
 | `src/app/HoLinkHeader.cpp` | `DrawOpening()`, `MainOpening()` for the login/opening screen |
 | `src/app/sinMain.cpp` | `sinMain()` (UI logic update), `sinDraw()` (UI panels render) |
 | `src/app/sinSubMain.cpp:180` | `DrawCursor()` |
-| `src/shared/smLib3d/smDsx.cpp` | `RenderDevice::BeginScene()`, `EndScene()`, `Flip()`, `InitRender()` |
-| `src/shared/smLib3d/smRend3d.cpp` | `smRENDER3D::RenderD3D()`, blend-mode dispatch (`SetD3DRendState`), `AlphaTestDepth`, `ZWriteAuto` |
-| `src/shared/smLib3d/FilterEffect.cpp` | `RenderFilterEffect()`, `SetFilterEffect()`, render-target management for motion blur/brightness |
+| `smDsx.cpp` (removed) | `RenderDevice::BeginScene()`, `EndScene()`, `Flip()`, `InitRender()` |
+| `smRend3d.cpp` (removed; now `src/render/scene/ProjectedGeometry.cpp`) | `smRENDER3D::RenderD3D()`, blend-mode dispatch (`SetD3DRendState`), `AlphaTestDepth`, `ZWriteAuto` |
+| `FilterEffect.cpp` (removed; now `src/compat/render/GameFilterEffect.cpp`) | `RenderFilterEffect()`, `SetFilterEffect()`, render-target management for motion blur/brightness |
 | `src/presentation/effects/Particle.cpp` | `DynLightApply()`, `DrawParticle()` |
 | `src/presentation/ui/drawing/Drawsub.cpp` | `dsDrawTexImageFloat()`, `dsDrawColorBox()`, raw 2D blit helpers |
-| `src/shared/smLib3d/smTexture.cpp:1185` | `IncTextureFrame()` — advances animated-texture frame counter at end of render |
+| `smTexture.cpp` (removed; now `src/render/materials/EffectMaterials.cpp`) | `IncTextureFrame()` — advances animated-texture frame counter at end of render |
 
 ---
 
@@ -523,7 +523,7 @@ Draws 3D-world-space UI elements from the sinbaram 3D system (e.g., warp gates r
     }
 ```
 
-**Function:** `src/shared/smLib3d/FilterEffect.cpp:730`
+**Function:** `FilterEffect.cpp` (removed; now `src/compat/render/GameFilterEffect.cpp`)
 
 If any filter effect is active, this pass composites the off-screen render target onto the real back buffer:
 
@@ -559,7 +559,7 @@ The mini-map (`DrawFieldMap`) and the full-zoom map (`DrawFullZoomMap`) are 2D o
 
 `CloseCameraPosi()` releases the current camera state from the render system.
 
-`IncTextureFrame()` (`src/shared/smLib3d/smTexture.cpp:1185`) advances the global `MaterialFrame` counter used by animated texture sequences (checked in `smRend3d.cpp` to select the correct animation frame for a material).
+`IncTextureFrame()` (`smTexture.cpp` (removed; now `src/render/materials/EffectMaterials.cpp`)) advances the global `MaterialFrame` counter used by animated texture sequences (checked in `smRend3d.cpp` to select the correct animation frame for a material).
 
 ---
 

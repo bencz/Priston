@@ -116,7 +116,7 @@ The system is split into two layers:
 | `src/WinInt/WavIntHttp.cpp` | HTTP downloader for NPC talk WAV files. Downloads a zipped WAV from a URL base + filename, unzips into `SaveData\TalkWav\`. |
 | `src/WinInt/WavIntHttp.h` | Public interface for the HTTP WAV download system: `CreateWavIntHttp`, `WavIntHttpPush`, `MainWavIntHttp`. |
 | `src/game/world/field.h` | `sFIELD::BackMusicCode` — per-field BGM index used by `ChangeBGM()`. `sAMBIENT_POS` — ambient sound position/radius entries per field. |
-| `src/shared/smLib3d/smType.h` | `smCONFIG::BGM_Mode` — global flag; when 0, BGM is suppressed in `PlayBGM_Direct()` and `ChangeBGM()`. |
+| `smType.h` (removed; now `src/core/GameUnits.h`) | `smCONFIG::BGM_Mode` — global flag; when 0, BGM is suppressed in `PlayBGM_Direct()` and `ChangeBGM()`. |
 | `bin/Client/wav/` | All client-side audio assets. ~1711 WAV files plus 11 BGM (streaming) files. |
 
 ---

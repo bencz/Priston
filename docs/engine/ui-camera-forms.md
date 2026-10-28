@@ -51,7 +51,7 @@ upload generations and the text-canvas contract.
 | `src/game/items/ItemForm2.h` | Item integrity checksum constants (version 2), locale-specific |
 | `src/app/WinMain.cpp` | Main game loop: owns all camera globals, calls all subsystems |
 | `src/game/world/field.h` | `ACTION_FIELD_CAMERA` struct, `sFIELD`, `FIELD_STATE_*` constants |
-| `src/shared/smLib3d/smType.h` | `fONE=256`, `wfONE=32768`, `FLOATNS=8`, `ANGLE_*` constants |
+| `smType.h` (removed; now `src/core/GameUnits.h`) | `fONE=256`, `wfONE=32768`, `FLOATNS=8`, `ANGLE_*` constants |
 
 ---
 
@@ -243,7 +243,7 @@ static CAutoCamera s_AutoCamera;
 
 **Gotcha — coordinate swap:** ASE second value (ASE file `y`) goes to `TmPos[cnt].z`, ASE third value (ASE file `z`) goes to `TmPos[cnt].y` (src/presentation/camera/CAutoCamera.cpp:247–249). The matrix conversion `DXtoEMatrixFromFMatrix` also rearranges rows/columns (row 2 and 3 of `smFmat` are swapped) to match the engine (src/presentation/camera/CAutoCamera.cpp:559–577).
 
-**Scale factors:** `m_fCameraPos_* *= 256.f` (src/presentation/camera/CAutoCamera.cpp:666–668), where 256 = `fONE` (src/shared/smLib3d/smType.h:21). The rotation matrix uses `wfONE = 32768` (15-bit fixed-point). This is the standard smLib3d matrix scale, distinct from the world-coordinate scale.
+**Scale factors:** `m_fCameraPos_* *= 256.f` (src/presentation/camera/CAutoCamera.cpp:666–668), where 256 = `fONE` (`smType.h` (removed; now `src/core/GameUnits.h`)). The rotation matrix uses `wfONE = 32768` (15-bit fixed-point). This is the standard smLib3d matrix scale, distinct from the world-coordinate scale.
 
 ---
 
@@ -557,7 +557,7 @@ below are historical; do not restore those APIs for new media integration.
 
 Plays intro AVI movies (e.g., company logos, game intro). Uses Windows Video for Windows (VFW) APIs.
 
-### API (`src/client/avictrl.h`)
+### API (`avictrl.h` (removed))
 
 ```cpp
 int  OpenVideoFile(char *AVIFile);               // Opens stream, returns total frame count
@@ -567,7 +567,7 @@ void AVIDrawSurface(DIRECTDRAWSURFACE *lpDDSSource, int frame);  // Decode and b
 
 Note: `AVIFrameRead(int frame)` is defined in `avictrl.cpp` but is **not declared in `avictrl.h`**. It is only callable from within `avictrl.cpp` itself. Callers outside that file must use `AVIDrawSurface` directly.
 
-### Global State (`src/client/avictrl.cpp`)
+### Global State (`avictrl.cpp` (removed))
 
 | Variable | Type | Meaning |
 |----------|------|---------|
@@ -583,7 +583,7 @@ Note: `AVIFrameRead(int frame)` is defined in `avictrl.cpp` but is **not declare
 
 ### Pixel Format: RGB555 → RGB565 Conversion
 
-Target format is forced to `SCREEN_BPP = 16` bit (src/client/avictrl.cpp:15). `AVIDrawSurface` applies a per-pixel bit-shift transform (src/client/avictrl.cpp:231–239):
+Target format is forced to `SCREEN_BPP = 16` bit (`avictrl.cpp` (removed)). `AVIDrawSurface` applies a per-pixel bit-shift transform (`avictrl.cpp` (removed)):
 
 ```c
 a = (WORD &)src[cnt<<1];  // read 16-bit pixel
@@ -596,9 +596,9 @@ b &= 0xFFE0;             // keep bits 5-15 shifted (now bits 6-15 = G+R in 5-6-5
 
 This converts a **5-5-5 RGB** (X1R5G5B5) source to **5-6-5 RGB** (R5G6B5): the blue channel (bits 0-4) stays in place; bits 5-14 (green + red in 555) shift left by 1 to become bits 6-15 in 565, creating a 6-bit green field by duplicating the MSB of green. The AVI codec output is thus assumed to be in X1R5G5B5 (Windows standard 15-bit) format.
 
-**Important:** The inner loop hardcodes `cnt < 256` (src/client/avictrl.cpp:231), so only 256 pixels per scanline are processed regardless of `VideoWidth`. Full-width video wider than 256 pixels will be partially drawn.
+**Important:** The inner loop hardcodes `cnt < 256` (`avictrl.cpp` (removed)), so only 256 pixels per scanline are processed regardless of `VideoWidth`. Full-width video wider than 256 pixels will be partially drawn.
 
-`AVIFrameRead` skips ahead if `frame - PlayFrame > 15` to avoid stalling (src/client/avictrl.cpp:252).
+`AVIFrameRead` skips ahead if `frame - PlayFrame > 15` to avoid stalling (`avictrl.cpp` (removed)).
 
 **AVI pixel format** is **CONFIRMED**: source = X1R5G5B5 (15-bit), target = R5G6B5 (16-bit).
 
@@ -647,7 +647,7 @@ These are set by UI layout code to push elements toward the right/bottom edges i
 
 ### Portable presentation contract
 
-`src/client/UiViewport.h` maps the original 800×600 design to drawable pixels using
+`UiViewport.h` (removed) maps the original 800×600 design to drawable pixels using
 `min(drawableWidth / 800, drawableHeight / 600)`. Both axes use the same scale.
 The remaining width or height is exposed to the original right/bottom alignment
 rules. Logical extents and offsets retain integer rounding for the existing HUD;
@@ -832,7 +832,7 @@ Opening sequence (HoOpening::Main/Draw):
 
 2. **Angle units** — smLib3d uses integers where `ANGLE_360` is the full rotation. `ANGLE_90`, `ANGLE_45`, etc. are fractions of `ANGLE_360`. The `& ANGLE_MASK` (= `ANGCLIP`) wraps values. All of `m_iCameraRot_*`, `any`, `anx` use these units.
 
-3. **Position scale: 256 = fONE** — `m_fCameraPos_* *= 256.f` (src/presentation/camera/CAutoCamera.cpp:666–668). This 256 is `fONE` (src/shared/smLib3d/smType.h:21) — the same world-coordinate fixed-point scale used everywhere in the engine. Camera positions coming out of `FrameMain` are in the same units as `lpCurPlayer->pX/Y/Z`.
+3. **Position scale: 256 = fONE** — `m_fCameraPos_* *= 256.f` (src/presentation/camera/CAutoCamera.cpp:666–668). This 256 is `fONE` (`smType.h` (removed; now `src/core/GameUnits.h`)) — the same world-coordinate fixed-point scale used everywhere in the engine. Camera positions coming out of `FrameMain` are in the same units as `lpCurPlayer->pX/Y/Z`.
 
 4. **Rotation matrix scale: wfONE = 32768** — `smEMATRIX` elements use `wfONE = 32768` as their scale (15-bit fractional). When `DXtoEMatrixFromFMatrix` converts a Direct3D float matrix to `smEMATRIX`, it multiplies by `wfONE`. This is distinct from `fONE`.
 
@@ -844,7 +844,7 @@ Opening sequence (HoOpening::Main/Draw):
 
 8. **`HoMessage::MessageFrameSelectFlag`** — Static member, default TRUE. If FALSE, the message box skips drawing the decorative frame. Controlled via `SetMessageFrameSelect()`. Used to hide frames during certain intro states.
 
-9. **AVI pixel format** — Source must be X1R5G5B5 (15-bit RGB555). The per-pixel loop converts to R5G6B5 (16-bit RGB565). Do not pass 32-bit surfaces. The inner loop processes exactly 256 pixels per scanline regardless of video width (src/client/avictrl.cpp:231).
+9. **AVI pixel format** — Source must be X1R5G5B5 (15-bit RGB555). The per-pixel loop converts to R5G6B5 (16-bit RGB565). Do not pass 32-bit surfaces. The inner loop processes exactly 256 pixels per scanline regardless of video width (`avictrl.cpp` (removed)).
 
 10. **`AVIFrameRead` is internal** — Not declared in `avictrl.h`; only used within `avictrl.cpp`. External callers use only `OpenVideoFile`, `CloseAVIData`, `AVIDrawSurface`.
 
@@ -860,6 +860,6 @@ Opening sequence (HoOpening::Main/Draw):
 - `src/game/world/field.h` — `sFIELD`, `ACTION_FIELD_CAMERA` (at line 111), `FIELD_STATE_ACTION` (0xB00 at line 44) used by the camera mode switch.
 - `src/presentation/ui/sinInterFace.cpp` — holds the `sinCheck_ShowHelpMap()` function that calls `SetFullZoomMap(1)`.
 - `src/game/actors/character.cpp` — calls `SetFullZoomMap(0)` on player death (line 4648).
-- `src/shared/smLib3d/smType.h` — `fONE=256`, `wfONE=32768`, `FLOATNS=8`, `ANGLE_*` constants, `smEMATRIX`, `smMATRIX`.
+- `smType.h` (removed; now `src/core/GameUnits.h`) — `fONE=256`, `wfONE=32768`, `FLOATNS=8`, `ANGLE_*` constants, `smEMATRIX`, `smMATRIX`.
 - `src/smLib3d/` — `smTM_POS`, `smDTM_ROT`, `smRender`, `smDMatrixFromQuaternion`, `D3DMath_QuaternionSlerp`, `smEMatrixInvert`, `smEMatrixMult`.
 - `src/app/HoLinkHeader.h` — exports `InitMessageBox()`, `extern HoMessage ChatMessage`.

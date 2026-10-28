@@ -15,7 +15,7 @@ removed; there is no replacement monolithic asset/game type header. The detailed
 remain relevant to their arithmetic and serialized boundaries. New asset data
 uses the independent `smLib3d` namespace and explicit version-2 serialization.
 
-Historically, `src/shared/smLib3d/smType.h` was the shared vocabulary of the
+Historically, `smType.h` (removed; now `src/core/GameUnits.h`) was the shared vocabulary of the
 original engine, included through `smd3d.h`. Its original responsibilities were:
 
 - The fixed-point arithmetic scaling constants used by every matrix, coordinate, and lighting
@@ -46,17 +46,17 @@ and model animation structs are not retained as runtime adapters.
 
 | Path | Role |
 |---|---|
-| `src/shared/smLib3d/smType.h` | **This file** — all core types, constants, limits |
-| `src/shared/smLib3d/smd3d.h` | Master include aggregator; smType.h is the third header it pulls |
-| `src/shared/smLib3d/smSin.h` | Angle-system constants (`ANGLE_360`, lookup tables) that smType.h references |
-| `src/shared/smLib3d/smrend3d.h` | Declares `smRENDER3D` class whose fields use every render-pipeline type from smType.h |
-| `src/shared/smLib3d/smTexture.h` | Declares `smTEXTURE` / `smMATERIAL_GROUP`; adds `MATRIAL_MAX`, `SWAPTEXTURE_MAX` |
-| `src/shared/smLib3d/smObj3d.h` | Uses `smVERTEX`, `smFACE`, `smMATRIX`, `smFMATRIX`, `smTM_*` |
-| `src/shared/smLib3d/smStage3d.h` | Uses `smSTAGE_VERTEX`, `smSTAGE_FACE`, `smLIGHT3D`, `smMATERIAL_GROUP` |
-| `src/shared/smLib3d/smRead3d.h` | Material-script flag constants (`sMATS_SCRIPT_*`) live here |
-| `src/shared/smLib3d/smmatrix.cpp` | Implements all matrix math; consumes `fONE`, `FLOATNS`, `wfONE`, `wFLOATS` |
-| `src/shared/smLib3d/smRend3d.cpp` | Implements `smRENDER3D`; consumes every render-pipeline type |
-| `src/shared/smLib3d/smDsx.cpp` | Sets `smRender.AlphaTestDepth = 60` (smType.h:46 is transitively in scope) |
+| `smType.h` (removed; now `src/core/GameUnits.h`) | **This file** — all core types, constants, limits |
+| `smd3d.h` (removed) | Master include aggregator; smType.h is the third header it pulls |
+| `smSin.h` (removed; now `src/core/AngleTables.h`) | Angle-system constants (`ANGLE_360`, lookup tables) that smType.h references |
+| `smrend3d.h` (removed; now `src/render/scene/ProjectedGeometry.h`) | Declares `smRENDER3D` class whose fields use every render-pipeline type from smType.h |
+| `smTexture.h` (removed; now `src/render/materials/EffectMaterials.h`) | Declares `smTEXTURE` / `smMATERIAL_GROUP`; adds `MATRIAL_MAX`, `SWAPTEXTURE_MAX` |
+| `smObj3d.h` (removed; now `src/smLib3d/include/smLib3d/Asset.h`) | Uses `smVERTEX`, `smFACE`, `smMATRIX`, `smFMATRIX`, `smTM_*` |
+| `smStage3d.h` (removed; now `src/game/world/Stage.h`) | Uses `smSTAGE_VERTEX`, `smSTAGE_FACE`, `smLIGHT3D`, `smMATERIAL_GROUP` |
+| `smRead3d.h` (removed; now `src/smLib3d/include/smLib3d/Asset.h`) | Material-script flag constants (`sMATS_SCRIPT_*`) live here |
+| `smmatrix.cpp` (removed; now `src/core/GameMath.cpp`) | Implements all matrix math; consumes `fONE`, `FLOATNS`, `wfONE`, `wFLOATS` |
+| `smRend3d.cpp` (removed; now `src/render/scene/ProjectedGeometry.cpp`) | Implements `smRENDER3D`; consumes every render-pipeline type |
+| `smDsx.cpp` (removed) | Sets `smRender.AlphaTestDepth = 60` (smType.h:46 is transitively in scope) |
 | `smrender/nettype.h` | Stub nettype.h used by the standalone viewer; does NOT define `_W_SERVER` |
 
 ---
@@ -126,7 +126,7 @@ cell is 64 world units wide. To convert a world X/Z to a cell index: `cell = x >
 
 ## Angle System Constants
 
-Defined in `src/shared/smLib3d/smSin.h` but used throughout code that includes `smd3d.h`.
+Defined in `smSin.h` (removed; now `src/core/AngleTables.h`) but used throughout code that includes `smd3d.h`.
 
 ```c
 // smSin.h:25-34 (active block; the 8192-unit block at :20-22 is commented out)
@@ -991,7 +991,7 @@ and `TextureFormState[]`. They originate in the material script parser in smRead
 
 ## Material Script Flags (`sMATS_SCRIPT_*`)
 
-Defined in `src/shared/smLib3d/smRead3d.h`, these bitmask values are stored in
+Defined in `smRead3d.h` (removed; now `src/smLib3d/include/smLib3d/Asset.h`), these bitmask values are stored in
 `ASE_MATERIAL::ScriptState` and copied to `smMATERIAL::UseState`. They are parsed from
 embedded text annotations in ASE export files.
 
@@ -1203,9 +1203,9 @@ magic numbers.
 
 - [smlib3d-overview.md](smlib3d-overview.md) — high-level engine architecture and pipeline
 - [smd-smb-format.md](smd-smb-format.md) — binary file format; how these types are serialized and reloaded
-- `src/shared/smLib3d/smmatrix.cpp` — full implementations of every matrix operation on these types
-- `src/shared/smLib3d/smSin.h` — angle constants and table declarations
-- `src/shared/smLib3d/smrend3d.h` — `smRENDER3D` class that owns the pipeline buffers
-- `src/shared/smLib3d/smTexture.h` — `smTEXTURE`/`smMATERIAL_GROUP` classes that manage these types
-- `src/shared/smLib3d/smObj3d.h` — `smOBJ3D`/`smPAT3D` that aggregate the geometry types
-- `src/shared/smLib3d/smStage3d.h` — `smSTAGE3D` that uses the stage vertex/face types
+- `smmatrix.cpp` (removed; now `src/core/GameMath.cpp`) — full implementations of every matrix operation on these types
+- `smSin.h` (removed; now `src/core/AngleTables.h`) — angle constants and table declarations
+- `smrend3d.h` (removed; now `src/render/scene/ProjectedGeometry.h`) — `smRENDER3D` class that owns the pipeline buffers
+- `smTexture.h` (removed; now `src/render/materials/EffectMaterials.h`) — `smTEXTURE`/`smMATERIAL_GROUP` classes that manage these types
+- `smObj3d.h` (removed; now `src/smLib3d/include/smLib3d/Asset.h`) — `smOBJ3D`/`smPAT3D` that aggregate the geometry types
+- `smStage3d.h` (removed; now `src/game/world/Stage.h`) — `smSTAGE3D` that uses the stage vertex/face types

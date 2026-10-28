@@ -43,7 +43,7 @@ replication (`PlayBuff`), buff/debuff timers, and the attack-data packet
 | `src/server/onserver.h` | Server constants including `AUTOPLAYER_MAX = 2048` (line 4), extern declaration for `chrAutoPlayer` (line 236). |
 | `src/app/config/fileread.cpp` | Parses `.inf` monster files and other game-data into `smCHAR_MONSTER_INFO` (ground truth for monster fields — see [monsters-ai.md](monsters-ai.md)). |
 | `src/presentation/audio/effectsnd.h` | Defines `snCHAR_SOUND_*` monster species codes (e.g. `snCHAR_SOUND_ARMA = 0x10C0`) used in `BeginAttack_Monster`/`BeginSkill_Monster` to switch monster-specific behaviour. ~100+ codes defined ranging from `0x0001` (player classes) to `0x5120` (castle soldiers). |
-| `src/shared/smLib3d/smType.h` | Defines fixed-point constants: `fONE = 256`, `FLOATNS = 8`, `ANGCLIP = ANGLE_MASK`, `SizeMAPCELL = 64` (one map cell/tile = 64 world units). |
+| `smType.h` (removed; now `src/core/GameUnits.h`) | Defines fixed-point constants: `fONE = 256`, `FLOATNS = 8`, `ANGCLIP = ANGLE_MASK`, `SizeMAPCELL = 64` (one map cell/tile = 64 world units). |
 | `src/game/world/field.h` | Defines `FIELD_STATE_*` constants used in `OnStageFieldState` (see table below). |
 | `src/app/config/NetType.h` | Build-mode flags (e.g. `_WINMODE_DEBUG`, `_NEW_ITEM_FORMCODE_`). **`_W_SERVER` is NOT defined here** — it is injected as a compiler-level preprocessor definition in the `.vcxproj` project file. |
 | `src/network/dispatch/netplay.cpp` | Assigns `ActionPattern = 99` to newly-received remote player chars (`netplay.cpp:1771,1960,5745`). |
@@ -777,7 +777,7 @@ of Blaze use the same code."
 - **Fixed point**: world positions use `fONE = 256` (= 1 world unit), shift by
   `FLOATNS = 8` bits. `SizeMAPCELL = 64` world units = 1 map cell/tile. `frame`
   is animation-frame × 160 (sub-frame units). Angles use `ANGCLIP = ANGLE_MASK`.
-  All defined in `src/shared/smLib3d/smType.h`.
+  All defined in `smType.h` (removed; now `src/core/GameUnits.h`).
 - **`PLAYBUFF_SIZE = 256`, `PLAYBUFF_MASK = 255`** — the play ring buffer index
   wraps with `& PLAYBUFF_MASK`.
 - **`PLAYCOUNT_PER_SECOND = 70`** — the logical tick rate; `TransDelayMax` and many

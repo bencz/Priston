@@ -430,13 +430,13 @@ pixel format conversion is done on the CPU, and the result is blitted into a Dir
 
 | Path | Role |
 |------|------|
-| `src/shared/smLib3d/smTexture.cpp` | 4922-line main body: texture table (`smTEXTURE`), material group (`smMATERIAL_GROUP`), all image-decode-and-upload paths, mipmap loading, texture quality levels, the two parallel surface-creation code paths (`smCreateTexture` and `new_smCreateTexture`). |
-| `src/shared/smLib3d/smTexture.h` | Declarations for `smTEXTURE`, `smMATERIAL_GROUP`, `smSWAPTEXTURE`, all free functions, and the `SWAPTEXTURE_MAX` / `MIPMAP_FILELIST` / `MATRIAL_MAX` constants. |
-| `src/shared/smLib3d/smJpeg.cpp` | 1370-line pure-software JPEG decoder (`class CJpeg`): SOF/DHT/DQT/SOS parse, Huffman decode, dequantization, IDCT, YCbCr-to-BGR conversion. |
-| `src/shared/smLib3d/smJpeg.h` | `CJpeg` class declaration; also declares `SET`, `DQT`, `DHT`, `FRAMEHEADER`, `SCANHEADER`. |
-| `src/shared/smLib3d/smType.h` | Declares `smTEXTUREHANDLE`, `smMATERIAL`, `ASE_MATERIAL`, `SMMAT_BLEND_*` constants, `MAX_TEXTURE`. |
-| `src/shared/smLib3d/smDsx.h` | Defines `DIRECTDRAWSURFACE` = `LPDIRECTDRAWSURFACE4`, `DRZTEXTURE2` = `LPDIRECT3DTEXTURE2`. |
-| `src/shared/smLib3d/smd3d.h` | Aggregator header; includes `smTexture.h`, `smJpeg.h`, and the full engine interface. |
+| `smTexture.cpp` (removed; now `src/render/materials/EffectMaterials.cpp`) | 4922-line main body: texture table (`smTEXTURE`), material group (`smMATERIAL_GROUP`), all image-decode-and-upload paths, mipmap loading, texture quality levels, the two parallel surface-creation code paths (`smCreateTexture` and `new_smCreateTexture`). |
+| `smTexture.h` (removed; now `src/render/materials/EffectMaterials.h`) | Declarations for `smTEXTURE`, `smMATERIAL_GROUP`, `smSWAPTEXTURE`, all free functions, and the `SWAPTEXTURE_MAX` / `MIPMAP_FILELIST` / `MATRIAL_MAX` constants. |
+| `smJpeg.cpp` (removed; now `src/assets/textures/ImageDecode.cpp`) | 1370-line pure-software JPEG decoder (`class CJpeg`): SOF/DHT/DQT/SOS parse, Huffman decode, dequantization, IDCT, YCbCr-to-BGR conversion. |
+| `smJpeg.h` (removed; now `src/assets/textures/ImageDecode.h`) | `CJpeg` class declaration; also declares `SET`, `DQT`, `DHT`, `FRAMEHEADER`, `SCANHEADER`. |
+| `smType.h` (removed; now `src/core/GameUnits.h`) | Declares `smTEXTUREHANDLE`, `smMATERIAL`, `ASE_MATERIAL`, `SMMAT_BLEND_*` constants, `MAX_TEXTURE`. |
+| `smDsx.h` (removed) | Defines `DIRECTDRAWSURFACE` = `LPDIRECTDRAWSURFACE4`, `DRZTEXTURE2` = `LPDIRECT3DTEXTURE2`. |
+| `smd3d.h` (removed) | Aggregator header; includes `smTexture.h`, `smJpeg.h`, and the full engine interface. |
 | `smrender/nettype.h` | Contains `_WINMODE_DEBUG` and build mode flags; included by `smType.h` to decide `MAX_TEXTURE`. |
 | `src/game/actors/character.cpp` | Defines `GetSpeedSum()` (line 360) — the hash function used for fast texture-name lookup. |
 
@@ -444,7 +444,7 @@ pixel format conversion is done on the CPU, and the result is blitted into a Dir
 
 ## Constants and Limits
 
-All defined in `src/shared/smLib3d/smType.h` and `src/shared/smLib3d/smTexture.h` unless noted.
+All defined in `smType.h` (removed; now `src/core/GameUnits.h`) and `smTexture.h` (removed; now `src/render/materials/EffectMaterials.h`) unless noted.
 
 | Name | Value | Meaning |
 |------|-------|---------|
@@ -469,7 +469,7 @@ File-type constants (internal to `smTexture.cpp:1845-1847`):
 
 ## Type Reference
 
-### `smTEXTUREHANDLE` (`src/shared/smLib3d/smType.h:528`)
+### `smTEXTUREHANDLE` (`smType.h` (removed; now `src/core/GameUnits.h`))
 
 The leaf unit of texture storage. One slot per unique texture in the global table.
 
@@ -503,7 +503,7 @@ struct smTEXTUREHANDLE {
 
 ---
 
-### `smTEXTURE` (`src/shared/smLib3d/smTexture.h:48`)
+### `smTEXTURE` (`smTexture.h` (removed; now `src/render/materials/EffectMaterials.h`))
 
 Global singleton object `smTexture` (`smTexture.cpp:572`). Manages the flat array of all
 loaded textures.
@@ -524,7 +524,7 @@ class smTEXTURE {
 
 ---
 
-### `smSWAPTEXTURE` (`src/shared/smLib3d/smTexture.h:36`)
+### `smSWAPTEXTURE` (`smTexture.h` (removed; now `src/render/materials/EffectMaterials.h`))
 
 One slot in the large-texture VRAM swap pool.
 
@@ -540,7 +540,7 @@ struct smSWAPTEXTURE {
 
 ---
 
-### `smMATERIAL` (`src/shared/smLib3d/smType.h:592`)
+### `smMATERIAL` (`smType.h` (removed; now `src/core/GameUnits.h`))
 
 A render-ready material that holds pointers into the texture table.
 
@@ -591,7 +591,7 @@ These values are applied in `smRend3d.cpp:3698-3737`. See `docs/engine/materials
 
 ---
 
-### `smMATERIAL_GROUP` (`src/shared/smLib3d/smTexture.h:102`)
+### `smMATERIAL_GROUP` (`smTexture.h` (removed; now `src/render/materials/EffectMaterials.h`))
 
 Owns a heap-allocated `smMATERIAL[]` array of up to `MaxMaterial` entries.
 
@@ -613,7 +613,7 @@ The global singleton `smMaterialGroup` (pointer, `smTexture.cpp:1320`) is alloca
 
 ---
 
-### `smSWAPTEXTURE` format structures (`src/shared/smLib3d/smTexture.h:36`)
+### `smSWAPTEXTURE` format structures (`smTexture.h` (removed; now `src/render/materials/EffectMaterials.h`))
 
 See the smSWAPTEXTURE struct above.
 
@@ -921,7 +921,7 @@ the alpha-capable `ddTextureFormat` is selected for any future swap-surface crea
 
 ## JPEG Loading (`CJpeg`)
 
-`src/shared/smLib3d/smJpeg.cpp` contains a complete hand-written baseline JPEG decoder with
+`smJpeg.cpp` (removed; now `src/assets/textures/ImageDecode.cpp`) contains a complete hand-written baseline JPEG decoder with
 no external dependencies.
 
 ### Constructor/Destructor (`smJpeg.cpp:20-43`)

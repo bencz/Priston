@@ -32,7 +32,7 @@ runtime `if (ServerMode)`.
 | `src/server/Set_EventSpawn.h` | Dispatcher to locale headers; for English builds, includes `Language/English/E_Set_EventSpawn.h`. |
 | `src/Language/English/E_Set_EventSpawn.h` | English event spawn config: `EventSpawn_42_Posi`, `sHCore_EventSpawn42`, `sHCore_EventSpawn42_Boss[]`. |
 | `src/network/protocol/smPacket.h` | Defines `smTRNAS_PLAYERINFO` (line 1863): the NPC placement record stored in `.spc` binary files. |
-| `src/shared/smLib3d/smType.h` | Fixed-point constants: `fONE=256`, `FLOATNS=8`, `SizeMAPCELL=64`. |
+| `smType.h` (removed; now `src/core/GameUnits.h`) | Fixed-point constants: `fONE=256`, `FLOATNS=8`, `SizeMAPCELL=64`. |
 | `bin/Server/GameServer/Field/*.spm` | Monster spawn table (text, EUC-KR). One per field `.ase` file. |
 | `bin/Server/GameServer/Field/*.spp` | Start-point binary. Raw array of `STG_START_POINT[STG_START_POINT_MAX]`. |
 | `bin/Server/GameServer/Field/*.spc` | Fixed-character binary (NPCs). Raw array of `smTRNAS_PLAYERINFO[FIX_CHAR_MAX]`. |
@@ -45,7 +45,7 @@ All world-space coordinates are stored as scaled integers: **1 world unit = `fON
 Shifting right by `FLOATNS` (8 bits) converts to tile units. The cell (map tile) size on disk is 64
 units (`SizeMAPCELL=64`). So `64 * fONE = 16384` raw units per map cell.
 
-Source: `src/shared/smLib3d/smType.h:21-22`.
+Source: `smType.h` (removed; now `src/core/GameUnits.h`).
 
 When reading `field.cpp` coordinates like `sField[0].SetCenterPos(-16419, -7054)`, those are in
 **non-scaled tile units**; internal storage converts with `*fONE` when needed. Warp gate and

@@ -719,7 +719,7 @@ fixed target sizes are **not current dependencies or implementation instructions
 ## Historical implementation reference
 
 **Historical scope:** The smLib3d post-processing system implemented in
-`src/shared/smLib3d/FilterEffect.cpp` (783 LOC) and `src/shared/smLib3d/FilterEffect.h`.
+`FilterEffect.cpp` (removed; now `src/compat/render/GameFilterEffect.cpp`) (783 LOC) and `FilterEffect.h` (removed; now `src/compat/render/GameFilterEffect.h`).
 This system provides two distinct post-processing effects — **Motion Blur** and
 **Bright-Contrast (glow/bloom)** — plus the separate, higher-level **screen-fade**
 and **cinema-fade** mechanisms implemented directly in the HoBaram presentation layer.
@@ -732,11 +732,11 @@ techniques; no off-card VRAM blit tricks or software pixel loops are used.
 
 | Path | Role |
 |---|---|
-| `src/shared/smLib3d/FilterEffect.cpp` | All render-target allocation, effect state machine, and composite draw logic (783 LOC) |
-| `src/shared/smLib3d/FilterEffect.h` | Public API: enums `eNEW_RENDER_TARGET_TYPE`, `eFILTER_EFFECT_TYPE`; extern declarations |
-| `src/shared/smLib3d/smDsx.cpp` | `RenderDevice` methods called by FilterEffect; Z-pixel-format capture at :395; `CreateNewRenderTarget()` call at :607–608; `ReleaseNewRenderTarget()` call at :243 |
-| `src/shared/smLib3d/smDsx.h` | Typedef `DIRECTDRAWSURFACE` = `LPDIRECTDRAWSURFACE4`, `DRZTEXTURE2` = `LPDIRECT3DTEXTURE2`; `RenderDevice` class declaration |
-| `src/shared/smLib3d/smrend3d.h` | `struct DRZD3DTLVERTEX` (sx,sy,sz,rhw,color,specular,tu,tv) and `D3DFVF_TLVERTEX` macro used by every full-screen quad draw |
+| `FilterEffect.cpp` (removed; now `src/compat/render/GameFilterEffect.cpp`) | All render-target allocation, effect state machine, and composite draw logic (783 LOC) |
+| `FilterEffect.h` (removed; now `src/compat/render/GameFilterEffect.h`) | Public API: enums `eNEW_RENDER_TARGET_TYPE`, `eFILTER_EFFECT_TYPE`; extern declarations |
+| `smDsx.cpp` (removed) | `RenderDevice` methods called by FilterEffect; Z-pixel-format capture at :395; `CreateNewRenderTarget()` call at :607–608; `ReleaseNewRenderTarget()` call at :243 |
+| `smDsx.h` (removed) | Typedef `DIRECTDRAWSURFACE` = `LPDIRECTDRAWSURFACE4`, `DRZTEXTURE2` = `LPDIRECT3DTEXTURE2`; `RenderDevice` class declaration |
+| `smrend3d.h` (removed; now `src/render/scene/ProjectedGeometry.h`) | `struct DRZD3DTLVERTEX` (sx,sy,sz,rhw,color,specular,tu,tv) and `D3DFVF_TLVERTEX` macro used by every full-screen quad draw |
 | `src/app/config/fileread.cpp` | Reads `HKEY_LOCAL_MACHINE/.../MotionBlur` registry key at :2662–2669 and sets `g_IsCreateFilterEffect` |
 | `src/app/WinMain.cpp` | Main game render loop: activates BRIGHT_CONTRAST on mode switch (:3316–3325), manages `dwM_BlurTime` motion-blur timer (:2244–2248, :4315–4322), redirects rendering to `NEW_TARGET_BACK` (:4325–4329), and calls `RenderFilterEffect()` (:4455–4462; `RenderFilterEffect` at :4459) |
 | `src/game/actors/character.cpp` | Triggers MOTION_BLUR for Vanish skill (:13267–13270) and Vague skill (:14407–14410) |

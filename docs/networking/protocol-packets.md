@@ -867,7 +867,7 @@ When an item is picked up (opcode `PUTITEM`), the client sends `GETITEM` with `d
 
 ## nProtect GameGuard Integration
 
-When `_npGAME_GUARD_AUTH` is defined, `rsPLAYINFO` embeds a `CCSAuth csa` instance (`src/nProtect/CSAuth.h`) and `npGAME_GUARD_AUTH_INFO npGameGuard`. The server sends `smTRANSCODE_GAMEGUARD_AUTH` (`smTRANS_COMMAND_DWORD`) challenges; the client must respond within the auth window (`Auth_Count`, `Auth_Retry`). Controlled by `rsSERVER_CONFIG::GameGuard_Auth`.
+When `_npGAME_GUARD_AUTH` is defined, `rsPLAYINFO` embeds a `CCSAuth csa` instance (`CSAuth.h` (removed)) and `npGAME_GUARD_AUTH_INFO npGameGuard`. The server sends `smTRANSCODE_GAMEGUARD_AUTH` (`smTRANS_COMMAND_DWORD`) challenges; the client must respond within the auth window (`Auth_Count`, `Auth_Retry`). Controlled by `rsSERVER_CONFIG::GameGuard_Auth`.
 
 ---
 

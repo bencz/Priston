@@ -69,8 +69,8 @@ removed `smOBJ3D`/`smSTAGE3D` runtime classes.
 
 | Path | Role |
 |---|---|
-| `src/smtoase/smtoase.cpp` | SMD/SMB → ASE converter (standalone tool, ~1156 lines) |
-| `src/smtoase/smd_format.h` | Binary layout structs with `static_assert` size validation |
+| `smtoase.cpp` (removed) | SMD/SMB → ASE converter (standalone tool, ~1156 lines) |
+| `smd_format.h` (removed) | Binary layout structs with `static_assert` size validation |
 | `src/smtoase/README.md` | smtoase user guide (Portuguese) |
 | `src/smtoase/build.bat` | Visual Studio build script (x86/x64, release/debug) |
 | `src/smtoase/smtoase.exe` | Pre-built converter binary |
@@ -79,13 +79,13 @@ removed `smOBJ3D`/`smSTAGE3D` runtime classes.
 | `src/smtoase/dk.ase` | Example ASE (character) |
 | `src/smtoase/itor122_meu.ase` | Example ASE (character) |
 | `src/smtoase/jiwoo.ase` | Example ASE (character) |
-| `src/smLib3d/smRead3d.cpp` | **Engine ASE import** — `smASE_Read`, `smASE_ReadBone`, `smSTAGE3D_ReadASE`, material parser (3332 lines) |
-| `src/smLib3d/smRead3d.h` | Declarations for `smASE_Read`, `smASE_SetPhysique`, `smSTAGE3D_ReadASE`, script constants |
-| `src/smLib3d/smObj3d.cpp` | `smOBJ3D::ReformTM`, `smOBJ3D::ReformPhysique`, `smPAT3D::SaveFile/LoadFile` (3047 lines) |
-| `src/smLib3d/smObj3d.h` | `smOBJ3D`, `smPAT3D` class declarations |
-| `src/smLib3d/smType.h` | Core types: `smMATRIX`, `smVERTEX`, `smFACE`, `smTEXLINK`, `smTM_ROT`, etc. Fixed-point constants |
-| `src/smLib3d/smmatrix.cpp` | Matrix math implementations: `smMatrixInvert`, `smMatrixMult`, quaternion converters (978 lines) |
-| `src/smLib3d/smmatrix.h` | Matrix math declarations |
+| `smRead3d.cpp` (removed; now `src/smLib3d/src/ImportVersion1.cpp`) | **Engine ASE import** — `smASE_Read`, `smASE_ReadBone`, `smSTAGE3D_ReadASE`, material parser (3332 lines) |
+| `smRead3d.h` (removed; now `src/smLib3d/include/smLib3d/Asset.h`) | Declarations for `smASE_Read`, `smASE_SetPhysique`, `smSTAGE3D_ReadASE`, script constants |
+| `smObj3d.cpp` (removed; now `src/smLib3d/src/Asset.cpp`) | `smOBJ3D::ReformTM`, `smOBJ3D::ReformPhysique`, `smPAT3D::SaveFile/LoadFile` (3047 lines) |
+| `smObj3d.h` (removed; now `src/smLib3d/include/smLib3d/Asset.h`) | `smOBJ3D`, `smPAT3D` class declarations |
+| `smType.h` (removed; now `src/core/GameUnits.h`) | Core types: `smMATRIX`, `smVERTEX`, `smFACE`, `smTEXLINK`, `smTM_ROT`, etc. Fixed-point constants |
+| `smmatrix.cpp` (removed; now `src/core/GameMath.cpp`) | Matrix math implementations: `smMatrixInvert`, `smMatrixMult`, quaternion converters (978 lines) |
+| `smmatrix.h` (removed; now `src/core/GameMath.h`) | Matrix math declarations |
 | `smrender/main.cpp` | smrender Win32 viewer: loads SMD/SMB via engine, orbit camera, stage support (491 lines) |
 | `smrender/glue.cpp` | Stub symbols the engine expects from the game (window handle, key buffer, etc.) |
 | `smrender/README.md` | smrender build and usage guide (note: roadmap section is outdated vs. actual code) |
@@ -170,7 +170,7 @@ The stage layout difference is critical: the model loader uses `MatFilePoint` to
 
 ### Key Struct Fields
 
-**`F_OBJ3D`** (2236 bytes, `src/smtoase/smd_format.h:152`):
+**`F_OBJ3D`** (2236 bytes, `smd_format.h` (removed)):
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -189,11 +189,11 @@ The stage layout difference is critical: the model loader uses `MatFilePoint` to
 | `px,py,pz` | `int32_t` | Position, fixed-point * 256 (from `*TM_POS` in ASE) |
 | `TmRotCnt/TmPosCnt/TmScaleCnt` | `int32_t` | Animation keyframe counts |
 
-**`F_TEXLINK`** (32 bytes, `src/smtoase/smd_format.h:53`):
+**`F_TEXLINK`** (32 bytes, `smd_format.h` (removed)):
 
 Stores 3 UV coordinates per face corner (u[3], v[3]) plus a runtime texture pointer and a `NextTex` pointer for multi-texture chains. When the file is loaded, the pointer difference `face.lpTexLink - hdr.TexLink` (dividing by `sizeof(F_TEXLINK)`) gives the index into the `TexLink[]` array.
 
-**`F_FACE`** (36 bytes, `src/smtoase/smd_format.h:47`):
+**`F_FACE`** (36 bytes, `smd_format.h` (removed)):
 
 `v[0..2]` = vertex indices A, B, C; `v[3]` = material index. `lpTexLink` = 32-bit runtime pointer into TexLink array (0 = no texture). Note: `F_FACE` also contains `t[3]` (three `F_FTPOINT` UVs) but these are not used in practice; the actual UV data lives in the `TexLink[]` array.
 
@@ -205,7 +205,7 @@ The original renderer read only linked UVs. `ImportVersion1` falls back to this 
 
 ### Entry Points
 
-Declared in `src/smLib3d/smRead3d.h`:
+Declared in `smRead3d.h` (removed; now `src/smLib3d/include/smLib3d/Asset.h`):
 
 ```cpp
 smPAT3D *smASE_Read(char *file, char *szModelName = 0);       // non-bone objects -> .smd
@@ -217,7 +217,7 @@ void smASE_SetPhysique(smPAT3D *p);                           // set global phys
 smPAT3D *smASE_GetPhysique();
 ```
 
-Implementations: `src/smLib3d/smRead3d.cpp` (Set/GetPhysique), `src/smLib3d/smRead3d.cpp` (smASE_Read), `src/smLib3d/smRead3d.cpp` (smASE_ReadBone), `src/smLib3d/smRead3d.cpp` (smASE_MergeBone), `src/smLib3d/smRead3d.cpp` (smSTAGE3D_ReadASE).
+Implementations: `smRead3d.cpp` (removed; now `src/smLib3d/src/ImportVersion1.cpp`) (Set/GetPhysique), `smRead3d.cpp` (removed; now `src/smLib3d/src/ImportVersion1.cpp`) (smASE_Read), `smRead3d.cpp` (removed; now `src/smLib3d/src/ImportVersion1.cpp`) (smASE_ReadBone), `smRead3d.cpp` (removed; now `src/smLib3d/src/ImportVersion1.cpp`) (smASE_MergeBone), `smRead3d.cpp` (removed; now `src/smLib3d/src/ImportVersion1.cpp`) (smSTAGE3D_ReadASE).
 
 ### Cache Check: ASE or SMD?
 
@@ -244,7 +244,7 @@ do not assume all wrappers have identical direct-extension routing.
 
 ### ASE Parsing — Model (`smASE_Read`)
 
-`src/smLib3d/smRead3d.cpp`:
+`smRead3d.cpp` (removed; now `src/smLib3d/src/ImportVersion1.cpp`):
 
 ```
 1. SetDirectoryFromFile(file)   — record directory for bitmap path resolution
@@ -271,7 +271,7 @@ can fail and return null. Do not describe conversion as a transactional round tr
 
 ### ASE Parsing — Bone (`smASE_ReadBone`)
 
-`src/smLib3d/smRead3d.cpp`:
+`smRead3d.cpp` (removed; now `src/smLib3d/src/ImportVersion1.cpp`):
 
 Same overall structure but inverted filter: only objects where `NodeName[0..2] == "Bip"` are kept (line 1969). After parsing:
 
@@ -287,7 +287,7 @@ Key difference from `smASE_Read`: `smASE_ReadBone` returns the in-memory `pat` d
 
 ### `ReadASE_GEOMOBJECT` — Per-Object Parsing
 
-`src/smLib3d/smRead3d.cpp`:
+`smRead3d.cpp` (removed; now `src/smLib3d/src/ImportVersion1.cpp`):
 
 Key parsing steps (in order of encounter in the ASE file):
 
@@ -315,7 +315,7 @@ Key parsing steps (in order of encounter in the ASE file):
 After the `}` closes, UV data is post-processed and `AddTexLink` is called for each face:
 
 ```
-src/smLib3d/smRead3d.cpp
+`smRead3d.cpp` (removed; now `src/smLib3d/src/ImportVersion1.cpp`)
 for each face:
     fmat = resolve submaterial index (aseMaterial[MatrialRef].SubPoint + FaceMatrial[cnt])
     mNum = aseMaterial[fmat].RegistNum
@@ -336,7 +336,7 @@ The `v = 1 - fv` line (`smread3d.cpp:1548`) is the **model V-flip**. The stored 
 
 ### Stage ASE Parsing (`smSTAGE3D_ReadASE_GEOMOBJECT`)
 
-`src/smLib3d/smRead3d.cpp`:
+`smRead3d.cpp` (removed; now `src/smLib3d/src/ImportVersion1.cpp`):
 
 The stage variant differs in the vertex reading:
 
@@ -370,7 +370,7 @@ The negation already applied during vertex reading handles the coordinate flip.
 
 ### Material Script Parsing
 
-`ReadASE_LIGHTMAP_MATERIAL` at `src/smLib3d/smRead3d.cpp` handles the `*MATERIAL_LIST` block for both `smASE_Read` and `smSTAGE3D_ReadASE`. It fills the global `aseMaterial[]` array.
+`ReadASE_LIGHTMAP_MATERIAL` at `smRead3d.cpp` (removed; now `src/smLib3d/src/ImportVersion1.cpp`) handles the `*MATERIAL_LIST` block for both `smASE_Read` and `smSTAGE3D_ReadASE`. It fills the global `aseMaterial[]` array.
 
 Material names in ASE files carry embedded script tokens (detected in `*MATERIAL_NAME`). These control runtime behavior. Defined in `smread3d.h` and implemented in `MaterialFormScript[]` at `smread3d.cpp:201`:
 
@@ -416,7 +416,7 @@ UV form-state tokens (also in `*MAP_NAME`), implemented in `szMapFormScript[]` a
 
 ### `ReformTM` — The Inv(TM) Transform
 
-After all objects are parsed, `smPAT3D::ReformTM` is called (`src/smLib3d/smObj3d.cpp`):
+After all objects are parsed, `smPAT3D::ReformTM` is called (`smObj3d.cpp` (removed; now `src/smLib3d/src/Asset.cpp`)):
 
 ```cpp
 int smPAT3D::ReformTM() {
@@ -427,7 +427,7 @@ int smPAT3D::ReformTM() {
 }
 ```
 
-`smOBJ3D::ReformTM` (`src/smLib3d/smObj3d.cpp`):
+`smOBJ3D::ReformTM` (`smObj3d.cpp` (removed; now `src/smLib3d/src/Asset.cpp`)):
 
 ```
 1. If root object (no parent): normalize Tm rotation rows by scale (sx+sy+sz)/3
@@ -476,7 +476,7 @@ This is technically wrong for normals (a translation should not affect direction
 
 ### `ReformPhysique` — Skinned Mesh Transform
 
-`smOBJ3D::ReformPhysique` (`src/smLib3d/smObj3d.cpp`):
+`smOBJ3D::ReformPhysique` (`smObj3d.cpp` (removed; now `src/smLib3d/src/Asset.cpp`)):
 
 For skinned meshes (Physique != null), each vertex is transformed by `inv(Tm)` of its **bone** (not the mesh's own TM):
 
@@ -490,7 +490,7 @@ for each vertex v[i]:
 ```
 (`smmatrix.cpp:1020-1037`)
 
-At render time, `WorldForm` (`src/smLib3d/smObj3d.cpp`) applies `Physique[i]->mWorld` (the animated bone world matrix) to each vertex.
+At render time, `WorldForm` (`smObj3d.cpp` (removed; now `src/smLib3d/src/Asset.cpp`)) applies `Physique[i]->mWorld` (the animated bone world matrix) to each vertex.
 
 ---
 
@@ -498,7 +498,7 @@ At render time, `WorldForm` (`src/smLib3d/smObj3d.cpp`) applies `Physique[i]->mW
 
 ### Overview
 
-`src/smtoase/smtoase.cpp` is a self-contained C++17 command-line tool (~1156 lines). It reads the binary SMD/SMB files using `smd_format.h` structs (with `#pragma pack(push, 4)` and `uint32_t` placeholders for pointers to handle both x86 and x64 compilation).
+`smtoase.cpp` (removed) is a self-contained C++17 command-line tool (~1156 lines). It reads the binary SMD/SMB files using `smd_format.h` structs (with `#pragma pack(push, 4)` and `uint32_t` placeholders for pointers to handle both x86 and x64 compilation).
 
 ```
 smtoase <file.smd> [output.ase] [options]
@@ -591,7 +591,7 @@ if s < 1e-6: axis = (0,0,1), angle = 0
 else:        axis = (qx/s, qy/s, qz/s)
 ```
 
-The `SCENE_TICKSPERFRAME = 160` constant (defined at `src/smLib3d/smRead3d.cpp`) means animation frames in the ASE are stored in ticks. `smtoase` converts at `smtoase.cpp:1108`: `SCENE_LASTFRAME = maxTick / 160`.
+The `SCENE_TICKSPERFRAME = 160` constant (defined at `smRead3d.cpp` (removed; now `src/smLib3d/src/ImportVersion1.cpp`)) means animation frames in the ASE are stored in ticks. `smtoase` converts at `smtoase.cpp:1108`: `SCENE_LASTFRAME = maxTick / 160`.
 
 ### Physique Block and Skin MAXScript
 
@@ -889,9 +889,9 @@ use that historical list as an inventory of available source assets. The game's 
 
 - **`docs/engine/smd-smb-format.md`** — authoritative binary format reference. The structs in `smd_format.h` exactly mirror those described there.
 - **Effect system** (`src/presentation/effects/controllers/HoEffectResMgr.cpp:51-95`) uses `smASE_SetPhysique`, `smASE_ReadBone`, and `smASE_Read` to load effect mesh models. Same pipeline as character loading. Effect materials have `BlendType` forced to `SMMAT_BLEND_LAMP` after loading (`HoEffectResMgr.cpp:63-68`).
-- **Stage rendering** (`src/smLib3d/smStage3d.cpp`) — the `smSTAGE3D` class's `DrawStage` method is what smrender calls; the stage binary format is described in `smd_format.h:F_STAGE3D`.
-- **Texture system** (`src/smLib3d/smTexture.cpp`) — `ReadTextures()` is called after `LoadFile` to create D3D texture objects from the material bitmap paths stored in the SMD.
-- **Character animation** (`src/smLib3d/smObj3d.cpp`, `TmAnimation`) — uses `TmInvert` (computed during `ReformTM`) to compute child-relative transforms during skeletal animation playback.
+- **Stage rendering** (`smStage3d.cpp` (removed; now `src/game/world/Stage.cpp`)) — the `smSTAGE3D` class's `DrawStage` method is what smrender calls; the stage binary format is described in `smd_format.h:F_STAGE3D`.
+- **Texture system** (`smTexture.cpp` (removed; now `src/render/materials/EffectMaterials.cpp`)) — `ReadTextures()` is called after `LoadFile` to create D3D texture objects from the material bitmap paths stored in the SMD.
+- **Character animation** (`smObj3d.cpp` (removed; now `src/smLib3d/src/Asset.cpp`), `TmAnimation`) — uses `TmInvert` (computed during `ReformTM`) to compute child-relative transforms during skeletal animation playback.
 
 ---
 

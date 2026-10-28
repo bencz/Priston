@@ -24,7 +24,7 @@ wherever the two systems touch.
 |------|------|-----------|
 | `src/game/actors/character.h` | `CHRMOTION_STATE_*` constants (lines 894–930); `smCHAR` class fields | shared |
 | `src/game/actors/character.cpp` | `smCHAR::Main()`, `ChangeMotion()`, `SetMotionFromCode()`, `EventAttack()`, `PlayAttack()`, `BeginAttack_Monster()`, `BeginSkill_Monster()`, `EventSkill_Monster()` | client (ActionPattern 0) + server (ActionPattern 5,10–12) |
-| `src/shared/smLib3d/smType.h` | `smMOTIONINFO` struct (lines 408–433); `smMODELINFO` (lines 440–480) | shared |
+| `smType.h` (removed; now `src/core/GameUnits.h`) | `smMOTIONINFO` struct (lines 408–433); `smMODELINFO` (lines 440–480) | shared |
 | `src/game/world/playsub.cpp` | `GetAttackSpeedMainFrame()`, `GetAttackSpeedFrame()` (lines 6701–6732) | shared |
 | `src/network/protocol/smPacket.h` | `smPLAYBUFF`, `smPLAYDATA`, `TRANS_ATTACKDATA`, `smTRANS_PLAYDATA` | network |
 | `src/server/Svr_Damge.cpp` | Server-side motion state changes on hit (`SetMotionFromCode(CHRMOTION_STATE_DAMAGE/DEAD)`) | server |
@@ -64,7 +64,7 @@ Fields that drive the animation state machine (all in `src/game/actors/character
 
 ### `smMOTIONINFO` — per-clip descriptor
 
-Defined in `src/smLib3d/smType.h`. Each runtime entry is **172 bytes**, matching
+Defined in `smType.h` (removed; now `src/core/GameUnits.h`). Each runtime entry is **172 bytes**, matching
 the extended INX motion layout. The original byte-index disk record is 120
 bytes and is widened by `ModelIndex::Read`. The key fields for gameplay timing:
 

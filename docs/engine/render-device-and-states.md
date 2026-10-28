@@ -479,21 +479,21 @@ The module also records the canonical initial render-state table that the entire
 
 | Path | Role |
 |---|---|
-| `src/shared/smLib3d/smDsx.cpp` | Implementation: device creation, surface management, flip/blit, `InitRender`, thin wrappers |
-| `src/shared/smLib3d/smDsx.h` | Class declaration for `RenderDevice`, `DEVICEDESC` struct, typedef aliases |
-| `src/shared/smLib3d/smrend3d.h` | Declaration of `smRENDER3D` (holds `AlphaTestDepth`, `ZWriteAuto`, `DeviceRendMode`, etc.) |
-| `src/shared/smLib3d/smRend3d.cpp` | `SetD3DRendState()`, `SetD3DRendStateOnlyAlpha()`, `RenderD3D()` — per-draw state switching |
-| `src/shared/smLib3d/FilterEffect.cpp` | Optional off-screen render-target chain; uses `renderDevice.CreateSurface`, `SetRenderTarget` |
-| `src/shared/smLib3d/smTexture.cpp` | `GetPixelFormatAlphaTexture()` — texture pixel-format enumeration via `renderDevice.EnumTextureFormats` |
-| `src/shared/smLib3d/smType.h` | `smRENDVERTEX`, matrix types, clip-status flags, `fONE`, `FLOATNS` |
-| `src/shared/smLib3d/smRead3d.h` | `sMATS_SCRIPT_*` material script-state constants |
-| `src/shared/smLib3d/smTexture.h` | `smMATERIAL`, `smTEXTUREHANDLE`, `MATRIAL_MAX` (5000) |
+| `smDsx.cpp` (removed) | Implementation: device creation, surface management, flip/blit, `InitRender`, thin wrappers |
+| `smDsx.h` (removed) | Class declaration for `RenderDevice`, `DEVICEDESC` struct, typedef aliases |
+| `smrend3d.h` (removed; now `src/render/scene/ProjectedGeometry.h`) | Declaration of `smRENDER3D` (holds `AlphaTestDepth`, `ZWriteAuto`, `DeviceRendMode`, etc.) |
+| `smRend3d.cpp` (removed; now `src/render/scene/ProjectedGeometry.cpp`) | `SetD3DRendState()`, `SetD3DRendStateOnlyAlpha()`, `RenderD3D()` — per-draw state switching |
+| `FilterEffect.cpp` (removed; now `src/compat/render/GameFilterEffect.cpp`) | Optional off-screen render-target chain; uses `renderDevice.CreateSurface`, `SetRenderTarget` |
+| `smTexture.cpp` (removed; now `src/render/materials/EffectMaterials.cpp`) | `GetPixelFormatAlphaTexture()` — texture pixel-format enumeration via `renderDevice.EnumTextureFormats` |
+| `smType.h` (removed; now `src/core/GameUnits.h`) | `smRENDVERTEX`, matrix types, clip-status flags, `fONE`, `FLOATNS` |
+| `smRead3d.h` (removed; now `src/smLib3d/include/smLib3d/Asset.h`) | `sMATS_SCRIPT_*` material script-state constants |
+| `smTexture.h` (removed; now `src/render/materials/EffectMaterials.h`) | `smMATERIAL`, `smTEXTUREHANDLE`, `MATRIAL_MAX` (5000) |
 
 ---
 
 ## API Typedefs
 
-Defined in `src/shared/smLib3d/smDsx.h`:
+Defined in `smDsx.h` (removed):
 
 ```
 #define DIRECTDRAWSURFACE   LPDIRECTDRAWSURFACE4
@@ -736,7 +736,7 @@ After texture stages, `SetD3DRendState` sets `D3DRENDERSTATE_TEXTUREMAPBLEND = D
 | `SMMAT_BLEND_ADDCOLOR` | `0x05` | `TRUE` | `SRCCOLOR` | `ONE` | Additive color: `out = src_rgb + dst` |
 | `SMMAT_BLEND_INVSHADOW` | `0x06` | `TRUE` | `ZERO` | `INVSRCCOLOR` | Inverse shadow: `out = dst * (1 - src_rgb)` |
 
-Constants defined at `src/shared/smLib3d/smType.h:652-658`.
+Constants defined at `smType.h` (removed; now `src/core/GameUnits.h`).
 
 ### Cull Mode
 

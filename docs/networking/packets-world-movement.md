@@ -43,9 +43,9 @@ All world positions are stored as 32-bit integers in a fixed-point format.
 
 | Symbol | Value | Meaning |
 |--------|-------|---------|
-| `FLOATNS` | `8` | Right-shift amount to obtain world units | `src/shared/smLib3d/smType.h:22` |
-| `fONE` | `256` | One world unit in fixed-point | `src/shared/smLib3d/smType.h:21` |
-| `SizeMAPCELL` | `64` | One map cell = 64 world units | `src/shared/smLib3d/smType.h:31` |
+| `FLOATNS` | `8` | Right-shift amount to obtain world units | `smType.h` (removed; now `src/core/GameUnits.h`) |
+| `fONE` | `256` | One world unit in fixed-point | `smType.h` (removed; now `src/core/GameUnits.h`) |
+| `SizeMAPCELL` | `64` | One map cell = 64 world units | `smType.h` (removed; now `src/core/GameUnits.h`) |
 
 So a raw coordinate value of `X` means `X / 256` world units; the minimum resolution is `1/256` of a world unit.  To convert a map-cell position `cx` to a raw coordinate: `cx * 64 * 256 = cx << (6+8) = cx << 14`.
 
@@ -981,5 +981,5 @@ AREA SERVER transitions (when AreaServerMode):
 
 *All opcode hex values, struct field offsets and file:line citations verified against
 `src/network/protocol/smPacket.h`, `src/network/dispatch/netplay.cpp`, `src/game/actors/character.cpp`, `src/game/actors/character.h`,
-`src/server/OnSever.cpp`, `src/network/transport/smwsock.cpp`, `src/network/transport/smwsock.h`, `src/shared/smLib3d/smType.h`,
+`src/server/OnSever.cpp`, `src/network/transport/smwsock.cpp`, `src/network/transport/smwsock.h`, `smType.h` (removed; now `src/core/GameUnits.h`),
 and `src/app/config/NetType.h`.*

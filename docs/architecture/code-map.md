@@ -9,7 +9,7 @@ Descreve o checkout CMake atual; documentos históricos com `src/client`,
 - [Inventário JSON](source-map.json): hashes, condicionais e candidatos locais
   de includes. Cobre `src/`, sem TestEngine, OriginalSource ou SDKs.
 - [Triagem por arquivo](source-review.md): 842 registros e 62 análises dirigidas;
-  consultar um arquivo com `python3 tools/review_source_structure.py --file src/caminho.cpp`.
+  consultar um arquivo com `python3 tools/review_source_structure.py --file `caminho.cpp` (removed).
 - [Pipeline de renderização](render-pipeline.md): ordem real, barreiras,
   proprietários e pontos que ainda exigem investigação.
 

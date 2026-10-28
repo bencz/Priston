@@ -342,13 +342,13 @@ The subsystem covers:
 
 | File | Role |
 |------|------|
-| `src/smtoase/smd_format.h` | On-disk binary layout `F_MATERIAL` (320 bytes), verified with `static_assert`. |
-| `src/shared/smLib3d/smType.h` | Runtime struct `smMATERIAL`, parse-intermediary `ASE_MATERIAL`, texture handle `smTEXTUREHANDLE`, all `SMMAT_BLEND_*` and `SMTEX_*` constants (lines 528–658). |
-| `src/shared/smLib3d/smTexture.h` | Class declarations `smTEXTURE`, `smMATERIAL_GROUP`, `smSWAPTEXTURE`; `MATRIAL_MAX`=5000, `SWAPTEXTURE_MAX`=64. |
-| `src/shared/smLib3d/smTexture.cpp` | `AddMaterial()`, `CreateTextureMaterial()`, `CreateAnimationMaterial()`, `DrawSurfaceFromDib()`, `LoadDibSurface()`, `LoadDibSurfaceAlpha()`. |
-| `src/shared/smLib3d/smRead3d.cpp` | `ReadASE_MATERIAL()`: parses `.ase` text files; populates `ASE_MATERIAL`; decodes blend-type keywords from material name. |
-| `src/shared/smLib3d/smRend3d.cpp` | `SetD3DRendState()`, `SetD3DRendStateOnlyAlpha()`, `SetItem2PassD3DRendState()`, `SetD3DRendBuff()`, `SetD3DRendBuff2()`, `SetD3DRendBuff3()`, `RenderD3D()`. |
-| `src/shared/smLib3d/smDsx.cpp` | `RenderDevice::InitRender()` — global default pipeline states including `AlphaTestDepth=60` (line 422). |
+| `smd_format.h` (removed) | On-disk binary layout `F_MATERIAL` (320 bytes), verified with `static_assert`. |
+| `smType.h` (removed; now `src/core/GameUnits.h`) | Runtime struct `smMATERIAL`, parse-intermediary `ASE_MATERIAL`, texture handle `smTEXTUREHANDLE`, all `SMMAT_BLEND_*` and `SMTEX_*` constants (lines 528–658). |
+| `smTexture.h` (removed; now `src/render/materials/EffectMaterials.h`) | Class declarations `smTEXTURE`, `smMATERIAL_GROUP`, `smSWAPTEXTURE`; `MATRIAL_MAX`=5000, `SWAPTEXTURE_MAX`=64. |
+| `smTexture.cpp` (removed; now `src/render/materials/EffectMaterials.cpp`) | `AddMaterial()`, `CreateTextureMaterial()`, `CreateAnimationMaterial()`, `DrawSurfaceFromDib()`, `LoadDibSurface()`, `LoadDibSurfaceAlpha()`. |
+| `smRead3d.cpp` (removed; now `src/smLib3d/src/ImportVersion1.cpp`) | `ReadASE_MATERIAL()`: parses `.ase` text files; populates `ASE_MATERIAL`; decodes blend-type keywords from material name. |
+| `smRend3d.cpp` (removed; now `src/render/scene/ProjectedGeometry.cpp`) | `SetD3DRendState()`, `SetD3DRendStateOnlyAlpha()`, `SetItem2PassD3DRendState()`, `SetD3DRendBuff()`, `SetD3DRendBuff2()`, `SetD3DRendBuff3()`, `RenderD3D()`. |
+| `smDsx.cpp` (removed) | `RenderDevice::InitRender()` — global default pipeline states including `AlphaTestDepth=60` (line 422). |
 | `src/presentation/effects/HoNewParticleMgr.cpp` | Runtime creation with `SMMAT_BLEND_LAMP` for particles. |
 | `src/presentation/ui/login/HoLogin.cpp` | Runtime creation with `SMMAT_BLEND_ALPHA` for UI overlays. |
 
@@ -358,7 +358,7 @@ The subsystem covers:
 
 ### `F_MATERIAL` — On-Disk Binary (320 bytes)
 
-Defined in `src/smtoase/smd_format.h:119`.  Written and read verbatim in the `.smd`/`.smb` binary stream.  All pointer fields (`smTexture[8]`, `smAnimTexture[32]`) store the original 32-bit pointer value at the time of export — these values are meaningless at load time and are discarded; textures are located by name.
+Defined in `smd_format.h` (removed).  Written and read verbatim in the `.smd`/`.smb` binary stream.  All pointer fields (`smTexture[8]`, `smAnimTexture[32]`) store the original 32-bit pointer value at the time of export — these values are meaningless at load time and are discarded; textures are located by name.
 
 ```cpp
 struct F_MATERIAL {             // 320 bytes — smd_format.h:119
@@ -396,7 +396,7 @@ static_assert(sizeof(F_MATERIAL) == 320, "F_MATERIAL");  // smd_format.h:295
 
 ### `smMATERIAL` — Runtime Struct
 
-Defined in `src/shared/smLib3d/smType.h:592`.  Mirrors `F_MATERIAL` field-for-field but uses real pointers.  The entire material array is `smMaterial[MATRIAL_MAX]` (heap, smTexture.cpp).
+Defined in `smType.h` (removed; now `src/core/GameUnits.h`).  Mirrors `F_MATERIAL` field-for-field but uses real pointers.  The entire material array is `smMaterial[MATRIAL_MAX]` (heap, smTexture.cpp).
 
 ```cpp
 struct smMATERIAL {                            // smType.h:592
@@ -513,7 +513,7 @@ WALL or a particular diffuse color is not itself a visibility rule. See
 
 ### `ASE_MATERIAL` — Parse Intermediary
 
-Defined in `src/shared/smLib3d/smType.h:551`.  Populated by `ReadASE_MATERIAL()` in `smRead3d.cpp`.  One `ASE_MATERIAL` per material parsed from an `.ase` file; passed to `AddMaterial()` which creates the runtime `smMATERIAL`.
+Defined in `smType.h` (removed; now `src/core/GameUnits.h`).  Populated by `ReadASE_MATERIAL()` in `smRead3d.cpp`.  One `ASE_MATERIAL` per material parsed from an `.ase` file; passed to `AddMaterial()` which creates the runtime `smMATERIAL`.
 
 ```cpp
 struct ASE_MATERIAL {
@@ -552,7 +552,7 @@ struct ASE_MATERIAL {
 
 ### `smTEXTUREHANDLE` — Texture Object
 
-Defined in `src/shared/smLib3d/smType.h:528`.
+Defined in `smType.h` (removed; now `src/core/GameUnits.h`).
 
 ```cpp
 struct smTEXTUREHANDLE {
@@ -581,7 +581,7 @@ struct smTEXTUREHANDLE {
 
 ### `smMATERIAL_GROUP` — Material Container
 
-Declared in `src/shared/smLib3d/smTexture.h:102`.  On-disk mirror `F_MATERIAL_GROUP` (smd_format.h:109, 88 bytes).
+Declared in `smTexture.h` (removed; now `src/render/materials/EffectMaterials.h`).  On-disk mirror `F_MATERIAL_GROUP` (smd_format.h:109, 88 bytes).
 
 ```cpp
 class smMATERIAL_GROUP {
@@ -605,7 +605,7 @@ public:
 
 ## Blend Modes
 
-All seven `SMMAT_BLEND_*` constants are defined in `src/shared/smLib3d/smType.h:652–658`.  The D3D7 blend states are applied in the `switch(lpMaterial->BlendType)` block inside both `SetD3DRendState()` and `SetItem2PassD3DRendState()` (smRend3d.cpp).  The blend equation is always:
+All seven `SMMAT_BLEND_*` constants are defined in `smType.h` (removed; now `src/core/GameUnits.h`).  The D3D7 blend states are applied in the `switch(lpMaterial->BlendType)` block inside both `SetD3DRendState()` and `SetItem2PassD3DRendState()` (smRend3d.cpp).  The blend equation is always:
 
 ```
 result = src × SrcBlendFactor  +  dst × DstBlendFactor

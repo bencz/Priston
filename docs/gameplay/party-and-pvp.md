@@ -22,7 +22,7 @@ Companion documents that must be read alongside this one:
 | `src/network/dispatch/netplay.cpp` | 3024–3150, 9037–9078, 4396, 3568 | **Client** packet handlers for party update, join, release, chat, potion; `SendJoinPartyUser`, `PartyButton` |
 | `src/network/protocol/smPacket.h` | 941, 1282–1329, 2282–2337, 2434–2660 | `PARTY_PLAYER_MAX`, `PARTY_STATE_*`, packet structs (`TRANS_PARTY_USERS`, `TRANS_PARTY_PLAYINFO`, `TRANS_PARTY_SKILL`), `rsSERVER_CONFIG` PK fields, `rsPLAYINFO` party fields |
 | `src/server/onserver.h` | 2, 46 | `LIMIT_PK_LEVEL = 20`, `rsCASTLE_FIELD = 33` |
-| `src/shared/smLib3d/smType.h` | 19–22 | `fONE = 256`, `FLOATNS = 8` — fixed-point scale for position arithmetic |
+| `smType.h` (removed; now `src/core/GameUnits.h`) | 19–22 | `fONE = 256`, `FLOATNS = 8` — fixed-point scale for position arithmetic |
 | `src/game/actors/character.h` | 34–36 | `PARTY_GETTING_DIST = (18*64*18*64)`, `PARTY_GETTING_DIST2 = (17*64*17*64)` |
 | `src/presentation/ui/party/HoParty.h` | 1–138 | Client-side party UI struct `hoPartyMember`, `HoParty` class |
 
@@ -30,7 +30,7 @@ Companion documents that must be read alongside this one:
 
 ## Core Party Structs and Constants
 
-### Constants (`src/network/protocol/smPacket.h`, `src/game/actors/character.h`, `src/shared/smLib3d/smType.h`)
+### Constants (`src/network/protocol/smPacket.h`, `src/game/actors/character.h`, `smType.h` (removed; now `src/core/GameUnits.h`))
 
 | Name | Value | Meaning |
 |------|-------|---------|

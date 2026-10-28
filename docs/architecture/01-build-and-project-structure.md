@@ -289,7 +289,7 @@ Preserve role/feature conditions when moving code between translation units.
 Shader sources are the deliberate exception: the render CMake file collects
 `src/render/shaders/*.glsl|*.vert|*.frag` using CONFIGURE_DEPENDS, and a custom
 command runs PristonShaderCompiler on `shaders.txt` to generate
-`build/<preset>/src/render/generated/render/CompiledShaders.h` (optimized
+`build/<preset>/`render/CompiledShaders.h` (generated in the build tree) (optimized
 SPIR-V plus the reflected descriptor bindings of every program) whenever a shader, the
 manifest or the tool changes. A new
 program is added by listing its stage in `shaders.txt`, not in a target. Installed
@@ -442,7 +442,7 @@ Builds as a static library (`ConfigurationType=StaticLibrary`).
 - Objects: `$(SolutionDir)\bin\Obj\Shared\`
 - Source: `Shared/src/Utils/*.cpp` (5 files: `utils_exception.cpp`, `utils_filesystem.cpp`, `utils_logging.cpp`, `utils_string.cpp`, `utils_testing.cpp`)
 - The `runmap3d.vcxproj` has a `<ProjectReference>` to Shared (`runmap3d.vcxproj:800`), so MSBuild builds Shared first.
-- Note: `Shared/src/common.h` is a header-only umbrella; it is NOT in the `ClCompile` list (no `.cpp` for it).
+- Note: `Shared/`common.h` (removed) is a header-only umbrella; it is NOT in the `ClCompile` list (no `.cpp` for it).
 
 **Shared utility files** (`Shared/src/`):
 
@@ -485,7 +485,7 @@ A standalone command-line tool (not integrated into the main solution).
 C++17, targeting x86 or x64 (x64 is the default). Unlike the game itself,
 smtoase is architecture-agnostic because it reads the fixed-layout binary format
 via explicit `static_assert`-validated structs rather than relying on pointer size.
-See `src/smtoase/README.md` and `src/smtoase/smd_format.h` for the binary format.
+See `src/smtoase/README.md` and `smd_format.h` (removed) for the binary format.
 
 ---
 
@@ -906,10 +906,10 @@ Full accounting of how each library is linked:
 | `Library/Shared.lib` | Project reference (vcxproj:800) | Yes | Shared utilities |
 | `Library/Lua.lib` | `#pragma comment` in `src/presentation/effects/script/lua/lua.h:22` | Yes | Lua 5.x VM |
 | `Library/lualib.lib` | `#pragma comment` in `lauxlib.h:17` | Yes | Lua standard libraries |
-| `Library/NPGameLib.lib` | `#pragma comment` in `src/client/cracker.cpp:568,570` under `#ifdef _npGAME_GUARD` | **No** — `_npGAME_GUARD` is commented out | nProtect GameGuard client |
+| `Library/NPGameLib.lib` | `#pragma comment` in `cracker.cpp` (removed) under `#ifdef _npGAME_GUARD` | **No** — `_npGAME_GUARD` is commented out | nProtect GameGuard client |
 | `Library/npkcrypt.lib` (in nprotect/) | Explicit in AdditionalDependencies as `nprotect\npkcrypt.lib` | Yes | nProtect encryption |
 | `Library/HanDes.lib` | `<Library Include="HanDes.lib">` MSBuild item at vcxproj:774 | Yes | Korean character handling |
-| `Library/nsprite.lib` | `#pragma comment` at `src/client/cracker.cpp:554` is **COMMENTED OUT** (`//#pragma`) | **No** | nSprite client rendering |
+| `Library/nsprite.lib` | `#pragma comment` at `cracker.cpp` (removed) is **COMMENTED OUT** (`//#pragma`) | **No** | nSprite client rendering |
 | `Library/nsprtsvr.lib` | The `#pragma comment(lib,"nSprite\\nsprtsvr.lib")` at `DllServer.cpp:2606` is **inside a block comment** (`/* ... */` spanning lines 2602–2639). The entire nSprite section is commented out. | **No** | nSprite server anti-cheat renderer (Chinese build only); not linked in any active configuration |
 | `Library/ohZipLib.lib` | `#pragma comment` in `src/WinInt/WinIntThread.h:15` | Yes | ZIP decompression |
 | `Library/PristonSQLDll.lib` | `#pragma comment` in `src/server/DllServer.cpp:45` | Yes (server) | Import lib for PristonSQLDll.dll |
@@ -940,10 +940,10 @@ Note: `XTrapCC_mt.lib` is the only XTrap lib that appears unconditionally linked
 
 ```cpp
 imm32.lib      — IME input method (src/app/WinMain.cpp:136)
-vfw32.lib      — Video for Windows (src/client/avictrl.h:4)
+vfw32.lib      — Video for Windows (`avictrl.h` (removed))
 strmiids.lib   — DirectShow stream GUIDs (src/presentation/media/ParkDXPlayer.cpp:5)
 dxguid.lib     — DirectX GUIDs (src/presentation/media/ParkDXPlayer.cpp:6, also in AdditionalDependencies)
-shlwapi.lib    — Shell string/path functions (Shared/src/common.h via pragma)
+shlwapi.lib    — Shell string/path functions (Shared/`common.h` (removed) via pragma)
 wsock32.lib    — Winsock (src/network/transport/smwsock.cpp:25)
 wininet.lib    — WinINet HTTP (src/WinInt/WinIntThread.h:14; also src/app/WinMain.cpp:368 under VEITNAM)
 Urlmon.lib     — URL Moniker (src/app/WinMain.cpp:367 under _XTRAP_GUARD_4_ + VEITNAM; disabled)
@@ -1043,7 +1043,7 @@ and the DirectX SDK via `$(ProjectDir)Dependency\DirectX8\DXSDK\lib`.
 Because `$(SolutionDir)\src\` is an include path, headers are included with
 paths relative to `src/`, e.g.:
 ```cpp
-#include "smlib3d\\smd3d.h"       // → src/shared/smLib3d/smd3d.h
+#include "smlib3d\\smd3d.h"       // → `smd3d.h` (removed)
 #include "sinbaram\\sinlinkheader.h"
 #include "Language\\language.h"
 #include "hoBaram\\holinkheader.h"
@@ -1177,7 +1177,7 @@ pragma: `nprotect\CSAuth.lib`).
   not exist in the repository. The actual header is at `src/server/PristonSQLDll.h`
   (also listed separately). This is a stale/duplicate vcxproj entry.
 
-- **`_npGAME_GUARD` is DISABLED**: The define at `src/client/cracker.cpp` (line ~565)
+- **`_npGAME_GUARD` is DISABLED**: The define at `cracker.cpp` (removed) (line ~565)
   is commented out. This means `NPGameLib.lib` is never linked and GameGuard
   client protection is inactive. Do not assume GameGuard is running based on the
   presence of `nprotect/` source.

@@ -15,7 +15,7 @@ This document describes the three server-side field data file extensions (`.spm`
 | `src/Server/OnSever.cpp` | `STG_AREA::LoadStage()` (line 7745) orchestrates loading all three file types; `STG_AREA::Main()` (line 7410) drives spawn ticks; `rsOpenBossMonster()` (line 17495) handles boss spawn; boss time check at line 6321; `srGetMonsterItem()` (line 2272) executes drop roll |
 | `src/Server/onserver.h` | Declares `STG_AREA`, `rsSTG_MONSTER_LIST`, `sBOSS_MONSTER`, `sHCORE_MONSTER`, `_sHCORE_MONSTER`, `STG_START_POINT`, `smTRNAS_PLAYERINFO`; field constants `rsSOD_FIELD=30`, `rsBABEL_FIELD=27`, etc. |
 | `src/network/protocol/smPacket.h` | Defines `smCHAR_MONSTER_INFO` (line 547), `_FALLITEM` (line 536), `smTRNAS_PLAYERINFO` (line 1863), `FALLITEM_MAX=200`, `FALLITEM2_MAX=3`, `smTRANSCODE_PLAYERINFO=0x48470020` |
-| `src/smLib3d/smType.h` | Defines `fONE = 256`, `FLOATNS = 8` — the fixed-point scale factor used in all coordinate math |
+| `smType.h` (removed; now `src/core/GameUnits.h`) | Defines `fONE = 256`, `FLOATNS = 8` — the fixed-point scale factor used in all coordinate math |
 | `src/Server/svrEventSpawn.h` | Declares `rsEVENT_SPAWN` class (Bellatra SoD arena monster spawner), `rsEVENT_CODE_SPAWN_FLAG=0x200` |
 | `src/Server/svrEventSpawn.cpp` | Implements `rsEVENT_SPAWN::Main()`, `OpenCoreMonsters()`, `InitCoreMonster()` |
 | `src/Language/English/E_Set_EventSpawn.h` | Inline data arrays `sHCoreEvent1`, `sHCoreEvent2`, `sHCoreEvent3` — hardcoded fallback SoD round configurations used when `bellatra.ini` is absent |
@@ -149,7 +149,7 @@ struct STG_START_POINT {  // 12 bytes
 
 Records with `state == 0` are empty slots. The server iterates all 200 slots and uses only active ones.
 
-**Coordinate conversion:** When placed in 3D world space, spawn coordinates are multiplied by `fONE = 256` (defined in `src/smLib3d/smType.h`). For example: `x = StartPoint[cnt].x * fONE` at `src/Server/OnSever.cpp`. This is confirmed.
+**Coordinate conversion:** When placed in 3D world space, spawn coordinates are multiplied by `fONE = 256` (defined in `smType.h` (removed; now `src/core/GameUnits.h`)). For example: `x = StartPoint[cnt].x * fONE` at `src/Server/OnSever.cpp`. This is confirmed.
 
 **What spawn points do:**
 - The server selects a spawn point where `StartPointNearPlay[cnt] > 0` (at least one player nearby) AND `StartPointMonCount[cnt] < rsMonsterList.OpenLimit` (under the per-point cap) AND `dwStartPoint_OpenTime[cnt] < dwPlayServTime` (cooldown expired).
@@ -666,7 +666,7 @@ struct smTRNAS_PLAYERINFO {  // logical field order, disk encoding is explicit
 
 13. **Server-only**: All `.spm`/`.spp`/`.spc` parsing is inside `#ifdef _W_SERVER` blocks or called from server-only code paths. The client has no awareness of these files. The client only learns about monsters via network packets (`smTRANSCODE_OPENMONSTER`, `smTRANSCODE_PLAYERINFO = 0x48470020`).
 
-14. **`fONE = 256` (FLOATNS = 8)**: The active fixed-point scale. An older commented-out definition used `fONE = 512` (FLOATNS = 9). Defined in `src/smLib3d/smType.h`. All spawn coordinates and distances in 3D world space are in fixed-point units where integer 1 = 1/256th of a "world unit". The `.spp` integer coordinates multiplied by `fONE = 256` give actual world positions.
+14. **`fONE = 256` (FLOATNS = 8)**: The active fixed-point scale. An older commented-out definition used `fONE = 512` (FLOATNS = 9). Defined in `smType.h` (removed; now `src/core/GameUnits.h`). All spawn coordinates and distances in 3D world space are in fixed-point units where integer 1 = 1/256th of a "world unit". The `.spp` integer coordinates multiplied by `fONE = 256` give actual world positions.
 
 15. **SPC uses a fixed 504-byte disk stride, not native sizeof.** FixedNpcFile explicitly expands the four-byte lpMonInfo hole to the native pointer layout, clears the pointer and relocates the character tail. Exactly 100 records occupy 50,400 bytes.
 

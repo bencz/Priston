@@ -2109,16 +2109,16 @@ integer units).
 
 | Constant | Value | File:Line |
 |---|---|---|
-| `fONE` | 256 | `src/shared/smLib3d/smType.h:21` |
-| `FLOATNS` | 8 | `src/shared/smLib3d/smType.h:22` |
-| `DEFAULT_CONTRAST` | 300 | `src/shared/smLib3d/smType.h:40` |
-| `DEFAULT_BRIGHT` | 160 | `src/shared/smLib3d/smType.h:41` |
+| `fONE` | 256 | `smType.h` (removed; now `src/core/GameUnits.h`) |
+| `FLOATNS` | 8 | `smType.h` (removed; now `src/core/GameUnits.h`) |
+| `DEFAULT_CONTRAST` | 300 | `smType.h` (removed; now `src/core/GameUnits.h`) |
+| `DEFAULT_BRIGHT` | 160 | `smType.h` (removed; now `src/core/GameUnits.h`) |
 
 ---
 
 ## Key Structs
 
-### smRENDVERTEX  (`src/shared/smLib3d/smType.h:221–242`)
+### smRENDVERTEX  (`smType.h` (removed; now `src/core/GameUnits.h`))
 
 The in-flight per-vertex working structure that carries lighting state through
 the pipeline.
@@ -2137,9 +2137,9 @@ the pipeline.
 | `lpSourceVertex` | pointer | Back-pointer to source `smVERTEX` |
 
 Channel index order is BGRA (not RGBA): `SMC_B=0, SMC_G=1, SMC_R=2, SMC_A=3`
-(`src/shared/smLib3d/smType.h:59–62`).
+(`smType.h` (removed; now `src/core/GameUnits.h`)).
 
-### smRENDLIGHT  (`src/shared/smLib3d/smType.h:256–263`)
+### smRENDLIGHT  (`smType.h` (removed; now `src/core/GameUnits.h`))
 
 One slot in either the world (`smRendLight[]`) or object (`smRendObjLight[]`)
 dynamic light pools.
@@ -2154,7 +2154,7 @@ dynamic light pools.
 | `falloffDivisor` | int | `dRange >> 8`, with zero replaced by one; computed by both `ProjectedGeometry::AddDynamicLight` overloads alongside `dRange` |
 | `r, g, b, a` | int | Light colour (0–255 range integer) |
 
-### smMATERIAL  (`src/shared/smLib3d/smType.h:592–634`)
+### smMATERIAL  (`smType.h` (removed; now `src/core/GameUnits.h`))
 
 The per-material descriptor that controls blend mode, SelfIllum, and alpha
 behaviour. Key fields relevant to lighting:
@@ -2175,7 +2175,7 @@ behaviour. Key fields relevant to lighting:
 ### Declaration
 
 ```cpp
-// src/shared/smLib3d/smRend3d.cpp:28–29
+// `smRend3d.cpp` (removed; now `src/render/scene/ProjectedGeometry.cpp`)
 // static POINT3D pLight = { -fONE, 1, fONE/2 };   // commented alternative
 static POINT3D pLight = { fONE/4, fONE/2, -fONE };
 ```
@@ -2192,7 +2192,7 @@ In integer fixed-point units with `fONE=256`:
 any class. It can be overridden at runtime via:
 
 ```cpp
-// src/shared/smLib3d/smRend3d.cpp:4239–4244
+// `smRend3d.cpp` (removed; now `src/render/scene/ProjectedGeometry.cpp`)
 void smSetRendLightVect( int x, int y, int z )
 {
     pLight.x = x;
@@ -2210,12 +2210,12 @@ The stage system has a separate, independent light vector stored in
 
 ### Location
 
-`src/shared/smLib3d/smRend3d.cpp`, function `smRENDER3D::AddObjectVertex()`.
+`smRend3d.cpp` (removed; now `src/render/scene/ProjectedGeometry.cpp`), function `smRENDER3D::AddObjectVertex()`.
 
 ### Path Selection
 
 The object file header flag `OBJ_HEAD_TYPE_NEW_NORMAL = 0x80000000u`
-(`src/smtoase/smd_format.h:275`) selects between two lighting paths.
+(`smd_format.h` (removed)) selects between two lighting paths.
 
 ### Path A — NEW_NORMAL (warm-tinted)
 
@@ -2294,7 +2294,7 @@ the baseline, down toward 0.
 After either path, `r, g, b` are written into `sLight[]`:
 
 ```cpp
-// src/shared/smLib3d/smRend3d.cpp:1484–1488
+// `smRend3d.cpp` (removed; now `src/render/scene/ProjectedGeometry.cpp`)
 sColor = RendVertex[ nRendVertex ].sLight;
 *sColor++ = (short)r;   // sLight[SMC_B]
 *sColor++ = (short)g;   // sLight[SMC_G]
@@ -2313,7 +2313,7 @@ memory.
 ## 3. Stage Baked Vertex Lighting (`SetVertexShade`)
 
 Stage geometry lighting is **baked at load time** by `smSTAGE3D::SetVertexShade()`
-(`src/shared/smLib3d/smStage3d.cpp:1192–1300`). This is called once when the stage
+(`smStage3d.cpp` (removed; now `src/game/world/Stage.cpp`)). This is called once when the stage
 map is loaded, not per frame.
 
 ### Stage Light Vector
@@ -2322,13 +2322,13 @@ The stage has its own directional light vector, separate from the renderer's
 `pLight`:
 
 ```cpp
-// src/shared/smLib3d/smStage3d.cpp:365–367  (smSTAGE3D constructor)
+// `smStage3d.cpp` (removed; now `src/game/world/Stage.cpp`)  (smSTAGE3D constructor)
 VectLight.x = fONE;       // 256
 VectLight.y = -fONE;      // -256
 VectLight.z = fONE / 2;   // 128
 ```
 
-`VectLight` is an instance field (`src/shared/smLib3d/smStage3d.h:49`) and can be
+`VectLight` is an instance field (`smStage3d.h` (removed; now `src/game/world/Stage.h`)) and can be
 overridden before `SetVertexShade()` is called. Login code at
 `src/presentation/ui/login/HoLogin.cpp:774–776` sets it from a config value.
 
@@ -2337,13 +2337,13 @@ overridden before `SetVertexShade()` is called. Login code at
 1. **Normal accumulation**: For every face, compute the cross-product normal
    `pn` via `SetNormal()`. Each face's `VectNormal[0/1/2]` (short[3]) is set.
    Each vertex accumulates the normals of all adjacent faces
-   (`src/shared/smLib3d/smStage3d.cpp:1236–1241`).
+   (`smStage3d.cpp` (removed; now `src/game/world/Stage.cpp`)).
 
 2. **Per-vertex average**: `normal[cnt] /= NormalCnt[cnt]`
-   (`src/shared/smLib3d/smStage3d.cpp:1250–1252`).
+   (`smStage3d.cpp` (removed; now `src/game/world/Stage.cpp`)).
 
 3. **Shade computation and vertex colour modulation**
-   (`src/shared/smLib3d/smStage3d.cpp:1260–1277`):
+   (`smStage3d.cpp` (removed; now `src/game/world/Stage.cpp`)):
 
 ```cpp
 if( isSetLight )
@@ -2379,20 +2379,20 @@ sDef_Color.B = (sDef_Color.B * gShade) >> 8
 
 This modulates the vertex's pre-existing base colour rather than replacing it.
 Vertices initialised by `AddVertex()` start with `sDef_Color = 255/255/255/255`
-(`src/shared/smLib3d/smStage3d.cpp:1047–1078`), so by default the modulation is
+(`smStage3d.cpp` (removed; now `src/game/world/Stage.cpp`)), so by default the modulation is
 equivalent to setting the channel to `gShade`.
 
 4. **Transparency alpha**: After shading, any face whose material has
    `Transparency > 0` sets all three of that face's vertices to
    `sDef_Color[SMC_A] = 255 - (BYTE)(transp * 255)`
-   (`src/shared/smLib3d/smStage3d.cpp:1285–1292`).
+   (`smStage3d.cpp` (removed; now `src/game/world/Stage.cpp`)).
 
 ### AddVertexLightRound — Baked Point Lights
 
-`smSTAGE3D::AddVertexLightRound()` (`src/shared/smLib3d/smStage3d.cpp:1303–1373`)
+`smSTAGE3D::AddVertexLightRound()` (`smStage3d.cpp` (removed; now `src/game/world/Stage.cpp`))
 adds a baked point-light contribution on top of `sDef_Color`. Unlike the
 runtime dynamic lights this uses a real `sqrt()` for accurate distance
-attenuation. Clamped at 360 per channel (`src/shared/smLib3d/smStage3d.cpp:1355–1357`).
+attenuation. Clamped at 360 per channel (`smStage3d.cpp` (removed; now `src/game/world/Stage.cpp`)).
 
 ```
 dRange = ((Range/256)*72 >> 8)^2
@@ -2404,7 +2404,7 @@ sDef_Color.R += dr   (clamped to 360)
 
 ### AddDynLight — Stage Light List
 
-`smSTAGE3D::AddDynLight()` (`src/shared/smLib3d/smStage3d.cpp:1385–1401`) stores a
+`smSTAGE3D::AddDynLight()` (`smStage3d.cpp` (removed; now `src/game/world/Stage.cpp`)) stores a
 light into `smLight[]` / `nLight` — the stage's own dynamic light list (`int
 nLight`, `smLIGHT3D *smLight` in `smStage3d.h:42–32`). This is a **separate
 pool from the renderer's `smRendLight[]`**. How `smLight[]` is consumed at draw
@@ -2423,13 +2423,13 @@ The renderer (`smRENDER3D`) maintains two pools declared in `smrend3d.h:117–12
 | World lights | `smRendLight[64]` | `nRendLight` | no `SMLIGHT_TYPE_OBJ` |
 | Object lights | `smRendObjLight[64]` | `nRendObjLight` | `SMLIGHT_TYPE_OBJ` set |
 
-Pool capacity: `REND_LIGHT_MAX = 64` (`src/shared/smLib3d/smrend3d.h:48`).
+Pool capacity: `REND_LIGHT_MAX = 64` (`smrend3d.h` (removed; now `src/render/scene/ProjectedGeometry.h`)).
 
 ### AddDynamicLight Registration
 
 `smRENDER3D::AddDynamicLight(type, x, y, z, r, g, b, a, Range)`
-(`src/shared/smLib3d/smRend3d.cpp:534–692`) routes by the `SMLIGHT_TYPE_OBJ`
-(`= 0x00008`, `src/shared/smLib3d/smType.h:137`) bit in `type`:
+(`smRend3d.cpp` (removed; now `src/render/scene/ProjectedGeometry.cpp`)) routes by the `SMLIGHT_TYPE_OBJ`
+(`= 0x00008`, `smType.h` (removed; now `src/core/GameUnits.h`)) bit in `type`:
 
 - If `type & SMLIGHT_TYPE_OBJ` is set → stored in `smRendObjLight[]`
 - Otherwise → stored in `smRendLight[]`
@@ -2449,7 +2449,7 @@ controls whether object lights are applied.
 World lights are cleared once per frame via `ClearLight()`. `src/presentation/ui/login/HoLogin.cpp:1981`
 calls `smRender.ClearLight()` before registering dynamic lights each frame.
 
-### SetDynamicObjLight (`src/shared/smLib3d/smRend3d.cpp:2239–2288`)
+### SetDynamicObjLight (`smRend3d.cpp` (removed; now `src/render/scene/ProjectedGeometry.cpp`))
 
 Applied to each visible vertex during `GeomVertex2D()` if
 `bApplyRendObjLight && nRendObjLight`.
@@ -2492,7 +2492,7 @@ the axis tests suppress the light during that interval without changing either
 derived value. Native GPU light capture still observes `Range` and the existing
 light-state revision; the cached CPU divisor is not a shader or serialized field.
 
-### SetDynamicLight (`src/shared/smLib3d/smRend3d.cpp:2292–2338`)
+### SetDynamicLight (`smRend3d.cpp` (removed; now `src/render/scene/ProjectedGeometry.cpp`))
 
 Identical algorithm applied to the world (`smRendLight[]`) pool. Applied when
 `nRendLight > 0`.
@@ -2500,7 +2500,7 @@ Identical algorithm applied to the world (`smRendLight[]`) pool. Applied when
 ### sLight Clamp
 
 Both `SetDynamicObjLight` and `SetDynamicLight` clamp `sLight[R/G/B]` to 540
-after each light is added (`src/shared/smLib3d/smRend3d.cpp:2280–2282`,
+after each light is added (`smRend3d.cpp` (removed; now `src/render/scene/ProjectedGeometry.cpp`),
 `2328–2330`):
 
 ```cpp
@@ -2513,7 +2513,7 @@ This allows headroom above 255 for the specular overflow channel.
 
 ## 5. Per-Vertex Processing Pipeline: `GeomVertex2D()`
 
-`smRENDER3D::GeomVertex2D(int ColorEffect)` (`src/shared/smLib3d/smRend3d.cpp:2588–2644`)
+`smRENDER3D::GeomVertex2D(int ColorEffect)` (`smRend3d.cpp` (removed; now `src/render/scene/ProjectedGeometry.cpp`))
 executes the following sequence for every visible vertex:
 
 1. `DxProjectionWork(rv)` — perspective-divide, fill `rv->xy`, `rv->zb`,
@@ -2530,7 +2530,7 @@ executes the following sequence for every visible vertex:
 Steps 2–4 all accumulate into `sLight[]`. Step 5 converts the accumulator to
 the final byte channels sent to D3D.
 
-### SetRendColor: sLight → bCol + bSpe (`src/shared/smLib3d/smRend3d.cpp:2422–2438`)
+### SetRendColor: sLight → bCol + bSpe (`smRend3d.cpp` (removed; now `src/render/scene/ProjectedGeometry.cpp`))
 
 ```cpp
 for( cnt=0; cnt<4; cnt++ ) {
@@ -2555,9 +2555,9 @@ Mapping:
 
 `bSpe` is the specular overflow written as the D3D vertex specular colour.
 `D3DRENDERSTATE_SPECULARENABLE = TRUE` is set at device init
-(`src/shared/smLib3d/smDsx.cpp:637`).
+(`smDsx.cpp` (removed)).
 
-### AddLight: Global Colour Tint (`src/shared/smLib3d/smRend3d.cpp:2410–2419`)
+### AddLight: Global Colour Tint (`smRend3d.cpp` (removed; now `src/render/scene/ProjectedGeometry.cpp`))
 
 ```cpp
 sv->sLight[ SMC_R ] += r;
@@ -2576,12 +2576,12 @@ in `sLight` units.
 
 ### Trigger
 
-`smMATERIAL::SelfIllum` is a `float` field (`src/shared/smLib3d/smType.h:613`). When
+`smMATERIAL::SelfIllum` is a `float` field (`smType.h` (removed; now `src/core/GameUnits.h`)). When
 it is non-zero, the material uses `SetD3DRendBuff2()` instead of
 `SetD3DRendBuff()` to fill the draw buffer.
 
 ```cpp
-// src/shared/smLib3d/smRend3d.cpp:4110–4115
+// `smRend3d.cpp` (removed; now `src/render/scene/ProjectedGeometry.cpp`)
 if ( smRendMaterial[MatNum].SelfIllum != 0 )
     rendcnt = SetD3DRendBuff2( RendBuff, MatNum, FALSE );
 else if( smRendMaterial[MatNum].UseState & sMATS_SCRIPT_BLINK_COLOR )
@@ -2595,12 +2595,12 @@ The same logic applies for the TexClip (large-texture clipped) pass at lines
 
 ### Effect
 
-In `SetD3DRendBuff2()` (`src/shared/smLib3d/smRend3d.cpp:3302–3470`), the diffuse
+In `SetD3DRendBuff2()` (`smRend3d.cpp` (removed; now `src/render/scene/ProjectedGeometry.cpp`)), the diffuse
 colour word is OR-ed with `0x00FFFFFF` before being written to the D3D vertex
 buffer:
 
 ```cpp
-// src/shared/smLib3d/smRend3d.cpp:3340
+// `smRend3d.cpp` (removed; now `src/render/scene/ProjectedGeometry.cpp`)
 *((DWORD *)(RenderBuff++)) = (*((DWORD *)rv->bCol)) | 0x00FFFFFF;
 ```
 
@@ -2623,7 +2623,7 @@ the specular slot, removing any specular overflow for self-illuminated materials
 
 ## 7. Blend Modes
 
-### Constants (`src/shared/smLib3d/smType.h:652–658`)
+### Constants (`smType.h` (removed; now `src/core/GameUnits.h`))
 
 ```c
 #define SMMAT_BLEND_NONE      0x00
@@ -2635,7 +2635,7 @@ the specular slot, removing any specular overflow for self-illuminated materials
 #define SMMAT_BLEND_INVSHADOW 0x06
 ```
 
-### D3D Blend State Assignments (`src/shared/smLib3d/smRend3d.cpp:3885–3927`)
+### D3D Blend State Assignments (`smRend3d.cpp` (removed; now `src/render/scene/ProjectedGeometry.cpp`))
 
 The blend states are set in `SetD3DRendState()`:
 
@@ -2668,7 +2668,7 @@ destination unchanged. This inverts the darkening direction compared to SHADOW.
 Before the blend-factor switch, the code sets:
 
 ```cpp
-// src/shared/smLib3d/smRend3d.cpp:3883
+// `smRend3d.cpp` (removed; now `src/render/scene/ProjectedGeometry.cpp`)
 renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREMAPBLEND, D3DTBLEND_MODULATE);
 ```
 
@@ -2676,7 +2676,7 @@ The `D3DTBLEND_MODULATE` setting multiplies the texture colour by the vertex
 diffuse colour (`bCol`). This is the fixed-function legacy blend state for
 D3D3; it is overridden by texture-stage state setup when multi-texture is used.
 
-### Alpha Test (`src/shared/smLib3d/smRend3d.cpp:3980–3987`)
+### Alpha Test (`smRend3d.cpp` (removed; now `src/render/scene/ProjectedGeometry.cpp`))
 
 When `MapOpacity == TRUE`:
 
@@ -2686,10 +2686,10 @@ renderDevice.SetRenderState(D3DRENDERSTATE_ALPHAREF, AlphaTestDepth);  // defaul
 renderDevice.SetRenderState(D3DRENDERSTATE_ALPHAFUNC, D3DCMP_GREATEREQUAL);
 ```
 
-`AlphaTestDepth` is initialised to 60 at device init (`src/shared/smLib3d/smDsx.cpp:646`).
+`AlphaTestDepth` is initialised to 60 at device init (`smDsx.cpp` (removed)).
 Fragments with alpha < 60 are discarded.
 
-### Z-Write Auto-Disable (`src/shared/smLib3d/smRend3d.cpp:3989–3994`)
+### Z-Write Auto-Disable (`smRend3d.cpp` (removed; now `src/render/scene/ProjectedGeometry.cpp`))
 
 When `ZWriteAuto == TRUE` (can be set externally):
 
@@ -2700,11 +2700,11 @@ else
     renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
 ```
 
-`ZWriteAuto` is `FALSE` by default (`src/shared/smLib3d/smDsx.cpp` init). It must be
+`ZWriteAuto` is `FALSE` by default (`smDsx.cpp` (removed) init). It must be
 explicitly enabled if the caller wants automatic Z-write suppression for
 transparent surfaces.
 
-### Back-Face Culling (`src/shared/smLib3d/smRend3d.cpp:3975–3978`)
+### Back-Face Culling (`smRend3d.cpp` (removed; now `src/render/scene/ProjectedGeometry.cpp`))
 
 ```cpp
 if ( lpMaterial->TwoSide )
@@ -2717,7 +2717,7 @@ else
 
 ## 8. Material Draw Ordering
 
-`smRENDER3D::AddRendMaterialList()` (`src/shared/smLib3d/smRend3d.cpp:2441–2457`)
+`smRENDER3D::AddRendMaterialList()` (`smRend3d.cpp` (removed; now `src/render/scene/ProjectedGeometry.cpp`))
 decides where each material goes in the draw order list `RendMatrialList[]`:
 
 - **Front of list** (`RendMatrialList[0..RMatListCnt-1]`): materials where
@@ -2728,7 +2728,7 @@ decides where each material goes in the draw order list `RendMatrialList[]`:
 The rear list is filled from the back of the array inward (ring-buffer technique):
 `RendMatrialList[ RMatListRearCnt-- ] = MatNum`.
 
-`RenderD3D()` (`src/shared/smLib3d/smRend3d.cpp:4171–4236`) draws:
+`RenderD3D()` (`smRend3d.cpp` (removed; now `src/render/scene/ProjectedGeometry.cpp`)) draws:
 
 1. Front list (opaque, front-to-back, skipping `sMATS_SCRIPT_RENDLATTER` items).
 2. Rear list (transparent, rear-to-back, skipping `sMATS_SCRIPT_RENDLATTER`).
@@ -2907,7 +2907,7 @@ bSpe (DWORD)  = 0x00000000
   the float value is not used in that function's body.
 
 - **`smSetRendLightVect` call sites**: The function is defined at
-  `src/shared/smLib3d/smRend3d.cpp:4239`. Its call sites were not systematically
+  `smRend3d.cpp` (removed; now `src/render/scene/ProjectedGeometry.cpp`). Its call sites were not systematically
   searched; it is known to be called in character/stage drawing to update
   `pLight` between render passes.
 

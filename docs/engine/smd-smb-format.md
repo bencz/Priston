@@ -55,14 +55,14 @@ alone cannot distinguish a model from a stage.
 | `src/assets/models/PatternCache.cpp` | Immutable model cache and per-request loading; the former global importer context is removed. |
 | `tests/LegacyAssetCompatibilityTests.cpp`, `tests/LegacyPatternTests.cpp` | Synthetic signatures/layouts and real material compatibility fixtures; registration depends on CMake conditions. |
 | `src/core/GameUnits.h`, `src/render/scene/ProjectedGeometry.h`, `src/render/materials/EffectMaterials.h` | Current game/procedural runtime types; not the FILE32 serialization boundary. |
-| `src/smLib3d/smObj3d.h` (removed) | Historical `smOBJ3D` (per-mesh node) and `smPAT3D` (container) class declarations. |
-| `src/smLib3d/smObj3d.cpp` | `smOBJ3D::SaveFile` / `LoadFile`, `smPAT3D::SaveFile` / `LoadFile`, `smOBJ3D::WorldForm` (skinning), `smPAT3D::LinkObject` (hierarchy). |
+| `smObj3d.h` (removed; now `src/smLib3d/include/smLib3d/Asset.h`) (removed) | Historical `smOBJ3D` (per-mesh node) and `smPAT3D` (container) class declarations. |
+| `smObj3d.cpp` (removed; now `src/smLib3d/src/Asset.cpp`) | `smOBJ3D::SaveFile` / `LoadFile`, `smPAT3D::SaveFile` / `LoadFile`, `smOBJ3D::WorldForm` (skinning), `smPAT3D::LinkObject` (hierarchy). |
 | `src/smLib3d/src/ImportVersion1.cpp` | Active explicit byte decoder for FILE32 models and stages; no old runtime class dependency. |
 | `src/game/world/Stage.h`, `Stage.cpp` | Native stage ownership and game collision projection, separate from the serialized layout. |
-| `src/smLib3d/smTexture.h` (removed) | Historical `smMATERIAL`, `smMATERIAL_GROUP`, `smTEXTUREHANDLE` declarations. |
-| `src/smLib3d/smTexture.cpp` | `smMATERIAL_GROUP::GetSaveSize`, `SaveFile`, `LoadFile` — full string-table I/O. |
-| `src/smLib3d/smRead3d.cpp` | ASE loader (`smASE_Read`, `smASE_ReadBone`, `smSTAGE3D_ReadASE`); material script parsing. |
-| `src/smLib3d/smmatrix.cpp` | `D3DMath_QuaternionSlerp`, `smFMatrixFromQuaternion`, matrix utilities. |
+| `smTexture.h` (removed; now `src/render/materials/EffectMaterials.h`) (removed) | Historical `smMATERIAL`, `smMATERIAL_GROUP`, `smTEXTUREHANDLE` declarations. |
+| `smTexture.cpp` (removed; now `src/render/materials/EffectMaterials.cpp`) | `smMATERIAL_GROUP::GetSaveSize`, `SaveFile`, `LoadFile` — full string-table I/O. |
+| `smRead3d.cpp` (removed; now `src/smLib3d/src/ImportVersion1.cpp`) | ASE loader (`smASE_Read`, `smASE_ReadBone`, `smSTAGE3D_ReadASE`); material script parsing. |
+| `smmatrix.cpp` (removed; now `src/core/GameMath.cpp`) | `D3DMath_QuaternionSlerp`, `smFMatrixFromQuaternion`, matrix utilities. |
 
 ---
 
@@ -72,7 +72,7 @@ Mesh vertex coordinates in the binary files use integer fixed-point with `fONE =
 fractional bits, `FLOATNS = 8`). A stored value of `256` represents `1.0` world unit.
 
 ```
-// src/smLib3d/smType.h
+// `smType.h` (removed; now `src/core/GameUnits.h`)
 #define fONE    256
 #define FLOATNS 8
 ```
@@ -111,8 +111,8 @@ then **seeks to every selected object's ObjFilePoint**, including full-model loa
 Length bounds the declared blob. Padding between blobs is possible; do not assume
 the next object's start is the previous reader position.
 
-**Source**: `src/smLib3d/smObj3d.cpp` (`smPAT3D::LoadFile`),
-`src/smLib3d/smObj3d.cpp` (`smPAT3D::SaveFile`).
+**Source**: `smObj3d.cpp` (removed; now `src/smLib3d/src/Asset.cpp`) (`smPAT3D::LoadFile`),
+`smObj3d.cpp` (removed; now `src/smLib3d/src/Asset.cpp`) (`smPAT3D::SaveFile`).
 
 ### `smDFILE_HEADER` — 556 bytes
 
@@ -126,7 +126,7 @@ the next object's start is the previous reader position.
 | 40 | `int32_t` | `TmFrameCounter` | Number of valid entries in the `TmFrame` array. |
 | 44 | `smFRAME_POS[32]` | `TmFrame` | Frame-search acceleration table (512 bytes) — maps frame ranges to positions in animation arrays. |
 
-Layout size: `smDFILE_HEADER = 556 bytes` — `src/smLib3d/smFileFormat.h`.
+Layout size: `smDFILE_HEADER = 556 bytes` — `smFileFormat.h` (removed; now `src/smLib3d/src/ImportVersion1.cpp`).
 
 ### `smDFILE_OBJINFO` — 40 bytes
 
@@ -138,7 +138,7 @@ Follows immediately after `smDFILE_HEADER`.
 | 32 | `int32_t` | `Length` | Declared object range; at least 2236 bytes, bounded against file length and actual consumption. |
 | 36 | `int32_t` | `ObjFilePoint` | Absolute byte offset of the `smOBJ3D` struct within the file. Used for both full and named-node loads. |
 
-Layout size: `smDFILE_OBJINFO = 40 bytes` — `src/smLib3d/smFileFormat.h`.
+Layout size: `smDFILE_OBJINFO = 40 bytes` — `smFileFormat.h` (removed; now `src/smLib3d/src/ImportVersion1.cpp`).
 
 ### `smFRAME_POS` — 16 bytes
 
@@ -153,7 +153,7 @@ Used in both `smDFILE_HEADER` and inside each `smOBJ3D` to build per-channel
 | `PosCnt` | `int32_t` | Number of keyframes from `PosNum` to end of this slot. |
 
 Up to 32 of these structs are stored per channel (`OBJ_FRAME_SEARCH_MAX = 32`,
-`src/smLib3d/smObj3d.h`).
+`smObj3d.h` (removed; now `src/smLib3d/include/smLib3d/Asset.h`)).
 
 ---
 
@@ -171,13 +171,13 @@ Up to 32 of these structs are stored per channel (`OBJ_FRAME_SEARCH_MAX = 32`,
 | 20 | `LastSearchMaterial` | `int32_t` | Cache for last-searched material index (runtime). |
 | 24 | `szLastSearchName[64]` | `char[64]` | Cache for last-searched name (runtime). |
 
-`static_assert(sizeof(smMATERIAL_GROUP_FILE32) == 88)` — `src/smLib3d/smFileFormat.h`.
+`static_assert(sizeof(smMATERIAL_GROUP_FILE32) == 88)` — `smFileFormat.h` (removed; now `src/smLib3d/src/ImportVersion1.cpp`).
 
 `GetSaveSize()` includes `sizeof(smMATERIAL_GROUP_FILE32)` (88) + per-material
 `sizeof(smMATERIAL_FILE32)` (320) + per
 `InUse` material: `sizeof(int)` (the `strLen` prefix) + sum of all filename string lengths
 (null-terminators included) for both diffuse/opacity pairs and anim texture pairs.
-**Source**: `src/smLib3d/smTexture.cpp` (`smMATERIAL_GROUP::GetSaveSize`).
+**Source**: `smTexture.cpp` (removed; now `src/render/materials/EffectMaterials.cpp`) (`smMATERIAL_GROUP::GetSaveSize`).
 
 #### `smMATERIAL` / `smMATERIAL_FILE32` — 320 bytes
 
@@ -210,7 +210,7 @@ Up to 32 of these structs are stored per channel (`OBJ_FRAME_SEARCH_MAX = 32`,
 | 312 | `Shift_FrameSpeed` | `uint32_t` | Right-shift applied to frame counter for animation speed. |
 | 316 | `AnimationFrame` | `uint32_t` | Current frame index or `SMTEX_AUTOANIMATION (0x100)` for auto. |
 
-`static_assert(sizeof(smMATERIAL_FILE32) == 320)` — `src/smLib3d/smFileFormat.h`.
+`static_assert(sizeof(smMATERIAL_FILE32) == 320)` — `smFileFormat.h` (removed; now `src/smLib3d/src/ImportVersion1.cpp`).
 
 #### Material String Table (variable length)
 
@@ -319,9 +319,9 @@ The data is written in this order:
 [char[32]  * nVertex]          only present if Physique != 0 — bone name per vertex
 ```
 
-**Source**: `src/smLib3d/smObj3d.cpp` (`GetSaveSize`),
-`src/smLib3d/smObj3d.cpp` (`SaveFile`),
-`src/smLib3d/smObj3d.cpp` (`LoadFile`).
+**Source**: `smObj3d.cpp` (removed; now `src/smLib3d/src/Asset.cpp`) (`GetSaveSize`),
+`smObj3d.cpp` (removed; now `src/smLib3d/src/Asset.cpp`) (`SaveFile`),
+`smObj3d.cpp` (removed; now `src/smLib3d/src/Asset.cpp`) (`LoadFile`).
 
 #### `smOBJ3D` / `smOBJ3D_FILE32` — 2236 bytes
 
@@ -380,7 +380,7 @@ The data is written in this order:
 | 1720 | `TmScaleFrame[32]` | `smFRAME_POS[32]` (512 bytes) | Frame-range search table for scale. |
 | 2232 | `TmFrameCnt` | `int32_t` | Number of active search-range entries in each channel table, from 0 through 32. |
 
-`static_assert(sizeof(smOBJ3D_FILE32) == 2236)` — `src/smLib3d/smFileFormat.h`.
+`static_assert(sizeof(smOBJ3D_FILE32) == 2236)` — `smFileFormat.h` (removed; now `src/smLib3d/src/ImportVersion1.cpp`).
 
 ---
 
@@ -391,7 +391,7 @@ The data is written in this order:
 | `x, y, z` | `int32_t[3]` | Position in **object space** (fixed-point * 256). |
 | `nx, ny, nz` | `int32_t[3]` | Offset-encoded normal endpoints. Subtract the position to obtain the direction before normal transformation; do not treat the stored components as normalized floats. |
 
-Normal transformation in `WorldForm()` (`src/smLib3d/smObj3d.cpp`):
+Normal transformation in `WorldForm()` (`smObj3d.cpp` (removed; now `src/smLib3d/src/Asset.cpp`)):
 - If `Head & OBJ_HEAD_TYPE_NEW_NORMAL`: transform normal by `mWorld` (same matrix as position).
 - Otherwise: transform normal by `mLocal` (rotation-only, no translation component).
 
@@ -439,7 +439,7 @@ Translation is in row 4: `_41 = tx`, `_42 = ty`, `_43 = tz`, `_44 = 1*256` (or `
 
 `smPAT3D::SetFixPosi()` accesses `obj3d[0]->Tm._41/_42/_43` for the world-position pivot —
 note `_41 = x`, `_42 = z_engine`, `_43 = y_engine` (engine Y and Z axes are swapped relative
-to typical conventions). See `src/smLib3d/smObj3d.cpp`.
+to typical conventions). See `smObj3d.cpp` (removed; now `src/smLib3d/src/Asset.cpp`).
 
 Layout size: `smMATRIX = 64 bytes` and Layout size: `smFMATRIX = 64 bytes`.
 
@@ -500,8 +500,8 @@ smWorldVertex[cnt].z = (ry>>FLOATNS) + mMat->_42;  // note y/z swap in world ver
 smWorldVertex[cnt].y = (rz>>FLOATNS) + mMat->_43;
 ```
 
-**Source**: `src/smLib3d/smObj3d.cpp` (save/load of physique data, pointer fixup,
-and `GetObjectFromName` resolution), `src/smLib3d/smObj3d.cpp` (`WorldForm`).
+**Source**: `smObj3d.cpp` (removed; now `src/smLib3d/src/Asset.cpp`) (save/load of physique data, pointer fixup,
+and `GetObjectFromName` resolution), `smObj3d.cpp` (removed; now `src/smLib3d/src/Asset.cpp`) (`WorldForm`).
 
 ---
 
@@ -516,13 +516,13 @@ Usage:
 
 1. `smASE_ReadBone(file)` or `smPAT3D::LoadFile(smbPath)` loads the skeleton as a `smPAT3D`.
 2. `smASE_SetPhysique(pat3d)` stores it globally so subsequent `smPAT3D::LoadFile` calls
-   (`smASE_GetPhysique()` return value at `src/smLib3d/smObj3d.cpp`) resolve physique
+   (`smASE_GetPhysique()` return value at `smObj3d.cpp` (removed; now `src/smLib3d/src/Asset.cpp`)) resolve physique
    vertex-to-bone bindings against this skeleton.
 3. `smPAT3D::LinkParentObject(bonePat)` links the mesh's `TmParent` to the bone pattern so
    animation updates propagate: `smPAT3D::SetFrame` checks `TmParent != NULL` and calls
    `TmParent->TmAnimation(frame, ...)` first, then uses `Physique[v]->mWorld`.
 
-**Source**: `src/smLib3d/smRead3d.h`, `src/smLib3d/smObj3d.cpp`.
+**Source**: `smRead3d.h` (removed; now `src/smLib3d/include/smLib3d/Asset.h`), `smObj3d.cpp` (removed; now `src/smLib3d/src/Asset.cpp`).
 
 ---
 
@@ -547,10 +547,10 @@ after the header. The material block comes after `smSTAGE3D` at byte offset
 sequentially (it does NOT use `MatFilePoint`, which is set to a wrong value in `SaveFile`).
 `nVertex`, `nFace`, `nTexLink`, and `nLight` are read from the `smSTAGE3D` struct itself.
 
-**Source**: `src/smLib3d/smStage3d.cpp` (`SaveFile`),
-`src/smLib3d/smStage3d.cpp` (`LoadFile`).
+**Source**: `smStage3d.cpp` (removed; now `src/game/world/Stage.cpp`) (`SaveFile`),
+`smStage3d.cpp` (removed; now `src/game/world/Stage.cpp`) (`LoadFile`).
 Magic string: `static char *szSMDFileHeader = "SMD Stage data Ver 0.72"` at
-`src/smLib3d/smStage3d.cpp`.
+`smStage3d.cpp` (removed; now `src/game/world/Stage.cpp`).
 
 ### `smSTAGE3D` / `smSTAGE3D_FILE32` — 262260 bytes
 
@@ -575,14 +575,14 @@ Magic string: `static char *szSMDFileHeader = "SMD Stage data Ver 0.72"` at
 | 262204 | `nTexLink` | `int32_t` | TexLink count. |
 | 262208 | `nLight` | `int32_t` | Light count. |
 | 262212 | `nVertColor` | `int32_t` | Number of per-vertex colour inputs. |
-| 262216 | `Contrast` | `int32_t` | Global lighting contrast (default 300, `src/smLib3d/smType.h`). |
-| 262220 | `Bright` | `int32_t` | Global lighting brightness (default 160, `src/smLib3d/smType.h`). |
+| 262216 | `Contrast` | `int32_t` | Global lighting contrast (default 300, `smType.h` (removed; now `src/core/GameUnits.h`)). |
+| 262220 | `Bright` | `int32_t` | Global lighting brightness (default 160, `smType.h` (removed; now `src/core/GameUnits.h`)). |
 | 262224 | `VectLight` | `POINT3D` (12 bytes) | Directional light vector for vertex shading. |
 | 262236 | `lpwAreaBuff` | `uint32_t` (ptr) | Legacy area-buffer pointer slot, ignored; SetupPolyAreas builds a native int buffer. |
 | 262240 | `wAreaSize` | `int32_t` | Serialized legacy area size; the current loader recomputes runtime area storage. |
 | 262244 | `StageMapRect[4]` | `int32_t[4]` | RECT (left, top, right, bottom) bounding the stage in world units. Copied into the runtime stage bounds. |
 
-`static_assert(sizeof(smSTAGE3D_FILE32) == 262260)` — `src/smLib3d/smFileFormat.h`.
+`static_assert(sizeof(smSTAGE3D_FILE32) == 262260)` — `smFileFormat.h` (removed; now `src/smLib3d/src/ImportVersion1.cpp`).
 
 ### Stage Vertex — `smSTAGE_VERTEX` / `smSTAGE_VERTEX_FILE32` — 28 bytes
 
@@ -649,7 +649,7 @@ assume the old nonzero-cell markers describe the following trailer. This is a
 compatibility boundary, not an invitation to copy runtime pointers back to disk.
 
 **Source**: smSTAGE3D::SaveFile, LoadFile and SetupPolyAreas in
-`src/smLib3d/smStage3d.cpp`.
+`smStage3d.cpp` (removed; now `src/game/world/Stage.cpp`).
 
 ---
 
@@ -748,14 +748,14 @@ Container for a complete model (up to 128 `smOBJ3D` objects).
 
 | Method | Signature | Behavior |
 |---|---|---|
-| `LoadFile` | `int LoadFile(char *szFile, char *szNodeName=0)` | Opens the SMD, reads header and ObjInfo table, loads materials, then calls `smOBJ3D::LoadFile` for each object. Both modes seek descriptor offsets. Named mode loads the first case-insensitive match without LinkObject; full mode calls LinkObject at the end. Sets `TmParent = smASE_GetPhysique()`. `src/smLib3d/smObj3d.cpp`. |
-| `SaveFile` | `int SaveFile(char *szFile)` | Computes sizes, builds ObjInfo table, writes header + ObjInfo + materials + all object blobs sequentially. `src/smLib3d/smObj3d.cpp`. |
-| `LinkObject` | `int LinkObject()` | Resolves `NodeParent` strings to `pParent` pointers (case-insensitive), then rebuilds `TmSort[]` as topological order (root objects first, then children breadth-first). `src/smLib3d/smObj3d.cpp`. |
-| `SetFrame` | `int SetFrame(int frame, SMotionStEndInfo *lpFrameInfo)` | If `TmParent` is set: calls `TmParent->TmAnimation(frame, ...)` for the bone skeleton, then copies parent `mWorld` to child objects. Otherwise calls own `TmAnimation`. `src/smLib3d/smObj3d.cpp`. |
-| `TmAnimation` | `int TmAnimation(int frame, int ax, int ay, int az, SMotionStEndInfo*)` | Walks `TmSort` order calling `smOBJ3D::TmAnimation` on each. Caches last frame/angle for skip. `src/smLib3d/smObj3d.cpp`. |
+| `LoadFile` | `int LoadFile(char *szFile, char *szNodeName=0)` | Opens the SMD, reads header and ObjInfo table, loads materials, then calls `smOBJ3D::LoadFile` for each object. Both modes seek descriptor offsets. Named mode loads the first case-insensitive match without LinkObject; full mode calls LinkObject at the end. Sets `TmParent = smASE_GetPhysique()`. `smObj3d.cpp` (removed; now `src/smLib3d/src/Asset.cpp`). |
+| `SaveFile` | `int SaveFile(char *szFile)` | Computes sizes, builds ObjInfo table, writes header + ObjInfo + materials + all object blobs sequentially. `smObj3d.cpp` (removed; now `src/smLib3d/src/Asset.cpp`). |
+| `LinkObject` | `int LinkObject()` | Resolves `NodeParent` strings to `pParent` pointers (case-insensitive), then rebuilds `TmSort[]` as topological order (root objects first, then children breadth-first). `smObj3d.cpp` (removed; now `src/smLib3d/src/Asset.cpp`). |
+| `SetFrame` | `int SetFrame(int frame, SMotionStEndInfo *lpFrameInfo)` | If `TmParent` is set: calls `TmParent->TmAnimation(frame, ...)` for the bone skeleton, then copies parent `mWorld` to child objects. Otherwise calls own `TmAnimation`. `smObj3d.cpp` (removed; now `src/smLib3d/src/Asset.cpp`). |
+| `TmAnimation` | `int TmAnimation(int frame, int ax, int ay, int az, SMotionStEndInfo*)` | Walks `TmSort` order calling `smOBJ3D::TmAnimation` on each. Caches last frame/angle for skip. `smObj3d.cpp` (removed; now `src/smLib3d/src/Asset.cpp`). |
 | `ReformTM` | `int ReformTM()` | Called after ASE import; applies `Tm` to each vertex so vertices are in bind-pose world space. Calls `SetGNormals()` first. |
 | `ReformPhysique` | `int ReformPhysique()` | Applies bone `Tm` to skinned mesh vertices. Sets `MaxFrame = TmParent->MaxFrame`. |
-| `LinkParentObject` | `int LinkParentObject(smPAT3D *patParent, smOBJ3D *objParent=0)` | Sets `TmParent` and sets `pParent` on all child objects to `objParent`. `src/smLib3d/smObj3d.cpp`. |
+| `LinkParentObject` | `int LinkParentObject(smPAT3D *patParent, smOBJ3D *objParent=0)` | Sets `TmParent` and sets `pParent` on all child objects to `objParent`. `smObj3d.cpp` (removed; now `src/smLib3d/src/Asset.cpp`). |
 
 ### `smOBJ3D`
 
@@ -763,13 +763,13 @@ Represents a single mesh node.
 
 | Method | Signature | Behavior |
 |---|---|---|
-| `GetSaveSize` | `int GetSaveSize()` | Returns total blob size: `sizeof(smOBJ3D_FILE32) + 24*nVertex + 36*nFace + 32*nTexLink + 20*TmRotCnt + 16*TmPosCnt + 16*TmScaleCnt + 64*TmRotCnt + (Physique ? 32*nVertex : 0)`. `src/smLib3d/smObj3d.cpp`. |
-| `LoadFile` | `int LoadFile(HANDLE hFile, smPAT3D *PatPhysique)` | Reads smOBJ3D_FILE32 (retains its TexLink relocation base), allocates and reads all arrays, performs pointer fixup, resolves bone names if `Physique && PatPhysique`. `src/smLib3d/smObj3d.cpp`. |
-| `TmAnimation` | `int TmAnimation(int frame, int ax, int ay, int az, SMotionStEndInfo*)` | Looks up keyframes using `GetTmFrameRot/Pos/Scale`, interpolates via `GetRotFrame`/`GetPosFrame`/`GetScaleFrame`, builds `TmResult` (float matrix). Then computes `mWorld`/`mLocal` by concatenating with parent. `src/smLib3d/smObj3d.cpp`. |
-| `WorldForm` | `int WorldForm()` | Transforms all vertices using `Physique[v]->mWorld` (skinned) or `mWorld` (rigid), outputting to `smWorldVertex[]`. Note engine Y/Z swap in output. `src/smLib3d/smObj3d.cpp`. |
-| `GetRotFrame` | `int GetRotFrame(smFMATRIX &gmat, smFMATRIX *PrevRot, smTM_ROT *tmRot, int frame, SMotionStEndInfo*)` | SLERP rotation interpolation. See Animation section below. `src/smLib3d/smObj3d.cpp`. |
-| `GetPosFrame` | `int GetPosFrame(float &x, float &y, float &z, smTM_POS *tmPos, int frame)` | Linear interpolation of position. `src/smLib3d/smObj3d.cpp`. |
-| `GetScaleFrame` | `int GetScaleFrame(int &x, int &y, int &z, smTM_SCALE *tmScale, int frame)` | Fixed-point linear interpolation of scale. `src/smLib3d/smObj3d.cpp`. |
+| `GetSaveSize` | `int GetSaveSize()` | Returns total blob size: `sizeof(smOBJ3D_FILE32) + 24*nVertex + 36*nFace + 32*nTexLink + 20*TmRotCnt + 16*TmPosCnt + 16*TmScaleCnt + 64*TmRotCnt + (Physique ? 32*nVertex : 0)`. `smObj3d.cpp` (removed; now `src/smLib3d/src/Asset.cpp`). |
+| `LoadFile` | `int LoadFile(HANDLE hFile, smPAT3D *PatPhysique)` | Reads smOBJ3D_FILE32 (retains its TexLink relocation base), allocates and reads all arrays, performs pointer fixup, resolves bone names if `Physique && PatPhysique`. `smObj3d.cpp` (removed; now `src/smLib3d/src/Asset.cpp`). |
+| `TmAnimation` | `int TmAnimation(int frame, int ax, int ay, int az, SMotionStEndInfo*)` | Looks up keyframes using `GetTmFrameRot/Pos/Scale`, interpolates via `GetRotFrame`/`GetPosFrame`/`GetScaleFrame`, builds `TmResult` (float matrix). Then computes `mWorld`/`mLocal` by concatenating with parent. `smObj3d.cpp` (removed; now `src/smLib3d/src/Asset.cpp`). |
+| `WorldForm` | `int WorldForm()` | Transforms all vertices using `Physique[v]->mWorld` (skinned) or `mWorld` (rigid), outputting to `smWorldVertex[]`. Note engine Y/Z swap in output. `smObj3d.cpp` (removed; now `src/smLib3d/src/Asset.cpp`). |
+| `GetRotFrame` | `int GetRotFrame(smFMATRIX &gmat, smFMATRIX *PrevRot, smTM_ROT *tmRot, int frame, SMotionStEndInfo*)` | SLERP rotation interpolation. See Animation section below. `smObj3d.cpp` (removed; now `src/smLib3d/src/Asset.cpp`). |
+| `GetPosFrame` | `int GetPosFrame(float &x, float &y, float &z, smTM_POS *tmPos, int frame)` | Linear interpolation of position. `smObj3d.cpp` (removed; now `src/smLib3d/src/Asset.cpp`). |
+| `GetScaleFrame` | `int GetScaleFrame(int &x, int &y, int &z, smTM_SCALE *tmScale, int frame)` | Fixed-point linear interpolation of scale. `smObj3d.cpp` (removed; now `src/smLib3d/src/Asset.cpp`). |
 
 ### `smSTAGE3D`
 
@@ -777,8 +777,8 @@ Map geometry container.
 
 | Method | Signature | Behavior |
 |---|---|---|
-| `LoadFile` | `int LoadFile(char *szFile)` | Reads header, 262260-byte class struct, materials, then four arrays sequentially, performs disk-stride TexLink relocation, then rebuilds the area grid. `src/smLib3d/smStage3d.cpp`. |
-| `SaveFile` | `int SaveFile(char *szFile)` | Writes header with incorrect `MatFilePoint`, then FILE32 record, then materials, then geometry arrays, then area grid. `src/smLib3d/smStage3d.cpp`. |
+| `LoadFile` | `int LoadFile(char *szFile)` | Reads header, 262260-byte class struct, materials, then four arrays sequentially, performs disk-stride TexLink relocation, then rebuilds the area grid. `smStage3d.cpp` (removed; now `src/game/world/Stage.cpp`). |
+| `SaveFile` | `int SaveFile(char *szFile)` | Writes header with incorrect `MatFilePoint`, then FILE32 record, then materials, then geometry arrays, then area grid. `smStage3d.cpp` (removed; now `src/game/world/Stage.cpp`). |
 | `GetHeight` | (various) | Collision height query — looks up cells in `StageArea` grid, tests face polygons, returns Y. |
 
 ---
@@ -796,7 +796,7 @@ The rotation keyframe system uses **differential quaternions** + pre-computed cu
 matrices (`TmPrevRot`):
 
 ```cpp
-// src/smLib3d/smObj3d.cpp (GetRotFrame)
+// `smObj3d.cpp` (removed; now `src/smLib3d/src/Asset.cpp`) (GetRotFrame)
 // Find bracket [cnt, cnt+1] such that tmRot[cnt].frame <= frame < tmRot[cnt+1].frame
 // alpha = (frame - s) / (e - s)   (float in [0,1))
 // Interpolate: SLERP from (0,0,0,0) to next delta quaternion
@@ -808,7 +808,7 @@ smFMatrixFromQuaternion( gmat, qx, qy, qz, qw );
 smFMatrixMult( gmat, PrevRot[cnt], gmat );    // apply cumulative pre-rotation
 ```
 
-`D3DMath_QuaternionSlerp` is defined in `src/smLib3d/smmatrix.cpp`. It is true SLERP
+`D3DMath_QuaternionSlerp` is defined in `smmatrix.cpp` (removed; now `src/core/GameMath.cpp`). It is true SLERP
 (spherical linear interpolation with `acos`-based theta computation).
 
 This means `TmRot[i].x/y/z/w` stores the **delta quaternion** for the rotation change from
@@ -846,7 +846,7 @@ Bone hierarchy traversal order is determined by `TmSort[BYTE[128]]` (rebuilt by 
 
 `TmAnimation` iterates `TmSort[0..nObj3d-1]` calling `smOBJ3D::TmAnimation` on each object.
 Each object's `TmAnimation` multiplies its local animated matrix with `pParent->TmResult` to
-produce its own `TmResult`. See `src/smLib3d/smObj3d.cpp`.
+produce its own `TmResult`. See `smObj3d.cpp` (removed; now `src/smLib3d/src/Asset.cpp`).
 
 ---
 
@@ -875,7 +875,7 @@ derived flags survive).
 | `CHECK_ICE:` | `0x8000` | Ice-surface detection flag. |
 | `ORG_WATER:` | `0x10000` | Original water effect. |
 
-**Source**: `src/smLib3d/smRead3d.h`.
+**Source**: `smRead3d.h` (removed; now `src/smLib3d/include/smLib3d/Asset.h`).
 
 ---
 
@@ -885,7 +885,7 @@ The SMD/SMB loading code is **shared between client and server** and compiled wi
 `#ifdef _W_SERVER` guards in the parser path itself. The primary difference is the texture limit:
 
 ```cpp
-// src/smLib3d/smType.h
+// `smType.h` (removed; now `src/core/GameUnits.h`)
 #ifdef _W_SERVER
 #define MAX_TEXTURE  8000
 #else
@@ -918,12 +918,12 @@ Vulkan backend, not by serialized DirectDraw resources.
    `MatFilePoint = sizeof(smDFILE_HEADER) = 556`, but then writes `smSTAGE3D` (262260 bytes)
    before the material block. The actual material byte offset is 262816.
    `smSTAGE3D::LoadFile` ignores `MatFilePoint` entirely, reading the material block
-   sequentially after the class struct. (`src/smLib3d/smStage3d.cpp` sets the bad
-   value; `src/smLib3d/smStage3d.cpp` reads sequentially.)
+   sequentially after the class struct. (`smStage3d.cpp` (removed; now `src/game/world/Stage.cpp`) sets the bad
+   value; `smStage3d.cpp` (removed; now `src/game/world/Stage.cpp`) reads sequentially.)
 
 4. **`smOBJ3D.Head` must be `0x41424344` before `SaveFile`**, OR-ed with
    `OBJ_HEAD_TYPE_NEW_NORMAL (0x80000000)`. `SaveFile` hardcodes this
-   (`src/smLib3d/smObj3d.cpp`). Old files without the `0x80000000` flag use
+   (`smObj3d.cpp` (removed; now `src/smLib3d/src/Asset.cpp`)). Old files without the `0x80000000` flag use
    `mLocal` for normals; new files use `mWorld`.
 
 5. **The `smFACE.t[3]` UV fields are dead weight.** The runtime engine never reads them;
@@ -931,7 +931,7 @@ Vulkan backend, not by serialized DirectDraw resources.
    pre-TexLink format. They occupy bytes 8-31 of each `smFACE_FILE32` struct (24 bytes of padding
    essentially).
 
-6. **Max 128 objects per `smPAT3D`** (`obj3d[128]` array, `src/smLib3d/smObj3d.h`).
+6. **Max 128 objects per `smPAT3D`** (`obj3d[128]` array, `smObj3d.h` (removed; now `src/smLib3d/include/smLib3d/Asset.h`)).
    `AddObject` returns `FALSE` when `nObj3d >= 128`. The current pattern loader rejects an ObjCounter outside 0..128 before
    reading descriptors.
 
@@ -1184,11 +1184,11 @@ reported as tested protections.
 
 ## Cross-References
 
-- For the ASE import pipeline that **produces** SMD files: `src/smLib3d/smRead3d.cpp` —
+- For the ASE import pipeline that **produces** SMD files: `smRead3d.cpp` (removed; now `src/smLib3d/src/ImportVersion1.cpp`) —
   `smASE_Read`, `smASE_ReadBone`, `smSTAGE3D_ReadASE`.
-- For the rendering pipeline that **consumes** SMD data: `src/smLib3d/smRend3d.cpp`,
-  `src/smLib3d/smStage3d.cpp::DrawStage`.
-- For fixed disk records and supported signatures: `src/smLib3d/smFileFormat.h`.
+- For the rendering pipeline that **consumes** SMD data: `smRend3d.cpp` (removed; now `src/render/scene/ProjectedGeometry.cpp`),
+  `smStage3d.cpp` (removed; now `src/game/world/Stage.cpp`)::DrawStage`.
+- For fixed disk records and supported signatures: `smFileFormat.h` (removed; now `src/smLib3d/src/ImportVersion1.cpp`).
 - For bounded reads and allocation budgets: `src/smLib3d/src/ImportSupport.h`, `src/smLib3d/src/FileIO.cpp`.
 - Removed smtoase/smrender trees are not the current build or format authority.
 - For game-level usage of models (character loading, motion system): `src/game/actors/character.cpp` and

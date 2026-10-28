@@ -69,9 +69,9 @@ Two distinct protection mechanisms apply:
 | `bin/Client/npkcrypt.dll` | Runtime copy deployed to the client directory. |
 | `bin/Server/npkcrypt.dll` | Runtime copy deployed to the server directory. |
 | `src/app/config/fileread.cpp` | Contains `smModelDecode`, `AddModelDecode`, `ModelKeyWordEncode`, `ModelKeyWordDecode`, `MotionKeyWordEncode`, `MotionKeyWordDecode` — the `.inx` obfuscation layer and all model/data file loading. |
-| `src/shared/smLib3d/smTexture.cpp` | Texture registry (`class smTEXTURE`). Defers actual pixel data loading to `new_smCreateTexture`. Handles `.bmp` and `.tga` via DIB / TGA loaders. |
-| `src/shared/smLib3d/smJpeg.cpp` | Custom software JPEG decoder (`class CJpeg`). Opens `.jpg` files directly with `_lopen` / `_lread`. |
-| `src/shared/smLib3d/smRead3d.cpp` | ASE/SMD reader; also declares `smFindFile` and `smFindPatFile` used by `smModelDecode`. |
+| `smTexture.cpp` (removed; now `src/render/materials/EffectMaterials.cpp`) | Texture registry (`class smTEXTURE`). Defers actual pixel data loading to `new_smCreateTexture`. Handles `.bmp` and `.tga` via DIB / TGA loaders. |
+| `smJpeg.cpp` (removed; now `src/assets/textures/ImageDecode.cpp`) | Custom software JPEG decoder (`class CJpeg`). Opens `.jpg` files directly with `_lopen` / `_lread`. |
+| `smRead3d.cpp` (removed; now `src/smLib3d/src/ImportVersion1.cpp`) | ASE/SMD reader; also declares `smFindFile` and `smFindPatFile` used by `smModelDecode`. |
 | `bin/Tools/HashGen.exe` | Standalone binary-only tool that computes the expected `game.exe` checksum used by the anti-tamper check at startup. No asset encryption role. |
 | `bin/Tools/PsUpdate.exe` | Patcher / patch-server client. Downloads updated `game.exe`. No direct asset encryption role. |
 
@@ -269,9 +269,9 @@ The "encryption" relevant to file assets is:
 ### Texture Read Path (`.bmp` / `.tga`)
 
 ```
-smMATERIAL_GROUP::AddMaterial  (src/shared/smLib3d/smTexture.cpp:826)
-  └── smTexture.Add(filename)  (src/shared/smLib3d/smTexture.cpp:236)
-        └── smTEXTURE::ReadTexture()  (src/shared/smLib3d/smTexture.cpp:489)
+smMATERIAL_GROUP::AddMaterial  (`smTexture.cpp` (removed; now `src/render/materials/EffectMaterials.cpp`))
+  └── smTexture.Add(filename)  (`smTexture.cpp` (removed; now `src/render/materials/EffectMaterials.cpp`))
+        └── smTEXTURE::ReadTexture()  (`smTexture.cpp` (removed; now `src/render/materials/EffectMaterials.cpp`))
               └── new_smCreateTexture(&Texture[cnt])
                     ├── [if .bmp] new_LoadDib(Filename)    -- DIB/BMP loader
                     │     └── fopen / ReadFile (plaintext)
@@ -280,20 +280,20 @@ smMATERIAL_GROUP::AddMaterial  (src/shared/smLib3d/smTexture.cpp:826)
 ```
 
 Key points:
-- `smTexture.Add` (`src/shared/smLib3d/smTexture.cpp:236`) accepts a filename and an optional
+- `smTexture.Add` (`smTexture.cpp` (removed; now `src/render/materials/EffectMaterials.cpp`)) accepts a filename and an optional
   second filename for the alpha-channel texture (the `nameA` / `MAP_OPACITY` path).
 - Texture identity is cached by a fast-path hash called `GetSpeedSum` stored in
-  `TexSpeedSum[]` (`src/shared/smLib3d/smTexture.cpp:283`), which avoids string comparisons on
+  `TexSpeedSum[]` (`smTexture.cpp` (removed; now `src/render/materials/EffectMaterials.cpp`)), which avoids string comparisons on
   every lookup.
 - The actual pixel upload is deferred: `smTEXTURE::ReadTexture()` is called once per
   frame tick to upload pending textures to VRAM, eight at a time
-  (`src/shared/smLib3d/smTexture.cpp:529`).
+  (`smTexture.cpp` (removed; now `src/render/materials/EffectMaterials.cpp`)).
 - **No decryption step** occurs. Files are opened directly with standard CRT / Win32 I/O.
 
 ### JPEG Texture Read Path (`.jpg`)
 
 ```
-CJpeg::LoadJPG(FileName)  (src/shared/smLib3d/smJpeg.cpp:45)
+CJpeg::LoadJPG(FileName)  (`smJpeg.cpp` (removed; now `src/assets/textures/ImageDecode.cpp`))
   ├── _lopen(FileName, OF_READWRITE)   -- Win16-style open; plaintext
   ├── _lread(hFile, m_pBuf, FileSize)  -- read entire file into buffer
   ├── _lclose(hFile)
@@ -301,11 +301,11 @@ CJpeg::LoadJPG(FileName)  (src/shared/smLib3d/smJpeg.cpp:45)
         (custom pure-software JFIF baseline decoder)
 ```
 
-The JPEG decoder (`src/shared/smLib3d/smJpeg.cpp`) is a complete from-scratch software
+The JPEG decoder (`smJpeg.cpp` (removed; now `src/assets/textures/ImageDecode.cpp`)) is a complete from-scratch software
 implementation (Huffman, IDCT, YUV→RGB). It does not call libjpeg. The file is read into
 a raw byte buffer and decoded in-place. No encryption wrapping is applied.
 
-`CJpeg::SaveJPG` (`src/shared/smLib3d/smJpeg.cpp:718`) provides the inverse path for encoding
+`CJpeg::SaveJPG` (`smJpeg.cpp` (removed; now `src/assets/textures/ImageDecode.cpp`)) provides the inverse path for encoding
 screenshots or textures back to JPEG.
 
 ### SMD/SMB Model Read Path

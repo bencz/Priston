@@ -506,7 +506,7 @@ All send helpers declared in `netplay.h`. Convention: `Send*` or `SendXxx*`. Sen
 | `SendSetHackUser2(Type, LParam)` | `smWsockDataServer` | internal hack report |
 | `SendSetHackUser3(Type, LParam, SParam)` | `smWsockDataServer` | internal hack report |
 | `SendAdminMode(AdminNum)` | `smWsockServer` | `smTRANSCODE_ADMINMODE` |
-| `CheckCracker(lpTransFindCrack)` | calls `src/client/cracker.cpp` | validates anti-tamper window checksum |
+| `CheckCracker(lpTransFindCrack)` | calls `cracker.cpp` (removed) | validates anti-tamper window checksum |
 
 ---
 
@@ -862,7 +862,7 @@ The original design supported direct client-to-client TCP connections on `TCP_GA
 - **`src/persistence/characters/record.cpp`**: `rsRECORD_DBASE` — character save/load packet assembly and parsing; referenced as `lpRecorder` in `rsTRANS_SERVER`.
 - **`src/network/transport/AreaServer.cpp`**: Area server connect/disconnect thread, `RecvAreaServerMap()`, `lpWSockServer_Area[]` arrays, `AreaSetObjectSerial()`.
 - **`src/game/combat/Damage.cpp`**: `dm_DecodePacket()`, `dm_EncodePacket()`, `dm_GetDamgeChkSum_S2V()` — damage packet static encode/decode and integrity checks.
-- **`src/client/cracker.cpp`**: `CheckCracker()` — anti-tamper window check called from `netplay.cpp`.
+- **`cracker.cpp` (removed)**: `CheckCracker()` — anti-tamper window check called from `netplay.cpp`.
 - **`src/sinbaram/`**: `sinRecvMessage()` — shop/NPC packet routing on the server side.
 - **`src/server/onserver.h`** / **`src/server/OnSever.cpp`**: When `_W_SERVER` is defined, `Serv_ConnectPlayer()` / `Serv_DisconnectPlayer()` replace the client paths in `ConnectPlayer()` / `DisconnectPlayer()`.
 - **`src/app/WinMain.cpp:1073`**: Window procedure dispatching `SWM_RECVSUCCESS` to `RecvPlayData()`.

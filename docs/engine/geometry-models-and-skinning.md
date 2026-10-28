@@ -488,16 +488,16 @@ projected error with a dithered cross-fade; stage geometry uses them per
 
 | Path | Role |
 |---|---|
-| `src/shared/smLib3d/smObj3d.h` | Declarations for `smOBJ3D`, `smPAT3D`, `smFRAME_POS`, `smDFILE_HEADER`, `smDFILE_OBJINFO`, `SMotionStEndInfo`. |
-| `src/shared/smLib3d/smObj3d.cpp` | All `smOBJ3D` and `smPAT3D` method implementations: hierarchy linking, TM animation, skinned world-space transform, frustum cull, render submission. 3048 lines. |
-| `src/shared/smLib3d/smRead3d.h` | Declarations for `smASE_Read`, `smASE_ReadBone`, `smASE_MergeBone`, `smASE_TalkReadBone`, `smFindFile`. |
-| `src/shared/smLib3d/smRead3d.cpp` | ASE text parser (material list, geometry objects, physique assignments, TM keyframes). Binary cache writers/readers via `smPAT3D::SaveFile`/`LoadFile`. 3332 lines. |
+| `smObj3d.h` (removed; now `src/smLib3d/include/smLib3d/Asset.h`) | Declarations for `smOBJ3D`, `smPAT3D`, `smFRAME_POS`, `smDFILE_HEADER`, `smDFILE_OBJINFO`, `SMotionStEndInfo`. |
+| `smObj3d.cpp` (removed; now `src/smLib3d/src/Asset.cpp`) | All `smOBJ3D` and `smPAT3D` method implementations: hierarchy linking, TM animation, skinned world-space transform, frustum cull, render submission. 3048 lines. |
+| `smRead3d.h` (removed; now `src/smLib3d/include/smLib3d/Asset.h`) | Declarations for `smASE_Read`, `smASE_ReadBone`, `smASE_MergeBone`, `smASE_TalkReadBone`, `smFindFile`. |
+| `smRead3d.cpp` (removed; now `src/smLib3d/src/ImportVersion1.cpp`) | ASE text parser (material list, geometry objects, physique assignments, TM keyframes). Binary cache writers/readers via `smPAT3D::SaveFile`/`LoadFile`. 3332 lines. |
 | `src/core/GameMath.cpp` | Geometric utility functions: `GetMoveLocation`, `MakeTraceMatrix`, angle/distance helpers, alongside the game matrix algorithms. |
 | `src/core/GameMath.h` | Declarations for geometry utilities. |
-| `src/shared/smLib3d/smmatrix.cpp` | Matrix and quaternion math: `smMatrixMult`, `smMatrixInvert`, `D3DMath_QuaternionSlerp`, `smFMatrixFromQuaternion`, conversion functions. 977 lines. |
-| `src/shared/smLib3d/smType.h` | Core data types: `smVERTEX`, `smFACE`, `smTEXLINK`, `smMATRIX`, `smFMATRIX`, `smTM_ROT`, `smTM_POS`, `smTM_SCALE`, `smRENDVERTEX`, `smRENDFACE`. 688 lines. |
-| `src/shared/smLib3d/smTexture.h` | `smMATERIAL_GROUP` class; `MATRIAL_MAX` (5000). |
-| `src/shared/smLib3d/smrend3d.h` | `RENDER_VERTEX_MAX` (20000), `smRENDER3D` class with `AddObjectVertex`/`AddObjectFace`. |
+| `smmatrix.cpp` (removed; now `src/core/GameMath.cpp`) | Matrix and quaternion math: `smMatrixMult`, `smMatrixInvert`, `D3DMath_QuaternionSlerp`, `smFMatrixFromQuaternion`, conversion functions. 977 lines. |
+| `smType.h` (removed; now `src/core/GameUnits.h`) | Core data types: `smVERTEX`, `smFACE`, `smTEXLINK`, `smMATRIX`, `smFMATRIX`, `smTM_ROT`, `smTM_POS`, `smTM_SCALE`, `smRENDVERTEX`, `smRENDFACE`. 688 lines. |
+| `smTexture.h` (removed; now `src/render/materials/EffectMaterials.h`) | `smMATERIAL_GROUP` class; `MATRIAL_MAX` (5000). |
+| `smrend3d.h` (removed; now `src/render/scene/ProjectedGeometry.h`) | `RENDER_VERTEX_MAX` (20000), `smRENDER3D` class with `AddObjectVertex`/`AddObjectFace`. |
 | `docs/engine/smd-smb-format.md` | Binary file layout for `.smd`/`.smb` (ground truth for on-disk representation). |
 | `docs/engine/software-render-pipeline.md` | What happens after `BeginRender()` — clip, project, rasterize. |
 | `docs/engine/math-matrix-fixedpoint.md` | Fixed-point constants, matrix types, quaternion math. |
@@ -510,7 +510,7 @@ projected error with a dithered cross-fade; stage geometry uses them per
 All spatial coordinates throughout this subsystem use **8-bit fractional fixed-point**:
 
 ```
-// src/shared/smLib3d/smType.h:21-23
+// `smType.h` (removed; now `src/core/GameUnits.h`)
 #define fONE    256     // 1.0 world unit = 256
 #define FLOATNS 8       // right-shift to convert fixed-point product back to fONE scale
 #define FLOATDS 8       // right-shift when reading from look-up tables (sin/cos)
@@ -519,7 +519,7 @@ All spatial coordinates throughout this subsystem use **8-bit fractional fixed-p
 A vertex stored as `x = 512` means 2.0 world units. Matrix rotation elements with value 256
 represent 1.0. When two fixed-point numbers are multiplied the product must be shifted right by
 `FLOATNS` (8) to return to the same scale. The `smMATRIX` identity has `256` on the diagonal
-(`src/shared/smLib3d/smmatrix.cpp:13-17`). The `smFMATRIX` identity uses native `float` `1.0f`
+(`smmatrix.cpp` (removed; now `src/core/GameMath.cpp`)). The `smFMATRIX` identity uses native `float` `1.0f`
 (`smmatrix.cpp:655-659`).
 
 The animation keyframe position track (`smTM_POS`) stores float world coordinates in units
@@ -534,7 +534,7 @@ used directly as floats (`smObj3d.cpp:1217-1219`). Scale keyframes (`smTM_SCALE`
 ### smVERTEX — Per-Vertex Geometry and Normal
 
 ```cpp
-// src/shared/smLib3d/smType.h:184-187
+// `smType.h` (removed; now `src/core/GameUnits.h`)
 struct smVERTEX {
     int x, y, z;      // object-space position, fONE-scaled fixed-point
     int nx, ny, nz;   // vertex normal (set by SetGNormals; after ReformTM/ReformPhysique these
@@ -546,7 +546,7 @@ struct smVERTEX {
 normals, it immediately adds the vertex position to the normal:
 
 ```cpp
-// src/shared/smLib3d/smObj3d.cpp:792-794
+// `smObj3d.cpp` (removed; now `src/smLib3d/src/Asset.cpp`)
 Vertex[cnt].nx += Vertex[cnt].x;
 Vertex[cnt].ny += Vertex[cnt].y;
 Vertex[cnt].nz += Vertex[cnt].z;
@@ -562,7 +562,7 @@ from the ASE pipeline always set this flag (`smObj3d.cpp:2121`).
 ### smFACE — Triangle
 
 ```cpp
-// src/shared/smLib3d/smType.h:189-195
+// `smType.h` (removed; now `src/core/GameUnits.h`)
 struct smFACE {
     WORD v[4];            // v[0..2] = vertex indices into smOBJ3D::Vertex[]
                           // v[3]    = material index (registered smMATERIAL slot number)
@@ -578,7 +578,7 @@ material reference (`smRead3d.cpp:1505-1593`).
 ### smTEXLINK — Per-Face UV Coordinate Set
 
 ```cpp
-// src/shared/smLib3d/smType.h:178-182
+// `smType.h` (removed; now `src/core/GameUnits.h`)
 struct smTEXLINK {
     float u[3], v[3];     // UV coordinates for the three triangle vertices, one set per texture layer
     DWORD *hTexture;      // pointer to the smMATERIAL::smTexture[n] slot (pointer to pointer)
@@ -595,7 +595,7 @@ rotation transforms are applied (`smRead3d.cpp:1530-1548`). The V axis is flippe
 ### smTM_ROT, smTM_POS, smTM_SCALE — Animation Keyframes
 
 ```cpp
-// src/shared/smLib3d/smType.h:197-217
+// `smType.h` (removed; now `src/core/GameUnits.h`)
 struct smTM_ROT {
     int   frame;       // absolute timeline tick (SCENE_TICKSPERFRAME = 160 ticks per frame)
     float x, y, z, w; // quaternion axis components (incremental rotation quaternion)
@@ -630,7 +630,7 @@ to avoid cumulative fixed-point error, then converted to `smFMATRIX` (float).
 ### smFRAME_POS — Animation Segment Descriptor
 
 ```cpp
-// src/shared/smLib3d/smObj3d.h:44-49
+// `smObj3d.h` (removed; now `src/smLib3d/include/smLib3d/Asset.h`)
 struct smFRAME_POS {
     int StartFrame;  // first tick of this animation segment
     int EndFrame;    // last tick + 1 of this animation segment
@@ -648,7 +648,7 @@ file becomes one segment (`smRead3d.cpp:2204-2206`).
 The central runtime object for one named node in the scene hierarchy.
 
 ```cpp
-// src/shared/smLib3d/smObj3d.h:76-246
+// `smObj3d.h` (removed; now `src/smLib3d/include/smLib3d/Asset.h`)
 class smOBJ3D {
     DWORD Head;                  // magic 0x41424344 ('ABCD') | OBJ_HEAD_TYPE_NEW_NORMAL flag
 
@@ -721,7 +721,7 @@ public:
 A pattern holds up to 128 `smOBJ3D` nodes that form a complete character or prop model.
 
 ```cpp
-// src/shared/smLib3d/smObj3d.h:248-341
+// `smObj3d.h` (removed; now `src/smLib3d/include/smLib3d/Asset.h`)
 class smPAT3D {
     DWORD Head;
 public:

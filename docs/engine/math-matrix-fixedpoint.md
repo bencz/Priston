@@ -58,14 +58,14 @@ Cross-links: [engine/software-render-pipeline.md](software-render-pipeline.md),
 
 | Path | Role |
 |------|------|
-| `src/shared/smLib3d/smType.h` (688 lines) | All fixed-point constants, every struct (POINT3D, smMATRIX, smEMATRIX, smDMATRIX, smFMATRIX, smVERTEX, smTM_ROT, smTM_POS, smTM_SCALE, smRENDVERTEX, smRENDFACE, smSTAGE_VERTEX, smSTAGE_FACE, and more). The single authoritative definition file. |
-| `src/shared/smLib3d/smmatrix.cpp` (977 lines) | All matrix and quaternion functions for every precision tier. |
-| `src/shared/smLib3d/smmatrix.h` (104 lines) | Forward declarations for every function in smmatrix.cpp; also defines `g_PI` as a global `const FLOAT`. |
-| `src/shared/smLib3d/smSin.h` (49 lines) | Angle unit constants, declarations for the three lookup-table pointer families (`GetSin/GetCos`, `sdGetSin/sdGetCos`, `dbGetSin/dbGetCos`) and helper functions. |
-| `src/shared/smLib3d/smSin.cpp` (67 lines) | Allocates and populates all three lookup-table arrays; `initSinCos()` must be called once at engine startup. |
-| `src/shared/smLib3d/smRend3d.cpp` (4636 lines) | Consumes all math types; camera-transform inner loops (FLOATS_EM shift), perspective divide, vertex lighting with `pLight`. |
-| `src/shared/smLib3d/smObj3d.cpp` (3047 lines) | Animation interpolation (GetRotFrame, GetPosFrame, GetScaleFrame), TM reforming, skinning inverse-bind application, normal computation — all use smMATRIX/smFMATRIX arithmetic. |
-| `src/shared/smLib3d/smRead3d.cpp` (3332 lines) | ASE parser populates TmRot/TmPos/TmScale arrays; accumulates incremental quaternion rotations with smDMatrixMult+smDQuaternionFromAxis; converts to smFMATRIX via smFMatrixFromDMatrix. |
+| `smType.h` (removed; now `src/core/GameUnits.h`) (688 lines) | All fixed-point constants, every struct (POINT3D, smMATRIX, smEMATRIX, smDMATRIX, smFMATRIX, smVERTEX, smTM_ROT, smTM_POS, smTM_SCALE, smRENDVERTEX, smRENDFACE, smSTAGE_VERTEX, smSTAGE_FACE, and more). The single authoritative definition file. |
+| `smmatrix.cpp` (removed; now `src/core/GameMath.cpp`) (977 lines) | All matrix and quaternion functions for every precision tier. |
+| `smmatrix.h` (removed; now `src/core/GameMath.h`) (104 lines) | Forward declarations for every function in smmatrix.cpp; also defines `g_PI` as a global `const FLOAT`. |
+| `smSin.h` (removed; now `src/core/AngleTables.h`) (49 lines) | Angle unit constants, declarations for the three lookup-table pointer families (`GetSin/GetCos`, `sdGetSin/sdGetCos`, `dbGetSin/dbGetCos`) and helper functions. |
+| `smSin.cpp` (removed; now `src/core/AngleTables.cpp`) (67 lines) | Allocates and populates all three lookup-table arrays; `initSinCos()` must be called once at engine startup. |
+| `smRend3d.cpp` (removed; now `src/render/scene/ProjectedGeometry.cpp`) (4636 lines) | Consumes all math types; camera-transform inner loops (FLOATS_EM shift), perspective divide, vertex lighting with `pLight`. |
+| `smObj3d.cpp` (removed; now `src/smLib3d/src/Asset.cpp`) (3047 lines) | Animation interpolation (GetRotFrame, GetPosFrame, GetScaleFrame), TM reforming, skinning inverse-bind application, normal computation — all use smMATRIX/smFMATRIX arithmetic. |
+| `smRead3d.cpp` (removed; now `src/smLib3d/src/ImportVersion1.cpp`) (3332 lines) | ASE parser populates TmRot/TmPos/TmScale arrays; accumulates incremental quaternion rotations with smDMatrixMult+smDQuaternionFromAxis; converts to smFMATRIX via smFMatrixFromDMatrix. |
 
 ---
 
@@ -74,7 +74,7 @@ Cross-links: [engine/software-render-pipeline.md](software-render-pipeline.md),
 ### Primary Format: `fONE = 256`, `FLOATNS = 8`
 
 ```c
-// src/shared/smLib3d/smType.h:21-23
+// `smType.h` (removed; now `src/core/GameUnits.h`)
 #define fONE    256
 #define FLOATNS 8
 #define FLOATDS 8
@@ -104,7 +104,7 @@ diagonal of an identity matrix as the value 256.
 ### Extended Camera Format: `wfONE = 32768`, `wFLOATS = 15`
 
 ```c
-// src/shared/smLib3d/smType.h:26-28
+// `smType.h` (removed; now `src/core/GameUnits.h`)
 #define wfONE       32768
 #define wFLOATS     15
 #define wSHIFT_FLOAT  (wFLOATS - FLOATNS)   // = 7
@@ -123,7 +123,7 @@ the renderer applies a larger shift of 11 (`FLOATS_EM`, see below).
 ### Intermediate Camera Shift: `FLOATS_EM = FLOATNS + 3 = 11`
 
 ```c
-// src/shared/smLib3d/smRend3d.cpp:23
+// `smRend3d.cpp` (removed; now `src/render/scene/ProjectedGeometry.cpp`)
 #define FLOATS_EM  (FLOATNS + 3)
 ```
 
@@ -150,7 +150,7 @@ avoid overflow in the 32×32 product.
 ### Lookup Table Size
 
 ```c
-// src/shared/smLib3d/smSin.h:25
+// `smSin.h` (removed; now `src/core/AngleTables.h`)
 #define ANGLE_360  4096
 ```
 
@@ -170,7 +170,7 @@ equal one full revolution. Named angle fractions:
 **Degree → angle unit:** multiply degrees by `ANGLE_360 / 360.0 ≈ 11.378`.
 A helper macro:
 ```c
-// src/shared/smLib3d/smSin.h:35
+// `smSin.h` (removed; now `src/core/AngleTables.h`)
 #define smMULT_PIE  ((ANGLE_180 / PI) + 0.5)   // ≈ 652.5
 ```
 Used for converting ASE UVW_ANGLE (in radians, multiplied by smMULT_PIE to
@@ -178,7 +178,7 @@ yield an angle-unit index) in smRead3d.cpp:1526.
 
 **Radian conversion helpers:**
 ```c
-// src/shared/smLib3d/smSin.cpp:30
+// `smSin.cpp` (removed; now `src/core/AngleTables.cpp`)
 int zRSin(double rad) { return zDSin((int)(rad * ANGLE_180 / PI)); }
 int zRCos(double rad) { return zDCos((int)(rad * ANGLE_180 / PI)); }
 ```
@@ -229,7 +229,7 @@ fields named `_RC` where R = row, C = column (1-indexed).
 ### `smMATRIX` — Primary Fixed-Point Matrix (Q8.8)
 
 ```c
-// src/shared/smLib3d/smType.h:84-89
+// `smType.h` (removed; now `src/core/GameUnits.h`)
 struct smMATRIX {
     int _11, _12, _13, _14;
     int _21, _22, _23, _24;
@@ -252,7 +252,7 @@ mCamera after shift-by-4.
 ### `smEMATRIX` — Extended-Precision Camera Matrix (Q15.0)
 
 ```c
-// src/shared/smLib3d/smType.h:92-97  (identical field layout to smMATRIX, different scale)
+// `smType.h` (removed; now `src/core/GameUnits.h`)  (identical field layout to smMATRIX, different scale)
 struct smEMATRIX {
     int _11, _12, _13, _14;
     int _21, _22, _23, _24;
@@ -276,7 +276,7 @@ before real-time transforms by calling `smMatrixShift(mCamera, 4)`.
 ### `smDMATRIX` — Double-Precision Matrix (IEEE 754)
 
 ```c
-// src/shared/smLib3d/smType.h:101-106
+// `smType.h` (removed; now `src/core/GameUnits.h`)
 struct smDMATRIX {
     double _11, _12, _13, _14;
     double _21, _22, _23, _24;
@@ -296,7 +296,7 @@ frame is converted to `smFMATRIX` via `smFMatrixFromDMatrix`.
 ### `smFMATRIX` — Single-Precision Floating-Point Matrix
 
 ```c
-// src/shared/smLib3d/smType.h:109-114
+// `smType.h` (removed; now `src/core/GameUnits.h`)
 struct smFMATRIX {
     float _11, _12, _13, _14;
     float _21, _22, _23, _24;
@@ -1002,7 +1002,7 @@ normal gameplay.
 ## Clip-Status Bit Definitions
 
 ```c
-// src/shared/smLib3d/smType.h:46-56
+// `smType.h` (removed; now `src/core/GameUnits.h`)
 #define SMCLIP_NEARZ     0x00000001  // z <= near plane
 #define SMCLIP_FARZ      0x00000002  // z > far plane
 #define SMCLIP_LEFT      0x00000004
@@ -1023,7 +1023,7 @@ ClipStatus bit set triggers clipping/rejection in `ClipRendFace`.
 ## RGBA Channel Index Order
 
 ```c
-// src/shared/smLib3d/smType.h:59-62
+// `smType.h` (removed; now `src/core/GameUnits.h`)
 #define SMC_A  3
 #define SMC_R  2
 #define SMC_G  1
@@ -1042,7 +1042,7 @@ must pack them accordingly.
 ## Map/Cell Scale Constants
 
 ```c
-// src/shared/smLib3d/smType.h:31-37
+// `smType.h` (removed; now `src/core/GameUnits.h`)
 #define SizeMAPCELL         64     // 1 cell = 64 world units
 #define ShiftMAPCELL_MULT   6      // multiply by 64: x << 6
 #define ShiftMAPCELL_DIV    6      // divide by 64: x >> 6

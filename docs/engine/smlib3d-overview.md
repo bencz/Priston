@@ -82,21 +82,21 @@ the standalone viewer are historical locations, not build membership.
 
 | Path | Role |
 |---|---|
-| `src/shared/smLib3d/smd3d.h` | Master include; pulls in every subsystem header in order |
-| `src/shared/smLib3d/smType.h` | All fundamental constants, struct definitions, and `MAX_TEXTURE` |
-| `src/shared/smLib3d/smDsx.h` / `smDsx.cpp` | `RenderDevice` class — DirectDraw4 + D3D3 device init, flip, surface management |
-| `src/shared/smLib3d/smrend3d.h` / `smRend3d.cpp` | `smRENDER3D` class — the software geometry pipeline (transform, clip, light, submit) |
-| `src/shared/smLib3d/smTexture.h` / `smTexture.cpp` | `smTEXTURE` + `smMATERIAL_GROUP` — texture loading/caching and material system |
-| `src/shared/smLib3d/smObj3d.h` / `smObj3d.cpp` | `smOBJ3D` (single mesh node), `smPAT3D` (hierarchical character pattern) |
-| `src/shared/smLib3d/smStage3d.h` / `smStage3d.cpp` | `smSTAGE3D` — map geometry, height queries, collision, stage rendering |
+| `smd3d.h` (removed) | Master include; pulls in every subsystem header in order |
+| `smType.h` (removed; now `src/core/GameUnits.h`) | All fundamental constants, struct definitions, and `MAX_TEXTURE` |
+| `smDsx.h` (removed) / `smDsx.cpp` | `RenderDevice` class — DirectDraw4 + D3D3 device init, flip, surface management |
+| `smrend3d.h` (removed; now `src/render/scene/ProjectedGeometry.h`) / `smRend3d.cpp` | `smRENDER3D` class — the software geometry pipeline (transform, clip, light, submit) |
+| `smTexture.h` (removed; now `src/render/materials/EffectMaterials.h`) / `smTexture.cpp` | `smTEXTURE` + `smMATERIAL_GROUP` — texture loading/caching and material system |
+| `smObj3d.h` (removed; now `src/smLib3d/include/smLib3d/Asset.h`) / `smObj3d.cpp` | `smOBJ3D` (single mesh node), `smPAT3D` (hierarchical character pattern) |
+| `smStage3d.h` (removed; now `src/game/world/Stage.h`) / `smStage3d.cpp` | `smSTAGE3D` — map geometry, height queries, collision, stage rendering |
 | `src/game/world/StageObjects.h` / `StageObjects.cpp` | Native dressing instances, authored placement and independent clocks |
-| `src/shared/smLib3d/smRead3d.h` / `smRead3d.cpp` | ASE/binary file loaders; material script parser |
-| `src/shared/smLib3d/smMap3d.h` / `smMap3d.cpp` | Camera-space globals, viewport tables, fog, color z-clip |
-| `src/shared/smLib3d/smmatrix.h` / `smmatrix.cpp` | Fixed-point and float matrix/quaternion math |
-| `src/shared/smLib3d/smSin.h` / `smSin.cpp` | Pre-computed sin/cos lookup tables |
+| `smRead3d.h` (removed; now `src/smLib3d/include/smLib3d/Asset.h`) / `smRead3d.cpp` | ASE/binary file loaders; material script parser |
+| `smMap3d.h` (removed) / `smMap3d.cpp` | Camera-space globals, viewport tables, fog, color z-clip |
+| `smmatrix.h` (removed; now `src/core/GameMath.h`) / `smmatrix.cpp` | Fixed-point and float matrix/quaternion math |
+| `smSin.h` (removed; now `src/core/AngleTables.h`) / `smSin.cpp` | Pre-computed sin/cos lookup tables |
 | `src/core/GameMath.h` / `GameMath.cpp` | Geometry utilities (point-in-triangle, distance, angle, camera trace matrix) |
-| `src/shared/smLib3d/smJpeg.h` / `smJpeg.cpp` | Software JPEG decode/encode (`CJpeg` class) |
-| `src/shared/smLib3d/FilterEffect.h` / `FilterEffect.cpp` | Post-process render targets (motion blur, bright/contrast) |
+| `smJpeg.h` (removed; now `src/assets/textures/ImageDecode.h`) / `smJpeg.cpp` | Software JPEG decode/encode (`CJpeg` class) |
+| `FilterEffect.h` (removed; now `src/compat/render/GameFilterEffect.h`) / `FilterEffect.cpp` | Post-process render targets (motion blur, bright/contrast) |
 | `smrender/glue.cpp` | Standalone-viewer stubs for game symbols expected by smLib3d |
 
 ---
@@ -1147,4 +1147,4 @@ texture loading are all dead code on the server.
 - `src/HoBaram/` — particle system and effect rendering that calls
   `smRender.AddRendVertex` / `AddRendFace` / `AddFace2D` and `RenderD3D`.
 - `src/game/actors/character.cpp` — `smPAT3D::RenderD3D` calls and animation state machine.
-- `src/shared/smLib3d/smType.h` — ground-truth for all constants and struct layouts.
+- `smType.h` (removed; now `src/core/GameUnits.h`) — ground-truth for all constants and struct layouts.

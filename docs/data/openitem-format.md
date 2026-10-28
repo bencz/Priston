@@ -31,7 +31,7 @@ and are ignored.  There is no schema version or magic number header; the parser 
 | `src/game/items/ItemTable.cpp/.h`, `catalog/*.cpp/.h` | Shared catalogue `sItem[MAX_ITEM]` — maps string codes ("WA108") to `DWORD CODE` values used by `*코드` lookup; entries are grouped by family, not assigned persistent array indices. |
 | `src/Server/OnSever.cpp` | `InitItems()` — startup loader. `srSetItemFromCode()`, `srSetItemFromName()`, `srGetMonsterItem()`, `srGetRandomItem()`. `DEF_ITEM_MAX=2000` bounds parsed definition variants independently of the shared catalogue capacity. |
 | `src/game/world/playsub.cpp` | `ReformItem()` (line 4126) — stamps `ItemHeader` checksum on newly created items (server-only). |
-| `src/shared/smLib3d/smType.h` | Color channel index constants: `SMC_B=0`, `SMC_G=1`, `SMC_R=2` (lines 60-62). Critical for understanding `EffectColor[]` field order. |
+| `smType.h` (removed; now `src/core/GameUnits.h`) | Color channel index constants: `SMC_B=0`, `SMC_G=1`, `SMC_R=2` (lines 60-62). Critical for understanding `EffectColor[]` field order. |
 
 ---
 
@@ -468,7 +468,7 @@ struct sITEMINFO {
 ```
 
 **Critical:** `EffectColor[0]` is **Blue**, `[1]` is **Green**, `[2]` is **Red** — this is the
-BGR convention of the 3D engine (`SMC_B=0`, `SMC_G=1`, `SMC_R=2` in `src/shared/smLib3d/smType.h:60-62`).
+BGR convention of the 3D engine (`SMC_B=0`, `SMC_G=1`, `SMC_R=2` in `smType.h` (removed; now `src/core/GameUnits.h`)).
 The parser source comments (`//R //G //B` at lines 3453-3457) are **mislabeled** — the in-file
 comment (`// B G R 투명도 반복시간`) is the correct description.
 
@@ -683,7 +683,7 @@ path; they can only be generated through explicit GM commands or special event c
    roll. All four are required; a missing pair is treated as 0.
 
 5. **`*유니크색상` field order is Blue, Green, Red, Alpha, Blink (BGR not RGB).** The
-   3D engine uses `SMC_B=0, SMC_G=1, SMC_R=2` (`src/shared/smLib3d/smType.h:60-62`), and
+   3D engine uses `SMC_B=0, SMC_G=1, SMC_R=2` (`smType.h` (removed; now `src/core/GameUnits.h`)), and
    `EffectColor[]` is `memcpy`'d directly to `sColors[]` at rendering. Therefore:
    - `EffectColor[0]` = **Blue** (first file value)
    - `EffectColor[1]` = **Green** (second file value)
@@ -846,7 +846,7 @@ The corresponding `name\2_WA108.zhoon`:
 - **`src/game/items/sinMakeItem.h`**: "Make Item" recipes reference `sinMA1`/`sinMA2` codes which
   also require corresponding `OpenItem/*.txt` files to be present.
 
-- **`src/shared/smLib3d/smType.h:60-62`**: Defines `SMC_B=0`, `SMC_G=1`, `SMC_R=2` — the color channel
+- **`smType.h` (removed; now `src/core/GameUnits.h`)**: Defines `SMC_B=0`, `SMC_G=1`, `SMC_R=2` — the color channel
   index convention that determines the real meaning of `EffectColor[0..2]` (BGR order).
 
 - **`src/server/OnSever.cpp:5819`** (actually `src/app/config/fileread.cpp:5819`): Job-spec price bonus:

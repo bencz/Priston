@@ -611,7 +611,7 @@ The `ChangeJobSkillPlus` limit is set based on `ChangeJob`:
 
 ### 6.4 Skill cost tables
 
-Defined at `src/client/sinbaram/SkillFunction/Tempskron.cpp:23–24`:
+Defined at `Tempskron.cpp` (removed; now `src/game/skills/tempskron/`):
 
 ```cpp
 int sinMasterSkill_Money[16] = {

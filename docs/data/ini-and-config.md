@@ -49,7 +49,7 @@ Only **one** of the two filenames is ever called — the choice is made at compi
 **Flow:**
 1. Zeros `smConfig`, `Odbc_Config`, `TransServerList`, `rsServerConfig` (`src/app/config/fileread.cpp:2793-2796`).
 2. Sets client defaults: `WinMode=0`, `ScreenSize=800×600`, `ScreenColorBit=16`, `TextureQuality=0`, `NetworkQuality=2`, `BGM_Mode=1`, `WeatherSwitch=0`.
-3. Sets initial `MapBright=DEFAULT_BRIGHT` (160) and `MapContrast=DEFAULT_CONTRAST` (300) from `src/shared/smLib3d/smType.h:40-41`.
+3. Sets initial `MapBright=DEFAULT_BRIGHT` (160) and `MapContrast=DEFAULT_CONTRAST` (300) from `smType.h` (removed; now `src/core/GameUnits.h`).
 4. Initializes `rsServerConfig.Enable_PKField=-1`, `Enable_PKField_All=0`.
 5. Opens the file with `fopen(iniFile, "rb")`.
 6. If the file cannot be opened, falls back to `smConfigReg()` which reads from registry key `HKEY_LOCAL_MACHINE\SOFTWARE\Triglow Pictures\PristonTale` (`src/app/config/fileread.cpp:2833`).
@@ -86,7 +86,7 @@ Reads `shortcut.ini` — plain text, up to 10 lines. Each line is stored into `s
 
 ---
 
-## `smCONFIG` Struct — `src/shared/smLib3d/smType.h`
+## `smCONFIG` Struct — `smType.h` (removed; now `src/core/GameUnits.h`)
 
 Populated by `smConfigDecode()`, lives in the global `smConfig` (`src/app/config/fileread.cpp:1088`).
 
@@ -99,7 +99,7 @@ Populated by `smConfigDecode()`, lives in the global `smConfig` (`src/app/config
 | `BGM_Mode` | `int` | 1 | 0 = sound off, 1 = sound on |
 | `NetworkQuality` | `int` | 2 | Network packet quality level |
 | `WeatherSwitch` | `int` | 0 | 0 = no weather effects, 1 = rain/weather enabled |
-| `szFile_BackGround[2][64]` | `char[]` | — | Background image paths (key `*배경화면`; case 3 fills both slots). Confirmed dead: no code outside `fileread.cpp` reads this field — a full-source search finds the field declared at `src/shared/smLib3d/smType.h:344` and written at `src/app/config/fileread.cpp:2904–2906` but never consumed by any render path. |
+| `szFile_BackGround[2][64]` | `char[]` | — | Background image paths (key `*배경화면`; case 3 fills both slots). Confirmed dead: no code outside `fileread.cpp` reads this field — a full-source search finds the field declared at `smType.h` (removed; now `src/core/GameUnits.h`) and written at `src/app/config/fileread.cpp:2904–2906` but never consumed by any render path. |
 | `szFile_Menu[64]` | `char[]` | — | Menu screen image path (key `*메뉴화면`) |
 | `szFile_Player[64]` | `char[]` | — | Player model file (debug only, key `*PLAYERSKIN`/`*캐릭터스킨`) |
 | `szFile_Enemy[64]` | `char[]` | — | Enemy model file (debug only, key `*나쁜놈`) |
@@ -107,7 +107,7 @@ Populated by `smConfigDecode()`, lives in the global `smConfig` (`src/app/config
 | `szFile_StageObject[100][64]` | `char[]` | — | Stage object file list (keys `*지형물체`, `*지형애니`) |
 | `StageObjCnt` | `int` | 0 | Count of loaded stage objects |
 | `IsStageAniObject[100]` | `int` | 0 | 1 if corresponding stage object is animated (set by `*지형애니`), 0 if static (set by `*지형물체`) |
-| `MapBright` | `int` | 160 initial → **130 final** | Map brightness (hardcoded to 130 after parse at `src/app/config/fileread.cpp:3241`; initial value `DEFAULT_BRIGHT=160` from `src/shared/smLib3d/smType.h:41`; INI key commented out) |
+| `MapBright` | `int` | 160 initial → **130 final** | Map brightness (hardcoded to 130 after parse at `src/app/config/fileread.cpp:3241`; initial value `DEFAULT_BRIGHT=160` from `smType.h` (removed; now `src/core/GameUnits.h`); INI key commented out) |
 | `MapContrast` | `int` | 300 | Map contrast (hardcoded to 300 after parse at `src/app/config/fileread.cpp:3244`; INI key commented out) |
 | `MapLightVector` | `POINT3D` | computed | Directional light vector (hardcoded from fixed angles post-parse) |
 | `szServerIP[32]` | `char[]` | — | Game server IP (key `*서버주소`; registry `Server2`) |
@@ -159,7 +159,7 @@ The command array index maps directly to `case N:` in the switch at `src/app/con
 | 0 | `*MODE` | `*화면모드` | `WinMode` | Values: `FULLSCREEN`(0), `WINDOW`(1), `SERVER`(-1 server-only) |
 | 1 | `*SCREENSIZE` | `*화면해상도` | `ScreenSize.x`, `ScreenSize.y` | Two integers: width height |
 | 2 | `*COLORMODE` | `*화면색상비트` | _(ignored)_ | Read but assignment is commented out (`src/app/config/fileread.cpp:2896`) |
-| 3 | _(none)_ | `*배경화면` | `szFile_BackGround[0,1]` | Two filenames; dead code — field is written at `fileread.cpp:2904–2906` but never read by any render path (`src/shared/smLib3d/smType.h:344`). |
+| 3 | _(none)_ | `*배경화면` | `szFile_BackGround[0,1]` | Two filenames; dead code — field is written at `fileread.cpp:2904–2906` but never read by any render path (`smType.h` (removed; now `src/core/GameUnits.h`)). |
 | 4 | _(none)_ | `*메뉴화면` | `szFile_Menu` | One filename |
 | 5 | `*PLAYERSKIN` | `*캐릭터스킨` | `szFile_Player`, `Posi_Player` | Debug-only (`#ifdef _WINMODE_DEBUG`) |
 | 6 | _(none)_ | `*나쁜놈` | `szFile_Enemy`, `Posi_Enemy` | Debug-only |
@@ -818,7 +818,7 @@ HoBaram effect system (client only)
 
 2. **`*MODE` is parsed by both client and server** but produces different behavior: the client reads `FULLSCREEN`/`WINDOW`, the server reads `SERVER`. The server build ignores `FULLSCREEN`/`WINDOW`.
 
-3. **The MapBright/MapContrast/MapLightVector INI keys exist in the command array but their case handlers are entirely commented out**. Values in `hotuk.ini` for these keys have no effect. The values are hardcoded at `src/app/config/fileread.cpp:3241-3244`. Additionally, the initial default for `MapBright` (from `DEFAULT_BRIGHT=160` in `src/shared/smLib3d/smType.h:41`) is immediately overwritten to `130` at the end of parsing.
+3. **The MapBright/MapContrast/MapLightVector INI keys exist in the command array but their case handlers are entirely commented out**. Values in `hotuk.ini` for these keys have no effect. The values are hardcoded at `src/app/config/fileread.cpp:3241-3244`. Additionally, the initial default for `MapBright` (from `DEFAULT_BRIGHT=160` in `smType.h` (removed; now `src/core/GameUnits.h`)) is immediately overwritten to `130` at the end of parsing.
 
 4. **`*COLORMODE` / `*화면색상비트` (case 2) is read but the assignment is commented out** (`src/app/config/fileread.cpp:2898`). The effective color bit depth is either 16 (default) or 32 (only set via registry `ColorBPP=32`). The Korean key name is `*화면색상비트` (color bit), NOT `*화면컬러비트`.
 
@@ -854,7 +854,7 @@ HoBaram effect system (client only)
 - `docs/engine/effects-sinbaram.md` — AssaLoadingFile.txt preload system
 - `docs/data/npc-script-format.md` — The same `*keyword` parser convention is used in NPC script files
 - `src/app/config/fileread.cpp` — All config parsers (`smConfigDecode`, `ReadShotcutMessage`, `SetServerConfig`, `SetOdbcConfig`, `SetServerSelectList`, `smConfigReg`)
-- `src/shared/smLib3d/smType.h` — `smCONFIG` struct definition; `DEFAULT_BRIGHT=160`, `DEFAULT_CONTRAST=300`
+- `smType.h` (removed; now `src/core/GameUnits.h`) — `smCONFIG` struct definition; `DEFAULT_BRIGHT=160`, `DEFAULT_CONTRAST=300`
 - `src/network/protocol/smPacket.h` — `rsSERVER_CONFIG` struct definition with all server event/control fields
 - `src/network/transport/smwsock.h` — `TCP_SERVPORT` and `TCP_GAMEPORT` definitions (language-dependent)
 - `src/assets/animation/HoAnimData.cpp` — `HoAnimSequenceData::Load()` for `[ANIMATION]` INI files

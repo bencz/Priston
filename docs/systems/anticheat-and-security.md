@@ -56,8 +56,8 @@ revision. Source files under `bin/`, `src/`, and `src/Server/` are **EUC-KR**
 
 | Path | Role |
 |------|------|
-| `src/client/cracker.cpp` / `src/client/cracker.h` | Crack-window enumeration, foreground-focus check, EXE/module checksums, GameGuard wrapper (`Start_/Check_/Remove_nProtect`, `npAuth`, `npSetUserID`), GameGuard callback `NPGameMonCallback`. |
-| `src/client/checkdll.cpp` | Alternate full module-list checksum (`GetProcessModule`) + descending sort `arrange`. Standalone helper; **no caller in tree** (see §11). |
+| `cracker.cpp` (removed) / `cracker.h` (removed) | Crack-window enumeration, foreground-focus check, EXE/module checksums, GameGuard wrapper (`Start_/Check_/Remove_nProtect`, `npAuth`, `npSetUserID`), GameGuard callback `NPGameMonCallback`. |
+| `checkdll.cpp` (removed) | Alternate full module-list checksum (`GetProcessModule`) + descending sort `arrange`. Standalone helper; **no caller in tree** (see §11). |
 | `src/assets/models/checkname.h` | Character/ID name validation against per-hash `.txt` blocklists (`c_CheckName`, `c_GetUserCode`, `c_GetFilePath`). Header-only; **included only by `record.cpp`** but the `c_*` functions are never called (orphaned variant of `record.cpp`'s own `GetUserCode`). |
 | `src/game/social/chat/CurseFilter.cpp` / `.h` | Profanity filter for chat (`IsCurse`/`ConvertString`) and bad-ID filter for Taiwan (`IsCurseID`/`BadTaiwanID`). Loads XOR-obfuscated word lists `*.cht`. |
 | `src/platform/windows/diagnostics/mini_dump.cpp` / `.h` | `SetUnhandledExceptionFilter` crash handler that writes a `.dmp` via `DBGHELP.DLL!MiniDumpWriteDump`, then `TerminateProcess`. Server-only build (`_W_SERVER`). |
@@ -790,7 +790,7 @@ dispatch in the server's `rsRecvData` / the client's packet loop.
   - **`Library/NPGameLib.lib`** (152,104 bytes) and **`nprotect/NPGameLib.lib`**
     (208,610 bytes): binary-only import libraries for the nProtect GameGuard DLL
     (`NPGameLib.dll`). The `Library/` copy is what the `#pragma comment(lib,...)` at
-    `src/client/cracker.cpp:570` links against. Exported symbols confirmed by `strings`:
+    `cracker.cpp` (removed) links against. Exported symbols confirmed by `strings`:
     `PreInitNPGameMonA`, `InitNPGameMon`, `CheckNPGameMon`, `CloseNPGameMon`,
     `SendUserIDToGameMonA`, `SendCSAuthToGameMon`, `SeedEncrypt`/`SeedDecrypt`
     (SEED-128 cipher blocks), `InitPacketProtect`, `PPEncryptClientPacket`,

@@ -16,7 +16,7 @@ Monster `.inf` files are the primary data source for every monster and NPC in Pr
 | `src/app/config/fileread.h` | Declares `smCharDecode()` (line 19), `DecodeOpenMonster()` (line 117), and the structs `rsSTG_MONSTER`, `rsSTG_MONSTER_LIST`, `sBOSS_MONSTER`. |
 | `src/network/protocol/smPacket.h` | Defines `smCHAR_INFO` (line 644) and `smCHAR_MONSTER_INFO` (line 547), the C++ structures that `.inf` keys fill. |
 | `src/game/items/sinItem.h` | Defines element-resistance index constants (`sITEMINFO_BIONIC=0` … `sITEMINFO_WIND=7`) used when parsing `*생체`, `*불`, etc. (lines 344–351). |
-| `src/shared/smLib3d/smType.h` | Defines `fONE = 256` (line 21), the fixed-point scale factor used throughout. |
+| `smType.h` (removed; now `src/core/GameUnits.h`) | Defines `fONE = 256` (line 21), the fixed-point scale factor used throughout. |
 | `src/server/OnSever.cpp` | Calls `InitMonster()` (definition at line 1585, called at line 11114) which glob-walks `GameServer\monster\*.inf` and calls `smCharDecode()` for each file. Max 400 monsters (`CHR_MONSTER_MAX`, line 712). Monster path constant `MonsterPath = "GameServer\\monster\\"` (line 771). |
 | `src/app/playmain.cpp` | Calls `smCharDecode()` (line 1452) to load NPC `.inf` files on the client side (no `lpMonInfo` argument, so monster-only fields are skipped). |
 | `bin/Server/GameServer/Field/*.spm` | Spawn-point mapping files: list which monsters appear at each field node and in what ratios. Parsed by `DecodeOpenMonster()`. |

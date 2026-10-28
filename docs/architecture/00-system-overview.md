@@ -36,14 +36,14 @@ This document provides a complete high-level map of the PTClassic codebase. The 
 | `src/server/PartySever.cpp` | Party management on server |
 | `src/server/openlive.cpp` | Live player-list management |
 | `src/network/transport/AreaServer.h` / `src/network/transport/AreaServer.cpp` | Client-side AreaServer connection and control thread (`AreaServer_ControlThread`) |
-| `src/shared/smLib3d/smd3d.h` | Mega-include header for the 3D engine subsystem |
-| `src/shared/smLib3d/smDsx.h` | `RenderDevice` class (DirectDraw4 + Direct3D Immediate Mode) |
-| `src/shared/smLib3d/smType.h` | Fixed-point constants (`fONE=256`, `FLOATNS=8`), texture limits, clip flags |
-| `src/shared/smLib3d/smObj3d.h` | `smOBJ3D` (mesh object), `smPOINT3D` (vertex with projection state) |
-| `src/shared/smLib3d/smStage3d.h` | `smSTAGE3D` (map/terrain object) |
-| `src/shared/smLib3d/smRead3d.h` | Model/stage loader (`smASE_Read`, `smSTAGE3D_ReadASE`) |
-| `src/shared/smLib3d/smRend3d.cpp` | Renderer: near/far z, clipping, per-face rendering |
-| `src/smtoase/smd_format.h` | Binary layout of `.smd` / `.smb` files (authoritative documentation) |
+| `smd3d.h` (removed) | Mega-include header for the 3D engine subsystem |
+| `smDsx.h` (removed) | `RenderDevice` class (DirectDraw4 + Direct3D Immediate Mode) |
+| `smType.h` (removed; now `src/core/GameUnits.h`) | Fixed-point constants (`fONE=256`, `FLOATNS=8`), texture limits, clip flags |
+| `smObj3d.h` (removed; now `src/smLib3d/include/smLib3d/Asset.h`) | `smOBJ3D` (mesh object), `smPOINT3D` (vertex with projection state) |
+| `smStage3d.h` (removed; now `src/game/world/Stage.h`) | `smSTAGE3D` (map/terrain object) |
+| `smRead3d.h` (removed; now `src/smLib3d/include/smLib3d/Asset.h`) | Model/stage loader (`smASE_Read`, `smSTAGE3D_ReadASE`) |
+| `smRend3d.cpp` (removed; now `src/render/scene/ProjectedGeometry.cpp`) | Renderer: near/far z, clipping, per-face rendering |
+| `smd_format.h` (removed) | Binary layout of `.smd` / `.smb` files (authoritative documentation) |
 | `src/HoBaram/` | "HoBaram" effect / UI / login subsystem (see below) |
 | `src/sinbaram/` | "SinBaram" UI / gameplay subsystem (see below) |
 | `src/game/social/clan/tjclan.cpp` | Clan system UI and protocol |
@@ -257,19 +257,19 @@ SQL is initialized within the server flow at `src/server/OnSever.cpp:11151` via 
 Custom real-time 3D engine written for Windows 9x/2000 era hardware using **DirectDraw 4** (surfaces, page-flipping) and **Direct3D Immediate Mode** (not retained mode). The dependency is `Dependency/DirectX8/DXSDK/` (DirectX 8 SDK headers; the runtime APIs used are from the DirectX 6–7 era).
 
 Key classes:
-- `RenderDevice` (`src/shared/smLib3d/smDsx.h`) — wraps `IDirectDraw4`, `IDirect3DDevice2`; page-flip, render state management
-- `smSTAGE3D` (`src/shared/smLib3d/smStage3d.h`) — terrain/map: vertex array, face array, UV links (`smTEXLINK`), area grid (256×256 cells of `WORD*`)
-- `smOBJ3D` (`src/shared/smLib3d/smObj3d.h`) — individual mesh object; vertex array (`smVERTEX*`), bones (`smFRAME_POS`)
+- `RenderDevice` (`smDsx.h` (removed)) — wraps `IDirectDraw4`, `IDirect3DDevice2`; page-flip, render state management
+- `smSTAGE3D` (`smStage3d.h` (removed; now `src/game/world/Stage.h`)) — terrain/map: vertex array, face array, UV links (`smTEXLINK`), area grid (256×256 cells of `WORD*`)
+- `smOBJ3D` (`smObj3d.h` (removed; now `src/smLib3d/include/smLib3d/Asset.h`)) — individual mesh object; vertex array (`smVERTEX*`), bones (`smFRAME_POS`)
 - `smPAT3D` — animated pattern (character/NPC model with skeleton)
 - `smPATTERN` (`src/game/actors/character.h:81`) — pattern cache; array of `smDPAT[DPAT_MAX=2048]`, loads `.ini`/`.smd`/`.smb`
 
-Fixed-point math: all world coordinates use **`fONE = 256`** (`FLOATNS = 8` shift bits) (`src/shared/smLib3d/smType.h:21-22`). A commented-out alternative (`fONE=512`, `FLOATNS=9`) exists at `smType.h:14-15`. Cell size is `SizeMAPCELL=64` raw units (`src/shared/smLib3d/smType.h:31`). Near/far clip: near=16 units, far=64×25=1600 units (`src/shared/smLib3d/smRend3d.cpp:4-7`).
+Fixed-point math: all world coordinates use **`fONE = 256`** (`FLOATNS = 8` shift bits) (`smType.h` (removed; now `src/core/GameUnits.h`)). A commented-out alternative (`fONE=512`, `FLOATNS=9`) exists at `smType.h:14-15`. Cell size is `SizeMAPCELL=64` raw units (`smType.h` (removed; now `src/core/GameUnits.h`)). Near/far clip: near=16 units, far=64×25=1600 units (`smRend3d.cpp` (removed; now `src/render/scene/ProjectedGeometry.cpp`)).
 
-**Model files:** `.smd` (binary dump of the C++ class layout; two magic strings distinguish character-model from stage). `.smb` files hold skeleton/bone data. See `src/smtoase/smd_format.h` and `src/smtoase/README.md` for the exact binary layout with field-level documentation.
+**Model files:** `.smd` (binary dump of the C++ class layout; two magic strings distinguish character-model from stage). `.smb` files hold skeleton/bone data. See `smd_format.h` (removed) and `src/smtoase/README.md` for the exact binary layout with field-level documentation.
 
-**Texture system:** `smTexture` singleton manages `MAX_TEXTURE` handles — **8000** on server, **5000** on client (`src/shared/smLib3d/smType.h:72-76`). BMP and JPEG supported via `src/shared/smLib3d/smJpeg.cpp`. The server loads textures because stage/collision data loading shares the same code paths, but never renders.
+**Texture system:** `smTexture` singleton manages `MAX_TEXTURE` handles — **8000** on server, **5000** on client (`smType.h` (removed; now `src/core/GameUnits.h`)). BMP and JPEG supported via `smJpeg.cpp` (removed; now `src/assets/textures/ImageDecode.cpp`). The server loads textures because stage/collision data loading shares the same code paths, but never renders.
 
-Material script flags (`src/shared/smLib3d/smRead3d.h:44-78`):
+Material script flags (`smRead3d.h` (removed; now `src/smLib3d/include/smLib3d/Asset.h`)):
 
 | Flag | Value | Meaning |
 |---|---|---|
@@ -549,7 +549,7 @@ SQL is used only for login audit, billing, and clan records — not for characte
 
 See dedicated doc: `docs/systems/anticheat-and-security.md`.
 
-Briefly: the client links against optional `nProtect GameGuard` (`_npGAME_GUARD`), `XTrap D5` (`_XTRAP_GUARD_4_CLIENT`), and `XignCode` (`_XIGNCODE_CLIENT`). These are guarded by `#ifdef` throughout `src/app/WinMain.cpp`. The server performs server-side crack detection via `src/client/cracker.cpp` (`TRANS_FIND_CRACKER`) and function-position checks via `src/server/ClientFuncPos.cpp`.
+Briefly: the client links against optional `nProtect GameGuard` (`_npGAME_GUARD`), `XTrap D5` (`_XTRAP_GUARD_4_CLIENT`), and `XignCode` (`_XIGNCODE_CLIENT`). These are guarded by `#ifdef` throughout `src/app/WinMain.cpp`. The server performs server-side crack detection via `cracker.cpp` (removed) (`TRANS_FIND_CRACKER`) and function-position checks via `src/server/ClientFuncPos.cpp`.
 
 ---
 
@@ -591,7 +591,7 @@ The `#ifdef _W_SERVER` / `#else` pattern appears throughout the shared files. Ex
 
 - `src/app/config/fileread.cpp:35-43` — server allocates 1024 NPC message slots; client only 32
 - `src/app/config/fileread.cpp:929-933` — if not server and no debug mode, `quit = TRUE` on model decode failure
-- `src/shared/smLib3d/smType.h:72-76` — `MAX_TEXTURE` is 8000 server vs 5000 client
+- `smType.h` (removed; now `src/core/GameUnits.h`) — `MAX_TEXTURE` is 8000 server vs 5000 client
 - `src/server/OnSever.cpp:53-58` — chat anger-monster strings only exist on server
 - `src/server/DllServer.cpp:40` — `PristonSQLDll.h` included only under `_W_SERVER`
 - `src/network/transport/smwsock.h:68-85` — `CONNECTMAX` is 1024 server (or 4096 if `_W_DATA_SERVER`), 64 client
@@ -686,7 +686,7 @@ Winmain.cpp
 | `docs/web/webserver-billing.md` | WebServer billing integration |
 | `src/smtoase/README.md` | Binary `.smd`/`.smb` format (authoritative) |
 | `smrender/README.md` | smLib3d model viewer build/usage |
-| `src/smtoase/smd_format.h` | C struct definitions for `.smd`/`.smb` binary layout |
+| `smd_format.h` (removed) | C struct definitions for `.smd`/`.smb` binary layout |
 
 Planned sibling documents (not yet written):
 - `docs/engine/smlib3d.md` — 3D engine deep dive

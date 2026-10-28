@@ -252,7 +252,7 @@ temporal resolve, the motion blur, the volumetric light and the depth of field.
 `PristonShaderCompiler` (glslang, SPIRV-Tools and the SPIRV-Cross core library
 from vcpkg). A custom command runs
 `PristonShaderCompiler --manifest shaders.txt
---output <build>/src/render/generated/render/CompiledShaders.h` whenever the
+--output <build>/`render/CompiledShaders.h` (generated in the build tree) whenever the
 tool, the manifest or any shader file changes. Only the `PristonRenderShaders`
 target runs it (`PristonEngine` depends on that target): a custom command listed
 by several Visual Studio projects runs once per project, and two parallel runs

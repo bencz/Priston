@@ -16,8 +16,8 @@ Cross-links: [Character System](character-system.md) | [Players Classes Stats](p
 | `src/game/actors/character.h` | `smCHAR` fields: `pX/pY/pZ`, `Angle`, `MoveSpeed`, `MoveFlag`, `MoveMode`, `PlaySlowSpeed`, `CHRMOTION_STATE_*` defines, `DIST_TRANSLEVEL_*` constants |
 | `src/game/world/Stage.cpp` | `Priston::World::Stage::CheckNextMove()`, `GetFloorHeight()`, `MakeAreaFaceList()`, `GetTriangleImact()`, `MovementLines()` |
 | `src/game/world/Stage.h` | `Priston::World::Stage` class; instance-owned 256 by 256 cell grid; `Stage::stepHeight` |
-| `src/shared/smLib3d/smType.h` | `fONE=256`, `FLOATNS=8`, `CLIP_OUT=-32767`, `ANGCLIP=ANGLE_MASK`, `SizeMAPCELL=64` |
-| `src/shared/smLib3d/smSin.h` | `ANGLE_360=4096`, trig table pointers `GetSin`/`GetCos` |
+| `smType.h` (removed; now `src/core/GameUnits.h`) | `fONE=256`, `FLOATNS=8`, `CLIP_OUT=-32767`, `ANGCLIP=ANGLE_MASK`, `SizeMAPCELL=64` |
+| `smSin.h` (removed; now `src/core/AngleTables.h`) | `ANGLE_360=4096`, trig table pointers `GetSin`/`GetCos` |
 | `src/core/GameMath.cpp` | `GetMoveLocation()` (rotation of a local-space offset into world space), `GetRadian2D()` |
 | `src/game/world/field.cpp` | `sFIELD::CheckWarpGate()`, `WarpField()`, `FieldMain()`, `PlayNearGateField()`, gate/warp transition, `dwWarpDelayTime` |
 | `src/game/world/field.h` | `sFIELD`, `sWARPGATE`, `sFGATE`, `FIELD_STATE_*` constants |
@@ -40,11 +40,11 @@ fONE = 256           // one world unit = 256 integer units
 FLOATNS = 8          // fractional bit shift
 ```
 
-Source: `src/shared/smLib3d/smType.h:21-22`
+Source: `smType.h` (removed; now `src/core/GameUnits.h`)
 
 To convert from integer world units to the fixed-point representation: `worldUnit << FLOATNS` (= `worldUnit * 256`). To convert back: `fixedValue >> FLOATNS`.
 
-A map cell is `SizeMAPCELL=64` world units wide (`src/shared/smLib3d/smType.h:31`), so in fixed-point that is `64 * 256 = 16384` units per cell.
+A map cell is `SizeMAPCELL=64` world units wide (`smType.h` (removed; now `src/core/GameUnits.h`)), so in fixed-point that is `64 * 256 = 16384` units per cell.
 
 ### Angle representation
 
@@ -58,7 +58,7 @@ ANGLE_45  = 512
 ANGLE_1   = 4096/360 ≈ 11 units per degree
 ```
 
-Source: `src/shared/smLib3d/smSin.h:25-33`
+Source: `smSin.h` (removed; now `src/core/AngleTables.h`)
 
 Sine/cosine are looked up from precomputed integer tables (`GetSin[angle & ANGCLIP]`, `GetCos[angle & ANGCLIP]`) with precision `FLOATNS` (8-bit fractional). The tables use a finer scale (`sdGetSin`) also accessible; the standard tables are dereferenced as `GetSin[Angle.y & ANGCLIP]`.
 
@@ -273,7 +273,7 @@ before that slot's level-limit check, preserving the original order.
 
 ### Ice surface flag
 
-`sMATS_SCRIPT_CHECK_ICE = 0x8000` (`src/shared/smLib3d/smRead3d.h:71`) marks ice-floor faces; projected to `CollisionFace::ice` and queried by `Stage::CheckFaceIceFoot` but the behavior (slip effect) is outside the scope of the core move path.
+`sMATS_SCRIPT_CHECK_ICE = 0x8000` (`smRead3d.h` (removed; now `src/smLib3d/include/smLib3d/Asset.h`)) marks ice-floor faces; projected to `CollisionFace::ice` and queried by `Stage::CheckFaceIceFoot` but the behavior (slip effect) is outside the scope of the core move path.
 
 ---
 
