@@ -19,6 +19,29 @@ opaque until a separate opacity map is applied. Supported encodings, alpha
 interpretation, failure behavior and caller ownership are specified in
 [textures and image loading](textures-and-image-loading.md#decode-ownership-and-upload).
 
+## Assets from other distributions
+
+Other Priston Tale clients are content sources. Some XOR every byte of their
+asset files with a key: ChinaPT uses 0x82 for models, stages, ASE, INX, textures,
+sounds, `.ini`, `.inf`, `.lua` and `.part` files, but leaves its music (`.bgm`),
+some images and many texts plain. The decoded files are the original formats
+(SMD stage 0.72, SMD model 0.62, A8/G8/plain images); a decoded ChinaPT
+`fore-3.smd` is byte-identical to the original. The English ePT client and
+PT-Brazil are plain.
+
+`python tools/import_client_assets.py <client root> [--key 0x82|0] [--include
+folder]... [--exclude folder]... [--list]` copies what `bin/Client` lacks:
+`Field` and `char` also into `bin/Server` (stage collision and monster models),
+`Effect`, `image`, `wav`, `StartImage`, `cSelect`, `rain` and `weapons` into the
+client only. It never overwrites a file, keeps the case of existing folders,
+skips `Thumbs.db`, and with a key decodes a file only when the decoded bytes have
+the format's signature (or form CP949 text with spacing) and the raw bytes do
+not; undecidable files are listed and not copied. `--key 0` copies a plain
+client as is. Sources whose interface text is in another language are imported
+with `--include` limited to text-free content (stages, models, effects, sounds,
+item and skill icons) after the English and plain sources, since the first
+source to supply a file wins.
+
 ## Historical protection and packaging reference
 
 The following SDK/import descriptions and old source paths describe the former

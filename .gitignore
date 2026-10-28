@@ -314,3 +314,6 @@ TestEngine_/
 PTClassic/
 # Vulkan pipeline cache written beside the working directory
 /cache/
+
+# Local working notes (research, plans); never committed
+/notes/
