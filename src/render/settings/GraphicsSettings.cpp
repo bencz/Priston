@@ -171,6 +171,7 @@ GraphicsSettings PresetGraphicsSettings(QualityPreset preset)
         settings.renderScale = 100;
         settings.rayTracing = true;
         settings.shadowQuality = ShadowQuality::Ultra;
+        settings.depthOfField = settings.cameraMotionBlur = true;
         break;
     case QualityPreset::High:
     case QualityPreset::Custom:

@@ -80,9 +80,9 @@ struct GraphicsSettings
     bool indirectLight = true;
     bool localProbes = true;
     VolumetricQuality volumetric = VolumetricQuality::High;
-    ShadowQuality shadowQuality = ShadowQuality::High;
-    bool depthOfField = true;
-    bool cameraMotionBlur = true;
+    ShadowQuality shadowQuality = ShadowQuality::Low;
+    bool depthOfField = false;
+    bool cameraMotionBlur = false;
     bool pointShadows = true;
     // Pixel lighting of local lights; vertex lighting is the lower-cost option.
     bool pixelPointLighting = true;

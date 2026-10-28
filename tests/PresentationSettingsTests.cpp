@@ -48,7 +48,8 @@ void TestPresets()
         high.MultisampleLimit() == 1 && high.TemporalAntialiasing() &&
         high.ambientOcclusion && high.contactShadows && high.screenReflections && high.indirectLight &&
         high.localProbes && high.clouds &&
-        high.volumetric == VolumetricQuality::High && high.depthOfField && high.cameraMotionBlur && high.pointShadows &&
+        high.volumetric == VolumetricQuality::High && !high.depthOfField && !high.cameraMotionBlur && high.pointShadows &&
+        high.shadowQuality == ShadowQuality::Low &&
         high.pixelPointLighting && high.toneMapping == ToneMapping::PbrNeutral && high.renderScale == 87,
         "the High preset changed");
     Require(Same(high, GraphicsSettings{}), "the defaults are not the High preset");
@@ -70,13 +71,16 @@ void TestPresets()
 
     auto ultra = PresetGraphicsSettings(QualityPreset::Ultra);
     Require(ultra.antiAliasing == AntiAliasing::Taa && ultra.MultisampleLimit() == 1 && ultra.renderScale == 100 && ultra.rayTracing && !high.rayTracing &&
-        ultra.shadowQuality == ShadowQuality::Ultra && high.shadowQuality == ShadowQuality::High,
+        ultra.shadowQuality == ShadowQuality::Ultra && ultra.depthOfField && ultra.cameraMotionBlur,
         "the Ultra preset changed");
     ultra.renderScale = high.renderScale;
     ultra.rayTracing = high.rayTracing;
     ultra.shadowQuality = high.shadowQuality;
+    ultra.depthOfField = high.depthOfField;
+    ultra.cameraMotionBlur = high.cameraMotionBlur;
     ultra.preset = high.preset;
-    Require(Same(ultra, high), "Ultra differs from High beyond render scale, ray tracing and sun shadows");
+    Require(Same(ultra, high),
+        "Ultra differs from High beyond render scale, ray tracing, sun shadows, depth of field and motion blur");
 }
 
 void TestReading()
@@ -183,8 +187,9 @@ void TestPresetSelection()
     ultra.renderScale = 100;
     ultra.rayTracing = true;
     ultra.shadowQuality = ShadowQuality::Ultra;
+    ultra.depthOfField = ultra.cameraMotionBlur = true;
     Require(MatchingPreset(ultra) == QualityPreset::Ultra,
-        "High with full resolution, ray tracing and soft sun shadows is not Ultra");
+        "High with full resolution, ray tracing, soft sun shadows, depth of field and motion blur is not Ultra");
     Require(std::string(QualityPresetName(QualityPreset::Medium)) == "Medium", "a preset name changed");
 }
 

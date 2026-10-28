@@ -2,6 +2,7 @@
 #include "RenderTestMain.h"
 #include "render/scene/RenderMath.h"
 #include "render/shared/DepthOfField.h"
+#include "render/settings/GraphicsSettings.h"
 #include "RenderEvidence.h"
 
 #include <algorithm>
@@ -79,6 +80,10 @@ double Sharpness(const std::vector<unsigned char> &rgba)
 
 void Run(Priston::Platform::NativeWindowHandle window)
 {
+    // Ultra's option; the High preset leaves it off.
+    auto graphics = Priston::Render::CurrentGraphicsSettings();
+    graphics.depthOfField = true;
+    Priston::Render::SetGraphicsSettings(graphics);
     ModernRenderSystem renderer;
     Require(renderer.Initialize(window, kSize, kSize, false, 1), "Renderer initialization failed");
     const auto frame = [&](const ModernStageResources &wall, bool focused)

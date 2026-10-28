@@ -89,6 +89,10 @@ namespace
 
 	void Run(Priston::Platform::NativeWindowHandle window)
 	{
+		// Ultra's option; the High preset leaves it off.
+		auto settings = Priston::Render::CurrentGraphicsSettings();
+		settings.cameraMotionBlur = true;
+		Priston::Render::SetGraphicsSettings(settings);
 		ModernRenderSystem renderer;
 		Require(renderer.Initialize(window, kSize, kSize, false, 1), "renderer initialization failed");
 		const auto mesh = MakeStripes();
