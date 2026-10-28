@@ -391,6 +391,8 @@ int	rsPLAYINFO::UpdateServerPartyPlayer( TRANS_PARTY_PLAYINFO *lpTransPartyPlayI
 	DWORD	dwPartyCode1 , dwPartyCode2;
 
 	LevelAvg = 0;
+	if ( lpTransPartyPlayInfo->PartyUserCount<0 ) lpTransPartyPlayInfo->PartyUserCount = 0;
+	if ( lpTransPartyPlayInfo->PartyUserCount>PARTY_PLAYER_MAX ) lpTransPartyPlayInfo->PartyUserCount = PARTY_PLAYER_MAX;
 
 	if ( dwPartyInfo==PARTY_STATE_MASTER ) {
 

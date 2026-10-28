@@ -2686,7 +2686,7 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 		{
 			dwCode = 0;
 					
-			if(FieldLimitLevel_Table[lpPlayInfo->Position.Area] >= 60)
+			if(lpPlayInfo->Position.Area<FIELD_MAX && FieldLimitLevel_Table[lpPlayInfo->Position.Area] >= 60)
 			{
 				dwCode = (sinSP1|sin38);
 			}
@@ -10006,7 +10006,7 @@ int srTransPlayData( rsPLAYINFO *lpPlayInfo )
 	// pluto PK허용 필드 전부
 	if( rsServerConfig.Enable_PKField_All )
 	{
-		if ( rsServerConfig.Enable_PKField >=0 && StageArea[lpPlayInfo->Position.Area].dwActiveMode && lpPlayInfo->Position.Area != 3 && lpPlayInfo->Position.Area != 21 )
+		if ( rsServerConfig.Enable_PKField >=0 && lpPlayInfo->Position.Area<STAGE_AREA_MAX && StageArea[lpPlayInfo->Position.Area].dwActiveMode && lpPlayInfo->Position.Area != 3 && lpPlayInfo->Position.Area != 21 )
 		{
 			// pluto PK허용 필드 전부 수정
 			if( lpPlayInfo->Position.Area >= 11 && lpPlayInfo->Position.Area <= 34 )
@@ -20672,6 +20672,15 @@ char *szAngerMonster[CHAT_ANGERMONSTER_MAX] = {
 
 
 //클라이언트로 부터 메세지 받음
+// Client chat ends with its terminator inside the packet; the client edit box
+// takes 78 characters, and name-prefixed copies go into 256-byte buffers.
+static bool TerminateClientChat( char *packet , DWORD size )
+{
+	if ( size<=8 ) return false;
+	packet[size-1] = 0;
+	return lstrlen( packet+8 )<200;
+}
+
 int RecvMessage( smTHREADSOCK *SockInfo )
 {
 
@@ -20840,6 +20849,7 @@ pRetry:
 
 		if ( !lpPlayInfo->dwObjectSerial ) break;			//신원 불명의 채팅 막기
 
+		if ( !TerminateClientChat( SockInfo->Buff , dwTransSize ) ) break;
 		lpBuff = &SockInfo->Buff[8];
 
 		lpPlayInfo->ChatMsgMode = 0;
@@ -20882,6 +20892,7 @@ pRetry:
 
 		if ( !lpPlayInfo->dwObjectSerial ) break;			//신원 불명의 채팅 막기
 
+		if ( !TerminateClientChat( SockInfo->Buff , dwTransSize ) ) break;
 		lpBuff = &SockInfo->Buff[8];
 
 		len = lstrlen( lpBuff );
@@ -21332,7 +21343,7 @@ pRetry:
 		lpTransPlayData = (smTRANS_PLAYDATA *)SockInfo->Buff;
 
 		//잘못된 데이타일 가능성이 커서 무시
-		if ( lpTransPlayData->PlayBuffCnt>=32 ) break;
+		if ( dwTransSize>TRANS_BUFF_SIZE || lpTransPlayData->PlayBuffCnt>=32 ) break;
 
 		if ( lpTransPlayData->PlayBuffCnt<=1 ) {
 			//네트웤 슬립 모드 돌입 
@@ -26583,7 +26594,7 @@ DWORD WINAPI LogAccountThreadProc( void *pInfo )
 	int		UsePeriod;			//남은시간 초
 	int		Bl_RNo;				//PC방 사용 플랙
 	int		GpCode;
-	int		MeterCode;			//종량제 유무
+	int		MeterCode = 0;		//종량제 유무
 
 	int		LogOnFlag;			//로그온 플랙
 	int		LogOnSucess;		//로그인 성공
@@ -34432,7 +34443,7 @@ int rsCheckPlayField( rsPLAYINFO *lpPlayInfo )
 
 	//if ( lpPlayInfo->AdminMode ) return FALSE;			//관리자 테스트용
 
-	if ( lpPlayInfo->Position.Area>STAGE_AREA_MAX || lpPlayInfo->Position.Area<0 ) {
+	if ( lpPlayInfo->Position.Area>=STAGE_AREA_MAX ) {
 		rsFault_PlayField( lpPlayInfo , 0 );
 		return FALSE;
 	}

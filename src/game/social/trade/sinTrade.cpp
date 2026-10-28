@@ -993,7 +993,6 @@ void cTRADE::Main()
 	}
 
 	//cCraftItem.CheckHackCraftItem(); //믹스쳐 아이템의 해킹 방지 (서버에서 하는방식으로 바뀌어서 의미가없다)
-	cAging.CheckAgingData(); //에이징 아이템의 해킹 방지 
 	int i,j=0;
 	CraftItemButtonIndex = 0;
 	RequestTradeButtonFlag = 0;
@@ -6085,48 +6084,6 @@ int cCRAFTITEM::CheckHackCraftItem()
 }
 
 */
-
-int AgingItemCheckDelayTime = 0;
-
-//에이징 데이타의 조작여부를 조정한다 
-int cAGING::CheckAgingData()
-{
-	/*
-	#ifdef __SIN_AGING_TEST
-
-
-	#else 
-	AgingItemCheckDelayTime++;
-	if(AgingItemCheckDelayTime < 70*10)return FALSE;
-	AgingItemCheckDelayTime = 0;
-
-	unsigned int AddItemCheckSum = 0;
-	const unsigned int CheckAddItemData = 1848296; //이렇게 해놓으면 읽기 전용으로만 된다네... 음하하하 
-
-
-	int i,j;
-	for(i=0; i < 10 ; i++){
-		AddItemCheckSum += (i+1)*AgingLevelAttack[i];
-		AddItemCheckSum += (i+1)*AgingLevelCritical[i];
-		AddItemCheckSum += (i+1)*AgingLevelBlock[i];
-		AddItemCheckSum += (i+1)*AgingLevelHit[i];
-		AddItemCheckSum += (i+1)*AgingOkPercent[i];
-		for(j = 0; j < 12 ; j++){
-			AddItemCheckSum += (i+1)*AgingLevelSheltom[i][j];
-
-
-		}
-
-	}
-	if( CheckAddItemData != AddItemCheckSum){
-		SendSetHackUser(107); //해킹을 하려고했던 못된 유저를 고발 TRUE 접속 종료 
-
-	}
-#endif 
-	*/
-	
-	return TRUE;
-}
 
 ////////////창고에 복사된아이템이 있는지를 찾는다 
 int cWAREHOUSE::CopyItemNotPickUp(sITEM *pItem,int JumpIndex)

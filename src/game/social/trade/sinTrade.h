@@ -250,7 +250,6 @@ public:
 	int  SetAgingItemAreaCheck(sITEM *pItem );	//에이징 아이템이 셋팅될 공간을 체크한다 
 	
 	///////////// 에이징 데이터의 조작여부를 가린다 
-	int  CheckAgingData();
 
 	/////////// 서버에서 아이템을 에이징한다
 	int sinSendAgingItem();

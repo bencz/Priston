@@ -745,6 +745,7 @@ if ( lpPlayInfo->AdminMode>2 )
 //공격 범위형 수신
 int rsRecvRangeAttackData_Old( rsPLAYINFO *lpPlayInfo , TRANS_SKIL_ATTACKDATA *lpTransSkilAttackData , int Type )
 {
+	if ( lpTransSkilAttackData->TargetCount<0 || lpTransSkilAttackData->TargetCount>SKIL_ATTACK_CHAR_MAX ) return FALSE;
 
 	smTRANS_COMMAND		smTransCommand;
 
@@ -774,6 +775,7 @@ int rsRecvRangeAttackData_Old( rsPLAYINFO *lpPlayInfo , TRANS_SKIL_ATTACKDATA *l
 //공격 범위형 유저 수신
 int rsRecvRangeAttackUserData_Old( rsPLAYINFO *lpPlayInfo , TRANS_SKIL_ATTACKDATA *lpTransSkilAttackData )
 {
+	if ( lpTransSkilAttackData->TargetCount<0 || lpTransSkilAttackData->TargetCount>SKIL_ATTACK_CHAR_MAX ) return FALSE;
 
 	smTRANS_COMMAND		smTransCommand;
 
@@ -851,7 +853,7 @@ int rsSendAttackUser( rsPLAYINFO *lpPlayInfo , rsPLAYINFO *lpPlayInfo2, int Powe
 		else
 		{
 			if ( !rsServerConfig.Enable_PK && 
-				( sField[lpPlayInfo->Position.Area].State!=FIELD_STATE_CASTLE || lpPlayInfo->Position.z>CastleBattleZone_LineZ ) &&
+				( (lpPlayInfo->Position.Area>=FIELD_MAX || sField[lpPlayInfo->Position.Area].State!=FIELD_STATE_CASTLE) || lpPlayInfo->Position.z>CastleBattleZone_LineZ ) &&
 				lpPlayInfo->Position.Area!=rsServerConfig.Enable_PKField )
 				return FALSE;			//현재 일반유저는 PK금지
 
@@ -4223,7 +4225,7 @@ int rsSendAttackDataToUser(  rsPLAYINFO *lpPlayInfo , rsPLAYINFO *lpPlayInfo2 , 
 		else
 		{
 			if ( !rsServerConfig.Enable_PK && 
-				sField[lpPlayInfo->Position.Area].State!=FIELD_STATE_CASTLE && 
+				(lpPlayInfo->Position.Area>=FIELD_MAX || sField[lpPlayInfo->Position.Area].State!=FIELD_STATE_CASTLE) && 
 				lpPlayInfo->Position.Area!=rsServerConfig.Enable_PKField ) 
 				return FALSE;			//현재 일반유저는 PK금지
 		}

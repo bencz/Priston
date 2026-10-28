@@ -15,7 +15,7 @@ Skill activation follows a two-phase dispatch: first a validation gate (`sinChec
 | `src/shared/SkillSub.h` | 19 | Public API of the skill logic module (8 function declarations) |
 | `src/shared/SkillSub.cpp` | ~3928 | Implementations: `OpenPlaySkill`, `PlaySkillAttack`, `PlaySkillLoop`, `CheckPlaySkill`, `GetSkillDistRange`, `SetSkillMotionBlurColor`, `GetSkillPower`, `LearnSkillEffect` |
 | `src/client/sinbaram/sinSkill.h` | 674 | Data structures: `sSKILL_INFO`, `sSKILL`, `sUSESKILL`, `cSKILL`; all SKILL_CODE defines; global array declarations |
-| `src/client/sinbaram/sinSkill.cpp` | 7097 | `cSKILL` class implementation: per-frame `Main()`, `CheckUseSkillState()`, `CheckSkillData()`, `SearchUseSkill()`, etc. |
+| `src/client/sinbaram/sinSkill.cpp` | 7097 | `cSKILL` class implementation: per-frame `Main()`, `CheckUseSkillState()`, `CheckSkillPoints()`, `SearchUseSkill()`, etc. |
 | `src/client/sinbaram/sinSkill_Info.h` | ~850 | Static initializer data for `sSkill_Info[]` — name, doc, requirements, weapon codes, function pointers, mana pointers |
 | `src/client/sinbaram/sinSkill_Info.cpp` | ~600 | Per-skill stat tables (damage ranges, mana costs, durations, ranges) indexed [0..9] for levels 1..10 |
 | `src/client/sinbaram/SkillFunction/Morayion.h` | 448 | Declares `sinCheckSkillUseOk`, `sinUseManaStamina`, `sinContinueSkillSet`, `sinCheckContinueSkill`, all `F_xxx()` function pointers for Knight/Atalanta/Priestess/Magician |
@@ -535,7 +535,7 @@ Alpha fade:    (UseTime*70 - CheckTime) < 180 ticks (~2.5 sec)
 - Checks and decrements Virtual Life timer (`sinVirtualLifeTime * 70` tick threshold).
 - Checks Booster, Stamina, and SkillDelay timer countdowns (all in 70-tick units).
 - Calls `sinCheckContinueSkill()` (the no-op stub).
-- Every 700 ticks (~10 seconds), calls `CheckSkillData()` for anti-tamper.
+- Every 700 ticks (~10 seconds), calls `CheckSkillPoints()` to verify learned skill point forms.
 - Updates `UseSkillFlag` for all usable skills via `CheckUseSkillState()`.
 
 ---
@@ -690,28 +690,15 @@ The function also checks mastery accumulation: if `UseSkillCount` total has grow
 
 Obfuscation of the saved count: `LastSkillMastery = (-SkillCount) ^ ((DWORD)LearnSkillEffect)`.
 
-### `CheckSkillData()` — Stat Table Integrity
+### `CheckSkillPoints()` — Learned Skill Point Forms
 
-Defined at `src/client/sinbaram/sinSkill.cpp:5331`. Called every `70*10 = 700` ticks (~10 seconds) from `cSKILL::Main()` via the `SkillDataCheckDelayTime` counter.
+Defined in `src/game/skills/sinSkill.cpp`. Called from `cSKILL::Main()` and runs every `70*10 = 700` ticks (~10 seconds) via the `SkillDataCheckDelayTime` counter.
 
-**Algorithm**: Computes `unsigned int SkillDataCheckSum` using a simple weighted linear sum:
-```cpp
-for i in 0..9:
-    k = i + 1                    // weight (1-indexed)
-    SkillDataCheckSum += k * array[i]   // for every per-level stat value
-```
-Applied across ALL skill stat arrays in `sinSkill_Info.cpp` in four nested loops (separated by comments `<========== 추가`), covering Mechanician, Fighter, Pikeman, Archer, Knight, Atalanta, Priestess, Magician, and all 4th-tier skills.
+For every used skill slot `j = 1 .. SIN_MAX_USE_SKILL-1` with `Flag` set:
+- on the first pass only (`SkillDataCheckFlag2 == 0`), `ReformSkillPointForm()` stores the obfuscated point form;
+- `CheckSkillPointForm()` and `CheckSkillMasteryForm()` validate the slot's point and mastery forms; a mismatch reports `SendSetHackUser3(54, …)` (point form) or `SendSetHackUser3(52, …)` (mastery form) and ends the pass with `FALSE`.
 
-**Expected constants** (hardcoded at `sinSkill.cpp:5907-5908`):
-```cpp
-unsigned int sinSKillInfoData = 612842;   // expected sum over sSkill_Info[] RequireLevel/UseStamina
-unsigned int sinSKillData     = 2614433;  // expected weighted sum over all stat arrays
-```
-
-If `SkillDataCheckSum != sinSKillData`, calls `SendSetHackUser(5)` (hack detection packet).
-If `SkillInfoDataCheckSum != sinSKillInfoData` (sum of `k * sSkill_Info[i].RequireLevel/UseStamina` for `i=0..159`, `k=i+1`), also calls `SendSetHackUser(5)`.
-
-This detects memory-patched cheats that modify damage or cost values at runtime. Because the checksum is a simple weighted sum, collision attacks are theoretically feasible but impractical for typical cheat tools.
+`SkillDataCheckFlag2` is then set, so later passes only verify. The skill stat tables (`sinSkill_Info.cpp`, `sSkill_Info[]`) carry no checksum: they may be edited without the client reporting itself.
 
 ---
 
@@ -800,7 +787,7 @@ Each game frame:
    - Buff sort + icon alpha/blink updates.
    - Virtual Life, Booster, Stamina, SkillDelay timer decrements.
    - `sinCheckContinueSkill()` — NO-OP stub.
-   - Every 700 ticks: `CheckSkillData()` — anti-tamper.
+   - Every 700 ticks: `CheckSkillPoints()` — learned skill point forms.
    - `CheckingNowSkillState()`, `sinCheckChageJob()`.
 3. Separately per frame: `cSKILL::CheckUseSkillState()` updates `UseSkillFlag` for all skills.
 
@@ -872,7 +859,7 @@ The server does NOT validate MP/SP cost or re-check mastery — it trusts the cl
 | Damage calculation | Client predicts/animates based on `AttackSkil` | Server computes authoritative damage, sends result packet |
 | MP/SP deduction | Client deducts immediately for responsiveness | Server does NOT re-check or re-deduct MP/SP for buff skills |
 | `ContinueSkill[]` | Tracks buff UI timers; expires via `CheckContinueSkill()` in Tempskron.cpp | Server tracks authoritative buff state in `lpPlayInfo->dwSkill_*_Time` fields |
-| Anti-cheat | `CheckPlaySkill()` point check; `CheckSkillData()` checksum | `smTRANSCODE_WARNING_SKILL` / `SendSetHackUser(5)` triggers server-side review; `rsCheckSkillLevel` logs blacklist 8850 on tier-level mismatch |
+| Anti-cheat | `CheckPlaySkill()` point check; `CheckSkillPoints()` point forms | `smTRANSCODE_WARNING_SKILL` / `SendSetHackUser(5)` triggers server-side review; `rsCheckSkillLevel` logs blacklist 8850 on tier-level mismatch |
 | Skill CODE vs SKILL_PLAY | `CODE` is identity; `SKILL_PLAY_xxx` is animation/dispatch ID | Server receives `SKILL_PLAY_xxx` byte in `WParam & 0xFF`; disambiguates by `JOB_CODE` |
 
 ---
@@ -885,7 +872,7 @@ The server does NOT validate MP/SP cost or re-check mastery — it trusts the cl
 
 3. **Two `CheckContinueSkill` functions with different signatures**: `void CheckContinueSkill()` (Tempskron.cpp — the real handler) vs `int sinCheckContinueSkill()` (Morayion.cpp — a no-op stub that always returns TRUE). Both exist; only the Tempskron version actually does work. The cSKILL::Main() call to `sinCheckContinueSkill()` is harmless but misleading.
 
-4. **4th-tier skills are FULLY implemented**. The stat arrays (`Metal_Golem_Life`, `Recall_Wolverin_Defense`, etc.) exist in `sinSkill_Info.cpp` AND are included in the `CheckSkillData()` checksum loops (sinSkill.cpp lines 5728-5904). Whether all 4th-tier skills are accessible in this build depends on job change quest availability, not on missing code.
+4. **4th-tier skills are FULLY implemented**. The stat arrays (`Metal_Golem_Life`, `Recall_Wolverin_Defense`, etc.) exist in `sinSkill_Info.cpp`. Whether all 4th-tier skills are accessible in this build depends on job change quest availability, not on missing code.
 
 5. **`CheckPlaySkill()` loops to `cnt<13` not `cnt<SIN_MAX_USE_SKILL`** (`SkillSub.cpp:3850`). Only the first 12 skill slots are summed for point validation. 4th-tier skills in slots 13–16 are not counted in the point tamper check.
 

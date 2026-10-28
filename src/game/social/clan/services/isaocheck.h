@@ -170,7 +170,6 @@ public:
 
 
 	void Convert_bin2HS(char *sorce, int len);
-	int WEBdb_Exam();
 	
 
 

@@ -469,7 +469,7 @@ public:
 	int CheckUseSkillState(sSKILL *pSkill);
 
 	///////////해킹에 대비해서 스킬 데이타를 체크하다 
-	int CheckSkillData();
+	int CheckSkillPoints();
 
 	//스킬포이트 초기화 
 	int InitSkillPoint(int kind=0);

@@ -3717,44 +3717,6 @@ IsaoCheck_winsockERR:			//winsock으로 연결시에러남
 
 
 
-/*///////////////////////////////////////////////////////////////////////////
-: 함 수 명 :  int Exam()
-: 하 는 일 :  웹디비와 연결하기위한 example로
-: 서    식 :  이함수에서 검증을 거쳐본다.
-: 인    자 :
-: 반 환 값 :
-: 논    평 :
-: 버    전 :
-: PROJECT  :
-///////////////////////////////////////////////////////////////////////////*/
-
-int ISAOCHECK::WEBdb_Exam()
-{
-	int ret_chk;
-	int iRejectCode = 111111;
-	char szWriteBuffer[1024];
-	char szReadBuffer [1024]={0,};
-	
-	
-	sprintf( szWriteBuffer,
-		"POST http://%s/tjboyh/ktj_login.php\r\n\r\n\r\n" ,hostName);
-	ret_chk = connect_WEBdb( szWriteBuffer, szReadBuffer);
-	
-	//ktj : 임시
-	fd2(" 웹 db에서 읽은것 %s ", szReadBuffer);
-	
-	return ret_chk ;
-}
-
-
-void WEBdb_Exam()
-{
-	iCheck.init_HostName_Port("211.192.180.113", 80);
-	iCheck.init(1, 20);
-	iCheck.WEBdb_Exam();
-}
-
-
 /*
 //ktj : 서버에있는 파일을 다운받아 파일로 저장하는 함수임.
 */
