@@ -128,13 +128,39 @@ void TestLevelReports()
     Require(rsLevelLimit(*player) == 43, "delivered experience items did not raise the limit");
     Require(rsAcceptedLevel(player.get(), 43) == 43, "a level reached by an experience item was refused");
 }
+
+void TestCharacterReports()
+{
+    auto player = Player();
+    std::strcpy(player->smCharInfo.szName, "Someone");
+    Require(rsCharacterMatchesRecord(*player), "a server without the record refused a character report");
+    std::strcpy(player->szName, "Owner");
+    Require(!rsCharacterMatchesRecord(*player), "a report named another character than the one loaded");
+    std::strcpy(player->smCharInfo.szName, "owner");
+    Require(rsCharacterMatchesRecord(*player), "the loaded character's own report was refused");
+}
+
+void TestPartyJoins()
+{
+    constexpr DWORD inviter = 0x2001, stranger = 0x2002;
+    auto player = Player();
+    Require(!rsAcceptsPartyJoin(player.get(), inviter), "a join without a request was accepted");
+    Require(!rsAcceptsPartyJoin(player.get(), 0), "a join naming no one was accepted");
+    player->dwPartyInviteSerial = inviter;
+    Require(!rsAcceptsPartyJoin(player.get(), stranger), "a join named someone who sent no request");
+    Require(rsAcceptsPartyJoin(player.get(), inviter), "the answer to a request was refused");
+    Require(!rsAcceptsPartyJoin(player.get(), inviter), "one request was answered twice");
+}
 }
 
 int RunServerSessionTests()
 {
     TestReconnect();
     TestLevelReports();
+    TestCharacterReports();
+    TestPartyJoins();
     std::cout << "Reconnects need the session key from the same address; level reports stay within the "
-                 "experience the server knows.\n";
+                 "experience the server knows; character reports name the loaded character; party joins "
+                 "answer a request.\n";
     return 0;
 }

@@ -1049,6 +1049,9 @@ public:
 	// Proof a reconnecting client owns this session (smTRANSCODE_RECONNECT_KEY);
 	// zero until the session is established.
 	DWORD			dwReconnectKey[2];
+	// The serial in the last party request sent to this player's client, the
+	// only one its PARTY_JOIN may name.
+	DWORD			dwPartyInviteSerial;
 
 	int				ChatMsgMode;			//채팅 메세지 모드
 	char			szChatMessage[256];		//채팅 메세지

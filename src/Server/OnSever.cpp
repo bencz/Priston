@@ -11191,6 +11191,7 @@ int AddNewPlayInfo( smWINSOCK *lpsmSock )
 	rsPlayInfo[cnt].srRecvPlayBuffCnt = 0;
 	rsPlayInfo[cnt].dwObjectSerial = 0;
 	rsPlayInfo[cnt].dwReconnectKey[0] = rsPlayInfo[cnt].dwReconnectKey[1] = 0;
+	rsPlayInfo[cnt].dwPartyInviteSerial = 0;
 	rsPlayInfo[cnt].szChatMessage[0] = 0;
 	rsPlayInfo[cnt].lpRecordBase = 0;
 	rsPlayInfo[cnt].lpPostBoxItem = 0;
@@ -16215,6 +16216,23 @@ int rsSendAGameServer_PrimeItem4( smWINSOCK *lpsmSock , void *szData )
 
 
 //보낸 경험치를 돈을 주기적으로 다시 받아서 맞는지 확인
+// A character report (PLAYERINFO) names the character this connection loaded
+// from the database, when it loaded one here; the name alone selects whom
+// FindUserFromName finds and disconnects as a duplicate login.
+bool rsCharacterMatchesRecord( const rsPLAYINFO &player )
+{
+	return !player.szName[0] || lstrcmpi( player.smCharInfo.szName , player.szName )==0;
+}
+
+// A PARTY_JOIN answers the last party request this player's client was sent;
+// the request is consumed.
+bool rsAcceptsPartyJoin( rsPLAYINFO *lpPlayInfo , DWORD dwSerial )
+{
+	if ( !dwSerial || lpPlayInfo->dwPartyInviteSerial!=dwSerial ) return false;
+	lpPlayInfo->dwPartyInviteSerial = 0;
+	return true;
+}
+
 // A session's reconnect key: random, never zero, sent to its client only.
 int rsIssueReconnectKey( rsPLAYINFO *lpPlayInfo )
 {
@@ -18383,13 +18401,16 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 							wsprintf( TransChatMessage.szMessage , srMsg_001 , 
 								lpPlayInfo->lpPartyMaster->smCharInfo.szName , lpPlayInfo2->smCharInfo.szName);
 							smTransCharCommand.WParam  = lpPlayInfo2->dwObjectSerial;
-							if ( lpPlayInfo->lpPartyMaster->lpsmSock )
+							if ( lpPlayInfo->lpPartyMaster->lpsmSock ) {
+								lpPlayInfo->lpPartyMaster->dwPartyInviteSerial = lpPlayInfo2->dwObjectSerial;
 								lpPlayInfo->lpPartyMaster->lpsmSock->Send( (char *)&smTransCharCommand , smTransCharCommand.size , TRUE );
+							}
 						}
 					}
 					else {
 						//wsprintf( TransChatMessage.szMessage , "%s님께 동료 신청을 했습니다" , lpPlayInfo2->smCharInfo.szName );
 						wsprintf( TransChatMessage.szMessage , srMsg_002 , lpPlayInfo2->smCharInfo.szName );
+						lpPlayInfo2->dwPartyInviteSerial = lpPlayInfo->dwObjectSerial;
 						lpPlayInfo2->lpsmSock->Send( (char *)&smTransCharCommand , smTransCharCommand.size , TRUE );
 					}
 				}
@@ -21224,6 +21245,11 @@ pRetry:
 
 		memcpy( &lpPlayInfo->smCharInfo , &lpTransPlayerInfo->smCharInfo , sizeof( smCHAR_INFO ) );
 		lpPlayInfo->smCharInfo.lpMonInfo = nullptr;
+		lpPlayInfo->smCharInfo.szName[sizeof(lpPlayInfo->smCharInfo.szName)-1] = 0;
+		if ( !rsCharacterMatchesRecord( *lpPlayInfo ) ) {
+			DisconnectUser( lpPlayInfo->lpsmSock );
+			break;
+		}
 		lpPlayInfo->dwCode_Name = GetSpeedSum( lpPlayInfo->smCharInfo.szName );		//고속 체크섬
 
 
@@ -21331,6 +21357,11 @@ pRetry:
 
 		memcpy( &lpPlayInfo->smCharInfo , &lpTransPlayerInfo->smCharInfo , sizeof( smCHAR_INFO ) );
 		lpPlayInfo->smCharInfo.lpMonInfo = nullptr;
+		lpPlayInfo->smCharInfo.szName[sizeof(lpPlayInfo->smCharInfo.szName)-1] = 0;
+		if ( !rsCharacterMatchesRecord( *lpPlayInfo ) ) {
+			DisconnectUser( lpPlayInfo->lpsmSock );
+			break;
+		}
 
 		//스킨핵 방지
 		if ( rsServerConfig.CheckModelFile && !lpPlayInfo->AdminIP ) {
@@ -24128,6 +24159,7 @@ pRetry:
 	case smTRANSCODE_PARTY_JOIN:
 		//파티 가입
 		lpTransCommand = (smTRANS_COMMAND *)SockInfo->Buff;
+		if ( !rsAcceptsPartyJoin( lpPlayInfo , lpTransCommand->WParam ) ) break;
 		lpPlayInfo2 = srFindUserFromSerial( lpTransCommand->WParam );
 		if ( lpPlayInfo2 ) {
 			if ( lpPlayInfo2->lpPartyMaster ) {

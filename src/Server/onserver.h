@@ -488,6 +488,8 @@ bool rsReconnectMatches( const rsPLAYINFO &session , const rsPLAYINFO &requester
 	DWORD dwKeyLow , DWORD dwKeyHigh );
 int rsLevelLimit( const rsPLAYINFO &player );
 int rsAcceptedLevel( rsPLAYINFO *lpPlayInfo , int Level );
+bool rsCharacterMatchesRecord( const rsPLAYINFO &player );
+bool rsAcceptsPartyJoin( rsPLAYINFO *lpPlayInfo , DWORD dwSerial );
 // pluto 제작 룬 검사 // 장별 - 대장장이의 혼
 DWORD ManufactureCheckRune( rsPLAYINFO *lpPlayInfo, DWORD RecipeCode, DWORD *pRuneCode );
 

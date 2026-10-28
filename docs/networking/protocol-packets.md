@@ -78,7 +78,7 @@ Opcodes are 32-bit hex values. The high 16 bits indicate the namespace; the low 
 
 | Constant | Opcode | Direction | Description |
 |---|---|---|---|
-| `smTRANSCODE_PLAYERINFO` | `0x48470020` | S→C, C→C | Full `smCHAR_INFO` for a character; struct `smTRNAS_PLAYERINFO`. |
+| `smTRANSCODE_PLAYERINFO` | `0x48470020` | S→C, C→S | Full `smCHAR_INFO` for a character; struct `smTRNAS_PLAYERINFO`. On the server that loaded the character's record, the name must be that character's (`rsCharacterMatchesRecord`) or the connection is closed. |
 | `smTRANSCODE_GETPLAYERINFO` | `0x48470021` | C→S | Request another player's `smCHAR_INFO`. Server responds with `PLAYERINFO` or `PLAYERINFO_Q`. |
 | `smTRANSCODE_PLAYERINFO2` | `0x48470032` | C→S | Alternate player info request. |
 | `smTRANSCODE_PLAYERINFO_Q` | `0x4847004C` | S→C | "Quick" player info: `smTRNAS_PLAYERINFO_QUICK` (position + `smCHAR_INFO`, abbreviated to `smCHAR_INFO_QUICK_SIZE = 192` bytes for most uses, or `smCHAR_INFO_QUICK_SIZE2 = 352`). |

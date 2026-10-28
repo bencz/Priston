@@ -147,11 +147,15 @@ Calls `SetInterfaceParty(szName, WParam)` to show the accept/decline dialog (onl
 
 ### Accept / Join
 
-When the target accepts, the client sends `smTRANSCODE_PARTY_JOIN` with `WParam = inviter's dwObjectSerial` (`src/network/dispatch/netplay.cpp:9041–9047`):
+When the target accepts, the client sends `smTRANSCODE_PARTY_JOIN` with `WParam = inviter's dwObjectSerial` (`SendJoinPartyUser`, `src/network/dispatch/netplay.cpp`).
 
-**Server handler** (`src/server/OnSever.cpp:24599–24622`):
+The server only honours a join that answers a request it sent: each `PARTY_REQUEST` records its `WParam` on the recipient (`rsPLAYINFO::dwPartyInviteSerial`; the party master when a member recommended someone), and `rsAcceptsPartyJoin` requires the `PARTY_JOIN` to name that serial and consumes it. The client shows only the latest request, so only the latest is kept. Without this, any client could join a stranger's party (sharing its experience) or pull a stranger into its own by serial.
+
+**Server handler** (`src/Server/OnSever.cpp`):
+
 ```
 case smTRANSCODE_PARTY_JOIN:
+    if (!rsAcceptsPartyJoin(lpPlayInfo, lpTransCommand->WParam)) break;
     lpPlayInfo2 = srFindUserFromSerial(lpTransCommand->WParam);
     if (lpPlayInfo2) {
         if (lpPlayInfo2->lpPartyMaster) {
