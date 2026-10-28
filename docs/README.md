@@ -45,7 +45,6 @@ See [AGENTS.md](../AGENTS.md) for the mandatory same-change maintenance rule.
 | [architecture/render-pipeline.md](architecture/render-pipeline.md) | Current Rendering Pipeline | Backend implementation boundaries and shared algorithms; ordered scene capture/replay, exact barriers, snapshot ownership, local/directional shadow fallback, pending UI and visibility-query behavior. |
 | [architecture/shared-runtime-lifetime.md](architecture/shared-runtime-lifetime.md) | Shared Runtime Ownership | SDL subsystem references, FFmpeg/audio/rendering ownership and application shutdown order. |
 | [architecture/vulkan-backend.md](architecture/vulkan-backend.md) | Vulkan Backend | The only renderer (Direct3D 11 and OpenGL were removed after parity): Win32/SDL surfaces, SPIR-V generation with remapped bindings, the core device/context/synchronization layer, test policy, milestones and the recorded parity measurements. |
-| [architecture/rendering-modernization.md](architecture/rendering-modernization.md) | Renderer Modernization | Renderer design reference: retained scene, clustered forward rendering, map lights, budgeted shadows, PBR materials, measurement and migration from legacy DirectX interfaces. |
 
 ---
 

@@ -3,7 +3,7 @@
 Gerado por `tools/review_source_structure.py`. Cobertura: `src/` e `Shared/`.
 Cada linha é triagem lexical/estrutural, não aprovação semântica nem medição de desempenho.
 Comentários/literais são excluídos; ramos condicionais desabilitados continuam contados.
-Funções/linhas são candidatos heurísticos. As decisões aprofundadas estão na [revisão D9](modernization-stage-d9-review.md).
+Funções/linhas são candidatos heurísticos.
 
 No JSON: todos os candidatos a funções, linhas, hashes, sinais e justificativas individuais.
 
