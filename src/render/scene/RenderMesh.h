@@ -169,6 +169,9 @@ namespace Render
 	{
 		RenderPointLight lights[kMaxFramePointLights] = {};
 		unsigned int count = 0;
+		// Changes whenever a producer that reuses one instance rewrites it (the
+		// bridge's light state revision); zero for one-off sets.
+		std::uint64_t revision = 0;
 	};
 
 	// Immutable input captured from the real game state for one world frame. It

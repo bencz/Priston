@@ -594,6 +594,7 @@ const Priston::Render::FramePointLights& CaptureFramePointLights(bool includeObj
 	if(includeObjectLights)
 		append(Priston::Render::projectedGeometry.smRendObjLight, Priston::Render::projectedGeometry.nRendObjLight);
 	cache.revision = revision;
+	result.revision = revision;
 	return cache.lights;
 }
 

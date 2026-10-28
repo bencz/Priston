@@ -36,11 +36,13 @@ namespace Priston::Render
 
 	void ModernRenderSystem::CollectVolumetricLamps(const FramePointLights &lights)
 	{
-		// Draws of one frame share the bridge's light set.
-		if(!volumetric_.Ready() || (&lights == volumetricLampSource_ && lights.count == volumetricLampSourceCount_))
+		// Draws of one frame share the bridge's light set until its revision changes.
+		if(!volumetric_.Ready() || (&lights == volumetricLampSource_ && lights.count == volumetricLampSourceCount_ &&
+			lights.revision == volumetricLampSourceRevision_))
 			return;
 		volumetricLampSource_ = &lights;
 		volumetricLampSourceCount_ = lights.count;
+		volumetricLampSourceRevision_ = lights.revision;
 		for(unsigned int i = 0; i < std::min(lights.count, kMaxFramePointLights); ++i)
 		{
 			const auto &light = lights.lights[i];

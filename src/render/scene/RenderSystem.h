@@ -436,6 +436,7 @@ namespace Render
 		FramePointLights volumetricLamps_{};
 		const FramePointLights *volumetricLampSource_ = nullptr;
 		unsigned int volumetricLampSourceCount_ = 0;
+		std::uint64_t volumetricLampSourceRevision_ = 0;
 		ModernDepthOfField depthOfField_;
 		// The world has been replayed (CompleteWorld); later draws may be overlays.
 		bool worldReplayed_ = false;
