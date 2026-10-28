@@ -503,10 +503,10 @@ native SMD/SMB of the loaded source instead of a GLB (a bound mesh names its SMB
 relative to that file). Pose sampling, simplification and the
 checks run on all CPU cores: a 366 s player class timeline (18 merged motion
 files) exports in 9.6 s, 12 s with the checks. CTest runs
-it on original content when `bin/backup/Client` exists
-(`glb-export-original-*`). That tree is the pristine original: every load
-from it uses `MigrationPolicy::ReadOnly` (a migrating load rewrites the source
-in place), and tests copy a file out before loading it any other way. `tools/convert_original_assets.py` converts the whole
+it on the original content in `tests/assets_test/Client`
+(`glb-export-original-*`). That folder is the only store of the originals: every
+load from it uses `MigrationPolicy::ReadOnly` (a migrating load rewrites the
+source in place), and tests copy a file out before loading it any other way. `tools/convert_original_assets.py` converts the whole
 original client and writes a verification report: from every model descriptor
 (`.inx`, or a text `.ini`/`.inf` without one) one `<mesh>.glb` per named mesh
 (bound, no animation), one `<motion>_rig.glb` per motion SMB (following

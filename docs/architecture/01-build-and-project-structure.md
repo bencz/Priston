@@ -312,13 +312,14 @@ graph before selecting test names.
 Tests never read or write `bin/`. Content-dependent tests use
 `tests/assets_test/Client` and `tests/assets_test/Server` (git-ignored,
 `PRISTON_TEST_CLIENT_DIR`/`PRISTON_TEST_SERVER_DIR` in
-`cmake/RuntimeDirectories.cmake`): copies of exactly the original files each
-test opens, built by `python tools/sync_test_assets.py` from `bin/backup/Client`,
-`bin/backup_old/Client` (the DA126 drop model) and the server data in
-`bin/Server`. Tests load them as the game does, so the runtime loader may
-convert them in place; run the script again to restore the originals, for
-example after a native-format change (`--list` prints the plan). Configure
-again after the first sync so fixture-gated tests register.
+`cmake/RuntimeDirectories.cmake`): the original files each test opens. That
+folder is the only store of these originals, so tests open them read-only
+(`MigrationPolicy::ReadOnly`) or copy them before any converting load.
+`python tools/sync_test_assets.py` adds the files a test needs and the folder
+lacks, from `bin/Client` and `bin/Server` (including the models of the
+monsters killed summoners call, from `bin/Server/char`); it never deletes or
+overwrites a fixture, and `--list` prints what it would add. Configure again
+after adding fixtures so fixture-gated tests register.
 
 Do not report source-inventory or shader-embedding checks as gameplay coverage,
 and do not report a fixture-gated test as passed merely because it was absent.
@@ -545,7 +546,6 @@ PTClassic-master/
 │   │   ├── DllServer.cpp/h   Billing/logging DLL interface; nSprite block at line 2601 is commented out
 │   │   ├── PartySever.cpp    Party management (server side)
 │   │   ├── Svr_Damge.cpp     Server-side damage calculation
-│   │   ├── svrEventSpawn.cpp Event spawn system
 │   │   ├── openlive.cpp/h    Real-time event broadcasting
 │   │   ├── PristonSQLDll.h   DLL import declarations for PristonSQLDll.dll
 │   │   ├── DllServer.h       DLL interface: logging codes, bSql_* functions
@@ -740,9 +740,9 @@ All paths relative to solution root.
 **src/sinbaram/SkillFunction/** (2 files):
 `Morayion.cpp`, `Tempskron.cpp`
 
-**src/Server/** (7 files):
+**src/Server/** (6 files):
 `DllServer.cpp`, `gameSQL.cpp`, `OnSever.cpp`, `openlive.cpp`,
-`PartySever.cpp`, `svrEventSpawn.cpp`, `Svr_Damge.cpp`
+`PartySever.cpp`, `Svr_Damge.cpp`
 
 **src/smLib3d/** (13 files):
 `FilterEffect.cpp`, `smDsx.cpp`, `smgeosub.cpp`, `smJpeg.cpp`, `smMap3d.cpp`,
@@ -835,7 +835,7 @@ These are runtime configuration values (not compile-time), parsed by
 | `*ADMINISTRATOR_IP` | Allowed admin IPs |
 | `*DEBUG_ID` | Account that can use debug commands |
 | `*BLOCK_LEVEL 1` | Minimum level for blocking |
-| `*PK_LOG` | Ignored; PK kills are always logged to `PK_LOG\` |
+| `*PK_LOG` | Ignored; a PK report that names a connected killer is always logged to `PK_LOG\` |
 | `*SERVER_RECORD_MEM` | Enable memory recording |
 | `*CHECK_POTION_COUNT 10000` | Anti-abuse: max potion count to check |
 

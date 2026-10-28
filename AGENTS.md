@@ -62,8 +62,8 @@ Applies throughout this repository. Follow the user's explicit instructions firs
 
 - The client and server build for Windows (Visual Studio, x64) and Linux (Ninja; compile-checked in WSL Debian, run
   by the owner on real hardware). Vulkan 1.3 is the only renderer. Say which platforms were built and which were not.
-- Tests never read or write `bin/Client`, `bin/Server` or `bin/backup`: they use copies under `tests/assets_test`
-  (`tools/sync_test_assets.py`). Runtime paths are relative to `bin/Client` or `bin/Server`.
+- Tests never read or write `bin/Client` or `bin/Server`: they use the original files kept under `tests/assets_test`,
+  the only store of those originals. `tools/sync_test_assets.py` only adds missing fixtures from `bin/`. Runtime paths are relative to `bin/Client` or `bin/Server`.
 - The repository is LF. Many legacy sources are CP949: edit them byte-preserving (Python with `encoding='latin-1',
   newline=''`), never through a UTF-8 round trip. String literals are runtime bytes; comments may be rewritten in
   English.

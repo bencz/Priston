@@ -1,13 +1,11 @@
-"""Builds tests/assets_test/Client and tests/assets_test/Server from original content.
+"""Adds missing fixtures to tests/assets_test/Client and tests/assets_test/Server.
 
-Tests that need game content read these copies, never bin/. The copies are the
-original SMD/SMB/ASE files; tests load them the way the game does, so they may
-be converted in place. Run this script again to restore the originals, for
-example after a change of the native format. tests/assets_test/HQ is untouched.
-
-Sources: bin/backup/Client (original client content), bin/backup_old/Client
-for originals missing there (the DA126 drop model), and bin/Server for the
-server data that has no backup (GameServer/Monster, GameServer/OpenItem).
+Tests that need game content read these copies, never bin/. tests/assets_test
+holds the original SMD/SMB/ASE files and is their only store: tests open them
+read-only or copy them first, and this script never deletes or overwrites a
+file already there. It copies each file a test needs and the folder lacks from
+bin/Client and bin/Server (GameServer/Monster, GameServer/OpenItem, the models
+of summoned monsters). tests/assets_test/HQ is untouched.
 Each test's needs follow its code; descriptors (.inx/.ini) are followed to
 their mesh, rig, link, talk and head files, and models to the textures they name.
 """
@@ -216,12 +214,10 @@ def plan_client(plan):
     for category in ('DA126', 'DA127', 'DA128', 'DA129', 'DA301', 'DA302', 'DA303', 'DA304', 'da110'):
         for folder, extension in (('Defense', 'bmp'), ('DropItem', 'smd')):
             relative = f'image/Sinimage/Items/{folder}/it{category}.{extension}'
-            # The only original of the DA126 drop model is in the older backup.
-            tree = client if client.find(relative) else plan.sources['OlderClient']
             if extension == 'smd':
-                plan.model('Client', relative, tree)
+                plan.model('Client', relative)
             else:
-                plan.add('Client', relative, tree)
+                plan.add('Client', relative)
     for row in ('A', 'B', 'C', 'D', 'mA', 'mB'):
         for tier in range(25, 33):
             plan.descriptor('Client', f'char/tmABCD/{row}{tier:03d}.ini')
@@ -256,6 +252,22 @@ def plan_server(plan):
         model = re.search(r'^\*모양파일\s+"([^"]*)"', content, re.M)
         if name and model and name.group(1) in crystals:
             plan.descriptor('Server', model.group(1), tree=client)
+    # Models of the monsters killed summoners call (server copies), matched by the
+    # English name the running server holds (*E_NAME, else *Name).
+    summoned = set()
+    for start in ('srOpenKidMonster[srKIDMONSTER_MAX] = {',
+                  'srOpenSODCrystalGuardMonster[srSOD_GUARD_MONSTER_MAX] = {'):
+        table = text[text.index(start):]
+        summoned |= set(re.findall(r'\{\s*"[^"]*"\s*,\s*"([^"]*)"', table[:table.index('};')]))
+    for path in server.glob('GameServer/Monster', {'.inf'}):
+        if path.parent != server.root / 'GameServer/Monster':
+            continue
+        content = path.read_bytes().decode('cp949', 'replace')
+        name = (re.search(r'^\*E_NAME\s+"([^"]+)"', content, re.M | re.I) or
+                re.search(r'^\*NAME\s+"([^"]+)"', content, re.M | re.I))
+        model = re.search(r'^\*모양파일\s+"([^"]*)"', content, re.M)
+        if name and model and name.group(1) in summoned:
+            plan.descriptor('Server', model.group(1))
     # thorn-crawler-assets
     for name in ('Monthorncrowler.inx', 'monthorncrowler.smb', 'monthorncrowler.smd'):
         plan.add('Server', f'char/monster/Monthorncrowler/{name}', tree=client)
@@ -263,29 +275,33 @@ def plan_server(plan):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--original-client', type=Path, default=ROOT / 'bin/backup/Client')
-    parser.add_argument('--older-client', type=Path, default=ROOT / 'bin/backup_old/Client')
+    parser.add_argument('--client', type=Path, default=ROOT / 'bin/Client')
     parser.add_argument('--server', type=Path, default=ROOT / 'bin/Server')
     parser.add_argument('--output', type=Path, default=ROOT / 'tests/assets_test')
     parser.add_argument('--list', action='store_true', help='print the plan without copying')
     options = parser.parse_args()
-    plan = Plan({'Client': Tree(options.original_client), 'Server': Tree(options.server),
-                 'OlderClient': Tree(options.older_client)})
+    for source in (options.client, options.server):
+        if not source.is_dir():
+            print(f'source folder not found: {source}', file=sys.stderr)
+            return 1
+    plan = Plan({'Client': Tree(options.client), 'Server': Tree(options.server)})
     plan_client(plan)
     plan_server(plan)
-    total = sum(path.stat().st_size for path in plan.copies.values())
-    print(f'{len(plan.copies)} files, {total / 1e6:.1f} MB')
+    added = {target: path for target, path in plan.copies.items() if not (options.output / target).exists()}
+    print(f'{len(plan.copies)} fixtures planned, {len(added)} missing from {options.output}')
     for entry in sorted(plan.missing):
-        print('  not in the originals:', entry)
+        side, relative = entry.split(': ', 1)
+        if not (options.output / side / relative.rstrip('/')).exists():
+            print('  not found in bin/ or the fixtures:', entry)
+    for target in sorted(added):
+        print('  add', target)
     if options.list:
         return 0
-    for side in ('Client', 'Server'):
-        shutil.rmtree(options.output / side, ignore_errors=True)
-    for target, path in sorted(plan.copies.items()):
+    for target, path in sorted(added.items()):
         destination = options.output / target
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(path, destination)
-    print(f'copied to {options.output}')
+    print(f'added {len(added)} files to {options.output}')
     return 0
 
 
