@@ -355,6 +355,14 @@ void Test(Priston::Platform::NativeWindowHandle window, bool benchmark)
 	Require(stable.pixels != clear, "white-texture workload did not change the cleared scene");
 	Require(changed.pixels == stable.pixels && grouped.pixels == stable.pixels,
 		"per-batch constant changes altered the white-texture workload");
+	// A batch that changes only its material uploads the draw region alone;
+	// each pass writes the view and light regions once.
+	const std::uint64_t drawBytes = kStageLightsOffset, restBytes = sizeof(StageShaderConstants) - kStageLightsOffset;
+	const std::uint64_t fullUploads =
+		(changed.statistics.constantBufferBytes - changed.statistics.constantBufferUpdates * drawBytes) / restBytes;
+	Require(changed.statistics.constantBufferBytes ==
+				changed.statistics.constantBufferUpdates * drawBytes + fullUploads * restBytes && fullUploads <= 4,
+		"per-batch material changes uploaded the view or light regions");
 	same.resource.Shutdown(); varying.resource.Shutdown(); mixed.resource.Shutdown();
 	if(!benchmark)
 		VerifyStateTransitions(renderer, window, state, clear);

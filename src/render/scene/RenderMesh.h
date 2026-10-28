@@ -231,115 +231,56 @@ namespace Render
 	inline constexpr unsigned int kSurfaceClockPeriodMilliseconds = 65536;
 
 	// Shared by the stage/actor shaders. Keep every member on a 16-byte boundary
-	// so this structure uploads directly to their std140 uniform block.
+	// so each region uploads directly to its std140 uniform block.
 	struct StageShaderConstants
 	{
-		float worldViewProjection[16];
-		float colorAdjustment[4];
-		float fogColor[4];
-		float fogParameters[4];
-		float colorClipParameters[4];
-		float colorClipTarget[4];
-		float alphaRef;
-		// Camera-local origin for stable receiver-plane derivatives; fills the
-		// existing scalar padding slot without changing the GPU block layout.
-		float shadowReceiverOrigin[3];
-		float textureStages[kMaxMaterialTextureStages][4];
-		// xyz=world position, w=1/range^2 (unlike RenderPointLight's raw range).
-		float pointLightPositionRange[kMaxBatchPointLights][4];
-		float pointLightColor[kMaxBatchPointLights][4];
-		// x=count, y=pixel quality, z=authored-lamp mask, w=reserved (zero).
-		float pointLightParameters[4];
-		float lightViewProjection[kDirectionalShadowCascadeCount][16];
+		// Per draw (StageDraw, binding 0): the material, its pass switches and the
+		// instance.
+		float colorAdjustment[4] = {};
+		float fogColor[4] = {};
+		float colorClipParameters[4] = {};
+		float alphaRef = {};
+		// Camera-local origin for stable receiver-plane derivatives, in
+		// alphaRef's 16-byte slot.
+		float shadowReceiverOrigin[3] = {};
+		float textureStages[kMaxMaterialTextureStages][4] = {};
 		// x=strength, y=receiver depth bias, z=tangent of the light's angular
 		// diameter (soft shadows; zero keeps the fixed filter),
 		// w=number of valid cascades.
-		float shadowParameters[4];
-		// xyz are the receiver coverage limits inside the larger near/middle/far
-		// caster captures; w is the normalized transition width.
-		float shadowCascadeCoverage[4];
-		float pointShadowPositionRange[kPointShadowLightCount][4];
+		float shadowParameters[4] = {};
 		// x=exclusive valid slot bound, y=1/face resolution, z=near plane, w=reserved.
-		float pointShadowParameters[4];
-		// Two packed float4s: -1 for unshadowed, otherwise atlas light index.
-		float pointLightShadowSlots[8];
-		float pointShadowStrength[kPointShadowLightCount];
+		float pointShadowParameters[4] = {};
 		// RGB sky/base multiplier; w enables world-only environmental lighting.
-		float environmentAmbient[4];
-		// RGB directional light at normal incidence; w ground albedo.
-		float environmentSunlight[4];
-		float environmentToSun[4];
+		float environmentAmbient[4] = {};
+		float environmentToSun[4] = {};
+		// x=1 when the draw reads the frame's screen-space occlusion, y=ambient
+		// occlusion and z=contact shadow strength, w=relative distance tolerance
+		// of its upsample. Captured draws carry x=1 as a request; replay resolves it.
+		float ambientOcclusion[4] = {};
 		// Selection underlay: xy clip displacement per W, z clip-depth offset,
 		// w enabled. RGB tint multiplies vertex diffuse; alpha uses base texture.
-		float actorOutlineOffset[4];
-		float actorOutlineColor[4];
+		float actorOutlineOffset[4] = {};
+		float actorOutlineColor[4] = {};
 		// x selects UV0 for an equipment overlay without authored UV1; y the
 		// share of the open sky's ambient the floor under an actor shows (zero:
 		// no floor data, full ambient); z one for an animated model, which takes
 		// lamp shadows from the static stage alone and the lamps' light the
 		// ground reflects (point_shadow.glsl); w one when the batch's vertex
 		// light is computed (MeshBatch::computedLight).
-		float actorMaterialParameters[4];
+		float actorMaterialParameters[4] = {};
+		// Native skinning adds model origin after all weighted transforms.
+		float actorOrigin[4] = {};
+		// xyz=resolved Q8 game light direction, w=256/presentationScale.
+		float actorSkinLight[4] = {};
+		float previousActorOrigin[4] = {};
 		float materialBaseColor[4] = {};
 		float materialEmissiveRoughness[4] = {};
 		float materialParameters[4] = {};
 		float materialAlpha[4] = {};
 		float materialChannels[4] = {};
-		float cameraPosition[4] = {};
-		// Native skinning adds model origin after all weighted transforms.
-		float actorOrigin[4] = {};
-		// xyz=resolved Q8 game light direction, w=256/presentationScale.
-		float actorSkinLight[4] = {};
-		// xyz=texel size of the near/middle/far cascade maps; w=noise phase.
-		float shadowCascadeTexel[4] = {};
-		// x=LOD cross-fade dither: 0 draws every pixel, t>0 keeps pixels whose
-		// ordered-dither rank is below t, -t keeps the rest; yzw zero.
-		float lodParameters[4] = {};
-		// x=1 when the environment probe holds a captured backdrop, y=its highest
-		// specular mip; zw zero.
-		float environmentProbe[4] = {};
-		// Clustered point lights: x viewport width (0 selects per-batch lights),
-		// y viewport height, zw distance-slice scale and bias. See LightClusters.h.
-		float lightClusterParameters[4] = {};
 		// Parallax: x=height map depth (0 disables), y=its channel, z=bit mask of the
 		// stages read through its coordinates; w zero.
 		float materialHeight[4] = {};
-		// x=1 when the draw writes the linear HDR scene (display-referred results
-		// are decoded to linear light), 0 when it writes display-encoded color
-		// directly; y zero; zw=temporal jitter in normalized device coordinates,
-		// set at replay for world draws of a temporal antialiasing frame.
-		float outputParameters[4] = {};
-		// x=1 when the draw reads the frame's screen-space occlusion, y=ambient
-		// occlusion and z=contact shadow strength, w=relative distance tolerance
-		// of its upsample. Captured draws carry x=1 as a request; replay resolves it.
-		float ambientOcclusion[4] = {};
-		// Camera depth with motion only: the previous frame's world-to-clip
-		// matrix and, for skinned casters, the instance's previous origin.
-		float previousViewProjection[16] = {};
-		float previousActorOrigin[4] = {};
-		// Screen-space reflections, set at replay: x strength (0 disables), y
-		// longest ray and z thickness in world units, w roughness where they end.
-		// Color draws then also carry the previous camera in previousViewProjection.
-		float screenReflection[4] = {};
-		// x, y: view depth w = y / (z - x) of the camera depth; z 1 for
-		// perspective; w noise phase.
-		float screenDepth[4] = {};
-		// Local reflection probe: xyz capture position and w=1 when valid; the
-		// parallax box's minimum (w=highest specular mip) and maximum corners.
-		float localProbeCenter[4] = {};
-		float localProbeMin[4] = {};
-		float localProbeMax[4] = {};
-		// Per selected point light: x one for photometric falloff, y radius of
-		// the emitting sphere in world units.
-		float pointLightShape[8][4] = {};
-		// x classic displacement script (MaterialDescriptor::displacement), y
-		// share of the directional light a backlit cut-out leaf transmits, z
-		// and w the render clock of this and the previous frame in seconds,
-		// wrapped to kSurfaceClockPeriodMilliseconds.
-		float surfaceMotion[4] = {};
-		// Sun shadow sampling: x the longest traced shadow ray in world units,
-		// y one for the cascades' 5x5 tent filter (zero: the 3x3 tent).
-		float rayTracing[4] = {};
 		// Physically based layers: x clearcoat, y its roughness, z its normal
 		// map's scale, w sheen roughness.
 		float materialCoat[4] = {};
@@ -353,76 +294,120 @@ namespace Render
 		// (MaterialDescriptor::layerStages order), -1 for none; the last
 		// element is the mask of the stages they take.
 		float materialLayerStages[2][4] = {};
-		// x one when the screen-space indirect light serves this draw.
-		float indirectLight[4] = {};
+		// x=LOD cross-fade dither: 0 draws every pixel, t>0 keeps pixels whose
+		// ordered-dither rank is below t, -t keeps the rest; yzw zero.
+		float lodParameters[4] = {};
+		// x classic displacement script (MaterialDescriptor::displacement), y
+		// share of the directional light a backlit cut-out leaf transmits, z
+		// and w the render clock of this and the previous frame in seconds,
+		// wrapped to kSurfaceClockPeriodMilliseconds.
+		float surfaceMotion[4] = {};
 		// A backdrop drawn as the physical sky: x one, or two for painted
 		// distant scenery seen through the air; y classic light per sky-view
 		// radiance, z cosine of the sun disc's angular radius, w the scenery's
 		// share of the sky's colour.
 		float atmosphere[4] = {};
-		// xyz unit direction toward the sun along its true arc.
-		float atmosphereSun[4] = {};
-		// rgb radiance of the sun's disc.
-		float atmosphereSunColor[4] = {};
-		// The clouds' shadow map on outdoor surfaces: x its extent (zero: none)
-		// and yz its centre in world units, w the shadow's strength.
-		float cloudShadow[4] = {};
-		// The physical sky's moon: xyz unit direction, w radiance of its lit
-		// disc (zero: none).
-		float atmosphereMoon[4] = {};
-		// x cosine of the moon's angular radius, y the stars' brightness.
-		float atmosphereNight[4] = {};
+		// The batch's selected point lights (StageLights, binding 38).
+		// xyz=world position, w=1/range^2 (unlike RenderPointLight's raw range).
+		float pointLightPositionRange[kMaxBatchPointLights][4] = {};
+		float pointLightColor[kMaxBatchPointLights][4] = {};
+		// Per selected point light: x one for photometric falloff, y radius of
+		// the emitting sphere in world units.
+		float pointLightShape[8][4] = {};
+		// x=count, y=pixel quality, z=authored-lamp mask, w=reserved (zero).
+		float pointLightParameters[4] = {};
+		// Two packed float4s: -1 for unshadowed, otherwise atlas light index.
+		float pointLightShadowSlots[8] = {};
+		// Per view (StageView, binding 37): camera, sun, probes and screen inputs.
+		float worldViewProjection[16] = {};
+		// Camera depth with motion only: the previous frame's world-to-clip
+		// matrix and, for skinned casters, the instance's previous origin.
+		float previousViewProjection[16] = {};
+		float lightViewProjection[kDirectionalShadowCascadeCount][16] = {};
+		float fogParameters[4] = {};
+		float colorClipTarget[4] = {};
+		float cameraPosition[4] = {};
+		// RGB directional light at normal incidence; w ground albedo.
+		float environmentSunlight[4] = {};
 		// Outdoor receivers: x a stage lamp's radiance per level^1.4 at
 		// kLampReferenceDistance, y an effect light's; rgb of the second the
 		// environment's share of colorAdjustment.
 		float photometricLight[4] = {};
 		float environmentColorBase[4] = {};
+		// xyz are the receiver coverage limits inside the larger near/middle/far
+		// caster captures; w is the normalized transition width.
+		float shadowCascadeCoverage[4] = {};
+		// xyz=texel size of the near/middle/far cascade maps; w=noise phase.
+		float shadowCascadeTexel[4] = {};
+		// Sun shadow sampling: x the longest traced shadow ray in world units,
+		// y one for the cascades' 5x5 tent filter (zero: the 3x3 tent).
+		float rayTracing[4] = {};
+		float pointShadowPositionRange[kPointShadowLightCount][4] = {};
+		float pointShadowStrength[kPointShadowLightCount] = {};
+		// x=1 when the environment probe holds a captured backdrop, y=its highest
+		// specular mip; zw zero.
+		float environmentProbe[4] = {};
+		// Local reflection probe: xyz capture position and w=1 when valid; the
+		// parallax box's minimum (w=highest specular mip) and maximum corners.
+		float localProbeCenter[4] = {};
+		float localProbeMin[4] = {};
+		float localProbeMax[4] = {};
+		// Clustered point lights: x viewport width (0 selects per-batch lights),
+		// y viewport height, zw distance-slice scale and bias. See LightClusters.h.
+		float lightClusterParameters[4] = {};
+		// x=1 when the draw writes the linear HDR scene (display-referred results
+		// are decoded to linear light), 0 when it writes display-encoded color
+		// directly; y zero; zw=temporal jitter in normalized device coordinates,
+		// set at replay for world draws of a temporal antialiasing frame.
+		float outputParameters[4] = {};
+		// Screen-space reflections, set at replay: x strength (0 disables), y
+		// longest ray and z thickness in world units, w roughness where they end.
+		// Color draws then also carry the previous camera in previousViewProjection.
+		float screenReflection[4] = {};
+		// x, y: view depth w = y / (z - x) of the camera depth; z 1 for
+		// perspective; w noise phase.
+		float screenDepth[4] = {};
+		// x one when the screen-space indirect light serves this draw.
+		float indirectLight[4] = {};
+		// xyz unit direction toward the sun along its true arc.
+		float atmosphereSun[4] = {};
+		// rgb radiance of the sun's disc.
+		float atmosphereSunColor[4] = {};
+		// The physical sky's moon: xyz unit direction, w radiance of its lit
+		// disc (zero: none).
+		float atmosphereMoon[4] = {};
+		// x cosine of the moon's angular radius, y the stars' brightness.
+		float atmosphereNight[4] = {};
+		// The clouds' shadow map on outdoor surfaces: x its extent (zero: none)
+		// and yz its centre in world units, w the shadow's strength.
+		float cloudShadow[4] = {};
 	};
 	static_assert(sizeof(StageShaderConstants) == 1808,
 		"Stage shader constant layout must remain 16-byte packed");
-	static_assert(offsetof(StageShaderConstants, shadowReceiverOrigin) == 148 &&
-		offsetof(StageShaderConstants, textureStages) == 160 &&
-		offsetof(StageShaderConstants, pointLightPositionRange) == 288 &&
-		offsetof(StageShaderConstants, pointLightColor) == 416 &&
-		offsetof(StageShaderConstants, pointLightParameters) == 544 &&
-		offsetof(StageShaderConstants, lightViewProjection) == 560 &&
-		offsetof(StageShaderConstants, shadowParameters) == 752 &&
-		offsetof(StageShaderConstants, shadowCascadeCoverage) == 768 &&
-		offsetof(StageShaderConstants, pointShadowPositionRange) == 784 &&
-		offsetof(StageShaderConstants, pointShadowParameters) == 848 &&
-		offsetof(StageShaderConstants, pointLightShadowSlots) == 864 &&
-		offsetof(StageShaderConstants, pointShadowStrength) == 896 &&
-		offsetof(StageShaderConstants, environmentAmbient) == 912 &&
-		offsetof(StageShaderConstants, environmentSunlight) == 928 &&
-		offsetof(StageShaderConstants, environmentToSun) == 944 &&
-		offsetof(StageShaderConstants, actorOutlineOffset) == 960 &&
-		offsetof(StageShaderConstants, actorOutlineColor) == 976 &&
-		offsetof(StageShaderConstants, actorMaterialParameters) == 992 &&
-		offsetof(StageShaderConstants, materialBaseColor) == 1008 &&
-		offsetof(StageShaderConstants, materialEmissiveRoughness) == 1024 &&
-		offsetof(StageShaderConstants, materialParameters) == 1040 &&
-		offsetof(StageShaderConstants, materialAlpha) == 1056 &&
-		offsetof(StageShaderConstants, materialChannels) == 1072 &&
-		offsetof(StageShaderConstants, cameraPosition) == 1088 &&
-		offsetof(StageShaderConstants, actorOrigin) == 1104 &&
-		offsetof(StageShaderConstants, actorSkinLight) == 1120 &&
-		offsetof(StageShaderConstants, shadowCascadeTexel) == 1136 &&
-		offsetof(StageShaderConstants, lodParameters) == 1152 &&
-		offsetof(StageShaderConstants, environmentProbe) == 1168 &&
-		offsetof(StageShaderConstants, lightClusterParameters) == 1184 &&
-		offsetof(StageShaderConstants, materialHeight) == 1200 &&
-		offsetof(StageShaderConstants, outputParameters) == 1216 &&
-		offsetof(StageShaderConstants, ambientOcclusion) == 1232 &&
-		offsetof(StageShaderConstants, previousViewProjection) == 1248 &&
-		offsetof(StageShaderConstants, previousActorOrigin) == 1312 &&
-		offsetof(StageShaderConstants, screenReflection) == 1328 &&
-		offsetof(StageShaderConstants, screenDepth) == 1344 &&
-		offsetof(StageShaderConstants, localProbeCenter) == 1360 &&
-		offsetof(StageShaderConstants, localProbeMax) == 1392 &&
-		offsetof(StageShaderConstants, pointLightShape) == 1408 &&
-		offsetof(StageShaderConstants, surfaceMotion) == 1536 &&
-		offsetof(StageShaderConstants, photometricLight) == 1776,
-		"Stage shader constant offsets no longer match the backend contract");
+	// Each region uploads to its own uniform block; replay compares and uploads
+	// them separately, so the view and the batch lights are written once per change.
+	inline constexpr std::size_t kStageLightsOffset = offsetof(StageShaderConstants, pointLightPositionRange);
+	inline constexpr std::size_t kStageViewOffset = offsetof(StageShaderConstants, worldViewProjection);
+	static_assert(offsetof(StageShaderConstants, alphaRef) == 48 &&
+		offsetof(StageShaderConstants, shadowReceiverOrigin) == 52 &&
+		offsetof(StageShaderConstants, textureStages) == 64 &&
+		offsetof(StageShaderConstants, shadowParameters) == 192 &&
+		offsetof(StageShaderConstants, actorOutlineOffset) == 272 &&
+		offsetof(StageShaderConstants, materialBaseColor) == 368 &&
+		offsetof(StageShaderConstants, materialLayerStages) == 528 &&
+		offsetof(StageShaderConstants, atmosphere) == 592 &&
+		kStageLightsOffset == 608 &&
+		offsetof(StageShaderConstants, pointLightParameters) == 992 &&
+		offsetof(StageShaderConstants, pointLightShadowSlots) == 1008 &&
+		kStageViewOffset == 1040 &&
+		offsetof(StageShaderConstants, lightViewProjection) == 1168 &&
+		offsetof(StageShaderConstants, fogParameters) == 1360 &&
+		offsetof(StageShaderConstants, pointShadowPositionRange) == 1504 &&
+		offsetof(StageShaderConstants, environmentProbe) == 1584 &&
+		offsetof(StageShaderConstants, lightClusterParameters) == 1648 &&
+		offsetof(StageShaderConstants, atmosphereSun) == 1728 &&
+		offsetof(StageShaderConstants, cloudShadow) == 1792,
+		"Stage shader constant offsets no longer match stage_constants.glsl");
 
 	struct DrawStatistics
 	{

@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstring>
+#include <iterator>
 
 namespace Priston::Render
 {
@@ -21,6 +22,16 @@ constexpr VkDeviceSize kPaletteBytes = kMaxSkinningBones * 16 * sizeof(float);
 constexpr VkDeviceSize kNormalBytes = kMaxSkinningBones * sizeof(ActorNormalMatrix);
 // After the stage textures (Vulkan bindings 8 .. 35).
 constexpr std::uint32_t kLightClusterTableBinding = 36;
+// The uniform blocks of stage_constants.glsl and their regions of StageShaderConstants.
+struct StageConstantRegion
+{
+    std::uint32_t binding;
+    std::size_t offset, size;
+};
+constexpr StageConstantRegion kStageConstantRegions[] = {
+    {0, 0, kStageLightsOffset},
+    {38, kStageLightsOffset, kStageViewOffset - kStageLightsOffset},
+    {37, kStageViewOffset, sizeof(StageShaderConstants) - kStageViewOffset}};
 constexpr VkDeviceSize kLightClusterTableBytes = kLightClusterTableWords * sizeof(std::uint32_t);
 constexpr VkDeviceSize kLightClusterBytes = kLightClusterBufferWords * sizeof(std::uint32_t);
 // The masks' texel view starts after the table at an offset every device accepts.
@@ -347,24 +358,31 @@ void VulkanStageRenderer::BindMaterialTextures(Vulkan::Context &context, Vulkan:
 bool VulkanStageRenderer::UpdateStageConstants(Vulkan::Context &context, Recording &recording,
     const StageShaderConstants &data)
 {
-    // A range stays valid until its upload ring is reused.
-    if(recording.lastConstantsRange.buffer && recording.lastConstantsRange.epoch == device_->UploadEpoch() &&
-        std::memcmp(&recording.lastConstants, &data, sizeof(data)) == 0)
+    const auto *source = reinterpret_cast<const unsigned char *>(&data);
+    auto *last = reinterpret_cast<unsigned char *>(&recording.lastConstants);
+    bool uploaded = false;
+    for(std::size_t index = 0; index < std::size(kStageConstantRegions); ++index)
     {
-        context.SetUniformBuffer(0, recording.lastConstantsRange.buffer, recording.lastConstantsRange.offset,
-            sizeof(data));
-        return true;
+        const StageConstantRegion &region = kStageConstantRegions[index];
+        UniformRange &current = recording.lastConstantsRanges[index];
+        // A range stays valid until its upload ring is reused.
+        if(!current.buffer || current.epoch != device_->UploadEpoch() ||
+            std::memcmp(last + region.offset, source + region.offset, region.size) != 0)
+        {
+            const Vulkan::UploadRange range =
+                context.AllocateUpload(region.size, device_->Info().limits.minUniformBufferOffsetAlignment);
+            if(!range.data)
+                return false;
+            std::memcpy(range.data, source + region.offset, region.size);
+            std::memcpy(last + region.offset, source + region.offset, region.size);
+            current = {range.buffer, range.offset, device_->UploadEpoch()};
+            recording.statistics.constantBufferBytes += region.size;
+            uploaded = true;
+        }
+        context.SetUniformBuffer(region.binding, current.buffer, current.offset, region.size);
     }
-    const Vulkan::UploadRange range =
-        context.AllocateUpload(sizeof(data), device_->Info().limits.minUniformBufferOffsetAlignment);
-    if(!range.data)
-        return false;
-    std::memcpy(range.data, &data, sizeof(data));
-    context.SetUniformBuffer(0, range.buffer, range.offset, sizeof(data));
-    recording.lastConstants = data;
-    recording.lastConstantsRange = {range.buffer, range.offset, device_->UploadEpoch()};
-    ++recording.statistics.constantBufferUpdates;
-    recording.statistics.constantBufferBytes += sizeof(StageShaderConstants);
+    if(uploaded)
+        ++recording.statistics.constantBufferUpdates;
     return true;
 }
 

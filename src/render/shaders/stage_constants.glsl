@@ -1,87 +1,40 @@
-
-// StageConstants mirrors StageShaderConstants (render/scene/RenderMesh.h). The
-// three receiver-origin scalars share the 16-byte slot that starts with
-// uAlphaRef; a vec3 would start a new std140 slot.
-layout(std140, binding = 0) uniform StageConstants
+// The three blocks mirror the regions of StageShaderConstants
+// (render/scene/RenderMesh.h) member for member: per draw, the batch's point
+// lights and per view. The three receiver-origin scalars share the 16-byte
+// slot that starts with uAlphaRef; a vec3 would start a new std140 slot.
+layout(std140, binding = 0) uniform StageDraw
 {
-    mat4 uWorldViewProjection;
     vec4 uColorAdjustment;
     vec4 uFogColor;
-    vec4 uFogParameters;
     vec4 uColorClipParameters;
-    vec4 uColorClipTarget;
     float uAlphaRef;
     float uShadowReceiverOriginX;
     float uShadowReceiverOriginY;
     float uShadowReceiverOriginZ;
     vec4 uTextureStage[8];
-    vec4 uPointLightPositionRange[8];
-    vec4 uPointLightColor[8];
-    vec4 uPointLightParameters;
-    mat4 uLightViewProjection[3];
     vec4 uShadowParameters;
-    vec4 uShadowCascadeCoverage;
-    vec4 uPointShadowPositionRange[4];
     vec4 uPointShadowParameters;
-    vec4 uPointLightShadowSlots[2];
-    vec4 uPointShadowStrength;
     vec4 uEnvironmentAmbient;
-    vec4 uEnvironmentSunlight;
     vec4 uEnvironmentToSun;
+    // Screen-space occlusion: x one when this draw reads uSceneOcclusion, y
+    // ambient occlusion and z contact shadow strength, w relative distance
+    // tolerance of the upsample.
+    vec4 uAmbientOcclusion;
     vec4 uActorOutlineOffset;
     vec4 uActorOutlineColor;
     // x UV0 for an equipment overlay, y the floor's light under an actor, z one
     // for an animated model, w one when the vertex light is computed.
     vec4 uActorMaterialParameters;
+    vec4 uActorOrigin;
+    vec4 uActorSkinLight;
+    // Camera depth with motion: a skinned caster's previous origin.
+    vec4 uPreviousActorOrigin;
     vec4 uMaterialBaseColor;
     vec4 uMaterialEmissiveRoughness;
     vec4 uMaterialParameters;
     vec4 uMaterialAlpha;
     vec4 uMaterialChannels;
-    vec4 uCameraPosition;
-    vec4 uActorOrigin;
-    vec4 uActorSkinLight;
-    vec4 uShadowCascadeTexel;
-    vec4 uLodParameters;
-    // x one when the environment probe is valid, y its highest specular mip, z
-    // the developer buffer view (RenderDebugView).
-    vec4 uEnvironmentProbe;
-    vec4 uLightClusterParameters;
     vec4 uMaterialHeight;
-    // x: one when the target is the linear high-dynamic-range scene; zero when
-    // the draw writes display-encoded color directly. y: texture level-of-detail
-    // bias (log2). zw: temporal jitter in normalized device coordinates (world
-    // draws only).
-    vec4 uOutputParameters;
-    // Screen-space occlusion: x one when this draw reads uSceneOcclusion, y
-    // ambient occlusion and z contact shadow strength, w relative distance
-    // tolerance of the upsample.
-    vec4 uAmbientOcclusion;
-    // Camera depth with motion: the previous frame's camera, and an actor's
-    // previous origin.
-    mat4 uPreviousViewProjection;
-    vec4 uPreviousActorOrigin;
-    // Screen-space reflections: x strength (zero disables), y longest ray and z
-    // thickness in world units, w roughness where they end.
-    vec4 uScreenReflection;
-    // View depth of the camera depth: w = y / (z - x) when z is one, otherwise
-    // the depth itself; w noise phase.
-    vec4 uScreenDepth;
-    // Local reflection probe: xyz capture position, w one when valid; the
-    // parallax box's minimum (w highest specular mip) and maximum corners.
-    vec4 uLocalProbeCenter;
-    vec4 uLocalProbeMin;
-    vec4 uLocalProbeMax;
-    // Per selected point light: x one for photometric falloff, y radius of the
-    // emitting sphere in world units.
-    vec4 uPointLightShape[8];
-    // x classic displacement script, y light share a backlit cut-out leaf
-    // transmits, zw render clock of this and the previous frame in seconds.
-    vec4 uSurfaceMotion;
-    // Sun shadow sampling: x longest traced shadow ray in world units
-    // (StageFragmentRayQuery), y one for the cascades' 5x5 tent filter (zero:
-    // the 3x3 tent).
-    vec4 uRayTracing;
     // Physically based layers: x clearcoat, y its roughness, z its normal
     // map's scale, w sheen roughness.
     vec4 uMaterialCoat;
@@ -95,29 +48,82 @@ layout(std140, binding = 0) uniform StageConstants
     // roughness and normal, sheen colour and roughness, diffuse transmission
     // and its colour), -1 for none; [1].w the mask of the stages they take.
     vec4 uMaterialLayerStages[2];
-    // x one when the screen-space indirect light (binding 22) serves this draw.
-    vec4 uIndirectLight;
+    vec4 uLodParameters;
+    // x classic displacement script, y light share a backlit cut-out leaf
+    // transmits, zw render clock of this and the previous frame in seconds.
+    vec4 uSurfaceMotion;
     // A backdrop drawn as the physical sky (binding 23): x one, or two for
     // painted distant scenery seen through the air, y classic light per
     // sky-view radiance, z cosine of the sun disc's angular radius, w the
     // scenery's share of the sky's colour.
     vec4 uAtmosphere;
-    // xyz unit direction toward the sun along its true arc.
-    vec4 uAtmosphereSun;
-    // rgb radiance of the sun's disc.
-    vec4 uAtmosphereSunColor;
-    // The clouds' shadow (binding 26): x the map's extent in km (zero: none),
-    // yz its centre in km, w world units per km.
-    vec4 uCloudShadow;
-    // The physical sky's moon: xyz unit direction, w radiance of its lit disc.
-    vec4 uAtmosphereMoon;
-    // x cosine of the moon's angular radius, y the stars' brightness.
-    vec4 uAtmosphereNight;
+};
+layout(std140, binding = 38) uniform StageLights
+{
+    vec4 uPointLightPositionRange[8];
+    vec4 uPointLightColor[8];
+    // Per selected point light: x one for photometric falloff, y radius of the
+    // emitting sphere in world units.
+    vec4 uPointLightShape[8];
+    vec4 uPointLightParameters;
+    vec4 uPointLightShadowSlots[2];
+};
+layout(std140, binding = 37) uniform StageView
+{
+    mat4 uWorldViewProjection;
+    // Camera depth with motion and reflections: the previous frame's camera.
+    mat4 uPreviousViewProjection;
+    mat4 uLightViewProjection[3];
+    vec4 uFogParameters;
+    vec4 uColorClipTarget;
+    vec4 uCameraPosition;
+    vec4 uEnvironmentSunlight;
     // Outdoor receivers: x a stage lamp's radiance per level^1.4 at
     // kLampReferenceDistance, y an effect light's; rgb of uEnvironmentColorBase
     // the environment's share of uColorAdjustment (night offset, sky tint).
     vec4 uPhotometricLight;
     vec4 uEnvironmentColorBase;
+    vec4 uShadowCascadeCoverage;
+    vec4 uShadowCascadeTexel;
+    // Sun shadow sampling: x longest traced shadow ray in world units
+    // (StageFragmentRayQuery), y one for the cascades' 5x5 tent filter (zero:
+    // the 3x3 tent).
+    vec4 uRayTracing;
+    vec4 uPointShadowPositionRange[4];
+    vec4 uPointShadowStrength;
+    // x one when the environment probe is valid, y its highest specular mip, z
+    // the developer buffer view (RenderDebugView).
+    vec4 uEnvironmentProbe;
+    // Local reflection probe: xyz capture position, w one when valid; the
+    // parallax box's minimum (w highest specular mip) and maximum corners.
+    vec4 uLocalProbeCenter;
+    vec4 uLocalProbeMin;
+    vec4 uLocalProbeMax;
+    vec4 uLightClusterParameters;
+    // x: one when the target is the linear high-dynamic-range scene; zero when
+    // the draw writes display-encoded color directly. y: texture level-of-detail
+    // bias (log2). zw: temporal jitter in normalized device coordinates (world
+    // draws only).
+    vec4 uOutputParameters;
+    // Screen-space reflections: x strength (zero disables), y longest ray and z
+    // thickness in world units, w roughness where they end.
+    vec4 uScreenReflection;
+    // View depth of the camera depth: w = y / (z - x) when z is one, otherwise
+    // the depth itself; w noise phase.
+    vec4 uScreenDepth;
+    // x one when the screen-space indirect light (binding 22) serves this draw.
+    vec4 uIndirectLight;
+    // xyz unit direction toward the sun along its true arc.
+    vec4 uAtmosphereSun;
+    // rgb radiance of the sun's disc.
+    vec4 uAtmosphereSunColor;
+    // The physical sky's moon: xyz unit direction, w radiance of its lit disc.
+    vec4 uAtmosphereMoon;
+    // x cosine of the moon's angular radius, y the stars' brightness.
+    vec4 uAtmosphereNight;
+    // The clouds' shadow (binding 26): x the map's extent in km (zero: none),
+    // yz its centre in km, w world units per km.
+    vec4 uCloudShadow;
 };
 
 // A thin two-sided cut-out (uSurfaceMotion.y, its transmission, above zero:

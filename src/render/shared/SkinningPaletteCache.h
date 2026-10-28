@@ -9,7 +9,7 @@ namespace Priston::Render
 {
 // Frame-local identity of immutable position palettes. StageRenderer owns the
 // actual buffers; this index decides their reuse and budget.
-// Unlike ConstantBufferCache, non-adjacent poses must survive intervening draws.
+// Non-adjacent poses must survive intervening draws.
 class SkinningPaletteCache
 {
 public:

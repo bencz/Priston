@@ -219,7 +219,7 @@ the including file, then the shader root):
 | Fragment | Contents |
 |---|---|
 | `common.glsl` | `saturate` overloads and the API convention helpers below |
-| `stage_constants.glsl` | `StageConstants` block (binding 0), `ReceiverOrigin`, `ApplyActorOutlineOffset`, per-vertex `EvaluatePointLights` |
+| `stage_constants.glsl` | `StageDraw`, `StageLights` and `StageView` blocks (bindings 0, 38, 37), `ReceiverOrigin`, `ApplyActorOutlineOffset`, per-vertex `EvaluatePointLights` |
 | `world_interface.glsl` | Stage/actor interpolators, `STAGE_UV(I)`, `WriteWorldOutputs`, `WriteStageCoordinates`, `CascadePosition` |
 | `actor_interface.glsl` | `BonePalette` (binding 1) and `ActorNormals` (binding 2) blocks and skinning functions |
 | `shadow_receiver.glsl` | Directional cascades (comparison maps at bindings 8–10, raw depths at 27–29), normal-offset tent PCF and soft shadows, incidence |
@@ -319,7 +319,7 @@ slot.
 | | 24 | Cloud noise volume (RGBA8 3D), linear sampler wrapping in every axis: the moon's maria |
 | | 25 | Sky view of the physical sky (RGBA16F), linear sampler wrapping in azimuth |
 | | 26 | Clouds' shadow map (R8, 16 km around the camera), linear sampler |
-| | block 0 | `StageConstants` ↔ `StageShaderConstants` (1808 bytes) |
+| | blocks 0, 38, 37 | `StageDraw`, `StageLights`, `StageView` ↔ the regions of `StageShaderConstants` (608, 432 and 768 bytes; [layout](../engine/lighting-and-shadows.md#shader-data-layout)) |
 | Motion skinned caster vertex | block 3 | `PreviousBonePalette` (256 float4x4) |
 | Skinned vertex | blocks 1, 2 | `BonePalette` (256 float4x4), `ActorNormals` (256 × 3 float4) |
 | Shadow caster fragment | 0 | Cutout base texture: `shadowAlphaSampler` for Priston, the stage-0 authored sampler for native masks |

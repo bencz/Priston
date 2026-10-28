@@ -208,7 +208,8 @@ class VulkanStageRenderer
         // Asset samplers this context resolved, read without the lock.
         std::unordered_map<unsigned, VkSampler> assetSamplers;
         StageShaderConstants lastConstants{};
-        UniformRange lastConstantsRange;
+        // The uploads of its StageDraw, StageLights and StageView regions.
+        UniformRange lastConstantsRanges[3];
         bool rayCapture = false;
         // The capture draw's reserved pose vertices and index buffer.
         std::uint32_t rayBase = ~0u, rayVertexCount = 0;

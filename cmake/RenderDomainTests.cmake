@@ -467,11 +467,6 @@ if(Python3_Interpreter_FOUND)
         WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
 endif()
 
-add_executable(PristonConstantBufferCacheTests
-    "${PROJECT_SOURCE_DIR}/tests/ConstantBufferCacheTests.cpp")
-target_include_directories(PristonConstantBufferCacheTests PRIVATE "${PROJECT_SOURCE_DIR}/src")
-add_test(NAME constant-buffer-cache COMMAND PristonConstantBufferCacheTests)
-
 add_executable(PristonStageUniformUploadTests
     "${PROJECT_SOURCE_DIR}/tests/StageUniformUploadTests.cpp")
 target_link_libraries(PristonStageUniformUploadTests PRIVATE PristonEngine)

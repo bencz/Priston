@@ -772,7 +772,6 @@ No JSON: todos os candidatos a funções, linhas, hashes, sinais e justificativa
 | [src/render/profiling/RenderFrameMetrics.h](../../src/render/profiling/RenderFrameMetrics.h) | 204 | header-not-translation-unit | Initialize @ 54 (38) | 0 / 0 / 0 | contract-header |
 | [src/render/resources/CaptureImage.cpp](../../src/render/resources/CaptureImage.cpp) | 203 | active | Save @ 97 (44) | 0 / 0 / 0 | retain-until-evidence |
 | [src/render/resources/CaptureImage.h](../../src/render/resources/CaptureImage.h) | 23 | header-not-translation-unit | — | 0 / 0 / 0 | contract-header |
-| [src/render/resources/ConstantBufferCache.h](../../src/render/resources/ConstantBufferCache.h) | 36 | header-not-translation-unit | Commit @ 24 (5) | 0 / 0 / 0 | contract-header |
 | [src/render/scene/AssetMesh.cpp](../../src/render/scene/AssetMesh.cpp) | 566 | not-in-compile-commands | ActorFrameMesh::InitializeAsset @ 193 (98) | 0 / 0 / 0 | retain-until-evidence |
 | [src/render/scene/ClipVolume.cpp](../../src/render/scene/ClipVolume.cpp) | 55 | active | ClipVolume::ClipVolume @ 6 (18) | 0 / 0 / 0 | retain-until-evidence + targeted contract review (JSON) |
 | [src/render/scene/ClipVolume.h](../../src/render/scene/ClipVolume.h) | 26 | header-not-translation-unit | — | 0 / 0 / 0 | contract-header + targeted contract review (JSON) |

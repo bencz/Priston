@@ -767,7 +767,6 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/render/profiling/RenderFrameMetrics.h](../../src/render/profiling/RenderFrameMetrics.h) | 204 | header-not-translation-unit |  | render/profiling |
 | [src/render/resources/CaptureImage.cpp](../../src/render/resources/CaptureImage.cpp) | 203 | active | PristonEngine | render/resources |
 | [src/render/resources/CaptureImage.h](../../src/render/resources/CaptureImage.h) | 23 | header-not-translation-unit |  | render/resources |
-| [src/render/resources/ConstantBufferCache.h](../../src/render/resources/ConstantBufferCache.h) | 36 | header-not-translation-unit |  | render/resources |
 | [src/render/scene/AssetMesh.cpp](../../src/render/scene/AssetMesh.cpp) | 686 | not-in-compile-commands |  | render/scene |
 | [src/render/scene/ClipVolume.cpp](../../src/render/scene/ClipVolume.cpp) | 55 | active | PristonEngine | render/scene |
 | [src/render/scene/ClipVolume.h](../../src/render/scene/ClipVolume.h) | 26 | header-not-translation-unit |  | render/scene |
