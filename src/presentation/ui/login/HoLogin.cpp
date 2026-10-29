@@ -36,14 +36,6 @@ static int UserCharacterPos[5][2] =
 	{ 70 ,-60 }
 };
 
-static int JobCharacterPos[5][2] = {
-	{ -90, -320 },
-	{ -45, -330 },
-	{ 0, -330 },
-	{ 45, -330 },
-	{ 90, -320 }
-};
-
 static int CharacterInfoPosi[5] = {
 	362, 243, 488, 154, 588 
 };
@@ -184,6 +176,29 @@ char *szTempAssassineFaceName[2][3] = {
 	}
 };
 
+static char *szTempMartialBodyName[] = {
+	"char\\tmABCD\\f001.ini",
+	"char\\tmABCD\\f002.ini",
+	"char\\tmABCD\\f003.ini",
+	"char\\tmABCD\\f004.ini",
+	"char\\tmABCD\\f005.ini",
+	"char\\tmABCD\\f006.ini",
+	"char\\tmABCD\\f007.ini"
+};
+
+char *szTempMartialFaceName[2][3] = {
+	{
+		"char\\tmABCD\\tfh-f01.inf",
+		"char\\tmABCD\\tfh-f02.inf",
+		"char\\tmABCD\\tfh-f03.inf"
+	},
+	{
+		"char\\tmABCD\\tfh-f01a.inf",
+		"char\\tmABCD\\tfh-f02a.inf",
+		"char\\tmABCD\\tfh-f03a.inf"
+	}
+};
+
 //Morion 4개 직업의 몸통 이름...
 static char *szMorKnightBodyName[] = {
 	"char\\tmABCD\\ma001.ini",
@@ -303,6 +318,58 @@ char *szMorShamanFaceName[2][3] = {
 	}
 };
 
+// The classes of each tribe on the job select screen, left to right; their order indexes the job
+// images, the face images and the starting stats rows.
+struct JobLineup
+{
+	int JobCode;
+	char **Body;
+	char *(*Faces)[3];
+};
+
+static const JobLineup TempscronLineup[] =
+{
+	{ JOBCODE_MECHANICIAN,		szTempMechBodyName,			szTempMechFaceName },
+	{ JOBCODE_FIGHTER,			szTempFighterBodyName,		szTempFighterFaceName },
+	{ JOBCODE_PIKEMAN,			szTempPikeBodyName,			szTempPikeFaceName },
+	{ JOBCODE_ARCHER,			szTempArcherBodyName,		szTempArcherFaceName },
+	{ JOBCODE_ASSASSIN,			szTempAssassineBodyName,	szTempAssassineFaceName },
+	{ JOBCODE_MARTIALARTIST,	szTempMartialBodyName,		szTempMartialFaceName }
+};
+
+static const JobLineup MoryonLineup[] =
+{
+	{ JOBCODE_KNIGHT,		szMorKnightBodyName,	szMorKnightFaceName },
+	{ JOBCODE_ATALANTA,		szMorAtalantaBodyName,	szMorAtalantaFaceName },
+	{ JOBCODE_PRIESTESS,	szMorPriestessBodyName,	szMorPriestessFaceName },
+	{ JOBCODE_MAGICIAN,		szMorMagicianBodyName,	szMorMagicianFaceName },
+	{ JOBCODE_SHAMAN,		szMorShamanBodyName,	szMorShamanFaceName }
+};
+
+static_assert( sizeof(TempscronLineup)/sizeof(TempscronLineup[0])<=CHARACTER_JOB_MAX , "job select slots" );
+static_assert( sizeof(MoryonLineup)/sizeof(MoryonLineup[0])<=CHARACTER_JOB_MAX , "job select slots" );
+
+static int TribeLineupCount( int tribe )
+{
+	if ( tribe==TRIBE_Tempscron ) return sizeof(TempscronLineup)/sizeof(TempscronLineup[0]);
+	if ( tribe==TRIBE_Moryon ) return sizeof(MoryonLineup)/sizeof(MoryonLineup[0]);
+	return 0;
+}
+
+static const JobLineup *FindJobLineup( int tribe , int index )
+{
+	if ( index<0 || index>=TribeLineupCount( tribe ) ) return nullptr;
+	return tribe==TRIBE_Tempscron ? &TempscronLineup[index] : &MoryonLineup[index];
+}
+
+// Five classes stand 45 apart on an arc from -90 to 90; six keep that width.
+static void GetJobCharacterPos( int index , int count , int &x , int &z )
+{
+	const int spacing = count>5 ? 36 : 45;
+	x = (2*index-(count-1))*spacing/2;
+	z = ( index==0 || index==count-1 ) ? -320 : -330;
+}
+
 int TempNewCharacterInit[CHARACTER_INIT_ROWS][6] =
 {
 	//JobCode, Strentch, Sprit, Talent, Agility, Health
@@ -335,10 +402,11 @@ const int *FindNewCharacterInit( int jobCode )
 }
 
 static int TempFaceCount[CHARACTER_JOB_MAX] =
-{ 3, 3, 3, 3, 3 };
+{ 3, 3, 3, 3, 3, 3 };
 
 static int	TempFacePos[CHARACTER_JOB_MAX][4] =
 {
+	{ 400 - 64 - 128, 400 - 64, 400 - 64 + 128, -1 },
 	{ 400 - 64 - 128, 400 - 64, 400 - 64 + 128, -1 },
 	{ 400 - 64 - 128, 400 - 64, 400 - 64 + 128, -1 },
 	{ 400 - 64 - 128, 400 - 64, 400 - 64 + 128, -1 },
@@ -693,6 +761,14 @@ int HoLogin::Load()
 	TempFaceImage[4][2][0] = CreateTextureMaterial("StartImage\\Login\\TfE03-a.tga", 0, 0, 0, 0, SMMAT_BLEND_ALPHA);
 	TempFaceImage[4][2][1] = CreateTextureMaterial("StartImage\\Login\\TfE03-b.tga", 0, 0, 0, 0, SMMAT_BLEND_ALPHA);
 
+	//Martial Artist
+	TempFaceImage[5][0][0] = CreateTextureMaterial("StartImage\\Login\\TfF01-a.tga", 0, 0, 0, 0, SMMAT_BLEND_ALPHA);
+	TempFaceImage[5][0][1] = CreateTextureMaterial("StartImage\\Login\\TfF01-b.tga", 0, 0, 0, 0, SMMAT_BLEND_ALPHA);
+	TempFaceImage[5][1][0] = CreateTextureMaterial("StartImage\\Login\\TfF02-a.tga", 0, 0, 0, 0, SMMAT_BLEND_ALPHA);
+	TempFaceImage[5][1][1] = CreateTextureMaterial("StartImage\\Login\\TfF02-b.tga", 0, 0, 0, 0, SMMAT_BLEND_ALPHA);
+	TempFaceImage[5][2][0] = CreateTextureMaterial("StartImage\\Login\\TfF03-a.tga", 0, 0, 0, 0, SMMAT_BLEND_ALPHA);
+	TempFaceImage[5][2][1] = CreateTextureMaterial("StartImage\\Login\\TfF03-b.tga", 0, 0, 0, 0, SMMAT_BLEND_ALPHA);
+
 	//Morion
 	//Knight
 	MorFaceImage[0][0][0]	= CreateTextureMaterial( "StartImage\\Login\\Moryon\\MmA01-a.tga" , 0, 0, 0,0, SMMAT_BLEND_ALPHA);
@@ -775,12 +851,14 @@ int HoLogin::Load()
 	TempscronJobImage[2][0] = CreateTextureMaterial( "StartImage\\Login\\CharSelect\\T_cls-pkm_.tga" , 0, 0, 0,0, SMMAT_BLEND_ALPHA);
 	TempscronJobImage[3][0] = CreateTextureMaterial( "StartImage\\Login\\CharSelect\\T_cls-ac_.tga" , 0, 0, 0,0, SMMAT_BLEND_ALPHA);
 	TempscronJobImage[4][0] = CreateTextureMaterial("StartImage\\Login\\CharSelect\\T_cls-assa_.tga", 0, 0, 0, 0, SMMAT_BLEND_ALPHA);
+	TempscronJobImage[5][0] = CreateTextureMaterial("StartImage\\Login\\CharSelect\\T_cls-ma_.tga", 0, 0, 0, 0, SMMAT_BLEND_ALPHA);
 
     TempscronJobImage[0][1] = CreateTextureMaterial( "StartImage\\Login\\CharSelect\\T_cls-meca.tga" , 0, 0, 0,0, SMMAT_BLEND_ALPHA);
     TempscronJobImage[1][1] = CreateTextureMaterial( "StartImage\\Login\\CharSelect\\T_cls-ft.tga" , 0, 0, 0,0, SMMAT_BLEND_ALPHA);
 	TempscronJobImage[2][1] = CreateTextureMaterial( "StartImage\\Login\\CharSelect\\T_cls-pkm.tga" , 0, 0, 0,0, SMMAT_BLEND_ALPHA);
 	TempscronJobImage[3][1] = CreateTextureMaterial( "StartImage\\Login\\CharSelect\\T_cls-ac.tga" , 0, 0, 0,0, SMMAT_BLEND_ALPHA);
 	TempscronJobImage[4][1] = CreateTextureMaterial("StartImage\\Login\\CharSelect\\T_cls-assa.tga", 0, 0, 0, 0, SMMAT_BLEND_ALPHA);
+	TempscronJobImage[5][1] = CreateTextureMaterial("StartImage\\Login\\CharSelect\\T_cls-ma.tga", 0, 0, 0, 0, SMMAT_BLEND_ALPHA);
 
     MoryonJobImage[0][0] = CreateTextureMaterial( "StartImage\\Login\\CharSelect\\T-cls-knt_.tga" , 0, 0, 0,0, SMMAT_BLEND_ALPHA);
     MoryonJobImage[1][0] = CreateTextureMaterial( "StartImage\\Login\\CharSelect\\T_cls-atlt_.tga" , 0, 0, 0,0, SMMAT_BLEND_ALPHA);
@@ -799,6 +877,7 @@ int HoLogin::Load()
 	TempscronJobTextImage[2] = CreateTextureMaterial( "StartImage\\Login\\CharSelect\\T_chr-pkm.tga" , 0, 0, 0,0, SMMAT_BLEND_ALPHA);
 	TempscronJobTextImage[3] = CreateTextureMaterial( "StartImage\\Login\\CharSelect\\T_chr-ac.tga" , 0, 0, 0,0, SMMAT_BLEND_ALPHA);
 	TempscronJobTextImage[4] = CreateTextureMaterial("StartImage\\Login\\CharSelect\\T_chr-assa.tga", 0, 0, 0, 0, SMMAT_BLEND_ALPHA);
+	TempscronJobTextImage[5] = CreateTextureMaterial("StartImage\\Login\\CharSelect\\T_chr-ma.tga", 0, 0, 0, 0, SMMAT_BLEND_ALPHA);
 
 	MoryonJobTextImage[0] = CreateTextureMaterial( "StartImage\\Login\\CharSelect\\T_chr-knt.tga" , 0, 0, 0,0, SMMAT_BLEND_ALPHA);
 	MoryonJobTextImage[1] = CreateTextureMaterial( "StartImage\\Login\\CharSelect\\T_chr-atlt.tga" , 0, 0, 0,0, SMMAT_BLEND_ALPHA);
@@ -872,21 +951,20 @@ int HoLogin::AddJobCharacter(char *chrFile1, char *chrFile2, int index)
 
 		//Player 결정...
 		SetLoadPattern( &JobCharacter[JobCharacterCount], chrFile1, chrFile2, 0, 0);
-		
-		JobCharacter[JobCharacterCount].SetPosi( JobCharacterPos[JobCharacterCount][0]*fONE, 
-			Stage->GetHeight(JobCharacterPos[JobCharacterCount][0]*fONE, JobCharacterPos[JobCharacterCount][1]*fONE), 
-			JobCharacterPos[JobCharacterCount][1]*fONE, 0, ANGLE_180, 0);
+
+		int posX, posZ;
+		GetJobCharacterPos( JobCharacterCount, TribeLineupCount( tribeNum ), posX, posZ );
+		JobCharacter[JobCharacterCount].SetPosi( posX*fONE, Stage->GetHeight( posX*fONE, posZ*fONE ), posZ*fONE, 0, ANGLE_180, 0);
 		JobCharacter[JobCharacterCount].ActionPattern = 0;
 		memset(JobCharacter[JobCharacterCount].szChatMessage, 0, sizeof(JobCharacter[JobCharacterCount].szChatMessage));
 		memset(JobCharacter[JobCharacterCount].smCharInfo.szName, 0, sizeof(JobCharacter[JobCharacterCount].smCharInfo.szName));
 	
 		JobCharacter[JobCharacterCount].ChangeMotion(10);
+		JobCharacter[JobCharacterCount].smCharInfo.Stamina[0] = 100;
+		JobCharacter[JobCharacterCount].smCharInfo.Stamina[1] = 100;
 
 		JobCharacterCount++;
 		ReadTextures();
-
-		JobCharacter[JobCharacterCount].smCharInfo.Stamina[0] = 100;
-		JobCharacter[JobCharacterCount].smCharInfo.Stamina[1] = 100;
 
 	}
 	else
@@ -899,9 +977,9 @@ int HoLogin::AddJobCharacter(char *chrFile1, char *chrFile2, int index)
 		
 			//Player 결정...
 			SetLoadPattern( &JobCharacter[index], chrFile1, chrFile2, 0, 0);
-			JobCharacter[index].SetPosi( JobCharacterPos[index][0]*fONE,
-				Stage->GetHeight( JobCharacterPos[index][0]*fONE, JobCharacterPos[index][1]*fONE)
-				, JobCharacterPos[index][1]*fONE, 0, ANGLE_180, 0);
+			int posX, posZ;
+			GetJobCharacterPos( index, TribeLineupCount( tribeNum ), posX, posZ );
+			JobCharacter[index].SetPosi( posX*fONE, Stage->GetHeight( posX*fONE, posZ*fONE ), posZ*fONE, 0, ANGLE_180, 0);
 			JobCharacter[index].ActionPattern = 0;
 			memset(JobCharacter[index].szChatMessage, 0, sizeof(JobCharacter[JobCharacterCount].szChatMessage));
 			memset(JobCharacter[index].smCharInfo.szName, 0, sizeof(JobCharacter[JobCharacterCount].smCharInfo.szName));
@@ -1154,82 +1232,17 @@ int HoLogin::Main()
 				memset(CharacterName1, 0, sizeof(CharacterName1));
 				memset(CharacterName2, 0, sizeof(CharacterName2));
 
-				//ktj : 종족추가에 따라 새로 넣음. (각캐릭터의 이름이 써진 2d 그림임)
-				switch(tribeNum)
+				if ( const JobLineup *job = FindJobLineup( tribeNum, JobBodySelectNum ) )
 				{
-				case TRIBE_Tempscron:
-
-					if(JobBodySelectNum == 0)//Mech
-					{
-						memcpy(CharacterName1, szTempMechBodyName[0], sizeof(CharacterName1));
-						memcpy(CharacterName2, szTempMechFaceName[0][JobFaceSelectNum], sizeof(CharacterName2));
-					}
-					else if(JobBodySelectNum == 1)//Fighter
-					{
-						memcpy(CharacterName1, szTempFighterBodyName[0], sizeof(CharacterName1));
-						memcpy(CharacterName2, szTempFighterFaceName[0][JobFaceSelectNum], sizeof(CharacterName2));
-					}
-					else if(JobBodySelectNum == 2)//Pike
-					{
-						memcpy(CharacterName1, szTempPikeBodyName[0], sizeof(CharacterName1));
-						memcpy(CharacterName2, szTempPikeFaceName[0][JobFaceSelectNum], sizeof(CharacterName2));
-					}
-					else if(JobBodySelectNum == 3)//Archer
-					{
-						memcpy(CharacterName1, szTempArcherBodyName[0], sizeof(CharacterName1));
-						memcpy(CharacterName2, szTempArcherFaceName[0][JobFaceSelectNum], sizeof(CharacterName2));
-					}
-					else if (JobBodySelectNum == 4)//Assassine
-					{
-						memcpy(CharacterName1, szTempAssassineBodyName[0], sizeof(CharacterName1));
-						memcpy(CharacterName2, szTempAssassineFaceName[0][JobFaceSelectNum], sizeof(CharacterName2));
-					}
-					NewCharInfo.JobCode   = TempNewCharacterInit[JobBodySelectNum][0];
-					NewCharInfo.Strength  = TempNewCharacterInit[JobBodySelectNum][1];			//힘 
-					NewCharInfo.Spirit    = TempNewCharacterInit[JobBodySelectNum][2];			//정신력 
-					NewCharInfo.Talent    = TempNewCharacterInit[JobBodySelectNum][3];			//재능 
-					NewCharInfo.Dexterity = TempNewCharacterInit[JobBodySelectNum][4];		    //민첩성
-					NewCharInfo.Health    = TempNewCharacterInit[JobBodySelectNum][5];			//건강.
-
-					break;
-
-				case TRIBE_Moryon:		//이건 모라이언관련된것으로 나중에 고칠것.
-
-
-					if(JobBodySelectNum == 0)//Knight
-					{
-						memcpy(CharacterName1, szMorKnightBodyName[0], sizeof(CharacterName1));
-						memcpy(CharacterName2, szMorKnightFaceName[0][JobFaceSelectNum], sizeof(CharacterName2));
-					}
-					else if(JobBodySelectNum == 1)//Atalanta
-					{
-						memcpy(CharacterName1, szMorAtalantaBodyName[0], sizeof(CharacterName1));
-						memcpy(CharacterName2, szMorAtalantaFaceName[0][JobFaceSelectNum], sizeof(CharacterName2));
-					}
-					else if(JobBodySelectNum == 2)//Priestess
-					{
-						memcpy(CharacterName1, szMorPriestessBodyName[0], sizeof(CharacterName1));
-						memcpy(CharacterName2, szMorPriestessFaceName[0][JobFaceSelectNum], sizeof(CharacterName2));
-					}
-					else if(JobBodySelectNum == 3)//Magician
-					{
-						memcpy(CharacterName1, szMorMagicianBodyName[0], sizeof(CharacterName1));
-						memcpy(CharacterName2, szMorMagicianFaceName[0][JobFaceSelectNum], sizeof(CharacterName2));
-					}
-					else if (JobBodySelectNum == 4)//Shaman
-					{
-						memcpy(CharacterName1, szMorShamanBodyName[0], sizeof(CharacterName1));
-						memcpy(CharacterName2, szMorShamanFaceName[0][JobFaceSelectNum], sizeof(CharacterName2));
-					}
-
-					NewCharInfo.JobCode   = MorNewCharacterInit[JobBodySelectNum][0];
-					NewCharInfo.Strength  = MorNewCharacterInit[JobBodySelectNum][1];			//힘 
-					NewCharInfo.Spirit    = MorNewCharacterInit[JobBodySelectNum][2];			//정신력 
-					NewCharInfo.Talent    = MorNewCharacterInit[JobBodySelectNum][3];			//재능 
-					NewCharInfo.Dexterity = MorNewCharacterInit[JobBodySelectNum][4];		    //민첩성
-					NewCharInfo.Health    = MorNewCharacterInit[JobBodySelectNum][5];			//건강.
-
-					break;
+					const int *init = FindNewCharacterInit( job->JobCode );
+					lstrcpyn( CharacterName1, job->Body[0], sizeof(CharacterName1) );
+					lstrcpyn( CharacterName2, job->Faces[0][JobFaceSelectNum], sizeof(CharacterName2) );
+					NewCharInfo.JobCode   = init[0];
+					NewCharInfo.Strength  = init[1];
+					NewCharInfo.Spirit    = init[2];
+					NewCharInfo.Talent    = init[3];
+					NewCharInfo.Dexterity = init[4];
+					NewCharInfo.Health    = init[5];
 				}
 				return 3;
 				break;
@@ -1270,9 +1283,9 @@ int HoLogin::Main()
 				CharacterReturnFlag = FALSE;
 				for(int index=0;index<JobCharacterCount;index++)
 				{
-					JobCharacter[index].SetPosi( JobCharacterPos[index][0]*fONE,
-						Stage->GetHeight(JobCharacterPos[index][0]*fONE, JobCharacterPos[index][1]*fONE) 
-						, JobCharacterPos[index][1]*fONE, 0,ANGLE_180,0 );
+					int posX, posZ;
+					GetJobCharacterPos( index, JobCharacterCount, posX, posZ );
+					JobCharacter[index].SetPosi( posX*fONE, Stage->GetHeight( posX*fONE, posZ*fONE ), posZ*fONE, 0,ANGLE_180,0 );
 					JobCharacter[index].ChangeMotion(10);
 				}
 			}
@@ -2365,11 +2378,8 @@ int HoLogin::Draw()
 					tribeNum = TRIBE_Tempscron;			//Á¾Á·¹øÈ£
 
 					//ktj : »õ·Î³ÊÀ½.
-					JobCharacter[0].Close();
-					JobCharacter[1].Close();
-					JobCharacter[2].Close();
-					JobCharacter[3].Close();
-					JobCharacter[4].Close();
+					for(int index = 0; index < CHARACTER_JOB_MAX; index++)
+						JobCharacter[index].Close();
 
 					PlayWav2(5 - 1);
 					SelectNextState = JOB_SELECT_STATE;
@@ -2378,17 +2388,11 @@ int HoLogin::Draw()
 					//ÇöÀç´Â TempscronÁ¾Á·ÀÏ°Å¶ó±¸ °¡Á¤ÇÏ°í.. (RaceSelect°¡ ÀÖ¾î¾ß ÇÔ)....
 					JobCharacterCount = 0;
 
-					JobCharacter[JobCharacterCount].smCharInfo.JOB_CODE = JOBCODE_MECHANICIAN;
-					AddJobCharacter(szTempMechBodyName[0], szTempMechFaceName[0][0]);
-
-					JobCharacter[JobCharacterCount].smCharInfo.JOB_CODE = JOBCODE_FIGHTER;
-					AddJobCharacter(szTempFighterBodyName[0], szTempFighterFaceName[0][0]);
-
-					JobCharacter[JobCharacterCount].smCharInfo.JOB_CODE = JOBCODE_PIKEMAN;
-					AddJobCharacter(szTempPikeBodyName[0], szTempPikeFaceName[0][0]);
-
-					JobCharacter[JobCharacterCount].smCharInfo.JOB_CODE = JOBCODE_ARCHER;
-					AddJobCharacter(szTempArcherBodyName[0], szTempArcherFaceName[0][0]);
+					for(const JobLineup &job : TempscronLineup)
+					{
+						JobCharacter[JobCharacterCount].smCharInfo.JOB_CODE = job.JobCode;
+						AddJobCharacter(job.Body[0], job.Faces[0][0]);
+					}
 
 					ReadTextures();
 
@@ -2419,11 +2423,8 @@ int HoLogin::Draw()
 					tribeNum = TRIBE_Moryon;			//Á¾Á·¹øÈ£
 
 					//ktj : »õ·Î³ÊÀ½.
-					JobCharacter[0].Close();
-					JobCharacter[1].Close();
-					JobCharacter[2].Close();
-					JobCharacter[3].Close();
-					JobCharacter[4].Close();
+					for(int index = 0; index < CHARACTER_JOB_MAX; index++)
+						JobCharacter[index].Close();
 
 					PlayWav2(5 - 1);
 					SelectNextState = JOB_SELECT_STATE;
@@ -2433,17 +2434,11 @@ int HoLogin::Draw()
 					JobCharacterCount = 0;
 
 
-					JobCharacter[JobCharacterCount].smCharInfo.JOB_CODE = JOBCODE_KNIGHT;
-					AddJobCharacter(szMorKnightBodyName[0], szMorKnightFaceName[0][0]);
-
-					JobCharacter[JobCharacterCount].smCharInfo.JOB_CODE = JOBCODE_ATALANTA;
-					AddJobCharacter(szMorAtalantaBodyName[0], szMorAtalantaFaceName[0][0]);
-
-					JobCharacter[JobCharacterCount].smCharInfo.JOB_CODE = JOBCODE_PRIESTESS;
-					AddJobCharacter(szMorPriestessBodyName[0], szMorPriestessFaceName[0][0]);
-
-					JobCharacter[JobCharacterCount].smCharInfo.JOB_CODE = JOBCODE_MAGICIAN;
-					AddJobCharacter(szMorMagicianBodyName[0], szMorMagicianFaceName[0][0]);
+					for(const JobLineup &job : MoryonLineup)
+					{
+						JobCharacter[JobCharacterCount].smCharInfo.JOB_CODE = job.JobCode;
+						AddJobCharacter(job.Body[0], job.Faces[0][0]);
+					}
 
 					ReadTextures();
 				}
@@ -2564,34 +2559,8 @@ int HoLogin::Draw()
  			if(FaceSelectFirstFlag == FALSE && JobFaceSelectNum != -1)
 			{
 				FaceSelectFirstFlag = TRUE;
-				switch(tribeNum)
-				{
- 					case TRIBE_Tempscron:	
-						if(JobBodySelectNum == 0) //Mech
-							SetChangeJobFace(szTempMechBodyName[0], szTempMechFaceName[0][JobFaceSelectNum], JobBodySelectNum);
-						else if(JobBodySelectNum == 1) // Fighter
-							SetChangeJobFace(szTempFighterBodyName[0], szTempFighterFaceName[0][JobFaceSelectNum], JobBodySelectNum);
-						else if(JobBodySelectNum == 2) // Pike
-							SetChangeJobFace(szTempPikeBodyName[0], szTempPikeFaceName[0][JobFaceSelectNum], JobBodySelectNum);
-						else if(JobBodySelectNum == 3) // Archer
-							SetChangeJobFace(szTempArcherBodyName[0], szTempArcherFaceName[0][JobFaceSelectNum], JobBodySelectNum);
-						else if (JobBodySelectNum == 4) // Assassine
-							SetChangeJobFace(szTempAssassineBodyName[0], szTempAssassineFaceName[0][JobFaceSelectNum], JobBodySelectNum);
-						break;
-
-					case TRIBE_Moryon:
-						if(JobBodySelectNum == 0) //Knight
-							SetChangeJobFace(szMorKnightBodyName[0], szMorKnightFaceName[0][JobFaceSelectNum], JobBodySelectNum);
-						else if(JobBodySelectNum == 1) // Atalanta
-							SetChangeJobFace(szMorAtalantaBodyName[0], szMorAtalantaFaceName[0][JobFaceSelectNum], JobBodySelectNum);
-						else if(JobBodySelectNum == 2) // Priestess
-							SetChangeJobFace(szMorPriestessBodyName[0], szMorPriestessFaceName[0][JobFaceSelectNum], JobBodySelectNum);
-						else if(JobBodySelectNum == 3) // Magician
-							SetChangeJobFace(szMorMagicianBodyName[0], szMorMagicianFaceName[0][JobFaceSelectNum], JobBodySelectNum);
-						else if (JobBodySelectNum == 4) // Shaman
-							SetChangeJobFace(szMorShamanBodyName[0], szMorShamanFaceName[0][JobFaceSelectNum], JobBodySelectNum);
-						break;
-				}
+				if ( const JobLineup *job = FindJobLineup( tribeNum, JobBodySelectNum ) )
+					SetChangeJobFace(job->Body[0], job->Faces[0][JobFaceSelectNum], JobBodySelectNum);
 				JobCharacter[JobBodySelectNum].Flag = 1;
 				OpenEachPlayer(&JobCharacter[JobBodySelectNum]);
 			}
@@ -2637,38 +2606,8 @@ int HoLogin::Draw()
 							selectFaceFlag = true;
 							if(JobFaceSelectNum != index)
 							{
-								//ktj : 종족추가에 따라 새로 넣음. (각캐릭터의 이름이 써진 그림임)
-								switch(tribeNum)
-								{
-								case TRIBE_Tempscron:	
-									if(JobBodySelectNum == 0) //Mech
-										SetChangeJobFace(szTempMechBodyName[0], szTempMechFaceName[0][index], JobBodySelectNum);
-									else if(JobBodySelectNum == 1) // Fighter
-										SetChangeJobFace(szTempFighterBodyName[0], szTempFighterFaceName[0][index], JobBodySelectNum);
-									else if(JobBodySelectNum == 2) // Pike
-										SetChangeJobFace(szTempPikeBodyName[0], szTempPikeFaceName[0][index], JobBodySelectNum);
-									else if(JobBodySelectNum == 3) // Archer
-										SetChangeJobFace(szTempArcherBodyName[0], szTempArcherFaceName[0][index], JobBodySelectNum);
-									else if (JobBodySelectNum == 4) // Assassine
-										SetChangeJobFace(szTempAssassineBodyName[0], szTempAssassineFaceName[0][index], JobBodySelectNum);
-
-									break;
-
-								case TRIBE_Moryon:
-			
-									if(JobBodySelectNum == 0) //Knight
-										SetChangeJobFace(szMorKnightBodyName[0], szMorKnightFaceName[0][index], JobBodySelectNum);
-									else if(JobBodySelectNum == 1) // Atalanta
-										SetChangeJobFace(szMorAtalantaBodyName[0], szMorAtalantaFaceName[0][index], JobBodySelectNum);
-									else if(JobBodySelectNum == 2) // Priestess
-										SetChangeJobFace(szMorPriestessBodyName[0], szMorPriestessFaceName[0][index], JobBodySelectNum);
-									else if(JobBodySelectNum == 3) // Magician
-										SetChangeJobFace(szMorMagicianBodyName[0], szMorMagicianFaceName[0][index], JobBodySelectNum);
-									else if (JobBodySelectNum == 4) // Shaman
-										SetChangeJobFace(szMorShamanBodyName[0], szMorShamanFaceName[0][index], JobBodySelectNum);
-
-									break;
-								}
+								if ( const JobLineup *job = FindJobLineup( tribeNum, JobBodySelectNum ) )
+									SetChangeJobFace(job->Body[0], job->Faces[0][index], JobBodySelectNum);
 
 								JobFaceSelectNum = index;
 

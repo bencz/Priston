@@ -23,7 +23,7 @@ Cross-links: [gameplay/character-system.md](character-system.md), [gameplay/skil
 | `src/game/items/sinInvenTory.cpp` | `cINVENTORY::SearchJobAndSetting()` (line 5140) — sets `LifeFunction`, `ManaFunction`, `StaminaFunction`, `DamageFunction` from `JobDataBase[]`. `cINVENTORY::SetItemToChar()` (line 5176) — the **full stat derivation pipeline**: reads primary stats, applies item bonuses and skill modifiers, and writes every derived stat back into `smCHAR_INFO`. |
 | `src/game/actors/sinCharStatus.cpp` | Client-side character screen: `CheckLevel()` (handles client level-up, awards StatePoints and SkillPoints, line 1095), `cCHARSTATUS::LButtonDown()` (stat-point spend, line 452). |
 | `src/game/actors/sinCharStatus.h` | `POINT_STRENGTH/SPIRIT/TALENT/DEXTERITY/HEALTH` constants (line 9–13); declares `cCHARSTATUS`. |
-| `src/presentation/ui/login/HoLogin.cpp` | `TempNewCharacterInit[5][6]` and `MorNewCharacterInit[5][6]` — starting stats for each class at character creation (line 304–322). |
+| `src/presentation/ui/login/HoLogin.cpp` | `TempscronLineup` / `MoryonLineup` (the classes of the job select screen with their body and face models) and `TempNewCharacterInit` / `MorNewCharacterInit` (starting stats). |
 | `src/game/quests/sinQuest.h` | `QUESTBIT_LEVEL_*` bitmask constants used by `GetStatePoint_LevelQuest()` (line 71–77). |
 
 ---
@@ -246,7 +246,19 @@ Defined in `src/presentation/ui/login/HoLogin.cpp`, one table per race of `CHARA
 | 3 | Magician | 7 | 16 | 29 | 19 | 14 | 21 | 99 |
 | 4 | Shaman | 10 | 15 | 27 | 20 | 15 | 22 | 99 |
 
-The values are the original client's (the ePT `game.exe` holds the same tables, Martial Artist included). The character creation screen offers five classes per race (`CHARACTER_JOB_MAX`), so it does not offer the Martial Artist yet.
+The values are the original client's (the ePT `game.exe` holds the same tables, Martial Artist included).
+
+The job select screen shows the classes of `TempscronLineup` (six: the four originals, Assassin,
+Martial Artist) or `MoryonLineup` (five: the four originals, Shaman), in the order of the stat
+tables above; `CHARACTER_JOB_MAX` (6) bounds both. Five stand 45 units apart from -90 to 90, six
+keep that width (`GetJobCharacterPos`).
+
+On the first login the server hands out the starting kit (`rsStartUser_PresentItem`, enabled by
+`*DEFAULT_ITEM_USER`): the class weapon (Assassin dagger `WD101`, Shaman phantom `WN101`, Martial
+Artist vambrace `WV101`, the originals' as before), then a Faded Robe for robe classes
+(`IsRobeJob`) or a Battle Suit for the rest. They are created by `rsPutItem3` without a requested
+class, so, as for any dropped item, a specialisation is rolled from the item's `**특화랜덤` pool and
+may be another class's or none.
 
 At creation, `StatePoint = 0` (`src/app/playmain.cpp:1773`). The total base stat pool at level 1 is always 99.
 

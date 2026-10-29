@@ -1,7 +1,7 @@
 #include "game/world/Stage.h"
 
 #define CHARACTER_USER_MAX			5
-#define CHARACTER_JOB_MAX			5
+#define CHARACTER_JOB_MAX			6
 
 
 #define CHARACTER_SELECT_STATE		0
