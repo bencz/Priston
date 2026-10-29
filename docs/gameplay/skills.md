@@ -19,6 +19,7 @@ Skill activation follows a two-phase dispatch: first a validation gate (`sinChec
 | `src/game/skills/sinSkill_Info.h` | ~850 | Static initializer data for `sSkill_Info[]` — name, doc, requirements, weapon codes, function pointers, mana pointers |
 | `src/game/skills/sinSkill_Info.cpp` | ~600 | Per-skill stat tables (damage ranges, mana costs, durations, ranges) indexed [0..9] for levels 1..10 |
 | `src/game/skills/morion/shaman/ShamanSkills.cpp` | — | Shaman `F_xxx()` functions and its client dispatch (same shape as the Assassin's) |
+| `src/game/skills/shared/TierFiveSkills.cpp` | — | Client dispatch of the eight original classes' tier-5 skills (their `F_xxx()` stay in the class files) |
 | `src/game/skills/tempskron/martialartist/MartialArtistSkills.cpp` | — | Martial Artist `F_xxx()` functions and its client dispatch, driven by one table (cast kind, acting motion events, particles, sound, accuracy bonus) |
 | `src/game/skills/tempskron/assassin/AssassinSkills.cpp` | — | Assassin `F_xxx()` functions and the class's client dispatch: `OpenPlayAssassinSkill`, `PlayAssassinSkillAttack`, `BeginAssassinSkill`, `EventAssassinSkill`, `AlasPartyMember`, `AssassinExtraEvasion` |
 | `Morayion.h` (removed; now `src/game/skills/morion/MorionSkills.h`) | 448 | Declares `sinCheckSkillUseOk`, `sinUseManaStamina`, `sinContinueSkillSet`, `sinCheckContinueSkill`, all `F_xxx()` function pointers for Knight/Atalanta/Priestess/Magician |
@@ -223,8 +224,9 @@ classes (0x92–0x9F, 0xC2–0xCF, 0xF2–0xFF; the passives Defense Mastery and
 nothing): E and S use class-relative bytes 0x5A–0x5D that collide with ours. `ClassSkillTier` gives
 them tier 5: the level gate asks for level 79 (the tiers' one-level slack) and the Force Orb scales
 them as tier 4 (150%), Summon Ramiel excluded as Summon Muspell is. The behaviour of each class's
-tier 5 follows `notes/re/t5/spec-*.md`; the classes still listed as pending have codes, play bytes and
-animation bindings but no rows yet.
+tier 5 follows `notes/re/t5/spec-*.md`, with ePT tables for the eight original classes and v3215 tables
+for the three new ones. A class without JOB5 rows below has codes, play bytes and animation bindings but
+no skills yet.
 
 Slot nibble (byte 0): `SKILL_1=0x01` through `SKILL_9=0x09`, then `SKILL_10=0x10` (note: NOT 0x0A).
 
@@ -258,6 +260,10 @@ Special constant: `SKILL_ALL_WEAPON_USE = 0x11000000` — used in weapon code li
 | JOB4 | 2 | 0x01080002 | COMPULSION |
 | JOB4 | 3 | 0x01080003 | MAGNETIC_SPHERE |
 | JOB4 | 4 | 0x01080004 | METAL_GOLEM |
+| JOB5 | 1 | 0x01100001 | LAND_MINING (0x92): event 1, up to `Land_Mining_MaxHits` monsters within `Land_Mining_Range` of the caster (accuracy rolled) take `Land_Mining_Damage` raised by `Land_Mining_Rate` plus the attack damage, +50% on mechanic monsters (Spark's rule); more targets refuse the packet. The original clients also wanted a remembered attack target before the mines went off; ours do not |
+| JOB5 | 2 | 0x01100002 | HYPER_SONIC (0x93): self buff, `Hyper_Sonic_Speed` % weapon speed and attack motion speed with an axe, claw, hammer, spear, sword, bow or javelin (`TierFiveSpeedWeapon`), for `Hyper_Sonic_Time` s; client only |
+| JOB5 | 3 | 0x01100003 | ROLLING_SMASH (0x94): a hit on each of the 4 events, `Rolling_Smash_Damage` %, rolled with `Rolling_Smash_Rating` more attack rating and then `Rolling_Smash_RatingPercent` % more; the motion follows the weapon's attack speed |
+| JOB5 | 4 | 0x01100004 | POWER_ENHANCEMENT (0x95): party buff (radius `Power_Enhancement_Range`, motion speed 60) for `Power_Enhancement_Time` s. On the server the caster's single-target hits roll from attack damage raised by `Power_Enhancement_Damage` %, a member's from the maximum raised by half of it; a member already under it is not refreshed nor sent the packet. On normal attacks it is applied before `rsSetSkillPlus`'s other buffs, whose flat additions its re-roll would otherwise drop (the v3215 server applies it later). A Mechanician gains it only with Hyper Sonic's weapons and loses the buff on taking up another |
 
 ### Fighter (`GROUP_FIGHTER = 0x02000000`)
 
@@ -267,6 +273,10 @@ Special constant: `SKILL_ALL_WEAPON_USE = 0x11000000` — used in weapon code li
 | JOB2 | 1–4 | TRIPLE_IMPACT, BRUTAL_SWING, ROAR, RAGE_OF_ZECRAM |
 | JOB3 | 1–4 | CONCENTRATION, AVANGING_CRASH, SWIFT_AXE, BONE_CRASH |
 | JOB4 | 1–4 | DETORYER, BERSERKER, CYCLONE_STRIKE, BOOST_HEALTH |
+| JOB5 | 1 | DOWN_HIT (0x96): a hit on each of the 3 events, `Down_Hit_Damage` %, rolled with `Down_Hit_Accuracy` % more attack rating |
+| JOB5 | 2 | POWER_DASH (0x97): approach 190, monsters only. One hit, `Power_Dash_Damage` %; once it passed the server's checks the monster is stunned for `Power_Dash_Time` s (`rsSkillHitEffect`; bosses and class 2 are immune) |
+| JOB5 | 3 | MORTAL_BLOW (0x98): Cyclone Strike's rule (`rsStrikeAndArea`): the targets around the caster are chosen at the cast and sent on the first strike; the main target takes `Mortal_Blow_Damage` %, up to `Mortal_Blow_MaxHits` others within `Mortal_Blow_Range` a flat `Mortal_Blow_AreaDamage` |
+| JOB5 | 4 | BLOODY_BERSERKER (0x99): self buff for `Bloody_Berserker_Time` s: +`Bloody_Berserker_Damage` on every single-target hit and `Bloody_Berserker_Absorb` (negative) absorption, on the server against monsters and players. Berserker and Bloody Berserker end each other (the `SwitchSkill` table on the client; the server clears the other when either is registered) |
 
 ### Pikeman (`GROUP_PIKEMAN = 0x03000000`)
 

@@ -87,6 +87,26 @@ F_Magnetic_Sphere,SKILL_MAGNETIC_SPHERE,SIN_SKILL_USE_RIGHT,Magnetic_Sphere_UseM
 {1,0,0},            {0,0,0,0,0,0,0,0},
 F_Metal_Golem,SKILL_METAL_GOLEM,SIN_SKILL_USE_RIGHT,Metal_Golem_UseMana},
 
+{"Land Mining",		"Quickly land mines nearby to   hit enemies within range.",
+80,		65,2,		93,3,
+{2,0,0},			{sinWA1,sinWC1,sinWH1,sinWP1,sinWS2,0,0,0},
+F_Land_Mining,SKILL_LAND_MINING,SIN_SKILL_USE_RIGHT,Land_Mining_UseMana},
+
+{"Hyper Sonic",		"Increase attack speed          temporarily.",
+83,		90,2,		110,5,
+{2,0,0},			{sinWA1,sinWC1,sinWH1,sinWP1,sinWS2,sinWS1,sinWT1,0},
+F_Hyper_Sonic,SKILL_HYPER_SONIC,SIN_SKILL_USE_RIGHT,Hyper_Sonic_UseMana},
+
+{"Rolling Smash",		"4 strong attacks dealing fatal damage.",
+86,		71,2,		82,3,
+{2,0,0},			{sinWA1,sinWC1,sinWH1,sinWP1,sinWS2,0,0,0},
+F_Rolling_Smash,SKILL_ROLLING_SMASH,SIN_SKILL_USE_RIGHT,Rolling_Smash_UseMana},
+
+{"Power Enhancement",		"Increase the min/max attack    power of yourself and Max      attack  of your party by 50%. ",
+90,		95,2,		110,5,
+{2,0,0},			{sinWA1,sinWC1,sinWH1,sinWP1,sinWS2,sinWS1,sinWT1,0},
+F_Power_Enhancement,SKILL_POWER_ENHANCEMENT,SIN_SKILL_USE_RIGHT,Power_Enhancement_UseMana},
+
 
 //Fighter 
 {"Melee Mastery",		"Increases efficiency in melee  weapons, increasing Attack     Power permanently",
@@ -169,6 +189,26 @@ F_Cyclone_Strike,SKILL_CYCLONE_STRIKE,SIN_SKILL_USE_RIGHT,Cyclone_Strike_UseMana
 70,		0,0,		0,0,
 {1,0,0},			{0,0,0,0,0,0,0,0},
 F_Boost_Health,SKILL_BOOST_HEALTH,SIN_SKILL_USE_NOT,},
+
+{"Down Hit",		"Launch an enemy into the air,  attacking 3 times.",
+80,		68,2,		82,3,
+{2,0,0},			{sinWA1,sinWH1,sinWP1,sinWS2,0,0,0,0},
+F_Down_Hit,SKILL_DOWN_HIT,SIN_SKILL_USE_RIGHT,Down_Hit_UseMana},
+
+{"Power Dash",		"Launch yourself into nearby    enemies, stunning them         temporarily.",
+83,		81,2,		150,0,
+{2,0,0},			{sinWA1,sinWH1,sinWS2,0,0,0,0,0},
+F_Power_Dash,SKILL_POWER_DASH,SIN_SKILL_USE_RIGHT,Power_Dash_UseMana},
+
+{"Mortal Blow",		"Twist your weapon around in    slow, powerful motions.",
+86,		70,2,		80,4,
+{2,0,0},			{sinWA1,sinWH1,0,0,0,0,0,0},
+F_Mortal_Blow,SKILL_MORTAL_BLOW,SIN_SKILL_USE_RIGHT,Mortal_Blow_UseMana},
+
+{"Bloody Berserker",		"Reduce absorbtion to increase  attack damage.",
+90,		93,2,		700,0,
+{2,0,0},			{0,0,0,0,0,0,0,0},
+F_Bloody_Berserker,SKILL_BLOODY_BERSERKER,SIN_SKILL_USE_RIGHT,Bloody_Berserker_UseMana},
 
 //Pikeman
 {"Pike Wind",			"Creates a whirlwind to push    back and damage enemies",

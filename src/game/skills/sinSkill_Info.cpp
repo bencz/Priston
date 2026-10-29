@@ -527,8 +527,23 @@ int Metal_Golem_Defense[10]   = {355,400,445,490,535,580,625,670,715,760};		    
 int Metal_Golem_Life[10]      = {4100,4300,4500,4700,4900,5100,5300,5500,5700,5900};  //생명력
 int Metal_Golem_UseMana[10]   = {60,64,68,72,76,80,84,88,92,96};
 
-// Mechanician tier 5
+// Mechanician tier 5 (ePT tables)
+int Land_Mining_UseMana[10]	= {55,58,61,64,67,70,73,76,79,82};
+int Land_Mining_Range[10]	= {80,90,100,110,120,130,140,150,160,170};
 int Land_Mining_Rate[10]	= {30,38,46,54,62,70,78,86,94,102};
+int Land_Mining_MaxHits[10]	= {5,5,6,6,7,7,8,8,9,9};
+int Land_Mining_Damage[10][2]	= {{300,350},{320,380},{340,410},{360,440},{380,470},{400,500},{420,530},{440,560},{460,590},{480,620}};
+int Hyper_Sonic_UseMana[10]	= {80,85,90,95,100,105,110,115,120,125};
+int Hyper_Sonic_Time[10]	= {240,280,320,360,400,440,480,520,560,600};
+int Hyper_Sonic_Speed[10]	= {3,6,9,11,13,15,16,17,18,19};
+int Rolling_Smash_UseMana[10]	= {60,63,66,69,72,75,78,81,84,87};
+int Rolling_Smash_Damage[10]	= {50,70,90,110,130,150,170,190,210,230};
+int Rolling_Smash_Rating[10]	= {60,80,100,120,140,160,180,200,220,240};
+int Rolling_Smash_RatingPercent[10]	= {5,10,15,20,25,30,35,40,45,50};
+int Power_Enhancement_UseMana[10]	= {85,90,95,100,105,110,115,120,125,130};
+int Power_Enhancement_Range[10]	= {200,220,240,260,280,300,320,340,360,380};
+int Power_Enhancement_Time[10]	= {240,280,320,360,400,440,480,520,560,600};
+int Power_Enhancement_Damage[10]	= {4,10,16,22,28,34,40,46,52,58};
 
 //[파이터]
 //디스트로이어
@@ -552,6 +567,22 @@ int Cyclone_Strike_UseMana[10]       = {50,53,56,59,62,65,68,71,74,77};
 
 //부스트 헬스 // 장별 - 스킬밸런스 조정(10.08.10)
 int Boost_Health_Life[10]       = {10,20,30,40,50,70,90,110,130,150};   //생명력 영구적 추가
+// Fighter tier 5 (ePT tables)
+int Down_Hit_UseMana[10]	= {58,61,64,67,70,73,76,79,82,85};
+int Down_Hit_Damage[10]	= {50,80,110,140,170,200,230,260,290,320};
+int Down_Hit_Accuracy[10]	= {5,10,15,20,25,30,35,40,45,50};
+int Power_Dash_UseMana[10]	= {70,75,80,85,90,95,100,105,110,115};
+int Power_Dash_Damage[10]	= {15,30,45,60,75,90,105,120,135,150};
+int Power_Dash_Time[10]	= {10,13,16,19,22,25,28,31,34,37};
+int Mortal_Blow_UseMana[10]	= {63,66,69,72,75,78,81,84,87,90};
+int Mortal_Blow_Damage[10]	= {40,60,80,100,120,140,160,180,200,220};
+int Mortal_Blow_AreaDamage[10][2]	= {{150,200},{170,230},{190,260},{210,290},{230,320},{250,350},{270,380},{290,410},{310,440},{330,470}};
+int Mortal_Blow_MaxHits[10]	= {5,5,6,6,7,7,8,8,9,9};
+int Mortal_Blow_Range[10]	= {120,130,140,150,160,170,180,190,200,210};
+int Bloody_Berserker_UseMana[10]	= {86,90,94,98,102,106,110,114,118,122};
+int Bloody_Berserker_Time[10]	= {240,280,320,360,400,440,480,520,560,600};
+int Bloody_Berserker_Absorb[10]	= {-5,-7,-9,-11,-13,-15,-17,-19,-21,-23};
+int Bloody_Berserker_Damage[10]	= {110,140,170,200,230,260,290,320,350,380};
 
 
 //[파이크맨]

@@ -138,6 +138,29 @@ constexpr SkillFixture martialSkills[] = {
 static_assert(std::size(assassinSkills) == 20 && std::size(shamanSkills) == 20 && std::size(martialSkills) == 20,
     "Test fixtures cover four skills in each of T1-T5");
 
+// Tier 5 of the eight original classes, whose T1-T4 assets predate this test.
+struct TierFiveFixture
+{
+    const char* name;
+    const char* buttonDirectory;
+    const char* soundDirectory;
+    SkillFixture skills[4];
+};
+
+constexpr TierFiveFixture tierFive[] = {
+    {"Mechanician", "image/Sinimage/skill/Mecha/Button/", "wav/Effects/Skill/Tempskron/", {
+        {"LandMining", "TM80 landminning", {"Skill5_Mecanician_LandMining"}, {}},
+        {"HyperSonic", "TM83 H_Sonic", {"Skill5_Mecanician_HyperSonic1", "Skill5_Mecanician_HyperSonic2"}, {}},
+        {"RollingSmash", "TM86 R_Smash", {"Skill5_Meca_RollingSmash_Hit", "Skill5_Meca_RollingSmash_Down"}, {}},
+        {"PowerEnhancement", "TM90 P_Enhence", {"Skill5_Meca_PowerEnhance_Start", "Skill5_Mecanician_PowerEnhance1",
+            "Skill5_Mecanician_PowerEnhance2"}, {}}}},
+    {"Fighter", "image/Sinimage/skill/Fighter/Button/", "wav/Effects/Skill/Tempskron/", {
+        {"DownHit", "TF80 D_Hit", {"Skill5_Fighter_DownHit"}, {}},
+        {"PowerDash", "TF83 P_Dash", {}, {}},
+        {"MortalBlow", "TF86 M_Blow", {}, {}},
+        {"BloodyBerserker", "TF90 B_Berserker", {"Skill5_Fighter_BloodyBerserker"}, {}}}},
+};
+
 constexpr ClassFixture classes[] = {
     {"Assassin", "char/tmABCD/M6bip.inx", "image/Sinimage/skill/Assassin/Button/",
         "wav/Effects/Skill/Tempskron/", assassinSkills, std::size(assassinSkills), 163, 182},
@@ -305,6 +328,25 @@ int RunClassSkillAssetsTests()
     }
     std::set<std::string> particles, textures, sounds;
     unsigned buttons = 0;
+    auto checkSkill = [&](const char* buttonDirectory, const char* soundDirectory, const SkillFixture& skill) {
+        for (const auto suffix : {".bmp", "_.bmp"})
+        {
+            DecodeImage(std::string(buttonDirectory) + skill.buttonStem + suffix);
+            ++buttons;
+        }
+        for (const auto particle : skill.particles)
+            if (particle.name && particles.insert(particle.name).second)
+                CheckParticle(particle, textures);
+        for (const auto name : skill.sounds)
+        {
+            if (!name) continue;
+            const std::string path = std::string(soundDirectory) + name;
+            const auto bytes = ReadFile(path);
+            Require(bytes.size() >= 12 && (bytes.compare(0, 4, "RIFF") == 0 || bytes.compare(0, 4, "JODO") == 0) &&
+                bytes.compare(8, 4, "WAVE") == 0, "Invalid WAVE header: " + path);
+            sounds.insert(path);
+        }
+    };
     for (const auto& assets : classes)
     {
         Require(assets.skillCount == 20, "T1-T5 asset set is incomplete");
@@ -314,26 +356,13 @@ int RunClassSkillAssetsTests()
             const auto& skill = assets.skills[i];
             Require(names.insert(skill.name).second && stems.insert(skill.buttonStem).second,
                 "Duplicate class skill or button mapping");
-            for (const auto suffix : {".bmp", "_.bmp"})
-            {
-                DecodeImage(std::string(assets.buttonDirectory) + skill.buttonStem + suffix);
-                ++buttons;
-            }
-            for (const auto particle : skill.particles)
-                if (particle.name && particles.insert(particle.name).second)
-                    CheckParticle(particle, textures);
-            for (const auto name : skill.sounds)
-            {
-                if (!name) continue;
-                const std::string path = std::string(assets.soundDirectory) + name;
-                const auto bytes = ReadFile(path);
-                Require(bytes.size() >= 12 && (bytes.compare(0, 4, "RIFF") == 0 || bytes.compare(0, 4, "JODO") == 0) &&
-                    bytes.compare(8, 4, "WAVE") == 0, "Invalid WAVE header: " + path);
-                sounds.insert(path);
-            }
+            checkSkill(assets.buttonDirectory, assets.soundDirectory, skill);
         }
         CheckAnimation(assets);
     }
+    for (const auto& assets : tierFive)
+        for (const auto& skill : assets.skills)
+            checkSkill(assets.buttonDirectory, assets.soundDirectory, skill);
 
     for (unsigned i = 0; i < baseline.size(); ++i)
     {

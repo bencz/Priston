@@ -334,7 +334,7 @@ public:
 	void Main();
 	void Draw(POINT3D *pPosi , POINT3D *pAngle);
 
-	void Start(smCHAR *character, int liveTime = 140);
+	void Start(smCHAR *character, int liveTime = 140, const char *texture = "ft3_boneCrash.bmp");
 	void SetDelay(int startDelay)
 	{
 		StartDelay = startDelay;

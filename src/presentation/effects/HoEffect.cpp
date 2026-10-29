@@ -12605,6 +12605,16 @@ int InitEffect()
 	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5_MartialArtist_LineBreakingHit2.part");
 	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5_MartialArtist_HardTrainingStart.part");
 	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5_MartialArtist_HardTrainingKeep.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5_Mecanician_LandMining.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5_Mecanician_HyperSonic1.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5_Mecanician_HyperSonic2.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5_Meca_RollingSmash_Hit.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5_Meca_RollingSmash_Down.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5_Meca_PowerEnhance_Start.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5_Mecanician_PowerEnhance1.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5_Mecanician_PowerEnhance2.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5_Fighter_DownHit.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5_Fighter_BloodyBerserker.part");
 
 #ifdef _EFFECT_RES_LOADING_
 	if(HoEffectResLoadingFlag)

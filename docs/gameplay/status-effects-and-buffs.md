@@ -174,6 +174,8 @@ a value greater than the current `dwPlayServTime` means the buff is live.
 | `dwSkill_AdventMigal_Time` / `_Param` | Advent Migal | Shaman (party) | Adds `Advent_Migal_Damage` to each single-target hit in `rsSetSkillPlus`. |
 | `dwSkill_AdventMidranda_Time` | Advent Midranda | Shaman (party) | No server effect; with Migal it lets a party member echo Mourning of Pray. |
 | `dwSkill_RainMaker_Time` / `_Param` | Rain Maker | Shaman | Subtracts `Rain_Maker_Absorb` from incoming monster and player damage (`rsAbsorbByBuff`); a hit it absorbs whole does nothing. |
+| `dwSkill_PowerEnhancement_Time` / `_Param` / `_Caster` | Power Enhancement | Mechanician (party) | Raises the attack damage single-target hits roll from (`rsPowerEnhancement`): both bounds for the caster (`_Caster` 1), half on the maximum for members. Not refreshed while it runs. |
+| `dwSkill_BloodyBerserker_Time` / `_Param` | Bloody Berserker | Fighter | Adds `Bloody_Berserker_Damage` to every single-target hit (`rsSetSkillPlus`) and subtracts the negative `Bloody_Berserker_Absorb` from incoming damage, before Rain Maker. |
 | `dwSkill_NervesOfSteel_Time` / `_Param` | Nerves of Steel | Martial Artist | Subtracts `Nerves_Of_Steel_Absorb` from incoming monster and player damage, after Rain Maker (`rsAbsorbByBuff`). |
 | `dwSkill_ForceOfNature_Time` / `wSkill_ForceOfNature_Param[2]` | Force of Nature | Archer | Adds `Param[0]` flat to non-falcon attacks; `Param[1]` bonus to falcon. Applied to all nearby party members too (`OnSever.cpp:31613`). |
 | `dwSkill_GodlyShied_Time` / `_Param` | Godly Shield | Knight | Reduces incoming damage by `Godly_Shield_AbsorbPercent[level]`% (`Svr_Damge.cpp:1058`). |
@@ -808,7 +810,7 @@ damage path is entered.
 | Berserker (incoming) | Incoming damage | Decrease | `Power -= Berserker_SubAbsorb[level]` |
 | Berserker (outgoing) | Outgoing attack power | Increase | `Power += Berserker_AddAttack[level]` |
 | Vague | Incoming damage | Block (% chance) | `rand() % 100 < Vague_EvasionPercent[level]` → no damage |
-| Rain Maker / Nerves of Steel | Incoming damage | Decrease | `Power -= Rain_Maker_Absorb[level]`, then `Nerves_Of_Steel_Absorb[level]` (flat, returns FALSE if < 0) |
+| Bloody Berserker / Rain Maker / Nerves of Steel | Incoming damage | Increase / decrease | `Power -= Bloody_Berserker_Absorb[level]` (negative), then `Rain_Maker_Absorb[level]`, then `Nerves_Of_Steel_Absorb[level]` (flat, returns FALSE if < 0) |
 | War Cry (monster) | Monster attack damage | Decrease | `Attack_Damage -= Attack_Damage * War_Cry_Damage[level] / 100` |
 | GodlyShield | Incoming damage | Decrease | `Power -= (Power * Godly_Shield_AbsorbPercent[level]) / 100` |
 | HolyValor | Outgoing vs undead | Increase | `Power += (Power * HolyValor_Param) / 100` (undead only) |

@@ -38,6 +38,9 @@ DWORD sinNotToggleSkill_CODE[][5] = {
 	{SKILL_NERVES_OF_STEEL,0},
 	{SKILL_CREED,0},
 	{SKILL_HARD_TRAINING,0},
+	{SKILL_HYPER_SONIC,0},
+	{SKILL_POWER_ENHANCEMENT,0},
+	{SKILL_BLOODY_BERSERKER,0},
 	{SKILL_GODLY_SHIELD,0},
 	{SKILL_GOD_BLESS,0},
 	{SKILL_FROST_JAVELIN,0},
@@ -80,6 +83,9 @@ void GrantContinueSkill( DWORD code , int seconds , int point , int flag )
 	buff.Flag = flag;
 	buff.Point = point;
 	sinContinueSkillSet( &buff );
+	// sinContinueSkillSet marks every buff as the player's own.
+	for ( auto &skill : ContinueSkill )
+		if ( skill.Flag && skill.CODE==code ) skill.Flag = flag;
 }
 
 int ContinueSkillValue( DWORD code , const int *table )

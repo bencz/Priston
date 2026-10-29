@@ -10903,6 +10903,11 @@ int AddNewPlayInfo( smWINSOCK *lpsmSock )
 	rsPlayInfo[cnt].dwSkill_RainMaker_Param = 0;
 	rsPlayInfo[cnt].dwSkill_NervesOfSteel_Time = 0;
 	rsPlayInfo[cnt].dwSkill_NervesOfSteel_Param = 0;
+	rsPlayInfo[cnt].dwSkill_PowerEnhancement_Time = 0;
+	rsPlayInfo[cnt].dwSkill_PowerEnhancement_Param = 0;
+	rsPlayInfo[cnt].dwSkill_PowerEnhancement_Caster = 0;
+	rsPlayInfo[cnt].dwSkill_BloodyBerserker_Time = 0;
+	rsPlayInfo[cnt].dwSkill_BloodyBerserker_Param = 0;
 	rsPlayInfo[cnt].dwSkill_Vague_Param = 0;
 
 	rsPlayInfo[cnt].dwSkill_ForceOfNature_Time = 0;
@@ -29427,6 +29432,11 @@ int rsCancelSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand )
 			lpPlayInfo->dwSkill_RainMaker_Param = 0;
 			lpPlayInfo->dwSkill_NervesOfSteel_Time = 0;
 			lpPlayInfo->dwSkill_NervesOfSteel_Param = 0;
+			lpPlayInfo->dwSkill_PowerEnhancement_Time = 0;
+			lpPlayInfo->dwSkill_PowerEnhancement_Param = 0;
+			lpPlayInfo->dwSkill_PowerEnhancement_Caster = 0;
+			lpPlayInfo->dwSkill_BloodyBerserker_Time = 0;
+			lpPlayInfo->dwSkill_BloodyBerserker_Param = 0;
 			lpPlayInfo->dwSkill_AdventMigal_Time = 0;
 			lpPlayInfo->dwSkill_AdventMigal_Param = 0;
 			
@@ -29490,6 +29500,22 @@ int rsCancelSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand )
 			lpPlayInfo->dwSkill_NervesOfSteel_Time = 0;
 			lpPlayInfo->dwSkill_NervesOfSteel_Param = 0;
 			break;
+
+		case SKILL_PLAY_POWER_ENHANCEMENT:
+			lpPlayInfo->dwSkill_PowerEnhancement_Time = 0;
+			lpPlayInfo->dwSkill_PowerEnhancement_Param = 0;
+			lpPlayInfo->dwSkill_PowerEnhancement_Caster = 0;
+			break;
+
+		case SKILL_PLAY_BLOODY_BERSERKER:
+			lpPlayInfo->dwSkill_BloodyBerserker_Time = 0;
+			lpPlayInfo->dwSkill_BloodyBerserker_Param = 0;
+			break;
+
+		case SKILL_PLAY_BERSERKER:
+			lpPlayInfo->dwSkill_Berserker_Time = 0;
+			lpPlayInfo->dwSkill_Berserker_Param = 0;
+			break;
 	}
 
 	return TRUE;
@@ -29525,6 +29551,14 @@ int rsProcessSkillPartyUser( rsPLAYINFO *lpPlayInfo , TRANS_PARTY_SKILL *lpTrans
 		case SKILL_PLAY_HARD_TRAINING:
 			return TRUE;
 
+		case SKILL_PLAY_POWER_ENHANCEMENT:
+			// A running Power Enhancement is kept and the packet is not passed on to that member.
+			if ( lpPlayInfo->dwSkill_PowerEnhancement_Time>=dwPlayServTime ) return FALSE;
+			lpPlayInfo->dwSkill_PowerEnhancement_Time = dwPlayServTime + (Power_Enhancement_Time[point]*1000);
+			lpPlayInfo->dwSkill_PowerEnhancement_Param = point;
+			lpPlayInfo->dwSkill_PowerEnhancement_Caster = lpPlayInfo->dwObjectSerial==lpTransPartySkill->dwPartyUser[0];
+			return TRUE;
+
 		case SKILL_PLAY_HOLY_VALOR:
 			//È¦¸® ¹ë·¯
 			lpPlayInfo->dwSkill_HolyValor_Time = dwPlayServTime + (Holy_Valor_Time[point]*1000);
@@ -29554,6 +29588,7 @@ static bool rsPartySkillAllowed( rsPLAYINFO *lpPlayInfo , DWORD play )
 		case SKILL_PLAY_ADVENT_MIDRANDA:
 		case SKILL_PLAY_MOURNING_OF_PRAY:	job = JOBCODE_SHAMAN; break;
 		case SKILL_PLAY_HARD_TRAINING:		job = JOBCODE_MARTIALARTIST; break;
+		case SKILL_PLAY_POWER_ENHANCEMENT:	job = JOBCODE_MECHANICIAN; break;
 		default:							return true;
 	}
 	return lpPlayInfo->smCharInfo.JOB_CODE==job && rsCheckSkillLevel( lpPlayInfo , play );
@@ -29904,11 +29939,22 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 			break;
 
 
+		case SKILL_PLAY_BLOODY_BERSERKER:
+			if ( lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_FIGHTER && rsCheckSkillLevel( lpPlayInfo , dwSkillCode ) ) {
+				lpPlayInfo->dwSkill_BloodyBerserker_Time = dwPlayServTime+Bloody_Berserker_Time[point]*1000;
+				lpPlayInfo->dwSkill_BloodyBerserker_Param = point;
+				lpPlayInfo->dwSkill_Berserker_Time = 0;
+				lpPlayInfo->dwSkill_Berserker_Param = 0;
+			}
+			break;
+
 		case SKILL_PLAY_BERSERKER:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE == JOBCODE_FIGHTER ) 
 			{
 				lpPlayInfo->dwSkill_Berserker_Time = dwPlayServTime+Berserker_Time[point]*1000;
 				lpPlayInfo->dwSkill_Berserker_Param = point;//Berserker_AddAttack[point];
+				lpPlayInfo->dwSkill_BloodyBerserker_Time = 0;
+				lpPlayInfo->dwSkill_BloodyBerserker_Param = 0;
 			}
 			break;
 

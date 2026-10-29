@@ -395,6 +395,9 @@ int F_Destoryer()
 int F_Berserker()
 {
 	pUseSkill->UseTime = Berserker_Time[pUseSkill->Point-1];
+	// Berserker and Bloody Berserker end each other; the bloody one's grown body goes with it.
+	if ( cSkill.SearchContiueSkill( SKILL_BLOODY_BERSERKER ) ) lpCurPlayer->AttackAnger = 0;
+	SwitchSkill(pUseSkill);
 	sinContinueSkillSet(pUseSkill);
 	sinUseManaStamina(pUseSkill);
 	cInvenTory.SetItemToChar();
@@ -409,5 +412,33 @@ int F_Cyclone_Strike()
 
 int F_Boost_Health()
 {
+	return TRUE;
+}
+
+int F_Down_Hit()
+{
+	sinUseManaStamina(pUseSkill);
+	return TRUE;
+}
+
+int F_Power_Dash()
+{
+	sinUseManaStamina(pUseSkill);
+	return TRUE;
+}
+
+int F_Mortal_Blow()
+{
+	sinUseManaStamina(pUseSkill);
+	return TRUE;
+}
+
+int F_Bloody_Berserker()
+{
+	pUseSkill->UseTime = Bloody_Berserker_Time[pUseSkill->Point-1];
+	sinContinueSkillSet(pUseSkill);
+	sinUseManaStamina(pUseSkill);
+	SwitchSkill(pUseSkill);
+	cInvenTory.SetItemToChar();
 	return TRUE;
 }

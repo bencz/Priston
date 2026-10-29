@@ -1322,6 +1322,11 @@ public:
 	DWORD	dwSkill_RainMaker_Param;
 	DWORD	dwSkill_NervesOfSteel_Time;
 	DWORD	dwSkill_NervesOfSteel_Param;
+	DWORD	dwSkill_PowerEnhancement_Time;
+	DWORD	dwSkill_PowerEnhancement_Param;
+	DWORD	dwSkill_PowerEnhancement_Caster;	// 1: the caster's own buff, 0: a party member's half
+	DWORD	dwSkill_BloodyBerserker_Time;
+	DWORD	dwSkill_BloodyBerserker_Param;
 	// Advent Migal: attack power added to every hit (Param = point index).
 	DWORD	dwSkill_AdventMigal_Time;
 	DWORD	dwSkill_AdventMigal_Param;

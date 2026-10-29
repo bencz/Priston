@@ -494,3 +494,33 @@ int F_Metal_Golem()
 	ResetSummonMode( SKILL_METAL_GOLEM );
 	return TRUE;
 }
+
+int F_Land_Mining()
+{
+	sinUseManaStamina(pUseSkill);
+	return TRUE;
+}
+
+int F_Hyper_Sonic()
+{
+	pUseSkill->UseTime = Hyper_Sonic_Time[pUseSkill->Point-1];
+	sinContinueSkillSet(pUseSkill);
+	sinUseManaStamina(pUseSkill);
+	cInvenTory.SetItemToChar();
+	return TRUE;
+}
+
+int F_Rolling_Smash()
+{
+	sinUseManaStamina(pUseSkill);
+	return TRUE;
+}
+
+int F_Power_Enhancement()
+{
+	pUseSkill->UseTime = Power_Enhancement_Time[pUseSkill->Point-1];
+	sinContinueSkillSet(pUseSkill);
+	sinUseManaStamina(pUseSkill);
+	cInvenTory.SetItemToChar();
+	return TRUE;
+}

@@ -5195,6 +5195,7 @@ static const int *WeaponSpeedBuff( DWORD code )
 		case SKILL_INPES:				return Inpes_Speed;
 		case SKILL_ADVENT_MIDRANDA:	return Advent_Midranda_Speed;
 		case SKILL_RAGE:				return Rage_Speed;
+		case SKILL_HYPER_SONIC:			return Hyper_Sonic_Speed;
 	}
 	return Swift_Axe_Speed;
 }
@@ -5585,6 +5586,31 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 			case SKILL_ADVENT_MIGAL:
 				sinTempDamage2[0] += Advent_Migal_Damage[ContinueSkill[i].Point-1];
 				sinTempDamage2[1] += Advent_Migal_Damage[ContinueSkill[i].Point-1];
+			break;
+			case SKILL_HYPER_SONIC:
+				if ( sInven[0].ItemIndex && TierFiveSpeedWeapon( cInvenTory.InvenItem[sInven[0].ItemIndex-1].CODE ) )
+					sinSkillWeaponSpeed += (int)((WeaponSpeedBuff(ContinueSkill[i].CODE)[ContinueSkill[i].Point-1]*TempWeaponSpeed)/100);
+			break;
+			case SKILL_POWER_ENHANCEMENT:
+				// A Mechanician who takes up another weapon loses it, as with Windy's javelin.
+				if ( sinChar->JOB_CODE==JOBCODE_MECHANICIAN &&
+					!( sInven[0].ItemIndex && TierFiveSpeedWeapon( cInvenTory.InvenItem[sInven[0].ItemIndex-1].CODE ) ) ) {
+					ContinueSkill[i].CheckTime = ContinueSkill[i].UseTime*70;
+					SendCancelSkillToServer( SKILL_PLAY_POWER_ENHANCEMENT , ContinueSkill[i].Point , 0 , 0 );
+					break;
+				}
+				// The caster gains both bounds; party members half of it on the maximum (shown only, the server applies it).
+				if ( ContinueSkill[i].Flag==TRUE )
+					sinTempDamage2[0] += (int)((Power_Enhancement_Damage[ContinueSkill[i].Point-1]/100.0f)*sinChar->Attack_Damage[0]);
+				sinTempDamage2[1] += (int)(((ContinueSkill[i].Flag==TRUE ? Power_Enhancement_Damage[ContinueSkill[i].Point-1] :
+					Power_Enhancement_Damage[ContinueSkill[i].Point-1]/2)/100.0f)*sinChar->Attack_Damage[1]);
+				SkillTextColor[SIN2_DAMAGE] = SIN_TEXT_COLOR_GOLD;
+			break;
+			case SKILL_BLOODY_BERSERKER:
+				sinTempDamage2[0] += Bloody_Berserker_Damage[ContinueSkill[i].Point-1];
+				sinTempDamage2[1] += Bloody_Berserker_Damage[ContinueSkill[i].Point-1];
+				sinTempAbsorb += Bloody_Berserker_Absorb[ContinueSkill[i].Point-1];
+				SkillTextColor[SIN2_ABSORB] = SIN_TEXT_COLOR_RED;
 			break;
 			case SKILL_INPES:
 			case SKILL_RAGE:

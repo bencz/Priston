@@ -149,6 +149,7 @@ if(TARGET PristonServer)
         "${PROJECT_SOURCE_DIR}/tests/ShamanSkillServerTests.cpp"
         "${PROJECT_SOURCE_DIR}/tests/ChangeJob5QuestTests.cpp"
         "${PROJECT_SOURCE_DIR}/tests/MartialArtistSkillServerTests.cpp"
+        "${PROJECT_SOURCE_DIR}/tests/TierFiveSkillServerTests.cpp"
         "${PROJECT_SOURCE_DIR}/tests/ItemOrganizationTests.cpp"
         "${PROJECT_SOURCE_DIR}/tests/WikiRobesTests.cpp"
         "${PROJECT_SOURCE_DIR}/tests/WikiEquipmentTests.cpp"
@@ -186,6 +187,9 @@ if(TARGET PristonServer)
         WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)
     add_test(NAME martial-artist-skills-server COMMAND PristonServerItemUseTests --martial-artist-skills)
     set_tests_properties(martial-artist-skills-server PROPERTIES
+        WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)
+    add_test(NAME tier-five-skills-server COMMAND PristonServerItemUseTests --tier-five-skills)
+    set_tests_properties(tier-five-skills-server PROPERTIES
         WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)
     add_test(NAME changejob5-quest-server COMMAND PristonServerItemUseTests --changejob5-quest)
     set_tests_properties(changejob5-quest-server PROPERTIES

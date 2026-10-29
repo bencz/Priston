@@ -16,3 +16,7 @@ int F_Impulsion();          //ÀÓÇÃ·Î¼Ç
 int F_Compulsion();         //ÄÄÇÃ·Î¼Ç
 int F_Magnetic_Sphere();    //¸Å³×Æ½ ÇÇ¾î
 int F_Metal_Golem();        //¸ÞÅ» °ñ·½
+int F_Land_Mining();
+int F_Hyper_Sonic();
+int F_Rolling_Smash();
+int F_Power_Enhancement();

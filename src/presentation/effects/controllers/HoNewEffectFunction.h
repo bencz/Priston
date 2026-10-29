@@ -28,6 +28,9 @@ void SkillWarriorDestroyerBlade(smCHAR *pChar, float time);
 void SkillWarriorDestroyerHit(POINT3D *pos);
 void SkillWarriorBetserker(smCHAR *pChar, float time);
 void SkillWarriorCycloneStrikeBlade(smCHAR *pChar, float time);
+void SkillWeaponTrail(smCHAR *pChar, float time, const char *texture);
+void SkillFighterBloodyBerserker(smCHAR *pChar, float time);
+void SkillMechanicianHyperSonic(smCHAR *pChar);
 
 void SkillLancelotAssassinEye(smCHAR *pChar, float time);
 void SkillLancelotChargingStrike(smCHAR *pChar);

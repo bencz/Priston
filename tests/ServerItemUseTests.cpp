@@ -253,6 +253,7 @@ int RunAssassinSkillServerTests();
 int RunShamanSkillServerTests();
 int RunChangeJob5QuestTests();
 int RunMartialArtistSkillServerTests();
+int RunTierFiveSkillServerTests();
 
 int main(int argc, char** argv)
 {
@@ -264,6 +265,8 @@ int main(int argc, char** argv)
             return RunChangeJob5QuestTests();
         if (argc == 2 && std::string(argv[1]) == "--martial-artist-skills")
             return RunMartialArtistSkillServerTests();
+        if (argc == 2 && std::string(argv[1]) == "--tier-five-skills")
+            return RunTierFiveSkillServerTests();
         if (argc == 2 && std::string(argv[1]) == "--assassin-skills")
             return RunAssassinSkillServerTests();
         if (argc == 2 && std::string(argv[1]) == "--sessions")

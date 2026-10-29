@@ -3009,7 +3009,7 @@ void AssaSkillWeaponMotionBlur::Draw(POINT3D *pPosi , POINT3D *pAngle)
 }
 
 
-void AssaSkillWeaponMotionBlur::Start(smCHAR *character, int liveTime)
+void AssaSkillWeaponMotionBlur::Start(smCHAR *character, int liveTime, const char *texture)
 {
 	if(character == NULL)
 		return;
@@ -3021,10 +3021,10 @@ void AssaSkillWeaponMotionBlur::Start(smCHAR *character, int liveTime)
 	if(character == lpCurPlayer)
 		MyCharacterFlag = TRUE;
 
-	const int *material = static_cast<const int*>(AssaSearchTexture("ft3_boneCrash.bmp", SMMAT_BLEND_LAMP));
+	const int *material = static_cast<const int*>(AssaSearchTexture(const_cast<char *>(texture), SMMAT_BLEND_LAMP));
 	if (!material)
 	{
-		Utils_Log(LOG_DEBUG, "Grand Smash effect unavailable: ft3_boneCrash.bmp");
+		Utils_Log(LOG_DEBUG, "Weapon trail unavailable: %s", texture);
 		Max_Time = 0;
 		return;
 	}

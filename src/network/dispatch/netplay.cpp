@@ -9797,6 +9797,7 @@ int RecvPartySkillFromServer( TRANS_PARTY_SKILL *lpTransPartySkill )
 		case SKILL_PLAY_ADVENT_MIDRANDA:
 		case SKILL_PLAY_MOURNING_OF_PRAY:
 		case SKILL_PLAY_HARD_TRAINING:
+		case SKILL_PLAY_POWER_ENHANCEMENT:
 			for( cnt=1;cnt<lpTransPartySkill->PartyCount;cnt++ ) {
 				smCHAR *lpMember = FindChrPlayer( lpTransPartySkill->dwPartyUser[cnt] );
 				if ( !lpMember ) continue;
@@ -9804,6 +9805,8 @@ int RecvPartySkillFromServer( TRANS_PARTY_SKILL *lpTransPartySkill )
 					AlasPartyMember( lpMember , lpTransPartySkill->Point );
 				else if ( lpTransPartySkill->dwSkillCode==SKILL_PLAY_HARD_TRAINING )
 					MartialArtistPartyMember( lpMember , lpTransPartySkill->Point );
+				else if ( lpTransPartySkill->dwSkillCode==SKILL_PLAY_POWER_ENHANCEMENT )
+					TierFivePartyMember( lpMember , lpTransPartySkill->dwSkillCode , lpTransPartySkill->Point );
 				else
 					ShamanPartyMember( lpMember , lpTransPartySkill->dwSkillCode , lpTransPartySkill->Point ,
 						lpTransPartySkill->wParam , lpTransPartySkill->lParam );

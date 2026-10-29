@@ -16,3 +16,7 @@ int F_Destoryer();          //디스토리어
 int F_Berserker();          //버서커
 int F_Cyclone_Strike();     //싸이클론 스트라이크
 int F_Boost_Health();       //부스트 헬스
+int F_Down_Hit();
+int F_Power_Dash();
+int F_Mortal_Blow();
+int F_Bloody_Berserker();

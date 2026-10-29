@@ -4,6 +4,7 @@
 #include "game/skills/tempskron/archer/ArcherSkills.h"
 #include "game/skills/tempskron/assassin/AssassinSkills.h"
 #include "game/skills/tempskron/martialartist/MartialArtistSkills.h"
+#include "game/skills/shared/TierFiveSkills.h"
 
 /*----------------------------------------------------------------------------*
 *	파일명 :  Tempskron.h	
@@ -208,7 +209,22 @@ extern int Metal_Golem_Life[10];           //생명력
 extern int Metal_Golem_UseMana[10];
 
 // Mechanician tier 5
+extern int Land_Mining_UseMana[10];
+extern int Land_Mining_Range[10];
 extern int Land_Mining_Rate[10];
+extern int Land_Mining_MaxHits[10];
+extern int Land_Mining_Damage[10][2];
+extern int Hyper_Sonic_UseMana[10];
+extern int Hyper_Sonic_Time[10];
+extern int Hyper_Sonic_Speed[10];
+extern int Rolling_Smash_UseMana[10];
+extern int Rolling_Smash_Damage[10];
+extern int Rolling_Smash_Rating[10];
+extern int Rolling_Smash_RatingPercent[10];
+extern int Power_Enhancement_UseMana[10];
+extern int Power_Enhancement_Range[10];
+extern int Power_Enhancement_Time[10];
+extern int Power_Enhancement_Damage[10];
 
 ////////////////////////////파이터 스킬 전역변수
 //밀리 마스터리 
@@ -289,6 +305,23 @@ extern int Cyclone_Strike_UseMana[10];
 
 //붓트 헬스
 extern int Boost_Health_Life[10];//생명력 영구적 추가
+
+// Fighter tier 5
+extern int Down_Hit_UseMana[10];
+extern int Down_Hit_Damage[10];
+extern int Down_Hit_Accuracy[10];
+extern int Power_Dash_UseMana[10];
+extern int Power_Dash_Damage[10];
+extern int Power_Dash_Time[10];
+extern int Mortal_Blow_UseMana[10];
+extern int Mortal_Blow_Damage[10];
+extern int Mortal_Blow_AreaDamage[10][2];
+extern int Mortal_Blow_MaxHits[10];
+extern int Mortal_Blow_Range[10];
+extern int Bloody_Berserker_UseMana[10];
+extern int Bloody_Berserker_Time[10];
+extern int Bloody_Berserker_Absorb[10];
+extern int Bloody_Berserker_Damage[10];
 
 
 ///////////////////////////파이크맨 스킬 전역변수

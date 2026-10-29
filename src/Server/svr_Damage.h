@@ -23,14 +23,15 @@ int rsCheckSkillLevel( rsPLAYINFO *lpPlayInfo , DWORD dwSkillCode );
 // Applies a skill to a single-target or an area attack; FALSE rejects the packet.
 int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA *lpTransAttackData , TRANS_ATTACKDATA2 *lpTransAttackData2 );
 int rsSetSkillRangeAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA *lpTransAttackData , TRANS_SKIL_ATTACKDATA *lpTransSkillAttackData , TRANS_SKIL_ATTACKDATA2 *lpTransRangeAttack );
+int rsSetSkillPlus( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA *lpTransAttackData , TRANS_ATTACKDATA2 *lpTransAttackData2 );
 
 // Next-hit damage bonus and monster sight change (%) of an active Vanish or Blind.
 int StealthDamagePercent( rsPLAYINFO *lpPlayInfo );
 int StealthSightPercent( rsPLAYINFO *lpPlayInfo );
 // Whether an Advent Migal or Advent Midranda is active on the player.
 bool rsHasShamanCompanion( rsPLAYINFO *lpPlayInfo );
-// Haunt's drain and Soul Manacle's hold on a monster the Shaman's hit reached.
-void rsShamanHitEffect( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , DWORD skillCode );
+// Haunt's drain, Soul Manacle's hold and Power Dash's stun on a monster the hit reached.
+void rsSkillHitEffect( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , DWORD skillCode );
 // Extra evasion of a timed buff (Vague, Alas): tells the player and returns true when the attack
 // is evaded; clears the buff once it has expired.
 bool rsBuffEvades( rsPLAYINFO *lpPlayInfo , DWORD &time , DWORD &param , const int *percent , DWORD play , DWORD attacker , const char *attackerName );

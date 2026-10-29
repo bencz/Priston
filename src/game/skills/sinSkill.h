@@ -678,7 +678,7 @@ const sSKILL_INFO *FindSkillInfo( DWORD code );
 bool KeptClassSkill( const sSKILL &skill , DWORD &play , int &remainingMs );
 // The table value, by skill point, of a running buff; 0 when it is not running.
 int ContinueSkillValue( DWORD code , const int *table );
-// Starts a running buff granted by another player's party skill.
+// Starts a running buff granted by another player's party skill; flag 2 marks a party member's share.
 void GrantContinueSkill( DWORD code , int seconds , int point , int flag = TRUE );
 extern sSKILLPASSIVE sSkillPassive; //캐릭터에 저장되는 패시브 스킬 
 

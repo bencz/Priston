@@ -312,9 +312,10 @@ void SkillWarriorDestroyerHit(POINT3D *pos)
 	}
 }
 
-void SkillWarriorBetserker(smCHAR *pChar, float time)
+// A lua effect and a particle that follow the character for time seconds.
+static void AttachAvatarEffect(smCHAR *pChar, float time, const char *script, const char *particle)
 {
- 	HoEffectGroup *effectGroup = MainWindow.LoadScript("Effect\\NewEffect\\SkillWarriorBetserker.lua");
+	HoEffectGroup *effectGroup = MainWindow.LoadScript(const_cast<char *>(script));
 	if(effectGroup)
 	{
 		//Avater를 따라가는 이펙트
@@ -325,17 +326,43 @@ void SkillWarriorBetserker(smCHAR *pChar, float time)
 		pos.y = pChar->pY;
 		pos.z = pChar->pZ;
 
-		int num = g_NewParticleMgr.Start("Skill4Betserker", pos);
+		int num = g_NewParticleMgr.Start(const_cast<char *>(particle), pos);
 		effectType->SetParticleID(num);
+		HoEffectManager::GetInstance()->AddEffect(effectType);
+	}
+}
+
+void SkillWarriorBetserker(smCHAR *pChar, float time)
+{
+	AttachAvatarEffect(pChar, time, "Effect\\NewEffect\\SkillWarriorBetserker.lua", "Skill4Betserker");
+}
+
+void SkillFighterBloodyBerserker(smCHAR *pChar, float time)
+{
+	AttachAvatarEffect(pChar, time, "Effect\\NewEffect\\Skill5_Fighter_BloodyBerserker.lua", "Skill5_Fighter_BloodyBerserker");
+}
+
+void SkillMechanicianHyperSonic(smCHAR *pChar)
+{
+	HoEffectGroup *effectGroup = MainWindow.LoadScript("Effect\\NewEffect\\Skill5_Mecanician_HyperSonic.lua");
+	if(effectGroup)
+	{
+		HoEffectType_Default *effectType = new HoEffectType_Default();
+		effectType->Init(effectGroup, pChar->pX, pChar->pY, pChar->pZ, 0, 0, 0);
 		HoEffectManager::GetInstance()->AddEffect(effectType);
 	}
 }
 
 void SkillWarriorCycloneStrikeBlade(smCHAR *pChar, float time)
 {
+	SkillWeaponTrail(pChar, time, "ft3_boneCrash.bmp");
+}
+
+void SkillWeaponTrail(smCHAR *pChar, float time, const char *texture)
+{
 	int i = GetAssaEffect();
  	AssaSkillWeaponMotionBlur *motionBlur = new AssaSkillWeaponMotionBlur;
-	motionBlur->Start(pChar, int(time*70.f));
+	motionBlur->Start(pChar, int(time*70.f), texture);
 	cAssaEffect[i] = motionBlur;
 
 	//HoEffectType_Avater_Blade_Blur *effectType = new HoEffectType_Avater_Blade_Blur();

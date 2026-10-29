@@ -191,6 +191,10 @@ sSKILL sSkill[SIN_MAX_SKILL] = {
 	{"컴플레이션"		,SKILL_COMPULSION		,"TM63 Compulsion","Mc4_COMPULSION.tga"},
 	{"메네틱 피어"		,SKILL_MAGNETIC_SPHERE	,"TM66 M_Sphere","Mc4_M_SPHERE.tga"},
 	{"메탈 골렘"		,SKILL_METAL_GOLEM		,"TM70 M_Golem","Mc4_M_GOLEM.tga"},
+	{"Land Mining"		,SKILL_LAND_MINING	,"TM80 landminning"},
+	{"Hyper Sonic"		,SKILL_HYPER_SONIC	,"TM83 H_Sonic","Me5_H_Sonic.tga"},
+	{"Rolling Smash"		,SKILL_ROLLING_SMASH	,"TM86 R_Smash"},
+	{"Power Enhancement"		,SKILL_POWER_ENHANCEMENT	,"TM90 P_Enhence","Me5_P_Enhence.tga"},
 
 	////////////// 파이터 계열
 	{"배틀 마스터리"	,SKILL_MELEE_MASTERY	,"TF10 M_mastery"},
@@ -213,6 +217,10 @@ sSKILL sSkill[SIN_MAX_SKILL] = {
 	{"버서커"		    ,SKILL_BERSERKER		,"TF63 Berserker","Ft4_BERSERKER.tga"},
 	{"싸이클론 스파이크",SKILL_CYCLONE_STRIKE	,"TF66 C_Strike"},
 	{"부스트 헬스"		,SKILL_BOOST_HEALTH		,"TF70 B_Health"},
+	{"Down Hit"		,SKILL_DOWN_HIT	,"TF80 D_Hit"},
+	{"Power Dash"		,SKILL_POWER_DASH	,"TF83 P_Dash"},
+	{"Mortal Blow"		,SKILL_MORTAL_BLOW	,"TF86 M_Blow"},
+	{"Bloody Berserker"		,SKILL_BLOODY_BERSERKER	,"TF90 B_Berserker","Ft5_B_Berserker.tga"},
 
 	////////////// 파이크맨 계열 
 	{"파이크윈드"   	,SKILL_PIKE_WIND		,"TP10 P_wind"},
@@ -2696,6 +2704,46 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			AddSkillInfoLine(LineCount, IncreSpirit5, "%d%s\r",Hard_Training_Spirit[pSkill->Point+i-1],"%");
 			AddSkillInfoLine(LineCount, PartyArea7, "%d\r",Hard_Training_Range[pSkill->Point+i-1]);
 			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Hard_Training_Time[pSkill->Point+i-1],SecName);
+			break;
+		// Mechanician and Fighter tier 5
+		case SKILL_LAND_MINING:
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Land_Mining_Damage[pSkill->Point+i-1][0],Land_Mining_Damage[pSkill->Point+i-1][1]);
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Land_Mining_Rate[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, MaxAttackNum4, "%d\r",Land_Mining_MaxHits[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",Land_Mining_Range[pSkill->Point+i-1]);
+			break;
+		case SKILL_HYPER_SONIC:
+			AddSkillInfoLine(LineCount, Attack_SpeedAdd, "%d%s\r",Hyper_Sonic_Speed[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Hyper_Sonic_Time[pSkill->Point+i-1],SecName);
+			break;
+		case SKILL_ROLLING_SMASH:
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Rolling_Smash_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d\r",Rolling_Smash_Rating[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d%s\r",Rolling_Smash_RatingPercent[pSkill->Point+i-1],"%");
+			break;
+		case SKILL_POWER_ENHANCEMENT:
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Power_Enhancement_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, PartyArea7, "%d\r",Power_Enhancement_Range[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Power_Enhancement_Time[pSkill->Point+i-1],SecName);
+			break;
+		case SKILL_DOWN_HIT:
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Down_Hit_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d%s\r",Down_Hit_Accuracy[pSkill->Point+i-1],"%");
+			break;
+		case SKILL_POWER_DASH:
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Power_Dash_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Power_Dash_Time[pSkill->Point+i-1],SecName);
+			break;
+		case SKILL_MORTAL_BLOW:
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Mortal_Blow_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, AreaDamage4, "%d-%d\r",Mortal_Blow_AreaDamage[pSkill->Point+i-1][0],Mortal_Blow_AreaDamage[pSkill->Point+i-1][1]);
+			AddSkillInfoLine(LineCount, MaxAttackNum4, "%d\r",Mortal_Blow_MaxHits[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, AttackAreaName, "%d\r",Mortal_Blow_Range[pSkill->Point+i-1]);
+			break;
+		case SKILL_BLOODY_BERSERKER:
+			AddSkillInfoLine(LineCount, PlusDamageName, "%d\r",Bloody_Berserker_Damage[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, SubAbsorb4, "%d\r",Bloody_Berserker_Absorb[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Bloody_Berserker_Time[pSkill->Point+i-1],SecName);
 			break;
 		/////////////////////파이터 
 		case SKILL_MELEE_MASTERY: 

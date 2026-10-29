@@ -1,5 +1,6 @@
 #include <windows.h>
 #include <algorithm>
+#include <climits>
 #include <io.h>
 #include <stdio.h>         /* for sprintf                           */
 #include <string.h>        /* for strlen                            */
@@ -205,18 +206,25 @@ static void rsHauntDrain( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , int absorb )
 	rsSendStolenLife( lpPlayInfo , drain<heal ? drain : heal );
 }
 
-// Haunt's drain and Soul Manacle's hold, applied once the hit passed rsRecvAttackData_Old's checks.
-void rsShamanHitEffect( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , DWORD skillCode )
+// Haunt's drain, Soul Manacle's hold and Power Dash's stun, applied once the hit passed rsRecvAttackData_Old's checks.
+void rsSkillHitEffect( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , DWORD skillCode )
 {
 	const int point = ((skillCode>>8)&0xF)-1;
-	if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_SHAMAN || point<0 || point>=10 ||
-		lpChar->smCharInfo.State!=smCHAR_STATE_ENEMY || rsIsSkillImmune( lpChar ) ) return;
+	if ( point<0 || point>=10 || lpChar->smCharInfo.State!=smCHAR_STATE_ENEMY || rsIsSkillImmune( lpChar ) ) return;
+	const int job = lpPlayInfo->smCharInfo.JOB_CODE;
 
 	switch( skillCode&0xFF ) {
 		case SKILL_PLAY_HAUNT:
+			if ( job!=JOBCODE_SHAMAN ) return;
 			rsHauntDrain( lpPlayInfo , lpChar , Haunt_LifeAbsorb[point] );
 			break;
+		case SKILL_PLAY_POWER_DASH:
+			if ( job!=JOBCODE_FIGHTER || lpChar->smCharInfo.Life[0]<=0 ) return;
+			lpChar->SetMotionFromCode( CHRMOTION_STATE_DAMAGE );
+			lpChar->PlayStunCount = Power_Dash_Time[point]<<4;
+			break;
 		case SKILL_PLAY_SOUL_MANACLE:
+			if ( job!=JOBCODE_SHAMAN ) return;
 			lpChar->PlayStopCount = Soul_Manacle_Time[point]<<4;
 			if ( lpChar->smCharInfo.Life[0] && lpChar->MotionInfo->State!=CHRMOTION_STATE_DEAD )
 				lpChar->SetMotionFromCode( CHRMOTION_STATE_DAMAGE );
@@ -1148,7 +1156,8 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 		}
 	}
 
-	if ( !rsAbsorbByBuff( lpPlayInfo2->dwSkill_RainMaker_Time , lpPlayInfo2->dwSkill_RainMaker_Param , Rain_Maker_Absorb , TransAttackData.Power ) ||
+	if ( !rsAbsorbByBuff( lpPlayInfo2->dwSkill_BloodyBerserker_Time , lpPlayInfo2->dwSkill_BloodyBerserker_Param , Bloody_Berserker_Absorb , TransAttackData.Power ) ||
+		!rsAbsorbByBuff( lpPlayInfo2->dwSkill_RainMaker_Time , lpPlayInfo2->dwSkill_RainMaker_Param , Rain_Maker_Absorb , TransAttackData.Power ) ||
 		!rsAbsorbByBuff( lpPlayInfo2->dwSkill_NervesOfSteel_Time , lpPlayInfo2->dwSkill_NervesOfSteel_Param , Nerves_Of_Steel_Absorb , TransAttackData.Power ) )
 		return FALSE;
 	
@@ -1868,6 +1877,7 @@ int RecvRangeAttack( rsPLAYINFO *lpPlayInfo , TRANS_SKIL_ATTACKDATA *lpTransSkil
 									}
 									break;
 
+							case SKILL_PLAY_LAND_MINING:
 							case SKILL_PLAY_SPARK:
 								//스파크 ( 메카닉 몬스터에게 50% 추가 )
 								if ( lpChar->smCharInfo.Brood==smCHAR_MONSTER_MECHANIC ) {
@@ -3160,7 +3170,57 @@ static const int *AssassinStrikeBoost( DWORD play )
 	return Frost_Wind_Damage;
 }
 
-// Shadow Bomb and Line Break: at most maxHits targets take a flat roll raised by a rate, plus the attack damage.
+// Per-point damage boost (%) of the Mechanician's and Fighter's tier-5 strikes.
+static const int *TierFiveStrikeBoost( DWORD play )
+{
+	switch( play ) {
+		case SKILL_PLAY_ROLLING_SMASH:	return Rolling_Smash_Damage;
+		case SKILL_PLAY_DOWN_HIT:		return Down_Hit_Damage;
+	}
+	return Power_Dash_Damage;
+}
+
+// Power Enhancement raises the attack damage the hit is rolled from: both bounds for the caster, half on the
+// maximum for its party; a Mechanician gains it only with an axe, claw, hammer, spear, sword, bow or javelin.
+static bool rsPowerEnhancement( rsPLAYINFO *lpPlayInfo , TRANS_ATTACKDATA2 *lpPacket )
+{
+	if ( !lpPlayInfo->dwSkill_PowerEnhancement_Time ) return false;
+	if ( lpPlayInfo->dwSkill_PowerEnhancement_Time<dwPlayServTime ) {
+		lpPlayInfo->dwSkill_PowerEnhancement_Time = 0;
+		lpPlayInfo->dwSkill_PowerEnhancement_Param = 0;
+		lpPlayInfo->dwSkill_PowerEnhancement_Caster = 0;
+		return false;
+	}
+	if ( lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_MECHANICIAN && !TierFiveSpeedWeapon( lpPacket->dwWeaponCode ) ) return false;
+	const int percent = Power_Enhancement_Damage[lpPlayInfo->dwSkill_PowerEnhancement_Param];
+	const auto raise = []( short &power , int percent ) {
+		power = static_cast<short>( std::min<int>( power+(power*percent)/100 , SHRT_MAX ) );
+	};
+	if ( lpPlayInfo->dwSkill_PowerEnhancement_Caster ) {
+		raise( lpPacket->Power[0] , percent );
+		raise( lpPacket->Power[1] , percent );
+	}
+	else
+		raise( lpPacket->Power[1] , percent>>1 );
+	return true;
+}
+
+// Cyclone Strike and Mortal Blow: the main target takes the attack roll raised by a rate; up to maxHits more
+// targets within range of the caster take a flat roll.
+static int rsStrikeAndArea( TRANS_ATTACKDATA *lpMain , TRANS_SKIL_ATTACKDATA *lpArea , const TRANS_SKIL_ATTACKDATA2 *lpRange ,
+	int maxHits , int rate , int range , const int damage[2] )
+{
+	if ( lpArea->TargetCount>maxHits+1 ) return FALSE;
+	lpMain->Power = GetRandomPos( lpRange->Power[0] , lpRange->Power[1] );
+	lpMain->Power += (lpMain->Power*rate)/100;
+	lpArea->AttackSize = range;
+	lpArea->Power = GetRandomPos( damage[0] , damage[1] );
+	lpArea->AttackState = 0;
+	dm_Critical_Temp = lpRange->Critical[0];
+	return TRUE;
+}
+
+// Land Mining, Shadow Bomb and Line Break: at most maxHits targets take a flat roll raised by a rate, plus the attack damage.
 static int rsFlatRateArea( TRANS_SKIL_ATTACKDATA *lpArea , const TRANS_SKIL_ATTACKDATA2 *lpRange , int maxHits , int range ,
 	const int damage[2] , int rate )
 {
@@ -3208,6 +3268,9 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 		}
 		return FALSE;
 	}
+
+	if ( rsPowerEnhancement( lpPlayInfo , lpTransAttackData2 ) )
+		lpTransAttackData->Power = GetRandomPos( lpTransAttackData2->Power[0] , lpTransAttackData2->Power[1] );
 
 	switch( dwSkillCode ) {
 		case SKILL_PLAY_RAVING:					//레이빙
@@ -3635,6 +3698,17 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 				//디먼
 				lpTransAttackData->Power += (lpTransAttackData->Power*B_Crash_DemonDamage[Point])/100;
 			}
+			break;
+
+		case SKILL_PLAY_ROLLING_SMASH:
+			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_MECHANICIAN ) return FALSE;
+			lpTransAttackData->Power += (lpTransAttackData->Power*TierFiveStrikeBoost( dwSkillCode )[Point])/100;
+			break;
+
+		case SKILL_PLAY_DOWN_HIT:
+		case SKILL_PLAY_POWER_DASH:
+			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_FIGHTER ) return FALSE;
+			lpTransAttackData->Power += (lpTransAttackData->Power*TierFiveStrikeBoost( dwSkillCode )[Point])/100;
 			break;
 
 		case SKILL_PLAY_STINGER:
@@ -4118,6 +4192,10 @@ int rsSetSkillPlus( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA *
 		dwAttSkillCode = lpTransAttackData2->SkillCode;
 
 
+	// Before the other buffs: its re-roll would drop their flat additions (the v3215 server applies it later).
+	if ( !lpTransAttackData2->SkillCode && rsPowerEnhancement( lpPlayInfo , lpTransAttackData2 ) )
+		lpTransAttackData->Power = GetRandomPos( lpTransAttackData2->Power[0] , lpTransAttackData2->Power[1] );
+
 	if ( lpPlayInfo->dwSkill_Maximize_Time && !dwAttSkillCode ) {
 		//맥시마이즈 적용 ( 최대 공격력 무기 최대치 만큼 추가 )
 		if ( lpPlayInfo->dwSkill_Maximize_Time<dwPlayServTime ) {
@@ -4261,6 +4339,15 @@ int rsSetSkillPlus( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA *
 			lpTransAttackData->AttackState |= pow<<(16+4);		//전체중 얼음속성 데미지
 			lpTransAttackData->Power += pow;
 		}
+	}
+
+	if ( lpPlayInfo->dwSkill_BloodyBerserker_Time ) {
+		if ( lpPlayInfo->dwSkill_BloodyBerserker_Time<dwPlayServTime ) {
+			lpPlayInfo->dwSkill_BloodyBerserker_Time = 0;
+			lpPlayInfo->dwSkill_BloodyBerserker_Param = 0;
+			return TRUE;
+		}
+		lpTransAttackData->Power += Bloody_Berserker_Damage[lpPlayInfo->dwSkill_BloodyBerserker_Param];
 	}
 
 	if ( lpPlayInfo->dwBlessSkill_Code==SKILL_PLAY_BLESS_DAMAGE ) {	//클랜스킬 (데미지추가)
@@ -4866,7 +4953,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 
 
 		if ( rsRecvAttackData_Old( lpPlayInfo , &TransAttackData , lpChar , TRUE )==TRUE )
-			rsShamanHitEffect( lpPlayInfo , lpChar , lpTransAttackData->SkillCode );
+			rsSkillHitEffect( lpPlayInfo , lpChar , lpTransAttackData->SkillCode );
 
 		if ( lpChar->dwTargetLockTime==0 && (
 			lpChar->smCharInfo.dwCharSoundCode==snCHAR_SOUND_DEATHKNIGHT ||  
@@ -5079,6 +5166,11 @@ int rsSetSkillRangeAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTAC
 				}
 			}
 			return TRUE;
+
+		case SKILL_PLAY_LAND_MINING:
+			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_MECHANICIAN ) return FALSE;
+			return rsFlatRateArea( lpTransSkillAttackData , lpTransRangeAttack , Land_Mining_MaxHits[Point] , Land_Mining_Range[Point] ,
+				Land_Mining_Damage[Point] , Land_Mining_Rate[Point] );
 
 		case SKILL_PLAY_SHADOW_BOMB:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_ASSASSIN ) return FALSE;
@@ -5595,17 +5687,15 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 
 			return TRUE;
 
+		case SKILL_PLAY_MORTAL_BLOW:
+			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_FIGHTER ) return FALSE;
+			return rsStrikeAndArea( lpTransAttackData , lpTransSkillAttackData , lpTransRangeAttack , Mortal_Blow_MaxHits[Point] ,
+				Mortal_Blow_Damage[Point] , Mortal_Blow_Range[Point] , Mortal_Blow_AreaDamage[Point] );
+
 		case SKILL_PLAY_CYCLONE_STRIKE:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_FIGHTER ) return FALSE;
-			if ( lpTransSkillAttackData->TargetCount>Cyclone_Strike_AttackNum[Point]+1 ) return FALSE;	//타겟 수보다 많음
-
-			lpTransAttackData->Power = GetRandomPos( lpTransRangeAttack->Power[0] , lpTransRangeAttack->Power[1] );
-			lpTransAttackData->Power+= (lpTransAttackData->Power*Cyclone_Strike_DamagePercent[Point])/100;
-			lpTransSkillAttackData->AttackSize = Cyclone_Strike_Area[Point];
-			lpTransSkillAttackData->Power = GetRandomPos( Cyclone_Strike_AreaDamage[Point][0] , Cyclone_Strike_AreaDamage[Point][1] );
-			lpTransSkillAttackData->AttackState = 0;
-			dm_Critical_Temp = lpTransRangeAttack->Critical[0];
-			return TRUE;
+			return rsStrikeAndArea( lpTransAttackData , lpTransSkillAttackData , lpTransRangeAttack , Cyclone_Strike_AttackNum[Point] ,
+				Cyclone_Strike_DamagePercent[Point] , Cyclone_Strike_Area[Point] , Cyclone_Strike_AreaDamage[Point] );
 
 		case SKILL_PLAY_PHOENIX_SHOT:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_ARCHER ) return FALSE;
