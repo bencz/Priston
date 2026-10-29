@@ -2150,7 +2150,7 @@ int PlayPat3D()
 				if ( lpAttackSkill ) {
 					if ( lpAttackSkill->CODE==SKILL_HEALING || lpAttackSkill->CODE==SKILL_ENCHANT_WEAPON || 
 						lpAttackSkill->CODE==SKILL_VIRTUAL_LIFE || lpAttackSkill->CODE==SKILL_TRIUMPH_OF_VALHALLA ||
-						lpAttackSkill->CODE==SKILL_HOLY_BENEDIC ) 
+						lpAttackSkill->CODE==SKILL_HOLY_BENEDIC || lpAttackSkill->CODE==SKILL_THIRD_ANIMA )
 					{
 						if ( attack_UserMonster && lpAttackSkill->CODE==SKILL_HEALING )		//소환몬스터 힐링 가능하도록 처리
 							attack_UserMonster = 0;
@@ -3266,6 +3266,7 @@ int DrawPat3D( int x, int y, int z, int ax, int ay, int az )
 				break;
 
 			case SKILL_ZENITH:
+			case SKILL_THIRD_ANIMA:
 				lpCurPlayer->dwDispAppSkill |= SKILL_APPMASK_ANGER;
 				break;
 
@@ -3276,6 +3277,7 @@ int DrawPat3D( int x, int y, int z, int ax, int ay, int az )
 
 			case SKILL_GODLY_SHIELD:		//가들리 쉴드
 			case SKILL_FROST_JAVELIN:		//프로스트 제블린 과 겸용
+			case SKILL_SUMMON_RAMIEL:
 			case SKILL_SUMMON_MUSPELL:		//서몬부스펠 과 겸용
 				lpCurPlayer->dwDispAppSkill |=  SKILL_APPMASK_GODLY_SHIELD;
 				break;

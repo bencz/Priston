@@ -225,8 +225,7 @@ nothing): E and S use class-relative bytes 0x5A–0x5D that collide with ours. `
 them tier 5: the level gate asks for level 79 (the tiers' one-level slack) and the Force Orb scales
 them as tier 4 (150%), Summon Ramiel excluded as Summon Muspell is. The behaviour of each class's
 tier 5 follows `notes/re/t5/spec-*.md`, with ePT tables for the eight original classes and v3215 tables
-for the three new ones. A class without JOB5 rows below has codes, play bytes and animation bindings but
-no skills yet.
+for the three new ones.
 
 Slot nibble (byte 0): `SKILL_1=0x01` through `SKILL_9=0x09`, then `SKILL_10=0x10` (note: NOT 0x0A).
 
@@ -338,6 +337,10 @@ Special constant: `SKILL_ALL_WEAPON_USE = 0x11000000` — used in weapon code li
 | JOB2 | 1–4 | MEDITATION, DIVINE_LIGHTNING, HOLY_REFLECTION, GRAND_HEALING |
 | JOB3 | 1–4 | VIGOR_BALL, RESURRECTION, EXTINCTION, VIRTUAL_LIFE |
 | JOB4 | 1–4 | GLACIAL_SPIKE, REGENERATION_FIELD, CHAIN_LIGHTNING, SUMMON_MUSPELL |
+| JOB5 | 1 | SPIRIT_IMPACT (0xCC): the motion follows the weapon's attack speed, no magic circle. On the event the monsters around the target within **Crescent Moon's** radius (as the ePT client selects them) take the spell roll; `Spirit_Impact_Range` is the server's `AttackSize`. Spell: base + half the level + Spirit/2..Spirit + weapon ×2..×5 (`SpellPower`, with the caster's Spirit as the server holds it) |
+| JOB5 | 2 | PIERCING_ICE (0xCD): a sure single hit when the ice spear lands: `Piercing_Ice_Damage` plus the attack damage raised by `Piercing_Ice_Percent` %, no critical |
+| JOB5 | 3 | SUMMON_RAMIEL (0xCE): Summon Muspell's companion (`RamielCompanion`) for `Summon_Ramiel_Time` s, hitting every `Summon_Ramiel_Delay` s for `Summon_Ramiel_Damage`; while it is out the server blocks `Summon_Ramiel_Block` % of player hits (`rsBuffEvades`) and, as the v3215 server does (ePT only on player hits), of monster hits. Summon Muspell and Ramiel refuse each other; Force Orbs do not raise its hits. The undead absorption in its description is applied by no ePT binary and not by us |
+| JOB5 | 4 | BLESSING_KRISHNA (0xCF): self buff for `Blessing_Krishna_Time` s: `Blessing_Krishna_Defense` % defence and `Blessing_Krishna_Absorb` absorption on the client; the server subtracts the absorption from player hits after Nerves of Steel (monster hits use the client's absorption) |
 
 ### Magician (`GROUP_MAGICIAN = 0x08000000`)
 
@@ -347,6 +350,10 @@ Special constant: `SKILL_ALL_WEAPON_USE = 0x11000000` — used in weapon code li
 | JOB2 | 1–4 | MENTAL_MASTERY, WATORNADO, ENCHANT_WEAPON, DEAD_RAY |
 | JOB3 | 1–4 | ENERGY_SHIELD, DIASTROPHISM, SPIRIT_ELEMENTAL, DANCING_SWORD |
 | JOB4 | 1–4 | FIRE_ELEMENTAL, FLAME_WAVE, DISTORTION, M_METEO |
+| JOB5 | 1 | SILRAPHIM (0xF2): motion speed 70, magic circle. On the event the area within `Silraphim_Range` of the target takes the spell roll: base + level + Spirit/2..Spirit + weapon ×2..×5 (`SpellPower`) |
+| JOB5 | 2 | VIS_TENUS (0xF3): monsters only, refused on the client and the server for the siege objects, the ePT bosses' sound codes and a monster without one (`VisTenusRefused`). One hit (the attack roll); once it passed the server's checks the monster loses `Vis_Tenus_Life` % of its maximum life (dying if its life is not above it) and `Vis_Tenus_Damage` % of its attack and skill damage for `Vis_Tenus_Time` s, then gets back what it took (`rsUpdateVisTenus`; the ePT server never gave the damage back), so War Cry may end before or after it. A monster under it is not shrunk again, bosses and class 2 are immune, and the caster waits for its end before the next. Every client draws the monster at half size meanwhile |
+| JOB5 | 3 | PRIMA_IGNIS (0xF4): a sure single hit: `Prima_Ignis_Damage` plus the attack damage raised by `Prima_Ignis_Percent` %, no critical |
+| JOB5 | 4 | THIRD_ANIMA (0xF5): on the caster, or a clicked Magician, Priestess or Shaman who has none running, for `Third_Anima_Time` s: the spells' base damage +`Third_Anima_Damage` % (plus `Third_Anima_SpiritBonus` by the caster's Spirit Elemental level as its saved record holds it, as the ePT server adds), after Spirit Elemental (`rsSpellBoost`), and `Third_Anima_ManaLoss` % less maximum mana. Every client draws Zenith's circling aura with Third Anima's images on the player who takes it. It and Spirit Elemental end each other |
 
 ### Assassin (`GROUP_ASSASSIN = 0x10000000`)
 

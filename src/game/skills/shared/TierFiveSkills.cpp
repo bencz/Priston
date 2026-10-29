@@ -31,6 +31,7 @@
 #include "game/skills/shared/SkillUseState.h"
 #include "game/skills/shared/TierFiveSkills.h"
 #include "game/combat/damage.h"
+#include "game/skills/CompanionSkills.h"
 
 #include "game/skills/shared/ClassSkillTable.h"
 
@@ -58,6 +59,8 @@ const DWORD tierFiveSkills[] = {
 	SKILL_EVADE_SHOT , SKILL_THUNDER_ROOP , SKILL_NATURE_SPLASH , SKILL_CIRCLE_TRAP ,
 	SKILL_SOUL_BREAKER , SKILL_CRESCENT_MOON , SKILL_SAINT_BLADE , SKILL_HOLY_BENEDIC ,
 	SKILL_TALARIA , SKILL_GALAXY_COUP , SKILL_SUMMON_ARCUDA , SKILL_SNIPPY_FEAR ,
+	SKILL_SPIRIT_IMPACT , SKILL_PIERCING_ICE , SKILL_SUMMON_RAMIEL , SKILL_BLESSING_KRISHNA ,
+	SKILL_SILRAPHIM , SKILL_VIS_TENUS , SKILL_PRIMA_IGNIS , SKILL_THIRD_ANIMA ,
 };
 
 const int tierFivePlays[] = {
@@ -67,12 +70,17 @@ const int tierFivePlays[] = {
 	SKILL_PLAY_EVADE_SHOT , SKILL_PLAY_THUNDER_ROOP , SKILL_PLAY_NATURE_SPLASH , SKILL_PLAY_CIRCLE_TRAP ,
 	SKILL_PLAY_SOUL_BREAKER , SKILL_PLAY_CRESCENT_MOON , SKILL_PLAY_SAINT_BLADE , SKILL_PLAY_HOLY_BENEDIC ,
 	SKILL_PLAY_TALARIA , SKILL_PLAY_GALAXY_COUP , SKILL_PLAY_SUMMON_ARCUDA , SKILL_PLAY_SNIPPY_FEAR ,
+	SKILL_PLAY_SPIRIT_IMPACT , SKILL_PLAY_PIERCING_ICE , SKILL_PLAY_SUMMON_RAMIEL , SKILL_PLAY_BLESSING_KRISHNA ,
+	SKILL_PLAY_SILRAPHIM , SKILL_PLAY_VIS_TENUS , SKILL_PLAY_PRIMA_IGNIS , SKILL_PLAY_THIRD_ANIMA ,
 };
+
+// The caster's own Vis Tenus runs until this time; the next one waits for it.
+DWORD visTenusUntil = 0;
 
 // Holy Benedic and Talaria go on the caster, or on a clicked player.
 bool OnPlayer( DWORD code )
 {
-	return code==SKILL_HOLY_BENEDIC || code==SKILL_TALARIA;
+	return code==SKILL_HOLY_BENEDIC || code==SKILL_TALARIA || code==SKILL_THIRD_ANIMA;
 }
 
 // Cast without a target: Land Mining's area, the buffs and the summon.
@@ -81,6 +89,7 @@ bool SelfCast( DWORD code )
 	switch( code ) {
 		case SKILL_LAND_MINING: case SKILL_HYPER_SONIC: case SKILL_POWER_ENHANCEMENT: case SKILL_BLOODY_BERSERKER:
 		case SKILL_AMPLIFIED: case SKILL_HOLY_BENEDIC: case SKILL_TALARIA: case SKILL_SUMMON_ARCUDA:
+		case SKILL_SUMMON_RAMIEL: case SKILL_BLESSING_KRISHNA: case SKILL_THIRD_ANIMA:
 			return true;
 	}
 	return false;
@@ -91,17 +100,59 @@ bool Targeted( DWORD code )
 	return !SelfCast( code ) || OnPlayer( code );
 }
 
-// The aura that marks a running Holy Benedic or Talaria.
+// The aura that marks a running Holy Benedic, Talaria or Third Anima.
 bool HasPlayerBuff( smCHAR *lpChar , DWORD code )
 {
+	if ( code==SKILL_THIRD_ANIMA ) return sinHasEffect( lpChar , SKILL_THIRD_ANIMA )!=FALSE;
 	return GetAssaUseEffect( lpChar , code )!=FALSE;
 }
 
-// Power Dash and Evade Shot are used on monsters only.
+// Third Anima goes on a Magician, Priestess or Shaman.
+bool ThirdAnimaTakes( smCHAR *lpChar )
+{
+	const int job = lpChar->smCharInfo.JOB_CODE;
+	return job==JOBCODE_MAGICIAN || job==JOBCODE_PRIESTESS || job==JOBCODE_SHAMAN;
+}
+
+// Power Dash, Evade Shot and Vis Tenus are used on monsters only; Vis Tenus not on the bosses either.
 bool MonsterOnly( DWORD code , smCHAR *lpTarget )
 {
-	return (code==SKILL_POWER_DASH || code==SKILL_EVADE_SHOT) &&
-		( lpTarget->smCharInfo.State!=smCHAR_STATE_ENEMY || lpTarget->smCharInfo.Brood==smCHAR_MONSTER_USER );
+	if ( code!=SKILL_POWER_DASH && code!=SKILL_EVADE_SHOT && code!=SKILL_VIS_TENUS ) return false;
+	if ( lpTarget->smCharInfo.State!=smCHAR_STATE_ENEMY || lpTarget->smCharInfo.Brood==smCHAR_MONSTER_USER ) return true;
+	return code==SKILL_VIS_TENUS && VisTenusRefused( lpTarget->smCharInfo.dwCharSoundCode );
+}
+
+// The right hand's weapon damage, which the spells send.
+void WeaponDamage( int damage[2] )
+{
+	damage[0] = damage[1] = 0;
+	if ( !sInven[0].ItemIndex ) return;
+	const sITEMINFO &weapon = cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo;
+	damage[0] = weapon.Damage[0];
+	damage[1] = weapon.Damage[1];
+}
+
+void SendSpellArea( smCHAR *lpCenter , int radius , DWORD skillCode )
+{
+	int weapon[2];
+	WeaponDamage( weapon );
+	dm_SelectRange( lpCenter->pX, lpCenter->pY, lpCenter->pZ, radius , FALSE );
+	dm_SendRangeDamage( lpCenter->pX, lpCenter->pY, lpCenter->pZ, 0 , weapon[0], weapon[1], 0, 0, skillCode );
+}
+
+// Piercing Ice and Prima Ignis never miss.
+void SendSpellHit( smCHAR *lpTarget , DWORD skillCode )
+{
+	int weapon[2];
+	WeaponDamage( weapon );
+	const int damage = dm_SendTransDamage( lpTarget , weapon[0],weapon[1] , 0, 0, skillCode , FALSE );
+	if ( damage ) DamageExp( lpTarget , damage );
+}
+
+void CastingCircle( smCHAR *lpChar , int kind )
+{
+	POINT3D pos = { lpChar->pX , lpChar->pY , lpChar->pZ };
+	sinEffect_StartMagic( &pos , kind );
 }
 
 // A particle a distance ahead of the character, raised by height.
@@ -231,10 +282,13 @@ int OpenPlayTierFiveSkill( sSKILL *lpSkill )
 	// The buffs and the summon are refused mid-motion and while they run; Land Mining only needs its cost.
 	if ( lpSkill->CODE!=SKILL_LAND_MINING && lpCurPlayer->MotionInfo->State>=0x100 ) return FALSE;
 	if ( OnPlayer( lpSkill->CODE ) ) {
-		// With a player selected, Talaria goes to that player through the attack path.
-		if ( HasPlayerBuff( lpCurPlayer , lpSkill->CODE ) || (lpSkill->CODE==SKILL_TALARIA && lpCharSelPlayer) ) return FALSE;
+		// With a player selected, Talaria and Third Anima go to that player through the attack path.
+		if ( HasPlayerBuff( lpCurPlayer , lpSkill->CODE ) || (lpSkill->CODE!=SKILL_HOLY_BENEDIC && lpCharSelPlayer) ||
+			(lpSkill->CODE==SKILL_THIRD_ANIMA && cSkill.SearchContiueSkill( lpSkill->CODE )) ) return FALSE;
 	}
 	else if ( lpSkill->CODE!=SKILL_LAND_MINING && cSkill.SearchContiueSkill( lpSkill->CODE ) ) return FALSE;
+	// Summon Ramiel and Summon Muspell exclude each other.
+	if ( lpSkill->CODE==SKILL_SUMMON_RAMIEL && cSkill.SearchContiueSkill( SKILL_SUMMON_MUSPELL ) ) return FALSE;
 	if ( lpSkill->Skill_Info.FuncPointer()!=TRUE ) return FALSE;
 
 	int speed = CastMotionSpeed;
@@ -244,6 +298,13 @@ int OpenPlayTierFiveSkill( sSKILL *lpSkill )
 	if ( OnPlayer( lpSkill->CODE ) ) {
 		SendProcessSKillToServer( play , lpSkill->Point , 0, 0 );
 		lpCurPlayer->chrAttackTarget = 0;
+	}
+	if ( lpSkill->CODE==SKILL_SUMMON_RAMIEL || lpSkill->CODE==SKILL_BLESSING_KRISHNA ) SendProcessSKillToServer( play , lpSkill->Point , 0, 0 );
+	// The caster's Third Anima ends a running Spirit Elemental.
+	if ( lpSkill->CODE==SKILL_THIRD_ANIMA ) {
+		SwitchSkill( lpSkill );
+		GrantContinueSkill( SKILL_THIRD_ANIMA , Third_Anima_Time[lpSkill->Point-1] , lpSkill->Point );
+		cInvenTory.SetItemToChar();
 	}
 	// The caster's Holy Benedic icon; Talaria's comes from the server.
 	if ( lpSkill->CODE==SKILL_HOLY_BENEDIC && !cSkill.SearchContiueSkillIndex( SKILL_HOLY_BENEDIC ) )
@@ -259,12 +320,14 @@ int PlayTierFiveSkillAttack( sSKILL *lpSkill , smCHAR *lpChar )
 	if ( OnPlayer( lpSkill->CODE ) ) {
 		// On another player: the server gives it to them unless it already runs.
 		if ( lpChar->smCharInfo.State!=smCHAR_STATE_USER || HasPlayerBuff( lpChar , lpSkill->CODE ) || !lpSkill->Point ||
-			lpSkill->Skill_Info.FuncPointer()!=TRUE ) return TRUE;
+			(lpSkill->CODE==SKILL_THIRD_ANIMA && !ThirdAnimaTakes( lpChar )) || lpSkill->Skill_Info.FuncPointer()!=TRUE ) return TRUE;
 		StartSkillMotion( play , lpSkill , lpChar , CastMotionSpeed );
 		SendProcessSKillToServer( play , lpSkill->Point , lpChar->dwObjectSerial , 0 );
 		return TRUE;
 	}
 
+	// Vis Tenus waits for the caster's last one to end.
+	if ( lpSkill->CODE==SKILL_VIS_TENUS && dwPlayTime<visTenusUntil ) return TRUE;
 	if ( !lpSkill->Point || lpSkill->Skill_Info.FuncPointer()!=TRUE ) {
 		if ( lpSkill==sinSkill.pLeftSkill && RetryPlayAttack( lpChar ) ) return FALSE;
 		return TRUE;
@@ -285,6 +348,9 @@ int PlayTierFiveSkillAttack( sSKILL *lpSkill , smCHAR *lpChar )
 		case SKILL_PLAY_THUNDER_ROOP:
 		case SKILL_PLAY_CIRCLE_TRAP:
 		case SKILL_PLAY_SAINT_BLADE:
+		case SKILL_PLAY_SPIRIT_IMPACT:
+		case SKILL_PLAY_PIERCING_ICE:
+		case SKILL_PLAY_PRIMA_IGNIS:
 			StartSkillMotion( play , lpSkill , lpChar , GetAttackSpeedFrame( attackSpeed , 1 ) );
 			break;
 		case SKILL_PLAY_EVADE_SHOT:
@@ -303,6 +369,7 @@ int PlayTierFiveSkillAttack( sSKILL *lpSkill , smCHAR *lpChar )
 	if ( play==SKILL_PLAY_DANCING_REAPER || play==SKILL_PLAY_SAINT_BLADE ) SendHit( lpChar );
 	if ( play==SKILL_PLAY_THUNDER_ROOP ) SendRatedHit( lpChar , 0 , Thunder_Roop_Accuracy[lpSkill->Point-1] );
 	if ( play==SKILL_PLAY_SOUL_BREAKER ) SendRatedHit( lpChar , Soul_Breaker_Accuracy[lpSkill->Point-1] , 0 );
+	if ( play==SKILL_PLAY_VIS_TENUS ) visTenusUntil = dwPlayTime+Vis_Tenus_Time[lpSkill->Point-1]*1000;
 	if ( play==SKILL_PLAY_MORTAL_BLOW ) {
 		// The targets are chosen at the cast and sent on the first strike, Cyclone Strike's way.
 		dm_SelectRange( lpCurPlayer->pX, lpCurPlayer->pY, lpCurPlayer->pZ, Mortal_Blow_Range[lpSkill->Point-1] , TRUE ,
@@ -401,6 +468,29 @@ void BeginTierFiveSkill( smCHAR *lpChar , int skillCode )
 		case SKILL_PLAY_TALARIA:
 			AssaParticle_CharParticle( "Skill5_Atalanta_Talaria_StartEffect" , lpChar );
 			SkillPlaySound( SKILL_SOUND_SKILL_HOLYREFLECTION1 , lpChar->pX,lpChar->pY,lpChar->pZ );
+			break;
+		case SKILL_PLAY_PIERCING_ICE:
+			CastingCircle( lpChar , 1 );
+			SkillPlaySound( SKILL_SOUND_SKILL_GRAND_CROSS , lpChar->pX,lpChar->pY,lpChar->pZ );
+			break;
+		case SKILL_PLAY_BLESSING_KRISHNA:
+			CastingCircle( lpChar , 1 );
+			SkillPlaySound( SKILL_SOUND_SKILL_ENCHANTWEAPON_CAST , lpChar->pX,lpChar->pY,lpChar->pZ );
+			break;
+		case SKILL_PLAY_SILRAPHIM:
+			CastingCircle( lpChar , 2 );
+			SkillPlaySound( SKILL_SOUND_SKILL_METAL_GOLEM , lpChar->pX,lpChar->pY,lpChar->pZ );
+			break;
+		case SKILL_PLAY_VIS_TENUS:
+			SkillPlaySound( SKILL_SOUND_SKILL_VAGUE , lpChar->pX,lpChar->pY,lpChar->pZ );
+			break;
+		case SKILL_PLAY_PRIMA_IGNIS:
+			CastingCircle( lpChar , 2 );
+			SkillPlaySound( SKILL_SOUND_SKILL_FLAME_WAVE3 , lpChar->pX,lpChar->pY,lpChar->pZ );
+			break;
+		case SKILL_PLAY_THIRD_ANIMA:
+			CastingCircle( lpChar , 2 );
+			SkillPlaySound( SKILL_SOUND_SKILL_CASTING_MAGICIAN , lpChar->pX,lpChar->pY,lpChar->pZ );
 			break;
 		case SKILL_PLAY_GALAXY_COUP:
 			SkillPlaySound( SKILL_SOUND_JUMPING_CRASH1 , lpChar->pX,lpChar->pY,lpChar->pZ );
@@ -649,6 +739,67 @@ int EventTierFiveSkill( smCHAR *lpChar )
 		SkillPlaySound( SKILL_SOUND_SKILL_BLANDISH2 , lpChar->pX,lpChar->pY,lpChar->pZ );
 		break;
 
+	case SKILL_PLAY_SPIRIT_IMPACT:
+		if ( !lpTarget ) break;
+		StartEffect( lpChar->pX, lpChar->pY+0x1800, lpChar->pZ, "SkillSpiritImpact1.ini" );
+		StartEffect( lpTarget->pX, lpTarget->pY+0x1800, lpTarget->pZ, "SkillSpiritImpact2.ini" );
+		// Both original clients select within Crescent Moon's radius; Spirit Impact's own is the server's tolerance.
+		if ( local ) SendSpellArea( lpTarget , Crescent_Moon_Range[point-1] , lpChar->AttackSkil );
+		SkillPlaySound( SKILL_SOUND_SKILL_ASSASSIN_EYE , lpChar->pX,lpChar->pY,lpChar->pZ );
+		break;
+
+	case SKILL_PLAY_PIERCING_ICE:
+		SkillPlaySound( SKILL_SOUND_SKILL_RAGE_OF_ZECRAM2 , lpChar->pX,lpChar->pY,lpChar->pZ );
+		if ( !lpTarget ) break;
+		AssaParticle_ParticleShot( lpChar , lpTarget , "Skill5PriestessPiercingIce1" , "Skill5PriestessPiercingIceHit" , 0 , 0 );
+		AssaParticle_CharParticle( "Skill5PriestessPiercingIce2" , lpChar );
+		if ( local ) SendSpellHit( lpTarget , lpChar->AttackSkil );
+		SkillPlaySound( SKILL_SOUND_SKILL_VENOM_SPEAR2 , lpChar->pX,lpChar->pY,lpChar->pZ );
+		break;
+
+	case SKILL_PLAY_SUMMON_RAMIEL:
+		SkillCelestialRamiel( lpChar , (float)Summon_Ramiel_Time[point-1] , (float)Summon_Ramiel_Delay[point-1] );
+		SkillPlaySound( SKILL_SOUND_SKILL_GRANDHEALING , lpChar->pX,lpChar->pY,lpChar->pZ );
+		break;
+
+	case SKILL_PLAY_BLESSING_KRISHNA:
+		AssaParticle_CharParticle( "S5_Pr_BlessingKrishna_Effect" , lpChar );
+		AssaParticle_CharAura( "S5_Pr_BlessingKrishna" , lpChar , Blessing_Krishna_Time[point-1] , SKILL_BLESSING_KRISHNA );
+		break;
+
+	case SKILL_PLAY_SILRAPHIM:
+		if ( !lpTarget ) break;
+		StartEffect( lpTarget->pX, lpTarget->pY+0x1400, lpTarget->pZ, "SkillSilraphim1.ini" );
+		if ( local ) SendSpellArea( lpTarget , Silraphim_Range[point-1] , lpChar->AttackSkil );
+		SkillPlaySound( SKILL_SOUND_SKILL_SPARK3 , lpChar->pX,lpChar->pY,lpChar->pZ );
+		break;
+
+	case SKILL_PLAY_VIS_TENUS:
+		if ( !lpTarget ) break;
+		StartEffect( lpTarget->pX, lpTarget->pY, lpTarget->pZ, "SkillVisTenus1.ini" );
+		// Every client shrinks the monster to half its size (150/256 from the default) until it ends or dies.
+		if ( !lpTarget->dwVisTenusTime ) {
+			lpTarget->VisTenusScale = lpTarget->smCharInfo.wPlayClass[1];
+			lpTarget->smCharInfo.wPlayClass[1] = lpTarget->VisTenusScale ? lpTarget->VisTenusScale/2 : 150;
+		}
+		lpTarget->dwVisTenusTime = dwPlayTime+Vis_Tenus_Time[point-1]*1000;
+		if ( local ) SendHit( lpTarget );
+		break;
+
+	case SKILL_PLAY_PRIMA_IGNIS:
+		AssaParticle_CharParticle( "Skill5MagicianPrimaIgnisShot" , lpChar );
+		if ( local && lpTarget ) SendSpellHit( lpTarget , lpChar->AttackSkil );
+		SkillPlaySound( (rand()%2) ? SKILL_SOUND_SKILL_FLAME_WAVE1 : SKILL_SOUND_SKILL_FLAME_WAVE2 , lpChar->pX,lpChar->pY,lpChar->pZ );
+		break;
+
+	case SKILL_PLAY_THIRD_ANIMA: {
+		// Every client draws the aura on the player who takes it.
+		smCHAR *lpHolder = lpTarget && lpTarget->smCharInfo.State==smCHAR_STATE_USER ? lpTarget : lpChar;
+		if ( !sinHasEffect( lpHolder , SKILL_THIRD_ANIMA ) ) sinEffect_ThirdAnima( lpHolder , Third_Anima_Time[point-1] );
+		SkillPlaySound( SKILL_SOUND_SKILL_AGONY , lpChar->pX,lpChar->pY,lpChar->pZ );
+		break;
+	}
+
 	case SKILL_PLAY_CIRCLE_TRAP:
 		if ( lpChar->MotionEvent!=1 || !lpTarget || !WeaponTip( lpChar , tip ) ) break;
 		SkillPlaySound( SKILL_SOUND_PERFECT_AIM , lpChar->pX,lpChar->pY,lpChar->pZ );
@@ -686,9 +837,18 @@ int TierFiveMotionSpeedPercent( DWORD weaponCode )
 void TierFiveBuffGranted( int play , int point )
 {
 	if ( point<1 || point>10 ) return;
-	const DWORD code = play==SKILL_PLAY_TALARIA ? SKILL_TALARIA : SKILL_HOLY_BENEDIC;
+	DWORD code = SKILL_HOLY_BENEDIC;
+	const int *time = Holy_Benedic_Time;
+	if ( play==SKILL_PLAY_TALARIA ) { code = SKILL_TALARIA; time = Talaria_Time; }
+	if ( play==SKILL_PLAY_THIRD_ANIMA ) { code = SKILL_THIRD_ANIMA; time = Third_Anima_Time; }
 	if ( cSkill.SearchContiueSkillIndex( code ) ) return;
-	GrantContinueSkill( code , ( code==SKILL_TALARIA ? Talaria_Time : Holy_Benedic_Time )[point-1] , point );
+	if ( code==SKILL_THIRD_ANIMA ) {
+		// A Magician's own Spirit Elemental ends, as when it casts Third Anima.
+		sSKILL skill = {};
+		skill.CODE = code;
+		SwitchSkill( &skill );
+	}
+	GrantContinueSkill( code , time[point-1] , point );
 	cInvenTory.SetItemToChar();
 	if ( code==SKILL_HOLY_BENEDIC ) HolyBenedicOn( lpCurPlayer , point );
 }

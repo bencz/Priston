@@ -352,6 +352,8 @@ int smCHAR::SendTransAttack( smCHAR *lpChar , smWINSOCK *lpsmsock , int AttackCo
 
 	if ( rsBuffEvades( lpPlayInfo , lpPlayInfo->dwSkill_Vague_Time , lpPlayInfo->dwSkill_Vague_Param , Vague_EvasionPercent , SKILL_PLAY_VAGUE , dwObjectSerial , smCharInfo.szName ) )
 		return FALSE;
+	if ( rsBuffEvades( lpPlayInfo , lpPlayInfo->dwSkill_SummonRamiel_Time , lpPlayInfo->dwSkill_SummonRamiel_Param , Summon_Ramiel_Block , SKILL_PLAY_SUMMON_RAMIEL , dwObjectSerial , smCharInfo.szName ) )
+		return FALSE;
 	if ( rsBuffEvades( lpPlayInfo , lpPlayInfo->dwSkill_Alas_Time , lpPlayInfo->dwSkill_Alas_Param , Alas_Evasion , SKILL_PLAY_ALAS , dwObjectSerial , smCharInfo.szName ) )
 		return FALSE;
 

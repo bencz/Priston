@@ -16,3 +16,7 @@ int F_Glacial_Spike();      //클래셔 스파이크
 int F_Regeneration_Field(); //리제너레이션 필드
 int F_Chain_Lightning();    //체인 라이팅
 int F_Summon_Muspell();     //서몬 뮤스펠
+int F_Spirit_Impact();
+int F_Piercing_Ice();
+int F_Summon_Ramiel();
+int F_Blessing_Krishna();

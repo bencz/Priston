@@ -88,6 +88,9 @@ int F_Diastrophism()
 int F_Spirit_Elemental()
 {
 	pUseSkill->UseTime = Spirit_Elemental_Time[pUseSkill->Point-1];
+	// Spirit Elemental and Third Anima end each other.
+	SwitchSkill(pUseSkill);
+	sinEndEffect(lpCurPlayer, SKILL_THIRD_ANIMA);
 	sinContinueSkillSet(pUseSkill);
 	sinUseManaStamina(pUseSkill);
 	cInvenTory.SetItemToChar(); //셋팅을 변경한다 
@@ -147,5 +150,31 @@ int F_ZenithFromServer(int Time) //파티원에 적용시키기위해서 서버에서 받아온다
 		}
 	}
 	sinUseManaStamina(pUseSkill);	
+	return TRUE;
+}
+
+int F_Silraphim()
+{
+	sinUseManaStamina(pUseSkill);
+	return TRUE;
+}
+
+int F_Vis_Tenus()
+{
+	sinUseManaStamina(pUseSkill);
+	return TRUE;
+}
+
+int F_Prima_Ignis()
+{
+	sinUseManaStamina(pUseSkill);
+	return TRUE;
+}
+
+// The caster's icon comes with the self cast (OpenPlayTierFiveSkill), a player's from the server.
+int F_Third_Anima()
+{
+	pUseSkill->UseTime = Third_Anima_Time[pUseSkill->Point-1];
+	sinUseManaStamina(pUseSkill);
 	return TRUE;
 }

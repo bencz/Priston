@@ -16,4 +16,8 @@ int F_Fire_Elemental(); //파이어 엘레멘탈
 int F_Flame_Wave();     //플레림 웨이브
 int F_Distortion();		//디스트럭션  
 int F_Meteo();			//메테오
+int F_Silraphim();
+int F_Vis_Tenus();
+int F_Prima_Ignis();
+int F_Third_Anima();
 int F_ZenithFromServer(int Time); //파티원적용원소속성

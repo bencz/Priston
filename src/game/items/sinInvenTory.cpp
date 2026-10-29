@@ -5218,13 +5218,21 @@ static const int *AccuracyMasteryBonus( DWORD code )
 // Flat absorption of a running buff.
 static const int *FlatAbsorbBuff( DWORD code )
 {
-	return code==SKILL_NERVES_OF_STEEL ? Nerves_Of_Steel_Absorb : Rain_Maker_Absorb;
+	switch( code ) {
+		case SKILL_NERVES_OF_STEEL:		return Nerves_Of_Steel_Absorb;
+		case SKILL_BLESSING_KRISHNA:	return Blessing_Krishna_Absorb;
+	}
+	return Rain_Maker_Absorb;
 }
 
 // Percent of the final defence of a running buff.
 static const int *DefenceBuff( DWORD code )
 {
-	return code==SKILL_NERVES_OF_STEEL ? Nerves_Of_Steel_Defense : Drastic_Spirit_Defense;
+	switch( code ) {
+		case SKILL_NERVES_OF_STEEL:		return Nerves_Of_Steel_Defense;
+		case SKILL_BLESSING_KRISHNA:	return Blessing_Krishna_Defense;
+	}
+	return Drastic_Spirit_Defense;
 }
 
 static const int *MaxManaBonus( DWORD code )
@@ -5581,6 +5589,7 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 			break;
 			case SKILL_RAIN_MAKER:
 			case SKILL_NERVES_OF_STEEL:
+			case SKILL_BLESSING_KRISHNA:
 				sinTempAbsorb += FlatAbsorbBuff(ContinueSkill[i].CODE)[ContinueSkill[i].Point-1];
 			break;
 			case SKILL_ADVENT_MIGAL:
@@ -6420,6 +6429,7 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 
 	// Rain Maker lowers the maximum mana while it lasts.
 	sinChar->Mana[1] -= (short)((sinChar->Mana[1]*ContinueSkillValue( SKILL_RAIN_MAKER , Rain_Maker_ManaLoss ))/100);
+	sinChar->Mana[1] -= (short)((sinChar->Mana[1]*ContinueSkillValue( SKILL_THIRD_ANIMA , Third_Anima_ManaLoss ))/100);
 	// Creed raises the maximum mana and stamina while it lasts.
 	sinChar->Mana[1] += (short)((sinChar->Mana[1]*ContinueSkillValue( SKILL_CREED , Creed_Mana ))/100);
 	sinChar->Stamina[1] += (short)((sinChar->Stamina[1]*ContinueSkillValue( SKILL_CREED , Creed_Stamina ))/100);
@@ -6443,6 +6453,7 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 				break;
 				case SKILL_DRASTIC_SPIRIT:
 				case SKILL_NERVES_OF_STEEL:
+				case SKILL_BLESSING_KRISHNA:
 					TempSkillData = ((float)DefenceBuff(ContinueSkill[i].CODE)[ContinueSkill[i].Point-1]/100.0f);
 					sinChar->Defence += (int)((float)sinChar->Defence * TempSkillData);
 					SkillTextColor[SIN2_DEFENSE] = SIN_TEXT_COLOR_BLUE; 

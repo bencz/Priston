@@ -643,8 +643,13 @@ public:
 	DWORD			dwAssassinEyeTime{};		//어세신아이 적용 몬스터
 	int 			AssassinEyeParam{};		//어세신아이 적용 몬스터
 	DWORD			dwWarCryTime{};			// War Cry (Martial Artist) ends, dwPlayServTime; 0 when not under it
-	int				WarCryDamage[2]{};		// Attack_Damage before War Cry lowered it
+	int				WarCryDamage[2]{};		// the Attack_Damage War Cry took
 	int				WarCryCritical{};		// subtracted from the critical chance of its attackers (negative)
+	DWORD			dwVisTenusTime{};		// Vis Tenus (Magician) ends (server: dwPlayServTime, client: dwPlayTime); 0 when not under it
+	int				VisTenusLife{};			// the maximum life it took
+	int				VisTenusDamage[2]{};	// the Attack_Damage it took
+	short			VisTenusSkillDamage[2]{};	// the smMonsterInfo.SkillDamage it took
+	short			VisTenusScale{};		// client: wPlayClass[1] before it shrank the monster
 
 
 	////////////////////// 클랜 //////////////////////////

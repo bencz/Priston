@@ -44,6 +44,7 @@ int MatHolyMindParticle;
 constexpr int VigorSpearFrameCount = 7;
 int MatVigorSpear[VigorSpearFrameCount];
 int MatZenith[5];
+int MatThirdAnima[5];
 int MatFireBolt[3];
 int MatBomb6[6];
 int MatSwordBlast[2];
@@ -90,7 +91,9 @@ void sinInitSkillEffect()
 	}
 	for(i = 0 ; i < 5 ; i++){
 		wsprintf(szBuff,"%s\\Zenith\\%dos.tga",Path,i+1);
-		MatZenith[i] = CreateTextureMaterial( szBuff , 0, 0, 0,0, SMMAT_BLEND_LAMP );	
+		MatZenith[i] = CreateTextureMaterial( szBuff , 0, 0, 0,0, SMMAT_BLEND_LAMP );
+		wsprintf(szBuff,"%s\\ThirdAnima\\%dos.tga",Path,i+1);
+		MatThirdAnima[i] = CreateTextureMaterial( szBuff , 0, 0, 0,0, SMMAT_BLEND_LAMP );
 	}
 	for(i = 0 ; i < 3 ; i++){
 		wsprintf(szBuff,"%s\\FireBolt\\FireBolt0%d.tga",Path,i+1);
@@ -393,6 +396,7 @@ void sinSkillEffectMove(cSINEFFECT2 *pEffect)
 			}
 		break;
 		case SKILL_ZENITH:
+		case SKILL_THIRD_ANIMA:
 			pEffect->RotateAngle += 25;       
 			pEffect->RotatePosi.x =  pEffect->RotateDistance.y*GetCos[ pEffect->RotateAngle&ANGCLIP ] + pEffect->RotateDistance.z*GetSin[ pEffect->RotateAngle&ANGCLIP ];     
 			pEffect->RotatePosi.z = -pEffect->RotateDistance.y*GetSin[ pEffect->RotateAngle&ANGCLIP ] + pEffect->RotateDistance.z*GetCos[ pEffect->RotateAngle&ANGCLIP ];
@@ -1417,7 +1421,8 @@ int sinEffect_VigorSpear_Particle(POINT3D *pPosi)
 /*----------------------------------------------------------------------------*
 *							Zenith
 *-----------------------------------------------------------------------------*/	
-int sinEffect_Zenith(smCHAR *pChar, int Time)
+// Zenith's five images circling over the character; Third Anima's aura is the same with its own images.
+static int sinEffect_OrbitAura(smCHAR *pChar, int Time, const int *Mat, DWORD Code)
 {
 	if(!pChar)return FALSE;
 	int TempX=0,TempZ=0,TempSize;  
@@ -1425,9 +1430,9 @@ int sinEffect_Zenith(smCHAR *pChar, int Time)
 	for(int i = 0; i < 5 ; i++){                                 
 		Index2 = sinSearchEmptyIndex();              
 		sinEffectDefaultSet(Index2 , SIN_EFFECT_MESH ,  pChar,0,7000); 
-		cSinEffect2[Index2].ObjMat = MatZenith[i];
+		cSinEffect2[Index2].ObjMat = Mat[i];
 		cSinEffect2[Index2].pChar = pChar;
-		cSinEffect2[Index2].CODE = SKILL_ZENITH;
+		cSinEffect2[Index2].CODE = Code;
 		cSinEffect2[Index2].Max_Time = Time*70;
 		cSinEffect2[Index2].Index = i+1;
 		TempSize = 500;
@@ -1451,6 +1456,29 @@ int sinEffect_Zenith(smCHAR *pChar, int Time)
 	}	
 	
 	return TRUE;
+}
+
+int sinEffect_Zenith(smCHAR *pChar, int Time)
+{
+	return sinEffect_OrbitAura(pChar, Time, MatZenith, SKILL_ZENITH);
+}
+
+int sinEffect_ThirdAnima(smCHAR *pChar, int Time)
+{
+	return sinEffect_OrbitAura(pChar, Time, MatThirdAnima, SKILL_THIRD_ANIMA);
+}
+
+int sinHasEffect(smCHAR *pChar, DWORD code)
+{
+	for(int i = 0; i < SIN_MAX_EFFECT2; i++)
+		if(cSinEffect2[i].Flag && cSinEffect2[i].pChar == pChar && cSinEffect2[i].CODE == code) return TRUE;
+	return FALSE;
+}
+
+void sinEndEffect(smCHAR *pChar, DWORD code)
+{
+	for(int i = 0; i < SIN_MAX_EFFECT2; i++)
+		if(cSinEffect2[i].Flag && cSinEffect2[i].pChar == pChar && cSinEffect2[i].CODE == code) cSinEffect2[i] = {};
 }
 //제니쓰 파티클 
 int sinEffect_Zenith_Particle(POINT3D *pPosi , int R , int G , int B)

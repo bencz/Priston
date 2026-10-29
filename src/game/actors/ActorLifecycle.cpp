@@ -325,6 +325,7 @@ void smCHAR::Init()
 	AssassinEyeParam = 0;		//Eosesin child applies Monster
 	dwWarCryTime = 0;
 	WarCryCritical = 0;
+	dwVisTenusTime = 0;
 
 	//Monster movement step configuration
 	sMoveStepCount[0] = 0;

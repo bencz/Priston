@@ -108,3 +108,32 @@ int F_Summon_Muspell()
 	sinContinueSkillSet(pUseSkill);
 	return TRUE;
 }
+
+int F_Spirit_Impact()
+{
+	sinUseManaStamina(pUseSkill);
+	return TRUE;
+}
+
+int F_Piercing_Ice()
+{
+	sinUseManaStamina(pUseSkill);
+	return TRUE;
+}
+
+int F_Summon_Ramiel()
+{
+	pUseSkill->UseTime = Summon_Ramiel_Time[pUseSkill->Point-1];
+	sinUseManaStamina(pUseSkill);
+	sinContinueSkillSet(pUseSkill);
+	return TRUE;
+}
+
+int F_Blessing_Krishna()
+{
+	pUseSkill->UseTime = Blessing_Krishna_Time[pUseSkill->Point-1];
+	sinContinueSkillSet(pUseSkill);
+	sinUseManaStamina(pUseSkill);
+	cInvenTory.SetItemToChar();
+	return TRUE;
+}

@@ -687,6 +687,13 @@ void SkillCelestialMusPel(smCHAR* pChar, float time, float attackTime)
 	HoEffectManager::GetInstance()->AddPostEffect(effectType);
 }
 
+void SkillCelestialRamiel(smCHAR* pChar, float time, float attackTime)
+{
+	HoEffectType_MusPel *effectType = new HoEffectType_MusPel();
+	effectType->Init(pChar, time, attackTime, RamielCompanion);
+	HoEffectManager::GetInstance()->AddPostEffect(effectType);
+}
+
 void SkillShamanCompanion(smCHAR* pChar, float time, int code)
 {
 	static const CompanionLook migal = { "Migal.ASE", nullptr, "MigalStart", "MigalEnd", false };

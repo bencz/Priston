@@ -234,7 +234,8 @@ int ActionGameMain()
 					sinSkill.pRightSkill->CODE==SKILL_VIRTUAL_LIFE ||
 					sinSkill.pRightSkill->CODE==SKILL_TRIUMPH_OF_VALHALLA ||
 					sinSkill.pRightSkill->CODE==SKILL_HOLY_BENEDIC ||
-					sinSkill.pRightSkill->CODE==SKILL_TALARIA ) ) 
+					sinSkill.pRightSkill->CODE==SKILL_TALARIA ||
+					sinSkill.pRightSkill->CODE==SKILL_THIRD_ANIMA ) )
 				{
 					lpChar = agFindUser();
 				}

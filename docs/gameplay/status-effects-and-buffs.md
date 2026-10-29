@@ -131,7 +131,8 @@ for every entity (players and monsters). They are decremented each server tick.
 | `PlayHolyIncantation[2]` | `short[2]` | `[0]` = saved `smCHAR_MONSTER_*` brood (converts monster temporarily); `[1]` = ticks. |
 | `PlayVanish` | `int` | Ticks remaining in Vanish/Blade-of-Blaze invisibility. |
 | `PlayCurseQuest` | `int` | Quest curse flag (non-zero = quest curse active). |
-| `dwWarCryTime` / `WarCryDamage[2]` / `WarCryCritical` | `DWORD` / `int[2]` / `int` | Martial Artist's War Cry on a monster: server time it ends, the attack damage it restores, and the (negative) critical chance it adds against the monster. |
+| `dwWarCryTime` / `WarCryDamage[2]` / `WarCryCritical` | `DWORD` / `int[2]` / `int` | Martial Artist's War Cry on a monster: server time it ends, the attack damage it took and gives back, and the (negative) critical chance it adds against the monster. |
+| `dwVisTenusTime` / `VisTenusLife` / `VisTenusDamage[2]` / `VisTenusSkillDamage[2]` / `VisTenusScale` | `DWORD` / `int` / `int[2]` / `short[2]` / `short` | Magician's Vis Tenus on a monster: when it ends (server or client time), the maximum life, attack damage and skill damage it took and the server gives back, and the size the client restores. |
 | `PlayVague` | `int` | Ticks remaining for Vague evasion skill. |
 | `PlayDistortion` | `int` | Ticks remaining in Distortion (Magician's movement-distort visual). |
 | `PlayInvincible` | `int` | Ticks of invincibility from special items. |
@@ -162,7 +163,9 @@ a value greater than the current `dwPlayServTime` means the buff is live.
 | `dwSkill_TriumphOfValhalla_Time` / `_Param` | Triumph of Valhalla | Atalanta | Adds Param flat to weapon max damage (`Svr_Damge.cpp:3779`). Mutually exclusive with Hall of Valhalla. |
 | `dwSkill_VirtualLife_Time` / `_Param` | Virtual Life | Priestess | Reduces healing received by Param % but also reduces incoming damage by Param % (`Svr_Damge.cpp:981`). |
 | `dwSkill_EnergyShield_Time` / `_Param` | Energy Shield | Magician | Converts Param % of incoming physical damage to mana drain (`Svr_Damge.cpp:992`). |
-| `dwSkill_SpiritElemental_Time` / `_Param` | Spirit Elemental | Magician | Passive mana-return on skill hits. Param = return %. |
+| `dwSkill_SpiritElemental_Time` / `_Param` | Spirit Elemental | Magician | Raises the Magician's spells' base damage by Param % (`rsSpellBoost`). Ends Third Anima. |
+| `dwSkill_ThirdAnima_Time` / `_Param` | Third Anima | Magician (self or a Magician, Priestess or Shaman) | Raises the spells' base damage by Param % after Spirit Elemental (`rsSpellBoost`); Param holds the bonus of the caster's Spirit Elemental level from its saved record (`bSkillPoint`). Ends Spirit Elemental. |
+| `dwSkill_VisTenus_Time` | Vis Tenus | Magician | The caster's next Vis Tenus waits for this time. |
 | `dwSkill_DancingSword_Time` / `_Param` / `_DelayTime` | Dancing Sword | Magician | Auto-attack buff; Param low byte = target serial, high short = skill level. On ice-type hit, slows target for 5 s (`Svr_Damge.cpp:331`). |
 | `dwSkill_Vanish_Time` / `_Param` | Vanish, Blind | Pikeman, Assassin | First-hit damage bonus; server consumes the buff on next outgoing attack. `StealthDamagePercent`/`StealthSightPercent` read the Vanish tables for the Pikeman and the Blind tables for the Assassin. Param = skill-level index. |
 | `dwSkill_Compulsion_Time` / `_Param` | Compulsion | Pikeman/Atalanta | Flat damage subtraction on incoming hits (`Svr_Damge.cpp:1005`). |
@@ -180,6 +183,8 @@ a value greater than the current `dwPlayServTime` means the buff is live.
 | `dwSkill_Amplified_Time` / `_Param` | Amplified | Pikeman | Raises both bounds of the attack damage single-target hits roll from by `Amplified_Damage` % (`rsRaiseAttackDamage`) and subtracts the negative `Amplified_Absorb` from incoming damage, after Nerves of Steel. |
 | `dwSkill_BloodyBerserker_Time` / `_Param` | Bloody Berserker | Fighter | Adds `Bloody_Berserker_Damage` to every single-target hit (`rsSetSkillPlus`) and subtracts the negative `Bloody_Berserker_Absorb` from incoming damage, before Rain Maker. |
 | `dwSkill_NervesOfSteel_Time` / `_Param` | Nerves of Steel | Martial Artist | Subtracts `Nerves_Of_Steel_Absorb` from incoming monster and player damage, after Rain Maker (`rsAbsorbByBuff`). |
+| `dwSkill_SummonRamiel_Time` / `_Param` | Summon Ramiel | Priestess | While it runs the companion's hits are rolled and `Summon_Ramiel_Block` % of monster and player hits are blocked (`rsBuffEvades`; ePT blocks player hits only, v3215 both). |
+| `dwSkill_BlessingKrishna_Time` / `_Param` | Blessing Krishna | Priestess | Subtracts `Blessing_Krishna_Absorb` from incoming player damage, after Amplified (`rsAbsorbByBuff`). |
 | `dwSkill_ForceOfNature_Time` / `wSkill_ForceOfNature_Param[2]` | Force of Nature | Archer | Adds `Param[0]` flat to non-falcon attacks; `Param[1]` bonus to falcon. Applied to all nearby party members too (`OnSever.cpp:31613`). |
 | `dwSkill_GodlyShied_Time` / `_Param` | Godly Shield | Knight | Reduces incoming damage by `Godly_Shield_AbsorbPercent[level]`% (`Svr_Damge.cpp:1058`). |
 | `dwSkill_GodsBless_Time` / `_Param` | God's Bless | Knight | Adds `Param` flat to outgoing attack power (`Svr_Damge.cpp:3848`). |
@@ -646,9 +651,20 @@ not touched directly.
 **Effect**: `Attack_Damage` min and max drop by `War_Cry_Damage` % and `GetCritical` subtracts
 `War_Cry_Critical` (negative, so the chance rises) for `War_Cry_Time` s. A monster already under
 War Cry is not weakened again, and only a full bionic resistance refuses it. `srAutoPlayMain`
-restores the saved damage when the time runs out (`rsUpdateWarCry`). While it runs, the monster's
+gives back the damage it took when the time runs out (`rsUpdateWarCry`), so Vis Tenus may end before or after it. While it runs, the monster's
 play data carries a kept-skill entry so every client draws the War Cry aura. A monster that changes form
 (`rsCharChanger`) drops its War Cry, so the new form never inherits the old form's damage.
+
+### 12a. Vis Tenus (`dwVisTenusTime`)
+
+**Source**: the Magician's Vis Tenus hit, once it passed `rsRecvAttackData_Old`'s checks (`rsSkillHitEffect`).
+
+**Effect**: the monster's maximum and current life drop by `Vis_Tenus_Life` % of the maximum (a monster with
+no more life than that dies), and its attack and skill damage by `Vis_Tenus_Damage` %, for `Vis_Tenus_Time` s;
+`rsUpdateVisTenus` gives back what it took. A monster under it is not shrunk again; bosses, class 2, the siege
+objects, the ePT client's boss sound codes and a monster without a sound code are immune (`VisTenusRefused`); and
+the caster's next one waits for its end (`dwSkill_VisTenus_Time`). Every client draws the monster at half its
+size (150/256 from the default size) until it ends or dies. A monster that changes form drops it.
 
 ### 13. Quest Curse (`PlayCurseQuest`)
 
@@ -813,9 +829,12 @@ damage path is entered.
 | Berserker (incoming) | Incoming damage | Decrease | `Power -= Berserker_SubAbsorb[level]` |
 | Berserker (outgoing) | Outgoing attack power | Increase | `Power += Berserker_AddAttack[level]` |
 | Vague | Incoming damage | Block (% chance) | `rand() % 100 < Vague_EvasionPercent[level]` → no damage |
-| Bloody Berserker / Rain Maker / Nerves of Steel / Amplified | Incoming damage | Increase / decrease | `Power -= Bloody_Berserker_Absorb[level]` (negative), then `Rain_Maker_Absorb[level]`, `Nerves_Of_Steel_Absorb[level]` and `Amplified_Absorb[level]` (negative) (flat, returns FALSE if < 0) |
+| Bloody Berserker / Rain Maker / Nerves of Steel / Amplified / Blessing Krishna | Incoming damage | Increase / decrease | `Power -= Bloody_Berserker_Absorb[level]` (negative), then `Rain_Maker_Absorb[level]`, `Nerves_Of_Steel_Absorb[level]`, `Amplified_Absorb[level]` (negative) and, from players only, `Blessing_Krishna_Absorb[level]` (flat, returns FALSE if < 0) |
+| Summon Ramiel | Incoming damage | Block (% chance) | `rand() % 100 < Summon_Ramiel_Block[level]` → no damage, before Alas |
 | Circle Trap (monster) | Movement and animation | Decrease | `PlaySlowCount = Circle_Trap_Time*16`, `PlaySlowSpeed = 240-240*Circle_Trap_Slow/100` |
 | War Cry (monster) | Monster attack damage | Decrease | `Attack_Damage -= Attack_Damage * War_Cry_Damage[level] / 100` |
+| Vis Tenus (monster) | Monster life, attack and skill damage | Decrease | `Life[1] -= Life[1] * Vis_Tenus_Life[level] / 100`, `Attack_Damage` and `SkillDamage -= x * Vis_Tenus_Damage[level] / 100` |
+| Spirit Elemental / Third Anima | Spell base damage | Increase | `x += x * Param / 100`, Spirit Elemental first |
 | GodlyShield | Incoming damage | Decrease | `Power -= (Power * Godly_Shield_AbsorbPercent[level]) / 100` |
 | HolyValor | Outgoing vs undead | Increase | `Power += (Power * HolyValor_Param) / 100` (undead only) |
 | HolyReflection | Undead damage reflected | Reflect | Sends separate damage packet back to monster |

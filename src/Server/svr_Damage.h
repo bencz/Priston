@@ -54,3 +54,7 @@ int SpellPower( rsPLAYINFO *lpPlayInfo , const SPELL_DAMAGE &spell , int spirit 
 int rsRecordDamageError( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand );
 // Ends the Talaria buffs whose time is over and tells their players.
 void rsUpdateTalaria();
+// Gives back what Vis Tenus took from a monster when its time is over.
+void rsUpdateVisTenus( smCHAR *lpChar );
+// Spirit Elemental and Third Anima raise a spell's base damage bounds while they run.
+void rsSpellBoost( rsPLAYINFO *lpPlayInfo , int &min , int &max );

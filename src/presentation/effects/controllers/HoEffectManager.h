@@ -319,9 +319,15 @@ struct CompanionLook
 	const char	*Start;
 	const char	*End;
 	bool		Attacks;
+	const char	*Hand = nullptr;	// attackers: the particle on the casting hand
+	const char	*Hit = nullptr;		// attackers: the particle on the monster struck
+	int			DamagePlay = 0;		// attackers: the SKILL_PLAY byte of the hit sent to the server
 };
 
-inline constexpr CompanionLook MuspellCompanion = { "muspel.ASE", "MusPell", "MusPellStart", "MusPellEnd", true };
+inline constexpr CompanionLook MuspellCompanion = { "muspel.ASE", "MusPell", "MusPellStart", "MusPellEnd", true,
+	"MuspellHand", "MuspellHit1", SKILL_PLAY_SUMMON_MUSPELL };
+inline constexpr CompanionLook RamielCompanion = { "Ramiel.ASE", "Skill5PriestessRamiel", "Skill5PriestessRamielStart",
+	"Skill5PriestessRamielEnd", true, "Skill5PriestessRamielHand", "Skill5PriestessRamielHit1", SKILL_PLAY_SUMMON_RAMIEL };
 
 class HoEffectType_MusPel : public HoEffectTypeInterface
 {

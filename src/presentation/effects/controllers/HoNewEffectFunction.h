@@ -53,6 +53,7 @@ void SkillVengeance(POINT3D *curPos, POINT3D *desPos);
 void SkillCelestialGlacialSpike(smCHAR *pChar);
 void SkillCelestialRegnerationField(smCHAR *pChar, float time);
 void SkillCelestialMusPel(smCHAR* pChar, float time, float attackTime);
+void SkillCelestialRamiel(smCHAR* pChar, float time, float attackTime);
 // The Shaman's Migal or Midranda following its owner for `time` seconds; one per owner and skill.
 void SkillShamanCompanion(smCHAR* pChar, float time, int code);
 void CelestialChainLighting(smCHAR **pChar, int count);

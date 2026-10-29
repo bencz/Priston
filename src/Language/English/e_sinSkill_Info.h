@@ -707,6 +707,26 @@ F_Chain_Lightning,SKILL_CHAIN_LIGHTNING,SIN_SKILL_USE_RIGHT,Chain_Lightning_UseM
 {1,0,0},			{sinWM1,0,0,0,0,0,0,0},
 F_Summon_Muspell,SKILL_SUMMON_MUSPELL,SIN_SKILL_USE_RIGHT,Summon_Muspell_UseMana},
 
+{"Spirit Impact",		"Release a powerful shockwave   attack at nearby enemies.",
+80,		45,2,		77,3,
+{2,0,0},			{sinWM1,0,0,0,0,0,0,0},
+F_Spirit_Impact,SKILL_SPIRIT_IMPACT,SIN_SKILL_USE_RIGHT,Spirit_Impact_UseMana},
+
+{"Piercing Ice",		"Summon a sharp ice spear to    attack the enemy.",
+83,		50,2,		87,3,
+{2,0,0},			{sinWM1,0,0,0,0,0,0,0},
+F_Piercing_Ice,SKILL_PIERCING_ICE,SIN_SKILL_USE_RIGHT,Piercing_Ice_UseMana},
+
+{"Summon Ramiel",		"Summon an angel with lighting  attribute(transfer 150% Summon Muspell's undead attack         absorption rate).",
+86,		54,2,		800,0,
+{2,0,0},			{sinWM1,0,0,0,0,0,0,0},
+F_Summon_Ramiel,SKILL_SUMMON_RAMIEL,SIN_SKILL_USE_RIGHT,Summon_Ramiel_UseMana},
+
+{"Blessing Krishna",		"Increases defensive and        absorption power oneself with  the grace of God.",
+90,		60,2,		950,0,
+{2,0,0},			{sinWM1,0,0,0,0,0,0,0},
+F_Blessing_Krishna,SKILL_BLESSING_KRISHNA,SIN_SKILL_USE_RIGHT,Blessing_Krishna_UseMana},
+
 ///////////Magician
 {"Agony",			"sacrifice oneself to increase spirit.",
 10,		12,1,		82,2,
@@ -788,6 +808,26 @@ F_Distortion,SKILL_DISTORTION,SIN_SKILL_USE_RIGHT,Distortion_UseMana},
 70,		39,1,		190,0,
 {1,0,0},			{sinWM1,0,0,0,0,0,0,0},
 F_Meteo,SKILL_M_METEO,SIN_SKILL_USE_RIGHT,Meteo_UseMana},
+
+{"Silraphim",		"Use the power of Silraphim to  attack nearby enemies.",
+80,		45,2,		87,3,
+{2,0,0},			{sinWM1,0,0,0,0,0,0,0},
+F_Silraphim,SKILL_SILRAPHIM,SIN_SKILL_USE_RIGHT,Silraphim_UseMana},
+
+{"Vis Tenus",		"Shrink the enemy, reducing     their HP and damage.",
+83,		50,2,		460,0,
+{2,0,0},			{sinWM1,0,0,0,0,0,0,0},
+F_Vis_Tenus,SKILL_VIS_TENUS,SIN_SKILL_USE_RIGHT,Vis_Tenus_UseMana},
+
+{"Prima Ignis",		"Conjure a primal fireball for a powerful attack.",
+86,		54,2,		81,3,
+{2,0,0},			{sinWM1,0,0,0,0,0,0,0},
+F_Prima_Ignis,SKILL_PRIMA_IGNIS,SIN_SKILL_USE_RIGHT,Prima_Ignis_UseMana},
+
+{"Third Anima",		"Decreases your Max MP to       increase magical power.",
+90,		60,2,		150,1,
+{2,0,0},			{sinWM1,0,0,0,0,0,0,0},
+F_Third_Anima,SKILL_THIRD_ANIMA,SIN_SKILL_USE_RIGHT,Third_Anima_UseMana},
 
 //Assassin
 {"Stinger",		"Dash in front of the enemy and deal fatal damage.",

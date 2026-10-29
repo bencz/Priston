@@ -393,6 +393,23 @@ extern int Summon_Muspell_BlockPercent[10];         //유저 블록율
 extern int Summon_Muspell_Time[10];					//유지시간
 extern int Summon_Muspell_UseMana[10];   
 
+// Priestess tier 5
+extern int Spirit_Impact_UseMana[10];
+extern int Spirit_Impact_Range[10];
+extern SPELL_DAMAGE Spirit_Impact_Damage[10];
+extern int Piercing_Ice_UseMana[10];
+extern int Piercing_Ice_Percent[10];
+extern int Piercing_Ice_Damage[10][2];
+extern int Summon_Ramiel_UseMana[10];
+extern int Summon_Ramiel_Time[10];
+extern int Summon_Ramiel_Delay[10];
+extern int Summon_Ramiel_Block[10];
+extern int Summon_Ramiel_Damage[10][2];
+extern int Blessing_Krishna_UseMana[10];
+extern int Blessing_Krishna_Time[10];
+extern int Blessing_Krishna_Defense[10];
+extern int Blessing_Krishna_Absorb[10];
+
 /////////////메지션
 //어고니
 extern int Agony_UseMana[10];
@@ -453,6 +470,36 @@ extern float Spirit_Elemental_RegenMana[10];
 extern int Spirit_Elemental_Damage[10];
 extern int Spirit_Elemental_Time[10];
 extern int Spirit_Elemental_UseMana[10];
+
+// Magician tier 5
+extern int Silraphim_UseMana[10];
+extern SPELL_DAMAGE Silraphim_Damage[10];
+extern int Silraphim_Range[10];
+extern int Vis_Tenus_UseMana[10];
+extern int Vis_Tenus_Life[10];
+extern int Vis_Tenus_Damage[10];
+extern int Vis_Tenus_Time[10];
+// Vis Tenus may not shrink these monsters (the ePT client's list by sound code: castle doors, crystals and towers,
+// Babel, Death Knight, Mokova, Kelvezu, Hestian, Fury and the other bosses), nor one without a sound code.
+inline bool VisTenusRefused( DWORD soundCode )
+{
+	static constexpr DWORD refused[] = {
+		0x5010 , 0x5020 , 0x5021 , 0x5022 , 0x5023 , 0x5030 , 0x1600 , 0x1680 , 0x18B0 , 0x1830 , 0x2470 , 0x2260 , 0x1310 ,
+		0x2347 , 0x234F , 0x2040 , 0x2050 , 0x235F , 0x2357 , 0x2367 , 0x236F , 0x2307 ,
+	};
+	if ( !soundCode ) return true;
+	for ( const DWORD sound : refused )
+		if ( soundCode==sound ) return true;
+	return false;
+}
+extern int Prima_Ignis_UseMana[10];
+extern int Prima_Ignis_Damage[10][2];
+extern int Prima_Ignis_Percent[10];
+extern int Third_Anima_UseMana[10];
+extern int Third_Anima_Time[10];
+extern int Third_Anima_Damage[10];
+extern int Third_Anima_ManaLoss[10];
+extern int Third_Anima_SpiritBonus[10];
 
 //댄싱 스워드
 extern int Dancing_Sword_IceDamage[10][2];

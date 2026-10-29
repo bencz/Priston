@@ -8223,6 +8223,7 @@ int rsCharChanger( smCHAR *lpChar , smCHAR_INFO *lpCharInfo , smCHAR_MONSTER_INF
 	// The new form starts without the old form's War Cry.
 	lpChar->dwWarCryTime = 0;
 	lpChar->WarCryCritical = 0;
+	lpChar->dwVisTenusTime = 0;
 
 	//물약 갯수 등록
 	if ( lpChar->smMonsterInfo.PotionCount ) {
@@ -9315,6 +9316,7 @@ int srAutoPlayMain()
 			if ( chrAutoPlayer[ChrCnt].Flag ) {
 				lpActiveChar = &chrAutoPlayer[ChrCnt];
 				rsUpdateWarCry( lpActiveChar );
+				rsUpdateVisTenus( lpActiveChar );
 				if ( chrAutoPlayer[ChrCnt].NearPlayCount ||	chrAutoPlayer[ChrCnt].MotionInfo->State==CHRMOTION_STATE_DEAD || 
 					chrAutoPlayer[ChrCnt].smMonsterInfo.EventCode ) {
 
@@ -10920,6 +10922,13 @@ int AddNewPlayInfo( smWINSOCK *lpsmSock )
 	rsPlayInfo[cnt].dwSkill_HolyBenedic_Param = 0;
 	rsPlayInfo[cnt].dwSkill_Talaria_Time = 0;
 	rsPlayInfo[cnt].dwSkill_Talaria_Param = 0;
+	rsPlayInfo[cnt].dwSkill_SummonRamiel_Time = 0;
+	rsPlayInfo[cnt].dwSkill_SummonRamiel_Param = 0;
+	rsPlayInfo[cnt].dwSkill_BlessingKrishna_Time = 0;
+	rsPlayInfo[cnt].dwSkill_BlessingKrishna_Param = 0;
+	rsPlayInfo[cnt].dwSkill_ThirdAnima_Time = 0;
+	rsPlayInfo[cnt].dwSkill_ThirdAnima_Param = 0;
+	rsPlayInfo[cnt].dwSkill_VisTenus_Time = 0;
 	rsPlayInfo[cnt].dwSkill_Vague_Param = 0;
 
 	rsPlayInfo[cnt].dwSkill_ForceOfNature_Time = 0;
@@ -29455,6 +29464,12 @@ int rsCancelSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand )
 			lpPlayInfo->dwSkill_Amplified_Param = 0;
 			lpPlayInfo->dwSkill_HolyBenedic_Time = 0;
 			lpPlayInfo->dwSkill_HolyBenedic_Param = 0;
+			lpPlayInfo->dwSkill_SummonRamiel_Time = 0;
+			lpPlayInfo->dwSkill_SummonRamiel_Param = 0;
+			lpPlayInfo->dwSkill_BlessingKrishna_Time = 0;
+			lpPlayInfo->dwSkill_BlessingKrishna_Param = 0;
+			lpPlayInfo->dwSkill_ThirdAnima_Time = 0;
+			lpPlayInfo->dwSkill_ThirdAnima_Param = 0;
 			lpPlayInfo->dwSkill_AdventMigal_Time = 0;
 			lpPlayInfo->dwSkill_AdventMigal_Param = 0;
 			
@@ -29897,6 +29912,8 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 			{
 				lpPlayInfo->dwSkill_SpiritElemental_Time = dwPlayServTime+Spirit_Elemental_Time[point]*1000;
 				lpPlayInfo->dwSkill_SpiritElemental_Param = Spirit_Elemental_Damage[point];
+				lpPlayInfo->dwSkill_ThirdAnima_Time = 0;
+				lpPlayInfo->dwSkill_ThirdAnima_Param = 0;
 			}
 			break;
 
@@ -30023,6 +30040,37 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 				lpChar->sMoveStepCount[1] = 2;
 				lpChar->smCharInfo.wPlayClass[1] = fONE+point*15;
 			}
+			break;
+
+		case SKILL_PLAY_SUMMON_RAMIEL:
+			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_PRIESTESS || !rsCheckSkillLevel( lpPlayInfo , dwSkillCode ) ) break;
+			lpPlayInfo->dwSkill_SummonRamiel_Time = dwPlayServTime+Summon_Ramiel_Time[point]*1000;
+			lpPlayInfo->dwSkill_SummonRamiel_Param = point;
+			break;
+
+		case SKILL_PLAY_BLESSING_KRISHNA:
+			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_PRIESTESS || !rsCheckSkillLevel( lpPlayInfo , dwSkillCode ) ) break;
+			lpPlayInfo->dwSkill_BlessingKrishna_Time = dwPlayServTime+Blessing_Krishna_Time[point]*1000;
+			lpPlayInfo->dwSkill_BlessingKrishna_Param = point;
+			break;
+
+		case SKILL_PLAY_THIRD_ANIMA:
+			// On the caster, or on a Magician, Priestess or Shaman who has none running, with the bonus of the caster's
+			// Spirit Elemental level (tier 3, slot 3) that the ePT server adds. It ends Spirit Elemental, and that ends it.
+			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_MAGICIAN || !rsCheckSkillLevel( lpPlayInfo , dwSkillCode ) ) break;
+			lpPlayInfo2 = lpTransCommand->SParam ? srFindUserFromSerial( lpTransCommand->SParam ) : lpPlayInfo;
+			if ( !lpPlayInfo2 ) break;
+			if ( lpPlayInfo2!=lpPlayInfo && ( lpPlayInfo2->dwSkill_ThirdAnima_Time>=dwPlayServTime ||
+				( lpPlayInfo2->smCharInfo.JOB_CODE!=JOBCODE_MAGICIAN && lpPlayInfo2->smCharInfo.JOB_CODE!=JOBCODE_PRIESTESS &&
+				lpPlayInfo2->smCharInfo.JOB_CODE!=JOBCODE_SHAMAN ) ) ) break;
+			lpPlayInfo2->dwSkill_ThirdAnima_Time = dwPlayServTime+Third_Anima_Time[point]*1000;
+			lpPlayInfo2->dwSkill_ThirdAnima_Param = Third_Anima_Damage[point];
+			lpPlayInfo2->dwSkill_SpiritElemental_Time = 0;
+			lpPlayInfo2->dwSkill_SpiritElemental_Param = 0;
+			lv = lpPlayInfo->bSkillPoint[SKILL_SLOTS_PER_TIER*2+3-1];
+			if ( lv>=1 && lv<=10 ) lpPlayInfo2->dwSkill_ThirdAnima_Param += Third_Anima_SpiritBonus[lv-1];
+			if ( lpPlayInfo2!=lpPlayInfo && lpPlayInfo2->lpsmSock )
+				lpPlayInfo2->lpsmSock->Send2( (char *)lpTransCommand , lpTransCommand->size , TRUE );
 			break;
 
 		case SKILL_PLAY_AMPLIFIED:

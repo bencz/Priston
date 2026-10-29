@@ -1126,7 +1126,8 @@ int OpenPlaySkill( sSKILL *lpSkill )
 		break;
 
 	case SKILL_SUMMON_MUSPELL:
-		if ( lpCurPlayer->MotionInfo->State<0x100 ) {
+		// Summon Muspell and Summon Ramiel exclude each other.
+		if ( lpCurPlayer->MotionInfo->State<0x100 && !cSkill.SearchContiueSkill( SKILL_SUMMON_RAMIEL ) ) {
 			if ( lpSkill->Skill_Info.FuncPointer()==TRUE ) {
 
 				lpCurPlayer->AttackSkil = SKILL_PLAY_SUMMON_MUSPELL;
@@ -1393,7 +1394,7 @@ int PlaySkillAttack( sSKILL *lpSkill , smCHAR *lpChar )
 
 	if ( lpSkill->CODE==SKILL_HEALING || lpSkill->CODE==SKILL_ENCHANT_WEAPON || 
 		lpSkill->CODE==SKILL_VIRTUAL_LIFE || lpSkill->CODE==SKILL_TRIUMPH_OF_VALHALLA ||
-		lpSkill->CODE==SKILL_HOLY_BENEDIC || lpSkill->CODE==SKILL_TALARIA ) {
+		lpSkill->CODE==SKILL_HOLY_BENEDIC || lpSkill->CODE==SKILL_TALARIA || lpSkill->CODE==SKILL_THIRD_ANIMA ) {
 			skFlag = TRUE;
 		}
 	else {

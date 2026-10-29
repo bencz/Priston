@@ -34,9 +34,9 @@ struct SkillFixture
 {
     const char* name;
     const char* buttonStem;
-    // Candidate order does not specify execution order or attachment. Four is
+    // Candidate order does not specify execution order or attachment. Five is
     // the largest bundle in these fixtures, not a limit on gameplay effects.
-    std::array<ParticleFixture, 4> particles;
+    std::array<ParticleFixture, 5> particles;
     std::array<const char*, 3> sounds;
 };
 
@@ -183,6 +183,17 @@ constexpr TierFiveFixture tierFive[] = {
         {"GalaxyCoup", "MA83 G_Coup", {"Skill5_Atalanta_Galaxy_CoupEffect", "Skill5AtalantaGalaxyCoup"}, {}},
         {"SummonArcuda", "MA86 S_Arcuda", {"Skill5_Atalanta_SummonArcuda_Effect"}, {}},
         {"SnippyFear", "MA90 S_Fear", {"Skill5AtalantaSnippyFearShot"}, {}}}},
+    {"Priestess", "image/Sinimage/skill/Priestess/Button/", "wav/Effects/Skill/Morion/", {
+        {"SpiritImpact", "MP80 S_Impact", {}, {}},
+        {"PiercingIce", "MP83 P_Ice", {"Skill5PriestessPiercingIce1", "Skill5PriestessPiercingIce2", "Skill5PriestessPiercingIceHit"}, {}},
+        {"SummonRamiel", "MP86 S_Ramiel", {"Skill5PriestessRamiel", "Skill5PriestessRamielStart", "Skill5PriestessRamielEnd",
+            "Skill5PriestessRamielHand", "Skill5PriestessRamielHit1"}, {}},
+        {"BlessingKrishna", "MP90 B_Krishna", {"S5_Pr_BlessingKrishna", "S5_Pr_BlessingKrishna_Effect"}, {}}}},
+    {"Magician", "image/Sinimage/skill/Magician/Button/", "wav/Effects/Skill/Morion/", {
+        {"Silraphim", "MM80 Silraphim", {}, {}},
+        {"VisTenus", "MM83 V_Tenus", {}, {}},
+        {"PrimaIgnis", "MM86 P_Ignis", {"Skill5MagicianPrimaIgnisShot"}, {}},
+        {"ThirdAnima", "MM90 T_Anima", {}, {}}}},
 };
 
 constexpr ClassFixture classes[] = {

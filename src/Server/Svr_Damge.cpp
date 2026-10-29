@@ -214,8 +214,47 @@ static void rsHoldMonster( smCHAR *lpChar , int seconds )
 		lpChar->SetMotionFromCode( CHRMOTION_STATE_DAMAGE );
 }
 
+// Vis Tenus shrinks a monster: it loses a share of its maximum life (the rest of its life when that is less,
+// which kills it) and of its damage for a while; rsUpdateVisTenus gives them back. Returns whether it shrank it.
+static bool rsApplyVisTenus( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , int point )
+{
+	if ( lpChar->dwVisTenusTime || lpChar->smCharInfo.Life[0]<=0 || VisTenusRefused( lpChar->smCharInfo.dwCharSoundCode ) ) return false;
+	const int cut = (int)( ((long long)lpChar->smCharInfo.Life[1]*Vis_Tenus_Life[point])/100 );
+	if ( lpChar->smCharInfo.Life[0]<=cut ) {
+		const int left = lpChar->smCharInfo.Life[0];
+		lpChar->smCharInfo.Life[0] = 0;
+		if ( lpChar->lpAttackDamageList || lpChar->lpAttackDamageList_BlessCastle ) rsRecordCharDamage( lpPlayInfo , lpChar , left );
+		lpChar->SetMotionFromCode( CHRMOTION_STATE_DEAD );
+		lpChar->lpExt2 = (void *)lpPlayInfo;
+		return false;
+	}
+	lpChar->dwVisTenusTime = dwPlayServTime+Vis_Tenus_Time[point]*1000;
+	lpChar->VisTenusLife = cut;
+	lpChar->smCharInfo.Life[1] -= cut;
+	lpChar->smCharInfo.Life[0] -= cut;
+	for ( int i=0 ; i<2 ; i++ ) {
+		lpChar->VisTenusDamage[i] = (lpChar->smCharInfo.Attack_Damage[i]*Vis_Tenus_Damage[point])/100;
+		lpChar->smCharInfo.Attack_Damage[i] -= lpChar->VisTenusDamage[i];
+		lpChar->VisTenusSkillDamage[i] = (short)((lpChar->smMonsterInfo.SkillDamage[i]*Vis_Tenus_Damage[point])/100);
+		lpChar->smMonsterInfo.SkillDamage[i] -= lpChar->VisTenusSkillDamage[i];
+	}
+	return true;
+}
+
+void rsUpdateVisTenus( smCHAR *lpChar )
+{
+	if ( !lpChar->dwVisTenusTime || lpChar->dwVisTenusTime>dwPlayServTime || lpChar->smCharInfo.Life[0]<=0 ) return;
+	lpChar->smCharInfo.Life[1] += lpChar->VisTenusLife;
+	lpChar->smCharInfo.Life[0] += lpChar->VisTenusLife;
+	for ( int i=0 ; i<2 ; i++ ) {
+		lpChar->smCharInfo.Attack_Damage[i] += lpChar->VisTenusDamage[i];
+		lpChar->smMonsterInfo.SkillDamage[i] += lpChar->VisTenusSkillDamage[i];
+	}
+	lpChar->dwVisTenusTime = 0;
+}
+
 // The hit's effects once it passed rsRecvAttackData_Old's checks: Haunt's and Side Spin Attack's drains, and the
-// holds of Soul Manacle, Power Dash and Evade Shot, which later hits do not end. lifeBefore: the monster's life
+// holds of Soul Manacle, Power Dash and Evade Shot, which later hits do not end, and Vis Tenus. lifeBefore: the monster's life
 // before the hit.
 void rsSkillHitEffect( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , DWORD skillCode , int lifeBefore )
 {
@@ -249,6 +288,11 @@ void rsSkillHitEffect( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , DWORD skillCode
 			if ( job!=JOBCODE_SHAMAN ) return;
 			rsHoldMonster( lpChar , Soul_Manacle_Time[point] );
 			break;
+		case SKILL_PLAY_VIS_TENUS:
+			// One at a time per caster: the next waits for this one's end.
+			if ( job!=JOBCODE_MAGICIAN || lpPlayInfo->dwSkill_VisTenus_Time>dwPlayServTime ) return;
+			lpPlayInfo->dwSkill_VisTenus_Time = rsApplyVisTenus( lpPlayInfo , lpChar , point ) ? dwPlayServTime+Vis_Tenus_Time[point]*1000 : 0;
+			break;
 	}
 }
 
@@ -261,15 +305,34 @@ static void rsTurnToAttacker( smCHAR *lpChar , rsPLAYINFO *lpPlayInfo )
 	lpChar->Angle.y = toward;
 }
 
+// Spirit Elemental, then Third Anima (a Magician's, or one a Magician gave), raise a spell's base damage.
+void rsSpellBoost( rsPLAYINFO *lpPlayInfo , int &min , int &max )
+{
+	const auto boost = [&]( DWORD &time , DWORD &param ) {
+		if ( !time ) return;
+		if ( time<=dwPlayServTime ) {
+			time = 0;
+			param = 0;
+			return;
+		}
+		min += (min*(int)param)/100;
+		max += (max*(int)param)/100;
+	};
+	boost( lpPlayInfo->dwSkill_SpiritElemental_Time , lpPlayInfo->dwSkill_SpiritElemental_Param );
+	boost( lpPlayInfo->dwSkill_ThirdAnima_Time , lpPlayInfo->dwSkill_ThirdAnima_Param );
+}
+
 // A spell's damage roll from the caster's level, Spirit and weapon damage; the weapon part is
 // capped by the character's damage limit like any client-sent damage.
 int SpellPower( rsPLAYINFO *lpPlayInfo , const SPELL_DAMAGE &spell , int spirit , const short weapon[2] )
 {
+	int base[2] = { spell.Base[0] , spell.Base[1] };
+	rsSpellBoost( lpPlayInfo , base[0] , base[1] );
 	int bound[2];
 	for ( int i=0 ; i<2 ; i++ ) {
 		int damage = weapon[i]<lpPlayInfo->sLimitDamage[i] ? weapon[i] : lpPlayInfo->sLimitDamage[i];
 		if ( damage<0 ) damage = 0;
-		bound[i] = spell.Base[i] + (lpPlayInfo->smCharInfo.Level*spell.LevelPercent)/100 + spell.WeaponMultiplier[i]*damage;
+		bound[i] = base[i] + (lpPlayInfo->smCharInfo.Level*spell.LevelPercent)/100 + spell.WeaponMultiplier[i]*damage;
 		if ( spell.SpiritDivisor[i] ) bound[i] += spirit/spell.SpiritDivisor[i];
 	}
 	return GetRandomPos( bound[0] , bound[1] );
@@ -1189,11 +1252,14 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 	if ( !rsAbsorbByBuff( lpPlayInfo2->dwSkill_BloodyBerserker_Time , lpPlayInfo2->dwSkill_BloodyBerserker_Param , Bloody_Berserker_Absorb , TransAttackData.Power ) ||
 		!rsAbsorbByBuff( lpPlayInfo2->dwSkill_RainMaker_Time , lpPlayInfo2->dwSkill_RainMaker_Param , Rain_Maker_Absorb , TransAttackData.Power ) ||
 		!rsAbsorbByBuff( lpPlayInfo2->dwSkill_NervesOfSteel_Time , lpPlayInfo2->dwSkill_NervesOfSteel_Param , Nerves_Of_Steel_Absorb , TransAttackData.Power ) ||
-		!rsAbsorbByBuff( lpPlayInfo2->dwSkill_Amplified_Time , lpPlayInfo2->dwSkill_Amplified_Param , Amplified_Absorb , TransAttackData.Power ) )
+		!rsAbsorbByBuff( lpPlayInfo2->dwSkill_Amplified_Time , lpPlayInfo2->dwSkill_Amplified_Param , Amplified_Absorb , TransAttackData.Power ) ||
+		!rsAbsorbByBuff( lpPlayInfo2->dwSkill_BlessingKrishna_Time , lpPlayInfo2->dwSkill_BlessingKrishna_Param , Blessing_Krishna_Absorb , TransAttackData.Power ) )
 		return FALSE;
 	
 
 	if ( rsBuffEvades( lpPlayInfo2 , lpPlayInfo2->dwSkill_Vague_Time , lpPlayInfo2->dwSkill_Vague_Param , Vague_EvasionPercent , SKILL_PLAY_VAGUE , lpPlayInfo->dwObjectSerial , lpPlayInfo->smCharInfo.szName ) )
+		return FALSE;
+	if ( rsBuffEvades( lpPlayInfo2 , lpPlayInfo2->dwSkill_SummonRamiel_Time , lpPlayInfo2->dwSkill_SummonRamiel_Param , Summon_Ramiel_Block , SKILL_PLAY_SUMMON_RAMIEL , lpPlayInfo->dwObjectSerial , lpPlayInfo->smCharInfo.szName ) )
 		return FALSE;
 	if ( rsBuffEvades( lpPlayInfo2 , lpPlayInfo2->dwSkill_Alas_Time , lpPlayInfo2->dwSkill_Alas_Param , Alas_Evasion , SKILL_PLAY_ALAS , lpPlayInfo->dwObjectSerial , lpPlayInfo->smCharInfo.szName ) )
 		return FALSE;
@@ -3214,6 +3280,15 @@ static void rsNormalMonsterBonus( smCHAR *lpChar , TRANS_ATTACKDATA *lpTransAtta
 		lpTransAttackData->Power += (lpTransAttackData->Power*30)/100;
 }
 
+// Piercing Ice and Prima Ignis (ePT): the boosted table roll plus the attack damage raised by a rate.
+static int rsAttackSpell( rsPLAYINFO *lpPlayInfo , const int damage[2] , int rate , const TRANS_ATTACKDATA2 *lpPacket )
+{
+	int bound[2] = { damage[0] , damage[1] };
+	rsSpellBoost( lpPlayInfo , bound[0] , bound[1] );
+	for ( int i=0 ; i<2 ; i++ ) bound[i] += lpPacket->Power[i]+(lpPacket->Power[i]*rate)/100;
+	return GetRandomPos( bound[0] , bound[1] );
+}
+
 // Per-point damage boost (%) of the original classes' tier-5 strikes.
 static const int *TierFiveStrikeBoost( DWORD play )
 {
@@ -3486,6 +3561,7 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 
 			power[0] = HolyBolt_Damage[Point][0];// + lpTransAttackData2->Critical[1]/8;
 			power[1] = HolyBolt_Damage[Point][1];// + lpTransAttackData2->Critical[1]/4;
+			rsSpellBoost( lpPlayInfo , power[0] , power[1] );
 
 			// Àåº° - ½ºÅ³¹ë·±½º Á¶Á¤(10.08.10)
 			power[0]+=lpTransAttackData2->Power2[0]/3; // ¹«¹Î/3
@@ -3507,8 +3583,11 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 		//	pow2 = M_Spark_Damage[Point][1]+lpTransAttackData2->Power2[1];//+(lpTransAttackData2->Critical[1]/4);
 
 			 // Àåº° - ½ºÅ³¹ë·±½º Á¶Á¤(10.08.10)
-			pow1 = M_Spark_Damage[Point][0] + (lpTransAttackData2->Critical[1]/8) + (lpTransAttackData2->Power2[0]/3);
-			pow2 = M_Spark_Damage[Point][1] + (lpTransAttackData2->Critical[1]/6) + (lpTransAttackData2->Power2[1]/3);
+			pow1 = M_Spark_Damage[Point][0];
+			pow2 = M_Spark_Damage[Point][1];
+			rsSpellBoost( lpPlayInfo , pow1 , pow2 );
+			pow1 += (lpTransAttackData2->Critical[1]/8) + (lpTransAttackData2->Power2[0]/3);
+			pow2 += (lpTransAttackData2->Critical[1]/6) + (lpTransAttackData2->Power2[1]/3);
 
 			pow = GetRandomPos( pow1 , pow2 );
 			pow *= Param;
@@ -3522,16 +3601,7 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 			power[0] = FireBolt_Damage[Point][0];//+lpTransAttackData2->Critical[1]/8;
 			power[1] = FireBolt_Damage[Point][1];//+lpTransAttackData2->Critical[1]/4;
 
-			if ( lpPlayInfo->dwSkill_SpiritElemental_Time ) {		//½ºÇÇ¸´¿¤¸®¸àÅ» µ¥¹ÌÁö °¡Áß
-				if ( lpPlayInfo->dwSkill_SpiritElemental_Time>dwPlayServTime ) {
-					power[0]+=(power[0]*lpPlayInfo->dwSkill_SpiritElemental_Param)/100;
-					power[1]+=(power[1]*lpPlayInfo->dwSkill_SpiritElemental_Param)/100;
-				}
-				else {
-					lpPlayInfo->dwSkill_SpiritElemental_Time = 0;
-					lpPlayInfo->dwSkill_SpiritElemental_Param = 0;
-				}
-			}
+			rsSpellBoost( lpPlayInfo , power[0] , power[1] );
 
 			// Àåº° - ½ºÅ³¹ë·±½º Á¶Á¤(10.08.10)
 			power[0]+= lpTransAttackData2->Power2[0]/3; // ¹«¹Î/3
@@ -3554,16 +3624,7 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 			pow1 = Dead_Ray_Damage[Point][0];
 			pow2 = Dead_Ray_Damage[Point][1];
 
-			if ( lpPlayInfo->dwSkill_SpiritElemental_Time ) {		//½ºÇÇ¸´¿¤¸®¸àÅ» µ¥¹ÌÁö °¡Áß
-				if ( lpPlayInfo->dwSkill_SpiritElemental_Time>dwPlayServTime ) {
-					pow1+=(pow1*lpPlayInfo->dwSkill_SpiritElemental_Param)/100;
-					pow2+=(pow2*lpPlayInfo->dwSkill_SpiritElemental_Param)/100;
-				}
-				else {
-					lpPlayInfo->dwSkill_SpiritElemental_Time = 0;
-					lpPlayInfo->dwSkill_SpiritElemental_Param = 0;
-				}
-			}
+			rsSpellBoost( lpPlayInfo , pow1 , pow2 );
 
 			/*
 
@@ -3788,6 +3849,32 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 			lpTransAttackData->Power += (lpTransAttackData->Power*TierFiveStrikeBoost( dwSkillCode )[Point])/100;
 			break;
 
+		case SKILL_PLAY_PIERCING_ICE:
+		case SKILL_PLAY_PRIMA_IGNIS:
+			if ( lpPlayInfo->smCharInfo.JOB_CODE!=( dwSkillCode==SKILL_PLAY_PIERCING_ICE ? JOBCODE_PRIESTESS : JOBCODE_MAGICIAN ) ) return FALSE;
+			lpTransAttackData->Power = dwSkillCode==SKILL_PLAY_PIERCING_ICE ?
+				rsAttackSpell( lpPlayInfo , Piercing_Ice_Damage[Point] , Piercing_Ice_Percent[Point] , lpTransAttackData2 ) :
+				rsAttackSpell( lpPlayInfo , Prima_Ignis_Damage[Point] , Prima_Ignis_Percent[Point] , lpTransAttackData2 );
+			lpTransAttackData2->Critical[0] = 0;
+			break;
+
+		case SKILL_PLAY_SUMMON_RAMIEL:
+			// The angel's hit while it is out.
+			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_PRIESTESS ) return FALSE;
+			if ( !lpPlayInfo->dwSkill_SummonRamiel_Time || lpPlayInfo->dwSkill_SummonRamiel_Time<dwPlayServTime ) {
+				lpPlayInfo->dwSkill_SummonRamiel_Time = 0;
+				return FALSE;
+			}
+			lpTransAttackData->Power = GetRandomPos( Summon_Ramiel_Damage[lpPlayInfo->dwSkill_SummonRamiel_Param][0] ,
+				Summon_Ramiel_Damage[lpPlayInfo->dwSkill_SummonRamiel_Param][1] );
+			lpTransAttackData2->Critical[0] = 0;
+			break;
+
+		case SKILL_PLAY_VIS_TENUS:
+			// The hit is the plain roll; the shrink follows once it passed the checks (rsSkillHitEffect).
+			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_MAGICIAN ) return FALSE;
+			break;
+
 		case SKILL_PLAY_SOUL_BREAKER:
 		case SKILL_PLAY_SAINT_BLADE:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_KNIGHT ) return FALSE;
@@ -3983,8 +4070,11 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 				*/
 
 				// Àåº° - ½ºÅ³¹ë·±½º Á¶Á¤(10.08.10)
-				pow1 = Vigor_Ball_Damage[Point][0] + (lpPlayInfo->smCharInfo.Level/2) + (lpTransAttackData2->Critical[1]/6);
-				pow2 = Vigor_Ball_Damage[Point][1] + (lpPlayInfo->smCharInfo.Level/2) + (lpTransAttackData2->Critical[1]/3);
+				pow1 = Vigor_Ball_Damage[Point][0];
+				pow2 = Vigor_Ball_Damage[Point][1];
+				rsSpellBoost( lpPlayInfo , pow1 , pow2 );
+				pow1 += (lpPlayInfo->smCharInfo.Level/2) + (lpTransAttackData2->Critical[1]/6);
+				pow2 += (lpPlayInfo->smCharInfo.Level/2) + (lpTransAttackData2->Critical[1]/3);
 
 
 				lpTransAttackData->Power = GetRandomPos( pow1, pow2 );
@@ -4233,8 +4323,8 @@ void rsApplyWarCry( smCHAR *lpChar , int point )
 
 	lpChar->dwWarCryTime = dwPlayServTime+War_Cry_Time[point]*1000;
 	for ( int i=0;i<2;i++ ) {
-		lpChar->WarCryDamage[i] = lpChar->smCharInfo.Attack_Damage[i];
-		lpChar->smCharInfo.Attack_Damage[i] -= (lpChar->smCharInfo.Attack_Damage[i]*War_Cry_Damage[point])/100;
+		lpChar->WarCryDamage[i] = (lpChar->smCharInfo.Attack_Damage[i]*War_Cry_Damage[point])/100;
+		lpChar->smCharInfo.Attack_Damage[i] -= lpChar->WarCryDamage[i];
 	}
 	lpChar->WarCryCritical = War_Cry_Critical[point];
 }
@@ -4242,7 +4332,7 @@ void rsApplyWarCry( smCHAR *lpChar , int point )
 void rsUpdateWarCry( smCHAR *lpChar )
 {
 	if ( !lpChar->dwWarCryTime || lpChar->dwWarCryTime>dwPlayServTime || lpChar->smCharInfo.Life[0]<=0 ) return;
-	for ( int i=0;i<2;i++ ) lpChar->smCharInfo.Attack_Damage[i] = lpChar->WarCryDamage[i];
+	for ( int i=0;i<2;i++ ) lpChar->smCharInfo.Attack_Damage[i] += lpChar->WarCryDamage[i];
 	lpChar->dwWarCryTime = 0;
 	lpChar->WarCryCritical = 0;
 }
@@ -5302,6 +5392,17 @@ int rsSetSkillRangeAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTAC
 			return rsRaisedArea( lpTransSkillAttackData , lpTransRangeAttack ,
 				( dwSkillCode==SKILL_PLAY_CRESCENT_MOON ? Crescent_Moon_Damage : Galaxy_Coup_Damage )[Point] );
 
+		case SKILL_PLAY_SPIRIT_IMPACT:
+		case SKILL_PLAY_SILRAPHIM:
+			// The ePT server's spell roll, with the Spirit it holds for the caster.
+			if ( lpPlayInfo->smCharInfo.JOB_CODE!=( dwSkillCode==SKILL_PLAY_SPIRIT_IMPACT ? JOBCODE_PRIESTESS : JOBCODE_MAGICIAN ) ) return FALSE;
+			lpTransSkillAttackData->AttackSize = ( dwSkillCode==SKILL_PLAY_SPIRIT_IMPACT ? Spirit_Impact_Range : Silraphim_Range )[Point];
+			lpTransSkillAttackData->Power = SpellPower( lpPlayInfo ,
+				( dwSkillCode==SKILL_PLAY_SPIRIT_IMPACT ? Spirit_Impact_Damage : Silraphim_Damage )[Point] ,
+				lpPlayInfo->smCharInfo.Spirit , lpTransRangeAttack->Power2 );
+			lpTransSkillAttackData->AttackState = 0;
+			return TRUE;
+
 		case SKILL_PLAY_FINAL_SPEAR:
 			// A flat roll on up to Final_Spear_MaxHits monsters around the caster.
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_PIKEMAN || lpTransSkillAttackData->TargetCount>Final_Spear_MaxHits[Point] ) return FALSE;
@@ -5340,8 +5441,11 @@ int rsSetSkillRangeAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTAC
 			*/
 
 			// Àåº° - ½ºÅ³¹ë·±½º Á¶Á¤(10.08.10)
-			pow1 = Divine_Lightning_Damage[Point][0] + (lpTransRangeAttack->Critical[1]/6);
-			pow2 = Divine_Lightning_Damage[Point][1] + (lpTransRangeAttack->Critical[1]/3);
+			pow1 = Divine_Lightning_Damage[Point][0];
+			pow2 = Divine_Lightning_Damage[Point][1];
+			rsSpellBoost( lpPlayInfo , pow1 , pow2 );
+			pow1 += (lpTransRangeAttack->Critical[1]/6);
+			pow2 += (lpTransRangeAttack->Critical[1]/3);
 
 			pow1 += (lpPlayInfo->smCharInfo.Level/2);
 			pow2 += (lpPlayInfo->smCharInfo.Level/2);
@@ -5501,16 +5605,7 @@ int rsSetSkillRangeAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTAC
 			pow1 = FireBall_Damage[Point][0];
 			pow2 = FireBall_Damage[Point][1];
 
-			if ( lpPlayInfo->dwSkill_SpiritElemental_Time ) {		//½ºÇÇ¸´¿¤¸®¸àÅ» µ¥¹ÌÁö °¡Áß
-				if ( lpPlayInfo->dwSkill_SpiritElemental_Time>dwPlayServTime ) {
-					pow1 += ( pow1 * lpPlayInfo->dwSkill_SpiritElemental_Param )/100;
-					pow2 += ( pow2 * lpPlayInfo->dwSkill_SpiritElemental_Param )/100;
-				}
-				else {
-					lpPlayInfo->dwSkill_SpiritElemental_Time = 0;
-					lpPlayInfo->dwSkill_SpiritElemental_Param = 0;
-				}
-			}
+			rsSpellBoost( lpPlayInfo , pow1 , pow2 );
 
 			/*
 			pow1 +=lpTransRangeAttack->Critical[1]/8;
@@ -5546,16 +5641,7 @@ int rsSetSkillRangeAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTAC
 			pow1 = Watornado_Damage[Point][0];
 			pow2 = Watornado_Damage[Point][1];
 
-			if ( lpPlayInfo->dwSkill_SpiritElemental_Time ) {		//½ºÇÇ¸´¿¤¸®¸àÅ» µ¥¹ÌÁö °¡Áß
-				if ( lpPlayInfo->dwSkill_SpiritElemental_Time>dwPlayServTime ) {
-					pow1 += (pow1*lpPlayInfo->dwSkill_SpiritElemental_Param)/100;
-					pow2 += (pow2*lpPlayInfo->dwSkill_SpiritElemental_Param)/100;
-				}
-				else {
-					lpPlayInfo->dwSkill_SpiritElemental_Time = 0;
-					lpPlayInfo->dwSkill_SpiritElemental_Param = 0;
-				}
-			}
+			rsSpellBoost( lpPlayInfo , pow1 , pow2 );
 
 			/*
 			pow1 += lpTransRangeAttack->Critical[1]/8;
@@ -5755,16 +5841,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 			pow1 = Diastrophism_Damage[Point][0];
 			pow2 = Diastrophism_Damage[Point][1];
 
-			if ( lpPlayInfo->dwSkill_SpiritElemental_Time ) {		//½ºÇÇ¸´¿¤¸®¸àÅ» µ¥¹ÌÁö °¡Áß
-				if ( lpPlayInfo->dwSkill_SpiritElemental_Time>dwPlayServTime ) {
-					pow1 += (pow1*lpPlayInfo->dwSkill_SpiritElemental_Param)/100;
-					pow2 += (pow2*lpPlayInfo->dwSkill_SpiritElemental_Param)/100;
-				}
-				else {
-					lpPlayInfo->dwSkill_SpiritElemental_Time = 0;
-					lpPlayInfo->dwSkill_SpiritElemental_Param = 0;
-				}
-			}
+			rsSpellBoost( lpPlayInfo , pow1 , pow2 );
 
 			/*
 			pow = GetRandomPos( 
@@ -5856,8 +5933,11 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 			*/
 
 			// Àåº° - ½ºÅ³¹ë·±½º Á¶Á¤(10.08.10)
-			pow1 = Glacial_Spike_Damage[Point][0] + (lpTransRangeAttack->Critical[1]/6);
-			pow2 = Glacial_Spike_Damage[Point][1] + (lpTransRangeAttack->Critical[1]/3);
+			pow1 = Glacial_Spike_Damage[Point][0];
+			pow2 = Glacial_Spike_Damage[Point][1];
+			rsSpellBoost( lpPlayInfo , pow1 , pow2 );
+			pow1 += (lpTransRangeAttack->Critical[1]/6);
+			pow2 += (lpTransRangeAttack->Critical[1]/3);
 
 			pow1 += (lpPlayInfo->smCharInfo.Level/2);
 			pow2 += (lpPlayInfo->smCharInfo.Level/2);
@@ -5880,8 +5960,11 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 			*/
 
 			// Àåº° - ½ºÅ³¹ë·±½º Á¶Á¤(10.08.10)
-			pow1 = Chain_Lightning_Damage[Point][0] + (lpTransRangeAttack->Critical[1]/6);
-			pow2 = Chain_Lightning_Damage[Point][1] + (lpTransRangeAttack->Critical[1]/3);
+			pow1 = Chain_Lightning_Damage[Point][0];
+			pow2 = Chain_Lightning_Damage[Point][1];
+			rsSpellBoost( lpPlayInfo , pow1 , pow2 );
+			pow1 += (lpTransRangeAttack->Critical[1]/6);
+			pow2 += (lpTransRangeAttack->Critical[1]/3);
 
 			pow1 += (lpPlayInfo->smCharInfo.Level/3);
 			pow2 += (lpPlayInfo->smCharInfo.Level/3);
@@ -5904,16 +5987,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 			pow1 = Flame_Wave_FireDamage[Point][0];
 			pow2 = Flame_Wave_FireDamage[Point][1];
 
-			if ( lpPlayInfo->dwSkill_SpiritElemental_Time ) {		//½ºÇÇ¸´¿¤¸®¸àÅ» µ¥¹ÌÁö °¡Áß
-				if ( lpPlayInfo->dwSkill_SpiritElemental_Time>dwPlayServTime ) {
-					pow1 += ( pow1 * lpPlayInfo->dwSkill_SpiritElemental_Param )/100;
-					pow2 += ( pow2 * lpPlayInfo->dwSkill_SpiritElemental_Param )/100;
-				}
-				else {
-					lpPlayInfo->dwSkill_SpiritElemental_Time = 0;
-					lpPlayInfo->dwSkill_SpiritElemental_Param = 0;
-				}
-			}
+			rsSpellBoost( lpPlayInfo , pow1 , pow2 );
 
 			/*
 			pow1 +=lpTransRangeAttack->Critical[1]/8;
@@ -5951,16 +6025,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 			pow1 = Meteo_Damage[Point][0];
 			pow2 = Meteo_Damage[Point][1];
 
-			if ( lpPlayInfo->dwSkill_SpiritElemental_Time ) {		//½ºÇÇ¸´¿¤¸®¸àÅ» µ¥¹ÌÁö °¡Áß
-				if ( lpPlayInfo->dwSkill_SpiritElemental_Time>dwPlayServTime ) {
-					pow1 += ( pow1 * lpPlayInfo->dwSkill_SpiritElemental_Param )/100;
-					pow2 += ( pow2 * lpPlayInfo->dwSkill_SpiritElemental_Param )/100;
-				}
-				else {
-					lpPlayInfo->dwSkill_SpiritElemental_Time = 0;
-					lpPlayInfo->dwSkill_SpiritElemental_Param = 0;
-				}
-			}
+			rsSpellBoost( lpPlayInfo , pow1 , pow2 );
 
 			/*
 			pow1 +=lpTransRangeAttack->Critical[1]/8;

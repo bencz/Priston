@@ -993,7 +993,7 @@ void HoEffectType_MusPel::OnEvent(int curState, int curEvent)
 				pos.y = (int)m_CurrentPos.y+5000;
 				pos.z = (int)m_CurrentPos.z;
 
-				m_HandParticleNum = g_NewParticleMgr.Start("MuspellHand", pos);
+				m_HandParticleNum = g_NewParticleMgr.Start(const_cast<char *>(m_Look.Hand), pos);
 				m_bHandEffectFlag = true;
 			}
 			else
@@ -1013,11 +1013,11 @@ void HoEffectType_MusPel::OnEvent(int curState, int curEvent)
 				pos.x = m_AttackMonster->pX;
 				pos.y = m_AttackMonster->pY+m_AttackMonster->PatHeight/2;
 				pos.z = m_AttackMonster->pZ;
-				g_NewParticleMgr.Start("MuspellHit1", pos);
+				g_NewParticleMgr.Start(const_cast<char *>(m_Look.Hit), pos);
 				SetDynLight( m_AttackMonster->pX, m_AttackMonster->pY, m_AttackMonster->pZ, 255, 150,50,0, 180, 3);
 
 				if(m_bMyCharacterFlag)
-					SendMuspellDamage(m_AttackMonster);
+					SendCompanionDamage(m_AttackMonster, m_Look.DamagePlay);
 			}
 
 			if(m_fCurrentFrame >= 380.f * 160.f)

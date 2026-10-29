@@ -10348,6 +10348,7 @@ int RecvProcessSkill( smTRANS_COMMAND *lpTransCommand )
 
 	switch( dwSkillCode ) {
 		case SKILL_PLAY_HOLY_BENEDIC:
+		case SKILL_PLAY_THIRD_ANIMA:
 			TierFiveBuffGranted( dwSkillCode , point );
 			break;
 

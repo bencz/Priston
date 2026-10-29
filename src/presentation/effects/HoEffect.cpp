@@ -11989,6 +11989,10 @@ int InitEffect()
 	AnimDataMgr.ImageLoad("Effect\\ImageData\\SkillTripleImpactHit.ini");
 	AnimDataMgr.ImageLoad("Effect\\ImageData\\ThunderRoop.ini");
 	AnimDataMgr.ImageLoad("Effect\\ImageData\\CircleTrap.ini");
+	AnimDataMgr.ImageLoad("Effect\\ImageData\\SkillSpiritImpact1.ini");
+	AnimDataMgr.ImageLoad("Effect\\ImageData\\SkillSpiritImpact2.ini");
+	AnimDataMgr.ImageLoad("Effect\\ImageData\\SkillSilraphim1.ini");
+	AnimDataMgr.ImageLoad("Effect\\ImageData\\SkillVisTenus1.ini");
 
 	AnimDataMgr.ImageLoad("Effect\\ImageData\\SkillRoundImpactParticle.ini");
 	AnimDataMgr.ImageLoad("Effect\\ImageData\\SkillRoundImpactHit.ini");
@@ -12092,6 +12096,10 @@ int InitEffect()
 	AnimDataMgr.SequenceLoad("Effect\\AnimationData\\SkillTripleImpactHit.ini");
 	AnimDataMgr.SequenceLoad("Effect\\AnimationData\\ThunderRoop2.ini");
 	AnimDataMgr.SequenceLoad("Effect\\AnimationData\\CircleTrap.ini");
+	AnimDataMgr.SequenceLoad("Effect\\AnimationData\\SkillSpiritImpact1.ini");
+	AnimDataMgr.SequenceLoad("Effect\\AnimationData\\SkillSpiritImpact2.ini");
+	AnimDataMgr.SequenceLoad("Effect\\AnimationData\\SkillSilraphim1.ini");
+	AnimDataMgr.SequenceLoad("Effect\\AnimationData\\SkillVisTenus1.ini");
 
 	AnimDataMgr.SequenceLoad("Effect\\AnimationData\\SkillRoundImpactParticle.ini");
 	AnimDataMgr.SequenceLoad("Effect\\AnimationData\\SkillRoundImpactHit.ini");
@@ -12647,6 +12655,17 @@ int InitEffect()
 	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5AtalantaGalaxyCoup.part");
 	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5_Atalanta_SummonArcuda_Effect.part");
 	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5AtalantaSnippyFearShot.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5PriestessPiercingIce1.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5PriestessPiercingIce2.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5PriestessPiercingIceHit.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5PriestessRamiel.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5PriestessRamielStart.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5PriestessRamielEnd.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5PriestessRamielHand.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5PriestessRamielHit1.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\S5_Pr_BlessingKrishna.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\S5_Pr_BlessingKrishna_Effect.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5MagicianPrimaIgnisShot.part");
 
 #ifdef _EFFECT_RES_LOADING_
 	if(HoEffectResLoadingFlag)

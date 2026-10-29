@@ -3258,6 +3258,11 @@ Skip_5:
 			*/
 		}
 
+		if ( dwVisTenusTime && ( dwVisTenusTime<=dwPlayTime || MotionInfo->State==CHRMOTION_STATE_DEAD ) ) {
+			smCharInfo.wPlayClass[1] = VisTenusScale;
+			dwVisTenusTime = 0;
+		}
+
 		if ( smCharInfo.wPlayClass[1] ) {
 			if ( smCharInfo.dwCharSoundCode==snCHAR_SOUND_HOBGOBLIN && smCharInfo.Level==60 ) {
 				//풍선같은 산타 고블린 (맞을수록 커진다)

@@ -8,7 +8,8 @@ smCHAR *FindNearMonster(smCHAR *owner);
 int SendFalconDamage(smCHAR *owner);
 int SendDancingSwordDamage(smCHAR *target);
 int SendMegneticSphereDamage(smCHAR *target);
-int SendMuspellDamage(smCHAR *target);
+// The hit of an attacking companion (Summon Muspell, Summon Ramiel) on a monster.
+int SendCompanionDamage(smCHAR *target, int play);
 
 namespace Priston::Game
 {

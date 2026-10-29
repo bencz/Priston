@@ -1334,6 +1334,13 @@ public:
 	DWORD	dwSkill_HolyBenedic_Param;		// the undead damage (%)
 	DWORD	dwSkill_Talaria_Time;
 	DWORD	dwSkill_Talaria_Param;			// the skill point (1..10)
+	DWORD	dwSkill_SummonRamiel_Time;
+	DWORD	dwSkill_SummonRamiel_Param;
+	DWORD	dwSkill_BlessingKrishna_Time;
+	DWORD	dwSkill_BlessingKrishna_Param;
+	DWORD	dwSkill_ThirdAnima_Time;
+	DWORD	dwSkill_ThirdAnima_Param;		// the spell damage (%)
+	DWORD	dwSkill_VisTenus_Time;			// the caster's next Vis Tenus waits for this one
 	// Advent Migal: attack power added to every hit (Param = point index).
 	DWORD	dwSkill_AdventMigal_Time;
 	DWORD	dwSkill_AdventMigal_Param;

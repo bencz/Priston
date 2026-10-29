@@ -52,6 +52,10 @@ int sinEffect_Healing2(smCHAR *pChar);
 int sinEffect_Agony(smCHAR *pChar);
 int sinEffect_Agony_Particle(POINT3D *pPosi);
 int sinEffect_Zenith(smCHAR *pChar,int Time);
+int sinEffect_ThirdAnima(smCHAR *pChar,int Time);
+// Whether pChar carries a running effect of this code; sinEndEffect removes them.
+int sinHasEffect(smCHAR *pChar,DWORD code);
+void sinEndEffect(smCHAR *pChar,DWORD code);
 int sinEffect_Zenith_Particle(POINT3D *pPosi , int R , int G , int B);
 int sinEffect_FireBolt(smCHAR *pChar , smCHAR *desChar);
 int sinEffect_FireBolt_Particle(POINT3D *pPosi);

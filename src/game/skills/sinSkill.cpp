@@ -351,6 +351,10 @@ sSKILL sSkill[SIN_MAX_SKILL] = {
 	{"리제너레이션 필드" ,SKILL_REGENERATION_FIELD,"MP63 R_Field","Pr4_R_FIELD.tga"},
 	{"체인 라이트닝"     ,SKILL_CHAIN_LIGHTNING	  ,"MP66 C_Lightning"},
 	{"서몬 뮤스펠"		 ,SKILL_SUMMON_MUSPELL	  ,"MP70 S_Muspell","Pr4_S_MUSPELL.tga"},
+	{"Spirit Impact"		,SKILL_SPIRIT_IMPACT	,"MP80 S_Impact"},
+	{"Piercing Ice"		,SKILL_PIERCING_ICE	,"MP83 P_Ice"},
+	{"Summon Ramiel"		,SKILL_SUMMON_RAMIEL	,"MP86 S_Ramiel","Pr5_S_Ramiel.tga"},
+	{"Blessing Krishna"		,SKILL_BLESSING_KRISHNA	,"MP90 B_Krishna","Pr5_B_Krishna.tga"},
 
 
 
@@ -375,6 +379,10 @@ sSKILL sSkill[SIN_MAX_SKILL] = {
 	{"플라임 웨이브"    ,SKILL_FLAME_WAVE		,"MM63 F_Wave"},
 	{"디스트록션"       ,SKILL_DISTORTION	    ,"MM66 Distortion","Mg4_DISTORTION.tga"},
 	{"메테오"		    ,SKILL_M_METEO		    ,"MM70 Meteo"},
+	{"Silraphim"		,SKILL_SILRAPHIM	,"MM80 Silraphim"},
+	{"Vis Tenus"		,SKILL_VIS_TENUS	,"MM83 V_Tenus"},
+	{"Prima Ignis"		,SKILL_PRIMA_IGNIS	,"MM86 P_Ignis"},
+	{"Third Anima"		,SKILL_THIRD_ANIMA	,"MM90 T_Anima","Ma5_T_Anima.tga"},
 
 	// Assassin
 	{"Stinger"		,SKILL_STINGER	,"TA10 Stingger"},
@@ -2840,6 +2848,44 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Snippy_Fear_Damage[pSkill->Point+i-1],"%");
 			AddSkillInfoLine(LineCount, Add_CriticalName, "%d%s\r",Snippy_Fear_Critical[pSkill->Point+i-1],"%");
 			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",Snippy_Fear_Range[pSkill->Point+i-1]);
+			break;
+		// Priestess and Magician tier 5
+		case SKILL_SPIRIT_IMPACT:
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Spirit_Impact_Damage[pSkill->Point+i-1].Base[0],Spirit_Impact_Damage[pSkill->Point+i-1].Base[1]);
+			AddSkillInfoLine(LineCount, Area17, "%d\r",Spirit_Impact_Range[pSkill->Point+i-1]);
+			break;
+		case SKILL_PIERCING_ICE:
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Piercing_Ice_Damage[pSkill->Point+i-1][0],Piercing_Ice_Damage[pSkill->Point+i-1][1]);
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Piercing_Ice_Percent[pSkill->Point+i-1],"%");
+			break;
+		case SKILL_SUMMON_RAMIEL:
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Summon_Ramiel_Damage[pSkill->Point+i-1][0],Summon_Ramiel_Damage[pSkill->Point+i-1][1]);
+			AddSkillInfoLine(LineCount, UserBlockPercent4, "%d%s\r",Summon_Ramiel_Block[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, AttackDelay3, "%d\r",Summon_Ramiel_Delay[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Summon_Ramiel_Time[pSkill->Point+i-1],SecName);
+			break;
+		case SKILL_BLESSING_KRISHNA:
+			AddSkillInfoLine(LineCount, IncreDefense, "%d%s\r",Blessing_Krishna_Defense[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, AddAbsorb4, "%d\r",Blessing_Krishna_Absorb[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Blessing_Krishna_Time[pSkill->Point+i-1],SecName);
+			break;
+		case SKILL_SILRAPHIM:
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Silraphim_Damage[pSkill->Point+i-1].Base[0],Silraphim_Damage[pSkill->Point+i-1].Base[1]);
+			AddSkillInfoLine(LineCount, Area17, "%d\r",Silraphim_Range[pSkill->Point+i-1]);
+			break;
+		case SKILL_VIS_TENUS:
+			AddSkillInfoLine(LineCount, DecreLifeName, "%d%s\r",Vis_Tenus_Life[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, sinDecreDamage, "%d%s\r",Vis_Tenus_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Vis_Tenus_Time[pSkill->Point+i-1],SecName);
+			break;
+		case SKILL_PRIMA_IGNIS:
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Prima_Ignis_Damage[pSkill->Point+i-1][0],Prima_Ignis_Damage[pSkill->Point+i-1][1]);
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Prima_Ignis_Percent[pSkill->Point+i-1],"%");
+			break;
+		case SKILL_THIRD_ANIMA:
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Third_Anima_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DecreMaxMana5, "%d%s\r",Third_Anima_ManaLoss[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Third_Anima_Time[pSkill->Point+i-1],SecName);
 			break;
 		/////////////////////파이터 
 		case SKILL_MELEE_MASTERY: 

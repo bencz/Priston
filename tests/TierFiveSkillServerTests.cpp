@@ -29,6 +29,10 @@ void TestTierLevels()
         {JOBCODE_KNIGHT, SKILL_PLAY_SAINT_BLADE}, {JOBCODE_KNIGHT, SKILL_PLAY_HOLY_BENEDIC},
         {JOBCODE_ATALANTA, SKILL_PLAY_TALARIA}, {JOBCODE_ATALANTA, SKILL_PLAY_GALAXY_COUP},
         {JOBCODE_ATALANTA, SKILL_PLAY_SUMMON_ARCUDA}, {JOBCODE_ATALANTA, SKILL_PLAY_SNIPPY_FEAR},
+        {JOBCODE_PRIESTESS, SKILL_PLAY_SPIRIT_IMPACT}, {JOBCODE_PRIESTESS, SKILL_PLAY_PIERCING_ICE},
+        {JOBCODE_PRIESTESS, SKILL_PLAY_SUMMON_RAMIEL}, {JOBCODE_PRIESTESS, SKILL_PLAY_BLESSING_KRISHNA},
+        {JOBCODE_MAGICIAN, SKILL_PLAY_SILRAPHIM}, {JOBCODE_MAGICIAN, SKILL_PLAY_VIS_TENUS},
+        {JOBCODE_MAGICIAN, SKILL_PLAY_PRIMA_IGNIS}, {JOBCODE_MAGICIAN, SKILL_PLAY_THIRD_ANIMA},
     };
     for (const auto& tier : tiers)
     {
@@ -376,6 +380,208 @@ void TestPlayerBuffs()
     rsUpdateTalaria();
     Require(!atalanta->dwSkill_Talaria_Time && !atalanta->dwSkill_Talaria_Param && !knight->dwSkill_Talaria_Time,
         "Talaria did not end");
+
+    // Summon Ramiel and Blessing Krishna on the Priestess; Krishna takes a flat part of a player's hit.
+    cast(friendly, SKILL_PLAY_SUMMON_RAMIEL, 5, 0);
+    cast(friendly, SKILL_PLAY_BLESSING_KRISHNA, 8, 0);
+    Require(friendly->dwSkill_SummonRamiel_Time == dwPlayServTime + Summon_Ramiel_Time[4] * 1000 && friendly->dwSkill_SummonRamiel_Param == 4 &&
+        friendly->dwSkill_BlessingKrishna_Time == dwPlayServTime + Blessing_Krishna_Time[7] * 1000 &&
+        friendly->dwSkill_BlessingKrishna_Param == 7, "Summon Ramiel or Blessing Krishna on the caster");
+    int taken = 100;
+    Require(rsAbsorbByBuff(friendly->dwSkill_BlessingKrishna_Time, friendly->dwSkill_BlessingKrishna_Param, Blessing_Krishna_Absorb, taken) &&
+        taken == 100 - Blessing_Krishna_Absorb[7], "Blessing Krishna damage taken");
+    cast(knight, SKILL_PLAY_BLESSING_KRISHNA, 10, 0);
+    Require(!knight->dwSkill_BlessingKrishna_Time, "Another class used Blessing Krishna");
+
+    // Third Anima: on the caster with the bonus of the Spirit Elemental level the server holds (a client's EParam is
+    // ignored), on a Magician, Priestess or Shaman with none running; it and Spirit Elemental end each other.
+    rsPLAYINFO* magician = seat(5, JOBCODE_MAGICIAN, 90);
+    rsPLAYINFO* shaman = seat(6, JOBCODE_SHAMAN, 90);
+    magician->bSkillPoint[SKILL_SLOTS_PER_TIER * 2 + 3 - 1] = 3;
+    auto anima = [&](rsPLAYINFO* caster, int point, DWORD target, int spirit) {
+        smTRANS_COMMAND command{};
+        command.size = sizeof(smTRANS_COMMAND);
+        command.WParam = SKILL_PLAY_THIRD_ANIMA | (point << 8);
+        command.SParam = static_cast<int>(target);
+        command.EParam = spirit;
+        rsRecvProcessSkill(caster, &command);
+    };
+    magician->dwSkill_SpiritElemental_Time = dwPlayServTime + 60000;
+    magician->dwSkill_SpiritElemental_Param = 20;
+    anima(magician, 4, 0, 10);
+    Require(magician->dwSkill_ThirdAnima_Time == dwPlayServTime + Third_Anima_Time[3] * 1000 &&
+        magician->dwSkill_ThirdAnima_Param == static_cast<DWORD>(Third_Anima_Damage[3] + Third_Anima_SpiritBonus[2]) &&
+        !magician->dwSkill_SpiritElemental_Time, "Third Anima on the caster");
+    anima(magician, 2, shaman->dwObjectSerial, 0);
+    Require(shaman->dwSkill_ThirdAnima_Param == static_cast<DWORD>(Third_Anima_Damage[1] + Third_Anima_SpiritBonus[2]),
+        "Third Anima on a Shaman");
+    anima(magician, 10, shaman->dwObjectSerial, 0);
+    Require(shaman->dwSkill_ThirdAnima_Param == static_cast<DWORD>(Third_Anima_Damage[1] + Third_Anima_SpiritBonus[2]),
+        "A running Third Anima was refreshed");
+    anima(magician, 10, knight->dwObjectSerial, 0);
+    Require(!knight->dwSkill_ThirdAnima_Time, "Third Anima on a Knight");
+    anima(shaman, 10, 0, 0);
+    Require(shaman->dwSkill_ThirdAnima_Param == static_cast<DWORD>(Third_Anima_Damage[1] + Third_Anima_SpiritBonus[2]),
+        "Another class used Third Anima");
+    smTRANS_COMMAND elemental{};
+    elemental.size = sizeof(smTRANS_COMMAND);
+    elemental.WParam = SKILL_PLAY_SPIRIT_ELEMENTAL | (5 << 8);
+    rsRecvProcessSkill(magician, &elemental);
+    Require(magician->dwSkill_SpiritElemental_Time && !magician->dwSkill_ThirdAnima_Time && !magician->dwSkill_ThirdAnima_Param,
+        "Spirit Elemental did not end Third Anima");
+}
+
+// The spell roll's bounds (Spirit 0) for a level-90 caster with a weapon of 100, raised by a boost (%).
+bool InSpellBounds(int power, const SPELL_DAMAGE& spell, int boost)
+{
+    int bound[2];
+    for (int i = 0; i < 2; ++i)
+        bound[i] = spell.Base[i] + spell.Base[i] * boost / 100 + 90 * spell.LevelPercent / 100 + spell.WeaponMultiplier[i] * 100;
+    return power >= bound[0] && power <= bound[1];
+}
+
+void TestPriestessMagicianSpells()
+{
+    auto priestess = Player(JOBCODE_PRIESTESS, 90);
+    auto magician = Player(JOBCODE_MAGICIAN, 90);
+    auto monster = Monster(1600);
+    for (int point = 1; point <= 10; ++point)
+    {
+        RangeHit impact(SKILL_PLAY_SPIRIT_IMPACT, point, 3);
+        Require(rsSetSkillRangeAttack(priestess.get(), nullptr, &impact.attack, &impact.area, &impact.packet) &&
+            impact.area.AttackSize == Spirit_Impact_Range[point - 1] && impact.area.AttackState == 0 &&
+            InSpellBounds(impact.area.Power, Spirit_Impact_Damage[point - 1], 0), "Spirit Impact damage mismatch");
+        RangeHit silraphim(SKILL_PLAY_SILRAPHIM, point, 3);
+        Require(rsSetSkillRangeAttack(magician.get(), nullptr, &silraphim.attack, &silraphim.area, &silraphim.packet) &&
+            silraphim.area.AttackSize == Silraphim_Range[point - 1] &&
+            InSpellBounds(silraphim.area.Power, Silraphim_Damage[point - 1], 0), "Silraphim damage mismatch");
+        RangeHit foreign(SKILL_PLAY_SILRAPHIM, point, 3);
+        Require(!rsSetSkillRangeAttack(priestess.get(), nullptr, &foreign.attack, &foreign.area, &foreign.packet),
+            "Another class used Silraphim");
+
+        // Piercing Ice and Prima Ignis: the table roll plus the attack damage raised by their rate, no critical.
+        struct Strike { int play; const int* damage; int rate; rsPLAYINFO* owner; rsPLAYINFO* other; };
+        const Strike strikes[] = {
+            {SKILL_PLAY_PIERCING_ICE, Piercing_Ice_Damage[point - 1], Piercing_Ice_Percent[point - 1], priestess.get(), magician.get()},
+            {SKILL_PLAY_PRIMA_IGNIS, Prima_Ignis_Damage[point - 1], Prima_Ignis_Percent[point - 1], magician.get(), priestess.get()},
+        };
+        for (const auto& strike : strikes)
+        {
+            SingleHit hit(strike.play, point, 0);
+            hit.packet.Power[0] = hit.packet.Power[1] = 100;
+            hit.packet.Critical[0] = 50;
+            const int raised = 100 + 100 * strike.rate / 100;
+            Require(rsSetSkillAttack(strike.owner, monster.get(), &hit.attack, &hit.packet) && hit.packet.Critical[0] == 0 &&
+                hit.attack.Power >= strike.damage[0] + raised && hit.attack.Power <= strike.damage[1] + raised,
+                "Piercing Ice or Prima Ignis damage mismatch");
+            SingleHit other(strike.play, point, 0);
+            Require(!rsSetSkillAttack(strike.other, monster.get(), &other.attack, &other.packet), "Another class used a tier-5 spell");
+        }
+
+        // Summon Ramiel's hit only while it is out.
+        SingleHit angel(SKILL_PLAY_SUMMON_RAMIEL, 1, 0);
+        Require(!rsSetSkillAttack(priestess.get(), monster.get(), &angel.attack, &angel.packet), "Ramiel hit without being summoned");
+        priestess->dwSkill_SummonRamiel_Time = dwPlayServTime + 60000;
+        priestess->dwSkill_SummonRamiel_Param = point - 1;
+        Require(rsSetSkillAttack(priestess.get(), monster.get(), &angel.attack, &angel.packet) &&
+            angel.attack.Power >= Summon_Ramiel_Damage[point - 1][0] && angel.attack.Power <= Summon_Ramiel_Damage[point - 1][1],
+            "Ramiel damage mismatch");
+        priestess->dwSkill_SummonRamiel_Time = 0;
+    }
+
+    // Spirit Elemental, then Third Anima, raise a spell's base; an ended one is cleared.
+    magician->dwSkill_ThirdAnima_Time = dwPlayServTime + 60000;
+    magician->dwSkill_ThirdAnima_Param = 60;
+    RangeHit boosted(SKILL_PLAY_SILRAPHIM, 10, 3);
+    Require(rsSetSkillRangeAttack(magician.get(), nullptr, &boosted.attack, &boosted.area, &boosted.packet) &&
+        InSpellBounds(boosted.area.Power, Silraphim_Damage[9], 60), "Third Anima on Silraphim");
+    magician->dwSkill_SpiritElemental_Time = dwPlayServTime + 60000;
+    magician->dwSkill_SpiritElemental_Param = 20;
+    int low = 1000, high = 2000;
+    rsSpellBoost(magician.get(), low, high);
+    Require(low == 1920 && high == 3840, "Spirit Elemental and Third Anima together");
+    magician->dwSkill_SpiritElemental_Time = dwPlayServTime;
+    low = 1000;
+    high = 2000;
+    rsSpellBoost(magician.get(), low, high);
+    Require(low == 1600 && high == 3200 && !magician->dwSkill_SpiritElemental_Time && !magician->dwSkill_SpiritElemental_Param,
+        "An ended Spirit Elemental still boosted");
+}
+
+void TestVisTenus()
+{
+    for (int point = 1; point <= 10; ++point)
+    {
+        auto magician = Player(JOBCODE_MAGICIAN, 90);
+        auto monster = Monster(1700 + point, 10000);
+        monster->smCharInfo.dwCharSoundCode = 0x1000;
+        monster->smCharInfo.Attack_Damage[0] = 100;
+        monster->smCharInfo.Attack_Damage[1] = 200;
+        monster->smMonsterInfo.SkillDamage[0] = 300;
+        monster->smMonsterInfo.SkillDamage[1] = 400;
+        rsSkillHitEffect(magician.get(), monster.get(), SkillCode(SKILL_PLAY_VIS_TENUS, point), 10000);
+        const int cut = 10000 * Vis_Tenus_Life[point - 1] / 100;
+        const int rate = Vis_Tenus_Damage[point - 1];
+        Require(monster->smCharInfo.Life[1] == 10000 - cut && monster->smCharInfo.Life[0] == 10000 - cut &&
+            monster->smCharInfo.Attack_Damage[0] == 100 - 100 * rate / 100 && monster->smCharInfo.Attack_Damage[1] == 200 - 200 * rate / 100 &&
+            monster->smMonsterInfo.SkillDamage[0] == 300 - 300 * rate / 100 && monster->smMonsterInfo.SkillDamage[1] == 400 - 400 * rate / 100 &&
+            monster->dwVisTenusTime == dwPlayServTime + Vis_Tenus_Time[point - 1] * 1000 &&
+            magician->dwSkill_VisTenus_Time == monster->dwVisTenusTime, "Vis Tenus mismatch");
+
+        // One at a time per caster, and never twice on a monster.
+        auto second = Monster(1750 + point, 10000);
+        second->smCharInfo.dwCharSoundCode = 0x1000;
+        rsSkillHitEffect(magician.get(), second.get(), SkillCode(SKILL_PLAY_VIS_TENUS, point), 10000);
+        Require(second->smCharInfo.Life[1] == 10000 && !second->dwVisTenusTime, "A caster's second Vis Tenus while one runs");
+        auto another = Player(JOBCODE_MAGICIAN, 90);
+        rsSkillHitEffect(another.get(), monster.get(), SkillCode(SKILL_PLAY_VIS_TENUS, point), monster->smCharInfo.Life[0]);
+        Require(monster->smCharInfo.Life[1] == 10000 - cut && !another->dwSkill_VisTenus_Time, "Vis Tenus stacked on a monster");
+
+        rsUpdateVisTenus(monster.get());
+        Require(monster->dwVisTenusTime, "Vis Tenus ended early");
+        const DWORD now = dwPlayServTime;
+        dwPlayServTime = monster->dwVisTenusTime;
+        rsUpdateVisTenus(monster.get());
+        dwPlayServTime = now;
+        Require(!monster->dwVisTenusTime && monster->smCharInfo.Life[1] == 10000 && monster->smCharInfo.Life[0] == 10000 &&
+            monster->smCharInfo.Attack_Damage[0] == 100 && monster->smCharInfo.Attack_Damage[1] == 200 &&
+            monster->smMonsterInfo.SkillDamage[0] == 300 && monster->smMonsterInfo.SkillDamage[1] == 400, "Vis Tenus did not give back");
+    }
+    auto priestess = Player(JOBCODE_PRIESTESS, 90);
+    auto monster = Monster(1800, 10000);
+    monster->smCharInfo.dwCharSoundCode = 0x1000;
+    rsSkillHitEffect(priestess.get(), monster.get(), SkillCode(SKILL_PLAY_VIS_TENUS, 10), 10000);
+    Require(!monster->dwVisTenusTime && monster->smCharInfo.Life[1] == 10000, "Another class used Vis Tenus");
+    auto boss = Monster(1801, 10000);
+    boss->smCharInfo.dwCharSoundCode = 0x1000;
+    boss->smCharInfo.wPlayClass[0] = 1;
+    rsSkillHitEffect(Player(JOBCODE_MAGICIAN, 90).get(), boss.get(), SkillCode(SKILL_PLAY_VIS_TENUS, 10), 10000);
+    Require(!boss->dwVisTenusTime && boss->smCharInfo.Life[1] == 10000, "Vis Tenus shrank a boss");
+    // The ePT client's refusals hold on the server: the castle door, Fury, and a monster without a sound code.
+    for (const DWORD sound : {0x5010u, 0x1310u, 0u})
+    {
+        auto refused = Monster(1802, 10000);
+        refused->smCharInfo.dwCharSoundCode = sound;
+        rsSkillHitEffect(Player(JOBCODE_MAGICIAN, 90).get(), refused.get(), SkillCode(SKILL_PLAY_VIS_TENUS, 10), 10000);
+        Require(!refused->dwVisTenusTime && refused->smCharInfo.Life[1] == 10000, "Vis Tenus shrank a refused monster");
+    }
+
+    // With War Cry each gives back what it took, whichever ends first.
+    auto both = Monster(1803, 10000);
+    both->smCharInfo.dwCharSoundCode = 0x1000;
+    both->smCharInfo.Attack_Damage[0] = 1000;
+    both->smCharInfo.Attack_Damage[1] = 1000;
+    rsSkillHitEffect(Player(JOBCODE_MAGICIAN, 90).get(), both.get(), SkillCode(SKILL_PLAY_VIS_TENUS, 1), 10000);
+    rsApplyWarCry(both.get(), 9);
+    const DWORD now = dwPlayServTime;
+    dwPlayServTime = both->dwVisTenusTime;
+    rsUpdateVisTenus(both.get());
+    Require(both->dwWarCryTime && both->smCharInfo.Attack_Damage[0] < 1000, "War Cry ended with Vis Tenus");
+    dwPlayServTime = both->dwWarCryTime;
+    rsUpdateWarCry(both.get());
+    dwPlayServTime = now;
+    Require(both->smCharInfo.Attack_Damage[0] == 1000 && both->smCharInfo.Attack_Damage[1] == 1000,
+        "Vis Tenus and War Cry left the damage changed");
 }
 
 void TestBloodyBerserker()
@@ -407,7 +613,9 @@ int RunTierFiveSkillServerTests()
     TestPowerEnhancement();
     TestAmplified();
     TestBloodyBerserker();
+    TestPriestessMagicianSpells();
+    TestVisTenus();
     TestPlayerBuffs();
-    std::cout << "Original classes' tier 5: tiers, strikes, stun, areas and buffs checked on the server.\n";
+    std::cout << "Original classes' tier 5: tiers, strikes, stun, areas, spells, Vis Tenus and buffs checked on the server.\n";
     return 0;
 }

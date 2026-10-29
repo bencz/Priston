@@ -137,7 +137,7 @@ int SendMegneticSphereDamage( smCHAR *lpChar )
 	return FALSE;
 }
 
-int SendMuspellDamage( smCHAR *lpChar )
+int SendCompanionDamage( smCHAR *lpChar , int play )
 {
 	DWORD point;
 	int cnt;
@@ -149,7 +149,7 @@ int SendMuspellDamage( smCHAR *lpChar )
 		wpDamage[1] = cInvenTory.InvenItem[ sInven[0].ItemIndex-1 ].sItemInfo.Damage[1];
 
 		point = 1<<8;
-		point |= SKILL_PLAY_SUMMON_MUSPELL;
+		point |= play;
 		cnt = dm_SendTransDamage( lpChar  , wpDamage[0],wpDamage[1] , 0, 0, point , FALSE );
 		DamageExp( lpChar , cnt );
 
