@@ -29,8 +29,8 @@ namespace Priston::Game
 namespace
 {
 struct ImportedSkill { unsigned char index; const char* name; };
-// Explicit asset IDs, not network SKILL_PLAY values. Tier-five skills, extra
-// classes and passives without an engine binding remain unsupported (zero).
+// Explicit asset IDs, not network SKILL_PLAY values. Passives without an
+// engine binding stay unbound (zero).
 constexpr ImportedSkill importedSkills[] = {
     // Mechanician
     {1, "ExtremeShield"},
@@ -216,6 +216,61 @@ constexpr ImportedSkill importedSkills[] = {
     {216, "Steelers"},
     {217, "BodyCheck"},
     {218, "Typhoon"},
+    // Mechanician tier 5
+    {17, "LandMining"},
+    {18, "HyperSonic"},
+    {19, "RollingSmash"},
+    {20, "PowerEnhance"},
+    // Fighter tier 5
+    {37, "DOWNHIT"},
+    {38, "POWERDASH"},
+    {39, "MOTALBLOW"},
+    {40, "BLOODYBERSERKER"},
+    // Pikeman tier 5
+    {57, "DANCINGREAPER"},
+    {58, "FINALSPEAR"},
+    {59, "AMPLIFIED"},
+    {60, "SIDESPINATTACK"},
+    // Archer tier 5
+    {77, "EVADESHOT"},
+    {78, "THUNDERROOP"},
+    {79, "NATURESPLASH"},
+    {80, "CIRCLETRAP"},
+    // Knight tier 5
+    {99, "SOULBREAKER"},
+    {100, "CRESCENTMOON"},
+    {101, "SAINTBLADE"},
+    {102, "HOLYBENEDIC"},
+    // Atalanta tier 5
+    {119, "TALARIA"},
+    {120, "GALAXYCOUP"},
+    {121, "SUMMONARCUDA"},
+    {122, "SNIPPYFEAR"},
+    // Priestess tier 5
+    {139, "SpiritImpact"},
+    {140, "PiercingIce"},
+    {141, "SummonRamiel"},
+    {142, "BlessingKrishna"},
+    // Magician tier 5
+    {159, "Silraphim"},
+    {160, "Vistenus"},
+    {161, "Primaignis"},
+    {162, "Thirdanima"},
+    // Assassin tier 5
+    {179, "ShadowBomb"},
+    {180, "RisingSlash"},
+    {181, "ViolenceStab"},
+    {182, "Storm"},
+    // Shaman tier 5
+    {199, "Creed"},
+    {200, "PressOfDeity"},
+    {201, "GhostyNail"},
+    {202, "HighRegeneration"},
+    // MartialArtist tier 5
+    {219, "DefenceMastery"},
+    {220, "HuntingHawk"},
+    {221, "LineBreaking"},
+    {222, "HardTraining"},
 };
 
 const std::array<unsigned char, 256>& ImportedIndices()
@@ -275,7 +330,8 @@ bool IsImportedCatalog(const char* path, const smMODELINFO& model)
     case '5': return HasRange(model, 123, 142);
     case '6': return HasRange(model, 163, 182);
     case '7': return HasRange(model, 183, 202);
-    case '8': return HasRange(model, 203, 222);
+    // Normalized M8 tables reach SkillDataCode's tier-5 names (215 and up).
+    case '8': return HasRange(model, 203, 214);
     default: return false;
     }
 }

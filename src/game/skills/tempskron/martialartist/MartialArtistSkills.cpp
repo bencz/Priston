@@ -44,7 +44,9 @@ enum class Cast
 	TigerCannon,	// a beam to the target, then the hit
 	WarCry,			// a weakening shout around the target
 	LeapSmash,		// a sure hit as it leaps, then the hit on landing
+	LineBreak,		// a hit per action event; the second also strikes around the target
 	SelfBuff,
+	PartyBuff,
 };
 
 struct MartialSkill
@@ -92,18 +94,26 @@ constexpr MartialSkill martialSkills[] = {
 	{ SKILL_TYPHOON_KICK , SKILL_PLAY_TYPHOON_KICK , Cast::Strike , Events123 , nullptr ,
 		{ "Skill4_MartialArtist_TyphoonHit1" , "Skill4_MartialArtist_TyphoonHit2" , "Skill4_MartialArtist_TyphoonHit2" } ,
 		SKILL_SOUND_SKILL_TYPHOON_KICK , Event1 , Typhoon_Kick_Accuracy },
+	{ SKILL_HUNTING_HAWK , SKILL_PLAY_HUNTING_HAWK , Cast::Strike , Events123 , nullptr ,
+		{ "Skill5_MartialArtist_HuntingHawkHit1" , "Skill5_MartialArtist_HuntingHawkHit2" , "Skill5_MartialArtist_HuntingHawkHit3" } ,
+		SKILL_SOUND_SKILL_HUNTING_HAWK , Event1 , nullptr },
+	{ SKILL_LINE_BREAK , SKILL_PLAY_LINE_BREAK , Cast::LineBreak , Events12 , nullptr ,
+		{ "Skill5_MartialArtist_LineBreakingHit1" , "Skill5_MartialArtist_LineBreakingHit2" } , SKILL_SOUND_SKILL_LINE_BREAK , Event1 , nullptr },
+	{ SKILL_HARD_TRAINING , SKILL_PLAY_HARD_TRAINING , Cast::PartyBuff , Event1 , "Skill5_MartialArtist_HardTrainingStart" ,
+		{} , SKILL_SOUND_SKILL_HARD_TRAINING , Event1 , nullptr },
 };
 
-// Kept auras: Rage, Deep Breath and Nerves of Steel on players, War Cry on monsters.
+// Kept auras: Rage, Deep Breath, Nerves of Steel and Hard Training on players, War Cry on monsters.
 constexpr struct { int Play; DWORD Code; const char *Aura; } martialAuras[] = {
 	{ SKILL_PLAY_RAGE , SKILL_RAGE , "Skill2_MartialArtist_RageUp_Keep" },
 	{ SKILL_PLAY_DEEP_BREATH , SKILL_DEEP_BREATH , "Skill3_MartialArtist_I_Bulk_Up_Keep" },
 	{ SKILL_PLAY_NERVES_OF_STEEL , SKILL_NERVES_OF_STEEL , "Skill4_MartialArtist_Steelers" },
 	{ SKILL_PLAY_WAR_CRY , SKILL_WAR_CRY , "Skill3_MartialArtist_WarCry_Keep" },
+	{ SKILL_PLAY_HARD_TRAINING , SKILL_HARD_TRAINING , "Skill5_MartialArtist_HardTrainingKeep" },
 };
 
 constexpr int TigerCannonApproach = 150;
-constexpr int LeapSmashSlowdown = 20;		// % slower than the weapon's attack motion
+constexpr int LeapSmashSlowdown = 20;		// % slower than the weapon's attack motion (Leap Smash, Hunting Hawk)
 // Elbow Rush's box in the caster's frame: x across, z ahead.
 constexpr RECT ElbowRushBox = { -50 , 0 , 50 , 120 };
 
@@ -116,7 +126,7 @@ const char *AuraOf( int play )
 
 bool TargetsEnemy( Cast kind )
 {
-	return kind!=Cast::SelfBuff;
+	return kind!=Cast::SelfBuff && kind!=Cast::PartyBuff;
 }
 
 int BuffTime( int play , int point )
@@ -125,6 +135,7 @@ int BuffTime( int play , int point )
 		case SKILL_PLAY_RAGE:				return Rage_Time[point-1];
 		case SKILL_PLAY_DEEP_BREATH:		return Deep_Breath_Time[point-1];
 		case SKILL_PLAY_NERVES_OF_STEEL:	return Nerves_Of_Steel_Time[point-1];
+		case SKILL_PLAY_HARD_TRAINING:		return Hard_Training_Time[point-1];
 	}
 	return 0;
 }
@@ -156,7 +167,7 @@ void StartSkillMotion( const MartialSkill &skill , sSKILL *lpSkill , smCHAR *lpT
 	lpCurPlayer->AttackSkil = skill.Play | (lpSkill->Point<<8);
 	lpCurPlayer->BeginSkill( lpCurPlayer->AttackSkil , 0 , skill.Kind==Cast::WarCry ? 0 : lpTarget , 0,0,0 );
 	lpCurPlayer->SetMotionFromCode( CHRMOTION_STATE_SKILL );
-	if ( skill.Kind==Cast::LeapSmash ) {
+	if ( skill.Kind==Cast::LeapSmash || skill.Play==SKILL_PLAY_HUNTING_HAWK ) {
 		const int speed = GetAttackSpeedFrame( lpCurPlayer->smCharInfo.Attack_Speed );
 		lpCurPlayer->MotionLoopSpeed = speed-(speed*LeapSmashSlowdown)/100;
 	}
@@ -266,6 +277,29 @@ int F_Typhoon_Kick()
 {
 	sinUseManaStamina(pUseSkill);
 	return TRUE;
+}
+
+int F_Defense_Mastery()
+{
+	cInvenTory.SetItemToChar();
+	return TRUE;
+}
+
+int F_Hunting_Hawk()
+{
+	sinUseManaStamina(pUseSkill);
+	return TRUE;
+}
+
+int F_Line_Break()
+{
+	sinUseManaStamina(pUseSkill);
+	return TRUE;
+}
+
+int F_Hard_Training()
+{
+	return UseBuffSkill( pUseSkill , Hard_Training_Time );
 }
 
 int IsMartialArtistSkill( DWORD code )
@@ -381,9 +415,25 @@ int EventMartialArtistSkill( smCHAR *lpChar )
 		dm_SendRangeDamage( lpTarget->pX, lpTarget->pY, lpTarget->pZ, lpTarget ,0, 0, 0, 0, lpChar->AttackSkil );
 		break;
 
+	case Cast::LineBreak:
+		AssaParticle_CharParticle( skill->Event[event] , lpTarget );
+		if ( !local ) break;
+		SendHit( lpTarget , TRUE );
+		if ( lpChar->MotionEvent==2 ) {
+			dm_SelectRange( lpTarget->pX, lpTarget->pY, lpTarget->pZ, Line_Break_Range[point-1] , TRUE , Line_Break_MaxHits[point-1] );
+			dm_SendRangeDamage( lpTarget->pX, lpTarget->pY, lpTarget->pZ, 0 ,0, 0, 0, 0, lpChar->AttackSkil );
+		}
+		break;
+
 	case Cast::SelfBuff:
 		if ( skill->Event[0] ) AssaParticle_CharParticle( skill->Event[0] , lpChar );
 		if ( local ) AssaParticle_CharAura( AuraOf( skill->Play ) , lpChar , BuffTime( skill->Play , point ) , skill->Code );
+		break;
+
+	case Cast::PartyBuff:
+		if ( !local ) break;
+		AssaParticle_CharAura( AuraOf( skill->Play ) , lpChar , BuffTime( skill->Play , point ) , skill->Code );
+		SendPartySkillToServer( skill->Play , point , Hard_Training_Range[point-1] , 0 , 0 , 0 , 0 );
 		break;
 	}
 	return TRUE;
@@ -402,4 +452,26 @@ int KeepMartialArtistSkill( smCHAR *lpChar , DWORD play , int remainingMs )
 		return TRUE;
 	}
 	return FALSE;
+}
+
+void MartialArtistPartyMember( smCHAR *lpChar , int point )
+{
+	if ( point<1 || point>10 ) return;
+	const int seconds = Hard_Training_Time[point-1];
+	if ( lpChar!=lpCurPlayer ) {
+		AssaParticle_CharAura( AuraOf( SKILL_PLAY_HARD_TRAINING ) , lpChar , seconds , SKILL_HARD_TRAINING );
+		return;
+	}
+	// A running Hard Training is kept, not refreshed.
+	if ( cSkill.SearchContiueSkillIndex( SKILL_HARD_TRAINING ) ) return;
+	AssaParticle_CharAura( AuraOf( SKILL_PLAY_HARD_TRAINING ) , lpChar , seconds , SKILL_HARD_TRAINING );
+
+	GrantContinueSkill( SKILL_HARD_TRAINING , seconds , point );
+	cInvenTory.SetItemToChar();
+}
+
+int HardTrainingStat( int value , const int *percent )
+{
+	const int bonus = ContinueSkillValue( SKILL_HARD_TRAINING , percent );
+	return bonus ? (int)( value*(1.0f+bonus/100.0f) ) : value;
 }

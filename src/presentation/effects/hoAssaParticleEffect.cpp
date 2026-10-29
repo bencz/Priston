@@ -1824,6 +1824,8 @@ void ParkAssaParticle_TerrainFireHit(POINT3D *pCur, int nType)
  		g_NewParticleMgr.Start("FireBigHit1", *pCur);
 	else if(nType==1)
 		g_NewParticleMgr.Start("IronMonsterBombHit1", *pCur);
+	else if(nType==2)
+		g_NewParticleMgr.Start("PressOfDeity1", *pCur);
 
     EffectWaveCamera(int((500.f - length)/15.f), 2);
 }
@@ -1867,6 +1869,15 @@ void ParkAssaParticle_FireWorm( smCHAR* pTarget, BOOL bSkill)	// 파이어 웜 공격
 	else
 		ParkAssaParticle_TerrainFire(&curPos, &attackPos, 0, 0);
 }
+
+// Press Of Deity: one meteor of PressOfDeity2 falls onto the target and bursts as PressOfDeity1.
+void AssaParticle_PressOfDeity( smCHAR *pTarget )
+{
+	POINT3D attackPos = { pTarget->pX , pTarget->pY , pTarget->pZ };
+	POINT3D curPos = { attackPos.x , attackPos.y+130000 , attackPos.z+50000 };
+	ParkAssaParticle_TerrainFire( &curPos , &attackPos , 0 , 2 );
+}
+
 
 // 키메라 일반공격 ( 발톱 블러 )
 void ParkAssaParticle_ChimeraNormal(smCHAR *pChimera)

@@ -53,7 +53,7 @@ struct ClassFixture
 };
 
 // Preserve on-disk spellings. Empty bundles mean no candidate is recorded,
-// not that the skill has no effect. Each class lists four skills per T1-T4.
+// not that the skill has no effect. Each class lists four skills per T1-T5.
 constexpr SkillFixture assassinSkills[] = {
     {"Stinger", "TA10 Stingger", {"Stingger"}, {"Stinger 01.wav"}},
     {"RunningHit", "TA12 R_Hit", {"RunningHit"}, {"RunningHit 01.wav"}},
@@ -71,6 +71,10 @@ constexpr SkillFixture assassinSkills[] = {
     {"FatalMastery", "TA63 F_Mastery", {}, {}},
     {"Polluted", "TA66 Polluted", {"PollutedBegin", "PollutedAttack"}, {"Polluted 01.wav"}},
     {"PastingShadow", "TA70 P_Shadow", {"PastingShadowBegin", "PastingShadowAttack"}, {"FastingShadow 01.wav"}},
+    {"ShadowBomb", "TS80 J_Bomb", {"ShadowBomb"}, {"ShadowBomb 01.wav"}},
+    {"RisingSlash", "TS83 R_Slash", {"RisingSlash1", "RisingSlash2"}, {"RisingSlash 01.wav"}},
+    {"ViolentStab", "TS86 V_Stab", {"ViolenceStab1", "ViolenceStab2", "ViolenceStab3"}, {"ViolenceStep 01.wav"}},
+    {"Storm", "TS90 Storm", {"Storm"}, {"Storm 01.wav"}},
 };
 
 constexpr SkillFixture shamanSkills[] = {
@@ -91,6 +95,10 @@ constexpr SkillFixture shamanSkills[] = {
     {"Judgement", "MS63 Judge", {"JudgementStart", "JudgementHit"}, {"Judgement01.wav", "Judgement02.wav"}},
     {"AdventMidranda", "MS66 A_Midranda", {"MidrandaStart", "MidrandaMember", "MidrandaEnd"}, {"AMidranda01.wav", "AMidranda02.wav"}},
     {"MourningOfPray", "MS70 M_pray", {"MourningOfPreyStart", "MourningOfPreyHit"}, {"MOPray01.wav", "MOPray02.wav"}},
+    {"Creed", "MS80 Creed", {"CreedStart", "CreedKeep"}, {"Creed01.wav"}},
+    {"PressOfDeity", "MS83 P_Deity", {"PressOfDeity1", "PressOfDeity2"}, {"PODeity01.wav"}},
+    {"GhostlyNail", "MS86 G_Nail", {"GhostyNail1", "GhostyNail2"}, {"GNail01.wav", "GNail02.wav"}},
+    {"HighRegeneration", "MS90 H_Regene", {}, {}},
 };
 
 constexpr SkillFixture martialSkills[] = {
@@ -118,10 +126,17 @@ constexpr SkillFixture martialSkills[] = {
         {"BCheck 01.wav"}},
     {"TyphoonKick", "TMA70 Typhoon", {"Skill4_MartialArtist_TyphoonHit1", "Skill4_MartialArtist_TyphoonHit2"},
         {"Typhoon 01.wav"}},
+    {"DefenseMastery", "TMA80 D_Mastery", {}, {}},
+    {"HuntingHawk", "TMA83 H_Hawk", {"Skill5_MartialArtist_HuntingHawkHit1", "Skill5_MartialArtist_HuntingHawkHit2",
+        "Skill5_MartialArtist_HuntingHawkHit3"}, {"HHawk 01.wav"}},
+    {"LineBreak", "TMA86 L_Breaking", {"Skill5_MartialArtist_LineBreakingHit1", "Skill5_MartialArtist_LineBreakingHit2"},
+        {"LBreaking 01.wav"}},
+    {"HardTraining", "TMA90 H_Training", {"Skill5_MartialArtist_HardTrainingStart", "Skill5_MartialArtist_HardTrainingKeep"},
+        {"HTraining 01.wav"}},
 };
 
-static_assert(std::size(assassinSkills) == 16 && std::size(shamanSkills) == 16 && std::size(martialSkills) == 16,
-    "Test fixtures cover four skills in each of T1-T4");
+static_assert(std::size(assassinSkills) == 20 && std::size(shamanSkills) == 20 && std::size(martialSkills) == 20,
+    "Test fixtures cover four skills in each of T1-T5");
 
 constexpr ClassFixture classes[] = {
     {"Assassin", "char/tmABCD/M6bip.inx", "image/Sinimage/skill/Assassin/Button/",
@@ -243,17 +258,16 @@ void CheckAnimation(const ClassFixture& assets)
         for (auto code : model->MotionInfo[i].SkillCodeList)
             if (code >= assets.firstImportedSkill && code <= assets.lastImportedSkill) ++references;
     Require(references != 0, std::string("Missing imported skill references: ") + assets.name);
-    // T1-T4 animations bind to the class skills; tier five stays unbound until
-    // those skills exist. Normalizing must not change the INX file.
+    // Every T1-T5 animation binds to its class skill. Normalizing must not
+    // change the INX file.
     auto normalized = std::make_unique<smMODELINFO>(*model);
     Require(Priston::Game::NormalizeImportedAnimationSkills(assets.animationIndex, original.size(), *normalized),
         "Imported animation catalog was not recognized");
-    const unsigned lastBound = assets.firstImportedSkill + 15;
     for (unsigned i = 0; i < model->MotionCount; ++i)
     {
         unsigned expected = 0, bound = 0;
         for (auto code : model->MotionInfo[i].SkillCodeList)
-            if (code >= assets.firstImportedSkill && code <= lastBound) ++expected;
+            if (code >= assets.firstImportedSkill && code <= assets.lastImportedSkill) ++expected;
         for (auto code : normalized->MotionInfo[i].SkillCodeList)
             if (code)
             {
@@ -261,7 +275,7 @@ void CheckAnimation(const ClassFixture& assets)
                     "Class animation bound to an unknown skill");
                 ++bound;
             }
-        Require(bound == expected, "Class animation bindings do not match its T1-T4 skills");
+        Require(bound == expected, "Class animation bindings do not match its skills");
     }
     Require(ReadFile(assets.animationIndex) == original, "Animation validation modified the INX");
 }
@@ -293,7 +307,7 @@ int RunClassSkillAssetsTests()
     unsigned buttons = 0;
     for (const auto& assets : classes)
     {
-        Require(assets.skillCount == 16, "T1-T4 asset set is incomplete");
+        Require(assets.skillCount == 20, "T1-T5 asset set is incomplete");
         std::set<std::string> names, stems;
         for (std::size_t i = 0; i < assets.skillCount; ++i)
         {

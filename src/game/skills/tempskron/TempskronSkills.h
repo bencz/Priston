@@ -207,6 +207,9 @@ extern int Metal_Golem_Defense[10];		   //방어력
 extern int Metal_Golem_Life[10];           //생명력
 extern int Metal_Golem_UseMana[10];
 
+// Mechanician tier 5
+extern int Land_Mining_Rate[10];
+
 ////////////////////////////파이터 스킬 전역변수
 //밀리 마스터리 
 extern int Melee_Mastery_DamagePercent[10];

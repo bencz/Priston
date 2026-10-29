@@ -916,7 +916,7 @@ damage path is entered.
 
 ### Kept skills of the new classes
 
-While Alas, Inpes, Advent Migal, Advent Midranda, Rain Maker, Rage, Deep Breath or Nerves of Steel runs, the local player's play data
+While Alas, Inpes, Advent Migal, Advent Midranda, Rain Maker, Creed, Rage, Deep Breath, Nerves of Steel or Hard Training runs, the local player's play data
 carries a `smTRANSCODE_EFFECT_KEEPSKILL` entry {`SKILL_PLAY` byte, milliseconds left}
 (`KeptClassSkill`). Other clients draw the matching aura, and Migal's or Midranda's companion, for
 that time (`KeepAssassinSkill`, `KeepShamanSkill`, `KeepMartialArtistSkill`), so players arriving later still see them.

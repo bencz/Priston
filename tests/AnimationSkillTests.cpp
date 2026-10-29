@@ -109,6 +109,16 @@ const SkillCase cases[] = {
     {7, JOBCODE_SHAMAN, 196, SKILL_PLAY_JUDGEMENT},
     {7, JOBCODE_SHAMAN, 197, SKILL_PLAY_ADVENT_MIDRANDA},
     {7, JOBCODE_SHAMAN, 198, SKILL_PLAY_MOURNING_OF_PRAY},
+    {6, JOBCODE_ASSASSIN, 179, SKILL_PLAY_SHADOW_BOMB},
+    {6, JOBCODE_ASSASSIN, 180, SKILL_PLAY_RISING_SLASH},
+    {6, JOBCODE_ASSASSIN, 181, SKILL_PLAY_VIOLENT_STAB},
+    {6, JOBCODE_ASSASSIN, 182, SKILL_PLAY_STORM},
+    {7, JOBCODE_SHAMAN, 199, SKILL_PLAY_CREED},
+    {7, JOBCODE_SHAMAN, 200, SKILL_PLAY_PRESS_OF_DEITY},
+    {7, JOBCODE_SHAMAN, 201, SKILL_PLAY_GHOSTLY_NAIL},
+    {8, JOBCODE_MARTIALARTIST, 220, SKILL_PLAY_HUNTING_HAWK},
+    {8, JOBCODE_MARTIALARTIST, 221, SKILL_PLAY_LINE_BREAK},
+    {8, JOBCODE_MARTIALARTIST, 222, SKILL_PLAY_HARD_TRAINING},
 };
 }
 
@@ -466,7 +476,7 @@ int RunAnimationSkillTests()
     Require(!NormalizeImportedAnimationSkills("M1Bip.inx", Priston::ModelIndex::LegacyFileSize52, *legacy), "Legacy INX was converted");
     Require(!NormalizeImportedAnimationSkills("Monster.inx", Priston::ModelIndex::LegacyFileSize104, *legacy), "Unrelated INX was converted");
     legacy->MotionCount = 2;
-    legacy->MotionInfo[1].SkillCodeList[0] = 17; // Unsupported imported skill.
+    legacy->MotionInfo[1].SkillCodeList[0] = 11; // Unsupported imported skill.
     legacy->MotionInfo[1].SkillCodeList[1] = 12; // Spark Shield must survive it.
     legacy->MotionInfo[1].SkillCodeList[2] = 255;
     legacy->MotionInfo[1].SkillCodeList[3] = 15;

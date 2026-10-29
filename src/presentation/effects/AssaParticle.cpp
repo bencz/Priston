@@ -9785,6 +9785,11 @@ void AssaSkyMeteoParticle::Start(POINT3D *pCur, POINT3D *pDest, int delay, int n
 		ParticleSpawnFlag = true;
   		ParticleID = g_NewParticleMgr.Start("TerrainFireSmall", partPos);
 	}
+	else if(nType == 2)
+	{
+		ParticleSpawnFlag = true;
+		ParticleID = g_NewParticleMgr.Start("PressOfDeity2", partPos);
+	}
 
  	Max_Time = 2000;
 	TimeCount = 70*10;

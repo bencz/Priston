@@ -214,7 +214,17 @@ CHANGE_JOB1 = 0x00010000
 CHANGE_JOB2 = 0x00020000
 CHANGE_JOB3 = 0x00040000
 CHANGE_JOB4 = 0x00080000
+CHANGE_JOB5 = 0x00100000
 ```
+
+Tier 5 (`CHANGE_JOB5`, the ePT bit) gives every class four skills (`SKILL_1`–`SKILL_4`), learned in
+slots 17–20 from the elite pool shared with tier 4. Their `SKILL_PLAY` bytes are unique across the
+classes (0x92–0x9F, 0xC2–0xCF, 0xF2–0xFF; the passives Defense Mastery and High Regeneration play
+nothing): E and S use class-relative bytes 0x5A–0x5D that collide with ours. `ClassSkillTier` gives
+them tier 5: the level gate asks for level 79 (the tiers' one-level slack) and the Force Orb scales
+them as tier 4 (150%), Summon Ramiel excluded as Summon Muspell is. The behaviour of each class's
+tier 5 follows `notes/re/t5/spec-*.md`; the classes still listed as pending have codes, play bytes and
+animation bindings but no rows yet.
 
 Slot nibble (byte 0): `SKILL_1=0x01` through `SKILL_9=0x09`, then `SKILL_10=0x10` (note: NOT 0x0A).
 
@@ -338,6 +348,10 @@ weapon's attack speed. Damage leaves on the motion events of `M6Bip.inx`, not wh
 | JOB4 | 2 | 0x10080002 | FATAL_MASTERY | — | Passive: `Fatal_Mastery_Critical` % critical with a dagger (the original's empty weapon list never granted it) |
 | JOB4 | 3 | 0x10080003 | POLLUTION | 0x3F | Event 2, only with an attack target: up to `Pollution_Hits` monsters within `Pollution_Range` of the caster take Venom Spear's hit (half the weapon damage, poison) and `Pollution_Damage` poison per second for `Pollution_Time` s |
 | JOB4 | 4 | 0x10080004 | PASTING_SHADOW | 0x3E | A sure hit at the cast and a normal hit on event 1, each `Pasting_Shadow_Damage` % |
+| JOB5 | 1 | 0x10100001 | SHADOW_BOMB | 0xF6 | Event 1: up to `Shadow_Bomb_MaxHits` monsters within `Shadow_Bomb_Range` of the caster (accuracy rolled) take `Shadow_Bomb_Damage` raised by **Land Mining's** rate (`Land_Mining_Rate`, as the v3215 server does; the skill's own 40–130% table is shown by no binary's damage) plus the attack damage; more targets refuse the packet |
+| JOB5 | 2 | 0x10100002 | RISING_SLASH | 0xF7 | One hit, `Rising_Slash_Damage` % |
+| JOB5 | 3 | 0x10100003 | VIOLENT_STAB | 0xF8 | A hit on each of the 2 events, `Violent_Stab_Damage` %; the motion follows the weapon's attack speed |
+| JOB5 | 4 | 0x10100004 | STORM | 0xF9 | One hit, `Storm_Damage` % (a single target, not an area) |
 
 ### Shaman (`GROUP_SHAMAN = 0x50000000`)
 
@@ -366,6 +380,10 @@ multiplier, rolled by the server's `SpellPower` with the weapon part capped by t
 | JOB4 | 2 | 0x50080002 | JUDGEMENT | 0xED | Approach `Judgement_Range`. A spell hit; no element |
 | JOB4 | 3 | 0x50080003 | ADVENT_MIDRANDA | 0xEE | Party buff (radius 400): `Advent_Midranda_Speed` % weapon speed, the same value added to the attack motion speed, for `Advent_Midranda_Time` s; the Midranda companion follows the caster |
 | JOB4 | 4 | 0x50080004 | MOURNING_OF_PRAY | 0xEF | Needs Migal or Midranda. Area at the caster; party members with Migal or Midranda strike around themselves with their own level and stat and the caster's weapon damage |
+| JOB5 | 1 | 0x50100001 | CREED | 0xFA | Self buff: `Creed_Mana` % maximum mana and `Creed_Stamina` % maximum stamina for `Creed_Time` s; client stats only, nothing sent |
+| JOB5 | 2 | 0x50100002 | PRESS_OF_DEITY | 0xFB | Approach 150, no magic circle. A meteor falls on the target (`PressOfDeity2`, burst `PressOfDeity1`); the area around it is selected within **Mourning Of Pray's** radius, as both original clients do, while `Press_Of_Deity_Range` is the server's `AttackSize`. Spell: base + level + Spirit/2..Spirit + weapon ×2..×6 |
+| JOB5 | 3 | 0x50100003 | GHOSTLY_NAIL | 0xFC | Approach 150. A spell hit that never misses: base + level + Spirit/2..Spirit + weapon ×(point+3); no element, never critical (the v3215 formula; ePT's differs) |
+| JOB5 | 4 | 0x50100004 | HIGH_REGENERATION | — | Passive: `High_Regeneration_Life` % maximum life |
 
 Migal and Midranda exclude each other and are not refreshed while running. Their companions are
 `HoEffectType_MusPel` with a non-attacking `CompanionLook`: the effect loader registers
@@ -402,9 +420,14 @@ the motion events of `M8Bip.inx`. The skills' tiers do not follow the low nibble
 | JOB4 | 2 | 0x20080002 | NERVES_OF_STEEL | 0xDC | Self buff: `Nerves_Of_Steel_Defense` % defence and +`Nerves_Of_Steel_Absorb` absorption (also on the server, against monsters and players) for `Nerves_Of_Steel_Time` s |
 | JOB4 | 3 | 0x20080003 | SHOULDER_CHARGE | 0xDD | A hit on each of the 2 events, `Shoulder_Charge_Damage` %; the critical chance grows by `Shoulder_Charge_Critical` % of itself |
 | JOB4 | 4 | 0x20080004 | TYPHOON_KICK | 0xDE | A hit on each of the 3 events, `Typhoon_Kick_Damage` %, rolled with `Typhoon_Kick_Accuracy` % more attack rating |
+| JOB5 | 1 | 0x20100001 | DEFENSE_MASTERY | — | Passive: `Defense_Mastery_Defense` % defence with a vambrace in the right hand, before Nerves of Steel's percentage |
+| JOB5 | 2 | 0x20100002 | HUNTING_HAWK | 0xFD | A hit on each of the 3 events, `Hunting_Hawk_Damage` %; the motion runs 20% slower than the weapon's attack motion (Leap Smash's rule) |
+| JOB5 | 3 | 0x20100003 | LINE_BREAK | 0xFE | A hit on each of the 2 events, `Line_Break_Rate` %; the second also strikes up to `Line_Break_MaxHits` monsters within `Line_Break_Range` of the target: `Line_Break_Damage` raised by `Line_Break_Rate` plus the attack damage (Shadow Bomb's server rule) |
+| JOB5 | 4 | 0x20100004 | HARD_TRAINING | 0xFF | Party buff (radius `Hard_Training_Range`): Strength, Agility and Spirit +`Hard_Training_*` % for `Hard_Training_Time` s; every value the client derives from them (attack, defence, life, mana, the class stat its attacks send) reads the raised stats (`HardTrainingStat`). The server only relays it |
 
-Rage, Deep Breath and Nerves of Steel are not cast again while they run. Only Nerves of Steel tells
-the server (`SendProcessSKillToServer`); Rage and Deep Breath change the client's own stats.
+Rage, Deep Breath, Nerves of Steel and Hard Training are not cast again while they run, and a member
+keeps a running Hard Training. Only Nerves of Steel tells the server (`SendProcessSKillToServer`);
+the others change the client's own stats.
 
 ### Other Skills (`GROUP_OTHERSKILL = 0x09000000`)
 
@@ -460,10 +483,11 @@ int param = (SkillCode >> 12) & 0xF;
 | `0xC0–0xC1` | Pet attack |
 | `0xD0` | SOD item |
 | `0xD1–0xDE` | Martial Artist (tier from `ClassSkillTier`) |
+| `0x92–0x9F`, `0xC2–0xCF`, `0xF2–0xFF` | Tier 5 of every class (tier from `ClassSkillTier`) |
 | `0xE0–0xEF` | Shaman (tier in the low nibble; the summon takes 0) |
 | `0xF0–0xF1` | Special/Lovely Life |
 
-Below `0xC0` the server reads a skill's tier from the low nibble: the level gate (`rsCheckSkillLevel`: 1–4 first tier, 5–8 second, 9–C third, D–F and 0 fourth) and the Force Orb scaling (`AddForceOrbPower`, which gives nibble 0 no tier). The Assassin bytes stay in 1–F. The level gate also covers the Shaman block 0xE0–0xEF, where only the summon, which deals no damage, uses nibble 0. The Martial Artist bytes 0xD1–0xDE do not encode their tier; `ClassSkillTier` lists it, the level gate then applies the same thresholds (9, 19, 39, 59) and the Force Orb scales them as the nibble rule's tiers. Notable allocation gaps: `0x10–0x11` skipped in Pikeman range (see Gotchas below), `0x20–0x22` skipped before Fighter, multiple Pikeman JOB1 skills start at `0x12`.
+Outside the bytes `ClassSkillTier` lists, the server reads a skill's tier from the low nibble below `0xC0`: the level gate (`rsCheckSkillLevel`: 1–4 first tier, 5–8 second, 9–C third, D–F and 0 fourth) and the Force Orb scaling (`AddForceOrbPower`, which gives nibble 0 no tier). The Assassin bytes stay in 1–F. The level gate also covers the Shaman block 0xE0–0xEF, where only the summon, which deals no damage, uses nibble 0. The Martial Artist bytes 0xD1–0xDE and every tier-5 byte do not encode their tier; `ClassSkillTier` lists it, the level gate then applies the same thresholds (9, 19, 39, 59, and 79 for tier 5) and the Force Orb scales them as the nibble rule's tiers (tier 5 as tier 4). Notable allocation gaps: `0x10–0x11` skipped in Pikeman range (see Gotchas below), `0x20–0x22` skipped before Fighter, multiple Pikeman JOB1 skills start at `0x12`.
 
 ---
 
@@ -978,7 +1002,7 @@ On receiving `smTRANSCODE_PROCESS_SKILL2`, the server calls `rsRecvProcessSkill(
    - 2nd-tier skills (5–8): level ≥ 19.
    - 3rd-tier skills (9–12): level ≥ 39.
    - 4th-tier skills (0 or ≥ 13): level ≥ 59.
-   - The Martial Artist bytes (0xD1–0xDE) take their tier from `ClassSkillTier` instead, with the same thresholds; the range Force Orb (`AddRangeForceOrbPower`) uses that table too.
+   - The Martial Artist bytes (0xD1–0xDE) and the tier-5 bytes take their tier from `ClassSkillTier` instead, with the same thresholds and level ≥ 79 for tier 5; the range Force Orb (`AddRangeForceOrbPower`) uses that table too.
    - Violation: logs blacklist code 8850 and increments `lpPlayInfo->WarningCount` (up to 5 warnings); the buff is still registered, except Nerves of Steel, which is refused (`src/server/OnSever.cpp:31274–31285`).
 
 3. **Buff state registration** via a `switch (dwSkillCode)` spanning `src/server/OnSever.cpp:31289–31807`. Each case is gated on `JOB_CODE` matching the expected class. Key patterns:

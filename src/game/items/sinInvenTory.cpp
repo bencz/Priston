@@ -5973,11 +5973,15 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 
 	sinChar->Potion_Space =	sinPotion_Space; //포션을 가질수 있는 한계치 
 
-	fstrength = (float)sinChar->Strength;
+	// A running Hard Training raises the stats every derived value reads.
+	const int strength = HardTrainingStat( sinChar->Strength , Hard_Training_Strength );
+	const int dexterity = HardTrainingStat( sinChar->Dexterity , Hard_Training_Agility );
+	const int spirit = HardTrainingStat( sinChar->Spirit , Hard_Training_Spirit );
+	fstrength = (float)strength;
 	fhealth   = (float)sinChar->Health;
 	ftalent   = (float)sinChar->Talent;
-	fSpirit   = (float)sinChar->Spirit;
-	fDexterity = (float)sinChar->Dexterity;
+	fSpirit   = (float)spirit;
+	fDexterity = (float)dexterity;
 	fLevel    = (float)sinChar->Level;
 
 
@@ -5994,63 +5998,63 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 	
 	////주먹 대미지 
 	if(sinDamageFunction[0] == 1 && !sInven[0].ItemIndex ){
-		sinChar->Attack_Damage[0] = 1+((sinChar->Strength+130)/130) + ((sinChar->Talent + sinChar->Dexterity)/40)+sinLev_Damage[0];
-		sinChar->Attack_Damage[1] = 2+((sinChar->Strength+130)/130) + ((sinChar->Talent + sinChar->Dexterity)/35)+sinLev_Damage[1];
+		sinChar->Attack_Damage[0] = 1+((strength+130)/130) + ((sinChar->Talent + dexterity)/40)+sinLev_Damage[0];
+		sinChar->Attack_Damage[1] = 2+((strength+130)/130) + ((sinChar->Talent + dexterity)/35)+sinLev_Damage[1];
 	}
 	if((sinDamageFunction[0] == 2 || sinDamageFunction[0] == 3 || sinDamageFunction[0] == 4)&& !sInven[0].ItemIndex){
-		sinChar->Attack_Damage[0] = 1+((sinChar->Strength+200)/200) + ((sinChar->Talent + sinChar->Dexterity)/50)+sinLev_Damage[0];
-		sinChar->Attack_Damage[1] = 2+((sinChar->Strength+200)/200) + ((sinChar->Talent + sinChar->Dexterity)/45)+sinLev_Damage[1];
+		sinChar->Attack_Damage[0] = 1+((strength+200)/200) + ((sinChar->Talent + dexterity)/50)+sinLev_Damage[0];
+		sinChar->Attack_Damage[1] = 2+((strength+200)/200) + ((sinChar->Talent + dexterity)/45)+sinLev_Damage[1];
 	}
 
 	////(근접형1)
 	if((sinDamageFunction[0] == 1 && (InvenItem[sInven[0].ItemIndex-1].WeaponClass == 1 || InvenItem[sInven[0].ItemIndex-1].WeaponClass == 3))){
-		sinChar->Attack_Damage[0] = 1+(sinAttack_Damage[0]*(sinChar->Strength+145)/145) +
-									((sinChar->Talent + sinChar->Dexterity)/40)+sinLev_Damage[0]+sinSkillDamage[0]+sinCharItemDamage;
-		sinChar->Attack_Damage[1] = 2+(sinAttack_Damage[1]*(sinChar->Strength+145)/145) + 
-									((sinChar->Talent + sinChar->Dexterity)/35) +sinLev_Damage[1]+sinSkillDamage[1]+sinCharItemDamage;
+		sinChar->Attack_Damage[0] = 1+(sinAttack_Damage[0]*(strength+145)/145) +
+									((sinChar->Talent + dexterity)/40)+sinLev_Damage[0]+sinSkillDamage[0]+sinCharItemDamage;
+		sinChar->Attack_Damage[1] = 2+(sinAttack_Damage[1]*(strength+145)/145) + 
+									((sinChar->Talent + dexterity)/35) +sinLev_Damage[1]+sinSkillDamage[1]+sinCharItemDamage;
 	}
 	if((sinDamageFunction[0] == 2 && (InvenItem[sInven[0].ItemIndex-1].WeaponClass == 1 || InvenItem[sInven[0].ItemIndex-1].WeaponClass == 3))){
 	////(근접형2)
-		sinChar->Attack_Damage[0] = 1+(sinAttack_Damage[0]*(sinChar->Strength+160)/160) +
-									((sinChar->Talent + sinChar->Dexterity)/45)+sinLev_Damage[0]+sinSkillDamage[0]+sinCharItemDamage;
-		sinChar->Attack_Damage[1] = 2+(sinAttack_Damage[1]*(sinChar->Strength+160)/160) +
-									((sinChar->Talent + sinChar->Dexterity)/40) +sinLev_Damage[1]+sinSkillDamage[1]+sinCharItemDamage;
+		sinChar->Attack_Damage[0] = 1+(sinAttack_Damage[0]*(strength+160)/160) +
+									((sinChar->Talent + dexterity)/45)+sinLev_Damage[0]+sinSkillDamage[0]+sinCharItemDamage;
+		sinChar->Attack_Damage[1] = 2+(sinAttack_Damage[1]*(strength+160)/160) +
+									((sinChar->Talent + dexterity)/40) +sinLev_Damage[1]+sinSkillDamage[1]+sinCharItemDamage;
 	}
 	if((sinDamageFunction[0] == 3 && (InvenItem[sInven[0].ItemIndex-1].WeaponClass == 1 || InvenItem[sInven[0].ItemIndex-1].WeaponClass == 3))){
 	////(근접형3)
-		sinChar->Attack_Damage[0] = 1+(sinAttack_Damage[0]*(sinChar->Strength+200)/200) +
-									((sinChar->Talent + sinChar->Dexterity)/50)+sinLev_Damage[0]+sinSkillDamage[0]+sinCharItemDamage;
-		sinChar->Attack_Damage[1] = 2+(sinAttack_Damage[1]*(sinChar->Strength+200)/200) +
-									((sinChar->Talent + sinChar->Dexterity)/45) +sinLev_Damage[1]+sinSkillDamage[1]+sinCharItemDamage;
+		sinChar->Attack_Damage[0] = 1+(sinAttack_Damage[0]*(strength+200)/200) +
+									((sinChar->Talent + dexterity)/50)+sinLev_Damage[0]+sinSkillDamage[0]+sinCharItemDamage;
+		sinChar->Attack_Damage[1] = 2+(sinAttack_Damage[1]*(strength+200)/200) +
+									((sinChar->Talent + dexterity)/45) +sinLev_Damage[1]+sinSkillDamage[1]+sinCharItemDamage;
 	}
 
 	if(sinDamageFunction[1] == 1 && InvenItem[sInven[0].ItemIndex-1].WeaponClass == 2){
 	////(발사형1)
-		sinChar->Attack_Damage[0] = 1+(sinAttack_Damage[0]*(sinChar->Dexterity+145)/145) + 
-									((sinChar->Talent + sinChar->Strength)/40)+sinLev_Damage[0]+sinSkillDamage[0]+sinCharItemDamage;
-		sinChar->Attack_Damage[1] = 2+(sinAttack_Damage[1]*(sinChar->Dexterity+145)/145) + 
-									((sinChar->Talent + sinChar->Strength)/35)+sinLev_Damage[1]+sinSkillDamage[1]+sinCharItemDamage;
+		sinChar->Attack_Damage[0] = 1+(sinAttack_Damage[0]*(dexterity+145)/145) + 
+									((sinChar->Talent + strength)/40)+sinLev_Damage[0]+sinSkillDamage[0]+sinCharItemDamage;
+		sinChar->Attack_Damage[1] = 2+(sinAttack_Damage[1]*(dexterity+145)/145) + 
+									((sinChar->Talent + strength)/35)+sinLev_Damage[1]+sinSkillDamage[1]+sinCharItemDamage;
 	}
 	if(sinDamageFunction[1] == 2 && InvenItem[sInven[0].ItemIndex-1].WeaponClass == 2){
 	////(발사형2)
-		sinChar->Attack_Damage[0] = 1+(sinAttack_Damage[0]*(sinChar->Dexterity+200)/200) +
-									((sinChar->Talent + sinChar->Strength)/50)+sinLev_Damage[0]+sinSkillDamage[0]+sinCharItemDamage;
-		sinChar->Attack_Damage[1] = 2+(sinAttack_Damage[1]*(sinChar->Dexterity+200)/200) +
-									((sinChar->Talent + sinChar->Strength)/45)+sinLev_Damage[1]+sinSkillDamage[1]+sinCharItemDamage;
+		sinChar->Attack_Damage[0] = 1+(sinAttack_Damage[0]*(dexterity+200)/200) +
+									((sinChar->Talent + strength)/50)+sinLev_Damage[0]+sinSkillDamage[0]+sinCharItemDamage;
+		sinChar->Attack_Damage[1] = 2+(sinAttack_Damage[1]*(dexterity+200)/200) +
+									((sinChar->Talent + strength)/45)+sinLev_Damage[1]+sinSkillDamage[1]+sinCharItemDamage;
 	}
 
 	if(sinDamageFunction[2] == 1 && InvenItem[sInven[0].ItemIndex-1].WeaponClass == 3){
 	////(법사형1)
-		sinChar->Attack_Damage[0] = 1+(sinAttack_Damage[0]*(sinChar->Spirit+160)/160) +
+		sinChar->Attack_Damage[0] = 1+(sinAttack_Damage[0]*(spirit+160)/160) +
 									((sinChar->Talent)/30)+sinLev_Damage[0]+sinSkillDamage[0]+sinCharItemDamage;
-		sinChar->Attack_Damage[1] = 2+(sinAttack_Damage[1]*(sinChar->Spirit+160)/160) +
+		sinChar->Attack_Damage[1] = 2+(sinAttack_Damage[1]*(spirit+160)/160) +
 									((sinChar->Talent)/25)+sinLev_Damage[1]+sinSkillDamage[1]+sinCharItemDamage;
 	}
 	if(sinDamageFunction[2] == 2 && InvenItem[sInven[0].ItemIndex-1].WeaponClass == 3){
 	////(법사형2)
-		sinChar->Attack_Damage[0] = 1+(sinAttack_Damage[0]*(sinChar->Spirit+180)/180) +
+		sinChar->Attack_Damage[0] = 1+(sinAttack_Damage[0]*(spirit+180)/180) +
 									((sinChar->Talent)/30)+sinLev_Damage[0]+sinSkillDamage[0]+sinCharItemDamage;
-		sinChar->Attack_Damage[1] = 2+(sinAttack_Damage[1]*(sinChar->Spirit+180)/180) +
+		sinChar->Attack_Damage[1] = 2+(sinAttack_Damage[1]*(spirit+180)/180) +
 									((sinChar->Talent)/25)+sinLev_Damage[1]+sinSkillDamage[1]+sinCharItemDamage;
 	}
 	sinChar->Attack_Damage[0] += 1; //추가 데미지 
@@ -6064,63 +6068,63 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 
 	//박상열휴가갔네
 	if(sinDamageFunction[0] == 1 && !sInven[0].ItemIndex ){
-		sinChar->Attack_Damage[0] = 1+((sinChar->Strength+130)/130) + ((sinChar->Talent + sinChar->Dexterity)/40)+sinLev_Damage[0];
-		sinChar->Attack_Damage[1] = 2+((sinChar->Strength+130)/130) + ((sinChar->Talent + sinChar->Dexterity)/35)+sinLev_Damage[1];
+		sinChar->Attack_Damage[0] = 1+((strength+130)/130) + ((sinChar->Talent + dexterity)/40)+sinLev_Damage[0];
+		sinChar->Attack_Damage[1] = 2+((strength+130)/130) + ((sinChar->Talent + dexterity)/35)+sinLev_Damage[1];
 	}
 	if((sinDamageFunction[0] == 2 || sinDamageFunction[0] == 3 || sinDamageFunction[0] == 4)&& !sInven[0].ItemIndex){
-		sinChar->Attack_Damage[0] = 1+((sinChar->Strength+200)/200) + ((sinChar->Talent + sinChar->Dexterity)/50)+sinLev_Damage[0];
-		sinChar->Attack_Damage[1] = 2+((sinChar->Strength+200)/200) + ((sinChar->Talent + sinChar->Dexterity)/45)+sinLev_Damage[1];
+		sinChar->Attack_Damage[0] = 1+((strength+200)/200) + ((sinChar->Talent + dexterity)/50)+sinLev_Damage[0];
+		sinChar->Attack_Damage[1] = 2+((strength+200)/200) + ((sinChar->Talent + dexterity)/45)+sinLev_Damage[1];
 	}
 
 	////(근접형1)
 	if((sinDamageFunction[0] == 1 && (InvenItem[sInven[0].ItemIndex-1].WeaponClass == 1 || InvenItem[sInven[0].ItemIndex-1].WeaponClass == 3))){
-		sinChar->Attack_Damage[0] = 1+(sinAttack_Damage[0]*(sinChar->Strength+130)/130) +
-									((sinChar->Talent + sinChar->Dexterity)/40)+sinLev_Damage[0]+sinSkillDamage[0]+sinCharItemDamage + ((sinAttack_Damage[0]+sinAttack_Damage[1])/16);
-		sinChar->Attack_Damage[1] = 3+(sinAttack_Damage[1]*(sinChar->Strength+130)/130) + 
-									((sinChar->Talent + sinChar->Dexterity)/40) +sinLev_Damage[1]+sinSkillDamage[1]+sinCharItemDamage;
+		sinChar->Attack_Damage[0] = 1+(sinAttack_Damage[0]*(strength+130)/130) +
+									((sinChar->Talent + dexterity)/40)+sinLev_Damage[0]+sinSkillDamage[0]+sinCharItemDamage + ((sinAttack_Damage[0]+sinAttack_Damage[1])/16);
+		sinChar->Attack_Damage[1] = 3+(sinAttack_Damage[1]*(strength+130)/130) + 
+									((sinChar->Talent + dexterity)/40) +sinLev_Damage[1]+sinSkillDamage[1]+sinCharItemDamage;
 	}
 	if((sinDamageFunction[0] == 2 && (InvenItem[sInven[0].ItemIndex-1].WeaponClass == 1 || InvenItem[sInven[0].ItemIndex-1].WeaponClass == 3))){
 	////(근접형2)
-		sinChar->Attack_Damage[0] = 1+(sinAttack_Damage[0]*(sinChar->Strength+150)/150) +
-									((sinChar->Talent + sinChar->Dexterity)/45)+sinLev_Damage[0]+sinSkillDamage[0]+sinCharItemDamage + ((sinAttack_Damage[0]+sinAttack_Damage[1])/16);
-		sinChar->Attack_Damage[1] = 3+(sinAttack_Damage[1]*(sinChar->Strength+150)/150) +
-									((sinChar->Talent + sinChar->Dexterity)/45) +sinLev_Damage[1]+sinSkillDamage[1]+sinCharItemDamage;
+		sinChar->Attack_Damage[0] = 1+(sinAttack_Damage[0]*(strength+150)/150) +
+									((sinChar->Talent + dexterity)/45)+sinLev_Damage[0]+sinSkillDamage[0]+sinCharItemDamage + ((sinAttack_Damage[0]+sinAttack_Damage[1])/16);
+		sinChar->Attack_Damage[1] = 3+(sinAttack_Damage[1]*(strength+150)/150) +
+									((sinChar->Talent + dexterity)/45) +sinLev_Damage[1]+sinSkillDamage[1]+sinCharItemDamage;
 	}
 	if((sinDamageFunction[0] == 3 && (InvenItem[sInven[0].ItemIndex-1].WeaponClass == 1 || InvenItem[sInven[0].ItemIndex-1].WeaponClass == 3))){
 	////(근접형3)
-		sinChar->Attack_Damage[0] = 1+(sinAttack_Damage[0]*(sinChar->Strength+190)/190) +
-									((sinChar->Talent + sinChar->Dexterity)/50)+sinLev_Damage[0]+sinSkillDamage[0]+sinCharItemDamage + ((sinAttack_Damage[0]+sinAttack_Damage[1])/16);
-		sinChar->Attack_Damage[1] = 3+(sinAttack_Damage[1]*(sinChar->Strength+190)/190) +
-									((sinChar->Talent + sinChar->Dexterity)/50) +sinLev_Damage[1]+sinSkillDamage[1]+sinCharItemDamage;
+		sinChar->Attack_Damage[0] = 1+(sinAttack_Damage[0]*(strength+190)/190) +
+									((sinChar->Talent + dexterity)/50)+sinLev_Damage[0]+sinSkillDamage[0]+sinCharItemDamage + ((sinAttack_Damage[0]+sinAttack_Damage[1])/16);
+		sinChar->Attack_Damage[1] = 3+(sinAttack_Damage[1]*(strength+190)/190) +
+									((sinChar->Talent + dexterity)/50) +sinLev_Damage[1]+sinSkillDamage[1]+sinCharItemDamage;
 	}
 
 	if(sinDamageFunction[1] == 1 && InvenItem[sInven[0].ItemIndex-1].WeaponClass == 2){
 	////(발사형1)
-		sinChar->Attack_Damage[0] = 1+(sinAttack_Damage[0]*(sinChar->Dexterity+130)/130) + 
-									((sinChar->Talent + sinChar->Strength)/40)+sinLev_Damage[0]+sinSkillDamage[0]+sinCharItemDamage + ((sinAttack_Damage[0]+sinAttack_Damage[1])/16);
-		sinChar->Attack_Damage[1] = 3+(sinAttack_Damage[1]*(sinChar->Dexterity+130)/130) + 
-									((sinChar->Talent + sinChar->Strength)/40)+sinLev_Damage[1]+sinSkillDamage[1]+sinCharItemDamage;
+		sinChar->Attack_Damage[0] = 1+(sinAttack_Damage[0]*(dexterity+130)/130) + 
+									((sinChar->Talent + strength)/40)+sinLev_Damage[0]+sinSkillDamage[0]+sinCharItemDamage + ((sinAttack_Damage[0]+sinAttack_Damage[1])/16);
+		sinChar->Attack_Damage[1] = 3+(sinAttack_Damage[1]*(dexterity+130)/130) + 
+									((sinChar->Talent + strength)/40)+sinLev_Damage[1]+sinSkillDamage[1]+sinCharItemDamage;
 	}
 	if(sinDamageFunction[1] == 2 && InvenItem[sInven[0].ItemIndex-1].WeaponClass == 2){
 	////(발사형2)
-		sinChar->Attack_Damage[0] = 1+(sinAttack_Damage[0]*(sinChar->Dexterity+190)/190) +
-									((sinChar->Talent + sinChar->Strength)/50)+sinLev_Damage[0]+sinSkillDamage[0]+sinCharItemDamage + ((sinAttack_Damage[0]+sinAttack_Damage[1])/16);
-		sinChar->Attack_Damage[1] = 3+(sinAttack_Damage[1]*(sinChar->Dexterity+190)/190) +
-									((sinChar->Talent + sinChar->Strength)/50)+sinLev_Damage[1]+sinSkillDamage[1]+sinCharItemDamage;
+		sinChar->Attack_Damage[0] = 1+(sinAttack_Damage[0]*(dexterity+190)/190) +
+									((sinChar->Talent + strength)/50)+sinLev_Damage[0]+sinSkillDamage[0]+sinCharItemDamage + ((sinAttack_Damage[0]+sinAttack_Damage[1])/16);
+		sinChar->Attack_Damage[1] = 3+(sinAttack_Damage[1]*(dexterity+190)/190) +
+									((sinChar->Talent + strength)/50)+sinLev_Damage[1]+sinSkillDamage[1]+sinCharItemDamage;
 	}
 
 	if(sinDamageFunction[2] == 1 && InvenItem[sInven[0].ItemIndex-1].WeaponClass == 3){
 	////(법사형1)
-		sinChar->Attack_Damage[0] = 1+(sinAttack_Damage[0]*(sinChar->Spirit+150)/150) +
+		sinChar->Attack_Damage[0] = 1+(sinAttack_Damage[0]*(spirit+150)/150) +
 									((sinChar->Talent)/30)+sinLev_Damage[0]+sinSkillDamage[0]+sinCharItemDamage + ((sinAttack_Damage[0]+sinAttack_Damage[1])/16);
-		sinChar->Attack_Damage[1] = 3+(sinAttack_Damage[1]*(sinChar->Spirit+150)/150) +
+		sinChar->Attack_Damage[1] = 3+(sinAttack_Damage[1]*(spirit+150)/150) +
 									((sinChar->Talent)/30)+sinLev_Damage[1]+sinSkillDamage[1]+sinCharItemDamage;
 	}
 	if(sinDamageFunction[2] == 2 && InvenItem[sInven[0].ItemIndex-1].WeaponClass == 3){
 	////(법사형2)
-		sinChar->Attack_Damage[0] = 1+(sinAttack_Damage[0]*(sinChar->Spirit+170)/170) +
+		sinChar->Attack_Damage[0] = 1+(sinAttack_Damage[0]*(spirit+170)/170) +
 									((sinChar->Talent)/30)+sinLev_Damage[0]+sinSkillDamage[0]+sinCharItemDamage + ((sinAttack_Damage[0]+sinAttack_Damage[1])/16);
-		sinChar->Attack_Damage[1] = 3+(sinAttack_Damage[1]*(sinChar->Spirit+170)/170) +
+		sinChar->Attack_Damage[1] = 3+(sinAttack_Damage[1]*(spirit+170)/170) +
 									((sinChar->Talent)/30)+sinLev_Damage[1]+sinSkillDamage[1]+sinCharItemDamage;
 	}
 	sinChar->Attack_Damage[0] += 1; //추가 데미지 
@@ -6143,10 +6147,10 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 
 	//크리티컬힛 최대치 보정 
 	if(sinChar->Critical_Hit > 50)sinChar->Critical_Hit = 50;
-	fstrength = (float)sinChar->Strength;
+	fstrength = (float)strength;
 	fhealth   = (float)sinChar->Health;
 	ftalent   = (float)sinChar->Talent;
-	fSpirit   = (float)sinChar->Spirit;
+	fSpirit   = (float)spirit;
 
 	//방어력 
 	sinChar->Defence  = (int)((fDexterity/2)+(ftalent/4)+fLevel*1.4+sinDefense)+sinAdd_Defence;
@@ -6297,11 +6301,11 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 			sinChar->Mana[1] += (short)(sinfIncreMana);
 		break;
 		case 2:
-			sinChar->Mana[1] = (short)(sinChar->Level * 0.9f+(sinChar->Spirit*2.7f));
+			sinChar->Mana[1] = (short)(sinChar->Level * 0.9f+(spirit*2.7f));
 			sinChar->Mana[1] += (short)(sinLev_Mana+sinfIncreMana);
 		break;
 		case 3:
-			sinChar->Mana[1] = (short)(sinChar->Level * 0.6f+(sinChar->Spirit*2.2f));
+			sinChar->Mana[1] = (short)(sinChar->Level * 0.6f+(spirit*2.2f));
 			sinChar->Mana[1] += (short)(sinLev_Mana+sinfIncreMana);
 		break;
 		
@@ -6365,6 +6369,14 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 				break;
 				case SKILL_BOOST_HEALTH:
 					sinChar->Life[1] += (short)Boost_Health_Life[sinSkill.UseSkill[i].Point-1];
+				break;
+				case SKILL_HIGH_REGENERATION:
+					sinChar->Life[1] += (short)((sinChar->Life[1]*High_Regeneration_Life[sinSkill.UseSkill[i].Point-1])/100);
+				break;
+				case SKILL_DEFENSE_MASTERY:
+					// Only with its weapon (a vambrace) in the right hand; Nerves of Steel then raises the result.
+					if ( sInven[0].ItemIndex && (cInvenTory.InvenItem[sInven[0].ItemIndex-1].CODE&sinITEM_MASK2)==sinSkill.UseSkill[i].Skill_Info.UseWeaponCode[0] )
+						sinChar->Defence += (int)( Defense_Mastery_Defense[sinSkill.UseSkill[i].Point-1]*0.01f*sinChar->Defence );
 
 				break;
 			
@@ -6374,6 +6386,9 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 
 	// Rain Maker lowers the maximum mana while it lasts.
 	sinChar->Mana[1] -= (short)((sinChar->Mana[1]*ContinueSkillValue( SKILL_RAIN_MAKER , Rain_Maker_ManaLoss ))/100);
+	// Creed raises the maximum mana and stamina while it lasts.
+	sinChar->Mana[1] += (short)((sinChar->Mana[1]*ContinueSkillValue( SKILL_CREED , Creed_Mana ))/100);
+	sinChar->Stamina[1] += (short)((sinChar->Stamina[1]*ContinueSkillValue( SKILL_CREED , Creed_Stamina ))/100);
 	// Deep Breath adds maximum life while the right hand holds an item.
 	if ( sInven[0].ItemIndex )
 		sinChar->Life[1] += (short)ContinueSkillValue( SKILL_DEEP_BREATH , Deep_Breath_Life );
@@ -8203,6 +8218,10 @@ int cINVENTORY::SearchItemCode(DWORD CODE , int KindFlag)
 //Check the items in the maximum damage naolsu sent to the server to give
 int cINVENTORY::CheckDamage()
 {
+	// The limit reads the stats a running Hard Training raises, as SetItemToChar's damage does.
+	const int strength = HardTrainingStat( sinChar->Strength , Hard_Training_Strength );
+	const int dexterity = HardTrainingStat( sinChar->Dexterity , Hard_Training_Agility );
+	const int spirit = HardTrainingStat( sinChar->Spirit , Hard_Training_Spirit );
 	int Damage[2] = {0,0};
 	int Critical = 0;
 	int SendDamage[2] = {0,0};
@@ -8239,64 +8258,64 @@ int cINVENTORY::CheckDamage()
 
 			//박상열휴가갔네
 			if((sinDamageFunction[0] == 1 && (pItem->WeaponClass == 1 || pItem->WeaponClass == 3))){
-				SendDamage[0] = 1+(Damage[0]*(sinChar->Strength+130)/130) +
-											((sinChar->Talent + sinChar->Dexterity)/40)+((Damage[0]+Damage[1])/16);
-				SendDamage[1] = 3+(Damage[1]*(sinChar->Strength+130)/130) + 
-											((sinChar->Talent + sinChar->Dexterity)/40);
+				SendDamage[0] = 1+(Damage[0]*(strength+130)/130) +
+											((sinChar->Talent + dexterity)/40)+((Damage[0]+Damage[1])/16);
+				SendDamage[1] = 3+(Damage[1]*(strength+130)/130) + 
+											((sinChar->Talent + dexterity)/40);
 			}
 
 			if((sinDamageFunction[0] == 2 && (pItem->WeaponClass == 1 || pItem->WeaponClass == 3))){
 			////(근접형2)
-				SendDamage[0] = 1+(Damage[0]*(sinChar->Strength+150)/150) +
-											((sinChar->Talent + sinChar->Dexterity)/45)+((Damage[0]+Damage[1])/16);
-				SendDamage[1] = 3+(Damage[1]*(sinChar->Strength+150)/150) +
-											((sinChar->Talent + sinChar->Dexterity)/45);
+				SendDamage[0] = 1+(Damage[0]*(strength+150)/150) +
+											((sinChar->Talent + dexterity)/45)+((Damage[0]+Damage[1])/16);
+				SendDamage[1] = 3+(Damage[1]*(strength+150)/150) +
+											((sinChar->Talent + dexterity)/45);
 			}
 			if((sinDamageFunction[0] == 3 && (pItem->WeaponClass == 1 || pItem->WeaponClass == 3))){
 			////(근접형3)
-				SendDamage[0] = 1+(Damage[0]*(sinChar->Strength+190)/190) +
-											((sinChar->Talent + sinChar->Dexterity)/50)+((Damage[0]+Damage[1])/16);
-				SendDamage[1] = 3+(Damage[1]*(sinChar->Strength+190)/190) +
-											((sinChar->Talent + sinChar->Dexterity)/50);
+				SendDamage[0] = 1+(Damage[0]*(strength+190)/190) +
+											((sinChar->Talent + dexterity)/50)+((Damage[0]+Damage[1])/16);
+				SendDamage[1] = 3+(Damage[1]*(strength+190)/190) +
+											((sinChar->Talent + dexterity)/50);
 			}
 			if(sinDamageFunction[1] == 1 && pItem->WeaponClass == 2){
 			////(발사형1)
-				SendDamage[0] = 1+(Damage[0]*(sinChar->Dexterity+130)/130) + 
-											((sinChar->Talent + sinChar->Strength)/40)+ ((Damage[0]+Damage[1])/16);
-				SendDamage[1] = 3+(Damage[1]*(sinChar->Dexterity+130)/130) + 
-											((sinChar->Talent + sinChar->Strength)/40);
+				SendDamage[0] = 1+(Damage[0]*(dexterity+130)/130) + 
+											((sinChar->Talent + strength)/40)+ ((Damage[0]+Damage[1])/16);
+				SendDamage[1] = 3+(Damage[1]*(dexterity+130)/130) + 
+											((sinChar->Talent + strength)/40);
 			}
 
 			if(sinDamageFunction[1] == 2 && pItem->WeaponClass == 2){
 			////(발사형2)
-				SendDamage[0] = 1+(Damage[0]*(sinChar->Dexterity+190)/190) +
-											((sinChar->Talent + sinChar->Strength)/50)+((Damage[0]+Damage[1])/16);
-				SendDamage[1] = 3+(Damage[1]*(sinChar->Dexterity+190)/190) +
-											((sinChar->Talent + sinChar->Strength)/50);
+				SendDamage[0] = 1+(Damage[0]*(dexterity+190)/190) +
+											((sinChar->Talent + strength)/50)+((Damage[0]+Damage[1])/16);
+				SendDamage[1] = 3+(Damage[1]*(dexterity+190)/190) +
+											((sinChar->Talent + strength)/50);
 			}
 
 
 
 			if(sinDamageFunction[2] == 1 && pItem->WeaponClass == 3){
 			////(법사형1)
-				SendDamage[0] = 1+(Damage[0]*(sinChar->Spirit+150)/150) +
+				SendDamage[0] = 1+(Damage[0]*(spirit+150)/150) +
 											((sinChar->Talent)/30)+((Damage[0]+Damage[1])/16);
-				SendDamage[1] = 3+(Damage[1]*(sinChar->Spirit+150)/150) +
+				SendDamage[1] = 3+(Damage[1]*(spirit+150)/150) +
 											((sinChar->Talent)/30);
 			}
 
 			if(sinDamageFunction[2] == 2 && pItem->WeaponClass == 3){
 			////(법사형2)
-				SendDamage[0] = 1+(Damage[0]*(sinChar->Spirit+180)/180) +
+				SendDamage[0] = 1+(Damage[0]*(spirit+180)/180) +
 											((sinChar->Talent)/30);
-				SendDamage[1] = 2+(Damage[1]*(sinChar->Spirit+180)/180) +
+				SendDamage[1] = 2+(Damage[1]*(spirit+180)/180) +
 											((sinChar->Talent)/25);
 			}
 			if(sinDamageFunction[2] == 2 && pItem->WeaponClass == 3){
 			////(법사형2)
-				SendDamage[0] = 1+(Damage[0]*(sinChar->Spirit+170)/170) +
+				SendDamage[0] = 1+(Damage[0]*(spirit+170)/170) +
 											((sinChar->Talent)/30)+ ((Damage[0]+Damage[1])/16);
-				SendDamage[1] = 3+(Damage[1]*(sinChar->Spirit+170)/170) +
+				SendDamage[1] = 3+(Damage[1]*(spirit+170)/170) +
 											((sinChar->Talent)/30);
 			}
 

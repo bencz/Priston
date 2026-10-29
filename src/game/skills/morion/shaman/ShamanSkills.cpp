@@ -96,6 +96,13 @@ constexpr ShamanSkill shamanSkills[] = {
 		nullptr , "MidrandaMember" , nullptr , SKILL_SOUND_SKILL_ADVENT_MIDRANDA1 , SKILL_SOUND_SKILL_ADVENT_MIDRANDA2 , false },
 	{ SKILL_MOURNING_OF_PRAY , SKILL_PLAY_MOURNING_OF_PRAY , Cast::CasterArea , Event1 , nullptr , Mourning_Of_Pray_Area ,
 		"MourningOfPreyStart" , "MourningOfPreyHit" , nullptr , SKILL_SOUND_SKILL_MOURNING_OF_PRAY1 , SKILL_SOUND_SKILL_MOURNING_OF_PRAY2 , true },
+	{ SKILL_CREED , SKILL_PLAY_CREED , Cast::SelfBuff , Event1 , nullptr , nullptr ,
+		"CreedStart" , "CreedKeep" , nullptr , SKILL_SOUND_SKILL_CREED , 0 , false },
+	// The original clients select Press Of Deity's targets within Mourning Of Pray's radius.
+	{ SKILL_PRESS_OF_DEITY , SKILL_PLAY_PRESS_OF_DEITY , Cast::TargetArea , Event1 , nullptr , Mourning_Of_Pray_Area ,
+		nullptr , nullptr , nullptr , SKILL_SOUND_SKILL_PRESS_OF_DEITY , 0 , true },
+	{ SKILL_GHOSTLY_NAIL , SKILL_PLAY_GHOSTLY_NAIL , Cast::Strike , Event1 , nullptr , nullptr ,
+		"GhostyNail1" , "GhostyNail2" , nullptr , SKILL_SOUND_SKILL_GHOSTLY_NAIL1 , SKILL_SOUND_SKILL_GHOSTLY_NAIL2 , true },
 };
 
 // Cast distance of the single-target curses without a range table.
@@ -116,6 +123,11 @@ void WeaponDamage( const ShamanSkill &skill , int damage[2] )
 	const sITEMINFO &weapon = cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo;
 	damage[0] = weapon.Damage[0];
 	damage[1] = weapon.Damage[1];
+}
+
+int BuffTime( int play , int point )
+{
+	return play==SKILL_PLAY_CREED ? Creed_Time[point-1] : Rain_Maker_Time[point-1];
 }
 
 int CompanionTime( int play , int point )
@@ -198,6 +210,33 @@ int F_Advent_Migal()
 	return TRUE;
 }
 
+int F_Creed()
+{
+	pUseSkill->UseTime = Creed_Time[pUseSkill->Point-1];
+	sinContinueSkillSet(pUseSkill);
+	sinUseManaStamina(pUseSkill);
+	cInvenTory.SetItemToChar();
+	return TRUE;
+}
+
+int F_Press_Of_Deity()
+{
+	sinUseManaStamina(pUseSkill);
+	return TRUE;
+}
+
+int F_Ghostly_Nail()
+{
+	sinUseManaStamina(pUseSkill);
+	return TRUE;
+}
+
+int F_High_Regeneration()
+{
+	cInvenTory.SetItemToChar();
+	return TRUE;
+}
+
 int F_Rain_Maker()
 {
 	pUseSkill->UseTime = Rain_Maker_Time[pUseSkill->Point-1];
@@ -270,6 +309,8 @@ int OpenPlayShamanSkill( sSKILL *lpSkill )
 	const ShamanSkill *skill = FindByCode( shamanSkills , lpSkill->CODE );
 	if ( !skill || TargetsEnemy( skill->Kind ) || !lpSkill->Point ) return FALSE;
 	if ( skill->Play==SKILL_PLAY_MOURNING_OF_PRAY && !CompanionActive() ) return FALSE;
+	if ( skill->Play==SKILL_PLAY_CREED &&
+		( lpCurPlayer->MotionInfo->State>=0x100 || cSkill.SearchContiueSkill( SKILL_CREED ) ) ) return FALSE;
 	if ( lpSkill->Skill_Info.FuncPointer()!=TRUE ) return FALSE;
 
 	lpCurPlayer->AttackSkil = skill->Play | (lpSkill->Point<<8);
@@ -312,7 +353,7 @@ void BeginShamanSkill( smCHAR *lpChar , int skillCode )
 
 	POINT3D pos = { lpChar->pX , lpChar->pY , lpChar->pZ };
 	SkillPlaySound( skill->BeginSound , pos.x,pos.y,pos.z );
-	sinEffect_StartMagic( &pos , ShamanMagicCircle );
+	if ( skill->Play!=SKILL_PLAY_PRESS_OF_DEITY ) sinEffect_StartMagic( &pos , ShamanMagicCircle );
 	AssaParticle_CharParticle( skill->Begin , lpChar );
 }
 
@@ -330,7 +371,9 @@ int EventShamanSkill( smCHAR *lpChar )
 
 	if ( TargetsEnemy( skill->Kind ) ) {
 		if ( !lpTarget ) return TRUE;
-		if ( skill->Kind==Cast::Bolt || (skill->Kind==Cast::TargetArea && skill->Hit) ) {
+		if ( skill->Play==SKILL_PLAY_PRESS_OF_DEITY )
+			AssaParticle_PressOfDeity( lpTarget );
+		else if ( skill->Kind==Cast::Bolt || (skill->Kind==Cast::TargetArea && skill->Hit) ) {
 			// Dark Wave's two waves leave 45 degrees to either side of the target.
 			const bool wave = skill->Play==SKILL_PLAY_DARK_WAVE;
 			const char *flight = wave && lpChar->MotionEvent==2 ? "DarkWave2" : skill->Event;
@@ -375,8 +418,9 @@ int EventShamanSkill( smCHAR *lpChar )
 		break;
 
 	case Cast::SelfBuff:
-		AssaParticle_CharAura( skill->Event , lpChar , Rain_Maker_Time[point-1] , skill->Code );
-		if ( local ) SendProcessSKillToServer( skill->Play , point , 0, 0 );
+		AssaParticle_CharAura( skill->Event , lpChar , BuffTime( skill->Play , point ) , skill->Code );
+		// The server keeps Rain Maker's absorption; Creed acts on the client's stats only.
+		if ( local && skill->Play==SKILL_PLAY_RAIN_MAKER ) SendProcessSKillToServer( skill->Play , point , 0, 0 );
 		break;
 
 	case Cast::PartyBuff:
@@ -418,13 +462,7 @@ void ShamanPartyMember( smCHAR *lpChar , int play , int point , int weaponMin , 
 	if ( CompanionActive() ) return;
 	AssaParticle_CharAura( skill->Event , lpChar , seconds , skill->Code );
 
-	sSKILL buff;
-	ZeroMemory( &buff , sizeof(sSKILL) );
-	buff.CODE = skill->Code;
-	buff.UseTime = seconds;
-	buff.Flag = TRUE;
-	buff.Point = point;
-	sinContinueSkillSet( &buff );
+	GrantContinueSkill( skill->Code , seconds , point );
 	cInvenTory.SetItemToChar();
 }
 
@@ -442,7 +480,7 @@ int KeepShamanSkill( smCHAR *lpChar , DWORD play , int remainingMs )
 		AssaParticle_CharAura( skill->Event , lpChar , seconds , skill->Code );
 		SkillShamanCompanion( lpChar , (float)seconds , skill->Code );
 	}
-	else if ( skill->Play==SKILL_PLAY_RAIN_MAKER )
+	else if ( skill->Kind==Cast::SelfBuff )
 		AssaParticle_CharAura( skill->Event , lpChar , seconds , skill->Code );
 	return TRUE;
 }

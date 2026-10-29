@@ -149,6 +149,7 @@ void AssaParticle_ElementalShotFire(POINT3D* pCur, POINT3D* pDest);
 // Particle scripts on characters: a one-shot at the chest, a timed aura that follows them (refreshed
 // by the same skill code), and a projectile homing on the target.
 void AssaParticle_CharParticle(const char* name, smCHAR* character);
+void AssaParticle_PressOfDeity( smCHAR *pTarget );
 int AssaParticle_TigerCannon(smCHAR *caster, smCHAR *target);
 void AssaParticle_CharAura(const char* name, smCHAR* character, int seconds, DWORD code);
 void AssaParticle_ParticleShot(smCHAR* from, smCHAR* target, const char* flight, const char* hit, DWORD hitSound, int yaw);

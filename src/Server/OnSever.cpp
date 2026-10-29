@@ -29522,6 +29522,7 @@ int rsProcessSkillPartyUser( rsPLAYINFO *lpPlayInfo , TRANS_PARTY_SKILL *lpTrans
 			return TRUE;
 
 		case SKILL_PLAY_MOURNING_OF_PRAY:
+		case SKILL_PLAY_HARD_TRAINING:
 			return TRUE;
 
 		case SKILL_PLAY_HOLY_VALOR:
@@ -29552,6 +29553,7 @@ static bool rsPartySkillAllowed( rsPLAYINFO *lpPlayInfo , DWORD play )
 		case SKILL_PLAY_ADVENT_MIGAL:
 		case SKILL_PLAY_ADVENT_MIDRANDA:
 		case SKILL_PLAY_MOURNING_OF_PRAY:	job = JOBCODE_SHAMAN; break;
+		case SKILL_PLAY_HARD_TRAINING:		job = JOBCODE_MARTIALARTIST; break;
 		default:							return true;
 	}
 	return lpPlayInfo->smCharInfo.JOB_CODE==job && rsCheckSkillLevel( lpPlayInfo , play );

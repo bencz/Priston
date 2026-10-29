@@ -148,6 +148,40 @@ void TestAreas()
     Require(!rsSetSkillRangeAttack(knight.get(), nullptr, &wave.attack, &wave.area, &wave.packet),
         "Another class used a Shaman area");
 }
+
+void TestTierFive()
+{
+    for (const int play : {SKILL_PLAY_CREED, SKILL_PLAY_PRESS_OF_DEITY, SKILL_PLAY_GHOSTLY_NAIL})
+        RequireTier(JOBCODE_SHAMAN, play, 79);
+
+    auto shaman = Player(JOBCODE_SHAMAN, 90);
+    auto magician = Player(JOBCODE_MAGICIAN, 90);
+    auto monster = Monster(600);
+    for (int point = 1; point <= 10; ++point)
+    {
+        // Ghostly Nail: weapon x(point+3), the level and Spirit/2..Spirit; no element, never critical.
+        SingleHit nail(SKILL_PLAY_GHOSTLY_NAIL, point, 0, 90, 30, 50);
+        nail.packet.Critical[0] = 30;
+        Require(rsSetSkillAttack(shaman.get(), monster.get(), &nail.attack, &nail.packet), "Ghostly Nail refused");
+        int bound[2];
+        SpellBounds(Ghostly_Nail_Damage[point - 1], 90, 90, 30, 50, bound);
+        Require(bound[0] == Ghostly_Nail_Damage[point - 1].Base[0] + 90 + 30 * (point + 3) + 45 &&
+            bound[1] == Ghostly_Nail_Damage[point - 1].Base[1] + 90 + 50 * (point + 3) + 90, "Ghostly Nail formula changed");
+        Require(nail.attack.Power >= bound[0] && nail.attack.Power <= bound[1] && nail.packet.Critical[0] == 0 &&
+            ((nail.attack.AttackState >> 16) & 0xF) == 0xF, "Ghostly Nail damage mismatch");
+        SingleHit other(SKILL_PLAY_GHOSTLY_NAIL, point, 0);
+        Require(!rsSetSkillAttack(magician.get(), monster.get(), &other.attack, &other.packet), "Another class used Ghostly Nail");
+
+        // Press Of Deity: weapon x2..x6 by point; its own range is the server's tolerance.
+        RangeHit deity(SKILL_PLAY_PRESS_OF_DEITY, point, 3, 60);
+        Require(rsSetSkillRangeAttack(shaman.get(), monster.get(), &deity.attack, &deity.area, &deity.packet) &&
+            deity.area.AttackState == 0 && deity.area.AttackSize == Press_Of_Deity_Range[point - 1], "Press Of Deity refused");
+        SpellBounds(Press_Of_Deity_Damage[point - 1], 90, 60, 100, 100, bound);
+        Require(Press_Of_Deity_Damage[point - 1].WeaponMultiplier[0] == 2 + (point - 1) / 2,
+            "Press Of Deity weapon multiplier changed");
+        Require(deity.area.Power >= bound[0] && deity.area.Power <= bound[1], "Press Of Deity damage mismatch");
+    }
+}
 }
 
 int RunShamanSkillServerTests()
@@ -156,6 +190,7 @@ int RunShamanSkillServerTests()
     TestSingleTargetSpells();
     TestHoldAndDrain();
     TestAreas();
-    std::cout << "Shaman skills: tiers, spell formulas, hold, drain and areas checked on the server.\n";
+    TestTierFive();
+    std::cout << "Shaman skills: tiers, spell formulas, hold, drain, areas and tier 5 checked on the server.\n";
     return 0;
 }

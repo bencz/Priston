@@ -750,6 +750,26 @@ F_Pollution,SKILL_POLLUTION,SIN_SKILL_USE_RIGHT,Pollution_UseMana},
 {0,0,0},			{sinWD1,0,0,0,0,0,0,0},
 F_Pasting_Shadow,SKILL_PASTING_SHADOW,SIN_SKILL_USE_RIGHT,Pasting_Shadow_UseMana},
 
+{"Shadow Bomb",		"Jump into the air, tossing a   bomb under you, dealing damage to nearby enemies.",
+80,		65,2,		93,3,
+{2,0,0},			{sinWD1,0,0,0,0,0,0,0},
+F_Shadow_Bomb,SKILL_SHADOW_BOMB,SIN_SKILL_USE_RIGHT,Shadow_Bomb_UseMana},
+
+{"Rising Slash",		"Jumps in place and slash and   damage to enemy with both      handed sword using the          gravitational energy.",
+83,		71,2,		82,3,
+{2,0,0},			{sinWD1,0,0,0,0,0,0,0},
+F_Rising_Slash,SKILL_RISING_SLASH,SIN_SKILL_USE_RIGHT,Rising_Slash_UseMana},
+
+{"Violent Stab",		"Deal a large amount of damage  by repeatedly kicking and      stabbing the enemy.",
+86,		71,2,		82,2,
+{2,0,0},			{sinWD1,0,0,0,0,0,0,0},
+F_Violent_Stab,SKILL_VIOLENT_STAB,SIN_SKILL_USE_RIGHT,Violent_Stab_UseMana},
+
+{"Storm",		"Launch yourself into the air,  creating a wall of wind around your enemy.",
+90,		95,2,		80,4,
+{2,0,0},			{sinWD1,0,0,0,0,0,0,0},
+F_Storm,SKILL_STORM,SIN_SKILL_USE_RIGHT,Storm_UseMana},
+
 //Shaman
 {"Dark Bolt",		"Attack an enemy with a small   dark orb.",
 10,		8,1,		84,2,
@@ -831,6 +851,26 @@ F_Advent_Midranda,SKILL_ADVENT_MIDRANDA,SIN_SKILL_USE_RIGHT,Advent_Midranda_UseM
 {0,0,0},			{sinWN1,0,0,0,0,0,0,0},
 F_Mourning_Of_Pray,SKILL_MOURNING_OF_PRAY,SIN_SKILL_USE_RIGHT,Mourning_Of_Pray_UseMana},
 
+{"Creed",		"By the use of powerful sorcery, temporarily increase maximum  mana and stamina.",
+80,		43,1,		134,1,
+{2,0,0},			{sinWN1,0,0,0,0,0,0,0},
+F_Creed,SKILL_CREED,SIN_SKILL_USE_RIGHT,Creed_UseMana},
+
+{"Press Of Deity",		"Deal cursed damage to nearby   enemies.",
+83,		45,2,		87,3,
+{2,0,0},			{sinWN1,0,0,0,0,0,0,0},
+F_Press_Of_Deity,SKILL_PRESS_OF_DEITY,SIN_SKILL_USE_RIGHT,Press_Of_Deity_UseMana},
+
+{"Ghostly Nail",		"Call upon the spirits of the   earth to attack the enemy.",
+86,		54,2,		77,3,
+{2,0,0},			{sinWN1,0,0,0,0,0,0,0},
+F_Ghostly_Nail,SKILL_GHOSTLY_NAIL,SIN_SKILL_USE_RIGHT,Ghostly_Nail_UseMana},
+
+{"High Regeneration",		"Increase life permanently with the power of sorcery.",
+90,		0,0,		0,0,
+{2,0,0},			{0,0,0,0,0,0,0,0},
+F_High_Regeneration,SKILL_HIGH_REGENERATION,SIN_SKILL_USE_NOT,0},
+
 //Martial Artist
 {"Low Kick",		"Swiftly kick with your right   foot.",
 10,		23,2,		93,3,
@@ -911,6 +951,26 @@ F_Shoulder_Charge,SKILL_SHOULDER_CHARGE,SIN_SKILL_USE_RIGHT,Shoulder_Charge_UseM
 70,		51,2,		160,0,
 {0,0,0},			{sinWV1,0,0,0,0,0,0,0},
 F_Typhoon_Kick,SKILL_TYPHOON_KICK,SIN_SKILL_USE_RIGHT,Typhoon_Kick_UseMana},
+
+{"Defense Mastery",		"Permanently increases Defense.",
+80,		0,0,		0,0,
+{2,0,0},			{sinWV1,0,0,0,0,0,0,0},
+F_Defense_Mastery,SKILL_DEFENSE_MASTERY,SIN_SKILL_USE_NOT,0},
+
+{"Hunting Hawk",		"Leap into the air, kicking the enemy three times.",
+83,		81,2,		82,3,
+{2,0,0},			{sinWV1,0,0,0,0,0,0,0},
+F_Hunting_Hawk,SKILL_HUNTING_HAWK,SIN_SKILL_USE_RIGHT,Hunting_Hawk_UseMana},
+
+{"Line Break",		"Leap into the air, smashing    into the ground twice, dealing damage to nearby enemies.",
+86,		90,2,		80,4,
+{2,0,0},			{sinWV1,0,0,0,0,0,0,0},
+F_Line_Break,SKILL_LINE_BREAK,SIN_SKILL_USE_RIGHT,Line_Break_UseMana},
+
+{"Hard Training",		"Encourage party members, making them stronger.",
+90,		95,2,		160,0,
+{2,0,0},			{sinWV1,0,0,0,0,0,0,0},
+F_Hard_Training,SKILL_HARD_TRAINING,SIN_SKILL_USE_RIGHT,Hard_Training_UseMana},
 
 
 

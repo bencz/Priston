@@ -219,12 +219,12 @@ static int ClassAttackStat( const smCHAR_INFO &info )
 	case JOBCODE_PRIESTESS:
 	case JOBCODE_MAGICIAN:
 	case JOBCODE_SHAMAN:
-		return info.Spirit;
+		return HardTrainingStat( info.Spirit , Hard_Training_Spirit );
 	case JOBCODE_ARCHER:
 	case JOBCODE_ATALANTA:
-		return info.Dexterity;
+		return HardTrainingStat( info.Dexterity , Hard_Training_Agility );
 	}
-	return info.Strength;
+	return HardTrainingStat( info.Strength , Hard_Training_Strength );
 }
 
 

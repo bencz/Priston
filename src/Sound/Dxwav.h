@@ -3,7 +3,7 @@
 #include <windows.h>
 
 // Stable sound-slot contract used by the original client.
-#define NUM_SOUNDS 1700
+#define NUM_SOUNDS 2400
 
 extern char sangJuWav[NUM_SOUNDS][64];
 extern char *sangJuWav2[NUM_SOUNDS];

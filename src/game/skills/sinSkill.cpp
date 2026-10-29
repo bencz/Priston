@@ -369,6 +369,10 @@ sSKILL sSkill[SIN_MAX_SKILL] = {
 	{"Fatal Mastery"		,SKILL_FATAL_MASTERY	,"TA63 F_Mastery"},
 	{"Pollution"		,SKILL_POLLUTION	,"TA66 Polluted"},
 	{"Pasting Shadow"		,SKILL_PASTING_SHADOW	,"TA70 P_Shadow"},
+	{"Shadow Bomb"		,SKILL_SHADOW_BOMB	,"TS80 J_Bomb"},
+	{"Rising Slash"		,SKILL_RISING_SLASH	,"TS83 R_Slash"},
+	{"Violent Stab"		,SKILL_VIOLENT_STAB	,"TS86 V_Stab"},
+	{"Storm"		,SKILL_STORM	,"TS90 Storm"},
 
 	// Shaman
 	{"Dark Bolt"		,SKILL_DARK_BOLT	,"MS10 Darkbolt"},
@@ -387,6 +391,10 @@ sSKILL sSkill[SIN_MAX_SKILL] = {
 	{"Judgement"		,SKILL_JUDGEMENT	,"MS63 Judge"},
 	{"Advent Midranda"		,SKILL_ADVENT_MIDRANDA	,"MS66 A_Midranda","Sh4_A_MIDRANDA.tga"},
 	{"Mourning Of Pray"		,SKILL_MOURNING_OF_PRAY	,"MS70 M_pray"},
+	{"Creed"		,SKILL_CREED	,"MS80 Creed","Sh5_CREED.tga"},
+	{"Press Of Deity"		,SKILL_PRESS_OF_DEITY	,"MS83 P_Deity"},
+	{"Ghostly Nail"		,SKILL_GHOSTLY_NAIL	,"MS86 G_Nail"},
+	{"High Regeneration"		,SKILL_HIGH_REGENERATION	,"MS90 H_Regene"},
 
 	// Martial Artist
 	{"Low Kick"		,SKILL_LOW_KICK	,"TMA10 Lowkick"},
@@ -405,6 +413,10 @@ sSKILL sSkill[SIN_MAX_SKILL] = {
 	{"Nerves of Steel"		,SKILL_NERVES_OF_STEEL	,"TMA63 Steelers","Ma4_Steelers.tga"},
 	{"Shoulder Charge"		,SKILL_SHOULDER_CHARGE	,"TMA66 B_Check"},
 	{"Typhoon Kick"		,SKILL_TYPHOON_KICK	,"TMA70 Typhoon"},
+	{"Defense Mastery"		,SKILL_DEFENSE_MASTERY	,"TMA80 D_Mastery"},
+	{"Hunting Hawk"		,SKILL_HUNTING_HAWK	,"TMA83 H_Hawk"},
+	{"Line Break"		,SKILL_LINE_BREAK	,"TMA86 L_Breaking"},
+	{"Hard Training"		,SKILL_HARD_TRAINING	,"TMA90 H_Training","Ma5_HardTraining.tga"},
 
 	//공성전 클랜 스킬
 	{"흡수력 상승"	    ,CLANSKILL_ABSORB	 ,"","wa1-1.tga"},
@@ -2626,6 +2638,64 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 		case SKILL_TYPHOON_KICK:
 			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Typhoon_Kick_Damage[pSkill->Point+i-1],"%");
 			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d%s\r",Typhoon_Kick_Accuracy[pSkill->Point+i-1],"%");
+			break;
+		// Tier 5 of the new classes
+		case SKILL_SHADOW_BOMB:
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Shadow_Bomb_Damage[pSkill->Point+i-1][0],Shadow_Bomb_Damage[pSkill->Point+i-1][1]);
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Land_Mining_Rate[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, MaxAttackNum4, "%d\r",Shadow_Bomb_MaxHits[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",Shadow_Bomb_Range[pSkill->Point+i-1]);
+			break;
+		case SKILL_RISING_SLASH:
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Rising_Slash_Damage[pSkill->Point+i-1],"%");
+			break;
+		case SKILL_VIOLENT_STAB:
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Violent_Stab_Damage[pSkill->Point+i-1],"%");
+			break;
+		case SKILL_STORM:
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Storm_Damage[pSkill->Point+i-1],"%");
+			break;
+		case SKILL_CREED:
+			AddSkillInfoLine(LineCount, IncreMana5, "%d%s\r",Creed_Mana[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, sinAddStamina, "%d%s\r",Creed_Stamina[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Creed_Time[pSkill->Point+i-1],SecName);
+			break;
+		case SKILL_PRESS_OF_DEITY:
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Press_Of_Deity_Damage[pSkill->Point+i-1].Base[0],Press_Of_Deity_Damage[pSkill->Point+i-1].Base[1]);
+			AddSkillInfoLine(LineCount, Area17, "%d\r",Mourning_Of_Pray_Area[pSkill->Point+i-1]);
+			break;
+		case SKILL_GHOSTLY_NAIL:
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Ghostly_Nail_Damage[pSkill->Point+i-1].Base[0],Ghostly_Nail_Damage[pSkill->Point+i-1].Base[1]);
+			break;
+		case SKILL_HIGH_REGENERATION:
+			AddSkillInfoLine(LineCount, IncreLifePercent2, "%d%s\r",High_Regeneration_Life[pSkill->Point+i-1],"%");
+			lstrcat(szSkillInfoBuff,"\r");
+			lstrcpy(szTempSkillDoc2,"\r");
+			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+			LineCount++;
+			break;
+		case SKILL_DEFENSE_MASTERY:
+			AddSkillInfoLine(LineCount, IncreDefense, "%d%s\r",Defense_Mastery_Defense[pSkill->Point+i-1],"%");
+			lstrcat(szSkillInfoBuff,"\r");
+			lstrcpy(szTempSkillDoc2,"\r");
+			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+			LineCount++;
+			break;
+		case SKILL_HUNTING_HAWK:
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Hunting_Hawk_Damage[pSkill->Point+i-1],"%");
+			break;
+		case SKILL_LINE_BREAK:
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Line_Break_Rate[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Line_Break_Damage[pSkill->Point+i-1][0],Line_Break_Damage[pSkill->Point+i-1][1]);
+			AddSkillInfoLine(LineCount, MaxAttackNum4, "%d\r",Line_Break_MaxHits[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",Line_Break_Range[pSkill->Point+i-1]);
+			break;
+		case SKILL_HARD_TRAINING:
+			AddSkillInfoLine(LineCount, IncreStrength5, "%d%s\r",Hard_Training_Strength[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, IncreAgility5, "%d%s\r",Hard_Training_Agility[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, IncreSpirit5, "%d%s\r",Hard_Training_Spirit[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, PartyArea7, "%d\r",Hard_Training_Range[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Hard_Training_Time[pSkill->Point+i-1],SecName);
 			break;
 		/////////////////////파이터 
 		case SKILL_MELEE_MASTERY: 

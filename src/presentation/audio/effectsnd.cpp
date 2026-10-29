@@ -387,7 +387,7 @@ DWORD FindWeaponState( char *szFile )
 }
 
 
-#define snEFFECT_MAX	1300
+#define snEFFECT_MAX	2048
 
 int	LoadSoundNum;
 
@@ -802,6 +802,17 @@ sSKILL_SOUND_FILE	SkillSoundWav[] = {
 	{	"wav\\Effects\\Skill\\Tempskron\\Steelers 01.wav",	SKILL_SOUND_SKILL_NERVES_OF_STEEL	},
 	{	"wav\\Effects\\Skill\\Tempskron\\BCheck 01.wav",	SKILL_SOUND_SKILL_SHOULDER_CHARGE	},
 	{	"wav\\Effects\\Skill\\Tempskron\\Typhoon 01.wav",	SKILL_SOUND_SKILL_TYPHOON_KICK	},
+	{	"wav\\Effects\\Skill\\Tempskron\\ShadowBomb 01.wav",	SKILL_SOUND_SKILL_SHADOW_BOMB	},
+	{	"wav\\Effects\\Skill\\Tempskron\\RisingSlash 01.wav",	SKILL_SOUND_SKILL_RISING_SLASH	},
+	{	"wav\\Effects\\Skill\\Tempskron\\ViolenceStep 01.wav",	SKILL_SOUND_SKILL_VIOLENT_STAB	},
+	{	"wav\\Effects\\Skill\\Tempskron\\Storm 01.wav",	SKILL_SOUND_SKILL_STORM	},
+	{	"wav\\Effects\\Skill\\Morion\\Creed01.wav",	SKILL_SOUND_SKILL_CREED	},
+	{	"wav\\Effects\\Skill\\Morion\\PODeity01.wav",	SKILL_SOUND_SKILL_PRESS_OF_DEITY	},
+	{	"wav\\Effects\\Skill\\Morion\\GNail01.wav",	SKILL_SOUND_SKILL_GHOSTLY_NAIL1	},
+	{	"wav\\Effects\\Skill\\Morion\\GNail02.wav",	SKILL_SOUND_SKILL_GHOSTLY_NAIL2	},
+	{	"wav\\Effects\\Skill\\Tempskron\\HHawk 01.wav",	SKILL_SOUND_SKILL_HUNTING_HAWK	},
+	{	"wav\\Effects\\Skill\\Tempskron\\LBreaking 01.wav",	SKILL_SOUND_SKILL_LINE_BREAK	},
+	{	"wav\\Effects\\Skill\\Tempskron\\HTraining 01.wav",	SKILL_SOUND_SKILL_HARD_TRAINING	},
 
 	{	0,0 }
 };
@@ -836,7 +847,7 @@ int	InitSoundEffect( HWND hWnd )
 		//WAV 파일을 찾음
 		hFindHandle = FindFirstFile( szFindPath , &fd );
 		if ( hFindHandle!=INVALID_HANDLE_VALUE ) {
-			while(1) {
+			while( snEffectCnt<snEFFECT_MAX && LoadSoundNum<NUM_SOUNDS-1 ) {
 				//웨이브파일 등록
 				lstrcpy( sangJuWav[LoadSoundNum] , snFindEffects[cnt].lpStringCode );
 				lstrcat( sangJuWav[LoadSoundNum] , fd.cFileName );
@@ -856,7 +867,6 @@ int	InitSoundEffect( HWND hWnd )
 
 				//다음 파일 찾음
 				if ( FindNextFile( hFindHandle , &fd )==FALSE ) break;
-				if ( snEffectCnt>=snEFFECT_MAX ) break;
 			}
 		}
 		else {
@@ -875,7 +885,7 @@ int	InitSoundEffect( HWND hWnd )
 	//WAV 파일을 찾음
 	hFindHandle = FindFirstFile( szFindPath , &fd );
 	if ( hFindHandle!=INVALID_HANDLE_VALUE ) {
-		while(1) {
+		while( snEffectWeaponCnt<snEFFECT_MAX && LoadSoundNum<NUM_SOUNDS-1 ) {
 			//웨이브파일 등록
 			lstrcpy( sangJuWav[LoadSoundNum] , szSndWeaponPath );
 			lstrcat( sangJuWav[LoadSoundNum] , fd.cFileName );
@@ -889,7 +899,6 @@ int	InitSoundEffect( HWND hWnd )
 
 			//다음 파일 찾음
 			if ( FindNextFile( hFindHandle , &fd )==FALSE ) break;
-			if ( snEffectWeaponCnt>=snEFFECT_MAX ) break;
 
 		}
 		FindClose( hFindHandle );
@@ -898,7 +907,7 @@ int	InitSoundEffect( HWND hWnd )
 	sinSoundNum = LoadSoundNum+1;
 	cnt = 0;
 	while(1) {
-		if ( sinSoundWav[cnt]==NULL ) break;
+		if ( sinSoundWav[cnt]==NULL || LoadSoundNum>=NUM_SOUNDS-1 ) break;
 		lstrcpy( sangJuWav[LoadSoundNum] , sinSoundWav[cnt++] );
 		LoadSoundNum++;
 	}
@@ -906,7 +915,7 @@ int	InitSoundEffect( HWND hWnd )
 	esSoundNum = LoadSoundNum+1;
 	cnt = 0;
 	while(1) {
-		if ( esSoundWav[cnt]==NULL ) break;
+		if ( esSoundWav[cnt]==NULL || LoadSoundNum>=NUM_SOUNDS-1 ) break;
 		lstrcpy( sangJuWav[LoadSoundNum] , esSoundWav[cnt++] );
 		LoadSoundNum++;
 	}
@@ -914,7 +923,7 @@ int	InitSoundEffect( HWND hWnd )
 	SkillSoundNum = LoadSoundNum+1;
 	cnt = 0;
 	while(1) {
-		if ( SkillSoundWav[cnt].szFile==NULL ) break;
+		if ( SkillSoundWav[cnt].szFile==NULL || LoadSoundNum>=NUM_SOUNDS-1 ) break;
 		lstrcpy( sangJuWav[LoadSoundNum] , SkillSoundWav[cnt++].szFile );
 		LoadSoundNum++;
 	}

@@ -36,6 +36,8 @@ DWORD sinNotToggleSkill_CODE[][5] = {
 	{SKILL_RAGE,0},
 	{SKILL_DEEP_BREATH,0},
 	{SKILL_NERVES_OF_STEEL,0},
+	{SKILL_CREED,0},
+	{SKILL_HARD_TRAINING,0},
 	{SKILL_GODLY_SHIELD,0},
 	{SKILL_GOD_BLESS,0},
 	{SKILL_FROST_JAVELIN,0},
@@ -69,6 +71,17 @@ DWORD sinNotToggleSkill_CODE[][5] = {
 	0,    //0을 써주지않으면 무한루프를 돌수있다
 };
 
+void GrantContinueSkill( DWORD code , int seconds , int point , int flag )
+{
+	sSKILL buff;
+	ZeroMemory( &buff , sizeof(sSKILL) );
+	buff.CODE = code;
+	buff.UseTime = seconds;
+	buff.Flag = flag;
+	buff.Point = point;
+	sinContinueSkillSet( &buff );
+}
+
 int ContinueSkillValue( DWORD code , const int *table )
 {
 	const int index = cSkill.SearchContiueSkillIndex( code );
@@ -89,6 +102,8 @@ bool KeptClassSkill( const sSKILL &skill , DWORD &play , int &remainingMs )
 		{ SKILL_RAGE , SKILL_PLAY_RAGE },
 		{ SKILL_DEEP_BREATH , SKILL_PLAY_DEEP_BREATH },
 		{ SKILL_NERVES_OF_STEEL , SKILL_PLAY_NERVES_OF_STEEL },
+		{ SKILL_CREED , SKILL_PLAY_CREED },
+		{ SKILL_HARD_TRAINING , SKILL_PLAY_HARD_TRAINING },
 	};
 	if ( !skill.Flag ) return false;
 	for ( const auto &entry : kept ) {

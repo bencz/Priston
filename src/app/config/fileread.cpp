@@ -6208,6 +6208,61 @@ SKILL_DATA_CODE	SkillDataCode[] = {
 	{	"Steelers"			,	SKILL_PLAY_NERVES_OF_STEEL	},
 	{	"BodyCheck"			,	SKILL_PLAY_SHOULDER_CHARGE	},
 	{	"Typhoon"			,	SKILL_PLAY_TYPHOON_KICK	},
+	// Mechanician tier 5
+	{	"LandMining"			,	SKILL_PLAY_LAND_MINING	},
+	{	"HyperSonic"			,	SKILL_PLAY_HYPER_SONIC	},
+	{	"RollingSmash"			,	SKILL_PLAY_ROLLING_SMASH	},
+	{	"PowerEnhance"			,	SKILL_PLAY_POWER_ENHANCEMENT	},
+	// Fighter tier 5
+	{	"DOWNHIT"			,	SKILL_PLAY_DOWN_HIT	},
+	{	"POWERDASH"			,	SKILL_PLAY_POWER_DASH	},
+	{	"MOTALBLOW"			,	SKILL_PLAY_MORTAL_BLOW	},
+	{	"BLOODYBERSERKER"			,	SKILL_PLAY_BLOODY_BERSERKER	},
+	// Pikeman tier 5
+	{	"DANCINGREAPER"			,	SKILL_PLAY_DANCING_REAPER	},
+	{	"FINALSPEAR"			,	SKILL_PLAY_FINAL_SPEAR	},
+	{	"AMPLIFIED"			,	SKILL_PLAY_AMPLIFIED	},
+	{	"SIDESPINATTACK"			,	SKILL_PLAY_SIDE_SPIN_ATTACK	},
+	// Archer tier 5
+	{	"EVADESHOT"			,	SKILL_PLAY_EVADE_SHOT	},
+	{	"THUNDERROOP"			,	SKILL_PLAY_THUNDER_ROOP	},
+	{	"NATURESPLASH"			,	SKILL_PLAY_NATURE_SPLASH	},
+	{	"CIRCLETRAP"			,	SKILL_PLAY_CIRCLE_TRAP	},
+	// Knight tier 5
+	{	"SOULBREAKER"			,	SKILL_PLAY_SOUL_BREAKER	},
+	{	"CRESCENTMOON"			,	SKILL_PLAY_CRESCENT_MOON	},
+	{	"SAINTBLADE"			,	SKILL_PLAY_SAINT_BLADE	},
+	{	"HOLYBENEDIC"			,	SKILL_PLAY_HOLY_BENEDIC	},
+	// Atalanta tier 5
+	{	"TALARIA"			,	SKILL_PLAY_TALARIA	},
+	{	"GALAXYCOUP"			,	SKILL_PLAY_GALAXY_COUP	},
+	{	"SUMMONARCUDA"			,	SKILL_PLAY_SUMMON_ARCUDA	},
+	{	"SNIPPYFEAR"			,	SKILL_PLAY_SNIPPY_FEAR	},
+	// Priestess tier 5
+	{	"SpiritImpact"			,	SKILL_PLAY_SPIRIT_IMPACT	},
+	{	"PiercingIce"			,	SKILL_PLAY_PIERCING_ICE	},
+	{	"SummonRamiel"			,	SKILL_PLAY_SUMMON_RAMIEL	},
+	{	"BlessingKrishna"			,	SKILL_PLAY_BLESSING_KRISHNA	},
+	// Magician tier 5
+	{	"Silraphim"			,	SKILL_PLAY_SILRAPHIM	},
+	{	"Vistenus"			,	SKILL_PLAY_VIS_TENUS	},
+	{	"Primaignis"			,	SKILL_PLAY_PRIMA_IGNIS	},
+	{	"Thirdanima"			,	SKILL_PLAY_THIRD_ANIMA	},
+	// Assassin tier 5
+	{	"ShadowBomb"			,	SKILL_PLAY_SHADOW_BOMB	},
+	{	"RisingSlash"			,	SKILL_PLAY_RISING_SLASH	},
+	{	"ViolenceStab"			,	SKILL_PLAY_VIOLENT_STAB	},
+	{	"Storm"			,	SKILL_PLAY_STORM	},
+	// Shaman tier 5
+	{	"Creed"			,	SKILL_PLAY_CREED	},
+	{	"PressOfDeity"			,	SKILL_PLAY_PRESS_OF_DEITY	},
+	{	"GhostyNail"			,	SKILL_PLAY_GHOSTLY_NAIL	},
+	{	"HighRegeneration"			,	0	},
+	// MartialArtist tier 5
+	{	"DefenceMastery"			,	0	},
+	{	"HuntingHawk"			,	SKILL_PLAY_HUNTING_HAWK	},
+	{	"LineBreaking"			,	SKILL_PLAY_LINE_BREAK	},
+	{	"HardTraining"			,	SKILL_PLAY_HARD_TRAINING	},
 
 	{	"",0 }
 };

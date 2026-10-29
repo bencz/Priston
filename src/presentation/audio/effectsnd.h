@@ -619,6 +619,17 @@ int PlayWaponSoundDirect( int x,int y, int z , DWORD dwCode );
 #define	SKILL_SOUND_SKILL_NERVES_OF_STEEL                         0x485B
 #define	SKILL_SOUND_SKILL_SHOULDER_CHARGE                         0x485C
 #define	SKILL_SOUND_SKILL_TYPHOON_KICK                            0x485D
+#define	SKILL_SOUND_SKILL_SHADOW_BOMB                                       0x485E
+#define	SKILL_SOUND_SKILL_RISING_SLASH                                      0x485F
+#define	SKILL_SOUND_SKILL_VIOLENT_STAB                                      0x4860
+#define	SKILL_SOUND_SKILL_STORM                                             0x4861
+#define	SKILL_SOUND_SKILL_CREED                                             0x4862
+#define	SKILL_SOUND_SKILL_PRESS_OF_DEITY                                    0x4863
+#define	SKILL_SOUND_SKILL_GHOSTLY_NAIL1                                     0x4864
+#define	SKILL_SOUND_SKILL_GHOSTLY_NAIL2                                     0x4865
+#define	SKILL_SOUND_SKILL_HUNTING_HAWK                                      0x4866
+#define	SKILL_SOUND_SKILL_LINE_BREAK                                        0x4867
+#define	SKILL_SOUND_SKILL_HARD_TRAINING                                     0x4868
 
 
 

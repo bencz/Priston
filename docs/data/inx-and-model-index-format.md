@@ -233,7 +233,7 @@ smModelDecode calls NormalizeImportedAnimationSkills after a successful raw
 read and before filename/motion keyword decoding. The implementation is in
 `src/game/skills/AnimationSkillCatalog.cpp`.
 
-It only considers the extended layout and basenames m1bip.inx through m7bip.inx
+It only considers the extended layout and basenames m1bip.inx through m8bip.inx
 (case-insensitive ASCII). Filename alone is insufficient; the following
 distinctive ordinary-motion skill patterns must also be present:
 
@@ -246,12 +246,13 @@ distinctive ordinary-motion skill patterns must also be present:
 | m5bip.inx | A motion contains a code in 123..142 |
 | m6bip.inx | A motion contains a code in 163..182 |
 | m7bip.inx | A motion contains a code in 183..202 |
+| m8bip.inx | A motion contains a code in 203..214 (normalized tables reach the tier-5 names from 215) |
 
 Imported asset indices are mapped by explicit skill names to the local
 SkillDataCode table. Each active ordinary motion is scanned until its first
 zero code, supported mappings are compacted in place, and the remainder is
-zero-filled. Unsupported extra classes, tier-five skills and unmapped passives
-are not invented as local skills. TalkMotionInfo is not transformed by this loop.
+zero-filled. Every class's T1-T5 skills are mapped; unmapped asset ids are not
+invented as local skills. TalkMotionInfo is not transformed by this loop.
 MotionSupportsSkill subsequently resolves local indices to dwPlaySkillCode;
 asset indices must not be compared directly to network SKILL_PLAY values.
 

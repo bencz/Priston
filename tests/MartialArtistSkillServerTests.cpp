@@ -155,6 +155,41 @@ void TestNervesOfSteel()
     Require(rsAbsorbByBuff(martial->dwSkill_NervesOfSteel_Time, martial->dwSkill_NervesOfSteel_Param, Nerves_Of_Steel_Absorb, power) &&
         power == 100 && !martial->dwSkill_NervesOfSteel_Time, "an expired buff absorbed");
 }
+
+void TestTierFive()
+{
+    for (const int play : {SKILL_PLAY_HUNTING_HAWK, SKILL_PLAY_LINE_BREAK, SKILL_PLAY_HARD_TRAINING})
+    {
+        RequireTier(JOBCODE_MARTIALARTIST, play, 79);
+        Require(ClassSkillTier(play) == 5, "Martial Artist tier-5 table");
+    }
+
+    auto martial = Player(JOBCODE_MARTIALARTIST, 90);
+    auto fighter = Player(JOBCODE_FIGHTER, 90);
+    auto monster = Monster(700);
+    for (int point = 1; point <= 10; ++point)
+    {
+        SingleHit hawk(SKILL_PLAY_HUNTING_HAWK, point, 1000);
+        Require(rsSetSkillAttack(martial.get(), monster.get(), &hawk.attack, &hawk.packet) &&
+            hawk.attack.Power == 1000 + 1000 * Hunting_Hawk_Damage[point - 1] / 100, "Hunting Hawk boost mismatch");
+        SingleHit stomp(SKILL_PLAY_LINE_BREAK, point, 1000);
+        Require(rsSetSkillAttack(martial.get(), monster.get(), &stomp.attack, &stomp.packet) &&
+            stomp.attack.Power == 1000 + 1000 * Line_Break_Rate[point - 1] / 100, "Line Break hit mismatch");
+        SingleHit other(SKILL_PLAY_HUNTING_HAWK, point, 1000);
+        Require(!rsSetSkillAttack(fighter.get(), monster.get(), &other.attack, &other.packet), "Another class used Hunting Hawk");
+
+        const int* damage = Line_Break_Damage[point - 1];
+        const int rate = Line_Break_Rate[point - 1];
+        RangeHit area(SKILL_PLAY_LINE_BREAK, point, Line_Break_MaxHits[point - 1]);
+        Require(rsSetSkillRangeAttack(martial.get(), nullptr, &area.attack, &area.area, &area.packet) &&
+            area.area.AttackState == 0 && area.area.AttackSize == Line_Break_Range[point - 1] &&
+            area.area.Power >= damage[0] + damage[0] * rate / 100 + 100 &&
+            area.area.Power <= damage[1] + damage[1] * rate / 100 + 100, "Line Break area mismatch");
+        RangeHit crowded(SKILL_PLAY_LINE_BREAK, point, Line_Break_MaxHits[point - 1] + 1);
+        Require(!rsSetSkillRangeAttack(martial.get(), nullptr, &crowded.attack, &crowded.area, &crowded.packet),
+            "Line Break hit more than its maximum");
+    }
+}
 }
 
 int RunMartialArtistSkillServerTests()
@@ -164,6 +199,7 @@ int RunMartialArtistSkillServerTests()
     TestStrikes();
     TestAreasAndWarCry();
     TestNervesOfSteel();
+    TestTierFive();
     std::cout << "Martial Artist skills: tiers, strikes, areas, War Cry and Nerves of Steel checked on the server.\n";
     return 0;
 }

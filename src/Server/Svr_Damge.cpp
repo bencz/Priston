@@ -157,6 +157,8 @@ static const SPELL_DAMAGE *ShamanSpell( DWORD play )
 		case SKILL_PLAY_LAND_OF_GHOST:		return Land_Of_Ghost_Damage;
 		case SKILL_PLAY_SCRATCH:			return Scratch_Damage;
 		case SKILL_PLAY_JUDGEMENT:			return Judgement_Damage;
+		case SKILL_PLAY_PRESS_OF_DEITY:		return Press_Of_Deity_Damage;
+		case SKILL_PLAY_GHOSTLY_NAIL:		return Ghostly_Nail_Damage;
 	}
 	return Mourning_Of_Pray_Damage;
 }
@@ -167,6 +169,7 @@ static const int *ShamanSpellArea( DWORD play )
 		case SKILL_PLAY_DARK_WAVE:			return Dark_Wave_Area;
 		case SKILL_PLAY_SPIRITUAL_FLARE:	return Spiritual_Flare_Area;
 		case SKILL_PLAY_LAND_OF_GHOST:		return Land_Of_Ghost_Area;
+		case SKILL_PLAY_PRESS_OF_DEITY:		return Press_Of_Deity_Range;
 	}
 	return Mourning_Of_Pray_Area;
 }
@@ -3042,6 +3045,49 @@ int ClassSkillTier( DWORD play )
 		case SKILL_PLAY_SHOULDER_CHARGE:
 		case SKILL_PLAY_TYPHOON_KICK:
 			return 4;
+		case SKILL_PLAY_LAND_MINING:
+		case SKILL_PLAY_HYPER_SONIC:
+		case SKILL_PLAY_ROLLING_SMASH:
+		case SKILL_PLAY_POWER_ENHANCEMENT:
+		case SKILL_PLAY_DOWN_HIT:
+		case SKILL_PLAY_POWER_DASH:
+		case SKILL_PLAY_MORTAL_BLOW:
+		case SKILL_PLAY_BLOODY_BERSERKER:
+		case SKILL_PLAY_DANCING_REAPER:
+		case SKILL_PLAY_FINAL_SPEAR:
+		case SKILL_PLAY_AMPLIFIED:
+		case SKILL_PLAY_SIDE_SPIN_ATTACK:
+		case SKILL_PLAY_EVADE_SHOT:
+		case SKILL_PLAY_THUNDER_ROOP:
+		case SKILL_PLAY_NATURE_SPLASH:
+		case SKILL_PLAY_CIRCLE_TRAP:
+		case SKILL_PLAY_SOUL_BREAKER:
+		case SKILL_PLAY_CRESCENT_MOON:
+		case SKILL_PLAY_SAINT_BLADE:
+		case SKILL_PLAY_HOLY_BENEDIC:
+		case SKILL_PLAY_TALARIA:
+		case SKILL_PLAY_GALAXY_COUP:
+		case SKILL_PLAY_SUMMON_ARCUDA:
+		case SKILL_PLAY_SNIPPY_FEAR:
+		case SKILL_PLAY_SPIRIT_IMPACT:
+		case SKILL_PLAY_PIERCING_ICE:
+		case SKILL_PLAY_SUMMON_RAMIEL:
+		case SKILL_PLAY_BLESSING_KRISHNA:
+		case SKILL_PLAY_SILRAPHIM:
+		case SKILL_PLAY_VIS_TENUS:
+		case SKILL_PLAY_PRIMA_IGNIS:
+		case SKILL_PLAY_THIRD_ANIMA:
+		case SKILL_PLAY_SHADOW_BOMB:
+		case SKILL_PLAY_RISING_SLASH:
+		case SKILL_PLAY_VIOLENT_STAB:
+		case SKILL_PLAY_STORM:
+		case SKILL_PLAY_CREED:
+		case SKILL_PLAY_PRESS_OF_DEITY:
+		case SKILL_PLAY_GHOSTLY_NAIL:
+		case SKILL_PLAY_HUNTING_HAWK:
+		case SKILL_PLAY_LINE_BREAK:
+		case SKILL_PLAY_HARD_TRAINING:
+			return 5;
 	}
 	return 0;
 }
@@ -3052,7 +3098,7 @@ int rsCheckSkillLevel( rsPLAYINFO *lpPlayInfo , DWORD dwSkillCode )
 	DWORD	dwCodeByte = dwSkillCode&0xF;
 	int		lv = lpPlayInfo->smCharInfo.Level;
 
-	static const int TierLevel[] = { 0 , 9 , 19 , 39 , 59 };
+	static const int TierLevel[] = { 0 , 9 , 19 , 39 , 59 , 79 };
 	if ( const int tier = ClassSkillTier( dwCode ) ) return lv>=TierLevel[tier];
 
 	if ( dwCode>=0xC0 && (dwCode&0xF0)!=0xE0 ) return TRUE;
@@ -3092,6 +3138,8 @@ static const int *MartialStrikeBoost( DWORD play )
 		case SKILL_PLAY_LEAP_SMASH:				return Leap_Smash_Damage;
 		case SKILL_PLAY_BARRAGE:				return Barrage_Damage;
 		case SKILL_PLAY_SHOULDER_CHARGE:		return Shoulder_Charge_Damage;
+		case SKILL_PLAY_HUNTING_HAWK:			return Hunting_Hawk_Damage;
+		case SKILL_PLAY_LINE_BREAK:				return Line_Break_Rate;
 	}
 	return Typhoon_Kick_Damage;
 }
@@ -3105,8 +3153,23 @@ static const int *AssassinStrikeBoost( DWORD play )
 		case SKILL_PLAY_SORE_SWORD:		return Sore_Sword_Damage;
 		case SKILL_PLAY_BEAT_UP:		return Beat_Up_Damage;
 		case SKILL_PLAY_PASTING_SHADOW:	return Pasting_Shadow_Damage;
+		case SKILL_PLAY_RISING_SLASH:	return Rising_Slash_Damage;
+		case SKILL_PLAY_VIOLENT_STAB:	return Violent_Stab_Damage;
+		case SKILL_PLAY_STORM:			return Storm_Damage;
 	}
 	return Frost_Wind_Damage;
+}
+
+// Shadow Bomb and Line Break: at most maxHits targets take a flat roll raised by a rate, plus the attack damage.
+static int rsFlatRateArea( TRANS_SKIL_ATTACKDATA *lpArea , const TRANS_SKIL_ATTACKDATA2 *lpRange , int maxHits , int range ,
+	const int damage[2] , int rate )
+{
+	if ( lpArea->TargetCount>maxHits ) return FALSE;
+	const int flat = GetRandomPos( damage[0] , damage[1] );
+	lpArea->AttackSize = range;
+	lpArea->Power = flat+(flat*rate)/100+GetRandomPos( lpRange->Power[0] , lpRange->Power[1] );
+	lpArea->AttackState = 0;
+	return TRUE;
 }
 
 //스킬 공격 변환
@@ -3587,6 +3650,9 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 		case SKILL_PLAY_BEAT_UP:
 		case SKILL_PLAY_FROST_WIND:
 		case SKILL_PLAY_PASTING_SHADOW:
+		case SKILL_PLAY_RISING_SLASH:
+		case SKILL_PLAY_VIOLENT_STAB:
+		case SKILL_PLAY_STORM:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_ASSASSIN ) return FALSE;
 			lpTransAttackData->Power += (lpTransAttackData->Power*AssassinStrikeBoost( dwSkillCode )[Point])/100;
 			break;
@@ -3606,6 +3672,8 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 		case SKILL_PLAY_BARRAGE:
 		case SKILL_PLAY_SHOULDER_CHARGE:
 		case SKILL_PLAY_TYPHOON_KICK:
+		case SKILL_PLAY_HUNTING_HAWK:
+		case SKILL_PLAY_LINE_BREAK:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_MARTIALARTIST ) return FALSE;
 			lpTransAttackData->Power += (lpTransAttackData->Power*MartialStrikeBoost( dwSkillCode )[Point])/100;
 			// Twister Kick and Shoulder Charge raise the critical chance by a part of itself.
@@ -3621,10 +3689,11 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 		case SKILL_PLAY_DARK_BOLT:
 		case SKILL_PLAY_SCRATCH:
 		case SKILL_PLAY_JUDGEMENT:
+		case SKILL_PLAY_GHOSTLY_NAIL:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_SHAMAN ) return FALSE;
 			lpTransAttackData->Power = SpellPower( lpPlayInfo , ShamanSpell( dwSkillCode )[Point] , lpTransAttackData2->Critical[1] , lpTransAttackData2->Power2 );
 			lpTransAttackData2->Critical[0] = 0;
-			// Scratch and Judgement carry no element: no resistance, no Enchant Weapon element.
+			// Scratch, Judgement and Ghostly Nail carry no element: no resistance, no Enchant Weapon element.
 			if ( dwSkillCode!=SKILL_PLAY_DARK_BOLT )
 				lpTransAttackData->AttackState |= sITEMINFO_NONE<<16;
 			break;
@@ -4316,6 +4385,7 @@ int AddForceOrbPower( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 	case SKILL_PLAY_SPARK_SHIELD:
 	case SKILL_PLAY_FALCON:
 	case SKILL_PLAY_DANCING_SWORD:
+	case SKILL_PLAY_SUMMON_RAMIEL:
 	case SKILL_PLAY_SUMMON_MUSPELL:	//서먼무스펠 에 포스 공격력 추가 버그를 일본측 요구로 수정 (2005년7월14일)
 	case SKILL_PLAY_PET_ATTACK:
 	case SKILL_PLAY_PET_ATTACK2:
@@ -4352,7 +4422,8 @@ int AddForceOrbPower( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 	if ( dwSkillCode ) {
 		sJobLevel = dwSkillCode&0xF;
 		sJobLevel --;
-		if ( const int tier = ClassSkillTier( dwSkillCode ) ) sJobLevel = (tier-1)<<2;
+		// Tier 5 scales as tier 4.
+		if ( const int tier = ClassSkillTier( dwSkillCode ) ) sJobLevel = (std::min( tier , 4 )-1)<<2;
 		if ( sJobLevel>=0 && sJobLevel<0x10 ) {
 			sJobLevel>>=2;
 			switch( sJobLevel ) {
@@ -4422,6 +4493,7 @@ int AddRangeForceOrbPower( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_SKIL_
 	case SKILL_PLAY_SPARK_SHIELD:
 	case SKILL_PLAY_FALCON:
 	case SKILL_PLAY_DANCING_SWORD:
+	case SKILL_PLAY_SUMMON_RAMIEL:
 	case SKILL_PLAY_SUMMON_MUSPELL:	//서먼무스펠 에 포스 공격력 추가 버그를 일본측 요구로 수정 (2005년7월14일)
 	case SKILL_PLAY_PET_ATTACK:
 	case SKILL_PLAY_PET_ATTACK2:
@@ -4473,7 +4545,8 @@ int AddRangeForceOrbPower( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_SKIL_
 		}
 		sJobLevel = dwSkillCode&0xF;
 		sJobLevel --;
-		if ( const int tier = ClassSkillTier( dwSkillCode ) ) sJobLevel = (tier-1)<<2;
+		// Tier 5 scales as tier 4.
+		if ( const int tier = ClassSkillTier( dwSkillCode ) ) sJobLevel = (std::min( tier , 4 )-1)<<2;
 		if ( sJobLevel>=0 && sJobLevel<0x10 ) {
 			sJobLevel>>=2;
 			switch( sJobLevel ) {
@@ -4952,6 +5025,7 @@ int rsSetSkillRangeAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTAC
 		case SKILL_PLAY_SPIRITUAL_FLARE:
 		case SKILL_PLAY_LAND_OF_GHOST:
 		case SKILL_PLAY_MOURNING_OF_PRAY:
+		case SKILL_PLAY_PRESS_OF_DEITY:
 			// Party members with Migal or Midranda echo Mourning of Pray with their own level and stat.
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_SHAMAN && !rsIsMourningEcho( lpPlayInfo , dwSkillCode ) ) return FALSE;
 			lpTransSkillAttackData->AttackSize = ShamanSpellArea( dwSkillCode )[Point];
@@ -5005,6 +5079,17 @@ int rsSetSkillRangeAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTAC
 				}
 			}
 			return TRUE;
+
+		case SKILL_PLAY_SHADOW_BOMB:
+			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_ASSASSIN ) return FALSE;
+			// The v3215 server raises Shadow Bomb by Land Mining's rate, not by its own table.
+			return rsFlatRateArea( lpTransSkillAttackData , lpTransRangeAttack , Shadow_Bomb_MaxHits[Point] , Shadow_Bomb_Range[Point] ,
+				Shadow_Bomb_Damage[Point] , Land_Mining_Rate[Point] );
+
+		case SKILL_PLAY_LINE_BREAK:
+			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_MARTIALARTIST ) return FALSE;
+			return rsFlatRateArea( lpTransSkillAttackData , lpTransRangeAttack , Line_Break_MaxHits[Point] , Line_Break_Range[Point] ,
+				Line_Break_Damage[Point] , Line_Break_Rate[Point] );
 
 		case SKILL_PLAY_ELBOW_RUSH:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_MARTIALARTIST ) return FALSE;

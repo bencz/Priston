@@ -129,6 +129,49 @@ void TestStealth()
         Require(Blind_Sight[point] < 0, "Blind must shrink monster sight");
     }
 }
+
+void TestTierFive()
+{
+    for (const int play : {SKILL_PLAY_SHADOW_BOMB, SKILL_PLAY_RISING_SLASH, SKILL_PLAY_VIOLENT_STAB, SKILL_PLAY_STORM})
+        RequireTier(JOBCODE_ASSASSIN, play, 79);
+
+    auto assassin = Player(JOBCODE_ASSASSIN, 90);
+    auto pikeman = Player(JOBCODE_PIKEMAN, 90);
+    auto monster = Monster(500);
+    struct Boost { int play; const int* table; };
+    const Boost boosts[] = {
+        {SKILL_PLAY_RISING_SLASH, Rising_Slash_Damage}, {SKILL_PLAY_VIOLENT_STAB, Violent_Stab_Damage},
+        {SKILL_PLAY_STORM, Storm_Damage},
+    };
+    for (const auto& boost : boosts)
+        for (int point = 1; point <= 10; ++point)
+        {
+            SingleHit hit(boost.play, point, 1000);
+            Require(rsSetSkillAttack(assassin.get(), monster.get(), &hit.attack, &hit.packet) &&
+                hit.attack.Power == 1000 + 1000 * boost.table[point - 1] / 100, "Assassin tier-5 boost mismatch");
+            SingleHit other(boost.play, point, 1000);
+            Require(!rsSetSkillAttack(pikeman.get(), monster.get(), &other.attack, &other.packet),
+                "Another class used an Assassin tier-5 skill");
+        }
+
+    // Shadow Bomb: Land Mining's rate on its own roll, plus the attack damage (100), on at most MaxHits targets.
+    for (int point = 1; point <= 10; ++point)
+    {
+        const int* damage = Shadow_Bomb_Damage[point - 1];
+        const int rate = Land_Mining_Rate[point - 1];
+        RangeHit bomb(SKILL_PLAY_SHADOW_BOMB, point, Shadow_Bomb_MaxHits[point - 1]);
+        Require(rsSetSkillRangeAttack(assassin.get(), nullptr, &bomb.attack, &bomb.area, &bomb.packet) &&
+            bomb.area.AttackState == 0 && bomb.area.AttackSize == Shadow_Bomb_Range[point - 1] &&
+            bomb.area.Power >= damage[0] + damage[0] * rate / 100 + 100 &&
+            bomb.area.Power <= damage[1] + damage[1] * rate / 100 + 100, "Shadow Bomb damage mismatch");
+        RangeHit crowded(SKILL_PLAY_SHADOW_BOMB, point, Shadow_Bomb_MaxHits[point - 1] + 1);
+        Require(!rsSetSkillRangeAttack(assassin.get(), nullptr, &crowded.attack, &crowded.area, &crowded.packet),
+            "Shadow Bomb hit more than its maximum");
+        RangeHit foreign(SKILL_PLAY_SHADOW_BOMB, point, 1);
+        Require(!rsSetSkillRangeAttack(pikeman.get(), nullptr, &foreign.attack, &foreign.area, &foreign.packet),
+            "Another class used Shadow Bomb");
+    }
+}
 }
 
 int RunAssassinSkillServerTests()
@@ -138,6 +181,7 @@ int RunAssassinSkillServerTests()
     TestRange();
     TestWispWeakening();
     TestStealth();
-    std::cout << "Assassin skills: tiers, hits, areas, Wisp and stealth checked on the server.\n";
+    TestTierFive();
+    std::cout << "Assassin skills: tiers, hits, areas, Wisp, stealth and tier 5 checked on the server.\n";
     return 0;
 }

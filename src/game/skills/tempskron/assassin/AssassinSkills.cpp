@@ -58,6 +58,7 @@ struct AssassinSkill
 	DWORD		Sound;
 	bool		SoundAtTarget;
 	bool		WeaponSpeed;	// the motion follows the weapon's attack speed; otherwise CastMotionSpeed
+	const char	*SecondEvent = nullptr;	// on the second action event instead of Event
 };
 
 constexpr AssassinSkill assassinSkills[] = {
@@ -74,6 +75,10 @@ constexpr AssassinSkill assassinSkills[] = {
 	{ SKILL_FROST_WIND , SKILL_PLAY_FROST_WIND , Cast::Strike , Events12 , "FrostWindBegin" , "FrostWindAttack" , SKILL_SOUND_SKILL_FROST_WIND , true , false },
 	{ SKILL_POLLUTION , SKILL_PLAY_POLLUTION , Cast::CasterArea , Event2 , "PollutedBegin" , "PollutedAttack" , SKILL_SOUND_SKILL_POLLUTION , false , false },
 	{ SKILL_PASTING_SHADOW , SKILL_PLAY_PASTING_SHADOW , Cast::Strike , Event1 , "PastingShadowBegin" , "PastingShadowAttack" , SKILL_SOUND_SKILL_PASTING_SHADOW , true , false },
+	{ SKILL_SHADOW_BOMB , SKILL_PLAY_SHADOW_BOMB , Cast::CasterArea , Event1 , nullptr , "ShadowBomb" , SKILL_SOUND_SKILL_SHADOW_BOMB , false , false },
+	{ SKILL_RISING_SLASH , SKILL_PLAY_RISING_SLASH , Cast::Strike , Event1 , "RisingSlash1" , "RisingSlash2" , SKILL_SOUND_SKILL_RISING_SLASH , true , false },
+	{ SKILL_VIOLENT_STAB , SKILL_PLAY_VIOLENT_STAB , Cast::Strike , Events12 , "ViolenceStab1" , "ViolenceStab2" , SKILL_SOUND_SKILL_VIOLENT_STAB , true , true , "ViolenceStab3" },
+	{ SKILL_STORM , SKILL_PLAY_STORM , Cast::Strike , Event1 , nullptr , "Storm" , SKILL_SOUND_SKILL_STORM , true , false },
 };
 
 constexpr int StingerApproach = 100;
@@ -207,6 +212,30 @@ int F_Pasting_Shadow()
 	return TRUE;
 }
 
+int F_Shadow_Bomb()
+{
+	sinUseManaStamina(pUseSkill);
+	return TRUE;
+}
+
+int F_Rising_Slash()
+{
+	sinUseManaStamina(pUseSkill);
+	return TRUE;
+}
+
+int F_Violent_Stab()
+{
+	sinUseManaStamina(pUseSkill);
+	return TRUE;
+}
+
+int F_Storm()
+{
+	sinUseManaStamina(pUseSkill);
+	return TRUE;
+}
+
 int IsAssassinSkill( DWORD code )
 {
 	return FindByCode( assassinSkills , code )!=nullptr;
@@ -272,7 +301,7 @@ int EventAssassinSkill( smCHAR *lpChar )
 	switch( skill->Kind ) {
 	case Cast::Strike:
 		if ( !lpTarget ) break;
-		AssaParticle_CharParticle( skill->Event , lpTarget );
+		AssaParticle_CharParticle( skill->SecondEvent && lpChar->MotionEvent==2 ? skill->SecondEvent : skill->Event , lpTarget );
 		if ( local && SendHit( lpTarget , TRUE ) ) lpChar->AttackCritcal = 0;
 		break;
 
@@ -298,6 +327,10 @@ int EventAssassinSkill( smCHAR *lpChar )
 		if ( !local ) break;
 		if ( skill->Play==SKILL_PLAY_SOUL_SHOCK ) {
 			dm_SelectRange( lpChar->pX, lpChar->pY, lpChar->pZ, Soul_Shock_Range[point-1] , FALSE );
+			dm_SendRangeDamage( lpChar->pX, lpChar->pY, lpChar->pZ, 0 ,0, 0, 0, 0, lpChar->AttackSkil );
+		}
+		else if ( skill->Play==SKILL_PLAY_SHADOW_BOMB ) {
+			dm_SelectRange( lpChar->pX, lpChar->pY, lpChar->pZ, Shadow_Bomb_Range[point-1] , TRUE , Shadow_Bomb_MaxHits[point-1] );
 			dm_SendRangeDamage( lpChar->pX, lpChar->pY, lpChar->pZ, 0 ,0, 0, 0, 0, lpChar->AttackSkil );
 		}
 		else {
@@ -335,13 +368,7 @@ void AlasPartyMember( smCHAR *lpChar , int point )
 	AssaParticle_CharAura( "Alas" , lpChar , Alas_Time[point-1] , SKILL_ALAS );
 	if ( lpChar!=lpCurPlayer || cSkill.SearchContiueSkillIndex( SKILL_ALAS ) ) return;
 
-	sSKILL alas;
-	ZeroMemory( &alas , sizeof(sSKILL) );
-	alas.CODE = SKILL_ALAS;
-	alas.UseTime = Alas_Time[point-1];
-	alas.Flag = TRUE;
-	alas.Point = point;
-	sinContinueSkillSet( &alas );
+	GrantContinueSkill( SKILL_ALAS , Alas_Time[point-1] , point );
 }
 
 int AssassinExtraEvasion()

@@ -475,6 +475,9 @@ char *GolemLife4="Life+STR:\r";
 char *SubAbsorb4="Decreasing absorption:\r";
 char *AreaDamage4="Attacking rate for range:\r";
 char *MaxAttackNum4="Max hits:\r";
+char *IncreStrength5 = "Increase Strength:\r";
+char *IncreAgility5 = "Increase Agility:\r";
+char *IncreSpirit5 = "Increase Spirit:\r";
 char *LifeUp4="Add vitality:\r";
 
 char *CriticalAddDamage4="Increase of critical:\r";

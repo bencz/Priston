@@ -12585,6 +12585,26 @@ int InitEffect()
 	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill4_MartialArtist_BodyCheckHit2.part");
 	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill4_MartialArtist_TyphoonHit1.part");
 	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill4_MartialArtist_TyphoonHit2.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\ShadowBomb.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\RisingSlash1.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\RisingSlash2.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\ViolenceStab1.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\ViolenceStab2.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\ViolenceStab3.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Storm.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\CreedStart.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\CreedKeep.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\PressOfDeity1.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\PressOfDeity2.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\GhostyNail1.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\GhostyNail2.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5_MartialArtist_HuntingHawkHit1.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5_MartialArtist_HuntingHawkHit2.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5_MartialArtist_HuntingHawkHit3.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5_MartialArtist_LineBreakingHit1.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5_MartialArtist_LineBreakingHit2.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5_MartialArtist_HardTrainingStart.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5_MartialArtist_HardTrainingKeep.part");
 
 #ifdef _EFFECT_RES_LOADING_
 	if(HoEffectResLoadingFlag)
