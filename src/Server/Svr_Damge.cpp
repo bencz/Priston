@@ -1,4 +1,5 @@
 #include <windows.h>
+#include <algorithm>
 #include <io.h>
 #include <stdio.h>         /* for sprintf                           */
 #include <string.h>        /* for strlen                            */
@@ -1144,16 +1145,9 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 		}
 	}
 
-	if ( lpPlayInfo2->dwSkill_RainMaker_Time ) {
-		if ( lpPlayInfo2->dwSkill_RainMaker_Time>dwPlayServTime ) {
-			TransAttackData.Power -= Rain_Maker_Absorb[lpPlayInfo2->dwSkill_RainMaker_Param];
-			if ( TransAttackData.Power<0 ) return FALSE;
-		}
-		else {
-			lpPlayInfo2->dwSkill_RainMaker_Time = 0;
-			lpPlayInfo2->dwSkill_RainMaker_Param = 0;
-		}
-	}
+	if ( !rsAbsorbByBuff( lpPlayInfo2->dwSkill_RainMaker_Time , lpPlayInfo2->dwSkill_RainMaker_Param , Rain_Maker_Absorb , TransAttackData.Power ) ||
+		!rsAbsorbByBuff( lpPlayInfo2->dwSkill_NervesOfSteel_Time , lpPlayInfo2->dwSkill_NervesOfSteel_Param , Nerves_Of_Steel_Absorb , TransAttackData.Power ) )
+		return FALSE;
 	
 
 	if ( rsBuffEvades( lpPlayInfo2 , lpPlayInfo2->dwSkill_Vague_Time , lpPlayInfo2->dwSkill_Vague_Param , Vague_EvasionPercent , SKILL_PLAY_VAGUE , lpPlayInfo->dwObjectSerial , lpPlayInfo->smCharInfo.szName ) )
@@ -2464,6 +2458,21 @@ int Distortion_Area[10]             = {120,125,130,135,140,145,150,155,160,165};
 int Distortion_Time[10]             = {4,5,6,7,8,9,10,11,12,13};
 int Distortion_UseMana[10]          = {105,110,115,120,125,130,135,140,145,150};   
 */
+	case 11:
+		for( cnt2=0;cnt2<STG_MONSTER_MAX;cnt2++ ) {
+			lpChar = lpStgArea->lpCharMonster[cnt2];
+			if ( lpChar && lpChar->Flag && lpChar->smCharInfo.State && lpChar->MotionInfo->State!=CHRMOTION_STATE_DEAD ) {
+				for( cnt=0;cnt<lpTransSkilAttackData->TargetCount;cnt++) {
+					if ( lpChar->dwObjectSerial==lpTransSkilAttackData->dwTarObjectSerial[cnt] ) {
+						if ( rsCheckAttackRange( lpTransSkilAttackData->x,lpTransSkilAttackData->y, lpTransSkilAttackData->z, lpChar , dDist ) )
+							rsApplyWarCry( lpChar , SkillPoint );
+						break;
+					}
+				}
+			}
+		}
+		break;
+
 	case 9:
 		// Curse Lazy: slows the monsters and wakes them from a stun.
 		for( cnt2=0;cnt2<STG_MONSTER_MAX;cnt2++ ) {
@@ -3012,11 +3021,39 @@ int RecvRangeAttackUser( rsPLAYINFO *lpPlayInfo , TRANS_SKIL_ATTACKDATA *lpTrans
 
 
 //레벨로 정상적인 스킬 코드인지 검사
+int ClassSkillTier( DWORD play )
+{
+	switch( play&0xFF ) {
+		case SKILL_PLAY_LOW_KICK:
+		case SKILL_PLAY_DOUBLE_BACKSPIN_BLOW:
+		case SKILL_PLAY_HYPER_PUNCH:
+			return 1;
+		case SKILL_PLAY_RAGE:
+		case SKILL_PLAY_TWISTER_KICK:
+		case SKILL_PLAY_ELBOW_RUSH:
+			return 2;
+		case SKILL_PLAY_DEEP_BREATH:
+		case SKILL_PLAY_TIGER_CANNON:
+		case SKILL_PLAY_WAR_CRY:
+		case SKILL_PLAY_LEAP_SMASH:
+			return 3;
+		case SKILL_PLAY_BARRAGE:
+		case SKILL_PLAY_NERVES_OF_STEEL:
+		case SKILL_PLAY_SHOULDER_CHARGE:
+		case SKILL_PLAY_TYPHOON_KICK:
+			return 4;
+	}
+	return 0;
+}
+
 int rsCheckSkillLevel( rsPLAYINFO *lpPlayInfo , DWORD dwSkillCode )
 {
 	DWORD	dwCode = dwSkillCode&0xFF;
 	DWORD	dwCodeByte = dwSkillCode&0xF;
 	int		lv = lpPlayInfo->smCharInfo.Level;
+
+	static const int TierLevel[] = { 0 , 9 , 19 , 39 , 59 };
+	if ( const int tier = ClassSkillTier( dwCode ) ) return lv>=TierLevel[tier];
 
 	if ( dwCode>=0xC0 && (dwCode&0xF0)!=0xE0 ) return TRUE;
 
@@ -3043,6 +3080,21 @@ int rsCheckSkillLevel( rsPLAYINFO *lpPlayInfo , DWORD dwSkillCode )
 }
 
 
+
+// Per-point damage boost (%) of the Martial Artist's strikes.
+static const int *MartialStrikeBoost( DWORD play )
+{
+	switch( play ) {
+		case SKILL_PLAY_DOUBLE_BACKSPIN_BLOW:	return Double_Backspin_Blow_Damage;
+		case SKILL_PLAY_HYPER_PUNCH:			return Hyper_Punch_Damage;
+		case SKILL_PLAY_TWISTER_KICK:			return Twister_Kick_Damage;
+		case SKILL_PLAY_TIGER_CANNON:			return Tiger_Cannon_Damage;
+		case SKILL_PLAY_LEAP_SMASH:				return Leap_Smash_Damage;
+		case SKILL_PLAY_BARRAGE:				return Barrage_Damage;
+		case SKILL_PLAY_SHOULDER_CHARGE:		return Shoulder_Charge_Damage;
+	}
+	return Typhoon_Kick_Damage;
+}
 
 // Per-point damage boost (%) of the Assassin's strikes.
 static const int *AssassinStrikeBoost( DWORD play )
@@ -3539,6 +3591,33 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 			lpTransAttackData->Power += (lpTransAttackData->Power*AssassinStrikeBoost( dwSkillCode )[Point])/100;
 			break;
 
+		case SKILL_PLAY_LOW_KICK:
+			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_MARTIALARTIST ) return FALSE;
+			lpTransAttackData->Power += GetRandomPos( Low_Kick_Damage[Point][0] , Low_Kick_Damage[Point][1] );
+			if ( lpChar && (lpChar->smCharInfo.Brood==smCHAR_MONSTER_MUTANT || lpChar->smCharInfo.Brood==smCHAR_MONSTER_MECHANIC) )
+				lpTransAttackData->Power += (lpTransAttackData->Power*30)/100;
+			break;
+
+		case SKILL_PLAY_DOUBLE_BACKSPIN_BLOW:
+		case SKILL_PLAY_HYPER_PUNCH:
+		case SKILL_PLAY_TWISTER_KICK:
+		case SKILL_PLAY_TIGER_CANNON:
+		case SKILL_PLAY_LEAP_SMASH:
+		case SKILL_PLAY_BARRAGE:
+		case SKILL_PLAY_SHOULDER_CHARGE:
+		case SKILL_PLAY_TYPHOON_KICK:
+			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_MARTIALARTIST ) return FALSE;
+			lpTransAttackData->Power += (lpTransAttackData->Power*MartialStrikeBoost( dwSkillCode )[Point])/100;
+			// Twister Kick and Shoulder Charge raise the critical chance by a part of itself.
+			if ( dwSkillCode==SKILL_PLAY_TWISTER_KICK )
+				lpTransAttackData2->Critical[0] += (lpTransAttackData2->Critical[0]*Twister_Kick_Critical[Point])/100;
+			if ( dwSkillCode==SKILL_PLAY_SHOULDER_CHARGE )
+				lpTransAttackData2->Critical[0] += (lpTransAttackData2->Critical[0]*Shoulder_Charge_Critical[Point])/100;
+			if ( lpChar && ( (dwSkillCode==SKILL_PLAY_TWISTER_KICK && lpChar->smCharInfo.Brood==smCHAR_MONSTER_NORMAL) ||
+				(dwSkillCode==SKILL_PLAY_LEAP_SMASH && lpChar->smCharInfo.Brood==smCHAR_MONSTER_DEMON) ) )
+				lpTransAttackData->Power += (lpTransAttackData->Power*30)/100;
+			break;
+
 		case SKILL_PLAY_DARK_BOLT:
 		case SKILL_PLAY_SCRATCH:
 		case SKILL_PLAY_JUDGEMENT:
@@ -3902,6 +3981,41 @@ int StealthDamagePercent( rsPLAYINFO *lpPlayInfo )
 	return damage[lpPlayInfo->dwSkill_Vanish_Param];
 }
 
+void rsApplyWarCry( smCHAR *lpChar , int point )
+{
+	if ( lpChar->dwWarCryTime || lpChar->smCharInfo.State!=smCHAR_STATE_ENEMY ) return;
+	const int bionic = std::clamp( static_cast<int>( lpChar->smCharInfo.Resistance[sITEMINFO_BIONIC] ) , 0 , 100 );
+	// Only a full resistance turns it away; it does not shorten it.
+	if ( ((100-bionic)*War_Cry_Time[point])/100<=0 ) return;
+
+	lpChar->dwWarCryTime = dwPlayServTime+War_Cry_Time[point]*1000;
+	for ( int i=0;i<2;i++ ) {
+		lpChar->WarCryDamage[i] = lpChar->smCharInfo.Attack_Damage[i];
+		lpChar->smCharInfo.Attack_Damage[i] -= (lpChar->smCharInfo.Attack_Damage[i]*War_Cry_Damage[point])/100;
+	}
+	lpChar->WarCryCritical = War_Cry_Critical[point];
+}
+
+void rsUpdateWarCry( smCHAR *lpChar )
+{
+	if ( !lpChar->dwWarCryTime || lpChar->dwWarCryTime>dwPlayServTime || lpChar->smCharInfo.Life[0]<=0 ) return;
+	for ( int i=0;i<2;i++ ) lpChar->smCharInfo.Attack_Damage[i] = lpChar->WarCryDamage[i];
+	lpChar->dwWarCryTime = 0;
+	lpChar->WarCryCritical = 0;
+}
+
+bool rsAbsorbByBuff( DWORD &time , DWORD &param , const int *absorb , int &power )
+{
+	if ( !time ) return true;
+	if ( time<=dwPlayServTime ) {
+		time = 0;
+		param = 0;
+		return true;
+	}
+	power -= absorb[param];
+	return power>=0;
+}
+
 void ApplyHolyMind( smCHAR *lpChar , int percent , int seconds )
 {
 	int time = seconds<<4;
@@ -4154,6 +4268,9 @@ int GetCritical( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , int Critical_Hit )
 			lpChar->AssassinEyeParam = 0;
 		}
 	}
+	// War Cry's negative value raises the chance, as Assassin's Eye's does.
+	if ( lpChar->dwWarCryTime>dwPlayServTime && Critical_Hit>0 )
+		Result -= lpChar->WarCryCritical;
 
 
 
@@ -4235,6 +4352,7 @@ int AddForceOrbPower( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 	if ( dwSkillCode ) {
 		sJobLevel = dwSkillCode&0xF;
 		sJobLevel --;
+		if ( const int tier = ClassSkillTier( dwSkillCode ) ) sJobLevel = (tier-1)<<2;
 		if ( sJobLevel>=0 && sJobLevel<0x10 ) {
 			sJobLevel>>=2;
 			switch( sJobLevel ) {
@@ -4313,6 +4431,7 @@ int AddRangeForceOrbPower( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_SKIL_
 	case SKILL_PLAY_SOUL_SHOCK:
 	case SKILL_PLAY_CURSE_LAZY:
 	case SKILL_PLAY_CHASING_HUNT:
+	case SKILL_PLAY_WAR_CRY:
 	case SKILL_PLAY_EXPANSION: // 박재원 - 익스팬션도 매직 포스 적용시 제외시킨다.
 
 		return FALSE;
@@ -4354,6 +4473,7 @@ int AddRangeForceOrbPower( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_SKIL_
 		}
 		sJobLevel = dwSkillCode&0xF;
 		sJobLevel --;
+		if ( const int tier = ClassSkillTier( dwSkillCode ) ) sJobLevel = (tier-1)<<2;
 		if ( sJobLevel>=0 && sJobLevel<0x10 ) {
 			sJobLevel>>=2;
 			switch( sJobLevel ) {
@@ -4884,6 +5004,22 @@ int rsSetSkillRangeAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTAC
 					}
 				}
 			}
+			return TRUE;
+
+		case SKILL_PLAY_ELBOW_RUSH:
+			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_MARTIALARTIST ) return FALSE;
+			pow = GetRandomPos( lpTransRangeAttack->Power[0] , lpTransRangeAttack->Power[1] );
+			lpTransSkillAttackData->Power = pow+(pow*Elbow_Rush_Damage[Point])/100;
+			lpTransSkillAttackData->AttackState = 0;
+			return TRUE;
+
+		case SKILL_PLAY_WAR_CRY:
+			// No damage: the area's range-checked targets, the clicked monster among them, are weakened (RecvRangeAttack state 11).
+			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_MARTIALARTIST ) return FALSE;
+			lpTransAttackData->Power = 0;
+			lpTransSkillAttackData->Power = 0;
+			lpTransSkillAttackData->AttackSize = War_Cry_Range[Point];
+			lpTransSkillAttackData->AttackState = 11;
 			return TRUE;
 
 		case SKILL_PLAY_ROAR:				//로어

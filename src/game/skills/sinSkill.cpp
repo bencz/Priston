@@ -388,6 +388,24 @@ sSKILL sSkill[SIN_MAX_SKILL] = {
 	{"Advent Midranda"		,SKILL_ADVENT_MIDRANDA	,"MS66 A_Midranda","Sh4_A_MIDRANDA.tga"},
 	{"Mourning Of Pray"		,SKILL_MOURNING_OF_PRAY	,"MS70 M_pray"},
 
+	// Martial Artist
+	{"Low Kick"		,SKILL_LOW_KICK	,"TMA10 Lowkick"},
+	{"Strength Mastery"		,SKILL_STRENGTH_MASTERY	,"TMA12 S_Mastery"},
+	{"Double Backspin Blow"		,SKILL_DOUBLE_BACKSPIN_BLOW	,"TMA14 DBBlow"},
+	{"Hyper Punch"		,SKILL_HYPER_PUNCH	,"TMA17 H_Straight"},
+	{"Rage"		,SKILL_RAGE	,"TMA20 Rage Up","Ma2_RAGEUP.tga"},
+	{"Twister Kick"		,SKILL_TWISTER_KICK	,"TMA23 Patriot"},
+	{"Elbow Rush"		,SKILL_ELBOW_RUSH	,"TMA26 R_Elbow"},
+	{"Stamina Mastery"		,SKILL_STAMINA_MASTERY	,"TMA30 S_Mastery"},
+	{"Deep Breath"		,SKILL_DEEP_BREATH	,"TMA40 I_Bulkup","Ma3_InstantBulkUp.tga"},
+	{"Tiger Cannon"		,SKILL_TIGER_CANNON	,"TMA43 T_Cannon"},
+	{"War Cry"		,SKILL_WAR_CRY	,"TMA46 War Cry"},
+	{"Leap Smash"		,SKILL_LEAP_SMASH	,"TMA50 J_Heelkick"},
+	{"Barrage"		,SKILL_BARRAGE	,"TMA60 Combination"},
+	{"Nerves of Steel"		,SKILL_NERVES_OF_STEEL	,"TMA63 Steelers","Ma4_Steelers.tga"},
+	{"Shoulder Charge"		,SKILL_SHOULDER_CHARGE	,"TMA66 B_Check"},
+	{"Typhoon Kick"		,SKILL_TYPHOON_KICK	,"TMA70 Typhoon"},
+
 	//공성전 클랜 스킬
 	{"흡수력 상승"	    ,CLANSKILL_ABSORB	 ,"","wa1-1.tga"},
 	{"공격력 상승"      ,CLANSKILL_ATTACK	 ,"","wa1-3.tga"},
@@ -2542,6 +2560,72 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 		case SKILL_MOURNING_OF_PRAY:
 			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Mourning_Of_Pray_Damage[pSkill->Point+i-1].Base[0],Mourning_Of_Pray_Damage[pSkill->Point+i-1].Base[1]);
 			AddSkillInfoLine(LineCount, MagicArea4, "%d\r",Mourning_Of_Pray_Area[pSkill->Point+i-1]);
+			break;
+
+		// Martial Artist
+		case SKILL_LOW_KICK:
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Low_Kick_Damage[pSkill->Point+i-1][0],Low_Kick_Damage[pSkill->Point+i-1][1]);
+			break;
+		case SKILL_STRENGTH_MASTERY:
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Strength_Mastery_Damage[pSkill->Point+i-1],"%");
+			lstrcat(szSkillInfoBuff,"\r");
+			lstrcpy(szTempSkillDoc2,"\r");
+			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+			LineCount++;
+			break;
+		case SKILL_DOUBLE_BACKSPIN_BLOW:
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Double_Backspin_Blow_Damage[pSkill->Point+i-1],"%");
+			break;
+		case SKILL_HYPER_PUNCH:
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Hyper_Punch_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d%s\r",Hyper_Punch_Accuracy[pSkill->Point+i-1],"%");
+			break;
+		case SKILL_RAGE:
+			AddSkillInfoLine(LineCount, Attack_SpeedAdd, "%d%s\r",Rage_Speed[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Rage_Time[pSkill->Point+i-1],SecName);
+			break;
+		case SKILL_TWISTER_KICK:
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Twister_Kick_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, Add_CriticalName, "%d%s\r",Twister_Kick_Critical[pSkill->Point+i-1],"%");
+			break;
+		case SKILL_ELBOW_RUSH:
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Elbow_Rush_Damage[pSkill->Point+i-1],"%");
+			break;
+		case SKILL_STAMINA_MASTERY:
+			AddSkillInfoLine(LineCount, sinAddStamina, "%d%s\r",Stamina_Mastery_Stamina[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d%s\r",Stamina_Mastery_Accuracy[pSkill->Point+i-1],"%");
+			break;
+		case SKILL_DEEP_BREATH:
+			AddSkillInfoLine(LineCount, LifeUp4, "%d\r",Deep_Breath_Life[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Deep_Breath_Time[pSkill->Point+i-1],SecName);
+			break;
+		case SKILL_TIGER_CANNON:
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Tiger_Cannon_Damage[pSkill->Point+i-1],"%");
+			break;
+		case SKILL_WAR_CRY:
+			AddSkillInfoLine(LineCount, sinDecreDamage, "%d%s\r",War_Cry_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, MonstervsSubCritical4, "%d\r",War_Cry_Critical[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",War_Cry_Range[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",War_Cry_Time[pSkill->Point+i-1],SecName);
+			break;
+		case SKILL_LEAP_SMASH:
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Leap_Smash_Damage[pSkill->Point+i-1],"%");
+			break;
+		case SKILL_BARRAGE:
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Barrage_Damage[pSkill->Point+i-1],"%");
+			break;
+		case SKILL_NERVES_OF_STEEL:
+			AddSkillInfoLine(LineCount, IncreDefense, "%d%s\r",Nerves_Of_Steel_Defense[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, AddAbsorb4, "%d\r",Nerves_Of_Steel_Absorb[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Nerves_Of_Steel_Time[pSkill->Point+i-1],SecName);
+			break;
+		case SKILL_SHOULDER_CHARGE:
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Shoulder_Charge_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, Add_CriticalName, "%d%s\r",Shoulder_Charge_Critical[pSkill->Point+i-1],"%");
+			break;
+		case SKILL_TYPHOON_KICK:
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Typhoon_Kick_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d%s\r",Typhoon_Kick_Accuracy[pSkill->Point+i-1],"%");
 			break;
 		/////////////////////파이터 
 		case SKILL_MELEE_MASTERY: 

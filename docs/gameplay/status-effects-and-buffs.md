@@ -131,6 +131,7 @@ for every entity (players and monsters). They are decremented each server tick.
 | `PlayHolyIncantation[2]` | `short[2]` | `[0]` = saved `smCHAR_MONSTER_*` brood (converts monster temporarily); `[1]` = ticks. |
 | `PlayVanish` | `int` | Ticks remaining in Vanish/Blade-of-Blaze invisibility. |
 | `PlayCurseQuest` | `int` | Quest curse flag (non-zero = quest curse active). |
+| `dwWarCryTime` / `WarCryDamage[2]` / `WarCryCritical` | `DWORD` / `int[2]` / `int` | Martial Artist's War Cry on a monster: server time it ends, the attack damage it restores, and the (negative) critical chance it adds against the monster. |
 | `PlayVague` | `int` | Ticks remaining for Vague evasion skill. |
 | `PlayDistortion` | `int` | Ticks remaining in Distortion (Magician's movement-distort visual). |
 | `PlayInvincible` | `int` | Ticks of invincibility from special items. |
@@ -172,7 +173,8 @@ a value greater than the current `dwPlayServTime` means the buff is live.
 | `dwSkill_Alas_Time` / `_Param` | Alas | Assassin (party) | Extra evasion against monsters and players, rolled with Vague's by `rsBuffEvades` (`Svr_Damge.cpp`). A running Alas is not refreshed. |
 | `dwSkill_AdventMigal_Time` / `_Param` | Advent Migal | Shaman (party) | Adds `Advent_Migal_Damage` to each single-target hit in `rsSetSkillPlus`. |
 | `dwSkill_AdventMidranda_Time` | Advent Midranda | Shaman (party) | No server effect; with Migal it lets a party member echo Mourning of Pray. |
-| `dwSkill_RainMaker_Time` / `_Param` | Rain Maker | Shaman | Subtracts `Rain_Maker_Absorb` from incoming player damage. |
+| `dwSkill_RainMaker_Time` / `_Param` | Rain Maker | Shaman | Subtracts `Rain_Maker_Absorb` from incoming monster and player damage (`rsAbsorbByBuff`); a hit it absorbs whole does nothing. |
+| `dwSkill_NervesOfSteel_Time` / `_Param` | Nerves of Steel | Martial Artist | Subtracts `Nerves_Of_Steel_Absorb` from incoming monster and player damage, after Rain Maker (`rsAbsorbByBuff`). |
 | `dwSkill_ForceOfNature_Time` / `wSkill_ForceOfNature_Param[2]` | Force of Nature | Archer | Adds `Param[0]` flat to non-falcon attacks; `Param[1]` bonus to falcon. Applied to all nearby party members too (`OnSever.cpp:31613`). |
 | `dwSkill_GodlyShied_Time` / `_Param` | Godly Shield | Knight | Reduces incoming damage by `Godly_Shield_AbsorbPercent[level]`% (`Svr_Damge.cpp:1058`). |
 | `dwSkill_GodsBless_Time` / `_Param` | God's Bless | Knight | Adds `Param` flat to outgoing attack power (`Svr_Damge.cpp:3848`). |
@@ -629,7 +631,21 @@ if (PlayHolyIncantation[1] > 0) PlayHolyIncantation[1]--;
 
 ---
 
-### 12. Quest Curse (`PlayCurseQuest`)
+### 12. War Cry (`dwWarCryTime`)
+
+**Source**: the Martial Artist's War Cry (`AttackState` 11 of the range attack): the clicked monster
+and the monsters within `War_Cry_Range` of it (`rsApplyWarCry`, `Svr_Damge.cpp`). Only the
+area's target list, which `RecvRangeAttack` range-checks, is weakened; the packet's main target is
+not touched directly.
+
+**Effect**: `Attack_Damage` min and max drop by `War_Cry_Damage` % and `GetCritical` subtracts
+`War_Cry_Critical` (negative, so the chance rises) for `War_Cry_Time` s. A monster already under
+War Cry is not weakened again, and only a full bionic resistance refuses it. `srAutoPlayMain`
+restores the saved damage when the time runs out (`rsUpdateWarCry`). While it runs, the monster's
+play data carries a kept-skill entry so every client draws the War Cry aura. A monster that changes form
+(`rsCharChanger`) drops its War Cry, so the new form never inherits the old form's damage.
+
+### 13. Quest Curse (`PlayCurseQuest`)
 
 **Source**: Set by quest system (code path in sinHaQuest / sinBaram modules).
 
@@ -792,6 +808,8 @@ damage path is entered.
 | Berserker (incoming) | Incoming damage | Decrease | `Power -= Berserker_SubAbsorb[level]` |
 | Berserker (outgoing) | Outgoing attack power | Increase | `Power += Berserker_AddAttack[level]` |
 | Vague | Incoming damage | Block (% chance) | `rand() % 100 < Vague_EvasionPercent[level]` → no damage |
+| Rain Maker / Nerves of Steel | Incoming damage | Decrease | `Power -= Rain_Maker_Absorb[level]`, then `Nerves_Of_Steel_Absorb[level]` (flat, returns FALSE if < 0) |
+| War Cry (monster) | Monster attack damage | Decrease | `Attack_Damage -= Attack_Damage * War_Cry_Damage[level] / 100` |
 | GodlyShield | Incoming damage | Decrease | `Power -= (Power * Godly_Shield_AbsorbPercent[level]) / 100` |
 | HolyValor | Outgoing vs undead | Increase | `Power += (Power * HolyValor_Param) / 100` (undead only) |
 | HolyReflection | Undead damage reflected | Reflect | Sends separate damage packet back to monster |
@@ -898,7 +916,7 @@ damage path is entered.
 
 ### Kept skills of the new classes
 
-While Alas, Inpes, Advent Migal, Advent Midranda or Rain Maker runs, the local player's play data
+While Alas, Inpes, Advent Migal, Advent Midranda, Rain Maker, Rage, Deep Breath or Nerves of Steel runs, the local player's play data
 carries a `smTRANSCODE_EFFECT_KEEPSKILL` entry {`SKILL_PLAY` byte, milliseconds left}
 (`KeptClassSkill`). Other clients draw the matching aura, and Migal's or Midranda's companion, for
-that time (`KeepAssassinSkill`, `KeepShamanSkill`), so players arriving later still see them.
+that time (`KeepAssassinSkill`, `KeepShamanSkill`, `KeepMartialArtistSkill`), so players arriving later still see them.

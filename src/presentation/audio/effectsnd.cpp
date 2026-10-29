@@ -788,6 +788,20 @@ sSKILL_SOUND_FILE	SkillSoundWav[] = {
 	{	"wav\\Effects\\Skill\\Morion\\AMidranda02.wav",	SKILL_SOUND_SKILL_ADVENT_MIDRANDA2	},
 	{	"wav\\Effects\\Skill\\Morion\\MOPray01.wav",	SKILL_SOUND_SKILL_MOURNING_OF_PRAY1	},
 	{	"wav\\Effects\\Skill\\Morion\\MOPray02.wav",	SKILL_SOUND_SKILL_MOURNING_OF_PRAY2	},
+	{	"wav\\Effects\\Skill\\Tempskron\\Lowkick 01.wav",	SKILL_SOUND_SKILL_LOW_KICK	},
+	{	"wav\\Effects\\Skill\\Tempskron\\DBBlow 01.wav",	SKILL_SOUND_SKILL_DOUBLE_BACKSPIN_BLOW	},
+	{	"wav\\Effects\\Skill\\Tempskron\\HStraight 01.wav",	SKILL_SOUND_SKILL_HYPER_PUNCH	},
+	{	"wav\\Effects\\Skill\\Tempskron\\RageUp 01.wav",	SKILL_SOUND_SKILL_RAGE	},
+	{	"wav\\Effects\\Skill\\Tempskron\\Patriot 01.wav",	SKILL_SOUND_SKILL_TWISTER_KICK	},
+	{	"wav\\Effects\\Skill\\Tempskron\\RElbow 01.wav",	SKILL_SOUND_SKILL_ELBOW_RUSH	},
+	{	"wav\\Effects\\Skill\\Tempskron\\I_Bulkup 01.wav",	SKILL_SOUND_SKILL_DEEP_BREATH	},
+	{	"wav\\Effects\\Skill\\Tempskron\\TCannon 01.wav",	SKILL_SOUND_SKILL_TIGER_CANNON	},
+	{	"wav\\Effects\\Skill\\Tempskron\\WarCry 01.wav",	SKILL_SOUND_SKILL_WAR_CRY	},
+	{	"wav\\Effects\\Skill\\Tempskron\\JHeelkick 01.wav",	SKILL_SOUND_SKILL_LEAP_SMASH	},
+	{	"wav\\Effects\\Skill\\Tempskron\\Combination 01.wav",	SKILL_SOUND_SKILL_BARRAGE	},
+	{	"wav\\Effects\\Skill\\Tempskron\\Steelers 01.wav",	SKILL_SOUND_SKILL_NERVES_OF_STEEL	},
+	{	"wav\\Effects\\Skill\\Tempskron\\BCheck 01.wav",	SKILL_SOUND_SKILL_SHOULDER_CHARGE	},
+	{	"wav\\Effects\\Skill\\Tempskron\\Typhoon 01.wav",	SKILL_SOUND_SKILL_TYPHOON_KICK	},
 
 	{	0,0 }
 };

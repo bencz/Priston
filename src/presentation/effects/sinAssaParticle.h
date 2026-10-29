@@ -98,6 +98,7 @@ int AssaParticle_After_Image(POINT3D *Posi , char *FileName , int Range , int Ti
 
 //ÇÇ¾î½Ì ÆÄÆ¼Å¬
 int AssaParticle_Piercing(cASSAEFFECT *pEffect);
+int AssaParticle_ElbowRush(cASSAEFFECT *pEffect);
 
 //ÇÇ¾î½Ì Ä® ÁÖº¯ ÀÜ»ó 
 int AssaParticle_Piercing_Aura(cASSAEFFECT *pEffect);

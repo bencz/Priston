@@ -5177,7 +5177,11 @@ int cINVENTORY::SearchJobAndSetting()
 // Each class's version of a shared passive or buff reads its own table.
 static const int *MeleeMasteryDamage( DWORD code )
 {
-	return code==SKILL_DAGGER_MASTERY ? Dagger_Mastery_Damage : Melee_Mastery_DamagePercent;
+	switch( code ) {
+		case SKILL_DAGGER_MASTERY:		return Dagger_Mastery_Damage;
+		case SKILL_STRENGTH_MASTERY:	return Strength_Mastery_Damage;
+	}
+	return Melee_Mastery_DamagePercent;
 }
 
 static const int *CriticalMasteryBonus( DWORD code )
@@ -5190,8 +5194,36 @@ static const int *WeaponSpeedBuff( DWORD code )
 	switch( code ) {
 		case SKILL_INPES:				return Inpes_Speed;
 		case SKILL_ADVENT_MIDRANDA:	return Advent_Midranda_Speed;
+		case SKILL_RAGE:				return Rage_Speed;
 	}
 	return Swift_Axe_Speed;
+}
+
+static const int *MaxStaminaBonus( DWORD code )
+{
+	return code==SKILL_STAMINA_MASTERY ? Stamina_Mastery_Stamina : P_Traning_Stamina;
+}
+
+// Percent of the final attack rating.
+static const int *AccuracyMasteryBonus( DWORD code )
+{
+	switch( code ) {
+		case SKILL_ATTACK_MASTERY:		return Attack_Mastery_Accuracy;
+		case SKILL_STAMINA_MASTERY:		return Stamina_Mastery_Accuracy;
+	}
+	return nullptr;
+}
+
+// Flat absorption of a running buff.
+static const int *FlatAbsorbBuff( DWORD code )
+{
+	return code==SKILL_NERVES_OF_STEEL ? Nerves_Of_Steel_Absorb : Rain_Maker_Absorb;
+}
+
+// Percent of the final defence of a running buff.
+static const int *DefenceBuff( DWORD code )
+{
+	return code==SKILL_NERVES_OF_STEEL ? Nerves_Of_Steel_Defense : Drastic_Spirit_Defense;
 }
 
 static const int *MaxManaBonus( DWORD code )
@@ -5547,13 +5579,15 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 				sinSkillWeaponSpeed += (int)((WeaponSpeedBuff(ContinueSkill[i].CODE)[ContinueSkill[i].Point-1]*TempWeaponSpeed)/100);
 			break;
 			case SKILL_RAIN_MAKER:
-				sinTempAbsorb += Rain_Maker_Absorb[ContinueSkill[i].Point-1];
+			case SKILL_NERVES_OF_STEEL:
+				sinTempAbsorb += FlatAbsorbBuff(ContinueSkill[i].CODE)[ContinueSkill[i].Point-1];
 			break;
 			case SKILL_ADVENT_MIGAL:
 				sinTempDamage2[0] += Advent_Migal_Damage[ContinueSkill[i].Point-1];
 				sinTempDamage2[1] += Advent_Migal_Damage[ContinueSkill[i].Point-1];
 			break;
 			case SKILL_INPES:
+			case SKILL_RAGE:
 			case SKILL_SWIFT_AXE:
 				if(sInven[0].ItemIndex){ 
 					if(ContinueSkill[i].Skill_Info.UseWeaponCode[0] == (cInvenTory.InvenItem[sInven[0].ItemIndex-1].CODE&sinITEM_MASK2)){
@@ -5774,11 +5808,10 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 
 			//}
 			//////////////같은 계열무기일경우에 해당 
-			if(sinSkill.UseSkill[i].CODE == SKILL_ATTACK_MASTERY)
-				sinAttack_Rating += (Attack_Mastery_Accuracy[sinSkill.UseSkill[i].Point-1]*TempAttack_Rating)/100;
 			for(cnt = 0; cnt < 8 ; cnt++){
 				switch(sinSkill.UseSkill[i].CODE){
 					case SKILL_DAGGER_MASTERY:
+					case SKILL_STRENGTH_MASTERY:
 					case SKILL_MELEE_MASTERY:       //데미지 증가 
 						if(sInven[0].ItemIndex){
 							if(sinSkill.UseSkill[i].Skill_Info.UseWeaponCode[cnt] == (cInvenTory.InvenItem[sInven[0].ItemIndex-1].CODE&sinITEM_MASK2)){
@@ -6313,8 +6346,9 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 	{ //노멀 어택을 빼준다 
 		if(sinSkill.UseSkill[i].Flag && sinSkill.UseSkill[i].Point){ //사용 포인트가 있으면 
 			switch(sinSkill.UseSkill[i].CODE){
-				case SKILL_PHYSICAL_TRANING: 
-					TempSkillData = (((float)P_Traning_Stamina[sinSkill.UseSkill[i].Point-1])*(float)sinChar->Stamina[1]/100.0f);
+				case SKILL_PHYSICAL_TRANING:
+				case SKILL_STAMINA_MASTERY:
+					TempSkillData = (((float)MaxStaminaBonus(sinSkill.UseSkill[i].CODE)[sinSkill.UseSkill[i].Point-1])*(float)sinChar->Stamina[1]/100.0f);
 					sinChar->Stamina[1] += (short)TempSkillData; //계산공식이 들어가므로 최대스테미나량을 구한다음에 이곳에서 +한다
 				break;
 				case SKILL_FIRE_JAVELIN: 
@@ -6340,6 +6374,9 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 
 	// Rain Maker lowers the maximum mana while it lasts.
 	sinChar->Mana[1] -= (short)((sinChar->Mana[1]*ContinueSkillValue( SKILL_RAIN_MAKER , Rain_Maker_ManaLoss ))/100);
+	// Deep Breath adds maximum life while the right hand holds an item.
+	if ( sInven[0].ItemIndex )
+		sinChar->Life[1] += (short)ContinueSkillValue( SKILL_DEEP_BREATH , Deep_Breath_Life );
 
 
 	//요기는 능력치 적용된후 다른일을 하는곳
@@ -6356,7 +6393,8 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 					sinUndeadAbsorb = (int)((float)sinChar->Absorption*TempSkillData);
 				break;
 				case SKILL_DRASTIC_SPIRIT:
-					TempSkillData = ((float)Drastic_Spirit_Defense[ContinueSkill[i].Point-1]/100.0f);
+				case SKILL_NERVES_OF_STEEL:
+					TempSkillData = ((float)DefenceBuff(ContinueSkill[i].CODE)[ContinueSkill[i].Point-1]/100.0f);
 					sinChar->Defence += (int)((float)sinChar->Defence * TempSkillData);
 					SkillTextColor[SIN2_DEFENSE] = SIN_TEXT_COLOR_BLUE; 
 				break;
@@ -6441,6 +6479,13 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 		}
 	}
 
+
+	for ( int i = 1; i < MAX_USESKILL; i++ ) {
+		const sSKILL &mastery = sinSkill.UseSkill[i];
+		if ( !mastery.Flag || !mastery.Point ) continue;
+		if ( const int *accuracy = AccuracyMasteryBonus( mastery.CODE ) )
+			sinChar->Attack_Rating += (sinChar->Attack_Rating*accuracy[mastery.Point-1])/100;
+	}
 
 	// 장별 - 옐로우 드래곤 옵션( 캐릭터 공격력 상승)
 	if( chaPremiumitem.m_HelpPetTime > 0 && sinChar->GravityScroolCheck[1] == 2 )
@@ -8276,6 +8321,7 @@ int cINVENTORY::CheckDamage()
 					for(t = 0; t < 8 ; t++){
 						switch(sinSkill.UseSkill[k].CODE){
 							case SKILL_DAGGER_MASTERY:
+							case SKILL_STRENGTH_MASTERY:
 							case SKILL_MELEE_MASTERY:       //데미지 증가 
 								if(sinSkill.UseSkill[k].Skill_Info.UseWeaponCode[t] == (pItem->sItemInfo.CODE&sinITEM_MASK2)){
 									SendDamage[0] += (int)(((float)MeleeMasteryDamage(sinSkill.UseSkill[k].CODE)[sinSkill.UseSkill[k].Point-1]/100)*pItem->sItemInfo.Damage[0]);

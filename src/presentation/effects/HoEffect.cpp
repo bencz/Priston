@@ -12558,6 +12558,34 @@ int InitEffect()
 	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\MourningOfPreyStart.part");
 	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\MourningOfPreyHit.part");
 
+	// Martial Artist skill particles.
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill1_MartialArtist_LowKick.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill1_MartialArtist_D_Backspin_Blow.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill1_MartialArtist_HyperStraight.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill2_MartialArtist_RageUp_Start.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill2_MartialArtist_RageUp_End.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill2_MartialArtist_RageUp_Keep.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill2_MartialArtist_Patriot_Start.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill2_MartialArtist_Patriot_Hit.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill2_MartialArtist_RushElbow_Hit.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill3_MartialArtist_I_Bulk_Up_Start.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill3_MartialArtist_I_Bulk_Up_Keep.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill3_MartialArtist_TigerCannon_Start.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill3_MartialArtist_TigerCannon_Hit.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill3_MartialArtist_WarCry_Start.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill3_MartialArtist_WarCry_Hit.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill3_MartialArtist_WarCry_Keep.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill3_MartialArtist_Jumping_HeelKick1.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill3_MartialArtist_Jumping_HeelKick2.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill4_MartialArtist_Combination_Jab.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill4_MartialArtist_Combination_Uppercut.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill4_MartialArtist_Combination_Straight.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill4_MartialArtist_Steelers.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill4_MartialArtist_BodyCheckHit1.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill4_MartialArtist_BodyCheckHit2.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill4_MartialArtist_TyphoonHit1.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill4_MartialArtist_TyphoonHit2.part");
+
 #ifdef _EFFECT_RES_LOADING_
 	if(HoEffectResLoadingFlag)
 	{

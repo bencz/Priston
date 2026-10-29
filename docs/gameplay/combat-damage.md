@@ -286,6 +286,7 @@ int GetCritical( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , int Critical_Hit ) {
 - Minimum not explicitly clamped (can go negative → never crits).
 - **On crit**: `AttackState` lower bits set to `2`; `Power = Power * 170 / 100` (×1.7 damage multiplier). `src/server/Svr_Damge.cpp:4447–4450`.
 - AssassinEye skill (`SKILL_PLAY_ASSASSIN_EYE`, Pikeman) applies `Assassin_Eye_M_SubCritical[Point]` to reduce target's received crit chance.
+- War Cry (Martial Artist) on the monster subtracts its negative `WarCryCritical` from a positive chance, raising it.
 - AssassinEye buff on attacker adds extra crit damage: `Power = pow * (170 + Assassin_Eye_AddCritical[param]) / 100` (`src/server/Svr_Damge.cpp:4455`).
 
 For PvP (`GetCritical2`, `src/server/Svr_Damge.cpp:3962`):

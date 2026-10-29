@@ -668,6 +668,7 @@ int smCHAR::BeginSkill( int SkilCode , int Level , smCHAR *lpTarChar , int x, in
 	default:
 		BeginAssassinSkill( this , SkilCode );
 		BeginShamanSkill( this , SkilCode );
+		BeginMartialArtistSkill( this , SkilCode );
 		break;
 	}
 

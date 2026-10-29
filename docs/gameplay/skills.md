@@ -19,6 +19,7 @@ Skill activation follows a two-phase dispatch: first a validation gate (`sinChec
 | `src/game/skills/sinSkill_Info.h` | ~850 | Static initializer data for `sSkill_Info[]` — name, doc, requirements, weapon codes, function pointers, mana pointers |
 | `src/game/skills/sinSkill_Info.cpp` | ~600 | Per-skill stat tables (damage ranges, mana costs, durations, ranges) indexed [0..9] for levels 1..10 |
 | `src/game/skills/morion/shaman/ShamanSkills.cpp` | — | Shaman `F_xxx()` functions and its client dispatch (same shape as the Assassin's) |
+| `src/game/skills/tempskron/martialartist/MartialArtistSkills.cpp` | — | Martial Artist `F_xxx()` functions and its client dispatch, driven by one table (cast kind, acting motion events, particles, sound, accuracy bonus) |
 | `src/game/skills/tempskron/assassin/AssassinSkills.cpp` | — | Assassin `F_xxx()` functions and the class's client dispatch: `OpenPlayAssassinSkill`, `PlayAssassinSkillAttack`, `BeginAssassinSkill`, `EventAssassinSkill`, `AlasPartyMember`, `AssassinExtraEvasion` |
 | `Morayion.h` (removed; now `src/game/skills/morion/MorionSkills.h`) | 448 | Declares `sinCheckSkillUseOk`, `sinUseManaStamina`, `sinContinueSkillSet`, `sinCheckContinueSkill`, all `F_xxx()` function pointers for Knight/Atalanta/Priestess/Magician |
 | `Morayion.cpp` (removed; now `src/game/skills/morion/`) | ~400 | Implements: mutual exclusion table `sinNotToggleSkill_CODE[][5]`, `sinCheckSkillUseOk`, `sinUseManaStamina`, `sinContinueSkillSet`, `sinCheckContinueSkill` (stub), and all `F_xxx()` for Knight/Atalanta/Priestess/Magician class skills |
@@ -328,7 +329,7 @@ weapon's attack speed. Damage leaves on the motion events of `M6Bip.inx`, not wh
 | JOB2 | 1 | 0x10020001 | VENOM_TALON | 0x35 | A hit on each of the 2 events, `Venom_Talon_Damage` %; no element |
 | JOB2 | 2 | 0x10020002 | ALAS | 0x36 | Party buff (radius 350): `Alas_Evasion` % extra evasion against monsters for `Alas_Time` s, rolled on the server; a running Alas is not refreshed |
 | JOB2 | 3 | 0x10020003 | SOUL_SHOCK | 0x37 | Event 1: stun area at the caster, the Roar rule (`AttackState` 2, `Soul_Shock_Range`, `Soul_Shock_Time`) |
-| JOB2 | 4 | 0x10020004 | ATTACK_MASTERY | — | Passive: `Attack_Mastery_Accuracy` % attack rating; `Attack_Mastery_Evasion` % evasion rolled on the client (`AssassinExtraEvasion`) |
+| JOB2 | 4 | 0x10020004 | ATTACK_MASTERY | — | Passive: `Attack_Mastery_Accuracy` % of the final attack rating (ePT 0x4b3607); `Attack_Mastery_Evasion` % evasion rolled on the client (`AssassinExtraEvasion`) |
 | JOB3 | 1 | 0x10040001 | SORE_SWORD | 0x39 | A hit on each of the 2 events, `Sore_Sword_Damage` % |
 | JOB3 | 2 | 0x10040002 | BEAT_UP | 0x3A | On each of the 2 events an area of radius `Beat_Up_Range` (70) around the target: weapon damage +`Beat_Up_Damage` % to the target, half of it to the others |
 | JOB3 | 3 | 0x10040003 | INPES | 0x3B | Buff: `Inpes_Speed` % weapon speed and attack motion speed with a dagger (the Swift Axe rule) |
@@ -377,8 +378,33 @@ gate.
 
 ### Martial Artist (`GROUP_MARTIALARTIST = 0x20000000`)
 
-Its `SKILL_PLAY` bytes (`0xD1–0xDE`), `SkillDataCode` names and animation bindings exist; its skill
-codes, tables and behaviour do not yet, so the skills cannot be learned.
+Behaviour follows `notes/re/ept-martial-spec.md` (ePT client, v3215 client and server, whose tables
+agree); tables are v3215's. Every active skill needs a vambrace (`sinWV1`). Casts run at motion
+speed 70, except Leap Smash, which runs 20% slower than the weapon's attack motion. Hits leave on
+the motion events of `M8Bip.inx`. The skills' tiers do not follow the low nibble of their
+`SKILL_PLAY` bytes, so the server reads them from `ClassSkillTier` (see `AttackSkil` below).
+
+| Tier | Slot | CODE | Name | `SKILL_PLAY` | Behaviour |
+|------|------|------|------|------|-----------|
+| JOB1 | 1 | 0x20010001 | LOW_KICK | 0xD1 | One hit: adds `Low_Kick_Damage` (min–max), +30% against Mutant and Mechanic monsters |
+| JOB1 | 2 | 0x20010002 | STRENGTH_MASTERY | — | Passive: `Strength_Mastery_Damage` % of weapon damage with a vambrace (the Melee Mastery rule) |
+| JOB1 | 3 | 0x20010003 | DOUBLE_BACKSPIN_BLOW | 0xD2 | A hit on each of the 2 events, `Double_Backspin_Blow_Damage` % |
+| JOB1 | 4 | 0x20010004 | HYPER_PUNCH | 0xD3 | One hit, `Hyper_Punch_Damage` %, rolled with `Hyper_Punch_Accuracy` % more attack rating |
+| JOB2 | 1 | 0x20020001 | RAGE | 0xD4 | Self buff: `Rage_Speed` % weapon speed and attack motion speed with a vambrace (the Swift Axe rule) for `Rage_Time` s |
+| JOB2 | 2 | 0x20020002 | TWISTER_KICK | 0xD5 | One hit, `Twister_Kick_Damage` %, +30% against Normal monsters; the critical chance grows by `Twister_Kick_Critical` % of itself |
+| JOB2 | 3 | 0x20020003 | ELBOW_RUSH | 0xD6 | A box 100 wide and 120 deep in front of the caster: weapon damage +`Elbow_Rush_Damage` % to every monster in it |
+| JOB2 | 4 | 0x20020004 | STAMINA_MASTERY | — | Passive: `Stamina_Mastery_Stamina` % maximum stamina (the Physical Training rule) and `Stamina_Mastery_Accuracy` % of the final attack rating |
+| JOB3 | 1 | 0x20040001 | DEEP_BREATH | 0xD7 | Self buff: +`Deep_Breath_Life` maximum life while the right hand holds an item, for `Deep_Breath_Time` s |
+| JOB3 | 2 | 0x20040002 | TIGER_CANNON | 0xD8 | Approach 150. A beam to the target and one hit, `Tiger_Cannon_Damage` % |
+| JOB3 | 3 | 0x20040003 | WAR_CRY | 0xD9 | No damage. The clicked monster and those within `War_Cry_Range` of it lose `War_Cry_Damage` % attack power and the critical chance against them rises by −`War_Cry_Critical` (a negative table) for `War_Cry_Time` s (`AttackState` 11); a running War Cry is not refreshed and only a full bionic resistance refuses it |
+| JOB3 | 4 | 0x20040004 | LEAP_SMASH | 0xDA | A sure hit when the leap starts and a normal hit on event 1, each `Leap_Smash_Damage` %, +30% against Demon monsters |
+| JOB4 | 1 | 0x20080001 | BARRAGE | 0xDB | A hit on each of the 4 events, `Barrage_Damage` % |
+| JOB4 | 2 | 0x20080002 | NERVES_OF_STEEL | 0xDC | Self buff: `Nerves_Of_Steel_Defense` % defence and +`Nerves_Of_Steel_Absorb` absorption (also on the server, against monsters and players) for `Nerves_Of_Steel_Time` s |
+| JOB4 | 3 | 0x20080003 | SHOULDER_CHARGE | 0xDD | A hit on each of the 2 events, `Shoulder_Charge_Damage` %; the critical chance grows by `Shoulder_Charge_Critical` % of itself |
+| JOB4 | 4 | 0x20080004 | TYPHOON_KICK | 0xDE | A hit on each of the 3 events, `Typhoon_Kick_Damage` %, rolled with `Typhoon_Kick_Accuracy` % more attack rating |
+
+Rage, Deep Breath and Nerves of Steel are not cast again while they run. Only Nerves of Steel tells
+the server (`SendProcessSKillToServer`); Rage and Deep Breath change the client's own stats.
 
 ### Other Skills (`GROUP_OTHERSKILL = 0x09000000`)
 
@@ -433,11 +459,11 @@ int param = (SkillCode >> 12) & 0xF;
 | `0xA0–0xB8` | Blessing/Crystal items |
 | `0xC0–0xC1` | Pet attack |
 | `0xD0` | SOD item |
-| `0xD1–0xDE` | Martial Artist |
+| `0xD1–0xDE` | Martial Artist (tier from `ClassSkillTier`) |
 | `0xE0–0xEF` | Shaman (tier in the low nibble; the summon takes 0) |
 | `0xF0–0xF1` | Special/Lovely Life |
 
-Below `0xC0` the server reads a skill's tier from the low nibble: the level gate (`rsCheckSkillLevel`: 1–4 first tier, 5–8 second, 9–C third, D–F and 0 fourth) and the Force Orb scaling (`AddForceOrbPower`, which gives nibble 0 no tier). The Assassin bytes stay in 1–F. The level gate also covers the Shaman block 0xE0–0xEF, where only the summon, which deals no damage, uses nibble 0. Notable allocation gaps: `0x10–0x11` skipped in Pikeman range (see Gotchas below), `0x20–0x22` skipped before Fighter, multiple Pikeman JOB1 skills start at `0x12`.
+Below `0xC0` the server reads a skill's tier from the low nibble: the level gate (`rsCheckSkillLevel`: 1–4 first tier, 5–8 second, 9–C third, D–F and 0 fourth) and the Force Orb scaling (`AddForceOrbPower`, which gives nibble 0 no tier). The Assassin bytes stay in 1–F. The level gate also covers the Shaman block 0xE0–0xEF, where only the summon, which deals no damage, uses nibble 0. The Martial Artist bytes 0xD1–0xDE do not encode their tier; `ClassSkillTier` lists it, the level gate then applies the same thresholds (9, 19, 39, 59) and the Force Orb scales them as the nibble rule's tiers. Notable allocation gaps: `0x10–0x11` skipped in Pikeman range (see Gotchas below), `0x20–0x22` skipped before Fighter, multiple Pikeman JOB1 skills start at `0x12`.
 
 ---
 
@@ -952,7 +978,8 @@ On receiving `smTRANSCODE_PROCESS_SKILL2`, the server calls `rsRecvProcessSkill(
    - 2nd-tier skills (5–8): level ≥ 19.
    - 3rd-tier skills (9–12): level ≥ 39.
    - 4th-tier skills (0 or ≥ 13): level ≥ 59.
-   - Violation: logs blacklist code 8850 and increments `lpPlayInfo->WarningCount` (up to 5 warnings) (`src/server/OnSever.cpp:31274–31285`).
+   - The Martial Artist bytes (0xD1–0xDE) take their tier from `ClassSkillTier` instead, with the same thresholds; the range Force Orb (`AddRangeForceOrbPower`) uses that table too.
+   - Violation: logs blacklist code 8850 and increments `lpPlayInfo->WarningCount` (up to 5 warnings); the buff is still registered, except Nerves of Steel, which is refused (`src/server/OnSever.cpp:31274–31285`).
 
 3. **Buff state registration** via a `switch (dwSkillCode)` spanning `src/server/OnSever.cpp:31289–31807`. Each case is gated on `JOB_CODE` matching the expected class. Key patterns:
    - `SKILL_PLAY_ENCHANT_WEAPON`: sets `dwSkill_EnchantWeapon_Time` and `dwSkill_EnchantWeapon_Param` on the **target** player (from `SParam`).

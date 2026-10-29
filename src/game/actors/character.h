@@ -599,6 +599,9 @@ public:
 
 	DWORD			dwAssassinEyeTime{};		//어세신아이 적용 몬스터
 	int 			AssassinEyeParam{};		//어세신아이 적용 몬스터
+	DWORD			dwWarCryTime{};			// War Cry (Martial Artist) ends, dwPlayServTime; 0 when not under it
+	int				WarCryDamage[2]{};		// Attack_Damage before War Cry lowered it
+	int				WarCryCritical{};		// subtracted from the critical chance of its attackers (negative)
 
 
 	////////////////////// 클랜 //////////////////////////

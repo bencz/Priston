@@ -16,6 +16,8 @@ int sinAssaSkillEffectProcess(cASSAEFFECT *pEffect);
 int sinSkillEffect_Brandish(smCHAR *pChar);  
 int sinSkillEffect_Piercing(smCHAR *pChar);
 int sinSkillEffect_Piercing_Attack(smCHAR *pChar);
+int sinSkillEffect_ElbowRush_Start(smCHAR *pChar);
+int sinSkillEffect_ElbowRush_Attack(smCHAR *pChar);
 int sinSkillEffect_DrasticSpirit(smCHAR *pChar);
 
 ////////¸ÞÁö¼Ç

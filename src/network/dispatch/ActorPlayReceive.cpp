@@ -387,7 +387,8 @@ int smCHAR::RecvPlayData2( char *lpData )
 							SkillValhallaHallOfValhallaHandEffect( this , 5.0f );	//È¦ ¿Àºê ¹ßÇÒ¶ó ÀÌÆåÆ®
 							break;
 						default:
-							if ( !KeepAssassinSkill( this , ((smEFFECT_ITEM *)lpBuff)->dwItemCode , ((smEFFECT_ITEM *)lpBuff)->ColorBlink ) )
+							if ( !KeepAssassinSkill( this , ((smEFFECT_ITEM *)lpBuff)->dwItemCode , ((smEFFECT_ITEM *)lpBuff)->ColorBlink ) &&
+								!KeepMartialArtistSkill( this , ((smEFFECT_ITEM *)lpBuff)->dwItemCode , ((smEFFECT_ITEM *)lpBuff)->ColorBlink ) )
 								KeepShamanSkill( this , ((smEFFECT_ITEM *)lpBuff)->dwItemCode , ((smEFFECT_ITEM *)lpBuff)->ColorBlink );
 							break;
 						case SKILL_PLAY_BLESS_SIEGE_ITEM:

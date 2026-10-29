@@ -188,6 +188,7 @@ def plan_client(plan):
         if path.parent == client.root / 'Effect/Particle':
             plan.add('Client', path.relative_to(client.root).as_posix())
     for folder in ('image/Sinimage/skill/Assassin/Button', 'image/Sinimage/skill/Shaman/Button',
+                   'image/Sinimage/skill/Martial/Button',
                    'wav/Effects/Skill/Tempskron', 'wav/Effects/Skill/Morion'):
         plan.folder('Client', folder)
     # morion-fields

@@ -17,7 +17,7 @@ namespace
 // Every skill's tooltip at every point and in both layouts: its text, its line
 // bookkeeping and its box height. Pinned so that rewrites of ShowSkillInfo
 // keep the text byte for byte.
-constexpr std::uint64_t kExpectedSkillInfoHash = 0x0dc06bea5b2bbea2ull;
+constexpr std::uint64_t kExpectedSkillInfoHash = 0x6fd721822b780677ull;
 
 struct Digest
 {

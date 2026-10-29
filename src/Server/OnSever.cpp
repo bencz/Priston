@@ -8215,6 +8215,9 @@ int rsCharChanger( smCHAR *lpChar , smCHAR_INFO *lpCharInfo , smCHAR_MONSTER_INF
 	lpChar->lpTargetPlayInfo = 0;
 	lpChar->smCharInfo.Life[0] = lpChar->smCharInfo.Life[1];	//»ý¸í·Â ²Ë
 	lpChar->smCharInfo.StatePoint = lpMonInfo->ClassCode;
+	// The new form starts without the old form's War Cry.
+	lpChar->dwWarCryTime = 0;
+	lpChar->WarCryCritical = 0;
 
 	//¹°¾à °¹¼ö µî·Ï
 	if ( lpChar->smMonsterInfo.PotionCount ) {
@@ -9306,6 +9309,7 @@ int srAutoPlayMain()
 		for(ChrCnt=0;ChrCnt<AUTOPLAYER_MAX;ChrCnt++) {
 			if ( chrAutoPlayer[ChrCnt].Flag ) {
 				lpActiveChar = &chrAutoPlayer[ChrCnt];
+				rsUpdateWarCry( lpActiveChar );
 				if ( chrAutoPlayer[ChrCnt].NearPlayCount ||	chrAutoPlayer[ChrCnt].MotionInfo->State==CHRMOTION_STATE_DEAD || 
 					chrAutoPlayer[ChrCnt].smMonsterInfo.EventCode ) {
 
@@ -10897,6 +10901,8 @@ int AddNewPlayInfo( smWINSOCK *lpsmSock )
 	rsPlayInfo[cnt].dwSkill_AdventMidranda_Time = 0;
 	rsPlayInfo[cnt].dwSkill_RainMaker_Time = 0;
 	rsPlayInfo[cnt].dwSkill_RainMaker_Param = 0;
+	rsPlayInfo[cnt].dwSkill_NervesOfSteel_Time = 0;
+	rsPlayInfo[cnt].dwSkill_NervesOfSteel_Param = 0;
 	rsPlayInfo[cnt].dwSkill_Vague_Param = 0;
 
 	rsPlayInfo[cnt].dwSkill_ForceOfNature_Time = 0;
@@ -29419,6 +29425,8 @@ int rsCancelSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand )
 			lpPlayInfo->dwSkill_AdventMidranda_Time = 0;
 			lpPlayInfo->dwSkill_RainMaker_Time = 0;
 			lpPlayInfo->dwSkill_RainMaker_Param = 0;
+			lpPlayInfo->dwSkill_NervesOfSteel_Time = 0;
+			lpPlayInfo->dwSkill_NervesOfSteel_Param = 0;
 			lpPlayInfo->dwSkill_AdventMigal_Time = 0;
 			lpPlayInfo->dwSkill_AdventMigal_Param = 0;
 			
@@ -29477,7 +29485,11 @@ int rsCancelSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand )
 			lpPlayInfo->dwSkill_FrostJavelin_Param = 0;
 			break;
 
-
+		case SKILL_PLAY_NERVES_OF_STEEL:
+			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_MARTIALARTIST ) break;
+			lpPlayInfo->dwSkill_NervesOfSteel_Time = 0;
+			lpPlayInfo->dwSkill_NervesOfSteel_Param = 0;
+			break;
 	}
 
 	return TRUE;
@@ -29958,6 +29970,14 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 			{
 				lpPlayInfo->dwSkill_RainMaker_Time = dwPlayServTime+Rain_Maker_Time[point]*1000;
 				lpPlayInfo->dwSkill_RainMaker_Param = point;
+			}
+			break;
+
+		case SKILL_PLAY_NERVES_OF_STEEL:
+			// A warning is not enough here: under the tier's level the buff is refused.
+			if ( lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_MARTIALARTIST && rsCheckSkillLevel( lpPlayInfo , dwSkillCode ) ) {
+				lpPlayInfo->dwSkill_NervesOfSteel_Time = dwPlayServTime+Nerves_Of_Steel_Time[point]*1000;
+				lpPlayInfo->dwSkill_NervesOfSteel_Param = point;
 			}
 			break;
 

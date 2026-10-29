@@ -36,6 +36,15 @@ void rsShamanHitEffect( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , DWORD skillCod
 bool rsBuffEvades( rsPLAYINFO *lpPlayInfo , DWORD &time , DWORD &param , const int *percent , DWORD play , DWORD attacker , const char *attackerName );
 // Weakens a monster's attacks by `percent` for `seconds`, shortened by its bionic resistance (Holy Mind, Wisp).
 void ApplyHolyMind( smCHAR *lpChar , int percent , int seconds );
+// Job tier (1-4) of a skill play byte whose class lists its tiers (the Martial Artist), 0 for the low-nibble rule.
+int ClassSkillTier( DWORD play );
+// War Cry (Martial Artist) on a monster: attack damage down, critical chance of its attackers up, for its time.
+void rsApplyWarCry( smCHAR *lpChar , int point );
+// Restores a monster whose War Cry ran out.
+void rsUpdateWarCry( smCHAR *lpChar );
+// A timed flat-absorption buff (Rain Maker, Nerves of Steel) takes its amount off an incoming hit; false when no
+// damage is left. An expired buff is cleared.
+bool rsAbsorbByBuff( DWORD &time , DWORD &param , const int *absorb , int &power );
 // Damage roll of a Shaman spell from the caster's level, Spirit and (capped) weapon damage.
 int SpellPower( rsPLAYINFO *lpPlayInfo , const SPELL_DAMAGE &spell , int spirit , const short weapon[2] );
 

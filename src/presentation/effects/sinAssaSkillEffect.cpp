@@ -311,6 +311,33 @@ int sinSkillEffect_Piercing_Attack(smCHAR *pChar) //ÇÇ¾î½Ì °ø°Ý
 
 	return TRUE;
 }
+// Martial Artist Elbow Rush: star streaks rising around the caster, then the elbow's thrust.
+int sinSkillEffect_ElbowRush_Start(smCHAR *pChar)
+{
+	int turn = 0;
+	for(int i = 0 ; i < 20 ; i++){
+		Assa = SetAssaEffect(100,"star06B_04.bmp",pChar,0,-1000);
+		cAssaEffect[Assa]->Size.w = 500;
+		cAssaEffect[Assa]->MoveSpeed.y = -1000;
+		AssaGetCirclePosi(cAssaEffect[Assa],0xE00,i*256);
+		cAssaEffect[Assa]->MOVECODE = ASSA_MOVE | ASSA_ROTATE | ASSA_CHAR_POSI;
+		turn = turn>0 ? -1 : 1;
+		cAssaEffect[Assa]->RAngleSpeed = 25*turn;
+		cAssaEffect[Assa]->Time = EffectRandomPos(-i,-2*i);
+		cAssaEffect[Assa]->FACE_TYPE = ASSAFACE_SCALE;
+		cAssaEffect[Assa]->ScalePosi.y = 20000;
+	}
+	return TRUE;
+}
+
+int sinSkillEffect_ElbowRush_Attack(smCHAR *pChar)
+{
+	Assa = SetAssaEffect(30,"RushElbow.ASE",pChar,0,0);
+	cAssaEffect[Assa]->NotFadeIn = 1;
+	AssaParticle_ElbowRush(cAssaEffect[Assa]);
+	return TRUE;
+}
+
 int sinSkillEffect_Piercing(smCHAR *pChar)
 {
 	//Bone

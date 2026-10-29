@@ -3,6 +3,7 @@
 #include "game/skills/tempskron/pikeman/PikemanSkills.h"
 #include "game/skills/tempskron/archer/ArcherSkills.h"
 #include "game/skills/tempskron/assassin/AssassinSkills.h"
+#include "game/skills/tempskron/martialartist/MartialArtistSkills.h"
 
 /*----------------------------------------------------------------------------*
 *	ÆÄÀÏ¸í :  Tempskron.h	

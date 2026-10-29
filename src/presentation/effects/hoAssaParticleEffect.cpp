@@ -3522,6 +3522,22 @@ void AssaParticle_ElementalShotFire(POINT3D* pCur, POINT3D* pDest)
 	cAssaEffect[i] = elementalShot;
 }
 
+// Martial Artist Tiger Cannon: a beam from 24 units before the caster's chest to the target's body.
+int AssaParticle_TigerCannon(smCHAR *caster, smCHAR *target)
+{
+	if ( !caster || !target ) return FALSE;
+	GetMoveLocation( 0, 0, 24*fONE, 0, caster->Angle.y, 0 );
+	POINT3D from = { caster->pX+GeoResult_X, caster->pY+GeoResult_Y+24*fONE, caster->pZ+GeoResult_Z };
+	POINT3D to = { target->pX, target->pY+32*fONE, target->pZ };
+
+	int i = GetAssaEffect();
+	cASSAPARTSHOT *beam = new cASSAPARTSHOT;
+	beam->Start(&from, &to, ASSA_SHOT_RAY3);
+	cAssaEffect[i] = beam;
+	g_NewParticleMgr.Start("Skill3_MartialArtist_TigerCannon_Hit", to);
+	return TRUE;
+}
+
 void AssaParticle_CharParticle(const char* name, smCHAR* character)
 {
 	if ( !name || !character ) return;

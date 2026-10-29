@@ -1317,8 +1317,9 @@ int WarpStartField( int FieldNum , int *mx, int *mz )
 					}
 				}
 			}
-			// Inpes (with a dagger) quickens the attack motion like Swift Axe; Advent Midranda adds to it.
-			AttackSpeed += (AttackSpeed*AssassinMotionSpeedPercent( dwActionItemCode ))/100 + ShamanMotionSpeedBonus();
+			// Inpes (with a dagger) and Rage (with a vambrace) quicken the attack motion like Swift Axe; Advent Midranda adds to it.
+			AttackSpeed += (AttackSpeed*( AssassinMotionSpeedPercent( dwActionItemCode )+MartialArtistMotionSpeedPercent( dwActionItemCode ) ))/100 +
+				ShamanMotionSpeedBonus();
 			//////////////////////////////////////////////////////////////////
 
 

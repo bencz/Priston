@@ -343,6 +343,9 @@ int smCHAR::SendTransAttack( smCHAR *lpChar , smWINSOCK *lpsmsock , int AttackCo
 			lpPlayInfo->dwSkill_Berserker_Param = 0;
 		}
 	}
+	if ( !rsAbsorbByBuff( lpPlayInfo->dwSkill_RainMaker_Time , lpPlayInfo->dwSkill_RainMaker_Param , Rain_Maker_Absorb , TransAttackData.Power ) ||
+		!rsAbsorbByBuff( lpPlayInfo->dwSkill_NervesOfSteel_Time , lpPlayInfo->dwSkill_NervesOfSteel_Param , Nerves_Of_Steel_Absorb , TransAttackData.Power ) )
+		return FALSE;
 	
 
 	if ( rsBuffEvades( lpPlayInfo , lpPlayInfo->dwSkill_Vague_Time , lpPlayInfo->dwSkill_Vague_Param , Vague_EvasionPercent , SKILL_PLAY_VAGUE , dwObjectSerial , smCharInfo.szName ) )

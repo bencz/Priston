@@ -1870,6 +1870,8 @@ int A_Rage_Area[10]	  = {60,65,70,75,80,85,90,95,100,110};
 	default:
 		if ( IsShamanPlay( AttackSkil&0xFF ) )
 			return EventShamanSkill( this );
+		if ( IsMartialArtistPlay( AttackSkil&0xFF ) )
+			return EventMartialArtistSkill( this );
 		return EventAssassinSkill( this );
 	}
 	//¡ÚÀÌ¸§

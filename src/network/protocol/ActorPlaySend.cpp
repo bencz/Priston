@@ -490,6 +490,20 @@ int smCHAR::MakeTransPlayData( char *lpTargetBuff , int SendTime , int pBuffStep
 			lpEffectItem++;
 		}
 
+		if ( dwWarCryTime>dwPlayServTime && Life>0 ) {
+			lpEffectItem->code =smTRANSCODE_EFFECT_KEEPSKILL;
+			lpEffectItem->size = sizeof(smEFFECT_ITEM);
+			lpEffectItem->dwItemCode = SKILL_PLAY_WAR_CRY;
+			lpEffectItem->ColorBlink = dwWarCryTime-dwPlayServTime;
+			ZeroMemory( lpEffectItem->sColors , sizeof( short ) *4 );
+			lpEffectItem->DispEffect = 0;
+			lpEffectItem->BlinkScale = 0;
+
+			lpTransPlayData->size += lpEffectItem->size;
+			lpTransPlayData->bEventInfo[TRANS_PLAYDATA_EVENT_EXT] ++;
+			lpEffectItem++;
+		}
+
 		if ( PlayCurseQuest && Life>0 ) {
 			lpEffectItem->code =smTRANSCODE_EFFECT_CURSE_QUEST;
 			lpEffectItem->size = sizeof(smEFFECT_ITEM);

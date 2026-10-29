@@ -604,6 +604,22 @@ int PlayWaponSoundDirect( int x,int y, int z , DWORD dwCode );
 #define	SKILL_SOUND_SKILL_MOURNING_OF_PRAY1                 0x483C
 #define	SKILL_SOUND_SKILL_MOURNING_OF_PRAY2                 0x483D
 
+// Martial Artist
+#define	SKILL_SOUND_SKILL_LOW_KICK                                0x4850
+#define	SKILL_SOUND_SKILL_DOUBLE_BACKSPIN_BLOW                    0x4851
+#define	SKILL_SOUND_SKILL_HYPER_PUNCH                             0x4852
+#define	SKILL_SOUND_SKILL_RAGE                                    0x4853
+#define	SKILL_SOUND_SKILL_TWISTER_KICK                            0x4854
+#define	SKILL_SOUND_SKILL_ELBOW_RUSH                              0x4855
+#define	SKILL_SOUND_SKILL_DEEP_BREATH                             0x4856
+#define	SKILL_SOUND_SKILL_TIGER_CANNON                            0x4857
+#define	SKILL_SOUND_SKILL_WAR_CRY                                 0x4858
+#define	SKILL_SOUND_SKILL_LEAP_SMASH                              0x4859
+#define	SKILL_SOUND_SKILL_BARRAGE                                 0x485A
+#define	SKILL_SOUND_SKILL_NERVES_OF_STEEL                         0x485B
+#define	SKILL_SOUND_SKILL_SHOULDER_CHARGE                         0x485C
+#define	SKILL_SOUND_SKILL_TYPHOON_KICK                            0x485D
+
 
 
 

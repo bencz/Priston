@@ -99,6 +99,7 @@ set(PRISTON_ORIGINAL_SOURCES
     "${PROJECT_SOURCE_DIR}/src/game/skills/morion/atalanta/AtalantaSkills.cpp"
     "${PROJECT_SOURCE_DIR}/src/game/skills/morion/priestess/PriestessSkills.cpp"
     "${PROJECT_SOURCE_DIR}/src/game/skills/morion/shaman/ShamanSkills.cpp"
+    "${PROJECT_SOURCE_DIR}/src/game/skills/tempskron/martialartist/MartialArtistSkills.cpp"
     "${PROJECT_SOURCE_DIR}/src/game/skills/morion/magician/MagicianSkills.cpp"
     "${PROJECT_SOURCE_DIR}/src/assets/models/PatternCache.cpp"
     "${PROJECT_SOURCE_DIR}/src/app/WorldPresentation.cpp"

@@ -831,6 +831,88 @@ F_Advent_Midranda,SKILL_ADVENT_MIDRANDA,SIN_SKILL_USE_RIGHT,Advent_Midranda_UseM
 {0,0,0},			{sinWN1,0,0,0,0,0,0,0},
 F_Mourning_Of_Pray,SKILL_MOURNING_OF_PRAY,SIN_SKILL_USE_RIGHT,Mourning_Of_Pray_UseMana},
 
+//Martial Artist
+{"Low Kick",		"Swiftly kick with your right   foot.",
+10,		23,2,		93,3,
+{0,0,0},			{sinWV1,0,0,0,0,0,0,0},
+F_Low_Kick,SKILL_LOW_KICK,SIN_SKILL_USE_ALL,Low_Kick_UseMana},
+
+{"Strength Mastery",		"Permanently increase Attack    Power due to rigorous training.",
+12,		0,0,		0,0,
+{0,0,0},			{sinWV1,0,0,0,0,0,0,0},
+F_Strength_Mastery,SKILL_STRENGTH_MASTERY,SIN_SKILL_USE_NOT,0},
+
+{"Double Backspin Blow",		"Repeatedly punch using         centrifugal force to deal fatal damage to enemies.",
+14,		25,2,		82,2,
+{0,0,0},			{sinWV1,0,0,0,0,0,0,0},
+F_Double_Backspin_Blow,SKILL_DOUBLE_BACKSPIN_BLOW,SIN_SKILL_USE_RIGHT,Double_Backspin_Blow_UseMana},
+
+{"Hyper Punch",		"Concentrate power on your right arm to deal a powerful blow.",
+17,		34,2,		86,4,
+{0,0,0},			{sinWV1,0,0,0,0,0,0,0},
+F_Hyper_Punch,SKILL_HYPER_PUNCH,SIN_SKILL_USE_ALL,Hyper_Punch_UseMana},
+
+{"Rage",		"Filled with rage, your attack  speed is temporarily increased.",
+20,		36,2,		100,2,
+{0,0,0},			{sinWV1,0,0,0,0,0,0,0},
+F_Rage,SKILL_RAGE,SIN_SKILL_USE_RIGHT,Rage_UseMana},
+
+{"Twister Kick",		"Jump into the air, twisting and striking down hard with your  feet.",
+23,		38,2,		80,4,
+{0,0,0},			{sinWV1,0,0,0,0,0,0,0},
+F_Twister_Kick,SKILL_TWISTER_KICK,SIN_SKILL_USE_RIGHT,Twister_Kick_UseMana},
+
+{"Elbow Rush",		"Rush forwards with your elbow, releasing a wave of force at   nearby enemies.",
+26,		40,2,		82,2,
+{0,0,0},			{sinWV1,0,0,0,0,0,0,0},
+F_Elbow_Rush,SKILL_ELBOW_RUSH,SIN_SKILL_USE_ALL,Elbow_Rush_UseMana},
+
+{"Stamina Mastery",		"Permanently increase Stamina   and Accuracy with steady       training.",
+30,		0,0,		0,0,
+{0,0,0},			{0,0,0,0,0,0,0,0},
+F_Stamina_Mastery,SKILL_STAMINA_MASTERY,SIN_SKILL_USE_NOT,0},
+
+{"Deep Breath",		"Temporarily increases HP to    avoid death.",
+40,		45,2,		110,5,
+{0,0,0},			{sinWV1,0,0,0,0,0,0,0},
+F_Deep_Breath,SKILL_DEEP_BREATH,SIN_SKILL_USE_RIGHT,Deep_Breath_UseMana},
+
+{"Tiger Cannon",		"Release a stream of energy,    dealing fatal damage to an     enemy.",
+43,		48,2,		73,3,
+{0,0,0},			{sinWV1,0,0,0,0,0,0,0},
+F_Tiger_Cannon,SKILL_TIGER_CANNON,SIN_SKILL_USE_ALL,Tiger_Cannon_UseMana},
+
+{"War Cry",		"Gather energy to release a     powerful shout, reducing nearby enemies' abilities.",
+46,		48,2,		112,4,
+{0,0,0},			{sinWV1,0,0,0,0,0,0,0},
+F_War_Cry,SKILL_WAR_CRY,SIN_SKILL_USE_RIGHT,War_Cry_UseMana},
+
+{"Leap Smash",		"Jump quickly in the air and fly downwards, causing continuous and massive damage to the enemy twice.",
+50,		53,2,		73,3,
+{0,0,0},			{sinWV1,0,0,0,0,0,0,0},
+F_Leap_Smash,SKILL_LEAP_SMASH,SIN_SKILL_USE_RIGHT,Leap_Smash_UseMana},
+
+{"Barrage",		"Attack repeatedly with your    fists on your target 4 times.",
+60,		53,2,		135,0,
+{0,0,0},			{sinWV1,0,0,0,0,0,0,0},
+F_Barrage,SKILL_BARRAGE,SIN_SKILL_USE_RIGHT,Barrage_UseMana},
+
+{"Nerves of Steel",		"Temporarily increases defense.",
+63,		65,2,		700,0,
+{0,0,0},			{sinWV1,0,0,0,0,0,0,0},
+F_Nerves_Of_Steel,SKILL_NERVES_OF_STEEL,SIN_SKILL_USE_RIGHT,Nerves_Of_Steel_UseMana},
+
+{"Shoulder Charge",		"Rush fowards, smashing into the enemy with your shoulder twice",
+66,		77,2,		135,0,
+{0,0,0},			{sinWV1,0,0,0,0,0,0,0},
+F_Shoulder_Charge,SKILL_SHOULDER_CHARGE,SIN_SKILL_USE_RIGHT,Shoulder_Charge_UseMana},
+
+{"Typhoon Kick",		"Deal fatal damage to the enemy with 3 consecutive kicks.",
+70,		51,2,		160,0,
+{0,0,0},			{sinWV1,0,0,0,0,0,0,0},
+F_Typhoon_Kick,SKILL_TYPHOON_KICK,SIN_SKILL_USE_RIGHT,Typhoon_Kick_UseMana},
+
+
 
 {"Orb",		"It improves ATK Power with Orb's power",
 0,		0,0,		0,0,

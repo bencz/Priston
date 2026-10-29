@@ -93,7 +93,34 @@ constexpr SkillFixture shamanSkills[] = {
     {"MourningOfPray", "MS70 M_pray", {"MourningOfPreyStart", "MourningOfPreyHit"}, {"MOPray01.wav", "MOPray02.wav"}},
 };
 
-static_assert(std::size(assassinSkills) == 16 && std::size(shamanSkills) == 16,
+constexpr SkillFixture martialSkills[] = {
+    {"LowKick", "TMA10 Lowkick", {"Skill1_MartialArtist_LowKick"}, {"Lowkick 01.wav"}},
+    {"StrengthMastery", "TMA12 S_Mastery", {}, {}},
+    {"DoubleBackspinBlow", "TMA14 DBBlow", {"Skill1_MartialArtist_D_Backspin_Blow"}, {"DBBlow 01.wav"}},
+    {"HyperPunch", "TMA17 H_Straight", {"Skill1_MartialArtist_HyperStraight"}, {"HStraight 01.wav"}},
+    {"Rage", "TMA20 Rage Up", {"Skill2_MartialArtist_RageUp_Start", "Skill2_MartialArtist_RageUp_End",
+        "Skill2_MartialArtist_RageUp_Keep"}, {"RageUp 01.wav"}},
+    {"TwisterKick", "TMA23 Patriot", {"Skill2_MartialArtist_Patriot_Start", "Skill2_MartialArtist_Patriot_Hit"}, {"Patriot 01.wav"}},
+    {"ElbowRush", "TMA26 R_Elbow", {"Skill2_MartialArtist_RushElbow_Hit"}, {"RElbow 01.wav"}},
+    {"StaminaMastery", "TMA30 S_Mastery", {}, {}},
+    {"DeepBreath", "TMA40 I_Bulkup", {"Skill3_MartialArtist_I_Bulk_Up_Start", "Skill3_MartialArtist_I_Bulk_Up_Keep"},
+        {"I_Bulkup 01.wav"}},
+    {"TigerCannon", "TMA43 T_Cannon", {"Skill3_MartialArtist_TigerCannon_Start", "Skill3_MartialArtist_TigerCannon_Hit"},
+        {"TCannon 01.wav"}},
+    {"WarCry", "TMA46 War Cry", {"Skill3_MartialArtist_WarCry_Start", "Skill3_MartialArtist_WarCry_Hit",
+        "Skill3_MartialArtist_WarCry_Keep"}, {"WarCry 01.wav"}},
+    {"LeapSmash", "TMA50 J_Heelkick", {"Skill3_MartialArtist_Jumping_HeelKick1", "Skill3_MartialArtist_Jumping_HeelKick2"},
+        {"JHeelkick 01.wav"}},
+    {"Barrage", "TMA60 Combination", {"Skill4_MartialArtist_Combination_Jab", "Skill4_MartialArtist_Combination_Uppercut",
+        "Skill4_MartialArtist_Combination_Straight"}, {"Combination 01.wav"}},
+    {"NervesOfSteel", "TMA63 Steelers", {"Skill4_MartialArtist_Steelers"}, {"Steelers 01.wav"}},
+    {"ShoulderCharge", "TMA66 B_Check", {"Skill4_MartialArtist_BodyCheckHit1", "Skill4_MartialArtist_BodyCheckHit2"},
+        {"BCheck 01.wav"}},
+    {"TyphoonKick", "TMA70 Typhoon", {"Skill4_MartialArtist_TyphoonHit1", "Skill4_MartialArtist_TyphoonHit2"},
+        {"Typhoon 01.wav"}},
+};
+
+static_assert(std::size(assassinSkills) == 16 && std::size(shamanSkills) == 16 && std::size(martialSkills) == 16,
     "Test fixtures cover four skills in each of T1-T4");
 
 constexpr ClassFixture classes[] = {
@@ -101,6 +128,8 @@ constexpr ClassFixture classes[] = {
         "wav/Effects/Skill/Tempskron/", assassinSkills, std::size(assassinSkills), 163, 182},
     {"Shaman", "char/tmABCD/M7Bip.inx", "image/Sinimage/skill/Shaman/Button/",
         "wav/Effects/Skill/Morion/", shamanSkills, std::size(shamanSkills), 183, 202},
+    {"Martial Artist", "char/tmABCD/M8Bip.inx", "image/Sinimage/skill/Martial/Button/",
+        "wav/Effects/Skill/Tempskron/", martialSkills, std::size(martialSkills), 203, 222},
 };
 
 void Require(bool condition, const std::string& message)
@@ -249,9 +278,9 @@ int RunClassSkillAssetsTests()
         ~MaterialScope() { g_NewParticleResMgr.init(); smMaterialGroup = previous; }
     } materials;
 
-    // Keep the former cache capacity occupied before registering the two new
+    // Keep the former cache capacity occupied before registering the new
     // classes. New scripts must not evict resources or invalidate their pointers.
-    constexpr unsigned previousCapacity = 250;
+    constexpr unsigned previousCapacity = 320;
     auto baselineScript = ReadFile("Effect/Particle/Script/water.part");
     std::array<HoNewParticleScriptRes*, previousCapacity> baseline{};
     for (unsigned i = 0; i < baseline.size(); ++i)
@@ -300,6 +329,6 @@ int RunClassSkillAssetsTests()
     }
     std::cout << "Class presentation: " << buttons << " buttons, " << particles.size()
         << " particle scripts, " << textures.size() << " textures, " << sounds.size()
-        << " sound headers; M6/M7 gameplay bindings remain disabled.\n";
+        << " sound headers.\n";
     return 0;
 }

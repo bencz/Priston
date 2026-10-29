@@ -20,6 +20,7 @@
 #define ASSA_SHOT_LASER2	180
 #define ASSA_SHOT_LASER3	190
 #define ASSA_SHOT_PARKSPARK		200
+#define ASSA_SHOT_RAY3			210
 
 /*----------------------------------------------------------------------------*
 *						  ASSAEFFECT 메인 클래스

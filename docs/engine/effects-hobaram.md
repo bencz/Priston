@@ -834,7 +834,7 @@ void Draw(int x, int y, int z, int ax, int ay, int az);
 ### `HoNewParticleResMgr`
 **File:** `src/presentation/effects/HoNewParticleMgr.h`
 
-Script + texture resource cache (up to `MAX_TOKEN_VECTORS`=320 parsed token vectors).
+Script + texture resource cache (up to `MAX_TOKEN_VECTORS`=512 parsed token vectors).
 The current implementation is `src/presentation/effects/HoNewParticleMgr.cpp`.
 `LoadScript(char* path)` opens a `.part` file read-only in text mode and assembles
 the complete translated payload in a string. Reads append only the byte count
@@ -845,7 +845,7 @@ count which are not part of the text. The string supplies the terminating NUL;
 The cache key is the filename without its extension. Existing cached names are
 retained; loading the same name again succeeds without replacing the token
 vector or reloading its contents. Open/read failures and registration failure
-(including the 320-script capacity) return false. `FindScript(char* name)` uses
+(including the 512-script capacity) return false. `FindScript(char* name)` uses
 a case-insensitive linear name-match scan. Pointers into the cache remain valid
 until `init()` clears it; the vector reserves its entire allowed capacity.
 Global: `HoNewParticleResMgr g_NewParticleResMgr`.

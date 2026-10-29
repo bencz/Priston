@@ -1320,6 +1320,8 @@ public:
 	// Rain Maker: absorption against player attacks (Param = point index).
 	DWORD	dwSkill_RainMaker_Time;
 	DWORD	dwSkill_RainMaker_Param;
+	DWORD	dwSkill_NervesOfSteel_Time;
+	DWORD	dwSkill_NervesOfSteel_Param;
 	// Advent Migal: attack power added to every hit (Param = point index).
 	DWORD	dwSkill_AdventMigal_Time;
 	DWORD	dwSkill_AdventMigal_Param;

@@ -1196,7 +1196,7 @@ int OpenPlaySkill( sSKILL *lpSkill )
 		break;
 
 	default:
-		flag += OpenPlayAssassinSkill( lpSkill ) || OpenPlayShamanSkill( lpSkill );
+		flag += OpenPlayAssassinSkill( lpSkill ) || OpenPlayShamanSkill( lpSkill ) || OpenPlayMartialArtistSkill( lpSkill );
 		break;
 	}
 
@@ -1339,6 +1339,7 @@ int GetSkillDistRange( sSKILL *lpSkill , int AttackRange , int AttackMode )
 
 	default:
 		if ( int range = AssassinSkillRange( lpSkill ) ) return range;
+		if ( int range = MartialArtistSkillRange( lpSkill ) ) return range;
 		return ShamanSkillRange( lpSkill );
 	}
 
@@ -3574,6 +3575,8 @@ int Avalanche_ArrowNum[10]	= {3,3,3,4,4,4,5,5,5,6};
 			return PlayAssassinSkillAttack( lpSkill , lpChar );
 		if ( IsShamanSkill( lpSkill->CODE ) )
 			return PlayShamanSkillAttack( lpSkill , lpChar );
+		if ( IsMartialArtistSkill( lpSkill->CODE ) )
+			return PlayMartialArtistSkillAttack( lpSkill , lpChar );
 		break;
 	}
 

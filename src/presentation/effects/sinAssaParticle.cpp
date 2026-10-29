@@ -20,6 +20,7 @@
 #define ASSA_PARTICLE_CHAR_LIGHT		0x50000006 // 라이트
 #define ASSA_PARTICLE_STUNE				0x50000007 // 스턴
 #define ASSA_PARTICLE_HOLY_MIND			0x50000008 // 스턴
+#define ASSA_PARTICLE_ELBOW_RUSH		0x50000009
 
 
 //몬스터 이펙트 
@@ -130,6 +131,7 @@ void sinAssaParticleProcess(cASSAEFFECT *pEffect)
 			}
 		break;
 		case ASSA_PARTICLE_PIERCING:
+		case ASSA_PARTICLE_ELBOW_RUSH:
 			//호바람 잔상 
 			TempVector.x = (float)pEffect->Posi.x; 
 			TempVector.y = (float)pEffect->Posi.y;
@@ -959,14 +961,13 @@ int AssaParticle_After_Image(POINT3D *Posi , char *FileName , int Range , int Ti
 /*----------------------------------------------------------------------------*
 *				       PIERCING Paticle
 *-----------------------------------------------------------------------------*/	
-int AssaParticle_Piercing(cASSAEFFECT *pEffect)
+// The thrust that rushes forward from the weapon, leaving a particle trail (Piercing, Elbow Rush).
+static int AssaParticle_Thrust(cASSAEFFECT *pEffect, char *particle, int code)
 {
 	POINT3D TempPosi;
-	//무기의 앞부분 과 캐릭의 1직선 방향으로 날린다  
-	AssaSearchWeaponPos(pEffect->pChar,&pEffect->Posi,1);            
-	cAssaEffect[Assa]->Face.MatNum = g_NewParticleMgr.Start("Piercing1", pEffect->Posi); //호바람 파티클을 붙인다 
+	AssaSearchWeaponPos(pEffect->pChar,&pEffect->Posi,1);
+	cAssaEffect[Assa]->Face.MatNum = g_NewParticleMgr.Start(particle, pEffect->Posi);
 
-	//날아갈곳 지점을 구한다 
 	GetMoveLocation(  0, 0,256*128 , pEffect->Angle.x, ((pEffect->pChar->Angle.y&ANGCLIP)+ANGLE_180)&ANGCLIP, 0 );
 	TempPosi.x = pEffect->Posi.x+GeoResult_X;
 	TempPosi.y = pEffect->Posi.y;
@@ -975,10 +976,18 @@ int AssaParticle_Piercing(cASSAEFFECT *pEffect)
 	pEffect->MOVECODE = ASSA_MOVE;
 	pEffect->MoveSpeed.x = (pEffect->Posi.x - TempPosi.x)/20;
 	pEffect->MoveSpeed.z = (pEffect->Posi.z - TempPosi.z)/20;
-	pEffect->CODE = ASSA_PARTICLE_PIERCING; 
-
-
+	pEffect->CODE = code;
 	return TRUE;
+}
+
+int AssaParticle_Piercing(cASSAEFFECT *pEffect)
+{
+	return AssaParticle_Thrust(pEffect, "Piercing1", ASSA_PARTICLE_PIERCING);
+}
+
+int AssaParticle_ElbowRush(cASSAEFFECT *pEffect)
+{
+	return AssaParticle_Thrust(pEffect, "Skill2_MartialArtist_RushElbow_Hit", ASSA_PARTICLE_ELBOW_RUSH);
 }
 
 /*----------------------------------------------------------------------------*
