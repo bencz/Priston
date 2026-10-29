@@ -1195,7 +1195,9 @@ int OpenPlaySkill( sSKILL *lpSkill )
 		}
 		break;
 
-
+	default:
+		flag += OpenPlayAssassinSkill( lpSkill );
+		break;
 	}
 
 	if ( flag ) CheckPlaySkill();		////스킬감시
@@ -3564,7 +3566,10 @@ int Avalanche_ArrowNum[10]	= {3,3,3,4,4,4,5,5,5,6};
 
 		return TRUE;
 
-
+	default:
+		if ( IsAssassinSkill( lpSkill->CODE ) )
+			return PlayAssassinSkillAttack( lpSkill , lpChar );
+		break;
 	}
 
 	if ( lpCurPlayer->MotionInfo->State!=CHRMOTION_STATE_ATTACK && lpCurPlayer->MotionInfo->State!=CHRMOTION_STATE_SKILL ) {

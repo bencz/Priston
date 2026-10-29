@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The skills system governs every learnable and usable ability in Priston Tale Classic, spanning 8 character classes × 4 job tiers × 4 skills per tier (up to 128 class skills) plus miscellaneous group skills (clan, scroll, booster items). The same source tree compiles for both CLIENT (game.exe) and SERVER (ServerRelease.exe) via preprocessor defines; this document focuses on client-side logic, noting server interactions where relevant.
+The skills system governs every learnable and usable ability in Priston Tale Classic, spanning 11 character classes × 4 job tiers × 4 skills per tier (up to 176 class skills) plus miscellaneous group skills (clan, scroll, booster items). The same source tree compiles for both CLIENT (game.exe) and SERVER (ServerRelease.exe) via preprocessor defines; this document focuses on client-side logic, noting server interactions where relevant.
 
 Skill activation follows a two-phase dispatch: first a validation gate (`sinCheckSkillUseOk()`), then resource deduction and state commit (`FuncPointer()`), then animation and damage dispatch (`OpenPlaySkill()` or `PlaySkillAttack()`). Duration-based (buff) skills are tracked in a 10-slot `ContinueSkill[]` array. All skill state for a running session is stored in the globals `sSkill[]`, `sSkill_Info[]`, `sinSkill`, and `ContinueSkill[]`.
 
@@ -18,6 +18,7 @@ Skill activation follows a two-phase dispatch: first a validation gate (`sinChec
 | `src/game/skills/sinSkill.cpp` | 7097 | `cSKILL` class implementation: per-frame `Main()`, `CheckUseSkillState()`, `CheckSkillPoints()`, `SearchUseSkill()`, etc. |
 | `src/game/skills/sinSkill_Info.h` | ~850 | Static initializer data for `sSkill_Info[]` — name, doc, requirements, weapon codes, function pointers, mana pointers |
 | `src/game/skills/sinSkill_Info.cpp` | ~600 | Per-skill stat tables (damage ranges, mana costs, durations, ranges) indexed [0..9] for levels 1..10 |
+| `src/game/skills/tempskron/assassin/AssassinSkills.cpp` | — | Assassin `F_xxx()` functions and the class's client dispatch: `OpenPlayAssassinSkill`, `PlayAssassinSkillAttack`, `BeginAssassinSkill`, `EventAssassinSkill`, `AlasPartyMember`, `AssassinExtraEvasion` |
 | `Morayion.h` (removed; now `src/game/skills/morion/MorionSkills.h`) | 448 | Declares `sinCheckSkillUseOk`, `sinUseManaStamina`, `sinContinueSkillSet`, `sinCheckContinueSkill`, all `F_xxx()` function pointers for Knight/Atalanta/Priestess/Magician |
 | `Morayion.cpp` (removed; now `src/game/skills/morion/`) | ~400 | Implements: mutual exclusion table `sinNotToggleSkill_CODE[][5]`, `sinCheckSkillUseOk`, `sinUseManaStamina`, `sinContinueSkillSet`, `sinCheckContinueSkill` (stub), and all `F_xxx()` for Knight/Atalanta/Priestess/Magician class skills |
 | `Tempskron.h` (removed; now `src/game/skills/tempskron/TempskronSkills.h`) | ~60 | Declares `CheckContinueSkill`, `SwitchSkill`, `ContinueSkillUse`, and `F_xxx()` for Mechanician/Fighter/Pikeman/Archer class skills |
@@ -147,8 +148,8 @@ struct sPASSIVE_INFO {
 ### Global Arrays
 
 ```
-sSKILL_INFO sSkill_Info[SIN_MAX_SKILL];  // SIN_MAX_SKILL=160 static templates
-sSKILL      sSkill[SIN_MAX_SKILL];       // 160 runtime instances (all skills, not just usable ones)
+sSKILL_INFO sSkill_Info[SIN_MAX_SKILL];  // SIN_MAX_SKILL=256 static templates
+sSKILL      sSkill[SIN_MAX_SKILL];       // 256 runtime instances (all skills, not just usable ones)
 cSKILL      cSkill;                      // UI/management class instance
 ```
 
@@ -175,6 +176,9 @@ GROUP_ATALANTA    = 0x06000000
 GROUP_PRIESTESS   = 0x07000000
 GROUP_MAGICIAN    = 0x08000000
 GROUP_OTHERSKILL  = 0x09000000  // clan, scrolls, booster items, misc
+GROUP_ASSASSIN    = 0x10000000
+GROUP_MARTIALARTIST = 0x20000000
+GROUP_SHAMAN      = 0x50000000
 ```
 
 Tier bits (byte 2, upper nibble):
@@ -281,6 +285,42 @@ Special constant: `SKILL_ALL_WEAPON_USE = 0x11000000` — used in weapon code li
 | JOB3 | 1–4 | ENERGY_SHIELD, DIASTROPHISM, SPIRIT_ELEMENTAL, DANCING_SWORD |
 | JOB4 | 1–4 | FIRE_ELEMENTAL, FLAME_WAVE, DISTORTION, M_METEO |
 
+### Assassin (`GROUP_ASSASSIN = 0x10000000`)
+
+Codes, levels, costs and per-level values come from the ePT client (`notes/re`). Every active
+skill needs a dagger (`sinWD1`).
+
+| Tier | Slot | CODE | Name | `SKILL_PLAY` | Behaviour |
+|------|------|------|------|------|-----------|
+| JOB1 | 1 | 0x10010001 | STINGER | 0x31 | One hit: adds `Stinger_Damage`, +30% against Normal and Mutant monsters, critical display |
+| JOB1 | 2 | 0x10010002 | RUNNING_HIT | 0x32 | Two hits, `Running_Hit_Damage` % each |
+| JOB1 | 3 | 0x10010003 | DAGGER_MASTERY | — | Passive: `Dagger_Mastery_Damage` % of weapon damage with a dagger |
+| JOB1 | 4 | 0x10010004 | WISP | 0x34 | Area at the caster (`Wisp_Range`): monsters deal `Wisp_Damage` % less for `Wisp_Time` s (`PlayHolyMind`) |
+| JOB2 | 1 | 0x10020001 | VENOM_TALON | 0x35 | Two hits, `Venom_Talon_Damage` % each |
+| JOB2 | 2 | 0x10020002 | ALAS | 0x36 | Party buff (radius 200): `Alas_Evasion` % extra evasion for `Alas_Time` s |
+| JOB2 | 3 | 0x10020003 | SOUL_SHOCK | 0x37 | Stun area, the Roar rule (`AttackState` 2, `Soul_Shock_Range`, `Soul_Shock_Time`) |
+| JOB2 | 4 | 0x10020004 | ATTACK_MASTERY | — | Passive: `Attack_Mastery_Accuracy` % attack rating, `Attack_Mastery_Evasion` % evasion |
+| JOB3 | 1 | 0x10040001 | SORE_SWORD | 0x39 | Two hits, `Sore_Sword_Damage` % each |
+| JOB3 | 2 | 0x10040002 | BEAT_UP | 0x3A | Hit on the target, then a shock wave of radius `Beat_Up_Range` (80) around it, both `Beat_Up_Damage` % |
+| JOB3 | 3 | 0x10040003 | INPES | 0x3B | Buff: `Inpes_Speed` % weapon speed with a dagger (the Swift Axe rule) |
+| JOB3 | 4 | 0x10040004 | BLIND | 0x3C | Stealth on the Vanish state with the Blind tables: next hit +`Blind_Damage` %, monster sight `Blind_Sight` % |
+| JOB4 | 1 | 0x10080001 | FROST_WIND | 0x3D | Two hits, `Frost_Wind_Damage` % each |
+| JOB4 | 2 | 0x10080002 | FATAL_MASTERY | — | Passive: `Fatal_Mastery_Critical` % critical with a dagger |
+| JOB4 | 3 | 0x10080003 | POLLUTION | 0x3F | Up to `Pollution_Hits` monsters in `Pollution_Range`: a `Pollution_Damage` hit, then `Pollution_Damage` of poison per second for `Pollution_Time` s |
+| JOB4 | 4 | 0x10080004 | PASTING_SHADOW | 0x3E | One hit with `Pasting_Shadow_Attack_Rating` % more attack rating |
+
+The hits of a multi-hit skill follow the Impact pattern: the first is sent by
+`PlayAssassinSkillAttack`, the others by `EventAssassinSkill` on the next motion events
+(`AssassinSkill::Hits`; the M6Bip.inx animations carry one or two events). The evasion of Alas
+and Attack Mastery is rolled on the client in `smCHAR::PlayAttack`
+(`AssassinExtraEvasion`), like the Archer's Evasion Mastery.
+
+### Shaman (`GROUP_SHAMAN = 0x50000000`) and Martial Artist (`GROUP_MARTIALARTIST = 0x20000000`)
+
+Their `SKILL_PLAY` bytes (Shaman `0xE1–0xEF`, Martial Artist `0xD1–0xDE`), `SkillDataCode`
+names and animation bindings exist; their skill codes, tables and behaviour do not yet, so the
+skills cannot be learned.
+
 ### Other Skills (`GROUP_OTHERSKILL = 0x09000000`)
 
 ```
@@ -324,6 +364,7 @@ int param = (SkillCode >> 12) & 0xF;
 | `0x01–0x0F` | Mechanician |
 | `0x12–0x1F` | Pikeman |
 | `0x23–0x2F` | Fighter |
+| `0x30–0x3F` | Assassin |
 | `0x41–0x4F` | Archer |
 | `0x50–0x5F` | Knight |
 | `0x60–0x6F` | Atalanta |
@@ -333,9 +374,11 @@ int param = (SkillCode >> 12) & 0xF;
 | `0xA0–0xB8` | Blessing/Crystal items |
 | `0xC0–0xC1` | Pet attack |
 | `0xD0` | SOD item |
+| `0xD1–0xDE` | Martial Artist |
+| `0xE1–0xEF` | Shaman |
 | `0xF0–0xF1` | Special/Lovely Life |
 
-Notable allocation gaps: `0x10–0x11` skipped in Pikeman range (see Gotchas below), `0x20–0x22` skipped before Fighter, multiple Pikeman JOB1 skills start at `0x12`.
+Below `0xC0` the server reads a skill's tier from the low nibble: the level gate (`rsCheckSkillLevel`: 1–4 first tier, 5–8 second, 9–C third, D–F and 0 fourth) and the Force Orb scaling (`AddForceOrbPower`, which gives nibble 0 no tier). The Assassin bytes stay in 1–F. Notable allocation gaps: `0x10–0x11` skipped in Pikeman range (see Gotchas below), `0x20–0x22` skipped before Fighter, multiple Pikeman JOB1 skills start at `0x12`.
 
 ---
 
@@ -763,7 +806,7 @@ Duration arrays: single `int[10]` in seconds.
 ## Tooltip Text (`cSKILL::ShowSkillInfo`)
 
 The tooltip is two parallel columns: labels in `szSkillInfoBuff` and values in
-`szSkillInfoBuff2`, one ``-terminated line each, with `LineCount` sizing the
+`szSkillInfoBuff2`, one `\r`-terminated line each, with `LineCount` sizing the
 box. Each skill's case adds its lines with `AddSkillInfoLine(LineCount, label,
 valueFormat, ...)` (a label and a formatted value) or `AddSkillInfoText(LineCount,
 format, ...)` (a formatted label line with an empty value), reading the stat
@@ -778,9 +821,9 @@ expected hash deliberately (`--skill-info-dump <file>` writes the full text).
 
 Defined at `src/game/skills/sinSkill.cpp:1388`. Called on character load and on job change.
 
-Maps `JOB_CODE` (1–8) to `UseSkillBox` group code:
-- JOB_CODE 1 → FIGHTER, 2 → MECHANICIAN, 3 → ARCHER, 4 → PIKEMAN
-- JOB_CODE 5 → ATALANTA, 6 → KNIGHT, 7 → MAGICIAN, 8 → PRIESTESS
+Maps `JOB_CODE` to `UseSkillBox` through `FindClassSkillSet()` (`CLASS_SKILL_SET`: job code,
+skill group and the button folder under `Image\SinImage\Skill`). The same table loads the skill
+buttons (`LoadUseSkillImage`) and rejects another class's skills in `sinCheckSkillUseOk`.
 
 Scans `sSkill[SIN_MAX_SKILL]` and copies matching entries into `sinSkill.UseSkill[]` based on the character's current group. Index 0 is always the normal attack. Indices 1–16 hold the class skills available to this character's class and tier.
 
@@ -892,7 +935,7 @@ The server does NOT validate MP/SP cost or re-check mastery — it trusts the cl
 
 7. **`FuncPointer` runs before animation** — resource deduction and buff registration happen in `FuncPointer()` (Phase 3), then `OpenPlaySkill`/`PlaySkillAttack` start the animation (Phase 4). A failed animation does not refund already-deducted resources.
 
-8. **`sSkill[SIN_MAX_SKILL]` vs `sinSkill.UseSkill[]`**: The full 160-slot array holds templates for all skills in the game. `sinSkill.UseSkill[17]` is the filtered subset for the current character. Confusing these causes class-mismatch bugs.
+8. **`sSkill[SIN_MAX_SKILL]` vs `sinSkill.UseSkill[]`**: The full 256-slot array holds templates for all skills in the game. `sinSkill.UseSkill[17]` is the filtered subset for the current character. Confusing these causes class-mismatch bugs.
 
 9. **`sSKILL.Skill_Info` is an embedded copy**, not a pointer. Changes to `sSkill_Info[]` at runtime do not affect already-initialized `sSKILL` instances in `sinSkill.UseSkill[]`.
 

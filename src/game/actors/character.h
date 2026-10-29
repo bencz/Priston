@@ -280,6 +280,52 @@ struct smCHARTOOL
 #define SKILL_PLAY_SOD_ITEM			0xD0
 //#define SKILL_PLAY_METEO			0xE0
 #define SKILL_PLAY_SPEACIAL			0xF0
+
+// Assassin: the low nibble gives the tier (1-4, 5-8, 9-C, D-F) to the server's level gate and Force Orb.
+#define SKILL_PLAY_STINGER              0x31
+#define SKILL_PLAY_RUNNING_HIT          0x32
+#define SKILL_PLAY_WISP                 0x34
+#define SKILL_PLAY_VENOM_TALON          0x35
+#define SKILL_PLAY_ALAS                 0x36
+#define SKILL_PLAY_SOUL_SHOCK           0x37
+#define SKILL_PLAY_SORE_SWORD           0x39
+#define SKILL_PLAY_BEAT_UP              0x3A
+#define SKILL_PLAY_INPES                0x3B
+#define SKILL_PLAY_BLIND                0x3C
+#define SKILL_PLAY_FROST_WIND           0x3D
+#define SKILL_PLAY_POLLUTION            0x3F
+#define SKILL_PLAY_PASTING_SHADOW       0x3E
+// Shaman
+#define SKILL_PLAY_DARK_BOLT            0xE1
+#define SKILL_PLAY_DARK_WAVE            0xE2
+#define SKILL_PLAY_CURSE_LAZY           0xE3
+#define SKILL_PLAY_SPIRITUAL_FLARE      0xE4
+#define SKILL_PLAY_SOUL_MANACLE         0xE5
+#define SKILL_PLAY_CHASING_HUNT         0xE6
+#define SKILL_PLAY_ADVENT_MIGAL         0xE7
+#define SKILL_PLAY_RAIN_MAKER           0xE8
+#define SKILL_PLAY_LAND_OF_GHOST        0xE9
+#define SKILL_PLAY_HAUNT                0xEA
+#define SKILL_PLAY_SCRATCH              0xEB
+#define SKILL_PLAY_RECALL_BLOODYKNIGHT  0xEC
+#define SKILL_PLAY_JUDGEMENT            0xED
+#define SKILL_PLAY_ADVENT_MIDRANDA      0xEE
+#define SKILL_PLAY_MOURNING_OF_PRAY     0xEF
+// MartialArtist
+#define SKILL_PLAY_LOW_KICK             0xD1
+#define SKILL_PLAY_DOUBLE_BACKSPIN_BLOW 0xD2
+#define SKILL_PLAY_HYPER_PUNCH          0xD3
+#define SKILL_PLAY_RAGE                 0xD4
+#define SKILL_PLAY_TWISTER_KICK         0xD5
+#define SKILL_PLAY_ELBOW_RUSH           0xD6
+#define SKILL_PLAY_DEEP_BREATH          0xD7
+#define SKILL_PLAY_TIGER_CANNON         0xD8
+#define SKILL_PLAY_WAR_CRY              0xD9
+#define SKILL_PLAY_LEAP_SMASH           0xDA
+#define SKILL_PLAY_BARRAGE              0xDB
+#define SKILL_PLAY_NERVES_OF_STEEL      0xDC
+#define SKILL_PLAY_SHOULDER_CHARGE      0xDD
+#define SKILL_PLAY_TYPHOON_KICK         0xDE
 #define	SKILL_PLAY_LOVELY_LIFE		0xF1
 
 #define	SKILL_EFFECT_FIREFLOWER		0x12000010

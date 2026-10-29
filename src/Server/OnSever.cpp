@@ -9159,7 +9159,7 @@ int srAutoCharMain( smCHAR *lpChar )
 												lpChar->smCharInfo.dwCharSoundCode!=snCHAR_SOUND_KELVEZU &&
 												lpChar->smCharInfo.dwCharSoundCode!=snCHAR_SOUND_MOKOVA ) 
 											{
-												dist2 = (lpChar->smMonsterInfo.Real_Sight*Vanish_Range[rsPlayInfo[cnt].dwSkill_Vanish_Param])/100;
+												dist2 = (lpChar->smMonsterInfo.Real_Sight*StealthSightPercent( &rsPlayInfo[cnt] ))/100;
 												dist2 = lpChar->smMonsterInfo.Real_Sight+dist2;
 												if ( dist2>0 ) dist2 *= dist2;
 												else dist2 = 0;
@@ -14344,20 +14344,10 @@ int rsPlayGrandHealing( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 int	rsPlayHolyMind( smTRANS_COMMAND *lpTransCommand )
 {
 	smCHAR	*lpChar;
-	int time;
-	int bio;
 
 	lpChar = srFindCharFromSerial( lpTransCommand->SParam );
 	if ( lpChar ) {
-		time = lpTransCommand->LParam<<4;
-		bio = lpChar->smCharInfo.Resistance[sITEMINFO_BIONIC];		//积 加己 利侩
-		if ( bio<0 ) bio=0;
-		if ( bio>100 ) bio=100;
-		time = (time*(100-bio))/100;
-		if ( time>0 ) {
-			lpChar->PlayHolyMind[0] = lpTransCommand->WParam;
-			lpChar->PlayHolyMind[1] = time;
-		}
+		ApplyHolyMind( lpChar , lpTransCommand->WParam , lpTransCommand->LParam );
 		return TRUE;
 	}
 
@@ -29429,6 +29419,9 @@ int rsProcessSkillPartyUser( rsPLAYINFO *lpPlayInfo , TRANS_PARTY_SKILL *lpTrans
 	if ( point<0 || point>=10 ) return FALSE;
 
 	switch( lpTransPartySkill->dwSkillCode ) {
+		case SKILL_PLAY_ALAS:
+			return TRUE;
+
 		case SKILL_PLAY_HOLY_VALOR:
 			//圈府 闺矾
 			lpPlayInfo->dwSkill_HolyValor_Time = dwPlayServTime + (Holy_Valor_Time[point]*1000);
@@ -29744,6 +29737,14 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 			if ( lpPlayInfo->smCharInfo.JOB_CODE == JOBCODE_PIKEMAN ) 
 			{
 				lpPlayInfo->dwSkill_Vanish_Time = dwPlayServTime+Vanish_Time[point]*1000;
+				lpPlayInfo->dwSkill_Vanish_Param = point;
+			}
+			break;
+
+		case SKILL_PLAY_BLIND:
+			if ( lpPlayInfo->smCharInfo.JOB_CODE == JOBCODE_ASSASSIN )
+			{
+				lpPlayInfo->dwSkill_Vanish_Time = dwPlayServTime+Blind_Time[point]*1000;
 				lpPlayInfo->dwSkill_Vanish_Param = point;
 			}
 			break;

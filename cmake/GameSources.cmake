@@ -94,6 +94,7 @@ set(PRISTON_ORIGINAL_SOURCES
     "${PROJECT_SOURCE_DIR}/src/game/skills/tempskron/fighter/FighterSkills.cpp"
     "${PROJECT_SOURCE_DIR}/src/game/skills/tempskron/pikeman/PikemanSkills.cpp"
     "${PROJECT_SOURCE_DIR}/src/game/skills/tempskron/archer/ArcherSkills.cpp"
+    "${PROJECT_SOURCE_DIR}/src/game/skills/tempskron/assassin/AssassinSkills.cpp"
     "${PROJECT_SOURCE_DIR}/src/game/skills/morion/knight/KnightSkills.cpp"
     "${PROJECT_SOURCE_DIR}/src/game/skills/morion/atalanta/AtalantaSkills.cpp"
     "${PROJECT_SOURCE_DIR}/src/game/skills/morion/priestess/PriestessSkills.cpp"

@@ -17,7 +17,7 @@ namespace
 // Every skill's tooltip at every point and in both layouts: its text, its line
 // bookkeeping and its box height. Pinned so that rewrites of ShowSkillInfo
 // keep the text byte for byte.
-constexpr std::uint64_t kExpectedSkillInfoHash = 0xefa2394132c1b222ull;
+constexpr std::uint64_t kExpectedSkillInfoHash = 0x72fb700075bf3be6ull;
 // MAX_USE_SKILL_POINT (sinSkill.cpp).
 constexpr int kMaxSkillPoint = 10;
 

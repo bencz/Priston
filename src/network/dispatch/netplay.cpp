@@ -9785,6 +9785,20 @@ int RecvPartySkillFromServer( TRANS_PARTY_SKILL *lpTransPartySkill )
 	//smCHAR *lpChar;
 
 	switch( lpTransPartySkill->dwSkillCode ) {
+		case SKILL_PLAY_ALAS:
+			for( cnt=1;cnt<lpTransPartySkill->PartyCount;cnt++ ) {
+				if ( lpCurPlayer->dwObjectSerial==lpTransPartySkill->dwPartyUser[cnt] ) {
+					AlasPartyMember( lpCurPlayer , lpTransPartySkill->Point );
+					continue;
+				}
+				for( cnt2=0;cnt2<OTHER_PLAYER_MAX;cnt2++) {
+					if ( chrOtherPlayer[cnt2].Flag &&
+						chrOtherPlayer[cnt2].dwObjectSerial==lpTransPartySkill->dwPartyUser[cnt] )
+						AlasPartyMember( &chrOtherPlayer[cnt2] , lpTransPartySkill->Point );
+				}
+			}
+			break;
+
 		case SKILL_PLAY_HOLY_VALOR:
 			//홀리밸러
 			if ( lpTransPartySkill->Point<1 || lpTransPartySkill->Point>10 ) break;
@@ -10382,6 +10396,7 @@ int RecvProcessSkill( smTRANS_COMMAND *lpTransCommand )
 			//배니쉬 스킬 해제
 			lpCurPlayer->PlayVanish = 0;
 			cSkill.CancelContinueSkill( SKILL_VANISH );
+			cSkill.CancelContinueSkill( SKILL_BLIND );
 
 			if( dwM_BlurTime ) dwM_BlurTime = dwPlayTime;
 			break;

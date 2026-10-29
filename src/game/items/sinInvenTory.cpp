@@ -5174,6 +5174,22 @@ int cINVENTORY::SearchJobAndSetting()
 
 }
 
+// Each class's version of a shared passive or buff reads its own table.
+static const int *MeleeMasteryDamage( DWORD code )
+{
+	return code==SKILL_DAGGER_MASTERY ? Dagger_Mastery_Damage : Melee_Mastery_DamagePercent;
+}
+
+static const int *CriticalMasteryBonus( DWORD code )
+{
+	return code==SKILL_FATAL_MASTERY ? Fatal_Mastery_Critical : Critical_Mastery_Critical;
+}
+
+static const int *WeaponSpeedBuff( DWORD code )
+{
+	return code==SKILL_INPES ? Inpes_Speed : Swift_Axe_Speed;
+}
+
 //Character stats Settings
 int cINVENTORY::SetItemToChar(int CheckHackFlag)
 {
@@ -5518,10 +5534,11 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 					}
 				}
 			break;
+			case SKILL_INPES:
 			case SKILL_SWIFT_AXE:
 				if(sInven[0].ItemIndex){ 
 					if(ContinueSkill[i].Skill_Info.UseWeaponCode[0] == (cInvenTory.InvenItem[sInven[0].ItemIndex-1].CODE&sinITEM_MASK2)){
-						sinSkillWeaponSpeed  += (int)((Swift_Axe_Speed[ContinueSkill[i].Point-1]*TempWeaponSpeed)/100);
+						sinSkillWeaponSpeed  += (int)((WeaponSpeedBuff(ContinueSkill[i].CODE)[ContinueSkill[i].Point-1]*TempWeaponSpeed)/100);
 						Flag4 =1;
 					}
 				}
@@ -5738,13 +5755,16 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 
 			//}
 			//////////////같은 계열무기일경우에 해당 
+			if(sinSkill.UseSkill[i].CODE == SKILL_ATTACK_MASTERY)
+				sinAttack_Rating += (Attack_Mastery_Accuracy[sinSkill.UseSkill[i].Point-1]*TempAttack_Rating)/100;
 			for(cnt = 0; cnt < 8 ; cnt++){
 				switch(sinSkill.UseSkill[i].CODE){
+					case SKILL_DAGGER_MASTERY:
 					case SKILL_MELEE_MASTERY:       //데미지 증가 
 						if(sInven[0].ItemIndex){
 							if(sinSkill.UseSkill[i].Skill_Info.UseWeaponCode[cnt] == (cInvenTory.InvenItem[sInven[0].ItemIndex-1].CODE&sinITEM_MASK2)){
-								sinSkillDamage[0] = (int)(((float)Melee_Mastery_DamagePercent[sinSkill.UseSkill[i].Point-1]/100)*TempDamage[0]);
-								sinSkillDamage[1] = (int)(((float)Melee_Mastery_DamagePercent[sinSkill.UseSkill[i].Point-1]/100)*TempDamage[1]);
+								sinSkillDamage[0] = (int)(((float)MeleeMasteryDamage(sinSkill.UseSkill[i].CODE)[sinSkill.UseSkill[i].Point-1]/100)*TempDamage[0]);
+								sinSkillDamage[1] = (int)(((float)MeleeMasteryDamage(sinSkill.UseSkill[i].CODE)[sinSkill.UseSkill[i].Point-1]/100)*TempDamage[1]);
 							}
 						}
 					break;
@@ -5799,10 +5819,11 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 
 						}
 					break;
+					case SKILL_FATAL_MASTERY:
 					case SKILL_CRITICAL_MASTERY:
 						if(sInven[0].ItemIndex){
 							if(sinSkill.UseSkill[i].Skill_Info.UseWeaponCode[cnt] == (cInvenTory.InvenItem[sInven[0].ItemIndex-1].CODE&sinITEM_MASK2)){
-								sinCritical += Critical_Mastery_Critical[sinSkill.UseSkill[i].Point-1];
+								sinCritical += CriticalMasteryBonus(sinSkill.UseSkill[i].CODE)[sinSkill.UseSkill[i].Point-1];
 
 							}
 						}
@@ -8262,10 +8283,11 @@ int cINVENTORY::CheckDamage()
 					//////////////같은 계열무기일경우에 해당 
 					for(t = 0; t < 8 ; t++){
 						switch(sinSkill.UseSkill[k].CODE){
+							case SKILL_DAGGER_MASTERY:
 							case SKILL_MELEE_MASTERY:       //데미지 증가 
 								if(sinSkill.UseSkill[k].Skill_Info.UseWeaponCode[t] == (pItem->sItemInfo.CODE&sinITEM_MASK2)){
-									SendDamage[0] += (int)(((float)Melee_Mastery_DamagePercent[sinSkill.UseSkill[k].Point-1]/100)*pItem->sItemInfo.Damage[0]);
-									SendDamage[1] += (int)(((float)Melee_Mastery_DamagePercent[sinSkill.UseSkill[k].Point-1]/100)*pItem->sItemInfo.Damage[1]);
+									SendDamage[0] += (int)(((float)MeleeMasteryDamage(sinSkill.UseSkill[k].CODE)[sinSkill.UseSkill[k].Point-1]/100)*pItem->sItemInfo.Damage[0]);
+									SendDamage[1] += (int)(((float)MeleeMasteryDamage(sinSkill.UseSkill[k].CODE)[sinSkill.UseSkill[k].Point-1]/100)*pItem->sItemInfo.Damage[1]);
 								}
 							break;
 							case SKILL_SHOOTING_MASTERY:    //활 데미지 증가  
@@ -8281,9 +8303,10 @@ int cINVENTORY::CheckDamage()
 									SendDamage[1] += (int)(((float)T_Mastery_Damage[sinSkill.UseSkill[k].Point-1]/100)*pItem->sItemInfo.Damage[1]);
 							}
 							break;
+							case SKILL_FATAL_MASTERY:
 							case SKILL_CRITICAL_MASTERY:
 								if(sinSkill.UseSkill[k].Skill_Info.UseWeaponCode[t] == (pItem->sItemInfo.CODE&sinITEM_MASK2)){
-									Critical += Critical_Mastery_Critical[sinSkill.UseSkill[k].Point-1];
+									Critical += CriticalMasteryBonus(sinSkill.UseSkill[k].CODE)[sinSkill.UseSkill[k].Point-1];
 
 								}
 							break;

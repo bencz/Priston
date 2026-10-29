@@ -1,6 +1,7 @@
 #include "app/HoLinkHeader.h"
 #include "assets/textures/ImageDecode.h"
 #include "game/skills/AnimationSkillCatalog.h"
+#include "app/config/fileread.h"
 #include "presentation/effects/HoNewParticleLinkHeader.h"
 #include "assets/models/ModelIndex.h"
 
@@ -223,13 +224,26 @@ void CheckAnimation(const ClassFixture& assets)
         for (auto code : model->MotionInfo[i].SkillCodeList)
             if (code >= assets.firstImportedSkill && code <= assets.lastImportedSkill) ++references;
     Require(references != 0, std::string("Missing imported skill references: ") + assets.name);
-    // Presentation preparation must not make unsupported skills selectable or
-    // change their INX files. Gameplay bindings are a separate implementation.
-    Require(Priston::Game::NormalizeImportedAnimationSkills(assets.animationIndex, original.size(), *model),
+    // T1-T4 animations bind to the class skills; tier five stays unbound until
+    // those skills exist. Normalizing must not change the INX file.
+    auto normalized = std::make_unique<smMODELINFO>(*model);
+    Require(Priston::Game::NormalizeImportedAnimationSkills(assets.animationIndex, original.size(), *normalized),
         "Imported animation catalog was not recognized");
+    const unsigned lastBound = assets.firstImportedSkill + 15;
     for (unsigned i = 0; i < model->MotionCount; ++i)
+    {
+        unsigned expected = 0, bound = 0;
         for (auto code : model->MotionInfo[i].SkillCodeList)
-            Require(code == 0, "Unsupported class animation acquired a gameplay binding");
+            if (code >= assets.firstImportedSkill && code <= lastBound) ++expected;
+        for (auto code : normalized->MotionInfo[i].SkillCodeList)
+            if (code)
+            {
+                Require(code < SkillDataCodeCount && SkillDataCode[code].szSkillName[0],
+                    "Class animation bound to an unknown skill");
+                ++bound;
+            }
+        Require(bound == expected, "Class animation bindings do not match its T1-T4 skills");
+    }
     Require(ReadFile(assets.animationIndex) == original, "Animation validation modified the INX");
 }
 }

@@ -163,7 +163,7 @@ a value greater than the current `dwPlayServTime` means the buff is live.
 | `dwSkill_EnergyShield_Time` / `_Param` | Energy Shield | Magician | Converts Param % of incoming physical damage to mana drain (`Svr_Damge.cpp:992`). |
 | `dwSkill_SpiritElemental_Time` / `_Param` | Spirit Elemental | Magician | Passive mana-return on skill hits. Param = return %. |
 | `dwSkill_DancingSword_Time` / `_Param` / `_DelayTime` | Dancing Sword | Magician | Auto-attack buff; Param low byte = target serial, high short = skill level. On ice-type hit, slows target for 5 s (`Svr_Damge.cpp:331`). |
-| `dwSkill_Vanish_Time` / `_Param` | Vanish | Pikeman | First-hit damage bonus; server consumes the buff on next outgoing attack (`Svr_Damge.cpp:3802`). Param = skill-level index. |
+| `dwSkill_Vanish_Time` / `_Param` | Vanish, Blind | Pikeman, Assassin | First-hit damage bonus; server consumes the buff on next outgoing attack. `StealthDamagePercent`/`StealthSightPercent` read the Vanish tables for the Pikeman and the Blind tables for the Assassin. Param = skill-level index. |
 | `dwSkill_Compulsion_Time` / `_Param` | Compulsion | Pikeman/Atalanta | Flat damage subtraction on incoming hits (`Svr_Damge.cpp:1005`). |
 | `dwSkill_MagneticSphere_Time` / `_Param` | Magnetic Sphere | Mechanician | Area-pull skill timer. |
 | `dwSkill_Berserker_Time` / `_Param` | Berserker | Fighter | Outgoing: adds flat `Berserker_AddAttack[level]` to power (`Svr_Damge.cpp:3825`). Incoming: subtracts `Berserker_SubAbsorb[level]` absorption (`Svr_Damge.cpp:1016`). Param = skill-level index. |
@@ -418,7 +418,7 @@ when `PlayPoison[1] > 0`, and fades it out (negated, increments toward 0) when p
 
 ### 4. Holy Mind — Incoming Damage Reduction (`PlayHolyMind[2]`)
 
-**Source**: Priestess Holy Mind skill (`smTRANSCODE_HOLYMIND` packet).
+**Source**: Priestess Holy Mind skill (`smTRANSCODE_HOLYMIND` packet) and the Assassin's Wisp (range attack `AttackState` 8 in `RecvRangeAttack`: `PlayHolyMind[0] = Wisp_Damage`, duration `Wisp_Time`). Both go through `ApplyHolyMind()` (`Svr_Damge.cpp`), which shortens the duration by the monster's bionic resistance.
 
 **Application** (server-side, `OnSever.cpp:15054`):
 ```

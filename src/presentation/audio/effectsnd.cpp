@@ -746,6 +746,20 @@ sSKILL_SOUND_FILE	SkillSoundWav[] = {
 	{	"wav\\Effects\\Skill\\Morion\\Vengeance 01.wav",				SKILL_SOUND_SKILL_VENGEANCE1		},
 	{	"wav\\Effects\\Skill\\Morion\\Vengeance 02.wav",				SKILL_SOUND_SKILL_VENGEANCE2		},
 
+	{	"wav\\Effects\\Skill\\Tempskron\\Stinger 01.wav",	SKILL_SOUND_SKILL_STINGER	},
+	{	"wav\\Effects\\Skill\\Tempskron\\RunningHit 01.wav",	SKILL_SOUND_SKILL_RUNNING_HIT	},
+	{	"wav\\Effects\\Skill\\Tempskron\\Wisp 01.wav",	SKILL_SOUND_SKILL_WISP	},
+	{	"wav\\Effects\\Skill\\Tempskron\\VenomThorn 01.wav",	SKILL_SOUND_SKILL_VENOM_TALON	},
+	{	"wav\\Effects\\Skill\\Tempskron\\Alas 01.wav",	SKILL_SOUND_SKILL_ALAS	},
+	{	"wav\\Effects\\Skill\\Tempskron\\SoulShork 01.wav",	SKILL_SOUND_SKILL_SOUL_SHOCK	},
+	{	"wav\\Effects\\Skill\\Tempskron\\SoreSword 01.wav",	SKILL_SOUND_SKILL_SORE_SWORD	},
+	{	"wav\\Effects\\Skill\\Tempskron\\BeatUp 01.wav",	SKILL_SOUND_SKILL_BEAT_UP	},
+	{	"wav\\Effects\\Skill\\Tempskron\\Infes 01.wav",	SKILL_SOUND_SKILL_INPES	},
+	{	"wav\\Effects\\Skill\\Tempskron\\Blind 01.wav",	SKILL_SOUND_SKILL_BLIND	},
+	{	"wav\\Effects\\Skill\\Tempskron\\FrostWind 01.wav",	SKILL_SOUND_SKILL_FROST_WIND	},
+	{	"wav\\Effects\\Skill\\Tempskron\\Polluted 01.wav",	SKILL_SOUND_SKILL_POLLUTION	},
+	{	"wav\\Effects\\Skill\\Tempskron\\FastingShadow 01.wav",	SKILL_SOUND_SKILL_PASTING_SHADOW	},
+
 	{	0,0 }
 };
 

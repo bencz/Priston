@@ -4,7 +4,7 @@
 *	작성일 :  최종업데이트 12월 
 *	적성자 :  박상열 
 *-----------------------------------------------------------------------------*/	
-#define SIN_MAX_SKILL			160			//넓게 잡아놓는다 
+#define SIN_MAX_SKILL			256			//넓게 잡아놓는다 
 #define SIN_MAX_USE_SKILL		17			//한캐릭에서 사용할수있는 최대 스킬치 (노말 어택포함)	
 #define SIN_MAX_SKILLBOX		17
 
@@ -27,6 +27,9 @@
 #define GROUP_ATALANTA			0x06000000
 #define GROUP_PRIESTESS			0x07000000
 #define	GROUP_MAGICIAN			0x08000000
+#define	GROUP_ASSASSIN			0x10000000
+#define	GROUP_MARTIALARTIST		0x20000000
+#define	GROUP_SHAMAN			0x50000000
 
 ///////////////////////////////// 그외의 스킬
 #define	GROUP_OTHERSKILL		0x09000000
@@ -146,6 +149,24 @@
 #define SKILL_FLAME_WAVE		(GROUP_MAGICIAN | CHANGE_JOB4 | SKILL_2)//플레임 웨이브
 #define SKILL_DISTORTION		(GROUP_MAGICIAN | CHANGE_JOB4 | SKILL_3)//디스트록션
 #define SKILL_M_METEO			(GROUP_MAGICIAN | CHANGE_JOB4 | SKILL_4)//메테오
+
+// Assassin
+#define SKILL_STINGER               (GROUP_ASSASSIN | CHANGE_JOB1 | SKILL_1)
+#define SKILL_RUNNING_HIT           (GROUP_ASSASSIN | CHANGE_JOB1 | SKILL_2)
+#define SKILL_DAGGER_MASTERY        (GROUP_ASSASSIN | CHANGE_JOB1 | SKILL_3)
+#define SKILL_WISP                  (GROUP_ASSASSIN | CHANGE_JOB1 | SKILL_4)
+#define SKILL_VENOM_TALON           (GROUP_ASSASSIN | CHANGE_JOB2 | SKILL_1)
+#define SKILL_ALAS                  (GROUP_ASSASSIN | CHANGE_JOB2 | SKILL_2)
+#define SKILL_SOUL_SHOCK            (GROUP_ASSASSIN | CHANGE_JOB2 | SKILL_3)
+#define SKILL_ATTACK_MASTERY        (GROUP_ASSASSIN | CHANGE_JOB2 | SKILL_4)
+#define SKILL_SORE_SWORD            (GROUP_ASSASSIN | CHANGE_JOB3 | SKILL_1)
+#define SKILL_BEAT_UP               (GROUP_ASSASSIN | CHANGE_JOB3 | SKILL_2)
+#define SKILL_INPES                 (GROUP_ASSASSIN | CHANGE_JOB3 | SKILL_3)
+#define SKILL_BLIND                 (GROUP_ASSASSIN | CHANGE_JOB3 | SKILL_4)
+#define SKILL_FROST_WIND            (GROUP_ASSASSIN | CHANGE_JOB4 | SKILL_1)
+#define SKILL_FATAL_MASTERY         (GROUP_ASSASSIN | CHANGE_JOB4 | SKILL_2)
+#define SKILL_POLLUTION             (GROUP_ASSASSIN | CHANGE_JOB4 | SKILL_3)
+#define SKILL_PASTING_SHADOW        (GROUP_ASSASSIN | CHANGE_JOB4 | SKILL_4)
 
 /*----------------------------------------------------------------------------*
 *								스킬 CODE (템스크론 )
@@ -594,6 +615,15 @@ extern int ShowSkillUpInfo; //메세지 박스와 함께 스킬정보를 보여준다
 extern int  SkillMasterOkFlag[2];
 
 extern JOB_DATA_CODE *sinJobList; //직업 리스트
+
+// A class's skill group and its folder under Image\SinImage\Skill.
+struct CLASS_SKILL_SET
+{
+	int		JobCode;
+	DWORD	Group;
+	const char *Folder;
+};
+const CLASS_SKILL_SET *FindClassSkillSet( int jobCode );
 
 ///////스킬 아이콘 
 extern int   SkillIconIndex[10];

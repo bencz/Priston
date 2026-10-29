@@ -1775,6 +1775,11 @@ int RecvRangeAttack( rsPLAYINFO *lpPlayInfo , TRANS_SKIL_ATTACKDATA *lpTransSkil
 								}
 								break;
 
+							case SKILL_PLAY_POLLUTION:
+								lpChar->PlayPoison[1] = Pollution_Time[SkillPoint]*17;
+								lpChar->PlayPoison[0] = GetRandomPos( Pollution_Damage[SkillPoint][0] , Pollution_Damage[SkillPoint][1] );
+								break;
+
 							case SKILL_PLAY_VENOM_SPEAR:
 								//베놈 스피어 독적용
 								lpChar->PlayPoison[1] = VenomSpear_Time[SkillPoint]*17;
@@ -2340,6 +2345,23 @@ int Distortion_Area[10]             = {120,125,130,135,140,145,150,155,160,165};
 int Distortion_Time[10]             = {4,5,6,7,8,9,10,11,12,13};
 int Distortion_UseMana[10]          = {105,110,115,120,125,130,135,140,145,150};   
 */
+	case 8:
+		// Wisp: weakens the monsters' attacks.
+		for( cnt2=0;cnt2<STG_MONSTER_MAX;cnt2++ ) {
+			lpChar = lpStgArea->lpCharMonster[cnt2];
+			if ( lpChar && lpChar->Flag && lpChar->smCharInfo.State && lpChar->MotionInfo->State!=CHRMOTION_STATE_DEAD ) {
+				for( cnt=0;cnt<lpTransSkilAttackData->TargetCount;cnt++) {
+					if ( lpChar->dwObjectSerial==lpTransSkilAttackData->dwTarObjectSerial[cnt] ) {
+						if ( rsCheckAttackRange( lpTransSkilAttackData->x,lpTransSkilAttackData->y, lpTransSkilAttackData->z, lpChar , dDist ) ) {
+							ApplyHolyMind( lpChar , Wisp_Damage[SkillPoint] , Wisp_Time[SkillPoint] );
+						}
+						break;
+					}
+				}
+			}
+		}
+		break;
+
 	case 7:
 		//디스토션
 //	int	rs,time;
@@ -2907,6 +2929,18 @@ int rsCheckSkillLevel( rsPLAYINFO *lpPlayInfo , DWORD dwSkillCode )
 
 
 
+// Per-point damage boost (%) of the Assassin's strikes.
+static const int *AssassinStrikeBoost( DWORD play )
+{
+	switch( play ) {
+		case SKILL_PLAY_RUNNING_HIT:	return Running_Hit_Damage;
+		case SKILL_PLAY_VENOM_TALON:	return Venom_Talon_Damage;
+		case SKILL_PLAY_SORE_SWORD:		return Sore_Sword_Damage;
+		case SKILL_PLAY_BEAT_UP:		return Beat_Up_Damage;
+	}
+	return Frost_Wind_Damage;
+}
+
 //스킬 공격 변환
 int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA *lpTransAttackData , TRANS_ATTACKDATA2 *lpTransAttackData2 ) 
 {
@@ -3372,6 +3406,27 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 			}
 			break;
 
+		case SKILL_PLAY_STINGER:
+			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_ASSASSIN ) return FALSE;
+			lpTransAttackData->Power += GetRandomPos( Stinger_Damage[Point][0] , Stinger_Damage[Point][1] );
+			lpTransAttackData->AttackState = (lpTransAttackData->AttackState&0xFFFF0000)+2;
+			if ( lpChar && (lpChar->smCharInfo.Brood==smCHAR_MONSTER_NORMAL || lpChar->smCharInfo.Brood==smCHAR_MONSTER_MUTANT) )
+				lpTransAttackData->Power += (lpTransAttackData->Power*30)/100;
+			break;
+
+		case SKILL_PLAY_RUNNING_HIT:
+		case SKILL_PLAY_VENOM_TALON:
+		case SKILL_PLAY_SORE_SWORD:
+		case SKILL_PLAY_BEAT_UP:
+		case SKILL_PLAY_FROST_WIND:
+			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_ASSASSIN ) return FALSE;
+			lpTransAttackData->Power += (lpTransAttackData->Power*AssassinStrikeBoost( dwSkillCode )[Point])/100;
+			break;
+
+		case SKILL_PLAY_PASTING_SHADOW:
+			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_ASSASSIN ) return FALSE;
+			break;
+
 		case SKILL_PLAY_CHAIN_LANCE:		//체인렌스
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_PIKEMAN ) return FALSE;	//파이크맨 전용
 			lpTransAttackData->Power += (lpTransAttackData->Power*Chain_Lance_Damage[Point])/100;
@@ -3695,6 +3750,32 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 	return TRUE;
 }
 
+// Vanish and Blind share the stealth state; each class reads its own table.
+int StealthDamagePercent( rsPLAYINFO *lpPlayInfo )
+{
+	const int *damage = lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_ASSASSIN ? Blind_Damage : Vanish_Damage;
+	return damage[lpPlayInfo->dwSkill_Vanish_Param];
+}
+
+void ApplyHolyMind( smCHAR *lpChar , int percent , int seconds )
+{
+	int time = seconds<<4;
+	int bio = lpChar->smCharInfo.Resistance[sITEMINFO_BIONIC];
+	if ( bio<0 ) bio=0;
+	if ( bio>100 ) bio=100;
+	time = (time*(100-bio))/100;
+	if ( time>0 ) {
+		lpChar->PlayHolyMind[0] = percent;
+		lpChar->PlayHolyMind[1] = time;
+	}
+}
+
+int StealthSightPercent( rsPLAYINFO *lpPlayInfo )
+{
+	const int *sight = lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_ASSASSIN ? Blind_Sight : Vanish_Range;
+	return sight[lpPlayInfo->dwSkill_Vanish_Param];
+}
+
 //스킬 공격 변환
 int rsSetSkillPlus( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA *lpTransAttackData , TRANS_ATTACKDATA2 *lpTransAttackData2 )
 {
@@ -3777,7 +3858,7 @@ int rsSetSkillPlus( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA *
 			return TRUE;
 		}
 
-		lpTransAttackData->Power += (lpTransAttackData->Power*Vanish_Damage[lpPlayInfo->dwSkill_Vanish_Param])/100;
+		lpTransAttackData->Power += (lpTransAttackData->Power*StealthDamagePercent( lpPlayInfo ))/100;
 
 		lpPlayInfo->dwSkill_Vanish_Time = 0;
 		lpPlayInfo->dwSkill_Vanish_Param = 0;
@@ -4075,6 +4156,8 @@ int AddRangeForceOrbPower( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_SKIL_
 	case SKILL_PLAY_ELEMENTAL_SHOT: // 박재원 - 매직 포스 사용시 이 스킬의 뇌 속성은 제외시킨다.
 	case SKILL_PLAY_SOUL_SUCKER: // 박재원 - 쏘울썩커도 매직 포스 적용시 제외시킨다.
 	case SKILL_PLAY_X_RAGE: // 박재원 - 익스티림 레이지도 매직 포스 적용시 제외시킨다.
+	case SKILL_PLAY_SOUL_SHOCK:
+	case SKILL_PLAY_WISP:
 	case SKILL_PLAY_EXPANSION: // 박재원 - 익스팬션도 매직 포스 적용시 제외시킨다.
 
 		return FALSE;
@@ -4587,6 +4670,36 @@ int rsSetSkillRangeAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTAC
 			lpTransSkillAttackData->AttackSize = G_Pike_Range[Point];
 			lpTransSkillAttackData->Power = GetRandomPos( G_Pike_Damage[Point][0] ,  G_Pike_Damage[Point][1] );
 			lpTransSkillAttackData->AttackState = 3;
+			return TRUE;
+
+		case SKILL_PLAY_SOUL_SHOCK:
+			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_ASSASSIN ) return FALSE;
+			lpTransSkillAttackData->AttackSize = Soul_Shock_Range[Point];
+			lpTransSkillAttackData->Power = Soul_Shock_Time[Point];
+			lpTransSkillAttackData->AttackState = 2;
+			return TRUE;
+
+		case SKILL_PLAY_WISP:
+			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_ASSASSIN ) return FALSE;
+			lpTransSkillAttackData->AttackSize = Wisp_Range[Point];
+			lpTransSkillAttackData->Power = 0;
+			lpTransSkillAttackData->AttackState = 8;
+			return TRUE;
+
+		case SKILL_PLAY_BEAT_UP:
+			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_ASSASSIN ) return FALSE;
+			lpTransSkillAttackData->AttackSize = Beat_Up_Range;
+			pow = GetRandomPos( lpTransRangeAttack->Power[0] , lpTransRangeAttack->Power[1] );
+			lpTransSkillAttackData->Power = pow+(pow*Beat_Up_Damage[Point])/100;
+			lpTransSkillAttackData->AttackState = 0;
+			return TRUE;
+
+		case SKILL_PLAY_POLLUTION:
+			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_ASSASSIN ) return FALSE;
+			if ( lpTransSkillAttackData->TargetCount>Pollution_Hits[Point] ) return FALSE;
+			lpTransSkillAttackData->AttackSize = Pollution_Range[Point];
+			lpTransSkillAttackData->Power = GetRandomPos( Pollution_Damage[Point][0] , Pollution_Damage[Point][1] );
+			lpTransSkillAttackData->AttackState = 106;
 			return TRUE;
 
 		case SKILL_PLAY_ROAR:				//로어
@@ -5683,7 +5796,8 @@ int	rsBillingItemSkill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , int HitMonster
 
 	if ( SkillCode==SKILL_PLAY_ROAR || SkillCode==SKILL_PLAY_METAL_GOLEM || SkillCode==SKILL_PLAY_COMPULSION || SkillCode==SKILL_PLAY_EXTINCTION ||
 		SkillCode==SKILL_PLAY_RECALL_WOLVERIN || SkillCode==SKILL_PLAY_FIRE_ELEMENTAL || SkillCode==SKILL_PLAY_DISTORTION ||
-		SkillCode==SKILL_PLAY_PET_ATTACK || SkillCode==SKILL_PLAY_PET_ATTACK2 || lpPlayInfo->Position.Area==rsCASTLE_FIELD )
+		SkillCode==SKILL_PLAY_PET_ATTACK || SkillCode==SKILL_PLAY_PET_ATTACK2 || SkillCode==SKILL_PLAY_SOUL_SHOCK ||
+		SkillCode==SKILL_PLAY_WISP || lpPlayInfo->Position.Area==rsCASTLE_FIELD )
 	{
 		return FALSE;
 	}

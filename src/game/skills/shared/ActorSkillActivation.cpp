@@ -665,6 +665,9 @@ int smCHAR::BeginSkill( int SkilCode , int Level , smCHAR *lpTarChar , int x, in
 		sinEffect_StartMagic( &pos , 2 );			//마법진 이펙트
 		break;
 
+	default:
+		BeginAssassinSkill( this , SkilCode );
+		break;
 	}
 
 	//AttackSkil = SkilCode;

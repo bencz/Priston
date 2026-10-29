@@ -20,6 +20,15 @@ DWORD	dm_GetCommandChkSum( smTRANS_COMMAND *lpTransCommand , DWORD dwObjectSeria
 
 //레벨로 정상적인 스킬 코드인지 검사
 int rsCheckSkillLevel( rsPLAYINFO *lpPlayInfo , DWORD dwSkillCode );
+// Applies a skill to a single-target or an area attack; FALSE rejects the packet.
+int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA *lpTransAttackData , TRANS_ATTACKDATA2 *lpTransAttackData2 );
+int rsSetSkillRangeAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA *lpTransAttackData , TRANS_SKIL_ATTACKDATA *lpTransSkillAttackData , TRANS_SKIL_ATTACKDATA2 *lpTransRangeAttack );
+
+// Next-hit damage bonus and monster sight change (%) of an active Vanish or Blind.
+int StealthDamagePercent( rsPLAYINFO *lpPlayInfo );
+int StealthSightPercent( rsPLAYINFO *lpPlayInfo );
+// Weakens a monster's attacks by `percent` for `seconds`, shortened by its bionic resistance (Holy Mind, Wisp).
+void ApplyHolyMind( smCHAR *lpChar , int percent , int seconds );
 
 
 //데미지 데이타 오류를 군서버 로그에 기록

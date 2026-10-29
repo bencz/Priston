@@ -1866,6 +1866,9 @@ int A_Rage_Area[10]	  = {60,65,70,75,80,85,90,95,100,110};
 			SkillPlaySound( SKILL_SOUND_SKILL_METEO1 , pX,pY,pZ );
 		}
 		break;
+
+	default:
+		return EventAssassinSkill( this );
 	}
 	//¡ÚÀÌ¸§
 

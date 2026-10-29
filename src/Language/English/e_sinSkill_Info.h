@@ -669,6 +669,88 @@ F_Distortion,SKILL_DISTORTION,SIN_SKILL_USE_RIGHT,Distortion_UseMana},
 {1,0,0},			{sinWM1,0,0,0,0,0,0,0},
 F_Meteo,SKILL_M_METEO,SIN_SKILL_USE_RIGHT,Meteo_UseMana},
 
+//Assassin
+{"Stinger",		"Dash in front of the enemy and deal fatal damage.",
+10,		22,2,		82,2,
+{0,0,0},			{sinWD1,0,0,0,0,0,0,0},
+F_Stinger,SKILL_STINGER,SIN_SKILL_USE_RIGHT,Stinger_UseMana},
+
+{"Running Hit",		"Deal consecutive damage to the enemy while spinning.",
+12,		27,2,		82,2,
+{0,0,0},			{sinWD1,0,0,0,0,0,0,0},
+F_Running_Hit,SKILL_RUNNING_HIT,SIN_SKILL_USE_RIGHT,Running_Hit_UseMana},
+
+{"Dagger Mastery",		"Increases damage when equipped with daggers.",
+14,		0,0,		0,0,
+{0,0,0},			{sinWD1,0,0,0,0,0,0,0},
+F_Dagger_Mastery,SKILL_DAGGER_MASTERY,SIN_SKILL_USE_NOT,0},
+
+{"Wisp",		"Analyze an enemies weak point, decreasing their attack power  temporarily.",
+17,		37,2,		100,2,
+{0,0,0},			{sinWD1,0,0,0,0,0,0,0},
+F_Wisp,SKILL_WISP,SIN_SKILL_USE_RIGHT,Wisp_UseMana},
+
+{"Venom Talon",		"Attack enemy twice rapidly witha poisoned weapon.",
+20,		38,2,		73,3,
+{0,0,0},			{sinWD1,0,0,0,0,0,0,0},
+F_Venom_Talon,SKILL_VENOM_TALON,SIN_SKILL_USE_ALL,Venom_Talon_UseMana},
+
+{"Alas",		"Distribute dexterity of        Assassin and increase evasion  of party members.",
+23,		41,2,		100,2,
+{0,0,0},			{sinWD1,0,0,0,0,0,0,0},
+F_Alas,SKILL_ALAS,SIN_SKILL_USE_RIGHT,Alas_UseMana},
+
+{"Soul Shock",		"Stab your daggers into the     ground, stun nearby enemies.",
+26,		39,2,		82,4,
+{0,0,0},			{sinWD1,0,0,0,0,0,0,0},
+F_Soul_Shock,SKILL_SOUL_SHOCK,SIN_SKILL_USE_RIGHT,Soul_Shock_UseMana},
+
+{"Attack Mastery",		"Permanently increases accuracy and evasion.",
+30,		0,0,		0,0,
+{0,0,0},			{0,0,0,0,0,0,0,0},
+F_Attack_Mastery,SKILL_ATTACK_MASTERY,SIN_SKILL_USE_NOT,0},
+
+{"Sore Sword",		"Dash back and forth, dealing   increased damage to an enemy.",
+40,		45,2,		73,3,
+{0,0,0},			{sinWD1,0,0,0,0,0,0,0},
+F_Sore_Sword,SKILL_SORE_SWORD,SIN_SKILL_USE_ALL,Sore_Sword_UseMana},
+
+{"Beat Up",		"Jumps towards the enemy,       unleashing a wave of energy to nearby enemies.",
+43,		48,2,		82,3,
+{0,0,0},			{sinWD1,0,0,0,0,0,0,0},
+F_Beat_Up,SKILL_BEAT_UP,SIN_SKILL_USE_RIGHT,Beat_Up_UseMana},
+
+{"Inpes",		"Gather ki in your body to      increase attack speed.",
+46,		48,2,		110,5,
+{0,0,0},			{sinWD1,0,0,0,0,0,0,0},
+F_Inpes,SKILL_INPES,SIN_SKILL_USE_RIGHT,Inpes_UseMana},
+
+{"Blind",		"Hide yourself in the shadows,  dealing massive damage to the  next enemy.",
+50,		53,2,		82,2,
+{0,0,0},			{sinWD1,0,0,0,0,0,0,0},
+F_Blind,SKILL_BLIND,SIN_SKILL_USE_RIGHT,Blind_UseMana},
+
+{"Frost Wind",		"Imbue your blades with wind,   striking your enemy twice.",
+60,		53,2,		150,0,
+{0,0,0},			{sinWD1,0,0,0,0,0,0,0},
+F_Frost_Wind,SKILL_FROST_WIND,SIN_SKILL_USE_RIGHT,Frost_Wind_UseMana},
+
+{"Fatal Mastery",		"Increases critical chance when equipped with daggers.",
+63,		0,0,		0,0,
+{0,0,0},			{sinWD1,0,0,0,0,0,0,0},
+F_Fatal_Mastery,SKILL_FATAL_MASTERY,SIN_SKILL_USE_NOT,0},
+
+{"Pollution",		"Unleash a wave of poison aroundyou, poisoning nearby enemies  and decreasing their HP        temporarily.",
+66,		55,2,		135,0,
+{0,0,0},			{sinWD1,0,0,0,0,0,0,0},
+F_Pollution,SKILL_POLLUTION,SIN_SKILL_USE_RIGHT,Pollution_UseMana},
+
+{"Pasting Shadow",		"Move fast and strike your enemyusing your own shadow.",
+70,		51,2,		160,0,
+{0,0,0},			{sinWD1,0,0,0,0,0,0,0},
+F_Pasting_Shadow,SKILL_PASTING_SHADOW,SIN_SKILL_USE_RIGHT,Pasting_Shadow_UseMana},
+
+
 {"Orb",		"It improves ATK Power with Orb's power",
 0,		0,0,		0,0,
 {0,0,0},			{0,0,0,0,0,0,0,0},

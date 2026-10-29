@@ -189,7 +189,8 @@ int dm_OpenFireAttackRange( DWORD dwSkillCode )
 
 	SkillCode = dwSkillCode&0xFF;
 
-	if ( SkillCode==SKILL_PLAY_ROAR ) return FALSE;
+	if ( SkillCode==SKILL_PLAY_ROAR || SkillCode==SKILL_PLAY_SOUL_SHOCK || SkillCode==SKILL_PLAY_WISP )
+		return FALSE;
 
 	for( cnt=0;cnt<dmSelected_CharCnt;cnt++ ) {
 		//처음 공격하는 몬스터 에너지바 출력

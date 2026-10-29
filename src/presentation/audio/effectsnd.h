@@ -556,6 +556,21 @@ int PlayWaponSoundDirect( int x,int y, int z , DWORD dwCode );
 #define	SKILL_SOUND_SKILL_METEO2							0x4742
 #define	SKILL_SOUND_SKILL_METEO3							0x4743
 
+// Assassin
+#define	SKILL_SOUND_SKILL_STINGER                           0x4800
+#define	SKILL_SOUND_SKILL_RUNNING_HIT                       0x4801
+#define	SKILL_SOUND_SKILL_WISP                              0x4802
+#define	SKILL_SOUND_SKILL_VENOM_TALON                       0x4803
+#define	SKILL_SOUND_SKILL_ALAS                              0x4804
+#define	SKILL_SOUND_SKILL_SOUL_SHOCK                        0x4805
+#define	SKILL_SOUND_SKILL_SORE_SWORD                        0x4806
+#define	SKILL_SOUND_SKILL_BEAT_UP                           0x4807
+#define	SKILL_SOUND_SKILL_INPES                             0x4808
+#define	SKILL_SOUND_SKILL_BLIND                             0x4809
+#define	SKILL_SOUND_SKILL_FROST_WIND                        0x480A
+#define	SKILL_SOUND_SKILL_POLLUTION                         0x480B
+#define	SKILL_SOUND_SKILL_PASTING_SHADOW                    0x480C
+
 
 
 

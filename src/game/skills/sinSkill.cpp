@@ -353,7 +353,25 @@ sSKILL sSkill[SIN_MAX_SKILL] = {
 	{"플라임 웨이브"    ,SKILL_FLAME_WAVE		,"MM63 F_Wave"},
 	{"디스트록션"       ,SKILL_DISTORTION	    ,"MM66 Distortion","Mg4_DISTORTION.tga"},
 	{"메테오"		    ,SKILL_M_METEO		    ,"MM70 Meteo"},
-		
+
+	// Assassin
+	{"Stinger"		,SKILL_STINGER	,"TA10 Stingger"},
+	{"Running Hit"		,SKILL_RUNNING_HIT	,"TA12 R_Hit"},
+	{"Dagger Mastery"		,SKILL_DAGGER_MASTERY	,"TA14 D_Mastery"},
+	{"Wisp"		,SKILL_WISP	,"TA17 Wisp","As1_WISP.tga"},
+	{"Venom Talon"		,SKILL_VENOM_TALON	,"TA20 V_Throne"},
+	{"Alas"		,SKILL_ALAS	,"TA23 Alas","As2_ALAS.tga"},
+	{"Soul Shock"		,SKILL_SOUL_SHOCK	,"TA26 S_Shock"},
+	{"Attack Mastery"		,SKILL_ATTACK_MASTERY	,"TA30 A_Mastery"},
+	{"Sore Sword"		,SKILL_SORE_SWORD	,"TA40 S_Sword"},
+	{"Beat Up"		,SKILL_BEAT_UP	,"TA43 B_Up"},
+	{"Inpes"		,SKILL_INPES	,"TA46 Inpes","As3_INPES.tga"},
+	{"Blind"		,SKILL_BLIND	,"TA50 Blind","As3_BLIND.tga"},
+	{"Frost Wind"		,SKILL_FROST_WIND	,"TA60 F_Wind"},
+	{"Fatal Mastery"		,SKILL_FATAL_MASTERY	,"TA63 F_Mastery"},
+	{"Pollution"		,SKILL_POLLUTION	,"TA66 Polluted"},
+	{"Pasting Shadow"		,SKILL_PASTING_SHADOW	,"TA70 P_Shadow"},
+
 	//공성전 클랜 스킬
 	{"흡수력 상승"	    ,CLANSKILL_ABSORB	 ,"","wa1-1.tga"},
 	{"공격력 상승"      ,CLANSKILL_ATTACK	 ,"","wa1-3.tga"},
@@ -547,6 +565,26 @@ void cSKILL::Load()
 	
 }
 
+const CLASS_SKILL_SET *FindClassSkillSet( int jobCode )
+{
+	static const CLASS_SKILL_SET sets[] = {
+		{ JOBCODE_FIGHTER , GROUP_FIGHTER , "Fighter" },
+		{ JOBCODE_MECHANICIAN , GROUP_MECHANICIAN , "Mecha" },
+		{ JOBCODE_ARCHER , GROUP_ARCHER , "Archer" },
+		{ JOBCODE_PIKEMAN , GROUP_PIKEMAN , "Pikeman" },
+		{ JOBCODE_ATALANTA , GROUP_ATALANTA , "Atalanta" },
+		{ JOBCODE_KNIGHT , GROUP_KNIGHT , "Knight" },
+		{ JOBCODE_MAGICIAN , GROUP_MAGICIAN , "Magician" },
+		{ JOBCODE_PRIESTESS , GROUP_PRIESTESS , "Priestess" },
+		{ JOBCODE_ASSASSIN , GROUP_ASSASSIN , "Assassin" },
+		{ JOBCODE_SHAMAN , GROUP_SHAMAN , "Shaman" },
+		{ JOBCODE_MARTIALARTIST , GROUP_MARTIALARTIST , "Martial" },
+	};
+	for ( const auto &set : sets )
+		if ( set.JobCode==jobCode ) return &set;
+	return nullptr;
+}
+
 //스킬이미지를 로드한다 
 void cSKILL::LoadUseSkillImage()
 {
@@ -556,41 +594,9 @@ void cSKILL::LoadUseSkillImage()
 	char ButtonImageDirPath[128];
 
 	TempDirPath[0] = 0;
-	switch(UseSkillBox){
-		case GROUP_MECHANICIAN:
-			lstrcpy(TempDirPath,"Image\\SinImage\\Skill\\Mecha\\" );
-
-		break;
-		case GROUP_FIGHTER:
-			lstrcpy(TempDirPath,"Image\\SinImage\\Skill\\Fighter\\" );
-
-		break;
-		case GROUP_PIKEMAN:
-			lstrcpy(TempDirPath,"Image\\SinImage\\Skill\\Pikeman\\" );
-
-		break;
-		case GROUP_ARCHER:
-			lstrcpy(TempDirPath,"Image\\SinImage\\Skill\\Archer\\" );
-
-		break;
-		case GROUP_ATALANTA:
-			lstrcpy(TempDirPath,"Image\\SinImage\\Skill\\Atalanta\\" );
-		break;
-		case GROUP_KNIGHT:
-			lstrcpy(TempDirPath,"Image\\SinImage\\Skill\\Knight\\" );
-			
-		break;
-		case GROUP_MAGICIAN:
-			lstrcpy(TempDirPath,"Image\\SinImage\\Skill\\Magician\\" );
-			
-		break;
-		case GROUP_PRIESTESS:
-			lstrcpy(TempDirPath,"Image\\SinImage\\Skill\\Priestess\\" );
-			
-		break;
-
-
-	}
+	const CLASS_SKILL_SET *skillSet = FindClassSkillSet( sinChar->JOB_CODE );
+	if ( skillSet && skillSet->Group==UseSkillBox )
+		wsprintf( TempDirPath , "Image\\SinImage\\Skill\\%s\\" , skillSet->Folder );
 	if(!TempDirPath[0]) //경로명을 찾지못하면 리턴한다 
 		return;
 
@@ -1429,37 +1435,8 @@ void cSKILL::KeyDown()
 int cSKILL::SearchUseSkill()
 {
 
-	switch(sinChar->JOB_CODE){  
-		case 1:
-			UseSkillBox = GROUP_FIGHTER;
-
-		break;
-		case 2:
-			UseSkillBox = GROUP_MECHANICIAN;
-
-		break;
-		case 3:
-			UseSkillBox = GROUP_ARCHER;
-
-		break;
-		case 4:
-			UseSkillBox = GROUP_PIKEMAN;
-
-		break;
-		case 5:
-			UseSkillBox = GROUP_ATALANTA;
-		break;
-		case 6:
-			UseSkillBox = GROUP_KNIGHT;
-		break;
-		case 7:
-			UseSkillBox = GROUP_MAGICIAN;
-		break;
-		case 8:
-			UseSkillBox = GROUP_PRIESTESS;
-		break;
-
-	}
+	const CLASS_SKILL_SET *skillSet = FindClassSkillSet( sinChar->JOB_CODE );
+	UseSkillBox = skillSet ? skillSet->Group : 0;
 	if(!UseSkillBox)
 		return FALSE;
 
@@ -2407,6 +2384,75 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 
 			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Spark_Shield_Time[pSkill->Point+i-1],SecName);
 
+			break;
+
+		// Assassin
+		case SKILL_STINGER:
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Stinger_Damage[pSkill->Point+i-1][0],Stinger_Damage[pSkill->Point+i-1][1]);
+			break;
+		case SKILL_RUNNING_HIT:
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Running_Hit_Damage[pSkill->Point+i-1],"%");
+			break;
+		case SKILL_DAGGER_MASTERY:
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Dagger_Mastery_Damage[pSkill->Point+i-1],"%");
+			lstrcat(szSkillInfoBuff,"\r");
+			lstrcpy(szTempSkillDoc2,"\r");
+			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+			LineCount++;
+			break;
+		case SKILL_WISP:
+			AddSkillInfoLine(LineCount, sinDecreDamage, "%d%s\r",Wisp_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, MagicArea4, "%d\r",Wisp_Range[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Wisp_Time[pSkill->Point+i-1],SecName);
+			break;
+		case SKILL_VENOM_TALON:
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Venom_Talon_Damage[pSkill->Point+i-1],"%");
+			break;
+		case SKILL_ALAS:
+			AddSkillInfoLine(LineCount, IncreEvasionPercent4, "%d%s\r",Alas_Evasion[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Alas_Time[pSkill->Point+i-1],SecName);
+			break;
+		case SKILL_SOUL_SHOCK:
+			AddSkillInfoLine(LineCount, StunRage, "%d\r",Soul_Shock_Range[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Soul_Shock_Time[pSkill->Point+i-1],SecName);
+			break;
+		case SKILL_ATTACK_MASTERY:
+			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d%s\r",Attack_Mastery_Accuracy[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, AddEvasion4, "%d%s\r",Attack_Mastery_Evasion[pSkill->Point+i-1],"%");
+			break;
+		case SKILL_SORE_SWORD:
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Sore_Sword_Damage[pSkill->Point+i-1],"%");
+			break;
+		case SKILL_BEAT_UP:
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Beat_Up_Damage[pSkill->Point+i-1],"%");
+			break;
+		case SKILL_INPES:
+			AddSkillInfoLine(LineCount, Attack_SpeedAdd, "%d%s\r",Inpes_Speed[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Inpes_Time[pSkill->Point+i-1],SecName);
+			break;
+		case SKILL_BLIND:
+			AddSkillInfoLine(LineCount, AfterDamage7, "%d%s\r",Blind_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, MonsterSight7, "%d%s\r",Blind_Sight[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Blind_Time[pSkill->Point+i-1],SecName);
+			break;
+		case SKILL_FROST_WIND:
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Frost_Wind_Damage[pSkill->Point+i-1],"%");
+			break;
+		case SKILL_FATAL_MASTERY:
+			AddSkillInfoLine(LineCount, PlusCriticalName, "%d%s\r",Fatal_Mastery_Critical[pSkill->Point+i-1],"%");
+			lstrcat(szSkillInfoBuff,"\r");
+			lstrcpy(szTempSkillDoc2,"\r");
+			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+			LineCount++;
+			break;
+		case SKILL_POLLUTION:
+			AddSkillInfoLine(LineCount, PoisonDamage3, "%d-%d\r",Pollution_Damage[pSkill->Point+i-1][0],Pollution_Damage[pSkill->Point+i-1][1]);
+			AddSkillInfoLine(LineCount, MaxAttackNum4, "%d\r",Pollution_Hits[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, poisoningTime, "%d%s\r",Pollution_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",Pollution_Range[pSkill->Point+i-1]);
+			break;
+		case SKILL_PASTING_SHADOW:
+			AddSkillInfoLine(LineCount, AddAttack_Rate9, "%d%s\r",Pasting_Shadow_Attack_Rating[pSkill->Point+i-1],"%");
 			break;
 
 		/////////////////////파이터 

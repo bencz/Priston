@@ -514,6 +514,15 @@ int smCHAR::PlayAttack( int EventFlag )
 						}
 					}
 
+					if ( !block ) {
+						cnt = AssassinExtraEvasion();
+						if ( cnt>0 && (rand()%100)<cnt ) {
+							cInterFace.SetStringEffect(HA_EVASION);
+							block = 100;
+							Record_BlockCount++;
+						}
+					}
+
 					if ( lpCurPlayer->smCharInfo.Chance_Block ) {
 						ChanceBlock = sinGetBlockRating( lpChar->smCharInfo.Level );
 

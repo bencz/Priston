@@ -27,6 +27,9 @@ DWORD sinNotToggleSkill_CODE[][5] = {
 	{SKILL_METAL_ARMOR,0},
 	{SKILL_SPARK_SHIELD,0},
 	{SKILL_VANISH,0},
+	{SKILL_ALAS,0},
+	{SKILL_INPES,0},
+	{SKILL_BLIND,0},
 	{SKILL_GODLY_SHIELD,0},
 	{SKILL_GOD_BLESS,0},
 	{SKILL_FROST_JAVELIN,0},
@@ -69,19 +72,9 @@ int sinCheckSkillUseOk(sSKILL *lpSkill)
 	//SkillInfo 데이타를 검사한다 
 	if(!cSkill.CheckCharSkillInfo())return FALSE;  
 
-	#define  CHAR_SKILL_MASK 0xFF000000
-	//자신의 스킬이 맞는지를 체크한다 
-	//DRZ_EDIT (add new class handling here)
-	int   CharCode[8] = { JOBCODE_MECHANICIAN, JOBCODE_FIGHTER, JOBCODE_ARCHER, JOBCODE_PIKEMAN, JOBCODE_KNIGHT, JOBCODE_ATALANTA, JOBCODE_PRIESTESS, JOBCODE_MAGICIAN };
-	DWORD CharSkillCode[8] = {GROUP_MECHANICIAN,GROUP_FIGHTER ,  GROUP_ARCHER,GROUP_PIKEMAN,GROUP_KNIGHT,GROUP_ATALANTA,GROUP_PRIESTESS,GROUP_MAGICIAN};
-
-	for(int j= 0 ; j < 8 ; j++){ 
-		if(CharCode[j] == sinChar->JOB_CODE){
-			if((lpSkill->CODE & CHAR_SKILL_MASK) !=CharSkillCode[j] ){
-				return FALSE;
-			}
-		}
-	}
+	const CLASS_SKILL_SET *skillSet = FindClassSkillSet( sinChar->JOB_CODE );
+	if ( skillSet && (lpSkill->CODE & sinSKILL_MASK1)!=skillSet->Group )
+		return FALSE;
 
 
 	/*

@@ -141,6 +141,7 @@ if(TARGET PristonServer)
         "${PROJECT_SOURCE_DIR}/tests/BlessCastleStateTests.cpp"
         "${PROJECT_SOURCE_DIR}/tests/PerfectItemTests.cpp"
         "${PROJECT_SOURCE_DIR}/tests/ServerSessionTests.cpp"
+        "${PROJECT_SOURCE_DIR}/tests/AssassinSkillServerTests.cpp"
         "${PROJECT_SOURCE_DIR}/tests/ItemOrganizationTests.cpp"
         "${PROJECT_SOURCE_DIR}/tests/WikiRobesTests.cpp"
         "${PROJECT_SOURCE_DIR}/tests/WikiEquipmentTests.cpp"
@@ -169,6 +170,9 @@ if(TARGET PristonServer)
         WORKING_DIRECTORY "${PRISTON_TEST_SERVER_DIR}" TIMEOUT 120)
     add_test(NAME server-sessions COMMAND PristonServerItemUseTests --sessions)
     set_tests_properties(server-sessions PROPERTIES
+        WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)
+    add_test(NAME assassin-skills-server COMMAND PristonServerItemUseTests --assassin-skills)
+    set_tests_properties(assassin-skills-server PROPERTIES
         WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)
     add_test(NAME server-exp-totals COMMAND PristonServerItemUseTests --exp-totals)
     set_tests_properties(server-exp-totals PROPERTIES

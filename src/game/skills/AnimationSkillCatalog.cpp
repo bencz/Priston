@@ -165,6 +165,57 @@ constexpr ImportedSkill importedSkills[] = {
     {156, "FLAMEWAVE"},
     {157, "DISTORTION"},
     {158, "METEO"},
+    // Assassin
+    {163, "Stingger"},
+    {164, "RunningHit"},
+    {165, "DualSwordMastery"},
+    {166, "Wisp"},
+    {167, "VenomThrone"},
+    {168, "Alas"},
+    {169, "SoulShock"},
+    {170, "AttackMastery"},
+    {171, "SoreSword"},
+    {172, "BeatUp"},
+    {173, "Inpes"},
+    {174, "Blind"},
+    {175, "FrostWind"},
+    {176, "CriticalMastery"},
+    {177, "Polluted"},
+    {178, "PastingShadow"},
+    // Shaman
+    {183, "DarkBolt"},
+    {184, "DarkWave"},
+    {185, "CurseLazy"},
+    {186, "InnerPeace"},
+    {187, "SpiritualFlare"},
+    {188, "SoulManacle"},
+    {189, "ChasingHunt"},
+    {190, "AdventMigal"},
+    {191, "RainMaker"},
+    {192, "LandOfGhost"},
+    {193, "Haunt"},
+    {194, "Scratch"},
+    {195, "RecallBloodyKnight"},
+    {196, "Judgement"},
+    {197, "AdventMidranda"},
+    {198, "MourningOfPray"},
+    // MartialArtist
+    {203, "Lowkick"},
+    {204, "StrengthMastery"},
+    {205, "DoubleBackspinBlow"},
+    {206, "HyperStraight"},
+    {207, "RageUp"},
+    {208, "Patriot"},
+    {209, "RushElbow"},
+    {210, "StaminaMastery"},
+    {211, "InstantBulkUp"},
+    {212, "TigerCannon"},
+    {213, "WarCry"},
+    {214, "JumpingHeelKick"},
+    {215, "Combination"},
+    {216, "Steelers"},
+    {217, "BodyCheck"},
+    {218, "Typhoon"},
 };
 
 const std::array<unsigned char, 256>& ImportedIndices()
@@ -224,6 +275,7 @@ bool IsImportedCatalog(const char* path, const smMODELINFO& model)
     case '5': return HasRange(model, 123, 142);
     case '6': return HasRange(model, 163, 182);
     case '7': return HasRange(model, 183, 202);
+    case '8': return HasRange(model, 203, 222);
     default: return false;
     }
 }

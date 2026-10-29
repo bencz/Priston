@@ -3,6 +3,7 @@
 int OpenPlaySkill( sSKILL *lpSkill );
 //스킬 공격을 시도
 int PlaySkillAttack( sSKILL *lpSkill , smCHAR *lpChar );
+int RetryPlayAttack( smCHAR *lpChar );
 //스킬 적용 거리를 구한다
 int GetSkillDistRange( sSKILL *lpSkill , int AttackRange , int AttackMode );
 //스킬 공격을 시도
