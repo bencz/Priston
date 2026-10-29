@@ -310,16 +310,28 @@ enum
 	EVENT_EXIT
 };
 
+// What a summoned companion looks like, and whether it fights (Muspell) or only follows its owner
+// (the Shaman's Migal and Midranda).
+struct CompanionLook
+{
+	const char	*Model;		// effect model; a "b_" .smd registers its bone animation under this name
+	const char	*Body;		// particle kept on the model; nullptr: none
+	const char	*Start;
+	const char	*End;
+	bool		Attacks;
+};
+
+inline constexpr CompanionLook MuspellCompanion = { "muspel.ASE", "MusPell", "MusPellStart", "MusPellEnd", true };
+
 class HoEffectType_MusPel : public HoEffectTypeInterface
 {
 private:
-	smCHAR	   *m_pAttachChar;
+	CompanionLook	m_Look{};
 	bool		m_bMyCharacterFlag;
 
 	std::shared_ptr<const HoEffectResMesh> m_pMesh;         //¸Þ½Ã pointer
     std::optional<smLib3d::Pose> m_Pose;
 	float		m_fElapsedTime;
-	float		m_fEndTime;
 	float		m_fCurrentFrame;
 
 	int			m_State;
@@ -340,11 +352,9 @@ private:
 
 	point3		m_CurrentPos;
 public:
-	HoEffectType_MusPel() : m_pAttachChar(NULL),
-							m_bMyCharacterFlag(false),
+	HoEffectType_MusPel() : m_bMyCharacterFlag(false),
 							m_pMesh(NULL),
 							m_fElapsedTime(0.f),
-							m_fEndTime(0.f),
 							m_fCurrentFrame(0.f),
 							m_ParticleID(-1),
 							m_pObj(smLib3d::NoIndex),
@@ -360,7 +370,7 @@ public:
 	~HoEffectType_MusPel() {};
 	void	UpdateView(int x, int y, int z, int ax, int ay, int az);
 	void	Main(float elapsedTime);
-	void	Init(smCHAR *pChar, float endTime, float attackTime);
+	void	Init(smCHAR *pChar, float endTime, float attackTime, const CompanionLook &look);
 	void    Process();
 	void	SetState(int state);
 	void	OnEvent(int curState, int curEvent);

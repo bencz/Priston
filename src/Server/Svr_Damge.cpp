@@ -103,6 +103,146 @@ int rsDisplayDamgeToClient( rsPLAYINFO *lpPlayInfo , char *szDmgMsg )
 
 
 //공격 수신 받음
+bool rsBuffEvades( rsPLAYINFO *lpPlayInfo , DWORD &time , DWORD &param , const int *percent , DWORD play , DWORD attacker , const char *attackerName )
+{
+	if ( !time ) return false;
+	if ( time<=dwPlayServTime ) {
+		time = 0;
+		param = 0;
+		return false;
+	}
+	if ( (rand()%100)>=percent[param] ) return false;
+
+#ifdef DISP_DAMAGE
+	if ( lpPlayInfo->AdminMode>2 ) {
+		char szDispDamage[128];
+		wsprintf( szDispDamage , ">%s evaded ( skill %X [%d] )" , attackerName , play , percent[param] );
+		rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
+	}
+#endif
+
+	smTRANS_COMMAND	smTransCommand;
+	smTransCommand.code = smTRANSCODE_SUCCESS_EVATION;
+	smTransCommand.size = sizeof( smTRANS_COMMAND );
+	smTransCommand.WParam = 0;
+	smTransCommand.LParam = play;
+	smTransCommand.SParam = attacker;
+	smTransCommand.EParam = 0;
+	lpPlayInfo->lpsmSock->Send( (char *)&smTransCommand , smTransCommand.size , TRUE );
+	return true;
+}
+
+// Gives the player life drained from monsters (Soul Sucker, Haunt).
+static void rsSendStolenLife( rsPLAYINFO *lpPlayInfo , int life )
+{
+	smTRANS_COMMAND	smTransCommand;
+	smTransCommand.code = smTRANSCODE_VIRTURAL_POTION;
+	smTransCommand.size = sizeof( smTRANS_COMMAND );
+	smTransCommand.WParam = life;
+	smTransCommand.LParam = 0;
+	smTransCommand.SParam = 0;
+	smTransCommand.EParam = 0;
+	if ( lpPlayInfo->lpsmSock )
+		lpPlayInfo->lpsmSock->Send2( (char *)&smTransCommand , smTransCommand.size , TRUE );
+}
+
+// The Shaman's damage spells and their areas.
+static const SPELL_DAMAGE *ShamanSpell( DWORD play )
+{
+	switch( play ) {
+		case SKILL_PLAY_DARK_BOLT:			return Dark_Bolt_Damage;
+		case SKILL_PLAY_DARK_WAVE:			return Dark_Wave_Damage;
+		case SKILL_PLAY_SPIRITUAL_FLARE:	return Spiritual_Flare_Damage;
+		case SKILL_PLAY_LAND_OF_GHOST:		return Land_Of_Ghost_Damage;
+		case SKILL_PLAY_SCRATCH:			return Scratch_Damage;
+		case SKILL_PLAY_JUDGEMENT:			return Judgement_Damage;
+	}
+	return Mourning_Of_Pray_Damage;
+}
+
+static const int *ShamanSpellArea( DWORD play )
+{
+	switch( play ) {
+		case SKILL_PLAY_DARK_WAVE:			return Dark_Wave_Area;
+		case SKILL_PLAY_SPIRITUAL_FLARE:	return Spiritual_Flare_Area;
+		case SKILL_PLAY_LAND_OF_GHOST:		return Land_Of_Ghost_Area;
+	}
+	return Mourning_Of_Pray_Area;
+}
+
+// Bosses and the monsters of class 2 ignore the Shaman's hold and drain.
+static bool rsIsSkillImmune( smCHAR *lpChar )
+{
+	return lpChar->smCharInfo.wPlayClass[0]==1 || lpChar->smCharInfo.wPlayClass[0]==2;
+}
+
+// Haunt: drains absorb% of the monster's maximum life, less its bionic resistance, and heals the
+// caster by it, at most 40% of the caster's own maximum life.
+static void rsHauntDrain( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , int absorb )
+{
+	if ( lpChar->smCharInfo.Life[0]<=0 ) return;
+
+	int resistance = lpChar->smCharInfo.Resistance[sITEMINFO_BIONIC];
+	if ( resistance>100 ) resistance = 100;
+	if ( resistance<-100 ) resistance = -100;
+	absorb -= (absorb*resistance)/100;
+	int drain = (int)(((long long)lpChar->smCharInfo.Life[1]*absorb)/100);
+	if ( drain>lpChar->smCharInfo.Life[0] ) drain = lpChar->smCharInfo.Life[0];
+	if ( drain<=0 ) return;
+
+	AddSaturated( lpChar->smCharInfo.Life[0] , -static_cast<long long>(drain) );
+	if ( lpChar->lpAttackDamageList || lpChar->lpAttackDamageList_BlessCastle ) rsRecordCharDamage( lpPlayInfo , lpChar , drain );
+	if ( lpChar->smCharInfo.Life[0]<=0 ) {
+		lpChar->SetMotionFromCode( CHRMOTION_STATE_DEAD );
+		lpChar->lpExt2 = (void *)lpPlayInfo;
+	}
+
+	const int heal = (lpPlayInfo->smCharInfo.Life[1]*40)/100;
+	rsSendStolenLife( lpPlayInfo , drain<heal ? drain : heal );
+}
+
+// Haunt's drain and Soul Manacle's hold, applied once the hit passed rsRecvAttackData_Old's checks.
+void rsShamanHitEffect( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , DWORD skillCode )
+{
+	const int point = ((skillCode>>8)&0xF)-1;
+	if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_SHAMAN || point<0 || point>=10 ||
+		lpChar->smCharInfo.State!=smCHAR_STATE_ENEMY || rsIsSkillImmune( lpChar ) ) return;
+
+	switch( skillCode&0xFF ) {
+		case SKILL_PLAY_HAUNT:
+			rsHauntDrain( lpPlayInfo , lpChar , Haunt_LifeAbsorb[point] );
+			break;
+		case SKILL_PLAY_SOUL_MANACLE:
+			lpChar->PlayStopCount = Soul_Manacle_Time[point]<<4;
+			if ( lpChar->smCharInfo.Life[0] && lpChar->MotionInfo->State!=CHRMOTION_STATE_DEAD )
+				lpChar->SetMotionFromCode( CHRMOTION_STATE_DAMAGE );
+			break;
+	}
+}
+
+// Steps the monster back from the attacker and turns it to face them.
+static void rsTurnToAttacker( smCHAR *lpChar , rsPLAYINFO *lpPlayInfo )
+{
+	const int toward = GetRadian2D( lpChar->pX , lpChar->pZ ,lpPlayInfo->Position.x, lpPlayInfo->Position.z );
+	lpChar->Angle.y = (toward+ANGLE_180) & ANGCLIP;
+	lpChar->MoveAngle( 10 );
+	lpChar->Angle.y = toward;
+}
+
+// A spell's damage roll from the caster's level, Spirit and weapon damage; the weapon part is
+// capped by the character's damage limit like any client-sent damage.
+int SpellPower( rsPLAYINFO *lpPlayInfo , const SPELL_DAMAGE &spell , int spirit , const short weapon[2] )
+{
+	int bound[2];
+	for ( int i=0 ; i<2 ; i++ ) {
+		int damage = weapon[i]<lpPlayInfo->sLimitDamage[i] ? weapon[i] : lpPlayInfo->sLimitDamage[i];
+		if ( damage<0 ) damage = 0;
+		bound[i] = spell.Base[i] + (lpPlayInfo->smCharInfo.Level*spell.LevelPercent)/100 + spell.WeaponMultiplier[i]*damage;
+		if ( spell.SpiritDivisor[i] ) bound[i] += spirit/spell.SpiritDivisor[i];
+	}
+	return GetRandomPos( bound[0] , bound[1] );
+}
+
 int rsRecvAttackData_Old( rsPLAYINFO *lpPlayInfo , TRANS_ATTACKDATA *lpTransAttackData , smCHAR *lpTargetChar , int Type )
 {
 #ifdef	_W_SERVER
@@ -1003,37 +1143,23 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 			lpPlayInfo2->dwSkill_Berserker_Param = 0;
 		}
 	}
-	
 
-	//베이그 추가회피
-	if ( lpPlayInfo2->dwSkill_Vague_Time ) {
-		if ( lpPlayInfo2->dwSkill_Vague_Time>dwPlayServTime ) {
-			if ( (rand()%100)<Vague_EvasionPercent[lpPlayInfo2->dwSkill_Vague_Param] ) {
-
-#ifdef DISP_DAMAGE
-				if ( lpPlayInfo2->AdminMode>2 ) {
-					wsprintf( szDispDamage , ">%s 공격 추가회피 ( Vague[%d] )" , lpPlayInfo->smCharInfo.szName , Vague_EvasionPercent[lpPlayInfo2->dwSkill_Vague_Param] );
-					rsDisplayDamgeToClient( lpPlayInfo2 , szDispDamage );
-				}
-#endif
-
-				//추가회피 정보 클라리언트에 출력
-				smTransCommand.code = smTRANSCODE_SUCCESS_EVATION;
-				smTransCommand.size = sizeof( smTRANS_COMMAND );
-				smTransCommand.WParam = 0;
-				smTransCommand.LParam = SKILL_PLAY_VAGUE;
-				smTransCommand.SParam = lpPlayInfo->dwObjectSerial;
-				smTransCommand.EParam = 0;
-				lpPlayInfo2->lpsmSock->Send( (char *)&smTransCommand , smTransCommand.size , TRUE );
-
-				return FALSE;		//추가 회피 판정
-			}
+	if ( lpPlayInfo2->dwSkill_RainMaker_Time ) {
+		if ( lpPlayInfo2->dwSkill_RainMaker_Time>dwPlayServTime ) {
+			TransAttackData.Power -= Rain_Maker_Absorb[lpPlayInfo2->dwSkill_RainMaker_Param];
+			if ( TransAttackData.Power<0 ) return FALSE;
 		}
 		else {
-			lpPlayInfo2->dwSkill_Vague_Time = 0;
-			lpPlayInfo2->dwSkill_Vague_Param = 0;
+			lpPlayInfo2->dwSkill_RainMaker_Time = 0;
+			lpPlayInfo2->dwSkill_RainMaker_Param = 0;
 		}
 	}
+	
+
+	if ( rsBuffEvades( lpPlayInfo2 , lpPlayInfo2->dwSkill_Vague_Time , lpPlayInfo2->dwSkill_Vague_Param , Vague_EvasionPercent , SKILL_PLAY_VAGUE , lpPlayInfo->dwObjectSerial , lpPlayInfo->smCharInfo.szName ) )
+		return FALSE;
+	if ( rsBuffEvades( lpPlayInfo2 , lpPlayInfo2->dwSkill_Alas_Time , lpPlayInfo2->dwSkill_Alas_Param , Alas_Evasion , SKILL_PLAY_ALAS , lpPlayInfo->dwObjectSerial , lpPlayInfo->smCharInfo.szName ) )
+		return FALSE;
 
 	if ( lpPlayInfo2->dwSkill_GodlyShied_Time ) {	//공격력 감소 (흡수력 미리적용)- 가들리쉴드사용
 		if ( lpPlayInfo2->dwSkill_GodlyShied_Time>dwPlayServTime ) {
@@ -1600,7 +1726,6 @@ int RecvRangeAttack( rsPLAYINFO *lpPlayInfo , TRANS_SKIL_ATTACKDATA *lpTransSkil
 	int	rs,time;
 	int life,TotalLife;
 	int	StunFlag;
-	smTRANS_COMMAND	smTransCommand;
 	int	dDist;
 	int	SkillCode , SkillPoint;
 	int	StnPers;
@@ -1983,6 +2108,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 		break;
 	case 2:	//로어
 	case 5:	//쉴드스트라이크
+	case 10:	//Chasing Hunt
 	case 201:	//Compulsion
 		for( cnt2=0;cnt2<STG_MONSTER_MAX;cnt2++ ) {
 			lpChar = lpStgArea->lpCharMonster[cnt2];
@@ -2029,14 +2155,14 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 #endif
 
 						}
-						else if (lpTransSkilAttackData->AttackState==201 ) {	//Compulsion
+						else if (lpTransSkilAttackData->AttackState==201 || lpTransSkilAttackData->AttackState==10 ) {	//Compulsion, Chasing Hunt
 
 							if ( lpChar->smCharInfo.dwCharSoundCode!=snCHAR_SOUND_DEATHKNIGHT && lpChar->smCharInfo.dwCharSoundCode!=snCHAR_SOUND_BABEL && lpChar->smCharInfo.dwCharSoundCode!=snCHAR_SOUND_KELVEZU && lpChar->smCharInfo.dwCharSoundCode!=snCHAR_SOUND_MOKOVA ) 
 							{
 								lpChar->lpTargetPlayInfo = 0;
 								lpChar->lpTargetChar = 0;
 
-								cnt = Compulsion_Time[SkillPoint]*1000;
+								cnt = ( lpTransSkilAttackData->AttackState==10 ? Chasing_Hunt_Time : Compulsion_Time )[SkillPoint]*1000;
 								//cnt = 12*1000;
 
 								lpChar->lpCompulsionPlayInfo = lpPlayInfo;
@@ -2251,14 +2377,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 		}
 		if ( TotalLife>0 ) {
 			//빼앗은 생명력을 보내준다
-			smTransCommand.code = smTRANSCODE_VIRTURAL_POTION;
-			smTransCommand.size = sizeof( smTRANS_COMMAND );
-			smTransCommand.WParam = TotalLife;
-			smTransCommand.LParam = 0;
-			smTransCommand.SParam = 0;
-			smTransCommand.EParam = 0;
-			if ( lpPlayInfo->lpsmSock ) 
-				lpPlayInfo->lpsmSock->Send2( (char *)&smTransCommand , smTransCommand.size , TRUE );
+			rsSendStolenLife( lpPlayInfo , TotalLife );
 		}
 		break;
 
@@ -2345,15 +2464,18 @@ int Distortion_Area[10]             = {120,125,130,135,140,145,150,155,160,165};
 int Distortion_Time[10]             = {4,5,6,7,8,9,10,11,12,13};
 int Distortion_UseMana[10]          = {105,110,115,120,125,130,135,140,145,150};   
 */
-	case 8:
-		// Wisp: weakens the monsters' attacks.
+	case 9:
+		// Curse Lazy: slows the monsters and wakes them from a stun.
 		for( cnt2=0;cnt2<STG_MONSTER_MAX;cnt2++ ) {
 			lpChar = lpStgArea->lpCharMonster[cnt2];
 			if ( lpChar && lpChar->Flag && lpChar->smCharInfo.State && lpChar->MotionInfo->State!=CHRMOTION_STATE_DEAD ) {
 				for( cnt=0;cnt<lpTransSkilAttackData->TargetCount;cnt++) {
 					if ( lpChar->dwObjectSerial==lpTransSkilAttackData->dwTarObjectSerial[cnt] ) {
 						if ( rsCheckAttackRange( lpTransSkilAttackData->x,lpTransSkilAttackData->y, lpTransSkilAttackData->z, lpChar , dDist ) ) {
-							ApplyHolyMind( lpChar , Wisp_Damage[SkillPoint] , Wisp_Time[SkillPoint] );
+							lpChar->PlayStunCount = 0;
+							lpChar->PlaySlowCount = Curse_Lazy_Time[SkillPoint]*17;
+							lpChar->PlaySlowSpeed = 240-(240*Curse_Lazy_Speed[SkillPoint])/100;
+							if ( lpChar->smCharInfo.Life[0] ) rsTurnToAttacker( lpChar , lpPlayInfo );
 						}
 						break;
 					}
@@ -2819,14 +2941,7 @@ int RecvRangeAttack( rsPLAYINFO *lpPlayInfo , TRANS_SKIL_ATTACKDATA *lpTransSkil
 		}
 		if ( TotalLife>0 ) {
 			//빼앗은 생명력을 보내준다
-			smTransCommand.code = smTRANSCODE_VIRTURAL_POTION;
-			smTransCommand.size = sizeof( smTRANS_COMMAND );
-			smTransCommand.WParam = TotalLife;
-			smTransCommand.LParam = 0;
-			smTransCommand.SParam = 0;
-			smTransCommand.EParam = 0;
-			if ( lpPlayInfo->lpsmSock ) 
-				lpPlayInfo->lpsmSock->Send2( (char *)&smTransCommand , smTransCommand.size , TRUE );
+			rsSendStolenLife( lpPlayInfo , TotalLife );
 		}
 		break;
 
@@ -2903,7 +3018,7 @@ int rsCheckSkillLevel( rsPLAYINFO *lpPlayInfo , DWORD dwSkillCode )
 	DWORD	dwCodeByte = dwSkillCode&0xF;
 	int		lv = lpPlayInfo->smCharInfo.Level;
 
-	if ( dwCode>=0xC0 ) return TRUE;
+	if ( dwCode>=0xC0 && (dwCode&0xF0)!=0xE0 ) return TRUE;
 
 	if ( dwSkillCode==SKILL_PLAY_PIKEWIND || dwSkillCode==SKILL_PLAY_ENCHANT_WEAPON ) return TRUE;
 
@@ -3410,7 +3525,6 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 		case SKILL_PLAY_STINGER:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_ASSASSIN ) return FALSE;
 			lpTransAttackData->Power += GetRandomPos( Stinger_Damage[Point][0] , Stinger_Damage[Point][1] );
-			lpTransAttackData->AttackState = (lpTransAttackData->AttackState&0xFFFF0000)+2;
 			if ( lpChar && (lpChar->smCharInfo.Brood==smCHAR_MONSTER_NORMAL || lpChar->smCharInfo.Brood==smCHAR_MONSTER_MUTANT) )
 				lpTransAttackData->Power += (lpTransAttackData->Power*30)/100;
 			break;
@@ -3423,6 +3537,28 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 		case SKILL_PLAY_PASTING_SHADOW:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_ASSASSIN ) return FALSE;
 			lpTransAttackData->Power += (lpTransAttackData->Power*AssassinStrikeBoost( dwSkillCode )[Point])/100;
+			break;
+
+		case SKILL_PLAY_DARK_BOLT:
+		case SKILL_PLAY_SCRATCH:
+		case SKILL_PLAY_JUDGEMENT:
+			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_SHAMAN ) return FALSE;
+			lpTransAttackData->Power = SpellPower( lpPlayInfo , ShamanSpell( dwSkillCode )[Point] , lpTransAttackData2->Critical[1] , lpTransAttackData2->Power2 );
+			lpTransAttackData2->Critical[0] = 0;
+			// Scratch and Judgement carry no element: no resistance, no Enchant Weapon element.
+			if ( dwSkillCode!=SKILL_PLAY_DARK_BOLT )
+				lpTransAttackData->AttackState |= sITEMINFO_NONE<<16;
+			break;
+
+		case SKILL_PLAY_HAUNT:
+			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_SHAMAN ) return FALSE;
+			lpTransAttackData->Power = GetRandomPos( Haunt_Damage[Point][0] , Haunt_Damage[Point][1] );
+			lpTransAttackData2->Critical[0] = 0;
+			break;
+
+		case SKILL_PLAY_SOUL_MANACLE:
+			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_SHAMAN ) return FALSE;
+			lpTransAttackData->Power = 0;
 			break;
 
 		case SKILL_PLAY_CHAIN_LANCE:		//체인렌스
@@ -3748,6 +3884,17 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 	return TRUE;
 }
 
+bool rsHasShamanCompanion( rsPLAYINFO *lpPlayInfo )
+{
+	return lpPlayInfo->dwSkill_AdventMigal_Time>dwPlayServTime || lpPlayInfo->dwSkill_AdventMidranda_Time>dwPlayServTime;
+}
+
+// A party member of any class and level repeating the Shaman's Mourning of Pray.
+static bool rsIsMourningEcho( rsPLAYINFO *lpPlayInfo , DWORD play )
+{
+	return play==SKILL_PLAY_MOURNING_OF_PRAY && lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_SHAMAN && rsHasShamanCompanion( lpPlayInfo );
+}
+
 // Vanish and Blind share the stealth state; each class reads its own table.
 int StealthDamagePercent( rsPLAYINFO *lpPlayInfo )
 {
@@ -3880,6 +4027,15 @@ int rsSetSkillPlus( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA *
 		}
 
 		lpTransAttackData->Power += Berserker_AddAttack[lpPlayInfo->dwSkill_Berserker_Param];
+	}
+
+	if ( lpPlayInfo->dwSkill_AdventMigal_Time ) {
+		if ( lpPlayInfo->dwSkill_AdventMigal_Time<dwPlayServTime ) {
+			lpPlayInfo->dwSkill_AdventMigal_Time = 0;
+			lpPlayInfo->dwSkill_AdventMigal_Param = 0;
+		}
+		else
+			lpTransAttackData->Power += Advent_Migal_Damage[lpPlayInfo->dwSkill_AdventMigal_Param];
 	}
 
 	if ( lpPlayInfo->dwSkill_ForceOfNature_Time ) {
@@ -4155,7 +4311,8 @@ int AddRangeForceOrbPower( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_SKIL_
 	case SKILL_PLAY_SOUL_SUCKER: // 박재원 - 쏘울썩커도 매직 포스 적용시 제외시킨다.
 	case SKILL_PLAY_X_RAGE: // 박재원 - 익스티림 레이지도 매직 포스 적용시 제외시킨다.
 	case SKILL_PLAY_SOUL_SHOCK:
-	case SKILL_PLAY_WISP:
+	case SKILL_PLAY_CURSE_LAZY:
+	case SKILL_PLAY_CHASING_HUNT:
 	case SKILL_PLAY_EXPANSION: // 박재원 - 익스팬션도 매직 포스 적용시 제외시킨다.
 
 		return FALSE;
@@ -4515,7 +4672,8 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 		rsBillingItemSkill( lpPlayInfo , lpChar , 1 , TransAttackData.Power , lpTransAttackData->SkillCode&0xFF );
 
 
-		rsRecvAttackData_Old( lpPlayInfo , &TransAttackData , lpChar , TRUE );
+		if ( rsRecvAttackData_Old( lpPlayInfo , &TransAttackData , lpChar , TRUE )==TRUE )
+			rsShamanHitEffect( lpPlayInfo , lpChar , lpTransAttackData->SkillCode );
 
 		if ( lpChar->dwTargetLockTime==0 && (
 			lpChar->smCharInfo.dwCharSoundCode==snCHAR_SOUND_DEATHKNIGHT ||  
@@ -4638,7 +4796,7 @@ int rsSetSkillRangeAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTAC
 	}
 
 	//레벨로 정상적인 스킬 코드인지 검사
-	if ( rsCheckSkillLevel( lpPlayInfo , dwSkillCode )==FALSE ) {
+	if ( !rsIsMourningEcho( lpPlayInfo , dwSkillCode ) && rsCheckSkillLevel( lpPlayInfo , dwSkillCode )==FALSE ) {
 		if ( lpPlayInfo->WarningCount<5 ) {
 			//오류 로그 남기기
 			smTransCommand.size = sizeof(smTRANS_COMMAND);
@@ -4670,6 +4828,38 @@ int rsSetSkillRangeAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTAC
 			lpTransSkillAttackData->AttackState = 3;
 			return TRUE;
 
+		case SKILL_PLAY_DARK_WAVE:
+		case SKILL_PLAY_SPIRITUAL_FLARE:
+		case SKILL_PLAY_LAND_OF_GHOST:
+		case SKILL_PLAY_MOURNING_OF_PRAY:
+			// Party members with Migal or Midranda echo Mourning of Pray with their own level and stat.
+			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_SHAMAN && !rsIsMourningEcho( lpPlayInfo , dwSkillCode ) ) return FALSE;
+			lpTransSkillAttackData->AttackSize = ShamanSpellArea( dwSkillCode )[Point];
+			pow = SpellPower( lpPlayInfo , ShamanSpell( dwSkillCode )[Point] , lpTransRangeAttack->Critical[1] , lpTransRangeAttack->Power2 );
+			lpTransSkillAttackData->AttackState = 0;
+			if ( dwSkillCode==SKILL_PLAY_DARK_WAVE ) {
+				// 70% to everyone in the wave, the other 30% to the target it was aimed at.
+				lpTransSkillAttackData->Power = (pow*70)/100;
+				if ( lpChar ) lpTransAttackData->Power = (pow*30)/100;
+			}
+			else
+				lpTransSkillAttackData->Power = pow;
+			return TRUE;
+
+		case SKILL_PLAY_CURSE_LAZY:
+			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_SHAMAN ) return FALSE;
+			lpTransSkillAttackData->AttackSize = Curse_Lazy_Area[Point];
+			lpTransSkillAttackData->Power = 0;
+			lpTransSkillAttackData->AttackState = 9;
+			return TRUE;
+
+		case SKILL_PLAY_CHASING_HUNT:
+			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_SHAMAN ) return FALSE;
+			lpTransSkillAttackData->AttackSize = Compulsion_Area[Point];
+			lpTransSkillAttackData->Power = 0;
+			lpTransSkillAttackData->AttackState = 10;
+			return TRUE;
+
 		case SKILL_PLAY_SOUL_SHOCK:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_ASSASSIN ) return FALSE;
 			lpTransSkillAttackData->AttackSize = Soul_Shock_Range[Point];
@@ -4677,27 +4867,23 @@ int rsSetSkillRangeAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTAC
 			lpTransSkillAttackData->AttackState = 2;
 			return TRUE;
 
-		case SKILL_PLAY_WISP:
-			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_ASSASSIN ) return FALSE;
-			lpTransSkillAttackData->AttackSize = Wisp_Range[Point];
-			lpTransSkillAttackData->Power = 0;
-			lpTransSkillAttackData->AttackState = 8;
-			return TRUE;
-
 		case SKILL_PLAY_BEAT_UP:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_ASSASSIN ) return FALSE;
 			lpTransSkillAttackData->AttackSize = Beat_Up_Range;
 			pow = GetRandomPos( lpTransRangeAttack->Power[0] , lpTransRangeAttack->Power[1] );
-			lpTransSkillAttackData->Power = pow+(pow*Beat_Up_Damage[Point])/100;
+			pow += (pow*Beat_Up_Damage[Point])/100;
 			lpTransSkillAttackData->AttackState = 0;
-			return TRUE;
-
-		case SKILL_PLAY_POLLUTION:
-			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_ASSASSIN ) return FALSE;
-			if ( lpTransSkillAttackData->TargetCount>Pollution_Hits[Point] ) return FALSE;
-			lpTransSkillAttackData->AttackSize = Pollution_Range[Point];
-			lpTransSkillAttackData->Power = GetRandomPos( Pollution_Damage[Point][0] , Pollution_Damage[Point][1] );
-			lpTransSkillAttackData->AttackState = 106;
+			// The target takes the full blow; the others around it, half.
+			lpTransSkillAttackData->Power = pow/2;
+			if ( lpChar ) {
+				lpTransAttackData->Power = pow;
+				for( cnt=0;cnt<lpTransSkillAttackData->TargetCount;cnt++) {
+					if ( lpTransSkillAttackData->dwTarObjectSerial[cnt]==lpChar->dwObjectSerial ) {
+						lpTransSkillAttackData->dwTarObjectSerial[cnt] = lpTransSkillAttackData->dwTarObjectSerial[--lpTransSkillAttackData->TargetCount];
+						break;
+					}
+				}
+			}
 			return TRUE;
 
 		case SKILL_PLAY_ROAR:				//로어
@@ -4973,9 +5159,11 @@ int rsSetSkillRangeAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTAC
 			lpTransSkillAttackData->AttackState = 105;
 			return TRUE;
 
+		case SKILL_PLAY_POLLUTION:
 		case SKILL_PLAY_VENOM_SPEAR:		//베놈스피어
-			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_PIKEMAN ) return FALSE;	//파이크맨 전용
-			if ( lpTransSkillAttackData->TargetCount>VenomSpear_Num[Point] ) return FALSE;	//독창 타겟 수보다 많음
+			// Pollution's hit is Venom Spear's: half the weapon damage, with poison.
+			if ( lpPlayInfo->smCharInfo.JOB_CODE!=( dwSkillCode==SKILL_PLAY_POLLUTION ? JOBCODE_ASSASSIN : JOBCODE_PIKEMAN ) ) return FALSE;
+			if ( lpTransSkillAttackData->TargetCount>( dwSkillCode==SKILL_PLAY_POLLUTION ? Pollution_Hits[Point] : VenomSpear_Num[Point] ) ) return FALSE;
 
 			//데미지 최대지 초과
 			if ( lpTransRangeAttack->Power2[0]>lpPlayInfo->sLimitDamage[0] )
@@ -5795,7 +5983,8 @@ int	rsBillingItemSkill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , int HitMonster
 	if ( SkillCode==SKILL_PLAY_ROAR || SkillCode==SKILL_PLAY_METAL_GOLEM || SkillCode==SKILL_PLAY_COMPULSION || SkillCode==SKILL_PLAY_EXTINCTION ||
 		SkillCode==SKILL_PLAY_RECALL_WOLVERIN || SkillCode==SKILL_PLAY_FIRE_ELEMENTAL || SkillCode==SKILL_PLAY_DISTORTION ||
 		SkillCode==SKILL_PLAY_PET_ATTACK || SkillCode==SKILL_PLAY_PET_ATTACK2 || SkillCode==SKILL_PLAY_SOUL_SHOCK ||
-		SkillCode==SKILL_PLAY_WISP || lpPlayInfo->Position.Area==rsCASTLE_FIELD )
+		SkillCode==SKILL_PLAY_CURSE_LAZY || SkillCode==SKILL_PLAY_CHASING_HUNT ||
+		SkillCode==SKILL_PLAY_RECALL_BLOODYKNIGHT || lpPlayInfo->Position.Area==rsCASTLE_FIELD )
 	{
 		return FALSE;
 	}

@@ -3190,6 +3190,98 @@ void AssaSkill3ElementalShot::Main()
 }
 
 
+namespace
+{
+// Characters stand on their position; effects aim at the chest.
+constexpr int ParticleHeight = 10*fONE;
+
+POINT3D ChestOf(const smCHAR *character)
+{
+	return { character->pX, character->pY + ParticleHeight, character->pZ };
+}
+}
+
+void AssaSkillParticleShot::Start(POINT3D *pCur, smCHAR *target, const char *flight, const char *hit, DWORD hitSound, int yaw)
+{
+	Posi = *pCur;
+	Target = target;
+	TargetSerial = target->dwObjectSerial;
+	HitParticle = hit;
+	HitSound = hitSound;
+	ParticleID = flight ? g_NewParticleMgr.Start(const_cast<char *>(flight), Posi) : -1;
+
+	// Leaves forward at a random speed, then steers onto the target.
+	GetRadian3D( Posi.x,Posi.y, Posi.z, target->pX, target->pY + ParticleHeight, target->pZ );
+	GetMoveLocation( 0, 0, (512 + EffectRandom()%512), GeoResult_X, (GeoResult_Y+yaw)&ANGCLIP, 0 );
+	Velocity[0] = float(GeoResult_X);
+	Velocity[1] = float(GeoResult_Y);
+	Velocity[2] = float(GeoResult_Z);
+	Max_Time = 100;
+}
+
+void AssaSkillParticleShot::Main()
+{
+	if ( !Target->Flag || Target->dwObjectSerial != TargetSerial ) {
+		if ( ParticleID != -1 ) g_NewParticleMgr.SetStop(ParticleID);
+		ParticleID = -1;
+		Time = Max_Time;
+		return;
+	}
+	const POINT3D aim = ChestOf(Target);
+	float delta[3] = { float(aim.x - Posi.x), float(aim.y - Posi.y), float(aim.z - Posi.z) };
+	const float distance = sqrtf(delta[0]*delta[0] + delta[1]*delta[1] + delta[2]*delta[2]);
+	const float maxSpeed = 10.f*fONE;
+	const float decay = distance < 100.f*fONE ? 0.85f : 0.9f;
+	float speed = 0.f;
+	for ( int i = 0; i < 3; i++ ) {
+		Velocity[i] = Velocity[i]*decay + (distance > 0.f ? delta[i]/distance*maxSpeed*(1.f - decay) : 0.f);
+		speed += Velocity[i]*Velocity[i];
+	}
+	speed = sqrtf(speed);
+	if ( speed > maxSpeed )
+		for ( float &v : Velocity ) v *= maxSpeed/speed;
+	Posi.x += int(Velocity[0]);
+	Posi.y += int(Velocity[1]);
+	Posi.z += int(Velocity[2]);
+
+	if ( distance < 15.f*fONE || Time + 1 >= Max_Time ) {
+		if ( ParticleID != -1 ) g_NewParticleMgr.SetStop(ParticleID);
+		ParticleID = -1;
+		if ( HitParticle ) g_NewParticleMgr.Start(const_cast<char *>(HitParticle), aim);
+		if ( HitSound ) SkillPlaySound( HitSound, aim.x, aim.y, aim.z );
+		HitParticle = nullptr;
+		HitSound = 0;
+		Time = Max_Time;
+		return;
+	}
+
+	if ( ParticleID != -1 )
+		g_NewParticleMgr.SetPos(ParticleID, Priston::Render::Float3{ (float)Posi.x, (float)Posi.y, (float)Posi.z });
+}
+
+void AssaSkillParticleAura::Start(const char *name, smCHAR *character, int seconds, DWORD code)
+{
+	Character = character;
+	Serial = character->dwObjectSerial;
+	Code = code;
+	Posi = ChestOf(character);
+	ParticleID = g_NewParticleMgr.Start(const_cast<char *>(name), Posi);
+	Extend(seconds);
+}
+
+void AssaSkillParticleAura::Main()
+{
+	if ( !Character->Flag || Character->dwObjectSerial != Serial || Time + 1 >= Max_Time ) {
+		if ( ParticleID != -1 ) g_NewParticleMgr.SetStop(ParticleID);
+		ParticleID = -1;
+		Time = Max_Time;
+		return;
+	}
+	Posi = ChestOf(Character);
+	if ( ParticleID != -1 )
+		g_NewParticleMgr.SetPos(ParticleID, Priston::Render::Float3{ (float)Posi.x, (float)Posi.y, (float)Posi.z });
+}
+
 AssaSkill3BombShot::AssaSkill3BombShot()
 {
 	ParticleID = -1;

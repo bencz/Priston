@@ -750,6 +750,87 @@ F_Pollution,SKILL_POLLUTION,SIN_SKILL_USE_RIGHT,Pollution_UseMana},
 {0,0,0},			{sinWD1,0,0,0,0,0,0,0},
 F_Pasting_Shadow,SKILL_PASTING_SHADOW,SIN_SKILL_USE_RIGHT,Pasting_Shadow_UseMana},
 
+//Shaman
+{"Dark Bolt",		"Attack an enemy with a small   dark orb.",
+10,		8,1,		84,2,
+{0,0,0},			{sinWN1,0,0,0,0,0,0,0},
+F_Dark_Bolt,SKILL_DARK_BOLT,SIN_SKILL_USE_ALL,Dark_Bolt_UseMana},
+
+{"Dark Wave",		"Attack an enemy with multiple  Dark Bolts.",
+12,		19,1,		82,2,
+{0,0,0},			{sinWN1,0,0,0,0,0,0,0},
+F_Dark_Wave,SKILL_DARK_WAVE,SIN_SKILL_USE_RIGHT,Dark_Wave_UseMana},
+
+{"Curse Lazy",		"Cast a curse on the enemy,     slowing them temporarily.",
+14,		20,1,		100,2,
+{0,0,0},			{sinWN1,0,0,0,0,0,0,0},
+F_Curse_Lazy,SKILL_CURSE_LAZY,SIN_SKILL_USE_RIGHT,Curse_Lazy_UseMana},
+
+{"Inner Peace",		"By receiving the ancients'     spirit, permanently increase   maximum mana.",
+17,		0,0,		0,0,
+{0,0,0},			{0,0,0,0,0,0,0,0},
+F_Inner_Peace,SKILL_INNER_PEACE,SIN_SKILL_USE_NOT,0},
+
+{"Spiritual Flare",		"Use powerful sorcery to deal   damage to the enemy and nearby targets.",
+20,		21,1,		82,2,
+{0,0,0},			{sinWN1,0,0,0,0,0,0,0},
+F_Spiritual_Flare,SKILL_SPIRITUAL_FLARE,SIN_SKILL_USE_RIGHT,Spiritual_Flare_UseMana},
+
+{"Soul Manacle",		"Bind the target's soul with    sorcery.",
+23,		23,1,		100,2,
+{0,0,0},			{sinWN1,0,0,0,0,0,0,0},
+F_Soul_Manacle,SKILL_SOUL_MANACLE,SIN_SKILL_USE_RIGHT,Soul_Manacle_UseMana},
+
+{"Chasing Hunt",		"Gather nearby enemies onto one place.",
+26,		27,1,		100,2,
+{0,0,0},			{sinWN1,0,0,0,0,0,0,0},
+F_Chasing_Hunt,SKILL_CHASING_HUNT,SIN_SKILL_USE_RIGHT,Chasing_Hunt_UseMana},
+
+{"Advent Migal",		"Summon Migal to increase attackdamage for yourself and party  members.",
+30,		28,1,		800,0,
+{0,0,0},			{sinWN1,0,0,0,0,0,0,0},
+F_Advent_Migal,SKILL_ADVENT_MIGAL,SIN_SKILL_USE_RIGHT,Advent_Migal_UseMana},
+
+{"Rain Maker",		"Raise absorption at the cost of maximum mana.",
+40,		31,1,		134,1,
+{0,0,0},			{sinWN1,0,0,0,0,0,0,0},
+F_Rain_Maker,SKILL_RAIN_MAKER,SIN_SKILL_USE_RIGHT,Rain_Maker_UseMana},
+
+{"Land Of Ghost",		"Call down cursed phantoms to   deal massive damage to nearby  enemies.",
+43,		33,1,		134,1,
+{0,0,0},			{sinWN1,0,0,0,0,0,0,0},
+F_Land_Of_Ghost,SKILL_LAND_OF_GHOST,SIN_SKILL_USE_RIGHT,Land_Of_Ghost_UseMana},
+
+{"Haunt",		"Using the ghost's strength,    deal damage to the enemy and   absorb their life.",
+46,		35,1,		110,2,
+{0,0,0},			{sinWN1,0,0,0,0,0,0,0},
+F_Haunt,SKILL_HAUNT,SIN_SKILL_USE_RIGHT,Haunt_UseMana},
+
+{"Scratch",		"Deal damage through the claws  summoned ghost.",
+50,		32,1,		82,2,
+{0,0,0},			{sinWN1,0,0,0,0,0,0,0},
+F_Scratch,SKILL_SCRATCH,SIN_SKILL_USE_RIGHT,Scratch_UseMana},
+
+{"Recall BloodyKnight",		"Summon a Cursed Bloody Knight  using sorcery.",
+60,		41,1,		900,0,
+{0,0,0},			{sinWN1,0,0,0,0,0,0,0},
+F_Recall_BloodyKnight,SKILL_RECALL_BLOODYKNIGHT,SIN_SKILL_USE_RIGHT,Recall_BloodyKnight_UseMana},
+
+{"Judgement",		"Deal damage by shooting a      stream of darkness at the      enemy.",
+63,		41,1,		82,2,
+{0,0,0},			{sinWN1,0,0,0,0,0,0,0},
+F_Judgement,SKILL_JUDGEMENT,SIN_SKILL_USE_RIGHT,Judgement_UseMana},
+
+{"Advent Midranda",		"Summon Midranda to increase    attack speed of yourself and   party members.",
+66,		39,1,		800,0,
+{0,0,0},			{sinWN1,0,0,0,0,0,0,0},
+F_Advent_Midranda,SKILL_ADVENT_MIDRANDA,SIN_SKILL_USE_RIGHT,Advent_Midranda_UseMana},
+
+{"Mourning Of Pray",		"With the power of Miranda and  Migal, deal damage to nearby   enemies.",
+70,		47,1,		120,0,
+{0,0,0},			{sinWN1,0,0,0,0,0,0,0},
+F_Mourning_Of_Pray,SKILL_MOURNING_OF_PRAY,SIN_SKILL_USE_RIGHT,Mourning_Of_Pray_UseMana},
+
 
 {"Orb",		"It improves ATK Power with Orb's power",
 0,		0,0,		0,0,

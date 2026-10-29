@@ -23,15 +23,11 @@ namespace fs = std::filesystem;
 
 // Test fixtures only: candidate resources from the client pack, not skill
 // definitions, runtime dispatch, or an alternate class registration system.
-enum class ParticleExpectation { Compiles, InvalidEventTiming };
-
 struct ParticleFixture
 {
     const char* name = nullptr;
-    ParticleExpectation expectation = ParticleExpectation::Compiles;
     constexpr ParticleFixture() = default;
-    constexpr ParticleFixture(const char* name, ParticleExpectation expectation = ParticleExpectation::Compiles)
-        : name(name), expectation(expectation) {}
+    constexpr ParticleFixture(const char* name) : name(name) {}
 };
 
 struct SkillFixture
@@ -88,8 +84,8 @@ constexpr SkillFixture shamanSkills[] = {
     {"AdventMigal", "MS30 A_Migal", {"MigalStart", "MigalMember", "MigalEnd"}, {"AMichal01.wav", "AMichal02.wav"}},
     {"RainMaker", "MS40 R_Maker", {"RainMaker1", "RainMaker2"}, {"Rainmaker01.wav", "Rainmaker02.wav"}},
     {"LandOfGhost", "MS43 L_Ghost", {"LandOfGhost1", "LandOfGhost2"}, {"LOGhost01.wav", "LOGhost02.wav"}},
-    // Haunt1 contains "fade so partanglez" without at/initial/final timing.
-    {"Haunt", "MS46 Haunt", {ParticleFixture{"Haunt1", ParticleExpectation::InvalidEventTiming}, "Haunt2"}, {"Haunt01.wav", "Haunt02.wav"}},
+    // Haunt1 has "fade so partanglez" without a time; like the original client it compiles at time 0.
+    {"Haunt", "MS46 Haunt", {"Haunt1", "Haunt2"}, {"Haunt01.wav", "Haunt02.wav"}},
     {"Scratch", "MS50 Scratch", {"ScratchAura", "Scratch1", "Scratch2"}, {"Scratch01.wav", "Scratch02.wav"}},
     {"RecallBloodyKnight", "MS60 R_Knight", {"RecallBloodyKnight"}, {"BloodyKinght01.wav", "BloodyKinght02.wav"}},
     {"Judgement", "MS63 Judge", {"JudgementStart", "JudgementHit"}, {"Judgement01.wav", "Judgement02.wav"}},
@@ -193,12 +189,6 @@ void CheckParticle(ParticleFixture asset, std::set<std::string>& textures)
     } scope;
     const bool compiled = scope.emitter.AddScript(script);
     Require(ReadFile(hostPath) == original, "Particle compilation modified an asset: " + key);
-    if (asset.expectation == ParticleExpectation::InvalidEventTiming)
-    {
-        Require(!compiled, "Known invalid timing no longer rejected; review the test expectation: " + key);
-        std::cout << "  Pending asset correction: event timing is missing; not started." << std::endl;
-        return;
-    }
     Require(compiled, "Emitter compiler rejected " + key);
     scope.emitter.SetPos({0, 0, 0});
     scope.emitter.Start();
@@ -271,7 +261,7 @@ int RunClassSkillAssetsTests()
         Require(baseline[i] != nullptr, "Cannot prepare the existing script-cache population");
     }
     std::set<std::string> particles, textures, sounds;
-    unsigned buttons = 0, pendingParticles = 0;
+    unsigned buttons = 0;
     for (const auto& assets : classes)
     {
         Require(assets.skillCount == 16, "T1-T4 asset set is incomplete");
@@ -288,10 +278,7 @@ int RunClassSkillAssetsTests()
             }
             for (const auto particle : skill.particles)
                 if (particle.name && particles.insert(particle.name).second)
-                {
                     CheckParticle(particle, textures);
-                    if (particle.expectation != ParticleExpectation::Compiles) ++pendingParticles;
-                }
             for (const auto name : skill.sounds)
             {
                 if (!name) continue;
@@ -312,7 +299,7 @@ int RunClassSkillAssetsTests()
             "Additional particle loads invalidated an existing script pointer");
     }
     std::cout << "Class presentation: " << buttons << " buttons, " << particles.size()
-        << " particle scripts (" << pendingParticles << " pending), " << textures.size() << " textures, " << sounds.size()
+        << " particle scripts, " << textures.size() << " textures, " << sounds.size()
         << " sound headers; M6/M7 gameplay bindings remain disabled.\n";
     return 0;
 }

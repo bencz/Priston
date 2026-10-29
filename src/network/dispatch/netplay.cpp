@@ -3536,6 +3536,9 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 				case SKILL_PLAY_FIRE_ELEMENTAL:
 					cnt = SKILL_FIRE_ELEMENTAL;
 					break;
+				case SKILL_PLAY_RECALL_BLOODYKNIGHT:
+					cnt = SKILL_RECALL_BLOODYKNIGHT;
+					break;
 			}
 			cSkill.CancelContinueSkill( cnt );
 			break;
@@ -9786,16 +9789,17 @@ int RecvPartySkillFromServer( TRANS_PARTY_SKILL *lpTransPartySkill )
 
 	switch( lpTransPartySkill->dwSkillCode ) {
 		case SKILL_PLAY_ALAS:
+		case SKILL_PLAY_ADVENT_MIGAL:
+		case SKILL_PLAY_ADVENT_MIDRANDA:
+		case SKILL_PLAY_MOURNING_OF_PRAY:
 			for( cnt=1;cnt<lpTransPartySkill->PartyCount;cnt++ ) {
-				if ( lpCurPlayer->dwObjectSerial==lpTransPartySkill->dwPartyUser[cnt] ) {
-					AlasPartyMember( lpCurPlayer , lpTransPartySkill->Point );
-					continue;
-				}
-				for( cnt2=0;cnt2<OTHER_PLAYER_MAX;cnt2++) {
-					if ( chrOtherPlayer[cnt2].Flag &&
-						chrOtherPlayer[cnt2].dwObjectSerial==lpTransPartySkill->dwPartyUser[cnt] )
-						AlasPartyMember( &chrOtherPlayer[cnt2] , lpTransPartySkill->Point );
-				}
+				smCHAR *lpMember = FindChrPlayer( lpTransPartySkill->dwPartyUser[cnt] );
+				if ( !lpMember ) continue;
+				if ( lpTransPartySkill->dwSkillCode==SKILL_PLAY_ALAS )
+					AlasPartyMember( lpMember , lpTransPartySkill->Point );
+				else
+					ShamanPartyMember( lpMember , lpTransPartySkill->dwSkillCode , lpTransPartySkill->Point ,
+						lpTransPartySkill->wParam , lpTransPartySkill->lParam );
 			}
 			break;
 

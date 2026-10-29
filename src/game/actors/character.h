@@ -295,19 +295,19 @@ struct smCHARTOOL
 #define SKILL_PLAY_FROST_WIND           0x3D
 #define SKILL_PLAY_POLLUTION            0x3F
 #define SKILL_PLAY_PASTING_SHADOW       0x3E
-// Shaman
+// Shaman: tier by low nibble as the Assassin's; the summon, which deals no damage, takes nibble 0.
 #define SKILL_PLAY_DARK_BOLT            0xE1
 #define SKILL_PLAY_DARK_WAVE            0xE2
 #define SKILL_PLAY_CURSE_LAZY           0xE3
-#define SKILL_PLAY_SPIRITUAL_FLARE      0xE4
-#define SKILL_PLAY_SOUL_MANACLE         0xE5
-#define SKILL_PLAY_CHASING_HUNT         0xE6
-#define SKILL_PLAY_ADVENT_MIGAL         0xE7
-#define SKILL_PLAY_RAIN_MAKER           0xE8
-#define SKILL_PLAY_LAND_OF_GHOST        0xE9
-#define SKILL_PLAY_HAUNT                0xEA
-#define SKILL_PLAY_SCRATCH              0xEB
-#define SKILL_PLAY_RECALL_BLOODYKNIGHT  0xEC
+#define SKILL_PLAY_SPIRITUAL_FLARE      0xE5
+#define SKILL_PLAY_SOUL_MANACLE         0xE6
+#define SKILL_PLAY_CHASING_HUNT         0xE7
+#define SKILL_PLAY_ADVENT_MIGAL         0xE8
+#define SKILL_PLAY_RAIN_MAKER           0xE9
+#define SKILL_PLAY_LAND_OF_GHOST        0xEA
+#define SKILL_PLAY_HAUNT                0xEB
+#define SKILL_PLAY_SCRATCH              0xEC
+#define SKILL_PLAY_RECALL_BLOODYKNIGHT  0xE0
 #define SKILL_PLAY_JUDGEMENT            0xED
 #define SKILL_PLAY_ADVENT_MIDRANDA      0xEE
 #define SKILL_PLAY_MOURNING_OF_PRAY     0xEF

@@ -546,6 +546,25 @@ int smCHAR::MakeTransPlayData( char *lpTargetBuff , int SendTime , int pBuffStep
 			lpEffectItem++;
 		}
 
+		if ( this==lpCurPlayer ) {
+			for ( int i=0 ; i<MAX_CONTINUE_SKILL ; i++ ) {
+				DWORD play;
+				int remainingMs;
+				if ( !KeptClassSkill( ContinueSkill[i] , play , remainingMs ) ) continue;
+				lpEffectItem->code =smTRANSCODE_EFFECT_KEEPSKILL;
+				lpEffectItem->size = sizeof(smEFFECT_ITEM);
+				lpEffectItem->dwItemCode = play;
+				lpEffectItem->ColorBlink = remainingMs;
+				ZeroMemory( lpEffectItem->sColors , sizeof( short ) *4 );
+				lpEffectItem->DispEffect = 0;
+				lpEffectItem->BlinkScale = 0;
+
+				lpTransPlayData->size += lpEffectItem->size;
+				lpTransPlayData->bEventInfo[TRANS_PLAYDATA_EVENT_EXT] ++;
+				lpEffectItem++;
+			}
+		}
+
 		if ( PlayInvincible>0 ) {
 			lpEffectItem->code =smTRANSCODE_EFFECT_KEEPSKILL;
 			lpEffectItem->size = sizeof(smEFFECT_ITEM);

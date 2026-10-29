@@ -281,13 +281,14 @@ srCRISTAL_MONSTER srMarvelCristalMonsterBoss[MARVELCRISTAL_MAX] = {
 	{ " 이미티르 가드 "		, 0 , 3		}
 };
 
-#define	srSKILL_MONSTER_MAX		3
+#define	srSKILL_MONSTER_MAX		4
 
 //스킬소환 몬스터
 srCRISTAL_MONSTER	srSkillMonster[srSKILL_MONSTER_MAX] = {
 	{ "메탈 고렘"		, 0 , 0	},
 	{ "울버린"			, 0 , 0	},
-	{ "파이어 엘레멘탈"	, 0 , 0	}
+	{ "파이어 엘레멘탈"	, 0 , 0	},
+	{ "저주받은 블러디나이트"	, 0 , 0	}
 };
 
 // 장별 - 소울스톤
@@ -971,7 +972,7 @@ int rsCheckCopiedItem( DWORD dwCode , DWORD dwHead , DWORD dwChkSum );
 //SOD 결과를 데이타 서버로 보냄
 int rsSend_ResultSOD( rsPLAYINFO *lpPlayInfo , int Point , int KillCount , int TotalPoint , int TotalSucessUser , int TotalUser , int ClassCode );
 //스킬 사용 정보를 파티원에게 보내기
-int	rsRecvSkillPartyUser( TRANS_PARTY_SKILL *lpTransPartySkill );
+int	rsRecvSkillPartyUser( rsPLAYINFO *lpPlayInfo , TRANS_PARTY_SKILL *lpTransPartySkill );
 //스킬 실행
 int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand );
 //스킬취소
@@ -3444,6 +3445,10 @@ smCHAR *OpenMonsterFromSkill( DWORD SkillCode , int x, int y, int z , rsPLAYINFO
 			break;
 		case SKILL_PLAY_FIRE_ELEMENTAL:
 			lpCristalMonster = &srSkillMonster[2];
+			SkillMonsterAttackFlag = TRUE;
+			break;
+		case SKILL_PLAY_RECALL_BLOODYKNIGHT:
+			lpCristalMonster = &srSkillMonster[3];
 			SkillMonsterAttackFlag = TRUE;
 			break;
 	}
@@ -10859,6 +10864,13 @@ int AddNewPlayInfo( smWINSOCK *lpsmSock )
 	rsPlayInfo[cnt].dwSkill_AssassinEye_Param = 0;
 
 	rsPlayInfo[cnt].dwSkill_Vague_Time = 0;
+	rsPlayInfo[cnt].dwSkill_Alas_Time = 0;
+	rsPlayInfo[cnt].dwSkill_Alas_Param = 0;
+	rsPlayInfo[cnt].dwSkill_AdventMigal_Time = 0;
+	rsPlayInfo[cnt].dwSkill_AdventMigal_Param = 0;
+	rsPlayInfo[cnt].dwSkill_AdventMidranda_Time = 0;
+	rsPlayInfo[cnt].dwSkill_RainMaker_Time = 0;
+	rsPlayInfo[cnt].dwSkill_RainMaker_Param = 0;
 	rsPlayInfo[cnt].dwSkill_Vague_Param = 0;
 
 	rsPlayInfo[cnt].dwSkill_ForceOfNature_Time = 0;
@@ -23820,7 +23832,7 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 
 		case smTRANSCODE_PARTY_SKILL:
 			//스킬 사용 정보를 파티원에게 보내기
-			rsRecvSkillPartyUser( (TRANS_PARTY_SKILL *)SockInfo->Buff );
+			rsRecvSkillPartyUser( lpPlayInfo , (TRANS_PARTY_SKILL *)SockInfo->Buff );
 			break;
 
 		case smTRANSCODE_PROCESS_SKILL:
@@ -29258,10 +29270,12 @@ int rsUpdateSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand )
 		case SKILL_PLAY_METAL_GOLEM:
 		case SKILL_PLAY_RECALL_WOLVERIN:
 		case SKILL_PLAY_FIRE_ELEMENTAL:
+		case SKILL_PLAY_RECALL_BLOODYKNIGHT:
 
 		case SKILL_METAL_GOLEM:
 		case SKILL_RECALL_WOLVERIN:
 		case SKILL_FIRE_ELEMENTAL:
+		case SKILL_RECALL_BLOODYKNIGHT:
 
 			if ( lpPlayInfo->lpLinkChar && lpPlayInfo->lpLinkChar->dwObjectSerial==lpPlayInfo->dwLinkCharCode && lpPlayInfo->lpLinkChar->HoSkillCode ) {
 				//소환몹 모드 변경
@@ -29349,6 +29363,14 @@ int rsCancelSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand )
 			
 			lpPlayInfo->dwSkill_Vague_Time = 0;
 			lpPlayInfo->dwSkill_Vague_Param = 0;
+
+			lpPlayInfo->dwSkill_Alas_Time = 0;
+			lpPlayInfo->dwSkill_Alas_Param = 0;
+			lpPlayInfo->dwSkill_AdventMidranda_Time = 0;
+			lpPlayInfo->dwSkill_RainMaker_Time = 0;
+			lpPlayInfo->dwSkill_RainMaker_Param = 0;
+			lpPlayInfo->dwSkill_AdventMigal_Time = 0;
+			lpPlayInfo->dwSkill_AdventMigal_Param = 0;
 			
 			lpPlayInfo->dwSkill_ForceOfNature_Time = 0;
 			lpPlayInfo->wSkill_ForceOfNature_Param[0] = 0;
@@ -29419,7 +29441,25 @@ int rsProcessSkillPartyUser( rsPLAYINFO *lpPlayInfo , TRANS_PARTY_SKILL *lpTrans
 	if ( point<0 || point>=10 ) return FALSE;
 
 	switch( lpTransPartySkill->dwSkillCode ) {
+		case SKILL_PLAY_ADVENT_MIGAL:
+			// A running Migal or Midranda is kept, not refreshed.
+			if ( rsHasShamanCompanion( lpPlayInfo ) ) return TRUE;
+			lpPlayInfo->dwSkill_AdventMigal_Time = dwPlayServTime + (Advent_Migal_Time[point]*1000);
+			lpPlayInfo->dwSkill_AdventMigal_Param = point;
+			return TRUE;
+
+		case SKILL_PLAY_ADVENT_MIDRANDA:
+			if ( rsHasShamanCompanion( lpPlayInfo ) ) return TRUE;
+			lpPlayInfo->dwSkill_AdventMidranda_Time = dwPlayServTime + (Advent_Midranda_Time[point]*1000);
+			return TRUE;
+
 		case SKILL_PLAY_ALAS:
+			if ( lpPlayInfo->dwSkill_Alas_Time>dwPlayServTime ) return TRUE;
+			lpPlayInfo->dwSkill_Alas_Time = dwPlayServTime + (Alas_Time[point]*1000);
+			lpPlayInfo->dwSkill_Alas_Param = point;
+			return TRUE;
+
+		case SKILL_PLAY_MOURNING_OF_PRAY:
 			return TRUE;
 
 		case SKILL_PLAY_HOLY_VALOR:
@@ -29441,16 +29481,35 @@ int rsProcessSkillPartyUser( rsPLAYINFO *lpPlayInfo , TRANS_PARTY_SKILL *lpTrans
 }
 
 //스킬 사용 정보를 파티원에게 보내기
-int	rsRecvSkillPartyUser( TRANS_PARTY_SKILL *lpTransPartySkill )
+// Whether the caster's class and level allow the new classes' party skills.
+static bool rsPartySkillAllowed( rsPLAYINFO *lpPlayInfo , DWORD play )
+{
+	int job;
+	switch( play ) {
+		case SKILL_PLAY_ALAS:				job = JOBCODE_ASSASSIN; break;
+		case SKILL_PLAY_ADVENT_MIGAL:
+		case SKILL_PLAY_ADVENT_MIDRANDA:
+		case SKILL_PLAY_MOURNING_OF_PRAY:	job = JOBCODE_SHAMAN; break;
+		default:							return true;
+	}
+	return lpPlayInfo->smCharInfo.JOB_CODE==job && rsCheckSkillLevel( lpPlayInfo , play );
+}
+
+int	rsRecvSkillPartyUser( rsPLAYINFO *lpPlayInfo , TRANS_PARTY_SKILL *lpTransPartySkill )
 {
 	int cnt;
-	rsPLAYINFO *lpPlayInfo;
+	rsPLAYINFO *lpMember;
+
+	// Only the caster, listed first, sends a party skill.
+	if ( lpTransPartySkill->PartyCount<1 || lpTransPartySkill->PartyCount>8 ||
+		lpTransPartySkill->dwPartyUser[0]!=lpPlayInfo->dwObjectSerial ||
+		!rsPartySkillAllowed( lpPlayInfo , lpTransPartySkill->dwSkillCode ) ) return FALSE;
 
 	for( cnt=0;cnt<lpTransPartySkill->PartyCount;cnt++ ) {
-		lpPlayInfo = srFindUserFromSerial(lpTransPartySkill->dwPartyUser[cnt]);
-		if ( lpPlayInfo && lpPlayInfo->lpsmSock ) {
-			if ( rsProcessSkillPartyUser( lpPlayInfo , lpTransPartySkill )==TRUE ) {
-				lpPlayInfo->lpsmSock->Send2( (char *)lpTransPartySkill , lpTransPartySkill->size , TRUE );
+		lpMember = srFindUserFromSerial(lpTransPartySkill->dwPartyUser[cnt]);
+		if ( lpMember && lpMember->lpsmSock ) {
+			if ( rsProcessSkillPartyUser( lpMember , lpTransPartySkill )==TRUE ) {
+				lpMember->lpsmSock->Send2( (char *)lpTransPartySkill , lpTransPartySkill->size , TRUE );
 			}
 		}
 	}
@@ -29822,6 +29881,47 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 					lpChar->sMoveStepCount[1] = 2;
 
 					lpChar->smCharInfo.wPlayClass[1] = (fONE/2)+point*12;		//크기 확대
+				}
+			}
+			break;
+
+		case SKILL_PLAY_RECALL_BLOODYKNIGHT:
+			if ( lpPlayInfo->smCharInfo.JOB_CODE == JOBCODE_SHAMAN )
+			{
+				lpChar = OpenMonsterFromSkill( dwSkillCode , lpPlayInfo->Position.x,lpPlayInfo->Position.y,lpPlayInfo->Position.z, lpPlayInfo ,0);
+				if ( lpChar ) {
+					lpChar->dwUpdateCharInfoTime = dwPlayServTime+355*1000;
+					lpChar->smCharInfo.Attack_Damage[0] = Bloody_Knight_Damage[point][0];
+					lpChar->smCharInfo.Attack_Damage[1] = Bloody_Knight_Damage[point][1];
+					lpChar->smCharInfo.Attack_Rating = Bloody_Knight_Hit[point];
+					lpChar->smCharInfo.Defence = Bloody_Knight_Defense[point];
+					lpChar->smCharInfo.Life[0] = Bloody_Knight_Life[point];
+					lpChar->smCharInfo.Life[1] = Bloody_Knight_Life[point];
+					lpChar->sMoveStepCount[0] = 1;
+					lpChar->sMoveStepCount[1] = 2;
+				}
+			}
+			break;
+
+		case SKILL_PLAY_RAIN_MAKER:
+			if ( lpPlayInfo->smCharInfo.JOB_CODE == JOBCODE_SHAMAN )
+			{
+				lpPlayInfo->dwSkill_RainMaker_Time = dwPlayServTime+Rain_Maker_Time[point]*1000;
+				lpPlayInfo->dwSkill_RainMaker_Param = point;
+			}
+			break;
+
+		case SKILL_PLAY_WISP:
+			// Wisp weakens the monster the Assassin aimed at (SParam: its serial).
+			if ( lpPlayInfo->smCharInfo.JOB_CODE == JOBCODE_ASSASSIN )
+			{
+				lpChar = srFindCharFromSerial( lpTransCommand->SParam );
+				if ( lpChar && lpChar->smCharInfo.State==smCHAR_STATE_ENEMY && lpChar->smCharInfo.Brood!=smCHAR_MONSTER_USER ) {
+					x = (lpChar->pX-lpPlayInfo->Position.x)>>FLOATNS;
+					z = (lpChar->pZ-lpPlayInfo->Position.z)>>FLOATNS;
+					dist = Wisp_Range[point]+60;
+					if ( x*x+z*z<dist*dist )
+						ApplyHolyMind( lpChar , Wisp_Damage[point] , Wisp_Time[point] );
 				}
 			}
 			break;
@@ -33509,7 +33609,7 @@ int rsStartUser_PresentItem( rsPLAYINFO *lpPlayInfo )
 			}
 			break;
 		case 2:
-			if ( lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_MAGICIAN || lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_PRIESTESS )
+			if ( IsRobeJob( lpPlayInfo->smCharInfo.JOB_CODE ) )
 				lpDefItem = rsPutItem3( lpPlayInfo , (sinDA2|sin02) );
 			else
 				lpDefItem = rsPutItem3( lpPlayInfo , (sinDA1|sin02) );

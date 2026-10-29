@@ -371,11 +371,11 @@ int F_Perforation()
 
 int F_Recall_Wolverin()
 {
-	pUseSkill->UseTime = 6*60;
+	pUseSkill->UseTime = SUMMON_SKILL_TIME;
 	sinContinueSkillSet(pUseSkill);
 	sinUseManaStamina(pUseSkill);
 	cInvenTory.SetItemToChar();
-	SummonSkillCodeIndex[2] = 1; // Match the server's automatic mode on every summon.
+	ResetSummonMode( SKILL_RECALL_WOLVERIN );
 	return TRUE;
 }
 

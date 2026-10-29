@@ -571,6 +571,38 @@ int PlayWaponSoundDirect( int x,int y, int z , DWORD dwCode );
 #define	SKILL_SOUND_SKILL_POLLUTION                         0x480B
 #define	SKILL_SOUND_SKILL_PASTING_SHADOW                    0x480C
 
+// Shaman
+#define	SKILL_SOUND_SKILL_DARK_BOLT1                        0x4820
+#define	SKILL_SOUND_SKILL_DARK_BOLT2                        0x4821
+#define	SKILL_SOUND_SKILL_DARK_WAVE1                        0x4822
+#define	SKILL_SOUND_SKILL_DARK_WAVE2                        0x4823
+#define	SKILL_SOUND_SKILL_CURSE_LAZY1                       0x4824
+#define	SKILL_SOUND_SKILL_CURSE_LAZY2                       0x4825
+#define	SKILL_SOUND_SKILL_SPIRITUAL_FLARE1                  0x4826
+#define	SKILL_SOUND_SKILL_SPIRITUAL_FLARE2                  0x4827
+#define	SKILL_SOUND_SKILL_SOUL_MANACLE1                     0x4828
+#define	SKILL_SOUND_SKILL_SOUL_MANACLE2                     0x4829
+#define	SKILL_SOUND_SKILL_CHASING_HUNT1                     0x482A
+#define	SKILL_SOUND_SKILL_CHASING_HUNT2                     0x482B
+#define	SKILL_SOUND_SKILL_ADVENT_MIGAL1                     0x482C
+#define	SKILL_SOUND_SKILL_ADVENT_MIGAL2                     0x482D
+#define	SKILL_SOUND_SKILL_RAIN_MAKER1                       0x482E
+#define	SKILL_SOUND_SKILL_RAIN_MAKER2                       0x482F
+#define	SKILL_SOUND_SKILL_LAND_OF_GHOST1                    0x4830
+#define	SKILL_SOUND_SKILL_LAND_OF_GHOST2                    0x4831
+#define	SKILL_SOUND_SKILL_HAUNT1                            0x4832
+#define	SKILL_SOUND_SKILL_HAUNT2                            0x4833
+#define	SKILL_SOUND_SKILL_SCRATCH1                          0x4834
+#define	SKILL_SOUND_SKILL_SCRATCH2                          0x4835
+#define	SKILL_SOUND_SKILL_RECALL_BLOODYKNIGHT1              0x4836
+#define	SKILL_SOUND_SKILL_RECALL_BLOODYKNIGHT2              0x4837
+#define	SKILL_SOUND_SKILL_JUDGEMENT1                        0x4838
+#define	SKILL_SOUND_SKILL_JUDGEMENT2                        0x4839
+#define	SKILL_SOUND_SKILL_ADVENT_MIDRANDA1                  0x483A
+#define	SKILL_SOUND_SKILL_ADVENT_MIDRANDA2                  0x483B
+#define	SKILL_SOUND_SKILL_MOURNING_OF_PRAY1                 0x483C
+#define	SKILL_SOUND_SKILL_MOURNING_OF_PRAY2                 0x483D
+
 
 
 

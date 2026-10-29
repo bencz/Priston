@@ -1196,7 +1196,7 @@ int OpenPlaySkill( sSKILL *lpSkill )
 		break;
 
 	default:
-		flag += OpenPlayAssassinSkill( lpSkill );
+		flag += OpenPlayAssassinSkill( lpSkill ) || OpenPlayShamanSkill( lpSkill );
 		break;
 	}
 
@@ -1337,6 +1337,9 @@ int GetSkillDistRange( sSKILL *lpSkill , int AttackRange , int AttackMode )
 	case SKILL_VIRTUAL_LIFE:
 		return 200*fONE;
 
+	default:
+		if ( int range = AssassinSkillRange( lpSkill ) ) return range;
+		return ShamanSkillRange( lpSkill );
 	}
 
 	return NULL;
@@ -3569,6 +3572,8 @@ int Avalanche_ArrowNum[10]	= {3,3,3,4,4,4,5,5,5,6};
 	default:
 		if ( IsAssassinSkill( lpSkill->CODE ) )
 			return PlayAssassinSkillAttack( lpSkill , lpChar );
+		if ( IsShamanSkill( lpSkill->CODE ) )
+			return PlayShamanSkillAttack( lpSkill , lpChar );
 		break;
 	}
 

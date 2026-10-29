@@ -2140,6 +2140,19 @@ int sinEffect_StartMagic(POINT3D *pPosi , int CharFlag , int Type)
 		cAssaEffect[Assa]->MaxAlphaAmount = 120;
 	}
 
+	if(CharFlag == 10){ // Shaman
+		Assa = SetAssaEffect(0,"MAAM6.ASE",0,pPosi,1500);
+		cAssaEffect[Assa]->AniMaxCount = 20;
+		cAssaEffect[Assa]->AniDelayTime = 4;
+		Assa = SetAssaEffect(160,"ShamanMagic.tga",0,pPosi,1500);
+		cAssaEffect[Assa]->FACE_TYPE = ASSAFACE_WORLD;
+		cAssaEffect[Assa]->Size.w = 4800*3;
+		Assa = SetAssaEffect(160,"star05Q_03.bmp",0,pPosi,1500);
+		cAssaEffect[Assa]->FACE_TYPE = ASSAFACE_WORLD;
+		cAssaEffect[Assa]->Size.w = 6200*3;
+		cAssaEffect[Assa]->MaxAlphaAmount = 120;
+	}
+
 	if(CharFlag == 2){ //¸ÞÁö¼Ç 
 		Assa = SetAssaEffect(0,"MAAM2.ASE",0,pPosi,1500);                   
 		cAssaEffect[Assa]->AniMaxCount = 20;   

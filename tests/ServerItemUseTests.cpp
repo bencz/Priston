@@ -250,11 +250,14 @@ int RunBlessCastleStateTests();
 int RunPerfectItemTests();
 int RunServerSessionTests();
 int RunAssassinSkillServerTests();
+int RunShamanSkillServerTests();
 
 int main(int argc, char** argv)
 {
     if (!Priston::Items::InitializeItemTable()) return 1;
     try {
+        if (argc == 2 && std::string(argv[1]) == "--shaman-skills")
+            return RunShamanSkillServerTests();
         if (argc == 2 && std::string(argv[1]) == "--assassin-skills")
             return RunAssassinSkillServerTests();
         if (argc == 2 && std::string(argv[1]) == "--sessions")

@@ -721,7 +721,7 @@ void CheckMuspell()
 {
     PrepareCombat();
     HoEffectType_MusPel muspell;
-    muspell.Init(lpCurPlayer, 60.f, 1.f);
+    muspell.Init(lpCurPlayer, 60.f, 1.f, MuspellCompanion);
     Require(muspell.IsLive(), "Missing mesh cancelled Muspell");
     for (int tick = 0; tick < 2000 && dmAttackCount == 0; ++tick)
         muspell.Main(1.f / 70.f);

@@ -656,7 +656,19 @@ void SkillCelestialRegnerationField(smCHAR *pChar, float time)
 void SkillCelestialMusPel(smCHAR* pChar, float time, float attackTime)
 {
 	HoEffectType_MusPel *effectType = new HoEffectType_MusPel();
-	effectType->Init(pChar, time, attackTime);
+	effectType->Init(pChar, time, attackTime, MuspellCompanion);
+	HoEffectManager::GetInstance()->AddPostEffect(effectType);
+}
+
+void SkillShamanCompanion(smCHAR* pChar, float time, int code)
+{
+	static const CompanionLook migal = { "Migal.ASE", nullptr, "MigalStart", "MigalEnd", false };
+	static const CompanionLook midranda = { "Midranda.ASE", nullptr, "MidrandaStart", "MidrandaEnd", false };
+	if(!pChar || HoEffectManager::GetInstance()->GetSkillCode(pChar, code))
+		return;
+	HoEffectType_MusPel *effectType = new HoEffectType_MusPel();
+	effectType->Init(pChar, time, 0.f, code == SKILL_ADVENT_MIGAL ? migal : midranda);
+	effectType->SetSkillCode(code);
 	HoEffectManager::GetInstance()->AddPostEffect(effectType);
 }
 

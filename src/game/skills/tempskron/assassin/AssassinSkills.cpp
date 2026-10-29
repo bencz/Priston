@@ -31,63 +31,62 @@
 #include "game/combat/damage.h"
 #include "game/skills/tempskron/assassin/AssassinSkills.h"
 
+#include "game/skills/shared/ClassSkillTable.h"
+
+using namespace ClassSkillTable;
+
 namespace
 {
+enum class Cast
+{
+	Strike,			// one hit on the target per action event
+	Splash,			// an area around the target per action event (Beat Up)
+	Debuff,			// a timed curse on the target (Wisp)
+	CasterArea,		// an area around the caster
+	SelfBuff,
+	PartyBuff,
+};
+
 struct AssassinSkill
 {
 	DWORD		Code;
 	int			Play;
-	int			Hits;			// strikes on the target, one per motion event
-	const char	*BeginParticle;
-	const char	*EventParticle;
+	Cast		Kind;
+	int			ActionEvents;	// bit n: the action runs on motion event n+1
+	const char	*Begin;			// at the caster when the cast starts
+	const char	*Event;			// on each action event: at the target, or at the caster for casts
 	DWORD		Sound;
+	bool		SoundAtTarget;
+	bool		WeaponSpeed;	// the motion follows the weapon's attack speed; otherwise CastMotionSpeed
 };
 
 constexpr AssassinSkill assassinSkills[] = {
-	{ SKILL_STINGER , SKILL_PLAY_STINGER , 1 , "Stingger" , nullptr , SKILL_SOUND_SKILL_STINGER },
-	{ SKILL_RUNNING_HIT , SKILL_PLAY_RUNNING_HIT , 2 , "RunningHit" , nullptr , SKILL_SOUND_SKILL_RUNNING_HIT },
-	{ SKILL_WISP , SKILL_PLAY_WISP , 0 , "Wisp1" , "Wisp2" , SKILL_SOUND_SKILL_WISP },
-	{ SKILL_VENOM_TALON , SKILL_PLAY_VENOM_TALON , 2 , "VenomThrone" , nullptr , SKILL_SOUND_SKILL_VENOM_TALON },
-	{ SKILL_ALAS , SKILL_PLAY_ALAS , 0 , "Alas" , nullptr , SKILL_SOUND_SKILL_ALAS },
-	{ SKILL_SOUL_SHOCK , SKILL_PLAY_SOUL_SHOCK , 0 , "SoulShock" , nullptr , SKILL_SOUND_SKILL_SOUL_SHOCK },
-	{ SKILL_SORE_SWORD , SKILL_PLAY_SORE_SWORD , 2 , "SoreSword" , nullptr , SKILL_SOUND_SKILL_SORE_SWORD },
-	{ SKILL_BEAT_UP , SKILL_PLAY_BEAT_UP , 2 , "BeatUp" , nullptr , SKILL_SOUND_SKILL_BEAT_UP },
-	{ SKILL_INPES , SKILL_PLAY_INPES , 0 , "Inpes" , nullptr , SKILL_SOUND_SKILL_INPES },
-	{ SKILL_BLIND , SKILL_PLAY_BLIND , 0 , "Blind" , nullptr , SKILL_SOUND_SKILL_BLIND },
-	{ SKILL_FROST_WIND , SKILL_PLAY_FROST_WIND , 2 , "FrostWindBegin" , "FrostWindAttack" , SKILL_SOUND_SKILL_FROST_WIND },
-	{ SKILL_POLLUTION , SKILL_PLAY_POLLUTION , 0 , "PollutedBegin" , "PollutedAttack" , SKILL_SOUND_SKILL_POLLUTION },
-	{ SKILL_PASTING_SHADOW , SKILL_PLAY_PASTING_SHADOW , 1 , "PastingShadowBegin" , "PastingShadowAttack" , SKILL_SOUND_SKILL_PASTING_SHADOW },
+	{ SKILL_STINGER , SKILL_PLAY_STINGER , Cast::Strike , Event2 , nullptr , "Stingger" , SKILL_SOUND_SKILL_STINGER , true , false },
+	{ SKILL_RUNNING_HIT , SKILL_PLAY_RUNNING_HIT , Cast::Strike , Events12 , nullptr , "RunningHit" , SKILL_SOUND_SKILL_RUNNING_HIT , true , false },
+	{ SKILL_WISP , SKILL_PLAY_WISP , Cast::Debuff , Event1 , "Wisp1" , "Wisp2" , SKILL_SOUND_SKILL_WISP , false , false },
+	{ SKILL_VENOM_TALON , SKILL_PLAY_VENOM_TALON , Cast::Strike , Events12 , nullptr , "VenomThrone" , SKILL_SOUND_SKILL_VENOM_TALON , true , false },
+	{ SKILL_ALAS , SKILL_PLAY_ALAS , Cast::PartyBuff , Event1 , nullptr , "Alas" , SKILL_SOUND_SKILL_ALAS , false , false },
+	{ SKILL_SOUL_SHOCK , SKILL_PLAY_SOUL_SHOCK , Cast::CasterArea , Event1 , nullptr , "SoulShock" , SKILL_SOUND_SKILL_SOUL_SHOCK , false , false },
+	{ SKILL_SORE_SWORD , SKILL_PLAY_SORE_SWORD , Cast::Strike , Events12 , nullptr , "SoreSword" , SKILL_SOUND_SKILL_SORE_SWORD , true , true },
+	{ SKILL_BEAT_UP , SKILL_PLAY_BEAT_UP , Cast::Splash , Events12 , nullptr , "BeatUp" , SKILL_SOUND_SKILL_BEAT_UP , true , true },
+	{ SKILL_INPES , SKILL_PLAY_INPES , Cast::SelfBuff , Event1 , nullptr , "Inpes" , SKILL_SOUND_SKILL_INPES , false , false },
+	{ SKILL_BLIND , SKILL_PLAY_BLIND , Cast::SelfBuff , Event1 , "Blind" , nullptr , SKILL_SOUND_SKILL_BLIND , false , false },
+	{ SKILL_FROST_WIND , SKILL_PLAY_FROST_WIND , Cast::Strike , Events12 , "FrostWindBegin" , "FrostWindAttack" , SKILL_SOUND_SKILL_FROST_WIND , true , false },
+	{ SKILL_POLLUTION , SKILL_PLAY_POLLUTION , Cast::CasterArea , Event2 , "PollutedBegin" , "PollutedAttack" , SKILL_SOUND_SKILL_POLLUTION , false , false },
+	{ SKILL_PASTING_SHADOW , SKILL_PLAY_PASTING_SHADOW , Cast::Strike , Event1 , "PastingShadowBegin" , "PastingShadowAttack" , SKILL_SOUND_SKILL_PASTING_SHADOW , true , false },
 };
 
-// Motion speed of the untargeted casts and the radius of Alas, as Holy Valor uses.
-constexpr int CastMotionSpeed = 80;
-constexpr int AlasPartyRange = 200;
+constexpr int StingerApproach = 100;
+constexpr int AlasPartyRange = 350;
 
-const AssassinSkill *FindBySkill( DWORD code )
+bool TargetsEnemy( Cast kind )
 {
-	for ( const auto &skill : assassinSkills )
-		if ( skill.Code==code ) return &skill;
-	return nullptr;
+	return kind==Cast::Strike || kind==Cast::Splash || kind==Cast::Debuff;
 }
 
-const AssassinSkill *FindByPlay( int play )
+int SendHit( smCHAR *lpTarget , int useAccuracy )
 {
-	for ( const auto &skill : assassinSkills )
-		if ( skill.Play==play ) return &skill;
-	return nullptr;
-}
-
-void StartParticle( const char *name , const smCHAR *lpChar )
-{
-	if ( !name || !lpChar ) return;
-	POINT3D pos = { lpChar->pX , lpChar->pY , lpChar->pZ };
-	g_NewParticleMgr.Start( const_cast<char *>(name) , pos );
-}
-
-int SendHit( smCHAR *lpTarget )
-{
-	const int damage = dm_SendTransDamage( lpTarget , 0,0 , 0, 0, lpCurPlayer->AttackSkil , TRUE );
-
+	const int damage = dm_SendTransDamage( lpTarget , 0,0 , 0, 0, lpCurPlayer->AttackSkil , useAccuracy );
 	if ( !damage )
 		lpCurPlayer->AttackCritcal = -1;
 	else
@@ -95,12 +94,12 @@ int SendHit( smCHAR *lpTarget )
 	return damage;
 }
 
-void StartSkillMotion( const AssassinSkill &skill , sSKILL *lpSkill , smCHAR *lpTarget , int speed )
+void StartSkillMotion( const AssassinSkill &skill , sSKILL *lpSkill , smCHAR *lpTarget )
 {
 	lpCurPlayer->AttackSkil = skill.Play | (lpSkill->Point<<8);
 	lpCurPlayer->BeginSkill( lpCurPlayer->AttackSkil , 0 , lpTarget , 0,0,0 );
 	lpCurPlayer->SetMotionFromCode( CHRMOTION_STATE_SKILL );
-	lpCurPlayer->MotionLoopSpeed = speed;
+	lpCurPlayer->MotionLoopSpeed = skill.WeaponSpeed ? GetAttackSpeedFrame( lpCurPlayer->smCharInfo.Attack_Speed , 1 ) : CastMotionSpeed;
 	lpCurPlayer->MotionLoop = 1;
 }
 }
@@ -210,35 +209,22 @@ int F_Pasting_Shadow()
 
 int IsAssassinSkill( DWORD code )
 {
-	return FindBySkill( code )!=nullptr;
+	return FindByCode( assassinSkills , code )!=nullptr;
 }
 
 int OpenPlayAssassinSkill( sSKILL *lpSkill )
 {
-	const AssassinSkill *skill = FindBySkill( lpSkill->CODE );
-	if ( !skill || skill->Hits || !lpSkill->Point || lpSkill->Skill_Info.FuncPointer()!=TRUE ) return FALSE;
+	const AssassinSkill *skill = FindByCode( assassinSkills , lpSkill->CODE );
+	if ( !skill || TargetsEnemy( skill->Kind ) || !lpSkill->Point || lpSkill->Skill_Info.FuncPointer()!=TRUE ) return FALSE;
 
-	StartSkillMotion( *skill , lpSkill , 0 , CastMotionSpeed );
-
-	const int point = lpSkill->Point;
-	const int x = lpCurPlayer->pX, y = lpCurPlayer->pY, z = lpCurPlayer->pZ;
-	switch( skill->Play ) {
-	case SKILL_PLAY_WISP:
-		dm_SelectRange( x, y, z, Wisp_Range[point-1] , FALSE );
-		dm_SendRangeDamage( x, y, z, 0 ,0, 0, 0, 0, lpCurPlayer->AttackSkil );
-		break;
-	case SKILL_PLAY_SOUL_SHOCK:
-		dm_SelectRange( x, y, z, Soul_Shock_Range[point-1] , FALSE );
-		dm_SendRangeDamage( x, y, z, 0 ,0, 0, 0, 0, lpCurPlayer->AttackSkil );
-		break;
-	}
+	StartSkillMotion( *skill , lpSkill , 0 );
 	return TRUE;
 }
 
 int PlayAssassinSkillAttack( sSKILL *lpSkill , smCHAR *lpChar )
 {
-	const AssassinSkill *skill = FindBySkill( lpSkill->CODE );
-	if ( !skill || !skill->Hits ) return TRUE;
+	const AssassinSkill *skill = FindByCode( assassinSkills , lpSkill->CODE );
+	if ( !skill || !TargetsEnemy( skill->Kind ) ) return TRUE;
 
 	if ( !lpSkill->Point || lpSkill->Skill_Info.FuncPointer()!=TRUE ) {
 		if ( lpSkill==sinSkill.pLeftSkill && RetryPlayAttack( lpChar ) ) return FALSE;
@@ -246,61 +232,86 @@ int PlayAssassinSkillAttack( sSKILL *lpSkill , smCHAR *lpChar )
 	}
 
 	RetryPlayAttack( lpChar );
-	StartSkillMotion( *skill , lpSkill , lpChar , GetAttackSpeedFrame( lpCurPlayer->smCharInfo.Attack_Speed ) );
-	SendHit( lpChar );
+	StartSkillMotion( *skill , lpSkill , lpChar );
+	// Pasting Shadow's first strike lands as it dashes in and never misses.
+	if ( skill->Play==SKILL_PLAY_PASTING_SHADOW )
+		SendHit( lpChar , FALSE );
 	return TRUE;
+}
+
+int AssassinSkillRange( sSKILL *lpSkill )
+{
+	if ( lpSkill->Point<1 || lpSkill->Point>10 ) return 0;
+	switch( lpSkill->CODE ) {
+		case SKILL_STINGER:	return StingerApproach*fONE;
+		case SKILL_WISP:	return Wisp_Range[lpSkill->Point-1]*fONE;
+	}
+	return 0;
 }
 
 void BeginAssassinSkill( smCHAR *lpChar , int skillCode )
 {
-	const AssassinSkill *skill = FindByPlay( skillCode&0xFF );
+	const AssassinSkill *skill = FindByPlay( assassinSkills , skillCode&0xFF );
 	if ( !skill ) return;
 
-	if ( skill->Hits ) lpChar->AttackEffect = TRUE;
-	StartParticle( skill->BeginParticle , lpChar );
-	SkillPlaySound( skill->Sound , lpChar->pX,lpChar->pY,lpChar->pZ );
+	const smCHAR *lpSound = skill->SoundAtTarget && lpChar->chrAttackTarget ? lpChar->chrAttackTarget : lpChar;
+	SkillPlaySound( skill->Sound , lpSound->pX,lpSound->pY,lpSound->pZ );
+	if ( skill->Begin ) AssaParticle_CharParticle( skill->Begin , lpChar );
 }
 
 int EventAssassinSkill( smCHAR *lpChar )
 {
-	const AssassinSkill *skill = FindByPlay( lpChar->AttackSkil&0xFF );
+	const AssassinSkill *skill = FindByPlay( assassinSkills , lpChar->AttackSkil&0xFF );
 	const int point = (lpChar->AttackSkil>>8)&0xF;
 	if ( !skill || point<1 || point>10 ) return TRUE;
+	if ( !ActsOnEvent( skill->ActionEvents , lpChar->MotionEvent ) ) return TRUE;
 
 	const bool local = lpChar==lpCurPlayer;
 	smCHAR *lpTarget = lpChar->chrAttackTarget;
 
-	if ( skill->Hits ) {
-		if ( !lpTarget || lpChar->MotionEvent>skill->Hits ) return TRUE;
-
-		if ( lpChar->AttackCritcal>=0 ) {
-			StartParticle( skill->EventParticle , lpTarget );
-			WeaponPlaySound( lpChar );
-		}
-		else
-			PlayWaponSoundDirect( lpChar->pX,lpChar->pY,lpChar->pZ , 13 );
-
-		if ( !local || lpChar->MotionEvent>=skill->Hits ) return TRUE;
-
-		if ( skill->Play==SKILL_PLAY_BEAT_UP ) {
-			dm_SelectRange( lpTarget->pX, lpTarget->pY, lpTarget->pZ, Beat_Up_Range , FALSE );
-			dm_SendRangeDamage( lpTarget->pX, lpTarget->pY, lpTarget->pZ, lpTarget ,0, 0, 0, 0, lpChar->AttackSkil );
-		}
-		else if ( SendHit( lpTarget ) )
-			lpChar->AttackCritcal = 0;
-		return TRUE;
-	}
-
-	if ( lpChar->MotionEvent!=1 ) return TRUE;
-	StartParticle( skill->EventParticle , lpChar );
-	if ( !local ) return TRUE;
-
-	switch( skill->Play ) {
-	case SKILL_PLAY_ALAS:
-		SendPartySkillToServer( SKILL_PLAY_ALAS , point , AlasPartyRange , 0 , 0 , 0 , 0 );
+	switch( skill->Kind ) {
+	case Cast::Strike:
+		if ( !lpTarget ) break;
+		AssaParticle_CharParticle( skill->Event , lpTarget );
+		if ( local && SendHit( lpTarget , TRUE ) ) lpChar->AttackCritcal = 0;
 		break;
 
-	case SKILL_PLAY_BLIND:
+	case Cast::Splash:
+		if ( !lpTarget ) break;
+		AssaParticle_CharParticle( skill->Event , lpTarget );
+		if ( local ) {
+			dm_SelectRange( lpTarget->pX, lpTarget->pY, lpTarget->pZ, Beat_Up_Range , TRUE );
+			dm_SendRangeDamage( lpTarget->pX, lpTarget->pY, lpTarget->pZ, lpTarget ,0, 0, 0, 0, lpChar->AttackSkil );
+		}
+		break;
+
+	case Cast::Debuff:
+		if ( !lpTarget ) break;
+		AssaParticle_CharAura( skill->Event , lpTarget , Wisp_Time[point-1] , skill->Code );
+		if ( local ) SendProcessSKillToServer( skill->Play , point , lpTarget->dwObjectSerial , 0 );
+		break;
+
+	case Cast::CasterArea:
+		// Pollution needs an attack target, as in the original client.
+		if ( skill->Play==SKILL_PLAY_POLLUTION && !lpTarget ) break;
+		AssaParticle_CharParticle( skill->Event , lpChar );
+		if ( !local ) break;
+		if ( skill->Play==SKILL_PLAY_SOUL_SHOCK ) {
+			dm_SelectRange( lpChar->pX, lpChar->pY, lpChar->pZ, Soul_Shock_Range[point-1] , FALSE );
+			dm_SendRangeDamage( lpChar->pX, lpChar->pY, lpChar->pZ, 0 ,0, 0, 0, 0, lpChar->AttackSkil );
+		}
+		else {
+			dm_SelectDamageCount( lpChar , Pollution_Hits[point-1] , Pollution_Range[point-1] );
+			dm_SendRangeDamage( lpChar->pX, lpChar->pY, lpChar->pZ, 0 , lpChar->smCharInfo.Attack_Damage[0], lpChar->smCharInfo.Attack_Damage[1], 0, 0, lpChar->AttackSkil );
+		}
+		break;
+
+	case Cast::SelfBuff:
+		if ( skill->Play==SKILL_PLAY_INPES ) {
+			AssaParticle_CharAura( skill->Event , lpChar , Inpes_Time[point-1] , skill->Code );
+			break;
+		}
+		if ( !local ) break;
 		lpChar->PlayVanish = Blind_Time[point-1]*70;
 		lpChar->PlayVague = 0;
 		SendProcessSKillToServer( SKILL_PLAY_BLIND , point , 0, 0 );
@@ -310,9 +321,9 @@ int EventAssassinSkill( smCHAR *lpChar )
 		}
 		break;
 
-	case SKILL_PLAY_POLLUTION:
-		dm_SelectDamageCount( lpChar , Pollution_Hits[point-1] , Pollution_Range[point-1] );
-		dm_SendRangeDamage( lpChar->pX,lpChar->pY,lpChar->pZ, 0 ,0, 0, 0, 0, lpChar->AttackSkil );
+	case Cast::PartyBuff:
+		AssaParticle_CharAura( skill->Event , lpChar , Alas_Time[point-1] , skill->Code );
+		if ( local ) SendPartySkillToServer( SKILL_PLAY_ALAS , point , AlasPartyRange , 0 , 0 , 0 , 0 );
 		break;
 	}
 	return TRUE;
@@ -321,10 +332,9 @@ int EventAssassinSkill( smCHAR *lpChar )
 void AlasPartyMember( smCHAR *lpChar , int point )
 {
 	if ( point<1 || point>10 ) return;
-	StartParticle( "Alas" , lpChar );
-	if ( lpChar!=lpCurPlayer ) return;
+	AssaParticle_CharAura( "Alas" , lpChar , Alas_Time[point-1] , SKILL_ALAS );
+	if ( lpChar!=lpCurPlayer || cSkill.SearchContiueSkillIndex( SKILL_ALAS ) ) return;
 
-	cSkill.CancelContinueSkill( SKILL_ALAS );
 	sSKILL alas;
 	ZeroMemory( &alas , sizeof(sSKILL) );
 	alas.CODE = SKILL_ALAS;
@@ -336,14 +346,20 @@ void AlasPartyMember( smCHAR *lpChar , int point )
 
 int AssassinExtraEvasion()
 {
-	int percent = 0;
-	if ( sinChar->JOB_CODE==JOBCODE_ASSASSIN ) {
-		const int point = cSkill.GetSkillPoint( SKILL_ATTACK_MASTERY );
-		if ( point>0 && point<=10 ) percent += Attack_Mastery_Evasion[point-1];
-	}
-	for ( int i=0 ; i<MAX_CONTINUE_SKILL ; i++ )
-		if ( ContinueSkill[i].Flag && ContinueSkill[i].CODE==SKILL_ALAS &&
-			ContinueSkill[i].Point>0 && ContinueSkill[i].Point<=10 )
-			percent += Alas_Evasion[ContinueSkill[i].Point-1];
-	return percent;
+	if ( sinChar->JOB_CODE!=JOBCODE_ASSASSIN ) return 0;
+	const int point = cSkill.GetSkillPoint( SKILL_ATTACK_MASTERY );
+	return point>0 && point<=10 ? Attack_Mastery_Evasion[point-1] : 0;
+}
+
+int AssassinMotionSpeedPercent( DWORD weaponCode )
+{
+	return (weaponCode&sinITEM_MASK2)==sinWD1 ? ContinueSkillValue( SKILL_INPES , Inpes_Speed ) : 0;
+}
+
+int KeepAssassinSkill( smCHAR *lpChar , DWORD play , int remainingMs )
+{
+	const AssassinSkill *skill = FindByPlay( assassinSkills , play );
+	if ( !skill || remainingMs<=0 || (skill->Play!=SKILL_PLAY_ALAS && skill->Play!=SKILL_PLAY_INPES) ) return FALSE;
+	AssaParticle_CharAura( skill->Event , lpChar , remainingMs/1000 , skill->Code );
+	return TRUE;
 }

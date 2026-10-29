@@ -297,6 +297,10 @@ extern int ItemImageNotExitFlag;
 extern int OverDay_Item_Flag;
 
 extern int SummonSkillCodeIndex[10];
+// Skill summons last six minutes and start in automatic mode (1), toggled by double-click.
+#define SUMMON_SKILL_TIME	(6*60)
+void ResetSummonMode( DWORD code );
+int SummonSkillMode( DWORD code );
 
 extern int haSiegeBoardTempFlag;
 

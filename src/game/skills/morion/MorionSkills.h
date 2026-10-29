@@ -2,6 +2,7 @@
 #include "game/skills/morion/atalanta/AtalantaSkills.h"
 #include "game/skills/morion/priestess/PriestessSkills.h"
 #include "game/skills/morion/magician/MagicianSkills.h"
+#include "game/skills/morion/shaman/ShamanSkills.h"
 
 /*----------------------------------------------------------------------------*
 *	ÆÄÀÏ¸í :  Morayion.h	

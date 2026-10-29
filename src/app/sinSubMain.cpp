@@ -4582,25 +4582,38 @@ DWORD SummonSkillCode[] = {
 	SKILL_METAL_GOLEM,
 	SKILL_FIRE_ELEMENTAL,
 	SKILL_RECALL_WOLVERIN,
+	SKILL_RECALL_BLOODYKNIGHT,
 	0,
 
 };
-int SummonSkillCodeIndex[10] = {1, 1, 1}; // Every skill summon starts in automatic mode.
+int SummonSkillCodeIndex[10] = {1, 1, 1, 1}; // Every skill summon starts in automatic mode.
+
+static int SummonSkillSlot( DWORD code )
+{
+	for ( int i = 0; SummonSkillCode[i]; i++ )
+		if ( SummonSkillCode[i] == code ) return i;
+	return -1;
+}
+
+void ResetSummonMode( DWORD code )
+{
+	const int slot = SummonSkillSlot( code );
+	if ( slot >= 0 ) SummonSkillCodeIndex[slot] = 1; // Match the server's automatic mode on every summon.
+}
+
+int SummonSkillMode( DWORD code )
+{
+	const int slot = SummonSkillSlot( code );
+	return slot >= 0 ? SummonSkillCodeIndex[slot] : 1;
+}
 
 //더블클릭이벤트
 int sinDoubleClick()
 {
-	//소환수의 상태를 바꾼다
-	int Cnt = 0;
-	while(1){
-		if(SummonSkillCode[Cnt] == 0)break; 
-		if(SummonSkillCode[Cnt] == TempContinueSkill[ContinueSkillMouseIndex-1].CODE){
-			SummonSkillCodeIndex[Cnt] ^= 1;
-			SendUpdateSkillToServer(TempContinueSkill[ContinueSkillMouseIndex-1].CODE,SummonSkillCodeIndex[Cnt] ,
-				0,0); 
-			break;
-		}
-		Cnt++;
+	const int slot = SummonSkillSlot( TempContinueSkill[ContinueSkillMouseIndex-1].CODE );
+	if ( slot >= 0 ) {
+		SummonSkillCodeIndex[slot] ^= 1;
+		SendUpdateSkillToServer( SummonSkillCode[slot] , SummonSkillCodeIndex[slot] , 0 , 0 );
 	}
 	return TRUE;
 }

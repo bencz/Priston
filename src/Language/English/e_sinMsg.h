@@ -361,6 +361,7 @@ char *LightNum = "# of Lightning:\r";
 char *ReturnDamage = "Return Damage:\r";
 char *Area18 = "Available Range:\r";
 char *IncreMana5 = "Increase Mana:\r";
+char *DecreMaxMana5 = "Max MP Decrease:\r";
 char *Area19 = "Available Area:\r";
 char *HelpTitle8 = " H E L P ";
 char *QuestTitle8 = " Q U E S T ";

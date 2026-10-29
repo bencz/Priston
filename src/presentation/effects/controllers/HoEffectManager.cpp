@@ -869,9 +869,10 @@ void HoEffectType_MusPel::OnEvent(int curState, int curEvent)
 			m_CurrentPos.y = float(m_pAttachChar->pY+10000);
 			m_CurrentPos.z = (float)m_pAttachChar->pZ;
 			
-			m_ParticleID = g_NewParticleMgr.Start("MusPell", pos);
+			if(m_Look.Body)
+				m_ParticleID = g_NewParticleMgr.Start(const_cast<char *>(m_Look.Body), pos);
 			pos.y += 5000;
-			g_NewParticleMgr.Start("MusPellStart", pos);
+			g_NewParticleMgr.Start(const_cast<char *>(m_Look.Start), pos);
 			m_fCurrentFrame = 10.f * 160.f;
 		}
 		else if(curEvent == EVENT_UPDATE)
@@ -895,7 +896,7 @@ void HoEffectType_MusPel::OnEvent(int curState, int curEvent)
 				pos.x = (int)m_CurrentPos.x;
 				pos.y = (int)m_CurrentPos.y;
 				pos.z = (int)m_CurrentPos.z; 
-			g_NewParticleMgr.Start("MusPellEnd", pos);
+			g_NewParticleMgr.Start(const_cast<char *>(m_Look.End), pos);
 		}
 		if(curEvent == EVENT_UPDATE)
 		{
@@ -924,7 +925,7 @@ void HoEffectType_MusPel::OnEvent(int curState, int curEvent)
 			if(m_fCurrentFrame >= 160.f * 160.f)
 				m_fCurrentFrame = 80.f * 160.f;
 		}
-		if(m_fAttackTimeCount >= m_fAttackTime)
+		if(m_Look.Attacks && m_fAttackTimeCount >= m_fAttackTime)
 		{
 			m_fAttackTimeCount = 0.f;
 			m_AttackMonster = FindNearMonster(m_pAttachChar);
@@ -1040,9 +1041,10 @@ void HoEffectType_MusPel::OnEvent(int curState, int curEvent)
 	}
 }
 
-void HoEffectType_MusPel::Init(smCHAR *pChar, float endTime, float attackTime)
+void HoEffectType_MusPel::Init(smCHAR *pChar, float endTime, float attackTime, const CompanionLook &look)
 {
-	m_pMesh = AssaSearchModel("muspel.ASE");
+	m_Look = look;
+	m_pMesh = AssaSearchModel(look.Model);
     m_Pose.reset();
     if (m_pMesh) m_Pose.emplace(m_pMesh->model);
     if(pChar == NULL)

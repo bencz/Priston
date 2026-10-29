@@ -386,6 +386,10 @@ int smCHAR::RecvPlayData2( char *lpData )
 						case SKILL_PLAY_HALL_OF_VALHALLA:	
 							SkillValhallaHallOfValhallaHandEffect( this , 5.0f );	//홀 오브 발할라 이펙트
 							break;
+						default:
+							if ( !KeepAssassinSkill( this , ((smEFFECT_ITEM *)lpBuff)->dwItemCode , ((smEFFECT_ITEM *)lpBuff)->ColorBlink ) )
+								KeepShamanSkill( this , ((smEFFECT_ITEM *)lpBuff)->dwItemCode , ((smEFFECT_ITEM *)lpBuff)->ColorBlink );
+							break;
 						case SKILL_PLAY_BLESS_SIEGE_ITEM:
 							PlayInvincible = 70*5;					//무적 아이템
 							break;

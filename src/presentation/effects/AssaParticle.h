@@ -392,6 +392,39 @@ private:
 
 };
 
+// A particle script homing on a character; another script and a sound mark where it lands.
+class AssaSkillParticleShot : public cASSAEFFECT
+{
+public:
+	void Start(POINT3D* pCur, smCHAR* target, const char* flight, const char* hit, DWORD hitSound, int yaw);
+	void Main();
+
+private:
+	int			ParticleID = -1;
+	smCHAR*		Target = nullptr;
+	DWORD		TargetSerial = 0;
+	const char*	HitParticle = nullptr;
+	DWORD		HitSound = 0;
+	float		Velocity[3] = {};
+};
+
+// A particle script that follows a character for a number of seconds; casting the same skill
+// again on the same character extends it instead of stacking.
+class AssaSkillParticleAura : public cASSAEFFECT
+{
+public:
+	void Start(const char* name, smCHAR* character, int seconds, DWORD code);
+	void Extend(int seconds) { Max_Time = Time + (seconds + 2) * 70; }
+	bool Matches(const smCHAR* character, DWORD code) const { return Character == character && Code == code; }
+	void Main();
+
+private:
+	int			ParticleID = -1;
+	smCHAR*		Character = nullptr;
+	DWORD		Serial = 0;
+	DWORD		Code = 0;
+};
+
 class AssaSkill3BombShot : public cASSAEFFECT
 {
 public:

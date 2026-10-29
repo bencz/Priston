@@ -110,6 +110,7 @@ extern char *LightNum;
 extern char *ReturnDamage;
 extern char *Area18;
 extern char *IncreMana5;
+extern char *DecreMaxMana5;
 extern char *Area19;
 extern char *HelpTitle8;
 extern char *QuestTitle8;

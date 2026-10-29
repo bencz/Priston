@@ -189,7 +189,8 @@ int dm_OpenFireAttackRange( DWORD dwSkillCode )
 
 	SkillCode = dwSkillCode&0xFF;
 
-	if ( SkillCode==SKILL_PLAY_ROAR || SkillCode==SKILL_PLAY_SOUL_SHOCK || SkillCode==SKILL_PLAY_WISP )
+	if ( SkillCode==SKILL_PLAY_ROAR || SkillCode==SKILL_PLAY_SOUL_SHOCK || SkillCode==SKILL_PLAY_CURSE_LAZY ||
+		SkillCode==SKILL_PLAY_CHASING_HUNT )
 		return FALSE;
 
 	for( cnt=0;cnt<dmSelected_CharCnt;cnt++ ) {

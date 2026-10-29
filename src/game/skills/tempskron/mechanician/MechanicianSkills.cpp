@@ -487,10 +487,10 @@ int F_Magnetic_Sphere()
 
 int F_Metal_Golem()
 {
-	pUseSkill->UseTime = 360; //고정
+	pUseSkill->UseTime = SUMMON_SKILL_TIME; //고정
 	sinContinueSkillSet(pUseSkill);
 	sinUseManaStamina(pUseSkill);
 	cInvenTory.SetItemToChar();
-	SummonSkillCodeIndex[0] = 1; // Match the server's automatic mode on every summon.
+	ResetSummonMode( SKILL_METAL_GOLEM );
 	return TRUE;
 }

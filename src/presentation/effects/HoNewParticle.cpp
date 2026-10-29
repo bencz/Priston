@@ -1635,9 +1635,9 @@ bool HoNewParticleEmitter::ProcessEventSequenceBlock(HoNewParticleEventSequence 
         bool IsFade = false;
         HoMinMax<float> TimeRange;
 
-        // parse the time range section of the event line
-        if(!HoNewParticleEmitterTokenizer::ProcessTime(TimeRange, IsFade, 0, seq.GetLifetime().Max, TokenIter, EndIter))
-			return false;
+        // Like the original client, a time missing after "fade so" leaves the event at time 0 instead
+        // of rejecting the script (Haunt1.part relies on it); any other error stops at the property check.
+        HoNewParticleEmitterTokenizer::ProcessTime(TimeRange, IsFade, 0, seq.GetLifetime().Max, TokenIter, EndIter);
 
         if (TokenIter->Type != ParticleNumericProp &&  TokenIter->Type != ParticleVectorProp &&
             TokenIter->Type != ParticleColorProp && TokenIter->Type != ParticleAngleProp)

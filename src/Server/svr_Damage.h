@@ -27,8 +27,17 @@ int rsSetSkillRangeAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTAC
 // Next-hit damage bonus and monster sight change (%) of an active Vanish or Blind.
 int StealthDamagePercent( rsPLAYINFO *lpPlayInfo );
 int StealthSightPercent( rsPLAYINFO *lpPlayInfo );
+// Whether an Advent Migal or Advent Midranda is active on the player.
+bool rsHasShamanCompanion( rsPLAYINFO *lpPlayInfo );
+// Haunt's drain and Soul Manacle's hold on a monster the Shaman's hit reached.
+void rsShamanHitEffect( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , DWORD skillCode );
+// Extra evasion of a timed buff (Vague, Alas): tells the player and returns true when the attack
+// is evaded; clears the buff once it has expired.
+bool rsBuffEvades( rsPLAYINFO *lpPlayInfo , DWORD &time , DWORD &param , const int *percent , DWORD play , DWORD attacker , const char *attackerName );
 // Weakens a monster's attacks by `percent` for `seconds`, shortened by its bionic resistance (Holy Mind, Wisp).
 void ApplyHolyMind( smCHAR *lpChar , int percent , int seconds );
+// Damage roll of a Shaman spell from the caster's level, Spirit and (capped) weapon damage.
+int SpellPower( rsPLAYINFO *lpPlayInfo , const SPELL_DAMAGE &spell , int spirit , const short weapon[2] );
 
 
 //데미지 데이타 오류를 군서버 로그에 기록

@@ -372,6 +372,24 @@ sSKILL sSkill[SIN_MAX_SKILL] = {
 	{"Pollution"		,SKILL_POLLUTION	,"TA66 Polluted"},
 	{"Pasting Shadow"		,SKILL_PASTING_SHADOW	,"TA70 P_Shadow"},
 
+	// Shaman
+	{"Dark Bolt"		,SKILL_DARK_BOLT	,"MS10 Darkbolt"},
+	{"Dark Wave"		,SKILL_DARK_WAVE	,"MS12 Darkwave"},
+	{"Curse Lazy"		,SKILL_CURSE_LAZY	,"MS14 Curselazy"},
+	{"Inner Peace"		,SKILL_INNER_PEACE	,"MS17 I_peace"},
+	{"Spiritual Flare"		,SKILL_SPIRITUAL_FLARE	,"MS20 S_Flare"},
+	{"Soul Manacle"		,SKILL_SOUL_MANACLE	,"MS23 S_Manacle"},
+	{"Chasing Hunt"		,SKILL_CHASING_HUNT	,"MS26 C_Hunt"},
+	{"Advent Migal"		,SKILL_ADVENT_MIGAL	,"MS30 A_Migal","Sh2_A_MIGAL.tga"},
+	{"Rain Maker"		,SKILL_RAIN_MAKER	,"MS40 R_Maker","Sh3_R_MAKER.tga"},
+	{"Land Of Ghost"		,SKILL_LAND_OF_GHOST	,"MS43 L_Ghost"},
+	{"Haunt"		,SKILL_HAUNT	,"MS46 Haunt"},
+	{"Scratch"		,SKILL_SCRATCH	,"MS50 Scratch"},
+	{"Recall BloodyKnight"		,SKILL_RECALL_BLOODYKNIGHT	,"MS60 R_Knight","Sh4_R_KNIGHT.tga"},
+	{"Judgement"		,SKILL_JUDGEMENT	,"MS63 Judge"},
+	{"Advent Midranda"		,SKILL_ADVENT_MIDRANDA	,"MS66 A_Midranda","Sh4_A_MIDRANDA.tga"},
+	{"Mourning Of Pray"		,SKILL_MOURNING_OF_PRAY	,"MS70 M_pray"},
+
 	//공성전 클랜 스킬
 	{"흡수력 상승"	    ,CLANSKILL_ABSORB	 ,"","wa1-1.tga"},
 	{"공격력 상승"      ,CLANSKILL_ATTACK	 ,"","wa1-3.tga"},
@@ -2402,7 +2420,7 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			break;
 		case SKILL_WISP:
 			AddSkillInfoLine(LineCount, sinDecreDamage, "%d%s\r",Wisp_Damage[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, MagicArea4, "%d\r",Wisp_Range[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",Wisp_Range[pSkill->Point+i-1]);
 			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Wisp_Time[pSkill->Point+i-1],SecName);
 			break;
 		case SKILL_VENOM_TALON:
@@ -2455,6 +2473,84 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Pasting_Shadow_Damage[pSkill->Point+i-1],"%");
 			break;
 
+		// Shaman
+		case SKILL_DARK_BOLT:
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Dark_Bolt_Damage[pSkill->Point+i-1].Base[0],Dark_Bolt_Damage[pSkill->Point+i-1].Base[1]);
+			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",Dark_Bolt_Range[pSkill->Point+i-1]);
+			break;
+		case SKILL_DARK_WAVE:
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Dark_Wave_Damage[pSkill->Point+i-1].Base[0],Dark_Wave_Damage[pSkill->Point+i-1].Base[1]);
+			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",Dark_Wave_Range[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, MagicArea4, "%d\r",Dark_Wave_Area[pSkill->Point+i-1]);
+			break;
+		case SKILL_CURSE_LAZY:
+			AddSkillInfoLine(LineCount, DecreSpeed4, "%d%s\r",Curse_Lazy_Speed[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, MagicArea4, "%d\r",Curse_Lazy_Area[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Curse_Lazy_Time[pSkill->Point+i-1],SecName);
+			break;
+		case SKILL_INNER_PEACE:
+			AddSkillInfoLine(LineCount, IncreMana5, "%d%s\r",Inner_Peace_Mana[pSkill->Point+i-1],"%");
+			lstrcat(szSkillInfoBuff,"\r");
+			lstrcpy(szTempSkillDoc2,"\r");
+			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+			LineCount++;
+			break;
+		case SKILL_SPIRITUAL_FLARE:
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Spiritual_Flare_Damage[pSkill->Point+i-1].Base[0],Spiritual_Flare_Damage[pSkill->Point+i-1].Base[1]);
+			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",Spiritual_Flare_Range[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, MagicArea4, "%d\r",Spiritual_Flare_Area[pSkill->Point+i-1]);
+			break;
+		case SKILL_SOUL_MANACLE:
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Soul_Manacle_Time[pSkill->Point+i-1],SecName);
+			break;
+		case SKILL_CHASING_HUNT:
+			AddSkillInfoLine(LineCount, IncreArea4, "%d\r",Chasing_Hunt_Range[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Chasing_Hunt_Time[pSkill->Point+i-1],SecName);
+			break;
+		case SKILL_ADVENT_MIGAL:
+			AddSkillInfoLine(LineCount, PlusDamageName, "%d\r",Advent_Migal_Damage[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Advent_Migal_Time[pSkill->Point+i-1],SecName);
+			break;
+		case SKILL_RAIN_MAKER:
+			AddSkillInfoLine(LineCount, AddAbsorb4, "%d\r",Rain_Maker_Absorb[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, DecreMaxMana5, "%d%s\r",Rain_Maker_ManaLoss[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Rain_Maker_Time[pSkill->Point+i-1],SecName);
+			break;
+		case SKILL_LAND_OF_GHOST:
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Land_Of_Ghost_Damage[pSkill->Point+i-1].Base[0],Land_Of_Ghost_Damage[pSkill->Point+i-1].Base[1]);
+			AddSkillInfoLine(LineCount, MagicArea4, "%d\r",Land_Of_Ghost_Area[pSkill->Point+i-1]);
+			break;
+		case SKILL_HAUNT:
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Haunt_Damage[pSkill->Point+i-1][0],Haunt_Damage[pSkill->Point+i-1][1]);
+			AddSkillInfoLine(LineCount, LifeAbsorb, "%d%s\r",Haunt_LifeAbsorb[pSkill->Point+i-1],"%");
+			break;
+		case SKILL_SCRATCH:
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Scratch_Damage[pSkill->Point+i-1].Base[0],Scratch_Damage[pSkill->Point+i-1].Base[1]);
+			break;
+		case SKILL_RECALL_BLOODYKNIGHT:
+			lstrcpy(szTempSkillDoc,sinAttackType);
+			lstrcat(szSkillInfoBuff,szTempSkillDoc);
+			lstrcpy(szTempSkillDoc2,sinAttackType2[SummonSkillMode(SKILL_RECALL_BLOODYKNIGHT)]);
+			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+			LineCount++;
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SUMMON_SKILL_TIME,SecName);
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Bloody_Knight_Damage[pSkill->Point+i-1][0],Bloody_Knight_Damage[pSkill->Point+i-1][1]);
+			AddSkillInfoLine(LineCount, WolverinRate4, "%d\r",Bloody_Knight_Hit[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, WolverinDefense4, "%d\r",Bloody_Knight_Defense[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, WolverinLife4, "%d\r",Bloody_Knight_Life[pSkill->Point+i-1]);
+			break;
+		case SKILL_JUDGEMENT:
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Judgement_Damage[pSkill->Point+i-1].Base[0],Judgement_Damage[pSkill->Point+i-1].Base[1]);
+			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",Judgement_Range[pSkill->Point+i-1]);
+			break;
+		case SKILL_ADVENT_MIDRANDA:
+			AddSkillInfoLine(LineCount, Attack_SpeedAdd, "%d%s\r",Advent_Midranda_Speed[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Advent_Midranda_Time[pSkill->Point+i-1],SecName);
+			break;
+		case SKILL_MOURNING_OF_PRAY:
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Mourning_Of_Pray_Damage[pSkill->Point+i-1].Base[0],Mourning_Of_Pray_Damage[pSkill->Point+i-1].Base[1]);
+			AddSkillInfoLine(LineCount, MagicArea4, "%d\r",Mourning_Of_Pray_Area[pSkill->Point+i-1]);
+			break;
 		/////////////////////파이터 
 		case SKILL_MELEE_MASTERY: 
 			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Melee_Mastery_DamagePercent[pSkill->Point+i-1],"%");
@@ -3527,11 +3623,11 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 		case SKILL_METAL_GOLEM:
 			lstrcpy(szTempSkillDoc,sinAttackType);//공격타입
 			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			lstrcpy(szTempSkillDoc2,sinAttackType2[SummonSkillCodeIndex[0]]);
+			lstrcpy(szTempSkillDoc2,sinAttackType2[SummonSkillMode(SKILL_METAL_GOLEM)]);
 			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",360,SecName);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SUMMON_SKILL_TIME,SecName);
 
 			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Metal_Golem_Damage[pSkill->Point+i-1][0],Metal_Golem_Damage[pSkill->Point+i-1][1]);
 
@@ -3606,11 +3702,11 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 
 			lstrcpy(szTempSkillDoc,sinAttackType);//공격타입
 			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			lstrcpy(szTempSkillDoc2,sinAttackType2[SummonSkillCodeIndex[2]]);
+			lstrcpy(szTempSkillDoc2,sinAttackType2[SummonSkillMode(SKILL_RECALL_WOLVERIN)]);
 			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",360,SecName);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SUMMON_SKILL_TIME,SecName);
 
 			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Recall_Wolverin_Damage[pSkill->Point+i-1][0],Recall_Wolverin_Damage[pSkill->Point+i-1][1]);
 
@@ -3811,12 +3907,12 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 
 			lstrcpy(szTempSkillDoc,sinAttackType);//공격타입
 			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			lstrcpy(szTempSkillDoc2,sinAttackType2[SummonSkillCodeIndex[1]]);
+			lstrcpy(szTempSkillDoc2,sinAttackType2[SummonSkillMode(SKILL_FIRE_ELEMENTAL)]);
 			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 
 
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",360,SecName);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SUMMON_SKILL_TIME,SecName);
 
 			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Fire_Elemental_Damage[pSkill->Point+i-1][0],Fire_Elemental_Damage[pSkill->Point+i-1][1]);
 

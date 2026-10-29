@@ -5187,7 +5187,16 @@ static const int *CriticalMasteryBonus( DWORD code )
 
 static const int *WeaponSpeedBuff( DWORD code )
 {
-	return code==SKILL_INPES ? Inpes_Speed : Swift_Axe_Speed;
+	switch( code ) {
+		case SKILL_INPES:				return Inpes_Speed;
+		case SKILL_ADVENT_MIDRANDA:	return Advent_Midranda_Speed;
+	}
+	return Swift_Axe_Speed;
+}
+
+static const int *MaxManaBonus( DWORD code )
+{
+	return code==SKILL_INNER_PEACE ? Inner_Peace_Mana : Mental_Mastery_Mana;
 }
 
 //Character stats Settings
@@ -5533,6 +5542,16 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 						sinDefense += Spark_Shield_Defense[ContinueSkill[i].Point-1];
 					}
 				}
+			break;
+			case SKILL_ADVENT_MIDRANDA:
+				sinSkillWeaponSpeed += (int)((WeaponSpeedBuff(ContinueSkill[i].CODE)[ContinueSkill[i].Point-1]*TempWeaponSpeed)/100);
+			break;
+			case SKILL_RAIN_MAKER:
+				sinTempAbsorb += Rain_Maker_Absorb[ContinueSkill[i].Point-1];
+			break;
+			case SKILL_ADVENT_MIGAL:
+				sinTempDamage2[0] += Advent_Migal_Damage[ContinueSkill[i].Point-1];
+				sinTempDamage2[1] += Advent_Migal_Damage[ContinueSkill[i].Point-1];
 			break;
 			case SKILL_INPES:
 			case SKILL_SWIFT_AXE:
@@ -6305,8 +6324,9 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 				case SKILL_MEDITATION:
 					sinChar->Mana_Regen += Meditation_Regen[sinSkill.UseSkill[i].Point-1];
 				break;
+				case SKILL_INNER_PEACE:
 				case SKILL_MENTAL_MASTERY:
-					TempSkillData = (float)((float)(Mental_Mastery_Mana[sinSkill.UseSkill[i].Point-1])*((float)sinChar->Mana[1]/100.0f));
+					TempSkillData = (float)((float)(MaxManaBonus(sinSkill.UseSkill[i].CODE)[sinSkill.UseSkill[i].Point-1])*((float)sinChar->Mana[1]/100.0f));
 					sinChar->Mana[1] += (short)TempSkillData; //계산공식이 들어가므로 최대마나량을 구한다음에 이곳에서 +한다
 				break;
 				case SKILL_BOOST_HEALTH:
@@ -6317,6 +6337,9 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 			}
 		}
 	}
+
+	// Rain Maker lowers the maximum mana while it lasts.
+	sinChar->Mana[1] -= (short)((sinChar->Mana[1]*ContinueSkillValue( SKILL_RAIN_MAKER , Rain_Maker_ManaLoss ))/100);
 
 
 	//요기는 능력치 적용된후 다른일을 하는곳

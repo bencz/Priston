@@ -345,35 +345,10 @@ int smCHAR::SendTransAttack( smCHAR *lpChar , smWINSOCK *lpsmsock , int AttackCo
 	}
 	
 
-	//베이그 추가회피
-	if ( lpPlayInfo->dwSkill_Vague_Time ) {
-		if ( lpPlayInfo->dwSkill_Vague_Time>dwPlayServTime ) {
-			if ( (rand()%100)<Vague_EvasionPercent[lpPlayInfo->dwSkill_Vague_Param] ) {
-
-#ifdef DISP_DAMAGE
-				if ( lpPlayInfo->AdminMode>2 ) {
-					wsprintf( szDispDamage , ">%s 공격 추가회피 ( Vague[%d] )" , smCharInfo.szName , Vague_EvasionPercent[lpPlayInfo->dwSkill_Vague_Param] );
-					rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
-				}
-#endif
-
-				//추가회피 정보 클라리언트에 출력
-				smTransCommand.code = smTRANSCODE_SUCCESS_EVATION;
-				smTransCommand.size = sizeof( smTRANS_COMMAND );
-				smTransCommand.WParam = 0;
-				smTransCommand.LParam = SKILL_PLAY_VAGUE;
-				smTransCommand.SParam = dwObjectSerial;
-				smTransCommand.EParam = 0;
-				lpPlayInfo->lpsmSock->Send( (char *)&smTransCommand , smTransCommand.size , TRUE );
-
-				return FALSE;		//추가 회피 판정
-			}
-		}
-		else {
-			lpPlayInfo->dwSkill_Vague_Time = 0;
-			lpPlayInfo->dwSkill_Vague_Param = 0;
-		}
-	}
+	if ( rsBuffEvades( lpPlayInfo , lpPlayInfo->dwSkill_Vague_Time , lpPlayInfo->dwSkill_Vague_Param , Vague_EvasionPercent , SKILL_PLAY_VAGUE , dwObjectSerial , smCharInfo.szName ) )
+		return FALSE;
+	if ( rsBuffEvades( lpPlayInfo , lpPlayInfo->dwSkill_Alas_Time , lpPlayInfo->dwSkill_Alas_Param , Alas_Evasion , SKILL_PLAY_ALAS , dwObjectSerial , smCharInfo.szName ) )
+		return FALSE;
 
 	if ( lpPlayInfo->dwSkill_GodlyShied_Time ) {	//공격력 감소 (흡수력 미리적용)- 가들리쉴드사용
 		if ( lpPlayInfo->dwSkill_GodlyShied_Time>dwPlayServTime ) {

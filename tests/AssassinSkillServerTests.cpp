@@ -1,86 +1,28 @@
-#include "game/world/Stage.h"
-#include "platform/Types.h"
-#include "app/sinLinkHeader.h"
-#include "game/world/playsub.h"
-#include "game/world/field.h"
-#include "network/dispatch/netplay.h"
-#include "Server/onserver.h"
-#include "Server/svr_Damage.h"
+#include "SkillServerFixtures.h"
 
-#include <cstring>
 #include <iostream>
-#include <memory>
-#include <stdexcept>
-#include <string>
+
+using namespace SkillServerFixtures;
 
 namespace
 {
-void Require(bool ok, const std::string& message)
-{
-    if (!ok) throw std::runtime_error(message);
-}
-
-std::unique_ptr<rsPLAYINFO> Player(int job, int level)
-{
-    auto player = std::make_unique<rsPLAYINFO>();
-    ZeroMemory(player.get(), sizeof(rsPLAYINFO));
-    player->smCharInfo.JOB_CODE = job;
-    player->smCharInfo.Level = level;
-    return player;
-}
-
-int SkillCode(int play, int point) { return play | (point << 8); }
-
-struct SingleHit
-{
-    TRANS_ATTACKDATA attack{};
-    TRANS_ATTACKDATA2 packet{};
-    SingleHit(int play, int point, int power)
-    {
-        attack.Power = power;
-        attack.AttackState = 1;
-        packet.SkillCode = SkillCode(play, point);
-    }
-};
-
-struct RangeHit
-{
-    TRANS_ATTACKDATA attack{};
-    TRANS_SKIL_ATTACKDATA area{};
-    TRANS_SKIL_ATTACKDATA2 packet{};
-    RangeHit(int play, int point, int targets)
-    {
-        packet.SkillCode = SkillCode(play, point);
-        packet.Power[0] = 100;
-        packet.Power[1] = 100;
-        area.TargetCount = targets;
-    }
-};
-
 void TestTierLevels()
 {
     struct Tier { int play; int level; };
-    // Required level is one above the server's tier floor (rsCheckSkillLevel).
     const Tier tiers[] = {
         {SKILL_PLAY_STINGER, 9}, {SKILL_PLAY_RUNNING_HIT, 9}, {SKILL_PLAY_WISP, 9},
         {SKILL_PLAY_VENOM_TALON, 19}, {SKILL_PLAY_ALAS, 19}, {SKILL_PLAY_SOUL_SHOCK, 19},
         {SKILL_PLAY_SORE_SWORD, 39}, {SKILL_PLAY_BEAT_UP, 39}, {SKILL_PLAY_INPES, 39}, {SKILL_PLAY_BLIND, 39},
         {SKILL_PLAY_FROST_WIND, 59}, {SKILL_PLAY_POLLUTION, 59}, {SKILL_PLAY_PASTING_SHADOW, 59},
     };
-    for (const auto& tier : tiers)
-    {
-        Require(!rsCheckSkillLevel(Player(JOBCODE_ASSASSIN, tier.level - 1).get(), tier.play),
-            "Assassin skill accepted below its tier: " + std::to_string(tier.play));
-        Require(rsCheckSkillLevel(Player(JOBCODE_ASSASSIN, tier.level).get(), tier.play),
-            "Assassin skill rejected at its tier: " + std::to_string(tier.play));
-    }
+    for (const auto& tier : tiers) RequireTier(JOBCODE_ASSASSIN, tier.play, tier.level);
 }
 
 void TestSingleTarget()
 {
     auto assassin = Player(JOBCODE_ASSASSIN, 80);
     auto fighter = Player(JOBCODE_FIGHTER, 80);
-    auto monster = std::make_unique<smCHAR>();
+    auto monster = Monster(100);
     monster->smCharInfo.Brood = smCHAR_MONSTER_UNDEAD;
 
     struct Boost { int play; const int* table; };
@@ -95,6 +37,7 @@ void TestSingleTarget()
             SingleHit hit(boost.play, point, 1000);
             Require(rsSetSkillAttack(assassin.get(), monster.get(), &hit.attack, &hit.packet), "Assassin hit refused");
             Require(hit.attack.Power == 1000 + 1000 * boost.table[point - 1] / 100, "Damage boost mismatch");
+            Require(hit.attack.AttackState == 1, "A strike changed the attack state");
             SingleHit other(boost.play, point, 1000);
             Require(!rsSetSkillAttack(fighter.get(), monster.get(), &other.attack, &other.packet),
                 "Another class used an Assassin skill");
@@ -106,7 +49,7 @@ void TestSingleTarget()
         SingleHit undead(SKILL_PLAY_STINGER, point, 1000);
         Require(rsSetSkillAttack(assassin.get(), monster.get(), &undead.attack, &undead.packet), "Stinger refused");
         Require(undead.attack.Power >= 1000 + low && undead.attack.Power <= 1000 + high, "Stinger damage out of range");
-        Require((undead.attack.AttackState & 0xFFFF) == 2, "Stinger lost its critical display");
+        Require(undead.attack.AttackState == 1, "Stinger forced a critical");
 
         monster->smCharInfo.Brood = smCHAR_MONSTER_MUTANT;
         SingleHit mutant(SKILL_PLAY_STINGER, point, 1000);
@@ -121,6 +64,7 @@ void TestRange()
 {
     auto assassin = Player(JOBCODE_ASSASSIN, 80);
     auto pikeman = Player(JOBCODE_PIKEMAN, 80);
+    auto target = Monster(101);
     for (int point = 1; point <= 10; ++point)
     {
         RangeHit shock(SKILL_PLAY_SOUL_SHOCK, point, 3);
@@ -129,25 +73,30 @@ void TestRange()
             shock.area.Power == Soul_Shock_Time[point - 1], "Soul Shock is not a stun area");
 
         RangeHit wisp(SKILL_PLAY_WISP, point, 3);
-        Require(rsSetSkillRangeAttack(assassin.get(), nullptr, &wisp.attack, &wisp.area, &wisp.packet) &&
-            wisp.area.AttackState == 8 && wisp.area.AttackSize == Wisp_Range[point - 1] && wisp.area.Power == 0,
-            "Wisp is not a weakening area");
+        Require(!rsSetSkillRangeAttack(assassin.get(), nullptr, &wisp.attack, &wisp.area, &wisp.packet),
+            "Wisp accepted as an area");
 
+        // The aimed target takes the full blow and leaves the splash list; the others take half.
         RangeHit beat(SKILL_PLAY_BEAT_UP, point, 3);
-        Require(rsSetSkillRangeAttack(assassin.get(), nullptr, &beat.attack, &beat.area, &beat.packet) &&
-            beat.area.AttackState == 0 && beat.area.AttackSize == Beat_Up_Range &&
-            beat.area.Power == 100 + 100 * Beat_Up_Damage[point - 1] / 100, "Beat Up shock wave mismatch");
+        Require(rsSetSkillRangeAttack(assassin.get(), target.get(), &beat.attack, &beat.area, &beat.packet) &&
+            beat.area.AttackState == 0 && beat.area.AttackSize == Beat_Up_Range, "Beat Up shock wave refused");
+        const int full = 100 + 100 * Beat_Up_Damage[point - 1] / 100;
+        Require(beat.attack.Power == full && beat.area.Power == full / 2, "Beat Up damage split mismatch");
+        Require(beat.area.TargetCount == 2 && beat.area.dwTarObjectSerial[0] != 101 && beat.area.dwTarObjectSerial[1] != 101,
+            "Beat Up's target stayed in the splash");
 
-        RangeHit poison(SKILL_PLAY_POLLUTION, point, Pollution_Hits[point - 1]);
+        RangeHit poison(SKILL_PLAY_POLLUTION, point, Pollution_Hits[point - 1], 0, 400, 600);
         Require(rsSetSkillRangeAttack(assassin.get(), nullptr, &poison.attack, &poison.area, &poison.packet) &&
-            poison.area.AttackState == 106 && poison.area.AttackSize == Pollution_Range[point - 1] &&
-            poison.area.Power >= Pollution_Damage[point - 1][0] && poison.area.Power <= Pollution_Damage[point - 1][1],
-            "Pollution is not a poison area");
+            poison.area.AttackState == 106 && poison.area.Power >= 200 && poison.area.Power <= 300,
+            "Pollution's hit is not half the weapon damage with poison");
         RangeHit crowd(SKILL_PLAY_POLLUTION, point, Pollution_Hits[point - 1] + 1);
         Require(!rsSetSkillRangeAttack(assassin.get(), nullptr, &crowd.attack, &crowd.area, &crowd.packet),
             "Pollution exceeded its target count");
+        RangeHit spear(SKILL_PLAY_POLLUTION, point, 1);
+        Require(!rsSetSkillRangeAttack(pikeman.get(), nullptr, &spear.attack, &spear.area, &spear.packet),
+            "Another class used Pollution");
 
-        RangeHit foreign(SKILL_PLAY_WISP, point, 3);
+        RangeHit foreign(SKILL_PLAY_SOUL_SHOCK, point, 3);
         Require(!rsSetSkillRangeAttack(pikeman.get(), nullptr, &foreign.attack, &foreign.area, &foreign.packet),
             "Another class used an Assassin area");
     }
@@ -155,12 +104,12 @@ void TestRange()
 
 void TestWispWeakening()
 {
-    auto monster = std::make_unique<smCHAR>();
+    auto monster = Monster(102);
     monster->smCharInfo.Resistance[sITEMINFO_BIONIC] = 50;
     ApplyHolyMind(monster.get(), Wisp_Damage[9], Wisp_Time[9]);
     Require(monster->PlayHolyMind[0] == Wisp_Damage[9] && monster->PlayHolyMind[1] == (Wisp_Time[9] << 4) / 2,
         "Wisp ignored the monster's bionic resistance");
-    auto immune = std::make_unique<smCHAR>();
+    auto immune = Monster(103);
     immune->smCharInfo.Resistance[sITEMINFO_BIONIC] = 100;
     ApplyHolyMind(immune.get(), Wisp_Damage[9], Wisp_Time[9]);
     Require(immune->PlayHolyMind[1] == 0, "A bionic-immune monster was weakened");

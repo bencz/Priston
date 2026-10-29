@@ -1868,6 +1868,8 @@ int A_Rage_Area[10]	  = {60,65,70,75,80,85,90,95,100,110};
 		break;
 
 	default:
+		if ( IsShamanPlay( AttackSkil&0xFF ) )
+			return EventShamanSkill( this );
 		return EventAssassinSkill( this );
 	}
 	//¡ÚÀÌ¸§

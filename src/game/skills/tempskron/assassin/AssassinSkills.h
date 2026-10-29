@@ -6,12 +6,17 @@ class smCHAR;
 // Client dispatch of the Assassin skills (SkillSub, BeginSkill, EventSkill).
 int IsAssassinSkill( DWORD code );
 int OpenPlayAssassinSkill( sSKILL *lpSkill );
+int AssassinSkillRange( sSKILL *lpSkill );
 int PlayAssassinSkillAttack( sSKILL *lpSkill , smCHAR *lpChar );
 void BeginAssassinSkill( smCHAR *lpChar , int skillCode );
 int EventAssassinSkill( smCHAR *lpChar );
 void AlasPartyMember( smCHAR *lpChar , int point );
-// Extra evasion chance (%) from Attack Mastery and an active Alas.
+// Extra evasion chance (%) from Attack Mastery; Alas is rolled on the server.
 int AssassinExtraEvasion();
+// Attack motion speed bonus (%) of an active Inpes with a dagger.
+int AssassinMotionSpeedPercent( DWORD weaponCode );
+// Draws another player's running buff from its kept-skill entry (smTRANSCODE_EFFECT_KEEPSKILL).
+int KeepAssassinSkill( smCHAR *lpChar , DWORD play , int remainingMs );
 
 int F_Stinger();
 int F_Running_Hit();
@@ -59,7 +64,7 @@ extern int Attack_Mastery_Evasion[10];
 extern int Sore_Sword_Damage[10];
 extern int Beat_Up_Damage[10];
 // Radius of Beat Up's shock wave around the target.
-constexpr int Beat_Up_Range = 80;
+constexpr int Beat_Up_Range = 70;
 extern int Inpes_Speed[10];
 extern int Inpes_Time[10];
 extern int Blind_Damage[10];

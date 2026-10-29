@@ -167,6 +167,23 @@
 #define SKILL_FATAL_MASTERY         (GROUP_ASSASSIN | CHANGE_JOB4 | SKILL_2)
 #define SKILL_POLLUTION             (GROUP_ASSASSIN | CHANGE_JOB4 | SKILL_3)
 #define SKILL_PASTING_SHADOW        (GROUP_ASSASSIN | CHANGE_JOB4 | SKILL_4)
+// Shaman
+#define SKILL_DARK_BOLT             (GROUP_SHAMAN | CHANGE_JOB1 | SKILL_1)
+#define SKILL_DARK_WAVE             (GROUP_SHAMAN | CHANGE_JOB1 | SKILL_2)
+#define SKILL_CURSE_LAZY            (GROUP_SHAMAN | CHANGE_JOB1 | SKILL_3)
+#define SKILL_INNER_PEACE           (GROUP_SHAMAN | CHANGE_JOB1 | SKILL_4)
+#define SKILL_SPIRITUAL_FLARE       (GROUP_SHAMAN | CHANGE_JOB2 | SKILL_1)
+#define SKILL_SOUL_MANACLE          (GROUP_SHAMAN | CHANGE_JOB2 | SKILL_2)
+#define SKILL_CHASING_HUNT          (GROUP_SHAMAN | CHANGE_JOB2 | SKILL_3)
+#define SKILL_ADVENT_MIGAL          (GROUP_SHAMAN | CHANGE_JOB2 | SKILL_4)
+#define SKILL_RAIN_MAKER            (GROUP_SHAMAN | CHANGE_JOB3 | SKILL_1)
+#define SKILL_LAND_OF_GHOST         (GROUP_SHAMAN | CHANGE_JOB3 | SKILL_2)
+#define SKILL_HAUNT                 (GROUP_SHAMAN | CHANGE_JOB3 | SKILL_3)
+#define SKILL_SCRATCH               (GROUP_SHAMAN | CHANGE_JOB3 | SKILL_4)
+#define SKILL_RECALL_BLOODYKNIGHT   (GROUP_SHAMAN | CHANGE_JOB4 | SKILL_1)
+#define SKILL_JUDGEMENT             (GROUP_SHAMAN | CHANGE_JOB4 | SKILL_2)
+#define SKILL_ADVENT_MIDRANDA       (GROUP_SHAMAN | CHANGE_JOB4 | SKILL_3)
+#define SKILL_MOURNING_OF_PRAY      (GROUP_SHAMAN | CHANGE_JOB4 | SKILL_4)
 
 /*----------------------------------------------------------------------------*
 *								스킬 CODE (템스크론 )
@@ -589,6 +606,10 @@ extern sSKILLBOX sLeftRightSkill[2];
 extern sSKILL  *pUseSkill; //사용하기전에 값을 셋팅해준다 
 
 extern sSKILL  ContinueSkill[10];	//지속적으로 사용되는 스킬 
+// A running new-class buff to advertise in the play data: its SKILL_PLAY byte and the time left.
+bool KeptClassSkill( const sSKILL &skill , DWORD &play , int &remainingMs );
+// The table value, by skill point, of a running buff; 0 when it is not running.
+int ContinueSkillValue( DWORD code , const int *table );
 extern sSKILLPASSIVE sSkillPassive; //캐릭터에 저장되는 패시브 스킬 
 
 extern sSKILL sSkill[SIN_MAX_SKILL];

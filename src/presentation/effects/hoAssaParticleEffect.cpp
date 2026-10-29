@@ -3522,6 +3522,39 @@ void AssaParticle_ElementalShotFire(POINT3D* pCur, POINT3D* pDest)
 	cAssaEffect[i] = elementalShot;
 }
 
+void AssaParticle_CharParticle(const char* name, smCHAR* character)
+{
+	if ( !name || !character ) return;
+	POINT3D pos = { character->pX, character->pY + 10*fONE, character->pZ };
+	g_NewParticleMgr.Start(const_cast<char *>(name), pos);
+}
+
+void AssaParticle_CharAura(const char* name, smCHAR* character, int seconds, DWORD code)
+{
+	if ( !name || !character ) return;
+	for ( int i = 0; i < cASSAEFFECT_MAX; i++ ) {
+		auto *aura = dynamic_cast<AssaSkillParticleAura *>(cAssaEffect[i]);
+		if ( aura && aura->Matches(character, code) ) {
+			aura->Extend(seconds);
+			return;
+		}
+	}
+	int i = GetAssaEffect();
+	AssaSkillParticleAura *aura = new AssaSkillParticleAura;
+	aura->Start(name, character, seconds, code);
+	cAssaEffect[i] = aura;
+}
+
+void AssaParticle_ParticleShot(smCHAR* from, smCHAR* target, const char* flight, const char* hit, DWORD hitSound, int yaw)
+{
+	if ( !from || !target ) return;
+	POINT3D pos = { from->pX, from->pY + 20*fONE, from->pZ };
+	int i = GetAssaEffect();
+	AssaSkillParticleShot *shot = new AssaSkillParticleShot;
+	shot->Start(&pos, target, flight, hit, hitSound, yaw);
+	cAssaEffect[i] = shot;
+}
+
 void AssaParticle_ElementalShotLighting(POINT3D* pCur, POINT3D* pDest)
 {
 	int i = GetAssaEffect(); 

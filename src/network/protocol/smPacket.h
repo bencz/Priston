@@ -1306,6 +1306,18 @@ public:
 	DWORD	dwSkill_Vague_Time;
 	DWORD	dwSkill_Vague_Param;
 
+	// Alas: extra evasion against monsters (Param = point index).
+	DWORD	dwSkill_Alas_Time;
+	DWORD	dwSkill_Alas_Param;
+	// Advent Midranda: no server effect; it lets party members echo Mourning of Pray.
+	DWORD	dwSkill_AdventMidranda_Time;
+	// Rain Maker: absorption against player attacks (Param = point index).
+	DWORD	dwSkill_RainMaker_Time;
+	DWORD	dwSkill_RainMaker_Param;
+	// Advent Migal: attack power added to every hit (Param = point index).
+	DWORD	dwSkill_AdventMigal_Time;
+	DWORD	dwSkill_AdventMigal_Param;
+
 	//포스오브네이쳐
 	DWORD	dwSkill_ForceOfNature_Time;
 	WORD	wSkill_ForceOfNature_Param[2];

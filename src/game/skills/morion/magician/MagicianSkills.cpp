@@ -105,10 +105,10 @@ int F_D_Sword()
 
 int F_Fire_Elemental() //조금 생각해봐야함
 {
-	pUseSkill->UseTime = 6*60;;
+	pUseSkill->UseTime = SUMMON_SKILL_TIME;
 	sinContinueSkillSet(pUseSkill);
 	sinUseManaStamina(pUseSkill);
-	SummonSkillCodeIndex[1] = 1; // Match the server's automatic mode on every summon.
+	ResetSummonMode( SKILL_FIRE_ELEMENTAL );
 	return TRUE;
 }
 

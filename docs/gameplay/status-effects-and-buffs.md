@@ -169,6 +169,10 @@ a value greater than the current `dwPlayServTime` means the buff is live.
 | `dwSkill_Berserker_Time` / `_Param` | Berserker | Fighter | Outgoing: adds flat `Berserker_AddAttack[level]` to power (`Svr_Damge.cpp:3825`). Incoming: subtracts `Berserker_SubAbsorb[level]` absorption (`Svr_Damge.cpp:1016`). Param = skill-level index. |
 | `dwSkill_AssassinEye_Time` / `_Param` | Assassin Eye | Pikeman | Adds `Assassin_Eye_AddCritical[level]` to critical multiplier on critical hit (`Svr_Damge.cpp:3932`). Param = level index. |
 | `dwSkill_Vague_Time` / `_Param` | Vague | Pikeman | Evasion: random roll against `Vague_EvasionPercent[level]`; on success returns `smTRANSCODE_SUCCESS_EVATION` and returns FALSE (no damage) (`Svr_Damge.cpp:1029`). |
+| `dwSkill_Alas_Time` / `_Param` | Alas | Assassin (party) | Extra evasion against monsters and players, rolled with Vague's by `rsBuffEvades` (`Svr_Damge.cpp`). A running Alas is not refreshed. |
+| `dwSkill_AdventMigal_Time` / `_Param` | Advent Migal | Shaman (party) | Adds `Advent_Migal_Damage` to each single-target hit in `rsSetSkillPlus`. |
+| `dwSkill_AdventMidranda_Time` | Advent Midranda | Shaman (party) | No server effect; with Migal it lets a party member echo Mourning of Pray. |
+| `dwSkill_RainMaker_Time` / `_Param` | Rain Maker | Shaman | Subtracts `Rain_Maker_Absorb` from incoming player damage. |
 | `dwSkill_ForceOfNature_Time` / `wSkill_ForceOfNature_Param[2]` | Force of Nature | Archer | Adds `Param[0]` flat to non-falcon attacks; `Param[1]` bonus to falcon. Applied to all nearby party members too (`OnSever.cpp:31613`). |
 | `dwSkill_GodlyShied_Time` / `_Param` | Godly Shield | Knight | Reduces incoming damage by `Godly_Shield_AbsorbPercent[level]`% (`Svr_Damge.cpp:1058`). |
 | `dwSkill_GodsBless_Time` / `_Param` | God's Bless | Knight | Adds `Param` flat to outgoing attack power (`Svr_Damge.cpp:3848`). |
@@ -418,7 +422,7 @@ when `PlayPoison[1] > 0`, and fades it out (negated, increments toward 0) when p
 
 ### 4. Holy Mind — Incoming Damage Reduction (`PlayHolyMind[2]`)
 
-**Source**: Priestess Holy Mind skill (`smTRANSCODE_HOLYMIND` packet) and the Assassin's Wisp (range attack `AttackState` 8 in `RecvRangeAttack`: `PlayHolyMind[0] = Wisp_Damage`, duration `Wisp_Time`). Both go through `ApplyHolyMind()` (`Svr_Damge.cpp`), which shortens the duration by the monster's bionic resistance.
+**Source**: Priestess Holy Mind skill (`smTRANSCODE_HOLYMIND` packet) and the Assassin's Wisp (a process-skill packet naming the aimed monster: `PlayHolyMind[0] = Wisp_Damage`, duration `Wisp_Time`). Both go through `ApplyHolyMind()` (`Svr_Damge.cpp`), which shortens the duration by the monster's bionic resistance.
 
 **Application** (server-side, `OnSever.cpp:15054`):
 ```
@@ -891,3 +895,10 @@ damage path is entered.
   `PlaySlowSpeed` reduce `MoveSpeed` (line 99 of that doc).
 - **Animation timing**: `docs/gameplay/animation-and-combat-timing.md` documents `PlaySlowCount`
   impact on `FrameStep` (line 61) and the stun tick counter.
+
+### Kept skills of the new classes
+
+While Alas, Inpes, Advent Migal, Advent Midranda or Rain Maker runs, the local player's play data
+carries a `smTRANSCODE_EFFECT_KEEPSKILL` entry {`SKILL_PLAY` byte, milliseconds left}
+(`KeptClassSkill`). Other clients draw the matching aura, and Migal's or Midranda's companion, for
+that time (`KeepAssassinSkill`, `KeepShamanSkill`), so players arriving later still see them.

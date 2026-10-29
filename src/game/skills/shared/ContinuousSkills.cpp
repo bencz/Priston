@@ -30,6 +30,9 @@ DWORD sinNotToggleSkill_CODE[][5] = {
 	{SKILL_ALAS,0},
 	{SKILL_INPES,0},
 	{SKILL_BLIND,0},
+	{SKILL_ADVENT_MIGAL,SKILL_ADVENT_MIDRANDA,0},
+	{SKILL_RAIN_MAKER,0},
+	{SKILL_RECALL_BLOODYKNIGHT,0},
 	{SKILL_GODLY_SHIELD,0},
 	{SKILL_GOD_BLESS,0},
 	{SKILL_FROST_JAVELIN,0},
@@ -62,6 +65,47 @@ DWORD sinNotToggleSkill_CODE[][5] = {
 	//{SKILL_TRIUMPH_OF_VALHALLA,SKILL_HALL_OF_VALHALLA,0},
 	0,    //0을 써주지않으면 무한루프를 돌수있다
 };
+
+int ContinueSkillValue( DWORD code , const int *table )
+{
+	const int index = cSkill.SearchContiueSkillIndex( code );
+	if ( !index ) return 0;
+	const int point = ContinueSkill[index-1].Point;
+	return point>0 && point<=10 ? table[point-1] : 0;
+}
+
+// The new classes' buffs other players draw on this one (aura, companion), with the time left.
+bool KeptClassSkill( const sSKILL &skill , DWORD &play , int &remainingMs )
+{
+	static const struct { DWORD Code; DWORD Play; } kept[] = {
+		{ SKILL_ALAS , SKILL_PLAY_ALAS },
+		{ SKILL_INPES , SKILL_PLAY_INPES },
+		{ SKILL_ADVENT_MIGAL , SKILL_PLAY_ADVENT_MIGAL },
+		{ SKILL_RAIN_MAKER , SKILL_PLAY_RAIN_MAKER },
+		{ SKILL_ADVENT_MIDRANDA , SKILL_PLAY_ADVENT_MIDRANDA },
+	};
+	if ( !skill.Flag ) return false;
+	for ( const auto &entry : kept ) {
+		if ( entry.Code!=skill.CODE ) continue;
+		play = entry.Play;
+		remainingMs = ( skill.UseTime*70 - skill.CheckTime )*1000/70;
+		return remainingMs>0;
+	}
+	return false;
+}
+
+// Mana a skill costs after the Mana Reduce potion and the Terry gravity scroll.
+int SkillManaCost( const sSKILL *lpSkill )
+{
+	if ( !lpSkill->Skill_Info.UseMana ) return 0;
+	const int cost = lpSkill->Skill_Info.UseMana[lpSkill->Point - 1];
+	int saved = 0;
+	if ( chaPremiumitem.m_ManaReducePotiontime > 0 )
+		saved += cost * chaPremiumitem.m_ManaReducePotionValue / 100;
+	if ( chaPremiumitem.m_TerryTime > 0 && sinChar->GravityScroolCheck[1] == 1 )
+		saved += cost * 20 / 100;
+	return cost - saved;
+}
 
 int sinCheckSkillUseOk(sSKILL *lpSkill)
 { 
@@ -123,31 +167,8 @@ int sinCheckSkillUseOk(sSKILL *lpSkill)
 	}
 	*/
 
-	// 장별 - 테리 속성
-	if(chaPremiumitem.m_ManaReducePotiontime > 0 && chaPremiumitem.m_TerryTime > 0 && sinChar->GravityScroolCheck[1] == 1) // 박재원 - 마나 리듀스 사용중일 경우 스킬 사용가능한 마나도 함께 줄인다.
-	{
-		if(sinGetMana() - ( lpSkill->Skill_Info.UseMana[lpSkill->Point - 1] - ((lpSkill->Skill_Info.UseMana[lpSkill->Point - 1] * chaPremiumitem.m_ManaReducePotionValue / 100) + 
-			(lpSkill->Skill_Info.UseMana[lpSkill->Point - 1] * 20 / 100))) < 0)
-			return FALSE;
-	}
-
-	else if( chaPremiumitem.m_ManaReducePotiontime > 0 )
-	{
-		if(sinGetMana() - ( lpSkill->Skill_Info.UseMana[lpSkill->Point - 1] - (lpSkill->Skill_Info.UseMana[lpSkill->Point - 1] * chaPremiumitem.m_ManaReducePotionValue / 100) ) < 0)
-			return FALSE;
-	}
-
-	else if( chaPremiumitem.m_TerryTime > 0 && sinChar->GravityScroolCheck[1] == 1)
-	{
-		if(sinGetMana() - ( lpSkill->Skill_Info.UseMana[lpSkill->Point - 1] - (lpSkill->Skill_Info.UseMana[lpSkill->Point - 1] * 20 / 100) ) < 0)
-			return FALSE;
-	}
-
-	else
-	{
-		if((sinGetMana() - lpSkill->Skill_Info.UseMana[lpSkill->Point - 1]) < 0)
-			return FALSE;	    
-	}  
+	if ( sinGetMana() < SkillManaCost( lpSkill ) )
+		return FALSE;
 
 	//토글되면 안되는 스킬을 체크해준다 
 	int CntSkillNum = 0;  //스킬을 카운트 해준다
@@ -249,29 +270,7 @@ int sinUseManaStamina(sSKILL *lpSkill)
 	}
 	*/
 
-	// 장별 - 테리 속성
-	if( chaPremiumitem.m_ManaReducePotiontime > 0 && chaPremiumitem.m_TerryTime > 0  && sinChar->GravityScroolCheck[1] == 1)
-	{
-		sinSetMana( sinGetMana() - ( lpSkill->Skill_Info.UseMana[ lpSkill->Point - 1] - 
-			((lpSkill->Skill_Info.UseMana[ lpSkill->Point - 1] * chaPremiumitem.m_ManaReducePotionValue / 100) +
-			(lpSkill->Skill_Info.UseMana[ lpSkill->Point - 1] * 20 / 100)) )  );
-	}
-
-	else if( chaPremiumitem.m_ManaReducePotiontime > 0 )
-	{
-		sinSetMana( sinGetMana() - ( lpSkill->Skill_Info.UseMana[ lpSkill->Point - 1] - (lpSkill->Skill_Info.UseMana[ lpSkill->Point - 1] * chaPremiumitem.m_ManaReducePotionValue / 100) )  );
-	}
-
-	else if( chaPremiumitem.m_TerryTime > 0 && sinChar->GravityScroolCheck[1] == 1 )
-	{
-		sinSetMana( sinGetMana() - ( lpSkill->Skill_Info.UseMana[ lpSkill->Point - 1] - (lpSkill->Skill_Info.UseMana[ lpSkill->Point - 1] * 20 / 100) )  );
-	}
-
-	else
-	{
-		if(lpSkill->Skill_Info.UseMana)
-			sinSetMana(sinGetMana() - lpSkill->Skill_Info.UseMana[lpSkill->Point - 1]);
-	}
+	sinSetMana( sinGetMana() - SkillManaCost( lpSkill ) );
 
 
 	// 박재원 - 근력 리듀스 포션

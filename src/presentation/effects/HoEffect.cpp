@@ -12526,7 +12526,7 @@ int InitEffect()
 	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\PastingShadowBegin.part");
 	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\PastingShadowAttack.part");
 
-	// Shaman skill particles. Haunt1 is excluded: its event timing is invalid.
+	// Shaman skill particles.
 	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\DarkBolt.part");
 	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\DarkBoltHit.part");
 	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\DarkWave1.part");
@@ -12544,6 +12544,7 @@ int InitEffect()
 	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\RainMaker2.part");
 	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\LandOfGhost1.part");
 	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\LandOfGhost2.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Haunt1.part");
 	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Haunt2.part");
 	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\ScratchAura.part");
 	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Scratch1.part");

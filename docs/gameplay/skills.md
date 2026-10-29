@@ -18,6 +18,7 @@ Skill activation follows a two-phase dispatch: first a validation gate (`sinChec
 | `src/game/skills/sinSkill.cpp` | 7097 | `cSKILL` class implementation: per-frame `Main()`, `CheckUseSkillState()`, `CheckSkillPoints()`, `SearchUseSkill()`, etc. |
 | `src/game/skills/sinSkill_Info.h` | ~850 | Static initializer data for `sSkill_Info[]` — name, doc, requirements, weapon codes, function pointers, mana pointers |
 | `src/game/skills/sinSkill_Info.cpp` | ~600 | Per-skill stat tables (damage ranges, mana costs, durations, ranges) indexed [0..9] for levels 1..10 |
+| `src/game/skills/morion/shaman/ShamanSkills.cpp` | — | Shaman `F_xxx()` functions and its client dispatch (same shape as the Assassin's) |
 | `src/game/skills/tempskron/assassin/AssassinSkills.cpp` | — | Assassin `F_xxx()` functions and the class's client dispatch: `OpenPlayAssassinSkill`, `PlayAssassinSkillAttack`, `BeginAssassinSkill`, `EventAssassinSkill`, `AlasPartyMember`, `AssassinExtraEvasion` |
 | `Morayion.h` (removed; now `src/game/skills/morion/MorionSkills.h`) | 448 | Declares `sinCheckSkillUseOk`, `sinUseManaStamina`, `sinContinueSkillSet`, `sinCheckContinueSkill`, all `F_xxx()` function pointers for Knight/Atalanta/Priestess/Magician |
 | `Morayion.cpp` (removed; now `src/game/skills/morion/`) | ~400 | Implements: mutual exclusion table `sinNotToggleSkill_CODE[][5]`, `sinCheckSkillUseOk`, `sinUseManaStamina`, `sinContinueSkillSet`, `sinCheckContinueSkill` (stub), and all `F_xxx()` for Knight/Atalanta/Priestess/Magician class skills |
@@ -287,39 +288,72 @@ Special constant: `SKILL_ALL_WEAPON_USE = 0x11000000` — used in weapon code li
 
 ### Assassin (`GROUP_ASSASSIN = 0x10000000`)
 
-Codes, levels, costs and per-level values come from the ePT client (`notes/re`); in its tables "attacking rate" is attack power and "accuracy" is attack rating. Every active
-skill needs a dagger (`sinWD1`).
+Behaviour follows the ePT client and v3215 server as reverse-engineered in
+`notes/re/ept-assassin-spec.md`; the tables are v3215's (the same as the skills site). In these
+tables "attacking rate" is attack power and "accuracy" is attack rating. Every active skill needs a
+dagger (`sinWD1`). Casts run at motion speed 70, except Sore Sword and Beat Up, which follow the
+weapon's attack speed. Damage leaves on the motion events of `M6Bip.inx`, not when the cast starts.
 
 | Tier | Slot | CODE | Name | `SKILL_PLAY` | Behaviour |
 |------|------|------|------|------|-----------|
-| JOB1 | 1 | 0x10010001 | STINGER | 0x31 | One hit: adds `Stinger_Damage`, +30% against Normal and Mutant monsters, critical display |
-| JOB1 | 2 | 0x10010002 | RUNNING_HIT | 0x32 | Two hits, `Running_Hit_Damage` % each |
-| JOB1 | 3 | 0x10010003 | DAGGER_MASTERY | — | Passive: `Dagger_Mastery_Damage` % of weapon damage with a dagger |
-| JOB1 | 4 | 0x10010004 | WISP | 0x34 | Area at the caster (`Wisp_Range`): monsters deal `Wisp_Damage` % less for `Wisp_Time` s (`PlayHolyMind`) |
-| JOB2 | 1 | 0x10020001 | VENOM_TALON | 0x35 | Two hits, `Venom_Talon_Damage` % each |
-| JOB2 | 2 | 0x10020002 | ALAS | 0x36 | Party buff (radius 200): `Alas_Evasion` % extra evasion for `Alas_Time` s |
-| JOB2 | 3 | 0x10020003 | SOUL_SHOCK | 0x37 | Stun area, the Roar rule (`AttackState` 2, `Soul_Shock_Range`, `Soul_Shock_Time`) |
-| JOB2 | 4 | 0x10020004 | ATTACK_MASTERY | — | Passive: `Attack_Mastery_Accuracy` % attack rating, `Attack_Mastery_Evasion` % evasion |
-| JOB3 | 1 | 0x10040001 | SORE_SWORD | 0x39 | Two hits, `Sore_Sword_Damage` % each |
-| JOB3 | 2 | 0x10040002 | BEAT_UP | 0x3A | Hit on the target, then a shock wave of radius `Beat_Up_Range` (80) around it, both `Beat_Up_Damage` % |
-| JOB3 | 3 | 0x10040003 | INPES | 0x3B | Buff: `Inpes_Speed` % weapon speed with a dagger (the Swift Axe rule) |
+| JOB1 | 1 | 0x10010001 | STINGER | 0x31 | Approach 100. One hit on motion event 2: adds `Stinger_Damage`, +30% against Normal and Mutant monsters |
+| JOB1 | 2 | 0x10010002 | RUNNING_HIT | 0x32 | A hit on each of the 2 events, `Running_Hit_Damage` % |
+| JOB1 | 3 | 0x10010003 | DAGGER_MASTERY | — | Passive: `Dagger_Mastery_Damage` % of weapon damage with a dagger (the Melee Mastery rule) |
+| JOB1 | 4 | 0x10010004 | WISP | 0x34 | Targeted, approach `Wisp_Range`. Event 1: `Wisp2` aura on the target; the server weakens that monster by `Wisp_Damage` % for `Wisp_Time` s (`ApplyHolyMind`) |
+| JOB2 | 1 | 0x10020001 | VENOM_TALON | 0x35 | A hit on each of the 2 events, `Venom_Talon_Damage` %; no element |
+| JOB2 | 2 | 0x10020002 | ALAS | 0x36 | Party buff (radius 350): `Alas_Evasion` % extra evasion against monsters for `Alas_Time` s, rolled on the server; a running Alas is not refreshed |
+| JOB2 | 3 | 0x10020003 | SOUL_SHOCK | 0x37 | Event 1: stun area at the caster, the Roar rule (`AttackState` 2, `Soul_Shock_Range`, `Soul_Shock_Time`) |
+| JOB2 | 4 | 0x10020004 | ATTACK_MASTERY | — | Passive: `Attack_Mastery_Accuracy` % attack rating; `Attack_Mastery_Evasion` % evasion rolled on the client (`AssassinExtraEvasion`) |
+| JOB3 | 1 | 0x10040001 | SORE_SWORD | 0x39 | A hit on each of the 2 events, `Sore_Sword_Damage` % |
+| JOB3 | 2 | 0x10040002 | BEAT_UP | 0x3A | On each of the 2 events an area of radius `Beat_Up_Range` (70) around the target: weapon damage +`Beat_Up_Damage` % to the target, half of it to the others |
+| JOB3 | 3 | 0x10040003 | INPES | 0x3B | Buff: `Inpes_Speed` % weapon speed and attack motion speed with a dagger (the Swift Axe rule) |
 | JOB3 | 4 | 0x10040004 | BLIND | 0x3C | Stealth on the Vanish state with the Blind tables: next hit +`Blind_Damage` %, monster sight `Blind_Sight` % |
-| JOB4 | 1 | 0x10080001 | FROST_WIND | 0x3D | Two hits, `Frost_Wind_Damage` % each |
-| JOB4 | 2 | 0x10080002 | FATAL_MASTERY | — | Passive: `Fatal_Mastery_Critical` % critical with a dagger |
-| JOB4 | 3 | 0x10080003 | POLLUTION | 0x3F | Up to `Pollution_Hits` monsters in `Pollution_Range`: a `Pollution_Damage` hit, then `Pollution_Damage` of poison per second for `Pollution_Time` s |
-| JOB4 | 4 | 0x10080004 | PASTING_SHADOW | 0x3E | One hit, `Pasting_Shadow_Damage` % |
+| JOB4 | 1 | 0x10080001 | FROST_WIND | 0x3D | A hit on each of the 2 events, `Frost_Wind_Damage` %; no element |
+| JOB4 | 2 | 0x10080002 | FATAL_MASTERY | — | Passive: `Fatal_Mastery_Critical` % critical with a dagger (the original's empty weapon list never granted it) |
+| JOB4 | 3 | 0x10080003 | POLLUTION | 0x3F | Event 2, only with an attack target: up to `Pollution_Hits` monsters within `Pollution_Range` of the caster take Venom Spear's hit (half the weapon damage, poison) and `Pollution_Damage` poison per second for `Pollution_Time` s |
+| JOB4 | 4 | 0x10080004 | PASTING_SHADOW | 0x3E | A sure hit at the cast and a normal hit on event 1, each `Pasting_Shadow_Damage` % |
 
-The hits of a multi-hit skill follow the Impact pattern: the first is sent by
-`PlayAssassinSkillAttack`, the others by `EventAssassinSkill` on the next motion events
-(`AssassinSkill::Hits`; the M6Bip.inx animations carry one or two events). The evasion of Alas
-and Attack Mastery is rolled on the client in `smCHAR::PlayAttack`
-(`AssassinExtraEvasion`), like the Archer's Evasion Mastery.
+### Shaman (`GROUP_SHAMAN = 0x50000000`)
 
-### Shaman (`GROUP_SHAMAN = 0x50000000`) and Martial Artist (`GROUP_MARTIALARTIST = 0x20000000`)
+Behaviour follows `notes/re/ept-shaman-spec.md` (ePT client, which also carries most of the
+server damage code, and v3215 server); tables are v3215's. Every cast runs at motion speed 70,
+draws the Shaman magic circle (`sinEffect_StartMagic` type 10) and sends its damage on the motion
+events of `M7Bip.inx`. Spells ignore accuracy and never crit. Their damage is a `SPELL_DAMAGE` row
+(`game/skills/SpellDamage.h`): base + a share of the level + Spirit / divisor + weapon damage ×
+multiplier, rolled by the server's `SpellPower` with the weapon part capped by the damage limit.
 
-Their `SKILL_PLAY` bytes (Shaman `0xE1–0xEF`, Martial Artist `0xD1–0xDE`), `SkillDataCode`
-names and animation bindings exist; their skill codes, tables and behaviour do not yet, so the
-skills cannot be learned.
+| Tier | Slot | CODE | Name | `SKILL_PLAY` | Behaviour |
+|------|------|------|------|------|-----------|
+| JOB1 | 1 | 0x50010001 | DARK_BOLT | 0xE1 | Approach 180. A homing `DarkBolt` and one spell hit |
+| JOB1 | 2 | 0x50010002 | DARK_WAVE | 0xE2 | On each of the 2 events a projectile and an area around the target: 70% to everyone, 30% more to the target |
+| JOB1 | 3 | 0x50010003 | CURSE_LAZY | 0xE3 | Area at the caster: slows the monsters by `Curse_Lazy_Speed` % for `Curse_Lazy_Time` s, wakes them from a stun and turns them to the caster (`AttackState` 9). The site's attack decrease is read by no binary, so there is none |
+| JOB1 | 4 | 0x50010004 | INNER_PEACE | — | Passive: `Inner_Peace_Mana` % maximum mana (the Mental Mastery rule) |
+| JOB2 | 1 | 0x50020001 | SPIRITUAL_FLARE | 0xE5 | Area around the target |
+| JOB2 | 2 | 0x50020002 | SOUL_MANACLE | 0xE6 | Approach 150. Once the hit passed the server's checks, holds the monster (`PlayStopCount`, no move or attack) for `Soul_Manacle_Time` s; bosses and monster class 2 are immune |
+| JOB2 | 3 | 0x50020003 | CHASING_HUNT | 0xE7 | Taunt: monsters within `Chasing_Hunt_Range` of the caster target them for `Chasing_Hunt_Time` s (`AttackState` 10, Compulsion's code and server tolerance `Compulsion_Area`) |
+| JOB2 | 4 | 0x50020004 | ADVENT_MIGAL | 0xE8 | Party buff (radius 400): `Advent_Migal_Damage` added to each single-target hit for `Advent_Migal_Time` s; the Migal companion follows the caster |
+| JOB3 | 1 | 0x50040001 | RAIN_MAKER | 0xE9 | Self buff: +`Rain_Maker_Absorb` absorption (also against players, on the server) and −`Rain_Maker_ManaLoss` % maximum mana |
+| JOB3 | 2 | 0x50040002 | LAND_OF_GHOST | 0xEA | Area at the caster |
+| JOB3 | 3 | 0x50040003 | HAUNT | 0xEB | Approach 150. `Haunt_Damage` hit; once the hit passed the server's checks, drains `Haunt_LifeAbsorb` % of the monster's maximum life (less its bionic resistance) to the caster, at most 40% of the caster's maximum life; bosses and class 2 are immune |
+| JOB3 | 4 | 0x50040004 | SCRATCH | 0xEC | Approach 150. A spell hit on each of the 2 events; no element (Spirit /3 and /2, as the binaries; the site's /6 and /3 is wrong) |
+| JOB4 | 1 | 0x50080001 | RECALL_BLOODYKNIGHT | 0xE0 | Summons "Cursed BloodyKnight" (`S_70_Bloodyknight.inf`) with `Bloody_Knight_*` stats for 355 s, manual or automatic like the other summons |
+| JOB4 | 2 | 0x50080002 | JUDGEMENT | 0xED | Approach `Judgement_Range`. A spell hit; no element |
+| JOB4 | 3 | 0x50080003 | ADVENT_MIDRANDA | 0xEE | Party buff (radius 400): `Advent_Midranda_Speed` % weapon speed, the same value added to the attack motion speed, for `Advent_Midranda_Time` s; the Midranda companion follows the caster |
+| JOB4 | 4 | 0x50080004 | MOURNING_OF_PRAY | 0xEF | Needs Migal or Midranda. Area at the caster; party members with Migal or Midranda strike around themselves with their own level and stat and the caster's weapon damage |
+
+Migal and Midranda exclude each other and are not refreshed while running. Their companions are
+`HoEffectType_MusPel` with a non-attacking `CompanionLook`: the effect loader registers
+`Effect\AssaEffect\Migal\b_Migal.smd` as the model `Migal.ase` (and its bone animation), as it does
+`b_muspel.smd` for Muspell.
+
+The server accepts a party-skill packet only from the caster it lists first, and the new classes'
+party skills only from their class at the skill's level. Mourning of Pray echoes skip the level
+gate.
+
+### Martial Artist (`GROUP_MARTIALARTIST = 0x20000000`)
+
+Its `SKILL_PLAY` bytes (`0xD1–0xDE`), `SkillDataCode` names and animation bindings exist; its skill
+codes, tables and behaviour do not yet, so the skills cannot be learned.
 
 ### Other Skills (`GROUP_OTHERSKILL = 0x09000000`)
 
@@ -375,10 +409,10 @@ int param = (SkillCode >> 12) & 0xF;
 | `0xC0–0xC1` | Pet attack |
 | `0xD0` | SOD item |
 | `0xD1–0xDE` | Martial Artist |
-| `0xE1–0xEF` | Shaman |
+| `0xE0–0xEF` | Shaman (tier in the low nibble; the summon takes 0) |
 | `0xF0–0xF1` | Special/Lovely Life |
 
-Below `0xC0` the server reads a skill's tier from the low nibble: the level gate (`rsCheckSkillLevel`: 1–4 first tier, 5–8 second, 9–C third, D–F and 0 fourth) and the Force Orb scaling (`AddForceOrbPower`, which gives nibble 0 no tier). The Assassin bytes stay in 1–F. Notable allocation gaps: `0x10–0x11` skipped in Pikeman range (see Gotchas below), `0x20–0x22` skipped before Fighter, multiple Pikeman JOB1 skills start at `0x12`.
+Below `0xC0` the server reads a skill's tier from the low nibble: the level gate (`rsCheckSkillLevel`: 1–4 first tier, 5–8 second, 9–C third, D–F and 0 fourth) and the Force Orb scaling (`AddForceOrbPower`, which gives nibble 0 no tier). The Assassin bytes stay in 1–F. The level gate also covers the Shaman block 0xE0–0xEF, where only the summon, which deals no damage, uses nibble 0. Notable allocation gaps: `0x10–0x11` skipped in Pikeman range (see Gotchas below), `0x20–0x22` skipped before Fighter, multiple Pikeman JOB1 skills start at `0x12`.
 
 ---
 
