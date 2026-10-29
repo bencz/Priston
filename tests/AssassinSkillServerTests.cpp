@@ -87,7 +87,7 @@ void TestSingleTarget()
     const Boost boosts[] = {
         {SKILL_PLAY_RUNNING_HIT, Running_Hit_Damage}, {SKILL_PLAY_VENOM_TALON, Venom_Talon_Damage},
         {SKILL_PLAY_SORE_SWORD, Sore_Sword_Damage}, {SKILL_PLAY_BEAT_UP, Beat_Up_Damage},
-        {SKILL_PLAY_FROST_WIND, Frost_Wind_Damage},
+        {SKILL_PLAY_FROST_WIND, Frost_Wind_Damage}, {SKILL_PLAY_PASTING_SHADOW, Pasting_Shadow_Damage},
     };
     for (const auto& boost : boosts)
         for (int point = 1; point <= 10; ++point)
@@ -115,10 +115,6 @@ void TestSingleTarget()
             "Stinger bonus against mutants missing");
         monster->smCharInfo.Brood = smCHAR_MONSTER_UNDEAD;
     }
-
-    SingleHit shadow(SKILL_PLAY_PASTING_SHADOW, 10, 1000);
-    Require(rsSetSkillAttack(assassin.get(), monster.get(), &shadow.attack, &shadow.packet) && shadow.attack.Power == 1000,
-        "Pasting Shadow changed the hit damage");
 }
 
 void TestRange()

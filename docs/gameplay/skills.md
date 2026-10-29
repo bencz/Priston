@@ -287,7 +287,7 @@ Special constant: `SKILL_ALL_WEAPON_USE = 0x11000000` — used in weapon code li
 
 ### Assassin (`GROUP_ASSASSIN = 0x10000000`)
 
-Codes, levels, costs and per-level values come from the ePT client (`notes/re`). Every active
+Codes, levels, costs and per-level values come from the ePT client (`notes/re`); in its tables "attacking rate" is attack power and "accuracy" is attack rating. Every active
 skill needs a dagger (`sinWD1`).
 
 | Tier | Slot | CODE | Name | `SKILL_PLAY` | Behaviour |
@@ -307,7 +307,7 @@ skill needs a dagger (`sinWD1`).
 | JOB4 | 1 | 0x10080001 | FROST_WIND | 0x3D | Two hits, `Frost_Wind_Damage` % each |
 | JOB4 | 2 | 0x10080002 | FATAL_MASTERY | — | Passive: `Fatal_Mastery_Critical` % critical with a dagger |
 | JOB4 | 3 | 0x10080003 | POLLUTION | 0x3F | Up to `Pollution_Hits` monsters in `Pollution_Range`: a `Pollution_Damage` hit, then `Pollution_Damage` of poison per second for `Pollution_Time` s |
-| JOB4 | 4 | 0x10080004 | PASTING_SHADOW | 0x3E | One hit with `Pasting_Shadow_Attack_Rating` % more attack rating |
+| JOB4 | 4 | 0x10080004 | PASTING_SHADOW | 0x3E | One hit, `Pasting_Shadow_Damage` % |
 
 The hits of a multi-hit skill follow the Impact pattern: the first is sent by
 `PlayAssassinSkillAttack`, the others by `EventAssassinSkill` on the next motion events

@@ -2937,6 +2937,7 @@ static const int *AssassinStrikeBoost( DWORD play )
 		case SKILL_PLAY_VENOM_TALON:	return Venom_Talon_Damage;
 		case SKILL_PLAY_SORE_SWORD:		return Sore_Sword_Damage;
 		case SKILL_PLAY_BEAT_UP:		return Beat_Up_Damage;
+		case SKILL_PLAY_PASTING_SHADOW:	return Pasting_Shadow_Damage;
 	}
 	return Frost_Wind_Damage;
 }
@@ -3419,12 +3420,9 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 		case SKILL_PLAY_SORE_SWORD:
 		case SKILL_PLAY_BEAT_UP:
 		case SKILL_PLAY_FROST_WIND:
-			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_ASSASSIN ) return FALSE;
-			lpTransAttackData->Power += (lpTransAttackData->Power*AssassinStrikeBoost( dwSkillCode )[Point])/100;
-			break;
-
 		case SKILL_PLAY_PASTING_SHADOW:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_ASSASSIN ) return FALSE;
+			lpTransAttackData->Power += (lpTransAttackData->Power*AssassinStrikeBoost( dwSkillCode )[Point])/100;
 			break;
 
 		case SKILL_PLAY_CHAIN_LANCE:		//√º¿Œ∑ªΩ∫

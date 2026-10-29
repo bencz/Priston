@@ -71,4 +71,4 @@ extern int Pollution_Damage[10][2];
 extern int Pollution_Hits[10];
 extern int Pollution_Time[10];
 extern int Pollution_Range[10];
-extern int Pasting_Shadow_Attack_Rating[10];
+extern int Pasting_Shadow_Damage[10];

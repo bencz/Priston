@@ -84,17 +84,9 @@ void StartParticle( const char *name , const smCHAR *lpChar )
 	g_NewParticleMgr.Start( const_cast<char *>(name) , pos );
 }
 
-int HitRatingPercent( int play , int point )
+int SendHit( smCHAR *lpTarget )
 {
-	return play==SKILL_PLAY_PASTING_SHADOW ? Pasting_Shadow_Attack_Rating[point-1] : 0;
-}
-
-int SendHit( smCHAR *lpTarget , int ratingPercent )
-{
-	const int rating = lpCurPlayer->smCharInfo.Attack_Rating;
-	lpCurPlayer->smCharInfo.Attack_Rating += (rating*ratingPercent)/100;
 	const int damage = dm_SendTransDamage( lpTarget , 0,0 , 0, 0, lpCurPlayer->AttackSkil , TRUE );
-	lpCurPlayer->smCharInfo.Attack_Rating = rating;
 
 	if ( !damage )
 		lpCurPlayer->AttackCritcal = -1;
@@ -255,7 +247,7 @@ int PlayAssassinSkillAttack( sSKILL *lpSkill , smCHAR *lpChar )
 
 	RetryPlayAttack( lpChar );
 	StartSkillMotion( *skill , lpSkill , lpChar , GetAttackSpeedFrame( lpCurPlayer->smCharInfo.Attack_Speed ) );
-	SendHit( lpChar , HitRatingPercent( skill->Play , lpSkill->Point ) );
+	SendHit( lpChar );
 	return TRUE;
 }
 
@@ -294,7 +286,7 @@ int EventAssassinSkill( smCHAR *lpChar )
 			dm_SelectRange( lpTarget->pX, lpTarget->pY, lpTarget->pZ, Beat_Up_Range , FALSE );
 			dm_SendRangeDamage( lpTarget->pX, lpTarget->pY, lpTarget->pZ, lpTarget ,0, 0, 0, 0, lpChar->AttackSkil );
 		}
-		else if ( SendHit( lpTarget , HitRatingPercent( skill->Play , point ) ) )
+		else if ( SendHit( lpTarget ) )
 			lpChar->AttackCritcal = 0;
 		return TRUE;
 	}

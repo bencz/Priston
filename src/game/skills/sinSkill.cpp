@@ -2452,7 +2452,7 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",Pollution_Range[pSkill->Point+i-1]);
 			break;
 		case SKILL_PASTING_SHADOW:
-			AddSkillInfoLine(LineCount, AddAttack_Rate9, "%d%s\r",Pasting_Shadow_Attack_Rating[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Pasting_Shadow_Damage[pSkill->Point+i-1],"%");
 			break;
 
 		/////////////////////фдюлем 
