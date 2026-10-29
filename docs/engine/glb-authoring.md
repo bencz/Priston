@@ -106,7 +106,8 @@ normally and never flip faces by hand.
   proportions, joints and motion timing.
 - Weapons attach to the classic joints (`Bip weapon01`, `Bip01 L Hand`,
   `Bip01 L Forearm`, `Bip-shield`, `Bip in01`, `Bip in-bow`, `Bip in-cro`,
-  `Bip01 L/R Foot`, `Bip01 Head`), along the joint's local +Y.
+  `Bip weapon05`, `Bip in07`, `Bip in08`, `Bip01 R Forearm`, `Bip01 L/R Foot`,
+  `Bip01 Head`), along the joint's local +Y.
 
 ## 5. Vertex data
 

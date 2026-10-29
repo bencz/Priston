@@ -389,6 +389,8 @@ public:
 
 
 	smLib3d::Index BackSockets[3] = {smLib3d::NoIndex, smLib3d::NoIndex, smLib3d::NoIndex};		//등쪽 무기 착용
+	// The dual weapon's town sockets, right and left (Assassin daggers); none when it stays in the hands.
+	smLib3d::Index DualBackSockets[2] = {smLib3d::NoIndex, smLib3d::NoIndex};
 	smLib3d::Index AttackSocket = smLib3d::NoIndex;		//공격 패드 오브젝트
 	smLib3d::Index ShieldSocket = smLib3d::NoIndex;		//방패 패드 오브젝트
 

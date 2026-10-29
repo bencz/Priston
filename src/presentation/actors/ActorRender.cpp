@@ -48,8 +48,24 @@
 #define VIEW_HIGH_DIST	36864			//(64*3)		
 #define VIEW_MID_DIST	102400			//(64*5)		
 
+// smLib3d swaps source Y and Z and transposes, so the source turn about Y is about Z here and the
+// move along source Z is along Y.
+smLib3d::Matrix ShamanPhantomOffset()
+{
+    const double angle = smLib3d::AngleRadians(2250);
+    smLib3d::Matrix offset;
+    offset(0, 0) = std::cos(angle);
+    offset(0, 1) = std::sin(angle);
+    offset(1, 0) = -std::sin(angle);
+    offset(1, 1) = std::cos(angle);
+    offset(1, 3) = 10;
+    return offset;
+}
+
 namespace
 {
+constexpr double PhantomRaise = 1000.0 / fONE;
+
 const std::vector<smLib3d::Index> &ActorMeshes(const Priston::Assets::CharacterModel &model, int distance)
 {
     const unsigned lod = distance < VIEW_HIGH_DIST && model.metadata.HighModel.ModelNameCnt ? 1 :
@@ -626,11 +642,17 @@ int smCHAR::Draw()
             }
             return true;
         };
-        const auto drawTool = [&](smCHARTOOL &tool, bool left, bool back) {
+        const bool phantom = smCharInfo.JOB_CODE == JOBCODE_SHAMAN && HvRightHand.Model &&
+            (dwActionItemCode & sinITEM_MASK2) == sinWN1 && HvRightHand.dwItemCode == dwActionItemCode &&
+            BackSockets[0] != smLib3d::NoIndex;
+        // backSocket NoIndex draws the tool on its hand socket.
+        const auto drawTool = [&](smCHARTOOL &tool, bool left, smLib3d::Index backSocket, bool hovering = false) {
             if (!tool.Model) return;
-            const auto node = back ? BackSockets[dwItemSetting - 1] : tool.Socket;
+            const bool back = backSocket != smLib3d::NoIndex;
+            const auto node = back ? backSocket : tool.Socket;
             auto &world = left ? HvLeftHand_Matrix : HvRightHand_Matrix;
             if (!cachedSocket(node, world)) return;
+            if (hovering) world = smLib3d::Multiply(world, ShamanPhantomOffset());
             auto drawWorld = world;
             const bool strike = held && left && MotionInfo->State == CHRMOTION_STATE_SKILL &&
                 ((AttackSkil & 0xFF) == SKILL_PLAY_SHIELD_STRIKE || (AttackSkil & 0xFF) == SKILL_PLAY_SOUL_SUCKER) &&
@@ -664,7 +686,7 @@ int smCHAR::Draw()
                 // A blinking back weapon uses the hand for its first mesh;
                 // the back transform remains the cached deferred attachment.
                 auto hand = world;
-                if (!back || cachedSocket(tool.Socket, hand))
+                if (!back || hovering || cachedSocket(tool.Socket, hand))
                 {
                     smLib3d::Matrix scale;
                     scale(0, 0) = scale(1, 1) = scale(2, 2) = ToolBlinkScale(tool, blink);
@@ -675,6 +697,11 @@ int smCHAR::Draw()
             {
                 RestoreRenderBlinkColor();
                 return;
+            }
+            if (hovering && !blinkWorld)
+            {
+                drawWorld = smLib3d::Multiply(drawWorld, ShamanPhantomOffset());
+                drawWorld(1, 3) += PhantomRaise;
             }
             const bool drawn = DrawAttachment(model, tool.Pose ? &*tool.Pose : nullptr, drawWorld, Posi, CameraPosi, CameraAngle,
                 1, blinkWorld ? &*blinkWorld : nullptr);
@@ -690,19 +717,32 @@ int smCHAR::Draw()
         };
         if (held)
         {
-            drawTool(HvLeftHand, true, false);
-            if (!HideWeapon && !((dwActionItemCode & sinITEM_MASK2) == sinWT1 && ShootingFlag))
-                drawTool(HvRightHand, false, false);
+            drawTool(HvLeftHand, true, smLib3d::NoIndex);
+            if (phantom)
+                drawTool(HvRightHand, false, BackSockets[0], true);
+            else if (!HideWeapon && !((dwActionItemCode & sinITEM_MASK2) == sinWT1 && ShootingFlag))
+                drawTool(HvRightHand, false, smLib3d::NoIndex);
         }
         else
         {
-            if (dwActionItemCode && dwItemSetting >= 1 && dwItemSetting <= 3)
+            if (phantom)
+                drawTool(HvRightHand, false, BackSockets[0], true);
+            else if (dwActionItemCode && dwItemSetting >= 1 && dwItemSetting <= 3)
             {
-                // A dual weapon goes on the back once, as its right-hand model.
-                if (HvRightHand.dwItemCode == dwActionItemCode) drawTool(HvRightHand, false, true);
-                else if (HvLeftHand.dwItemCode == dwActionItemCode) drawTool(HvLeftHand, true, true);
+                const auto backSocket = BackSockets[dwItemSetting - 1];
+                // Daggers hang twice, as the right-hand model; another dual weapon goes on the back once.
+                if (HvRightHand.dwItemCode == dwActionItemCode && DualBackSockets[0] != smLib3d::NoIndex &&
+                    DualBackSockets[1] != smLib3d::NoIndex)
+                {
+                    drawTool(HvRightHand, false, DualBackSockets[0]);
+                    drawTool(HvRightHand, true, DualBackSockets[1]);
+                }
+                else if (backSocket != smLib3d::NoIndex && HvRightHand.dwItemCode == dwActionItemCode)
+                    drawTool(HvRightHand, false, backSocket);
+                else if (backSocket != smLib3d::NoIndex && HvLeftHand.dwItemCode == dwActionItemCode)
+                    drawTool(HvLeftHand, true, backSocket);
             }
-            if (HvLeftHand.dwItemCode != dwActionItemCode) drawTool(HvLeftHand, true, false);
+            if (HvLeftHand.dwItemCode != dwActionItemCode) drawTool(HvLeftHand, true, smLib3d::NoIndex);
         }
         if ((MotionInfo->State == CHRMOTION_STATE_ATTACK || MotionInfo->State == CHRMOTION_STATE_SKILL) &&
             (dwActionItemCode & sinITEM_MASK2) == sinWS1 && !HvRightHand.Model && !ShootingFlag && !HideWeapon)

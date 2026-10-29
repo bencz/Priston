@@ -206,6 +206,7 @@ void smCHAR::Init()
 	AttackSocket = smLib3d::NoIndex;
     ShieldSocket = smLib3d::NoIndex;
     std::fill(std::begin(BackSockets), std::end(BackSockets), smLib3d::NoIndex);
+    std::fill(std::begin(DualBackSockets), std::end(DualBackSockets), smLib3d::NoIndex);
 
 	NearPlayCount = 256;		//근처에 유저 확인 카운터 ( 서버에서 사용 )
 	AttackCritcal = 0;			//크리티컬 힛 설정

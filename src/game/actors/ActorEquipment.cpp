@@ -47,7 +47,9 @@
 namespace
 {
 // Weapons held twice: the Assassin's dagger in both hands, the Martial Artist's vambrace on
-// both forearms. Null sockets keep the hand bones; the left model is <prefix><code>.
+// both forearms. Null sockets keep the hand bones; the left model is <prefix><code>. In town
+// the daggers hang on two back bones of the motion skeleton; null back sockets keep the
+// weapon in the hands (ePT and ChinaPT clients).
 struct DualWeapon
 {
 	int jobCode;
@@ -55,10 +57,11 @@ struct DualWeapon
 	const char *rightSocket;
 	const char *leftSocket;
 	const char *leftModelPrefix;
+	const char *backSockets[2];
 };
 constexpr DualWeapon DualWeapons[] = {
-	{ JOBCODE_ASSASSIN, sinWD1, nullptr, "Bip weapon05", "it" },
-	{ JOBCODE_MARTIALARTIST, sinWV1, "Bip01 R Forearm", "Bip01 L Forearm", "Lit" },
+	{ JOBCODE_ASSASSIN, sinWD1, nullptr, "Bip weapon05", "it", { "Bip in07", "Bip in08" } },
+	{ JOBCODE_MARTIALARTIST, sinWV1, "Bip01 R Forearm", "Bip01 L Forearm", "Lit", { nullptr, nullptr } },
 };
 
 const DualWeapon *FindDualWeapon( int jobCode , DWORD itemCode )
@@ -127,10 +130,16 @@ void smCHAR::BindModelSockets()
     BackSockets[0] = find(szBipName_BackSpine);
     BackSockets[1] = find(szBipName_BackSpineBow);
     BackSockets[2] = find(szBipName_BackSpineCross);
+    for (const auto &dual : DualWeapons)
+        if (dual.jobCode == smCharInfo.JOB_CODE)
+            for (int side = 0; side < 2; ++side)
+                DualBackSockets[side] = dual.backSockets[side] ? find(dual.backSockets[side]) : smLib3d::NoIndex;
     ShieldSocket = find(szBipName_Shield2);
     AttackSocket = smLib3d::NoIndex;
-    if (smCharInfo.JOB_CODE == 3 || smCharInfo.JOB_CODE == 5) AttackSocket = find(szBipName_LFoot);
-    if (smCharInfo.JOB_CODE == 7) AttackSocket = find(szBipName_Head);
+    const int job = smCharInfo.JOB_CODE;
+    if (job == JOBCODE_ARCHER || job == JOBCODE_ATALANTA || job == JOBCODE_ASSASSIN || job == JOBCODE_MARTIALARTIST)
+        AttackSocket = find(szBipName_LFoot);
+    if (job == JOBCODE_MAGICIAN || job == JOBCODE_SHAMAN) AttackSocket = find(szBipName_Head);
     PatHeight = BodyModel ? BodyModel->heightFixed : 0;
     PatWidth = BodyModel ? int((std::int64_t(BodyModel->widthFixed) * 160) >> FLOATNS) : 0;
 }
@@ -227,9 +236,10 @@ int smCHAR::SetTool( DWORD dwItemCode , int hvPosi  )
 
 		cnt = 0;
 		dwItemSetting = 1;
-		// Claws stay on the hand in town, including newly registered tiers.
+		// Claws and the Martial Artist's vambraces stay on the hands in town.
 		const DWORD family = dwActionItemCode & sinITEM_MASK2;
-		if ( family==sinWC1 )
+		const DualWeapon *dual = FindDualWeapon( smCharInfo.JOB_CODE , dwActionItemCode );
+		if ( family==sinWC1 || ( dual && !dual->backSockets[0] ) )
 			dwItemSetting = 0;
 		else if ( family==sinWS1 )
 		{

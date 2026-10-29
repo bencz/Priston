@@ -3,8 +3,13 @@
 #include "app/playmain.h"
 #include "game/world/playsub.h"
 #include "game/actors/ActorInternalState.h"
+#include "core/GameMath.h"
+#include "presentation/actors/ActorRenderSupport.h"
+#include "smLib3d/Math.h"
 #include "WikiItemFixtures.h"
 
+#include <cmath>
+#include <cstdint>
 #include <cstring>
 #include <chrono>
 #include <filesystem>
@@ -96,7 +101,7 @@ int RunEquipmentPlacementTests()
     smLib3d::Asset skeleton;
     for (const char* name : std::initializer_list<const char*>{szBipName_RightHand, szBipName_LeftHand, szBipName_Shield,
         szBipName_BackSpine, szBipName_BackSpineBow, szBipName_BackSpineCross,
-        "Bip weapon05", "Bip01 L Forearm", "Bip01 R Forearm"})
+        "Bip weapon05", "Bip01 L Forearm", "Bip01 R Forearm", "Bip in07", "Bip in08", szBipName_LFoot, szBipName_Head})
     {
         smLib3d::Node node;
         node.name = name;
@@ -186,12 +191,20 @@ int RunEquipmentPlacementTests()
     }
     // The Assassin's dagger is held in both hands, the Martial Artist's vambraces sit on both
     // forearms (left model Lit<code>); other classes and weapons keep the left hand free.
-    struct Dual { int job; DWORD code; const char* right; const char* left; };
+    // In town the daggers hang on Bip in07/in08 and the vambraces stay on the forearms (carry 0). The
+    // attack bone is the left foot of the Archer, Atalanta, Assassin and Martial Artist, the head of the
+    // Magician and Shaman.
+    struct Dual
+    {
+        int job; DWORD code; const char* right; const char* left; unsigned carry; const char* back[2];
+        const char* attack;
+    };
     const Dual duals[] = {
-        {JOBCODE_ASSASSIN, sinWD1 | sin01, szBipName_RightHand, "Bip weapon05"},
-        {JOBCODE_MARTIALARTIST, sinWV1 | sin01, "Bip01 R Forearm", "Bip01 L Forearm"},
-        {JOBCODE_SHAMAN, sinWN1 | sin01, szBipName_RightHand, nullptr},
-        {JOBCODE_MECHANICIAN, sinWD1 | sin01, szBipName_RightHand, nullptr},
+        {JOBCODE_ASSASSIN, sinWD1 | sin01, szBipName_RightHand, "Bip weapon05", 1, {"Bip in07", "Bip in08"},
+            szBipName_LFoot},
+        {JOBCODE_MARTIALARTIST, sinWV1 | sin01, "Bip01 R Forearm", "Bip01 L Forearm", 0, {}, szBipName_LFoot},
+        {JOBCODE_SHAMAN, sinWN1 | sin01, szBipName_RightHand, nullptr, 1, {}, szBipName_Head},
+        {JOBCODE_MECHANICIAN, sinWD1 | sin01, szBipName_RightHand, nullptr, 1, {}, nullptr},
     };
     for (const auto& dual : duals)
     {
@@ -200,8 +213,15 @@ int RunEquipmentPlacementTests()
         CacheTool(sItem[index]);
         CacheTool(sItem[index], "Lit");
         actor->smCharInfo.JOB_CODE = dual.job;
+        actor->BindModelSockets();
         Require(actor->SetTool(0, hvPOSI_RHAND) && actor->SetTool(0, hvPOSI_LHAND) &&
             actor->SetTool(dual.code, hvPOSI_RHAND), "Dual weapon request failed");
+        Require(actor->dwItemSetting == dual.carry, "Dual weapon town carry");
+        for (int side = 0; side < 2; ++side)
+            Require(actor->DualBackSockets[side] ==
+                (dual.back[side] ? model->model->FindNode(dual.back[side]) : smLib3d::NoIndex), "Dual weapon back bones");
+        Require(actor->AttackSocket == (dual.attack ? model->model->FindNode(dual.attack) : smLib3d::NoIndex),
+            "Attack bone");
         Require(actor->HvRightHand.dwItemCode == dual.code &&
             actor->HvRightHand.Socket == model->model->FindNode(dual.right), "Dual weapon right attachment");
         if (dual.left)
@@ -214,6 +234,22 @@ int RunEquipmentPlacementTests()
             "Removing a dual weapon left its copy behind");
     }
     actor->smCharInfo.JOB_CODE = JOBCODE_MECHANICIAN;
+    actor->BindModelSockets();
+
+    // The phantom offset is the clients' source matrix (RotateY 2250, then Translate 0,0,10) in smLib3d axes.
+    smMATRIX source, rotation, move;
+    smIdentityMatrix(rotation);
+    smRotateYMatrix(rotation, 2250);
+    smIdentityMatrix(move);
+    smTranslateMatrix(move, 0, 0, 10);
+    smMatrixMult(source, rotation, move);
+    const std::int32_t* rows = &source._11;
+    constexpr int axes[] = {0, 2, 1, 3};
+    const smLib3d::Matrix offset = ShamanPhantomOffset();
+    for (int row = 0; row < 4; ++row)
+        for (int column = 0; column < 4; ++column)
+            Require(std::abs(offset(row, column) - rows[axes[column] * 4 + axes[row]] / double(fONE)) <= 1.0 / fONE,
+                "Shaman phantom offset differs from the clients' matrix");
 
     actor->Close();
     std::cout << added << " added items audited; " << weapons << " weapons, " << shields

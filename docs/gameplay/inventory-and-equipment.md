@@ -233,8 +233,8 @@ item's `DorpItem` model, sets the active hand/action CODE, and determines
 | 2 | `BackObjBip[1]`, named `Bip in-cro`, for crossbows |
 | 3 | `BackObjBip[2]`, named `Bip in-bow`, for bows |
 
-The fallback is 1. All `sinWC1` claws select 0, independently of ordinal or
-catalogue position. For `sinWS1`, the catalogue's left-hand model attachment
+The fallback is 1. All `sinWC1` claws and the Martial Artist's vambraces select 0,
+independently of ordinal or catalogue position. For `sinWS1`, the catalogue's left-hand model attachment
 selects 3 and the right-hand attachment selects 2. The existing explicit lists
 in `character.cpp` are then applied in their original order, preserving the
 authored hand-held short-weapon exceptions and bow/crossbow overrides. The
@@ -246,7 +246,13 @@ one-handedness alone does not imply that an item remains in the hand in town.
 `presentation/actors/ActorRender.cpp` uses the hand branch when
 `dwItemSetting == 0`, or when the actor has a valid non-village field and its
 motion is not `CHRMOTION_STATE_YAHOO`. Otherwise the active weapon is linked to
-`BackObjBip[dwItemSetting - 1]`. This affects attachment only, not CODE, stats,
+`BackObjBip[dwItemSetting - 1]`; the Assassin's daggers hang twice instead, as the
+right-hand model on `Bip in07` and `Bip in08` of the M6 motion skeleton
+(`DualBackSockets`). The Shaman's phantom never goes to the hand: in town and in
+combat it hovers behind the back on `Bip in01`, offset by `ShamanPhantomOffset`
+(the ePT and ChinaPT clients' source RotateY by angle 2250, then a move of 10
+along source Z) and drawn 1000 fixed units higher; its effect matrix is the
+offset bone. This affects attachment only, not CODE, stats,
 inventory slot occupancy or normal-attack animation eligibility. Shields use
 `Bip01 L Forearm` and do not replace the main action weapon. Orbitals retain the
 existing behavior of having no visible equipped tool (`PatTool` and its tool
@@ -626,6 +632,10 @@ right hand clears that copy. The dagger's copy is the same model on `Bip weapon0
 the vambraces use `it<code>` on `Bip01 R Forearm` and the left model `Lit<code>` on
 `Bip01 L Forearm` (M8 rig), each falling back to the hand bones. `BindModelSockets` applies the
 same choice when the body model changes.
+
+The attack bone (`AttackSocket`, used by `GetAttackPoint` for a tool without length outside
+shooting) is `Bip01 L Foot` for the Archer, Atalanta, Assassin and Martial Artist and
+`Bip01 Head` for the Magician and Shaman, as in the ePT and ChinaPT clients.
 
 ---
 
