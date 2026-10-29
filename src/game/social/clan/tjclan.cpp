@@ -672,54 +672,6 @@ void clanMENU_INIT(int setN)
 }
 
 
-//hoLogin.cpp¿¡¼­ »ç¿ëÇÔ.
-int isDELETE_character(char *charName) 
-{
-	if(!bCheckHostNameandPort) return 1;		//1Àº Ä³¸¯ÅÍ¸¦ Áö¿öµµµÈ´Ù´Â¶æ
-
-
-	int web_DB_state_FLAG_WAIT();
-	while(1) {
-		if(web_DB_state_FLAG_WAIT() == 1) 
-			break;
-	}
-
-
-
-	//ktj : ÀÌ°Å ÀÌ»óÇÔ µð¹ö±ë=====================================================
-#ifdef USE_YAHEL
-	//Interface_clanmenu.SetUserData(UserAccount, charName, "¾ÆÀ£", //szConnServerName, 
-	Interface_clanmenu.SetUserData(UserAccount, charName, "¿©¿Õ¹ú¼­¹ö", //szConnServerName, 
-#else
-	Interface_clanmenu.SetUserData(UserAccount, charName, szConnServerName, 
-#endif
-
-		500000   ,500000); //6ÀÎ ÀÌÇÏ //ktj : ÀÌ°Å ÀÌ»óÇÔ µð¹ö±ë=======================================
-
-	//ktj : Å¬·£»ó¿¡¼­ÀÇ ÇöÀç À§Ä¡¸¦ ¾Ë¾Æ³½´Ù.
-	Interface_clanmenu.CLANmenu_clanPOSITION();
-	cldata.myPosition = 0;//CLANNO_REGESTER;
-	while(1) {
-		web_DB_main();					//web db¸¦ »ç¿ëÇÏ´Â Å¬·£ ¸Þ´º¿¡¼­¸¸ ºÒ¸®¿öÁü.	
-		cIsClanMember.Main();			//ktj : Å¬·£¿øÀÇ Æ÷Áö¼Ç Ã¼Å© ¸ÞÀÎ
-
-		if(cldata.myPosition != 0) 
-			break;
-	}
-
-	while(1) {
-		if(web_DB_state_FLAG_WAIT() == 1) 
-			break;
-	}
-
-	/*
-	#define CLANUSER					100		//ÀÏ¹ÝÀ¯Àú
-	#define CLANCHIP					101		//¯…
-	#define CLANNO_REGESTER				102		//¹«µî·ÏÀÚ
-	#define CLAN_NOCONNECT				103		//ÄÁ³ØÆ®°¡ ¾ÈµÇ¼­ ¼³Á¤ºÒ°¡
-	*/
-	return cldata.myPosition;
-}
 
 
 

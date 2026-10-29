@@ -1947,39 +1947,15 @@ int HoLogin::DrawSelectSubState()
 			if(flag == 1) //Ok(삭제 할 경우)
 			{
 				PlayWav2(4-1);
-				//ktj : 캐릭터 삭제시 클랜에 등록된 사람인지의 여부첵크해 클랜장인경우 못지움.
-				int isDELETE_character(char *charName) ;
-				int chk = isDELETE_character(DownUserCharacterInfo[MouseDownCharacterNum].Name);
-				//chk = 103;
- 				if(chk == 102 || chk == 1) //클랜 가입안된 캐릭..
+				// The server refuses clan members (CHARACTER_DELETE_CLAN_MEMBER); the character goes once it confirms.
+				if(smWsockDataServer)
 				{
-					PlayWav2(6-1);
-					UserCharacter[MouseDownCharacterNum].Init();
-					UserCharacterCount--;
-					
-					//지울 캐릭터를 서버에 보낸다.
-					if(smWsockDataServer)
-					{
-						TransUserCommand(smTRANSCODE_DELRECORDDATA, UserAccount, DownUserCharacterInfo[MouseDownCharacterNum].Name);
-					}
-					MouseDownCharacterNum = -1;
-					SelectSubState = SUB_SELECT_NONE;
-				}
-				else if(chk == 101 || chk == 100) //클랜장, 일반 클랜
-				{
-					ErrorSelect = ERROR_DELETE_CLAN_MEMBER;
-					SelectSubState = SUB_SELECT_NONE;
-				}
-				else if(chk == 103) //클랜 서버 접속 불가.
-				{
-					ErrorSelect = ERROR_CLAN_SERVER_NONE;
-					SelectSubState = SUB_SELECT_NONE;
+					ServerReturn = NULL;
+					TransUserCommand(smTRANSCODE_DELRECORDDATA, UserAccount, DownUserCharacterInfo[MouseDownCharacterNum].Name);
+					SelectSubState = SUB_SELECT_CHARACTER_DELETE_SERVER;
 				}
 				else
-				{
-					ErrorSelect = ERROR_CLAN_SERVER_NONE;
 					SelectSubState = SUB_SELECT_NONE;
-				}
 
  			}
 			else if(flag == 2) //Cancel(삭제 안할 경우..)
@@ -2054,6 +2030,25 @@ int HoLogin::DrawSelectSubState()
 			break;
 		}
 		
+		case SUB_SELECT_CHARACTER_DELETE_SERVER:
+		{
+			if(ServerReturn != NULL && ServerReturn->code == smTRANSCODE_DELRECORDDATA)
+			{
+				if(ServerReturn->WParam == CHARACTER_DELETED)
+				{
+					PlayWav2(6-1);
+					UserCharacter[MouseDownCharacterNum].Init();
+					UserCharacterCount--;
+					MouseDownCharacterNum = -1;
+				}
+				else if(ServerReturn->WParam == CHARACTER_DELETE_CLAN_MEMBER)
+					ErrorSelect = ERROR_DELETE_CLAN_MEMBER;
+				ServerReturn = NULL;
+				SelectSubState = SUB_SELECT_NONE;
+			}
+			break;
+		}
+
 		case SUB_SELECT_BACK:
 		{
 
@@ -2781,8 +2776,6 @@ int HoLogin::Draw()
 		Message.Draw(renderDevice.GetScreenWidth() / 2 - 100, renderDevice.GetScreenHeight() / 2 + renderDevice.GetScreenHeight() / 6, HoTextSelectMessage[9]); //"캐릭터 얼굴을 선택하세요");
 	if(ErrorSelect == ERROR_DELETE_CLAN_MEMBER)
 		Message.Draw(renderDevice.GetScreenWidth() / 2 - 128, renderDevice.GetScreenHeight() / 2 + renderDevice.GetScreenHeight() / 6, HoTextSelectMessage[10]); //"클랜에 가입되어 있는 캐릭터는 삭제할수 없습니다
- 	if(ErrorSelect == ERROR_CLAN_SERVER_NONE)
-		Message.Draw(renderDevice.GetScreenWidth() / 2 - 128, renderDevice.GetScreenHeight() / 2 + renderDevice.GetScreenHeight() / 6, HoTextSelectMessage[11]); //클랜 정보를 확인할수 없습니다
 
 	if(MessageBox.Flag)
 	{

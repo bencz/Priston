@@ -2540,6 +2540,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 
 		case smTRANSCODE_ISRECORDDATA:
 		case smTRANSCODE_INSRECORDDATA:
+		case smTRANSCODE_DELRECORDDATA:
 		case smTRANSCODE_FAILCONNECT:
 			//호메세지 리시버
 			HoRecvMessage( IPData[1] , pData->Buff );

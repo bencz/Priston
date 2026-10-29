@@ -229,6 +229,10 @@ struct	TRANS_USERCHAR_INFO {
 };
 
 
+constexpr int CHARACTER_DELETE_FAILED = 0;
+constexpr int CHARACTER_DELETED = 1;
+constexpr int CHARACTER_DELETE_CLAN_MEMBER = 2;
+
 class	rsRECORD_DBASE {
 public:
 	TRANS_RECORD_DATA	TransRecordData;
@@ -261,6 +265,8 @@ public:
 
 	//서버측 데이타 컨트롤
 	//캐릭터 데이타 삭제
+	// Removes the account's character; its record moves to the deleted folder from level 10. Members
+	// of a clan (ClassClan) stay. Returns a CHARACTER_DELETE_* result, sent back in the reply's WParam.
 	int DeleteCharData( char *szID , char *szName );
 	//캐릭터 데이타 정보 삽입
 	int InsertCharData( char *szID , char *szName , int Mode=0 );

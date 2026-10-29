@@ -5448,13 +5448,8 @@ int CreateDefItem( sITEMINFO *lpItem , sDEF_ITEMINFO *lpDefItem , int SpJobCode 
 		lpJobDataCode = GetJobDataCode(	SpJobCode, 0 );
 
 		if ( lpJobDataCode ) {
-			dwSpecialJob = lpJobDataCode->JobBitCode;
-
-			for(cnt=0;cnt<lpDefItem->JobBitCodeRandomCount;cnt++) {
-				if ( lpDefItem->dwJobBitCode_Random[cnt]==dwSpecialJob ) break;
-			}
-			if ( cnt>=lpDefItem->JobBitCodeRandomCount ) {
-				if ( dwSpecialJob!=lpItem->JobCodeMask ) SpJobCode = 0;		//특화 발생 불가 아이템
+			if ( !DefItemTakesSpec( lpDefItem , SpJobCode ) ) {
+				SpJobCode = 0;		//특화 발생 불가 아이템
 			}
 		}
 	}
@@ -5701,18 +5696,23 @@ static short PerfectRequirement( short Base , short Percent )
 	return ( Base && Percent ) ? (short)( Base + (Base*Percent)/100 ) : Base;
 }
 
+bool DefItemTakesSpec( const sDEF_ITEMINFO *lpDefItem , int JobCode )
+{
+	const JOB_DATA_CODE *lpJobDataCode = GetJobDataCode( JobCode , 0 );
+	if ( !lpJobDataCode ) return false;
+	for( int cnt=0;cnt<lpDefItem->JobBitCodeRandomCount;cnt++ ) {
+		if ( lpDefItem->dwJobBitCode_Random[cnt]==lpJobDataCode->JobBitCode ) return true;
+	}
+	return lpJobDataCode->JobBitCode==lpDefItem->Item.JobCodeMask;
+}
+
 int CreatePerfectItem( sITEMINFO *lpItem , sDEF_ITEMINFO *lpDefItem , int SpJobCode )
 {
 	int cnt;
 	const sITEMINFO *lpBase = &lpDefItem->Item;
 
 	if ( SpJobCode ) {
-		JOB_DATA_CODE *lpJobDataCode = GetJobDataCode( SpJobCode , 0 );
-		if ( !lpJobDataCode ) return FALSE;
-		for(cnt=0;cnt<lpDefItem->JobBitCodeRandomCount;cnt++) {
-			if ( lpDefItem->dwJobBitCode_Random[cnt]==lpJobDataCode->JobBitCode ) break;
-		}
-		if ( cnt>=lpDefItem->JobBitCodeRandomCount && lpJobDataCode->JobBitCode!=lpBase->JobCodeMask ) return FALSE;
+		if ( !DefItemTakesSpec( lpDefItem , SpJobCode ) ) return FALSE;
 	}
 	else if ( lpBase->JobCodeMask || lpDefItem->JobBitCodeRandomCount ) {
 		// Consumed by CreateDefItem only for items that can take a spec.

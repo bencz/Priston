@@ -827,6 +827,7 @@ int RunChainLightningTests();
 int RunExperienceTests();
 int RunMorionFieldTests();
 int RunClassIdentityTests();
+int RunCharacterRecordTests();
 int RunItemOrganizationTests(bool dump);
 int RunArmorModelTests();
 int RunArmorContentTests();
@@ -880,6 +881,8 @@ int main(int argc, char** argv)
             return RunArmorModelTests();
         if (argc == 2 && std::string(argv[1]) == "--class-identity")
             return RunClassIdentityTests();
+        if (argc == 2 && std::string(argv[1]) == "--character-record")
+            return RunCharacterRecordTests();
         if (argc == 2 && std::string(argv[1]) == "--armor-content")
             return RunArmorContentTests();
         if (argc == 2 && std::string(argv[1]) == "--wiki-robes")

@@ -17580,29 +17580,31 @@ int rsPutItemUnique( rsPLAYINFO *lpPlayInfo , DWORD dwItemCode , int spJobCode ,
 }
 
 
-//아이템 특정 유저의 인벤토리보냄
-sDEF_ITEMINFO *rsPutItem3( rsPLAYINFO *lpPlayInfo , DWORD dwItemCode )
+static sDEF_ITEMINFO *FindDefaultItem( DWORD dwItemCode )
+{
+	for( int cnt=0;cnt<DefaultItemCount;cnt++ ) {
+		if ( DefaultItems[cnt].Item.CODE==dwItemCode && !DefaultItems[cnt].Item.UniqueItem ) return &DefaultItems[cnt];
+	}
+	return nullptr;
+}
+
+// Sends the perfect item (CreatePerfectItem) with the spec of job code SpJobCode, or none (0).
+sDEF_ITEMINFO *rsPutPerfectItem( rsPLAYINFO *lpPlayInfo , DWORD dwItemCode , int SpJobCode = 0 )
 {
 	TRANS_ITEMINFO	TransItemInfo;
 	psITEM	psItem;
-	int cnt;
 
-	for(cnt=0;cnt<DefaultItemCount;cnt++) {
-		if ( DefaultItems[cnt].Item.CODE==dwItemCode && !DefaultItems[cnt].Item.UniqueItem ) {
-			CreateDefItem( &psItem.ItemInfo , &DefaultItems[cnt] );
+	sDEF_ITEMINFO *lpDefItem = FindDefaultItem( dwItemCode );
+	if ( !lpDefItem || !CreatePerfectItem( &psItem.ItemInfo , lpDefItem , SpJobCode ) ) return NULL;
 
-			if ( lpPlayInfo->lpsmSock ) {
-				TransItemInfo.code = smTRANSCODE_PUTITEM;
-				TransItemInfo.size = sizeof(TRANS_ITEMINFO);
-				memcpy( &TransItemInfo.Item , &psItem.ItemInfo , sizeof( sITEMINFO ) );
-				rsRegist_ItemSecCode( lpPlayInfo , &TransItemInfo , 1 );//아이템 정보송수신 구조체에 보안코드 삽입 ( 컴파일시 서버에서만 존재 )
-				lpPlayInfo->lpsmSock->Send2( (char *)&TransItemInfo , TransItemInfo.size , TRUE );
-			}
-			return &DefaultItems[cnt];
-		}
+	if ( lpPlayInfo->lpsmSock ) {
+		TransItemInfo.code = smTRANSCODE_PUTITEM;
+		TransItemInfo.size = sizeof(TRANS_ITEMINFO);
+		memcpy( &TransItemInfo.Item , &psItem.ItemInfo , sizeof( sITEMINFO ) );
+		rsRegist_ItemSecCode( lpPlayInfo , &TransItemInfo , 1 );
+		lpPlayInfo->lpsmSock->Send2( (char *)&TransItemInfo , TransItemInfo.size , TRUE );
 	}
-
-	return NULL;
+	return lpDefItem;
 }
 
 
@@ -21868,8 +21870,12 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 
 		lpRecordBase = new rsRECORD_DBASE;
 
-		lpRecordBase->DeleteCharData( lpPlayInfo->szID , lpTransCharCommand2->szName );
-		//lpRecordBase->DeleteCharData( lpTransCharCommand2->szId , lpTransCharCommand2->szName );
+		lpTransCharCommand2->WParam = lpRecordBase->DeleteCharData( lpPlayInfo->szID , lpTransCharCommand2->szName );
+		lpsmSock->Send( (char *)lpTransCharCommand2 , lpTransCharCommand2->size , TRUE );
+		if ( lpTransCharCommand2->WParam!=CHARACTER_DELETED ) {
+			delete lpRecordBase;
+			break;
+		}
 
 		//캐릭터 제거 기록 파일로 남김
 		RecordDeleteCharacter( lpPlayInfo->szID , lpPlayInfo->lpsmSock->szIPAddr, &lpRecordBase->TransRecordData.smCharInfo );
@@ -33574,55 +33580,52 @@ int rsStartUser_PresentItem( rsPLAYINFO *lpPlayInfo )
 	TRANS_CHATMESSAGE TransChatMessage;
 	sDEF_ITEMINFO *lpDefItem = 0;
 
-	switch( lpPlayInfo->dwStartUser_PresentItem_Count ) 
+	const int job = lpPlayInfo->smCharInfo.JOB_CODE;
+
+	switch( lpPlayInfo->dwStartUser_PresentItem_Count )
 	{
 		case 1:
-			if ( lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_ASSASSIN )
-				lpDefItem = rsPutItem3( lpPlayInfo , (sinWD1|sin01) );
-			else if ( lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_SHAMAN )
-				lpDefItem = rsPutItem3( lpPlayInfo , (sinWN1|sin01) );
-			else if ( lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_MARTIALARTIST )
-				lpDefItem = rsPutItem3( lpPlayInfo , (sinWV1|sin01) );
-			else if ( lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_ARCHER ) 
-				lpDefItem = rsPutItem3( lpPlayInfo , (sinWS1|sin01) );	//Archer bow
-			else if ( lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_ATALANTA ) 
-				lpDefItem = rsPutItem3( lpPlayInfo , (sinWT1|sin01) );	//Atalanta Weapon
-			else if ( lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_MAGICIAN ) 
-				lpDefItem = rsPutItem3( lpPlayInfo , (sinWM1|sin01) );	//Magician Wand
-			else if ( lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_PRIESTESS ) 
-				lpDefItem = rsPutItem3( lpPlayInfo , (sinWM1|sin01) );	//Priestess Wand
-			else 
+			if ( job==JOBCODE_ASSASSIN )
+				lpDefItem = rsPutPerfectItem( lpPlayInfo , (sinWD1|sin01) , job );
+			else if ( job==JOBCODE_SHAMAN )
+				lpDefItem = rsPutPerfectItem( lpPlayInfo , (sinWN1|sin01) , job );
+			else if ( job==JOBCODE_MARTIALARTIST )
+				lpDefItem = rsPutPerfectItem( lpPlayInfo , (sinWV1|sin01) , job );
+			else if ( job==JOBCODE_ARCHER )
+				lpDefItem = rsPutPerfectItem( lpPlayInfo , (sinWS1|sin01) , job );
+			else if ( job==JOBCODE_ATALANTA )
+				lpDefItem = rsPutPerfectItem( lpPlayInfo , (sinWT1|sin01) , job );
+			else if ( job==JOBCODE_MAGICIAN || job==JOBCODE_PRIESTESS )
+				lpDefItem = rsPutPerfectItem( lpPlayInfo , (sinWM1|sin01) , job );
+			else
 			{
-				//Other professional warrior weapons
-				switch( rand()%3 ) 
-				{
-				case 0:
-					lpDefItem = rsPutItem3( lpPlayInfo , (sinWS2|sin01) );
-					break;
-				case 1:
-					lpDefItem = rsPutItem3( lpPlayInfo , (sinWA1|sin01) );
-					break;
-				case 2:
-					lpDefItem = rsPutItem3( lpPlayInfo , (sinWH1|sin01) );
-					break;
+				// One of the warrior weapons whose spec pool holds the class, so it carries the class's spec.
+				const DWORD warriorWeapons[] = { sinWS2|sin01 , sinWA1|sin01 , sinWH1|sin01 };
+				DWORD candidates[3];
+				int count = 0;
+				for( DWORD code : warriorWeapons ) {
+					const sDEF_ITEMINFO *lpWeapon = FindDefaultItem( code );
+					if ( lpWeapon && DefItemTakesSpec( lpWeapon , job ) ) candidates[count++] = code;
 				}
+				if ( count )
+					lpDefItem = rsPutPerfectItem( lpPlayInfo , candidates[rand()%count] , job );
 			}
 			break;
 		case 2:
-			if ( IsRobeJob( lpPlayInfo->smCharInfo.JOB_CODE ) )
-				lpDefItem = rsPutItem3( lpPlayInfo , (sinDA2|sin02) );
+			if ( IsRobeJob( job ) )
+				lpDefItem = rsPutPerfectItem( lpPlayInfo , (sinDA2|sin02) , job );
 			else
-				lpDefItem = rsPutItem3( lpPlayInfo , (sinDA1|sin02) );
+				lpDefItem = rsPutPerfectItem( lpPlayInfo , (sinDA1|sin02) , job );
 			break;
 //해외
 		case 3:
-			lpDefItem = rsPutItem3( lpPlayInfo , (sinGP1|sin01) );
+			lpDefItem = rsPutPerfectItem( lpPlayInfo , (sinGP1|sin01) );
 			break;
 		case 4:
-			lpDefItem = rsPutItem3( lpPlayInfo , (sinGP1|sin01) );
+			lpDefItem = rsPutPerfectItem( lpPlayInfo , (sinGP1|sin01) );
 			break;
 		case 5:
-			lpDefItem = rsPutItem3( lpPlayInfo , (sinGP1|sin01) );
+			lpDefItem = rsPutPerfectItem( lpPlayInfo , (sinGP1|sin01) );
 			break;
 	}
 

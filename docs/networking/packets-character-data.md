@@ -728,11 +728,19 @@ in `src/presentation/ui/login/HoLogin.cpp`.
 `src/Server/OnSever.cpp`.
 
 Server-side processing:
-1. Validates that `szId` matches the authenticated account.
-2. Calls `rsRECORD_DBASE::DeleteCharData()`: moves the `.dat` file to the `deleted\`
-   directory, removes from `sPLAY_USER_DATA`.
-3. Sends `smTRANS_CHAR_COMMAND2` response with `WParam` indicating result.
-4. SQL logging of deletion.
+1. Validates that `szId` matches the authenticated account and that the session has no
+   imported server ID.
+2. Calls `rsRECORD_DBASE::DeleteCharData()`. A character whose record has a clan
+   (`smCHAR_INFO::ClassClan` not 0) stays (`CHARACTER_DELETE_CLAN_MEMBER`). Otherwise, when
+   the name is in the account's `sPLAY_USER_DATA`, it is removed from the list, the record is
+   copied to `deleted\` from level 10 and its `.dat` file is deleted (`CHARACTER_DELETED`);
+   anything else is `CHARACTER_DELETE_FAILED`.
+3. Sends the command back with that result in `WParam`.
+4. Only a deleted character is logged (`RecordDeleteCharacter`, SQL log).
+
+The client waits in `SUB_SELECT_CHARACTER_DELETE_SERVER` and removes the character from the
+selection only on `CHARACTER_DELETED`; `CHARACTER_DELETE_CLAN_MEMBER` shows
+`ERROR_DELETE_CLAN_MEMBER`. The client does not query the clan service itself.
 
 ---
 
@@ -888,7 +896,7 @@ Client                          DataServer
 Client                          DataServer
   |                                  |
   |-- DELRECORDDATA (szId, szName) ->|  DeleteCharData() — moves to deleted/
-  |<-- DELRECORDDATA response -----  |  WParam=result
+  |<-- DELRECORDDATA response -----  |  WParam=CHARACTER_DELETE_* result
   |                                  |
 ```
 

@@ -255,10 +255,11 @@ keep that width (`GetJobCharacterPos`).
 
 On the first login the server hands out the starting kit (`rsStartUser_PresentItem`, enabled by
 `*DEFAULT_ITEM_USER`): the class weapon (Assassin dagger `WD101`, Shaman phantom `WN101`, Martial
-Artist vambrace `WV101`, the originals' as before), then a Faded Robe for robe classes
-(`IsRobeJob`) or a Battle Suit for the rest. They are created by `rsPutItem3` without a requested
-class, so, as for any dropped item, a specialisation is rolled from the item's `**특화랜덤` pool and
-may be another class's or none.
+Artist vambrace `WV101`, Archer `WS101`, Atalanta `WT101`, Magician and Priestess `WM101`; Fighter,
+Mechanician, Pikeman and Knight one of `WS201`/`WA101`/`WH101` whose spec pool holds their class),
+then a Faded Robe (`DA202`) for robe classes (`IsRobeJob`) or a Battle Suit (`DA102`) for the rest.
+`rsPutPerfectItem` makes each one a perfect item (`CreatePerfectItem`: every rolled attribute at its
+best) with the class's spec; `DefItemTakesSpec` is the rule for which specs an item can take.
 
 At creation, `StatePoint = 0` (`src/app/playmain.cpp:1773`). The total base stat pool at level 1 is always 99.
 

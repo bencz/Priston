@@ -89,7 +89,7 @@ Columns:
 | `smTRANSCODE_RECORDRESULT` | `0x48470084` | Character/record | S→C | `smTRANS_COMMAND` | HoLogin.cpp (recv) | — |
 | `smTRANSCODE_ID_GETUSERINFO` | `0x48470085` | Character/record | C→S | `smTRANS_CHAR_COMMAND2` (szId+szName) | netplay.cpp:~5460 (send) | OnSever.cpp:22709 |
 | `smTRANSCODE_ID_SETUSERINFO` | `0x48470086` | Character/record | S→C | `smTRANS_CHAR_COMMAND2` | record.cpp:~send | — |
-| `smTRANSCODE_DELRECORDDATA` | `0x48470087` | Character/record | C→S | `smTRANS_CHAR_COMMAND` | HoLogin.cpp:2157 (send) | OnSever.cpp:22817 |
+| `smTRANSCODE_DELRECORDDATA` | `0x48470087` | Character/record | C↔S | `smTRANS_CHAR_COMMAND2` | HoLogin.cpp (send), netplay.cpp (result) | OnSever.cpp |
 | `smTRANSCODE_INSRECORDDATA` | `0x48470088` | Character/record | C→S | `smTRANS_CHAR_COMMAND` | HoLogin.cpp:2216 (send) | OnSever.cpp:22788 |
 | `smTRANSCODE_ISRECORDDATA` | `0x48470089` | Character/record | C→S | `smTRANS_CHAR_COMMAND2` | HoLogin.cpp (send) | OnSever.cpp:22844 |
 | `smTRANSCODE_VERSION` | `0x4847008A` | System/connect | S→C | `smTRANS_COMMAND` (WParam=version) | HoLogin.cpp (recv) | — (sent at login) |

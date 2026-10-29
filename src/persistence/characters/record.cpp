@@ -1157,7 +1157,7 @@ int rsRECORD_DBASE::MakeRecordData( smCHAR_INFO *lpCharInfo , sITEM *lpItems , s
 
 	RecordGameData( &TransRecordData.GameSaveInfo );
 	//캐릭터 정보 코드 저장
-	TransRecordData.GameSaveInfo.dwChkSum_CharInfo = GetCharInfoCode( lpCharInfo );
+	TransRecordData.GameSaveInfo.dwChkSum_CharInfo = GetCharInfoCode( &TransRecordData.smCharInfo );
 
 	TransRecordData.ItemCount = 0; 
 	lpRecItem = TransRecordData.Data;
@@ -3665,14 +3665,15 @@ int rsRECORD_DBASE::DeleteCharData( char *szID , char *szName )
 
 	GetUserDataFile( szName , szDelFile );
 
-	Priston::LegacyRecordData::Load(szDelFile, TransRecordData);
+	const bool loaded = Priston::LegacyRecordData::Load(szDelFile, TransRecordData);
+	if ( loaded && TransRecordData.smCharInfo.ClassClan ) return CHARACTER_DELETE_CLAN_MEMBER;
 
 	//파일불러오기
 //	wsprintf( szFile , "userInfo\\%s.dat" , szID );
 	GetUserInfoFile( szID , szFile );
 
 	fp = fopen( szFile , "rb" );
-	if ( !fp ) return FALSE;
+	if ( !fp ) return CHARACTER_DELETE_FAILED;
 
 	fread( &sPlayUserData , sizeof( sPLAY_USER_DATA ) , 1, fp );
 	fclose(fp);
@@ -3697,12 +3698,13 @@ int rsRECORD_DBASE::DeleteCharData( char *szID , char *szName )
 				}
 
 				DeleteFile( szDelFile );
+				return CHARACTER_DELETED;
 			}
-			return TRUE;
+			return CHARACTER_DELETE_FAILED;
 		}
 	}
 
-	return TRUE;
+	return CHARACTER_DELETE_FAILED;
 }
 
 #include	"assets/models/checkname.h"		//지병훈 제작

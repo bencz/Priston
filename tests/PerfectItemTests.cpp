@@ -87,6 +87,8 @@ int RunPerfectItemTests()
         {
             sITEMINFO perfect{};
             const bool allowed = job == 0 || CanTakeSpec(*definition, job);
+            Require(job == 0 || DefItemTakesSpec(definition.get(), job) == allowed,
+                "DefItemTakesSpec disagrees with the spec pool: " + code);
             Require(CreatePerfectItem(&perfect, definition.get(), job) == (allowed ? TRUE : FALSE),
                 "a spec was accepted or refused wrongly: " + code);
             if (!allowed) continue;
@@ -100,6 +102,7 @@ int RunPerfectItemTests()
                 sITEMINFO item{};
                 if (!job && (definition->Item.JobCodeMask || definition->JobBitCodeRandomCount)) NotItemSpecial = 1;
                 CreateDefItem(&item, definition.get(), job, 0);
+                Require(!job || item.JobCodeMask == mask, "an item made for a class lacks its spec: " + code);
                 const std::string beaten = Beaten(perfect, item);
                 Require(beaten.empty(), "a random roll beat the perfect item's " + beaten + ": " + code);
             }
@@ -141,6 +144,33 @@ int RunPerfectItemTests()
         sITEMINFO item{};
         CreateDefItem(&item, &pool, JOBCODE_SHAMAN + 100, 0);
         Require(item.JobCodeMask != JOB_CODE_SHAMAN, "a respec of a one-class pool kept the crafter's spec");
+    }
+
+    // The starting kit (rsStartUser_PresentItem) makes each class's weapon and armour with its spec.
+    const auto find = [&](DWORD code) {
+        const auto found = std::find_if(definitions.begin(), definitions.end(),
+            [code](const auto &definition) { return definition->Item.CODE == code; });
+        Require(found != definitions.end(), "a starting item is missing from the fixture");
+        return found->get();
+    };
+    const struct { int job; DWORD weapons[3]; } kit[] = {
+        {JOBCODE_FIGHTER, {sinWS2 | sin01, sinWA1 | sin01, sinWH1 | sin01}},
+        {JOBCODE_MECHANICIAN, {sinWS2 | sin01, sinWA1 | sin01, sinWH1 | sin01}},
+        {JOBCODE_PIKEMAN, {sinWS2 | sin01, sinWA1 | sin01, sinWH1 | sin01}},
+        {JOBCODE_KNIGHT, {sinWS2 | sin01, sinWA1 | sin01, sinWH1 | sin01}},
+        {JOBCODE_ARCHER, {sinWS1 | sin01}}, {JOBCODE_ATALANTA, {sinWT1 | sin01}},
+        {JOBCODE_MAGICIAN, {sinWM1 | sin01}}, {JOBCODE_PRIESTESS, {sinWM1 | sin01}},
+        {JOBCODE_ASSASSIN, {sinWD1 | sin01}}, {JOBCODE_SHAMAN, {sinWN1 | sin01}},
+        {JOBCODE_MARTIALARTIST, {sinWV1 | sin01}}};
+    for (const auto &entry : kit)
+    {
+        const std::string label = "job " + std::to_string(entry.job);
+        bool weapon = false;
+        for (DWORD code : entry.weapons)
+            weapon |= code && DefItemTakesSpec(find(code), entry.job);
+        Require(weapon, label + " has no starting weapon that takes its spec");
+        Require(DefItemTakesSpec(find(IsRobeJob(entry.job) ? (sinDA2 | sin02) : (sinDA1 | sin02)), entry.job),
+            label + "'s starting armour cannot take its spec");
     }
 
     sITEMINFO knight{};

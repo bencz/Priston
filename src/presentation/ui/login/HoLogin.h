@@ -50,7 +50,6 @@ struct HoPosImage
 #define		ERROR_SELECT_JOB			60  //직업 선택을 안함.
 #define		ERROR_SELECT_FACE			80  //캐릭터 얼굴을 선택 안함.
 #define     ERROR_DELETE_CLAN_MEMBER    90  //클랜원일 경우 지우지 않음.
-#define     ERROR_CLAN_SERVER_NONE     100  //클랜 서버를 확인할수 없음.
 
 #define     SUB_SELECT_NONE					0
 #define		SUB_SELECT_CHARACTER_MANAGE		1 //캐릭터 관리.
@@ -58,6 +57,7 @@ struct HoPosImage
 #define		SUB_SELECT_CHARACTER_NEW		3 //New 캐릭터 시작.
 #define		SUB_SELECT_CHARACTER_NEW_SERVER	4 //서버에서 정보를 받아올 경우.
 #define		SUB_SELECT_BACK					5 //Opening으로 돌아갈 경우.
+#define		SUB_SELECT_CHARACTER_DELETE_SERVER	6 // Waiting for the server's delete result.
 
 class HoLogin
 {
