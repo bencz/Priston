@@ -523,6 +523,16 @@ int smCHAR::EventAttack(int Flag)
 				}
 				break;
 
+			case snCHAR_SOUND_HESTIAN:
+				if (chrAttackTarget && MotionInfo->KeyCode == 'H') {
+					GetMoveLocation(0, 0, 64 * fONE, 0, Angle.y, 0);
+					pos.x = pX + GeoResult_X;
+					pos.y = pY + GeoResult_Y + 32 * fONE;
+					pos.z = pZ + GeoResult_Z;
+					AssaParticle_MonsterIronHit1(&pos);
+				}
+				break;
+
 			case snCHAR_SOUND_DEATHKNIGHT:			//¹ß·»Åä
 				if (MotionInfo->KeyCode == 'P') {
 					if (MotionEvent == 1)

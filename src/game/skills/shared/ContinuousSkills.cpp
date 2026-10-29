@@ -327,7 +327,7 @@ int sinContinueSkillSet(sSKILL *lpSkill)
 			memcpy(&ContinueSkill[i],lpSkill,sizeof(sSKILL));
 			ContinueSkill[i].Flag = 1;
 			cSkill.SearchSkillDoc(&ContinueSkill[i]);
-			if((lpSkill->CODE != SKILL_FORCE_ORB && lpSkill->CODE != CHANGE_JOB3_QUEST &&lpSkill->CODE != CHANGE_ELEMENTARY_QUEST &&
+			if((lpSkill->CODE != SKILL_FORCE_ORB && lpSkill->CODE != CHANGE_JOB3_QUEST && lpSkill->CODE != CHANGE_JOB5_QUEST &&lpSkill->CODE != CHANGE_ELEMENTARY_QUEST &&
 				lpSkill->CODE != BOOSTER_ITEM_LIFE && lpSkill->CODE != BOOSTER_ITEM_MANA && lpSkill->CODE != BOOSTER_ITEM_STAMINA))  // 박재원 - 부스터 아이템
 				ContinueSkill[i].MatIcon = 0;//초기화한번더해준다
 			break;

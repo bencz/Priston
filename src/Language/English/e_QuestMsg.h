@@ -46,7 +46,13 @@ char *mgQuestName[][4] = {
 	{	"Job Quest 3th[3]"	,	"Job Quest 3th(Complete)" ,	"Quest4\\ChangeJob4_3_1.msg" ,	"Quest4\\ChangeJob4_3_2.msg" },	//30
 	{	"Job Quest 3th[3]"	,	"Job Quest 3th(Complete)" ,	"Quest4\\ChangeJob4_3_3.msg" ,	"Quest4\\ChangeJob4_3_4.msg" },	//31
 	{	"Job Quest 3th[3]"	,	"Job Quest 3th(Complete)" ,	"Quest4\\ChangeJob4_3_5.msg" ,	"Quest4\\ChangeJob4_3_6.msg" },	//32
-	{	"Job Quest 3th[4]"	,	"Job Quest 3th(Complete)" ,	"Quest4\\ChangeJob4_4.msg" ,	"Quest4\\ChangeJob4_5.msg" }	//33
+	{	"Job Quest 3th[4]"	,	"Job Quest 3th(Complete)" ,	"Quest4\\ChangeJob4_4.msg" ,	"Quest4\\ChangeJob4_5.msg" },	//33
+	{	"4th Rank-Up Test[1]"	,	"4th Rank-Up Test(Finished)" ,	"Quest5\\ChangeJob5_1.Msg" ,	"Quest5\\ChangeJob5_5.Msg" },	//34
+	{	"4th Rank-Up Test[2]"	,	"4th Rank-Up Test(Finished)" ,	"Quest5\\ChangeJob5_1.Msg" ,	"Quest5\\ChangeJob5_5.Msg" },	//35
+	{	"4th Rank-Up Test[3]"	,	"4th Rank-Up Test(Finished)" ,	"Quest5\\ChangeJob5_1.Msg" ,	"Quest5\\ChangeJob5_5.Msg" },	//36
+	{	"4th Rank-Up Test[4]"	,	"4th Rank-Up Test(Finished)" ,	"Quest5\\ChangeJob5_2.Msg" ,	"Quest5\\ChangeJob5_5.Msg" },	//37
+	{	"4th Rank-Up Test[5]"	,	"4th Rank-Up Test(Finished)" ,	"Quest5\\ChangeJob5_3.Msg" ,	"Quest5\\ChangeJob5_5.Msg" },	//38
+	{	"4th Rank-Up Test[6]"	,	"4th Rank-Up Test(Finished)" ,	"Quest5\\ChangeJob5_4.Msg" ,	"Quest5\\ChangeJob5_5.Msg" }	//39
 
 };
 

@@ -359,7 +359,7 @@ The multimedia timer fires every `PLAYBACK_TIMER_PERIOD / PLAYBACK_OVERSAMPLE = 
 ```
 LoadSoundNum starts at 0
   → sangJuWav2[] entries (startup WAVs: rain, thunder, button, login, etc.)
-  → Monster/NPC/Player effect WAVs discovered by FindFirstFile (snFindEffects table, 166 entries)
+  → Monster/NPC/Player effect WAVs discovered by FindFirstFile (snFindEffects table; snFIND_EFFECT_MAX is its size)
   → Weapon swing WAVs (wav\Effects\weapon\*.wav)
 
 sinSoundNum = LoadSoundNum + 1   (base index for sinbaram UI sounds)
@@ -403,7 +403,7 @@ int snEffectWeaponCnt;
 
 ### Filesystem Discovery (InitSoundEffect)
 
-For each entry in `snFindEffects[snFIND_EFFECT_MAX]` (166 entries), `FindFirstFile(path + "*.wav")` is called. Every `.wav` found is:
+For each entry in `snFindEffects` (`snFIND_EFFECT_MAX` entries, the size of its initializer), `FindFirstFile(path + "*.wav")` is called. Every `.wav` found is:
 
 1. Added to `sangJuWav[LoadSoundNum]` with full relative path.
 2. Parsed for motion state by matching the filename prefix against `snFindEffectsMotion[9]`:
@@ -649,7 +649,7 @@ WinMain (Winmain.cpp)
   └─ InitSoundEffect(hwnd)         // effectsnd.cpp:741
        ├─ Set all sangJuWav_F[i] = 1 (eager)
        ├─ Copy sangJuWav2[] (startup WAVs) into sangJuWav[0..N]
-       ├─ FindFirstFile loop over snFindEffects[166]:
+       ├─ FindFirstFile loop over snFindEffects[snFIND_EFFECT_MAX]:
        │    for each *.wav: register sangJuWav[], mark F=0 if code≥0x1000, fill snEffect[]
        ├─ FindFirstFile on weapon directory: fill snEffectWeapon[]
        ├─ Copy sinSoundWav[] (UI item sounds) at sinSoundNum

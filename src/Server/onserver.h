@@ -366,6 +366,11 @@ struct	sHCORE_MONSTER {
 int rsSendDataServer( smWINSOCK *lpsmSock , void *szData );
 //퀘스트 진행 처리
 int rsProcessQuest( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , int QuestCode , int QuestParam );
+// Opens the quest monster of the arena (field QUEST_ARENA_FIELD) linked to the player, closing the player's previous ones.
+smCHAR *OpenMonster_QuestArena( rsPLAYINFO *lpPlayInfo , DWORD dwQuestCode , int Param=0 );
+// Closes every character linked to the player (arena monsters and the arena Hosean) but dwKeepSerial.
+void rsCloseQuestArenaMonsters( rsPLAYINFO *lpPlayInfo , DWORD dwKeepSerial=0 );
+int rsPutItem( rsPLAYINFO *lpPlayInfo , DWORD dwItemCode );
 //상점 아이템 목록 클라이언트에 전송
 int SendShopItemList( smWINSOCK *lpsmSock , smCHAR *lpChar );
 //스킬 수련 NPC

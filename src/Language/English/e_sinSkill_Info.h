@@ -843,6 +843,11 @@ NULL,SKILL_FORCE_ORB,0,0},
 {0,0,0},			{0,0,0,0,0,0,0,0},
 NULL,CHANGE_JOB3_QUEST,0,0},
 
+{"Quest",		"Hunt monsters!",
+0,		0,0,		0,0,
+{0,0,0},			{0,0,0,0,0,0,0,0},
+NULL,CHANGE_JOB5_QUEST,0,0},
+
 //퀘스트 타임 테이블
 {"Quest",		"Hunt monsters!",
 0,		0,0,		0,0,

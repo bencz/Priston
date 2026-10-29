@@ -38,6 +38,7 @@
 
 #include "presentation/ui/text/TextMessage.h"
 #include "Server/onserver.h"
+#include "Server/ChangeJob5QuestServer.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -964,6 +965,7 @@ int RecordGameData( sGAME_SAVE_INFO *lpGameSaveInfo )
 
 	lpGameSaveInfo->dwLevelQuestLog = sinQuest_levelLog;	
 	lpGameSaveInfo->dwElementaryQuestLog = haElementaryQuestLog;	
+	ChangeJob5QuestStore( &lpGameSaveInfo->ChangeJob5Quest );
 
 	
 
@@ -978,6 +980,7 @@ int RestoreGameData( sGAME_SAVE_INFO *lpGameSaveInfo )
 		sinLoadQuest( lpGameSaveInfo->QuestInfo.wQuestCode[0] , &lpGameSaveInfo->QuestInfo.Data );
 	}
 
+	ChangeJob5QuestRestore( lpGameSaveInfo->ChangeJob5Quest );
 	memcpy( &RecordLastQuestInfo , &lpGameSaveInfo->LastQuestInfo , sizeof(sLAST_QUEST_INFO) );		//지난 퀘스트 기록
 	//퀘스트상태 보드에 설정
 	SetQuestBoard();
@@ -2678,7 +2681,8 @@ int rsRECORD_DBASE::RecvRecordDataFromClient( TRANS_RECORD_DATAS *lpTransRecord 
 		if ( !IsSavedChangeJobAllowed( TransRecordData.smCharInfo.ChangeJob , lpPlayInfo->spChangeJob_Granted ) ) {
 			TransRecordData.code=0;
 			return -16;
-		}		//서버 저장 시간 ( Time_T 방식 )
+		}
+		rsChangeJob5QuestSave( lpPlayInfo , &TransRecordData.GameSaveInfo.ChangeJob5Quest );
 
 		if ( CheckCharForm( &TransRecordData.smCharInfo )==FALSE ) {
 			//캐릭터 정보 코드 확인 오류

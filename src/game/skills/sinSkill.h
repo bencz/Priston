@@ -294,6 +294,8 @@
 //스킬은 아니지만 유지형 아이콘을 표시하기위해서
 #define CHANGE_JOB3_QUEST		(GROUP_OTHERSKILL | CHANGE_JOB1 | SKILL_2)
 #define CHANGE_ELEMENTARY_QUEST	(GROUP_OTHERSKILL | CHANGE_JOB1 | SKILL_3)
+// Timer of the tier-5 job change quest (the ePT client's code).
+#define CHANGE_JOB5_QUEST		(GROUP_OTHERSKILL | CHANGE_JOB1 | 0x00000020)
 
 
 

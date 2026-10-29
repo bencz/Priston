@@ -30,6 +30,7 @@ struct	sRECORD_ITEM {
 };
 
 #include "game/skills/SkillSlots.h"
+#include "game/quests/ChangeJob5Quest.h"
 
 // Saved skills: slot n (1..SKILL_SLOT_COUNT) at index n-1.
 struct	RECORD_SKILL {
@@ -128,7 +129,8 @@ struct	sGAME_SAVE_INFO {
 
 	int		TotalSubExp_High;		// high word of TotalSubExp
 	int		TotalExp_High;			// high word of TotalExp (not masked by PosX)
-	DWORD	dwTemp2[28];			//예비 버퍼 //	dwTemp2[38] -> dwTemp2[35] // 박재원 - 부스터 아이템(생명력, 기력, 근력) // 장별 - 스킬 딜레이 35->34
+	Priston::ChangeJob5Quest::Progress	ChangeJob5Quest;	// written by the server on every save (rsChangeJob5QuestSave)
+	DWORD	dwTemp2[24];			// reserve
 	//DWORD	dwTemp[(121-17)];				//예비 버퍼
 	// 장별 - 예비버퍼
 	//DWORD	dwTemp3[2096];

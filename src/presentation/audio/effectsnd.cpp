@@ -45,13 +45,8 @@ struct	snEFFECT {
 	DWORD	WeaponState;
 };
 
-//#define	snFIND_EFFECT_MAX			76+14
-#define	snFIND_EFFECT_MAX			166			// 박재원 - 저주받은 신전 3층(신규필드 몬스터) 5종 추가  // 117+34+5
-												// 박재원 - 끝없는 탑 3층(신규필드 몬스터) 7종 추가      // 117+34+5+7
-												// 장별 - 수박몬스터 117+34+5+7+1
-												// 장별 - 복날 몬스터 2종 추가 117+34+5+7+1+2
 
-snFIND_EFFECT	snFindEffects[snFIND_EFFECT_MAX] = {
+snFIND_EFFECT	snFindEffects[] = {
 	////////////////////////// 1차 몬스터 //////////////////////////////
 	{ "wav\\Effects\\monster\\cyclops\\"	,	snCHAR_SOUND_CYCLOPS	},
 	{ "wav\\Effects\\monster\\hob goblin\\"	,	snCHAR_SOUND_HOBGOBLIN	},
@@ -213,6 +208,7 @@ snFIND_EFFECT	snFindEffects[snFIND_EFFECT_MAX] = {
 	{ "wav\\Effects\\monster\\KingBat\\",		snCHAR_SOUND_KINGBAT		}, // 킹뱃
 	{ "wav\\Effects\\monster\\GoblinShaman\\",	snCHAR_SOUND_GOBLINSHAMAN	}, // 고블린샤먼
 	{ "wav\\Effects\\monster\\Hest\\",			snCHAR_SOUND_HEST			}, // 헤스트
+	{ "wav\\Effects\\monster\\Hestian\\",		snCHAR_SOUND_HESTIAN		},
 
 	// 박재원 - 끝없는 탑 3층(신규필드 몬스터)
 	{ "wav\\Effects\\monster\\Ruca\\",			snCHAR_SOUND_RUCA			}, // 루카
@@ -274,6 +270,8 @@ snFIND_EFFECT	snFindEffects[snFIND_EFFECT_MAX] = {
 	{ "wav\\Effects\\monster\\Watermelon\\",	snCHAR_SOUND_WATERMELON	}
 
 };
+constexpr int snFIND_EFFECT_MAX = static_cast<int>( sizeof( snFindEffects )/sizeof( snFindEffects[0] ) );
+
 
 
 //#define	snCHAR_SOUND_SKELETONBOW	0x11C0

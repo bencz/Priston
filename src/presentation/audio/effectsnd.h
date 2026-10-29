@@ -167,6 +167,7 @@
 #define snCHAR_SOUND_MIMIC				0x19C0 // 미믹
 #define snCHAR_SOUND_KINGBAT			0x19D0 // 킹뱃
 #define snCHAR_SOUND_GOBLINSHAMAN		0x19E0 // 고블린샤먼
+#define snCHAR_SOUND_HESTIAN			0x2470
 #define snCHAR_SOUND_HEST				0x19F0 // 헤스트
 
 // 박재원 - 끝없는 탑 3층(신규필드 몬스터)

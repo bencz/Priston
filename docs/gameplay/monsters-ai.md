@@ -334,7 +334,7 @@ smCHAR *STG_AREA::OpenMonster(STG_CHAR_INFO *lpStgCharInfo, int gGroup=1)
   6. StatePoint = lpMonInfo->ClassCode
   7. DistAroundDbl = (64*20)^2 = 1,638,400  (default leash radius)
   8. Randomizes PotionCount based on PotionPercent
-     Exception: DEATHKNIGHT/KELVEZU/MOKOVA use PotionCount as VirtualLife display
+     Exception: DEATHKNIGHT/KELVEZU/MOKOVA/HESTIAN use PotionCount as VirtualLife display
   9. Applies event damage/defence reduction if active server event flags are set:
      - rsDamgeOffEvent1: 75%; rsDamgeOffEvent2: 50%; rsDefenseOffEvent: DEFENSE_RATE%
   10. Sets DontMoveFlag=1 for VAMPRICMACHINE monster
@@ -432,7 +432,7 @@ else if cnt > DIST_TRANSLEVEL_LOW:
 2. On hit:
    - If `SKILL` state and `Attack_Damage[0] != 0`: `cnt = GetRandomPos(SkillDamage[0], SkillDamage[1])`.
    - Otherwise: `cnt = GetRandomPos(Attack_Damage[0], Attack_Damage[1])`.
-3. Boss monsters (`BABEL`, `CHAOSCARA`, `DEATHKNIGHT`, `MOKOVA`, `KELVEZU`): multiply damage by **8**. KELVEZU additionally sets `target.Life[0] = 0`.
+3. Boss monsters (`BABEL`, `CHAOSCARA`, `HESTIAN`, `DEATHKNIGHT`, `MOKOVA`, `KELVEZU`): multiply damage by **8**. KELVEZU additionally sets `target.Life[0] = 0`.
 4. Does NOT apply `Absorption` here — absorption is applied on the receiving end.
 5. Calls `SendTransAttack()` to the target.
 
@@ -692,7 +692,7 @@ Clients call `BeginAttack_Monster()` (`character.cpp:11870`) and `BeginSkill_Mon
 
 3. **`lpMonInfo` pointer vs. per-instance copy.** `smCHAR_INFO.lpMonInfo` points into the global `chrMonInfoList[]`. At `STG_AREA::OpenMonster()`, both structs are **`memcpy`'d** into the `smCHAR` instance (`OnSever.cpp:7162–7163`), so each live monster has its own independent copy. Modifications to a live monster's `smMonsterInfo` (like `PotionCount--`) do not affect the template.
 
-4. **`PotionCount` is randomized at spawn**, not at init time. `STG_AREA::OpenMonster()` uses `rand() % PotionCount + 1` controlled by `PotionPercent`. DEATHKNIGHT/KELVEZU/MOKOVA are exceptions — their `PotionCount` is used as the virtual life display value (`UseObject_VirtualLife`).
+4. **`PotionCount` is randomized at spawn**, not at init time. `STG_AREA::OpenMonster()` uses `rand() % PotionCount + 1` controlled by `PotionPercent`. DEATHKNIGHT/KELVEZU/MOKOVA/HESTIAN are exceptions — their `PotionCount` is used as the virtual life display value (`UseObject_VirtualLife`). At each even life count KELVEZU opens two ChaosCaras, MOKOVA two Dark Guards and HESTIAN two level-117 Xetans (`rsOpenSubMonster`'s `PreferredLevel`) linked to her arena fighter.
 
 5. **`wPlayClass[0]` encodes boss type.** `MONSTER_CLASS_BOSS = 1` (`smPacket.h:2759`). The key `*두목` sets this directly without reading a value token. Boss monsters have their attacks multiplied by 8 in the damage resolution code.
 

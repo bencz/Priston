@@ -35,12 +35,14 @@ sITEM TempQuestItem;
 int sinChangeJobButtonShow  = 0; //템스크론 전업 2차전업
 int sinChangeJobButtonShow2 = 0; //모라이온 전업 2차전업
 int sinChangeJobButtonShow3 = 0; //템스크론 모라이온 3차전업
+int sinChangeJobButtonShow5 = 0;
 int sinChangeJobButtonShow4 = 0; //템스크론 모라이온 4차전업
 
 int CheckQuestComplete = 0;		 //전업의 진행사항
 int CheckQuestButtonShow1 = 0;
 int CheckQuestButtonShow2 = 0;
 int CheckQuestButtonShow3 = 0;
+int CheckQuestButtonShow4 = 0;
 
 POINT QuestMessageBoxPosi2 = {50,45};
 POINT QuestMessageBoxSize2 = {9,10};
@@ -259,6 +261,8 @@ int sinCheckChageJob()
 			}
 		}
 	}
+	if(CheckQuestButtonShow4 && ChangeJob5QuestCanOffer())
+		sinChangeJobButtonShow5 = 1;
 	return TRUE;
 }
 
@@ -1646,6 +1650,10 @@ struct QuestCodeFlag{
 int CheckNowQuestState(DWORD CODE)
 {
 	int cnt = 0;
+	if ( CODE!=SIN_QUEST_CODE_CHANGEJOB5 && ChangeJob5QuestProgress().State ) {
+		cMessageBox.ShowMessage(MESSAGE_QUEST_NOW_EXIT);
+		return FALSE;
+	}
 	while(1){
 		if(pQuestCode[cnt] == 0)break;
 		if(((QuestCodeFlag *)pQuestCode[cnt])->CODE && ((QuestCodeFlag *)pQuestCode[cnt])->CODE !=CODE ){
@@ -1833,24 +1841,26 @@ int sinCheckChangeJobQuest4()
 //퀘스트 타이머를 표시한다
 int sinSetQuestTimer(sQUEST_CHANGEJOB3 *pQuset , int UseTime , int CheckTime)
 {
+	return sinStartQuestTimer( CHANGE_JOB3_QUEST , UseTime ? UseTime : 70*70 , CheckTime );
+}
 
+int sinStartQuestTimer( DWORD Code , int UseTime , int CheckTime )
+{
 	sSKILL TempSkill;
-	memset(&TempSkill,0,sizeof(sSKILL)); 
-	//텍스쳐 로딩
-	char *Path = "image\\Sinimage\\skill\\keep\\QuestTimer.tga";      
+	memset(&TempSkill,0,sizeof(sSKILL));
+	char *Path = "image\\Sinimage\\skill\\keep\\QuestTimer.tga";
 	if(!MatQuestTimer){
 		MatQuestTimer = CreateTextureMaterial(Path, 0, 0, 0,0, SMMAT_BLEND_ALPHA );
-		ReadTextures();	//텍스쳐 로딩
+		ReadTextures();
 	}
 
-	TempSkill.CODE = CHANGE_JOB3_QUEST; 
-	TempSkill.UseTime = 70*70;
-	if(UseTime)TempSkill.UseTime = UseTime;
-	if(CheckTime)TempSkill.CheckTime = CheckTime;
+	TempSkill.CODE = Code;
+	TempSkill.UseTime = UseTime;
+	TempSkill.CheckTime = CheckTime;
 	TempSkill.Point = 1;
 	TempSkill.MatIcon = MatQuestTimer;
 	sinContinueSkillSet(&TempSkill);
-	sinPlaySound(SIN_SOUND_EAT_POTION2);//대박 사운드
+	sinPlaySound(SIN_SOUND_EAT_POTION2);
 	return TRUE;
 }
 

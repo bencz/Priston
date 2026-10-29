@@ -1518,6 +1518,17 @@ int StopCharMotion(int x ,int y)
 		}
 	}
 
+	if(SkillMasterFlag && sinChangeJobButtonShow5){
+		if(x > 240 && x < 240+44 && y > 380 && y < 380+44){
+			if(CheckNowQuestState(SIN_QUEST_CODE_CHANGEJOB5)){
+				sinChangeJobButtonShow5 = 0;
+				SkillMasterFlag = 0;
+				ChangeJob5QuestOffer();
+				ChangeJobButonCheck2 = 1;
+			}
+		}
+	}
+
 	for(int i = 0 ; i < SIN_MAX_HELP_NUMBER; i++){   
 		if(sSinHelp[i].KindFlag){
 			return TRUE; //도움말 떠있으면 알아서 멈춰라 
@@ -2041,6 +2052,10 @@ int sinSkillMaster(int ChangeJob)
 			sinQuest_ChangeJob2.State = 0;
 			SkillNpcFlag = 0;
 		}
+		else if( ChangeJob5QuestAtSkillMaster() ){
+			SkillNpcFlag = 0;
+			return TRUE;
+		}
 		else if( sinQuest_ChangeJob4.CODE){
 			SkillNpcFlag = 0;
 			sinCheckChangeJobQuest4();
@@ -2072,6 +2087,8 @@ int sinSkillMaster(int ChangeJob)
 	if(sinQuest_ChangeJob3.State){//여기서두 초기화해준다
 		sinChangeJobButtonShow3 = 0;
 	}
+	if(ChangeJob5QuestProgress().State)
+		sinChangeJobButtonShow5 = 0;
 	if(sinQuest_ChangeJob4.State){//여기서두 초기화해준다
 		sinChangeJobButtonShow4 = 0;
 	}
@@ -2096,6 +2113,7 @@ int sinSkillMaster(int ChangeJob)
 	CheckQuestButtonShow1 = 0;
 	CheckQuestButtonShow2 = 0;
 	CheckQuestButtonShow3 = 0;
+	CheckQuestButtonShow4 = 0;
 	switch(ChangeJob){
 		case 1:
 			if(sinChar->ChangeJob == 0)
@@ -2111,12 +2129,15 @@ int sinSkillMaster(int ChangeJob)
 					if(SkillTreeCheckFlag)CheckQuestButtonShow3 = 1;
 		break;
 		case 3:
+		case 4:
 			if(sinChar->ChangeJob == 0)
 				if(SkillTreeCheckFlag)CheckQuestButtonShow1 = 1;
 			if(sinChar->ChangeJob == 1)
 				if(SkillTreeCheckFlag)CheckQuestButtonShow2 = 1;
 			if(sinChar->ChangeJob == 2)
 				if(SkillTreeCheckFlag)CheckQuestButtonShow3 = 1;
+			if(ChangeJob == 4 && sinChar->ChangeJob == 3)
+				if(SkillTreeCheckFlag)CheckQuestButtonShow4 = 1;
 		break;
 
 	}

@@ -251,6 +251,7 @@ int RunPerfectItemTests();
 int RunServerSessionTests();
 int RunAssassinSkillServerTests();
 int RunShamanSkillServerTests();
+int RunChangeJob5QuestTests();
 
 int main(int argc, char** argv)
 {
@@ -258,6 +259,8 @@ int main(int argc, char** argv)
     try {
         if (argc == 2 && std::string(argv[1]) == "--shaman-skills")
             return RunShamanSkillServerTests();
+        if (argc == 2 && std::string(argv[1]) == "--changejob5-quest")
+            return RunChangeJob5QuestTests();
         if (argc == 2 && std::string(argv[1]) == "--assassin-skills")
             return RunAssassinSkillServerTests();
         if (argc == 2 && std::string(argv[1]) == "--sessions")

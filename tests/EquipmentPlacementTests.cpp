@@ -116,7 +116,7 @@ int RunEquipmentPlacementTests()
     actor->smCharInfo.JOB_CODE = JOBCODE_MECHANICIAN;
     actor->OnStageField = -1;
     actor->SetModels(model);
-    unsigned added = 0, weapons = 0, shields = 0, orbs = 0, bodies = 0, statsOnly = 0;
+    unsigned added = 0, weapons = 0, shields = 0, orbs = 0, bodies = 0, statsOnly = 0, questItems = 0;
     for (const auto& item : sItem)
     {
         if (!WikiItemFixtures::IsAdded(item.CODE)) continue;
@@ -150,6 +150,11 @@ int RunEquipmentPlacementTests()
                 ++orbs;
             }
         }
+        else if (family == (sinQT1 & sinITEM_MASK2))
+        {
+            Require(item.Class == ITEM_CLASS_QUEST && item.SetModelPosi == 0, "A quest item entered the model attachment path");
+            ++questItems;
+        }
         else if (family == sinDA1 || family == sinDA2)
         {
             Require(item.Class == ITEM_CLASS_ARMOR && item.SetModelPosi == INVENTORY_POS_ARMOR,
@@ -163,7 +168,8 @@ int RunEquipmentPlacementTests()
         }
     }
     Require(added == WikiItemFixtures::AddedCount && weapons == 56 + WikiItemFixtures::ClassWeaponCount && shields == 7 &&
-        orbs == 1 && bodies == 16 && statsOnly == 39, "Placement audit missed an added category");
+        orbs == 1 && bodies == 16 && statsOnly == 39 && questItems == std::size(WikiItemFixtures::QuestTokens),
+        "Placement audit missed an added category");
 
     // All claws, including older late tiers and timed variants, stay on the hand.
     unsigned claws = 0;

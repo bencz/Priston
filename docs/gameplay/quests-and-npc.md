@@ -46,6 +46,7 @@ SIN_QUEST_CODE_CHANGEJOB2_NPC_M = 0x0002   // 2nd job (Morayion branch NPC)
 SIN_QUEST_CODE_CHANGEJOB2_NPC_D = 0x0003   // 2nd job (Tempskron branch NPC)
 SIN_QUEST_CODE_CHANGEJOB3       = 0x0004   // 3rd job
 SIN_QUEST_CODE_CHANGEJOB4       = 0x0010   // 4th job (boss battle)
+SIN_QUEST_CODE_CHANGEJOB5       = 0x0030   // 5th job, server-authoritative (see "Tier-5 Job Change Quest")
 SIN_QUEST_CODE_LEVEL30          = 0x0005
 SIN_QUEST_CODE_LEVEL55          = 0x0006
 SIN_QUEST_CODE_LEVEL55_2        = 0x0007   // Morayion branch of 55 quest
@@ -324,6 +325,7 @@ The `.npc` field `*계급` (Korean for "rank/class") is parsed by `fileread.cpp`
 | 1011 | Level-quest NPC (LV 80 chain 2, branch 1) | `sinCheckLevelQuest80_2(1)` |
 | 1012 | Level-quest NPC (LV 80 chain 2 / LV 90 chain 2) | `sinCheckLevelQuest80_2(0)`, `sinCheckLevelQuest90_2(0)` |
 | 1013 | Level-quest NPC (LV 90 chain 2) + Fury of Phantom entry | `sinCheckLevelQuest90_2(1)`, `chaQuest.showFuryQuest()` |
+| 2100 | Elder Hosean (`Hosean.npc`; field 27 Railway of Chaos, and the arena copy) | `ChangeJob5QuestAtHosean()` |
 | 1014 | Ha main NPC ("Ha") | `HaCheckQuestNpc(1014)` |
 | 1015 | Labyrinth NPC / Tempskron | `HaCheckQuestNpc(1015)` |
 | 1016 | Labyrinth NPC / Morayion | `HaCheckQuestNpc(1016)` |
@@ -476,6 +478,66 @@ The 4th job quest (`SIN_QUEST_CODE_CHANGEJOB4`) uses a battle-in-arena approach:
 
 - `sinBattleNpcResult(WinFlag)` (`sinQuest.cpp:2091`): win → `State=8`; loss → `State=4` (retry).
 - `sinCompleteChangeJob4(Index)` (`sinQuest.cpp:2107`): sets specific sub-stages within the 4th job quest flow.
+
+### Tier-5 Job Change Quest ("4th Rank-Up Test", `SIN_QUEST_CODE_CHANGEJOB5`)
+
+Unlike the older quests, the server owns this one. The rules and tables are in `src/game/quests/ChangeJob5Quest.h`;
+the server side is `src/Server/ChangeJob5QuestServer.cpp`, the client side `src/game/quests/ChangeJob5QuestClient.cpp`.
+Values come from the ePT and v3215 executables (analysis in `notes/re/t5/quest.md`, `quest-ui.md`).
+
+**Progress** (`Priston::ChangeJob5Quest::Progress`: State, MonsterCode, Kills, SecondsLeft) lives in
+`rsPLAYINFO::spChangeJob5Quest` on the connection that loaded the character record, and in
+`sGAME_SAVE_INFO::ChangeJob5Quest`. On every save the server writes its own progress into the record
+(`rsChangeJob5QuestSave`), so the client's copy is never trusted. On load `Restore()` turns a fight (State 8) into
+State 7 and drops states it cannot continue. Hunt time only runs while the character is in the game.
+
+| State | Meaning | Next step (client request → server check) |
+|---|---|---|
+| 0 | not started (or done: ChangeJob 4) | skill master, rank-up button → `ACTION_START`: ChangeJob 3, Level ≥ 80, slots 1-16 learned, near a skill master |
+| 1 / 3 / 5 | hunt 1 / 2 / 3: 40 kills of one monster drawn from its hunt's three, 105 minutes | the server counts the kills it credits (`rsOpen_MonsterItemExp`); master → `ACTION_REPORT_HUNT`: 40 kills, time left → Moon Stone (QT125) |
+| 2 / 4 | hunt done | master → `ACTION_NEXT_STEP` starts the next hunt |
+| 6 | third stone | master → `ACTION_NEXT_STEP` sends the player to Hosean |
+| 7 | find Elder Hosean | Hosean → `ACTION_ENTER_ARENA`: arena free (one fighter at a time) → arena Hosean opened, client warps to field 32 |
+| 8 | in the arena, 7 minutes | arena Hosean → `ACTION_SUMMON_HESTIAN` → Hestian (level 100) via `OpenMonster_QuestArena`; her death → State 9 |
+| 9 | won | Hosean → `ACTION_TAKE_GEM`: stones removed from the server inventory, Gem of Hestian (QT126) given |
+| 10 | gem | master → `ACTION_RANK_UP`: gem removed, `ChangeJob` 4 and `spChangeJob_Granted` 4 |
+
+Hunt monsters (ClassCode): hunt 1 Iron Guard 24 / Chain Golem 35 / Spidertrooper 60; hunt 2 Dead Zone 84 / Goblin Shaman 85 /
+Hyper Machine 88; hunt 3 Grotesque 11 / Dark Specter 36 / Ratoo 10. A hunt that runs out (even with 40 kills not yet reported)
+steps back one state (`EVENT_HUNT_EXPIRED`). The fight is lost when its time ends, the player leaves field 32 after reaching it,
+dies there (`ACTION_RETREAT`, no experience loss) or disconnects; the state goes back to 7. Every request is answered with
+`smTRANSCODE_CHANGEJOB5_QUEST_STATE` carrying the event and the whole progress; a refused request resyncs the client.
+
+Steps happen at their NPC: the server checks the player stands within 300 units of a skill master
+(`smMonsterInfo.SkillMaster`) or of Hosean (`wPlayClass[0]` 2100). The progress is the proof of each step; the Moon
+Stones (QT125) and the Gem of Hestian (QT126, both 2x2 rows in `SpecialItems.cpp`) follow it as tokens. The original
+client showed the Hosean and rank-up boxes only with exactly 3 stones or 1 gem; here a token lost to a crash between a
+grant and the next save cannot lock the quest, since the server takes from `rsPLAYINFO::InvenItemInfo` whatever tokens
+are there. The client deletes the same items when the reply arrives, and a copy it keeps fails the logout item check.
+
+The progress, the kills, the arena and the inventory list must be on one server connection: the client sends the
+requests on its data-server socket, and only the connection that loaded the record holds the progress. A deployment
+that splits the data server from the game or area server of the hunting fields and field 32 cannot run this quest.
+
+Client dialogs: the skill master shows the rank-up button when its `*직업전환` value is 4 (`CheckQuestButtonShow4`), the
+character is tier 4 and every T1-T4 slot has a point; the button is active at Level ≥ 80 with no quest running. Value 4
+(both hometown masters) also offers the tier 2-4 quests by the character's tier, as the ePT client does; before, this
+client had no case 4, so those masters showed no rank-up button.
+Boxes (`image\Sinimage\Quest\ChangeJob5_*.sin`, help kind `SIN_HELP_KIND_CHANGEJOB5`): 1Start (then
+`MESSAGE_CHANGE_JOB5`), 1/2/3Pass while hunting, 2Start/3Start/3End after each stone, 4Start and 4Cheer at Hosean,
+5Start for the gem, 5End (then `MESSAGE_CHANGE_JOB5_2` with the tier-5 title). The master skips States 7-9 and opens
+the skill window. The time limit shows as the continue-skill icon `CHANGE_JOB5_QUEST` (ePT code 0x09010020). The quest
+log rows are `mgQuestName[34..39]` ("4th Rank-Up Test[1]".."[6]", Quest5\ChangeJob5_1..5.Msg).
+
+Hestian (`100_Hestian.inf`, sound `snCHAR_SOUND_HESTIAN` 0x2470) fights like ChaosCara with Valento-style lives: three
+lives (its potion count; the arena adds 3 potions), and at the even counts two level-117 Xetans, linked to the fighter so
+the arena shows them. Her non-'J' skill is the vampiric ChaosCara skill (`SKILL_PLAY_CHAOSCARA_VAMP`, mana drain on
+the client); her 'H' attack shows HulkHit1; she does ×8 damage to summoned monsters. A death in the arena follows the
+tier-4 path (no experience loss, no `smTRANSCODE_DEAD_USER`), so her extra life on a player kill (v3215 server
+`DEAD_USER` case) never applies.
+
+The original quest window's give-up button (ePT/v3215) is not in this client's quest window, so the quest cannot be
+dropped.
 
 ### sinCheckLevelQuest Functions (`sinQuest.cpp`)
 

@@ -3553,6 +3553,10 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 			Updatecldata();
 			break;
 
+		case smTRANSCODE_CHANGEJOB5_QUEST_STATE:
+			ChangeJob5QuestReceive( pData->Buff , static_cast<int>( IPData[0] ) );
+			break;
+
 		case smTRANSCODE_QUEST_MESSAGE:
 			//퀘스트 실행 메세지
 			lpTransCommand = (smTRANS_COMMAND *)pData->Buff;

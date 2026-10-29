@@ -18,6 +18,7 @@ int SetQuestBoard()
 
 	InterfaceParty.quest_Progress_Clear();
 	InterfaceParty.quest_End_Clear();
+	ChangeJob5QuestBoard();
 
 	dwQCode = sinSaveQuest(szTemp);	//퀘스트 데이타를 세이브한다 
 
@@ -386,6 +387,9 @@ int SetQuestBoard()
 
 		case SIN_QUEST_CODE_CHANGEJOB4:		//3차 전업 퀘스트
 			InterfaceParty.quest_End_Set( mgQuestName[33][1], mgQuestName[33][3] );
+			break;
+		case SIN_QUEST_CODE_CHANGEJOB5:
+			InterfaceParty.quest_End_Set( mgQuestName[CHANGEJOB5_BOARD_ROW][1], mgQuestName[CHANGEJOB5_BOARD_ROW][3] );
 			break;
 		//초보 퀘스트
 		case HAQUEST_CODE_ELEMENTARY_A:

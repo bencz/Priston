@@ -23,7 +23,8 @@ int GetDistanceDbl(int x1, int z1, int x2, int z2);
 int CheckLocateBox(int x1, int y1, int z1, int x2, int y2, int z2, int size);
 int GetResistancePower(int power, int ResCode);
 int rsDisplayDamgeToClient(rsPLAYINFO* lpPlayInfo, char* szDmgMsg);
-smCHAR* rsOpenSubMonster(smCHAR* lpMainChar, DWORD dwCharSoundCode, int x, int y, int z, int MaxFlag);
+smCHAR* rsOpenSubMonster(smCHAR* lpMainChar, DWORD dwCharSoundCode, int x, int y, int z, int MaxFlag,
+    int PreferredLevel = 0);
 int rsGetMonCountFlag(smCHAR* lpChar);
 int rsSendTransSkillAttack(smCHAR* lpChar, rsPLAYINFO* lpPlayInfo);
 int rsProcessAttack_SkillHolyReflection(rsPLAYINFO* lpPlayInfo, smCHAR* lpChar);

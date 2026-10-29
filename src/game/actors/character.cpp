@@ -40,6 +40,7 @@
 #include "game/combat/damage.h"
 #include "Server/svr_Damage.h"
 #include "Server/onserver.h"
+#include "Server/ChangeJob5QuestServer.h"
 #include "presentation/ui/maps/FullZoomMap.h"		// pluto Try to not open the map when he died
 
 #include "game/actors/ActorLoadingState.h"
@@ -102,8 +103,6 @@ extern int	rsHardCoreEventPosY;
 extern int	rsHardCoreEventOutLineZ;
 extern rsSERVER_CONFIG		rsServerConfig;
 
-//특정위치에 보조몬스터 강제 출현 시킴
-smCHAR *rsOpenSubMonster( smCHAR *lpMainChar , DWORD dwCharSoundCode , int x, int y, int z , int MaxFlag );
 //해당 몬스터 출신 깃발 의 활성화 몬스터 수
 int rsGetMonCountFlag( smCHAR *lpChar );
 
@@ -1830,6 +1829,10 @@ Skip_5:
 					}
 					break;
 
+				case snCHAR_SOUND_HESTIAN:
+					if ( smCharInfo.Life[0]<=0 ) rsChangeJob5QuestHestianDefeated( this );
+					break;
+
 				case snCHAR_SOUND_FURY:
 
 					if ( smCharInfo.Life[0]<=0 && !smMonsterInfo.PotionCount && smCharInfo.Life[1]>1 ) {
@@ -1952,6 +1955,7 @@ Skip_5:
 							//소환몬스터 공격시 x8 데미지
 							if ( smCharInfo.dwCharSoundCode==snCHAR_SOUND_BABEL || 
 								smCharInfo.dwCharSoundCode==snCHAR_SOUND_CHAOSCARA || 
+								smCharInfo.dwCharSoundCode==snCHAR_SOUND_HESTIAN ||
 								smCharInfo.dwCharSoundCode==snCHAR_SOUND_DEATHKNIGHT ||
 								smCharInfo.dwCharSoundCode==snCHAR_SOUND_MOKOVA ||
 								smCharInfo.dwCharSoundCode==snCHAR_SOUND_KELVEZU ||
@@ -2068,6 +2072,7 @@ Skip_5:
 				break;
 
 			case snCHAR_SOUND_CHAOSCARA:
+			case snCHAR_SOUND_HESTIAN:
 				if ( MotionInfo->State==CHRMOTION_STATE_SKILL && MotionInfo->KeyCode!='J' ) {
 					smMonsterInfo.SkillRangeRect.left = 0;
 					smMonsterInfo.SkillRangeRect.right = 0;
@@ -2452,6 +2457,16 @@ Skip_5:
 						//켈베쥬 (카오스 호출)
 						rsOpenSubMonster( this , snCHAR_SOUND_CHAOSCARA , pX+((rand()%(200*fONE))-100*fONE), 0, pZ+((rand()%(200*fONE))-100*fONE) , 8 );
 						rsOpenSubMonster( this , snCHAR_SOUND_CHAOSCARA , pX+((rand()%(200*fONE))-100*fONE), 0, pZ+((rand()%(200*fONE))-100*fONE) , 8 );
+					}
+					else if ( smCharInfo.dwCharSoundCode==snCHAR_SOUND_HESTIAN && (sObject_VirtualLife[0]&0x1)==0 ) {
+						// Two level-117 Xetans per even life left; linked to the fighter, who sees only linked characters in the arena.
+						for ( int summon=0;summon<2;summon++ ) {
+							smCHAR *lpXetan = rsOpenSubMonster( this , snCHAR_SOUND_XETAN , pX+((rand()%(200*fONE))-100*fONE), 0, pZ+((rand()%(200*fONE))-100*fONE) , 8 , Priston::ChangeJob5Quest::HESTIAN_XETAN_LEVEL );
+							if ( lpXetan ) {
+								lpXetan->lpLinkPlayInfo = lpLinkPlayInfo;
+								lpXetan->dwLinkObjectCode = dwLinkObjectCode;
+							}
+						}
 					}
 					else if ( smCharInfo.dwCharSoundCode==snCHAR_SOUND_MOKOVA && (sObject_VirtualLife[0]&0x1)==0 ) {
 						//모코바 (다크가드 호출)

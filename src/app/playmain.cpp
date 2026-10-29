@@ -2312,6 +2312,9 @@ int PlayPat3D()
 															sinCheckLevelQuest90_2(1);
 															chaQuest.showFuryQuest();
 															break;
+														case Priston::ChangeJob5Quest::HOSEAN_NPC_CLASS:
+															ChangeJob5QuestAtHosean();
+															break;
 													}
 
 													//Ha퀘스트 NPC 만났을때의 처리

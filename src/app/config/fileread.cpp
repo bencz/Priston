@@ -4019,6 +4019,7 @@ szSTATE_CODE	dwCharSoundCode[] = {
 	{	"KINGBAT"		, snCHAR_SOUND_KINGBAT			},
 	{	"GOBLINSHAMAN"	, snCHAR_SOUND_GOBLINSHAMAN		}, 
 	{	"HEST"			, snCHAR_SOUND_HEST				},
+	{	"HESTIAN"		, snCHAR_SOUND_HESTIAN			},
 
 	// 박재원 - 끝없는 탑 3층(신규필드 몬스터)
 	{	"RUCA"			, snCHAR_SOUND_RUCA				},

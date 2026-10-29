@@ -125,6 +125,7 @@ int smCHAR::BeginSkill_Monster()
 			break;
 
 		case snCHAR_SOUND_CHAOSCARA:
+		case snCHAR_SOUND_HESTIAN:
 			if ( MotionInfo->KeyCode=='J' ) {
 				if (chrAttackTarget) {
 					ParkAssaParticle_ChaosKara2(chrAttackTarget);

@@ -416,6 +416,7 @@ int smCHAR::PlayAttack( int EventFlag )
 
 				smCharInfo.dwCharSoundCode==snCHAR_SOUND_FROZEN ||
 				smCharInfo.dwCharSoundCode==snCHAR_SOUND_CHAOSCARA ||
+				smCharInfo.dwCharSoundCode==snCHAR_SOUND_HESTIAN ||
 				smCharInfo.dwCharSoundCode==snCHAR_SOUND_COLDEYE ||
 				smCharInfo.dwCharSoundCode==snCHAR_SOUND_M_LORD ||
 				smCharInfo.dwCharSoundCode==snCHAR_SOUND_KELVEZU ||
@@ -725,6 +726,7 @@ int smCHAR::PlayAttack( int EventFlag )
 							break;
 
 						case snCHAR_SOUND_CHAOSCARA:
+						case snCHAR_SOUND_HESTIAN:
 							//카오스카라 스킬
 							if ( Param1==SKILL_PLAY_CHAOSCARA_VAMP && LastSkillParam ) {
 								sinSetMana( sinGetMana()-cnt );
@@ -844,6 +846,13 @@ int smCHAR::PlayAttack( int EventFlag )
 							//임시 처리
 							if ( sinGetLife()<=0 ) {
 
+								if ( ChangeJob5QuestDiedInArena() ) {
+									sinSetLife( 0 );
+									lpCurPlayer->SetMotionFromCode( CHRMOTION_STATE_DEAD );
+									CharPlaySound( lpCurPlayer );
+									ResetAttackTrans();
+									return TRUE;
+								}
 								if ( sinQuest_ChangeJob4.CODE==SIN_QUEST_CODE_CHANGEJOB4 && 
 									lpCurPlayer->OnStageField>=0 && StageField[ lpCurPlayer->OnStageField ]->FieldCode==QUEST_ARENA_FIELD ) {
 										//퀘스트 대전장

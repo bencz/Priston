@@ -183,7 +183,10 @@
 #define MESSAGE_FINDKAMIU_EVENTITEM		61	// 장별 - 조사원을 찾아라
 #define MESSAGE_FINDETO_EVENTITEM		62	// 장별 - 조사원을 찾아라
 
-#define MESSAGE3_MAX					63
+#define MESSAGE_CHANGE_JOB5				63	// tier-5 quest: start
+#define MESSAGE_CHANGE_JOB5_2			64	// tier-5 quest: rank up
+
+#define MESSAGE3_MAX					65
 
 struct sMESSAGEBOX{
 	char MessageDoc[64];

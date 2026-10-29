@@ -2062,7 +2062,7 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 	
 	
 	if(pSkill->Point){     
-		if(pSkill->CODE == SKILL_FORCE_ORB || pSkill->CODE == CHANGE_JOB3_QUEST || pSkill->CODE == CHANGE_ELEMENTARY_QUEST){
+		if(pSkill->CODE == SKILL_FORCE_ORB || pSkill->CODE == CHANGE_JOB3_QUEST || pSkill->CODE == CHANGE_JOB5_QUEST || pSkill->CODE == CHANGE_ELEMENTARY_QUEST){
 			wsprintf(szSkillInfoBuff,"%s\r",pSkill->Skill_Info.SkillName); //스킬 이름 
 		}
 		else{
@@ -3555,6 +3555,20 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 				AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",ForceOrbUseTime[pSkill->Point+i-1],SecName);
 			}
 			break;
+		break;
+		case CHANGE_JOB5_QUEST:
+		{
+			const Priston::ChangeJob5Quest::Progress &quest = ChangeJob5QuestProgress();
+			const bool hunting = Priston::ChangeJob5Quest::IsHunting( quest.State );
+			AddSkillInfoLine(LineCount, sinLimitTiem2, "%d%s\r",
+				( hunting ? Priston::ChangeJob5Quest::HUNT_SECONDS : Priston::ChangeJob5Quest::FIGHT_SECONDS )/60 , sinMinute2);
+			wsprintf(szTempSkillDoc,"%s: \r",sinGetMonsterName( hunting ? quest.MonsterCode : Priston::ChangeJob5Quest::HESTIAN_MONSTER_CODE ));
+			lstrcat(szSkillInfoBuff,szTempSkillDoc);
+			if ( hunting ) wsprintf(szTempSkillDoc2,"(%d/%d)\r",quest.Kills,Priston::ChangeJob5Quest::HUNT_KILLS);
+			else lstrcpy(szTempSkillDoc2,"\r");
+			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+			LineCount++;
+		}
 		break;
 		case CHANGE_JOB3_QUEST:
 			AddSkillInfoLine(LineCount, sinLimitTiem2, "%d%s\r",70,sinMinute2);

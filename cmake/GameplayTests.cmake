@@ -147,6 +147,7 @@ if(TARGET PristonServer)
         "${PROJECT_SOURCE_DIR}/tests/ServerSessionTests.cpp"
         "${PROJECT_SOURCE_DIR}/tests/AssassinSkillServerTests.cpp"
         "${PROJECT_SOURCE_DIR}/tests/ShamanSkillServerTests.cpp"
+        "${PROJECT_SOURCE_DIR}/tests/ChangeJob5QuestTests.cpp"
         "${PROJECT_SOURCE_DIR}/tests/ItemOrganizationTests.cpp"
         "${PROJECT_SOURCE_DIR}/tests/WikiRobesTests.cpp"
         "${PROJECT_SOURCE_DIR}/tests/WikiEquipmentTests.cpp"
@@ -182,6 +183,9 @@ if(TARGET PristonServer)
     add_test(NAME shaman-skills-server COMMAND PristonServerItemUseTests --shaman-skills)
     set_tests_properties(shaman-skills-server PROPERTIES
         WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)
+    add_test(NAME changejob5-quest-server COMMAND PristonServerItemUseTests --changejob5-quest)
+    set_tests_properties(changejob5-quest-server PROPERTIES
+        WORKING_DIRECTORY "${PRISTON_TEST_SERVER_DIR}" TIMEOUT 60)
     add_test(NAME server-exp-totals COMMAND PristonServerItemUseTests --exp-totals)
     set_tests_properties(server-exp-totals PROPERTIES
         WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)

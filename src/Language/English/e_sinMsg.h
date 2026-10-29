@@ -211,6 +211,19 @@ sMESSAGEBOX3 sMessageBox3[MESSAGE3_MAX] = {
 	{"Do you want to", "teleport?"},    //횡스크롤 필드
 	{"Do you want to", " manufacture?"}, // pluto 제작 메세지
 	{"Do you want to", "teleport?"},    // pluto 추가 던전 끝없는 탑 MESSAGE_TELEPORT_DUNGEON
+	// 53-62: the text comes with the message
+	{"", ""},
+	{"", ""},
+	{"", ""},
+	{"", ""},
+	{"", ""},
+	{"", ""},
+	{"", ""},
+	{"", ""},
+	{"", ""},
+	{"", ""},
+	{"Process quest", "want to do?"},	// MESSAGE_CHANGE_JOB5
+	{"Rank-Up", "want to do?"},		// MESSAGE_CHANGE_JOB5_2
 };
 
 
@@ -644,6 +657,9 @@ char *sinMinute2 = "minute";
 char *sinDay4    = "day";
 char *sinHour4   = "hour";
 char *sinLevelQusetDoc4="<Quest>  Finished hunting %d of the %s ";
+char *sinChangeJob5Won = "You won over Hestian.";
+char *sinChangeJob5Lost = "You lost to Hestian.";
+char *sinChangeJob5ArenaBusy = "Can't move while other user is doing the quest.";
 
 sinSTRING sinTestMsg7("Hurray, Neh Neh Neh Boo Boo, You're losers!");
 
@@ -689,6 +705,54 @@ char *sinMonCodeName[]={
 	"Avelisk Lord",
 	"Dusk",
 	"Sadnesst",            //40
+	"Hopy",
+	"Rabie",
+	"NorthGoblin",
+	"Hobgoblin",
+	"Corrupt",	//45
+	"Skeleton",
+	"Cyclops",
+	0,
+	0,
+	"Doral",	//50
+	"Cokris",
+	"Plant Lord",
+	"Bee Dog",
+	"Devilish Tree",
+	"Skeleton Archer",	//55
+	"Crypt",
+	"Mighty Goblin",
+	"Slaughter",
+	"Sand Lem",
+	"Spidertrooper",	//60
+	"Vampiric Machine",
+	"Runic Guardian",
+	"Turtle Cannon",
+	"Incubus Summoner",
+	"Chaoscara",	//65
+	"Hell Hound",
+	"Dark Guard",
+	"Bloody Knight",
+	"Seto",
+	"Revived Mecanician",	//70
+	"Revived Fighter",
+	"Undead King Hopy",
+	"Revived Archer",
+	"Revived Pikeman",
+	"Hobogolem",	//75
+	"Revived Magician",
+	"Revived Atalanta",
+	"Gorgon",
+	"Revived Knight",
+	"Revived Priestess",	//80
+	"Kakoa",
+	"Undead Maple",
+	"Xetan",
+	"Dead Zone",
+	"Goblin Shaman",	//85
+	"Hest",
+	"Hestian",
+	"Hyper Machine",
 	0,
 };
 

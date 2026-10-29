@@ -1245,9 +1245,10 @@ Fields saved alongside character stats. Listed in struct order:
 | `wManaBoosterUsing[2]` | `WORD` | Mana booster active state |
 | `wStaminaBoosterUsing[2]` | `WORD` | Stamina booster active state |
 | `wSkillDelayUsing[2]` | `WORD` | Skill delay item state |
-| `TotalSubExp_High` | `int` | Offset 376: high 32 bits of `TotalSubExp` (0 in saves written before the field existed) |
-| `TotalExp_High` | `int` | Offset 380: high 32 bits of `TotalExp`, not masked by `PosX` (0 in older saves) |
-| `dwTemp2[32]` | `DWORD` | Reserved buffer, offsets 384–511; the struct remains exactly 512 bytes (`static_assert` in `src/serialization/LegacyRecordData.cpp`, which also pins offsets 376/380) |
+| `TotalSubExp_High` | `int` | Offset 392: high 32 bits of `TotalSubExp` (0 in saves written before the field existed) |
+| `TotalExp_High` | `int` | Offset 396: high 32 bits of `TotalExp`, not masked by `PosX` (0 in older saves) |
+| `ChangeJob5Quest` | `Priston::ChangeJob5Quest::Progress` | Offset 400, 16 bytes: tier-5 quest progress, written by the server on every save |
+| `dwTemp2[24]` | `DWORD` | Reserved buffer, offsets 416–511; the struct remains exactly 512 bytes (`static_assert` in `src/serialization/LegacyRecordData.cpp`, which also pins offsets 392/396/400) |
 
 ### `rsRECORD_DBASE` class (`src/persistence/characters/record.h:202`, `src/persistence/characters/record.cpp`)
 

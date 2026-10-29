@@ -579,7 +579,7 @@ Maximum payment is capped at 1,000,000 per transaction.
 ### 6.1 NPC flag
 
 `smMonsterInfo.SkillMaster != 0`
-`smMonsterInfo.SkillChangeJob` — the ChangeJob level this NPC unlocks skills for (0–3)
+`smMonsterInfo.SkillChangeJob` — `*직업전환 N`, sent as `smTRANSCODE_SKILL_MENU` WParam to `sinSkillMaster(N)`: N picks which rank-up quests the master offers (1: tier 2; 2: tiers 2-3; 3: tiers 2-4; 4: tiers 2-5, the value of both hometown masters, as in the ePT client). An admin gets 2.
 
 ### 6.2 Server sends skill menu
 

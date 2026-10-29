@@ -66,6 +66,8 @@ static_assert(offsetof(sGAME_SAVE_INFO, SkillInfo) == 28 && sizeof(RECORD_SKILL)
 static_assert(offsetof(sGAME_SAVE_INFO, TotalSubExp_High) == 392 &&
               offsetof(sGAME_SAVE_INFO, TotalExp_High) == 396,
               "EXP total high words occupy the first two reserved save words");
+static_assert(offsetof(sGAME_SAVE_INFO, ChangeJob5Quest) == 400,
+              "The tier-5 quest progress follows the EXP total high words");
 static_assert(sizeof(sTHROW_ITEM_INFO) == 12,
               "The player record format requires 12-byte throw-item entries");
 static_assert(sizeof(sRECORD_ITEM) == 548,

@@ -101,6 +101,10 @@ const sITEM entries[] = {
 		{ sinQT1 | sin14, "막대사탕", "QT114", ITEMSIZE * 1, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT114", 0, SIN_SOUND_SHELTOM },
 		{ sinQT1 | sin15, "생크림 케익", "QT115", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT115", 0, SIN_SOUND_Armlet },
 		{ sinQT1 | sin16, "엄프의 망치", "QT116", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT116", 0, SIN_SOUND_RING },
+
+		// Tier-5 job change quest
+		{ sinQT1 | sin25, "문스톤", "QT125", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT125", 0, SIN_SOUND_RING },
+		{ sinQT1 | sin26, "헤스티안의 보석", "QT126", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT126", 0, SIN_SOUND_RING },
 // sinSP1
 
 

@@ -64,6 +64,7 @@
 
 
 #include "onserver.h"
+#include "ChangeJob5QuestServer.h"
 #include "data/FixedNpcFile.h"
 #include "platform/ServerConsole.h"
 #include "serialization/LegacyRecordData.h"
@@ -3559,8 +3560,25 @@ smCHAR *OpenMonsterFromSkill( DWORD SkillCode , int x, int y, int z , rsPLAYINFO
 	return NULL;
 }
 
+void rsCloseQuestArenaMonsters( rsPLAYINFO *lpPlayInfo , DWORD dwKeepSerial )
+{
+	for( int cnt=0;cnt<AUTOPLAYER_MAX;cnt++ ) {
+		if ( chrAutoPlayer[cnt].Flag && chrAutoPlayer[cnt].dwObjectSerial!=dwKeepSerial &&
+			chrAutoPlayer[cnt].lpLinkPlayInfo==lpPlayInfo && 
+			chrAutoPlayer[cnt].dwLinkObjectCode==lpPlayInfo->dwObjectSerial ) {
+
+				const bool npc = chrAutoPlayer[cnt].smCharInfo.State==smCHAR_STATE_NPC;
+				chrAutoPlayer[cnt].Close();
+				if ( !npc ) {
+					((STG_AREA *)chrAutoPlayer[cnt].lpExt1)->MonsterCount--;
+					((STG_AREA *)chrAutoPlayer[cnt].lpExt1)->DeleteMonTable( &chrAutoPlayer[cnt] );
+				}
+		}
+	}
+}
+
 //퀘스트 대전 몬스터 출현 시킴
-smCHAR *OpenMonster_QuestArena( rsPLAYINFO *lpPlayInfo , DWORD dwQuestCode , int Param=0 )
+smCHAR *OpenMonster_QuestArena( rsPLAYINFO *lpPlayInfo , DWORD dwQuestCode , int Param )
 {
 	STG_AREA	*lpStgArea;
 	STG_CHAR_INFO StgCharInfo;
@@ -3579,6 +3597,11 @@ smCHAR *OpenMonster_QuestArena( rsPLAYINFO *lpPlayInfo , DWORD dwQuestCode , int
 				dwSndCode = snCHAR_SOUND_NPC_MAGICMASTER;
 			break;
 
+		case SIN_QUEST_CODE_CHANGEJOB5:
+			dwSndCode = snCHAR_SOUND_HESTIAN;
+			OpenLevel = Priston::ChangeJob5Quest::HESTIAN_LEVEL;
+			break;
+
 		case HAQUEST_CODE_FURYOFPHANTOM:
 			dwSndCode = snCHAR_SOUND_FURY;
 			switch( Param )
@@ -3592,17 +3615,7 @@ smCHAR *OpenMonster_QuestArena( rsPLAYINFO *lpPlayInfo , DWORD dwQuestCode , int
 			}
 	}
 
-	//이미 소환된 몹 있으면 제거
-	for(cnt=0;cnt<AUTOPLAYER_MAX;cnt++) {
-		if ( chrAutoPlayer[cnt].Flag && 
-			chrAutoPlayer[cnt].lpLinkPlayInfo==lpPlayInfo && 
-			chrAutoPlayer[cnt].dwLinkObjectCode==lpPlayInfo->dwObjectSerial ) {
-
-				chrAutoPlayer[cnt].Close();
-				((STG_AREA *)chrAutoPlayer[cnt].lpExt1)->MonsterCount--;
-				((STG_AREA *)chrAutoPlayer[cnt].lpExt1)->DeleteMonTable( &chrAutoPlayer[cnt] );
-		}
-	}
+	rsCloseQuestArenaMonsters( lpPlayInfo );
 
 	lpStgArea = &StageArea[QUEST_ARENA_FIELD];
 	if ( lpStgArea ) {
@@ -3633,7 +3646,8 @@ smCHAR *OpenMonster_QuestArena( rsPLAYINFO *lpPlayInfo , DWORD dwQuestCode , int
 				lpChar->TargetMoveCount = 0;
 				lpChar->lpLinkPlayInfo=lpPlayInfo;
 				lpChar->dwLinkObjectCode=lpPlayInfo->dwObjectSerial;
-				lpChar->dwUpdateCharInfoTime = dwPlayServTime+30*60*1000;						//30분후 제거
+				// Lifetime of the quest monster: Hestian 15 minutes, the others 30.
+				lpChar->dwUpdateCharInfoTime = dwPlayServTime+( dwQuestCode==SIN_QUEST_CODE_CHANGEJOB5 ? 15 : 30 )*60*1000;
 
 				//상대 레벨에 따라 더욱 강화
 				pow = lpPlayInfo->smCharInfo.Level-60;
@@ -3741,7 +3755,7 @@ int rsGetMonCountFlag( smCHAR *lpChar )
 }
 
 //특정위치에 보조몬스터 강제 출현 시킴
-smCHAR *rsOpenSubMonster( smCHAR *lpMainChar , DWORD dwCharSoundCode , int x, int y, int z , int MaxFlag )
+smCHAR *rsOpenSubMonster( smCHAR *lpMainChar , DWORD dwCharSoundCode , int x, int y, int z , int MaxFlag , int PreferredLevel )
 {
 	STG_AREA	*lpStgArea;
 	STG_CHAR_INFO StgCharInfo;
@@ -3776,13 +3790,18 @@ smCHAR *rsOpenSubMonster( smCHAR *lpMainChar , DWORD dwCharSoundCode , int x, in
 
 		lpCharInfo = 0;
 
-		//특정 몬스터 호출
+		int found = -1;
 		for(cnt=0;cnt<chrMonsterCnt;cnt++) {
-			if ( chrMonsterList[cnt].dwCharSoundCode==dwCharSoundCode ) {
-				memcpy(	&StgCharInfo.smCharInfo , &chrMonsterList[cnt] , sizeof( smCHAR_INFO ) ); 
-				len++;
+			if ( chrMonsterList[cnt].dwCharSoundCode!=dwCharSoundCode ) continue;
+			if ( found<0 ) found = cnt;
+			if ( PreferredLevel && chrMonsterList[cnt].Level==PreferredLevel ) {
+				found = cnt;
 				break;
 			}
+		}
+		if ( found>=0 ) {
+			memcpy(	&StgCharInfo.smCharInfo , &chrMonsterList[found] , sizeof( smCHAR_INFO ) );
+			len++;
 		}
 
 		if ( len ) {
@@ -6901,7 +6920,8 @@ smCHAR *STG_AREA::OpenMonster( STG_CHAR_INFO *lpStgCharInfo , int gGroup )
 			lpChar->dwLastTransTime = dwPlayServTime;		//최근 활성화된 시간
 
 			//발렌토 물약 개수 만큼 피 업그레이드
-			if ( lpChar->smCharInfo.dwCharSoundCode==snCHAR_SOUND_DEATHKNIGHT || lpChar->smCharInfo.dwCharSoundCode==snCHAR_SOUND_KELVEZU || lpChar->smCharInfo.dwCharSoundCode==snCHAR_SOUND_MOKOVA ) {
+			if ( lpChar->smCharInfo.dwCharSoundCode==snCHAR_SOUND_DEATHKNIGHT || lpChar->smCharInfo.dwCharSoundCode==snCHAR_SOUND_KELVEZU || lpChar->smCharInfo.dwCharSoundCode==snCHAR_SOUND_MOKOVA ||
+				lpChar->smCharInfo.dwCharSoundCode==snCHAR_SOUND_HESTIAN ) {
 				lpChar->UseObject_VirtualLife = lpChar->smMonsterInfo.PotionCount;
 				lpChar->sObject_VirtualLife[0] = lpChar->UseObject_VirtualLife;	
 				lpChar->sObject_VirtualLife[1] = lpChar->UseObject_VirtualLife;	
@@ -8130,7 +8150,8 @@ int rsSendTransSkillAttack( smCHAR *lpChar , rsPLAYINFO *lpPlayInfo )
 	}
 
 	//카오스카라 스킬
-	if ( lpChar->smCharInfo.dwCharSoundCode==snCHAR_SOUND_CHAOSCARA && lpChar->smMonsterInfo.SkillRangeRect.left==0 && lpChar->smMonsterInfo.SkillRangeRect.right==0 ) {//lpChar->MotionInfo->KeyCode!='J' ) {
+	if ( ( lpChar->smCharInfo.dwCharSoundCode==snCHAR_SOUND_CHAOSCARA || lpChar->smCharInfo.dwCharSoundCode==snCHAR_SOUND_HESTIAN ) &&
+		lpChar->smMonsterInfo.SkillRangeRect.left==0 && lpChar->smMonsterInfo.SkillRangeRect.right==0 ) {//lpChar->MotionInfo->KeyCode!='J' ) {
 		TransAttackData.sRating[0] = -SKILL_PLAY_CHAOSCARA_VAMP;
 		TransAttackData.sRating[1] = 0;
 	}
@@ -8712,6 +8733,8 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 	lprsPlayInfo->MonsterKillCounter++;		//몬스터 죽인 갯수
 
 	rsMonHuntCount ++;						//사냥 횟수 카운터
+
+	rsChangeJob5QuestMonsterKilled( lprsPlayInfo , lpChar );
 
 
 	return TRUE;
@@ -10370,6 +10393,7 @@ int srPlayMain()
 		FrameSkipTimer += FpsTime;
 		if ( AutoPlayServer ) srAutoPlayMain();
 		srAutoTransPlay();
+		rsChangeJob5QuestUpdate();
 		if ( LoginServer ) srBillingMain();		//빌링 처리 함수
 
 		cnt++;
@@ -10731,6 +10755,7 @@ int AddNewPlayInfo( smWINSOCK *lpsmSock )
 	rsPlayInfo[cnt].spMoney_Start = 0;				//시작시 돈
 	rsPlayInfo[cnt].spLevel_Start = 0;				//시작시 레벨
 	rsPlayInfo[cnt].spChangeJob_Granted = 0;
+	rsChangeJob5QuestReset( &rsPlayInfo[cnt] );
 
 	rsPlayInfo[cnt].spExp_InOut_Total=0;			//경험치 출력 토탈
 	rsPlayInfo[cnt].spMoney_In_Total=0;				//돈 입금 토탈
@@ -21422,6 +21447,7 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 
 				lpPlayInfo->spLevel_Start = 1;
 				lpPlayInfo->spChangeJob_Granted = 0;
+				rsChangeJob5QuestBegin( lpPlayInfo , nullptr );
 
 				//암호 모듈 시행
 /*
@@ -21500,6 +21526,7 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 				lpPlayInfo->smCharInfo.Level = lpRecordBase->TransRecordData.smCharInfo.Level;
 				lpPlayInfo->spLevel_Start = lpPlayInfo->smCharInfo.Level;
 				lpPlayInfo->spChangeJob_Granted = lpRecordBase->TransRecordData.smCharInfo.ChangeJob;
+				rsChangeJob5QuestBegin( lpPlayInfo , &lpRecordBase->TransRecordData.GameSaveInfo.ChangeJob5Quest );
 
 				//경험치 저장
 				lpPlayInfo->smCharInfo.Exp = lpRecordBase->TransRecordData.smCharInfo.Exp;
@@ -24228,6 +24255,10 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 			rsRecvAreaServer_HelpPet( lpPlayInfo , (smTRANS_COMMAND *)SockInfo->Buff );
 			break;
 
+		case smTRANSCODE_CHANGEJOB5_QUEST:
+			rsChangeJob5QuestRequest( lpPlayInfo , SockInfo->Buff , static_cast<int>( dwTransSize ) );
+			break;
+
 		case smTRANSCODE_QUEST_COMMAND:
 			//퀘스트 진행 명령
 			rsGetQuestCommand( lpPlayInfo , (smTRANS_COMMAND *)SockInfo->Buff );
@@ -24676,6 +24707,7 @@ int Serv_DisconnectPlayer( smWINSOCK *lpsmSock )
 
 	tpInfo->DisconnectPartyUser();				//파티 연결 종료
 
+	rsChangeJob5QuestDisconnect( tpInfo );
 	rsLogOut( tpInfo );							//로그 아웃
 
 	tpInfo->lpsmSock = 0;
@@ -24842,6 +24874,7 @@ int DisconnectUser( smWINSOCK *lpsmSock )
 		tpInfo->DisconnectPartyUser();				//파티 연결 종료
 
 
+		rsChangeJob5QuestDisconnect( tpInfo );
 		rsLogOut( tpInfo );							//로그 아웃
 
 		tpInfo->lpsmSock = 0;

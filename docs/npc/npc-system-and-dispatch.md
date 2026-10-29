@@ -644,7 +644,7 @@ void  *SellEtcItem[32];
 
 // Service flags
 int    SkillMaster;                  // *스킬수련 = TRUE
-int    SkillChangeJob;               // *직업전환 N (2=Tempskron, 3=Morayion)
+int    SkillChangeJob;               // *직업전환 N: rank-up quests offered (1..4; 4 = up to tier 5)
 int    WareHouseMaster;              // *아이템보관 = TRUE
 int    ItemMix;                      // *아이템조합=1, *아이템연금=200
 int    ItemAging;                    // *아이템에이징 = TRUE

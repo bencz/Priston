@@ -1,3 +1,5 @@
+#include "game/quests/ChangeJob5QuestClient.h"
+
 /*----------------------------------------------------------------------------*
 *	파일명 :  sinQuest.h	
 *	하는일 :  신바람 퀘스트 
@@ -87,6 +89,7 @@
 #define SIN_QUEST_CODE_CHANGEJOB2_NPC_D	0x0003
 #define SIN_QUEST_CODE_CHANGEJOB3   	0x0004
 #define SIN_QUEST_CODE_CHANGEJOB4   	0x0010
+#define SIN_QUEST_CODE_CHANGEJOB5   	0x0030
 
 //레벨 퀘스트
 #define SIN_QUEST_CODE_LEVEL30			0x0005
@@ -199,6 +202,8 @@ int ClearNowQuest();
 //4차스킬 전업퀘스트
 int sinCheckChangeJobQuest4();
 int sinSetQuestTimer(sQUEST_CHANGEJOB3 *pQuset, int UseTime=0 , int CheckTime=0);
+// Shows a quest time limit (seconds) as the continue-skill icon Code, CheckTime frames already spent.
+int sinStartQuestTimer( DWORD Code , int UseTime , int CheckTime );
 
 int sinChangeJob4MonSet(sQUEST_CHANGEJOB3 *pQuset);
 
@@ -220,6 +225,7 @@ extern POINT QuestMessageBoxSize2;
 extern int sinChangeJobButtonShow;
 extern int sinChangeJobButtonShow2; //모라이온 전업
 extern int sinChangeJobButtonShow3; //3차전직
+extern int sinChangeJobButtonShow5;
 extern int sinChangeJobButtonShow4; //4차전직
 
 extern char *QuestFilePath[];
@@ -229,6 +235,7 @@ extern int CheckQuestComplete;	//전업의 진행사항
 extern int CheckQuestButtonShow1;
 extern int CheckQuestButtonShow2;
 extern int CheckQuestButtonShow3;
+extern int CheckQuestButtonShow4;
 
 
 

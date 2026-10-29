@@ -1045,9 +1045,9 @@ void cINTERFACE::Draw()
 	}
 
 	//전업 버튼
-	if(SkillMasterFlag && !ShowSkillUpInfo && (CheckQuestButtonShow1 ||CheckQuestButtonShow2 ||CheckQuestButtonShow3) )    //스킬정보를 보여주는 옵션이 아닐경우에만 전업 버튼을 띄운다 
+	if(SkillMasterFlag && !ShowSkillUpInfo && (CheckQuestButtonShow1 ||CheckQuestButtonShow2 ||CheckQuestButtonShow3 ||CheckQuestButtonShow4) )    //스킬정보를 보여주는 옵션이 아닐경우에만 전업 버튼을 띄운다 
 	{
-		if(sinChangeJobButtonShow || sinChangeJobButtonShow2 || sinChangeJobButtonShow3 || sinChangeJobButtonShow4 )
+		if(sinChangeJobButtonShow || sinChangeJobButtonShow2 || sinChangeJobButtonShow3 || sinChangeJobButtonShow4 || sinChangeJobButtonShow5 )
 		{
 			DrawSprite(240,380,lpSelectChangeJob[1],0,0,44,44); 
 			nCheckSkillDraw = 1;
