@@ -16,3 +16,7 @@ int F_Hall_Of_Valhalla();  //헬오브 발헬라
 int F_X_Rage();            //엑스 라지
 int F_Frost_Javelin();     //프로스트 재블린
 int F_Vengeance();         //벤첸스
+int F_Talaria();
+int F_Galaxy_Coup();
+int F_Summon_Arcuda();
+int F_Snippy_Fear();

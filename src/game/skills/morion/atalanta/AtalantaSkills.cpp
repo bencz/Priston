@@ -117,3 +117,34 @@ int F_Vengeance()
 	sinUseManaStamina(pUseSkill);
 	return TRUE;
 }
+
+// Talaria's icon comes from the server (smTRANSCODE_TALARIA).
+int F_Talaria()
+{
+	pUseSkill->UseTime = Talaria_Time[pUseSkill->Point-1];
+	sinUseManaStamina(pUseSkill);
+	cInvenTory.SetItemToChar();
+	return TRUE;
+}
+
+int F_Galaxy_Coup()
+{
+	sinUseManaStamina(pUseSkill);
+	return TRUE;
+}
+
+int F_Summon_Arcuda()
+{
+	pUseSkill->UseTime = SUMMON_SKILL_TIME;
+	sinContinueSkillSet(pUseSkill);
+	sinUseManaStamina(pUseSkill);
+	cInvenTory.SetItemToChar();
+	ResetSummonMode( SKILL_SUMMON_ARCUDA );
+	return TRUE;
+}
+
+int F_Snippy_Fear()
+{
+	sinUseManaStamina(pUseSkill);
+	return TRUE;
+}

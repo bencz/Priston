@@ -488,6 +488,26 @@ F_Grand_Cross,SKILL_GRAND_CROSS,SIN_SKILL_USE_RIGHT,Grand_Cross_UseMana},
 {1,0,0},			{sinWS2,0,0,0,0,0,0,0},
 F_Divine_Piercing,SKILL_DIVINE_PIERCING,SIN_SKILL_USE_RIGHT,Divine_Piercing_UseMana},
 
+{"Soul Breaker",		"Peer into your enemies soul,   dealing a faster and more      accurate strike.",
+80,		69,2,		82,3,
+{2,0,0},			{sinWS2,0,0,0,0,0,0,0},
+F_Soul_Breaker,SKILL_SOUL_BREAKER,SIN_SKILL_USE_RIGHT,Soul_Breaker_UseMana},
+
+{"Crescent Moon",		"Rush into nearby enemies and   perform a crescent slash.",
+83,		70,2,		160,0,
+{2,0,0},			{sinWS2,0,0,0,0,0,0,0},
+F_Crescent_Moon,SKILL_CRESCENT_MOON,SIN_SKILL_USE_RIGHT,Crescent_Moon_UseMana},
+
+{"Saint Blade",		"Channel sacred power to make   create holy swords to attack    the opponent",
+86,		81,2,		82,2,
+{2,0,0},			{sinWS2,sinWH1,0,0,0,0,0,0},
+F_Saint_Blade,SKILL_SAINT_BLADE,SIN_SKILL_USE_RIGHT,Saint_Blade_UseMana},
+
+{"Holy Benedic",		"Gain the ability to deal       additional damage to undead    monsters.",
+90,		93,2,		400,0,
+{2,0,0},			{sinWA1,sinWC1,sinWH1,sinWP1,sinWS2,sinWS1,sinWT1,0},
+F_Holy_Benedic,SKILL_HOLY_BENEDIC,SIN_SKILL_USE_RIGHT,Holy_Benedic_UseMana},
+
 {"Godly Shield",	"It creates a holy shield blessed by God",
 63,		50,2,		400,0,
 {1,0,0},			{sinDS1,0,0,0,0,0,0,0},
@@ -584,6 +604,26 @@ F_Frost_Javelin,SKILL_FROST_JAVELIN,SIN_SKILL_USE_RIGHT,Frost_Javelin_UseMana},
 70,		55,2,		100,0,
 {1,0,0},			{sinWT1,0,0,0,0,0,0,0},
 F_Vengeance,SKILL_VENGEANCE,SIN_SKILL_USE_RIGHT,Vengeance_UseMana},
+
+{"Talaria",		"Bless yourself and party       members with the power of      Valhalla, temporarily          increasing move speed.",
+80,		68,2,		720,0,
+{2,0,0},			{sinWA1,sinWC1,sinWH1,sinWP1,sinWS1,sinWT1,0,0},
+F_Talaria,SKILL_TALARIA,SIN_SKILL_USE_RIGHT,Talaria_UseMana},
+
+{"Galaxy Coup",		"Summon javelins aiming at      nearby enemies hearts with     Vahalla's energy and nail it   down to the ground.",
+83,		52,2,		210,0,
+{2,0,0},			{sinWT1,0,0,0,0,0,0,0},
+F_Galaxy_Coup,SKILL_GALAXY_COUP,SIN_SKILL_USE_RIGHT,Galaxy_Coup_UseMana},
+
+{"Summon Arcuda",		"Summon Arcuda",
+86,		95,2,		720,0,
+{2,0,0},			{0,0,0,0,0,0,0,0},
+F_Summon_Arcuda,SKILL_SUMMON_ARCUDA,SIN_SKILL_USE_RIGHT,Summon_Arcuda_UseMana},
+
+{"Snippy Fear",		"Throw 2 javelins in sucession, dealing critical blows.",
+90,		57,2,		100,0,
+{2,0,0},			{sinWT1,0,0,0,0,0,0,0},
+F_Snippy_Fear,SKILL_SNIPPY_FEAR,SIN_SKILL_USE_RIGHT,Snippy_Fear_UseMana},
 
 ///////////Priestess
 {"Healing",			 "heals life with its holy magic.",

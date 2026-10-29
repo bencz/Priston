@@ -673,6 +673,20 @@ int Divine_Piercing_AddHit[10]         = {20,30,40,50,50,60,70,80,80,90};		//추�
 int Divine_Piercing_AttackNum[10]      = {3,3,3,3,5,5,5,5,7,7};				    //공격 횟수
 int Divine_Piercing_UseMana[10]        = {45,47,49,51,53,55,57,59,61,63};
 
+// Knight tier 5 (ePT tables)
+int Soul_Breaker_UseMana[10]	= {58,61,64,67,70,73,76,79,82,85};
+int Soul_Breaker_Damage[10]	= {45,70,95,120,145,170,195,220,245,270};
+int Soul_Breaker_Accuracy[10]	= {40,45,50,55,60,65,70,75,80,85};
+int Crescent_Moon_UseMana[10]	= {63,66,69,72,75,78,81,84,87,90};
+int Crescent_Moon_Damage[10]	= {170,180,190,200,210,220,230,240,250,260};
+int Crescent_Moon_Range[10]	= {150,155,160,165,170,175,180,185,190,195};
+int Saint_Blade_UseMana[10]	= {58,61,64,67,70,73,76,79,82,85};
+int Saint_Blade_Damage[10]	= {50,85,120,155,190,225,260,295,330,365};
+int Saint_Blade_Undead[10]	= {5,10,15,20,25,30,35,40,45,50};
+int Holy_Benedic_UseMana[10]	= {86,90,94,98,102,106,110,114,118,122};
+int Holy_Benedic_Time[10]	= {240,280,320,360,400,440,480,520,560,600};
+int Holy_Benedic_Undead[10]	= {25,30,35,40,45,50,55,60,65,70};
+
 //가들리 쉴드
 int Godly_Shield_AbsorbPercent[10] = {2,4,6,8,10,12,14,16,18,20};          //공격 흠수력 증가
 int Godly_Shield_Time[10]          = {100,110,120,130,140,150,160,170,180,190};//유지시간
@@ -713,6 +727,24 @@ int Vengeance_DamagePercent[10]  = {10,20,30,40,50,60,70,80,90,100};				//공격력
 int Vengeance_Range[10]          = {10,15,20,25,30,35,40,45,50,55};       //사정거리
 int Vengeance_UseMana[10]        = {33,35,37,39,41,43,45,47,49,51};
 int Vengeance_AddCritical[10]    = {2,4,6,8,10,13,16,19,22,25};	   //크리티컬 추가
+
+// Atalanta tier 5 (ePT tables)
+int Talaria_UseMana[10]	= {55,57,59,62,65,68,72,76,80,84};
+int Talaria_Time[10]	= {240,280,320,360,400,440,480,520,560,600};
+int Talaria_Speed[10]	= {1,1,1,2,2,2,3,3,3,4};
+int Galaxy_Coup_UseMana[10]	= {40,43,46,49,52,55,58,61,64,67};
+int Galaxy_Coup_Damage[10]	= {80,95,110,125,140,155,170,185,200,215};
+int Galaxy_Coup_Range[10]	= {100,105,110,115,120,125,130,135,140,145};
+int Galaxy_Coup_Accuracy[10]	= {30,45,60,75,90,105,120,135,150,165};
+int Summon_Arcuda_Damage[10][2]	= {{120,140},{130,150},{140,160},{150,170},{160,180},{170,190},{180,200},{190,210},{200,220},{210,230}};
+int Summon_Arcuda_Hit[10]	= {1000,1100,1200,1300,1400,1500,1600,1700,1800,1900};
+int Summon_Arcuda_Defense[10]	= {1300,1400,1500,1600,1700,1800,1900,2000,2100,2200};
+int Summon_Arcuda_Life[10]	= {2500,2700,2900,3100,3300,3500,3700,3900,4100,4300};
+int Summon_Arcuda_UseMana[10]	= {73,75,77,80,83,86,90,94,98,102};
+int Snippy_Fear_UseMana[10]	= {45,48,51,54,57,60,63,66,69,72};
+int Snippy_Fear_Damage[10]	= {115,135,155,175,195,215,235,255,275,295};
+int Snippy_Fear_Range[10]	= {20,25,30,35,40,45,50,55,60,65};
+int Snippy_Fear_Critical[10]	= {5,8,11,14,17,20,23,26,29,32};
 
 
 //[프리스티스]

@@ -52,3 +52,5 @@ int SpellPower( rsPLAYINFO *lpPlayInfo , const SPELL_DAMAGE &spell , int spirit 
 
 //데미지 데이타 오류를 군서버 로그에 기록
 int rsRecordDamageError( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand );
+// Ends the Talaria buffs whose time is over and tells their players.
+void rsUpdateTalaria();

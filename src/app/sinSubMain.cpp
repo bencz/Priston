@@ -4591,10 +4591,11 @@ DWORD SummonSkillCode[] = {
 	SKILL_FIRE_ELEMENTAL,
 	SKILL_RECALL_WOLVERIN,
 	SKILL_RECALL_BLOODYKNIGHT,
+	SKILL_SUMMON_ARCUDA,
 	0,
 
 };
-int SummonSkillCodeIndex[10] = {1, 1, 1, 1}; // Every skill summon starts in automatic mode.
+int SummonSkillCodeIndex[10] = {1, 1, 1, 1, 1}; // Every skill summon starts in automatic mode.
 
 static int SummonSkillSlot( DWORD code )
 {

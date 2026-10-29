@@ -296,6 +296,10 @@ sSKILL sSkill[SIN_MAX_SKILL] = {
 	{"갓들리 쉴드"			,SKILL_GODLY_SHIELD		,"MN63 G_Shield","Kt4_G_SHIELD.tga"},
 	{"갓 블레스"            ,SKILL_GOD_BLESS	    ,"MN66 G_Bless","Kt4_G_BLESS.tga"},
 	{"디바인 피어싱"		,SKILL_DIVINE_PIERCING	,"MN70 D_Piercing"},
+	{"Soul Breaker"		,SKILL_SOUL_BREAKER	,"MN80 S_Breaker"},
+	{"Crescent Moon"		,SKILL_CRESCENT_MOON	,"MN83 C_Moon"},
+	{"Saint Blade"		,SKILL_SAINT_BLADE	,"MN86 S_Blade"},
+	{"Holy Benedic"		,SKILL_HOLY_BENEDIC	,"MN90 H_Benedic","Kn5_H_Benedic.tga"},
 	
 
 
@@ -320,6 +324,10 @@ sSKILL sSkill[SIN_MAX_SKILL] = {
 	{"엑스 라지"			,SKILL_X_RAGE		    ,"MA63 X_Rage"},
 	{"프로스트 재블린"      ,SKILL_FROST_JAVELIN	,"MA66 F_Javelin","At4_F_JAVELIN.tga"},
 	{"벤첸"					,SKILL_VENGEANCE		,"MA70 Vengeance"},
+	{"Talaria"		,SKILL_TALARIA	,"MA80 Talaria","At5_Talaria.tga"},
+	{"Galaxy Coup"		,SKILL_GALAXY_COUP	,"MA83 G_Coup"},
+	{"Summon Arcuda"		,SKILL_SUMMON_ARCUDA	,"MA86 S_Arcuda","At5_S_Arcuda.tga"},
+	{"Snippy Fear"		,SKILL_SNIPPY_FEAR	,"MA90 S_Fear"},
 
 
 	///////////////// 프리스티스
@@ -2789,6 +2797,49 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			AddSkillInfoLine(LineCount, Area17, "%d\r",Circle_Trap_Range[pSkill->Point+i-1]);
 			AddSkillInfoLine(LineCount, MonsterSubSpeed4, "%d%s\r",Circle_Trap_Slow[pSkill->Point+i-1],"%");
 			AddSkillInfoLine(LineCount, CountinueTime, "%.1f%s\r",Circle_Trap_Time[pSkill->Point+i-1],SecName);
+			break;
+		// Knight and Atalanta tier 5
+		case SKILL_SOUL_BREAKER:
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Soul_Breaker_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d\r",Soul_Breaker_Accuracy[pSkill->Point+i-1]);
+			break;
+		case SKILL_CRESCENT_MOON:
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Crescent_Moon_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, Area17, "%d\r",Crescent_Moon_Range[pSkill->Point+i-1]);
+			break;
+		case SKILL_SAINT_BLADE:
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Saint_Blade_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, UndeadDamage3, "%d%s\r",Saint_Blade_Undead[pSkill->Point+i-1],"%");
+			break;
+		case SKILL_HOLY_BENEDIC:
+			AddSkillInfoLine(LineCount, UndeadDamage3, "%d%s\r",Holy_Benedic_Undead[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Holy_Benedic_Time[pSkill->Point+i-1],SecName);
+			break;
+		case SKILL_TALARIA:
+			AddSkillInfoLine(LineCount, AddSpeed7, "%d\r",Talaria_Speed[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Talaria_Time[pSkill->Point+i-1],SecName);
+			break;
+		case SKILL_GALAXY_COUP:
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Galaxy_Coup_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d%s\r",Galaxy_Coup_Accuracy[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, Area17, "%d\r",Galaxy_Coup_Range[pSkill->Point+i-1]);
+			break;
+		case SKILL_SUMMON_ARCUDA:
+			lstrcpy(szTempSkillDoc,sinAttackType);
+			lstrcat(szSkillInfoBuff,szTempSkillDoc);
+			lstrcpy(szTempSkillDoc2,sinAttackType2[SummonSkillMode(SKILL_SUMMON_ARCUDA)]);
+			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+			LineCount++;
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SUMMON_SKILL_TIME,SecName);
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Summon_Arcuda_Damage[pSkill->Point+i-1][0],Summon_Arcuda_Damage[pSkill->Point+i-1][1]);
+			AddSkillInfoLine(LineCount, WolverinRate4, "%d\r",Summon_Arcuda_Hit[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, WolverinDefense4, "%d+(%d)\r",Summon_Arcuda_Defense[pSkill->Point+i-1],(sinChar->Dexterity*2));
+			AddSkillInfoLine(LineCount, WolverinLife4, "%d\r",Summon_Arcuda_Life[pSkill->Point+i-1]);
+			break;
+		case SKILL_SNIPPY_FEAR:
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Snippy_Fear_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, Add_CriticalName, "%d%s\r",Snippy_Fear_Critical[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",Snippy_Fear_Range[pSkill->Point+i-1]);
 			break;
 		/////////////////////파이터 
 		case SKILL_MELEE_MASTERY: 

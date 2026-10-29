@@ -179,6 +179,20 @@ extern int  Divine_Piercing_AddHit[10];
 extern int	Divine_Piercing_AttackNum[10];
 extern int  Divine_Piercing_UseMana[10];
 
+// Knight tier 5
+extern int Soul_Breaker_UseMana[10];
+extern int Soul_Breaker_Damage[10];
+extern int Soul_Breaker_Accuracy[10];
+extern int Crescent_Moon_UseMana[10];
+extern int Crescent_Moon_Damage[10];
+extern int Crescent_Moon_Range[10];
+extern int Saint_Blade_UseMana[10];
+extern int Saint_Blade_Damage[10];
+extern int Saint_Blade_Undead[10];
+extern int Holy_Benedic_UseMana[10];
+extern int Holy_Benedic_Time[10];
+extern int Holy_Benedic_Undead[10];
+
 //갓들 쉴드
 extern int Godly_Shield_AbsorbPercent[10];
 extern int Godly_Shield_Time[10];
@@ -272,8 +286,27 @@ extern int Frost_Javelin_UseMana[10];
 //벤첸스
 extern int Vengeance_DamagePercent[10];         //공격력 가중
 extern int Vengeance_AddCritical[10];			//크리티컬 추가  // 장별 - 스킬밸런스 조정(10.08.10)
+
 extern int Vengeance_Range[10];                  //사정거리  
 extern int Vengeance_UseMana[10];
+
+// Atalanta tier 5
+extern int Talaria_UseMana[10];
+extern int Talaria_Time[10];
+extern int Talaria_Speed[10];
+extern int Galaxy_Coup_UseMana[10];
+extern int Galaxy_Coup_Damage[10];
+extern int Galaxy_Coup_Range[10];
+extern int Galaxy_Coup_Accuracy[10];
+extern int Summon_Arcuda_Damage[10][2];
+extern int Summon_Arcuda_Hit[10];
+extern int Summon_Arcuda_Defense[10];
+extern int Summon_Arcuda_Life[10];
+extern int Summon_Arcuda_UseMana[10];
+extern int Snippy_Fear_UseMana[10];
+extern int Snippy_Fear_Damage[10];
+extern int Snippy_Fear_Range[10];
+extern int Snippy_Fear_Critical[10];
 
 
 ////////////프리스티스

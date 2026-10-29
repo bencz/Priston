@@ -135,6 +135,7 @@
 #define	smTRANSCODE_VAMPRIC_CUSPID		0x484700D6
 #define	smTRANSCODE_VAMPRIC_CUSPID_EX		0x484700D7		// 장별 - 뱀피릭 커스핏 EX
 #define	smTRANSCODE_MANA_RECHARGING		0x484700D8
+#define	smTRANSCODE_TALARIA			0x484700DC		// WParam 1: Talaria starts (LParam = point), 2: it ends
 
 //아이템 거래 보고
 #define	smTRANSCODE_RECORD_TRADE		0x48480010
@@ -1329,6 +1330,10 @@ public:
 	DWORD	dwSkill_BloodyBerserker_Param;
 	DWORD	dwSkill_Amplified_Time;
 	DWORD	dwSkill_Amplified_Param;
+	DWORD	dwSkill_HolyBenedic_Time;
+	DWORD	dwSkill_HolyBenedic_Param;		// the undead damage (%)
+	DWORD	dwSkill_Talaria_Time;
+	DWORD	dwSkill_Talaria_Param;			// the skill point (1..10)
 	// Advent Migal: attack power added to every hit (Param = point index).
 	DWORD	dwSkill_AdventMigal_Time;
 	DWORD	dwSkill_AdventMigal_Param;

@@ -173,6 +173,7 @@ All values from `src/network/protocol/smPacket.h` lines 19–498.
 | `smTRANSCODE_VAMPRIC_CUSPID` | `0x484700D6` | S→C | `lpsmSock` | Vampiric Cuspid heal notification |
 | `smTRANSCODE_VAMPRIC_CUSPID_EX` | `0x484700D7` | S→C | `lpsmSock` | Vampiric Cuspid EX notification |
 | `smTRANSCODE_MANA_RECHARGING` | `0x484700D8` | S→C | `lpsmSock` | Mana recharging effect |
+| `smTRANSCODE_TALARIA` | `0x484700DC` | S→C | `lpsmSock` | Talaria starts (WParam 1, LParam point) or ends (2) on the player |
 | `smTRANSCODE_HEALING` | `0x484700D2` | S→C | Party members | Healing skill applied |
 | `smTRANSCODE_GRAND_HEALING` | `0x484700D4` | S→C | Party members | Grand Healing (party heal) |
 | `smTRANSCODE_HOLYMIND` | `0x484700D3` | S→C | Party members | Holy Mind (defence buff) |

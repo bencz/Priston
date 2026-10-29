@@ -12632,6 +12632,21 @@ int InitEffect()
 	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5ArcherThubderRoopShot2.part");
 	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5ArcherCircleTrap1.part");
 	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5ArcherCircleTrapHit.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5_Knight_CrescentMoon1.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5_Knight_CrescentMoon2.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5_Knight_SaintBlade1.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5_Knight_SaintBlade2.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5KnightHolyBenedicHand1.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5KnightHolyBenedicHand2.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5_Knight_HolyBenedic.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5_Knight_HolyBenedic2.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5_Atalanta_Talaria_StartEffect.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5_Atalanta_Talaria_EndEffect.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5_Atalanta_Talaria_KeepEffect.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5_Atalanta_Galaxy_CoupEffect.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5AtalantaGalaxyCoup.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5_Atalanta_SummonArcuda_Effect.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5AtalantaSnippyFearShot.part");
 
 #ifdef _EFFECT_RES_LOADING_
 	if(HoEffectResLoadingFlag)

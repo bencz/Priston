@@ -488,6 +488,9 @@ int smCHAR::Main()
 					else
 						cnt = smCharInfo.Move_Speed;
 				}
+				// Talaria lifts the step limit as the speed boots do.
+				if ( this==lpCurPlayer && ContinueSkillValue( SKILL_TALARIA , Talaria_Speed ) && cnt<smCharInfo.Move_Speed )
+					cnt = smCharInfo.Move_Speed;
 				MoveSpeed = 250+10*cnt;
 
 				if ( PlaySlowCount )		//느려지는 모드

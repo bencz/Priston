@@ -1392,7 +1392,8 @@ int PlaySkillAttack( sSKILL *lpSkill , smCHAR *lpChar )
 	if ( !lpSkill ) return FALSE;
 
 	if ( lpSkill->CODE==SKILL_HEALING || lpSkill->CODE==SKILL_ENCHANT_WEAPON || 
-		lpSkill->CODE==SKILL_VIRTUAL_LIFE || lpSkill->CODE==SKILL_TRIUMPH_OF_VALHALLA ) {
+		lpSkill->CODE==SKILL_VIRTUAL_LIFE || lpSkill->CODE==SKILL_TRIUMPH_OF_VALHALLA ||
+		lpSkill->CODE==SKILL_HOLY_BENEDIC || lpSkill->CODE==SKILL_TALARIA ) {
 			skFlag = TRUE;
 		}
 	else {

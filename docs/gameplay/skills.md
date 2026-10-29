@@ -312,6 +312,10 @@ Special constant: `SKILL_ALL_WEAPON_USE = 0x11000000` — used in weapon code li
 | JOB2 | 1–4 | HOLY_VALOR, BRANDISH, PIERCING, DRASTIC_SPIRIT |
 | JOB3 | 1–4 | SWORD_MASTERY, DIVINE_INHALATION, HOLY_INCANTATION, GRAND_CROSS |
 | JOB4 | 1–4 | SWORD_OF_JUSTICE, GODLY_SHIELD, GOD_BLESS, DIVINE_PIERCING |
+| JOB5 | 1 | SOUL_BREAKER (0xC4): motion speed 100; its hit leaves with the cast, rolled with `Soul_Breaker_Accuracy` more attack rating (flat): `Soul_Breaker_Damage` % |
+| JOB5 | 2 | CRESCENT_MOON (0xC5): motion speed 80. The area within `Crescent_Moon_Range` of the target (no accuracy roll) takes the attack roll raised by `Crescent_Moon_Damage` % (`rsRaisedArea`) |
+| JOB5 | 3 | SAINT_BLADE (0xC6): a hit at the cast and one on event 1, the second rolled with Grand Cross's attack-rating bonus by the caster's Grand Cross level: `Saint_Blade_Damage` %, then `Saint_Blade_Undead` % more on the undead |
+| JOB5 | 4 | HOLY_BENEDIC (0xC7): on the caster (always renewed) or a clicked player who has none, and to the party within 200 (ePT): `Holy_Benedic_Undead` % more damage on the undead for `Holy_Benedic_Time` s, applied in `rsRecvAttackData_Old` after Holy Valor. Kept in villages; a running one is not refreshed on another player. Every cast also sends the party packet with the caster first, so a cast on another player buffs the caster too on the server, without an icon (as in the ePT client) |
 
 ### Atalanta (`GROUP_ATALANTA = 0x06000000`)
 
@@ -321,6 +325,10 @@ Special constant: `SKILL_ALL_WEAPON_USE = 0x11000000` — used in weapon code li
 | JOB2 | 1–4 | WINDY, TWIST_JAVELIN, SOUL_SUCKER, FIRE_JAVELIN |
 | JOB3 | 1–4 | SPLIT_JAVELIN, TRIUMPH_OF_VALHALLA, LIGHTNING_JAVELIN, STORM_JAVELIN |
 | JOB4 | 1–4 | HALL_OF_VALHALLA, X_RAGE, FROST_JAVELIN, VENGEANCE |
+| JOB5 | 1 | TALARIA (0xC8): on the caster or a clicked player (not a party buff). The server keeps it and tells the player when it starts and ends (`smTRANSCODE_TALARIA`, `rsUpdateTalaria`); while it runs `Talaria_Speed` is added to the move speed and the step limit is lifted as the speed boots do |
+| JOB5 | 2 | GALAXY_COUP (0xC9): the area within `Galaxy_Coup_Range` of the target, rolled with `Galaxy_Coup_Accuracy` % more attack rating, takes the attack roll raised by `Galaxy_Coup_Damage` % |
+| JOB5 | 3 | SUMMON_ARCUDA (0xCA): Recall Wolverine's rules: the monster "아르쿠다" (`100_s_Arcuda.inf`) with `Summon_Arcuda_*` stats (defence + 2 × the caster's Agility) for 355 s, manual or automatic like the other summons |
+| JOB5 | 4 | SNIPPY_FEAR (0xCB): approach weapon range + `Snippy_Fear_Range`. A javelin and a hit on each of the 2 events: `Snippy_Fear_Damage` %, the critical chance growing by `Snippy_Fear_Critical` % of itself |
 
 ### Priestess (`GROUP_PRIESTESS = 0x07000000`)
 

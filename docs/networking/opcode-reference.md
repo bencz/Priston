@@ -187,6 +187,7 @@ Columns:
 | `smTRANSCODE_VAMPRIC_CUSPID` | `0x484700D6` | Premium/skill | S→C | `smTRANS_COMMAND` | netplay.cpp (recv) | Svr_Damge.cpp (send) |
 | `smTRANSCODE_VAMPRIC_CUSPID_EX` | `0x484700D7` | Premium/skill | S→C | `smTRANS_COMMAND` | netplay.cpp (recv) | Svr_Damge.cpp (send) |
 | `smTRANSCODE_MANA_RECHARGING` | `0x484700D8` | Premium/skill | S→C | `smTRANS_COMMAND` | netplay.cpp (recv) | Svr_Damge.cpp (send) |
+| `smTRANSCODE_TALARIA` | `0x484700DC` | Skill | S→C | `smTRANS_COMMAND` (WParam 1 start / 2 end, LParam point) | netplay.cpp (recv) | OnSever.cpp (send) |
 | `smTRANSCODE_VIRTURAL_POTION` | `0x50320B00` | Skill/buff | S→C | `smTRANS_COMMAND` (LParam=life/mana/stamina amounts) | netplay.cpp (recv) | Svr_Damge.cpp (send) |
 | `smTRANSCODE_RESISTANCE` | `0x50320A60` | Character/skill | C→S | `smTRANS_RESISTANCE` (`int Param`, `short Resistance[8]`, `int Absorb`) | netplay.cpp (send) | OnSever.cpp:25695 |
 

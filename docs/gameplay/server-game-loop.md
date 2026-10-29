@@ -188,6 +188,8 @@ int srPlayMain()
         FrameSkipTimer += FpsTime;
         if (AutoPlayServer) srAutoPlayMain();           // monster AI + area ticks
         srAutoTransPlay();                             // player position broadcast
+        rsChangeJob5QuestUpdate();                     // tier-5 quest timers
+        rsUpdateTalaria();                             // Talaria expiry, told to its players
         if (LoginServer) srBillingMain();              // billing period checks
         cnt++;
     }

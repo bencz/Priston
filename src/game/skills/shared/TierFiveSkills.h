@@ -12,6 +12,8 @@ int TierFiveSkillRange( sSKILL *lpSkill , int attackRange );
 void BeginTierFiveSkill( smCHAR *lpChar , int skillCode );
 int EventTierFiveSkill( smCHAR *lpChar );
 void TierFivePartyMember( smCHAR *lpChar , int play , int point );
+// Holy Benedic or Talaria given to the local player by the server or a party member; a running one is kept.
+void TierFiveBuffGranted( int play , int point );
 // Attack motion speed bonus (%) of a running Hyper Sonic with one of its weapons.
 int TierFiveMotionSpeedPercent( DWORD weaponCode );
 // The weapons of Hyper Sonic and Power Enhancement (axe, claw, hammer, spear, sword, bow, javelin).

@@ -4,6 +4,11 @@
 
 using namespace SkillServerFixtures;
 
+int Server_AllocMemory();
+int Server_RemoveMemory();
+int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand );
+int rsProcessSkillPartyUser( rsPLAYINFO *lpPlayInfo , TRANS_PARTY_SKILL *lpTransPartySkill );
+
 // The eight original classes' tier-5 skills on the server (rsSetSkillAttack, rsSetSkillRangeAttack,
 // rsSetSkillPlus, the hit effects and the damage taken).
 namespace
@@ -20,6 +25,10 @@ void TestTierLevels()
         {JOBCODE_PIKEMAN, SKILL_PLAY_AMPLIFIED}, {JOBCODE_PIKEMAN, SKILL_PLAY_SIDE_SPIN_ATTACK},
         {JOBCODE_ARCHER, SKILL_PLAY_EVADE_SHOT}, {JOBCODE_ARCHER, SKILL_PLAY_THUNDER_ROOP},
         {JOBCODE_ARCHER, SKILL_PLAY_NATURE_SPLASH}, {JOBCODE_ARCHER, SKILL_PLAY_CIRCLE_TRAP},
+        {JOBCODE_KNIGHT, SKILL_PLAY_SOUL_BREAKER}, {JOBCODE_KNIGHT, SKILL_PLAY_CRESCENT_MOON},
+        {JOBCODE_KNIGHT, SKILL_PLAY_SAINT_BLADE}, {JOBCODE_KNIGHT, SKILL_PLAY_HOLY_BENEDIC},
+        {JOBCODE_ATALANTA, SKILL_PLAY_TALARIA}, {JOBCODE_ATALANTA, SKILL_PLAY_GALAXY_COUP},
+        {JOBCODE_ATALANTA, SKILL_PLAY_SUMMON_ARCUDA}, {JOBCODE_ATALANTA, SKILL_PLAY_SNIPPY_FEAR},
     };
     for (const auto& tier : tiers)
     {
@@ -34,6 +43,8 @@ void TestStrikes()
     auto fighter = Player(JOBCODE_FIGHTER, 90);
     auto pikeman = Player(JOBCODE_PIKEMAN, 90);
     auto archer = Player(JOBCODE_ARCHER, 90);
+    auto knight = Player(JOBCODE_KNIGHT, 90);
+    auto atalanta = Player(JOBCODE_ATALANTA, 90);
     auto monster = Monster(800);
     monster->smCharInfo.Brood = smCHAR_MONSTER_UNDEAD;
     struct Boost { int play; const int* table; rsPLAYINFO* owner; rsPLAYINFO* other; };
@@ -45,6 +56,7 @@ void TestStrikes()
         {SKILL_PLAY_SIDE_SPIN_ATTACK, Side_Spin_Attack_Damage, pikeman.get(), archer.get()},
         {SKILL_PLAY_EVADE_SHOT, Evade_Shot_Damage, archer.get(), pikeman.get()},
         {SKILL_PLAY_THUNDER_ROOP, Thunder_Roop_Damage, archer.get(), pikeman.get()},
+        {SKILL_PLAY_SOUL_BREAKER, Soul_Breaker_Damage, knight.get(), atalanta.get()},
     };
     for (const auto& boost : boosts)
         for (int point = 1; point <= 10; ++point)
@@ -55,6 +67,22 @@ void TestStrikes()
             SingleHit other(boost.play, point, 1000);
             Require(!rsSetSkillAttack(boost.other, monster.get(), &other.attack, &other.packet), "Another class used a tier-5 strike");
         }
+
+    // Saint Blade: its boost, then more on the undead (the test monster); Snippy Fear raises the critical by a part of it.
+    for (int point = 1; point <= 10; ++point)
+    {
+        SingleHit blade(SKILL_PLAY_SAINT_BLADE, point, 1000);
+        Require(rsSetSkillAttack(knight.get(), monster.get(), &blade.attack, &blade.packet), "Saint Blade refused");
+        const int raised = 1000 + 1000 * Saint_Blade_Damage[point - 1] / 100;
+        Require(blade.attack.Power == raised + raised * Saint_Blade_Undead[point - 1] / 100, "Saint Blade undead bonus");
+        SingleHit fear(SKILL_PLAY_SNIPPY_FEAR, point, 1000);
+        fear.packet.Critical[0] = 40;
+        Require(rsSetSkillAttack(atalanta.get(), monster.get(), &fear.attack, &fear.packet) &&
+            fear.attack.Power == 1000 + 1000 * Snippy_Fear_Damage[point - 1] / 100 &&
+            fear.packet.Critical[0] == 40 + 40 * Snippy_Fear_Critical[point - 1] / 100, "Snippy Fear mismatch");
+        SingleHit other(SKILL_PLAY_SNIPPY_FEAR, point, 1000);
+        Require(!rsSetSkillAttack(knight.get(), monster.get(), &other.attack, &other.packet), "Another class used Snippy Fear");
+    }
 
     // Thunder Roop takes 30% more from normal monsters.
     monster->smCharInfo.Brood = smCHAR_MONSTER_NORMAL;
@@ -178,6 +206,21 @@ void TestAreas()
             trap.area.AttackSize == Circle_Trap_Range[point - 1] &&
             trap.area.Power == 100 + 100 * Circle_Trap_Damage[point - 1] / 100, "Circle Trap damage mismatch");
 
+        // Crescent Moon and Galaxy Coup: the attack roll raised by their rate around the target.
+        auto knight = Player(JOBCODE_KNIGHT, 90);
+        RangeHit moon(SKILL_PLAY_CRESCENT_MOON, point, 3);
+        Require(rsSetSkillRangeAttack(knight.get(), nullptr, &moon.attack, &moon.area, &moon.packet) &&
+            moon.area.AttackSize == Crescent_Moon_Range[point - 1] &&
+            moon.area.Power == 100 + 100 * Crescent_Moon_Damage[point - 1] / 100, "Crescent Moon damage mismatch");
+        auto atalanta = Player(JOBCODE_ATALANTA, 90);
+        RangeHit coup(SKILL_PLAY_GALAXY_COUP, point, 3);
+        Require(rsSetSkillRangeAttack(atalanta.get(), nullptr, &coup.attack, &coup.area, &coup.packet) &&
+            coup.area.AttackSize == Galaxy_Coup_Range[point - 1] &&
+            coup.area.Power == 100 + 100 * Galaxy_Coup_Damage[point - 1] / 100, "Galaxy Coup damage mismatch");
+        RangeHit foreign(SKILL_PLAY_GALAXY_COUP, point, 3);
+        Require(!rsSetSkillRangeAttack(knight.get(), nullptr, &foreign.attack, &foreign.area, &foreign.packet),
+            "Another class used Galaxy Coup");
+
         // Cyclone Strike shares the rule and keeps its own tables.
         const int* cyclone = Cyclone_Strike_AreaDamage[point - 1];
         RangeHit strike(SKILL_PLAY_CYCLONE_STRIKE, point, Cyclone_Strike_AttackNum[point - 1] + 1);
@@ -269,6 +312,72 @@ void TestAmplified()
     }
 }
 
+// Holy Benedic and Talaria on the caster, on another player, through the party, and Talaria's end.
+void TestPlayerBuffs()
+{
+    Require(Server_AllocMemory(), "server memory");
+    struct Free { ~Free() { Server_RemoveMemory(); } } free;
+    ZeroMemory(rsPlayInfo, sizeof(rsPLAYINFO) * CONNECTMAX);
+    auto socket = std::make_unique<smWINSOCK>();
+    std::memset(static_cast<void*>(socket.get()), 0, sizeof(smWINSOCK));
+    auto seat = [&](int index, int job, int level) {
+        rsPLAYINFO* player = &rsPlayInfo[index];
+        player->lpsmSock = socket.get();
+        player->dwObjectSerial = 0x7000 + index;
+        player->smCharInfo.JOB_CODE = job;
+        player->smCharInfo.Level = level;
+        return player;
+    };
+    rsPLAYINFO* knight = seat(1, JOBCODE_KNIGHT, 90);
+    rsPLAYINFO* atalanta = seat(2, JOBCODE_ATALANTA, 90);
+    rsPLAYINFO* friendly = seat(3, JOBCODE_PRIESTESS, 90);
+    rsPLAYINFO* novice = seat(4, JOBCODE_KNIGHT, 70);
+    auto cast = [](rsPLAYINFO* caster, int play, int point, DWORD target) {
+        smTRANS_COMMAND command{};
+        command.size = sizeof(smTRANS_COMMAND);
+        command.WParam = play | (point << 8);
+        command.SParam = static_cast<int>(target);
+        rsRecvProcessSkill(caster, &command);
+    };
+
+    cast(knight, SKILL_PLAY_HOLY_BENEDIC, 10, 0);
+    Require(knight->dwSkill_HolyBenedic_Time == dwPlayServTime + Holy_Benedic_Time[9] * 1000 &&
+        knight->dwSkill_HolyBenedic_Param == static_cast<DWORD>(Holy_Benedic_Undead[9]), "Holy Benedic on the caster");
+    cast(knight, SKILL_PLAY_HOLY_BENEDIC, 4, friendly->dwObjectSerial);
+    Require(friendly->dwSkill_HolyBenedic_Param == static_cast<DWORD>(Holy_Benedic_Undead[3]), "Holy Benedic on another player");
+    cast(knight, SKILL_PLAY_HOLY_BENEDIC, 10, friendly->dwObjectSerial);
+    Require(friendly->dwSkill_HolyBenedic_Param == static_cast<DWORD>(Holy_Benedic_Undead[3]), "A running Holy Benedic was refreshed");
+    cast(novice, SKILL_PLAY_HOLY_BENEDIC, 10, 0);
+    Require(!novice->dwSkill_HolyBenedic_Time, "Holy Benedic below tier 5's level");
+    cast(atalanta, SKILL_PLAY_HOLY_BENEDIC, 10, 0);
+    Require(!atalanta->dwSkill_HolyBenedic_Time, "Another class used Holy Benedic");
+
+    TRANS_PARTY_SKILL party{};
+    party.dwSkillCode = SKILL_PLAY_HOLY_BENEDIC;
+    party.Point = 6;
+    party.PartyCount = 2;
+    party.dwPartyUser[0] = knight->dwObjectSerial;
+    party.dwPartyUser[1] = atalanta->dwObjectSerial;
+    Require(rsProcessSkillPartyUser(atalanta, &party) && atalanta->dwSkill_HolyBenedic_Param == static_cast<DWORD>(Holy_Benedic_Undead[5]),
+        "Holy Benedic on a party member");
+    Require(!rsProcessSkillPartyUser(friendly, &party) && friendly->dwSkill_HolyBenedic_Param == static_cast<DWORD>(Holy_Benedic_Undead[3]),
+        "A party member's running Holy Benedic was refreshed");
+
+    cast(atalanta, SKILL_PLAY_TALARIA, 7, 0);
+    Require(atalanta->dwSkill_Talaria_Time == dwPlayServTime + Talaria_Time[6] * 1000 && atalanta->dwSkill_Talaria_Param == 7,
+        "Talaria on the caster");
+    cast(atalanta, SKILL_PLAY_TALARIA, 2, knight->dwObjectSerial);
+    Require(knight->dwSkill_Talaria_Param == 2, "Talaria on another player");
+    cast(knight, SKILL_PLAY_TALARIA, 10, 0);
+    Require(knight->dwSkill_Talaria_Param == 2, "Another class used Talaria");
+    rsUpdateTalaria();
+    Require(atalanta->dwSkill_Talaria_Time && knight->dwSkill_Talaria_Time, "Talaria ended early");
+    dwPlayServTime += Talaria_Time[6] * 1000;
+    rsUpdateTalaria();
+    Require(!atalanta->dwSkill_Talaria_Time && !atalanta->dwSkill_Talaria_Param && !knight->dwSkill_Talaria_Time,
+        "Talaria did not end");
+}
+
 void TestBloodyBerserker()
 {
     auto monster = Monster(1100);
@@ -298,6 +407,7 @@ int RunTierFiveSkillServerTests()
     TestPowerEnhancement();
     TestAmplified();
     TestBloodyBerserker();
+    TestPlayerBuffs();
     std::cout << "Original classes' tier 5: tiers, strikes, stun, areas and buffs checked on the server.\n";
     return 0;
 }

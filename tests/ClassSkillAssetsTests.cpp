@@ -171,6 +171,18 @@ constexpr TierFiveFixture tierFive[] = {
         {"ThunderRoop", "TA83 S_Rope", {"Skill5ArcherThubderRoopShot2"}, {}},
         {"NatureSplash", "TA86 N_Splash", {"EvilMaple"}, {}},
         {"CircleTrap", "TA90 C_Trap", {"Skill5ArcherCircleTrap1", "Skill5ArcherCircleTrapHit"}, {}}}},
+    {"Knight", "image/Sinimage/skill/Knight/Button/", "wav/Effects/Skill/Morion/", {
+        {"SoulBreaker", "MN80 S_Breaker", {}, {}},
+        {"CrescentMoon", "MN83 C_Moon", {"Skill5_Knight_CrescentMoon1", "Skill5_Knight_CrescentMoon2"}, {}},
+        {"SaintBlade", "MN86 S_Blade", {"Skill5_Knight_SaintBlade1", "Skill5_Knight_SaintBlade2"}, {}},
+        {"HolyBenedic", "MN90 H_Benedic", {"Skill5KnightHolyBenedicHand1", "Skill5KnightHolyBenedicHand2",
+            "Skill5_Knight_HolyBenedic", "Skill5_Knight_HolyBenedic2"}, {}}}},
+    {"Atalanta", "image/Sinimage/skill/Atalanta/Button/", "wav/Effects/Skill/Morion/", {
+        {"Talaria", "MA80 Talaria", {"Skill5_Atalanta_Talaria_StartEffect", "Skill5_Atalanta_Talaria_EndEffect",
+            "Skill5_Atalanta_Talaria_KeepEffect"}, {}},
+        {"GalaxyCoup", "MA83 G_Coup", {"Skill5_Atalanta_Galaxy_CoupEffect", "Skill5AtalantaGalaxyCoup"}, {}},
+        {"SummonArcuda", "MA86 S_Arcuda", {"Skill5_Atalanta_SummonArcuda_Effect"}, {}},
+        {"SnippyFear", "MA90 S_Fear", {"Skill5AtalantaSnippyFearShot"}, {}}}},
 };
 
 constexpr ClassFixture classes[] = {

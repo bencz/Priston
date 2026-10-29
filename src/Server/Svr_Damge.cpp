@@ -573,6 +573,16 @@ int rsRecvAttackData_Old( rsPLAYINFO *lpPlayInfo , TRANS_ATTACKDATA *lpTransAtta
 									}
 								}
 
+								// Holy Benedic raises the hit on the undead, after Holy Valor.
+								if ( lpPlayInfo->dwSkill_HolyBenedic_Time ) {
+									if ( lpPlayInfo->dwSkill_HolyBenedic_Time>dwPlayServTime ) {
+										if ( lpChar->smCharInfo.Brood==smCHAR_MONSTER_UNDEAD )
+											cnt += (cnt*(int)lpPlayInfo->dwSkill_HolyBenedic_Param)/100;
+									}
+									else
+										lpPlayInfo->dwSkill_HolyBenedic_Time = 0;
+								}
+
 								Dmg4 = cnt;
 
 								///////////////////////////////////////////////////
@@ -3214,6 +3224,9 @@ static const int *TierFiveStrikeBoost( DWORD play )
 		case SKILL_PLAY_SIDE_SPIN_ATTACK:	return Side_Spin_Attack_Damage;
 		case SKILL_PLAY_EVADE_SHOT:			return Evade_Shot_Damage;
 		case SKILL_PLAY_THUNDER_ROOP:		return Thunder_Roop_Damage;
+		case SKILL_PLAY_SOUL_BREAKER:		return Soul_Breaker_Damage;
+		case SKILL_PLAY_SAINT_BLADE:		return Saint_Blade_Damage;
+		case SKILL_PLAY_SNIPPY_FEAR:		return Snippy_Fear_Damage;
 	}
 	return Power_Dash_Damage;
 }
@@ -3256,7 +3269,8 @@ static bool rsRaiseAttackDamage( rsPLAYINFO *lpPlayInfo , TRANS_ATTACKDATA2 *lpP
 	return true;
 }
 
-// Elbow Rush, Nature Splash and Circle Trap: the attack roll raised by a rate, on every target of the area.
+// Elbow Rush, Nature Splash, Circle Trap, Crescent Moon and Galaxy Coup: the attack roll raised by a rate, on
+// every target of the area.
 static int rsRaisedArea( TRANS_SKIL_ATTACKDATA *lpArea , const TRANS_SKIL_ATTACKDATA2 *lpRange , int rate )
 {
 	const int pow = GetRandomPos( lpRange->Power[0] , lpRange->Power[1] );
@@ -3772,6 +3786,22 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 		case SKILL_PLAY_SIDE_SPIN_ATTACK:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_PIKEMAN ) return FALSE;
 			lpTransAttackData->Power += (lpTransAttackData->Power*TierFiveStrikeBoost( dwSkillCode )[Point])/100;
+			break;
+
+		case SKILL_PLAY_SOUL_BREAKER:
+		case SKILL_PLAY_SAINT_BLADE:
+			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_KNIGHT ) return FALSE;
+			lpTransAttackData->Power += (lpTransAttackData->Power*TierFiveStrikeBoost( dwSkillCode )[Point])/100;
+			// Saint Blade hits the undead harder still.
+			if ( dwSkillCode==SKILL_PLAY_SAINT_BLADE && lpChar && lpChar->smCharInfo.Brood==smCHAR_MONSTER_UNDEAD )
+				lpTransAttackData->Power += (lpTransAttackData->Power*Saint_Blade_Undead[Point])/100;
+			break;
+
+		case SKILL_PLAY_SNIPPY_FEAR:
+			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_ATALANTA ) return FALSE;
+			lpTransAttackData->Power += (lpTransAttackData->Power*TierFiveStrikeBoost( dwSkillCode )[Point])/100;
+			// The critical chance grows by a part of itself, as Twister Kick's.
+			lpTransAttackData2->Critical[0] += (lpTransAttackData2->Critical[0]*Snippy_Fear_Critical[Point])/100;
 			break;
 
 		case SKILL_PLAY_EVADE_SHOT:
@@ -5264,6 +5294,13 @@ int rsSetSkillRangeAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTAC
 			lpTransSkillAttackData->AttackSize = ( dwSkillCode==SKILL_PLAY_NATURE_SPLASH ? Nature_Splash_Range : Circle_Trap_Range )[Point];
 			return rsRaisedArea( lpTransSkillAttackData , lpTransRangeAttack ,
 				( dwSkillCode==SKILL_PLAY_NATURE_SPLASH ? Nature_Splash_Damage : Circle_Trap_Damage )[Point] );
+
+		case SKILL_PLAY_CRESCENT_MOON:
+		case SKILL_PLAY_GALAXY_COUP:
+			if ( lpPlayInfo->smCharInfo.JOB_CODE!=( dwSkillCode==SKILL_PLAY_CRESCENT_MOON ? JOBCODE_KNIGHT : JOBCODE_ATALANTA ) ) return FALSE;
+			lpTransSkillAttackData->AttackSize = ( dwSkillCode==SKILL_PLAY_CRESCENT_MOON ? Crescent_Moon_Range : Galaxy_Coup_Range )[Point];
+			return rsRaisedArea( lpTransSkillAttackData , lpTransRangeAttack ,
+				( dwSkillCode==SKILL_PLAY_CRESCENT_MOON ? Crescent_Moon_Damage : Galaxy_Coup_Damage )[Point] );
 
 		case SKILL_PLAY_FINAL_SPEAR:
 			// A flat roll on up to Final_Spear_MaxHits monsters around the caster.

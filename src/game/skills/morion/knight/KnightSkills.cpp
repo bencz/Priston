@@ -120,3 +120,29 @@ int F_Sword_Of_Justice()
 	sinUseManaStamina(pUseSkill);
 	return TRUE;
 }
+
+int F_Soul_Breaker()
+{
+	sinUseManaStamina(pUseSkill);
+	return TRUE;
+}
+
+int F_Crescent_Moon()
+{
+	sinUseManaStamina(pUseSkill);
+	return TRUE;
+}
+
+int F_Saint_Blade()
+{
+	sinUseManaStamina(pUseSkill);
+	return TRUE;
+}
+
+// The caster's icon comes with the self cast (OpenPlayTierFiveSkill), a player's from the server.
+int F_Holy_Benedic()
+{
+	pUseSkill->UseTime = Holy_Benedic_Time[pUseSkill->Point-1];
+	sinUseManaStamina(pUseSkill);
+	return TRUE;
+}

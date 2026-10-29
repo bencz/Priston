@@ -157,7 +157,7 @@ void CheckContinueSkill()
 				ContinueSkill[i].CheckTime = ContinueSkill[i].UseTime*70; //continue 스킬 초기화
 			}
 			//캐릭 마을로 왔을시
-			if(ContinueSkill[i].CODE != SKILL_HOLY_VALOR && ContinueSkill[i].CODE != SKILL_DRASTIC_SPIRIT && SKILL_FORCE_ORB != ContinueSkill[i].CODE
+			if(ContinueSkill[i].CODE != SKILL_HOLY_VALOR && ContinueSkill[i].CODE != SKILL_DRASTIC_SPIRIT && ContinueSkill[i].CODE != SKILL_HOLY_BENEDIC && SKILL_FORCE_ORB != ContinueSkill[i].CODE
 				&& CHANGE_JOB3_QUEST != ContinueSkill[i].CODE && CHANGE_JOB5_QUEST != ContinueSkill[i].CODE &&ContinueSkill[i].CODE != CHANGE_ELEMENTARY_QUEST&& ContinueSkill[i].CODE !=CLANSKILL_ATTACK && ContinueSkill[i].CODE !=CLANSKILL_EVASION && ContinueSkill[i].CODE !=CLANSKILL_ABSORB&&
 				ContinueSkill[i].CODE != SCROLL_P_CRITICAL && ContinueSkill[i].CODE != SCROLL_P_EVASION &&
 				ContinueSkill[i].CODE != BOOSTER_ITEM_LIFE && ContinueSkill[i].CODE != BOOSTER_ITEM_MANA && ContinueSkill[i].CODE != BOOSTER_ITEM_STAMINA) // 박재원 - 부스터 아이템

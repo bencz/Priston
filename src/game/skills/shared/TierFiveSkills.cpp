@@ -40,8 +40,12 @@ namespace
 {
 constexpr int PowerDashApproach = 190;
 constexpr int EvadeShotApproach = 300;
-// Evade Shot and Nature Splash draw at this motion speed.
+// Evade Shot and Nature Splash draw at this motion speed; Soul Breaker strikes at it.
 constexpr int ArcherShotMotionSpeed = 100;
+constexpr int CrescentMoonMotionSpeed = 80;
+constexpr int SummonMotionSpeed = 80;
+constexpr int TalariaApproach = 200;
+constexpr int HolyBenedicPartyRange = 200;
 
 constexpr int PowerEnhancementMotionSpeed = 60;
 // Party members received Power Enhancement (ContinueSkill Flag), as Force of Nature's.
@@ -52,6 +56,8 @@ const DWORD tierFiveSkills[] = {
 	SKILL_DOWN_HIT , SKILL_POWER_DASH , SKILL_MORTAL_BLOW , SKILL_BLOODY_BERSERKER ,
 	SKILL_DANCING_REAPER , SKILL_FINAL_SPEAR , SKILL_AMPLIFIED , SKILL_SIDE_SPIN_ATTACK ,
 	SKILL_EVADE_SHOT , SKILL_THUNDER_ROOP , SKILL_NATURE_SPLASH , SKILL_CIRCLE_TRAP ,
+	SKILL_SOUL_BREAKER , SKILL_CRESCENT_MOON , SKILL_SAINT_BLADE , SKILL_HOLY_BENEDIC ,
+	SKILL_TALARIA , SKILL_GALAXY_COUP , SKILL_SUMMON_ARCUDA , SKILL_SNIPPY_FEAR ,
 };
 
 const int tierFivePlays[] = {
@@ -59,17 +65,36 @@ const int tierFivePlays[] = {
 	SKILL_PLAY_DOWN_HIT , SKILL_PLAY_POWER_DASH , SKILL_PLAY_MORTAL_BLOW , SKILL_PLAY_BLOODY_BERSERKER ,
 	SKILL_PLAY_DANCING_REAPER , SKILL_PLAY_FINAL_SPEAR , SKILL_PLAY_AMPLIFIED , SKILL_PLAY_SIDE_SPIN_ATTACK ,
 	SKILL_PLAY_EVADE_SHOT , SKILL_PLAY_THUNDER_ROOP , SKILL_PLAY_NATURE_SPLASH , SKILL_PLAY_CIRCLE_TRAP ,
+	SKILL_PLAY_SOUL_BREAKER , SKILL_PLAY_CRESCENT_MOON , SKILL_PLAY_SAINT_BLADE , SKILL_PLAY_HOLY_BENEDIC ,
+	SKILL_PLAY_TALARIA , SKILL_PLAY_GALAXY_COUP , SKILL_PLAY_SUMMON_ARCUDA , SKILL_PLAY_SNIPPY_FEAR ,
 };
 
-// The self casts: Land Mining's area and the buffs.
-bool Targeted( DWORD code )
+// Holy Benedic and Talaria go on the caster, or on a clicked player.
+bool OnPlayer( DWORD code )
+{
+	return code==SKILL_HOLY_BENEDIC || code==SKILL_TALARIA;
+}
+
+// Cast without a target: Land Mining's area, the buffs and the summon.
+bool SelfCast( DWORD code )
 {
 	switch( code ) {
 		case SKILL_LAND_MINING: case SKILL_HYPER_SONIC: case SKILL_POWER_ENHANCEMENT: case SKILL_BLOODY_BERSERKER:
-		case SKILL_AMPLIFIED:
-			return false;
+		case SKILL_AMPLIFIED: case SKILL_HOLY_BENEDIC: case SKILL_TALARIA: case SKILL_SUMMON_ARCUDA:
+			return true;
 	}
-	return true;
+	return false;
+}
+
+bool Targeted( DWORD code )
+{
+	return !SelfCast( code ) || OnPlayer( code );
+}
+
+// The aura that marks a running Holy Benedic or Talaria.
+bool HasPlayerBuff( smCHAR *lpChar , DWORD code )
+{
+	return GetAssaUseEffect( lpChar , code )!=FALSE;
 }
 
 // Power Dash and Evade Shot are used on monsters only.
@@ -85,6 +110,18 @@ void ParticleAhead( smCHAR *lpChar , const char *name , int distance , int heigh
 	GetMoveLocation( 0 , 0 , distance*fONE , 0 , lpChar->Angle.y , 0 );
 	POINT3D pos = { lpChar->pX+GeoResult_X , lpChar->pY+height , lpChar->pZ+GeoResult_Z };
 	g_NewParticleMgr.Start( const_cast<char *>(name) , pos );
+}
+
+void TalariaOn( smCHAR *lpChar , int point )
+{
+	AssaParticle_CharParticle( "Skill5_Atalanta_Talaria_EndEffect" , lpChar );
+	AssaParticle_CharAura( "Skill5_Atalanta_Talaria_KeepEffect" , lpChar , Talaria_Time[point-1] , SKILL_TALARIA );
+}
+
+void HolyBenedicOn( smCHAR *lpChar , int point )
+{
+	AssaParticle_CharParticle( "Skill5_Knight_HolyBenedic2" , lpChar );
+	AssaParticle_CharAura( "Skill5_Knight_HolyBenedic" , lpChar , Holy_Benedic_Time[point-1] , SKILL_HOLY_BENEDIC );
 }
 
 void FinalSpearOn( smCHAR *lpTarget )
@@ -190,13 +227,27 @@ int IsTierFivePlay( int play )
 int OpenPlayTierFiveSkill( sSKILL *lpSkill )
 {
 	const int play = PlayOf( lpSkill->CODE );
-	if ( !play || Targeted( lpSkill->CODE ) || !lpSkill->Point ) return FALSE;
-	// The buffs are refused mid-motion and while they run; Land Mining only needs its cost.
-	if ( lpSkill->CODE!=SKILL_LAND_MINING &&
-		( lpCurPlayer->MotionInfo->State>=0x100 || cSkill.SearchContiueSkill( lpSkill->CODE ) ) ) return FALSE;
+	if ( !play || !SelfCast( lpSkill->CODE ) || !lpSkill->Point ) return FALSE;
+	// The buffs and the summon are refused mid-motion and while they run; Land Mining only needs its cost.
+	if ( lpSkill->CODE!=SKILL_LAND_MINING && lpCurPlayer->MotionInfo->State>=0x100 ) return FALSE;
+	if ( OnPlayer( lpSkill->CODE ) ) {
+		// With a player selected, Talaria goes to that player through the attack path.
+		if ( HasPlayerBuff( lpCurPlayer , lpSkill->CODE ) || (lpSkill->CODE==SKILL_TALARIA && lpCharSelPlayer) ) return FALSE;
+	}
+	else if ( lpSkill->CODE!=SKILL_LAND_MINING && cSkill.SearchContiueSkill( lpSkill->CODE ) ) return FALSE;
 	if ( lpSkill->Skill_Info.FuncPointer()!=TRUE ) return FALSE;
 
-	StartSkillMotion( play , lpSkill , 0 , lpSkill->CODE==SKILL_POWER_ENHANCEMENT ? PowerEnhancementMotionSpeed : CastMotionSpeed );
+	int speed = CastMotionSpeed;
+	if ( lpSkill->CODE==SKILL_POWER_ENHANCEMENT ) speed = PowerEnhancementMotionSpeed;
+	if ( lpSkill->CODE==SKILL_SUMMON_ARCUDA ) speed = SummonMotionSpeed;
+	StartSkillMotion( play , lpSkill , 0 , speed );
+	if ( OnPlayer( lpSkill->CODE ) ) {
+		SendProcessSKillToServer( play , lpSkill->Point , 0, 0 );
+		lpCurPlayer->chrAttackTarget = 0;
+	}
+	// The caster's Holy Benedic icon; Talaria's comes from the server.
+	if ( lpSkill->CODE==SKILL_HOLY_BENEDIC && !cSkill.SearchContiueSkillIndex( SKILL_HOLY_BENEDIC ) )
+		GrantContinueSkill( SKILL_HOLY_BENEDIC , Holy_Benedic_Time[lpSkill->Point-1] , lpSkill->Point );
 	return TRUE;
 }
 
@@ -205,6 +256,14 @@ int PlayTierFiveSkillAttack( sSKILL *lpSkill , smCHAR *lpChar )
 	const int play = PlayOf( lpSkill->CODE );
 	if ( !play || !Targeted( lpSkill->CODE ) ) return TRUE;
 	if ( MonsterOnly( lpSkill->CODE , lpChar ) ) return TRUE;
+	if ( OnPlayer( lpSkill->CODE ) ) {
+		// On another player: the server gives it to them unless it already runs.
+		if ( lpChar->smCharInfo.State!=smCHAR_STATE_USER || HasPlayerBuff( lpChar , lpSkill->CODE ) || !lpSkill->Point ||
+			lpSkill->Skill_Info.FuncPointer()!=TRUE ) return TRUE;
+		StartSkillMotion( play , lpSkill , lpChar , CastMotionSpeed );
+		SendProcessSKillToServer( play , lpSkill->Point , lpChar->dwObjectSerial , 0 );
+		return TRUE;
+	}
 
 	if ( !lpSkill->Point || lpSkill->Skill_Info.FuncPointer()!=TRUE ) {
 		if ( lpSkill==sinSkill.pLeftSkill && RetryPlayAttack( lpChar ) ) return FALSE;
@@ -218,24 +277,32 @@ int PlayTierFiveSkillAttack( sSKILL *lpSkill , smCHAR *lpChar )
 		case SKILL_PLAY_DANCING_REAPER:
 		case SKILL_PLAY_FINAL_SPEAR:
 		case SKILL_PLAY_SIDE_SPIN_ATTACK:
+		case SKILL_PLAY_GALAXY_COUP:
+		case SKILL_PLAY_SNIPPY_FEAR:
 			StartSkillMotion( play , lpSkill , lpChar , GetAttackSpeedFrame( attackSpeed ) );
 			break;
 		case SKILL_PLAY_DOWN_HIT:
 		case SKILL_PLAY_THUNDER_ROOP:
 		case SKILL_PLAY_CIRCLE_TRAP:
+		case SKILL_PLAY_SAINT_BLADE:
 			StartSkillMotion( play , lpSkill , lpChar , GetAttackSpeedFrame( attackSpeed , 1 ) );
 			break;
 		case SKILL_PLAY_EVADE_SHOT:
 		case SKILL_PLAY_NATURE_SPLASH:
+		case SKILL_PLAY_SOUL_BREAKER:
 			StartSkillMotion( play , lpSkill , lpChar , ArcherShotMotionSpeed );
+			break;
+		case SKILL_PLAY_CRESCENT_MOON:
+			StartSkillMotion( play , lpSkill , lpChar , CrescentMoonMotionSpeed );
 			break;
 		default:
 			StartSkillMotion( play , lpSkill , lpChar , CastMotionSpeed );
 			break;
 	}
-	// Dancing Reaper and Thunder Roop's first arrow hit as the cast starts.
-	if ( play==SKILL_PLAY_DANCING_REAPER ) SendHit( lpChar );
+	// Dancing Reaper, Soul Breaker and Saint Blade, and Thunder Roop's first arrow, hit as the cast starts.
+	if ( play==SKILL_PLAY_DANCING_REAPER || play==SKILL_PLAY_SAINT_BLADE ) SendHit( lpChar );
 	if ( play==SKILL_PLAY_THUNDER_ROOP ) SendRatedHit( lpChar , 0 , Thunder_Roop_Accuracy[lpSkill->Point-1] );
+	if ( play==SKILL_PLAY_SOUL_BREAKER ) SendRatedHit( lpChar , Soul_Breaker_Accuracy[lpSkill->Point-1] , 0 );
 	if ( play==SKILL_PLAY_MORTAL_BLOW ) {
 		// The targets are chosen at the cast and sent on the first strike, Cyclone Strike's way.
 		dm_SelectRange( lpCurPlayer->pX, lpCurPlayer->pY, lpCurPlayer->pZ, Mortal_Blow_Range[lpSkill->Point-1] , TRUE ,
@@ -252,6 +319,8 @@ int TierFiveSkillRange( sSKILL *lpSkill , int attackRange )
 		case SKILL_POWER_DASH:		return PowerDashApproach*fONE;
 		case SKILL_EVADE_SHOT:		return EvadeShotApproach*fONE;
 		case SKILL_THUNDER_ROOP:	return attackRange+Thunder_Roop_Range[lpSkill->Point-1]*fONE;
+		case SKILL_SNIPPY_FEAR:		return attackRange+Snippy_Fear_Range[lpSkill->Point-1]*fONE;
+		case SKILL_TALARIA:			return TalariaApproach*fONE;
 	}
 	return 0;
 }
@@ -314,6 +383,30 @@ void BeginTierFiveSkill( smCHAR *lpChar , int skillCode )
 			break;
 		case SKILL_PLAY_CIRCLE_TRAP:
 			SkillPlaySound( SKILL_SOUND_SKILL_DRASTICSPIRIT1 , lpChar->pX,lpChar->pY,lpChar->pZ );
+			break;
+		case SKILL_PLAY_SOUL_BREAKER:
+			SkillPlaySound( SKILL_SOUND_EXTREME_SHIELD , lpChar->pX,lpChar->pY,lpChar->pZ );
+			break;
+		case SKILL_PLAY_CRESCENT_MOON:
+			AssaParticle_CharParticle( "Skill5_Knight_CrescentMoon1" , lpChar );
+			break;
+		case SKILL_PLAY_SAINT_BLADE:
+			SkillPlaySound( SKILL_SOUND_SKILL_VANISH2 , lpChar->pX,lpChar->pY,lpChar->pZ );
+			break;
+		case SKILL_PLAY_HOLY_BENEDIC:
+			AssaParticle_CharParticle( "Skill5KnightHolyBenedicHand1" , lpChar );
+			AssaParticle_CharParticle( "Skill5KnightHolyBenedicHand2" , lpChar );
+			SkillPlaySound( SKILL_SOUND_SKILL_RAGE_OF_ZECRAM3 , lpChar->pX,lpChar->pY,lpChar->pZ );
+			break;
+		case SKILL_PLAY_TALARIA:
+			AssaParticle_CharParticle( "Skill5_Atalanta_Talaria_StartEffect" , lpChar );
+			SkillPlaySound( SKILL_SOUND_SKILL_HOLYREFLECTION1 , lpChar->pX,lpChar->pY,lpChar->pZ );
+			break;
+		case SKILL_PLAY_GALAXY_COUP:
+			SkillPlaySound( SKILL_SOUND_JUMPING_CRASH1 , lpChar->pX,lpChar->pY,lpChar->pZ );
+			AssaParticle_CharParticle( "Skill5_Atalanta_Galaxy_CoupEffect" , lpChar );
+			if ( lpChar->chrAttackTarget ) AssaParticle_CharParticle( "Skill5AtalantaGalaxyCoup" , lpChar->chrAttackTarget );
+			SkillPlaySound( SKILL_SOUND_SKILL_ARROW_OF_RANGE , lpChar->pX,lpChar->pY,lpChar->pZ );
 			break;
 	}
 }
@@ -485,6 +578,77 @@ int EventTierFiveSkill( smCHAR *lpChar )
 		SkillPlaySound( SKILL_SOUND_SKILL_FIRE_ELEMENTAL , lpChar->pX,lpChar->pY,lpChar->pZ );
 		break;
 
+	case SKILL_PLAY_SOUL_BREAKER:
+		// The hit left with the cast.
+		if ( lpChar->MotionEvent!=1 || !lpTarget || !WeaponTip( lpChar , tip ) ) break;
+		SetAssaEffect( 0 , "Piercing.ASE" , lpChar , 0 , 0 );
+		AssaParticle_CharParticle( "Piercing1" , lpChar );
+		SkillPlaySound( SKILL_SOUND_SKILL_AVANGING_CRASH , lpChar->pX,lpChar->pY,lpChar->pZ );
+		break;
+
+	case SKILL_PLAY_CRESCENT_MOON:
+		if ( lpChar->MotionEvent!=1 || !lpTarget || !WeaponTip( lpChar , tip ) ) break;
+		AssaParticle_CharParticle( "Skill5_Knight_CrescentMoon2" , lpTarget );
+		SetAssaEffect( 0 , "CresentMoon.ASE" , lpChar , 0 , 0 );
+		if ( local ) SendArea( lpTarget , Crescent_Moon_Range[point-1] , lpChar->AttackSkil );
+		SkillPlaySound( SKILL_SOUND_SKILL_AUTOMATION2 , lpChar->pX,lpChar->pY,lpChar->pZ );
+		break;
+
+	case SKILL_PLAY_SAINT_BLADE:
+		if ( !lpTarget ) break;
+		if ( lpChar->MotionEvent==1 ) {
+			// The second hit rolls with Grand Cross's attack rating bonus, by the caster's Grand Cross level.
+			if ( local ) {
+				const int grandCross = cSkill.GetSkillPoint( SKILL_GRAND_CROSS );
+				SendRatedHit( lpTarget , 0 , grandCross>0 && grandCross<=10 ? Grand_Cross_AttackRate[grandCross-1] : 0 );
+			}
+			SkillPlaySound( SKILL_SOUND_SKILL_CHAIN_LANCE2 , lpChar->pX,lpChar->pY,lpChar->pZ );
+			break;
+		}
+		if ( lpChar->MotionEvent!=2 || !WeaponTip( lpChar , tip ) ) break;
+		AssaParticle_CharParticle( "Skill5_Knight_SaintBlade1" , lpTarget );
+		AssaParticle_CharParticle( "Skill5_Knight_SaintBlade2" , lpTarget );
+		SkillPlaySound( SKILL_SOUND_SKILL_CHAIN_LANCE2 , lpChar->pX,lpChar->pY,lpChar->pZ );
+		break;
+
+	case SKILL_PLAY_HOLY_BENEDIC:
+		if ( !local ) break;
+		HolyBenedicOn( lpChar , point );
+		SkillPlaySound( SKILL_SOUND_SKILL_FORCE_OF_NATURE , lpChar->pX,lpChar->pY,lpChar->pZ );
+		SendPartySkillToServer( play , point , HolyBenedicPartyRange , 0 , 0 , 0 , 0 );
+		break;
+
+	case SKILL_PLAY_TALARIA:
+		TalariaOn( lpTarget && lpTarget->smCharInfo.State==smCHAR_STATE_USER ? lpTarget : lpChar , point );
+		SkillPlaySound( SKILL_SOUND_SKILL_WINDY1 , lpChar->pX,lpChar->pY,lpChar->pZ );
+		break;
+
+	case SKILL_PLAY_GALAXY_COUP:
+		if ( !local || !lpTarget || !WeaponTip( lpChar , tip ) ) break;
+		{
+			// The monsters around the target are rolled with a raised attack rating.
+			const int rating = lpChar->smCharInfo.Attack_Rating;
+			lpChar->smCharInfo.Attack_Rating += (rating*Galaxy_Coup_Accuracy[point-1])/100;
+			dm_SelectRange( lpTarget->pX, lpTarget->pY, lpTarget->pZ, Galaxy_Coup_Range[point-1] , TRUE );
+			dm_SendRangeDamage( lpTarget->pX, lpTarget->pY, lpTarget->pZ, 0 ,0, 0, 0, 0, lpChar->AttackSkil );
+			lpChar->smCharInfo.Attack_Rating = rating;
+		}
+		SkillPlaySound( SKILL_SOUND_SCOUT_HAWK1 , lpChar->pX,lpChar->pY,lpChar->pZ );
+		break;
+
+	case SKILL_PLAY_SUMMON_ARCUDA:
+		if ( !local ) break;
+		SendProcessSKillToServer( play , point , 0, 0 );
+		AssaParticle_CharParticle( "Skill5_Atalanta_SummonArcuda_Effect" , lpChar );
+		break;
+
+	case SKILL_PLAY_SNIPPY_FEAR:
+		if ( !lpTarget || lpChar->MotionEvent>2 ) break;
+		AssaParticle_ParticleShot( lpChar , lpTarget , "Skill5AtalantaSnippyFearShot" , nullptr , 0 , 0 );
+		if ( local ) SendHit( lpTarget );
+		SkillPlaySound( SKILL_SOUND_SKILL_BLANDISH2 , lpChar->pX,lpChar->pY,lpChar->pZ );
+		break;
+
 	case SKILL_PLAY_CIRCLE_TRAP:
 		if ( lpChar->MotionEvent!=1 || !lpTarget || !WeaponTip( lpChar , tip ) ) break;
 		SkillPlaySound( SKILL_SOUND_PERFECT_AIM , lpChar->pX,lpChar->pY,lpChar->pZ );
@@ -499,7 +663,13 @@ int EventTierFiveSkill( smCHAR *lpChar )
 
 void TierFivePartyMember( smCHAR *lpChar , int play , int point )
 {
-	if ( play!=SKILL_PLAY_POWER_ENHANCEMENT || point<1 || point>10 ) return;
+	if ( point<1 || point>10 ) return;
+	if ( play==SKILL_PLAY_HOLY_BENEDIC ) {
+		if ( lpChar==lpCurPlayer ) TierFiveBuffGranted( play , point );
+		else HolyBenedicOn( lpChar , point );
+		return;
+	}
+	if ( play!=SKILL_PLAY_POWER_ENHANCEMENT ) return;
 	const int seconds = Power_Enhancement_Time[point-1];
 	PowerEnhancementAura( lpChar , seconds );
 	if ( lpChar!=lpCurPlayer || cSkill.SearchContiueSkillIndex( SKILL_POWER_ENHANCEMENT ) ) return;
@@ -511,4 +681,14 @@ void TierFivePartyMember( smCHAR *lpChar , int play , int point )
 int TierFiveMotionSpeedPercent( DWORD weaponCode )
 {
 	return TierFiveSpeedWeapon( weaponCode ) ? ContinueSkillValue( SKILL_HYPER_SONIC , Hyper_Sonic_Speed ) : 0;
+}
+
+void TierFiveBuffGranted( int play , int point )
+{
+	if ( point<1 || point>10 ) return;
+	const DWORD code = play==SKILL_PLAY_TALARIA ? SKILL_TALARIA : SKILL_HOLY_BENEDIC;
+	if ( cSkill.SearchContiueSkillIndex( code ) ) return;
+	GrantContinueSkill( code , ( code==SKILL_TALARIA ? Talaria_Time : Holy_Benedic_Time )[point-1] , point );
+	cInvenTory.SetItemToChar();
+	if ( code==SKILL_HOLY_BENEDIC ) HolyBenedicOn( lpCurPlayer , point );
 }

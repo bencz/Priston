@@ -6251,6 +6251,7 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 	}
 
 	//½ºÇÇµå
+	sinMoveSpeed += ContinueSkillValue( SKILL_TALARIA , Talaria_Speed );
 	sinChar->Move_Speed = (int)((((((ftalent +fhealth +fLevel+60)/150) - ( fNowWeight/  fMaxWeight)))+sinMoveSpeed)+sinAdd_fSpeed);
 	sinChar->Move_Speed +=1;
 

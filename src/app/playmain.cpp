@@ -2149,7 +2149,8 @@ int PlayPat3D()
 
 				if ( lpAttackSkill ) {
 					if ( lpAttackSkill->CODE==SKILL_HEALING || lpAttackSkill->CODE==SKILL_ENCHANT_WEAPON || 
-						lpAttackSkill->CODE==SKILL_VIRTUAL_LIFE || lpAttackSkill->CODE==SKILL_TRIUMPH_OF_VALHALLA ) 
+						lpAttackSkill->CODE==SKILL_VIRTUAL_LIFE || lpAttackSkill->CODE==SKILL_TRIUMPH_OF_VALHALLA ||
+						lpAttackSkill->CODE==SKILL_HOLY_BENEDIC ) 
 					{
 						if ( attack_UserMonster && lpAttackSkill->CODE==SKILL_HEALING )		//소환몬스터 힐링 가능하도록 처리
 							attack_UserMonster = 0;

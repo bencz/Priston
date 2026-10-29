@@ -3523,6 +3523,13 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 			if ( lpsmSock ) lpsmSock->Send2( (char *)lpTransCommand , lpTransCommand->size , TRUE );
 			break;
 
+		case smTRANSCODE_TALARIA:
+			// The server starts (1) and ends (2) Talaria on this player.
+			lpTransCommand = (smTRANS_COMMAND *)pData->Buff;
+			if ( lpTransCommand->WParam==1 ) TierFiveBuffGranted( SKILL_PLAY_TALARIA , lpTransCommand->LParam );
+			else cSkill.CancelContinueSkill( SKILL_TALARIA );
+			break;
+
 		case smTRANSCODE_CANCEL_SKILL:
 			//스킬 취소
 			lpTransCommand = (smTRANS_COMMAND *)pData->Buff;
@@ -3538,6 +3545,9 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 					break;
 				case SKILL_PLAY_RECALL_BLOODYKNIGHT:
 					cnt = SKILL_RECALL_BLOODYKNIGHT;
+					break;
+				case SKILL_PLAY_SUMMON_ARCUDA:
+					cnt = SKILL_SUMMON_ARCUDA;
 					break;
 			}
 			cSkill.CancelContinueSkill( cnt );
@@ -9798,6 +9808,7 @@ int RecvPartySkillFromServer( TRANS_PARTY_SKILL *lpTransPartySkill )
 		case SKILL_PLAY_MOURNING_OF_PRAY:
 		case SKILL_PLAY_HARD_TRAINING:
 		case SKILL_PLAY_POWER_ENHANCEMENT:
+		case SKILL_PLAY_HOLY_BENEDIC:
 			for( cnt=1;cnt<lpTransPartySkill->PartyCount;cnt++ ) {
 				smCHAR *lpMember = FindChrPlayer( lpTransPartySkill->dwPartyUser[cnt] );
 				if ( !lpMember ) continue;
@@ -9805,7 +9816,7 @@ int RecvPartySkillFromServer( TRANS_PARTY_SKILL *lpTransPartySkill )
 					AlasPartyMember( lpMember , lpTransPartySkill->Point );
 				else if ( lpTransPartySkill->dwSkillCode==SKILL_PLAY_HARD_TRAINING )
 					MartialArtistPartyMember( lpMember , lpTransPartySkill->Point );
-				else if ( lpTransPartySkill->dwSkillCode==SKILL_PLAY_POWER_ENHANCEMENT )
+				else if ( lpTransPartySkill->dwSkillCode==SKILL_PLAY_POWER_ENHANCEMENT || lpTransPartySkill->dwSkillCode==SKILL_PLAY_HOLY_BENEDIC )
 					TierFivePartyMember( lpMember , lpTransPartySkill->dwSkillCode , lpTransPartySkill->Point );
 				else
 					ShamanPartyMember( lpMember , lpTransPartySkill->dwSkillCode , lpTransPartySkill->Point ,
@@ -10336,6 +10347,10 @@ int RecvProcessSkill( smTRANS_COMMAND *lpTransCommand )
 	point = (lpTransCommand->WParam>>8)&0xF;
 
 	switch( dwSkillCode ) {
+		case SKILL_PLAY_HOLY_BENEDIC:
+			TierFiveBuffGranted( dwSkillCode , point );
+			break;
+
 		case SKILL_PLAY_HOLY_REFLECTION:
 			//홀리 리플렉션 타격 이펙트
 			sinSkillEffect_Holy_Reflection_Defense( lpCurPlayer );

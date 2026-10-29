@@ -282,14 +282,15 @@ srCRISTAL_MONSTER srMarvelCristalMonsterBoss[MARVELCRISTAL_MAX] = {
 	{ " 이미티르 가드 "		, 0 , 3		}
 };
 
-#define	srSKILL_MONSTER_MAX		4
+#define	srSKILL_MONSTER_MAX		5
 
 //스킬소환 몬스터
 srCRISTAL_MONSTER	srSkillMonster[srSKILL_MONSTER_MAX] = {
 	{ "메탈 고렘"		, 0 , 0	},
 	{ "울버린"			, 0 , 0	},
 	{ "파이어 엘레멘탈"	, 0 , 0	},
-	{ "저주받은 블러디나이트"	, 0 , 0	}
+	{ "저주받은 블러디나이트"	, 0 , 0	},
+	{ "아르쿠다"			, 0 , 0	}
 };
 
 // 장별 - 소울스톤
@@ -3450,6 +3451,10 @@ smCHAR *OpenMonsterFromSkill( DWORD SkillCode , int x, int y, int z , rsPLAYINFO
 			break;
 		case SKILL_PLAY_RECALL_BLOODYKNIGHT:
 			lpCristalMonster = &srSkillMonster[3];
+			SkillMonsterAttackFlag = TRUE;
+			break;
+		case SKILL_PLAY_SUMMON_ARCUDA:
+			lpCristalMonster = &srSkillMonster[4];
 			SkillMonsterAttackFlag = TRUE;
 			break;
 	}
@@ -10398,6 +10403,7 @@ int srPlayMain()
 		if ( AutoPlayServer ) srAutoPlayMain();
 		srAutoTransPlay();
 		rsChangeJob5QuestUpdate();
+		rsUpdateTalaria();
 		if ( LoginServer ) srBillingMain();		//빌링 처리 함수
 
 		cnt++;
@@ -10910,6 +10916,10 @@ int AddNewPlayInfo( smWINSOCK *lpsmSock )
 	rsPlayInfo[cnt].dwSkill_BloodyBerserker_Param = 0;
 	rsPlayInfo[cnt].dwSkill_Amplified_Time = 0;
 	rsPlayInfo[cnt].dwSkill_Amplified_Param = 0;
+	rsPlayInfo[cnt].dwSkill_HolyBenedic_Time = 0;
+	rsPlayInfo[cnt].dwSkill_HolyBenedic_Param = 0;
+	rsPlayInfo[cnt].dwSkill_Talaria_Time = 0;
+	rsPlayInfo[cnt].dwSkill_Talaria_Param = 0;
 	rsPlayInfo[cnt].dwSkill_Vague_Param = 0;
 
 	rsPlayInfo[cnt].dwSkill_ForceOfNature_Time = 0;
@@ -29334,11 +29344,13 @@ int rsUpdateSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand )
 		case SKILL_PLAY_RECALL_WOLVERIN:
 		case SKILL_PLAY_FIRE_ELEMENTAL:
 		case SKILL_PLAY_RECALL_BLOODYKNIGHT:
+		case SKILL_PLAY_SUMMON_ARCUDA:
 
 		case SKILL_METAL_GOLEM:
 		case SKILL_RECALL_WOLVERIN:
 		case SKILL_FIRE_ELEMENTAL:
 		case SKILL_RECALL_BLOODYKNIGHT:
+		case SKILL_SUMMON_ARCUDA:
 
 			if ( lpPlayInfo->lpLinkChar && lpPlayInfo->lpLinkChar->dwObjectSerial==lpPlayInfo->dwLinkCharCode && lpPlayInfo->lpLinkChar->HoSkillCode ) {
 				//소환몹 모드 변경
@@ -29441,6 +29453,8 @@ int rsCancelSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand )
 			lpPlayInfo->dwSkill_BloodyBerserker_Param = 0;
 			lpPlayInfo->dwSkill_Amplified_Time = 0;
 			lpPlayInfo->dwSkill_Amplified_Param = 0;
+			lpPlayInfo->dwSkill_HolyBenedic_Time = 0;
+			lpPlayInfo->dwSkill_HolyBenedic_Param = 0;
 			lpPlayInfo->dwSkill_AdventMigal_Time = 0;
 			lpPlayInfo->dwSkill_AdventMigal_Param = 0;
 			
@@ -29555,6 +29569,13 @@ int rsProcessSkillPartyUser( rsPLAYINFO *lpPlayInfo , TRANS_PARTY_SKILL *lpTrans
 		case SKILL_PLAY_HARD_TRAINING:
 			return TRUE;
 
+		case SKILL_PLAY_HOLY_BENEDIC:
+			// A running Holy Benedic is kept and the packet is not passed on to that member.
+			if ( lpPlayInfo->dwSkill_HolyBenedic_Time>dwPlayServTime ) return FALSE;
+			lpPlayInfo->dwSkill_HolyBenedic_Time = dwPlayServTime + (Holy_Benedic_Time[point]*1000);
+			lpPlayInfo->dwSkill_HolyBenedic_Param = Holy_Benedic_Undead[point];
+			return TRUE;
+
 		case SKILL_PLAY_POWER_ENHANCEMENT:
 			// A running Power Enhancement is kept and the packet is not passed on to that member.
 			if ( lpPlayInfo->dwSkill_PowerEnhancement_Time>=dwPlayServTime ) return FALSE;
@@ -29593,6 +29614,7 @@ static bool rsPartySkillAllowed( rsPLAYINFO *lpPlayInfo , DWORD play )
 		case SKILL_PLAY_MOURNING_OF_PRAY:	job = JOBCODE_SHAMAN; break;
 		case SKILL_PLAY_HARD_TRAINING:		job = JOBCODE_MARTIALARTIST; break;
 		case SKILL_PLAY_POWER_ENHANCEMENT:	job = JOBCODE_MECHANICIAN; break;
+		case SKILL_PLAY_HOLY_BENEDIC:		job = JOBCODE_KNIGHT; break;
 		default:							return true;
 	}
 	return lpPlayInfo->smCharInfo.JOB_CODE==job && rsCheckSkillLevel( lpPlayInfo , play );
@@ -29618,6 +29640,29 @@ int	rsRecvSkillPartyUser( rsPLAYINFO *lpPlayInfo , TRANS_PARTY_SKILL *lpTransPar
 	}
 
 	return TRUE;
+}
+
+// Talaria lives on the server: it tells the player when it starts (1) and ends (2).
+static void rsSendTalaria( rsPLAYINFO *lpPlayInfo , int state )
+{
+	smTRANS_COMMAND command;
+	ZeroMemory( &command , sizeof(smTRANS_COMMAND) );
+	command.size = sizeof(smTRANS_COMMAND);
+	command.code = smTRANSCODE_TALARIA;
+	command.WParam = state;
+	command.LParam = lpPlayInfo->dwSkill_Talaria_Param;
+	if ( lpPlayInfo->lpsmSock ) lpPlayInfo->lpsmSock->Send2( (char *)&command , command.size , TRUE );
+}
+
+void rsUpdateTalaria()
+{
+	for ( int cnt=0 ; cnt<CONNECTMAX ; cnt++ ) {
+		rsPLAYINFO *lpPlayInfo = &rsPlayInfo[cnt];
+		if ( !lpPlayInfo->dwSkill_Talaria_Time || lpPlayInfo->dwSkill_Talaria_Time>dwPlayServTime ) continue;
+		rsSendTalaria( lpPlayInfo , 2 );
+		lpPlayInfo->dwSkill_Talaria_Time = 0;
+		lpPlayInfo->dwSkill_Talaria_Param = 0;
+	}
 }
 
 //스킬 실행
@@ -29942,6 +29987,43 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 			}
 			break;
 
+
+		case SKILL_PLAY_HOLY_BENEDIC:
+			// On the caster (always renewed), or on another player who has none running.
+			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_KNIGHT || !rsCheckSkillLevel( lpPlayInfo , dwSkillCode ) ) break;
+			lpPlayInfo2 = lpTransCommand->SParam ? srFindUserFromSerial( lpTransCommand->SParam ) : lpPlayInfo;
+			if ( !lpPlayInfo2 || (lpPlayInfo2!=lpPlayInfo && lpPlayInfo2->dwSkill_HolyBenedic_Time>=dwPlayServTime) ) break;
+			lpPlayInfo2->dwSkill_HolyBenedic_Time = dwPlayServTime+Holy_Benedic_Time[point]*1000;
+			lpPlayInfo2->dwSkill_HolyBenedic_Param = Holy_Benedic_Undead[point];
+			if ( lpPlayInfo2!=lpPlayInfo && lpPlayInfo2->lpsmSock )
+				lpPlayInfo2->lpsmSock->Send2( (char *)lpTransCommand , lpTransCommand->size , TRUE );
+			break;
+
+		case SKILL_PLAY_TALARIA:
+			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_ATALANTA || !rsCheckSkillLevel( lpPlayInfo , dwSkillCode ) ) break;
+			lpPlayInfo2 = lpTransCommand->SParam ? srFindUserFromSerial( lpTransCommand->SParam ) : lpPlayInfo;
+			if ( !lpPlayInfo2 || (lpPlayInfo2!=lpPlayInfo && lpPlayInfo2->dwSkill_Talaria_Time>=dwPlayServTime) ) break;
+			lpPlayInfo2->dwSkill_Talaria_Time = dwPlayServTime+Talaria_Time[point]*1000;
+			lpPlayInfo2->dwSkill_Talaria_Param = point+1;
+			rsSendTalaria( lpPlayInfo2 , 1 );
+			break;
+
+		case SKILL_PLAY_SUMMON_ARCUDA:
+			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_ATALANTA || !rsCheckSkillLevel( lpPlayInfo , dwSkillCode ) ) break;
+			lpChar = OpenMonsterFromSkill( dwSkillCode , lpPlayInfo->Position.x,lpPlayInfo->Position.y,lpPlayInfo->Position.z, lpPlayInfo ,0);
+			if ( lpChar ) {
+				lpChar->dwUpdateCharInfoTime = dwPlayServTime+355*1000;
+				lpChar->smCharInfo.Attack_Damage[0] = Summon_Arcuda_Damage[point][0];
+				lpChar->smCharInfo.Attack_Damage[1] = Summon_Arcuda_Damage[point][1];
+				lpChar->smCharInfo.Attack_Rating = Summon_Arcuda_Hit[point];
+				lpChar->smCharInfo.Defence = Summon_Arcuda_Defense[point]+lpPlayInfo->smCharInfo.Dexterity*2;
+				lpChar->smCharInfo.Life[0] = Summon_Arcuda_Life[point];
+				lpChar->smCharInfo.Life[1] = Summon_Arcuda_Life[point];
+				lpChar->sMoveStepCount[0] = 1;
+				lpChar->sMoveStepCount[1] = 2;
+				lpChar->smCharInfo.wPlayClass[1] = fONE+point*15;
+			}
+			break;
 
 		case SKILL_PLAY_AMPLIFIED:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_PIKEMAN && rsCheckSkillLevel( lpPlayInfo , dwSkillCode ) ) {
