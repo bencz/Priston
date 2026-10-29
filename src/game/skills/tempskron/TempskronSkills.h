@@ -408,6 +408,22 @@ extern int Shadow_Master_AddHit[10];              //명중력 증가
 extern int Shadow_Master_ShadowNum[10];			  //잔상 콤보의 증가
 extern int Shadow_Master_UseMana[10];
 
+// Pikeman tier 5
+extern int Dancing_Reaper_UseMana[10];
+extern int Dancing_Reaper_Damage[10];
+extern int Final_Spear_UseMana[10];
+extern int Final_Spear_Range[10];
+extern int Final_Spear_MaxHits[10];
+extern int Final_Spear_Damage[10][2];
+extern int Amplified_UseMana[10];
+extern int Amplified_Time[10];
+extern int Amplified_Absorb[10];
+extern int Amplified_Accuracy[10];
+extern int Amplified_Damage[10];
+extern int Side_Spin_Attack_UseMana[10];
+extern int Side_Spin_Attack_Damage[10];
+extern int Side_Spin_Attack_LifeAbsorb[10];
+
 
 ///////////////////////////아쳐 스킬 전역변수
 //스카우트 호크 
@@ -497,6 +513,23 @@ extern int Force_Of_Nature_AddHit[10];			  //추가 명중력
 extern int Force_Of_Nature_FalconAddDamage[10];	  //펠컨의 추가 공격력
 extern int Force_Of_Nature_Time[10];              //유지시간
 extern int Force_Of_Nature_UseMana[10];
+
+// Archer tier 5
+extern int Evade_Shot_UseMana[10];
+extern int Evade_Shot_Damage[10];
+extern int Evade_Shot_Time[10];
+extern int Thunder_Roop_UseMana[10];
+extern int Thunder_Roop_Accuracy[10];
+extern int Thunder_Roop_Damage[10];
+extern int Thunder_Roop_Range[10];
+extern int Nature_Splash_UseMana[10];
+extern int Nature_Splash_Range[10];
+extern int Nature_Splash_Damage[10];
+extern int Circle_Trap_UseMana[10];
+extern int Circle_Trap_Damage[10];
+extern int Circle_Trap_Range[10];
+extern int Circle_Trap_Slow[10];
+extern float Circle_Trap_Time[10];
 
 
 

@@ -30,8 +30,8 @@ int StealthDamagePercent( rsPLAYINFO *lpPlayInfo );
 int StealthSightPercent( rsPLAYINFO *lpPlayInfo );
 // Whether an Advent Migal or Advent Midranda is active on the player.
 bool rsHasShamanCompanion( rsPLAYINFO *lpPlayInfo );
-// Haunt's drain, Soul Manacle's hold and Power Dash's stun on a monster the hit reached.
-void rsSkillHitEffect( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , DWORD skillCode );
+// Drains and holds of a skill hit that reached the monster; lifeBefore is its life before the hit.
+void rsSkillHitEffect( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , DWORD skillCode , int lifeBefore );
 // Extra evasion of a timed buff (Vague, Alas): tells the player and returns true when the attack
 // is evaded; clears the buff once it has expired.
 bool rsBuffEvades( rsPLAYINFO *lpPlayInfo , DWORD &time , DWORD &param , const int *percent , DWORD play , DWORD attacker , const char *attackerName );

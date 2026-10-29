@@ -395,3 +395,27 @@ int F_Force_Of_Nature()
 	sinUseManaStamina(pUseSkill);
 	return TRUE;
 }
+
+int F_Evade_Shot()
+{
+	sinUseManaStamina(pUseSkill);
+	return TRUE;
+}
+
+int F_Thunder_Roop()
+{
+	sinUseManaStamina(pUseSkill);
+	return TRUE;
+}
+
+int F_Nature_Splash()
+{
+	sinUseManaStamina(pUseSkill);
+	return TRUE;
+}
+
+int F_Circle_Trap()
+{
+	sinUseManaStamina(pUseSkill);
+	return TRUE;
+}

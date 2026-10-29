@@ -16,3 +16,7 @@ int F_Assassin_Eye();       //어쌔신 아이
 int F_Charging_Strike();    //차징 스트라이크
 int F_Vague();              //베이그
 int F_Shadow_Master();      //새됴우 마스터
+int F_Dancing_Reaper();
+int F_Final_Spear();
+int F_Amplified();
+int F_Side_Spin_Attack();

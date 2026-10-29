@@ -16,6 +16,10 @@ void TestTierLevels()
         {JOBCODE_MECHANICIAN, SKILL_PLAY_ROLLING_SMASH}, {JOBCODE_MECHANICIAN, SKILL_PLAY_POWER_ENHANCEMENT},
         {JOBCODE_FIGHTER, SKILL_PLAY_DOWN_HIT}, {JOBCODE_FIGHTER, SKILL_PLAY_POWER_DASH},
         {JOBCODE_FIGHTER, SKILL_PLAY_MORTAL_BLOW}, {JOBCODE_FIGHTER, SKILL_PLAY_BLOODY_BERSERKER},
+        {JOBCODE_PIKEMAN, SKILL_PLAY_DANCING_REAPER}, {JOBCODE_PIKEMAN, SKILL_PLAY_FINAL_SPEAR},
+        {JOBCODE_PIKEMAN, SKILL_PLAY_AMPLIFIED}, {JOBCODE_PIKEMAN, SKILL_PLAY_SIDE_SPIN_ATTACK},
+        {JOBCODE_ARCHER, SKILL_PLAY_EVADE_SHOT}, {JOBCODE_ARCHER, SKILL_PLAY_THUNDER_ROOP},
+        {JOBCODE_ARCHER, SKILL_PLAY_NATURE_SPLASH}, {JOBCODE_ARCHER, SKILL_PLAY_CIRCLE_TRAP},
     };
     for (const auto& tier : tiers)
     {
@@ -28,12 +32,19 @@ void TestStrikes()
 {
     auto mechanician = Player(JOBCODE_MECHANICIAN, 90);
     auto fighter = Player(JOBCODE_FIGHTER, 90);
+    auto pikeman = Player(JOBCODE_PIKEMAN, 90);
+    auto archer = Player(JOBCODE_ARCHER, 90);
     auto monster = Monster(800);
+    monster->smCharInfo.Brood = smCHAR_MONSTER_UNDEAD;
     struct Boost { int play; const int* table; rsPLAYINFO* owner; rsPLAYINFO* other; };
     const Boost boosts[] = {
         {SKILL_PLAY_ROLLING_SMASH, Rolling_Smash_Damage, mechanician.get(), fighter.get()},
         {SKILL_PLAY_DOWN_HIT, Down_Hit_Damage, fighter.get(), mechanician.get()},
         {SKILL_PLAY_POWER_DASH, Power_Dash_Damage, fighter.get(), mechanician.get()},
+        {SKILL_PLAY_DANCING_REAPER, Dancing_Reaper_Damage, pikeman.get(), archer.get()},
+        {SKILL_PLAY_SIDE_SPIN_ATTACK, Side_Spin_Attack_Damage, pikeman.get(), archer.get()},
+        {SKILL_PLAY_EVADE_SHOT, Evade_Shot_Damage, archer.get(), pikeman.get()},
+        {SKILL_PLAY_THUNDER_ROOP, Thunder_Roop_Damage, archer.get(), pikeman.get()},
     };
     for (const auto& boost : boosts)
         for (int point = 1; point <= 10; ++point)
@@ -44,25 +55,76 @@ void TestStrikes()
             SingleHit other(boost.play, point, 1000);
             Require(!rsSetSkillAttack(boost.other, monster.get(), &other.attack, &other.packet), "Another class used a tier-5 strike");
         }
+
+    // Thunder Roop takes 30% more from normal monsters.
+    monster->smCharInfo.Brood = smCHAR_MONSTER_NORMAL;
+    SingleHit roop(SKILL_PLAY_THUNDER_ROOP, 10, 1000);
+    rsSetSkillAttack(archer.get(), monster.get(), &roop.attack, &roop.packet);
+    const int boosted = 1000 + 1000 * Thunder_Roop_Damage[9] / 100;
+    Require(roop.attack.Power == boosted + boosted * 30 / 100, "Thunder Roop bonus on normal monsters");
 }
 
+void TestStunsAndDrain()
+{
+    auto archer = Player(JOBCODE_ARCHER, 90);
+    for (int point = 1; point <= 10; ++point)
+    {
+        auto monster = Monster(1200 + point, 0);
+        rsSkillHitEffect(archer.get(), monster.get(), SkillCode(SKILL_PLAY_EVADE_SHOT, point), monster->smCharInfo.Life[0]);
+        Require(monster->PlayStopCount == Evade_Shot_Time[point - 1] << 4, "Evade Shot hold mismatch");
+    }
+    for (const int playClass : {1, 2})
+    {
+        auto boss = Monster(1250 + playClass, 0);
+        boss->smCharInfo.wPlayClass[0] = static_cast<short>(playClass);
+        rsSkillHitEffect(archer.get(), boss.get(), SkillCode(SKILL_PLAY_EVADE_SHOT, 10), boss->smCharInfo.Life[0]);
+        Require(boss->PlayStopCount == 0, "Evade Shot held a boss or a class-2 monster");
+    }
+
+    auto pikeman = Player(JOBCODE_PIKEMAN, 90);
+    pikeman->smCharInfo.Life[1] = 10000;
+    for (int point = 1; point <= 10; ++point)
+    {
+        // Side Spin Attack drains a share of the maximum life from a monster above half of it, bosses included.
+        auto boss = Monster(1300 + point, 10000);
+        boss->smCharInfo.wPlayClass[0] = 1;
+        rsSkillHitEffect(pikeman.get(), boss.get(), SkillCode(SKILL_PLAY_SIDE_SPIN_ATTACK, point), boss->smCharInfo.Life[0]);
+        Require(boss->smCharInfo.Life[0] == 10000 - 10000 * Side_Spin_Attack_LifeAbsorb[point - 1] / 100,
+            "Side Spin Attack drain mismatch");
+    }
+    auto wounded = Monster(1400, 10000);
+    wounded->smCharInfo.Life[0] = 5000;
+    rsSkillHitEffect(pikeman.get(), wounded.get(), SkillCode(SKILL_PLAY_SIDE_SPIN_ATTACK, 10), 5000);
+    Require(wounded->smCharInfo.Life[0] == 5000, "Side Spin Attack drained a monster at half of its life");
+    // The gate reads the life before the hit: a monster above half before it is still drained.
+    auto struck = Monster(1402, 10000);
+    struck->smCharInfo.Life[0] = 4700;
+    rsSkillHitEffect(pikeman.get(), struck.get(), SkillCode(SKILL_PLAY_SIDE_SPIN_ATTACK, 10), 5500);
+    Require(struck->smCharInfo.Life[0] == 4700 - 10000 * Side_Spin_Attack_LifeAbsorb[9] / 100, "Side Spin Attack read the life after the hit");
+    auto undead = Monster(1401, 10000);
+    undead->smCharInfo.Brood = smCHAR_MONSTER_UNDEAD;
+    rsSkillHitEffect(pikeman.get(), undead.get(), SkillCode(SKILL_PLAY_SIDE_SPIN_ATTACK, 10), undead->smCharInfo.Life[0]);
+    Require(undead->smCharInfo.Life[0] == 10000, "Side Spin Attack drained the undead");
+}
+
+// Monsters without life: the hold is checked without a loaded motion table.
 void TestPowerDashStun()
 {
     auto fighter = Player(JOBCODE_FIGHTER, 90);
     for (int point = 1; point <= 10; ++point)
     {
-        auto monster = Monster(900 + point);
-        rsSkillHitEffect(fighter.get(), monster.get(), SkillCode(SKILL_PLAY_POWER_DASH, point));
-        Require(monster->PlayStunCount == Power_Dash_Time[point - 1] << 4, "Power Dash stun mismatch");
+        auto monster = Monster(900 + point, 0);
+        rsSkillHitEffect(fighter.get(), monster.get(), SkillCode(SKILL_PLAY_POWER_DASH, point), monster->smCharInfo.Life[0]);
+        Require(monster->PlayStopCount == Power_Dash_Time[point - 1] << 4, "Power Dash hold mismatch");
     }
-    auto boss = Monster(950);
+    auto boss = Monster(950, 0);
     boss->smCharInfo.wPlayClass[0] = 1;
-    rsSkillHitEffect(fighter.get(), boss.get(), SkillCode(SKILL_PLAY_POWER_DASH, 10));
-    Require(boss->PlayStunCount == 0, "A boss was stunned by Power Dash");
+    rsSkillHitEffect(fighter.get(), boss.get(), SkillCode(SKILL_PLAY_POWER_DASH, 10), boss->smCharInfo.Life[0]);
+    Require(boss->PlayStopCount == 0, "A boss was stunned by Power Dash");
     auto knight = Player(JOBCODE_KNIGHT, 90);
-    auto monster = Monster(960);
-    rsSkillHitEffect(knight.get(), monster.get(), SkillCode(SKILL_PLAY_POWER_DASH, 10));
-    Require(monster->PlayStunCount == 0, "Another class stunned with Power Dash");
+    auto monster = Monster(960, 0);
+    rsSkillHitEffect(knight.get(), monster.get(), SkillCode(SKILL_PLAY_POWER_DASH, 10), monster->smCharInfo.Life[0]);
+    Require(monster->PlayStopCount == 0, "Another class stunned with Power Dash");
 }
 
 void TestAreas()
@@ -93,6 +155,28 @@ void TestAreas()
         RangeHit beyond(SKILL_PLAY_MORTAL_BLOW, point, Mortal_Blow_MaxHits[point - 1] + 2);
         Require(!rsSetSkillRangeAttack(fighter.get(), nullptr, &beyond.attack, &beyond.area, &beyond.packet),
             "Mortal Blow hit more than its maximum");
+
+        // Final Spear: a flat roll on up to six monsters.
+        auto pikeman = Player(JOBCODE_PIKEMAN, 90);
+        RangeHit spear(SKILL_PLAY_FINAL_SPEAR, point, 6);
+        Require(rsSetSkillRangeAttack(pikeman.get(), nullptr, &spear.attack, &spear.area, &spear.packet) &&
+            spear.area.AttackSize == Final_Spear_Range[point - 1] && spear.area.AttackState == 0 &&
+            spear.area.Power >= Final_Spear_Damage[point - 1][0] && spear.area.Power <= Final_Spear_Damage[point - 1][1],
+            "Final Spear damage mismatch");
+        RangeHit seven(SKILL_PLAY_FINAL_SPEAR, point, 7);
+        Require(!rsSetSkillRangeAttack(pikeman.get(), nullptr, &seven.attack, &seven.area, &seven.packet),
+            "Final Spear hit more than six");
+
+        // Nature Splash and Circle Trap: the attack roll raised by their rate.
+        auto archer = Player(JOBCODE_ARCHER, 90);
+        RangeHit splash(SKILL_PLAY_NATURE_SPLASH, point, 3);
+        Require(rsSetSkillRangeAttack(archer.get(), nullptr, &splash.attack, &splash.area, &splash.packet) &&
+            splash.area.AttackSize == Nature_Splash_Range[point - 1] &&
+            splash.area.Power == 100 + 100 * Nature_Splash_Damage[point - 1] / 100, "Nature Splash damage mismatch");
+        RangeHit trap(SKILL_PLAY_CIRCLE_TRAP, point, 3);
+        Require(rsSetSkillRangeAttack(archer.get(), nullptr, &trap.attack, &trap.area, &trap.packet) &&
+            trap.area.AttackSize == Circle_Trap_Range[point - 1] &&
+            trap.area.Power == 100 + 100 * Circle_Trap_Damage[point - 1] / 100, "Circle Trap damage mismatch");
 
         // Cyclone Strike shares the rule and keeps its own tables.
         const int* cyclone = Cyclone_Strike_AreaDamage[point - 1];
@@ -156,6 +240,35 @@ void TestPowerEnhancement()
     }
 }
 
+void TestAmplified()
+{
+    auto monster = Monster(1500);
+    for (int point = 1; point <= 10; ++point)
+    {
+        auto pikeman = Player(JOBCODE_PIKEMAN, 90);
+        pikeman->dwSkill_Amplified_Time = dwPlayServTime + 60000;
+        pikeman->dwSkill_Amplified_Param = point - 1;
+        SingleHit reaper(SKILL_PLAY_DANCING_REAPER, point, 1000);
+        reaper.packet.Power[0] = 1000;
+        reaper.packet.Power[1] = 1000;
+        rsSetSkillAttack(pikeman.get(), monster.get(), &reaper.attack, &reaper.packet);
+        const int raised = 1000 + 1000 * Amplified_Damage[point - 1] / 100;
+        Require(reaper.attack.Power == raised + raised * Dancing_Reaper_Damage[point - 1] / 100, "Amplified on a skill hit");
+        // A normal attack is raised in rsSetSkillPlus; a skill hit only at rsSetSkillAttack's head.
+        SingleHit normal(0, 1, 0);
+        normal.packet.SkillCode = 0;
+        normal.packet.Power[0] = 1000;
+        normal.packet.Power[1] = 1000;
+        rsSetSkillPlus(pikeman.get(), monster.get(), &normal.attack, &normal.packet);
+        Require(normal.attack.Power == raised, "Amplified on a normal attack");
+        rsSetSkillPlus(pikeman.get(), monster.get(), &reaper.attack, &reaper.packet);
+        Require(reaper.packet.Power[1] == raised, "Amplified raised a skill hit twice");
+        int taken = 100;
+        Require(rsAbsorbByBuff(pikeman->dwSkill_Amplified_Time, pikeman->dwSkill_Amplified_Param, Amplified_Absorb, taken) &&
+            taken == 100 - Amplified_Absorb[point - 1], "Amplified damage taken");
+    }
+}
+
 void TestBloodyBerserker()
 {
     auto monster = Monster(1100);
@@ -181,7 +294,9 @@ int RunTierFiveSkillServerTests()
     TestStrikes();
     TestPowerDashStun();
     TestAreas();
+    TestStunsAndDrain();
     TestPowerEnhancement();
+    TestAmplified();
     TestBloodyBerserker();
     std::cout << "Original classes' tier 5: tiers, strikes, stun, areas and buffs checked on the server.\n";
     return 0;

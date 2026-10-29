@@ -345,7 +345,8 @@ int smCHAR::SendTransAttack( smCHAR *lpChar , smWINSOCK *lpsmsock , int AttackCo
 	}
 	if ( !rsAbsorbByBuff( lpPlayInfo->dwSkill_BloodyBerserker_Time , lpPlayInfo->dwSkill_BloodyBerserker_Param , Bloody_Berserker_Absorb , TransAttackData.Power ) ||
 		!rsAbsorbByBuff( lpPlayInfo->dwSkill_RainMaker_Time , lpPlayInfo->dwSkill_RainMaker_Param , Rain_Maker_Absorb , TransAttackData.Power ) ||
-		!rsAbsorbByBuff( lpPlayInfo->dwSkill_NervesOfSteel_Time , lpPlayInfo->dwSkill_NervesOfSteel_Param , Nerves_Of_Steel_Absorb , TransAttackData.Power ) )
+		!rsAbsorbByBuff( lpPlayInfo->dwSkill_NervesOfSteel_Time , lpPlayInfo->dwSkill_NervesOfSteel_Param , Nerves_Of_Steel_Absorb , TransAttackData.Power ) ||
+		!rsAbsorbByBuff( lpPlayInfo->dwSkill_Amplified_Time , lpPlayInfo->dwSkill_Amplified_Param , Amplified_Absorb , TransAttackData.Power ) )
 		return FALSE;
 	
 

@@ -10224,14 +10224,17 @@ int SkillPlay_MummyLord_Effect( smCHAR *lpChar , int Range )
 //베놈 스피어 스킬 연출 ( 이펙트 실현 )
 int SkillPlay_VenomSpear_Effect( smCHAR *lpChar , int SkillPoint )
 {
+	return SkillPlay_AreaTargets_Effect( lpChar , VenomSpear_Range[SkillPoint-1] , Divine_Lightning_Num[SkillPoint-1] , AssaParticle_VeonmSpear );
+}
+
+// Draws on the caster's selected targets, or for watchers on up to count monsters within range of the caster.
+int SkillPlay_AreaTargets_Effect( smCHAR *lpChar , int range , int count , void (*draw)( smCHAR *lpTarget ) )
+{
 	int cnt,TargetCount;
 	int x,y,z,dist;
-	int	LightningCount;
 	int cCount;
 	smCHAR *lpTarChar;
-	int range;
 
-	range = VenomSpear_Range[ SkillPoint-1 ];
 	range *= range;
 
 	TargetCount = 0;
@@ -10240,14 +10243,12 @@ int SkillPlay_VenomSpear_Effect( smCHAR *lpChar , int SkillPoint )
 		for( cnt=0;cnt<DivineLightning_Target_Count;cnt++ ) {
 			lpTarChar = FindAutoPlayer( dwSkill_DivineLightning_Target[cnt] );
 			if ( lpTarChar ) {
-				AssaParticle_VeonmSpear( lpTarChar );
+				draw( lpTarChar );
 				TargetCount++;
 			}
 		}
 	}
 	else {
-		LightningCount = Divine_Lightning_Num[ SkillPoint-1 ];
-
 		for( cnt=0;cnt<OTHER_PLAYER_MAX;cnt++ ) {
 			cCount = (DivineLightning_FindCount+cnt)&OTHER_PLAYER_MASK;
 			if ( chrOtherPlayer[cCount].Flag && chrOtherPlayer[cCount].dwObjectSerial &&
@@ -10262,9 +10263,9 @@ int SkillPlay_VenomSpear_Effect( smCHAR *lpChar , int SkillPoint )
 				dist = x*x+y*y+z*z;
 
 				if ( dist<range ) {
-					AssaParticle_VeonmSpear( &chrOtherPlayer[cCount] );
+					draw( &chrOtherPlayer[cCount] );
 					TargetCount++;
-					if ( TargetCount>=LightningCount ) {
+					if ( TargetCount>=count ) {
 						DivineLightning_FindCount = cCount;
 						break;
 					}

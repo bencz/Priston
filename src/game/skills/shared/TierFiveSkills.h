@@ -8,7 +8,7 @@ int IsTierFiveSkill( DWORD code );
 int IsTierFivePlay( int play );
 int OpenPlayTierFiveSkill( sSKILL *lpSkill );
 int PlayTierFiveSkillAttack( sSKILL *lpSkill , smCHAR *lpChar );
-int TierFiveSkillRange( sSKILL *lpSkill );
+int TierFiveSkillRange( sSKILL *lpSkill , int attackRange );
 void BeginTierFiveSkill( smCHAR *lpChar , int skillCode );
 int EventTierFiveSkill( smCHAR *lpChar );
 void TierFivePartyMember( smCHAR *lpChar , int play , int point );

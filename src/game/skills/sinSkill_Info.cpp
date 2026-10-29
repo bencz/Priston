@@ -609,6 +609,22 @@ int Shadow_Master_AddHit[10]        = {110,120,130,140,150,160,170,180,190,200};
 int Shadow_Master_ShadowNum[10]     = {3,3,4,4,5,5,6,6,7,7};					 //잔상 콤보의 증가
 int Shadow_Master_UseMana[10]       = {52,55,58,61,64,67,70,73,76,79};
 
+// Pikeman tier 5 (ePT tables)
+int Dancing_Reaper_UseMana[10]	= {58,61,64,67,70,73,76,79,82,85};
+int Dancing_Reaper_Damage[10]	= {60,80,100,120,140,160,180,200,220,240};
+int Final_Spear_UseMana[10]	= {63,66,69,72,75,78,81,84,87,90};
+int Final_Spear_Range[10]	= {120,130,140,150,160,170,180,190,200,210};
+int Final_Spear_MaxHits[10]	= {6,6,6,6,6,6,6,6,6,6};
+int Final_Spear_Damage[10][2]	= {{250,300},{270,350},{290,400},{310,450},{330,500},{350,550},{370,600},{390,650},{410,700},{430,750}};
+int Amplified_UseMana[10]	= {86,90,94,98,102,106,110,114,118,122};
+int Amplified_Time[10]	= {240,280,320,360,400,440,480,520,560,600};
+int Amplified_Absorb[10]	= {-5,-7,-9,-11,-13,-15,-17,-19,-21,-23};
+int Amplified_Accuracy[10]	= {30,35,40,45,50,55,60,65,70,75};
+int Amplified_Damage[10]	= {30,40,50,60,70,80,90,100,110,120};
+int Side_Spin_Attack_UseMana[10]	= {70,75,80,85,90,95,100,105,110,115};
+int Side_Spin_Attack_Damage[10]	= {40,60,80,100,120,140,160,180,200,220};
+int Side_Spin_Attack_LifeAbsorb[10]	= {10,13,16,19,22,25,28,31,34,37};
+
 //[아쳐]
 //리콜 울버린
 int Recall_Wolverin_Damage[10][2] = {{50,75},{55,80},{60,85},{65,90},{70,95},
@@ -632,6 +648,23 @@ int Force_Of_Nature_AddHit[10]         = {20,30,40,50,60,70,80,90,100,110};	  //
 int Force_Of_Nature_FalconAddDamage[10]= {22,26,30,34,38,42,46,50,54,58};	  //펠컨의 추가 공격력
 int Force_Of_Nature_Time[10]           = {120,140,160,180,200,220,240,260,280,300};     //유지시간
 int Force_Of_Nature_UseMana[10]        = {51,54,57,60,63,66,69,72,75,78};
+
+// Archer tier 5 (ePT tables)
+int Evade_Shot_UseMana[10]	= {40,43,46,49,52,55,58,61,64,67};
+int Evade_Shot_Damage[10]	= {65,78,91,104,117,130,143,156,169,182};
+int Evade_Shot_Time[10]	= {4,6,8,10,12,13,14,15,16,17};
+int Thunder_Roop_UseMana[10]	= {40,43,46,49,52,55,58,61,64,67};
+int Thunder_Roop_Accuracy[10]	= {55,57,61,67,75,85,97,111,127,145};
+int Thunder_Roop_Damage[10]	= {80,105,130,155,180,205,230,255,280,305};
+int Thunder_Roop_Range[10]	= {20,25,30,35,40,45,50,55,60,65};
+int Nature_Splash_UseMana[10]	= {45,48,51,54,57,60,63,66,69,72};
+int Nature_Splash_Range[10]	= {95,100,105,110,115,120,125,130,135,140};
+int Nature_Splash_Damage[10]	= {70,90,110,130,150,170,190,210,230,250};
+int Circle_Trap_UseMana[10]	= {83,85,87,89,91,93,95,97,99,101};
+int Circle_Trap_Damage[10]	= {115,135,155,175,195,215,235,255,275,295};
+int Circle_Trap_Range[10]	= {95,100,105,110,115,120,125,130,135,140};
+int Circle_Trap_Slow[10]	= {10,12,14,16,18,20,22,24,26,28};
+float Circle_Trap_Time[10]	= {0.5f,1.0f,1.5f,2.0f,2.5f,3.0f,3.5f,4.0f,4.5f,5.0f};
 
 //[나이트]
 //디바인 피어싱

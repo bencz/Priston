@@ -34,9 +34,9 @@ struct SkillFixture
 {
     const char* name;
     const char* buttonStem;
-    // Candidate order does not specify execution order or attachment. Three is
+    // Candidate order does not specify execution order or attachment. Four is
     // the largest bundle in these fixtures, not a limit on gameplay effects.
-    std::array<ParticleFixture, 3> particles;
+    std::array<ParticleFixture, 4> particles;
     std::array<const char*, 3> sounds;
 };
 
@@ -159,6 +159,18 @@ constexpr TierFiveFixture tierFive[] = {
         {"PowerDash", "TF83 P_Dash", {}, {}},
         {"MortalBlow", "TF86 M_Blow", {}, {}},
         {"BloodyBerserker", "TF90 B_Berserker", {"Skill5_Fighter_BloodyBerserker"}, {}}}},
+    {"Pikeman", "image/Sinimage/skill/Pikeman/Button/", "wav/Effects/Skill/Tempskron/", {
+        {"DancingReaper", "TP80 D_Reaper", {"Skill3Hit7"}, {}},
+        {"FinalSpear", "TP83 F_Spear", {"Skill5_PikeMan_FinalSpear1", "Skill5_PikeMan_FinalSpear2", "Skill5_PikeMan_FinalSpear3",
+            "Skill5_PikeMan_FinalSpear4"}, {}},
+        {"Amplified", "TP86 Amplified", {"Skill5PikemanAmplified"}, {}},
+        {"SideSpinAttack", "TP90 SS_Attack", {}, {}}}},
+    {"Archer", "image/Sinimage/skill/Archer/Button/", "wav/Effects/Skill/Tempskron/", {
+        {"EvadeShot", "TA80 E_Shot", {"Skill5_Acher_EvadeShot2", "Skill5_Acher_EvadeShot3", "Skill5_Acher_Evade_ShotEffect",
+            "Skill5_Acher_EvadeShot4"}, {}},
+        {"ThunderRoop", "TA83 S_Rope", {"Skill5ArcherThubderRoopShot2"}, {}},
+        {"NatureSplash", "TA86 N_Splash", {"EvilMaple"}, {}},
+        {"CircleTrap", "TA90 C_Trap", {"Skill5ArcherCircleTrap1", "Skill5ArcherCircleTrapHit"}, {}}}},
 };
 
 constexpr ClassFixture classes[] = {

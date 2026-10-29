@@ -243,6 +243,10 @@ sSKILL sSkill[SIN_MAX_SKILL] = {
 	{"차징 스트라이크"	,SKILL_CHARGING_STRIKE	,"TP63 C_Strike"},
 	{"베이그"           ,SKILL_VAGUE	        ,"TP66 Vague","Pk4_VAGUE.tga"},
 	{"새됴우 마스터"	,SKILL_SHADOW_MASTER	,"TP70 S_Master"},
+	{"Dancing Reaper"		,SKILL_DANCING_REAPER	,"TP80 D_Reaper"},
+	{"Final Spear"		,SKILL_FINAL_SPEAR	,"TP83 F_Spear"},
+	{"Amplified"		,SKILL_AMPLIFIED	,"TP86 Amplified","Pk5_Amplified.tga"},
+	{"Side Spin Attack"		,SKILL_SIDE_SPIN_ATTACK	,"TP90 SS_Attack"},
 
 	////////////// 아처 계열 
 	{"스카웃 호크"		,SKILL_SCOUT_HAWK		,"TA10 S_hawk","Ac1_S_HAWK.tga"},
@@ -265,6 +269,10 @@ sSKILL sSkill[SIN_MAX_SKILL] = {
 	{"이베이션 마스터리"  ,SKILL_EVASION_MASTERY	,"TA63 E_Mastery"},
 	{"피닉스 샷"          ,SKILL_PHOENIX_SHOT	    ,"TA66 P_Shot"},
 	{"포스 오브 내츄럴"	  ,SKILL_FORCE_OF_NATURE	,"TA70 F_O_Nature","Ac4_F_O_NATURE.tga"},
+	{"Evade Shot"		,SKILL_EVADE_SHOT	,"TA80 E_Shot"},
+	{"Thunder Roop"		,SKILL_THUNDER_ROOP	,"TA83 S_Rope"},
+	{"Nature Splash"		,SKILL_NATURE_SPLASH	,"TA86 N_Splash"},
+	{"Circle Trap"		,SKILL_CIRCLE_TRAP	,"TA90 C_Trap"},
 
 
 	///////////////// 나이트
@@ -2744,6 +2752,43 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			AddSkillInfoLine(LineCount, PlusDamageName, "%d\r",Bloody_Berserker_Damage[pSkill->Point+i-1]);
 			AddSkillInfoLine(LineCount, SubAbsorb4, "%d\r",Bloody_Berserker_Absorb[pSkill->Point+i-1]);
 			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Bloody_Berserker_Time[pSkill->Point+i-1],SecName);
+			break;
+		// Pikeman and Archer tier 5
+		case SKILL_DANCING_REAPER:
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Dancing_Reaper_Damage[pSkill->Point+i-1],"%");
+			break;
+		case SKILL_FINAL_SPEAR:
+			AddSkillInfoLine(LineCount, AreaDamage4, "%d-%d\r",Final_Spear_Damage[pSkill->Point+i-1][0],Final_Spear_Damage[pSkill->Point+i-1][1]);
+			AddSkillInfoLine(LineCount, AttackAreaName, "%d\r",Final_Spear_Range[pSkill->Point+i-1]);
+			break;
+		case SKILL_AMPLIFIED:
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Amplified_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d%s\r",Amplified_Accuracy[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, SubAbsorb4, "%d\r",Amplified_Absorb[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Amplified_Time[pSkill->Point+i-1],SecName);
+			break;
+		case SKILL_SIDE_SPIN_ATTACK:
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Side_Spin_Attack_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, LifeAbsorb, "%d%s\r",Side_Spin_Attack_LifeAbsorb[pSkill->Point+i-1],"%");
+			break;
+		case SKILL_EVADE_SHOT:
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Evade_Shot_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Evade_Shot_Time[pSkill->Point+i-1],SecName);
+			break;
+		case SKILL_THUNDER_ROOP:
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Thunder_Roop_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d%s\r",Thunder_Roop_Accuracy[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",Thunder_Roop_Range[pSkill->Point+i-1]);
+			break;
+		case SKILL_NATURE_SPLASH:
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Nature_Splash_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, Area17, "%d\r",Nature_Splash_Range[pSkill->Point+i-1]);
+			break;
+		case SKILL_CIRCLE_TRAP:
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Circle_Trap_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, Area17, "%d\r",Circle_Trap_Range[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, MonsterSubSpeed4, "%d%s\r",Circle_Trap_Slow[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, CountinueTime, "%.1f%s\r",Circle_Trap_Time[pSkill->Point+i-1],SecName);
 			break;
 		/////////////////////파이터 
 		case SKILL_MELEE_MASTERY: 

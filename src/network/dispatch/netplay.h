@@ -374,6 +374,7 @@ int	SkillPlay_DivineLightning_Select( smCHAR *lpChar , int SkillPoint );
 int SkillPlay_DivineLightning_Effect( smCHAR *lpChar , int SkillPoint );
 //베놈 스피어 스킬 연출 ( 이펙트 실현 )
 int SkillPlay_VenomSpear_Effect( smCHAR *lpChar , int SkillPoint );
+int SkillPlay_AreaTargets_Effect( smCHAR *lpChar , int range , int count , void (*draw)( smCHAR *lpTarget ) );
 //몬스터 스킬 이펙트 실현 ( 이펙트 실현 )
 int SkillPlay_Monster_Effect( smCHAR *lpChar , int EffectKind , int Range );
 //디바인 라이트닝 스킬 연출 ( 머미로드 )

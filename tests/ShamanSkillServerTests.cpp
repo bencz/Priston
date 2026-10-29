@@ -77,7 +77,7 @@ void TestHoldAndDrain()
         SingleHit manacle(SKILL_PLAY_SOUL_MANACLE, point, 500);
         Require(rsSetSkillAttack(shaman.get(), monster.get(), &manacle.attack, &manacle.packet), "Soul Manacle refused");
         Require(monster->PlayStopCount == 0, "Soul Manacle held before the hit was validated");
-        rsSkillHitEffect(shaman.get(), monster.get(), manacle.packet.SkillCode);
+        rsSkillHitEffect(shaman.get(), monster.get(), manacle.packet.SkillCode, monster->smCharInfo.Life[0]);
         Require(manacle.attack.Power == 0 && monster->PlayStopCount == (Soul_Manacle_Time[point - 1] << 4),
             "Soul Manacle did not hold the monster");
 
@@ -85,7 +85,7 @@ void TestHoldAndDrain()
         boss->smCharInfo.wPlayClass[0] = 1;
         SingleHit bossHit(SKILL_PLAY_SOUL_MANACLE, point, 0);
         rsSetSkillAttack(shaman.get(), boss.get(), &bossHit.attack, &bossHit.packet);
-        rsSkillHitEffect(shaman.get(), boss.get(), bossHit.packet.SkillCode);
+        rsSkillHitEffect(shaman.get(), boss.get(), bossHit.packet.SkillCode, boss->smCharInfo.Life[0]);
         Require(boss->PlayStopCount == 0, "A boss was held");
 
         auto victim = Monster(203, 20000);
@@ -95,7 +95,7 @@ void TestHoldAndDrain()
         Require(haunt.attack.Power >= Haunt_Damage[point - 1][0] && haunt.attack.Power <= Haunt_Damage[point - 1][1],
             "Haunt damage outside its table");
         Require(victim->smCharInfo.Life[0] == 20000, "Haunt drained before the hit was validated");
-        rsSkillHitEffect(shaman.get(), victim.get(), haunt.packet.SkillCode);
+        rsSkillHitEffect(shaman.get(), victim.get(), haunt.packet.SkillCode, victim->smCharInfo.Life[0]);
         const int absorb = Haunt_LifeAbsorb[point - 1] - Haunt_LifeAbsorb[point - 1] * 20 / 100;
         Require(victim->smCharInfo.Life[0] == 20000 - 20000 * absorb / 100, "Haunt drained the wrong life");
     }

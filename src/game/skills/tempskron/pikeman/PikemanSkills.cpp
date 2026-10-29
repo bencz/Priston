@@ -394,3 +394,30 @@ int F_Shadow_Master()
 	sinUseManaStamina(pUseSkill);
 	return TRUE;
 }
+
+int F_Dancing_Reaper()
+{
+	sinUseManaStamina(pUseSkill);
+	return TRUE;
+}
+
+int F_Final_Spear()
+{
+	sinUseManaStamina(pUseSkill);
+	return TRUE;
+}
+
+int F_Amplified()
+{
+	pUseSkill->UseTime = Amplified_Time[pUseSkill->Point-1];
+	sinContinueSkillSet(pUseSkill);
+	sinUseManaStamina(pUseSkill);
+	cInvenTory.SetItemToChar();
+	return TRUE;
+}
+
+int F_Side_Spin_Attack()
+{
+	sinUseManaStamina(pUseSkill);
+	return TRUE;
+}

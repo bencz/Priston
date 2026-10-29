@@ -5606,6 +5606,13 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 					Power_Enhancement_Damage[ContinueSkill[i].Point-1]/2)/100.0f)*sinChar->Attack_Damage[1]);
 				SkillTextColor[SIN2_DAMAGE] = SIN_TEXT_COLOR_GOLD;
 			break;
+			case SKILL_AMPLIFIED:
+				// Shown only: the server raises the attack roll.
+				sinTempDamage2[0] += (sinChar->Attack_Damage[0]*Amplified_Damage[ContinueSkill[i].Point-1])/100;
+				sinTempDamage2[1] += (sinChar->Attack_Damage[1]*Amplified_Damage[ContinueSkill[i].Point-1])/100;
+				sinTempAbsorb += Amplified_Absorb[ContinueSkill[i].Point-1];
+				SkillTextColor[SIN2_ABSORB] = SIN_TEXT_COLOR_RED;
+			break;
 			case SKILL_BLOODY_BERSERKER:
 				sinTempDamage2[0] += Bloody_Berserker_Damage[ContinueSkill[i].Point-1];
 				sinTempDamage2[1] += Bloody_Berserker_Damage[ContinueSkill[i].Point-1];
@@ -6527,6 +6534,7 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 		if ( const int *accuracy = AccuracyMasteryBonus( mastery.CODE ) )
 			sinChar->Attack_Rating += (sinChar->Attack_Rating*accuracy[mastery.Point-1])/100;
 	}
+	sinChar->Attack_Rating += (sinChar->Attack_Rating*ContinueSkillValue( SKILL_AMPLIFIED , Amplified_Accuracy ))/100;
 
 	// 장별 - 옐로우 드래곤 옵션( 캐릭터 공격력 상승)
 	if( chaPremiumitem.m_HelpPetTime > 0 && sinChar->GravityScroolCheck[1] == 2 )

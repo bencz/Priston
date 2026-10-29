@@ -274,7 +274,7 @@ Special constant: `SKILL_ALL_WEAPON_USE = 0x11000000` — used in weapon code li
 | JOB3 | 1–4 | CONCENTRATION, AVANGING_CRASH, SWIFT_AXE, BONE_CRASH |
 | JOB4 | 1–4 | DETORYER, BERSERKER, CYCLONE_STRIKE, BOOST_HEALTH |
 | JOB5 | 1 | DOWN_HIT (0x96): a hit on each of the 3 events, `Down_Hit_Damage` %, rolled with `Down_Hit_Accuracy` % more attack rating |
-| JOB5 | 2 | POWER_DASH (0x97): approach 190, monsters only. One hit, `Power_Dash_Damage` %; once it passed the server's checks the monster is stunned for `Power_Dash_Time` s (`rsSkillHitEffect`; bosses and class 2 are immune) |
+| JOB5 | 2 | POWER_DASH (0x97): approach 190, monsters only. One hit, `Power_Dash_Damage` %; once it passed the server's checks the monster is held for `Power_Dash_Time` s (`rsHoldMonster`, Soul Manacle's hold, which later hits do not end; bosses and class 2 are immune) |
 | JOB5 | 3 | MORTAL_BLOW (0x98): Cyclone Strike's rule (`rsStrikeAndArea`): the targets around the caster are chosen at the cast and sent on the first strike; the main target takes `Mortal_Blow_Damage` %, up to `Mortal_Blow_MaxHits` others within `Mortal_Blow_Range` a flat `Mortal_Blow_AreaDamage` |
 | JOB5 | 4 | BLOODY_BERSERKER (0x99): self buff for `Bloody_Berserker_Time` s: +`Bloody_Berserker_Damage` on every single-target hit and `Bloody_Berserker_Absorb` (negative) absorption, on the server against monsters and players. Berserker and Bloody Berserker end each other (the `SwitchSkill` table on the client; the server clears the other when either is registered) |
 
@@ -286,6 +286,10 @@ Special constant: `SKILL_ALL_WEAPON_USE = 0x11000000` — used in weapon code li
 | JOB2 | 1–4 | GROUND_PIKE, TORNADO, WEAPONE_DEFENCE_MASTERY, EXPANSION |
 | JOB3 | 1–4 | VENOM_SPEAR, VANISH, CRITICAL_MASTERY, CHAIN_LANCE |
 | JOB4 | 1–4 | ASSASSIN_EYE, CHARGING_STRIKE, VAGUE, SHADOW_MASTER |
+| JOB5 | 1 | DANCING_REAPER (0x9A): its hit leaves as the cast starts (accuracy rolled), `Dancing_Reaper_Damage` %; the motion event only shows whether it landed |
+| JOB5 | 2 | FINAL_SPEAR (0x9B): on the event up to `Final_Spear_MaxHits` (6) monsters within `Final_Spear_Range` of the caster (Venom Spear's selection) take a flat `Final_Spear_Damage`; more targets refuse the packet |
+| JOB5 | 3 | AMPLIFIED (0x9C): self buff (Physical Absorb's shield) for `Amplified_Time` s: `Amplified_Accuracy` % of the final attack rating on the client; on the server single-target hits roll from attack damage raised by `Amplified_Damage` % (`rsRaiseAttackDamage`, with Power Enhancement) and `Amplified_Absorb` (negative) is subtracted from incoming damage after Nerves of Steel. Refused while it runs |
+| JOB5 | 4 | SIDE_SPIN_ATTACK (0x9D): a hit on each of the 2 events, `Side_Spin_Attack_Damage` %; once a hit passed the server's checks it drains `Side_Spin_Attack_LifeAbsorb` % of a monster's maximum life (less its bionic resistance, Haunt's drain) when the monster was above half of its life before the hit and is not undead, bosses included; the drain comes out of the life the hit left |
 
 ### Archer (`GROUP_ARCHER = 0x04000000`)
 
@@ -295,6 +299,10 @@ Special constant: `SKILL_ALL_WEAPON_USE = 0x11000000` — used in weapon code li
 | JOB2 | 1–4 | DIONS_EYE, FALCON, ARROW_OF_RAGE, AVALANCHE |
 | JOB3 | 1–4 | ELEMENTAL_SHOT, GOLDEN_FALCON, BOMB_SHOT, PERFORATION |
 | JOB4 | 1–4 | RECALL_WOLVERIN, EVASION_MASTERY, PHOENIX_SHOT, FORCE_OF_NATURE |
+| JOB5 | 1 | EVADE_SHOT (0x9E): approach 300, monsters only, motion speed 100. The arrow on event 2 hits for `Evade_Shot_Damage` %; once it passed the server's checks the monster is held for `Evade_Shot_Time` s (Power Dash's rule) |
+| JOB5 | 2 | THUNDER_ROOP (0x9F): approach weapon range + `Thunder_Roop_Range`. A hit at the cast and one on the event, each rolled with `Thunder_Roop_Accuracy` % more attack rating: `Thunder_Roop_Damage` %, +30% against normal monsters (Wind Arrow's rule, `rsNormalMonsterBonus`) |
+| JOB5 | 3 | NATURE_SPLASH (0xC2): motion speed 100. The area within `Nature_Splash_Range` of the target takes the attack roll raised by `Nature_Splash_Damage` % (`rsRaisedArea`, Elbow Rush's rule) |
+| JOB5 | 4 | CIRCLE_TRAP (0xC3): the area within `Circle_Trap_Range` of the target takes the attack roll raised by `Circle_Trap_Damage` %, and every monster it reached is slowed by `Circle_Trap_Slow` % for `Circle_Trap_Time` s whatever its resistance |
 
 ### Knight (`GROUP_KNIGHT = 0x05000000`)
 

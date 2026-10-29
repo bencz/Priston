@@ -11987,6 +11987,8 @@ int InitEffect()
 	
 	AnimDataMgr.ImageLoad("Effect\\ImageData\\SkillTripleImpactParticle.ini");
 	AnimDataMgr.ImageLoad("Effect\\ImageData\\SkillTripleImpactHit.ini");
+	AnimDataMgr.ImageLoad("Effect\\ImageData\\ThunderRoop.ini");
+	AnimDataMgr.ImageLoad("Effect\\ImageData\\CircleTrap.ini");
 
 	AnimDataMgr.ImageLoad("Effect\\ImageData\\SkillRoundImpactParticle.ini");
 	AnimDataMgr.ImageLoad("Effect\\ImageData\\SkillRoundImpactHit.ini");
@@ -12088,6 +12090,8 @@ int InitEffect()
 
 	AnimDataMgr.SequenceLoad("Effect\\AnimationData\\SkillTripleImpactParticle.ini");
 	AnimDataMgr.SequenceLoad("Effect\\AnimationData\\SkillTripleImpactHit.ini");
+	AnimDataMgr.SequenceLoad("Effect\\AnimationData\\ThunderRoop2.ini");
+	AnimDataMgr.SequenceLoad("Effect\\AnimationData\\CircleTrap.ini");
 
 	AnimDataMgr.SequenceLoad("Effect\\AnimationData\\SkillRoundImpactParticle.ini");
 	AnimDataMgr.SequenceLoad("Effect\\AnimationData\\SkillRoundImpactHit.ini");
@@ -12615,6 +12619,19 @@ int InitEffect()
 	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5_Mecanician_PowerEnhance2.part");
 	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5_Fighter_DownHit.part");
 	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5_Fighter_BloodyBerserker.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill3Hit7.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5_PikeMan_FinalSpear1.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5_PikeMan_FinalSpear2.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5_PikeMan_FinalSpear3.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5_PikeMan_FinalSpear4.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5PikemanAmplified.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5_Acher_EvadeShot2.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5_Acher_EvadeShot3.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5_Acher_Evade_ShotEffect.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5_Acher_EvadeShot4.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5ArcherThubderRoopShot2.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5ArcherCircleTrap1.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5ArcherCircleTrapHit.part");
 
 #ifdef _EFFECT_RES_LOADING_
 	if(HoEffectResLoadingFlag)

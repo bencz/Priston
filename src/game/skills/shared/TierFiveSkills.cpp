@@ -39,6 +39,10 @@ using namespace ClassSkillTable;
 namespace
 {
 constexpr int PowerDashApproach = 190;
+constexpr int EvadeShotApproach = 300;
+// Evade Shot and Nature Splash draw at this motion speed.
+constexpr int ArcherShotMotionSpeed = 100;
+
 constexpr int PowerEnhancementMotionSpeed = 60;
 // Party members received Power Enhancement (ContinueSkill Flag), as Force of Nature's.
 constexpr int PartyBuffFlag = 2;
@@ -46,16 +50,54 @@ constexpr int PartyBuffFlag = 2;
 const DWORD tierFiveSkills[] = {
 	SKILL_LAND_MINING , SKILL_HYPER_SONIC , SKILL_ROLLING_SMASH , SKILL_POWER_ENHANCEMENT ,
 	SKILL_DOWN_HIT , SKILL_POWER_DASH , SKILL_MORTAL_BLOW , SKILL_BLOODY_BERSERKER ,
+	SKILL_DANCING_REAPER , SKILL_FINAL_SPEAR , SKILL_AMPLIFIED , SKILL_SIDE_SPIN_ATTACK ,
+	SKILL_EVADE_SHOT , SKILL_THUNDER_ROOP , SKILL_NATURE_SPLASH , SKILL_CIRCLE_TRAP ,
 };
 
 const int tierFivePlays[] = {
 	SKILL_PLAY_LAND_MINING , SKILL_PLAY_HYPER_SONIC , SKILL_PLAY_ROLLING_SMASH , SKILL_PLAY_POWER_ENHANCEMENT ,
 	SKILL_PLAY_DOWN_HIT , SKILL_PLAY_POWER_DASH , SKILL_PLAY_MORTAL_BLOW , SKILL_PLAY_BLOODY_BERSERKER ,
+	SKILL_PLAY_DANCING_REAPER , SKILL_PLAY_FINAL_SPEAR , SKILL_PLAY_AMPLIFIED , SKILL_PLAY_SIDE_SPIN_ATTACK ,
+	SKILL_PLAY_EVADE_SHOT , SKILL_PLAY_THUNDER_ROOP , SKILL_PLAY_NATURE_SPLASH , SKILL_PLAY_CIRCLE_TRAP ,
 };
 
+// The self casts: Land Mining's area and the buffs.
 bool Targeted( DWORD code )
 {
-	return code==SKILL_ROLLING_SMASH || code==SKILL_DOWN_HIT || code==SKILL_POWER_DASH || code==SKILL_MORTAL_BLOW;
+	switch( code ) {
+		case SKILL_LAND_MINING: case SKILL_HYPER_SONIC: case SKILL_POWER_ENHANCEMENT: case SKILL_BLOODY_BERSERKER:
+		case SKILL_AMPLIFIED:
+			return false;
+	}
+	return true;
+}
+
+// Power Dash and Evade Shot are used on monsters only.
+bool MonsterOnly( DWORD code , smCHAR *lpTarget )
+{
+	return (code==SKILL_POWER_DASH || code==SKILL_EVADE_SHOT) &&
+		( lpTarget->smCharInfo.State!=smCHAR_STATE_ENEMY || lpTarget->smCharInfo.Brood==smCHAR_MONSTER_USER );
+}
+
+// A particle a distance ahead of the character, raised by height.
+void ParticleAhead( smCHAR *lpChar , const char *name , int distance , int height )
+{
+	GetMoveLocation( 0 , 0 , distance*fONE , 0 , lpChar->Angle.y , 0 );
+	POINT3D pos = { lpChar->pX+GeoResult_X , lpChar->pY+height , lpChar->pZ+GeoResult_Z };
+	g_NewParticleMgr.Start( const_cast<char *>(name) , pos );
+}
+
+void FinalSpearOn( smCHAR *lpTarget )
+{
+	SetAssaEffect( 0 , "pk5_FinalSpear.ASE" , lpTarget , 0 , 0 );
+	AssaParticle_CharParticle( "Skill5_PikeMan_FinalSpear3" , lpTarget );
+	AssaParticle_CharParticle( "Skill5_PikeMan_FinalSpear4" , lpTarget );
+}
+
+void SendArea( smCHAR *lpCenter , int radius , DWORD skillCode )
+{
+	dm_SelectRange( lpCenter->pX, lpCenter->pY, lpCenter->pZ, radius , FALSE );
+	dm_SendRangeDamage( lpCenter->pX, lpCenter->pY, lpCenter->pZ, 0 ,0, 0, 0, 0, skillCode );
 }
 
 int PlayOf( DWORD code )
@@ -162,9 +204,7 @@ int PlayTierFiveSkillAttack( sSKILL *lpSkill , smCHAR *lpChar )
 {
 	const int play = PlayOf( lpSkill->CODE );
 	if ( !play || !Targeted( lpSkill->CODE ) ) return TRUE;
-	// Power Dash charges monsters only.
-	if ( lpSkill->CODE==SKILL_POWER_DASH &&
-		( lpChar->smCharInfo.State!=smCHAR_STATE_ENEMY || lpChar->smCharInfo.Brood==smCHAR_MONSTER_USER ) ) return TRUE;
+	if ( MonsterOnly( lpSkill->CODE , lpChar ) ) return TRUE;
 
 	if ( !lpSkill->Point || lpSkill->Skill_Info.FuncPointer()!=TRUE ) {
 		if ( lpSkill==sinSkill.pLeftSkill && RetryPlayAttack( lpChar ) ) return FALSE;
@@ -174,10 +214,28 @@ int PlayTierFiveSkillAttack( sSKILL *lpSkill , smCHAR *lpChar )
 	RetryPlayAttack( lpChar );
 	const int attackSpeed = lpCurPlayer->smCharInfo.Attack_Speed;
 	switch( play ) {
-		case SKILL_PLAY_ROLLING_SMASH:	StartSkillMotion( play , lpSkill , lpChar , GetAttackSpeedFrame( attackSpeed ) ); break;
-		case SKILL_PLAY_DOWN_HIT:		StartSkillMotion( play , lpSkill , lpChar , GetAttackSpeedFrame( attackSpeed , 1 ) ); break;
-		default:						StartSkillMotion( play , lpSkill , lpChar , CastMotionSpeed ); break;
+		case SKILL_PLAY_ROLLING_SMASH:
+		case SKILL_PLAY_DANCING_REAPER:
+		case SKILL_PLAY_FINAL_SPEAR:
+		case SKILL_PLAY_SIDE_SPIN_ATTACK:
+			StartSkillMotion( play , lpSkill , lpChar , GetAttackSpeedFrame( attackSpeed ) );
+			break;
+		case SKILL_PLAY_DOWN_HIT:
+		case SKILL_PLAY_THUNDER_ROOP:
+		case SKILL_PLAY_CIRCLE_TRAP:
+			StartSkillMotion( play , lpSkill , lpChar , GetAttackSpeedFrame( attackSpeed , 1 ) );
+			break;
+		case SKILL_PLAY_EVADE_SHOT:
+		case SKILL_PLAY_NATURE_SPLASH:
+			StartSkillMotion( play , lpSkill , lpChar , ArcherShotMotionSpeed );
+			break;
+		default:
+			StartSkillMotion( play , lpSkill , lpChar , CastMotionSpeed );
+			break;
 	}
+	// Dancing Reaper and Thunder Roop's first arrow hit as the cast starts.
+	if ( play==SKILL_PLAY_DANCING_REAPER ) SendHit( lpChar );
+	if ( play==SKILL_PLAY_THUNDER_ROOP ) SendRatedHit( lpChar , 0 , Thunder_Roop_Accuracy[lpSkill->Point-1] );
 	if ( play==SKILL_PLAY_MORTAL_BLOW ) {
 		// The targets are chosen at the cast and sent on the first strike, Cyclone Strike's way.
 		dm_SelectRange( lpCurPlayer->pX, lpCurPlayer->pY, lpCurPlayer->pZ, Mortal_Blow_Range[lpSkill->Point-1] , TRUE ,
@@ -187,9 +245,15 @@ int PlayTierFiveSkillAttack( sSKILL *lpSkill , smCHAR *lpChar )
 	return TRUE;
 }
 
-int TierFiveSkillRange( sSKILL *lpSkill )
+int TierFiveSkillRange( sSKILL *lpSkill , int attackRange )
 {
-	return lpSkill->CODE==SKILL_POWER_DASH && lpSkill->Point>=1 && lpSkill->Point<=10 ? PowerDashApproach*fONE : 0;
+	if ( lpSkill->Point<1 || lpSkill->Point>10 ) return 0;
+	switch( lpSkill->CODE ) {
+		case SKILL_POWER_DASH:		return PowerDashApproach*fONE;
+		case SKILL_EVADE_SHOT:		return EvadeShotApproach*fONE;
+		case SKILL_THUNDER_ROOP:	return attackRange+Thunder_Roop_Range[lpSkill->Point-1]*fONE;
+	}
+	return 0;
 }
 
 void BeginTierFiveSkill( smCHAR *lpChar , int skillCode )
@@ -222,6 +286,34 @@ void BeginTierFiveSkill( smCHAR *lpChar , int skillCode )
 			SkillPlaySound( SKILL_SOUND_SKILL_METAL_GOLEM , lpChar->pX,lpChar->pY,lpChar->pZ );
 			SkillFighterBloodyBerserker( lpChar , (float)Bloody_Berserker_Time[point-1] );
 			lpChar->AttackAnger = 200;
+			break;
+		case SKILL_PLAY_DANCING_REAPER:
+			SkillWeaponTrail( lpChar , 2.0f , "light3_02.bmp" );
+			break;
+		case SKILL_PLAY_FINAL_SPEAR:
+			if ( !lpChar->chrAttackTarget ) break;
+			AssaParticle_CharParticle( "Skill5_PikeMan_FinalSpear1" , lpChar );
+			AssaParticle_CharParticle( "Skill5_PikeMan_FinalSpear2" , lpChar );
+			break;
+		case SKILL_PLAY_AMPLIFIED:
+			AssaParticle_CharAura( "Skill5PikemanAmplified" , lpChar , 5 , SKILL_AMPLIFIED );
+			break;
+		case SKILL_PLAY_SIDE_SPIN_ATTACK:
+			SkillWeaponTrail( lpChar , 2.0f , "Ray03.bmp" );
+			break;
+		case SKILL_PLAY_EVADE_SHOT:
+			AssaParticle_CharParticle( "Skill5_Acher_EvadeShot2" , lpChar );
+			AssaParticle_CharParticle( "Skill5_Acher_EvadeShot3" , lpChar );
+			ParticleAhead( lpChar , "Skill5_Acher_Evade_ShotEffect" , 25 , 0xBB8 );
+			AssaParticle_CharParticle( "Skill5_Acher_EvadeShot4" , lpChar );
+			SkillPlaySound( SKILL_SOUND_PHYSICAL_ABSORB1 , lpChar->pX,lpChar->pY,lpChar->pZ );
+			break;
+		case SKILL_PLAY_THUNDER_ROOP:
+			StartEffect( lpChar->pX, lpChar->pY, lpChar->pZ, "ThunderRoop2.ini" );
+			SkillPlaySound( SKILL_SOUND_SKILL_FIRE_ELEMENTAL , lpChar->pX,lpChar->pY,lpChar->pZ );
+			break;
+		case SKILL_PLAY_CIRCLE_TRAP:
+			SkillPlaySound( SKILL_SOUND_SKILL_DRASTICSPIRIT1 , lpChar->pX,lpChar->pY,lpChar->pZ );
 			break;
 	}
 }
@@ -309,6 +401,97 @@ int EventTierFiveSkill( smCHAR *lpChar )
 		SkillPlaySound( SKILL_SOUND_SKILL_HALL_OF_VALHALLA , lpChar->pX,lpChar->pY,lpChar->pZ );
 		// Only the caster tells the server (the original clients sent it from every watcher).
 		if ( local ) SendProcessSKillToServer( play , point , 0, 0 );
+		break;
+
+	case SKILL_PLAY_DANCING_REAPER:
+		// The hit left with the cast; the event shows whether it landed.
+		if ( !lpTarget || !WeaponTip( lpChar , tip ) ) break;
+		if ( lpChar->AttackCritcal<0 ) {
+			PlayWaponSoundDirect( lpChar->pX, lpChar->pY, lpChar->pZ, 13 );
+			break;
+		}
+		AssaParticle_CharParticle( "Skill3Hit7" , lpTarget );
+		if ( lpChar->MotionEvent==1 ) {
+			StartEffect( lpTarget->pX, lpTarget->pY, lpTarget->pZ, EFFECT_CRITICAL_HIT1 , 1 );
+			SkillPlaySound( SKILL_SOUND_SKILL_BLANDISH2 , lpChar->pX,lpChar->pY,lpChar->pZ );
+		}
+		break;
+
+	case SKILL_PLAY_FINAL_SPEAR:
+		if ( !lpTarget || !WeaponTip( lpChar , tip ) ) break;
+		if ( local ) {
+			dm_SelectDamageCount( lpChar , Final_Spear_MaxHits[point-1] , Final_Spear_Range[point-1] );
+			dm_SendRangeDamage( lpChar->pX, lpChar->pY, lpChar->pZ, 0 , lpChar->smCharInfo.Attack_Damage[0],
+				lpChar->smCharInfo.Attack_Damage[1], 0, 0, lpChar->AttackSkil );
+		}
+		if ( SkillPlay_AreaTargets_Effect( lpChar , Final_Spear_Range[point-1] , Final_Spear_MaxHits[point-1] , FinalSpearOn )>0 )
+			SkillPlaySound( SKILL_SOUND_SKILL_VENOM_SPEAR2 , lpChar->pX,lpChar->pY,lpChar->pZ );
+		break;
+
+	case SKILL_PLAY_AMPLIFIED:
+		if ( !local ) break;
+		// Physical Absorb's shield shows the buff.
+		lpChar->dwDispAppSkill |= SKILL_APPMASK_PHYSICAL_ABSORB;
+		StartSkill( lpChar->pX,lpChar->pY,lpChar->pZ , 0, lpChar->Angle.y , 0, lpChar , SKILL_SHIELD1 , point );
+		SkillPlaySound( SKILL_SOUND_SKILL_EXTINTION , lpChar->pX,lpChar->pY,lpChar->pZ );
+		SendProcessSKillToServer( play , point , 0, 0 );
+		break;
+
+	case SKILL_PLAY_SIDE_SPIN_ATTACK:
+		if ( !lpTarget || !WeaponTip( lpChar , tip ) ) break;
+		if ( lpChar->AttackCritcal<0 )
+			PlayWaponSoundDirect( lpChar->pX, lpChar->pY, lpChar->pZ, 13 );
+		else if ( lpChar->MotionEvent==1 ) {
+			SkillWarriorDestroyerHit( &tip );
+			SetDynLight( tip.x, tip.y, tip.z, 100, 0,0,0, 400 , 10 );
+			SkillPlaySound( SKILL_SOUND_SKILL_AVANGING_CRASH , lpChar->pX,lpChar->pY,lpChar->pZ );
+		}
+		else {
+			StartSkill( lpTarget->pX, lpTarget->pY+0x1600, lpTarget->pZ, 0,0,0, SKILL_TRIPLE_IMPACT , 0 );
+			SetDynLight( lpTarget->pX, lpTarget->pY+0x1600, lpTarget->pZ, 100, 0,0,0, 400 , 10 );
+			SkillPlaySound( SKILL_SOUND_SKILL_EXPANSION2 , lpChar->pX,lpChar->pY,lpChar->pZ );
+		}
+		if ( local && lpChar->MotionEvent<3 ) SendHit( lpTarget );
+		break;
+
+	case SKILL_PLAY_EVADE_SHOT:
+		if ( !lpTarget ) break;
+		if ( lpChar->MotionEvent==1 ) {
+			AssaParticle_CharParticle( "Skill3Hit3" , lpTarget );
+			SkillPlaySound( SKILL_SOUND_SKILL_EXTREM_RAGE1 , lpChar->pX,lpChar->pY,lpChar->pZ );
+			break;
+		}
+		if ( !local || lpChar->MotionEvent!=2 || !WeaponTip( lpChar , tip ) ) break;
+		StartSkillDest( tip.x,tip.y,tip.z , lpTarget->pX,lpTarget->pY+0x1800,lpTarget->pZ , SKILL_AVALANCHE , 0 );
+		SendHit( lpTarget );
+		SkillPlaySound( SKILL_SOUND_PERFECT_AIM , lpChar->pX,lpChar->pY,lpChar->pZ );
+		break;
+
+	case SKILL_PLAY_THUNDER_ROOP:
+		if ( lpChar->MotionEvent!=1 || !lpTarget || !WeaponTip( lpChar , tip ) ) break;
+		SkillPlaySound( SKILL_SOUND_PERFECT_AIM , lpChar->pX,lpChar->pY,lpChar->pZ );
+		AssaParticle_ParticleShot( lpChar , lpTarget , "Skill5ArcherThubderRoopShot2" , nullptr , 0 , 0 );
+		if ( local ) SendRatedHit( lpTarget , 0 , Thunder_Roop_Accuracy[point-1] );
+		SkillPlaySound( SKILL_SOUND_SKILL_DIVINELIGHTNING2 , lpChar->pX,lpChar->pY,lpChar->pZ );
+		break;
+
+	case SKILL_PLAY_NATURE_SPLASH:
+		if ( lpChar->MotionEvent!=1 || !lpTarget || !WeaponTip( lpChar , tip ) ) break;
+		SkillPlaySound( SKILL_SOUND_PERFECT_AIM , lpChar->pX,lpChar->pY,lpChar->pZ );
+		StartSkillDest( tip.x,tip.y,tip.z , lpTarget->pX,lpTarget->pY+0x1800,lpTarget->pZ , SKILL_AVALANCHE , 0 );
+		SetAssaEffect( 0 , "NatureSplash.ASE" , lpChar , 0 , 0x1F40 );
+		ParticleAhead( lpChar , "EvilMaple" , 25 , 0 );
+		if ( local ) SendArea( lpTarget , Nature_Splash_Range[point-1] , lpChar->AttackSkil );
+		SkillPlaySound( SKILL_SOUND_SKILL_FIRE_ELEMENTAL , lpChar->pX,lpChar->pY,lpChar->pZ );
+		break;
+
+	case SKILL_PLAY_CIRCLE_TRAP:
+		if ( lpChar->MotionEvent!=1 || !lpTarget || !WeaponTip( lpChar , tip ) ) break;
+		SkillPlaySound( SKILL_SOUND_PERFECT_AIM , lpChar->pX,lpChar->pY,lpChar->pZ );
+		AssaParticle_ParticleShot( lpChar , lpTarget , "Skill5ArcherCircleTrap1" , "Skill5ArcherCircleTrapHit" , 0 , 0 );
+		StartEffect( lpTarget->pX, lpTarget->pY+0xC00, lpTarget->pZ, "CircleTrap.ini" );
+		if ( local ) SendArea( lpTarget , Circle_Trap_Range[point-1] , lpChar->AttackSkil );
+		SkillPlaySound( SKILL_SOUND_SKILL_BLANDISH1 , lpChar->pX,lpChar->pY,lpChar->pZ );
 		break;
 	}
 	return TRUE;

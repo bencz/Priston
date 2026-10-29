@@ -16,3 +16,7 @@ int F_Recall_Wolverin();    //리콜 울버린
 int F_Evasion_Mastery();    //이베이션 마스터리
 int F_Phoenix_Shot();       //피닉스 샷
 int F_Force_Of_Nature();    //포스 오브 내츄럴
+int F_Evade_Shot();
+int F_Thunder_Roop();
+int F_Nature_Splash();
+int F_Circle_Trap();

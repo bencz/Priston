@@ -10908,6 +10908,8 @@ int AddNewPlayInfo( smWINSOCK *lpsmSock )
 	rsPlayInfo[cnt].dwSkill_PowerEnhancement_Caster = 0;
 	rsPlayInfo[cnt].dwSkill_BloodyBerserker_Time = 0;
 	rsPlayInfo[cnt].dwSkill_BloodyBerserker_Param = 0;
+	rsPlayInfo[cnt].dwSkill_Amplified_Time = 0;
+	rsPlayInfo[cnt].dwSkill_Amplified_Param = 0;
 	rsPlayInfo[cnt].dwSkill_Vague_Param = 0;
 
 	rsPlayInfo[cnt].dwSkill_ForceOfNature_Time = 0;
@@ -29437,6 +29439,8 @@ int rsCancelSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand )
 			lpPlayInfo->dwSkill_PowerEnhancement_Caster = 0;
 			lpPlayInfo->dwSkill_BloodyBerserker_Time = 0;
 			lpPlayInfo->dwSkill_BloodyBerserker_Param = 0;
+			lpPlayInfo->dwSkill_Amplified_Time = 0;
+			lpPlayInfo->dwSkill_Amplified_Param = 0;
 			lpPlayInfo->dwSkill_AdventMigal_Time = 0;
 			lpPlayInfo->dwSkill_AdventMigal_Param = 0;
 			
@@ -29938,6 +29942,13 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 			}
 			break;
 
+
+		case SKILL_PLAY_AMPLIFIED:
+			if ( lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_PIKEMAN && rsCheckSkillLevel( lpPlayInfo , dwSkillCode ) ) {
+				lpPlayInfo->dwSkill_Amplified_Time = dwPlayServTime+Amplified_Time[point]*1000;
+				lpPlayInfo->dwSkill_Amplified_Param = point;
+			}
+			break;
 
 		case SKILL_PLAY_BLOODY_BERSERKER:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_FIGHTER && rsCheckSkillLevel( lpPlayInfo , dwSkillCode ) ) {

@@ -1341,7 +1341,7 @@ int GetSkillDistRange( sSKILL *lpSkill , int AttackRange , int AttackMode )
 	default:
 		if ( int range = AssassinSkillRange( lpSkill ) ) return range;
 		if ( int range = MartialArtistSkillRange( lpSkill ) ) return range;
-		if ( int range = TierFiveSkillRange( lpSkill ) ) return range;
+		if ( int range = TierFiveSkillRange( lpSkill , AttackRange ) ) return range;
 		return ShamanSkillRange( lpSkill );
 	}
 

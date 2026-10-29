@@ -293,6 +293,26 @@ F_Vague,SKILL_VAGUE,SIN_SKILL_USE_RIGHT,Vague_UseMana},
 {1,0,0},			{sinWP1,sinWS2,0,0,0,0,0,0},
 F_Shadow_Master,SKILL_SHADOW_MASTER,SIN_SKILL_USE_RIGHT,Shadow_Master_UseMana},
 
+{"Dancing Reaper",		"Spin in the air vertically,     landing a powerful attack.",
+80,		75,2,		82,3,
+{2,0,0},			{sinWC1,sinWP1,sinWS2,0,0,0,0,0},
+F_Dancing_Reaper,SKILL_DANCING_REAPER,SIN_SKILL_USE_RIGHT,Dancing_Reaper_UseMana},
+
+{"Final Spear",		"Stab your spear into the ground, launching spears up at nearby enemies.",
+83,		70,2,		150,0,
+{2,0,0},			{sinWP1,0,0,0,0,0,0,0},
+F_Final_Spear,SKILL_FINAL_SPEAR,SIN_SKILL_USE_RIGHT,Final_Spear_UseMana},
+
+{"Amplified",		"Decrease absorption to increase damage and accuracy.",
+86,		93,2,		160,0,
+{2,0,0},			{sinWP1,sinWS2,0,0,0,0,0,0},
+F_Amplified,SKILL_AMPLIFIED,SIN_SKILL_USE_RIGHT,Amplified_UseMana},
+
+{"Side Spin Attack",		"Twirl around you to attack,    stealing their health.",
+90,		81,2,		80,4,
+{2,0,0},			{sinWP1,sinWS2,0,0,0,0,0,0},
+F_Side_Spin_Attack,SKILL_SIDE_SPIN_ATTACK,SIN_SKILL_USE_RIGHT,Side_Spin_Attack_UseMana},
+
 
 //Archer
 {"Scout Hawk",			"Summons a hawk to scout the    surrounding area, raising attack rating",
@@ -376,6 +396,26 @@ F_Phoenix_Shot,SKILL_PHOENIX_SHOT,SIN_SKILL_USE_RIGHT,Phoenix_Shot_UseMana},
 70,		56,2,		900,0,
 {1,0,0},			{sinWS1,0,0,0,0,0,0,0},
 F_Force_Of_Nature,SKILL_FORCE_OF_NATURE,SIN_SKILL_USE_RIGHT,Force_Of_Nature_UseMana},
+
+{"Evade Shot",		"Jump up and kick the enemy,    leaving them stunned.",
+80,		52,2,		82,2,
+{2,0,0},			{sinWS1,0,0,0,0,0,0,0},
+F_Evade_Shot,SKILL_EVADE_SHOT,SIN_SKILL_USE_RIGHT,Evade_Shot_UseMana},
+
+{"Thunder Roop",		"Fire two electric arrows for a powerful attack.",
+83,		52,2,		82,2,
+{2,0,0},			{sinWS1,0,0,0,0,0,0,0},
+F_Thunder_Roop,SKILL_THUNDER_ROOP,SIN_SKILL_USE_RIGHT,Thunder_Roop_UseMana},
+
+{"Nature Splash",		"Imbue your arrow with energy   from nature, creating a vortex.",
+86,		57,2,		87,3,
+{2,0,0},			{sinWS1,0,0,0,0,0,0,0},
+F_Nature_Splash,SKILL_NATURE_SPLASH,SIN_SKILL_USE_RIGHT,Nature_Splash_UseMana},
+
+{"Circle Trap",		"Target the enemy's weakness,   slowing down the enemy.",
+90,		95,2,		87,3,
+{2,0,0},			{sinWS1,0,0,0,0,0,0,0},
+F_Circle_Trap,SKILL_CIRCLE_TRAP,SIN_SKILL_USE_RIGHT,Circle_Trap_UseMana},
 
 
 /*----------------------------------------------------------------------------*

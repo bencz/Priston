@@ -1327,6 +1327,8 @@ public:
 	DWORD	dwSkill_PowerEnhancement_Caster;	// 1: the caster's own buff, 0: a party member's half
 	DWORD	dwSkill_BloodyBerserker_Time;
 	DWORD	dwSkill_BloodyBerserker_Param;
+	DWORD	dwSkill_Amplified_Time;
+	DWORD	dwSkill_Amplified_Param;
 	// Advent Migal: attack power added to every hit (Param = point index).
 	DWORD	dwSkill_AdventMigal_Time;
 	DWORD	dwSkill_AdventMigal_Param;

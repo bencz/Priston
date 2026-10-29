@@ -206,28 +206,48 @@ static void rsHauntDrain( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , int absorb )
 	rsSendStolenLife( lpPlayInfo , drain<heal ? drain : heal );
 }
 
-// Haunt's drain, Soul Manacle's hold and Power Dash's stun, applied once the hit passed rsRecvAttackData_Old's checks.
-void rsSkillHitEffect( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , DWORD skillCode )
+// No move or attack for seconds; later hits do not end it.
+static void rsHoldMonster( smCHAR *lpChar , int seconds )
+{
+	lpChar->PlayStopCount = seconds<<4;
+	if ( lpChar->smCharInfo.Life[0] && lpChar->MotionInfo->State!=CHRMOTION_STATE_DEAD )
+		lpChar->SetMotionFromCode( CHRMOTION_STATE_DAMAGE );
+}
+
+// The hit's effects once it passed rsRecvAttackData_Old's checks: Haunt's and Side Spin Attack's drains, and the
+// holds of Soul Manacle, Power Dash and Evade Shot, which later hits do not end. lifeBefore: the monster's life
+// before the hit.
+void rsSkillHitEffect( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , DWORD skillCode , int lifeBefore )
 {
 	const int point = ((skillCode>>8)&0xF)-1;
-	if ( point<0 || point>=10 || lpChar->smCharInfo.State!=smCHAR_STATE_ENEMY || rsIsSkillImmune( lpChar ) ) return;
+	if ( point<0 || point>=10 || lpChar->smCharInfo.State!=smCHAR_STATE_ENEMY ) return;
 	const int job = lpPlayInfo->smCharInfo.JOB_CODE;
+	const int play = skillCode&0xFF;
+	// Side Spin Attack drains bosses too; the others leave bosses and class 2 alone.
+	if ( play!=SKILL_PLAY_SIDE_SPIN_ATTACK && rsIsSkillImmune( lpChar ) ) return;
 
-	switch( skillCode&0xFF ) {
+	switch( play ) {
 		case SKILL_PLAY_HAUNT:
 			if ( job!=JOBCODE_SHAMAN ) return;
 			rsHauntDrain( lpPlayInfo , lpChar , Haunt_LifeAbsorb[point] );
 			break;
+		case SKILL_PLAY_SIDE_SPIN_ATTACK:
+			// Only from a monster above half of its life, never the undead.
+			if ( job!=JOBCODE_PIKEMAN || lpChar->smCharInfo.Brood==smCHAR_MONSTER_UNDEAD ||
+				lifeBefore<=lpChar->smCharInfo.Life[1]/2 ) return;
+			rsHauntDrain( lpPlayInfo , lpChar , Side_Spin_Attack_LifeAbsorb[point] );
+			break;
 		case SKILL_PLAY_POWER_DASH:
-			if ( job!=JOBCODE_FIGHTER || lpChar->smCharInfo.Life[0]<=0 ) return;
-			lpChar->SetMotionFromCode( CHRMOTION_STATE_DAMAGE );
-			lpChar->PlayStunCount = Power_Dash_Time[point]<<4;
+			if ( job!=JOBCODE_FIGHTER ) return;
+			rsHoldMonster( lpChar , Power_Dash_Time[point] );
+			break;
+		case SKILL_PLAY_EVADE_SHOT:
+			if ( job!=JOBCODE_ARCHER ) return;
+			rsHoldMonster( lpChar , Evade_Shot_Time[point] );
 			break;
 		case SKILL_PLAY_SOUL_MANACLE:
 			if ( job!=JOBCODE_SHAMAN ) return;
-			lpChar->PlayStopCount = Soul_Manacle_Time[point]<<4;
-			if ( lpChar->smCharInfo.Life[0] && lpChar->MotionInfo->State!=CHRMOTION_STATE_DEAD )
-				lpChar->SetMotionFromCode( CHRMOTION_STATE_DAMAGE );
+			rsHoldMonster( lpChar , Soul_Manacle_Time[point] );
 			break;
 	}
 }
@@ -1158,7 +1178,8 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 
 	if ( !rsAbsorbByBuff( lpPlayInfo2->dwSkill_BloodyBerserker_Time , lpPlayInfo2->dwSkill_BloodyBerserker_Param , Bloody_Berserker_Absorb , TransAttackData.Power ) ||
 		!rsAbsorbByBuff( lpPlayInfo2->dwSkill_RainMaker_Time , lpPlayInfo2->dwSkill_RainMaker_Param , Rain_Maker_Absorb , TransAttackData.Power ) ||
-		!rsAbsorbByBuff( lpPlayInfo2->dwSkill_NervesOfSteel_Time , lpPlayInfo2->dwSkill_NervesOfSteel_Param , Nerves_Of_Steel_Absorb , TransAttackData.Power ) )
+		!rsAbsorbByBuff( lpPlayInfo2->dwSkill_NervesOfSteel_Time , lpPlayInfo2->dwSkill_NervesOfSteel_Param , Nerves_Of_Steel_Absorb , TransAttackData.Power ) ||
+		!rsAbsorbByBuff( lpPlayInfo2->dwSkill_Amplified_Time , lpPlayInfo2->dwSkill_Amplified_Param , Amplified_Absorb , TransAttackData.Power ) )
 		return FALSE;
 	
 
@@ -1876,6 +1897,12 @@ int RecvRangeAttack( rsPLAYINFO *lpPlayInfo , TRANS_SKIL_ATTACKDATA *lpTransSkil
 										pow += pow/2;
 									}
 									break;
+
+							case SKILL_PLAY_CIRCLE_TRAP:
+								// Slowed whatever its resistance.
+								lpChar->PlaySlowCount = (int)( Circle_Trap_Time[SkillPoint]*16.0f );
+								lpChar->PlaySlowSpeed = 240-(240*Circle_Trap_Slow[SkillPoint])/100;
+								break;
 
 							case SKILL_PLAY_LAND_MINING:
 							case SKILL_PLAY_SPARK:
@@ -3170,32 +3197,56 @@ static const int *AssassinStrikeBoost( DWORD play )
 	return Frost_Wind_Damage;
 }
 
-// Per-point damage boost (%) of the Mechanician's and Fighter's tier-5 strikes.
+// Wind Arrow and Thunder Roop hit normal monsters 30% harder.
+static void rsNormalMonsterBonus( smCHAR *lpChar , TRANS_ATTACKDATA *lpTransAttackData )
+{
+	if ( lpChar && lpChar->smCharInfo.Brood==smCHAR_MONSTER_NORMAL )
+		lpTransAttackData->Power += (lpTransAttackData->Power*30)/100;
+}
+
+// Per-point damage boost (%) of the original classes' tier-5 strikes.
 static const int *TierFiveStrikeBoost( DWORD play )
 {
 	switch( play ) {
-		case SKILL_PLAY_ROLLING_SMASH:	return Rolling_Smash_Damage;
-		case SKILL_PLAY_DOWN_HIT:		return Down_Hit_Damage;
+		case SKILL_PLAY_ROLLING_SMASH:		return Rolling_Smash_Damage;
+		case SKILL_PLAY_DOWN_HIT:			return Down_Hit_Damage;
+		case SKILL_PLAY_DANCING_REAPER:		return Dancing_Reaper_Damage;
+		case SKILL_PLAY_SIDE_SPIN_ATTACK:	return Side_Spin_Attack_Damage;
+		case SKILL_PLAY_EVADE_SHOT:			return Evade_Shot_Damage;
+		case SKILL_PLAY_THUNDER_ROOP:		return Thunder_Roop_Damage;
 	}
 	return Power_Dash_Damage;
 }
 
-// Power Enhancement raises the attack damage the hit is rolled from: both bounds for the caster, half on the
-// maximum for its party; a Mechanician gains it only with an axe, claw, hammer, spear, sword, bow or javelin.
-static bool rsPowerEnhancement( rsPLAYINFO *lpPlayInfo , TRANS_ATTACKDATA2 *lpPacket )
+// Power Enhancement and Amplified raise the attack damage the hit is rolled from. Power Enhancement: both bounds
+// for the caster, half on the maximum for its party, and a Mechanician gains it only with an axe, claw, hammer,
+// spear, sword, bow or javelin. Amplified: both bounds.
+static bool rsRaiseAttackDamage( rsPLAYINFO *lpPlayInfo , TRANS_ATTACKDATA2 *lpPacket )
 {
-	if ( !lpPlayInfo->dwSkill_PowerEnhancement_Time ) return false;
+	const auto raise = []( short &power , int percent ) {
+		power = static_cast<short>( std::min<int>( power+(power*percent)/100 , SHRT_MAX ) );
+	};
+	bool raised = false;
+	if ( lpPlayInfo->dwSkill_Amplified_Time ) {
+		if ( lpPlayInfo->dwSkill_Amplified_Time<dwPlayServTime ) {
+			lpPlayInfo->dwSkill_Amplified_Time = 0;
+			lpPlayInfo->dwSkill_Amplified_Param = 0;
+		}
+		else {
+			raise( lpPacket->Power[0] , Amplified_Damage[lpPlayInfo->dwSkill_Amplified_Param] );
+			raise( lpPacket->Power[1] , Amplified_Damage[lpPlayInfo->dwSkill_Amplified_Param] );
+			raised = true;
+		}
+	}
+	if ( !lpPlayInfo->dwSkill_PowerEnhancement_Time ) return raised;
 	if ( lpPlayInfo->dwSkill_PowerEnhancement_Time<dwPlayServTime ) {
 		lpPlayInfo->dwSkill_PowerEnhancement_Time = 0;
 		lpPlayInfo->dwSkill_PowerEnhancement_Param = 0;
 		lpPlayInfo->dwSkill_PowerEnhancement_Caster = 0;
-		return false;
+		return raised;
 	}
-	if ( lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_MECHANICIAN && !TierFiveSpeedWeapon( lpPacket->dwWeaponCode ) ) return false;
+	if ( lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_MECHANICIAN && !TierFiveSpeedWeapon( lpPacket->dwWeaponCode ) ) return raised;
 	const int percent = Power_Enhancement_Damage[lpPlayInfo->dwSkill_PowerEnhancement_Param];
-	const auto raise = []( short &power , int percent ) {
-		power = static_cast<short>( std::min<int>( power+(power*percent)/100 , SHRT_MAX ) );
-	};
 	if ( lpPlayInfo->dwSkill_PowerEnhancement_Caster ) {
 		raise( lpPacket->Power[0] , percent );
 		raise( lpPacket->Power[1] , percent );
@@ -3203,6 +3254,15 @@ static bool rsPowerEnhancement( rsPLAYINFO *lpPlayInfo , TRANS_ATTACKDATA2 *lpPa
 	else
 		raise( lpPacket->Power[1] , percent>>1 );
 	return true;
+}
+
+// Elbow Rush, Nature Splash and Circle Trap: the attack roll raised by a rate, on every target of the area.
+static int rsRaisedArea( TRANS_SKIL_ATTACKDATA *lpArea , const TRANS_SKIL_ATTACKDATA2 *lpRange , int rate )
+{
+	const int pow = GetRandomPos( lpRange->Power[0] , lpRange->Power[1] );
+	lpArea->Power = pow+(pow*rate)/100;
+	lpArea->AttackState = 0;
+	return TRUE;
 }
 
 // Cyclone Strike and Mortal Blow: the main target takes the attack roll raised by a rate; up to maxHits more
@@ -3269,7 +3329,7 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 		return FALSE;
 	}
 
-	if ( rsPowerEnhancement( lpPlayInfo , lpTransAttackData2 ) )
+	if ( rsRaiseAttackDamage( lpPlayInfo , lpTransAttackData2 ) )
 		lpTransAttackData->Power = GetRandomPos( lpTransAttackData2->Power[0] , lpTransAttackData2->Power[1] );
 
 	switch( dwSkillCode ) {
@@ -3311,10 +3371,7 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 
 			lpTransAttackData->Power += (lpTransAttackData->Power*Wind_Arrow_Damage[Point])/100;
 
-			if ( lpChar && lpChar->smCharInfo.Brood==smCHAR_MONSTER_NORMAL ) {
-				// 노말 몬스터에게 30% 추가
-				lpTransAttackData->Power += (lpTransAttackData->Power*30)/100;
-			}
+			rsNormalMonsterBonus( lpChar , lpTransAttackData );
 			break;
 
 		case SKILL_PLAY_PERFECT_AIM:			//페펙트 에임
@@ -3709,6 +3766,19 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 		case SKILL_PLAY_POWER_DASH:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_FIGHTER ) return FALSE;
 			lpTransAttackData->Power += (lpTransAttackData->Power*TierFiveStrikeBoost( dwSkillCode )[Point])/100;
+			break;
+
+		case SKILL_PLAY_DANCING_REAPER:
+		case SKILL_PLAY_SIDE_SPIN_ATTACK:
+			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_PIKEMAN ) return FALSE;
+			lpTransAttackData->Power += (lpTransAttackData->Power*TierFiveStrikeBoost( dwSkillCode )[Point])/100;
+			break;
+
+		case SKILL_PLAY_EVADE_SHOT:
+		case SKILL_PLAY_THUNDER_ROOP:
+			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_ARCHER ) return FALSE;
+			lpTransAttackData->Power += (lpTransAttackData->Power*TierFiveStrikeBoost( dwSkillCode )[Point])/100;
+			if ( dwSkillCode==SKILL_PLAY_THUNDER_ROOP ) rsNormalMonsterBonus( lpChar , lpTransAttackData );
 			break;
 
 		case SKILL_PLAY_STINGER:
@@ -4193,7 +4263,7 @@ int rsSetSkillPlus( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA *
 
 
 	// Before the other buffs: its re-roll would drop their flat additions (the v3215 server applies it later).
-	if ( !lpTransAttackData2->SkillCode && rsPowerEnhancement( lpPlayInfo , lpTransAttackData2 ) )
+	if ( !lpTransAttackData2->SkillCode && rsRaiseAttackDamage( lpPlayInfo , lpTransAttackData2 ) )
 		lpTransAttackData->Power = GetRandomPos( lpTransAttackData2->Power[0] , lpTransAttackData2->Power[1] );
 
 	if ( lpPlayInfo->dwSkill_Maximize_Time && !dwAttSkillCode ) {
@@ -4952,8 +5022,9 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 		rsBillingItemSkill( lpPlayInfo , lpChar , 1 , TransAttackData.Power , lpTransAttackData->SkillCode&0xFF );
 
 
+		const int lifeBefore = lpChar->smCharInfo.Life[0];
 		if ( rsRecvAttackData_Old( lpPlayInfo , &TransAttackData , lpChar , TRUE )==TRUE )
-			rsSkillHitEffect( lpPlayInfo , lpChar , lpTransAttackData->SkillCode );
+			rsSkillHitEffect( lpPlayInfo , lpChar , lpTransAttackData->SkillCode , lifeBefore );
 
 		if ( lpChar->dwTargetLockTime==0 && (
 			lpChar->smCharInfo.dwCharSoundCode==snCHAR_SOUND_DEATHKNIGHT ||  
@@ -5185,8 +5256,20 @@ int rsSetSkillRangeAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTAC
 
 		case SKILL_PLAY_ELBOW_RUSH:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_MARTIALARTIST ) return FALSE;
-			pow = GetRandomPos( lpTransRangeAttack->Power[0] , lpTransRangeAttack->Power[1] );
-			lpTransSkillAttackData->Power = pow+(pow*Elbow_Rush_Damage[Point])/100;
+			return rsRaisedArea( lpTransSkillAttackData , lpTransRangeAttack , Elbow_Rush_Damage[Point] );
+
+		case SKILL_PLAY_NATURE_SPLASH:
+		case SKILL_PLAY_CIRCLE_TRAP:
+			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_ARCHER ) return FALSE;
+			lpTransSkillAttackData->AttackSize = ( dwSkillCode==SKILL_PLAY_NATURE_SPLASH ? Nature_Splash_Range : Circle_Trap_Range )[Point];
+			return rsRaisedArea( lpTransSkillAttackData , lpTransRangeAttack ,
+				( dwSkillCode==SKILL_PLAY_NATURE_SPLASH ? Nature_Splash_Damage : Circle_Trap_Damage )[Point] );
+
+		case SKILL_PLAY_FINAL_SPEAR:
+			// A flat roll on up to Final_Spear_MaxHits monsters around the caster.
+			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_PIKEMAN || lpTransSkillAttackData->TargetCount>Final_Spear_MaxHits[Point] ) return FALSE;
+			lpTransSkillAttackData->AttackSize = Final_Spear_Range[Point];
+			lpTransSkillAttackData->Power = GetRandomPos( Final_Spear_Damage[Point][0] , Final_Spear_Damage[Point][1] );
 			lpTransSkillAttackData->AttackState = 0;
 			return TRUE;
 

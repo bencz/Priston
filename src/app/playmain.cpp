@@ -3259,6 +3259,11 @@ int DrawPat3D( int x, int y, int z, int ax, int ay, int az )
 				DispApp_SkillPoint = ContinueSkill[cnt].Point;
 				break;
 
+			case SKILL_AMPLIFIED:
+				lpCurPlayer->dwDispAppSkill |= SKILL_APPMASK_PHYSICAL_ABSORB;
+				lpCurPlayer->dwDispAppSkill |= SKILL_APPMASK_HOLY_BODY;
+				break;
+
 			case SKILL_ZENITH:
 				lpCurPlayer->dwDispAppSkill |= SKILL_APPMASK_ANGER;
 				break;
