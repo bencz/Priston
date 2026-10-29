@@ -1181,7 +1181,7 @@ converted to uppercase before summing. Result range 0–255. This shards files i
 
 ### `TRANS_RECORD_DATA` (`src/persistence/characters/record.h:137`)
 
-The on-disk character save structure. Header string: `"RC 1.50"` (pointed to by global `szRecordHeader`). Version number: `dwRecordVersion = 150`.
+The on-disk character save structure. Header string: `"RC 1.50"` (pointed to by global `szRecordHeader`). Version number: `dwRecordVersion = 160`.
 
 | Field | Type | Meaning |
 |-------|------|---------|
@@ -1209,7 +1209,7 @@ Fields saved alongside character stats. Listed in struct order:
 | `PosX, PosZ` | `int` | Logout world coordinates |
 | `LastMoeny` | `int` | Unsaved money delta (note: typo in field name — "Moeny" not "Money") |
 | `dwChkSum_CharInfo` | `DWORD` | Checksum of character info — computed by `GetCharInfoCode()` (`record.cpp:490`) and stored at save time (`record.cpp:1042`, `2377`, `5162`). **Never read back or compared at load time.** All three source occurrences are writes. This is a planned-but-unimplemented integrity check — the field is populated but the server never rejects a save because of a mismatch. Confirmed by exhaustive grep of `dwChkSum_CharInfo` across all `.h`/`.cpp` files. |
-| `SkillInfo` | `RECORD_SKILL` | 16-slot skill points, mastery, shortkeys |
+| `SkillInfo` | `RECORD_SKILL` | 20-slot skill points, mastery, shortkeys |
 | `SaveTime` | `int` | Server `time_t` when saved |
 | `PCRNo` | `int` | PC-bang room number |
 | `EventPlay[2]` | `short` | Event play state |

@@ -5,9 +5,10 @@
 *	적성자 :  박상열 
 *-----------------------------------------------------------------------------*/	
 #define SIN_MAX_SKILL			256			//넓게 잡아놓는다 
-#define SIN_MAX_USE_SKILL		17			//한캐릭에서 사용할수있는 최대 스킬치 (노말 어택포함)	
-#define SIN_MAX_SKILLBOX		17
+#include "game/skills/SkillSlots.h"
 
+#define SIN_MAX_USE_SKILL		(SKILL_SLOT_COUNT+1)	// the normal attack and the tier slots
+#define SIN_MAX_SKILLBOX		SIN_MAX_USE_SKILL
 #define	sinSKILL_MASK1	0xFF000000			//마스크 
 #define	sinSKILL_MASK2	0xFFFF0000
 #define	sinSKILL_MASK3	0x0000FFFF
@@ -457,9 +458,9 @@ public:
 	UiImageHandle	lpSkillGage3;		//
 	UiImageHandle	lpSkillGage4;		//
 	UiImageHandle	lpSkillGage5;		//
-	UiImageHandle	lpSkillTitle[4];	//직업 타이틀
-	UiImageHandle    lpSkillButton_Gray[17];	//버튼 비활성화 이미지
-	UiImageHandle    lpSkillButton[17];	//버튼 이미지
+	UiImageHandle	lpSkillTitle[SKILL_TIER_COUNT];	//직업 타이틀
+	UiImageHandle    lpSkillButton_Gray[SIN_MAX_USE_SKILL];	//버튼 비활성화 이미지
+	UiImageHandle    lpSkillButton[SIN_MAX_USE_SKILL];	//버튼 이미지
 	UiImageHandle    lpSelectSkill;		//버튼 선택
 	UiImageHandle    lpShortKey[8];		//펑션키
 	UiImageHandle    lpSkillBoxBack;		//스킬 이미지없을때 배경
@@ -606,6 +607,9 @@ extern sSKILLBOX sLeftRightSkill[2];
 extern sSKILL  *pUseSkill; //사용하기전에 값을 셋팅해준다 
 
 extern sSKILL  ContinueSkill[10];	//지속적으로 사용되는 스킬 
+// The class's skill in a usable slot (1..SKILL_SLOT_COUNT): its rows of sSkill in table order.
+const sSKILL *FindClassSlotSkill( int jobCode , int slot );
+const sSKILL_INFO *FindSkillInfo( DWORD code );
 // A running new-class buff to advertise in the play data: its SKILL_PLAY byte and the time left.
 bool KeptClassSkill( const sSKILL &skill , DWORD &play , int &remainingMs );
 // The table value, by skill point, of a running buff; 0 when it is not running.
@@ -651,8 +655,6 @@ extern int   SkillIconIndex[10];
 extern POINT SkillIconPosi;
 extern int   SkillInconCnt;
  
-//////TEST 딜레이 타임 
-extern int TestSkillDelayTime[16];
 
 ///// 
 extern int ChangeJobSkillPlus;

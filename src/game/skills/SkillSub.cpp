@@ -3870,10 +3870,10 @@ int CheckPlaySkill()
 
 	point = sinSkill.SkillPoint;
 
-	for(cnt=1;cnt<13;cnt++) {
+	for(cnt=1;cnt<ELITE_SKILL_FIRST_SLOT;cnt++) {
 		point += sinSkill.UseSkill[cnt].Point;
 		SkillCount += sinSkill.UseSkill[cnt].UseSkillCount;
-		if ( sinSkill.UseSkill[cnt].Point>10 ) point += 16384;
+		if ( sinSkill.UseSkill[cnt].Point>SKILL_POINT_MAX ) point += 16384;
 	}
 
 	LastSkillCount = LastSkillMastery;
@@ -3898,8 +3898,7 @@ int CheckPlaySkill()
 	LastSkillMastery = -SkillCount;
 
 	if ( lpCurPlayer->smCharInfo.Level>=10 ) {
-		OverPoint = ((lpCurPlayer->smCharInfo.Level-8)/2)+1;	//-point;
-		OverPoint +=  GetSkillPoint_LevelQuest( lpCurPlayer->smCharInfo.Level , sinQuest_levelLog );	//퀘스트로 획득한 스킬 포인트
+		OverPoint = NormalSkillPointTotal( lpCurPlayer->smCharInfo.Level , sinQuest_levelLog )+1;
 
 		if ( OverPoint<point ) {
 			//스킬 포인트 오류

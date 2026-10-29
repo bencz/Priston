@@ -100,14 +100,39 @@ Defined in `src/game/skills/sinSkill.h:374`.
 
 ```cpp
 struct sUSESKILL {
-    sSKILL    UseSkill[SIN_MAX_USE_SKILL]; // SIN_MAX_USE_SKILL=17: index 0=normal attack, 1-16=class skills
+    sSKILL    UseSkill[SIN_MAX_USE_SKILL]; // SIN_MAX_USE_SKILL=21: index 0=normal attack, 1-20=class skills
     sSKILLBOX SkillBox[SIN_MAX_USE_SKILL]; // UI hit-rect for each skill slot (BoxRect + GageRect)
     sSKILL   *pLeftSkill;                  // currently assigned left-click skill
     sSKILL   *pRightSkill;                 // currently assigned right-click skill
     int       SkillPoint;                  // total skill points spent
-    int       SkillPoint4;                 // 4th-tier-specific point budget
+    int       SkillPoint4;                 // elite pool: tiers 4 and 5 (slots 13-20)
 };
 ```
+
+### Skill slots and point pools
+
+`src/game/skills/SkillSlots.h` is the one rule for slots: `UseSkill[0]` is the normal attack, then four
+slots per job tier (1-4 tier 1 ... 17-20 tier 5), `SIN_MAX_USE_SKILL` = 21. `SkillSlotsForChangeJob`
+opens the normal attack plus four slots per reached tier (5/9/13/17/21 for `ChangeJob` 0-4).
+`FindClassSlotSkill(job, slot)` gives the class's skill in a slot (its `sSkill` rows in table order);
+`SearchUseSkill` fills the window with it and the server's save check uses it.
+
+Slots 1-12 spend `SkillPoint` (one per even level from 10, plus level-quest points); slots 13-20
+(tiers 4 and 5) share the elite pool `SkillPoint4`: one per even level from 60 plus
+`GetEliteSkillPoint_Quest` (+2 at 106, +3 at 110, +3 at 114 with `QUESTBIT_ELITE_106/110/114` set in
+`dwElementaryQuestLog`; the 106-114 quest chains that set them are not implemented yet). Each level costs
+one point, at most `SKILL_POINT_MAX` (10); learning level n+1 needs `RequireLevel + 2n` character
+levels (`SkillPointRequiredLevel`) and the previous slot learned. The master's gold per slot is
+`sinMasterSkill_Money + sinMasterSkill_PlusMoney * Point` (tier 5: 50000-80000 plus 10000-16000), and the
+mastery step table `sinMasteryIncreaIndex` continues tier 4's 14-17 with 18-21 for tier 5.
+
+The skill window's page 2 (`Skil25.bmp`, arrows at its bottom corners) shows the normal attack and
+slots 17-20 on the tier-1 boxes with the fifth title; page 1 shows tiers 1-4
+(`IsSkillSlotOnShownPage`).
+
+The server's save check (`CheckSkillPoint`, `record.cpp`) rejects a skill above level 10, a pool
+spending more than it has, and a tier-5 point below `ChangeJob` 4 or above its per-level gate, which
+the original server left to the client.
 
 Global instance: `sUSESKILL sinSkill;`
 

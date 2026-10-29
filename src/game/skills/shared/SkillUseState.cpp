@@ -20,8 +20,8 @@ int CheckMastery;	//사용가능 숙련도
 int NotUseSkillElement[3] ={0,0,0};	//요구치를 충족하지 못한다면  
 
 //수정햇음!!
-int sinMasterSkill_Money[16] = {500,1000,1500,2000,3000,5000,7000,9000,10000,12000,15000,20000,25000,30000,35000,40000};	
-int sinMasterSkill_PlusMoney[16] = {500,600,700,800,1000,1200,1400,1600,2000,2500,3000,4000,5000,6000,7000,8000};	
+int sinMasterSkill_Money[SKILL_SLOT_COUNT] = {500,1000,1500,2000,3000,5000,7000,9000,10000,12000,15000,20000,25000,30000,35000,40000,50000,60000,70000,80000};	
+int sinMasterSkill_PlusMoney[SKILL_SLOT_COUNT] = {500,600,700,800,1000,1200,1400,1600,2000,2500,3000,4000,5000,6000,7000,8000,10000,12000,14000,16000};	
 
 
 #define GROUP_MECHANICIAN		0x01000000
@@ -31,7 +31,8 @@ int sinMasterSkill_PlusMoney[16] = {500,600,700,800,1000,1200,1400,1600,2000,250
 
 
 
-int sinMasteryIncreaIndex[16] = {5,5,5,5,7,7,7,7,9,9,9,9,14,15,16,17};
+// Uses per mastery step by slot; tier 5 continues tier 4's step.
+int sinMasteryIncreaIndex[SKILL_SLOT_COUNT] = {5,5,5,5,7,7,7,7,9,9,9,9,14,15,16,17,18,19,20,21};
 
 
 //유지형스킬을 무기가바뀔때 취소한다

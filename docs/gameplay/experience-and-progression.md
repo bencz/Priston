@@ -415,18 +415,19 @@ SkillPoint_total = (L - 8) / 2   (integer division)
 ```
 (`record.cpp:693, 760`). At level 10 = 1, at level 50 = 21, at level 100 = 46.
 
-**Total secondary skill points at level L** (L ≥ 60):
+**Total elite skill points at level L** (L ≥ 60, tiers 4 and 5 share them):
 ```
-SkillPoint4_total = (L - 58) / 2  (integer division)
+SkillPoint4_total = (L - 58) / 2 + GetEliteSkillPoint_Quest(L, dwElementaryQuestLog)
 ```
-(`record.cpp:711, 773`). At level 60 = 1, at level 80 = 11, at level 100 = 21.
+(`record.cpp`, `EliteSkillPointTotal`). At level 60 = 1, at level 80 = 11, at level 100 = 21; the level
+106/110/114 quest chains add 2, 3 and 3 (see `docs/gameplay/skills.md`, "Skill slots and point pools").
 
 **Quest bonus skill points** (`GetSkillPoint_LevelQuest()`, `record.cpp:598`):
 - QUESTBIT_LEVEL_55 (level 55 quest completed): +1 primary skill point
 - QUESTBIT_LEVEL_70 (level 70 quest completed): +1 primary skill point
 - QUESTBIT_LEVEL_80 (level 80 quest completed): +2 primary skill points
 
-Anti-cheat: `CheckSkillPoint()` (`record.cpp:735`) validates that spent skill points never exceed the formula total; if violated, skills are reset to 0.
+Anti-cheat: the server's `CheckSkillPoint()` (`record.cpp`) rejects a save whose spent points exceed either pool (save error -10); the client's `RestoreSkill()` resets an over-spent pool's skills to 0 on load.
 
 ### HP / MP / SP Restore on Level-Up
 
@@ -539,6 +540,7 @@ The skill ranges per current tier:
 | 1 (T2) | 9 | skills 1–8 |
 | 2 (T3) | 13 | skills 1–12 |
 | 3 (T4) | 17 | skills 1–16 |
+| 4 (T5) | 21 | skills 1–20 |
 
 ### Server-Side `ChangeJob` Handling
 

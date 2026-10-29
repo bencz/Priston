@@ -100,6 +100,8 @@ struct sWINGQUEST{
 
 };
 
+int GetMoneyLimit( int level , int changeJob );
+
 class cINVENTORY{
 
 public:

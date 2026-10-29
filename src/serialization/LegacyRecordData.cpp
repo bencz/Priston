@@ -61,8 +61,10 @@ struct SerializedRecord
 static_assert(sizeof(std::int32_t) == 4);
 static_assert(sizeof(sGAME_SAVE_INFO) == 512,
               "The player record format requires the original game-save layout");
-static_assert(offsetof(sGAME_SAVE_INFO, TotalSubExp_High) == 376 &&
-              offsetof(sGAME_SAVE_INFO, TotalExp_High) == 380,
+static_assert(offsetof(sGAME_SAVE_INFO, SkillInfo) == 28 && sizeof(RECORD_SKILL) == 84,
+              "Record version 160 keeps 20 skill slots at the original skill offset");
+static_assert(offsetof(sGAME_SAVE_INFO, TotalSubExp_High) == 392 &&
+              offsetof(sGAME_SAVE_INFO, TotalExp_High) == 396,
               "EXP total high words occupy the first two reserved save words");
 static_assert(sizeof(sTHROW_ITEM_INFO) == 12,
               "The player record format requires 12-byte throw-item entries");

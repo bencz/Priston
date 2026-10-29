@@ -111,8 +111,8 @@ TRANS_RECORD_DATA {
 
 `RECORD_ITEM_MAX` = 200 (`src/persistence/characters/record.h`).
 
-`dwRecordVersion` = 150 (`src/persistence/characters/record.cpp`).  The `GameSaveInfo.Head` field stores this
-version number; values below 140 indicate legacy format.
+`dwRecordVersion` = 160 (`src/persistence/characters/record.cpp`). The `GameSaveInfo.Head` field stores this
+version number; `SendRecordDataToClient` refuses a record of another version (logged).
 
 ### 3.3 `smCHAR_INFO` — character statistics
 
@@ -193,14 +193,14 @@ Defined in `src/persistence/characters/record.h`.  Key fields:
 
 | Field | Type | Notes |
 |---|---|---|
-| `Head` | DWORD | record version (must equal 150 for current format) |
+| `Head` | DWORD | record version (must equal 160; the server refuses to load any other) |
 | `PlayStageNum` | int | field/zone number where character logs out |
 | `CameraMode` | int | camera mode at logout |
 | `PosX` | int | logout X coordinate |
 | `PosZ` | int | logout Z coordinate |
 | `LastMoeny` | int | unsaved money delta flag |
 | `dwChkSum_CharInfo` | DWORD | `GetCharInfoCode()` weighted checksum of `smCHAR_INFO` |
-| `SkillInfo` | RECORD_SKILL | skill point allocation and mastery (see §3.5) |
+| `SkillInfo` | RECORD_SKILL | offset 28: skill point allocation and mastery (see §3.5) |
 | `SaveTime` | signed int32 | UTC timestamp of last server-side save |
 | `PCRNo` | int | billing room number (set server-side from `Bl_RNo`) |
 | `EventPlay[2]` | short[] | [0]=billing event flags, [1]=unused |
@@ -225,24 +225,25 @@ Defined in `src/persistence/characters/record.h`.  Key fields:
 | `wManaBoosterUsing[2]` | WORD[] | mana booster item state |
 | `wStaminaBoosterUsing[2]` | WORD[] | stamina booster item state |
 | `wSkillDelayUsing[2]` | WORD[] | skill-delay item state |
-| `TotalSubExp_High` | int | offset 376: high 32 bits of `TotalSubExp` (0 in older saves) |
-| `TotalExp_High` | int | offset 380: high 32 bits of `TotalExp`, not XOR-masked (0 in older saves) |
-| `dwTemp2[32]` | DWORD[] | reserved, offsets 384–511 (`sGAME_SAVE_INFO` stays 512 bytes) |
+| `TotalSubExp_High` | int | offset 392: high 32 bits of `TotalSubExp` (0 in older saves) |
+| `TotalExp_High` | int | offset 396: high 32 bits of `TotalExp`, not XOR-masked (0 in older saves) |
+| `dwTemp2[28]` | DWORD[] | reserved, offsets 400–511 (`sGAME_SAVE_INFO` stays 512 bytes) |
 
 ### 3.5 `RECORD_SKILL` — skill allocation
 
 Defined in `src/persistence/characters/record.h`.
 
 ```
-RECORD_SKILL {
-  BYTE  bSkillPoint[16]    // current skill points per skill slot
-  WORD  wSkillMastery[16]  // mastery level per skill slot
-  BYTE  bShortKey[16]      // hotkey assignment per skill slot
-  WORD  wSelectSkill[2]    // currently selected skill [0] and sub-skill [1]
+RECORD_SKILL {                        // 84 bytes
+  BYTE  bSkillPoint[20]    // learned level per skill slot
+  WORD  wSkillMastery[20]  // mastery per skill slot
+  BYTE  bShortKey[20]      // hotkey (low nibble) and mouse button (high nibble) per slot
+  WORD  wSelectSkill[2]    // left and right selected skill (SkillNum+1, 0 = normal attack)
 }
 ```
 
-`_SIN_MAX_USE_SKILL` = 16 (`src/persistence/characters/record.h`).
+Slot n (1..`SKILL_SLOT_COUNT` = 20, `src/game/skills/SkillSlots.h`) is at index n-1. Version 150 had 16
+entries with slot 16 at index 0; `tools/convert_skill_record.py` converts such files once.
 
 ### 3.6 `sRECORD_ITEM` — single inventory item (pre-compression)
 
@@ -1011,10 +1012,10 @@ TRANS_POST_ITEM {
 
 ## 10. Version History Notes
 
-- Record version 150 (`dwRecordVersion = 150`, `src/persistence/characters/record.cpp`).
+- Record version 160 (`dwRecordVersion = 160`, `src/persistence/characters/record.cpp`): 20 skill slots.
 - Header string `"RC 1.50"` (`szRecordHeader`, `src/persistence/characters/record.cpp`).
-- `sGAME_SAVE_INFO.Head < 140` with mismatched header triggers legacy mode: server
-  regenerates `dwChkSum_CharInfo` from current `smCHAR_INFO` (`src/persistence/characters/record.cpp`).
+- A record of another version is refused at login (`RECORD_SEND_REFUSED`: logged, the login is dropped and
+  the file is left untouched); `tools/convert_skill_record.py` converts version 150.
 - `smCHAR_INFO.szModelName2` was originally 64 bytes; reduced to 60 with a 4-byte
   `ModelNameCode2` DWORD inserted to fix an "얼큰이" (large-head model) bug
   (`src/network/protocol/smPacket.h`).

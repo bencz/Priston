@@ -1,90 +1,19 @@
 #!/usr/bin/env python3
-"""Safely update a legacy character record's level and class tier."""
+"""Safely update a character record's level and class tier."""
 
 import argparse
-import os
 from pathlib import Path
 import re
-import shutil
-import struct
-import tempfile
-from datetime import datetime
+import sys
 
-
-HEADER_SIZE = 1776
-CHARACTER_START = 16
-CHARACTER_SIZE = 464
-RECORD_CODE = 0x48470081
-FORM_OFFSET = CHARACTER_START + 368
-CHECKSUM_OFFSET = CHARACTER_START + CHARACTER_SIZE + 24
-
-# These offsets are the stable 32-bit on-disk layout in LegacyRecordData.cpp.
-FORM_FIELDS = (
-    (96, 64), (184, 4), (188, 4), (192, 4), (196, 4), (200, 4),
-    (204, 4), (184, 4), (208, 4), (212, 4), (216, 8), (224, 4),
-    (228, 4), (232, 4), (236, 4), (240, 4), (244, 4), (248, 4),
-    (252, 4), (256, 4), (260, 16), (276, 16), (292, 4), (296, 4),
-    (300, 4), (316, 4), (320, 4), (324, 4), (336, 4), (388, 4),
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from character_record import (  # noqa: E402
+    CHARACTER_START, CHECKSUM_OFFSET, FORM_OFFSET, LEVEL_QUEST_LOG_OFFSET, SAVE_INFO_START,
+    character_checksum, character_file_stem, form_code, read_i32, read_record, read_u32, replace_record,
+    write_i32, write_u32,
 )
 
-
-def read_i32(data, offset):
-    return struct.unpack_from("<i", data, offset)[0]
-
-
-def read_u32(data, offset):
-    return struct.unpack_from("<I", data, offset)[0]
-
-
-def write_i32(data, offset, value):
-    struct.pack_into("<i", data, offset, value)
-
-
-def write_u32(data, offset, value):
-    struct.pack_into("<I", data, offset, value)
-
-
-def character_file_stem(path):
-    # Some historical Linux backups used literal Windows separators in names.
-    return Path(path.name.replace("\\", "/").split("/")[-1]).stem
-
-
-def form_code(data):
-    code = 0
-    index = 10
-    for offset, size in FORM_FIELDS:
-        for byte in data[CHARACTER_START + offset:CHARACTER_START + offset + size]:
-            signed = byte if byte < 128 else byte - 256
-            code = (code + signed * ((index & 0x1FFF) + 1)) & 0xFFFFFFFF
-            index += 1
-    return code
-
-
-def character_checksum(data):
-    character = data[CHARACTER_START:CHARACTER_START + CHARACTER_SIZE]
-    # The original checksum traverses the native 64-bit smCHAR_INFO. Its
-    # transient pointer and trailing alignment bytes are zero after decode.
-    native = character[:328] + bytes(8) + character[332:] + bytes(4)
-    key = sum(native) & 0xFFFFFFFF
-    return sum((key + index) * byte for index, byte in enumerate(native)) & 0xFFFFFFFF
-
-
-def read_record(path):
-    data = bytearray(path.read_bytes())
-    if len(data) < HEADER_SIZE or read_u32(data, 4) != RECORD_CODE:
-        raise ValueError(f"{path}: invalid character record header")
-    name = data[CHARACTER_START:CHARACTER_START + 32].split(b"\0", 1)[0]
-    if not name or not name.isascii() or name.decode("ascii").lower() != character_file_stem(path).lower():
-        raise ValueError(f"{path}: character name does not match the filename")
-    item_count = read_i32(data, 1764)
-    data_size = read_i32(data, 1772)
-    if not 0 <= item_count <= 200 or data_size < 0 or read_i32(data, 0) != HEADER_SIZE + data_size or len(data) < HEADER_SIZE + data_size:
-        raise ValueError(f"{path}: invalid record size or item count")
-    if read_u32(data, FORM_OFFSET) != form_code(data):
-        raise ValueError(f"{path}: invalid character form code")
-    if read_u32(data, CHECKSUM_OFFSET) != character_checksum(data):
-        raise ValueError(f"{path}: invalid character checksum")
-    return data
+TIER_COUNT = 5
 
 
 def experience_table():
@@ -100,7 +29,7 @@ def experience_table():
 
 
 def update_progress(data, level, tier, table):
-    if level < 1 or level + 1 not in table or tier not in range(4):
+    if level < 1 or level + 1 not in table or tier not in range(TIER_COUNT):
         raise ValueError("level or class tier is outside the supported range")
     old_level = read_i32(data, CHARACTER_START + 184)
     if old_level < 1 or old_level + 1 not in table:
@@ -109,7 +38,7 @@ def update_progress(data, level, tier, table):
     if not table[old_level] <= old_experience < table[old_level + 1]:
         raise ValueError("source character level and experience disagree")
 
-    quest_log = read_u32(data, CHARACTER_START + CHARACTER_SIZE + 144)
+    quest_log = read_u32(data, SAVE_INFO_START + LEVEL_QUEST_LOG_OFFSET)
     bonus = 5 * bool(quest_log & 1) + 5 * bool(quest_log & 4) + 5 * bool(quest_log & 8)
     if level >= 80 and quest_log & 64:
         bonus += (level - 79) * 2
@@ -137,7 +66,7 @@ def main():
     parser.add_argument("target", type=Path)
     parser.add_argument("--restore-from", type=Path, help="valid record to preserve character data from")
     parser.add_argument("--level", type=int, required=True)
-    parser.add_argument("--tier", type=int, required=True, help="class index, 0 through 3 (fourth class is 3)")
+    parser.add_argument("--tier", type=int, required=True, help="class index, 0 through 4 (fifth class is 4)")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
 
@@ -153,29 +82,8 @@ def main():
     if args.dry_run:
         return
 
-    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-    backup = args.target.with_name(args.target.name + f".bak-{stamp}")
-    if backup.exists():
-        raise FileExistsError(backup)
-    shutil.copy2(args.target, backup)
-    descriptor, temporary = tempfile.mkstemp(prefix=args.target.name + ".", dir=args.target.parent)
-    try:
-        with os.fdopen(descriptor, "wb") as output:
-            output.write(updated)
-            output.flush()
-            os.fsync(output.fileno())
-        os.chmod(temporary, args.target.stat().st_mode)
-        os.replace(temporary, args.target)
-        directory = os.open(args.target.parent, os.O_DIRECTORY)
-        try:
-            os.fsync(directory)
-        finally:
-            os.close(directory)
-    finally:
-        if os.path.exists(temporary):
-            os.unlink(temporary)
-    if read_record(args.target) != updated:
-        raise ValueError("written record differs from verified data")
+    backup = replace_record(args.target, updated)
+    read_record(args.target)
     print(f"Updated {args.target}; previous record saved as {backup} ({len(original)} bytes)")
 
 

@@ -4,6 +4,7 @@
 #define _SMPACKET_HEADER
 
 #include	"game/items/sinItem.h"
+#include	"game/skills/SkillSlots.h"
 
 //게임가드 보안 Lib
 
@@ -913,7 +914,6 @@ struct	TRANS_POST_ITEM {
 #define	srRECORD_MEMORY_SIZE	24576
 //#define	srRECORD_MEMORY_SIZE	49152
 
-#define SKILL_POINT_COLUM_MAX	16
 
 struct	TRANS_PARTY_PLAYINFO;
 
@@ -1139,6 +1139,7 @@ public:
 	std::uint64_t	spExp_Start;				//시작시 경험치
 	int				spMoney_Start;				//시작시 돈
 	int				spLevel_Start;				//시작시 레벨
+	int				spChangeJob_Granted;		// the highest job tier this session's saves may carry
 
 	int				spExp_InOut_Total;			//경험치 출력 토탈
 	int				spMoney_In_Total;			//돈 입금 토탈
@@ -1356,7 +1357,7 @@ public:
 
 	////////////////////////// 스킬 포인트 감시 //////////////////////
 
-	BYTE	bSkillPoint[SKILL_POINT_COLUM_MAX];
+	BYTE	bSkillPoint[SKILL_SLOT_COUNT];
 
 	////////////////////////////////////////////////////////////////
 

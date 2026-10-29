@@ -10730,6 +10730,7 @@ int AddNewPlayInfo( smWINSOCK *lpsmSock )
 	rsPlayInfo[cnt].spExp_Start = 0;				//시작시 경험치
 	rsPlayInfo[cnt].spMoney_Start = 0;				//시작시 돈
 	rsPlayInfo[cnt].spLevel_Start = 0;				//시작시 레벨
+	rsPlayInfo[cnt].spChangeJob_Granted = 0;
 
 	rsPlayInfo[cnt].spExp_InOut_Total=0;			//경험치 출력 토탈
 	rsPlayInfo[cnt].spMoney_In_Total=0;				//돈 입금 토탈
@@ -20951,7 +20952,8 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 
 		if ( val==-10 ) {
 			//스킬포인트 조작 오류
-			CheckSkillPoint( lpPlayInfo->lpRecordBase->TransRecordData.smCharInfo.Level , &lpPlayInfo->lpRecordBase->TransRecordData.GameSaveInfo.SkillInfo , &cnt , lpPlayInfo->lpRecordBase->TransRecordData.GameSaveInfo.dwLevelQuestLog );
+			CheckSkillPoint( &lpPlayInfo->lpRecordBase->TransRecordData.smCharInfo , &lpPlayInfo->lpRecordBase->TransRecordData.GameSaveInfo.SkillInfo , &cnt ,
+				lpPlayInfo->lpRecordBase->TransRecordData.GameSaveInfo.dwLevelQuestLog , lpPlayInfo->lpRecordBase->TransRecordData.GameSaveInfo.dwElementaryQuestLog );
 			smTransCommand.WParam = 6910;
 			smTransCommand.LParam = lpPlayInfo->lpRecordBase->TransRecordData.smCharInfo.Level;
 			smTransCommand.SParam = cnt;
@@ -21394,7 +21396,15 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 
 
 		if ( cnt>=CONNECTMAX ) {//&& ( lpPlayInfo->AdminMode>=4 || !lpPlayInfo->szName[0] ) ) {
-			if ( lpRecordBase->SendRecordDataToClient( lpPlayInfo , lpTransCharCommand->szName , lpsmSock , lpTransCharCommand->LParam )==FALSE ) {
+			const int recordSent = lpRecordBase->SendRecordDataToClient( lpPlayInfo , lpTransCharCommand->szName , lpsmSock , lpTransCharCommand->LParam );
+			if ( recordSent==RECORD_SEND_REFUSED ) {
+				lpPlayInfo->szName[0] = 0;
+				delete lpRecordBase;
+				lpRecordBase = 0;
+				DisconnectUser( lpsmSock );
+				break;
+			}
+			if ( recordSent==FALSE ) {
 				Server_DebugCount = 1001;
 				//데이타 없음 실패
 				lpTransCharCommand->code = smTRANSCODE_FAILRECORDDATA;
@@ -21411,6 +21421,7 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 				((TRANS_RECORD_DATA *)lpPlayInfo->lpRecordDataBuff)->code = 0;
 
 				lpPlayInfo->spLevel_Start = 1;
+				lpPlayInfo->spChangeJob_Granted = 0;
 
 				//암호 모듈 시행
 /*
@@ -21423,7 +21434,7 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 				}
 
 */
-				ZeroMemory( lpPlayInfo->bSkillPoint , SKILL_POINT_COLUM_MAX );	//스킬 포인트 버퍼 초기화
+				ZeroMemory( lpPlayInfo->bSkillPoint , SKILL_SLOT_COUNT );	//스킬 포인트 버퍼 초기화
 
 				if ( rsServerConfig.Event_StarPointTicket ) {
 					//별 포인트 이벤트 티켓 발생 설정 ( 신규캐릭 )
@@ -21481,14 +21492,14 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 				}
 
 				//스킬 포인트 버퍼에 저장
-				memcpy( lpPlayInfo->bSkillPoint , lpRecordBase->TransRecordData.GameSaveInfo.SkillInfo.bSkillPoint , SKILL_POINT_COLUM_MAX );
+				memcpy( lpPlayInfo->bSkillPoint , lpRecordBase->TransRecordData.GameSaveInfo.SkillInfo.bSkillPoint , SKILL_SLOT_COUNT );
 
-//				ZeroMemory( lpPlayInfo->bSkillPoint , sizeof(BYTE)*SKILL_POINT_COLUM_MAX );	//스킬 포인트 버퍼 초기화
 
 
 				//레벨 저장
 				lpPlayInfo->smCharInfo.Level = lpRecordBase->TransRecordData.smCharInfo.Level;
 				lpPlayInfo->spLevel_Start = lpPlayInfo->smCharInfo.Level;
+				lpPlayInfo->spChangeJob_Granted = lpRecordBase->TransRecordData.smCharInfo.ChangeJob;
 
 				//경험치 저장
 				lpPlayInfo->smCharInfo.Exp = lpRecordBase->TransRecordData.smCharInfo.Exp;

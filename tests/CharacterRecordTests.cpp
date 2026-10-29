@@ -15,6 +15,7 @@
 #include <string>
 
 DWORD GetCharInfoCode( smCHAR_INFO *lpCharInfo );
+int RecordSkill( RECORD_SKILL *lpRecordSkill );
 
 namespace
 {
@@ -80,6 +81,56 @@ void CheckCharacterDelete(rsRECORD_DBASE &recorder)
 }
 }
 
+namespace
+{
+// Slot n of the usable skills is saved at index n-1, for every slot up to tier 5.
+void CheckSkillRecord()
+{
+    for (int slot = 1; slot < SIN_MAX_USE_SKILL; ++slot)
+    {
+        sinSkill.UseSkill[slot].Point = slot % (SKILL_POINT_MAX + 1);
+        sinSkill.UseSkill[slot].UseSkillCount = 100 + slot;
+    }
+    RECORD_SKILL saved{};
+    RecordSkill(&saved);
+    for (int slot = 1; slot <= SKILL_SLOT_COUNT; ++slot)
+        Require(saved.bSkillPoint[slot - 1] == slot % (SKILL_POINT_MAX + 1) && saved.wSkillMastery[slot - 1] == 100 + slot,
+            "skill slot " + std::to_string(slot) + " is not saved at its index");
+    for (auto &skill : sinSkill.UseSkill) skill.Point = skill.UseSkillCount = 0;
+}
+
+// The server's save check: at most 10 points per skill; the normal pool pays slots 1-12 and the elite pool
+// (one point per even level from 60, plus the 106/110/114 quest points) slots 13-20; tier 5 needs ChangeJob 4.
+void CheckSkillPointRules()
+{
+    smCHAR_INFO character{};
+    character.JOB_CODE = JOBCODE_MECHANICIAN;
+    character.Level = 110;
+    character.ChangeJob = 3;
+    const auto check = [&](const RECORD_SKILL &skills, DWORD elementaryLog) {
+        return CheckSkillPoint(&character, &skills, nullptr, 0, elementaryLog) == TRUE;
+    };
+    RECORD_SKILL skills{};
+    const int elite = (character.Level - 58) / 2;
+    for (int point = 0; point < elite + 3; ++point) ++skills.bSkillPoint[ELITE_SKILL_FIRST_SLOT - 1 + point % 4];
+    Require(!check(skills, 0), "elite points beyond the level's pool were accepted");
+    Require(check(skills, QUESTBIT_ELITE_110), "the level 110 quest's elite points were not counted");
+    Require(!check(skills, QUESTBIT_ELITE_106), "the level 106 quest gave more than its two points");
+
+    RECORD_SKILL tooHigh{};
+    tooHigh.bSkillPoint[0] = SKILL_POINT_MAX + 1;
+    Require(!check(tooHigh, 0), "a skill above level 10 was accepted");
+
+    Require(IsSavedChangeJobAllowed(CHANGE_JOB_MAX - 1, 0) && !IsSavedChangeJobAllowed(CHANGE_JOB_MAX, CHANGE_JOB_MAX - 1) &&
+        IsSavedChangeJobAllowed(CHANGE_JOB_MAX, CHANGE_JOB_MAX) && !IsSavedChangeJobAllowed(CHANGE_JOB_MAX + 1, CHANGE_JOB_MAX),
+        "a client raised itself to tier 5, or a granted tier 5 was refused");
+
+    RECORD_SKILL tier5{};
+    tier5.bSkillPoint[TIER5_SKILL_FIRST_SLOT - 1] = 1;
+    Require(!check(tier5, 0), "a tier 5 point was accepted before the fifth job tier");
+}
+}
+
 // A new character's first save: the live data has no record version yet, the saved copy has it. The
 // checksum is the saved copy's, so offline tools can validate the file.
 int RunCharacterRecordTests()
@@ -102,6 +153,8 @@ int RunCharacterRecordTests()
     Require(record.GameSaveInfo.dwChkSum_CharInfo == GetCharInfoCode(&record.smCharInfo),
         "the character checksum does not match the saved character");
     CheckCharacterDelete(*recorder);
+    CheckSkillRecord();
+    CheckSkillPointRules();
     std::cout << "Character record checks passed\n";
     return 0;
 }

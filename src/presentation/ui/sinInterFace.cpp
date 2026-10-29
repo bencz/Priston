@@ -2230,7 +2230,7 @@ void cINTERFACE::KeyDown()
 					#ifdef	_WINMODE_DEBUG
 					SendChatMessageToServer("MeLee: it's good /(-_-)/ ");
 					sinChar->ChangeJob++; //전업을 한다 
-					if(sinChar->ChangeJob > 3)sinChar->ChangeJob = 3;
+					if(sinChar->ChangeJob > CHANGE_JOB_MAX)sinChar->ChangeJob = CHANGE_JOB_MAX;
 					cSkill.SearchUseSkill();
 					memset(sinTestBuff5,0,sizeof(sinTestBuff5));
 					memset(sinTestBuff6,0,sizeof(sinTestBuff6));

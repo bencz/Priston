@@ -149,7 +149,8 @@ The following table lists the important members with source-confirmed field name
 | `dwForceOrb_*` | `DWORD` | Force Orb buff state |
 | `dwPrimeItem_*` | `DWORD` | Premium item buff expiry (ThirdEyes, ExpUp, VampCuspid, ManaRecharging, etc.) |
 | `ServerPotion[3][4]` | `int[][]` | Server-side potion count validation array |
-| `bSkillPoint[SKILL_POINT_COLUM_MAX]` | `BYTE[16]` | Server mirror of the character's skill point allocation |
+| `bSkillPoint[SKILL_SLOT_COUNT]` | `BYTE[20]` | Server mirror of the character's skill point allocation |
+| `spChangeJob_Granted` | `int` | Highest job tier this session's saves may carry: the loaded record's (a client cannot raise itself to tier 5) |
 | `spExp_Start`, `spMoney_Start`, `spLevel_Start` | `INT64`/`int` | Snapshot at login for session XP/money audit |
 | `spEXP_Out` | `std::int64_t` | Running total of EXP this game server has sent to the player in `TRANS_ADD_EXP` awards (solo and party); XORed into each award's `ExpOutCode`, checked by `rsCheckTotalExpMoney()` and reported to the data server by `rsSendGameServerExp()` |
 | `dwGameServerExp[8]` | `std::int64_t[8]` | Data-server side: highest EXP total reported by each game server (`ServerCode` index) through `smTRANSCODE_CHECK_EXPDATA`; summed by the record-save EXP validation |

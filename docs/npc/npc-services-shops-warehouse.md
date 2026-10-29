@@ -131,7 +131,11 @@ SIN_ETC      = 3    // ItemKind=3
    - ChangeJob = 0 (base job): max = `Level * 200,000 - 1,800,000`
    - ChangeJob = 1 (first promotion): max = 10,000,000
    - ChangeJob = 2 (second promotion): max = 50,000,000
-   - ChangeJob = 3 (third promotion): max = 100,000,000
+   - ChangeJob = 3 (third promotion): max = 500,000,000
+   - ChangeJob = 4 (fourth promotion): max = 700,000,000
+
+   The limits are `GetMoneyLimit` (`sinInvenTory.cpp`, v3215 values), shared by the inventory, the
+   shops and warehouse withdrawals; a sale is refused only when it would exceed the limit.
 3. If the sell proceeds would exceed the carry limit, shows `MESSAGE_OVER_MONEY` and aborts.
 4. Sends `smTRANSCODE_SHOP_SELLITEM` to the server (UNVERIFIED: exact send call is in `SellItemToServer()`, which is called from `SellItemToShop` at line 1637+).
 
@@ -606,6 +610,7 @@ The `ChangeJobSkillPlus` limit is set based on `ChangeJob`:
 - ChangeJob 1 → +9
 - ChangeJob 2 → +13
 - ChangeJob 3 → +17
+- ChangeJob 4 → +21 (`SkillSlotsForChangeJob`)
 
 ### 6.4 Skill cost tables
 
@@ -662,8 +667,8 @@ Example for SkillNum=15 (most expensive):
 3. Deduct client-side: `sinMinusMoney(TotalCost, 1)`.
 4. Increment `pMasterSkill->Point++`.
 5. Decrement skill point pool:
-   - `Skill4ButtonIndex > 13` → `sinSkill.SkillPoint4--` (4th job skill pool)
-   - `Skill4ButtonIndex <= 13` → `sinSkill.SkillPoint--` (1st–3rd job pool)
+   - elite slot (`IsEliteSkillSlot(Skill4ButtonIndex-1)`, slots 13–20) → `sinSkill.SkillPoint4--`
+   - otherwise → `sinSkill.SkillPoint--` (tiers 1–3)
 6. Call `ReformCharForm()`, `SendSaveMoney()`, play coin sound.
 7. For certain skills (passive masteries, attributes), call `pUseSkill->Skill_Info.FuncPointer()` to apply the effect immediately.
 8. Reduce skill use count: `pMasterSkill->UseSkillCount /= 2` or set to `(10000 - TalentFactor*100)/2`.
@@ -674,8 +679,8 @@ Example for SkillNum=15 (most expensive):
 ### 6.6 Skill point pools
 
 From `sinMessageBox.cpp:1618–1625`:
-- Skills 0–13 (Skill4ButtonIndex ≤ 13): use `sinSkill.SkillPoint`
-- Skills 14–15 (Skill4ButtonIndex > 13): use `sinSkill.SkillPoint4`
+- Slots 1–12 (tiers 1–3): use `sinSkill.SkillPoint`
+- Slots 13–20 (tiers 4 and 5): use `sinSkill.SkillPoint4`
 
 ---
 

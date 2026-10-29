@@ -18,8 +18,6 @@ namespace
 // bookkeeping and its box height. Pinned so that rewrites of ShowSkillInfo
 // keep the text byte for byte.
 constexpr std::uint64_t kExpectedSkillInfoHash = 0x0dc06bea5b2bbea2ull;
-// MAX_USE_SKILL_POINT (sinSkill.cpp).
-constexpr int kMaxSkillPoint = 10;
 
 struct Digest
 {
@@ -46,7 +44,7 @@ std::uint64_t ShowEverySkill(std::FILE *dump)
     {
         if(!sSkill[index].CODE)
             continue;
-        for(int point = 0; point <= kMaxSkillPoint; ++point)
+        for(int point = 0; point <= SKILL_POINT_MAX; ++point)
             for(int icon = 0; icon < 2; ++icon)
             {
                 sSKILL skill = sSkill[index];

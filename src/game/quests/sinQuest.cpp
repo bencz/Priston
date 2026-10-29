@@ -241,12 +241,7 @@ int sinCheckChageJob()
 		if(!sinQuest_ChangeJob3.CODE && !FindLastQuestCode(SIN_QUEST_CODE_CHANGEJOB3)){
 			sinChangeJobButtonShow3 = 1;
 			//연속적으로 전업을 할때 체크해준다
-			switch(sinChar->ChangeJob){
-			case 0:	ChangeJobSkillPlus = 5;	break;
-			case 1:	ChangeJobSkillPlus = 9;	break;
-			case 2:	ChangeJobSkillPlus = 13; break;
-			case 3: ChangeJobSkillPlus = 17; break;
-			}
+			ChangeJobSkillPlus = SkillSlotsForChangeJob(sinChar->ChangeJob);
 			for(int i=1; i  < ChangeJobSkillPlus ; i++){	
 				if(!sinSkill.UseSkill[i].Point)
 					sinChangeJobButtonShow3 = 0;
@@ -257,12 +252,7 @@ int sinCheckChageJob()
 	if(CheckQuestButtonShow3 && sinChar->Level >=60 && sinChar->ChangeJob == 2){ //4차전업 
 		if(!sinQuest_ChangeJob4.CODE){
 			sinChangeJobButtonShow4 = 1;
-			switch(sinChar->ChangeJob){
-			case 0:	ChangeJobSkillPlus = 5;	break;
-			case 1:	ChangeJobSkillPlus = 9;	break;
-			case 2:	ChangeJobSkillPlus = 13; break;
-			case 3: ChangeJobSkillPlus = 17; break;
-			}
+			ChangeJobSkillPlus = SkillSlotsForChangeJob(sinChar->ChangeJob);
 			for(int i=1; i  < ChangeJobSkillPlus ; i++){	
 				if(!sinSkill.UseSkill[i].Point)
 					sinChangeJobButtonShow4 = 0;

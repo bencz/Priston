@@ -663,48 +663,8 @@ void cMESSAGEBOX::LButtonDown(int x , int y)
 				if( i == MESSAGE_MOVE_MONEY_RECV){
 					if(sWareHouse.Money-2023 < sMessageBox2[i].Count)
 						sMessageBox2[i].Count = sWareHouse.Money-2023;
-					if(sinChar->Level <= 10){
-						if(sinChar->Money+sMessageBox2[i].Count > 200000){
-							sMessageBox2[i].Count = 200000 - sinChar->Money;
-							if(sMessageBox2[i].Count < 0 ) sMessageBox2[i].Count = 0;
-
-						}
-					}
-					else{
-						switch(sinChar->ChangeJob){
-							case 0:
-								if((sinChar->Money + sMessageBox2[i].Count) > (sinChar->Level*200000)-1800000){
-									sMessageBox2[i].Count = (sinChar->Level*200000)-1800000 - sinChar->Money;
-									if(sMessageBox2[i].Count < 0 ) sMessageBox2[i].Count = 0;
-
-								}
-							break;
-
-							case 1:
-								if( ( sinChar->Money + sMessageBox2[i].Count) > 10000000 ){
-									sMessageBox2[i].Count = 10000000 - sinChar->Money;
-									if(sMessageBox2[i].Count < 0 ) sMessageBox2[i].Count = 0;
-								}
-							break;
-							case 2:
-								if( ( sinChar->Money + sMessageBox2[i].Count) > 50000000 ){
-									sMessageBox2[i].Count = 50000000 - sinChar->Money;
-									if(sMessageBox2[i].Count < 0 ) sMessageBox2[i].Count = 0;
-								}
-							break;
-							//4차전업(임시)
-							case 3:
-								if( ( sinChar->Money + sMessageBox2[i].Count) > 100000000 ){
-									sMessageBox2[i].Count = 100000000 - sinChar->Money;
-									if(sMessageBox2[i].Count < 0 ) sMessageBox2[i].Count = 0;
-								}
-
-
-							break;
-
-
-						}
-					}
+					const int room = GetMoneyLimit( sinChar->Level , sinChar->ChangeJob ) - sinChar->Money;
+					if( sMessageBox2[i].Count > room ) sMessageBox2[i].Count = room<0 ? 0 : room;
 
 				}
 				
@@ -966,45 +926,8 @@ void cMESSAGEBOX::KeyDown()
 						sMessageBox2[i].Count = atoi(sMessageBox2[i].szCount);
 						if(sWareHouse.Money-2023 < sMessageBox2[i].Count)
 							sMessageBox2[i].Count = sWareHouse.Money-2023;
-						if(sinChar->Level <= 10){
-							if(sinChar->Money+sMessageBox2[i].Count > 200000){
-								sMessageBox2[i].Count = 200000 - sinChar->Money;
-								if(sMessageBox2[i].Count < 0 ) sMessageBox2[i].Count = 0;
-
-							}
-						}
-						else{
-							switch(sinChar->ChangeJob){
-								case 0:
-									if((sinChar->Money + sMessageBox2[i].Count) > (sinChar->Level*200000)-1800000){
-										sMessageBox2[i].Count = (sinChar->Level*200000)-1800000 - sinChar->Money;
-										if(sMessageBox2[i].Count < 0 ) sMessageBox2[i].Count = 0;
-
-									}
-								break;
-								case 1:
-									if( ( sinChar->Money + sMessageBox2[i].Count) > 10000000 ){
-										sMessageBox2[i].Count = 10000000 - sinChar->Money;
-										if(sMessageBox2[i].Count < 0 ) sMessageBox2[i].Count = 0;
-									}
-								break;
-								case 2:
-									if( ( sinChar->Money + sMessageBox2[i].Count) > 50000000 ){
-										sMessageBox2[i].Count = 50000000 - sinChar->Money;
-										if(sMessageBox2[i].Count < 0 ) sMessageBox2[i].Count = 0;
-									}
-								break;
-								//4차전업(임시)
-								case 3:
-									if( ( sinChar->Money + sMessageBox2[i].Count) > 100000000 ){
-										sMessageBox2[i].Count = 100000000 - sinChar->Money;
-										if(sMessageBox2[i].Count < 0 ) sMessageBox2[i].Count = 0;
-									}
-								break;
-
-							}
-
-						}
+						const int room = GetMoneyLimit( sinChar->Level , sinChar->ChangeJob ) - sinChar->Money;
+						if( sMessageBox2[i].Count > room ) sMessageBox2[i].Count = room<0 ? 0 : room;
 
 					}
 					
@@ -1605,11 +1528,11 @@ int cMESSAGEBOX::CheckOkMessageBox2(int Kind)
 					cSkill.ReformSkillPointForm(pMasterSkill);
 					
 					//4차스킬일경우
-					if(Skill4ButtonIndex > 13){
+					if(IsEliteSkillSlot(Skill4ButtonIndex-1)){
 						sinSkill.SkillPoint4--;
 					}
 					//1.2.3차 스킬일경우
-					if(Skill4ButtonIndex <= 13){
+					if(!IsEliteSkillSlot(Skill4ButtonIndex-1)){
 						sinSkill.SkillPoint --;
 					}
 					

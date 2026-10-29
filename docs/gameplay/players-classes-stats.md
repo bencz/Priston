@@ -59,7 +59,7 @@ The specialisation bit (`JOB_DATA_CODE::JobBitCode`) is one bit per class, the s
 
 ### Job Advancement Tiers
 
-`JobDataBase[]` (`src/Language/English/e_JobCode.h`) holds five rows per class, T1 to T5, listed in tier order. `GetJobDataCode(job, tier)` returns the row of that tier, clamping it to `0..JOB_TIER_MAX-1`. `smCHAR_INFO::ChangeJob` holds the current tier; job change quests advance it to 3 (T4), and `record.cpp` still resets a saved value above 3.
+`JobDataBase[]` (`src/Language/English/e_JobCode.h`) holds five rows per class, T1 to T5, listed in tier order. `GetJobDataCode(job, tier)` returns the row of that tier, clamping it to `0..JOB_TIER_MAX-1`. `smCHAR_INFO::ChangeJob` holds the current tier; job change quests advance it to 3 (T4). `record.cpp` loads 0..4 (`CHANGE_JOB_MAX`) and accepts a saved 4 (T5) only when the session's loaded record already had it (`rsPLAYINFO::spChangeJob_Granted`).
 
 | Class | T1 | T2 | T3 | T4 | T5 |
 |-------|----|----|----|----|----|
@@ -633,12 +633,12 @@ The snapshot is taken only by the no-argument wrapper, so a mismatch caused by a
 
 ## Skill Points
 
-Distinct from stat points. Accumulated in `sinSkill.SkillPoint` (primary, for skills 1–12) and `sinSkill.SkillPoint4` (extended, for skills 13+, available from level 60).
+Distinct from stat points. Accumulated in `sinSkill.SkillPoint` (primary, for skills 1–12) and `sinSkill.SkillPoint4` (elite, for the tier 4 and 5 skills 13–20, available from level 60).
 
 Server-side formulas in `RestoreSkill()` (`src/persistence/characters/record.cpp:692–723`):
 ```
 SkillPoint  = ((Level - 8) / 2) - sum(UseSkill[1..12].Point)   // for Level >= 10
-SkillPoint4 = ((Level - 58) / 2) - sum(UseSkill[13..].Point)   // for Level >= 60
+SkillPoint4 = ((Level - 58) / 2) + elite quest points - sum(UseSkill[13..20].Point)   // for Level >= 60
 ```
 
 Client increments in `CheckLevel()` (`sinCharStatus.cpp:1103–1108`):

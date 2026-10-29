@@ -32,6 +32,7 @@
 #include "persistence/characters/record.h"
 #include "network/dispatch/netplay.h"
 #include "game/world/playsub.h"
+#include "game/actors/playmodel.h"
 #include "game/world/field.h"
 #include "Language/language.h"
 #include "presentation/ui/text/TextMessage.h"
@@ -2286,10 +2287,8 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 					ReformCharForm();
 				}
 				else {
-					if ( lpCurPlayer->smCharInfo.ChangeJob>=0 && lpCurPlayer->smCharInfo.ChangeJob<4 ) {
-						ChangeModelSkin( lpCurPlayer , 0 , lpCurPlayer->smCharInfo.ChangeJob , 0 , GetFaceHairSkin(lpCurPlayer) );			//테스트 ( 일반얼굴 ) // 얼큰이 오류 수정
-						ReformCharForm();
-					}
+					ChangeModelSkin( lpCurPlayer , 0 , JobTierFaceRow( lpCurPlayer->smCharInfo.ChangeJob ) , 0 , GetFaceHairSkin(lpCurPlayer) );
+					ReformCharForm();
 				}
 
 #ifdef  __CLANSUBCHIP__

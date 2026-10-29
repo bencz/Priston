@@ -1659,51 +1659,10 @@ int cSHOP::SellItemToShop(sITEM *pItem,int ItemCount)
 
 	}
 	//소지할수있는 금액을 물건을팔때두 제한한다 
-	if(sinChar->Level <= 10){
-		if(sinChar->Money+pItem->SellPrice*ItemCount > 200000){
-			cMessageBox.ShowMessage(MESSAGE_OVER_MONEY);
-			cInvenTory.ReFormInvenItem();
-			return FALSE;
-
-		}
-	}
-	else{
-		switch(sinChar->ChangeJob){
-			case 0:
-				if((sinChar->Money +pItem->SellPrice*ItemCount) >=(sinChar->Level*200000)-1800000) {
-					cMessageBox.ShowMessage(MESSAGE_OVER_MONEY);
-					cInvenTory.ReFormInvenItem();
-					return FALSE;
-				}
-				
-			break;
-			case 1:
-				if( ( sinChar->Money + pItem->SellPrice*ItemCount) >=10000000 ){
-					cMessageBox.ShowMessage(MESSAGE_OVER_MONEY);
-					cInvenTory.ReFormInvenItem();
-					return FALSE;
-				}
-			break;
-			case 2:
-				if( ( sinChar->Money + pItem->SellPrice*ItemCount) >=50000000 ){
-					cMessageBox.ShowMessage(MESSAGE_OVER_MONEY);
-					cInvenTory.ReFormInvenItem();
-					return FALSE;
-				}
-
-			break;
-			case 3:
-				if( ( sinChar->Money + pItem->SellPrice*ItemCount) >=100000000 ){
-					cMessageBox.ShowMessage(MESSAGE_OVER_MONEY);
-					cInvenTory.ReFormInvenItem();
-					return FALSE;
-				}
-
-			break;
-
-
-		}
-
+	if( sinChar->Money+pItem->SellPrice*ItemCount > GetMoneyLimit( sinChar->Level , sinChar->ChangeJob ) ){
+		cMessageBox.ShowMessage(MESSAGE_OVER_MONEY);
+		cInvenTory.ReFormInvenItem();
+		return FALSE;
 	}
 /*
 	CheckCharForm();//인증 
@@ -2612,33 +2571,7 @@ int cCHARSHOP::BuyItem(int Index)
 //소지가능한 금액을 리턴한다
 int cMYSHOP::GetLimitMoney(int Money)
 {
-
-	int CheckMoney = 0;  
-	if(sinChar->Level <= 10){
-		 return 200000 - (Money - sinChar->Money);
-
-	}
-	else{
-		switch(sinChar->ChangeJob){
-			case 0:
-				return (((sinChar->Level*200000)-1800000) - (Money + sinChar->Money));
-					
-			break;
-
-			case 1:
-				return ((10000000) - (Money + sinChar->Money));
-				if( ( sinChar->Money + Money) > 10000000 )return TRUE;
-			break;
-			case 2:
-				return ((50000000) - (Money + sinChar->Money));
-			break;
-			case 3:
-				return ((100000000) - (Money + sinChar->Money));
-			break;
-
-		}
-	}
-	return FALSE;
+	return GetMoneyLimit( sinChar->Level , sinChar->ChangeJob ) - ( Money + sinChar->Money );
 }
 //물건이 다팔리면 상점을 닫는다
 int cMYSHOP::AutoCloseShop()

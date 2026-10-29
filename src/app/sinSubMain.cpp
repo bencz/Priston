@@ -2083,20 +2083,7 @@ int sinSkillMaster(int ChangeJob)
 	}
 
 	//퀘스트와 전업진행시 문제가 생기므로 이곳에서도 처리해준다
-	switch(sinChar->ChangeJob){
-	case 0:
-		ChangeJobSkillPlus = 5;
-	break;
-	case 1:
-		ChangeJobSkillPlus = 9;
-	break;
-	case 2:
-		ChangeJobSkillPlus = 13;
-	break;
-	case 3:
-		ChangeJobSkillPlus = 17;
-	break;
-	}
+	ChangeJobSkillPlus = SkillSlotsForChangeJob(sinChar->ChangeJob);
 
 
 	

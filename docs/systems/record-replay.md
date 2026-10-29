@@ -36,10 +36,10 @@ There is no video replay, input replay, or packet replay mechanism in this subsy
 | `REC_DATABUFF_MAX` | 128 | `src/persistence/characters/record.cpp` | Background thread write queue depth |
 | `REC_DATABUFF_LIMIT` | 64 | `src/persistence/characters/record.cpp` | Queue fill level that wakes background thread early |
 | `RECORD_ITEM_INFO_HEAD_SIZE` | 44 | `src/persistence/characters/record.cpp` | Bytes of `sRECORD_ITEM` decoded for anti-cheat (partial decode optimization) |
-| `SKILL_POINT_COLUM_MAX` | 16 | `src/network/protocol/smPacket.h` | Number of skill-point columns in `RECORD_SKILL` arrays |
+| `SKILL_SLOT_COUNT` | 20 | `src/game/skills/SkillSlots.h` | Skill slots in `RECORD_SKILL` arrays (slot n at index n-1) |
 | `POST_ITEM_MAX` | 500 | `src/network/protocol/smPacket.h` | Maximum items in a post-box (mail) per account |
 | `szRecordHeader` | `"RC 1.50"` | `src/persistence/characters/record.cpp` | 8-byte magic written into `TRANS_RECORD_DATA.szHeader` |
-| `dwRecordVersion` | 150 | `src/persistence/characters/record.cpp` | Written into `sGAME_SAVE_INFO.Head` on save |
+| `dwRecordVersion` | 160 | `src/persistence/characters/record.cpp` | Written into `sGAME_SAVE_INFO.Head` on save; other versions are refused on load |
 | `CHAR_NAME_MAXLEN` | 18 (16+2) | `src/persistence/characters/record.cpp` | Maximum character name byte length |
 
 ## Server-Side Directory Layout
@@ -67,15 +67,15 @@ There is also a daily backup path (`rsServerConfig.szBackupPath/<day>/userdata/<
 
 `tools/set_character_progress.py` updates one existing character record. Stop
 the server and disconnect the character before running it; an active session
-or queued save can overwrite the edited file. Run the tool with Python 3 under
-Linux or WSL, since its atomic replacement procedure uses `os.O_DIRECTORY`
-and directory `fsync`.
+or queued save can overwrite the edited file. The record layout, validation and
+replacement are shared with the other record tools (`tools/character_record.py`).
 
 ```sh
 python3 tools/set_character_progress.py bin/Server/DataServer/userdata/114/Marco.dat --level 250 --tier 3 --dry-run
 ```
 
-`--tier` is the zero-based `ChangeJob` value: `0` is tier 1 and `3` is tier 4.
+`--tier` is the zero-based `ChangeJob` value: `0` is tier 1 and `4` is tier 5. A tier-5 record set
+this way loads with tier 5 granted (`spChangeJob_Granted`).
 Remove `--dry-run` to write. The tool reads cumulative XP directly from
 `src/game/actors/progression/LevelTable.h`, accepting decimal entries with or
 without the `ULL` suffix. It validates the record's identity, sizes, checksums
@@ -90,6 +90,17 @@ It recomputes both character checksums, writes through a temporary file,
 atomically replaces the target and reads it back for verification. A failed
 validation aborts before replacement; a filesystem error after replacement
 requires inspecting the target and backup before retrying.
+
+### Record version conversion
+
+`tools/convert_skill_record.py <files or directories>` converts version-150 records to 160 (20 skill
+slots, the later `sGAME_SAVE_INFO` fields 16 bytes on). Run it with the server stopped over
+`DataServer/userdata`, `userdata_backup`, `deleted` and the daily backups under `*BACKUP_PATH`
+(`<path>/<day>/userdata`), which admin restores load too. It validates every file before writing
+any; each converted file keeps its original as `<name>.dat.bak-YYYYMMDD-HHMMSS`, new-character
+placeholders (all zero) and version-160 files are skipped, and another version stops the run.
+`--dry-run` lists what it would convert. The server refuses a record of another version at login
+(logged; the login is dropped and the file left untouched).
 
 ### TT (Transfer) Server Support
 

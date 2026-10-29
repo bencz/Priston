@@ -57,7 +57,7 @@ sUSESKILL sinSkill;
 sSKILL  *pUseSkill;			//사용하기전에 값을 셋팅해준다 
 sSKILL  ContinueSkill[10];	//지속적으로 사용되는 스킬 
 sSKILL  TempContinueSkill[10];	//지속적으로 사용되는 스킬 
-int SkillCountTime2[17] = {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0};
+int SkillCountTime2[SIN_MAX_USE_SKILL] = {};
 int ContinueSkillMouseIndex = 0;
 
 JOB_DATA_CODE *sinJobList;
@@ -133,7 +133,6 @@ int SelectInterSkill = 0;
 
 /////////////////미니 Define
 #define	NORMAL_SKILL_INDEX		14
-#define MAX_USE_SKILL_POINT		10
 
 #define SIN_MOUSE_POSI_LEFT		1
 #define SIN_MOUSE_POSI_RIGHT	2
@@ -146,7 +145,6 @@ POINT SkillIconPosi = {0,0};
 int   SkillInconCnt = 0;
 
 
-int GageLenght[16] = {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0};
 
 DWORD ClearSkillCODE = 0; //초기화될 스킬이 있나없나 
 POINT ClearSkillButtonPosi = {0,0}; //스킬 초기화 버튼 위치 
@@ -449,8 +447,10 @@ sSKILLBOX	sSkillBox[SIN_MAX_SKILLBOX] = {
 	{{662,511,662+49, 511+46},{662+47,511+5,662+47+5,511+40}},
 	{{681,461,681+49, 461+46},{681+47,461+5,681+47+5,461+40}},
 	{{722,511,722+49, 511+46},{722+47,511+5,722+47+5,511+40}},
-
-
+	{{27-10,502,27+49-10,502+46},{27+47-10,502+5,27+47+5-10,502+40}},	//5th tier (page 2)
+	{{67-10,546,67+49-10,546+46},{67+47-10,546+5,67+47+5-10,546+40}},
+	{{77-10,466,77+49-10,466+46},{77+47-10,466+5,77+47+5-10,466+40}},
+	{{137-10,476,137+49-10,476+46},{137+47-10,476+5,137+47+5-10,476+40}},
 };
 
 sSKILLBOX sLeftRightSkill[2] = {
@@ -459,11 +459,12 @@ sSKILLBOX sLeftRightSkill[2] = {
 
 };
 
-int SkillTitle[4][2] = {
+int SkillTitle[SKILL_TIER_COUNT][2] = {
 	{85,438-4},
 	{280,438-4},
 	{470,438-9},
 	{675,438-4},
+	{85,438-4},
 
 };
 //스킬 메인=======================================
@@ -475,6 +476,12 @@ UiImageHandle    lpSkillMainRightB;
 
 int SkillMain2OpenFlag   = 0;        //스킬 메인 flag
 int SkillMain2ButtonFlag[2] = {0,0};
+
+// Page 2 of the skill window holds the fifth tier; page 1 tiers 1-4. Both show the normal attack.
+static bool IsSkillSlotOnShownPage( int slot )
+{
+	return slot==0 || ( slot>=TIER5_SKILL_FIRST_SLOT )==( SkillMain2OpenFlag!=0 );
+}
 //================================================
 
 
@@ -621,14 +628,14 @@ void cSKILL::LoadUseSkillImage()
 
 	lpSkillButton[0] = LoadUiImage("Image\\SinImage\\Skill\\Skill_Normal.bmp"); //노멀 어택
 	lpSkillButton_Gray[0] = LoadUiImage("Image\\SinImage\\Skill\\Skill_Normal.bmp"); //노멀 어택
-	for(i = 0 ; i < 4 ; i++){
+	for(i = 0 ; i < SKILL_TIER_COUNT ; i++){
 		wsprintf(TempTitleDirPath,"%s%s%d%s",TempDirPath,"JobTitle\\",i+1,".bmp");
 		lpSkillTitle[i] = LoadUiImage(TempTitleDirPath);
 
 	}
 
 	/////////////////버튼 이미지 로딩 
-	for(i = 1 ; i < 17 ; i++){ //노멀 어택 이미지를 뺀 나머지 스킬 이미지 
+	for(i = 1 ; i < SIN_MAX_USE_SKILL ; i++){ //노멀 어택 이미지를 뺀 나머지 스킬 이미지 
 		if(sinSkill.UseSkill[i].Flag){
 			if(sinSkill.UseSkill[i].FileName[0]){
 				wsprintf(ButtonImageDirPath,"%s%s%s%s",TempDirPath,"Button\\",sinSkill.UseSkill[i].FileName,".bmp");
@@ -662,21 +669,13 @@ void cSKILL::Release()
 		lpSelectSkill = 0;
 
 	}
-	for(i = 0 ; i < 4 ; i++){
+	for(i = 0 ; i < SKILL_TIER_COUNT ; i++){
 		if(lpSkillTitle[i]){
 			lpSkillTitle[i]->Release();
 			lpSkillTitle[i] = 0;
-
 		}
 	}
-	for(i = 0 ; i < 4 ; i ++){
-		if(lpSkillTitle[i]){
-			lpSkillTitle[i]->Release();
-			lpSkillTitle[i] = 0;
-
-		}
-	}
-	for(i = 0 ; i <17 ; i ++){
+	for(i = 0 ; i < SIN_MAX_USE_SKILL ; i ++){
 		if(lpSkillButton[i]){
 			lpSkillButton[i]->Release();
 			lpSkillButton[i] = 0;
@@ -782,13 +781,16 @@ void cSKILL::Draw()
 		}
 	}
 	//===========================================================================================
-	if(OpenFlag&&!SkillMain2OpenFlag){
-		const int skillTitleCount = sinChar->ChangeJob <= 3 ? static_cast<int>(sinChar->ChangeJob) + 1 : 1;
-		for(i = 0 ; i < skillTitleCount ; i++){ //타이틀 
+	if(OpenFlag){
+		const int reachedTier = std::clamp( static_cast<int>(sinChar->ChangeJob) , 0 , CHANGE_JOB_MAX );
+		const int firstTitle = SkillMain2OpenFlag ? CHANGE_JOB_MAX : 0;
+		const int lastTitle = SkillMain2OpenFlag ? reachedTier : std::min( reachedTier , CHANGE_JOB_MAX-1 );
+		for(i = firstTitle ; i <= lastTitle ; i++){ //타이틀 
 			DrawSprite(SkillTitle[i][0],SkillTitle[i][1]+(256-sinMoveKindInter[SIN_SKILL]),lpSkillTitle[i],0,0,100,20);
 		}
 		////////////////////스킬 버튼 
 		for(i = 1 ; i < ChangeJobSkillPlus ; i++){ //노멀 어택을 빼준다 
+			if(!IsSkillSlotOnShownPage(i)) continue;
 			if(sinSkill.UseSkill[i].Flag && sinSkill.UseSkill[i].Use && SkillMasterFlag){//활성화
 				if(lpSkillButton[i]){  
 					DrawSprite(sinSkill.SkillBox[i].BoxRect.left , sinSkill.SkillBox[i].BoxRect.top +(256-sinMoveKindInter[SIN_SKILL]) ,
@@ -870,8 +872,8 @@ void cSKILL::Draw()
 		}
 
 		//////////////////// ShorKey 
-		for(i = 0 ; i < ChangeJobSkillPlus ; i++){   
-			if(sinSkill.UseSkill[i].Flag){
+		for(i = 0 ; i < ChangeJobSkillPlus ; i++){
+			if(sinSkill.UseSkill[i].Flag && IsSkillSlotOnShownPage(i)){
 				if(sinSkill.UseSkill[i].ShortKey){
 					DrawSprite(sinSkill.SkillBox[i].BoxRect.left+9 , sinSkill.SkillBox[i].BoxRect.top-6+(256-sinMoveKindInter[SIN_SKILL]) ,
 							lpShortKey[sinSkill.UseSkill[i].ShortKey-1],0,0,16,16);
@@ -1116,9 +1118,9 @@ void cSKILL::Main()
 	if ( 269 < pCursorPos.x  && 287 > pCursorPos.x  &&  571 < pCursorPos.y  && 590 > pCursorPos.y  )
 		ShowSkillClose = 1;
 
-	if(OpenFlag&&!SkillMain2OpenFlag){ 
-		for(int i = 0; i < ChangeJobSkillPlus ; i++){ 
-			if(sinSkill.UseSkill[i].Flag){
+	if(OpenFlag){
+		for(int i = 0; i < ChangeJobSkillPlus ; i++){
+			if(sinSkill.UseSkill[i].Flag && IsSkillSlotOnShownPage(i)){
 				if(sinSkill.SkillBox[i].BoxRect.left < pCursorPos.x && sinSkill.SkillBox[i].BoxRect.right > pCursorPos.x &&
 					sinSkill.SkillBox[i].BoxRect.top < pCursorPos.y && sinSkill.SkillBox[i].BoxRect.bottom > pCursorPos.y ){
 					SkillButtonIndex = i+1; 
@@ -1237,13 +1239,13 @@ void cSKILL::LButtonDown(int x , int y)
 	if(ShowSkillClose){    //스킬창 닫기 
 		OpenFlag = 0;
 	}
-	if(SkillButtonIndex <=13 && SkillMasterFlag == 1  && sinSkill.SkillPoint){
+	if(!IsEliteSkillSlot(SkillButtonIndex-1) && SkillMasterFlag == 1  && sinSkill.SkillPoint){
 		if(sinSkill.UseSkill[SkillButtonIndex-1].Flag && sinSkill.UseSkill[SkillButtonIndex-1].Use && sinSkill.UseSkill[SkillButtonIndex-1].Point < 10){
 			DownButtonIndex = SkillButtonIndex;
 			Skill4ButtonIndex = SkillButtonIndex;
 		}
 	}
-	if(SkillButtonIndex>13 && SkillMasterFlag == 1  && sinSkill.SkillPoint4){
+	if(IsEliteSkillSlot(SkillButtonIndex-1) && SkillMasterFlag == 1  && sinSkill.SkillPoint4){
 		if(sinSkill.UseSkill[SkillButtonIndex-1].Flag && sinSkill.UseSkill[SkillButtonIndex-1].Use && sinSkill.UseSkill[SkillButtonIndex-1].Point < 10){
 			DownButtonIndex = SkillButtonIndex;
 			Skill4ButtonIndex = SkillButtonIndex;
@@ -1303,9 +1305,9 @@ void cSKILL::LButtonUp(int x , int y)
 	//스킬을 분배한다 
 	if(SkillButtonIndex != 1  && SkillMasterFlag == 1  ){
 		//4차 스킬 
-		if(SkillButtonIndex>13&& sinSkill.SkillPoint4 >0){
+		if(IsEliteSkillSlot(SkillButtonIndex-1) && sinSkill.SkillPoint4 >0){
 			if(sinSkill.UseSkill[SkillButtonIndex-1].Flag && sinSkill.UseSkill[SkillButtonIndex-1].Use){
-				if(sinSkill.UseSkill[SkillButtonIndex-1].Point < MAX_USE_SKILL_POINT){ //최대 스킬 포인트 치를 못넘는다 
+				if(sinSkill.UseSkill[SkillButtonIndex-1].Point < SKILL_POINT_MAX){ //최대 스킬 포인트 치를 못넘는다 
 					///////////////여기서 메세지 박스를 띄워주고 돈을 지불하고 스킬을 올려준다 
 
 					pMasterSkill = &sinSkill.UseSkill[SkillButtonIndex-1];
@@ -1316,9 +1318,9 @@ void cSKILL::LButtonUp(int x , int y)
 			}
 		}
 		//1.2.3차 스킬
-		if(SkillButtonIndex<=13&&sinSkill.SkillPoint > 0){
+		if(!IsEliteSkillSlot(SkillButtonIndex-1) && sinSkill.SkillPoint > 0){
 			if(sinSkill.UseSkill[SkillButtonIndex-1].Flag && sinSkill.UseSkill[SkillButtonIndex-1].Use){
-				if(sinSkill.UseSkill[SkillButtonIndex-1].Point < MAX_USE_SKILL_POINT){ //최대 스킬 포인트 치를 못넘는다 
+				if(sinSkill.UseSkill[SkillButtonIndex-1].Point < SKILL_POINT_MAX){ //최대 스킬 포인트 치를 못넘는다 
 					///////////////여기서 메세지 박스를 띄워주고 돈을 지불하고 스킬을 올려준다 
 
 					pMasterSkill = &sinSkill.UseSkill[SkillButtonIndex-1];
@@ -1406,7 +1408,7 @@ void cSKILL::KeyDown()
 
 				}
 				
-				for(int j=0; j < 17 ; j++){
+				for(int j=0; j < SIN_MAX_USE_SKILL ; j++){
 					if(j == SkillButtonIndex-1)continue;
 					if(sinSkill.UseSkill[SkillButtonIndex-1].ShortKey ==sinSkill.UseSkill[j].ShortKey){
 						sinSkill.UseSkill[j].ShortKey = 0;
@@ -1449,6 +1451,23 @@ void cSKILL::KeyDown()
 }
 
 
+const sSKILL_INFO *FindSkillInfo( DWORD code )
+{
+	for( int k=0; k<SIN_MAX_SKILL; k++ )
+		if( sSkill_Info[k].CODE==code ) return &sSkill_Info[k];
+	return nullptr;
+}
+
+const sSKILL *FindClassSlotSkill( int jobCode , int slot )
+{
+	const CLASS_SKILL_SET *skillSet = FindClassSkillSet( jobCode );
+	if( !skillSet || slot<1 ) return nullptr;
+	int found = 0;
+	for( int i=0; i<SIN_MAX_SKILL; i++ )
+		if( (sSkill[i].CODE & sinSKILL_MASK1)==skillSet->Group && ++found==slot ) return &sSkill[i];
+	return nullptr;
+}
+
 //사용할 스킬을 찾는다 
 int cSKILL::SearchUseSkill()
 {
@@ -1465,27 +1484,16 @@ int cSKILL::SearchUseSkill()
 	sinSkill.UseSkill[0].Skill_Info.USECODE = SIN_SKILL_USE_ALL;  //노말 어택 강제설정 
 	sinSkill.UseSkill[0].Point = 1;
 
-	for(int i=0;i<SIN_MAX_SKILL;i++){
-		if(	(sSkill[i].CODE & sinSKILL_MASK1) == UseSkillBox ){ //자신에 맞는 스킬을 찾는다 
-			for(int j=1;j < SIN_MAX_USE_SKILL; j++){
-				if(!sinSkill.UseSkill[j].Flag){
-					memcpy(&sinSkill.UseSkill[j],&sSkill[i],sizeof(sSKILL));
-					for(int k=0; k < SIN_MAX_SKILL ; k++){
-						if(sinSkill.UseSkill[j].CODE == sSkill_Info[k].CODE){
-							memcpy(&sinSkill.UseSkill[j].Skill_Info,&sSkill_Info[k],sizeof(sSKILL_INFO));
-							sinSkill.UseSkill[j].Skill_Info.SkillNum = j-1;
-							break;
-						}
-					}
-					sinSkill.UseSkill[j].Flag = 1;
-					
-					////////////TEST 를 위해서 포인트1을 준다 
-					//sinSkill.UseSkill[j].Point = 1;
-
-					break;
-				}
-			}
+	for(int j=1;j < SIN_MAX_USE_SKILL; j++){
+		if(sinSkill.UseSkill[j].Flag) continue;
+		const sSKILL *skill = FindClassSlotSkill( sinChar->JOB_CODE , j );
+		if(!skill) break;
+		memcpy(&sinSkill.UseSkill[j],skill,sizeof(sSKILL));
+		if(const sSKILL_INFO *info = FindSkillInfo(skill->CODE)){
+			memcpy(&sinSkill.UseSkill[j].Skill_Info,info,sizeof(sSKILL_INFO));
+			sinSkill.UseSkill[j].Skill_Info.SkillNum = j-1;
 		}
+		sinSkill.UseSkill[j].Flag = 1;
 	}
 	memcpy(&sinSkill.SkillBox,&sSkillBox,sizeof(sSKILLBOX)*SIN_MAX_USE_SKILL); //좌표를 복사한다 
 
@@ -1814,36 +1822,20 @@ void cSKILL::CheckingNowSkillState()
 {
 
 	//노말스킬을 포함한 4,4,4,4
-	switch(sinChar->ChangeJob){
-	case 0:
-		ChangeJobSkillPlus = 5;
-	break;
-	case 1:
-		ChangeJobSkillPlus = 9;
-	break;
-	case 2:
-		ChangeJobSkillPlus = 13;
-	break;
-	case 3:
-		ChangeJobSkillPlus = 17;
-	break;
-	default:
-		ChangeJobSkillPlus = 5;
-	break;
-
-	}
+	ChangeJobSkillPlus = SkillSlotsForChangeJob(sinChar->ChangeJob);
 	if(JobSkillTemp != ChangeJobSkillPlus){	//전업데이타가 나중에 들어와서 날치기 땜빵으로 보정했다  음하하 
 		JobSkillTemp = ChangeJobSkillPlus;
 		cInvenTory.SetItemToChar();
 	}
 
 	for(int j = 0 ; j < ChangeJobSkillPlus ; j ++){  
-		if(j>12){
+		if(j && !sinSkill.UseSkill[j].CODE) continue;
+		if(IsEliteSkillSlot(j)){
 			if(sinSkill.SkillPoint4){ //4차스킬 포인트가 있을경우에만 활성화 시킨다 
 				sinSkill.UseSkill[j].Flag = 1; //사용할수있는 스킬을 추가한다 
-				if(sinSkill.UseSkill[j].Point <= MAX_USE_SKILL_POINT){ 
+				if(sinSkill.UseSkill[j].Point <= SKILL_POINT_MAX){ 
 					if(sinSkill.UseSkill[j-1].Point){//트리를 탄다 
-						if(sinSkill.UseSkill[j].Skill_Info.RequireLevel+(sinSkill.UseSkill[j].Point*2) <= sinChar->Level) //스킬을 사용할수있는 레벨인지 판다 
+						if(SkillPointRequiredLevel(sinSkill.UseSkill[j].Skill_Info.RequireLevel,sinSkill.UseSkill[j].Point) <= sinChar->Level) //스킬을 사용할수있는 레벨인지 판다 
 							sinSkill.UseSkill[j].Use = 1;
 						else
 							sinSkill.UseSkill[j].Use = 0;
@@ -1857,10 +1849,10 @@ void cSKILL::CheckingNowSkillState()
 		}
 		if(sinSkill.SkillPoint){ //스킬 포인트가 있을경우에만 활성화 시킨다 
 			sinSkill.UseSkill[j].Flag = 1; //사용할수있는 스킬을 추가한다 
-			if(sinSkill.UseSkill[j].Point <= MAX_USE_SKILL_POINT){
+			if(sinSkill.UseSkill[j].Point <= SKILL_POINT_MAX){
 				if(j==0)continue; //노말 스킬 
 				if(sinSkill.UseSkill[j-1].Point){//트리를 탄다 
-					if(sinSkill.UseSkill[j].Skill_Info.RequireLevel+(sinSkill.UseSkill[j].Point*2) <= sinChar->Level) //스킬을 사용할수있는 레벨인지 판다 
+					if(SkillPointRequiredLevel(sinSkill.UseSkill[j].Skill_Info.RequireLevel,sinSkill.UseSkill[j].Point) <= sinChar->Level) //스킬을 사용할수있는 레벨인지 판다 
 						sinSkill.UseSkill[j].Use = 1;
 					else
 						sinSkill.UseSkill[j].Use = 0;
@@ -2299,7 +2291,7 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 
 	for(i=0;i<2;i++){
 		if(i == 1 && Icon )break;
-		if(i==1 && pSkill->Point == MAX_USE_SKILL_POINT)break;
+		if(i==1 && pSkill->Point == SKILL_POINT_MAX)break;
 		if(i==0 && !pSkill->Point)continue;
 		if(i==1 ){
 			lstrcat(szSkillInfoBuff,NextLevelText); 
@@ -4298,7 +4290,7 @@ int cSKILL::InitSkillPoint(int kind)
 	int Count2 = 0;
 
 	for(int j = 1 ; j < ChangeJobSkillPlus ; j ++){
-		if(j >12){
+		if(IsEliteSkillSlot(j)){
 			if(sinSkill.UseSkill[j].Point > 0)
 				Count2 += sinSkill.UseSkill[j].Point;
 		}
@@ -5286,38 +5278,15 @@ int cSKILL::CheckMaturedSkill(int ChangeJob)
 {
 	int matured_skill_count = 0;
 
-	switch(ChangeJob)
+	if(ChangeJob<1 || ChangeJob>3) return FALSE;
+	const int firstSlot = 1 + SKILL_SLOTS_PER_TIER*(ChangeJob-1);
+	for(int j=firstSlot ; j<firstSlot+SKILL_SLOTS_PER_TIER ; j++)
 	{
-	case 1:
-		for(int j=1 ; j<5 ; j++) // 1차 전직후 생기는 스킬
+		if( sinSkill.UseSkill[j].UseSkillCount<10000 && sinSkill.UseSkill[j].Skill_Info.USECODE != SIN_SKILL_USE_NOT &&
+			sinSkill.UseSkill[j].UseSkillMastery)
 		{
-			if( sinSkill.UseSkill[j].UseSkillCount<10000 && sinSkill.UseSkill[j].Skill_Info.USECODE != SIN_SKILL_USE_NOT && 
-				sinSkill.UseSkill[j].UseSkillMastery)
-			{
-				matured_skill_count++;
-			}
+			matured_skill_count++;
 		}
-		break;
-	case 2:
-		for(int j=5 ; j<9 ; j++) // 2차 전직후 생기는 스킬
-		{
-			if( sinSkill.UseSkill[j].UseSkillCount<10000 && sinSkill.UseSkill[j].Skill_Info.USECODE != SIN_SKILL_USE_NOT && 
-				sinSkill.UseSkill[j].UseSkillMastery)
-			{
-				matured_skill_count++;
-			}
-		}
-		break;
-	case 3:
-		for(int j=9 ; j<13 ; j++) // 3차 전직후 생기는 스킬
-		{
-			if( sinSkill.UseSkill[j].UseSkillCount<10000 && sinSkill.UseSkill[j].Skill_Info.USECODE != SIN_SKILL_USE_NOT && 
-				sinSkill.UseSkill[j].UseSkillMastery)
-			{
-				matured_skill_count++;
-			}
-		}
-		break;
 	}
 
 	if(matured_skill_count <= 4 && matured_skill_count>0)

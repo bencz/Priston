@@ -7286,58 +7286,27 @@ int cINVENTORY::ReFormInvenItem()
 }
 
 //돈을 셋팅할수있는지를 체크한다 
+// The most money a character may carry: 200000 up to level 10, then by job tier (v3215 values).
+int GetMoneyLimit( int level , int changeJob )
+{
+	if ( level<=10 ) return 200000;
+	switch ( changeJob ) {
+		case 0: return level*200000-1800000;
+		case 1: return 10000000;
+		case 2: return 50000000;
+		case 3: return 500000000;
+		default: return 700000000;
+	}
+}
+
 int cINVENTORY::CheckMoneyLimit(int Money)
 {
+	if ( sinChar->Money+Money <= GetMoneyLimit( sinChar->Level , sinChar->ChangeJob ) ) return TRUE;
 
-	int CheckMoney = 0;  
-	if(sinChar->Level <= 10){
-		if((sinChar->Money + Money) <= 200000 )
-			return TRUE;
-
-	}
-	else{
-		switch(sinChar->ChangeJob){
-			case 0:
-				if((sinChar->Money + Money) <= (sinChar->Level*200000)-1800000) 
-					return TRUE;
-			break;
-
-			case 1:
-				if( ( sinChar->Money + Money) <= 10000000 )return TRUE;
-			break;
-			case 2:
-				if( ( sinChar->Money + Money) <= 50000000 )return TRUE;
-
-			break;
-			//4차 전업(임시)
-			case 3:
-				if( ( sinChar->Money + Money) <= 100000000 )return TRUE;
-			break;
-
-		}
-	}
-	
 	cMessageBox.ShowMessage(MESSAGE_OVER_MONEY);
 	return FALSE;
-
-/*
-	int CheckMoney = 0;  
-	if(sinChar->Level <= 20){
-		if((sinChar->Money + Money) <= 200000 )
-			return TRUE;
-
-	}
-	else{
-		if((sinChar->Money + Money) <= (sinChar->Level*200000)-1800000) 
-			return TRUE;
-
-	}
-	
-	cMessageBox.ShowMessage(MESSAGE_OVER_MONEY);
-	return FALSE;
-*/
-
 }
+
 
 //////포션의 갯수를 더한다 
 int sinPotionNum[4] = {0,0,0,0};

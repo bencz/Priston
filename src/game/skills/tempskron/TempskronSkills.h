@@ -464,8 +464,8 @@ extern int Force_Of_Nature_UseMana[10];
 
 
 //스킬 습득시 사용되는 돈 
-extern int sinMasterSkill_Money[16];
-extern int sinMasterSkill_PlusMoney[16];
+extern int sinMasterSkill_Money[SKILL_SLOT_COUNT];
+extern int sinMasterSkill_PlusMoney[SKILL_SLOT_COUNT];
 
 
 // 스킬 습득시 컬러 색을 바꾼다 
@@ -473,7 +473,7 @@ extern int SkillTextColor[10];
 
 //요구치를 충족못했을경우에는 효과를 준다 
 extern int NotUseSkillElement[3];	//요구치 충족 플렉 
-extern int sinMasteryIncreaIndex[16];
+extern int sinMasteryIncreaIndex[SKILL_SLOT_COUNT];
 
 
 //공성전 클랜스킬 

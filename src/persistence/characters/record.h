@@ -29,15 +29,14 @@ struct	sRECORD_ITEM {
 	sITEMINFO sItemInfo;		//아이템 정보
 };
 
-#define	_SIN_MAX_USE_SKILL	16
+#include "game/skills/SkillSlots.h"
 
-//저장될 스킬 구조
+// Saved skills: slot n (1..SKILL_SLOT_COUNT) at index n-1.
 struct	RECORD_SKILL {
-	BYTE	bSkillPoint[_SIN_MAX_USE_SKILL];			//스킬 포인트
-	WORD	wSkillMastery[_SIN_MAX_USE_SKILL];		//스킬 숙련도
-	BYTE	bShortKey[_SIN_MAX_USE_SKILL];			//펑션 키
-	WORD	wSelectSkill[2];						//선택된 스킬
-	//int		RemainPoint;
+	BYTE	bSkillPoint[SKILL_SLOT_COUNT];
+	WORD	wSkillMastery[SKILL_SLOT_COUNT];
+	BYTE	bShortKey[SKILL_SLOT_COUNT];
+	WORD	wSelectSkill[2];
 };
 
 //퀘스트 저장 정보
@@ -69,7 +68,7 @@ struct	sGAME_SAVE_INFO {
 
 	DWORD	dwChkSum_CharInfo;		//캐릭터 정보 첵크섬 ( 소켓 후킹을 통한 조작 방지 )
 
-	RECORD_SKILL	SkillInfo;		//스킬 정보	[ 크기 17*sizeof( DWORD ) ]
+	RECORD_SKILL	SkillInfo;
 
 	int		SaveTime;				//저장한 시간 ( Time_T )
 
@@ -129,7 +128,7 @@ struct	sGAME_SAVE_INFO {
 
 	int		TotalSubExp_High;		// high word of TotalSubExp
 	int		TotalExp_High;			// high word of TotalExp (not masked by PosX)
-	DWORD	dwTemp2[32];			//예비 버퍼 //	dwTemp2[38] -> dwTemp2[35] // 박재원 - 부스터 아이템(생명력, 기력, 근력) // 장별 - 스킬 딜레이 35->34
+	DWORD	dwTemp2[28];			//예비 버퍼 //	dwTemp2[38] -> dwTemp2[35] // 박재원 - 부스터 아이템(생명력, 기력, 근력) // 장별 - 스킬 딜레이 35->34
 	//DWORD	dwTemp[(121-17)];				//예비 버퍼
 	// 장별 - 예비버퍼
 	//DWORD	dwTemp3[2096];
@@ -229,6 +228,9 @@ struct	TRANS_USERCHAR_INFO {
 };
 
 
+// SendRecordDataToClient: the record must not load (another record version); the login is dropped.
+constexpr int RECORD_SEND_REFUSED = -1;
+
 constexpr int CHARACTER_DELETE_FAILED = 0;
 constexpr int CHARACTER_DELETED = 1;
 constexpr int CHARACTER_DELETE_CLAN_MEMBER = 2;
@@ -321,7 +323,14 @@ int Record_LastQuest( WORD	wQuestCode );
 int FindLastQuestCode( WORD wQuestCode );
 
 //스킬 첵크
-int	CheckSkillPoint( int Level , RECORD_SKILL *lpRecordSkill , int *spTotal , DWORD dwLevelQuestLog );
+// Server check of a saved skill record: levels, both point pools and the tier 5 rules.
+int	CheckSkillPoint( const smCHAR_INFO *lpCharInfo , const RECORD_SKILL *lpRecordSkill , int *spTotal ,
+	DWORD dwLevelQuestLog , DWORD dwElementaryQuestLog );
+// Skill points of the normal pool (slots 1-12) a character of this level has in total.
+int NormalSkillPointTotal( int Level , DWORD dwLevelQuestLog );
+// A saved job tier the server accepts: tiers 1-4 from the client as in the original, the fifth only
+// when the session's loaded record already had it (grantedChangeJob).
+bool IsSavedChangeJobAllowed( DWORD changeJob , int grantedChangeJob );
 
 
 

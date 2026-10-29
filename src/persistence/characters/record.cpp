@@ -29,6 +29,7 @@
 #include "app/HoLinkHeader.h"
 
 #include "persistence/characters/record.h"
+#include "core/diagnostics/Log.h"
 #include "game/world/playsub.h"
 #include "serialization/LegacyRecordData.h"
 
@@ -47,7 +48,8 @@
 #include <vector>
 
 char	*szRecordHeader = "RC 1.50";			//저장 구조체
-DWORD	dwRecordVersion = 150;					//기록 구조체 버전
+// 160: RECORD_SKILL holds 20 slots at index slot-1; tools/convert_skill_record.py converts 150 files.
+DWORD	dwRecordVersion = 160;
 
 char	*szRecordUserDataDir = "userdata";
 char	*szRecordUserBackupDataDir = "userdata_backup";
@@ -674,21 +676,12 @@ struct	RECORD_SKILL {
 //스킬 저장
 int	RecordSkill( RECORD_SKILL *lpRecordSkill )
 {
-	int cnt;
-	int mcnt;
-
-	for(cnt=0;cnt<SIN_MAX_USE_SKILL;cnt++) {
-		mcnt = cnt&15;							//스킬 저장 영역 강제로 보정 ( 배열을 16개만 잡아놔서 16번 배열은 0에 저장 )
-
-		lpRecordSkill->bSkillPoint[mcnt] = sinSkill.UseSkill[cnt].Point;
-		if ( sinSkill.UseSkill[cnt].Point>255 ) lpRecordSkill->bSkillPoint[mcnt]=255;
-
-		if ( sinSkill.UseSkill[cnt].UseSkillCount<10000 )		//스킬숙련도 최고치
-			lpRecordSkill->wSkillMastery[mcnt] = sinSkill.UseSkill[cnt].UseSkillCount;
-		else
-			lpRecordSkill->wSkillMastery[mcnt] = 10000;
-
-		lpRecordSkill->bShortKey[mcnt] = sinSkill.UseSkill[cnt].ShortKey|(sinSkill.UseSkill[cnt].MousePosi<<4);
+	for( int slot=1;slot<SIN_MAX_USE_SKILL;slot++ ) {
+		const sSKILL &skill = sinSkill.UseSkill[slot];
+		const int index = slot-1;
+		lpRecordSkill->bSkillPoint[index] = skill.Point>255 ? 255 : skill.Point;
+		lpRecordSkill->wSkillMastery[index] = skill.UseSkillCount<10000 ? skill.UseSkillCount : 10000;
+		lpRecordSkill->bShortKey[index] = skill.ShortKey|(skill.MousePosi<<4);
 	}
 
 	lpRecordSkill->wSelectSkill[0] = 0;
@@ -756,47 +749,50 @@ int GetStatePoint_LevelQuest( int Level , DWORD dwLevelQuestLog )
 	return Point;
 }
 
+static int GetEliteSkillPoint_Quest( int Level , DWORD dwElementaryQuestLog )
+{
+	int Point = 0;
+
+	if ( (dwElementaryQuestLog&QUESTBIT_ELITE_106) && Level>=106 ) Point += 2;
+	if ( (dwElementaryQuestLog&QUESTBIT_ELITE_110) && Level>=110 ) Point += 3;
+	if ( (dwElementaryQuestLog&QUESTBIT_ELITE_114) && Level>=114 ) Point += 3;
+
+	return Point;
+}
+
+// Skill points of each pool a character of this level has in total: one per even level from 10 (normal)
+// and from 60 (elite), plus quest points.
+int NormalSkillPointTotal( int Level , DWORD dwLevelQuestLog )
+{
+	return Level>=10 ? (Level-8)/2 + GetSkillPoint_LevelQuest( Level , dwLevelQuestLog ) : 0;
+}
+
+static int EliteSkillPointTotal( int Level , DWORD dwElementaryQuestLog )
+{
+	return Level>=60 ? (Level-58)/2 + GetEliteSkillPoint_Quest( Level , dwElementaryQuestLog ) : 0;
+}
+
 
 //스킬 복구
-int	RestoreSkill( RECORD_SKILL *lpRecordSkill , DWORD dwLevelQuestLog )
+int	RestoreSkill( RECORD_SKILL *lpRecordSkill , DWORD dwLevelQuestLog , DWORD dwElementaryQuestLog )
 {
-	int cnt,mcnt;
-	int	Point,EPoint;
+	int	Point = 0;
+	int	EPoint = 0;
 
-	Point = 0;
-	EPoint = 0;
-
-	if ( lpRecordSkill->bSkillPoint[0]>0 && lpRecordSkill->bSkillPoint[15]==0 ) {
-		lpRecordSkill->bSkillPoint[0] = 0;
-		lpRecordSkill->wSkillMastery[0] = 0;
-		lpRecordSkill->bShortKey[0] = 0;
+	for( int slot=1;slot<SIN_MAX_USE_SKILL;slot++ ) {
+		sSKILL &skill = sinSkill.UseSkill[slot];
+		const int index = slot-1;
+		skill.Point = lpRecordSkill->bSkillPoint[index];
+		skill.UseSkillCount = lpRecordSkill->wSkillMastery[index];
+		skill.ShortKey = lpRecordSkill->bShortKey[index]&0xF;
+		skill.MousePosi = lpRecordSkill->bShortKey[index]>>4;
+		skill.Position = slot+1;
+		( IsEliteSkillSlot( slot ) ? EPoint : Point ) += skill.Point;
 	}
-
-	for(cnt=0;cnt<SIN_MAX_USE_SKILL;cnt++) {
-		mcnt = cnt&15;							//스킬 저장 영역 강제로 보정 ( 배열을 16개만 잡아놔서 16번 배열은 0에 저장 )
-
-		if ( cnt>0 ) {	//주먹은 제외
-			sinSkill.UseSkill[cnt].Point = lpRecordSkill->bSkillPoint[mcnt];
-			sinSkill.UseSkill[cnt].UseSkillCount = lpRecordSkill->wSkillMastery[mcnt];
-			sinSkill.UseSkill[cnt].ShortKey = lpRecordSkill->bShortKey[mcnt]&0xF;
-			sinSkill.UseSkill[cnt].MousePosi = lpRecordSkill->bShortKey[mcnt]>>4;
-			sinSkill.UseSkill[cnt].Position = cnt+1;
-			//Point += sinSkill.UseSkill[cnt].Point;
-		}
-	}
-
-	for(cnt=1;cnt<13;cnt++) {
-		Point += sinSkill.UseSkill[cnt].Point;
-	}
-	for(cnt=13;cnt<SIN_MAX_USE_SKILL;cnt++) {
-		EPoint += sinSkill.UseSkill[cnt].Point;
-	}
-
 
 	sinSkill.UseSkill[0].Point = 1;
 	sinSkill.UseSkill[0].UseSkillFlag = 1;
 	sinSkill.UseSkill[0].Position = 1;
-
 
 	const WORD leftSkill = lpRecordSkill->wSelectSkill[0] < SIN_MAX_USE_SKILL
 		? lpRecordSkill->wSelectSkill[0] : 0;
@@ -805,15 +801,14 @@ int	RestoreSkill( RECORD_SKILL *lpRecordSkill , DWORD dwLevelQuestLog )
 	sinSkill.pLeftSkill = &sinSkill.UseSkill[leftSkill];
 	sinSkill.pRightSkill = &sinSkill.UseSkill[rightSkill];
 
-	if ( lpCurPlayer->smCharInfo.Level>=10 ) {
-		sinSkill.SkillPoint = ((lpCurPlayer->smCharInfo.Level-8)/2)-Point;
-		sinSkill.SkillPoint += GetSkillPoint_LevelQuest(lpCurPlayer->smCharInfo.Level,dwLevelQuestLog);		//퀘스트로 얻은 포인트
-
+	const int Level = lpCurPlayer->smCharInfo.Level;
+	// A record spending more than its pool loses that pool's skills (slot 0 included, as the original).
+	if ( Level>=10 ) {
+		sinSkill.SkillPoint = NormalSkillPointTotal( Level , dwLevelQuestLog )-Point;
 		if ( sinSkill.SkillPoint<0 ) {
-			//스킬 포인트 오류 ( 스킬 초기화 )
-			for(cnt=0;cnt<13;cnt++) {
-				sinSkill.UseSkill[cnt].Point = 0;
-				sinSkill.UseSkill[cnt].UseSkillCount = 0;
+			for( int slot=0;slot<ELITE_SKILL_FIRST_SLOT;slot++ ) {
+				sinSkill.UseSkill[slot].Point = 0;
+				sinSkill.UseSkill[slot].UseSkillCount = 0;
 			}
 			sinSkill.SkillPoint = 0;
 		}
@@ -822,15 +817,12 @@ int	RestoreSkill( RECORD_SKILL *lpRecordSkill , DWORD dwLevelQuestLog )
 		sinSkill.SkillPoint = 0;
 	}
 
-
-	if ( lpCurPlayer->smCharInfo.Level>=60 ) {
-		sinSkill.SkillPoint4 = ((lpCurPlayer->smCharInfo.Level-58)/2)-EPoint;
-
+	if ( Level>=60 ) {
+		sinSkill.SkillPoint4 = EliteSkillPointTotal( Level , dwElementaryQuestLog )-EPoint;
 		if ( sinSkill.SkillPoint4<0 ) {
-			//스킬 포인트 오류 ( 스킬 초기화 )
-			for(cnt=13;cnt<SIN_MAX_USE_SKILL;cnt++) {
-				sinSkill.UseSkill[cnt].Point = 0;
-				sinSkill.UseSkill[cnt].UseSkillCount = 0;
+			for( int slot=ELITE_SKILL_FIRST_SLOT;slot<SIN_MAX_USE_SKILL;slot++ ) {
+				sinSkill.UseSkill[slot].Point = 0;
+				sinSkill.UseSkill[slot].UseSkillCount = 0;
 			}
 			sinSkill.SkillPoint4 = 0;
 		}
@@ -838,7 +830,6 @@ int	RestoreSkill( RECORD_SKILL *lpRecordSkill , DWORD dwLevelQuestLog )
 	else {
 		sinSkill.SkillPoint4 = 0;
 	}
-
 
 	cInvenTory.SetItemToChar();
 	cSkill.InitReformSkillPointForm();
@@ -848,53 +839,43 @@ int	RestoreSkill( RECORD_SKILL *lpRecordSkill , DWORD dwLevelQuestLog )
 
 
 //스킬 첵크
-int	CheckSkillPoint( int Level , RECORD_SKILL *lpRecordSkill , int *spTotal , DWORD dwLevelQuestLog )
+bool IsSavedChangeJobAllowed( DWORD changeJob , int grantedChangeJob )
 {
-	int cnt,mcnt;
-	int	Point,EPoint;
-	int SkillPoint;
-	int ExtraPoint;
+	return changeJob<CHANGE_JOB_MAX || ( changeJob==CHANGE_JOB_MAX && grantedChangeJob>=CHANGE_JOB_MAX );
+}
 
-	Point = 0;
-	EPoint = 0;
+int	CheckSkillPoint( const smCHAR_INFO *lpCharInfo , const RECORD_SKILL *lpRecordSkill , int *spTotal ,
+	DWORD dwLevelQuestLog , DWORD dwElementaryQuestLog )
+{
+	const int Level = lpCharInfo->Level;
+	int	Point = 0;
+	int	EPoint = 0;
 
-	//for(cnt=1;cnt<SIN_MAX_USE_SKILL;cnt++) {
-	for(cnt=1;cnt<13;cnt++) {
-		if ( lpRecordSkill->bSkillPoint[cnt]>10 ) return FALSE;
-		Point += abs(lpRecordSkill->bSkillPoint[cnt]);
-	}
-
-	for(cnt=13;cnt<SIN_MAX_USE_SKILL;cnt++) {
-		mcnt = cnt&15;
-		if ( lpRecordSkill->bSkillPoint[mcnt]>10 ) return FALSE;
-		EPoint += abs(lpRecordSkill->bSkillPoint[mcnt]);
+	for( int slot=1;slot<=SKILL_SLOT_COUNT;slot++ ) {
+		const int points = lpRecordSkill->bSkillPoint[slot-1];
+		if ( points>SKILL_POINT_MAX ) return FALSE;
+		if ( points && slot>=TIER5_SKILL_FIRST_SLOT ) {
+			// Tier 5 needs the fifth job tier and its per-level gate, which the original server left
+			// to the client.
+			const sSKILL *skill = FindClassSlotSkill( lpCharInfo->JOB_CODE , slot );
+			const sSKILL_INFO *info = skill ? FindSkillInfo( skill->CODE ) : nullptr;
+			if ( lpCharInfo->ChangeJob<CHANGE_JOB_MAX || !info ||
+				SkillPointRequiredLevel( info->RequireLevel , points-1 )>Level ) return FALSE;
+		}
+		( IsEliteSkillSlot( slot ) ? EPoint : Point ) += points;
 	}
 
 	if ( spTotal ) *spTotal = (Point+(EPoint<<16));
 
 	if ( Level>=10 ) {
-		SkillPoint = ((Level-8)/2)-Point;
-		SkillPoint += GetSkillPoint_LevelQuest( Level , dwLevelQuestLog );		//퀘스트로 획득한 스킬 포인트
-
-		if ( SkillPoint<0 ) {
-			//스킬 포인트 오류 ( 스킬 초기화 )
-			return FALSE;
-		}
+		if ( NormalSkillPointTotal( Level , dwLevelQuestLog )<Point ) return FALSE;
 	}
-	else {
-		if ( Point>0 ) return FALSE;
-	}
+	else if ( Point>0 ) return FALSE;
 
 	if ( Level>=60 ) {
-		ExtraPoint = ((Level-58)/2)-EPoint;
-		if ( ExtraPoint<0 ) {
-			//확장스킬 포인트 오류 ( 스킬 초기화 )
-			return FALSE;
-		}
+		if ( EliteSkillPointTotal( Level , dwElementaryQuestLog )<EPoint ) return FALSE;
 	}
-	else {
-		if ( EPoint>0 ) return FALSE;
-	}
+	else if ( EPoint>0 ) return FALSE;
 
 	return TRUE;
 }
@@ -1892,7 +1873,8 @@ int rsRECORD_DBASE::ResotrRecordData( smCHAR_INFO *lpCharInfo , sITEM *lpItems ,
 	CheckCharForm();
 
 	//스킬 복구
-	RestoreSkill( &TransRecordData.GameSaveInfo.SkillInfo , TransRecordData.GameSaveInfo.dwLevelQuestLog );
+	RestoreSkill( &TransRecordData.GameSaveInfo.SkillInfo , TransRecordData.GameSaveInfo.dwLevelQuestLog ,
+		TransRecordData.GameSaveInfo.dwElementaryQuestLog );
 	//기본공격 단축기 복구
 	sinSkill.UseSkill[0].ShortKey = TransRecordData.GameSaveInfo.ShortKey_NormalAttack&0xF;
 	sinSkill.UseSkill[0].MousePosi = TransRecordData.GameSaveInfo.ShortKey_NormalAttack>>4;
@@ -2306,10 +2288,16 @@ int rsRECORD_DBASE::SendRecordDataToClient( rsPLAYINFO *lpPlayInfo , char *szNam
 	if ( lpTransRecord->size<0 || lpTransRecord->size>sizeof(TRANS_RECORD_DATA) )
 		return FALSE;
 
-	// ChangeJob is a four-stage index. A short-lived native 64-bit record
+	if ( lpTransRecord->GameSaveInfo.Head!=dwRecordVersion ) {
+		Log::getInstance()->output( LOG_ERROR , "Character record %s has version %u, expected %u: run tools/convert_skill_record.py" ,
+			szName , (unsigned)lpTransRecord->GameSaveInfo.Head , (unsigned)dwRecordVersion );
+		return RECORD_SEND_REFUSED;
+	}
+
+	// ChangeJob is the job tier index 0..CHANGE_JOB_MAX. A short-lived native 64-bit record
 	// layout shifted this and later fields by four bytes; keep such a
-	// migrated record from indexing the legacy skill arrays out of bounds.
-	if ( lpTransRecord->smCharInfo.ChangeJob>3 )
+	// migrated record from indexing the per-tier tables out of bounds.
+	if ( lpTransRecord->smCharInfo.ChangeJob>CHANGE_JOB_MAX )
 		lpTransRecord->smCharInfo.ChangeJob = 0;			//오류 데이타
 
 /*
@@ -2447,12 +2435,6 @@ int rsRECORD_DBASE::SendRecordDataToClient( rsPLAYINFO *lpPlayInfo , char *szNam
 		OpenStarPointEvent( lpPlayInfo , &lpTransRecord->smCharInfo );		//별 포인트 이벤트 티켓 발생 레벨
 
 
-	//구버전 140 이하버전
-	if ( lpTransRecord->GameSaveInfo.Head<140 &&
-		lstrcmp( lpTransRecord->szHeader , szRecordHeader )!=0 ) {
-		//구버전 데이타 발견 캐릭터 정보 코드 생성 기록
-		lpTransRecord->GameSaveInfo.dwChkSum_CharInfo = GetCharInfoCode( &lpTransRecord->smCharInfo );
-	}
 
 	//if (  rsServerConfig.TestSeverMode || lpTransRecord->GameSaveInfo.SaveTime<(tServerTime-(60*60*24*10)) ) {		//접속한지 10일 이상된 데이타 플랙초기화
 		//테스트 서버는 능력치 초기화 플랙을 0으로 설정 ( 능력치 초기화 횟수 무한 )
@@ -2693,7 +2675,7 @@ int rsRECORD_DBASE::RecvRecordDataFromClient( TRANS_RECORD_DATAS *lpTransRecord 
 
 		TransRecordData.GameSaveInfo.SaveTime = (int)tServerTime;
 
-		if ( TransRecordData.smCharInfo.ChangeJob>3 ) {
+		if ( !IsSavedChangeJobAllowed( TransRecordData.smCharInfo.ChangeJob , lpPlayInfo->spChangeJob_Granted ) ) {
 			TransRecordData.code=0;
 			return -16;
 		}		//서버 저장 시간 ( Time_T 방식 )
@@ -2854,7 +2836,8 @@ int rsRECORD_DBASE::RecvRecordDataFromClient( TRANS_RECORD_DATAS *lpTransRecord 
 		///////////////////////////////////////////////////////////////////////////
 
 		//스킬 첵크
-		if ( CheckSkillPoint( TransRecordData.smCharInfo.Level , &TransRecordData.GameSaveInfo.SkillInfo , 0 , TransRecordData.GameSaveInfo.dwLevelQuestLog )==FALSE ) {
+		if ( CheckSkillPoint( &TransRecordData.smCharInfo , &TransRecordData.GameSaveInfo.SkillInfo , 0 ,
+			TransRecordData.GameSaveInfo.dwLevelQuestLog , TransRecordData.GameSaveInfo.dwElementaryQuestLog )==FALSE ) {
 			//스킬포인트 조작 오류
 			return	-10;
 		}
@@ -2862,7 +2845,7 @@ int rsRECORD_DBASE::RecvRecordDataFromClient( TRANS_RECORD_DATAS *lpTransRecord 
 			if ( rsServerConfig.Disable_DecSkillPoint ) {
 				//스킬 포인트 감소 불가 
 				//( 중국판 - 스킬포인트 내렸다 올렸다 하는 해킹 - 한번 올리면 영원히 못내리도록 하자 )
-				for( cnt=0;cnt<SKILL_POINT_COLUM_MAX;cnt++ ) {
+				for( cnt=0;cnt<SKILL_SLOT_COUNT;cnt++ ) {
 					if ( TransRecordData.GameSaveInfo.SkillInfo.bSkillPoint[cnt]<lpPlayInfo->bSkillPoint[cnt] ) {
 						//스킬 포인트가 줄었당 ( 스킬포인트 오류 발생 시킴 )
 						return	-10;
@@ -2872,7 +2855,7 @@ int rsRECORD_DBASE::RecvRecordDataFromClient( TRANS_RECORD_DATAS *lpTransRecord 
 		}
 
 		//스킬 포인트 버퍼에 저장
-		memcpy( lpPlayInfo->bSkillPoint , TransRecordData.GameSaveInfo.SkillInfo.bSkillPoint , SKILL_POINT_COLUM_MAX );
+		memcpy( lpPlayInfo->bSkillPoint , TransRecordData.GameSaveInfo.SkillInfo.bSkillPoint , SKILL_SLOT_COUNT );
 
 		if ( TransRecordData.smCharInfo.Weight[0]<0 || 
 			TransRecordData.smCharInfo.Weight[0]>(TransRecordData.smCharInfo.Weight[1]+1500) ) {
