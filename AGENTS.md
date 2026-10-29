@@ -36,7 +36,14 @@ Applies throughout this repository. Follow the user's explicit instructions firs
 - Hard rule: keep the agent's temporary folder clean, `claude` under the system temporary directory
   (`%LOCALAPPDATA%\Temp\claude` on Windows, `$TMPDIR/claude` on macOS, `/tmp/claude` on Linux). Captures, frame-metric
   CSVs, scratch scripts and file copies live there only while a step needs them; delete them as soon as it is done,
-  and leave nothing behind at the end of a task.
+  and leave nothing behind at the end of a task. Cleaning is never a blind wipe:
+  - List what is there and decide file by file. Delete a file only when the work it served is finished and its result
+    is kept where it belongs (applied and committed, or recorded in the repository).
+  - Anything an ongoing task still uses stays until that task ends; a file worth keeping beyond it moves into the
+    repository first.
+  - Never delete with a wildcard over the whole folder (`rm -rf <folder>/*`), never delete the output of a background
+    task or agent that is still running, and never touch another session's folder.
+  - When unsure whether something is still needed, keep it and ask the user.
 - Environment variables are not configuration. Never read the process environment (`getenv`, `SDL_getenv`) to
   configure the client, server, tools or tests. Client options live in `src/render/settings/GraphicsSettings.h` and
   `bin/Client/ptReg.rgx`; server options in `bin/Server/hotuk_server.ini`; tools and tests take command-line arguments
