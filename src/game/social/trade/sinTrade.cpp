@@ -7049,12 +7049,6 @@ int CSmeltingItem::CancelSmeltingItem()
 // pluto 제련
 int CSmeltingItem::SetSmeltingItemAreaCheck( sITEM *pItem, int Kind )
 {
-						//광석	  케이아스 이프리아 펜타나  바루나 도루네아 사티쿠아 메루카바
-	int SmeltingPriceIndexOre = 25000;
-
-	//수정    케이아스 이프리아 펜타나  바루나 도루네아 사티쿠아 메루카바 눈결정 스노우플라워 하얀눈물
-	int SmeltingPriceIndexCrystal = 50000;
-//	int SmeltingPriceIndexCrystal = 10000; // 장별 - 일본 요청으로 임시로 만원
 	// 장별 - 대장장이의 혼
 	DWORD SmeltingCode[] = { sin01, sin02, sin03, sin04, sin05, sin06, sin07, sin08, sin09, sin10, sin11, sin12, sin13, sin14 };
 
@@ -7238,7 +7232,7 @@ int CSmeltingItem::SetSmeltingItemAreaCheck( sITEM *pItem, int Kind )
 							{
 								if( ( pItem->sItemInfo.CODE & sinITEM_MASK3) == SmeltingCode[i] )
 								{
-									if( sinChar->Money < SmeltingPriceIndexOre)
+									if( sinChar->Money < Priston::Fees::SmeltingOre)
 									{
 										TradeColorIndex = NOT_ENOUGH_MONEY;
 										return FALSE;
@@ -7254,7 +7248,7 @@ int CSmeltingItem::SetSmeltingItemAreaCheck( sITEM *pItem, int Kind )
 							{
 								if( (pItem->sItemInfo.CODE & sinITEM_MASK3) == SmeltingCode[i] )
 								{
-									if( sinChar->Money < SmeltingPriceIndexCrystal )
+									if( sinChar->Money < Priston::Fees::SmeltingCrystal )
 									{
 										TradeColorIndex = NOT_ENOUGH_MONEY;
 										return FALSE;
@@ -7543,7 +7537,7 @@ int CSmeltingItem::sinRecvSmeltingItemResult( sSMELTINGITEM_SERVER *pSmeltingIte
 		}
 	
 		CheckCharForm(); //인증 
-		sinMinusMoney( m_SmeltingPrice );
+		sinMinusMoney( pSmeltingItem_Server->Money );
 		ReformCharForm(); //재인증 
 		SendSaveMoney(); //금액 조작을 못하게하기위해 호출한다 
 		SaveGameData();
@@ -7552,7 +7546,7 @@ int CSmeltingItem::sinRecvSmeltingItemResult( sSMELTINGITEM_SERVER *pSmeltingIte
 	else
 	{
 		CheckCharForm(); //인증 
-		sinMinusMoney( m_SmeltingPrice );
+		sinMinusMoney( pSmeltingItem_Server->Money );
 		ReformCharForm(); //재인증 
 		SendSaveMoney(); //금액 조작을 못하게하기위해 호출한다 
 		SmeltingItem.OpenFlag = 0; //창을 닫는다 
@@ -7667,55 +7661,9 @@ int CSmeltingItem::GetSmeltingCheckEmptyArea()
 
 // pluto 광석, 수정 제련 비용
 int CSmeltingItem::CheckSmeltingPrice()
-{						//광석	  케이아스 이프리아 펜타나  바루나 도루네아 사티쿠아 메루카바
-	//int SmeltingPriceIndexOre[] = { 100000, 200000, 300000, 400000, 500000, 600000, 700000 };
-	int SmeltingPriceIndexOre = 25000;
-
-							//수정    케이아스 이프리아 펜타나  바루나 도루네아 사티쿠아 메루카바
-	//int SmeltingPriceIndexCrystal[] = { 200000, 400000, 600000, 800000, 1000000, 1200000, 1400000 };
-	int SmeltingPriceIndexCrystal = 50000;
-
-//	int SmeltingPriceIndexCrystal = 10000; // 장별 - 일본 요청으로 임시로 만원
-
-	//DWORD SmeltingCode[] = { sin01, sin02, sin03, sin04, sin05, sin06, sin07, sin08 };
-	m_SmeltingPrice = 0;
-	if( S_smeltingItem.SmeltingItem[0].Flag )
-	{
-		if( (S_smeltingItem.SmeltingItem[0].sItemInfo.CODE & sinITEM_MASK2) == sinPR1 ) // 광석
-		{
-			/*
-			for( int i = 0; i < 7; i++ )
-			{
-				if( (S_smeltingItem.SmeltingItem[0].CODE & sinITEM_MASK3) == SmeltingCode[i] )
-				{
-					m_SmeltingPrice = SmeltingPriceIndexOre;
-					ForceItemPrice2 = m_SmeltingPrice;
-					return TRUE;
-				}
-			}
-			*/
-			m_SmeltingPrice = SmeltingPriceIndexOre;
-			ForceItemPrice2 = m_SmeltingPrice;
-			return TRUE;
-		}
-		else if( (S_smeltingItem.SmeltingItem[0].sItemInfo.CODE & sinITEM_MASK2) == sinPR2  ) // 수정
-		{
-			/*
-			for( int i = 0; i < 7; i++ )
-			{
-				if( (S_smeltingItem.SmeltingItem[0].CODE & sinITEM_MASK3) == SmeltingCode[i] )
-				{
-					m_SmeltingPrice = SmeltingPriceIndexCrystal[i];
-					ForceItemPrice2 = m_SmeltingPrice;
-					return TRUE;
-				}
-			}
-			*/
-			m_SmeltingPrice = SmeltingPriceIndexCrystal;
-			ForceItemPrice2 = m_SmeltingPrice;
-			return TRUE;
-		}
-	}
+{
+	m_SmeltingPrice = S_smeltingItem.SmeltingItem[0].Flag ? Priston::Fees::Smelting( S_smeltingItem.SmeltingItem[0].sItemInfo.CODE ) : 0;
+	ForceItemPrice2 = m_SmeltingPrice;
 	return TRUE;
 }
 
@@ -8360,7 +8308,7 @@ int CManufacture::RecvManufactureItemResult( SManufactureItem_Server *pManufactu
 		}
 
 		CheckCharForm(); //인증 
-		sinMinusMoney( m_ManufacturePrice );
+		sinMinusMoney( pManufactureItem_Server->Money );
 		ReformCharForm(); //재인증 
 		SendSaveMoney(); //금액 조작을 못하게하기위해 호출한다 
 		SaveGameData();
@@ -8369,7 +8317,7 @@ int CManufacture::RecvManufactureItemResult( SManufactureItem_Server *pManufactu
 	else
 	{
 		CheckCharForm(); //인증 
-		sinMinusMoney( m_ManufacturePrice );
+		sinMinusMoney( pManufactureItem_Server->Money );
 		ReformCharForm(); //재인증 
 		SendSaveMoney(); //금액 조작을 못하게하기위해 호출한다 
 		ManufactureItem.m_OpenFlag = 0; //창을 닫는다 
@@ -8636,7 +8584,7 @@ SManufacture_ResultItemInfo CManufacture::ManufactureCheckItem( sITEM *pItemCode
 									Result.ItemCode = g_Manufacture_ItemInfo[c].ItemCode;
 									lstrcpy( Result.ItemName, g_Manufacture_ItemInfo[c].ItemName );
 									Result.Weight = g_Manufacture_ItemInfo[c].Weight;
-									Result.Price = g_Manufacture_ItemInfo[c].Price / 3;
+									Result.Price = Priston::Fees::Manufacture( g_Manufacture_ItemInfo[c].Price );
 									ForceItemPrice2 = Result.Price;
 									m_ManufacturePrice = Result.Price;
 								}
@@ -8676,7 +8624,7 @@ SManufacture_ResultItemInfo CManufacture::ManufactureCheckItem( sITEM *pItemCode
 									Result.ItemCode = g_Manufacture_ItemInfo[c].ItemCode;
 									lstrcpy( Result.ItemName, g_Manufacture_ItemInfo[c].ItemName );
 									Result.Weight = g_Manufacture_ItemInfo[c].Weight;
-									Result.Price = g_Manufacture_ItemInfo[c].Price / 3;
+									Result.Price = Priston::Fees::Manufacture( g_Manufacture_ItemInfo[c].Price );
 									ForceItemPrice2 = Result.Price;
 									m_ManufacturePrice = Result.Price;
 								}
@@ -8690,7 +8638,7 @@ SManufacture_ResultItemInfo CManufacture::ManufactureCheckItem( sITEM *pItemCode
 										Result.ItemCode = g_Manufacture_ItemInfo[c].ItemCode;
 										lstrcpy( Result.ItemName, ManufacturingTitle );	//fuck pluto//해외
 										Result.Weight = g_Manufacture_ItemInfo[c].Weight;
-										Result.Price = g_Manufacture_ItemInfo[c].Price / 3;
+										Result.Price = Priston::Fees::Manufacture( g_Manufacture_ItemInfo[c].Price );
 										ForceItemPrice2 = Result.Price;
 										m_ManufacturePrice = Result.Price;
 									}

@@ -1142,6 +1142,22 @@ knows for that slot (`rsPLAYINFO::bSkillPoint`, from the record), which it then 
 skill's level before the next save; a slot at its tenth point, or a service or index outside the tables, is
 refused. A skill point reset saves the character at once (`cSKILL::InitSkillPoint`).
 
+**Every fee the server charges** comes from `src/game/economy/Fees.h`, the table the client shows; the client never
+sends an amount the server takes:
+
+| Service | Fee | Charged by |
+|---|---|---|
+| Skill learning | `SkillLearning(slot, point)` + castle tax | `rsRecvPaymentMoney` |
+| Warp gate, teleport | `WarpGate[i]`, `Teleport[i]` + castle tax | `rsRecvPaymentMoney` |
+| Force orb | `ForceOrbFee` per sheltom | `rsRecvWingItem`, returned in `Money` |
+| Wing quest | `sWingQuest[Index].Money` | `rsRecvWingItem`, returned in `Money` |
+| Smelting | `Smelting(first slot)`: `SmeltingOre` 25,000 or `SmeltingCrystal` 50,000, made or failed | `rsRecvSmeltingItem`, returned in `Money` |
+| Manufacture | `Manufacture(price of the item the runes make)` = a third, made or failed | `rsRecvManufactureItem`, returned in `Money` |
+| Shop purchase | the shop item's own `Price` | `rsRecvBuyShopItem` |
+
+A craft whose fee exceeds the server's money for the player fails and charges nothing. Replies carry the whole
+structure so the client deducts the `Money` the server charged.
+
 ---
 
 ## 18. Item Express (Gift Delivery)

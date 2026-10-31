@@ -1,5 +1,6 @@
 #pragma once
 
+#include "game/items/ItemConstants.h"
 #include "game/skills/SkillSlots.h"
 
 #include <cstddef>
@@ -46,6 +47,21 @@ constexpr int ForceOrbFee(unsigned long itemCode)
     if (number >= 1 && number <= 14) return ForceOrb[number - 1];
     if (number >= 21 && number <= 34) return ForceOrb[number - 21];
     return 0;
+}
+
+// Smelting, by what the first slot holds: ore into a crystal, a crystal into a gem.
+constexpr int SmeltingOre = 25000;
+constexpr int SmeltingCrystal = 50000;
+constexpr int Smelting(unsigned long firstItemCode)
+{
+    return (firstItemCode & sinITEM_MASK2) == sinPR1 ? SmeltingOre :
+        (firstItemCode & sinITEM_MASK2) == sinPR2 ? SmeltingCrystal : 0;
+}
+
+// Manufacturing an item from runes costs a third of the item's price.
+constexpr int Manufacture(int madeItemPrice)
+{
+    return madeItemPrice / 3;
 }
 
 // A fee with the Bless Castle tax the castle lord sets, in percent.

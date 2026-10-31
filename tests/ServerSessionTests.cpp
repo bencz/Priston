@@ -231,6 +231,9 @@ void TestPayments()
     Require(Fees::ForceOrbFee(sinOS1 | sin05) == 4000 && Fees::ForceOrbFee(sinOS1 | sin22) == 500 &&
         Fees::ForceOrbFee(sinOS1 | sin14) == 80000 && Fees::ForceOrbFee(sinOS1 | sin15) == 0 &&
         Fees::ForceOrbFee((sinOS1 | sin05) + 1) == 0, "the force orb fee left the table");
+    Require(Fees::Smelting(sinPR1 | sin03) == Fees::SmeltingOre && Fees::Smelting(sinPR2 | sin01) == Fees::SmeltingCrystal &&
+        Fees::Smelting(sinOS1 | sin01) == 0 && Fees::Manufacture(30000) == 10000,
+        "smelting or manufacture is not priced by what it uses");
 }
 
 // A soul stone whose monster is not loaded, or any stone used where no field is, is handed back; the summon read

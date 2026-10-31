@@ -1,5 +1,12 @@
 #pragma once
 
+//신바람 마스크
+#define	sinITEM_WEAPON	0x01000000
+#define	sinITEM_DEFENCE	0x02000000
+#define	sinITEM_MASK1	0xFF000000
+#define	sinITEM_MASK2	0xFFFF0000
+#define	sinITEM_MASK3	0x0000FFFF
+
 #define MAX_ITEM					1300	//071203 (700->720 ) pluto  
 											//작성자 : 박재원,  작성일 : 08.04.07
 											//내  용 : 클랜치프 링 20개 추가(720->740)					

@@ -1,3 +1,4 @@
+#include "game/items/ItemConstants.h"
 #include "game/world/Stage.h"
 #include "assets/models/PatternCache.h"
 namespace Priston::Render { class ActorFrameMesh; }
@@ -258,12 +259,6 @@ extern int LastAttackDamage;			//최근 공격 데미지
 extern int ImeChatLen;					//IME 관련 문자길이
 extern	POINT	ImePositon;				//IME 위치 저장
 
-//신바람 마스크
-#define	sinITEM_WEAPON	0x01000000
-#define	sinITEM_DEFENCE	0x02000000
-#define	sinITEM_MASK1	0xFF000000
-#define	sinITEM_MASK2	0xFFFF0000
-#define	sinITEM_MASK3	0x0000FFFF
 
 //게임 종료 ( playsub.cpp )
 int QuitGame();

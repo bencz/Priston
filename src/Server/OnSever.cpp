@@ -13521,11 +13521,18 @@ int rsRecvSmeltingItem( rsPLAYINFO *lpPlayInfo, sSMELTINGITEM_SERVER *pSmeltingI
 	{
 		sSmeltingItem_Recv.Result = TRUE;
 	}
+
+	// Smelting costs what the first slot holds, made or failed; the client deducts what the reply carries.
+	sSmeltingItem_Recv.Money = Priston::Fees::Smelting( pSmeltingItem_Server->SmeltingCode[0] );
+	if ( sSmeltingItem_Recv.Money>lpPlayInfo->ServerMoney ) {
+		sSmeltingItem_Recv.Result = FALSE;
+		sSmeltingItem_Recv.Money = 0;
+	}
+	lpPlayInfo->SubServerMoney ( sSmeltingItem_Recv.Money , WHERE_CRAFTITEM );
 	//memcpy( &sSmeltingItem_Recv.DesSmeltingItem.sItemInfo, &psItem.ItemInfo, sizeof(sITEMINFO));
 	if( sSmeltingItem_Recv.Result == TRUE )
 	{
 		ReformItem( &sSmeltingItem_Recv.DesSmeltingItem.sItemInfo );
-		sSmeltingItem_Recv.size = sizeof(sITEM)+32;
 
 		rsAddInvenItem( lpPlayInfo , sSmeltingItem_Recv.DesSmeltingItem.sItemInfo.CODE ,
 			sSmeltingItem_Recv.DesSmeltingItem.sItemInfo.ItemHeader.Head ,
@@ -13537,11 +13544,7 @@ int rsRecvSmeltingItem( rsPLAYINFO *lpPlayInfo, sSMELTINGITEM_SERVER *pSmeltingI
 		RecordSmeltingItem( lpPlayInfo, &sSmeltingItem_Recv.DesSmeltingItem.sItemInfo );
 		
 	}
-	else
-	{
-		sSmeltingItem_Recv.size = 32;
-	}
-
+	sSmeltingItem_Recv.size = sizeof(sSmeltingItem_Recv);
 	sSmeltingItem_Recv.code = smTRANSCODE_SMELTINGITEM;
 
 	if ( lpPlayInfo && lpPlayInfo->lpsmSock )
@@ -13731,11 +13734,24 @@ int rsRecvManufactureItem( rsPLAYINFO *lpPlayInfo, SManufactureItem_Server *pMan
 		g_sManufactureItem_Recv.Result = FALSE;
 	}
 
+	// Manufacturing costs a third of the item the runes make, made or failed; the client deducts what the reply carries.
+	g_sManufactureItem_Recv.Money = 0;
+	for ( cnt=0;cnt<DefaultItemCount && ResultItemCode;cnt++ )
+		if ( DefaultItems[cnt].Item.CODE==ResultItemCode ) {
+			g_sManufactureItem_Recv.Money = Priston::Fees::Manufacture( DefaultItems[cnt].Item.Price );
+			break;
+		}
+	if ( g_sManufactureItem_Recv.Money>lpPlayInfo->ServerMoney ) {
+		g_sManufactureItem_Recv.Result = FALSE;
+		g_sManufactureItem_Recv.Money = 0;
+	}
+	lpPlayInfo->SubServerMoney ( g_sManufactureItem_Recv.Money , WHERE_CRAFTITEM );
+
 
 	if( g_sManufactureItem_Recv.Result == TRUE )
 	{
 		ReformItem( &g_sManufactureItem_Recv.DesManufactureItem.sItemInfo );
-		g_sManufactureItem_Recv.size = sizeof(sITEM)+32;
+		g_sManufactureItem_Recv.size = sizeof(g_sManufactureItem_Recv);
 		//아이템 로그 제작에 사용된 룬 
 		rsRecord_ManufactureItemLog( lpPlayInfo, pManufactureItem_Server->RuneCode, pManufactureItem_Server->Head, pManufactureItem_Server->CheckSum, ITEMLOG_MANUFACTURE_LOST );
 
@@ -13752,7 +13768,7 @@ int rsRecvManufactureItem( rsPLAYINFO *lpPlayInfo, SManufactureItem_Server *pMan
 	}
 	else
 	{
-		g_sManufactureItem_Recv.size = 32;
+		g_sManufactureItem_Recv.size = sizeof(g_sManufactureItem_Recv);
 		rsRecord_ManufactureItemLog( lpPlayInfo, pManufactureItem_Server->RuneCode, pManufactureItem_Server->Head, pManufactureItem_Server->CheckSum, ITEMLOG_MANUFACTURE_FAIL );
 	}
 
