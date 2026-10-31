@@ -3265,6 +3265,7 @@ void AssaSkillParticleShot::Main()
 
 void AssaSkillParticleAura::Start(const char *name, smCHAR *character, int seconds, DWORD code)
 {
+	Name = name;
 	Character = character;
 	Serial = character->dwObjectSerial;
 	Code = code;
@@ -3273,13 +3274,30 @@ void AssaSkillParticleAura::Start(const char *name, smCHAR *character, int secon
 	Extend(seconds);
 }
 
+void AssaSkillParticleAura::Extend(int seconds)
+{
+	Max_Time = Time + (seconds + 2) * 70;
+	if ( !Ending ) return;
+	if ( ParticleID != -1 ) g_NewParticleMgr.SetStop(ParticleID);
+	ParticleID = g_NewParticleMgr.Start(const_cast<char *>(Name), Posi);
+	Ending = false;
+}
+
+// As the Holy Valor aura: the particles fade over the last three seconds while they still follow the character.
 void AssaSkillParticleAura::Main()
 {
 	if ( !Character->Flag || Character->dwObjectSerial != Serial || Time + 1 >= Max_Time ) {
-		if ( ParticleID != -1 ) g_NewParticleMgr.SetStop(ParticleID);
+		if ( ParticleID != -1 ) {
+			g_NewParticleMgr.SetFastStop(ParticleID);
+			g_NewParticleMgr.SetStop(ParticleID);
+		}
 		ParticleID = -1;
 		Time = Max_Time;
 		return;
+	}
+	if ( !Ending && Time + 70*3 >= Max_Time ) {
+		if ( ParticleID != -1 ) g_NewParticleMgr.SetFastStop(ParticleID);
+		Ending = true;
 	}
 	Posi = ChestOf(Character);
 	if ( ParticleID != -1 )

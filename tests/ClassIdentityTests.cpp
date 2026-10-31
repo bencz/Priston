@@ -143,6 +143,27 @@ int RunClassIdentityTests()
         SetChangeJob3QuestItem(&quest);
         Require(quest.ItemAgingNum[0] == 1 && quest.ItemAgingNum[1] == 3 * Job3::GroupOfJob(job) &&
             quest.ItemAgingCount[0] > 0, label + "'s quest weapon hunts another group's targets");
+        if (Job3::GroupOfJob(job) != Job3::GROUP_MAGIC)
+        {
+            smCHAR_INFO hunter{};
+            hunter.JOB_CODE = job;
+            smCHAR_INFO *savedChar = sinChar;
+            sinChar = &hunter;
+            const sITEM savedSlot = cInvenTory.InvenItem[0];
+            const int savedIndex = sInven[0].ItemIndex;
+            cInvenTory.InvenItem[0] = sITEM{};
+            cInvenTory.InvenItem[0].Flag = 1;
+            cInvenTory.InvenItem[0].sItemInfo = quest;
+            cInvenTory.InvenItem[0].sItemInfo.ItemKindCode = ITEM_KIND_QUEST_WEAPON;
+            sInven[0].ItemIndex = 1;
+            const int before = quest.ItemAgingCount[0];
+            CheckChangeJob3QuestItem(quest.ItemAgingNum[1] + 1);
+            const int after = cInvenTory.InvenItem[0].sItemInfo.ItemAgingCount[0];
+            cInvenTory.InvenItem[0] = savedSlot;
+            sInven[0].ItemIndex = savedIndex;
+            sinChar = savedChar;
+            Require(after == before - 1, label + "'s quest weapon did not count a kill of its monster");
+        }
         Require(Job3::WeaponNameIndex(job) >= 0 && Quest3ItemName[Job3::WeaponNameIndex(job)] &&
             std::find(std::begin(rings), std::end(rings), Job3::Ring(job)) != std::end(rings),
             label + " has no quest weapon name or job-change ring");

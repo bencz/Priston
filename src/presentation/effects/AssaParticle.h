@@ -415,15 +415,17 @@ class AssaSkillParticleAura : public cASSAEFFECT
 {
 public:
 	void Start(const char* name, smCHAR* character, int seconds, DWORD code);
-	void Extend(int seconds) { Max_Time = Time + (seconds + 2) * 70; }
+	void Extend(int seconds);
 	bool Matches(const smCHAR* character, DWORD code) const { return Character == character && Code == code; }
 	void Main();
 
 private:
+	const char*	Name = nullptr;
 	int			ParticleID = -1;
 	smCHAR*		Character = nullptr;
 	DWORD		Serial = 0;
 	DWORD		Code = 0;
+	bool		Ending = false;		// the particles were told to fade (their scripts can live for minutes)
 };
 
 class AssaSkill3BombShot : public cASSAEFFECT
