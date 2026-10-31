@@ -1,5 +1,7 @@
 #include <memory>
 #include <optional>
+
+#include "presentation/effects/ActorRef.h"
 #include <smLib3d/Library.h>
 struct HoEffectResMesh;
 namespace Priston::Render { class ActorFrameMesh; }
@@ -90,6 +92,7 @@ public:
 
 	//////// Char 관련 
 	smCHAR		*pChar;		//자신 
+	ActorRef	Actor;		// set with pChar by sinEffectDefaultSet
 	smCHAR		*DesChar;	//상대방(몬스터)
 	POINT3D		CharPosi;		//나의 위치 
 	POINT3D		DesCharPosi;	//상대방의 위치 

@@ -256,6 +256,36 @@ void RequireHolyValorEndsWithMember()
         "Holy Valor stayed on the next player in its member's slot");
 }
 
+// The older character effects (Third Anima's and Zenith's images, stuns) follow their character and end when it
+// closes; Third Anima's also end with the buff, on death.
+void RequireSinEffectsEndWithCharacter()
+{
+    smMOTIONINFO standing{};
+    smMOTIONINFO dead{};
+    dead.State = CHRMOTION_STATE_DEAD;
+    for (const bool dies : {true, false})
+    {
+        smCHAR holder{};
+        holder.Flag = holder.FlagShow = TRUE;
+        holder.dwObjectSerial = 61;
+        holder.OnStageField = -1;
+        holder.MotionInfo = &standing;
+        const int index = sinSearchEmptyIndex();
+        sinEffectDefaultSet(index, SIN_EFFECT_FACE, &holder);
+        cSinEffect2[index].CODE = dies ? SKILL_THIRD_ANIMA : SKILL_ZENITH;
+        cSinEffect2[index].Max_Time = 70 * 600;
+        sinActiveEffect2();
+        Require(cSinEffect2[index].Flag, "a character effect ended while its character stands");
+        if (dies) holder.MotionInfo = &dead;
+        else holder.Close();
+        sinActiveEffect2();
+        const bool ended = !cSinEffect2[index].Flag;
+        cSinEffect2[index] = {};
+        Require(ended, dies ? "Third Anima's images stayed on a dead character" :
+            "a character effect stayed after its character closed");
+    }
+}
+
 // Ending a skill's effects on a character leaves other skills and other characters alone.
 void RequireEffectManagerEndsSkill()
 {
@@ -398,6 +428,7 @@ int RunParticleLifetimeTests()
     RequireBoneParticlesEnd();
     RequireHolyValorEndsWithMember();
     RequireEffectManagerEndsSkill();
+    RequireSinEffectsEndWithCharacter();
     RequireTrailsEndWithActor();
     std::cout << "One-shot skill particles, skill auras and monster blurs end after their time.\n";
     return 0;

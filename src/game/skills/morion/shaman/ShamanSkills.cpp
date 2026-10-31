@@ -475,12 +475,8 @@ int KeepShamanSkill( smCHAR *lpChar , DWORD play , int remainingMs )
 {
 	const ShamanSkill *skill = FindByPlay( shamanSkills , play );
 	if ( !skill || remainingMs<=0 ) return FALSE;
-	const int seconds = remainingMs/1000;
-	if ( skill->Kind==Cast::PartyBuff ) {
-		AssaParticle_CharAura( skill->Event , lpChar , KeptAuraSeconds , skill->Code );
-		SkillShamanCompanion( lpChar , (float)seconds , skill->Code );
-	}
-	else if ( skill->Kind==Cast::SelfBuff )
+	// The companion comes with the cast; a kept Migal or Midranda shows only the member aura (ePT 0x426b61).
+	if ( skill->Kind==Cast::PartyBuff || skill->Kind==Cast::SelfBuff )
 		AssaParticle_CharAura( skill->Event , lpChar , KeptAuraSeconds , skill->Code );
 	return TRUE;
 }

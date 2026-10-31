@@ -7,6 +7,7 @@
 #include "core/text/ScriptTokens.h"
 #include "presentation/effects/EffectRandom.h"
 #include "app/sinLinkHeader.h"
+#include "game/world/field.h"
 #include "presentation/effects/controllers/HoEffectResMgr.h"
 #include "render/scene/RenderMath.h"
 #include "render/scene/RenderMesh.h"
@@ -568,6 +569,20 @@ int sinMoveEffect2(cSINEFFECT2 *pEffect)
 /*----------------------------------------------------------------------------*
 *							Effect ACTIVE!!
 *-----------------------------------------------------------------------------*/	
+// An effect bound to a character follows it, and ends when the character closes or its slot holds another one.
+// Third Anima's images also end with the buff: on death or in a village.
+static bool sinFollowActor(cSINEFFECT2 &effect)
+{
+	if(!effect.Actor.Actor) return true;
+	smCHAR *actor = effect.Actor.Resolve();
+	if(!actor) return false;
+	effect.pChar = actor;
+	if(effect.CODE != SKILL_THIRD_ANIMA) return true;
+	const bool village = actor->OnStageField >= 0 && StageField[actor->OnStageField] &&
+		StageField[actor->OnStageField]->State == FIELD_STATE_VILLAGE;
+	return actor->MotionInfo->State != CHRMOTION_STATE_DEAD && !village;
+}
+
 int sinActiveEffect2()
 {
 
@@ -576,6 +591,10 @@ int sinActiveEffect2()
 	
 	for(i = 0 ; i < SIN_MAX_EFFECT2 ; i++){      
 		if(cSinEffect2[i].Flag){
+			if(!sinFollowActor(cSinEffect2[i])){
+				cSinEffect2[i] = {};
+				continue;
+			}
 			cSinEffect2[i].Time++;
 			if(cSinEffect2[i].Time < 0 )continue;
 			sinMoveEffect2(&cSinEffect2[i]);    //캐릭터 이동 
@@ -1138,6 +1157,7 @@ int sinEffectDefaultSet(int Index , int Kind ,  smCHAR *pChar , POINT3D *pPosi ,
 		cSinEffect2[Index].Posi.y = pChar->pY+Y;
 		cSinEffect2[Index].Posi.z = pChar->pZ;
 		cSinEffect2[Index].pChar = pChar;
+		cSinEffect2[Index].Actor = ActorRef::Of(pChar);
 		cSinEffect2[Index].sinFace.x = pChar->pX;
 		cSinEffect2[Index].sinFace.y = pChar->pY+Y;
 		cSinEffect2[Index].sinFace.z = pChar->pZ;

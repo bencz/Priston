@@ -602,6 +602,14 @@ position on the tick it did before, without reading freed memory.
 
 ### Character Pointer Validity
 
+`cSINEFFECT2` effects created through `sinEffectDefaultSet` with a character also record an `ActorRef`. Each
+`sinActiveEffect2` tick resolves it: the effect follows the current object (the local player moves to another
+object about once a minute) and is cleared once the character closes or its slot holds another one. Third
+Anima's images (`SKILL_THIRD_ANIMA`) are also cleared when their holder dies or stands in a village, as the buff
+ends there; until then they block a second Third Anima on that holder.
+
+The `cASSAEFFECT` side:
+
 `AssaReSetCharPointer()` (`src/presentation/effects/AssaEffect.cpp:631`, member method of `cASSAEFFECT`) guards against dangling `pChar` pointers:
 - If `MyPointerFlag == 1` and `pChar != lpCurPlayer`, updates `pChar = lpCurPlayer` (handles reconnect/relog).
 - If `pChar->Flag == 0` or the local player is dead (`sinGetLife()==0`), forces `Time = Max_Time` (kills effect).
