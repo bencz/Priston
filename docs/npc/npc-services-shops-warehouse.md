@@ -211,6 +211,7 @@ Defined in `src/server/onserver.h:55–72`:
 | `WHERE_FORECORB` | 440 | Force orb expenditure |
 | `WHERE_LEARNSKILL` | 460 | Skill master purchase |
 | `WHERE_WARPGATE` | 470 | Warp gate/teleport usage |
+| `WHERE_WINGQUEST` | 480 | Wing quest fee |
 | `WHERE_OPEN_WAREHOUES` | 500 | Warehouse access (note: typo in source) |
 | `WHERE_STAR_POINT` | 620 | Star point shop |
 | `WHERE_CLAN_MONEY` | 630 | Clan-related money |

@@ -716,6 +716,7 @@ Passed as the second argument to `AddServerMoney()` / `SubServerMoney()` to iden
 | `WHERE_FORECORB` | 440 | Force Orb fee |
 | `WHERE_LEARNSKILL` | 460 | Skill learning fee |
 | `WHERE_WARPGATE` | 470 | Warp gate fee |
+| `WHERE_WINGQUEST` | 480 | Wing quest fee |
 | `WHERE_OPEN_WAREHOUES` | 500 | Warehouse storage fee |
 | `WHERE_GIFT_EXPRESS` | 600 | Mail delivery fee |
 | `WHERE_STAR_POINT` | 620 | Star point transaction |

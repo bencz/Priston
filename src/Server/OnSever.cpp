@@ -13948,6 +13948,9 @@ int rsRecvWingItem( rsPLAYINFO *lpPlayInfo , sCRAFTITEM_SERVER *pCraftItem_Serve
 
 	if ( pCraftItem_Server->DesCraftItem.CODE == 1000 )
 		ForceMode = TRUE;
+	// A wing quest names its row in sWingQuest; an index outside the table makes nothing.
+	if ( !ForceMode && ( pCraftItem_Server->Index<0 || pCraftItem_Server->Index>=MAX_WINGQUEST ) )
+		ErrorFlag ++;
 
 
 	if ( ForceMode ) 
@@ -13981,7 +13984,11 @@ int rsRecvWingItem( rsPLAYINFO *lpPlayInfo , sCRAFTITEM_SERVER *pCraftItem_Serve
 	}
 
 	memcpy( &sItemInfo , &pCraftItem_Server->DesCraftItem.sItemInfo , sizeof( sITEMINFO ) );
-	Money = pCraftItem_Server->Money;
+	// The server prices a force orb from its sheltoms, before they turn into orbs.
+	Money = 0;
+	if ( ForceMode )
+		for ( cnt=0;cnt<12;cnt++ ) Money += Priston::Fees::ForceOrbFee( pCraftItem_Server->SheltomCode[cnt] );
+	pCraftItem_Server->Money = Money;
 /*
 	if ( rsServerConfig.ServerInventoryMode ) {
 		if ( lpPlayInfo->ServerMoney<sItemInfo.Price ) {
@@ -14032,6 +14039,20 @@ int rsRecvWingItem( rsPLAYINFO *lpPlayInfo , sCRAFTITEM_SERVER *pCraftItem_Serve
 		result = sinWingItemQuestServer( pCraftItem_Server, &lpPlayInfo->smCharInfo );
 	else
 		pCraftItem_Server->Result=FALSE;
+
+	// A wing quest's fee is its row's; the client deducts what the reply carries.
+	if ( result==TRUE && !ForceMode && pCraftItem_Server->DesCraftItem.sItemInfo.CODE &&
+		pCraftItem_Server->DesCraftItem.sItemInfo.CODE==sWingQuest[pCraftItem_Server->Index].ChangeItemCode ) {
+		const int fee = sWingQuest[pCraftItem_Server->Index].Money;
+		if ( fee>lpPlayInfo->ServerMoney ) {
+			pCraftItem_Server->Result = FALSE;
+			result = FALSE;
+		}
+		else {
+			lpPlayInfo->SubServerMoney ( fee , WHERE_WINGQUEST );
+			pCraftItem_Server->Money = fee;
+		}
+	}
 
 	if ( result==0x100 ) {
 		//포스오브

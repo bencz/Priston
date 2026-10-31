@@ -953,7 +953,12 @@ Struct: `SManufactureItem_Server` (`src/game/social/trade/sinTrade.h:176–191`)
 
 Struct: `sCRAFTITEM_SERVER`.
 
-**Server handler:** `rsRecvWingItem()` `src/server/OnSever.cpp:14554–~14700`. Validates quest state, gives wing item.
+**Server handler:** `rsRecvWingItem()` (`src/Server/OnSever.cpp`). Validates quest state, gives wing item. The
+server prices both crafts itself and returns the fee in `Money`, which the client deducts: a force orb
+(`DesCraftItem.CODE == 1000`) costs `Priston::Fees::ForceOrbFee` per sheltom (`src/game/economy/Fees.h`, sheltoms
+01-14 and magic 21-34), taken before the sheltoms turn into orbs (`WHERE_FORECORB`); a wing quest costs its
+`sWingQuest[Index].Money` when it makes that row's item (`WHERE_WINGQUEST`). An `Index` outside `sWingQuest`
+makes nothing.
 
 **Client receives:** `src/network/dispatch/netplay.cpp:3498–3509`
 - `RecvWingItem((sCRAFTITEM_SERVER*)Buff)`.

@@ -18,6 +18,9 @@ constexpr int WarpGate[10] = {100, 300, 500, 1000, 2000, 4000, 0, 0, 0, 0};
 // The teleport destinations, by destination.
 constexpr int Teleport[4] = {100, 100, 500, 1000};
 
+// Making a force orb, per sheltom 01-14, and alike for the magic sheltoms 21-34.
+constexpr int ForceOrb[14] = {200, 500, 1000, 2000, 4000, 5000, 10000, 20000, 30000, 40000, 50000, 60000, 70000, 80000};
+
 // The services smTRANSCODE_PAYMENT_MONEY names (WParam); LParam is the slot, gate or destination.
 enum class Payment { SkillLearning = 1, WarpGate = 2, Teleport = 3 };
 
@@ -31,6 +34,18 @@ template <std::size_t N>
 constexpr int At(const int (&table)[N], int index)
 {
     return index >= 0 && index < static_cast<int>(N) ? table[index] : -1;
+}
+
+// The force orb fee of one sheltom by its item code; 0 for anything else.
+constexpr int ForceOrbFee(unsigned long itemCode)
+{
+    // The number is the code's low word, as the force orb craft converts it (sin01 = 0x0100).
+    const unsigned long low = itemCode & 0xFFFF;
+    if (low & 0xFF) return 0;
+    const int number = static_cast<int>(low >> 8);
+    if (number >= 1 && number <= 14) return ForceOrb[number - 1];
+    if (number >= 21 && number <= 34) return ForceOrb[number - 21];
+    return 0;
 }
 
 // A fee with the Bless Castle tax the castle lord sets, in percent.

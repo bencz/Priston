@@ -226,6 +226,11 @@ void TestPayments()
     Require(learned, "learning a skill was not charged from the fee table or did not count the point");
     Require(warped, "a warp gate was not charged with the castle tax");
     Require(refused, "a payment outside the tables was charged");
+
+    // A force orb is priced per sheltom from the same table, magic sheltoms alike; nothing else costs.
+    Require(Fees::ForceOrbFee(sinOS1 | sin05) == 4000 && Fees::ForceOrbFee(sinOS1 | sin22) == 500 &&
+        Fees::ForceOrbFee(sinOS1 | sin14) == 80000 && Fees::ForceOrbFee(sinOS1 | sin15) == 0 &&
+        Fees::ForceOrbFee((sinOS1 | sin05) + 1) == 0, "the force orb fee left the table");
 }
 
 // A soul stone whose monster is not loaded, or any stone used where no field is, is handed back; the summon read

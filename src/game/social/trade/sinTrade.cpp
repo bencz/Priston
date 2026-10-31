@@ -161,6 +161,7 @@ sCRAFTITEM_INFO sCraftItem_Info[MAX_CRAFTITEM_INFO] = {
 //아이템 Make
 sMAKEITEM_INFO sMakeItem_Info[MAX_MAKEITEM_INFO] = {
 	#include "game/items/sinMakeItem.h"
+#include "game/economy/Fees.h"
 };
 
 
@@ -3965,11 +3966,6 @@ int cCRAFTITEM::SetCraftItemAreaCheck(sITEM *pItem , int Kind)
 	return TRUE;
 }
 
-//아이템을 셋팅한다 
-// 박재원 - 포스 오브 제작 비용 수정
-int ForceOrbPriceIndex[] = {200,500,1000,2000,4000,5000,10000,20000,30000,40000,50000,60000,70000,80000};  // 박재원 - 벨룸, 오르도 포스 비용 추가
-// 박재원 - 매직 포스 추가(매직 포스 오프 제작 비용)
-int MagicForceOrbPriceIndex[] = {200,500,1000,2000,4000,5000,10000,20000,30000,40000,50000,60000,70000,80000};
 
 DWORD SheltomCode2[] = {sin01,sin02,sin03,sin04,sin05,sin06,sin07,sin08,sin09,sin10,sin11,sin12,sin13,sin14}; // 박재원 - 벨룸, 오르도 추가 
 
@@ -3982,64 +3978,20 @@ DWORD BillingMagicSheltomCode[] = {sin35, sin36, sin37};
 int cCRAFTITEM::CheckForceOrbPrice()
 {
 	ForceItemPrice = 0;
-	for(int j=1 ; j < 15 ; j++){
-		if(sCraftItem.CraftItem[j].Flag){
-			for(int t = 0; t < 14 ; t++) // 박재원 - 벨룸, 오르도 포스 추가
-			{
-				if( (sCraftItem.CraftItem[j].sItemInfo.CODE & sinITEM_MASK3) <= sin20 )
-				{
-					if((sCraftItem.CraftItem[j].sItemInfo.CODE & sinITEM_MASK3) == SheltomCode2[t])
-					{
-						ForceItemPrice += ForceOrbPriceIndex[t];
-						break;
-					}
-				}
-				else // 쉘텀 코드 sin21 ~
-				{ // 박재원 - 매직 포스 추가
-					if((sCraftItem.CraftItem[j].sItemInfo.CODE & sinITEM_MASK3) == MagicSheltomCode[t])
-					{
-						ForceItemPrice += MagicForceOrbPriceIndex[t];
-						break;
-					}
-				}
-
-			}
-		}
-	}
+	for(int j=1 ; j < 15 ; j++)
+		if(sCraftItem.CraftItem[j].Flag)
+			ForceItemPrice += Priston::Fees::ForceOrbFee(sCraftItem.CraftItem[j].sItemInfo.CODE);
 	ForceItemPrice2 = ForceItemPrice;
 	return TRUE;
 }
+// The fee with pItem added to the sheltoms already placed.
 int cCRAFTITEM::CheckForceOrbPrice(sITEM *pItem)
 {
-
-	int TempPrice = 0;
-	for(int j=1 ; j < 15 ; j++){
-		if(sCraftItem.CraftItem[j].Flag){
-			for(int t = 0; t < 12 ; t++){
-				if((sCraftItem.CraftItem[j].sItemInfo.CODE & sinITEM_MASK3) == SheltomCode2[t]){
-					TempPrice += ForceOrbPriceIndex[t];
-					break;
-				}
-				// 박재원 - 매직 포스 추가
-				else if((sCraftItem.CraftItem[j].sItemInfo.CODE & sinITEM_MASK3) == MagicSheltomCode[t]){
-					TempPrice += MagicForceOrbPriceIndex[t];
-					break;
-				}
-			}
-		}
-	}
-
-	for(int t = 0; t < 12 ; t++){
-		if((pItem->sItemInfo.CODE & sinITEM_MASK3) == SheltomCode2[t]){
-			return TempPrice+ForceOrbPriceIndex[t];
-			
-		}
-		// 박재원 - 매직 포스 추가
-		if((pItem->sItemInfo.CODE & sinITEM_MASK3) == MagicSheltomCode[t]){
-			return TempPrice+MagicForceOrbPriceIndex[t];
-		}
-	}
-	return FALSE;
+	int price = Priston::Fees::ForceOrbFee(pItem->sItemInfo.CODE);
+	for(int j=1 ; j < 15 ; j++)
+		if(sCraftItem.CraftItem[j].Flag)
+			price += Priston::Fees::ForceOrbFee(sCraftItem.CraftItem[j].sItemInfo.CODE);
+	return price;
 }
 int cCRAFTITEM::LastSetCraftItem(sITEM *pItem,int Kind)
 {
