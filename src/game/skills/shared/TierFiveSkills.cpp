@@ -640,7 +640,11 @@ int EventTierFiveSkill( smCHAR *lpChar )
 	case SKILL_PLAY_THUNDER_ROOP:
 		if ( lpChar->MotionEvent!=1 || !lpTarget || !WeaponTip( lpChar , tip ) ) break;
 		SkillPlaySound( SKILL_SOUND_PERFECT_AIM , lpChar->pX,lpChar->pY,lpChar->pZ );
-		AssaParticle_ParticleShot( lpChar , lpTarget , "Skill5ArcherThubderRoopShot2" , nullptr , 0 , 0 );
+		{
+			// The lightning arrow leaves the weapon for 28 units above the target (ePT 0x42b8ce).
+			POINT3D aim = { lpTarget->pX , lpTarget->pY+28*fONE , lpTarget->pZ };
+			AssaParticle_LightingJavelin( &tip , &aim , "Skill5ArcherThubderRoopShot2" );
+		}
 		if ( local ) SendRatedHit( lpTarget , 0 , Thunder_Roop_Accuracy[point-1] );
 		SkillPlaySound( SKILL_SOUND_SKILL_DIVINELIGHTNING2 , lpChar->pX,lpChar->pY,lpChar->pZ );
 		break;

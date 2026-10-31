@@ -714,7 +714,7 @@ void SkillCelestialChainLighting(smCHAR **pCharList, int charCount)
 	cAssaEffect[i] = partShot;
 }
 
-int AssaParticle_Sprak(POINT3D *pPosi)
+int AssaParticle_Sprak(POINT3D *pPosi, const char *burst)
 {
 	for(int index = 0; index < 5; index++)
 	{
@@ -727,7 +727,7 @@ int AssaParticle_Sprak(POINT3D *pPosi)
 	}
 	
 	SetDynLight( pPosi->x, pPosi->y, pPosi->z, 255, 255, 255, 255, 100, 2);
-	g_NewParticleMgr.StartOneShot("DivineLightning", *pPosi);
+	g_NewParticleMgr.StartOneShot(burst, *pPosi);
 	return TRUE;
 }
 
@@ -4430,11 +4430,11 @@ void AssaParticle_ResurrectionPart(smCHAR* pDestChar)
 }
 
 
-void AssaParticle_LightingJavelin(POINT3D* pCur, POINT3D* pDest)
+void AssaParticle_LightingJavelin(POINT3D* pCur, POINT3D* pDest, const char* hitBurst)
 {
 	int i = GetAssaEffect(); 
 	AssaSkill3LightingJavelin *lightingJavelin = new AssaSkill3LightingJavelin;
-	lightingJavelin->Start(pCur, pDest);
+	lightingJavelin->Start(pCur, pDest, hitBurst);
 	cAssaEffect[i] = lightingJavelin;
 }
 

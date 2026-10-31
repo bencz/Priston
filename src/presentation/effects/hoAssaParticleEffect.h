@@ -39,7 +39,9 @@ extern int AssaParticle_FireJavelin(smCHAR *pChar, POINT3D *pDesti);
 //Saintess (DivineLighting)
 //extern int AssaParticle_DivineLighting(POINT3D *pPosi, POINT3D *pDesti);
 extern int AssaParticle_DivineLighting(smCHAR *pChar);
-extern int AssaParticle_Sprak(POINT3D *pPosi);
+// Five sparks, a flash and a burst script where a lightning lands.
+constexpr const char *SparkBurst = "DivineLightning";
+extern int AssaParticle_Sprak(POINT3D *pPosi, const char *burst = SparkBurst);
 
 //Wizard (ColumnOfWater, EnchantWeapon, DeadLay)
 extern int AssaParticle_ColumnOfWater(POINT3D *pPosi, POINT3D *pDesti, int level = 1);
@@ -217,7 +219,7 @@ void AssaParticle_DivineInhalationDefence(POINT3D *pDest);
 void AssaParticle_SplitJavelin(POINT3D* pCur, POINT3D* pDest, int count = 2);
 void AssaParticle_TriumphOfValhalla(smCHAR *pDestChar, int liveCount);
 void AssaParticle_TriumphOfValhallaMember(smCHAR *pCurChar, smCHAR *pDestChar, int liveCount);
-void AssaParticle_LightingJavelin(POINT3D* pCur, POINT3D* pDest);
+void AssaParticle_LightingJavelin(POINT3D* pCur, POINT3D* pDest, const char* hitBurst = SparkBurst);
 void AssaParticle_StormJavelin(POINT3D* pCur, POINT3D* pDest);
 void AssaParticle_StormJavelinHit(smCHAR* monster, smCHAR* character, float delay = 0.f);
 

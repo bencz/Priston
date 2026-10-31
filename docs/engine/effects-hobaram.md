@@ -663,6 +663,11 @@ weapon kind (javelin, sword, claw, wand, bow at 45 degrees, others half the leng
 tilted for a two-handed hold and carried by the hand's world matrix. An empty hand or an off-hand weapon other than
 a bow ends either glow.
 
+`AssaParticle_LightingJavelin(from, to, hitBurst)` flies the light3 lightning arrow (`AssaSkill3LightingJavelin`)
+and bursts `AssaParticle_Sprak(position, burst)` where it lands: five sparks, a flash and the burst script
+(`SparkBurst`, `DivineLightning`, by default). Thunder Roop flies it from the weapon to 28 units above the target with
+`Skill5ArcherThubderRoopShot2` as the burst (ePT 0x42b8ce, 0x595868).
+
 `AssaMovingParticle` carries one script along a straight line, moving by its velocity and drift each tick for 200
 ticks or until the script ends, and stops the script when destroyed (ePT 0x536f3d). `AssaParticle_PrimaIgnis(caster)`
 starts it 30 units before the magician, 10000 up, flying a sixth of that offset per tick (ePT 0x5961ec).

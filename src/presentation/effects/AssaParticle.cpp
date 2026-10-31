@@ -5882,6 +5882,7 @@ AssaSkill3LightingJavelin::~AssaSkill3LightingJavelin()
 
 void AssaSkill3LightingJavelin::StartShort(POINT3D *pCur, POINT3D *pDest)
 {
+	HitBurst = SparkBurst;
 	Posi = *pCur;
 	Posi.y -= 1000;
  	DesPosi = *pDest;
@@ -5941,8 +5942,9 @@ void AssaSkill3LightingJavelin::StartShort(POINT3D *pCur, POINT3D *pDest)
     AniDelay = 1;
 }
 
-void AssaSkill3LightingJavelin::Start(POINT3D *pCur, POINT3D *pDest)
+void AssaSkill3LightingJavelin::Start(POINT3D *pCur, POINT3D *pDest, const char *hitBurst)
 {
+	HitBurst = hitBurst;
    	Posi = *pCur;
 	Posi.y -= 1000;
  	DesPosi = *pDest;
@@ -6032,7 +6034,7 @@ void AssaSkill3LightingJavelin::Main()
 	{
  	 	Time = Max_Time;
 		//AssaParticle_LightHit1(&Posi);
-		AssaParticle_Sprak(&Posi);
+		AssaParticle_Sprak(&Posi, HitBurst);
 		if ( (EffectRandom()%1)==0 )
 			SkillPlaySound( SKILL_SOUND_SKILL_ENCHANTWEAPON_LIGHTNING1   , Posi.x, Posi.y, Posi.z);
 		else

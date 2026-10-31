@@ -195,6 +195,9 @@ def plan_client(plan):
                    'image/Sinimage/skill/Magician/Button',
                    'wav/Effects/Skill/Tempskron', 'wav/Effects/Skill/Morion'):
         plan.folder('Client', folder)
+    # skill-cast-visuals: the lightning arrow's frames
+    for frame in range(1, 5):
+        plan.add('Client', f'Effect/AssaEffect/Skill3Texture/light3_{frame:02d}.bmp')
     # morion-fields
     for area in ('forever-fall-02', 'forever-fall-01', 'pilai'):
         plan.model('Client', f'Field/forever-fall/{area}.smd')

@@ -978,10 +978,12 @@ private:
 
 	POINT3D		ShootingAngle;
 	int			ParticleID;
+	const char*	HitBurst = nullptr;
 
 public:
 	void StartShort(POINT3D *pCur, POINT3D *pDest);
-	void Start(POINT3D* pCur, POINT3D* pDest);
+	// hitBurst: the script of the sparks where it lands (Thunder Roop's arrow, ePT 0x595868).
+	void Start(POINT3D* pCur, POINT3D* pDest, const char* hitBurst);
 	void Main();
 	void Draw(POINT3D *pPosi , POINT3D *pAngle);
 };

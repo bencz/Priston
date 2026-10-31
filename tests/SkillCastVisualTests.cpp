@@ -225,6 +225,47 @@ void RequirePrimaIgnisFlies()
     RunEffects();
 }
 
+// Thunder Roop's lightning arrow leaves the weapon for 28 units above the target and bursts its own script where it
+// lands (ePT 0x42b8ce, 0x595868); before, a homing shot left the archer's chest.
+void RequireThunderRoopArrow()
+{
+    LoadScripts({"Skill5ArcherThubderRoopShot2"});
+    for (const char* frame : {"Effect\\AssaEffect\\Skill3Texture\\light3_01.bmp", "Effect\\AssaEffect\\Skill3Texture\\light3_02.bmp",
+                              "Effect\\AssaEffect\\Skill3Texture\\light3_03.bmp", "Effect\\AssaEffect\\Skill3Texture\\light3_04.bmp"})
+        LoadResFile(frame, false);
+    Watcher watcher;
+    smMOTIONINFO standing{};
+    smLib3d::Asset skeleton;
+    skeleton.nodes.resize(1);
+    skeleton.nodes[0].name = "Bip weapon01";
+    auto model = std::make_shared<Priston::Assets::CharacterModel>();
+    model->model = std::make_shared<const smLib3d::Model>(std::move(skeleton));
+    smCHAR target = RemoteCaster(62, standing);
+    target.pZ += 100 * fONE;
+    smCHAR archer = RemoteCaster(63, standing);
+    archer.SetModels(model);
+    archer.DisplayFlag = TRUE;
+    archer.HvRightHand.Socket = 0;
+    archer.AttackSkil = SkillCode(SKILL_PLAY_THUNDER_ROOP, 1);
+    archer.chrAttackTarget = &target;
+    archer.MotionEvent = 1;
+    EventTierFiveSkill(&archer);
+    AssaSkill3LightingJavelin* arrow = nullptr;
+    for (cASSAEFFECT* effect : cAssaEffect)
+        if (auto* javelin = dynamic_cast<AssaSkill3LightingJavelin*>(effect)) arrow = javelin;
+    Require(arrow && arrow->DesPosi.x == target.pX && arrow->DesPosi.y == target.pY + 32 * fONE &&
+        arrow->DesPosi.z == target.pZ, "Thunder Roop's lightning arrow does not fly for the target");
+    const int before = g_NewParticleMgr.RunningCount();
+    for (int tick = 0; tick < 70 && arrow->Time < arrow->Max_Time; ++tick)
+    {
+        ++arrow->Time;
+        arrow->Main();
+    }
+    Require(arrow->Time == arrow->Max_Time && g_NewParticleMgr.RunningCount() == before + 1,
+        "Thunder Roop's arrow does not burst its script where it lands");
+    RunEffects();
+}
+
 // The class-up glow and Hyper Sonic orbit two points either side of the blade, by weapon kind (ePT 0x540b48).
 void RequireWeaponOrbitPoints()
 {
@@ -316,6 +357,7 @@ int RunSkillCastVisualTests()
     RequireDarkWaveCarries();
     RequireJudgementRay();
     RequirePrimaIgnisFlies();
+    RequireThunderRoopArrow();
     RequireWeaponOrbitPoints();
     RequireHyperSonicOrbit();
     std::cout << "Tier 5 and Shaman cast visuals match the ePT client.\n";
