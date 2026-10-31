@@ -165,6 +165,8 @@ void AssaParticle_CharAura(std::initializer_list<const char*> names, smCHAR* cha
 void AssaParticle_CharParticleAhead(const char* name, smCHAR* character, int distance, int height);
 // Rolling Smash's tornado rises from below the caster while it turns, for its three frames (ePT 0x59560d).
 void AssaParticle_RollingSmashTornado(const smCHAR* character);
+// Scripts orbiting the held weapon for the buff (Hyper Sonic); a recast lets the running one wind down.
+void AssaParticle_WeaponOrbit(const char* first, const char* second, smCHAR* character, int seconds, DWORD code);
 // Scripts on a bone of the actor for a fixed number of effect ticks, as the ePT tier-5 hand and weapon objects.
 void AssaParticle_BoneParticles(std::initializer_list<const char*> names, smCHAR* character, int ticks, AuraAnchor anchor);
 void AssaParticle_ParticleShot(smCHAR* from, smCHAR* target, const char* flight, const char* hit, DWORD hitSound, int yaw,

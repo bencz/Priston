@@ -648,6 +648,16 @@ with another. Their times: Final Spear `AuraTicks(2)`, Evade Shot and Holy Bened
 units below the caster's feet, three frames of 20 ticks, rising 200 and turning -200 per tick. ePT places it at
 the local player for every caster; it plays at the caster here.
 
+`AssaParticle_WeaponOrbit(first, second, actor, seconds, code)` is Hyper Sonic's glow (`AssaSkillWeaponOrbit`, ePT
+0x5409e6): the scripts first, second, first, second on two points orbiting the held weapon, the radius swaying
+between 500 and 2000 by 5 and the angle turning 140 per tick, for `AuraTicks(seconds)`. It ends at once, particles
+hidden, when the weapon leaves the hand, the actor dies, closes or enters a village, or the buff reaches its last
+140 ticks; a recast lets the running glow keep two fade spans (ePT 0x59467f). `WeaponOrbitPoints` places the two
+points for it and for the class-up glow (`AssaClassUpWeapon`, 1000 to 1600 by 10, turning 70): the blade point by
+weapon kind (javelin, sword, claw, wand, bow at 45 degrees, others half the length; a left-hand bow at 90 degrees),
+tilted for a two-handed hold and carried by the hand's world matrix. An empty hand or an off-hand weapon other than
+a bow ends either glow.
+
 `AssaParticle_ParticleShot` can carry a second script that flies with the first and stops on the hit (Piercing Ice:
 the ePT projectile 0x542924 owns both).
 
@@ -694,7 +704,8 @@ All named `AssaSkill3*` in `src/presentation/effects/AssaParticle.h`. Each encap
 | `AssaShelltomShot` / `AssaShelltomUpWeapon*` | Shelltom monster projectiles/weapon glows |
 | `ParkAssaChaosKaraMeteo` | Chaos Kara Meteo |
 | `ParkAssaLizardfolk` | Lizardfolk projectile mesh |
-| `AssaClassUpWeapon` | Class-up weapon particle group |
+| `AssaClassUpWeapon` | Class-up weapon glow (`WeaponOrbitPoints`) |
+| `AssaSkillWeaponOrbit` | Hyper Sonic weapon glow (`WeaponOrbitPoints`) |
 | `AssaNatureSnow` | Nature snow ambient |
 
 ### `hoAssaParticleEffect` free functions

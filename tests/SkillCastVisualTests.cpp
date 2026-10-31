@@ -173,6 +173,64 @@ void RequireCasterBursts()
     RunEffects();
 }
 
+// The class-up glow and Hyper Sonic orbit two points either side of the blade, by weapon kind (ePT 0x540b48).
+void RequireWeaponOrbitPoints()
+{
+    smCHAR fighter{};
+    WeaponOrbitMotion motion{1500, 500, 2000, 5, 140};
+    POINT3D points[2];
+    Require(WeaponOrbitPoints(fighter, motion, points) == WeaponOrbitHold::Unarmed, "an empty hand has an orbit");
+    fighter.HvLeftHand.dwItemCode = sinDS1 | 0x0100;
+    Require(WeaponOrbitPoints(fighter, motion, points) == WeaponOrbitHold::OffHand, "a shield has an orbit");
+    fighter.HvRightHand.dwItemCode = sinWS2 | 0x0100;
+    fighter.HvRightHand.SizeMax = 4000;
+    Require(WeaponOrbitPoints(fighter, motion, points) == WeaponOrbitHold::Held, "a sword has no orbit");
+    const int blade = 4000 - int(4000 * 0.2f);
+    Require(points[0].x == 0 && points[0].y == blade && points[0].z == motion.Radius && points[1].x == 0 &&
+        points[1].y == blade && points[1].z == -motion.Radius, "the orbit does not sit either side of the sword's blade");
+}
+
+int RunningEffects(DWORD code)
+{
+    int count = 0;
+    for (cASSAEFFECT* effect : cAssaEffect) count += effect && effect->CODE == code ? 1 : 0;
+    return count;
+}
+
+// Hyper Sonic's four scripts orbit the weapon (ePT 0x5409e6) and end at once when it leaves the hand or the
+// mechanician dies; a recast lets the running glow wind down within two seconds (ePT 0x59467f).
+void RequireHyperSonicOrbit()
+{
+    LoadScripts({"Skill5_Mecanician_HyperSonic1", "Skill5_Mecanician_HyperSonic2"});
+    Watcher watcher;
+    smMOTIONINFO standing{};
+    smMOTIONINFO dead{};
+    dead.State = CHRMOTION_STATE_DEAD;
+    smCHAR mechanician = RemoteCaster(58, standing);
+    mechanician.HvRightHand.dwItemCode = sinWS2 | 0x0100;
+    mechanician.HvRightHand.SizeMax = 4000;
+    mechanician.AttackSkil = SkillCode(SKILL_PLAY_HYPER_SONIC, 1);
+    mechanician.MotionEvent = 1;
+
+    EventTierFiveSkill(&mechanician);
+    Require(g_NewParticleMgr.RunningCount() == 4, "Hyper Sonic does not orbit four scripts");
+    MainAssaEffect();
+    mechanician.HvRightHand.dwItemCode = 0;
+    MainAssaEffect();
+    Require(RunningEffects(SKILL_HYPER_SONIC) == 0, "Hyper Sonic outlived the weapon leaving the hand");
+    RunEffects();
+
+    mechanician.HvRightHand.dwItemCode = sinWS2 | 0x0100;
+    EventTierFiveSkill(&mechanician);
+    EventTierFiveSkill(&mechanician);
+    for (int tick = 0; tick <= 2 * AssaSkillParticleAura::FadeTicks; ++tick) MainAssaEffect();
+    Require(RunningEffects(SKILL_HYPER_SONIC) == 1, "a Hyper Sonic recast kept both glows");
+    mechanician.MotionInfo = &dead;
+    MainAssaEffect();
+    Require(RunningEffects(SKILL_HYPER_SONIC) == 0, "Hyper Sonic stayed on a dead mechanician");
+    RunEffects();
+}
+
 // Each of Dark Wave's two waves carries DarkWave2 with DarkWave1 (ePT 0x596975); before, the first wave flew
 // DarkWave1 alone and the second DarkWave2 alone.
 void RequireDarkWaveCarries()
@@ -204,6 +262,8 @@ int RunSkillCastVisualTests()
     RequireRollingSmashTornado();
     RequireCasterBursts();
     RequireDarkWaveCarries();
+    RequireWeaponOrbitPoints();
+    RequireHyperSonicOrbit();
     std::cout << "Tier 5 and Shaman cast visuals match the ePT client.\n";
     return 0;
 }

@@ -15,6 +15,8 @@
 
 #include "presentation/effects/ParkFireCrackerTable.h"
 
+#include <algorithm>
+
 //#define _PARK_DEBUG_
 #ifdef _PARK_DEBUG_
 int AssaTest_Shot(POINT3D *pPosi, int n)
@@ -3562,6 +3564,19 @@ void AssaParticle_CharParticleAhead(const char* name, smCHAR* character, int dis
 	const POINT3D ahead = RotateLocation( 0 , 0 , distance*fONE , 0 , character->Angle.y , 0 );
 	POINT3D pos = { character->pX+ahead.x , character->pY+height , character->pZ+ahead.z };
 	g_NewParticleMgr.StartOneShot( name , pos );
+}
+
+void AssaParticle_WeaponOrbit(const char* first, const char* second, smCHAR* character, int seconds, DWORD code)
+{
+	if ( !character ) return;
+	// The running glow of a recast keeps two fade spans (ePT 0x59467f).
+	for ( cASSAEFFECT *effect : cAssaEffect )
+		if ( effect && effect->CODE == code && effect->pChar == character )
+			effect->Time = std::max(effect->Time, effect->Max_Time - 2*AssaSkillParticleAura::FadeTicks);
+	int i = GetAssaEffect();
+	AssaSkillWeaponOrbit *orbit = new AssaSkillWeaponOrbit;
+	orbit->Start(first, second, character, AuraTicks(seconds), code);
+	cAssaEffect[i] = orbit;
 }
 
 void AssaParticle_RollingSmashTornado(const smCHAR* character)

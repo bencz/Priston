@@ -234,11 +234,6 @@ bool WeaponTip( smCHAR *lpChar , POINT3D &tip )
 	return lpChar->GetAttackPoint( &tip.x , &tip.y , &tip.z )!=0;
 }
 
-void StartAura( smCHAR *lpChar , const char *first , const char *second , int seconds , DWORD code )
-{
-	AssaParticle_CharAura( { first , second } , lpChar , seconds , code );
-}
-
 void PowerEnhancementAura( smCHAR *lpChar , int seconds )
 {
 	AssaParticle_CharParticle( "Skill5_Meca_PowerEnhance_Start" , lpChar );
@@ -514,7 +509,7 @@ int EventTierFiveSkill( smCHAR *lpChar )
 	case SKILL_PLAY_HYPER_SONIC:
 		if ( lpChar->MotionEvent!=1 ) break;
 		SkillPlaySound( SKILL_SOUND_SKILL_BLANDISH2 , lpChar->pX,lpChar->pY,lpChar->pZ );
-		StartAura( lpChar , "Skill5_Mecanician_HyperSonic1" , "Skill5_Mecanician_HyperSonic2" , Hyper_Sonic_Time[point-1] , SKILL_HYPER_SONIC );
+		AssaParticle_WeaponOrbit( "Skill5_Mecanician_HyperSonic1" , "Skill5_Mecanician_HyperSonic2" , lpChar , Hyper_Sonic_Time[point-1] , SKILL_HYPER_SONIC );
 		break;
 
 	case SKILL_PLAY_POWER_ENHANCEMENT:

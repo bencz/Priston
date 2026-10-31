@@ -423,6 +423,28 @@ private:
 	float		Velocity[3] = {};
 };
 
+// The sway of two points about a held weapon's blade: the radius swings between its bounds by a step per tick
+// while the angle turns.
+struct WeaponOrbitMotion
+{
+	int Radius;
+	int MinRadius;
+	int MaxRadius;
+	int RadiusStep;
+	int Turn;
+	int Angle = 0;
+	bool Widening = false;
+
+	void Advance();
+};
+
+enum class WeaponOrbitHold { Held, OffHand, Unarmed };
+
+// The two points the class-up glow and Hyper Sonic orbit along the held weapon (ePT 0x540b48): the blade's point by
+// weapon kind, tilted for a two-handed hold, then the motion's radius to either side turned by its angle, carried by
+// the hand's world matrix. An empty hand, or an off-hand weapon other than a bow, gives no points.
+WeaponOrbitHold WeaponOrbitPoints(const smCHAR &actor, const WeaponOrbitMotion &motion, POINT3D (&points)[2]);
+
 // Where an aura's particles sit: the actor's feet (the ePT aura, 0x54382d), or a bone, as the ePT tier-5 hand and
 // weapon objects (0x543383 Final Spear, 0x541172 Evade Shot, 0x542110 Holy Benedic, 0x541e52 Crescent Moon). On a
 // bone the first script follows by position and the others are attached to it.
@@ -465,6 +487,28 @@ private:
 	const char*	Names[MaxParticles]{};
 	int			Particles[MaxParticles]{-1, -1, -1, -1};
 	bool		Ending = false;		// the particles were told to fade (their scripts can live for minutes)
+};
+
+// Hyper Sonic's glow: two pairs of scripts orbit the held weapon for the buff's time with a faster, wider sway than
+// the class-up glow (ePT 0x5409e6). It ends at once when the weapon leaves the hand or the actor dies, closes or
+// enters a village, and with the buff.
+class AssaSkillWeaponOrbit : public cASSAEFFECT
+{
+public:
+	AssaSkillWeaponOrbit() = default;
+	~AssaSkillWeaponOrbit();
+	AssaSkillWeaponOrbit(const AssaSkillWeaponOrbit &) = delete;
+	AssaSkillWeaponOrbit &operator=(const AssaSkillWeaponOrbit &) = delete;
+
+	void Start(const char *first, const char *second, smCHAR *character, int ticks, DWORD code);
+	void Main();
+
+private:
+	void End();
+
+	ActorRef	Actor;
+	int			Particles[4]{-1, -1, -1, -1};
+	WeaponOrbitMotion Motion{1500, 500, 2000, 5, 140};
 };
 
 class AssaSkill3BombShot : public cASSAEFFECT
@@ -972,22 +1016,16 @@ class AssaClassUpWeapon : public cASSAEFFECT
 public:
 	AssaClassUpWeapon();
 	~AssaClassUpWeapon();
-	
+
 	void Start(smCHAR* character);
 	void Main();
-	void RespawnParticle();
-	void StopParticle();
-	void StopParticleID();
 private:
-	
+	void End();
+
 	int			ParticleIDGroup[4];
 	BOOL		MyCharacterFlag;
 	BOOL		EndFlag;
-
-	POINT3D		LocalPos;	//회전이 시작될 Local의 위치
-	int			LocalAngle;
-
-	BOOL		LocalPosTransFlag;
+	WeaponOrbitMotion Motion{1500, 1000, 1600, 10, 70};
 };
 
 

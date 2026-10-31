@@ -6446,41 +6446,117 @@ void AssaSkill3SplitJavelin::Draw(POINT3D *pPosi , POINT3D *pAngle)
 
 
 
+void WeaponOrbitMotion::Advance()
+{
+	Angle += Turn;
+	if ( Angle >= ANGLE_360 ) Angle = 0;
+	if ( !Widening ) {
+		Radius -= RadiusStep;
+		if ( Radius < MinRadius ) Widening = true;
+	}
+	else {
+		Radius += RadiusStep;
+		if ( Radius > MaxRadius ) Widening = false;
+	}
+}
+
+WeaponOrbitHold WeaponOrbitPoints(const smCHAR &actor, const WeaponOrbitMotion &motion, POINT3D (&points)[2])
+{
+	const smLib3d::Matrix *world;
+	POINT3D blade{};
+	bool turnsAboutX;
+	if ( actor.HvRightHand.dwItemCode ) {
+		world = &actor.HvRightHand_Matrix;
+		const int size = actor.HvRightHand.SizeMax;
+		const DWORD kind = actor.HvRightHand.dwItemCode & sinITEM_MASK2;
+		switch ( kind ) {
+		case sinWT1: blade.z = -size + int(float(size) * 0.6f); break;
+		case sinWS2: blade.z = size - int(float(size) * (size > 5000 ? 0.25f : 0.2f)); break;
+		case sinWC1: blade.x = size + size; break;
+		case sinWM1: blade.z = size - int(float(size) * 0.3f); break;
+		case sinWS1: blade = RotateLocation( 0, 0, size - int(float(size) * 0.3f), 0, ANGLE_45, 0 ); break;
+		default: blade.z = size - int(float(size) * 0.5f); break;
+		}
+		turnsAboutX = kind == sinWC1 || kind == sinWS1;
+	}
+	else if ( actor.HvLeftHand.dwItemCode ) {
+		if ( (actor.HvLeftHand.dwItemCode & sinITEM_MASK2) != sinWS1 ) return WeaponOrbitHold::OffHand;
+		world = &actor.HvLeftHand_Matrix;
+		blade = RotateLocation( 0, 0, actor.HvLeftHand.SizeMax - 10*fONE, 0, ANGLE_90, 0 );
+		turnsAboutX = true;
+	}
+	else
+		return WeaponOrbitHold::Unarmed;
+
+	if ( actor.dwActionItemTwoHand ) {
+		const int tilt = (-ANGLE_45/5) & ANGCLIP;
+		const int sin = GetSin[tilt] >> 8;
+		const int cos = GetCos[tilt] >> 8;
+		blade.y = -(blade.z * sin) >> 8;
+		blade.z = (blade.z * cos) >> 8;
+	}
+
+	for ( int side = 0; side < 2; side++ ) {
+		const int radius = side ? -motion.Radius : motion.Radius;
+		const POINT3D sway = turnsAboutX ? RotateLocation( 0, radius, 0, motion.Angle, 0, 0 ) :
+			RotateLocation( 0, radius, 0, 0, 0, motion.Angle );
+		const smLib3d::Vec3 point = smLib3d::TransformPoint(*world, { (blade.x + sway.x) / double(fONE),
+			(blade.z + sway.z) / double(fONE), (blade.y + sway.y) / double(fONE) });
+		points[side] = { int(point.x * fONE), int(point.y * fONE), int(point.z * fONE) };
+	}
+	return WeaponOrbitHold::Held;
+}
+
+namespace
+{
+// Each orbit point carries an attached script and a free one.
+void PlaceOrbitParticles(const int (&particles)[4], const POINT3D (&points)[2], BOOL show)
+{
+	for ( int i = 0; i < 4; i++ ) {
+		const POINT3D &point = points[i / 2];
+		const Priston::Render::Float3 position{ float(point.x), float(point.y), float(point.z) };
+		if ( i % 2 == 0 ) g_NewParticleMgr.SetAttachPos(particles[i], position);
+		else g_NewParticleMgr.SetPos(particles[i], position);
+		g_NewParticleMgr.SetRendering(particles[i], show);
+	}
+}
+
+void StopOrbitParticles(int (&particles)[4])
+{
+	for ( int &particle : particles ) {
+		if ( particle == -1 ) continue;
+		g_NewParticleMgr.SetFastStop(particle);
+		g_NewParticleMgr.SetStop(particle);
+		g_NewParticleMgr.SetRendering(particle, FALSE);
+		particle = -1;
+	}
+}
+}
+
 AssaClassUpWeapon::AssaClassUpWeapon()
 {
 	pChar = NULL;
 	MyCharacterFlag = FALSE;
-	LocalAngle = 0;
-	memset(&LocalPos, 0, sizeof(POINT3D));
-	LocalPosTransFlag = FALSE;
-
+	EndFlag = FALSE;
 	for(int index = 0; index < 4; index++)
 		ParticleIDGroup[index] = -1;
 }
 
 AssaClassUpWeapon::~AssaClassUpWeapon()
 {
-
 }
 
 void AssaClassUpWeapon::Start(smCHAR* character)
 {
-
-
-    pChar = character;
+	pChar = character;
 	if(pChar == NULL)
 		return;
-
-
 	if(lpCurPlayer == pChar)
-	{
 		MyCharacterFlag = TRUE;
-	}
 
 	EndFlag = FALSE;
-  	Max_Time = 5000;
+	Max_Time = 5000;
 
-	LocalPos.y = 1500;
 	POINT3D charPos;
 	charPos.x = pChar->pX;
 	charPos.y = pChar->pY;
@@ -6494,271 +6570,88 @@ void AssaClassUpWeapon::Start(smCHAR* character)
 	CODE = CLASS_UP_PART1;
 }
 
-void AssaClassUpWeapon::RespawnParticle()
+void AssaClassUpWeapon::End()
 {
-	if(ParticleIDGroup[0] == -1 ||
-	   ParticleIDGroup[1] == -1 ||
-	   ParticleIDGroup[2] == -1 ||
-	   ParticleIDGroup[3] == -1)
-	{
-		POINT3D charPos;
-		charPos.x = pChar->pX;
-		charPos.y = pChar->pY;
-		charPos.z = pChar->pZ;
-
-		ParticleIDGroup[0] = g_NewParticleMgr.Start("ClassUpWeapon1", charPos);
-		ParticleIDGroup[1] = g_NewParticleMgr.Start("ClassUpWeapon2", charPos);
-		ParticleIDGroup[2] = g_NewParticleMgr.Start("ClassUpWeapon1", charPos);
-		ParticleIDGroup[3] = g_NewParticleMgr.Start("ClassUpWeapon2", charPos);
-	}
-}
-
-void AssaClassUpWeapon::StopParticle()
-{
-	//파티클을 다끈다.
- 	for(int index = 0; index < 4; index++)
-	{
-		if(ParticleIDGroup[index] != -1)
-		{
-			g_NewParticleMgr.SetFastStop(ParticleIDGroup[index]);
-			g_NewParticleMgr.SetStop(ParticleIDGroup[index]);
-			g_NewParticleMgr.SetRendering(ParticleIDGroup[index], FALSE);
-		}
-	}
-}
-
-void AssaClassUpWeapon::StopParticleID()
-{
-	for(int index = 0; index < 4; index++)
-	{
-		if(ParticleIDGroup[index] != -1)
-			ParticleIDGroup[index] = -1;
-	}
+	Time = Max_Time;
+	StopOrbitParticles(ParticleIDGroup);
+	EndFlag = TRUE;
+	CODE = 0;
 }
 
 void AssaClassUpWeapon::Main()
 {
- 	if(MyCharacterFlag)
-	{
- 		if(lpCurPlayer != pChar)
-			pChar = lpCurPlayer;
-	}
+	if(MyCharacterFlag && lpCurPlayer != pChar)
+		pChar = lpCurPlayer;
 
-   	if(EndFlag)
+	if(EndFlag)
 	{
 		Time = Max_Time;
 		return;
 	}
-	else
+	if(Time > Max_Time-140)
+		Time = Max_Time-150;
+
+	Motion.Advance();
+	POINT3D points[2];
+	if(WeaponOrbitPoints(*pChar, Motion, points) != WeaponOrbitHold::Held)
 	{
-		if(Time > Max_Time-140)
-			Time = Max_Time-150;
-	}
-
-	const smLib3d::Matrix *mWorld;
-    smLib3d::Vec3 attachmentPoint;
-	POINT3D weaponPos;
-	memset(&weaponPos, 0, sizeof(weaponPos));
-   	if(pChar->HvRightHand.dwItemCode != 0)
-	{
-		mWorld = &pChar->HvRightHand_Matrix;
- 		if((pChar->HvRightHand.dwItemCode & sinITEM_MASK2) == sinWT1) //제블린일 경우..
-		{
-			weaponPos.z = -pChar->HvRightHand.SizeMax+int((float)pChar->HvRightHand.SizeMax*0.6f);
-		}
-		else if((pChar->HvRightHand.dwItemCode & sinITEM_MASK2) == sinWS2) //칼인경우..
-		{
-  			if(pChar->HvRightHand.SizeMax > 5000)
-				weaponPos.z = pChar->HvRightHand.SizeMax-int((float)pChar->HvRightHand.SizeMax*0.25f);
-			else
-				weaponPos.z = pChar->HvRightHand.SizeMax-int((float)pChar->HvRightHand.SizeMax*0.2f);
-		}
-		else if((pChar->HvRightHand.dwItemCode & sinITEM_MASK2) == sinWC1) //클러일 경우..
-		{
-  			weaponPos.x = pChar->HvRightHand.SizeMax+pChar->HvRightHand.SizeMax;
- 		}
-		else if((pChar->HvRightHand.dwItemCode & sinITEM_MASK2) ==  sinWM1)//완드인경우..
-  			weaponPos.z = pChar->HvRightHand.SizeMax-int((float)pChar->HvRightHand.SizeMax*0.3f);
-		else if((pChar->HvRightHand.dwItemCode & sinITEM_MASK2) ==  sinWS1)//활인경우..
-		{
-   			weaponPos.z = pChar->HvRightHand.SizeMax-int((float)pChar->HvRightHand.SizeMax*0.3f);
-
-    			//mWorld = &pChar->HvLeftHand_Matrix;
-  			//weaponPos.z = pChar->HvLeftHand.SizeMax;
-
-
-			int cnt;
-    		if( pChar->HvRightHand.dwItemCode != 0) //활을 든경우 보정..
-			{
-				cnt = (ANGLE_45)&ANGCLIP;
-				GetMoveLocation(weaponPos.x, weaponPos.y, weaponPos.z, 0, cnt, 0);
-				weaponPos.x = GeoResult_X;
-				weaponPos.y = GeoResult_Y;
-				weaponPos.z = GeoResult_Z;
-			}
-
-
-		}
-		else
-			weaponPos.z = pChar->HvRightHand.SizeMax-int((float)pChar->HvRightHand.SizeMax*0.5f);
-	}
-	else if(pChar->HvLeftHand.dwItemCode != 0)
-	{
- 		if((pChar->HvLeftHand.dwItemCode & sinITEM_MASK2) == sinWS1) //활인 경우
-		{
-			mWorld = &pChar->HvLeftHand_Matrix;
- 			weaponPos.z = pChar->HvLeftHand.SizeMax-10*fONE;
-			int cnt;
-			if( pChar->HvLeftHand.dwItemCode != 0) //활을 든경우 보정..
-			{
-				cnt = (ANGLE_90)&ANGCLIP;
-				GetMoveLocation(weaponPos.x, weaponPos.y, weaponPos.z, 0, cnt, 0);
-				weaponPos.x = GeoResult_X;
-				weaponPos.y = GeoResult_Y;
-				weaponPos.z = GeoResult_Z;
-			}
-		}
-		else //다른 무기를 들고 있고 오른손에 무기를 들고 있지 않을 경우
-		{
-			Time = Max_Time;
-			StopParticle();
-			StopParticleID();
-			EndFlag = TRUE;
-			CODE = 0;
-			return;
-		}
-	}
-	else //손에 무기를 들고 있지 않을 경우.
-	{
-		Time = Max_Time;
-		StopParticle();
-		StopParticleID();
-		EndFlag = TRUE;
-		CODE = 0;
+		End();
 		return;
 	}
+	PlaceOrbitParticles(ParticleIDGroup, points, pChar->FlagShow);
 
-	//양손 무기 5도 기울어짐..
-	int cnt;
-	int sin;
-	int cos;
-	if ( pChar->dwActionItemTwoHand )
-	{
-		cnt = (-ANGLE_45/5)&ANGCLIP;
+	// 1: the action weapon is in the left hand, 2: in the right hand.
+	int flag = 0;
+	if(pChar->dwActionItemCode == pChar->HvLeftHand.dwItemCode)
+		flag = 1;
+	if(pChar->dwActionItemCode == pChar->HvRightHand.dwItemCode)
+		flag = 2;
+	if((!MyCharacterFlag && pChar->Flag == 0) ||
+	   (flag == 1 && pChar->HvLeftHand.DispEffect == 0) || (flag == 2 && pChar->HvRightHand.DispEffect == 0))
+		End();
+}
 
-		sin = GetSin[cnt]>>8;
-		cos = GetCos[cnt]>>8;
+AssaSkillWeaponOrbit::~AssaSkillWeaponOrbit()
+{
+	StopOrbitParticles(Particles);
+}
 
-		weaponPos.y = -( weaponPos.z * sin )>>8;
-		weaponPos.z =  ( weaponPos.z * cos )>>8;
+void AssaSkillWeaponOrbit::Start(const char *first, const char *second, smCHAR *character, int ticks, DWORD code)
+{
+	Actor = ActorRef::Of(character);
+	pChar = character;
+	CODE = code;
+	Max_Time = ticks;
+	Posi = { character->pX, character->pY, character->pZ };
+	const char *names[] = { first, second, first, second };
+	for ( int i = 0; i < 4; i++ ) Particles[i] = g_NewParticleMgr.Start(names[i], Posi);
+}
+
+void AssaSkillWeaponOrbit::End()
+{
+	StopOrbitParticles(Particles);
+	CODE = 0;
+	Time = Max_Time;
+}
+
+void AssaSkillWeaponOrbit::Main()
+{
+	smCHAR *actor = Actor.Resolve();
+	if ( !actor ) {
+		End();
+		return;
 	}
-
-    LocalAngle += 70;
-	if(LocalAngle >= 4096)
-		LocalAngle = 0;
-
-     if(LocalPosTransFlag == FALSE)
-	{
-		LocalPos.y -= 10;
-		if(LocalPos.y < 1000)
-			LocalPosTransFlag = TRUE;
+	pChar = actor;
+	Motion.Advance();
+	POINT3D points[2];
+	if ( WeaponOrbitPoints(*actor, Motion, points) != WeaponOrbitHold::Held ) {
+		End();
+		return;
 	}
-	else
-	{
-		LocalPos.y += 10;
-		if(LocalPos.y > 1600)
-			LocalPosTransFlag = FALSE;
-	}
-
-	POINT3D part1Pos;
-	POINT3D part2Pos;
-
-  	memcpy(&part1Pos, &weaponPos, sizeof(POINT3D));
-	memcpy(&part2Pos, &weaponPos, sizeof(POINT3D));
-   	if(pChar->HvRightHand.dwItemCode != 0)
-	{
- 		//GetMoveLocation( 0, LocalPos.y, 0, 0, 0, LocalAngle);
-   		if((pChar->HvRightHand.dwItemCode & sinITEM_MASK2) == sinWC1 || //클러일 경우.
-		   (pChar->HvRightHand.dwItemCode & sinITEM_MASK2) == sinWS1)
-			GetMoveLocation( 0, LocalPos.y, 0, LocalAngle, 0, 0);
-		else
-			GetMoveLocation( 0, LocalPos.y, 0, 0, 0, LocalAngle);
-	}
-	else if(pChar->HvLeftHand.dwItemCode != 0)
-		GetMoveLocation( 0, LocalPos.y, 0, LocalAngle, 0, 0);
-
-	part1Pos.x += GeoResult_X;
-	part1Pos.y += GeoResult_Y;
-	part1Pos.z += GeoResult_Z;
-
-  	if(pChar->HvRightHand.dwItemCode != 0)
-	{
-		if((pChar->HvRightHand.dwItemCode & sinITEM_MASK2) == sinWC1 || //클러인 경우.
-		   (pChar->HvRightHand.dwItemCode & sinITEM_MASK2) == sinWS1 )
- 			GetMoveLocation( 0, -LocalPos.y, 0, LocalAngle, 0, 0);
-		else //클러일경우.
-			GetMoveLocation( 0, -LocalPos.y, 0, 0, 0, LocalAngle);
-
-	}
-	else if(pChar->HvLeftHand.dwItemCode != 0)
-		GetMoveLocation( 0, -LocalPos.y, 0, LocalAngle, 0, 0);
-
-
-	part2Pos.x += GeoResult_X;
-	part2Pos.y += GeoResult_Y;
-	part2Pos.z += GeoResult_Z;
-
-	POINT3D angle;
-  	memcpy( &angle, &pChar->Angle , sizeof( POINT3D ) );
-	angle.y = (-angle.y+ANGLE_180)&ANGCLIP;
-
-
-
-	attachmentPoint = smLib3d::TransformPoint(*mWorld, {part1Pos.x / double(fONE), part1Pos.z / double(fONE), part1Pos.y / double(fONE)});
-
-	Priston::Render::Float3 charPos;
-	charPos.x = (float)(int(attachmentPoint.x * fONE));
-	charPos.z = (float)(int(attachmentPoint.z * fONE));
-	charPos.y = (float)(int(attachmentPoint.y * fONE));
-
-	g_NewParticleMgr.SetAttachPos(ParticleIDGroup[0], charPos);
-	g_NewParticleMgr.SetRendering(ParticleIDGroup[0], pChar->FlagShow);
-
-	g_NewParticleMgr.SetPos(ParticleIDGroup[1], charPos);
-	g_NewParticleMgr.SetRendering(ParticleIDGroup[1], pChar->FlagShow);
-
-	attachmentPoint = smLib3d::TransformPoint(*mWorld, {part2Pos.x / double(fONE), part2Pos.z / double(fONE), part2Pos.y / double(fONE)});
-
-	charPos.x = (float)(int(attachmentPoint.x * fONE));
-	charPos.z = (float)(int(attachmentPoint.z * fONE));
-	charPos.y = (float)(int(attachmentPoint.y * fONE));
-
- 	g_NewParticleMgr.SetAttachPos(ParticleIDGroup[2], charPos);
-	g_NewParticleMgr.SetRendering(ParticleIDGroup[2], pChar->FlagShow);
-
-	g_NewParticleMgr.SetPos(ParticleIDGroup[3], charPos);
-	g_NewParticleMgr.SetRendering(ParticleIDGroup[3], pChar->FlagShow);
-
-
-    if(EndFlag == FALSE)
-	{
- 	 	int flag = 0;		//1: left 2: right
-		if(pChar->dwActionItemCode == pChar->HvLeftHand.dwItemCode)
-			flag = 1;
-		if(pChar->dwActionItemCode == pChar->HvRightHand.dwItemCode)
-			flag = 2;
-
-		if((!MyCharacterFlag && pChar->Flag == 0) ||
-	    (flag == 1 && pChar->HvLeftHand.DispEffect == 0) || (flag == 2 && pChar->HvRightHand.DispEffect == 0) )
-		{
-
-   			Time = Max_Time;
-			StopParticle();
-			StopParticleID();
-			EndFlag = TRUE;
-			CODE = 0;
-		}
-	}
+	PlaceOrbitParticles(Particles, points, actor->FlagShow);
+	if ( Time > Max_Time - AssaSkillParticleAura::FadeTicks || actor->MotionInfo->State == CHRMOTION_STATE_DEAD ||
+		InVillage(*actor) )
+		End();
 }
 
 
