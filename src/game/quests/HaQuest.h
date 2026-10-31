@@ -5,6 +5,8 @@
 *	적성자 :  하대용 
 *-----------------------------------------------------------------------------*/	
 
+#include "game/quests/FuryOfPhantomQuest.h"
+
 //elementary
 
 //Quest Bit Code
@@ -93,7 +95,7 @@ public:
 	char                     cItemName[32];
 	bool                     FuryBattleFlag;
 	//아이템 이미지
-	UiImageHandle     lpQuestItemImage[8];
+	UiImageHandle     lpQuestItemImage[Priston::FuryOfPhantomQuest::CHOICES];
 	UiImageHandle     lpQuestButtonImage[4];
 
 

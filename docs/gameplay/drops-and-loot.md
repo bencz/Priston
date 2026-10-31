@@ -203,6 +203,13 @@ After all event checks, `rsLowLevelItem()` (`src/server/OnSever.cpp:35185`) is c
 present item is generated and returned. This is the only path that calls `CreateDefItem()` with a
 non-zero `SpJobCode` (the player's own job code) from the drop path.
 
+The two tables (`rsPresentItem_LevelType_1/2[MAX_JOBNUM]`, `src/Server/AutoDropItem.h`; the parity of
+`dwCode_Name` picks one) give each class three weapons of its family. Table 1 equals the v3215 server and the
+ePT client for all eleven classes (Assassin `WD106/108/110`, Shaman `WN106/108/110`, Martial Artist
+`WV106/108/110` at levels 12/26/38). Table 2 is an older version than theirs (levels 8/20/35); for the new classes
+it keeps their first two weapons (`WD104/106`, `WN105/107`, `WV104/106`) and, at level 35, the weapon one step
+below their level-40 one (`WD108`, `WN108`, `WV108`), the same relation every older class has.
+
 ### Phase 2: Primary Drop Roll
 
 After all event checks:

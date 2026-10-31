@@ -7,6 +7,7 @@
 
 #include "app/sinLinkHeader.h"
 #include "game/world/field.h"
+#include "game/quests/ChangeJob3Quest.h"
 
 /*----------------------------------------------------------------------------*
 *							전역 변수 						
@@ -1009,33 +1010,23 @@ int CheckChangeJob3QuestItem(DWORD Monster_CODE)
 		pItem->sItemInfo.ItemKindCode != ITEM_KIND_QUEST_WEAPON)return FALSE;
 	
 	if(pItem->sItemInfo.ItemKindCode == ITEM_KIND_QUEST_WEAPON ){ 
-		switch(sinChar->JOB_CODE){
-			case 1:		//파이터
-			case 2:		//메카니션
-			case 4:		//파이크맨
-			case 6:		//나이트
-			case 3:		//아쳐
-			case 5:		//아탈란타
-				if((pItem->sItemInfo.ItemAgingNum[1]+1) == Monster_CODE){
+		if(Priston::ChangeJob3Quest::GroupOfJob(sinChar->JOB_CODE) != Priston::ChangeJob3Quest::GROUP_MAGIC){
+			if((pItem->sItemInfo.ItemAgingNum[1]+1) == Monster_CODE)
+				pItem->sItemInfo.ItemAgingCount[0]--;
+		}
+		else{
+			if(pItem->sItemInfo.ItemAgingNum[0] == 1){
+				if(StageField[lpCurPlayer->OnStageField]->FieldCode == 8)  //사막 1
 					pItem->sItemInfo.ItemAgingCount[0]--;
-
-				}
-			break;
-			case 7:		//매지션
-			case 8:		//프리스티스
-				if(pItem->sItemInfo.ItemAgingNum[0] == 1){
-					if(StageField[lpCurPlayer->OnStageField]->FieldCode == 8)  //사막 1
-						pItem->sItemInfo.ItemAgingCount[0]--;
-				}
-				if(pItem->sItemInfo.ItemAgingNum[0] == 2){
-					if(StageField[lpCurPlayer->OnStageField]->FieldCode == 10)  //사막 1
-						pItem->sItemInfo.ItemAgingCount[0]--;
-				}
-				if(pItem->sItemInfo.ItemAgingNum[0] == 3){
-					if(StageField[lpCurPlayer->OnStageField]->FieldCode == 13)  //던전1
-						pItem->sItemInfo.ItemAgingCount[0]--;
-				}
-			break;
+			}
+			if(pItem->sItemInfo.ItemAgingNum[0] == 2){
+				if(StageField[lpCurPlayer->OnStageField]->FieldCode == 10)  //사막 1
+					pItem->sItemInfo.ItemAgingCount[0]--;
+			}
+			if(pItem->sItemInfo.ItemAgingNum[0] == 3){
+				if(StageField[lpCurPlayer->OnStageField]->FieldCode == 13)  //던전1
+					pItem->sItemInfo.ItemAgingCount[0]--;
+			}
 		}
 	}
 		
@@ -1068,6 +1059,8 @@ int SetChangeJob3QuestItem(sITEMINFO *pItem,int Down)
 		case sinWC1:
 		case sinWP1:
 		case sinWS2:
+		case sinWD1:
+		case sinWV1:
 			if(Down){
 				//pItem->Attack_Speed -=2;
 				/*
@@ -1126,6 +1119,7 @@ int SetChangeJob3QuestItem(sITEMINFO *pItem,int Down)
 			}
 		break;
 		case sinWM1:
+		case sinWN1:
 			if(Down){
 				//pItem->Attack_Speed -=2;
 				/*
@@ -1205,45 +1199,10 @@ int CheckChangeJob_QuestItem()
 	if(sinQuest_ChangeJob3.CODE && sinQuest_ChangeJob3.State == 5 && sinChar->ChangeJob ==2){
 		if(!cInvenTory.SearchItemCode(0,ITEM_KIND_QUEST_WEAPON)){
 			//퀘스트 아이템이 사라짐
-			switch(sinChar->JOB_CODE){
-				case 1:		//파이터
-					lstrcpy(sLost_Item.szDoc,Quest3ItemName[0]);
-					sLost_Item.LostItem[0].CODE = (sinWA1 | sin08);
-					sLost_Item.LostItem[1].CODE = (sinOR2|sin02);
-
-				break;
-				case 2:		//메카니션
-					lstrcpy(sLost_Item.szDoc,Quest3ItemName[1]);
-					sLost_Item.LostItem[0].CODE = (sinWC1 | sin08);
-					sLost_Item.LostItem[1].CODE = (sinOR2|sin02);
-				break;
-				case 3:		//아쳐
-					lstrcpy(sLost_Item.szDoc,Quest3ItemName[2]);
-					sLost_Item.LostItem[0].CODE = (sinWS1 | sin10);
-					sLost_Item.LostItem[1].CODE = (sinOR2|sin03);
-				break;
-				case 4:		//파이크맨
-					lstrcpy(sLost_Item.szDoc,Quest3ItemName[3]);
-					sLost_Item.LostItem[0].CODE = (sinWP1 | sin09);
-					sLost_Item.LostItem[1].CODE = (sinOR2|sin02);
-				break;
-				case 5:		//아탈란타
-					lstrcpy(sLost_Item.szDoc,Quest3ItemName[4]);
-					sLost_Item.LostItem[0].CODE = (sinWT1 | sin09);
-					sLost_Item.LostItem[1].CODE = (sinOR2|sin03);
-				break;
-				case 6:		//나이트
-					lstrcpy(sLost_Item.szDoc,Quest3ItemName[5]);
-					sLost_Item.LostItem[0].CODE = (sinWS2 | sin10);
-					sLost_Item.LostItem[1].CODE = (sinOR2|sin02);
-				break;
-				case 7:		//매지션
-				case 8:		//프리스티스
-					lstrcpy(sLost_Item.szDoc,Quest3ItemName[6]);
-					sLost_Item.LostItem[0].CODE = (sinWM1 | sin09);
-					sLost_Item.LostItem[1].CODE = (sinOR2|sin04);
-				break;
-			}
+			const int nameIndex = Priston::ChangeJob3Quest::WeaponNameIndex(sinChar->JOB_CODE);
+			if(nameIndex >= 0) lstrcpy(sLost_Item.szDoc,Quest3ItemName[nameIndex]);
+			sLost_Item.LostItem[0].CODE = Priston::ChangeJob3Quest::Weapon(sinChar->JOB_CODE);
+			sLost_Item.LostItem[1].CODE = Priston::ChangeJob3Quest::Ring(sinChar->JOB_CODE);
 			sinQuest_ChangeJob3.State = 6;
 			sLost_Item.Flag = 1;
 			cInvenTory.CheckInvenEmpty(&sLost_Item.LostItem[0]); //이미지로드 

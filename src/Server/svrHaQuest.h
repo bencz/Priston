@@ -39,6 +39,15 @@
 				case JOBCODE_MAGICIAN:
 					dwItemCode = sinWM1|sin01;		
 					break;
+				case JOBCODE_ASSASSIN:
+					dwItemCode = sinWD1|sin02;
+					break;
+				case JOBCODE_SHAMAN:
+					dwItemCode = sinWN1|sin01;
+					break;
+				case JOBCODE_MARTIALARTIST:
+					dwItemCode = sinWV1|sin02;
+					break;
 				}
 				if ( dwItemCode )
 				{
@@ -262,33 +271,9 @@
 		case HAQUEST_CODE_FURYOFPHANTOM:
 			if ( lpTransCommand->LParam==2 )
 			{
-				switch(lpTransCommand->SParam)  //선택한 무기를 준다.
-				{
-					case 1: //도끼
-						rsPutItemUnique(lpPlayInfo ,sinWA1|sin20,lpPlayInfo->smCharInfo.JOB_CODE,ITEM_UNIQUE_CODE_QUEST);
-					break;
-					case 2: //클러
-						rsPutItemUnique(lpPlayInfo ,sinWC1|sin20,lpPlayInfo->smCharInfo.JOB_CODE,ITEM_UNIQUE_CODE_QUEST);
-					break;
-					case 3: //해머
-						rsPutItemUnique(lpPlayInfo ,sinWH1|sin21,lpPlayInfo->smCharInfo.JOB_CODE,ITEM_UNIQUE_CODE_QUEST);
-					break;
-					case 4: //창
-						rsPutItemUnique(lpPlayInfo ,sinWP1|sin21,lpPlayInfo->smCharInfo.JOB_CODE,ITEM_UNIQUE_CODE_QUEST);
-					break;
-					case 5: //활
-						rsPutItemUnique(lpPlayInfo ,sinWS1|sin22,lpPlayInfo->smCharInfo.JOB_CODE,ITEM_UNIQUE_CODE_QUEST);
-					break;
-					case 6: //검
-						rsPutItemUnique(lpPlayInfo ,sinWS2|sin23,lpPlayInfo->smCharInfo.JOB_CODE,ITEM_UNIQUE_CODE_QUEST);
-					break;
-					case 7: //투창
-						rsPutItemUnique(lpPlayInfo ,sinWT1|sin21,lpPlayInfo->smCharInfo.JOB_CODE,ITEM_UNIQUE_CODE_QUEST);
-					break;
-					case 8: //완드
-						rsPutItemUnique(lpPlayInfo ,sinWM1|sin21,lpPlayInfo->smCharInfo.JOB_CODE,ITEM_UNIQUE_CODE_QUEST);
-					break;				
-				}
+				dwItemCode = Priston::FuryOfPhantomQuest::Weapon( lpTransCommand->SParam );
+				if ( dwItemCode )
+					rsPutItemUnique( lpPlayInfo , dwItemCode , lpPlayInfo->smCharInfo.JOB_CODE , ITEM_UNIQUE_CODE_QUEST );
 			}
 			break;
 	}

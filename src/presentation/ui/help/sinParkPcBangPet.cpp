@@ -531,6 +531,15 @@ int cPCBANGPET::PetRandomBattleMessage()
 					case 8:		//프리스티스
 						PetMessageHelp("*Special_Message8_Priestess");
 					break;
+					case JOBCODE_ASSASSIN:
+						PetMessageHelp("*Special_Message8_Assassin");
+					break;
+					case JOBCODE_SHAMAN:
+						PetMessageHelp("*Special_Message8_Shaman");
+					break;
+					case JOBCODE_MARTIALARTIST:
+						PetMessageHelp("*Special_Message8_MartialArtist");
+					break;
 				}
 
 			}

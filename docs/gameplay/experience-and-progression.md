@@ -544,10 +544,14 @@ The skill ranges per current tier:
 
 ### Server-Side `ChangeJob` Handling
 
-The server applies `rsCheck_ChageJob()` (`OnSever.cpp:18039`) when the record system detects a `ChangeJob` change. For T2 → T3 (ChangeJob 1→2), the server places a specific weapon item into the player's inventory based on class:
-- Fighter/Mechanician/Pikeman → `sinOR2|sin03`
-- Magician/Priestess → `sinOR2|sin02`
-- Archer/Atalanta → `sinOR2|sin04`
+The server applies `rsCheck_ChageJob()` (`OnSever.cpp:18039`) when the record system detects a `ChangeJob` change. For T2 → T3 (ChangeJob 1→2), the server places the class's ring (`Priston::ChangeJob3Quest::Ring`,
+`src/game/quests/ChangeJob3Quest.h`) into the player's inventory:
+- Magician/Priestess/Assassin → `sinOR2|sin02` (Arcane Ring)
+- Archer/Atalanta → `sinOR2|sin04` (Focus Ring)
+- every other class, the Shaman and Martial Artist included → `sinOR2|sin03` (Emperor Ring)
+
+The Assassin's Arcane Ring follows the v3215 server and the ePT client, which both test job 9 together with
+the Magician and Priestess.
 
 (`OnSever.cpp:18045–18071`)
 

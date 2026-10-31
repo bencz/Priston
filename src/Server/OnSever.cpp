@@ -65,6 +65,8 @@
 
 #include "onserver.h"
 #include "ChangeJob5QuestServer.h"
+#include "game/quests/ChangeJob3Quest.h"
+#include "game/quests/FuryOfPhantomQuest.h"
 #include "data/FixedNpcFile.h"
 #include "platform/ServerConsole.h"
 #include "serialization/LegacyRecordData.h"
@@ -17504,13 +17506,7 @@ int rsCheck_ChageJob( rsPLAYINFO *lpPlayInfo , int NewCnageJob )
 	if ( lpPlayInfo->smCharInfo.ChangeJob==1 && NewCnageJob==2 ) 
 	{
 		//전업 1->2 ; 반지아이템 보내준다
-		dwItemCode = sinOR2|sin03;
-
-		if ( lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_MAGICIAN || lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_PRIESTESS ) 
-			dwItemCode = sinOR2|sin02;
-
-		if ( lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_ATALANTA || lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_ARCHER ) 
-			dwItemCode = sinOR2|sin04;
+		dwItemCode = Priston::ChangeJob3Quest::Ring( lpPlayInfo->smCharInfo.JOB_CODE );
 
 		for( cnt=0;cnt<INVEN_ITEM_INFO_MAX;cnt++ ) 
 		{
@@ -33744,7 +33740,7 @@ DWORD rsLowLevelItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar )
 	if ( abs(lpPlayInfo->smCharInfo.Level-lpChar->smCharInfo.Level)>8 ) 
 		return NULL;	//레벨차이 8 이상
 	job = lpPlayInfo->smCharInfo.JOB_CODE-1;
-	if ( job<0 || job>=8 ) return NULL;
+	if ( job<0 || job>=MAX_JOBNUM ) return NULL;
 
 	if ( lpPlayInfo->dwCode_Name&1 )
 		lev = rsPresentItem_LevelType_1[job][lpPlayInfo->sLowLevel_PresentItem[0]][0];

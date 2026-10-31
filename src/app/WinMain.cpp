@@ -3318,6 +3318,7 @@ extern int	SOD_StringCount;
 }
 
 //Quest message board where you set
+#include "game/quests/ChangeJob3Quest.h"
 #include "game/quests/HaQuestBoard.h"
 
 //Start Quest

@@ -565,6 +565,9 @@ void cHaQuest::init()
 	lpQuestItemImage[5] = LoadUiImage( "image\\Sinimage\\Items\\Weapon\\itws223.bmp" );
 	lpQuestItemImage[6] = LoadUiImage( "image\\Sinimage\\Items\\Weapon\\itwt121.bmp" );
 	lpQuestItemImage[7] = LoadUiImage( "image\\Sinimage\\Items\\Weapon\\itwm121.bmp" );
+	lpQuestItemImage[8] = LoadUiImage( "image\\Sinimage\\Items\\Weapon\\itwd121.bmp" );
+	lpQuestItemImage[9] = LoadUiImage( "image\\Sinimage\\Items\\Weapon\\itwn121.bmp" );
+	lpQuestItemImage[10] = LoadUiImage( "image\\Sinimage\\Items\\Weapon\\itwv121.bmp" );
 
 	lpQuestButtonImage[0] = LoadUiImage( "image\\Sinimage\\shopall\\LeftArrow.bmp" );
 	lpQuestButtonImage[1] = LoadUiImage( "image\\Sinimage\\shopall\\RightArrow.bmp" );
@@ -606,16 +609,10 @@ void cHaQuest::Draw()
 {
 	//
 	if(bFuryQuestFlag == true){
-		switch(iFuryQuestIndex[1]){
-		  case 1:case 3:case 4:case 5:case 6:case 8:
-			DrawSprite(100,130,lpQuestItemImage[iFuryQuestIndex[1]-1],0,0,44,88); 
-		  break;
-		  case 2:
-			DrawSprite(100,130,lpQuestItemImage[iFuryQuestIndex[1]-1],0,0,44,66); 
-		  break;
-		  case 7:
-			DrawSprite(100,130,lpQuestItemImage[iFuryQuestIndex[1]-1],0,0,22,88); 
-		  break;
+		if(iFuryQuestIndex[1] >= 1 && iFuryQuestIndex[1] <= Priston::FuryOfPhantomQuest::CHOICES){
+			UiImageHandle image = lpQuestItemImage[iFuryQuestIndex[1]-1];
+			if(image)
+				DrawSprite(100,130,image,0,0,image->Width(),image->Height());
 		}
 		if(chaQuest.sHaQuest100LV.State == 13){
 			if(ItemButtonFlag[0])
@@ -647,7 +644,7 @@ void cHaQuest::LButtonDown(int x , int y)
 				chaQuest.iFuryQuestIndex[1]--;
 		}
 		if(ItemButtonFlag[1]){
-			if(chaQuest.iFuryQuestIndex[1] < 8)
+			if(chaQuest.iFuryQuestIndex[1] < Priston::FuryOfPhantomQuest::CHOICES)
 			chaQuest.iFuryQuestIndex[1]++;
 		}
 		if(bFuryQuestFlag == true){
@@ -677,7 +674,7 @@ char* haQuestFuryOfPhantom[12]   ={
 	"image\\Sinimage\\Quest\\100LVQuest_6Pass.sin",
 	"image\\Sinimage\\Quest\\100LVQuest_7End.sin",
 };
-char* haQuestFuryOfPhantomItem[8] = {
+char* haQuestFuryOfPhantomItem[Priston::FuryOfPhantomQuest::CHOICES] = {
 	"image\\Sinimage\\Quest\\haQuestFuryItem1.sin",
 	"image\\Sinimage\\Quest\\haQuestFuryItem2.sin",
 	"image\\Sinimage\\Quest\\haQuestFuryItem3.sin",
@@ -686,6 +683,9 @@ char* haQuestFuryOfPhantomItem[8] = {
 	"image\\Sinimage\\Quest\\haQuestFuryItem6.sin",
 	"image\\Sinimage\\Quest\\haQuestFuryItem7.sin",
 	"image\\Sinimage\\Quest\\haQuestFuryItem8.sin",
+	"image\\Sinimage\\Quest\\haQuestFuryItem9.sin",
+	"image\\Sinimage\\Quest\\haQuestFuryItem10.sin",
+	"image\\Sinimage\\Quest\\haQuestFuryItem11.sin",
 };
 char* haQuestFuryOfPhantomVictory = "image\\Sinimage\\Quest\\100LVQuest_Victory.sin";
 /*----------------------------------------------------------------------------*

@@ -537,7 +537,7 @@ char *QuestMonsterName[] = {"Bargon","Skeleton Warrior","Head Cutter","Armored B
 char *VampOption[10] ={"Increaseagaing%: \r","Vampire: \r","RefDamage: \r","DecreaseHP: \r","Lucky: \r"};
 
 
-char *Quest3ItemName[]={"Demon Hunter","Ancient Revenge","Mist","Devil Side","Anaconda","Plated Sword","Ghost"};
+char *Quest3ItemName[]={"Demon Hunter","Ancient Revenge","Mist","Devil Side","Anaconda","Plated Sword","Ghost","Platinum Dagger","Tatanka","Evil Vambrace"};
 
 char *Quset3ItemDoc15 = "The quest item";
 char *Quset3ItemDoc16 = " is gone ";
@@ -830,6 +830,9 @@ char *ha100LVQuestItemName[]={
 	"Immortal Sword",
 	"Salamander Javelin",
 	"Gothic Staff",
+	"Enigma Dagger",
+	"Kahsehtha Phantom",
+	"Arina Vambrace",
 	0,
 };
 //100LV퀘스트 (퓨리의 환영)

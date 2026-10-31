@@ -3,6 +3,8 @@
 #include "app/config/fileread.h"
 #include "game/actors/playmodel.h"
 #include "game/world/playsub.h"
+#include "game/quests/ChangeJob3Quest.h"
+#include "game/quests/FuryOfPhantomQuest.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -117,6 +119,42 @@ int RunClassIdentityTests()
         std::strcmp(GetJobDataCode(JOBCODE_MARTIALARTIST, 4)->szName2, "Grand Master") == 0 &&
         std::strcmp(GetJobDataCode(JOBCODE_FIGHTER, 4)->szName2, "Warlord") == 0,
         "fifth tier names differ from the original client");
+
+    const auto inCatalog = [](DWORD code) {
+        for (int index = 0; index < MAX_ITEM; ++index)
+            if (sItem[index].CODE == code) return true;
+        return false;
+    };
+    namespace Job3 = Priston::ChangeJob3Quest;
+    const DWORD rings[] = {sinOR2 | sin02, sinOR2 | sin03, sinOR2 | sin04};
+    for (int job = 1; job <= MAX_JOBNUM; ++job)
+    {
+        const std::string label = "job " + std::to_string(job);
+        const DWORD weapon = Job3::Weapon(job);
+        sCRAFTITEM_SERVER craft{};
+        for (int slot = 0; slot < 3; ++slot) craft.SheltomCode[slot] = sinQT1 | sin06;
+        smCHAR_INFO info{};
+        info.JOB_CODE = job;
+        sinWingItemQuestServer(&craft, &info);
+        Require(weapon && inCatalog(weapon) && craft.Result && craft.DesCraftItem.sItemInfo.CODE == weapon &&
+            craft.DesCraftItem.sItemInfo.ItemKindCode == ITEM_KIND_QUEST_WEAPON, label + " crafts no tier-3 quest weapon");
+        sITEMINFO quest{};
+        quest.CODE = weapon;
+        SetChangeJob3QuestItem(&quest);
+        Require(quest.ItemAgingNum[0] == 1 && quest.ItemAgingNum[1] == 3 * Job3::GroupOfJob(job) &&
+            quest.ItemAgingCount[0] > 0, label + "'s quest weapon hunts another group's targets");
+        Require(Job3::WeaponNameIndex(job) >= 0 && Quest3ItemName[Job3::WeaponNameIndex(job)] &&
+            std::find(std::begin(rings), std::end(rings), Job3::Ring(job)) != std::end(rings),
+            label + " has no quest weapon name or job-change ring");
+    }
+    Require(Job3::GroupOfJob(JOBCODE_SHAMAN) == Job3::GROUP_MAGIC && Job3::GroupOfJob(JOBCODE_ASSASSIN) == Job3::GROUP_MELEE &&
+        Job3::GroupOfJob(JOBCODE_MARTIALARTIST) == Job3::GROUP_MELEE && Job3::Ring(JOBCODE_ASSASSIN) == (sinOR2 | sin02) &&
+        Job3::Ring(JOBCODE_SHAMAN) == (sinOR2 | sin03), "the new classes' tier-3 rules differ from the ePT client");
+    for (int choice = 1; choice <= Priston::FuryOfPhantomQuest::CHOICES; ++choice)
+        Require(inCatalog(Priston::FuryOfPhantomQuest::Weapon(choice)) && ha100LVQuestItemName[choice - 1],
+            "Fury of Phantom choice " + std::to_string(choice) + " has no weapon or name");
+    Require(Priston::FuryOfPhantomQuest::Weapon(Priston::FuryOfPhantomQuest::CHOICES + 1) == 0 &&
+        Priston::FuryOfPhantomQuest::Weapon(0) == 0, "Fury of Phantom accepts a choice outside the list");
     std::cout << "Class identity: " << MAX_JOBNUM << " classes with five tiers, race, motion bits, faces, bodies and start stats.\n";
     return 0;
 }

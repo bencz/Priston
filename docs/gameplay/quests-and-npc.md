@@ -470,7 +470,35 @@ Battle result is handled in `cHaQuest::RecvBattleNpcResult(int flag)` (`HaQuest.
 - `flag=1` (win) → sets `FuryBattleFlag=true` and shows victory popup (`100LVQuest_Victory.sin`).
 - `flag=0` (loss) → shows `MESSAGE_100LVBATTLELOSE` message box.
 
-**Weapon selection UI** (`cHaQuest::LButtonDown`, `HaQuest.cpp:706`): When `sHaQuest100LV.State == 13`, left/right arrow buttons change `iFuryQuestIndex[1]` (1–8), cycling through 8 weapon reward options. This index corresponds to the `SParam` sent to the server in the reward packet.
+**Weapon selection UI** (`cHaQuest::LButtonDown`, `HaQuest.cpp:706`): When `sHaQuest100LV.State == 13`, left/right arrow buttons change `iFuryQuestIndex[1]` (1–`FuryOfPhantomQuest::CHOICES` = 11), cycling through the weapon reward options (images `itw?12?.bmp` drawn at their own size, texts `haQuestFuryItem1..11.sin`, list `100LVQuest_7End.sin`). This index corresponds to the `SParam` sent to the server in the reward packet.
+
+### Tier-3 Job Change Quest (`SIN_QUEST_CODE_CHANGEJOB3`)
+
+The per-class rules are in `src/game/quests/ChangeJob3Quest.h` (from the ePT client), shared by client and server:
+
+| Class | Quest weapon (`Weapon`) | Group (`GroupOfJob`) | Name (`Quest3ItemName[WeaponNameIndex]`) |
+|---|---|---|---|
+| Fighter | `sinWA1|sin08` | melee | Demon Hunter |
+| Mechanician | `sinWC1|sin08` | melee | Ancient Revenge |
+| Archer | `sinWS1|sin10` | ranged | Mist |
+| Pikeman | `sinWP1|sin09` | melee | Devil Side |
+| Atalanta | `sinWT1|sin09` | ranged | Anaconda |
+| Knight | `sinWS2|sin10` | melee | Plated Sword |
+| Magician, Priestess | `sinWM1|sin09` | magic | Ghost |
+| Assassin | `sinWD1|sin09` | melee | Platinum Dagger |
+| Shaman | `sinWN1|sin09` | magic | Tatanka |
+| Martial Artist | `sinWV1|sin09` | melee | Evil Vambrace |
+
+- The server crafts the weapon from three `sinQT1|sin06` in `sinWingItemQuestServer` and builds it from the
+  `*유니크 2` entry of that code (`2_W??1??.txt`).
+- `SetChangeJob3QuestItem` levels the weapon by its family: melee (`WA1/WC1/WP1/WS2/WD1/WV1`) hunts
+  `QuestMonsterCount[0..2]`, ranged (`WS1/WT1`) `[3..5]`, magic (`WM1/WN1`) `[6..8]`.
+- `CheckChangeJob3QuestItem` counts a kill for melee and ranged when the monster is the weapon's target, and for
+  magic when the kill happens in field 8, 10 or 13 for weapon steps 1, 2, 3.
+- The quest board (`HaQuestBoard.h`) shows `mgQuestName[5 + 3*group ..]`; the lost-weapon notice shows the
+  weapon and the ring of `Ring` (the ring the server gave at the 1→2 change).
+- The weapon names of the new classes are the server item data's; the ePT client calls them Skull Phantom
+  and Kako Vambrace.
 
 ### sinQuest 4th Job State Machine (`sinBattleNpcResult`, `sinCompleteChangeJob4`)
 
@@ -744,7 +772,7 @@ Included verbatim inside `rsGetQuestCommand()` (`OnSever.cpp:13093`). Contains a
 | Quest | `LParam` | Reward(s) |
 |---|---|---|
 | Elementary A | 1 | `sinQT1|sin15` (quest item: "Ha" related) |
-| Elementary A | 2 | Job-specific weapon: `sinWC1|sin02` (Mech), `sinWA1|sin02` (Fighter), `sinWP1|sin02` (Pikeman), `sinWS1|sin02` (Archer), `sinWS2|sin02` (Knight), `sinWT1|sin02` (Atalanta), `sinWM1|sin01` (Priestess/Magician); also `#ifdef _BEGINNER_EVENT` extra armor |
+| Elementary A | 2 | Job-specific weapon: `sinWC1|sin02` (Mech), `sinWA1|sin02` (Fighter), `sinWP1|sin02` (Pikeman), `sinWS1|sin02` (Archer), `sinWS2|sin02` (Knight), `sinWT1|sin02` (Atalanta), `sinWM1|sin01` (Priestess/Magician), `sinWD1|sin02` (Assassin), `sinWN1|sin01` (Shaman), `sinWV1|sin02` (Martial Artist); also `#ifdef _BEGINNER_EVENT` extra armor. The v3215 server gives every class its family's `sin04`; the new classes keep this table's older step (melee `sin02`, casters `sin01`) |
 | Elementary B | 2 | `sinOA2|sin02` (accessory, job-coded); `#ifdef _BEGINNER_EVENT`: potions L/M/S × 10 each + 1000 gold |
 | Elementary C | 1 | `sinQT1|sin14` (quest item) |
 | Elementary C | 2 | Potions: `sinPL1|sin01` ×10, `sinPS1|sin01` ×10, `sinPM1|sin01` ×10; `#ifdef _BEGINNER_EVENT`: 2× `sinGP1|sin17` (Gray Crystal) |
@@ -752,7 +780,7 @@ Included verbatim inside `rsGetQuestCommand()` (`OnSever.cpp:13093`). Contains a
 | Elementary E | 2 | `sinFO1|sin04` ×2 (force orb); `#ifdef _BEGINNER_EVENT`: 5× `sinGP1|sin17` |
 | Elementary F | 2 | Potions: `sinPL1|sin03` ×20, `sinPS1|sin03` ×20, `sinPM1|sin03` ×20; `#ifdef _BEGINNER_EVENT`: `sinBI2|sin01` (belt item, 3-hour) |
 | Elementary G | 2 | `sinFO1|sin06` ×2 (force orb); `#ifdef _BEGINNER_EVENT`: `sinBI1|sin13` + job-specific weapon at rank 11 |
-| Fury of Phantom | 2 | `rsPutItemUnique` with `ITEM_UNIQUE_CODE_QUEST`, weapon chosen by `SParam` (1–8): `sinWA1|sin20` (sword), `sinWC1|sin20` (claw), `sinWH1|sin21` (hammer), `sinWP1|sin21` (spear), `sinWS1|sin22` (bow), `sinWS2|sin23` (two-handed sword), `sinWT1|sin21` (trident), `sinWM1|sin21` (wand) |
+| Fury of Phantom | 2 | `rsPutItemUnique` with `ITEM_UNIQUE_CODE_QUEST`, weapon chosen by `SParam` (1–11, `Priston::FuryOfPhantomQuest::Weapon`, `src/game/quests/FuryOfPhantomQuest.h`): `sinWA1|sin20` (axe), `sinWC1|sin20` (claw), `sinWH1|sin21` (hammer), `sinWP1|sin21` (scythe), `sinWS1|sin22` (bow), `sinWS2|sin23` (sword), `sinWT1|sin21` (javelin), `sinWM1|sin21` (staff), `sinWD1|sin21` (Enigma Dagger), `sinWN1|sin21` (Kahsehtha Phantom), `sinWV1|sin21` (Arina Vambrace); any other value gives nothing. The list and order are the v3215 server's and the ePT client's |
 
 **`_BEGINNER_EVENT` macro**: When defined at compile time, extra beginner-event items are awarded alongside the base rewards. In the standard release build this macro is not defined. The rewards in that `#ifdef` block are conditional and will not be given unless the server is built with `_BEGINNER_EVENT`.
 
@@ -763,7 +791,7 @@ Included verbatim inside `rsGetQuestCommand()` (`OnSever.cpp:13093`). Contains a
 Spawns the boss NPC for arena quests:
 
 - Places boss at `QUEST_ARENA_NPC_POS_X = 22091*fONE`, `QUEST_ARENA_NPC_POS_Z = 9673*fONE` in field `QUEST_ARENA_FIELD` (32).
-- For Fury of Phantom, `SParam` from the command packet is the arena **battle phase** (1, 2, or 3), not the weapon choice. It is used by `OpenMonster_QuestArena` (`OnSever.cpp:3733-3741`) to select the boss level: phase 1 → `OpenLevel=118`, phase 2 → `OpenLevel=119`, phase 3 → `OpenLevel=120`. The boss sound code is always `snCHAR_SOUND_FURY`; the boss **type** does not vary by weapon choice. The weapon reward choice (`iFuryQuestIndex[1]`, 1–8) is sent later in a separate `SendQuestCommandToServer(HAQUEST_CODE_FURYOFPHANTOM, 2, iFuryQuestIndex[1], 0)` call (`sinMessageBox.cpp:2254`), which `rsGetQuestCommand` handles to give the chosen weapon via `rsPutItemUnique`.
+- For Fury of Phantom, `SParam` from the command packet is the arena **battle phase** (1, 2, or 3), not the weapon choice. It is used by `OpenMonster_QuestArena` (`OnSever.cpp:3733-3741`) to select the boss level: phase 1 → `OpenLevel=118`, phase 2 → `OpenLevel=119`, phase 3 → `OpenLevel=120`. The boss sound code is always `snCHAR_SOUND_FURY`; the boss **type** does not vary by weapon choice. The weapon reward choice (`iFuryQuestIndex[1]`, 1–11) is sent later in a separate `SendQuestCommandToServer(HAQUEST_CODE_FURYOFPHANTOM, 2, iFuryQuestIndex[1], 0)` call (`sinMessageBox.cpp:2254`), which `rsGetQuestCommand` handles to give the chosen weapon via `rsPutItemUnique`.
 
 ### Item Reward Functions (`OnSever.cpp`)
 

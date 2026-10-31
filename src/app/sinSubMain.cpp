@@ -8,6 +8,7 @@
 #include "platform/Types.h"
 #include "presentation/ui/GraphicsOptionsWindow.h"
 #include "app/sinLinkHeader.h"
+#include "game/quests/ChangeJob3Quest.h"
 #include "game/social/clan/tjclanDEF.h"
 #include "game/social/clan/tjclan.h"
 #include "game/social/clan/Help.h"
@@ -4232,32 +4233,7 @@ DWORD sinWingItemQuestServer(sCRAFTITEM_SERVER *pWingItem , smCHAR_INFO *pChar_I
 	}
 	if(ItemCount == 3 && pChar_Info){
 		pWingItem->Result = TRUE;
-		switch(pChar_Info->JOB_CODE){
-			case 1:		//파이터
-				pWingItem->DesCraftItem.sItemInfo.CODE = (sinWA1 | sin08);
-			break;
-			case 2:		//메카니션
-				pWingItem->DesCraftItem.sItemInfo.CODE = (sinWC1 | sin08);
-			break;
-			case 3:		//아쳐
-				pWingItem->DesCraftItem.sItemInfo.CODE = (sinWS1 | sin10);
-			break;
-			case 4:		//파이크맨
-				pWingItem->DesCraftItem.sItemInfo.CODE = (sinWP1 | sin09);
-			break;
-			case 5:		//아탈란타
-				pWingItem->DesCraftItem.sItemInfo.CODE = (sinWT1 | sin09);
-			break;
-			case 6:		//나이트
-				pWingItem->DesCraftItem.sItemInfo.CODE = (sinWS2 | sin10);
-			break;
-			case 7:		//매지션
-				pWingItem->DesCraftItem.sItemInfo.CODE = (sinWM1 | sin09);
-			break;
-			case 8:		//프리스티스
-				pWingItem->DesCraftItem.sItemInfo.CODE = (sinWM1 | sin09);
-			break;
-		}
+		pWingItem->DesCraftItem.sItemInfo.CODE = Priston::ChangeJob3Quest::Weapon(pChar_Info->JOB_CODE);
 		//서버에서 셋팅해준다
 		pWingItem->DesCraftItem.sItemInfo.ItemKindCode = ITEM_KIND_QUEST_WEAPON;
 		//SetChangeJob3QuestItem(&pWingItem->DesCraftItem.sItemInfo); //아이템 초기셋팅

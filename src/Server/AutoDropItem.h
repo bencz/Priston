@@ -1,5 +1,5 @@
 
-DWORD rsPresentItem_LevelType_1[8][PRESENTITEM_LEVEL_MAX][2] = {
+DWORD rsPresentItem_LevelType_1[MAX_JOBNUM][PRESENTITEM_LEVEL_MAX][2] = {
 	{	//파이터
 		{	0,	0				},		// 0
 		{	12,	sinWA1|sin05	},		// 1
@@ -47,10 +47,28 @@ DWORD rsPresentItem_LevelType_1[8][PRESENTITEM_LEVEL_MAX][2] = {
 		{	12,	sinWM1|sin06	},		// 1
 		{	26,	sinWM1|sin08	},		// 2
 		{	38,	sinWM1|sin10	}		// 3
+	},
+	{	//Assassin
+		{	0,	0				},		// 0
+		{	12,	sinWD1|sin06	},		// 1
+		{	26,	sinWD1|sin08	},		// 2
+		{	38,	sinWD1|sin10	}		// 3
+	},
+	{	//Shaman
+		{	0,	0				},		// 0
+		{	12,	sinWN1|sin06	},		// 1
+		{	26,	sinWN1|sin08	},		// 2
+		{	38,	sinWN1|sin10	}		// 3
+	},
+	{	//Martial Artist
+		{	0,	0				},		// 0
+		{	12,	sinWV1|sin06	},		// 1
+		{	26,	sinWV1|sin08	},		// 2
+		{	38,	sinWV1|sin10	}		// 3
 	}
 };
 
-DWORD rsPresentItem_LevelType_2[8][PRESENTITEM_LEVEL_MAX][2] = {
+DWORD rsPresentItem_LevelType_2[MAX_JOBNUM][PRESENTITEM_LEVEL_MAX][2] = {
 	{	//파이터
 		{	0,	0				},		// 0
 		{	8,	sinWA1|sin04	},		// 1
@@ -98,5 +116,23 @@ DWORD rsPresentItem_LevelType_2[8][PRESENTITEM_LEVEL_MAX][2] = {
 		{	8,	sinWM1|sin05	},		// 1
 		{	20,	sinWM1|sin07	},		// 2
 		{	35,	sinWM1|sin09	}		// 3
+	},
+	{	//Assassin
+		{	0,	0				},		// 0
+		{	8,	sinWD1|sin04	},		// 1
+		{	20,	sinWD1|sin06	},		// 2
+		{	35,	sinWD1|sin08	}		// 3
+	},
+	{	//Shaman
+		{	0,	0				},		// 0
+		{	8,	sinWN1|sin05	},		// 1
+		{	20,	sinWN1|sin07	},		// 2
+		{	35,	sinWN1|sin08	}		// 3
+	},
+	{	//Martial Artist
+		{	0,	0				},		// 0
+		{	8,	sinWV1|sin04	},		// 1
+		{	20,	sinWV1|sin06	},		// 2
+		{	35,	sinWV1|sin08	}		// 3
 	}
 };

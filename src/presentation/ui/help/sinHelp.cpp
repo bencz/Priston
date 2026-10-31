@@ -11,6 +11,7 @@
 #include "game/social/clan/tjclanDEF.h"
 #include "game/social/clan/tjclan.h"
 #include "game/world/field.h"
+#include "game/quests/ChangeJob3Quest.h"
 
 
 /*----------------------------------------------------------------------------*
@@ -391,7 +392,7 @@ void cSINHELP::Main()
 			//100LV퀘스트
 			chaQuest.iFuryQuestIndex[0]=0;
 			if(sSinHelp[i].KindFlag == HAQUEST_CODE_FURYOFPHANTOM){
-				for(int j=0;j<8;j++){
+				for(int j=0;j<Priston::FuryOfPhantomQuest::CHOICES;j++){
 					if(sSinHelp[i].PosiX+20 < pCursorPos.x  && sSinHelp[i].PosiX + sSinHelp[i].SizeW*20> pCursorPos.x &&
 					   sSinHelp[i].PosiY+236+(14*j)-ScrollLineCount*14 < pCursorPos.y  && sSinHelp[i].PosiY+236+(14*(j+1))-ScrollLineCount*14> pCursorPos.y){	
 						   //선택시 창 고려
@@ -1028,33 +1029,7 @@ InitGuideHelp();
 							case 2: //뱀프 쉘텀을 다모았음
 								//아이템을 받는다
 								//아이템을 받아오는 함수 
-								switch(sinChar->JOB_CODE)
-								{
-									case 1:		//파이터
-										TempItem.CODE = (sinWA1 | sin08);
-									break;
-									case 2:		//메카니션
-										TempItem.CODE = (sinWC1 | sin08);
-									break;
-									case 3:		//아쳐
-										TempItem.CODE = (sinWS1 | sin10);
-									break;
-									case 4:		//파이크맨
-										TempItem.CODE = (sinWP1 | sin09);
-									break;
-									case 5:		//아탈란타
-										TempItem.CODE = (sinWT1 | sin09);
-									break;
-									case 6:		//나이트
-										TempItem.CODE = (sinWS2 | sin10);
-									break;
-									case 7:		//매지션
-										TempItem.CODE = (sinWM1 | sin09);
-									break;
-									case 8:		//프리스티스
-										TempItem.CODE = (sinWM1 | sin09);
-									break;
-								}
+								TempItem.CODE = Priston::ChangeJob3Quest::Weapon(sinChar->JOB_CODE);
 								//퀘스트창이 열려있을경우 창을 정리한다
 								cInvenTory.ChangeSpecialItem(2); //퀘스트아이템을 정리한다
 

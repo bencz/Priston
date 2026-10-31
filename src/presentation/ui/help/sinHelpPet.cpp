@@ -255,10 +255,13 @@ char *szPetMessageCommand[] = {
 	"*Special_Message8_Fighter",
 	"*Special_Message8_Pikeman",
 	"*Special_Message8_Archer",
+	"*Special_Message8_Assassin",
 	"*Special_Message8_Knight",
 	"*Special_Message8_Atalanta",
 	"*Special_Message8_Priestess",
 	"*Special_Message8_Magician",
+	"*Special_Message8_Shaman",
+	"*Special_Message8_MartialArtist",
 	"*Special_Message9",
 	"", //이거 안쓰면 좆된다
 
@@ -518,6 +521,15 @@ int cHELPPET::PetRandomBattleMessage()
 					break;
 					case 8:		//프리스티스
 						PetMessageHelp("*Special_Message8_Priestess");
+					break;
+					case JOBCODE_ASSASSIN:
+						PetMessageHelp("*Special_Message8_Assassin");
+					break;
+					case JOBCODE_SHAMAN:
+						PetMessageHelp("*Special_Message8_Shaman");
+					break;
+					case JOBCODE_MARTIALARTIST:
+						PetMessageHelp("*Special_Message8_MartialArtist");
 					break;
 				}
 

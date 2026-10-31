@@ -1,5 +1,6 @@
 ﻿#include "game/items/ItemTable.h"
 #include "app/sinLinkHeader.h"
+#include "game/quests/FuryOfPhantomQuest.h"
 #include "Language/language.h"
 
 int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
@@ -78,51 +79,9 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 	if(displayName != tooltip_.info.ItemName)
 		lstrcpyn(tooltip_.info.ItemName, displayName, sizeof(tooltip_.info.ItemName));
 
-	
-	{
-		if( tooltip_.info.CODE == (sinWA1|sin20) )
-		{//Minotaur Axe
-			strcpy(tooltip_.info.ItemName, ha100LVQuestItemName[0]);
-		}
-
-		if( tooltip_.info.CODE == (sinWC1|sin20) )
-		{//Extreme Talon
-			strcpy(tooltip_.info.ItemName, ha100LVQuestItemName[1]);
-		}
-
-		if( tooltip_.info.CODE == (sinWH1|sin21) )
-		{//Dragon Bone Hammer
-			strcpy(tooltip_.info.ItemName, ha100LVQuestItemName[2]);
-		}
-
-		if( tooltip_.info.CODE == (sinWM1|sin21) )
-		{//Gothic Staff
-			strcpy(tooltip_.info.ItemName, ha100LVQuestItemName[7]);
-		}
-
-		if( tooltip_.info.CODE == (sinWP1|sin21) )
-		{//Hellfire Scythe
-			strcpy(tooltip_.info.ItemName, ha100LVQuestItemName[3]);
-		}
-
-		if( tooltip_.info.CODE == (sinWS1|sin22) )
-		{//Revenge Bow
-			strcpy(tooltip_.info.ItemName,ha100LVQuestItemName[4]);
-		}
-	
-		if( tooltip_.info.CODE == (sinWS2|sin23) )
-		{//Immortal Sword
-			strcpy(tooltip_.info.ItemName, ha100LVQuestItemName[5]);
-		}
-
-		if( tooltip_.info.CODE == (sinWT1|sin21) )
-		{//Salamander Javelin
-			strcpy(tooltip_.info.ItemName, ha100LVQuestItemName[6]);
-		}
-
-		//DRZ_EDIT Add new class Quest Weapon here.
-
-	}
+	for(int choice = 1; choice <= Priston::FuryOfPhantomQuest::CHOICES; ++choice)
+		if(tooltip_.info.CODE == Priston::FuryOfPhantomQuest::Weapon(choice))
+			strcpy(tooltip_.info.ItemName, ha100LVQuestItemName[choice-1]);
 
 	if(tooltip_.info.UniqueItem)
 		tooltip_.unique = 1; //����ũ ������ �÷� 
