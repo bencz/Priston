@@ -824,7 +824,7 @@ char *haQuestMonsterName[]={
 	"Skeleton",
 	"Corrupt",
 	"Cyclops",
-	"Bagon",
+	"Bargon",
 	0,
 };
 char *ha100LVQuestItemName[]={
