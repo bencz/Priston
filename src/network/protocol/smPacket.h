@@ -1675,7 +1675,6 @@ struct smTRANS_PLAYBUFF {
 	smPLAYBUFF	PlayBuff;
 };
 
-#define TRANS_PLAYDATA_EVENT_LEVEL		0
 #define TRANS_PLAYDATA_EVENT_POTION		1
 #define TRANS_PLAYDATA_EVENT_SKIL		2
 #define TRANS_PLAYDATA_EVENT_EXT		3
@@ -1697,6 +1696,7 @@ struct smTRANS_PLAYDATA
 	short	wArea[2];			//지역 코드 //int		Etc2;
 	BYTE	bUpdateInfo[4];		//내용 변경 카운터
 	BYTE	bEventInfo[4];		//모션 이벤트 정보 ( 0-Level 1-Potion사용 2-스킬사용 3-예비 )
+	WORD	Level;				// the sender's level (bEventInfo[0] is unused)
 };
 
 //아이템의 이펙트 정보

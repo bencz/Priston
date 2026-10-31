@@ -286,7 +286,7 @@ int smCHAR::MakeTransPlayData( char *lpTargetBuff , int SendTime , int pBuffStep
 	else
 		lpTransPlayData->wArea[1] = -1;
 
-	lpTransPlayData->bEventInfo[TRANS_PLAYDATA_EVENT_LEVEL] = smCharInfo.Level;
+	lpTransPlayData->Level = static_cast<WORD>( smCharInfo.Level );
 	lpTransPlayData->bEventInfo[TRANS_PLAYDATA_EVENT_POTION] = (PotionLog&0x0F)|((AttackCritcal&0xF)<<4);
 	lpTransPlayData->bEventInfo[TRANS_PLAYDATA_EVENT_EXT] = 0;
 	lpTransPlayData->bEventInfo[TRANS_PLAYDATA_EVENT_SKIL] = (BYTE)dwDispAppSkill;

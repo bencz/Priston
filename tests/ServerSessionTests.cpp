@@ -131,6 +131,31 @@ void TestLevelReports()
     player->dwGameServerExp[0] = static_cast<std::int64_t>(ExpLevelTable[42] - ExpLevelTable[41]);
     Require(rsLevelLimit(*player) == 43, "delivered experience items did not raise the limit");
     Require(rsAcceptedLevel(player.get(), 43) == 43, "a level reached by an experience item was refused");
+
+    // Play data carries the level of every character up to the cap; a byte wrapped 256-285 to 0-29.
+    smTRANS_PLAYDATA playData{};
+    playData.Level = CHAR_LEVEL_MAX;
+    auto veteran = Player();
+    veteran->smCharInfo.Level = CHAR_LEVEL_MAX - 1;
+    Require(playData.Level == CHAR_LEVEL_MAX && rsAcceptedLevel(veteran.get(), playData.Level) == CHAR_LEVEL_MAX,
+        "play data cannot carry the highest level");
+}
+
+// A soul stone whose monster is not loaded, or any stone used where no field is, is handed back; the summon read
+// the unresolved monster through a null pointer and took the server down.
+void TestSoulStoneWithoutMonster()
+{
+    auto player = Player();
+    // The server's stage table, as start-up allocates it before any field is read.
+    STG_AREA* previousStages = StageArea;
+    auto stages = std::make_unique<STG_AREA[]>(STAGE_AREA_MAX);
+    StageArea = stages.get();
+    struct Restore { STG_AREA* stages; ~Restore() { StageArea = stages; } } restore{previousStages};
+    for (DWORD stone = sin01; stone <= sin09; stone += sin01)
+        Require(OpenEnemyMonsterFromCristal(sinGP2 | stone, 0, 0, 0, player.get()) == -1,
+            "a soul stone without its monster was not handed back");
+    Require(OpenEnemyMonsterFromCristal(sinGP2 | sin10, 0, 0, 0, player.get()) == -1,
+        "a stone outside the soul stone tables was not handed back");
 }
 
 void TestCharacterReports()
@@ -225,6 +250,7 @@ int RunServerSessionTests()
 {
     TestReconnect();
     TestLevelReports();
+    TestSoulStoneWithoutMonster();
     TestCharacterReports();
     TestPartyJoins();
     TestSaturatedLife();
@@ -232,6 +258,6 @@ int RunServerSessionTests()
     TestPlayerKillReports();
     std::cout << "Reconnects need the session key from the same address; level reports stay within the "
                  "experience the server knows; character reports name the loaded character; party joins "
-                 "answer a request; kill reports name a connected killer.\n";
+                 "answer a request; kill reports name a connected killer; a soul stone without its monster is handed back.\n";
     return 0;
 }

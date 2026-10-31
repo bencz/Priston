@@ -154,9 +154,10 @@ The primary per-character motion update.  Used in **both** directions:
 | 28 | `DWORD` | `dwAutoCharCode` | Monster type code (`smCharInfo.dwAutoCharCode`); `0` for player characters |
 | 32 | `short[2]` | `wArea[2]` | `[0]` primary field code, `[1]` secondary field code |
 | 36 | `BYTE[4]` | `bUpdateInfo[4]` | Update counter: `[0]` triggers a `GETPLAYERINFO` request if it changes, `[1]` skill point counter, `[2]`/`[3]` unused (set 0) |
-| 40 | `BYTE[4]` | `bEventInfo[4]` | Packed events: `[0]` = character level (`TRANS_PLAYDATA_EVENT_LEVEL`), `[1]` = potion-use log (low 4 bits) and critical-hit flag (high 4 bits) (`TRANS_PLAYDATA_EVENT_POTION`), `[2]` = skill visual mask `dwDispAppSkill` (`TRANS_PLAYDATA_EVENT_SKIL`), `[3]` = count of appended effect sub-packets (`TRANS_PLAYDATA_EVENT_EXT`) |
+| 40 | `BYTE[4]` | `bEventInfo[4]` | Packed events: `[0]` unused, `[1]` = potion-use log (low 4 bits) and critical-hit flag (high 4 bits) (`TRANS_PLAYDATA_EVENT_POTION`), `[2]` = skill visual mask `dwDispAppSkill` (`TRANS_PLAYDATA_EVENT_SKIL`), `[3]` = count of appended effect sub-packets (`TRANS_PLAYDATA_EVENT_EXT`) |
+| 44 | `WORD` | `Level` | The character's level. It was a byte, which wrapped levels 256-285 to 0-29. The server takes it through `rsAcceptedLevel`, the rule of `smTRANSCODE_UPDATE_CINFO` (1..`CHAR_LEVEL_MAX`, within the experience it knows), so play data cannot raise a level either |
 
-Total fixed header size: **44 bytes**.
+Total fixed header size: **48 bytes** (two padding bytes after `Level`).
 
 #### Variable Part — `smTRANS_PLAYBUFF` array (`src/network/protocol/smPacket.h:1792–1795`)
 

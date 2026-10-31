@@ -493,6 +493,8 @@ bool rsReconnectMatches( const rsPLAYINFO &session , const rsPLAYINFO &requester
 	DWORD dwKeyLow , DWORD dwKeyHigh );
 int rsLevelLimit( const rsPLAYINFO &player );
 int rsAcceptedLevel( rsPLAYINFO *lpPlayInfo , int Level );
+// Summons a soul stone's monster at the player; -1 hands the stone back.
+int OpenEnemyMonsterFromCristal( DWORD dwItemCode , int x, int y, int z , rsPLAYINFO *lpPlayInfo );
 bool rsCharacterMatchesRecord( const rsPLAYINFO &player );
 bool rsAcceptsPartyJoin( rsPLAYINFO *lpPlayInfo , DWORD dwSerial );
 bool rsLogPlayerKilling( const rsPLAYINFO &victim , DWORD killerSerial );

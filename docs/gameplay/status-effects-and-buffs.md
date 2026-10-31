@@ -71,14 +71,15 @@ struct smTRANS_PLAYDATA {
     short  wArea[2];        // field codes
     BYTE   bUpdateInfo[4];  // version counters for re-sync triggers
     BYTE   bEventInfo[4];   // per-frame event flags:
-                            //   [0] = level
+                            //   [0] = unused
                             //   [1] = (PotionLog & 0x0F) | (AttackCritcal & 0xF)<<4
-                            //   [2] = 0 (reserved)
-                            //   [3] = dwDispAppSkill (SKILL_APPMASK_* bitmask)
+                            //   [2] = dwDispAppSkill (SKILL_APPMASK_* bitmask)
+                            //   [3] = count of appended effect sub-packets
+    WORD   Level;           // the character's level
 };
 ```
 
-`bEventInfo[3]` carries `dwDispAppSkill`, which is a bitmask of *active persistent skill visual
+`bEventInfo[2]` carries `dwDispAppSkill`, which is a bitmask of *active persistent skill visual
 flags* (`SKILL_APPMASK_EXTREME_SHIELD`, `SKILL_APPMASK_PHYSICAL_ABSORB`, etc.).
 
 ### `smEFFECT_ITEM` (smPacket.h:1822)

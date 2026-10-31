@@ -117,14 +117,14 @@ int smCHAR::RecvPlayData2( char *lpData )
 		smCharInfo.Life[1] = lpTransPlayData->Hp[1];	//체력최대치
 
 		if ( LevelLog ) {
-			if ( smCharInfo.State==smCHAR_STATE_USER && lpTransPlayData->bEventInfo[TRANS_PLAYDATA_EVENT_LEVEL]>LevelLog ) {
+			if ( smCharInfo.State==smCHAR_STATE_USER && lpTransPlayData->Level>LevelLog ) {
 				//상대방 레벨업
 				StartEffect( pX,pY+32*fONE,pZ , EFFECT_LEVELUP1 );
 				esPlaySound( 7, GetDistVolume( pX , pY , pZ ) );
 			}
 		}
 
-		LevelLog = lpTransPlayData->bEventInfo[TRANS_PLAYDATA_EVENT_LEVEL];
+		LevelLog = lpTransPlayData->Level;
 		PotionLog = lpTransPlayData->bEventInfo[TRANS_PLAYDATA_EVENT_POTION]&0x0F;
 		CriticalLog = lpTransPlayData->bEventInfo[TRANS_PLAYDATA_EVENT_POTION]>>4;
 		dwDispAppSkill = lpTransPlayData->bEventInfo[TRANS_PLAYDATA_EVENT_SKIL];

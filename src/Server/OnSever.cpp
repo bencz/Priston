@@ -2994,7 +2994,7 @@ int	OpenEnemyMonsterFromCristal( DWORD dwItemCode , int x, int y, int z , rsPLAY
 	STG_AREA	*lpStgArea;
 	STG_CHAR_INFO StgCharInfo;
 	smCHAR	*lpChar;
-	srCRISTAL_MONSTER	*lpCristalMonster;
+	srCRISTAL_MONSTER	*lpCristalMonster = nullptr;
 
 
 	int nRan = 0;
@@ -3024,6 +3024,10 @@ int	OpenEnemyMonsterFromCristal( DWORD dwItemCode , int x, int y, int z , rsPLAY
 			return FALSE;
 		}
 	}
+
+	// A stone whose monster is not loaded, or used outside a field, is handed back.
+	if ( !lpStgArea || !lpCristalMonster || !lpCristalMonster->lpCharInfo )
+		return -1;
 
 	StgCharInfo.PosiState = smCHAR_STATE_ENEMY;
 	StgCharInfo.smCharInfo.Life[0] = 100;
@@ -20785,14 +20789,12 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 
 		if ( lpPlayInfo->lpPartyMaster ) {
 			//파티가입자 변경된 정보 업데이트
-			//if ( lpPlayInfo->smCharInfo.Life[0]!=lpTransPlayData->Hp[0] || lpPlayInfo->smCharInfo.Level!=lpTransPlayData->bEventInfo[TRANS_PLAYDATA_EVENT_LEVEL] ) {
-				lpPlayInfo->lpPartyMaster->PartyUpdateFlag++;
-			//}
+			lpPlayInfo->lpPartyMaster->PartyUpdateFlag++;
 		}
 
 		lpPlayInfo->smCharInfo.Life[0] = lpTransPlayData->Hp[0];
 		lpPlayInfo->smCharInfo.Life[1] = lpTransPlayData->Hp[1];
-		lpPlayInfo->smCharInfo.Level = lpTransPlayData->bEventInfo[TRANS_PLAYDATA_EVENT_LEVEL];
+		lpPlayInfo->smCharInfo.Level = rsAcceptedLevel( lpPlayInfo , lpTransPlayData->Level );
 /*
 		if ( lpPlayInfo->srRecvPlayBuffCnt&0x1F && !lpPlayInfo->BadPlayer ) {
 			//레벨 제한구역 침범 유저 확인

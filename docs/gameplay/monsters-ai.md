@@ -304,8 +304,10 @@ set must not silently leave crystal/skill names unresolved. Crystal association
 uses the definition's internal name before `ConvertMonsterNames()` substitutes
 the localized display name. When the required definition is absent,
 `OpenMonsterFromCristal()` returns `FALSE`; the existing `THROWITEM` handler can
-then process the request as an ordinary ground drop. See the
-[item-use packet contract](../networking/packets-items-trade.md).
+then process the request as an ordinary ground drop. The soul stones (`GP2` 01-09,
+`OpenEnemyMonsterFromCristal`) hand the stone back (`-1`) when their monster is not resolved or no field is
+under the player; none of their 63 names resolves against the installed definitions today, so they summon
+nothing. See the [item-use packet contract](../networking/packets-items-trade.md).
 
 ### Field startup
 
