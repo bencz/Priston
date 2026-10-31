@@ -2302,245 +2302,164 @@ void cAssaTraceMeshDestParticle::Draw(POINT3D *pPosi, POINT3D *pAngle)
 }
 
 
-cAssaMotionBlur::cAssaMotionBlur()
+bool AssaCharacterTrail::StartTrail(smCHAR *character, int liveTime, const char *texture)
 {
-	SearchObj1 = smLib3d::NoIndex;
-	SearchObj2 = smLib3d::NoIndex;
-	MyCharacterFlag = FALSE;
-	Scale = 1.f;
-}
-
-cAssaMotionBlur::~cAssaMotionBlur()
-{
-}
-
-// A monster's blur ends with the monster: a field change or a reused slot leaves no motion to trail.
-bool cAssaMotionBlur::CharacterPresent() const
-{
-	if(!pChar)
+	Max_Time = 0;
+	if ( !character )
 		return false;
-	if(MyCharacterFlag)
-		return pChar->MotionInfo != nullptr;
-	return pChar->Flag && pChar->dwObjectSerial == Serial && pChar->MotionInfo;
+	Actor = ActorRef::Of(character);
+	pChar = character;
+	LiveTime = liveTime;
+	TimeCount = 0;
+	StartDelay = 0;
+
+	const int *material = AssaSearchTexture(texture, SMMAT_BLEND_LAMP);
+	if ( !material )
+	{
+		Utils_Log(LOG_DEBUG, "Trail texture unavailable: %s", texture);
+		return false;
+	}
+	// Two triangles per sample; v runs from the newest sample to the oldest.
+	constexpr float step = 1.0f / Samples;
+	for ( int sample = 0; sample < Samples; sample++ )
+	{
+		const float v0 = sample * step;
+		const float v1 = v0 + step;
+		TexLinks[sample*2] = {};
+		TexLinks[sample*2].v[0] = v0;
+		TexLinks[sample*2].v[1] = v0;
+		TexLinks[sample*2].v[2] = v1;
+		TexLinks[sample*2].u[0] = 0;
+		TexLinks[sample*2].u[1] = 1;
+		TexLinks[sample*2].u[2] = 0;
+		TexLinks[sample*2+1] = {};
+		TexLinks[sample*2+1].v[0] = v1;
+		TexLinks[sample*2+1].v[1] = v0;
+		TexLinks[sample*2+1].v[2] = v1;
+		TexLinks[sample*2+1].u[0] = 0;
+		TexLinks[sample*2+1].u[1] = 1;
+		TexLinks[sample*2+1].u[2] = 1;
+
+		const int vertex = sample * 2;
+		Faces[sample*2].lpTexLink = &TexLinks[sample*2];
+		Faces[sample*2].v[0] = vertex;
+		Faces[sample*2].v[1] = vertex + 1;
+		Faces[sample*2].v[2] = vertex + 2;
+		Faces[sample*2].v[3] = *material;
+		Faces[sample*2+1].lpTexLink = &TexLinks[sample*2+1];
+		Faces[sample*2+1].v[0] = vertex + 2;
+		Faces[sample*2+1].v[1] = vertex + 1;
+		Faces[sample*2+1].v[2] = vertex + 3;
+		Faces[sample*2+1].v[3] = *material;
+	}
+	Max_Time = 50000;
+	return true;
 }
 
-void cAssaMotionBlur::Main()
+void AssaCharacterTrail::Main()
 {
- 	if(MyCharacterFlag)
-	{
-		if(lpCurPlayer != pChar)
-			pChar = lpCurPlayer;
-	}
-	if(!CharacterPresent())
+	smCHAR *actor = Actor.Resolve();
+	if ( !actor )
 	{
 		Time = Max_Time;
 		return;
 	}
+	pChar = actor;
 
 	TimeCount++;
 	if(StartDelay == 0)
 	{
 		if(LiveTime <= Time)
 			Time = Max_Time;
-		else
-		{
-			//무한 루프를 돌리기 위해서..
- 			if(Time+70 >= Max_Time)
+		else if(Time+70 >= Max_Time)
 			Time = 0;
-		}
 	}
-	else
+	else if(TimeCount >= StartDelay)
 	{
- 		if(TimeCount >= StartDelay)
-		{
-			StartDelay = 0;
-			TimeCount = 0;
-		}
+		StartDelay = 0;
+		TimeCount = 0;
 	}
 }
 
-//static smTEXLINK MotionBlurTexLink[64];		//텍스쳐 좌표
-//static smVERTEX  MotionBlurVertex[32];
-//static smFACE	 MotionBlurFace[32];
-static smTEXLINK MotionBlurTexLink[128];		//텍스쳐 좌표
-static smVERTEX  MotionBlurVertex[64];
-static smFACE	 MotionBlurFace[64];
-void cAssaMotionBlur::Draw(POINT3D *pPosi , POINT3D *pAngle)
+void AssaCharacterTrail::Draw(POINT3D *pPosi , POINT3D *pAngle)
 {
- 	if(StartDelay > 0)
+	if ( StartDelay > 0 || Time >= Max_Time )
 		return;
-	if(Time >= Max_Time || !CharacterPresent())
+	smCHAR *actor = Actor.Resolve();
+	if ( !actor )
 		return;
 
-	int mLevel = 32;
-	int mFrames = 30;
-	int mLevel2 = 0;
-	DWORD pframe;
-	int	vcnt = 0;
-	smVERTEX	*lpVertex;
-	smFACE		*lpFace;
-
-	mLevel2 = mLevel<<1;
-
-	lpVertex = MotionBlurVertex;
-	lpFace = MotionBlurFace;
-
-	POINT3D angle;
- 	memcpy( &angle, &pChar->Angle , sizeof( POINT3D ) );
+	POINT3D angle = actor->Angle;
 	angle.y = (-angle.y+ANGLE_180)&ANGCLIP;
-	smLib3d::Matrix sampledWorld;
-	for( int cnt=0;cnt<mLevel;cnt++)
+	for ( int sample = 0; sample < Samples; sample++ )
 	{
-		pframe = pChar->frame-(cnt*mFrames);
-		if ( pframe<pChar->MotionInfo->StartFrame )
-			pframe = pChar->MotionInfo->StartFrame;
- 		vcnt = cnt<<1;
-
-		{
-			if (!CharacterPose || !pChar->GetNodeTransform(*CharacterPose, SearchObj1, pframe, POINT3D{angle.x, angle.y, angle.z}, sampledWorld)) return;
-		}
-		lpVertex[vcnt].x = pChar->pX + int((float)(int(sampledWorld(0, 3) * fONE) - pChar->pX)*Scale);
-		lpVertex[vcnt].z = pChar->pZ + int((float)(int(sampledWorld(2, 3) * fONE) - pChar->pZ)*Scale);
-		lpVertex[vcnt].y = pChar->pY + int((float)(int(sampledWorld(1, 3) * fONE) - pChar->pY)*Scale);
-		vcnt++;
-
-		{
-			// Both endpoints belong to the historical pose evaluated above.
-			if (SearchObj2 >= CharacterPose->World().size()) return;
-			sampledWorld = CharacterPose->World()[SearchObj2];
-		}
-		lpVertex[vcnt].x = pChar->pX + int((float)(int(sampledWorld(0, 3) * fONE) - pChar->pX)*Scale);
-		lpVertex[vcnt].z = pChar->pZ + int((float)(int(sampledWorld(2, 3) * fONE) - pChar->pZ)*Scale);
-		lpVertex[vcnt].y = pChar->pY + int((float)(int(sampledWorld(1, 3) * fONE) - pChar->pY)*Scale);
+		DWORD frame = actor->frame - sample*30;
+		if ( frame < actor->MotionInfo->StartFrame )
+			frame = actor->MotionInfo->StartFrame;
+		if ( !Sample(*actor, frame, angle, Vertices[sample*2], Vertices[sample*2+1]) )
+			return;
 	}
 
-	//클리핑 모드값
-	int ClipStates = ( SMCLIP_NEARZ | SMCLIP_FARZ | SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM );
-
-    Priston::Render::projectedGeometry.Init();
+	Priston::Render::projectedGeometry.Init();
 	Priston::Render::projectedGeometry.SetMaterialGroup(smMaterialGroup);
-
 	Priston::Render::projectedGeometry.SetCameraPosi(pPosi->x, pPosi->y, pPosi->z, pAngle->x, pAngle->y, pAngle->z);
-	for ( int cnt = 0; cnt<mLevel2; cnt++ )
-		Priston::Render::projectedGeometry.AddObjectVertex( &lpVertex[cnt] );
+	for ( smVERTEX &vertex : Vertices )
+		Priston::Render::projectedGeometry.AddObjectVertex( &vertex );
 
-	smVERTEX *vp1,*vp2;
-	smVERTEX *vp3,*vp4;
-	for ( int cnt = 0; cnt<( mLevel2 - 2 ); cnt += 2 )
+	// A segment whose ends did not move between two samples draws nothing.
+	for ( int vertex = 0; vertex < Samples*2 - 2; vertex += 2 )
 	{
-		vp1 = &lpVertex[cnt];
-		vp2 = &lpVertex[cnt+1];
-		vp3 = &lpVertex[cnt+2];
-		vp4 = &lpVertex[cnt+3];
-
-		if ( vp1->x!=vp3->x || vp1->y!=vp3->y || vp1->z!=vp3->z ||
-			 vp2->x!=vp4->x || vp2->y!=vp4->y || vp2->z!=vp4->z ) {
-		    Priston::Render::projectedGeometry.AddObjectFace( &lpFace[cnt] );
-			Priston::Render::projectedGeometry.AddObjectFace( &lpFace[cnt+1] );
+		const smVERTEX &a = Vertices[vertex], &b = Vertices[vertex+1];
+		const smVERTEX &c = Vertices[vertex+2], &d = Vertices[vertex+3];
+		if ( a.x!=c.x || a.y!=c.y || a.z!=c.z || b.x!=d.x || b.y!=d.y || b.z!=d.z )
+		{
+			Priston::Render::projectedGeometry.AddObjectFace( &Faces[vertex] );
+			Priston::Render::projectedGeometry.AddObjectFace( &Faces[vertex+1] );
 		}
 	}
+	if ( !Priston::Render::projectedGeometry.nRendFace )
+		return;
 
-	if (Priston::Render::projectedGeometry.nRendFace)
-	{
-    	//이부분 고쳐야 한다.
-		int alpha = Priston::Render::projectedGeometry.Color_A;
-		Priston::Render::projectedGeometry.Color_A = Alpha;
-
-		Priston::Render::projectedGeometry.SetClipStates( ClipStates );				// 클리핑 선택
-		Priston::Render::projectedGeometry.ClipRendFace();							// 전체 렌더링 페이스를 클리핑
-		Priston::Render::projectedGeometry.GeomVertex2D( FALSE );						// 버텍스를 2D좌표로 변환
-		Priston::Render::projectedGeometry.RenderD3D();
-
-		Priston::Render::projectedGeometry.Color_A = Alpha;
-	}
+	const int tint = Priston::Render::projectedGeometry.Color_A;
+	if ( Alpha )
+		Priston::Render::projectedGeometry.Color_A = *Alpha;
+	Priston::Render::projectedGeometry.SetClipStates( SMCLIP_NEARZ | SMCLIP_FARZ | SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM );
+	Priston::Render::projectedGeometry.ClipRendFace();
+	Priston::Render::projectedGeometry.GeomVertex2D( FALSE );
+	Priston::Render::projectedGeometry.RenderD3D();
+	Priston::Render::projectedGeometry.Color_A = tint;
 }
-
 
 void cAssaMotionBlur::Start(smCHAR *character, char *meshName1, char *meshName2, int liveTime)
 {
-	if(character == NULL)
-		return;
-	Serial = character->dwObjectSerial;
-
-	TimeCount = 0;
-	LiveTime = liveTime;
-	Alpha = 0;
-
-	pChar = character;
-	if(pChar->BodyModel == NULL)
-		return;
-	CharacterPose.reset();
-    if (pChar->BodyModel) CharacterPose.emplace(pChar->BodyModel->model);
-    SearchObj1 = CharacterPose ? CharacterPose->Source().FindNode(meshName1) : smLib3d::NoIndex; //오브젝트를 읽는다
-	SearchObj2 = CharacterPose ? CharacterPose->Source().FindNode(meshName2) : smLib3d::NoIndex; //오브젝트를 읽는다
-
-	if(character == lpCurPlayer)
-		MyCharacterFlag = TRUE;
-
-
-	int matNum =  *AssaSearchTexture("m_DoomG-01.bmp", SMMAT_BLEND_LAMP);
-	//CreateTextureMaterial( "Effect\\Temp\\m_DoomG-01.bmp" ,NULL , TRUE , FALSE ,FALSE  , SMMAT_BLEND_LAMP);//ALPHA );
-	//ReadTextures();
-	float fBlurLevel = 1.0f/32;
-	int TlCnt = 0;
-	float fVCnt = 0;
-	float fVCnt2 = 0+ fBlurLevel;
-
-	for( int cnt=0; cnt<32; cnt++ ) {
-
-		MotionBlurTexLink[TlCnt].NextTex  = 0;
-		MotionBlurTexLink[TlCnt].hTexture = 0;
-		MotionBlurTexLink[TlCnt].v[0] = fVCnt;
-		MotionBlurTexLink[TlCnt].v[1] = fVCnt;
-		MotionBlurTexLink[TlCnt].v[2] = fVCnt2;
-		MotionBlurTexLink[TlCnt].u[0] = 0;
-		MotionBlurTexLink[TlCnt].u[1] = 1;
-		MotionBlurTexLink[TlCnt].u[2] = 0;
-
-		TlCnt++;
-
-		MotionBlurTexLink[TlCnt].NextTex  = 0;
-		MotionBlurTexLink[TlCnt].hTexture = 0;
-		MotionBlurTexLink[TlCnt].v[0] = fVCnt2;
-		MotionBlurTexLink[TlCnt].v[1] = fVCnt;
-		MotionBlurTexLink[TlCnt].v[2] = fVCnt2;
-		MotionBlurTexLink[TlCnt].u[0] = 0;
-		MotionBlurTexLink[TlCnt].u[1] = 1;
-		MotionBlurTexLink[TlCnt].u[2] = 1;
-
-		TlCnt++;
-
-		fVCnt = fVCnt2;
-		fVCnt2 += fBlurLevel;
-
-	}
-
-	int MbCnt = 0;
-	int MvCnt = 0;
-
- 	ZeroMemory( MotionBlurVertex , sizeof( smVERTEX ) * 64 );
-
-	for ( int cnt = 0; cnt<32; cnt++ )
+	if ( !character || !character->BodyModel || !StartTrail(character, liveTime, "m_DoomG-01.bmp") )
 	{
-
-		MotionBlurFace[ MbCnt ].lpTexLink = &MotionBlurTexLink[MbCnt];
-		MotionBlurFace[ MbCnt ].v[0] = MvCnt;
-		MotionBlurFace[ MbCnt ].v[1] = MvCnt+1;
-		MotionBlurFace[ MbCnt ].v[2] = MvCnt+2;
-		MotionBlurFace[ MbCnt ].v[3] = matNum;
-		MbCnt++;
-
-		MotionBlurFace[ MbCnt ].lpTexLink = &MotionBlurTexLink[MbCnt];
-		MotionBlurFace[ MbCnt ].v[0] = MvCnt+2;
-		MotionBlurFace[ MbCnt ].v[1] = MvCnt+1;
-		MotionBlurFace[ MbCnt ].v[2] = MvCnt+3;
-		MotionBlurFace[ MbCnt ].v[3] = matNum;
-		MbCnt++;
-		MvCnt+=2;
+		Max_Time = 0;
+		return;
 	}
-	Max_Time = 50000;
+	Alpha = 0;
+	CharacterPose.reset();
+	CharacterPose.emplace(character->BodyModel->model);
+	SearchObj1 = CharacterPose->Source().FindNode(meshName1);
+	SearchObj2 = CharacterPose->Source().FindNode(meshName2);
+}
 
-	StartDelay = 0;
+bool cAssaMotionBlur::Sample(smCHAR &actor, DWORD frame, const POINT3D &angle, smVERTEX &first, smVERTEX &second)
+{
+	// Both points belong to one historical pose of the body the blur started on.
+	smLib3d::Matrix world;
+	if ( !CharacterPose || !actor.GetNodeTransform(*CharacterPose, SearchObj1, frame, angle, world) )
+		return false;
+	if ( SearchObj2 >= CharacterPose->World().size() )
+		return false;
+	const auto place = [&](smVERTEX &vertex, const smLib3d::Matrix &node) {
+		vertex.x = actor.pX + int((float)(int(node(0, 3) * fONE) - actor.pX)*Scale);
+		vertex.z = actor.pZ + int((float)(int(node(2, 3) * fONE) - actor.pZ)*Scale);
+		vertex.y = actor.pY + int((float)(int(node(1, 3) * fONE) - actor.pY)*Scale);
+	};
+	place(first, world);
+	place(second, CharacterPose->World()[SearchObj2]);
+	return true;
 }
 
 
@@ -2869,243 +2788,40 @@ void AssaSkill3SwiftAxe::Main()
 
 
 
-AssaSkillWeaponMotionBlur::AssaSkillWeaponMotionBlur()
-{
-	MyCharacterFlag = FALSE;
-	LiveTime = TimeCount = StartDelay = 0;
-}
-
-AssaSkillWeaponMotionBlur::~AssaSkillWeaponMotionBlur()
-{
-}
-
-void AssaSkillWeaponMotionBlur::Main()
-{
-	if (Max_Time == 0)
-		return;
- 	if(MyCharacterFlag)
-	{
-		if(lpCurPlayer != pChar)
-			pChar = lpCurPlayer;
-	}
-
-	TimeCount++;
-	if(StartDelay == 0)
-	{
-		if(LiveTime <= Time)
-			Time = Max_Time;
-		else
-		{
-			//무한 루프를 돌리기 위해서..
- 			if(Time+70 >= Max_Time)
-			Time = 0;
-		}
-	}
-	else
-	{
- 		if(TimeCount >= StartDelay)
-		{
-			StartDelay = 0;
-			TimeCount = 0;
-		}
-	}
-}
-
-void AssaSkillWeaponMotionBlur::Draw(POINT3D *pPosi , POINT3D *pAngle)
-{
- 	if(StartDelay > 0)
-		return;
-	if(Time >= Max_Time)
-		return;
-
-	int mLevel = 32;
-	int mFrames = 30;
-	int mLevel2 = 0;
-	DWORD pframe;
-	int	vcnt = 0;
-	smVERTEX	*lpVertex;
-	smFACE		*lpFace;
-
-	mLevel2 = mLevel<<1;
-
-	lpVertex = MotionBlurVertex;
-	lpFace = MotionBlurFace;
-
-	POINT3D angle;
- 	memcpy( &angle, &pChar->Angle , sizeof( POINT3D ) );
-	angle.y = (-angle.y+ANGLE_180)&ANGCLIP;
-
-
-	POINT3D weaponTopPos;
-	POINT3D weaponBottomPos;
-
-	memset(&weaponTopPos, 0, sizeof(weaponTopPos));
- 	memset(&weaponBottomPos, 0, sizeof(weaponBottomPos));
-	weaponBottomPos.z = pChar->HvRightHand.SizeMax;
-
-	//양손 무기 5도 기울어짐..
-	int cnt;
-	int sin;
-	int cos;
-	if ( pChar->dwActionItemTwoHand )
-	{
-		cnt = (-ANGLE_45/5)&ANGCLIP;
-
-		sin = GetSin[cnt]>>8;
-		cos = GetCos[cnt]>>8;
-
-		weaponTopPos.y = -( weaponTopPos.z * sin )>>8;
-		weaponTopPos.z =  ( weaponTopPos.z * cos )>>8;
-
-		weaponBottomPos.y = -( weaponBottomPos.z * sin )>>8;
-		weaponBottomPos.z =  ( weaponBottomPos.z * cos )>>8;
-	}
-
-	smLib3d::Matrix sampledWorld;
-    smLib3d::Vec3 attachmentPoint;
-
-
-	for(cnt=0;cnt<mLevel;cnt++)
-	{
-		pframe = pChar->frame-(cnt*mFrames);
-		if ( pframe<pChar->MotionInfo->StartFrame )
-			pframe = pChar->MotionInfo->StartFrame;
- 		vcnt = cnt<<1;
-
-		{
-			if (!pChar->GetNodeTransform(pChar->HvRightHand.Socket, pframe, POINT3D{angle.x, angle.y, angle.z}, sampledWorld)) return;
-		}
-		attachmentPoint = smLib3d::TransformPoint(sampledWorld, {weaponTopPos.x / double(fONE), weaponTopPos.z / double(fONE), weaponTopPos.y / double(fONE)});
-
-		lpVertex[vcnt].x = int(attachmentPoint.x * fONE);
-		lpVertex[vcnt].z = int(attachmentPoint.z * fONE);
-		lpVertex[vcnt].y = int(attachmentPoint.y * fONE);
-		vcnt++;
-
-		attachmentPoint = smLib3d::TransformPoint(sampledWorld, {weaponBottomPos.x / double(fONE), weaponBottomPos.z / double(fONE), weaponBottomPos.y / double(fONE)});
-
-		lpVertex[vcnt].x = int(attachmentPoint.x * fONE);
-		lpVertex[vcnt].z = int(attachmentPoint.z * fONE);
-		lpVertex[vcnt].y = int(attachmentPoint.y * fONE);
-	}
-
-	//클리핑 모드값
-	int ClipStates = ( SMCLIP_NEARZ | SMCLIP_FARZ | SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM );
-
-    Priston::Render::projectedGeometry.Init();
-	Priston::Render::projectedGeometry.SetMaterialGroup(smMaterialGroup);
-
-	Priston::Render::projectedGeometry.SetCameraPosi(pPosi->x, pPosi->y, pPosi->z, pAngle->x, pAngle->y, pAngle->z);
-	for (cnt = 0; cnt<mLevel2; cnt++)
-		Priston::Render::projectedGeometry.AddObjectVertex( &lpVertex[cnt] );
-
-	smVERTEX *vp1,*vp2;
-	smVERTEX *vp3,*vp4;
-	for (cnt = 0; cnt<(mLevel2-2); cnt+=2)
-	{
-		vp1 = &lpVertex[cnt];
-		vp2 = &lpVertex[cnt+1];
-		vp3 = &lpVertex[cnt+2];
-		vp4 = &lpVertex[cnt+3];
-
-		if ( vp1->x!=vp3->x || vp1->y!=vp3->y || vp1->z!=vp3->z ||
-			 vp2->x!=vp4->x || vp2->y!=vp4->y || vp2->z!=vp4->z ) {
-			Priston::Render::projectedGeometry.AddObjectFace( &lpFace[cnt] );
-			Priston::Render::projectedGeometry.AddObjectFace( &lpFace[cnt+1] );
-		}
-	}
-
-	if (Priston::Render::projectedGeometry.nRendFace)
-	{
-        Priston::Render::projectedGeometry.SetClipStates( ClipStates );				// 클리핑 선택
-		Priston::Render::projectedGeometry.ClipRendFace();							// 전체 렌더링 페이스를 클리핑
-		Priston::Render::projectedGeometry.GeomVertex2D( FALSE );						// 버텍스를 2D좌표로 변환
-		Priston::Render::projectedGeometry.RenderD3D();
-	}
-}
-
-
 void AssaSkillWeaponMotionBlur::Start(smCHAR *character, int liveTime, const char *texture)
 {
-	if(character == NULL)
-		return;
+	StartTrail(character, liveTime, texture);
+}
 
-	TimeCount = 0;
-	LiveTime = liveTime;
-
-	pChar = character;
-	if(character == lpCurPlayer)
-		MyCharacterFlag = TRUE;
-
-	const int *material = static_cast<const int*>(AssaSearchTexture(const_cast<char *>(texture), SMMAT_BLEND_LAMP));
-	if (!material)
+bool AssaSkillWeaponMotionBlur::Sample(smCHAR &actor, DWORD frame, const POINT3D &angle, smVERTEX &first, smVERTEX &second)
+{
+	POINT3D top{};
+	POINT3D bottom{};
+	bottom.z = actor.HvRightHand.SizeMax;
+	// Two-handed weapons are held 9 degrees forward.
+	if ( actor.dwActionItemTwoHand )
 	{
-		Utils_Log(LOG_DEBUG, "Weapon trail unavailable: %s", texture);
-		Max_Time = 0;
-		return;
-	}
-	const int matNum = *material;
-
-	float fBlurLevel = 1.0f/32;
-	int TlCnt = 0;
-	float fVCnt = 0;
-	float fVCnt2 = 0+ fBlurLevel;
-
-	for( int cnt=0; cnt<32; cnt++ ) {
-
-		MotionBlurTexLink[TlCnt].NextTex  = 0;
-		MotionBlurTexLink[TlCnt].hTexture = 0;
-		MotionBlurTexLink[TlCnt].v[0] = fVCnt;
-		MotionBlurTexLink[TlCnt].v[1] = fVCnt;
-		MotionBlurTexLink[TlCnt].v[2] = fVCnt2;
-		MotionBlurTexLink[TlCnt].u[0] = 0;
-		MotionBlurTexLink[TlCnt].u[1] = 1;
-		MotionBlurTexLink[TlCnt].u[2] = 0;
-
-		TlCnt++;
-
-		MotionBlurTexLink[TlCnt].NextTex  = 0;
-		MotionBlurTexLink[TlCnt].hTexture = 0;
-		MotionBlurTexLink[TlCnt].v[0] = fVCnt2;
-		MotionBlurTexLink[TlCnt].v[1] = fVCnt;
-		MotionBlurTexLink[TlCnt].v[2] = fVCnt2;
-		MotionBlurTexLink[TlCnt].u[0] = 0;
-		MotionBlurTexLink[TlCnt].u[1] = 1;
-		MotionBlurTexLink[TlCnt].u[2] = 1;
-
-		TlCnt++;
-
-		fVCnt = fVCnt2;
-		fVCnt2 += fBlurLevel;
-
+		const int tilt = (-ANGLE_45/5)&ANGCLIP;
+		const int sin = GetSin[tilt]>>8;
+		const int cos = GetCos[tilt]>>8;
+		top.y = -( top.z * sin )>>8;
+		top.z =  ( top.z * cos )>>8;
+		bottom.y = -( bottom.z * sin )>>8;
+		bottom.z =  ( bottom.z * cos )>>8;
 	}
 
-	int MbCnt = 0;
-	int MvCnt = 0;
-
- 	ZeroMemory( MotionBlurVertex , sizeof( smVERTEX ) * 64 );
-
-	for ( int cnt = 0; cnt<32; cnt++ )
-	{
-
-		MotionBlurFace[ MbCnt ].lpTexLink = &MotionBlurTexLink[MbCnt];
-		MotionBlurFace[ MbCnt ].v[0] = MvCnt;
-		MotionBlurFace[ MbCnt ].v[1] = MvCnt+1;
-		MotionBlurFace[ MbCnt ].v[2] = MvCnt+2;
-		MotionBlurFace[ MbCnt ].v[3] = matNum;
-		MbCnt++;
-
-		MotionBlurFace[ MbCnt ].lpTexLink = &MotionBlurTexLink[MbCnt];
-		MotionBlurFace[ MbCnt ].v[0] = MvCnt+2;
-		MotionBlurFace[ MbCnt ].v[1] = MvCnt+1;
-		MotionBlurFace[ MbCnt ].v[2] = MvCnt+3;
-		MotionBlurFace[ MbCnt ].v[3] = matNum;
-		MbCnt++;
-		MvCnt+=2;
-	}
-	Max_Time = 50000;
-
-	StartDelay = 0;
+	smLib3d::Matrix world;
+	if ( !actor.GetNodeTransform(actor.HvRightHand.Socket, frame, angle, world) )
+		return false;
+	const auto place = [&](smVERTEX &vertex, const POINT3D &offset) {
+		const smLib3d::Vec3 point = smLib3d::TransformPoint(world, {offset.x / double(fONE), offset.z / double(fONE), offset.y / double(fONE)});
+		vertex.x = int(point.x * fONE);
+		vertex.z = int(point.z * fONE);
+		vertex.y = int(point.y * fONE);
+	};
+	place(first, top);
+	place(second, bottom);
+	return true;
 }
 
 AssaSkill3ElementalShot::AssaSkill3ElementalShot()

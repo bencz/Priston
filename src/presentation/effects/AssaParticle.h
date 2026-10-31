@@ -8,6 +8,10 @@
 #ifndef _ASSA_PARTICLE_
 #define _ASSA_PARTICLE_
 
+#include <optional>
+
+#include "presentation/effects/ActorRef.h"
+
 #define ASSA_SHOT_LASER		100
 #define ASSA_SHOT_SPARK		120
 #define ASSA_SHOT_WATER		130
@@ -236,43 +240,57 @@ private:
 };
 
 
-//특정 2지점을 잇는 잔상을 그린다.
-class cAssaMotionBlur : public cASSAEFFECT
+// A trail between two points of an actor, drawn over its last 32 animation samples, 30 frames apart. It ends
+// when the actor closes or its slot holds another actor.
+class AssaCharacterTrail : public cASSAEFFECT
 {
 public:
-	cAssaMotionBlur();
-	~cAssaMotionBlur();
-
 	void Main();
 	void Draw(POINT3D *pPosi , POINT3D *pAngle);
-
-	void Start(smCHAR *character, char *meshName1, char *meshName2, int liveTime = 140);
-	bool CharacterPresent() const;
-	DWORD Serial{};
 	void SetDelay(int startDelay)
 	{
 		StartDelay = startDelay;
 	}
+
+protected:
+	static constexpr int Samples = 32;
+
+	bool StartTrail(smCHAR *character, int liveTime, const char *texture);
+	// The trail's two points at an animation frame, in world fixed-point units.
+	virtual bool Sample(smCHAR &actor, DWORD frame, const POINT3D &angle, smVERTEX &first, smVERTEX &second) = 0;
+
+	ActorRef			Actor;
+	std::optional<int>	Alpha;		// the tint alpha while the trail draws; none keeps the current one
+
+private:
+	int			LiveTime = 0;
+	int			TimeCount = 0;
+	int			StartDelay = 0;
+	smVERTEX	Vertices[Samples * 2]{};
+	smFACE		Faces[Samples * 2]{};
+	smTEXLINK	TexLinks[Samples * 2]{};
+};
+
+// A blur between two nodes of an actor's body (monster and NPC weapon swings).
+class cAssaMotionBlur : public AssaCharacterTrail
+{
+public:
+	void Start(smCHAR *character, char *meshName1, char *meshName2, int liveTime = 140);
 	void SetAlpha(int alpha)
 	{
 		Alpha = alpha;
 	}
-	smLib3d::Index SearchObj1{smLib3d::NoIndex};
-	smLib3d::Index SearchObj2{smLib3d::NoIndex};
-	BOOL		MyCharacterFlag;
-
-	int			LiveTime;
-	int			TimeCount;
-
-	int			StartDelay;
-	float		Scale;
-
-	int			Alpha;
 	void SetScale(float scale)
 	{
 		Scale = scale;
 	}
 
+private:
+	bool Sample(smCHAR &actor, DWORD frame, const POINT3D &angle, smVERTEX &first, smVERTEX &second) override;
+
+	smLib3d::Index SearchObj1{smLib3d::NoIndex};
+	smLib3d::Index SearchObj2{smLib3d::NoIndex};
+	float		Scale = 1.f;
 };
 
 //특정 2지점의 페이스 에니메이션
@@ -327,26 +345,14 @@ private:
 	//int			LiveCount;
 };
 
-class AssaSkillWeaponMotionBlur : public cASSAEFFECT
+// The blade of the weapon in the actor's right hand.
+class AssaSkillWeaponMotionBlur : public AssaCharacterTrail
 {
 public:
-	AssaSkillWeaponMotionBlur();
-	~AssaSkillWeaponMotionBlur();
-
-	void Main();
-	void Draw(POINT3D *pPosi , POINT3D *pAngle);
-
 	void Start(smCHAR *character, int liveTime = 140, const char *texture = "ft3_boneCrash.bmp");
-	void SetDelay(int startDelay)
-	{
-		StartDelay = startDelay;
-	}
-	BOOL		MyCharacterFlag;
 
-	int			LiveTime;
-	int			TimeCount;
-
-	int			StartDelay;
+private:
+	bool Sample(smCHAR &actor, DWORD frame, const POINT3D &angle, smVERTEX &first, smVERTEX &second) override;
 };
 
 

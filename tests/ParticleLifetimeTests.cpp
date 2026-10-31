@@ -2,6 +2,7 @@
 #include "platform/Types.h"
 #include "app/sinLinkHeader.h"
 #include "app/HoLinkHeader.h"
+#include "app/playmain.h"
 #include "presentation/effects/AssaParticle.h"
 #include "presentation/effects/AssaUtil.h"
 #include "presentation/effects/HoNewParticleLinkHeader.h"
@@ -126,9 +127,9 @@ void RequireAuraEnds()
     Require(g_NewParticleMgr.RunningCount() == 0, "the Alas aura's particles outlived the buff");
 }
 
-// A monster's weapon blur outlives no monster: leaving the field closes it mid-swing, and its slot may hold another
-// monster by the next frame.
-void RequireMotionBlurEndsWithMonster()
+// A trail outlives no actor: leaving the field closes a monster or player mid-swing, and its slot may hold another
+// actor by the next frame.
+void RequireTrailsEndWithActor()
 {
     smLib3d::Asset skeleton;
     skeleton.nodes.resize(2);
@@ -164,6 +165,43 @@ void RequireMotionBlurEndsWithMonster()
         Require(blur.Time == blur.Max_Time, reused ? "the blur trails the slot's next monster" :
             "the blur outlived its monster's field");
     }
+
+    // A skill's weapon trail on another player: the same close mid-trail, now through the right-hand weapon.
+    LoadResFile("Effect\\AssaEffect\\Skill3Texture\\ft3_boneCrash.bmp", false);
+    smCHAR fighter{};
+    fighter.Flag = fighter.FlagShow = TRUE;
+    fighter.dwObjectSerial = 21;
+    fighter.SetModels(model);
+    fighter.MotionInfo = &motion;
+    AssaSkillWeaponMotionBlur trail;
+    trail.Start(&fighter, 140);
+    ++trail.Time;
+    trail.Main();
+    Require(trail.Time < trail.Max_Time, "the weapon trail did not start");
+    fighter.Close();
+    Require(!fighter.FlagShow, "a closed actor still asks to be drawn");
+    POINT3D camera{}, angle{};
+    trail.Draw(&camera, &angle);
+    ++trail.Time;
+    trail.Main();
+    Require(trail.Time == trail.Max_Time, "the weapon trail outlived its player");
+
+    // The local player's trail follows lpCurPlayer when the game moves the player to another object.
+    smCHAR* previous = lpCurPlayer;
+    smCHAR before{}, after{};
+    before.Flag = TRUE;
+    before.SetModels(model);
+    before.MotionInfo = &motion;
+    lpCurPlayer = &before;
+    AssaSkillWeaponMotionBlur own;
+    own.Start(&before, 140);
+    after = before;
+    lpCurPlayer = &after;
+    ++own.Time;
+    own.Main();
+    const bool followed = own.Time < own.Max_Time && own.pChar == &after;
+    lpCurPlayer = previous;
+    Require(followed, "the local player's trail stayed on the player's previous object");
     CloseAssaRes();
 }
 }
@@ -175,7 +213,7 @@ int RunParticleLifetimeTests()
     RequireEnds(resources, "SoulShock", 5.0f);
     RequireParticleIdsAndBudget(resources);
     RequireAuraEnds();
-    RequireMotionBlurEndsWithMonster();
+    RequireTrailsEndWithActor();
     std::cout << "One-shot skill particles, skill auras and monster blurs end after their time.\n";
     return 0;
 }

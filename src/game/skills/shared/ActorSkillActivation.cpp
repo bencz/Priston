@@ -556,7 +556,7 @@ int smCHAR::BeginSkill( int SkilCode , int Level , smCHAR *lpTarChar , int x, in
 		break;
 
 	case SKILL_PLAY_DESTROYER:
-		SkillWarriorDestroyerBlade(this, 3.0f );          //¿‹ªÛ
+		SkillWeaponTrail( this , 3.0f );          //¿‹ªÛ
 		break;
 
 	case SKILL_PLAY_BERSERKER:
@@ -564,7 +564,7 @@ int smCHAR::BeginSkill( int SkilCode , int Level , smCHAR *lpTarChar , int x, in
 		break;
 
 	case SKILL_PLAY_CYCLONE_STRIKE:
-		SkillWarriorCycloneStrikeBlade( this , 3 );
+		SkillWeaponTrail( this , 3 );
 		SkillPlaySound( SKILL_SOUND_SKILL_CYCLONE_STRIKE , pX,pY,pZ );
 		break;
 

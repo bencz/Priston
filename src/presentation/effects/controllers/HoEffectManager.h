@@ -181,34 +181,6 @@ public:
 	void	Init(smCHAR *char1, smCHAR *char2, int partID1, int partID2);
 };
 
-//Avater의 칼에 붙는 모션 블러
-class HoEffectType_Avater_Blade_Blur : public HoEffectTypeInterface
-{
-private:
-	smCHAR *m_pAttachChar;
-	float	m_fElapsedTime;
-	float   m_fEndTime;
-	bool	m_bMyCharacterFlag;
-
-	smTEXLINK	MotionBlurTexLink[128];
-	smVERTEX	MotionBlurVertex[64];
-	smFACE		MotionBlurFace[64];
-	
-	HoEffectTextureNameProperty	m_TextureNameProperty;
-public:
-	HoEffectType_Avater_Blade_Blur() : m_pAttachChar(NULL),
-		                               m_bMyCharacterFlag(false),
-							           m_fElapsedTime(0.f),
-									   m_fEndTime(0.f) {};
-	~HoEffectType_Avater_Blade_Blur() {};
-
-	void	UpdateView(int x, int y, int z, int ax, int ay, int az);
-	void	Main(float elapsedTime);
-	void	Init(smCHAR *pChar, const std::string &fileName, float endTime);
-};
-
-
-
 //특화 처리가 애매해서...(메시에서 전기가 나감)
 class HoEffectType_Magnetic_Sphere : public HoEffectTypeInterface
 {

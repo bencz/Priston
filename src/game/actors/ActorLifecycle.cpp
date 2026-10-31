@@ -353,6 +353,7 @@ int smCHAR::Close()
     lpTalkMotionInfo = nullptr;
     lpTalkModelParent = nullptr;
     DisplayFlag = FALSE;
+    FlagShow = FALSE;
     BodyPose.reset(); HeadPose.reset();
     Priston::Assets::RetireCharacterModel(std::move(HeadModel));
     Priston::Assets::RetireCharacterModel(std::move(BodyModel));

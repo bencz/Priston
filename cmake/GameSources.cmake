@@ -116,6 +116,7 @@ set(PRISTON_ORIGINAL_SOURCES
     "${PROJECT_SOURCE_DIR}/src/presentation/ui/drawing/Drawsub.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/ui/text/FontImage.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/ui/maps/FullZoomMap.cpp"
+    "${PROJECT_SOURCE_DIR}/src/presentation/effects/ActorRef.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/effects/AssaParticle.cpp"
     "${PROJECT_SOURCE_DIR}/src/assets/animation/HoAnimData.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/effects/HoEffect.cpp"

@@ -588,35 +588,31 @@ Persistent character-body effect (enchant glow, class-up particle, etc.). Stores
 
 Traces a mesh that follows a character. `AttachFlag` controls whether position is locked to the character each frame. `LiveTime=-1` means perpetual. Used for persistent weapon or body trails.
 
-### `cAssaMotionBlur`
-**Files:** `src/presentation/effects/AssaParticle.h/.cpp`
+### `ActorRef` and `AssaCharacterTrail`
+**Files:** `src/presentation/effects/ActorRef.h/.cpp`, `src/presentation/effects/AssaParticle.h/.cpp`
 
-`Start` retains a native character Pose and resolves two node indices
-(`SearchObj1`, `SearchObj2`) against that model. A subsequent character model
-replacement does not rebind these endpoints. `Draw` samples 32 historical poses
-at 30 animation-tick intervals, producing two vertices per sample and up to 62
-triangles. It evaluates the retained pose once per sample through the explicit
-Pose overload of `smCHAR::GetNodeTransform`; the second endpoint reads that same
-pose's `World` matrices after checking its node index. No second evaluation or
-actor-owned socket cache is needed. Invalid endpoints stop submission.
+`ActorRef` is how an effect names its actor. `ActorRef::Of(actor)` records the pointer, the actor's
+`dwObjectSerial`, and whether it is the local player. `Resolve()` returns the actor only while it is open
+(`Flag`), animated (`MotionInfo`) and, for any other actor, still the one the effect started on (same serial in
+the slot). A local reference resolves to the current `lpCurPlayer`: about once a minute `PlayPat3D` copies the
+player into another object (`SelectRotPlayer`, unless a skill or displayed buff is active), and the previous
+object keeps its `Flag` and serial. `smCHAR::Close()` clears `FlagShow`, so the Assa draw loop's `FlagShow`
+gate no longer passes for a closed actor either.
 
-The sample expression is the existing unsigned `character.frame - sample * 30`,
-compared with `MotionInfo->StartFrame` before passing through the signed frame
-API. This differs from clamping a signed subtraction or converting the motion
-start into animation ticks; neither conversion is implicit here. Attachment
-evaluation uses the current actor position and effect-facing rotation, without
-the displayed body pose's talk overlay or vertex scale. Endpoint translations
-are truncated into fixed-point game units and then scaled relative to the actor.
+`AssaCharacterTrail` is the one trail drawn between two points of an actor over its last 32 animation samples,
+30 frames apart (two vertices and two triangles per sample, up to 62 triangles). The sample frame is the
+existing unsigned `actor.frame - sample * 30`, clamped to `MotionInfo->StartFrame`. Each instance owns its
+vertices, faces, texture links and material, so overlapping trails keep their own textures. `Main` ends the
+trail once `Resolve()` fails and otherwise keeps the legacy timing (`LiveTime` effect ticks counted from the
+start, `StartDelay` ticks before drawing); `Draw` submits nothing for an unresolved actor and restores the
+geometry tint it changed. Two kinds supply the points:
 
-`Alpha`, `StartDelay`, and `Scale` control appearance. Default `liveTime` is 140
-effect ticks; `Main` owns delay/lifetime advancement. Drawing does not advance
-those clocks. `CharacterPresent` ties the blur to the actor it started on: a
-monster's blur needs the actor's `Flag`, the `dwObjectSerial` taken at `Start`
-and a `MotionInfo`; the local player's blur needs only a `MotionInfo`. `Main`
-ends the effect and `Draw` submits nothing once that fails, so leaving a field
-(which closes every monster mid-swing) or a slot reused by another monster never
-samples a closed actor. Vertex/face/UV scratch is shared by this effect family and its
-submission remains serialized.
+- `cAssaMotionBlur` (monster and NPC swings, `AssaMotionBlur`): two nodes of the body the blur started on,
+  evaluated once per sample on a retained Pose through the explicit Pose overload of `smCHAR::GetNodeTransform`,
+  then scaled relative to the actor by `Scale`. A later model replacement does not rebind the nodes. It draws
+  with tint alpha 0 unless `SetAlpha` gives another.
+- `AssaSkillWeaponMotionBlur` (`SkillWeaponTrail`, default texture `ft3_boneCrash.bmp`): the base and tip of the
+  right-hand weapon (`HvRightHand.SizeMax`), tilted 9 degrees for two-handed weapons.
 
 ### Third-tier skill effect classes
 

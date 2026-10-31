@@ -12782,7 +12782,7 @@ int DrawEffect(int x, int y, int z, int ax, int ay, int az)
 			else if(count == 3)
 				SkillMetalionGolem(lpCurPlayer);
 			else if(count == 4)
-				SkillWarriorDestroyerBlade(lpCurPlayer, 2.f);
+				SkillWeaponTrail(lpCurPlayer, 2.f);
 			else if(count == 5)
 			{
 				GetMoveLocation( 0, 0, 30*fONE, 0, lpCurPlayer->Angle.y, 0);
@@ -12801,7 +12801,7 @@ int DrawEffect(int x, int y, int z, int ax, int ay, int az)
 			}
 			else if(count == 7)
 			{
-				SkillWarriorCycloneStrikeBlade(lpCurPlayer, 10.f);
+				SkillWeaponTrail(lpCurPlayer, 10.f);
 			}
 			else if(count == 8)
 				SkillLancelotAssassinEye(lpCurPlayer, 10.f);

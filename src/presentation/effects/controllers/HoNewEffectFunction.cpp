@@ -285,20 +285,6 @@ void SkillMetalionGolem(smCHAR *pChar)
 	}
 }
 
-void SkillWarriorDestroyerBlade(smCHAR *pChar, float time)
-{
-	/*
-	HoEffectType_Avater_Blade_Blur *effectType = new HoEffectType_Avater_Blade_Blur();
-	effectType->Init(pChar, "Effect\\NewEffect\\Res\\TextureHit\\FT4-33.bmp", time);
-	HoEffectManager::GetInstance()->AddEffect(effectType);
-	*/
-
-	int i = GetAssaEffect();
- 	AssaSkillWeaponMotionBlur *motionBlur = new AssaSkillWeaponMotionBlur;
-	motionBlur->Start(pChar, int(time*70.f));
-	cAssaEffect[i] = motionBlur;
-}
-
 void SkillWarriorDestroyerHit(POINT3D *pos)
 {
     HoEffectGroup *effectGroup = NULL;
@@ -353,21 +339,12 @@ void SkillMechanicianHyperSonic(smCHAR *pChar)
 	}
 }
 
-void SkillWarriorCycloneStrikeBlade(smCHAR *pChar, float time)
-{
-	SkillWeaponTrail(pChar, time, "ft3_boneCrash.bmp");
-}
-
 void SkillWeaponTrail(smCHAR *pChar, float time, const char *texture)
 {
 	int i = GetAssaEffect();
  	AssaSkillWeaponMotionBlur *motionBlur = new AssaSkillWeaponMotionBlur;
 	motionBlur->Start(pChar, int(time*70.f), texture);
 	cAssaEffect[i] = motionBlur;
-
-	//HoEffectType_Avater_Blade_Blur *effectType = new HoEffectType_Avater_Blade_Blur();
-	//effectType->Init(pChar, "Effect\\NewEffect\\Res\\TextureHit\\FT4-33.bmp", time);
-	//HoEffectManager::GetInstance()->AddEffect(effectType);
 }
 
 void SkillLancelotAssassinEye(smCHAR *pChar, float time)
