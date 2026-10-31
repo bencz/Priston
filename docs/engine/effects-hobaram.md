@@ -663,6 +663,10 @@ weapon kind (javelin, sword, claw, wand, bow at 45 degrees, others half the leng
 tilted for a two-handed hold and carried by the hand's world matrix. An empty hand or an off-hand weapon other than
 a bow ends either glow.
 
+`AssaMovingParticle` carries one script along a straight line, moving by its velocity and drift each tick for 200
+ticks or until the script ends, and stops the script when destroyed (ePT 0x536f3d). `AssaParticle_PrimaIgnis(caster)`
+starts it 30 units before the magician, 10000 up, flying a sixth of that offset per tick (ePT 0x5961ec).
+
 `AssaParticle_ParticleShot` can carry a second script that flies with the first and stops on the hit (Piercing Ice:
 the ePT projectile 0x542924 owns both).
 
@@ -711,6 +715,7 @@ All named `AssaSkill3*` in `src/presentation/effects/AssaParticle.h`. Each encap
 | `ParkAssaLizardfolk` | Lizardfolk projectile mesh |
 | `AssaClassUpWeapon` | Class-up weapon glow (`WeaponOrbitPoints`) |
 | `AssaSkillWeaponOrbit` | Hyper Sonic weapon glow (`WeaponOrbitPoints`) |
+| `AssaMovingParticle` | A script carried along a line (Prima Ignis) |
 | `AssaNatureSnow` | Nature snow ambient |
 
 ### `hoAssaParticleEffect` free functions

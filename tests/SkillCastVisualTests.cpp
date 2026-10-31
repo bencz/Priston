@@ -11,6 +11,7 @@
 #include "presentation/effects/Particle.h"
 #include "render/scene/ProjectedGeometry.h"
 
+#include <cstdlib>
 #include <cstring>
 #include <iostream>
 #include <memory>
@@ -197,6 +198,33 @@ void RequireJudgementRay()
     RunEffects();
 }
 
+// Prima Ignis's fire leaves 30 units before the magician and flies on along the facing at five units a tick
+// (ePT 0x5961ec); before, it burst at the magician's chest.
+void RequirePrimaIgnisFlies()
+{
+    LoadScripts({"Skill5MagicianPrimaIgnisShot"});
+    Watcher watcher;
+    smMOTIONINFO standing{};
+    smCHAR magician = RemoteCaster(61, standing);
+    magician.AttackSkil = SkillCode(SKILL_PLAY_PRIMA_IGNIS, 1);
+    magician.MotionEvent = 1;
+    EventTierFiveSkill(&magician);
+    const AssaMovingParticle* fire = nullptr;
+    for (cASSAEFFECT* effect : cAssaEffect)
+        if (auto* moving = dynamic_cast<AssaMovingParticle*>(effect)) fire = moving;
+    Require(fire != nullptr, "Prima Ignis's fire does not fly");
+    const POINT3D ahead = RotateLocation(0, 0, 30 * fONE, 0, magician.Angle.y, 0);
+    Require(fire->Posi.x == magician.pX + ahead.x && fire->Posi.z == magician.pZ + ahead.z &&
+        fire->Posi.y == magician.pY + 10000, "Prima Ignis's fire does not leave before the magician");
+    const POINT3D start = fire->Posi;
+    MainAssaEffect();
+    const int dx = fire->Posi.x - start.x;
+    const int dz = fire->Posi.z - start.z;
+    Require(std::abs(dx - ahead.x / 6) <= 1 && std::abs(dz - ahead.z / 6) <= 1 && fire->Posi.y == start.y,
+        "Prima Ignis's fire does not fly along the facing");
+    RunEffects();
+}
+
 // The class-up glow and Hyper Sonic orbit two points either side of the blade, by weapon kind (ePT 0x540b48).
 void RequireWeaponOrbitPoints()
 {
@@ -287,6 +315,7 @@ int RunSkillCastVisualTests()
     RequireCasterBursts();
     RequireDarkWaveCarries();
     RequireJudgementRay();
+    RequirePrimaIgnisFlies();
     RequireWeaponOrbitPoints();
     RequireHyperSonicOrbit();
     std::cout << "Tier 5 and Shaman cast visuals match the ePT client.\n";

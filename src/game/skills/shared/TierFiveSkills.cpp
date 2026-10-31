@@ -773,7 +773,7 @@ int EventTierFiveSkill( smCHAR *lpChar )
 		break;
 
 	case SKILL_PLAY_PRIMA_IGNIS:
-		AssaParticle_CharParticle( "Skill5MagicianPrimaIgnisShot" , lpChar );
+		AssaParticle_PrimaIgnis( lpChar );
 		if ( local && lpTarget ) SendSpellHit( lpTarget , lpChar->AttackSkil );
 		SkillPlaySound( (rand()%2) ? SKILL_SOUND_SKILL_FLAME_WAVE1 : SKILL_SOUND_SKILL_FLAME_WAVE2 , lpChar->pX,lpChar->pY,lpChar->pZ );
 		break;

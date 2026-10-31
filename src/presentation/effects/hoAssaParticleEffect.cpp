@@ -3568,6 +3568,19 @@ void AssaParticle_Judgement(smCHAR *caster, smCHAR *target, const char *start, c
 	g_NewParticleMgr.StartOneShot(hit, to);
 }
 
+// Prima Ignis: the fire leaves 30 units before the magician and flies on along the facing, a sixth of that per tick
+// (ePT 0x5961ec).
+void AssaParticle_PrimaIgnis(smCHAR *caster)
+{
+	if ( !caster ) return;
+	const POINT3D ahead = RotateLocation( 0, 0, 30*fONE, 0, caster->Angle.y, 0 );
+	const POINT3D from = { caster->pX+ahead.x, caster->pY+10000, caster->pZ+ahead.z };
+	int i = GetAssaEffect();
+	AssaMovingParticle *fire = new AssaMovingParticle;
+	fire->Start(from, { float(ahead.x)/6.f, 0.f, float(ahead.z)/6.f }, {}, "Skill5MagicianPrimaIgnisShot");
+	cAssaEffect[i] = fire;
+}
+
 void AssaParticle_CharParticle(const char* name, smCHAR* character)
 {
 	if ( !name || !character ) return;

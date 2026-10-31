@@ -431,6 +431,27 @@ private:
 	float		Velocity[3] = {};
 };
 
+// A particle script carried along a straight line: each tick it moves by its velocity and its drift, for 200 ticks
+// or until the script ends (ePT 0x536f3d).
+class AssaMovingParticle : public cASSAEFFECT
+{
+public:
+	AssaMovingParticle() = default;
+	~AssaMovingParticle();
+	AssaMovingParticle(const AssaMovingParticle &) = delete;
+	AssaMovingParticle &operator=(const AssaMovingParticle &) = delete;
+
+	void Start(const POINT3D &position, Priston::Render::Float3 velocity, Priston::Render::Float3 drift,
+		const char *name);
+	void Main();
+
+private:
+	int			Particle = -1;
+	Priston::Render::Float3 Position{};
+	Priston::Render::Float3 Velocity{};
+	Priston::Render::Float3 Drift{};
+};
+
 // The sway of two points about a held weapon's blade: the radius swings between its bounds by a step per tick
 // while the angle turns.
 struct WeaponOrbitMotion

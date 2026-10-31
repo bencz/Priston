@@ -2913,6 +2913,36 @@ POINT3D ChestOf(const smCHAR *character)
 }
 }
 
+AssaMovingParticle::~AssaMovingParticle()
+{
+	g_NewParticleMgr.SetStop(Particle);
+}
+
+void AssaMovingParticle::Start(const POINT3D &position, Priston::Render::Float3 velocity,
+	Priston::Render::Float3 drift, const char *name)
+{
+	Posi = position;
+	Position = { float(position.x), float(position.y), float(position.z) };
+	Velocity = velocity;
+	Drift = drift;
+	Particle = g_NewParticleMgr.Start(name, position);
+	Max_Time = 200;
+}
+
+void AssaMovingParticle::Main()
+{
+	if ( !g_NewParticleMgr.GetRunning(Particle) ) {
+		Particle = -1;
+		Time = Max_Time;
+		return;
+	}
+	Position.x += Velocity.x + Drift.x;
+	Position.y += Velocity.y + Drift.y;
+	Position.z += Velocity.z + Drift.z;
+	Posi = { int(Position.x), int(Position.y), int(Position.z) };
+	g_NewParticleMgr.SetPos(Particle, Position);
+}
+
 void AssaSkillParticleShot::Start(POINT3D *pCur, smCHAR *target, const char *flight, const char *hit, DWORD hitSound, int yaw,
 	const char *carried)
 {

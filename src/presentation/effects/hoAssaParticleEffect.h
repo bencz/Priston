@@ -156,6 +156,7 @@ void AssaParticle_CharParticle(const char* name, smCHAR* character);
 void AssaParticle_PressOfDeity( smCHAR *pTarget );
 int AssaParticle_TigerCannon(smCHAR *caster, smCHAR *target);
 void AssaParticle_Judgement(smCHAR *caster, smCHAR *target, const char *start, const char *hit);
+void AssaParticle_PrimaIgnis(smCHAR *caster);
 // A remote player's kept buff refreshes its aura for this long per play-data packet (ePT 0x4267c2), so the aura
 // fades soon after the owner stops advertising the buff.
 constexpr int KeptAuraSeconds = 5;
