@@ -3556,7 +3556,28 @@ void AssaParticle_CharParticle(const char* name, smCHAR* character)
 	g_NewParticleMgr.StartOneShot(name, pos);
 }
 
-void AssaParticle_CharAura(std::initializer_list<const char*> names, smCHAR* character, int seconds, DWORD code)
+void AssaParticle_CharParticleAhead(const char* name, smCHAR* character, int distance, int height)
+{
+	if ( !name || !character ) return;
+	const POINT3D ahead = RotateLocation( 0 , 0 , distance*fONE , 0 , character->Angle.y , 0 );
+	POINT3D pos = { character->pX+ahead.x , character->pY+height , character->pZ+ahead.z };
+	g_NewParticleMgr.StartOneShot( name , pos );
+}
+
+void AssaParticle_RollingSmashTornado(const smCHAR* character)
+{
+	if ( !character ) return;
+	POINT3D pos = { character->pX , character->pY-70*fONE , character->pZ };
+	cASSAEFFECT *tornado = cAssaEffect[SetAssaEffect( 0 , const_cast<char*>("Tornado.ASE") , nullptr , &pos , 0 )];
+	tornado->AniMaxCount = 3;
+	tornado->AniDelayTime = 20;
+	tornado->MOVECODE = ASSA_MOVE | ASSA_ANGLE_ROTATE;
+	tornado->ARotateSpeed.y = -200;
+	tornado->MoveSpeed.y = 200;
+}
+
+void AssaParticle_CharAura(std::initializer_list<const char*> names, smCHAR* character, int seconds, DWORD code,
+	AuraAnchor anchor)
 {
 	if ( !character || names.size() == 0 ) return;
 	if ( AssaSkillParticleAura *aura = AssaSkillParticleAura::Find(character, code) ) {
@@ -3565,7 +3586,7 @@ void AssaParticle_CharAura(std::initializer_list<const char*> names, smCHAR* cha
 	}
 	int i = GetAssaEffect();
 	AssaSkillParticleAura *aura = new AssaSkillParticleAura;
-	aura->Start(names, character, AuraTicks(seconds), code);
+	aura->Start(names, character, AuraTicks(seconds), code, anchor);
 	cAssaEffect[i] = aura;
 }
 

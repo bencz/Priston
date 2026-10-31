@@ -156,14 +156,6 @@ void CastingCircle( smCHAR *lpChar , int kind )
 	sinEffect_StartMagic( &pos , kind );
 }
 
-// A particle a distance ahead of the character, raised by height.
-void ParticleAhead( smCHAR *lpChar , const char *name , int distance , int height )
-{
-	GetMoveLocation( 0 , 0 , distance*fONE , 0 , lpChar->Angle.y , 0 );
-	POINT3D pos = { lpChar->pX+GeoResult_X , lpChar->pY+height , lpChar->pZ+GeoResult_Z };
-	g_NewParticleMgr.StartOneShot( const_cast<char *>(name) , pos );
-}
-
 void TalariaOn( smCHAR *lpChar , int point )
 {
 	AssaParticle_CharParticle( "Skill5_Atalanta_Talaria_EndEffect" , lpChar );
@@ -250,7 +242,8 @@ void StartAura( smCHAR *lpChar , const char *first , const char *second , int se
 void PowerEnhancementAura( smCHAR *lpChar , int seconds )
 {
 	AssaParticle_CharParticle( "Skill5_Meca_PowerEnhance_Start" , lpChar );
-	StartAura( lpChar , "Skill5_Mecanician_PowerEnhance1" , "Skill5_Mecanician_PowerEnhance2" , seconds , SKILL_POWER_ENHANCEMENT );
+	AssaParticle_CharAura( { "Skill5_Mecanician_PowerEnhance1" , "Skill5_Mecanician_PowerEnhance2" } , lpChar , seconds ,
+		SKILL_POWER_ENHANCEMENT , AuraAnchor::Weapon );
 }
 }
 
@@ -431,14 +424,14 @@ void BeginTierFiveSkill( smCHAR *lpChar , int skillCode )
 			AssaParticle_BoneParticles( { "Skill5_PikeMan_FinalSpear1" , "Skill5_PikeMan_FinalSpear2" } , lpChar , AuraTicks( 2 ) , AuraAnchor::Weapon );
 			break;
 		case SKILL_PLAY_AMPLIFIED:
-			AssaParticle_CharAura( "Skill5PikemanAmplified" , lpChar , 5 , SKILL_AMPLIFIED );
+			AssaParticle_CharAura( "Skill5PikemanAmplified" , lpChar , 3 , SKILL_AMPLIFIED );
 			break;
 		case SKILL_PLAY_SIDE_SPIN_ATTACK:
 			SkillWeaponTrail( lpChar , 2.0f , "Ray03.bmp" );
 			break;
 		case SKILL_PLAY_EVADE_SHOT:
 			AssaParticle_BoneParticles( { "Skill5_Acher_EvadeShot2" , "Skill5_Acher_EvadeShot3" } , lpChar , AuraTicks( 3 ) , AuraAnchor::Weapon );
-			ParticleAhead( lpChar , "Skill5_Acher_Evade_ShotEffect" , 25 , 0xBB8 );
+			AssaParticle_CharParticleAhead( "Skill5_Acher_Evade_ShotEffect" , lpChar , 25 , 0xBB8 );
 			AssaParticle_CharParticle( "Skill5_Acher_EvadeShot4" , lpChar );
 			SkillPlaySound( SKILL_SOUND_PHYSICAL_ABSORB1 , lpChar->pX,lpChar->pY,lpChar->pZ );
 			break;
@@ -512,6 +505,7 @@ int EventTierFiveSkill( smCHAR *lpChar )
 	case SKILL_PLAY_LAND_MINING:
 		if ( lpChar->MotionEvent!=1 ) break;
 		SkillPlaySound( SKILL_SOUND_MECHANIC_BOMB2 , lpChar->pX,lpChar->pY,lpChar->pZ );
+		StartEffect( lpChar->pX , lpChar->pY+1000 , lpChar->pZ , EFFECT_FIRE_HIT1 , point );
 		if ( !local ) break;
 		dm_SelectRange( lpChar->pX, lpChar->pY, lpChar->pZ, Land_Mining_Range[point-1] , TRUE , Land_Mining_MaxHits[point-1] );
 		dm_SendRangeDamage( lpChar->pX, lpChar->pY, lpChar->pZ, 0 ,0, 0, 0, 0, lpChar->AttackSkil );
@@ -533,7 +527,7 @@ int EventTierFiveSkill( smCHAR *lpChar )
 		if ( !lpTarget || !WeaponTip( lpChar , tip ) ) break;
 		SkillPlaySound( lpChar->MotionEvent==4 ? SKILL_SOUND_SKILL_ENERGY_SHIELD : SKILL_SOUND_SKILL_DVINE_PIERCING , tip.x,tip.y,tip.z );
 		g_NewParticleMgr.StartOneShot( "Skill5_Meca_RollingSmash_Hit" , tip );
-		if ( lpChar->MotionEvent==3 ) SetAssaEffect( 0 , "Tornado.ASE" , lpChar , 0 , 0 );
+		if ( lpChar->MotionEvent==3 ) AssaParticle_RollingSmashTornado( lpChar );
 		if ( lpChar->MotionEvent==4 ) {
 			POINT3D ground = { lpTarget->pX , lpTarget->pY+0x7D0 , lpTarget->pZ };
 			g_NewParticleMgr.StartOneShot( "Skill5_Meca_RollingSmash_Down" , ground );
@@ -579,6 +573,7 @@ int EventTierFiveSkill( smCHAR *lpChar )
 	case SKILL_PLAY_BLOODY_BERSERKER:
 		if ( lpChar->MotionEvent!=1 ) break;
 		SkillPlaySound( SKILL_SOUND_SKILL_HALL_OF_VALHALLA , lpChar->pX,lpChar->pY,lpChar->pZ );
+		StartSkill( lpChar->pX , lpChar->pY , lpChar->pZ , 0 , 0 , 0 , EFFECT_BLOODKNIGHT_SKILL , point );
 		// Only the caster tells the server (the original clients sent it from every watcher).
 		if ( local ) SendProcessSKillToServer( play , point , 0, 0 );
 		break;
@@ -660,7 +655,7 @@ int EventTierFiveSkill( smCHAR *lpChar )
 		SkillPlaySound( SKILL_SOUND_PERFECT_AIM , lpChar->pX,lpChar->pY,lpChar->pZ );
 		StartSkillDest( tip.x,tip.y,tip.z , lpTarget->pX,lpTarget->pY+0x1800,lpTarget->pZ , SKILL_AVALANCHE , 0 );
 		SetAssaEffect( 0 , "NatureSplash.ASE" , lpChar , 0 , 0x1F40 );
-		ParticleAhead( lpChar , "EvilMaple" , 25 , 0 );
+		AssaParticle_CharParticleAhead( "EvilMaple" , lpChar , 25 , 0 );
 		if ( local ) SendArea( lpTarget , Nature_Splash_Range[point-1] , lpChar->AttackSkil );
 		SkillPlaySound( SKILL_SOUND_SKILL_FIRE_ELEMENTAL , lpChar->pX,lpChar->pY,lpChar->pZ );
 		break;

@@ -159,7 +159,12 @@ int AssaParticle_TigerCannon(smCHAR *caster, smCHAR *target);
 // fades soon after the owner stops advertising the buff.
 constexpr int KeptAuraSeconds = 5;
 void AssaParticle_CharAura(const char* name, smCHAR* character, int seconds, DWORD code);
-void AssaParticle_CharAura(std::initializer_list<const char*> names, smCHAR* character, int seconds, DWORD code);
+void AssaParticle_CharAura(std::initializer_list<const char*> names, smCHAR* character, int seconds, DWORD code,
+	AuraAnchor anchor = AuraAnchor{});
+// A one-shot a distance (game units) ahead of the character, raised by height (fixed point).
+void AssaParticle_CharParticleAhead(const char* name, smCHAR* character, int distance, int height);
+// Rolling Smash's tornado rises from below the caster while it turns, for its three frames (ePT 0x59560d).
+void AssaParticle_RollingSmashTornado(const smCHAR* character);
 // Scripts on a bone of the actor for a fixed number of effect ticks, as the ePT tier-5 hand and weapon objects.
 void AssaParticle_BoneParticles(std::initializer_list<const char*> names, smCHAR* character, int ticks, AuraAnchor anchor);
 void AssaParticle_ParticleShot(smCHAR* from, smCHAR* target, const char* flight, const char* hit, DWORD hitSound, int yaw,

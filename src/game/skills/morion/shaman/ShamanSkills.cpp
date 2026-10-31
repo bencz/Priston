@@ -374,11 +374,12 @@ int EventShamanSkill( smCHAR *lpChar )
 		if ( skill->Play==SKILL_PLAY_PRESS_OF_DEITY )
 			AssaParticle_PressOfDeity( lpTarget );
 		else if ( skill->Kind==Cast::Bolt || (skill->Kind==Cast::TargetArea && skill->Hit) ) {
-			// Dark Wave's two waves leave 45 degrees to either side of the target.
+			// Dark Wave's two waves leave 45 degrees to either side of the target, each carrying DarkWave2 with
+			// DarkWave1 (ePT 0x596975).
 			const bool wave = skill->Play==SKILL_PLAY_DARK_WAVE;
-			const char *flight = wave && lpChar->MotionEvent==2 ? "DarkWave2" : skill->Event;
 			const int yaw = !wave ? 0 : lpChar->MotionEvent==1 ? -ANGLE_45 : ANGLE_45;
-			AssaParticle_ParticleShot( lpChar , lpTarget , flight , skill->Hit , skill->EventSound , yaw );
+			AssaParticle_ParticleShot( lpChar , lpTarget , skill->Event , skill->Hit , skill->EventSound , yaw ,
+				wave ? "DarkWave2" : nullptr );
 		}
 		else {
 			SkillPlaySound( skill->EventSound , lpTarget->pX,lpTarget->pY,lpTarget->pZ );

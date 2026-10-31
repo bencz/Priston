@@ -632,13 +632,21 @@ Evade Shot, 0x542110 Holy Benedic, 0x541e52 Crescent Moon), which share its end 
   still holds.
 - **Visibility.** Every tick the particles hide with the actor (`FlagShow`).
 
-`AssaParticle_CharAura(names, actor, seconds, code)` is the skill aura: `AuraTicks(seconds)` = (seconds + 2) * 70,
+`AssaParticle_CharAura(names, actor, seconds, code, anchor)` is the skill aura (Power Enhancement's two scripts on
+the weapon, ePT 0x540728): `AuraTicks(seconds)` = (seconds + 2) * 70,
 and it extends the running aura of that code on that actor instead of starting another.
 `AssaSkillParticleAura::Find(actor, code)` looks it up among the live auras; the aura also carries the code in
 `CODE` and its resolved actor in `pChar`, and `HasPlayerBuff` (tier 5) refuses a recast of Holy Benedic or Talaria
 while it runs. `AssaParticle_BoneParticles(names, actor, ticks, anchor)` is a hand or weapon object: it never merges
 with another. Their times: Final Spear `AuraTicks(2)`, Evade Shot and Holy Benedic `AuraTicks(3)`, Crescent Moon
 3 * 70 + 40 with two copies of its script.
+
+`AssaParticle_CharParticleAhead(name, actor, distance, height)` plays a one-shot ahead of the actor's facing
+(Soul Shock's burst 24 units ahead, ePT 0x5967a0; Evade Shot; Evil Maple).
+
+`AssaParticle_RollingSmashTornado(actor)` is Rolling Smash's third-event tornado (ePT 0x59560d): `Tornado.ASE` 70
+units below the caster's feet, three frames of 20 ticks, rising 200 and turning -200 per tick. ePT places it at
+the local player for every caster; it plays at the caster here.
 
 `AssaParticle_ParticleShot` can carry a second script that flies with the first and stops on the hit (Piercing Ice:
 the ePT projectile 0x542924 owns both).

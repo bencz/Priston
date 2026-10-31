@@ -18,6 +18,7 @@ target_sources(PristonCompanionSkillTests PRIVATE
     "${PROJECT_SOURCE_DIR}/tests/ShopPurchaseTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/ParticleResourceTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/ParticleLifetimeTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/SkillCastVisualTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/ClassSkillAssetsTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/ChainLightningTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/ExperienceTests.cpp"
@@ -91,6 +92,9 @@ set_tests_properties(shop-purchases PROPERTIES
     WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)
 add_test(NAME particle-lifetime COMMAND PristonCompanionSkillTests --particle-lifetime)
 set_tests_properties(particle-lifetime PROPERTIES
+    WORKING_DIRECTORY "${PRISTON_TEST_CLIENT_DIR}" TIMEOUT 30)
+add_test(NAME skill-cast-visuals COMMAND PristonCompanionSkillTests --skill-cast-visuals)
+set_tests_properties(skill-cast-visuals PROPERTIES
     WORKING_DIRECTORY "${PRISTON_TEST_CLIENT_DIR}" TIMEOUT 30)
 add_test(NAME particle-resources COMMAND PristonCompanionSkillTests --particle-resources)
 set_tests_properties(particle-resources PROPERTIES

@@ -32,7 +32,6 @@ void SkillMechanicianHyperSonic(smCHAR *pChar);
 
 void SkillLancelotAssassinEye(smCHAR *pChar, float time);
 void SkillLancelotChargingStrike(smCHAR *pChar);
-void SkillLancelotVague(smCHAR *pChar);
 
 void SkillSagittarionPhoneixShot(smCHAR *pChar, POINT3D *curPos, POINT3D *desPos);
 void SkillSagittarionForceOfNature1(smCHAR *pChar, float time); //시전까지 나오는거

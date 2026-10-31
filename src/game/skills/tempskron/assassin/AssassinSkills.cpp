@@ -59,6 +59,7 @@ struct AssassinSkill
 	bool		SoundAtTarget;
 	bool		WeaponSpeed;	// the motion follows the weapon's attack speed; otherwise CastMotionSpeed
 	const char	*SecondEvent = nullptr;	// on the second action event instead of Event
+	int			EventAhead = 0;			// game units ahead of the caster where a cast's Event plays
 };
 
 constexpr AssassinSkill assassinSkills[] = {
@@ -67,7 +68,7 @@ constexpr AssassinSkill assassinSkills[] = {
 	{ SKILL_WISP , SKILL_PLAY_WISP , Cast::Debuff , Event1 , "Wisp1" , "Wisp2" , SKILL_SOUND_SKILL_WISP , false , false },
 	{ SKILL_VENOM_TALON , SKILL_PLAY_VENOM_TALON , Cast::Strike , Events12 , nullptr , "VenomThrone" , SKILL_SOUND_SKILL_VENOM_TALON , true , false },
 	{ SKILL_ALAS , SKILL_PLAY_ALAS , Cast::PartyBuff , Event1 , nullptr , "Alas" , SKILL_SOUND_SKILL_ALAS , false , false },
-	{ SKILL_SOUL_SHOCK , SKILL_PLAY_SOUL_SHOCK , Cast::CasterArea , Event1 , nullptr , "SoulShock" , SKILL_SOUND_SKILL_SOUL_SHOCK , false , false },
+	{ SKILL_SOUL_SHOCK , SKILL_PLAY_SOUL_SHOCK , Cast::CasterArea , Event1 , nullptr , "SoulShock" , SKILL_SOUND_SKILL_SOUL_SHOCK , false , false , nullptr , 24 },
 	{ SKILL_SORE_SWORD , SKILL_PLAY_SORE_SWORD , Cast::Strike , Events12 , nullptr , "SoreSword" , SKILL_SOUND_SKILL_SORE_SWORD , true , true },
 	{ SKILL_BEAT_UP , SKILL_PLAY_BEAT_UP , Cast::Splash , Events12 , nullptr , "BeatUp" , SKILL_SOUND_SKILL_BEAT_UP , true , true },
 	{ SKILL_INPES , SKILL_PLAY_INPES , Cast::SelfBuff , Event1 , nullptr , "Inpes" , SKILL_SOUND_SKILL_INPES , false , false },
@@ -323,7 +324,8 @@ int EventAssassinSkill( smCHAR *lpChar )
 	case Cast::CasterArea:
 		// Pollution needs an attack target, as in the original client.
 		if ( skill->Play==SKILL_PLAY_POLLUTION && !lpTarget ) break;
-		AssaParticle_CharParticle( skill->Event , lpChar );
+		if ( skill->EventAhead ) AssaParticle_CharParticleAhead( skill->Event , lpChar , skill->EventAhead , 10*fONE );
+		else AssaParticle_CharParticle( skill->Event , lpChar );
 		if ( !local ) break;
 		if ( skill->Play==SKILL_PLAY_SOUL_SHOCK ) {
 			dm_SelectRange( lpChar->pX, lpChar->pY, lpChar->pZ, Soul_Shock_Range[point-1] , FALSE );

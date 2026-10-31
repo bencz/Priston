@@ -1,0 +1,209 @@
+#include "core/AngleTables.h"
+#include "platform/Types.h"
+#include "app/sinLinkHeader.h"
+#include "app/HoLinkHeader.h"
+#include "app/playmain.h"
+#include "game/skills/morion/shaman/ShamanSkills.h"
+#include "game/skills/shared/TierFiveSkills.h"
+#include "presentation/effects/AssaParticle.h"
+#include "presentation/effects/hoAssaParticleEffect.h"
+#include "presentation/effects/HoNewParticleLinkHeader.h"
+#include "presentation/effects/Particle.h"
+#include "render/scene/ProjectedGeometry.h"
+
+#include <cstring>
+#include <iostream>
+#include <memory>
+#include <stdexcept>
+#include <string>
+
+namespace
+{
+void Require(bool condition, const std::string& message)
+{
+    if (!condition) throw std::runtime_error(message);
+}
+
+struct MaterialScope
+{
+    Priston::Render::EffectMaterialGroup* previous = smMaterialGroup;
+    Priston::Render::EffectMaterialGroup group{200};
+    MaterialScope() { smMaterialGroup = &group; }
+    ~MaterialScope() { smMaterialGroup = previous; }
+};
+
+void LoadScripts(std::initializer_list<const char*> names)
+{
+    for (const char* name : names)
+    {
+        const std::string path = std::string("Effect\\Particle\\Script\\") + name + ".part";
+        Require(g_NewParticleResMgr.LoadScript(const_cast<char*>(path.c_str())), "cannot load " + path);
+    }
+}
+
+// Runs the effect objects and the particle clock until every effect object and particle ended.
+void RunEffects()
+{
+    for (int frame = 0; frame < 70 * 60; ++frame)
+    {
+        MainAssaEffect();
+        g_NewParticleMgr.Main(0.0f, 1.0f / 70.0f);
+        bool running = g_NewParticleMgr.RunningCount() != 0;
+        for (cASSAEFFECT* effect : cAssaEffect) running = running || effect;
+        if (!running) return;
+    }
+    throw std::runtime_error("skill effects still run after a minute");
+}
+
+struct Watcher
+{
+    smCHAR* previous = lpCurPlayer;
+    smCHAR self{};
+    Watcher() { lpCurPlayer = &self; }
+    ~Watcher() { lpCurPlayer = previous; }
+};
+
+smCHAR RemoteCaster(DWORD serial, smMOTIONINFO& motion)
+{
+    smCHAR caster{};
+    caster.Flag = caster.FlagShow = TRUE;
+    caster.dwObjectSerial = serial;
+    caster.OnStageField = -1;
+    caster.MotionInfo = &motion;
+    caster.pX = 100 * fONE;
+    caster.pY = 20 * fONE;
+    caster.pZ = -40 * fONE;
+    return caster;
+}
+
+int SkillCode(int play, int point)
+{
+    return play | point << 8;
+}
+
+// Amplified's aura lasts three seconds (ePT 0x423132) and Power Enhancement's two scripts sit on the weapon
+// (ePT 0x540728), for a caster the watcher sees.
+void RequireTierFiveAuras()
+{
+    LoadScripts({"Skill5PikemanAmplified", "Skill5_Mecanician_PowerEnhance1", "Skill5_Mecanician_PowerEnhance2"});
+    Watcher watcher;
+    smMOTIONINFO standing{};
+
+    smCHAR pikeman = RemoteCaster(51, standing);
+    BeginTierFiveSkill(&pikeman, SkillCode(SKILL_PLAY_AMPLIFIED, 1));
+    const AssaSkillParticleAura* amplified = AssaSkillParticleAura::Find(&pikeman, SKILL_AMPLIFIED);
+    Require(amplified && amplified->Max_Time == AuraTicks(3), "Amplified's aura does not last three seconds");
+
+    constexpr double weaponHeight = 40;
+    smLib3d::Asset skeleton;
+    skeleton.nodes.resize(1);
+    skeleton.nodes[0].name = "Bip weapon01";
+    skeleton.nodes[0].local(1, 3) = weaponHeight;
+    auto model = std::make_shared<Priston::Assets::CharacterModel>();
+    model->model = std::make_shared<const smLib3d::Model>(std::move(skeleton));
+    smCHAR mechanician = RemoteCaster(52, standing);
+    mechanician.SetModels(model);
+    BeginTierFiveSkill(&mechanician, SkillCode(SKILL_PLAY_POWER_ENHANCEMENT, 1));
+    const AssaSkillParticleAura* enhancement = AssaSkillParticleAura::Find(&mechanician, SKILL_POWER_ENHANCEMENT);
+    Require(enhancement && enhancement->Posi.y > mechanician.pY + int(weaponHeight / 2 * fONE),
+        "Power Enhancement's aura starts at the feet, not on the weapon");
+    RunEffects();
+}
+
+cASSAEFFECT* FindEffect(const char* fileName)
+{
+    for (cASSAEFFECT* effect : cAssaEffect)
+        if (effect && std::strcmp(effect->szFileName, fileName) == 0) return effect;
+    return nullptr;
+}
+
+// Rolling Smash's tornado plays its three frames of twenty ticks, rising and turning from below the caster
+// (ePT 0x59560d); before, it had no frame count and ended on its first tick.
+void RequireRollingSmashTornado()
+{
+    smMOTIONINFO standing{};
+    smCHAR caster = RemoteCaster(53, standing);
+    AssaParticle_RollingSmashTornado(&caster);
+    cASSAEFFECT* tornado = FindEffect("Tornado.ASE");
+    Require(tornado && tornado->Posi.y == caster.pY - 70 * fONE, "the tornado does not start below the caster");
+    int ticks = 0;
+    int height = tornado->Posi.y;
+    int turn = tornado->ARotate.y;
+    while (FindEffect("Tornado.ASE") == tornado && ticks < 70 * 10)
+    {
+        height = tornado->Posi.y;
+        turn = tornado->ARotate.y;
+        MainAssaEffect();
+        ++ticks;
+    }
+    Require(ticks == 3 * 20, "the tornado lived " + std::to_string(ticks) + " ticks, not its three frames");
+    Require(height > caster.pY - 70 * fONE && turn < 0, "the tornado neither rose nor turned");
+}
+
+// Land Mining's blast and Bloody Berserker's roar play for every player who sees the cast (ePT 0x42ae5c, 0x42a44c):
+// the blast lights the caster from above and the roar raises the Fighter's roar.
+void RequireCasterBursts()
+{
+    LoadScripts({"Skill2FighterRoar1"});
+    Watcher watcher;
+    smMOTIONINFO standing{};
+    Priston::Render::ProjectedGeometry& render = Priston::Render::projectedGeometry;
+
+    smCHAR mechanician = RemoteCaster(54, standing);
+    mechanician.AttackSkil = SkillCode(SKILL_PLAY_LAND_MINING, 1);
+    mechanician.MotionEvent = 1;
+    InitDynLight();
+    render.ClearLight();
+    EventTierFiveSkill(&mechanician);
+    DynLightApply();
+    bool lit = false;
+    for (int light = 0; light < render.nRendLight; ++light)
+        lit = lit || (render.smRendLight[light].x == mechanician.pX && render.smRendLight[light].y == mechanician.pY + 1000 &&
+            render.smRendLight[light].z == mechanician.pZ);
+    render.ClearLight();
+    InitDynLight();
+    Require(lit, "Land Mining's blast does not light the caster");
+
+    smCHAR knight = RemoteCaster(55, standing);
+    knight.AttackSkil = SkillCode(SKILL_PLAY_BLOODY_BERSERKER, 1);
+    knight.MotionEvent = 1;
+    const int before = g_NewParticleMgr.RunningCount();
+    EventTierFiveSkill(&knight);
+    Require(g_NewParticleMgr.RunningCount() == before + 1, "Bloody Berserker's roar does not play");
+    RunEffects();
+}
+
+// Each of Dark Wave's two waves carries DarkWave2 with DarkWave1 (ePT 0x596975); before, the first wave flew
+// DarkWave1 alone and the second DarkWave2 alone.
+void RequireDarkWaveCarries()
+{
+    LoadScripts({"DarkWave1", "DarkWave2", "DarkWaveHit"});
+    Watcher watcher;
+    smMOTIONINFO standing{};
+    smCHAR target = RemoteCaster(56, standing);
+    target.pZ += 200 * fONE;
+    smCHAR shaman = RemoteCaster(57, standing);
+    shaman.AttackSkil = SkillCode(SKILL_PLAY_DARK_WAVE, 1);
+    shaman.chrAttackTarget = &target;
+    for (const int event : {1, 2})
+    {
+        shaman.MotionEvent = event;
+        const int before = g_NewParticleMgr.RunningCount();
+        EventShamanSkill(&shaman);
+        Require(g_NewParticleMgr.RunningCount() == before + 2,
+            "Dark Wave's wave " + std::to_string(event) + " does not carry both scripts");
+    }
+    RunEffects();
+}
+}
+
+int RunSkillCastVisualTests()
+{
+    MaterialScope materials;
+    RequireTierFiveAuras();
+    RequireRollingSmashTornado();
+    RequireCasterBursts();
+    RequireDarkWaveCarries();
+    std::cout << "Tier 5 and Shaman cast visuals match the ePT client.\n";
+    return 0;
+}

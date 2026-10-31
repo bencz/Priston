@@ -823,6 +823,7 @@ int RunAnimationSkillTests();
 int RunShopPurchaseTests();
 int RunParticleResourceTests();
 int RunParticleLifetimeTests();
+int RunSkillCastVisualTests();
 int RunClassSkillAssetsTests();
 int RunChainLightningTests();
 int RunExperienceTests();
@@ -910,6 +911,8 @@ int main(int argc, char** argv)
             return RunParticleResourceTests();
         if (argc == 2 && std::string(argv[1]) == "--particle-lifetime")
             return RunParticleLifetimeTests();
+        if (argc == 2 && std::string(argv[1]) == "--skill-cast-visuals")
+            return RunSkillCastVisualTests();
         if (argc == 2 && std::string(argv[1]) == "--class-skill-assets")
             return RunClassSkillAssetsTests();
         if (argc == 2 && std::string(argv[1]) == "--chain-lightning")

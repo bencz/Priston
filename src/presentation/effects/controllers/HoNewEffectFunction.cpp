@@ -338,7 +338,7 @@ void SkillMechanicianHyperSonic(smCHAR *pChar)
 	if(effectGroup)
 	{
 		HoEffectType_Default *effectType = new HoEffectType_Default();
-		effectType->Init(effectGroup, pChar->pX, pChar->pY, pChar->pZ, 0, 0, 0);
+		effectType->Init(effectGroup, pChar->pX, pChar->pY, pChar->pZ, 0, pChar->Angle.y, 0);
 		HoEffectManager::GetInstance()->AddEffect(effectType);
 	}
 }
@@ -386,31 +386,14 @@ void SkillLancelotChargingStrike(smCHAR *pChar)
 	HoEffectGroup *effectGroup = MainWindow.LoadScript("Effect\\NewEffect\\SkillLancelotChargingStrike1.lua");
 	if(effectGroup)
 	{
-		GetMoveLocation( 0, 0, 30*fONE, 0, lpCurPlayer->Angle.y, 0);
+		GetMoveLocation( 0, 0, 30*fONE, 0, pChar->Angle.y, 0);
 		POINT3D pos;
 		pos.x = pChar->pX+GeoResult_X;
 		pos.y = pChar->pY+5000;
 		pos.z = pChar->pZ+GeoResult_Z;
 
 		HoEffectType_Default *effectType = new HoEffectType_Default();
-		effectType->Init(effectGroup, pos.x, pos.y, pos.y,0, pChar->Angle.y, 0);
-		HoEffectManager::GetInstance()->AddEffect(effectType);
-	}
-}
-
-void SkillLancelotVague(smCHAR *pChar)
-{
-	HoEffectGroup *effectGroup = MainWindow.LoadScript("Effect\\NewEffect\\SkillArchMageMeteo1.lua");
-	if(effectGroup)
-	{
-		GetMoveLocation( 0, 0, 30*fONE, 0, lpCurPlayer->Angle.y, 0);
-		POINT3D pos;
-		pos.x = pChar->pX+GeoResult_X;
-		pos.y = pChar->pY;
-		pos.z = pChar->pZ+GeoResult_Z;
-
-		HoEffectType_Default *effectType = new HoEffectType_Default();
-		effectType->Init(effectGroup, pos.x, pos.y, pos.y,0, pChar->Angle.y, 0);
+		effectType->Init(effectGroup, pos.x, pos.y, pos.z,0, pChar->Angle.y, 0);
 		HoEffectManager::GetInstance()->AddEffect(effectType);
 	}
 }
