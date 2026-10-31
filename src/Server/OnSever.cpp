@@ -3140,7 +3140,7 @@ int	OpenMonsterFromCristal( DWORD dwItemCode , int x, int y, int z , rsPLAYINFO 
 		}
 		else if( srCRISTAL_G_DIVINE_CLAN == ((dwItemCode&0xFFFF)>>8)-1 )			// pluto 가디안 디바인
 		{
-			lpCristalMonster = &srMarvelCristalMonsterBoss[srCRISTAL_MAX-1];
+			lpCristalMonster = &srCristalMonsterBoss[srCRISTAL_MAX-1];
 		}                                                                        
 		else
 			lpCristalMonster = &srCristalMonsterBoss[CodeCount];
@@ -3159,7 +3159,7 @@ int	OpenMonsterFromCristal( DWORD dwItemCode , int x, int y, int z , rsPLAYINFO 
 		}
 		else if( srCRISTAL_G_DIVINE_CLAN == ((dwItemCode&0xFFFF)>>8)-1 )			// pluto 가디안 디바인
 		{
-			lpCristalMonster = &srMarvelCristalMonster[srCRISTAL_MAX-1];
+			lpCristalMonster = &srCristalMonster[srCRISTAL_MAX-1];
 		}
 		else
 			lpCristalMonster = &srCristalMonster[CodeCount];

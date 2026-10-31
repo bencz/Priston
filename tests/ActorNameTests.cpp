@@ -144,6 +144,16 @@ int RunActorNameTests()
     Require(Priston::Items::ItemDisplayName(sinWP1 | sin04, english) == english &&
         Priston::Items::ItemDisplayName(0x7fffffff, signedKorean) == signedKorean,
         "an English or unknown item name was replaced");
+    // A drop table longer than a monster holds keeps its first FALLITEM_MAX lines and writes nothing past them.
+    const std::string kDrop = "\x2a\xbe\xc6\xc0\xcc\xc5\xdb";
+    const std::string kNoDrop = "\xbe\xf8\xc0\xbd";
+    std::string drops;
+    for (int line = 0; line < FALLITEM_MAX + 30; ++line) drops += kDrop + "\t1\t" + kNoDrop + "\n";
+    Write(directory / "d.inf", kName + "\t\"" + kKoreanName + "\"\n" + drops);
+    Decoded heavy;
+    Decode(directory / "d.inf", heavy);
+    Require(heavy.monster->FallItemCount == FALLITEM_MAX, "a long drop table did not stop at FALLITEM_MAX lines");
+
     std::cout << "English actor names and NPC lines decoded\n";
     return 0;
 }

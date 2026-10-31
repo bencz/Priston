@@ -4132,6 +4132,14 @@ int ConvMoveSpeed( float fSpeed )
 	return sp;
 }
 
+// A monster holds at most FALLITEM_MAX drop lines; the rest of its table is left out and reported.
+static bool DropLineFits( smCHAR_MONSTER_INFO *lpMonInfo , const char *szCharFile )
+{
+	if ( lpMonInfo->FallItemCount<FALLITEM_MAX ) return true;
+	Utils_Log( LOG_ERROR , "%s: the drop table holds more than %d lines" , szCharFile , FALLITEM_MAX );
+	return false;
+}
+
 //캐릭터 정보 파일에서 해독하여 설정한다
 int smCharDecode( char *szCharFile , smCHAR_INFO *lpCharInfo , smCHAR_MONSTER_INFO	*lpMonInfo , char *lpDialogMessage )
 {
@@ -4761,22 +4769,26 @@ int smCharDecode( char *szCharFile , smCHAR_INFO *lpCharInfo , smCHAR_MONSTER_IN
 					}
 
 					//안떨어질 확률
-					lpMonInfo->FallItems[ lpMonInfo->FallItemCount ].dwItemCode = 0;
-					lpMonInfo->FallItems[ lpMonInfo->FallItemCount ].Percentage = percent;
-					lpMonInfo->FallItemCount ++;
+					if ( DropLineFits( lpMonInfo , szCharFile ) ) {
+						lpMonInfo->FallItems[ lpMonInfo->FallItemCount ].dwItemCode = 0;
+						lpMonInfo->FallItems[ lpMonInfo->FallItemCount ].Percentage = percent;
+						lpMonInfo->FallItemCount ++;
+					}
 				}
 				else {
 					if ( lstrcmp( strBuff , "돈" )==0 ) {
 						//돈 떨어질 확률
-						lpMonInfo->FallItems[ lpMonInfo->FallItemCount ].dwItemCode = sinGG1|sin01;
-						p=GetConfigWord( strBuff , p );
-						lpMonInfo->FallItems[ lpMonInfo->FallItemCount ].sPrice[0] = atoi(strBuff);
-						p=GetConfigWord( strBuff , p );
-						lpMonInfo->FallItems[ lpMonInfo->FallItemCount ].sPrice[1] = atoi(strBuff);
-						if ( lpMonInfo->FallItems[ lpMonInfo->FallItemCount ].sPrice[1]<lpMonInfo->FallItems[ lpMonInfo->FallItemCount ].sPrice[0] )
-							std::swap( lpMonInfo->FallItems[ lpMonInfo->FallItemCount ].sPrice[0] , lpMonInfo->FallItems[ lpMonInfo->FallItemCount ].sPrice[1] );
-						lpMonInfo->FallItems[ lpMonInfo->FallItemCount ].Percentage = percent;
-						lpMonInfo->FallItemCount ++;
+						if ( DropLineFits( lpMonInfo , szCharFile ) ) {
+							lpMonInfo->FallItems[ lpMonInfo->FallItemCount ].dwItemCode = sinGG1|sin01;
+							p=GetConfigWord( strBuff , p );
+							lpMonInfo->FallItems[ lpMonInfo->FallItemCount ].sPrice[0] = atoi(strBuff);
+							p=GetConfigWord( strBuff , p );
+							lpMonInfo->FallItems[ lpMonInfo->FallItemCount ].sPrice[1] = atoi(strBuff);
+							if ( lpMonInfo->FallItems[ lpMonInfo->FallItemCount ].sPrice[1]<lpMonInfo->FallItems[ lpMonInfo->FallItemCount ].sPrice[0] )
+								std::swap( lpMonInfo->FallItems[ lpMonInfo->FallItemCount ].sPrice[0] , lpMonInfo->FallItems[ lpMonInfo->FallItemCount ].sPrice[1] );
+							lpMonInfo->FallItems[ lpMonInfo->FallItemCount ].Percentage = percent;
+							lpMonInfo->FallItemCount ++;
+						}
 					}
 					else {
 						//아이템 떨어질 확률
@@ -4787,7 +4799,7 @@ int smCharDecode( char *szCharFile , smCHAR_INFO *lpCharInfo , smCHAR_MONSTER_IN
 								//코드검색 하여 설정
 								for(cnt=0;cnt<MAX_ITEM;cnt++) {
 									if ( lstrcmpi( strBuff , sItem[cnt].LastCategory )==0 ) {
-										dwItemCode[ItemCodeCnt++] = sItem[cnt].CODE;
+										if ( ItemCodeCnt<(int)std::size( dwItemCode ) ) dwItemCode[ItemCodeCnt++] = sItem[cnt].CODE;
 										break;
 									}
 								}
@@ -4803,7 +4815,7 @@ int smCharDecode( char *szCharFile , smCHAR_INFO *lpCharInfo , smCHAR_MONSTER_IN
 						if ( ItemCodeCnt>0 ) {
 							//아이템 테이블에 저장
 							percent = percent/ItemCodeCnt;
-							for( cnt=0;cnt<ItemCodeCnt;cnt++ ) {
+							for( cnt=0;cnt<ItemCodeCnt && DropLineFits( lpMonInfo , szCharFile );cnt++ ) {
 								lpMonInfo->FallItems[ lpMonInfo->FallItemCount ].dwItemCode = dwItemCode[cnt];
 								lpMonInfo->FallItems[ lpMonInfo->FallItemCount ].Percentage = percent;
 								lpMonInfo->FallItemCount ++;

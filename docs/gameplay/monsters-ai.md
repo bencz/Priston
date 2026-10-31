@@ -307,7 +307,7 @@ the localized display name. When the required definition is absent,
 then process the request as an ordinary ground drop. The soul stones (`GP2` 01-09,
 `OpenEnemyMonsterFromCristal`) hand the stone back (`-1`) when their monster is not resolved or no field is
 under the player; none of their 63 names resolves against the installed definitions today, so they summon
-nothing. See the [item-use packet contract](../networking/packets-items-trade.md).
+nothing. The Guardian Divine clan crystal (`srCRISTAL_G_DIVINE_CLAN`) opens the last row of the main crystal tables (`srCristalMonster`, or `srCristalMonsterBoss` during a crystal event), "가디안 디바인". See the [item-use packet contract](../networking/packets-items-trade.md).
 
 ### Field startup
 
