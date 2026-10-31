@@ -2314,12 +2314,27 @@ cAssaMotionBlur::~cAssaMotionBlur()
 {
 }
 
+// A monster's blur ends with the monster: a field change or a reused slot leaves no motion to trail.
+bool cAssaMotionBlur::CharacterPresent() const
+{
+	if(!pChar)
+		return false;
+	if(MyCharacterFlag)
+		return pChar->MotionInfo != nullptr;
+	return pChar->Flag && pChar->dwObjectSerial == Serial && pChar->MotionInfo;
+}
+
 void cAssaMotionBlur::Main()
 {
  	if(MyCharacterFlag)
 	{
 		if(lpCurPlayer != pChar)
 			pChar = lpCurPlayer;
+	}
+	if(!CharacterPresent())
+	{
+		Time = Max_Time;
+		return;
 	}
 
 	TimeCount++;
@@ -2354,7 +2369,7 @@ void cAssaMotionBlur::Draw(POINT3D *pPosi , POINT3D *pAngle)
 {
  	if(StartDelay > 0)
 		return;
-	if(Time >= Max_Time)
+	if(Time >= Max_Time || !CharacterPresent())
 		return;
 
 	int mLevel = 32;
@@ -2445,6 +2460,7 @@ void cAssaMotionBlur::Start(smCHAR *character, char *meshName1, char *meshName2,
 {
 	if(character == NULL)
 		return;
+	Serial = character->dwObjectSerial;
 
 	TimeCount = 0;
 	LiveTime = liveTime;

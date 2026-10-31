@@ -247,6 +247,8 @@ public:
 	void Draw(POINT3D *pPosi , POINT3D *pAngle);
 
 	void Start(smCHAR *character, char *meshName1, char *meshName2, int liveTime = 140);
+	bool CharacterPresent() const;
+	DWORD Serial{};
 	void SetDelay(int startDelay)
 	{
 		StartDelay = startDelay;

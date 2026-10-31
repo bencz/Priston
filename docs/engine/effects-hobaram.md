@@ -610,7 +610,12 @@ are truncated into fixed-point game units and then scaled relative to the actor.
 
 `Alpha`, `StartDelay`, and `Scale` control appearance. Default `liveTime` is 140
 effect ticks; `Main` owns delay/lifetime advancement. Drawing does not advance
-those clocks. Vertex/face/UV scratch is shared by this effect family and its
+those clocks. `CharacterPresent` ties the blur to the actor it started on: a
+monster's blur needs the actor's `Flag`, the `dwObjectSerial` taken at `Start`
+and a `MotionInfo`; the local player's blur needs only a `MotionInfo`. `Main`
+ends the effect and `Draw` submits nothing once that fails, so leaving a field
+(which closes every monster mid-swing) or a slot reused by another monster never
+samples a closed actor. Vertex/face/UV scratch is shared by this effect family and its
 submission remains serialized.
 
 ### Third-tier skill effect classes

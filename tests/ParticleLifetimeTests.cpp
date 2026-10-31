@@ -3,9 +3,11 @@
 #include "app/sinLinkHeader.h"
 #include "app/HoLinkHeader.h"
 #include "presentation/effects/AssaParticle.h"
+#include "presentation/effects/AssaUtil.h"
 #include "presentation/effects/HoNewParticleLinkHeader.h"
 
 #include <iostream>
+#include <memory>
 #include <stdexcept>
 #include <string>
 
@@ -63,6 +65,47 @@ void RequireAuraEnds()
     for (int frame = 0; frame < 70 * 4; ++frame) g_NewParticleMgr.Main(0.0f, step);
     Require(!g_NewParticleMgr.GetRunning(0), "the Alas aura's particles outlived the buff");
 }
+
+// A monster's weapon blur outlives no monster: leaving the field closes it mid-swing, and its slot may hold another
+// monster by the next frame.
+void RequireMotionBlurEndsWithMonster()
+{
+    smLib3d::Asset skeleton;
+    skeleton.nodes.resize(2);
+    skeleton.nodes[0].name = "Bip01 R Hand";
+    skeleton.nodes[1].name = "bip01 weapon";
+    auto model = std::make_shared<Priston::Assets::CharacterModel>();
+    model->model = std::make_shared<const smLib3d::Model>(std::move(skeleton));
+    smMOTIONINFO motion{};
+    LoadResFile("Effect\\AssaEffect\\m_DoomG-01.bmp", false);
+    for (const bool reused : {false, true})
+    {
+        smCHAR monster{};
+        monster.Flag = monster.FlagShow = TRUE;
+        monster.dwObjectSerial = 11;
+        monster.SetModels(model);
+        monster.MotionInfo = &motion;
+        cAssaMotionBlur blur;
+        blur.Start(&monster, const_cast<char*>("Bip01 R Hand"), const_cast<char*>("bip01 weapon"), 80);
+        ++blur.Time;
+        blur.Main();
+        Require(blur.Time < blur.Max_Time, "the blur ended while its monster swings");
+        monster.Close();
+        if (reused)
+        {
+            monster.Flag = TRUE;
+            monster.dwObjectSerial = 12;
+            monster.MotionInfo = &motion;
+        }
+        POINT3D camera{}, angle{};
+        blur.Draw(&camera, &angle);
+        ++blur.Time;
+        blur.Main();
+        Require(blur.Time == blur.Max_Time, reused ? "the blur trails the slot's next monster" :
+            "the blur outlived its monster's field");
+    }
+    CloseAssaRes();
+}
 }
 
 int RunParticleLifetimeTests()
@@ -71,6 +114,7 @@ int RunParticleLifetimeTests()
     HoNewParticleResMgr resources;
     RequireEnds(resources, "SoulShock", 5.0f);
     RequireAuraEnds();
-    std::cout << "One-shot skill particles and skill auras end after their time.\n";
+    RequireMotionBlurEndsWithMonster();
+    std::cout << "One-shot skill particles, skill auras and monster blurs end after their time.\n";
     return 0;
 }
