@@ -39,6 +39,9 @@ bool rsBuffEvades( rsPLAYINFO *lpPlayInfo , DWORD &time , DWORD &param , const i
 void ApplyHolyMind( smCHAR *lpChar , int percent , int seconds );
 // Job tier (1-4) of a skill play byte whose class lists its tiers (the Martial Artist), 0 for the low-nibble rule.
 int ClassSkillTier( DWORD play );
+// Curse Lazy (Shaman) on a monster: wakes it from a stun and slows it for its time (point 0-9), and its play data
+// shows the curse to the clients for as long.
+void rsApplyCurseLazy( smCHAR *lpChar , int point );
 // War Cry (Martial Artist) on a monster: attack damage down, critical chance of its attackers up, for its time.
 void rsApplyWarCry( smCHAR *lpChar , int point );
 // Restores a monster whose War Cry ran out.

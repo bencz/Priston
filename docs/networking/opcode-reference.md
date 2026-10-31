@@ -224,6 +224,7 @@ Columns:
 | `smTRANSCODE_EFFECT_WEAPON` | `0x48478002` | Effect | S→C | `smEFFECT_ITEM` | netplay.cpp (recv) | OnSever.cpp (send) |
 | `smTRANSCODE_EFFECT_STUN` | `0x48478004` | Effect | S→C | `smEFFECT_ITEM` | netplay.cpp (recv) | OnSever.cpp (send) |
 | `smTRANSCODE_EFFECT_CURSE` | `0x48478006` | Effect | S→C | `smEFFECT_ITEM` | netplay.cpp (recv) | OnSever.cpp (send) |
+| `smTRANSCODE_EFFECT_CURSE_LAZY` | `0x48478007` | Effect | S→C | `smEFFECT_ITEM` | ActorPlayReceive.cpp (recv) | ActorPlaySend.cpp (send) |
 | `smTRANSCODE_EFFECT_ICE` | `0x48478008` | Effect | S→C | `smEFFECT_ITEM` | netplay.cpp (recv) | OnSever.cpp (send) |
 | `smTRANSCODE_EFFECT_POISION` | `0x4847800A` | Effect | S→C | `smEFFECT_ITEM` (note: original typo preserved) | netplay.cpp (recv) | OnSever.cpp (send) |
 | `smTRANSCODE_EFFECT_VANISH` | `0x4847800C` | Effect | S→C | `smEFFECT_ITEM` | netplay.cpp (recv) | OnSever.cpp (send) |

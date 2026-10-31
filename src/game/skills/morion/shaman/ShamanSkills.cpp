@@ -145,18 +145,6 @@ void SendArea( smCHAR *lpCenter , smCHAR *lpMain , int radius , const int weapon
 	dm_SelectRange( lpCenter->pX, lpCenter->pY, lpCenter->pZ, radius , FALSE );
 	dm_SendRangeDamage( lpCenter->pX, lpCenter->pY, lpCenter->pZ, lpMain , weapon[0], weapon[1], 0, 0, skillCode );
 }
-
-// Curse Lazy's mark on the monsters it reached, for every client watching the cast.
-void MarkCursedMonsters( smCHAR *lpCaster , int radius , int seconds )
-{
-	for ( int cnt=0 ; cnt<OTHER_PLAYER_MAX ; cnt++ ) {
-		smCHAR &monster = chrOtherPlayer[cnt];
-		if ( !monster.Flag || monster.smCharInfo.State!=smCHAR_STATE_ENEMY || monster.smCharInfo.Life[0]<=0 ) continue;
-		const int dx = (monster.pX-lpCaster->pX)>>FLOATNS, dz = (monster.pZ-lpCaster->pZ)>>FLOATNS;
-		if ( dx*dx+dz*dz<radius*radius )
-			AssaParticle_CharAura( "CurseLazy2" , &monster , seconds , SKILL_CURSE_LAZY );
-	}
-}
 }
 
 int F_Dark_Bolt()
@@ -407,8 +395,6 @@ int EventShamanSkill( smCHAR *lpChar )
 	switch( skill->Kind ) {
 	case Cast::CasterArea:
 		AssaParticle_CharParticle( skill->Event , lpChar );
-		if ( skill->Play==SKILL_PLAY_CURSE_LAZY )
-			MarkCursedMonsters( lpChar , skill->Area[point-1] , Curse_Lazy_Time[point-1] );
 		if ( !local ) break;
 		SendArea( lpChar , 0 , skill->Area[point-1] , weapon , lpChar->AttackSkil );
 		if ( skill->Play==SKILL_PLAY_MOURNING_OF_PRAY )

@@ -476,6 +476,20 @@ int smCHAR::MakeTransPlayData( char *lpTargetBuff , int SendTime , int pBuffStep
 			}
 		}
 
+		if ( PlayCurseLazy>0 && Life>0 ) {
+			lpEffectItem->code =smTRANSCODE_EFFECT_CURSE_LAZY;
+			lpEffectItem->size = sizeof(smEFFECT_ITEM);
+			lpEffectItem->dwItemCode = PlayCurseLazy;
+			lpEffectItem->ColorBlink = 0;
+			ZeroMemory( lpEffectItem->sColors , sizeof( short ) *4 );
+			lpEffectItem->DispEffect = 0;
+			lpEffectItem->BlinkScale = 0;
+
+			lpTransPlayData->size += lpEffectItem->size;
+			lpTransPlayData->bEventInfo[TRANS_PLAYDATA_EVENT_EXT] ++;
+			lpEffectItem++;
+		}
+
 		if ( PlayPoison[1] && Life>0 ) {
 			lpEffectItem->code =smTRANSCODE_EFFECT_POISION;
 			lpEffectItem->size = sizeof(smEFFECT_ITEM);

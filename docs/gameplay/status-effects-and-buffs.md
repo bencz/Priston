@@ -103,6 +103,7 @@ Effect codes used for status/buff sync (all defined in `smPacket.h:159–172`):
 |---|---|---|
 | `smTRANSCODE_EFFECT_STUN` | `0x48478004` | Stun active |
 | `smTRANSCODE_EFFECT_CURSE` | `0x48478006` | HolyPower (damage boost) active |
+| `smTRANSCODE_EFFECT_CURSE_LAZY` | `0x48478007` | Curse Lazy on a monster: clients keep `CurseLazy2` on it for `KeptAuraSeconds` per packet |
 | `smTRANSCODE_EFFECT_ICE` | `0x48478008` | Slow/ice active |
 | `smTRANSCODE_EFFECT_POISION` | `0x4847800A` | Poison active |
 | `smTRANSCODE_EFFECT_VANISH` | `0x4847800C` | Vanish / Vague cloaking active |
@@ -734,6 +735,7 @@ Summary of what gets appended and what data is carried (`character.cpp:10814–1
 | `PlayStunCount && Life > 0` | `EFFECT_STUN` | `PlayStunCount` (remaining ticks) | 0 |
 | `PlayHolyPower[1] && Life > 0` | `EFFECT_CURSE` | `PlayHolyPower[1]` (remaining ticks) | 0 |
 | `PlaySlowCount > 0 && Life > 0 && (monster or AttackIce or PlayDistortion)` | `EFFECT_ICE` | `PlaySlowCount` (remaining ticks) | `PlayDistortion` |
+| `PlayCurseLazy > 0 && Life > 0` | `EFFECT_CURSE_LAZY` | `PlayCurseLazy` (remaining ticks) | 0 |
 | `PlayPoison[1] && Life > 0` | `EFFECT_POISION` | `PlayPoison[0]` (damage per tick) | 0 |
 | `PlayCurseQuest && Life > 0` | `EFFECT_CURSE_QUEST` | `PlayCurseQuest` | 0 |
 | `PlayVanish > 0 && Life > 0` | `EFFECT_VANISH` | `PlayVanish` (remaining ticks) | `PlayVague` |

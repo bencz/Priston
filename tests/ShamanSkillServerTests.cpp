@@ -128,6 +128,14 @@ void TestAreas()
             curse.area.AttackState == 9 && curse.area.Power == 0 && curse.area.AttackSize == Curse_Lazy_Area[point - 1],
             "Curse Lazy is not a slowing area");
 
+        // The monster it reaches wakes from a stun, slows, and carries the curse for the clients as long.
+        auto cursed = Monster(100);
+        cursed->PlayStunCount = 50;
+        rsApplyCurseLazy(cursed.get(), point - 1);
+        Require(cursed->PlayStunCount == 0 && cursed->PlaySlowCount == Curse_Lazy_Time[point - 1] * 17 &&
+            cursed->PlaySlowSpeed == 240 - 240 * Curse_Lazy_Speed[point - 1] / 100 &&
+            cursed->PlayCurseLazy == cursed->PlaySlowCount, "Curse Lazy did not curse the monster");
+
         RangeHit chase(SKILL_PLAY_CHASING_HUNT, point, 3);
         Require(rsSetSkillRangeAttack(shaman.get(), nullptr, &chase.attack, &chase.area, &chase.packet) &&
             chase.area.AttackState == 10 && chase.area.AttackSize == Compulsion_Area[point - 1],

@@ -2597,9 +2597,7 @@ int Distortion_UseMana[10]          = {105,110,115,120,125,130,135,140,145,150};
 				for( cnt=0;cnt<lpTransSkilAttackData->TargetCount;cnt++) {
 					if ( lpChar->dwObjectSerial==lpTransSkilAttackData->dwTarObjectSerial[cnt] ) {
 						if ( rsCheckAttackRange( lpTransSkilAttackData->x,lpTransSkilAttackData->y, lpTransSkilAttackData->z, lpChar , dDist ) ) {
-							lpChar->PlayStunCount = 0;
-							lpChar->PlaySlowCount = Curse_Lazy_Time[SkillPoint]*17;
-							lpChar->PlaySlowSpeed = 240-(240*Curse_Lazy_Speed[SkillPoint])/100;
+							rsApplyCurseLazy( lpChar , SkillPoint );
 							if ( lpChar->smCharInfo.Life[0] ) rsTurnToAttacker( lpChar , lpPlayInfo );
 						}
 						break;
@@ -4312,6 +4310,14 @@ int StealthDamagePercent( rsPLAYINFO *lpPlayInfo )
 {
 	const int *damage = lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_ASSASSIN ? Blind_Damage : Vanish_Damage;
 	return damage[lpPlayInfo->dwSkill_Vanish_Param];
+}
+
+void rsApplyCurseLazy( smCHAR *lpChar , int point )
+{
+	lpChar->PlayStunCount = 0;
+	lpChar->PlaySlowCount = Curse_Lazy_Time[point]*17;
+	lpChar->PlaySlowSpeed = 240-(240*Curse_Lazy_Speed[point])/100;
+	lpChar->PlayCurseLazy = lpChar->PlaySlowCount;
 }
 
 void rsApplyWarCry( smCHAR *lpChar , int point )

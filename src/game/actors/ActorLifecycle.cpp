@@ -233,6 +233,7 @@ void smCHAR::Init()
 	
 	PlaySlowCount = 0;
 	PlaySlowSpeed = 0;
+	PlayCurseLazy = 0;
 	PlayStunCount = 0;
 	PlayStopCount = 0;
 	ServerCode = 0;

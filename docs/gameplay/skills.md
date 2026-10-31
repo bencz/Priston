@@ -402,7 +402,7 @@ multiplier, rolled by the server's `SpellPower` with the weapon part capped by t
 |------|------|------|------|------|-----------|
 | JOB1 | 1 | 0x50010001 | DARK_BOLT | 0xE1 | Approach 180. A homing `DarkBolt` and one spell hit |
 | JOB1 | 2 | 0x50010002 | DARK_WAVE | 0xE2 | On each of the 2 events a projectile and an area around the target: 70% to everyone, 30% more to the target |
-| JOB1 | 3 | 0x50010003 | CURSE_LAZY | 0xE3 | Area at the caster: slows the monsters by `Curse_Lazy_Speed` % for `Curse_Lazy_Time` s, wakes them from a stun and turns them to the caster (`AttackState` 9). The site's attack decrease is read by no binary, so there is none |
+| JOB1 | 3 | 0x50010003 | CURSE_LAZY | 0xE3 | Area at the caster: slows the monsters by `Curse_Lazy_Speed` % for `Curse_Lazy_Time` s, wakes them from a stun and turns them to the caster (`AttackState` 9, `rsApplyCurseLazy`); the monster's `PlayCurseLazy` ticks with the slow and its play data shows `CurseLazy2` to every client (`smTRANSCODE_EFFECT_CURSE_LAZY`). The site's attack decrease is read by no binary, so there is none |
 | JOB1 | 4 | 0x50010004 | INNER_PEACE | — | Passive: `Inner_Peace_Mana` % maximum mana (the Mental Mastery rule) |
 | JOB2 | 1 | 0x50020001 | SPIRITUAL_FLARE | 0xE5 | Area around the target |
 | JOB2 | 2 | 0x50020002 | SOUL_MANACLE | 0xE6 | Approach 150. Once the hit passed the server's checks, holds the monster (`PlayStopCount`, no move or attack) for `Soul_Manacle_Time` s; bosses and monster class 2 are immune |

@@ -2412,6 +2412,7 @@ Skip_5:
 
 		if ( PlaySlowCount>0 ) 		//몬스터는 저속 상태 유지 모드로 사용 
 			PlaySlowCount--;
+		if ( PlayCurseLazy>0 ) PlayCurseLazy--;
 
 		if ( PlaySlowCount<0 ) 		//몬스터는 저속 상태 유지 모드로 사용 
 			PlaySlowCount++;

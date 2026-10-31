@@ -266,6 +266,33 @@ void RequireThunderRoopArrow()
     RunEffects();
 }
 
+// A monster Curse Lazy reached keeps CurseLazy2 for every client while its play data carries the curse (ePT
+// 0x41d0bb, 0x4201d8); before, each client guessed the monsters from the cast's radius.
+void RequireCurseLazyFromPlayData()
+{
+    LoadScripts({"CurseLazy2"});
+    Watcher watcher;
+    smMOTIONINFO standing{};
+    smCHAR monster = RemoteCaster(64, standing);
+    monster.smCharInfo.State = smCHAR_STATE_ENEMY;
+    monster.smCharInfo.Life[0] = monster.smCharInfo.Life[1] = 100;
+    monster.PlaySlowCount = monster.PlayCurseLazy = 3 * 17;
+    monster.MakeTransPlayData(monster.srTransBuff, 0x10, 4);
+
+    smCHAR seen = RemoteCaster(65, standing);
+    seen.smCharInfo.State = smCHAR_STATE_ENEMY;
+    seen.smCharInfo.Life[0] = seen.smCharInfo.Life[1] = 100;
+    seen.RecvPlayData2(monster.srTransBuff);
+    Require(AssaSkillParticleAura::Find(&seen, SKILL_CURSE_LAZY) != nullptr,
+        "a cursed monster's play data does not show Curse Lazy");
+    RunEffects();
+
+    monster.PlayCurseLazy = 0;
+    monster.MakeTransPlayData(monster.srTransBuff, 0x10, 4);
+    seen.RecvPlayData2(monster.srTransBuff);
+    Require(AssaSkillParticleAura::Find(&seen, SKILL_CURSE_LAZY) == nullptr, "a monster shows Curse Lazy uncursed");
+}
+
 // The class-up glow and Hyper Sonic orbit two points either side of the blade, by weapon kind (ePT 0x540b48).
 void RequireWeaponOrbitPoints()
 {
@@ -358,6 +385,7 @@ int RunSkillCastVisualTests()
     RequireJudgementRay();
     RequirePrimaIgnisFlies();
     RequireThunderRoopArrow();
+    RequireCurseLazyFromPlayData();
     RequireWeaponOrbitPoints();
     RequireHyperSonicOrbit();
     std::cout << "Tier 5 and Shaman cast visuals match the ePT client.\n";

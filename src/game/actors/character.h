@@ -674,6 +674,7 @@ public:
 	// 공격 받은 속성 
 	int				PlaySlowCount{};		//느려지는 공격 받음
 	int				PlaySlowSpeed{};		//느려지는 속도
+	int				PlayCurseLazy{};		// Curse Lazy ticks on a monster; its play data shows the curse
 	int				PlayStunCount{};		//중립 상태 카운터
 	int				PlayStopCount{};		//움직임이 멈춤 카운터
 	short			PlayHolyMind[2]{};	//데미지 약화 기능 ( [0] 감소된 데미지% [1] 유지시간 )

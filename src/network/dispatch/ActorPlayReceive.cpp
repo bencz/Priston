@@ -363,6 +363,12 @@ int smCHAR::RecvPlayData2( char *lpData )
 					}
 					break;
 
+				case smTRANSCODE_EFFECT_CURSE_LAZY:
+					// The cursed monster keeps CurseLazy2 while its play data says so (ePT 0x4201d8).
+					if ( smCharInfo.Life[0]>0 )
+						AssaParticle_CharAura( "CurseLazy2" , this , KeptAuraSeconds , SKILL_CURSE_LAZY );
+					break;
+
 				case smTRANSCODE_EFFECT_POISION:
 					if (DispPoison<=0 ) DispPoison = 1;
 					ChkPoisonFlag = TRUE;
