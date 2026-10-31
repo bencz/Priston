@@ -211,7 +211,7 @@ void SkillGodBless(smCHAR *pChar)
 {
 	POINT3D pos;
 	memcpy(&pos, &pChar->Posi, sizeof(POINT3D));
-   	g_NewParticleMgr.Start("GodlyShield", pos, 0.3f);
+   	g_NewParticleMgr.StartOneShot("GodlyShield", pos, 0.3f);
 	pos.y += 8000;
 	
 	POINT3D curPos;
@@ -667,7 +667,7 @@ int AssaParticle_Star(POINT3D *pPosi)
 		cAssaEffect[Assa]->Time = -index*2-30;
 		cAssaEffect[Assa]->FACE_TYPE = ASSAFACE_BILLBOARD;
 	}
-	g_NewParticleMgr.Start("HolyValor", *pPosi);
+	g_NewParticleMgr.StartOneShot("HolyValor", *pPosi);
 	return TRUE;
 }
 
@@ -725,7 +725,7 @@ int AssaParticle_Sprak(POINT3D *pPosi)
 	}
 	
 	SetDynLight( pPosi->x, pPosi->y, pPosi->z, 255, 255, 255, 255, 100, 2);
-	g_NewParticleMgr.Start("DivineLightning", *pPosi);
+	g_NewParticleMgr.StartOneShot("DivineLightning", *pPosi);
 	return TRUE;
 }
 
@@ -764,7 +764,7 @@ int AssaParticle_ColumnOfWaterHit(POINT3D *pPosi)
     Assa = SetAssaEffect(0,"ColumnOfWaterHit.ASE",0,pPosi,0);                 
 	cAssaEffect[Assa]->AniMaxCount = 20;
 	cAssaEffect[Assa]->AniDelayTime = 4;
-	g_NewParticleMgr.Start("ColumnOfWater2", *pPosi);
+	g_NewParticleMgr.StartOneShot("ColumnOfWater2", *pPosi);
 	return TRUE;
 }
 
@@ -781,7 +781,7 @@ int AssaParticle_EnchantWeaponIceJang(smCHAR *pChar, int maxTime)
 	pos.x = pChar->pX;
 	pos.y = pChar->pY+2000;
 	pos.z = pChar->pZ;
-	g_NewParticleMgr.Start("EnchantWeaponJang", pos);
+	g_NewParticleMgr.StartOneShot("EnchantWeaponJang", pos);
 	return TRUE;
 }
 
@@ -798,7 +798,7 @@ void SkillImpulsionLightHit(POINT3D *pos)
 {
 	StartSkill(pos->x, pos->y, pos->z, 0, 0, 0, SKILL_GRAND_SMASH);
 	SetDynLight( pos->x,pos->y,pos->z, 0,100,50,0, 250 , 5);
-	g_NewParticleMgr.Start("Skill4ImpulsionHit1", *pos);
+	g_NewParticleMgr.StartOneShot("Skill4ImpulsionHit1", *pos);
 }
 
 int AssaParticle_EnchantWeaponFireJang(smCHAR *pChar, int maxTime)
@@ -815,7 +815,7 @@ int AssaParticle_EnchantWeaponFireJang(smCHAR *pChar, int maxTime)
 	pos.x = pChar->pX;
 	pos.y = pChar->pY+2000;
 	pos.z = pChar->pZ;
-	g_NewParticleMgr.Start("EnchantWeaponJang", pos);
+	g_NewParticleMgr.StartOneShot("EnchantWeaponJang", pos);
 
 	return TRUE;
 }
@@ -834,7 +834,7 @@ int AssaParticle_EnchantWeaponLightJang(smCHAR *pChar, int maxTime)
 	pos.x = pChar->pX;
 	pos.y = pChar->pY+2000;
 	pos.z = pChar->pZ;
-	g_NewParticleMgr.Start("EnchantWeaponJang", pos);
+	g_NewParticleMgr.StartOneShot("EnchantWeaponJang", pos);
 
 	return TRUE;
 }
@@ -896,9 +896,9 @@ int AssaParticle_DeadLay(POINT3D *pPosi, POINT3D *pDesti)
 	
 	//쏠때의 파티클..
 
-	g_NewParticleMgr.Start("DeadLayStart1", *pPosi);
+	g_NewParticleMgr.StartOneShot("DeadLayStart1", *pPosi);
 	//타격 파티클..
-	g_NewParticleMgr.Start("DeadLayHit1", *pDesti);
+	g_NewParticleMgr.StartOneShot("DeadLayHit1", *pDesti);
 	
 	return TRUE;
 }
@@ -915,9 +915,9 @@ int ParkAssaParticle_ColdEye(POINT3D *pPosi, POINT3D *pDesti)
 	
 	//쏠때의 파티클..
 
-	g_NewParticleMgr.Start("IceColdEyeStart1", *pPosi);
+	g_NewParticleMgr.StartOneShot("IceColdEyeStart1", *pPosi);
 	//타격 파티클..
-	g_NewParticleMgr.Start("IceColdEyeHit1", *pDesti);
+	g_NewParticleMgr.StartOneShot("IceColdEyeHit1", *pDesti);
 	
 	return TRUE;
 }
@@ -943,7 +943,7 @@ int ParkAssaParticle_MisticSpinel(smCHAR *pChar)
 	pos.y = pChar->pY + 7500;
 	pos.z = pChar->pZ;
 
- 	g_NewParticleMgr.Start("IceMisticSpinelSkill1", pos);
+ 	g_NewParticleMgr.StartOneShot("IceMisticSpinelSkill1", pos);
 	
 	return TRUE;
 }
@@ -976,7 +976,7 @@ int ParkAssaParticle_AcientDia(smCHAR *pChar)
 
 	SetDynLight( cAssaEffect[Assa]->Posi.x , cAssaEffect[Assa]->Posi.y , cAssaEffect[Assa]->Posi.z,-150, -150, -255, 255, 250, 2);
 
-	g_NewParticleMgr.Start("IceAceintSkill2", cAssaEffect[Assa]->Posi);
+	g_NewParticleMgr.StartOneShot("IceAceintSkill2", cAssaEffect[Assa]->Posi);
 //	g_NewParticleMgr.Start("Skill3MagicianDiastrophism1", cAssaEffect[Assa]->Posi);
 	//g_NewParticleMgr.Start("IceAceintSkill2", pChar->Posi);
 	
@@ -1068,7 +1068,7 @@ int ParkAssaParticle_IceGolemShot(smCHAR *pChar)
 	pos.x += GeoResult_X;
 	pos.z += GeoResult_Z;
 	//g_NewParticleMgr.Start("StoneGolemHit1", pos);
-	g_NewParticleMgr.Start("IceGolemHit1", pos);
+	g_NewParticleMgr.StartOneShot("IceGolemHit1", pos);
 
 	return TRUE;
 }
@@ -1101,7 +1101,7 @@ int ParkAssaParticle_IceGoblinHit1(smCHAR *pChar)
 	pos.x += GeoResult_X;
 	pos.z += GeoResult_Z;
 	pos.y += fONE*10;
-	g_NewParticleMgr.Start("IceGoblinHit1", pos, 1.2f);
+	g_NewParticleMgr.StartOneShot("IceGoblinHit1", pos, 1.2f);
 
 	return TRUE;
 }
@@ -1239,7 +1239,7 @@ int ParkAssaParticle_ValentoBran(smCHAR* pChar)
   	partPos.x = cAssaEffect[Assa]->Posi.x;
 	partPos.y = cAssaEffect[Assa]->Posi.y+2000;
 	partPos.z = cAssaEffect[Assa]->Posi.z;
-	g_NewParticleMgr.Start("IceValentoBrandish",partPos);
+	g_NewParticleMgr.StartOneShot("IceValentoBrandish",partPos);
 
 	return TRUE;
 
@@ -1348,7 +1348,7 @@ void ParkAssaParticle_Normal1_1(smCHAR *pDest)
 	charPos.y = pDest->pY+500;
 	charPos.z = pDest->pZ;
 	
-  	g_NewParticleMgr.Start("ChaosKaraNormal1_1", charPos);
+  	g_NewParticleMgr.StartOneShot("ChaosKaraNormal1_1", charPos);
 	
 	Assa = SetAssaEffect(0,"chao_glacial.ASE",0,&charPos,0, 0);
 	cAssaEffect[Assa]->AniMaxCount = 25;
@@ -1358,7 +1358,7 @@ void ParkAssaParticle_Normal1_1(smCHAR *pDest)
 	charPos.y = charPos.y+1000;
 	charPos.z = charPos.z;
 
-	g_NewParticleMgr.Start("ChaosKaraNormal1_2", charPos, 0.3f);
+	g_NewParticleMgr.StartOneShot("ChaosKaraNormal1_2", charPos, 0.3f);
 }
 
 
@@ -1369,7 +1369,7 @@ int ParkAssaParticle_Skill(smCHAR *pChar)
 	posi.y = pChar->pY+2500;
 	posi.z = pChar->pZ;
 	
- 	g_NewParticleMgr.Start("ChaosKaraSkill", posi);
+ 	g_NewParticleMgr.StartOneShot("ChaosKaraSkill", posi);
 
 
 	return TRUE;
@@ -1383,7 +1383,7 @@ int ParkAssaParticle_SkilltoUser(smCHAR *pDestChar)
 	posi.y = pDestChar->pY+2500;
 	posi.z = pDestChar->pZ;
 
-  	g_NewParticleMgr.Start("ChaosKaraSkillUser",posi, 0.1f);
+  	g_NewParticleMgr.StartOneShot("ChaosKaraSkillUser",posi, 0.1f);
 
 	return TRUE;
 
@@ -1486,7 +1486,7 @@ void ParkBlizzardGiantSkillToTarget(smCHAR *pTarget)
 		charPos.y = pTarget->pY+GeoResult_Y;
 		charPos.z = pTarget->pZ+GeoResult_Z;
 
-		g_NewParticleMgr.Start("DevilBirdNormal", charPos);
+		g_NewParticleMgr.StartOneShot("DevilBirdNormal", charPos);
 	}
 	
 }
@@ -1502,7 +1502,7 @@ void ParkDevilBirdAttackNormal(smCHAR *pTarget)
 		charPos.y = pTarget->pY+GeoResult_Y;
 		charPos.z = pTarget->pZ+GeoResult_Z;
 
-		g_NewParticleMgr.Start("IceHIt1", charPos);
+		g_NewParticleMgr.StartOneShot("IceHIt1", charPos);
 	}	
 }
 
@@ -1558,20 +1558,20 @@ void ParkDevilBirdSkillToTarget(smCHAR *pTarget)
 		charPos.y = pTarget->pY+GeoResult_Y;
 		charPos.z = pTarget->pZ+GeoResult_Z;
 
-  		g_NewParticleMgr.Start("DevilBirdSkillHit", charPos);
+  		g_NewParticleMgr.StartOneShot("DevilBirdSkillHit", charPos);
 		
 
 		charPos.x = charPos.x;
 		charPos.y = charPos.y-6000;
 		charPos.z = charPos.z;
 
-		g_NewParticleMgr.Start("DevilBirdSkillHit", charPos, 0.15f);
+		g_NewParticleMgr.StartOneShot("DevilBirdSkillHit", charPos, 0.15f);
 
 		charPos.x = charPos.x;
 		charPos.y = charPos.y+4500;
 		charPos.z = charPos.z;
 
-		g_NewParticleMgr.Start("DevilBirdSkillHit", charPos, 0.3f);
+		g_NewParticleMgr.StartOneShot("DevilBirdSkillHit", charPos, 0.3f);
 	}
 }
 
@@ -1654,7 +1654,7 @@ int ParkAssaParticle_Sprak1(POINT3D *pPosi)
 	}
 	
 	SetDynLight( pPosi->x, pPosi->y, pPosi->z, 255, 255, 255, 255, 100, 2);
-	g_NewParticleMgr.Start("DivineLightning", *pPosi);
+	g_NewParticleMgr.StartOneShot("DivineLightning", *pPosi);
 	return TRUE;
 }
 
@@ -1821,11 +1821,11 @@ void ParkAssaParticle_TerrainFireHit(POINT3D *pCur, int nType)
     SetDynLight( pCur->x, pCur->y, pCur->z, 255, 200, 100, 255, 250, 2);
 
 	if(nType==0)
- 		g_NewParticleMgr.Start("FireBigHit1", *pCur);
+ 		g_NewParticleMgr.StartOneShot("FireBigHit1", *pCur);
 	else if(nType==1)
-		g_NewParticleMgr.Start("IronMonsterBombHit1", *pCur);
+		g_NewParticleMgr.StartOneShot("IronMonsterBombHit1", *pCur);
 	else if(nType==2)
-		g_NewParticleMgr.Start("PressOfDeity1", *pCur);
+		g_NewParticleMgr.StartOneShot("PressOfDeity1", *pCur);
 
     EffectWaveCamera(int((500.f - length)/15.f), 2);
 }
@@ -1935,7 +1935,7 @@ void ParkAssaParticle_HellHoundNormal(smCHAR *pChar)
 	pos.y = pChar->pY+1000;
 	pos.z = pChar->pZ+GeoResult_Z;
 	
- 	g_NewParticleMgr.Start("LostMonsterHellHoundAttack", pos);
+ 	g_NewParticleMgr.StartOneShot("LostMonsterHellHoundAttack", pos);
 }
 
 // 헬 하운드 스킬공격 (입에서 불나감)
@@ -1990,7 +1990,7 @@ void ParkAssaParticle_HellHoundSkillTaget(smCHAR *pChar)
 	pos.y = pChar->pY+3000;
 	pos.z = pChar->pZ+GeoResult_Z;
 	
- 	g_NewParticleMgr.Start("LostMonsterDarkMageHit1", pos);
+ 	g_NewParticleMgr.StartOneShot("LostMonsterDarkMageHit1", pos);
 }
 
 // 다크 가드 기본공격 피격시
@@ -2071,14 +2071,14 @@ void ParkAssaParticle_DarkMageDead(smCHAR *pDarkMage)
 	pos.y = pDarkMage->pY+3000;
 	pos.z = pDarkMage->pZ+GeoResult_Z;
 	
- 	g_NewParticleMgr.Start("LostMonsterDarkMageDead", pos);
+ 	g_NewParticleMgr.StartOneShot("LostMonsterDarkMageDead", pos);
 }
 
 
 int AssaParticle_LightShot(POINT3D *pPosi, POINT3D *pDesti)
 {
-    g_NewParticleMgr.Start("LightStart1", *pPosi);	
-	g_NewParticleMgr.Start("LightHit1", *pDesti);
+    g_NewParticleMgr.StartOneShot("LightStart1", *pPosi);	
+	g_NewParticleMgr.StartOneShot("LightHit1", *pDesti);
 	
 	SetDynLight( pDesti->x, pDesti->y, pDesti->z, 255, 255, 255, 255, 150, 2);
 
@@ -2135,7 +2135,7 @@ int AssaParticle_IceShot(POINT3D *pPosi, POINT3D *pDesti)
 int AssaParticle_LightHit1(POINT3D *pPosi)
 {
 	SetDynLight( pPosi->x, pPosi->y, pPosi->z, 255, 255, 255, 255, 150, 2);
-	g_NewParticleMgr.Start("LightHit1", *pPosi);
+	g_NewParticleMgr.StartOneShot("LightHit1", *pPosi);
 	return TRUE;
 }
 
@@ -2146,14 +2146,14 @@ int AssaParticle_IceHit1(POINT3D *pPosi)
 	cAssaEffect[Assa]->AniMaxCount = 20;
 	cAssaEffect[Assa]->AniDelayTime = 1;
 	
-	g_NewParticleMgr.Start("IceHit1", *pPosi);
+	g_NewParticleMgr.StartOneShot("IceHit1", *pPosi);
 	return TRUE;
 }
 
 int AssaParticle_FireHit1(POINT3D *pPosi)
 {
   	SetDynLight( pPosi->x, pPosi->y, pPosi->z, 255, 200, 100, 255, 120, 2);
-	g_NewParticleMgr.Start("FireHit1", *pPosi);
+	g_NewParticleMgr.StartOneShot("FireHit1", *pPosi);
 	return TRUE;
 }
 
@@ -2164,14 +2164,14 @@ int AssaParticle_FireHit2(POINT3D *pPosi)
 	pos.y = pPosi->y;
 	pos.z = pPosi->z;
 
-	g_NewParticleMgr.Start("FireHIt2", pos);
+	g_NewParticleMgr.StartOneShot("FireHIt2", pos);
 	return TRUE;
 }
 
 int AssaParticle_BigFireHit1(POINT3D *pPosi)
 {
    	SetDynLight( pPosi->x, pPosi->y, pPosi->z, 255, 200, 100, 255, 200, 2);
-	g_NewParticleMgr.Start("FireBigHit1", *pPosi);
+	g_NewParticleMgr.StartOneShot("FireBigHit1", *pPosi);
 	return TRUE;
 }
 
@@ -2258,13 +2258,13 @@ int AssaParticle_Fury_RespawnBody(smCHAR *pChar)
 	pos.y = pChar->pY+2000;
 	pos.z = pChar->pZ;
 
-	g_NewParticleMgr.Start("FuryRespawnDown", pos);
+	g_NewParticleMgr.StartOneShot("FuryRespawnDown", pos);
 	return TRUE;
 }
 
 int AssaParticle_Fury_RespawnMonster(POINT3D *pPosi)
 {
-	g_NewParticleMgr.Start("FuryRespawn", *pPosi);
+	g_NewParticleMgr.StartOneShot("FuryRespawn", *pPosi);
 	Assa = SetAssaEffect(0,"m_fury.ASE",0,pPosi,0);
 	cAssaEffect[Assa]->Time = 0;
 	cAssaEffect[Assa]->AniMaxCount = 20;
@@ -2287,8 +2287,8 @@ int AssaParticle_Fury_Skill1(POINT3D *pPosi, POINT3D *pAngle)
 	floorPosi.y = pPosi->y+2500;
 	floorPosi.z = pPosi->z;
 	
- 	g_NewParticleMgr.Start("FuryHit1", posi);
-	g_NewParticleMgr.Start("FuryHit2", floorPosi);
+ 	g_NewParticleMgr.StartOneShot("FuryHit1", posi);
+	g_NewParticleMgr.StartOneShot("FuryHit2", floorPosi);
 
     Assa = SetAssaEffect(0,"m_furyhead.ASE",0,&posi,0);
 	cAssaEffect[Assa]->Time = -2;
@@ -2323,8 +2323,8 @@ int AssaParticle_Fury_Skill1(smCHAR *pChar)
 	floorPosi.y = pChar->pY+2500;
 	floorPosi.z = pChar->pZ;
 	
- 	g_NewParticleMgr.Start("FuryHit1", posi);
-	g_NewParticleMgr.Start("FuryHit2", floorPosi);
+ 	g_NewParticleMgr.StartOneShot("FuryHit1", posi);
+	g_NewParticleMgr.StartOneShot("FuryHit2", floorPosi);
 
     Assa = SetAssaEffect(0,"m_furyhead.ASE",0,&posi,0);
 	cAssaEffect[Assa]->Time = -2;
@@ -2359,8 +2359,8 @@ void AssaParticle_CastleRed(smCHAR *pChar)
 	floorPosi.y = pChar->pY+2500;
 	floorPosi.z = pChar->pZ;
 	
- 	g_NewParticleMgr.Start("FuryHit1", posi);
-	g_NewParticleMgr.Start("FuryHit2", floorPosi);
+ 	g_NewParticleMgr.StartOneShot("FuryHit1", posi);
+	g_NewParticleMgr.StartOneShot("FuryHit2", floorPosi);
 
 	Assa = SetAssaEffect(0,"m_fury-jin.ASE",0,&posi,0);
 	cAssaEffect[Assa]->Time = -2;
@@ -2381,8 +2381,8 @@ void AssaParticle_CastleGreen(smCHAR *pChar)
 	floorPosi.y = pChar->pY+2500;
 	floorPosi.z = pChar->pZ;
 	
- 	g_NewParticleMgr.Start("FuryHit1_g", posi);
-	g_NewParticleMgr.Start("FuryHit2_g", floorPosi);
+ 	g_NewParticleMgr.StartOneShot("FuryHit1_g", posi);
+	g_NewParticleMgr.StartOneShot("FuryHit2_g", floorPosi);
 
 	Assa = SetAssaEffect(0,"m_fury-jin_g.ASE",0,&posi,0);
 	cAssaEffect[Assa]->Time = -2;
@@ -2403,8 +2403,8 @@ void AssaParticle_CastleBlue(smCHAR *pChar)
 	floorPosi.y = pChar->pY+2500;
 	floorPosi.z = pChar->pZ;
 	
- 	g_NewParticleMgr.Start("FuryHit1_b", posi);
-	g_NewParticleMgr.Start("FuryHit2_b", floorPosi);
+ 	g_NewParticleMgr.StartOneShot("FuryHit1_b", posi);
+	g_NewParticleMgr.StartOneShot("FuryHit2_b", floorPosi);
 
 	Assa = SetAssaEffect(0,"m_fury-jin_b.ASE",0,&posi,0);
 	cAssaEffect[Assa]->Time = -2;
@@ -2470,7 +2470,7 @@ int AssaParticle_EvilMapleShot(smCHAR *pChar)//(POINT3D *pPosi, POINT3D *pAngle)
 	GetMoveLocation( 0, 0, 25*fONE, 0, pChar->Angle.y, 0);
 	posi.x += GeoResult_X;
 	posi.z += GeoResult_Z;
-	g_NewParticleMgr.Start("EvilMaple", posi);
+	g_NewParticleMgr.StartOneShot("EvilMaple", posi);
 
 	
 
@@ -2501,7 +2501,7 @@ int AssaParticle_EvilPlantShot(smCHAR *pChar)//(POINT3D *pPosi, POINT3D *pAngle)
    	GetMoveLocation( 0, 0, 25*fONE, 0, pChar->Angle.y, 0);
 	posi.x += GeoResult_X;
 	posi.z += GeoResult_Z;
-	g_NewParticleMgr.Start("EvilPlant", posi);
+	g_NewParticleMgr.StartOneShot("EvilPlant", posi);
 	return TRUE;
 }
 
@@ -2600,7 +2600,7 @@ int AssaParticle_StoneGolemShot(smCHAR *pChar)
  	GetMoveLocation( 0, 0, 120*fONE, pChar->Angle.x, pChar->Angle.y, 0);
 	pos.x += GeoResult_X;
 	pos.z += GeoResult_Z;
-	g_NewParticleMgr.Start("StoneGolemHit1", pos);
+	g_NewParticleMgr.StartOneShot("StoneGolemHit1", pos);
 	
 
 	return TRUE;
@@ -2623,7 +2623,7 @@ int AssaParticle_HeavyGoblinHit1(smCHAR *pChar)
 	pos.x += GeoResult_X;
 	pos.z += GeoResult_Z;
 	pos.y += fONE*10;
-	g_NewParticleMgr.Start("HeavyGoblinHit1", pos, 1.2f);
+	g_NewParticleMgr.StartOneShot("HeavyGoblinHit1", pos, 1.2f);
 
 	return TRUE;
 }
@@ -2645,7 +2645,7 @@ int AssaParticle_HeavyGoblinHit2(smCHAR *pChar)
 	pos.x += GeoResult_X;
 	pos.z += GeoResult_Z;
 	pos.y += fONE*10;
-	g_NewParticleMgr.Start("HeavyGoblinHit1", pos, 0.2f);
+	g_NewParticleMgr.StartOneShot("HeavyGoblinHit1", pos, 0.2f);
 
 	return TRUE;
 }
@@ -2688,9 +2688,9 @@ int AssaParticle_DoomGuardHit1(smCHAR *pChar)
 	pos.y += fONE*10;
 	
 	if(fScale <= 1.f)
-   		g_NewParticleMgr.Start("MonsterHit1", pos, 0.5f);
+   		g_NewParticleMgr.StartOneShot("MonsterHit1", pos, 0.5f);
 	else 
-		g_NewParticleMgr.Start("DoomGuardBigHit", pos, 0.5f);
+		g_NewParticleMgr.StartOneShot("DoomGuardBigHit", pos, 0.5f);
 
 	return TRUE;
 }
@@ -2742,13 +2742,13 @@ int AssaParticle_DoomGuardHit2(smCHAR *pChar)
 	
 	if(fScale <= 1.f)
 	{
-		g_NewParticleMgr.Start("MonsterHit1", pos, 0.3f);
-		g_NewParticleMgr.Start("MonsterHit1", pos, 1.f);
+		g_NewParticleMgr.StartOneShot("MonsterHit1", pos, 0.3f);
+		g_NewParticleMgr.StartOneShot("MonsterHit1", pos, 1.f);
 	}
 	else
 	{
-		g_NewParticleMgr.Start("DoomGuardBigHit", pos, 0.3f);
-		g_NewParticleMgr.Start("DoomGuardBigHit", pos, 1.f);
+		g_NewParticleMgr.StartOneShot("DoomGuardBigHit", pos, 0.3f);
+		g_NewParticleMgr.StartOneShot("DoomGuardBigHit", pos, 1.f);
 	}
 	return TRUE;
 }
@@ -2786,12 +2786,12 @@ void AssaParticle_MonsterIronMorgonHit(smCHAR *pChar)
 	pos.x += GeoResult_X;
 	pos.z += GeoResult_Z;
 
-	g_NewParticleMgr.Start("IronMonsterMorgon", pos);
+	g_NewParticleMgr.StartOneShot("IronMonsterMorgon", pos);
 }
 
 int AssaParticle_Hit1(POINT3D *destPos)
 {
-	g_NewParticleMgr.Start("MonsterHit1", *destPos);
+	g_NewParticleMgr.StartOneShot("MonsterHit1", *destPos);
 	return TRUE;
 }
 
@@ -2883,7 +2883,7 @@ int AssaParticle_NightMare(smCHAR *pChar)
 	posi.x += GeoResult_X;
 	posi.z += GeoResult_Z;
 	posi.y -= fONE*20;
-	g_NewParticleMgr.Start("CaveMummy", posi);
+	g_NewParticleMgr.StartOneShot("CaveMummy", posi);
 
 	return TRUE;
 }
@@ -2927,7 +2927,7 @@ int AssaParticle_RatooHit1(smCHAR *pChar)
 	pos.x += GeoResult_X;
 	pos.z += GeoResult_Z;
 	pos.y += fONE*20;
-	g_NewParticleMgr.Start("RatooHit1", pos, 0);
+	g_NewParticleMgr.StartOneShot("RatooHit1", pos, 0);
 	
      pos.y -= fONE*20;
   	Assa = SetAssaEffect(0,"m_ratoo.ASE",0,&pos,0);
@@ -3111,7 +3111,7 @@ int AssaParticle_Sprak1(POINT3D *pPosi)
 	}
 	SetDynLight( pPosi->x, pPosi->y, pPosi->z, 200, 255, 255, 200, 100, 2);
 	
- 	g_NewParticleMgr.Start("ClanMonster4", *pPosi);
+ 	g_NewParticleMgr.StartOneShot("ClanMonster4", *pPosi);
 	//g_NewParticleMgr.Start("ClanMonster4", *pPosi);
 	//g_NewParticleMgr.Start("DivineLightning", *pPosi);
 	
@@ -3228,7 +3228,7 @@ void AssaParticle_Concentration(smCHAR *pChar, int liveCount)
 	charPos.y = pChar->pY;
 	charPos.z = pChar->pZ;
 
-	g_NewParticleMgr.Start("Skill3FighterConcentration1", charPos);
+	g_NewParticleMgr.StartOneShot("Skill3FighterConcentration1", charPos);
 	*/
 	int i = GetAssaEffect();
 	AssaSkill3Concentration *concentration = new AssaSkill3Concentration;
@@ -3246,7 +3246,7 @@ void AssaParticle_AvangingCrash(smCHAR* pChar)
 		
    		SetDynLight( pos.x, pChar->pY, pos.z, 255, 100, 50,0, 190, 3);
 	 	
-		g_NewParticleMgr.Start("Skill3Hit1", pos);
+		g_NewParticleMgr.StartOneShot("Skill3Hit1", pos);
 	}
 }
 
@@ -3276,7 +3276,7 @@ void AssaParticle_BoneSmash1(smCHAR* pChar)
 	{
 		pos.y += 3000;
 		
-		g_NewParticleMgr.Start("Skill3Hit6", pos);
+		g_NewParticleMgr.StartOneShot("Skill3Hit6", pos);
 
 		if(motionEvent == 1)
 		{
@@ -3286,7 +3286,7 @@ void AssaParticle_BoneSmash1(smCHAR* pChar)
 		{
 			pos.y = pChar->pY+2000;
 			SetDynLight( pos.x, pChar->pY, pos.z, 255, 100, 50,0, 200, 3);
-			g_NewParticleMgr.Start("Skill3FighterBoneSmash1", pos);
+			g_NewParticleMgr.StartOneShot("Skill3FighterBoneSmash1", pos);
 		}
 	}
 
@@ -3401,7 +3401,7 @@ void AssaParticle_SwiftAxe(smCHAR *pChar, int liveCount)
 	charPos.y = pChar->pY;
 	charPos.z = pChar->pZ;
 
-	g_NewParticleMgr.Start("Skill3FighterSwiftAxe1", charPos);
+	g_NewParticleMgr.StartOneShot("Skill3FighterSwiftAxe1", charPos);
 	*/
 
 	int i = GetAssaEffect();
@@ -3448,7 +3448,7 @@ void AssaParticle_VeonmSpear(smCHAR *pDest)
 	
     float delayTime = float(EffectRandom()%3);
  	delayTime = delayTime / 3.f;
-  	g_NewParticleMgr.Start("Skill3PikeManVenomSpear", charPos, delayTime);
+  	g_NewParticleMgr.StartOneShot("Skill3PikeManVenomSpear", charPos, delayTime);
 	
 	Assa = SetAssaEffect(0,"pk3_Venom24-2.ASE",0,&charPos,0, 0);
  	cAssaEffect[Assa]->AniMaxCount = 24;
@@ -3465,7 +3465,7 @@ void AssaParticle_VeonmSpearPike(smCHAR *pChar)
 	charPos.y = pChar->pY+1000;
 	charPos.z = pChar->pZ + GeoResult_Z;
 	
-  	g_NewParticleMgr.Start("Skill3PikeManVenomSpear1", charPos, 1.f);
+  	g_NewParticleMgr.StartOneShot("Skill3PikeManVenomSpear1", charPos, 1.f);
 }
 
 void AssaParticle_Vanish(smCHAR *pChar)
@@ -3545,7 +3545,7 @@ int AssaParticle_TigerCannon(smCHAR *caster, smCHAR *target)
 	cASSAPARTSHOT *beam = new cASSAPARTSHOT;
 	beam->Start(&from, &to, ASSA_SHOT_RAY3);
 	cAssaEffect[i] = beam;
-	g_NewParticleMgr.Start("Skill3_MartialArtist_TigerCannon_Hit", to);
+	g_NewParticleMgr.StartOneShot("Skill3_MartialArtist_TigerCannon_Hit", to);
 	return TRUE;
 }
 
@@ -3553,7 +3553,7 @@ void AssaParticle_CharParticle(const char* name, smCHAR* character)
 {
 	if ( !name || !character ) return;
 	POINT3D pos = { character->pX, character->pY + 10*fONE, character->pZ };
-	g_NewParticleMgr.Start(const_cast<char *>(name), pos);
+	g_NewParticleMgr.StartOneShot(name, pos);
 }
 
 void AssaParticle_CharAura(const char* name, smCHAR* character, int seconds, DWORD code)
@@ -3632,7 +3632,7 @@ void AssaParticle_BombHit1(POINT3D *pPosi)
 		cAssaEffect[i] = explision;
 	}
 
-	g_NewParticleMgr.Start("Skill3ArcherBombShotHit1", pos);
+	g_NewParticleMgr.StartOneShot("Skill3ArcherBombShotHit1", pos);
  	SetDynLight( pos.x, pos.y, pos.z, 255, 150, 50, 255, 200, 2);
 
 }
@@ -3697,7 +3697,7 @@ void AssaParticle_GrandSmash(smCHAR *pChar)//(POINT3D *pPosi)
     if ( pChar->GetAttackPoint( &pos.x,&pos.y,&pos.z)==TRUE )
 	{
  		pos.y += 3000;
-		g_NewParticleMgr.Start("Skill3Hit2", pos);
+		g_NewParticleMgr.StartOneShot("Skill3Hit2", pos);
 		StartSkill(pos.x, pos.y, pos.z, 0, 0, 0, SKILL_GRAND_SMASH);
 		SetDynLight( pos.x,pos.y,pos.z, 0,100,50,0, 250 , 5);
 	}
@@ -3722,8 +3722,8 @@ void AssaParticle_MetalArmor(smCHAR *pChar, int liveCount)
 
 void AssaParticle_SparkShieldDefence(POINT3D *pPosi, POINT3D *pDesti)
 {
-	g_NewParticleMgr.Start("LightStart1", *pPosi);	
-	g_NewParticleMgr.Start("LightHit1", *pDesti);
+	g_NewParticleMgr.StartOneShot("LightStart1", *pPosi);	
+	g_NewParticleMgr.StartOneShot("LightHit1", *pDesti);
 	
 	SetDynLight( pDesti->x, pDesti->y, pDesti->z, 255, 255, 255, 255, 150, 2);
 
@@ -3768,7 +3768,7 @@ void AssaParticle_SparkShieldStart(smCHAR *pChar, int liveCount)
 	curPos.z = pChar->pZ + GeoResult_Z;
 	
 
-	g_NewParticleMgr.Start("Skill3MechanicianSparkShield", curPos, 0.2f);
+	g_NewParticleMgr.StartOneShot("Skill3MechanicianSparkShield", curPos, 0.2f);
 	POINT3D destPos;
 	destPos.x = curPos.x+30000;
 	destPos.y = curPos.y+80000;
@@ -3925,7 +3925,7 @@ void AssaParticle_Diastrophism(smCHAR *pChar)
    	Assa = SetAssaEffect(0,"Mg3_Diastrophism24.ASE",0,&charPos,0, 0);
 	cAssaEffect[Assa]->AniMaxCount = 24;
 	cAssaEffect[Assa]->AniDelayTime = 3;
-  	g_NewParticleMgr.Start("Skill3MagicianDiastrophism1", charPos);
+  	g_NewParticleMgr.StartOneShot("Skill3MagicianDiastrophism1", charPos);
 
       if(lpCurPlayer == pChar)
 	{
@@ -4045,7 +4045,7 @@ void AssaParticle_FlameBrandish(smCHAR *pChar)
   	partPos.x = cAssaEffect[Assa]->Posi.x;
 	partPos.y = cAssaEffect[Assa]->Posi.y+2000;
 	partPos.z = cAssaEffect[Assa]->Posi.z;
-  	g_NewParticleMgr.Start("Skill3KnightFlameBrandish1",partPos, 0.1f);
+  	g_NewParticleMgr.StartOneShot("Skill3KnightFlameBrandish1",partPos, 0.1f);
 
 	SetDynLight( cAssaEffect[Assa]->Posi.x , cAssaEffect[Assa]->Posi.y , cAssaEffect[Assa]->Posi.z ,255, 120, 0, 255, 200 ,1);
 	
@@ -4142,7 +4142,7 @@ void AssaParticle_DivineInhalationStart(smCHAR* pChar, int liveCount)
 			cAssaEffect[Assa]->ScalePosi.z = -destPos.z;
 		}
 		
-   		g_NewParticleMgr.Start("Skill3KnightDivineInhalation1", pos);
+   		g_NewParticleMgr.StartOneShot("Skill3KnightDivineInhalation1", pos);
 		AssaParticle_DivineInhalationPart(pChar, liveCount);
 	//}
 }
@@ -4221,7 +4221,7 @@ void SkillSaintGodlyShield(smCHAR *pChar, float time)
 		cAssaEffect[Assa]->ScalePosi.z = -destPos.z;
 	}
 	
-   	g_NewParticleMgr.Start("Skill3KnightDivineInhalation1", pos);
+   	g_NewParticleMgr.StartOneShot("Skill3KnightDivineInhalation1", pos);
 	AssaParticle_DivineInhalationPart(pChar, liveCount);
 
 
@@ -4751,7 +4751,7 @@ void ParkKelvezuHit(smCHAR *pChar)		// 켈베쥬 공격시 캐릭터 피격이펙트 (번쩍이는
 	pos.y = pChar->pY+7000;
 	pos.z = pChar->pZ+GeoResult_Z;
 	
- 	g_NewParticleMgr.Start("IceKelvezuHit", pos);
+ 	g_NewParticleMgr.StartOneShot("IceKelvezuHit", pos);
 }
 
 void ParkKelvezuSkillHit(smCHAR *pChar)	// 켈베쥬 공격시 캐릭터 피격이펙트
@@ -4764,7 +4764,7 @@ void ParkKelvezuSkillHit(smCHAR *pChar)	// 켈베쥬 공격시 캐릭터 피격이펙트
 	pos.y = pChar->pY+1000;
 	pos.z = pChar->pZ+GeoResult_Z;
 	
- 	g_NewParticleMgr.Start("IceKelvezuNormal2", pos);
+ 	g_NewParticleMgr.StartOneShot("IceKelvezuNormal2", pos);
 }
 
 void ParkKelvezuNormal1(smCHAR *pChar)	// 켈베쥬 노말공격1 사용시 캐릭터 피격이펙트
@@ -4776,7 +4776,7 @@ void ParkKelvezuNormal1(smCHAR *pChar)	// 켈베쥬 노말공격1 사용시 캐릭터 피격이�
 	pos.y = pChar->pY+1000;
 	pos.z = pChar->pZ+GeoResult_Z;
 	
- 	g_NewParticleMgr.Start("IceKelvezuNormal1", pos);
+ 	g_NewParticleMgr.StartOneShot("IceKelvezuNormal1", pos);
 }
 
 void ParkKelvezuNormal2(smCHAR *pKelvezu)	// 켈베쥬 노말공격2 사용시 캐릭터 피격이펙트
@@ -4802,7 +4802,7 @@ void ParkKelvezuNormal2(smCHAR *pKelvezu)	// 켈베쥬 노말공격2 사용시 캐릭터 피격
   	partPos.x = cAssaEffect[Assa]->Posi.x;
 	partPos.y = cAssaEffect[Assa]->Posi.y+2000;
 	partPos.z = cAssaEffect[Assa]->Posi.z;
-	g_NewParticleMgr.Start("IceKelvezuNormal3",partPos);
+	g_NewParticleMgr.StartOneShot("IceKelvezuNormal3",partPos);
 
 	//sinSkillEffect_Brandish(pChar);
 }
@@ -5204,7 +5204,7 @@ void ParkWorldCupMonsterHit(smCHAR *pChar)	// 월드컵 몬스터가 공격시 캐릭터 피격
 	pos.y = pChar->pY+7000;
 	pos.z = pChar->pZ+GeoResult_Z;
 	
- 	g_NewParticleMgr.Start("MonsterHit2", pos);
+ 	g_NewParticleMgr.StartOneShot("MonsterHit2", pos);
 }
 //////////////////////////////  박철호  ////////////////////////////////////////
 void ParkAssaParticle_MonsterIceChaosKara(smCHAR *pChar)
@@ -5317,36 +5317,36 @@ void ParkAssaParticle_FireCracker(smCHAR *pChar, int nFireCracker )
 		switch (TableFireCracker[nFireCracker].nCracker)
 		{
 			case 0:
-				g_NewParticleMgr.Start("FireCrackerAll", BomePos, 1.0f);
+				g_NewParticleMgr.StartOneShot("FireCrackerAll", BomePos, 1.0f);
 				break;
 
 			case 1:
-				g_NewParticleMgr.Start("FireCrackerHeart", BomePos, 1.0f);
+				g_NewParticleMgr.StartOneShot("FireCrackerHeart", BomePos, 1.0f);
 				break;
 
 			case 2:
-				g_NewParticleMgr.Start("FireCrackerMoon", BomePos, 1.0f);
+				g_NewParticleMgr.StartOneShot("FireCrackerMoon", BomePos, 1.0f);
 				break;
 
 			case 3:
-				g_NewParticleMgr.Start("FireCrackerStar", BomePos, 1.0f);
+				g_NewParticleMgr.StartOneShot("FireCrackerStar", BomePos, 1.0f);
 				break;
 
 			case 4:
-				g_NewParticleMgr.Start("FireCrackerNormal", BomePos, 1.0f);
+				g_NewParticleMgr.StartOneShot("FireCrackerNormal", BomePos, 1.0f);
 				break;
 		}
 
 		switch(TableFireCracker[nFireCracker].nBome)
 		{
 			case 0:
-				g_NewParticleMgr.Start("FireCrackerBombHeart", BomePos, 1.0f);
+				g_NewParticleMgr.StartOneShot("FireCrackerBombHeart", BomePos, 1.0f);
 				break;
 			case 1:
-				g_NewParticleMgr.Start("FireCrackerBombMoon", BomePos, 1.0f);
+				g_NewParticleMgr.StartOneShot("FireCrackerBombMoon", BomePos, 1.0f);
 				break;
 			case 2:
-				g_NewParticleMgr.Start("FireCrackerBombStar", BomePos, 1.0f);
+				g_NewParticleMgr.StartOneShot("FireCrackerBombStar", BomePos, 1.0f);
 				break;
 			default:
 				break;
@@ -5388,9 +5388,9 @@ void AssaParticle_MonsterIronRunicGuardian(smCHAR *pChar, smCHAR *pDestChar)
 	desPos.y = pDestChar->pY+5000;
 	desPos.z = pDestChar->pZ;
 
-   	g_NewParticleMgr.Start("IronMonsterRunicGuardian", curPos);
-	g_NewParticleMgr.Start("IronMonsterRunicGuardianLight1", curPos, 1.f);	
- 	g_NewParticleMgr.Start("IronMonsterRunicGuardianLight2", desPos, 1.f);
+   	g_NewParticleMgr.StartOneShot("IronMonsterRunicGuardian", curPos);
+	g_NewParticleMgr.StartOneShot("IronMonsterRunicGuardianLight1", curPos, 1.f);	
+ 	g_NewParticleMgr.StartOneShot("IronMonsterRunicGuardianLight2", desPos, 1.f);
 	
  	//SetDynLight( desPos.x, desPos.y, desPos.z, 255, 255, 255, 255, 150, 2);
 
@@ -5439,7 +5439,7 @@ void AssaParticle_MonsterIronMountainHit1(smCHAR *pChar)
 	pos.y = pChar->pY+2000;
 	pos.z = pChar->pZ+GeoResult_Z;
 	
- 	g_NewParticleMgr.Start("IronMonsterMountainHit1", pos);
+ 	g_NewParticleMgr.StartOneShot("IronMonsterMountainHit1", pos);
 }
 
 void AssaParticle_MonsterIronTowerGolemHit1(smCHAR *pChar)
@@ -5466,7 +5466,7 @@ void AssaParticle_MonsterIronTowerGolemHit1(smCHAR *pChar)
  	GetMoveLocation( 0, 0, 120*fONE, pChar->Angle.x, pChar->Angle.y, 0);
 	pos.x += GeoResult_X;
 	pos.z += GeoResult_Z;
-	g_NewParticleMgr.Start("StoneGolemHit1", pos);
+	g_NewParticleMgr.StartOneShot("StoneGolemHit1", pos);
 }
 
 void AssaParticle_MonsterIronTowerGolemSkill1(smCHAR *pChar)
@@ -5553,7 +5553,7 @@ void AssaParticle_MonsterDeadZoneDead(smCHAR *pChar)
 	curPos.y = pChar->pY + 15000;
 	curPos.z = pChar->pZ;
 	
-	g_NewParticleMgr.Start("IronMonsterDeadZoneDead", curPos);
+	g_NewParticleMgr.StartOneShot("IronMonsterDeadZoneDead", curPos);
 }
 
 void AssaParticle_MonsterHyperDead(smCHAR *pChar)
@@ -5563,13 +5563,13 @@ void AssaParticle_MonsterHyperDead(smCHAR *pChar)
 	curPos.y = pChar->pY + 10000;
 	curPos.z = pChar->pZ;
 
-	g_NewParticleMgr.Start("IronMonsterHyperDead", curPos);
+	g_NewParticleMgr.StartOneShot("IronMonsterHyperDead", curPos);
 }
 
 
 void AssaParticle_MonsterIronHit1(POINT3D *pPosi)
 {
-	g_NewParticleMgr.Start("HulkHit1", *pPosi);
+	g_NewParticleMgr.StartOneShot("HulkHit1", *pPosi);
 }
 
 void AssaParticle_MonsterIronMountainSkill1(smCHAR *pChar)
@@ -5581,7 +5581,7 @@ void AssaParticle_MonsterIronMountainSkill1(smCHAR *pChar)
 	pos.y = pChar->pY+1000;
 	pos.z = pChar->pZ+GeoResult_Z;
 	
- 	g_NewParticleMgr.Start("IronMonsterMountainHit1", pos);
+ 	g_NewParticleMgr.StartOneShot("IronMonsterMountainHit1", pos);
 
 	
 	GetMoveLocation( 0, 0, 130*fONE, 0, pChar->Angle.y+ANGLE_45/3, 0);
@@ -5589,7 +5589,7 @@ void AssaParticle_MonsterIronMountainSkill1(smCHAR *pChar)
 	pos.y = pChar->pY+1000;
 	pos.z = pChar->pZ+GeoResult_Z;
 	
- 	g_NewParticleMgr.Start("IronMonsterMountainHit1", pos);
+ 	g_NewParticleMgr.StartOneShot("IronMonsterMountainHit1", pos);
 }
 
 void AssaParticle_MonsterRunicGuardianHand(smCHAR *pChar)
@@ -5798,7 +5798,7 @@ void AssaParticle_MonsterRunicGuardianBossSkillHit(POINT3D *pDest)
 	if(length == 0)
 		length = 1;
 
-	g_NewParticleMgr.Start("IronMonsterRunicGuardianSkillHit1", *pDest);
+	g_NewParticleMgr.StartOneShot("IronMonsterRunicGuardianSkillHit1", *pDest);
 	SetDynLight( pDest->x, pDest->y, pDest->z,-150, -150, -255, 255, 300, 4);
  	EffectWaveCamera(int((1000.f - length)/25.f), 1);
 
@@ -5817,7 +5817,7 @@ void AssaParticle_TerrainFireHit(POINT3D *pCur)
 		length = 1;
 
     SetDynLight( pCur->x, pCur->y, pCur->z, 255, 200, 100, 255, 250, 2);
- 	g_NewParticleMgr.Start("FireBigHit1", *pCur);
+ 	g_NewParticleMgr.StartOneShot("FireBigHit1", *pCur);
     EffectWaveCamera(int((500.f - length)/15.f), 2);
 }
 
@@ -5946,7 +5946,7 @@ void AssaParticle_MonsterExplision(POINT3D *pPosi)
 		cAssaEffect[i] = explision;
 	}
 
-	g_NewParticleMgr.Start("IronMonsterBombHit1", pos);
+	g_NewParticleMgr.StartOneShot("IronMonsterBombHit1", pos);
  	SetDynLight( pos.x, pos.y, pos.z, 255, 150, 50, 255, 250, 2);
 }
 
@@ -5967,7 +5967,7 @@ void AssaParticle_TerrainShowStart()
 
 void AssaParticle_ShelltomWeaponHit(POINT3D *pPosi)
 {
-    g_NewParticleMgr.Start("ShellTomWeaponHit", *pPosi);
+    g_NewParticleMgr.StartOneShot("ShellTomWeaponHit", *pPosi);
 	SetDynLight( pPosi->x,pPosi->y+22*fONE,pPosi->z , 100, 0, 0, 0, 250, 3);
 } 
 

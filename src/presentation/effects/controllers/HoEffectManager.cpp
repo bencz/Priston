@@ -249,7 +249,7 @@ void HoEffectType_Avater_Shot_Default::Main(float elapsedTime)
 			pos.y = int(m_CurrentPos.y * 256.f);
 			pos.z = int(m_CurrentPos.z * 256.f);
 
-			g_NewParticleMgr.Start("Skill3FighterBoneSmash1", pos);
+			g_NewParticleMgr.StartOneShot("Skill3FighterBoneSmash1", pos);
 		}
 		else
 		{
@@ -872,7 +872,7 @@ void HoEffectType_MusPel::OnEvent(int curState, int curEvent)
 			if(m_Look.Body)
 				m_ParticleID = g_NewParticleMgr.Start(const_cast<char *>(m_Look.Body), pos);
 			pos.y += 5000;
-			g_NewParticleMgr.Start(const_cast<char *>(m_Look.Start), pos);
+			g_NewParticleMgr.StartOneShot(const_cast<char *>(m_Look.Start), pos);
 			m_fCurrentFrame = 10.f * 160.f;
 		}
 		else if(curEvent == EVENT_UPDATE)
@@ -896,7 +896,7 @@ void HoEffectType_MusPel::OnEvent(int curState, int curEvent)
 				pos.x = (int)m_CurrentPos.x;
 				pos.y = (int)m_CurrentPos.y;
 				pos.z = (int)m_CurrentPos.z; 
-			g_NewParticleMgr.Start(const_cast<char *>(m_Look.End), pos);
+			g_NewParticleMgr.StartOneShot(const_cast<char *>(m_Look.End), pos);
 		}
 		if(curEvent == EVENT_UPDATE)
 		{
@@ -1013,7 +1013,7 @@ void HoEffectType_MusPel::OnEvent(int curState, int curEvent)
 				pos.x = m_AttackMonster->pX;
 				pos.y = m_AttackMonster->pY+m_AttackMonster->PatHeight/2;
 				pos.z = m_AttackMonster->pZ;
-				g_NewParticleMgr.Start(const_cast<char *>(m_Look.Hit), pos);
+				g_NewParticleMgr.StartOneShot(const_cast<char *>(m_Look.Hit), pos);
 				SetDynLight( m_AttackMonster->pX, m_AttackMonster->pY, m_AttackMonster->pZ, 255, 150,50,0, 180, 3);
 
 				if(m_bMyCharacterFlag)
@@ -1322,7 +1322,7 @@ void HoEffectType_FireShot::Main(float elapsedTime)
 			pos.y = int((float)m_CurrentPos.y * 256.f);
 			pos.y = int((float)m_CurrentPos.z * 256.f);
 
-			g_NewParticleMgr.Start("FireElementalHit", pos);
+			g_NewParticleMgr.StartOneShot("FireElementalHit", pos);
 		}
 	}
 }

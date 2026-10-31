@@ -34,7 +34,7 @@ void HoNewParticleResMgr::clear()
 }
 */
 
-HoNewParticleScriptRes *HoNewParticleResMgr::FindScript(char *find)
+HoNewParticleScriptRes *HoNewParticleResMgr::FindScript(const char *find)
 {
 	
 	if(ScriptRes.size() == 0)
@@ -124,8 +124,12 @@ HoNewParticleScriptRes *HoNewParticleResMgr::AddScript(char *scr, char *indexNam
 
     ScriptRes.push_back(particleScriptRes);
     NumScriptRes++;
-
-    return &ScriptRes[NumScriptRes-1];
+    HoNewParticleScriptRes &added = ScriptRes[NumScriptRes-1];
+    // The compiler rewrites the tokens it reads; classify a copy so the cache keeps the file's tokens.
+    HoNewParticleScriptRes compiled = added;
+    HoNewParticleEmitter probe;
+    added.Endless = probe.AddScript(&compiled) && probe.Endless();
+    return &added;
 }
 
 int HoNewParticleResMgr::SearchingAddTexture(const char *directory)
@@ -182,188 +186,133 @@ int HoNewParticleResMgr::AddTexture(const char *mat)
     return material;
 }
 
+namespace
+{
+constexpr int SlotBits = 9;
+constexpr int SlotMask = (1 << SlotBits) - 1;
+constexpr int GenerationMask = (1 << (31 - SlotBits)) - 1;
+static_assert(HoNewParticleMgr::Capacity <= SlotMask + 1, "particle ids cannot name every slot");
+// The ePT objects that own the endless hand and weapon scripts end them within five seconds.
+constexpr float OneShotEndlessSeconds = 5.f;
+}
+
 void HoNewParticleMgr::Main(float elapsedTime, float timeDelta)
 {
-    std::vector<HoNewParticleEmitter>::iterator i;
-    for (i = Emitters.begin(); i != Emitters.end();++i)
-    {
-        if((*i).IsRunning())
-        {
-            (*i).Main(elapsedTime, timeDelta);
-        }
-    }
+    for (Slot &slot : Slots)
+        if (slot.Emitter->IsRunning()) slot.Emitter->Main(elapsedTime, timeDelta);
 }
 
 void HoNewParticleMgr::Draw(int x, int y, int z, int ax, int ay, int az)
 {
-    std::vector<HoNewParticleEmitter>::iterator i;
-
-	
-    
-	for (i = Emitters.begin(); i != Emitters.end();++i)
-    {
-        if((*i).IsRunning())
-        {
-            (*i).Draw(x, y, z, ax, ay, az);
-        }
-    }
+    for (Slot &slot : Slots)
+        if (slot.Emitter->IsRunning()) slot.Emitter->Draw(x, y, z, ax, ay, az);
 }
 
-int HoNewParticleMgr::Start(char *fileName, POINT3D pos, float startDelay)
+int HoNewParticleMgr::Start(const char *fileName, POINT3D pos, float startDelay)
 {
-	
-    HoNewParticleScriptRes *scriptRes = g_NewParticleResMgr.FindScript(fileName);
-    if(scriptRes != NULL)
-    {
-        return Start(scriptRes, pos, startDelay);
-    }
-
-    return -1;
+    return Start(g_NewParticleResMgr.FindScript(fileName), pos, startDelay);
 }
 
-int HoNewParticleMgr::Start(HoNewParticleScriptRes *tokenRes, POINT3D pos, float startDelay)
+int HoNewParticleMgr::Start(HoNewParticleScriptRes *scriptRes, POINT3D pos, float startDelay)
 {
-	Priston::Render::Float3 particlePos;
-	particlePos.x = (float)pos.x;
-	particlePos.y = (float)pos.y;
-	particlePos.z = (float)pos.z;
-	
-	if(Emitters.size() >= MAX_EMITTER)
+    if (!scriptRes)
+        return -1;
+    size_t index = 0;
+    while (index < Slots.size() && Slots[index].Emitter->IsRunning())
+        ++index;
+    if (index == Slots.size())
     {
-		int count = 0;
-		vector<HoNewParticleEmitter>::iterator i;
-		for (i = Emitters.begin(); i != Emitters.end(); ++i)
-		{
-			if(!(*i).IsRunning())
-			{
-				if(!(*i).AddScript(tokenRes))
-					return -1;
-				#ifdef _HO_WIN_32_
-					(*i).SetPos(particlePos);
-				#endif
-					(*i).Start(startDelay);
+        if (Slots.size() >= Capacity)
+            return -1;
+        Slots.push_back({std::make_unique<HoNewParticleEmitter>(), 0});
+    }
+    Slot &slot = Slots[index];
+    if (!slot.Emitter->AddScript(scriptRes))
+        return -1;
+    slot.Generation = slot.Generation % GenerationMask + 1;
+#ifdef _HO_WIN_32_
+    slot.Emitter->SetPos(Priston::Render::Float3{(float)pos.x, (float)pos.y, (float)pos.z});
+#endif
+    slot.Emitter->Start(startDelay);
+    return int(index) | slot.Generation << SlotBits;
+}
 
-				return count;
-			}
-			count++;
-		}
-	}
-	
-	HoNewParticleEmitter emitter;
-	if(!emitter.AddScript(tokenRes))
-		return -1;
-	#ifdef _HO_WIN_32_
-		emitter.SetPos(particlePos);
-	#endif
-		emitter.Start(startDelay);
+void HoNewParticleMgr::StartOneShot(const char *fileName, POINT3D pos, float startDelay)
+{
+    StartOneShot(g_NewParticleResMgr.FindScript(fileName), pos, startDelay);
+}
 
-	if(NumEmitters < MAX_EMITTER)
-	{
-		Emitters.push_back(emitter);
-		NumEmitters++;
-		return (NumEmitters-1);
-	}
-	return (-1);
+void HoNewParticleMgr::StartOneShot(HoNewParticleScriptRes *scriptRes, POINT3D pos, float startDelay)
+{
+    const int id = Start(scriptRes, pos, startDelay);
+    if (scriptRes && scriptRes->Endless)
+        if (HoNewParticleEmitter *emitter = RunningEmitter(id))
+            emitter->StopAfter(OneShotEndlessSeconds);
+}
+
+HoNewParticleEmitter *HoNewParticleMgr::RunningEmitter(int partID)
+{
+    if (partID < 0)
+        return nullptr;
+    const size_t index = size_t(partID & SlotMask);
+    if (index >= Slots.size() || Slots[index].Generation != (partID >> SlotBits))
+        return nullptr;
+    HoNewParticleEmitter *emitter = Slots[index].Emitter.get();
+    return emitter->IsRunning() ? emitter : nullptr;
 }
 
 void HoNewParticleMgr::SetPos(int partID, Priston::Render::Float3 pos)
 {
-	if(partID < 0 || partID >= MAX_EMITTER)
-		return;
-
-	if(Emitters[partID].IsRunning())
-		Emitters[partID].SetPos(pos);
+    if (HoNewParticleEmitter *emitter = RunningEmitter(partID))
+        emitter->SetPos(pos);
 }
 
 void HoNewParticleMgr::SetAngle(int partID, POINT3D angle)
 {
-	if(partID < 0 || partID >= MAX_EMITTER)
-		return;
-
-	if(Emitters[partID].IsRunning())
-	{
-		Priston::Render::Float3 tempAngle;
-		tempAngle.x = (float)angle.x;
-		tempAngle.y = (float)angle.y;
-		tempAngle.z = (float)angle.z;
-
-		Emitters[partID].SetAngle(tempAngle);
-	}
+    if (HoNewParticleEmitter *emitter = RunningEmitter(partID))
+        emitter->SetAngle(Priston::Render::Float3{(float)angle.x, (float)angle.y, (float)angle.z});
 }
 
 bool HoNewParticleMgr::GetRunning(int partID)
 {
-	if(partID < 0 || partID >= MAX_EMITTER)
-		return false;
-	if(Emitters[partID].IsRunning())
-		return true;
-
-	return false;
+    return RunningEmitter(partID) != nullptr;
 }
-
 
 void HoNewParticleMgr::SetAttachPos(int partID, Priston::Render::Float3 pos)
 {
-	if(partID < 0 || partID >= MAX_EMITTER)
-		return;
-
-	if(Emitters[partID].IsRunning())
-		Emitters[partID].SetAttachPos(pos);
+    if (HoNewParticleEmitter *emitter = RunningEmitter(partID))
+        emitter->SetAttachPos(pos);
 }
 
 void HoNewParticleMgr::SetStop(int partID)
 {
-	if(partID < 0 || partID >= MAX_EMITTER)
-		return;
-	if(Emitters[partID].IsRunning())
-		Emitters[partID].FadeStop();
+    if (HoNewParticleEmitter *emitter = RunningEmitter(partID))
+        emitter->FadeStop();
 }
 
 void HoNewParticleMgr::SetFastStop(int partID)
 {
-	if(partID < 0 || partID >= MAX_EMITTER)
-		return;
-	if(Emitters[partID].IsRunning())
-		Emitters[partID].FastStop();
+    if (HoNewParticleEmitter *emitter = RunningEmitter(partID))
+        emitter->FastStop();
 }
 
 void HoNewParticleMgr::SetRendering(int partID, BOOL flag)
 {
-	if(partID < 0 || partID >= MAX_EMITTER)
-		return;
-	if(Emitters[partID].IsRunning())
-	{
-		Emitters[partID].SetRendering(flag);
-	}
+    if (HoNewParticleEmitter *emitter = RunningEmitter(partID))
+        emitter->SetRendering(flag);
+}
+
+int HoNewParticleMgr::RunningCount() const
+{
+    int count = 0;
+    for (const Slot &slot : Slots)
+        count += slot.Emitter->IsRunning() ? 1 : 0;
+    return count;
 }
 
 void HoNewParticleMgr::Init()
 {
-	NumEmitters = 0;
-	Emitters.clear();
-	Emitters.reserve(MAX_EMITTER+1);
-	Running = false;
+    for (Slot &slot : Slots)
+        slot.Emitter->init();
+    Running = false;
 }
-
-void HoNewParticleMgr::Clear()
-{
-	vector<HoNewParticleEmitter>::iterator i;
-	for (i = Emitters.begin(); i != Emitters.end(); ++i)
-	{
-		(*i).init();
-	}
-}
-
-void HoNewParticleMgr::Destroy()
-{
-
-	vector<HoNewParticleEmitter>::iterator i;
-	for (i = Emitters.begin(); i != Emitters.end(); ++i)
-	{
-		(*i).init();
-	}
-}
-
-
-
-

@@ -4995,7 +4995,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
     		partPos.x = x;
 			partPos.y = y+3000;
 			partPos.z = z;
-  			g_NewParticleMgr.Start("Skill2FighterRoar1",partPos, 0.5f);
+  			g_NewParticleMgr.StartOneShot("Skill2FighterRoar1",partPos, 0.5f);
 
 			break;
 		}
@@ -5968,7 +5968,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
     		partPos.x = x;
 			partPos.y = y+3000;
 			partPos.z = z;
-  			g_NewParticleMgr.Start("Skill2FighterRoar1",partPos, 0.5f);
+  			g_NewParticleMgr.StartOneShot("Skill2FighterRoar1",partPos, 0.5f);
 
 			break;
 		}
@@ -6547,7 +6547,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 
 			SetDynLight( x, y, z, 255, 255, 255, 255, 200, 1);
 			pos.y += 10000;
-			g_NewParticleMgr.Start("aging", pos);
+			g_NewParticleMgr.StartOneShot("aging", pos);
 			break;
 		}
 		
@@ -9183,7 +9183,7 @@ int HoEffectMgr::StartMonster(POINT3D current, int effectType)
 			pos.y = current.y;
 			pos.z = current.z;
 	
-			g_NewParticleMgr.Start("SerqbusMagicAttack1", pos);
+			g_NewParticleMgr.StartOneShot("SerqbusMagicAttack1", pos);
 			break;
 		}
 
@@ -9196,7 +9196,7 @@ int HoEffectMgr::StartMonster(POINT3D current, int effectType)
 			pos.y = current.y;
 			pos.z = current.z;
 
-			g_NewParticleMgr.Start("SerqbusMagicAttack2", pos);
+			g_NewParticleMgr.StartOneShot("SerqbusMagicAttack2", pos);
 			break;
 		}
 
@@ -9209,7 +9209,7 @@ int HoEffectMgr::StartMonster(POINT3D current, int effectType)
 			pos.y = current.y;
 			pos.z = current.z;
 
-			g_NewParticleMgr.Start("SerqbusMagicAttack3", pos);
+			g_NewParticleMgr.StartOneShot("SerqbusMagicAttack3", pos);
 			break;
 		}
 
@@ -9223,7 +9223,7 @@ int HoEffectMgr::StartMonster(POINT3D current, int effectType)
 			pos.y = current.y+5000;
 			pos.z = current.z;
 	
-			g_NewParticleMgr.Start("SerqbusMagic1", pos);
+			g_NewParticleMgr.StartOneShot("SerqbusMagic1", pos);
 			break;
 		}
 
@@ -9236,7 +9236,7 @@ int HoEffectMgr::StartMonster(POINT3D current, int effectType)
 			pos.y = current.y+5000;
 			pos.z = current.z;
 
-			g_NewParticleMgr.Start("SerqbusMagic2", pos);
+			g_NewParticleMgr.StartOneShot("SerqbusMagic2", pos);
 			break;
 		}
 
@@ -9250,7 +9250,7 @@ int HoEffectMgr::StartMonster(POINT3D current, int effectType)
 			pos.y = current.y+5000;
 			pos.z = current.z;
 
-			g_NewParticleMgr.Start("SerqbusMagic3", pos);
+			g_NewParticleMgr.StartOneShot("SerqbusMagic3", pos);
 			break;
 		}
 
@@ -11062,8 +11062,8 @@ int HoNewEffectMove::Main()
 
 				
 				SetDynLight( DestPos.x, DestPos.y, DestPos.z, 255, 100, 50, 255, 250, 2);
-				g_NewParticleMgr.Start("DMachineParticle2", data);
-				g_NewParticleMgr.Start("ShadowMagic1", data);
+				g_NewParticleMgr.StartOneShot("DMachineParticle2", data);
+				g_NewParticleMgr.StartOneShot("ShadowMagic1", data);
 
 				if(PartEmitterID != -1)
 				{
@@ -11137,7 +11137,7 @@ int HoNewEffectMove::Main()
 			data.z = int(WorldZ+LocalZ);
 			PartEmitterID = g_NewParticleMgr.Start("StygianlordParticle1", data);
 			ParticleStartFlag = TRUE;
-			g_NewParticleMgr.Start("StygianlordParticle3", data);
+			g_NewParticleMgr.StartOneShot("StygianlordParticle3", data);
 		}
 		
 
@@ -11242,7 +11242,7 @@ int HoNewEffectMove::Main()
 					data.y = int(curPos.y);
 					data.z = int(curPos.z);
 
-					g_NewParticleMgr.Start("StygianlordHit1", data);
+					g_NewParticleMgr.StartOneShot("StygianlordHit1", data);
 				}
 				
 				if(ParticleStartFlag == FALSE)
@@ -11313,22 +11313,22 @@ int HoNewEffectMove::Main()
 			
 			if(SkillCode == MONSTER_SERQBUS_SHOT1)
 			{
-				g_NewParticleMgr.Start("SerqbusHit1", pos);
+				g_NewParticleMgr.StartOneShot("SerqbusHit1", pos);
 				SetDynLight( DestPos.x, DestPos.y, DestPos.z, 100, 100, 255, 255, 150, 2);
 			}
 			else if(SkillCode == MONSTER_SERQBUS_SHOT2)
 			{
-				g_NewParticleMgr.Start("SerqbusHit2", pos);
+				g_NewParticleMgr.StartOneShot("SerqbusHit2", pos);
 				SetDynLight( DestPos.x, DestPos.y, DestPos.z, 255, 50, 50, 255, 150, 2);
 			}
 			else if(SkillCode == MONSTER_SERQBUS_SHOT3)
 			{
-				g_NewParticleMgr.Start("SerqbusHit3", pos);
+				g_NewParticleMgr.StartOneShot("SerqbusHit3", pos);
 				SetDynLight( DestPos.x, DestPos.y, DestPos.z, 108, 8, 136, 255, 200, 2);
 			}
 			else if(SkillCode == MONSTER_MUMMY_SHOT)
 			{
-				g_NewParticleMgr.Start("ParkMummyHit", pos);
+				g_NewParticleMgr.StartOneShot("ParkMummyHit", pos);
 				SetDynLight( DestPos.x, DestPos.y, DestPos.z, 200, 44, 21, 255, 150, 2);
 			}
 			StartFlag = false;
@@ -11525,7 +11525,7 @@ int HoNewEffectMove::Main()
 			data.z = int(WorldZ+LocalZ);
 			PartEmitterID = g_NewParticleMgr.Start("IceColdEyeSkill1", data);
 			ParticleStartFlag = TRUE;
-			g_NewParticleMgr.Start("StygianlordParticle3", data);
+			g_NewParticleMgr.StartOneShot("StygianlordParticle3", data);
 		}
 		
 
@@ -11673,7 +11673,7 @@ int StartTerrainEffect(int x, int y, int z, int effectType)
 		pos.z = z;
 		
 		//물결 모양 그리기..
-		g_NewParticleMgr.Start("Water", pos);
+		g_NewParticleMgr.StartOneShot("Water", pos);
 	}
 	//LeaveCriticalSection(&cLoadSection);
 
@@ -11813,7 +11813,7 @@ int StartEffectMonster(int x, int y, int z, int effectType)
 	switch (effectType)
 	{
 		case MONSTER_DMACHINE_PARTICLE1:
-			g_NewParticleMgr.Start("DMachineParticle1", pos);
+			g_NewParticleMgr.StartOneShot("DMachineParticle1", pos);
 			break;
 		
 		case MONSTER_HULK_HIT1:
@@ -11821,20 +11821,20 @@ int StartEffectMonster(int x, int y, int z, int effectType)
 			SetDynLight( pos.x, pos.y, pos.z, 100, 255, 100, 255, 100, 1);
 			int i = EffectRandom()%3;
 			if(i == 0)
-				g_NewParticleMgr.Start("HulkHit1", pos);
+				g_NewParticleMgr.StartOneShot("HulkHit1", pos);
 			else if(i == 1)
-				g_NewParticleMgr.Start("HulkHit2", pos);
+				g_NewParticleMgr.StartOneShot("HulkHit2", pos);
 			else if(i == 2)
-				g_NewParticleMgr.Start("HulkHit3", pos);
+				g_NewParticleMgr.StartOneShot("HulkHit3", pos);
 			break;
 		}
 
 		case MONSTER_VALENTO_HIT1:
-			g_NewParticleMgr.Start("IceValentoHit1", pos);
+			g_NewParticleMgr.StartOneShot("IceValentoHit1", pos);
 			break;
 
 		case MONSTER_VALENTO_HIT2:
-			g_NewParticleMgr.Start("IceValentoHit2", pos);
+			g_NewParticleMgr.StartOneShot("IceValentoHit2", pos);
 			break;
 
 		default:
@@ -11864,10 +11864,10 @@ int StartEffectMonster(int x, int y, int z, int angleX, int angleY, int angleZ, 
 	}
 	
 	if(effectType == MONSTER_HEADER_CUTTER_HIT1)
-		g_NewParticleMgr.Start("HeadCutterHit1", pos);
+		g_NewParticleMgr.StartOneShot("HeadCutterHit1", pos);
 	
 	if(effectType == MONSTER_OMICRON_HIT1)
-		g_NewParticleMgr.Start("OmiCronHit1", pos);
+		g_NewParticleMgr.StartOneShot("OmiCronHit1", pos);
 	//else if(effectType == SKILL_DIASTROPHISM)
 		//g_NewParticleMgr.Start("Skill3MagicianDiastrophism1", pos);
 	
@@ -12140,7 +12140,7 @@ int InitEffect()
 	
 	
 	g_NewParticleResMgr.init();
-	g_NewParticleMgr.Clear();
+	g_NewParticleMgr.Init();
 	
 	//파티클 데이타 읽는 부분..
 	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\water.part");

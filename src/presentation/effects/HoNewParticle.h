@@ -1396,14 +1396,22 @@ private:
 	HoMinMax<Priston::Render::Float3>	PosRange;	//파티클을 방사할 위치의 최소, 최대값.
 	Priston::Render::Float3			Pos;		// 파티클을 방사할 위치
 	
+	float				Age = 0.f;
+	float				StopAfterSeconds = 0.f;
 	float				StartDelay; //시작시 딜레이..
 	BOOL				Rendering;
 	
 	Priston::Render::Float3			Angle;		//파티클시퀀스의 각도..
 public:
-	HoNewParticleEmitter() {}
-	virtual ~HoNewParticleEmitter() {}
+	HoNewParticleEmitter() { init(); }
+	virtual ~HoNewParticleEmitter();
+	HoNewParticleEmitter(const HoNewParticleEmitter &) = delete;
+	HoNewParticleEmitter &operator=(const HoNewParticleEmitter &) = delete;
 	virtual void init();
+	// A sequence without a loop count emits until it is stopped.
+	bool Endless() const;
+	// Fast-stops the emitter once it has run this long; 0 never does.
+	void StopAfter(float seconds) { StopAfterSeconds = seconds; }
 	
 	
 	HoMinMax<Priston::Render::Float3> GetPosRange(void) const { return(PosRange); }

@@ -113,7 +113,7 @@ int RunChainLightningTests()
         ~Cleanup()
         {
             ClearEffects();
-            g_NewParticleMgr.Destroy();
+            g_NewParticleMgr.Init();
             lpCurPlayer = previous;
             smMaterialGroup = previousMaterials;
         }

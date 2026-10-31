@@ -1311,6 +1311,18 @@ void HoNewParticleEmitterTokenizer::Tokenize(const char *str)
 	//OutputDebugString(token.StrValue.c_str());
 }
 
+HoNewParticleEmitter::~HoNewParticleEmitter()
+{
+	for (HoNewParticleEventSequence *sequence : Sequences) delete sequence;
+}
+
+bool HoNewParticleEmitter::Endless() const
+{
+	for (HoNewParticleEventSequence *sequence : Sequences)
+		if (sequence->GetLoops() <= 0 && sequence->GetEmitRate().Max > 0.f) return true;
+	return false;
+}
+
 void HoNewParticleEmitter::init()
 {
 	StrName = "";
@@ -1336,6 +1348,8 @@ void HoNewParticleEmitter::init()
 	FastStopFlag  = false;
 	FastStopStateFlag = false;
 	StartDelay = 0.f;
+	Age = 0.f;
+	StopAfterSeconds = 0.f;
 	memset(&Angle, 0, sizeof(Angle));
 	Rendering = true;
 	
@@ -1394,6 +1408,8 @@ void HoNewParticleEmitter::Main(float elapsedTime, float timeDelta)
 	{
 		if(StartDelay <= 0)
 		{
+			Age += timeDelta;
+			if (StopAfterSeconds > 0.f && Age >= StopAfterSeconds && !FadeStopFlag) FastStop();
 			int runningCount=0;
 			for (std::vector<HoNewParticleEventSequence *>::iterator i = Sequences.begin(); i != Sequences.end(); i++) 
 			{

@@ -42,6 +42,66 @@ void RequireEnds(HoNewParticleResMgr& resources, const char* name, float seconds
     Require(!manager.GetRunning(id), std::string(name) + " still runs after " + std::to_string(seconds) + " s");
 }
 
+// Particle ids carry a generation: a stopped emitter's id never reaches the emitter that reuses its slot, the pool
+// holds the ePT client's 300 emitters, and an endless script started with no owner ends by itself.
+void RequireParticleIdsAndBudget(HoNewParticleResMgr& resources)
+{
+    char endlessScript[] = R"(particlesystem "Glow" 1.0 {
+      position = XYZ(0,0,0)
+      eventsequence "Light" {
+        numparticles = 2
+        emitrate = 20
+        lifetime = 1000
+        initial size = 20
+        initial color = RGBA(255,255,50,50)
+      }
+    })";
+    char onceScript[] = R"(particlesystem "Spark" 1.0 {
+      position = XYZ(0,0,0)
+      eventsequence "Light" {
+        numparticles = 4
+        loops = 1
+        emitrate = 40
+        lifetime = 0.5
+        initial size = 20
+        initial color = RGBA(255,255,50,50)
+      }
+    })";
+    char endlessName[] = "TestEndlessGlow";
+    char onceName[] = "TestOneShotSpark";
+    HoNewParticleScriptRes* endless = resources.AddScript(endlessScript, endlessName);
+    HoNewParticleScriptRes* once = resources.AddScript(onceScript, onceName);
+    Require(endless && once && endless->Endless && !once->Endless, "a script without a loop count is not endless");
+
+    constexpr float step = 1.0f / 70.0f;
+    const auto run = [step](HoNewParticleMgr& manager, float seconds) {
+        for (float time = 0.0f; time < seconds; time += step) manager.Main(time, step);
+    };
+    HoNewParticleMgr manager;
+    const int first = manager.Start(once, POINT3D{});
+    run(manager, 3.0f);
+    const int second = manager.Start(endless, POINT3D{});
+    Require(first >= 0 && second >= 0 && second != first && !manager.GetRunning(first) && manager.GetRunning(second),
+        "a reused slot kept the id of its previous emitter");
+    manager.SetFastStop(first);
+    run(manager, 5.0f);
+    Require(manager.GetRunning(second), "a stale id stopped the emitter that reused its slot");
+
+    while (manager.RunningCount() < HoNewParticleMgr::Capacity)
+        Require(manager.Start(endless, POINT3D{}) >= 0, "the pool refused an emitter below its capacity");
+    Require(manager.Start(endless, POINT3D{}) == -1, "the pool grew past its capacity");
+    manager.Init();
+    Require(manager.RunningCount() == 0 && !manager.GetRunning(second), "Init kept an emitter running");
+    const int third = manager.Start(endless, POINT3D{});
+    Require(third != second && !manager.GetRunning(second), "an id from before Init names a new emitter");
+    manager.Init();
+
+    manager.StartOneShot(endless, POINT3D{});
+    Require(manager.RunningCount() == 1, "the one-shot endless particle did not start");
+    run(manager, 10.0f);
+    Require(manager.RunningCount() == 0, "an endless particle started with no owner emits forever");
+}
+
 // A skill aura follows its character for the buff's time and its particles fade within three seconds of the end, even
 // when the script keeps a particle alive for minutes (Alas: lifetime 1000 s with a looping event timer).
 void RequireAuraEnds()
@@ -53,7 +113,7 @@ void RequireAuraEnds()
     constexpr int seconds = 2;
     AssaSkillParticleAura aura;
     aura.Start("Alas", &character, seconds, 0x1234);
-    Require(g_NewParticleMgr.GetRunning(0), "the aura's particles did not start");
+    Require(g_NewParticleMgr.RunningCount() == 1, "the aura's particles did not start");
     constexpr float step = 1.0f / 70.0f;
     while (aura.Time < aura.Max_Time)
     {
@@ -63,7 +123,7 @@ void RequireAuraEnds()
         g_NewParticleMgr.Main(0.0f, step);
     }
     for (int frame = 0; frame < 70 * 4; ++frame) g_NewParticleMgr.Main(0.0f, step);
-    Require(!g_NewParticleMgr.GetRunning(0), "the Alas aura's particles outlived the buff");
+    Require(g_NewParticleMgr.RunningCount() == 0, "the Alas aura's particles outlived the buff");
 }
 
 // A monster's weapon blur outlives no monster: leaving the field closes it mid-swing, and its slot may hold another
@@ -113,6 +173,7 @@ int RunParticleLifetimeTests()
     MaterialScope materials;
     HoNewParticleResMgr resources;
     RequireEnds(resources, "SoulShock", 5.0f);
+    RequireParticleIdsAndBudget(resources);
     RequireAuraEnds();
     RequireMotionBlurEndsWithMonster();
     std::cout << "One-shot skill particles, skill auras and monster blurs end after their time.\n";

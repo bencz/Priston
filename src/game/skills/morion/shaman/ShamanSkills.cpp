@@ -388,7 +388,7 @@ int EventShamanSkill( smCHAR *lpChar )
 				// Judgement's beam starts at the casting hand.
 				GetMoveLocation( 0 , 24*fONE , 24*fONE , 0 , lpChar->Angle.y , 0 );
 				POINT3D hand = { lpChar->pX+GeoResult_X , lpChar->pY+GeoResult_Y , lpChar->pZ+GeoResult_Z };
-				g_NewParticleMgr.Start( const_cast<char *>(skill->Hit) , hand );
+				g_NewParticleMgr.StartOneShot( const_cast<char *>(skill->Hit) , hand );
 			}
 			else
 				AssaParticle_CharParticle( skill->Hit , lpChar );

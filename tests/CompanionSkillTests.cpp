@@ -802,7 +802,7 @@ void CheckSparkShieldEffectIsolation()
         actor->dwDispAppSkill = SKILL_APPMASK_SPARK_SHIELD;
         AssaSkill3SparkShield effect;
         effect.Start(actor, 30);
-        Require(g_NewParticleMgr.GetRunning(0), "Shield particle did not start");
+        Require(g_NewParticleMgr.RunningCount() == 1, "Shield particle did not start");
         effect.Time = 100;
         effect.Main();
         Require(effect.Time == 100, "Local Extreme Shield stopped an active Spark Shield effect");
@@ -812,10 +812,10 @@ void CheckSparkShieldEffectIsolation()
         actor->BodyPose.reset();
         actor->BodyModel.reset();
         actor->MotionInfo = nullptr;
-        g_NewParticleMgr.Destroy();
+        g_NewParticleMgr.Init();
     }
     ContinueSkill[0] = {};
-    g_NewParticleMgr.Destroy();
+    g_NewParticleMgr.Init();
 }
 }
 

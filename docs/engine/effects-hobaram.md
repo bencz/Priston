@@ -817,24 +817,38 @@ ParticleSystem "name" <version> {
 Parser source: `HoNewParticleEmitter::Compile()` at `src/presentation/effects/HoNewParticle.h:1539`.
 
 ### `HoNewParticleMgr`
-**File:** `src/presentation/effects/HoNewParticleMgr.h:61`
+**File:** `src/presentation/effects/HoNewParticleMgr.h`
 
-Pool of up to `MAX_EMITTER`=150 `HoNewParticleEmitter` objects. Global: `HoNewParticleMgr g_NewParticleMgr` defined at `src/presentation/effects/HoNewParticleMgr.cpp:13`.
+Pool of up to `HoNewParticleMgr::Capacity` = 300 emitters, the ePT client's bound (0x12c). Each slot owns its
+`HoNewParticleEmitter` (`std::unique_ptr`; emitters own their event sequences and cannot be copied). Global:
+`HoNewParticleMgr g_NewParticleMgr`.
 
 ```cpp
-int  Start(char *fileName, POINT3D pos, float startDelay=0.f);    // looks up script by name
-int  Start(HoNewParticleScriptRes*, POINT3D, float);
-void SetPos(int partID, D3DVECTOR pos);        // update emitter world pos
-void SetAttachPos(int partID, D3DVECTOR pos);  // update + mark attached
-void SetStop(int partID);                      // graceful stop
-void SetFastStop(int partID);                  // immediate stop
+[[nodiscard]] int Start(const char *fileName, POINT3D pos, float startDelay = 0.f);
+[[nodiscard]] int Start(HoNewParticleScriptRes*, POINT3D, float);
+void StartOneShot(const char *fileName, POINT3D pos, float startDelay = 0.f);  // nobody keeps the id
+void StartOneShot(HoNewParticleScriptRes*, POINT3D, float);
+void SetPos(int partID, Float3 pos);          // update emitter world pos
+void SetAttachPos(int partID, Float3 pos);    // update + mark attached
+void SetStop(int partID);                     // stop emitting; live particles finish their lives
+void SetFastStop(int partID);                 // every live particle jumps to its last 3 s
 void SetAngle(int partID, POINT3D angle);
 bool GetRunning(int partID);
-void Main(float elapsedTime, float timeDelta);
-void Draw(int x, int y, int z, int ax, int ay, int az);
+int  RunningCount() const;
+void Init();                                  // stops every emitter
 ```
 
-`Start()` at `src/presentation/effects/HoNewParticleMgr.cpp:229` returns a slot index (`partID`) which callers must retain to `SetPos`/`SetFastStop`. The pool is a `std::vector<HoNewParticleEmitter>` with `reserve(MAX_EMITTER)`.
+A particle id is `slot | generation << 9`. `Start` takes the first slot whose emitter no longer runs (or adds one
+while below capacity), bumps that slot's generation and returns the id; -1 means the script is unknown, failed to
+compile or every slot runs. Every accessor resolves the id against the slot's current generation, so an id kept
+after its emitter ended, was reused by another `Start`, or was stopped by `Init` reaches nothing. `Init` keeps the
+generations for that reason.
+
+`Start` is `[[nodiscard]]`: a caller either keeps the id and stops the particle, or calls `StartOneShot`.
+`HoNewParticleResMgr::AddScript` classifies each script once: `Endless` when an event sequence has no loop count
+(`Loops` <= 0) and a positive emit rate, so it never stops on its own. `StartOneShot` cuts an endless script with
+a fast stop after 5 s (the ePT objects that own the endless hand and weapon scripts end them within that time), so
+no fire-and-forget start can keep a slot for the rest of the session. Finite scripts are not cut.
 
 ### `HoNewParticleResMgr`
 **File:** `src/presentation/effects/HoNewParticleMgr.h`
@@ -860,7 +874,7 @@ script-load calls. The capacity includes room for these registrations without
 evicting older class or world effects. Duplicate names still reuse one entry;
 failed file loads do not consume a slot. The reserve and hard limit use the same
 `MAX_TOKEN_VECTORS` constant to prevent vector growth from invalidating cached
-script pointers. This limit is separate from the 150 active-emitter pool.
+script pointers. This limit is separate from the 300-emitter pool.
 
 Successful `LoadScript` means **tokenized and cached**, not semantically compiled.
 `HoNewParticleEmitter::AddScript` performs the separate emitter compilation when
@@ -1161,7 +1175,7 @@ WinMain / game startup
        ├─ AnimDataMgr.ImageLoad(...)       (loads all Effect\ImageData\*.ini)
        ├─ AnimDataMgr.SequenceLoad(...)    (loads all Effect\AnimationData\*.ini)
        ├─ g_NewParticleResMgr.init()       (clears script/texture caches)
-       ├─ g_NewParticleMgr.Clear()
+       ├─ g_NewParticleMgr.Init()
        ├─ g_NewParticleResMgr.LoadScript(
        │     "Effect\\Particle\\Script\\water.part")  (line 13094)
        │     ... (many more .part files) ...
@@ -1278,7 +1292,7 @@ Old-gen `Max_Time` is in 70-fps ticks. The fade-in/out math in `cASSAFACE::Main(
 
 ### Pool exhaustion
 - `cAssaEffect[5000]` — raw pointer array. If `GetAssaEffect()` returns `-1` (pool full), the caller in `hoAssaParticleEffect.cpp` may crash or silently drop the effect. No graceful fallback exists in most callers.
-- `HoNewParticleMgr::Start()` returns `-1` if pool (150 emitters) is full and all slots are in use.
+- `HoNewParticleMgr::Start()` returns `-1` when all 300 emitters run; the effect then shows no particles.
 - `HoEffectMgr::EmptyObjectBufferIndex()` silently returns -1 if the 500-slot buffer overflows.
 
 ### `MyCharacterFlag` vs `smCHAR*` identity

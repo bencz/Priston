@@ -1,6 +1,7 @@
 #ifndef _HO_NEW_PARTICLE_MGR_
 #define _HO_NEW_PARTICLE_MGR_
 
+#include <memory>
 #include <vector>
 #include <string>
 
@@ -17,7 +18,6 @@ struct HoNewParticleMatRes
 // skills. Reserve the full bound up front so cached script pointers remain
 // stable during preloading.
 #define MAX_TOKEN_VECTORS   512
-#define MAX_EMITTER         150
 
 class HoNewParticleScriptRes
 {
@@ -25,6 +25,7 @@ public:
     string name;
     //string script;
     HoNewParticleEmitterTokenizer emitterTokenizer;
+    bool Endless = false;
 };
 
 //스크립트 해석기
@@ -53,61 +54,51 @@ class HoNewParticleResMgr
 		//void clear();
 		bool LoadScript(char *scr);
         HoNewParticleScriptRes *AddScript(char *scr, char *indexName = "test");
-        HoNewParticleScriptRes *FindScript(char *find);
+        HoNewParticleScriptRes *FindScript(const char *find);
 
         int AddTexture(const char *mat);
 		int SearchingAddTexture(const char *directory);
 };
 
+// Particle ids carry the slot's generation: an id kept after its emitter was reused names nothing.
 class HoNewParticleMgr
 {
     public:
-        HoNewParticleMgr()
-        {
-            NumEmitters = 0;
-			Emitters.clear();
-            Emitters.reserve(MAX_EMITTER);
-            Running = false;
-			//Rendering = true;
-        }
+        // The ePT client's bound (0x12c).
+        static constexpr int Capacity = 300;
 
-        ~HoNewParticleMgr()
-        {
-            NumEmitters = 0;
-			Destroy();
-		}
-
-    private:
-        int     NumEmitters;
-        std::vector<HoNewParticleEmitter> Emitters;   //실제로 동작을 하는
-
-    public:
-		void	Init();  //변수 초기화..
-        bool    Running;
-		void    Clear(); //메모리 초기화.
-
-		void    Destroy();
-
-		//bool    Rendering; //Rendering Flag;
+        void    Init();  // stops every emitter; ids handed out before stay invalid
+        bool    Running = false;
 
         void    Main(float elapsedTime, float timeDelta);
         void    Draw(int x, int y, int z, int ax, int ay, int az);
         bool    IsRunning() { return Running; }
-        
-		int     Start(HoNewParticleScriptRes *scriptRes, POINT3D pos, float startDelay = 0.f);
-        int     Start(char *fileName, POINT3D pos, float startDelay = 0.f);
 
-		void    SetPos(int partID, Priston::Render::Float3 pos);
-		void    SetAttachPos(int partID, Priston::Render::Float3 pos);
-		void    SetStop(int partID);
-		void    SetFastStop(int partID);
-		void	SetAngle(int partID, POINT3D angle);
+        [[nodiscard]] int Start(HoNewParticleScriptRes *scriptRes, POINT3D pos, float startDelay = 0.f);
+        [[nodiscard]] int Start(const char *fileName, POINT3D pos, float startDelay = 0.f);
+        // For a particle nobody stops: an endless script is cut after a few seconds instead of emitting forever.
+        void    StartOneShot(HoNewParticleScriptRes *scriptRes, POINT3D pos, float startDelay = 0.f);
+        void    StartOneShot(const char *fileName, POINT3D pos, float startDelay = 0.f);
 
-		bool	GetRunning(int partID);
-		void    SetRendering(int partID, BOOL flag);
+        void    SetPos(int partID, Priston::Render::Float3 pos);
+        void    SetAttachPos(int partID, Priston::Render::Float3 pos);
+        void    SetStop(int partID);
+        void    SetFastStop(int partID);
+        void    SetAngle(int partID, POINT3D angle);
 
-		
-		
+        bool    GetRunning(int partID);
+        void    SetRendering(int partID, BOOL flag);
+        int     RunningCount() const;
+
+    private:
+        struct Slot
+        {
+            std::unique_ptr<HoNewParticleEmitter> Emitter;
+            int Generation = 0;
+        };
+        std::vector<Slot> Slots;
+
+        HoNewParticleEmitter *RunningEmitter(int partID);
 };
 
 

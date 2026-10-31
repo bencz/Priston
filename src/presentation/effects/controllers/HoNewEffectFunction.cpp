@@ -140,10 +140,10 @@ void SkillMetalionCompulsion(smCHAR *pChar)
 
 void SkillMetalionSphereDefence(POINT3D *curPos, POINT3D *desPos, bool flag)
 {
-	g_NewParticleMgr.Start("magneticShot", *curPos);
+	g_NewParticleMgr.StartOneShot("magneticShot", *curPos);
 	if(flag)
 	{
-		g_NewParticleMgr.Start("magneticShot", *desPos);
+		g_NewParticleMgr.StartOneShot("magneticShot", *desPos);
 		SetDynLight( desPos->x, desPos->y, desPos->z, 255, 255, 255, 255, 100, 3);
 	}
 
@@ -189,7 +189,7 @@ void SkillMetalionSphere(smCHAR *pChar, float time, float attackTime)
 	curPos.z = pChar->pZ + GeoResult_Z;
 	
 
-	g_NewParticleMgr.Start("Skill3MechanicianSparkShield", curPos, 0.2f);
+	g_NewParticleMgr.StartOneShot("Skill3MechanicianSparkShield", curPos, 0.2f);
 	POINT3D destPos;
 	destPos.x = curPos.x+30000;
 	destPos.y = curPos.y+80000;

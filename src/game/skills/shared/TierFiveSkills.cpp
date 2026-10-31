@@ -160,7 +160,7 @@ void ParticleAhead( smCHAR *lpChar , const char *name , int distance , int heigh
 {
 	GetMoveLocation( 0 , 0 , distance*fONE , 0 , lpChar->Angle.y , 0 );
 	POINT3D pos = { lpChar->pX+GeoResult_X , lpChar->pY+height , lpChar->pZ+GeoResult_Z };
-	g_NewParticleMgr.Start( const_cast<char *>(name) , pos );
+	g_NewParticleMgr.StartOneShot( const_cast<char *>(name) , pos );
 }
 
 void TalariaOn( smCHAR *lpChar , int point )
@@ -535,11 +535,11 @@ int EventTierFiveSkill( smCHAR *lpChar )
 	case SKILL_PLAY_ROLLING_SMASH:
 		if ( !lpTarget || !WeaponTip( lpChar , tip ) ) break;
 		SkillPlaySound( lpChar->MotionEvent==4 ? SKILL_SOUND_SKILL_ENERGY_SHIELD : SKILL_SOUND_SKILL_DVINE_PIERCING , tip.x,tip.y,tip.z );
-		g_NewParticleMgr.Start( "Skill5_Meca_RollingSmash_Hit" , tip );
+		g_NewParticleMgr.StartOneShot( "Skill5_Meca_RollingSmash_Hit" , tip );
 		if ( lpChar->MotionEvent==3 ) SetAssaEffect( 0 , "Tornado.ASE" , lpChar , 0 , 0 );
 		if ( lpChar->MotionEvent==4 ) {
 			POINT3D ground = { lpTarget->pX , lpTarget->pY+0x7D0 , lpTarget->pZ };
-			g_NewParticleMgr.Start( "Skill5_Meca_RollingSmash_Down" , ground );
+			g_NewParticleMgr.StartOneShot( "Skill5_Meca_RollingSmash_Down" , ground );
 		}
 		if ( local ) SendRatedHit( lpTarget , Rolling_Smash_Rating[point-1] , Rolling_Smash_RatingPercent[point-1] );
 		break;
@@ -555,7 +555,7 @@ int EventTierFiveSkill( smCHAR *lpChar )
 			SkillPlaySound( SKILL_SOUND_SKILL_BLANDISH2 , lpChar->pX,lpChar->pY,lpChar->pZ );
 		}
 		else
-			g_NewParticleMgr.Start( "Skill5_Fighter_DownHit" , tip );
+			g_NewParticleMgr.StartOneShot( "Skill5_Fighter_DownHit" , tip );
 		SendRatedHit( lpTarget , 0 , Down_Hit_Accuracy[point-1] );
 		break;
 

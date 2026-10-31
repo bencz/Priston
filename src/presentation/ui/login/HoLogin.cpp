@@ -544,34 +544,34 @@ int HoLogin::Init()
 	pos.y = 55*fONE;
 	pos.z = -156*fONE;
 	
-	g_NewParticleMgr.Start("Fire", pos);
-	g_NewParticleMgr.Start("Fire", pos);
+	g_NewParticleMgr.StartOneShot("Fire", pos);
+	g_NewParticleMgr.StartOneShot("Fire", pos);
 	
 	pos.x = -77*fONE;
 	pos.y = 60*fONE;
 	pos.z = -143*fONE;
-	g_NewParticleMgr.Start("Fire", pos);
+	g_NewParticleMgr.StartOneShot("Fire", pos);
 
 	pos.x = -81*fONE;
 	pos.y = 65*fONE;
 	pos.z = -143*fONE;
-	g_NewParticleMgr.Start("Fire", pos);
+	g_NewParticleMgr.StartOneShot("Fire", pos);
 	
 	
 	pos.x = 70*fONE;
 	pos.y = 56*fONE;
 	pos.z = -155*fONE;
-	g_NewParticleMgr.Start("Fire", pos);
+	g_NewParticleMgr.StartOneShot("Fire", pos);
 	
 	pos.x = 75*fONE;
 	pos.y = 60*fONE;
 	pos.z = -152*fONE;
-	g_NewParticleMgr.Start("Fire", pos);
+	g_NewParticleMgr.StartOneShot("Fire", pos);
 
 	pos.x = 81*fONE;
 	pos.y = 66*fONE;
 	pos.z = -142*fONE;
-	g_NewParticleMgr.Start("Fire", pos);
+	g_NewParticleMgr.StartOneShot("Fire", pos);
 	
 	FocusWndFlag = FALSE;
 	CharacterStopFlag = FALSE;

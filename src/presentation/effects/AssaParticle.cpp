@@ -1142,7 +1142,7 @@ void cASSAPARTSPARK::Main()
 	if(Time == 0)
 	{
 		SetDynLight( Posi.x, Posi.y, Posi.z, 255, 255, 255, 255, 100, 2);
-		g_NewParticleMgr.Start("DivineLightning", Posi);
+		g_NewParticleMgr.StartOneShot("DivineLightning", Posi);
 	}
 	*/
 }
@@ -3267,7 +3267,7 @@ void AssaSkillParticleShot::Main()
 	if ( distance < 15.f*fONE || Time + 1 >= Max_Time ) {
 		if ( ParticleID != -1 ) g_NewParticleMgr.SetStop(ParticleID);
 		ParticleID = -1;
-		if ( HitParticle ) g_NewParticleMgr.Start(const_cast<char *>(HitParticle), aim);
+		if ( HitParticle ) g_NewParticleMgr.StartOneShot(HitParticle, aim);
 		if ( HitSound ) SkillPlaySound( HitSound, aim.x, aim.y, aim.z );
 		HitParticle = nullptr;
 		HitSound = 0;
@@ -5308,7 +5308,7 @@ void AssaSkill3VigorBall::Main()
 			partPos.y = (int)Pos.y;
 			partPos.z = (int)Pos.z;
 
-			g_NewParticleMgr.Start("Skill3PriestessVigorBallHit1", partPos);
+			g_NewParticleMgr.StartOneShot("Skill3PriestessVigorBallHit1", partPos);
 
 		}
 	}
@@ -7517,7 +7517,7 @@ void AssaRunicGuardianBossHit::Main()
 			partPos.y = (int)Pos.y;
 			partPos.z = (int)Pos.z;
 
-			g_NewParticleMgr.Start("IronMonsterRunicGuardianBossHit1", partPos);
+			g_NewParticleMgr.StartOneShot("IronMonsterRunicGuardianBossHit1", partPos);
 			if(CharCount > 0)
             AssaParticle_MonsterRunicGuardianBossLightShot(CharList, CharCount);
 		}
@@ -8277,12 +8277,12 @@ void AssaShelltomShot::Main()
 			if(m_ShellType != 3)
 			{
 				esPlaySound( 22, GetDistVolume( pos.x, pos.y, pos.z) );
-				g_NewParticleMgr.Start("ShelltomHit1", pos);
+				g_NewParticleMgr.StartOneShot("ShelltomHit1", pos);
 			}
 			else
 			{
 				esPlaySound( 23, GetDistVolume( pos.x, pos.y, pos.z) );
-				g_NewParticleMgr.Start("Bam", pos);
+				g_NewParticleMgr.StartOneShot("Bam", pos);
 			}
 		}
 	}
@@ -9390,7 +9390,7 @@ void ParkAssaParticle_ChaosKaraTerrainFireHit(POINT3D *pCur)
 		length = 1;
 
     SetDynLight( pCur->x, pCur->y, pCur->z, 100, 200, 255, 255, 250, 2);
- 	g_NewParticleMgr.Start("ChaosKaraMeteoHit", *pCur);
+ 	g_NewParticleMgr.StartOneShot("ChaosKaraMeteoHit", *pCur);
     EffectWaveCamera(int((500.f - length)/15.f), 2);
 }
 
