@@ -533,9 +533,6 @@ extern float Circle_Trap_Time[10];
 
 
 
-//스킬 습득시 사용되는 돈 
-extern int sinMasterSkill_Money[SKILL_SLOT_COUNT];
-extern int sinMasterSkill_PlusMoney[SKILL_SLOT_COUNT];
 
 
 // 스킬 습득시 컬러 색을 바꾼다 

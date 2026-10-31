@@ -12,6 +12,7 @@
 #include "game/social/clan/tjclan.h"
 #include "game/world/field.h"
 #include "game/quests/ChangeJob3Quest.h"
+#include "game/economy/Fees.h"
 
 
 /*----------------------------------------------------------------------------*
@@ -51,7 +52,6 @@ char *TeleportFilePath   = "image\\Sinimage\\help\\Teleport.sin";
 int sinTeleportIndex = 0;
 int sinFallgameIndex = 0;		//횡스크롤
 int sinTeleportMoneyIndex = 0;
-int TeleportUseCose[] = {100,100,500,1000};
 
 //블레스 캐슬 텔레포트
 char *haC_TeleportFilePath   = "image\\Sinimage\\help\\CastleTeleport.sin";
@@ -534,9 +534,9 @@ InitGuideHelp();
 					//--------------------------------------------------------------------------//
 					#ifdef HASIEGE_MODE
 						 //<ha>공성전 세율적용 텔레포트
-						if(cShop.haBuyMoneyCheck(TeleportUseCose[sinTeleportIndex-1])){ //체크한다.
+						if(cShop.haBuyMoneyCheck(Priston::Fees::At(Priston::Fees::Teleport, sinTeleportIndex-1))){ //체크한다.
 					#else
-						if(TeleportUseCose[sinTeleportIndex-1] <= sinChar->Money){ //체크한다.
+						if(Priston::Fees::At(Priston::Fees::Teleport, sinTeleportIndex-1) <= sinChar->Money){ //체크한다.
 					#endif
 					//---------------------------------------------------------------------------//
 					 	sinTeleportMoneyIndex = sinTeleportIndex;

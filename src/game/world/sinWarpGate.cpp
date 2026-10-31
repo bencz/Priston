@@ -8,6 +8,7 @@
 #include "app/sinLinkHeader.h"
 #include "game/world/field.h"
 #include "Server/onserver.h"
+#include "game/economy/Fees.h"
  
 /*----------------------------------------------------------------------------*
 *								전역변수 			
@@ -16,7 +17,6 @@ cSINWARPGATE cSinWarpGate;
 sUNIONCORE_EFFECT sWarpGateEffect[10];
 //x-162  y-73
 sSINWARPGATE sSinWarpGate={{ {96,199},{64,21},{88,84},{67,177},{78,116},{150,165},{158,137},{155,65}, {140,225} ,{0,0} }};		//필드선택 좌표
-int WarpGateUseCost[10] = { 100,300,500,1000,2000,4000};																	//실제로 사용되는 돈
 int sinWarpGateCODE[10] = {3,21,18,1,6,9,12,29,37};																			//이동될 필드	
 
 //블레스 캐슬(이벤트성) 워프게이트------------------------------------------------------------------------/
@@ -243,7 +243,7 @@ void cSINWARPGATE::LButtonDown(int x , int y)
 				}
 				else{
 					sSinWarpGate.SameAreaFlag = 0;
-					if(cShop.haBuyMoneyCheck(WarpGateUseCost[sSinWarpGate.GateUseIndex-4])){
+					if(cShop.haBuyMoneyCheck(Priston::Fees::At(Priston::Fees::WarpGate, sSinWarpGate.GateUseIndex-4))){
 						sSinWarpGate.ShowFlag = 0;
 						sSinWarpGate.MoveFieldNum = sSinWarpGate.GateSelect;
 						cMessageBox.ShowMessage3(MESSAGE_WARP,WarpGateName[sSinWarpGate.GateSelect+1]);
@@ -281,7 +281,7 @@ void cSINWARPGATE::LButtonDown(int x , int y)
 		//	}
 			else{
 				sSinWarpGate.SameAreaFlag = 0;
-				if(sSinWarpGate.GateUseIndex < 4 || cShop.haBuyMoneyCheck(WarpGateUseCost[sSinWarpGate.GateUseIndex-4])){
+				if(sSinWarpGate.GateUseIndex < 4 || cShop.haBuyMoneyCheck(Priston::Fees::At(Priston::Fees::WarpGate, sSinWarpGate.GateUseIndex-4))){
 					sSinWarpGate.ShowFlag = 0;
 					sHaWarpGate.MoveFieldNum = sHaWarpGate.GateSelect+1;
 					cMessageBox.ShowMessage3(MESSAGE_WARP,HaWarpGateName[sHaWarpGate.GateSelect]);

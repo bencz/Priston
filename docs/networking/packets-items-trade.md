@@ -574,10 +574,12 @@ Struct: `TRANS_BUY_SHOPITEM` (`src/network/protocol/smPacket.h:2242–2247`):
 | `sItem` | `sITEM` | The item being purchased (with full `sITEMINFO`) |
 | `ItemCount` | `int` | Quantity (for potions) |
 
-**Server handler:** `rsRecvBuyShopItem()` `src/server/OnSever.cpp:15927–16003`
-1. Block sale of potions in non-test mode: `(CODE&sinITEM_MASK2)==sinPM1` → reject.
-2. Validate `CheckItemForm(&sItem.sItemInfo)` and `sItem.sItemInfo.Price <= ServerMoney` and `dwCreateTime==0`.
-3. Call `ReformItem()` to re-verify item stats.
+**Server handler:** `rsRecvBuyShopItem()` (`src/Server/OnSever.cpp`)
+1. The server sells its own item: it looks the code up in the shop stock (`rsShopItemForm`: every item an NPC
+   sells, recorded by `srLinkNpcItem` when the NPC loads) and replaces the client's `sItemInfo` with the shop form
+   the shop list showed. An item no NPC sells is refused; the client's price and stats never carry over.
+2. Validate the quantity (one, or a potion count), `Price * ItemCount <= ServerMoney` and `dwCreateTime==0`.
+3. Call `ReformItem()` to sign the item.
 4. `rsAddInvenItem(lpPlayInfo, CODE, Head, ChkSum)`.
 5. Deduct money: potions → `Price * ItemCount`; others → `Price`.
 6. Add potions to server-side potion counter.
@@ -1125,7 +1127,15 @@ Struct: `smTRANS_COMMAND` — `WParam`=amount donated, `LParam`=remaining player
 | **Direction** | Client → Game Server |
 | **Socket** | `smWsockServer` |
 
-**Server handler:** `src/server/OnSever.cpp:25522–25524` — `rsRecvPaymentMoney()`.
+**Client sends:** `SendPaymentToServer(Priston::Fees::Payment, index)` on `smWsockDataServer`: `WParam` names the
+service (`SkillLearning` 1, `WarpGate` 2, `Teleport` 3) and `LParam` the skill slot (0-19), the gate
+(`GateUseIndex - 4`) or the teleport destination. No amount travels.
+
+**Server handler:** `rsRecvPaymentMoney()` charges `Priston::Fees` (`src/game/economy/Fees.h`, the table the client
+shows) with the Bless Castle tax (`WithTax(fee, rsBlessCastle.Tax)`). A skill is charged at the point the server
+knows for that slot (`rsPLAYINFO::bSkillPoint`, from the record), which it then counts, so the server knows the
+skill's level before the next save; a slot at its tenth point, or a service or index outside the tables, is
+refused. A skill point reset saves the character at once (`cSKILL::InitSkillPoint`).
 
 ---
 

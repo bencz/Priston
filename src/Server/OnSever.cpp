@@ -1,5 +1,6 @@
 #include "core/text/ScriptTokens.h"
 #include "Server/ServerRelay.h"
+#include "game/economy/Fees.h"
 #include "game/world/Stage.h"
 #include "game/actors/progression/Experience.h"
 #include <cstdint>
@@ -11,6 +12,7 @@
 #include <mutex>
 #include <random>
 #include <string>
+#include <unordered_map>
 #include <vector>
 // #define _WIN32_WINNT    0x0403  /* Get new material from the headers */
 #define _WIN32_WINDOWS  0x0403
@@ -2017,51 +2019,45 @@ int srSetItemFromLogData( psITEM *lpsItem , char *LogFileCode )
 }
 
 
-//NPC 상점 아이템코드를 아이템 리스트로 연결
+// Every item an NPC sells, by code: a purchase takes the item from here.
+static std::unordered_map<DWORD, const sDEF_ITEMINFO *> &ShopStock()
+{
+	static std::unordered_map<DWORD, const sDEF_ITEMINFO *> stock;
+	return stock;
+}
+
+// Links an NPC's sell lists (item codes as loaded) to their definitions and records them as shop stock.
 int srLinkNpcItem( smCHAR *lpChar )
 {
-	int cnt,cnt2;
-	DWORD	dwCode;
-
-	for( cnt=0;cnt<lpChar->smMonsterInfo.SellAttackItemCount;cnt++) {
-		const std::uintptr_t encodedItemCode = reinterpret_cast<std::uintptr_t>(lpChar->smMonsterInfo.SellAttackItem[cnt]);
-		if ( encodedItemCode>std::numeric_limits<DWORD>::max() ) return FALSE;
-		dwCode = static_cast<DWORD>(encodedItemCode);
-		lpChar->smMonsterInfo.SellAttackItem[cnt] = 0;
-		for(cnt2=0;cnt2<DefaultItemCount;cnt2++) {
-			if ( !DefaultItems[cnt2].Item.UniqueItem && dwCode==DefaultItems[cnt2].Item.CODE ) {
-				lpChar->smMonsterInfo.SellAttackItem[cnt] = &DefaultItems[cnt2];
-				break;
+	const auto link = [&]( void **items , int count ) {
+		for ( int cnt=0;cnt<count;cnt++ ) {
+			const std::uintptr_t encodedItemCode = reinterpret_cast<std::uintptr_t>(items[cnt]);
+			if ( encodedItemCode>std::numeric_limits<DWORD>::max() ) return false;
+			const DWORD dwCode = static_cast<DWORD>(encodedItemCode);
+			items[cnt] = 0;
+			for ( int def=0;def<DefaultItemCount;def++ ) {
+				if ( !DefaultItems[def].Item.UniqueItem && dwCode==DefaultItems[def].Item.CODE ) {
+					items[cnt] = &DefaultItems[def];
+					ShopStock().emplace( dwCode , &DefaultItems[def] );
+					break;
+				}
 			}
 		}
-	}
+		return true;
+	};
+	return link( lpChar->smMonsterInfo.SellAttackItem , lpChar->smMonsterInfo.SellAttackItemCount ) &&
+		link( lpChar->smMonsterInfo.SellDefenceItem , lpChar->smMonsterInfo.SellDefenceItemCount ) &&
+		link( lpChar->smMonsterInfo.SellEtcItem , lpChar->smMonsterInfo.SellEtcItemCount ) ? TRUE : FALSE;
+}
 
-	for( cnt=0;cnt<lpChar->smMonsterInfo.SellDefenceItemCount;cnt++) {
-		const std::uintptr_t encodedItemCode = reinterpret_cast<std::uintptr_t>(lpChar->smMonsterInfo.SellDefenceItem[cnt]);
-		if ( encodedItemCode>std::numeric_limits<DWORD>::max() ) return FALSE;
-		dwCode = static_cast<DWORD>(encodedItemCode);
-		lpChar->smMonsterInfo.SellDefenceItem[cnt] = 0;
-		for(cnt2=0;cnt2<DefaultItemCount;cnt2++) {
-			if ( !DefaultItems[cnt2].Item.UniqueItem && dwCode==DefaultItems[cnt2].Item.CODE ) {
-				lpChar->smMonsterInfo.SellDefenceItem[cnt] = &DefaultItems[cnt2];
-				break;
-			}
-		}
-	}
-
-	for( cnt=0;cnt<lpChar->smMonsterInfo.SellEtcItemCount;cnt++) {
-		const std::uintptr_t encodedItemCode = reinterpret_cast<std::uintptr_t>(lpChar->smMonsterInfo.SellEtcItem[cnt]);
-		if ( encodedItemCode>std::numeric_limits<DWORD>::max() ) return FALSE;
-		dwCode = static_cast<DWORD>(encodedItemCode);
-		lpChar->smMonsterInfo.SellEtcItem[cnt] = 0;
-		for(cnt2=0;cnt2<DefaultItemCount;cnt2++) {
-			if ( !DefaultItems[cnt2].Item.UniqueItem && dwCode==DefaultItems[cnt2].Item.CODE ) {
-				lpChar->smMonsterInfo.SellEtcItem[cnt] = &DefaultItems[cnt2];
-				break;
-			}
-		}
-	}
-	return TRUE;
+// The item a shop sells under a code, as the shop list showed it; false when no NPC sells it.
+bool rsShopItemForm( DWORD dwCode , sITEMINFO &item )
+{
+	const auto stock = ShopStock().find( dwCode );
+	if ( stock==ShopStock().end() ) return false;
+	item = {};
+	return DecodeCompress( const_cast<BYTE *>( reinterpret_cast<const BYTE *>( stock->second->DefCompressData ) ) ,
+		reinterpret_cast<BYTE *>( &item ) , sizeof(item) )>0 && item.CODE==dwCode;
 }
 
 //기본 아이템 설정
@@ -15285,6 +15281,11 @@ int rsRecvBuyShopItem( rsPLAYINFO *lpPlayInfo  , TRANS_BUY_SHOPITEM *lpTransBuyS
             lpPlayInfo->lpsmSock->Send2(reinterpret_cast<char*>(&reply), reply.size, TRUE);
         return FALSE;
     };
+    // The shop's own item replaces the one the client describes: its stats and its price come from the server.
+    sITEMINFO shopForm;
+    if (!rsShopItemForm(lpTransBuyShopItem->sItem.sItemInfo.CODE, shopForm))
+        return rejectPurchase();
+    lpTransBuyShopItem->sItem.sItemInfo = shopForm;
     const bool potion = (lpTransBuyShopItem->sItem.sItemInfo.CODE & sinITEM_MASK1) == (sinPM1 & sinITEM_MASK1);
     const int price = lpTransBuyShopItem->sItem.sItemInfo.Price;
     const int count = lpTransBuyShopItem->ItemCount;
@@ -31409,21 +31410,37 @@ int rsRecvGiveMoney( rsPLAYINFO *lpPlayInfo ,  smTRANS_COMMAND *lpTransCommand )
 }
 
 //사용 요금 돈 관련 처리
+// A service paid at an NPC: the client names it and the server charges it, with the castle tax. Learning a skill's
+// point also counts the point here, so the server knows the skill's level before the next save.
 int rsRecvPaymentMoney( rsPLAYINFO *lpPlayInfo ,  smTRANS_COMMAND *lpTransCommand )
 {
-	if ( lpTransCommand->LParam<0 || lpTransCommand->LParam>1000000 ) return FALSE;
-
-	switch( lpTransCommand->WParam ) {
-		case 1:		//스킬배우기 요금
-			CurrencyLog.int64_LearnSkillMoney+=lpTransCommand->LParam;
-			lpPlayInfo->SubServerMoney ( lpTransCommand->LParam , WHERE_LEARNSKILL );
+	namespace Fees = Priston::Fees;
+	const int index = lpTransCommand->LParam;
+	int fee = -1;
+	switch( static_cast<Fees::Payment>( lpTransCommand->WParam ) ) {
+		case Fees::Payment::SkillLearning:
+			if ( index<0 || index>=SKILL_SLOT_COUNT || lpPlayInfo->bSkillPoint[index]>=10 ) return FALSE;
+			fee = Fees::SkillLearning( index , lpPlayInfo->bSkillPoint[index] );
 			break;
-		case 2:		//워프게이트 요금
-			CurrencyLog.int64_WarpgateMoney+=lpTransCommand->LParam;
-			lpPlayInfo->SubServerMoney ( lpTransCommand->LParam , WHERE_WARPGATE );
+		case Fees::Payment::WarpGate:
+			fee = Fees::At( Fees::WarpGate , index );
+			break;
+		case Fees::Payment::Teleport:
+			fee = Fees::At( Fees::Teleport , index );
 			break;
 	}
+	if ( fee<0 ) return FALSE;
+	fee = Fees::WithTax( fee , rsBlessCastle.Tax );
 
+	if ( static_cast<Fees::Payment>( lpTransCommand->WParam )==Fees::Payment::SkillLearning ) {
+		CurrencyLog.int64_LearnSkillMoney += fee;
+		lpPlayInfo->SubServerMoney ( fee , WHERE_LEARNSKILL );
+		lpPlayInfo->bSkillPoint[index]++;
+	}
+	else {
+		CurrencyLog.int64_WarpgateMoney += fee;
+		lpPlayInfo->SubServerMoney ( fee , WHERE_WARPGATE );
+	}
 	return TRUE;
 }
 

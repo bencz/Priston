@@ -3,7 +3,9 @@
 #include "app/playmain.h"
 #include "app/config/fileread.h"
 #include "game/world/playsub.h"
+#include "serialization/ZeroRunCodec.h"
 
+#include <cstdint>
 #include <climits>
 #include <iostream>
 #include <memory>
@@ -15,6 +17,9 @@ int InitPacketSendQue();
 int ClosePacketSendQue();
 int rsRecvBuyShopItem(rsPLAYINFO*, TRANS_BUY_SHOPITEM*);
 int rsRecvSellShopItem(rsPLAYINFO*, TRANS_ITEMINFO*);
+int srLinkNpcItem(smCHAR*);
+extern sDEF_ITEMINFO* DefaultItems;
+extern int DefaultItemCount;
 extern int MessageButtonPosi;
 
 namespace
@@ -44,6 +49,41 @@ TRANS_BUY_SHOPITEM Reply(smWINSOCK& socket)
     Require(reply.code == smTRANSCODE_SHOPTITEM && reply.size == sizeof(reply), "Invalid shop response");
     return reply;
 }
+// A potion merchant selling the three potion families at 500, as the server loads one: the definitions, their
+// shop form and the NPC's sell list.
+struct Merchant
+{
+    std::unique_ptr<sDEF_ITEMINFO[]> definitions = std::make_unique<sDEF_ITEMINFO[]>(3);
+    smCHAR npc{};
+    sDEF_ITEMINFO* previous = DefaultItems;
+    int previousCount = DefaultItemCount;
+
+    Merchant()
+    {
+        const DWORD codes[] = {sinPL1 | sin01, sinPM1 | sin01, sinPS1 | sin01};
+        for (int i = 0; i < 3; ++i)
+        {
+            sITEMINFO& item = definitions[i].Item;
+            item.CODE = codes[i];
+            item.Price = 500;
+            item.Weight = 1;
+            ReformItem(&item);
+            definitions[i].DefCompressDataLen = EecodeCompress(reinterpret_cast<BYTE*>(&item),
+                reinterpret_cast<BYTE*>(definitions[i].DefCompressData), sizeof(item), sizeof(definitions[i].DefCompressData));
+            npc.smMonsterInfo.SellEtcItem[i] = reinterpret_cast<void*>(static_cast<std::uintptr_t>(codes[i]));
+        }
+        npc.smMonsterInfo.SellEtcItemCount = 3;
+        DefaultItems = definitions.get();
+        DefaultItemCount = 3;
+        Require(srLinkNpcItem(&npc), "the merchant's sell list did not link");
+    }
+    ~Merchant()
+    {
+        DefaultItems = previous;
+        DefaultItemCount = previousCount;
+    }
+};
+
 TRANS_BUY_SHOPITEM Purchase(DWORD code, int count)
 {
     TRANS_BUY_SHOPITEM request{};
@@ -255,6 +295,7 @@ int RunShopPurchaseTests()
     rsServerConfig.TestSeverMode = FALSE;
     rsServerConfig.ServerInventoryMode = TRUE;
     rsServerConfig.PotionMonitor = TRUE;
+    Merchant merchant;
     const DWORD families[] = {sinPL1, sinPM1, sinPS1};
     for (int family = 0; family < 3; ++family)
         for (int count : {1, 2, 50})
@@ -280,10 +321,22 @@ int RunShopPurchaseTests()
         Require(Reply(*socket).ItemCount == 0, "Rejected purchase did not release the client");
         Require(player->ServerMoney == 1000 && player->ServerPotion[1][0] == before, "Rejected purchase changed money or items");
     }
+    // The client describes the item it buys; the server sells its own: a lowered price or raised stats do not
+    // carry over, and an item no merchant sells is refused.
     ResetQueue(*socket);
+    player->ServerMoney = 100000;
     auto forged = Purchase(sinPM1 | sin01, 1);
-    forged.sItem.sItemInfo.ItemHeader.dwChkSum ^= 1;
-    Require(!rsRecvBuyShopItem(player.get(), &forged) && Reply(*socket).ItemCount == 0, "Invalid item authentication was accepted");
+    forged.sItem.sItemInfo.Price = 1;
+    forged.sItem.sItemInfo.Damage[1] = 999;
+    ReformItem(&forged.sItem.sItemInfo);
+    Require(rsRecvBuyShopItem(player.get(), &forged), "a purchase of a sold item was refused");
+    const auto sold = Reply(*socket);
+    Require(sold.sItem.sItemInfo.Price == 500 && sold.sItem.sItemInfo.Damage[1] == 0 && player->ServerMoney == 100000 - 500,
+        "the server took the client's price or stats");
+    ResetQueue(*socket);
+    auto unsold = Purchase(sinWA1 | sin01, 1);
+    Require(!rsRecvBuyShopItem(player.get(), &unsold) && Reply(*socket).ItemCount == 0 && player->ServerMoney == 100000 - 500,
+        "an item no merchant sells was sold");
 
     auto owner = std::make_unique<smCHAR>();
     // This fixture has no character/model loader to initialize these fields.

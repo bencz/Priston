@@ -226,7 +226,6 @@ extern int WingItemQuestIndex;
 extern int MatHelpBoxImage[10];
 extern int sinTeleportIndex;
 extern int sinTeleportMoneyIndex;
-extern int TeleportUseCose[];
 extern int haC_TeleportMoney;
 extern char *haC_Not_TeleportFilePath;
 extern int haTeleport_PageIndex;

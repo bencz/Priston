@@ -10983,15 +10983,15 @@ int	SendClanMoneyToServer( int Money , int Flag )
 	return	SendClanMoneyToServer( Money,Flag,0 );
 }
 
-//이용요금 정보를 서버에 보낸다
-int	SendPaymentMoneyToServer( int Money , int Flag )
+// Names a service paid at an NPC; the server charges it from Priston::Fees.
+int	SendPaymentToServer( Priston::Fees::Payment payment , int index )
 {
 	smTRANS_COMMAND	smTransCommand;
 
 	smTransCommand.size = sizeof(smTRANS_COMMAND);
 	smTransCommand.code = smTRANSCODE_PAYMENT_MONEY;
-	smTransCommand.WParam = Flag;
-	smTransCommand.LParam = Money;
+	smTransCommand.WParam = static_cast<int>( payment );
+	smTransCommand.LParam = index;
 	smTransCommand.SParam = 0;
 	smTransCommand.EParam = 0;
 

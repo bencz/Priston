@@ -4,6 +4,7 @@
 #define	_NET_PLAY_HEADER
 
 #include "game/skills/CompanionSkills.h"
+#include "game/economy/Fees.h"
 
 extern smWINSOCK	*smWsockServer;
 extern smWINSOCK	*smWsockDataServer;
@@ -426,7 +427,7 @@ int	SendGiveMoneyToServer( int Money );
 int	SendClanMoneyToServer( int Money , int Flag , int Kind );
 int	SendClanMoneyToServer( int Money , int Flag );
 //이용요금 정보를 서버에 보낸다
-int	SendPaymentMoneyToServer( int Money , int Flag );
+int	SendPaymentToServer( Priston::Fees::Payment payment , int index );
 
 
 //////////// 개인 상점 관련 함수 /////////////////

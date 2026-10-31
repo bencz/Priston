@@ -103,8 +103,9 @@ SIN_ETC      = 3    // ItemKind=3
 4. Set `BuyItemServerFlag = 1` to prevent duplicate sends.
 5. Pack `TRANS_BUY_SHOPITEM` (code `smTRANSCODE_SHOPTITEM = 0x50320210`) and send to data server via `smWsockDataServer->Send2()`.
 
-**Server side** (`src/server/OnSever.cpp:15927`, `rsRecvBuyShopItem`):
-1. Validate `CheckItemForm(&sItemInfo)` — verifies item structure integrity.
+**Server side** (`src/Server/OnSever.cpp`, `rsRecvBuyShopItem`):
+1. Replace the client's item with the shop's own (`rsShopItemForm`, the stock `srLinkNpcItem` records from every
+   NPC's sell lists); refuse an item no NPC sells. Price and stats are the server's.
 2. Validate `dwCreateTime == 0` — rejects items that are already "owned" (created items carry a timestamp).
 3. Validate `sItemInfo.Price <= lpPlayInfo->ServerMoney` — checks server-side money (authoritative). Hack logged at line 15994 if failed.
 4. Call `ReformItem()` to assign a new creation timestamp and checksum.
@@ -431,10 +432,11 @@ The `SINALLREPAIR` constant (= 1) in `sinShop.h` indicates a "repair all" mode. 
 
 There are two distinct teleport systems:
 
-1. **Standard Teleport NPC** — uses `TelePortNpc` flag, `TeleportUseCose[]` costs, and the `sinHelp.cpp` UI system.
-2. **Warp Gate NPC** — uses `WingQuestNpc` flag combined with `TelePortNpc`, `WarpGateUseCost[]` costs, and the `sinWarpGate.cpp` map UI.
+1. **Standard Teleport NPC** — uses `TelePortNpc` flag, `Priston::Fees::Teleport` costs, and the `sinHelp.cpp` UI system.
+2. **Warp Gate NPC** — uses `WingQuestNpc` flag combined with `TelePortNpc`, `Priston::Fees::WarpGate` costs, and the `sinWarpGate.cpp` map UI.
 
-Both use the same payment packet: `smTRANSCODE_PAYMENT_MONEY` (`0x4847005E`), WParam=2 for warp costs.
+Both pay with `smTRANSCODE_PAYMENT_MONEY` (`0x4847005E`), naming the service (`Payment::Teleport` or
+`Payment::WarpGate`) and its index; the server charges the fee from `src/game/economy/Fees.h` with the castle tax.
 
 ### 5.1 Standard Teleport NPC
 
@@ -459,9 +461,9 @@ if ( lpChar->smMonsterInfo.TelePortNpc ) {
 - `LParam = 2` — UNVERIFIED
 - `LParam = 3` — dungeon/milter teleport (endless dungeon variant)
 
-**Teleport destinations and costs** (`src/presentation/ui/help/sinHelp.cpp:51`):
+**Teleport destinations and costs** (`src/game/economy/Fees.h`):
 ```cpp
-int TeleportUseCose[] = {100, 100, 500, 1000};
+constexpr int Teleport[4] = {100, 100, 500, 1000};
 ```
 
 These are indexed 1-based via `sinTeleportMoneyIndex`:
@@ -474,16 +476,12 @@ These are indexed 1-based via `sinTeleportMoneyIndex`:
 
 **Payment flow** (`src/presentation/ui/sinMessageBox.cpp:2007–2015`, `MESSAGE_TELEPORT` case):
 ```cpp
-SendPaymentMoneyToServer(
-    TeleportUseCose[sinTeleportMoneyIndex-1] +
-    ((TeleportUseCose[sinTeleportMoneyIndex-1] * cSinSiege.GetTaxRate()) / 100),
-    2    // WParam=2 -> WHERE_WARPGATE on server
-);
-sinMinusMoney(TeleportUseCose[sinTeleportMoneyIndex-1], 1);
+SendPaymentToServer(Priston::Fees::Payment::Teleport, sinTeleportMoneyIndex-1);
+sinMinusMoney(Priston::Fees::At(Priston::Fees::Teleport, sinTeleportMoneyIndex-1), 1);
 WarpField2(sinTeleportIndexArray[sinTeleportMoneyIndex-1]);
 ```
 
-The amount sent to the server includes the Bless Castle siege tax; the client deducts only the base cost.
+The server charges the fee with the Bless Castle siege tax; the client deducts only the base cost.
 
 ### 5.2 Warp Gate NPC
 
@@ -511,12 +509,12 @@ These are field IDs for the nine gate icons shown on the map. Field `33` is Bles
 {96,199}, {64,21}, {88,84}, {67,177}, {78,116}, {150,165}, {158,137}, {155,65}, {140,225}
 ```
 
-**Cost array** (`src/game/world/sinWarpGate.cpp:19`):
+**Cost array** (`src/game/economy/Fees.h`):
 ```cpp
-int WarpGateUseCost[10] = {100, 300, 500, 1000, 2000, 4000};
+constexpr int WarpGate[10] = {100, 300, 500, 1000, 2000, 4000, 0, 0, 0, 0};
 ```
 
-This array has 10 slots but only 6 are initialized. `GateUseIndex` controls which gates are available.
+Gates past the sixth cost nothing. `GateUseIndex` controls which gates are available.
 
 **Free warp conditions** (`sinMessageBox.cpp:1863`):
 ```cpp
@@ -525,16 +523,12 @@ if(sSinWarpGate.GateUseIndex > 2 && sSinWarpGate.MoveFieldNum > 1 && !sSinWarpGa
 
 - Gates with `GateUseIndex <= 2` (first two destinations) are free — corresponding to the starting city areas Ricarden and Phillai (UNVERIFIED: exact mapping).
 - `SameAreaFlag == 1` means the player is teleporting within the same area — free.
-- Paid warps use `WarpGateUseCost[GateUseIndex - 4]` (offset by 4 because the first 4 destinations are always free).
+- Paid warps use `Priston::Fees::WarpGate[GateUseIndex - 4]` (offset by 4 because the first 4 destinations are always free).
 
 **Payment flow** (`sinMessageBox.cpp:1862–1882`, `MESSAGE_WARP` case):
 ```cpp
-SendPaymentMoneyToServer(
-    WarpGateUseCost[sSinWarpGate.GateUseIndex-4] +
-    ((WarpGateUseCost[sSinWarpGate.GateUseIndex-4] * cSinSiege.GetTaxRate()) / 100),
-    2   // WParam=2
-);
-sinMinusMoney(WarpGateUseCost[sSinWarpGate.GateUseIndex-4], 1);
+SendPaymentToServer(Priston::Fees::Payment::WarpGate, sSinWarpGate.GateUseIndex-4);
+sinMinusMoney(Priston::Fees::At(Priston::Fees::WarpGate, sSinWarpGate.GateUseIndex-4), 1);
 WingWarpGate_Field(sinWarpGateCODE[sSinWarpGate.MoveFieldNum]);
 ```
 
@@ -547,30 +541,18 @@ apply this guard.
 
 ### 5.3 Payment Money packet processing
 
-**Client sends** (`src/network/dispatch/netplay.cpp:11723`, `SendPaymentMoneyToServer`):
+**Client sends** (`SendPaymentToServer`, `src/network/dispatch/netplay.cpp`):
 ```cpp
 smTRANS_COMMAND.code   = smTRANSCODE_PAYMENT_MONEY;   // 0x4847005E
-smTRANS_COMMAND.WParam = Flag;      // 1=skill, 2=warp
-smTRANS_COMMAND.LParam = Money;     // amount (inclusive of tax)
+smTRANS_COMMAND.WParam = Priston::Fees::Payment;       // 1=skill learning, 2=warp gate, 3=teleport
+smTRANS_COMMAND.LParam = index;                        // skill slot, GateUseIndex - 4, or destination
 ```
 
-**Server receives** (`src/server/OnSever.cpp:32905`, `rsRecvPaymentMoney`):
-```cpp
-if ( lpTransCommand->LParam < 0 || lpTransCommand->LParam > 1000000 ) return FALSE;
-
-switch( lpTransCommand->WParam ) {
-    case 1:   // skill learning
-        CurrencyLog.int64_LearnSkillMoney += lpTransCommand->LParam;
-        lpPlayInfo->SubServerMoney(lpTransCommand->LParam, WHERE_LEARNSKILL);
-        break;
-    case 2:   // warp gate
-        CurrencyLog.int64_WarpgateMoney += lpTransCommand->LParam;
-        lpPlayInfo->SubServerMoney(lpTransCommand->LParam, WHERE_WARPGATE);
-        break;
-}
-```
-
-Maximum payment is capped at 1,000,000 per transaction.
+**Server receives** (`rsRecvPaymentMoney`, `src/Server/OnSever.cpp`): the fee comes from `src/game/economy/Fees.h`
+(`SkillLearning(slot, bSkillPoint[slot])`, `WarpGate[index]`, `Teleport[index]`) with the castle tax
+(`WithTax(fee, rsBlessCastle.Tax)`), logged as `WHERE_LEARNSKILL` or `WHERE_WARPGATE`. A learned skill point is
+counted in `rsPLAYINFO::bSkillPoint`; an index outside the tables, an unknown service or a skill at its tenth point
+is refused. No amount travels from the client.
 
 ---
 
@@ -614,56 +596,26 @@ The `ChangeJobSkillPlus` limit is set based on `ChangeJob`:
 
 ### 6.4 Skill cost tables
 
-Defined at `Tempskron.cpp` (removed; now `src/game/skills/tempskron/`):
+`src/game/economy/Fees.h`, by slot (`pSkill->Skill_Info.SkillNum`, 0-19):
 
 ```cpp
-int sinMasterSkill_Money[16] = {
-    500, 1000, 1500, 2000, 3000, 5000, 7000, 9000,
-    10000, 12000, 15000, 20000, 25000, 30000, 35000, 40000
-};
-
-int sinMasterSkill_PlusMoney[16] = {
-    500, 600, 700, 800, 1000, 1200, 1400, 1600,
-    2000, 2500, 3000, 4000, 5000, 6000, 7000, 8000
-};
+constexpr int SkillLearnBase[SKILL_SLOT_COUNT] = {500, 1000, 1500, 2000, 3000, 5000, 7000, 9000, 10000, 12000,
+    15000, 20000, 25000, 30000, 35000, 40000, 50000, 60000, 70000, 80000};
+constexpr int SkillLearnStep[SKILL_SLOT_COUNT] = {500, 600, 700, 800, 1000, 1200, 1400, 1600, 2000, 2500,
+    3000, 4000, 5000, 6000, 7000, 8000, 10000, 12000, 14000, 16000};
 ```
 
-Both arrays are indexed by `pSkill->Skill_Info.SkillNum` (range 0–15).
-
-**Total cost to learn/upgrade one skill point:**
-```
-BaseCost  = sinMasterSkill_Money[SkillNum]
-PerPoint  = sinMasterSkill_PlusMoney[SkillNum]
-TotalCost = BaseCost + (PerPoint * currentPoint)
-```
-
-Where `currentPoint` is `pMasterSkill->Point` (the current learned level of that skill).
-
-This means skill costs increase linearly with current level: upgrading from level 0 costs `BaseCost`, from level 1 costs `BaseCost + PerPoint`, from level 2 costs `BaseCost + 2*PerPoint`, etc.
-
-Example for SkillNum=0 (cheapest):
-- Level 0→1: 500
-- Level 1→2: 500 + 500 = 1,000
-- Level 2→3: 500 + 1,000 = 1,500
-- Level N→N+1: 500 + N*500
-
-Example for SkillNum=15 (most expensive):
-- Level 0→1: 40,000
-- Level 1→2: 40,000 + 8,000 = 48,000
-- Level 2→3: 40,000 + 16,000 = 56,000
+**Cost to learn the next point:** `Priston::Fees::SkillLearning(slot, point)` = `SkillLearnBase[slot] +
+SkillLearnStep[slot] * point`, where `point` is the level already learned. Costs grow linearly: slot 0 costs 500,
+1,000, 1,500 ...; slot 15 costs 40,000, 48,000, 56,000 ...
 
 ### 6.5 Skill purchase execution
 
 `src/presentation/ui/sinMessageBox.cpp:1596`, `MESSAGE_MASTER_SKILL` case:
 
 1. Check money: `sinChar->Money >= TotalCost`. If insufficient, shows `MESSAGE_NOT_ENOUGH_MONEY`.
-2. Send to server:
-   ```cpp
-   SendPaymentMoneyToServer(
-       TotalCost + (TotalCost * cSinSiege.GetTaxRate()) / 100,
-       1    // WParam=1 -> WHERE_LEARNSKILL
-   );
-   ```
+2. Send to server: `SendPaymentToServer(Priston::Fees::Payment::SkillLearning, SkillNum)`; the server charges the
+   cost of its own `bSkillPoint[SkillNum]` with the tax.
 3. Deduct client-side: `sinMinusMoney(TotalCost, 1)`.
 4. Increment `pMasterSkill->Point++`.
 5. Decrement skill point pool:
@@ -674,7 +626,8 @@ Example for SkillNum=15 (most expensive):
 8. Reduce skill use count: `pMasterSkill->UseSkillCount /= 2` or set to `(10000 - TalentFactor*100)/2`.
 9. Call `SaveGameData()`.
 
-**Bless Castle tax**: `cSinSiege.GetTaxRate()` returns the current castle siege tax rate (0–100). The server receives `TotalCost + tax`, so the tax amount is deducted from the player at server level in addition to the base cost. The client-side `sinMinusMoney(TotalCost, 1)` only deducts the base; the tax is deducted separately by `rsRecvPaymentMoney` on the server.
+**Bless Castle tax**: the server adds `rsBlessCastle.Tax` percent to the fee it charges. The client-side
+`sinMinusMoney(TotalCost, 1)` only deducts the base.
 
 ### 6.6 Skill point pools
 

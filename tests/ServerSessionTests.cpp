@@ -7,6 +7,7 @@
 #include "Server/onserver.h"
 #include "persistence/characters/record.h"
 #include "Server/ServerRelay.h"
+#include "game/economy/Fees.h"
 
 #include <cstring>
 #include <filesystem>
@@ -195,6 +196,38 @@ void TestServerRelay()
     Require(Relay::Init({}), "the relay key could not be made");
 }
 
+// A payment names the service and the server charges it from the fee table with the castle tax; learning a skill
+// counts the point on the server, and a service outside the tables or a skill at its last point is refused.
+void TestPayments()
+{
+    namespace Fees = Priston::Fees;
+    auto player = Player();
+    player->ServerMoney = 100000;
+    player->bSkillPoint[3] = 2;
+    const int savedTax = rsBlessCastle.Tax;
+    rsBlessCastle.Tax = 10;
+    const auto pay = [&](Fees::Payment payment, int index) {
+        smTRANS_COMMAND command{};
+        command.size = sizeof(command);
+        command.code = smTRANSCODE_PAYMENT_MONEY;
+        command.WParam = static_cast<int>(payment);
+        command.LParam = index;
+        return rsRecvPaymentMoney(player.get(), &command) != FALSE;
+    };
+    const int learn = (Fees::SkillLearnBase[3] + Fees::SkillLearnStep[3] * 2) * 110 / 100;
+    const bool learned = pay(Fees::Payment::SkillLearning, 3) && player->ServerMoney == 100000 - learn &&
+        player->bSkillPoint[3] == 3;
+    const bool warped = pay(Fees::Payment::WarpGate, 1) && player->ServerMoney == 100000 - learn - 330;
+    player->bSkillPoint[5] = 10;
+    const bool refused = !pay(Fees::Payment::Teleport, 9) && !pay(Fees::Payment::SkillLearning, 5) &&
+        !pay(Fees::Payment::SkillLearning, SKILL_SLOT_COUNT) && !pay(static_cast<Fees::Payment>(7), 0) &&
+        player->ServerMoney == 100000 - learn - 330;
+    rsBlessCastle.Tax = savedTax;
+    Require(learned, "learning a skill was not charged from the fee table or did not count the point");
+    Require(warped, "a warp gate was not charged with the castle tax");
+    Require(refused, "a payment outside the tables was charged");
+}
+
 // A soul stone whose monster is not loaded, or any stone used where no field is, is handed back; the summon read
 // the unresolved monster through a null pointer and took the server down.
 void TestSoulStoneWithoutMonster()
@@ -306,6 +339,7 @@ int RunServerSessionTests()
     TestLevelReports();
     TestSoulStoneWithoutMonster();
     TestServerRelay();
+    TestPayments();
     TestCharacterReports();
     TestPartyJoins();
     TestSaturatedLife();
@@ -313,6 +347,6 @@ int RunServerSessionTests()
     TestPlayerKillReports();
     std::cout << "Reconnects need the session key from the same address; level reports stay within the "
                  "experience the server knows; character reports name the loaded character; party joins "
-                 "answer a request; kill reports name a connected killer; a soul stone without its monster is handed back; server relays open only as sealed.\n";
+                 "answer a request; kill reports name a connected killer; a soul stone without its monster is handed back; server relays open only as sealed; payments are charged from the fee table.\n";
     return 0;
 }

@@ -161,6 +161,7 @@ int MatCircleIcon = 0;
 sSKILL_INFO sSkill_Info[SIN_MAX_SKILL] = {
 
 #include "game/skills/sinSkill_Info.h"
+#include "game/economy/Fees.h"
 
 };
 
@@ -4444,9 +4445,9 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 		//--------------------------------------------------------------------------//
 		#ifdef HASIEGE_MODE
 				//<ha>공성전 세율적용에 의해 수정됨
-			wsprintf(szTempSkillDoc2,"%d\r",cShop.haShopItemPrice(sinMasterSkill_Money[pSkill->Skill_Info.SkillNum]+(sinMasterSkill_PlusMoney[pSkill->Skill_Info.SkillNum]*(pSkill->Point))));
+			wsprintf(szTempSkillDoc2,"%d\r",cShop.haShopItemPrice(Priston::Fees::SkillLearning(pSkill->Skill_Info.SkillNum, pSkill->Point)));
 		#else
-			wsprintf(szTempSkillDoc2,"%d\r",sinMasterSkill_Money[pSkill->Skill_Info.SkillNum]+(sinMasterSkill_PlusMoney[pSkill->Skill_Info.SkillNum]*(pSkill->Point)));
+			wsprintf(szTempSkillDoc2,"%d\r",Priston::Fees::SkillLearning(pSkill->Skill_Info.SkillNum, pSkill->Point));
 		#endif
 		//---------------------------------------------------------------------------//
 		lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
@@ -4678,6 +4679,8 @@ int cSKILL::InitSkillPoint(int kind)
 	ReformCharForm();//재인증 
 	cMessageBox.ShowMessage(MESSAGE_GYUNGFUM_OK);
 	cInvenTory.SetItemToChar();
+	// The server charges the next skill learned from the points it knows.
+	SaveGameData();
 
 	return TRUE;
 }

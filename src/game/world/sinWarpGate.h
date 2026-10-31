@@ -76,7 +76,6 @@ public:
 *-----------------------------------------------------------------------------*/	
 extern cSINWARPGATE cSinWarpGate;
 extern sSINWARPGATE sSinWarpGate;
-extern int WarpGateUseCost[10];
 extern int sinWarpGateCODE[10];
 extern int FieldLimitLevel_Table[];
 

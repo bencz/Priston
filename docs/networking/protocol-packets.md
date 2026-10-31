@@ -195,7 +195,7 @@ Opcodes are 32-bit hex values. The high 16 bits indicate the namespace; the low 
 | `smTRANSCODE_TRADE_ITEMKEY` | `0x48470043` | C→S | Trade item key exchange (`TRANS_TRADE_ITEMKEY`). Must be encrypted. |
 | `smTRANSCODE_TRADE_READYITEM` | `0x48470044` | C→S | Trade ready confirmation. Must be encrypted. |
 | `smTRANSCODE_RECORD_TRADE` | `0x48480010` | S→C | Record of a completed trade. |
-| `smTRANSCODE_PAYMENT_MONEY` | `0x4847005E` | C→S | Payment/money transaction (`SendPaymentMoneyToServer`). |
+| `smTRANSCODE_PAYMENT_MONEY` | `0x4847005E` | C→S | A service paid at an NPC, named by kind and index; the server charges it from `Priston::Fees` (`SendPaymentToServer`). |
 | `smTRANSCODE_OPEN_MYSHOP` | `0x48478A90` | C→S | Open personal shop. |
 | `smTRANSCODE_CALL_MYSHOP` | `0x48478AA0` | C→S | Browse another player's shop. |
 | `smTRANSCODE_MYSHOP_ITEM` | `0x48478AB0` | S→C | Personal shop item list response. |

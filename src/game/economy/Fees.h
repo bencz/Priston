@@ -1,0 +1,41 @@
+#pragma once
+
+#include "game/skills/SkillSlots.h"
+
+#include <cstddef>
+
+// What the game charges for a service. The client shows these and the server charges them; a payment names the
+// service and the server computes the amount.
+namespace Priston::Fees
+{
+// Learning a skill's next point at a skill master: the slot's base plus its step per point already learned.
+constexpr int SkillLearnBase[SKILL_SLOT_COUNT] = {500, 1000, 1500, 2000, 3000, 5000, 7000, 9000, 10000, 12000, 15000,
+    20000, 25000, 30000, 35000, 40000, 50000, 60000, 70000, 80000};
+constexpr int SkillLearnStep[SKILL_SLOT_COUNT] = {500, 600, 700, 800, 1000, 1200, 1400, 1600, 2000, 2500, 3000, 4000,
+    5000, 6000, 7000, 8000, 10000, 12000, 14000, 16000};
+// The warp gates past the first four, by gate (GateUseIndex - 4).
+constexpr int WarpGate[10] = {100, 300, 500, 1000, 2000, 4000, 0, 0, 0, 0};
+// The teleport destinations, by destination.
+constexpr int Teleport[4] = {100, 100, 500, 1000};
+
+// The services smTRANSCODE_PAYMENT_MONEY names (WParam); LParam is the slot, gate or destination.
+enum class Payment { SkillLearning = 1, WarpGate = 2, Teleport = 3 };
+
+// -1 for a slot or a point outside the tables.
+constexpr int SkillLearning(int slot, int point)
+{
+    return slot >= 0 && slot < SKILL_SLOT_COUNT && point >= 0 ? SkillLearnBase[slot] + SkillLearnStep[slot] * point : -1;
+}
+
+template <std::size_t N>
+constexpr int At(const int (&table)[N], int index)
+{
+    return index >= 0 && index < static_cast<int>(N) ? table[index] : -1;
+}
+
+// A fee with the Bless Castle tax the castle lord sets, in percent.
+constexpr int WithTax(int fee, int taxPercent)
+{
+    return fee + fee * taxPercent / 100;
+}
+}

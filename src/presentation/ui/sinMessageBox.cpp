@@ -10,6 +10,7 @@
 #include "game/social/clan/tjclan.h"
 #include "game/social/clan/clan_Enti.h"
 #include "game/world/field.h"
+#include "game/economy/Fees.h"
 
 /*----------------------------------------------------------------------------*
 *								전역변수 			
@@ -1510,19 +1511,18 @@ int cMESSAGEBOX::CheckOkMessageBox2(int Kind)
 				//--------------------------------------------------------------------------//
 				#ifdef HASIEGE_MODE
 					//<ha>공성전 세율적용에 스킬 배우기
-					if(cShop.haBuyMoneyCheck(sinMasterSkill_Money[pMasterSkill->Skill_Info.SkillNum]+(sinMasterSkill_PlusMoney[pMasterSkill->Skill_Info.SkillNum]*(pMasterSkill->Point)))){
+					if(cShop.haBuyMoneyCheck(Priston::Fees::SkillLearning(pMasterSkill->Skill_Info.SkillNum, pMasterSkill->Point))){
 				#else
-					if(	0 <=  (sinChar->Money - (sinMasterSkill_Money[pMasterSkill->Skill_Info.SkillNum]+(sinMasterSkill_PlusMoney[pMasterSkill->Skill_Info.SkillNum]*(pMasterSkill->Point))))){
+					if(	0 <=  (sinChar->Money - Priston::Fees::SkillLearning(pMasterSkill->Skill_Info.SkillNum, pMasterSkill->Point))){
 				#endif
 				//---------------------------------------------------------------------------//	
 					CheckCharForm();//인증 
-					//sinChar->Money -= sinMasterSkill_Money[pMasterSkill->Skill_Info.SkillNum]+(sinMasterSkill_PlusMoney[pMasterSkill->Skill_Info.SkillNum]*(pMasterSkill->Point));
+					//sinChar->Money -= Priston::Fees::SkillLearning(pMasterSkill->Skill_Info.SkillNum, pMasterSkill->Point);
 					//<ha>공성전 세율적용한 스킬 머니를 서버로 보낸다.
-					SendPaymentMoneyToServer((sinMasterSkill_Money[pMasterSkill->Skill_Info.SkillNum]+(sinMasterSkill_PlusMoney[pMasterSkill->Skill_Info.SkillNum]*(pMasterSkill->Point)))+
-						((sinMasterSkill_Money[pMasterSkill->Skill_Info.SkillNum]+(sinMasterSkill_PlusMoney[pMasterSkill->Skill_Info.SkillNum]*(pMasterSkill->Point)))*cSinSiege.GetTaxRate())/100,1);
+					SendPaymentToServer(Priston::Fees::Payment::SkillLearning, pMasterSkill->Skill_Info.SkillNum);
 
 					
-					sinMinusMoney(sinMasterSkill_Money[pMasterSkill->Skill_Info.SkillNum]+(sinMasterSkill_PlusMoney[pMasterSkill->Skill_Info.SkillNum]*(pMasterSkill->Point)),1);
+					sinMinusMoney(Priston::Fees::SkillLearning(pMasterSkill->Skill_Info.SkillNum, pMasterSkill->Point),1);
 					cSkill.CheckSkillPointForm(pMasterSkill);
 					pMasterSkill->Point++;
 					cSkill.ReformSkillPointForm(pMasterSkill);
@@ -1775,16 +1775,16 @@ int cMESSAGEBOX::CheckOkMessageBox2(int Kind)
 			if(sSinWarpGate.GateUseIndex > 2 && sSinWarpGate.MoveFieldNum >1 && !sSinWarpGate.SameAreaFlag ){ 
 				CheckCharForm(); //인증 
 				//<ha>공성전 세율적용한 워프게이트 머니를 서버로 보낸다.
-				SendPaymentMoneyToServer(WarpGateUseCost[sSinWarpGate.GateUseIndex-4]+((WarpGateUseCost[sSinWarpGate.GateUseIndex-4]*cSinSiege.GetTaxRate())/100),2);
-				sinMinusMoney(WarpGateUseCost[sSinWarpGate.GateUseIndex-4],1); //돈을뺀다
+				SendPaymentToServer(Priston::Fees::Payment::WarpGate, sSinWarpGate.GateUseIndex-4);
+				sinMinusMoney(Priston::Fees::At(Priston::Fees::WarpGate, sSinWarpGate.GateUseIndex-4),1); //돈을뺀다
 				ReformCharForm(); //재인증 
 			}
 			if(sHaWarpGate.GateUseIndex > 0 &&sHaWarpGate.MoveFieldNum >0&&!sSinWarpGate.SameAreaFlag ){
 				if(sSinWarpGate.GateUseIndex >= 4){
 					CheckCharForm(); //인증 
 					//<ha>공성전 세율적용한 워프게이트 머니를 서버로 보낸다.
-					SendPaymentMoneyToServer(WarpGateUseCost[sSinWarpGate.GateUseIndex-4]+((WarpGateUseCost[sSinWarpGate.GateUseIndex-4]*cSinSiege.GetTaxRate())/100),2);
-					sinMinusMoney(WarpGateUseCost[sSinWarpGate.GateUseIndex-4],1); //돈을뺀다
+					SendPaymentToServer(Priston::Fees::Payment::WarpGate, sSinWarpGate.GateUseIndex-4);
+					sinMinusMoney(Priston::Fees::At(Priston::Fees::WarpGate, sSinWarpGate.GateUseIndex-4),1); //돈을뺀다
 					ReformCharForm(); //재인증 
 				}
 				WingWarpGate_Field(haWarpGateCODE[sHaWarpGate.MoveFieldNum-1]);	
@@ -1921,9 +1921,9 @@ int cMESSAGEBOX::CheckOkMessageBox2(int Kind)
 		case MESSAGE_TELEPORT:
 			CheckCharForm(); //인증 
 			//<ha>공성전 세율적용한 텔레포트 머니를 서버로 보낸다.
-			SendPaymentMoneyToServer(TeleportUseCose[sinTeleportMoneyIndex-1]+((TeleportUseCose[sinTeleportMoneyIndex-1]*cSinSiege.GetTaxRate())/100),2);
+			SendPaymentToServer(Priston::Fees::Payment::Teleport, sinTeleportMoneyIndex-1);
 			
-			sinMinusMoney(TeleportUseCose[sinTeleportMoneyIndex-1],1); //돈을뺀다
+			sinMinusMoney(Priston::Fees::At(Priston::Fees::Teleport, sinTeleportMoneyIndex-1),1); //돈을뺀다
 			WarpField2( sinTeleportIndexArray[sinTeleportMoneyIndex-1] );
 			sinPlaySound(SIN_SOUND_COIN);
 			ReformCharForm(); //재인증 

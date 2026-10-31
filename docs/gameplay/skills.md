@@ -126,7 +126,9 @@ elite chain in `dwElementaryQuestLog`; see [quests](quests-and-npc.md#elite-skil
 Each level costs
 one point, at most `SKILL_POINT_MAX` (10); learning level n+1 needs `RequireLevel + 2n` character
 levels (`SkillPointRequiredLevel`) and the previous slot learned. The master's gold per slot is
-`sinMasterSkill_Money + sinMasterSkill_PlusMoney * Point` (tier 5: 50000-80000 plus 10000-16000), and the
+`Priston::Fees::SkillLearning(slot, Point)` = `SkillLearnBase + SkillLearnStep * Point` (`src/game/economy/Fees.h`;
+tier 5: 50000-80000 plus 10000-16000), charged by the server with the castle tax (see
+[payments](../networking/packets-items-trade.md#smtranscode_payment_money--billingusage-fee-payment)), and the
 mastery step table `sinMasteryIncreaIndex` continues tier 4's 14-17 with 18-21 for tier 5.
 
 The skill window's page 2 (`Skil25.bmp`, arrows at its bottom corners) shows the normal attack and
