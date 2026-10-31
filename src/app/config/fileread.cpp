@@ -1208,6 +1208,12 @@ int SetServerConfig( char *decode , char *lpPoint )
 		flag++;
 	}
 
+	if ( !flag && lstrcmpi( decode , "*RELAY_KEY" )==0 ) {
+		pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);
+		lstrcpyn( rsServerConfig.RelayKey , strBuff , sizeof(rsServerConfig.RelayKey) );
+		flag++;
+	}
+
 	if ( !flag && ( lstrcmp( decode , "*자동캐릭터사용" )==0 ||
 		lstrcmpi( decode , "*SERVER_AUTOPLAY" )==0 ) ) {
 		rsServerConfig.AutoPlayer = TRUE;

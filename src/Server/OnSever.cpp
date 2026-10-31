@@ -1,4 +1,5 @@
 #include "core/text/ScriptTokens.h"
+#include "Server/ServerRelay.h"
 #include "game/world/Stage.h"
 #include "game/actors/progression/Experience.h"
 #include <cstdint>
@@ -10482,6 +10483,10 @@ int InitAll()
 	sqlClanDb.Initialize(rsServerConfig.szServerName, "ClanDB");
 #endif
 #endif
+	if ( !Priston::ServerRelay::Init( rsServerConfig.RelayKey ) ) {
+		Priston::Platform::ReportServerContentLoadFailure("relay key (*RELAY_KEY needs 64 hex digits)");
+		return FALSE;
+	}
 	//서버 재설정
 	//rsRefreshConfig();
 
@@ -10741,6 +10746,7 @@ int AddNewPlayInfo( smWINSOCK *lpsmSock )
 
 	rsPlayInfo[cnt].lpChrTarget = 0;
 	rsPlayInfo[cnt].dwTarObjSerial = 0;
+	rsPlayInfo[cnt].RelaySequence = {};
 	rsPlayInfo[cnt].smCharInfo.szName[0] = 0;
 	rsPlayInfo[cnt].smCharInfo.Level = 0;
 	rsPlayInfo[cnt].CrackWarning = 0;
@@ -15561,149 +15567,48 @@ int rsCheckStgAreaItem( STG_AREA *lpStgArea , sITEMINFO	*lpItem )
 	return TRUE;
 }
 
-//데이타 서버로 클라이언트 경유 전송
+// A packet for another server, sealed and handed to the player's client to forward on the route.
+static int rsSendServerRelay( smWINSOCK *lpsmSock , DWORD route , void *szData )
+{
+	if ( !lpsmSock ) return FALSE;
+	TRANS_SEND_DATASERVER	relay;
+	if ( !Priston::ServerRelay::Seal( route , szData , relay ) ) return FALSE;
+	return lpsmSock->Send2( (char *)&relay , relay.size , TRUE );
+}
+
 int rsSendDataServer( smWINSOCK *lpsmSock , void *szData )
 {
-	TRANS_SEND_DATASERVER	TransSendDataServer;
-	int size;
-
-
-	if ( !lpsmSock ) return FALSE;
-
-	size = ((smTRANS_COMMAND *)szData)->size;
-
-	if ( size>4096 || size<0 ) return FALSE;
-
-	memcpy( TransSendDataServer.szBuff , szData , size );
-	TransSendDataServer.code = smTRANSCODE_SEND_DATASERVER;
-	TransSendDataServer.size = size+16;
-
-	return lpsmSock->Send2( (char *)&TransSendDataServer , TransSendDataServer.size , TRUE );
+	return rsSendServerRelay( lpsmSock , smTRANSCODE_SEND_DATASERVER , szData );
 }
 
-//게임 서버로 클라이언트 경유 전송
 int rsSendGameServer( smWINSOCK *lpsmSock , void *szData )
 {
-	TRANS_SEND_DATASERVER	TransSendDataServer;
-	int size;
-
-
-	if ( !lpsmSock ) return FALSE;
-
-	size = ((smTRANS_COMMAND *)szData)->size;
-
-	if ( size>4096 || size<0 ) return FALSE;
-
-	memcpy( TransSendDataServer.szBuff , szData , size );
-	TransSendDataServer.code = smTRANSCODE_SEND_GAMESERVER;
-	TransSendDataServer.size = size+16;
-
-	return lpsmSock->Send2( (char *)&TransSendDataServer , TransSendDataServer.size , TRUE );
+	return rsSendServerRelay( lpsmSock , smTRANSCODE_SEND_GAMESERVER , szData );
 }
 
-//게임 지역 서버로 클라이언트 경유 전송
 int rsSendAreaServer( smWINSOCK *lpsmSock , void *szData )
 {
-	TRANS_SEND_DATASERVER	TransSendDataServer;
-	int size;
-
-
-	if ( !lpsmSock ) return FALSE;
-
-	size = ((smTRANS_COMMAND *)szData)->size;
-
-	if ( size>4096 || size<0 ) return FALSE;
-
-	memcpy( TransSendDataServer.szBuff , szData , size );
-	TransSendDataServer.code = smTRANSCODE_SEND_AREASERVER;
-	TransSendDataServer.size = size+16;
-
-	return lpsmSock->Send2( (char *)&TransSendDataServer , TransSendDataServer.size , TRUE );
+	return rsSendServerRelay( lpsmSock , smTRANSCODE_SEND_AREASERVER , szData );
 }
 
-
-//게임 지역-메인 서버로 클라이언트 경유 전송
 int rsSendAGameServer( smWINSOCK *lpsmSock , void *szData )
 {
-	TRANS_SEND_DATASERVER	TransSendDataServer;
-	int size;
-
-
-	if ( !lpsmSock ) return FALSE;
-
-	size = ((smTRANS_COMMAND *)szData)->size;
-
-	if ( size>4096 || size<0 ) return FALSE;
-
-	memcpy( TransSendDataServer.szBuff , szData , size );
-	TransSendDataServer.code = smTRANSCODE_SEND_AGAME_SERVER;
-	TransSendDataServer.size = size+16;
-
-	return lpsmSock->Send2( (char *)&TransSendDataServer , TransSendDataServer.size , TRUE );
+	return rsSendServerRelay( lpsmSock , smTRANSCODE_SEND_AGAME_SERVER , szData );
 }
 
-// pluto 마나 리듀스 포션
-//게임 지역-메인 서버로 클라이언트 경유 전송
 int rsSendAGameServer_PrimeItem2( smWINSOCK *lpsmSock , void *szData )
 {
-	TRANS_SEND_DATASERVER	TransSendDataServer;
-	int size;
-
-
-	if ( !lpsmSock ) return FALSE;
-
-	size = ((smTRANS_COMMAND *)szData)->size;
-
-	if ( size>4096 || size<0 ) return FALSE;
-
-	memcpy( TransSendDataServer.szBuff , szData , size );
-	TransSendDataServer.code = smTRANSCODE_SEND_AGAME_PRIMEITEM_DATA2;
-	TransSendDataServer.size = size+16;
-
-	return lpsmSock->Send2( (char *)&TransSendDataServer , TransSendDataServer.size , TRUE );
+	return rsSendServerRelay( lpsmSock , smTRANSCODE_SEND_AGAME_PRIMEITEM_DATA2 , szData );
 }
 
-// 박재원 - 빌링 도우미 펫, 뱀피릭 커스핏 EX, 근력 리듀스 포션
-//게임 지역-메인 서버로 클라이언트 경유 전송
 int rsSendAGameServer_PrimeItem3( smWINSOCK *lpsmSock , void *szData )
 {
-	TRANS_SEND_DATASERVER	TransSendDataServer;
-	int size;
-
-
-	if ( !lpsmSock ) return FALSE;
-
-	size = ((smTRANS_COMMAND *)szData)->size;
-
-	if ( size>4096 || size<0 ) return FALSE;
-
-	memcpy( TransSendDataServer.szBuff , szData , size );
-	TransSendDataServer.code = smTRANSCODE_SEND_AGAME_PRIMEITEM_DATA3;
-	TransSendDataServer.size = size+16;
-
-	return lpsmSock->Send2( (char *)&TransSendDataServer , TransSendDataServer.size , TRUE );
+	return rsSendServerRelay( lpsmSock , smTRANSCODE_SEND_AGAME_PRIMEITEM_DATA3 , szData );
 }
 
-
-// 장별 - 뱀피릭 커스핏 EX
-//게임 지역-메인 서버로 클라이언트 경유 전송
 int rsSendAGameServer_PrimeItem4( smWINSOCK *lpsmSock , void *szData )
 {
-	TRANS_SEND_DATASERVER	TransSendDataServer;
-	int size;
-
-
-	if ( !lpsmSock ) return FALSE;
-
-	size = ((smTRANS_COMMAND *)szData)->size;
-
-	if ( size>4096 || size<0 ) return FALSE;
-
-	memcpy( TransSendDataServer.szBuff , szData , size );
-	TransSendDataServer.code = smTRANSCODE_SEND_AGAME_PRIMEITEM_DATA4;
-	TransSendDataServer.size = size+16;
-
-	return lpsmSock->Send2( (char *)&TransSendDataServer , TransSendDataServer.size , TRUE );
+	return rsSendServerRelay( lpsmSock , smTRANSCODE_SEND_AGAME_PRIMEITEM_DATA4 , szData );
 }
 
 
@@ -20160,6 +20065,8 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 	DWORD	dwTransCode , dwTransSize;
 	char	*lpBuff;
 	DWORD	dwDataKey;
+	smTHREADSOCK	relayData;		// a relay opened from SockInfo
+	BOOL	relayed;
 
 	//크리티칼 섹션 선언
 	EnterCriticalSection( &cSerSection );
@@ -20244,6 +20151,25 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 
 	dwTransCode = IPData[1];
 	dwTransSize = IPData[0];
+
+	relayed = FALSE;
+	if ( Priston::ServerRelay::IsRoute( dwTransCode ) ) {
+		memcpy( &relayData , SockInfo , sizeof(smTHREADSOCK)-sizeof(relayData.Buff) );
+		if ( !Priston::ServerRelay::Open( lpPlayInfo->RelaySequence , SockInfo->Buff , dwTransSize , relayData.Buff , smSOCKBUFF_SIZE ) ) {
+			Log::getInstance()->output( LOG_ERROR, "Refused a relay that failed its signature (%s)", lpPlayInfo->szID );
+			goto quit;
+		}
+		SockInfo = &relayData;
+		IPData = (DWORD *)( SockInfo->Buff );
+		relayData.RecvLen = relayData.BuffCnt = static_cast<int>( IPData[0] );
+		dwTransCode = IPData[1];
+		dwTransSize = IPData[0];
+		relayed = TRUE;
+	}
+	if ( !relayed && Priston::ServerRelay::ServerOnly( dwTransCode ) ) {
+		Log::getInstance()->output( LOG_ERROR, "Refused a server packet a client sent (%s, 0x%08X)", lpPlayInfo->szID, dwTransCode );
+		goto quit;
+	}
 
 	//디버그용 ( 임시 )
 	if ( LoginServer )

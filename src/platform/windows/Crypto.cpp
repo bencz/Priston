@@ -26,4 +26,18 @@ void DerivePasswordKey(const std::string& password, const std::uint8_t* salt, st
     BCryptCloseAlgorithmProvider(algorithm, 0);
     if (status < 0) throw std::runtime_error("Cannot derive password key");
 }
+void HmacSha256(const std::uint8_t* key, std::size_t keySize, const std::uint8_t* data, std::size_t dataSize,
+                std::uint8_t* output)
+{
+    static const BCRYPT_ALG_HANDLE algorithm = [] {
+        BCRYPT_ALG_HANDLE handle = nullptr;
+        if (BCryptOpenAlgorithmProvider(&handle, BCRYPT_SHA256_ALGORITHM, nullptr, BCRYPT_ALG_HANDLE_HMAC_FLAG) < 0)
+            throw std::runtime_error("Cannot open the HMAC provider");
+        return handle;
+    }();
+    if (keySize > std::numeric_limits<ULONG>::max() || dataSize > std::numeric_limits<ULONG>::max() ||
+        BCryptHash(algorithm, const_cast<PUCHAR>(key), static_cast<ULONG>(keySize), const_cast<PUCHAR>(data),
+            static_cast<ULONG>(dataSize), output, static_cast<ULONG>(HmacSha256Size)) < 0)
+        throw std::runtime_error("Cannot compute an HMAC");
+}
 }

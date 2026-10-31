@@ -3169,20 +3169,20 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 		case smTRANSCODE_SEND_DATASERVER:
 			//데이타 서버로 연결 전송
 			if ( smWsockDataServer ) {
-				smWsockDataServer->Send2( ((TRANS_SEND_DATASERVER *)pData->Buff)->szBuff , ((smTRANS_COMMAND *)(((TRANS_SEND_DATASERVER *)pData->Buff)->szBuff))->size , TRUE );
+				smWsockDataServer->Send2( pData->Buff , ((TRANS_SEND_DATASERVER *)pData->Buff)->size , TRUE );
 			}
 			break;
 
 		case smTRANSCODE_SEND_GAMESERVER:
 			//게임 서버로 연결 전송
 			if ( smWsockServer ) {
-				smWsockServer->Send2( ((TRANS_SEND_DATASERVER *)pData->Buff)->szBuff , ((smTRANS_COMMAND *)(((TRANS_SEND_DATASERVER *)pData->Buff)->szBuff))->size , TRUE );
+				smWsockServer->Send2( pData->Buff , ((TRANS_SEND_DATASERVER *)pData->Buff)->size , TRUE );
 			}
 			if ( smWsockUserServer && smWsockUserServer!=smWsockServer ) {
-				smWsockUserServer->Send2( ((TRANS_SEND_DATASERVER *)pData->Buff)->szBuff , ((smTRANS_COMMAND *)(((TRANS_SEND_DATASERVER *)pData->Buff)->szBuff))->size , TRUE );
+				smWsockUserServer->Send2( pData->Buff , ((TRANS_SEND_DATASERVER *)pData->Buff)->size , TRUE );
 			}
 			if ( smWsockExtendServer && smWsockExtendServer!=smWsockServer ) {
-				smWsockExtendServer->Send2( ((TRANS_SEND_DATASERVER *)pData->Buff)->szBuff , ((smTRANS_COMMAND *)(((TRANS_SEND_DATASERVER *)pData->Buff)->szBuff))->size , TRUE );
+				smWsockExtendServer->Send2( pData->Buff , ((TRANS_SEND_DATASERVER *)pData->Buff)->size , TRUE );
 			}
 			break;
 
@@ -3190,9 +3190,9 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 			//지역서버로 연결 전송
 			lpsmSock = GetAreaServerSock();		//지역서버 소켓을 찾음
 			if ( lpsmSock )
-				lpsmSock->Send2( ((TRANS_SEND_DATASERVER *)pData->Buff)->szBuff , ((smTRANS_COMMAND *)(((TRANS_SEND_DATASERVER *)pData->Buff)->szBuff))->size , TRUE );
+				lpsmSock->Send2( pData->Buff , ((TRANS_SEND_DATASERVER *)pData->Buff)->size , TRUE );
 			else
-				smWsockServer->Send2( ((TRANS_SEND_DATASERVER *)pData->Buff)->szBuff , ((smTRANS_COMMAND *)(((TRANS_SEND_DATASERVER *)pData->Buff)->szBuff))->size , TRUE );
+				smWsockServer->Send2( pData->Buff , ((TRANS_SEND_DATASERVER *)pData->Buff)->size , TRUE );
 
 			break;
 
@@ -3239,13 +3239,13 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 
 
 			if ( lpsmSock ) {
-				lpsmSock->Send2( ((TRANS_SEND_DATASERVER *)pData->Buff)->szBuff , ((smTRANS_COMMAND *)(((TRANS_SEND_DATASERVER *)pData->Buff)->szBuff))->size , TRUE );
+				lpsmSock->Send2( pData->Buff , ((TRANS_SEND_DATASERVER *)pData->Buff)->size , TRUE );
 
 				if ( lpsmSock!=smWsockServer )
-					smWsockServer->Send2( ((TRANS_SEND_DATASERVER *)pData->Buff)->szBuff , ((smTRANS_COMMAND *)(((TRANS_SEND_DATASERVER *)pData->Buff)->szBuff))->size , TRUE );
+					smWsockServer->Send2( pData->Buff , ((TRANS_SEND_DATASERVER *)pData->Buff)->size , TRUE );
 			}
 			else
-				smWsockServer->Send2( ((TRANS_SEND_DATASERVER *)pData->Buff)->szBuff , ((smTRANS_COMMAND *)(((TRANS_SEND_DATASERVER *)pData->Buff)->szBuff))->size , TRUE );
+				smWsockServer->Send2( pData->Buff , ((TRANS_SEND_DATASERVER *)pData->Buff)->size , TRUE );
 
 			break;
 
@@ -3960,13 +3960,13 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 				}
 			}
 			if ( lpsmSock ) {
-				lpsmSock->Send2( ((TRANS_SEND_DATASERVER *)pData->Buff)->szBuff , ((smTRANS_COMMAND *)(((TRANS_SEND_DATASERVER *)pData->Buff)->szBuff))->size , TRUE );
+				lpsmSock->Send2( pData->Buff , ((TRANS_SEND_DATASERVER *)pData->Buff)->size , TRUE );
 
 				if ( lpsmSock!=smWsockServer )
-					smWsockServer->Send2( ((TRANS_SEND_DATASERVER *)pData->Buff)->szBuff , ((smTRANS_COMMAND *)(((TRANS_SEND_DATASERVER *)pData->Buff)->szBuff))->size , TRUE );
+					smWsockServer->Send2( pData->Buff , ((TRANS_SEND_DATASERVER *)pData->Buff)->size , TRUE );
 			}
 			else
-				smWsockServer->Send2( ((TRANS_SEND_DATASERVER *)pData->Buff)->szBuff , ((smTRANS_COMMAND *)(((TRANS_SEND_DATASERVER *)pData->Buff)->szBuff))->size , TRUE );
+				smWsockServer->Send2( pData->Buff , ((TRANS_SEND_DATASERVER *)pData->Buff)->size , TRUE );
 			break;
 
 			// 박재원 - 빌링 도우미 펫
@@ -4045,13 +4045,13 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 
 
 			if ( lpsmSock ) {
-				lpsmSock->Send2( ((TRANS_SEND_DATASERVER *)pData->Buff)->szBuff , ((smTRANS_COMMAND *)(((TRANS_SEND_DATASERVER *)pData->Buff)->szBuff))->size , TRUE );
+				lpsmSock->Send2( pData->Buff , ((TRANS_SEND_DATASERVER *)pData->Buff)->size , TRUE );
 
 				if ( lpsmSock!=smWsockServer )
-					smWsockServer->Send2( ((TRANS_SEND_DATASERVER *)pData->Buff)->szBuff , ((smTRANS_COMMAND *)(((TRANS_SEND_DATASERVER *)pData->Buff)->szBuff))->size , TRUE );
+					smWsockServer->Send2( pData->Buff , ((TRANS_SEND_DATASERVER *)pData->Buff)->size , TRUE );
 			}
 			else
-				smWsockServer->Send2( ((TRANS_SEND_DATASERVER *)pData->Buff)->szBuff , ((smTRANS_COMMAND *)(((TRANS_SEND_DATASERVER *)pData->Buff)->szBuff))->size , TRUE );
+				smWsockServer->Send2( pData->Buff , ((TRANS_SEND_DATASERVER *)pData->Buff)->size , TRUE );
 
 			break;
 
@@ -4071,13 +4071,13 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 				
 			}
 			if ( lpsmSock ) {
-				lpsmSock->Send2( ((TRANS_SEND_DATASERVER *)pData->Buff)->szBuff , ((smTRANS_COMMAND *)(((TRANS_SEND_DATASERVER *)pData->Buff)->szBuff))->size , TRUE );
+				lpsmSock->Send2( pData->Buff , ((TRANS_SEND_DATASERVER *)pData->Buff)->size , TRUE );
 
 				if ( lpsmSock!=smWsockServer )
-					smWsockServer->Send2( ((TRANS_SEND_DATASERVER *)pData->Buff)->szBuff , ((smTRANS_COMMAND *)(((TRANS_SEND_DATASERVER *)pData->Buff)->szBuff))->size , TRUE );
+					smWsockServer->Send2( pData->Buff , ((TRANS_SEND_DATASERVER *)pData->Buff)->size , TRUE );
 			}
 			else
-				smWsockServer->Send2( ((TRANS_SEND_DATASERVER *)pData->Buff)->szBuff , ((smTRANS_COMMAND *)(((TRANS_SEND_DATASERVER *)pData->Buff)->szBuff))->size , TRUE );
+				smWsockServer->Send2( pData->Buff , ((TRANS_SEND_DATASERVER *)pData->Buff)->size , TRUE );
 			break;
 
 		case smTRANSCODE_COUPLERING:		// pluto 커플링

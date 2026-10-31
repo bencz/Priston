@@ -261,6 +261,7 @@ set(PRISTON_SERVER_SOURCES
     "${PROJECT_SOURCE_DIR}/src/Server/ChangeJob5QuestServer.cpp"
     "${PROJECT_SOURCE_DIR}/src/Server/EliteQuestServer.cpp"
     "${PROJECT_SOURCE_DIR}/src/Server/QuestNpc.cpp"
+    "${PROJECT_SOURCE_DIR}/src/Server/ServerRelay.cpp"
     "${PROJECT_SOURCE_DIR}/src/Server/data/FixedNpcFile.cpp"
     "${PROJECT_SOURCE_DIR}/src/Server/openlive.cpp"
 )

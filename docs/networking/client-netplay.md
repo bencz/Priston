@@ -413,7 +413,7 @@ Entry point: `netplay.cpp:1482`. Guarded by `cSection` critical section (entered
 | `smTRANSCODE_CLOSECLIENT` | 0x484700E6 | Server orders client to disconnect |
 | `smTRANSCODE_MESSAGEBOX` | 0x48478100 | Server pop-up message |
 | `smTRANSCODE_ITEM_EXPRESS` | 0x48478A80 | Item postal delivery |
-| `smTRANSCODE_SEND_DATASERVER` | 0x50320100 | Server relay: re-send enclosed packet to data server |
+| `smTRANSCODE_SEND_DATASERVER` | 0x50320100 | Server relay: forward the whole signed relay to the data server (the other `SEND_` routes likewise) |
 | `smTRANSCODE_SEND_GAMESERVER` | 0x50320110 | Server relay: re-send to all game servers |
 | `smTRANSCODE_SEND_AREASERVER` | 0x50320120 | Server relay: re-send to area server |
 | `smTRANSCODE_SEND_AGAME_SERVER` | 0x50320130 | Relay to area + main server; also updates premium item timers |

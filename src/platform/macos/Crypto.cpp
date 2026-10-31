@@ -1,4 +1,5 @@
 #include "platform/Crypto.h"
+#include <CommonCrypto/CommonHMAC.h>
 #include <CommonCrypto/CommonKeyDerivation.h>
 #include <Security/SecRandom.h>
 #include <stdexcept>
@@ -16,5 +17,10 @@ void DerivePasswordKey(const std::string& password, const std::uint8_t* salt, st
     if (CCKeyDerivationPBKDF(kCCPBKDF2, password.data(), password.size(), salt, saltSize,
         kCCPRFHmacAlgSHA256, iterations, output, outputSize) != kCCSuccess)
         throw std::runtime_error("Cannot derive password key");
+}
+void HmacSha256(const std::uint8_t* key, std::size_t keySize, const std::uint8_t* data, std::size_t dataSize,
+                std::uint8_t* output)
+{
+    CCHmac(kCCHmacAlgSHA256, key, keySize, data, dataSize, output);
 }
 }

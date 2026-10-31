@@ -1,5 +1,6 @@
 #include "platform/Crypto.h"
 #include <openssl/evp.h>
+#include <openssl/hmac.h>
 #include <openssl/rand.h>
 #include <climits>
 #include <stdexcept>
@@ -18,5 +19,13 @@ void DerivePasswordKey(const std::string& password, const std::uint8_t* salt, st
         PKCS5_PBKDF2_HMAC(password.data(), static_cast<int>(password.size()), salt, static_cast<int>(saltSize),
             static_cast<int>(iterations), EVP_sha256(), static_cast<int>(outputSize), output) != 1)
         throw std::runtime_error("Cannot derive password key");
+}
+void HmacSha256(const std::uint8_t* key, std::size_t keySize, const std::uint8_t* data, std::size_t dataSize,
+                std::uint8_t* output)
+{
+    unsigned length = 0;
+    if (keySize > INT_MAX || !HMAC(EVP_sha256(), key, static_cast<int>(keySize), data, dataSize, output, &length) ||
+        length != HmacSha256Size)
+        throw std::runtime_error("Cannot compute an HMAC");
 }
 }

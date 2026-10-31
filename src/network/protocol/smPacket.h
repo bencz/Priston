@@ -964,8 +964,16 @@ struct smTRANS_COMMAND
 static_assert(sizeof(smTRANS_COMMAND) == 24,
 	"NPC command packets must keep the fixed six-int wire layout");
 
+// The relays a session has opened, per sending server start.
+struct SERVER_RELAY_SEQUENCE {
+	DWORD	Boot[4];
+	DWORD	Counter[4];
+};
+
 class rsPLAYINFO {
 public:
+
+	SERVER_RELAY_SEQUENCE	RelaySequence;	// relays opened on this session
 
 	char			szServerID[32];			//서버ID
 
@@ -2159,10 +2167,17 @@ inline std::uint64_t GetCheckExpDataProtect( std::uint64_t expCode , DWORD dwCod
 }
 
 //데이타 서버로 클라이언트 경유 전송
+// A packet one server sends another through the player's client (smTRANSCODE_SEND_DATASERVER and the other
+// SEND_ routes). The client forwards it whole; the receiving server opens it only with the servers' signature over
+// the sender's start, its counter, the route and the packet (Priston::ServerRelay).
 struct	TRANS_SEND_DATASERVER {
 	int size,code;
+	DWORD	Boot;			// the sending server's start
+	DWORD	Counter;		// the sending server's relay count; a session accepts each once, in order
+	BYTE	Tag[32];		// HMAC-SHA256
 	char	szBuff[1024];
 };
+
 
 //아이템 구입용 구조체
 struct	TRANS_BUY_SHOPITEM {
@@ -2342,6 +2357,7 @@ struct	TT_DATA_SERVER_INFO {
 struct rsSERVER_CONFIG	{
 
 	DWORD	ServerCode;
+	char	RelayKey[65];		// hex key shared by servers in separate processes; empty: one per start
 	DWORD	AutoPlayer;
 	DWORD	DisableParty;		//동료금지
 	DWORD	EnablePlayerKill;	//PK허가

@@ -6,6 +6,7 @@
 #include "network/dispatch/netplay.h"
 #include "Server/onserver.h"
 #include "persistence/characters/record.h"
+#include "Server/ServerRelay.h"
 
 #include <cstring>
 #include <filesystem>
@@ -141,6 +142,59 @@ void TestLevelReports()
         "play data cannot carry the highest level");
 }
 
+// A packet one server sends another through the client opens only as sealed: a changed byte, a replay, another
+// server key or a malformed size is refused, and the packets only servers send are marked as such.
+void TestServerRelay()
+{
+    namespace Relay = Priston::ServerRelay;
+    Require(Relay::Init({}), "the relay key could not be made");
+    smTRANS_COMMAND admin{};
+    admin.size = sizeof(admin);
+    admin.code = smTRANSCODE_AGING_DATA;
+    admin.WParam = 10;
+
+    TRANS_SEND_DATASERVER first{}, second{};
+    Require(Relay::Seal(smTRANSCODE_SEND_DATASERVER, &admin, first) &&
+        Relay::Seal(smTRANSCODE_SEND_DATASERVER, &admin, second), "a relay could not be sealed");
+    SERVER_RELAY_SEQUENCE session{};
+    smTRANS_COMMAND opened{};
+    Require(Relay::Open(session, &first, first.size, &opened, sizeof(opened)) && opened.code == admin.code &&
+        opened.WParam == 10, "a sealed relay did not open to its packet");
+    Require(!Relay::Open(session, &first, first.size, &opened, sizeof(opened)), "a relay opened twice");
+    Require(Relay::Open(session, &second, second.size, &opened, sizeof(opened)), "the next relay was refused");
+
+    TRANS_SEND_DATASERVER forged{};
+    Require(Relay::Seal(smTRANSCODE_SEND_DATASERVER, &admin, forged), "a relay could not be sealed");
+    reinterpret_cast<smTRANS_COMMAND*>(forged.szBuff)->WParam = 4;
+    Require(!Relay::Open(session, &forged, forged.size, &opened, sizeof(opened)), "a changed packet opened");
+    TRANS_SEND_DATASERVER rerouted{};
+    Require(Relay::Seal(smTRANSCODE_SEND_DATASERVER, &admin, rerouted), "a relay could not be sealed");
+    rerouted.code = smTRANSCODE_SEND_AREASERVER;
+    Require(!Relay::Open(session, &rerouted, rerouted.size, &opened, sizeof(opened)), "a relay opened on another route");
+    TRANS_SEND_DATASERVER shortened{};
+    Require(Relay::Seal(smTRANSCODE_SEND_DATASERVER, &admin, shortened), "a relay could not be sealed");
+    Require(!Relay::Open(session, &shortened, shortened.size - 4, &opened, sizeof(opened)) &&
+        !Relay::Open(session, &shortened, shortened.size, &opened, sizeof(opened) - 4),
+        "a relay opened with a size that is not its packet's");
+
+    TRANS_SEND_DATASERVER oldKey{};
+    Require(Relay::Seal(smTRANSCODE_SEND_DATASERVER, &admin, oldKey), "a relay could not be sealed");
+    Require(Relay::Init("00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff") &&
+        !Relay::Init("0011") && !Relay::Init(std::string(64, 'g')), "a malformed relay key was accepted");
+    SERVER_RELAY_SEQUENCE fresh{};
+    Require(!Relay::Open(fresh, &oldKey, oldKey.size, &opened, sizeof(opened)), "a relay sealed with another key opened");
+
+    std::vector<char> big(sizeof(first.szBuff) + 8, 0);
+    *reinterpret_cast<int*>(big.data()) = static_cast<int>(big.size());
+    Require(!Relay::Seal(smTRANSCODE_SEND_DATASERVER, big.data(), first), "a packet larger than a relay was sealed");
+
+    Require(Relay::ServerOnly(smTRANSCODE_AGING_DATA) && Relay::ServerOnly(smTRANSCODE_FORCEORB_DATA) &&
+        Relay::ServerOnly(smTRANSCODE_UPDATE_SERVER_PARAM) && !Relay::ServerOnly(smTRANSCODE_GETPLAYERINFO) &&
+        Relay::IsRoute(smTRANSCODE_SEND_AREASERVER) && !Relay::IsRoute(smTRANSCODE_AGING_DATA),
+        "the server-only packets or the relay routes changed");
+    Require(Relay::Init({}), "the relay key could not be made");
+}
+
 // A soul stone whose monster is not loaded, or any stone used where no field is, is handed back; the summon read
 // the unresolved monster through a null pointer and took the server down.
 void TestSoulStoneWithoutMonster()
@@ -251,6 +305,7 @@ int RunServerSessionTests()
     TestReconnect();
     TestLevelReports();
     TestSoulStoneWithoutMonster();
+    TestServerRelay();
     TestCharacterReports();
     TestPartyJoins();
     TestSaturatedLife();
@@ -258,6 +313,6 @@ int RunServerSessionTests()
     TestPlayerKillReports();
     std::cout << "Reconnects need the session key from the same address; level reports stay within the "
                  "experience the server knows; character reports name the loaded character; party joins "
-                 "answer a request; kill reports name a connected killer; a soul stone without its monster is handed back.\n";
+                 "answer a request; kill reports name a connected killer; a soul stone without its monster is handed back; server relays open only as sealed.\n";
     return 0;
 }

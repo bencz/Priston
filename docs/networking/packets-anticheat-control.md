@@ -64,6 +64,26 @@ The encode/decode routines are fixed in the binaries. The former server-sent x86
 
 ---
 
+### 1.6 Server relays through the client
+
+Servers reach each other only through the player's client: a server wraps a packet in `TRANS_SEND_DATASERVER`
+(`rsSendDataServer`, `rsSendGameServer`, `rsSendAreaServer`, `rsSendAGameServer`, `rsSendAGameServer_PrimeItem2..4`,
+one implementation `rsSendServerRelay`) and the client forwards the wrapper whole to the server of its route
+(`smTRANSCODE_SEND_DATASERVER`, `_GAMESERVER`, `_AREASERVER`, `_AGAME_SERVER`, `_AGAME_PRIMEITEM_DATA2..4`).
+
+`Priston::ServerRelay` (`src/Server/ServerRelay.h/.cpp`) signs every wrapper: `Tag` is HMAC-SHA256 over the
+sending server's start (`Boot`), its relay counter (`Counter`), the route code and the enclosed packet, under a key
+only the servers hold. The key is `*RELAY_KEY` (64 hex digits) in `hotuk_server.ini` when servers run in separate
+processes, which must then share it, and otherwise a random key of each start. `RecvMessage` opens a relay before
+dispatch: a wrong tag, a size that is not the enclosed packet's, or a counter at or below the last one opened on that
+session for that start (`rsPLAYINFO::RelaySequence`) is refused and logged; an opened relay is dispatched as its
+enclosed packet. The packets only servers send (`ServerRelay::ServerOnly`: `AGING_DATA`, which carries `AdminMode`;
+`FORCEORB_DATA`; `BOOSTER_DATA`; `SKILLDELAY_DATA`; `PRIMEITEM_DATA` 1-3; `PCBANG_PET`; `PHENIX_PET`; `BLESSCASTLE_TAX`;
+`CHECK_ADMINMODE`; `CHECK_EXPDATA`; `PREMIUMITEM_INIT`; `REC_ADMIN_COMMAND`; `SOD_RESULT`; `UPDATE_SERVER_PARAM`;
+`BAD_PLAYER`; `USER_ID`) are taken only from an opened relay, so a client cannot raise its own `AdminMode` or grant
+itself force orbs, boosters or premium items on another server. Packets clients also send themselves
+(`GETPLAYERINFO`, `ITEM_EXPRESS`, `PUBLIC_POLLING`, `SET_BLACKLIST`) are accepted either way.
+
 ## 2. Base Packet Structure
 
 Every packet begins with the `smTRANS_COMMAND` header (`src/network/protocol/smPacket.h:983-992`, 24 bytes):

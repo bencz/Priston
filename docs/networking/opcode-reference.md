@@ -302,7 +302,7 @@ Columns:
 | `smTRANSCODE_YAHOO_MOTION` | `0x50320E10` | Social | C→S | `smTRANS_COMMAND` (LParam=emote code) | netplay.cpp (send) | OnSever.cpp:25507 |
 | `smTRANSCODE_COMIC_SKIN` | `0x50322070` | UI | S→C | `smTRANS_COMMAND` | netplay.cpp (recv) | OnSever.cpp (send) |
 | `smTRANSCODE_MEDIA_NPC` | `0x4847005F` | NPC | S→C | `TRANS_CHATMESSAGE` (szMessage=video path) | netplay.cpp (recv) | Svr_Damge.cpp (send) |
-| `smTRANSCODE_EXITINFO_URL` | `0x50320230` | UI | S→C | `TRANS_SEND_DATASERVER` (szBuff=URL) | netplay.cpp (recv) | OnSever.cpp (send) |
+| `smTRANSCODE_EXITINFO_URL` | `0x50320230` | UI | S→C | `TRANS_CHATMESSAGE` (szMessage=URL) | netplay.cpp (recv) | OnSever.cpp (send) |
 | `smTRANSCODE_CHANGE_EVENT` | `0x50320F00` | UI/event | S→C | `smTRANS_COMMAND` | netplay.cpp (recv) | OnSever.cpp (send) |
 
 ### 3.13 Party
@@ -381,10 +381,10 @@ These arrive from the game server instructing the client to forward the inner `s
 
 | Opcode name | Hex | Category | Direction | Payload struct | Client handler | Server handler |
 |---|---|---|---|---|---|---|
-| `smTRANSCODE_SEND_DATASERVER` | `0x50320100` | S↔S relay | S→C→D | `TRANS_SEND_DATASERVER` (szBuff[1024]) | netplay.cpp:3308 | OnSever.cpp:16182 (send helper `rsSendDataServer`) |
-| `smTRANSCODE_SEND_GAMESERVER` | `0x50320110` | S↔S relay | S→C→G | `TRANS_SEND_DATASERVER` | netplay.cpp:3308 | OnSever.cpp:16202 (send helper `rsSendGameServer`) |
-| `smTRANSCODE_SEND_AREASERVER` | `0x50320120` | S↔S relay | S→C→A | `TRANS_SEND_DATASERVER` | netplay.cpp:3308 | OnSever.cpp:16222 (send helper `rsSendAreaServer`) |
-| `smTRANSCODE_SEND_AGAME_SERVER` | `0x50320130` | S↔S relay | S→C→A+G | `TRANS_SEND_DATASERVER` | netplay.cpp:3308 | OnSever.cpp (send) |
+| `smTRANSCODE_SEND_DATASERVER` | `0x50320100` | S↔S relay | S→C→D | `TRANS_SEND_DATASERVER` (signed, see [server relays](packets-anticheat-control.md#16-server-relays-through-the-client)) | netplay.cpp | OnSever.cpp (send helper `rsSendDataServer`) |
+| `smTRANSCODE_SEND_GAMESERVER` | `0x50320110` | S↔S relay | S→C→G | `TRANS_SEND_DATASERVER` (signed) | netplay.cpp | OnSever.cpp (send helper `rsSendGameServer`) |
+| `smTRANSCODE_SEND_AREASERVER` | `0x50320120` | S↔S relay | S→C→A | `TRANS_SEND_DATASERVER` (signed) | netplay.cpp | OnSever.cpp (send helper `rsSendAreaServer`) |
+| `smTRANSCODE_SEND_AGAME_SERVER` | `0x50320130` | S↔S relay | S→C→A+G | `TRANS_SEND_DATASERVER` (signed) | netplay.cpp | OnSever.cpp (send) |
 | `smTRANSCODE_SEND_AGAME_PRIMEITEM_DATA2` | `0x50320140` | S↔S relay | S→C→A+G | `TRANS_SEND_DATASERVER` | netplay.cpp (recv) | OnSever.cpp (send) |
 | `smTRANSCODE_SEND_AGAME_PRIMEITEM_DATA3` | `0x50320150` | S↔S relay | S→C→A+G | `TRANS_SEND_DATASERVER` | netplay.cpp (recv) | OnSever.cpp (send) |
 | `smTRANSCODE_SEND_AGAME_PRIMEITEM_DATA4` | `0x50320160` | S↔S relay | S→C→A+G | `TRANS_SEND_DATASERVER` | netplay.cpp (recv) | OnSever.cpp (send) |
