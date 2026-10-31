@@ -373,6 +373,10 @@ int EventShamanSkill( smCHAR *lpChar )
 		if ( !lpTarget ) return TRUE;
 		if ( skill->Play==SKILL_PLAY_PRESS_OF_DEITY )
 			AssaParticle_PressOfDeity( lpTarget );
+		else if ( skill->Play==SKILL_PLAY_JUDGEMENT ) {
+			SkillPlaySound( skill->EventSound , lpTarget->pX,lpTarget->pY,lpTarget->pZ );
+			AssaParticle_Judgement( lpChar , lpTarget , skill->Hit , skill->Event );
+		}
 		else if ( skill->Kind==Cast::Bolt || (skill->Kind==Cast::TargetArea && skill->Hit) ) {
 			// Dark Wave's two waves leave 45 degrees to either side of the target, each carrying DarkWave2 with
 			// DarkWave1 (ePT 0x596975).
@@ -385,14 +389,7 @@ int EventShamanSkill( smCHAR *lpChar )
 			SkillPlaySound( skill->EventSound , lpTarget->pX,lpTarget->pY,lpTarget->pZ );
 			const char *onTarget = skill->Play==SKILL_PLAY_SCRATCH && lpChar->MotionEvent==2 ? "Scratch2" : skill->Event;
 			AssaParticle_CharParticle( onTarget , lpTarget );
-			if ( skill->Play==SKILL_PLAY_JUDGEMENT ) {
-				// Judgement's beam starts at the casting hand.
-				GetMoveLocation( 0 , 24*fONE , 24*fONE , 0 , lpChar->Angle.y , 0 );
-				POINT3D hand = { lpChar->pX+GeoResult_X , lpChar->pY+GeoResult_Y , lpChar->pZ+GeoResult_Z };
-				g_NewParticleMgr.StartOneShot( const_cast<char *>(skill->Hit) , hand );
-			}
-			else
-				AssaParticle_CharParticle( skill->Hit , lpChar );
+			AssaParticle_CharParticle( skill->Hit , lpChar );
 		}
 		if ( !local ) return TRUE;
 

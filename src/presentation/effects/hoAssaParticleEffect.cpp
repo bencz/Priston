@@ -3551,6 +3551,23 @@ int AssaParticle_TigerCannon(smCHAR *caster, smCHAR *target)
 	return TRUE;
 }
 
+// Shaman Judgement: a beam from the casting hand to 32 units above the target, the start script at the hand and the
+// hit script at the target (ePT 0x598e4d, from 0x42f645).
+void AssaParticle_Judgement(smCHAR *caster, smCHAR *target, const char *start, const char *hit)
+{
+	if ( !caster || !target ) return;
+	const POINT3D hand = RotateLocation( 0, 24*fONE, 24*fONE, 0, caster->Angle.y, 0 );
+	POINT3D from = { caster->pX+hand.x, caster->pY+hand.y, caster->pZ+hand.z };
+	POINT3D to = { target->pX, target->pY+32*fONE, target->pZ };
+
+	int i = GetAssaEffect();
+	cASSAPARTSHOT *beam = new cASSAPARTSHOT;
+	beam->Start(&from, &to, ASSA_SHOT_JUDGEMENT);
+	cAssaEffect[i] = beam;
+	g_NewParticleMgr.StartOneShot(start, from);
+	g_NewParticleMgr.StartOneShot(hit, to);
+}
+
 void AssaParticle_CharParticle(const char* name, smCHAR* character)
 {
 	if ( !name || !character ) return;

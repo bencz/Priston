@@ -203,7 +203,7 @@ void cASSAPARTSHOT::Draw(POINT3D *pPosi , POINT3D *pAngle)
 		if(!AssaAddFace2DLine(&Face, &ScalePosi))
 			return;
 	}
-	else if(EffectType == ASSA_SHOT_LASER || EffectType == ASSA_SHOT_LASER2 || EffectType == ASSA_SHOT_LASER3 || EffectType == ASSA_SHOT_RAY3)
+	else if(AssaRayShot(EffectType))
 	{
 		//if(!AssaAddFace2DLine(&Face, &DesPosi))
 			//return;
@@ -502,7 +502,7 @@ void cASSAPARTSHOT::Main()
 		}
 
 	}
-	else if(EffectType == ASSA_SHOT_LASER || EffectType == ASSA_SHOT_LASER2 || EffectType == ASSA_SHOT_LASER3 || EffectType == ASSA_SHOT_RAY3)
+	else if(AssaRayShot(EffectType))
 	{
 
  		if(State == 0)
@@ -752,7 +752,7 @@ void cASSAPARTSHOT::Start(POINT3D *pCurPosi, POINT3D *pDestPosi, int type)
 
 	TimeCount = 0;
 	EffectType = type;
- 	if(EffectType == ASSA_SHOT_LASER || EffectType == ASSA_SHOT_LASER2 || EffectType == ASSA_SHOT_LASER3 || EffectType == ASSA_SHOT_RAY3)
+ 	if(AssaRayShot(EffectType))
 	{
  		Face.r = 200;
 		Face.g = 200;
@@ -770,6 +770,10 @@ void cASSAPARTSHOT::Start(POINT3D *pCurPosi, POINT3D *pDestPosi, int type)
 		else if(EffectType == ASSA_SHOT_LASER2 || EffectType == ASSA_SHOT_LASER3)
 		{
 			matNum = AssaSearchTexture("Ray02.bmp", SMMAT_BLEND_LAMP);
+		}
+		else if(EffectType == ASSA_SHOT_JUDGEMENT)
+		{
+			matNum = AssaSearchTexture("Ray04.bmp", SMMAT_BLEND_LAMP);
 		}
 		else
 		{

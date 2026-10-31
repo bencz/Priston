@@ -519,9 +519,14 @@ bool AddAssaCodeEffectTime(smCHAR *pChar, int code, int time); // line 6037: ext
 These classes in `src/presentation/effects/AssaParticle.h` inherit from `cASSAEFFECT` (or `cASSAFACE`) and add multi-component orchestration. They are instantiated by the `AssaParticle_*` free functions and stored in `cAssaEffect[]` like any other effect.
 
 ### `cASSAPARTSHOT`
-**File:** `src/presentation/effects/AssaParticle.h:30`
+**File:** `src/presentation/effects/AssaParticle.h`
 
 Projectile effect (Laser, Spark, Water, Fire, Ice, BigFire, ChainLighting). Contains `ShootingAngle`, `DestAngle`, `Velocity`, `ChainLightingFlag`, `CharList[20]`. Shot-type constants: `ASSA_SHOT_LASER`=100, `ASSA_SHOT_SPARK`=120, ..., `ASSA_SHOT_PARKSPARK`=200. The `SetChainLighting(smCHAR**, count)` method enables chain-lightning behavior.
+
+`AssaRayShot(type)` names the ray shots (`ASSA_SHOT_LASER`, `LASER2`, `LASER3`, `RAY3`, `JUDGEMENT`): a ray texture
+swept from the start to the destination (`Ray01`, `Ray02`, `Ray03`, `Ray04.bmp`). `AssaParticle_TigerCannon` draws
+`RAY3`; `AssaParticle_Judgement(caster, target, start, hit)` draws `JUDGEMENT` from the casting hand to 32 units above
+the target with its start script at the hand and its hit at the target (ePT 0x598e4d).
 
 `SetChainLighting` copies `count` native `smCHAR*` elements into the projectile's
 own target array, preserving order, then sets `CharCount` and `ChainLightingFlag`.

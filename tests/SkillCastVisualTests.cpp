@@ -173,6 +173,30 @@ void RequireCasterBursts()
     RunEffects();
 }
 
+// Judgement draws its ray from the casting hand to 32 units above the target, the start script at the hand and the
+// hit at the target (ePT 0x598e4d); before, it had no ray and the hit sat at the target's chest.
+void RequireJudgementRay()
+{
+    LoadScripts({"JudgementStart", "JudgementHit"});
+    Watcher watcher;
+    smMOTIONINFO standing{};
+    smCHAR target = RemoteCaster(59, standing);
+    target.pZ += 150 * fONE;
+    smCHAR shaman = RemoteCaster(60, standing);
+    shaman.AttackSkil = SkillCode(SKILL_PLAY_JUDGEMENT, 1);
+    shaman.chrAttackTarget = &target;
+    shaman.MotionEvent = 1;
+    const int before = g_NewParticleMgr.RunningCount();
+    EventShamanSkill(&shaman);
+    const cASSAPARTSHOT* ray = nullptr;
+    for (cASSAEFFECT* effect : cAssaEffect)
+        if (auto* shot = dynamic_cast<cASSAPARTSHOT*>(effect); shot && shot->EffectType == ASSA_SHOT_JUDGEMENT) ray = shot;
+    Require(ray && ray->DesPosi.x == target.pX && ray->DesPosi.y == target.pY + 32 * fONE && ray->DesPosi.z == target.pZ,
+        "Judgement draws no ray to the target");
+    Require(g_NewParticleMgr.RunningCount() == before + 2, "Judgement does not play its start and hit scripts");
+    RunEffects();
+}
+
 // The class-up glow and Hyper Sonic orbit two points either side of the blade, by weapon kind (ePT 0x540b48).
 void RequireWeaponOrbitPoints()
 {
@@ -262,6 +286,7 @@ int RunSkillCastVisualTests()
     RequireRollingSmashTornado();
     RequireCasterBursts();
     RequireDarkWaveCarries();
+    RequireJudgementRay();
     RequireWeaponOrbitPoints();
     RequireHyperSonicOrbit();
     std::cout << "Tier 5 and Shaman cast visuals match the ePT client.\n";
