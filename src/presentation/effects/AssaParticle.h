@@ -144,6 +144,7 @@ public:
 	int			EnchantPartNum[3];
 	DWORD       ItemCode;
 	bool        MyCharacterFlag;
+	DWORD		Serial = 0;
 
 	int			State;//╩Себ©К..
 
@@ -197,11 +198,13 @@ public:
 	
 	
 private:
+	void End();
+
+	ActorRef	Actor;
 	BOOL		FlagShow;
 	int			PartNum;
 	smLib3d::Index SearchObj{smLib3d::NoIndex};
 
-	BOOL		MyCharacterFlag;
 	bool		AttachFlag;
 
 	int			Length;

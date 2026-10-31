@@ -473,6 +473,7 @@ public:
 	
 	smLib3d::Index ObjBip = smLib3d::NoIndex;
 	smCHAR *Character;
+	DWORD CharacterSerial = 0;
 	
 	int WorkState;
 

@@ -1,6 +1,8 @@
 #ifndef _HO_EFFECT_MANAGER_
 #define _HO_EFFECT_MANAGER_
 
+#include "presentation/effects/ActorRef.h"
+
 #include "platform/Platform.h"
 #include <stdio.h>
 #include <math.h>
@@ -42,6 +44,7 @@ public:
 	bool	IsLive() { return m_bLiveFlag;}
 	virtual void UpdateView (int x, int y, int z, int ax, int ay, int az) = 0;
 	virtual void Main (float elapsed) = 0;
+	virtual void End() { m_bLiveFlag = false; }
 
 	void	SetSkillCode(int code) { m_iCode = code; }
 	int		GetSkillCode() { return m_iCode; }
@@ -69,7 +72,7 @@ public:
 class HoEffectType_Attach_Avater : public HoEffectTypeInterface
 {
 private:
-	bool			m_bMyCharacterFlag;
+	ActorRef		m_Actor;
 	HoEffectGroup	*m_pEffectGroup;
 	float			m_fHeight;
 	float			m_fElapsedTime;
@@ -82,7 +85,6 @@ public:
 								   m_fHeight(0.f),
 	                               m_fElapsedTime(0.f),
 	                               //m_fEndTime(0.f),
-	                               m_bMyCharacterFlag(false),
 	                               m_iParticleID(-1),
 	                               m_bParticleDeadFlag(false) {};
 	~HoEffectType_Attach_Avater();
@@ -91,6 +93,7 @@ public:
 	void	UpdateView(int x, int y, int z, int ax, int ay, int az);
 	void	Main(float elapsed);
 	void	SetParticleID(int partID) { m_iParticleID = partID; }
+	void	End() override;
 };
 
 
@@ -323,6 +326,8 @@ private:
 	float		m_fAttackTime;
 	float		m_fAttackTimeCount;
 	smCHAR      *m_AttackMonster;
+	DWORD		m_AttackSerial = 0;
+	DWORD		m_AttachSerial = 0;
 
 	bool		m_bHandEffectFlag;
 	Priston::Game::CompanionHitEvent m_AttackHit;
@@ -395,6 +400,8 @@ public:
 	void    AddPostEffect(HoEffectTypeInterface *effect);
 	void    AddMaintainEffect(HoEffectTypeInterface *effect);
 	bool	SetMaintainEffect(int code, smCHAR *pAttachChar, float time);
+	// Ends the running effects of a skill code on a character.
+	void	EndSkill(const smCHAR *pChar, int code);
 	void	Clear();
 	BOOL    GetSkillCode(smCHAR *pChar, int code);
 };

@@ -299,7 +299,7 @@ void SkillWarriorDestroyerHit(POINT3D *pos)
 }
 
 // A lua effect and a particle that follow the character for time seconds.
-static void AttachAvatarEffect(smCHAR *pChar, float time, const char *script, const char *particle)
+static void AttachAvatarEffect(smCHAR *pChar, float time, const char *script, const char *particle, int code)
 {
 	HoEffectGroup *effectGroup = MainWindow.LoadScript(const_cast<char *>(script));
 	if(effectGroup)
@@ -314,18 +314,22 @@ static void AttachAvatarEffect(smCHAR *pChar, float time, const char *script, co
 
 		int num = g_NewParticleMgr.Start(const_cast<char *>(particle), pos);
 		effectType->SetParticleID(num);
+		effectType->SetSkillCode(code);
 		HoEffectManager::GetInstance()->AddEffect(effectType);
 	}
 }
 
+// Berserker and Bloody Berserker replace each other, and so do their auras (ePT 0x5ae939, 0x5aea18).
 void SkillWarriorBetserker(smCHAR *pChar, float time)
 {
-	AttachAvatarEffect(pChar, time, "Effect\\NewEffect\\SkillWarriorBetserker.lua", "Skill4Betserker");
+	HoEffectManager::GetInstance()->EndSkill(pChar, SKILL_BLOODY_BERSERKER);
+	AttachAvatarEffect(pChar, time, "Effect\\NewEffect\\SkillWarriorBetserker.lua", "Skill4Betserker", SKILL_BERSERKER);
 }
 
 void SkillFighterBloodyBerserker(smCHAR *pChar, float time)
 {
-	AttachAvatarEffect(pChar, time, "Effect\\NewEffect\\Skill5_Fighter_BloodyBerserker.lua", "Skill5_Fighter_BloodyBerserker");
+	HoEffectManager::GetInstance()->EndSkill(pChar, SKILL_BERSERKER);
+	AttachAvatarEffect(pChar, time, "Effect\\NewEffect\\Skill5_Fighter_BloodyBerserker.lua", "Skill5_Fighter_BloodyBerserker", SKILL_BLOODY_BERSERKER);
 }
 
 void SkillMechanicianHyperSonic(smCHAR *pChar)

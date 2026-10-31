@@ -85,6 +85,14 @@ int SendFalconDamage( smCHAR *lpChar )
 	return NULL;
 }
 
+// The damage range of the weapon in the right hand; none without one.
+static void EquippedWeaponDamage( int damage[2] )
+{
+	const int index = sInven[0].ItemIndex;
+	damage[0] = index > 0 ? cInvenTory.InvenItem[ index-1 ].sItemInfo.Damage[0] : 0;
+	damage[1] = index > 0 ? cInvenTory.InvenItem[ index-1 ].sItemInfo.Damage[1] : 0;
+}
+
 int SendDancingSwordDamage( smCHAR *lpChar )
 {
 	DWORD point;
@@ -93,8 +101,7 @@ int SendDancingSwordDamage( smCHAR *lpChar )
 
 	if ( lpChar ) {
 
-		wpDamage[0] = cInvenTory.InvenItem[ sInven[0].ItemIndex-1 ].sItemInfo.Damage[0];
-		wpDamage[1] = cInvenTory.InvenItem[ sInven[0].ItemIndex-1 ].sItemInfo.Damage[1];
+		EquippedWeaponDamage( wpDamage );
 
 		point = 1<<8;
 		point |= SKILL_PLAY_DANCING_SWORD;
@@ -119,8 +126,7 @@ int SendMegneticSphereDamage( smCHAR *lpChar )
 
 	if ( lpChar ) {
 
-		wpDamage[0] = cInvenTory.InvenItem[ sInven[0].ItemIndex-1 ].sItemInfo.Damage[0];
-		wpDamage[1] = cInvenTory.InvenItem[ sInven[0].ItemIndex-1 ].sItemInfo.Damage[1];
+		EquippedWeaponDamage( wpDamage );
 
 		point = 1<<8;
 		point |= SKILL_PLAY_MAGNETIC_SPHERE;
@@ -145,8 +151,7 @@ int SendCompanionDamage( smCHAR *lpChar , int play )
 
 	if ( lpChar ) {
 
-		wpDamage[0] = cInvenTory.InvenItem[ sInven[0].ItemIndex-1 ].sItemInfo.Damage[0];
-		wpDamage[1] = cInvenTory.InvenItem[ sInven[0].ItemIndex-1 ].sItemInfo.Damage[1];
+		EquippedWeaponDamage( wpDamage );
 
 		point = 1<<8;
 		point |= play;

@@ -2328,7 +2328,8 @@ int HoEffectPatFalcon::StartGoldenFalconAni(int x, int y, int z, int angleX, int
 		return FALSE;
 	if(character != NULL)
 	{
-		Character = character;	
+		Character = character;
+		CharacterSerial = character->dwObjectSerial;
 	}
 	else
 		Character = NULL;
@@ -2418,7 +2419,8 @@ int HoEffectPatFalcon::StartAni(int x, int y, int z, int angleX, int angleY, int
 	
  	if(character != NULL)
 	{
-		Character = character;	
+		Character = character;
+		CharacterSerial = character->dwObjectSerial;
 	}
 	else
 		Character = NULL;
@@ -2502,7 +2504,8 @@ int Falcon_Time[10]       = {30,40,50,60,70,80,90,100,110,120};
 
 int HoEffectPatFalcon::Main()
 {
-	if (!Character || Character->HoSkillCode != SkillCode ||
+	if (!Character || !Character->Flag || Character->dwObjectSerial != CharacterSerial ||
+		Character->HoSkillCode != SkillCode ||
 		(Character->OnStageField >= 0 && StageField[Character->OnStageField]->State == FIELD_STATE_VILLAGE))
 		StartFlag = FALSE;
 	if(StartFlag)

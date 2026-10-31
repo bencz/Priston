@@ -226,7 +226,7 @@ controller clocks.
 ### `HoEffectPatHawk` / `HoEffectPatFalcon`
 **Files:** `src/presentation/effects/HoEffect.h/.cpp`.
 
-Specialized `HoEffectPat` variants for Scout Hawk and Falcon skills. `HoEffectPatFalcon` has a state machine: `FALCON_GATE_START` → `FALCON_START` → `FALCON_KEEP_ON` → `FALCON_ATTACK` → `FALCON_TURN_*`.
+Specialized `HoEffectPat` variants for Scout Hawk and Falcon skills. `HoEffectPatFalcon` has a state machine: `FALCON_GATE_START` → `FALCON_START` → `FALCON_KEEP_ON` → `FALCON_ATTACK` → `FALCON_TURN_*`. The falcon leaves when its owner's skill code changes, the owner enters a village, or the owner closes or its slot holds another actor (`CharacterSerial`, taken at the start).
 
 Start methods take one combined native model, with Bip01 resolved at activation.
 Scout Hawk samples it with `AngleY`, then advances by 60 ticks and applies the
@@ -1177,7 +1177,7 @@ Add methods: `AddEffect()` → `m_EffectTypeList`, `AddPostEffect()` → `m_Post
 | Subtype | Purpose |
 |---------|---------|
 | `HoEffectType_Default` | Static positioned `HoEffectGroup` |
-| `HoEffectType_Attach_Avater` | `HoEffectGroup` that follows a character, has `endTime` |
+| `HoEffectType_Attach_Avater` | `HoEffectGroup` and one particle that follow a character (`ActorRef`) until `endTime`, death, a village or the character closing. Berserker and Bloody Berserker tag theirs with their skill code and end each other's (`HoEffectManager::EndSkill`, ePT 0x5ae939/0x5aea18) |
 | `HoEffectType_Avater_Shot_Default` | Projectile: SHOT_START→SHOT_PROCESS→SHOT_END state, optional line trail |
 | `HoEffectType_Attach_AvaterToAvater` | Chain effect between two characters (e.g., chain lightning bolt); uses `HoEffectBillboardAxialController` |
 | `HoEffectType_Avater_Blade_Blur` | Sword motion blur using `smVERTEX` quads from bone position history |

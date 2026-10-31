@@ -74,8 +74,14 @@ void HoEffectType_Attach_Avater::Init(smCHAR *pChar, HoEffectGroup *effectGroup,
 	angle.z = (float)pChar->Angle.z;
 	
 	m_pEffectGroup->SetCalcTranslate(&pos, &angle);
-	if(pChar == lpCurPlayer)
-		m_bMyCharacterFlag = true;
+	m_Actor = ActorRef::Of(pChar);
+}
+
+void HoEffectType_Attach_Avater::End()
+{
+	m_bLiveFlag = false;
+	g_NewParticleMgr.SetFastStop(m_iParticleID);
+	m_iParticleID = -1;
 }
 
 HoEffectType_Attach_Avater::~HoEffectType_Attach_Avater()
@@ -98,13 +104,14 @@ void HoEffectType_Attach_Avater::UpdateView(int x, int y, int z, int ax, int ay,
 
 void HoEffectType_Attach_Avater::Main(float elapsedTime)
 {
- 	if(m_pAttachChar)
+	smCHAR *actor = m_Actor.Resolve();
+	if(!actor)
 	{
-		if(m_bMyCharacterFlag)
-		{
-			if(m_pAttachChar != lpCurPlayer)
-				m_pAttachChar = lpCurPlayer;
-		}
+		End();
+		return;
+	}
+	m_pAttachChar = actor;
+ 	{
 
  		point3 pos;
 		pos.x = (float)m_pAttachChar->pX/256.f;
@@ -611,6 +618,7 @@ void HoEffectType_MusPel::Main(float elapsedTime)
 
 	m_fCurrentFrame += (160.f*30.f)*elapsedTime;
 	const bool ending = m_fElapsedTime + elapsedTime >= m_fEndTime || m_pAttachChar->Flag == 0 ||
+		(!m_bMyCharacterFlag && m_pAttachChar->dwObjectSerial != m_AttachSerial) ||
 		!m_pAttachChar->MotionInfo || m_pAttachChar->MotionInfo->State == CHRMOTION_STATE_DEAD ||
 		(m_pAttachChar->OnStageField >= 0 && StageField[m_pAttachChar->OnStageField]->State == FIELD_STATE_VILLAGE);
 	if (ending && m_State != MUSPEL_DEAD)
@@ -740,6 +748,7 @@ void HoEffectType_MusPel::OnEvent(int curState, int curEvent)
 			m_AttackMonster = FindNearMonster(m_pAttachChar);
 			if(m_AttackMonster)
 			{
+				m_AttackSerial = m_AttackMonster->dwObjectSerial;
 				if(m_AttackMonster->Flag && m_AttackMonster->DisplayFlag)
 					SetState(MUSPEL_ATTACK);
 			}
@@ -816,7 +825,10 @@ void HoEffectType_MusPel::OnEvent(int curState, int curEvent)
 					g_NewParticleMgr.SetAttachPos(m_HandParticleNum, pos);
 				}
 			}
-			if(m_AttackHit.Consume(m_fCurrentFrame, 340.f * 160.f, m_AttackMonster != nullptr))
+			// The swing lands about a second after the target was chosen; it may have died or left by then.
+			const bool targetPresent = m_AttackMonster && m_AttackMonster->Flag &&
+				m_AttackMonster->dwObjectSerial == m_AttackSerial;
+			if(m_AttackHit.Consume(m_fCurrentFrame, 340.f * 160.f, targetPresent))
 			{
 				POINT3D pos;
 				pos.x = m_AttackMonster->pX;
@@ -862,6 +874,7 @@ void HoEffectType_MusPel::Init(smCHAR *pChar, float endTime, float attackTime, c
         return;
 	}
 	m_pAttachChar = pChar;
+	m_AttachSerial = pChar->dwObjectSerial;
 	if(m_pAttachChar == lpCurPlayer)
 		m_bMyCharacterFlag = true;
 
@@ -1219,6 +1232,14 @@ void HoEffectManager::Main(float elapsedTime)
 				(*i)->Main(elapsedTime);
 		}
 	}
+}
+
+void HoEffectManager::EndSkill(const smCHAR *pChar, int code)
+{
+	for (auto *list : {&m_PostEffectTypeList, &m_EffectTypeList, &m_MaintainEffectTypeList})
+		for (HoEffectTypeInterface *effect : *list)
+			if (effect && effect->IsLive() && effect->GetAttachChar() == pChar && effect->GetSkillCode() == code)
+				effect->End();
 }
 
 BOOL HoEffectManager::GetSkillCode(smCHAR *pChar, int code)

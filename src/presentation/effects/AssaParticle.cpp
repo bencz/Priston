@@ -1451,9 +1451,8 @@ void cASSAChar::Main()
 		return;
 
 	//Flag == 0이면 캐릭터가 안보이는거다..
-	if(!MyCharacterFlag)
-		if(pChar->Flag == 0)
-			StopEffect();
+	if(!MyCharacterFlag && (pChar->Flag == 0 || pChar->dwObjectSerial != Serial))
+		StopEffect();
 
 	//포인터 바뀌는거 보정..
 	if(MyCharacterFlag)
@@ -1781,6 +1780,8 @@ void cASSAChar::StopEffect()
 	{
 		g_NewParticleMgr.SetFastStop(PartNum);
 		g_NewParticleMgr.SetStop(PartNum);
+		PartNum = -1;
+		Time = Max_Time;
 	}
 	else
 	{
@@ -1815,6 +1816,7 @@ void cASSAChar::Start(smCHAR *character, int code, int maxTime, float delay)
 
 	EffectType = code;
     pChar = character;
+	Serial = character->dwObjectSerial;
 
 	//마을에서는 스킬을 쓸수 없음..
  	if(pChar->OnStageField>=0 && StageField[ pChar->OnStageField ]->State == FIELD_STATE_VILLAGE)
@@ -2055,7 +2057,6 @@ cAssaTraceCharMeshParticle::cAssaTraceCharMeshParticle()
 	PartNum = -1;
 	FlagShow = FALSE;
 	SearchObj = smLib3d::NoIndex;
-	MyCharacterFlag = FALSE;
 	AttachFlag = true;
 	Length = 0;
 
@@ -2067,25 +2068,22 @@ cAssaTraceCharMeshParticle::~cAssaTraceCharMeshParticle()
 
 void cAssaTraceCharMeshParticle::Start(smCHAR *character, char *meshName, char *particleName, bool attachFlag, int liveTime)
 {
-	if(character == NULL)
+	if(character == NULL || character->BodyModel == NULL)
 		return;
 
  	pChar = character;
+	Actor = ActorRef::Of(character);
 	Posi.x = pChar->pX;
 	Posi.y = pChar->pY;
 	Posi.z = pChar->pZ;
 
 	PartNum = g_NewParticleMgr.Start(particleName, Posi);
 
-	if(pChar->BodyModel == NULL)
-		return;
 	CharacterPose.reset();
-    if (pChar->BodyModel) CharacterPose.emplace(pChar->BodyModel->model);
-    SearchObj = CharacterPose ? CharacterPose->Source().FindNode(meshName) : smLib3d::NoIndex; //오브젝트를 읽는다
+	CharacterPose.emplace(pChar->BodyModel->model);
+	SearchObj = CharacterPose->Source().FindNode(meshName);
 
 	Max_Time = 50000;
-	if(character == lpCurPlayer)
-		MyCharacterFlag = TRUE;
 
 	AttachFlag = attachFlag;
 
@@ -2096,40 +2094,23 @@ void cAssaTraceCharMeshParticle::Start(smCHAR *character, char *meshName, char *
 }
 
 
+// The particle fades out wherever the effect ends; most scripts here live for minutes.
+void cAssaTraceCharMeshParticle::End()
+{
+	g_NewParticleMgr.SetFastStop(PartNum);
+	PartNum = -1;
+	Time = Max_Time;
+}
+
 void cAssaTraceCharMeshParticle::Main()
 {
-	if(!MyCharacterFlag && pChar->Flag == 0)
+	smCHAR *actor = Actor.Resolve();
+	if ( !actor || (!Actor.Local && actor->MotionInfo->State == CHRMOTION_STATE_DEAD) )
 	{
-		if(PartNum != -1)
-		{
-	 		g_NewParticleMgr.SetFastStop(PartNum);
-			PartNum = -1;
-		}
-		Time = Max_Time;
-
+		End();
 		return;
 	}
-
-	if(!MyCharacterFlag)
-		if(pChar->Flag)
-			if( !pChar->MotionInfo || pChar->MotionInfo->State == CHRMOTION_STATE_DEAD)
-			{
-				if(PartNum != -1)
-				{
-	 				g_NewParticleMgr.SetFastStop(PartNum);
-					g_NewParticleMgr.SetStop(PartNum);
-					PartNum = -1;
-				}
-
-				Time = Max_Time;
-				return;
-			}
-
-	if(MyCharacterFlag)
-	{
-		if(lpCurPlayer != pChar)
-			pChar = lpCurPlayer;
-	}
+	pChar = actor;
 
 	//화면 출력 여부가 바뀌면 다시 세팅한다.
 	if(FlagShow != pChar->FlagShow)
@@ -2167,14 +2148,7 @@ void cAssaTraceCharMeshParticle::Main()
 			if(LiveTime != -1)
 			{
 				if(LiveTime <= TimeCount)
-				{
-					Time = Max_Time;
-					if(PartNum != -1)
-					{
- 						g_NewParticleMgr.SetFastStop(PartNum);
-						PartNum = -1;
-					}
-				}
+					End();
 				else
 				{
 					//무한 루프를 돌리기 위해서..
@@ -2188,13 +2162,11 @@ void cAssaTraceCharMeshParticle::Main()
 					Time = 0;
 			}
 		}
-		else //파티클이 살아 있지 않으면 죽인다.
-		{
-			Max_Time = Time;
-		}
+		else
+			End();
 	}
 	else
-		Max_Time = Time;
+		End();
 
 	TimeCount++;
 }

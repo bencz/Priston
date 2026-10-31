@@ -6,6 +6,7 @@
 #include "presentation/effects/AssaParticle.h"
 #include "presentation/effects/AssaUtil.h"
 #include "presentation/effects/hoAssaParticleEffect.h"
+#include "presentation/effects/controllers/HoEffectManager.h"
 #include "presentation/effects/HoNewParticleLinkHeader.h"
 
 #include <iostream>
@@ -231,6 +232,55 @@ void RequireBoneParticlesEnd()
     }
 }
 
+// Holy Valor on a party member ends with the member: its slot may hold another player by the next tick, and the
+// aura's particle id must not stay with an effect that keeps running.
+void RequireHolyValorEndsWithMember()
+{
+    Require(g_NewParticleResMgr.LoadScript(const_cast<char*>("Effect\\Particle\\Script\\HolyValor.part")),
+        "cannot load HolyValor");
+    smMOTIONINFO standing{};
+    smCHAR member{};
+    member.Flag = member.FlagShow = TRUE;
+    member.dwObjectSerial = 51;
+    member.OnStageField = -1;
+    member.MotionInfo = &standing;
+    cASSAChar valor;
+    valor.Start(&member, HOLY_VALOR_MEMBER, 70 * 240);
+    Require(g_NewParticleMgr.RunningCount() == 1, "Holy Valor did not start its particle");
+    for (int tick = 0; tick < 70; ++tick) { ++valor.Time; valor.Main(); }
+    member.dwObjectSerial = 52;
+    ++valor.Time;
+    valor.Main();
+    Settle();
+    Require(valor.Time >= valor.Max_Time && valor.PartNum == -1 && g_NewParticleMgr.RunningCount() == 0,
+        "Holy Valor stayed on the next player in its member's slot");
+}
+
+// Ending a skill's effects on a character leaves other skills and other characters alone.
+void RequireEffectManagerEndsSkill()
+{
+    struct Probe : HoEffectTypeInterface
+    {
+        Probe(smCHAR* actor, int code) { m_pAttachChar = actor; SetSkillCode(code); }
+        void UpdateView(int, int, int, int, int, int) override {}
+        void Main(float) override {}
+    };
+    smCHAR fighter{}, other{};
+    auto* berserker = new Probe(&fighter, SKILL_BERSERKER);
+    auto* bloody = new Probe(&fighter, SKILL_BLOODY_BERSERKER);
+    auto* elsewhere = new Probe(&other, SKILL_BERSERKER);
+    HoEffectManager& manager = *HoEffectManager::GetInstance();
+    for (HoEffectTypeInterface* effect : {static_cast<HoEffectTypeInterface*>(berserker), static_cast<HoEffectTypeInterface*>(bloody),
+                                          static_cast<HoEffectTypeInterface*>(elsewhere)})
+        manager.AddEffect(effect);
+    manager.EndSkill(&fighter, SKILL_BERSERKER);
+    const bool ended = !berserker->IsLive() && bloody->IsLive() && elsewhere->IsLive();
+    bloody->End();
+    elsewhere->End();
+    manager.Main(0.0f);
+    Require(ended, "ending Berserker on one fighter touched another skill or fighter");
+}
+
 // A remote player's kept buff refreshes one aura for a few seconds per packet: it never stacks, and it fades soon
 // after the packets stop.
 void RequireKeptAuraRefresh()
@@ -346,6 +396,8 @@ int RunParticleLifetimeTests()
     RequireAuraEnds();
     RequireKeptAuraRefresh();
     RequireBoneParticlesEnd();
+    RequireHolyValorEndsWithMember();
+    RequireEffectManagerEndsSkill();
     RequireTrailsEndWithActor();
     std::cout << "One-shot skill particles, skill auras and monster blurs end after their time.\n";
     return 0;
