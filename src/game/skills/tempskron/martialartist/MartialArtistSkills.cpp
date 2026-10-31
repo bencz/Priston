@@ -448,7 +448,7 @@ int KeepMartialArtistSkill( smCHAR *lpChar , DWORD play , int remainingMs )
 {
 	for ( const auto &aura : martialAuras ) {
 		if ( static_cast<DWORD>( aura.Play )!=play || remainingMs<=0 ) continue;
-		AssaParticle_CharAura( aura.Aura , lpChar , remainingMs/1000 , aura.Code );
+		AssaParticle_CharAura( aura.Aura , lpChar , KeptAuraSeconds , aura.Code );
 		return TRUE;
 	}
 	return FALSE;

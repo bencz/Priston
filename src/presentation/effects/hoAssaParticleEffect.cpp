@@ -3556,29 +3556,41 @@ void AssaParticle_CharParticle(const char* name, smCHAR* character)
 	g_NewParticleMgr.StartOneShot(name, pos);
 }
 
-void AssaParticle_CharAura(const char* name, smCHAR* character, int seconds, DWORD code)
+void AssaParticle_CharAura(std::initializer_list<const char*> names, smCHAR* character, int seconds, DWORD code)
 {
-	if ( !name || !character ) return;
-	for ( int i = 0; i < cASSAEFFECT_MAX; i++ ) {
-		auto *aura = dynamic_cast<AssaSkillParticleAura *>(cAssaEffect[i]);
-		if ( aura && aura->Matches(character, code) ) {
-			aura->Extend(seconds);
-			return;
-		}
+	if ( !character || names.size() == 0 ) return;
+	if ( AssaSkillParticleAura *aura = AssaSkillParticleAura::Find(character, code) ) {
+		aura->Extend(AuraTicks(seconds));
+		return;
 	}
 	int i = GetAssaEffect();
 	AssaSkillParticleAura *aura = new AssaSkillParticleAura;
-	aura->Start(name, character, seconds, code);
+	aura->Start(names, character, AuraTicks(seconds), code);
 	cAssaEffect[i] = aura;
 }
 
-void AssaParticle_ParticleShot(smCHAR* from, smCHAR* target, const char* flight, const char* hit, DWORD hitSound, int yaw)
+void AssaParticle_BoneParticles(std::initializer_list<const char*> names, smCHAR* character, int ticks, AuraAnchor anchor)
+{
+	if ( !character || names.size() == 0 ) return;
+	int i = GetAssaEffect();
+	AssaSkillParticleAura *particles = new AssaSkillParticleAura;
+	particles->Start(names, character, ticks, 0, anchor);
+	cAssaEffect[i] = particles;
+}
+
+void AssaParticle_CharAura(const char* name, smCHAR* character, int seconds, DWORD code)
+{
+	if ( name ) AssaParticle_CharAura({ name }, character, seconds, code);
+}
+
+void AssaParticle_ParticleShot(smCHAR* from, smCHAR* target, const char* flight, const char* hit, DWORD hitSound, int yaw,
+	const char* carried)
 {
 	if ( !from || !target ) return;
 	POINT3D pos = { from->pX, from->pY + 20*fONE, from->pZ };
 	int i = GetAssaEffect();
 	AssaSkillParticleShot *shot = new AssaSkillParticleShot;
-	shot->Start(&pos, target, flight, hit, hitSound, yaw);
+	shot->Start(&pos, target, flight, hit, hitSound, yaw, carried);
 	cAssaEffect[i] = shot;
 }
 

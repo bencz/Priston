@@ -943,5 +943,8 @@ damage path is entered.
 
 While Alas, Inpes, Advent Migal, Advent Midranda, Rain Maker, Creed, Rage, Deep Breath, Nerves of Steel or Hard Training runs, the local player's play data
 carries a `smTRANSCODE_EFFECT_KEEPSKILL` entry {`SKILL_PLAY` byte, milliseconds left}
-(`KeptClassSkill`). Other clients draw the matching aura, and Migal's or Midranda's companion, for
-that time (`KeepAssassinSkill`, `KeepShamanSkill`, `KeepMartialArtistSkill`), so players arriving later still see them.
+(`KeptClassSkill`). Other clients draw the matching aura (`KeepAssassinSkill`, `KeepShamanSkill`,
+`KeepMartialArtistSkill`), so players arriving later still see it, and Migal's or Midranda's companion for the
+time left. As in the ePT client (0x4267c2), each packet refreshes the aura for `KeptAuraSeconds` (5 s), not for
+the owner's whole remaining time: once the owner stops advertising the buff (it ended, the owner died or entered a
+town) the aura fades within those seconds.

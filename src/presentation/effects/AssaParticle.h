@@ -8,6 +8,7 @@
 #ifndef _ASSA_PARTICLE_
 #define _ASSA_PARTICLE_
 
+#include <initializer_list>
 #include <optional>
 
 #include "presentation/effects/ActorRef.h"
@@ -405,11 +406,13 @@ private:
 class AssaSkillParticleShot : public cASSAEFFECT
 {
 public:
-	void Start(POINT3D* pCur, smCHAR* target, const char* flight, const char* hit, DWORD hitSound, int yaw);
+	// carried: a second script that flies with the first (Piercing Ice, ePT 0x542924).
+	void Start(POINT3D* pCur, smCHAR* target, const char* flight, const char* hit, DWORD hitSound, int yaw,
+		const char* carried = nullptr);
 	void Main();
 
 private:
-	int			ParticleID = -1;
+	int			Particles[2] = {-1, -1};
 	smCHAR*		Target = nullptr;
 	DWORD		TargetSerial = 0;
 	const char*	HitParticle = nullptr;
@@ -417,22 +420,47 @@ private:
 	float		Velocity[3] = {};
 };
 
-// A particle script that follows a character for a number of seconds; casting the same skill
-// again on the same character extends it instead of stacking.
+// Where an aura's particles sit: the actor's feet (the ePT aura, 0x54382d), or a bone, as the ePT tier-5 hand and
+// weapon objects (0x543383 Final Spear, 0x541172 Evade Shot, 0x542110 Holy Benedic, 0x541e52 Crescent Moon). On a
+// bone the first script follows by position and the others are attached to it.
+enum class AuraAnchor { Feet, Weapon, LeftHand };
+
+// An aura lasts its seconds plus the fade.
+constexpr int AuraTicks(int seconds) { return (seconds + 2) * 70; }
+
+// A skill's particle scripts on its actor. They fade over the last two seconds, or as soon as the actor closes, dies
+// or stands in a village (ePT 0x5439c5), follow the actor and hide with it. Casting the same skill again on the same
+// actor extends it instead of stacking.
 class AssaSkillParticleAura : public cASSAEFFECT
 {
 public:
-	void Start(const char* name, smCHAR* character, int seconds, DWORD code);
-	void Extend(int seconds);
-	bool Matches(const smCHAR* character, DWORD code) const { return Character == character && Code == code; }
+	static constexpr int MaxParticles = 4;
+	static constexpr int FadeTicks = 140;
+
+	AssaSkillParticleAura();
+	~AssaSkillParticleAura();
+	AssaSkillParticleAura(const AssaSkillParticleAura &) = delete;
+	AssaSkillParticleAura &operator=(const AssaSkillParticleAura &) = delete;
+
+	void Start(std::initializer_list<const char*> names, smCHAR* character, int ticks, DWORD code,
+		AuraAnchor anchor = AuraAnchor::Feet);
+	void Extend(int ticks);
 	void Main();
 
+	// The running aura of a skill on an actor, if any.
+	static AssaSkillParticleAura* Find(const smCHAR* character, DWORD code);
+
 private:
-	const char*	Name = nullptr;
-	int			ParticleID = -1;
-	smCHAR*		Character = nullptr;
-	DWORD		Serial = 0;
-	DWORD		Code = 0;
+	void StartParticles();
+	void EndParticles();
+	void StopParticles();
+	bool Attached(int particle) const { return Anchor != AuraAnchor::Feet && particle > 0; }
+	POINT3D AnchorPosition(smCHAR& actor);
+
+	ActorRef	Actor;
+	AuraAnchor	Anchor = AuraAnchor::Feet;
+	const char*	Names[MaxParticles]{};
+	int			Particles[MaxParticles]{-1, -1, -1, -1};
 	bool		Ending = false;		// the particles were told to fade (their scripts can live for minutes)
 };
 

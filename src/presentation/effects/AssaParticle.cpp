@@ -2937,14 +2937,17 @@ POINT3D ChestOf(const smCHAR *character)
 }
 }
 
-void AssaSkillParticleShot::Start(POINT3D *pCur, smCHAR *target, const char *flight, const char *hit, DWORD hitSound, int yaw)
+void AssaSkillParticleShot::Start(POINT3D *pCur, smCHAR *target, const char *flight, const char *hit, DWORD hitSound, int yaw,
+	const char *carried)
 {
 	Posi = *pCur;
 	Target = target;
 	TargetSerial = target->dwObjectSerial;
 	HitParticle = hit;
 	HitSound = hitSound;
-	ParticleID = flight ? g_NewParticleMgr.Start(const_cast<char *>(flight), Posi) : -1;
+	const char *scripts[] = { flight, carried };
+	for ( int i = 0; i < 2; i++ )
+		Particles[i] = scripts[i] ? g_NewParticleMgr.Start(scripts[i], Posi) : -1;
 
 	// Leaves forward at a random speed, then steers onto the target.
 	GetRadian3D( Posi.x,Posi.y, Posi.z, target->pX, target->pY + ParticleHeight, target->pZ );
@@ -2958,8 +2961,7 @@ void AssaSkillParticleShot::Start(POINT3D *pCur, smCHAR *target, const char *fli
 void AssaSkillParticleShot::Main()
 {
 	if ( !Target->Flag || Target->dwObjectSerial != TargetSerial ) {
-		if ( ParticleID != -1 ) g_NewParticleMgr.SetStop(ParticleID);
-		ParticleID = -1;
+		for ( int &particle : Particles ) { g_NewParticleMgr.SetStop(particle); particle = -1; }
 		Time = Max_Time;
 		return;
 	}
@@ -2981,8 +2983,7 @@ void AssaSkillParticleShot::Main()
 	Posi.z += int(Velocity[2]);
 
 	if ( distance < 15.f*fONE || Time + 1 >= Max_Time ) {
-		if ( ParticleID != -1 ) g_NewParticleMgr.SetStop(ParticleID);
-		ParticleID = -1;
+		for ( int &particle : Particles ) { g_NewParticleMgr.SetStop(particle); particle = -1; }
 		if ( HitParticle ) g_NewParticleMgr.StartOneShot(HitParticle, aim);
 		if ( HitSound ) SkillPlaySound( HitSound, aim.x, aim.y, aim.z );
 		HitParticle = nullptr;
@@ -2991,49 +2992,132 @@ void AssaSkillParticleShot::Main()
 		return;
 	}
 
-	if ( ParticleID != -1 )
-		g_NewParticleMgr.SetPos(ParticleID, Priston::Render::Float3{ (float)Posi.x, (float)Posi.y, (float)Posi.z });
+	for ( int particle : Particles )
+		g_NewParticleMgr.SetPos(particle, Priston::Render::Float3{ (float)Posi.x, (float)Posi.y, (float)Posi.z });
 }
 
-void AssaSkillParticleAura::Start(const char *name, smCHAR *character, int seconds, DWORD code)
+namespace
 {
-	Name = name;
-	Character = character;
-	Serial = character->dwObjectSerial;
-	Code = code;
-	Posi = ChestOf(character);
-	ParticleID = g_NewParticleMgr.Start(const_cast<char *>(name), Posi);
-	Extend(seconds);
+std::vector<AssaSkillParticleAura *> &LiveAuras()
+{
+	static std::vector<AssaSkillParticleAura *> auras;
+	return auras;
 }
 
-void AssaSkillParticleAura::Extend(int seconds)
+bool InVillage(const smCHAR &actor)
 {
-	Max_Time = Time + (seconds + 2) * 70;
-	if ( !Ending ) return;
-	if ( ParticleID != -1 ) g_NewParticleMgr.SetStop(ParticleID);
-	ParticleID = g_NewParticleMgr.Start(const_cast<char *>(Name), Posi);
+	return actor.OnStageField >= 0 && StageField[actor.OnStageField] &&
+		StageField[actor.OnStageField]->State == FIELD_STATE_VILLAGE;
+}
+}
+
+AssaSkillParticleAura::AssaSkillParticleAura()
+{
+	LiveAuras().push_back(this);
+}
+
+AssaSkillParticleAura::~AssaSkillParticleAura()
+{
+	StopParticles();
+	auto &auras = LiveAuras();
+	auras.erase(std::remove(auras.begin(), auras.end(), this), auras.end());
+}
+
+AssaSkillParticleAura *AssaSkillParticleAura::Find(const smCHAR *character, DWORD code)
+{
+	for ( AssaSkillParticleAura *aura : LiveAuras() )
+		if ( aura->CODE == code && aura->Time < aura->Max_Time && aura->Actor.Is(character) )
+			return aura;
+	return nullptr;
+}
+
+void AssaSkillParticleAura::Start(std::initializer_list<const char*> names, smCHAR *character, int ticks, DWORD code,
+	AuraAnchor anchor)
+{
+	int count = 0;
+	for ( const char *name : names )
+		if ( count < MaxParticles ) Names[count++] = name;
+	Actor = ActorRef::Of(character);
+	Anchor = anchor;
+	pChar = character;
+	CODE = code;
+	Posi = AnchorPosition(*character);
+	StartParticles();
+	Extend(ticks);
+}
+
+POINT3D AssaSkillParticleAura::AnchorPosition(smCHAR &actor)
+{
+	static constexpr const char *weapon[] = { "Bip weapon01", "Bip01 R Hand" };
+	static constexpr const char *leftHand[] = { "Bip01 L Hand" };
+	if ( Anchor != AuraAnchor::Feet ) {
+		const POINT3D rotation{ 0, (-actor.Angle.y + ANGLE_180) & ANGCLIP, 0 };
+		smLib3d::Matrix world;
+		const char *const *bones = Anchor == AuraAnchor::Weapon ? weapon : leftHand;
+		const int boneCount = Anchor == AuraAnchor::Weapon ? 2 : 1;
+		for ( int i = 0; i < boneCount; i++ )
+			if ( actor.GetNodeTransform(bones[i], actor.frame, rotation, world) )
+				return { int(world(0, 3) * fONE), int(world(1, 3) * fONE), int(world(2, 3) * fONE) };
+	}
+	return { actor.pX, actor.pY, actor.pZ };
+}
+
+void AssaSkillParticleAura::StartParticles()
+{
+	for ( int i = 0; i < MaxParticles; i++ )
+		if ( Names[i] ) Particles[i] = g_NewParticleMgr.Start(Names[i], Posi);
 	Ending = false;
 }
 
-// As the Holy Valor aura: the particles fade over the last three seconds while they still follow the character.
+void AssaSkillParticleAura::EndParticles()
+{
+	for ( int i = 0; i < MaxParticles; i++ ) {
+		if ( !Attached(i) ) {
+			g_NewParticleMgr.SetFastStop(Particles[i]);
+			continue;
+		}
+		g_NewParticleMgr.SetStop(Particles[i]);
+		Particles[i] = -1;
+	}
+	Ending = true;
+}
+
+void AssaSkillParticleAura::StopParticles()
+{
+	for ( int &particle : Particles ) {
+		g_NewParticleMgr.SetFastStop(particle);
+		g_NewParticleMgr.SetStop(particle);
+		particle = -1;
+	}
+}
+
+void AssaSkillParticleAura::Extend(int ticks)
+{
+	Max_Time = Time + ticks;
+	if ( !Ending ) return;
+	StopParticles();
+	StartParticles();
+}
+
 void AssaSkillParticleAura::Main()
 {
-	if ( !Character->Flag || Character->dwObjectSerial != Serial || Time + 1 >= Max_Time ) {
-		if ( ParticleID != -1 ) {
-			g_NewParticleMgr.SetFastStop(ParticleID);
-			g_NewParticleMgr.SetStop(ParticleID);
+	smCHAR *actor = Actor.Resolve();
+	if ( actor ) {
+		pChar = actor;
+		Posi = AnchorPosition(*actor);
+		const Priston::Render::Float3 position{ (float)Posi.x, (float)Posi.y, (float)Posi.z };
+		for ( int i = 0; i < MaxParticles; i++ ) {
+			if ( Attached(i) ) g_NewParticleMgr.SetAttachPos(Particles[i], position);
+			else g_NewParticleMgr.SetPos(Particles[i], position);
+			g_NewParticleMgr.SetRendering(Particles[i], actor->FlagShow);
 		}
-		ParticleID = -1;
-		Time = Max_Time;
-		return;
 	}
-	if ( !Ending && Time + 70*3 >= Max_Time ) {
-		if ( ParticleID != -1 ) g_NewParticleMgr.SetFastStop(ParticleID);
-		Ending = true;
+	if ( Ending ) return;
+	const bool gone = !actor || actor->MotionInfo->State == CHRMOTION_STATE_DEAD || InVillage(*actor);
+	if ( gone || Time + FadeTicks >= Max_Time ) {
+		Time = std::max(Time, Max_Time - FadeTicks);
+		EndParticles();
 	}
-	Posi = ChestOf(Character);
-	if ( ParticleID != -1 )
-		g_NewParticleMgr.SetPos(ParticleID, Priston::Render::Float3{ (float)Posi.x, (float)Posi.y, (float)Posi.z });
 }
 
 AssaSkill3BombShot::AssaSkill3BombShot()

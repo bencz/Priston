@@ -26,6 +26,7 @@
 #include "app/sinLinkHeader.h"
 #include "presentation/effects/HoNewParticleLinkHeader.h"
 #include "presentation/effects/controllers/HoNewEffectFunction.h"
+#include "presentation/effects/AssaParticle.h"
 #include "game/world/playsub.h"
 #include "game/skills/SkillSub.h"
 #include "game/skills/shared/SkillUseState.h"
@@ -104,7 +105,7 @@ bool Targeted( DWORD code )
 bool HasPlayerBuff( smCHAR *lpChar , DWORD code )
 {
 	if ( code==SKILL_THIRD_ANIMA ) return sinHasEffect( lpChar , SKILL_THIRD_ANIMA )!=FALSE;
-	return GetAssaUseEffect( lpChar , code )!=FALSE;
+	return AssaSkillParticleAura::Find( lpChar , code )!=nullptr;
 }
 
 // Third Anima goes on a Magician, Priestess or Shaman.
@@ -243,8 +244,7 @@ bool WeaponTip( smCHAR *lpChar , POINT3D &tip )
 
 void StartAura( smCHAR *lpChar , const char *first , const char *second , int seconds , DWORD code )
 {
-	AssaParticle_CharAura( first , lpChar , seconds , code );
-	AssaParticle_CharAura( second , lpChar , seconds , code );
+	AssaParticle_CharAura( { first , second } , lpChar , seconds , code );
 }
 
 void PowerEnhancementAura( smCHAR *lpChar , int seconds )
@@ -428,8 +428,7 @@ void BeginTierFiveSkill( smCHAR *lpChar , int skillCode )
 			break;
 		case SKILL_PLAY_FINAL_SPEAR:
 			if ( !lpChar->chrAttackTarget ) break;
-			AssaParticle_CharParticle( "Skill5_PikeMan_FinalSpear1" , lpChar );
-			AssaParticle_CharParticle( "Skill5_PikeMan_FinalSpear2" , lpChar );
+			AssaParticle_BoneParticles( { "Skill5_PikeMan_FinalSpear1" , "Skill5_PikeMan_FinalSpear2" } , lpChar , AuraTicks( 2 ) , AuraAnchor::Weapon );
 			break;
 		case SKILL_PLAY_AMPLIFIED:
 			AssaParticle_CharAura( "Skill5PikemanAmplified" , lpChar , 5 , SKILL_AMPLIFIED );
@@ -438,8 +437,7 @@ void BeginTierFiveSkill( smCHAR *lpChar , int skillCode )
 			SkillWeaponTrail( lpChar , 2.0f , "Ray03.bmp" );
 			break;
 		case SKILL_PLAY_EVADE_SHOT:
-			AssaParticle_CharParticle( "Skill5_Acher_EvadeShot2" , lpChar );
-			AssaParticle_CharParticle( "Skill5_Acher_EvadeShot3" , lpChar );
+			AssaParticle_BoneParticles( { "Skill5_Acher_EvadeShot2" , "Skill5_Acher_EvadeShot3" } , lpChar , AuraTicks( 3 ) , AuraAnchor::Weapon );
 			ParticleAhead( lpChar , "Skill5_Acher_Evade_ShotEffect" , 25 , 0xBB8 );
 			AssaParticle_CharParticle( "Skill5_Acher_EvadeShot4" , lpChar );
 			SkillPlaySound( SKILL_SOUND_PHYSICAL_ABSORB1 , lpChar->pX,lpChar->pY,lpChar->pZ );
@@ -455,14 +453,13 @@ void BeginTierFiveSkill( smCHAR *lpChar , int skillCode )
 			SkillPlaySound( SKILL_SOUND_EXTREME_SHIELD , lpChar->pX,lpChar->pY,lpChar->pZ );
 			break;
 		case SKILL_PLAY_CRESCENT_MOON:
-			AssaParticle_CharParticle( "Skill5_Knight_CrescentMoon1" , lpChar );
+			AssaParticle_BoneParticles( { "Skill5_Knight_CrescentMoon1" , "Skill5_Knight_CrescentMoon1" } , lpChar , 3*70 + 40 , AuraAnchor::Weapon );
 			break;
 		case SKILL_PLAY_SAINT_BLADE:
 			SkillPlaySound( SKILL_SOUND_SKILL_VANISH2 , lpChar->pX,lpChar->pY,lpChar->pZ );
 			break;
 		case SKILL_PLAY_HOLY_BENEDIC:
-			AssaParticle_CharParticle( "Skill5KnightHolyBenedicHand1" , lpChar );
-			AssaParticle_CharParticle( "Skill5KnightHolyBenedicHand2" , lpChar );
+			AssaParticle_BoneParticles( { "Skill5KnightHolyBenedicHand1" , "Skill5KnightHolyBenedicHand2" } , lpChar , AuraTicks( 3 ) , AuraAnchor::LeftHand );
 			SkillPlaySound( SKILL_SOUND_SKILL_RAGE_OF_ZECRAM3 , lpChar->pX,lpChar->pY,lpChar->pZ );
 			break;
 		case SKILL_PLAY_TALARIA:
@@ -751,8 +748,7 @@ int EventTierFiveSkill( smCHAR *lpChar )
 	case SKILL_PLAY_PIERCING_ICE:
 		SkillPlaySound( SKILL_SOUND_SKILL_RAGE_OF_ZECRAM2 , lpChar->pX,lpChar->pY,lpChar->pZ );
 		if ( !lpTarget ) break;
-		AssaParticle_ParticleShot( lpChar , lpTarget , "Skill5PriestessPiercingIce1" , "Skill5PriestessPiercingIceHit" , 0 , 0 );
-		AssaParticle_CharParticle( "Skill5PriestessPiercingIce2" , lpChar );
+		AssaParticle_ParticleShot( lpChar , lpTarget , "Skill5PriestessPiercingIce1" , "Skill5PriestessPiercingIceHit" , 0 , 0 , "Skill5PriestessPiercingIce2" );
 		if ( local ) SendSpellHit( lpTarget , lpChar->AttackSkil );
 		SkillPlaySound( SKILL_SOUND_SKILL_VENOM_SPEAR2 , lpChar->pX,lpChar->pY,lpChar->pZ );
 		break;

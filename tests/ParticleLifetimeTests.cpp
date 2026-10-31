@@ -5,6 +5,7 @@
 #include "app/playmain.h"
 #include "presentation/effects/AssaParticle.h"
 #include "presentation/effects/AssaUtil.h"
+#include "presentation/effects/hoAssaParticleEffect.h"
 #include "presentation/effects/HoNewParticleLinkHeader.h"
 
 #include <iostream>
@@ -103,28 +104,158 @@ void RequireParticleIdsAndBudget(HoNewParticleResMgr& resources)
     Require(manager.RunningCount() == 0, "an endless particle started with no owner emits forever");
 }
 
-// A skill aura follows its character for the buff's time and its particles fade within three seconds of the end, even
-// when the script keeps a particle alive for minutes (Alas: lifetime 1000 s with a looping event timer).
-void RequireAuraEnds()
+// Runs an aura's effect ticks and the particle clock together, as MainAssaEffect and the frame do.
+void Tick(AssaSkillParticleAura& aura, int frames)
 {
-    Require(g_NewParticleResMgr.LoadScript(const_cast<char*>("Effect\\Particle\\Script\\Alas.part")), "cannot load Alas");
-    smCHAR character{};
-    character.Flag = TRUE;
-    character.dwObjectSerial = 7;
-    constexpr int seconds = 2;
-    AssaSkillParticleAura aura;
-    aura.Start("Alas", &character, seconds, 0x1234);
-    Require(g_NewParticleMgr.RunningCount() == 1, "the aura's particles did not start");
     constexpr float step = 1.0f / 70.0f;
-    while (aura.Time < aura.Max_Time)
+    for (int frame = 0; frame < frames && aura.Time < aura.Max_Time; ++frame)
     {
         ++aura.Time;
         aura.Main();
-        character.pX += fONE;
         g_NewParticleMgr.Main(0.0f, step);
     }
-    for (int frame = 0; frame < 70 * 4; ++frame) g_NewParticleMgr.Main(0.0f, step);
-    Require(g_NewParticleMgr.RunningCount() == 0, "the Alas aura's particles outlived the buff");
+}
+
+void Settle()
+{
+    for (int frame = 0; frame < 70 * 4; ++frame) g_NewParticleMgr.Main(0.0f, 1.0f / 70.0f);
+}
+
+// A skill aura follows its character for the buff's time and its particles fade within three seconds of the end, even
+// when the script keeps a particle alive for minutes (Alas: lifetime 1000 s with a looping event timer). As the ePT
+// aura, it also ends when the character dies or closes, and it stays with the local player when the game moves the
+// player to another object.
+void RequireAuraEnds()
+{
+    Require(g_NewParticleResMgr.LoadScript(const_cast<char*>("Effect\\Particle\\Script\\Alas.part")), "cannot load Alas");
+    Require(g_NewParticleResMgr.LoadScript(const_cast<char*>("Effect\\Particle\\Script\\Inpes.part")), "cannot load Inpes");
+    constexpr DWORD code = 0x1234;
+    smMOTIONINFO standing{};
+    smMOTIONINFO dead{};
+    dead.State = CHRMOTION_STATE_DEAD;
+    const auto actor = [&](DWORD serial) {
+        smCHAR character{};
+        character.Flag = character.FlagShow = TRUE;
+        character.dwObjectSerial = serial;
+        character.OnStageField = -1;
+        character.MotionInfo = &standing;
+        return character;
+    };
+
+    {
+        smCHAR character = actor(7);
+        AssaSkillParticleAura aura;
+        aura.Start({"Alas"}, &character, AuraTicks(2), code);
+        Require(g_NewParticleMgr.RunningCount() == 1, "the aura's particles did not start");
+        Require(AssaSkillParticleAura::Find(&character, code) == &aura, "the running aura cannot be found");
+        while (aura.Time < aura.Max_Time)
+        {
+            Tick(aura, 1);
+            character.pX += fONE;
+        }
+        Settle();
+        Require(g_NewParticleMgr.RunningCount() == 0, "the Alas aura's particles outlived the buff");
+        Require(!AssaSkillParticleAura::Find(&character, code), "an ended aura still counts as running");
+    }
+
+    for (const bool dies : {true, false})
+    {
+        smCHAR character = actor(8);
+        AssaSkillParticleAura aura;
+        aura.Start({"Alas", "Inpes"}, &character, AuraTicks(240), code);
+        Require(g_NewParticleMgr.RunningCount() == 2, "an aura of two scripts did not start both");
+        Tick(aura, 70);
+        if (dies) character.MotionInfo = &dead;
+        else character.Close();
+        Tick(aura, AssaSkillParticleAura::FadeTicks + 1);
+        Settle();
+        Require(aura.Time >= aura.Max_Time && g_NewParticleMgr.RunningCount() == 0,
+            dies ? "the aura stayed on a dead character" : "the aura stayed after its character closed");
+    }
+
+    smCHAR* previous = lpCurPlayer;
+    smCHAR before = actor(9), after{};
+    lpCurPlayer = &before;
+    {
+        AssaSkillParticleAura aura;
+        aura.Start({"Alas"}, &before, AuraTicks(240), code);
+        after = before;
+        after.pX = 50 * fONE;
+        lpCurPlayer = &after;
+        Tick(aura, 1);
+        const bool followed = aura.pChar == &after && aura.Posi.x == after.pX &&
+            AssaSkillParticleAura::Find(&after, code) == &aura;
+        lpCurPlayer = previous;
+        Require(followed, "the local player's aura stayed on the player's previous object");
+    }
+    lpCurPlayer = previous;
+    Settle();
+}
+
+// Endless hand and weapon scripts of tier 5 sit on their bone for the ePT object's time and then end; before, they
+// were started without an owner and emitted for the rest of the session.
+void RequireBoneParticlesEnd()
+{
+    smLib3d::Asset skeleton;
+    skeleton.nodes.resize(2);
+    skeleton.nodes[0].name = "Bip weapon01";
+    skeleton.nodes[1].name = "Bip01 L Hand";
+    auto model = std::make_shared<Priston::Assets::CharacterModel>();
+    model->model = std::make_shared<const smLib3d::Model>(std::move(skeleton));
+    smMOTIONINFO standing{};
+    const struct { const char* first; const char* second; AuraAnchor anchor; int ticks; } objects[] = {
+        {"Skill5_PikeMan_FinalSpear1", "Skill5_PikeMan_FinalSpear2", AuraAnchor::Weapon, AuraTicks(2)},
+        {"Skill5KnightHolyBenedicHand1", "Skill5KnightHolyBenedicHand2", AuraAnchor::LeftHand, AuraTicks(3)},
+    };
+    for (const auto& object : objects)
+    {
+        for (const char* name : {object.first, object.second})
+        {
+            const std::string path = std::string("Effect\\Particle\\Script\\") + name + ".part";
+            Require(g_NewParticleResMgr.LoadScript(const_cast<char*>(path.c_str())), "cannot load " + path);
+        }
+        Require(g_NewParticleResMgr.FindScript(object.first)->Endless, std::string(object.first) + " is not endless");
+        smCHAR caster{};
+        caster.Flag = caster.FlagShow = TRUE;
+        caster.dwObjectSerial = 41;
+        caster.OnStageField = -1;
+        caster.SetModels(model);
+        caster.MotionInfo = &standing;
+        AssaSkillParticleAura particles;
+        particles.Start({object.first, object.second}, &caster, object.ticks, 0, object.anchor);
+        Require(g_NewParticleMgr.RunningCount() == 2, std::string(object.first) + " did not start both scripts");
+        Tick(particles, object.ticks);
+        Settle();
+        Require(particles.Time >= particles.Max_Time && g_NewParticleMgr.RunningCount() == 0,
+            std::string(object.first) + " outlived its object");
+    }
+}
+
+// A remote player's kept buff refreshes one aura for a few seconds per packet: it never stacks, and it fades soon
+// after the packets stop.
+void RequireKeptAuraRefresh()
+{
+    smMOTIONINFO standing{};
+    smCHAR remote{};
+    remote.Flag = remote.FlagShow = TRUE;
+    remote.dwObjectSerial = 31;
+    remote.OnStageField = -1;
+    remote.MotionInfo = &standing;
+    constexpr DWORD code = 0x5678;
+    for (int packet = 0; packet < 10; ++packet)
+    {
+        AssaParticle_CharAura("Alas", &remote, KeptAuraSeconds, code);
+        AssaSkillParticleAura* aura = AssaSkillParticleAura::Find(&remote, code);
+        Require(aura != nullptr && g_NewParticleMgr.RunningCount() == 1, "a kept buff stacked its aura");
+        Tick(*aura, 35);
+    }
+    AssaSkillParticleAura* aura = AssaSkillParticleAura::Find(&remote, code);
+    Tick(*aura, 70 * (KeptAuraSeconds + 2));
+    Settle();
+    Require(aura->Time >= aura->Max_Time && g_NewParticleMgr.RunningCount() == 0,
+        "a kept aura outlived its last packet by more than its refresh");
+    for (cASSAEFFECT*& effect : cAssaEffect)
+        if (effect == aura) { AssaRetireEffect(effect); effect = nullptr; }
 }
 
 // A trail outlives no actor: leaving the field closes a monster or player mid-swing, and its slot may hold another
@@ -213,6 +344,8 @@ int RunParticleLifetimeTests()
     RequireEnds(resources, "SoulShock", 5.0f);
     RequireParticleIdsAndBudget(resources);
     RequireAuraEnds();
+    RequireKeptAuraRefresh();
+    RequireBoneParticlesEnd();
     RequireTrailsEndWithActor();
     std::cout << "One-shot skill particles, skill auras and monster blurs end after their time.\n";
     return 0;

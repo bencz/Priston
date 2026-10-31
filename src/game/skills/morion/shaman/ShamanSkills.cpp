@@ -477,10 +477,10 @@ int KeepShamanSkill( smCHAR *lpChar , DWORD play , int remainingMs )
 	if ( !skill || remainingMs<=0 ) return FALSE;
 	const int seconds = remainingMs/1000;
 	if ( skill->Kind==Cast::PartyBuff ) {
-		AssaParticle_CharAura( skill->Event , lpChar , seconds , skill->Code );
+		AssaParticle_CharAura( skill->Event , lpChar , KeptAuraSeconds , skill->Code );
 		SkillShamanCompanion( lpChar , (float)seconds , skill->Code );
 	}
 	else if ( skill->Kind==Cast::SelfBuff )
-		AssaParticle_CharAura( skill->Event , lpChar , seconds , skill->Code );
+		AssaParticle_CharAura( skill->Event , lpChar , KeptAuraSeconds , skill->Code );
 	return TRUE;
 }

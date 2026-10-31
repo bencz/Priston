@@ -614,6 +614,35 @@ geometry tint it changed. Two kinds supply the points:
 - `AssaSkillWeaponMotionBlur` (`SkillWeaponTrail`, default texture `ft3_boneCrash.bmp`): the base and tip of the
   right-hand weapon (`HvRightHand.SizeMax`), tilted 9 degrees for two-handed weapons.
 
+### `AssaSkillParticleAura`
+**Files:** `src/presentation/effects/AssaParticle.h/.cpp`; `AssaParticle_CharAura`, `AssaParticle_BoneParticles` and
+`AssaParticle_ParticleShot` in `hoAssaParticleEffect.cpp`
+
+One to four particle scripts on an actor, followed through an `ActorRef`, for a number of effect ticks. It is
+both the ePT aura (0x54382d/0x5438bb) and the ePT tier-5 hand and weapon objects (0x543383 Final Spear, 0x541172
+Evade Shot, 0x542110 Holy Benedic, 0x541e52 Crescent Moon), which share its end rule:
+
+- **Anchor.** `AuraAnchor::Feet` keeps the scripts at the actor's position (the ePT aura adds no height).
+  `Weapon` uses the `Bip weapon01` node, else `Bip01 R Hand`; `LeftHand` uses `Bip01 L Hand`, evaluated at the
+  actor's frame. On a bone the first script follows by position and the others are attached to the emitter.
+- **End.** The particles end `FadeTicks` (140, two seconds) before the end, or as soon as the actor cannot be
+  resolved (closed, slot reused, no motion), is in the dead motion or stands on a village field. Then the time
+  jumps to the fade, the following scripts fast-stop and attached ones stop; the effect keeps following the actor
+  during the fade. An extension during the fade restarts the scripts. Destroying the effect stops whatever it
+  still holds.
+- **Visibility.** Every tick the particles hide with the actor (`FlagShow`).
+
+`AssaParticle_CharAura(names, actor, seconds, code)` is the skill aura: `AuraTicks(seconds)` = (seconds + 2) * 70,
+and it extends the running aura of that code on that actor instead of starting another.
+`AssaSkillParticleAura::Find(actor, code)` looks it up among the live auras; the aura also carries the code in
+`CODE` and its resolved actor in `pChar`, and `HasPlayerBuff` (tier 5) refuses a recast of Holy Benedic or Talaria
+while it runs. `AssaParticle_BoneParticles(names, actor, ticks, anchor)` is a hand or weapon object: it never merges
+with another. Their times: Final Spear `AuraTicks(2)`, Evade Shot and Holy Benedic `AuraTicks(3)`, Crescent Moon
+3 * 70 + 40 with two copies of its script.
+
+`AssaParticle_ParticleShot` can carry a second script that flies with the first and stops on the hit (Piercing Ice:
+the ePT projectile 0x542924 owns both).
+
 ### Third-tier skill effect classes
 
 All named `AssaSkill3*` in `src/presentation/effects/AssaParticle.h`. Each encapsulates one complex skill visual:

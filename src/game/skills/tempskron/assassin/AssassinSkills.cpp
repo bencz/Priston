@@ -365,8 +365,10 @@ int EventAssassinSkill( smCHAR *lpChar )
 void AlasPartyMember( smCHAR *lpChar , int point )
 {
 	if ( point<1 || point>10 ) return;
+	// A running Alas is kept, not refreshed.
+	if ( lpChar==lpCurPlayer && cSkill.SearchContiueSkillIndex( SKILL_ALAS ) ) return;
 	AssaParticle_CharAura( "Alas" , lpChar , Alas_Time[point-1] , SKILL_ALAS );
-	if ( lpChar!=lpCurPlayer || cSkill.SearchContiueSkillIndex( SKILL_ALAS ) ) return;
+	if ( lpChar!=lpCurPlayer ) return;
 
 	GrantContinueSkill( SKILL_ALAS , Alas_Time[point-1] , point );
 }
@@ -387,6 +389,6 @@ int KeepAssassinSkill( smCHAR *lpChar , DWORD play , int remainingMs )
 {
 	const AssassinSkill *skill = FindByPlay( assassinSkills , play );
 	if ( !skill || remainingMs<=0 || (skill->Play!=SKILL_PLAY_ALAS && skill->Play!=SKILL_PLAY_INPES) ) return FALSE;
-	AssaParticle_CharAura( skill->Event , lpChar , remainingMs/1000 , skill->Code );
+	AssaParticle_CharAura( skill->Event , lpChar , KeptAuraSeconds , skill->Code );
 	return TRUE;
 }

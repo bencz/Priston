@@ -1,6 +1,10 @@
 #ifndef _HO_ASSA_PARTICLE_EFFECT_
 #define _HO_ASSA_PARTICLE_EFFECT_
 
+#include <initializer_list>
+
+enum class AuraAnchor;
+
 
 
 
@@ -146,13 +150,20 @@ void AssaParticle_ChainLance(POINT3D *pPosi);
 
 //3차 스킬 아처
 void AssaParticle_ElementalShotFire(POINT3D* pCur, POINT3D* pDest);
-// Particle scripts on characters: a one-shot at the chest, a timed aura that follows them (refreshed
-// by the same skill code), and a projectile homing on the target.
+// Particle scripts on characters: a one-shot at the chest, a timed aura of one or more scripts that follows them
+// (refreshed by the same skill code), and a projectile homing on the target.
 void AssaParticle_CharParticle(const char* name, smCHAR* character);
 void AssaParticle_PressOfDeity( smCHAR *pTarget );
 int AssaParticle_TigerCannon(smCHAR *caster, smCHAR *target);
+// A remote player's kept buff refreshes its aura for this long per play-data packet (ePT 0x4267c2), so the aura
+// fades soon after the owner stops advertising the buff.
+constexpr int KeptAuraSeconds = 5;
 void AssaParticle_CharAura(const char* name, smCHAR* character, int seconds, DWORD code);
-void AssaParticle_ParticleShot(smCHAR* from, smCHAR* target, const char* flight, const char* hit, DWORD hitSound, int yaw);
+void AssaParticle_CharAura(std::initializer_list<const char*> names, smCHAR* character, int seconds, DWORD code);
+// Scripts on a bone of the actor for a fixed number of effect ticks, as the ePT tier-5 hand and weapon objects.
+void AssaParticle_BoneParticles(std::initializer_list<const char*> names, smCHAR* character, int ticks, AuraAnchor anchor);
+void AssaParticle_ParticleShot(smCHAR* from, smCHAR* target, const char* flight, const char* hit, DWORD hitSound, int yaw,
+	const char* carried = nullptr);
 void AssaParticle_ElementalShotLighting(POINT3D* pCur, POINT3D* pDest);
 void AssaParticle_GoldenFalcon(smCHAR *pChar, int liveCount);
 void AssaParticle_BombHit1(POINT3D *pPosi);
