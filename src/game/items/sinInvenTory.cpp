@@ -1397,6 +1397,7 @@ void cINVENTORY::RButtonDown(int x , int y)
 	
 	if(SelectInvenItemIndex){ //귀환 아아템 
 		cHelpPet.PetMessage("*InvenTory_Item",2);
+		if( EliteQuestUseItem( InvenItem[SelectInvenItemIndex-1].sItemInfo.CODE ) ) return;
 		//복주머니를 퍼즐로 바꾼다
 		if((InvenItem[SelectInvenItemIndex-1].sItemInfo.CODE & sinITEM_MASK2) == sinPZ1 || (InvenItem[SelectInvenItemIndex-1].sItemInfo.CODE & sinITEM_MASK2) == sinPZ2){
 			if(InvenItem[SelectInvenItemIndex-1].sItemInfo.PotionCount <= 1){

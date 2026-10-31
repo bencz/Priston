@@ -21,6 +21,7 @@
 
 #include "Server/onserver.h"
 #include "Server/ChangeJob5QuestServer.h"
+#include "Server/QuestNpc.h"
 
 #include <cstdint>
 #include <cstring>
@@ -29,8 +30,6 @@ using namespace Priston::ChangeJob5Quest;
 
 namespace
 {
-// How close the player stands to the NPC a step happens at (world units).
-constexpr int NPC_TALK_DISTANCE = 300;
 constexpr DWORD HUNT_MILLISECONDS = HUNT_SECONDS*1000;
 constexpr DWORD FIGHT_MILLISECONDS = FIGHT_SECONDS*1000;
 
@@ -63,40 +62,9 @@ void Reply( rsPLAYINFO *lpPlayInfo , int event )
 	lpPlayInfo->lpsmSock->Send2( reinterpret_cast<char *>( &reply ) , reply.size , TRUE );
 }
 
-bool IsWithinTalkDistance( const smCHAR &npc , const rsPLAYINFO *lpPlayInfo )
-{
-	const std::int64_t x = (npc.pX-lpPlayInfo->Position.x)>>FLOATNS;
-	const std::int64_t z = (npc.pZ-lpPlayInfo->Position.z)>>FLOATNS;
-	return x*x+z*z<=static_cast<std::int64_t>( NPC_TALK_DISTANCE )*NPC_TALK_DISTANCE;
-}
-
-template<class Match>
-bool IsNearNpc( const rsPLAYINFO *lpPlayInfo , Match match )
-{
-	for ( int cnt=0;cnt<AUTOPLAYER_MAX;cnt++ ) {
-		const smCHAR &npc = chrAutoPlayer[cnt];
-		if ( !npc.Flag || npc.smCharInfo.State!=smCHAR_STATE_NPC || !match( npc ) ) continue;
-		if ( IsWithinTalkDistance( npc , lpPlayInfo ) ) return true;
-	}
-	return false;
-}
-
-bool IsAtSkillMaster( const rsPLAYINFO *lpPlayInfo )
-{
-	return IsNearNpc( lpPlayInfo , []( const smCHAR &npc ) { return npc.smMonsterInfo.SkillMaster!=0; } );
-}
-
 bool IsAtHosean( const rsPLAYINFO *lpPlayInfo )
 {
-	return IsNearNpc( lpPlayInfo , []( const smCHAR &npc ) { return npc.smCharInfo.wPlayClass[0]==HOSEAN_NPC_CLASS; } );
-}
-
-// The progress proves each step; the tokens follow it. The client deletes the same items when it receives the reply,
-// and a copy it keeps fails the logout item check.
-void TakeInventoryItems( rsPLAYINFO *lpPlayInfo , DWORD code )
-{
-	for ( int cnt=0;cnt<INVEN_ITEM_INFO_MAX;cnt++ )
-		if ( lpPlayInfo->InvenItemInfo[cnt].dwCode==code ) lpPlayInfo->InvenItemInfo[cnt].dwCode = 0;
+	return rsQuestIsNearNpcClass( lpPlayInfo , HOSEAN_NPC_CLASS );
 }
 
 bool IsArenaFighter( const rsPLAYINFO *lpPlayInfo )
@@ -174,7 +142,7 @@ void LoseFight( rsPLAYINFO *lpPlayInfo , int event )
 
 int Start( rsPLAYINFO *lpPlayInfo )
 {
-	if ( lpPlayInfo->spChangeJob5Quest.Quest.State!=STATE_NONE || !IsAtSkillMaster( lpPlayInfo ) ||
+	if ( lpPlayInfo->spChangeJob5Quest.Quest.State!=STATE_NONE || !rsQuestIsAtSkillMaster( lpPlayInfo ) ||
 		!CanStart( lpPlayInfo->smCharInfo.Level , lpPlayInfo->smCharInfo.ChangeJob , lpPlayInfo->bSkillPoint ) )
 		return EVENT_REFUSED;
 	StartHunt( lpPlayInfo , STATE_HUNT1 );
@@ -184,7 +152,7 @@ int Start( rsPLAYINFO *lpPlayInfo )
 int ReportHunt( rsPLAYINFO *lpPlayInfo )
 {
 	Session &quest = lpPlayInfo->spChangeJob5Quest;
-	if ( !HuntComplete( quest.Quest ) || !SecondsUntil( quest.Deadline ) || !IsAtSkillMaster( lpPlayInfo ) )
+	if ( !HuntComplete( quest.Quest ) || !SecondsUntil( quest.Deadline ) || !rsQuestIsAtSkillMaster( lpPlayInfo ) )
 		return EVENT_REFUSED;
 	rsPutItem( lpPlayInfo , MOON_STONE );
 	quest.Quest.State++;
@@ -195,7 +163,7 @@ int ReportHunt( rsPLAYINFO *lpPlayInfo )
 int NextStep( rsPLAYINFO *lpPlayInfo )
 {
 	Session &quest = lpPlayInfo->spChangeJob5Quest;
-	if ( !IsAtSkillMaster( lpPlayInfo ) ) return EVENT_REFUSED;
+	if ( !rsQuestIsAtSkillMaster( lpPlayInfo ) ) return EVENT_REFUSED;
 	if ( quest.Quest.State==STATE_HUNT3_DONE ) {
 		quest.Quest.State = STATE_SEEK_HOSEAN;
 		return EVENT_SENT_TO_HOSEAN;
@@ -233,7 +201,7 @@ int SummonHestian( rsPLAYINFO *lpPlayInfo )
 		return EVENT_REFUSED;
 	const smCHAR *lpHosean = srFindCharFromSerial( quest.ArenaNpcSerial );
 	if ( !lpHosean ) return EVENT_REFUSED;
-	if ( !IsWithinTalkDistance( *lpHosean , lpPlayInfo ) ) return EVENT_REFUSED;
+	if ( !rsQuestIsWithinTalkDistance( *lpHosean , lpPlayInfo ) ) return EVENT_REFUSED;
 
 	// Opening the quest monster also removes the arena Hosean (both are linked to the fighter).
 	smCHAR *lpHestian = OpenMonster_QuestArena( lpPlayInfo , SIN_QUEST_CODE_CHANGEJOB5 );
@@ -258,7 +226,7 @@ int TakeGem( rsPLAYINFO *lpPlayInfo )
 {
 	Session &quest = lpPlayInfo->spChangeJob5Quest;
 	if ( quest.Quest.State!=STATE_WON || !IsAtHosean( lpPlayInfo ) ) return EVENT_REFUSED;
-	TakeInventoryItems( lpPlayInfo , MOON_STONE );
+	rsQuestTakeInventoryItems( lpPlayInfo , MOON_STONE );
 	rsPutItem( lpPlayInfo , GEM_OF_HESTIAN );
 	quest.Quest.State = STATE_GEM;
 	return EVENT_GEM_GIVEN;
@@ -268,9 +236,9 @@ int RankUp( rsPLAYINFO *lpPlayInfo )
 {
 	Session &quest = lpPlayInfo->spChangeJob5Quest;
 	if ( quest.Quest.State!=STATE_GEM || lpPlayInfo->smCharInfo.ChangeJob!=REQUIRED_CHANGE_JOB ||
-		lpPlayInfo->smCharInfo.Level<REQUIRED_LEVEL || !IsAtSkillMaster( lpPlayInfo ) )
+		lpPlayInfo->smCharInfo.Level<REQUIRED_LEVEL || !rsQuestIsAtSkillMaster( lpPlayInfo ) )
 		return EVENT_REFUSED;
-	TakeInventoryItems( lpPlayInfo , GEM_OF_HESTIAN );
+	rsQuestTakeInventoryItems( lpPlayInfo , GEM_OF_HESTIAN );
 	quest.Quest = Progress{};
 	lpPlayInfo->smCharInfo.ChangeJob = CHANGE_JOB_MAX;
 	lpPlayInfo->spChangeJob_Granted = CHANGE_JOB_MAX;

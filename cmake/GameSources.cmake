@@ -237,6 +237,8 @@ set(PRISTON_ORIGINAL_SOURCES
     "${PROJECT_SOURCE_DIR}/src/game/quests/sinQuest.cpp"
     "${PROJECT_SOURCE_DIR}/src/game/quests/ChangeJob5Quest.cpp"
     "${PROJECT_SOURCE_DIR}/src/game/quests/ChangeJob5QuestClient.cpp"
+    "${PROJECT_SOURCE_DIR}/src/game/quests/EliteQuest.cpp"
+    "${PROJECT_SOURCE_DIR}/src/game/quests/EliteQuestClient.cpp"
     "${PROJECT_SOURCE_DIR}/src/game/world/events/sinSOD2.cpp"
     "${PROJECT_SOURCE_DIR}/src/game/items/sinShop.cpp"
     "${PROJECT_SOURCE_DIR}/src/game/skills/sinSkill.cpp"
@@ -256,6 +258,8 @@ set(PRISTON_SERVER_SOURCES
     "${PROJECT_SOURCE_DIR}/src/Server/PartySever.cpp"
     "${PROJECT_SOURCE_DIR}/src/Server/Svr_Damge.cpp"
     "${PROJECT_SOURCE_DIR}/src/Server/ChangeJob5QuestServer.cpp"
+    "${PROJECT_SOURCE_DIR}/src/Server/EliteQuestServer.cpp"
+    "${PROJECT_SOURCE_DIR}/src/Server/QuestNpc.cpp"
     "${PROJECT_SOURCE_DIR}/src/Server/data/FixedNpcFile.cpp"
     "${PROJECT_SOURCE_DIR}/src/Server/openlive.cpp"
 )

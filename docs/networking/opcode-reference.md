@@ -347,6 +347,8 @@ Columns:
 | `smTRANSCODE_QUEST_MESSAGE` | `0x50320D00` | Quest | S→C | `smTRANS_COMMAND` | netplay.cpp (recv) | OnSever.cpp (send) |
 | `smTRANSCODE_CHANGEJOB5_QUEST` | `0x50320D10` | Quest | C→S | `TRANS_CHANGEJOB5_QUEST` (Message = action) | ChangeJob5QuestClient.cpp (send, data-server socket) | ChangeJob5QuestServer.cpp (`rsChangeJob5QuestRequest`) |
 | `smTRANSCODE_CHANGEJOB5_QUEST_STATE` | `0x50320D20` | Quest | S→C | `TRANS_CHANGEJOB5_QUEST` (Message = event, full progress) | netplay.cpp → `ChangeJob5QuestReceive` | ChangeJob5QuestServer.cpp |
+| `smTRANSCODE_ELITE_QUEST` | `0x50320D30` | Quest | C→S | `TRANS_ELITE_QUEST` (Message = action, Quest = quest id) | EliteQuestClient.cpp (send, data-server socket) | EliteQuestServer.cpp (`rsEliteQuestRequest`) |
+| `smTRANSCODE_ELITE_QUEST_STATE` | `0x50320D40` | Quest | S→C | `TRANS_ELITE_QUEST` (Message = event, progress, completed log, experience) | netplay.cpp → `EliteQuestReceive` | EliteQuestServer.cpp |
 
 ### 3.17 Seal of Darkness (SoD)
 

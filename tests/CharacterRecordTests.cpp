@@ -114,8 +114,8 @@ void CheckSkillPointRules()
     const int elite = (character.Level - 58) / 2;
     for (int point = 0; point < elite + 3; ++point) ++skills.bSkillPoint[ELITE_SKILL_FIRST_SLOT - 1 + point % 4];
     Require(!check(skills, 0), "elite points beyond the level's pool were accepted");
-    Require(check(skills, QUESTBIT_ELITE_110), "the level 110 quest's elite points were not counted");
-    Require(!check(skills, QUESTBIT_ELITE_106), "the level 106 quest gave more than its two points");
+    Require(check(skills, Priston::EliteQuest::CompletedBit(0x10d)), "the level 110 quest's elite points were not counted");
+    Require(!check(skills, Priston::EliteQuest::CompletedBit(0x105)), "the level 106 quest gave more than its two points");
 
     RECORD_SKILL tooHigh{};
     tooHigh.bSkillPoint[0] = SKILL_POINT_MAX + 1;

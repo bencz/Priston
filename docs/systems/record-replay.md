@@ -200,7 +200,10 @@ The large gameplay metadata block within `TRANS_RECORD_DATA`. All fields are per
 | `wSkillDelayUsing[2]` | `WORD[2]` | Skill Delay billing item code and remaining minutes |
 | `TotalSubExp_High` | `int` | Offset 376 (pinned by `static_assert` in `src/serialization/LegacyRecordData.cpp`). High 32 bits of the 64-bit `TotalSubExp`; not masked. Taken from the former reserve, so saves written before it existed hold 0 here. |
 | `TotalExp_High` | `int` | Offset 380 (pinned by the same `static_assert`). High 32 bits of the 64-bit `TotalExp`; **not** XOR'd with `PosX` (only the low word is masked). Older saves hold 0. |
-| `dwTemp2[32]` | `DWORD[32]` | Offsets 384–511. Reserved for future expansion (was `dwTemp2[34]` before the two high words were carved out of it) |
+| `TotalSubExp_High`, `TotalExp_High` | `int` | Offsets 392 and 396: high words of the session experience totals |
+| `ChangeJob5Quest` | `Priston::ChangeJob5Quest::Progress` | Offsets 400–415: tier-5 quest progress (server-written) |
+| `EliteQuest` | `Priston::EliteQuest::Progress` | Offsets 416–435: elite skill-point quest progress (server-written) |
+| `dwTemp2[19]` | `DWORD[19]` | Offsets 436–511. Reserved |
 
 `sizeof(sGAME_SAVE_INFO)` stays exactly 512 bytes (`static_assert` in `src/serialization/LegacyRecordData.cpp`, which copies the block byte-for-byte into and out of the serialized record).
 

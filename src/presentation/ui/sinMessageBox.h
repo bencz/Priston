@@ -185,8 +185,9 @@
 
 #define MESSAGE_CHANGE_JOB5				63	// tier-5 quest: start
 #define MESSAGE_CHANGE_JOB5_2			64	// tier-5 quest: rank up
+#define MESSAGE_ELITE_QUEST				65	// elite skill-point quests: accept
 
-#define MESSAGE3_MAX					65
+#define MESSAGE3_MAX					66
 
 struct sMESSAGEBOX{
 	char MessageDoc[64];

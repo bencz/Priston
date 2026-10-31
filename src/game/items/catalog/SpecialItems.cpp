@@ -105,6 +105,21 @@ const sITEM entries[] = {
 		// Tier-5 job change quest
 		{ sinQT1 | sin25, "문스톤", "QT125", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT125", 0, SIN_SOUND_RING },
 		{ sinQT1 | sin26, "헤스티안의 보석", "QT126", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT126", 0, SIN_SOUND_RING },
+		{ sinQT1 | sin27, "저주받은 반지", "QT127", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT127", 0, SIN_SOUND_RING },
+		{ sinQT1 | sin28, "응집된 마력 결정체", "QT128", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT128", 0, SIN_SOUND_RING },
+		{ sinQT1 | sin29, "정화된 약혼반지", "QT129", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT129", 0, SIN_SOUND_RING },
+		{ sinQT1 | sin30, "수상한 문서", "QT130", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT130", 0, SIN_SOUND_RING },
+		{ sinQT1 | sin31, "샬론의 보고서", "QT131", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT131", 0, SIN_SOUND_RING },
+		{ sinQT1 | sin32, "불안정한 마력 수정", "QT132", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT132", 0, SIN_SOUND_RING },
+		{ sinQT1 | sin33, "소멸 폭탄", "QT133", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT133", 0, SIN_SOUND_RING },
+		{ sinQT1 | sin36, "영혼 응집체", "QT136", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT136", 0, SIN_SOUND_RING },
+		{ sinQT1 | sin37, "악마의 영혼 결정", "QT137", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT137", 0, SIN_SOUND_RING },
+		{ sinQT1 | sin38, "악마의 영혼 결정", "QT138", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT138", 0, SIN_SOUND_RING },
+		{ sinQT1 | sin39, "악마의 영혼 결정", "QT139", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT139", 0, SIN_SOUND_RING },
+		{ sinQT1 | sin40, "악마의 영혼 결정", "QT140", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT140", 0, SIN_SOUND_RING },
+		{ sinQT1 | sin41, "악마의 영혼 응집체", "QT141", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT141", 0, SIN_SOUND_RING },
+		{ sinQT1 | sin42, "마력 감옥", "QT142", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT142", 0, SIN_SOUND_RING },
+		{ sinQT1 | sin43, "일급 비밀 문서", "QT143", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT143", 0, SIN_SOUND_RING },
 // sinSP1
 
 

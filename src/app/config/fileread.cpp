@@ -5791,7 +5791,8 @@ int GetSpecJobCode( const char *szName )
 {
 	static const struct { const char *szAlias; int JobCode; } Aliases[] = {
 		{ "none" , 0 }, { "MS" , 2 }, { "FS" , 1 }, { "PS" , 4 }, { "AS" , 3 },
-		{ "KS" , 6 }, { "ATA" , 5 }, { "PRS" , 8 }, { "MG" , 7 } };
+		{ "KS" , 6 }, { "ATA" , 5 }, { "PRS" , 8 }, { "MG" , 7 },
+		{ "ASS" , 9 }, { "SHA" , 10 }, { "MA" , 11 } };
 	int cnt;
 
 	if ( !szName || !szName[0] ) return 0;

@@ -151,6 +151,7 @@ The following table lists the important members with source-confirmed field name
 | `ServerPotion[3][4]` | `int[][]` | Server-side potion count validation array |
 | `bSkillPoint[SKILL_SLOT_COUNT]` | `BYTE[20]` | Server mirror of the character's skill point allocation |
 | `spChangeJob_Granted` | `int` | Highest job tier this session's saves may carry: the loaded record's, or 4 once the tier-5 quest's rank-up succeeds (a client cannot raise itself to tier 5) |
+| `spEliteQuest` | `Priston::EliteQuest::Session` | Elite skill-point quests owned by the server (`src/Server/EliteQuestServer.cpp`): progress, completed bits and the state-point bit of the record-loading connection, and the deadline of the timed quest |
 | `spChangeJob5Quest` | `Priston::ChangeJob5Quest::Session` | Tier-5 quest progress owned by the server (`src/Server/ChangeJob5QuestServer.cpp`): the record-loading connection holds it, hunt and fight deadlines in `dwPlayServTime`; the quest needs the hunting fields and field 32 on that same connection |
 | `spExp_Start`, `spMoney_Start`, `spLevel_Start` | `INT64`/`int` | Snapshot at login for session XP/money audit |
 | `spEXP_Out` | `std::int64_t` | Running total of EXP this game server has sent to the player in `TRANS_ADD_EXP` awards (solo and party); XORed into each award's `ExpOutCode`, checked by `rsCheckTotalExpMoney()` and reported to the data server by `rsSendGameServerExp()` |

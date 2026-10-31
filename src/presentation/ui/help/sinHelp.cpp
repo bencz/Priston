@@ -951,6 +951,12 @@ InitGuideHelp();
 					ChangeJob5QuestHelpClosed();
 					break;
 				}
+				if(sSinHelp[i].KindFlag == SIN_HELP_KIND_ELITEQUEST){
+					HelpBoxKindIndex = 0;
+					memset(&sSinHelp[i],0,sizeof(sSINHELP));
+					EliteQuestHelpClosed();
+					break;
+				}
 				if(sSinHelp[i].KindFlag == SIN_HELP_KIND_QUEST){ //전업은 문제가 생겨서 이렇게 땜빵했따!
 					if(ChangeJobButonCheck2){
 						ChangeJobButonCheck2 = 0;

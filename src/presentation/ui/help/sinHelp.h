@@ -30,6 +30,7 @@
 #define SIN_HELP_KIND_RESEARCH      21      //설문조사
 #define SIN_HELP_KIND_TELEPORT_SCROLL   22      //텔레포트 코어
 #define SIN_HELP_KIND_CHANGEJOB5	24		// tier-5 job change quest (ChangeJob5QuestHelpClosed)
+#define SIN_HELP_KIND_ELITEQUEST	25		// elite skill-point quests (EliteQuestHelpClosed)
 #define SIN_HELP_KIND_TELEPORT_MILTER	23	// pluto 밀터 워프
 
 

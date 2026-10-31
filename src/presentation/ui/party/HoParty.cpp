@@ -1450,16 +1450,18 @@ void HoParty_KTJ::quest_End_Clear()
 
 void HoParty_KTJ::quest_Progress_Set(char *q_name, char *f_name)
 {
-	strcpy(qNameb[  qNameProgress_SU  ], q_name);
-	strcpy(qFnameb[  qNameProgress_SU  ], f_name);
+	if ( qNameProgress_SU>=static_cast<int>( sizeof( qNameb )/sizeof( qNameb[0] ) ) ) return;
+	lstrcpyn(qNameb[  qNameProgress_SU  ], q_name, sizeof( qNameb[0] ));
+	lstrcpyn(qFnameb[  qNameProgress_SU  ], f_name, sizeof( qFnameb[0] ));
 
 	qNameProgress_SU++;
 }
 
 void HoParty_KTJ::quest_End_Set(char *q_name, char *f_name)
 {
-	strcpy(qNameb_E[  qNameEnd_SU  ], q_name);
-	strcpy(qFnameb_E[  qNameEnd_SU  ], f_name);
+	if ( qNameEnd_SU>=static_cast<int>( sizeof( qNameb_E )/sizeof( qNameb_E[0] ) ) ) return;
+	lstrcpyn(qNameb_E[  qNameEnd_SU  ], q_name, sizeof( qNameb_E[0] ));
+	lstrcpyn(qFnameb_E[  qNameEnd_SU  ], f_name, sizeof( qFnameb_E[0] ));
 	qNameEnd_SU++;
 }
 

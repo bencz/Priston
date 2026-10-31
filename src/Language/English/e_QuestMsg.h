@@ -52,7 +52,29 @@ char *mgQuestName[][4] = {
 	{	"4th Rank-Up Test[3]"	,	"4th Rank-Up Test(Finished)" ,	"Quest5\\ChangeJob5_1.Msg" ,	"Quest5\\ChangeJob5_5.Msg" },	//36
 	{	"4th Rank-Up Test[4]"	,	"4th Rank-Up Test(Finished)" ,	"Quest5\\ChangeJob5_2.Msg" ,	"Quest5\\ChangeJob5_5.Msg" },	//37
 	{	"4th Rank-Up Test[5]"	,	"4th Rank-Up Test(Finished)" ,	"Quest5\\ChangeJob5_3.Msg" ,	"Quest5\\ChangeJob5_5.Msg" },	//38
-	{	"4th Rank-Up Test[6]"	,	"4th Rank-Up Test(Finished)" ,	"Quest5\\ChangeJob5_4.Msg" ,	"Quest5\\ChangeJob5_5.Msg" }	//39
+	{	"4th Rank-Up Test[6]"	,	"4th Rank-Up Test(Finished)" ,	"Quest5\\ChangeJob5_4.Msg" ,	"Quest5\\ChangeJob5_5.Msg" },	//39
+	// Elite skill-point quests (EliteQuestClient.cpp, ELITE_QUEST_BOARD_ROW)
+	{	"Lovers of history1"	,	"Lovers of history1(Complete)" ,	"HaQuest\\106LVQuest_1.msg" ,	"HaQuest\\106LVQuest_1.msg" },	//40
+	{	"Lovers of history2"	,	"Lovers of history2(Complete)" ,	"HaQuest\\106LVQuest_2.msg" ,	"HaQuest\\106LVQuest_2.msg" },	//41
+	{	"Ring purification1"	,	"Ring purification1(Complete)" ,	"HaQuest\\106LVQuest_3.msg" ,	"HaQuest\\106LVQuest_3.msg" },	//42
+	{	"Ring purification2"	,	"Ring purification2(Complete)" ,	"HaQuest\\106LVQuest_4.msg" ,	"HaQuest\\106LVQuest_4.msg" },	//43
+	{	"Eternal Love1"	,	"Eternal Love1(Complete)" ,	"HaQuest\\106LVQuest_5.msg" ,	"HaQuest\\106LVQuest_5.msg" },	//44
+	{	"Eternal Love2"	,	"Eternal Love2(Complete)" ,	"HaQuest\\106LVQuest_6.msg" ,	"HaQuest\\106LVQuest_6.msg" },	//45
+	{	"War of the Ancient"	,	"War of the Ancient(Complete)" ,	"HaQuest\\110LVQuest_1.msg" ,	"HaQuest\\110LVQuest_1.msg" },	//46
+	{	"Questionable document"	,	"Questionable document(Complete)" ,	"HaQuest\\110LVQuest_2.msg" ,	"HaQuest\\110LVQuest_2.msg" },	//47
+	{	"Report delivery"	,	"Report delivery(Complete)" ,	"HaQuest\\110LVQuest_3.msg" ,	"HaQuest\\110LVQuest_3.msg" },	//48
+	{	"Invaders chopped up"	,	"Invaders chopped up(Complete)" ,	"HaQuest\\110LVQuest_4.msg" ,	"HaQuest\\110LVQuest_4.msg" },	//49
+	{	"Clever Newter"	,	"Clever Newter(Complete)" ,	"HaQuest\\110LVQuest_5.msg" ,	"HaQuest\\110LVQuest_5.msg" },	//50
+	{	"Manufacturing bomb"	,	"Manufacturing bomb(Complete)" ,	"HaQuest\\110LVQuest_6.msg" ,	"HaQuest\\110LVQuest_6.msg" },	//51
+	{	"Delivery bomb"	,	"Delivery bomb(Complete)" ,	"HaQuest\\110LVQuest_7.msg" ,	"HaQuest\\110LVQuest_7.msg" },	//52
+	{	"Destroyed destruction weapon"	,	"Destroyed destruction weapon(Complete)" ,	"HaQuest\\110LVQuest_8.msg" ,	"HaQuest\\110LVQuest_8.msg" },	//53
+	{	"Mission from the ancestor"	,	"Mission from the ancestor(Complete)" ,	"HaQuest\\114LVQuest_1.msg" ,	"HaQuest\\114LVQuest_1.msg" },	//54
+	{	"Patron's request"	,	"Patron's request(Complete)" ,	"HaQuest\\114LVQuest_2.msg" ,	"HaQuest\\114LVQuest_2.msg" },	//55
+	{	"Soul of Devil"	,	"Soul of Devil(Complete)" ,	"HaQuest\\114LVQuest_3.msg" ,	"HaQuest\\114LVQuest_3.msg" },	//56
+	{	"Shattering Ancient weapon"	,	"Shattering Ancient weapon(Complete)" ,	"HaQuest\\114LVQuest_4.msg" ,	"HaQuest\\114LVQuest_4.msg" },	//57
+	{	"Devious Necromancer"	,	"Devious Necromancer(Complete)" ,	"HaQuest\\114LVQuest_5.msg" ,	"HaQuest\\114LVQuest_5.msg" },	//58
+	{	"Capturing the devil"	,	"Capturing the devil(Complete)" ,	"HaQuest\\114LVQuest_6.msg" ,	"HaQuest\\114LVQuest_6.msg" },	//59
+	{	"Miranda's location"	,	"Miranda's location(Complete)" ,	"HaQuest\\114LVQuest_7.msg" ,	"HaQuest\\114LVQuest_7.msg" }	//60
 
 };
 

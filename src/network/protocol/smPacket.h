@@ -6,6 +6,7 @@
 #include	"game/items/sinItem.h"
 #include	"game/skills/SkillSlots.h"
 #include	"game/quests/ChangeJob5Quest.h"
+#include	"game/quests/EliteQuest.h"
 
 //게임가드 보안 Lib
 
@@ -384,6 +385,9 @@
 // Tier-5 job change quest (game/quests/ChangeJob5Quest.h): client request, server reply.
 #define	smTRANSCODE_CHANGEJOB5_QUEST		0x50320D10
 #define	smTRANSCODE_CHANGEJOB5_QUEST_STATE	0x50320D20
+// Elite skill-point quests (game/quests/EliteQuest.h): client request, server reply.
+#define	smTRANSCODE_ELITE_QUEST			0x50320D30
+#define	smTRANSCODE_ELITE_QUEST_STATE	0x50320D40
 
 //캐릭터 죽다
 #define	smTRANSCODE_DEAD_USER			0x50320E00
@@ -1146,6 +1150,7 @@ public:
 	int				spLevel_Start;				//시작시 레벨
 	int				spChangeJob_Granted;		// the highest job tier this session's saves may carry
 	Priston::ChangeJob5Quest::Session	spChangeJob5Quest;	// tier-5 quest progress (ChangeJob5QuestServer.cpp)
+	Priston::EliteQuest::Session	spEliteQuest;		// elite skill-point quests (EliteQuestServer.cpp)
 
 	int				spExp_InOut_Total;			//경험치 출력 토탈
 	int				spMoney_In_Total;			//돈 입금 토탈

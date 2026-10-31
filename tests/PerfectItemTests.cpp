@@ -64,7 +64,8 @@ int RunPerfectItemTests()
     Require(GetSpecJobCode("Archer") == 3 && GetSpecJobCode("as") == 3 && GetSpecJobCode("Sagittarion") == 3 &&
         GetSpecJobCode("MG") == 7 && GetSpecJobCode("mechanician") == 2 && GetSpecJobCode("8") == 8 &&
         GetSpecJobCode("none") == 0 && GetSpecJobCode("") == 0 && GetSpecJobCode("Assassin") == 9 &&
-        GetSpecJobCode("Shaman") == 10 && GetSpecJobCode("MartialArtist") == 11 && GetSpecJobCode("11") == 11 &&
+        GetSpecJobCode("Shaman") == 10 && GetSpecJobCode("MartialArtist") == 11 &&
+        GetSpecJobCode("ass") == 9 && GetSpecJobCode("SHA") == 10 && GetSpecJobCode("MA") == 11 && GetSpecJobCode("11") == 11 &&
         GetSpecJobCode("12") == -1 && GetSpecJobCode("Soul Master") == 10 && GetSpecJobCode("Paladin2") == -1,
         "spec names resolve to the wrong job codes");
 

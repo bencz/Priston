@@ -19,10 +19,6 @@
 #define QUESTBIT_ELEMENTARY_G			64      //잃어버린 망치
 //퓨리의 환영(Fury of phantom)
 #define QUESTBIT_FURYOFPHANTOM          128      //퓨리의 환영
-// Elite skill points of the level 106, 110 and 114 quest chains (v3215 client and server).
-#define QUESTBIT_ELITE_106				0x00010000
-#define QUESTBIT_ELITE_110				0x01000000
-#define QUESTBIT_ELITE_114				0x80000000
 
 /////퀘스트의 종류
 #define HAQUEST_CODE_ELEMENTARY_A		0x0020

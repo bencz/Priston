@@ -1248,7 +1248,8 @@ Fields saved alongside character stats. Listed in struct order:
 | `TotalSubExp_High` | `int` | Offset 392: high 32 bits of `TotalSubExp` (0 in saves written before the field existed) |
 | `TotalExp_High` | `int` | Offset 396: high 32 bits of `TotalExp`, not masked by `PosX` (0 in older saves) |
 | `ChangeJob5Quest` | `Priston::ChangeJob5Quest::Progress` | Offset 400, 16 bytes: tier-5 quest progress, written by the server on every save |
-| `dwTemp2[24]` | `DWORD` | Reserved buffer, offsets 416–511; the struct remains exactly 512 bytes (`static_assert` in `src/serialization/LegacyRecordData.cpp`, which also pins offsets 392/396/400) |
+| `EliteQuest` | `Priston::EliteQuest::Progress` | Offset 416, 20 bytes: elite skill-point quest progress, written by the server on every save together with the completed bits of `dwElementaryQuestLog` and bit `0x10000000` of `dwLevelQuestLog` |
+| `dwTemp2[19]` | `DWORD` | Reserved buffer, offsets 436–511; the struct remains exactly 512 bytes (`static_assert` in `src/serialization/LegacyRecordData.cpp`, which also pins offsets 392/396/400) |
 
 ### `rsRECORD_DBASE` class (`src/persistence/characters/record.h:202`, `src/persistence/characters/record.cpp`)
 

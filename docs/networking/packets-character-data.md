@@ -228,7 +228,8 @@ Defined in `src/persistence/characters/record.h`.  Key fields:
 | `TotalSubExp_High` | int | offset 392: high 32 bits of `TotalSubExp` (0 in older saves) |
 | `TotalExp_High` | int | offset 396: high 32 bits of `TotalExp`, not XOR-masked (0 in older saves) |
 | `ChangeJob5Quest` | `Priston::ChangeJob5Quest::Progress` | offset 400, 16 bytes: tier-5 quest progress (State, MonsterCode, Kills, SecondsLeft). The server overwrites the client's copy on every save (`rsChangeJob5QuestSave`) |
-| `dwTemp2[24]` | DWORD[] | reserved, offsets 416–511 (`sGAME_SAVE_INFO` stays 512 bytes) |
+| `EliteQuest` | `Priston::EliteQuest::Progress` | offset 416, 20 bytes: elite skill-point quest progress (Quest, State, Kills, Flags, SecondsLeft). On every save the server overwrites it, the completed bits `0xFFFFF800` of `dwElementaryQuestLog` and bit `0x10000000` of `dwLevelQuestLog` (`rsEliteQuestSave`) |
+| `dwTemp2[19]` | DWORD[] | reserved, offsets 436–511 (`sGAME_SAVE_INFO` stays 512 bytes) |
 
 ### 3.5 `RECORD_SKILL` — skill allocation
 

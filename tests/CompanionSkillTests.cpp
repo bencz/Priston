@@ -828,7 +828,7 @@ int RunExperienceTests();
 int RunMorionFieldTests();
 int RunClassIdentityTests();
 int RunCharacterRecordTests();
-int RunItemOrganizationTests(bool dump);
+int RunItemOrganizationTests();
 int RunArmorModelTests();
 int RunArmorContentTests();
 int RunWikiRobesTests();
@@ -876,7 +876,7 @@ int main(int argc, char** argv)
         if (argc == 2 && std::string(argv[1]) == "--lamp-projection")
             return RunLampProjectionTests();
         if (argc == 2 && std::string(argv[1]) == "--item-organization")
-            return RunItemOrganizationTests(false);
+            return RunItemOrganizationTests();
         if (argc == 2 && std::string(argv[1]) == "--armor-models")
             return RunArmorModelTests();
         if (argc == 2 && std::string(argv[1]) == "--class-identity")

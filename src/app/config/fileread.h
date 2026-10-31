@@ -132,7 +132,7 @@ bool DefItemTakesSpec( const sDEF_ITEMINFO *lpDefItem , int JobCode );
 // divisor) with the spec of job code SpJobCode (1-MAX_JOBNUM), or none (0).
 // FALSE when the item cannot take that spec.
 int CreatePerfectItem( sITEMINFO *lpItem , sDEF_ITEMINFO *lpDefItem , int SpJobCode );
-// Job code 1-MAX_JOBNUM of a spec name (class name of any tier, MS/FS/PS/AS/KS/ATA/PRS/MG
+// Job code 1-MAX_JOBNUM of a spec name (class name of any tier, MS/FS/PS/AS/KS/ATA/PRS/MG/ASS/SHA/MA
 // or the number), 0 for none or empty, -1 when unknown.
 int GetSpecJobCode( const char *szName );
 

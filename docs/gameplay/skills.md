@@ -121,8 +121,9 @@ opens the normal attack plus four slots per reached tier (5/9/13/17/21 for `Chan
 
 Slots 1-12 spend `SkillPoint` (one per even level from 10, plus level-quest points); slots 13-20
 (tiers 4 and 5) share the elite pool `SkillPoint4`: one per even level from 60 plus
-`GetEliteSkillPoint_Quest` (+2 at 106, +3 at 110, +3 at 114 with `QUESTBIT_ELITE_106/110/114` set in
-`dwElementaryQuestLog`; the 106-114 quest chains that set them are not implemented yet). Each level costs
+`Priston::EliteQuest::ElitePoints` (+2 at 106, +3 at 110, +3 at 114 for the completed last quest of each
+elite chain in `dwElementaryQuestLog`; see [quests](quests-and-npc.md#elite-skill-point-quests-106--110--114)).
+Each level costs
 one point, at most `SKILL_POINT_MAX` (10); learning level n+1 needs `RequireLevel + 2n` character
 levels (`SkillPointRequiredLevel`) and the previous slot learned. The master's gold per slot is
 `sinMasterSkill_Money + sinMasterSkill_PlusMoney * Point` (tier 5: 50000-80000 plus 10000-16000), and the

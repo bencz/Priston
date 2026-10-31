@@ -39,6 +39,7 @@
 #include "presentation/ui/text/TextMessage.h"
 #include "Server/onserver.h"
 #include "Server/ChangeJob5QuestServer.h"
+#include "Server/EliteQuestServer.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -743,6 +744,9 @@ int GetStatePoint_LevelQuest( int Level , DWORD dwLevelQuestLog )
 		Point += (Level-79)*2;
 	}
 
+	if ( (dwLevelQuestLog&Priston::EliteQuest::STATE_POINT_QUEST_BIT) && Level>=Priston::EliteQuest::STATE_POINT_QUEST_LEVEL )
+		Point += Priston::EliteQuest::STATE_POINT_QUEST_POINTS;
+
 	if ( dwLevelQuestLog&QUESTBIT_LEVEL_90_2 && Level>=90 ) {		//90렙 이상 스텟10씩 준다 (+2+3)
 		Point += (Level-89)*3;
 	}
@@ -752,13 +756,7 @@ int GetStatePoint_LevelQuest( int Level , DWORD dwLevelQuestLog )
 
 static int GetEliteSkillPoint_Quest( int Level , DWORD dwElementaryQuestLog )
 {
-	int Point = 0;
-
-	if ( (dwElementaryQuestLog&QUESTBIT_ELITE_106) && Level>=106 ) Point += 2;
-	if ( (dwElementaryQuestLog&QUESTBIT_ELITE_110) && Level>=110 ) Point += 3;
-	if ( (dwElementaryQuestLog&QUESTBIT_ELITE_114) && Level>=114 ) Point += 3;
-
-	return Point;
+	return Priston::EliteQuest::ElitePoints( Level , dwElementaryQuestLog );
 }
 
 // Skill points of each pool a character of this level has in total: one per even level from 10 (normal)
@@ -966,6 +964,7 @@ int RecordGameData( sGAME_SAVE_INFO *lpGameSaveInfo )
 	lpGameSaveInfo->dwLevelQuestLog = sinQuest_levelLog;	
 	lpGameSaveInfo->dwElementaryQuestLog = haElementaryQuestLog;	
 	ChangeJob5QuestStore( &lpGameSaveInfo->ChangeJob5Quest );
+	EliteQuestStore( &lpGameSaveInfo->EliteQuest );
 
 	
 
@@ -981,6 +980,7 @@ int RestoreGameData( sGAME_SAVE_INFO *lpGameSaveInfo )
 	}
 
 	ChangeJob5QuestRestore( lpGameSaveInfo->ChangeJob5Quest );
+	EliteQuestRestore( lpGameSaveInfo->EliteQuest , lpGameSaveInfo->dwElementaryQuestLog );
 	memcpy( &RecordLastQuestInfo , &lpGameSaveInfo->LastQuestInfo , sizeof(sLAST_QUEST_INFO) );		//지난 퀘스트 기록
 	//퀘스트상태 보드에 설정
 	SetQuestBoard();
@@ -2683,6 +2683,8 @@ int rsRECORD_DBASE::RecvRecordDataFromClient( TRANS_RECORD_DATAS *lpTransRecord 
 			return -16;
 		}
 		rsChangeJob5QuestSave( lpPlayInfo , &TransRecordData.GameSaveInfo.ChangeJob5Quest );
+		rsEliteQuestSave( lpPlayInfo , &TransRecordData.GameSaveInfo.EliteQuest ,
+			&TransRecordData.GameSaveInfo.dwElementaryQuestLog , &TransRecordData.GameSaveInfo.dwLevelQuestLog );
 
 		if ( CheckCharForm( &TransRecordData.smCharInfo )==FALSE ) {
 			//캐릭터 정보 코드 확인 오류

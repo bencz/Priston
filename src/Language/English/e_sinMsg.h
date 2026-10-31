@@ -224,6 +224,7 @@ sMESSAGEBOX3 sMessageBox3[MESSAGE3_MAX] = {
 	{"", ""},
 	{"Process quest", "want to do?"},	// MESSAGE_CHANGE_JOB5
 	{"Rank-Up", "want to do?"},		// MESSAGE_CHANGE_JOB5_2
+	{"Accept quest", "want to accept?"},	// MESSAGE_ELITE_QUEST
 };
 
 
@@ -663,6 +664,11 @@ char *sinLevelQusetDoc4="<Quest>  Finished hunting %d of the %s ";
 char *sinChangeJob5Won = "You won over Hestian.";
 char *sinChangeJob5Lost = "You lost to Hestian.";
 char *sinChangeJob5ArenaBusy = "Can't move while other user is doing the quest.";
+char *sinEliteQuestProgress = "%s : %d/%d";
+char *sinEliteQuestElitePoints = "Elite skill points increased by +%d.";
+char *sinEliteQuestStatePoints = "Stat points increased by +%d.";
+char *sinEliteQuestOneAtATime = "You can do only one quest at a time.";
+char *sinEliteQuestExpired = "The time limit of the quest has run out.";
 
 sinSTRING sinTestMsg7("Hurray, Neh Neh Neh Boo Boo, You're losers!");
 

@@ -397,6 +397,7 @@ Total = 99 + (L - 1) * 5
 - QUESTBIT_LEVEL_80 (level 80 quest): +5 stat points one-time
 - QUESTBIT_LEVEL_80_2: +(Level - 79) * 2 cumulative stat points (2 per level ≥ 80)
 - QUESTBIT_LEVEL_90_2: +(Level - 89) * 3 cumulative additional stat points (3 per level ≥ 90)
+- `Priston::EliteQuest::STATE_POINT_QUEST_BIT` (`0x10000000`, the level-114 elite quest): +10 stat points from level 114
 
 ### Skill Points
 

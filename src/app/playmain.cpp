@@ -2319,6 +2319,7 @@ int PlayPat3D()
 													}
 
 													//HaÄù½ºÆ® NPC ¸¸³µÀ»¶§ÀÇ Ã³¸®
+													if ( !cSinHelp.sinGetHelpShowFlag() ) EliteQuestAtNpc( lpCharMsTrace->smCharInfo.wPlayClass[0] );
 													HaCheckQuestNpc( lpCharMsTrace->smCharInfo.wPlayClass[0] );
 
 													dwClassDelayNpcSerial = npcSerial;

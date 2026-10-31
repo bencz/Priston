@@ -326,6 +326,7 @@ The `.npc` field `*계급` (Korean for "rank/class") is parsed by `fileread.cpp`
 | 1012 | Level-quest NPC (LV 80 chain 2 / LV 90 chain 2) | `sinCheckLevelQuest80_2(0)`, `sinCheckLevelQuest90_2(0)` |
 | 1013 | Level-quest NPC (LV 90 chain 2) + Fury of Phantom entry | `sinCheckLevelQuest90_2(1)`, `chaQuest.showFuryQuest()` |
 | 2100 | Elder Hosean (`Hosean.npc`; field 27 Railway of Chaos, and the arena copy) | `ChangeJob5QuestAtHosean()` |
+| 1006, 1012, 1013, 2200, 2201, 2300, 2301 | Elite quest NPCs (Force Master, Derik, Ray, Salon, Newter, Wandering Soul, Celina) | `EliteQuestAtNpc()` when no other quest opened a box |
 | 1014 | Ha main NPC ("Ha") | `HaCheckQuestNpc(1014)` |
 | 1015 | Labyrinth NPC / Tempskron | `HaCheckQuestNpc(1015)` |
 | 1016 | Labyrinth NPC / Morayion | `HaCheckQuestNpc(1016)` |
@@ -506,6 +507,37 @@ The 4th job quest (`SIN_QUEST_CODE_CHANGEJOB4`) uses a battle-in-arena approach:
 
 - `sinBattleNpcResult(WinFlag)` (`sinQuest.cpp:2091`): win → `State=8`; loss → `State=4` (retry).
 - `sinCompleteChangeJob4(Index)` (`sinQuest.cpp:2107`): sets specific sub-stages within the 4th job quest flow.
+
+### Elite Skill-Point Quests (106 / 110 / 114)
+
+Three chains from the v3215 client and server (21 quests, ids `0x100`–`0x114`), owned by the server like the tier-5
+quest. The rules are the table in `src/game/quests/EliteQuest.cpp`; the server side is `src/Server/EliteQuestServer.cpp`,
+the client side `src/game/quests/EliteQuestClient.cpp`. Reverse-engineering notes: `notes/re/t5/elite-quests-spec.md`.
+
+| Chain | Level | Quests | Last reward |
+|---|---|---|---|
+| 106 | 106 | Force Master (1006) and Royal Mage Ray (1013): 20 Cold Eye in Ice 1, Chaos Cara within 30 minutes (Cursed Ring), the ring to Ray, Mine Golem crystal (5.1% per kill), the engagement ring to the Force Master, Valento | Elite +2 |
+| 110 | 110 | Derik (1012), Salon (2200), Newter (2201): Lab Engineer document, documents to Salon and back, 60 invaders in the Secret Lab, Newter, Tulla's crystal, the bomb to Derik, the bomb used in the mechanical room and Draxos | Elite +3 |
+| 114 | 114 | Wandering Soul (2300), Celina (2301), Derik: 50 Nihil in the Ancient Weapon, the soul aggregation to Celina, four demon soul crystals (Dragon Crystal reward), the aggregation used at the weapon's centre (+10 state points from level 114), Celina, Greedy, the secret document to Derik | Elite +3 |
+
+- **Progress** (`Priston::EliteQuest::Progress`: Quest, State, Kills, Flags, SecondsLeft) lives in
+  `rsPLAYINFO::spEliteQuest` and `sGAME_SAVE_INFO::EliteQuest`. Completed quests are the bits `0x800 << (id - 0x100)`
+  of `dwElementaryQuestLog` (mask `0xFFFFF800`); the 114 state points are bit `0x10000000` of `dwLevelQuestLog`
+  (`GetStatePoint_LevelQuest`). The server writes all three on every save, so a client cannot set them.
+- **Steps** (`smTRANSCODE_ELITE_QUEST`): accept at the giver, report at the reporter (both within 300 units of an NPC
+  with that `*계급`), use the quest item inside its area. One elite quest at a time; the chains are independent.
+  Deliveries are reportable at once. Kills count for the killer from the monster's `ClassCode` (v3215 values,
+  added to our `.inf` files), in the quest's field when it names one. Drops and crystals roll 51 in 1000 per kill.
+- **Rewards** on report: the quest's experience (added to `spEXP_Out` and sent in the reply; the client `AddExp`s
+  it), the report items taken back, a reward item, elite points (from the log) or the state-point bit.
+- **Time limit**: the Chaos Cara quest has 1800 s (icon `CHANGE_ELEMENTARY_QUEST`); when it runs out the quest is
+  dropped and can be accepted again (the original made the player abandon it in the log first).
+- **Client**: an NPC shows the Start, Path or End text (`image\Sinimage\Quest\<lv>LVQuest_<n>_<Start|Path|End>.sin`,
+  help kind `SIN_HELP_KIND_ELITEQUEST`); closing a Start text asks `MESSAGE_ELITE_QUEST`, closing an End text
+  reports. The quest log rows are `mgQuestName[40..60]` with `HaQuest\<lv>LVQuest_<n>.msg`. The quest items are
+  `QT127`–`QT133`, `QT136`–`QT143` and `GP141`.
+- **Not yet**: using the Dragon Crystal (`GP141`) summons nothing; its summon belongs to the v3215 crystal list
+  beyond `GP120`, which our server does not have yet (the item is handed back).
 
 ### Tier-5 Job Change Quest ("4th Rank-Up Test", `SIN_QUEST_CODE_CHANGEJOB5`)
 

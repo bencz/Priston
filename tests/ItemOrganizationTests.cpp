@@ -96,32 +96,19 @@ std::uint64_t ExistingAppearanceHash()
 }
 }
 
-int RunItemOrganizationTests(bool dump)
+int RunItemOrganizationTests()
 {
-    if (dump)
-    {
-        std::cout << "ContentHash=" << ContentHash() << '\n';
-#define ITEM_SIZE(T) std::cout << #T << '=' << sizeof(T) << '\n'
-#define ITEM_OFFSET(T, F) std::cout << #T "." #F << '=' << offsetof(T, F) << '\n'
-        ITEM_SIZE(sITEM_CREATE); ITEM_SIZE(sITEM_SPECIAL); ITEM_SIZE(sITEMINFO);
-        ITEM_SIZE(sITEM); ITEM_SIZE(sITEMPRICE); ITEM_SIZE(sITEMREQUIRE); ITEM_SIZE(cITEM);
-        ITEM_OFFSET(sITEMINFO, CODE); ITEM_OFFSET(sITEMINFO, JobItem);
-        ITEM_OFFSET(sITEMINFO, ItemKindCode); ITEM_OFFSET(sITEMINFO, dwTemp);
-        ITEM_OFFSET(sITEM, lpItem); ITEM_OFFSET(sITEM, lpTempItem); ITEM_OFFSET(sITEM, sItemInfo);
-#undef ITEM_SIZE
-#undef ITEM_OFFSET
-        return 0;
-    }
-
     // Golden value measured from the complete authored catalogue before moving
     // entries. Intentional content changes must update this fixture explicitly.
 #ifdef _MSC_VER
     // Baseline MSVC build uses execution code page 1252 for narrow strings.
-    constexpr std::uint64_t ExpectedContentHash = 14585367155681021949ull;
+    constexpr std::uint64_t ExpectedContentHash = 5668589638335185227ull;
 #else
     constexpr std::uint64_t ExpectedContentHash = 5171418739012123939ull;
 #endif
-    RequireItem(ContentHash() == ExpectedContentHash, "Item metadata changed during organization");
+    const std::uint64_t contentHash = ContentHash();
+    RequireItem(contentHash == ExpectedContentHash,
+        ("Item metadata changed during organization: ContentHash=" + std::to_string(contentHash)).c_str());
     // 784 CODE/class/normal-comic mappings measured before direct indexing.
     // Only explicitly added registrations are excluded.
     RequireItem(ExistingAppearanceHash() == 10946815715378559541ull,
@@ -153,7 +140,8 @@ int RunItemOrganizationTests(bool dump)
         RequireItem(item.sItemInfo.CODE == 0 && !item.lpTempItem && !item.lpItem,
             "Catalogue starts with unexpected mutable item or resource state");
     }
-    RequireItem(count == 979 + WikiItemFixtures::AddedCount, "Item registrations were added or lost");
+    // 16: the elite quest items QT127-QT133, QT136-QT143 and GP141.
+    RequireItem(count == 979 + 16 + WikiItemFixtures::AddedCount, "Item registrations were added or lost");
     for (const auto& expected : ArmorFixtures::Added)
     {
         const int index = GetSinItemNumFromCode(expected.code);

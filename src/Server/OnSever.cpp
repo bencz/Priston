@@ -65,6 +65,7 @@
 
 #include "onserver.h"
 #include "ChangeJob5QuestServer.h"
+#include "EliteQuestServer.h"
 #include "game/quests/ChangeJob3Quest.h"
 #include "game/quests/FuryOfPhantomQuest.h"
 #include "data/FixedNpcFile.h"
@@ -8746,6 +8747,7 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 	rsMonHuntCount ++;						//사냥 횟수 카운터
 
 	rsChangeJob5QuestMonsterKilled( lprsPlayInfo , lpChar );
+	rsEliteQuestMonsterKilled( lprsPlayInfo , lpChar );
 
 
 	return TRUE;
@@ -10407,6 +10409,7 @@ int srPlayMain()
 		if ( AutoPlayServer ) srAutoPlayMain();
 		srAutoTransPlay();
 		rsChangeJob5QuestUpdate();
+		rsEliteQuestUpdate();
 		rsUpdateTalaria();
 		if ( LoginServer ) srBillingMain();		//빌링 처리 함수
 
@@ -10770,6 +10773,7 @@ int AddNewPlayInfo( smWINSOCK *lpsmSock )
 	rsPlayInfo[cnt].spLevel_Start = 0;				//시작시 레벨
 	rsPlayInfo[cnt].spChangeJob_Granted = 0;
 	rsChangeJob5QuestReset( &rsPlayInfo[cnt] );
+	rsEliteQuestReset( &rsPlayInfo[cnt] );
 
 	rsPlayInfo[cnt].spExp_InOut_Total=0;			//경험치 출력 토탈
 	rsPlayInfo[cnt].spMoney_In_Total=0;				//돈 입금 토탈
@@ -18529,7 +18533,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 
 		if ( specJob<0 ) {
 			wsprintf( TransChatMessage.szMessage ,
-				"Unknown spec %s (a class name, MS FS PS AS KS ATA PRS MG, 1-11 or none)" , szTempBuff );
+				"Unknown spec %s (a class name, MS FS PS AS KS ATA PRS MG ASS SHA MA, 1-11 or none)" , szTempBuff );
 		}
 		else {
 			lpsItem = new psITEM;
@@ -21476,6 +21480,7 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 				lpPlayInfo->spLevel_Start = 1;
 				lpPlayInfo->spChangeJob_Granted = 0;
 				rsChangeJob5QuestBegin( lpPlayInfo , nullptr );
+				rsEliteQuestBegin( lpPlayInfo , nullptr , 0 , 0 );
 
 				//암호 모듈 시행
 /*
@@ -21555,6 +21560,9 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 				lpPlayInfo->spLevel_Start = lpPlayInfo->smCharInfo.Level;
 				lpPlayInfo->spChangeJob_Granted = lpRecordBase->TransRecordData.smCharInfo.ChangeJob;
 				rsChangeJob5QuestBegin( lpPlayInfo , &lpRecordBase->TransRecordData.GameSaveInfo.ChangeJob5Quest );
+				rsEliteQuestBegin( lpPlayInfo , &lpRecordBase->TransRecordData.GameSaveInfo.EliteQuest ,
+					lpRecordBase->TransRecordData.GameSaveInfo.dwElementaryQuestLog ,
+					lpRecordBase->TransRecordData.GameSaveInfo.dwLevelQuestLog );
 
 				//경험치 저장
 				lpPlayInfo->smCharInfo.Exp = lpRecordBase->TransRecordData.smCharInfo.Exp;
@@ -24287,6 +24295,10 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 			rsChangeJob5QuestRequest( lpPlayInfo , SockInfo->Buff , static_cast<int>( dwTransSize ) );
 			break;
 
+		case smTRANSCODE_ELITE_QUEST:
+			rsEliteQuestRequest( lpPlayInfo , SockInfo->Buff , static_cast<int>( dwTransSize ) );
+			break;
+
 		case smTRANSCODE_QUEST_COMMAND:
 			//퀘스트 진행 명령
 			rsGetQuestCommand( lpPlayInfo , (smTRANS_COMMAND *)SockInfo->Buff );
@@ -24736,6 +24748,7 @@ int Serv_DisconnectPlayer( smWINSOCK *lpsmSock )
 	tpInfo->DisconnectPartyUser();				//파티 연결 종료
 
 	rsChangeJob5QuestDisconnect( tpInfo );
+	rsEliteQuestDisconnect( tpInfo );
 	rsLogOut( tpInfo );							//로그 아웃
 
 	tpInfo->lpsmSock = 0;
@@ -24903,6 +24916,7 @@ int DisconnectUser( smWINSOCK *lpsmSock )
 
 
 		rsChangeJob5QuestDisconnect( tpInfo );
+		rsEliteQuestDisconnect( tpInfo );
 		rsLogOut( tpInfo );							//로그 아웃
 
 		tpInfo->lpsmSock = 0;

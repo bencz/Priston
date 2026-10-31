@@ -1932,6 +1932,9 @@ int cMESSAGEBOX::CheckOkMessageBox2(int Kind)
 		case MESSAGE_CHANGE_JOB5_2:
 			ChangeJob5QuestConfirmed( Kind );
 		break;
+		case MESSAGE_ELITE_QUEST:
+			EliteQuestConfirmed( Kind );
+		break;
 		case MESSAGE_CHANGE_JOB4: //퀘스트 시작
 			sinQuest_ChangeJob4.CODE  = SIN_QUEST_CODE_CHANGEJOB4;
 			sinQuest_ChangeJob4.State = 1; 

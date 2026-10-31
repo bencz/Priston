@@ -237,7 +237,7 @@ int RunExpTotalsTests()
     return 0;
 }
 
-int RunItemOrganizationTests(bool dump);
+int RunItemOrganizationTests();
 int RunWikiRobesTests();
 int RunWikiEquipmentTests();
 int RunWikiAccessoriesTests();
@@ -252,6 +252,7 @@ int RunServerSessionTests();
 int RunAssassinSkillServerTests();
 int RunShamanSkillServerTests();
 int RunChangeJob5QuestTests();
+int RunEliteQuestTests();
 int RunMartialArtistSkillServerTests();
 int RunTierFiveSkillServerTests();
 
@@ -263,6 +264,8 @@ int main(int argc, char** argv)
             return RunShamanSkillServerTests();
         if (argc == 2 && std::string(argv[1]) == "--changejob5-quest")
             return RunChangeJob5QuestTests();
+        if (argc == 2 && std::string(argv[1]) == "--elite-quest")
+            return RunEliteQuestTests();
         if (argc == 2 && std::string(argv[1]) == "--martial-artist-skills")
             return RunMartialArtistSkillServerTests();
         if (argc == 2 && std::string(argv[1]) == "--tier-five-skills")
@@ -282,7 +285,7 @@ int main(int argc, char** argv)
         if (argc == 2 && std::string(argv[1]) == "--perfect-items")
             return RunPerfectItemTests();
         if (argc == 2 && std::string(argv[1]) == "--item-organization")
-            return RunItemOrganizationTests(false);
+            return RunItemOrganizationTests();
         if (argc == 2 && std::string(argv[1]) == "--wiki-robes")
             return RunWikiRobesTests();
         if (argc == 2 && std::string(argv[1]) == "--wiki-equipment")

@@ -1,4 +1,5 @@
 #include "game/quests/ChangeJob5QuestClient.h"
+#include "game/quests/EliteQuestClient.h"
 
 /*----------------------------------------------------------------------------*
 *	ÆÄÀÏ¸í :  sinQuest.h	

@@ -19,6 +19,7 @@ int SetQuestBoard()
 	InterfaceParty.quest_Progress_Clear();
 	InterfaceParty.quest_End_Clear();
 	ChangeJob5QuestBoard();
+	EliteQuestBoard();
 
 	dwQCode = sinSaveQuest(szTemp);	//퀘스트 데이타를 세이브한다 
 
