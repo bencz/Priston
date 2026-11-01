@@ -37,6 +37,7 @@
 
 #include "onserver.h"
 #include "svr_Damage.h"
+#include "game/skills/SkillPlays.h"
 #include "game/combat/damage.h"
 
 #define	PK_POWER_DIVIDE	5
@@ -2787,6 +2788,31 @@ int ClassSkillTier( DWORD play )
 	return 0;
 }
 
+int rsLearnedSkillPoint( const rsPLAYINFO *lpPlayInfo , DWORD play )
+{
+	const CLASS_SKILL_SET *skillSet = FindClassSkillSet( lpPlayInfo->smCharInfo.JOB_CODE );
+	if ( !skillSet ) return -1;
+	int learned = -1;
+	for ( const SkillPlay &row : SkillPlays ) {
+		if ( row.Play!=play || (row.Code&sinSKILL_MASK1)!=skillSet->Group ) continue;
+		const int slot = FindClassSkillSlot( row.Code );
+		if ( slot>=1 && slot<=SKILL_SLOT_COUNT )
+			learned = std::max( learned , static_cast<int>( lpPlayInfo->bSkillPoint[slot-1] ) );
+	}
+	return learned;
+}
+
+DWORD rsLearnedSkillCode( const rsPLAYINFO *lpPlayInfo , DWORD skillCode )
+{
+	const DWORD play = skillCode&0xFF;
+	const int point = (skillCode>>8)&0xF;
+	// Party members repeat a Shaman's Mourning of Pray with the caster's level.
+	if ( !point || play==SKILL_PLAY_MOURNING_OF_PRAY ) return skillCode;
+	const int learned = rsLearnedSkillPoint( lpPlayInfo , play );
+	if ( learned<0 || point<=learned ) return skillCode;
+	return (skillCode&~0xF00u) | (static_cast<DWORD>(learned)<<8);
+}
+
 int rsCheckSkillLevel( rsPLAYINFO *lpPlayInfo , DWORD dwSkillCode )
 {
 	DWORD	dwCode = dwSkillCode&0xFF;
@@ -4561,6 +4587,8 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 		lpPlayInfo->dwDamagePacketTime = lpTransAttackData->dwTime;
 	}
 
+	lpTransAttackData->SkillCode = rsLearnedSkillCode( lpPlayInfo , lpTransAttackData->SkillCode );
+
 	if ( lpTransAttackData->Power[0]>lpPlayInfo->sLimitDamage[0] || 
 		lpTransAttackData->Power[1]>lpPlayInfo->sLimitDamage[1] ||
 		lpTransAttackData->Critical[0]>lpPlayInfo->sLimitCritical[0] ) {
@@ -5585,6 +5613,8 @@ int rsRecvRangeAttackData( rsPLAYINFO *lpPlayInfo , TRANS_SKIL_ATTACKDATA2 *lpTr
 		lpPlayInfo->DamagePacketCount = lpTransRangeAttackData->AttackCount;
 		lpPlayInfo->dwDamagePacketTime = lpTransRangeAttackData->dwTime;
 	}
+
+	lpTransRangeAttackData->SkillCode = rsLearnedSkillCode( lpPlayInfo , lpTransRangeAttackData->SkillCode );
 
 	if ( lpTransRangeAttackData->Power[0]>lpPlayInfo->sLimitDamage[0] || 
 		lpTransRangeAttackData->Power[1]>lpPlayInfo->sLimitDamage[1] ||

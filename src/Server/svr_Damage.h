@@ -42,6 +42,13 @@ int ClassSkillTier( DWORD play );
 // Curse Lazy (Shaman) on a monster: wakes it from a stun and slows it for its time (point 0-9), and its play data
 // shows the curse to the clients for as long.
 void rsApplyCurseLazy( smCHAR *lpChar , int point );
+// The level the player learned of their class's skill with this play byte (the highest of two skills sharing it);
+// -1 when no skill of their class plays it.
+int rsLearnedSkillPoint( const rsPLAYINFO *lpPlayInfo , DWORD play );
+// A skill code from a client (play | level<<8 | param<<12) with the level no higher than the player learned; 0 when
+// the skill is not learned. Plays of no skill of the player's class (pets, items) and Mourning of Pray, which party
+// members repeat with the caster's level, keep theirs.
+DWORD rsLearnedSkillCode( const rsPLAYINFO *lpPlayInfo , DWORD skillCode );
 // War Cry (Martial Artist) on a monster: attack damage down, critical chance of its attackers up, for its time.
 void rsApplyWarCry( smCHAR *lpChar , int point );
 // Restores a monster whose War Cry ran out.

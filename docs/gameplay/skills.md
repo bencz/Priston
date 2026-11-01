@@ -18,7 +18,8 @@ Skill activation follows a two-phase dispatch: first a validation gate (`sinChec
 | `src/game/skills/sinSkill.cpp` | 7097 | `cSKILL` class implementation: per-frame `Main()`, `CheckUseSkillState()`, `CheckSkillPoints()`, `SearchUseSkill()`, etc. |
 | `src/game/skills/sinSkill_Info.h` | ~850 | Static initializer data for `sSkill_Info[]` — name, doc, requirements, weapon codes, function pointers |
 | `src/game/skills/SkillTable.h` | ~1390 | The per-level values of every skill: one row per skill code and `SkillColumn` (damage, mana cost, time, range...), indexed [0..9] for levels 1..10 |
-| `src/game/skills/SkillCodes.h` | ~390 | The skill codes (`GROUP_*`, `CHANGE_JOB*`, `SKILL_*`) |
+| `src/game/skills/SkillCodes.h` | ~550 | The skill codes (`GROUP_*`, `CHANGE_JOB*`, `SKILL_*`) and the play bytes (`SKILL_PLAY_*`) |
+| `src/game/skills/SkillPlays.h` | ~210 | `SkillPlays[]`: the play bytes each class skill casts with |
 | `src/game/skills/morion/shaman/ShamanSkills.cpp` | — | Shaman `F_xxx()` functions and its client dispatch (same shape as the Assassin's) |
 | `src/game/skills/shared/TierFiveSkills.cpp` | — | Client dispatch of the eight original classes' tier-5 skills (their `F_xxx()` stay in the class files) |
 | `src/game/skills/tempskron/martialartist/MartialArtistSkills.cpp` | — | Martial Artist `F_xxx()` functions and its client dispatch, driven by one table (cast kind, acting motion events, particles, sound, accuracy bonus) |
@@ -28,7 +29,7 @@ Skill activation follows a two-phase dispatch: first a validation gate (`sinChec
 | `Tempskron.h` (removed; now `src/game/skills/tempskron/TempskronSkills.h`) | ~60 | Declares `CheckContinueSkill`, `SwitchSkill`, `ContinueSkillUse`, and `F_xxx()` for Mechanician/Fighter/Pikeman/Archer class skills |
 | `Tempskron.cpp` (removed; now `src/game/skills/tempskron/`) | ~700 | Implements Mechanician/Fighter skill `F_xxx()` functions; **the real buff expiry handler `CheckContinueSkill()`**; `SwitchSkill()` exclusion logic; `sinMasteryIncreaIndex[16]` table |
 | `src/app/sinSubMain.cpp` | — | Per-frame `sinSubMain()` — calls `CheckContinueSkill()` and `cSkill.CheckSkillMastery()` every frame |
-| `src/game/actors/character.h` | — | `SKILL_PLAY_xxx` byte constants (animation/dispatch IDs), `BeginSkill()`, `SetMotionFromCode()`, `CHRMOTION_STATE_SKILL=0x150` |
+| `src/game/actors/character.h` | — | `BeginSkill()`, `SetMotionFromCode()`, `CHRMOTION_STATE_SKILL=0x150` |
 
 ---
 
@@ -501,7 +502,7 @@ int point = (SkillCode >> 8) & 0xF;
 int param = (SkillCode >> 12) & 0xF;
 ```
 
-`SKILL_PLAY_xxx` constants are defined in `src/game/actors/character.h` lines 137–325. Values are allocated by class range:
+`SKILL_PLAY_xxx` constants are defined in `src/game/skills/SkillCodes.h`. Values are allocated by class range:
 
 | Range | Class |
 |-------|-------|
@@ -1035,6 +1036,20 @@ On receiving `smTRANSCODE_PROCESS_SKILL2`, the server calls `rsRecvProcessSkill(
 
 The server does NOT validate MP/SP cost or re-check mastery — it trusts the client's `FuncPointer()` deduction and assumes the client ran `sinCheckSkillUseOk()` first.
 
+### Learned level
+
+A cast's level comes from the client but never exceeds what the player learned. `rsLearnedSkillCode` lowers the level
+nibble of a skill code to `rsLearnedSkillPoint`: the learned level (`rsPLAYINFO::bSkillPoint`, loaded from the save
+and raised by the skill master's payment) of the player's class skill that plays that byte, found through
+`SkillPlays[]` and the class group. A play byte two skills of the class share takes the higher (Triple Impact's second
+strike plays Impact); the slot is the skill's place in its class's skill window (`FindClassSkillSlot`, the slot the save
+uses), which is not always its code's number (Poison Attribute, `SKILL_4`, is the Mechanician's slot 3). An unlearned
+skill gets level 0, which every receiver refuses. Play bytes of no skill of the player's class (pets, items) and
+Mourning of Pray, which party members repeat with the caster's level, keep the client's. The limit applies where the
+packets arrive: the single and area attack data after their checksum (`rsRecvAttackData`, `rsRecvRangeAttackData`), the
+process-skill command (`rsRecvProcessSkill`) and the caster's party skill before it is forwarded
+(`rsRecvSkillPartyUser`).
+
 ---
 
 ## Client vs. Server Differences
@@ -1052,9 +1067,9 @@ The server does NOT validate MP/SP cost or re-check mastery — it trusts the cl
 
 ## Non-Obvious Conventions and Gotchas
 
-1. **`SKILL_PLAY_BLADE_OF_BLAZE` and `SKILL_PLAY_VANISH` share `0x1A`** (`character.h:168-169`). The comment explicitly says "SKILL_PLAY_BLADE_OF_BLAZE와 같은 코드" (same code as BLADE_OF_BLAZE). This is intentional — they share the animation dispatch byte. **Confirmed** (`src/server/OnSever.cpp:31264`, `src/network/dispatch/netplay.cpp:10409`): `SendProcessSKillToServer()` puts `SKILL_PLAY_xxx` in `WParam & 0xFF`; the server reads `dwSkillCode = WParam & 0xFF`. So the server receives `0x1A` for both and disambiguates using `JOB_CODE == JOBCODE_PIKEMAN` gating in `rsRecvProcessSkill()` — only the Pikeman case will match VANISH's buff registration block, while BLADE_OF_BLAZE is handled through the `rsSetSkillAttack()` path in damage packets which also extracts only the low byte but gates on job code.
+1. **`SKILL_PLAY_BLADE_OF_BLAZE` and `SKILL_PLAY_VANISH` share `0x1A`** (`SkillCodes.h`). The comment explicitly says "SKILL_PLAY_BLADE_OF_BLAZE와 같은 코드" (same code as BLADE_OF_BLAZE). This is intentional — they share the animation dispatch byte. **Confirmed** (`src/server/OnSever.cpp:31264`, `src/network/dispatch/netplay.cpp:10409`): `SendProcessSKillToServer()` puts `SKILL_PLAY_xxx` in `WParam & 0xFF`; the server reads `dwSkillCode = WParam & 0xFF`. So the server receives `0x1A` for both and disambiguates using `JOB_CODE == JOBCODE_PIKEMAN` gating in `rsRecvProcessSkill()` — only the Pikeman case will match VANISH's buff registration block, while BLADE_OF_BLAZE is handled through the `rsSetSkillAttack()` path in damage packets which also extracts only the low byte but gates on job code.
 
-2. **`SKILL_PLAY_PIKEWIND = 0x12`**, skipping `0x10` and `0x11`. Comment: "1st-tier Pikeman skill originally 0x10 → 0x12 due to conflict" (character.h:158). Do not assume sequential numbering within a class range.
+2. **`SKILL_PLAY_PIKEWIND = 0x12`**, skipping `0x10` and `0x11`. Do not assume sequential numbering within a class range.
 
 3. **Two `CheckContinueSkill` functions with different signatures**: `void CheckContinueSkill()` (Tempskron.cpp — the real handler) vs `int sinCheckContinueSkill()` (Morayion.cpp — a no-op stub that always returns TRUE). Both exist; only the Tempskron version actually does work. The cSKILL::Main() call to `sinCheckContinueSkill()` is harmless but misleading.
 

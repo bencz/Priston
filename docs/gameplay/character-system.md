@@ -745,7 +745,7 @@ to stand and re-rolls a wander motion (NPCs).
 
 ---
 
-## Skill codes (`SKILL_PLAY_*`, `src/game/actors/character.h:136`)
+## Skill codes (`SKILL_PLAY_*`, `src/game/skills/SkillCodes.h`)
 
 Each playable skill has a hex code used in `AttackSkil`, `BeginSkill`, and
 `SetMotionFromCode`. Classes and their ranges:

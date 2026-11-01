@@ -1521,6 +1521,17 @@ const sSKILL_INFO *FindSkillInfo( DWORD code )
 	return nullptr;
 }
 
+int FindClassSkillSlot( DWORD code )
+{
+	int slot = 0;
+	for( int i=0; i<SIN_MAX_SKILL; i++ )
+		if( (sSkill[i].CODE & sinSKILL_MASK1)==(code & sinSKILL_MASK1) ) {
+			++slot;
+			if( sSkill[i].CODE==code ) return slot;
+		}
+	return 0;
+}
+
 const sSKILL *FindClassSlotSkill( int jobCode , int slot )
 {
 	const CLASS_SKILL_SET *skillSet = FindClassSkillSet( jobCode );

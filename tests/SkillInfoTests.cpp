@@ -1,4 +1,5 @@
 #include "app/sinLinkHeader.h"
+#include "game/skills/SkillPlays.h"
 
 #include <cstdint>
 #include <cstdio>
@@ -86,10 +87,29 @@ std::uint64_t ShowEverySkill(std::FILE *dump)
     sinChar = previous;
     return digest.value;
 }
+
+// The server bounds a cast's level by the learned level of the slot FindClassSkillSlot names: the slot the skill
+// window gives the skill, for every class and slot; every skill with a play byte has one.
+void RequireServerSlots()
+{
+    for (const int job : {JOBCODE_FIGHTER, JOBCODE_MECHANICIAN, JOBCODE_ARCHER, JOBCODE_PIKEMAN, JOBCODE_ATALANTA,
+             JOBCODE_KNIGHT, JOBCODE_MAGICIAN, JOBCODE_PRIESTESS, JOBCODE_ASSASSIN, JOBCODE_SHAMAN, JOBCODE_MARTIALARTIST})
+        for (int slot = 1; slot <= SKILL_SLOT_COUNT; ++slot)
+        {
+            const sSKILL *skill = FindClassSlotSkill(job, slot);
+            if (!skill || FindClassSkillSlot(skill->CODE) != slot)
+                throw std::runtime_error("job " + std::to_string(job) + " slot " + std::to_string(slot) +
+                    " holds a skill whose code names another slot");
+        }
+    for (const SkillPlay &row : SkillPlays)
+        if (!FindSkillInfo(row.Code) || FindClassSkillSlot(row.Code) < 1 || FindClassSkillSlot(row.Code) > SKILL_SLOT_COUNT)
+            throw std::runtime_error("a play byte names no skill of a slot: " + std::to_string(row.Code));
+}
 }
 
 int RunSkillInfoTests(const char *dumpPath)
 {
+    RequireServerSlots();
     std::FILE *dump = dumpPath ? std::fopen(dumpPath, "wb") : nullptr;
     const std::uint64_t hash = ShowEverySkill(dump);
     if(dump)

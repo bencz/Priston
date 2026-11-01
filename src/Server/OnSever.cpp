@@ -29612,7 +29612,11 @@ int	rsRecvSkillPartyUser( rsPLAYINFO *lpPlayInfo , TRANS_PARTY_SKILL *lpTransPar
 	// Only the caster, listed first, sends a party skill.
 	if ( lpTransPartySkill->PartyCount<1 || lpTransPartySkill->PartyCount>8 ||
 		lpTransPartySkill->dwPartyUser[0]!=lpPlayInfo->dwObjectSerial ||
+		lpTransPartySkill->Point<1 || lpTransPartySkill->Point>10 ||
 		!rsPartySkillAllowed( lpPlayInfo , lpTransPartySkill->dwSkillCode ) ) return FALSE;
+	lpTransPartySkill->Point = ( rsLearnedSkillCode( lpPlayInfo ,
+		lpTransPartySkill->dwSkillCode|(lpTransPartySkill->Point<<8) )>>8 )&0xF;
+	if ( !lpTransPartySkill->Point ) return FALSE;
 
 	for( cnt=0;cnt<lpTransPartySkill->PartyCount;cnt++ ) {
 		lpMember = srFindUserFromSerial(lpTransPartySkill->dwPartyUser[cnt]);
@@ -29667,6 +29671,8 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 	if ( point<0 ) point = lpTransCommand->LParam-1;
 
 	if ( point<0 || point>=10 ) return FALSE;
+	point = ( ( rsLearnedSkillCode( lpPlayInfo , dwSkillCode|((point+1)<<8) )>>8 )&0xF )-1;
+	if ( point<0 ) return FALSE;
 
 	//레벨로 정상적인 스킬 코드인지 검사
 	if ( rsCheckSkillLevel( lpPlayInfo , dwSkillCode )==FALSE ) {

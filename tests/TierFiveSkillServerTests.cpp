@@ -330,6 +330,7 @@ void TestPlayerBuffs()
         player->dwObjectSerial = 0x7000 + index;
         player->smCharInfo.JOB_CODE = job;
         player->smCharInfo.Level = level;
+        std::fill(std::begin(player->bSkillPoint), std::end(player->bSkillPoint), BYTE(SKILL_POINT_MAX));
         return player;
     };
     rsPLAYINFO* knight = seat(1, JOBCODE_KNIGHT, 90);

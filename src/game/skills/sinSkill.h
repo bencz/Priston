@@ -287,6 +287,9 @@ extern sSKILL  *pUseSkill; //사용하기전에 값을 셋팅해준다
 extern sSKILL  ContinueSkill[10];	//지속적으로 사용되는 스킬 
 // The class's skill in a usable slot (1..SKILL_SLOT_COUNT): its rows of sSkill in table order.
 const sSKILL *FindClassSlotSkill( int jobCode , int slot );
+// The slot (1..SKILL_SLOT_COUNT) the skill window and the save give a class skill: its place among its class's
+// skills in sSkill, not its code's number (Poison Attribute, SKILL_4, is the Mechanician's slot 3). 0 for none.
+int FindClassSkillSlot( DWORD code );
 const sSKILL_INFO *FindSkillInfo( DWORD code );
 // A running new-class buff to advertise in the play data: its SKILL_PLAY byte and the time left.
 bool KeptClassSkill( const sSKILL &skill , DWORD &play , int &remainingMs );

@@ -20,7 +20,7 @@ This document describes the complete clan membership system and the Bless Castle
 | `src/game/social/clan/tjclan.h` | `CLANDATA` struct (client-side parsed web response); `CLAN_MENU` class; rank constants (`myPosition`); `CLANWON_MAX` (100) |
 | `src/game/social/clan/tjclan.h` | `MAKEMONEY` = 500,000 Gigas (creation cost), `ABILITY` = 10,000 (stat requirement), `CLAN_MAKELEVEL` = 40 (minimum level), `CLANCHIP_LEAVECLAN_MONEY` = 300,000 |
 | `src/game/world/events/sinSOD2.h` | `SIN_CLANSKILL_*`, `SIN_GURAD_CRISTAL_*`, `SIN_CASTLEITEMSKILL_*` constants |
-| `src/game/actors/character.h` | `SKILL_PLAY_BLESS_ABSORB` (0xA0), `SKILL_PLAY_BLESS_DAMAGE` (0xA1), `SKILL_PLAY_BLESS_EVADE` (0xA2), `SKILL_PLAY_BLESS_SIEGE_ITEM` (0xA8) |
+| `src/game/skills/SkillCodes.h` | `SKILL_PLAY_BLESS_ABSORB` (0xA0), `SKILL_PLAY_BLESS_DAMAGE` (0xA1), `SKILL_PLAY_BLESS_EVADE` (0xA2), `SKILL_PLAY_BLESS_SIEGE_ITEM` (0xA8) |
 | `src/presentation/audio/effectsnd.h` | Castle monster sound codes (`snCHAR_SOUND_CASTLE_*`) used as monster type tags |
 | `bin/WebServer/htdocs/clanfiles/Clan/claninsert.php` | PHP endpoint: creates CL/UL rows for new clan |
 | `bin/WebServer/htdocs/clanfiles/ServerMain/*.php` | PHP endpoints for member join, kick, leader change, sub-chip, self-leave |

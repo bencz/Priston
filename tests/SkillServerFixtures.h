@@ -9,7 +9,9 @@
 #include "Server/onserver.h"
 #include "Server/svr_Damage.h"
 
+#include <algorithm>
 #include <cstring>
+#include <iterator>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -30,6 +32,7 @@ inline std::unique_ptr<rsPLAYINFO> Player(int job, int level)
     player->smCharInfo.JOB_CODE = job;
     player->smCharInfo.Level = level;
     player->sLimitDamage[0] = player->sLimitDamage[1] = 2000;
+    std::fill(std::begin(player->bSkillPoint), std::end(player->bSkillPoint), BYTE(SKILL_POINT_MAX));
     return player;
 }
 
