@@ -198,13 +198,13 @@ Before applying damage, the server modifies `TransAttackData.Power` based on `Sk
 
 | Skill | Class | Formula |
 |-------|-------|---------|
-| `SKILL_PLAY_RAVING` | Fighter | `power += power * Raving_Damage[Point] / 100` |
-| `SKILL_PLAY_IMPACT` | Fighter | `power += power * Impact_Damage[Point] / 100` |
-| `SKILL_PLAY_TRIPLE_IMPACT` | Fighter | `power += power * T_Impact_Damage[Point] / 100`; 3rd hit is forced crit |
-| `SKILL_PLAY_WIND_ARROW` | Archer | `power += power * Wind_Arrow_Damage[Point] / 100`; +30% vs NORMAL monsters |
-| `SKILL_PLAY_HOLY_BOLT` | Priestess | `pow = rand(HolyBolt_Damage[pt]) + Power2/3 + Spirit/8..6`; ×2 vs UNDEAD |
-| `SKILL_PLAY_FIRE_BOLT` | Magician | `pow = rand(FireBolt_Damage[pt]) + Power2/3 + Spirit/8..6`; adds ICE attribute |
-| `SKILL_PLAY_DEAD_RAY` | Magician | `pow = rand(Dead_Ray_Damage[pt]) + Power2 + Level/2 + Spirit/4..2` |
+| `SKILL_PLAY_RAVING` | Fighter | `power += power * SKILL_RAVING.Damage[Point] / 100` |
+| `SKILL_PLAY_IMPACT` | Fighter | `power += power * SKILL_IMPACT.Damage[Point] / 100` |
+| `SKILL_PLAY_TRIPLE_IMPACT` | Fighter | `power += power * SKILL_TRIPLE_IMPACT.Damage[Point] / 100`; 3rd hit is forced crit |
+| `SKILL_PLAY_WIND_ARROW` | Archer | `power += power * SKILL_WIND_ARROW.Damage[Point] / 100`; +30% vs NORMAL monsters |
+| `SKILL_PLAY_HOLY_BOLT` | Priestess | `pow = rand(SKILL_HOLY_BOLT.Damage[pt]) + Power2/3 + Spirit/8..6`; ×2 vs UNDEAD |
+| `SKILL_PLAY_FIRE_BOLT` | Magician | `pow = rand(SKILL_FIRE_BOLT.Damage[pt]) + Power2/3 + Spirit/8..6`; adds ICE attribute |
+| `SKILL_PLAY_DEAD_RAY` | Magician | `pow = rand(SKILL_DEAD_RAY.Damage[pt]) + Power2 + Level/2 + Spirit/4..2` |
 | `SKILL_PLAY_HEALING` | Priestess | Sends heal packet; returns `FALSE` (no damage) |
 | `SKILL_PLAY_PET_ATTACK` | Any | `pow = rand(Level/2, Level * 0.95)` (with fire/ice attribute per pet) |
 
@@ -236,8 +236,8 @@ Passive buffs that modify `TransAttackData.Power` before hitting targets. The fu
 | Automation | Adds `(Power[1] - Power2[1]) * param / 100` for bow/javelin only (`src/server/Svr_Damge.cpp:3757`) |
 | Triumph of Valhalla | `GetRandomPos(Power[0], Power[1] + param)` (`src/server/Svr_Damge.cpp:3787`) |
 | Hall of Valhalla | Adds to max damage range (`src/server/Svr_Damge.cpp:3798`) |
-| Vanish | `power += power * Vanish_Damage[param] / 100`; one-time bonus, clears vanish state |
-| Berserker | `power += Berserker_AddAttack[param]`; subtracts fixed absorption on target side |
+| Vanish | `power += power * SKILL_VANISH.Damage[param] / 100`; one-time bonus, clears vanish state |
+| Berserker | `power += SKILL_BERSERKER.AddAttack[param]`; subtracts fixed absorption on target side |
 | Force of Nature | `power += wSkill_ForceOfNature_Param[0]` (not for Falcon skill) |
 | God's Bless | `power += dwSkill_GodsBless_Param` |
 | Frost Javelin | Adds `rand(IceAddDamage[pt])` ice damage for javelin weapons (`src/server/Svr_Damge.cpp:3869`) |
@@ -285,9 +285,9 @@ int GetCritical( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , int Critical_Hit ) {
 - Capped at **70%** maximum.
 - Minimum not explicitly clamped (can go negative → never crits).
 - **On crit**: `AttackState` lower bits set to `2`; `Power = Power * 170 / 100` (×1.7 damage multiplier). `src/server/Svr_Damge.cpp:4447–4450`.
-- AssassinEye skill (`SKILL_PLAY_ASSASSIN_EYE`, Pikeman) applies `Assassin_Eye_M_SubCritical[Point]` to reduce target's received crit chance.
+- AssassinEye skill (`SKILL_PLAY_ASSASSIN_EYE`, Pikeman) applies `SKILL_ASSASSIN_EYE.MonsterSubCritical[Point]` to reduce target's received crit chance.
 - War Cry (Martial Artist) on the monster subtracts its negative `WarCryCritical` from a positive chance, raising it.
-- AssassinEye buff on attacker adds extra crit damage: `Power = pow * (170 + Assassin_Eye_AddCritical[param]) / 100` (`src/server/Svr_Damge.cpp:4455`).
+- AssassinEye buff on attacker adds extra crit damage: `Power = pow * (170 + SKILL_ASSASSIN_EYE.AddCritical[param]) / 100` (`src/server/Svr_Damge.cpp:4455`).
 
 For PvP (`GetCritical2`, `src/server/Svr_Damge.cpp:3962`):
 ```c
@@ -372,7 +372,7 @@ Life[0] -= pow;
 
 Absorption is an integer percentage `[0, 100]`. At 0% absorption all damage passes through; at 100% all damage is absorbed.
 
-Note: `Berserker` passive applies `Berserker_SubAbsorb[param]` to PvP targets in `rsSendAttackUser()` (flat subtraction from power, checked after forwarding), and similarly in the PvP passive skill block at `src/server/Svr_Damge.cpp:1016–1025`.
+Note: `Berserker` passive applies `SKILL_BERSERKER.SubAbsorb[param]` to PvP targets in `rsSendAttackUser()` (flat subtraction from power, checked after forwarding), and similarly in the PvP passive skill block at `src/server/Svr_Damge.cpp:1016–1025`.
 
 ### 8. Monster Level Gap Guard
 
@@ -567,19 +567,19 @@ Ice resistance `len` reduces slow duration proportionally but negative values cl
 - EnchantWeapon (ice): 3 seconds, speed = `230 - 10 * enchant_level`
 - DancingSword (ice variant): 5 seconds
 - PetAttack (ice): 10 seconds, speed = 180
-- FrostJavelin: duration and speed from `Frost_Javelin_IceTime[]` / `Frost_Javelin_SpeedSubPercent[]`
+- FrostJavelin: duration and speed from `SKILL_FROST_JAVELIN.IceTime[]` / `SKILL_FROST_JAVELIN.SpeedSubPercent[]`
 
 ### Poison (`PlayPoison`)
 
 Only for `SKILL_PLAY_VENOM_SPEAR` on monsters (area path, monster branch only; PvP branch is commented out):
 ```c
-lpChar->PlayPoison[1] = VenomSpear_Time[SkillPoint] * 17;   // duration in ticks
-lpChar->PlayPoison[0] = GetRandomPos(VenomSpear_Damage[pt][0], VenomSpear_Damage[pt][1]);
+lpChar->PlayPoison[1] = SKILL_VENOM_SPEAR.Time[SkillPoint] * 17;   // duration in ticks
+lpChar->PlayPoison[0] = GetRandomPos(SKILL_VENOM_SPEAR.Damage[pt][0], SKILL_VENOM_SPEAR.Damage[pt][1]);
 ```
 
 ### Compulsion (Charm, `dwCompulsionTime`)
 
-Forces monster to fight its own allies for `Compulsion_Time[Point]` seconds. Not applicable to boss-class monsters (`snCHAR_SOUND_DEATHKNIGHT`, `BABEL`, `KELVEZU`, `MOKOVA`).
+Forces monster to fight its own allies for `SKILL_COMPULSION.Time[Point]` seconds. Not applicable to boss-class monsters (`snCHAR_SOUND_DEATHKNIGHT`, `BABEL`, `KELVEZU`, `MOKOVA`).
 
 ---
 
@@ -594,10 +594,10 @@ Each case:
 
 Key patterns:
 - **Fighter skills** (Raving, Impact, Triple Impact, Brutal Swing, Destroyer): `power += power * DamagePercent / 100`.
-- **Pikeman** (Critical Hit): `Critical[0] += Critical_Hit_Critical[Point]` (critical chance boost, not damage).
+- **Pikeman** (Critical Hit): `Critical[0] += SKILL_CRITICAL_HIT.Critical[Point]` (critical chance boost, not damage).
 - **Archer** (Wind Arrow, Perfect Aim, Avalanche): damage bonus + race-specific bonus (+30% vs NORMAL for Wind Arrow).
-- **Atalanta** (Vigor Spear): `power += rand(V_Spear_Damage) + Level/2`.
-- **Priestess** (Holy Bolt): fully replaces power with `HolyBolt_Damage + Power2/3 + Spirit/8..6`, doubled vs UNDEAD.
+- **Atalanta** (Vigor Spear): `power += rand(SKILL_VIGOR_SPEAR.Damage) + Level/2`.
+- **Priestess** (Holy Bolt): fully replaces power with `SKILL_HOLY_BOLT.Damage + Power2/3 + Spirit/8..6`, doubled vs UNDEAD.
 - **Magician** (Fire Bolt, Dead Ray, Dancing Sword): ignores weapon stats; sets elemental attribute in `AttackState`.
 - **Mechanician** (Spark Shield, Grand Smash): requires active skill buff state on server.
 
@@ -825,7 +825,7 @@ All exclude targets with `smCHAR_MONSTER_USER` brood (player-controlled creature
 
 4. **Server re-rolls the random**: The client sends `Power[Min, Max]`; the server calls `GetRandomPos(Power[0], Power[1])` independently. The client's animation damage estimate (returned by `dm_SendTransDamage`) will differ from actual server damage.
 
-5. **`Critical[1]` is NOT a crit modifier** — it is the attacker's primary stat sent as context for magic skill formulas on the server. It only influences magic skill damage (e.g., `HolyBolt_Damage[pt][0] + Critical[1] / 8`). It does not affect the critical hit probability roll.
+5. **`Critical[1]` is NOT a crit modifier** — it is the attacker's primary stat sent as context for magic skill formulas on the server. It only influences magic skill damage (e.g., `SKILL_HOLY_BOLT.Damage[pt][0] + Critical[1] / 8`). It does not affect the critical hit probability roll.
 
 6. **Combat packet cipher is keyed on the object serial**: `dm_EncodePacket` / `dm_DecodePacket` use the client's `dwObjectSerial`, so the server decodes with `lpPlayInfo->dwObjectSerial`; the cipher is obfuscation, not authentication.
 
@@ -849,7 +849,7 @@ All exclude targets with `smCHAR_MONSTER_USER` brood (player-controlled creature
 
 ## Cross-Links
 
-- **Skills**: See [`docs/gameplay/skills.md`](./skills.md) for skill code constants, level tables, skill effect parameter arrays (e.g., `Raving_Damage[]`, `HolyBolt_Damage[][]`, `FireBall_Damage[][]`), server-side skill buff registration (`rsRecvProcessSkill()`), and packet formats for `SendProcessSKillToServer()`/`SendCancelSkillToServer()`.
+- **Skills**: See [`docs/gameplay/skills.md`](./skills.md) for skill code constants, level tables, skill effect parameter arrays (e.g., `SKILL_RAVING.Damage[]`, `SKILL_HOLY_BOLT.Damage[][]`, `SKILL_FIRE_BALL.Damage[][]`), server-side skill buff registration (`rsRecvProcessSkill()`), and packet formats for `SendProcessSKillToServer()`/`SendCancelSkillToServer()`.
 - **Player stats**: See [`docs/gameplay/players-classes-stats.md`](./players-classes-stats.md) for how `Attack_Rating`, `Attack_Damage`, `Critical_Hit`, `Defence`, and `Absorption` are derived from base stats and equipment.
 - **Character struct**: See [`docs/gameplay/character-system.md`](./character-system.md) for `smCHAR` and `smCHAR_INFO` full struct documentation.
 - **Networking**: See `docs/networking/` for packet encoding, socket management, and server topology relevant to how attack packets are routed (area server vs user server vs main server).

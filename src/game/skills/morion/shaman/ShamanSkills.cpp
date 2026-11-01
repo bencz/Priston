@@ -66,23 +66,23 @@ struct ShamanSkill
 };
 
 constexpr ShamanSkill shamanSkills[] = {
-	{ SKILL_DARK_BOLT , SKILL_PLAY_DARK_BOLT , Cast::Bolt , Event1 , Dark_Bolt_Range , nullptr ,
+	{ SKILL_DARK_BOLT , SKILL_PLAY_DARK_BOLT , Cast::Bolt , Event1 , SkillLevels<SKILL_DARK_BOLT, SkillColumn::Range>().data() , nullptr ,
 		nullptr , "DarkBolt" , "DarkBoltHit" , SKILL_SOUND_SKILL_DARK_BOLT1 , SKILL_SOUND_SKILL_DARK_BOLT2 , true },
-	{ SKILL_DARK_WAVE , SKILL_PLAY_DARK_WAVE , Cast::TargetArea , Events12 , Dark_Wave_Range , Dark_Wave_Area ,
+	{ SKILL_DARK_WAVE , SKILL_PLAY_DARK_WAVE , Cast::TargetArea , Events12 , SkillLevels<SKILL_DARK_WAVE, SkillColumn::Range>().data() , SkillLevels<SKILL_DARK_WAVE, SkillColumn::Area>().data() ,
 		nullptr , "DarkWave1" , "DarkWaveHit" , SKILL_SOUND_SKILL_DARK_WAVE1 , SKILL_SOUND_SKILL_DARK_WAVE2 , true },
-	{ SKILL_CURSE_LAZY , SKILL_PLAY_CURSE_LAZY , Cast::CasterArea , Event1 , nullptr , Curse_Lazy_Area ,
+	{ SKILL_CURSE_LAZY , SKILL_PLAY_CURSE_LAZY , Cast::CasterArea , Event1 , nullptr , SkillLevels<SKILL_CURSE_LAZY, SkillColumn::Area>().data() ,
 		"CurseLazy1" , nullptr , nullptr , SKILL_SOUND_SKILL_CURSE_LAZY1 , SKILL_SOUND_SKILL_CURSE_LAZY2 , false },
-	{ SKILL_SPIRITUAL_FLARE , SKILL_PLAY_SPIRITUAL_FLARE , Cast::TargetArea , Event1 , Spiritual_Flare_Range , Spiritual_Flare_Area ,
+	{ SKILL_SPIRITUAL_FLARE , SKILL_PLAY_SPIRITUAL_FLARE , Cast::TargetArea , Event1 , SkillLevels<SKILL_SPIRITUAL_FLARE, SkillColumn::Range>().data() , SkillLevels<SKILL_SPIRITUAL_FLARE, SkillColumn::Area>().data() ,
 		nullptr , "SpiritualFlare" , nullptr , SKILL_SOUND_SKILL_SPIRITUAL_FLARE1 , SKILL_SOUND_SKILL_SPIRITUAL_FLARE2 , true },
 	{ SKILL_SOUL_MANACLE , SKILL_PLAY_SOUL_MANACLE , Cast::Strike , Event1 , nullptr , nullptr ,
 		nullptr , "SoulManacle" , nullptr , SKILL_SOUND_SKILL_SOUL_MANACLE1 , SKILL_SOUND_SKILL_SOUL_MANACLE2 , false },
-	{ SKILL_CHASING_HUNT , SKILL_PLAY_CHASING_HUNT , Cast::CasterArea , Event1 , nullptr , Chasing_Hunt_Range ,
+	{ SKILL_CHASING_HUNT , SKILL_PLAY_CHASING_HUNT , Cast::CasterArea , Event1 , nullptr , SkillLevels<SKILL_CHASING_HUNT, SkillColumn::Range>().data() ,
 		nullptr , "ChasingHunt" , nullptr , SKILL_SOUND_SKILL_CHASING_HUNT1 , SKILL_SOUND_SKILL_CHASING_HUNT2 , false },
 	{ SKILL_ADVENT_MIGAL , SKILL_PLAY_ADVENT_MIGAL , Cast::PartyBuff , Event1 , nullptr , nullptr ,
 		nullptr , "MigalMember" , nullptr , SKILL_SOUND_SKILL_ADVENT_MIGAL1 , SKILL_SOUND_SKILL_ADVENT_MIGAL2 , false },
 	{ SKILL_RAIN_MAKER , SKILL_PLAY_RAIN_MAKER , Cast::SelfBuff , Event1 , nullptr , nullptr ,
 		"RainMaker1" , "RainMaker2" , nullptr , SKILL_SOUND_SKILL_RAIN_MAKER1 , SKILL_SOUND_SKILL_RAIN_MAKER2 , false },
-	{ SKILL_LAND_OF_GHOST , SKILL_PLAY_LAND_OF_GHOST , Cast::CasterArea , Event1 , nullptr , Land_Of_Ghost_Area ,
+	{ SKILL_LAND_OF_GHOST , SKILL_PLAY_LAND_OF_GHOST , Cast::CasterArea , Event1 , nullptr , SkillLevels<SKILL_LAND_OF_GHOST, SkillColumn::Area>().data() ,
 		"LandOfGhost1" , "LandOfGhost2" , nullptr , SKILL_SOUND_SKILL_LAND_OF_GHOST1 , SKILL_SOUND_SKILL_LAND_OF_GHOST2 , true },
 	{ SKILL_HAUNT , SKILL_PLAY_HAUNT , Cast::Strike , Event1 , nullptr , nullptr ,
 		nullptr , "Haunt1" , "Haunt2" , SKILL_SOUND_SKILL_HAUNT1 , SKILL_SOUND_SKILL_HAUNT2 , false },
@@ -90,16 +90,16 @@ constexpr ShamanSkill shamanSkills[] = {
 		"ScratchAura" , "Scratch1" , nullptr , SKILL_SOUND_SKILL_SCRATCH1 , SKILL_SOUND_SKILL_SCRATCH2 , true },
 	{ SKILL_RECALL_BLOODYKNIGHT , SKILL_PLAY_RECALL_BLOODYKNIGHT , Cast::Summon , Event1 , nullptr , nullptr ,
 		"RecallBloodyKnight" , nullptr , nullptr , SKILL_SOUND_SKILL_RECALL_BLOODYKNIGHT1 , SKILL_SOUND_SKILL_RECALL_BLOODYKNIGHT2 , false },
-	{ SKILL_JUDGEMENT , SKILL_PLAY_JUDGEMENT , Cast::Strike , Event1 , Judgement_Range , nullptr ,
+	{ SKILL_JUDGEMENT , SKILL_PLAY_JUDGEMENT , Cast::Strike , Event1 , SkillLevels<SKILL_JUDGEMENT, SkillColumn::Range>().data() , nullptr ,
 		nullptr , "JudgementHit" , "JudgementStart" , SKILL_SOUND_SKILL_JUDGEMENT1 , SKILL_SOUND_SKILL_JUDGEMENT2 , true },
 	{ SKILL_ADVENT_MIDRANDA , SKILL_PLAY_ADVENT_MIDRANDA , Cast::PartyBuff , Event1 , nullptr , nullptr ,
 		nullptr , "MidrandaMember" , nullptr , SKILL_SOUND_SKILL_ADVENT_MIDRANDA1 , SKILL_SOUND_SKILL_ADVENT_MIDRANDA2 , false },
-	{ SKILL_MOURNING_OF_PRAY , SKILL_PLAY_MOURNING_OF_PRAY , Cast::CasterArea , Event1 , nullptr , Mourning_Of_Pray_Area ,
+	{ SKILL_MOURNING_OF_PRAY , SKILL_PLAY_MOURNING_OF_PRAY , Cast::CasterArea , Event1 , nullptr , SkillLevels<SKILL_MOURNING_OF_PRAY, SkillColumn::Area>().data() ,
 		"MourningOfPreyStart" , "MourningOfPreyHit" , nullptr , SKILL_SOUND_SKILL_MOURNING_OF_PRAY1 , SKILL_SOUND_SKILL_MOURNING_OF_PRAY2 , true },
 	{ SKILL_CREED , SKILL_PLAY_CREED , Cast::SelfBuff , Event1 , nullptr , nullptr ,
 		"CreedStart" , "CreedKeep" , nullptr , SKILL_SOUND_SKILL_CREED , 0 , false },
 	// The original clients select Press Of Deity's targets within Mourning Of Pray's radius.
-	{ SKILL_PRESS_OF_DEITY , SKILL_PLAY_PRESS_OF_DEITY , Cast::TargetArea , Event1 , nullptr , Mourning_Of_Pray_Area ,
+	{ SKILL_PRESS_OF_DEITY , SKILL_PLAY_PRESS_OF_DEITY , Cast::TargetArea , Event1 , nullptr , SkillLevels<SKILL_MOURNING_OF_PRAY, SkillColumn::Area>().data() ,
 		nullptr , nullptr , nullptr , SKILL_SOUND_SKILL_PRESS_OF_DEITY , 0 , true },
 	{ SKILL_GHOSTLY_NAIL , SKILL_PLAY_GHOSTLY_NAIL , Cast::Strike , Event1 , nullptr , nullptr ,
 		"GhostyNail1" , "GhostyNail2" , nullptr , SKILL_SOUND_SKILL_GHOSTLY_NAIL1 , SKILL_SOUND_SKILL_GHOSTLY_NAIL2 , true },
@@ -127,12 +127,12 @@ void WeaponDamage( const ShamanSkill &skill , int damage[2] )
 
 int BuffTime( int play , int point )
 {
-	return play==SKILL_PLAY_CREED ? Creed_Time[point-1] : Rain_Maker_Time[point-1];
+	return play==SKILL_PLAY_CREED ? SkillLevels<SKILL_CREED, SkillColumn::Time>()[point-1] : SkillLevels<SKILL_RAIN_MAKER, SkillColumn::Time>()[point-1];
 }
 
 int CompanionTime( int play , int point )
 {
-	return play==SKILL_PLAY_ADVENT_MIGAL ? Advent_Migal_Time[point-1] : Advent_Midranda_Time[point-1];
+	return play==SKILL_PLAY_ADVENT_MIGAL ? SkillLevels<SKILL_ADVENT_MIGAL, SkillColumn::Time>()[point-1] : SkillLevels<SKILL_ADVENT_MIDRANDA, SkillColumn::Time>()[point-1];
 }
 
 bool CompanionActive()
@@ -191,7 +191,7 @@ int F_Chasing_Hunt()
 
 int F_Advent_Migal()
 {
-	pUseSkill->UseTime = Advent_Migal_Time[pUseSkill->Point-1];
+	pUseSkill->UseTime = SkillLevels<SKILL_ADVENT_MIGAL, SkillColumn::Time>()[pUseSkill->Point-1];
 	sinContinueSkillSet(pUseSkill);
 	sinUseManaStamina(pUseSkill);
 	cInvenTory.SetItemToChar();
@@ -200,7 +200,7 @@ int F_Advent_Migal()
 
 int F_Creed()
 {
-	pUseSkill->UseTime = Creed_Time[pUseSkill->Point-1];
+	pUseSkill->UseTime = SkillLevels<SKILL_CREED, SkillColumn::Time>()[pUseSkill->Point-1];
 	sinContinueSkillSet(pUseSkill);
 	sinUseManaStamina(pUseSkill);
 	cInvenTory.SetItemToChar();
@@ -227,7 +227,7 @@ int F_High_Regeneration()
 
 int F_Rain_Maker()
 {
-	pUseSkill->UseTime = Rain_Maker_Time[pUseSkill->Point-1];
+	pUseSkill->UseTime = SkillLevels<SKILL_RAIN_MAKER, SkillColumn::Time>()[pUseSkill->Point-1];
 	sinContinueSkillSet(pUseSkill);
 	sinUseManaStamina(pUseSkill);
 	cInvenTory.SetItemToChar();
@@ -269,7 +269,7 @@ int F_Judgement()
 
 int F_Advent_Midranda()
 {
-	pUseSkill->UseTime = Advent_Midranda_Time[pUseSkill->Point-1];
+	pUseSkill->UseTime = SkillLevels<SKILL_ADVENT_MIDRANDA, SkillColumn::Time>()[pUseSkill->Point-1];
 	sinContinueSkillSet(pUseSkill);
 	sinUseManaStamina(pUseSkill);
 	cInvenTory.SetItemToChar();
@@ -432,7 +432,7 @@ void ShamanPartyMember( smCHAR *lpChar , int play , int point , int weaponMin , 
 		// Members with Migal or Midranda strike around themselves with the caster's weapon.
 		if ( !self || !CompanionActive() ) return;
 		AssaParticle_CharParticle( skill->Event , lpChar );
-		dm_SelectRange( lpChar->pX, lpChar->pY, lpChar->pZ, Mourning_Of_Pray_Area[point-1] , FALSE );
+		dm_SelectRange( lpChar->pX, lpChar->pY, lpChar->pZ, SkillLevels<SKILL_MOURNING_OF_PRAY, SkillColumn::Area>()[point-1] , FALSE );
 		dm_SendRangeDamage( lpChar->pX, lpChar->pY, lpChar->pZ, 0 , weaponMin, weaponMax, 0, 0, play|(point<<8) );
 		return;
 	}
@@ -452,7 +452,7 @@ void ShamanPartyMember( smCHAR *lpChar , int play , int point , int weaponMin , 
 
 int ShamanMotionSpeedBonus()
 {
-	return ContinueSkillValue( SKILL_ADVENT_MIDRANDA , Advent_Midranda_Speed );
+	return ContinueSkillValue( SKILL_ADVENT_MIDRANDA , SkillLevels<SKILL_ADVENT_MIDRANDA, SkillColumn::Speed>().data() );
 }
 
 int KeepShamanSkill( smCHAR *lpChar , DWORD play , int remainingMs )

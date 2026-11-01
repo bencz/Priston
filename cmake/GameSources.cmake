@@ -244,7 +244,6 @@ set(PRISTON_ORIGINAL_SOURCES
     "${PROJECT_SOURCE_DIR}/src/game/items/sinShop.cpp"
     "${PROJECT_SOURCE_DIR}/src/game/skills/sinSkill.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/effects/sinSkillEffect.cpp"
-    "${PROJECT_SOURCE_DIR}/src/game/skills/sinSkill_Info.cpp"
     "${PROJECT_SOURCE_DIR}/src/app/sinSubMain.cpp"
     "${PROJECT_SOURCE_DIR}/src/game/social/trade/sinTrade.cpp"
     "${PROJECT_SOURCE_DIR}/src/app/sinUtil.cpp"

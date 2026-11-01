@@ -29541,18 +29541,18 @@ int rsProcessSkillPartyUser( rsPLAYINFO *lpPlayInfo , TRANS_PARTY_SKILL *lpTrans
 		case SKILL_PLAY_ADVENT_MIGAL:
 			// A running Migal or Midranda is kept, not refreshed.
 			if ( rsHasShamanCompanion( lpPlayInfo ) ) return TRUE;
-			lpPlayInfo->dwSkill_AdventMigal_Time = dwPlayServTime + (Advent_Migal_Time[point]*1000);
+			lpPlayInfo->dwSkill_AdventMigal_Time = dwPlayServTime + (SkillLevels<SKILL_ADVENT_MIGAL, SkillColumn::Time>()[point]*1000);
 			lpPlayInfo->dwSkill_AdventMigal_Param = point;
 			return TRUE;
 
 		case SKILL_PLAY_ADVENT_MIDRANDA:
 			if ( rsHasShamanCompanion( lpPlayInfo ) ) return TRUE;
-			lpPlayInfo->dwSkill_AdventMidranda_Time = dwPlayServTime + (Advent_Midranda_Time[point]*1000);
+			lpPlayInfo->dwSkill_AdventMidranda_Time = dwPlayServTime + (SkillLevels<SKILL_ADVENT_MIDRANDA, SkillColumn::Time>()[point]*1000);
 			return TRUE;
 
 		case SKILL_PLAY_ALAS:
 			if ( lpPlayInfo->dwSkill_Alas_Time>dwPlayServTime ) return TRUE;
-			lpPlayInfo->dwSkill_Alas_Time = dwPlayServTime + (Alas_Time[point]*1000);
+			lpPlayInfo->dwSkill_Alas_Time = dwPlayServTime + (SkillLevels<SKILL_ALAS, SkillColumn::Time>()[point]*1000);
 			lpPlayInfo->dwSkill_Alas_Param = point;
 			return TRUE;
 
@@ -29563,30 +29563,23 @@ int rsProcessSkillPartyUser( rsPLAYINFO *lpPlayInfo , TRANS_PARTY_SKILL *lpTrans
 		case SKILL_PLAY_HOLY_BENEDIC:
 			// A running Holy Benedic is kept and the packet is not passed on to that member.
 			if ( lpPlayInfo->dwSkill_HolyBenedic_Time>dwPlayServTime ) return FALSE;
-			lpPlayInfo->dwSkill_HolyBenedic_Time = dwPlayServTime + (Holy_Benedic_Time[point]*1000);
-			lpPlayInfo->dwSkill_HolyBenedic_Param = Holy_Benedic_Undead[point];
+			lpPlayInfo->dwSkill_HolyBenedic_Time = dwPlayServTime + (SkillLevels<SKILL_HOLY_BENEDIC, SkillColumn::Time>()[point]*1000);
+			lpPlayInfo->dwSkill_HolyBenedic_Param = SkillLevels<SKILL_HOLY_BENEDIC, SkillColumn::Undead>()[point];
 			return TRUE;
 
 		case SKILL_PLAY_POWER_ENHANCEMENT:
 			// A running Power Enhancement is kept and the packet is not passed on to that member.
 			if ( lpPlayInfo->dwSkill_PowerEnhancement_Time>=dwPlayServTime ) return FALSE;
-			lpPlayInfo->dwSkill_PowerEnhancement_Time = dwPlayServTime + (Power_Enhancement_Time[point]*1000);
+			lpPlayInfo->dwSkill_PowerEnhancement_Time = dwPlayServTime + (SkillLevels<SKILL_POWER_ENHANCEMENT, SkillColumn::Time>()[point]*1000);
 			lpPlayInfo->dwSkill_PowerEnhancement_Param = point;
 			lpPlayInfo->dwSkill_PowerEnhancement_Caster = lpPlayInfo->dwObjectSerial==lpTransPartySkill->dwPartyUser[0];
 			return TRUE;
 
 		case SKILL_PLAY_HOLY_VALOR:
 			//홀리 밸러
-			lpPlayInfo->dwSkill_HolyValor_Time = dwPlayServTime + (Holy_Valor_Time[point]*1000);
-			lpPlayInfo->dwSkill_HolyValor_Param = Holy_Valor_Damage[point];
+			lpPlayInfo->dwSkill_HolyValor_Time = dwPlayServTime + (SkillLevels<SKILL_HOLY_VALOR, SkillColumn::Time>()[point]*1000);
+			lpPlayInfo->dwSkill_HolyValor_Param = SkillLevels<SKILL_HOLY_VALOR, SkillColumn::Damage>()[point];
 			return TRUE;
-/*
-		case SKILL_PLAY_TRIUMPH_OF_VALHALLA:
-			//트라이엄프 발할라
-			lpPlayInfo->dwSkill_TriumphOfValhalla_Time = dwPlayServTime + (T_Of_Valhalla_Time[point]*1000);
-			lpPlayInfo->dwSkill_TriumphOfValhalla_Param = T_Of_Valhalla_Damage[point];
-			return TRUE;
-*/
 	}
 
 
@@ -29697,8 +29690,8 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 			if (lpPlayInfo->smCharInfo.JOB_CODE == JOBCODE_PRIESTESS)
 			{
 				//프리스티스 - 홀리 리플렉스
-				lpPlayInfo->dwSkill_HolyReflection_Time = dwPlayServTime+Holy_Reflection_Time[point]*1000;
-				lpPlayInfo->dwSkill_HolyReflection_Param = Holy_Reflection_Return_Damage[point]; 
+				lpPlayInfo->dwSkill_HolyReflection_Time = dwPlayServTime+SkillLevels<SKILL_HOLY_REFLECTION, SkillColumn::Time>()[point]*1000;
+				lpPlayInfo->dwSkill_HolyReflection_Param = SkillLevels<SKILL_HOLY_REFLECTION, SkillColumn::ReturnDamage>()[point];
 			}
 			break;
 
@@ -29708,7 +29701,7 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 				//메지션 - 인챈트 워폰
 				lpPlayInfo2 = srFindUserFromSerial( lpTransCommand->SParam );		//상대방 찾기
 				if ( lpPlayInfo2 && lpPlayInfo2->lpsmSock ) {
-					lpPlayInfo2->dwSkill_EnchantWeapon_Time = dwPlayServTime+Enchant_Weapon_Time[point]*1000;
+					lpPlayInfo2->dwSkill_EnchantWeapon_Time = dwPlayServTime+SkillLevels<SKILL_ENCHANT_WEAPON, SkillColumn::Time>()[point]*1000;
 					lpPlayInfo2->dwSkill_EnchantWeapon_Param = (point+1)|(lpTransCommand->EParam<<8);
 					if ( lpPlayInfo2!=lpPlayInfo )
 						lpPlayInfo2->lpsmSock->Send2( (char *)lpTransCommand , lpTransCommand->size , TRUE );
@@ -29720,8 +29713,8 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 			if ( lpPlayInfo->smCharInfo.JOB_CODE == JOBCODE_MECHANICIAN ) 
 			{
 				//메카니션 - 오토매이션
-				lpPlayInfo->dwSkill_AutoMation_Time = dwPlayServTime+Automation_Time[point]*1000;
-				lpPlayInfo->dwSkill_AutoMation_Param = Automation_Damage[point];
+				lpPlayInfo->dwSkill_AutoMation_Time = dwPlayServTime+SkillLevels<SKILL_AUTOMATION, SkillColumn::Time>()[point]*1000;
+				lpPlayInfo->dwSkill_AutoMation_Param = SkillLevels<SKILL_AUTOMATION, SkillColumn::Damage>()[point];
 			}
 			break;
 
@@ -29729,8 +29722,8 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 			if ( lpPlayInfo->smCharInfo.JOB_CODE == JOBCODE_MECHANICIAN ) 
 			{
 				//메카니션 - 맥시마이즈
-				lpPlayInfo->dwSkill_Maximize_Time = dwPlayServTime+Maximize_Time[point]*1000;
-				lpPlayInfo->dwSkill_Maximize_Param = Maximize_Damage[point];
+				lpPlayInfo->dwSkill_Maximize_Time = dwPlayServTime+SkillLevels<SKILL_MAXIMIZE, SkillColumn::Time>()[point]*1000;
+				lpPlayInfo->dwSkill_Maximize_Param = SkillLevels<SKILL_MAXIMIZE, SkillColumn::Damage>()[point];
 			}
 			break;
 
@@ -29738,8 +29731,8 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 			if ( lpPlayInfo->smCharInfo.JOB_CODE == JOBCODE_MECHANICIAN ) 
 			{
 				//메카니션 - 피지컬
-				lpPlayInfo->dwSkill_PhysicalAbsorb_Time = dwPlayServTime+P_Absorb_UseTime[point]*1000;
-				lpPlayInfo->dwSkill_PhysicalAbsorb_Param = GetRandomPos( P_Absorb[point][0] , P_Absorb[point][1] );
+				lpPlayInfo->dwSkill_PhysicalAbsorb_Time = dwPlayServTime+SkillLevels<SKILL_PHYSICAL_ABSORB, SkillColumn::Time>()[point]*1000;
+				lpPlayInfo->dwSkill_PhysicalAbsorb_Param = GetRandomPos( SkillLevelRanges<SKILL_PHYSICAL_ABSORB, SkillColumn::Absorb>()[point][0] , SkillLevelRanges<SKILL_PHYSICAL_ABSORB, SkillColumn::Absorb>()[point][1] );
 			}
 			break;
 
@@ -29747,8 +29740,8 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 			if ( lpPlayInfo->smCharInfo.JOB_CODE == JOBCODE_MECHANICIAN ) 
 			{
 				//메카니션 - 피지컬
-				lpPlayInfo->dwSkill_ExtreamShield_Time = dwPlayServTime+E_Shield_UseTime[point]*1000;
-				lpPlayInfo->dwSkill_ExtreamShield_Param = E_Shield_BlockRate[point];
+				lpPlayInfo->dwSkill_ExtreamShield_Time = dwPlayServTime+SkillLevels<SKILL_EXTREME_SHIELD, SkillColumn::Time>()[point]*1000;
+				lpPlayInfo->dwSkill_ExtreamShield_Param = SkillLevels<SKILL_EXTREME_SHIELD, SkillColumn::BlockRate>()[point];
 			}
 			break;
 
@@ -29756,8 +29749,8 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 			if ( lpPlayInfo->smCharInfo.JOB_CODE == JOBCODE_KNIGHT ) 
 			{
 				//홀리 바디 - 나이트
-				lpPlayInfo->dwSkill_HolyBody_Time = dwPlayServTime+HolyBody_Time[point]*1000;
-				lpPlayInfo->dwSkill_HolyBody_Param = HolyBody_Absorb[point];
+				lpPlayInfo->dwSkill_HolyBody_Time = dwPlayServTime+SkillLevels<SKILL_HOLY_BODY, SkillColumn::Time>()[point]*1000;
+				lpPlayInfo->dwSkill_HolyBody_Param = SkillLevels<SKILL_HOLY_BODY, SkillColumn::Absorb>()[point];
 			}
 			break;
 
@@ -29765,9 +29758,9 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 			if ( lpPlayInfo->smCharInfo.JOB_CODE == JOBCODE_MECHANICIAN ) 
 			{
 				//메탈 아머
-				lpPlayInfo->dwSkill_MetalArmor_Time = dwPlayServTime+Metal_Armor_Time[point]*1000;
+				lpPlayInfo->dwSkill_MetalArmor_Time = dwPlayServTime+SkillLevels<SKILL_METAL_ARMOR, SkillColumn::Time>()[point]*1000;
 				if ( lpTransCommand->SParam>0 && lpTransCommand->SParam<=10 ) {
-					lpPlayInfo->dwSkill_MetalArmor_Param = (P_Absorb[lpTransCommand->SParam-1][0]+P_Absorb[lpTransCommand->SParam-1][1])/2;
+					lpPlayInfo->dwSkill_MetalArmor_Param = (SkillLevelRanges<SKILL_PHYSICAL_ABSORB, SkillColumn::Absorb>()[lpTransCommand->SParam-1][0]+SkillLevelRanges<SKILL_PHYSICAL_ABSORB, SkillColumn::Absorb>()[lpTransCommand->SParam-1][1])/2;
 				}
 				else
 					lpPlayInfo->dwSkill_MetalArmor_Param = 0;
@@ -29778,11 +29771,11 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 			if ( lpPlayInfo->smCharInfo.JOB_CODE == JOBCODE_MECHANICIAN ) 
 			{
 				//스파크쉴드
-				lpPlayInfo->dwSkill_SparkShield_Time = dwPlayServTime+Spark_Shield_Time[point]*1000;
+				lpPlayInfo->dwSkill_SparkShield_Time = dwPlayServTime+SkillLevels<SKILL_SPARK_SHIELD, SkillColumn::Time>()[point]*1000;
 				if ( lpTransCommand->SParam>0 && lpTransCommand->SParam<=10 ) {
-					lpPlayInfo->dwSkill_SparkShield_Param = (Spark_Shield_Damage[point]*Spark_Damage[lpTransCommand->SParam-1][0])/100;
+					lpPlayInfo->dwSkill_SparkShield_Param = (SkillLevels<SKILL_SPARK_SHIELD, SkillColumn::Damage>()[point]*SkillLevelRanges<SKILL_SPARK, SkillColumn::Damage>()[lpTransCommand->SParam-1][0])/100;
 					lpPlayInfo->dwSkill_SparkShield_Param <<=16;
-					lpPlayInfo->dwSkill_SparkShield_Param |= (Spark_Shield_Damage[point]*Spark_Damage[lpTransCommand->SParam-1][1])/100;
+					lpPlayInfo->dwSkill_SparkShield_Param |= (SkillLevels<SKILL_SPARK_SHIELD, SkillColumn::Damage>()[point]*SkillLevelRanges<SKILL_SPARK, SkillColumn::Damage>()[lpTransCommand->SParam-1][1])/100;
 										}
 				else
 					lpPlayInfo->dwSkill_SparkShield_Param = 0;
@@ -29793,9 +29786,9 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 		case SKILL_PLAY_FALCON:		//팔콘
 			if ( lpPlayInfo->smCharInfo.JOB_CODE == JOBCODE_ARCHER ) 
 			{
-				lpPlayInfo->dwSKill_Falcon_Time = dwPlayServTime+Falcon_Time[point]*1000;
-				lpPlayInfo->dwSKill_Falcon_Damage[0] = Falcon_Damage[point][0];
-				lpPlayInfo->dwSKill_Falcon_Damage[1] = Falcon_Damage[point][1];
+				lpPlayInfo->dwSKill_Falcon_Time = dwPlayServTime+SkillLevels<SKILL_FALCON, SkillColumn::Time>()[point]*1000;
+				lpPlayInfo->dwSKill_Falcon_Damage[0] = SkillLevelRanges<SKILL_FALCON, SkillColumn::Damage>()[point][0];
+				lpPlayInfo->dwSKill_Falcon_Damage[1] = SkillLevelRanges<SKILL_FALCON, SkillColumn::Damage>()[point][1];
 			}
 			break;
 
@@ -29803,11 +29796,11 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 			if ( lpPlayInfo->smCharInfo.JOB_CODE == JOBCODE_ARCHER )
 			{
 				if ( lpTransCommand->SParam>0 && lpTransCommand->SParam<=10 ) {
-					lpPlayInfo->dwSKill_Falcon_Time = dwPlayServTime+Golden_Falcon_Time[point]*1000;
-					lpPlayInfo->dwSKill_Falcon_Damage[0] = Falcon_Damage[lpTransCommand->SParam-1][0];
-					lpPlayInfo->dwSKill_Falcon_Damage[1] = Falcon_Damage[lpTransCommand->SParam-1][1];
-					lpPlayInfo->dwSKill_Falcon_Damage[0] = (lpPlayInfo->dwSKill_Falcon_Damage[0]*Golden_Falcon_Damage[point])/100;
-					lpPlayInfo->dwSKill_Falcon_Damage[1] = (lpPlayInfo->dwSKill_Falcon_Damage[1]*Golden_Falcon_Damage[point])/100;
+					lpPlayInfo->dwSKill_Falcon_Time = dwPlayServTime+SkillLevels<SKILL_GOLDEN_FALCON, SkillColumn::Time>()[point]*1000;
+					lpPlayInfo->dwSKill_Falcon_Damage[0] = SkillLevelRanges<SKILL_FALCON, SkillColumn::Damage>()[lpTransCommand->SParam-1][0];
+					lpPlayInfo->dwSKill_Falcon_Damage[1] = SkillLevelRanges<SKILL_FALCON, SkillColumn::Damage>()[lpTransCommand->SParam-1][1];
+					lpPlayInfo->dwSKill_Falcon_Damage[0] = (lpPlayInfo->dwSKill_Falcon_Damage[0]*SkillLevels<SKILL_GOLDEN_FALCON, SkillColumn::Damage>()[point])/100;
+					lpPlayInfo->dwSKill_Falcon_Damage[1] = (lpPlayInfo->dwSKill_Falcon_Damage[1]*SkillLevels<SKILL_GOLDEN_FALCON, SkillColumn::Damage>()[point])/100;
 				}
 			}
 			break;
@@ -29816,8 +29809,8 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 		case SKILL_PLAY_DIVINE_INHALATION:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE == JOBCODE_KNIGHT ) 
 			{
-				lpPlayInfo->dwSkill_DivineInhalation_Time = dwPlayServTime+D_Inhalation_Time[point]*1000;
-				lpPlayInfo->dwSkill_DivineInhalation_Param = point;//D_Inhalation_Life[point];
+				lpPlayInfo->dwSkill_DivineInhalation_Time = dwPlayServTime+SkillLevels<SKILL_DIVINE_INHALATION, SkillColumn::Time>()[point]*1000;
+				lpPlayInfo->dwSkill_DivineInhalation_Param = point;
 			}
 			break;
 
@@ -29828,7 +29821,7 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 				{
 					lpPlayInfo2 = srFindUserFromSerial( lpTransCommand->SParam );
 					if ( lpPlayInfo2 ) {
-						if ( (rand()%100)<Resurrection_Percent[point] ) {
+						if ( (rand()%100)<SkillLevels<SKILL_RESURRECTION, SkillColumn::Percent>()[point] ) {
 							if ( lpPlayInfo2!=lpPlayInfo )
 								lpPlayInfo2->lpsmSock->Send2( (char *)lpTransCommand , lpTransCommand->size , TRUE );
 						}
@@ -29851,14 +29844,14 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 			{
 				//버츄얼라이프
 				if ( !lpTransCommand->SParam ) {
-					lpPlayInfo->dwSkill_VirtualLife_Time = dwPlayServTime+Virtual_Life_Time[point]*1000;
-					lpPlayInfo->dwSkill_VirtualLife_Param = Virtual_Life_Percent[point];
+					lpPlayInfo->dwSkill_VirtualLife_Time = dwPlayServTime+SkillLevels<SKILL_VIRTUAL_LIFE, SkillColumn::Time>()[point]*1000;
+					lpPlayInfo->dwSkill_VirtualLife_Param = SkillLevels<SKILL_VIRTUAL_LIFE, SkillColumn::Percent>()[point];
 				}
 				else {
 					lpPlayInfo2 = srFindUserFromSerial( lpTransCommand->SParam );
 					if ( lpPlayInfo2 && lpPlayInfo2->dwSkill_VirtualLife_Time<dwPlayServTime ) {
-						lpPlayInfo2->dwSkill_VirtualLife_Time = dwPlayServTime+Virtual_Life_Time[point]*1000;
-						lpPlayInfo2->dwSkill_VirtualLife_Param = Virtual_Life_Percent[point];
+						lpPlayInfo2->dwSkill_VirtualLife_Time = dwPlayServTime+SkillLevels<SKILL_VIRTUAL_LIFE, SkillColumn::Time>()[point]*1000;
+						lpPlayInfo2->dwSkill_VirtualLife_Param = SkillLevels<SKILL_VIRTUAL_LIFE, SkillColumn::Percent>()[point];
 						lpPlayInfo2->lpsmSock->Send2( (char *)lpTransCommand , lpTransCommand->size , TRUE );
 					}
 				}
@@ -29877,8 +29870,8 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 			//에너지쉴드
 			if ( lpPlayInfo->smCharInfo.JOB_CODE == JOBCODE_MAGICIAN ) 
 			{
-				lpPlayInfo->dwSkill_EnergyShield_Time = dwPlayServTime+Energy_Shield_Time[point]*1000;
-				lpPlayInfo->dwSkill_EnergyShield_Param = Energy_Shield_DecDamage[point];
+				lpPlayInfo->dwSkill_EnergyShield_Time = dwPlayServTime+SkillLevels<SKILL_ENERGY_SHIELD, SkillColumn::Time>()[point]*1000;
+				lpPlayInfo->dwSkill_EnergyShield_Param = SkillLevels<SKILL_ENERGY_SHIELD, SkillColumn::DecDamage>()[point];
 			}
 			break;
 
@@ -29886,8 +29879,8 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 			//스피릿 엘리멘탈
 			if ( lpPlayInfo->smCharInfo.JOB_CODE == JOBCODE_MAGICIAN )
 			{
-				lpPlayInfo->dwSkill_SpiritElemental_Time = dwPlayServTime+Spirit_Elemental_Time[point]*1000;
-				lpPlayInfo->dwSkill_SpiritElemental_Param = Spirit_Elemental_Damage[point];
+				lpPlayInfo->dwSkill_SpiritElemental_Time = dwPlayServTime+SkillLevels<SKILL_SPIRIT_ELEMENTAL, SkillColumn::Time>()[point]*1000;
+				lpPlayInfo->dwSkill_SpiritElemental_Param = SkillLevels<SKILL_SPIRIT_ELEMENTAL, SkillColumn::Damage>()[point];
 				lpPlayInfo->dwSkill_ThirdAnima_Time = 0;
 				lpPlayInfo->dwSkill_ThirdAnima_Param = 0;
 			}
@@ -29897,7 +29890,7 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 			//댄싱소드
 			if ( lpPlayInfo->smCharInfo.JOB_CODE == JOBCODE_MAGICIAN ) 
 			{
-				lpPlayInfo->dwSkill_DancingSword_Time = dwPlayServTime+Dancing_Sword_Time[point]*1000;
+				lpPlayInfo->dwSkill_DancingSword_Time = dwPlayServTime+SkillLevels<SKILL_DANCING_SWORD, SkillColumn::Time>()[point]*1000;
 				lpPlayInfo->dwSkill_DancingSword_Param = (lpTransCommand->SParam)|(point<<16);
 				lpPlayInfo->dwSkill_DancingSword_DelayTime = 0;
 			}
@@ -29913,8 +29906,8 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 					lv = 0; 
 
 				if ( !lpTransCommand->SParam ) {
-					lpPlayInfo->dwSkill_TriumphOfValhalla_Time = dwPlayServTime + (T_Of_Valhalla_Time[point]*1000);
-					lpPlayInfo->dwSkill_TriumphOfValhalla_Param = T_Of_Valhalla_Damage[point]+lv;
+					lpPlayInfo->dwSkill_TriumphOfValhalla_Time = dwPlayServTime + (SkillLevels<SKILL_TRIUMPH_OF_VALHALLA, SkillColumn::Time>()[point]*1000);
+					lpPlayInfo->dwSkill_TriumphOfValhalla_Param = SkillLevels<SKILL_TRIUMPH_OF_VALHALLA, SkillColumn::Damage>()[point]+lv;
 
 					lpPlayInfo->dwSkill_HallOfValhalla_Time = 0;		//홀오브 발할라 취소
 				}
@@ -29922,8 +29915,8 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 					lpPlayInfo2 = srFindUserFromSerial( lpTransCommand->SParam );
 					if ( lpPlayInfo2 ) {
 						if ( lpPlayInfo2->dwSkill_HallOfValhalla_Time<dwPlayServTime ) {		//홀오브 발할라 시전시 불가
-							lpPlayInfo2->dwSkill_TriumphOfValhalla_Time = dwPlayServTime + (T_Of_Valhalla_Time[point]*1000);
-							lpPlayInfo2->dwSkill_TriumphOfValhalla_Param = (T_Of_Valhalla_Damage[point]+lv)/2;		//타인시전시 절반만 적용
+							lpPlayInfo2->dwSkill_TriumphOfValhalla_Time = dwPlayServTime + (SkillLevels<SKILL_TRIUMPH_OF_VALHALLA, SkillColumn::Time>()[point]*1000);
+							lpPlayInfo2->dwSkill_TriumphOfValhalla_Param = (SkillLevels<SKILL_TRIUMPH_OF_VALHALLA, SkillColumn::Damage>()[point]+lv)/2;		//타인시전시 절반만 적용
 							lpTransCommand->EParam = lpPlayInfo->smCharInfo.Level;
 							lpPlayInfo2->lpsmSock->Send2( (char *)lpTransCommand , lpTransCommand->size , TRUE );
 						}
@@ -29936,7 +29929,7 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 			//배니쉬
 			if ( lpPlayInfo->smCharInfo.JOB_CODE == JOBCODE_PIKEMAN ) 
 			{
-				lpPlayInfo->dwSkill_Vanish_Time = dwPlayServTime+Vanish_Time[point]*1000;
+				lpPlayInfo->dwSkill_Vanish_Time = dwPlayServTime+SkillLevels<SKILL_VANISH, SkillColumn::Time>()[point]*1000;
 				lpPlayInfo->dwSkill_Vanish_Param = point;
 			}
 			break;
@@ -29944,7 +29937,7 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 		case SKILL_PLAY_BLIND:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE == JOBCODE_ASSASSIN )
 			{
-				lpPlayInfo->dwSkill_Vanish_Time = dwPlayServTime+Blind_Time[point]*1000;
+				lpPlayInfo->dwSkill_Vanish_Time = dwPlayServTime+SkillLevels<SKILL_BLIND, SkillColumn::Time>()[point]*1000;
 				lpPlayInfo->dwSkill_Vanish_Param = point;
 			}
 			break;
@@ -29952,7 +29945,7 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 		case SKILL_PLAY_MAGNETIC_SPHERE:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE == JOBCODE_MECHANICIAN ) 
 			{
-				lpPlayInfo->dwSkill_MagneticSphere_Time = dwPlayServTime+Magnetic_Sphere_Time[point]*1000;
+				lpPlayInfo->dwSkill_MagneticSphere_Time = dwPlayServTime+SkillLevels<SKILL_MAGNETIC_SPHERE, SkillColumn::Time>()[point]*1000;
 				lpPlayInfo->dwSkill_MagneticSphere_Param = point;
 			}
 			break;
@@ -29963,13 +29956,13 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 				lpChar = OpenMonsterFromSkill( dwSkillCode , lpPlayInfo->Position.x,lpPlayInfo->Position.y,lpPlayInfo->Position.z, lpPlayInfo ,0 );
 				if ( lpChar ) {
 					lpChar->dwUpdateCharInfoTime = dwPlayServTime+355*1000;		//360초 유지
-					lpChar->smCharInfo.Attack_Damage[0] = Metal_Golem_Damage[point][0];
-					lpChar->smCharInfo.Attack_Damage[1] = Metal_Golem_Damage[point][1];
-					lpChar->smCharInfo.Attack_Rating = Metal_Golem_Hit[point];
-					lpChar->smCharInfo.Defence = Metal_Golem_Defense[point];
+					lpChar->smCharInfo.Attack_Damage[0] = SkillLevelRanges<SKILL_METAL_GOLEM, SkillColumn::Damage>()[point][0];
+					lpChar->smCharInfo.Attack_Damage[1] = SkillLevelRanges<SKILL_METAL_GOLEM, SkillColumn::Damage>()[point][1];
+					lpChar->smCharInfo.Attack_Rating = SkillLevels<SKILL_METAL_GOLEM, SkillColumn::Hit>()[point];
+					lpChar->smCharInfo.Defence = SkillLevels<SKILL_METAL_GOLEM, SkillColumn::Defense>()[point];
 
 					//힘*2 추가
-					lpChar->smCharInfo.Life[0] = Metal_Golem_Life[point]+lpPlayInfo->smCharInfo.Strength*2;
+					lpChar->smCharInfo.Life[0] = SkillLevels<SKILL_METAL_GOLEM, SkillColumn::Life>()[point]+lpPlayInfo->smCharInfo.Strength*2;
 					lpChar->smCharInfo.Life[1] = lpChar->smCharInfo.Life[0];
 
 					lpChar->sMoveStepCount[0] = 1;		//이동 속도 2x2
@@ -29986,8 +29979,8 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_KNIGHT || !rsCheckSkillLevel( lpPlayInfo , dwSkillCode ) ) break;
 			lpPlayInfo2 = lpTransCommand->SParam ? srFindUserFromSerial( lpTransCommand->SParam ) : lpPlayInfo;
 			if ( !lpPlayInfo2 || (lpPlayInfo2!=lpPlayInfo && lpPlayInfo2->dwSkill_HolyBenedic_Time>=dwPlayServTime) ) break;
-			lpPlayInfo2->dwSkill_HolyBenedic_Time = dwPlayServTime+Holy_Benedic_Time[point]*1000;
-			lpPlayInfo2->dwSkill_HolyBenedic_Param = Holy_Benedic_Undead[point];
+			lpPlayInfo2->dwSkill_HolyBenedic_Time = dwPlayServTime+SkillLevels<SKILL_HOLY_BENEDIC, SkillColumn::Time>()[point]*1000;
+			lpPlayInfo2->dwSkill_HolyBenedic_Param = SkillLevels<SKILL_HOLY_BENEDIC, SkillColumn::Undead>()[point];
 			if ( lpPlayInfo2!=lpPlayInfo && lpPlayInfo2->lpsmSock )
 				lpPlayInfo2->lpsmSock->Send2( (char *)lpTransCommand , lpTransCommand->size , TRUE );
 			break;
@@ -29996,7 +29989,7 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_ATALANTA || !rsCheckSkillLevel( lpPlayInfo , dwSkillCode ) ) break;
 			lpPlayInfo2 = lpTransCommand->SParam ? srFindUserFromSerial( lpTransCommand->SParam ) : lpPlayInfo;
 			if ( !lpPlayInfo2 || (lpPlayInfo2!=lpPlayInfo && lpPlayInfo2->dwSkill_Talaria_Time>=dwPlayServTime) ) break;
-			lpPlayInfo2->dwSkill_Talaria_Time = dwPlayServTime+Talaria_Time[point]*1000;
+			lpPlayInfo2->dwSkill_Talaria_Time = dwPlayServTime+SkillLevels<SKILL_TALARIA, SkillColumn::Time>()[point]*1000;
 			lpPlayInfo2->dwSkill_Talaria_Param = point+1;
 			rsSendTalaria( lpPlayInfo2 , 1 );
 			break;
@@ -30006,12 +29999,12 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 			lpChar = OpenMonsterFromSkill( dwSkillCode , lpPlayInfo->Position.x,lpPlayInfo->Position.y,lpPlayInfo->Position.z, lpPlayInfo ,0);
 			if ( lpChar ) {
 				lpChar->dwUpdateCharInfoTime = dwPlayServTime+355*1000;
-				lpChar->smCharInfo.Attack_Damage[0] = Summon_Arcuda_Damage[point][0];
-				lpChar->smCharInfo.Attack_Damage[1] = Summon_Arcuda_Damage[point][1];
-				lpChar->smCharInfo.Attack_Rating = Summon_Arcuda_Hit[point];
-				lpChar->smCharInfo.Defence = Summon_Arcuda_Defense[point]+lpPlayInfo->smCharInfo.Dexterity*2;
-				lpChar->smCharInfo.Life[0] = Summon_Arcuda_Life[point];
-				lpChar->smCharInfo.Life[1] = Summon_Arcuda_Life[point];
+				lpChar->smCharInfo.Attack_Damage[0] = SkillLevelRanges<SKILL_SUMMON_ARCUDA, SkillColumn::Damage>()[point][0];
+				lpChar->smCharInfo.Attack_Damage[1] = SkillLevelRanges<SKILL_SUMMON_ARCUDA, SkillColumn::Damage>()[point][1];
+				lpChar->smCharInfo.Attack_Rating = SkillLevels<SKILL_SUMMON_ARCUDA, SkillColumn::Hit>()[point];
+				lpChar->smCharInfo.Defence = SkillLevels<SKILL_SUMMON_ARCUDA, SkillColumn::Defense>()[point]+lpPlayInfo->smCharInfo.Dexterity*2;
+				lpChar->smCharInfo.Life[0] = SkillLevels<SKILL_SUMMON_ARCUDA, SkillColumn::Life>()[point];
+				lpChar->smCharInfo.Life[1] = SkillLevels<SKILL_SUMMON_ARCUDA, SkillColumn::Life>()[point];
 				lpChar->sMoveStepCount[0] = 1;
 				lpChar->sMoveStepCount[1] = 2;
 				lpChar->smCharInfo.wPlayClass[1] = fONE+point*15;
@@ -30020,13 +30013,13 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 
 		case SKILL_PLAY_SUMMON_RAMIEL:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_PRIESTESS || !rsCheckSkillLevel( lpPlayInfo , dwSkillCode ) ) break;
-			lpPlayInfo->dwSkill_SummonRamiel_Time = dwPlayServTime+Summon_Ramiel_Time[point]*1000;
+			lpPlayInfo->dwSkill_SummonRamiel_Time = dwPlayServTime+SkillLevels<SKILL_SUMMON_RAMIEL, SkillColumn::Time>()[point]*1000;
 			lpPlayInfo->dwSkill_SummonRamiel_Param = point;
 			break;
 
 		case SKILL_PLAY_BLESSING_KRISHNA:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_PRIESTESS || !rsCheckSkillLevel( lpPlayInfo , dwSkillCode ) ) break;
-			lpPlayInfo->dwSkill_BlessingKrishna_Time = dwPlayServTime+Blessing_Krishna_Time[point]*1000;
+			lpPlayInfo->dwSkill_BlessingKrishna_Time = dwPlayServTime+SkillLevels<SKILL_BLESSING_KRISHNA, SkillColumn::Time>()[point]*1000;
 			lpPlayInfo->dwSkill_BlessingKrishna_Param = point;
 			break;
 
@@ -30039,26 +30032,26 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 			if ( lpPlayInfo2!=lpPlayInfo && ( lpPlayInfo2->dwSkill_ThirdAnima_Time>=dwPlayServTime ||
 				( lpPlayInfo2->smCharInfo.JOB_CODE!=JOBCODE_MAGICIAN && lpPlayInfo2->smCharInfo.JOB_CODE!=JOBCODE_PRIESTESS &&
 				lpPlayInfo2->smCharInfo.JOB_CODE!=JOBCODE_SHAMAN ) ) ) break;
-			lpPlayInfo2->dwSkill_ThirdAnima_Time = dwPlayServTime+Third_Anima_Time[point]*1000;
-			lpPlayInfo2->dwSkill_ThirdAnima_Param = Third_Anima_Damage[point];
+			lpPlayInfo2->dwSkill_ThirdAnima_Time = dwPlayServTime+SkillLevels<SKILL_THIRD_ANIMA, SkillColumn::Time>()[point]*1000;
+			lpPlayInfo2->dwSkill_ThirdAnima_Param = SkillLevels<SKILL_THIRD_ANIMA, SkillColumn::Damage>()[point];
 			lpPlayInfo2->dwSkill_SpiritElemental_Time = 0;
 			lpPlayInfo2->dwSkill_SpiritElemental_Param = 0;
 			lv = lpPlayInfo->bSkillPoint[SKILL_SLOTS_PER_TIER*2+3-1];
-			if ( lv>=1 && lv<=10 ) lpPlayInfo2->dwSkill_ThirdAnima_Param += Third_Anima_SpiritBonus[lv-1];
+			if ( lv>=1 && lv<=10 ) lpPlayInfo2->dwSkill_ThirdAnima_Param += SkillLevels<SKILL_THIRD_ANIMA, SkillColumn::SpiritBonus>()[lv-1];
 			if ( lpPlayInfo2!=lpPlayInfo && lpPlayInfo2->lpsmSock )
 				lpPlayInfo2->lpsmSock->Send2( (char *)lpTransCommand , lpTransCommand->size , TRUE );
 			break;
 
 		case SKILL_PLAY_AMPLIFIED:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_PIKEMAN && rsCheckSkillLevel( lpPlayInfo , dwSkillCode ) ) {
-				lpPlayInfo->dwSkill_Amplified_Time = dwPlayServTime+Amplified_Time[point]*1000;
+				lpPlayInfo->dwSkill_Amplified_Time = dwPlayServTime+SkillLevels<SKILL_AMPLIFIED, SkillColumn::Time>()[point]*1000;
 				lpPlayInfo->dwSkill_Amplified_Param = point;
 			}
 			break;
 
 		case SKILL_PLAY_BLOODY_BERSERKER:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_FIGHTER && rsCheckSkillLevel( lpPlayInfo , dwSkillCode ) ) {
-				lpPlayInfo->dwSkill_BloodyBerserker_Time = dwPlayServTime+Bloody_Berserker_Time[point]*1000;
+				lpPlayInfo->dwSkill_BloodyBerserker_Time = dwPlayServTime+SkillLevels<SKILL_BLOODY_BERSERKER, SkillColumn::Time>()[point]*1000;
 				lpPlayInfo->dwSkill_BloodyBerserker_Param = point;
 				lpPlayInfo->dwSkill_Berserker_Time = 0;
 				lpPlayInfo->dwSkill_Berserker_Param = 0;
@@ -30068,8 +30061,8 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 		case SKILL_PLAY_BERSERKER:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE == JOBCODE_FIGHTER ) 
 			{
-				lpPlayInfo->dwSkill_Berserker_Time = dwPlayServTime+Berserker_Time[point]*1000;
-				lpPlayInfo->dwSkill_Berserker_Param = point;//Berserker_AddAttack[point];
+				lpPlayInfo->dwSkill_Berserker_Time = dwPlayServTime+SkillLevels<SKILL_BERSERKER, SkillColumn::Time>()[point]*1000;
+				lpPlayInfo->dwSkill_Berserker_Param = point;
 				lpPlayInfo->dwSkill_BloodyBerserker_Time = 0;
 				lpPlayInfo->dwSkill_BloodyBerserker_Param = 0;
 			}
@@ -30078,7 +30071,7 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 		case SKILL_PLAY_ASSASSIN_EYE:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE == JOBCODE_PIKEMAN ) 
 			{
-				lpPlayInfo->dwSkill_AssassinEye_Time = dwPlayServTime+Assassin_Eye_Time[point]*1000;
+				lpPlayInfo->dwSkill_AssassinEye_Time = dwPlayServTime+SkillLevels<SKILL_ASSASSIN_EYE, SkillColumn::Time>()[point]*1000;
 				lpPlayInfo->dwSkill_AssassinEye_Param = point;
 			}
 			break;
@@ -30086,7 +30079,7 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 		case SKILL_PLAY_VAGUE:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE == JOBCODE_PIKEMAN ) 
 			{
-				lpPlayInfo->dwSkill_Vague_Time = dwPlayServTime+Vague_Time[point]*1000;
+				lpPlayInfo->dwSkill_Vague_Time = dwPlayServTime+SkillLevels<SKILL_VAGUE, SkillColumn::Time>()[point]*1000;
 				lpPlayInfo->dwSkill_Vague_Param = point;
 			}
 			break;
@@ -30097,12 +30090,12 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 				lpChar = OpenMonsterFromSkill( dwSkillCode , lpPlayInfo->Position.x,lpPlayInfo->Position.y,lpPlayInfo->Position.z, lpPlayInfo ,0);
 				if ( lpChar ) {
 					lpChar->dwUpdateCharInfoTime = dwPlayServTime+355*1000;		//360초 유지
-					lpChar->smCharInfo.Attack_Damage[0] = Recall_Wolverin_Damage[point][0];
-					lpChar->smCharInfo.Attack_Damage[1] = Recall_Wolverin_Damage[point][1];
-					lpChar->smCharInfo.Attack_Rating = Recall_Wolverin_Hit[point];
-					lpChar->smCharInfo.Defence = Recall_Wolverin_Defense[point]+lpPlayInfo->smCharInfo.Dexterity*2;
-					lpChar->smCharInfo.Life[0] = Recall_Wolverin_Life[point];
-					lpChar->smCharInfo.Life[1] = Recall_Wolverin_Life[point];
+					lpChar->smCharInfo.Attack_Damage[0] = SkillLevelRanges<SKILL_RECALL_WOLVERIN, SkillColumn::Damage>()[point][0];
+					lpChar->smCharInfo.Attack_Damage[1] = SkillLevelRanges<SKILL_RECALL_WOLVERIN, SkillColumn::Damage>()[point][1];
+					lpChar->smCharInfo.Attack_Rating = SkillLevels<SKILL_RECALL_WOLVERIN, SkillColumn::Hit>()[point];
+					lpChar->smCharInfo.Defence = SkillLevels<SKILL_RECALL_WOLVERIN, SkillColumn::Defense>()[point]+lpPlayInfo->smCharInfo.Dexterity*2;
+					lpChar->smCharInfo.Life[0] = SkillLevels<SKILL_RECALL_WOLVERIN, SkillColumn::Life>()[point];
+					lpChar->smCharInfo.Life[1] = SkillLevels<SKILL_RECALL_WOLVERIN, SkillColumn::Life>()[point];
 
 					lpChar->sMoveStepCount[0] = 1;		//이동 속도 2x2
 					lpChar->sMoveStepCount[1] = 2;
@@ -30118,12 +30111,12 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 				lpChar = OpenMonsterFromSkill( dwSkillCode , lpPlayInfo->Position.x,lpPlayInfo->Position.y,lpPlayInfo->Position.z, lpPlayInfo ,0);
 				if ( lpChar ) {
 					lpChar->dwUpdateCharInfoTime = dwPlayServTime+355*1000;
-					lpChar->smCharInfo.Attack_Damage[0] = Bloody_Knight_Damage[point][0];
-					lpChar->smCharInfo.Attack_Damage[1] = Bloody_Knight_Damage[point][1];
-					lpChar->smCharInfo.Attack_Rating = Bloody_Knight_Hit[point];
-					lpChar->smCharInfo.Defence = Bloody_Knight_Defense[point];
-					lpChar->smCharInfo.Life[0] = Bloody_Knight_Life[point];
-					lpChar->smCharInfo.Life[1] = Bloody_Knight_Life[point];
+					lpChar->smCharInfo.Attack_Damage[0] = SkillLevelRanges<SKILL_RECALL_BLOODYKNIGHT, SkillColumn::Damage>()[point][0];
+					lpChar->smCharInfo.Attack_Damage[1] = SkillLevelRanges<SKILL_RECALL_BLOODYKNIGHT, SkillColumn::Damage>()[point][1];
+					lpChar->smCharInfo.Attack_Rating = SkillLevels<SKILL_RECALL_BLOODYKNIGHT, SkillColumn::Hit>()[point];
+					lpChar->smCharInfo.Defence = SkillLevels<SKILL_RECALL_BLOODYKNIGHT, SkillColumn::Defense>()[point];
+					lpChar->smCharInfo.Life[0] = SkillLevels<SKILL_RECALL_BLOODYKNIGHT, SkillColumn::Life>()[point];
+					lpChar->smCharInfo.Life[1] = SkillLevels<SKILL_RECALL_BLOODYKNIGHT, SkillColumn::Life>()[point];
 					lpChar->sMoveStepCount[0] = 1;
 					lpChar->sMoveStepCount[1] = 2;
 				}
@@ -30133,7 +30126,7 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 		case SKILL_PLAY_RAIN_MAKER:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE == JOBCODE_SHAMAN )
 			{
-				lpPlayInfo->dwSkill_RainMaker_Time = dwPlayServTime+Rain_Maker_Time[point]*1000;
+				lpPlayInfo->dwSkill_RainMaker_Time = dwPlayServTime+SkillLevels<SKILL_RAIN_MAKER, SkillColumn::Time>()[point]*1000;
 				lpPlayInfo->dwSkill_RainMaker_Param = point;
 			}
 			break;
@@ -30141,7 +30134,7 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 		case SKILL_PLAY_NERVES_OF_STEEL:
 			// A warning is not enough here: under the tier's level the buff is refused.
 			if ( lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_MARTIALARTIST && rsCheckSkillLevel( lpPlayInfo , dwSkillCode ) ) {
-				lpPlayInfo->dwSkill_NervesOfSteel_Time = dwPlayServTime+Nerves_Of_Steel_Time[point]*1000;
+				lpPlayInfo->dwSkill_NervesOfSteel_Time = dwPlayServTime+SkillLevels<SKILL_NERVES_OF_STEEL, SkillColumn::Time>()[point]*1000;
 				lpPlayInfo->dwSkill_NervesOfSteel_Param = point;
 			}
 			break;
@@ -30154,9 +30147,9 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 				if ( lpChar && lpChar->smCharInfo.State==smCHAR_STATE_ENEMY && lpChar->smCharInfo.Brood!=smCHAR_MONSTER_USER ) {
 					x = (lpChar->pX-lpPlayInfo->Position.x)>>FLOATNS;
 					z = (lpChar->pZ-lpPlayInfo->Position.z)>>FLOATNS;
-					dist = Wisp_Range[point]+60;
+					dist = SkillLevels<SKILL_WISP, SkillColumn::Range>()[point]+60;
 					if ( x*x+z*z<dist*dist )
-						ApplyHolyMind( lpChar , Wisp_Damage[point] , Wisp_Time[point] );
+						ApplyHolyMind( lpChar , SkillLevels<SKILL_WISP, SkillColumn::Damage>()[point] , SkillLevels<SKILL_WISP, SkillColumn::Time>()[point] );
 				}
 			}
 			break;
@@ -30164,9 +30157,9 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 		case SKILL_PLAY_FORCE_OF_NATURE:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE == JOBCODE_ARCHER ) 
 			{
-				lpPlayInfo->dwSkill_ForceOfNature_Time = dwPlayServTime+Force_Of_Nature_Time[point]*1000;
-				lpPlayInfo->wSkill_ForceOfNature_Param[0] = Force_Of_Nature_AddDamage[point];
-				lpPlayInfo->wSkill_ForceOfNature_Param[1] = Force_Of_Nature_FalconAddDamage[point];
+				lpPlayInfo->dwSkill_ForceOfNature_Time = dwPlayServTime+SkillLevels<SKILL_FORCE_OF_NATURE, SkillColumn::Time>()[point]*1000;
+				lpPlayInfo->wSkill_ForceOfNature_Param[0] = SkillLevels<SKILL_FORCE_OF_NATURE, SkillColumn::AddDamage>()[point];
+				lpPlayInfo->wSkill_ForceOfNature_Param[1] = SkillLevels<SKILL_FORCE_OF_NATURE, SkillColumn::FalconAddDamage>()[point];
 
 				size = 300*300;
 				for(cnt=0;cnt<CONNECTMAX;cnt++) {
@@ -30181,9 +30174,9 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 
 							dist = x*x+z*z;
 							if ( dist<size && abs(y)<80 ) {
-								rsPlayInfo[cnt].dwSkill_ForceOfNature_Time = dwPlayServTime+Force_Of_Nature_Time[point]*1000;
-								rsPlayInfo[cnt].wSkill_ForceOfNature_Param[0] = Force_Of_Nature_AddDamage[point]/2;
-								rsPlayInfo[cnt].wSkill_ForceOfNature_Param[1] = Force_Of_Nature_FalconAddDamage[point];
+								rsPlayInfo[cnt].dwSkill_ForceOfNature_Time = dwPlayServTime+SkillLevels<SKILL_FORCE_OF_NATURE, SkillColumn::Time>()[point]*1000;
+								rsPlayInfo[cnt].wSkill_ForceOfNature_Param[0] = SkillLevels<SKILL_FORCE_OF_NATURE, SkillColumn::AddDamage>()[point]/2;
+								rsPlayInfo[cnt].wSkill_ForceOfNature_Param[1] = SkillLevels<SKILL_FORCE_OF_NATURE, SkillColumn::FalconAddDamage>()[point];
 								rsPlayInfo[cnt].lpsmSock->Send2( (char *)lpTransCommand , lpTransCommand->size , TRUE );
 
 							}
@@ -30195,7 +30188,7 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 		case SKILL_PLAY_GODLY_SHIELD:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE == JOBCODE_KNIGHT)
 			{
-				lpPlayInfo->dwSkill_GodlyShied_Time = dwPlayServTime+Godly_Shield_Time[point]*1000;
+				lpPlayInfo->dwSkill_GodlyShied_Time = dwPlayServTime+SkillLevels<SKILL_GODLY_SHIELD, SkillColumn::Time>()[point]*1000;
 				lpPlayInfo->dwSkill_GodlyShied_Param = point;
 			}
 			break;
@@ -30203,8 +30196,8 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 		case SKILL_PLAY_GODS_BLESS:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE == JOBCODE_KNIGHT) 
 			{
-				lpPlayInfo->dwSkill_GodsBless_Time = dwPlayServTime+God_Bless_Time[point]*1000;
-				lpPlayInfo->dwSkill_GodsBless_Param = God_Bless_AddDamage[point];
+				lpPlayInfo->dwSkill_GodsBless_Time = dwPlayServTime+SkillLevels<SKILL_GOD_BLESS, SkillColumn::Time>()[point]*1000;
+				lpPlayInfo->dwSkill_GodsBless_Param = SkillLevels<SKILL_GOD_BLESS, SkillColumn::AddDamage>()[point];
 			}
 			break;
 
@@ -30221,9 +30214,9 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 					lpTransCommand->EParam = 1;
 				}
 
-				lpPlayInfo->dwSkill_HallOfValhalla_Time = dwPlayServTime+Hall_Of_Valhalla_Time[point]*1000;
-				lpPlayInfo->wSkill_HallOfValhalla_Param[0] = Hall_Of_Valhalla_AddEvation[point];
-				lpPlayInfo->wSkill_HallOfValhalla_Param[1] = T_Of_Valhalla_Damage[lpTransCommand->SParam-1]+lv;
+				lpPlayInfo->dwSkill_HallOfValhalla_Time = dwPlayServTime+SkillLevels<SKILL_HALL_OF_VALHALLA, SkillColumn::Time>()[point]*1000;
+				lpPlayInfo->wSkill_HallOfValhalla_Param[0] = SkillLevels<SKILL_HALL_OF_VALHALLA, SkillColumn::AddEvasion>()[point];
+				lpPlayInfo->wSkill_HallOfValhalla_Param[1] = SkillLevels<SKILL_TRIUMPH_OF_VALHALLA, SkillColumn::Damage>()[lpTransCommand->SParam-1]+lv;
 
 				lpPlayInfo->dwSkill_TriumphOfValhalla_Time = 0;		//트라이엄프 초기화
 
@@ -30244,9 +30237,9 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 						dist = x*x+z*z;
 						if ( dist<size && abs(y)<80 ) {
 							if ( rsPlayInfo[cnt].dwSkill_TriumphOfValhalla_Time<dwPlayServTime ) {		//트라이엄프 발할라 시전시 불가
-								rsPlayInfo[cnt].dwSkill_HallOfValhalla_Time = dwPlayServTime+Hall_Of_Valhalla_Time[point]*1000;
-								rsPlayInfo[cnt].wSkill_HallOfValhalla_Param[0] = Hall_Of_Valhalla_AddEvation[point]/2;
-								rsPlayInfo[cnt].wSkill_HallOfValhalla_Param[1] = (T_Of_Valhalla_Damage[lpTransCommand->SParam-1]+lv)/2;
+								rsPlayInfo[cnt].dwSkill_HallOfValhalla_Time = dwPlayServTime+SkillLevels<SKILL_HALL_OF_VALHALLA, SkillColumn::Time>()[point]*1000;
+								rsPlayInfo[cnt].wSkill_HallOfValhalla_Param[0] = SkillLevels<SKILL_HALL_OF_VALHALLA, SkillColumn::AddEvasion>()[point]/2;
+								rsPlayInfo[cnt].wSkill_HallOfValhalla_Param[1] = (SkillLevels<SKILL_TRIUMPH_OF_VALHALLA, SkillColumn::Damage>()[lpTransCommand->SParam-1]+lv)/2;
 								rsPlayInfo[cnt].lpsmSock->Send2( (char *)lpTransCommand , lpTransCommand->size , TRUE );
 							}
 						}
@@ -30258,7 +30251,7 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 		case SKILL_PLAY_FROST_JAVELIN:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE == JOBCODE_ATALANTA) 
 			{
-				lpPlayInfo->dwSkill_FrostJavelin_Time = dwPlayServTime+Frost_Javelin_Time[point]*1000;
+				lpPlayInfo->dwSkill_FrostJavelin_Time = dwPlayServTime+SkillLevels<SKILL_FROST_JAVELIN, SkillColumn::Time>()[point]*1000;
 				lpPlayInfo->dwSkill_FrostJavelin_Param = point;
 			}
 			break;
@@ -30266,14 +30259,14 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 		case SKILL_PLAY_REGENERATION_FIELD:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE == JOBCODE_PRIESTESS) 
 			{
-				lpPlayInfo->dwSkill_RegenerationField_Time = dwPlayServTime+Regeneration_Field_Time[point]*1000;
+				lpPlayInfo->dwSkill_RegenerationField_Time = dwPlayServTime+SkillLevels<SKILL_REGENERATION_FIELD, SkillColumn::Time>()[point]*1000;
 			}
 			break;
 
 		case SKILL_PLAY_SUMMON_MUSPELL:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE == JOBCODE_PRIESTESS )
 			{
-				lpPlayInfo->dwSkill_SummonMuspell_Time = dwPlayServTime+Summon_Muspell_Time[point]*1000;
+				lpPlayInfo->dwSkill_SummonMuspell_Time = dwPlayServTime+SkillLevels<SKILL_SUMMON_MUSPELL, SkillColumn::Time>()[point]*1000;
 				lpPlayInfo->dwSkill_SummonMuspell_Param = point;
 			}
 			break;
@@ -30284,11 +30277,11 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 				lpChar = OpenMonsterFromSkill( dwSkillCode , lpPlayInfo->Position.x,lpPlayInfo->Position.y,lpPlayInfo->Position.z, lpPlayInfo ,0);
 				if ( lpChar ) {
 					lpChar->dwUpdateCharInfoTime = dwPlayServTime+355*1000;
-					lpChar->smCharInfo.Attack_Damage[0] = Fire_Elemental_Damage[point][0];
-					lpChar->smCharInfo.Attack_Damage[1] = Fire_Elemental_Damage[point][1];
-					lpChar->smCharInfo.Attack_Rating = Fire_Elemental_Hit[point];
-					lpChar->smCharInfo.Life[0] = Fire_Elemental_Life[point];
-					lpChar->smCharInfo.Life[1] = Fire_Elemental_Life[point];
+					lpChar->smCharInfo.Attack_Damage[0] = SkillLevelRanges<SKILL_FIRE_ELEMENTAL, SkillColumn::Damage>()[point][0];
+					lpChar->smCharInfo.Attack_Damage[1] = SkillLevelRanges<SKILL_FIRE_ELEMENTAL, SkillColumn::Damage>()[point][1];
+					lpChar->smCharInfo.Attack_Rating = SkillLevels<SKILL_FIRE_ELEMENTAL, SkillColumn::Hit>()[point];
+					lpChar->smCharInfo.Life[0] = SkillLevels<SKILL_FIRE_ELEMENTAL, SkillColumn::Life>()[point];
+					lpChar->smCharInfo.Life[1] = SkillLevels<SKILL_FIRE_ELEMENTAL, SkillColumn::Life>()[point];
 
 					lpChar->sMoveStepCount[0] = 1;		//이동 속도 2x2
 					lpChar->sMoveStepCount[1] = 2;
@@ -31835,8 +31828,8 @@ int	rsUseLovelyItem( rsPLAYINFO *lpPlayInfo , DWORD	dwItemCode )
 	smTransCommand.SParam = 0;
 	smTransCommand.EParam = 0;
 
-	lpPlayInfo->dwSkill_VirtualLife_Time = dwPlayServTime+Virtual_Life_Time[Level-1]*1000;
-	lpPlayInfo->dwSkill_VirtualLife_Param = Virtual_Life_Percent[Level-1];
+	lpPlayInfo->dwSkill_VirtualLife_Time = dwPlayServTime+SkillLevels<SKILL_VIRTUAL_LIFE, SkillColumn::Time>()[Level-1]*1000;
+	lpPlayInfo->dwSkill_VirtualLife_Param = SkillLevels<SKILL_VIRTUAL_LIFE, SkillColumn::Percent>()[Level-1];
 	smTransCommand.WParam |= (Level<<8);
 	rsSendCommandUser2( lpPlayInfo , &smTransCommand );
 	//lpPlayInfo->lpsmSock->Send2( (char *)&smTransCommand , smTransCommand.size , TRUE );

@@ -2340,13 +2340,6 @@ int PlayPat3D()
 								if ( (AttackResult && lpCurPlayer->WeaponEffect==(sITEMINFO_LIGHTING+1) || AttackResult && lpCurPlayer->WeaponEffect==(sITEMINFO_ICE+1) || AttackResult && lpCurPlayer->WeaponEffect==(sITEMINFO_FIRE+1) )
 									&& lpCurPlayer->EnchantEffect_Point>0 && lpCurPlayer->EnchantEffect_Point<=10 ) {
 									//라이트닝 속성은 범위 공격 추가
-									/*
-									EnchantPower = GetRandomPos( 
-										Enchant_Weapon_Damage_Lightning[lpCurPlayer->EnchantEffect_Point-1][0] ,
-										Enchant_Weapon_Damage_Lightning[lpCurPlayer->EnchantEffect_Point-1][1] );
-
-									Skil_RangeAttack( lpCharMsTrace->pX, lpCharMsTrace->pY, lpCharMsTrace->pZ, 50*fONE , EnchantPower , 105 );
-									*/
 									if ( lpCurPlayer->AttackCritcal>=0 ) {
 										//범위형 공격 범위 선정 (원)
 										dm_SelectRange( lpCharMsTrace->pX, lpCharMsTrace->pY, lpCharMsTrace->pZ, 50 , TRUE );

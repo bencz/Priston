@@ -5179,39 +5179,39 @@ int cINVENTORY::SearchJobAndSetting()
 static const int *MeleeMasteryDamage( DWORD code )
 {
 	switch( code ) {
-		case SKILL_DAGGER_MASTERY:		return Dagger_Mastery_Damage;
-		case SKILL_STRENGTH_MASTERY:	return Strength_Mastery_Damage;
+		case SKILL_DAGGER_MASTERY:		return SkillLevels<SKILL_DAGGER_MASTERY, SkillColumn::Damage>().data();
+		case SKILL_STRENGTH_MASTERY:	return SkillLevels<SKILL_STRENGTH_MASTERY, SkillColumn::Damage>().data();
 	}
-	return Melee_Mastery_DamagePercent;
+	return SkillLevels<SKILL_MELEE_MASTERY, SkillColumn::DamagePercent>().data();
 }
 
 static const int *CriticalMasteryBonus( DWORD code )
 {
-	return code==SKILL_FATAL_MASTERY ? Fatal_Mastery_Critical : Critical_Mastery_Critical;
+	return code==SKILL_FATAL_MASTERY ? SkillLevels<SKILL_FATAL_MASTERY, SkillColumn::Critical>().data() : SkillLevels<SKILL_CRITICAL_MASTERY, SkillColumn::Critical>().data();
 }
 
 static const int *WeaponSpeedBuff( DWORD code )
 {
 	switch( code ) {
-		case SKILL_INPES:				return Inpes_Speed;
-		case SKILL_ADVENT_MIDRANDA:	return Advent_Midranda_Speed;
-		case SKILL_RAGE:				return Rage_Speed;
-		case SKILL_HYPER_SONIC:			return Hyper_Sonic_Speed;
+		case SKILL_INPES:				return SkillLevels<SKILL_INPES, SkillColumn::Speed>().data();
+		case SKILL_ADVENT_MIDRANDA:	return SkillLevels<SKILL_ADVENT_MIDRANDA, SkillColumn::Speed>().data();
+		case SKILL_RAGE:				return SkillLevels<SKILL_RAGE, SkillColumn::Speed>().data();
+		case SKILL_HYPER_SONIC:			return SkillLevels<SKILL_HYPER_SONIC, SkillColumn::Speed>().data();
 	}
-	return Swift_Axe_Speed;
+	return SkillLevels<SKILL_SWIFT_AXE, SkillColumn::Speed>().data();
 }
 
 static const int *MaxStaminaBonus( DWORD code )
 {
-	return code==SKILL_STAMINA_MASTERY ? Stamina_Mastery_Stamina : P_Traning_Stamina;
+	return code==SKILL_STAMINA_MASTERY ? SkillLevels<SKILL_STAMINA_MASTERY, SkillColumn::Stamina>().data() : SkillLevels<SKILL_PHYSICAL_TRANING, SkillColumn::Stamina>().data();
 }
 
 // Percent of the final attack rating.
 static const int *AccuracyMasteryBonus( DWORD code )
 {
 	switch( code ) {
-		case SKILL_ATTACK_MASTERY:		return Attack_Mastery_Accuracy;
-		case SKILL_STAMINA_MASTERY:		return Stamina_Mastery_Accuracy;
+		case SKILL_ATTACK_MASTERY:		return SkillLevels<SKILL_ATTACK_MASTERY, SkillColumn::Accuracy>().data();
+		case SKILL_STAMINA_MASTERY:		return SkillLevels<SKILL_STAMINA_MASTERY, SkillColumn::Accuracy>().data();
 	}
 	return nullptr;
 }
@@ -5220,25 +5220,25 @@ static const int *AccuracyMasteryBonus( DWORD code )
 static const int *FlatAbsorbBuff( DWORD code )
 {
 	switch( code ) {
-		case SKILL_NERVES_OF_STEEL:		return Nerves_Of_Steel_Absorb;
-		case SKILL_BLESSING_KRISHNA:	return Blessing_Krishna_Absorb;
+		case SKILL_NERVES_OF_STEEL:		return SkillLevels<SKILL_NERVES_OF_STEEL, SkillColumn::Absorb>().data();
+		case SKILL_BLESSING_KRISHNA:	return SkillLevels<SKILL_BLESSING_KRISHNA, SkillColumn::Absorb>().data();
 	}
-	return Rain_Maker_Absorb;
+	return SkillLevels<SKILL_RAIN_MAKER, SkillColumn::Absorb>().data();
 }
 
 // Percent of the final defence of a running buff.
 static const int *DefenceBuff( DWORD code )
 {
 	switch( code ) {
-		case SKILL_NERVES_OF_STEEL:		return Nerves_Of_Steel_Defense;
-		case SKILL_BLESSING_KRISHNA:	return Blessing_Krishna_Defense;
+		case SKILL_NERVES_OF_STEEL:		return SkillLevels<SKILL_NERVES_OF_STEEL, SkillColumn::Defense>().data();
+		case SKILL_BLESSING_KRISHNA:	return SkillLevels<SKILL_BLESSING_KRISHNA, SkillColumn::Defense>().data();
 	}
-	return Drastic_Spirit_Defense;
+	return SkillLevels<SKILL_DRASTIC_SPIRIT, SkillColumn::Defense>().data();
 }
 
 static const int *MaxManaBonus( DWORD code )
 {
-	return code==SKILL_INNER_PEACE ? Inner_Peace_Mana : Mental_Mastery_Mana;
+	return code==SKILL_INNER_PEACE ? SkillLevels<SKILL_INNER_PEACE, SkillColumn::Mana>().data() : SkillLevels<SKILL_MENTAL_MASTERY, SkillColumn::Mana>().data();
 }
 
 //Character stats Settings
@@ -5540,8 +5540,8 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 				if(sinWS1 == (cInvenTory.InvenItem[sInven[0].ItemIndex-1].CODE&sinITEM_MASK2) ||
 					sinWT1 == (cInvenTory.InvenItem[sInven[0].ItemIndex-1].CODE&sinITEM_MASK2)){
 					//데미지는 서버에서 처리한다
-					sinTempDamage2[0] += (int)(((float)Automation_Damage[ContinueSkill[i].Point-1]/100)*TempDamage[0]); //디스플레이로 보여주기만한다
-					sinTempDamage2[1] += (int)(((float)Automation_Damage[ContinueSkill[i].Point-1]/100)*TempDamage[1]);
+					sinTempDamage2[0] += (int)(((float)SkillLevels<SKILL_AUTOMATION, SkillColumn::Damage>()[ContinueSkill[i].Point-1]/100)*TempDamage[0]); //디스플레이로 보여주기만한다
+					sinTempDamage2[1] += (int)(((float)SkillLevels<SKILL_AUTOMATION, SkillColumn::Damage>()[ContinueSkill[i].Point-1]/100)*TempDamage[1]);
 					sinSkillWeaponSpeed += ContinueSkill[i].PlusState[0];
 					SendProcessSKillToServer( SKILL_PLAY_AUTOMATION ,ContinueSkill[i].Point , 0, 0 );
 				}
@@ -5556,7 +5556,7 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 			break;
 			case SKILL_WINDY: //명중력 상승  
 				if(sinWT1 == (cInvenTory.InvenItem[sInven[0].ItemIndex-1].CODE&sinITEM_MASK2)){
-					sinAttack_Rating  += (Windy_Attack_Rating[ContinueSkill[i].Point-1]*TempAttack_Rating)/100;
+					sinAttack_Rating  += (SkillLevels<SKILL_WINDY, SkillColumn::AttackRating>()[ContinueSkill[i].Point-1]*TempAttack_Rating)/100;
 					sinShooting_Range += 30; //사정거리 30플러스 
 					SkillTextColor[SIN2_ATTACK_RATE] = SIN_TEXT_COLOR_ORANGE;
 
@@ -5569,19 +5569,19 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 			case SKILL_METAL_ARMOR: 
 				if(MetalArmor){ //메카니션 특화아머가 있을경우에만 적용된다 
 					//디펜스를 올리고 
-					sinDefense += (Metal_Armor_Defense[ContinueSkill[i].Point-1]*(TempDefense))/100;
+					sinDefense += (SkillLevels<SKILL_METAL_ARMOR, SkillColumn::Defense>()[ContinueSkill[i].Point-1]*(TempDefense))/100;
 					SkillTextColor[SIN2_DEFENSE] = SIN_TEXT_COLOR_BLUE; 
 					//흡수율을 올린다
 					Point2 = cSkill.GetSkillPoint(SKILL_PHYSICAL_ABSORB);
 					if(Point2){
-						sinTempAbsorb += (int)(((P_Absorb[Point2-1][0]+P_Absorb[Point2-1][1])*1.2f)/2);
+						sinTempAbsorb += (int)(((SkillLevelRanges<SKILL_PHYSICAL_ABSORB, SkillColumn::Absorb>()[Point2-1][0]+SkillLevelRanges<SKILL_PHYSICAL_ABSORB, SkillColumn::Absorb>()[Point2-1][1])*1.2f)/2);
 					}
 				}				
 			break;
 			case SKILL_SPARK_SHIELD:
 				if(sInven[1].ItemIndex){
 					if(sinDS1 == (cInvenTory.InvenItem[sInven[1].ItemIndex-1].CODE&sinITEM_MASK2)){
-						sinDefense += Spark_Shield_Defense[ContinueSkill[i].Point-1];
+						sinDefense += SkillLevels<SKILL_SPARK_SHIELD, SkillColumn::Defense>()[ContinueSkill[i].Point-1];
 					}
 				}
 			break;
@@ -5594,8 +5594,8 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 				sinTempAbsorb += FlatAbsorbBuff(ContinueSkill[i].CODE)[ContinueSkill[i].Point-1];
 			break;
 			case SKILL_ADVENT_MIGAL:
-				sinTempDamage2[0] += Advent_Migal_Damage[ContinueSkill[i].Point-1];
-				sinTempDamage2[1] += Advent_Migal_Damage[ContinueSkill[i].Point-1];
+				sinTempDamage2[0] += SkillLevels<SKILL_ADVENT_MIGAL, SkillColumn::Damage>()[ContinueSkill[i].Point-1];
+				sinTempDamage2[1] += SkillLevels<SKILL_ADVENT_MIGAL, SkillColumn::Damage>()[ContinueSkill[i].Point-1];
 			break;
 			case SKILL_HYPER_SONIC:
 				if ( sInven[0].ItemIndex && TierFiveSpeedWeapon( cInvenTory.InvenItem[sInven[0].ItemIndex-1].CODE ) )
@@ -5611,22 +5611,22 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 				}
 				// The caster gains both bounds; party members half of it on the maximum (shown only, the server applies it).
 				if ( ContinueSkill[i].Flag==TRUE )
-					sinTempDamage2[0] += (int)((Power_Enhancement_Damage[ContinueSkill[i].Point-1]/100.0f)*sinChar->Attack_Damage[0]);
-				sinTempDamage2[1] += (int)(((ContinueSkill[i].Flag==TRUE ? Power_Enhancement_Damage[ContinueSkill[i].Point-1] :
-					Power_Enhancement_Damage[ContinueSkill[i].Point-1]/2)/100.0f)*sinChar->Attack_Damage[1]);
+					sinTempDamage2[0] += (int)((SkillLevels<SKILL_POWER_ENHANCEMENT, SkillColumn::Damage>()[ContinueSkill[i].Point-1]/100.0f)*sinChar->Attack_Damage[0]);
+				sinTempDamage2[1] += (int)(((ContinueSkill[i].Flag==TRUE ? SkillLevels<SKILL_POWER_ENHANCEMENT, SkillColumn::Damage>()[ContinueSkill[i].Point-1] :
+					SkillLevels<SKILL_POWER_ENHANCEMENT, SkillColumn::Damage>()[ContinueSkill[i].Point-1]/2)/100.0f)*sinChar->Attack_Damage[1]);
 				SkillTextColor[SIN2_DAMAGE] = SIN_TEXT_COLOR_GOLD;
 			break;
 			case SKILL_AMPLIFIED:
 				// Shown only: the server raises the attack roll.
-				sinTempDamage2[0] += (sinChar->Attack_Damage[0]*Amplified_Damage[ContinueSkill[i].Point-1])/100;
-				sinTempDamage2[1] += (sinChar->Attack_Damage[1]*Amplified_Damage[ContinueSkill[i].Point-1])/100;
-				sinTempAbsorb += Amplified_Absorb[ContinueSkill[i].Point-1];
+				sinTempDamage2[0] += (sinChar->Attack_Damage[0]*SkillLevels<SKILL_AMPLIFIED, SkillColumn::Damage>()[ContinueSkill[i].Point-1])/100;
+				sinTempDamage2[1] += (sinChar->Attack_Damage[1]*SkillLevels<SKILL_AMPLIFIED, SkillColumn::Damage>()[ContinueSkill[i].Point-1])/100;
+				sinTempAbsorb += SkillLevels<SKILL_AMPLIFIED, SkillColumn::Absorb>()[ContinueSkill[i].Point-1];
 				SkillTextColor[SIN2_ABSORB] = SIN_TEXT_COLOR_RED;
 			break;
 			case SKILL_BLOODY_BERSERKER:
-				sinTempDamage2[0] += Bloody_Berserker_Damage[ContinueSkill[i].Point-1];
-				sinTempDamage2[1] += Bloody_Berserker_Damage[ContinueSkill[i].Point-1];
-				sinTempAbsorb += Bloody_Berserker_Absorb[ContinueSkill[i].Point-1];
+				sinTempDamage2[0] += SkillLevels<SKILL_BLOODY_BERSERKER, SkillColumn::Damage>()[ContinueSkill[i].Point-1];
+				sinTempDamage2[1] += SkillLevels<SKILL_BLOODY_BERSERKER, SkillColumn::Damage>()[ContinueSkill[i].Point-1];
+				sinTempAbsorb += SkillLevels<SKILL_BLOODY_BERSERKER, SkillColumn::Absorb>()[ContinueSkill[i].Point-1];
 				SkillTextColor[SIN2_ABSORB] = SIN_TEXT_COLOR_RED;
 			break;
 			case SKILL_INPES:
@@ -5645,63 +5645,59 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 			break;
 			case SKILL_TRIUMPH_OF_VALHALLA:
 				//파티원은 반만 적용된다
-				sinTempDamage2[1]  += (T_Of_Valhalla_Damage[ContinueSkill[i].Point-1] + (SetT_Of_ValhallaLV/4))/(SetT_Of_ValhallaFlag+1);
+				sinTempDamage2[1]  += (SkillLevels<SKILL_TRIUMPH_OF_VALHALLA, SkillColumn::Damage>()[ContinueSkill[i].Point-1] + (SetT_Of_ValhallaLV/4))/(SetT_Of_ValhallaFlag+1);
 				SkillTextColor[SIN2_DAMAGE] = SIN_TEXT_COLOR_GOLD;
 			break;
 			case SKILL_SPIRIT_ELEMENTAL:
-				sinfRegenMana += Spirit_Elemental_RegenMana[ContinueSkill[i].Point-1];
+				sinfRegenMana += SkillLevelRates<SKILL_SPIRIT_ELEMENTAL, SkillColumn::RegenMana>()[ContinueSkill[i].Point-1];
 
 			break;
 			case SKILL_GOLDEN_FALCON:
-				sinfRegenLife += Golden_Falcon_LifeRegen[ContinueSkill[i].Point-1];
+				sinfRegenLife += SkillLevelRates<SKILL_GOLDEN_FALCON, SkillColumn::LifeRegen>()[ContinueSkill[i].Point-1];
 			break;
 			case SKILL_VIRTUAL_LIFE:
 				SkillTextColor[SIN2_LIFE] = SIN_TEXT_COLOR_PINK;
 			break;
 			case SKILL_DIVINE_INHALATION:
-				sinTempBlock += D_Inhalation_Block[ContinueSkill[i].Point-1];
+				sinTempBlock += SkillLevels<SKILL_DIVINE_INHALATION, SkillColumn::Block>()[ContinueSkill[i].Point-1];
 			break;
 			case SKILL_MAGNETIC_SPHERE:
-				//sinTempDamage2[0]  += Magnetic_Sphere_AddDamage[ContinueSkill[i].Point-1][0];
-				//sinTempDamage2[1]  += Magnetic_Sphere_AddDamage[ContinueSkill[i].Point-1][1];
-				//sinTempDamage2[1]  += Magnetic_Sphere_AddDamage[ContinueSkill[i].Point-1];
 				//SkillTextColor[SIN2_DAMAGE] = SIN_TEXT_COLOR_GOLD;
 			break;
 			case SKILL_BERSERKER:
-				sinTempDamage2[0]  += Berserker_AddAttack[ContinueSkill[i].Point-1];
-				sinTempDamage2[1]  += Berserker_AddAttack[ContinueSkill[i].Point-1];
-				sinTempAbsorb += Berserker_SubAbsorb[ContinueSkill[i].Point-1];
+				sinTempDamage2[0]  += SkillLevels<SKILL_BERSERKER, SkillColumn::AddAttack>()[ContinueSkill[i].Point-1];
+				sinTempDamage2[1]  += SkillLevels<SKILL_BERSERKER, SkillColumn::AddAttack>()[ContinueSkill[i].Point-1];
+				sinTempAbsorb += SkillLevels<SKILL_BERSERKER, SkillColumn::SubAbsorb>()[ContinueSkill[i].Point-1];
 				SkillTextColor[SIN2_ABSORB] = SIN_TEXT_COLOR_RED;
 			break;
 			case SKILL_ASSASSIN_EYE:
-				//sinCritical += Assassin_Eye_AddCritical[ContinueSkill[i].Point-1];
 			break;
 			case SKILL_FORCE_OF_NATURE: //Flag 본인 1 파티 2
-				sinTempDamage2[0]  += Force_Of_Nature_AddDamage[ContinueSkill[i].Point-1]/ContinueSkill[i].Flag; 
-				sinTempDamage2[1]  += Force_Of_Nature_AddDamage[ContinueSkill[i].Point-1]/ContinueSkill[i].Flag; 
-				sinAttack_Rating   += Force_Of_Nature_AddHit[ContinueSkill[i].Point-1]/ContinueSkill[i].Flag;
+				sinTempDamage2[0]  += SkillLevels<SKILL_FORCE_OF_NATURE, SkillColumn::AddDamage>()[ContinueSkill[i].Point-1]/ContinueSkill[i].Flag;
+				sinTempDamage2[1]  += SkillLevels<SKILL_FORCE_OF_NATURE, SkillColumn::AddDamage>()[ContinueSkill[i].Point-1]/ContinueSkill[i].Flag;
+				sinAttack_Rating   += SkillLevels<SKILL_FORCE_OF_NATURE, SkillColumn::AddHit>()[ContinueSkill[i].Point-1]/ContinueSkill[i].Flag;
 				SkillTextColor[SIN2_DAMAGE] = SIN_TEXT_COLOR_GOLD;
 				SkillTextColor[SIN2_ATTACK_RATE] = SIN_TEXT_COLOR_ORANGE;
 			break;
 			case SKILL_GOD_BLESS:
-				sinTempDamage2[0]  += God_Bless_AddDamage[ContinueSkill[i].Point-1]; 
-				sinTempDamage2[1]  += God_Bless_AddDamage[ContinueSkill[i].Point-1]; 
+				sinTempDamage2[0]  += SkillLevels<SKILL_GOD_BLESS, SkillColumn::AddDamage>()[ContinueSkill[i].Point-1];
+				sinTempDamage2[1]  += SkillLevels<SKILL_GOD_BLESS, SkillColumn::AddDamage>()[ContinueSkill[i].Point-1];
 				SkillTextColor[SIN2_DAMAGE] = SIN_TEXT_COLOR_GOLD;
 			break;
 			case SKILL_HALL_OF_VALHALLA: //잠시대기
 				if(SetT_Of_ValhallaPOINT){
-					sinTempDamage2[1] += (T_Of_Valhalla_Damage[SetT_Of_ValhallaPOINT-1] + (SetH_Of_ValhallaLV/4))/ContinueSkill[i].Flag;
+					sinTempDamage2[1] += (SkillLevels<SKILL_TRIUMPH_OF_VALHALLA, SkillColumn::Damage>()[SetT_Of_ValhallaPOINT-1] + (SetH_Of_ValhallaLV/4))/ContinueSkill[i].Flag;
 					SkillTextColor[SIN2_DAMAGE] = SIN_TEXT_COLOR_GOLD;
 				}
 			break;
 			case SKILL_COMPULSION:
-				sinTempAbsorb += Compulsion_AddAbsorb[ContinueSkill[i].Point-1];
+				sinTempAbsorb += SkillLevels<SKILL_COMPULSION, SkillColumn::AddAbsorb>()[ContinueSkill[i].Point-1];
 				SkillTextColor[SIN2_ABSORB] = SIN_TEXT_COLOR_BLUE; 
 			break;
 			case SKILL_FROST_JAVELIN: //잠시대기
 				if(sinWT1 == (cInvenTory.InvenItem[sInven[0].ItemIndex-1].CODE&sinITEM_MASK2)){
-					sinTempDamage2[0]  += Frost_Javelin_IceAddDamage[ContinueSkill[i].Point-1][0]; 
-					sinTempDamage2[1]  += Frost_Javelin_IceAddDamage[ContinueSkill[i].Point-1][1]; 
+					sinTempDamage2[0]  += SkillLevelRanges<SKILL_FROST_JAVELIN, SkillColumn::IceAddDamage>()[ContinueSkill[i].Point-1][0];
+					sinTempDamage2[1]  += SkillLevelRanges<SKILL_FROST_JAVELIN, SkillColumn::IceAddDamage>()[ContinueSkill[i].Point-1][1];
 				}
 				else{
 					ContinueSkill[i].CheckTime = ContinueSkill[i].UseTime*70; //투창이 아닐경우 취소시킨다 
@@ -5804,15 +5800,15 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 		if(sinSkill.UseSkill[i].Flag && sinSkill.UseSkill[i].Point){//사용 포인트가 있으면
 			switch(sinSkill.UseSkill[i].CODE){
 				case SKILL_POISON_ATTRIBUTE:       //데미지 증가 
-					sinSkillResistance[sITEMINFO_POISON] = PlusPoison[sinSkill.UseSkill[i].Point-1];
+					sinSkillResistance[sITEMINFO_POISON] = SkillLevels<SKILL_POISON_ATTRIBUTE, SkillColumn::Percent>()[sinSkill.UseSkill[i].Point-1];
 
 				break;
 				case SKILL_ICE_ATTRIBUTE:
-					sinSkillResistance[sITEMINFO_ICE] = PlusIce[sinSkill.UseSkill[i].Point-1];
+					sinSkillResistance[sITEMINFO_ICE] = SkillLevels<SKILL_ICE_ATTRIBUTE, SkillColumn::Percent>()[sinSkill.UseSkill[i].Point-1];
 
 				break;
 				case SKILL_FIRE_ATTRIBUTE:
-					sinSkillResistance[sITEMINFO_FIRE] = PlusFire[sinSkill.UseSkill[i].Point-1];
+					sinSkillResistance[sITEMINFO_FIRE] = SkillLevels<SKILL_FIRE_ATTRIBUTE, SkillColumn::Percent>()[sinSkill.UseSkill[i].Point-1];
 	
 				break;
 			}
@@ -5826,11 +5822,11 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 			switch(ContinueSkill[i].CODE){
 				case SKILL_ZENITH:
 					if(ContinueSkill[i].PartyFlag)TempDivide = 2; //파티원일 경우는 50%만 적용한다 
-					sinSkillResistance[sITEMINFO_BIONIC] += Zenith_Element[ContinueSkill[i].Point-1]/TempDivide;
-					sinSkillResistance[sITEMINFO_FIRE] += Zenith_Element[ContinueSkill[i].Point-1]/TempDivide;
-					sinSkillResistance[sITEMINFO_ICE] += Zenith_Element[ContinueSkill[i].Point-1]/TempDivide;
-					sinSkillResistance[sITEMINFO_LIGHTING] += Zenith_Element[ContinueSkill[i].Point-1]/TempDivide;
-					sinSkillResistance[sITEMINFO_POISON] += Zenith_Element[ContinueSkill[i].Point-1]/TempDivide;
+					sinSkillResistance[sITEMINFO_BIONIC] += SkillLevels<SKILL_ZENITH, SkillColumn::Element>()[ContinueSkill[i].Point-1]/TempDivide;
+					sinSkillResistance[sITEMINFO_FIRE] += SkillLevels<SKILL_ZENITH, SkillColumn::Element>()[ContinueSkill[i].Point-1]/TempDivide;
+					sinSkillResistance[sITEMINFO_ICE] += SkillLevels<SKILL_ZENITH, SkillColumn::Element>()[ContinueSkill[i].Point-1]/TempDivide;
+					sinSkillResistance[sITEMINFO_LIGHTING] += SkillLevels<SKILL_ZENITH, SkillColumn::Element>()[ContinueSkill[i].Point-1]/TempDivide;
+					sinSkillResistance[sITEMINFO_POISON] += SkillLevels<SKILL_ZENITH, SkillColumn::Element>()[ContinueSkill[i].Point-1]/TempDivide;
 				break;
 			}
 		}
@@ -5866,8 +5862,8 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 					case SKILL_SHOOTING_MASTERY:    //활 데미지 증가  
 						if(sInven[0].ItemIndex){
 							if(sinSkill.UseSkill[i].Skill_Info.UseWeaponCode[cnt] == (cInvenTory.InvenItem[sInven[0].ItemIndex-1].CODE&sinITEM_MASK2)){
-								sinSkillDamage[0] = (int)(((float)S_Mastery_DamagePercent[sinSkill.UseSkill[i].Point-1]/100)*TempDamage[0]);
-								sinSkillDamage[1] = (int)(((float)S_Mastery_DamagePercent[sinSkill.UseSkill[i].Point-1]/100)*TempDamage[1]);
+								sinSkillDamage[0] = (int)(((float)SkillLevels<SKILL_SHOOTING_MASTERY, SkillColumn::DamagePercent>()[sinSkill.UseSkill[i].Point-1]/100)*TempDamage[0]);
+								sinSkillDamage[1] = (int)(((float)SkillLevels<SKILL_SHOOTING_MASTERY, SkillColumn::DamagePercent>()[sinSkill.UseSkill[i].Point-1]/100)*TempDamage[1]);
 								
 							}
 						}
@@ -5879,7 +5875,7 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 									if(  sinDS1 == (cInvenTory.InvenItem[sInven[1].ItemIndex-1].CODE&sinITEM_MASK2)) //방패를 차고있지 않을때만 적용 
 										break;
 
-								sinBlock_Rate += W_D_Mastery_Block[sinSkill.UseSkill[i].Point-1];
+								sinBlock_Rate += SkillLevels<SKILL_WEAPONE_DEFENCE_MASTERY, SkillColumn::Block>()[sinSkill.UseSkill[i].Point-1];
 									
 							}
 						}
@@ -5887,7 +5883,7 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 					case SKILL_DIONS_EYE:
 						if(sInven[0].ItemIndex){
 							if(sinSkill.UseSkill[i].Skill_Info.UseWeaponCode[cnt] == (cInvenTory.InvenItem[sInven[0].ItemIndex-1].CODE&sinITEM_MASK2))
-								sinAttack_Rating  += (D_Eye_Attack_Rate[sinSkill.UseSkill[i].Point-1]*TempAttack_Rating)/100;
+								sinAttack_Rating  += (SkillLevels<SKILL_DIONS_EYE, SkillColumn::AttackRate>()[sinSkill.UseSkill[i].Point-1]*TempAttack_Rating)/100;
 						}
 
 					break;
@@ -5895,21 +5891,21 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 					case SKILL_THROWING_MASTERY:
 						if(sInven[0].ItemIndex){
 							if(sinSkill.UseSkill[i].Skill_Info.UseWeaponCode[cnt] == (cInvenTory.InvenItem[sInven[0].ItemIndex-1].CODE&sinITEM_MASK2)){
-								sinSkillDamage[0] = (int)(((float)T_Mastery_Damage[sinSkill.UseSkill[i].Point-1]/100)*TempDamage[0]);
-								sinSkillDamage[1] = (int)(((float)T_Mastery_Damage[sinSkill.UseSkill[i].Point-1]/100)*TempDamage[1]);
+								sinSkillDamage[0] = (int)(((float)SkillLevels<SKILL_THROWING_MASTERY, SkillColumn::Damage>()[sinSkill.UseSkill[i].Point-1]/100)*TempDamage[0]);
+								sinSkillDamage[1] = (int)(((float)SkillLevels<SKILL_THROWING_MASTERY, SkillColumn::Damage>()[sinSkill.UseSkill[i].Point-1]/100)*TempDamage[1]);
 							}
 						}
 					break;
 					case SKILL_MECHANIC_WEAPON:
 						if(sInven[0].ItemIndex){
 							if(sinChar->JobBitMask & InvenItem[sInven[0].ItemIndex-1].sItemInfo.JobCodeMask){
-								sinSkillDamage[0] = (int)(((float)M_Weapon_Mastey[sinSkill.UseSkill[i].Point-1]/100)*TempDamage[0]);
-								sinSkillDamage[1] = (int)(((float)M_Weapon_Mastey[sinSkill.UseSkill[i].Point-1]/100)*TempDamage[1]);
+								sinSkillDamage[0] = (int)(((float)SkillLevels<SKILL_MECHANIC_WEAPON, SkillColumn::Mastery>()[sinSkill.UseSkill[i].Point-1]/100)*TempDamage[0]);
+								sinSkillDamage[1] = (int)(((float)SkillLevels<SKILL_MECHANIC_WEAPON, SkillColumn::Mastery>()[sinSkill.UseSkill[i].Point-1]/100)*TempDamage[1]);
 							}
 							//메카니션 유니크 아이템
 							if(InvenItem[sInven[0].ItemIndex-1].sItemInfo.UniqueItem == 2){
-								sinSkillDamage[0] = (int)(((float)M_Weapon_Mastey[sinSkill.UseSkill[i].Point-1]/100)*TempDamage[0]);
-								sinSkillDamage[1] = (int)(((float)M_Weapon_Mastey[sinSkill.UseSkill[i].Point-1]/100)*TempDamage[1]);							
+								sinSkillDamage[0] = (int)(((float)SkillLevels<SKILL_MECHANIC_WEAPON, SkillColumn::Mastery>()[sinSkill.UseSkill[i].Point-1]/100)*TempDamage[0]);
+								sinSkillDamage[1] = (int)(((float)SkillLevels<SKILL_MECHANIC_WEAPON, SkillColumn::Mastery>()[sinSkill.UseSkill[i].Point-1]/100)*TempDamage[1]);
 							}
 
 						}
@@ -5926,8 +5922,8 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 					case SKILL_SWORD_MASTERY:
 						if(sInven[0].ItemIndex){
 							if(sinSkill.UseSkill[i].Skill_Info.UseWeaponCode[cnt] == (cInvenTory.InvenItem[sInven[0].ItemIndex-1].CODE&sinITEM_MASK2)){
-								sinSkillDamage[0] = (int)(((float)Sword_Mastery_DamagePercent[sinSkill.UseSkill[i].Point-1]/100)*TempDamage[0]);
-								sinSkillDamage[1] = (int)(((float)Sword_Mastery_DamagePercent[sinSkill.UseSkill[i].Point-1]/100)*TempDamage[1]);
+								sinSkillDamage[0] = (int)(((float)SkillLevels<SKILL_SWORD_MASTERY, SkillColumn::DamagePercent>()[sinSkill.UseSkill[i].Point-1]/100)*TempDamage[0]);
+								sinSkillDamage[1] = (int)(((float)SkillLevels<SKILL_SWORD_MASTERY, SkillColumn::DamagePercent>()[sinSkill.UseSkill[i].Point-1]/100)*TempDamage[1]);
 								
 							}
 						}
@@ -6017,9 +6013,9 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 	sinChar->Potion_Space =	sinPotion_Space; //포션을 가질수 있는 한계치 
 
 	// A running Hard Training raises the stats every derived value reads.
-	const int strength = HardTrainingStat( sinChar->Strength , Hard_Training_Strength );
-	const int dexterity = HardTrainingStat( sinChar->Dexterity , Hard_Training_Agility );
-	const int spirit = HardTrainingStat( sinChar->Spirit , Hard_Training_Spirit );
+	const int strength = HardTrainingStat( sinChar->Strength , SkillLevels<SKILL_HARD_TRAINING, SkillColumn::Strength>().data() );
+	const int dexterity = HardTrainingStat( sinChar->Dexterity , SkillLevels<SKILL_HARD_TRAINING, SkillColumn::Agility>().data() );
+	const int spirit = HardTrainingStat( sinChar->Spirit , SkillLevels<SKILL_HARD_TRAINING, SkillColumn::Spirit>().data() );
 	fstrength = (float)strength;
 	fhealth   = (float)sinChar->Health;
 	ftalent   = (float)sinChar->Talent;
@@ -6261,7 +6257,7 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 	}
 
 	//스피드
-	sinMoveSpeed += ContinueSkillValue( SKILL_TALARIA , Talaria_Speed );
+	sinMoveSpeed += ContinueSkillValue( SKILL_TALARIA , SkillLevels<SKILL_TALARIA, SkillColumn::Speed>().data() );
 	sinChar->Move_Speed = (int)((((((ftalent +fhealth +fLevel+60)/150) - ( fNowWeight/  fMaxWeight)))+sinMoveSpeed)+sinAdd_fSpeed);
 	sinChar->Move_Speed +=1;
 
@@ -6400,11 +6396,11 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 					sinChar->Stamina[1] += (short)TempSkillData; //계산공식이 들어가므로 최대스테미나량을 구한다음에 이곳에서 +한다
 				break;
 				case SKILL_FIRE_JAVELIN: 
-					sElement_Attack.Fire[0] += Fire_Javelin_Damage[sinSkill.UseSkill[i].Point-1][0];
-					sElement_Attack.Fire[1] += Fire_Javelin_Damage[sinSkill.UseSkill[i].Point-1][1];
+					sElement_Attack.Fire[0] += SkillLevelRanges<SKILL_FIRE_JAVELIN, SkillColumn::Damage>()[sinSkill.UseSkill[i].Point-1][0];
+					sElement_Attack.Fire[1] += SkillLevelRanges<SKILL_FIRE_JAVELIN, SkillColumn::Damage>()[sinSkill.UseSkill[i].Point-1][1];
 				break;
 				case SKILL_MEDITATION:
-					sinChar->Mana_Regen += Meditation_Regen[sinSkill.UseSkill[i].Point-1];
+					sinChar->Mana_Regen += SkillLevelRates<SKILL_MEDITATION, SkillColumn::Regen>()[sinSkill.UseSkill[i].Point-1];
 				break;
 				case SKILL_INNER_PEACE:
 				case SKILL_MENTAL_MASTERY:
@@ -6412,15 +6408,15 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 					sinChar->Mana[1] += (short)TempSkillData; //계산공식이 들어가므로 최대마나량을 구한다음에 이곳에서 +한다
 				break;
 				case SKILL_BOOST_HEALTH:
-					sinChar->Life[1] += (short)Boost_Health_Life[sinSkill.UseSkill[i].Point-1];
+					sinChar->Life[1] += (short)SkillLevels<SKILL_BOOST_HEALTH, SkillColumn::Life>()[sinSkill.UseSkill[i].Point-1];
 				break;
 				case SKILL_HIGH_REGENERATION:
-					sinChar->Life[1] += (short)((sinChar->Life[1]*High_Regeneration_Life[sinSkill.UseSkill[i].Point-1])/100);
+					sinChar->Life[1] += (short)((sinChar->Life[1]*SkillLevels<SKILL_HIGH_REGENERATION, SkillColumn::Life>()[sinSkill.UseSkill[i].Point-1])/100);
 				break;
 				case SKILL_DEFENSE_MASTERY:
 					// Only with its weapon (a vambrace) in the right hand; Nerves of Steel then raises the result.
 					if ( sInven[0].ItemIndex && (cInvenTory.InvenItem[sInven[0].ItemIndex-1].CODE&sinITEM_MASK2)==sinSkill.UseSkill[i].Skill_Info.UseWeaponCode[0] )
-						sinChar->Defence += (int)( Defense_Mastery_Defense[sinSkill.UseSkill[i].Point-1]*0.01f*sinChar->Defence );
+						sinChar->Defence += (int)( SkillLevels<SKILL_DEFENSE_MASTERY, SkillColumn::Defense>()[sinSkill.UseSkill[i].Point-1]*0.01f*sinChar->Defence );
 
 				break;
 			
@@ -6429,14 +6425,14 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 	}
 
 	// Rain Maker lowers the maximum mana while it lasts.
-	sinChar->Mana[1] -= (short)((sinChar->Mana[1]*ContinueSkillValue( SKILL_RAIN_MAKER , Rain_Maker_ManaLoss ))/100);
-	sinChar->Mana[1] -= (short)((sinChar->Mana[1]*ContinueSkillValue( SKILL_THIRD_ANIMA , Third_Anima_ManaLoss ))/100);
+	sinChar->Mana[1] -= (short)((sinChar->Mana[1]*ContinueSkillValue( SKILL_RAIN_MAKER , SkillLevels<SKILL_RAIN_MAKER, SkillColumn::ManaLoss>().data() ))/100);
+	sinChar->Mana[1] -= (short)((sinChar->Mana[1]*ContinueSkillValue( SKILL_THIRD_ANIMA , SkillLevels<SKILL_THIRD_ANIMA, SkillColumn::ManaLoss>().data() ))/100);
 	// Creed raises the maximum mana and stamina while it lasts.
-	sinChar->Mana[1] += (short)((sinChar->Mana[1]*ContinueSkillValue( SKILL_CREED , Creed_Mana ))/100);
-	sinChar->Stamina[1] += (short)((sinChar->Stamina[1]*ContinueSkillValue( SKILL_CREED , Creed_Stamina ))/100);
+	sinChar->Mana[1] += (short)((sinChar->Mana[1]*ContinueSkillValue( SKILL_CREED , SkillLevels<SKILL_CREED, SkillColumn::Mana>().data() ))/100);
+	sinChar->Stamina[1] += (short)((sinChar->Stamina[1]*ContinueSkillValue( SKILL_CREED , SkillLevels<SKILL_CREED, SkillColumn::Stamina>().data() ))/100);
 	// Deep Breath adds maximum life while the right hand holds an item.
 	if ( sInven[0].ItemIndex )
-		sinChar->Life[1] += (short)ContinueSkillValue( SKILL_DEEP_BREATH , Deep_Breath_Life );
+		sinChar->Life[1] += (short)ContinueSkillValue( SKILL_DEEP_BREATH , SkillLevels<SKILL_DEEP_BREATH, SkillColumn::Life>().data() );
 
 
 	//요기는 능력치 적용된후 다른일을 하는곳
@@ -6449,7 +6445,7 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 		if(ContinueSkill[i].Flag){
 			switch(ContinueSkill[i].CODE){
 				case SKILL_HOLY_BODY:
-					TempSkillData = ((float)HolyBody_Absorb[ContinueSkill[i].Point-1]/100.0f);
+					TempSkillData = ((float)SkillLevels<SKILL_HOLY_BODY, SkillColumn::Absorb>()[ContinueSkill[i].Point-1]/100.0f);
 					sinUndeadAbsorb = (int)((float)sinChar->Absorption*TempSkillData);
 				break;
 				case SKILL_DRASTIC_SPIRIT:
@@ -6469,7 +6465,7 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 					for(p = 0; p < 8 ; p++){ //다른 무기군도 체크된다   
 						if(sInven[0].ItemIndex){
 							if(ContinueSkill[i].Skill_Info.UseWeaponCode[p] == (cInvenTory.InvenItem[sInven[0].ItemIndex-1].CODE&sinITEM_MASK2)){
-								sinChar->Attack_Rating  += Concentration_AttackRate[ContinueSkill[i].Point-1];
+								sinChar->Attack_Rating  += SkillLevels<SKILL_CONCENTRATION, SkillColumn::AttackRate>()[ContinueSkill[i].Point-1];
 								SkillTextColor[SIN2_ATTACK_RATE] = SIN_TEXT_COLOR_ORANGE; 
 								Flag3 = 1;
 								break;
@@ -6518,8 +6514,8 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 					}
 				break;
 				case SKILL_REGENERATION_FIELD:
-					sinChar->Mana_Regen += Regeneration_Field_ManaRegen[ContinueSkill[i].Point-1]/ContinueSkill[i].Flag;
-					sinChar->Life_Regen += Regeneration_Field_LifeRegen[ContinueSkill[i].Point-1];
+					sinChar->Mana_Regen += SkillLevelRates<SKILL_REGENERATION_FIELD, SkillColumn::ManaRegen>()[ContinueSkill[i].Point-1]/ContinueSkill[i].Flag;
+					sinChar->Life_Regen += SkillLevelRates<SKILL_REGENERATION_FIELD, SkillColumn::LifeRegen>()[ContinueSkill[i].Point-1];
 
 				break;
 				case SKILL_BERSERKER:
@@ -6547,7 +6543,7 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 		if ( const int *accuracy = AccuracyMasteryBonus( mastery.CODE ) )
 			sinChar->Attack_Rating += (sinChar->Attack_Rating*accuracy[mastery.Point-1])/100;
 	}
-	sinChar->Attack_Rating += (sinChar->Attack_Rating*ContinueSkillValue( SKILL_AMPLIFIED , Amplified_Accuracy ))/100;
+	sinChar->Attack_Rating += (sinChar->Attack_Rating*ContinueSkillValue( SKILL_AMPLIFIED , SkillLevels<SKILL_AMPLIFIED, SkillColumn::Accuracy>().data() ))/100;
 
 	// 장별 - 옐로우 드래곤 옵션( 캐릭터 공격력 상승)
 	if( chaPremiumitem.m_HelpPetTime > 0 && sinChar->GravityScroolCheck[1] == 2 )
@@ -8266,9 +8262,9 @@ int cINVENTORY::SearchItemCode(DWORD CODE , int KindFlag)
 int cINVENTORY::CheckDamage()
 {
 	// The limit reads the stats a running Hard Training raises, as SetItemToChar's damage does.
-	const int strength = HardTrainingStat( sinChar->Strength , Hard_Training_Strength );
-	const int dexterity = HardTrainingStat( sinChar->Dexterity , Hard_Training_Agility );
-	const int spirit = HardTrainingStat( sinChar->Spirit , Hard_Training_Spirit );
+	const int strength = HardTrainingStat( sinChar->Strength , SkillLevels<SKILL_HARD_TRAINING, SkillColumn::Strength>().data() );
+	const int dexterity = HardTrainingStat( sinChar->Dexterity , SkillLevels<SKILL_HARD_TRAINING, SkillColumn::Agility>().data() );
+	const int spirit = HardTrainingStat( sinChar->Spirit , SkillLevels<SKILL_HARD_TRAINING, SkillColumn::Spirit>().data() );
 	int Damage[2] = {0,0};
 	int Critical = 0;
 	int SendDamage[2] = {0,0};
@@ -8396,15 +8392,15 @@ int cINVENTORY::CheckDamage()
 							break;
 							case SKILL_SHOOTING_MASTERY:    //활 데미지 증가  
 								if(sinSkill.UseSkill[k].Skill_Info.UseWeaponCode[t] == (pItem->sItemInfo.CODE&sinITEM_MASK2)){
-									SendDamage[0] += (int)(((float)S_Mastery_DamagePercent[sinSkill.UseSkill[k].Point-1]/100)*pItem->sItemInfo.Damage[0]);
-									SendDamage[1] += (int)(((float)S_Mastery_DamagePercent[sinSkill.UseSkill[k].Point-1]/100)*pItem->sItemInfo.Damage[1]);
+									SendDamage[0] += (int)(((float)SkillLevels<SKILL_SHOOTING_MASTERY, SkillColumn::DamagePercent>()[sinSkill.UseSkill[k].Point-1]/100)*pItem->sItemInfo.Damage[0]);
+									SendDamage[1] += (int)(((float)SkillLevels<SKILL_SHOOTING_MASTERY, SkillColumn::DamagePercent>()[sinSkill.UseSkill[k].Point-1]/100)*pItem->sItemInfo.Damage[1]);
 							
 								}	
 							break;
 							case SKILL_THROWING_MASTERY:
 								if(sinSkill.UseSkill[k].Skill_Info.UseWeaponCode[t] == (pItem->sItemInfo.CODE&sinITEM_MASK2)){
-									SendDamage[0] += (int)(((float)T_Mastery_Damage[sinSkill.UseSkill[k].Point-1]/100)*pItem->sItemInfo.Damage[0]);
-									SendDamage[1] += (int)(((float)T_Mastery_Damage[sinSkill.UseSkill[k].Point-1]/100)*pItem->sItemInfo.Damage[1]);
+									SendDamage[0] += (int)(((float)SkillLevels<SKILL_THROWING_MASTERY, SkillColumn::Damage>()[sinSkill.UseSkill[k].Point-1]/100)*pItem->sItemInfo.Damage[0]);
+									SendDamage[1] += (int)(((float)SkillLevels<SKILL_THROWING_MASTERY, SkillColumn::Damage>()[sinSkill.UseSkill[k].Point-1]/100)*pItem->sItemInfo.Damage[1]);
 							}
 							break;
 							case SKILL_FATAL_MASTERY:
@@ -8416,8 +8412,8 @@ int cINVENTORY::CheckDamage()
 							break;
 							case SKILL_SWORD_MASTERY:
 								if(sinSkill.UseSkill[k].Skill_Info.UseWeaponCode[t] == (pItem->sItemInfo.CODE&sinITEM_MASK2)){
-									SendDamage[0] += (int)(((float)Sword_Mastery_DamagePercent[sinSkill.UseSkill[k].Point-1]/100)*pItem->sItemInfo.Damage[0]);
-									SendDamage[1] += (int)(((float)Sword_Mastery_DamagePercent[sinSkill.UseSkill[k].Point-1]/100)*pItem->sItemInfo.Damage[1]);
+									SendDamage[0] += (int)(((float)SkillLevels<SKILL_SWORD_MASTERY, SkillColumn::DamagePercent>()[sinSkill.UseSkill[k].Point-1]/100)*pItem->sItemInfo.Damage[0]);
+									SendDamage[1] += (int)(((float)SkillLevels<SKILL_SWORD_MASTERY, SkillColumn::DamagePercent>()[sinSkill.UseSkill[k].Point-1]/100)*pItem->sItemInfo.Damage[1]);
 							
 								}	
 							break;

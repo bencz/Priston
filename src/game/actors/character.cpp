@@ -489,7 +489,7 @@ int smCHAR::Main()
 						cnt = smCharInfo.Move_Speed;
 				}
 				// Talaria lifts the step limit as the speed boots do.
-				if ( this==lpCurPlayer && ContinueSkillValue( SKILL_TALARIA , Talaria_Speed ) && cnt<smCharInfo.Move_Speed )
+				if ( this==lpCurPlayer && ContinueSkillValue( SKILL_TALARIA , SkillLevels<SKILL_TALARIA, SkillColumn::Speed>().data() ) && cnt<smCharInfo.Move_Speed )
 					cnt = smCharInfo.Move_Speed;
 				MoveSpeed = 250+10*cnt;
 
@@ -1312,7 +1312,7 @@ int WarpStartField( int FieldNum , int *mx, int *mz )
 							//스위프트액스 공격속도 가중
 							x = ContinueSkill[cnt].Point-1;
 							if ( x>=0 && x<10 ) {
-								AttackSpeed += (AttackSpeed*Swift_Axe_Speed[x])/100;
+								AttackSpeed += (AttackSpeed*SkillLevels<SKILL_SWIFT_AXE, SkillColumn::Speed>()[x])/100;
 					//		if ( AttackSpeed>336 ) AttackSpeed=336;		//약 8.5	// pluto 공속 제한 해제 // 장별 - 스위프트액스 공속 제한 진짜 해제
 							}
 							break;

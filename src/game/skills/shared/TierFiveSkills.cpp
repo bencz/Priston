@@ -159,13 +159,13 @@ void CastingCircle( smCHAR *lpChar , int kind )
 void TalariaOn( smCHAR *lpChar , int point )
 {
 	AssaParticle_CharParticle( "Skill5_Atalanta_Talaria_EndEffect" , lpChar );
-	AssaParticle_CharAura( "Skill5_Atalanta_Talaria_KeepEffect" , lpChar , Talaria_Time[point-1] , SKILL_TALARIA );
+	AssaParticle_CharAura( "Skill5_Atalanta_Talaria_KeepEffect" , lpChar , SkillLevels<SKILL_TALARIA, SkillColumn::Time>()[point-1] , SKILL_TALARIA );
 }
 
 void HolyBenedicOn( smCHAR *lpChar , int point )
 {
 	AssaParticle_CharParticle( "Skill5_Knight_HolyBenedic2" , lpChar );
-	AssaParticle_CharAura( "Skill5_Knight_HolyBenedic" , lpChar , Holy_Benedic_Time[point-1] , SKILL_HOLY_BENEDIC );
+	AssaParticle_CharAura( "Skill5_Knight_HolyBenedic" , lpChar , SkillLevels<SKILL_HOLY_BENEDIC, SkillColumn::Time>()[point-1] , SKILL_HOLY_BENEDIC );
 }
 
 void FinalSpearOn( smCHAR *lpTarget )
@@ -291,12 +291,12 @@ int OpenPlayTierFiveSkill( sSKILL *lpSkill )
 	// The caster's Third Anima ends a running Spirit Elemental.
 	if ( lpSkill->CODE==SKILL_THIRD_ANIMA ) {
 		SwitchSkill( lpSkill );
-		GrantContinueSkill( SKILL_THIRD_ANIMA , Third_Anima_Time[lpSkill->Point-1] , lpSkill->Point );
+		GrantContinueSkill( SKILL_THIRD_ANIMA , SkillLevels<SKILL_THIRD_ANIMA, SkillColumn::Time>()[lpSkill->Point-1] , lpSkill->Point );
 		cInvenTory.SetItemToChar();
 	}
 	// The caster's Holy Benedic icon; Talaria's comes from the server.
 	if ( lpSkill->CODE==SKILL_HOLY_BENEDIC && !cSkill.SearchContiueSkillIndex( SKILL_HOLY_BENEDIC ) )
-		GrantContinueSkill( SKILL_HOLY_BENEDIC , Holy_Benedic_Time[lpSkill->Point-1] , lpSkill->Point );
+		GrantContinueSkill( SKILL_HOLY_BENEDIC , SkillLevels<SKILL_HOLY_BENEDIC, SkillColumn::Time>()[lpSkill->Point-1] , lpSkill->Point );
 	return TRUE;
 }
 
@@ -355,13 +355,13 @@ int PlayTierFiveSkillAttack( sSKILL *lpSkill , smCHAR *lpChar )
 	}
 	// Dancing Reaper, Soul Breaker and Saint Blade, and Thunder Roop's first arrow, hit as the cast starts.
 	if ( play==SKILL_PLAY_DANCING_REAPER || play==SKILL_PLAY_SAINT_BLADE ) SendHit( lpChar );
-	if ( play==SKILL_PLAY_THUNDER_ROOP ) SendRatedHit( lpChar , 0 , Thunder_Roop_Accuracy[lpSkill->Point-1] );
-	if ( play==SKILL_PLAY_SOUL_BREAKER ) SendRatedHit( lpChar , Soul_Breaker_Accuracy[lpSkill->Point-1] , 0 );
-	if ( play==SKILL_PLAY_VIS_TENUS ) visTenusUntil = dwPlayTime+Vis_Tenus_Time[lpSkill->Point-1]*1000;
+	if ( play==SKILL_PLAY_THUNDER_ROOP ) SendRatedHit( lpChar , 0 , SkillLevels<SKILL_THUNDER_ROOP, SkillColumn::Accuracy>()[lpSkill->Point-1] );
+	if ( play==SKILL_PLAY_SOUL_BREAKER ) SendRatedHit( lpChar , SkillLevels<SKILL_SOUL_BREAKER, SkillColumn::Accuracy>()[lpSkill->Point-1] , 0 );
+	if ( play==SKILL_PLAY_VIS_TENUS ) visTenusUntil = dwPlayTime+SkillLevels<SKILL_VIS_TENUS, SkillColumn::Time>()[lpSkill->Point-1]*1000;
 	if ( play==SKILL_PLAY_MORTAL_BLOW ) {
 		// The targets are chosen at the cast and sent on the first strike, Cyclone Strike's way.
-		dm_SelectRange( lpCurPlayer->pX, lpCurPlayer->pY, lpCurPlayer->pZ, Mortal_Blow_Range[lpSkill->Point-1] , TRUE ,
-			Mortal_Blow_MaxHits[lpSkill->Point-1] );
+		dm_SelectRange( lpCurPlayer->pX, lpCurPlayer->pY, lpCurPlayer->pZ, SkillLevels<SKILL_MORTAL_BLOW, SkillColumn::Range>()[lpSkill->Point-1] , TRUE ,
+			SkillLevels<SKILL_MORTAL_BLOW, SkillColumn::MaxHits>()[lpSkill->Point-1] );
 		dm_AddRangeDamage( lpChar );
 	}
 	return TRUE;
@@ -373,8 +373,8 @@ int TierFiveSkillRange( sSKILL *lpSkill , int attackRange )
 	switch( lpSkill->CODE ) {
 		case SKILL_POWER_DASH:		return PowerDashApproach*fONE;
 		case SKILL_EVADE_SHOT:		return EvadeShotApproach*fONE;
-		case SKILL_THUNDER_ROOP:	return attackRange+Thunder_Roop_Range[lpSkill->Point-1]*fONE;
-		case SKILL_SNIPPY_FEAR:		return attackRange+Snippy_Fear_Range[lpSkill->Point-1]*fONE;
+		case SKILL_THUNDER_ROOP:	return attackRange+SkillLevels<SKILL_THUNDER_ROOP, SkillColumn::Range>()[lpSkill->Point-1]*fONE;
+		case SKILL_SNIPPY_FEAR:		return attackRange+SkillLevels<SKILL_SNIPPY_FEAR, SkillColumn::Range>()[lpSkill->Point-1]*fONE;
 		case SKILL_TALARIA:			return TalariaApproach*fONE;
 	}
 	return 0;
@@ -397,7 +397,7 @@ void BeginTierFiveSkill( smCHAR *lpChar , int skillCode )
 			break;
 		case SKILL_PLAY_POWER_ENHANCEMENT:
 			SkillPlaySound( SKILL_SOUND_SKILL_FIRE_ELEMENTAL , lpChar->pX,lpChar->pY,lpChar->pZ );
-			PowerEnhancementAura( lpChar , Power_Enhancement_Time[point-1] );
+			PowerEnhancementAura( lpChar , SkillLevels<SKILL_POWER_ENHANCEMENT, SkillColumn::Time>()[point-1] );
 			break;
 		case SKILL_PLAY_POWER_DASH:
 			SkillPlaySound( SKILL_SOUND_SKILL_ENCHANTWEAPON_MAGIC_ICE2 , lpChar->pX,lpChar->pY,lpChar->pZ );
@@ -408,7 +408,7 @@ void BeginTierFiveSkill( smCHAR *lpChar , int skillCode )
 			break;
 		case SKILL_PLAY_BLOODY_BERSERKER:
 			SkillPlaySound( SKILL_SOUND_SKILL_METAL_GOLEM , lpChar->pX,lpChar->pY,lpChar->pZ );
-			SkillFighterBloodyBerserker( lpChar , (float)Bloody_Berserker_Time[point-1] );
+			SkillFighterBloodyBerserker( lpChar , (float)SkillLevels<SKILL_BLOODY_BERSERKER, SkillColumn::Time>()[point-1] );
 			lpChar->AttackAnger = 200;
 			break;
 		case SKILL_PLAY_DANCING_REAPER:
@@ -502,20 +502,20 @@ int EventTierFiveSkill( smCHAR *lpChar )
 		SkillPlaySound( SKILL_SOUND_MECHANIC_BOMB2 , lpChar->pX,lpChar->pY,lpChar->pZ );
 		StartEffect( lpChar->pX , lpChar->pY+1000 , lpChar->pZ , EFFECT_FIRE_HIT1 , point );
 		if ( !local ) break;
-		dm_SelectRange( lpChar->pX, lpChar->pY, lpChar->pZ, Land_Mining_Range[point-1] , TRUE , Land_Mining_MaxHits[point-1] );
+		dm_SelectRange( lpChar->pX, lpChar->pY, lpChar->pZ, SkillLevels<SKILL_LAND_MINING, SkillColumn::Range>()[point-1] , TRUE , SkillLevels<SKILL_LAND_MINING, SkillColumn::MaxHits>()[point-1] );
 		dm_SendRangeDamage( lpChar->pX, lpChar->pY, lpChar->pZ, 0 ,0, 0, 0, 0, lpChar->AttackSkil );
 		break;
 
 	case SKILL_PLAY_HYPER_SONIC:
 		if ( lpChar->MotionEvent!=1 ) break;
 		SkillPlaySound( SKILL_SOUND_SKILL_BLANDISH2 , lpChar->pX,lpChar->pY,lpChar->pZ );
-		AssaParticle_WeaponOrbit( "Skill5_Mecanician_HyperSonic1" , "Skill5_Mecanician_HyperSonic2" , lpChar , Hyper_Sonic_Time[point-1] , SKILL_HYPER_SONIC );
+		AssaParticle_WeaponOrbit( "Skill5_Mecanician_HyperSonic1" , "Skill5_Mecanician_HyperSonic2" , lpChar , SkillLevels<SKILL_HYPER_SONIC, SkillColumn::Time>()[point-1] , SKILL_HYPER_SONIC );
 		break;
 
 	case SKILL_PLAY_POWER_ENHANCEMENT:
 		if ( lpChar->MotionEvent!=1 ) break;
 		SkillPlaySound( SKILL_SOUND_SKILL_ENERGY_SHIELD , lpChar->pX,lpChar->pY,lpChar->pZ );
-		if ( local ) SendPartySkillToServer( play , point , Power_Enhancement_Range[point-1] , 0 , 0 , 0 , 0 );
+		if ( local ) SendPartySkillToServer( play , point , SkillLevels<SKILL_POWER_ENHANCEMENT, SkillColumn::Range>()[point-1] , 0 , 0 , 0 , 0 );
 		break;
 
 	case SKILL_PLAY_ROLLING_SMASH:
@@ -527,7 +527,7 @@ int EventTierFiveSkill( smCHAR *lpChar )
 			POINT3D ground = { lpTarget->pX , lpTarget->pY+0x7D0 , lpTarget->pZ };
 			g_NewParticleMgr.StartOneShot( "Skill5_Meca_RollingSmash_Down" , ground );
 		}
-		if ( local ) SendRatedHit( lpTarget , Rolling_Smash_Rating[point-1] , Rolling_Smash_RatingPercent[point-1] );
+		if ( local ) SendRatedHit( lpTarget , SkillLevels<SKILL_ROLLING_SMASH, SkillColumn::Rating>()[point-1] , SkillLevels<SKILL_ROLLING_SMASH, SkillColumn::RatingPercent>()[point-1] );
 		break;
 
 	case SKILL_PLAY_DOWN_HIT:
@@ -542,7 +542,7 @@ int EventTierFiveSkill( smCHAR *lpChar )
 		}
 		else
 			g_NewParticleMgr.StartOneShot( "Skill5_Fighter_DownHit" , tip );
-		SendRatedHit( lpTarget , 0 , Down_Hit_Accuracy[point-1] );
+		SendRatedHit( lpTarget , 0 , SkillLevels<SKILL_DOWN_HIT, SkillColumn::Accuracy>()[point-1] );
 		break;
 
 	case SKILL_PLAY_POWER_DASH:
@@ -590,11 +590,11 @@ int EventTierFiveSkill( smCHAR *lpChar )
 	case SKILL_PLAY_FINAL_SPEAR:
 		if ( !lpTarget || !WeaponTip( lpChar , tip ) ) break;
 		if ( local ) {
-			dm_SelectDamageCount( lpChar , Final_Spear_MaxHits[point-1] , Final_Spear_Range[point-1] );
+			dm_SelectDamageCount( lpChar , SkillLevels<SKILL_FINAL_SPEAR, SkillColumn::MaxHits>()[point-1] , SkillLevels<SKILL_FINAL_SPEAR, SkillColumn::Range>()[point-1] );
 			dm_SendRangeDamage( lpChar->pX, lpChar->pY, lpChar->pZ, 0 , lpChar->smCharInfo.Attack_Damage[0],
 				lpChar->smCharInfo.Attack_Damage[1], 0, 0, lpChar->AttackSkil );
 		}
-		if ( SkillPlay_AreaTargets_Effect( lpChar , Final_Spear_Range[point-1] , Final_Spear_MaxHits[point-1] , FinalSpearOn )>0 )
+		if ( SkillPlay_AreaTargets_Effect( lpChar , SkillLevels<SKILL_FINAL_SPEAR, SkillColumn::Range>()[point-1] , SkillLevels<SKILL_FINAL_SPEAR, SkillColumn::MaxHits>()[point-1] , FinalSpearOn )>0 )
 			SkillPlaySound( SKILL_SOUND_SKILL_VENOM_SPEAR2 , lpChar->pX,lpChar->pY,lpChar->pZ );
 		break;
 
@@ -645,7 +645,7 @@ int EventTierFiveSkill( smCHAR *lpChar )
 			POINT3D aim = { lpTarget->pX , lpTarget->pY+28*fONE , lpTarget->pZ };
 			AssaParticle_LightingJavelin( &tip , &aim , "Skill5ArcherThubderRoopShot2" );
 		}
-		if ( local ) SendRatedHit( lpTarget , 0 , Thunder_Roop_Accuracy[point-1] );
+		if ( local ) SendRatedHit( lpTarget , 0 , SkillLevels<SKILL_THUNDER_ROOP, SkillColumn::Accuracy>()[point-1] );
 		SkillPlaySound( SKILL_SOUND_SKILL_DIVINELIGHTNING2 , lpChar->pX,lpChar->pY,lpChar->pZ );
 		break;
 
@@ -655,7 +655,7 @@ int EventTierFiveSkill( smCHAR *lpChar )
 		StartSkillDest( tip.x,tip.y,tip.z , lpTarget->pX,lpTarget->pY+0x1800,lpTarget->pZ , SKILL_AVALANCHE , 0 );
 		SetAssaEffect( 0 , "NatureSplash.ASE" , lpChar , 0 , 0x1F40 );
 		AssaParticle_CharParticleAhead( "EvilMaple" , lpChar , 25 , 0 );
-		if ( local ) SendArea( lpTarget , Nature_Splash_Range[point-1] , lpChar->AttackSkil );
+		if ( local ) SendArea( lpTarget , SkillLevels<SKILL_NATURE_SPLASH, SkillColumn::Range>()[point-1] , lpChar->AttackSkil );
 		SkillPlaySound( SKILL_SOUND_SKILL_FIRE_ELEMENTAL , lpChar->pX,lpChar->pY,lpChar->pZ );
 		break;
 
@@ -671,7 +671,7 @@ int EventTierFiveSkill( smCHAR *lpChar )
 		if ( lpChar->MotionEvent!=1 || !lpTarget || !WeaponTip( lpChar , tip ) ) break;
 		AssaParticle_CharParticle( "Skill5_Knight_CrescentMoon2" , lpTarget );
 		SetAssaEffect( 0 , "CresentMoon.ASE" , lpChar , 0 , 0 );
-		if ( local ) SendArea( lpTarget , Crescent_Moon_Range[point-1] , lpChar->AttackSkil );
+		if ( local ) SendArea( lpTarget , SkillLevels<SKILL_CRESCENT_MOON, SkillColumn::Range>()[point-1] , lpChar->AttackSkil );
 		SkillPlaySound( SKILL_SOUND_SKILL_AUTOMATION2 , lpChar->pX,lpChar->pY,lpChar->pZ );
 		break;
 
@@ -681,7 +681,7 @@ int EventTierFiveSkill( smCHAR *lpChar )
 			// The second hit rolls with Grand Cross's attack rating bonus, by the caster's Grand Cross level.
 			if ( local ) {
 				const int grandCross = cSkill.GetSkillPoint( SKILL_GRAND_CROSS );
-				SendRatedHit( lpTarget , 0 , grandCross>0 && grandCross<=10 ? Grand_Cross_AttackRate[grandCross-1] : 0 );
+				SendRatedHit( lpTarget , 0 , grandCross>0 && grandCross<=10 ? SkillLevels<SKILL_GRAND_CROSS, SkillColumn::AttackRate>()[grandCross-1] : 0 );
 			}
 			SkillPlaySound( SKILL_SOUND_SKILL_CHAIN_LANCE2 , lpChar->pX,lpChar->pY,lpChar->pZ );
 			break;
@@ -709,8 +709,8 @@ int EventTierFiveSkill( smCHAR *lpChar )
 		{
 			// The monsters around the target are rolled with a raised attack rating.
 			const int rating = lpChar->smCharInfo.Attack_Rating;
-			lpChar->smCharInfo.Attack_Rating += (rating*Galaxy_Coup_Accuracy[point-1])/100;
-			dm_SelectRange( lpTarget->pX, lpTarget->pY, lpTarget->pZ, Galaxy_Coup_Range[point-1] , TRUE );
+			lpChar->smCharInfo.Attack_Rating += (rating*SkillLevels<SKILL_GALAXY_COUP, SkillColumn::Accuracy>()[point-1])/100;
+			dm_SelectRange( lpTarget->pX, lpTarget->pY, lpTarget->pZ, SkillLevels<SKILL_GALAXY_COUP, SkillColumn::Range>()[point-1] , TRUE );
 			dm_SendRangeDamage( lpTarget->pX, lpTarget->pY, lpTarget->pZ, 0 ,0, 0, 0, 0, lpChar->AttackSkil );
 			lpChar->smCharInfo.Attack_Rating = rating;
 		}
@@ -735,7 +735,7 @@ int EventTierFiveSkill( smCHAR *lpChar )
 		StartEffect( lpChar->pX, lpChar->pY+0x1800, lpChar->pZ, "SkillSpiritImpact1.ini" );
 		StartEffect( lpTarget->pX, lpTarget->pY+0x1800, lpTarget->pZ, "SkillSpiritImpact2.ini" );
 		// Both original clients select within Crescent Moon's radius; Spirit Impact's own is the server's tolerance.
-		if ( local ) SendSpellArea( lpTarget , Crescent_Moon_Range[point-1] , lpChar->AttackSkil );
+		if ( local ) SendSpellArea( lpTarget , SkillLevels<SKILL_CRESCENT_MOON, SkillColumn::Range>()[point-1] , lpChar->AttackSkil );
 		SkillPlaySound( SKILL_SOUND_SKILL_ASSASSIN_EYE , lpChar->pX,lpChar->pY,lpChar->pZ );
 		break;
 
@@ -748,19 +748,19 @@ int EventTierFiveSkill( smCHAR *lpChar )
 		break;
 
 	case SKILL_PLAY_SUMMON_RAMIEL:
-		SkillCelestialRamiel( lpChar , (float)Summon_Ramiel_Time[point-1] , (float)Summon_Ramiel_Delay[point-1] );
+		SkillCelestialRamiel( lpChar , (float)SkillLevels<SKILL_SUMMON_RAMIEL, SkillColumn::Time>()[point-1] , (float)SkillLevels<SKILL_SUMMON_RAMIEL, SkillColumn::Delay>()[point-1] );
 		SkillPlaySound( SKILL_SOUND_SKILL_GRANDHEALING , lpChar->pX,lpChar->pY,lpChar->pZ );
 		break;
 
 	case SKILL_PLAY_BLESSING_KRISHNA:
 		AssaParticle_CharParticle( "S5_Pr_BlessingKrishna_Effect" , lpChar );
-		AssaParticle_CharAura( "S5_Pr_BlessingKrishna" , lpChar , Blessing_Krishna_Time[point-1] , SKILL_BLESSING_KRISHNA );
+		AssaParticle_CharAura( "S5_Pr_BlessingKrishna" , lpChar , SkillLevels<SKILL_BLESSING_KRISHNA, SkillColumn::Time>()[point-1] , SKILL_BLESSING_KRISHNA );
 		break;
 
 	case SKILL_PLAY_SILRAPHIM:
 		if ( !lpTarget ) break;
 		StartEffect( lpTarget->pX, lpTarget->pY+0x1400, lpTarget->pZ, "SkillSilraphim1.ini" );
-		if ( local ) SendSpellArea( lpTarget , Silraphim_Range[point-1] , lpChar->AttackSkil );
+		if ( local ) SendSpellArea( lpTarget , SkillLevels<SKILL_SILRAPHIM, SkillColumn::Range>()[point-1] , lpChar->AttackSkil );
 		SkillPlaySound( SKILL_SOUND_SKILL_SPARK3 , lpChar->pX,lpChar->pY,lpChar->pZ );
 		break;
 
@@ -772,7 +772,7 @@ int EventTierFiveSkill( smCHAR *lpChar )
 			lpTarget->VisTenusScale = lpTarget->smCharInfo.wPlayClass[1];
 			lpTarget->smCharInfo.wPlayClass[1] = lpTarget->VisTenusScale ? lpTarget->VisTenusScale/2 : 150;
 		}
-		lpTarget->dwVisTenusTime = dwPlayTime+Vis_Tenus_Time[point-1]*1000;
+		lpTarget->dwVisTenusTime = dwPlayTime+SkillLevels<SKILL_VIS_TENUS, SkillColumn::Time>()[point-1]*1000;
 		if ( local ) SendHit( lpTarget );
 		break;
 
@@ -785,7 +785,7 @@ int EventTierFiveSkill( smCHAR *lpChar )
 	case SKILL_PLAY_THIRD_ANIMA: {
 		// Every client draws the aura on the player who takes it.
 		smCHAR *lpHolder = lpTarget && lpTarget->smCharInfo.State==smCHAR_STATE_USER ? lpTarget : lpChar;
-		if ( !sinHasEffect( lpHolder , SKILL_THIRD_ANIMA ) ) sinEffect_ThirdAnima( lpHolder , Third_Anima_Time[point-1] );
+		if ( !sinHasEffect( lpHolder , SKILL_THIRD_ANIMA ) ) sinEffect_ThirdAnima( lpHolder , SkillLevels<SKILL_THIRD_ANIMA, SkillColumn::Time>()[point-1] );
 		SkillPlaySound( SKILL_SOUND_SKILL_AGONY , lpChar->pX,lpChar->pY,lpChar->pZ );
 		break;
 	}
@@ -795,7 +795,7 @@ int EventTierFiveSkill( smCHAR *lpChar )
 		SkillPlaySound( SKILL_SOUND_PERFECT_AIM , lpChar->pX,lpChar->pY,lpChar->pZ );
 		AssaParticle_ParticleShot( lpChar , lpTarget , "Skill5ArcherCircleTrap1" , "Skill5ArcherCircleTrapHit" , 0 , 0 );
 		StartEffect( lpTarget->pX, lpTarget->pY+0xC00, lpTarget->pZ, "CircleTrap.ini" );
-		if ( local ) SendArea( lpTarget , Circle_Trap_Range[point-1] , lpChar->AttackSkil );
+		if ( local ) SendArea( lpTarget , SkillLevels<SKILL_CIRCLE_TRAP, SkillColumn::Range>()[point-1] , lpChar->AttackSkil );
 		SkillPlaySound( SKILL_SOUND_SKILL_BLANDISH1 , lpChar->pX,lpChar->pY,lpChar->pZ );
 		break;
 	}
@@ -811,7 +811,7 @@ void TierFivePartyMember( smCHAR *lpChar , int play , int point )
 		return;
 	}
 	if ( play!=SKILL_PLAY_POWER_ENHANCEMENT ) return;
-	const int seconds = Power_Enhancement_Time[point-1];
+	const int seconds = SkillLevels<SKILL_POWER_ENHANCEMENT, SkillColumn::Time>()[point-1];
 	PowerEnhancementAura( lpChar , seconds );
 	if ( lpChar!=lpCurPlayer || cSkill.SearchContiueSkillIndex( SKILL_POWER_ENHANCEMENT ) ) return;
 
@@ -821,16 +821,16 @@ void TierFivePartyMember( smCHAR *lpChar , int play , int point )
 
 int TierFiveMotionSpeedPercent( DWORD weaponCode )
 {
-	return TierFiveSpeedWeapon( weaponCode ) ? ContinueSkillValue( SKILL_HYPER_SONIC , Hyper_Sonic_Speed ) : 0;
+	return TierFiveSpeedWeapon( weaponCode ) ? ContinueSkillValue( SKILL_HYPER_SONIC , SkillLevels<SKILL_HYPER_SONIC, SkillColumn::Speed>().data() ) : 0;
 }
 
 void TierFiveBuffGranted( int play , int point )
 {
 	if ( point<1 || point>10 ) return;
 	DWORD code = SKILL_HOLY_BENEDIC;
-	const int *time = Holy_Benedic_Time;
-	if ( play==SKILL_PLAY_TALARIA ) { code = SKILL_TALARIA; time = Talaria_Time; }
-	if ( play==SKILL_PLAY_THIRD_ANIMA ) { code = SKILL_THIRD_ANIMA; time = Third_Anima_Time; }
+	const int *time = SkillLevels<SKILL_HOLY_BENEDIC, SkillColumn::Time>().data();
+	if ( play==SKILL_PLAY_TALARIA ) { code = SKILL_TALARIA; time = SkillLevels<SKILL_TALARIA, SkillColumn::Time>().data(); }
+	if ( play==SKILL_PLAY_THIRD_ANIMA ) { code = SKILL_THIRD_ANIMA; time = SkillLevels<SKILL_THIRD_ANIMA, SkillColumn::Time>().data(); }
 	if ( cSkill.SearchContiueSkillIndex( code ) ) return;
 	if ( code==SKILL_THIRD_ANIMA ) {
 		// A Magician's own Spirit Elemental ends, as when it casts Third Anima.

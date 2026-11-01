@@ -450,8 +450,8 @@ else if cnt > DIST_TRANSLEVEL_LOW:
 2. Compute 3D squared distance.
 3. Skip if `dist >= DIST_TRANSLEVEL_CONNECT` (`0x120000`) or clip limits exceeded.
 4. If player uses Vanish skill and monster is not a boss type (BABEL/DEATHKNIGHT/KELVEZU/MOKOVA):
-   - Adjusted sight: `dist2 = Real_Sight + (Real_Sight * Vanish_Range[param]) / 100` then squared.
-   - Note: `Vanish_Range[param]` is **negative** (percentage reduction), so sight shrinks. Confirmed array definition at `src/game/skills/sinSkill_Info.cpp:174`: `int Vanish_Range[10] = {-40,-46,-52,-58,-64,-70,-75,-80,-85,-90}`. Index 0 (skill level 1) = −40% sight reduction; index 9 (skill level 10) = −90% sight reduction.
+   - Adjusted sight: `dist2 = Real_Sight + (Real_Sight * SKILL_VANISH.Range[param]) / 100` then squared.
+   - Note: `SKILL_VANISH.Range[param]` is **negative** (percentage reduction), so sight shrinks. Its row in `src/game/skills/SkillTable.h`: `SKILL_VANISH.Range` = {-40,-46,-52,-58,-64,-70,-75,-80,-85,-90}. Index 0 (skill level 1) = −40% sight reduction; index 9 (skill level 10) = −90% sight reduction.
 5. If `dist < dist2` and not `HideMode`: candidate; update `lprsPlayInfo` if this is the nearest so far (`MinDist = dist`).
 6. Set `lpChar->lpTargetPlayInfo = lprsPlayInfo`.
 7. Call `SetNextTarget(position)`.
@@ -718,7 +718,7 @@ Clients call `BeginAttack_Monster()` (`character.cpp:11870`) and `BeginSkill_Mon
 
 15. **Targeting frequency is every 256 server ticks**, not every tick or every 4 ticks. `srAutoPlayMain` calls `srAutoCharMain` every 4 ticks; within `srAutoCharMain`, targeting runs only when `(srAutoPlayCount & 0x3F) == 0`, adding another 64× multiplier.
 
-16. **Vanish skill reduces — not eliminates — sight.** The formula is `dist2 = Real_Sight + (Real_Sight * Vanish_Range[param]) / 100`, then squared. `Vanish_Range[param]` contains negative values, so the result is a reduced (but nonzero) sight radius. Boss monsters (BABEL, DEATHKNIGHT, KELVEZU, MOKOVA) ignore Vanish entirely.
+16. **Vanish skill reduces — not eliminates — sight.** The formula is `dist2 = Real_Sight + (Real_Sight * SKILL_VANISH.Range[param]) / 100`, then squared. `SKILL_VANISH.Range[param]` contains negative values, so the result is a reduced (but nonzero) sight radius. Boss monsters (BABEL, DEATHKNIGHT, KELVEZU, MOKOVA) ignore Vanish entirely.
 
 ---
 

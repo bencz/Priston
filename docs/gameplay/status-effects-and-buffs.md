@@ -172,26 +172,26 @@ a value greater than the current `dwPlayServTime` means the buff is live.
 | `dwSkill_Vanish_Time` / `_Param` | Vanish, Blind | Pikeman, Assassin | First-hit damage bonus; server consumes the buff on next outgoing attack. `StealthDamagePercent`/`StealthSightPercent` read the Vanish tables for the Pikeman and the Blind tables for the Assassin. Param = skill-level index. |
 | `dwSkill_Compulsion_Time` / `_Param` | Compulsion | Pikeman/Atalanta | Flat damage subtraction on incoming hits (`Svr_Damge.cpp:1005`). |
 | `dwSkill_MagneticSphere_Time` / `_Param` | Magnetic Sphere | Mechanician | Area-pull skill timer. |
-| `dwSkill_Berserker_Time` / `_Param` | Berserker | Fighter | Outgoing: adds flat `Berserker_AddAttack[level]` to power (`Svr_Damge.cpp:3825`). Incoming: subtracts `Berserker_SubAbsorb[level]` absorption (`Svr_Damge.cpp:1016`). Param = skill-level index. |
-| `dwSkill_AssassinEye_Time` / `_Param` | Assassin Eye | Pikeman | Adds `Assassin_Eye_AddCritical[level]` to critical multiplier on critical hit (`Svr_Damge.cpp:3932`). Param = level index. |
-| `dwSkill_Vague_Time` / `_Param` | Vague | Pikeman | Evasion: random roll against `Vague_EvasionPercent[level]`; on success returns `smTRANSCODE_SUCCESS_EVATION` and returns FALSE (no damage) (`Svr_Damge.cpp:1029`). |
+| `dwSkill_Berserker_Time` / `_Param` | Berserker | Fighter | Outgoing: adds flat `SKILL_BERSERKER.AddAttack[level]` to power (`Svr_Damge.cpp:3825`). Incoming: subtracts `SKILL_BERSERKER.SubAbsorb[level]` absorption (`Svr_Damge.cpp:1016`). Param = skill-level index. |
+| `dwSkill_AssassinEye_Time` / `_Param` | Assassin Eye | Pikeman | Adds `SKILL_ASSASSIN_EYE.AddCritical[level]` to critical multiplier on critical hit (`Svr_Damge.cpp:3932`). Param = level index. |
+| `dwSkill_Vague_Time` / `_Param` | Vague | Pikeman | Evasion: random roll against `SKILL_VAGUE.EvasionPercent[level]`; on success returns `smTRANSCODE_SUCCESS_EVATION` and returns FALSE (no damage) (`Svr_Damge.cpp:1029`). |
 | `dwSkill_Alas_Time` / `_Param` | Alas | Assassin (party) | Extra evasion against monsters and players, rolled with Vague's by `rsBuffEvades` (`Svr_Damge.cpp`). A running Alas is not refreshed. |
-| `dwSkill_AdventMigal_Time` / `_Param` | Advent Migal | Shaman (party) | Adds `Advent_Migal_Damage` to each single-target hit in `rsSetSkillPlus`. |
+| `dwSkill_AdventMigal_Time` / `_Param` | Advent Migal | Shaman (party) | Adds `SKILL_ADVENT_MIGAL.Damage` to each single-target hit in `rsSetSkillPlus`. |
 | `dwSkill_AdventMidranda_Time` | Advent Midranda | Shaman (party) | No server effect; with Migal it lets a party member echo Mourning of Pray. |
-| `dwSkill_RainMaker_Time` / `_Param` | Rain Maker | Shaman | Subtracts `Rain_Maker_Absorb` from incoming monster and player damage (`rsAbsorbByBuff`); a hit it absorbs whole does nothing. |
+| `dwSkill_RainMaker_Time` / `_Param` | Rain Maker | Shaman | Subtracts `SKILL_RAIN_MAKER.Absorb` from incoming monster and player damage (`rsAbsorbByBuff`); a hit it absorbs whole does nothing. |
 | `dwSkill_PowerEnhancement_Time` / `_Param` / `_Caster` | Power Enhancement | Mechanician (party) | Raises the attack damage single-target hits roll from (`rsRaiseAttackDamage`): both bounds for the caster (`_Caster` 1), half on the maximum for members. Not refreshed while it runs. |
 | `dwSkill_HolyBenedic_Time` / `_Param` | Holy Benedic | Knight (self, target, party) | `_Param` % more damage on undead monsters, after Holy Valor (`rsRecvAttackData_Old`). |
 | `dwSkill_Talaria_Time` / `_Param` | Talaria | Atalanta (self or target) | Timer only; the server tells the player when it starts and ends (`smTRANSCODE_TALARIA`), the move speed is client-side. |
-| `dwSkill_Amplified_Time` / `_Param` | Amplified | Pikeman | Raises both bounds of the attack damage single-target hits roll from by `Amplified_Damage` % (`rsRaiseAttackDamage`) and subtracts the negative `Amplified_Absorb` from incoming damage, after Nerves of Steel. |
-| `dwSkill_BloodyBerserker_Time` / `_Param` | Bloody Berserker | Fighter | Adds `Bloody_Berserker_Damage` to every single-target hit (`rsSetSkillPlus`) and subtracts the negative `Bloody_Berserker_Absorb` from incoming damage, before Rain Maker. |
-| `dwSkill_NervesOfSteel_Time` / `_Param` | Nerves of Steel | Martial Artist | Subtracts `Nerves_Of_Steel_Absorb` from incoming monster and player damage, after Rain Maker (`rsAbsorbByBuff`). |
-| `dwSkill_SummonRamiel_Time` / `_Param` | Summon Ramiel | Priestess | While it runs the companion's hits are rolled and `Summon_Ramiel_Block` % of monster and player hits are blocked (`rsBuffEvades`; ePT blocks player hits only, v3215 both). |
-| `dwSkill_BlessingKrishna_Time` / `_Param` | Blessing Krishna | Priestess | Subtracts `Blessing_Krishna_Absorb` from incoming player damage, after Amplified (`rsAbsorbByBuff`). |
+| `dwSkill_Amplified_Time` / `_Param` | Amplified | Pikeman | Raises both bounds of the attack damage single-target hits roll from by `SKILL_AMPLIFIED.Damage` % (`rsRaiseAttackDamage`) and subtracts the negative `SKILL_AMPLIFIED.Absorb` from incoming damage, after Nerves of Steel. |
+| `dwSkill_BloodyBerserker_Time` / `_Param` | Bloody Berserker | Fighter | Adds `SKILL_BLOODY_BERSERKER.Damage` to every single-target hit (`rsSetSkillPlus`) and subtracts the negative `SKILL_BLOODY_BERSERKER.Absorb` from incoming damage, before Rain Maker. |
+| `dwSkill_NervesOfSteel_Time` / `_Param` | Nerves of Steel | Martial Artist | Subtracts `SKILL_NERVES_OF_STEEL.Absorb` from incoming monster and player damage, after Rain Maker (`rsAbsorbByBuff`). |
+| `dwSkill_SummonRamiel_Time` / `_Param` | Summon Ramiel | Priestess | While it runs the companion's hits are rolled and `SKILL_SUMMON_RAMIEL.Block` % of monster and player hits are blocked (`rsBuffEvades`; ePT blocks player hits only, v3215 both). |
+| `dwSkill_BlessingKrishna_Time` / `_Param` | Blessing Krishna | Priestess | Subtracts `SKILL_BLESSING_KRISHNA.Absorb` from incoming player damage, after Amplified (`rsAbsorbByBuff`). |
 | `dwSkill_ForceOfNature_Time` / `wSkill_ForceOfNature_Param[2]` | Force of Nature | Archer | Adds `Param[0]` flat to non-falcon attacks; `Param[1]` bonus to falcon. Applied to all nearby party members too (`OnSever.cpp:31613`). |
-| `dwSkill_GodlyShied_Time` / `_Param` | Godly Shield | Knight | Reduces incoming damage by `Godly_Shield_AbsorbPercent[level]`% (`Svr_Damge.cpp:1058`). |
+| `dwSkill_GodlyShied_Time` / `_Param` | Godly Shield | Knight | Reduces incoming damage by `SKILL_GODLY_SHIELD.AbsorbPercent[level]`% (`Svr_Damge.cpp:1058`). |
 | `dwSkill_GodsBless_Time` / `_Param` | God's Bless | Knight | Adds `Param` flat to outgoing attack power (`Svr_Damge.cpp:3848`). |
 | `dwSkill_HallOfValhalla_Time` / `wSkill_HallOfValhalla_Param[2]` | Hall of Valhalla | Atalanta | `Param[0]` = bonus evasion; `Param[1]` = flat damage added (same as TriumphOfValhalla formula). Area buff — applies to nearby allies (`OnSever.cpp:31660`). Mutually exclusive with TriumphOfValhalla. |
-| `dwSkill_FrostJavelin_Time` / `_Param` | Frost Javelin | Atalanta | On javelin hit with ice type: slows for `Frost_Javelin_IceTime[level]` ticks at `Frost_Javelin_SpeedSubPercent[level]`% speed reduction (`Svr_Damge.cpp:350`). Also adds ice-attribute damage to javelin throw (`Svr_Damge.cpp:3859`). |
+| `dwSkill_FrostJavelin_Time` / `_Param` | Frost Javelin | Atalanta | On javelin hit with ice type: slows for `SKILL_FROST_JAVELIN.IceTime[level]` ticks at `SKILL_FROST_JAVELIN.SpeedSubPercent[level]`% speed reduction (`Svr_Damge.cpp:350`). Also adds ice-attribute damage to javelin throw (`Svr_Damge.cpp:3859`). |
 | `dwSkill_RegenerationField_Time` | Regeneration Field | Priestess | Passive HP/MP regen aura (timer only; regen logic elsewhere). |
 | `dwSkill_SummonMuspell_Time` / `_Param` | Summon Muspell | Priestess | Summon timer. |
 
@@ -263,9 +263,9 @@ lpChar->PlaySlowCount -= (lpChar->PlaySlowCount * len) / 100;
 lpChar->PlaySlowSpeed = 180;
 
 // FrostJavelin ice hit:
-lpChar->PlaySlowCount = 16 * Frost_Javelin_IceTime[lpPlayInfo->dwSkill_FrostJavelin_Param];
+lpChar->PlaySlowCount = 16 * SKILL_FROST_JAVELIN.IceTime[lpPlayInfo->dwSkill_FrostJavelin_Param];
 lpChar->PlaySlowCount -= (lpChar->PlaySlowCount * len) / 100;
-lpChar->PlaySlowSpeed = 240 - (240 * Frost_Javelin_SpeedSubPercent[level]) / 100;
+lpChar->PlaySlowSpeed = 240 - (240 * SKILL_FROST_JAVELIN.SpeedSubPercent[level]) / 100;
 ```
 
 **Monster ice attacks** (ColdEye/Frozen monsters — `character.cpp:9003–9018`):
@@ -387,9 +387,9 @@ KingBat monster attack (client-side for local player).
 
 **Application** — Venom Spear (server-side, `Svr_Damge.cpp:1811`):
 ```
-lpChar->PlayPoison[1] = VenomSpear_Time[SkillPoint] * 17;   // ticks (17 ≈ 1 s)
-lpChar->PlayPoison[0] = GetRandomPos( VenomSpear_Damage[SkillPoint][0],
-                                      VenomSpear_Damage[SkillPoint][1] );
+lpChar->PlayPoison[1] = SKILL_VENOM_SPEAR.Time[SkillPoint] * 17;   // ticks (17 ≈ 1 s)
+lpChar->PlayPoison[0] = GetRandomPos( SKILL_VENOM_SPEAR.Damage[SkillPoint][0],
+                                      SKILL_VENOM_SPEAR.Damage[SkillPoint][1] );
 ```
 
 **Application** — Stingray / KingBat monster (`character.cpp:9029`):
@@ -436,7 +436,7 @@ when `PlayPoison[1] > 0`, and fades it out (negated, increments toward 0) when p
 
 ### 4. Holy Mind — Incoming Damage Reduction (`PlayHolyMind[2]`)
 
-**Source**: Priestess Holy Mind skill (`smTRANSCODE_HOLYMIND` packet) and the Assassin's Wisp (a process-skill packet naming the aimed monster: `PlayHolyMind[0] = Wisp_Damage`, duration `Wisp_Time`). Both go through `ApplyHolyMind()` (`Svr_Damge.cpp`), which shortens the duration by the monster's bionic resistance.
+**Source**: Priestess Holy Mind skill (`smTRANSCODE_HOLYMIND` packet) and the Assassin's Wisp (a process-skill packet naming the aimed monster: `PlayHolyMind[0] = SKILL_WISP.Damage`, duration `SKILL_WISP.Time`). Both go through `ApplyHolyMind()` (`Svr_Damge.cpp`), which shortens the duration by the monster's bionic resistance.
 
 **Application** (server-side, `OnSever.cpp:15054`):
 ```
@@ -504,7 +504,7 @@ name, this effect code is used for the HolyPower damage-boost visual, not a harm
 
 **Application** (server-side, `OnSever.cpp:31527`):
 ```
-lpPlayInfo->dwSkill_Vanish_Time = dwPlayServTime + Vanish_Time[point] * 1000;
+lpPlayInfo->dwSkill_Vanish_Time = dwPlayServTime + SKILL_VANISH.Time[point] * 1000;
 lpPlayInfo->dwSkill_Vanish_Param = point;
 ```
 
@@ -519,7 +519,7 @@ drawn (name plate and crown are suppressed) when `PlayVanish > 0`.
 **Effect on outgoing damage** (server): On first attack during Vanish, the server adds a damage
 bonus and then consumes the Vanish buff (`Svr_Damge.cpp:3802`):
 ```
-lpTransAttackData->Power += (lpTransAttackData->Power * Vanish_Damage[level]) / 100;
+lpTransAttackData->Power += (lpTransAttackData->Power * SKILL_VANISH.Damage[level]) / 100;
 lpPlayInfo->dwSkill_Vanish_Time = 0;    // consumed on hit
 lpPlayInfo->dwSkill_Vanish_Param = 0;
 // sends smTRANSCODE_PROCESS_SKILL / SKILL_PLAY_VANISH to client to cancel the skill
@@ -646,12 +646,12 @@ if (PlayHolyIncantation[1] > 0) PlayHolyIncantation[1]--;
 ### 12. War Cry (`dwWarCryTime`)
 
 **Source**: the Martial Artist's War Cry (`AttackState` 11 of the range attack): the clicked monster
-and the monsters within `War_Cry_Range` of it (`rsApplyWarCry`, `Svr_Damge.cpp`). Only the
+and the monsters within `SKILL_WAR_CRY.Range` of it (`rsApplyWarCry`, `Svr_Damge.cpp`). Only the
 area's target list, which `RecvRangeAttack` range-checks, is weakened; the packet's main target is
 not touched directly.
 
-**Effect**: `Attack_Damage` min and max drop by `War_Cry_Damage` % and `GetCritical` subtracts
-`War_Cry_Critical` (negative, so the chance rises) for `War_Cry_Time` s. A monster already under
+**Effect**: `Attack_Damage` min and max drop by `SKILL_WAR_CRY.Damage` % and `GetCritical` subtracts
+`SKILL_WAR_CRY.Critical` (negative, so the chance rises) for `SKILL_WAR_CRY.Time` s. A monster already under
 War Cry is not weakened again, and only a full bionic resistance refuses it. `srAutoPlayMain`
 gives back the damage it took when the time runs out (`rsUpdateWarCry`), so Vis Tenus may end before or after it. While it runs, the monster's
 play data carries a kept-skill entry so every client draws the War Cry aura. A monster that changes form
@@ -661,8 +661,8 @@ play data carries a kept-skill entry so every client draws the War Cry aura. A m
 
 **Source**: the Magician's Vis Tenus hit, once it passed `rsRecvAttackData_Old`'s checks (`rsSkillHitEffect`).
 
-**Effect**: the monster's maximum and current life drop by `Vis_Tenus_Life` % of the maximum (a monster with
-no more life than that dies), and its attack and skill damage by `Vis_Tenus_Damage` %, for `Vis_Tenus_Time` s;
+**Effect**: the monster's maximum and current life drop by `SKILL_VIS_TENUS.Life` % of the maximum (a monster with
+no more life than that dies), and its attack and skill damage by `SKILL_VIS_TENUS.Damage` %, for `SKILL_VIS_TENUS.Time` s;
 `rsUpdateVisTenus` gives back what it took. A monster under it is not shrunk again; bosses, class 2, the siege
 objects, the ePT client's boss sound codes and a monster without a sound code are immune (`VisTenusRefused`); and
 the caster's next one waits for its end (`dwSkill_VisTenus_Time`). Every client draws the monster at half its
@@ -829,23 +829,23 @@ damage path is entered.
 | VirtualLife | Incoming damage | Decrease | `Power -= (Power * dwSkill_VirtualLife_Param) / 100` |
 | EnergyShield | Incoming damage / mana | Convert | `temp = (Power * Param) / 100; Power -= temp; AttackState |= temp << 16` |
 | Compulsion | Incoming damage | Decrease | `Power -= dwSkill_Compulsion_Param` (flat) |
-| Berserker (incoming) | Incoming damage | Decrease | `Power -= Berserker_SubAbsorb[level]` |
-| Berserker (outgoing) | Outgoing attack power | Increase | `Power += Berserker_AddAttack[level]` |
-| Vague | Incoming damage | Block (% chance) | `rand() % 100 < Vague_EvasionPercent[level]` → no damage |
-| Bloody Berserker / Rain Maker / Nerves of Steel / Amplified / Blessing Krishna | Incoming damage | Increase / decrease | `Power -= Bloody_Berserker_Absorb[level]` (negative), then `Rain_Maker_Absorb[level]`, `Nerves_Of_Steel_Absorb[level]`, `Amplified_Absorb[level]` (negative) and, from players only, `Blessing_Krishna_Absorb[level]` (flat, returns FALSE if < 0) |
-| Summon Ramiel | Incoming damage | Block (% chance) | `rand() % 100 < Summon_Ramiel_Block[level]` → no damage, before Alas |
-| Circle Trap (monster) | Movement and animation | Decrease | `PlaySlowCount = Circle_Trap_Time*16`, `PlaySlowSpeed = 240-240*Circle_Trap_Slow/100` |
-| War Cry (monster) | Monster attack damage | Decrease | `Attack_Damage -= Attack_Damage * War_Cry_Damage[level] / 100` |
-| Vis Tenus (monster) | Monster life, attack and skill damage | Decrease | `Life[1] -= Life[1] * Vis_Tenus_Life[level] / 100`, `Attack_Damage` and `SkillDamage -= x * Vis_Tenus_Damage[level] / 100` |
+| Berserker (incoming) | Incoming damage | Decrease | `Power -= SKILL_BERSERKER.SubAbsorb[level]` |
+| Berserker (outgoing) | Outgoing attack power | Increase | `Power += SKILL_BERSERKER.AddAttack[level]` |
+| Vague | Incoming damage | Block (% chance) | `rand() % 100 < SKILL_VAGUE.EvasionPercent[level]` → no damage |
+| Bloody Berserker / Rain Maker / Nerves of Steel / Amplified / Blessing Krishna | Incoming damage | Increase / decrease | `Power -= SKILL_BLOODY_BERSERKER.Absorb[level]` (negative), then `SKILL_RAIN_MAKER.Absorb[level]`, `SKILL_NERVES_OF_STEEL.Absorb[level]`, `SKILL_AMPLIFIED.Absorb[level]` (negative) and, from players only, `SKILL_BLESSING_KRISHNA.Absorb[level]` (flat, returns FALSE if < 0) |
+| Summon Ramiel | Incoming damage | Block (% chance) | `rand() % 100 < SKILL_SUMMON_RAMIEL.Block[level]` → no damage, before Alas |
+| Circle Trap (monster) | Movement and animation | Decrease | `PlaySlowCount = SKILL_CIRCLE_TRAP.Time*16`, `PlaySlowSpeed = 240-240*SKILL_CIRCLE_TRAP.Slow/100` |
+| War Cry (monster) | Monster attack damage | Decrease | `Attack_Damage -= Attack_Damage * SKILL_WAR_CRY.Damage[level] / 100` |
+| Vis Tenus (monster) | Monster life, attack and skill damage | Decrease | `Life[1] -= Life[1] * SKILL_VIS_TENUS.Life[level] / 100`, `Attack_Damage` and `SkillDamage -= x * SKILL_VIS_TENUS.Damage[level] / 100` |
 | Spirit Elemental / Third Anima | Spell base damage | Increase | `x += x * Param / 100`, Spirit Elemental first |
-| GodlyShield | Incoming damage | Decrease | `Power -= (Power * Godly_Shield_AbsorbPercent[level]) / 100` |
+| GodlyShield | Incoming damage | Decrease | `Power -= (Power * SKILL_GODLY_SHIELD.AbsorbPercent[level]) / 100` |
 | HolyValor | Outgoing vs undead | Increase | `Power += (Power * HolyValor_Param) / 100` (undead only) |
 | HolyReflection | Undead damage reflected | Reflect | Sends separate damage packet back to monster |
 | Automation | Outgoing gun/xbow max | Increase | `max += (max-min) * Param / 100` (bow/crossbow weapons only) |
 | Maximize | Outgoing weapon max | Increase | `max += (max-min) * Param / 100` |
 | TriumphOfValhalla | Outgoing weapon max | Increase | `Power = rand(min, max + Param)` |
 | HallOfValhalla | Outgoing weapon max | Increase | Same as TriumphOfValhalla |
-| Vanish (first hit) | Outgoing attack power | Increase | `Power += (Power * Vanish_Damage[level]) / 100` |
+| Vanish (first hit) | Outgoing attack power | Increase | `Power += (Power * SKILL_VANISH.Damage[level]) / 100` |
 | GodsBless | Outgoing attack power | Increase | `Power += dwSkill_GodsBless_Param` (flat) |
 | ForceOfNature | Outgoing attack power | Increase | `Power += wSkill_ForceOfNature_Param[0]` |
 | HolyBody | Undead incoming | Decrease | `Power -= (Power * dwSkill_HolyBody_Param) / 100` |

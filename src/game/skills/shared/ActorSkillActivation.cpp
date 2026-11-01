@@ -185,7 +185,7 @@ int smCHAR::BeginSkill( int SkilCode , int Level , smCHAR *lpTarChar , int x, in
 
 	case SKILL_PLAY_METAL_ARMOR:
 		//메탈아머
-		AssaParticle_MetalArmor( this, Metal_Armor_Time[point-1] );
+		AssaParticle_MetalArmor( this, SkillLevels<SKILL_METAL_ARMOR, SkillColumn::Time>()[point-1] );
 		SkillPlaySound( SKILL_SOUND_SKILL_METAL_ARMOR	 , pX,pY,pZ );
 		break;
 
@@ -256,7 +256,7 @@ int smCHAR::BeginSkill( int SkilCode , int Level , smCHAR *lpTarChar , int x, in
 			EffectMgr.Main();
 		}
 
-		AssaParticle_GoldenFalcon( this , Golden_Falcon_Time[point-1] );
+		AssaParticle_GoldenFalcon( this , SkillLevels<SKILL_GOLDEN_FALCON, SkillColumn::Time>()[point-1] );
 		HideWeapon = TRUE;
 		SkillPlaySound( SKILL_SOUND_SKILL_GOLDEN_FALCON	 , pX,pY,pZ );
 		break;
@@ -278,12 +278,12 @@ int smCHAR::BeginSkill( int SkilCode , int Level , smCHAR *lpTarChar , int x, in
 		break;
 
 	case SKILL_PLAY_CONCENTRATION:
-		AssaParticle_Concentration( this , Concentration_Time[point-1] );
+		AssaParticle_Concentration( this , SkillLevels<SKILL_CONCENTRATION, SkillColumn::Time>()[point-1] );
 		SkillPlaySound( SKILL_SOUND_SKILL_CONCENTRATION1 , pX,pY,pZ );
 		break;
 
 	case SKILL_PLAY_SWIFT_AXE:
-		AssaParticle_SwiftAxe( this , Swift_Axe_Time[point-1] );
+		AssaParticle_SwiftAxe( this , SkillLevels<SKILL_SWIFT_AXE, SkillColumn::Time>()[point-1] );
 		SkillPlaySound( SKILL_SOUND_SKILL_SWIFT_AXE1 , pX,pY,pZ );
 		break;
 
@@ -322,7 +322,7 @@ int smCHAR::BeginSkill( int SkilCode , int Level , smCHAR *lpTarChar , int x, in
 		break;
 
 	case SKILL_PLAY_HOLY_VALOR:
-		AssaParticle_HolyValor_Jang( this , Holy_Valor_Time[ point-1 ] );
+		AssaParticle_HolyValor_Jang( this , SkillLevels<SKILL_HOLY_VALOR, SkillColumn::Time>()[ point-1 ] );
 		SkillPlaySound( SKILL_SOUND_SKILL_HOLY_VALOR1			 , pX,pY,pZ );
 		break;
 
@@ -339,7 +339,7 @@ int smCHAR::BeginSkill( int SkilCode , int Level , smCHAR *lpTarChar , int x, in
 
 	case SKILL_PLAY_DRASTIC_SPIRIT:
 		//드래스틱스피리트
-		AssaParticle_DrasticSpirit_Jang( this , Drastic_Spirit_Time[ point-1 ] );
+		AssaParticle_DrasticSpirit_Jang( this , SkillLevels<SKILL_DRASTIC_SPIRIT, SkillColumn::Time>()[ point-1 ] );
 		SkillPlaySound( SKILL_SOUND_SKILL_DRASTICSPIRIT1			 , pX,pY,pZ );
 		break;
 
@@ -356,7 +356,7 @@ int smCHAR::BeginSkill( int SkilCode , int Level , smCHAR *lpTarChar , int x, in
 	case SKILL_PLAY_WINDY:
 		//윈디
 		sinSkillEffect_Windy( this );
-		AssaParticle_Windy( this , Windy_Time[ point-1 ] );
+		AssaParticle_Windy( this , SkillLevels<SKILL_WINDY, SkillColumn::Time>()[ point-1 ] );
 		SkillPlaySound( SKILL_SOUND_SKILL_WINDY1			 , pX,pY,pZ );
 		break;
 
@@ -430,7 +430,7 @@ int smCHAR::BeginSkill( int SkilCode , int Level , smCHAR *lpTarChar , int x, in
 		SkillPlaySound( SKILL_SOUND_SKILL_CASTING_PRIEST	 , pX,pY,pZ );		//마법 소리
 		break;
 	case SKILL_PLAY_HOLY_REFLECTION:
-		sinSkillEffect_Holy_Reflection( this , Holy_Reflection_Time[point-1] );
+		sinSkillEffect_Holy_Reflection( this , SkillLevels<SKILL_HOLY_REFLECTION, SkillColumn::Time>()[point-1] );
 		pos.x = pX;	pos.y = pY;	pos.z = pZ;
 		sinEffect_StartMagic( &pos , 1 );			//마법진 이펙트
 		SkillPlaySound( SKILL_SOUND_SKILL_CASTING_PRIEST	 , pX,pY,pZ );		//마법 소리
@@ -466,7 +466,7 @@ int smCHAR::BeginSkill( int SkilCode , int Level , smCHAR *lpTarChar , int x, in
 		sinEffect_StartMagic( &pos , 2 );			//마법진 이펙트
 		break;
 	case SKILL_PLAY_ZENITH:
-		sinEffect_Zenith( this , Zenith_Time[ point-1 ] );
+		sinEffect_Zenith( this , SkillLevels<SKILL_ZENITH, SkillColumn::Time>()[ point-1 ] );
 		SkillPlaySound( SKILL_SOUND_SKILL_CASTING_MAGICIAN	 , pX,pY,pZ );		//마법 소리
 		SkillPlaySound( SKILL_SOUND_SKILL_ZENITH	 , pX,pY,pZ );
 
@@ -498,7 +498,7 @@ int smCHAR::BeginSkill( int SkilCode , int Level , smCHAR *lpTarChar , int x, in
 
 		if ( this==lpCurPlayer ) {
 			if ( !chrAttackTarget ) {
-				cnt = Enchant_Weapon_Time[point-1];
+				cnt = SkillLevels<SKILL_ENCHANT_WEAPON, SkillColumn::Time>()[point-1];
 				EnchantEffect_Point = point;
 				switch( (param) ) {
 					case 0:
@@ -586,7 +586,7 @@ int smCHAR::BeginSkill( int SkilCode , int Level , smCHAR *lpTarChar , int x, in
 		break;
 
 	case SKILL_PLAY_GODS_BLESS:
-		SkillSaintGodBless( this , (float)God_Bless_Time[point-1] );
+		SkillSaintGodBless( this , (float)SkillLevels<SKILL_GOD_BLESS, SkillColumn::Time>()[point-1] );
 		SkillPlaySound( SKILL_SOUND_SKILL_GODS_BLESS	 , pX,pY,pZ );
 		break;
 
@@ -691,7 +691,7 @@ int smCHAR::EndSkill()
 	case SKILL_PLAY_DIASTROPHISM:
 		if ( this==lpCurPlayer && MotionEvent<3 ) {
 			//범위형 공격 범위 선정 (원)
-			dm_SelectRange( pX, pY, pZ, Diastrophism_Area[point-1] , FALSE );
+			dm_SelectRange( pX, pY, pZ, SkillLevels<SKILL_DIASTROPHISM, SkillColumn::Area>()[point-1] , FALSE );
 
 			//범위공격 설정후 전송
 			dm_SendRangeDamage( pX, pY, pZ, 0,
@@ -700,22 +700,11 @@ int smCHAR::EndSkill()
 				0, 0, AttackSkil );
 		}
 		break;
-/*
-	case SKILL_PLAY_SHADOW_MASTER:
-		if ( lpCurPlayer==this && MotionEvent<Shadow_Master_ShadowNum[point-1] && chrAttackTarget ) {
-			cnt = dm_SendTransDamage( chrAttackTarget , 0,0 , 0, 0, lpCurPlayer->AttackSkil , TRUE );
-			if ( !cnt )	
-				lpCurPlayer->AttackCritcal = -1;				//빗나감
-			else
-				lpCurPlayer->AttackCritcal = 0;
-		}
-		break;
-*/
 	case SKILL_PLAY_METEO:
 		if ( chrAttackTarget && point ) {
 			if ( this==lpCurPlayer && MotionEvent<4 ) {
 				//범위형 공격 범위 선정 (원)
-				dm_SelectRange( chrAttackTarget->pX, chrAttackTarget->pY, chrAttackTarget->pZ, Meteo_Area[point-1] , FALSE );
+				dm_SelectRange( chrAttackTarget->pX, chrAttackTarget->pY, chrAttackTarget->pZ, SkillLevels<SKILL_M_METEO, SkillColumn::Area>()[point-1] , FALSE );
 				//범위공격 설정후 전송
 				dm_SendRangeDamage( chrAttackTarget->pX, chrAttackTarget->pY, chrAttackTarget->pZ,  0 , 0 , 0 ,0,0, lpCurPlayer->AttackSkil );
 			}

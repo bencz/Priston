@@ -121,10 +121,10 @@ int RunChainLightningTests()
     lpCurPlayer = caster.get();
     initSinCos();
     g_NewParticleMgr.Init();
-    CheckChain(*caster, 1, Chain_Lightning_Range[0]);
-    CheckChain(*caster, 2, Chain_Lightning_Range[0]);
-    for (unsigned level = 0; level < std::size(Chain_Lightning_Num); ++level)
-        CheckChain(*caster, Chain_Lightning_Num[level], Chain_Lightning_Range[level]);
+    CheckChain(*caster, 1, SkillLevels<SKILL_CHAIN_LIGHTNING, SkillColumn::Range>()[0]);
+    CheckChain(*caster, 2, SkillLevels<SKILL_CHAIN_LIGHTNING, SkillColumn::Range>()[0]);
+    for (unsigned level = 0; level < std::size(SkillLevels<SKILL_CHAIN_LIGHTNING, SkillColumn::Num>()); ++level)
+        CheckChain(*caster, SkillLevels<SKILL_CHAIN_LIGHTNING, SkillColumn::Num>()[level], SkillLevels<SKILL_CHAIN_LIGHTNING, SkillColumn::Range>()[level]);
     std::cout << "Chain Lightning: full-width pointer copies (1..20), one/two-target impacts and all ten skill levels passed.\n";
     return 0;
 }

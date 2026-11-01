@@ -6,7 +6,7 @@
 int F_Pike_Wind()
 {//파이크 윈드
 
-	CheckMana = Pike_Wind_UseMana[pUseSkill->Point-1];
+	CheckMana = SkillLevels<SKILL_PIKE_WIND, SkillColumn::UseMana>()[pUseSkill->Point-1];
 
 	/*
 	if( chaPremiumitem.m_ManaReducePotiontime > 0 )	// pluto 마나 리듀스 포션
@@ -68,7 +68,7 @@ int F_Ice_Attribute()
 int F_Critical_Hit()
 {//크리티컬 힛
 
-	CheckMana = Critical_Hit_UseMana[pUseSkill->Point-1];
+	CheckMana = SkillLevels<SKILL_CRITICAL_HIT, SkillColumn::UseMana>()[pUseSkill->Point-1];
 
 	/*
 	if( chaPremiumitem.m_ManaReducePotiontime > 0 )	// pluto 마나 리듀스 포션
@@ -119,7 +119,7 @@ int F_Critical_Hit()
 int F_Jumping_Crash()  
 {//점핑 크래쉬 
 
-	CheckMana = Jumping_Crash_UseMana[pUseSkill->Point-1];
+	CheckMana = SkillLevels<SKILL_JUMPING_CRASH, SkillColumn::UseMana>()[pUseSkill->Point-1];
 
 	/*
 	if( chaPremiumitem.m_ManaReducePotiontime > 0 )	// pluto 마나 리듀스 포션
@@ -174,7 +174,7 @@ int F_Jumping_Crash()
 
 int F_Ground_Pike()
 {//그라운드 스파이크 
-	CheckMana = G_Pike_UseMana[pUseSkill->Point-1];
+	CheckMana = SkillLevels<SKILL_GROUND_PIKE, SkillColumn::UseMana>()[pUseSkill->Point-1];
 
 	/*
 	if( chaPremiumitem.m_ManaReducePotiontime > 0 )	// pluto 마나 리듀스 포션
@@ -228,7 +228,7 @@ int F_Ground_Pike()
 int F_Tornado_Pike()
 {//토네이도  
 
-	CheckMana = Tornado_UseMana[pUseSkill->Point-1];
+	CheckMana = SkillLevels<SKILL_TORNADO, SkillColumn::UseMana>()[pUseSkill->Point-1];
 
 	/*
 	if( chaPremiumitem.m_ManaReducePotiontime > 0 )	// pluto 마나 리듀스 포션
@@ -289,7 +289,7 @@ int F_Weapone_Defence_Mastery()
 int F_Expansion()
 {//익스펜션 
 
-	CheckMana = Expansion_UseMana[pUseSkill->Point-1];
+	CheckMana = SkillLevels<SKILL_EXPANSION, SkillColumn::UseMana>()[pUseSkill->Point-1];
 
 	/*
 	if( chaPremiumitem.m_ManaReducePotiontime > 0 )	// pluto 마나 리듀스 포션
@@ -350,7 +350,7 @@ int F_Venom_Spear()
 
 int F_Vanish()
 {
-	pUseSkill->UseTime = Vanish_Time[pUseSkill->Point-1];
+	pUseSkill->UseTime = SkillLevels<SKILL_VANISH, SkillColumn::Time>()[pUseSkill->Point-1];
 	sinContinueSkillSet(pUseSkill);  
 	sinUseManaStamina(pUseSkill);
 	
@@ -382,7 +382,7 @@ int F_Charging_Strike()
 
 int F_Vague()
 {
-	pUseSkill->UseTime = Vague_Time[pUseSkill->Point-1];
+	pUseSkill->UseTime = SkillLevels<SKILL_VAGUE, SkillColumn::Time>()[pUseSkill->Point-1];
 	sinContinueSkillSet(pUseSkill);
 	sinUseManaStamina(pUseSkill);
 	cInvenTory.SetItemToChar();
@@ -409,7 +409,7 @@ int F_Final_Spear()
 
 int F_Amplified()
 {
-	pUseSkill->UseTime = Amplified_Time[pUseSkill->Point-1];
+	pUseSkill->UseTime = SkillLevels<SKILL_AMPLIFIED, SkillColumn::Time>()[pUseSkill->Point-1];
 	sinContinueSkillSet(pUseSkill);
 	sinUseManaStamina(pUseSkill);
 	cInvenTory.SetItemToChar();

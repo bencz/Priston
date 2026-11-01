@@ -283,9 +283,9 @@ int smCHAR::SendTransAttack( smCHAR *lpChar , smWINSOCK *lpsmsock , int AttackCo
 			if ( temp ) {
 				if ( temp>=100 ) temp=100;
 				if ( temp<=-100 ) temp=-100;
-				temp = ( D_Inhalation_Life[lpPlayInfo->dwSkill_DivineInhalation_Param]*temp)/100;
+				temp = ( SkillLevels<SKILL_DIVINE_INHALATION, SkillColumn::Life>()[lpPlayInfo->dwSkill_DivineInhalation_Param]*temp)/100;
 				temp &= 0xFF;
-				temp |= D_Inhalation_Block[lpPlayInfo->dwSkill_DivineInhalation_Param]<<8;
+				temp |= SkillLevels<SKILL_DIVINE_INHALATION, SkillColumn::Block>()[lpPlayInfo->dwSkill_DivineInhalation_Param]<<8;
 				if ( temp ) {
 					TransAttackData.AttackState |= (temp<<16);
 				}
@@ -335,7 +335,7 @@ int smCHAR::SendTransAttack( smCHAR *lpChar , smWINSOCK *lpsmsock , int AttackCo
 
 	if ( lpPlayInfo->dwSkill_Berserker_Time ) {	//버서커 흡수력 감소
 		if ( lpPlayInfo->dwSkill_Berserker_Time>dwPlayServTime ) {
-			TransAttackData.Power -= Berserker_SubAbsorb[lpPlayInfo->dwSkill_Berserker_Param];
+			TransAttackData.Power -= SkillLevels<SKILL_BERSERKER, SkillColumn::SubAbsorb>()[lpPlayInfo->dwSkill_Berserker_Param];
 			if ( TransAttackData.Power<0 ) return FALSE;
 		}
 		else {
@@ -343,23 +343,23 @@ int smCHAR::SendTransAttack( smCHAR *lpChar , smWINSOCK *lpsmsock , int AttackCo
 			lpPlayInfo->dwSkill_Berserker_Param = 0;
 		}
 	}
-	if ( !rsAbsorbByBuff( lpPlayInfo->dwSkill_BloodyBerserker_Time , lpPlayInfo->dwSkill_BloodyBerserker_Param , Bloody_Berserker_Absorb , TransAttackData.Power ) ||
-		!rsAbsorbByBuff( lpPlayInfo->dwSkill_RainMaker_Time , lpPlayInfo->dwSkill_RainMaker_Param , Rain_Maker_Absorb , TransAttackData.Power ) ||
-		!rsAbsorbByBuff( lpPlayInfo->dwSkill_NervesOfSteel_Time , lpPlayInfo->dwSkill_NervesOfSteel_Param , Nerves_Of_Steel_Absorb , TransAttackData.Power ) ||
-		!rsAbsorbByBuff( lpPlayInfo->dwSkill_Amplified_Time , lpPlayInfo->dwSkill_Amplified_Param , Amplified_Absorb , TransAttackData.Power ) )
+	if ( !rsAbsorbByBuff( lpPlayInfo->dwSkill_BloodyBerserker_Time , lpPlayInfo->dwSkill_BloodyBerserker_Param , SkillLevels<SKILL_BLOODY_BERSERKER, SkillColumn::Absorb>().data() , TransAttackData.Power ) ||
+		!rsAbsorbByBuff( lpPlayInfo->dwSkill_RainMaker_Time , lpPlayInfo->dwSkill_RainMaker_Param , SkillLevels<SKILL_RAIN_MAKER, SkillColumn::Absorb>().data() , TransAttackData.Power ) ||
+		!rsAbsorbByBuff( lpPlayInfo->dwSkill_NervesOfSteel_Time , lpPlayInfo->dwSkill_NervesOfSteel_Param , SkillLevels<SKILL_NERVES_OF_STEEL, SkillColumn::Absorb>().data() , TransAttackData.Power ) ||
+		!rsAbsorbByBuff( lpPlayInfo->dwSkill_Amplified_Time , lpPlayInfo->dwSkill_Amplified_Param , SkillLevels<SKILL_AMPLIFIED, SkillColumn::Absorb>().data() , TransAttackData.Power ) )
 		return FALSE;
 	
 
-	if ( rsBuffEvades( lpPlayInfo , lpPlayInfo->dwSkill_Vague_Time , lpPlayInfo->dwSkill_Vague_Param , Vague_EvasionPercent , SKILL_PLAY_VAGUE , dwObjectSerial , smCharInfo.szName ) )
+	if ( rsBuffEvades( lpPlayInfo , lpPlayInfo->dwSkill_Vague_Time , lpPlayInfo->dwSkill_Vague_Param , SkillLevels<SKILL_VAGUE, SkillColumn::EvasionPercent>().data() , SKILL_PLAY_VAGUE , dwObjectSerial , smCharInfo.szName ) )
 		return FALSE;
-	if ( rsBuffEvades( lpPlayInfo , lpPlayInfo->dwSkill_SummonRamiel_Time , lpPlayInfo->dwSkill_SummonRamiel_Param , Summon_Ramiel_Block , SKILL_PLAY_SUMMON_RAMIEL , dwObjectSerial , smCharInfo.szName ) )
+	if ( rsBuffEvades( lpPlayInfo , lpPlayInfo->dwSkill_SummonRamiel_Time , lpPlayInfo->dwSkill_SummonRamiel_Param , SkillLevels<SKILL_SUMMON_RAMIEL, SkillColumn::Block>().data() , SKILL_PLAY_SUMMON_RAMIEL , dwObjectSerial , smCharInfo.szName ) )
 		return FALSE;
-	if ( rsBuffEvades( lpPlayInfo , lpPlayInfo->dwSkill_Alas_Time , lpPlayInfo->dwSkill_Alas_Param , Alas_Evasion , SKILL_PLAY_ALAS , dwObjectSerial , smCharInfo.szName ) )
+	if ( rsBuffEvades( lpPlayInfo , lpPlayInfo->dwSkill_Alas_Time , lpPlayInfo->dwSkill_Alas_Param , SkillLevels<SKILL_ALAS, SkillColumn::Evasion>().data() , SKILL_PLAY_ALAS , dwObjectSerial , smCharInfo.szName ) )
 		return FALSE;
 
 	if ( lpPlayInfo->dwSkill_GodlyShied_Time ) {	//공격력 감소 (흡수력 미리적용)- 가들리쉴드사용
 		if ( lpPlayInfo->dwSkill_GodlyShied_Time>dwPlayServTime ) {
-			TransAttackData.Power -= (TransAttackData.Power*Godly_Shield_AbsorbPercent[lpPlayInfo->dwSkill_GodlyShied_Param])/100;
+			TransAttackData.Power -= (TransAttackData.Power*SkillLevels<SKILL_GODLY_SHIELD, SkillColumn::AbsorbPercent>()[lpPlayInfo->dwSkill_GodlyShied_Param])/100;
 			if ( TransAttackData.Power<0 ) return FALSE;
 		}
 		else {
@@ -399,10 +399,10 @@ int smCHAR::SendTransAttack( smCHAR *lpChar , smWINSOCK *lpsmsock , int AttackCo
 	if ( lpPlayInfo->dwSkill_SummonMuspell_Time ) {	//서몬 무스펠
 		if ( lpPlayInfo->dwSkill_SummonMuspell_Time>dwPlayServTime ) {
 
-			if ( (rand()%100)<Summon_Muspell_BlockPercent[ lpPlayInfo->dwSkill_SummonMuspell_Param ] ) {
+			if ( (rand()%100)<SkillLevels<SKILL_SUMMON_MUSPELL, SkillColumn::BlockPercent>()[ lpPlayInfo->dwSkill_SummonMuspell_Param ] ) {
 #ifdef DISP_DAMAGE
 				if ( lpPlayInfo->AdminMode>2 ) {
-					wsprintf( szDispDamage , ">%s 공격 추가 회피 ( Summon Muspell [%d] )" , smCharInfo.szName , Summon_Muspell_BlockPercent[ lpPlayInfo->dwSkill_SummonMuspell_Param ] );
+					wsprintf( szDispDamage , ">%s 공격 추가 회피 ( Summon Muspell [%d] )" , smCharInfo.szName , SkillLevels<SKILL_SUMMON_MUSPELL, SkillColumn::BlockPercent>()[ lpPlayInfo->dwSkill_SummonMuspell_Param ] );
 					rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 				}
 #endif
@@ -419,7 +419,7 @@ int smCHAR::SendTransAttack( smCHAR *lpChar , smWINSOCK *lpsmsock , int AttackCo
 			}
 			if ( smCharInfo.Brood==smCHAR_MONSTER_UNDEAD ) {
 				//언데드 공격력 흡수
-				temp = (TransAttackData.Power*Summon_Muspell_UndeadAbsorbPercent[lpPlayInfo->dwSkill_SummonMuspell_Param])/100;
+				temp = (TransAttackData.Power*SkillLevels<SKILL_SUMMON_MUSPELL, SkillColumn::UndeadAbsorbPercent>()[lpPlayInfo->dwSkill_SummonMuspell_Param])/100;
 				TransAttackData.AttackState |= (temp<<16);
 				if ( TransAttackData.Power<0 ) return FALSE;
 			}

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "game/skills/SkillTable.h"
+
 struct sSKILL;
 class smCHAR;
 
@@ -39,60 +41,3 @@ int F_Defense_Mastery();
 int F_Hunting_Hawk();
 int F_Line_Break();
 int F_Hard_Training();
-
-extern int Low_Kick_UseMana[10];
-extern int Double_Backspin_Blow_UseMana[10];
-extern int Hyper_Punch_UseMana[10];
-extern int Rage_UseMana[10];
-extern int Twister_Kick_UseMana[10];
-extern int Elbow_Rush_UseMana[10];
-extern int Deep_Breath_UseMana[10];
-extern int Tiger_Cannon_UseMana[10];
-extern int War_Cry_UseMana[10];
-extern int Leap_Smash_UseMana[10];
-extern int Barrage_UseMana[10];
-extern int Nerves_Of_Steel_UseMana[10];
-extern int Shoulder_Charge_UseMana[10];
-extern int Typhoon_Kick_UseMana[10];
-extern int Low_Kick_Damage[10][2];
-extern int Strength_Mastery_Damage[10];
-extern int Double_Backspin_Blow_Damage[10];
-extern int Hyper_Punch_Damage[10];
-extern int Hyper_Punch_Accuracy[10];
-extern int Rage_Time[10];
-extern int Rage_Speed[10];
-extern int Twister_Kick_Damage[10];
-extern int Twister_Kick_Critical[10];
-extern int Elbow_Rush_Damage[10];
-extern int Stamina_Mastery_Stamina[10];
-extern int Stamina_Mastery_Accuracy[10];
-extern int Deep_Breath_Time[10];
-extern int Deep_Breath_Life[10];
-extern int Tiger_Cannon_Damage[10];
-extern int War_Cry_Time[10];
-extern int War_Cry_Range[10];
-extern int War_Cry_Damage[10];
-extern int War_Cry_Critical[10];
-extern int Leap_Smash_Damage[10];
-extern int Barrage_Damage[10];
-extern int Nerves_Of_Steel_Time[10];
-extern int Nerves_Of_Steel_Defense[10];
-extern int Nerves_Of_Steel_Absorb[10];
-extern int Shoulder_Charge_Damage[10];
-extern int Shoulder_Charge_Critical[10];
-extern int Typhoon_Kick_Damage[10];
-extern int Typhoon_Kick_Accuracy[10];
-extern int Defense_Mastery_Defense[10];
-extern int Hunting_Hawk_UseMana[10];
-extern int Hunting_Hawk_Damage[10];
-extern int Line_Break_UseMana[10];
-extern int Line_Break_Rate[10];
-extern int Line_Break_Damage[10][2];
-extern int Line_Break_MaxHits[10];
-extern int Line_Break_Range[10];
-extern int Hard_Training_UseMana[10];
-extern int Hard_Training_Strength[10];
-extern int Hard_Training_Agility[10];
-extern int Hard_Training_Spirit[10];
-extern int Hard_Training_Range[10];
-extern int Hard_Training_Time[10];

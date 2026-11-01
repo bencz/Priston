@@ -1286,7 +1286,7 @@ if (dwM_BlurTime && IsCreateNewRenderTarget()) {
 
 After motion blur expires, BRIGHT_CONTRAST is re-enabled (if it was the
 baseline state). The `character.cpp` callers set `dwM_BlurTime` directly
-(via the global) to `dwPlayTime + Vanish_Time[point-1]*1000`, meaning the
+(via the global) to `dwPlayTime + SKILL_VANISH.Time[point-1]*1000`, meaning the
 blur lasts for the skill's full vanish duration in milliseconds.
 
 ---

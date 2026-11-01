@@ -245,7 +245,7 @@ for(cnt=0;cnt<10;cnt++) {
     if ( ContinueSkill[cnt].CODE==SKILL_SWIFT_AXE ) {
         x = ContinueSkill[cnt].Point-1;
         if ( x>=0 && x<10 )
-            AttackSpeed += (AttackSpeed * Swift_Axe_Speed[x]) / 100;
+            AttackSpeed += (AttackSpeed * SKILL_SWIFT_AXE.Speed[x]) / 100;
     }
 }
 ```

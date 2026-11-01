@@ -35,10 +35,10 @@ void TestStrikes()
 
     struct Boost { int play; const int* table; };
     const Boost boosts[] = {
-        {SKILL_PLAY_DOUBLE_BACKSPIN_BLOW, Double_Backspin_Blow_Damage}, {SKILL_PLAY_HYPER_PUNCH, Hyper_Punch_Damage},
-        {SKILL_PLAY_TWISTER_KICK, Twister_Kick_Damage}, {SKILL_PLAY_TIGER_CANNON, Tiger_Cannon_Damage},
-        {SKILL_PLAY_LEAP_SMASH, Leap_Smash_Damage}, {SKILL_PLAY_BARRAGE, Barrage_Damage},
-        {SKILL_PLAY_SHOULDER_CHARGE, Shoulder_Charge_Damage}, {SKILL_PLAY_TYPHOON_KICK, Typhoon_Kick_Damage},
+        {SKILL_PLAY_DOUBLE_BACKSPIN_BLOW, SkillLevels<SKILL_DOUBLE_BACKSPIN_BLOW, SkillColumn::Damage>().data()}, {SKILL_PLAY_HYPER_PUNCH, SkillLevels<SKILL_HYPER_PUNCH, SkillColumn::Damage>().data()},
+        {SKILL_PLAY_TWISTER_KICK, SkillLevels<SKILL_TWISTER_KICK, SkillColumn::Damage>().data()}, {SKILL_PLAY_TIGER_CANNON, SkillLevels<SKILL_TIGER_CANNON, SkillColumn::Damage>().data()},
+        {SKILL_PLAY_LEAP_SMASH, SkillLevels<SKILL_LEAP_SMASH, SkillColumn::Damage>().data()}, {SKILL_PLAY_BARRAGE, SkillLevels<SKILL_BARRAGE, SkillColumn::Damage>().data()},
+        {SKILL_PLAY_SHOULDER_CHARGE, SkillLevels<SKILL_SHOULDER_CHARGE, SkillColumn::Damage>().data()}, {SKILL_PLAY_TYPHOON_KICK, SkillLevels<SKILL_TYPHOON_KICK, SkillColumn::Damage>().data()},
     };
     for (const auto& boost : boosts)
         for (int point = 1; point <= 10; ++point)
@@ -48,8 +48,8 @@ void TestStrikes()
             Require(rsSetSkillAttack(martial.get(), monster.get(), &hit.attack, &hit.packet), "Martial Artist hit refused");
             Require(hit.attack.Power == 1000 + 1000 * boost.table[point - 1] / 100, "Damage boost mismatch");
             int critical = 20;
-            if (boost.play == SKILL_PLAY_TWISTER_KICK) critical += 20 * Twister_Kick_Critical[point - 1] / 100;
-            if (boost.play == SKILL_PLAY_SHOULDER_CHARGE) critical += 20 * Shoulder_Charge_Critical[point - 1] / 100;
+            if (boost.play == SKILL_PLAY_TWISTER_KICK) critical += 20 * SkillLevels<SKILL_TWISTER_KICK, SkillColumn::Critical>()[point - 1] / 100;
+            if (boost.play == SKILL_PLAY_SHOULDER_CHARGE) critical += 20 * SkillLevels<SKILL_SHOULDER_CHARGE, SkillColumn::Critical>()[point - 1] / 100;
             Require(hit.packet.Critical[0] == critical, "Critical bonus mismatch");
             SingleHit other(boost.play, point, 1000);
             Require(!rsSetSkillAttack(fighter.get(), monster.get(), &other.attack, &other.packet),
@@ -66,12 +66,12 @@ void TestStrikes()
         monster->smCharInfo.Brood = brood.brood;
         SingleHit hit(brood.play, 10, 1000);
         rsSetSkillAttack(martial.get(), monster.get(), &hit.attack, &hit.packet);
-        const int boosted = 1000 + 1000 * (brood.play == SKILL_PLAY_LEAP_SMASH ? Leap_Smash_Damage[9] : Twister_Kick_Damage[9]) / 100;
+        const int boosted = 1000 + 1000 * (brood.play == SKILL_PLAY_LEAP_SMASH ? SkillLevels<SKILL_LEAP_SMASH, SkillColumn::Damage>()[9] : SkillLevels<SKILL_TWISTER_KICK, SkillColumn::Damage>()[9]) / 100;
         Require(hit.attack.Power == boosted + boosted * 30 / 100, "Brood bonus missing");
     }
     for (int point = 1; point <= 10; ++point)
     {
-        const int low = Low_Kick_Damage[point - 1][0], high = Low_Kick_Damage[point - 1][1];
+        const int low = SkillLevelRanges<SKILL_LOW_KICK, SkillColumn::Damage>()[point - 1][0], high = SkillLevelRanges<SKILL_LOW_KICK, SkillColumn::Damage>()[point - 1][1];
         monster->smCharInfo.Brood = smCHAR_MONSTER_UNDEAD;
         SingleHit plain(SKILL_PLAY_LOW_KICK, point, 1000);
         Require(rsSetSkillAttack(martial.get(), monster.get(), &plain.attack, &plain.packet), "Low Kick refused");
@@ -96,7 +96,7 @@ void TestAreasAndWarCry()
         RangeHit rush(SKILL_PLAY_ELBOW_RUSH, point, 3, 0, 400, 400);
         rush.packet.Power[0] = rush.packet.Power[1] = 400;
         Require(rsSetSkillRangeAttack(martial.get(), nullptr, &rush.attack, &rush.area, &rush.packet) &&
-            rush.area.AttackState == 0 && rush.area.Power == 400 + 400 * Elbow_Rush_Damage[point - 1] / 100,
+            rush.area.AttackState == 0 && rush.area.Power == 400 + 400 * SkillLevels<SKILL_ELBOW_RUSH, SkillColumn::Damage>()[point - 1] / 100,
             "Elbow Rush damage mismatch");
         RangeHit foreign(SKILL_PLAY_ELBOW_RUSH, point, 3);
         Require(!rsSetSkillRangeAttack(pikeman.get(), nullptr, &foreign.attack, &foreign.area, &foreign.packet),
@@ -108,7 +108,7 @@ void TestAreasAndWarCry()
         RangeHit cry(SKILL_PLAY_WAR_CRY, point, 3);
         Require(rsSetSkillRangeAttack(martial.get(), target.get(), &cry.attack, &cry.area, &cry.packet) &&
             cry.attack.Power == 0 && cry.area.Power == 0 && cry.area.AttackState == 11 &&
-            cry.area.AttackSize == War_Cry_Range[point - 1], "War Cry is not a weakening area");
+            cry.area.AttackSize == SkillLevels<SKILL_WAR_CRY, SkillColumn::Range>()[point - 1], "War Cry is not a weakening area");
         // Only the range-checked area targets are weakened, never the packet's main target directly.
         Require(!target->dwWarCryTime && target->smCharInfo.Attack_Damage[0] == 100 && target->smCharInfo.Attack_Damage[1] == 200,
             "War Cry weakened the clicked monster without a range check");
@@ -119,12 +119,12 @@ void TestAreasAndWarCry()
     monster->smCharInfo.Attack_Damage[1] = 200;
     rsApplyWarCry(monster.get(), 9);
     rsApplyWarCry(monster.get(), 9);
-    Require(monster->smCharInfo.Attack_Damage[0] == 100 - 100 * War_Cry_Damage[9] / 100 &&
-        monster->smCharInfo.Attack_Damage[1] == 200 - 200 * War_Cry_Damage[9] / 100 &&
-        monster->WarCryCritical == War_Cry_Critical[9], "War Cry stacked or missed its values");
+    Require(monster->smCharInfo.Attack_Damage[0] == 100 - 100 * SkillLevels<SKILL_WAR_CRY, SkillColumn::Damage>()[9] / 100 &&
+        monster->smCharInfo.Attack_Damage[1] == 200 - 200 * SkillLevels<SKILL_WAR_CRY, SkillColumn::Damage>()[9] / 100 &&
+        monster->WarCryCritical == SkillLevels<SKILL_WAR_CRY, SkillColumn::Critical>()[9], "War Cry stacked or missed its values");
     rsUpdateWarCry(monster.get());
     Require(monster->dwWarCryTime != 0, "War Cry ended early");
-    dwPlayServTime += War_Cry_Time[9] * 1000;
+    dwPlayServTime += SkillLevels<SKILL_WAR_CRY, SkillColumn::Time>()[9] * 1000;
     rsUpdateWarCry(monster.get());
     Require(!monster->dwWarCryTime && monster->smCharInfo.Attack_Damage[0] == 100 && monster->smCharInfo.Attack_Damage[1] == 200,
         "War Cry did not restore the monster");
@@ -136,7 +136,7 @@ void TestAreasAndWarCry()
     auto resistant = Monster(302);
     resistant->smCharInfo.Resistance[sITEMINFO_BIONIC] = 90;
     rsApplyWarCry(resistant.get(), 9);
-    Require(resistant->dwWarCryTime == dwPlayServTime + War_Cry_Time[9] * 1000, "Resistance shortened War Cry");
+    Require(resistant->dwWarCryTime == dwPlayServTime + SkillLevels<SKILL_WAR_CRY, SkillColumn::Time>()[9] * 1000, "Resistance shortened War Cry");
 }
 
 void TestNervesOfSteel()
@@ -145,14 +145,14 @@ void TestNervesOfSteel()
     martial->dwSkill_NervesOfSteel_Time = dwPlayServTime + 60000;
     martial->dwSkill_NervesOfSteel_Param = 9;
     int power = 100;
-    Require(rsAbsorbByBuff(martial->dwSkill_NervesOfSteel_Time, martial->dwSkill_NervesOfSteel_Param, Nerves_Of_Steel_Absorb, power) &&
-        power == 100 - Nerves_Of_Steel_Absorb[9], "Nerves of Steel absorption");
-    power = Nerves_Of_Steel_Absorb[9] - 1;
-    Require(!rsAbsorbByBuff(martial->dwSkill_NervesOfSteel_Time, martial->dwSkill_NervesOfSteel_Param, Nerves_Of_Steel_Absorb, power),
+    Require(rsAbsorbByBuff(martial->dwSkill_NervesOfSteel_Time, martial->dwSkill_NervesOfSteel_Param, SkillLevels<SKILL_NERVES_OF_STEEL, SkillColumn::Absorb>().data(), power) &&
+        power == 100 - SkillLevels<SKILL_NERVES_OF_STEEL, SkillColumn::Absorb>()[9], "Nerves of Steel absorption");
+    power = SkillLevels<SKILL_NERVES_OF_STEEL, SkillColumn::Absorb>()[9] - 1;
+    Require(!rsAbsorbByBuff(martial->dwSkill_NervesOfSteel_Time, martial->dwSkill_NervesOfSteel_Param, SkillLevels<SKILL_NERVES_OF_STEEL, SkillColumn::Absorb>().data(), power),
         "an absorbed hit was kept");
     dwPlayServTime += 60000;
     power = 100;
-    Require(rsAbsorbByBuff(martial->dwSkill_NervesOfSteel_Time, martial->dwSkill_NervesOfSteel_Param, Nerves_Of_Steel_Absorb, power) &&
+    Require(rsAbsorbByBuff(martial->dwSkill_NervesOfSteel_Time, martial->dwSkill_NervesOfSteel_Param, SkillLevels<SKILL_NERVES_OF_STEEL, SkillColumn::Absorb>().data(), power) &&
         power == 100 && !martial->dwSkill_NervesOfSteel_Time, "an expired buff absorbed");
 }
 
@@ -171,21 +171,21 @@ void TestTierFive()
     {
         SingleHit hawk(SKILL_PLAY_HUNTING_HAWK, point, 1000);
         Require(rsSetSkillAttack(martial.get(), monster.get(), &hawk.attack, &hawk.packet) &&
-            hawk.attack.Power == 1000 + 1000 * Hunting_Hawk_Damage[point - 1] / 100, "Hunting Hawk boost mismatch");
+            hawk.attack.Power == 1000 + 1000 * SkillLevels<SKILL_HUNTING_HAWK, SkillColumn::Damage>()[point - 1] / 100, "Hunting Hawk boost mismatch");
         SingleHit stomp(SKILL_PLAY_LINE_BREAK, point, 1000);
         Require(rsSetSkillAttack(martial.get(), monster.get(), &stomp.attack, &stomp.packet) &&
-            stomp.attack.Power == 1000 + 1000 * Line_Break_Rate[point - 1] / 100, "Line Break hit mismatch");
+            stomp.attack.Power == 1000 + 1000 * SkillLevels<SKILL_LINE_BREAK, SkillColumn::Rate>()[point - 1] / 100, "Line Break hit mismatch");
         SingleHit other(SKILL_PLAY_HUNTING_HAWK, point, 1000);
         Require(!rsSetSkillAttack(fighter.get(), monster.get(), &other.attack, &other.packet), "Another class used Hunting Hawk");
 
-        const int* damage = Line_Break_Damage[point - 1];
-        const int rate = Line_Break_Rate[point - 1];
-        RangeHit area(SKILL_PLAY_LINE_BREAK, point, Line_Break_MaxHits[point - 1]);
+        const int* damage = SkillLevelRanges<SKILL_LINE_BREAK, SkillColumn::Damage>()[point - 1].data();
+        const int rate = SkillLevels<SKILL_LINE_BREAK, SkillColumn::Rate>()[point - 1];
+        RangeHit area(SKILL_PLAY_LINE_BREAK, point, SkillLevels<SKILL_LINE_BREAK, SkillColumn::MaxHits>()[point - 1]);
         Require(rsSetSkillRangeAttack(martial.get(), nullptr, &area.attack, &area.area, &area.packet) &&
-            area.area.AttackState == 0 && area.area.AttackSize == Line_Break_Range[point - 1] &&
+            area.area.AttackState == 0 && area.area.AttackSize == SkillLevels<SKILL_LINE_BREAK, SkillColumn::Range>()[point - 1] &&
             area.area.Power >= damage[0] + damage[0] * rate / 100 + 100 &&
             area.area.Power <= damage[1] + damage[1] * rate / 100 + 100, "Line Break area mismatch");
-        RangeHit crowded(SKILL_PLAY_LINE_BREAK, point, Line_Break_MaxHits[point - 1] + 1);
+        RangeHit crowded(SKILL_PLAY_LINE_BREAK, point, SkillLevels<SKILL_LINE_BREAK, SkillColumn::MaxHits>()[point - 1] + 1);
         Require(!rsSetSkillRangeAttack(martial.get(), nullptr, &crowded.attack, &crowded.area, &crowded.packet),
             "Line Break hit more than its maximum");
     }

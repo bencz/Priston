@@ -42,7 +42,7 @@ int F_Divine_Lightning()
 
 int F_Holy_Reflection()
 {
-	pUseSkill->UseTime = Holy_Reflection_Time[pUseSkill->Point-1];
+	pUseSkill->UseTime = SkillLevels<SKILL_HOLY_REFLECTION, SkillColumn::Time>()[pUseSkill->Point-1];
 	sinContinueSkillSet(pUseSkill);
 	sinUseManaStamina(pUseSkill);
 	return TRUE;
@@ -74,7 +74,6 @@ int F_Extinction()
 
 int F_Virtual_Life() //요놈참 문제일세
 {
-	//pUseSkill->UseTime = Virtual_Life_Time[pUseSkill->Point-1];
 	//sinContinueSkillSet(pUseSkill);
 	sinUseManaStamina(pUseSkill); //Set함수에서 해준다
 	//sinSwitchSkill(pUseSkill); 
@@ -90,7 +89,6 @@ int F_Glacial_Spike()
 
 int F_Regeneration_Field()
 {
-	//pUseSkill->UseTime = Regeneration_Field_Time[pUseSkill->Point-1];
 	sinUseManaStamina(pUseSkill);
 	return TRUE;
 }
@@ -103,7 +101,7 @@ int F_Chain_Lightning()
 
 int F_Summon_Muspell()
 {
-	pUseSkill->UseTime = Summon_Muspell_Time[pUseSkill->Point-1];
+	pUseSkill->UseTime = SkillLevels<SKILL_SUMMON_MUSPELL, SkillColumn::Time>()[pUseSkill->Point-1];
 	sinUseManaStamina(pUseSkill); //소환물은 어케해야할지 대기
 	sinContinueSkillSet(pUseSkill);
 	return TRUE;
@@ -123,7 +121,7 @@ int F_Piercing_Ice()
 
 int F_Summon_Ramiel()
 {
-	pUseSkill->UseTime = Summon_Ramiel_Time[pUseSkill->Point-1];
+	pUseSkill->UseTime = SkillLevels<SKILL_SUMMON_RAMIEL, SkillColumn::Time>()[pUseSkill->Point-1];
 	sinUseManaStamina(pUseSkill);
 	sinContinueSkillSet(pUseSkill);
 	return TRUE;
@@ -131,7 +129,7 @@ int F_Summon_Ramiel()
 
 int F_Blessing_Krishna()
 {
-	pUseSkill->UseTime = Blessing_Krishna_Time[pUseSkill->Point-1];
+	pUseSkill->UseTime = SkillLevels<SKILL_BLESSING_KRISHNA, SkillColumn::Time>()[pUseSkill->Point-1];
 	sinContinueSkillSet(pUseSkill);
 	sinUseManaStamina(pUseSkill);
 	cInvenTory.SetItemToChar();

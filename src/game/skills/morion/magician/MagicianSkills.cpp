@@ -5,8 +5,8 @@ int F_Agony()
 {
 	short TempLife,TempLife2,TempMana;
 	sinUseManaStamina(pUseSkill);	
-	TempLife = (short)(((float)sinChar->Life[1]/100.0f)*(float)Agony_ConvLife[pUseSkill->Point-1]);
-	TempMana = (short)(((float)sinChar->Mana[1]/100.0f)*(float)Agony_ConvLife[pUseSkill->Point-1]);
+	TempLife = (short)(((float)sinChar->Life[1]/100.0f)*(float)SkillLevels<SKILL_AGONY, SkillColumn::ConvLife>()[pUseSkill->Point-1]);
+	TempMana = (short)(((float)sinChar->Mana[1]/100.0f)*(float)SkillLevels<SKILL_AGONY, SkillColumn::ConvLife>()[pUseSkill->Point-1]);
 	if((sinGetLife()-TempLife) > 0){
 		TempLife2 = sinGetLife()-TempLife;
 		sinSetLife(TempLife2);
@@ -30,8 +30,7 @@ int F_FireBolt()
 
 int F_Zenith()
 {
-	//pUseSkill->Time[1] = Zenith_Time[pUseSkill->Point-1];
-	pUseSkill->UseTime = Zenith_Time[pUseSkill->Point-1]; 
+	pUseSkill->UseTime = SkillLevels<SKILL_ZENITH, SkillColumn::Time>()[pUseSkill->Point-1];
 	sinContinueSkillSet(pUseSkill);
 	sinUseManaStamina(pUseSkill);	
 	cInvenTory.SetItemToChar(); //셋팅을 변경한다 
@@ -59,7 +58,6 @@ int F_Watornado()
 int F_Enchant_Weapon()
 {
 
-	//pUseSkill->UseTime = Enchant_Weapon_Time[pUseSkill->Point-1];
 	//sinContinueSkillSet(pUseSkill);
 	sinUseManaStamina(pUseSkill);
 	return TRUE;
@@ -73,7 +71,7 @@ int F_Dead_Ray()
 
 int F_Energy_Shield()
 {
-	pUseSkill->UseTime = Energy_Shield_Time[pUseSkill->Point-1];
+	pUseSkill->UseTime = SkillLevels<SKILL_ENERGY_SHIELD, SkillColumn::Time>()[pUseSkill->Point-1];
 	sinContinueSkillSet(pUseSkill);
 	sinUseManaStamina(pUseSkill);
 	return TRUE;
@@ -87,7 +85,7 @@ int F_Diastrophism()
 
 int F_Spirit_Elemental()
 {
-	pUseSkill->UseTime = Spirit_Elemental_Time[pUseSkill->Point-1];
+	pUseSkill->UseTime = SkillLevels<SKILL_SPIRIT_ELEMENTAL, SkillColumn::Time>()[pUseSkill->Point-1];
 	// Spirit Elemental and Third Anima end each other.
 	SwitchSkill(pUseSkill);
 	sinEndEffect(lpCurPlayer, SKILL_THIRD_ANIMA);
@@ -99,7 +97,7 @@ int F_Spirit_Elemental()
 
 int F_D_Sword()
 {
-	pUseSkill->UseTime = Dancing_Sword_Time[pUseSkill->Point-1];
+	pUseSkill->UseTime = SkillLevels<SKILL_DANCING_SWORD, SkillColumn::Time>()[pUseSkill->Point-1];
 	sinContinueSkillSet(pUseSkill);
 	sinUseManaStamina(pUseSkill);
 	cInvenTory.SetItemToChar(); //셋팅을 변경한다 
@@ -123,7 +121,7 @@ int F_Flame_Wave()
 
 int F_Distortion()
 {
-	pUseSkill->UseTime = Distortion_Time[pUseSkill->Point-1];
+	pUseSkill->UseTime = SkillLevels<SKILL_DISTORTION, SkillColumn::Time>()[pUseSkill->Point-1];
 	//sinContinueSkillSet(pUseSkill);
 	sinUseManaStamina(pUseSkill);
 	//cInvenTory.SetItemToChar(); //셋팅을 변경한다 
@@ -174,7 +172,7 @@ int F_Prima_Ignis()
 // The caster's icon comes with the self cast (OpenPlayTierFiveSkill), a player's from the server.
 int F_Third_Anima()
 {
-	pUseSkill->UseTime = Third_Anima_Time[pUseSkill->Point-1];
+	pUseSkill->UseTime = SkillLevels<SKILL_THIRD_ANIMA, SkillColumn::Time>()[pUseSkill->Point-1];
 	sinUseManaStamina(pUseSkill);
 	return TRUE;
 }

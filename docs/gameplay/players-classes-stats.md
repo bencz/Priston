@@ -542,7 +542,7 @@ Branched on `sinChar->ManaFunction` (`sinInvenTory.cpp:6275–6289`):
 
 Mental Mastery passive skill adds a percentage bonus (`sinInvenTory.cpp:6357`):
 ```cpp
-sinChar->Mana[1] += (short)((Mental_Mastery_Mana[point-1]) * (Mana[1] / 100.0f));
+sinChar->Mana[1] += (short)((SKILL_MENTAL_MASTERY.Mana[point-1]) * (Mana[1] / 100.0f));
 ```
 
 ### Maximum SP (`Stamina[1]`)
@@ -556,7 +556,7 @@ sinChar->Stamina[1] += (short)sinfIncreStamina;
 
 Physical Training passive adds a percentage bonus:
 ```cpp
-sinChar->Stamina[1] += (short)((P_Traning_Stamina[point-1]) * (Stamina[1] / 100.0f));
+sinChar->Stamina[1] += (short)((SKILL_PHYSICAL_TRANING.Stamina[point-1]) * (Stamina[1] / 100.0f));
 ```
 
 `StaminaFunction` is set from `JobDataBase` (values 1, 2, or 3) into `smCHAR_INFO::StaminaFunction` by `SearchJobAndSetting()`, but there is no `switch(StaminaFunction)` in the live `SetItemToChar()` code — all classes use the single formula above.
@@ -742,7 +742,7 @@ SetItemToChar() pipeline
 ## Connections to Other Domains
 
 - **[gameplay/character-system.md](character-system.md)**: The `smCHAR` class that wraps `smCHAR_INFO`; motion state machine; how stats affect physics (weight affects move speed via `fNowWeight/fMaxWeight` ratio in the Move_Speed formula).
-- **[gameplay/skills.md](skills.md)**: Skill points are a parallel currency to stat points; many skills in `SetItemToChar()` inject bonuses (`sinSkillDamage`, `sinAdd_Critical_Hit`, `Mental_Mastery_Mana`, `P_Traning_Stamina`, `Boost_Health_Life`, etc.) before final stat values are sealed. Continuous skills (e.g., `SKILL_DRASTIC_SPIRIT`, `SKILL_HOLY_BODY`) modify Defence and Absorption directly.
+- **[gameplay/skills.md](skills.md)**: Skill points are a parallel currency to stat points; many skills in `SetItemToChar()` inject bonuses (`sinSkillDamage`, `sinAdd_Critical_Hit`, `SKILL_MENTAL_MASTERY.Mana`, `SKILL_PHYSICAL_TRANING.Stamina`, `SKILL_BOOST_HEALTH.Life`, etc.) before final stat values are sealed. Continuous skills (e.g., `SKILL_DRASTIC_SPIRIT`, `SKILL_HOLY_BODY`) modify Defence and Absorption directly.
 - **[gameplay/quests-and-npc.md](quests-and-npc.md)**: `QUESTBIT_LEVEL_*` constants in `sinQuest.h` are set by quest completion and control both stat bonuses (via `GetStatePoint_LevelQuest()`) and the +40 HP bonus.
 - **Combat/Damage** (no doc yet): `Attack_Damage[2]`, `Critical_Hit`, `Defence`, and `Absorption` from `smCHAR_INFO` are consumed by the damage resolution code in `src/game/combat/Damage.cpp` and `Server/OnSever.cpp`.
 - **Inventory/Items** (`src/game/items/sinInvenTory.cpp`): Item stat bonuses feed into local accumulator variables (`sinAttack_Rating`, `sinAttack_Damage[]`, `sinDefense`, `sinAbsorption`, etc.) that are summed during the item scan loop in `SetItemToChar()` starting around line 5260.

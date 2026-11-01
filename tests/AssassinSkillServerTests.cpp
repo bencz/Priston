@@ -27,9 +27,9 @@ void TestSingleTarget()
 
     struct Boost { int play; const int* table; };
     const Boost boosts[] = {
-        {SKILL_PLAY_RUNNING_HIT, Running_Hit_Damage}, {SKILL_PLAY_VENOM_TALON, Venom_Talon_Damage},
-        {SKILL_PLAY_SORE_SWORD, Sore_Sword_Damage}, {SKILL_PLAY_BEAT_UP, Beat_Up_Damage},
-        {SKILL_PLAY_FROST_WIND, Frost_Wind_Damage}, {SKILL_PLAY_PASTING_SHADOW, Pasting_Shadow_Damage},
+        {SKILL_PLAY_RUNNING_HIT, SkillLevels<SKILL_RUNNING_HIT, SkillColumn::Damage>().data()}, {SKILL_PLAY_VENOM_TALON, SkillLevels<SKILL_VENOM_TALON, SkillColumn::Damage>().data()},
+        {SKILL_PLAY_SORE_SWORD, SkillLevels<SKILL_SORE_SWORD, SkillColumn::Damage>().data()}, {SKILL_PLAY_BEAT_UP, SkillLevels<SKILL_BEAT_UP, SkillColumn::Damage>().data()},
+        {SKILL_PLAY_FROST_WIND, SkillLevels<SKILL_FROST_WIND, SkillColumn::Damage>().data()}, {SKILL_PLAY_PASTING_SHADOW, SkillLevels<SKILL_PASTING_SHADOW, SkillColumn::Damage>().data()},
     };
     for (const auto& boost : boosts)
         for (int point = 1; point <= 10; ++point)
@@ -45,7 +45,7 @@ void TestSingleTarget()
 
     for (int point = 1; point <= 10; ++point)
     {
-        const int low = Stinger_Damage[point - 1][0], high = Stinger_Damage[point - 1][1];
+        const int low = SkillLevelRanges<SKILL_STINGER, SkillColumn::Damage>()[point - 1][0], high = SkillLevelRanges<SKILL_STINGER, SkillColumn::Damage>()[point - 1][1];
         SingleHit undead(SKILL_PLAY_STINGER, point, 1000);
         Require(rsSetSkillAttack(assassin.get(), monster.get(), &undead.attack, &undead.packet), "Stinger refused");
         Require(undead.attack.Power >= 1000 + low && undead.attack.Power <= 1000 + high, "Stinger damage out of range");
@@ -69,8 +69,8 @@ void TestRange()
     {
         RangeHit shock(SKILL_PLAY_SOUL_SHOCK, point, 3);
         Require(rsSetSkillRangeAttack(assassin.get(), nullptr, &shock.attack, &shock.area, &shock.packet) &&
-            shock.area.AttackState == 2 && shock.area.AttackSize == Soul_Shock_Range[point - 1] &&
-            shock.area.Power == Soul_Shock_Time[point - 1], "Soul Shock is not a stun area");
+            shock.area.AttackState == 2 && shock.area.AttackSize == SkillLevels<SKILL_SOUL_SHOCK, SkillColumn::Range>()[point - 1] &&
+            shock.area.Power == SkillLevels<SKILL_SOUL_SHOCK, SkillColumn::Time>()[point - 1], "Soul Shock is not a stun area");
 
         RangeHit wisp(SKILL_PLAY_WISP, point, 3);
         Require(!rsSetSkillRangeAttack(assassin.get(), nullptr, &wisp.attack, &wisp.area, &wisp.packet),
@@ -80,16 +80,16 @@ void TestRange()
         RangeHit beat(SKILL_PLAY_BEAT_UP, point, 3);
         Require(rsSetSkillRangeAttack(assassin.get(), target.get(), &beat.attack, &beat.area, &beat.packet) &&
             beat.area.AttackState == 0 && beat.area.AttackSize == Beat_Up_Range, "Beat Up shock wave refused");
-        const int full = 100 + 100 * Beat_Up_Damage[point - 1] / 100;
+        const int full = 100 + 100 * SkillLevels<SKILL_BEAT_UP, SkillColumn::Damage>()[point - 1] / 100;
         Require(beat.attack.Power == full && beat.area.Power == full / 2, "Beat Up damage split mismatch");
         Require(beat.area.TargetCount == 2 && beat.area.dwTarObjectSerial[0] != 101 && beat.area.dwTarObjectSerial[1] != 101,
             "Beat Up's target stayed in the splash");
 
-        RangeHit poison(SKILL_PLAY_POLLUTION, point, Pollution_Hits[point - 1], 0, 400, 600);
+        RangeHit poison(SKILL_PLAY_POLLUTION, point, SkillLevels<SKILL_POLLUTION, SkillColumn::Hits>()[point - 1], 0, 400, 600);
         Require(rsSetSkillRangeAttack(assassin.get(), nullptr, &poison.attack, &poison.area, &poison.packet) &&
             poison.area.AttackState == 106 && poison.area.Power >= 200 && poison.area.Power <= 300,
             "Pollution's hit is not half the weapon damage with poison");
-        RangeHit crowd(SKILL_PLAY_POLLUTION, point, Pollution_Hits[point - 1] + 1);
+        RangeHit crowd(SKILL_PLAY_POLLUTION, point, SkillLevels<SKILL_POLLUTION, SkillColumn::Hits>()[point - 1] + 1);
         Require(!rsSetSkillRangeAttack(assassin.get(), nullptr, &crowd.attack, &crowd.area, &crowd.packet),
             "Pollution exceeded its target count");
         RangeHit spear(SKILL_PLAY_POLLUTION, point, 1);
@@ -106,12 +106,12 @@ void TestWispWeakening()
 {
     auto monster = Monster(102);
     monster->smCharInfo.Resistance[sITEMINFO_BIONIC] = 50;
-    ApplyHolyMind(monster.get(), Wisp_Damage[9], Wisp_Time[9]);
-    Require(monster->PlayHolyMind[0] == Wisp_Damage[9] && monster->PlayHolyMind[1] == (Wisp_Time[9] << 4) / 2,
+    ApplyHolyMind(monster.get(), SkillLevels<SKILL_WISP, SkillColumn::Damage>()[9], SkillLevels<SKILL_WISP, SkillColumn::Time>()[9]);
+    Require(monster->PlayHolyMind[0] == SkillLevels<SKILL_WISP, SkillColumn::Damage>()[9] && monster->PlayHolyMind[1] == (SkillLevels<SKILL_WISP, SkillColumn::Time>()[9] << 4) / 2,
         "Wisp ignored the monster's bionic resistance");
     auto immune = Monster(103);
     immune->smCharInfo.Resistance[sITEMINFO_BIONIC] = 100;
-    ApplyHolyMind(immune.get(), Wisp_Damage[9], Wisp_Time[9]);
+    ApplyHolyMind(immune.get(), SkillLevels<SKILL_WISP, SkillColumn::Damage>()[9], SkillLevels<SKILL_WISP, SkillColumn::Time>()[9]);
     Require(immune->PlayHolyMind[1] == 0, "A bionic-immune monster was weakened");
 }
 
@@ -122,11 +122,11 @@ void TestStealth()
     for (DWORD point = 0; point < 10; ++point)
     {
         assassin->dwSkill_Vanish_Param = pikeman->dwSkill_Vanish_Param = point;
-        Require(StealthDamagePercent(assassin.get()) == Blind_Damage[point] &&
-            StealthSightPercent(assassin.get()) == Blind_Sight[point], "Blind does not read its own tables");
-        Require(StealthDamagePercent(pikeman.get()) == Vanish_Damage[point] &&
-            StealthSightPercent(pikeman.get()) == Vanish_Range[point], "Vanish tables changed");
-        Require(Blind_Sight[point] < 0, "Blind must shrink monster sight");
+        Require(StealthDamagePercent(assassin.get()) == SkillLevels<SKILL_BLIND, SkillColumn::Damage>()[point] &&
+            StealthSightPercent(assassin.get()) == SkillLevels<SKILL_BLIND, SkillColumn::Sight>()[point], "Blind does not read its own tables");
+        Require(StealthDamagePercent(pikeman.get()) == SkillLevels<SKILL_VANISH, SkillColumn::Damage>()[point] &&
+            StealthSightPercent(pikeman.get()) == SkillLevels<SKILL_VANISH, SkillColumn::Range>()[point], "Vanish tables changed");
+        Require(SkillLevels<SKILL_BLIND, SkillColumn::Sight>()[point] < 0, "Blind must shrink monster sight");
     }
 }
 
@@ -140,8 +140,8 @@ void TestTierFive()
     auto monster = Monster(500);
     struct Boost { int play; const int* table; };
     const Boost boosts[] = {
-        {SKILL_PLAY_RISING_SLASH, Rising_Slash_Damage}, {SKILL_PLAY_VIOLENT_STAB, Violent_Stab_Damage},
-        {SKILL_PLAY_STORM, Storm_Damage},
+        {SKILL_PLAY_RISING_SLASH, SkillLevels<SKILL_RISING_SLASH, SkillColumn::Damage>().data()}, {SKILL_PLAY_VIOLENT_STAB, SkillLevels<SKILL_VIOLENT_STAB, SkillColumn::Damage>().data()},
+        {SKILL_PLAY_STORM, SkillLevels<SKILL_STORM, SkillColumn::Damage>().data()},
     };
     for (const auto& boost : boosts)
         for (int point = 1; point <= 10; ++point)
@@ -157,14 +157,14 @@ void TestTierFive()
     // Shadow Bomb: Land Mining's rate on its own roll, plus the attack damage (100), on at most MaxHits targets.
     for (int point = 1; point <= 10; ++point)
     {
-        const int* damage = Shadow_Bomb_Damage[point - 1];
-        const int rate = Land_Mining_Rate[point - 1];
-        RangeHit bomb(SKILL_PLAY_SHADOW_BOMB, point, Shadow_Bomb_MaxHits[point - 1]);
+        const int* damage = SkillLevelRanges<SKILL_SHADOW_BOMB, SkillColumn::Damage>()[point - 1].data();
+        const int rate = SkillLevels<SKILL_LAND_MINING, SkillColumn::Rate>()[point - 1];
+        RangeHit bomb(SKILL_PLAY_SHADOW_BOMB, point, SkillLevels<SKILL_SHADOW_BOMB, SkillColumn::MaxHits>()[point - 1]);
         Require(rsSetSkillRangeAttack(assassin.get(), nullptr, &bomb.attack, &bomb.area, &bomb.packet) &&
-            bomb.area.AttackState == 0 && bomb.area.AttackSize == Shadow_Bomb_Range[point - 1] &&
+            bomb.area.AttackState == 0 && bomb.area.AttackSize == SkillLevels<SKILL_SHADOW_BOMB, SkillColumn::Range>()[point - 1] &&
             bomb.area.Power >= damage[0] + damage[0] * rate / 100 + 100 &&
             bomb.area.Power <= damage[1] + damage[1] * rate / 100 + 100, "Shadow Bomb damage mismatch");
-        RangeHit crowded(SKILL_PLAY_SHADOW_BOMB, point, Shadow_Bomb_MaxHits[point - 1] + 1);
+        RangeHit crowded(SKILL_PLAY_SHADOW_BOMB, point, SkillLevels<SKILL_SHADOW_BOMB, SkillColumn::MaxHits>()[point - 1] + 1);
         Require(!rsSetSkillRangeAttack(assassin.get(), nullptr, &crowded.attack, &crowded.area, &crowded.packet),
             "Shadow Bomb hit more than its maximum");
         RangeHit foreign(SKILL_PLAY_SHADOW_BOMB, point, 1);

@@ -80,7 +80,7 @@ int smCHAR::EventSkill()
 		//메카닉붐
 		if( chrAttackTarget ) {
 			if ( point ) {
-				damage = GetRandomPos( Mechanic_Bomb_Damage[point-1][0] , Mechanic_Bomb_Damage[point-1][1] )/2;
+				damage = GetRandomPos( SkillLevelRanges<SKILL_MECHANIC_BOMB, SkillColumn::Damage>()[point-1][0] , SkillLevelRanges<SKILL_MECHANIC_BOMB, SkillColumn::Damage>()[point-1][1] )/2;
 				StartSkillDest(pX,pY+30*fONE,pZ , chrAttackTarget->pX,chrAttackTarget->pY,chrAttackTarget->pZ, SKILL_MECHANIC_BOMB , point );
 				SkillPlaySound( SKILL_SOUND_MECHANIC_BOMB1 , pX,pY,pZ );			//스킬 효과음
 
@@ -111,9 +111,8 @@ int smCHAR::EventSkill()
 		if ( this==lpCurPlayer && chrAttackTarget && MotionEvent<2 ) {
 			if ( AttackCritcal>=0 ) {
 				temp = smCharInfo.Attack_Rating;
-				smCharInfo.Attack_Rating += Impact_Attack_Rating[point-1];
+				smCharInfo.Attack_Rating += SkillLevels<SKILL_IMPACT, SkillColumn::AttackRating>()[point-1];
 				//공격 전송
-				//cnt = SendTransAttack( chrAttackTarget , smWsockServer , 0 , Impact_Damage[point-1] );
 				cnt = dm_SendTransDamage( chrAttackTarget , 0,0 , 0, 0, lpCurPlayer->AttackSkil , TRUE );
 				smCharInfo.Attack_Rating = temp;
 
@@ -197,12 +196,6 @@ int smCHAR::EventSkill()
 				//SkillPlaySound( SKILL_SOUND_MECHANIC_BOMB1 , pX,pY,pZ );			//스킬 효과음
 
 				if ( this==lpCurPlayer ) {
-					/*
-					damage = GetRandomPos( Spark_Damage[point-1][0] , Spark_Damage[point-1][1] )/2;
-					Skil_RangeAttack( chrAttackTarget->pX, chrAttackTarget->pY, chrAttackTarget->pZ, Spark_Area[point-1]*fONE , damage , 0 );
-					//상대 캐릭터에 공격 가함 
-					QuickSendTransAttack( chrAttackTarget , damage );
-					*/
 					//범위형 공격 범위 선정 (원)
 					dm_SelectRange( chrAttackTarget->pX, chrAttackTarget->pY, chrAttackTarget->pZ, 80+(point*5) , FALSE );
 					//범위공격 설정후 전송
@@ -231,7 +224,7 @@ int smCHAR::EventSkill()
 
 		if ( this==lpCurPlayer && chrAttackTarget && MotionEvent==1 ) {
 			temp = smCharInfo.Attack_Rating;
-			smCharInfo.Attack_Rating += Grand_Smash_AttackRate[point-1];
+			smCharInfo.Attack_Rating += SkillLevels<SKILL_GRAND_SMASH, SkillColumn::AttackRate>()[point-1];
 			//공격 전송
 			cnt = dm_SendTransDamage( chrAttackTarget , 0,0 , 0, 0, lpCurPlayer->AttackSkil , TRUE );
 			smCharInfo.Attack_Rating = temp;
@@ -253,7 +246,7 @@ int smCHAR::EventSkill()
 				Pos1.y = y;
 				Pos1.z = z;
 				*/
-				AssaParticle_SparkShieldStart( this , Spark_Shield_Time[point-1] );
+				AssaParticle_SparkShieldStart( this , SkillLevels<SKILL_SPARK_SHIELD, SkillColumn::Time>()[point-1] );
 				SkillPlaySound( SKILL_SOUND_SKILL_SPARK3	 , pX,pY,pZ );
 			//}
 		}
@@ -314,7 +307,7 @@ int smCHAR::EventSkill()
 
 		if ( this==lpCurPlayer ) {
 			//범위형 공격 범위 선정 (디바인 라이트닝)
-			dm_SelectDamageCount( this , VenomSpear_Num[ point-1 ] , VenomSpear_Range[ point-1 ] );
+			dm_SelectDamageCount( this , SkillLevels<SKILL_VENOM_SPEAR, SkillColumn::Num>()[ point-1 ] , SkillLevels<SKILL_VENOM_SPEAR, SkillColumn::Range>()[ point-1 ] );
 			//범위공격 설정후 전송
 			dm_SendRangeDamage( pX,pY,pZ, 0 ,smCharInfo.Attack_Damage[0], smCharInfo.Attack_Damage[1], 0, 0, AttackSkil );
 		}
@@ -331,12 +324,12 @@ int smCHAR::EventSkill()
 		SkillPlaySound( SKILL_SOUND_SKILL_VANISH2	 , pX,pY,pZ );
 
 		if ( lpCurPlayer==this ) {
-			PlayVanish = Vanish_Time[point-1]*70;
+			PlayVanish = SkillLevels<SKILL_VANISH, SkillColumn::Time>()[point-1]*70;
 			PlayVague = 0;
 			SendProcessSKillToServer( SKILL_PLAY_VANISH , point , 0, 0 );
 
 			if( PostEffectsEnabled() ) {
-				dwM_BlurTime=dwPlayTime+Vanish_Time[point-1]*1000;
+				dwM_BlurTime=dwPlayTime+SkillLevels<SKILL_VANISH, SkillColumn::Time>()[point-1]*1000;
 				SetFilterEffect( FILTER_EFFECT_SET_MOTION_BLUR, 80 );
 			}
 		}
@@ -394,21 +387,10 @@ int smCHAR::EventSkill()
 		if ( chrAttackTarget && GetAttackPoint( &x,&y,&z )==TRUE ) {
 			StartSkillDest( x,y,z, chrAttackTarget->pX,chrAttackTarget->pY,chrAttackTarget->pZ, SKILL_ARROW_OF_RAGE , point );
 
-/*
-//에로우 오브 레이지 
-int A_Rage_ArrowNum[10]   = {2,3,4,5,6,7,8,9,10,11};
-int A_Rage_Damage[10]     = {4,4,4,4,3,3,3,3,2,2};
-int A_Rage_Area[10]	  = {60,65,70,75,80,85,90,95,100,110}; 	
-*/
 			if ( this==lpCurPlayer && chrAttackTarget ) {
 				//공격 전송
-				/*
-				cnt = GetRandomPos( smCharInfo.Attack_Damage[0] , smCharInfo.Attack_Damage[1] );
-				cnt += smCharInfo.Level/A_Rage_Damage[ point-1 ];
-				Skil_RangeAttack( chrAttackTarget->pX, chrAttackTarget->pY, chrAttackTarget->pZ, A_Rage_Area[point-1]*fONE , cnt , 0 );
-				*/
 				//범위형 공격 범위 선정 (원)
-				dm_SelectRange( chrAttackTarget->pX, chrAttackTarget->pY, chrAttackTarget->pZ, A_Rage_Area[point-1] , FALSE );
+				dm_SelectRange( chrAttackTarget->pX, chrAttackTarget->pY, chrAttackTarget->pZ, SkillLevels<SKILL_ARROW_OF_RAGE, SkillColumn::Area>()[point-1] , FALSE );
 				//범위공격 설정후 전송
 				dm_SendRangeDamage( chrAttackTarget->pX, chrAttackTarget->pY, chrAttackTarget->pZ, 0 ,0, 0, 0, 0, lpCurPlayer->AttackSkil );
 
@@ -553,29 +535,8 @@ int A_Rage_Area[10]	  = {60,65,70,75,80,85,90,95,100,110};
 		}
 		WeaponPlaySound( this );
 
-		if ( this==lpCurPlayer && chrAttackTarget && MotionEvent<T_Impact_Hit[point-1] ) {
+		if ( this==lpCurPlayer && chrAttackTarget && MotionEvent<SkillLevels<SKILL_TRIPLE_IMPACT, SkillColumn::Hit>()[point-1] ) {
 			if ( AttackCritcal>=0 ) {
-/*
-				if ( (rand()%100)<sinGetCritical( chrAttackTarget->smCharInfo.Level ) )
-					AttackCritcal = TRUE;			//크리티컬 공격 성공
-				else
-					AttackCritcal = FALSE;
-
-				if ( AttackCritcal==FALSE ) {
-
-					if ( MotionEvent==1 )
-						AttackCritcal = TRUE;
-
-					//공격 전송
-					cnt = SendTransAttack( chrAttackTarget , smWsockServer , 0 , T_Impact_Damage[point-1] );
-
-					AttackCritcal = FALSE;
-				}
-				else {
-					//공격 전송
-					cnt = SendTransAttack( chrAttackTarget , smWsockServer , 0 , T_Impact_Damage[point-1] );
-				}
-*/
 				cnt = dm_SendTransDamage( chrAttackTarget , 0,0 , 0, 0, lpCurPlayer->AttackSkil , TRUE );
 
 				if ( cnt>0 ) {
@@ -612,12 +573,6 @@ int A_Rage_Area[10]	  = {60,65,70,75,80,85,90,95,100,110};
 
 				if ( this==lpCurPlayer && chrAttackTarget ) {
 					//마지막 공격 미리 보냄
-					/*
-					cnt = GetRandomPos( smCharInfo.Attack_Damage[0] , smCharInfo.Attack_Damage[1] );
-					cnt += (cnt*R_Zecram_Damage[point-1])/100;
-					cnt >>=1;
-					Skil_RangeAttack( lpCurPlayer->pX, lpCurPlayer->pY, lpCurPlayer->pZ, 70*fONE , cnt , 100 );	//100은 불 속성
-					*/
 					//범위형 공격 범위 선정 (원)
 					dm_SelectRange( lpCurPlayer->pX, lpCurPlayer->pY, lpCurPlayer->pZ, 70 , FALSE );
 					//범위공격 설정후 전송
@@ -632,7 +587,6 @@ int A_Rage_Area[10]	  = {60,65,70,75,80,85,90,95,100,110};
 		break;
 	case SKILL_PLAY_ROAR:
 		//로어
-		//Skil_RangeEffect( this , Roar_Range[point-1] , SKILL_PLAY_ROAR , 0 , point );
 		break;
 
 	case SKILL_PLAY_AVANGING_CRASH:
@@ -657,7 +611,7 @@ int A_Rage_Area[10]	  = {60,65,70,75,80,85,90,95,100,110};
 			//명중력 증가
 			x = lpCurPlayer->smCharInfo.Attack_Rating;
 
-			smCharInfo.Attack_Rating += (smCharInfo.Attack_Rating * A_Crash_AttackRate[point-1])/100;
+			smCharInfo.Attack_Rating += (smCharInfo.Attack_Rating * SkillLevels<SKILL_AVANGING_CRASH, SkillColumn::AttackRate>()[point-1])/100;
 
 			cnt = dm_SendTransDamage( chrAttackTarget , cSkill.GetSkillPoint(SKILL_BRUTAL_SWING)  ,0 , 0, 0, AttackSkil , TRUE );
 
@@ -737,14 +691,6 @@ int A_Rage_Area[10]	  = {60,65,70,75,80,85,90,95,100,110};
 		WeaponPlaySound( this );
 
 		if ( this==lpCurPlayer && chrAttackTarget && MotionEvent<2 ) {
-/*
-			if ( (rand()%100)<(sinGetCritical( chrAttackTarget->smCharInfo.Level )+D_Crash_Critical[point-1] ))
-				lpCurPlayer->AttackCritcal = TRUE;			//크리티컬 공격 성공
-			else
-				lpCurPlayer->AttackCritcal = FALSE;
-
-			cnt = lpCurPlayer->SendTransAttack( chrAttackTarget , smWsockServer , 0 , D_Crash_Damage[point-1] );
-*/
 
 			cnt = dm_SendTransDamage( chrAttackTarget , 0,0 , 0, 0, lpCurPlayer->AttackSkil , TRUE );
 
@@ -796,7 +742,7 @@ int A_Rage_Area[10]	  = {60,65,70,75,80,85,90,95,100,110};
 
 	case SKILL_PLAY_DIVINE_INHALATION:
 		//디바인인홀레이션
-		AssaParticle_DivineInhalationStart( this , D_Inhalation_Time[ point-1 ] );
+		AssaParticle_DivineInhalationStart( this , SkillLevels<SKILL_DIVINE_INHALATION, SkillColumn::Time>()[ point-1 ] );
 		break;
 
 	case SKILL_PLAY_HOLY_INCANTATION:
@@ -834,7 +780,7 @@ int A_Rage_Area[10]	  = {60,65,70,75,80,85,90,95,100,110};
 
 			x = smCharInfo.Attack_Rating;
 
-			smCharInfo.Attack_Rating += (smCharInfo.Attack_Rating*Grand_Cross_AttackRate[point-1])/100;
+			smCharInfo.Attack_Rating += (smCharInfo.Attack_Rating*SkillLevels<SKILL_GRAND_CROSS, SkillColumn::AttackRate>()[point-1])/100;
 
 			cnt = dm_SendTransDamage( chrAttackTarget , 0,0 , 0, 0, lpCurPlayer->AttackSkil , TRUE );
 
@@ -914,15 +860,6 @@ int A_Rage_Area[10]	  = {60,65,70,75,80,85,90,95,100,110};
 
 	case SKILL_PLAY_SPLIT_JAVELIN:
 		if ( chrAttackTarget && AttackCritcal>=0 && GetAttackPoint( &x,&y,&z )==TRUE ) {
-			/*
-			Pos1.x = x;
-			Pos1.y = y;
-			Pos1.z = z;
-			Pos2.x = chrAttackTarget->pX;
-			Pos2.y = chrAttackTarget->pY+28*fONE;
-			Pos2.z = chrAttackTarget->pZ;
-			AssaParticle_SplitJavelin( &Pos1, &Pos2 , Split_Javelin_AttackNum[point-1] );
-			*/
 			SkillPlaySound( SKILL_SOUND_SKILL_SPLIT_JAVELIN2	 , pX,pY,pZ );
 
 		}
@@ -931,14 +868,14 @@ int A_Rage_Area[10]	  = {60,65,70,75,80,85,90,95,100,110};
 	case SKILL_PLAY_TRIUMPH_OF_VALHALLA:
 		if ( chrAttackTarget ) {
 			if ( chrAttackTarget->smCharInfo.State==smCHAR_STATE_USER ) {
-				AssaParticle_TriumphOfValhallaMember( this , chrAttackTarget , T_Of_Valhalla_Time[ point-1 ] );
+				AssaParticle_TriumphOfValhallaMember( this , chrAttackTarget , SkillLevels<SKILL_TRIUMPH_OF_VALHALLA, SkillColumn::Time>()[ point-1 ] );
 				if ( this==lpCurPlayer ) {
 					SendProcessSKillToServer( SKILL_PLAY_TRIUMPH_OF_VALHALLA , point , chrAttackTarget->dwObjectSerial, smCharInfo.Level );
 				}
 			}
 		}
 		else {
-			AssaParticle_TriumphOfValhalla( this , T_Of_Valhalla_Time[ point-1 ] );
+			AssaParticle_TriumphOfValhalla( this , SkillLevels<SKILL_TRIUMPH_OF_VALHALLA, SkillColumn::Time>()[ point-1 ] );
 		}
 		break;
 
@@ -1030,7 +967,7 @@ int A_Rage_Area[10]	  = {60,65,70,75,80,85,90,95,100,110};
 
 		if ( this==lpCurPlayer ) {
 			//범위형 공격 범위 선정 (디바인 라이트닝)
-			dm_SelectDamageCount( this , Divine_Lightning_Num[ point-1 ] , 180 );
+			dm_SelectDamageCount( this , SkillLevels<SKILL_DIVINE_LIGHTNING, SkillColumn::Num>()[ point-1 ] , 180 );
 			//범위공격 설정후 전송
 			dm_SendRangeDamage( pX,pY,pZ, 0 ,
 				cInvenTory.InvenItem[ sInven[0].ItemIndex-1 ].sItemInfo.Damage[0],
@@ -1060,15 +997,9 @@ int A_Rage_Area[10]	  = {60,65,70,75,80,85,90,95,100,110};
 		break;
 	case SKILL_PLAY_GREAT_HEALING:
 		if ( this==lpCurPlayer ) {
-			/*
-			CheckCharForm();
-			sinSetLife( sinGetLife()+GetRandomPos(Grand_Healing[point-1][0] , Grand_Healing[point-1][1] ));
-			ResetEnergyGraph( 0 );						//에너지 그래프 첵크 초기화
-			ReformCharForm();
-			*/
 			int dist , ddist;
 
-			ddist = Grand_Healing_Range[point-1];
+			ddist = SkillLevels<SKILL_GRAND_HEALING, SkillColumn::Range>()[point-1];
 			ddist *= ddist;
 
 			//파티원들 힐링 이펙트
@@ -1140,10 +1071,10 @@ int A_Rage_Area[10]	  = {60,65,70,75,80,85,90,95,100,110};
 
 	case SKILL_PLAY_VIRTUAL_LIFE:
 		if ( chrAttackTarget ) {
-			AssaParticle_VirtualLife( chrAttackTarget , Virtual_Life_Time[ point-1 ] );
+			AssaParticle_VirtualLife( chrAttackTarget , SkillLevels<SKILL_VIRTUAL_LIFE, SkillColumn::Time>()[ point-1 ] );
 		}
 		else {
-			AssaParticle_VirtualLife( this , Virtual_Life_Time[ point-1 ] );
+			AssaParticle_VirtualLife( this , SkillLevels<SKILL_VIRTUAL_LIFE, SkillColumn::Time>()[ point-1 ] );
 		}
 		SkillPlaySound( SKILL_SOUND_SKILL_VIRTUAL_LIFE	 , pX,pY,pZ );
 		break;
@@ -1208,7 +1139,6 @@ int A_Rage_Area[10]	  = {60,65,70,75,80,85,90,95,100,110};
 			AssaParticle_EnchantWeaponJinMember(chrAttackTarget); //Member에게 쓰는 효과 이펙트
 /*
 			//시현시 해당 캐릭에 적용 시작 이펙트 출력
-			//cnt = Enchant_Weapon_Time[(point&0xF)-1];
 			switch( (point>>4) ) {
 				case 0:
 					//AssaParticle_EnchantWeaponIceJang( lpTarChar , cnt );
@@ -1226,7 +1156,7 @@ int A_Rage_Area[10]	  = {60,65,70,75,80,85,90,95,100,110};
 		else {
 			if ( this==lpCurPlayer ) {
 				SendProcessSKillToServer( SKILL_PLAY_ENCHANT_WEAPON , point , lpCurPlayer->dwObjectSerial, param );
-				cSkill.SetEnchant_Weapon( Enchant_Weapon_Time[point-1],point);
+				cSkill.SetEnchant_Weapon( SkillLevels<SKILL_ENCHANT_WEAPON, SkillColumn::Time>()[point-1],point);
 			}
 		}
 		break;
@@ -1248,7 +1178,7 @@ int A_Rage_Area[10]	  = {60,65,70,75,80,85,90,95,100,110};
 
 
 	case SKILL_PLAY_ENERGY_SHIELD:
-		AssaParticle_EnergyShield( this , Energy_Shield_Time[point-1] );
+		AssaParticle_EnergyShield( this , SkillLevels<SKILL_ENERGY_SHIELD, SkillColumn::Time>()[point-1] );
 		SkillPlaySound( SKILL_SOUND_SKILL_ENERGY_SHIELD	 , pX,pY,pZ );
 		break;
 
@@ -1258,7 +1188,7 @@ int A_Rage_Area[10]	  = {60,65,70,75,80,85,90,95,100,110};
 
 		if ( this==lpCurPlayer && MotionEvent<2 ) {
 			//범위형 공격 범위 선정 (원)
-			dm_SelectRange( pX, pY, pZ, Diastrophism_Area[point-1] , FALSE );
+			dm_SelectRange( pX, pY, pZ, SkillLevels<SKILL_DIASTROPHISM, SkillColumn::Area>()[point-1] , FALSE );
 
 			//범위공격 설정후 전송
 			dm_SendRangeDamage( pX, pY, pZ, 0,
@@ -1269,18 +1199,18 @@ int A_Rage_Area[10]	  = {60,65,70,75,80,85,90,95,100,110};
 		break;
 
 	case SKILL_PLAY_SPIRIT_ELEMENTAL:
-		AssaParticle_SpiritElemental( this , Spirit_Elemental_Time[point-1] );
+		AssaParticle_SpiritElemental( this , SkillLevels<SKILL_SPIRIT_ELEMENTAL, SkillColumn::Time>()[point-1] );
 		SkillPlaySound( SKILL_SOUND_SKILL_SPIRIT_ELEMENTAL	 , pX,pY,pZ );
 		break;
 
 	case SKILL_PLAY_DANCING_SWORD:
 		switch( param ) {
 		case 0:		//얼음
-			AssaParticle_DancingSwordIce( this , Dancing_Sword_Time[ point-1 ] , point );
+			AssaParticle_DancingSwordIce( this , SkillLevels<SKILL_DANCING_SWORD, SkillColumn::Time>()[ point-1 ] , point );
 			break;
 
 		case 1:		//불
-			AssaParticle_DancingSwordFire( this , Dancing_Sword_Time[ point-1 ] , point );
+			AssaParticle_DancingSwordFire( this , SkillLevels<SKILL_DANCING_SWORD, SkillColumn::Time>()[ point-1 ] , point );
 			break;
 		}
 		SkillPlaySound( SKILL_SOUND_SKILL_DANCING_SWORD	 , pX,pY,pZ );
@@ -1297,7 +1227,7 @@ int A_Rage_Area[10]	  = {60,65,70,75,80,85,90,95,100,110};
 
 			if ( lpCurPlayer!=this ) {
 				//범위형 공격 범위 선정 (원)
-				dm_SelectRange( chrAttackTarget->pX, chrAttackTarget->pY, chrAttackTarget->pZ, Impulsion_Range[point-1] , TRUE , Impulsion_LightingNum[point-1] );
+				dm_SelectRange( chrAttackTarget->pX, chrAttackTarget->pY, chrAttackTarget->pZ, SkillLevels<SKILL_IMPULSION, SkillColumn::Range>()[point-1] , TRUE , SkillLevels<SKILL_IMPULSION, SkillColumn::LightningNum>()[point-1] );
 			}
 			else {
 				if ( MotionEvent==1 )
@@ -1321,7 +1251,7 @@ int A_Rage_Area[10]	  = {60,65,70,75,80,85,90,95,100,110};
 
 	case SKILL_PLAY_MAGNETIC_SPHERE:
  		if ( point ) {
-			SkillMetalionSphere( this , (float)Magnetic_Sphere_Time[point-1] , (float)Magnetic_Sphere_AttackDelay[point-1] );
+			SkillMetalionSphere( this , (float)SkillLevels<SKILL_MAGNETIC_SPHERE, SkillColumn::Time>()[point-1] , (float)SkillLevels<SKILL_MAGNETIC_SPHERE, SkillColumn::AttackDelay>()[point-1] );
 
 			SkillPlaySound( SKILL_SOUND_SKILL_SPARK3	 , pX,pY,pZ );
 		}
@@ -1369,14 +1299,14 @@ int A_Rage_Area[10]	  = {60,65,70,75,80,85,90,95,100,110};
 
 	case SKILL_PLAY_BERSERKER:
  		if ( point ) {
-			SkillWarriorBetserker( this , (float)Berserker_Time[point-1] );
+			SkillWarriorBetserker( this , (float)SkillLevels<SKILL_BERSERKER, SkillColumn::Time>()[point-1] );
 			AttackAnger = 200;
 		}
 		break;
 
 	case SKILL_PLAY_CYCLONE_STRIKE:
 		if ( lpCurPlayer!=this ) {
-			dm_SelectRange( pX, pY, pZ, Cyclone_Strike_Area[point-1] , TRUE , Cyclone_Strike_AttackNum[point-1] );
+			dm_SelectRange( pX, pY, pZ, SkillLevels<SKILL_CYCLONE_STRIKE, SkillColumn::Area>()[point-1] , TRUE , SkillLevels<SKILL_CYCLONE_STRIKE, SkillColumn::AttackNum>()[point-1] );
 			dm_AddRangeDamage( chrAttackTarget );			//선택된 범위공격 목록에 캐릭 강제 추가
 		}
 
@@ -1388,7 +1318,7 @@ int A_Rage_Area[10]	  = {60,65,70,75,80,85,90,95,100,110};
 	//파이크맨
 	case SKILL_PLAY_ASSASSIN_EYE:
  		if ( point && chrAttackTarget ) {
-			SkillLancelotAssassinEye( chrAttackTarget , (float)Assassin_Eye_Time[point-1] );
+			SkillLancelotAssassinEye( chrAttackTarget , (float)SkillLevels<SKILL_ASSASSIN_EYE, SkillColumn::Time>()[point-1] );
 		}
 		break;
 
@@ -1471,12 +1401,12 @@ int A_Rage_Area[10]	  = {60,65,70,75,80,85,90,95,100,110};
 
 	case SKILL_PLAY_VAGUE:
 		if ( lpCurPlayer==this ) {
-			PlayVanish = Vague_Time[point-1]*70;
+			PlayVanish = SkillLevels<SKILL_VAGUE, SkillColumn::Time>()[point-1]*70;
 			PlayVague = point;
 			SendProcessSKillToServer( SKILL_PLAY_VAGUE , point , 0, 0 );
 
 			if( PostEffectsEnabled() ) {
-				dwM_BlurTime=dwPlayTime+Vanish_Time[point-1]*1000;
+				dwM_BlurTime=dwPlayTime+SkillLevels<SKILL_VANISH, SkillColumn::Time>()[point-1]*1000;
 				SetFilterEffect( FILTER_EFFECT_SET_MOTION_BLUR, 80 );
 			}
 		}
@@ -1491,7 +1421,7 @@ int A_Rage_Area[10]	  = {60,65,70,75,80,85,90,95,100,110};
 		//793	794	795
 		if ( chrAttackTarget && point ) {
 			for(cnt=0;cnt<7;cnt++) {
-				if ( SkillShadowMasterEvent[ Shadow_Master_ShadowNum[point-1] ][cnt]==MotionEvent ) {
+				if ( SkillShadowMasterEvent[ SkillLevels<SKILL_SHADOW_MASTER, SkillColumn::ShadowNum>()[point-1] ][cnt]==MotionEvent ) {
 
 					if ( AttackCritcal>=0 ) {
 						if ( GetAttackPoint( &x,&y,&z )==TRUE ) {
@@ -1518,7 +1448,7 @@ int A_Rage_Area[10]	  = {60,65,70,75,80,85,90,95,100,110};
 						//WeaponPlaySound( this );
 					}
 
-					if ( lpCurPlayer==this && (SkillEventDamageCount+1)<Shadow_Master_ShadowNum[point-1] ) {
+					if ( lpCurPlayer==this && (SkillEventDamageCount+1)<SkillLevels<SKILL_SHADOW_MASTER, SkillColumn::ShadowNum>()[point-1] ) {
 						x = dm_SendTransDamage( chrAttackTarget , 0,0 , 0, 0, lpCurPlayer->AttackSkil , TRUE );
 						if ( !x )	
 							lpCurPlayer->AttackCritcal = -1;				//빗나감
@@ -1592,7 +1522,7 @@ int A_Rage_Area[10]	  = {60,65,70,75,80,85,90,95,100,110};
 
 	case SKILL_PLAY_FORCE_OF_NATURE:
  		if ( point ) {
-			SkillSagittarionForceOfNature1( this , (float)Force_Of_Nature_Time[point-1] );
+			SkillSagittarionForceOfNature1( this , (float)SkillLevels<SKILL_FORCE_OF_NATURE, SkillColumn::Time>()[point-1] );
 		}
 		break;
 	//나이트
@@ -1601,25 +1531,24 @@ int A_Rage_Area[10]	  = {60,65,70,75,80,85,90,95,100,110};
 			if ( AttackCritcal>=0 )	SkillSaintDivinePiercing( this );
 
 
-			if ( Divine_Piercing_AttackNum[point-1]>=7 ) {
+			if ( SkillLevels<SKILL_DIVINE_PIERCING, SkillColumn::AttackNum>()[point-1]>=7 ) {
 				dwEventFrameExt[0] = (81-10+MotionInfo->StartFrame)*160;
 				dwEventFrameExt[1] = (102-10+MotionInfo->StartFrame)*160;
 				dwEventFrameExt[2] = (120-10+MotionInfo->StartFrame)*160;
 			}
-			else if ( Divine_Piercing_AttackNum[point-1]>=5 ) {
+			else if ( SkillLevels<SKILL_DIVINE_PIERCING, SkillColumn::AttackNum>()[point-1]>=5 ) {
 				dwEventFrameExt[0] = (227-150+MotionInfo->StartFrame)*160;
 			}
 
 
-			if ( MotionEvent==Divine_Piercing_AttackNum[point-1] && AttackCritcal>=0 )
+			if ( MotionEvent==SkillLevels<SKILL_DIVINE_PIERCING, SkillColumn::AttackNum>()[point-1] && AttackCritcal>=0 )
 				SkillPlaySound( SKILL_SOUND_SKILL_DVINE_PIERCING	 , pX,pY,pZ );
 			else
 				WeaponPlaySound( this );
 
 
-			if ( lpCurPlayer==this && MotionEvent<Divine_Piercing_AttackNum[point-1] ) {
+			if ( lpCurPlayer==this && MotionEvent<SkillLevels<SKILL_DIVINE_PIERCING, SkillColumn::AttackNum>()[point-1] ) {
 				//temp = lpCurPlayer->smCharInfo.Attack_Rating;
-				//lpCurPlayer->smCharInfo.Attack_Rating += Divine_Piercing_AddHit[point-1];				//명중력 보강
 				cnt = dm_SendTransDamage( chrAttackTarget , 0,0 , 0, 0, lpCurPlayer->AttackSkil , TRUE );
 				//lpCurPlayer->smCharInfo.Attack_Rating = temp;
 
@@ -1633,7 +1562,7 @@ int A_Rage_Area[10]	  = {60,65,70,75,80,85,90,95,100,110};
 		break;
 	case SKILL_PLAY_GODLY_SHIELD:
  		if ( point ) {
-			SkillSaintGodlyShield( this , (float)Godly_Shield_Time[point-1] );
+			SkillSaintGodlyShield( this , (float)SkillLevels<SKILL_GODLY_SHIELD, SkillColumn::Time>()[point-1] );
 		}
 		break;
 	case SKILL_PLAY_GODS_BLESS:
@@ -1649,7 +1578,7 @@ int A_Rage_Area[10]	  = {60,65,70,75,80,85,90,95,100,110};
 	case SKILL_PLAY_HALL_OF_VALHALLA:
  		if ( point ) {
 			SkillValhallaHallOfValhalla1( this );
-			SkillValhallaHallOfValhallaHandEffect(this,(float)Hall_Of_Valhalla_Time[point-1]);
+			SkillValhallaHallOfValhallaHandEffect(this,(float)SkillLevels<SKILL_HALL_OF_VALHALLA, SkillColumn::Time>()[point-1]);
 		}
 		break;
 	case SKILL_PLAY_X_RAGE:
@@ -1678,7 +1607,7 @@ int A_Rage_Area[10]	  = {60,65,70,75,80,85,90,95,100,110};
 		break;
 	case SKILL_PLAY_FROST_JAVELIN:
 		if ( point ) {
-			SkillParticle_FrostJavelin( this , (float)Frost_Javelin_Time[point-1] );
+			SkillParticle_FrostJavelin( this , (float)SkillLevels<SKILL_FROST_JAVELIN, SkillColumn::Time>()[point-1] );
 /*
 			GetMoveLocation( 0 , 24*fONE, 24*fONE , 0, Angle.y , 0 );
 			Pos1.x = pX+GeoResult_X;
@@ -1762,7 +1691,7 @@ int A_Rage_Area[10]	  = {60,65,70,75,80,85,90,95,100,110};
 				}
 			}
 			else {
-				cnt = Regeneration_Field_Area[point-1];
+				cnt = SkillLevels<SKILL_REGENERATION_FIELD, SkillColumn::Area>()[point-1];
 				cnt *= cnt;
 				if ( GetDistanceDbl( pX , pZ , lpCurPlayer->pX , lpCurPlayer->pZ )<cnt && abs( lpCurPlayer->pY-pY )<16*fONE ) {
 					cSkill.Regeneration_Field( 5 , point , 1 );		//재생력 추가
@@ -1774,8 +1703,7 @@ int A_Rage_Area[10]	  = {60,65,70,75,80,85,90,95,100,110};
 		if ( chrAttackTarget && point ) {
 
 			//범위형 공격 범위 선정 (체인라이트닝)
-			//dm_SelectDamageCount( this , chrAttackTarget , Chain_Lightning_Num[ point-1 ] , Chain_Lightning_Range[point-1] );
-			dm_SelectDamageChainCount( this , chrAttackTarget , Chain_Lightning_Num[ point-1 ] , Chain_Lightning_Range[point-1] );
+			dm_SelectDamageChainCount( this , chrAttackTarget , SkillLevels<SKILL_CHAIN_LIGHTNING, SkillColumn::Num>()[ point-1 ] , SkillLevels<SKILL_CHAIN_LIGHTNING, SkillColumn::Range>()[point-1] );
 
 			if ( dmSelected_CharCnt>0 ) {
 				if ( this==lpCurPlayer ) {
@@ -1798,7 +1726,7 @@ int A_Rage_Area[10]	  = {60,65,70,75,80,85,90,95,100,110};
 
 	case SKILL_PLAY_SUMMON_MUSPELL:
  		if ( point ) {
-			SkillCelestialMusPel(this,(float)Summon_Muspell_Time[point-1],(float)Summon_Muspell_Attack_Delay[point-1]);
+			SkillCelestialMusPel(this,(float)SkillLevels<SKILL_SUMMON_MUSPELL, SkillColumn::Time>()[point-1],(float)SkillLevels<SKILL_SUMMON_MUSPELL, SkillColumn::AttackDelay>()[point-1]);
 			SkillPlaySound( SKILL_SOUND_SKILL_MUSPELL2	 , pX,pY,pZ );
 		}
 		break;
@@ -1855,7 +1783,7 @@ int A_Rage_Area[10]	  = {60,65,70,75,80,85,90,95,100,110};
 
 			if ( this==lpCurPlayer && MotionEvent<3 ) {
 				//범위형 공격 범위 선정 (원)
-				dm_SelectRange( chrAttackTarget->pX, chrAttackTarget->pY, chrAttackTarget->pZ, Meteo_Area[point-1] , FALSE );
+				dm_SelectRange( chrAttackTarget->pX, chrAttackTarget->pY, chrAttackTarget->pZ, SkillLevels<SKILL_M_METEO, SkillColumn::Area>()[point-1] , FALSE );
 				//범위공격 설정후 전송
 				dm_SendRangeDamage( chrAttackTarget->pX, chrAttackTarget->pY, chrAttackTarget->pZ,  0 , 
 					cInvenTory.InvenItem[ sInven[0].ItemIndex-1 ].sItemInfo.Damage[0],

@@ -8,7 +8,7 @@ int F_Scout_Hawk()
 	
 	int SkillIndex = 0;
 	
-	CheckMana = Scout_Hawk_UseMana[pUseSkill->Point-1];
+	CheckMana = SkillLevels<SKILL_SCOUT_HAWK, SkillColumn::UseMana>()[pUseSkill->Point-1];
 
 	/*
     if( chaPremiumitem.m_ManaReducePotiontime > 0 )	// pluto 마나 리듀스 포션
@@ -36,7 +36,7 @@ int F_Scout_Hawk()
 	//조건 충족시 
 	if(RequireStateCheck(CheckMana)){ 
 		CheckCharForm();
-		pUseSkill->UseTime = Scout_Hawk_UseTime[pUseSkill->Point-1]; 
+		pUseSkill->UseTime = SkillLevels<SKILL_SCOUT_HAWK, SkillColumn::Time>()[pUseSkill->Point-1];
 		sinContinueSkillSet(pUseSkill); 
 		SwitchSkill(pUseSkill);
 		sinSetMana(sinGetMana() - CheckMana);	    //사용된 마나 , 스테미나 , 숙련도 
@@ -72,7 +72,7 @@ int F_Shooting_Mastery()
 int F_Wind_Arrow()
 {//윈드 에로우 
 
-	CheckMana = Wind_Arrow_UseMana[pUseSkill->Point-1];
+	CheckMana = SkillLevels<SKILL_WIND_ARROW, SkillColumn::UseMana>()[pUseSkill->Point-1];
 
 	/*
 	if( chaPremiumitem.m_ManaReducePotiontime > 0 )	// pluto 마나 리듀스 포션
@@ -125,7 +125,7 @@ int F_Wind_Arrow()
 int F_Perfect_Aim()
 {//퍼펙트 에임  
 
-	CheckMana = Perfect_Aim_UseMana[pUseSkill->Point-1];
+	CheckMana = SkillLevels<SKILL_PERFECT_AIM, SkillColumn::UseMana>()[pUseSkill->Point-1];
 
 	/*
 	if( chaPremiumitem.m_ManaReducePotiontime > 0 )	// pluto 마나 리듀스 포션
@@ -185,7 +185,7 @@ int F_Dions_Eye()
 int F_Falcon()
 {//팔콘 
 
-	CheckMana = Falcon_UseMana[pUseSkill->Point-1]; 
+	CheckMana = SkillLevels<SKILL_FALCON, SkillColumn::UseMana>()[pUseSkill->Point-1];
 
 	/*
 	if( chaPremiumitem.m_ManaReducePotiontime > 0 )	// pluto 마나 리듀스 포션
@@ -220,7 +220,7 @@ int F_Falcon()
 			pUseSkill->Mastery =0; //사용후 마스터리 초기화 
 			cSkill.ReformSkillMasteryForm(pUseSkill);// 스킬 마스터리 갱신  
 			
-			pUseSkill->UseTime = Falcon_Time[pUseSkill->Point-1]; 
+			pUseSkill->UseTime = SkillLevels<SKILL_FALCON, SkillColumn::Time>()[pUseSkill->Point-1];
 			sinContinueSkillSet(pUseSkill);
 
 			ReformCharForm();
@@ -239,7 +239,7 @@ int F_Falcon()
 
 int F_Arrow_of_Rage()
 {//에로우 오브 레이지 
-	CheckMana = A_Rage_UseMana[pUseSkill->Point-1];
+	CheckMana = SkillLevels<SKILL_ARROW_OF_RAGE, SkillColumn::UseMana>()[pUseSkill->Point-1];
 
 	/*
 	if( chaPremiumitem.m_ManaReducePotiontime > 0 )	// pluto 마나 리듀스 포션
@@ -291,7 +291,7 @@ int F_Arrow_of_Rage()
 
 int F_Avalanche()
 {//에벨 런츠 
-	CheckMana = Avalanche_UseMana[pUseSkill->Point-1];
+	CheckMana = SkillLevels<SKILL_AVALANCHE, SkillColumn::UseMana>()[pUseSkill->Point-1];
 
 	/*
 	if( chaPremiumitem.m_ManaReducePotiontime > 0 )	// pluto 마나 리듀스 포션
@@ -349,7 +349,7 @@ int F_E_Shot()
 
 int F_G_Falcon()
 {
-	pUseSkill->UseTime = Golden_Falcon_Time[pUseSkill->Point-1]; 
+	pUseSkill->UseTime = SkillLevels<SKILL_GOLDEN_FALCON, SkillColumn::Time>()[pUseSkill->Point-1];
 	sinContinueSkillSet(pUseSkill);
 	sinUseManaStamina(pUseSkill);
 	SwitchSkill(pUseSkill);

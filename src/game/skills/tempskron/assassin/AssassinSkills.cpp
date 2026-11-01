@@ -142,7 +142,7 @@ int F_Venom_Talon()
 
 int F_Alas()
 {
-	pUseSkill->UseTime = Alas_Time[pUseSkill->Point-1];
+	pUseSkill->UseTime = SkillLevels<SKILL_ALAS, SkillColumn::Time>()[pUseSkill->Point-1];
 	sinContinueSkillSet(pUseSkill);
 	sinUseManaStamina(pUseSkill);
 	return TRUE;
@@ -174,7 +174,7 @@ int F_Beat_Up()
 
 int F_Inpes()
 {
-	pUseSkill->UseTime = Inpes_Time[pUseSkill->Point-1];
+	pUseSkill->UseTime = SkillLevels<SKILL_INPES, SkillColumn::Time>()[pUseSkill->Point-1];
 	sinContinueSkillSet(pUseSkill);
 	sinUseManaStamina(pUseSkill);
 	cInvenTory.SetItemToChar();
@@ -183,7 +183,7 @@ int F_Inpes()
 
 int F_Blind()
 {
-	pUseSkill->UseTime = Blind_Time[pUseSkill->Point-1];
+	pUseSkill->UseTime = SkillLevels<SKILL_BLIND, SkillColumn::Time>()[pUseSkill->Point-1];
 	sinContinueSkillSet(pUseSkill);
 	sinUseManaStamina(pUseSkill);
 	return TRUE;
@@ -274,7 +274,7 @@ int AssassinSkillRange( sSKILL *lpSkill )
 	if ( lpSkill->Point<1 || lpSkill->Point>10 ) return 0;
 	switch( lpSkill->CODE ) {
 		case SKILL_STINGER:	return StingerApproach*fONE;
-		case SKILL_WISP:	return Wisp_Range[lpSkill->Point-1]*fONE;
+		case SKILL_WISP:	return SkillLevels<SKILL_WISP, SkillColumn::Range>()[lpSkill->Point-1]*fONE;
 	}
 	return 0;
 }
@@ -317,7 +317,7 @@ int EventAssassinSkill( smCHAR *lpChar )
 
 	case Cast::Debuff:
 		if ( !lpTarget ) break;
-		AssaParticle_CharAura( skill->Event , lpTarget , Wisp_Time[point-1] , skill->Code );
+		AssaParticle_CharAura( skill->Event , lpTarget , SkillLevels<SKILL_WISP, SkillColumn::Time>()[point-1] , skill->Code );
 		if ( local ) SendProcessSKillToServer( skill->Play , point , lpTarget->dwObjectSerial , 0 );
 		break;
 
@@ -328,36 +328,36 @@ int EventAssassinSkill( smCHAR *lpChar )
 		else AssaParticle_CharParticle( skill->Event , lpChar );
 		if ( !local ) break;
 		if ( skill->Play==SKILL_PLAY_SOUL_SHOCK ) {
-			dm_SelectRange( lpChar->pX, lpChar->pY, lpChar->pZ, Soul_Shock_Range[point-1] , FALSE );
+			dm_SelectRange( lpChar->pX, lpChar->pY, lpChar->pZ, SkillLevels<SKILL_SOUL_SHOCK, SkillColumn::Range>()[point-1] , FALSE );
 			dm_SendRangeDamage( lpChar->pX, lpChar->pY, lpChar->pZ, 0 ,0, 0, 0, 0, lpChar->AttackSkil );
 		}
 		else if ( skill->Play==SKILL_PLAY_SHADOW_BOMB ) {
-			dm_SelectRange( lpChar->pX, lpChar->pY, lpChar->pZ, Shadow_Bomb_Range[point-1] , TRUE , Shadow_Bomb_MaxHits[point-1] );
+			dm_SelectRange( lpChar->pX, lpChar->pY, lpChar->pZ, SkillLevels<SKILL_SHADOW_BOMB, SkillColumn::Range>()[point-1] , TRUE , SkillLevels<SKILL_SHADOW_BOMB, SkillColumn::MaxHits>()[point-1] );
 			dm_SendRangeDamage( lpChar->pX, lpChar->pY, lpChar->pZ, 0 ,0, 0, 0, 0, lpChar->AttackSkil );
 		}
 		else {
-			dm_SelectDamageCount( lpChar , Pollution_Hits[point-1] , Pollution_Range[point-1] );
+			dm_SelectDamageCount( lpChar , SkillLevels<SKILL_POLLUTION, SkillColumn::Hits>()[point-1] , SkillLevels<SKILL_POLLUTION, SkillColumn::Range>()[point-1] );
 			dm_SendRangeDamage( lpChar->pX, lpChar->pY, lpChar->pZ, 0 , lpChar->smCharInfo.Attack_Damage[0], lpChar->smCharInfo.Attack_Damage[1], 0, 0, lpChar->AttackSkil );
 		}
 		break;
 
 	case Cast::SelfBuff:
 		if ( skill->Play==SKILL_PLAY_INPES ) {
-			AssaParticle_CharAura( skill->Event , lpChar , Inpes_Time[point-1] , skill->Code );
+			AssaParticle_CharAura( skill->Event , lpChar , SkillLevels<SKILL_INPES, SkillColumn::Time>()[point-1] , skill->Code );
 			break;
 		}
 		if ( !local ) break;
-		lpChar->PlayVanish = Blind_Time[point-1]*70;
+		lpChar->PlayVanish = SkillLevels<SKILL_BLIND, SkillColumn::Time>()[point-1]*70;
 		lpChar->PlayVague = 0;
 		SendProcessSKillToServer( SKILL_PLAY_BLIND , point , 0, 0 );
 		if ( PostEffectsEnabled() ) {
-			dwM_BlurTime = dwPlayTime+Blind_Time[point-1]*1000;
+			dwM_BlurTime = dwPlayTime+SkillLevels<SKILL_BLIND, SkillColumn::Time>()[point-1]*1000;
 			SetFilterEffect( FILTER_EFFECT_SET_MOTION_BLUR, 80 );
 		}
 		break;
 
 	case Cast::PartyBuff:
-		AssaParticle_CharAura( skill->Event , lpChar , Alas_Time[point-1] , skill->Code );
+		AssaParticle_CharAura( skill->Event , lpChar , SkillLevels<SKILL_ALAS, SkillColumn::Time>()[point-1] , skill->Code );
 		if ( local ) SendPartySkillToServer( SKILL_PLAY_ALAS , point , AlasPartyRange , 0 , 0 , 0 , 0 );
 		break;
 	}
@@ -369,22 +369,22 @@ void AlasPartyMember( smCHAR *lpChar , int point )
 	if ( point<1 || point>10 ) return;
 	// A running Alas is kept, not refreshed.
 	if ( lpChar==lpCurPlayer && cSkill.SearchContiueSkillIndex( SKILL_ALAS ) ) return;
-	AssaParticle_CharAura( "Alas" , lpChar , Alas_Time[point-1] , SKILL_ALAS );
+	AssaParticle_CharAura( "Alas" , lpChar , SkillLevels<SKILL_ALAS, SkillColumn::Time>()[point-1] , SKILL_ALAS );
 	if ( lpChar!=lpCurPlayer ) return;
 
-	GrantContinueSkill( SKILL_ALAS , Alas_Time[point-1] , point );
+	GrantContinueSkill( SKILL_ALAS , SkillLevels<SKILL_ALAS, SkillColumn::Time>()[point-1] , point );
 }
 
 int AssassinExtraEvasion()
 {
 	if ( sinChar->JOB_CODE!=JOBCODE_ASSASSIN ) return 0;
 	const int point = cSkill.GetSkillPoint( SKILL_ATTACK_MASTERY );
-	return point>0 && point<=10 ? Attack_Mastery_Evasion[point-1] : 0;
+	return point>0 && point<=10 ? SkillLevels<SKILL_ATTACK_MASTERY, SkillColumn::Evasion>()[point-1] : 0;
 }
 
 int AssassinMotionSpeedPercent( DWORD weaponCode )
 {
-	return (weaponCode&sinITEM_MASK2)==sinWD1 ? ContinueSkillValue( SKILL_INPES , Inpes_Speed ) : 0;
+	return (weaponCode&sinITEM_MASK2)==sinWD1 ? ContinueSkillValue( SKILL_INPES , SkillLevels<SKILL_INPES, SkillColumn::Speed>().data() ) : 0;
 }
 
 int KeepAssassinSkill( smCHAR *lpChar , DWORD play , int remainingMs )

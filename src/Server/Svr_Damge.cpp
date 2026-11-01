@@ -152,27 +152,27 @@ static void rsSendStolenLife( rsPLAYINFO *lpPlayInfo , int life )
 static const SPELL_DAMAGE *ShamanSpell( DWORD play )
 {
 	switch( play ) {
-		case SKILL_PLAY_DARK_BOLT:			return Dark_Bolt_Damage;
-		case SKILL_PLAY_DARK_WAVE:			return Dark_Wave_Damage;
-		case SKILL_PLAY_SPIRITUAL_FLARE:	return Spiritual_Flare_Damage;
-		case SKILL_PLAY_LAND_OF_GHOST:		return Land_Of_Ghost_Damage;
-		case SKILL_PLAY_SCRATCH:			return Scratch_Damage;
-		case SKILL_PLAY_JUDGEMENT:			return Judgement_Damage;
-		case SKILL_PLAY_PRESS_OF_DEITY:		return Press_Of_Deity_Damage;
-		case SKILL_PLAY_GHOSTLY_NAIL:		return Ghostly_Nail_Damage;
+		case SKILL_PLAY_DARK_BOLT:			return SkillLevelSpells<SKILL_DARK_BOLT, SkillColumn::Damage>().data();
+		case SKILL_PLAY_DARK_WAVE:			return SkillLevelSpells<SKILL_DARK_WAVE, SkillColumn::Damage>().data();
+		case SKILL_PLAY_SPIRITUAL_FLARE:	return SkillLevelSpells<SKILL_SPIRITUAL_FLARE, SkillColumn::Damage>().data();
+		case SKILL_PLAY_LAND_OF_GHOST:		return SkillLevelSpells<SKILL_LAND_OF_GHOST, SkillColumn::Damage>().data();
+		case SKILL_PLAY_SCRATCH:			return SkillLevelSpells<SKILL_SCRATCH, SkillColumn::Damage>().data();
+		case SKILL_PLAY_JUDGEMENT:			return SkillLevelSpells<SKILL_JUDGEMENT, SkillColumn::Damage>().data();
+		case SKILL_PLAY_PRESS_OF_DEITY:		return SkillLevelSpells<SKILL_PRESS_OF_DEITY, SkillColumn::Damage>().data();
+		case SKILL_PLAY_GHOSTLY_NAIL:		return SkillLevelSpells<SKILL_GHOSTLY_NAIL, SkillColumn::Damage>().data();
 	}
-	return Mourning_Of_Pray_Damage;
+	return SkillLevelSpells<SKILL_MOURNING_OF_PRAY, SkillColumn::Damage>().data();
 }
 
 static const int *ShamanSpellArea( DWORD play )
 {
 	switch( play ) {
-		case SKILL_PLAY_DARK_WAVE:			return Dark_Wave_Area;
-		case SKILL_PLAY_SPIRITUAL_FLARE:	return Spiritual_Flare_Area;
-		case SKILL_PLAY_LAND_OF_GHOST:		return Land_Of_Ghost_Area;
-		case SKILL_PLAY_PRESS_OF_DEITY:		return Press_Of_Deity_Range;
+		case SKILL_PLAY_DARK_WAVE:			return SkillLevels<SKILL_DARK_WAVE, SkillColumn::Area>().data();
+		case SKILL_PLAY_SPIRITUAL_FLARE:	return SkillLevels<SKILL_SPIRITUAL_FLARE, SkillColumn::Area>().data();
+		case SKILL_PLAY_LAND_OF_GHOST:		return SkillLevels<SKILL_LAND_OF_GHOST, SkillColumn::Area>().data();
+		case SKILL_PLAY_PRESS_OF_DEITY:		return SkillLevels<SKILL_PRESS_OF_DEITY, SkillColumn::Range>().data();
 	}
-	return Mourning_Of_Pray_Area;
+	return SkillLevels<SKILL_MOURNING_OF_PRAY, SkillColumn::Area>().data();
 }
 
 // Bosses and the monsters of class 2 ignore the Shaman's hold and drain.
@@ -219,7 +219,7 @@ static void rsHoldMonster( smCHAR *lpChar , int seconds )
 static bool rsApplyVisTenus( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , int point )
 {
 	if ( lpChar->dwVisTenusTime || lpChar->smCharInfo.Life[0]<=0 || VisTenusRefused( lpChar->smCharInfo.dwCharSoundCode ) ) return false;
-	const int cut = (int)( ((long long)lpChar->smCharInfo.Life[1]*Vis_Tenus_Life[point])/100 );
+	const int cut = (int)( ((long long)lpChar->smCharInfo.Life[1]*SkillLevels<SKILL_VIS_TENUS, SkillColumn::Life>()[point])/100 );
 	if ( lpChar->smCharInfo.Life[0]<=cut ) {
 		const int left = lpChar->smCharInfo.Life[0];
 		lpChar->smCharInfo.Life[0] = 0;
@@ -228,14 +228,14 @@ static bool rsApplyVisTenus( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , int point
 		lpChar->lpExt2 = (void *)lpPlayInfo;
 		return false;
 	}
-	lpChar->dwVisTenusTime = dwPlayServTime+Vis_Tenus_Time[point]*1000;
+	lpChar->dwVisTenusTime = dwPlayServTime+SkillLevels<SKILL_VIS_TENUS, SkillColumn::Time>()[point]*1000;
 	lpChar->VisTenusLife = cut;
 	lpChar->smCharInfo.Life[1] -= cut;
 	lpChar->smCharInfo.Life[0] -= cut;
 	for ( int i=0 ; i<2 ; i++ ) {
-		lpChar->VisTenusDamage[i] = (lpChar->smCharInfo.Attack_Damage[i]*Vis_Tenus_Damage[point])/100;
+		lpChar->VisTenusDamage[i] = (lpChar->smCharInfo.Attack_Damage[i]*SkillLevels<SKILL_VIS_TENUS, SkillColumn::Damage>()[point])/100;
 		lpChar->smCharInfo.Attack_Damage[i] -= lpChar->VisTenusDamage[i];
-		lpChar->VisTenusSkillDamage[i] = (short)((lpChar->smMonsterInfo.SkillDamage[i]*Vis_Tenus_Damage[point])/100);
+		lpChar->VisTenusSkillDamage[i] = (short)((lpChar->smMonsterInfo.SkillDamage[i]*SkillLevels<SKILL_VIS_TENUS, SkillColumn::Damage>()[point])/100);
 		lpChar->smMonsterInfo.SkillDamage[i] -= lpChar->VisTenusSkillDamage[i];
 	}
 	return true;
@@ -268,30 +268,30 @@ void rsSkillHitEffect( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , DWORD skillCode
 	switch( play ) {
 		case SKILL_PLAY_HAUNT:
 			if ( job!=JOBCODE_SHAMAN ) return;
-			rsHauntDrain( lpPlayInfo , lpChar , Haunt_LifeAbsorb[point] );
+			rsHauntDrain( lpPlayInfo , lpChar , SkillLevels<SKILL_HAUNT, SkillColumn::LifeAbsorb>()[point] );
 			break;
 		case SKILL_PLAY_SIDE_SPIN_ATTACK:
 			// Only from a monster above half of its life, never the undead.
 			if ( job!=JOBCODE_PIKEMAN || lpChar->smCharInfo.Brood==smCHAR_MONSTER_UNDEAD ||
 				lifeBefore<=lpChar->smCharInfo.Life[1]/2 ) return;
-			rsHauntDrain( lpPlayInfo , lpChar , Side_Spin_Attack_LifeAbsorb[point] );
+			rsHauntDrain( lpPlayInfo , lpChar , SkillLevels<SKILL_SIDE_SPIN_ATTACK, SkillColumn::LifeAbsorb>()[point] );
 			break;
 		case SKILL_PLAY_POWER_DASH:
 			if ( job!=JOBCODE_FIGHTER ) return;
-			rsHoldMonster( lpChar , Power_Dash_Time[point] );
+			rsHoldMonster( lpChar , SkillLevels<SKILL_POWER_DASH, SkillColumn::Time>()[point] );
 			break;
 		case SKILL_PLAY_EVADE_SHOT:
 			if ( job!=JOBCODE_ARCHER ) return;
-			rsHoldMonster( lpChar , Evade_Shot_Time[point] );
+			rsHoldMonster( lpChar , SkillLevels<SKILL_EVADE_SHOT, SkillColumn::Time>()[point] );
 			break;
 		case SKILL_PLAY_SOUL_MANACLE:
 			if ( job!=JOBCODE_SHAMAN ) return;
-			rsHoldMonster( lpChar , Soul_Manacle_Time[point] );
+			rsHoldMonster( lpChar , SkillLevels<SKILL_SOUL_MANACLE, SkillColumn::Time>()[point] );
 			break;
 		case SKILL_PLAY_VIS_TENUS:
 			// One at a time per caster: the next waits for this one's end.
 			if ( job!=JOBCODE_MAGICIAN || lpPlayInfo->dwSkill_VisTenus_Time>dwPlayServTime ) return;
-			lpPlayInfo->dwSkill_VisTenus_Time = rsApplyVisTenus( lpPlayInfo , lpChar , point ) ? dwPlayServTime+Vis_Tenus_Time[point]*1000 : 0;
+			lpPlayInfo->dwSkill_VisTenus_Time = rsApplyVisTenus( lpPlayInfo , lpChar , point ) ? dwPlayServTime+SkillLevels<SKILL_VIS_TENUS, SkillColumn::Time>()[point]*1000 : 0;
 			break;
 	}
 }
@@ -491,32 +491,28 @@ int rsRecvAttackData_Old( rsPLAYINFO *lpPlayInfo , TRANS_ATTACKDATA *lpTransAtta
 										len = lpPlayInfo->dwSkill_EnchantWeapon_Param&0xFF;		//포인트
 										switch(lpPlayInfo->dwSkill_EnchantWeapon_Param>>8) {
 											case 0:		//얼음 ( 범위공격이 따로 들어오므로 생략)
-												/*
-												lpTransAttackData->Power += GetRandomPos(
-													Enchant_Weapon_Damage_Ice[len-1][0] , Enchant_Weapon_Damage_Ice[len-1][1] );
-													*/
 
 												// 장별 - 스킬 수정
 												lpTransAttackData->Power += GetRandomPos(
-													Enchant_Weapon_Damage_Ice[len-1][0] , Enchant_Weapon_Damage_Ice[len-1][1] );
+													SkillLevelRanges<SKILL_ENCHANT_WEAPON, SkillColumn::DamageIce>()[len-1][0] , SkillLevelRanges<SKILL_ENCHANT_WEAPON, SkillColumn::DamageIce>()[len-1][1] );
 												lpTransAttackData->AttackState |= (sITEMINFO_ICE+1)<<16;
-												lpTransAttackData->AttackState |= (Enchant_Weapon_Damage_Ice[len-1][1])<<(16+4);
+												lpTransAttackData->AttackState |= (SkillLevelRanges<SKILL_ENCHANT_WEAPON, SkillColumn::DamageIce>()[len-1][1])<<(16+4);
 													
 											//	lpTransAttackData->AttackState |= (sITEMINFO_ICE+1)<<16;
 											//	lpTransAttackData->AttackState |= (1)<<(16+4);
 												break;
 											case 1:		//번개
 												lpTransAttackData->Power += GetRandomPos(
-													Enchant_Weapon_Damage_Lightning[len-1][0] , Enchant_Weapon_Damage_Lightning[len-1][1] );
+													SkillLevelRanges<SKILL_ENCHANT_WEAPON, SkillColumn::DamageLightning>()[len-1][0] , SkillLevelRanges<SKILL_ENCHANT_WEAPON, SkillColumn::DamageLightning>()[len-1][1] );
 												lpTransAttackData->AttackState |= (sITEMINFO_LIGHTING+1)<<16;
-												lpTransAttackData->AttackState |= (Enchant_Weapon_Damage_Lightning[len-1][1])<<(16+4);
+												lpTransAttackData->AttackState |= (SkillLevelRanges<SKILL_ENCHANT_WEAPON, SkillColumn::DamageLightning>()[len-1][1])<<(16+4);
 												break;
 
 											case 2:		//불
 												lpTransAttackData->Power += GetRandomPos(
-													Enchant_Weapon_Damage_Fire[len-1][0] , Enchant_Weapon_Damage_Fire[len-1][1] );
+													SkillLevelRanges<SKILL_ENCHANT_WEAPON, SkillColumn::DamageFire>()[len-1][0] , SkillLevelRanges<SKILL_ENCHANT_WEAPON, SkillColumn::DamageFire>()[len-1][1] );
 												lpTransAttackData->AttackState |= (sITEMINFO_FIRE+1)<<16;
-												lpTransAttackData->AttackState |= (Enchant_Weapon_Damage_Fire[len-1][1])<<(16+4);
+												lpTransAttackData->AttackState |= (SkillLevelRanges<SKILL_ENCHANT_WEAPON, SkillColumn::DamageFire>()[len-1][1])<<(16+4);
 												break;
 										}
 									}
@@ -573,9 +569,9 @@ int rsRecvAttackData_Old( rsPLAYINFO *lpPlayInfo , TRANS_ATTACKDATA *lpTransAtta
 										if ( lpPlayInfo->dwSkill_FrostJavelin_Time>dwPlayServTime ) {
 											//프로스트재블린 얼음공격
 											//속도 느려짐
-											lpChar->PlaySlowCount = 16*Frost_Javelin_IceTime[lpPlayInfo->dwSkill_FrostJavelin_Param];
+											lpChar->PlaySlowCount = 16*SkillLevels<SKILL_FROST_JAVELIN, SkillColumn::IceTime>()[lpPlayInfo->dwSkill_FrostJavelin_Param];
 											lpChar->PlaySlowCount -= (lpChar->PlaySlowCount*len)/100;
-											lpChar->PlaySlowSpeed = 240-(240*Frost_Javelin_SpeedSubPercent[lpPlayInfo->dwSkill_FrostJavelin_Param])/100;
+											lpChar->PlaySlowSpeed = 240-(240*SkillLevels<SKILL_FROST_JAVELIN, SkillColumn::SpeedSubPercent>()[lpPlayInfo->dwSkill_FrostJavelin_Param])/100;
 											lpChar->PlayDistortion = 0;			//디스토션 해제
 											break;
 										}
@@ -1240,7 +1236,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 
 	if ( lpPlayInfo2->dwSkill_Berserker_Time ) {	//버서커 흡수력 감소
 		if ( lpPlayInfo2->dwSkill_Berserker_Time>dwPlayServTime ) {
-			TransAttackData.Power -= Berserker_SubAbsorb[lpPlayInfo2->dwSkill_Berserker_Param];
+			TransAttackData.Power -= SkillLevels<SKILL_BERSERKER, SkillColumn::SubAbsorb>()[lpPlayInfo2->dwSkill_Berserker_Param];
 			if ( TransAttackData.Power<0 ) return FALSE;
 		}
 		else {
@@ -1249,24 +1245,24 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 		}
 	}
 
-	if ( !rsAbsorbByBuff( lpPlayInfo2->dwSkill_BloodyBerserker_Time , lpPlayInfo2->dwSkill_BloodyBerserker_Param , Bloody_Berserker_Absorb , TransAttackData.Power ) ||
-		!rsAbsorbByBuff( lpPlayInfo2->dwSkill_RainMaker_Time , lpPlayInfo2->dwSkill_RainMaker_Param , Rain_Maker_Absorb , TransAttackData.Power ) ||
-		!rsAbsorbByBuff( lpPlayInfo2->dwSkill_NervesOfSteel_Time , lpPlayInfo2->dwSkill_NervesOfSteel_Param , Nerves_Of_Steel_Absorb , TransAttackData.Power ) ||
-		!rsAbsorbByBuff( lpPlayInfo2->dwSkill_Amplified_Time , lpPlayInfo2->dwSkill_Amplified_Param , Amplified_Absorb , TransAttackData.Power ) ||
-		!rsAbsorbByBuff( lpPlayInfo2->dwSkill_BlessingKrishna_Time , lpPlayInfo2->dwSkill_BlessingKrishna_Param , Blessing_Krishna_Absorb , TransAttackData.Power ) )
+	if ( !rsAbsorbByBuff( lpPlayInfo2->dwSkill_BloodyBerserker_Time , lpPlayInfo2->dwSkill_BloodyBerserker_Param , SkillLevels<SKILL_BLOODY_BERSERKER, SkillColumn::Absorb>().data() , TransAttackData.Power ) ||
+		!rsAbsorbByBuff( lpPlayInfo2->dwSkill_RainMaker_Time , lpPlayInfo2->dwSkill_RainMaker_Param , SkillLevels<SKILL_RAIN_MAKER, SkillColumn::Absorb>().data() , TransAttackData.Power ) ||
+		!rsAbsorbByBuff( lpPlayInfo2->dwSkill_NervesOfSteel_Time , lpPlayInfo2->dwSkill_NervesOfSteel_Param , SkillLevels<SKILL_NERVES_OF_STEEL, SkillColumn::Absorb>().data() , TransAttackData.Power ) ||
+		!rsAbsorbByBuff( lpPlayInfo2->dwSkill_Amplified_Time , lpPlayInfo2->dwSkill_Amplified_Param , SkillLevels<SKILL_AMPLIFIED, SkillColumn::Absorb>().data() , TransAttackData.Power ) ||
+		!rsAbsorbByBuff( lpPlayInfo2->dwSkill_BlessingKrishna_Time , lpPlayInfo2->dwSkill_BlessingKrishna_Param , SkillLevels<SKILL_BLESSING_KRISHNA, SkillColumn::Absorb>().data() , TransAttackData.Power ) )
 		return FALSE;
 	
 
-	if ( rsBuffEvades( lpPlayInfo2 , lpPlayInfo2->dwSkill_Vague_Time , lpPlayInfo2->dwSkill_Vague_Param , Vague_EvasionPercent , SKILL_PLAY_VAGUE , lpPlayInfo->dwObjectSerial , lpPlayInfo->smCharInfo.szName ) )
+	if ( rsBuffEvades( lpPlayInfo2 , lpPlayInfo2->dwSkill_Vague_Time , lpPlayInfo2->dwSkill_Vague_Param , SkillLevels<SKILL_VAGUE, SkillColumn::EvasionPercent>().data() , SKILL_PLAY_VAGUE , lpPlayInfo->dwObjectSerial , lpPlayInfo->smCharInfo.szName ) )
 		return FALSE;
-	if ( rsBuffEvades( lpPlayInfo2 , lpPlayInfo2->dwSkill_SummonRamiel_Time , lpPlayInfo2->dwSkill_SummonRamiel_Param , Summon_Ramiel_Block , SKILL_PLAY_SUMMON_RAMIEL , lpPlayInfo->dwObjectSerial , lpPlayInfo->smCharInfo.szName ) )
+	if ( rsBuffEvades( lpPlayInfo2 , lpPlayInfo2->dwSkill_SummonRamiel_Time , lpPlayInfo2->dwSkill_SummonRamiel_Param , SkillLevels<SKILL_SUMMON_RAMIEL, SkillColumn::Block>().data() , SKILL_PLAY_SUMMON_RAMIEL , lpPlayInfo->dwObjectSerial , lpPlayInfo->smCharInfo.szName ) )
 		return FALSE;
-	if ( rsBuffEvades( lpPlayInfo2 , lpPlayInfo2->dwSkill_Alas_Time , lpPlayInfo2->dwSkill_Alas_Param , Alas_Evasion , SKILL_PLAY_ALAS , lpPlayInfo->dwObjectSerial , lpPlayInfo->smCharInfo.szName ) )
+	if ( rsBuffEvades( lpPlayInfo2 , lpPlayInfo2->dwSkill_Alas_Time , lpPlayInfo2->dwSkill_Alas_Param , SkillLevels<SKILL_ALAS, SkillColumn::Evasion>().data() , SKILL_PLAY_ALAS , lpPlayInfo->dwObjectSerial , lpPlayInfo->smCharInfo.szName ) )
 		return FALSE;
 
 	if ( lpPlayInfo2->dwSkill_GodlyShied_Time ) {	//공격력 감소 (흡수력 미리적용)- 가들리쉴드사용
 		if ( lpPlayInfo2->dwSkill_GodlyShied_Time>dwPlayServTime ) {
-			TransAttackData.Power -= (TransAttackData.Power*Godly_Shield_AbsorbPercent[lpPlayInfo2->dwSkill_GodlyShied_Param])/100;
+			TransAttackData.Power -= (TransAttackData.Power*SkillLevels<SKILL_GODLY_SHIELD, SkillColumn::AbsorbPercent>()[lpPlayInfo2->dwSkill_GodlyShied_Param])/100;
 			if ( TransAttackData.Power<0 ) return FALSE;
 		}
 		else {
@@ -1306,10 +1302,10 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 	if ( lpPlayInfo2->dwSkill_SummonMuspell_Time ) {	//서몬 무스펠
 		if ( lpPlayInfo2->dwSkill_SummonMuspell_Time>dwPlayServTime ) {
 
-			if ( (rand()%100)<Summon_Muspell_BlockPercent[ lpPlayInfo2->dwSkill_SummonMuspell_Param ] ) {
+			if ( (rand()%100)<SkillLevels<SKILL_SUMMON_MUSPELL, SkillColumn::BlockPercent>()[ lpPlayInfo2->dwSkill_SummonMuspell_Param ] ) {
 #ifdef DISP_DAMAGE
 				if ( lpPlayInfo2->AdminMode>2 ) {
-					wsprintf( szDispDamage , ">%s 공격 추가 회피 ( Summon Muspell [%d] )" , lpPlayInfo->smCharInfo.szName , Summon_Muspell_BlockPercent[ lpPlayInfo2->dwSkill_SummonMuspell_Param ] );
+					wsprintf( szDispDamage , ">%s 공격 추가 회피 ( Summon Muspell [%d] )" , lpPlayInfo->smCharInfo.szName , SkillLevels<SKILL_SUMMON_MUSPELL, SkillColumn::BlockPercent>()[ lpPlayInfo2->dwSkill_SummonMuspell_Param ] );
 					rsDisplayDamgeToClient( lpPlayInfo2 , szDispDamage );
 				}
 #endif
@@ -1551,8 +1547,6 @@ int RecvRangeAttack_User( rsPLAYINFO *lpPlayInfo , TRANS_SKIL_ATTACKDATA *lpTran
 
 							case SKILL_PLAY_VENOM_SPEAR:
 								//베놈 스피어 독적용
-								//lpChar->PlayPoison[1] = VenomSpear_Time[SkillPoint]*17;
-								//lpChar->PlayPoison[0] = GetRandomPos( VenomSpear_Damage[SkillPoint][0] , VenomSpear_Damage[SkillPoint][1] );
 								break;
 
 							case SKILL_PLAY_PERFORATION:			//퍼포레이션
@@ -1581,7 +1575,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 
 							case SKILL_PLAY_BOMB_SHOT:
 								if ( lpCharInfo->smCharInfo.Brood==smCHAR_MONSTER_DEMON ) {
-									pow += (pow*BombShot_DemonDamage[SkillPoint])/100;
+									pow += (pow*SkillLevels<SKILL_BOMB_SHOT, SkillColumn::DemonDamage>()[SkillPoint])/100;
 								}
 								break;
 
@@ -1719,8 +1713,8 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 			cnt2 = lpTransSkilAttackData->AttackSize>>FLOATNS;
 			for(cnt=0;cnt<10;cnt++) {
 				//그라운드 파이크 시간을 찾는다
-				if ( G_Pike_Range[cnt]==cnt2 ) {
-					time = G_Pike_Time[cnt];
+				if ( SkillLevels<SKILL_GROUND_PIKE, SkillColumn::Range>()[cnt]==cnt2 ) {
+					time = SkillLevels<SKILL_GROUND_PIKE, SkillColumn::Time>()[cnt];
 					break;
 				}
 			}
@@ -1786,8 +1780,8 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 	case 7:
 		//디스토션
 //	int	rs,time;
-		time = Distortion_Time[SkillPoint];
-		rs = 240-(240*Distortion_SpeedSubPercent[SkillPoint])/100;
+		time = SkillLevels<SKILL_DISTORTION, SkillColumn::Time>()[SkillPoint];
+		rs = 240-(240*SkillLevels<SKILL_DISTORTION, SkillColumn::SpeedSubPercent>()[SkillPoint])/100;
 
 		for( cnt2=0;cnt2<CONNECTMAX;cnt2++ ) {
 			lpCharInfo = &rsPlayInfo[cnt2];
@@ -1976,8 +1970,8 @@ int RecvRangeAttack( rsPLAYINFO *lpPlayInfo , TRANS_SKIL_ATTACKDATA *lpTransSkil
 
 							case SKILL_PLAY_CIRCLE_TRAP:
 								// Slowed whatever its resistance.
-								lpChar->PlaySlowCount = (int)( Circle_Trap_Time[SkillPoint]*16.0f );
-								lpChar->PlaySlowSpeed = 240-(240*Circle_Trap_Slow[SkillPoint])/100;
+								lpChar->PlaySlowCount = (int)( SkillLevelRates<SKILL_CIRCLE_TRAP, SkillColumn::Time>()[SkillPoint]*16.0f );
+								lpChar->PlaySlowSpeed = 240-(240*SkillLevels<SKILL_CIRCLE_TRAP, SkillColumn::Slow>()[SkillPoint])/100;
 								break;
 
 							case SKILL_PLAY_LAND_MINING:
@@ -2011,14 +2005,14 @@ int RecvRangeAttack( rsPLAYINFO *lpPlayInfo , TRANS_SKIL_ATTACKDATA *lpTransSkil
 								break;
 
 							case SKILL_PLAY_POLLUTION:
-								lpChar->PlayPoison[1] = Pollution_Time[SkillPoint]*17;
-								lpChar->PlayPoison[0] = GetRandomPos( Pollution_Damage[SkillPoint][0] , Pollution_Damage[SkillPoint][1] );
+								lpChar->PlayPoison[1] = SkillLevels<SKILL_POLLUTION, SkillColumn::Time>()[SkillPoint]*17;
+								lpChar->PlayPoison[0] = GetRandomPos( SkillLevelRanges<SKILL_POLLUTION, SkillColumn::Damage>()[SkillPoint][0] , SkillLevelRanges<SKILL_POLLUTION, SkillColumn::Damage>()[SkillPoint][1] );
 								break;
 
 							case SKILL_PLAY_VENOM_SPEAR:
 								//베놈 스피어 독적용
-								lpChar->PlayPoison[1] = VenomSpear_Time[SkillPoint]*17;
-								lpChar->PlayPoison[0] = GetRandomPos( VenomSpear_Damage[SkillPoint][0] , VenomSpear_Damage[SkillPoint][1] );
+								lpChar->PlayPoison[1] = SkillLevels<SKILL_VENOM_SPEAR, SkillColumn::Time>()[SkillPoint]*17;
+								lpChar->PlayPoison[0] = GetRandomPos( SkillLevelRanges<SKILL_VENOM_SPEAR, SkillColumn::Damage>()[SkillPoint][0] , SkillLevelRanges<SKILL_VENOM_SPEAR, SkillColumn::Damage>()[SkillPoint][1] );
 								break;
 
 							case SKILL_PLAY_PERFORATION:			//퍼포레이션
@@ -2047,7 +2041,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 
 							case SKILL_PLAY_BOMB_SHOT:
 								if ( lpChar->smCharInfo.Brood==smCHAR_MONSTER_DEMON ) {
-									pow += (pow*BombShot_DemonDamage[SkillPoint])/100;
+									pow += (pow*SkillLevels<SKILL_BOMB_SHOT, SkillColumn::DemonDamage>()[SkillPoint])/100;
 								}
 								break;
 
@@ -2272,7 +2266,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 								lpChar->lpTargetPlayInfo = 0;
 								lpChar->lpTargetChar = 0;
 
-								cnt = ( lpTransSkilAttackData->AttackState==10 ? Chasing_Hunt_Time : Compulsion_Time )[SkillPoint]*1000;
+								cnt = ( lpTransSkilAttackData->AttackState==10 ? SkillLevels<SKILL_CHASING_HUNT, SkillColumn::Time>().data() : SkillLevels<SKILL_COMPULSION, SkillColumn::Time>().data() )[SkillPoint]*1000;
 								//cnt = 12*1000;
 
 								lpChar->lpCompulsionPlayInfo = lpPlayInfo;
@@ -2332,8 +2326,8 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 			cnt2 = lpTransSkilAttackData->AttackSize>>FLOATNS;
 			for(cnt=0;cnt<10;cnt++) {
 				//그라운드 파이크 시간을 찾는다
-				if ( G_Pike_Range[cnt]==cnt2 ) {
-					time = G_Pike_Time[cnt]*17;
+				if ( SkillLevels<SKILL_GROUND_PIKE, SkillColumn::Range>()[cnt]==cnt2 ) {
+					time = SkillLevels<SKILL_GROUND_PIKE, SkillColumn::Time>()[cnt]*17;
 					break;
 				}
 			}
@@ -2362,7 +2356,6 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 							//pow = lpTransSkilAttackData->Power-pow;
 							Dmg3 = pow;
 
-							//int G_Pike_Time[10]	     = {3,4,5,6,7,8,9,10,11,12};
 
 
 							lpChar->PlaySlowCount = time;		//속도 느려짐
@@ -2439,7 +2432,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 						//거리검사
 						if ( rsCheckAttackRange( lpTransSkilAttackData->x,lpTransSkilAttackData->y, lpTransSkilAttackData->z, lpChar , dDist )==FALSE ) break;
 
-						pow = Soul_Sucker_Absorb[ lpTransSkilAttackData->Power-1 ];
+						pow = SkillLevels<SKILL_SOUL_SUCKER, SkillColumn::Absorb>()[ lpTransSkilAttackData->Power-1 ];
 
 						rs = lpChar->smCharInfo.Resistance[sITEMINFO_BIONIC];
 						if ( rs ) {
@@ -2508,7 +2501,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 						//거리검사
 						if ( rsCheckAttackRange( lpTransSkilAttackData->x,lpTransSkilAttackData->y, lpTransSkilAttackData->z, lpChar , dDist )==FALSE ) break;
 
-						pow = Extinction_Percent[ lpTransSkilAttackData->Power-1 ];
+						pow = SkillLevels<SKILL_EXTINCTION, SkillColumn::Percent>()[ lpTransSkilAttackData->Power-1 ];
 						pow += lpPlayInfo->smCharInfo.Level/5;
 
 						rs = lpChar->smCharInfo.Resistance[sITEMINFO_BIONIC];
@@ -2526,7 +2519,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 								TransPartySkill.dwPartyUser[TransPartySkill.PartyCount++] = lpChar->dwObjectSerial;
 
 							//명중 ( 공격 성공 )
-							life = (lpChar->smCharInfo.Life[0]*Extinction_Amount[ lpTransSkilAttackData->Power-1 ])/100;
+							life = (lpChar->smCharInfo.Life[0]*SkillLevels<SKILL_EXTINCTION, SkillColumn::Amount>()[ lpTransSkilAttackData->Power-1 ])/100;
 							AddSaturated( lpChar->smCharInfo.Life[0] , -static_cast<long long>(life) );
 							if ( lpChar->lpAttackDamageList || lpChar->lpAttackDamageList_BlessCastle ) rsRecordCharDamage( lpPlayInfo , lpChar , life );	//받은공격 기억하는 몹
 							if ( lpChar->smCharInfo.Life[0]<0 ) life+=lpChar->smCharInfo.Life[0];
@@ -2567,13 +2560,6 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 		}
 
 		break;
-/*
-int Distortion_SpeedSubPercent[10]  = {5,6,7,8,9,10,11,12,13,14};         //속도 저하 
-int Distortion_DamageSubPercent[10] = {5,6,7,8,9,10,11,12,13,14};         //공격력 저하
-int Distortion_Area[10]             = {120,125,130,135,140,145,150,155,160,165};     
-int Distortion_Time[10]             = {4,5,6,7,8,9,10,11,12,13};
-int Distortion_UseMana[10]          = {105,110,115,120,125,130,135,140,145,150};   
-*/
 	case 11:
 		for( cnt2=0;cnt2<STG_MONSTER_MAX;cnt2++ ) {
 			lpChar = lpStgArea->lpCharMonster[cnt2];
@@ -2610,8 +2596,8 @@ int Distortion_UseMana[10]          = {105,110,115,120,125,130,135,140,145,150};
 	case 7:
 		//디스토션
 //	int	rs,time;
-		time = Distortion_Time[SkillPoint]*17;
-		rs = 240-(240*Distortion_SpeedSubPercent[SkillPoint])/100;
+		time = SkillLevels<SKILL_DISTORTION, SkillColumn::Time>()[SkillPoint]*17;
+		rs = 240-(240*SkillLevels<SKILL_DISTORTION, SkillColumn::SpeedSubPercent>()[SkillPoint])/100;
 
 		for( cnt2=0;cnt2<STG_MONSTER_MAX;cnt2++ ) {
 			lpChar = lpStgArea->lpCharMonster[cnt2];
@@ -2669,408 +2655,6 @@ int Distortion_UseMana[10]          = {105,110,115,120,125,130,135,140,145,150};
 
 int RecvRangeAttack( rsPLAYINFO *lpPlayInfo , TRANS_SKIL_ATTACKDATA *lpTransSkilAttackData )
 {
-/*
-	smCHAR *lpChar;
-	int cnt,cnt2,pow;
-	int ang,ang2;
-	int x,y,z,dist;
-	int	rs,time;
-	int life,TotalLife;
-	int	StunFlag;
-	smTRANS_COMMAND	smTransCommand;
-
-	switch( lpTransSkilAttackData->AttackState ) {
-	case 0:		//일반 범위형
-	case 100:	//레이지 오브 제크람 ( 불 공격 )
-	case 101:	//스파크 ( 뇌 공격 )
-	case 103:	//디바인 라이팅 ( 언데드 50% 가중 )
-	case 104:	//얼음 ( 공격 )
-	case 105:	//인첸트 전기
-		for(cnt2=0;cnt2<AUTOPLAYER_MAX;cnt2++) {
-			lpChar = &chrAutoPlayer[cnt2];
-			if ( lpChar->Flag && lpChar->smCharInfo.State && lpChar->MotionInfo->State!=CHRMOTION_STATE_DEAD ) {
-				for( cnt=0;cnt<lpTransSkilAttackData->TargetCount;cnt++) {
-			
-					if ( lpChar->dwObjectSerial==lpTransSkilAttackData->dwTarObjectSerial[cnt] ) {
-
-					x = (lpPlayInfo->Position.x-lpChar->pX)>>FLOATNS;
-					y = (lpPlayInfo->Position.y-lpChar->pY)>>FLOATNS;
-					z = (lpPlayInfo->Position.z-lpChar->pZ)>>FLOATNS;
-					if ( abs(y)>100 || (x*x+z*z)>(800*800) ) break;		//거리가 먼경우 실패
-
-						pow = lpTransSkilAttackData->Power;
-						StunFlag = TRUE;
-
-						if ( lpTransSkilAttackData->AttackState==100 ) {
-							//불 공격 ( 불 저항력 적용 )
-							rs = lpChar->smCharInfo.Resistance[sITEMINFO_FIRE];
-							if ( rs ) {
-								if ( rs>=100 ) rs=100;
-								if ( rs<=-100 ) rs=-100;
-								pow -= ((pow*rs)/100);
-							}
-						}
-						if ( lpTransSkilAttackData->AttackState==101 ) {
-							//뇌 공격 ( 전기 저항력 적용 )
-							rs = lpChar->smCharInfo.Resistance[sITEMINFO_LIGHTING];
-							if ( rs ) {
-								if ( rs>=100 ) rs=100;
-								if ( rs<=-100 ) rs=-100;
-								pow -= ((pow*rs)/100);
-							}
-						}
-						if ( lpTransSkilAttackData->AttackState==105 ) {
-							//뇌 공격 ( 전기 저항력 적용 ) - 인첸트
-							rs = lpChar->smCharInfo.Resistance[sITEMINFO_LIGHTING];
-							if ( rs ) {
-								if ( rs>=100 ) rs=100;
-								if ( rs<=-100 ) rs=-100;
-								pow -= ((pow*rs)/100);
-							}
-							StunFlag = FALSE;
-						}
-
-						if ( lpTransSkilAttackData->AttackState==104 ) {
-							//얼음 공격 ( 얼음 저항력 적용 )
-							rs = lpChar->smCharInfo.Resistance[sITEMINFO_ICE];
-							if ( rs ) {
-								if ( rs>=100 ) rs=100;
-								if ( rs<=-100 ) rs=-100;
-								pow -= ((pow*rs)/100);
-							}
-						}
-						if ( lpTransSkilAttackData->AttackState==103 ) {
-							//디바인 라이팅 ( 언데드 50% 가중 )
-							if ( lpChar->smCharInfo.Brood==smCHAR_MONSTER_UNDEAD ) {
-								pow += pow/2;
-							}
-							//뇌 공격 ( 전기 저항력 적용 )
-							rs = lpChar->smCharInfo.Resistance[sITEMINFO_LIGHTING]/10;
-							if ( rs ) {
-								if ( rs>=100 ) rs=100;
-								if ( rs<=-100 ) rs=-100;
-								pow -= ((pow*rs)/100);
-							}
-						}
-
-
-						pow -= ( pow * lpChar->smCharInfo.Absorption )/100;
-						//pow = lpTransSkilAttackData->Power-pow;
-
-						if ( pow>0 ) {
-							//명중 ( 공격 성공 )
-							AddSaturated( lpChar->smCharInfo.Life[0] , -static_cast<long long>(pow) );
-
-							if ( StunFlag && lpChar->smCharInfo.Life[0] && (rand()%100)<lpChar->smMonsterInfo.DamageStunPers ) {
-								//맞으면 뒤로 물러나게 함
-								//ang2 = GetRadian2D( lpChar->pX , lpChar->pZ ,lpTransSkilAttackData->x, lpTransSkilAttackData->z );
-								ang2 = GetRadian2D( lpChar->pX , lpChar->pZ ,lpPlayInfo->Position.x, lpPlayInfo->Position.z );
-								ang = (ang2+ANGLE_180) & ANGCLIP;
-								lpChar->Angle.y = ang;
-								lpChar->MoveAngle( 10 );
-								lpChar->Angle.y = ang2;
-
-								if ( lpChar->smCharInfo.Life[0] && lpChar->MotionInfo->State != CHRMOTION_STATE_DAMAGE && 
-									lpChar->MotionInfo->State!=CHRMOTION_STATE_EAT) {
-										//4% 이상
-										if ( ((lpChar->smCharInfo.Life[1]<<2)/100)<lpTransSkilAttackData->Power ) {
-											lpChar->SetMotionFromCode( CHRMOTION_STATE_DAMAGE );
-										}
-								}
-							}
-						}
-
-
-						if ( lpChar->smCharInfo.Life[0]<=0 ) {
-							lpChar->SetMotionFromCode( CHRMOTION_STATE_DEAD );
-							lpChar->lpExt2 = (void *)lpPlayInfo;
-						}
-
-						break;
-					}
-				}
-			}
-		}
-		break;
-	case 1:
-		//파이크 윈드
-		for(cnt2=0;cnt2<AUTOPLAYER_MAX;cnt2++) {
-			lpChar = &chrAutoPlayer[cnt2];
-			if ( lpChar->Flag && lpChar->smCharInfo.State && lpChar->MotionInfo->State!=CHRMOTION_STATE_DEAD ) {
-				for( cnt=0;cnt<lpTransSkilAttackData->TargetCount;cnt++) {
-			
-					if ( lpChar->dwObjectSerial==lpTransSkilAttackData->dwTarObjectSerial[cnt] ) {
-
-						x = (lpPlayInfo->Position.x-lpChar->pX)>>FLOATNS;
-						y = (lpPlayInfo->Position.y-lpChar->pY)>>FLOATNS;
-						z = (lpPlayInfo->Position.z-lpChar->pZ)>>FLOATNS;
-						if ( abs(y)>100 || (x*x+z*z)>(800*800) ) break;		//거리가 먼경우 실패
-
-						//x = ( lpChar->pX-lpPlayInfo->Position.x )>>FLOATNS;
-						//z = ( lpChar->pZ-lpPlayInfo->Position.z )>>FLOATNS;
-
-						dist = (int)sqrt(x*x+z*z);
-						dist = (lpTransSkilAttackData->AttackSize>>FLOATNS) - dist;
-
-				
-							if ( lpChar->smCharInfo.Life[0] ) {
-								//뒤로 물러나게 함
-								ang2 = GetRadian2D( lpChar->pX , lpChar->pZ ,lpPlayInfo->Position.x, lpPlayInfo->Position.z );
-								ang = (ang2+ANGLE_180) & ANGCLIP;
-								lpChar->Angle.y = ang;
-								lpChar->OverLapPosi2 = FALSE;
-								lpChar->MoveAngle( dist );
-								lpChar->Angle.y = ang2;
-
-								if ( lpChar->smCharInfo.Life[0] && lpChar->MotionInfo->State != CHRMOTION_STATE_DAMAGE && 
-									lpChar->MotionInfo->State!=CHRMOTION_STATE_EAT) {
-										//4% 이상
-										if ( ((lpChar->smCharInfo.Life[1]<<2)/100)<lpTransSkilAttackData->Power ) {
-											lpChar->SetMotionFromCode( CHRMOTION_STATE_DAMAGE );
-										}
-								}
-								lpChar->lpTargetPlayInfo = 0;
-								lpChar->dwNextMotionCode = CHRMOTION_STATE_STAND;
-							}
-
-						pow = ( lpTransSkilAttackData->Power * lpChar->smCharInfo.Absorption )/100;
-						pow = lpTransSkilAttackData->Power-pow;
-
-						if ( pow>0 ) {
-							//명중 ( 공격 성공 )
-							AddSaturated( lpChar->smCharInfo.Life[0] , -static_cast<long long>(pow) );
-						}
-
-						if ( lpChar->smCharInfo.Life[0]<=0 ) {
-							lpChar->SetMotionFromCode( CHRMOTION_STATE_DEAD );
-							lpChar->lpExt2 = (void *)lpPlayInfo;
-						}
-
-						break;
-
-					}
-				}
-			}
-		}
-		break;
-	case 2:	//로어
-	case 5:	//쉴드스트라이크
-		for(cnt2=0;cnt2<AUTOPLAYER_MAX;cnt2++) {
-			lpChar = &chrAutoPlayer[cnt2];
-			if ( lpChar->Flag && lpChar->smCharInfo.State && lpChar->MotionInfo->State!=CHRMOTION_STATE_DEAD ) {
-				for( cnt=0;cnt<lpTransSkilAttackData->TargetCount;cnt++) {
-			
-					if ( lpChar->dwObjectSerial==lpTransSkilAttackData->dwTarObjectSerial[cnt] ) {
-
-						x = (lpPlayInfo->Position.x-lpChar->pX)>>FLOATNS;
-						y = (lpPlayInfo->Position.y-lpChar->pY)>>FLOATNS;
-						z = (lpPlayInfo->Position.z-lpChar->pZ)>>FLOATNS;
-						if ( abs(y)>100 || (x*x+z*z)>(800*800) ) break;		//거리가 먼경우 실패
-
-						//생속성 에 따르 중립상태 유지 
-						rs = lpChar->smCharInfo.Resistance[sITEMINFO_BIONIC];
-						if ( rs<0 ) rs = 0;
-						if ( rs>=100 ) rs=100;
-						rs = 100-rs;
-
-						if ( lpTransSkilAttackData->AttackState==2 ) {
-							//로어
-							//if ( (rand()%100)>rs ) {
-								lpChar->PlayStunCount = lpTransSkilAttackData->Power<<4;		//중립상태 설정
-								lpChar->PlayStunCount = ( lpChar->PlayStunCount * rs )/100;
-							//}
-						}
-						else if ( lpTransSkilAttackData->AttackState==5 ) {
-							//쉴드 스트라이크
-							pow = ( lpTransSkilAttackData->Power * lpChar->smCharInfo.Absorption )/100;
-							pow = lpTransSkilAttackData->Power-pow;
-							if ( pow>0 ) {
-								//명중 ( 공격 성공 )
-								AddSaturated( lpChar->smCharInfo.Life[0] , -static_cast<long long>(pow) );
-							}
-							lpChar->PlayStunCount = 16*10;			//중립상태 10초
-							lpChar->PlayStunCount = ( lpChar->PlayStunCount * rs )/100;
-						}
-
-
-						if ( lpChar->smCharInfo.Life[0] ) {
-							//맞으면 뒤로 물러나게 함
-							ang2 = GetRadian2D( lpChar->pX , lpChar->pZ ,lpPlayInfo->Position.x, lpPlayInfo->Position.z );
-							ang = (ang2+ANGLE_180) & ANGCLIP;
-							lpChar->Angle.y = ang;
-							lpChar->MoveAngle( 10 );
-							lpChar->Angle.y = ang2;
-
-							if ( lpChar->smCharInfo.Life[0] && lpChar->MotionInfo->State != CHRMOTION_STATE_DAMAGE && 
-								lpChar->MotionInfo->State!=CHRMOTION_STATE_EAT) {
-								lpChar->SetMotionFromCode( CHRMOTION_STATE_DAMAGE );
-							}
-						}
-
-						if ( lpChar->smCharInfo.Life[0]<=0 ) {
-							lpChar->SetMotionFromCode( CHRMOTION_STATE_DEAD );
-							lpChar->lpExt2 = (void *)lpPlayInfo;
-						}
-
-						break;
-					}
-				}
-			}
-		}
-		break;
-	case 3:
-		//그라운드 파이크
-		time = 175;
-		cnt2 = lpTransSkilAttackData->AttackSize>>FLOATNS;
-		for(cnt=0;cnt<10;cnt++) {
-			//그라운드 파이크 시간을 찾는다
-			if ( G_Pike_Range[cnt]==cnt2 ) {
-				time = G_Pike_Time[cnt]*17;
-				break;
-			}
-		}
-
-		for(cnt2=0;cnt2<AUTOPLAYER_MAX;cnt2++) {
-			lpChar = &chrAutoPlayer[cnt2];
-			if ( lpChar->Flag && lpChar->smCharInfo.State && lpChar->MotionInfo->State!=CHRMOTION_STATE_DEAD ) {
-				for( cnt=0;cnt<lpTransSkilAttackData->TargetCount;cnt++) {
-			
-					if ( lpChar->dwObjectSerial==lpTransSkilAttackData->dwTarObjectSerial[cnt] ) {
-
-						x = (lpPlayInfo->Position.x-lpChar->pX)>>FLOATNS;
-						y = (lpPlayInfo->Position.y-lpChar->pY)>>FLOATNS;
-						z = (lpPlayInfo->Position.z-lpChar->pZ)>>FLOATNS;
-						if ( abs(y)>100 || (x*x+z*z)>(800*800) ) break;		//거리가 먼경우 실패
-
-							pow = lpTransSkilAttackData->Power;
-							rs = lpChar->smCharInfo.Resistance[sITEMINFO_ICE];
-							if ( rs ) {
-								if ( rs>=100 ) rs=100;
-								if ( rs<=-100 ) rs=-100;
-								pow -= ((pow*rs)/100);
-							}
-							pow -= ( pow * lpChar->smCharInfo.Absorption )/100;
-							//pow = lpTransSkilAttackData->Power-pow;
-
-
-
-							//int G_Pike_Time[10]	     = {3,4,5,6,7,8,9,10,11,12};
-
-
-							lpChar->PlaySlowCount = time;		//속도 느려짐
-							lpChar->PlaySlowSpeed = 0;
-
-							if ( rs ) {
-								if ( rs<0 ) rs = 0;
-								lpChar->PlaySlowCount -= (rs*time)/100;
-								if ( lpChar->PlaySlowCount<0 ) lpChar->PlaySlowCount = 0;
-							}
-
-							//if ( (10-rs/10)
-							//10-(몬스터속성/10) 초
-
-							if ( pow>0 ) {
-								//명중 ( 공격 성공 )
-								AddSaturated( lpChar->smCharInfo.Life[0] , -static_cast<long long>(pow) );
-
-								if ( lpChar->smCharInfo.Life[0] ) {
-									//맞으면 뒤로 물러나게 함
-									ang2 = GetRadian2D( lpChar->pX , lpChar->pZ ,lpPlayInfo->Position.x, lpPlayInfo->Position.z );
-									ang = (ang2+ANGLE_180) & ANGCLIP;
-									lpChar->Angle.y = ang;
-									lpChar->MoveAngle( 10 );
-									lpChar->Angle.y = ang2;
-
-									if ( lpChar->smCharInfo.Life[0] && lpChar->MotionInfo->State != CHRMOTION_STATE_DAMAGE && 
-										lpChar->MotionInfo->State!=CHRMOTION_STATE_EAT) {
-											//4% 이상
-											if ( ((lpChar->smCharInfo.Life[1]<<2)/100)<lpTransSkilAttackData->Power ) {
-												lpChar->SetMotionFromCode( CHRMOTION_STATE_DAMAGE );
-											}
-									}
-								}
-							
-						}
-
-						if ( lpChar->smCharInfo.Life[0]<=0 ) {
-							lpChar->SetMotionFromCode( CHRMOTION_STATE_DEAD );
-							lpChar->lpExt2 = (void *)lpPlayInfo;
-						}
-
-						break;
-					}
-				}
-			}
-		}
-		break;
-	case 4:	//소울서커
-		if ( lpTransSkilAttackData->Power<1 || lpTransSkilAttackData->Power>10 ) break;
-		TotalLife = 0;
-
-		for(cnt2=0;cnt2<AUTOPLAYER_MAX;cnt2++) {
-			lpChar = &chrAutoPlayer[cnt2];
-			if ( lpChar->Flag && lpChar->smCharInfo.State && lpChar->MotionInfo->State!=CHRMOTION_STATE_DEAD ) {
-				for( cnt=0;cnt<lpTransSkilAttackData->TargetCount;cnt++) {
-			
-					if ( lpChar->dwObjectSerial==lpTransSkilAttackData->dwTarObjectSerial[cnt] &&
-						((lpChar->smCharInfo.Life[1]*60)/100)<lpChar->smCharInfo.Life[0] ) {
-
-						x = (lpPlayInfo->Position.x-lpChar->pX)>>FLOATNS;
-						y = (lpPlayInfo->Position.y-lpChar->pY)>>FLOATNS;
-						z = (lpPlayInfo->Position.z-lpChar->pZ)>>FLOATNS;
-						if ( abs(y)>100 || (x*x+z*z)>(800*800) ) break;		//거리가 먼경우 실패
-
-						pow = Soul_Sucker_Absorb[ lpTransSkilAttackData->Power-1 ];
-
-						rs = lpChar->smCharInfo.Resistance[sITEMINFO_BIONIC];
-						if ( rs ) {
-							if ( rs>=100 ) rs=100;
-							if ( rs<=-100 ) rs=-100;
-							pow -= ((pow*rs)/100);
-						}
-
-						if ( pow>0 ) {
-							//명중 ( 공격 성공 )
-							life = (lpChar->smCharInfo.Life[1]*pow)/100;
-							AddSaturated( lpChar->smCharInfo.Life[0] , -static_cast<long long>(life) );
-							if ( lpChar->smCharInfo.Life[0]<0 ) life+=lpChar->smCharInfo.Life[0];
-							TotalLife += life;
-
-							if ( lpChar->smCharInfo.Life[0] && (rand()%100)<lpChar->smMonsterInfo.DamageStunPers ) {
-								//맞으면 뒤로 물러나게 함
-								ang2 = GetRadian2D( lpChar->pX , lpChar->pZ ,lpPlayInfo->Position.x, lpPlayInfo->Position.z );
-								ang = (ang2+ANGLE_180) & ANGCLIP;
-								lpChar->Angle.y = ang;
-								lpChar->MoveAngle( 10 );
-								lpChar->Angle.y = ang2;
-
-								if ( lpChar->smCharInfo.Life[0] && lpChar->MotionInfo->State != CHRMOTION_STATE_DAMAGE && 
-									lpChar->MotionInfo->State!=CHRMOTION_STATE_EAT) {
-
-										lpChar->SetMotionFromCode( CHRMOTION_STATE_DAMAGE );
-								}
-							}
-						}
-
-						if ( lpChar->smCharInfo.Life[0]<=0 ) {
-							lpChar->SetMotionFromCode( CHRMOTION_STATE_DEAD );
-							lpChar->lpExt2 = (void *)lpPlayInfo;
-						}
-
-						break;
-					}
-				}
-			}
-		}
-		if ( TotalLife>0 ) {
-			//빼앗은 생명력을 보내준다
-			rsSendStolenLife( lpPlayInfo , TotalLife );
-		}
-		break;
-
-
-	}
-*/
 	return TRUE;
 }
 
@@ -3242,33 +2826,33 @@ int rsCheckSkillLevel( rsPLAYINFO *lpPlayInfo , DWORD dwSkillCode )
 static const int *MartialStrikeBoost( DWORD play )
 {
 	switch( play ) {
-		case SKILL_PLAY_DOUBLE_BACKSPIN_BLOW:	return Double_Backspin_Blow_Damage;
-		case SKILL_PLAY_HYPER_PUNCH:			return Hyper_Punch_Damage;
-		case SKILL_PLAY_TWISTER_KICK:			return Twister_Kick_Damage;
-		case SKILL_PLAY_TIGER_CANNON:			return Tiger_Cannon_Damage;
-		case SKILL_PLAY_LEAP_SMASH:				return Leap_Smash_Damage;
-		case SKILL_PLAY_BARRAGE:				return Barrage_Damage;
-		case SKILL_PLAY_SHOULDER_CHARGE:		return Shoulder_Charge_Damage;
-		case SKILL_PLAY_HUNTING_HAWK:			return Hunting_Hawk_Damage;
-		case SKILL_PLAY_LINE_BREAK:				return Line_Break_Rate;
+		case SKILL_PLAY_DOUBLE_BACKSPIN_BLOW:	return SkillLevels<SKILL_DOUBLE_BACKSPIN_BLOW, SkillColumn::Damage>().data();
+		case SKILL_PLAY_HYPER_PUNCH:			return SkillLevels<SKILL_HYPER_PUNCH, SkillColumn::Damage>().data();
+		case SKILL_PLAY_TWISTER_KICK:			return SkillLevels<SKILL_TWISTER_KICK, SkillColumn::Damage>().data();
+		case SKILL_PLAY_TIGER_CANNON:			return SkillLevels<SKILL_TIGER_CANNON, SkillColumn::Damage>().data();
+		case SKILL_PLAY_LEAP_SMASH:				return SkillLevels<SKILL_LEAP_SMASH, SkillColumn::Damage>().data();
+		case SKILL_PLAY_BARRAGE:				return SkillLevels<SKILL_BARRAGE, SkillColumn::Damage>().data();
+		case SKILL_PLAY_SHOULDER_CHARGE:		return SkillLevels<SKILL_SHOULDER_CHARGE, SkillColumn::Damage>().data();
+		case SKILL_PLAY_HUNTING_HAWK:			return SkillLevels<SKILL_HUNTING_HAWK, SkillColumn::Damage>().data();
+		case SKILL_PLAY_LINE_BREAK:				return SkillLevels<SKILL_LINE_BREAK, SkillColumn::Rate>().data();
 	}
-	return Typhoon_Kick_Damage;
+	return SkillLevels<SKILL_TYPHOON_KICK, SkillColumn::Damage>().data();
 }
 
 // Per-point damage boost (%) of the Assassin's strikes.
 static const int *AssassinStrikeBoost( DWORD play )
 {
 	switch( play ) {
-		case SKILL_PLAY_RUNNING_HIT:	return Running_Hit_Damage;
-		case SKILL_PLAY_VENOM_TALON:	return Venom_Talon_Damage;
-		case SKILL_PLAY_SORE_SWORD:		return Sore_Sword_Damage;
-		case SKILL_PLAY_BEAT_UP:		return Beat_Up_Damage;
-		case SKILL_PLAY_PASTING_SHADOW:	return Pasting_Shadow_Damage;
-		case SKILL_PLAY_RISING_SLASH:	return Rising_Slash_Damage;
-		case SKILL_PLAY_VIOLENT_STAB:	return Violent_Stab_Damage;
-		case SKILL_PLAY_STORM:			return Storm_Damage;
+		case SKILL_PLAY_RUNNING_HIT:	return SkillLevels<SKILL_RUNNING_HIT, SkillColumn::Damage>().data();
+		case SKILL_PLAY_VENOM_TALON:	return SkillLevels<SKILL_VENOM_TALON, SkillColumn::Damage>().data();
+		case SKILL_PLAY_SORE_SWORD:		return SkillLevels<SKILL_SORE_SWORD, SkillColumn::Damage>().data();
+		case SKILL_PLAY_BEAT_UP:		return SkillLevels<SKILL_BEAT_UP, SkillColumn::Damage>().data();
+		case SKILL_PLAY_PASTING_SHADOW:	return SkillLevels<SKILL_PASTING_SHADOW, SkillColumn::Damage>().data();
+		case SKILL_PLAY_RISING_SLASH:	return SkillLevels<SKILL_RISING_SLASH, SkillColumn::Damage>().data();
+		case SKILL_PLAY_VIOLENT_STAB:	return SkillLevels<SKILL_VIOLENT_STAB, SkillColumn::Damage>().data();
+		case SKILL_PLAY_STORM:			return SkillLevels<SKILL_STORM, SkillColumn::Damage>().data();
 	}
-	return Frost_Wind_Damage;
+	return SkillLevels<SKILL_FROST_WIND, SkillColumn::Damage>().data();
 }
 
 // Wind Arrow and Thunder Roop hit normal monsters 30% harder.
@@ -3291,17 +2875,17 @@ static int rsAttackSpell( rsPLAYINFO *lpPlayInfo , const int damage[2] , int rat
 static const int *TierFiveStrikeBoost( DWORD play )
 {
 	switch( play ) {
-		case SKILL_PLAY_ROLLING_SMASH:		return Rolling_Smash_Damage;
-		case SKILL_PLAY_DOWN_HIT:			return Down_Hit_Damage;
-		case SKILL_PLAY_DANCING_REAPER:		return Dancing_Reaper_Damage;
-		case SKILL_PLAY_SIDE_SPIN_ATTACK:	return Side_Spin_Attack_Damage;
-		case SKILL_PLAY_EVADE_SHOT:			return Evade_Shot_Damage;
-		case SKILL_PLAY_THUNDER_ROOP:		return Thunder_Roop_Damage;
-		case SKILL_PLAY_SOUL_BREAKER:		return Soul_Breaker_Damage;
-		case SKILL_PLAY_SAINT_BLADE:		return Saint_Blade_Damage;
-		case SKILL_PLAY_SNIPPY_FEAR:		return Snippy_Fear_Damage;
+		case SKILL_PLAY_ROLLING_SMASH:		return SkillLevels<SKILL_ROLLING_SMASH, SkillColumn::Damage>().data();
+		case SKILL_PLAY_DOWN_HIT:			return SkillLevels<SKILL_DOWN_HIT, SkillColumn::Damage>().data();
+		case SKILL_PLAY_DANCING_REAPER:		return SkillLevels<SKILL_DANCING_REAPER, SkillColumn::Damage>().data();
+		case SKILL_PLAY_SIDE_SPIN_ATTACK:	return SkillLevels<SKILL_SIDE_SPIN_ATTACK, SkillColumn::Damage>().data();
+		case SKILL_PLAY_EVADE_SHOT:			return SkillLevels<SKILL_EVADE_SHOT, SkillColumn::Damage>().data();
+		case SKILL_PLAY_THUNDER_ROOP:		return SkillLevels<SKILL_THUNDER_ROOP, SkillColumn::Damage>().data();
+		case SKILL_PLAY_SOUL_BREAKER:		return SkillLevels<SKILL_SOUL_BREAKER, SkillColumn::Damage>().data();
+		case SKILL_PLAY_SAINT_BLADE:		return SkillLevels<SKILL_SAINT_BLADE, SkillColumn::Damage>().data();
+		case SKILL_PLAY_SNIPPY_FEAR:		return SkillLevels<SKILL_SNIPPY_FEAR, SkillColumn::Damage>().data();
 	}
-	return Power_Dash_Damage;
+	return SkillLevels<SKILL_POWER_DASH, SkillColumn::Damage>().data();
 }
 
 // Power Enhancement and Amplified raise the attack damage the hit is rolled from. Power Enhancement: both bounds
@@ -3319,8 +2903,8 @@ static bool rsRaiseAttackDamage( rsPLAYINFO *lpPlayInfo , TRANS_ATTACKDATA2 *lpP
 			lpPlayInfo->dwSkill_Amplified_Param = 0;
 		}
 		else {
-			raise( lpPacket->Power[0] , Amplified_Damage[lpPlayInfo->dwSkill_Amplified_Param] );
-			raise( lpPacket->Power[1] , Amplified_Damage[lpPlayInfo->dwSkill_Amplified_Param] );
+			raise( lpPacket->Power[0] , SkillLevels<SKILL_AMPLIFIED, SkillColumn::Damage>()[lpPlayInfo->dwSkill_Amplified_Param] );
+			raise( lpPacket->Power[1] , SkillLevels<SKILL_AMPLIFIED, SkillColumn::Damage>()[lpPlayInfo->dwSkill_Amplified_Param] );
 			raised = true;
 		}
 	}
@@ -3332,7 +2916,7 @@ static bool rsRaiseAttackDamage( rsPLAYINFO *lpPlayInfo , TRANS_ATTACKDATA2 *lpP
 		return raised;
 	}
 	if ( lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_MECHANICIAN && !TierFiveSpeedWeapon( lpPacket->dwWeaponCode ) ) return raised;
-	const int percent = Power_Enhancement_Damage[lpPlayInfo->dwSkill_PowerEnhancement_Param];
+	const int percent = SkillLevels<SKILL_POWER_ENHANCEMENT, SkillColumn::Damage>()[lpPlayInfo->dwSkill_PowerEnhancement_Param];
 	if ( lpPlayInfo->dwSkill_PowerEnhancement_Caster ) {
 		raise( lpPacket->Power[0] , percent );
 		raise( lpPacket->Power[1] , percent );
@@ -3423,14 +3007,14 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 		case SKILL_PLAY_RAVING:					//레이빙
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_FIGHTER ) return FALSE;	//파이터 전용
 
-			lpTransAttackData->Power += (lpTransAttackData->Power*Raving_Damage[Point])/100;
+			lpTransAttackData->Power += (lpTransAttackData->Power*SkillLevels<SKILL_RAVING, SkillColumn::Damage>()[Point])/100;
 			lpTransAttackData->AttackState = (lpTransAttackData->AttackState&0xFFFF0000)+2;		//크리티컬 처리
 			break;
 
 		case SKILL_PLAY_IMPACT:					//임팩트
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_FIGHTER ) return FALSE;	//파이터 전용
 
-			lpTransAttackData->Power += (lpTransAttackData->Power*Impact_Damage[Point])/100;
+			lpTransAttackData->Power += (lpTransAttackData->Power*SkillLevels<SKILL_IMPACT, SkillColumn::Damage>()[Point])/100;
 			lpTransAttackData->AttackState = (lpTransAttackData->AttackState&0xFFFF0000)+2;		//크리티컬 처리
 			//lpTransAttackData2->Critical[0] = 0;
 			break;
@@ -3438,14 +3022,14 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 		case SKILL_PLAY_CRITICAL_HIT:			//크리티컬 힛
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_PIKEMAN ) return FALSE;	//파이크맨 전용
 
-			lpTransAttackData2->Critical[0] += Critical_Hit_Critical[Point];
+			lpTransAttackData2->Critical[0] += SkillLevels<SKILL_CRITICAL_HIT, SkillColumn::Critical>()[Point];
 			break;
 
 		case SKILL_PLAY_JUMPING_CRASH:			//점핑 클래시
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_PIKEMAN ) return FALSE;	//파이크맨 전용
 
 			lpTransAttackData->AttackState = (lpTransAttackData->AttackState&0xFFFF0000)+2;		//크리티컬 처리
-			lpTransAttackData->Power += (lpTransAttackData->Power*Jumping_Crash_Damage[Point])/100;
+			lpTransAttackData->Power += (lpTransAttackData->Power*SkillLevels<SKILL_JUMPING_CRASH, SkillColumn::Damage>()[Point])/100;
 
 			if ( lpChar && lpChar->smCharInfo.Brood==smCHAR_MONSTER_DEMON ) {
 				// 디먼 몬스터에게 30% 추가
@@ -3456,7 +3040,7 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 		case SKILL_PLAY_WIND_ARROW:				//윈드 애로우
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_ARCHER ) return FALSE;	//아쳐 전용
 
-			lpTransAttackData->Power += (lpTransAttackData->Power*Wind_Arrow_Damage[Point])/100;
+			lpTransAttackData->Power += (lpTransAttackData->Power*SkillLevels<SKILL_WIND_ARROW, SkillColumn::Damage>()[Point])/100;
 
 			rsNormalMonsterBonus( lpChar , lpTransAttackData );
 			break;
@@ -3464,8 +3048,8 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 		case SKILL_PLAY_PERFECT_AIM:			//페펙트 에임
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_ARCHER ) return FALSE;	//아쳐 전용
 
-			lpTransAttackData->Power += Perfect_Aim_Damage[Point];
-			lpTransAttackData->Power += lpPlayInfo->smCharInfo.Level/Perfect_Aim_Damage_LV[Point];
+			lpTransAttackData->Power += SkillLevels<SKILL_PERFECT_AIM, SkillColumn::Damage>()[Point];
+			lpTransAttackData->Power += lpPlayInfo->smCharInfo.Level/SkillLevels<SKILL_PERFECT_AIM, SkillColumn::LevelDivisor>()[Point];
 
 			if ( lpChar && lpChar->smCharInfo.Brood==smCHAR_MONSTER_DEMON ) {
 				// 디먼 몬스터에게 30% 추가
@@ -3476,14 +3060,14 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 		case SKILL_PLAY_AVALANCHE:				//에벌런츠
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_ARCHER ) return FALSE;	//아쳐 전용
 
-			lpTransAttackData->Power += (lpTransAttackData->Power*Avalanche_Damage[Point])/100;
+			lpTransAttackData->Power += (lpTransAttackData->Power*SkillLevels<SKILL_AVALANCHE, SkillColumn::Damage>()[Point])/100;
 			lpTransAttackData2->Critical[0] >>=1;		//에벌런츠 일때 크리티컬 절반확률
 			break;
 
 		case SKILL_PLAY_TRIPLE_IMPACT:			//트리플 임팩트
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_FIGHTER ) return FALSE;	//파이터 전용
 
-			lpTransAttackData->Power += (lpTransAttackData->Power*T_Impact_Damage[Point])/100;
+			lpTransAttackData->Power += (lpTransAttackData->Power*SkillLevels<SKILL_TRIPLE_IMPACT, SkillColumn::Damage>()[Point])/100;
 			if ( lpTransAttackData2->MotionCount[0]==2 ) {
 				lpTransAttackData->AttackState = (lpTransAttackData->AttackState&0xFFFF0000)+2;		//크리티컬 처리
 				lpTransAttackData2->Critical[0] = 0;
@@ -3493,8 +3077,8 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 		case SKILL_PLAY_BRUTAL_SWING:			//부르탈 스윙
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_FIGHTER ) return FALSE;	//파이터 전용
 
-			lpTransAttackData->Power += (lpTransAttackData->Power*B_Swing_Damage[Point])/100;
-			lpTransAttackData2->Critical[0] += (lpTransAttackData2->Critical[0]*B_Swing_Critical[Point])/100;
+			lpTransAttackData->Power += (lpTransAttackData->Power*SkillLevels<SKILL_BRUTAL_SWING, SkillColumn::Damage>()[Point])/100;
+			lpTransAttackData2->Critical[0] += (lpTransAttackData2->Critical[0]*SkillLevels<SKILL_BRUTAL_SWING, SkillColumn::Critical>()[Point])/100;
 
 			if ( lpChar && lpChar->smCharInfo.Brood==smCHAR_MONSTER_DEMON ) {
 				//부루탈 스윙 ( 디먼 몬스터에게 40% 추가 )
@@ -3505,15 +3089,15 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 		case SKILL_PLAY_RAGEOF_ZECRAM:			//제크람
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_FIGHTER ) return FALSE;	//파이터 전용
 
-			lpTransAttackData->Power += (lpTransAttackData->Power*R_Zecram_Damage[Point])/100;
+			lpTransAttackData->Power += (lpTransAttackData->Power*SkillLevels<SKILL_RAGE_OF_ZECRAM, SkillColumn::Damage>()[Point])/100;
 			lpTransAttackData->AttackState |= (sITEMINFO_FIRE+1)<<16;		//불 속성
 			break;
 
 		case SKILL_PLAY_DOUBLE_CRASH:			//더블 크래시
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_KNIGHT ) return FALSE;	//나이트 전용
 
-			lpTransAttackData->Power += (lpTransAttackData->Power*D_Crash_Damage[Point])/100;
-			lpTransAttackData2->Critical[0] += D_Crash_Critical[Point];		//원래꺼랑 좀 틀림 ( 원래꺼는 크리티컬 수치산출후 추가 )
+			lpTransAttackData->Power += (lpTransAttackData->Power*SkillLevels<SKILL_DOUBLE_CRASH, SkillColumn::Damage>()[Point])/100;
+			lpTransAttackData2->Critical[0] += SkillLevels<SKILL_DOUBLE_CRASH, SkillColumn::Critical>()[Point];		//원래꺼랑 좀 틀림 ( 원래꺼는 크리티컬 수치산출후 추가 )
 			break;
 
 		case SKILL_PLAY_FARINA:					//패리나
@@ -3524,14 +3108,14 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 		case SKILL_PLAY_VIGOR_SPEAR:			//비거스피어
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_ATALANTA ) return FALSE;	//아탈란타 전용
 
-			lpTransAttackData->Power += GetRandomPos( V_Spear_Damage[Point][0] , V_Spear_Damage[Point][1] );
+			lpTransAttackData->Power += GetRandomPos( SkillLevelRanges<SKILL_VIGOR_SPEAR, SkillColumn::Damage>()[Point][0] , SkillLevelRanges<SKILL_VIGOR_SPEAR, SkillColumn::Damage>()[Point][1] );
 			lpTransAttackData->Power += lpPlayInfo->smCharInfo.Level/2;
 			break;
 
 		case SKILL_PLAY_TWIST_JAVELIN:			//트위스트 재블린
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_ATALANTA ) return FALSE;	//아탈란타 전용
 
-			lpTransAttackData->Power += (lpTransAttackData->Power*Twist_Javelin_Damage[Point])/100;
+			lpTransAttackData->Power += (lpTransAttackData->Power*SkillLevels<SKILL_TWIST_JAVELIN, SkillColumn::Damage>()[Point])/100;
 
 			if ( lpChar && lpChar->smCharInfo.Brood==smCHAR_MONSTER_DEMON ) {
 				//디먼 몬스터에게 30% 추가
@@ -3542,7 +3126,7 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 		case SKILL_PLAY_FIRE_JAVELIN:			//파이어 재블린
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_ATALANTA ) return FALSE;	//아탈란타 전용
 
-			pow = GetRandomPos( Fire_Javelin_Damage[Point][0],Fire_Javelin_Damage[Point][1] );
+			pow = GetRandomPos( SkillLevelRanges<SKILL_FIRE_JAVELIN, SkillColumn::Damage>()[Point][0],SkillLevelRanges<SKILL_FIRE_JAVELIN, SkillColumn::Damage>()[Point][1] );
 			if ( lpChar && lpChar->smCharInfo.Brood==smCHAR_MONSTER_MUTANT ) {
 				//뮤턴트 몬스터에게 불속성 50% 추가
 				pow += (pow*50)/100;
@@ -3557,8 +3141,8 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 		case SKILL_PLAY_HOLY_BOLT:				//홀리 볼트
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_PRIESTESS || !lpChar ) return FALSE;	//프리스티스 전용
 
-			power[0] = HolyBolt_Damage[Point][0];// + lpTransAttackData2->Critical[1]/8;
-			power[1] = HolyBolt_Damage[Point][1];// + lpTransAttackData2->Critical[1]/4;
+			power[0] = SkillLevelRanges<SKILL_HOLY_BOLT, SkillColumn::Damage>()[Point][0];// + lpTransAttackData2->Critical[1]/8;
+			power[1] = SkillLevelRanges<SKILL_HOLY_BOLT, SkillColumn::Damage>()[Point][1];// + lpTransAttackData2->Critical[1]/4;
 			rsSpellBoost( lpPlayInfo , power[0] , power[1] );
 
 			// 장별 - 스킬밸런스 조정(10.08.10)
@@ -3577,12 +3161,10 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 		case SKILL_PLAY_MULTI_SPARK:			//멀티 스파크
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_PRIESTESS ) return FALSE;	//프리스티스 전용
 
-		//	pow1 = M_Spark_Damage[Point][0]+lpTransAttackData2->Power2[0];//+(lpTransAttackData2->Critical[1]/8);
-		//	pow2 = M_Spark_Damage[Point][1]+lpTransAttackData2->Power2[1];//+(lpTransAttackData2->Critical[1]/4);
 
 			 // 장별 - 스킬밸런스 조정(10.08.10)
-			pow1 = M_Spark_Damage[Point][0];
-			pow2 = M_Spark_Damage[Point][1];
+			pow1 = SkillLevelRanges<SKILL_MULTISPARK, SkillColumn::Damage>()[Point][0];
+			pow2 = SkillLevelRanges<SKILL_MULTISPARK, SkillColumn::Damage>()[Point][1];
 			rsSpellBoost( lpPlayInfo , pow1 , pow2 );
 			pow1 += (lpTransAttackData2->Critical[1]/8) + (lpTransAttackData2->Power2[0]/3);
 			pow2 += (lpTransAttackData2->Critical[1]/6) + (lpTransAttackData2->Power2[1]/3);
@@ -3596,8 +3178,8 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 		case SKILL_PLAY_FIRE_BOLT:					//파이어 볼트
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_MAGICIAN ) return FALSE;	//매지션 전용
 
-			power[0] = FireBolt_Damage[Point][0];//+lpTransAttackData2->Critical[1]/8;
-			power[1] = FireBolt_Damage[Point][1];//+lpTransAttackData2->Critical[1]/4;
+			power[0] = SkillLevelRanges<SKILL_FIRE_BOLT, SkillColumn::Damage>()[Point][0];//+lpTransAttackData2->Critical[1]/8;
+			power[1] = SkillLevelRanges<SKILL_FIRE_BOLT, SkillColumn::Damage>()[Point][1];//+lpTransAttackData2->Critical[1]/4;
 
 			rsSpellBoost( lpPlayInfo , power[0] , power[1] );
 
@@ -3619,8 +3201,8 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 		case SKILL_PLAY_DEAD_RAY:				//데쓰레이
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_MAGICIAN ) return FALSE;	//매지션 전용
 
-			pow1 = Dead_Ray_Damage[Point][0];
-			pow2 = Dead_Ray_Damage[Point][1];
+			pow1 = SkillLevelRanges<SKILL_DEAD_RAY, SkillColumn::Damage>()[Point][0];
+			pow2 = SkillLevelRanges<SKILL_DEAD_RAY, SkillColumn::Damage>()[Point][1];
 
 			rsSpellBoost( lpPlayInfo , pow1 , pow2 );
 
@@ -3693,7 +3275,7 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 					}
 				}
 				//다음 최소 공격예정 시간 등록 
-				lpPlayInfo->dwSkill_DancingSword_DelayTime = lpTransAttackData2->dwTime+Dancing_Sword_AttackDelay[pow1]*900;
+				lpPlayInfo->dwSkill_DancingSword_DelayTime = lpTransAttackData2->dwTime+SkillLevels<SKILL_DANCING_SWORD, SkillColumn::AttackDelay>()[pow1]*900;
 
 				if ( lpTransAttackData2->Power[0]<lpTransAttackData2->Power2[0] || lpTransAttackData2->Power[1]<lpTransAttackData2->Power2[1] ) {
 					//무기데미지 오류
@@ -3704,8 +3286,8 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 				{ 
 					// 장별 - 스킬밸런스 조정(10.08.10)
 					lpTransAttackData->Power = GetRandomPos(
-						Dancing_Sword_IceDamage[pow1][0] + (lpTransAttackData2->Power2[0]/3) + (lpTransAttackData2->Critical[1]/8),
-						Dancing_Sword_IceDamage[pow1][1] + (lpTransAttackData2->Power2[1]/3) + (lpTransAttackData2->Critical[1]/6) );
+						SkillLevelRanges<SKILL_DANCING_SWORD, SkillColumn::IceDamage>()[pow1][0] + (lpTransAttackData2->Power2[0]/3) + (lpTransAttackData2->Critical[1]/8),
+						SkillLevelRanges<SKILL_DANCING_SWORD, SkillColumn::IceDamage>()[pow1][1] + (lpTransAttackData2->Power2[1]/3) + (lpTransAttackData2->Critical[1]/6) );
 
 					lpTransAttackData2->Critical[0] = 0;
 					lpTransAttackData->AttackState |= (sITEMINFO_ICE+1)<<16;
@@ -3714,8 +3296,8 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 				{
 					// 장별 - 스킬밸런스 조정(10.08.10)
 					lpTransAttackData->Power = GetRandomPos(
-						Dancing_Sword_FireDamage[pow1][0] + (lpTransAttackData2->Power2[0]/3) + (lpTransAttackData2->Critical[1]/8),
-						Dancing_Sword_FireDamage[pow1][1] + (lpTransAttackData2->Power2[1]/3) + (lpTransAttackData2->Critical[1]/6) );
+						SkillLevelRanges<SKILL_DANCING_SWORD, SkillColumn::FireDamage>()[pow1][0] + (lpTransAttackData2->Power2[0]/3) + (lpTransAttackData2->Critical[1]/8),
+						SkillLevelRanges<SKILL_DANCING_SWORD, SkillColumn::FireDamage>()[pow1][1] + (lpTransAttackData2->Power2[1]/3) + (lpTransAttackData2->Critical[1]/6) );
 
 					lpTransAttackData2->Critical[0] = 0;
 					lpTransAttackData->AttackState |= (sITEMINFO_FIRE+1)<<16;
@@ -3735,16 +3317,11 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 
 			smTransCommand.size = sizeof(smTRANS_COMMAND);
 			smTransCommand.code = smTRANSCODE_HEALING;
-			/*
-			smTransCommand.WParam =	GetRandomPos( 
-				Healing_Heal[Point][0]+lpTransAttackData2->Power2[0]+(lpTransAttackData2->Critical[1]/8),
-				Healing_Heal[Point][1]+lpTransAttackData2->Power2[1]+(lpTransAttackData2->Critical[1]/4) );	//생명력
-				*/
 
 			// 장별 - 스킬밸런스 조정(10.08.10)
 			smTransCommand.WParam =	GetRandomPos( 
-				Healing_Heal[Point][0]+(lpTransAttackData2->Power2[0]/3)+(lpTransAttackData2->Critical[1]/8),
-				Healing_Heal[Point][1]+(lpTransAttackData2->Power2[1]/3)+(lpTransAttackData2->Critical[1]/6) );	//생명력
+				SkillLevelRanges<SKILL_HEALING, SkillColumn::Heal>()[Point][0]+(lpTransAttackData2->Power2[0]/3)+(lpTransAttackData2->Critical[1]/8),
+				SkillLevelRanges<SKILL_HEALING, SkillColumn::Heal>()[Point][1]+(lpTransAttackData2->Power2[1]/3)+(lpTransAttackData2->Critical[1]/6) );	//생명력
 
 			smTransCommand.LParam =	0;								//
 			smTransCommand.SParam =	lpTransAttackData2->dwTarObjectSerial;			//치료 대상
@@ -3763,16 +3340,11 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 
 			// 장별 - 스킬밸런스 조정(10.08.10)
 			smTransCommand.LParam =	GetRandomPos( 
-				Grand_Healing[Point][0] + (lpTransAttackData2->Critical[1]/8) + (lpTransAttackData2->Power2[0]/3) , 
-				Grand_Healing[Point][1] + (lpTransAttackData2->Critical[1]/6) + (lpTransAttackData2->Power2[1]/3) );
+				SkillLevelRanges<SKILL_GRAND_HEALING, SkillColumn::Heal>()[Point][0] + (lpTransAttackData2->Critical[1]/8) + (lpTransAttackData2->Power2[0]/3) ,
+				SkillLevelRanges<SKILL_GRAND_HEALING, SkillColumn::Heal>()[Point][1] + (lpTransAttackData2->Critical[1]/6) + (lpTransAttackData2->Power2[1]/3) );
 
-			/*
-			smTransCommand.LParam =	GetRandomPos( 
-				Grand_Healing[Point][0]+lpTransAttackData2->Power2[0]+(lpTransAttackData2->Critical[1]/8) , 
-				Grand_Healing[Point][1]+lpTransAttackData2->Power2[1]+(lpTransAttackData2->Critical[1]/4) );
-				*/
 
-			smTransCommand.SParam =	Grand_Healing_Range[Point];
+			smTransCommand.SParam =	SkillLevels<SKILL_GRAND_HEALING, SkillColumn::Range>()[Point];
 			smTransCommand.EParam = lpPlayInfo->dwObjectSerial;
 			rsPlayGrandHealing( lpPlayInfo , &smTransCommand );
 			return FALSE;
@@ -3808,25 +3380,25 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 
 		case SKILL_PLAY_GRAND_SMASH:		//그랜드 스매쉬
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_MECHANICIAN ) return FALSE;	//메카니션
-			lpTransAttackData->Power += (lpTransAttackData->Power*Grand_Smash_Damage[Point])/100;
+			lpTransAttackData->Power += (lpTransAttackData->Power*SkillLevels<SKILL_GRAND_SMASH, SkillColumn::Damage>()[Point])/100;
 			break;
 
 		case SKILL_PLAY_AVANGING_CRASH:		//어밴징 크래쉬
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_FIGHTER ) return FALSE;		//파이터
-			lpTransAttackData->Power += (lpTransAttackData->Power*A_Crash_Damage[Point])/100;
+			lpTransAttackData->Power += (lpTransAttackData->Power*SkillLevels<SKILL_AVANGING_CRASH, SkillColumn::Damage>()[Point])/100;
 			if ( lpTransAttackData2->Power2[0]>0 && lpTransAttackData2->Power2[0]<=10 ) {
-				lpTransAttackData2->Critical[0] += B_Swing_Critical[ lpTransAttackData2->Power2[0] ]/2;
+				lpTransAttackData2->Critical[0] += SkillLevels<SKILL_BRUTAL_SWING, SkillColumn::Critical>()[ lpTransAttackData2->Power2[0] ]/2;
 			}
 			break;
 
 		case SKILL_PLAY_BONE_SMASH:			//본 스매쉬
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_FIGHTER ) return FALSE;		//파이터
 
-			lpTransAttackData->Power += (lpTransAttackData->Power*B_Crash_Damage[Point])/100;
+			lpTransAttackData->Power += (lpTransAttackData->Power*SkillLevels<SKILL_BONE_CRASH, SkillColumn::Damage>()[Point])/100;
 
 			if ( lpChar && lpChar->smCharInfo.Brood==smCHAR_MONSTER_DEMON ) {
 				//디먼
-				lpTransAttackData->Power += (lpTransAttackData->Power*B_Crash_DemonDamage[Point])/100;
+				lpTransAttackData->Power += (lpTransAttackData->Power*SkillLevels<SKILL_BONE_CRASH, SkillColumn::DemonDamage>()[Point])/100;
 			}
 			break;
 
@@ -3851,8 +3423,8 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 		case SKILL_PLAY_PRIMA_IGNIS:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=( dwSkillCode==SKILL_PLAY_PIERCING_ICE ? JOBCODE_PRIESTESS : JOBCODE_MAGICIAN ) ) return FALSE;
 			lpTransAttackData->Power = dwSkillCode==SKILL_PLAY_PIERCING_ICE ?
-				rsAttackSpell( lpPlayInfo , Piercing_Ice_Damage[Point] , Piercing_Ice_Percent[Point] , lpTransAttackData2 ) :
-				rsAttackSpell( lpPlayInfo , Prima_Ignis_Damage[Point] , Prima_Ignis_Percent[Point] , lpTransAttackData2 );
+				rsAttackSpell( lpPlayInfo , SkillLevelRanges<SKILL_PIERCING_ICE, SkillColumn::Damage>()[Point].data() , SkillLevels<SKILL_PIERCING_ICE, SkillColumn::Percent>()[Point] , lpTransAttackData2 ) :
+				rsAttackSpell( lpPlayInfo , SkillLevelRanges<SKILL_PRIMA_IGNIS, SkillColumn::Damage>()[Point].data() , SkillLevels<SKILL_PRIMA_IGNIS, SkillColumn::Percent>()[Point] , lpTransAttackData2 );
 			lpTransAttackData2->Critical[0] = 0;
 			break;
 
@@ -3863,8 +3435,8 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 				lpPlayInfo->dwSkill_SummonRamiel_Time = 0;
 				return FALSE;
 			}
-			lpTransAttackData->Power = GetRandomPos( Summon_Ramiel_Damage[lpPlayInfo->dwSkill_SummonRamiel_Param][0] ,
-				Summon_Ramiel_Damage[lpPlayInfo->dwSkill_SummonRamiel_Param][1] );
+			lpTransAttackData->Power = GetRandomPos( SkillLevelRanges<SKILL_SUMMON_RAMIEL, SkillColumn::Damage>()[lpPlayInfo->dwSkill_SummonRamiel_Param][0] ,
+				SkillLevelRanges<SKILL_SUMMON_RAMIEL, SkillColumn::Damage>()[lpPlayInfo->dwSkill_SummonRamiel_Param][1] );
 			lpTransAttackData2->Critical[0] = 0;
 			break;
 
@@ -3879,14 +3451,14 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 			lpTransAttackData->Power += (lpTransAttackData->Power*TierFiveStrikeBoost( dwSkillCode )[Point])/100;
 			// Saint Blade hits the undead harder still.
 			if ( dwSkillCode==SKILL_PLAY_SAINT_BLADE && lpChar && lpChar->smCharInfo.Brood==smCHAR_MONSTER_UNDEAD )
-				lpTransAttackData->Power += (lpTransAttackData->Power*Saint_Blade_Undead[Point])/100;
+				lpTransAttackData->Power += (lpTransAttackData->Power*SkillLevels<SKILL_SAINT_BLADE, SkillColumn::Undead>()[Point])/100;
 			break;
 
 		case SKILL_PLAY_SNIPPY_FEAR:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_ATALANTA ) return FALSE;
 			lpTransAttackData->Power += (lpTransAttackData->Power*TierFiveStrikeBoost( dwSkillCode )[Point])/100;
 			// The critical chance grows by a part of itself, as Twister Kick's.
-			lpTransAttackData2->Critical[0] += (lpTransAttackData2->Critical[0]*Snippy_Fear_Critical[Point])/100;
+			lpTransAttackData2->Critical[0] += (lpTransAttackData2->Critical[0]*SkillLevels<SKILL_SNIPPY_FEAR, SkillColumn::Critical>()[Point])/100;
 			break;
 
 		case SKILL_PLAY_EVADE_SHOT:
@@ -3898,7 +3470,7 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 
 		case SKILL_PLAY_STINGER:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_ASSASSIN ) return FALSE;
-			lpTransAttackData->Power += GetRandomPos( Stinger_Damage[Point][0] , Stinger_Damage[Point][1] );
+			lpTransAttackData->Power += GetRandomPos( SkillLevelRanges<SKILL_STINGER, SkillColumn::Damage>()[Point][0] , SkillLevelRanges<SKILL_STINGER, SkillColumn::Damage>()[Point][1] );
 			if ( lpChar && (lpChar->smCharInfo.Brood==smCHAR_MONSTER_NORMAL || lpChar->smCharInfo.Brood==smCHAR_MONSTER_MUTANT) )
 				lpTransAttackData->Power += (lpTransAttackData->Power*30)/100;
 			break;
@@ -3918,7 +3490,7 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 
 		case SKILL_PLAY_LOW_KICK:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_MARTIALARTIST ) return FALSE;
-			lpTransAttackData->Power += GetRandomPos( Low_Kick_Damage[Point][0] , Low_Kick_Damage[Point][1] );
+			lpTransAttackData->Power += GetRandomPos( SkillLevelRanges<SKILL_LOW_KICK, SkillColumn::Damage>()[Point][0] , SkillLevelRanges<SKILL_LOW_KICK, SkillColumn::Damage>()[Point][1] );
 			if ( lpChar && (lpChar->smCharInfo.Brood==smCHAR_MONSTER_MUTANT || lpChar->smCharInfo.Brood==smCHAR_MONSTER_MECHANIC) )
 				lpTransAttackData->Power += (lpTransAttackData->Power*30)/100;
 			break;
@@ -3937,9 +3509,9 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 			lpTransAttackData->Power += (lpTransAttackData->Power*MartialStrikeBoost( dwSkillCode )[Point])/100;
 			// Twister Kick and Shoulder Charge raise the critical chance by a part of itself.
 			if ( dwSkillCode==SKILL_PLAY_TWISTER_KICK )
-				lpTransAttackData2->Critical[0] += (lpTransAttackData2->Critical[0]*Twister_Kick_Critical[Point])/100;
+				lpTransAttackData2->Critical[0] += (lpTransAttackData2->Critical[0]*SkillLevels<SKILL_TWISTER_KICK, SkillColumn::Critical>()[Point])/100;
 			if ( dwSkillCode==SKILL_PLAY_SHOULDER_CHARGE )
-				lpTransAttackData2->Critical[0] += (lpTransAttackData2->Critical[0]*Shoulder_Charge_Critical[Point])/100;
+				lpTransAttackData2->Critical[0] += (lpTransAttackData2->Critical[0]*SkillLevels<SKILL_SHOULDER_CHARGE, SkillColumn::Critical>()[Point])/100;
 			if ( lpChar && ( (dwSkillCode==SKILL_PLAY_TWISTER_KICK && lpChar->smCharInfo.Brood==smCHAR_MONSTER_NORMAL) ||
 				(dwSkillCode==SKILL_PLAY_LEAP_SMASH && lpChar->smCharInfo.Brood==smCHAR_MONSTER_DEMON) ) )
 				lpTransAttackData->Power += (lpTransAttackData->Power*30)/100;
@@ -3959,7 +3531,7 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 
 		case SKILL_PLAY_HAUNT:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_SHAMAN ) return FALSE;
-			lpTransAttackData->Power = GetRandomPos( Haunt_Damage[Point][0] , Haunt_Damage[Point][1] );
+			lpTransAttackData->Power = GetRandomPos( SkillLevelRanges<SKILL_HAUNT, SkillColumn::Damage>()[Point][0] , SkillLevelRanges<SKILL_HAUNT, SkillColumn::Damage>()[Point][1] );
 			lpTransAttackData2->Critical[0] = 0;
 			break;
 
@@ -3970,7 +3542,7 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 
 		case SKILL_PLAY_CHAIN_LANCE:		//체인렌스
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_PIKEMAN ) return FALSE;	//파이크맨 전용
-			lpTransAttackData->Power += (lpTransAttackData->Power*Chain_Lance_Damage[Point])/100;
+			lpTransAttackData->Power += (lpTransAttackData->Power*SkillLevels<SKILL_CHAIN_LANCE, SkillColumn::Damage>()[Point])/100;
 			break;
 
 
@@ -3978,7 +3550,7 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_ARCHER ) return FALSE;	//아쳐 전용
 			if ( Param==0 ) {	//불
 				lpTransAttackData2->Critical[0] = 0;
-				pow = GetRandomPos( Elemental_Shot_Fire[Point][0], Elemental_Shot_Fire[Point][1] );
+				pow = GetRandomPos( SkillLevelRanges<SKILL_ELEMENTAL_SHOT, SkillColumn::Fire>()[Point][0], SkillLevelRanges<SKILL_ELEMENTAL_SHOT, SkillColumn::Fire>()[Point][1] );
 				lpTransAttackData->Power += pow;
 				lpTransAttackData->AttackState |= (sITEMINFO_FIRE+1)<<16;		//불 속성
 				lpTransAttackData->AttackState |= pow<<(16+4);					//전체중 불속성 데미지
@@ -3996,20 +3568,19 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 				if ( pow>100 ) pow=100;
 				pow = 100-pow;
 
-				pow = (H_Incantation_Success[Point]*pow)/100;
+				pow = (SkillLevels<SKILL_HOLY_INCANTATION, SkillColumn::Success>()[Point]*pow)/100;
 				if ( (rand()%100)<pow ) {
 					lpChar->lpMasterPlayInfo = lpPlayInfo;
 					lpChar->smMonsterInfo.dwAutoCharCode = 0;
 					lpChar->smCharInfo.bUpdateInfo[0]++;
 					lpChar->PlayHolyIncantation[0] = (short)lpChar->smCharInfo.Brood;
-					lpChar->PlayHolyIncantation[1] = H_Incantation_Time[Point]*17;
+					lpChar->PlayHolyIncantation[1] = SkillLevels<SKILL_HOLY_INCANTATION, SkillColumn::Time>()[Point]*17;
 
-					//lpChar->smCharInfo.Life[0] = (lpChar->smCharInfo.Life[0]*H_Incantation_AddLife[Point])/100;
 					//if ( lpChar->smCharInfo.Life[0]>lpChar->smCharInfo.Life[1] ) lpChar->smCharInfo.Life[0]=lpChar->smCharInfo.Life[1];
 			//		lpChar->smCharInfo.Life[0]=lpChar->smCharInfo.Life[1]; // 장별 - 기존 소스
 
 					// 장별 - 홀리 인켄테이션 수정
-					const int incantationLife = (lpChar->smCharInfo.Life[0]*H_Incantation_AddLife[Point])/100;
+					const int incantationLife = (lpChar->smCharInfo.Life[0]*SkillLevels<SKILL_HOLY_INCANTATION, SkillColumn::AddLife>()[Point])/100;
 					lpChar->smCharInfo.Life[0] = lpChar->smCharInfo.Life[1] = SaturateShort( std::max( incantationLife , 1 ) );
 
 
@@ -4024,7 +3595,7 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 					ZeroMemory( &TransCommandEx , sizeof(smTRANS_COMMAND_EX) );
 					TransCommandEx.WParam = smCOMMNAD_USER_HOLY_INCANTATION;
 					TransCommandEx.LParam = lpChar->dwObjectSerial;
-					TransCommandEx.SParam = H_Incantation_Time[Point];
+					TransCommandEx.SParam = SkillLevels<SKILL_HOLY_INCANTATION, SkillColumn::Time>()[Point];
 					TransCommandEx.EParam = 0;
 					rsSendCommandUser( lpPlayInfo , &TransCommandEx );			//이펙트 호출
 				}
@@ -4034,24 +3605,24 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 		case SKILL_PLAY_GRAND_CROSS:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_KNIGHT ) return FALSE;		//나이트 전용
 
-			lpTransAttackData->Power += (lpTransAttackData->Power*Grand_Cross_Damage[Point])/100;
+			lpTransAttackData->Power += (lpTransAttackData->Power*SkillLevels<SKILL_GRAND_CROSS, SkillColumn::Damage>()[Point])/100;
 
 			if ( lpChar && lpChar->smCharInfo.Brood==smCHAR_MONSTER_UNDEAD ) {
 				//언데드
-				lpTransAttackData->Power += (lpTransAttackData->Power*Grand_Cross_UndeadDamage[Point])/100;
+				lpTransAttackData->Power += (lpTransAttackData->Power*SkillLevels<SKILL_GRAND_CROSS, SkillColumn::UndeadDamage>()[Point])/100;
 			}
 			break;
 
 		case SKILL_PLAY_SPLIT_JAVELIN:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_ATALANTA ) return FALSE;		//아탈란타 전용
-			if ( lpTransAttackData2->Power2[0]>Split_Javelin_AttackNum[Point] ) return FALSE;
+			if ( lpTransAttackData2->Power2[0]>SkillLevels<SKILL_SPLIT_JAVELIN, SkillColumn::AttackNum>()[Point] ) return FALSE;
 
 			lpTransAttackData->Power = 0;
 
 			//발사한 갯수만큼 공격력 계산
 			for(cnt=0;cnt<lpTransAttackData2->Power2[0];cnt++) {
 				pow = GetRandomPos( lpTransAttackData2->Power[0] , lpTransAttackData2->Power[1] );
-				pow += (pow*Split_Javelin_Damage[Point])/100;
+				pow += (pow*SkillLevels<SKILL_SPLIT_JAVELIN, SkillColumn::Damage>()[Point])/100;
 				lpTransAttackData->Power += pow;
 			}
 			lpTransAttackData2->Critical[0] = 0;		//크리티컬 판정 없음
@@ -4062,14 +3633,10 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 
 			if ( lpTransAttackData2->Power[0]>lpTransAttackData2->Power2[0] && lpTransAttackData2->Power[1]>lpTransAttackData2->Power2[1] ) {
 
-				/*
-				pow1 = lpTransAttackData2->Power2[0]+Vigor_Ball_Damage[Point][0]+(lpTransAttackData2->Critical[1]/8);
-				pow2 = lpTransAttackData2->Power2[1]+Vigor_Ball_Damage[Point][1]+(lpTransAttackData2->Critical[1]/8);
-				*/
 
 				// 장별 - 스킬밸런스 조정(10.08.10)
-				pow1 = Vigor_Ball_Damage[Point][0];
-				pow2 = Vigor_Ball_Damage[Point][1];
+				pow1 = SkillLevelRanges<SKILL_VIGOR_BALL, SkillColumn::Damage>()[Point][0];
+				pow2 = SkillLevelRanges<SKILL_VIGOR_BALL, SkillColumn::Damage>()[Point][1];
 				rsSpellBoost( lpPlayInfo , pow1 , pow2 );
 				pow1 += (lpPlayInfo->smCharInfo.Level/2) + (lpTransAttackData2->Critical[1]/6);
 				pow2 += (lpPlayInfo->smCharInfo.Level/2) + (lpTransAttackData2->Critical[1]/3);
@@ -4168,8 +3735,8 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 
 		case SKILL_PLAY_IMPULSION:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_MECHANICIAN ) {
-				pow1 = Impulsion_LightingDamage[Point][0];
-				pow2 = Impulsion_LightingDamage[Point][1];
+				pow1 = SkillLevelRanges<SKILL_IMPULSION, SkillColumn::LightningDamage>()[Point][0];
+				pow2 = SkillLevelRanges<SKILL_IMPULSION, SkillColumn::LightningDamage>()[Point][1];
 
 				lpTransAttackData->Power = GetRandomPos( pow1, pow2 );
 
@@ -4191,8 +3758,8 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 					return FALSE;
 				}
 
-				pow1 = Magnetic_Sphere_AddDamage[lpPlayInfo->dwSkill_MagneticSphere_Param][0];
-				pow2 = Magnetic_Sphere_AddDamage[lpPlayInfo->dwSkill_MagneticSphere_Param][1];
+				pow1 = SkillLevelRanges<SKILL_MAGNETIC_SPHERE, SkillColumn::AddDamage>()[lpPlayInfo->dwSkill_MagneticSphere_Param][0];
+				pow2 = SkillLevelRanges<SKILL_MAGNETIC_SPHERE, SkillColumn::AddDamage>()[lpPlayInfo->dwSkill_MagneticSphere_Param][1];
 
 				lpTransAttackData->Power = GetRandomPos( pow1, pow2 );
 				lpTransAttackData2->Critical[0] = 0;
@@ -4211,33 +3778,24 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_FIGHTER ) return FALSE;
 
 			lpTransAttackData->AttackState = (lpTransAttackData->AttackState&0xFFFF0000)+2;		//크리티컬 처리
-			lpTransAttackData->Power += (lpTransAttackData->Power*Destoryer_DamagePercent[Point])/100;
+			lpTransAttackData->Power += (lpTransAttackData->Power*SkillLevels<SKILL_DETORYER, SkillColumn::DamagePercent>()[Point])/100;
 
-			lpTransAttackData2->Critical[0] += Destoryer_AddCritical[Point];
+			lpTransAttackData2->Critical[0] += SkillLevels<SKILL_DETORYER, SkillColumn::AddCritical>()[Point];
 
 			if ( lpChar && lpChar->smCharInfo.Brood==smCHAR_MONSTER_DEMON ) {
 				// 디먼 몬스터에게 30% 추가
 				lpTransAttackData->Power += (lpTransAttackData->Power*30)/100;
 			}
 			break;
-/*
-		case SKILL_PLAY_CYCLONE_STRIKE:
-			if ( lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_FIGHTER ) {
-				lpTransAttackData->Power+= (lpTransAttackData->Power*Cyclone_Strike_DamagePercent[Point])/100;
-				//lpTransAttackData2->Critical[0] = 0;
-				break;
-			}
-			return FALSE;
-*/
 		case SKILL_PLAY_ASSASSIN_EYE:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_PIKEMAN ) return FALSE;
 
-			lpPlayInfo->dwSkill_AssassinEye_Time = dwPlayServTime+Assassin_Eye_Time[Point]*1000;
+			lpPlayInfo->dwSkill_AssassinEye_Time = dwPlayServTime+SkillLevels<SKILL_ASSASSIN_EYE, SkillColumn::Time>()[Point]*1000;
 			lpPlayInfo->dwSkill_AssassinEye_Param = Point;
 
 			if ( lpChar ) {
 				lpChar->dwAssassinEyeTime = lpPlayInfo->dwSkill_AssassinEye_Time;
-				lpChar->AssassinEyeParam = Assassin_Eye_M_SubCritical[Point];
+				lpChar->AssassinEyeParam = SkillLevels<SKILL_ASSASSIN_EYE, SkillColumn::MonsterSubCritical>()[Point];
 			}
 			return FALSE;
 
@@ -4245,32 +3803,32 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_PIKEMAN ) return FALSE;
 
 			if ( !lpTransAttackData2->Power2[0] ) 
-				lpTransAttackData->Power += (lpTransAttackData->Power*Charging_Strike_CharingDamagePercent[Point])/100;
+				lpTransAttackData->Power += (lpTransAttackData->Power*SkillLevels<SKILL_CHARGING_STRIKE, SkillColumn::ChargingDamagePercent>()[Point])/100;
 			else
-				lpTransAttackData->Power += (lpTransAttackData->Power*Charging_Strike_DamagePercent[Point])/100;
+				lpTransAttackData->Power += (lpTransAttackData->Power*SkillLevels<SKILL_CHARGING_STRIKE, SkillColumn::DamagePercent>()[Point])/100;
 			break;
 
 		case SKILL_PLAY_SHADOW_MASTER:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_PIKEMAN ) return FALSE;
 
-			lpTransAttackData->Power += (lpTransAttackData->Power*Shadow_Master_DamagePercent[Point])/100;
+			lpTransAttackData->Power += (lpTransAttackData->Power*SkillLevels<SKILL_SHADOW_MASTER, SkillColumn::DamagePercent>()[Point])/100;
 			break;
 
 		case SKILL_PLAY_PHOENIX_SHOT:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_ARCHER ) return FALSE;
-				lpTransAttackData->Power += (lpTransAttackData->Power*Phoenix_Shot_DamagePercent[Point])/100;
+				lpTransAttackData->Power += (lpTransAttackData->Power*SkillLevels<SKILL_PHOENIX_SHOT, SkillColumn::DamagePercent>()[Point])/100;
 			break;
 
 		case SKILL_PLAY_DIVINE_PIERCING:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_KNIGHT ) return FALSE;
 
-			lpTransAttackData->Power += (lpTransAttackData->Power*Divine_Piercing_DamagePercent[Point])/100;
+			lpTransAttackData->Power += (lpTransAttackData->Power*SkillLevels<SKILL_DIVINE_PIERCING, SkillColumn::DamagePercent>()[Point])/100;
 			break;
 
 		case SKILL_PLAY_VENGEANCE: // 장별 - 벤젼스 수정
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_ATALANTA ) return FALSE;
 
-			lpTransAttackData->Power += (lpTransAttackData->Power*Vengeance_DamagePercent[Point])/100;
+			lpTransAttackData->Power += (lpTransAttackData->Power*SkillLevels<SKILL_VENGEANCE, SkillColumn::DamagePercent>()[Point])/100;
 			break;
 
 		case SKILL_PLAY_SUMMON_MUSPELL:
@@ -4280,8 +3838,8 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 					return FALSE;
 				}
 
-				pow1 = Summon_Muspell_Damage[lpPlayInfo->dwSkill_SummonMuspell_Param][0];
-				pow2 = Summon_Muspell_Damage[lpPlayInfo->dwSkill_SummonMuspell_Param][1];
+				pow1 = SkillLevelRanges<SKILL_SUMMON_MUSPELL, SkillColumn::Damage>()[lpPlayInfo->dwSkill_SummonMuspell_Param][0];
+				pow2 = SkillLevelRanges<SKILL_SUMMON_MUSPELL, SkillColumn::Damage>()[lpPlayInfo->dwSkill_SummonMuspell_Param][1];
 
 				lpTransAttackData->Power = GetRandomPos( pow1, pow2 );
 				lpTransAttackData2->Critical[0] = 0;
@@ -4308,15 +3866,15 @@ static bool rsIsMourningEcho( rsPLAYINFO *lpPlayInfo , DWORD play )
 // Vanish and Blind share the stealth state; each class reads its own table.
 int StealthDamagePercent( rsPLAYINFO *lpPlayInfo )
 {
-	const int *damage = lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_ASSASSIN ? Blind_Damage : Vanish_Damage;
+	const int *damage = lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_ASSASSIN ? SkillLevels<SKILL_BLIND, SkillColumn::Damage>().data() : SkillLevels<SKILL_VANISH, SkillColumn::Damage>().data();
 	return damage[lpPlayInfo->dwSkill_Vanish_Param];
 }
 
 void rsApplyCurseLazy( smCHAR *lpChar , int point )
 {
 	lpChar->PlayStunCount = 0;
-	lpChar->PlaySlowCount = Curse_Lazy_Time[point]*17;
-	lpChar->PlaySlowSpeed = 240-(240*Curse_Lazy_Speed[point])/100;
+	lpChar->PlaySlowCount = SkillLevels<SKILL_CURSE_LAZY, SkillColumn::Time>()[point]*17;
+	lpChar->PlaySlowSpeed = 240-(240*SkillLevels<SKILL_CURSE_LAZY, SkillColumn::Speed>()[point])/100;
 	lpChar->PlayCurseLazy = lpChar->PlaySlowCount;
 }
 
@@ -4325,14 +3883,14 @@ void rsApplyWarCry( smCHAR *lpChar , int point )
 	if ( lpChar->dwWarCryTime || lpChar->smCharInfo.State!=smCHAR_STATE_ENEMY ) return;
 	const int bionic = std::clamp( static_cast<int>( lpChar->smCharInfo.Resistance[sITEMINFO_BIONIC] ) , 0 , 100 );
 	// Only a full resistance turns it away; it does not shorten it.
-	if ( ((100-bionic)*War_Cry_Time[point])/100<=0 ) return;
+	if ( ((100-bionic)*SkillLevels<SKILL_WAR_CRY, SkillColumn::Time>()[point])/100<=0 ) return;
 
-	lpChar->dwWarCryTime = dwPlayServTime+War_Cry_Time[point]*1000;
+	lpChar->dwWarCryTime = dwPlayServTime+SkillLevels<SKILL_WAR_CRY, SkillColumn::Time>()[point]*1000;
 	for ( int i=0;i<2;i++ ) {
-		lpChar->WarCryDamage[i] = (lpChar->smCharInfo.Attack_Damage[i]*War_Cry_Damage[point])/100;
+		lpChar->WarCryDamage[i] = (lpChar->smCharInfo.Attack_Damage[i]*SkillLevels<SKILL_WAR_CRY, SkillColumn::Damage>()[point])/100;
 		lpChar->smCharInfo.Attack_Damage[i] -= lpChar->WarCryDamage[i];
 	}
-	lpChar->WarCryCritical = War_Cry_Critical[point];
+	lpChar->WarCryCritical = SkillLevels<SKILL_WAR_CRY, SkillColumn::Critical>()[point];
 }
 
 void rsUpdateWarCry( smCHAR *lpChar )
@@ -4370,7 +3928,7 @@ void ApplyHolyMind( smCHAR *lpChar , int percent , int seconds )
 
 int StealthSightPercent( rsPLAYINFO *lpPlayInfo )
 {
-	const int *sight = lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_ASSASSIN ? Blind_Sight : Vanish_Range;
+	const int *sight = lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_ASSASSIN ? SkillLevels<SKILL_BLIND, SkillColumn::Sight>().data() : SkillLevels<SKILL_VANISH, SkillColumn::Range>().data();
 	return sight[lpPlayInfo->dwSkill_Vanish_Param];
 }
 
@@ -4483,7 +4041,7 @@ int rsSetSkillPlus( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA *
 			return TRUE;
 		}
 
-		lpTransAttackData->Power += Berserker_AddAttack[lpPlayInfo->dwSkill_Berserker_Param];
+		lpTransAttackData->Power += SkillLevels<SKILL_BERSERKER, SkillColumn::AddAttack>()[lpPlayInfo->dwSkill_Berserker_Param];
 	}
 
 	if ( lpPlayInfo->dwSkill_AdventMigal_Time ) {
@@ -4492,7 +4050,7 @@ int rsSetSkillPlus( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA *
 			lpPlayInfo->dwSkill_AdventMigal_Param = 0;
 		}
 		else
-			lpTransAttackData->Power += Advent_Migal_Damage[lpPlayInfo->dwSkill_AdventMigal_Param];
+			lpTransAttackData->Power += SkillLevels<SKILL_ADVENT_MIGAL, SkillColumn::Damage>()[lpPlayInfo->dwSkill_AdventMigal_Param];
 	}
 
 	if ( lpPlayInfo->dwSkill_ForceOfNature_Time ) {
@@ -4528,8 +4086,8 @@ int rsSetSkillPlus( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA *
 
 		dwWeaponCode = lpTransAttackData2->dwWeaponCode&sinITEM_MASK2;
 		if ( dwWeaponCode==sinWT1 ) {		//무기 재블린 계열만 적용
-			pow = GetRandomPos( Frost_Javelin_IceAddDamage[lpPlayInfo->dwSkill_FrostJavelin_Param][0],
-								Frost_Javelin_IceAddDamage[lpPlayInfo->dwSkill_FrostJavelin_Param][1] );
+			pow = GetRandomPos( SkillLevelRanges<SKILL_FROST_JAVELIN, SkillColumn::IceAddDamage>()[lpPlayInfo->dwSkill_FrostJavelin_Param][0],
+								SkillLevelRanges<SKILL_FROST_JAVELIN, SkillColumn::IceAddDamage>()[lpPlayInfo->dwSkill_FrostJavelin_Param][1] );
 
 			lpTransAttackData->AttackState |= (sITEMINFO_ICE+1)<<16;
 			lpTransAttackData->AttackState |= pow<<(16+4);		//전체중 얼음속성 데미지
@@ -4543,7 +4101,7 @@ int rsSetSkillPlus( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA *
 			lpPlayInfo->dwSkill_BloodyBerserker_Param = 0;
 			return TRUE;
 		}
-		lpTransAttackData->Power += Bloody_Berserker_Damage[lpPlayInfo->dwSkill_BloodyBerserker_Param];
+		lpTransAttackData->Power += SkillLevels<SKILL_BLOODY_BERSERKER, SkillColumn::Damage>()[lpPlayInfo->dwSkill_BloodyBerserker_Param];
 	}
 
 	if ( lpPlayInfo->dwBlessSkill_Code==SKILL_PLAY_BLESS_DAMAGE ) {	//클랜스킬 (데미지추가)
@@ -4599,18 +4157,6 @@ int GetCritical( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , int Critical_Hit )
 	Result = Critical_Hit + (((lpPlayInfo->smCharInfo.Level - lpChar->smCharInfo.Level)*25)/100);
 
 	//어세신아이 스킬 크리티컬 강화
-	/*
-	if ( lpPlayInfo->dwSkill_AssassinEye_Time && Critical_Hit>0 ) {
-
-		if ( lpPlayInfo->dwSkill_AssassinEye_Time>dwPlayServTime ) {	
-			Result += Assassin_Eye_AddCritical[ lpPlayInfo->dwSkill_AssassinEye_Param ];
-		}
-		else {
-			lpPlayInfo->dwSkill_AssassinEye_Time = 0;
-			lpPlayInfo->dwSkill_AssassinEye_Param = 0;
-		}
-	}
-	*/
 	if ( lpChar->dwAssassinEyeTime && Critical_Hit>0 ) {
 		if ( lpChar->dwAssassinEyeTime>dwPlayServTime ) {	
 			Result -= lpChar->AssassinEyeParam;
@@ -4942,7 +4488,7 @@ if ( lpPlayInfo->AdminMode>2 )
 					//프로스트재블린 얼음공격
 					//속도 느려짐
 					Param1 = -SKILL_PLAY_FROST_JAVELIN;
-					Param2 = 240-(240*Frost_Javelin_SpeedSubPercent[lpPlayInfo->dwSkill_FrostJavelin_Param])/100;
+					Param2 = 240-(240*SkillLevels<SKILL_FROST_JAVELIN, SkillColumn::SpeedSubPercent>()[lpPlayInfo->dwSkill_FrostJavelin_Param])/100;
 					break;
 				}
 				break;
@@ -5117,7 +4663,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 				//어세신 아이
 				if ( lpPlayInfo->dwSkill_AssassinEye_Time ) {
 					if ( lpPlayInfo->dwSkill_AssassinEye_Time>dwPlayServTime ) {	
-						TransAttackData.Power = (pow*(170+Assassin_Eye_AddCritical[ lpPlayInfo->dwSkill_AssassinEye_Param ]))/100;						//크리티컬 공격가중
+						TransAttackData.Power = (pow*(170+SkillLevels<SKILL_ASSASSIN_EYE, SkillColumn::AddCritical>()[ lpPlayInfo->dwSkill_AssassinEye_Param ]))/100;						//크리티컬 공격가중
 					}
 					else {
 						lpPlayInfo->dwSkill_AssassinEye_Time = 0;
@@ -5190,7 +4736,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 					//어세신 아이
 					if ( lpPlayInfo->dwSkill_AssassinEye_Time ) {
 						if ( lpPlayInfo->dwSkill_AssassinEye_Time>dwPlayServTime ) {	
-							TransAttackData.Power = (pow*(170+Assassin_Eye_AddCritical[ lpPlayInfo->dwSkill_AssassinEye_Param ]))/100;						//크리티컬 공격가중
+							TransAttackData.Power = (pow*(170+SkillLevels<SKILL_ASSASSIN_EYE, SkillColumn::AddCritical>()[ lpPlayInfo->dwSkill_AssassinEye_Param ]))/100;						//크리티컬 공격가중
 						}
 						else {
 							lpPlayInfo->dwSkill_AssassinEye_Time = 0;
@@ -5292,16 +4838,16 @@ int rsSetSkillRangeAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTAC
 		case SKILL_PLAY_PIKEWIND:			//파이크 윈드
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_PIKEMAN ) return FALSE;	//파이크맨 전용
 
-			lpTransSkillAttackData->AttackSize = Pike_Wind_Push_Lenght[Point];
-			lpTransSkillAttackData->Power = GetRandomPos( Pike_Wind_Damage[Point][0] ,  Pike_Wind_Damage[Point][1] );
+			lpTransSkillAttackData->AttackSize = SkillLevels<SKILL_PIKE_WIND, SkillColumn::PushLength>()[Point];
+			lpTransSkillAttackData->Power = GetRandomPos( SkillLevelRanges<SKILL_PIKE_WIND, SkillColumn::Damage>()[Point][0] ,  SkillLevelRanges<SKILL_PIKE_WIND, SkillColumn::Damage>()[Point][1] );
 			lpTransSkillAttackData->AttackState = 1;
 			return TRUE;
 
 		case SKILL_PLAY_GROUND_PIKE:		//그라운드 파이크
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_PIKEMAN ) return FALSE;	//파이크맨 전용
 
-			lpTransSkillAttackData->AttackSize = G_Pike_Range[Point];
-			lpTransSkillAttackData->Power = GetRandomPos( G_Pike_Damage[Point][0] ,  G_Pike_Damage[Point][1] );
+			lpTransSkillAttackData->AttackSize = SkillLevels<SKILL_GROUND_PIKE, SkillColumn::Range>()[Point];
+			lpTransSkillAttackData->Power = GetRandomPos( SkillLevelRanges<SKILL_GROUND_PIKE, SkillColumn::Damage>()[Point][0] ,  SkillLevelRanges<SKILL_GROUND_PIKE, SkillColumn::Damage>()[Point][1] );
 			lpTransSkillAttackData->AttackState = 3;
 			return TRUE;
 
@@ -5326,22 +4872,22 @@ int rsSetSkillRangeAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTAC
 
 		case SKILL_PLAY_CURSE_LAZY:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_SHAMAN ) return FALSE;
-			lpTransSkillAttackData->AttackSize = Curse_Lazy_Area[Point];
+			lpTransSkillAttackData->AttackSize = SkillLevels<SKILL_CURSE_LAZY, SkillColumn::Area>()[Point];
 			lpTransSkillAttackData->Power = 0;
 			lpTransSkillAttackData->AttackState = 9;
 			return TRUE;
 
 		case SKILL_PLAY_CHASING_HUNT:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_SHAMAN ) return FALSE;
-			lpTransSkillAttackData->AttackSize = Compulsion_Area[Point];
+			lpTransSkillAttackData->AttackSize = SkillLevels<SKILL_COMPULSION, SkillColumn::Area>()[Point];
 			lpTransSkillAttackData->Power = 0;
 			lpTransSkillAttackData->AttackState = 10;
 			return TRUE;
 
 		case SKILL_PLAY_SOUL_SHOCK:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_ASSASSIN ) return FALSE;
-			lpTransSkillAttackData->AttackSize = Soul_Shock_Range[Point];
-			lpTransSkillAttackData->Power = Soul_Shock_Time[Point];
+			lpTransSkillAttackData->AttackSize = SkillLevels<SKILL_SOUL_SHOCK, SkillColumn::Range>()[Point];
+			lpTransSkillAttackData->Power = SkillLevels<SKILL_SOUL_SHOCK, SkillColumn::Time>()[Point];
 			lpTransSkillAttackData->AttackState = 2;
 			return TRUE;
 
@@ -5349,7 +4895,7 @@ int rsSetSkillRangeAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTAC
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_ASSASSIN ) return FALSE;
 			lpTransSkillAttackData->AttackSize = Beat_Up_Range;
 			pow = GetRandomPos( lpTransRangeAttack->Power[0] , lpTransRangeAttack->Power[1] );
-			pow += (pow*Beat_Up_Damage[Point])/100;
+			pow += (pow*SkillLevels<SKILL_BEAT_UP, SkillColumn::Damage>()[Point])/100;
 			lpTransSkillAttackData->AttackState = 0;
 			// The target takes the full blow; the others around it, half.
 			lpTransSkillAttackData->Power = pow/2;
@@ -5366,54 +4912,54 @@ int rsSetSkillRangeAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTAC
 
 		case SKILL_PLAY_LAND_MINING:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_MECHANICIAN ) return FALSE;
-			return rsFlatRateArea( lpTransSkillAttackData , lpTransRangeAttack , Land_Mining_MaxHits[Point] , Land_Mining_Range[Point] ,
-				Land_Mining_Damage[Point] , Land_Mining_Rate[Point] );
+			return rsFlatRateArea( lpTransSkillAttackData , lpTransRangeAttack , SkillLevels<SKILL_LAND_MINING, SkillColumn::MaxHits>()[Point] , SkillLevels<SKILL_LAND_MINING, SkillColumn::Range>()[Point] ,
+				SkillLevelRanges<SKILL_LAND_MINING, SkillColumn::Damage>()[Point].data() , SkillLevels<SKILL_LAND_MINING, SkillColumn::Rate>()[Point] );
 
 		case SKILL_PLAY_SHADOW_BOMB:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_ASSASSIN ) return FALSE;
 			// The v3215 server raises Shadow Bomb by Land Mining's rate, not by its own table.
-			return rsFlatRateArea( lpTransSkillAttackData , lpTransRangeAttack , Shadow_Bomb_MaxHits[Point] , Shadow_Bomb_Range[Point] ,
-				Shadow_Bomb_Damage[Point] , Land_Mining_Rate[Point] );
+			return rsFlatRateArea( lpTransSkillAttackData , lpTransRangeAttack , SkillLevels<SKILL_SHADOW_BOMB, SkillColumn::MaxHits>()[Point] , SkillLevels<SKILL_SHADOW_BOMB, SkillColumn::Range>()[Point] ,
+				SkillLevelRanges<SKILL_SHADOW_BOMB, SkillColumn::Damage>()[Point].data() , SkillLevels<SKILL_LAND_MINING, SkillColumn::Rate>()[Point] );
 
 		case SKILL_PLAY_LINE_BREAK:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_MARTIALARTIST ) return FALSE;
-			return rsFlatRateArea( lpTransSkillAttackData , lpTransRangeAttack , Line_Break_MaxHits[Point] , Line_Break_Range[Point] ,
-				Line_Break_Damage[Point] , Line_Break_Rate[Point] );
+			return rsFlatRateArea( lpTransSkillAttackData , lpTransRangeAttack , SkillLevels<SKILL_LINE_BREAK, SkillColumn::MaxHits>()[Point] , SkillLevels<SKILL_LINE_BREAK, SkillColumn::Range>()[Point] ,
+				SkillLevelRanges<SKILL_LINE_BREAK, SkillColumn::Damage>()[Point].data() , SkillLevels<SKILL_LINE_BREAK, SkillColumn::Rate>()[Point] );
 
 		case SKILL_PLAY_ELBOW_RUSH:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_MARTIALARTIST ) return FALSE;
-			return rsRaisedArea( lpTransSkillAttackData , lpTransRangeAttack , Elbow_Rush_Damage[Point] );
+			return rsRaisedArea( lpTransSkillAttackData , lpTransRangeAttack , SkillLevels<SKILL_ELBOW_RUSH, SkillColumn::Damage>()[Point] );
 
 		case SKILL_PLAY_NATURE_SPLASH:
 		case SKILL_PLAY_CIRCLE_TRAP:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_ARCHER ) return FALSE;
-			lpTransSkillAttackData->AttackSize = ( dwSkillCode==SKILL_PLAY_NATURE_SPLASH ? Nature_Splash_Range : Circle_Trap_Range )[Point];
+			lpTransSkillAttackData->AttackSize = ( dwSkillCode==SKILL_PLAY_NATURE_SPLASH ? SkillLevels<SKILL_NATURE_SPLASH, SkillColumn::Range>().data() : SkillLevels<SKILL_CIRCLE_TRAP, SkillColumn::Range>().data() )[Point];
 			return rsRaisedArea( lpTransSkillAttackData , lpTransRangeAttack ,
-				( dwSkillCode==SKILL_PLAY_NATURE_SPLASH ? Nature_Splash_Damage : Circle_Trap_Damage )[Point] );
+				( dwSkillCode==SKILL_PLAY_NATURE_SPLASH ? SkillLevels<SKILL_NATURE_SPLASH, SkillColumn::Damage>().data() : SkillLevels<SKILL_CIRCLE_TRAP, SkillColumn::Damage>().data() )[Point] );
 
 		case SKILL_PLAY_CRESCENT_MOON:
 		case SKILL_PLAY_GALAXY_COUP:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=( dwSkillCode==SKILL_PLAY_CRESCENT_MOON ? JOBCODE_KNIGHT : JOBCODE_ATALANTA ) ) return FALSE;
-			lpTransSkillAttackData->AttackSize = ( dwSkillCode==SKILL_PLAY_CRESCENT_MOON ? Crescent_Moon_Range : Galaxy_Coup_Range )[Point];
+			lpTransSkillAttackData->AttackSize = ( dwSkillCode==SKILL_PLAY_CRESCENT_MOON ? SkillLevels<SKILL_CRESCENT_MOON, SkillColumn::Range>().data() : SkillLevels<SKILL_GALAXY_COUP, SkillColumn::Range>().data() )[Point];
 			return rsRaisedArea( lpTransSkillAttackData , lpTransRangeAttack ,
-				( dwSkillCode==SKILL_PLAY_CRESCENT_MOON ? Crescent_Moon_Damage : Galaxy_Coup_Damage )[Point] );
+				( dwSkillCode==SKILL_PLAY_CRESCENT_MOON ? SkillLevels<SKILL_CRESCENT_MOON, SkillColumn::Damage>().data() : SkillLevels<SKILL_GALAXY_COUP, SkillColumn::Damage>().data() )[Point] );
 
 		case SKILL_PLAY_SPIRIT_IMPACT:
 		case SKILL_PLAY_SILRAPHIM:
 			// The ePT server's spell roll, with the Spirit it holds for the caster.
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=( dwSkillCode==SKILL_PLAY_SPIRIT_IMPACT ? JOBCODE_PRIESTESS : JOBCODE_MAGICIAN ) ) return FALSE;
-			lpTransSkillAttackData->AttackSize = ( dwSkillCode==SKILL_PLAY_SPIRIT_IMPACT ? Spirit_Impact_Range : Silraphim_Range )[Point];
+			lpTransSkillAttackData->AttackSize = ( dwSkillCode==SKILL_PLAY_SPIRIT_IMPACT ? SkillLevels<SKILL_SPIRIT_IMPACT, SkillColumn::Range>().data() : SkillLevels<SKILL_SILRAPHIM, SkillColumn::Range>().data() )[Point];
 			lpTransSkillAttackData->Power = SpellPower( lpPlayInfo ,
-				( dwSkillCode==SKILL_PLAY_SPIRIT_IMPACT ? Spirit_Impact_Damage : Silraphim_Damage )[Point] ,
+				( dwSkillCode==SKILL_PLAY_SPIRIT_IMPACT ? SkillLevelSpells<SKILL_SPIRIT_IMPACT, SkillColumn::Damage>().data() : SkillLevelSpells<SKILL_SILRAPHIM, SkillColumn::Damage>().data() )[Point] ,
 				lpPlayInfo->smCharInfo.Spirit , lpTransRangeAttack->Power2 );
 			lpTransSkillAttackData->AttackState = 0;
 			return TRUE;
 
 		case SKILL_PLAY_FINAL_SPEAR:
-			// A flat roll on up to Final_Spear_MaxHits monsters around the caster.
-			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_PIKEMAN || lpTransSkillAttackData->TargetCount>Final_Spear_MaxHits[Point] ) return FALSE;
-			lpTransSkillAttackData->AttackSize = Final_Spear_Range[Point];
-			lpTransSkillAttackData->Power = GetRandomPos( Final_Spear_Damage[Point][0] , Final_Spear_Damage[Point][1] );
+			// A flat roll on up to Final Spear's MaxHits monsters around the caster.
+			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_PIKEMAN || lpTransSkillAttackData->TargetCount>SkillLevels<SKILL_FINAL_SPEAR, SkillColumn::MaxHits>()[Point] ) return FALSE;
+			lpTransSkillAttackData->AttackSize = SkillLevels<SKILL_FINAL_SPEAR, SkillColumn::Range>()[Point];
+			lpTransSkillAttackData->Power = GetRandomPos( SkillLevelRanges<SKILL_FINAL_SPEAR, SkillColumn::Damage>()[Point][0] , SkillLevelRanges<SKILL_FINAL_SPEAR, SkillColumn::Damage>()[Point][1] );
 			lpTransSkillAttackData->AttackState = 0;
 			return TRUE;
 
@@ -5422,33 +4968,26 @@ int rsSetSkillRangeAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTAC
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_MARTIALARTIST ) return FALSE;
 			lpTransAttackData->Power = 0;
 			lpTransSkillAttackData->Power = 0;
-			lpTransSkillAttackData->AttackSize = War_Cry_Range[Point];
+			lpTransSkillAttackData->AttackSize = SkillLevels<SKILL_WAR_CRY, SkillColumn::Range>()[Point];
 			lpTransSkillAttackData->AttackState = 11;
 			return TRUE;
 
 		case SKILL_PLAY_ROAR:				//로어
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_FIGHTER ) return FALSE;	//파이터 전용
 
-			lpTransSkillAttackData->AttackSize = Roar_Range[Point];
-			lpTransSkillAttackData->Power = Roar_Time[Point];
+			lpTransSkillAttackData->AttackSize = SkillLevels<SKILL_ROAR, SkillColumn::Range>()[Point];
+			lpTransSkillAttackData->Power = SkillLevels<SKILL_ROAR, SkillColumn::Time>()[Point];
 			lpTransSkillAttackData->AttackState = 2;
 			return TRUE;
 
 		case SKILL_PLAY_DIVINE_LIGHTNING:	//디바인 라이트닝
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_PRIESTESS ) return FALSE;	//프리스티스 전용
-			if ( lpTransSkillAttackData->TargetCount>Divine_Lightning_Num[Point] ) return FALSE;	//번개 타겟 수보다 많음
+			if ( lpTransSkillAttackData->TargetCount>SkillLevels<SKILL_DIVINE_LIGHTNING, SkillColumn::Num>()[Point] ) return FALSE;	//번개 타겟 수보다 많음
 
-			/*
-			pow1 = Divine_Lightning_Damage[Point][0]+lpTransRangeAttack->Critical[1]/8;
-			pow2 = Divine_Lightning_Damage[Point][1]+lpTransRangeAttack->Critical[1]/4;
-
-			pow1 += lpTransRangeAttack->Power2[0];
-			pow2 += lpTransRangeAttack->Power2[1];
-			*/
 
 			// 장별 - 스킬밸런스 조정(10.08.10)
-			pow1 = Divine_Lightning_Damage[Point][0];
-			pow2 = Divine_Lightning_Damage[Point][1];
+			pow1 = SkillLevelRanges<SKILL_DIVINE_LIGHTNING, SkillColumn::Damage>()[Point][0];
+			pow2 = SkillLevelRanges<SKILL_DIVINE_LIGHTNING, SkillColumn::Damage>()[Point][1];
 			rsSpellBoost( lpPlayInfo , pow1 , pow2 );
 			pow1 += (lpTransRangeAttack->Critical[1]/6);
 			pow2 += (lpTransRangeAttack->Critical[1]/3);
@@ -5465,8 +5004,8 @@ int rsSetSkillRangeAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTAC
 		case SKILL_PLAY_MECHANIC_BOMB:		//메카닉범
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_MECHANICIAN ) return FALSE;	//메카니션 전용
 
-			lpTransSkillAttackData->AttackSize = Mechanic_Bomb_Attack_Range[Point];
-			lpTransSkillAttackData->Power = GetRandomPos( Mechanic_Bomb_Damage[Point][0] , Mechanic_Bomb_Damage[Point][1] );
+			lpTransSkillAttackData->AttackSize = SkillLevels<SKILL_MECHANIC_BOMB, SkillColumn::AttackRange>()[Point];
+			lpTransSkillAttackData->Power = GetRandomPos( SkillLevelRanges<SKILL_MECHANIC_BOMB, SkillColumn::Damage>()[Point][0] , SkillLevelRanges<SKILL_MECHANIC_BOMB, SkillColumn::Damage>()[Point][1] );
 			lpTransAttackData->Power = lpTransSkillAttackData->Power>>1;
 			lpTransSkillAttackData->Power>>=1;
 			lpTransSkillAttackData->AttackState = 0;
@@ -5476,13 +5015,8 @@ int rsSetSkillRangeAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTAC
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_MECHANICIAN ) return FALSE;	//메카니션 전용
 
 			lpTransSkillAttackData->AttackSize = 70;
-/*
-			pow = lpPlayInfo->smCharInfo.Level/G_Smash_Attack_Rage[Point];
-			pow += GetRandomPos( lpTransRangeAttack->Power[0] , lpTransRangeAttack->Power[1] );
-			pow >>=1;
-*/
 			pow = GetRandomPos( lpTransRangeAttack->Power[0] , lpTransRangeAttack->Power[1]+(lpTransRangeAttack->Critical[1]/5) );
-			pow += G_Smash_Attack_Rage[Point];
+			pow += SkillLevels<SKILL_GREAT_SMASH, SkillColumn::AddDamage>()[Point];
 			pow >>=1;
 
 			lpTransSkillAttackData->Power = pow;
@@ -5493,25 +5027,18 @@ int rsSetSkillRangeAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTAC
 		case SKILL_PLAY_SPARK:				//스파크
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_MECHANICIAN ) return FALSE;	//메카니션 전용
 
-			lpTransSkillAttackData->AttackSize = Spark_Area[Point];
-			lpTransSkillAttackData->Power = GetRandomPos( Spark_Damage[Point][0] , Spark_Damage[Point][1] );
+			lpTransSkillAttackData->AttackSize = SkillLevels<SKILL_SPARK, SkillColumn::Area>()[Point];
+			lpTransSkillAttackData->Power = GetRandomPos( SkillLevelRanges<SKILL_SPARK, SkillColumn::Damage>()[Point][0] , SkillLevelRanges<SKILL_SPARK, SkillColumn::Damage>()[Point][1] );
 			lpTransSkillAttackData->Power += lpPlayInfo->smCharInfo.Level/5;
 			lpTransSkillAttackData->AttackState = 101;		//전기
 
-/*
-			lpTransSkillAttackData->AttackSize = Spark_Area[Point];
-			lpTransSkillAttackData->Power = GetRandomPos( Spark_Damage[Point][0] , Spark_Damage[Point][1] );
-			lpTransAttackData->Power = lpTransSkillAttackData->Power>>1;
-			lpTransSkillAttackData->Power>>=1;
-			lpTransSkillAttackData->AttackState = 0;
-*/
 			return TRUE;
 
 		case SKILL_PLAY_TORNADO:			//토네이도
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_PIKEMAN ) return FALSE;	//파이크맨 전용
 
 			pow = GetRandomPos( lpTransRangeAttack->Power[0] , lpTransRangeAttack->Power[1] );
-			pow += ( pow*Tornado_Damage[Point] )/100;
+			pow += ( pow*SkillLevels<SKILL_TORNADO, SkillColumn::Damage>()[Point] )/100;
 			lpTransSkillAttackData->Power = pow;
 			lpTransSkillAttackData->AttackState = 0;
 			return TRUE;
@@ -5519,9 +5046,9 @@ int rsSetSkillRangeAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTAC
 		case SKILL_PLAY_ARROWOF_RAGE:		//엘로우 오프 레이지
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_ARCHER ) return FALSE;	//아쳐 전용
 
-			lpTransSkillAttackData->AttackSize = A_Rage_Area[Point];
+			lpTransSkillAttackData->AttackSize = SkillLevels<SKILL_ARROW_OF_RAGE, SkillColumn::Area>()[Point];
 			pow = GetRandomPos( lpTransRangeAttack->Power[0] , lpTransRangeAttack->Power[1] );
-			pow += ( lpPlayInfo->smCharInfo.Level / A_Rage_Damage[Point] );
+			pow += ( lpPlayInfo->smCharInfo.Level / SkillLevels<SKILL_ARROW_OF_RAGE, SkillColumn::Damage>()[Point] );
 			lpTransSkillAttackData->Power = pow;
 			lpTransSkillAttackData->AttackState = 0;
 			return TRUE;
@@ -5531,7 +5058,7 @@ int rsSetSkillRangeAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTAC
 
 			lpTransSkillAttackData->AttackSize = 70;
 			pow = GetRandomPos( lpTransRangeAttack->Power[0] , lpTransRangeAttack->Power[1] );
-			pow += ( pow*R_Zecram_Damage[Point] )/100;
+			pow += ( pow*SkillLevels<SKILL_RAGE_OF_ZECRAM, SkillColumn::Damage>()[Point] )/100;
 			pow >>=1;
 			lpTransSkillAttackData->Power = pow;
 			lpTransSkillAttackData->AttackState = 100;		//불속성
@@ -5543,7 +5070,7 @@ int rsSetSkillRangeAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTAC
 
 			lpTransSkillAttackData->AttackSize = 180;
 			pow = GetRandomPos( lpTransRangeAttack->Power[0] , lpTransRangeAttack->Power[1] );
-			pow += ( pow*Expansion_Damage[Point] )/100;
+			pow += ( pow*SkillLevels<SKILL_EXPANSION, SkillColumn::Damage>()[Point] )/100;
 
 			//스킬 레벨당 5% 공격력 상승
 			pow += (pow*(5*(Point+1)))/100;
@@ -5565,7 +5092,7 @@ int rsSetSkillRangeAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTAC
 		case SKILL_PLAY_SWORD_BLAST:		//소드 블래스트
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_KNIGHT ) return FALSE;	//나이트 전용
 
-			pow = GetRandomPos( Sword_Blast_Damage[Point][0] , Sword_Blast_Damage[Point][1]+(lpPlayInfo->smCharInfo.Level/2) );
+			pow = GetRandomPos( SkillLevelRanges<SKILL_SWORD_BLAST, SkillColumn::Damage>()[Point][0] , SkillLevelRanges<SKILL_SWORD_BLAST, SkillColumn::Damage>()[Point][1]+(lpPlayInfo->smCharInfo.Level/2) );
 			lpTransSkillAttackData->Power = pow;
 			lpTransSkillAttackData->AttackState = 0;
 			return TRUE;
@@ -5573,9 +5100,9 @@ int rsSetSkillRangeAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTAC
 		case SKILL_PLAY_BRANDISH:			//브랜디쉬
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_KNIGHT ) return FALSE;	//나이트 전용
 
-			lpTransSkillAttackData->AttackSize = Brandish_Range[Point];
+			lpTransSkillAttackData->AttackSize = SkillLevels<SKILL_BRANDISH, SkillColumn::Range>()[Point];
 			pow = GetRandomPos( lpTransRangeAttack->Power[0] , lpTransRangeAttack->Power[1] );
-			pow += ( pow*Brandish_Damage[Point] ) /100;
+			pow += ( pow*SkillLevels<SKILL_BRANDISH, SkillColumn::Damage>()[Point] ) /100;
 			lpTransSkillAttackData->Power = pow;
 			lpTransSkillAttackData->AttackState = 0;
 			return TRUE;
@@ -5584,7 +5111,7 @@ int rsSetSkillRangeAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTAC
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_KNIGHT ) return FALSE;	//나이트 전용
 
 			pow = GetRandomPos( lpTransRangeAttack->Power[0] , lpTransRangeAttack->Power[1] );
-			pow += ( pow*Piercing_Damage[Point] ) /100;
+			pow += ( pow*SkillLevels<SKILL_PIERCING, SkillColumn::Damage>()[Point] ) /100;
 			lpTransSkillAttackData->Power = pow;
 			lpTransSkillAttackData->AttackState = 0;
 			return TRUE;
@@ -5592,7 +5119,7 @@ int rsSetSkillRangeAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTAC
 		case SKILL_PLAY_SHIELD_STRIKE:		//쉴드 스트라이크
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_ATALANTA ) return FALSE;	//아탈란타 전용
 
-			lpTransSkillAttackData->Power = GetRandomPos( S_Strike_Damage[Point][0] , S_Strike_Damage[Point][1]+(lpPlayInfo->smCharInfo.Level/5) );
+			lpTransSkillAttackData->Power = GetRandomPos( SkillLevelRanges<SKILL_SHIELD_STRIKE, SkillColumn::Damage>()[Point][0] , SkillLevelRanges<SKILL_SHIELD_STRIKE, SkillColumn::Damage>()[Point][1]+(lpPlayInfo->smCharInfo.Level/5) );
 			lpTransSkillAttackData->AttackState = 5;
 			return TRUE;
 
@@ -5606,10 +5133,10 @@ int rsSetSkillRangeAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTAC
 		case SKILL_PLAY_FIRE_BALL:			//파이어볼
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_MAGICIAN ) return FALSE;	//매지션 전용
 
-			lpTransSkillAttackData->AttackSize = FireBall_Area[Point];
+			lpTransSkillAttackData->AttackSize = SkillLevels<SKILL_FIRE_BALL, SkillColumn::Area>()[Point];
 
-			pow1 = FireBall_Damage[Point][0];
-			pow2 = FireBall_Damage[Point][1];
+			pow1 = SkillLevelRanges<SKILL_FIRE_BALL, SkillColumn::Damage>()[Point][0];
+			pow2 = SkillLevelRanges<SKILL_FIRE_BALL, SkillColumn::Damage>()[Point][1];
 
 			rsSpellBoost( lpPlayInfo , pow1 , pow2 );
 
@@ -5642,10 +5169,10 @@ int rsSetSkillRangeAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTAC
 		case SKILL_PLAY_COLUMN_OF_WATER:	//워토네이도
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_MAGICIAN ) return FALSE;	//매지션 전용
 
-			lpTransSkillAttackData->AttackSize = Watornado_Area[Point];
+			lpTransSkillAttackData->AttackSize = SkillLevels<SKILL_WATORNADO, SkillColumn::Area>()[Point];
 
-			pow1 = Watornado_Damage[Point][0];
-			pow2 = Watornado_Damage[Point][1];
+			pow1 = SkillLevelRanges<SKILL_WATORNADO, SkillColumn::Damage>()[Point][0];
+			pow2 = SkillLevelRanges<SKILL_WATORNADO, SkillColumn::Damage>()[Point][1];
 
 			rsSpellBoost( lpPlayInfo , pow1 , pow2 );
 
@@ -5680,7 +5207,7 @@ int rsSetSkillRangeAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTAC
 			if ( !lpPlayInfo->dwSkill_EnchantWeapon_Time ) return FALSE;			//인첸트 상태 확인
 
 			lpTransSkillAttackData->AttackSize = 50;
-			lpTransSkillAttackData->Power = GetRandomPos( Enchant_Weapon_Damage_Lightning[Point][0] , Enchant_Weapon_Damage_Lightning[Point][1] );
+			lpTransSkillAttackData->Power = GetRandomPos( SkillLevelRanges<SKILL_ENCHANT_WEAPON, SkillColumn::DamageLightning>()[Point][0] , SkillLevelRanges<SKILL_ENCHANT_WEAPON, SkillColumn::DamageLightning>()[Point][1] );
 			lpTransSkillAttackData->AttackState = 105;
 			return TRUE;
 
@@ -5688,7 +5215,7 @@ int rsSetSkillRangeAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTAC
 		case SKILL_PLAY_VENOM_SPEAR:		//베놈스피어
 			// Pollution's hit is Venom Spear's: half the weapon damage, with poison.
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=( dwSkillCode==SKILL_PLAY_POLLUTION ? JOBCODE_ASSASSIN : JOBCODE_PIKEMAN ) ) return FALSE;
-			if ( lpTransSkillAttackData->TargetCount>( dwSkillCode==SKILL_PLAY_POLLUTION ? Pollution_Hits[Point] : VenomSpear_Num[Point] ) ) return FALSE;
+			if ( lpTransSkillAttackData->TargetCount>( dwSkillCode==SKILL_PLAY_POLLUTION ? SkillLevels<SKILL_POLLUTION, SkillColumn::Hits>()[Point] : SkillLevels<SKILL_VENOM_SPEAR, SkillColumn::Num>()[Point] ) ) return FALSE;
 
 			//데미지 최대지 초과
 			if ( lpTransRangeAttack->Power2[0]>lpPlayInfo->sLimitDamage[0] )
@@ -5726,7 +5253,7 @@ int rsSetSkillRangeAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTAC
 			lpTransSkillAttackData->AttackSize = 75;
 			pow = GetRandomPos( lpTransRangeAttack->Power[0] , lpTransRangeAttack->Power[1] );
 			lpTransAttackData->Power = pow;
-			lpTransSkillAttackData->Power = GetRandomPos( Elemental_Shot_Lightning[Point][0] , Elemental_Shot_Lightning[Point][1] );
+			lpTransSkillAttackData->Power = GetRandomPos( SkillLevelRanges<SKILL_ELEMENTAL_SHOT, SkillColumn::Lightning>()[Point][0] , SkillLevelRanges<SKILL_ELEMENTAL_SHOT, SkillColumn::Lightning>()[Point][1] );
 			lpTransSkillAttackData->AttackState = 105;
 			lpTransAttackData->AttackState |= (sITEMINFO_LIGHTING+1)<<16;		//전기 속성
 			return TRUE;
@@ -5736,14 +5263,14 @@ int rsSetSkillRangeAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTAC
 
 			if ( lpChar ) {
 				pow = GetRandomPos( lpTransRangeAttack->Power[0] , lpTransRangeAttack->Power[1] );
-				pow += (pow*BombShot_Damage[Point])/100;
+				pow += (pow*SkillLevels<SKILL_BOMB_SHOT, SkillColumn::Damage>()[Point])/100;
 
 				if ( lpChar->smCharInfo.Brood==smCHAR_MONSTER_DEMON ) 
-					pow += (pow*BombShot_DemonDamage[Point])/100;
+					pow += (pow*SkillLevels<SKILL_BOMB_SHOT, SkillColumn::DemonDamage>()[Point])/100;
 
 				lpTransAttackData->Power = pow;
 			}
-			lpTransSkillAttackData->Power = GetRandomPos( BombShot_AddDamage[Point][0],BombShot_AddDamage[Point][1] );
+			lpTransSkillAttackData->Power = GetRandomPos( SkillLevelRanges<SKILL_BOMB_SHOT, SkillColumn::AddDamage>()[Point][0],SkillLevelRanges<SKILL_BOMB_SHOT, SkillColumn::AddDamage>()[Point][1] );
 			lpTransSkillAttackData->AttackState = 100;
 			lpTransAttackData->AttackState = 0;
 			//lpTransAttackData->AttackState |= (sITEMINFO_FIRE+1)<<16;		//불 속성
@@ -5752,44 +5279,19 @@ int rsSetSkillRangeAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTAC
 		case SKILL_PLAY_PERFORATION:			//퍼포레이션
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_ARCHER ) return FALSE;	//아쳐 전용
 
-			lpTransSkillAttackData->AttackSize = 340+Perforation_Attack_Range[Point];
+			lpTransSkillAttackData->AttackSize = 340+SkillLevels<SKILL_PERFORATION, SkillColumn::AttackRange>()[Point];
 
 			pow = GetRandomPos( lpTransRangeAttack->Power[0] , lpTransRangeAttack->Power[1] );
-			pow += (pow*Perforation_Damage[Point])/100;
+			pow += (pow*SkillLevels<SKILL_PERFORATION, SkillColumn::Damage>()[Point])/100;
 			lpTransSkillAttackData->Power = pow;
 			lpTransSkillAttackData->AttackState = 0;
 			dm_Critical_Temp = lpTransRangeAttack->Critical[0];
 			return TRUE;
-/*
-		case SKILL_PLAY_FLAME_BRANDISH:			//프레임 브랜디쉬
-			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_KNIGHT ) return FALSE;	//나이트 전용
-
-			lpTransSkillAttackData->AttackSize = 80;
-
-			if ( lpChar && lpTransRangeAttack->Power2[0]>0 && lpTransRangeAttack->Power2[0]<=10 ) {
-
-				pow = GetRandomPos( lpTransRangeAttack->Power[0] , lpTransRangeAttack->Power[1] );
-				pow += pow*(Brandish_Damage[lpTransRangeAttack->Power2[0]-1])/100;//*130)/100;
-				pow += (pow*30)/100;
-
-				if ( lpChar->smCharInfo.Brood==smCHAR_MONSTER_MUTANT )			//뮤턴트 공격력 30%추가
-					pow += (pow*30)/100;
-
-				lpTransAttackData->Power = pow;
-				lpTransSkillAttackData->AttackState = 0;
-
-				pow = GetRandomPos( Flame_Brandish_Damage[Point][0] , Flame_Brandish_Damage[Point][1] );
-				lpTransSkillAttackData->Power = pow;
-				lpTransSkillAttackData->AttackState = 100;
-				return TRUE;
-			}
-			break;
-*/
 		case SKILL_PLAY_LIGHTNING_JAVELIN:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_ATALANTA ) return FALSE;	//아탈 전용
 
 			lpTransSkillAttackData->AttackSize = 100;
-			pow = GetRandomPos( Lightning_Javelin_Damage[Point][0] , Lightning_Javelin_Damage[Point][1]+(lpPlayInfo->smCharInfo.Level/3) );
+			pow = GetRandomPos( SkillLevelRanges<SKILL_LIGHTNING_JAVELIN, SkillColumn::Damage>()[Point][0] , SkillLevelRanges<SKILL_LIGHTNING_JAVELIN, SkillColumn::Damage>()[Point][1]+(lpPlayInfo->smCharInfo.Level/3) );
 			lpTransSkillAttackData->Power = pow;
 			lpTransSkillAttackData->AttackState = 101;		//전기
 
@@ -5823,7 +5325,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_ATALANTA ) return FALSE;	//아탈 전용
 			lpTransSkillAttackData->AttackSize = 340; // 장별 - 스킬밸런스 조정(10.08.10) 300 -> 340
 			pow = GetRandomPos( lpTransRangeAttack->Power[0] , lpTransRangeAttack->Power[1] );
-			pow += (pow*Storm_Javelin_Damage[Point])/100;
+			pow += (pow*SkillLevels<SKILL_STORM_JAVELIN, SkillColumn::Damage>()[Point])/100;
 			lpTransSkillAttackData->Power = pow;
 			lpTransSkillAttackData->AttackState = 0;
 			return TRUE;
@@ -5842,10 +5344,10 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 				return FALSE;
 			}
 
-			lpTransSkillAttackData->AttackSize = Diastrophism_Area[Point];
+			lpTransSkillAttackData->AttackSize = SkillLevels<SKILL_DIASTROPHISM, SkillColumn::Area>()[Point];
 
-			pow1 = Diastrophism_Damage[Point][0];
-			pow2 = Diastrophism_Damage[Point][1];
+			pow1 = SkillLevelRanges<SKILL_DIASTROPHISM, SkillColumn::Damage>()[Point][0];
+			pow2 = SkillLevelRanges<SKILL_DIASTROPHISM, SkillColumn::Damage>()[Point][1];
 
 			rsSpellBoost( lpPlayInfo , pow1 , pow2 );
 
@@ -5875,36 +5377,36 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_MECHANICIAN ) return FALSE;	//메카니션 전용
 
 			//lpTransAttackData->Power = GetRandomPos( lpTransRangeAttack->Power[0] , lpTransRangeAttack->Power[1] );
-			lpTransSkillAttackData->AttackSize = Impulsion_Range[Point];
-			lpTransSkillAttackData->Power = GetRandomPos( Impulsion_LightingDamage[Point][0] , Impulsion_LightingDamage[Point][1] );
+			lpTransSkillAttackData->AttackSize = SkillLevels<SKILL_IMPULSION, SkillColumn::Range>()[Point];
+			lpTransSkillAttackData->Power = GetRandomPos( SkillLevelRanges<SKILL_IMPULSION, SkillColumn::LightningDamage>()[Point][0] , SkillLevelRanges<SKILL_IMPULSION, SkillColumn::LightningDamage>()[Point][1] );
 			lpTransSkillAttackData->AttackState = 101;
 			return TRUE;
 
 		case SKILL_PLAY_COMPULSION:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_MECHANICIAN ) return FALSE;	//메카니션 전용
 			lpTransSkillAttackData->AttackState = 201;
-			lpTransSkillAttackData->AttackSize = Compulsion_Area[Point];
+			lpTransSkillAttackData->AttackSize = SkillLevels<SKILL_COMPULSION, SkillColumn::Area>()[Point];
 
-			lpPlayInfo->dwSkill_Compulsion_Time = dwPlayServTime+Compulsion_Time[Point]*1000;
-			lpPlayInfo->dwSkill_Compulsion_Param = Compulsion_AddAbsorb[Point];
+			lpPlayInfo->dwSkill_Compulsion_Time = dwPlayServTime+SkillLevels<SKILL_COMPULSION, SkillColumn::Time>()[Point]*1000;
+			lpPlayInfo->dwSkill_Compulsion_Param = SkillLevels<SKILL_COMPULSION, SkillColumn::AddAbsorb>()[Point];
 
 			return TRUE;
 
 		case SKILL_PLAY_MORTAL_BLOW:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_FIGHTER ) return FALSE;
-			return rsStrikeAndArea( lpTransAttackData , lpTransSkillAttackData , lpTransRangeAttack , Mortal_Blow_MaxHits[Point] ,
-				Mortal_Blow_Damage[Point] , Mortal_Blow_Range[Point] , Mortal_Blow_AreaDamage[Point] );
+			return rsStrikeAndArea( lpTransAttackData , lpTransSkillAttackData , lpTransRangeAttack , SkillLevels<SKILL_MORTAL_BLOW, SkillColumn::MaxHits>()[Point] ,
+				SkillLevels<SKILL_MORTAL_BLOW, SkillColumn::Damage>()[Point] , SkillLevels<SKILL_MORTAL_BLOW, SkillColumn::Range>()[Point] , SkillLevelRanges<SKILL_MORTAL_BLOW, SkillColumn::AreaDamage>()[Point].data() );
 
 		case SKILL_PLAY_CYCLONE_STRIKE:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_FIGHTER ) return FALSE;
-			return rsStrikeAndArea( lpTransAttackData , lpTransSkillAttackData , lpTransRangeAttack , Cyclone_Strike_AttackNum[Point] ,
-				Cyclone_Strike_DamagePercent[Point] , Cyclone_Strike_Area[Point] , Cyclone_Strike_AreaDamage[Point] );
+			return rsStrikeAndArea( lpTransAttackData , lpTransSkillAttackData , lpTransRangeAttack , SkillLevels<SKILL_CYCLONE_STRIKE, SkillColumn::AttackNum>()[Point] ,
+				SkillLevels<SKILL_CYCLONE_STRIKE, SkillColumn::DamagePercent>()[Point] , SkillLevels<SKILL_CYCLONE_STRIKE, SkillColumn::Area>()[Point] , SkillLevelRanges<SKILL_CYCLONE_STRIKE, SkillColumn::AreaDamage>()[Point].data() );
 
 		case SKILL_PLAY_PHOENIX_SHOT:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_ARCHER ) return FALSE;
 
 			lpTransSkillAttackData->Power = GetRandomPos( lpTransRangeAttack->Power[0] , lpTransRangeAttack->Power[1] );
-			lpTransSkillAttackData->Power+= (lpTransSkillAttackData->Power*Phoenix_Shot_DamagePercent[Point])/100;
+			lpTransSkillAttackData->Power+= (lpTransSkillAttackData->Power*SkillLevels<SKILL_PHOENIX_SHOT, SkillColumn::DamagePercent>()[Point])/100;
 			lpTransSkillAttackData->AttackState = 0;
 			return TRUE;
 
@@ -5913,8 +5415,8 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_KNIGHT ) return FALSE;
 
 			lpTransSkillAttackData->Power = GetRandomPos( lpTransRangeAttack->Power[0] , lpTransRangeAttack->Power[1] );
-			lpTransSkillAttackData->Power+= (lpTransSkillAttackData->Power*Sword_Of_Justice_DamagePercent[Point])/100;
-			lpTransSkillAttackData->AttackSize = Sword_Of_Justice_Area[Point];
+			lpTransSkillAttackData->Power+= (lpTransSkillAttackData->Power*SkillLevels<SKILL_SWORD_OF_JUSTICE, SkillColumn::DamagePercent>()[Point])/100;
+			lpTransSkillAttackData->AttackSize = SkillLevels<SKILL_SWORD_OF_JUSTICE, SkillColumn::Area>()[Point];
 			lpTransSkillAttackData->AttackState = 0;
 			return TRUE;
 
@@ -5922,25 +5424,18 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_ATALANTA ) return FALSE;
 
 			lpTransSkillAttackData->Power = GetRandomPos( lpTransRangeAttack->Power[0] , lpTransRangeAttack->Power[1] );
-			lpTransSkillAttackData->Power+= (lpTransSkillAttackData->Power*X_Rage_DamagePercent[Point])/100;
-			lpTransSkillAttackData->AttackSize = X_Rage_Area[Point];
+			lpTransSkillAttackData->Power+= (lpTransSkillAttackData->Power*SkillLevels<SKILL_X_RAGE, SkillColumn::DamagePercent>()[Point])/100;
+			lpTransSkillAttackData->AttackSize = SkillLevels<SKILL_X_RAGE, SkillColumn::Area>()[Point];
 			lpTransSkillAttackData->AttackState = 0;
 			return TRUE;
 
 		case SKILL_PLAY_GLACIAL_SPIKE:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_PRIESTESS ) return FALSE;
 
-			/*
-			pow1 = Glacial_Spike_Damage[Point][0]+lpTransRangeAttack->Critical[1]/8;
-			pow2 = Glacial_Spike_Damage[Point][1]+lpTransRangeAttack->Critical[1]/4;
-
-			pow1 += lpTransRangeAttack->Power2[0];
-			pow2 += lpTransRangeAttack->Power2[1];
-			*/
 
 			// 장별 - 스킬밸런스 조정(10.08.10)
-			pow1 = Glacial_Spike_Damage[Point][0];
-			pow2 = Glacial_Spike_Damage[Point][1];
+			pow1 = SkillLevelRanges<SKILL_GLACIAL_SPIKE, SkillColumn::Damage>()[Point][0];
+			pow2 = SkillLevelRanges<SKILL_GLACIAL_SPIKE, SkillColumn::Damage>()[Point][1];
 			rsSpellBoost( lpPlayInfo , pow1 , pow2 );
 			pow1 += (lpTransRangeAttack->Critical[1]/6);
 			pow2 += (lpTransRangeAttack->Critical[1]/3);
@@ -5954,20 +5449,13 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 
 		case SKILL_PLAY_CHAIN_LIGHTNING:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_PRIESTESS ) return FALSE;
-			if ( lpTransSkillAttackData->TargetCount>Chain_Lightning_Num[Point] ) return FALSE;	//타겟 수보다 많음
-			lpTransSkillAttackData->AttackSize = Chain_Lightning_Range[Point]*Chain_Lightning_Num[Point];
+			if ( lpTransSkillAttackData->TargetCount>SkillLevels<SKILL_CHAIN_LIGHTNING, SkillColumn::Num>()[Point] ) return FALSE;	//타겟 수보다 많음
+			lpTransSkillAttackData->AttackSize = SkillLevels<SKILL_CHAIN_LIGHTNING, SkillColumn::Range>()[Point]*SkillLevels<SKILL_CHAIN_LIGHTNING, SkillColumn::Num>()[Point];
 
-			/*
-			pow1 = Chain_Lightning_Damage[Point][0]+lpTransRangeAttack->Critical[1]/8;
-			pow2 = Chain_Lightning_Damage[Point][1]+lpTransRangeAttack->Critical[1]/4;
-
-			pow1 += lpTransRangeAttack->Power2[0];
-			pow2 += lpTransRangeAttack->Power2[1];
-			*/
 
 			// 장별 - 스킬밸런스 조정(10.08.10)
-			pow1 = Chain_Lightning_Damage[Point][0];
-			pow2 = Chain_Lightning_Damage[Point][1];
+			pow1 = SkillLevelRanges<SKILL_CHAIN_LIGHTNING, SkillColumn::Damage>()[Point][0];
+			pow2 = SkillLevelRanges<SKILL_CHAIN_LIGHTNING, SkillColumn::Damage>()[Point][1];
 			rsSpellBoost( lpPlayInfo , pow1 , pow2 );
 			pow1 += (lpTransRangeAttack->Critical[1]/6);
 			pow2 += (lpTransRangeAttack->Critical[1]/3);
@@ -5988,10 +5476,9 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 		case SKILL_PLAY_FLAME_WAVE:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_MAGICIAN ) return FALSE;	//매지션 전용
 
-			//lpTransSkillAttackData->AttackSize = FireBall_Area[Point];
 
-			pow1 = Flame_Wave_FireDamage[Point][0];
-			pow2 = Flame_Wave_FireDamage[Point][1];
+			pow1 = SkillLevelRanges<SKILL_FLAME_WAVE, SkillColumn::FireDamage>()[Point][0];
+			pow2 = SkillLevelRanges<SKILL_FLAME_WAVE, SkillColumn::FireDamage>()[Point][1];
 
 			rsSpellBoost( lpPlayInfo , pow1 , pow2 );
 
@@ -6026,10 +5513,10 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 		case SKILL_PLAY_METEO:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_MAGICIAN ) return FALSE;	//매지션 전용
 
-			lpTransSkillAttackData->AttackSize = Meteo_Area[Point];
+			lpTransSkillAttackData->AttackSize = SkillLevels<SKILL_M_METEO, SkillColumn::Area>()[Point];
 
-			pow1 = Meteo_Damage[Point][0];
-			pow2 = Meteo_Damage[Point][1];
+			pow1 = SkillLevelRanges<SKILL_M_METEO, SkillColumn::Damage>()[Point][0];
+			pow2 = SkillLevelRanges<SKILL_M_METEO, SkillColumn::Damage>()[Point][1];
 
 			rsSpellBoost( lpPlayInfo , pow1 , pow2 );
 

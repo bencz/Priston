@@ -503,7 +503,7 @@ int smCHAR::PlayAttack( int EventFlag )
 					if ( lpCurPlayer->smCharInfo.JOB_CODE==JOBCODE_ARCHER ) {			//아처
 						cnt = cSkill.GetSkillPoint( SKILL_EVASION_MASTERY );			//추가 회피 마스터리
 						if ( cnt>0 && cnt<=10 ) {
-							cnt = Evasion_Mastery_AddPercent[ cnt-1 ];
+							cnt = SkillLevels<SKILL_EVASION_MASTERY, SkillColumn::AddPercent>()[ cnt-1 ];
 							if ( cnt<=26 ) { // 장별 - 스킬밸런스 조정(10.08.10)
 								if ( (rand()%100)<=cnt ) {
 									//추가회피 성공
@@ -536,8 +536,8 @@ int smCHAR::PlayAttack( int EventFlag )
 							}
 							if ( lpCurPlayer->smCharInfo.JOB_CODE==JOBCODE_KNIGHT && (lpCurPlayer->dwDispAppSkill&SKILL_APPMASK_GODLY_SHIELD)!=0 ) {		//가들리 쉴드
 								cnt = cSkill.GetSkillPoint( SKILL_DIVINE_INHALATION );		//디바인 쉴드 인계
-								if ( cnt>0 && D_Inhalation_Block[cnt-1]<=10 ) {
-									ChanceBlock+=D_Inhalation_Block[cnt-1];
+								if ( cnt>0 && SkillLevels<SKILL_DIVINE_INHALATION, SkillColumn::Block>()[cnt-1]<=10 ) {
+									ChanceBlock+=SkillLevels<SKILL_DIVINE_INHALATION, SkillColumn::Block>()[cnt-1];
 								}
 							}
 							if ( ChanceBlock>50 ) ChanceBlock=50;
@@ -623,7 +623,6 @@ int smCHAR::PlayAttack( int EventFlag )
 						if ( (lpCurPlayer->dwDispAppSkill&SKILL_APPMASK_HOLY_BODY) ) {
 							if ( smCharInfo.Brood==smCHAR_MONSTER_UNDEAD ) {
 								//홀리 바디 스킬 적용 ( 언데드만 적용 )
-								//cnt -= (cnt*HolyBody_Absorb[DispApp_SkillPoint-1])/100;
 								HolyBody_Undead = TRUE;
 							}
 						}
@@ -789,15 +788,6 @@ int smCHAR::PlayAttack( int EventFlag )
 							cnt = (cnt - ((lpCurPlayer->smCharInfo.Absorption*PKMODE_ABSORB)/100));
 						else
 							cnt = (cnt - lpCurPlayer->smCharInfo.Absorption);
-/*
-						if ( (lpCurPlayer->dwDispAppSkill&SKILL_APPMASK_HOLY_BODY) ) {
-							if ( smCharInfo.Brood==smCHAR_MONSTER_UNDEAD ) {
-								//홀리 바디 스킬 적용 ( 언데드만 적용 )
-								cnt -= HolyBody_Absorb[DispApp_SkillPoint-1];
-								HolyBody_Undead = TRUE;
-							}
-						}
-*/
 						//if ( smCharInfo.State==smCHAR_STATE_USER )	cnt = (cnt*80)/100;		//PK모드 생명감소 반으로 줄임
 
 						if ( cnt<=0 ) cnt = 1;

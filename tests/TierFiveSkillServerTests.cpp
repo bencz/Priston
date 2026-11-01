@@ -53,14 +53,14 @@ void TestStrikes()
     monster->smCharInfo.Brood = smCHAR_MONSTER_UNDEAD;
     struct Boost { int play; const int* table; rsPLAYINFO* owner; rsPLAYINFO* other; };
     const Boost boosts[] = {
-        {SKILL_PLAY_ROLLING_SMASH, Rolling_Smash_Damage, mechanician.get(), fighter.get()},
-        {SKILL_PLAY_DOWN_HIT, Down_Hit_Damage, fighter.get(), mechanician.get()},
-        {SKILL_PLAY_POWER_DASH, Power_Dash_Damage, fighter.get(), mechanician.get()},
-        {SKILL_PLAY_DANCING_REAPER, Dancing_Reaper_Damage, pikeman.get(), archer.get()},
-        {SKILL_PLAY_SIDE_SPIN_ATTACK, Side_Spin_Attack_Damage, pikeman.get(), archer.get()},
-        {SKILL_PLAY_EVADE_SHOT, Evade_Shot_Damage, archer.get(), pikeman.get()},
-        {SKILL_PLAY_THUNDER_ROOP, Thunder_Roop_Damage, archer.get(), pikeman.get()},
-        {SKILL_PLAY_SOUL_BREAKER, Soul_Breaker_Damage, knight.get(), atalanta.get()},
+        {SKILL_PLAY_ROLLING_SMASH, SkillLevels<SKILL_ROLLING_SMASH, SkillColumn::Damage>().data(), mechanician.get(), fighter.get()},
+        {SKILL_PLAY_DOWN_HIT, SkillLevels<SKILL_DOWN_HIT, SkillColumn::Damage>().data(), fighter.get(), mechanician.get()},
+        {SKILL_PLAY_POWER_DASH, SkillLevels<SKILL_POWER_DASH, SkillColumn::Damage>().data(), fighter.get(), mechanician.get()},
+        {SKILL_PLAY_DANCING_REAPER, SkillLevels<SKILL_DANCING_REAPER, SkillColumn::Damage>().data(), pikeman.get(), archer.get()},
+        {SKILL_PLAY_SIDE_SPIN_ATTACK, SkillLevels<SKILL_SIDE_SPIN_ATTACK, SkillColumn::Damage>().data(), pikeman.get(), archer.get()},
+        {SKILL_PLAY_EVADE_SHOT, SkillLevels<SKILL_EVADE_SHOT, SkillColumn::Damage>().data(), archer.get(), pikeman.get()},
+        {SKILL_PLAY_THUNDER_ROOP, SkillLevels<SKILL_THUNDER_ROOP, SkillColumn::Damage>().data(), archer.get(), pikeman.get()},
+        {SKILL_PLAY_SOUL_BREAKER, SkillLevels<SKILL_SOUL_BREAKER, SkillColumn::Damage>().data(), knight.get(), atalanta.get()},
     };
     for (const auto& boost : boosts)
         for (int point = 1; point <= 10; ++point)
@@ -77,13 +77,13 @@ void TestStrikes()
     {
         SingleHit blade(SKILL_PLAY_SAINT_BLADE, point, 1000);
         Require(rsSetSkillAttack(knight.get(), monster.get(), &blade.attack, &blade.packet), "Saint Blade refused");
-        const int raised = 1000 + 1000 * Saint_Blade_Damage[point - 1] / 100;
-        Require(blade.attack.Power == raised + raised * Saint_Blade_Undead[point - 1] / 100, "Saint Blade undead bonus");
+        const int raised = 1000 + 1000 * SkillLevels<SKILL_SAINT_BLADE, SkillColumn::Damage>()[point - 1] / 100;
+        Require(blade.attack.Power == raised + raised * SkillLevels<SKILL_SAINT_BLADE, SkillColumn::Undead>()[point - 1] / 100, "Saint Blade undead bonus");
         SingleHit fear(SKILL_PLAY_SNIPPY_FEAR, point, 1000);
         fear.packet.Critical[0] = 40;
         Require(rsSetSkillAttack(atalanta.get(), monster.get(), &fear.attack, &fear.packet) &&
-            fear.attack.Power == 1000 + 1000 * Snippy_Fear_Damage[point - 1] / 100 &&
-            fear.packet.Critical[0] == 40 + 40 * Snippy_Fear_Critical[point - 1] / 100, "Snippy Fear mismatch");
+            fear.attack.Power == 1000 + 1000 * SkillLevels<SKILL_SNIPPY_FEAR, SkillColumn::Damage>()[point - 1] / 100 &&
+            fear.packet.Critical[0] == 40 + 40 * SkillLevels<SKILL_SNIPPY_FEAR, SkillColumn::Critical>()[point - 1] / 100, "Snippy Fear mismatch");
         SingleHit other(SKILL_PLAY_SNIPPY_FEAR, point, 1000);
         Require(!rsSetSkillAttack(knight.get(), monster.get(), &other.attack, &other.packet), "Another class used Snippy Fear");
     }
@@ -92,7 +92,7 @@ void TestStrikes()
     monster->smCharInfo.Brood = smCHAR_MONSTER_NORMAL;
     SingleHit roop(SKILL_PLAY_THUNDER_ROOP, 10, 1000);
     rsSetSkillAttack(archer.get(), monster.get(), &roop.attack, &roop.packet);
-    const int boosted = 1000 + 1000 * Thunder_Roop_Damage[9] / 100;
+    const int boosted = 1000 + 1000 * SkillLevels<SKILL_THUNDER_ROOP, SkillColumn::Damage>()[9] / 100;
     Require(roop.attack.Power == boosted + boosted * 30 / 100, "Thunder Roop bonus on normal monsters");
 }
 
@@ -103,7 +103,7 @@ void TestStunsAndDrain()
     {
         auto monster = Monster(1200 + point, 0);
         rsSkillHitEffect(archer.get(), monster.get(), SkillCode(SKILL_PLAY_EVADE_SHOT, point), monster->smCharInfo.Life[0]);
-        Require(monster->PlayStopCount == Evade_Shot_Time[point - 1] << 4, "Evade Shot hold mismatch");
+        Require(monster->PlayStopCount == SkillLevels<SKILL_EVADE_SHOT, SkillColumn::Time>()[point - 1] << 4, "Evade Shot hold mismatch");
     }
     for (const int playClass : {1, 2})
     {
@@ -121,7 +121,7 @@ void TestStunsAndDrain()
         auto boss = Monster(1300 + point, 10000);
         boss->smCharInfo.wPlayClass[0] = 1;
         rsSkillHitEffect(pikeman.get(), boss.get(), SkillCode(SKILL_PLAY_SIDE_SPIN_ATTACK, point), boss->smCharInfo.Life[0]);
-        Require(boss->smCharInfo.Life[0] == 10000 - 10000 * Side_Spin_Attack_LifeAbsorb[point - 1] / 100,
+        Require(boss->smCharInfo.Life[0] == 10000 - 10000 * SkillLevels<SKILL_SIDE_SPIN_ATTACK, SkillColumn::LifeAbsorb>()[point - 1] / 100,
             "Side Spin Attack drain mismatch");
     }
     auto wounded = Monster(1400, 10000);
@@ -132,7 +132,7 @@ void TestStunsAndDrain()
     auto struck = Monster(1402, 10000);
     struck->smCharInfo.Life[0] = 4700;
     rsSkillHitEffect(pikeman.get(), struck.get(), SkillCode(SKILL_PLAY_SIDE_SPIN_ATTACK, 10), 5500);
-    Require(struck->smCharInfo.Life[0] == 4700 - 10000 * Side_Spin_Attack_LifeAbsorb[9] / 100, "Side Spin Attack read the life after the hit");
+    Require(struck->smCharInfo.Life[0] == 4700 - 10000 * SkillLevels<SKILL_SIDE_SPIN_ATTACK, SkillColumn::LifeAbsorb>()[9] / 100, "Side Spin Attack read the life after the hit");
     auto undead = Monster(1401, 10000);
     undead->smCharInfo.Brood = smCHAR_MONSTER_UNDEAD;
     rsSkillHitEffect(pikeman.get(), undead.get(), SkillCode(SKILL_PLAY_SIDE_SPIN_ATTACK, 10), undead->smCharInfo.Life[0]);
@@ -147,7 +147,7 @@ void TestPowerDashStun()
     {
         auto monster = Monster(900 + point, 0);
         rsSkillHitEffect(fighter.get(), monster.get(), SkillCode(SKILL_PLAY_POWER_DASH, point), monster->smCharInfo.Life[0]);
-        Require(monster->PlayStopCount == Power_Dash_Time[point - 1] << 4, "Power Dash hold mismatch");
+        Require(monster->PlayStopCount == SkillLevels<SKILL_POWER_DASH, SkillColumn::Time>()[point - 1] << 4, "Power Dash hold mismatch");
     }
     auto boss = Monster(950, 0);
     boss->smCharInfo.wPlayClass[0] = 1;
@@ -166,25 +166,25 @@ void TestAreas()
     for (int point = 1; point <= 10; ++point)
     {
         // Land Mining: its rate on the mine roll, plus the attack damage (100), on at most MaxHits targets.
-        const int* mine = Land_Mining_Damage[point - 1];
-        const int rate = Land_Mining_Rate[point - 1];
-        RangeHit mining(SKILL_PLAY_LAND_MINING, point, Land_Mining_MaxHits[point - 1]);
+        const int* mine = SkillLevelRanges<SKILL_LAND_MINING, SkillColumn::Damage>()[point - 1].data();
+        const int rate = SkillLevels<SKILL_LAND_MINING, SkillColumn::Rate>()[point - 1];
+        RangeHit mining(SKILL_PLAY_LAND_MINING, point, SkillLevels<SKILL_LAND_MINING, SkillColumn::MaxHits>()[point - 1]);
         Require(rsSetSkillRangeAttack(mechanician.get(), nullptr, &mining.attack, &mining.area, &mining.packet) &&
-            mining.area.AttackSize == Land_Mining_Range[point - 1] && mining.area.AttackState == 0 &&
+            mining.area.AttackSize == SkillLevels<SKILL_LAND_MINING, SkillColumn::Range>()[point - 1] && mining.area.AttackState == 0 &&
             mining.area.Power >= mine[0] + mine[0] * rate / 100 + 100 && mining.area.Power <= mine[1] + mine[1] * rate / 100 + 100,
             "Land Mining damage mismatch");
-        RangeHit crowded(SKILL_PLAY_LAND_MINING, point, Land_Mining_MaxHits[point - 1] + 1);
+        RangeHit crowded(SKILL_PLAY_LAND_MINING, point, SkillLevels<SKILL_LAND_MINING, SkillColumn::MaxHits>()[point - 1] + 1);
         Require(!rsSetSkillRangeAttack(mechanician.get(), nullptr, &crowded.attack, &crowded.area, &crowded.packet),
             "Land Mining hit more than its maximum");
 
         // Mortal Blow: the main target's roll raised by its rate, a flat roll on up to MaxHits+1 targets.
-        const int* blow = Mortal_Blow_AreaDamage[point - 1];
-        RangeHit mortal(SKILL_PLAY_MORTAL_BLOW, point, Mortal_Blow_MaxHits[point - 1] + 1);
+        const int* blow = SkillLevelRanges<SKILL_MORTAL_BLOW, SkillColumn::AreaDamage>()[point - 1].data();
+        RangeHit mortal(SKILL_PLAY_MORTAL_BLOW, point, SkillLevels<SKILL_MORTAL_BLOW, SkillColumn::MaxHits>()[point - 1] + 1);
         Require(rsSetSkillRangeAttack(fighter.get(), nullptr, &mortal.attack, &mortal.area, &mortal.packet) &&
-            mortal.attack.Power == 100 + 100 * Mortal_Blow_Damage[point - 1] / 100 &&
-            mortal.area.AttackSize == Mortal_Blow_Range[point - 1] && mortal.area.AttackState == 0 &&
+            mortal.attack.Power == 100 + 100 * SkillLevels<SKILL_MORTAL_BLOW, SkillColumn::Damage>()[point - 1] / 100 &&
+            mortal.area.AttackSize == SkillLevels<SKILL_MORTAL_BLOW, SkillColumn::Range>()[point - 1] && mortal.area.AttackState == 0 &&
             mortal.area.Power >= blow[0] && mortal.area.Power <= blow[1], "Mortal Blow damage mismatch");
-        RangeHit beyond(SKILL_PLAY_MORTAL_BLOW, point, Mortal_Blow_MaxHits[point - 1] + 2);
+        RangeHit beyond(SKILL_PLAY_MORTAL_BLOW, point, SkillLevels<SKILL_MORTAL_BLOW, SkillColumn::MaxHits>()[point - 1] + 2);
         Require(!rsSetSkillRangeAttack(fighter.get(), nullptr, &beyond.attack, &beyond.area, &beyond.packet),
             "Mortal Blow hit more than its maximum");
 
@@ -192,8 +192,8 @@ void TestAreas()
         auto pikeman = Player(JOBCODE_PIKEMAN, 90);
         RangeHit spear(SKILL_PLAY_FINAL_SPEAR, point, 6);
         Require(rsSetSkillRangeAttack(pikeman.get(), nullptr, &spear.attack, &spear.area, &spear.packet) &&
-            spear.area.AttackSize == Final_Spear_Range[point - 1] && spear.area.AttackState == 0 &&
-            spear.area.Power >= Final_Spear_Damage[point - 1][0] && spear.area.Power <= Final_Spear_Damage[point - 1][1],
+            spear.area.AttackSize == SkillLevels<SKILL_FINAL_SPEAR, SkillColumn::Range>()[point - 1] && spear.area.AttackState == 0 &&
+            spear.area.Power >= SkillLevelRanges<SKILL_FINAL_SPEAR, SkillColumn::Damage>()[point - 1][0] && spear.area.Power <= SkillLevelRanges<SKILL_FINAL_SPEAR, SkillColumn::Damage>()[point - 1][1],
             "Final Spear damage mismatch");
         RangeHit seven(SKILL_PLAY_FINAL_SPEAR, point, 7);
         Require(!rsSetSkillRangeAttack(pikeman.get(), nullptr, &seven.attack, &seven.area, &seven.packet),
@@ -203,34 +203,34 @@ void TestAreas()
         auto archer = Player(JOBCODE_ARCHER, 90);
         RangeHit splash(SKILL_PLAY_NATURE_SPLASH, point, 3);
         Require(rsSetSkillRangeAttack(archer.get(), nullptr, &splash.attack, &splash.area, &splash.packet) &&
-            splash.area.AttackSize == Nature_Splash_Range[point - 1] &&
-            splash.area.Power == 100 + 100 * Nature_Splash_Damage[point - 1] / 100, "Nature Splash damage mismatch");
+            splash.area.AttackSize == SkillLevels<SKILL_NATURE_SPLASH, SkillColumn::Range>()[point - 1] &&
+            splash.area.Power == 100 + 100 * SkillLevels<SKILL_NATURE_SPLASH, SkillColumn::Damage>()[point - 1] / 100, "Nature Splash damage mismatch");
         RangeHit trap(SKILL_PLAY_CIRCLE_TRAP, point, 3);
         Require(rsSetSkillRangeAttack(archer.get(), nullptr, &trap.attack, &trap.area, &trap.packet) &&
-            trap.area.AttackSize == Circle_Trap_Range[point - 1] &&
-            trap.area.Power == 100 + 100 * Circle_Trap_Damage[point - 1] / 100, "Circle Trap damage mismatch");
+            trap.area.AttackSize == SkillLevels<SKILL_CIRCLE_TRAP, SkillColumn::Range>()[point - 1] &&
+            trap.area.Power == 100 + 100 * SkillLevels<SKILL_CIRCLE_TRAP, SkillColumn::Damage>()[point - 1] / 100, "Circle Trap damage mismatch");
 
         // Crescent Moon and Galaxy Coup: the attack roll raised by their rate around the target.
         auto knight = Player(JOBCODE_KNIGHT, 90);
         RangeHit moon(SKILL_PLAY_CRESCENT_MOON, point, 3);
         Require(rsSetSkillRangeAttack(knight.get(), nullptr, &moon.attack, &moon.area, &moon.packet) &&
-            moon.area.AttackSize == Crescent_Moon_Range[point - 1] &&
-            moon.area.Power == 100 + 100 * Crescent_Moon_Damage[point - 1] / 100, "Crescent Moon damage mismatch");
+            moon.area.AttackSize == SkillLevels<SKILL_CRESCENT_MOON, SkillColumn::Range>()[point - 1] &&
+            moon.area.Power == 100 + 100 * SkillLevels<SKILL_CRESCENT_MOON, SkillColumn::Damage>()[point - 1] / 100, "Crescent Moon damage mismatch");
         auto atalanta = Player(JOBCODE_ATALANTA, 90);
         RangeHit coup(SKILL_PLAY_GALAXY_COUP, point, 3);
         Require(rsSetSkillRangeAttack(atalanta.get(), nullptr, &coup.attack, &coup.area, &coup.packet) &&
-            coup.area.AttackSize == Galaxy_Coup_Range[point - 1] &&
-            coup.area.Power == 100 + 100 * Galaxy_Coup_Damage[point - 1] / 100, "Galaxy Coup damage mismatch");
+            coup.area.AttackSize == SkillLevels<SKILL_GALAXY_COUP, SkillColumn::Range>()[point - 1] &&
+            coup.area.Power == 100 + 100 * SkillLevels<SKILL_GALAXY_COUP, SkillColumn::Damage>()[point - 1] / 100, "Galaxy Coup damage mismatch");
         RangeHit foreign(SKILL_PLAY_GALAXY_COUP, point, 3);
         Require(!rsSetSkillRangeAttack(knight.get(), nullptr, &foreign.attack, &foreign.area, &foreign.packet),
             "Another class used Galaxy Coup");
 
         // Cyclone Strike shares the rule and keeps its own tables.
-        const int* cyclone = Cyclone_Strike_AreaDamage[point - 1];
-        RangeHit strike(SKILL_PLAY_CYCLONE_STRIKE, point, Cyclone_Strike_AttackNum[point - 1] + 1);
+        const int* cyclone = SkillLevelRanges<SKILL_CYCLONE_STRIKE, SkillColumn::AreaDamage>()[point - 1].data();
+        RangeHit strike(SKILL_PLAY_CYCLONE_STRIKE, point, SkillLevels<SKILL_CYCLONE_STRIKE, SkillColumn::AttackNum>()[point - 1] + 1);
         Require(rsSetSkillRangeAttack(fighter.get(), nullptr, &strike.attack, &strike.area, &strike.packet) &&
-            strike.attack.Power == 100 + 100 * Cyclone_Strike_DamagePercent[point - 1] / 100 &&
-            strike.area.AttackSize == Cyclone_Strike_Area[point - 1] &&
+            strike.attack.Power == 100 + 100 * SkillLevels<SKILL_CYCLONE_STRIKE, SkillColumn::DamagePercent>()[point - 1] / 100 &&
+            strike.area.AttackSize == SkillLevels<SKILL_CYCLONE_STRIKE, SkillColumn::Area>()[point - 1] &&
             strike.area.Power >= cyclone[0] && strike.area.Power <= cyclone[1], "Cyclone Strike changed");
     }
 }
@@ -240,7 +240,7 @@ void TestPowerEnhancement()
     auto monster = Monster(1000);
     for (int point = 1; point <= 10; ++point)
     {
-        const int percent = Power_Enhancement_Damage[point - 1];
+        const int percent = SkillLevels<SKILL_POWER_ENHANCEMENT, SkillColumn::Damage>()[point - 1];
         auto caster = Player(JOBCODE_MECHANICIAN, 90);
         caster->dwSkill_PowerEnhancement_Time = dwPlayServTime + 60000;
         caster->dwSkill_PowerEnhancement_Param = point - 1;
@@ -261,7 +261,7 @@ void TestPowerEnhancement()
         smash.packet.dwWeaponCode = sinWA1 | sin01;
         rsSetSkillAttack(caster.get(), monster.get(), &smash.attack, &smash.packet);
         const int raised = 1000 + 1000 * percent / 100;
-        Require(smash.attack.Power == raised + raised * Rolling_Smash_Damage[point - 1] / 100, "Power Enhancement on a skill hit");
+        Require(smash.attack.Power == raised + raised * SkillLevels<SKILL_ROLLING_SMASH, SkillColumn::Damage>()[point - 1] / 100, "Power Enhancement on a skill hit");
 
         // Without one of its weapons the Mechanician gains nothing.
         SingleHit staff(0, 1, 1000);
@@ -299,8 +299,8 @@ void TestAmplified()
         reaper.packet.Power[0] = 1000;
         reaper.packet.Power[1] = 1000;
         rsSetSkillAttack(pikeman.get(), monster.get(), &reaper.attack, &reaper.packet);
-        const int raised = 1000 + 1000 * Amplified_Damage[point - 1] / 100;
-        Require(reaper.attack.Power == raised + raised * Dancing_Reaper_Damage[point - 1] / 100, "Amplified on a skill hit");
+        const int raised = 1000 + 1000 * SkillLevels<SKILL_AMPLIFIED, SkillColumn::Damage>()[point - 1] / 100;
+        Require(reaper.attack.Power == raised + raised * SkillLevels<SKILL_DANCING_REAPER, SkillColumn::Damage>()[point - 1] / 100, "Amplified on a skill hit");
         // A normal attack is raised in rsSetSkillPlus; a skill hit only at rsSetSkillAttack's head.
         SingleHit normal(0, 1, 0);
         normal.packet.SkillCode = 0;
@@ -311,8 +311,8 @@ void TestAmplified()
         rsSetSkillPlus(pikeman.get(), monster.get(), &reaper.attack, &reaper.packet);
         Require(reaper.packet.Power[1] == raised, "Amplified raised a skill hit twice");
         int taken = 100;
-        Require(rsAbsorbByBuff(pikeman->dwSkill_Amplified_Time, pikeman->dwSkill_Amplified_Param, Amplified_Absorb, taken) &&
-            taken == 100 - Amplified_Absorb[point - 1], "Amplified damage taken");
+        Require(rsAbsorbByBuff(pikeman->dwSkill_Amplified_Time, pikeman->dwSkill_Amplified_Param, SkillLevels<SKILL_AMPLIFIED, SkillColumn::Absorb>().data(), taken) &&
+            taken == 100 - SkillLevels<SKILL_AMPLIFIED, SkillColumn::Absorb>()[point - 1], "Amplified damage taken");
     }
 }
 
@@ -345,12 +345,12 @@ void TestPlayerBuffs()
     };
 
     cast(knight, SKILL_PLAY_HOLY_BENEDIC, 10, 0);
-    Require(knight->dwSkill_HolyBenedic_Time == dwPlayServTime + Holy_Benedic_Time[9] * 1000 &&
-        knight->dwSkill_HolyBenedic_Param == static_cast<DWORD>(Holy_Benedic_Undead[9]), "Holy Benedic on the caster");
+    Require(knight->dwSkill_HolyBenedic_Time == dwPlayServTime + SkillLevels<SKILL_HOLY_BENEDIC, SkillColumn::Time>()[9] * 1000 &&
+        knight->dwSkill_HolyBenedic_Param == static_cast<DWORD>(SkillLevels<SKILL_HOLY_BENEDIC, SkillColumn::Undead>()[9]), "Holy Benedic on the caster");
     cast(knight, SKILL_PLAY_HOLY_BENEDIC, 4, friendly->dwObjectSerial);
-    Require(friendly->dwSkill_HolyBenedic_Param == static_cast<DWORD>(Holy_Benedic_Undead[3]), "Holy Benedic on another player");
+    Require(friendly->dwSkill_HolyBenedic_Param == static_cast<DWORD>(SkillLevels<SKILL_HOLY_BENEDIC, SkillColumn::Undead>()[3]), "Holy Benedic on another player");
     cast(knight, SKILL_PLAY_HOLY_BENEDIC, 10, friendly->dwObjectSerial);
-    Require(friendly->dwSkill_HolyBenedic_Param == static_cast<DWORD>(Holy_Benedic_Undead[3]), "A running Holy Benedic was refreshed");
+    Require(friendly->dwSkill_HolyBenedic_Param == static_cast<DWORD>(SkillLevels<SKILL_HOLY_BENEDIC, SkillColumn::Undead>()[3]), "A running Holy Benedic was refreshed");
     cast(novice, SKILL_PLAY_HOLY_BENEDIC, 10, 0);
     Require(!novice->dwSkill_HolyBenedic_Time, "Holy Benedic below tier 5's level");
     cast(atalanta, SKILL_PLAY_HOLY_BENEDIC, 10, 0);
@@ -362,13 +362,13 @@ void TestPlayerBuffs()
     party.PartyCount = 2;
     party.dwPartyUser[0] = knight->dwObjectSerial;
     party.dwPartyUser[1] = atalanta->dwObjectSerial;
-    Require(rsProcessSkillPartyUser(atalanta, &party) && atalanta->dwSkill_HolyBenedic_Param == static_cast<DWORD>(Holy_Benedic_Undead[5]),
+    Require(rsProcessSkillPartyUser(atalanta, &party) && atalanta->dwSkill_HolyBenedic_Param == static_cast<DWORD>(SkillLevels<SKILL_HOLY_BENEDIC, SkillColumn::Undead>()[5]),
         "Holy Benedic on a party member");
-    Require(!rsProcessSkillPartyUser(friendly, &party) && friendly->dwSkill_HolyBenedic_Param == static_cast<DWORD>(Holy_Benedic_Undead[3]),
+    Require(!rsProcessSkillPartyUser(friendly, &party) && friendly->dwSkill_HolyBenedic_Param == static_cast<DWORD>(SkillLevels<SKILL_HOLY_BENEDIC, SkillColumn::Undead>()[3]),
         "A party member's running Holy Benedic was refreshed");
 
     cast(atalanta, SKILL_PLAY_TALARIA, 7, 0);
-    Require(atalanta->dwSkill_Talaria_Time == dwPlayServTime + Talaria_Time[6] * 1000 && atalanta->dwSkill_Talaria_Param == 7,
+    Require(atalanta->dwSkill_Talaria_Time == dwPlayServTime + SkillLevels<SKILL_TALARIA, SkillColumn::Time>()[6] * 1000 && atalanta->dwSkill_Talaria_Param == 7,
         "Talaria on the caster");
     cast(atalanta, SKILL_PLAY_TALARIA, 2, knight->dwObjectSerial);
     Require(knight->dwSkill_Talaria_Param == 2, "Talaria on another player");
@@ -376,7 +376,7 @@ void TestPlayerBuffs()
     Require(knight->dwSkill_Talaria_Param == 2, "Another class used Talaria");
     rsUpdateTalaria();
     Require(atalanta->dwSkill_Talaria_Time && knight->dwSkill_Talaria_Time, "Talaria ended early");
-    dwPlayServTime += Talaria_Time[6] * 1000;
+    dwPlayServTime += SkillLevels<SKILL_TALARIA, SkillColumn::Time>()[6] * 1000;
     rsUpdateTalaria();
     Require(!atalanta->dwSkill_Talaria_Time && !atalanta->dwSkill_Talaria_Param && !knight->dwSkill_Talaria_Time,
         "Talaria did not end");
@@ -384,12 +384,12 @@ void TestPlayerBuffs()
     // Summon Ramiel and Blessing Krishna on the Priestess; Krishna takes a flat part of a player's hit.
     cast(friendly, SKILL_PLAY_SUMMON_RAMIEL, 5, 0);
     cast(friendly, SKILL_PLAY_BLESSING_KRISHNA, 8, 0);
-    Require(friendly->dwSkill_SummonRamiel_Time == dwPlayServTime + Summon_Ramiel_Time[4] * 1000 && friendly->dwSkill_SummonRamiel_Param == 4 &&
-        friendly->dwSkill_BlessingKrishna_Time == dwPlayServTime + Blessing_Krishna_Time[7] * 1000 &&
+    Require(friendly->dwSkill_SummonRamiel_Time == dwPlayServTime + SkillLevels<SKILL_SUMMON_RAMIEL, SkillColumn::Time>()[4] * 1000 && friendly->dwSkill_SummonRamiel_Param == 4 &&
+        friendly->dwSkill_BlessingKrishna_Time == dwPlayServTime + SkillLevels<SKILL_BLESSING_KRISHNA, SkillColumn::Time>()[7] * 1000 &&
         friendly->dwSkill_BlessingKrishna_Param == 7, "Summon Ramiel or Blessing Krishna on the caster");
     int taken = 100;
-    Require(rsAbsorbByBuff(friendly->dwSkill_BlessingKrishna_Time, friendly->dwSkill_BlessingKrishna_Param, Blessing_Krishna_Absorb, taken) &&
-        taken == 100 - Blessing_Krishna_Absorb[7], "Blessing Krishna damage taken");
+    Require(rsAbsorbByBuff(friendly->dwSkill_BlessingKrishna_Time, friendly->dwSkill_BlessingKrishna_Param, SkillLevels<SKILL_BLESSING_KRISHNA, SkillColumn::Absorb>().data(), taken) &&
+        taken == 100 - SkillLevels<SKILL_BLESSING_KRISHNA, SkillColumn::Absorb>()[7], "Blessing Krishna damage taken");
     cast(knight, SKILL_PLAY_BLESSING_KRISHNA, 10, 0);
     Require(!knight->dwSkill_BlessingKrishna_Time, "Another class used Blessing Krishna");
 
@@ -409,19 +409,19 @@ void TestPlayerBuffs()
     magician->dwSkill_SpiritElemental_Time = dwPlayServTime + 60000;
     magician->dwSkill_SpiritElemental_Param = 20;
     anima(magician, 4, 0, 10);
-    Require(magician->dwSkill_ThirdAnima_Time == dwPlayServTime + Third_Anima_Time[3] * 1000 &&
-        magician->dwSkill_ThirdAnima_Param == static_cast<DWORD>(Third_Anima_Damage[3] + Third_Anima_SpiritBonus[2]) &&
+    Require(magician->dwSkill_ThirdAnima_Time == dwPlayServTime + SkillLevels<SKILL_THIRD_ANIMA, SkillColumn::Time>()[3] * 1000 &&
+        magician->dwSkill_ThirdAnima_Param == static_cast<DWORD>(SkillLevels<SKILL_THIRD_ANIMA, SkillColumn::Damage>()[3] + SkillLevels<SKILL_THIRD_ANIMA, SkillColumn::SpiritBonus>()[2]) &&
         !magician->dwSkill_SpiritElemental_Time, "Third Anima on the caster");
     anima(magician, 2, shaman->dwObjectSerial, 0);
-    Require(shaman->dwSkill_ThirdAnima_Param == static_cast<DWORD>(Third_Anima_Damage[1] + Third_Anima_SpiritBonus[2]),
+    Require(shaman->dwSkill_ThirdAnima_Param == static_cast<DWORD>(SkillLevels<SKILL_THIRD_ANIMA, SkillColumn::Damage>()[1] + SkillLevels<SKILL_THIRD_ANIMA, SkillColumn::SpiritBonus>()[2]),
         "Third Anima on a Shaman");
     anima(magician, 10, shaman->dwObjectSerial, 0);
-    Require(shaman->dwSkill_ThirdAnima_Param == static_cast<DWORD>(Third_Anima_Damage[1] + Third_Anima_SpiritBonus[2]),
+    Require(shaman->dwSkill_ThirdAnima_Param == static_cast<DWORD>(SkillLevels<SKILL_THIRD_ANIMA, SkillColumn::Damage>()[1] + SkillLevels<SKILL_THIRD_ANIMA, SkillColumn::SpiritBonus>()[2]),
         "A running Third Anima was refreshed");
     anima(magician, 10, knight->dwObjectSerial, 0);
     Require(!knight->dwSkill_ThirdAnima_Time, "Third Anima on a Knight");
     anima(shaman, 10, 0, 0);
-    Require(shaman->dwSkill_ThirdAnima_Param == static_cast<DWORD>(Third_Anima_Damage[1] + Third_Anima_SpiritBonus[2]),
+    Require(shaman->dwSkill_ThirdAnima_Param == static_cast<DWORD>(SkillLevels<SKILL_THIRD_ANIMA, SkillColumn::Damage>()[1] + SkillLevels<SKILL_THIRD_ANIMA, SkillColumn::SpiritBonus>()[2]),
         "Another class used Third Anima");
     smTRANS_COMMAND elemental{};
     elemental.size = sizeof(smTRANS_COMMAND);
@@ -449,12 +449,12 @@ void TestPriestessMagicianSpells()
     {
         RangeHit impact(SKILL_PLAY_SPIRIT_IMPACT, point, 3);
         Require(rsSetSkillRangeAttack(priestess.get(), nullptr, &impact.attack, &impact.area, &impact.packet) &&
-            impact.area.AttackSize == Spirit_Impact_Range[point - 1] && impact.area.AttackState == 0 &&
-            InSpellBounds(impact.area.Power, Spirit_Impact_Damage[point - 1], 0), "Spirit Impact damage mismatch");
+            impact.area.AttackSize == SkillLevels<SKILL_SPIRIT_IMPACT, SkillColumn::Range>()[point - 1] && impact.area.AttackState == 0 &&
+            InSpellBounds(impact.area.Power, SkillLevelSpells<SKILL_SPIRIT_IMPACT, SkillColumn::Damage>()[point - 1], 0), "Spirit Impact damage mismatch");
         RangeHit silraphim(SKILL_PLAY_SILRAPHIM, point, 3);
         Require(rsSetSkillRangeAttack(magician.get(), nullptr, &silraphim.attack, &silraphim.area, &silraphim.packet) &&
-            silraphim.area.AttackSize == Silraphim_Range[point - 1] &&
-            InSpellBounds(silraphim.area.Power, Silraphim_Damage[point - 1], 0), "Silraphim damage mismatch");
+            silraphim.area.AttackSize == SkillLevels<SKILL_SILRAPHIM, SkillColumn::Range>()[point - 1] &&
+            InSpellBounds(silraphim.area.Power, SkillLevelSpells<SKILL_SILRAPHIM, SkillColumn::Damage>()[point - 1], 0), "Silraphim damage mismatch");
         RangeHit foreign(SKILL_PLAY_SILRAPHIM, point, 3);
         Require(!rsSetSkillRangeAttack(priestess.get(), nullptr, &foreign.attack, &foreign.area, &foreign.packet),
             "Another class used Silraphim");
@@ -462,8 +462,8 @@ void TestPriestessMagicianSpells()
         // Piercing Ice and Prima Ignis: the table roll plus the attack damage raised by their rate, no critical.
         struct Strike { int play; const int* damage; int rate; rsPLAYINFO* owner; rsPLAYINFO* other; };
         const Strike strikes[] = {
-            {SKILL_PLAY_PIERCING_ICE, Piercing_Ice_Damage[point - 1], Piercing_Ice_Percent[point - 1], priestess.get(), magician.get()},
-            {SKILL_PLAY_PRIMA_IGNIS, Prima_Ignis_Damage[point - 1], Prima_Ignis_Percent[point - 1], magician.get(), priestess.get()},
+            {SKILL_PLAY_PIERCING_ICE, SkillLevelRanges<SKILL_PIERCING_ICE, SkillColumn::Damage>()[point - 1].data(), SkillLevels<SKILL_PIERCING_ICE, SkillColumn::Percent>()[point - 1], priestess.get(), magician.get()},
+            {SKILL_PLAY_PRIMA_IGNIS, SkillLevelRanges<SKILL_PRIMA_IGNIS, SkillColumn::Damage>()[point - 1].data(), SkillLevels<SKILL_PRIMA_IGNIS, SkillColumn::Percent>()[point - 1], magician.get(), priestess.get()},
         };
         for (const auto& strike : strikes)
         {
@@ -484,7 +484,7 @@ void TestPriestessMagicianSpells()
         priestess->dwSkill_SummonRamiel_Time = dwPlayServTime + 60000;
         priestess->dwSkill_SummonRamiel_Param = point - 1;
         Require(rsSetSkillAttack(priestess.get(), monster.get(), &angel.attack, &angel.packet) &&
-            angel.attack.Power >= Summon_Ramiel_Damage[point - 1][0] && angel.attack.Power <= Summon_Ramiel_Damage[point - 1][1],
+            angel.attack.Power >= SkillLevelRanges<SKILL_SUMMON_RAMIEL, SkillColumn::Damage>()[point - 1][0] && angel.attack.Power <= SkillLevelRanges<SKILL_SUMMON_RAMIEL, SkillColumn::Damage>()[point - 1][1],
             "Ramiel damage mismatch");
         priestess->dwSkill_SummonRamiel_Time = 0;
     }
@@ -494,7 +494,7 @@ void TestPriestessMagicianSpells()
     magician->dwSkill_ThirdAnima_Param = 60;
     RangeHit boosted(SKILL_PLAY_SILRAPHIM, 10, 3);
     Require(rsSetSkillRangeAttack(magician.get(), nullptr, &boosted.attack, &boosted.area, &boosted.packet) &&
-        InSpellBounds(boosted.area.Power, Silraphim_Damage[9], 60), "Third Anima on Silraphim");
+        InSpellBounds(boosted.area.Power, SkillLevelSpells<SKILL_SILRAPHIM, SkillColumn::Damage>()[9], 60), "Third Anima on Silraphim");
     magician->dwSkill_SpiritElemental_Time = dwPlayServTime + 60000;
     magician->dwSkill_SpiritElemental_Param = 20;
     int low = 1000, high = 2000;
@@ -520,12 +520,12 @@ void TestVisTenus()
         monster->smMonsterInfo.SkillDamage[0] = 300;
         monster->smMonsterInfo.SkillDamage[1] = 400;
         rsSkillHitEffect(magician.get(), monster.get(), SkillCode(SKILL_PLAY_VIS_TENUS, point), 10000);
-        const int cut = 10000 * Vis_Tenus_Life[point - 1] / 100;
-        const int rate = Vis_Tenus_Damage[point - 1];
+        const int cut = 10000 * SkillLevels<SKILL_VIS_TENUS, SkillColumn::Life>()[point - 1] / 100;
+        const int rate = SkillLevels<SKILL_VIS_TENUS, SkillColumn::Damage>()[point - 1];
         Require(monster->smCharInfo.Life[1] == 10000 - cut && monster->smCharInfo.Life[0] == 10000 - cut &&
             monster->smCharInfo.Attack_Damage[0] == 100 - 100 * rate / 100 && monster->smCharInfo.Attack_Damage[1] == 200 - 200 * rate / 100 &&
             monster->smMonsterInfo.SkillDamage[0] == 300 - 300 * rate / 100 && monster->smMonsterInfo.SkillDamage[1] == 400 - 400 * rate / 100 &&
-            monster->dwVisTenusTime == dwPlayServTime + Vis_Tenus_Time[point - 1] * 1000 &&
+            monster->dwVisTenusTime == dwPlayServTime + SkillLevels<SKILL_VIS_TENUS, SkillColumn::Time>()[point - 1] * 1000 &&
             magician->dwSkill_VisTenus_Time == monster->dwVisTenusTime, "Vis Tenus mismatch");
 
         // One at a time per caster, and never twice on a monster.
@@ -594,10 +594,10 @@ void TestBloodyBerserker()
         fighter->dwSkill_BloodyBerserker_Param = point - 1;
         SingleHit hit(SKILL_PLAY_DOWN_HIT, point, 1000);
         rsSetSkillPlus(fighter.get(), monster.get(), &hit.attack, &hit.packet);
-        Require(hit.attack.Power == 1000 + Bloody_Berserker_Damage[point - 1], "Bloody Berserker flat damage");
+        Require(hit.attack.Power == 1000 + SkillLevels<SKILL_BLOODY_BERSERKER, SkillColumn::Damage>()[point - 1], "Bloody Berserker flat damage");
         int taken = 100;
         Require(rsAbsorbByBuff(fighter->dwSkill_BloodyBerserker_Time, fighter->dwSkill_BloodyBerserker_Param,
-            Bloody_Berserker_Absorb, taken) && taken == 100 - Bloody_Berserker_Absorb[point - 1], "Bloody Berserker damage taken");
+            SkillLevels<SKILL_BLOODY_BERSERKER, SkillColumn::Absorb>().data(), taken) && taken == 100 - SkillLevels<SKILL_BLOODY_BERSERKER, SkillColumn::Absorb>()[point - 1], "Bloody Berserker damage taken");
     }
 }
 }

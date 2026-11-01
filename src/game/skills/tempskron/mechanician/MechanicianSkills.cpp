@@ -7,7 +7,7 @@ int F_Extreme_Shield()
 {//익스트림 쉴드 
 	int SkillIndex = 0;
 
-	CheckMana = E_Shield_UseMana[pUseSkill->Point-1];
+	CheckMana = SkillLevels<SKILL_EXTREME_SHIELD, SkillColumn::UseMana>()[pUseSkill->Point-1];
 
 	/*
 	if( chaPremiumitem.m_ManaReducePotiontime > 0 )	// pluto 마나 리듀스 포션
@@ -39,9 +39,9 @@ int F_Extreme_Shield()
 		if(pUseSkill->Skill_Info.UseWeaponCode[0] == (cInvenTory.InvenItem[sInven[1].ItemIndex-1].CODE&sinITEM_MASK2)){ //
 			CheckCharForm(); 
 			SwitchSkill(pUseSkill);
-			SkillIndex = ContinueSkillUse(pUseSkill,E_Shield_UseTime[pUseSkill->Point-1]);
+			SkillIndex = ContinueSkillUse(pUseSkill,SkillLevels<SKILL_EXTREME_SHIELD, SkillColumn::Time>()[pUseSkill->Point-1]);
 			if(SkillIndex){
-				ContinueSkill[SkillIndex-1].PlusState[0] = E_Shield_BlockRate[pUseSkill->Point-1];
+				ContinueSkill[SkillIndex-1].PlusState[0] = SkillLevels<SKILL_EXTREME_SHIELD, SkillColumn::BlockRate>()[pUseSkill->Point-1];
 
 			}
 			sinSetMana(sinGetMana() - CheckMana);	    //사용된 마나 , 스테미나 , 숙련도 
@@ -70,7 +70,7 @@ int F_Extreme_Shield()
 int F_Mechanic_Bomb()
 {//메카닉 범 
 
-	CheckMana = Mechanic_Bomb_UseMana[pUseSkill->Point-1];
+	CheckMana = SkillLevels<SKILL_MECHANIC_BOMB, SkillColumn::UseMana>()[pUseSkill->Point-1];
 
 	/*
 	if( chaPremiumitem.m_ManaReducePotiontime > 0 )	// pluto 마나 리듀스 포션
@@ -124,7 +124,7 @@ int F_Physical_Absorption()
 {//피지컬 업솝
 	int SkillIndex = 0;
 
-	CheckMana = P_Absor_bUseMana[pUseSkill->Point-1];
+	CheckMana = SkillLevels<SKILL_PHYSICAL_ABSORB, SkillColumn::UseMana>()[pUseSkill->Point-1];
 	
 	/*
 	if( chaPremiumitem.m_ManaReducePotiontime > 0 )	// pluto 마나 리듀스 포션
@@ -154,9 +154,9 @@ int F_Physical_Absorption()
 	if(RequireStateCheck(CheckMana)){
 		SwitchSkill(pUseSkill);
 		CheckCharForm();
-		SkillIndex = ContinueSkillUse(pUseSkill,P_Absorb_UseTime[pUseSkill->Point-1]);
+		SkillIndex = ContinueSkillUse(pUseSkill,SkillLevels<SKILL_PHYSICAL_ABSORB, SkillColumn::Time>()[pUseSkill->Point-1]);
 		if(SkillIndex){
-			ContinueSkill[SkillIndex-1].PlusState[0] = GetRandomPos(P_Absorb[pUseSkill->Point-1][0],P_Absorb[pUseSkill->Point-1][1]);
+			ContinueSkill[SkillIndex-1].PlusState[0] = GetRandomPos(SkillLevelRanges<SKILL_PHYSICAL_ABSORB, SkillColumn::Absorb>()[pUseSkill->Point-1][0],SkillLevelRanges<SKILL_PHYSICAL_ABSORB, SkillColumn::Absorb>()[pUseSkill->Point-1][1]);
 
 
 		}
@@ -197,7 +197,7 @@ int F_Poison_Attribute()
 int F_Great_Smash()
 {//그래이트 스매쉬 
 
-	CheckMana = G_Smash_UseMana[pUseSkill->Point-1];
+	CheckMana = SkillLevels<SKILL_GREAT_SMASH, SkillColumn::UseMana>()[pUseSkill->Point-1];
 	
 	/*
 	if( chaPremiumitem.m_ManaReducePotiontime > 0 )	// pluto 마나 리듀스 포션
@@ -251,7 +251,7 @@ int F_Great_Smash()
 int F_Maximize()
 {//맥시마이즈   
 	int SkillIndex = 0;
-	CheckMana = Maximize_UseMana[pUseSkill->Point-1];
+	CheckMana = SkillLevels<SKILL_MAXIMIZE, SkillColumn::UseMana>()[pUseSkill->Point-1];
 
 	/*
 	if( chaPremiumitem.m_ManaReducePotiontime > 0 )	// pluto 마나 리듀스 포션
@@ -280,10 +280,10 @@ int F_Maximize()
 	if(RequireStateCheck(CheckMana)){
 		SwitchSkill(pUseSkill);
 		CheckCharForm();
-		SkillIndex = ContinueSkillUse(pUseSkill,Maximize_Time[pUseSkill->Point-1]);
+		SkillIndex = ContinueSkillUse(pUseSkill,SkillLevels<SKILL_MAXIMIZE, SkillColumn::Time>()[pUseSkill->Point-1]);
 		
 		if(SkillIndex){
-			ContinueSkill[SkillIndex-1].PlusState[0] = Maximize_Damage[pUseSkill->Point-1];
+			ContinueSkill[SkillIndex-1].PlusState[0] = SkillLevels<SKILL_MAXIMIZE, SkillColumn::Damage>()[pUseSkill->Point-1];
 
 		}
 		
@@ -316,7 +316,7 @@ int F_Automation()
 {//오토메이션 
 
 	int SkillIndex = 0; 
-	CheckMana = Automation_UseMana[pUseSkill->Point-1];
+	CheckMana = SkillLevels<SKILL_AUTOMATION, SkillColumn::UseMana>()[pUseSkill->Point-1];
 
 	/*
 	if( chaPremiumitem.m_ManaReducePotiontime > 0 )	// pluto 마나 리듀스 포션
@@ -348,9 +348,9 @@ int F_Automation()
 
 				SwitchSkill(pUseSkill);
 				CheckCharForm();
-				SkillIndex = ContinueSkillUse(pUseSkill,Automation_Time[pUseSkill->Point-1]);
+				SkillIndex = ContinueSkillUse(pUseSkill,SkillLevels<SKILL_AUTOMATION, SkillColumn::Time>()[pUseSkill->Point-1]);
 				if(SkillIndex){
-					ContinueSkill[SkillIndex-1].PlusState[0] = Automation_Speed[pUseSkill->Point-1];
+					ContinueSkill[SkillIndex-1].PlusState[0] = SkillLevels<SKILL_AUTOMATION, SkillColumn::Speed>()[pUseSkill->Point-1];
 
 				}
 				sinSetMana(sinGetMana() - CheckMana);	    //사용된 마나 , 스테미나 , 숙련도 
@@ -379,7 +379,7 @@ int F_Automation()
 
 int F_Spark()
 {//스파크 
-	CheckMana = Spark_UseMana[pUseSkill->Point-1];
+	CheckMana = SkillLevels<SKILL_SPARK, SkillColumn::UseMana>()[pUseSkill->Point-1];
 
 	/*
 	if( chaPremiumitem.m_ManaReducePotiontime > 0 )	// pluto 마나 리듀스 포션
@@ -432,7 +432,7 @@ int F_Spark()
 int F_Metal_Armor()
 {
 	
-	pUseSkill->UseTime = Metal_Armor_Time[pUseSkill->Point-1];
+	pUseSkill->UseTime = SkillLevels<SKILL_METAL_ARMOR, SkillColumn::Time>()[pUseSkill->Point-1];
 	sinContinueSkillSet(pUseSkill);
 	sinUseManaStamina(pUseSkill);
 	SwitchSkill(pUseSkill);
@@ -453,7 +453,7 @@ int F_M_W_Mastery()
 
 int F_Spark_Shield()
 {
-	pUseSkill->UseTime = Spark_Shield_Time[pUseSkill->Point-1];
+	pUseSkill->UseTime = SkillLevels<SKILL_SPARK_SHIELD, SkillColumn::Time>()[pUseSkill->Point-1];
 	sinContinueSkillSet(pUseSkill);
 	sinUseManaStamina(pUseSkill);
 	SwitchSkill(pUseSkill);
@@ -469,7 +469,7 @@ int F_Impulsion()
 
 int F_Compulsion()
 {
-	pUseSkill->UseTime = Compulsion_Time[pUseSkill->Point-1]; 
+	pUseSkill->UseTime = SkillLevels<SKILL_COMPULSION, SkillColumn::Time>()[pUseSkill->Point-1];
 	sinContinueSkillSet(pUseSkill);	 
 	sinUseManaStamina(pUseSkill);   
 	cInvenTory.SetItemToChar();
@@ -478,7 +478,7 @@ int F_Compulsion()
 
 int F_Magnetic_Sphere()
 {
-	pUseSkill->UseTime = Magnetic_Sphere_Time[pUseSkill->Point-1];
+	pUseSkill->UseTime = SkillLevels<SKILL_MAGNETIC_SPHERE, SkillColumn::Time>()[pUseSkill->Point-1];
 	sinContinueSkillSet(pUseSkill);
 	sinUseManaStamina(pUseSkill);
 	cInvenTory.SetItemToChar();
@@ -503,7 +503,7 @@ int F_Land_Mining()
 
 int F_Hyper_Sonic()
 {
-	pUseSkill->UseTime = Hyper_Sonic_Time[pUseSkill->Point-1];
+	pUseSkill->UseTime = SkillLevels<SKILL_HYPER_SONIC, SkillColumn::Time>()[pUseSkill->Point-1];
 	sinContinueSkillSet(pUseSkill);
 	sinUseManaStamina(pUseSkill);
 	cInvenTory.SetItemToChar();
@@ -518,7 +518,7 @@ int F_Rolling_Smash()
 
 int F_Power_Enhancement()
 {
-	pUseSkill->UseTime = Power_Enhancement_Time[pUseSkill->Point-1];
+	pUseSkill->UseTime = SkillLevels<SKILL_POWER_ENHANCEMENT, SkillColumn::Time>()[pUseSkill->Point-1];
 	sinContinueSkillSet(pUseSkill);
 	sinUseManaStamina(pUseSkill);
 	cInvenTory.SetItemToChar();

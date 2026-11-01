@@ -3,6 +3,7 @@
 #include "presentation/effects/particle.h"
 #include "app/HoLinkHeader.h"
 #include "app/sinLinkHeader.h"
+#include "game/skills/SkillTable.h"
 
 #include "presentation/effects/HoMinMax.h"
 #include "presentation/effects/HoNewParticle.h"
@@ -2347,17 +2348,8 @@ int HoEffectPatFalcon::StartGoldenFalconAni(int x, int y, int z, int angleX, int
 
 	//종료 시간 계산
 
-/*
-//팔콘 
-int Falcon_Damage[10][2]  = {{10,36},{12,40},{14,44},{16,48},{18,52},{20,56},{22,60},{24,64},{26,68},{28,72}};
-int Falcon_Time[10]       = {30,40,50,60,70,80,90,100,110,120};
-
- */
 
 	pEndCounter =   liveCount*70;
-	//pAttackDamage[0] =   Falcon_Damage[SkillPoint][0];
-	//pAttackDamage[1] =   Falcon_Damage[SkillPoint][1];
-	//pDelay = 70;
 	pCounter = 0;
 	
 	if(Character == NULL)
@@ -2438,16 +2430,10 @@ int HoEffectPatFalcon::StartAni(int x, int y, int z, int angleX, int angleY, int
 
 	//종료 시간 계산
 
-/*
-//팔콘 
-int Falcon_Damage[10][2]  = {{10,36},{12,40},{14,44},{16,48},{18,52},{20,56},{22,60},{24,64},{26,68},{28,72}};
-int Falcon_Time[10]       = {30,40,50,60,70,80,90,100,110,120};
 
- */
-
-	pEndCounter =   Falcon_Time[SkillPoint]*70;
-	pAttackDamage[0] =   Falcon_Damage[SkillPoint][0];
-	pAttackDamage[1] =   Falcon_Damage[SkillPoint][1];
+	pEndCounter =   SkillLevels<SKILL_FALCON, SkillColumn::Time>()[SkillPoint]*70;
+	pAttackDamage[0] =   SkillLevelRanges<SKILL_FALCON, SkillColumn::Damage>()[SkillPoint][0];
+	pAttackDamage[1] =   SkillLevelRanges<SKILL_FALCON, SkillColumn::Damage>()[SkillPoint][1];
 	pDelay = 70;
 	pCounter = 0;
 	
@@ -6161,8 +6147,6 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 	return TRUE;
 }
 
-//static int	SkillScoutHawkTrun[10] = {3,3,4,4,5,5,6,7,8,9};
-extern int Scout_Hawk_UseTime[10];
 int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int angleZ, smCHAR *character, int skillType, int level)
 {
 	switch(skillType)
@@ -6404,7 +6388,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 			if(patHawk != NULL)
 			{
 				patHawk->SetSkillCode(SKILL_SCOUT_HAWK);
-				patHawk->StartAni(x, y, z,angleX, angleY, angleZ, PatObj[5],character, Scout_Hawk_UseTime[level-1]);
+				patHawk->StartAni(x, y, z,angleX, angleY, angleZ, PatObj[5],character, SkillLevels<SKILL_SCOUT_HAWK, SkillColumn::Time>()[level-1]);
 				patHawk->AnimationEnd = PatAnimationEnd[5];
 				
 				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], patHawk, 5)) return FALSE;

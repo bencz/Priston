@@ -128,8 +128,9 @@ bool KeptClassSkill( const sSKILL &skill , DWORD &play , int &remainingMs )
 // Mana a skill costs after the Mana Reduce potion and the Terry gravity scroll.
 int SkillManaCost( const sSKILL *lpSkill )
 {
-	if ( !lpSkill->Skill_Info.UseMana ) return 0;
-	const int cost = lpSkill->Skill_Info.UseMana[lpSkill->Point - 1];
+	const SkillLevelInts *mana = FindSkillLevels( lpSkill->Skill_Info.CODE , SkillColumn::UseMana );
+	if ( !mana ) return 0;
+	const int cost = (*mana)[lpSkill->Point - 1];
 	int saved = 0;
 	if ( chaPremiumitem.m_ManaReducePotiontime > 0 )
 		saved += cost * chaPremiumitem.m_ManaReducePotionValue / 100;
@@ -152,51 +153,8 @@ int sinCheckSkillUseOk(sSKILL *lpSkill)
 		return FALSE;
 
 
-	/*
-	//마나와 스테미나를 한번더 체크한다 // 장별-마나 리듀스 썼을 경우
-	if(lpSkill->Skill_Info.UseMana)
-	{ 
-		if( chaPremiumitem.m_ManaReducePotiontime > 0 )
-		{
-			if(sinGetMana() >= lpSkill->Skill_Info.UseMana[lpSkill->Point - 1] - (lpSkill->Skill_Info.UseMana[lpSkill->Point - 1] * chaPremiumitem.m_ManaReducePotionValue / 100) && 
-				sinGetStamina() >= lpSkill->Skill_Info.UseStamina[0] + (lpSkill->Skill_Info.UseStamina[1]*(lpSkill->Point-1)))
-			{
-				return TRUE;
-			}
-			else
-				return FALSE;
-		}
-		else
-		{
-			if((sinGetMana() - lpSkill->Skill_Info.UseMana[lpSkill->Point - 1]) < 0)
-			return FALSE;
-		}
-	}
-
-	if(lpSkill->Skill_Info.UseStamina[0]){
-		if((sinGetStamina() - (lpSkill->Skill_Info.UseStamina[0] + (lpSkill->Skill_Info.UseStamina[1]*(lpSkill->Point-1)))) < 0 )
-			return FALSE;
-
-	}
-	*/
 
 
-	/*
-	 //마나와 스테미나를 한번더 체크한다 // 장별-마나 리듀스 썼을 경우
-	if(lpSkill->Skill_Info.UseMana)
-	{ 
-		if(chaPremiumitem.m_ManaReducePotiontime > 0) // 박재원 - 마나 리듀스 사용중일 경우 스킬 사용가능한 마나도 함께 줄인다.
-		{
-			if(sinGetMana() - ( lpSkill->Skill_Info.UseMana[lpSkill->Point - 1] - (lpSkill->Skill_Info.UseMana[lpSkill->Point - 1] * chaPremiumitem.m_ManaReducePotionValue / 100) ) < 0)
-				return FALSE;
-		}
-		else
-		{
-			if((sinGetMana() - lpSkill->Skill_Info.UseMana[lpSkill->Point - 1]) < 0)
-				return FALSE;	    
-		}  
-	}
-	*/
 
 	if ( sinGetMana() < SkillManaCost( lpSkill ) )
 		return FALSE;
@@ -285,21 +243,6 @@ int sinCheckSkillUseOk(sSKILL *lpSkill)
 //사용한 스킬의 기력과 마나를 소모한다
 int sinUseManaStamina(sSKILL *lpSkill)
 {
-	/*
-	if( chaPremiumitem.m_ManaReducePotiontime <= 0 )	// pluto 마나 리듀스 포션
-	{
-		if(lpSkill->Skill_Info.UseMana){
-			sinSetMana(sinGetMana() - lpSkill->Skill_Info.UseMana[lpSkill->Point - 1]);
-		}
-	}
-	else
-	{
-		if( lpSkill->Skill_Info.UseMana )
-		{
-			sinSetMana( sinGetMana() - ( lpSkill->Skill_Info.UseMana[ lpSkill->Point - 1] - (lpSkill->Skill_Info.UseMana[ lpSkill->Point - 1] * chaPremiumitem.m_ManaReducePotionValue / 100) )  );
-		}
-	}
-	*/
 
 	sinSetMana( sinGetMana() - SkillManaCost( lpSkill ) );
 

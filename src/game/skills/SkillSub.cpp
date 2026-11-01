@@ -30,19 +30,6 @@
 #include "game/skills/SkillSub.h"
 #include "game/combat/damage.h"
 #include "network/transport/AreaServer.h"
-/*
-//메카닉 범
-int Mechanic_Bomb_Damage[10][2] = {{2,5},{3,8},{4,11},{5,14},{6,17},{7,20},{8,23},{9,26},{10,29},{10,32}};
-int Mechanic_Bomb_Attack_Range[10] = {50,53,56,59,62,65,68,71,74,77};
-int Mechanic_Bomb_UseMana[10] = {8,12,16,20,25,30,36,42,49,56};  
-
-//레이빙 
-int Raving_Damage[10]  = {12,17,22,27,32,37,42,47,52,57};
-int Ravind_Speed[10]   = {1,1,1,2,2,2,3,3,3,4};
-int Raving_UseLife[10] = {10,14,18,20,24,28,30,32,34,38};
-int Raving_UseMana[10] = {2,3,5,7,9,11,14,17,20,23};
-
-*/
 
 static sSKILL Skill_ScoutHawk;
 
@@ -133,16 +120,9 @@ int OpenPlaySkill( sSKILL *lpSkill )
 
 				lpCurPlayer->MotionLoopSpeed = 80;
 				lpCurPlayer->MotionLoop = 1;
-/*
-				sp = Pike_Wind_Damage[lpSkill->Point-1][0];
-				ep = Pike_Wind_Damage[lpSkill->Point-1][1];
-
-				Skil_RangeAttack( lpCurPlayer->pX, lpCurPlayer->pY, lpCurPlayer->pZ, Pike_Wind_Push_Lenght[lpSkill->Point-1]*fONE , 
-					GetRandomPos( sp, ep ) , 1 );
-*/
 
 				//범위형 공격 범위 선정 (원)
-				dm_SelectRange( lpCurPlayer->pX, lpCurPlayer->pY, lpCurPlayer->pZ, Pike_Wind_Push_Lenght[lpSkill->Point-1] , FALSE );
+				dm_SelectRange( lpCurPlayer->pX, lpCurPlayer->pY, lpCurPlayer->pZ, SkillLevels<SKILL_PIKE_WIND, SkillColumn::PushLength>()[lpSkill->Point-1] , FALSE );
 				//범위공격 설정후 전송
 				dm_SendRangeDamage( lpCurPlayer->pX, lpCurPlayer->pY, lpCurPlayer->pZ, 0 ,0, 0, 0, 0, lpCurPlayer->AttackSkil );
 
@@ -214,15 +194,8 @@ int OpenPlaySkill( sSKILL *lpSkill )
 				lpCurPlayer->MotionLoopSpeed = 80;
 				lpCurPlayer->MotionLoop = 1;
 
-/*
-				sp = G_Pike_Damage[lpSkill->Point-1][0];
-				ep = G_Pike_Damage[lpSkill->Point-1][1];
-
-				Skil_RangeAttack( lpCurPlayer->pX, lpCurPlayer->pY, lpCurPlayer->pZ, G_Pike_Range[lpSkill->Point-1]*fONE , 
-					GetRandomPos( sp, ep ) , 3 );
-*/
 				//범위형 공격 범위 선정 (원)
-				dm_SelectRange( lpCurPlayer->pX, lpCurPlayer->pY, lpCurPlayer->pZ, G_Pike_Range[lpSkill->Point-1] , FALSE );
+				dm_SelectRange( lpCurPlayer->pX, lpCurPlayer->pY, lpCurPlayer->pZ, SkillLevels<SKILL_GROUND_PIKE, SkillColumn::Range>()[lpSkill->Point-1] , FALSE );
 				//범위공격 설정후 전송
 				dm_SendRangeDamage( lpCurPlayer->pX, lpCurPlayer->pY, lpCurPlayer->pZ, 0 ,0, 0, 0, 0, lpCurPlayer->AttackSkil );
 
@@ -243,12 +216,6 @@ int OpenPlaySkill( sSKILL *lpSkill )
 
 				lpCurPlayer->MotionLoopSpeed = 80;
 				lpCurPlayer->MotionLoop = 1;
-/*
-				//범위형 공격 범위 선정 (원)
-				dm_SelectRange( lpCurPlayer->pX, lpCurPlayer->pY, lpCurPlayer->pZ, G_Pike_Range[lpSkill->Point-1] , FALSE );
-				//범위공격 설정후 전송
-				dm_SendRangeDamage( lpCurPlayer->pX, lpCurPlayer->pY, lpCurPlayer->pZ, 0 ,0, 0, 0, 0, lpCurPlayer->AttackSkil );
-*/
 				flag++;
 			}
 		}
@@ -328,10 +295,9 @@ int OpenPlaySkill( sSKILL *lpSkill )
 				lpCurPlayer->MotionLoop = 1;
 
 				//밀어내기
-				//Skil_RangeAttack( lpCurPlayer->pX, lpCurPlayer->pY, lpCurPlayer->pZ, Roar_Range[lpSkill->Point-1]*fONE , Roar_Time[lpSkill->Point-1] , 2 );
 
 				//범위형 공격 범위 선정 (원)
-				dm_SelectRange( lpCurPlayer->pX, lpCurPlayer->pY, lpCurPlayer->pZ, Roar_Range[lpSkill->Point-1] , FALSE );
+				dm_SelectRange( lpCurPlayer->pX, lpCurPlayer->pY, lpCurPlayer->pZ, SkillLevels<SKILL_ROAR, SkillColumn::Range>()[lpSkill->Point-1] , FALSE );
 				//범위공격 설정후 전송
 				dm_SendRangeDamage( lpCurPlayer->pX, lpCurPlayer->pY, lpCurPlayer->pZ, 0 ,0, 0, 0, 0, lpCurPlayer->AttackSkil );
 
@@ -562,7 +528,7 @@ int OpenPlaySkill( sSKILL *lpSkill )
 				lpCurPlayer->MotionLoopSpeed = 70;
 				lpCurPlayer->MotionLoop = 1;
 
-				cnt = GetRandomPos( Healing_Heal[lpSkill->Point-1][0]+wpDamage[0], Healing_Heal[lpSkill->Point-1][1]+wpDamage[0] );
+				cnt = GetRandomPos( SkillLevelRanges<SKILL_HEALING, SkillColumn::Heal>()[lpSkill->Point-1][0]+wpDamage[0], SkillLevelRanges<SKILL_HEALING, SkillColumn::Heal>()[lpSkill->Point-1][1]+wpDamage[0] );
 
 				sinSetLife( sinGetLife()+cnt );
 				ResetEnergyGraph( 0 );
@@ -631,17 +597,6 @@ int OpenPlaySkill( sSKILL *lpSkill )
 
 			lpCurPlayer->MotionLoopSpeed = 70;
 			lpCurPlayer->MotionLoop = 1;
-/*
-			smTransCommand.size = sizeof(smTRANS_COMMAND);
-			smTransCommand.code = smTRANSCODE_GRAND_HEALING;
-			smTransCommand.WParam =	lpSkill->Point;					//스킬포인트
-			smTransCommand.LParam =	GetRandomPos(Grand_Healing[lpSkill->Point-1][0] , Grand_Healing[lpSkill->Point-1][1] );
-			smTransCommand.SParam =	Grand_Healing_Range[lpSkill->Point-1];
-			smTransCommand.EParam = lpCurPlayer->dwObjectSerial;	//
-
-			if ( smWsockUserServer )
-				smWsockUserServer->Send2( (char *)&smTransCommand , smTransCommand.size , TRUE );
-*/
 			if ( AreaServerMode ) 
 				dm_SendTransDamage( lpCurPlayer , wpDamage[0],wpDamage[1] ,0,0, lpCurPlayer->AttackSkil , FALSE , smWsockServer );	
 			else
@@ -688,7 +643,7 @@ int OpenPlaySkill( sSKILL *lpSkill )
 			lpCurPlayer->SetMotionFromCode( CHRMOTION_STATE_SKILL );
 
 			SendProcessSKillToServer( SKILL_PLAY_VIRTUAL_LIFE , lpSkill->Point , 0, 0 );
-			cSkill.SetVirtualLife( Virtual_Life_Time[ lpSkill->Point-1 ] , lpSkill->Point );
+			cSkill.SetVirtualLife( SkillLevels<SKILL_VIRTUAL_LIFE, SkillColumn::Time>()[ lpSkill->Point-1 ] , lpSkill->Point );
 			lpCurPlayer->chrAttackTarget = 0;
 
 			flag++;
@@ -784,16 +739,6 @@ int OpenPlaySkill( sSKILL *lpSkill )
 				lpCurPlayer->MotionLoopSpeed = 120;
 				lpCurPlayer->MotionLoop = 1;
 				flag++;
-/*
-				//범위형 공격 범위 선정 (원)
-				dm_SelectRange( lpCurPlayer->pX, lpCurPlayer->pY, lpCurPlayer->pZ, Diastrophism_Area[lpSkill->Point-1] , FALSE );
-
-				//범위공격 설정후 전송
-				dm_SendRangeDamage( lpCurPlayer->pX, lpCurPlayer->pY, lpCurPlayer->pZ, 0,
-					cInvenTory.InvenItem[ sInven[0].ItemIndex-1 ].sItemInfo.Damage[0] ,
-					cInvenTory.InvenItem[ sInven[0].ItemIndex-1 ].sItemInfo.Damage[1] ,
-					0, 0, lpCurPlayer->AttackSkil );
-*/
 
 			}
 		}
@@ -856,7 +801,7 @@ int OpenPlaySkill( sSKILL *lpSkill )
 				lpCurPlayer->MotionLoop = 1;
 
 				//범위형 공격 범위 선정 (원)
-				dm_SelectRange( lpCurPlayer->pX, lpCurPlayer->pY, lpCurPlayer->pZ, Compulsion_Area[lpSkill->Point-1] , FALSE );
+				dm_SelectRange( lpCurPlayer->pX, lpCurPlayer->pY, lpCurPlayer->pZ, SkillLevels<SKILL_COMPULSION, SkillColumn::Area>()[lpSkill->Point-1] , FALSE );
 				//범위공격 설정후 전송
 				dm_SendRangeDamage( lpCurPlayer->pX, lpCurPlayer->pY, lpCurPlayer->pZ, 0 ,0, 0, 0, 0, lpCurPlayer->AttackSkil );
 
@@ -922,27 +867,6 @@ int OpenPlaySkill( sSKILL *lpSkill )
 			}
 		}
 		break;
-/*
-	case SKILL_CYCLONE_STRIKE:
-		//CYCLONE_STRIKE
-		if ( lpCurPlayer->MotionInfo->State<0x100 && !lpCharSelPlayer ) {
-			if ( lpSkill->Skill_Info.FuncPointer()==TRUE ) {
-
-				lpCurPlayer->AttackSkil = SKILL_PLAY_CYCLONE_STRIKE;
-				lpCurPlayer->AttackSkil |= (lpSkill->Point<<8);				//스킬 포인트 상위 바이트에 저장
-				lpCurPlayer->BeginSkill( lpCurPlayer->AttackSkil , 0 , 0 ,0,0,0 );
-				lpCurPlayer->SetMotionFromCode( CHRMOTION_STATE_SKILL );
-
-				//범위형 공격 범위 선정 (원)
-				dm_SelectRange( lpCurPlayer->pX, lpCurPlayer->pY, lpCurPlayer->pZ, Cyclone_Strike_Area[lpSkill->Point-1] , TRUE , Cyclone_Strike_AttackNum[lpSkill->Point-1] );
-				//범위공격 설정후 전송
-				dm_SendRangeDamage( lpCurPlayer->pX, lpCurPlayer->pY, lpCurPlayer->pZ,  0 , 0 , 0 ,0,0, lpCurPlayer->AttackSkil );
-
-				flag++;
-			}
-		}
-		return TRUE;
-*/
 
 	//파이크맨
 		/*
@@ -1017,9 +941,9 @@ int OpenPlaySkill( sSKILL *lpSkill )
 				lpCurPlayer->MotionLoop = 1;
 
 				SendProcessSKillToServer( SKILL_PLAY_FORCE_OF_NATURE , lpSkill->Point , 0, 0 );
-				cSkill.ForeceOfNature( Force_Of_Nature_Time[lpSkill->Point-1] , lpSkill->Point );
+				cSkill.ForeceOfNature( SkillLevels<SKILL_FORCE_OF_NATURE, SkillColumn::Time>()[lpSkill->Point-1] , lpSkill->Point );
 
-				lpCurPlayer->dwForceOfNatureTime = dwPlayTime+Force_Of_Nature_Time[lpSkill->Point-1]*1000;	//포스오브 네이쳐 유지시간
+				lpCurPlayer->dwForceOfNatureTime = dwPlayTime+SkillLevels<SKILL_FORCE_OF_NATURE, SkillColumn::Time>()[lpSkill->Point-1]*1000;	//포스오브 네이쳐 유지시간
 
 				flag++;
 			}
@@ -1079,9 +1003,9 @@ int OpenPlaySkill( sSKILL *lpSkill )
 				cnt = cSkill.GetSkillPoint( SKILL_TRIUMPH_OF_VALHALLA );			//트라이엄프발할라의 포인트
 				SendProcessSKillToServer( SKILL_PLAY_HALL_OF_VALHALLA , lpSkill->Point , cnt, lpCurPlayer->smCharInfo.Level );
 
-				cSkill.HellOfValhalla( Hall_Of_Valhalla_Time[lpSkill->Point-1] , lpSkill->Point , cnt , lpCurPlayer->smCharInfo.Level , 0 );
+				cSkill.HellOfValhalla( SkillLevels<SKILL_HALL_OF_VALHALLA, SkillColumn::Time>()[lpSkill->Point-1] , lpSkill->Point , cnt , lpCurPlayer->smCharInfo.Level , 0 );
 
-				lpCurPlayer->dwHallOfValhallaTime = dwPlayTime+Hall_Of_Valhalla_Time[lpSkill->Point-1]*1000;	//홀오브발할라 유지시간
+				lpCurPlayer->dwHallOfValhallaTime = dwPlayTime+SkillLevels<SKILL_HALL_OF_VALHALLA, SkillColumn::Time>()[lpSkill->Point-1]*1000;	//홀오브발할라 유지시간
 
 				flag++;
 			}
@@ -1119,7 +1043,7 @@ int OpenPlaySkill( sSKILL *lpSkill )
 				lpCurPlayer->MotionLoopSpeed = 80;
 				lpCurPlayer->MotionLoop = 1;
 
-				cSkill.Regeneration_Field( Regeneration_Field_Time[lpSkill->Point-1] , lpSkill->Point , 0 );		//재생력 추가
+				cSkill.Regeneration_Field( SkillLevels<SKILL_REGENERATION_FIELD, SkillColumn::Time>()[lpSkill->Point-1] , lpSkill->Point , 0 );		//재생력 추가
 				flag++;
 			}
 		}
@@ -1177,7 +1101,7 @@ int OpenPlaySkill( sSKILL *lpSkill )
 				lpCurPlayer->MotionLoop = 1;
 
 				//범위형 공격 범위 선정 (원)
-				dm_SelectRange( lpCurPlayer->pX, lpCurPlayer->pY, lpCurPlayer->pZ, Distortion_Area[lpSkill->Point-1] , FALSE );
+				dm_SelectRange( lpCurPlayer->pX, lpCurPlayer->pY, lpCurPlayer->pZ, SkillLevels<SKILL_DISTORTION, SkillColumn::Area>()[lpSkill->Point-1] , FALSE );
 				//범위공격 설정후 전송
 				dm_SendRangeDamage( lpCurPlayer->pX, lpCurPlayer->pY, lpCurPlayer->pZ, 0 ,0, 0, 0, 0, lpCurPlayer->AttackSkil );
 								
@@ -1224,7 +1148,7 @@ int GetSkillDistRange( sSKILL *lpSkill , int AttackRange , int AttackMode )
 	case SKILL_MECHANIC_BOMB:
 		if ( lpSkill->Point ) {
 			//메카닉범 사정거리 
-			cnt = Mechanic_Bomb_Attack_Range[lpSkill->Point-1];
+			cnt = SkillLevels<SKILL_MECHANIC_BOMB, SkillColumn::AttackRange>()[lpSkill->Point-1];
 			return	(cnt*3*fONE);
 		}
 		break;
@@ -1239,7 +1163,7 @@ int GetSkillDistRange( sSKILL *lpSkill , int AttackRange , int AttackMode )
 	case SKILL_EXPANSION:
 		//익스팬션
 		if ( lpSkill->Point ) {
-			cnt = AttackRange+((AttackRange-50*fONE) * Expansion_Size[lpSkill->Point-1])/100;
+			cnt = AttackRange+((AttackRange-50*fONE) * SkillLevels<SKILL_EXPANSION, SkillColumn::Size>()[lpSkill->Point-1])/100;
 			LastAttackRange = cnt;
 			return cnt;
 		}
@@ -1247,7 +1171,7 @@ int GetSkillDistRange( sSKILL *lpSkill , int AttackRange , int AttackMode )
 
 	case SKILL_VENGEANCE:
 		if ( lpSkill->Point ) {
-			cnt = AttackRange+Vengeance_Range[lpSkill->Point-1]*fONE;
+			cnt = AttackRange+SkillLevels<SKILL_VENGEANCE, SkillColumn::Range>()[lpSkill->Point-1]*fONE;
 			LastAttackRange = cnt;
 			return cnt;
 		}
@@ -1256,7 +1180,7 @@ int GetSkillDistRange( sSKILL *lpSkill , int AttackRange , int AttackMode )
 	case SKILL_TORNADO:
 		//토네이도
 		if ( lpSkill->Point ) {
-			cnt = Tornado_Range[lpSkill->Point-1];
+			cnt = SkillLevels<SKILL_TORNADO, SkillColumn::Range>()[lpSkill->Point-1];
 			if ( AttackRange>cnt ) break;
 			LastAttackRange = cnt;
 			return cnt;
@@ -1266,7 +1190,7 @@ int GetSkillDistRange( sSKILL *lpSkill , int AttackRange , int AttackMode )
 	case SKILL_SWORD_BLAST:
 		//소드 블래스트
 		if ( lpSkill->Point ) {
-			cnt = Sword_Blast_ShootingRange[lpSkill->Point-1];
+			cnt = SkillLevels<SKILL_SWORD_BLAST, SkillColumn::ShootingRange>()[lpSkill->Point-1];
 			if ( AttackRange>cnt ) break;
 			LastAttackRange = cnt;
 			return cnt;
@@ -1302,13 +1226,13 @@ int GetSkillDistRange( sSKILL *lpSkill , int AttackRange , int AttackMode )
 	case SKILL_FIRE_BALL:
 		if ( lpSkill->Point ) {
 			//파이어 볼
-			return	FireBall_Range[lpSkill->Point-1]*fONE;
+			return	SkillLevels<SKILL_FIRE_BALL, SkillColumn::Range>()[lpSkill->Point-1]*fONE;
 		}
 		break;
 
 	case SKILL_WATORNADO:
 		if ( lpSkill->Point ) {
-			return Watornado_Range[lpSkill->Point-1]*fONE;
+			return SkillLevels<SKILL_WATORNADO, SkillColumn::Range>()[lpSkill->Point-1]*fONE;
 		}
 		break;
 
@@ -1317,7 +1241,7 @@ int GetSkillDistRange( sSKILL *lpSkill , int AttackRange , int AttackMode )
 
 	case SKILL_DEAD_RAY:
 		if ( lpSkill->Point ) {
-			return	Dead_Ray_Range[lpSkill->Point-1]*fONE;
+			return	SkillLevels<SKILL_DEAD_RAY, SkillColumn::Range>()[lpSkill->Point-1]*fONE;
 		}
 		break;
 
@@ -1332,7 +1256,7 @@ int GetSkillDistRange( sSKILL *lpSkill , int AttackRange , int AttackMode )
 
 	case SKILL_PERFORATION:
 		if ( lpSkill->Point ) {
-			return	AttackRange+(Perforation_Attack_Range[lpSkill->Point-1]*fONE);
+			return	AttackRange+(SkillLevels<SKILL_PERFORATION, SkillColumn::AttackRange>()[lpSkill->Point-1]*fONE);
 		}
 		break;
 
@@ -1450,8 +1374,7 @@ int PlaySkillAttack( sSKILL *lpSkill , smCHAR *lpChar )
 
 			//공격 연사와 속도 설정
 			if ( lpSkill->Point ) {
-				lpCurPlayer->MotionLoop = Ravind_Speed[lpSkill->Point-1];
-				//cnt = lpCurPlayer->SendTransAttack( lpChar , smWsockServer , 0 , Raving_Damage[lpSkill->Point-1] );
+				lpCurPlayer->MotionLoop = SkillLevels<SKILL_RAVING, SkillColumn::Speed>()[lpSkill->Point-1];
 				cnt = dm_SendTransDamage( lpChar , 0,0 , 0, 0, lpCurPlayer->AttackSkil , TRUE );
 
 				if ( !cnt ) { 
@@ -1459,7 +1382,7 @@ int PlaySkillAttack( sSKILL *lpSkill , smCHAR *lpChar )
 				}
 				else {
 					//라이프 감소
-					PlaySkillSubLife( ((int)(Raving_UseLife[lpSkill->Point-1]*10)*lpCurPlayer->smCharInfo.Life[1])/1000 );
+					PlaySkillSubLife( ((int)(SkillLevelRates<SKILL_RAVING, SkillColumn::UseLife>()[lpSkill->Point-1]*10)*lpCurPlayer->smCharInfo.Life[1])/1000 );
 					//데미지에 따른 경험치 상승
 					DamageExp( lpChar , cnt );
 				}
@@ -1502,8 +1425,7 @@ int PlaySkillAttack( sSKILL *lpSkill , smCHAR *lpChar )
 			//공격 연사와 속도 설정
 			if ( lpSkill->Point ) {
 				temp = lpCurPlayer->smCharInfo.Attack_Rating;
-				lpCurPlayer->smCharInfo.Attack_Rating += Impact_Attack_Rating[lpSkill->Point-1];
-				//cnt = lpCurPlayer->SendTransAttack( lpChar , smWsockServer , 0 , Impact_Damage[lpSkill->Point-1] );
+				lpCurPlayer->smCharInfo.Attack_Rating += SkillLevels<SKILL_IMPACT, SkillColumn::AttackRating>()[lpSkill->Point-1];
 				cnt = dm_SendTransDamage( lpChar , 0,0 , 0, 0, lpCurPlayer->AttackSkil , TRUE );
 				lpCurPlayer->smCharInfo.Attack_Rating = temp;
 
@@ -1530,19 +1452,6 @@ int PlaySkillAttack( sSKILL *lpSkill , smCHAR *lpChar )
 
 			lpCurPlayer->AttackSkil = SKILL_PLAY_CRITICAL_HIT;
 			lpCurPlayer->AttackSkil |= (lpSkill->Point<<8);				//스킬 포인트 상위 바이트에 저장
-/*
-			//크리티컬 재설정
-			cnt = lpCurPlayer->smCharInfo.Critical_Hit;
-			lpCurPlayer->smCharInfo.Critical_Hit += Critical_Hit_Critical[lpSkill->Point-1];
-
-			if ( (rand()%100)<sinGetCritical(lpChar->smCharInfo.Level)) {
-				lpCurPlayer->AttackCritcal = TRUE;			//크리티컬 공격 성공
-			}
-			else {
-				lpCurPlayer->AttackCritcal = FALSE;
-			}
-			lpCurPlayer->smCharInfo.Critical_Hit = cnt;
-*/
 			//공격 2번 시도
 			cnt = lpCurPlayer->smCharInfo.Attack_Speed-6;
 			if ( cnt<0 ) cnt=0;
@@ -1582,18 +1491,7 @@ int PlaySkillAttack( sSKILL *lpSkill , smCHAR *lpChar )
 				//temp3 = lpCurPlayer->smCharInfo.Attack_Damage[0];
 				//명중력 과 최대 데미지 보강
 				lpCurPlayer->smCharInfo.Attack_Rating += 
-					( lpCurPlayer->smCharInfo.Attack_Rating * Jumping_Crash_Attack_Rating[lpSkill->Point-1])/100;
-/*
-				lpCurPlayer->smCharInfo.Attack_Damage[0] += 
-					(lpCurPlayer->smCharInfo.Attack_Damage[0]*Jumping_Crash_Damage[lpSkill->Point-1])/100;
-				lpCurPlayer->smCharInfo.Attack_Damage[1] += 
-					(lpCurPlayer->smCharInfo.Attack_Damage[1]*Jumping_Crash_Damage[lpSkill->Point-1])/100;
-
-				cnt = lpCurPlayer->SendTransAttack( lpChar , smWsockServer , 0  );
-
-				lpCurPlayer->smCharInfo.Attack_Damage[1] = temp2;
-				lpCurPlayer->smCharInfo.Attack_Damage[0] = temp3;
-*/
+					( lpCurPlayer->smCharInfo.Attack_Rating * SkillLevels<SKILL_JUMPING_CRASH, SkillColumn::AttackRating>()[lpSkill->Point-1])/100;
 				cnt = dm_SendTransDamage( lpChar , 0,0 , 0, 0, lpCurPlayer->AttackSkil , TRUE );
 				lpCurPlayer->smCharInfo.Attack_Rating = temp;
 
@@ -1633,7 +1531,6 @@ int PlaySkillAttack( sSKILL *lpSkill , smCHAR *lpChar )
 				lpCurPlayer->AttackSkil |= (lpSkill->Point<<8);				//스킬 포인트 상위 바이트에 저장
 				lpCurPlayer->BeginSkill(lpCurPlayer->AttackSkil,0,lpChar,0,0,0);
 
-				//cnt = lpCurPlayer->SendTransAttack( lpChar , smWsockServer , 0 , Wind_Arrow_Damage[lpSkill->Point-1] );
 				cnt = dm_SendTransDamage( lpChar , 0,0 , 0, 0, lpCurPlayer->AttackSkil , TRUE );
 
 				if ( !cnt )	
@@ -1643,14 +1540,7 @@ int PlaySkillAttack( sSKILL *lpSkill , smCHAR *lpChar )
 
 
 				//무기속도 가속 
-				/*
-				cnt = lpCurPlayer->smCharInfo.Attack_Speed-6;
-				if ( cnt<0 ) cnt=0;
-				if ( cnt>6 ) cnt=6;
-				cnt += Wind_Arrow_Speed[lpSkill->Point-1];
-				lpCurPlayer->MotionLoopSpeed = (80*(fONE + 32*cnt))>>FLOATNS;
-				*/
-				lpCurPlayer->MotionLoopSpeed = GetAttackSpeedFrame( lpCurPlayer->smCharInfo.Attack_Speed , Wind_Arrow_Speed[lpSkill->Point-1] );
+				lpCurPlayer->MotionLoopSpeed = GetAttackSpeedFrame( lpCurPlayer->smCharInfo.Attack_Speed , SkillLevels<SKILL_WIND_ARROW, SkillColumn::Speed>()[lpSkill->Point-1] );
 
 				lpCurPlayer->MotionLoop = 1;
 			}
@@ -1661,10 +1551,6 @@ int PlaySkillAttack( sSKILL *lpSkill , smCHAR *lpChar )
 		return TRUE;
 
 	case SKILL_PERFECT_AIM:
-/*
-int Perfect_Aim_Attack_Rate[10] = {26,27,29,32,36,41,47,54,62,71};
-int Perfect_Aim_Damage[10] = {1,2,3,4,5,6,7,8,9,10};
-*/
 
 		//퍼펙트 에임
 		if ( lpCurPlayer->CheckShootingTest(lpChar)==FALSE ) {
@@ -1688,15 +1574,7 @@ int Perfect_Aim_Damage[10] = {1,2,3,4,5,6,7,8,9,10};
 
 				//명중력 / 공격력 증가
 				lpCurPlayer->smCharInfo.Attack_Rating += 
-					(lpCurPlayer->smCharInfo.Attack_Rating * Perfect_Aim_Attack_Rate[lpSkill->Point-1])/100;
-/*
-				cnt = Perfect_Aim_Damage[lpSkill->Point-1];
-				lpCurPlayer->smCharInfo.Attack_Damage[0] += cnt;
-				lpCurPlayer->smCharInfo.Attack_Damage[1] += cnt;
-				cnt = lpCurPlayer->smCharInfo.Level/Perfect_Aim_Damage_LV[lpSkill->Point-1];
-				lpCurPlayer->smCharInfo.Attack_Damage[0] += cnt;
-				lpCurPlayer->smCharInfo.Attack_Damage[1] += cnt;
-*/
+					(lpCurPlayer->smCharInfo.Attack_Rating * SkillLevels<SKILL_PERFECT_AIM, SkillColumn::AttackRate>()[lpSkill->Point-1])/100;
 				//cnt = lpCurPlayer->SendTransAttack( lpChar , smWsockServer , 0 );
 				cnt = dm_SendTransDamage( lpChar , 0,0 , 0, 0, lpCurPlayer->AttackSkil , TRUE );
 
@@ -1739,24 +1617,7 @@ int Perfect_Aim_Damage[10] = {1,2,3,4,5,6,7,8,9,10};
 				//temp3 = lpCurPlayer->smCharInfo.Attack_Damage[0];
 
 				//명중력 보강
-				lpCurPlayer->smCharInfo.Attack_Rating += G_Smash_Attack_Rate[lpSkill->Point-1];
-/*
-				cnt = lpCurPlayer->smCharInfo.Level/G_Smash_Attack_Rage[lpSkill->Point-1];
-				lpCurPlayer->smCharInfo.Attack_Damage[0] = (lpCurPlayer->smCharInfo.Attack_Damage[0]+cnt)/2;
-				lpCurPlayer->smCharInfo.Attack_Damage[1] = (lpCurPlayer->smCharInfo.Attack_Damage[1]+cnt)/2;
-
-				cnt = lpCurPlayer->SendTransAttack( lpChar , smWsockServer , 0  );
-				Skil_RangeAttack( lpChar->pX, lpChar->pY, lpChar->pZ, 70*fONE , 
-					GetRandomPos( lpCurPlayer->smCharInfo.Attack_Damage[0], lpCurPlayer->smCharInfo.Attack_Damage[1] ) , 0 );
-
-				lpCurPlayer->smCharInfo.Attack_Damage[1] = temp2;
-				lpCurPlayer->smCharInfo.Attack_Damage[0] = temp3;
-
-				if ( !cnt )
-					lpCurPlayer->AttackCritcal = -1;				//빗나감
-				else 
-					DamageExp( lpChar , cnt );					//데미지에 따른 경험치 상승
-*/
+				lpCurPlayer->smCharInfo.Attack_Rating += SkillLevels<SKILL_GREAT_SMASH, SkillColumn::AttackRate>()[lpSkill->Point-1];
 
 				//범위형 공격 범위 선정 (원)
 				dm_SelectRange( lpChar->pX, lpChar->pY, lpChar->pZ, 70 , TRUE );
@@ -1806,7 +1667,7 @@ int Perfect_Aim_Damage[10] = {1,2,3,4,5,6,7,8,9,10};
 				temp = lpCurPlayer->smCharInfo.Attack_Rating;
 
 				//명중력 보강
-				lpCurPlayer->smCharInfo.Attack_Rating += Grand_Smash_AttackRate[lpSkill->Point-1];
+				lpCurPlayer->smCharInfo.Attack_Rating += SkillLevels<SKILL_GRAND_SMASH, SkillColumn::AttackRate>()[lpSkill->Point-1];
 
 				cnt = dm_SendTransDamage( lpChar , 0,0 , 0, 0, lpCurPlayer->AttackSkil , TRUE );
 				if ( !cnt ) { 
@@ -1837,15 +1698,13 @@ int Perfect_Aim_Damage[10] = {1,2,3,4,5,6,7,8,9,10};
 			lpCurPlayer->SetMotionFromCode( CHRMOTION_STATE_SKILL );
 
 			cnt = GetRandomPos( lpCurPlayer->smCharInfo.Attack_Damage[0],lpCurPlayer->smCharInfo.Attack_Damage[1] );
-			cnt += (cnt*Tornado_Damage[lpSkill->Point-1])/100;
+			cnt += (cnt*SkillLevels<SKILL_TORNADO, SkillColumn::Damage>()[lpSkill->Point-1])/100;
 
-			//Skil_RangeAttack( lpCurPlayer->pX, lpCurPlayer->pY, lpCurPlayer->pZ, (Tornado_Range[lpSkill->Point-1]+8)*fONE , cnt , 0 );
 
 			x = (lpCurPlayer->pX - lpChar->pX)>>FLOATNS;
 			z = (lpCurPlayer->pZ - lpChar->pZ)>>FLOATNS;
 
 			y = (int)sqrt( x*x+z*z );
-			//if ( y>Tornado_Range[lpSkill->Point-1] ) y=Tornado_Range[lpSkill->Point-1];
 			y+=8;
 			//y*=fONE;
 
@@ -1922,28 +1781,15 @@ int Perfect_Aim_Damage[10] = {1,2,3,4,5,6,7,8,9,10};
 			lpCurPlayer->BeginSkill(lpCurPlayer->AttackSkil,0,lpChar,0,0,0);
 			lpCurPlayer->AttackCriticalCount = 0;
 
-			//cnt = lpCurPlayer->SendTransAttack( lpChar , smWsockServer , 0 , Avalanche_Damage[lpSkill->Point-1] );
 			cnt = dm_SendTransDamage( lpChar , 0,0 , 0, 0, lpCurPlayer->AttackSkil , TRUE );
 
 			if ( !cnt ) { 
 				lpCurPlayer->AttackCritcal = -1;				//빗나감
 			}
 			if ( lpCurPlayer->AttackCritcal>0 ) lpCurPlayer->AttackCriticalCount++;
-/*
-int Avalanche_Speed[10]		= {1,1,1,2,2,2,3,3,3,4};
-int Avalanche_Damage[10]	= {8,17,25,31,36,40,43,45,46,47};
-int Avalanche_ArrowNum[10]	= {3,3,3,4,4,4,5,5,5,6};
-*/
 			//공격속도
-			/*
-			cnt = lpCurPlayer->smCharInfo.Attack_Speed-6;
-			if ( cnt<0 ) cnt=0;
-			if ( cnt>6 ) cnt=6;
-			cnt+=Avalanche_Speed[lpSkill->Point-1];					//속도 +2
-			lpCurPlayer->MotionLoopSpeed = (80*(fONE + 32*cnt))>>FLOATNS;
-			*/
-			lpCurPlayer->MotionLoopSpeed = GetAttackSpeedFrame( lpCurPlayer->smCharInfo.Attack_Speed , Avalanche_Speed[lpSkill->Point-1] );
-			lpCurPlayer->MotionLoop = Avalanche_ArrowNum[lpSkill->Point-1];
+			lpCurPlayer->MotionLoopSpeed = GetAttackSpeedFrame( lpCurPlayer->smCharInfo.Attack_Speed , SkillLevels<SKILL_AVALANCHE, SkillColumn::Speed>()[lpSkill->Point-1] );
+			lpCurPlayer->MotionLoop = SkillLevels<SKILL_AVALANCHE, SkillColumn::ArrowNum>()[lpSkill->Point-1];
 
 			return TRUE;
 		}
@@ -2000,7 +1846,7 @@ int Avalanche_ArrowNum[10]	= {3,3,3,4,4,4,5,5,5,6};
 			//cnt = dm_SendTransDamage( lpChar , 0,0 , 0, 0, lpCurPlayer->AttackSkil , TRUE );
 
 			//범위형 공격 범위 선정 (원)
-			dm_SelectRange( lpChar->pX, lpChar->pY, lpChar->pZ, BombShot_Area[lpSkill->Point-1] , FALSE );
+			dm_SelectRange( lpChar->pX, lpChar->pY, lpChar->pZ, SkillLevels<SKILL_BOMB_SHOT, SkillColumn::Area>()[lpSkill->Point-1] , FALSE );
 			//범위공격 설정후 전송
 			dm_SendRangeDamage( lpChar->pX, lpChar->pY, lpChar->pZ, lpChar ,0, 0, 0, 0, lpCurPlayer->AttackSkil );
 
@@ -2023,13 +1869,12 @@ int Avalanche_ArrowNum[10]	= {3,3,3,4,4,4,5,5,5,6};
 			lpCurPlayer->BeginSkill(lpCurPlayer->AttackSkil,0,lpChar,0,0,0);
 			lpCurPlayer->AttackCriticalCount = 0;
 
-			//cnt = lpCurPlayer->SendTransAttack( lpChar , smWsockServer , 0 , Avalanche_Damage[lpSkill->Point-1] );
 			//cnt = dm_SendTransDamage( lpChar , 0,0 , 0, 0, lpCurPlayer->AttackSkil , TRUE );
 
 			rect.left = -40;
 			rect.right = 40;
 			rect.top = 0;
-			rect.bottom = lpCurPlayer->smCharInfo.Shooting_Range+Perforation_Attack_Range[lpSkill->Point-1];
+			rect.bottom = lpCurPlayer->smCharInfo.Shooting_Range+SkillLevels<SKILL_PERFORATION, SkillColumn::AttackRange>()[lpSkill->Point-1];
 			rect.bottom+=20;
 			rect.bottom += 20;
 
@@ -2055,7 +1900,7 @@ int Avalanche_ArrowNum[10]	= {3,3,3,4,4,4,5,5,5,6};
 			lpCurPlayer->AttackSkil |= (lpSkill->Point<<8);				//스킬 포인트 상위 바이트에 저장
 			lpCurPlayer->BeginSkill( lpCurPlayer->AttackSkil,0,lpChar,0,0,0);
 
-			switch( T_Impact_Hit[lpSkill->Point-1] ) {
+			switch( SkillLevels<SKILL_TRIPLE_IMPACT, SkillColumn::Hit>()[lpSkill->Point-1] ) {
 			case 1:
 				//1번 치기
 				cnt = lpCurPlayer->AttackSkil;
@@ -2086,7 +1931,6 @@ int Avalanche_ArrowNum[10]	= {3,3,3,4,4,4,5,5,5,6};
 
 			//공격 연사와 속도 설정
 			if ( lpSkill->Point ) {
-				//cnt = lpCurPlayer->SendTransAttack( lpChar , smWsockServer , 0 , T_Impact_Damage[lpSkill->Point-1] );
 				cnt = dm_SendTransDamage( lpChar , 0,0 , 0, 0, lpCurPlayer->AttackSkil , TRUE );
 
 				if ( !cnt )
@@ -2122,12 +1966,6 @@ int Avalanche_ArrowNum[10]	= {3,3,3,4,4,4,5,5,5,6};
 */
 			//공격 연사와 속도 설정
 			if ( lpSkill->Point ) {
-				/*
-				temp = lpCurPlayer->smCharInfo.Critical_Hit;
-				lpCurPlayer->smCharInfo.Critical_Hit += (lpCurPlayer->smCharInfo.Critical_Hit* B_Swing_Critical[lpSkill->Point-1])/100;
-				cnt = lpCurPlayer->SendTransAttack( lpChar , smWsockServer , 0 , B_Swing_Damage[lpSkill->Point-1] );
-				lpCurPlayer->smCharInfo.Critical_Hit = temp;
-				*/
 				cnt = dm_SendTransDamage( lpChar , 0,0 , 0, 0, lpCurPlayer->AttackSkil , TRUE );
 
 				if ( !cnt )
@@ -2165,7 +2003,6 @@ int Avalanche_ArrowNum[10]	= {3,3,3,4,4,4,5,5,5,6};
 */
 			//공격 연사와 속도 설정
 			if ( lpSkill->Point ) {
-				//cnt = lpCurPlayer->SendTransAttack( lpChar , smWsockServer , 0 , R_Zecram_Damage[lpSkill->Point-1] , (sITEMINFO_FIRE+1) );	//불속성 적용
 				cnt = dm_SendTransDamage( lpChar , 0,0 , 0, 0, lpCurPlayer->AttackSkil , TRUE );
 
 				if ( !cnt )
@@ -2194,7 +2031,7 @@ int Avalanche_ArrowNum[10]	= {3,3,3,4,4,4,5,5,5,6};
 
 			//명중력 증가
 			lpCurPlayer->smCharInfo.Attack_Rating += 
-					(lpCurPlayer->smCharInfo.Attack_Rating * A_Crash_AttackRate[lpSkill->Point-1])/100;
+					(lpCurPlayer->smCharInfo.Attack_Rating * SkillLevels<SKILL_AVANGING_CRASH, SkillColumn::AttackRate>()[lpSkill->Point-1])/100;
 
 			//공격 연사와 속도 설정
 			if ( lpSkill->Point ) {
@@ -2268,31 +2105,6 @@ int Avalanche_ArrowNum[10]	= {3,3,3,4,4,4,5,5,5,6};
 			dm_SendRangeDamage( lpCurPlayer->pX, lpCurPlayer->pY, lpCurPlayer->pZ, lpChar ,0, 0, 0, 0, lpCurPlayer->AttackSkil );
 
 /*
-			temp = (LastAttackRange*40)/100;			//40%위치
-			lpCurPlayer->AttackCritcal = 2;
-			lpCurPlayer->chrAttackTarget = lpChar;
-
-			GetMoveLocation( 0 , 0, temp , 0, lpCurPlayer->Angle.y , 0 );
-			x = lpCurPlayer->pX+GeoResult_X;
-			z = lpCurPlayer->pZ+GeoResult_Z;
-
-			cnt = GetRandomPos( lpCurPlayer->smCharInfo.Attack_Damage[0] , lpCurPlayer->smCharInfo.Attack_Damage[1] );
-			cnt += (cnt*Expansion_Damage[lpSkill->Point-1])/100;
-			Skil_RangeAttack( x, lpCurPlayer->pY, z, temp , cnt , 0 );
-
-			for( cnt=0;cnt<Back_TransSkilAttackData.TargetCount;cnt++) {
-				if ( Back_TransSkilAttackData.dwTarObjectSerial[cnt]==lpChar->dwObjectSerial ) break;
-			}
-
-			if ( cnt==Back_TransSkilAttackData.TargetCount ) {
-				QuickSendTransAttack( lpChar , Back_TransSkilAttackData.Power );
-			}
-			//처음 공격하는 몬스터 에너지바 출력
-			if ( lpChar->smCharInfo.State==smCHAR_STATE_ENEMY && lpChar->smCharInfo.Life[1] && lpChar->smCharInfo.Life[0]==lpChar->smCharInfo.Life[1] ) {
-				lpChar->EnableStateBar = TRUE;
-			}
-*/
-/*
 			//범위형 공격 범위 선정 (원)
 			dm_SelectRange( x, lpCurPlayer->pY, z, temp>>FLOATNS , FALSE );
 			//범위공격 설정후 전송
@@ -2327,11 +2139,10 @@ int Avalanche_ArrowNum[10]	= {3,3,3,4,4,4,5,5,5,6};
 			lpCurPlayer->MotionLoopSpeed = (80*(fONE + 32*cnt))>>FLOATNS;
 			lpCurPlayer->MotionLoop = 1;
 */
-			//cnt = GetRandomPos( Sword_Blast_Damage[ lpSkill->Point-1 ][0] , Sword_Blast_Damage[ lpSkill->Point-1 ][1]+(lpCurPlayer->smCharInfo.Level/2) );
 			rect.left = -40;
 			rect.right = 40;
 			rect.top = 0;
-			rect.bottom = Sword_Blast_ShootingRange[lpSkill->Point-1]+50;
+			rect.bottom = SkillLevels<SKILL_SWORD_BLAST, SkillColumn::ShootingRange>()[lpSkill->Point-1]+50;
 
 			//범위형 공격
 			//Skil_RangeBoxAttack( lpCurPlayer , &rect , cnt , 0 , 0 );
@@ -2365,14 +2176,6 @@ int Avalanche_ArrowNum[10]	= {3,3,3,4,4,4,5,5,5,6};
 */
 			//공격 연사와 속도 설정
 			if ( lpSkill->Point ) {
-/*
-				if ( (rand()%100)<(sinGetCritical( lpChar->smCharInfo.Level )+D_Crash_Critical[lpSkill->Point-1] ))
-					lpCurPlayer->AttackCritcal = TRUE;			//크리티컬 공격 성공
-				else
-					lpCurPlayer->AttackCritcal = FALSE;
-
-				cnt = lpCurPlayer->SendTransAttack( lpChar , smWsockServer , 0 , D_Crash_Damage[lpSkill->Point-1] );
-*/
 				cnt = dm_SendTransDamage( lpChar , 0,0 , 0, 0, lpCurPlayer->AttackSkil , TRUE );
 
 				if ( !cnt )
@@ -2411,13 +2214,8 @@ int Avalanche_ArrowNum[10]	= {3,3,3,4,4,4,5,5,5,6};
 			lpCurPlayer->BeginSkill( lpCurPlayer->AttackSkil , 0 , lpChar ,0,0,0 );
 			lpCurPlayer->SetMotionFromCode( CHRMOTION_STATE_SKILL );
 
-/*
-			cnt = GetRandomPos( lpCurPlayer->smCharInfo.Attack_Damage[0] , lpCurPlayer->smCharInfo.Attack_Damage[1] );
-			cnt += (cnt*Brandish_Damage[lpSkill->Point-1])/100;
-			Skil_RangeAttack( lpChar->pX, lpChar->pY, lpChar->pZ, Brandish_Range[lpSkill->Point-1]*fONE , cnt , 0 );
-*/
 			//범위형 공격 범위 선정 (원)
-			dm_SelectRange( lpChar->pX, lpChar->pY, lpChar->pZ, Brandish_Range[lpSkill->Point-1] , FALSE );
+			dm_SelectRange( lpChar->pX, lpChar->pY, lpChar->pZ, SkillLevels<SKILL_BRANDISH, SkillColumn::Range>()[lpSkill->Point-1] , FALSE );
 			//범위공격 설정후 전송
 			dm_SendRangeDamage( lpChar->pX, lpChar->pY, lpChar->pZ,  0 ,0, 0, 0, 0, lpCurPlayer->AttackSkil );
 
@@ -2438,10 +2236,9 @@ int Avalanche_ArrowNum[10]	= {3,3,3,4,4,4,5,5,5,6};
 
 			//명중력 보강
 			temp = lpCurPlayer->smCharInfo.Attack_Rating;
-			lpCurPlayer->smCharInfo.Attack_Rating += Piercing_Attack_Rating[lpSkill->Point-1];
+			lpCurPlayer->smCharInfo.Attack_Rating += SkillLevels<SKILL_PIERCING, SkillColumn::AttackRating>()[lpSkill->Point-1];
 
 			//cnt = GetRandomPos( lpCurPlayer->smCharInfo.Attack_Damage[0] , lpCurPlayer->smCharInfo.Attack_Damage[1] );
-			//cnt += (cnt*Piercing_Damage[lpSkill->Point-1])/100;
 			rect.left = -40;
 			rect.right = 40;
 			rect.top = 0;
@@ -2512,7 +2309,7 @@ int Avalanche_ArrowNum[10]	= {3,3,3,4,4,4,5,5,5,6};
 			//명중력 
 			temp = lpCurPlayer->smCharInfo.Attack_Rating;
 
-			lpCurPlayer->smCharInfo.Attack_Rating += (lpCurPlayer->smCharInfo.Attack_Rating*Grand_Cross_AttackRate[lpSkill->Point-1])/100;
+			lpCurPlayer->smCharInfo.Attack_Rating += (lpCurPlayer->smCharInfo.Attack_Rating*SkillLevels<SKILL_GRAND_CROSS, SkillColumn::AttackRate>()[lpSkill->Point-1])/100;
 
 			cnt = dm_SendTransDamage( lpChar , 0,0 , 0, 0, lpCurPlayer->AttackSkil , TRUE );
 
@@ -2544,7 +2341,6 @@ int Avalanche_ArrowNum[10]	= {3,3,3,4,4,4,5,5,5,6};
 			lpCurPlayer->MotionLoopSpeed = 90;
 			lpCurPlayer->MotionLoop = 1;
 
-			//cnt = GetRandomPos( S_Strike_Damage[ lpSkill->Point-1 ][0] , S_Strike_Damage[ lpSkill->Point-1 ][1] );
 			rect.left = -50;
 			rect.right = 50;
 			rect.top = 0;
@@ -2585,20 +2381,13 @@ int Avalanche_ArrowNum[10]	= {3,3,3,4,4,4,5,5,5,6};
 				temp = lpCurPlayer->smCharInfo.Attack_Rating;
 
 				//공격속도
-				/*
-				cnt = lpCurPlayer->smCharInfo.Attack_Speed-6;
-				cnt += Farina_Speed[lpSkill->Point-1];
-				if ( cnt<0 ) cnt=0;
-				if ( cnt>6 ) cnt=6;
-				lpCurPlayer->MotionLoopSpeed = (80*(fONE + 32*cnt))>>FLOATNS;
-				*/
-				lpCurPlayer->MotionLoopSpeed = GetAttackSpeedFrame( lpCurPlayer->smCharInfo.Attack_Speed , Farina_Speed[lpSkill->Point-1] );
+				lpCurPlayer->MotionLoopSpeed = GetAttackSpeedFrame( lpCurPlayer->smCharInfo.Attack_Speed , SkillLevels<SKILL_FARINA, SkillColumn::Speed>()[lpSkill->Point-1] );
 				lpCurPlayer->MotionLoop = 1;
 
 
 				//명중력 
 				lpCurPlayer->smCharInfo.Attack_Rating += 
-					Farina_AttackRate[lpSkill->Point-1] + lpCurPlayer->smCharInfo.Level;
+					SkillLevels<SKILL_FARINA, SkillColumn::AttackRate>()[lpSkill->Point-1] + lpCurPlayer->smCharInfo.Level;
 
 				//cnt = lpCurPlayer->SendTransAttack( lpChar , smWsockServer , 0 );
 				cnt = dm_SendTransDamage( lpChar , 0,0 , 0, 0, lpCurPlayer->AttackSkil , TRUE );
@@ -2636,15 +2425,6 @@ int Avalanche_ArrowNum[10]	= {3,3,3,4,4,4,5,5,5,6};
 				lpCurPlayer->AttackSkil |= (lpSkill->Point<<8);				//스킬 포인트 상위 바이트에 저장
 				lpCurPlayer->BeginSkill( lpCurPlayer->AttackSkil,0,lpChar,0,0,0);
 
-/*
-				temp = lpCurPlayer->smCharInfo.Attack_Damage[0];
-				temp2 = lpCurPlayer->smCharInfo.Attack_Damage[1];
-
-				cnt = GetRandomPos( V_Spear_Damage[lpSkill->Point-1][0] , V_Spear_Damage[lpSkill->Point-1][1] );
-				//공격력
-				lpCurPlayer->smCharInfo.Attack_Damage[0] += cnt;
-				lpCurPlayer->smCharInfo.Attack_Damage[1] += cnt;
-*/
 				//cnt = lpCurPlayer->SendTransAttack( lpChar , smWsockServer , 0 );
 				cnt = dm_SendTransDamage( lpChar , wpDamage[0],0 , 0, 0, lpCurPlayer->AttackSkil , TRUE );
 				if ( !cnt )	
@@ -2681,9 +2461,8 @@ int Avalanche_ArrowNum[10]	= {3,3,3,4,4,4,5,5,5,6};
 				lpCurPlayer->BeginSkill( lpCurPlayer->AttackSkil,0,lpChar,0,0,0);
 
 				temp = lpCurPlayer->smCharInfo.Attack_Rating;
-				lpCurPlayer->smCharInfo.Attack_Rating += (lpCurPlayer->smCharInfo.Attack_Rating*Twist_Javelin_Attack_Rating[lpSkill->Point-1])/100;
+				lpCurPlayer->smCharInfo.Attack_Rating += (lpCurPlayer->smCharInfo.Attack_Rating*SkillLevels<SKILL_TWIST_JAVELIN, SkillColumn::AttackRating>()[lpSkill->Point-1])/100;
 
-				//cnt = lpCurPlayer->SendTransAttack( lpChar , smWsockServer , 0 , Twist_Javelin_Damage[lpSkill->Point-1] );
 				cnt = dm_SendTransDamage( lpChar , 0,0 , 0, 0, lpCurPlayer->AttackSkil , TRUE );
 
 				if ( !cnt )	
@@ -2748,7 +2527,6 @@ int Avalanche_ArrowNum[10]	= {3,3,3,4,4,4,5,5,5,6};
 				lpCurPlayer->BeginSkill( lpCurPlayer->AttackSkil,0,lpChar,0,0,0);
 
 				//불 속성 데미지 추가
-				//cnt = (GetRandomPos( Fire_Javelin_Damage[lpSkill->Point-1][0],Fire_Javelin_Damage[lpSkill->Point-1][1] ))<<4;
 				//cnt |= sITEMINFO_FIRE+1;
 
 				//cnt = lpCurPlayer->SendTransAttack( lpChar , smWsockServer , 0 , 0 ,  cnt );
@@ -2776,8 +2554,8 @@ int Avalanche_ArrowNum[10]	= {3,3,3,4,4,4,5,5,5,6};
 				/////////////////// 공격 명중 미리 판정 ////////////////////
 
 				temp = lpCurPlayer->smCharInfo.Attack_Rating;
-				lpCurPlayer->smCharInfo.Attack_Rating += Split_Javelin_AttackRate[lpSkill->Point-1];
-				z = Split_Javelin_AttackNum[lpSkill->Point-1];
+				lpCurPlayer->smCharInfo.Attack_Rating += SkillLevels<SKILL_SPLIT_JAVELIN, SkillColumn::AttackRate>()[lpSkill->Point-1];
+				z = SkillLevels<SKILL_SPLIT_JAVELIN, SkillColumn::AttackNum>()[lpSkill->Point-1];
 				x = 0;
 				y = sinGetAccuracy( lpChar->smCharInfo.Level , lpChar->smCharInfo.Defence );
 
@@ -2919,19 +2697,6 @@ int Avalanche_ArrowNum[10]	= {3,3,3,4,4,4,5,5,5,6};
 			dm_SendTransDamage( lpChar , wpDamage[0],wpDamage[1] ,0,0, lpCurPlayer->AttackSkil , FALSE );	
 
 
-			/*
-			cnt = GetRandomPos( Healing_Heal[lpSkill->Point-1][0] , Healing_Heal[lpSkill->Point-1][1] );
-
-			smTransCommand.size = sizeof(smTRANS_COMMAND);
-			smTransCommand.code = smTRANSCODE_HEALING;
-			smTransCommand.WParam =	cnt;							//생명력
-			smTransCommand.LParam =	0;								//
-			smTransCommand.SParam =	lpChar->dwObjectSerial;			//치료 대상
-			smTransCommand.EParam = lpCurPlayer->dwObjectSerial;	//
-			lpsmSock = GetAreaServerSock();		//보낼 서버구하기
-			if ( lpsmSock )
-				lpsmSock->Send2( (char *)&smTransCommand , smTransCommand.size , TRUE );
-			*/
 
 		}
 		//좌측공격
@@ -2950,30 +2715,6 @@ int Avalanche_ArrowNum[10]	= {3,3,3,4,4,4,5,5,5,6};
 			lpCurPlayer->MotionLoopSpeed = GetAttackSpeedFrame( 8 );
 			lpCurPlayer->MotionLoop = 1;
 
-/*
-			temp  = lpCurPlayer->smCharInfo.Attack_Damage[0];
-			temp2 = lpCurPlayer->smCharInfo.Attack_Damage[1];
-
-			if ( sInven[1].ItemIndex ) {
-				cnt = GetRandomPos( HolyBolt_Damage[lpSkill->Point-1][0] +  cInvenTory.InvenItem[ sInven[0].ItemIndex-1 ].sItemInfo.Damage[0], 
-					HolyBolt_Damage[lpSkill->Point-1][1]+ cInvenTory.InvenItem[ sInven[0].ItemIndex-1 ].sItemInfo.Damage[1]+(lpCurPlayer->smCharInfo.Level/3) );
-			}
-			else {
-				cnt = GetRandomPos( HolyBolt_Damage[lpSkill->Point-1][0], 
-					HolyBolt_Damage[lpSkill->Point-1][1]+(lpCurPlayer->smCharInfo.Level/3) );
-			}
-
-			//Undead 100% 가중
-			if ( lpChar->smCharInfo.Brood==smCHAR_MONSTER_UNDEAD )
-				cnt += cnt;
-
-
-			//공격력
-			lpCurPlayer->smCharInfo.Attack_Damage[0] = cnt;
-			lpCurPlayer->smCharInfo.Attack_Damage[1] = cnt;
-
-			cnt = lpCurPlayer->SendTransAttack( lpChar , smWsockServer , 0 );
-*/
 
 			cnt = dm_SendTransDamage( lpChar , wpDamage[0],wpDamage[1] , 0, 0, lpCurPlayer->AttackSkil , FALSE );
 
@@ -2996,7 +2737,7 @@ int Avalanche_ArrowNum[10]	= {3,3,3,4,4,4,5,5,5,6};
 		//멀티 스파크
 		if ( lpSkill->Skill_Info.FuncPointer()==TRUE ) {
 
-			cnt = M_Spark_Num[lpSkill->Point-1];
+			cnt = SkillLevels<SKILL_MULTISPARK, SkillColumn::Num>()[lpSkill->Point-1];
 
 			cnt = GetRandomPos( (cnt/2)+1 , cnt );
 
@@ -3006,7 +2747,6 @@ int Avalanche_ArrowNum[10]	= {3,3,3,4,4,4,5,5,5,6};
 			lpCurPlayer->BeginSkill(lpCurPlayer->AttackSkil,0,lpChar,0,0,0);
 			lpCurPlayer->SetMotionFromCode( CHRMOTION_STATE_SKILL );
 
-			//cnt *= GetRandomPos( M_Spark_Damage[lpSkill->Point-1][0] , M_Spark_Damage[lpSkill->Point-1][1] );
 			//QuickSendTransAttack( lpChar , cnt );
 
 			lpCurPlayer->MotionLoopSpeed = GetAttackSpeedFrame( 8 );
@@ -3031,12 +2771,12 @@ int Avalanche_ArrowNum[10]	= {3,3,3,4,4,4,5,5,5,6};
 			lpCurPlayer->MotionLoopSpeed = 70;
 			lpCurPlayer->MotionLoop = 1;
 
-			cnt = HolyMind_DecDamage[lpSkill->Point-1];
+			cnt = SkillLevels<SKILL_HOLY_MIND, SkillColumn::DecDamage>()[lpSkill->Point-1];
 
 			smTransCommand.size = sizeof(smTRANS_COMMAND);
 			smTransCommand.code = smTRANSCODE_HOLYMIND;
-			smTransCommand.WParam =	HolyMind_DecDamage[lpSkill->Point-1];							//생명력
-			smTransCommand.LParam =	15;		//HolyMind_Time[lpSkill->Point-1];								//
+			smTransCommand.WParam =	SkillLevels<SKILL_HOLY_MIND, SkillColumn::DecDamage>()[lpSkill->Point-1];							//생명력
+			smTransCommand.LParam =	15;
 			smTransCommand.SParam =	lpChar->dwObjectSerial;			//치료 대상
 			smTransCommand.EParam = lpCurPlayer->dwObjectSerial;	//
 
@@ -3107,27 +2847,6 @@ int Avalanche_ArrowNum[10]	= {3,3,3,4,4,4,5,5,5,6};
 			lpCurPlayer->MotionLoopSpeed = 100;
 			lpCurPlayer->MotionLoop = 1;
 
-/*
-			temp  = lpCurPlayer->smCharInfo.Attack_Damage[0];
-			temp2 = lpCurPlayer->smCharInfo.Attack_Damage[1];
-
-			if ( sInven[1].ItemIndex ) {
-				cnt = GetRandomPos( FireBolt_Damage[lpSkill->Point-1][0] +  cInvenTory.InvenItem[ sInven[0].ItemIndex-1 ].sItemInfo.Damage[0], 
-					FireBolt_Damage[lpSkill->Point-1][1]+ cInvenTory.InvenItem[ sInven[0].ItemIndex-1 ].sItemInfo.Damage[1]+(lpCurPlayer->smCharInfo.Level/2) );
-			}
-			else {
-				cnt = GetRandomPos( FireBolt_Damage[lpSkill->Point-1][0], 
-					FireBolt_Damage[lpSkill->Point-1][1]+(lpCurPlayer->smCharInfo.Level/2) );
-			}
-
-			lpCurPlayer->smCharInfo.Attack_Damage[0] = cnt;
-			lpCurPlayer->smCharInfo.Attack_Damage[1] = cnt;
-
-			lpCurPlayer->SendTransAttack( lpChar , 0, 0 , 0, (sITEMINFO_FIRE+1) );
-
-			lpCurPlayer->smCharInfo.Attack_Damage[0] = temp;
-			lpCurPlayer->smCharInfo.Attack_Damage[1] = temp2;
-*/
 			cnt = dm_SendTransDamage( lpChar , wpDamage[0],wpDamage[1] ,0, 0, lpCurPlayer->AttackSkil , FALSE );
 			if ( cnt )	
 				DamageExp( lpChar , cnt );						//데미지에 따른 경험치 상승
@@ -3147,21 +2866,8 @@ int Avalanche_ArrowNum[10]	= {3,3,3,4,4,4,5,5,5,6};
 			lpCurPlayer->MotionLoopSpeed = 100;
 			lpCurPlayer->MotionLoop = 1;
 
-/*
-			if ( sInven[1].ItemIndex ) {
-				cnt = GetRandomPos( FireBall_Damage[lpSkill->Point-1][0] +  cInvenTory.InvenItem[ sInven[0].ItemIndex-1 ].sItemInfo.Damage[0], 
-					FireBall_Damage[lpSkill->Point-1][1]+ cInvenTory.InvenItem[ sInven[0].ItemIndex-1 ].sItemInfo.Damage[1]);
-			}
-			else {
-				cnt = GetRandomPos( FireBall_Damage[lpSkill->Point-1][0], FireBall_Damage[lpSkill->Point-1][1] );
-			}
-
-			cnt>>=1;
-			QuickSendTransAttack( lpChar , cnt , 0, (sITEMINFO_FIRE+1) );
-			Skil_RangeAttack( lpChar->pX, lpChar->pY, lpChar->pZ, FireBall_Area[lpSkill->Point-1]*fONE , cnt , 100 );//100은 불 속성
-*/
 			//범위형 공격 범위 선정 (원)
-			dm_SelectRange( lpChar->pX, lpChar->pY, lpChar->pZ, FireBall_Area[lpSkill->Point-1] , FALSE );
+			dm_SelectRange( lpChar->pX, lpChar->pY, lpChar->pZ, SkillLevels<SKILL_FIRE_BALL, SkillColumn::Area>()[lpSkill->Point-1] , FALSE );
 			//범위공격 설정후 전송
 			dm_SendRangeDamage( lpChar->pX, lpChar->pY, lpChar->pZ,  lpChar , wpDamage[0],wpDamage[1] ,	0, 0, lpCurPlayer->AttackSkil );
 
@@ -3180,16 +2886,9 @@ int Avalanche_ArrowNum[10]	= {3,3,3,4,4,4,5,5,5,6};
 
 			lpCurPlayer->MotionLoopSpeed = 90;
 			lpCurPlayer->MotionLoop = 1;
-/*
-			cnt = GetRandomPos( Watornado_Damage[ lpSkill->Point-1 ][0] , Watornado_Damage[ lpSkill->Point-1 ][1] );
-			cnt>>=1;
-
-			QuickSendTransAttack( lpChar , cnt );
-			Skil_RangeAttack( lpChar->pX, lpChar->pY, lpChar->pZ, Watornado_Area[ lpSkill->Point-1 ]*fONE , cnt , 104 );//104은 얼음 속성
-*/
 
 			//범위형 공격 범위 선정 (원)
-			dm_SelectRange( lpChar->pX, lpChar->pY, lpChar->pZ, Watornado_Area[lpSkill->Point-1] , FALSE );
+			dm_SelectRange( lpChar->pX, lpChar->pY, lpChar->pZ, SkillLevels<SKILL_WATORNADO, SkillColumn::Area>()[lpSkill->Point-1] , FALSE );
 			//범위공격 설정후 전송
 			dm_SendRangeDamage( lpChar->pX, lpChar->pY, lpChar->pZ,  lpChar , wpDamage[0],wpDamage[1] ,0,0, lpCurPlayer->AttackSkil );
 
@@ -3230,23 +2929,6 @@ int Avalanche_ArrowNum[10]	= {3,3,3,4,4,4,5,5,5,6};
 
 			lpCurPlayer->MotionLoopSpeed = 100;
 			lpCurPlayer->MotionLoop = 1;
-/*
-			temp = 0;
-
-			//장착 무기 검색
-			for(cnt=0;cnt<INVENTORY_MAXITEM;cnt++) {
-				if( cInvenTory.InvenItem[cnt].Flag && cInvenTory.InvenItem[cnt].ItemPosition==1 ){
-					//공격력 확인
-					temp = GetRandomPos(  cInvenTory.InvenItem[cnt].sItemInfo.Damage[0] ,  cInvenTory.InvenItem[cnt].sItemInfo.Damage[1] );
-					break;
-				}
-			}
-
-			cnt = GetRandomPos( Dead_Ray_Damage[ lpSkill->Point-1 ][0] , Dead_Ray_Damage[ lpSkill->Point-1 ][1] );
-			cnt += temp;
-
-			QuickSendTransAttack( lpChar , cnt , 0, sITEMINFO_NONE );
-*/
 			cnt = dm_SendTransDamage( lpChar , wpDamage[0],wpDamage[1] , 0, 0, lpCurPlayer->AttackSkil , FALSE );
 
 			if ( cnt )	
@@ -3291,7 +2973,7 @@ int Avalanche_ArrowNum[10]	= {3,3,3,4,4,4,5,5,5,6};
 			lpCurPlayer->SetMotionFromCode( CHRMOTION_STATE_SKILL );
 
 			//범위형 공격 범위 선정 (원)
-			dm_SelectRange( lpChar->pX, lpChar->pY, lpChar->pZ, Impulsion_Range[lpSkill->Point-1] , TRUE , Impulsion_LightingNum[lpSkill->Point-1] );
+			dm_SelectRange( lpChar->pX, lpChar->pY, lpChar->pZ, SkillLevels<SKILL_IMPULSION, SkillColumn::Range>()[lpSkill->Point-1] , TRUE , SkillLevels<SKILL_IMPULSION, SkillColumn::LightningNum>()[lpSkill->Point-1] );
 			//범위공격 설정후 전송
 			dm_SendRangeDamage( lpChar->pX, lpChar->pY, lpChar->pZ,  0 , 0 , 0 ,0,0, lpCurPlayer->AttackSkil );
 
@@ -3327,7 +3009,7 @@ int Avalanche_ArrowNum[10]	= {3,3,3,4,4,4,5,5,5,6};
 			lpCurPlayer->SetMotionFromCode( CHRMOTION_STATE_SKILL );
 
 			//범위형 공격 범위 선정 (원)
-			dm_SelectRange( lpCurPlayer->pX, lpCurPlayer->pY, lpCurPlayer->pZ, Cyclone_Strike_Area[lpSkill->Point-1] , TRUE , Cyclone_Strike_AttackNum[lpSkill->Point-1] );
+			dm_SelectRange( lpCurPlayer->pX, lpCurPlayer->pY, lpCurPlayer->pZ, SkillLevels<SKILL_CYCLONE_STRIKE, SkillColumn::Area>()[lpSkill->Point-1] , TRUE , SkillLevels<SKILL_CYCLONE_STRIKE, SkillColumn::AttackNum>()[lpSkill->Point-1] );
 			dm_AddRangeDamage( lpChar );			//선택된 범위공격 목록에 캐릭 강제 추가
 			//범위공격 설정후 전송
 			dm_SendRangeDamage( lpCurPlayer->pX, lpCurPlayer->pY, lpCurPlayer->pZ,  lpChar , 0 , 0 ,0,0, lpCurPlayer->AttackSkil );
@@ -3354,7 +3036,7 @@ int Avalanche_ArrowNum[10]	= {3,3,3,4,4,4,5,5,5,6};
 			//lpCurPlayer->HideWeapon = TRUE;
 			SkillChargingFlag = 1;
 
-			lpCurPlayer->MotionLoopSpeed = 60+(Charging_Strike_Time[lpSkill->Point-1]*2);
+			lpCurPlayer->MotionLoopSpeed = 60+(SkillLevels<SKILL_CHARGING_STRIKE, SkillColumn::Time>()[lpSkill->Point-1]*2);
 			lpCurPlayer->MotionLoop = 1;
 
 			SkillPlaySound( SKILL_SOUND_SKILL_CHARGING	 , lpCurPlayer->pX, lpCurPlayer->pY, lpCurPlayer->pZ );
@@ -3368,7 +3050,6 @@ int Avalanche_ArrowNum[10]	= {3,3,3,4,4,4,5,5,5,6};
 			lpCurPlayer->SetMotionFromCode( CHRMOTION_STATE_SKILL );
 
 			//temp = lpCurPlayer->smCharInfo.Attack_Rating;
-			//lpCurPlayer->smCharInfo.Attack_Rating += Shadow_Master_AddHit[lpSkill->Point-1];				//명중력 보강
 			cnt = dm_SendTransDamage( lpChar , 0,0 , 0, 0, lpCurPlayer->AttackSkil , TRUE );
 			//lpCurPlayer->smCharInfo.Attack_Rating = temp;
 			if ( !cnt )	
@@ -3388,8 +3069,7 @@ int Avalanche_ArrowNum[10]	= {3,3,3,4,4,4,5,5,5,6};
 			lpCurPlayer->SetMotionFromCode( CHRMOTION_STATE_SKILL );
 			//lpCurPlayer->HideWeapon = TRUE;
 			SkillChargingFlag = 1;
-			lpCurPlayer->MotionLoopSpeed = 60+(Phoenix_Shot_Time[lpSkill->Point-1]*2);
-			//lpCurPlayer->MotionLoopSpeed = 80+Phoenix_Shot_Time[lpSkill->Point];
+			lpCurPlayer->MotionLoopSpeed = 60+(SkillLevels<SKILL_PHOENIX_SHOT, SkillColumn::Time>()[lpSkill->Point-1]*2);
 			lpCurPlayer->MotionLoop = 1;
 			
 			SkillPlaySound( SKILL_SOUND_SKILL_CHARGING	 , lpCurPlayer->pX, lpCurPlayer->pY, lpCurPlayer->pZ );
@@ -3402,13 +3082,13 @@ int Avalanche_ArrowNum[10]	= {3,3,3,4,4,4,5,5,5,6};
 			lpCurPlayer->AttackSkil |= (lpSkill->Point<<8);				//스킬 포인트 상위 바이트에 저장
 			lpCurPlayer->BeginSkill(lpCurPlayer->AttackSkil,0,lpChar,0,0,0);
 
-			if ( Divine_Piercing_AttackNum[lpSkill->Point-1]>=7 ) {
+			if ( SkillLevels<SKILL_DIVINE_PIERCING, SkillColumn::AttackNum>()[lpSkill->Point-1]>=7 ) {
 				cnt = lpCurPlayer->AttackSkil;
 				lpCurPlayer->AttackSkil = SKILL_PLAY_DIVINE_PIERCING3;			//모션 임시 변경
 				lpCurPlayer->SetMotionFromCode( CHRMOTION_STATE_SKILL );
 				lpCurPlayer->AttackSkil = cnt;
 			}
-			else if ( Divine_Piercing_AttackNum[lpSkill->Point-1]>=5 ) {
+			else if ( SkillLevels<SKILL_DIVINE_PIERCING, SkillColumn::AttackNum>()[lpSkill->Point-1]>=5 ) {
 				cnt = lpCurPlayer->AttackSkil;
 				lpCurPlayer->AttackSkil = SKILL_PLAY_DIVINE_PIERCING2;			//모션 임시 변경
 				lpCurPlayer->SetMotionFromCode( CHRMOTION_STATE_SKILL );
@@ -3419,7 +3099,6 @@ int Avalanche_ArrowNum[10]	= {3,3,3,4,4,4,5,5,5,6};
 
 
 			//temp = lpCurPlayer->smCharInfo.Attack_Rating;
-			//lpCurPlayer->smCharInfo.Attack_Rating += Divine_Piercing_AddHit[lpSkill->Point-1];				//명중력 보강
 			cnt = dm_SendTransDamage( lpChar , 0,0 , 0, 0, lpCurPlayer->AttackSkil , TRUE );
 			//lpCurPlayer->smCharInfo.Attack_Rating = temp;
 			if ( !cnt )	
@@ -3440,7 +3119,7 @@ int Avalanche_ArrowNum[10]	= {3,3,3,4,4,4,5,5,5,6};
 			rect.left = -70;
 			rect.right = 70;
 			rect.top = 0;
-			rect.bottom=Sword_Of_Justice_Area[lpSkill->Point-1];
+			rect.bottom=SkillLevels<SKILL_SWORD_OF_JUSTICE, SkillColumn::Area>()[lpSkill->Point-1];
 			rect.bottom+=20;
 			rect.bottom += 20;
 
@@ -3462,7 +3141,7 @@ int Avalanche_ArrowNum[10]	= {3,3,3,4,4,4,5,5,5,6};
 
 
 			//범위형 공격 범위 선정 (원)
-			dm_SelectRange( lpChar->pX, lpChar->pY, lpChar->pZ, X_Rage_Area[lpSkill->Point-1] , FALSE );
+			dm_SelectRange( lpChar->pX, lpChar->pY, lpChar->pZ, SkillLevels<SKILL_X_RAGE, SkillColumn::Area>()[lpSkill->Point-1] , FALSE );
 			//범위공격 설정후 전송
 			dm_SendRangeDamage( lpChar->pX, lpChar->pY, lpChar->pZ,  0 , 0 , 0 ,0,0, lpCurPlayer->AttackSkil );
 
@@ -3613,21 +3292,6 @@ int PlaySkillLoop( int SkillCode , smCHAR *lpChar )
 				lpChar->MotionLoop = 0;			//연속동작 취소
 				break;
 			}
-/*
-			//크리티컬 재설정
-			cnt = lpChar->smCharInfo.Critical_Hit;
-			lpCurPlayer->smCharInfo.Critical_Hit += Critical_Hit_Critical[point-1];
-
-			if ( (rand()%100)<sinGetCritical(lpChar->smCharInfo.Level)) {
-				lpChar->AttackCritcal = TRUE;			//크리티컬 공격 성공
-			}
-			else {
-				lpChar->AttackCritcal = FALSE;
-			}
-			lpChar->smCharInfo.Critical_Hit = cnt;
-
-			cnt = lpChar->SendTransAttack( lpChar->chrAttackTarget , smWsockServer , 0  );
-*/
 			cnt = dm_SendTransDamage( lpChar->chrAttackTarget , 0,0 , 0, 0, lpCurPlayer->AttackSkil , TRUE );
 			if ( !cnt ) 
 				lpChar->AttackCritcal = -1;
@@ -3648,21 +3312,13 @@ int PlaySkillLoop( int SkillCode , smCHAR *lpChar )
 				lpChar->MotionLoop = 0;			//연속동작 취소
 				break;
 			}
-/*
-			if ( (rand()%100)<sinGetCritical( lpChar->chrAttackTarget->smCharInfo.Level ) )
-				lpChar->AttackCritcal = TRUE;			//크리티컬 공격 성공
-			else
-				lpChar->AttackCritcal = FALSE;
-
-			cnt = lpChar->SendTransAttack( lpChar->chrAttackTarget , smWsockServer , 0 , Raving_Damage[point-1] );
-*/
 			cnt = dm_SendTransDamage( lpChar->chrAttackTarget , 0,0 , 0, 0, lpCurPlayer->AttackSkil , TRUE );
 
 			if ( !cnt ) lpChar->AttackCritcal = -1;
 			else {
 				//라이프 감소
 				lpChar->AttackCritcal = 0;
-				PlaySkillSubLife( ((int)(Raving_UseLife[point-1]*10)*lpChar->smCharInfo.Life[1])/1000 );
+				PlaySkillSubLife( ((int)(SkillLevelRates<SKILL_RAVING, SkillColumn::UseLife>()[point-1]*10)*lpChar->smCharInfo.Life[1])/1000 );
 				DamageExp( lpChar->chrAttackTarget , cnt );					//데미지에 따른 경험치 상승
 			}
 
@@ -3680,17 +3336,6 @@ int PlaySkillLoop( int SkillCode , smCHAR *lpChar )
 				lpChar->MotionLoop = 0;			//연속동작 취소
 				break;
 			}
-			/*
-			if ( (rand()%100)<sinGetCritical( lpChar->chrAttackTarget->smCharInfo.Level ) && lpChar->AttackCriticalCount==0 ) {
-				lpChar->AttackCritcal = TRUE;			//크리티컬 공격 성공
-				lpChar->AttackCriticalCount++;
-			}
-			else
-				lpChar->AttackCritcal = FALSE;
-
-			cnt = lpChar->SendTransAttack( lpChar->chrAttackTarget , smWsockServer , 0 , Avalanche_Damage[point-1] );
-			if ( !cnt ) lpChar->AttackCritcal = -1;
-			*/
 
 			cnt = dm_SendTransDamage( lpChar->chrAttackTarget , 0,0 , 0, 0, lpCurPlayer->AttackSkil , TRUE );
 			if ( !cnt ) 
@@ -3760,7 +3405,7 @@ int PlaySkillLoop( int SkillCode , smCHAR *lpChar )
 			chrAttackTarget = lpChar->chrAttackTarget;
 
 			//범위형 공격 범위 선정 (원)
-			dm_SelectRange( chrAttackTarget->pX, chrAttackTarget->pY, chrAttackTarget->pZ, BombShot_Area[point-1] , FALSE );
+			dm_SelectRange( chrAttackTarget->pX, chrAttackTarget->pY, chrAttackTarget->pZ, SkillLevels<SKILL_BOMB_SHOT, SkillColumn::Area>()[point-1] , FALSE );
 			//범위공격 설정후 전송
 			dm_SendRangeDamage( chrAttackTarget->pX, chrAttackTarget->pY, chrAttackTarget->pZ, chrAttackTarget ,0, 0, 0, 0, lpChar->AttackSkil );
 		}
@@ -3838,7 +3483,7 @@ int GetSkillPower( smCHAR *lpChar , smCHAR *lpChar2 , int dx, int dy, int dz )
 			dist = x*x+y*y+z*z;
 
 			if ( dist<(512*512) ) 
-				return Scout_Hawk_Attack_Rate[ Skill_ScoutHawk.Point-1 ];
+				return SkillLevels<SKILL_SCOUT_HAWK, SkillColumn::AttackRate>()[ Skill_ScoutHawk.Point-1 ];
 		}
 		break;
 	}

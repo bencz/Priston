@@ -32,7 +32,7 @@ int F_V_Spear()
 int F_Windy()
 {
 	
-	pUseSkill->UseTime = Windy_Time[pUseSkill->Point-1];
+	pUseSkill->UseTime = SkillLevels<SKILL_WINDY, SkillColumn::Time>()[pUseSkill->Point-1];
 	sinContinueSkillSet(pUseSkill); 
 	sinUseManaStamina(pUseSkill);
 	cInvenTory.SetItemToChar(); //셋팅을 변경한다 
@@ -65,7 +65,6 @@ int F_Split_Javelin()
 
 int F_T_Of_Valhalla()
 {
-	//pUseSkill->UseTime = T_Of_Valhalla_Time[pUseSkill->Point-1];
 	//sinContinueSkillSet(pUseSkill);
 	sinUseManaStamina(pUseSkill);
 	//sinSwitchSkill(pUseSkill); //지금 현제는 스위치할게 엄따 
@@ -105,7 +104,7 @@ int F_X_Rage()
 
 int F_Frost_Javelin()
 {
-	pUseSkill->UseTime = Frost_Javelin_Time[pUseSkill->Point-1];
+	pUseSkill->UseTime = SkillLevels<SKILL_FROST_JAVELIN, SkillColumn::Time>()[pUseSkill->Point-1];
 	sinContinueSkillSet(pUseSkill);
 	sinUseManaStamina(pUseSkill);
 	cInvenTory.SetItemToChar(); //셋팅을 변경한다 
@@ -121,7 +120,7 @@ int F_Vengeance()
 // Talaria's icon comes from the server (smTRANSCODE_TALARIA).
 int F_Talaria()
 {
-	pUseSkill->UseTime = Talaria_Time[pUseSkill->Point-1];
+	pUseSkill->UseTime = SkillLevels<SKILL_TALARIA, SkillColumn::Time>()[pUseSkill->Point-1];
 	sinUseManaStamina(pUseSkill);
 	cInvenTory.SetItemToChar();
 	return TRUE;

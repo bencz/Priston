@@ -874,7 +874,7 @@ int smCHAR::DrawShadow(bool drawProjectedShadow)
             const int alpha = Priston::Render::projectedGeometry.Color_A, red = Priston::Render::projectedGeometry.Color_R;
             Priston::Render::projectedGeometry.Color_A = std::max(-192, -96 - (FrameCounter << 1));
             Priston::Render::projectedGeometry.Color_R = 128;
-            const int size = std::min(FrameCounter << 3, Expansion_Size[rank] * fONE / 100) + fONE / 4;
+            const int size = std::min(FrameCounter << 3, SkillLevels<SKILL_EXPANSION, SkillColumn::Size>()[rank] * fONE / 100) + fONE / 4;
             smLib3d::Matrix scale;
             scale(0, 0) = scale(1, 1) = scale(2, 2) = 1 + size / double(fONE);
             const auto expanded = smLib3d::Multiply(HvRightHand_Matrix, scale);

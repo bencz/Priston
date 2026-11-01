@@ -68,7 +68,7 @@ constexpr MartialSkill martialSkills[] = {
 	{ SKILL_DOUBLE_BACKSPIN_BLOW , SKILL_PLAY_DOUBLE_BACKSPIN_BLOW , Cast::Strike , Events12 , nullptr ,
 		{ "Skill1_MartialArtist_D_Backspin_Blow" , "Skill1_MartialArtist_D_Backspin_Blow" } , SKILL_SOUND_SKILL_DOUBLE_BACKSPIN_BLOW , Events12 , nullptr },
 	{ SKILL_HYPER_PUNCH , SKILL_PLAY_HYPER_PUNCH , Cast::Strike , Event1 , nullptr ,
-		{ "Skill1_MartialArtist_HyperStraight" } , SKILL_SOUND_SKILL_HYPER_PUNCH , Event1 , Hyper_Punch_Accuracy },
+		{ "Skill1_MartialArtist_HyperStraight" } , SKILL_SOUND_SKILL_HYPER_PUNCH , Event1 , SkillLevels<SKILL_HYPER_PUNCH, SkillColumn::Accuracy>().data() },
 	{ SKILL_RAGE , SKILL_PLAY_RAGE , Cast::SelfBuff , Event1 , "Skill2_MartialArtist_RageUp_Start" ,
 		{ "Skill2_MartialArtist_RageUp_End" } , SKILL_SOUND_SKILL_RAGE , Event1 , nullptr },
 	{ SKILL_TWISTER_KICK , SKILL_PLAY_TWISTER_KICK , Cast::Strike , Event1 , nullptr ,
@@ -93,7 +93,7 @@ constexpr MartialSkill martialSkills[] = {
 		{ "Skill4_MartialArtist_BodyCheckHit1" , "Skill4_MartialArtist_BodyCheckHit2" } , SKILL_SOUND_SKILL_SHOULDER_CHARGE , Event1 , nullptr },
 	{ SKILL_TYPHOON_KICK , SKILL_PLAY_TYPHOON_KICK , Cast::Strike , Events123 , nullptr ,
 		{ "Skill4_MartialArtist_TyphoonHit1" , "Skill4_MartialArtist_TyphoonHit2" , "Skill4_MartialArtist_TyphoonHit2" } ,
-		SKILL_SOUND_SKILL_TYPHOON_KICK , Event1 , Typhoon_Kick_Accuracy },
+		SKILL_SOUND_SKILL_TYPHOON_KICK , Event1 , SkillLevels<SKILL_TYPHOON_KICK, SkillColumn::Accuracy>().data() },
 	{ SKILL_HUNTING_HAWK , SKILL_PLAY_HUNTING_HAWK , Cast::Strike , Events123 , nullptr ,
 		{ "Skill5_MartialArtist_HuntingHawkHit1" , "Skill5_MartialArtist_HuntingHawkHit2" , "Skill5_MartialArtist_HuntingHawkHit3" } ,
 		SKILL_SOUND_SKILL_HUNTING_HAWK , Event1 , nullptr },
@@ -132,10 +132,10 @@ bool TargetsEnemy( Cast kind )
 int BuffTime( int play , int point )
 {
 	switch( play ) {
-		case SKILL_PLAY_RAGE:				return Rage_Time[point-1];
-		case SKILL_PLAY_DEEP_BREATH:		return Deep_Breath_Time[point-1];
-		case SKILL_PLAY_NERVES_OF_STEEL:	return Nerves_Of_Steel_Time[point-1];
-		case SKILL_PLAY_HARD_TRAINING:		return Hard_Training_Time[point-1];
+		case SKILL_PLAY_RAGE:				return SkillLevels<SKILL_RAGE, SkillColumn::Time>()[point-1];
+		case SKILL_PLAY_DEEP_BREATH:		return SkillLevels<SKILL_DEEP_BREATH, SkillColumn::Time>()[point-1];
+		case SKILL_PLAY_NERVES_OF_STEEL:	return SkillLevels<SKILL_NERVES_OF_STEEL, SkillColumn::Time>()[point-1];
+		case SKILL_PLAY_HARD_TRAINING:		return SkillLevels<SKILL_HARD_TRAINING, SkillColumn::Time>()[point-1];
 	}
 	return 0;
 }
@@ -212,7 +212,7 @@ int F_Hyper_Punch()
 
 int F_Rage()
 {
-	return UseBuffSkill( pUseSkill , Rage_Time );
+	return UseBuffSkill( pUseSkill , SkillLevels<SKILL_RAGE, SkillColumn::Time>().data() );
 }
 
 int F_Twister_Kick()
@@ -235,7 +235,7 @@ int F_Stamina_Mastery()
 
 int F_Deep_Breath()
 {
-	return UseBuffSkill( pUseSkill , Deep_Breath_Time );
+	return UseBuffSkill( pUseSkill , SkillLevels<SKILL_DEEP_BREATH, SkillColumn::Time>().data() );
 }
 
 int F_Tiger_Cannon()
@@ -264,7 +264,7 @@ int F_Barrage()
 
 int F_Nerves_Of_Steel()
 {
-	return UseBuffSkill( pUseSkill , Nerves_Of_Steel_Time );
+	return UseBuffSkill( pUseSkill , SkillLevels<SKILL_NERVES_OF_STEEL, SkillColumn::Time>().data() );
 }
 
 int F_Shoulder_Charge()
@@ -299,7 +299,7 @@ int F_Line_Break()
 
 int F_Hard_Training()
 {
-	return UseBuffSkill( pUseSkill , Hard_Training_Time );
+	return UseBuffSkill( pUseSkill , SkillLevels<SKILL_HARD_TRAINING, SkillColumn::Time>().data() );
 }
 
 int IsMartialArtistSkill( DWORD code )
@@ -364,7 +364,7 @@ void BeginMartialArtistSkill( smCHAR *lpChar , int skillCode )
 	if ( skill->Kind==Cast::ElbowRush ) sinSkillEffect_ElbowRush_Start( lpChar );
 	if ( skill->Play==SKILL_PLAY_NERVES_OF_STEEL && point>=1 && point<=10 ) {
 		SkillPlaySound( skill->Sound , lpChar->pX,lpChar->pY,lpChar->pZ );
-		AssaParticle_CharAura( AuraOf( skill->Play ) , lpChar , Nerves_Of_Steel_Time[point-1] , skill->Code );
+		AssaParticle_CharAura( AuraOf( skill->Play ) , lpChar , SkillLevels<SKILL_NERVES_OF_STEEL, SkillColumn::Time>()[point-1] , skill->Code );
 	}
 }
 
@@ -411,7 +411,7 @@ int EventMartialArtistSkill( smCHAR *lpChar )
 	case Cast::WarCry:
 		AssaParticle_CharParticle( skill->Event[0] , lpTarget );
 		if ( !local ) break;
-		dm_SelectRange( lpTarget->pX, lpTarget->pY, lpTarget->pZ, War_Cry_Range[point-1] , FALSE );
+		dm_SelectRange( lpTarget->pX, lpTarget->pY, lpTarget->pZ, SkillLevels<SKILL_WAR_CRY, SkillColumn::Range>()[point-1] , FALSE );
 		dm_SendRangeDamage( lpTarget->pX, lpTarget->pY, lpTarget->pZ, lpTarget ,0, 0, 0, 0, lpChar->AttackSkil );
 		break;
 
@@ -420,7 +420,7 @@ int EventMartialArtistSkill( smCHAR *lpChar )
 		if ( !local ) break;
 		SendHit( lpTarget , TRUE );
 		if ( lpChar->MotionEvent==2 ) {
-			dm_SelectRange( lpTarget->pX, lpTarget->pY, lpTarget->pZ, Line_Break_Range[point-1] , TRUE , Line_Break_MaxHits[point-1] );
+			dm_SelectRange( lpTarget->pX, lpTarget->pY, lpTarget->pZ, SkillLevels<SKILL_LINE_BREAK, SkillColumn::Range>()[point-1] , TRUE , SkillLevels<SKILL_LINE_BREAK, SkillColumn::MaxHits>()[point-1] );
 			dm_SendRangeDamage( lpTarget->pX, lpTarget->pY, lpTarget->pZ, 0 ,0, 0, 0, 0, lpChar->AttackSkil );
 		}
 		break;
@@ -433,7 +433,7 @@ int EventMartialArtistSkill( smCHAR *lpChar )
 	case Cast::PartyBuff:
 		if ( !local ) break;
 		AssaParticle_CharAura( AuraOf( skill->Play ) , lpChar , BuffTime( skill->Play , point ) , skill->Code );
-		SendPartySkillToServer( skill->Play , point , Hard_Training_Range[point-1] , 0 , 0 , 0 , 0 );
+		SendPartySkillToServer( skill->Play , point , SkillLevels<SKILL_HARD_TRAINING, SkillColumn::Range>()[point-1] , 0 , 0 , 0 , 0 );
 		break;
 	}
 	return TRUE;
@@ -441,7 +441,7 @@ int EventMartialArtistSkill( smCHAR *lpChar )
 
 int MartialArtistMotionSpeedPercent( DWORD weaponCode )
 {
-	return (weaponCode&sinITEM_MASK2)==sinWV1 ? ContinueSkillValue( SKILL_RAGE , Rage_Speed ) : 0;
+	return (weaponCode&sinITEM_MASK2)==sinWV1 ? ContinueSkillValue( SKILL_RAGE , SkillLevels<SKILL_RAGE, SkillColumn::Speed>().data() ) : 0;
 }
 
 int KeepMartialArtistSkill( smCHAR *lpChar , DWORD play , int remainingMs )
@@ -457,7 +457,7 @@ int KeepMartialArtistSkill( smCHAR *lpChar , DWORD play , int remainingMs )
 void MartialArtistPartyMember( smCHAR *lpChar , int point )
 {
 	if ( point<1 || point>10 ) return;
-	const int seconds = Hard_Training_Time[point-1];
+	const int seconds = SkillLevels<SKILL_HARD_TRAINING, SkillColumn::Time>()[point-1];
 	if ( lpChar!=lpCurPlayer ) {
 		AssaParticle_CharAura( AuraOf( SKILL_PLAY_HARD_TRAINING ) , lpChar , seconds , SKILL_HARD_TRAINING );
 		return;

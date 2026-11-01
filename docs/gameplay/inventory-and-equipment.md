@@ -427,11 +427,11 @@ After the item scan, active-skill buffs in `ContinueSkill[0..MAX_CONTINUE_SKILL-
 |-------|----------------------|
 | `SKILL_EXTREME_SHIELD` | `sinTempBlock += PlusState[0]` |
 | `SKILL_PHYSICAL_ABSORB` | `sinTempAbsorb += PlusState[0]` |
-| `SKILL_AUTOMATION` | `sinTempDamage2[0/1] += Automation_Damage%` of `TempDamage`; requires shooter/thrower in `sInven[0]` |
+| `SKILL_AUTOMATION` | `sinTempDamage2[0/1] += SKILL_AUTOMATION.Damage%` of `TempDamage`; requires shooter/thrower in `sInven[0]` |
 | `SKILL_MAXIMIZE` | `sinTempDamage2[1] += PlusState[0]%` of `TempDamage[1]` |
-| `SKILL_BERSERKER` | `sinTempDamage2 += Berserker_AddAttack[]`; `sinTempAbsorb += Berserker_SubAbsorb[]` |
-| `SKILL_METAL_ARMOR` | `sinDefense += (Metal_Armor_Defense%)*TempDefense` if metal armour equipped |
-| `SKILL_POISON_ATTRIBUTE` | `sinSkillResistance[POISON] = PlusPoison[]` |
+| `SKILL_BERSERKER` | `sinTempDamage2 += SKILL_BERSERKER.AddAttack[]`; `sinTempAbsorb += SKILL_BERSERKER.SubAbsorb[]` |
+| `SKILL_METAL_ARMOR` | `sinDefense += (SKILL_METAL_ARMOR.Defense%)*TempDefense` if metal armour equipped |
+| `SKILL_POISON_ATTRIBUTE` | `sinSkillResistance[POISON] = SKILL_POISON_ATTRIBUTE.Percent[]` |
 | `CLANSKILL_ABSORB` | `sinTempAbsorb += 20` |
 | `CLANSKILL_ATTACK` | `sinTempDamage2 += 15%` of `sinChar->Attack_Damage` |
 | `SKILL_FORCE_ORB` | Complex orb-tier damage added to `sinTempDamage2` |

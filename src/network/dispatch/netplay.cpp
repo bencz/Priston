@@ -7904,7 +7904,7 @@ int Skill_CharRangeEffect( DWORD dwSkillCode , smCHAR *lpCurChar , smCHAR *lpCha
 
 	switch( dwSkillCode ) {
 		case SKILL_PLAY_ROAR:
-			time = Roar_Time[point-1];
+			time = SkillLevels<SKILL_ROAR, SkillColumn::Time>()[point-1];
 
 			rs = lpCharTarget->smCharInfo.Resistance[sITEMINFO_BIONIC];
 			if ( rs<0 ) rs = 0;
@@ -9832,7 +9832,7 @@ int RecvPartySkillFromServer( TRANS_PARTY_SKILL *lpTransPartySkill )
 			//홀리밸러
 			if ( lpTransPartySkill->Point<1 || lpTransPartySkill->Point>10 ) break;
 
-			time = Holy_Valor_Time[lpTransPartySkill->Point-1];
+			time = SkillLevels<SKILL_HOLY_VALOR, SkillColumn::Time>()[lpTransPartySkill->Point-1];
 			for( cnt=1;cnt<lpTransPartySkill->PartyCount;cnt++ ) {
 				if ( lpCurPlayer->dwObjectSerial==lpTransPartySkill->dwPartyUser[cnt] ) {
 
@@ -9876,35 +9876,6 @@ int RecvPartySkillFromServer( TRANS_PARTY_SKILL *lpTransPartySkill )
 				}
 			}
 			break;
-/*
-		case SKILL_PLAY_TRIUMPH_OF_VALHALLA:
-			//트리엄프발할라
-			if ( lpTransPartySkill->Point<1 || lpTransPartySkill->Point>10 ) break;
-
-			time = T_Of_Valhalla_Time[lpTransPartySkill->Point-1];
-
-			lpChar = FindChrPlayer( lpTransPartySkill->dwPartyUser[0] );		//시전자
-
-			if ( lpChar ) {
-				if ( lpChar!=lpCurPlayer ) {
-					AssaParticle_TriumphOfValhallaMember( lpChar , lpCurPlayer , time );
-				}
-
-				for( cnt=1;cnt<lpTransPartySkill->PartyCount;cnt++ ) {
-					for( cnt2=0;cnt2<OTHER_PLAYER_MAX;cnt2++) {
-						if ( chrOtherPlayer[cnt2].Flag && 
-							chrOtherPlayer[cnt2].dwObjectSerial==lpTransPartySkill->dwPartyUser[cnt] ) {
-
-								if ( lpChar!=&chrOtherPlayer[cnt2] ) {
-									AssaParticle_TriumphOfValhallaMember( lpChar , &chrOtherPlayer[cnt2] , time );
-								}
-							}
-					}
-				}
-
-			}
-			break;
-*/
 
 		case SKILL_PLAY_EXTINCTION:
 			//성공 이펙트 받음 ( 몬스터꺼 )
@@ -10036,7 +10007,7 @@ int	SkillPlay_DivineLightning_Select( smCHAR *lpChar , int SkillPoint )
 
 	TargetCount = 0;
 
-	LightningCount = Divine_Lightning_Num[ SkillPoint-1 ];
+	LightningCount = SkillLevels<SKILL_DIVINE_LIGHTNING, SkillColumn::Num>()[ SkillPoint-1 ];
 
 	for( cnt=0;cnt<OTHER_PLAYER_MAX;cnt++ ) {
 
@@ -10082,7 +10053,7 @@ int	SkillPlay_DivineLightning_Select( smCHAR *lpChar , int SkillPoint )
 
 	TransSkilAttackData.AttackState = 103;			//언데드 가중
 	TransSkilAttackData.AttackSize  = 160*160;
-	TransSkilAttackData.Power		= GetRandomPos( Divine_Lightning_Damage[SkillPoint-1][0] , Divine_Lightning_Damage[SkillPoint-1][1] );
+	TransSkilAttackData.Power		= GetRandomPos( SkillLevelRanges<SKILL_DIVINE_LIGHTNING, SkillColumn::Damage>()[SkillPoint-1][0] , SkillLevelRanges<SKILL_DIVINE_LIGHTNING, SkillColumn::Damage>()[SkillPoint-1][1] );
 
 	lpsmSendSock = GetAreaServerSock();		//보낼 서버구하기
 
@@ -10117,7 +10088,7 @@ int SkillPlay_DivineLightning_Effect( smCHAR *lpChar , int SkillPoint )
 		}
 	}
 	else {
-		LightningCount = Divine_Lightning_Num[ SkillPoint-1 ];
+		LightningCount = SkillLevels<SKILL_DIVINE_LIGHTNING, SkillColumn::Num>()[ SkillPoint-1 ];
 
 		for( cnt=0;cnt<OTHER_PLAYER_MAX;cnt++ ) {
 			cCount = (DivineLightning_FindCount+cnt)&OTHER_PLAYER_MASK;
@@ -10239,7 +10210,7 @@ int SkillPlay_MummyLord_Effect( smCHAR *lpChar , int Range )
 //베놈 스피어 스킬 연출 ( 이펙트 실현 )
 int SkillPlay_VenomSpear_Effect( smCHAR *lpChar , int SkillPoint )
 {
-	return SkillPlay_AreaTargets_Effect( lpChar , VenomSpear_Range[SkillPoint-1] , Divine_Lightning_Num[SkillPoint-1] , AssaParticle_VeonmSpear );
+	return SkillPlay_AreaTargets_Effect( lpChar , SkillLevels<SKILL_VENOM_SPEAR, SkillColumn::Range>()[SkillPoint-1] , SkillLevels<SKILL_DIVINE_LIGHTNING, SkillColumn::Num>()[SkillPoint-1] , AssaParticle_VeonmSpear );
 }
 
 // Draws on the caster's selected targets, or for watchers on up to count monsters within range of the caster.
@@ -10363,7 +10334,7 @@ int RecvProcessSkill( smTRANS_COMMAND *lpTransCommand )
 
 		case SKILL_PLAY_ENCHANT_WEAPON:
 			//인첸트 웨폰
-			cnt = Enchant_Weapon_Time[point-1];				//lpTransCommand->LParam-1];
+			cnt = SkillLevels<SKILL_ENCHANT_WEAPON, SkillColumn::Time>()[point-1];				//lpTransCommand->LParam-1];
 			lpCurPlayer->EnchantEffect_Point = point;		//lpTransCommand->LParam;
 
 			cSkill.SetEnchant_Weapon(cnt,point);
@@ -10407,21 +10378,21 @@ int RecvProcessSkill( smTRANS_COMMAND *lpTransCommand )
 
 		case SKILL_PLAY_VIRTUAL_LIFE:
 			//버츄얼 라이프 적용
-			cSkill.SetVirtualLife( Virtual_Life_Time[ point-1 ] , point );
-			AssaParticle_VirtualLife( lpCurPlayer , Virtual_Life_Time[ point-1 ] );
+			cSkill.SetVirtualLife( SkillLevels<SKILL_VIRTUAL_LIFE, SkillColumn::Time>()[ point-1 ] , point );
+			AssaParticle_VirtualLife( lpCurPlayer , SkillLevels<SKILL_VIRTUAL_LIFE, SkillColumn::Time>()[ point-1 ] );
 			break;
 
 		case SKILL_PLAY_LOVELY_LIFE:
 			//사랑의 초콜렛
 			if ( lpTransCommand->LParam==lpCurPlayer->dwObjectSerial ) {
-				cSkill.SetVirtualLife( Virtual_Life_Time[ point-1 ] , point );
-				AssaParticle_VirtualLife( lpCurPlayer , Virtual_Life_Time[ point-1 ] );
+				cSkill.SetVirtualLife( SkillLevels<SKILL_VIRTUAL_LIFE, SkillColumn::Time>()[ point-1 ] , point );
+				AssaParticle_VirtualLife( lpCurPlayer , SkillLevels<SKILL_VIRTUAL_LIFE, SkillColumn::Time>()[ point-1 ] );
 				SkillPlaySound( SKILL_SOUND_SKILL_VIRTUAL_LIFE	 , lpCurPlayer->pX,lpCurPlayer->pY,lpCurPlayer->pZ );
 			}
 			else {
 				lpChar = FindChrPlayer( lpTransCommand->LParam );
 				if ( lpChar ) {
-					AssaParticle_VirtualLife( lpChar , Virtual_Life_Time[ point-1 ] );
+					AssaParticle_VirtualLife( lpChar , SkillLevels<SKILL_VIRTUAL_LIFE, SkillColumn::Time>()[ point-1 ] );
 					SkillPlaySound( SKILL_SOUND_SKILL_VIRTUAL_LIFE	 , lpChar->pX,lpChar->pY,lpChar->pZ );
 				}
 			}
@@ -10439,7 +10410,7 @@ int RecvProcessSkill( smTRANS_COMMAND *lpTransCommand )
 		case SKILL_PLAY_TRIUMPH_OF_VALHALLA:
 			//트라이엄프
 			cSkill.SetT_Of_Valhalla( point , lpTransCommand->EParam );
-			AssaParticle_TriumphOfValhalla( lpCurPlayer , T_Of_Valhalla_Time[ point-1 ] );
+			AssaParticle_TriumphOfValhalla( lpCurPlayer , SkillLevels<SKILL_TRIUMPH_OF_VALHALLA, SkillColumn::Time>()[ point-1 ] );
 			break;
 
 		case SKILL_PLAY_SPARK_SHIELD:
@@ -10466,16 +10437,16 @@ int RecvProcessSkill( smTRANS_COMMAND *lpTransCommand )
 
 		case SKILL_PLAY_HALL_OF_VALHALLA:
 			//홀오브발할라
-			cSkill.HellOfValhalla( Hall_Of_Valhalla_Time[point-1] , point , lpTransCommand->SParam , lpTransCommand->EParam , 1 );
+			cSkill.HellOfValhalla( SkillLevels<SKILL_HALL_OF_VALHALLA, SkillColumn::Time>()[point-1] , point , lpTransCommand->SParam , lpTransCommand->EParam , 1 );
 			SkillValhallaHallOfValhallaHandEffect( lpCurPlayer , (float)lpTransCommand->EParam );
-			lpCurPlayer->dwHallOfValhallaTime = dwPlayTime+Hall_Of_Valhalla_Time[point-1]*1000;	//홀오브발할라 유지시간
+			lpCurPlayer->dwHallOfValhallaTime = dwPlayTime+SkillLevels<SKILL_HALL_OF_VALHALLA, SkillColumn::Time>()[point-1]*1000;	//홀오브발할라 유지시간
 			break;
 
 		case SKILL_PLAY_FORCE_OF_NATURE:
 			//포스오브 네이쳐
-			cSkill.ForeceOfNature( Force_Of_Nature_Time[point-1] , point , 1 );
-			SkillSagittarionForceOfNature1( lpCurPlayer , (float)Force_Of_Nature_Time[point-1] );
-			lpCurPlayer->dwForceOfNatureTime = dwPlayTime+Force_Of_Nature_Time[point-1]*1000;	//포스오브 네이쳐 유지시간
+			cSkill.ForeceOfNature( SkillLevels<SKILL_FORCE_OF_NATURE, SkillColumn::Time>()[point-1] , point , 1 );
+			SkillSagittarionForceOfNature1( lpCurPlayer , (float)SkillLevels<SKILL_FORCE_OF_NATURE, SkillColumn::Time>()[point-1] );
+			lpCurPlayer->dwForceOfNatureTime = dwPlayTime+SkillLevels<SKILL_FORCE_OF_NATURE, SkillColumn::Time>()[point-1]*1000;	//포스오브 네이쳐 유지시간
 			break;
 
 

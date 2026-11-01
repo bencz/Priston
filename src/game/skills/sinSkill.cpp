@@ -1095,7 +1095,7 @@ void cSKILL::Main()
 			{
 				if(ContinueSkill[i].CODE == SKILL_VIRTUAL_LIFE)
 				{
-					AddVirtualLife[1]  = ((int)sinChar->Life[1] * Virtual_Life_Percent[ContinueSkill[i].Point-1])/100;
+					AddVirtualLife[1]  = ((int)sinChar->Life[1] * SkillLevels<SKILL_VIRTUAL_LIFE, SkillColumn::Percent>()[ContinueSkill[i].Point-1])/100;
 				}
 			}
 		}
@@ -2314,10 +2314,6 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			MonsterDamageLine = LineCount;
 
 			//데미지 인계
-			/*
-			AddSkillInfoText(LineCount, "(%s %d%s %s",SparkDamage3,Spark_Shield_Damage[pSkill->Point-1],"%",ChainDamage3);
-			ChainDamageLine = LineCount;
-			*/
 
 		break;
 		case SKILL_AVANGING_CRASH:
@@ -2368,75 +2364,75 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 		switch(pSkill->CODE){
 		/////////////////////메카니션 
 		case SKILL_EXTREME_SHIELD:	
-			AddSkillInfoLine(LineCount, IncreBlock, "%d%s\r",E_Shield_BlockRate[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, IncreBlock, "%d%s\r",SkillLevels<SKILL_EXTREME_SHIELD, SkillColumn::BlockRate>()[pSkill->Point+i-1],"%");
 			
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",E_Shield_UseTime[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_EXTREME_SHIELD, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 		break;
 
 		case SKILL_MECHANIC_BOMB:
-			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Mechanic_Bomb_Damage[pSkill->Point+i-1][0],Mechanic_Bomb_Damage[pSkill->Point+i-1][1]);
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",SkillLevelRanges<SKILL_MECHANIC_BOMB, SkillColumn::Damage>()[pSkill->Point+i-1][0],SkillLevelRanges<SKILL_MECHANIC_BOMB, SkillColumn::Damage>()[pSkill->Point+i-1][1]);
 
-			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",Mechanic_Bomb_Attack_Range[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",SkillLevels<SKILL_MECHANIC_BOMB, SkillColumn::AttackRange>()[pSkill->Point+i-1]);
 			break;
 
 		case SKILL_PHYSICAL_ABSORB:
-			AddSkillInfoLine(LineCount, IncreAsorb, "%d-%d\r",P_Absorb[pSkill->Point+i-1][0],P_Absorb[pSkill->Point+i-1][1]);
+			AddSkillInfoLine(LineCount, IncreAsorb, "%d-%d\r",SkillLevelRanges<SKILL_PHYSICAL_ABSORB, SkillColumn::Absorb>()[pSkill->Point+i-1][0],SkillLevelRanges<SKILL_PHYSICAL_ABSORB, SkillColumn::Absorb>()[pSkill->Point+i-1][1]);
 
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",P_Absorb_UseTime[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_PHYSICAL_ABSORB, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 			break;
 		case SKILL_POISON_ATTRIBUTE:
-			AddSkillInfoLine(LineCount, PoisonName, "%d\r",PlusPoison[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, PoisonName, "%d\r",SkillLevels<SKILL_POISON_ATTRIBUTE, SkillColumn::Percent>()[pSkill->Point+i-1]);
 
 			break;
 
 		case SKILL_GREAT_SMASH:
-			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d\r",G_Smash_Attack_Rate[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d\r",SkillLevels<SKILL_GREAT_SMASH, SkillColumn::AttackRate>()[pSkill->Point+i-1]);
 			
-			AddSkillInfoLine(LineCount, AddMaxDamage, "%d-%d\r",G_Smash_Attack_Rage[pSkill->Point+i-1],G_Smash_Attack_Rage[pSkill->Point+i-1]+sinChar->Strength/5);
+			AddSkillInfoLine(LineCount, AddMaxDamage, "%d-%d\r",SkillLevels<SKILL_GREAT_SMASH, SkillColumn::AddDamage>()[pSkill->Point+i-1],SkillLevels<SKILL_GREAT_SMASH, SkillColumn::AddDamage>()[pSkill->Point+i-1]+sinChar->Strength/5);
 			
-			AddSkillInfoLine(LineCount, DamageAddName, "%d\r",G_Smash_Attack_Rage[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, DamageAddName, "%d\r",SkillLevels<SKILL_GREAT_SMASH, SkillColumn::AddDamage>()[pSkill->Point+i-1]);
 
 			break;
 
 			
 		case SKILL_MAXIMIZE:
-			AddSkillInfoLine(LineCount, Max_DamageIncre, "%d%s\r",Maximize_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, Max_DamageIncre, "%d%s\r",SkillLevels<SKILL_MAXIMIZE, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Maximize_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_MAXIMIZE, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 			break;
 
 		case SKILL_AUTOMATION:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Automation_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_AUTOMATION, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 
-			AddSkillInfoLine(LineCount, Attack_SpeedAdd, "%d\r",Automation_Speed[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, Attack_SpeedAdd, "%d\r",SkillLevels<SKILL_AUTOMATION, SkillColumn::Speed>()[pSkill->Point+i-1]);
 
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Automation_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_AUTOMATION, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 			break;
 		
 
 		case SKILL_SPARK:
-			AddSkillInfoLine(LineCount, DamageName, "%d-%d+(LV/5)\r",Spark_Damage[pSkill->Point+i-1][0],Spark_Damage[pSkill->Point+i-1][1]);
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d+(LV/5)\r",SkillLevelRanges<SKILL_SPARK, SkillColumn::Damage>()[pSkill->Point+i-1][0],SkillLevelRanges<SKILL_SPARK, SkillColumn::Damage>()[pSkill->Point+i-1][1]);
 
-			AddSkillInfoLine(LineCount, AttackAreaName, "%d\r",Spark_Area[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, AttackAreaName, "%d\r",SkillLevels<SKILL_SPARK, SkillColumn::Area>()[pSkill->Point+i-1]);
 			break;
 
 		case SKILL_METAL_ARMOR:
 
-			AddSkillInfoLine(LineCount, AddDefense8, "%d%s\r",Metal_Armor_Defense[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, AddDefense8, "%d%s\r",SkillLevels<SKILL_METAL_ARMOR, SkillColumn::Defense>()[pSkill->Point+i-1],"%");
 
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Metal_Armor_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_METAL_ARMOR, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 
 
 			break;
 		case SKILL_GRAND_SMASH:
 
-			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d\r",Grand_Smash_AttackRate[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d\r",SkillLevels<SKILL_GRAND_SMASH, SkillColumn::AttackRate>()[pSkill->Point+i-1]);
 
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Grand_Smash_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_GRAND_SMASH, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 
 			break;
 		case SKILL_MECHANIC_WEAPON:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",M_Weapon_Mastey[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_MECHANIC_WEAPON, SkillColumn::Mastery>()[pSkill->Point+i-1],"%");
 			//임의대로 한줄을 더 넣어준다 
 			lstrcat(szSkillInfoBuff,"\r"); 
 			lstrcpy(szTempSkillDoc2,"\r");
@@ -2446,141 +2442,138 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			break;
 		case SKILL_SPARK_SHIELD:
 
-			/*
-			AddSkillInfoLine(LineCount, LightningDamage2, "%s%d%s\r",SparkDamage3,Spark_Shield_Damage[pSkill->Point+i-1],"%");
-			*/
 
-			AddSkillInfoLine(LineCount, SparkDamage10, "%d%s\r",Spark_Shield_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, SparkDamage10, "%d%s\r",SkillLevels<SKILL_SPARK_SHIELD, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 
 
-			AddSkillInfoLine(LineCount, SheildDefense, "%d\r",Spark_Shield_Defense[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, SheildDefense, "%d\r",SkillLevels<SKILL_SPARK_SHIELD, SkillColumn::Defense>()[pSkill->Point+i-1]);
 
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Spark_Shield_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_SPARK_SHIELD, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 
 			break;
 
 		// Assassin
 		case SKILL_STINGER:
-			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Stinger_Damage[pSkill->Point+i-1][0],Stinger_Damage[pSkill->Point+i-1][1]);
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",SkillLevelRanges<SKILL_STINGER, SkillColumn::Damage>()[pSkill->Point+i-1][0],SkillLevelRanges<SKILL_STINGER, SkillColumn::Damage>()[pSkill->Point+i-1][1]);
 			break;
 		case SKILL_RUNNING_HIT:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Running_Hit_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_RUNNING_HIT, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 			break;
 		case SKILL_DAGGER_MASTERY:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Dagger_Mastery_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_DAGGER_MASTERY, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 			lstrcat(szSkillInfoBuff,"\r");
 			lstrcpy(szTempSkillDoc2,"\r");
 			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 			break;
 		case SKILL_WISP:
-			AddSkillInfoLine(LineCount, sinDecreDamage, "%d%s\r",Wisp_Damage[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",Wisp_Range[pSkill->Point+i-1]);
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Wisp_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, sinDecreDamage, "%d%s\r",SkillLevels<SKILL_WISP, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",SkillLevels<SKILL_WISP, SkillColumn::Range>()[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_WISP, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 			break;
 		case SKILL_VENOM_TALON:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Venom_Talon_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_VENOM_TALON, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 			break;
 		case SKILL_ALAS:
-			AddSkillInfoLine(LineCount, IncreEvasionPercent4, "%d%s\r",Alas_Evasion[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Alas_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, IncreEvasionPercent4, "%d%s\r",SkillLevels<SKILL_ALAS, SkillColumn::Evasion>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_ALAS, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 			break;
 		case SKILL_SOUL_SHOCK:
-			AddSkillInfoLine(LineCount, StunRage, "%d\r",Soul_Shock_Range[pSkill->Point+i-1]);
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Soul_Shock_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, StunRage, "%d\r",SkillLevels<SKILL_SOUL_SHOCK, SkillColumn::Range>()[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_SOUL_SHOCK, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 			break;
 		case SKILL_ATTACK_MASTERY:
-			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d%s\r",Attack_Mastery_Accuracy[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, AddEvasion4, "%d%s\r",Attack_Mastery_Evasion[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d%s\r",SkillLevels<SKILL_ATTACK_MASTERY, SkillColumn::Accuracy>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, AddEvasion4, "%d%s\r",SkillLevels<SKILL_ATTACK_MASTERY, SkillColumn::Evasion>()[pSkill->Point+i-1],"%");
 			break;
 		case SKILL_SORE_SWORD:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Sore_Sword_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_SORE_SWORD, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 			break;
 		case SKILL_BEAT_UP:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Beat_Up_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_BEAT_UP, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 			break;
 		case SKILL_INPES:
-			AddSkillInfoLine(LineCount, Attack_SpeedAdd, "%d%s\r",Inpes_Speed[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Inpes_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, Attack_SpeedAdd, "%d%s\r",SkillLevels<SKILL_INPES, SkillColumn::Speed>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_INPES, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 			break;
 		case SKILL_BLIND:
-			AddSkillInfoLine(LineCount, AfterDamage7, "%d%s\r",Blind_Damage[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, MonsterSight7, "%d%s\r",Blind_Sight[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Blind_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, AfterDamage7, "%d%s\r",SkillLevels<SKILL_BLIND, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, MonsterSight7, "%d%s\r",SkillLevels<SKILL_BLIND, SkillColumn::Sight>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_BLIND, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 			break;
 		case SKILL_FROST_WIND:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Frost_Wind_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_FROST_WIND, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 			break;
 		case SKILL_FATAL_MASTERY:
-			AddSkillInfoLine(LineCount, PlusCriticalName, "%d%s\r",Fatal_Mastery_Critical[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, PlusCriticalName, "%d%s\r",SkillLevels<SKILL_FATAL_MASTERY, SkillColumn::Critical>()[pSkill->Point+i-1],"%");
 			lstrcat(szSkillInfoBuff,"\r");
 			lstrcpy(szTempSkillDoc2,"\r");
 			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 			break;
 		case SKILL_POLLUTION:
-			AddSkillInfoLine(LineCount, PoisonDamage3, "%d-%d\r",Pollution_Damage[pSkill->Point+i-1][0],Pollution_Damage[pSkill->Point+i-1][1]);
-			AddSkillInfoLine(LineCount, MaxAttackNum4, "%d\r",Pollution_Hits[pSkill->Point+i-1]);
-			AddSkillInfoLine(LineCount, poisoningTime, "%d%s\r",Pollution_Time[pSkill->Point+i-1],SecName);
-			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",Pollution_Range[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, PoisonDamage3, "%d-%d\r",SkillLevelRanges<SKILL_POLLUTION, SkillColumn::Damage>()[pSkill->Point+i-1][0],SkillLevelRanges<SKILL_POLLUTION, SkillColumn::Damage>()[pSkill->Point+i-1][1]);
+			AddSkillInfoLine(LineCount, MaxAttackNum4, "%d\r",SkillLevels<SKILL_POLLUTION, SkillColumn::Hits>()[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, poisoningTime, "%d%s\r",SkillLevels<SKILL_POLLUTION, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",SkillLevels<SKILL_POLLUTION, SkillColumn::Range>()[pSkill->Point+i-1]);
 			break;
 		case SKILL_PASTING_SHADOW:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Pasting_Shadow_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_PASTING_SHADOW, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 			break;
 
 		// Shaman
 		case SKILL_DARK_BOLT:
-			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Dark_Bolt_Damage[pSkill->Point+i-1].Base[0],Dark_Bolt_Damage[pSkill->Point+i-1].Base[1]);
-			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",Dark_Bolt_Range[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",SkillLevelSpells<SKILL_DARK_BOLT, SkillColumn::Damage>()[pSkill->Point+i-1].Base[0],SkillLevelSpells<SKILL_DARK_BOLT, SkillColumn::Damage>()[pSkill->Point+i-1].Base[1]);
+			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",SkillLevels<SKILL_DARK_BOLT, SkillColumn::Range>()[pSkill->Point+i-1]);
 			break;
 		case SKILL_DARK_WAVE:
-			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Dark_Wave_Damage[pSkill->Point+i-1].Base[0],Dark_Wave_Damage[pSkill->Point+i-1].Base[1]);
-			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",Dark_Wave_Range[pSkill->Point+i-1]);
-			AddSkillInfoLine(LineCount, MagicArea4, "%d\r",Dark_Wave_Area[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",SkillLevelSpells<SKILL_DARK_WAVE, SkillColumn::Damage>()[pSkill->Point+i-1].Base[0],SkillLevelSpells<SKILL_DARK_WAVE, SkillColumn::Damage>()[pSkill->Point+i-1].Base[1]);
+			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",SkillLevels<SKILL_DARK_WAVE, SkillColumn::Range>()[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, MagicArea4, "%d\r",SkillLevels<SKILL_DARK_WAVE, SkillColumn::Area>()[pSkill->Point+i-1]);
 			break;
 		case SKILL_CURSE_LAZY:
-			AddSkillInfoLine(LineCount, DecreSpeed4, "%d%s\r",Curse_Lazy_Speed[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, MagicArea4, "%d\r",Curse_Lazy_Area[pSkill->Point+i-1]);
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Curse_Lazy_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, DecreSpeed4, "%d%s\r",SkillLevels<SKILL_CURSE_LAZY, SkillColumn::Speed>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, MagicArea4, "%d\r",SkillLevels<SKILL_CURSE_LAZY, SkillColumn::Area>()[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_CURSE_LAZY, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 			break;
 		case SKILL_INNER_PEACE:
-			AddSkillInfoLine(LineCount, IncreMana5, "%d%s\r",Inner_Peace_Mana[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, IncreMana5, "%d%s\r",SkillLevels<SKILL_INNER_PEACE, SkillColumn::Mana>()[pSkill->Point+i-1],"%");
 			lstrcat(szSkillInfoBuff,"\r");
 			lstrcpy(szTempSkillDoc2,"\r");
 			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 			break;
 		case SKILL_SPIRITUAL_FLARE:
-			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Spiritual_Flare_Damage[pSkill->Point+i-1].Base[0],Spiritual_Flare_Damage[pSkill->Point+i-1].Base[1]);
-			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",Spiritual_Flare_Range[pSkill->Point+i-1]);
-			AddSkillInfoLine(LineCount, MagicArea4, "%d\r",Spiritual_Flare_Area[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",SkillLevelSpells<SKILL_SPIRITUAL_FLARE, SkillColumn::Damage>()[pSkill->Point+i-1].Base[0],SkillLevelSpells<SKILL_SPIRITUAL_FLARE, SkillColumn::Damage>()[pSkill->Point+i-1].Base[1]);
+			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",SkillLevels<SKILL_SPIRITUAL_FLARE, SkillColumn::Range>()[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, MagicArea4, "%d\r",SkillLevels<SKILL_SPIRITUAL_FLARE, SkillColumn::Area>()[pSkill->Point+i-1]);
 			break;
 		case SKILL_SOUL_MANACLE:
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Soul_Manacle_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_SOUL_MANACLE, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 			break;
 		case SKILL_CHASING_HUNT:
-			AddSkillInfoLine(LineCount, IncreArea4, "%d\r",Chasing_Hunt_Range[pSkill->Point+i-1]);
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Chasing_Hunt_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, IncreArea4, "%d\r",SkillLevels<SKILL_CHASING_HUNT, SkillColumn::Range>()[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_CHASING_HUNT, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 			break;
 		case SKILL_ADVENT_MIGAL:
-			AddSkillInfoLine(LineCount, PlusDamageName, "%d\r",Advent_Migal_Damage[pSkill->Point+i-1]);
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Advent_Migal_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, PlusDamageName, "%d\r",SkillLevels<SKILL_ADVENT_MIGAL, SkillColumn::Damage>()[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_ADVENT_MIGAL, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 			break;
 		case SKILL_RAIN_MAKER:
-			AddSkillInfoLine(LineCount, AddAbsorb4, "%d\r",Rain_Maker_Absorb[pSkill->Point+i-1]);
-			AddSkillInfoLine(LineCount, DecreMaxMana5, "%d%s\r",Rain_Maker_ManaLoss[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Rain_Maker_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, AddAbsorb4, "%d\r",SkillLevels<SKILL_RAIN_MAKER, SkillColumn::Absorb>()[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, DecreMaxMana5, "%d%s\r",SkillLevels<SKILL_RAIN_MAKER, SkillColumn::ManaLoss>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_RAIN_MAKER, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 			break;
 		case SKILL_LAND_OF_GHOST:
-			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Land_Of_Ghost_Damage[pSkill->Point+i-1].Base[0],Land_Of_Ghost_Damage[pSkill->Point+i-1].Base[1]);
-			AddSkillInfoLine(LineCount, MagicArea4, "%d\r",Land_Of_Ghost_Area[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",SkillLevelSpells<SKILL_LAND_OF_GHOST, SkillColumn::Damage>()[pSkill->Point+i-1].Base[0],SkillLevelSpells<SKILL_LAND_OF_GHOST, SkillColumn::Damage>()[pSkill->Point+i-1].Base[1]);
+			AddSkillInfoLine(LineCount, MagicArea4, "%d\r",SkillLevels<SKILL_LAND_OF_GHOST, SkillColumn::Area>()[pSkill->Point+i-1]);
 			break;
 		case SKILL_HAUNT:
-			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Haunt_Damage[pSkill->Point+i-1][0],Haunt_Damage[pSkill->Point+i-1][1]);
-			AddSkillInfoLine(LineCount, LifeAbsorb, "%d%s\r",Haunt_LifeAbsorb[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",SkillLevelRanges<SKILL_HAUNT, SkillColumn::Damage>()[pSkill->Point+i-1][0],SkillLevelRanges<SKILL_HAUNT, SkillColumn::Damage>()[pSkill->Point+i-1][1]);
+			AddSkillInfoLine(LineCount, LifeAbsorb, "%d%s\r",SkillLevels<SKILL_HAUNT, SkillColumn::LifeAbsorb>()[pSkill->Point+i-1],"%");
 			break;
 		case SKILL_SCRATCH:
-			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Scratch_Damage[pSkill->Point+i-1].Base[0],Scratch_Damage[pSkill->Point+i-1].Base[1]);
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",SkillLevelSpells<SKILL_SCRATCH, SkillColumn::Damage>()[pSkill->Point+i-1].Base[0],SkillLevelSpells<SKILL_SCRATCH, SkillColumn::Damage>()[pSkill->Point+i-1].Base[1]);
 			break;
 		case SKILL_RECALL_BLOODYKNIGHT:
 			lstrcpy(szTempSkillDoc,sinAttackType);
@@ -2589,249 +2582,249 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SUMMON_SKILL_TIME,SecName);
-			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Bloody_Knight_Damage[pSkill->Point+i-1][0],Bloody_Knight_Damage[pSkill->Point+i-1][1]);
-			AddSkillInfoLine(LineCount, WolverinRate4, "%d\r",Bloody_Knight_Hit[pSkill->Point+i-1]);
-			AddSkillInfoLine(LineCount, WolverinDefense4, "%d\r",Bloody_Knight_Defense[pSkill->Point+i-1]);
-			AddSkillInfoLine(LineCount, WolverinLife4, "%d\r",Bloody_Knight_Life[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",SkillLevelRanges<SKILL_RECALL_BLOODYKNIGHT, SkillColumn::Damage>()[pSkill->Point+i-1][0],SkillLevelRanges<SKILL_RECALL_BLOODYKNIGHT, SkillColumn::Damage>()[pSkill->Point+i-1][1]);
+			AddSkillInfoLine(LineCount, WolverinRate4, "%d\r",SkillLevels<SKILL_RECALL_BLOODYKNIGHT, SkillColumn::Hit>()[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, WolverinDefense4, "%d\r",SkillLevels<SKILL_RECALL_BLOODYKNIGHT, SkillColumn::Defense>()[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, WolverinLife4, "%d\r",SkillLevels<SKILL_RECALL_BLOODYKNIGHT, SkillColumn::Life>()[pSkill->Point+i-1]);
 			break;
 		case SKILL_JUDGEMENT:
-			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Judgement_Damage[pSkill->Point+i-1].Base[0],Judgement_Damage[pSkill->Point+i-1].Base[1]);
-			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",Judgement_Range[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",SkillLevelSpells<SKILL_JUDGEMENT, SkillColumn::Damage>()[pSkill->Point+i-1].Base[0],SkillLevelSpells<SKILL_JUDGEMENT, SkillColumn::Damage>()[pSkill->Point+i-1].Base[1]);
+			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",SkillLevels<SKILL_JUDGEMENT, SkillColumn::Range>()[pSkill->Point+i-1]);
 			break;
 		case SKILL_ADVENT_MIDRANDA:
-			AddSkillInfoLine(LineCount, Attack_SpeedAdd, "%d%s\r",Advent_Midranda_Speed[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Advent_Midranda_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, Attack_SpeedAdd, "%d%s\r",SkillLevels<SKILL_ADVENT_MIDRANDA, SkillColumn::Speed>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_ADVENT_MIDRANDA, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 			break;
 		case SKILL_MOURNING_OF_PRAY:
-			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Mourning_Of_Pray_Damage[pSkill->Point+i-1].Base[0],Mourning_Of_Pray_Damage[pSkill->Point+i-1].Base[1]);
-			AddSkillInfoLine(LineCount, MagicArea4, "%d\r",Mourning_Of_Pray_Area[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",SkillLevelSpells<SKILL_MOURNING_OF_PRAY, SkillColumn::Damage>()[pSkill->Point+i-1].Base[0],SkillLevelSpells<SKILL_MOURNING_OF_PRAY, SkillColumn::Damage>()[pSkill->Point+i-1].Base[1]);
+			AddSkillInfoLine(LineCount, MagicArea4, "%d\r",SkillLevels<SKILL_MOURNING_OF_PRAY, SkillColumn::Area>()[pSkill->Point+i-1]);
 			break;
 
 		// Martial Artist
 		case SKILL_LOW_KICK:
-			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Low_Kick_Damage[pSkill->Point+i-1][0],Low_Kick_Damage[pSkill->Point+i-1][1]);
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",SkillLevelRanges<SKILL_LOW_KICK, SkillColumn::Damage>()[pSkill->Point+i-1][0],SkillLevelRanges<SKILL_LOW_KICK, SkillColumn::Damage>()[pSkill->Point+i-1][1]);
 			break;
 		case SKILL_STRENGTH_MASTERY:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Strength_Mastery_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_STRENGTH_MASTERY, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 			lstrcat(szSkillInfoBuff,"\r");
 			lstrcpy(szTempSkillDoc2,"\r");
 			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 			break;
 		case SKILL_DOUBLE_BACKSPIN_BLOW:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Double_Backspin_Blow_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_DOUBLE_BACKSPIN_BLOW, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 			break;
 		case SKILL_HYPER_PUNCH:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Hyper_Punch_Damage[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d%s\r",Hyper_Punch_Accuracy[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_HYPER_PUNCH, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d%s\r",SkillLevels<SKILL_HYPER_PUNCH, SkillColumn::Accuracy>()[pSkill->Point+i-1],"%");
 			break;
 		case SKILL_RAGE:
-			AddSkillInfoLine(LineCount, Attack_SpeedAdd, "%d%s\r",Rage_Speed[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Rage_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, Attack_SpeedAdd, "%d%s\r",SkillLevels<SKILL_RAGE, SkillColumn::Speed>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_RAGE, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 			break;
 		case SKILL_TWISTER_KICK:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Twister_Kick_Damage[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, Add_CriticalName, "%d%s\r",Twister_Kick_Critical[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_TWISTER_KICK, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, Add_CriticalName, "%d%s\r",SkillLevels<SKILL_TWISTER_KICK, SkillColumn::Critical>()[pSkill->Point+i-1],"%");
 			break;
 		case SKILL_ELBOW_RUSH:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Elbow_Rush_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_ELBOW_RUSH, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 			break;
 		case SKILL_STAMINA_MASTERY:
-			AddSkillInfoLine(LineCount, sinAddStamina, "%d%s\r",Stamina_Mastery_Stamina[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d%s\r",Stamina_Mastery_Accuracy[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, sinAddStamina, "%d%s\r",SkillLevels<SKILL_STAMINA_MASTERY, SkillColumn::Stamina>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d%s\r",SkillLevels<SKILL_STAMINA_MASTERY, SkillColumn::Accuracy>()[pSkill->Point+i-1],"%");
 			break;
 		case SKILL_DEEP_BREATH:
-			AddSkillInfoLine(LineCount, LifeUp4, "%d\r",Deep_Breath_Life[pSkill->Point+i-1]);
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Deep_Breath_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, LifeUp4, "%d\r",SkillLevels<SKILL_DEEP_BREATH, SkillColumn::Life>()[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_DEEP_BREATH, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 			break;
 		case SKILL_TIGER_CANNON:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Tiger_Cannon_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_TIGER_CANNON, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 			break;
 		case SKILL_WAR_CRY:
-			AddSkillInfoLine(LineCount, sinDecreDamage, "%d%s\r",War_Cry_Damage[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, MonstervsSubCritical4, "%d\r",War_Cry_Critical[pSkill->Point+i-1]);
-			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",War_Cry_Range[pSkill->Point+i-1]);
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",War_Cry_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, sinDecreDamage, "%d%s\r",SkillLevels<SKILL_WAR_CRY, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, MonstervsSubCritical4, "%d\r",SkillLevels<SKILL_WAR_CRY, SkillColumn::Critical>()[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",SkillLevels<SKILL_WAR_CRY, SkillColumn::Range>()[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_WAR_CRY, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 			break;
 		case SKILL_LEAP_SMASH:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Leap_Smash_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_LEAP_SMASH, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 			break;
 		case SKILL_BARRAGE:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Barrage_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_BARRAGE, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 			break;
 		case SKILL_NERVES_OF_STEEL:
-			AddSkillInfoLine(LineCount, IncreDefense, "%d%s\r",Nerves_Of_Steel_Defense[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, AddAbsorb4, "%d\r",Nerves_Of_Steel_Absorb[pSkill->Point+i-1]);
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Nerves_Of_Steel_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, IncreDefense, "%d%s\r",SkillLevels<SKILL_NERVES_OF_STEEL, SkillColumn::Defense>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, AddAbsorb4, "%d\r",SkillLevels<SKILL_NERVES_OF_STEEL, SkillColumn::Absorb>()[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_NERVES_OF_STEEL, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 			break;
 		case SKILL_SHOULDER_CHARGE:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Shoulder_Charge_Damage[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, Add_CriticalName, "%d%s\r",Shoulder_Charge_Critical[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_SHOULDER_CHARGE, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, Add_CriticalName, "%d%s\r",SkillLevels<SKILL_SHOULDER_CHARGE, SkillColumn::Critical>()[pSkill->Point+i-1],"%");
 			break;
 		case SKILL_TYPHOON_KICK:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Typhoon_Kick_Damage[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d%s\r",Typhoon_Kick_Accuracy[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_TYPHOON_KICK, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d%s\r",SkillLevels<SKILL_TYPHOON_KICK, SkillColumn::Accuracy>()[pSkill->Point+i-1],"%");
 			break;
 		// Tier 5 of the new classes
 		case SKILL_SHADOW_BOMB:
-			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Shadow_Bomb_Damage[pSkill->Point+i-1][0],Shadow_Bomb_Damage[pSkill->Point+i-1][1]);
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Land_Mining_Rate[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, MaxAttackNum4, "%d\r",Shadow_Bomb_MaxHits[pSkill->Point+i-1]);
-			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",Shadow_Bomb_Range[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",SkillLevelRanges<SKILL_SHADOW_BOMB, SkillColumn::Damage>()[pSkill->Point+i-1][0],SkillLevelRanges<SKILL_SHADOW_BOMB, SkillColumn::Damage>()[pSkill->Point+i-1][1]);
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_LAND_MINING, SkillColumn::Rate>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, MaxAttackNum4, "%d\r",SkillLevels<SKILL_SHADOW_BOMB, SkillColumn::MaxHits>()[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",SkillLevels<SKILL_SHADOW_BOMB, SkillColumn::Range>()[pSkill->Point+i-1]);
 			break;
 		case SKILL_RISING_SLASH:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Rising_Slash_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_RISING_SLASH, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 			break;
 		case SKILL_VIOLENT_STAB:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Violent_Stab_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_VIOLENT_STAB, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 			break;
 		case SKILL_STORM:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Storm_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_STORM, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 			break;
 		case SKILL_CREED:
-			AddSkillInfoLine(LineCount, IncreMana5, "%d%s\r",Creed_Mana[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, sinAddStamina, "%d%s\r",Creed_Stamina[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Creed_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, IncreMana5, "%d%s\r",SkillLevels<SKILL_CREED, SkillColumn::Mana>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, sinAddStamina, "%d%s\r",SkillLevels<SKILL_CREED, SkillColumn::Stamina>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_CREED, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 			break;
 		case SKILL_PRESS_OF_DEITY:
-			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Press_Of_Deity_Damage[pSkill->Point+i-1].Base[0],Press_Of_Deity_Damage[pSkill->Point+i-1].Base[1]);
-			AddSkillInfoLine(LineCount, Area17, "%d\r",Mourning_Of_Pray_Area[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",SkillLevelSpells<SKILL_PRESS_OF_DEITY, SkillColumn::Damage>()[pSkill->Point+i-1].Base[0],SkillLevelSpells<SKILL_PRESS_OF_DEITY, SkillColumn::Damage>()[pSkill->Point+i-1].Base[1]);
+			AddSkillInfoLine(LineCount, Area17, "%d\r",SkillLevels<SKILL_MOURNING_OF_PRAY, SkillColumn::Area>()[pSkill->Point+i-1]);
 			break;
 		case SKILL_GHOSTLY_NAIL:
-			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Ghostly_Nail_Damage[pSkill->Point+i-1].Base[0],Ghostly_Nail_Damage[pSkill->Point+i-1].Base[1]);
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",SkillLevelSpells<SKILL_GHOSTLY_NAIL, SkillColumn::Damage>()[pSkill->Point+i-1].Base[0],SkillLevelSpells<SKILL_GHOSTLY_NAIL, SkillColumn::Damage>()[pSkill->Point+i-1].Base[1]);
 			break;
 		case SKILL_HIGH_REGENERATION:
-			AddSkillInfoLine(LineCount, IncreLifePercent2, "%d%s\r",High_Regeneration_Life[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, IncreLifePercent2, "%d%s\r",SkillLevels<SKILL_HIGH_REGENERATION, SkillColumn::Life>()[pSkill->Point+i-1],"%");
 			lstrcat(szSkillInfoBuff,"\r");
 			lstrcpy(szTempSkillDoc2,"\r");
 			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 			break;
 		case SKILL_DEFENSE_MASTERY:
-			AddSkillInfoLine(LineCount, IncreDefense, "%d%s\r",Defense_Mastery_Defense[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, IncreDefense, "%d%s\r",SkillLevels<SKILL_DEFENSE_MASTERY, SkillColumn::Defense>()[pSkill->Point+i-1],"%");
 			lstrcat(szSkillInfoBuff,"\r");
 			lstrcpy(szTempSkillDoc2,"\r");
 			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 			break;
 		case SKILL_HUNTING_HAWK:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Hunting_Hawk_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_HUNTING_HAWK, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 			break;
 		case SKILL_LINE_BREAK:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Line_Break_Rate[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Line_Break_Damage[pSkill->Point+i-1][0],Line_Break_Damage[pSkill->Point+i-1][1]);
-			AddSkillInfoLine(LineCount, MaxAttackNum4, "%d\r",Line_Break_MaxHits[pSkill->Point+i-1]);
-			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",Line_Break_Range[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_LINE_BREAK, SkillColumn::Rate>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",SkillLevelRanges<SKILL_LINE_BREAK, SkillColumn::Damage>()[pSkill->Point+i-1][0],SkillLevelRanges<SKILL_LINE_BREAK, SkillColumn::Damage>()[pSkill->Point+i-1][1]);
+			AddSkillInfoLine(LineCount, MaxAttackNum4, "%d\r",SkillLevels<SKILL_LINE_BREAK, SkillColumn::MaxHits>()[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",SkillLevels<SKILL_LINE_BREAK, SkillColumn::Range>()[pSkill->Point+i-1]);
 			break;
 		case SKILL_HARD_TRAINING:
-			AddSkillInfoLine(LineCount, IncreStrength5, "%d%s\r",Hard_Training_Strength[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, IncreAgility5, "%d%s\r",Hard_Training_Agility[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, IncreSpirit5, "%d%s\r",Hard_Training_Spirit[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, PartyArea7, "%d\r",Hard_Training_Range[pSkill->Point+i-1]);
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Hard_Training_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, IncreStrength5, "%d%s\r",SkillLevels<SKILL_HARD_TRAINING, SkillColumn::Strength>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, IncreAgility5, "%d%s\r",SkillLevels<SKILL_HARD_TRAINING, SkillColumn::Agility>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, IncreSpirit5, "%d%s\r",SkillLevels<SKILL_HARD_TRAINING, SkillColumn::Spirit>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, PartyArea7, "%d\r",SkillLevels<SKILL_HARD_TRAINING, SkillColumn::Range>()[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_HARD_TRAINING, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 			break;
 		// Mechanician and Fighter tier 5
 		case SKILL_LAND_MINING:
-			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Land_Mining_Damage[pSkill->Point+i-1][0],Land_Mining_Damage[pSkill->Point+i-1][1]);
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Land_Mining_Rate[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, MaxAttackNum4, "%d\r",Land_Mining_MaxHits[pSkill->Point+i-1]);
-			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",Land_Mining_Range[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",SkillLevelRanges<SKILL_LAND_MINING, SkillColumn::Damage>()[pSkill->Point+i-1][0],SkillLevelRanges<SKILL_LAND_MINING, SkillColumn::Damage>()[pSkill->Point+i-1][1]);
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_LAND_MINING, SkillColumn::Rate>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, MaxAttackNum4, "%d\r",SkillLevels<SKILL_LAND_MINING, SkillColumn::MaxHits>()[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",SkillLevels<SKILL_LAND_MINING, SkillColumn::Range>()[pSkill->Point+i-1]);
 			break;
 		case SKILL_HYPER_SONIC:
-			AddSkillInfoLine(LineCount, Attack_SpeedAdd, "%d%s\r",Hyper_Sonic_Speed[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Hyper_Sonic_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, Attack_SpeedAdd, "%d%s\r",SkillLevels<SKILL_HYPER_SONIC, SkillColumn::Speed>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_HYPER_SONIC, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 			break;
 		case SKILL_ROLLING_SMASH:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Rolling_Smash_Damage[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d\r",Rolling_Smash_Rating[pSkill->Point+i-1]);
-			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d%s\r",Rolling_Smash_RatingPercent[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_ROLLING_SMASH, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d\r",SkillLevels<SKILL_ROLLING_SMASH, SkillColumn::Rating>()[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d%s\r",SkillLevels<SKILL_ROLLING_SMASH, SkillColumn::RatingPercent>()[pSkill->Point+i-1],"%");
 			break;
 		case SKILL_POWER_ENHANCEMENT:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Power_Enhancement_Damage[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, PartyArea7, "%d\r",Power_Enhancement_Range[pSkill->Point+i-1]);
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Power_Enhancement_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_POWER_ENHANCEMENT, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, PartyArea7, "%d\r",SkillLevels<SKILL_POWER_ENHANCEMENT, SkillColumn::Range>()[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_POWER_ENHANCEMENT, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 			break;
 		case SKILL_DOWN_HIT:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Down_Hit_Damage[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d%s\r",Down_Hit_Accuracy[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_DOWN_HIT, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d%s\r",SkillLevels<SKILL_DOWN_HIT, SkillColumn::Accuracy>()[pSkill->Point+i-1],"%");
 			break;
 		case SKILL_POWER_DASH:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Power_Dash_Damage[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Power_Dash_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_POWER_DASH, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_POWER_DASH, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 			break;
 		case SKILL_MORTAL_BLOW:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Mortal_Blow_Damage[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, AreaDamage4, "%d-%d\r",Mortal_Blow_AreaDamage[pSkill->Point+i-1][0],Mortal_Blow_AreaDamage[pSkill->Point+i-1][1]);
-			AddSkillInfoLine(LineCount, MaxAttackNum4, "%d\r",Mortal_Blow_MaxHits[pSkill->Point+i-1]);
-			AddSkillInfoLine(LineCount, AttackAreaName, "%d\r",Mortal_Blow_Range[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_MORTAL_BLOW, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, AreaDamage4, "%d-%d\r",SkillLevelRanges<SKILL_MORTAL_BLOW, SkillColumn::AreaDamage>()[pSkill->Point+i-1][0],SkillLevelRanges<SKILL_MORTAL_BLOW, SkillColumn::AreaDamage>()[pSkill->Point+i-1][1]);
+			AddSkillInfoLine(LineCount, MaxAttackNum4, "%d\r",SkillLevels<SKILL_MORTAL_BLOW, SkillColumn::MaxHits>()[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, AttackAreaName, "%d\r",SkillLevels<SKILL_MORTAL_BLOW, SkillColumn::Range>()[pSkill->Point+i-1]);
 			break;
 		case SKILL_BLOODY_BERSERKER:
-			AddSkillInfoLine(LineCount, PlusDamageName, "%d\r",Bloody_Berserker_Damage[pSkill->Point+i-1]);
-			AddSkillInfoLine(LineCount, SubAbsorb4, "%d\r",Bloody_Berserker_Absorb[pSkill->Point+i-1]);
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Bloody_Berserker_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, PlusDamageName, "%d\r",SkillLevels<SKILL_BLOODY_BERSERKER, SkillColumn::Damage>()[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, SubAbsorb4, "%d\r",SkillLevels<SKILL_BLOODY_BERSERKER, SkillColumn::Absorb>()[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_BLOODY_BERSERKER, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 			break;
 		// Pikeman and Archer tier 5
 		case SKILL_DANCING_REAPER:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Dancing_Reaper_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_DANCING_REAPER, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 			break;
 		case SKILL_FINAL_SPEAR:
-			AddSkillInfoLine(LineCount, AreaDamage4, "%d-%d\r",Final_Spear_Damage[pSkill->Point+i-1][0],Final_Spear_Damage[pSkill->Point+i-1][1]);
-			AddSkillInfoLine(LineCount, AttackAreaName, "%d\r",Final_Spear_Range[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, AreaDamage4, "%d-%d\r",SkillLevelRanges<SKILL_FINAL_SPEAR, SkillColumn::Damage>()[pSkill->Point+i-1][0],SkillLevelRanges<SKILL_FINAL_SPEAR, SkillColumn::Damage>()[pSkill->Point+i-1][1]);
+			AddSkillInfoLine(LineCount, AttackAreaName, "%d\r",SkillLevels<SKILL_FINAL_SPEAR, SkillColumn::Range>()[pSkill->Point+i-1]);
 			break;
 		case SKILL_AMPLIFIED:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Amplified_Damage[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d%s\r",Amplified_Accuracy[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, SubAbsorb4, "%d\r",Amplified_Absorb[pSkill->Point+i-1]);
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Amplified_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_AMPLIFIED, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d%s\r",SkillLevels<SKILL_AMPLIFIED, SkillColumn::Accuracy>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, SubAbsorb4, "%d\r",SkillLevels<SKILL_AMPLIFIED, SkillColumn::Absorb>()[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_AMPLIFIED, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 			break;
 		case SKILL_SIDE_SPIN_ATTACK:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Side_Spin_Attack_Damage[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, LifeAbsorb, "%d%s\r",Side_Spin_Attack_LifeAbsorb[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_SIDE_SPIN_ATTACK, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, LifeAbsorb, "%d%s\r",SkillLevels<SKILL_SIDE_SPIN_ATTACK, SkillColumn::LifeAbsorb>()[pSkill->Point+i-1],"%");
 			break;
 		case SKILL_EVADE_SHOT:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Evade_Shot_Damage[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Evade_Shot_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_EVADE_SHOT, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_EVADE_SHOT, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 			break;
 		case SKILL_THUNDER_ROOP:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Thunder_Roop_Damage[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d%s\r",Thunder_Roop_Accuracy[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",Thunder_Roop_Range[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_THUNDER_ROOP, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d%s\r",SkillLevels<SKILL_THUNDER_ROOP, SkillColumn::Accuracy>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",SkillLevels<SKILL_THUNDER_ROOP, SkillColumn::Range>()[pSkill->Point+i-1]);
 			break;
 		case SKILL_NATURE_SPLASH:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Nature_Splash_Damage[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, Area17, "%d\r",Nature_Splash_Range[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_NATURE_SPLASH, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, Area17, "%d\r",SkillLevels<SKILL_NATURE_SPLASH, SkillColumn::Range>()[pSkill->Point+i-1]);
 			break;
 		case SKILL_CIRCLE_TRAP:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Circle_Trap_Damage[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, Area17, "%d\r",Circle_Trap_Range[pSkill->Point+i-1]);
-			AddSkillInfoLine(LineCount, MonsterSubSpeed4, "%d%s\r",Circle_Trap_Slow[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, CountinueTime, "%.1f%s\r",Circle_Trap_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_CIRCLE_TRAP, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, Area17, "%d\r",SkillLevels<SKILL_CIRCLE_TRAP, SkillColumn::Range>()[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, MonsterSubSpeed4, "%d%s\r",SkillLevels<SKILL_CIRCLE_TRAP, SkillColumn::Slow>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, CountinueTime, "%.1f%s\r",SkillLevelRates<SKILL_CIRCLE_TRAP, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 			break;
 		// Knight and Atalanta tier 5
 		case SKILL_SOUL_BREAKER:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Soul_Breaker_Damage[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d\r",Soul_Breaker_Accuracy[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_SOUL_BREAKER, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d\r",SkillLevels<SKILL_SOUL_BREAKER, SkillColumn::Accuracy>()[pSkill->Point+i-1]);
 			break;
 		case SKILL_CRESCENT_MOON:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Crescent_Moon_Damage[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, Area17, "%d\r",Crescent_Moon_Range[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_CRESCENT_MOON, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, Area17, "%d\r",SkillLevels<SKILL_CRESCENT_MOON, SkillColumn::Range>()[pSkill->Point+i-1]);
 			break;
 		case SKILL_SAINT_BLADE:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Saint_Blade_Damage[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, UndeadDamage3, "%d%s\r",Saint_Blade_Undead[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_SAINT_BLADE, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, UndeadDamage3, "%d%s\r",SkillLevels<SKILL_SAINT_BLADE, SkillColumn::Undead>()[pSkill->Point+i-1],"%");
 			break;
 		case SKILL_HOLY_BENEDIC:
-			AddSkillInfoLine(LineCount, UndeadDamage3, "%d%s\r",Holy_Benedic_Undead[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Holy_Benedic_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, UndeadDamage3, "%d%s\r",SkillLevels<SKILL_HOLY_BENEDIC, SkillColumn::Undead>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_HOLY_BENEDIC, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 			break;
 		case SKILL_TALARIA:
-			AddSkillInfoLine(LineCount, AddSpeed7, "%d\r",Talaria_Speed[pSkill->Point+i-1]);
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Talaria_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, AddSpeed7, "%d\r",SkillLevels<SKILL_TALARIA, SkillColumn::Speed>()[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_TALARIA, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 			break;
 		case SKILL_GALAXY_COUP:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Galaxy_Coup_Damage[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d%s\r",Galaxy_Coup_Accuracy[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, Area17, "%d\r",Galaxy_Coup_Range[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_GALAXY_COUP, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d%s\r",SkillLevels<SKILL_GALAXY_COUP, SkillColumn::Accuracy>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, Area17, "%d\r",SkillLevels<SKILL_GALAXY_COUP, SkillColumn::Range>()[pSkill->Point+i-1]);
 			break;
 		case SKILL_SUMMON_ARCUDA:
 			lstrcpy(szTempSkillDoc,sinAttackType);
@@ -2840,57 +2833,57 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SUMMON_SKILL_TIME,SecName);
-			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Summon_Arcuda_Damage[pSkill->Point+i-1][0],Summon_Arcuda_Damage[pSkill->Point+i-1][1]);
-			AddSkillInfoLine(LineCount, WolverinRate4, "%d\r",Summon_Arcuda_Hit[pSkill->Point+i-1]);
-			AddSkillInfoLine(LineCount, WolverinDefense4, "%d+(%d)\r",Summon_Arcuda_Defense[pSkill->Point+i-1],(sinChar->Dexterity*2));
-			AddSkillInfoLine(LineCount, WolverinLife4, "%d\r",Summon_Arcuda_Life[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",SkillLevelRanges<SKILL_SUMMON_ARCUDA, SkillColumn::Damage>()[pSkill->Point+i-1][0],SkillLevelRanges<SKILL_SUMMON_ARCUDA, SkillColumn::Damage>()[pSkill->Point+i-1][1]);
+			AddSkillInfoLine(LineCount, WolverinRate4, "%d\r",SkillLevels<SKILL_SUMMON_ARCUDA, SkillColumn::Hit>()[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, WolverinDefense4, "%d+(%d)\r",SkillLevels<SKILL_SUMMON_ARCUDA, SkillColumn::Defense>()[pSkill->Point+i-1],(sinChar->Dexterity*2));
+			AddSkillInfoLine(LineCount, WolverinLife4, "%d\r",SkillLevels<SKILL_SUMMON_ARCUDA, SkillColumn::Life>()[pSkill->Point+i-1]);
 			break;
 		case SKILL_SNIPPY_FEAR:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Snippy_Fear_Damage[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, Add_CriticalName, "%d%s\r",Snippy_Fear_Critical[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",Snippy_Fear_Range[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_SNIPPY_FEAR, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, Add_CriticalName, "%d%s\r",SkillLevels<SKILL_SNIPPY_FEAR, SkillColumn::Critical>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",SkillLevels<SKILL_SNIPPY_FEAR, SkillColumn::Range>()[pSkill->Point+i-1]);
 			break;
 		// Priestess and Magician tier 5
 		case SKILL_SPIRIT_IMPACT:
-			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Spirit_Impact_Damage[pSkill->Point+i-1].Base[0],Spirit_Impact_Damage[pSkill->Point+i-1].Base[1]);
-			AddSkillInfoLine(LineCount, Area17, "%d\r",Spirit_Impact_Range[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",SkillLevelSpells<SKILL_SPIRIT_IMPACT, SkillColumn::Damage>()[pSkill->Point+i-1].Base[0],SkillLevelSpells<SKILL_SPIRIT_IMPACT, SkillColumn::Damage>()[pSkill->Point+i-1].Base[1]);
+			AddSkillInfoLine(LineCount, Area17, "%d\r",SkillLevels<SKILL_SPIRIT_IMPACT, SkillColumn::Range>()[pSkill->Point+i-1]);
 			break;
 		case SKILL_PIERCING_ICE:
-			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Piercing_Ice_Damage[pSkill->Point+i-1][0],Piercing_Ice_Damage[pSkill->Point+i-1][1]);
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Piercing_Ice_Percent[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",SkillLevelRanges<SKILL_PIERCING_ICE, SkillColumn::Damage>()[pSkill->Point+i-1][0],SkillLevelRanges<SKILL_PIERCING_ICE, SkillColumn::Damage>()[pSkill->Point+i-1][1]);
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_PIERCING_ICE, SkillColumn::Percent>()[pSkill->Point+i-1],"%");
 			break;
 		case SKILL_SUMMON_RAMIEL:
-			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Summon_Ramiel_Damage[pSkill->Point+i-1][0],Summon_Ramiel_Damage[pSkill->Point+i-1][1]);
-			AddSkillInfoLine(LineCount, UserBlockPercent4, "%d%s\r",Summon_Ramiel_Block[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, AttackDelay3, "%d\r",Summon_Ramiel_Delay[pSkill->Point+i-1]);
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Summon_Ramiel_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",SkillLevelRanges<SKILL_SUMMON_RAMIEL, SkillColumn::Damage>()[pSkill->Point+i-1][0],SkillLevelRanges<SKILL_SUMMON_RAMIEL, SkillColumn::Damage>()[pSkill->Point+i-1][1]);
+			AddSkillInfoLine(LineCount, UserBlockPercent4, "%d%s\r",SkillLevels<SKILL_SUMMON_RAMIEL, SkillColumn::Block>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, AttackDelay3, "%d\r",SkillLevels<SKILL_SUMMON_RAMIEL, SkillColumn::Delay>()[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_SUMMON_RAMIEL, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 			break;
 		case SKILL_BLESSING_KRISHNA:
-			AddSkillInfoLine(LineCount, IncreDefense, "%d%s\r",Blessing_Krishna_Defense[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, AddAbsorb4, "%d\r",Blessing_Krishna_Absorb[pSkill->Point+i-1]);
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Blessing_Krishna_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, IncreDefense, "%d%s\r",SkillLevels<SKILL_BLESSING_KRISHNA, SkillColumn::Defense>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, AddAbsorb4, "%d\r",SkillLevels<SKILL_BLESSING_KRISHNA, SkillColumn::Absorb>()[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_BLESSING_KRISHNA, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 			break;
 		case SKILL_SILRAPHIM:
-			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Silraphim_Damage[pSkill->Point+i-1].Base[0],Silraphim_Damage[pSkill->Point+i-1].Base[1]);
-			AddSkillInfoLine(LineCount, Area17, "%d\r",Silraphim_Range[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",SkillLevelSpells<SKILL_SILRAPHIM, SkillColumn::Damage>()[pSkill->Point+i-1].Base[0],SkillLevelSpells<SKILL_SILRAPHIM, SkillColumn::Damage>()[pSkill->Point+i-1].Base[1]);
+			AddSkillInfoLine(LineCount, Area17, "%d\r",SkillLevels<SKILL_SILRAPHIM, SkillColumn::Range>()[pSkill->Point+i-1]);
 			break;
 		case SKILL_VIS_TENUS:
-			AddSkillInfoLine(LineCount, DecreLifeName, "%d%s\r",Vis_Tenus_Life[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, sinDecreDamage, "%d%s\r",Vis_Tenus_Damage[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Vis_Tenus_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, DecreLifeName, "%d%s\r",SkillLevels<SKILL_VIS_TENUS, SkillColumn::Life>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, sinDecreDamage, "%d%s\r",SkillLevels<SKILL_VIS_TENUS, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_VIS_TENUS, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 			break;
 		case SKILL_PRIMA_IGNIS:
-			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Prima_Ignis_Damage[pSkill->Point+i-1][0],Prima_Ignis_Damage[pSkill->Point+i-1][1]);
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Prima_Ignis_Percent[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",SkillLevelRanges<SKILL_PRIMA_IGNIS, SkillColumn::Damage>()[pSkill->Point+i-1][0],SkillLevelRanges<SKILL_PRIMA_IGNIS, SkillColumn::Damage>()[pSkill->Point+i-1][1]);
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_PRIMA_IGNIS, SkillColumn::Percent>()[pSkill->Point+i-1],"%");
 			break;
 		case SKILL_THIRD_ANIMA:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Third_Anima_Damage[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, DecreMaxMana5, "%d%s\r",Third_Anima_ManaLoss[pSkill->Point+i-1],"%");
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Third_Anima_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_THIRD_ANIMA, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DecreMaxMana5, "%d%s\r",SkillLevels<SKILL_THIRD_ANIMA, SkillColumn::ManaLoss>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_THIRD_ANIMA, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 			break;
 		/////////////////////파이터 
 		case SKILL_MELEE_MASTERY: 
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Melee_Mastery_DamagePercent[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_MELEE_MASTERY, SkillColumn::DamagePercent>()[pSkill->Point+i-1],"%");
 			//임의대로 한줄을 더 넣어준다 
 			lstrcat(szSkillInfoBuff,"\r"); 
 			lstrcpy(szTempSkillDoc2,"\r");
@@ -2899,18 +2892,18 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 
 			break;
 		case SKILL_FIRE_ATTRIBUTE:
-			AddSkillInfoLine(LineCount, FireName, "%d\r",PlusFire[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, FireName, "%d\r",SkillLevels<SKILL_FIRE_ATTRIBUTE, SkillColumn::Percent>()[pSkill->Point+i-1]);
 
 			break;
 		case SKILL_RAVING:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Raving_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_RAVING, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 
-			AddSkillInfoLine(LineCount, HitNumName, "%d\r",Ravind_Speed[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, HitNumName, "%d\r",SkillLevels<SKILL_RAVING, SkillColumn::Speed>()[pSkill->Point+i-1]);
 
 			lstrcpy(szTempSkillDoc,DecreLifeName);
 			lstrcat(szSkillInfoBuff,szTempSkillDoc);
 
-			sinTemp1 = (int)(Raving_UseLife[pSkill->Point+i-1]*10);
+			sinTemp1 = (int)(SkillLevelRates<SKILL_RAVING, SkillColumn::UseLife>()[pSkill->Point+i-1]*10);
 			RightSpot = sinTemp1 %10;
 			LeftSpot  = (sinTemp1-RightSpot)/10;
 
@@ -2919,71 +2912,71 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			LineCount++;
 			break;
 		case SKILL_IMPACT:
-			AddSkillInfoLine(LineCount, Attck_RateAdd, "%d\r",Impact_Attack_Rating[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, Attck_RateAdd, "%d\r",SkillLevels<SKILL_IMPACT, SkillColumn::AttackRating>()[pSkill->Point+i-1]);
 
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Impact_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_IMPACT, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 			break;
 
 		case SKILL_TRIPLE_IMPACT:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",T_Impact_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_TRIPLE_IMPACT, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 
-			AddSkillInfoLine(LineCount, HitNumName, "%d\r",T_Impact_Hit[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, HitNumName, "%d\r",SkillLevels<SKILL_TRIPLE_IMPACT, SkillColumn::Hit>()[pSkill->Point+i-1]);
 			break;
 
 		case SKILL_BRUTAL_SWING:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",B_Swing_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_BRUTAL_SWING, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 
-			AddSkillInfoLine(LineCount, Add_CriticalName, "%d%s\r",B_Swing_Critical[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, Add_CriticalName, "%d%s\r",SkillLevels<SKILL_BRUTAL_SWING, SkillColumn::Critical>()[pSkill->Point+i-1],"%");
 			break;
 		case SKILL_ROAR:
-			AddSkillInfoLine(LineCount, StunRage, "%d\r",Roar_Range[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, StunRage, "%d\r",SkillLevels<SKILL_ROAR, SkillColumn::Range>()[pSkill->Point+i-1]);
 
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Roar_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_ROAR, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 			break;
 
 		case SKILL_RAGE_OF_ZECRAM:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",R_Zecram_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_RAGE_OF_ZECRAM, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 
-			AddSkillInfoLine(LineCount, FireAttackDamageAdd, "%d%s\r",R_Zecram_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, FireAttackDamageAdd, "%d%s\r",SkillLevels<SKILL_RAGE_OF_ZECRAM, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 			break;
 
 		case SKILL_CONCENTRATION:
-			AddSkillInfoLine(LineCount, Attck_RateAdd5, "%d\r",Concentration_AttackRate[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, Attck_RateAdd5, "%d\r",SkillLevels<SKILL_CONCENTRATION, SkillColumn::AttackRate>()[pSkill->Point+i-1]);
 
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Concentration_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_CONCENTRATION, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 			
 
 			break;
 
 		case SKILL_AVANGING_CRASH:
-			AddSkillInfoLine(LineCount, AddAttack_Rate9, "%d%s\r",A_Crash_AttackRate[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, AddAttack_Rate9, "%d%s\r",SkillLevels<SKILL_AVANGING_CRASH, SkillColumn::AttackRate>()[pSkill->Point+i-1],"%");
 
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",A_Crash_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_AVANGING_CRASH, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 
 			break;
 		case SKILL_SWIFT_AXE:
 
-			AddSkillInfoLine(LineCount, Attack_SpeedAdd, "%d%s\r",Swift_Axe_Speed[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, Attack_SpeedAdd, "%d%s\r",SkillLevels<SKILL_SWIFT_AXE, SkillColumn::Speed>()[pSkill->Point+i-1],"%");
 
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Swift_Axe_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_SWIFT_AXE, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 
 			break;
 		case SKILL_BONE_CRASH:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",B_Crash_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_BONE_CRASH, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 
-			AddSkillInfoLine(LineCount, DemonDamage4, "%d%s\r",B_Crash_DemonDamage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DemonDamage4, "%d%s\r",SkillLevels<SKILL_BONE_CRASH, SkillColumn::DemonDamage>()[pSkill->Point+i-1],"%");
 
 			break;
 			
 		/////////////////////파이크맨
 		case SKILL_PIKE_WIND:
-			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Pike_Wind_Damage[pSkill->Point+i-1][0],Pike_Wind_Damage[pSkill->Point+i-1][1]);
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",SkillLevelRanges<SKILL_PIKE_WIND, SkillColumn::Damage>()[pSkill->Point+i-1][0],SkillLevelRanges<SKILL_PIKE_WIND, SkillColumn::Damage>()[pSkill->Point+i-1][1]);
 
-			AddSkillInfoLine(LineCount, Push_AreaName, "%d\r",Pike_Wind_Push_Lenght[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, Push_AreaName, "%d\r",SkillLevels<SKILL_PIKE_WIND, SkillColumn::PushLength>()[pSkill->Point+i-1]);
 			break;
 
 		case SKILL_ICE_ATTRIBUTE:
-			AddSkillInfoLine(LineCount, IceName, "%d\r",PlusIce[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, IceName, "%d\r",SkillLevels<SKILL_ICE_ATTRIBUTE, SkillColumn::Percent>()[pSkill->Point+i-1]);
 			//임의대로 한줄을 더 넣어준다 
 			lstrcat(szSkillInfoBuff,"\r"); 
 			lstrcpy(szTempSkillDoc2,"\r");
@@ -2993,33 +2986,33 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 
 			break;
 		case SKILL_CRITICAL_HIT:
-			AddSkillInfoLine(LineCount, Add_CriticalName, "%d%s\r",Critical_Hit_Critical[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, Add_CriticalName, "%d%s\r",SkillLevels<SKILL_CRITICAL_HIT, SkillColumn::Critical>()[pSkill->Point+i-1],"%");
 			break;
 
 		case SKILL_JUMPING_CRASH:
-			AddSkillInfoLine(LineCount, Attck_RateAdd, "%d%s\r",Jumping_Crash_Attack_Rating[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, Attck_RateAdd, "%d%s\r",SkillLevels<SKILL_JUMPING_CRASH, SkillColumn::AttackRating>()[pSkill->Point+i-1],"%");
 
-			AddSkillInfoLine(LineCount, PlusDamageName, "%d%s\r",Jumping_Crash_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, PlusDamageName, "%d%s\r",SkillLevels<SKILL_JUMPING_CRASH, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 			break;
 
 		case SKILL_GROUND_PIKE:
 
-			AddSkillInfoLine(LineCount, sinG_Pike_Time3, "%d\r",G_Pike_Time[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, sinG_Pike_Time3, "%d\r",SkillLevels<SKILL_GROUND_PIKE, SkillColumn::Time>()[pSkill->Point+i-1]);
 
 
-			AddSkillInfoLine(LineCount, IceAttackDamageAdd, "%d-%d\r",G_Pike_Damage[pSkill->Point+i-1][0],G_Pike_Damage[pSkill->Point+i-1][1]);
+			AddSkillInfoLine(LineCount, IceAttackDamageAdd, "%d-%d\r",SkillLevelRanges<SKILL_GROUND_PIKE, SkillColumn::Damage>()[pSkill->Point+i-1][0],SkillLevelRanges<SKILL_GROUND_PIKE, SkillColumn::Damage>()[pSkill->Point+i-1][1]);
 
-			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",G_Pike_Range[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",SkillLevels<SKILL_GROUND_PIKE, SkillColumn::Range>()[pSkill->Point+i-1]);
 			break;
 
 		case SKILL_TORNADO:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Tornado_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_TORNADO, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 
-			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",Tornado_Range[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",SkillLevels<SKILL_TORNADO, SkillColumn::Range>()[pSkill->Point+i-1]);
 			break;
 	
 		case SKILL_WEAPONE_DEFENCE_MASTERY:
-			AddSkillInfoLine(LineCount, DefenseRateIncre, "%d%s\r",W_D_Mastery_Block[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DefenseRateIncre, "%d%s\r",SkillLevels<SKILL_WEAPONE_DEFENCE_MASTERY, SkillColumn::Block>()[pSkill->Point+i-1],"%");
 			//임의대로 한줄을 더 넣어준다 
 			lstrcat(szSkillInfoBuff,"\r"); 
 			lstrcpy(szTempSkillDoc2,"\r");
@@ -3030,9 +3023,9 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			break;
 
 		case SKILL_EXPANSION:
-			AddSkillInfoLine(LineCount, WeaponSizeName, "%d%s\r",Expansion_Size[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, WeaponSizeName, "%d%s\r",SkillLevels<SKILL_EXPANSION, SkillColumn::Size>()[pSkill->Point+i-1],"%");
 
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Expansion_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_EXPANSION, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 
 			break;
 		case SKILL_VENOM_SPEAR:
@@ -3043,42 +3036,32 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 				PlusMinD = cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.Damage[0];
 				PlusMaxD = cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.Damage[1];
 			}
-			AddSkillInfoLine(LineCount, PoisonDamage3, "%d-%d\r",VenomSpear_Damage[pSkill->Point+i-1][0],VenomSpear_Damage[pSkill->Point+i-1][1]);
+			AddSkillInfoLine(LineCount, PoisonDamage3, "%d-%d\r",SkillLevelRanges<SKILL_VENOM_SPEAR, SkillColumn::Damage>()[pSkill->Point+i-1][0],SkillLevelRanges<SKILL_VENOM_SPEAR, SkillColumn::Damage>()[pSkill->Point+i-1][1]);
 			
-			AddSkillInfoLine(LineCount, PikeNum4, "%d%s",VenomSpear_Num[pSkill->Point+i-1],sinNumCount3);
+			AddSkillInfoLine(LineCount, PikeNum4, "%d%s",SkillLevels<SKILL_VENOM_SPEAR, SkillColumn::Num>()[pSkill->Point+i-1],sinNumCount3);
 
-			AddSkillInfoLine(LineCount, poisoningTime, "%d%s\r",VenomSpear_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, poisoningTime, "%d%s\r",SkillLevels<SKILL_VENOM_SPEAR, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 
-			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",VenomSpear_Range[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",SkillLevels<SKILL_VENOM_SPEAR, SkillColumn::Range>()[pSkill->Point+i-1]);
 
 			break;
 
 		case SKILL_VANISH:
-			/*
-			lstrcpy(szTempSkillDoc,AddSpeed7);     
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			sinTemp1 = (int)(Vanish_Speed[pSkill->Point+i-1]*10);
-			RightSpot = sinTemp1 %10;
-			LeftSpot  = (sinTemp1-RightSpot)/10;
-			wsprintf(szTempSkillDoc2,"%d.%d\r",LeftSpot,RightSpot);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
-			*/
 
 			wsprintf(szTempSkillDoc,"%s",AfterDamage7);       
 			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",Vanish_Damage[pSkill->Point+i-1],"%");
+			wsprintf(szTempSkillDoc2,"%d%s\r",SkillLevels<SKILL_VANISH, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 
-			AddSkillInfoLine(LineCount, MonsterSight7, "%d%s\r",Vanish_Range[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, MonsterSight7, "%d%s\r",SkillLevels<SKILL_VANISH, SkillColumn::Range>()[pSkill->Point+i-1],"%");
 
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Vanish_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_VANISH, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 
 			break;
 
 		case SKILL_CRITICAL_MASTERY:
-			AddSkillInfoLine(LineCount, PlusCriticalName, "%d%s\r",Critical_Mastery_Critical[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, PlusCriticalName, "%d%s\r",SkillLevels<SKILL_CRITICAL_MASTERY, SkillColumn::Critical>()[pSkill->Point+i-1],"%");
 			//임의대로 한줄을 더 넣어준다 
 			lstrcat(szSkillInfoBuff,"\r"); 
 			lstrcpy(szTempSkillDoc2,"\r");
@@ -3088,7 +3071,7 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			break;
 
 		case SKILL_CHAIN_LANCE:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Chain_Lance_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_CHAIN_LANCE, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 
 			/*
 			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d\r",Chain_Lance_AttackRate[pSkill->Point+i-1]);
@@ -3097,12 +3080,12 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 
 		///////////////////// 아쳐 
 		case SKILL_SCOUT_HAWK:  
-			AddSkillInfoLine(LineCount, Attck_RateAdd, "%d%s\r",Scout_Hawk_Attack_Rate[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, Attck_RateAdd, "%d%s\r",SkillLevels<SKILL_SCOUT_HAWK, SkillColumn::AttackRate>()[pSkill->Point+i-1],"%");
 
-			AddSkillInfoLine(LineCount, HwakRotationNum, "%d%s\r",Scout_Hawk_UseTime[pSkill->Point+i-1],sinNum7);
+			AddSkillInfoLine(LineCount, HwakRotationNum, "%d%s\r",SkillLevels<SKILL_SCOUT_HAWK, SkillColumn::Time>()[pSkill->Point+i-1],sinNum7);
 			break;
 		case SKILL_SHOOTING_MASTERY:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",S_Mastery_DamagePercent[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_SHOOTING_MASTERY, SkillColumn::DamagePercent>()[pSkill->Point+i-1],"%");
 			//임의대로 한줄을 더 넣어준다 
 			lstrcat(szSkillInfoBuff,"\r"); 
 			lstrcpy(szTempSkillDoc2,"\r");
@@ -3112,17 +3095,17 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 
 			break;
 		case SKILL_WIND_ARROW:
-			AddSkillInfoLine(LineCount, WeaponSpeedAddName, "%d\r",Wind_Arrow_Speed[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, WeaponSpeedAddName, "%d\r",SkillLevels<SKILL_WIND_ARROW, SkillColumn::Speed>()[pSkill->Point+i-1]);
 
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Wind_Arrow_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_WIND_ARROW, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 			break;
 		case SKILL_PERFECT_AIM:
-			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d%s\r",Perfect_Aim_Attack_Rate[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d%s\r",SkillLevels<SKILL_PERFECT_AIM, SkillColumn::AttackRate>()[pSkill->Point+i-1],"%");
 
-			AddSkillInfoLine(LineCount, DamageAddName, "%d+(LV/%d)\r",Perfect_Aim_Damage[pSkill->Point+i-1],Perfect_Aim_Damage_LV[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, DamageAddName, "%d+(LV/%d)\r",SkillLevels<SKILL_PERFECT_AIM, SkillColumn::Damage>()[pSkill->Point+i-1],SkillLevels<SKILL_PERFECT_AIM, SkillColumn::LevelDivisor>()[pSkill->Point+i-1]);
 			break;
 		case SKILL_DIONS_EYE:
-			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d%s\r",D_Eye_Attack_Rate[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d%s\r",SkillLevels<SKILL_DIONS_EYE, SkillColumn::AttackRate>()[pSkill->Point+i-1],"%");
 			//임의대로 한줄을 더 넣어준다 
 			lstrcat(szSkillInfoBuff,"\r"); 
 			lstrcpy(szTempSkillDoc2,"\r");
@@ -3132,60 +3115,57 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			break;
 
 		case SKILL_FALCON:
-			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Falcon_Damage[pSkill->Point+i-1][0],Falcon_Damage[pSkill->Point+i-1][1]);
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",SkillLevelRanges<SKILL_FALCON, SkillColumn::Damage>()[pSkill->Point+i-1][0],SkillLevelRanges<SKILL_FALCON, SkillColumn::Damage>()[pSkill->Point+i-1][1]);
 
-			AddSkillInfoLine(LineCount, CountinueTime, "%d\r",Falcon_Time[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d\r",SkillLevels<SKILL_FALCON, SkillColumn::Time>()[pSkill->Point+i-1]);
 			break;
 
 		case SKILL_ARROW_OF_RAGE:
 
-			AddSkillInfoLine(LineCount, DamageAddName, "LV/%d\r",A_Rage_Damage[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, DamageAddName, "LV/%d\r",SkillLevels<SKILL_ARROW_OF_RAGE, SkillColumn::Damage>()[pSkill->Point+i-1]);
 
-			AddSkillInfoLine(LineCount, AttackAreaName, "%d\r",A_Rage_Area[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, AttackAreaName, "%d\r",SkillLevels<SKILL_ARROW_OF_RAGE, SkillColumn::Area>()[pSkill->Point+i-1]);
 			break;
 
 		case SKILL_AVALANCHE:
-			AddSkillInfoLine(LineCount, WeaponSpeedAddName, "%d\r",Avalanche_Speed[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, WeaponSpeedAddName, "%d\r",SkillLevels<SKILL_AVALANCHE, SkillColumn::Speed>()[pSkill->Point+i-1]);
 
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Avalanche_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_AVALANCHE, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 
-			AddSkillInfoLine(LineCount, SeriesShootingCount, "%d\r",Avalanche_ArrowNum[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, SeriesShootingCount, "%d\r",SkillLevels<SKILL_AVALANCHE, SkillColumn::ArrowNum>()[pSkill->Point+i-1]);
 			break;
 		case SKILL_ELEMENTAL_SHOT:
-			AddSkillInfoLine(LineCount, FireDamage, "%d-%d\r",Elemental_Shot_Fire[pSkill->Point+i-1][0],Elemental_Shot_Fire[pSkill->Point+i-1][1]);
+			AddSkillInfoLine(LineCount, FireDamage, "%d-%d\r",SkillLevelRanges<SKILL_ELEMENTAL_SHOT, SkillColumn::Fire>()[pSkill->Point+i-1][0],SkillLevelRanges<SKILL_ELEMENTAL_SHOT, SkillColumn::Fire>()[pSkill->Point+i-1][1]);
 
-			/*
-			AddSkillInfoLine(LineCount, IceDamage, "%d-%d\r",Elemental_Shot_Ice[pSkill->Point+i-1][0],Elemental_Shot_Ice[pSkill->Point+i-1][1]);
-			*/
 
-			AddSkillInfoLine(LineCount, LightningDamage, "%d-%d\r",Elemental_Shot_Lightning[pSkill->Point+i-1][0],Elemental_Shot_Lightning[pSkill->Point+i-1][1]);
+			AddSkillInfoLine(LineCount, LightningDamage, "%d-%d\r",SkillLevelRanges<SKILL_ELEMENTAL_SHOT, SkillColumn::Lightning>()[pSkill->Point+i-1][0],SkillLevelRanges<SKILL_ELEMENTAL_SHOT, SkillColumn::Lightning>()[pSkill->Point+i-1][1]);
 
 			break;
 
 		case SKILL_GOLDEN_FALCON:
-			AddSkillInfoLine(LineCount, SpiritFalconDamage2, "%d%s\r",Golden_Falcon_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, SpiritFalconDamage2, "%d%s\r",SkillLevels<SKILL_GOLDEN_FALCON, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 
 			lstrcpy(szTempSkillDoc,LifeGegenPlus);     
 			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			sinTemp1 = (int)(Golden_Falcon_LifeRegen[pSkill->Point+i-1]*10);
+			sinTemp1 = (int)(SkillLevelRates<SKILL_GOLDEN_FALCON, SkillColumn::LifeRegen>()[pSkill->Point+i-1]*10);
 			RightSpot = sinTemp1 %10;
 			LeftSpot  = (sinTemp1-RightSpot)/10;
 			wsprintf(szTempSkillDoc2,"%d.%d\r",LeftSpot,RightSpot);
 			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 
-			AddSkillInfoLine(LineCount, CountinueTime, "%d\r",Golden_Falcon_Time[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d\r",SkillLevels<SKILL_GOLDEN_FALCON, SkillColumn::Time>()[pSkill->Point+i-1]);
 
 			break;
 
 		case SKILL_BOMB_SHOT:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",BombShot_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_BOMB_SHOT, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 
-			AddSkillInfoLine(LineCount, DemonDamage4, "%d%s\r",BombShot_DemonDamage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DemonDamage4, "%d%s\r",SkillLevels<SKILL_BOMB_SHOT, SkillColumn::DemonDamage>()[pSkill->Point+i-1],"%");
 
-			AddSkillInfoLine(LineCount, PlusDamage4, "%d-%d\r",BombShot_AddDamage[pSkill->Point+i-1][0],BombShot_AddDamage[pSkill->Point+i-1][1]);
+			AddSkillInfoLine(LineCount, PlusDamage4, "%d-%d\r",SkillLevelRanges<SKILL_BOMB_SHOT, SkillColumn::AddDamage>()[pSkill->Point+i-1][0],SkillLevelRanges<SKILL_BOMB_SHOT, SkillColumn::AddDamage>()[pSkill->Point+i-1][1]);
 
-			AddSkillInfoLine(LineCount, Area18, "%d\r",BombShot_Area[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, Area18, "%d\r",SkillLevels<SKILL_BOMB_SHOT, SkillColumn::Area>()[pSkill->Point+i-1]);
 
 			break;
 		case SKILL_PERFORATION:
@@ -3193,11 +3173,11 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			AddSkillInfoLine(LineCount, PiercingPercent, "%d%s\r",Perforation_Percent[pSkill->Point+i-1],"%");
 */
 
-			AddSkillInfoLine(LineCount, AddShootingRange, "%d\r",Perforation_Attack_Range[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, AddShootingRange, "%d\r",SkillLevels<SKILL_PERFORATION, SkillColumn::AttackRange>()[pSkill->Point+i-1]);
 
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Perforation_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_PERFORATION, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 
-			AddSkillInfoLine(LineCount, Add_CriticalName, "%d%s\r",Perforation_Critical[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, Add_CriticalName, "%d%s\r",SkillLevels<SKILL_PERFORATION, SkillColumn::Critical>()[pSkill->Point+i-1],"%");
 /*
 			//사정거리 빠졌음 (잠쉬 대기)
 			AddSkillInfoLine(LineCount, AddShootingRange, "%d\r",30);
@@ -3209,7 +3189,7 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 		
 		//////////////// 나이트 그룹 
 		case SKILL_SWORD_BLAST:
-			AddSkillInfoLine(LineCount, DamageName, "%d-%d(+LV/2)\r",Sword_Blast_Damage[pSkill->Point+i-1][0],Sword_Blast_Damage[pSkill->Point+i-1][1]);
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d(+LV/2)\r",SkillLevelRanges<SKILL_SWORD_BLAST, SkillColumn::Damage>()[pSkill->Point+i-1][0],SkillLevelRanges<SKILL_SWORD_BLAST, SkillColumn::Damage>()[pSkill->Point+i-1][1]);
 			/*
 			lstrcpy(szTempSkillDoc,sinMaxDamageAdd);
 			lstrcat(szSkillInfoBuff,szTempSkillDoc);
@@ -3218,7 +3198,7 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			LineCount++;
 			*/
 
-			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",Sword_Blast_ShootingRange[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",SkillLevels<SKILL_SWORD_BLAST, SkillColumn::ShootingRange>()[pSkill->Point+i-1]);
 			/*
 			lstrcpy(szTempSkillDoc,sinDamagePiercing);
 			lstrcat(szSkillInfoBuff,szTempSkillDoc);
@@ -3228,13 +3208,13 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			*/
 		break;
 		case SKILL_HOLY_BODY:
-			AddSkillInfoLine(LineCount, IncreAsorb, "%d%s\r",HolyBody_Absorb[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, IncreAsorb, "%d%s\r",SkillLevels<SKILL_HOLY_BODY, SkillColumn::Absorb>()[pSkill->Point+i-1],"%");
 
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",HolyBody_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_HOLY_BODY, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 
 		break;
 		case SKILL_PHYSICAL_TRANING: 
-			AddSkillInfoLine(LineCount, sinAddStamina, "%d%s\r",P_Traning_Stamina[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, sinAddStamina, "%d%s\r",SkillLevels<SKILL_PHYSICAL_TRANING, SkillColumn::Stamina>()[pSkill->Point+i-1],"%");
 			//임의대로 한줄을 더 넣어준다 
 			lstrcat(szSkillInfoBuff,"\r"); 
 			lstrcpy(szTempSkillDoc2,"\r");
@@ -3244,41 +3224,41 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 
 		break;
 		case SKILL_DOUBLE_CRASH:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",D_Crash_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_DOUBLE_CRASH, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 
-			AddSkillInfoLine(LineCount, Add_CriticalName, "%d%s\r",D_Crash_Critical[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, Add_CriticalName, "%d%s\r",SkillLevels<SKILL_DOUBLE_CRASH, SkillColumn::Critical>()[pSkill->Point+i-1],"%");
 
 		break;
 		case SKILL_HOLY_VALOR:
 			AddSkillInfoLine(LineCount, PartyArea7, "%d\r",300);
 
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Holy_Valor_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_HOLY_VALOR, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Holy_Valor_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_HOLY_VALOR, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 
 		break;
 		case SKILL_BRANDISH:
-			AddSkillInfoLine(LineCount, Area17, "%d\r",Brandish_Range[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, Area17, "%d\r",SkillLevels<SKILL_BRANDISH, SkillColumn::Range>()[pSkill->Point+i-1]);
 
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Brandish_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_BRANDISH, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 			
 		break;
 		case SKILL_PIERCING:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Piercing_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_PIERCING, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 
-			AddSkillInfoLine(LineCount, AddAttack_Rate9, "%d\r",Piercing_Attack_Rating[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, AddAttack_Rate9, "%d\r",SkillLevels<SKILL_PIERCING, SkillColumn::AttackRating>()[pSkill->Point+i-1]);
 
 			AddSkillInfoLine(LineCount, PiercingRange, "%d\r",110);
 		break;
 		case SKILL_DRASTIC_SPIRIT:
-			AddSkillInfoLine(LineCount, IncreDefense, "%d%s\r",Drastic_Spirit_Defense[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, IncreDefense, "%d%s\r",SkillLevels<SKILL_DRASTIC_SPIRIT, SkillColumn::Defense>()[pSkill->Point+i-1],"%");
 
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Drastic_Spirit_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_DRASTIC_SPIRIT, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 
 		break;
 
 		case SKILL_SWORD_MASTERY:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Sword_Mastery_DamagePercent[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_SWORD_MASTERY, SkillColumn::DamagePercent>()[pSkill->Point+i-1],"%");
 			//임의대로 한줄을 더 넣어준다 
 			lstrcat(szSkillInfoBuff,"\r"); 
 			lstrcpy(szTempSkillDoc2,"\r");
@@ -3288,28 +3268,28 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 
 		break;
 		case SKILL_DIVINE_INHALATION:
-			AddSkillInfoLine(LineCount, IncreBlock, "%d%s\r",D_Inhalation_Block[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, IncreBlock, "%d%s\r",SkillLevels<SKILL_DIVINE_INHALATION, SkillColumn::Block>()[pSkill->Point+i-1],"%");
 
-			AddSkillInfoLine(LineCount, DamageToLife, "%d%s\r",D_Inhalation_Life[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageToLife, "%d%s\r",SkillLevels<SKILL_DIVINE_INHALATION, SkillColumn::Life>()[pSkill->Point+i-1],"%");
 
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",D_Inhalation_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_DIVINE_INHALATION, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 
 		break;
 
 		case SKILL_HOLY_INCANTATION:
-			AddSkillInfoLine(LineCount, MyMonster7, "%d%s\r",H_Incantation_Success[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, MyMonster7, "%d%s\r",SkillLevels<SKILL_HOLY_INCANTATION, SkillColumn::Success>()[pSkill->Point+i-1],"%");
 
-			AddSkillInfoLine(LineCount, LifeIncre4, "%d%s\r",H_Incantation_AddLife[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, LifeIncre4, "%d%s\r",SkillLevels<SKILL_HOLY_INCANTATION, SkillColumn::AddLife>()[pSkill->Point+i-1],"%");
 
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",H_Incantation_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_HOLY_INCANTATION, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 
 		break;
 		case SKILL_GRAND_CROSS:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Grand_Cross_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_GRAND_CROSS, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 
-			AddSkillInfoLine(LineCount, AddAttack_Rate9, "%d%s\r",Grand_Cross_AttackRate[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, AddAttack_Rate9, "%d%s\r",SkillLevels<SKILL_GRAND_CROSS, SkillColumn::AttackRate>()[pSkill->Point+i-1],"%");
 			
-			AddSkillInfoLine(LineCount, UndeadDamage3, "%d%s\r",Grand_Cross_UndeadDamage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, UndeadDamage3, "%d%s\r",SkillLevels<SKILL_GRAND_CROSS, SkillColumn::UndeadDamage>()[pSkill->Point+i-1],"%");
 			
 		break;
 
@@ -3326,22 +3306,19 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 
-			AddSkillInfoLine(LineCount, DamageName, "%d-%d(+LV/5)\r",S_Strike_Damage[pSkill->Point+i-1][0],S_Strike_Damage[pSkill->Point+i-1][1]);
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d(+LV/5)\r",SkillLevelRanges<SKILL_SHIELD_STRIKE, SkillColumn::Damage>()[pSkill->Point+i-1][0],SkillLevelRanges<SKILL_SHIELD_STRIKE, SkillColumn::Damage>()[pSkill->Point+i-1][1]);
 
-			/*
-			AddSkillInfoLine(LineCount, StuneRate, "%d%s\r",S_Strike_Stun[pSkill->Point+i-1],"%");
-			*/
 
 		break;
 		
 		case SKILL_FARINA:
-			AddSkillInfoLine(LineCount, WeaponSpeedAddName, "%d\r",Farina_Speed[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, WeaponSpeedAddName, "%d\r",SkillLevels<SKILL_FARINA, SkillColumn::Speed>()[pSkill->Point+i-1]);
 
-			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d%s\r",Farina_AttackRate[pSkill->Point+i-1],"(+LV)");
+			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d%s\r",SkillLevels<SKILL_FARINA, SkillColumn::AttackRate>()[pSkill->Point+i-1],"(+LV)");
 
 		break;
 		case SKILL_THROWING_MASTERY:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",T_Mastery_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_THROWING_MASTERY, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 			//임의대로 한줄을 더 넣어준다 
 			lstrcat(szSkillInfoBuff,"\r"); 
 			lstrcpy(szTempSkillDoc2,"\r");
@@ -3350,55 +3327,52 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 
 		break;
 		case SKILL_VIGOR_SPEAR:
-			AddSkillInfoLine(LineCount, sinAddDamage7, "%d-%d+(LV/2)\r",V_Spear_Damage[pSkill->Point+i-1][0],V_Spear_Damage[pSkill->Point+i-1][1]);
+			AddSkillInfoLine(LineCount, sinAddDamage7, "%d-%d+(LV/2)\r",SkillLevelRanges<SKILL_VIGOR_SPEAR, SkillColumn::Damage>()[pSkill->Point+i-1][0],SkillLevelRanges<SKILL_VIGOR_SPEAR, SkillColumn::Damage>()[pSkill->Point+i-1][1]);
 
 		break;
 
 		case SKILL_WINDY:
-			AddSkillInfoLine(LineCount, IncreWeaponAttack_RateName, "%d%s\r",Windy_Attack_Rating[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, IncreWeaponAttack_RateName, "%d%s\r",SkillLevels<SKILL_WINDY, SkillColumn::AttackRating>()[pSkill->Point+i-1],"%");
 
 			AddSkillInfoLine(LineCount, AddShootingRange, "%d\r",30);
 
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Windy_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_WINDY, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 			
 
 		break;
 		case SKILL_TWIST_JAVELIN:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Twist_Javelin_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_TWIST_JAVELIN, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 
-			AddSkillInfoLine(LineCount, AddAttack_Rate9, "%d%s\r",Twist_Javelin_Attack_Rating[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, AddAttack_Rate9, "%d%s\r",SkillLevels<SKILL_TWIST_JAVELIN, SkillColumn::AttackRating>()[pSkill->Point+i-1],"%");
 
 		break;
 		case SKILL_SOUL_SUCKER:
-			AddSkillInfoLine(LineCount, LifeAbsorb, "%d%s\r",Soul_Sucker_Absorb[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, LifeAbsorb, "%d%s\r",SkillLevels<SKILL_SOUL_SUCKER, SkillColumn::Absorb>()[pSkill->Point+i-1],"%");
 		break;
 		case SKILL_FIRE_JAVELIN:
-			AddSkillInfoLine(LineCount, FireDamage, "%d-%d+(LV/3)\r",Fire_Javelin_Damage[pSkill->Point+i-1][0],Fire_Javelin_Damage[pSkill->Point+i-1][1]);
+			AddSkillInfoLine(LineCount, FireDamage, "%d-%d+(LV/3)\r",SkillLevelRanges<SKILL_FIRE_JAVELIN, SkillColumn::Damage>()[pSkill->Point+i-1][0],SkillLevelRanges<SKILL_FIRE_JAVELIN, SkillColumn::Damage>()[pSkill->Point+i-1][1]);
 		break;
 		case SKILL_SPLIT_JAVELIN:
-			AddSkillInfoLine(LineCount, AttackNum3, "%d\r",Split_Javelin_AttackNum[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, AttackNum3, "%d\r",SkillLevels<SKILL_SPLIT_JAVELIN, SkillColumn::AttackNum>()[pSkill->Point+i-1]);
 
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Split_Javelin_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_SPLIT_JAVELIN, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 
-			AddSkillInfoLine(LineCount, sinAbilityName[5], "%d%s\r",Split_Javelin_AttackRate[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, sinAbilityName[5], "%d%s\r",SkillLevels<SKILL_SPLIT_JAVELIN, SkillColumn::AttackRate>()[pSkill->Point+i-1],"%");
 
-			/*
-			AddSkillInfoLine(LineCount, AttackRateMinus, "-%d%s\r",Split_Javelin_AttackRate[pSkill->Point+i-1],"%");
-			*/
 
 		break;
 		
 		case SKILL_TRIUMPH_OF_VALHALLA:
-			AddSkillInfoLine(LineCount, MaxDamagePlus2, "%d+(LV/4)\r",T_Of_Valhalla_Damage[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, MaxDamagePlus2, "%d+(LV/4)\r",SkillLevels<SKILL_TRIUMPH_OF_VALHALLA, SkillColumn::Damage>()[pSkill->Point+i-1]);
 
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",T_Of_Valhalla_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_TRIUMPH_OF_VALHALLA, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 
 		break;
 		case SKILL_LIGHTNING_JAVELIN:
-			AddSkillInfoLine(LineCount, LightningAddDamage3, "%d-%d+(LV/3)\r",Lightning_Javelin_Damage[pSkill->Point+i-1][0],Lightning_Javelin_Damage[pSkill->Point+i-1][1]);
+			AddSkillInfoLine(LineCount, LightningAddDamage3, "%d-%d+(LV/3)\r",SkillLevelRanges<SKILL_LIGHTNING_JAVELIN, SkillColumn::Damage>()[pSkill->Point+i-1][0],SkillLevelRanges<SKILL_LIGHTNING_JAVELIN, SkillColumn::Damage>()[pSkill->Point+i-1][1]);
 		break;
 		case SKILL_STORM_JAVELIN:
-			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",Storm_Javelin_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_STORM_JAVELIN, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 
 		break;
 
@@ -3419,7 +3393,7 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			PlusMaxD += sinChar->Spirit/6;
 			
 
-			AddSkillInfoLine(LineCount, sinAddLife, "%d(+%d)-%d(+%d)\r",Healing_Heal[pSkill->Point+i-1][0],PlusMinD,Healing_Heal[pSkill->Point+i-1][1],PlusMaxD);
+			AddSkillInfoLine(LineCount, sinAddLife, "%d(+%d)-%d(+%d)\r",SkillLevelRanges<SKILL_HEALING, SkillColumn::Heal>()[pSkill->Point+i-1][0],PlusMinD,SkillLevelRanges<SKILL_HEALING, SkillColumn::Heal>()[pSkill->Point+i-1][1],PlusMaxD);
 		break;
 		case SKILL_HOLY_BOLT:
 			PlusMinD = 0;
@@ -3441,7 +3415,7 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 
 			wsprintf(szTempSkillDoc,"%s",DamageName);       
 			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d(+%d)-%d(+%d)\r",HolyBolt_Damage[pSkill->Point+i-1][0],PlusMinD,HolyBolt_Damage[pSkill->Point+i-1][1],PlusMaxD);
+			wsprintf(szTempSkillDoc2,"%d(+%d)-%d(+%d)\r",SkillLevelRanges<SKILL_HOLY_BOLT, SkillColumn::Damage>()[pSkill->Point+i-1][0],PlusMinD,SkillLevelRanges<SKILL_HOLY_BOLT, SkillColumn::Damage>()[pSkill->Point+i-1][1],PlusMaxD);
 			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 
@@ -3464,13 +3438,13 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			PlusMinD += sinChar->Spirit/8;
 			PlusMaxD += sinChar->Spirit/6;
 
-			AddSkillInfoLine(LineCount, SparkDamage, "%d(+%d)-%d(+%d)\r",M_Spark_Damage[pSkill->Point+i-1][0],PlusMinD,M_Spark_Damage[pSkill->Point+i-1][1],PlusMaxD);
+			AddSkillInfoLine(LineCount, SparkDamage, "%d(+%d)-%d(+%d)\r",SkillLevelRanges<SKILL_MULTISPARK, SkillColumn::Damage>()[pSkill->Point+i-1][0],PlusMinD,SkillLevelRanges<SKILL_MULTISPARK, SkillColumn::Damage>()[pSkill->Point+i-1][1],PlusMaxD);
 
-			AddSkillInfoLine(LineCount, SparkNum7, "%d-%d%s",(M_Spark_Num[pSkill->Point+i-1]/2)+1,M_Spark_Num[pSkill->Point+i-1],sinNumCount3);
+			AddSkillInfoLine(LineCount, SparkNum7, "%d-%d%s",(SkillLevels<SKILL_MULTISPARK, SkillColumn::Num>()[pSkill->Point+i-1]/2)+1,SkillLevels<SKILL_MULTISPARK, SkillColumn::Num>()[pSkill->Point+i-1],sinNumCount3);
 
 		break;
 		case SKILL_HOLY_MIND:
-			AddSkillInfoLine(LineCount, sinDecreDamage, "%d%s\r",HolyMind_DecDamage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, sinDecreDamage, "%d%s\r",SkillLevels<SKILL_HOLY_MIND, SkillColumn::DecDamage>()[pSkill->Point+i-1],"%");
 
 			AddSkillInfoLine(LineCount, CountinueTime, "15%s\r",SecName);
 
@@ -3479,7 +3453,7 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 		case SKILL_MEDITATION:
 			lstrcpy(szTempSkillDoc,AddManaRegen);     
 			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			sinTemp1 = (int)(Meditation_Regen[pSkill->Point+i-1]*10);
+			sinTemp1 = (int)(SkillLevelRates<SKILL_MEDITATION, SkillColumn::Regen>()[pSkill->Point+i-1]*10);
 			RightSpot = sinTemp1 %10;
 			LeftSpot  = (sinTemp1-RightSpot)/10;
 			wsprintf(szTempSkillDoc2,"%d.%d\r",LeftSpot,RightSpot);
@@ -3516,15 +3490,15 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 
 
 
-			AddSkillInfoLine(LineCount, SparkDamage, "%d(+%d)-%d(+%d)\r",Divine_Lightning_Damage[pSkill->Point+i-1][0],PlusMinD,Divine_Lightning_Damage[pSkill->Point+i-1][1],PlusMaxD);
+			AddSkillInfoLine(LineCount, SparkDamage, "%d(+%d)-%d(+%d)\r",SkillLevelRanges<SKILL_DIVINE_LIGHTNING, SkillColumn::Damage>()[pSkill->Point+i-1][0],PlusMinD,SkillLevelRanges<SKILL_DIVINE_LIGHTNING, SkillColumn::Damage>()[pSkill->Point+i-1][1],PlusMaxD);
 
-			AddSkillInfoLine(LineCount, LightNum, "%d\r",Divine_Lightning_Num[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, LightNum, "%d\r",SkillLevels<SKILL_DIVINE_LIGHTNING, SkillColumn::Num>()[pSkill->Point+i-1]);
 
 		break;
 		case SKILL_HOLY_REFLECTION:
-			AddSkillInfoLine(LineCount, ReturnDamage, "%d%s\r",Holy_Reflection_Return_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, ReturnDamage, "%d%s\r",SkillLevels<SKILL_HOLY_REFLECTION, SkillColumn::ReturnDamage>()[pSkill->Point+i-1],"%");
 
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Holy_Reflection_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_HOLY_REFLECTION, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 
 		break;
 		case SKILL_GRAND_HEALING:
@@ -3545,9 +3519,9 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			PlusMaxD += sinChar->Spirit/6;
 
 
-			AddSkillInfoLine(LineCount, sinAddLife, "%d(+%d)-%d(+%d)\r",Grand_Healing[pSkill->Point+i-1][0],PlusMinD,Grand_Healing[pSkill->Point+i-1][1],PlusMaxD);
+			AddSkillInfoLine(LineCount, sinAddLife, "%d(+%d)-%d(+%d)\r",SkillLevelRanges<SKILL_GRAND_HEALING, SkillColumn::Heal>()[pSkill->Point+i-1][0],PlusMinD,SkillLevelRanges<SKILL_GRAND_HEALING, SkillColumn::Heal>()[pSkill->Point+i-1][1],PlusMaxD);
 
-			AddSkillInfoLine(LineCount, Area18, "%d\r",Grand_Healing_Range[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, Area18, "%d\r",SkillLevels<SKILL_GRAND_HEALING, SkillColumn::Range>()[pSkill->Point+i-1]);
 
 		break;
 		case SKILL_VIGOR_BALL:
@@ -3573,36 +3547,33 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 
 			wsprintf(szTempSkillDoc,"%s",DamageName);       
 			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d(+%d)-%d(+%d)\r",Vigor_Ball_Damage[pSkill->Point+i-1][0],PlusMinD,Vigor_Ball_Damage[pSkill->Point+i-1][1],PlusMaxD);
+			wsprintf(szTempSkillDoc2,"%d(+%d)-%d(+%d)\r",SkillLevelRanges<SKILL_VIGOR_BALL, SkillColumn::Damage>()[pSkill->Point+i-1][0],PlusMinD,SkillLevelRanges<SKILL_VIGOR_BALL, SkillColumn::Damage>()[pSkill->Point+i-1][1],PlusMaxD);
 			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 
 		break;
 		
 		case SKILL_RESURRECTION:
-			AddSkillInfoLine(LineCount, ReLifePercent4, "%d%s\r",Resurrection_Percent[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, ReLifePercent4, "%d%s\r",SkillLevels<SKILL_RESURRECTION, SkillColumn::Percent>()[pSkill->Point+i-1],"%");
 
-			/*
-			AddSkillInfoLine(LineCount, GetExp3, "%dx%s\r",Resurrection_Exp[pSkill->Point+i-1],ResurrectionChar4);
-			*/
 
 		break;
 
 		case SKILL_EXTINCTION:
-			AddSkillInfoLine(LineCount, ExtinctionPercent2, "%d+(LV/5)%s\r",Extinction_Percent[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, ExtinctionPercent2, "%d+(LV/5)%s\r",SkillLevels<SKILL_EXTINCTION, SkillColumn::Percent>()[pSkill->Point+i-1],"%");
 
-			AddSkillInfoLine(LineCount, ExtinctionAmount2, "%d%s\r",Extinction_Amount[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, ExtinctionAmount2, "%d%s\r",SkillLevels<SKILL_EXTINCTION, SkillColumn::Amount>()[pSkill->Point+i-1],"%");
 		break;
 		case SKILL_VIRTUAL_LIFE:
-			AddSkillInfoLine(LineCount, IncreLifePercent2, "%d%s\r",Virtual_Life_Percent[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, IncreLifePercent2, "%d%s\r",SkillLevels<SKILL_VIRTUAL_LIFE, SkillColumn::Percent>()[pSkill->Point+i-1],"%");
 
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Virtual_Life_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_VIRTUAL_LIFE, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 
 		break;
 
 		//////////////// 메지션 
 		case SKILL_AGONY:
-			AddSkillInfoLine(LineCount, sinConvert4, "%d%s\r",Agony_ConvLife[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, sinConvert4, "%d%s\r",SkillLevels<SKILL_AGONY, SkillColumn::ConvLife>()[pSkill->Point+i-1],"%");
 
 		break;
 		case SKILL_FIRE_BOLT:
@@ -3626,12 +3597,12 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 
 			TempPoint = SearchContiueSkill(SKILL_SPIRIT_ELEMENTAL);
 			if(TempPoint){
-				PlusMinD += (FireBolt_Damage[pSkill->Point-1][0] * Spirit_Elemental_Damage[TempPoint-1])/100;
-				PlusMaxD += (FireBolt_Damage[pSkill->Point-1][1] * Spirit_Elemental_Damage[TempPoint-1])/100;
+				PlusMinD += (SkillLevelRanges<SKILL_FIRE_BOLT, SkillColumn::Damage>()[pSkill->Point-1][0] * SkillLevels<SKILL_SPIRIT_ELEMENTAL, SkillColumn::Damage>()[TempPoint-1])/100;
+				PlusMaxD += (SkillLevelRanges<SKILL_FIRE_BOLT, SkillColumn::Damage>()[pSkill->Point-1][1] * SkillLevels<SKILL_SPIRIT_ELEMENTAL, SkillColumn::Damage>()[TempPoint-1])/100;
 			}
 			wsprintf(szTempSkillDoc,"%s",DamageName);       
 			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d(+%d)-%d(+%d)\r",FireBolt_Damage[pSkill->Point+i-1][0],PlusMinD,FireBolt_Damage[pSkill->Point+i-1][1],PlusMaxD);
+			wsprintf(szTempSkillDoc2,"%d(+%d)-%d(+%d)\r",SkillLevelRanges<SKILL_FIRE_BOLT, SkillColumn::Damage>()[pSkill->Point+i-1][0],PlusMinD,SkillLevelRanges<SKILL_FIRE_BOLT, SkillColumn::Damage>()[pSkill->Point+i-1][1],PlusMaxD);
 			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 
@@ -3647,9 +3618,9 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 
 		break;
 		case SKILL_ZENITH:
-			AddSkillInfoLine(LineCount, sinIncreElement, "%d\r",Zenith_Element[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, sinIncreElement, "%d\r",SkillLevels<SKILL_ZENITH, SkillColumn::Element>()[pSkill->Point+i-1]);
 
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Zenith_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_ZENITH, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 		
 			/*
 			lstrcpy(szTempSkillDoc,sinPartyIncreElement);
@@ -3697,20 +3668,20 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 
 			TempPoint = SearchContiueSkill(SKILL_SPIRIT_ELEMENTAL);
 			if(TempPoint){
-				PlusMinD += (FireBall_Damage[pSkill->Point-1][0] * Spirit_Elemental_Damage[TempPoint-1])/100;
-				PlusMaxD += (FireBall_Damage[pSkill->Point-1][1] * Spirit_Elemental_Damage[TempPoint-1])/100;
+				PlusMinD += (SkillLevelRanges<SKILL_FIRE_BALL, SkillColumn::Damage>()[pSkill->Point-1][0] * SkillLevels<SKILL_SPIRIT_ELEMENTAL, SkillColumn::Damage>()[TempPoint-1])/100;
+				PlusMaxD += (SkillLevelRanges<SKILL_FIRE_BALL, SkillColumn::Damage>()[pSkill->Point-1][1] * SkillLevels<SKILL_SPIRIT_ELEMENTAL, SkillColumn::Damage>()[TempPoint-1])/100;
 			}
 
-			AddSkillInfoLine(LineCount, DamageName, "%d(+%d)-%d(+%d)\r",FireBall_Damage[pSkill->Point+i-1][0],PlusMinD,FireBall_Damage[pSkill->Point+i-1][1],PlusMaxD);
+			AddSkillInfoLine(LineCount, DamageName, "%d(+%d)-%d(+%d)\r",SkillLevelRanges<SKILL_FIRE_BALL, SkillColumn::Damage>()[pSkill->Point+i-1][0],PlusMinD,SkillLevelRanges<SKILL_FIRE_BALL, SkillColumn::Damage>()[pSkill->Point+i-1][1],PlusMaxD);
 
-			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",FireBall_Range[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",SkillLevels<SKILL_FIRE_BALL, SkillColumn::Range>()[pSkill->Point+i-1]);
 
-			AddSkillInfoLine(LineCount, AttackAreaName, "%d\r",FireBall_Area[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, AttackAreaName, "%d\r",SkillLevels<SKILL_FIRE_BALL, SkillColumn::Area>()[pSkill->Point+i-1]);
 
 
 		break;
 		case SKILL_MENTAL_MASTERY:
-			AddSkillInfoLine(LineCount, IncreMana5, "%d%s\r",Mental_Mastery_Mana[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, IncreMana5, "%d%s\r",SkillLevels<SKILL_MENTAL_MASTERY, SkillColumn::Mana>()[pSkill->Point+i-1],"%");
 			//임의대로 한줄을 더 넣어준다 
 			lstrcat(szSkillInfoBuff,"\r"); 
 			lstrcpy(szTempSkillDoc2,"\r");
@@ -3741,25 +3712,25 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 
 			TempPoint = SearchContiueSkill(SKILL_SPIRIT_ELEMENTAL);
 			if(TempPoint){
-				PlusMinD += (Watornado_Damage[pSkill->Point-1][0] * Spirit_Elemental_Damage[TempPoint-1])/100;
-				PlusMaxD += (Watornado_Damage[pSkill->Point-1][1] * Spirit_Elemental_Damage[TempPoint-1])/100;
+				PlusMinD += (SkillLevelRanges<SKILL_WATORNADO, SkillColumn::Damage>()[pSkill->Point-1][0] * SkillLevels<SKILL_SPIRIT_ELEMENTAL, SkillColumn::Damage>()[TempPoint-1])/100;
+				PlusMaxD += (SkillLevelRanges<SKILL_WATORNADO, SkillColumn::Damage>()[pSkill->Point-1][1] * SkillLevels<SKILL_SPIRIT_ELEMENTAL, SkillColumn::Damage>()[TempPoint-1])/100;
 			}
 
-			AddSkillInfoLine(LineCount, DamageName, "%d(+%d)-%d(+%d)\r",Watornado_Damage[pSkill->Point+i-1][0],PlusMinD,Watornado_Damage[pSkill->Point+i-1][1],PlusMaxD);
+			AddSkillInfoLine(LineCount, DamageName, "%d(+%d)-%d(+%d)\r",SkillLevelRanges<SKILL_WATORNADO, SkillColumn::Damage>()[pSkill->Point+i-1][0],PlusMinD,SkillLevelRanges<SKILL_WATORNADO, SkillColumn::Damage>()[pSkill->Point+i-1][1],PlusMaxD);
 
-			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",Watornado_Range[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",SkillLevels<SKILL_WATORNADO, SkillColumn::Range>()[pSkill->Point+i-1]);
 
-			AddSkillInfoLine(LineCount, AttackAreaName, "%d\r",Watornado_Area[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, AttackAreaName, "%d\r",SkillLevels<SKILL_WATORNADO, SkillColumn::Area>()[pSkill->Point+i-1]);
 
 		break;
 		case SKILL_ENCHANT_WEAPON:
-			AddSkillInfoLine(LineCount, FireDamage, "%d-%d\r",Enchant_Weapon_Damage_Fire[pSkill->Point+i-1][0],Enchant_Weapon_Damage_Fire[pSkill->Point+i-1][1]);
+			AddSkillInfoLine(LineCount, FireDamage, "%d-%d\r",SkillLevelRanges<SKILL_ENCHANT_WEAPON, SkillColumn::DamageFire>()[pSkill->Point+i-1][0],SkillLevelRanges<SKILL_ENCHANT_WEAPON, SkillColumn::DamageFire>()[pSkill->Point+i-1][1]);
 
-			AddSkillInfoLine(LineCount, IceDamage, "%d-%d\r",Enchant_Weapon_Damage_Ice[pSkill->Point+i-1][0],Enchant_Weapon_Damage_Ice[pSkill->Point+i-1][1]);
+			AddSkillInfoLine(LineCount, IceDamage, "%d-%d\r",SkillLevelRanges<SKILL_ENCHANT_WEAPON, SkillColumn::DamageIce>()[pSkill->Point+i-1][0],SkillLevelRanges<SKILL_ENCHANT_WEAPON, SkillColumn::DamageIce>()[pSkill->Point+i-1][1]);
 
-			AddSkillInfoLine(LineCount, LightningDamage, "%d-%d\r",Enchant_Weapon_Damage_Lightning[pSkill->Point+i-1][0],Enchant_Weapon_Damage_Lightning[pSkill->Point+i-1][1]);
+			AddSkillInfoLine(LineCount, LightningDamage, "%d-%d\r",SkillLevelRanges<SKILL_ENCHANT_WEAPON, SkillColumn::DamageLightning>()[pSkill->Point+i-1][0],SkillLevelRanges<SKILL_ENCHANT_WEAPON, SkillColumn::DamageLightning>()[pSkill->Point+i-1][1]);
 
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Enchant_Weapon_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_ENCHANT_WEAPON, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 		break;
 		case SKILL_DEAD_RAY:
 			PlusMinD = 0;
@@ -3784,20 +3755,20 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 
 			TempPoint = SearchContiueSkill(SKILL_SPIRIT_ELEMENTAL);
 			if(TempPoint){
-				PlusMinD += (Dead_Ray_Damage[pSkill->Point-1][0] * Spirit_Elemental_Damage[TempPoint-1])/100;
-				PlusMaxD += (Dead_Ray_Damage[pSkill->Point-1][1] * Spirit_Elemental_Damage[TempPoint-1])/100;
+				PlusMinD += (SkillLevelRanges<SKILL_DEAD_RAY, SkillColumn::Damage>()[pSkill->Point-1][0] * SkillLevels<SKILL_SPIRIT_ELEMENTAL, SkillColumn::Damage>()[TempPoint-1])/100;
+				PlusMaxD += (SkillLevelRanges<SKILL_DEAD_RAY, SkillColumn::Damage>()[pSkill->Point-1][1] * SkillLevels<SKILL_SPIRIT_ELEMENTAL, SkillColumn::Damage>()[TempPoint-1])/100;
 			}
 
-			AddSkillInfoLine(LineCount, DamageName, "%d(+%d)-%d(+%d)\r",Dead_Ray_Damage[pSkill->Point+i-1][0],PlusMinD,Dead_Ray_Damage[pSkill->Point+i-1][1],PlusMaxD);
+			AddSkillInfoLine(LineCount, DamageName, "%d(+%d)-%d(+%d)\r",SkillLevelRanges<SKILL_DEAD_RAY, SkillColumn::Damage>()[pSkill->Point+i-1][0],PlusMinD,SkillLevelRanges<SKILL_DEAD_RAY, SkillColumn::Damage>()[pSkill->Point+i-1][1],PlusMaxD);
 
-			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",Dead_Ray_Range[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",SkillLevels<SKILL_DEAD_RAY, SkillColumn::Range>()[pSkill->Point+i-1]);
 
 		break;
 
 		case SKILL_ENERGY_SHIELD:
-			AddSkillInfoLine(LineCount, ReduceDamage3, "%d%s\r",Energy_Shield_DecDamage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, ReduceDamage3, "%d%s\r",SkillLevels<SKILL_ENERGY_SHIELD, SkillColumn::DecDamage>()[pSkill->Point+i-1],"%");
 
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Energy_Shield_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_ENERGY_SHIELD, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 
 		break;
 
@@ -3823,30 +3794,20 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 
 			TempPoint = SearchContiueSkill(SKILL_SPIRIT_ELEMENTAL);
 			if(TempPoint){
-				PlusMinD += (Diastrophism_Damage[pSkill->Point-1][0] * Spirit_Elemental_Damage[TempPoint-1])/100;
-				PlusMaxD += (Diastrophism_Damage[pSkill->Point-1][1] * Spirit_Elemental_Damage[TempPoint-1])/100;
+				PlusMinD += (SkillLevelRanges<SKILL_DIASTROPHISM, SkillColumn::Damage>()[pSkill->Point-1][0] * SkillLevels<SKILL_SPIRIT_ELEMENTAL, SkillColumn::Damage>()[TempPoint-1])/100;
+				PlusMaxD += (SkillLevelRanges<SKILL_DIASTROPHISM, SkillColumn::Damage>()[pSkill->Point-1][1] * SkillLevels<SKILL_SPIRIT_ELEMENTAL, SkillColumn::Damage>()[TempPoint-1])/100;
 			}
 
-			AddSkillInfoLine(LineCount, DamageName, "%d(+%d)-%d(+%d)\r",Diastrophism_Damage[pSkill->Point+i-1][0],PlusMinD,Diastrophism_Damage[pSkill->Point+i-1][1],PlusMaxD);
+			AddSkillInfoLine(LineCount, DamageName, "%d(+%d)-%d(+%d)\r",SkillLevelRanges<SKILL_DIASTROPHISM, SkillColumn::Damage>()[pSkill->Point+i-1][0],PlusMinD,SkillLevelRanges<SKILL_DIASTROPHISM, SkillColumn::Damage>()[pSkill->Point+i-1][1],PlusMaxD);
 
-			AddSkillInfoLine(LineCount, Area18, "%d\r",Diastrophism_Area[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, Area18, "%d\r",SkillLevels<SKILL_DIASTROPHISM, SkillColumn::Area>()[pSkill->Point+i-1]);
 
 		break;
 		case SKILL_SPIRIT_ELEMENTAL:
-			/*
-			lstrcpy(szTempSkillDoc,AddManaRegen);     
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			sinTemp1 = (int)(Spirit_Elemental_RegenMana[pSkill->Point+i-1]*10);
-			RightSpot = sinTemp1 %10;
-			LeftSpot  = (sinTemp1-RightSpot)/10;
-			wsprintf(szTempSkillDoc2,"%d.%d\r",LeftSpot,RightSpot);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
-			*/
 
-			AddSkillInfoLine(LineCount, IncreMagicDamage, "%d%s\r",Spirit_Elemental_Damage[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, IncreMagicDamage, "%d%s\r",SkillLevels<SKILL_SPIRIT_ELEMENTAL, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Spirit_Elemental_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_SPIRIT_ELEMENTAL, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 
 		break;
 
@@ -3869,13 +3830,13 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			PlusMinD += sinChar->Spirit/8;
 			PlusMaxD += sinChar->Spirit/6;
 
-			AddSkillInfoLine(LineCount, FireDamage2, "%d(+%d)-%d(+%d)\r",Dancing_Sword_FireDamage[pSkill->Point+i-1][0],PlusMinD,Dancing_Sword_FireDamage[pSkill->Point+i-1][1],PlusMaxD);
+			AddSkillInfoLine(LineCount, FireDamage2, "%d(+%d)-%d(+%d)\r",SkillLevelRanges<SKILL_DANCING_SWORD, SkillColumn::FireDamage>()[pSkill->Point+i-1][0],PlusMinD,SkillLevelRanges<SKILL_DANCING_SWORD, SkillColumn::FireDamage>()[pSkill->Point+i-1][1],PlusMaxD);
 
-			AddSkillInfoLine(LineCount, IceDamage2, "%d(+%d)-%d(+%d)\r",Dancing_Sword_IceDamage[pSkill->Point+i-1][0],PlusMinD,Dancing_Sword_IceDamage[pSkill->Point+i-1][1],PlusMaxD);
+			AddSkillInfoLine(LineCount, IceDamage2, "%d(+%d)-%d(+%d)\r",SkillLevelRanges<SKILL_DANCING_SWORD, SkillColumn::IceDamage>()[pSkill->Point+i-1][0],PlusMinD,SkillLevelRanges<SKILL_DANCING_SWORD, SkillColumn::IceDamage>()[pSkill->Point+i-1][1],PlusMaxD);
 			
-			AddSkillInfoLine(LineCount, AttackDelay3, "%d\r",Dancing_Sword_AttackDelay[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, AttackDelay3, "%d\r",SkillLevels<SKILL_DANCING_SWORD, SkillColumn::AttackDelay>()[pSkill->Point+i-1]);
 
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Dancing_Sword_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_DANCING_SWORD, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 
 		break;
 		case SKILL_FORCE_ORB:
@@ -3949,27 +3910,27 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 		//*****************************************************/
         //[메카니션]
 		case SKILL_IMPULSION:
-			AddSkillInfoLine(LineCount, LinghtingAddDamage4, "%d-%d\r",Impulsion_LightingDamage[pSkill->Point+i-1][0],Impulsion_LightingDamage[pSkill->Point+i-1][1]);
+			AddSkillInfoLine(LineCount, LinghtingAddDamage4, "%d-%d\r",SkillLevelRanges<SKILL_IMPULSION, SkillColumn::LightningDamage>()[pSkill->Point+i-1][0],SkillLevelRanges<SKILL_IMPULSION, SkillColumn::LightningDamage>()[pSkill->Point+i-1][1]);
 
-			AddSkillInfoLine(LineCount, Area19, "%d\r",Impulsion_Range[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, Area19, "%d\r",SkillLevels<SKILL_IMPULSION, SkillColumn::Range>()[pSkill->Point+i-1]);
  
-			AddSkillInfoLine(LineCount, MaxBoltNum4, "%d\r",Impulsion_LightingNum[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, MaxBoltNum4, "%d\r",SkillLevels<SKILL_IMPULSION, SkillColumn::LightningNum>()[pSkill->Point+i-1]);
 		break;
 		case SKILL_COMPULSION: 
-			AddSkillInfoLine(LineCount, AddAbsorb4, "%d\r",Compulsion_AddAbsorb[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, AddAbsorb4, "%d\r",SkillLevels<SKILL_COMPULSION, SkillColumn::AddAbsorb>()[pSkill->Point+i-1]);
 
-			AddSkillInfoLine(LineCount, IncreArea4, "%d\r",Compulsion_Area[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, IncreArea4, "%d\r",SkillLevels<SKILL_COMPULSION, SkillColumn::Area>()[pSkill->Point+i-1]);
 
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Compulsion_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_COMPULSION, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 		break;
 		case SKILL_MAGNETIC_SPHERE:
-			AddSkillInfoLine(LineCount, IncreAttack4, "%d-%d\r",Magnetic_Sphere_AddDamage[pSkill->Point+i-1][0],Magnetic_Sphere_AddDamage[pSkill->Point+i-1][1]);
+			AddSkillInfoLine(LineCount, IncreAttack4, "%d-%d\r",SkillLevelRanges<SKILL_MAGNETIC_SPHERE, SkillColumn::AddDamage>()[pSkill->Point+i-1][0],SkillLevelRanges<SKILL_MAGNETIC_SPHERE, SkillColumn::AddDamage>()[pSkill->Point+i-1][1]);
 
-			AddSkillInfoLine(LineCount, Area18, "%d\r",Magnetic_Sphere_Area[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, Area18, "%d\r",SkillLevels<SKILL_MAGNETIC_SPHERE, SkillColumn::Area>()[pSkill->Point+i-1]);
 
-			AddSkillInfoLine(LineCount, AttackDelay3, "%d\r",Magnetic_Sphere_AttackDelay[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, AttackDelay3, "%d\r",SkillLevels<SKILL_MAGNETIC_SPHERE, SkillColumn::AttackDelay>()[pSkill->Point+i-1]);
 
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Magnetic_Sphere_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_MAGNETIC_SPHERE, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 		break;
 		case SKILL_METAL_GOLEM:
 			lstrcpy(szTempSkillDoc,sinAttackType);//공격타입
@@ -3980,51 +3941,51 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 
 			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SUMMON_SKILL_TIME,SecName);
 
-			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Metal_Golem_Damage[pSkill->Point+i-1][0],Metal_Golem_Damage[pSkill->Point+i-1][1]);
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",SkillLevelRanges<SKILL_METAL_GOLEM, SkillColumn::Damage>()[pSkill->Point+i-1][0],SkillLevelRanges<SKILL_METAL_GOLEM, SkillColumn::Damage>()[pSkill->Point+i-1][1]);
 
-			AddSkillInfoLine(LineCount, WolverinRate4, "%d\r",Metal_Golem_Hit[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, WolverinRate4, "%d\r",SkillLevels<SKILL_METAL_GOLEM, SkillColumn::Hit>()[pSkill->Point+i-1]);
 
-			AddSkillInfoLine(LineCount, WolverinDefense4, "%d\r",Metal_Golem_Defense[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, WolverinDefense4, "%d\r",SkillLevels<SKILL_METAL_GOLEM, SkillColumn::Defense>()[pSkill->Point+i-1]);
 			
-			AddSkillInfoLine(LineCount, GolemLife4, "%d+(%d)\r",Metal_Golem_Life[pSkill->Point+i-1],(sinChar->Strength*2));
+			AddSkillInfoLine(LineCount, GolemLife4, "%d+(%d)\r",SkillLevels<SKILL_METAL_GOLEM, SkillColumn::Life>()[pSkill->Point+i-1],(sinChar->Strength*2));
 		break;
 		//[파이터]
 		case SKILL_DETORYER:
-			AddSkillInfoLine(LineCount, AddPercentDamage4, "%d%s\r",Destoryer_DamagePercent[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, AddPercentDamage4, "%d%s\r",SkillLevels<SKILL_DETORYER, SkillColumn::DamagePercent>()[pSkill->Point+i-1],"%");
 
-			AddSkillInfoLine(LineCount, Add_CriticalName, "%d\r",Destoryer_AddCritical[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, Add_CriticalName, "%d\r",SkillLevels<SKILL_DETORYER, SkillColumn::AddCritical>()[pSkill->Point+i-1]);
 		break;
 		case SKILL_BERSERKER:
-			AddSkillInfoLine(LineCount, PlusDamageName, "%d\r",Berserker_AddAttack[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, PlusDamageName, "%d\r",SkillLevels<SKILL_BERSERKER, SkillColumn::AddAttack>()[pSkill->Point+i-1]);
 
-			AddSkillInfoLine(LineCount, SubAbsorb4, "%d\r",Berserker_SubAbsorb[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, SubAbsorb4, "%d\r",SkillLevels<SKILL_BERSERKER, SkillColumn::SubAbsorb>()[pSkill->Point+i-1]);
 
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Berserker_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_BERSERKER, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
         break;
 		case SKILL_CYCLONE_STRIKE:
-			AddSkillInfoLine(LineCount, AddPercentDamage4, "%d%s\r",Cyclone_Strike_DamagePercent[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, AddPercentDamage4, "%d%s\r",SkillLevels<SKILL_CYCLONE_STRIKE, SkillColumn::DamagePercent>()[pSkill->Point+i-1],"%");
 
-			AddSkillInfoLine(LineCount, AreaDamage4, "%d-%d\r",Cyclone_Strike_AreaDamage[pSkill->Point+i-1][0],Cyclone_Strike_AreaDamage[pSkill->Point+i-1][1]);
+			AddSkillInfoLine(LineCount, AreaDamage4, "%d-%d\r",SkillLevelRanges<SKILL_CYCLONE_STRIKE, SkillColumn::AreaDamage>()[pSkill->Point+i-1][0],SkillLevelRanges<SKILL_CYCLONE_STRIKE, SkillColumn::AreaDamage>()[pSkill->Point+i-1][1]);
 
-			AddSkillInfoLine(LineCount, MaxAttackNum4, "%d\r",Cyclone_Strike_AttackNum[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, MaxAttackNum4, "%d\r",SkillLevels<SKILL_CYCLONE_STRIKE, SkillColumn::AttackNum>()[pSkill->Point+i-1]);
 
-			AddSkillInfoLine(LineCount, AttackAreaName, "%d\r",Cyclone_Strike_Area[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, AttackAreaName, "%d\r",SkillLevels<SKILL_CYCLONE_STRIKE, SkillColumn::Area>()[pSkill->Point+i-1]);
         break;
 		case SKILL_BOOST_HEALTH:
-			AddSkillInfoLine(LineCount, LifeUp4, "%d\r",Boost_Health_Life[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, LifeUp4, "%d\r",SkillLevels<SKILL_BOOST_HEALTH, SkillColumn::Life>()[pSkill->Point+i-1]);
         break;
 		//[파이크맨]
 		case SKILL_ASSASSIN_EYE:
-			AddSkillInfoLine(LineCount, CriticalAddDamage4, "%d\r",Assassin_Eye_AddCritical[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, CriticalAddDamage4, "%d\r",SkillLevels<SKILL_ASSASSIN_EYE, SkillColumn::AddCritical>()[pSkill->Point+i-1]);
 
-			AddSkillInfoLine(LineCount, MonstervsSubCritical4, "%d\r",Assassin_Eye_M_SubCritical[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, MonstervsSubCritical4, "%d\r",SkillLevels<SKILL_ASSASSIN_EYE, SkillColumn::MonsterSubCritical>()[pSkill->Point+i-1]);
 
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Assassin_Eye_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_ASSASSIN_EYE, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 		break;
 		case SKILL_CHARGING_STRIKE:
-			AddSkillInfoLine(LineCount, AddPercentDamage4, "%d%s\r",Charging_Strike_DamagePercent[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, AddPercentDamage4, "%d%s\r",SkillLevels<SKILL_CHARGING_STRIKE, SkillColumn::DamagePercent>()[pSkill->Point+i-1],"%");
 
-			AddSkillInfoLine(LineCount, ChargingAddPercentDamage4, "%d%s\r",Charging_Strike_CharingDamagePercent[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, ChargingAddPercentDamage4, "%d%s\r",SkillLevels<SKILL_CHARGING_STRIKE, SkillColumn::ChargingDamagePercent>()[pSkill->Point+i-1],"%");
 
 			lstrcpy(szTempSkillDoc,ChargingTime4);//차징시간
 			lstrcat(szSkillInfoBuff,szTempSkillDoc); 
@@ -4032,21 +3993,18 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 				wsprintf(szTempSkillDoc2,"%d%s\r",0,"%");
 			}
 			else
-				wsprintf(szTempSkillDoc2,"%d%s\r",Charging_Strike_Time[(pSkill->Point+i-1)-1],"%");
+				wsprintf(szTempSkillDoc2,"%d%s\r",SkillLevels<SKILL_CHARGING_STRIKE, SkillColumn::Time>()[(pSkill->Point+i-1)-1],"%");
 			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 		break;
 		case SKILL_VAGUE:
-			AddSkillInfoLine(LineCount, IncreEvasionPercent4, "%d%s\r",Vague_EvasionPercent[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, IncreEvasionPercent4, "%d%s\r",SkillLevels<SKILL_VAGUE, SkillColumn::EvasionPercent>()[pSkill->Point+i-1],"%");
 
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Vague_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_VAGUE, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 		break;
 		case SKILL_SHADOW_MASTER:
-			AddSkillInfoLine(LineCount, IncreAttack4, "%d%s\r",Shadow_Master_DamagePercent[pSkill->Point+i-1],"%");
-           /*
-			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d\r",Shadow_Master_AddHit[pSkill->Point+i-1]);
-		*/
-			AddSkillInfoLine(LineCount, AddShadowNum4, "%d\r",Shadow_Master_ShadowNum[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, IncreAttack4, "%d%s\r",SkillLevels<SKILL_SHADOW_MASTER, SkillColumn::DamagePercent>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, AddShadowNum4, "%d\r",SkillLevels<SKILL_SHADOW_MASTER, SkillColumn::ShadowNum>()[pSkill->Point+i-1]);
 		break;
 		//[아쳐]
 		case SKILL_RECALL_WOLVERIN:
@@ -4059,25 +4017,25 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 
 			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SUMMON_SKILL_TIME,SecName);
 
-			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Recall_Wolverin_Damage[pSkill->Point+i-1][0],Recall_Wolverin_Damage[pSkill->Point+i-1][1]);
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",SkillLevelRanges<SKILL_RECALL_WOLVERIN, SkillColumn::Damage>()[pSkill->Point+i-1][0],SkillLevelRanges<SKILL_RECALL_WOLVERIN, SkillColumn::Damage>()[pSkill->Point+i-1][1]);
 
-			AddSkillInfoLine(LineCount, WolverinRate4, "%d\r",Recall_Wolverin_Hit[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, WolverinRate4, "%d\r",SkillLevels<SKILL_RECALL_WOLVERIN, SkillColumn::Hit>()[pSkill->Point+i-1]);
 
-			AddSkillInfoLine(LineCount, WolverinDefense4, "%d+(%d)\r",Recall_Wolverin_Defense[pSkill->Point+i-1],(sinChar->Dexterity*2));
+			AddSkillInfoLine(LineCount, WolverinDefense4, "%d+(%d)\r",SkillLevels<SKILL_RECALL_WOLVERIN, SkillColumn::Defense>()[pSkill->Point+i-1],(sinChar->Dexterity*2));
 			
-			AddSkillInfoLine(LineCount, WolverinLife4, "%d\r",Recall_Wolverin_Life[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, WolverinLife4, "%d\r",SkillLevels<SKILL_RECALL_WOLVERIN, SkillColumn::Life>()[pSkill->Point+i-1]);
 		break;
 		case SKILL_EVASION_MASTERY:
-			AddSkillInfoLine(LineCount, AddEvasion4, "%d%s\r",Evasion_Mastery_AddPercent[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, AddEvasion4, "%d%s\r",SkillLevels<SKILL_EVASION_MASTERY, SkillColumn::AddPercent>()[pSkill->Point+i-1],"%");
 		break;
 
 		case SKILL_PHOENIX_SHOT:
 			
-			AddSkillInfoLine(LineCount, AddPercentDamage4, "%d%s\r",Phoenix_Shot_DamagePercent[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, AddPercentDamage4, "%d%s\r",SkillLevels<SKILL_PHOENIX_SHOT, SkillColumn::DamagePercent>()[pSkill->Point+i-1],"%");
 
 			lstrcpy(szTempSkillDoc,ChargingTime4);//피닉스타임
 			lstrcat(szSkillInfoBuff,szTempSkillDoc); 
-			sinTemp1=(int)((Phoenix_Shot_Time[pSkill->Point+i-1]+0.001f)*10);
+			sinTemp1=(int)((SkillLevels<SKILL_PHOENIX_SHOT, SkillColumn::Time>()[pSkill->Point+i-1]+0.001f)*10);
 			RightSpot=sinTemp1%10;
 			LeftSpot=(sinTemp1-RightSpot)/10;
 
@@ -4087,13 +4045,13 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			LineCount++;
 		break;
 		case SKILL_FORCE_OF_NATURE:
-			AddSkillInfoLine(LineCount, AddDamage4, "%d\r",Force_Of_Nature_AddDamage[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, AddDamage4, "%d\r",SkillLevels<SKILL_FORCE_OF_NATURE, SkillColumn::AddDamage>()[pSkill->Point+i-1]);
 
-			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d\r",Force_Of_Nature_AddHit[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d\r",SkillLevels<SKILL_FORCE_OF_NATURE, SkillColumn::AddHit>()[pSkill->Point+i-1]);
 
-			AddSkillInfoLine(LineCount, FalconAddDamage4, "%d\r",Force_Of_Nature_FalconAddDamage[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, FalconAddDamage4, "%d\r",SkillLevels<SKILL_FORCE_OF_NATURE, SkillColumn::FalconAddDamage>()[pSkill->Point+i-1]);
 
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Force_Of_Nature_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_FORCE_OF_NATURE, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 	
 		break;
 		//*****************************************************/
@@ -4101,61 +4059,58 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 		//*****************************************************/
         //[나이트]
 		case SKILL_DIVINE_PIERCING:
-			AddSkillInfoLine(LineCount, AddPercentDamage4, "%d%s\r",Divine_Piercing_DamagePercent[pSkill->Point+i-1],"%");
-          /*   
-			AddSkillInfoLine(LineCount, Attck_RateAdd5, "%d\r",Divine_Piercing_AddHit[pSkill->Point+i-1]);
-		  */
-			AddSkillInfoLine(LineCount, AttackNum3, "%d\r",Divine_Piercing_AttackNum[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, AddPercentDamage4, "%d%s\r",SkillLevels<SKILL_DIVINE_PIERCING, SkillColumn::DamagePercent>()[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, AttackNum3, "%d\r",SkillLevels<SKILL_DIVINE_PIERCING, SkillColumn::AttackNum>()[pSkill->Point+i-1]);
 		break;
 		case SKILL_GODLY_SHIELD:
-			AddSkillInfoLine(LineCount, IncreAttackAbsorb4, "%d%s\r",Godly_Shield_AbsorbPercent[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, IncreAttackAbsorb4, "%d%s\r",SkillLevels<SKILL_GODLY_SHIELD, SkillColumn::AbsorbPercent>()[pSkill->Point+i-1],"%");
 
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Godly_Shield_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_GODLY_SHIELD, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 		
 		break;
 
 		case SKILL_GOD_BLESS:
-			AddSkillInfoLine(LineCount, IncreAttack4, "%d\r",God_Bless_AddDamage[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, IncreAttack4, "%d\r",SkillLevels<SKILL_GOD_BLESS, SkillColumn::AddDamage>()[pSkill->Point+i-1]);
 
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",God_Bless_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_GOD_BLESS, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 	
 		break;
 		case SKILL_SWORD_OF_JUSTICE:
-			AddSkillInfoLine(LineCount, AddPercentDamage4, "%d%s\r",Sword_Of_Justice_DamagePercent[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, AddPercentDamage4, "%d%s\r",SkillLevels<SKILL_SWORD_OF_JUSTICE, SkillColumn::DamagePercent>()[pSkill->Point+i-1],"%");
 
-			AddSkillInfoLine(LineCount, AttackAreaName, "%d\r",Sword_Of_Justice_Area[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, AttackAreaName, "%d\r",SkillLevels<SKILL_SWORD_OF_JUSTICE, SkillColumn::Area>()[pSkill->Point+i-1]);
 
 		break;
 		//[아틀란타]
 		case SKILL_HALL_OF_VALHALLA:
-			AddSkillInfoLine(LineCount, IncreEvasionPercent4, "%d%s\r",Hall_Of_Valhalla_AddEvation[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, IncreEvasionPercent4, "%d%s\r",SkillLevels<SKILL_HALL_OF_VALHALLA, SkillColumn::AddEvasion>()[pSkill->Point+i-1],"%");
 
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Hall_Of_Valhalla_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_HALL_OF_VALHALLA, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 	
 		break;
 		case SKILL_X_RAGE:
-			AddSkillInfoLine(LineCount, AddPercentDamage4, "%d%s\r",X_Rage_DamagePercent[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, AddPercentDamage4, "%d%s\r",SkillLevels<SKILL_X_RAGE, SkillColumn::DamagePercent>()[pSkill->Point+i-1],"%");
 
-			AddSkillInfoLine(LineCount, RectAngleArea4, "%d\r",X_Rage_Area[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, RectAngleArea4, "%d\r",SkillLevels<SKILL_X_RAGE, SkillColumn::Area>()[pSkill->Point+i-1]);
         break;
 		case SKILL_FROST_JAVELIN:
-			AddSkillInfoLine(LineCount, AddIceDamage4, "%d-%d\r",Frost_Javelin_IceAddDamage[pSkill->Point+i-1][0],Frost_Javelin_IceAddDamage[pSkill->Point+i-1][1]);
+			AddSkillInfoLine(LineCount, AddIceDamage4, "%d-%d\r",SkillLevelRanges<SKILL_FROST_JAVELIN, SkillColumn::IceAddDamage>()[pSkill->Point+i-1][0],SkillLevelRanges<SKILL_FROST_JAVELIN, SkillColumn::IceAddDamage>()[pSkill->Point+i-1][1]);
 
-		    AddSkillInfoLine(LineCount, MonsterSubSpeed4, "%d%s\r",Frost_Javelin_SpeedSubPercent[pSkill->Point+i-1],"%");
+		    AddSkillInfoLine(LineCount, MonsterSubSpeed4, "%d%s\r",SkillLevels<SKILL_FROST_JAVELIN, SkillColumn::SpeedSubPercent>()[pSkill->Point+i-1],"%");
 
-			AddSkillInfoLine(LineCount, IceTime4, "%d%s\r",Frost_Javelin_IceTime[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, IceTime4, "%d%s\r",SkillLevels<SKILL_FROST_JAVELIN, SkillColumn::IceTime>()[pSkill->Point+i-1],SecName);
 
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Frost_Javelin_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_FROST_JAVELIN, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 		
 		break;
 		case SKILL_VENGEANCE:
-			AddSkillInfoLine(LineCount, AddPercentDamage4, "%d%s\r",Vengeance_DamagePercent[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, AddPercentDamage4, "%d%s\r",SkillLevels<SKILL_VENGEANCE, SkillColumn::DamagePercent>()[pSkill->Point+i-1],"%");
 
 			// 장별 - 스킬밸런스 조정(10.08.10)
-			AddSkillInfoLine(LineCount, Add_CriticalName, "%d%s\r",Vengeance_AddCritical[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, Add_CriticalName, "%d%s\r",SkillLevels<SKILL_VENGEANCE, SkillColumn::AddCritical>()[pSkill->Point+i-1],"%");
 
 
-			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",Vengeance_Range[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",SkillLevels<SKILL_VENGEANCE, SkillColumn::Range>()[pSkill->Point+i-1]);
 		break;
 		//[프리스티스]
 		case SKILL_GLACIAL_SPIKE:
@@ -4179,15 +4134,15 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			PlusMaxD += sinChar->Spirit/3;	
 			
 
-			AddSkillInfoLine(LineCount, DamageName, "%d(+%d)-%d(+%d)\r",Glacial_Spike_Damage[pSkill->Point+i-1][0],PlusMinD,Glacial_Spike_Damage[pSkill->Point+i-1][1],PlusMaxD);
+			AddSkillInfoLine(LineCount, DamageName, "%d(+%d)-%d(+%d)\r",SkillLevelRanges<SKILL_GLACIAL_SPIKE, SkillColumn::Damage>()[pSkill->Point+i-1][0],PlusMinD,SkillLevelRanges<SKILL_GLACIAL_SPIKE, SkillColumn::Damage>()[pSkill->Point+i-1][1],PlusMaxD);
 
-			AddSkillInfoLine(LineCount, AttackAreaName, "%d\r",Glacial_Spike_Area[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, AttackAreaName, "%d\r",SkillLevels<SKILL_GLACIAL_SPIKE, SkillColumn::Area>()[pSkill->Point+i-1]);
 		break;
 		case SKILL_REGENERATION_FIELD:
 
 			lstrcpy(szTempSkillDoc,AddLifeRegen4);//생명 재생력 추가
 			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-	        TempLife=(int)(Regeneration_Field_LifeRegen[pSkill->Point+i-1]*10+0.001f);
+	        TempLife=(int)(SkillLevelRates<SKILL_REGENERATION_FIELD, SkillColumn::LifeRegen>()[pSkill->Point+i-1]*10+0.001f);
 			RightSpot=TempLife%10;
 			LeftSpot=(TempLife-RightSpot)/10;
 			wsprintf(szTempSkillDoc2,"%d.%d\r",LeftSpot,RightSpot);
@@ -4196,16 +4151,16 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 
 			lstrcpy(szTempSkillDoc,AddManaRegen4);//마나 재생력추가
 			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-	        TempMana=(int)(Regeneration_Field_ManaRegen[pSkill->Point+i-1]*10+0.001f);
+	        TempMana=(int)(SkillLevelRates<SKILL_REGENERATION_FIELD, SkillColumn::ManaRegen>()[pSkill->Point+i-1]*10+0.001f);
 			RightSpot=TempMana%10;
 			LeftSpot=(TempMana-RightSpot)/10;
 			wsprintf(szTempSkillDoc2,"%d.%d\r",LeftSpot,RightSpot);
 			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Regeneration_Field_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_REGENERATION_FIELD, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 
-		    AddSkillInfoLine(LineCount, MagicArea4, "%d\r",Regeneration_Field_Area[pSkill->Point+i-1]);
+		    AddSkillInfoLine(LineCount, MagicArea4, "%d\r",SkillLevels<SKILL_REGENERATION_FIELD, SkillColumn::Area>()[pSkill->Point+i-1]);
 				
 		break;
 		case SKILL_CHAIN_LIGHTNING:
@@ -4233,24 +4188,24 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			PlusMaxD += sinChar->Spirit/3;
 
 
-			AddSkillInfoLine(LineCount, DamageName, "%d(+%d)-%d(+%d)\r",Chain_Lightning_Damage[pSkill->Point+i-1][0],PlusMinD,Chain_Lightning_Damage[pSkill->Point+i-1][1],PlusMaxD);
+			AddSkillInfoLine(LineCount, DamageName, "%d(+%d)-%d(+%d)\r",SkillLevelRanges<SKILL_CHAIN_LIGHTNING, SkillColumn::Damage>()[pSkill->Point+i-1][0],PlusMinD,SkillLevelRanges<SKILL_CHAIN_LIGHTNING, SkillColumn::Damage>()[pSkill->Point+i-1][1],PlusMaxD);
 
-			AddSkillInfoLine(LineCount, ChainNum4, "%d\r",Chain_Lightning_Num[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, ChainNum4, "%d\r",SkillLevels<SKILL_CHAIN_LIGHTNING, SkillColumn::Num>()[pSkill->Point+i-1]);
   
-			AddSkillInfoLine(LineCount, ChainRange4, "%d\r",Chain_Lightning_Range[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, ChainRange4, "%d\r",SkillLevels<SKILL_CHAIN_LIGHTNING, SkillColumn::Range>()[pSkill->Point+i-1]);
     	
 		break;
 		case SKILL_SUMMON_MUSPELL:
 
-			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Summon_Muspell_Damage[pSkill->Point+i-1][0],Summon_Muspell_Damage[pSkill->Point+i-1][1]);
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",SkillLevelRanges<SKILL_SUMMON_MUSPELL, SkillColumn::Damage>()[pSkill->Point+i-1][0],SkillLevelRanges<SKILL_SUMMON_MUSPELL, SkillColumn::Damage>()[pSkill->Point+i-1][1]);
 
-			AddSkillInfoLine(LineCount, AttackDelay3, "%d\r",Summon_Muspell_Attack_Delay[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, AttackDelay3, "%d\r",SkillLevels<SKILL_SUMMON_MUSPELL, SkillColumn::AttackDelay>()[pSkill->Point+i-1]);
 
-			AddSkillInfoLine(LineCount, UndeadDamageAbsorb4, "%d%s\r",Summon_Muspell_UndeadAbsorbPercent[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, UndeadDamageAbsorb4, "%d%s\r",SkillLevels<SKILL_SUMMON_MUSPELL, SkillColumn::UndeadAbsorbPercent>()[pSkill->Point+i-1],"%");
 
-			AddSkillInfoLine(LineCount, UserBlockPercent4, "%d%s\r",Summon_Muspell_BlockPercent[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, UserBlockPercent4, "%d%s\r",SkillLevels<SKILL_SUMMON_MUSPELL, SkillColumn::BlockPercent>()[pSkill->Point+i-1],"%");
 
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Summon_Muspell_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_SUMMON_MUSPELL, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 
 		break;
 		//[메지션]
@@ -4265,11 +4220,11 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 
 			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SUMMON_SKILL_TIME,SecName);
 
-			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",Fire_Elemental_Damage[pSkill->Point+i-1][0],Fire_Elemental_Damage[pSkill->Point+i-1][1]);
+			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",SkillLevelRanges<SKILL_FIRE_ELEMENTAL, SkillColumn::Damage>()[pSkill->Point+i-1][0],SkillLevelRanges<SKILL_FIRE_ELEMENTAL, SkillColumn::Damage>()[pSkill->Point+i-1][1]);
 
-			AddSkillInfoLine(LineCount, WolverinRate4, "%d\r",Fire_Elemental_Hit[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, WolverinRate4, "%d\r",SkillLevels<SKILL_FIRE_ELEMENTAL, SkillColumn::Hit>()[pSkill->Point+i-1]);
 
-			AddSkillInfoLine(LineCount, WolverinLife4, "%d\r",(Fire_Elemental_Life[pSkill->Point+i-1]));
+			AddSkillInfoLine(LineCount, WolverinLife4, "%d\r",(SkillLevels<SKILL_FIRE_ELEMENTAL, SkillColumn::Life>()[pSkill->Point+i-1]));
 
 		break;
 		case SKILL_FLAME_WAVE:
@@ -4295,23 +4250,23 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 
 			TempPoint = SearchContiueSkill(SKILL_SPIRIT_ELEMENTAL);
 			if(TempPoint){
-				PlusMinD += (Flame_Wave_FireDamage[pSkill->Point-1][0] * Spirit_Elemental_Damage[TempPoint-1])/100;
-				PlusMaxD += (Flame_Wave_FireDamage[pSkill->Point-1][1] * Spirit_Elemental_Damage[TempPoint-1])/100;
+				PlusMinD += (SkillLevelRanges<SKILL_FLAME_WAVE, SkillColumn::FireDamage>()[pSkill->Point-1][0] * SkillLevels<SKILL_SPIRIT_ELEMENTAL, SkillColumn::Damage>()[TempPoint-1])/100;
+				PlusMaxD += (SkillLevelRanges<SKILL_FLAME_WAVE, SkillColumn::FireDamage>()[pSkill->Point-1][1] * SkillLevels<SKILL_SPIRIT_ELEMENTAL, SkillColumn::Damage>()[TempPoint-1])/100;
 			}
 
-			AddSkillInfoLine(LineCount, FireDamage4, "%d(+%d)-%d(+%d)\r",Flame_Wave_FireDamage[pSkill->Point+i-1][0],PlusMinD,Flame_Wave_FireDamage[pSkill->Point+i-1][1],PlusMaxD);
+			AddSkillInfoLine(LineCount, FireDamage4, "%d(+%d)-%d(+%d)\r",SkillLevelRanges<SKILL_FLAME_WAVE, SkillColumn::FireDamage>()[pSkill->Point+i-1][0],PlusMinD,SkillLevelRanges<SKILL_FLAME_WAVE, SkillColumn::FireDamage>()[pSkill->Point+i-1][1],PlusMaxD);
 	
-			AddSkillInfoLine(LineCount, AttackAreaName, "%d\r",Flame_Wave_Area[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, AttackAreaName, "%d\r",SkillLevels<SKILL_FLAME_WAVE, SkillColumn::Area>()[pSkill->Point+i-1]);
 	
 		break;
 		case SKILL_DISTORTION:
-			AddSkillInfoLine(LineCount, DecreSpeed4, "%d%s\r",Distortion_SpeedSubPercent[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DecreSpeed4, "%d%s\r",SkillLevels<SKILL_DISTORTION, SkillColumn::SpeedSubPercent>()[pSkill->Point+i-1],"%");
 
-			AddSkillInfoLine(LineCount, DecreAttack4, "%d%s\r",Distortion_DamageSubPercent[pSkill->Point+i-1],"%");
+			AddSkillInfoLine(LineCount, DecreAttack4, "%d%s\r",SkillLevels<SKILL_DISTORTION, SkillColumn::DamageSubPercent>()[pSkill->Point+i-1],"%");
 
-		    AddSkillInfoLine(LineCount, MagicArea4, "%d\r",Distortion_Area[pSkill->Point+i-1]);
+		    AddSkillInfoLine(LineCount, MagicArea4, "%d\r",SkillLevels<SKILL_DISTORTION, SkillColumn::Area>()[pSkill->Point+i-1]);
 		
-			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",Distortion_Time[pSkill->Point+i-1],SecName);
+			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_DISTORTION, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 
 		break;
 		case SKILL_M_METEO:
@@ -4339,59 +4294,50 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 
 			TempPoint = SearchContiueSkill(SKILL_SPIRIT_ELEMENTAL);
 			if(TempPoint){
-				PlusMinD += (Meteo_Damage[pSkill->Point-1][0] * Spirit_Elemental_Damage[TempPoint-1])/100;
-				PlusMaxD += (Meteo_Damage[pSkill->Point-1][1] * Spirit_Elemental_Damage[TempPoint-1])/100;
+				PlusMinD += (SkillLevelRanges<SKILL_M_METEO, SkillColumn::Damage>()[pSkill->Point-1][0] * SkillLevels<SKILL_SPIRIT_ELEMENTAL, SkillColumn::Damage>()[TempPoint-1])/100;
+				PlusMaxD += (SkillLevelRanges<SKILL_M_METEO, SkillColumn::Damage>()[pSkill->Point-1][1] * SkillLevels<SKILL_SPIRIT_ELEMENTAL, SkillColumn::Damage>()[TempPoint-1])/100;
 			}
 
 		
-			AddSkillInfoLine(LineCount, DamageName, "%d(+%d)-%d(+%d)\r",Meteo_Damage[pSkill->Point+i-1][0],PlusMinD,Meteo_Damage[pSkill->Point+i-1][1],PlusMaxD);
+			AddSkillInfoLine(LineCount, DamageName, "%d(+%d)-%d(+%d)\r",SkillLevelRanges<SKILL_M_METEO, SkillColumn::Damage>()[pSkill->Point+i-1][0],PlusMinD,SkillLevelRanges<SKILL_M_METEO, SkillColumn::Damage>()[pSkill->Point+i-1][1],PlusMaxD);
 
-			AddSkillInfoLine(LineCount, AttackAreaName, "%d\r",Meteo_Area[pSkill->Point+i-1]);
+			AddSkillInfoLine(LineCount, AttackAreaName, "%d\r",SkillLevels<SKILL_M_METEO, SkillColumn::Area>()[pSkill->Point+i-1]);
 	
 		break;
 		}
 		//기력 
 		if(!Icon){
-			if(pSkill->Skill_Info.UseMana){
+			const SkillLevelInts *useMana = FindSkillLevels( pSkill->Skill_Info.CODE , SkillColumn::UseMana );
+			if(useMana){
 				lstrcpy(szTempSkillDoc,UseManaName); 
 				lstrcat(szSkillInfoBuff,szTempSkillDoc);
 
-				/*
-				if( chaPremiumitem.m_ManaReducePotiontime > 0 )	// pluto 마나 리듀스 포션 텍스트
-				{
-					wsprintf(szTempSkillDoc2,"%d(-%d)\r",pSkill->Skill_Info.UseMana[pSkill->Point+i-1], (pSkill->Skill_Info.UseMana[pSkill->Point+i-1] * chaPremiumitem.m_ManaReducePotionValue / 100) );
-				}
-				else
-				{
-					wsprintf(szTempSkillDoc2,"%d\r",pSkill->Skill_Info.UseMana[pSkill->Point+i-1]);
-				}
-				*/
 
 				
 				// 장별 - 테리 속성
 				if( chaPremiumitem.m_ManaReducePotiontime > 0 && chaPremiumitem.m_TerryTime > 0 && sinChar->GravityScroolCheck[1] == 1)	// pluto 마나 리듀스 포션 텍스트 && 테리
 				{
-					wsprintf(szTempSkillDoc2,"%d(-%d)\r",pSkill->Skill_Info.UseMana[pSkill->Point+i-1], 
-						(pSkill->Skill_Info.UseMana[pSkill->Point+i-1] * chaPremiumitem.m_ManaReducePotionValue / 100) + 
-						(pSkill->Skill_Info.UseMana[pSkill->Point+i-1] * 20 / 100));
+					wsprintf(szTempSkillDoc2,"%d(-%d)\r",(*useMana)[pSkill->Point+i-1],
+						((*useMana)[pSkill->Point+i-1] * chaPremiumitem.m_ManaReducePotionValue / 100) +
+						((*useMana)[pSkill->Point+i-1] * 20 / 100));
 				}
 
 				// pluto 마나 리듀스 포션 텍스트
 				else if( chaPremiumitem.m_ManaReducePotiontime > 0 )
 				{
-					wsprintf(szTempSkillDoc2,"%d(-%d)\r",pSkill->Skill_Info.UseMana[pSkill->Point+i-1], (pSkill->Skill_Info.UseMana[pSkill->Point+i-1] * chaPremiumitem.m_ManaReducePotionValue / 100) );
+					wsprintf(szTempSkillDoc2,"%d(-%d)\r",(*useMana)[pSkill->Point+i-1], ((*useMana)[pSkill->Point+i-1] * chaPremiumitem.m_ManaReducePotionValue / 100) );
 				}
 
 				// 레드 드래곤(테리) 사용 시 마나소비 15% 감소 텍스트 출력
 				else if( chaPremiumitem.m_TerryTime > 0 && sinChar->GravityScroolCheck[1] == 1)
 				{
-					wsprintf(szTempSkillDoc2,"%d(-%d)\r",pSkill->Skill_Info.UseMana[pSkill->Point+i-1], (pSkill->Skill_Info.UseMana[pSkill->Point+i-1] * 20 / 100) );
+					wsprintf(szTempSkillDoc2,"%d(-%d)\r",(*useMana)[pSkill->Point+i-1], ((*useMana)[pSkill->Point+i-1] * 20 / 100) );
 				}
 
 				// 아무것도 안썼을 때
 				else
 				{
-					wsprintf(szTempSkillDoc2,"%d\r",pSkill->Skill_Info.UseMana[pSkill->Point+i-1]);
+					wsprintf(szTempSkillDoc2,"%d\r",(*useMana)[pSkill->Point+i-1]);
 				}
 
 
@@ -4503,14 +4449,15 @@ int cSKILL::GetSkillMastery(sSKILL *pSkill , sSKILLBOX *pSkillBox)
 //스킬을 사용할수있는지를 체크한다 // 장별-마나 리듀스 썼을 경우
 int cSKILL::CheckUseSkillState(sSKILL *pSkill)
 {
-	if(pSkill->Skill_Info.UseMana)
+	const SkillLevelInts *useMana = FindSkillLevels( pSkill->Skill_Info.CODE , SkillColumn::UseMana );
+	if(useMana)
 	{
 		// 장별 - 테리 속성
 		// 장별 - 마나리듀스, 테리, 근력리듀스
 		if( chaPremiumitem.m_ManaReducePotiontime > 0 && chaPremiumitem.m_TerryTime > 0 && sinChar->GravityScroolCheck[1] == 1 && chaPremiumitem.m_StaminaReducePotiontime > 0 )
 		{
-			if(sinGetMana() >= pSkill->Skill_Info.UseMana[pSkill->Point - 1] - ((pSkill->Skill_Info.UseMana[pSkill->Point - 1] * 
-				chaPremiumitem.m_ManaReducePotionValue / 100) + (pSkill->Skill_Info.UseMana[pSkill->Point-1] * 20 / 100)) && 
+			if(sinGetMana() >= (*useMana)[pSkill->Point - 1] - (((*useMana)[pSkill->Point - 1] *
+				chaPremiumitem.m_ManaReducePotionValue / 100) + ((*useMana)[pSkill->Point-1] * 20 / 100)) &&
 				sinGetStamina() >= (pSkill->Skill_Info.UseStamina[0] + (pSkill->Skill_Info.UseStamina[1]*(pSkill->Point-1)))-( (pSkill->Skill_Info.UseStamina[0] + (pSkill->Skill_Info.UseStamina[1]*(pSkill->Point-1))) * chaPremiumitem.m_StaminaReducePotionValue / 100))
 			{
 				pSkill->UseSkillFlag = 1;
@@ -4523,7 +4470,7 @@ int cSKILL::CheckUseSkillState(sSKILL *pSkill)
 		// 장별 - 마나리듀스, 근력리듀스
 		else if( chaPremiumitem.m_ManaReducePotiontime > 0 && chaPremiumitem.m_StaminaReducePotiontime > 0 )
 		{
-			if(sinGetMana() >= pSkill->Skill_Info.UseMana[pSkill->Point - 1] - (pSkill->Skill_Info.UseMana[pSkill->Point - 1] * chaPremiumitem.m_ManaReducePotionValue / 100) && 
+			if(sinGetMana() >= (*useMana)[pSkill->Point - 1] - ((*useMana)[pSkill->Point - 1] * chaPremiumitem.m_ManaReducePotionValue / 100) &&
 				sinGetStamina() >= (pSkill->Skill_Info.UseStamina[0] + (pSkill->Skill_Info.UseStamina[1]*(pSkill->Point-1)))-( (pSkill->Skill_Info.UseStamina[0] + (pSkill->Skill_Info.UseStamina[1]*(pSkill->Point-1))) * chaPremiumitem.m_StaminaReducePotionValue / 100))
 			{
 				pSkill->UseSkillFlag = 1;
@@ -4535,7 +4482,7 @@ int cSKILL::CheckUseSkillState(sSKILL *pSkill)
 		// 장별 - 테리, 근력리듀스
 		else if( chaPremiumitem.m_TerryTime > 0 && sinChar->GravityScroolCheck[1] == 1 && chaPremiumitem.m_StaminaReducePotiontime > 0 )
 		{
-			if(sinGetMana() >= pSkill->Skill_Info.UseMana[pSkill->Point - 1] - (pSkill->Skill_Info.UseMana[pSkill->Point - 1] * 20 / 100) && 
+			if(sinGetMana() >= (*useMana)[pSkill->Point - 1] - ((*useMana)[pSkill->Point - 1] * 20 / 100) &&
 				sinGetStamina() >= (pSkill->Skill_Info.UseStamina[0] + (pSkill->Skill_Info.UseStamina[1]*(pSkill->Point-1)))-( (pSkill->Skill_Info.UseStamina[0] + (pSkill->Skill_Info.UseStamina[1]*(pSkill->Point-1))) * chaPremiumitem.m_StaminaReducePotionValue / 100))
 			{
 				pSkill->UseSkillFlag = 1;
@@ -4547,7 +4494,7 @@ int cSKILL::CheckUseSkillState(sSKILL *pSkill)
 		// 장별 - 마나리듀스
 		else if( chaPremiumitem.m_ManaReducePotiontime > 0)
 		{
-			if(sinGetMana() >= pSkill->Skill_Info.UseMana[pSkill->Point - 1] - (pSkill->Skill_Info.UseMana[pSkill->Point - 1] * chaPremiumitem.m_ManaReducePotionValue / 100) && 
+			if(sinGetMana() >= (*useMana)[pSkill->Point - 1] - ((*useMana)[pSkill->Point - 1] * chaPremiumitem.m_ManaReducePotionValue / 100) &&
 				sinGetStamina() >= pSkill->Skill_Info.UseStamina[0] + (pSkill->Skill_Info.UseStamina[1]*(pSkill->Point-1)))
 			{
 				pSkill->UseSkillFlag = 1;
@@ -4559,7 +4506,7 @@ int cSKILL::CheckUseSkillState(sSKILL *pSkill)
 		// 장별 - 테리
 		else if( chaPremiumitem.m_TerryTime > 0 && sinChar->GravityScroolCheck[1] == 1)
 		{
-			if(sinGetMana() >= pSkill->Skill_Info.UseMana[pSkill->Point - 1] - (pSkill->Skill_Info.UseMana[pSkill->Point - 1] * 20 / 100) && 
+			if(sinGetMana() >= (*useMana)[pSkill->Point - 1] - ((*useMana)[pSkill->Point - 1] * 20 / 100) &&
 				sinGetStamina() >= pSkill->Skill_Info.UseStamina[0] + (pSkill->Skill_Info.UseStamina[1]*(pSkill->Point-1)))
 			{
 				pSkill->UseSkillFlag = 1;
@@ -4571,7 +4518,7 @@ int cSKILL::CheckUseSkillState(sSKILL *pSkill)
 		// 장별 - 근력리듀스
 		else if( chaPremiumitem.m_StaminaReducePotiontime > 0)
 		{
-			if(sinGetMana() >=  pSkill->Skill_Info.UseMana[pSkill->Point - 1] &&
+			if(sinGetMana() >=  (*useMana)[pSkill->Point - 1] &&
 				sinGetStamina() >= (pSkill->Skill_Info.UseStamina[0] + (pSkill->Skill_Info.UseStamina[1]*(pSkill->Point-1)))-( (pSkill->Skill_Info.UseStamina[0] + (pSkill->Skill_Info.UseStamina[1]*(pSkill->Point-1))) * chaPremiumitem.m_StaminaReducePotionValue / 100))
 			{
 				pSkill->UseSkillFlag = 1;
@@ -4584,7 +4531,7 @@ int cSKILL::CheckUseSkillState(sSKILL *pSkill)
 		// 아이템 사용 안했다
 		else 
 		{
-			if(sinGetMana() >=  pSkill->Skill_Info.UseMana[pSkill->Point - 1] &&
+			if(sinGetMana() >=  (*useMana)[pSkill->Point - 1] &&
 				sinGetStamina() >= pSkill->Skill_Info.UseStamina[0] + (pSkill->Skill_Info.UseStamina[1]*(pSkill->Point-1)))
 			{
 				pSkill->UseSkillFlag = 1;
@@ -5040,9 +4987,9 @@ int cSKILL::SetVirtualLife(int Time , int Point)
 		}
 	}
 
-	AddVirtualLife[1]  = ((int)sinChar->Life[1] * Virtual_Life_Percent[Point-1])/100;
+	AddVirtualLife[1]  = ((int)sinChar->Life[1] * SkillLevels<SKILL_VIRTUAL_LIFE, SkillColumn::Percent>()[Point-1])/100;
 	sinVirtualLifeTime = Time;
-	sinVirtualLifePercent = Virtual_Life_Percent[Point-1];
+	sinVirtualLifePercent = SkillLevels<SKILL_VIRTUAL_LIFE, SkillColumn::Percent>()[Point-1];
 	CheckVirtualLifeTime = 0; //체크시간초기화
 	cInvenTory.SetItemToChar();
 	return TRUE;
@@ -5355,7 +5302,7 @@ int cSKILL::SetT_Of_Valhalla( int Point , int LV)
 		if(!ContinueSkill[i].Flag){
 			ContinueSkill[i].Flag = 1;
 			ContinueSkill[i].CODE = SKILL_TRIUMPH_OF_VALHALLA;
-			ContinueSkill[i].UseTime = T_Of_Valhalla_Time[Point-1];
+			ContinueSkill[i].UseTime = SkillLevels<SKILL_TRIUMPH_OF_VALHALLA, SkillColumn::Time>()[Point-1];
 			ContinueSkill[i].Point = Point;
 			SearchSkillDoc(&ContinueSkill[i]);
 			break;

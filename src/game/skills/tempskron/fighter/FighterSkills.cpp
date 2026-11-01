@@ -24,7 +24,7 @@ int F_Raving()
 
 	float CheckLife = 0;
 
-	CheckMana = Raving_UseMana[pUseSkill->Point-1];
+	CheckMana = SkillLevels<SKILL_RAVING, SkillColumn::UseMana>()[pUseSkill->Point-1];
 
 	/*
 	if( chaPremiumitem.m_ManaReducePotiontime > 0 )	// pluto 마나 리듀스 포션
@@ -49,7 +49,7 @@ int F_Raving()
 		CheckMana = CheckMana - (CheckMana * 20 / 100);
 	}
 
-	CheckLife = (float)((Raving_UseLife[pUseSkill->Point-1]/10)/sinChar->Life[1])*100;
+	CheckLife = (float)((SkillLevelRates<SKILL_RAVING, SkillColumn::UseLife>()[pUseSkill->Point-1]/10)/sinChar->Life[1])*100;
 	
 	if(RequireStateCheck(CheckMana)){
 		if( (short)CheckLife <= sinGetLife()){
@@ -83,7 +83,7 @@ int F_Raving()
 int F_Impact()
 {//임펙트 
 
-	CheckMana = Impact_UseMana[pUseSkill->Point-1];
+	CheckMana = SkillLevels<SKILL_IMPACT, SkillColumn::UseMana>()[pUseSkill->Point-1];
 
 	/*
 	if( chaPremiumitem.m_ManaReducePotiontime > 0 )	// pluto 마나 리듀스 포션
@@ -138,7 +138,7 @@ int F_Triple_Impact()
 {//트리플 임펙트 
 
 
-	CheckMana = T_Impact_UseMana[pUseSkill->Point-1];
+	CheckMana = SkillLevels<SKILL_TRIPLE_IMPACT, SkillColumn::UseMana>()[pUseSkill->Point-1];
 
 	/*
 	if( chaPremiumitem.m_ManaReducePotiontime > 0 )	// pluto 마나 리듀스 포션
@@ -193,7 +193,7 @@ int F_Brutal_Swing()
 {//부루탈 스윙
 
 
-	CheckMana = B_Swing_UseMana[pUseSkill->Point-1];
+	CheckMana = SkillLevels<SKILL_BRUTAL_SWING, SkillColumn::UseMana>()[pUseSkill->Point-1];
 
 	/*
 	if( chaPremiumitem.m_ManaReducePotiontime > 0 )	// pluto 마나 리듀스 포션
@@ -247,7 +247,7 @@ int F_Brutal_Swing()
 int F_Roar()
 {//로어 
 
-	CheckMana = Roar_UseMana[pUseSkill->Point-1];
+	CheckMana = SkillLevels<SKILL_ROAR, SkillColumn::UseMana>()[pUseSkill->Point-1];
 
 	/*
 	if( chaPremiumitem.m_ManaReducePotiontime > 0 )	// pluto 마나 리듀스 포션
@@ -300,7 +300,7 @@ int F_Roar()
 int F_RageOfZecram()
 {//레이지 오브 자크람
 
-	CheckMana = R_Zecram_UseMana[pUseSkill->Point-1];
+	CheckMana = SkillLevels<SKILL_RAGE_OF_ZECRAM, SkillColumn::UseMana>()[pUseSkill->Point-1];
 
 	/*
 	if( chaPremiumitem.m_ManaReducePotiontime > 0 )	// pluto 마나 리듀스 포션
@@ -354,7 +354,7 @@ int F_RageOfZecram()
 
 int F_Concentration()
 {
-	pUseSkill->UseTime = Concentration_Time[pUseSkill->Point-1];
+	pUseSkill->UseTime = SkillLevels<SKILL_CONCENTRATION, SkillColumn::Time>()[pUseSkill->Point-1];
 	sinContinueSkillSet(pUseSkill);
 	sinUseManaStamina(pUseSkill);
 	SwitchSkill(pUseSkill);
@@ -371,7 +371,7 @@ int F_Avanging_Crash()
 
 int F_Swift_Axe()
 {
-	pUseSkill->UseTime = Swift_Axe_Time[pUseSkill->Point-1];
+	pUseSkill->UseTime = SkillLevels<SKILL_SWIFT_AXE, SkillColumn::Time>()[pUseSkill->Point-1];
 	sinContinueSkillSet(pUseSkill);
 	sinUseManaStamina(pUseSkill);
 	SwitchSkill(pUseSkill);
@@ -394,7 +394,7 @@ int F_Destoryer()
 
 int F_Berserker()
 {
-	pUseSkill->UseTime = Berserker_Time[pUseSkill->Point-1];
+	pUseSkill->UseTime = SkillLevels<SKILL_BERSERKER, SkillColumn::Time>()[pUseSkill->Point-1];
 	// Berserker and Bloody Berserker end each other; the bloody one's grown body goes with it.
 	if ( cSkill.SearchContiueSkill( SKILL_BLOODY_BERSERKER ) ) lpCurPlayer->AttackAnger = 0;
 	SwitchSkill(pUseSkill);
@@ -435,7 +435,7 @@ int F_Mortal_Blow()
 
 int F_Bloody_Berserker()
 {
-	pUseSkill->UseTime = Bloody_Berserker_Time[pUseSkill->Point-1];
+	pUseSkill->UseTime = SkillLevels<SKILL_BLOODY_BERSERKER, SkillColumn::Time>()[pUseSkill->Point-1];
 	sinContinueSkillSet(pUseSkill);
 	sinUseManaStamina(pUseSkill);
 	SwitchSkill(pUseSkill);

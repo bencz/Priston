@@ -16,8 +16,9 @@ Skill activation follows a two-phase dispatch: first a validation gate (`sinChec
 | `src/game/skills/SkillSub.cpp` | ~3928 | Implementations: `OpenPlaySkill`, `PlaySkillAttack`, `PlaySkillLoop`, `CheckPlaySkill`, `GetSkillDistRange`, `SetSkillMotionBlurColor`, `GetSkillPower`, `LearnSkillEffect` |
 | `src/game/skills/sinSkill.h` | 674 | Data structures: `sSKILL_INFO`, `sSKILL`, `sUSESKILL`, `cSKILL`; all SKILL_CODE defines; global array declarations |
 | `src/game/skills/sinSkill.cpp` | 7097 | `cSKILL` class implementation: per-frame `Main()`, `CheckUseSkillState()`, `CheckSkillPoints()`, `SearchUseSkill()`, etc. |
-| `src/game/skills/sinSkill_Info.h` | ~850 | Static initializer data for `sSkill_Info[]` — name, doc, requirements, weapon codes, function pointers, mana pointers |
-| `src/game/skills/sinSkill_Info.cpp` | ~600 | Per-skill stat tables (damage ranges, mana costs, durations, ranges) indexed [0..9] for levels 1..10 |
+| `src/game/skills/sinSkill_Info.h` | ~850 | Static initializer data for `sSkill_Info[]` — name, doc, requirements, weapon codes, function pointers |
+| `src/game/skills/SkillTable.h` | ~1390 | The per-level values of every skill: one row per skill code and `SkillColumn` (damage, mana cost, time, range...), indexed [0..9] for levels 1..10 |
+| `src/game/skills/SkillCodes.h` | ~390 | The skill codes (`GROUP_*`, `CHANGE_JOB*`, `SKILL_*`) |
 | `src/game/skills/morion/shaman/ShamanSkills.cpp` | — | Shaman `F_xxx()` functions and its client dispatch (same shape as the Assassin's) |
 | `src/game/skills/shared/TierFiveSkills.cpp` | — | Client dispatch of the eight original classes' tier-5 skills (their `F_xxx()` stay in the class files) |
 | `src/game/skills/tempskron/martialartist/MartialArtistSkills.cpp` | — | Martial Artist `F_xxx()` functions and its client dispatch, driven by one table (cast kind, acting motion events, particles, sound, accuracy bonus) |
@@ -49,7 +50,6 @@ struct sSKILL_INFO {
     int   (*FuncPointer)();   // called on use: deducts MP/SP, sets buffs, returns TRUE/FALSE
     DWORD CODE;               // skill identity bitmask (see Skill CODE Encoding below)
     DWORD USECODE;            // slot side: SIN_SKILL_USE_RIGHT/LEFT/ALL/NOT
-    int  *UseMana;            // pointer to int[10] array: UseMana[Point-1] = MP cost at that level
     int   SkillNum;           // index into mastery increment lookup table (sinMasteryIncreaIndex[])
 };
 ```
@@ -262,10 +262,10 @@ Special constant: `SKILL_ALL_WEAPON_USE = 0x11000000` — used in weapon code li
 | JOB4 | 2 | 0x01080002 | COMPULSION |
 | JOB4 | 3 | 0x01080003 | MAGNETIC_SPHERE |
 | JOB4 | 4 | 0x01080004 | METAL_GOLEM |
-| JOB5 | 1 | 0x01100001 | LAND_MINING (0x92): event 1, up to `Land_Mining_MaxHits` monsters within `Land_Mining_Range` of the caster (accuracy rolled) take `Land_Mining_Damage` raised by `Land_Mining_Rate` plus the attack damage, +50% on mechanic monsters (Spark's rule); more targets refuse the packet. The original clients also wanted a remembered attack target before the mines went off; ours do not |
-| JOB5 | 2 | 0x01100002 | HYPER_SONIC (0x93): self buff, `Hyper_Sonic_Speed` % weapon speed and attack motion speed with an axe, claw, hammer, spear, sword, bow or javelin (`TierFiveSpeedWeapon`), for `Hyper_Sonic_Time` s; client only |
-| JOB5 | 3 | 0x01100003 | ROLLING_SMASH (0x94): a hit on each of the 4 events, `Rolling_Smash_Damage` %, rolled with `Rolling_Smash_Rating` more attack rating and then `Rolling_Smash_RatingPercent` % more; the motion follows the weapon's attack speed |
-| JOB5 | 4 | 0x01100004 | POWER_ENHANCEMENT (0x95): party buff (radius `Power_Enhancement_Range`, motion speed 60) for `Power_Enhancement_Time` s. On the server the caster's single-target hits roll from attack damage raised by `Power_Enhancement_Damage` %, a member's from the maximum raised by half of it; a member already under it is not refreshed nor sent the packet. On normal attacks it is applied before `rsSetSkillPlus`'s other buffs, whose flat additions its re-roll would otherwise drop (the v3215 server applies it later). A Mechanician gains it only with Hyper Sonic's weapons and loses the buff on taking up another |
+| JOB5 | 1 | 0x01100001 | LAND_MINING (0x92): event 1, up to `SKILL_LAND_MINING.MaxHits` monsters within `SKILL_LAND_MINING.Range` of the caster (accuracy rolled) take `SKILL_LAND_MINING.Damage` raised by `SKILL_LAND_MINING.Rate` plus the attack damage, +50% on mechanic monsters (Spark's rule); more targets refuse the packet. The original clients also wanted a remembered attack target before the mines went off; ours do not |
+| JOB5 | 2 | 0x01100002 | HYPER_SONIC (0x93): self buff, `SKILL_HYPER_SONIC.Speed` % weapon speed and attack motion speed with an axe, claw, hammer, spear, sword, bow or javelin (`TierFiveSpeedWeapon`), for `SKILL_HYPER_SONIC.Time` s; client only |
+| JOB5 | 3 | 0x01100003 | ROLLING_SMASH (0x94): a hit on each of the 4 events, `SKILL_ROLLING_SMASH.Damage` %, rolled with `SKILL_ROLLING_SMASH.Rating` more attack rating and then `SKILL_ROLLING_SMASH.RatingPercent` % more; the motion follows the weapon's attack speed |
+| JOB5 | 4 | 0x01100004 | POWER_ENHANCEMENT (0x95): party buff (radius `SKILL_POWER_ENHANCEMENT.Range`, motion speed 60) for `SKILL_POWER_ENHANCEMENT.Time` s. On the server the caster's single-target hits roll from attack damage raised by `SKILL_POWER_ENHANCEMENT.Damage` %, a member's from the maximum raised by half of it; a member already under it is not refreshed nor sent the packet. On normal attacks it is applied before `rsSetSkillPlus`'s other buffs, whose flat additions its re-roll would otherwise drop (the v3215 server applies it later). A Mechanician gains it only with Hyper Sonic's weapons and loses the buff on taking up another |
 
 ### Fighter (`GROUP_FIGHTER = 0x02000000`)
 
@@ -275,10 +275,10 @@ Special constant: `SKILL_ALL_WEAPON_USE = 0x11000000` — used in weapon code li
 | JOB2 | 1–4 | TRIPLE_IMPACT, BRUTAL_SWING, ROAR, RAGE_OF_ZECRAM |
 | JOB3 | 1–4 | CONCENTRATION, AVANGING_CRASH, SWIFT_AXE, BONE_CRASH |
 | JOB4 | 1–4 | DETORYER, BERSERKER, CYCLONE_STRIKE, BOOST_HEALTH |
-| JOB5 | 1 | DOWN_HIT (0x96): a hit on each of the 3 events, `Down_Hit_Damage` %, rolled with `Down_Hit_Accuracy` % more attack rating |
-| JOB5 | 2 | POWER_DASH (0x97): approach 190, monsters only. One hit, `Power_Dash_Damage` %; once it passed the server's checks the monster is held for `Power_Dash_Time` s (`rsHoldMonster`, Soul Manacle's hold, which later hits do not end; bosses and class 2 are immune) |
-| JOB5 | 3 | MORTAL_BLOW (0x98): Cyclone Strike's rule (`rsStrikeAndArea`): the targets around the caster are chosen at the cast and sent on the first strike; the main target takes `Mortal_Blow_Damage` %, up to `Mortal_Blow_MaxHits` others within `Mortal_Blow_Range` a flat `Mortal_Blow_AreaDamage` |
-| JOB5 | 4 | BLOODY_BERSERKER (0x99): self buff for `Bloody_Berserker_Time` s: +`Bloody_Berserker_Damage` on every single-target hit and `Bloody_Berserker_Absorb` (negative) absorption, on the server against monsters and players. Berserker and Bloody Berserker end each other (the `SwitchSkill` table on the client; the server clears the other when either is registered) |
+| JOB5 | 1 | DOWN_HIT (0x96): a hit on each of the 3 events, `SKILL_DOWN_HIT.Damage` %, rolled with `SKILL_DOWN_HIT.Accuracy` % more attack rating |
+| JOB5 | 2 | POWER_DASH (0x97): approach 190, monsters only. One hit, `SKILL_POWER_DASH.Damage` %; once it passed the server's checks the monster is held for `SKILL_POWER_DASH.Time` s (`rsHoldMonster`, Soul Manacle's hold, which later hits do not end; bosses and class 2 are immune) |
+| JOB5 | 3 | MORTAL_BLOW (0x98): Cyclone Strike's rule (`rsStrikeAndArea`): the targets around the caster are chosen at the cast and sent on the first strike; the main target takes `SKILL_MORTAL_BLOW.Damage` %, up to `SKILL_MORTAL_BLOW.MaxHits` others within `SKILL_MORTAL_BLOW.Range` a flat `SKILL_MORTAL_BLOW.AreaDamage` |
+| JOB5 | 4 | BLOODY_BERSERKER (0x99): self buff for `SKILL_BLOODY_BERSERKER.Time` s: +`SKILL_BLOODY_BERSERKER.Damage` on every single-target hit and `SKILL_BLOODY_BERSERKER.Absorb` (negative) absorption, on the server against monsters and players. Berserker and Bloody Berserker end each other (the `SwitchSkill` table on the client; the server clears the other when either is registered) |
 
 ### Pikeman (`GROUP_PIKEMAN = 0x03000000`)
 
@@ -288,10 +288,10 @@ Special constant: `SKILL_ALL_WEAPON_USE = 0x11000000` — used in weapon code li
 | JOB2 | 1–4 | GROUND_PIKE, TORNADO, WEAPONE_DEFENCE_MASTERY, EXPANSION |
 | JOB3 | 1–4 | VENOM_SPEAR, VANISH, CRITICAL_MASTERY, CHAIN_LANCE |
 | JOB4 | 1–4 | ASSASSIN_EYE, CHARGING_STRIKE, VAGUE, SHADOW_MASTER |
-| JOB5 | 1 | DANCING_REAPER (0x9A): its hit leaves as the cast starts (accuracy rolled), `Dancing_Reaper_Damage` %; the motion event only shows whether it landed |
-| JOB5 | 2 | FINAL_SPEAR (0x9B): on the event up to `Final_Spear_MaxHits` (6) monsters within `Final_Spear_Range` of the caster (Venom Spear's selection) take a flat `Final_Spear_Damage`; more targets refuse the packet |
-| JOB5 | 3 | AMPLIFIED (0x9C): self buff (Physical Absorb's shield) for `Amplified_Time` s: `Amplified_Accuracy` % of the final attack rating on the client; on the server single-target hits roll from attack damage raised by `Amplified_Damage` % (`rsRaiseAttackDamage`, with Power Enhancement) and `Amplified_Absorb` (negative) is subtracted from incoming damage after Nerves of Steel. Refused while it runs |
-| JOB5 | 4 | SIDE_SPIN_ATTACK (0x9D): a hit on each of the 2 events, `Side_Spin_Attack_Damage` %; once a hit passed the server's checks it drains `Side_Spin_Attack_LifeAbsorb` % of a monster's maximum life (less its bionic resistance, Haunt's drain) when the monster was above half of its life before the hit and is not undead, bosses included; the drain comes out of the life the hit left |
+| JOB5 | 1 | DANCING_REAPER (0x9A): its hit leaves as the cast starts (accuracy rolled), `SKILL_DANCING_REAPER.Damage` %; the motion event only shows whether it landed |
+| JOB5 | 2 | FINAL_SPEAR (0x9B): on the event up to `SKILL_FINAL_SPEAR.MaxHits` (6) monsters within `SKILL_FINAL_SPEAR.Range` of the caster (Venom Spear's selection) take a flat `SKILL_FINAL_SPEAR.Damage`; more targets refuse the packet |
+| JOB5 | 3 | AMPLIFIED (0x9C): self buff (Physical Absorb's shield) for `SKILL_AMPLIFIED.Time` s: `SKILL_AMPLIFIED.Accuracy` % of the final attack rating on the client; on the server single-target hits roll from attack damage raised by `SKILL_AMPLIFIED.Damage` % (`rsRaiseAttackDamage`, with Power Enhancement) and `SKILL_AMPLIFIED.Absorb` (negative) is subtracted from incoming damage after Nerves of Steel. Refused while it runs |
+| JOB5 | 4 | SIDE_SPIN_ATTACK (0x9D): a hit on each of the 2 events, `SKILL_SIDE_SPIN_ATTACK.Damage` %; once a hit passed the server's checks it drains `SKILL_SIDE_SPIN_ATTACK.LifeAbsorb` % of a monster's maximum life (less its bionic resistance, Haunt's drain) when the monster was above half of its life before the hit and is not undead, bosses included; the drain comes out of the life the hit left |
 
 ### Archer (`GROUP_ARCHER = 0x04000000`)
 
@@ -301,10 +301,10 @@ Special constant: `SKILL_ALL_WEAPON_USE = 0x11000000` — used in weapon code li
 | JOB2 | 1–4 | DIONS_EYE, FALCON, ARROW_OF_RAGE, AVALANCHE |
 | JOB3 | 1–4 | ELEMENTAL_SHOT, GOLDEN_FALCON, BOMB_SHOT, PERFORATION |
 | JOB4 | 1–4 | RECALL_WOLVERIN, EVASION_MASTERY, PHOENIX_SHOT, FORCE_OF_NATURE |
-| JOB5 | 1 | EVADE_SHOT (0x9E): approach 300, monsters only, motion speed 100. The arrow on event 2 hits for `Evade_Shot_Damage` %; once it passed the server's checks the monster is held for `Evade_Shot_Time` s (Power Dash's rule) |
-| JOB5 | 2 | THUNDER_ROOP (0x9F): approach weapon range + `Thunder_Roop_Range`. A hit at the cast and one on the event, each rolled with `Thunder_Roop_Accuracy` % more attack rating: `Thunder_Roop_Damage` %, +30% against normal monsters (Wind Arrow's rule, `rsNormalMonsterBonus`) |
-| JOB5 | 3 | NATURE_SPLASH (0xC2): motion speed 100. The area within `Nature_Splash_Range` of the target takes the attack roll raised by `Nature_Splash_Damage` % (`rsRaisedArea`, Elbow Rush's rule) |
-| JOB5 | 4 | CIRCLE_TRAP (0xC3): the area within `Circle_Trap_Range` of the target takes the attack roll raised by `Circle_Trap_Damage` %, and every monster it reached is slowed by `Circle_Trap_Slow` % for `Circle_Trap_Time` s whatever its resistance |
+| JOB5 | 1 | EVADE_SHOT (0x9E): approach 300, monsters only, motion speed 100. The arrow on event 2 hits for `SKILL_EVADE_SHOT.Damage` %; once it passed the server's checks the monster is held for `SKILL_EVADE_SHOT.Time` s (Power Dash's rule) |
+| JOB5 | 2 | THUNDER_ROOP (0x9F): approach weapon range + `SKILL_THUNDER_ROOP.Range`. A hit at the cast and one on the event, each rolled with `SKILL_THUNDER_ROOP.Accuracy` % more attack rating: `SKILL_THUNDER_ROOP.Damage` %, +30% against normal monsters (Wind Arrow's rule, `rsNormalMonsterBonus`) |
+| JOB5 | 3 | NATURE_SPLASH (0xC2): motion speed 100. The area within `SKILL_NATURE_SPLASH.Range` of the target takes the attack roll raised by `SKILL_NATURE_SPLASH.Damage` % (`rsRaisedArea`, Elbow Rush's rule) |
+| JOB5 | 4 | CIRCLE_TRAP (0xC3): the area within `SKILL_CIRCLE_TRAP.Range` of the target takes the attack roll raised by `SKILL_CIRCLE_TRAP.Damage` %, and every monster it reached is slowed by `SKILL_CIRCLE_TRAP.Slow` % for `SKILL_CIRCLE_TRAP.Time` s whatever its resistance |
 
 ### Knight (`GROUP_KNIGHT = 0x05000000`)
 
@@ -314,10 +314,10 @@ Special constant: `SKILL_ALL_WEAPON_USE = 0x11000000` — used in weapon code li
 | JOB2 | 1–4 | HOLY_VALOR, BRANDISH, PIERCING, DRASTIC_SPIRIT |
 | JOB3 | 1–4 | SWORD_MASTERY, DIVINE_INHALATION, HOLY_INCANTATION, GRAND_CROSS |
 | JOB4 | 1–4 | SWORD_OF_JUSTICE, GODLY_SHIELD, GOD_BLESS, DIVINE_PIERCING |
-| JOB5 | 1 | SOUL_BREAKER (0xC4): motion speed 100; its hit leaves with the cast, rolled with `Soul_Breaker_Accuracy` more attack rating (flat): `Soul_Breaker_Damage` % |
-| JOB5 | 2 | CRESCENT_MOON (0xC5): motion speed 80. The area within `Crescent_Moon_Range` of the target (no accuracy roll) takes the attack roll raised by `Crescent_Moon_Damage` % (`rsRaisedArea`) |
-| JOB5 | 3 | SAINT_BLADE (0xC6): a hit at the cast and one on event 1, the second rolled with Grand Cross's attack-rating bonus by the caster's Grand Cross level: `Saint_Blade_Damage` %, then `Saint_Blade_Undead` % more on the undead |
-| JOB5 | 4 | HOLY_BENEDIC (0xC7): on the caster (always renewed) or a clicked player who has none, and to the party within 200 (ePT): `Holy_Benedic_Undead` % more damage on the undead for `Holy_Benedic_Time` s, applied in `rsRecvAttackData_Old` after Holy Valor. Kept in villages; a running one is not refreshed on another player. Every cast also sends the party packet with the caster first, so a cast on another player buffs the caster too on the server, without an icon (as in the ePT client) |
+| JOB5 | 1 | SOUL_BREAKER (0xC4): motion speed 100; its hit leaves with the cast, rolled with `SKILL_SOUL_BREAKER.Accuracy` more attack rating (flat): `SKILL_SOUL_BREAKER.Damage` % |
+| JOB5 | 2 | CRESCENT_MOON (0xC5): motion speed 80. The area within `SKILL_CRESCENT_MOON.Range` of the target (no accuracy roll) takes the attack roll raised by `SKILL_CRESCENT_MOON.Damage` % (`rsRaisedArea`) |
+| JOB5 | 3 | SAINT_BLADE (0xC6): a hit at the cast and one on event 1, the second rolled with Grand Cross's attack-rating bonus by the caster's Grand Cross level: `SKILL_SAINT_BLADE.Damage` %, then `SKILL_SAINT_BLADE.Undead` % more on the undead |
+| JOB5 | 4 | HOLY_BENEDIC (0xC7): on the caster (always renewed) or a clicked player who has none, and to the party within 200 (ePT): `SKILL_HOLY_BENEDIC.Undead` % more damage on the undead for `SKILL_HOLY_BENEDIC.Time` s, applied in `rsRecvAttackData_Old` after Holy Valor. Kept in villages; a running one is not refreshed on another player. Every cast also sends the party packet with the caster first, so a cast on another player buffs the caster too on the server, without an icon (as in the ePT client) |
 
 ### Atalanta (`GROUP_ATALANTA = 0x06000000`)
 
@@ -327,10 +327,10 @@ Special constant: `SKILL_ALL_WEAPON_USE = 0x11000000` — used in weapon code li
 | JOB2 | 1–4 | WINDY, TWIST_JAVELIN, SOUL_SUCKER, FIRE_JAVELIN |
 | JOB3 | 1–4 | SPLIT_JAVELIN, TRIUMPH_OF_VALHALLA, LIGHTNING_JAVELIN, STORM_JAVELIN |
 | JOB4 | 1–4 | HALL_OF_VALHALLA, X_RAGE, FROST_JAVELIN, VENGEANCE |
-| JOB5 | 1 | TALARIA (0xC8): on the caster or a clicked player (not a party buff). The server keeps it and tells the player when it starts and ends (`smTRANSCODE_TALARIA`, `rsUpdateTalaria`); while it runs `Talaria_Speed` is added to the move speed and the step limit is lifted as the speed boots do |
-| JOB5 | 2 | GALAXY_COUP (0xC9): the area within `Galaxy_Coup_Range` of the target, rolled with `Galaxy_Coup_Accuracy` % more attack rating, takes the attack roll raised by `Galaxy_Coup_Damage` % |
+| JOB5 | 1 | TALARIA (0xC8): on the caster or a clicked player (not a party buff). The server keeps it and tells the player when it starts and ends (`smTRANSCODE_TALARIA`, `rsUpdateTalaria`); while it runs `SKILL_TALARIA.Speed` is added to the move speed and the step limit is lifted as the speed boots do |
+| JOB5 | 2 | GALAXY_COUP (0xC9): the area within `SKILL_GALAXY_COUP.Range` of the target, rolled with `SKILL_GALAXY_COUP.Accuracy` % more attack rating, takes the attack roll raised by `SKILL_GALAXY_COUP.Damage` % |
 | JOB5 | 3 | SUMMON_ARCUDA (0xCA): Recall Wolverine's rules: the monster "아르쿠다" (`100_s_Arcuda.inf`) with `Summon_Arcuda_*` stats (defence + 2 × the caster's Agility) for 355 s, manual or automatic like the other summons |
-| JOB5 | 4 | SNIPPY_FEAR (0xCB): approach weapon range + `Snippy_Fear_Range`. A javelin and a hit on each of the 2 events: `Snippy_Fear_Damage` %, the critical chance growing by `Snippy_Fear_Critical` % of itself |
+| JOB5 | 4 | SNIPPY_FEAR (0xCB): approach weapon range + `SKILL_SNIPPY_FEAR.Range`. A javelin and a hit on each of the 2 events: `SKILL_SNIPPY_FEAR.Damage` %, the critical chance growing by `SKILL_SNIPPY_FEAR.Critical` % of itself |
 
 ### Priestess (`GROUP_PRIESTESS = 0x07000000`)
 
@@ -340,10 +340,10 @@ Special constant: `SKILL_ALL_WEAPON_USE = 0x11000000` — used in weapon code li
 | JOB2 | 1–4 | MEDITATION, DIVINE_LIGHTNING, HOLY_REFLECTION, GRAND_HEALING |
 | JOB3 | 1–4 | VIGOR_BALL, RESURRECTION, EXTINCTION, VIRTUAL_LIFE |
 | JOB4 | 1–4 | GLACIAL_SPIKE, REGENERATION_FIELD, CHAIN_LIGHTNING, SUMMON_MUSPELL |
-| JOB5 | 1 | SPIRIT_IMPACT (0xCC): the motion follows the weapon's attack speed, no magic circle. On the event the monsters around the target within **Crescent Moon's** radius (as the ePT client selects them) take the spell roll; `Spirit_Impact_Range` is the server's `AttackSize`. Spell: base + half the level + Spirit/2..Spirit + weapon ×2..×5 (`SpellPower`, with the caster's Spirit as the server holds it) |
-| JOB5 | 2 | PIERCING_ICE (0xCD): a sure single hit when the ice spear lands: `Piercing_Ice_Damage` plus the attack damage raised by `Piercing_Ice_Percent` %, no critical |
-| JOB5 | 3 | SUMMON_RAMIEL (0xCE): Summon Muspell's companion (`RamielCompanion`) for `Summon_Ramiel_Time` s, hitting every `Summon_Ramiel_Delay` s for `Summon_Ramiel_Damage`; while it is out the server blocks `Summon_Ramiel_Block` % of player hits (`rsBuffEvades`) and, as the v3215 server does (ePT only on player hits), of monster hits. Summon Muspell and Ramiel refuse each other; Force Orbs do not raise its hits. The undead absorption in its description is applied by no ePT binary and not by us |
-| JOB5 | 4 | BLESSING_KRISHNA (0xCF): self buff for `Blessing_Krishna_Time` s: `Blessing_Krishna_Defense` % defence and `Blessing_Krishna_Absorb` absorption on the client; the server subtracts the absorption from player hits after Nerves of Steel (monster hits use the client's absorption) |
+| JOB5 | 1 | SPIRIT_IMPACT (0xCC): the motion follows the weapon's attack speed, no magic circle. On the event the monsters around the target within **Crescent Moon's** radius (as the ePT client selects them) take the spell roll; `SKILL_SPIRIT_IMPACT.Range` is the server's `AttackSize`. Spell: base + half the level + Spirit/2..Spirit + weapon ×2..×5 (`SpellPower`, with the caster's Spirit as the server holds it) |
+| JOB5 | 2 | PIERCING_ICE (0xCD): a sure single hit when the ice spear lands: `SKILL_PIERCING_ICE.Damage` plus the attack damage raised by `SKILL_PIERCING_ICE.Percent` %, no critical |
+| JOB5 | 3 | SUMMON_RAMIEL (0xCE): Summon Muspell's companion (`RamielCompanion`) for `SKILL_SUMMON_RAMIEL.Time` s, hitting every `SKILL_SUMMON_RAMIEL.Delay` s for `SKILL_SUMMON_RAMIEL.Damage`; while it is out the server blocks `SKILL_SUMMON_RAMIEL.Block` % of player hits (`rsBuffEvades`) and, as the v3215 server does (ePT only on player hits), of monster hits. Summon Muspell and Ramiel refuse each other; Force Orbs do not raise its hits. The undead absorption in its description is applied by no ePT binary and not by us |
+| JOB5 | 4 | BLESSING_KRISHNA (0xCF): self buff for `SKILL_BLESSING_KRISHNA.Time` s: `SKILL_BLESSING_KRISHNA.Defense` % defence and `SKILL_BLESSING_KRISHNA.Absorb` absorption on the client; the server subtracts the absorption from player hits after Nerves of Steel (monster hits use the client's absorption) |
 
 ### Magician (`GROUP_MAGICIAN = 0x08000000`)
 
@@ -353,10 +353,10 @@ Special constant: `SKILL_ALL_WEAPON_USE = 0x11000000` — used in weapon code li
 | JOB2 | 1–4 | MENTAL_MASTERY, WATORNADO, ENCHANT_WEAPON, DEAD_RAY |
 | JOB3 | 1–4 | ENERGY_SHIELD, DIASTROPHISM, SPIRIT_ELEMENTAL, DANCING_SWORD |
 | JOB4 | 1–4 | FIRE_ELEMENTAL, FLAME_WAVE, DISTORTION, M_METEO |
-| JOB5 | 1 | SILRAPHIM (0xF2): motion speed 70, magic circle. On the event the area within `Silraphim_Range` of the target takes the spell roll: base + level + Spirit/2..Spirit + weapon ×2..×5 (`SpellPower`) |
-| JOB5 | 2 | VIS_TENUS (0xF3): monsters only, refused on the client and the server for the siege objects, the ePT bosses' sound codes and a monster without one (`VisTenusRefused`). One hit (the attack roll); once it passed the server's checks the monster loses `Vis_Tenus_Life` % of its maximum life (dying if its life is not above it) and `Vis_Tenus_Damage` % of its attack and skill damage for `Vis_Tenus_Time` s, then gets back what it took (`rsUpdateVisTenus`; the ePT server never gave the damage back), so War Cry may end before or after it. A monster under it is not shrunk again, bosses and class 2 are immune, and the caster waits for its end before the next. Every client draws the monster at half size meanwhile |
-| JOB5 | 3 | PRIMA_IGNIS (0xF4): a sure single hit: `Prima_Ignis_Damage` plus the attack damage raised by `Prima_Ignis_Percent` %, no critical |
-| JOB5 | 4 | THIRD_ANIMA (0xF5): on the caster, or a clicked Magician, Priestess or Shaman who has none running, for `Third_Anima_Time` s: the spells' base damage +`Third_Anima_Damage` % (plus `Third_Anima_SpiritBonus` by the caster's Spirit Elemental level as its saved record holds it, as the ePT server adds), after Spirit Elemental (`rsSpellBoost`), and `Third_Anima_ManaLoss` % less maximum mana. Every client draws Zenith's circling aura with Third Anima's images on the player who takes it. It and Spirit Elemental end each other |
+| JOB5 | 1 | SILRAPHIM (0xF2): motion speed 70, magic circle. On the event the area within `SKILL_SILRAPHIM.Range` of the target takes the spell roll: base + level + Spirit/2..Spirit + weapon ×2..×5 (`SpellPower`) |
+| JOB5 | 2 | VIS_TENUS (0xF3): monsters only, refused on the client and the server for the siege objects, the ePT bosses' sound codes and a monster without one (`VisTenusRefused`). One hit (the attack roll); once it passed the server's checks the monster loses `SKILL_VIS_TENUS.Life` % of its maximum life (dying if its life is not above it) and `SKILL_VIS_TENUS.Damage` % of its attack and skill damage for `SKILL_VIS_TENUS.Time` s, then gets back what it took (`rsUpdateVisTenus`; the ePT server never gave the damage back), so War Cry may end before or after it. A monster under it is not shrunk again, bosses and class 2 are immune, and the caster waits for its end before the next. Every client draws the monster at half size meanwhile |
+| JOB5 | 3 | PRIMA_IGNIS (0xF4): a sure single hit: `SKILL_PRIMA_IGNIS.Damage` plus the attack damage raised by `SKILL_PRIMA_IGNIS.Percent` %, no critical |
+| JOB5 | 4 | THIRD_ANIMA (0xF5): on the caster, or a clicked Magician, Priestess or Shaman who has none running, for `SKILL_THIRD_ANIMA.Time` s: the spells' base damage +`SKILL_THIRD_ANIMA.Damage` % (plus `SKILL_THIRD_ANIMA.SpiritBonus` by the caster's Spirit Elemental level as its saved record holds it, as the ePT server adds), after Spirit Elemental (`rsSpellBoost`), and `SKILL_THIRD_ANIMA.ManaLoss` % less maximum mana. Every client draws Zenith's circling aura with Third Anima's images on the player who takes it. It and Spirit Elemental end each other |
 
 ### Assassin (`GROUP_ASSASSIN = 0x10000000`)
 
@@ -368,26 +368,26 @@ weapon's attack speed. Damage leaves on the motion events of `M6Bip.inx`, not wh
 
 | Tier | Slot | CODE | Name | `SKILL_PLAY` | Behaviour |
 |------|------|------|------|------|-----------|
-| JOB1 | 1 | 0x10010001 | STINGER | 0x31 | Approach 100. One hit on motion event 2: adds `Stinger_Damage`, +30% against Normal and Mutant monsters |
-| JOB1 | 2 | 0x10010002 | RUNNING_HIT | 0x32 | A hit on each of the 2 events, `Running_Hit_Damage` % |
-| JOB1 | 3 | 0x10010003 | DAGGER_MASTERY | — | Passive: `Dagger_Mastery_Damage` % of weapon damage with a dagger (the Melee Mastery rule) |
-| JOB1 | 4 | 0x10010004 | WISP | 0x34 | Targeted, approach `Wisp_Range`. Event 1: `Wisp2` aura on the target; the server weakens that monster by `Wisp_Damage` % for `Wisp_Time` s (`ApplyHolyMind`) |
-| JOB2 | 1 | 0x10020001 | VENOM_TALON | 0x35 | A hit on each of the 2 events, `Venom_Talon_Damage` %; no element |
-| JOB2 | 2 | 0x10020002 | ALAS | 0x36 | Party buff (radius 350): `Alas_Evasion` % extra evasion against monsters for `Alas_Time` s, rolled on the server; a running Alas is not refreshed |
-| JOB2 | 3 | 0x10020003 | SOUL_SHOCK | 0x37 | Event 1: stun area at the caster, the Roar rule (`AttackState` 2, `Soul_Shock_Range`, `Soul_Shock_Time`) |
-| JOB2 | 4 | 0x10020004 | ATTACK_MASTERY | — | Passive: `Attack_Mastery_Accuracy` % of the final attack rating (ePT 0x4b3607); `Attack_Mastery_Evasion` % evasion rolled on the client (`AssassinExtraEvasion`) |
-| JOB3 | 1 | 0x10040001 | SORE_SWORD | 0x39 | A hit on each of the 2 events, `Sore_Sword_Damage` % |
-| JOB3 | 2 | 0x10040002 | BEAT_UP | 0x3A | On each of the 2 events an area of radius `Beat_Up_Range` (70) around the target: weapon damage +`Beat_Up_Damage` % to the target, half of it to the others |
-| JOB3 | 3 | 0x10040003 | INPES | 0x3B | Buff: `Inpes_Speed` % weapon speed and attack motion speed with a dagger (the Swift Axe rule) |
-| JOB3 | 4 | 0x10040004 | BLIND | 0x3C | Stealth on the Vanish state with the Blind tables: next hit +`Blind_Damage` %, monster sight `Blind_Sight` % |
-| JOB4 | 1 | 0x10080001 | FROST_WIND | 0x3D | A hit on each of the 2 events, `Frost_Wind_Damage` %; no element |
-| JOB4 | 2 | 0x10080002 | FATAL_MASTERY | — | Passive: `Fatal_Mastery_Critical` % critical with a dagger (the original's empty weapon list never granted it) |
-| JOB4 | 3 | 0x10080003 | POLLUTION | 0x3F | Event 2, only with an attack target: up to `Pollution_Hits` monsters within `Pollution_Range` of the caster take Venom Spear's hit (half the weapon damage, poison) and `Pollution_Damage` poison per second for `Pollution_Time` s |
-| JOB4 | 4 | 0x10080004 | PASTING_SHADOW | 0x3E | A sure hit at the cast and a normal hit on event 1, each `Pasting_Shadow_Damage` % |
-| JOB5 | 1 | 0x10100001 | SHADOW_BOMB | 0xF6 | Event 1: up to `Shadow_Bomb_MaxHits` monsters within `Shadow_Bomb_Range` of the caster (accuracy rolled) take `Shadow_Bomb_Damage` raised by **Land Mining's** rate (`Land_Mining_Rate`, as the v3215 server does; the skill's own 40–130% table is shown by no binary's damage) plus the attack damage; more targets refuse the packet |
-| JOB5 | 2 | 0x10100002 | RISING_SLASH | 0xF7 | One hit, `Rising_Slash_Damage` % |
-| JOB5 | 3 | 0x10100003 | VIOLENT_STAB | 0xF8 | A hit on each of the 2 events, `Violent_Stab_Damage` %; the motion follows the weapon's attack speed |
-| JOB5 | 4 | 0x10100004 | STORM | 0xF9 | One hit, `Storm_Damage` % (a single target, not an area) |
+| JOB1 | 1 | 0x10010001 | STINGER | 0x31 | Approach 100. One hit on motion event 2: adds `SKILL_STINGER.Damage`, +30% against Normal and Mutant monsters |
+| JOB1 | 2 | 0x10010002 | RUNNING_HIT | 0x32 | A hit on each of the 2 events, `SKILL_RUNNING_HIT.Damage` % |
+| JOB1 | 3 | 0x10010003 | DAGGER_MASTERY | — | Passive: `SKILL_DAGGER_MASTERY.Damage` % of weapon damage with a dagger (the Melee Mastery rule) |
+| JOB1 | 4 | 0x10010004 | WISP | 0x34 | Targeted, approach `SKILL_WISP.Range`. Event 1: `Wisp2` aura on the target; the server weakens that monster by `SKILL_WISP.Damage` % for `SKILL_WISP.Time` s (`ApplyHolyMind`) |
+| JOB2 | 1 | 0x10020001 | VENOM_TALON | 0x35 | A hit on each of the 2 events, `SKILL_VENOM_TALON.Damage` %; no element |
+| JOB2 | 2 | 0x10020002 | ALAS | 0x36 | Party buff (radius 350): `SKILL_ALAS.Evasion` % extra evasion against monsters for `SKILL_ALAS.Time` s, rolled on the server; a running Alas is not refreshed |
+| JOB2 | 3 | 0x10020003 | SOUL_SHOCK | 0x37 | Event 1: stun area at the caster, the Roar rule (`AttackState` 2, `SKILL_SOUL_SHOCK.Range`, `SKILL_SOUL_SHOCK.Time`) |
+| JOB2 | 4 | 0x10020004 | ATTACK_MASTERY | — | Passive: `SKILL_ATTACK_MASTERY.Accuracy` % of the final attack rating (ePT 0x4b3607); `SKILL_ATTACK_MASTERY.Evasion` % evasion rolled on the client (`AssassinExtraEvasion`) |
+| JOB3 | 1 | 0x10040001 | SORE_SWORD | 0x39 | A hit on each of the 2 events, `SKILL_SORE_SWORD.Damage` % |
+| JOB3 | 2 | 0x10040002 | BEAT_UP | 0x3A | On each of the 2 events an area of radius `Beat_Up_Range` (70) around the target: weapon damage +`SKILL_BEAT_UP.Damage` % to the target, half of it to the others |
+| JOB3 | 3 | 0x10040003 | INPES | 0x3B | Buff: `SKILL_INPES.Speed` % weapon speed and attack motion speed with a dagger (the Swift Axe rule) |
+| JOB3 | 4 | 0x10040004 | BLIND | 0x3C | Stealth on the Vanish state with the Blind tables: next hit +`SKILL_BLIND.Damage` %, monster sight `SKILL_BLIND.Sight` % |
+| JOB4 | 1 | 0x10080001 | FROST_WIND | 0x3D | A hit on each of the 2 events, `SKILL_FROST_WIND.Damage` %; no element |
+| JOB4 | 2 | 0x10080002 | FATAL_MASTERY | — | Passive: `SKILL_FATAL_MASTERY.Critical` % critical with a dagger (the original's empty weapon list never granted it) |
+| JOB4 | 3 | 0x10080003 | POLLUTION | 0x3F | Event 2, only with an attack target: up to `SKILL_POLLUTION.Hits` monsters within `SKILL_POLLUTION.Range` of the caster take Venom Spear's hit (half the weapon damage, poison) and `SKILL_POLLUTION.Damage` poison per second for `SKILL_POLLUTION.Time` s |
+| JOB4 | 4 | 0x10080004 | PASTING_SHADOW | 0x3E | A sure hit at the cast and a normal hit on event 1, each `SKILL_PASTING_SHADOW.Damage` % |
+| JOB5 | 1 | 0x10100001 | SHADOW_BOMB | 0xF6 | Event 1: up to `SKILL_SHADOW_BOMB.MaxHits` monsters within `SKILL_SHADOW_BOMB.Range` of the caster (accuracy rolled) take `SKILL_SHADOW_BOMB.Damage` raised by **Land Mining's** rate (`SKILL_LAND_MINING.Rate`, as the v3215 server does; the skill's own 40–130% table is shown by no binary's damage) plus the attack damage; more targets refuse the packet |
+| JOB5 | 2 | 0x10100002 | RISING_SLASH | 0xF7 | One hit, `SKILL_RISING_SLASH.Damage` % |
+| JOB5 | 3 | 0x10100003 | VIOLENT_STAB | 0xF8 | A hit on each of the 2 events, `SKILL_VIOLENT_STAB.Damage` %; the motion follows the weapon's attack speed |
+| JOB5 | 4 | 0x10100004 | STORM | 0xF9 | One hit, `SKILL_STORM.Damage` % (a single target, not an area) |
 
 ### Shaman (`GROUP_SHAMAN = 0x50000000`)
 
@@ -402,24 +402,24 @@ multiplier, rolled by the server's `SpellPower` with the weapon part capped by t
 |------|------|------|------|------|-----------|
 | JOB1 | 1 | 0x50010001 | DARK_BOLT | 0xE1 | Approach 180. A homing `DarkBolt` and one spell hit |
 | JOB1 | 2 | 0x50010002 | DARK_WAVE | 0xE2 | On each of the 2 events a projectile and an area around the target: 70% to everyone, 30% more to the target |
-| JOB1 | 3 | 0x50010003 | CURSE_LAZY | 0xE3 | Area at the caster: slows the monsters by `Curse_Lazy_Speed` % for `Curse_Lazy_Time` s, wakes them from a stun and turns them to the caster (`AttackState` 9, `rsApplyCurseLazy`); the monster's `PlayCurseLazy` ticks with the slow and its play data shows `CurseLazy2` to every client (`smTRANSCODE_EFFECT_CURSE_LAZY`). The site's attack decrease is read by no binary, so there is none |
-| JOB1 | 4 | 0x50010004 | INNER_PEACE | — | Passive: `Inner_Peace_Mana` % maximum mana (the Mental Mastery rule) |
+| JOB1 | 3 | 0x50010003 | CURSE_LAZY | 0xE3 | Area at the caster: slows the monsters by `SKILL_CURSE_LAZY.Speed` % for `SKILL_CURSE_LAZY.Time` s, wakes them from a stun and turns them to the caster (`AttackState` 9, `rsApplyCurseLazy`); the monster's `PlayCurseLazy` ticks with the slow and its play data shows `CurseLazy2` to every client (`smTRANSCODE_EFFECT_CURSE_LAZY`). The site's attack decrease is read by no binary, so there is none |
+| JOB1 | 4 | 0x50010004 | INNER_PEACE | — | Passive: `SKILL_INNER_PEACE.Mana` % maximum mana (the Mental Mastery rule) |
 | JOB2 | 1 | 0x50020001 | SPIRITUAL_FLARE | 0xE5 | Area around the target |
-| JOB2 | 2 | 0x50020002 | SOUL_MANACLE | 0xE6 | Approach 150. Once the hit passed the server's checks, holds the monster (`PlayStopCount`, no move or attack) for `Soul_Manacle_Time` s; bosses and monster class 2 are immune |
-| JOB2 | 3 | 0x50020003 | CHASING_HUNT | 0xE7 | Taunt: monsters within `Chasing_Hunt_Range` of the caster target them for `Chasing_Hunt_Time` s (`AttackState` 10, Compulsion's code and server tolerance `Compulsion_Area`) |
-| JOB2 | 4 | 0x50020004 | ADVENT_MIGAL | 0xE8 | Party buff (radius 400): `Advent_Migal_Damage` added to each single-target hit for `Advent_Migal_Time` s; the Migal companion follows the caster |
-| JOB3 | 1 | 0x50040001 | RAIN_MAKER | 0xE9 | Self buff: +`Rain_Maker_Absorb` absorption (also against players, on the server) and −`Rain_Maker_ManaLoss` % maximum mana |
+| JOB2 | 2 | 0x50020002 | SOUL_MANACLE | 0xE6 | Approach 150. Once the hit passed the server's checks, holds the monster (`PlayStopCount`, no move or attack) for `SKILL_SOUL_MANACLE.Time` s; bosses and monster class 2 are immune |
+| JOB2 | 3 | 0x50020003 | CHASING_HUNT | 0xE7 | Taunt: monsters within `SKILL_CHASING_HUNT.Range` of the caster target them for `SKILL_CHASING_HUNT.Time` s (`AttackState` 10, Compulsion's code and server tolerance `SKILL_COMPULSION.Area`) |
+| JOB2 | 4 | 0x50020004 | ADVENT_MIGAL | 0xE8 | Party buff (radius 400): `SKILL_ADVENT_MIGAL.Damage` added to each single-target hit for `SKILL_ADVENT_MIGAL.Time` s; the Migal companion follows the caster |
+| JOB3 | 1 | 0x50040001 | RAIN_MAKER | 0xE9 | Self buff: +`SKILL_RAIN_MAKER.Absorb` absorption (also against players, on the server) and −`SKILL_RAIN_MAKER.ManaLoss` % maximum mana |
 | JOB3 | 2 | 0x50040002 | LAND_OF_GHOST | 0xEA | Area at the caster |
-| JOB3 | 3 | 0x50040003 | HAUNT | 0xEB | Approach 150. `Haunt_Damage` hit; once the hit passed the server's checks, drains `Haunt_LifeAbsorb` % of the monster's maximum life (less its bionic resistance) to the caster, at most 40% of the caster's maximum life; bosses and class 2 are immune |
+| JOB3 | 3 | 0x50040003 | HAUNT | 0xEB | Approach 150. `SKILL_HAUNT.Damage` hit; once the hit passed the server's checks, drains `SKILL_HAUNT.LifeAbsorb` % of the monster's maximum life (less its bionic resistance) to the caster, at most 40% of the caster's maximum life; bosses and class 2 are immune |
 | JOB3 | 4 | 0x50040004 | SCRATCH | 0xEC | Approach 150. A spell hit on each of the 2 events; no element (Spirit /3 and /2, as the binaries; the site's /6 and /3 is wrong) |
 | JOB4 | 1 | 0x50080001 | RECALL_BLOODYKNIGHT | 0xE0 | Summons "Cursed BloodyKnight" (`S_70_Bloodyknight.inf`) with `Bloody_Knight_*` stats for 355 s, manual or automatic like the other summons |
-| JOB4 | 2 | 0x50080002 | JUDGEMENT | 0xED | Approach `Judgement_Range`. A spell hit; no element |
-| JOB4 | 3 | 0x50080003 | ADVENT_MIDRANDA | 0xEE | Party buff (radius 400): `Advent_Midranda_Speed` % weapon speed, the same value added to the attack motion speed, for `Advent_Midranda_Time` s; the Midranda companion follows the caster |
+| JOB4 | 2 | 0x50080002 | JUDGEMENT | 0xED | Approach `SKILL_JUDGEMENT.Range`. A spell hit; no element |
+| JOB4 | 3 | 0x50080003 | ADVENT_MIDRANDA | 0xEE | Party buff (radius 400): `SKILL_ADVENT_MIDRANDA.Speed` % weapon speed, the same value added to the attack motion speed, for `SKILL_ADVENT_MIDRANDA.Time` s; the Midranda companion follows the caster |
 | JOB4 | 4 | 0x50080004 | MOURNING_OF_PRAY | 0xEF | Needs Migal or Midranda. Area at the caster; party members with Migal or Midranda strike around themselves with their own level and stat and the caster's weapon damage |
-| JOB5 | 1 | 0x50100001 | CREED | 0xFA | Self buff: `Creed_Mana` % maximum mana and `Creed_Stamina` % maximum stamina for `Creed_Time` s; client stats only, nothing sent |
-| JOB5 | 2 | 0x50100002 | PRESS_OF_DEITY | 0xFB | Approach 150, no magic circle. A meteor falls on the target (`PressOfDeity2`, burst `PressOfDeity1`); the area around it is selected within **Mourning Of Pray's** radius, as both original clients do, while `Press_Of_Deity_Range` is the server's `AttackSize`. Spell: base + level + Spirit/2..Spirit + weapon ×2..×6 |
+| JOB5 | 1 | 0x50100001 | CREED | 0xFA | Self buff: `SKILL_CREED.Mana` % maximum mana and `SKILL_CREED.Stamina` % maximum stamina for `SKILL_CREED.Time` s; client stats only, nothing sent |
+| JOB5 | 2 | 0x50100002 | PRESS_OF_DEITY | 0xFB | Approach 150, no magic circle. A meteor falls on the target (`PressOfDeity2`, burst `PressOfDeity1`); the area around it is selected within **Mourning Of Pray's** radius, as both original clients do, while `SKILL_PRESS_OF_DEITY.Range` is the server's `AttackSize`. Spell: base + level + Spirit/2..Spirit + weapon ×2..×6 |
 | JOB5 | 3 | 0x50100003 | GHOSTLY_NAIL | 0xFC | Approach 150. A spell hit that never misses: base + level + Spirit/2..Spirit + weapon ×(point+3); no element, never critical (the v3215 formula; ePT's differs) |
-| JOB5 | 4 | 0x50100004 | HIGH_REGENERATION | — | Passive: `High_Regeneration_Life` % maximum life |
+| JOB5 | 4 | 0x50100004 | HIGH_REGENERATION | — | Passive: `SKILL_HIGH_REGENERATION.Life` % maximum life |
 
 Migal and Midranda exclude each other and are not refreshed while running. Their companions are
 `HoEffectType_MusPel` with a non-attacking `CompanionLook`: the effect loader registers
@@ -440,26 +440,26 @@ the motion events of `M8Bip.inx`. The skills' tiers do not follow the low nibble
 
 | Tier | Slot | CODE | Name | `SKILL_PLAY` | Behaviour |
 |------|------|------|------|------|-----------|
-| JOB1 | 1 | 0x20010001 | LOW_KICK | 0xD1 | One hit: adds `Low_Kick_Damage` (min–max), +30% against Mutant and Mechanic monsters |
-| JOB1 | 2 | 0x20010002 | STRENGTH_MASTERY | — | Passive: `Strength_Mastery_Damage` % of weapon damage with a vambrace (the Melee Mastery rule) |
-| JOB1 | 3 | 0x20010003 | DOUBLE_BACKSPIN_BLOW | 0xD2 | A hit on each of the 2 events, `Double_Backspin_Blow_Damage` % |
-| JOB1 | 4 | 0x20010004 | HYPER_PUNCH | 0xD3 | One hit, `Hyper_Punch_Damage` %, rolled with `Hyper_Punch_Accuracy` % more attack rating |
-| JOB2 | 1 | 0x20020001 | RAGE | 0xD4 | Self buff: `Rage_Speed` % weapon speed and attack motion speed with a vambrace (the Swift Axe rule) for `Rage_Time` s |
-| JOB2 | 2 | 0x20020002 | TWISTER_KICK | 0xD5 | One hit, `Twister_Kick_Damage` %, +30% against Normal monsters; the critical chance grows by `Twister_Kick_Critical` % of itself |
-| JOB2 | 3 | 0x20020003 | ELBOW_RUSH | 0xD6 | A box 100 wide and 120 deep in front of the caster: weapon damage +`Elbow_Rush_Damage` % to every monster in it |
-| JOB2 | 4 | 0x20020004 | STAMINA_MASTERY | — | Passive: `Stamina_Mastery_Stamina` % maximum stamina (the Physical Training rule) and `Stamina_Mastery_Accuracy` % of the final attack rating |
-| JOB3 | 1 | 0x20040001 | DEEP_BREATH | 0xD7 | Self buff: +`Deep_Breath_Life` maximum life while the right hand holds an item, for `Deep_Breath_Time` s |
-| JOB3 | 2 | 0x20040002 | TIGER_CANNON | 0xD8 | Approach 150. A beam to the target and one hit, `Tiger_Cannon_Damage` % |
-| JOB3 | 3 | 0x20040003 | WAR_CRY | 0xD9 | No damage. The clicked monster and those within `War_Cry_Range` of it lose `War_Cry_Damage` % attack power and the critical chance against them rises by −`War_Cry_Critical` (a negative table) for `War_Cry_Time` s (`AttackState` 11); a running War Cry is not refreshed and only a full bionic resistance refuses it |
-| JOB3 | 4 | 0x20040004 | LEAP_SMASH | 0xDA | A sure hit when the leap starts and a normal hit on event 1, each `Leap_Smash_Damage` %, +30% against Demon monsters |
-| JOB4 | 1 | 0x20080001 | BARRAGE | 0xDB | A hit on each of the 4 events, `Barrage_Damage` % |
-| JOB4 | 2 | 0x20080002 | NERVES_OF_STEEL | 0xDC | Self buff: `Nerves_Of_Steel_Defense` % defence and +`Nerves_Of_Steel_Absorb` absorption (also on the server, against monsters and players) for `Nerves_Of_Steel_Time` s |
-| JOB4 | 3 | 0x20080003 | SHOULDER_CHARGE | 0xDD | A hit on each of the 2 events, `Shoulder_Charge_Damage` %; the critical chance grows by `Shoulder_Charge_Critical` % of itself |
-| JOB4 | 4 | 0x20080004 | TYPHOON_KICK | 0xDE | A hit on each of the 3 events, `Typhoon_Kick_Damage` %, rolled with `Typhoon_Kick_Accuracy` % more attack rating |
-| JOB5 | 1 | 0x20100001 | DEFENSE_MASTERY | — | Passive: `Defense_Mastery_Defense` % defence with a vambrace in the right hand, before Nerves of Steel's percentage |
-| JOB5 | 2 | 0x20100002 | HUNTING_HAWK | 0xFD | A hit on each of the 3 events, `Hunting_Hawk_Damage` %; the motion runs 20% slower than the weapon's attack motion (Leap Smash's rule) |
-| JOB5 | 3 | 0x20100003 | LINE_BREAK | 0xFE | A hit on each of the 2 events, `Line_Break_Rate` %; the second also strikes up to `Line_Break_MaxHits` monsters within `Line_Break_Range` of the target: `Line_Break_Damage` raised by `Line_Break_Rate` plus the attack damage (Shadow Bomb's server rule) |
-| JOB5 | 4 | 0x20100004 | HARD_TRAINING | 0xFF | Party buff (radius `Hard_Training_Range`): Strength, Agility and Spirit +`Hard_Training_*` % for `Hard_Training_Time` s; every value the client derives from them (attack, defence, life, mana, the class stat its attacks send) reads the raised stats (`HardTrainingStat`). The server only relays it |
+| JOB1 | 1 | 0x20010001 | LOW_KICK | 0xD1 | One hit: adds `SKILL_LOW_KICK.Damage` (min–max), +30% against Mutant and Mechanic monsters |
+| JOB1 | 2 | 0x20010002 | STRENGTH_MASTERY | — | Passive: `SKILL_STRENGTH_MASTERY.Damage` % of weapon damage with a vambrace (the Melee Mastery rule) |
+| JOB1 | 3 | 0x20010003 | DOUBLE_BACKSPIN_BLOW | 0xD2 | A hit on each of the 2 events, `SKILL_DOUBLE_BACKSPIN_BLOW.Damage` % |
+| JOB1 | 4 | 0x20010004 | HYPER_PUNCH | 0xD3 | One hit, `SKILL_HYPER_PUNCH.Damage` %, rolled with `SKILL_HYPER_PUNCH.Accuracy` % more attack rating |
+| JOB2 | 1 | 0x20020001 | RAGE | 0xD4 | Self buff: `SKILL_RAGE.Speed` % weapon speed and attack motion speed with a vambrace (the Swift Axe rule) for `SKILL_RAGE.Time` s |
+| JOB2 | 2 | 0x20020002 | TWISTER_KICK | 0xD5 | One hit, `SKILL_TWISTER_KICK.Damage` %, +30% against Normal monsters; the critical chance grows by `SKILL_TWISTER_KICK.Critical` % of itself |
+| JOB2 | 3 | 0x20020003 | ELBOW_RUSH | 0xD6 | A box 100 wide and 120 deep in front of the caster: weapon damage +`SKILL_ELBOW_RUSH.Damage` % to every monster in it |
+| JOB2 | 4 | 0x20020004 | STAMINA_MASTERY | — | Passive: `SKILL_STAMINA_MASTERY.Stamina` % maximum stamina (the Physical Training rule) and `SKILL_STAMINA_MASTERY.Accuracy` % of the final attack rating |
+| JOB3 | 1 | 0x20040001 | DEEP_BREATH | 0xD7 | Self buff: +`SKILL_DEEP_BREATH.Life` maximum life while the right hand holds an item, for `SKILL_DEEP_BREATH.Time` s |
+| JOB3 | 2 | 0x20040002 | TIGER_CANNON | 0xD8 | Approach 150. A beam to the target and one hit, `SKILL_TIGER_CANNON.Damage` % |
+| JOB3 | 3 | 0x20040003 | WAR_CRY | 0xD9 | No damage. The clicked monster and those within `SKILL_WAR_CRY.Range` of it lose `SKILL_WAR_CRY.Damage` % attack power and the critical chance against them rises by −`SKILL_WAR_CRY.Critical` (a negative table) for `SKILL_WAR_CRY.Time` s (`AttackState` 11); a running War Cry is not refreshed and only a full bionic resistance refuses it |
+| JOB3 | 4 | 0x20040004 | LEAP_SMASH | 0xDA | A sure hit when the leap starts and a normal hit on event 1, each `SKILL_LEAP_SMASH.Damage` %, +30% against Demon monsters |
+| JOB4 | 1 | 0x20080001 | BARRAGE | 0xDB | A hit on each of the 4 events, `SKILL_BARRAGE.Damage` % |
+| JOB4 | 2 | 0x20080002 | NERVES_OF_STEEL | 0xDC | Self buff: `SKILL_NERVES_OF_STEEL.Defense` % defence and +`SKILL_NERVES_OF_STEEL.Absorb` absorption (also on the server, against monsters and players) for `SKILL_NERVES_OF_STEEL.Time` s |
+| JOB4 | 3 | 0x20080003 | SHOULDER_CHARGE | 0xDD | A hit on each of the 2 events, `SKILL_SHOULDER_CHARGE.Damage` %; the critical chance grows by `SKILL_SHOULDER_CHARGE.Critical` % of itself |
+| JOB4 | 4 | 0x20080004 | TYPHOON_KICK | 0xDE | A hit on each of the 3 events, `SKILL_TYPHOON_KICK.Damage` %, rolled with `SKILL_TYPHOON_KICK.Accuracy` % more attack rating |
+| JOB5 | 1 | 0x20100001 | DEFENSE_MASTERY | — | Passive: `SKILL_DEFENSE_MASTERY.Defense` % defence with a vambrace in the right hand, before Nerves of Steel's percentage |
+| JOB5 | 2 | 0x20100002 | HUNTING_HAWK | 0xFD | A hit on each of the 3 events, `SKILL_HUNTING_HAWK.Damage` %; the motion runs 20% slower than the weapon's attack motion (Leap Smash's rule) |
+| JOB5 | 3 | 0x20100003 | LINE_BREAK | 0xFE | A hit on each of the 2 events, `SKILL_LINE_BREAK.Rate` %; the second also strikes up to `SKILL_LINE_BREAK.MaxHits` monsters within `SKILL_LINE_BREAK.Range` of the target: `SKILL_LINE_BREAK.Damage` raised by `SKILL_LINE_BREAK.Rate` plus the attack damage (Shadow Bomb's server rule) |
+| JOB5 | 4 | 0x20100004 | HARD_TRAINING | 0xFF | Party buff (radius `SKILL_HARD_TRAINING.Range`): Strength, Agility and Spirit +`Hard_Training_*` % for `SKILL_HARD_TRAINING.Time` s; every value the client derives from them (attack, defence, life, mana, the class stat its attacks send) reads the raised stats (`HardTrainingStat`). The server only relays it |
 
 Rage, Deep Breath, Nerves of Steel and Hard Training are not cast again while they run, and a member
 keeps a running Hard Training. Only Nerves of Steel tells the server (`SendProcessSKillToServer`);
@@ -575,7 +575,7 @@ int F_Physical_Traning() { return TRUE; }  // no cost, no state change
 Buff/duration skills (Morayion.cpp example):
 ```cpp
 int F_HolyBody() {
-    pUseSkill->UseTime = HolyBody_Time[pUseSkill->Point - 1]; // set duration
+    pUseSkill->UseTime = SKILL_HOLY_BODY.Time[pUseSkill->Point - 1]; // set duration
     sinContinueSkillSet(pUseSkill);    // register in ContinueSkill[]
     sinUseManaStamina(pUseSkill);      // deduct MP/SP
     sinSwitchSkill(pUseSkill);         // cancel mutually exclusive buffs
@@ -586,12 +586,12 @@ int F_HolyBody() {
 Buff/duration skills (Tempskron.cpp example):
 ```cpp
 int F_Extreme_Shield() {
-    CheckMana = E_Shield_UseMana[pUseSkill->Point-1]; // apply premium discount...
+    CheckMana = SkillLevels<SKILL_EXTREME_SHIELD, SkillColumn::UseMana>()[pUseSkill->Point-1]; // apply premium discount...
     if (RequireStateCheck(CheckMana)) {
         // verify shield equipped
         CheckCharForm();
         SwitchSkill(pUseSkill);
-        SkillIndex = ContinueSkillUse(pUseSkill, E_Shield_UseTime[pUseSkill->Point-1]);
+        SkillIndex = ContinueSkillUse(pUseSkill, SKILL_EXTREME_SHIELD.Time[pUseSkill->Point-1]);
         // set PlusState bonuses, deduct mana, mastery increment, send network packet
         return TRUE;
     }
@@ -637,7 +637,7 @@ Both paths send a network packet to the server containing the `AttackSkil` value
 
 ### MP Cost
 
-Formula: `MP_cost = UseMana[Point - 1]` where `UseMana` points to a 10-element `int[]` defined in `sinSkill_Info.cpp`.
+Formula: `MP_cost = SkillLevels(CODE, SkillColumn::UseMana)[Point - 1]`; a passive has no `UseMana` row (`FindSkillLevels` returns nullptr) and costs nothing.
 
 Premium item discount hierarchy (checked in `sinCheckSkillUseOk` and `sinUseManaStamina`):
 ```
@@ -666,10 +666,10 @@ Formula: `SP_cost = UseStamina[0] + UseStamina[1] * (Point - 1)`.
 Raving deducts a percentage of max HP per multi-hit loop tick (`src/game/skills/SkillSub.cpp:3633`):
 ```cpp
 PlaySkillSubLife(
-    ((int)(Raving_UseLife[point-1] * 10) * lpChar->smCharInfo.Life[1]) / 1000
+    ((int)(SKILL_RAVING.UseLife[point-1] * 10) * lpChar->smCharInfo.Life[1]) / 1000
 );
 ```
-`Raving_UseLife[10]` is a `float[]` in `sinSkill_Info.cpp`: `{1.f, 1.3f, 1.6f, 1.9f, 2.2f, 2.5f, 2.8f, 3.1f, 3.4f, 3.7f}` — representing tenths of a percent of max HP per hit (level 1 = 0.1% per hit, level 10 = 0.37% per hit).
+`SKILL_RAVING.UseLife[10]` is a rate column in `SkillTable.h`: `{1.f, 1.3f, 1.6f, 1.9f, 2.2f, 2.5f, 2.8f, 3.1f, 3.4f, 3.7f}` — representing tenths of a percent of max HP per hit (level 1 = 0.1% per hit, level 10 = 0.37% per hit).
 
 ---
 
@@ -811,12 +811,12 @@ Note: `SkillNum` in `SearchUseSkill()` is overridden to `j-1` (sinSkill.cpp:1440
 Defined at `src/game/skills/SkillSub.cpp:1199`. Returns an overridden attack range (in world units = `value * fONE`) for skills that extend or change reach, or returns 0 for skills that use the weapon's default range.
 
 Skills with non-default ranges include:
-- `SKILL_MECHANIC_BOMB`: `Mechanic_Bomb_Attack_Range[Point-1] * 3 * fONE`
+- `SKILL_MECHANIC_BOMB`: `SKILL_MECHANIC_BOMB.AttackRange[Point-1] * 3 * fONE`
 - `SKILL_SPARK`: fixed `140 * fONE`
-- `SKILL_EXPANSION`: `AttackRange + ((AttackRange - 50*fONE) * Expansion_Size[Point-1]) / 100`
-- `SKILL_VENGEANCE`: `AttackRange + Vengeance_Range[Point-1] * fONE`
-- `SKILL_TORNADO`: `Tornado_Range[Point-1]`
-- `SKILL_SWORD_BLAST`: `Sword_Blast_ShootingRange[Point-1]`
+- `SKILL_EXPANSION`: `AttackRange + ((AttackRange - 50*fONE) * SKILL_EXPANSION.Size[Point-1]) / 100`
+- `SKILL_VENGEANCE`: `AttackRange + SKILL_VENGEANCE.Range[Point-1] * fONE`
+- `SKILL_TORNADO`: `SKILL_TORNADO.Range[Point-1]`
+- `SKILL_SWORD_BLAST`: `SKILL_SWORD_BLAST.ShootingRange[Point-1]`
 - `SKILL_SHIELD_STRIKE`: fixed `110 * fONE`
 - `SKILL_HEALING`: fixed `180 * fONE`
 - `SKILL_HOLY_BOLT`: fixed `170 * fONE`
@@ -846,7 +846,7 @@ int GetSkillPower(smCHAR *lpChar, smCHAR *lpChar2, int dx, int dy, int dz) {
         if (Skill_ScoutHawk.Point) {
             // compute dist^2 from hawk to target
             if (dist < 512*512)  // 512 world units radius
-                return Scout_Hawk_Attack_Rate[Skill_ScoutHawk.Point-1];
+                return SKILL_SCOUT_HAWK.AttackRate[Skill_ScoutHawk.Point-1];
         }
         break;
     }
@@ -886,7 +886,7 @@ For every used skill slot `j = 1 .. SIN_MAX_USE_SKILL-1` with `Flag` set:
 - on the first pass only (`SkillDataCheckFlag2 == 0`), `ReformSkillPointForm()` stores the obfuscated point form;
 - `CheckSkillPointForm()` and `CheckSkillMasteryForm()` validate the slot's point and mastery forms; a mismatch reports `SendSetHackUser3(54, …)` (point form) or `SendSetHackUser3(52, …)` (mastery form) and ends the pass with `FALSE`.
 
-`SkillDataCheckFlag2` is then set, so later passes only verify. The skill stat tables (`sinSkill_Info.cpp`, `sSkill_Info[]`) carry no checksum: they may be edited without the client reporting itself.
+`SkillDataCheckFlag2` is then set, so later passes only verify. The skill stat tables (`SkillTable.h`, `sSkill_Info[]`) carry no checksum: they may be edited without the client reporting itself.
 
 ---
 
@@ -904,7 +904,6 @@ The file `src/game/skills/sinSkill_Info.h` is an array initializer included dire
  F_FunctionPointer,
  SKILL_CODE,
  SIN_SKILL_USE_xxx,
- UseManaArrayPointer,                // points to int[10] in sinSkill_Info.cpp
  SkillNum},                          // mastery lookup index
 ```
 
@@ -916,37 +915,23 @@ guarded by preprocessor defines.
 
 ---
 
-## Stat Table Layout (`sinSkill_Info.cpp`)
+## Stat Table Layout (`SkillTable.h`)
 
-All per-level stat arrays are indexed `[0..9]` for skill levels `[1..10]`. Representative examples from `sinSkill_Info.cpp`:
+Every per-level value of a skill is one `constexpr` row of `SkillTable.h`: the skill code, a `SkillColumn` and ten
+values, indexed `[0..9]` for skill levels `[1..10]`. A column has one shape, read by its own accessor:
 
-```cpp
-// Extreme Shield
-int E_Shield_BlockRate[10]  = {2,3,4,5,6,7,8,9,10,11};
-int E_Shield_UseTime[10]    = {30,50,70,90,110,130,150,170,190,210};
-int E_Shield_UseMana[10]    = {12,14,17,20,23,26,30,34,39,44};
+| Accessor | Values | Example |
+|---|---|---|
+| `SkillLevels<code, column>()` | `int` per level | `SkillLevels<SKILL_HYPER_SONIC, SkillColumn::Time>()[point - 1]` |
+| `SkillLevelRanges<code, column>()` | `{min, max}` per level | `SkillLevelRanges<SKILL_MECHANIC_BOMB, SkillColumn::Damage>()[point - 1][0]` |
+| `SkillLevelRates<code, column>()` | `float` per level | `SkillLevelRates<SKILL_RAVING, SkillColumn::UseLife>()` |
+| `SkillLevelSpells<code, column>()` | `SPELL_DAMAGE` per level | `SkillLevelSpells<SKILL_DARK_BOLT, SkillColumn::Damage>()` |
+| `FindSkillLevels(code, column)` | `int` per level, or nullptr | the mana cost of a skill known at run time; absent for passives |
 
-// Mechanic Bomb
-int Mechanic_Bomb_Damage[10][2] = {{5,29},{6,33},{7,37},{8,42},{9,47},{10,53},{11,60},{12,68},{13,77},{14,87}};
-int Mechanic_Bomb_Attack_Range[10] = {50,53,56,59,62,64,66,68,70,72};
-int Mechanic_Bomb_UseMana[10]      = {8,10,12,14,17,20,23,26,29,33};
-
-// Raving (Fighter)
-float Raving_UseLife[10] = {1.f,1.3f,1.6f,1.9f,2.2f,2.5f,2.8f,3.1f,3.4f,3.7f};  // HP% per hit
-int   Raving_Damage[10]  = {13,16,19,22,25,28,31,34,37,40};
-
-// Healing
-int Healing_Heal[10][2] = {{64,86},{72,98},...};  // [level][min/max heal]
-
-// 4th-tier examples
-int Metal_Golem_Life[10]         = {...};  // Metal Golem summon HP
-int Recall_Wolverin_Defense[10]  = {1000,1050,1100,1150,1200,1250,1300,1350,1400,1450};
-int Recall_Wolverin_Life[10]     = {2000,2200,2400,2600,2800,3000,3200,3400,3600,3800};
-```
-
-Damage arrays: `[level][0]` = min damage, `[level][1]` = max damage.
-Cost arrays: single `int[10]` pointed to by `sSKILL_INFO.UseMana`.
-Duration arrays: single `int[10]` in seconds.
+The accessors find their row at compile time, so a skill and column without a row fails to build
+(`static_assert`) and a read costs one array access. `UseMana` is every active skill's mana cost; `Time` its
+duration in seconds. In this documentation `SKILL_X.Column` names the `SkillColumn::Column` row of `SKILL_X`, e.g.
+`SKILL_RECALL_WOLVERIN.Life` = {2000, 2200, ..., 3800}.
 
 ## Tooltip Text (`cSKILL::ShowSkillInfo`)
 
@@ -1073,7 +1058,7 @@ The server does NOT validate MP/SP cost or re-check mastery — it trusts the cl
 
 3. **Two `CheckContinueSkill` functions with different signatures**: `void CheckContinueSkill()` (Tempskron.cpp — the real handler) vs `int sinCheckContinueSkill()` (Morayion.cpp — a no-op stub that always returns TRUE). Both exist; only the Tempskron version actually does work. The cSKILL::Main() call to `sinCheckContinueSkill()` is harmless but misleading.
 
-4. **4th-tier skills are FULLY implemented**. The stat arrays (`Metal_Golem_Life`, `Recall_Wolverin_Defense`, etc.) exist in `sinSkill_Info.cpp`. Whether all 4th-tier skills are accessible in this build depends on job change quest availability, not on missing code.
+4. **4th-tier skills are FULLY implemented**. The stat arrays (`SKILL_METAL_GOLEM.Life`, `SKILL_RECALL_WOLVERIN.Defense`, etc.) exist in `SkillTable.h`. Whether all 4th-tier skills are accessible in this build depends on job change quest availability, not on missing code.
 
 5. **`CheckPlaySkill()` loops to `cnt<13` not `cnt<SIN_MAX_USE_SKILL`** (`SkillSub.cpp:3850`). Only the first 12 skill slots are summed for point validation. 4th-tier skills in slots 13–16 are not counted in the point tamper check.
 
