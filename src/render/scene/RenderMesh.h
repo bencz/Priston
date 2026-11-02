@@ -208,6 +208,10 @@ namespace Render
 		float skyToMoon[3] = {0.0f, 1.0f, 0.0f};
 		float skyMoonIlluminance = 0.0f;
 		float skyTurbidity = 1.0f;
+		// The starry sky's turn with the hour (radians) and whether the field
+		// shows the aurora at night (the Iron fields' night sky).
+		float skyTurn = 0.0f;
+		bool skyAurora = false;
 		// The fair-weather sky's cloud cover and the weather's cloud and rain
 		// blends (0..1), which gather the clouds.
 		float skyCloudCover = kFairWeatherCloudCover;
@@ -312,7 +316,7 @@ namespace Render
 		float surfaceMotion[4] = {};
 		// A backdrop drawn as the physical sky: x one, or two for painted
 		// distant scenery seen through the air; y classic light per sky-view
-		// radiance, z cosine of the sun disc's angular radius, w the scenery's
+		// radiance, z unused, w the scenery's
 		// share of the sky's colour.
 		float atmosphere[4] = {};
 		// The batch's selected point lights (StageLights, binding 38).
@@ -379,18 +383,28 @@ namespace Render
 		float indirectLight[4] = {};
 		// xyz unit direction toward the sun along its true arc.
 		float atmosphereSun[4] = {};
-		// rgb radiance of the sun's disc.
+		// rgb the sun's light at the viewer through the air (sky-view units).
 		float atmosphereSunColor[4] = {};
 		// The physical sky's moon: xyz unit direction, w radiance of its lit
 		// disc (zero: none).
 		float atmosphereMoon[4] = {};
-		// x cosine of the moon's angular radius, y the stars' brightness.
+		// x cosine of the moon's angular radius, y the stars' brightness, z the
+		// starry sky's turn (radians), w the aurora's brightness.
 		float atmosphereNight[4] = {};
 		// The clouds' shadow map on outdoor surfaces: x its extent (zero: none)
 		// and yz its centre in world units, w the shadow's strength.
 		float cloudShadow[4] = {};
+		// x the rainbow (0..1), y how far the cloud deck closes the low sky,
+		// z the grey of an overcast sky without drawn clouds, w the cirrus cover.
+		float atmosphereEffects[4] = {};
+		// rgb the air's optical depth straight up, w unused.
+		float atmosphereAir[4] = {};
+		// xy the cirrus's drift (km, wrapping every kCirrusTile), z the sky's
+		// clock (seconds, wrapping every kSkyClockPeriod), w one while the
+		// clouds' image holds clouds.
+		float atmosphereDrift[4] = {};
 	};
-	static_assert(sizeof(StageShaderConstants) == 1808,
+	static_assert(sizeof(StageShaderConstants) == 1856,
 		"Stage shader constant layout must remain 16-byte packed");
 	// Each region uploads to its own uniform block; replay compares and uploads
 	// them separately, so the view and the batch lights are written once per change.
@@ -414,7 +428,8 @@ namespace Render
 		offsetof(StageShaderConstants, environmentProbe) == 1584 &&
 		offsetof(StageShaderConstants, lightClusterParameters) == 1648 &&
 		offsetof(StageShaderConstants, atmosphereSun) == 1728 &&
-		offsetof(StageShaderConstants, cloudShadow) == 1792,
+		offsetof(StageShaderConstants, cloudShadow) == 1792 &&
+		offsetof(StageShaderConstants, atmosphereDrift) == 1840,
 		"Stage shader constant offsets no longer match stage_constants.glsl");
 
 	struct DrawStatistics

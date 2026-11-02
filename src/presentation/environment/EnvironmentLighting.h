@@ -60,6 +60,7 @@ inline void ResolveSkyLights(float gameMinutes, Render::EnvironmentLightingFrame
     ResolveEnvironmentArc(minute, arc);
     frame.skySunIlluminance = 1.0f;
     frame.skyMoonIlluminance = 0.0f;
+    frame.skyTurn = minute / 1440.0f * 6.28318530718f;
     if(Game::World::SkyPeriod(minute) != 2)
     {
         for(int axis = 0; axis < 3; ++axis)

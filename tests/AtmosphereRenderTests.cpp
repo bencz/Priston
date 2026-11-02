@@ -9,7 +9,9 @@
 #include <array>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <memory>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -190,33 +192,39 @@ public:
         environment.skySunIlluminance = 1.0f;
         environment.skyMoonIlluminance = sky.moon;
         const float black[4] = {0, 0, 0, 1};
-        Require(renderer_.BeginFrame(kSize, kSize, black), "Frame failed");
-        renderer_.SetEnvironmentLightingFrame(&environment);
-        StageShaderConstants constants{};
-        // Over the floor the camera looks down at it from above.
-        const POINT3D eye = floor ? POINT3D{0, 100 * 256, -40 * 256} : POINT3D{0, 0, 0};
-        const POINT3D target = floor ? POINT3D{0, 0, 0} : POINT3D{static_cast<int>(look[0] * 256000.0f),
-            static_cast<int>(look[1] * 256000.0f), static_cast<int>(look[2] * 256000.0f)};
-        BuildWorldViewProjection(constants.worldViewProjection, eye, target, kSize, kSize,
-            fovDegrees * static_cast<float>(kPi) / 180.0f, 20.0f, kSceneFarPlane);
-        constants.cameraPosition[1] = eye.y / 256.0f;
-        constants.cameraPosition[2] = eye.z / 256.0f;
-        constants.atmosphere[0] = mode;
-        const float anchor[3] = {};
-        renderer_.DrawMesh(resources_, constants, FramePointLights{}, anchor, 0, false, true, {}, std::nullopt, nullptr);
-        if(floor)
-        {
-            auto floorConstants = constants;
-            floorConstants.atmosphere[0] = 0.0f;
-            renderer_.DrawMesh(floorResources_, floorConstants, FramePointLights{}, anchor, 0, true, false, {},
-                std::nullopt, nullptr);
-        }
-        renderer_.CompleteWorld();
+        // The clouds' history converges over frames: a new sky renders until it settles.
+        const bool settled = lastSky_ && std::memcmp(&*lastSky_, &sky, sizeof(Sky)) == 0;
+        lastSky_ = sky;
         std::vector<unsigned char> rgba;
-        int width = 0, height = 0;
-        Require(renderer_.ReadSceneColor(rgba, width, height) && width == kSize && height == kSize,
-            "Scene readback failed");
-        Require(renderer_.EndFrame(kSize, kSize), "End frame failed");
+        for(int frame = settled ? 1 : kCloudSettleFrames; frame > 0; --frame)
+        {
+            Require(renderer_.BeginFrame(kSize, kSize, black), "Frame failed");
+            renderer_.SetEnvironmentLightingFrame(&environment);
+            StageShaderConstants constants{};
+            // Over the floor the camera looks down at it from above.
+            const POINT3D eye = floor ? POINT3D{0, 100 * 256, -40 * 256} : POINT3D{0, 0, 0};
+            const POINT3D target = floor ? POINT3D{0, 0, 0} : POINT3D{static_cast<int>(look[0] * 256000.0f),
+                static_cast<int>(look[1] * 256000.0f), static_cast<int>(look[2] * 256000.0f)};
+            BuildWorldViewProjection(constants.worldViewProjection, eye, target, kSize, kSize,
+                fovDegrees * static_cast<float>(kPi) / 180.0f, 20.0f, kSceneFarPlane);
+            constants.cameraPosition[1] = eye.y / 256.0f;
+            constants.cameraPosition[2] = eye.z / 256.0f;
+            constants.atmosphere[0] = mode;
+            const float anchor[3] = {};
+            renderer_.DrawMesh(resources_, constants, FramePointLights{}, anchor, 0, false, true, {}, std::nullopt, nullptr);
+            if(floor)
+            {
+                auto floorConstants = constants;
+                floorConstants.atmosphere[0] = 0.0f;
+                renderer_.DrawMesh(floorResources_, floorConstants, FramePointLights{}, anchor, 0, true, false, {},
+                    std::nullopt, nullptr);
+            }
+            renderer_.CompleteWorld();
+            int width = 0, height = 0;
+            Require(renderer_.ReadSceneColor(rgba, width, height) && width == kSize && height == kSize,
+                "Scene readback failed");
+            Require(renderer_.EndFrame(kSize, kSize), "End frame failed");
+        }
         std::array<double, 3> sum{};
         for(int y = kSize / 2 - 1; y <= kSize / 2 + 1; ++y)
             for(int x = kSize / 2 + offset - 1; x <= kSize / 2 + offset + 1; ++x)
@@ -227,6 +235,9 @@ public:
     }
 
 private:
+    // Frames a new sky renders before its readback: the clouds keep a tenth of each march a visit, every fourth frame.
+    static constexpr int kCloudSettleFrames = 48;
+    std::optional<Sky> lastSky_;
     ModernRenderSystem &renderer_;
     ActorFrameMesh mesh_, floorMesh_;
     ModernActorResources resources_, floorResources_;
@@ -255,14 +266,20 @@ void Run(Priston::Platform::NativeWindowHandle window)
         std::vector<unsigned char> disc;
         const auto atSun = scene.Frame(noon, sun, true, 4.0f, 0, &disc);
         SaveRenderEvidence(disc, kSize, kSize, "atmosphere-sun");
-        const auto besideSun = scene.Frame(noon, sun, true, 4.0f, 16);
-        std::printf("Noon: zenith%s, horizon%s, sun%s, one degree beside it%s\n", Describe(zenith).c_str(),
-            Describe(horizon).c_str(), Describe(atSun).c_str(), Describe(besideSun).c_str());
+        // The aureole: a glow that burns white around the disc and fades into the sky within tens of degrees.
+        const auto glow = scene.Frame(noon, sun, true, 45.0f, 14);
+        const auto glowFar = scene.Frame(noon, Direction(20, 45), true);
+        const auto opposite = scene.Frame(noon, Direction(200, 45), true);
+        std::printf("Noon: zenith%s, horizon%s, sun%s, ten degrees beside it%s, twenty-five%s, opposite%s\n",
+            Describe(zenith).c_str(), Describe(horizon).c_str(), Describe(atSun).c_str(), Describe(glow).c_str(),
+            Describe(glowFar).c_str(), Describe(opposite).c_str());
         Require(zenith[2] > zenith[1] && zenith[1] > zenith[0], "The noon zenith is not blue" + Describe(zenith));
         Require(Luminance(horizon) > Luminance(zenith) && horizon[2] / horizon[0] < zenith[2] / zenith[0],
             "The horizon is not brighter and paler than the zenith" + Describe(horizon) + Describe(zenith));
-        Require(Luminance(atSun) > 2.0 * Luminance(besideSun) && Luminance(atSun) > 200.0,
-            "The sun's disc is missing" + Describe(atSun) + Describe(besideSun));
+        Require(Luminance(atSun) > 250.0, "The sun's disc is missing" + Describe(atSun));
+        Require(Luminance(glow) > Luminance(glowFar) + 20.0 && Luminance(glowFar) > Luminance(opposite) + 5.0,
+            "The sun's aureole does not fade away from the disc" + Describe(glow) + Describe(glowFar) +
+            Describe(opposite));
         Require(painted != zenith, "The atmosphere did not replace the backdrop's colour");
 
         // Sunset: the sun two degrees above the western horizon.
@@ -315,15 +332,15 @@ void Run(Priston::Platform::NativeWindowHandle window)
         Require(most - least > 0.15, "A fair-weather sky has no clouds between its gaps");
 
         // The moon: bright where the sun lights its face from behind the viewer,
-        // dark at its centre when the sun stands beside it.
+        // dark at its centre when the sun has just set below it (a crescent).
         Sky fullMoon = night;
         const auto fullDisc = scene.Frame(fullMoon, moon, true, 6.0f);
         const auto besideMoon = scene.Frame(fullMoon, moon, true, 6.0f, 20);
         Sky newMoon = night;
-        const auto beside = Direction(275, 55);
+        const auto beside = Direction(270, -5);
         std::copy(beside.begin(), beside.end(), newMoon.toSun);
         const auto darkDisc = scene.Frame(newMoon, moon, true, 6.0f);
-        std::printf("Moon: full%s, beside it%s, with the sun beside it%s\n", Describe(fullDisc).c_str(),
+        std::printf("Moon: full%s, beside it%s, a crescent%s\n", Describe(fullDisc).c_str(),
             Describe(besideMoon).c_str(), Describe(darkDisc).c_str());
         Require(Luminance(fullDisc) > Luminance(besideMoon) + 80.0 && Luminance(darkDisc) < Luminance(fullDisc) - 80.0,
             "The moon's disc or its phase is missing" + Describe(fullDisc) + Describe(darkDisc));
@@ -335,7 +352,8 @@ void Run(Priston::Platform::NativeWindowHandle window)
         scene.Frame(starry, Direction(200, 70), true, 60.0f, 0, &image);
         SaveRenderEvidence(image, kSize, kSize, "atmosphere-stars");
         const int nightStars = scene.Bright(image, 60);
-        scene.Frame(noon, Direction(200, 70), true, 60.0f, 0, &image);
+        // By day the view keeps the sun's aureole out of it.
+        scene.Frame(noon, Direction(200, 70), true, 30.0f, 0, &image);
         const int dayStars = scene.Bright(image, 60);
         Sky cloudyNight = starry;
         cloudyNight.cover = 0.4f;

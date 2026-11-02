@@ -37,6 +37,16 @@ enum class AntiAliasing
     Taa
 };
 
+// The physical sky's clouds and their shadow: off, or their hemisphere at 768 x 192, 1024 x 256 or 1536 x 384 texels
+// (render/shared/Clouds.h CloudImageSize), a quarter of them marched each frame.
+enum class CloudQuality
+{
+    Off,
+    Low,
+    Medium,
+    High
+};
+
 // Volumetric light: off, or marched with half (Low) or all (High) the samples
 // per ray; the temporal resolve integrates either.
 enum class VolumetricQuality
@@ -102,8 +112,7 @@ struct GraphicsSettings
     // Open-field skies show the physical atmosphere and sun behind their
     // painted scenery; off keeps every sky painted. A look, not part of a preset.
     bool physicalSky = true;
-    // Procedural clouds of the physical sky and their shadow.
-    bool clouds = true;
+    CloudQuality clouds = CloudQuality::Medium;
 
     // Upper bound of the scene target's samples (1 without MSAA).
     unsigned int MultisampleLimit() const { return antiAliasing == AntiAliasing::Msaa ? msaaSamples : 1; }

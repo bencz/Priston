@@ -508,16 +508,24 @@ namespace Render
 		// backdrop captured as the atmosphere takes the latest tables' constants.
 		ModernAtmosphere atmosphere_;
 		AtmosphereShaderConstants atmosphereConstants_{};
+		// The sky composite's inputs (PopulateAtmosphere): the sun's light at the viewer, the air's optical depth
+		// straight up, the stars', the turn's and the aurora's levels (atmosphereNight yzw), the effects and the
+		// drift (atmosphereDrift).
 		float atmosphereSunColor_[3] = {};
+		float atmosphereAir_[3] = {};
+		float atmosphereNight_[3] = {};
+		float atmosphereEffects_[4] = {};
+		float atmosphereDrift_[4] = {};
 		float atmosphereTurbidity_ = 0.0f;
 		bool atmosphereValid_ = false;
 		// The clouds' shadow constants of this frame (StageShaderConstants::cloudShadow).
 		float cloudShadow_[4] = {};
-		// The sky's lights, cloud cover and camera (km) at its last whole refresh.
-		std::array<float, 11> skyRefreshed_{};
-		// Frames rendered without cloud cover: after a whole pattern of them the
-		// cloud images hold none and need no pass while the cover stays none.
-		unsigned int clearCloudFrames_ = 0;
+		// The cloud field's offset (km), the clouds' quality and whether their images hold clouds, as last rendered.
+		float cloudOffset_[2] = {};
+		CloudQuality cloudQuality_ = CloudQuality::Off;
+		bool cloudsShown_ = false;
+		// The frame whose clouds were last rendered: a gap restarts their history.
+		std::uint64_t cloudFrame_ = 0;
 		std::chrono::steady_clock::time_point cloudEpoch_ = std::chrono::steady_clock::now();
 		void UpdateAtmosphere(ModernContext &context);
 		void PopulateAtmosphere(StageShaderConstants &constants) const;

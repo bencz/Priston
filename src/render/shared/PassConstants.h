@@ -199,9 +199,12 @@ struct AtmosphereShaderConstants
     // Clouds: x bottom above the ground and y thickness (km), z coverage
     // (zero: none), w density scale.
     float clouds[4];
-    // xy the cloud field's offset (wind and camera, km), z the frame's update
-    // phase, w one to render every texel of the sky.
+    // xy the cloud field's offset (wind and camera, km), z the frame's count (its low two bits the 2x2 phase), w the
+    // share of the new march in the history (one: a new sky).
     float cloudOffset[4];
+    // xy how far the cloud field moved since the last frame (km), z the clouds' own glow at night (sky-view radiance),
+    // w padding.
+    float cloudMotion[4];
 };
-static_assert(sizeof(AtmosphereShaderConstants) == 176, "AtmosphereShaderConstants no longer matches AtmosphereConstants");
+static_assert(sizeof(AtmosphereShaderConstants) == 192, "AtmosphereShaderConstants no longer matches AtmosphereConstants");
 } // namespace Priston::Render

@@ -1,6 +1,7 @@
 #include "presentation/environment/EnvironmentLighting.h"
 #include "render/shared/Atmosphere.h"
 #include "render/shared/Clouds.h"
+#include "render/shared/HdrComposition.h"
 
 #include <algorithm>
 #include <array>
@@ -65,8 +66,8 @@ void TestSkyViewMapping()
         Require(std::abs(back[0] - direction[0]) < 1e-4f && std::abs(back[1] - direction[1]) < 1e-4f &&
             std::abs(back[2] - direction[2]) < 1e-4f, "The sky-view mapping does not invert");
     }
-    // The clouds' projection: inverse above the horizon, the zenith at the
-    // centre, the horizon on the circle, beyond it the horizon again.
+    // The clouds' projection: inverse above the horizon, by azimuth and the
+    // square root of the elevation.
     for(const auto &direction : {std::array<float, 3>{0, 1, 0}, std::array<float, 3>{0.6f, 0.8f, 0},
         std::array<float, 3>{-0.48f, 0.6f, -0.64f}, std::array<float, 3>{0, 0.05f, -0.99875f}})
     {
@@ -77,14 +78,15 @@ void TestSkyViewMapping()
             std::abs(back[2] - direction[2]) < 1e-4f, "The clouds' projection does not invert");
     }
     {
-        const float zenith[3] = {0, 1, 0}, east[3] = {1, 0, 0}, corner[2] = {1, 1};
-        float cloudUv[2], back[3];
+        const float zenith[3] = {0, 1, 0}, north[3] = {0, 0, 1}, oneDegree[3] = {0, 0.0174524f, 0.9998477f};
+        float cloudUv[2];
         AtmosphereCloudsUv(zenith, cloudUv);
-        Require(cloudUv[0] == 0.5f && cloudUv[1] == 0.5f, "The zenith is not the clouds' centre");
-        AtmosphereCloudsUv(east, cloudUv);
-        Require(cloudUv[0] == 1.0f && cloudUv[1] == 0.5f, "The horizon is not the clouds' circle");
-        AtmosphereCloudsDirection(corner, back);
-        Require(std::abs(back[1]) < 1e-6f && std::abs(back[0] - back[2]) < 1e-6f, "Beyond the circle is not the horizon");
+        Require(std::abs(cloudUv[1] - 1.0f) < 1e-6f, "The zenith is not the clouds' top row");
+        AtmosphereCloudsUv(north, cloudUv);
+        Require(cloudUv[0] == 0.5f && cloudUv[1] == 0.0f, "The horizon is not the clouds' bottom row");
+        // The low sky holds most of the rows: its first degree takes a tenth of them.
+        AtmosphereCloudsUv(oneDegree, cloudUv);
+        Require(cloudUv[1] > 0.1f, "The clouds' image does not resolve the low sky");
     }
     float uv[2];
     const float horizon[3] = {0, 0, 1}, up[3] = {0, 1, 0}, slightly[3] = {0, 0.0174524f, 0.9998477f};
@@ -154,30 +156,36 @@ void TestClouds()
     const auto texels = GenerateCloudNoise(16);
     Require(texels.size() == 16u * 16u * 16u * 4u, "The cloud noise volume has the wrong size");
     double sum = 0.0;
-    int least = 255, most = 0;
+    float least = 1.0f, most = 0.0f;
     for(std::size_t i = 0; i < texels.size(); i += 4)
     {
-        sum += texels[i];
-        least = std::min<int>(least, texels[i]);
-        most = std::max<int>(most, texels[i]);
+        const float value = HalfToFloat(texels[i]);
+        sum += value;
+        least = std::min(least, value);
+        most = std::max(most, value);
     }
-    const double mean = sum / (texels.size() / 4) / 255.0;
-    Require(mean > 0.2 && mean < 0.8 && most - least > 100, "The cloud shape noise is flat or biased");
+    const double mean = sum / (texels.size() / 4);
+    Require(mean > 0.2 && mean < 0.8 && least == 0.0f && most == 1.0f, "The cloud shape noise is flat or biased");
     Require(CloudCoverage(0.0f, 0.0f, 0.0f) == 0.0f &&
         CloudCoverage(0.25f, 0.0f, 0.0f) < CloudCoverage(0.25f, 1.0f, 0.0f) &&
         CloudCoverage(0.25f, 1.0f, 0.0f) < CloudCoverage(0.25f, 1.0f, 1.0f) &&
         CloudCoverage(0.25f, 1.0f, 1.0f) == 1.0f && CloudCoverageForSky(1.0f) == 0.75f,
         "Cloud cover does not follow the weather");
     Require(CloudDensity(1.0f) > CloudDensity(0.0f), "Rain clouds are not denser");
-    std::printf("Cloud noise: shape mean %.2f, range %d..%d\n", mean, least, most);
+    std::printf("Cloud noise: shape mean %.2f, range %.2f..%.2f\n", mean, least, most);
 }
 // The clouds' density as clouds.glsl computes it (keep the two in step), on
-// the CPU over the same noise volume with trilinear wrapping lookups: it
-// measures the share of the visible sky the clouds cover, the calibration of
-// CloudCoverageForSky.
+// the CPU over the same noise volume with eased trilinear wrapping lookups
+// (SmoothCloudNoise): it measures the share of the visible sky the clouds
+// cover, the calibration of CloudCoverageForSky.
 struct CloudField
 {
-    std::vector<std::uint8_t> texels = GenerateCloudNoise(kCloudNoiseSize);
+    std::vector<std::uint16_t> texels = GenerateCloudNoise(kCloudNoiseSize);
+
+    static float Ease(float f)
+    {
+        return f * f * (3.0f - 2.0f * f);
+    }
 
     std::array<float, 4> Sample(float u, float v, float w) const
     {
@@ -185,7 +193,7 @@ struct CloudField
         const float x = u * size - 0.5f, y = v * size - 0.5f, z = w * size - 0.5f;
         const int x0 = static_cast<int>(std::floor(x)), y0 = static_cast<int>(std::floor(y)),
             z0 = static_cast<int>(std::floor(z));
-        const float fx = x - x0, fy = y - y0, fz = z - z0;
+        const float fx = Ease(x - x0), fy = Ease(y - y0), fz = Ease(z - z0);
         std::array<float, 4> result{};
         for(int corner = 0; corner < 8; ++corner)
         {
@@ -193,9 +201,9 @@ struct CloudField
             const int ix = ((x0 + dx) % size + size) % size, iy = ((y0 + dy) % size + size) % size,
                 iz = ((z0 + dz) % size + size) % size;
             const float weight = (dx ? fx : 1 - fx) * (dy ? fy : 1 - fy) * (dz ? fz : 1 - fz);
-            const std::uint8_t *texel = &texels[((std::size_t(iz) * size + iy) * size + ix) * 4];
+            const std::uint16_t *texel = &texels[((std::size_t(iz) * size + iy) * size + ix) * 4];
             for(int c = 0; c < 4; ++c)
-                result[c] += weight * texel[c] / 255.0f;
+                result[c] += weight * HalfToFloat(texel[c]);
         }
         return result;
     }
@@ -205,7 +213,8 @@ struct CloudField
         return newLow + (value - low) * (newHigh - newLow) / std::max(high - low, 1e-5f);
     }
 
-    float Density(float x, float altitude, float z, float height, float coverage) const
+    // detail: the eroding detail's weight (the march fades it out with distance).
+    float Density(float x, float altitude, float z, float height, float coverage, float detail = 1.0f) const
     {
         if(height <= 0.0f || height >= 1.0f)
             return 0.0f;
@@ -220,13 +229,14 @@ struct CloudField
             const float fbm = shapeNoise[1] * 0.625f + shapeNoise[2] * 0.25f + shapeNoise[3] * 0.125f;
             const float shape = Remap(shapeNoise[0], fbm - 1.0f, 1.0f, 0.0f, 1.0f) * profile;
             density = std::clamp(Remap(shape, 1.0f - local, 1.0f, 0.0f, 1.0f), 0.0f, 1.0f) * local;
-            if(density > 0.0f)
+            if(detail > 0.0f && density > 0.0f)
             {
-                const float detailTile = kCloudNoiseTile * 0.18f;
-                const auto detailNoise = Sample(x / detailTile, altitude / detailTile, z / detailTile);
+                const auto detailNoise = Sample(x / kCloudDetailTile, altitude / kCloudDetailTile,
+                    z / kCloudDetailTile);
                 float erosion = detailNoise[1] * 0.625f + detailNoise[2] * 0.25f + detailNoise[3] * 0.125f;
                 erosion += (1.0f - 2.0f * erosion) * std::clamp(height * 4.0f, 0.0f, 1.0f);
-                density = std::clamp(Remap(density, erosion * 0.35f, 1.0f, 0.0f, 1.0f), 0.0f, 1.0f);
+                const float eroded = std::clamp(Remap(density, erosion * 0.38f, 1.0f, 0.0f, 1.0f), 0.0f, 1.0f);
+                density += (eroded - density) * detail;
             }
         }
         const float stratus = std::clamp((coverage - 0.7f) / 0.3f, 0.0f, 1.0f) * std::clamp(height * 8.0f, 0.0f, 1.0f) *
@@ -235,7 +245,8 @@ struct CloudField
     }
 
     // Share of the visible sky (uniform in solid angle, flat ground, within
-    // 120 km as the clouds' march) whose optical depth exceeds one half.
+    // 60 km as the clouds' march, its detail fading from 12 to 30 km) whose
+    // optical depth exceeds one half.
     float SkyShare(float coverage) const
     {
         constexpr int kRings = 40, kSegments = 80, kSteps = 48;
@@ -248,13 +259,13 @@ struct CloudField
                 const float angle = 6.2831853f * (segment + 0.5f) / kSegments;
                 const float dx = horizontal * std::cos(angle), dz = horizontal * std::sin(angle);
                 const float enter = kCloudBottom / y;
-                const float step = (std::min((kCloudBottom + kCloudThickness) / y, enter + 120.0f) - enter) / kSteps;
+                const float step = (std::min((kCloudBottom + kCloudThickness) / y, enter + 60.0f) - enter) / kSteps;
                 float depth = 0.0f;
                 for(int k = 0; k < kSteps && depth < 0.5f; ++k)
                 {
                     const float t = enter + (k + 0.5f) * step, altitude = y * t;
                     depth += Density(dx * t + 7.0f, altitude, dz * t + 11.0f, (altitude - kCloudBottom) / kCloudThickness,
-                        coverage) * kCloudExtinction * step;
+                        coverage, std::clamp((30.0f - t) / 18.0f, 0.0f, 1.0f)) * kCloudExtinction * step;
                 }
                 covered += depth > 0.5f ? 1 : 0;
             }
@@ -269,8 +280,9 @@ struct CloudField
 
     // Under an overhead sun over 60 km of ground: the share under a visible
     // cloud (vertical optical depth above one half, 24 steps), and the share
-    // the shadow map (atmosphere.frag's cloud shadow pass: three heights)
-    // shades below half the direct light and the mean light it lets through.
+    // the shadow map (atmosphere.frag's cloud shadow pass: ten steps through
+    // the layer with the eroding detail, half the optical depth) shades
+    // below half the direct light and the mean light it lets through.
     Ground GroundShadow(float coverage) const
     {
         constexpr int kSide = 100, kSteps = 24;
@@ -286,13 +298,14 @@ struct CloudField
                     depth += Density(x, kCloudBottom + height * kCloudThickness, z, height, coverage) *
                         kCloudExtinction * kCloudThickness / kSteps;
                 }
-                float density = 0.0f;
-                for(int k = 0; k < 3; ++k)
+                float shadowDepth = 0.0f;
+                for(int k = 0; k < 10; ++k)
                 {
-                    const float height = 0.2f + 0.3f * k;
-                    density += Density(x, kCloudBottom + height * kCloudThickness, z, height, coverage);
+                    const float height = (k + 0.5f) / 10.0f;
+                    shadowDepth += Density(x, kCloudBottom + height * kCloudThickness, z, height, coverage) *
+                        kCloudThickness / 10.0f;
                 }
-                const float light = std::exp(-density / 3.0f * kCloudExtinction * kCloudThickness);
+                const float light = std::exp(-shadowDepth * kCloudExtinction * 0.5f);
                 ground.underCloud += depth > 0.5f ? 1.0 : 0.0;
                 ground.shaded += light < 0.5f ? 1.0 : 0.0;
                 ground.light += light;
@@ -323,7 +336,8 @@ void TestCloudCover()
 }
 
 // The clouds' shadow falls on the ground under the visible clouds and no
-// wider; a fair-weather sky leaves most of the sun's light.
+// wider, its core dark and its edges softened by the light the clouds scatter
+// forward; a fair-weather sky leaves most of the sun's light.
 void TestCloudShadow()
 {
     const CloudField field;
@@ -332,10 +346,33 @@ void TestCloudShadow()
         const auto ground = field.GroundShadow(CloudCoverage(share, 0.0f, 0.0f));
         std::printf("Cloud shadow: %.2f of the sky, %.3f of the ground under clouds, %.3f shaded, light %.3f\n",
             share, ground.underCloud, ground.shaded, ground.light);
-        Require(std::abs(ground.shaded - ground.underCloud) < 0.05, "The clouds' shadow is not under the clouds");
+        Require(ground.shaded <= ground.underCloud && ground.shaded > 0.5 * ground.underCloud,
+            "The clouds' shadow is not under the clouds");
         Require(share != kFairWeatherCloudCover || ground.light > 0.8, "Fair-weather clouds shade too much ground");
     }
     Require(field.GroundShadow(CloudCoverage(1.0f, 0.0f, 0.0f)).light < 0.05, "A closed sky casts no shadow");
+}
+
+// The sky's weather and night effects: the sun reaches the ground through the
+// weather's clouds by the square of the clear share; the night's sights fade in
+// as the sun sinks from 2 to 12 degrees below the horizon; the rainbow stands in
+// a light rain with a low sun shining through the clouds.
+void TestSkyEffects()
+{
+    Require(SunThroughClouds(0.0f) == 1.0f && SunThroughClouds(1.0f) == 0.0f &&
+        std::abs(SunThroughClouds(0.5f) - 0.25f) < 1e-6f, "The sun does not dim with the clouds");
+    const auto sine = [](float degrees) { return std::sin(degrees * 3.14159265f / 180.0f); };
+    Require(NightShare(sine(10.0f)) == 0.0f && NightShare(sine(-2.0f)) == 0.0f &&
+        std::abs(NightShare(sine(-7.0f)) - 0.5f) < 1e-3f && NightShare(sine(-12.0f)) == 1.0f,
+        "The night's sights do not follow the sun's depth");
+    const float low = 20.0f * 3.14159265f / 180.0f;
+    std::printf("Rainbow: light rain %.2f, no rain %.2f, downpour %.2f, high sun %.2f, set sun %.2f, overcast %.2f\n",
+        RainbowStrength(1.0f, 0.2f, low), RainbowStrength(1.0f, 0.0f, low), RainbowStrength(1.0f, 1.0f, low),
+        RainbowStrength(1.0f, 0.2f, 1.0f), RainbowStrength(1.0f, 0.2f, -0.05f), RainbowStrength(0.0f, 0.2f, low));
+    Require(RainbowStrength(1.0f, 0.2f, low) > 0.99f && RainbowStrength(1.0f, 0.0f, low) == 0.0f &&
+        RainbowStrength(1.0f, 1.0f, low) == 0.0f && RainbowStrength(1.0f, 0.2f, 1.0f) == 0.0f &&
+        RainbowStrength(1.0f, 0.2f, -0.05f) == 0.0f && RainbowStrength(0.0f, 0.2f, low) == 0.0f,
+        "The rainbow does not need a light rain and a low sun through the clouds");
 }
 
 } // namespace
@@ -351,6 +388,7 @@ int main()
         TestClouds();
         TestCloudCover();
         TestCloudShadow();
+        TestSkyEffects();
         std::printf("Atmosphere tests passed\n");
         return 0;
     }

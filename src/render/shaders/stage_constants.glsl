@@ -54,7 +54,7 @@ layout(std140, binding = 0) uniform StageDraw
     vec4 uSurfaceMotion;
     // A backdrop drawn as the physical sky (binding 23): x one, or two for
     // painted distant scenery seen through the air, y classic light per
-    // sky-view radiance, z cosine of the sun disc's angular radius, w the
+    // sky-view radiance, z unused, w the
     // scenery's share of the sky's colour.
     vec4 uAtmosphere;
 };
@@ -115,15 +115,25 @@ layout(std140, binding = 37) uniform StageView
     vec4 uIndirectLight;
     // xyz unit direction toward the sun along its true arc.
     vec4 uAtmosphereSun;
-    // rgb radiance of the sun's disc.
+    // rgb the sun's light at the viewer through the air (sky-view units).
     vec4 uAtmosphereSunColor;
     // The physical sky's moon: xyz unit direction, w radiance of its lit disc.
     vec4 uAtmosphereMoon;
-    // x cosine of the moon's angular radius, y the stars' brightness.
+    // x cosine of the moon's angular radius, y the stars' brightness, z the
+    // starry sky's turn (radians), w the aurora's brightness.
     vec4 uAtmosphereNight;
-    // The clouds' shadow (binding 26): x the map's extent in km (zero: none),
-    // yz its centre in km, w world units per km.
+    // The clouds' shadow (binding 26): x the map's extent (zero: none) and yz
+    // its centre in world units, w the shadow's strength.
     vec4 uCloudShadow;
+    // x the rainbow (0..1), y how far the cloud deck closes the low sky, z the
+    // grey of an overcast sky without drawn clouds, w the cirrus cover.
+    vec4 uAtmosphereEffects;
+    // rgb the air's optical depth straight up.
+    vec4 uAtmosphereAir;
+    // xy the cirrus's drift (km, wrapping every kCirrusTile), z the sky's clock
+    // (seconds, wrapping every kSkyClockPeriod), w one while the clouds' image
+    // holds clouds.
+    vec4 uAtmosphereDrift;
 };
 
 // A thin two-sided cut-out (uSurfaceMotion.y, its transmission, above zero:

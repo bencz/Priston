@@ -249,7 +249,7 @@ and is completed with every key. Keys the registry no longer knows (`MSAA` and
 | `MesopicVision` | boolean | off | — | — | — | Night vision look: very dark pixels of the world lose colour toward the rods' blue grey |
 | `LensEffects` | boolean | on | — | — | — | Subtle lens of the world view: vignetting, lateral chromatic aberration and film grain |
 | `ColorGrading` | boolean | on | — | — | — | Colour grade of the world view: `image/ColorGrading.png`, otherwise the built-in look (saturation, split tone, a gentle S-curve; [filter effects](../engine/filter-effects.md)) |
-| `Clouds` | boolean | on | off | on | on | Procedural clouds of physical skies and their shadow on the ground |
+| `Clouds` | `off`, `low`, `medium`, `high` | medium | off | low | high | Volumetric clouds of physical skies and their shadow on the ground: their image 768x192, 1024x256 or 1536x384 texels (GPU 0.67, 1.04 and 1.92 ms on a GTX 1050 Ti); off greys an overcast sky instead ([sky and atmosphere](../engine/sky-and-atmosphere.md#clouds)) |
 | `PhysicalSky` | boolean | on | — | — | — | Open-field skies show the physical atmosphere, sun and procedural clouds (which follow the weather and shadow the ground) behind their painted scenery ([sky and atmosphere](../engine/sky-and-atmosphere.md)); off keeps every sky painted |
 
 Players change these options in the in-game

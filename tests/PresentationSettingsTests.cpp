@@ -47,7 +47,7 @@ void TestPresets()
     Require(high.vsync && high.frameRateLimit == 0 && high.antiAliasing == AntiAliasing::Taa &&
         high.MultisampleLimit() == 1 && high.TemporalAntialiasing() &&
         high.ambientOcclusion && high.contactShadows && high.screenReflections && high.indirectLight &&
-        high.localProbes && high.clouds &&
+        high.localProbes && high.clouds == CloudQuality::Medium &&
         high.volumetric == VolumetricQuality::High && !high.depthOfField && !high.cameraMotionBlur && high.pointShadows &&
         high.shadowQuality == ShadowQuality::Low &&
         high.pixelPointLighting && high.toneMapping == ToneMapping::PbrNeutral && high.renderScale == 87,
@@ -57,7 +57,7 @@ void TestPresets()
     const auto low = PresetGraphicsSettings(QualityPreset::Low);
     Require(low.preset == QualityPreset::Low && low.vsync && low.antiAliasing == AntiAliasing::Fxaa &&
         low.MultisampleLimit() == 1 && !low.TemporalAntialiasing() && !low.ambientOcclusion && !low.contactShadows && !low.screenReflections &&
-        !low.indirectLight && !low.clouds &&
+        !low.indirectLight && low.clouds == CloudQuality::Off &&
         !low.localProbes && low.volumetric == VolumetricQuality::Off && !low.depthOfField && !low.cameraMotionBlur &&
         !low.pointShadows && !low.pixelPointLighting,
         "the Low preset changed");
@@ -66,18 +66,20 @@ void TestPresets()
     Require(medium.antiAliasing == AntiAliasing::Taa && medium.ambientOcclusion && medium.localProbes &&
         medium.pixelPointLighting && !medium.contactShadows && !medium.screenReflections && !medium.indirectLight &&
         medium.volumetric == VolumetricQuality::Low && !medium.depthOfField && !medium.cameraMotionBlur &&
-        !medium.pointShadows && medium.renderScale == 77,
+        !medium.pointShadows && medium.renderScale == 77 && medium.clouds == CloudQuality::Low,
         "the Medium preset changed");
 
     auto ultra = PresetGraphicsSettings(QualityPreset::Ultra);
     Require(ultra.antiAliasing == AntiAliasing::Taa && ultra.MultisampleLimit() == 1 && ultra.renderScale == 100 && ultra.rayTracing && !high.rayTracing &&
-        ultra.shadowQuality == ShadowQuality::Ultra && ultra.depthOfField && ultra.cameraMotionBlur,
+        ultra.shadowQuality == ShadowQuality::Ultra && ultra.depthOfField && ultra.cameraMotionBlur &&
+        ultra.clouds == CloudQuality::High,
         "the Ultra preset changed");
     ultra.renderScale = high.renderScale;
     ultra.rayTracing = high.rayTracing;
     ultra.shadowQuality = high.shadowQuality;
     ultra.depthOfField = high.depthOfField;
     ultra.cameraMotionBlur = high.cameraMotionBlur;
+    ultra.clouds = high.clouds;
     ultra.preset = high.preset;
     Require(Same(ultra, high),
         "Ultra differs from High beyond render scale, ray tracing, sun shadows, depth of field and motion blur");
@@ -188,8 +190,9 @@ void TestPresetSelection()
     ultra.rayTracing = true;
     ultra.shadowQuality = ShadowQuality::Ultra;
     ultra.depthOfField = ultra.cameraMotionBlur = true;
+    ultra.clouds = CloudQuality::High;
     Require(MatchingPreset(ultra) == QualityPreset::Ultra,
-        "High with full resolution, ray tracing, soft sun shadows, depth of field and motion blur is not Ultra");
+        "High with full resolution, ray tracing, soft sun shadows, depth of field, motion blur and high clouds is not Ultra");
     Require(std::string(QualityPresetName(QualityPreset::Medium)) == "Medium", "a preset name changed");
 }
 

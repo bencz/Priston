@@ -40,28 +40,18 @@ inline constexpr int kAtmosphereTransmittanceHeight = 64;
 inline constexpr int kAtmosphereMultipleScatteringSize = 32;
 inline constexpr int kAtmosphereSkyViewWidth = 256;
 inline constexpr int kAtmosphereSkyViewHeight = 128;
-// The clouds over the upper hemisphere in a stereographic projection: the
-// zenith at the centre, the horizon on the inscribed circle, no pole to pinch
-// and twice the zenith's resolution at the horizon.
-inline constexpr int kAtmosphereCloudsSize = 768;
 
 // Sky-view coordinates of a unit world direction (y up): u the azimuth around
 // y, v the elevation with resolution concentrated at the horizon. The table
 // wraps in u.
 void AtmosphereSkyViewUv(const float direction[3], float uv[2]);
 void AtmosphereSkyViewDirection(const float uv[2], float direction[3]);
-// The cloud image's coordinates of a direction above the horizon and back;
-// coordinates outside the circle return the horizon in their azimuth.
+// The cloud image's coordinates of a direction above the horizon and back: u the azimuth (wrapping), v the square root
+// of the elevation's share of a right angle (0 at the horizon), so the low sky the camera looks at holds most of the
+// texels.
 void AtmosphereCloudsUv(const float direction[3], float uv[2]);
 void AtmosphereCloudsDirection(const float uv[2], float direction[3]);
 
-// Angular radius of the sun's disc (0.27 degrees).
-inline constexpr float kSunAngularRadius = 0.0047f;
-// Radiance of the sun's disc in sky-view units (radiance per unit
-// illuminance): the sun's illuminance over its solid angle would outshine the
-// classic colour domain by four orders of magnitude, so the disc keeps a
-// bright but bounded level that bloom spreads into its glare.
-inline constexpr float kSunDiscRadiance = 80.0f;
 // Classic scene light per sky-view radiance: the clear sky's zenith at noon
 // takes the level of the painted day domes.
 inline constexpr float kAtmosphereRadianceScale = 6.0f;
@@ -69,9 +59,34 @@ inline constexpr float kAtmosphereRadianceScale = 6.0f;
 // the game's field of view, and the radiance of its fully lit face.
 inline constexpr float kMoonAngularRadius = 0.013f;
 inline constexpr float kMoonDiscRadiance = 2.0f;
-// Stars appear as the sun sinks from 6 to 15 degrees below the horizon.
-inline constexpr float kStarsFadeStart = -0.1f;
-inline constexpr float kStarsFadeEnd = -0.25f;
+// The night's sights at full dark (NightShare in Clouds.h): the stars' and the
+// aurora's brightness in sky-view radiance.
+inline constexpr float kStarLevel = 0.05f;
+inline constexpr float kAuroraLevel = 0.05f;
+// The cirrus's share of a clear sky, and how far an overcast sky turns grey
+// without drawn clouds. The cirrus's drift wraps every kCirrusTile km, where
+// each of its noise scales (stage.frag) repeats; the sky's clock, which waves
+// the aurora and twinkles the stars, every kSkyClockPeriod seconds, where both
+// repeat.
+inline constexpr float kClearCirrus = 0.5f;
+inline constexpr float kOvercastSkyGrey = 0.85f;
+inline constexpr double kCirrusTile = 250.0;
+inline constexpr double kSkyClockPeriod = 500.0;
+// The rainbow: a light rain with the sun low enough for the bow (about 42
+// degrees around the antisolar point) to stand above the horizon and shining
+// through the clouds. It needs a third of the sun, fades in over the first
+// kRainbowRainStart of the rain and out from kRainbowRainFadeStart over
+// kRainbowRainFade, and stands while the sun's elevation (radians) lies
+// between zero and kRainbowRadius, fading over kRainbowLeastSun and
+// kRainbowSunFade.
+inline constexpr float kRainbowSunShare = 3.0f;
+inline constexpr float kRainbowRainStart = 0.08f;
+inline constexpr float kRainbowRainFadeStart = 0.4f;
+inline constexpr float kRainbowRainFade = 0.35f;
+inline constexpr float kRainbowRadius = 0.73f;
+inline constexpr float kRainbowLeastSun = 0.05f;
+inline constexpr float kRainbowSunFade = 0.1f;
+float RainbowStrength(float sunThrough, float rain, float sunElevation);
 // Share of the sky's colour painted distant scenery (hills) takes through the air.
 inline constexpr float kSceneryAerial = 0.35f;
 // Moonlight of the stylized night relative to the sun, its tint, and the

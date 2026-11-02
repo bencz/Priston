@@ -19,29 +19,20 @@ namespace Priston::Render
 				std::abs(previous[3] - illuminance) > 0.002f * std::max(std::abs(illuminance), 1e-3f);
 		}
 
-		// A jump the progressive sky would take frames to follow: a light moving by
-		// a degree, its illuminance by 5%, the cloud cover by 0.05 or the camera by
-		// a kilometre.
-		bool SkyJumped(const std::array<float, 11> &before, const std::array<float, 11> &now)
+		// The cloud field repeats every kCloudCoverageTile km and the cirrus every kCirrusTile: offsets wrap there
+		// and keep their precision; the sky's clock likewise.
+		float Wrap(double value, double period)
 		{
-			const auto turned = [&](int first) {
-				return before[first] * now[first] + before[first + 1] * now[first + 1] +
-					before[first + 2] * now[first + 2] < 0.99985f;
-			};
-			const auto changed = [&](int index) {
-				return std::abs(before[index] - now[index]) > 0.05f * std::max(std::abs(now[index]), 1e-3f);
-			};
-			const float dx = before[9] - now[9], dz = before[10] - now[10];
-			return turned(0) || changed(3) || turned(4) || changed(7) || std::abs(before[8] - now[8]) > 0.05f ||
-				dx * dx + dz * dz > 1.0f;
+			const double wrapped = std::fmod(value, period);
+			return static_cast<float>(wrapped < 0.0 ? wrapped + period : wrapped);
 		}
 
-		// The cloud field repeats every kCloudCoverageTile km, a multiple of its
-		// noise tile: offsets wrap there and keep their precision.
-		float WrapCloudOffset(double kilometres)
+		// How far a wrapped offset moved since before: the short way across the wrap.
+		float CloudMotion(float now, float before)
 		{
-			const double wrapped = std::fmod(kilometres, double(kCloudCoverageTile));
-			return static_cast<float>(wrapped < 0.0 ? wrapped + kCloudCoverageTile : wrapped);
+			const float moved = now - before;
+			return moved > 0.5f * kCloudCoverageTile ? moved - kCloudCoverageTile :
+				moved < -0.5f * kCloudCoverageTile ? moved + kCloudCoverageTile : moved;
 		}
 	}
 
@@ -60,7 +51,8 @@ namespace Priston::Render
 		BuildAtmosphereConstants(parameters, frame.skyToSun, frame.skySunIlluminance, frame.skyToMoon,
 			frame.skyMoonIlluminance, kAtmosphereSkyViewWidth, kAtmosphereSkyViewHeight, &constants);
 		// The clouds drift with the wind and stay put as the camera moves.
-		const float coverage = Render::CurrentGraphicsSettings().clouds ?
+		const CloudQuality quality = Render::CurrentGraphicsSettings().clouds;
+		const float coverage = quality != CloudQuality::Off ?
 			CloudCoverage(frame.skyCloudCover, frame.skyCloud, frame.skyRain) : 0.0f;
 		const float density = CloudDensity(frame.skyRain);
 		const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - cloudEpoch_).count();
@@ -71,44 +63,70 @@ namespace Priston::Render
 		constants.clouds[1] = kCloudThickness;
 		constants.clouds[2] = coverage;
 		constants.clouds[3] = density;
-		constants.cloudOffset[0] = WrapCloudOffset(camera[0] + wind[0]);
-		constants.cloudOffset[1] = WrapCloudOffset(camera[1] + wind[1]);
-		// The frame selects the texels (its low four bits) and the jitter.
+		constants.cloudOffset[0] = Wrap(camera[0] + wind[0], kCloudCoverageTile);
+		constants.cloudOffset[1] = Wrap(camera[1] + wind[1], kCloudCoverageTile);
+		// The frame selects the texels (its low two bits) and the jitter.
 		constants.cloudOffset[2] = static_cast<float>(renderFrameIndex_ % 4096u);
-		const std::array<float, 11> state = {frame.skyToSun[0], frame.skyToSun[1], frame.skyToSun[2],
-			frame.skySunIlluminance, frame.skyToMoon[0], frame.skyToMoon[1], frame.skyToMoon[2],
-			frame.skyMoonIlluminance, coverage, static_cast<float>(camera[0]), static_cast<float>(camera[1])};
-		const bool refresh = !atmosphereValid_ || SkyJumped(skyRefreshed_, state);
-		constants.cloudOffset[3] = refresh ? 1.0f : 0.0f;
-		const bool renderClouds = refresh || coverage > 0.0f || clearCloudFrames_ < kCloudUpdatePhases;
+		const float motion[2] = {CloudMotion(constants.cloudOffset[0], cloudOffset_[0]),
+			CloudMotion(constants.cloudOffset[1], cloudOffset_[1])};
+		// The history converges through the sky's gradual changes (the lights, the cover); the clouds start over only
+		// when they appear or vanish, when their image changes size, when the field jumps (a teleport) or after frames
+		// without the sky.
+		const bool clear = coverage <= 0.0f;
+		const bool refresh = !atmosphereValid_ || quality != cloudQuality_ || clear == cloudsShown_ ||
+			renderFrameIndex_ != cloudFrame_ + 1 ||
+			motion[0] * motion[0] + motion[1] * motion[1] > kCloudMotionReset * kCloudMotionReset;
+		constants.cloudOffset[3] = refresh ? 1.0f : kCloudHistoryShare;
+		constants.cloudMotion[0] = refresh ? 0.0f : motion[0];
+		constants.cloudMotion[1] = refresh ? 0.0f : motion[1];
+		const float night = NightShare(frame.skyToSun[1]);
+		constants.cloudMotion[2] = night * kNightSkyGlow * kNightCloudGlow;
+		// A clear sky renders once to clear the images, then needs no pass; the clouds' shadow renders while the
+		// surfaces read it.
+		const bool renderClouds = refresh || !clear;
+		const float shadowStrength = frame.skyToSun[1] > kSunCastsCloudShadows ? SunThroughClouds(frame.skyCloud) : 0.0f;
+		const bool castShadow = !clear && shadowStrength > 0.0f;
 		frameMetrics_.Begin(GpuProfilePass::Atmosphere, context);
-		const bool updated = atmosphere_.Update(context, constants, atmosphereChanged, skyViewChanged, renderClouds);
+		const bool updated = atmosphere_.Update(context, constants, atmosphereChanged, skyViewChanged, renderClouds,
+			castShadow, CloudImageSize(quality));
 		frameMetrics_.End(GpuProfilePass::Atmosphere, context);
 		if(!updated)
 			return;
-		if(coverage > 0.0f)
-			clearCloudFrames_ = 0;
-		else if(renderClouds)
-			clearCloudFrames_ = refresh ? kCloudUpdatePhases : clearCloudFrames_ + 1;
+		cloudOffset_[0] = constants.cloudOffset[0];
+		cloudOffset_[1] = constants.cloudOffset[1];
+		cloudQuality_ = quality;
+		cloudsShown_ = !clear;
+		cloudFrame_ = renderFrameIndex_;
 		stageRenderer_.SetSkyTextures(atmosphere_.SkyView(), atmosphere_.Clouds(), atmosphere_.SkySampler(),
 			atmosphere_.CloudNoise(), atmosphere_.CloudNoiseSampler(), atmosphere_.CloudShadow());
 		atmosphereTurbidity_ = frame.skyTurbidity;
 		atmosphereValid_ = true;
-		if(refresh)
-			skyRefreshed_ = state;
 		if(skyViewChanged)
 		{
 			atmosphereConstants_ = constants;
-			float transmittance[3];
+			float transmittance[3], zenith[3];
 			AtmosphereTransmittance(parameters, parameters.observerAltitude, frame.skyToSun[1], transmittance);
+			AtmosphereTransmittance(parameters, parameters.observerAltitude, 1.0f, zenith);
 			for(int c = 0; c < 3; ++c)
-				atmosphereSunColor_[c] = kAtmosphereRadianceScale * kSunDiscRadiance * frame.skySunIlluminance *
-					transmittance[c];
+			{
+				atmosphereSunColor_[c] = frame.skySunIlluminance * transmittance[c];
+				atmosphereAir_[c] = -std::log(std::max(zenith[c], 1e-6f));
+			}
 		}
-		// An overcast weather already dims the direct light evenly (the classic
-		// weather transmission): the clouds' shadow fades as it gathers.
-		const float shadowStrength = 1.0f - std::clamp(frame.skyCloud, 0.0f, 1.0f);
-		if(coverage > 0.0f && shadowStrength > 0.0f)
+		const float cloud = std::clamp(frame.skyCloud, 0.0f, 1.0f);
+		atmosphereEffects_[0] = RainbowStrength(SunThroughClouds(cloud), std::clamp(frame.skyRain, 0.0f, 1.0f),
+			std::asin(std::clamp(frame.skyToSun[1], -1.0f, 1.0f)));
+		atmosphereEffects_[1] = std::clamp((coverage - kDeckClosesAt) / kDeckCloses, 0.0f, 1.0f);
+		atmosphereEffects_[2] = quality == CloudQuality::Off ? cloud * kOvercastSkyGrey : 0.0f;
+		atmosphereEffects_[3] = kClearCirrus * (1.0f - cloud);
+		atmosphereNight_[0] = night * night * kStarLevel;
+		atmosphereNight_[1] = frame.skyTurn;
+		atmosphereNight_[2] = frame.skyAurora ? night * kAuroraLevel : 0.0f;
+		atmosphereDrift_[0] = Wrap(camera[0] + wind[0], kCirrusTile);
+		atmosphereDrift_[1] = Wrap(camera[1] + wind[1], kCirrusTile);
+		atmosphereDrift_[2] = Wrap(seconds, kSkyClockPeriod);
+		atmosphereDrift_[3] = cloudsShown_ ? 1.0f : 0.0f;
+		if(castShadow)
 		{
 			cloudShadow_[0] = kCloudShadowExtent * kWorldUnitsPerKilometre;
 			cloudShadow_[1] = static_cast<float>(camera[0] * kWorldUnitsPerKilometre);
@@ -125,20 +143,21 @@ namespace Priston::Render
 			return;
 		}
 		constants.atmosphere[1] = kAtmosphereRadianceScale;
-		constants.atmosphere[2] = std::cos(kSunAngularRadius);
 		constants.atmosphere[3] = kSceneryAerial;
 		for(int c = 0; c < 3; ++c)
 		{
 			constants.atmosphereSun[c] = atmosphereConstants_.toSun[c];
 			constants.atmosphereSunColor[c] = atmosphereSunColor_[c];
 			constants.atmosphereMoon[c] = atmosphereConstants_.toMoon[c];
+			constants.atmosphereAir[c] = atmosphereAir_[c];
 		}
-		// The moon's disc follows its light's fade; the stars the sun's depth.
+		// The moon's disc follows its light's fade.
 		constants.atmosphereMoon[3] = kAtmosphereRadianceScale * kMoonDiscRadiance *
 			std::clamp(atmosphereConstants_.toMoon[3] / kMoonSkyIlluminance, 0.0f, 1.0f);
 		constants.atmosphereNight[0] = std::cos(kMoonAngularRadius);
-		constants.atmosphereNight[1] = std::clamp((atmosphereConstants_.toSun[1] - kStarsFadeStart) /
-			(kStarsFadeEnd - kStarsFadeStart), 0.0f, 1.0f);
+		std::copy_n(atmosphereNight_, 3, constants.atmosphereNight + 1);
+		std::copy_n(atmosphereEffects_, 4, constants.atmosphereEffects);
+		std::copy_n(atmosphereDrift_, 4, constants.atmosphereDrift);
 	}
 
 	void ModernRenderSystem::PopulateCloudShadow(StageShaderConstants &constants) const

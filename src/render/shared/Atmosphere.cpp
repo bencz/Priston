@@ -20,6 +20,20 @@ void ExtinctionAt(const AtmosphereParameters &atmosphere, double altitude, doubl
 }
 } // namespace
 
+float RainbowStrength(float sunThrough, float rain, float sunElevation)
+{
+    const auto smooth = [](float x) {
+        x = std::clamp(x, 0.0f, 1.0f);
+        return x * x * (3.0f - 2.0f * x);
+    };
+    const float light = std::clamp(sunThrough * kRainbowSunShare, 0.0f, 1.0f);
+    const float falling = smooth(rain / kRainbowRainStart) *
+        (1.0f - smooth((rain - kRainbowRainFadeStart) / kRainbowRainFade));
+    const float low = std::clamp(sunElevation / kRainbowLeastSun, 0.0f, 1.0f) *
+        std::clamp((kRainbowRadius - sunElevation) / kRainbowSunFade, 0.0f, 1.0f);
+    return light * falling * low;
+}
+
 AtmosphereParameters AtmosphereForTurbidity(float turbidity)
 {
     AtmosphereParameters atmosphere;
@@ -81,25 +95,18 @@ void AtmosphereSkyViewDirection(const float uv[2], float direction[3])
 
 void AtmosphereCloudsUv(const float direction[3], float uv[2])
 {
-    const double scale = 1.0 / (1.0 + std::max(static_cast<double>(direction[1]), 0.0));
-    uv[0] = static_cast<float>(direction[0] * scale * 0.5 + 0.5);
-    uv[1] = static_cast<float>(direction[2] * scale * 0.5 + 0.5);
+    const double elevation = std::asin(std::clamp(static_cast<double>(direction[1]), 0.0, 1.0));
+    uv[0] = static_cast<float>(std::atan2(direction[0], direction[2]) / (2.0 * kPi) + 0.5);
+    uv[1] = static_cast<float>(std::sqrt(elevation / (0.5 * kPi)));
 }
 
 void AtmosphereCloudsDirection(const float uv[2], float direction[3])
 {
-    double x = uv[0] * 2.0 - 1.0, z = uv[1] * 2.0 - 1.0;
-    double r2 = x * x + z * z;
-    if(r2 > 1.0)
-    {
-        const double r = std::sqrt(r2);
-        x /= r;
-        z /= r;
-        r2 = 1.0;
-    }
-    direction[0] = static_cast<float>(2.0 * x / (1.0 + r2));
-    direction[1] = static_cast<float>((1.0 - r2) / (1.0 + r2));
-    direction[2] = static_cast<float>(2.0 * z / (1.0 + r2));
+    const double elevation = static_cast<double>(uv[1]) * uv[1] * 0.5 * kPi;
+    const double azimuth = (uv[0] - 0.5) * 2.0 * kPi;
+    direction[0] = static_cast<float>(std::sin(azimuth) * std::cos(elevation));
+    direction[1] = static_cast<float>(std::sin(elevation));
+    direction[2] = static_cast<float>(std::cos(azimuth) * std::cos(elevation));
 }
 
 void BuildAtmosphereConstants(const AtmosphereParameters &atmosphere, const float toSun[3], float sunIlluminance,

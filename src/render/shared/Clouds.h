@@ -1,5 +1,7 @@
 #pragma once
 
+#include "render/settings/GraphicsSettings.h"
+
 #include <cstdint>
 #include <vector>
 
@@ -11,9 +13,11 @@ namespace Priston::Render
 // follows the weather. Lengths in km.
 inline constexpr float kCloudBottom = 1.5f;
 inline constexpr float kCloudThickness = 2.5f;
-// Kilometres the noise volume spans before it repeats; the coverage pattern
-// spans kCloudCoverageTile.
+// Kilometres the noise volume spans before it repeats as the clouds' shape, as
+// their eroding detail and as the coverage pattern; each divides the coverage
+// tile, where the field's offset wraps, so the wrap moves no cloud.
 inline constexpr float kCloudNoiseTile = 12.0f;
+inline constexpr float kCloudDetailTile = 1.5f;
 inline constexpr float kCloudCoverageTile = 60.0f;
 // Extinction of the densest cloud per km.
 inline constexpr float kCloudExtinction = 40.0f;
@@ -26,6 +30,10 @@ inline constexpr float kWorldUnitsPerKilometre = 25000.0f;
 // block names its own ("Clouds:"), and the share as the weather clouds over.
 inline constexpr float kFairWeatherCloudCover = 0.25f;
 inline constexpr float kOvercastCloudCover = 0.95f;
+// How far the cloud deck closes the low sky (atmosphere.frag, stage.frag): none
+// below the coverage kDeckClosesAt, all of it kDeckCloses above.
+inline constexpr float kDeckClosesAt = 0.45f;
+inline constexpr float kDeckCloses = 0.35f;
 // The density's coverage parameter (clouds.glsl) that covers a share of the
 // visible sky, from the share measured over the noise volume: the visible sky
 // fills faster than the ground, since low views cross many km of the layer.
@@ -37,20 +45,38 @@ float CloudCoverage(float fairWeather, float cloud, float rain);
 // Density scale: rain clouds are darker below.
 float CloudDensity(float rain);
 
-// The cloud pass renders one texel in kCloudUpdatePhases each frame (an
-// ordered 8x4 pattern) and blends it with its history: at 60 frames per
-// second a texel renders twice a second, while the wind moves the clouds by
-// less than a texel.
-inline constexpr unsigned kCloudUpdatePhases = 32;
-// The clouds' shadow map: kCloudShadowSize^2 texels of transmittance over
-// kCloudShadowExtent km of ground around the camera (62.5 m per texel).
+// The cloud image's size for a quality (render/settings CloudQuality); Off keeps a token image the stage never reads.
+struct CloudImageExtent
+{
+    int width;
+    int height;
+};
+CloudImageExtent CloudImageSize(CloudQuality quality);
+// The cloud pass marches one texel of each 2x2 block a frame (kCloudUpdatePhases phases) and blends it into the
+// history moved with the clouds, by kCloudHistoryShare; a jump of the field beyond kCloudMotionReset km starts the
+// clouds over.
+inline constexpr unsigned kCloudUpdatePhases = 4;
+inline constexpr float kCloudHistoryShare = 0.1f;
+inline constexpr float kCloudMotionReset = 2.0f;
+// The clouds' shadow map: kCloudShadowSize^2 texels of transmittance toward the sun over kCloudShadowExtent km of
+// ground around the camera (23 m per texel), cast while the sine of the sun's elevation exceeds kSunCastsCloudShadows
+// (clouds.glsl keeps both in step).
 inline constexpr int kCloudShadowSize = 256;
-inline constexpr float kCloudShadowExtent = 16.0f;
+inline constexpr float kCloudShadowExtent = 6.0f;
+inline constexpr float kSunCastsCloudShadows = 0.05f;
+// The share of the direct sun that reaches the ground through the weather's clouds (0..1), whose cover dims the light
+// evenly: the clouds' moving shadows show under a fair or broken sky and fade as it closes.
+float SunThroughClouds(float cloud);
+// The clouds' own glow at night against the night sky's glow (kNightSkyGlow), and the night's share (0..1) for the sine
+// of the sun's elevation: the night's sights fade in as the sun sinks from 2 to 12 degrees below the horizon.
+inline constexpr float kNightCloudGlow = 10.0f;
+float NightShare(float sunSine);
 
-// Tiling noise volume of size^3 RGBA8 texels: R Perlin-Worley (the clouds'
-// shape), G, B and A Worley fBm at rising frequencies (the eroding detail).
+// Tiling noise volume of size^3 RGBA16F texels (half floats, so the coverage threshold that stretches the density
+// shows no 8-bit terraces): R Perlin-Worley (the clouds' shape), G, B and A Worley fBm at rising frequencies (the
+// eroding detail).
 inline constexpr unsigned kCloudNoiseSize = 64;
-std::vector<std::uint8_t> GenerateCloudNoise(unsigned size);
+std::vector<std::uint16_t> GenerateCloudNoise(unsigned size);
 // The noise channels at a point of the unit cube (wrapping), as the volume
 // stores them before quantization.
 void CloudNoise(float x, float y, float z, float rgba[4]);

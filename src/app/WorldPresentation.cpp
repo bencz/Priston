@@ -256,6 +256,8 @@ void smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 			environmentLight.haze = 1.0f - std::clamp(StageField[lpCurPlayer->OnStageField]->HazeReduction, 0.0f, 1.0f);
 			environmentLight.sky = environmentLight.sky && PhysicalSkyShown();
 			environmentLight.skyCloudCover = PhysicalSkyCloudCover();
+			const int nightSky = StageField[lpCurPlayer->OnStageField]->BackImageCode[2];
+			environmentLight.skyAurora = nightSky == FIELD_BACKIMAGE_NIGHTIRON1 || nightSky == FIELD_BACKIMAGE_NIGHTIRON2;
 			sceneExposure = environmentLight.exposure;
 		}
 		if(outdoor)

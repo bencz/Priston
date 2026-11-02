@@ -110,40 +110,54 @@ stylized night keeps the painted nights' level: a moonlit zenith of about
 
 Updates. `ModernRenderSystem::UpdateAtmosphere` (`passes/AtmospherePass.cpp`)
 runs at the start of `CompleteWorld` on the immediate context and leaves the
-tables sampled; it renders the sky with its clouds (below) every frame. A backdrop captured with `atmosphere.x = 1` takes the latest
+tables sampled, rendering the sky view when its lights move and the clouds
+(below) while the sky holds them. A backdrop captured with `atmosphere.x = 1` takes the latest
 tables' constants at replay and in the environment probe's capture
 (`PopulateAtmosphere`); before the first tables it keeps its painted texture.
 
 ## Clouds
 
-`render/shared/Clouds.{h,cpp}` and `shaders/clouds.glsl` model a cumulus layer
-from 1.5 to 4 km above the ground over the curved planet (after Schneider's
-Nubis). They are not meant to be studied up close: they must look right at a
-glance, move with the wind and shade the ground, at a small cost. The
-`Clouds` graphics setting (off in the Low preset) removes them and their
-shadow; without cover the cloud passes stop after one whole pattern.
+`render/shared/Clouds.{h,cpp}`, `shaders/clouds.glsl` and the cloud passes of
+`shaders/atmosphere.frag` model a cumulus layer from 1.5 to 4 km above the
+ground over the curved planet (after Schneider's Nubis), ported from Etervale's
+`Atmosphere.fx`. They must look right at a glance, move with the wind and shade
+the ground. The `Clouds` graphics setting picks their image's size (`off`,
+`low`, `medium`, `high`; off in the Low preset, low in Medium, medium in High,
+high in Ultra); off removes them and their shadow, and an overcast weather then
+greys the sky instead.
 
-Image: the clouds over the upper hemisphere, 768x768 RGBA16F (rgb the light
-they send toward the viewer, a their transmittance), in a stereographic
-projection (`AtmosphereCloudsUv`): the zenith at the centre, the horizon on the
-inscribed circle, twice the zenith's resolution at the horizon and no pole
-where texels pinch (a latitude-longitude image smeared the clouds overhead
-into streaks). Texels just beyond the circle hold the horizon for the stage's
-filter; the rest are not marched. The stage adds the sky view behind them.
+Image: the clouds over the upper hemisphere, RGBA16F (rgb the light they send
+toward the viewer, a the share of the sky behind they let through), by azimuth
+(u, wrapping) and elevation (`AtmosphereCloudsUv`: v the square root of the
+elevation's share of a right angle, 0 at the horizon), so the low sky the camera
+looks at holds most of the texels: the first degree above the horizon takes a
+tenth of the rows. `CloudImageSize` gives 768x192, 1024x256 or 1536x384
+texels (`Clouds=off` keeps an 8x2 image); the stage reads the image only while
+it holds clouds (`atmosphereDrift.w`). `cloud_image.glsl` holds the mapping and `CloudImageAt`, a Catmull-Rom
+read in nine bilinear fetches: it passes through every texel, so the clouds
+keep their edges, and bends smoothly between them, so magnified texels show no
+grid (the B-spline it replaced blurred them); its overshoot is clamped.
 
-Noise. `GenerateCloudNoise` fills a 64^3 RGBA8 volume on the first frame with
+Noise. `GenerateCloudNoise` fills a 64^3 RGBA16F volume on the first frame with
 a physical sky (on the job system, then uploaded): R Perlin-Worley (four
 Perlin octaves remapped by Worley fBm), G, B and A Worley fBm at 4-16, 8-32
 and 16-64 cells, every channel tiling across the cube and stretched to its full
-range so the coverage threshold carves clear sky between clouds. It repeats
-every 12 km; a broad coverage pattern sampled from it every 60 km.
+range. Half floats keep the coverage threshold, which stretches the density,
+from showing 8-bit terraces. It repeats every 12 km as the shape and every
+1.5 km as the detail; a broad coverage pattern sampled from it every 60 km. Each
+divides the 60 km at which the field's offset wraps, so the wrap moves no
+cloud. `SmoothCloudNoise` eases each fetch's fraction
+between texels (one trilinear fetch at a moved coordinate): plain linear
+interpolation bends at every texel, and the threshold turned those bends into
+contour lines.
 
 Density (`CloudDensityAt`): the coverage at a place is the weather's share
 varied by the broad pattern; the shape (Perlin-Worley eroded by its fBm) times a
 cumulus profile (rounded base, a top that rises with the coverage) is
-thresholded by the coverage; detail noise at a sixth of the scale erodes the
-edges, wispy below and billowing above. A sky closing beyond 0.7 coverage adds
-a uniform stratus deck in the lower half of the layer, so rain leaves no gaps.
+thresholded by the coverage; detail noise repeating every 1.5 km erodes the
+edges by up to 0.38, wispy below and billowing above, by a weight the march fades
+out with distance. A sky closing beyond 0.7 coverage adds a uniform stratus deck
+in the lower half of the layer, so rain leaves no gaps.
 
 Weather. The client decides it from the game clock the server synchronizes
 (`dwGameWorldTime`, so every player sees the same weather), in `playmain.cpp`:
@@ -163,60 +177,78 @@ left) and rain closes the sky (coverage one, the stratus deck); rain also makes
 the clouds 2.5 times denser (`CloudDensity`), so their bases darken.
 `CloudCoverageForSky` turns the share into the density's coverage parameter
 through a table measured over the noise volume: the visible sky fills far
-faster than the ground under it, since low views cross tens of km of the layer
-(the parameter 0.4 covers 44% of the ground but 68% of the sky, which made the
-first fair-weather sky too cloudy).
+faster than the ground under it, since low views cross tens of km of the layer.
 
-Marching (`AtmosphereCloudsFragment`): from the viewer through the layer, 32
-jittered steps over at most 120 km; empty air is crossed in double steps after
-two empty samples, and a cloud found that way is revisited from one step back.
-Beyond 25 km the detail noise is skipped. Each cloud sample takes the light
-toward the dominant light (the sun, or the moon at night) through four
-lengthening steps of the layer, scatters the sun's
-and the moon's transmitted light with a two-lobe Henyey-Greenstein phase in
-three fading octaves (Wrenninge's multiple scattering), a powder term and the
-light that diffuses through the cloud's depth (`1 / (4 pi (1 + 0.11 depth))`,
-about a tenth under the thickest clouds), plus the sky's light: the sky's
-colour at the top, a neutral grey of its level at the base. The march ends where
-the view's transmittance falls below 1%, which then counts as opaque so the
-sun's disc does not show through. Clouds beyond 8 km take the colour of the air
-in front of them over 25 km while they keep covering what lies behind.
+Marching (`AtmosphereCloudsFragment`): from the viewer through the layer in
+steps of about 0.25 km, 12 straight up to 48 toward the horizon, over at most
+60 km; the eroding detail fades out from 12 to 30 km, since its fine cells
+would shimmer between the texels of a distant stretch of sky. The sun lights the
+clouds while the sine of its elevation is above -0.02, the moon after it sets.
+Each cloud sample takes the optical depth toward that light through four
+lengthening steps of the layer, each at a jitter of its step (fixed sample
+points lit the clouds in contour bands that drifted with them), and scatters:
 
-Updates: each frame marches one texel of every 8x4 block
-(`kCloudUpdatePhases` 32), so a texel renders twice a second at 60 frames
-while the wind moves the clouds by less than a texel. The march renders only
-those texels, packed into an eighth by a quarter of the image, so neighbouring
-fragments march neighbouring directions; a full-size pass that skipped the
-other texels left one busy lane per 32-thread warp and cost as much as
-marching every texel (1.57 against 0.24 ms). A merge
-(`AtmosphereCloudMergeFragment`) then writes the other of two cloud images:
-the history, with this frame's texels blended in by 0.4, which averages the
-march's jitter (interleaved gradient noise advanced by the golden ratio each
-frame) instead of showing it. The whole image marches at once when the sky is
-new or jumps: a light moving by a degree, its illuminance by 5%, the cover by
-0.05 or the camera by a kilometre.
+- single scattering by Beer's law with a two-lobe Henyey-Greenstein phase
+  (0.8 forward, -0.3 backward, mixed 0.3) and the powder term that darkens a
+  dense cloud's sunward edge;
+- the light that scatters many times and diffuses through thick cloud
+  (`0.25 / (1 + 0.11 depth)`, white and nearly isotropic), which keeps an
+  overcast deck's base grey instead of the sky's blue;
+- the sky's light from its zenith and the horizon in the view's azimuth, darker
+  at a rain cloud's base and turning grey as the sky closes (the clouds light
+  each other);
+- at night a glow of their own (`kNightCloudGlow` times the night sky's glow,
+  `NightShare` of it), so a stormy night shows its deck against the darker
+  sky.
+
+The march ends where the view's transmittance falls below 1%. Far clouds fade
+into the haze over 35 km while they keep covering what lies behind; under a
+closing sky (coverage 0.45 to 0.8, `kDeckClosesAt`, `kDeckCloses`) the deck
+goes on past the march, so the haze takes the deck's grey instead of opening
+onto the sky.
+
+Updates: each frame marches one texel of every 2x2 block (`kCloudUpdatePhases`
+4), the frame's phase choosing which. The march renders those texels packed
+into a half-by-half target, so neighbouring fragments march neighbouring
+directions; a full-size pass that skipped the other texels left idle lanes and
+cost as much as marching every texel. A merge (`AtmosphereCloudMergeFragment`)
+then writes the other of two cloud images: the history moved with the clouds
+(the cloud at a texel's direction, taken 0.35 of the way up the layer, stood
+the field's motion farther back last frame, so the history is read where that
+point was seen through `CloudImageAt`), with this frame's texels blended in by
+`kCloudHistoryShare` (0.1). The jitter (interleaved gradient noise advanced by
+the golden ratio at each march of a texel) averages out over about forty
+frames, and a drifting cloud leaves no second, wavering edge. The history
+converges through the sky's gradual changes (the lights moving, the cover
+gathering), so a sunset or a change of weather never restarts it. A new sky
+marches all four phases at once: when the clouds appear or vanish, when their
+image changes size and when the field jumps more than `kCloudMotionReset`
+(2 km) in a frame (a teleport) and after frames without the sky. A clear sky
+renders once to clear the images, then needs no pass. The earlier scheme marched one texel of every 8x4 block
+blended by 0.4 and restarted on every degree of the sun or 5% of light: its
+texels showed through at sunrise, sunset, weather changes and near the horizon.
 
 Motion: the field drifts with `kCloudWind` (12 and 4 m/s) and is placed by the
 camera's world position (`kWorldUnitsPerKilometre` 25000), wrapped every 60 km
 for precision.
 
-Shadow: `AtmosphereCloudShadowFragment` renders every frame a 256x256 R8 map
-of the clouds' transmittance to the ground over 16 km around the camera (62.5 m
-per texel): the eroded density the sky shows where the dominant light's ray
-crosses three heights of the layer, letting through
-`exp(-density * extinction * thickness / sin(elevation))` (the elevation at
-least 0.2), so only the ground under a visible cloud is shaded. In fair
-weather (a quarter of the sky) about 14% of the ground lies under clouds and
-the map lets through 87% of the direct light on average; it shaded 26% when it
-left out the erosion and darkened the whole map. `CloudShadow`
-(`shadow_receiver.glsl`, binding 26, `StageShaderConstants::cloudShadow`) reads
-it once per fragment, fading to none at the map's edges, and multiplies the
-directional shadow of outdoor surfaces, so it dims every receiver of the sun or
-moon, classic and physically based. Its strength is one minus the weather's
-cloud blend: the overcast weather already dims the direct light evenly
-(the daylight model's weather transmission), so the clouds' shadow fades as it gathers instead of
-dimming it twice. (Evaluating the density per fragment instead cost 0.6 ms of
-world time.)
+Shadow: `AtmosphereCloudShadowFragment` renders a 256x256 R8 map of the
+clouds' transmittance toward the sun over `kCloudShadowExtent` (6 km) around
+the camera (23 m per texel), marching ten steps along the sun's ray through the
+layer (the elevation at least `kSunCastsCloudShadows`, 0.05) with the eroding
+detail the sky shows, so only the ground under a visible cloud is shaded; the
+ground takes half the optical depth, as the light the clouds scatter forward
+softens the shadow's edges. Etervale's march leaves the detail out: there the
+clouds' faint fringes shaded four times as much ground as the clouds cover. In
+fair weather (a quarter of the sky) 9% of the ground lies under clouds, 5% takes
+less than half the sun and the mean light is 94%; at half the sky 17% and 83%.
+`CloudShadow` (`shadow_receiver.glsl`, binding 26,
+`StageShaderConstants::cloudShadow`) reads it once per fragment, fading to none
+at the map's edges, and multiplies the directional shadow of outdoor surfaces,
+classic and physically based. It casts while the sun stands above
+`kSunCastsCloudShadows`, at the sun's share through the weather's clouds
+(`SunThroughClouds`: the square of the clear share), since an overcast weather
+already dims the direct light evenly; otherwise the pass does not render.
 
 ## Moon and stars
 
@@ -229,13 +261,22 @@ near the set sun and full when the sun stands opposite. Its lit face has
 with the moon's light, the maria from the cloud noise (albedo 0.55 to 1), a
 1.5% earthshine on its dark side and a soft limb.
 
-The stars (`Stars`) are fixed in the world: one cell in seventy of a
-cube-mapped grid of 320 cells per face holds a star at a random place, with a
-brightness falling steeply (most are faint) and a tint between blue-white and
-warm; each spreads over at least 0.8 of a pixel's angle so it does not flicker
-under temporal antialiasing. They appear as the sun sinks from 6 to 15 degrees
-below the horizon (`kStarsFadeStart`, `kStarsFadeEnd`). The clouds in front of
-the moon and the stars hide them.
+The night's sights fade in as the sun sinks from 2 to 12 degrees below the
+horizon (`NightShare`). The stars (`Stars`) turn with the hour
+(`EnvironmentLightingFrame::skyTurn`, one turn a day): one cell in twelve of a
+grid of 180 cells per radian holds a star at a random place, a brighter few, a
+tint between blue-white and warm, twinkling with the sky's clock (each star at a
+whole number of cycles in its 500 s period, so its wrap shows no jump); the Milky
+Way is a faint band along a tilted great circle, mottled by the cloud noise.
+Their level is the square of the night's share times `kStarLevel`, and the air
+dims them toward the horizon by its optical depth straight up times the
+relative air mass (Kasten and Young). The aurora (`Aurora`): on fields whose
+night sky is the Iron fields' (`skyAurora`), thin folded curtains between the
+horizon and the zenith, green below and violet at their tops, twenty layers
+sampled a little higher each so they stand in vertical rays, at the night's
+share times `kAuroraLevel`. A cloud with a body hides the stars, the aurora and
+the moon (`smoothstep(0.5, 0.95)` of the clouds' transmittance): they outshine
+a dark cloud's share of them.
 
 ## Distant scenery
 
@@ -246,17 +287,44 @@ direction, so the hills fade into the air of the hour and weather.
 
 ## Drawing
 
-`stage.frag` draws such a backdrop as the sky along the view ray (from the
-draw's camera, so the probe's cube faces see it too): the sky view (binding 25)
-seen through the clouds (binding 23, sampled with a cubic B-spline from four
-bilinear taps so their magnified texels show no grid) times
+`stage.frag` draws such a backdrop as the sky along the view ray
+(`AtmosphereRadiance`, from the draw's camera, so the probe's cube faces see it
+too), Etervale's sky composite in sky-view units times
 `kAtmosphereRadianceScale` (6, calibrated so the clear noon sky matches the
-painted day domes), plus the sun's disc of angular
-radius 0.27 degrees with limb darkening (`1 - 0.6 (1 - mu)`), times the
-clouds' transmittance in front of it. The disc's radiance is
-`kSunDiscRadiance` (80) times the scale and the transmittance toward the sun
-(`AtmosphereTransmittance`, computed on the CPU): bright enough for bloom to
-spread it into glare, bounded so it does not swamp the classic colour domain.
+painted day domes):
+
+1. The sky view (binding 25); the stars, the aurora and the moon behind the
+   clouds.
+2. The sun: a disc of angular radius 0.008 (0.46 degrees, a little larger than
+   true, to read at the game's view) with a soft edge (15% of the radius) and
+   limb darkening (`0.45 + 0.55 sqrt(1 - r)`), at 80 times the sun's light
+   (bounded so bloom spreads it into glare without swamping the classic colour
+   domain), and its aureole, the glow the air scatters around it: six times the
+   sun's light at the disc's edge in a tight core (`exp(-60 angle)`) and a wide
+   glow (`0.25 exp(-14 angle)`), white within a few degrees and fading into the
+   sky within about twenty-five. The sun's light is its illuminance through the
+   air toward it (`AtmosphereTransmittance`, computed on the CPU), so it reddens
+   and dims as it sets, and both burn white-gold rather than a flat disc. A
+   cloud with a body hides it (`smoothstep(0.6, 0.97)` of the clouds'
+   transmittance): its share through a cloud would still clip white, and the
+   light it sends through is the cloud's own forward scattering. The horizon
+   hides it over about a degree.
+3. Cirrus 8 km up, above the cumulus: a few patches of fine fibres combed along
+   the wind, placed by a broad pattern that leaves most of the sky clear, lit by
+   the sun and the sky; `kClearCirrus` (half) of a clear sky, none overcast. Its
+   drift wraps every `kCirrusTile` (250 km), where each of its noise scales
+   repeats.
+4. The clouds (binding 23, `CloudImageAt`).
+5. Below the horizon, a closing sky's deck in each azimuth instead of the clear
+   sky's glow.
+6. Without drawn clouds (`Clouds=off`), an overcast sky greys toward 0.8 of its
+   own level (`kOvercastSkyGrey`).
+7. The rainbow opposite the sun: the primary bow (40.6 to 42.5 degrees, red
+   outside) and the fainter secondary (50.5 to 53.5, red inside), in a light
+   rain (`RainbowStrength`: fading in over the first 0.08 of the rain and out
+   from 0.4 over 0.35) with the sun low (up to 0.73 radians) and shining
+   through the clouds.
+
 The output is linear light for the scene and the probe; alpha is the dome's
 vertex and texture alpha, so fades and cut-outs stay.
 
@@ -273,36 +341,45 @@ reflections and the distance fog toward the sky behind a surface follow it.
 On a GTX 1050 Ti at 1920x1009 (crowd benchmark, Ricarten, 30 actors, night with
 moon) rendering the sky view on every frame stays within the frame's
 measurement noise against the painted-style sphere (21.0 against 21.3 ms); in
-the game it is rendered a few times per second as the sun moves. The clouds
-cost the GPU `atmosphere` scope 0.24 ms (march, merge and shadow map) and
-their shadow 0.1 ms of world time: the day frame takes 15.2-15.4 ms against
-14.9 ms with `Clouds=off`.
+the game it is rendered a few times per second as the sun moves. With the sky in
+view at noon (no actors) the GPU `atmosphere` scope (march, merge and shadow
+map) takes 0.67, 1.04 and 1.92 ms (median) at `Clouds=low`, `medium` and
+`high`, and nothing when off: Etervale's scheme, a quarter of the image marched
+each frame. The marching scheme it replaced took 0.24 ms at the cost of the
+showing texels described above.
 `PristonCrowdRenderingBenchmark --backdrop 2` draws its sky sphere as the
-atmosphere (`--backdrop 1` the unlit sphere).
+atmosphere (`--backdrop 1` the unlit sphere); `--set Clouds=<quality>` picks the
+clouds.
 
 `atmosphere` checks the transmittance against the closed form straight up,
-its reddening, the ground's shadow and turbidity, the sky-view mapping (inverse,
-horizon resolution), the packed constants and the sun's and moon's arcs
-(continuous at darkness and dawn, the moon's fade). `atmosphere-render` (Vulkan)
-checks that a sky backdrop keeps its colour without tables, that the noon
-zenith is blue and the horizon brighter and paler, the sun's disc, the
-reddening toward a setting sun and a dim blue moonlit night; with clouds, that
-rain closes the sky into a grey zenith that hides the sun, that a fair-weather
-sky alternates clouds and blue around the horizon, that a sunlit floor
-darkens under a fair-weather sky the clouds close and keeps its light in
-overcast weather; that the moon's disc is bright when the
-sun lights its face and dark at its centre when the sun stands beside it, that
-stars show on a clear night but not by day nor behind rain clouds, and that
-painted scenery takes the air's colour. `atmosphere` also checks that the
-noise tiles and spans its range, that the cover follows the weather and,
-with a CPU copy of the density over the same noise volume, that a requested
-share of the sky (10, 25, 50 and 80%) is the share covered within 5% (measured
-10.0, 24.2, 50.3 and 79.8%), that an overcast sky covers 95% and that rain
-closes it, and that the shadow map shades the ground under the visible clouds
-and no wider (25, 50 and 80% of the sky: 13.6, 28.0 and 60.6% of the ground
-under clouds, 14.0, 29.2 and 61.2% shaded) while a closed sky shades it all.
+its reddening, the ground's shadow and turbidity, the sky-view and cloud-image
+mappings (inverse, horizon resolution), the packed constants and the sun's and
+moon's arcs (continuous at darkness and dawn, the moon's fade). `atmosphere-render`
+(Vulkan) checks that a sky backdrop keeps its colour without tables, that the
+noon zenith is blue and the horizon brighter and paler, the sun's disc and an
+aureole that fades away from it, the reddening toward a setting sun and a dim
+blue moonlit night; with clouds, that rain closes the sky into a grey zenith
+that hides the sun, that a fair-weather sky alternates clouds and blue around
+the horizon, that a sunlit floor darkens under a fair-weather sky the clouds
+close and keeps its light in overcast weather; that the moon's disc is bright
+when the sun lights its face and dark at its centre as a crescent, that stars
+show on a clear night but not by day nor behind rain clouds, and that painted
+scenery takes the air's colour. A new sky renders 48 frames there, so the
+clouds' history settles. `atmosphere` also checks that the half-float noise
+tiles and spans its range, that the cover follows the weather and, with a CPU
+copy of the density over the same noise volume and eased lookups, that a
+requested share of the sky (10, 25, 50 and 80%) is the share covered within 5%
+(measured 9.9, 24.7, 49.9 and 80.0%), that an overcast sky covers 95% and that
+rain closes it, that the shadow map shades the ground under the visible clouds
+and no wider while a closed sky shades it all, that the sun dims with the
+weather's clouds, that the night's sights follow the sun's depth and that the
+rainbow needs a light rain and a low sun through the clouds.
 
-Limits: one cumulus layer (no cirrus or towering cumulonimbus); the cloud
-light takes the sky's light from two directions, not an irradiance probe; the
-stars do not turn with the night; painted haze bands keep their colours; one
-viewer altitude for the whole map.
+Etervale's own captures (`--capture-weather` of its test program) are the
+reference for the look: noon, sunrise, sunset, dusk, the moonlit night, the
+storm, the rainbow and the aurora.
+
+Limits: one cumulus layer below the cirrus (no towering cumulonimbus); the cloud
+light takes the sky's light from two directions, not an irradiance probe;
+painted haze bands keep their colours; one viewer altitude for the whole map;
+no lightning, morning mist or rain streaks of Etervale yet.

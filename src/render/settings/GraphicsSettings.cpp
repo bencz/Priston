@@ -11,6 +11,7 @@ using Priston::Render::GraphicsSettings;
 using Priston::Render::QualityPreset;
 using Priston::Render::ToneMapping;
 using Priston::Render::VolumetricQuality;
+using Priston::Render::CloudQuality;
 using Priston::Render::ShadowQuality;
 
 constexpr unsigned int kMaximumPacingRate = 1000;
@@ -67,6 +68,17 @@ constexpr AntiAliasingName kAntiAliasingNames[] = {
     {AntiAliasing::Msaa, "msaa"},
     {AntiAliasing::Taa, "taa"}};
 
+struct CloudQualityName
+{
+    CloudQuality quality;
+    const char* name;
+};
+constexpr CloudQualityName kCloudQualityNames[] = {
+    {CloudQuality::Off, "off"},
+    {CloudQuality::Low, "low"},
+    {CloudQuality::Medium, "medium"},
+    {CloudQuality::High, "high"}};
+
 struct PresetName
 {
     QualityPreset preset;
@@ -99,8 +111,7 @@ constexpr BooleanKey kBooleanKeys[] = {
     {"MesopicVision", &GraphicsSettings::mesopicVision},
     {"LensEffects", &GraphicsSettings::lensEffects},
     {"ColorGrading", &GraphicsSettings::colorGrading},
-    {"PhysicalSky", &GraphicsSettings::physicalSky},
-    {"Clouds", &GraphicsSettings::clouds}};
+    {"PhysicalSky", &GraphicsSettings::physicalSky}};
 
 constexpr unsigned int kMinimumRenderScale = 50;
 
@@ -129,7 +140,8 @@ bool SameQuality(const GraphicsSettings& a, const GraphicsSettings& b)
             return false;
     return a.antiAliasing == b.antiAliasing &&
         (a.antiAliasing != AntiAliasing::Msaa || a.msaaSamples == b.msaaSamples) && a.pixelPointLighting == b.pixelPointLighting &&
-        a.volumetric == b.volumetric && a.shadowQuality == b.shadowQuality && a.renderScale == b.renderScale;
+        a.volumetric == b.volumetric && a.shadowQuality == b.shadowQuality && a.clouds == b.clouds &&
+        a.renderScale == b.renderScale;
 }
 
 void UpdatePresentation()
@@ -157,7 +169,7 @@ GraphicsSettings PresetGraphicsSettings(QualityPreset preset)
         settings.volumetric = VolumetricQuality::Off;
         settings.shadowQuality = ShadowQuality::Low;
         settings.cameraMotionBlur = settings.pointShadows = settings.pixelPointLighting = false;
-        settings.clouds = false;
+        settings.clouds = CloudQuality::Off;
         break;
     case QualityPreset::Medium:
         settings.renderScale = 77;
@@ -166,12 +178,14 @@ GraphicsSettings PresetGraphicsSettings(QualityPreset preset)
         settings.volumetric = VolumetricQuality::Low;
         settings.shadowQuality = ShadowQuality::Low;
         settings.cameraMotionBlur = settings.pointShadows = false;
+        settings.clouds = CloudQuality::Low;
         break;
     case QualityPreset::Ultra:
         settings.renderScale = 100;
         settings.rayTracing = true;
         settings.shadowQuality = ShadowQuality::Ultra;
         settings.depthOfField = settings.cameraMotionBlur = true;
+        settings.clouds = CloudQuality::High;
         break;
     case QualityPreset::High:
     case QualityPreset::Custom:
@@ -220,6 +234,10 @@ GraphicsSettings ReadGraphicsSettings(const SettingReader& read)
         settings.volumetric = VolumetricQuality::High;
     else if(ParseBoolean(volumetric, &volumetricOn))
         settings.volumetric = volumetricOn ? VolumetricQuality::High : VolumetricQuality::Off;
+    const char* clouds = read("Clouds");
+    for(const auto& entry : kCloudQualityNames)
+        if(EqualsAsciiIgnoreCase(clouds, entry.name))
+            settings.clouds = entry.quality;
     const char* shadows = read("ShadowQuality");
     if(EqualsAsciiIgnoreCase(shadows, "low"))
         settings.shadowQuality = ShadowQuality::Low;
@@ -308,6 +326,9 @@ void WriteGraphicsSettings(const GraphicsSettings& settings, const SettingWriter
     write("PointLighting", settings.pixelPointLighting ? "pixel" : "vertex");
     write("VolumetricLight", settings.volumetric == VolumetricQuality::Off ? "off" :
         settings.volumetric == VolumetricQuality::Low ? "low" : "high");
+    for(const auto& entry : kCloudQualityNames)
+        if(entry.quality == settings.clouds)
+            write("Clouds", entry.name);
     write("ShadowQuality", settings.shadowQuality == ShadowQuality::Low ? "low" :
         settings.shadowQuality == ShadowQuality::High ? "high" : "ultra");
     write("ToneMapper", settings.toneMapping == ToneMapping::AgX ? "agx" : "neutral");

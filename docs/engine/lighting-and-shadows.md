@@ -286,11 +286,11 @@ import, native round trip and export of the flag and radius.
 
 ### Shader data layout
 
-`StageShaderConstants` is a 1808-byte, 16-byte-register-aligned contract
+`StageShaderConstants` is a 1856-byte, 16-byte-register-aligned contract
 in three regions, each mirrored by one std140 block of `stage_constants.glsl`:
 `StageDraw` (binding 0, offsets 0-607: the material, its pass switches and the
 instance), `StageLights` (binding 38, 608-1039: the batch's selected point
-lights) and `StageView` (binding 37, 1040-1807: camera, sun, probes and screen
+lights) and `StageView` (binding 37, 1040-1855: camera, sun, probes, sky and screen
 inputs). Replay compares and uploads each region on its own
 (`VulkanStageRenderer::UpdateStageConstants`), so a draw that changes only its
 material writes 608 bytes, and the view and the clustered frame's empty batch
@@ -332,7 +332,7 @@ the C++ structure and the block must change together. These are runtime GPU cons
 | 528 | 32 | materialLayerStages[2] | Stage plus eight times the channel of each layer map, -1 for none; the last element the mask of the stages they take |
 | 560 | 16 | lodParameters | X mesh LOD cross-fade dither: 0 draws every pixel, t>0 keeps pixels whose ordered-dither rank is below t, -t keeps the others; YZW reserved zero. See [mesh level of detail](../architecture/render-pipeline.md#mesh-level-of-detail) |
 | 576 | 16 | surfaceMotion | X classic displacement script, Y transmission of a thin two-sided cut-out (nonzero marks it as thin foliage: see leaf transmission), ZW render clock of this and the previous frame in seconds |
-| 592 | 16 | atmosphere | A backdrop drawn as the [physical sky](sky-and-atmosphere.md): X 1, or 2 for painted scenery seen through the air; Y classic light per sky-view radiance, Z cosine of the sun disc's angular radius, W the scenery's share of the sky's colour |
+| 592 | 16 | atmosphere | A backdrop drawn as the [physical sky](sky-and-atmosphere.md): X 1, or 2 for painted scenery seen through the air; Y classic light per sky-view radiance, Z unused, W the scenery's share of the sky's colour |
 | 608 | 128 | pointLightPositionRange[8] | xyz world position; w inverse squared radius |
 | 736 | 128 | pointLightColor[8] | Signed RGBA light contributions |
 | 864 | 128 | pointLightShape | Per selected lamp: X 1 for photometric falloff, Y radius of the emitting sphere in world units; ZW zero |
@@ -362,10 +362,13 @@ the C++ structure and the block must change together. These are runtime GPU cons
 | 1696 | 16 | screenDepth | XY view depth `w = y / (z - x)` of the camera depth, Z 1 for perspective, W noise phase |
 | 1712 | 16 | indirectLight | X 1 when the draw reads the [screen-space indirect light](#screen-space-indirect-light); YZW reserved zero |
 | 1728 | 16 | atmosphereSun | XYZ unit direction toward the sun along its true arc |
-| 1744 | 16 | atmosphereSunColor | RGB radiance of the sun's disc |
+| 1744 | 16 | atmosphereSunColor | RGB the sun's light at the viewer through the air (sky-view units): its disc, aureole and the cirrus's light |
 | 1760 | 16 | atmosphereMoon | XYZ the physical sky's moon direction, W radiance of its lit disc (0: none) |
-| 1776 | 16 | atmosphereNight | X cosine of the moon's angular radius, Y the stars' brightness |
-| 1792 | 16 | cloudShadow | The [clouds' shadow map](sky-and-atmosphere.md#clouds) on outdoor surfaces: X its extent (0: none) and YZ its centre in world units, W the shadow's strength (one minus the weather's cloud blend) |
+| 1776 | 16 | atmosphereNight | X cosine of the moon's angular radius, Y the stars' brightness, Z the starry sky's turn (radians), W the aurora's brightness |
+| 1792 | 16 | cloudShadow | The [clouds' shadow map](sky-and-atmosphere.md#clouds) on outdoor surfaces: X its extent (0: none) and YZ its centre in world units, W the shadow's strength (the sun's share through the weather's clouds) |
+| 1808 | 16 | atmosphereEffects | X the rainbow (0..1), Y how far the cloud deck closes the low sky, Z the grey of an overcast sky without drawn clouds, W the cirrus cover |
+| 1824 | 16 | atmosphereAir | RGB the air's optical depth straight up (the stars' extinction toward the horizon), W unused |
+| 1840 | 16 | atmosphereDrift | XY the cirrus's drift (km, wrapping every `kCirrusTile`), Z the sky's clock (seconds, wrapping every `kSkyClockPeriod`: the aurora's waving and the stars' twinkle), W 1 while the clouds' image holds clouds |
 
 The extra interpolators carry raw legacy light RGBA, distance color-clip
 level and smooth world-space shading normal alongside diffuse/specular, UVs,

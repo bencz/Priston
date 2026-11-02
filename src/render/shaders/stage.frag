@@ -55,35 +55,29 @@ bool LodDitherKeeps(uvec2 pixel, float dither)
     return dither > 0.0 ? threshold < dither : threshold >= -dither;
 }
 
-// Cubic B-spline filtering from four bilinear taps (Sigg and Hadwiger): the
-// clouds' texels, magnified several times on screen, show no grid.
-vec4 TextureBicubic(sampler2D source, vec2 uv)
-{
-    vec2 size = vec2(textureSize(source, 0));
-    vec2 position = uv * size - 0.5;
-    vec2 base = floor(position);
-    vec2 f = position - base;
-    vec2 f2 = f * f, f3 = f2 * f;
-    vec2 w0 = (1.0 - 3.0 * f + 3.0 * f2 - f3) / 6.0;
-    vec2 w1 = (4.0 - 6.0 * f2 + 3.0 * f3) / 6.0;
-    vec2 w2 = (1.0 + 3.0 * f + 3.0 * f2 - 3.0 * f3) / 6.0;
-    vec2 w3 = f3 / 6.0;
-    vec2 g0 = w0 + w1, g1 = w2 + w3;
-    vec2 h0 = (base - 0.5 + w1 / g0) / size, h1 = (base + 1.5 + w3 / g1) / size;
-    return g0.y * (g0.x * textureLod(source, vec2(h0.x, h0.y), 0.0) + g1.x * textureLod(source, vec2(h1.x, h0.y), 0.0)) +
-        g1.y * (g0.x * textureLod(source, vec2(h0.x, h1.y), 0.0) + g1.x * textureLod(source, vec2(h1.x, h1.y), 0.0));
-}
+#include "cloud_image.glsl"
 
-// The sky with its clouds along a direction (the mappings of AtmosphereSkyViewUv
-// and AtmosphereCloudsUv), a the clouds' transmittance.
-vec4 SkyAlong(vec3 direction)
+// The sky's radiance along a direction (the mapping of AtmosphereSkyViewUv).
+vec3 SkyViewAlong(vec3 direction)
 {
     float elevation = asin(clamp(direction.y, -1.0, 1.0));
     float u = atan(direction.z, direction.x) / 6.28318530718 + 0.5;
-    vec3 sky = textureLod(uSkyView, vec2(u, 0.5 + 0.5 * sign(elevation) * sqrt(abs(elevation) / 1.57079632679)), 0.0).rgb;
-    vec4 clouds = elevation > 0.0 ? TextureBicubic(uClouds, direction.xz / (1.0 + direction.y) * 0.5 + 0.5) :
+    return textureLod(uSkyView, vec2(u, 0.5 + 0.5 * sign(elevation) * sqrt(abs(elevation) / 1.57079632679)), 0.0).rgb;
+}
+
+// The clouds in front of the sky along a direction above the horizon: rgb their light, a the sky's share they let
+// through.
+vec4 CloudsAlong(vec3 direction)
+{
+    return direction.y > 0.0 && uAtmosphereDrift.w > 0.5 ? CloudImageAt(uClouds, CloudImageUv(direction)) :
         vec4(0.0, 0.0, 0.0, 1.0);
-    return vec4(sky * clouds.a + clouds.rgb, clouds.a);
+}
+
+// The sky with its clouds along a direction, a the clouds' transmittance.
+vec4 SkyAlong(vec3 direction)
+{
+    vec4 clouds = CloudsAlong(direction);
+    return vec4(SkyViewAlong(direction) * clouds.a + clouds.rgb, clouds.a);
 }
 
 vec3 ViewDirection()
@@ -91,32 +85,72 @@ vec3 ViewDirection()
     return normalize(vShadowReceiverPosition + ReceiverOrigin() - uCameraPosition.xyz);
 }
 
+// The air's transmittance from space along a direction: its optical depth straight up times the relative air mass
+// (Kasten and Young), which grows to about 38 at the horizon.
+vec3 AirTransmittance(vec3 direction)
+{
+    float elevation = degrees(asin(clamp(direction.y, 0.0, 1.0)));
+    float airMass = 1.0 / (sin(radians(elevation)) + 0.50572 * pow(elevation + 6.07995, -1.6364));
+    return exp(-uAtmosphereAir.rgb * airMass);
+}
+
 float StarHash(vec3 p)
 {
-    p = fract(p * vec3(443.897, 441.423, 437.195));
-    p += dot(p, p.yzx + 19.19);
+    p = fract(p * 0.1031);
+    p += dot(p, p.zyx + 31.32);
     return fract((p.x + p.y) * p.z);
 }
 
-// Fixed stars: one in seventy cells of a cube-mapped grid holds a star, most
-// of them faint; each spreads over at least a pixel so it does not flicker.
-vec3 Stars(vec3 direction, float pixelSpread)
+// Stars: one in a share of the cells of the sky turning with the hour, twinkling (each at a whole number of cycles in
+// the sky clock's period, so its wrap shows no jump), a brighter few; the Milky Way a faint band along a tilted great
+// circle, mottled by the cloud noise.
+vec3 Stars(vec3 direction)
 {
-    vec3 magnitude = abs(direction);
-    float face = magnitude.x > magnitude.y && magnitude.x > magnitude.z ? (direction.x > 0.0 ? 0.0 : 1.0) :
-        magnitude.y > magnitude.z ? (direction.y > 0.0 ? 2.0 : 3.0) : (direction.z > 0.0 ? 4.0 : 5.0);
-    vec2 uv = face < 1.5 ? direction.yz / magnitude.x : face < 3.5 ? direction.xz / magnitude.y :
-        direction.xy / magnitude.z;
-    const float kCells = 320.0;
-    vec2 cell = floor(uv * kCells);
-    if(StarHash(vec3(cell, face)) < 0.986)
+    if(uAtmosphereNight.y <= 0.0)
         return vec3(0.0);
-    vec2 centre = 0.2 + 0.6 * vec2(StarHash(vec3(cell, face + 7.0)), StarHash(vec3(cell, face + 13.0)));
-    float angle = length(uv * kCells - cell - centre) * (1.57079632679 / kCells);
-    float spread = max(pixelSpread * 0.8, 0.0006);
-    float brightness = pow(StarHash(vec3(cell, face + 29.0)), 6.0);
-    vec3 tint = mix(vec3(0.8, 0.86, 1.0), vec3(1.0, 0.9, 0.78), StarHash(vec3(cell, face + 41.0)));
-    return tint * brightness * exp(-angle * angle / (2.0 * spread * spread));
+    float turn = uAtmosphereNight.z;
+    vec3 d = vec3(direction.x * cos(turn) - direction.z * sin(turn), direction.y,
+        direction.x * sin(turn) + direction.z * cos(turn));
+    vec3 scaled = d * 180.0;
+    vec3 cell = floor(scaled);
+    float h = StarHash(cell);
+    vec3 stars = vec3(0.0);
+    if(h > 0.92)
+    {
+        vec3 centre = cell + vec3(StarHash(cell + 1.7), StarHash(cell + 3.1), StarHash(cell + 5.3));
+        float brightness = pow((h - 0.92) / 0.08, 6.0) * 6.0 + 0.4;
+        float twinkle = 0.75 + 0.25 * sin(6.28318530718 * floor(150.0 + h * 600.0) * uAtmosphereDrift.z / 500.0 +
+            h * 40.0);
+        vec3 tint = mix(vec3(0.75, 0.82, 1.0), vec3(1.0, 0.88, 0.7), StarHash(cell + 7.9));
+        stars = tint * brightness * twinkle * clamp(1.0 - length(scaled - centre) * 2.2, 0.0, 1.0);
+    }
+    float band = exp(-pow(dot(d, normalize(vec3(0.3, 0.45, 0.84))), 2.0) * 40.0);
+    float mottle = textureLod(uCloudNoise, d * 1.5, 0.0).r;
+    return (stars + vec3(0.55, 0.6, 0.8) * band * mottle * 0.35) * uAtmosphereNight.y;
+}
+
+// The aurora: thin folded curtains across the sky between the horizon and the zenith, green below and violet at
+// their tops, waving slowly. The layers sample the same curtains from a little higher each, so they stand in vertical
+// rays.
+vec3 Aurora(vec3 direction)
+{
+    if(uAtmosphereNight.w <= 0.0 || direction.y < 0.05)
+        return vec3(0.0);
+    const int kLayers = 20;
+    float t = uAtmosphereDrift.z * 0.02;
+    vec3 colour = vec3(0.0);
+    for(int layer = 0; layer < kLayers; ++layer)
+    {
+        float rise = float(layer) / float(kLayers);
+        vec2 at = direction.xz / direction.y * (1.0 + rise * 0.15);
+        float warp = textureLod(uCloudNoise, vec3(at.x * 0.03 + t, 0.21, at.y * 0.03 - t * 0.3), 0.0).r;
+        float stripe = sin(at.x * 8.0 + at.y * 2.5 + warp * 10.0);
+        float rays = textureLod(uCloudNoise, vec3(at.x * 1.5, 0.45, at.y * 0.2), 0.0).b;
+        float curtain = pow(clamp(stripe, 0.0, 1.0), 12.0) * (0.25 + 0.75 * rays);
+        colour += mix(vec3(0.15, 1.0, 0.45), vec3(0.65, 0.2, 1.0), rise * rise) * curtain * (1.0 - rise * 0.7);
+    }
+    float band = smoothstep(0.05, 0.25, direction.y) * smoothstep(0.95, 0.6, direction.y);
+    return colour * (3.0 / float(kLayers)) * uAtmosphereNight.w * band;
 }
 
 // The moon: a sphere lit from the sun's direction (its phase follows their
@@ -142,6 +176,53 @@ vec3 Moon(vec3 direction)
     return vec3(1.0, 0.97, 0.92) * uAtmosphereMoon.w * albedo * (lit + 0.015) * edge;
 }
 
+// The rainbow opposite the sun: the primary bow (red outside) and the fainter secondary (red inside), their inner and
+// outer angles in degrees from the antisolar point (Atmosphere.h kRainbowRadius holds the primary's radius).
+const vec2 kRainbowPrimary = vec2(40.6, 42.5);
+const vec2 kRainbowSecondary = vec2(50.5, 53.5);
+const float kRainbowSecondaryShare = 0.35;
+vec3 Spectrum(float t)
+{
+    float hue = (1.0 - t) * 0.8;
+    return clamp(abs(fract(hue + vec3(0.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0) - 1.0, 0.0, 1.0) *
+        sin(3.14159265359 * clamp(t, 0.0, 1.0));
+}
+
+vec3 Rainbow(vec3 direction)
+{
+    if(uAtmosphereEffects.x <= 0.0 || direction.y < 0.0)
+        return vec3(0.0);
+    float angle = degrees(acos(clamp(dot(direction, -uAtmosphereSun.xyz), -1.0, 1.0)));
+    vec3 bow = vec3(0.0);
+    if(angle > kRainbowPrimary.x && angle < kRainbowPrimary.y)
+        bow += Spectrum((angle - kRainbowPrimary.x) / (kRainbowPrimary.y - kRainbowPrimary.x));
+    if(angle > kRainbowSecondary.x && angle < kRainbowSecondary.y)
+        bow += kRainbowSecondaryShare *
+            Spectrum(1.0 - (angle - kRainbowSecondary.x) / (kRainbowSecondary.y - kRainbowSecondary.x));
+    return bow * uAtmosphereEffects.x * clamp(direction.y * 8.0, 0.0, 1.0);
+}
+
+// Cirrus 8 km up, above the cumulus: a few patches of fine fibres combed along the wind. A broad pattern places the
+// patches and leaves most of the sky clear; fine stretched noise draws the fibres inside them, so they read as
+// hair-thin wisps instead of smears. Lit by the hour's light, faint against the sky; a the share of the sky they let
+// through.
+vec4 Cirrus(vec3 direction, vec3 sky)
+{
+    if(uAtmosphereEffects.w <= 0.0 || direction.y < 0.03)
+        return vec4(0.0, 0.0, 0.0, 1.0);
+    vec2 at = direction.xz / direction.y * 8.0 + uAtmosphereDrift.xy * 2.0;
+    float pattern = textureLod(uCloudNoise, vec3(at.x * 0.012, 0.73, at.y * 0.012), 0.0).r;
+    float placed = clamp((pattern - (1.0 - uAtmosphereEffects.w * 0.5)) * 4.0, 0.0, 1.0);
+    if(placed <= 0.0)
+        return vec4(0.0, 0.0, 0.0, 1.0);
+    float fibres = textureLod(uCloudNoise, vec3(at.x * 0.03, 0.31, at.y * 0.6), 0.0).g;
+    float fine = textureLod(uCloudNoise, vec3(at.x * 0.08, 0.57, at.y * 1.7), 0.0).b;
+    float wisp = placed * clamp((fibres * 0.6 + fine * 0.4 - 0.55) * 5.0, 0.0, 1.0) *
+        clamp((direction.y - 0.03) * 8.0, 0.0, 1.0);
+    float opacity = wisp * 0.3;
+    return vec4((uAtmosphereSunColor.rgb * 0.04 + sky * 1.2) * opacity, 1.0 - opacity);
+}
+
 // Painted distant scenery (atmosphere.x two) takes a share of the air's colour
 // just above the horizon in its direction; display-referred like its colour.
 vec4 SceneryThroughAir(vec4 color)
@@ -153,22 +234,51 @@ vec4 SceneryThroughAir(vec4 color)
     return vec4(mix(color.rgb, LinearToSrgb(min(horizon, vec3(1.0))), uAtmosphere.w), color.a);
 }
 
-// The physical sky along the view ray: the sky with its clouds, the sun's
-// disc darkened toward its limb, the moon and the stars, the bodies hidden by
-// the clouds in front of them; pixelSpread is the direction's screen footprint.
-vec3 AtmosphereRadiance(vec3 direction, float pixelSpread)
+// The sun's disc: its angular radius (radians, a little larger than true, to read at the game's view), its edge's
+// softness (a share of the radius) and the limb's darkening; the aureole the air scatters around it, a tight core and
+// a wide glow (falloff per radian), at kSunAureole of the sun's light at the disc's edge.
+// The disc's radiance per unit of the sun's light: the sun's illuminance over its solid angle would outshine the
+// classic colour domain by four orders of magnitude, so the disc keeps a bright but bounded level that bloom spreads
+// into its glare.
+const float kSunRadius = 0.008;
+const float kSunDiscRadiance = 80.0;
+const float kSunEdge = 0.15;
+const float kSunAureole = 6.0;
+const float kSunGlowTight = 60.0;
+const float kSunGlowWide = 14.0;
+
+// The physical sky along the view ray, in classic scene light. Behind the clouds: the stars and the Milky Way, the
+// aurora and the moon, which a cloud with a body hides (they outshine a dark cloud's share of them), and the sun's disc
+// with its aureole, which outshines the sky thousands of times: the share of it a cloud lets through would still clip
+// white, so any cloud with a body (and an overcast sky without drawn clouds) hides it, and the light it sends through
+// the cloud is the cloud's own forward scattering. Under a closing sky the deck reaches the horizon; without drawn
+// clouds an overcast sky turns a flat grey of its own light.
+vec3 AtmosphereRadiance(vec3 direction)
 {
-    vec4 sky = SkyAlong(direction);
-    vec3 radiance = sky.rgb * uAtmosphere.y;
-    radiance += (Moon(direction) + Stars(direction, pixelSpread) * uAtmosphereNight.y * 2.0 * uAtmosphere.y) * sky.a;
-    float cosine = dot(direction, uAtmosphereSun.xyz);
-    if(cosine > uAtmosphere.z)
+    vec3 sky = SkyViewAlong(direction);
+    float above = clamp(direction.y * 30.0 + 0.5, 0.0, 1.0);
+    vec4 clouds = CloudsAlong(direction);
+    vec4 cirrus = Cirrus(direction, sky);
+    float behind = smoothstep(0.5, 0.95, clouds.a);
+    vec3 space = Stars(direction) + Aurora(direction) + Moon(direction) / uAtmosphere.y;
+    vec3 colour = sky + space * behind * AirTransmittance(direction) * above;
+    float veiled = smoothstep(0.6, 0.97, clouds.a) * cirrus.a * clamp(1.0 - uAtmosphereEffects.z * 1.5, 0.0, 1.0);
+    float angle = acos(clamp(dot(direction, uAtmosphereSun.xyz), -1.0, 1.0));
+    float edge = clamp((kSunRadius - angle) / (kSunRadius * kSunEdge), 0.0, 1.0);
+    float centre = clamp(1.0 - angle / kSunRadius, 0.0, 1.0);
+    float disc = kSunDiscRadiance * edge * (0.45 + 0.55 * sqrt(centre));
+    float aureole = kSunAureole * (exp(-angle * kSunGlowTight) + 0.25 * exp(-angle * kSunGlowWide));
+    colour += uAtmosphereSunColor.rgb * veiled * above * (disc + aureole);
+    colour = colour * cirrus.a + cirrus.rgb;
+    colour = colour * clouds.a + clouds.rgb;
+    if(direction.y <= 0.004)
     {
-        float sinRadius = sqrt(1.0 - uAtmosphere.z * uAtmosphere.z);
-        float edge = sqrt(max(1.0 - cosine * cosine, 0.0)) / sinRadius;
-        radiance += uAtmosphereSunColor.rgb * sky.a * (1.0 - 0.6 * (1.0 - sqrt(max(1.0 - edge * edge, 0.0))));
+        vec4 deck = CloudsAlong(normalize(vec3(direction.x, 0.01, direction.z)));
+        colour = mix(colour, colour * deck.a + deck.rgb, uAtmosphereEffects.y);
     }
-    return radiance;
+    colour = mix(colour, vec3(Luminance(sky)) * 0.8, uAtmosphereEffects.z * above);
+    colour += Rainbow(direction) * sky * 1.6;
+    return colour * uAtmosphere.y;
 }
 
 // Developer buffer views (RenderDebugView 1 albedo, 2 normals, 3 roughness,
@@ -287,11 +397,9 @@ void main()
         float alpha = vDiffuse.a;
         if(uTextureStage[0].z > 0.5)
             alpha *= textureLod(uTexture[0], STAGE_UV(0), 0.0).a;
-        vec3 direction = ViewDirection();
-        float pixelSpread = length(fwidth(direction));
         if(alpha < uAlphaRef || gLodRejected)
             discard;
-        vec3 sky = AtmosphereRadiance(direction, pixelSpread);
+        vec3 sky = AtmosphereRadiance(ViewDirection());
         fragmentColor = uOutputParameters.x > 0.5 ? vec4(sky, alpha) : vec4(LinearToSrgb(min(sky, vec3(1.0))), alpha);
         return;
     }

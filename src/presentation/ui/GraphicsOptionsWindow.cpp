@@ -162,7 +162,6 @@ bool* BooleanField(GraphicsSettings& settings, int row)
     case LensEffectsRow: return &settings.lensEffects;
     case ColorGradingRow: return &settings.colorGrading;
     case PhysicalSkyRow: return &settings.physicalSky;
-    case CloudsRow: return &settings.clouds;
     default: return nullptr;
     }
 }
@@ -186,6 +185,11 @@ std::string Value(const GraphicsSettings& settings, int row)
     case ShadowQualityRow:
         return settings.shadowQuality == ShadowQuality::Low ? "Low" :
             settings.shadowQuality == ShadowQuality::High ? "High" : "Ultra";
+    case CloudsRow:
+    {
+        constexpr const char* names[] = {"Off", "Low", "Medium", "High"};
+        return names[static_cast<int>(settings.clouds)];
+    }
     default:
     {
         GraphicsSettings copy = settings;
@@ -260,6 +264,11 @@ void Change(int row, int step)
         constexpr VolumetricQuality order[] = {VolumetricQuality::Off, VolumetricQuality::Low, VolumetricQuality::High};
         const int index = static_cast<int>(settings.volumetric);
         settings.volumetric = order[(index + step + 3) % 3];
+    }
+    else if(row == CloudsRow)
+    {
+        constexpr int count = static_cast<int>(CloudQuality::High) + 1;
+        settings.clouds = static_cast<CloudQuality>((static_cast<int>(settings.clouds) + step + count) % count);
     }
     else if(row == ShadowQualityRow)
     {

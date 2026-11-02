@@ -1,6 +1,7 @@
 #include "render/shared/Clouds.h"
 
 #include "core/jobs/JobSystem.h"
+#include "render/shared/EnvironmentProbe.h"
 
 #include <algorithm>
 #include <cmath>
@@ -98,9 +99,13 @@ float CloudCoverageForSky(float skyShare)
     // Covered share of the visible sky (uniform in solid angle, optical depth
     // above one half) for the coverage parameter in steps of 0.05, measured
     // over the noise volume (atmosphere test's CloudField).
-    static constexpr float kSky[] = {0.0f, 0.004f, 0.017f, 0.045f, 0.102f, 0.187f, 0.358f, 0.539f, 0.679f,
-        0.780f, 0.870f, 0.939f, 0.976f, 0.990f, 0.997f, 1.0f};
+    // Beyond the march's eroding detail (30 km) thin clouds of the broad pattern
+    // show at the horizon even at none: a share below them is a clear sky.
+    static constexpr float kSky[] = {0.025f, 0.062f, 0.107f, 0.145f, 0.185f, 0.254f, 0.384f, 0.545f, 0.673f,
+        0.770f, 0.859f, 0.933f, 0.971f, 0.988f, 0.996f, 1.0f};
     skyShare = std::clamp(skyShare, 0.0f, 1.0f);
+    if(skyShare <= kSky[0])
+        return 0.0f;
     for(int i = 1; i < static_cast<int>(std::size(kSky)); ++i)
         if(skyShare <= kSky[i])
             return 0.05f * ((i - 1) + (skyShare - kSky[i - 1]) / (kSky[i] - kSky[i - 1]));
@@ -121,6 +126,19 @@ float CloudCoverage(float fairWeather, float cloud, float rain)
 float CloudDensity(float rain)
 {
     return 1.0f + 1.5f * std::clamp(rain, 0.0f, 1.0f);
+}
+
+float SunThroughClouds(float cloud)
+{
+    const float clear = 1.0f - std::clamp(cloud, 0.0f, 1.0f);
+    return clear * clear;
+}
+
+float NightShare(float sunSine)
+{
+    constexpr float kDegrees = 57.2957795f;
+    const float depression = -std::asin(std::clamp(sunSine, -1.0f, 1.0f)) * kDegrees;
+    return std::clamp((depression - 2.0f) / 10.0f, 0.0f, 1.0f);
 }
 
 void CloudNoise(float x, float y, float z, float rgba[4])
@@ -145,34 +163,42 @@ void CloudNoise(float x, float y, float z, float rgba[4])
     rgba[3] = fbm(2);
 }
 
-std::vector<std::uint8_t> GenerateCloudNoise(unsigned size)
+std::vector<std::uint16_t> GenerateCloudNoise(unsigned size)
 {
-    std::vector<std::uint8_t> texels(std::size_t(size) * size * size * 4);
+    std::vector<float> values(std::size_t(size) * size * size * 4);
     const auto slice = [&](std::size_t z) {
         for(unsigned y = 0; y < size; ++y)
             for(unsigned x = 0; x < size; ++x)
-            {
-                float rgba[4];
-                CloudNoise((x + 0.5f) / size, (y + 0.5f) / size, (z + 0.5f) / size, rgba);
-                std::uint8_t *texel = &texels[((z * size + y) * size + x) * 4];
-                for(int c = 0; c < 4; ++c)
-                    texel[c] = static_cast<std::uint8_t>(std::lround(rgba[c] * 255.0f));
-            }
+                CloudNoise((x + 0.5f) / size, (y + 0.5f) / size, (z + 0.5f) / size,
+                    &values[((z * size + y) * size + x) * 4]);
     };
     Jobs::JobSystem::Instance().ParallelFor(size, slice);
     // Each channel spans the full range, so the coverage threshold carves
     // clear sky between the clouds; the stretch keeps the tiling.
-    for(int c = 0; c < 4; ++c)
+    std::vector<std::uint16_t> texels(values.size());
+    for(std::size_t c = 0; c < 4; ++c)
     {
-        int least = 255, most = 0;
-        for(std::size_t i = c; i < texels.size(); i += 4)
+        float least = 1.0f, most = 0.0f;
+        for(std::size_t i = c; i < values.size(); i += 4)
         {
-            least = std::min<int>(least, texels[i]);
-            most = std::max<int>(most, texels[i]);
+            least = std::min(least, values[i]);
+            most = std::max(most, values[i]);
         }
-        for(std::size_t i = c; i < texels.size(); i += 4)
-            texels[i] = static_cast<std::uint8_t>((texels[i] - least) * 255 / std::max(most - least, 1));
+        const float scale = 1.0f / std::max(most - least, 1e-6f);
+        for(std::size_t i = c; i < values.size(); i += 4)
+            texels[i] = FloatToHalf((values[i] - least) * scale);
     }
     return texels;
+}
+
+CloudImageExtent CloudImageSize(CloudQuality quality)
+{
+    switch(quality)
+    {
+    case CloudQuality::High: return {1536, 384};
+    case CloudQuality::Medium: return {1024, 256};
+    case CloudQuality::Low: return {768, 192};
+    default: return {8, 2};
+    }
 }
 } // namespace Priston::Render
