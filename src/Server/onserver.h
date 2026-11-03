@@ -375,7 +375,7 @@ int rsPutItem( rsPLAYINFO *lpPlayInfo , DWORD dwItemCode );
 //상점 아이템 목록 클라이언트에 전송
 int SendShopItemList( smWINSOCK *lpsmSock , smCHAR *lpChar );
 //스킬 수련 NPC
-int SendSkillMenu( smWINSOCK *lpsmSock , smCHAR *lpChar , int Mode );
+int SendSkillMenu( smWINSOCK *lpsmSock , const smCHAR *lpMaster );
 //창고 열기
 int SendOpenWareHouse( smWINSOCK *lpsmSock );
 //아이템 조합창 열기

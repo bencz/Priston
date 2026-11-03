@@ -580,7 +580,8 @@ requests on its data-server socket, and only the connection that loaded the reco
 that splits the data server from the game or area server of the hunting fields and field 32 cannot run this quest.
 
 Client dialogs: the skill master shows the rank-up button when its `*직업전환` value is 4 (`CheckQuestButtonShow4`), the
-character is tier 4 and every T1-T4 slot has a point; the button is active at Level ≥ 80 with no quest running. Value 4
+character is tier 4 and every T1-T4 slot has a point; the button is active at Level ≥ 80 with no quest running. The
+server sends every player, game masters included, the master's own value (`SendSkillMenu`). Value 4
 (both hometown masters) also offers the tier 2-4 quests by the character's tier, as the ePT client does; before, this
 client had no case 4, so those masters showed no rank-up button.
 Boxes (`image\Sinimage\Quest\ChangeJob5_*.sin`, help kind `SIN_HELP_KIND_CHANGEJOB5`): 1Start (then

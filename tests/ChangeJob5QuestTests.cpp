@@ -16,6 +16,9 @@
 #include <stdexcept>
 #include <string>
 
+extern CRITICAL_SECTION cSendingSection;
+int InitPacketSendQue();
+int ClosePacketSendQue();
 int Server_AllocMemory();
 int Server_RemoveMemory();
 int InitItems();
@@ -342,6 +345,32 @@ void TestFightEnds()
 	rsChangeJob5QuestDisconnect( world.player );
 	Require( !world.player->spChangeJob5Quest.Loaded , "a closed connection kept the quest" );
 }
+// Every player, a game master too, opens a skill master at its own rank-up value: a master of value 4 offers the
+// tier-5 test to a tier-4 character.
+void TestSkillMasterMenu()
+{
+	World world;
+	smCHAR &master = world.Npc( 0 , MASTER_X );
+	master.smMonsterInfo.SkillChangeJob = 4;
+	world.player->AdminMode = 2;
+	InitializeCriticalSection( &cSendingSection );
+	InitPacketSendQue();
+	smTransThreadMode = 0;
+	smWINSOCK &socket = *world.socket;
+	socket.sock = 1;
+	socket.smSendState.Sucess = TRUE;
+	const bool sent = SendSkillMenu( &socket , &master ) && socket.smSendState.NewData;
+	BYTE decoded[smSOCKBUFF_SIZE]{};
+	DecodePacket2( reinterpret_cast<BYTE *>( socket.smSendState.Buff ) , decoded , socket.bEncXor );
+	smTRANS_COMMAND menu{};
+	std::memcpy( &menu , decoded , sizeof( menu ) );
+	ClearPacketSendQue( &socket );
+	ClosePacketSendQue();
+	DeleteCriticalSection( &cSendingSection );
+	socket.sock = 0;
+	Require( sent , "the skill menu was not sent" );
+	Require( menu.code==smTRANSCODE_SKILL_MENU && menu.WParam==4 , "a game master's skill menu lost the master's rank-up value" );
+}
 } // namespace
 
 int RunChangeJob5QuestTests()
@@ -352,6 +381,8 @@ int RunChangeJob5QuestTests()
 	TestSaveAndRestore();
 	TestArenaRefusalsAndGem();
 	TestFightEnds();
-	std::cout << "Tier-5 quest: hunts, stones, gem, rank-up, fight endings and saves checked on the server.\n";
+	TestSkillMasterMenu();
+	std::cout << "Tier-5 quest: hunts, stones, gem, rank-up, fight endings, saves and the skill master's offer checked on "
+		"the server.\n";
 	return 0;
 }

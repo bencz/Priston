@@ -12016,22 +12016,19 @@ int SendShopItemList( smWINSOCK *lpsmSock , smCHAR *lpChar )
 	return TRUE;
 }
 
-int SendSkillMenu( smWINSOCK *lpsmSock , smCHAR *lpChar , int Mode )
+// The skill master's menu for every player, game masters included: the master's rank-up value (its NPC file's job
+// change), none when the server disables that value's quests.
+int SendSkillMenu( smWINSOCK *lpsmSock , const smCHAR *lpMaster )
 {
 	smTRANS_COMMAND		smTransCommand;
 
 	smTransCommand.code = smTRANSCODE_SKILL_MENU;
 	smTransCommand.size = sizeof(smTRANS_COMMAND);
-	smTransCommand.WParam  = Mode;
+	smTransCommand.WParam  = lpMaster->smMonsterInfo.SkillChangeJob;
 	smTransCommand.LParam  = 0;
 	smTransCommand.SParam  = 0;
-
-
-	if ( rsServerConfig.Disable_Quest==Mode )
+	if ( rsServerConfig.Disable_Quest==smTransCommand.WParam )
 		smTransCommand.WParam  = FALSE;
-	//else
-	//	smTransCommand.WParam  = TRUE;
-
 
 	return lpsmSock->Send2( (char *)&smTransCommand , smTransCommand.size , TRUE );
 }

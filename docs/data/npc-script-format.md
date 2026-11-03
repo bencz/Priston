@@ -109,8 +109,8 @@ Each of these keys sets a single `int` field on `smCHAR_MONSTER_INFO`. The serve
 
 | Korean Key | Romanization | English | C++ Field | Value Set | Parser Location | Server dispatch (`Svr_Damge.cpp`) |
 |---|---|---|---|---|---|---|
-| `*스킬수련` | seukil-suryon | Skill training | `SkillMaster` | `TRUE` (1) | `src/app/config/fileread.cpp:5180` | `SendSkillMenu(sock, char, SkillChangeJob)` at line 521 |
-| `*직업전환` | jigeob-jeonhwan | Job change/class transfer | `SkillChangeJob` | Integer arg (or `TRUE` if no arg) | `src/app/config/fileread.cpp:5184` | Passed as second arg to `SendSkillMenu()`. Value `2`=Tempskron group, `3`=Morayion group |
+| `*스킬수련` | seukil-suryon | Skill training | `SkillMaster` | `TRUE` (1) | `src/app/config/fileread.cpp:5180` | `SendSkillMenu(sock, master)`, which sends the master's `SkillChangeJob` |
+| `*직업전환` | jigeob-jeonhwan | Job change/class transfer | `SkillChangeJob` | Integer arg (or `TRUE` if no arg) | `src/app/config/fileread.cpp:5184` | The menu's rank-up value for every player, game masters included (none when it equals the server's `Disable_Quest`): `1` offers the tier-2 quest, `2` and `3` every quest up to tier 4, `4` also the tier-5 test. Both hometown masters (`ricarden-master.npc`, `phillay-master.npc`) have `4` |
 | `*아이템보관` | item-bogwan | Item storage/warehouse | `WareHouseMaster` | `TRUE` (1) | `src/app/config/fileread.cpp:5203` | `SendOpenWareHouse(sock)` at line 526 |
 | `*아이템조합` | item-johab | Item combination/mix | `ItemMix` | `TRUE` (1) | `src/app/config/fileread.cpp:5207` | `SendOpenMixItem(sock, 1)` — client opens item-combination UI |
 | `*아이템연금` | item-yeongeum | Item alchemy | `ItemMix` | `200` | `src/app/config/fileread.cpp:5223` | `SendOpenMixItem(sock, 200)` — client opens alchemy UI. Same C++ field as `*아이템조합`, but value 200 selects the alchemy window |
@@ -324,7 +324,7 @@ When a player "attacks" a normal NPC (State==NPC, not enemy), the server checks 
 1. `QuestCode` check → `rsProcessQuest()` (early-return if true)
 2. Dialog send (random whisper message)
 3. Shop items → `SendShopItemList()`
-4. `SkillMaster` → `SendSkillMenu(sock, char, SkillChangeJob)`
+4. `SkillMaster` → `SendSkillMenu(sock, master)`
 5. `WareHouseMaster` → `SendOpenWareHouse()`
 6. `ItemMix` → `SendOpenMixItem(sock, ItemMix)` — passes value 1 or 200 as `WParam`
 7. `Smelting` → `SendOpenSmelting()`
@@ -463,7 +463,7 @@ Because the parser simply continues reading after `*연결파일` reopens the fi
                                         JOB_CODE <= 4 check at playmain.cpp:2467)
 
 *스킬수련                           -> SkillMaster=TRUE (SendSkillMenu on click)
-*직업전환 2                         -> SkillChangeJob=2 (Tempskron group; passed to SendSkillMenu)
+*직업전환 4                         -> SkillChangeJob=4 (the menu's rank-up value; every tier's quest)
 
 *연결파일 "name\ricarden-master.zhoon"  -> adds *E_NAME "Skill Master, Verkan" + E_CHAT lines
 ```

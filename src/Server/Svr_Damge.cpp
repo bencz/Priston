@@ -746,15 +746,8 @@ if ( lpPlayInfo->AdminMode>2 )
 							SendShopItemList( lpsmSock , lpChar );
 						}
 
-						if ( lpChar->smMonsterInfo.SkillMaster ) {
-							//스킬 수련 NPC
-							if ( lpPlayInfo->AdminMode ) {
-								SendSkillMenu( lpsmSock , lpChar , 2 );
-							}
-							else
-								SendSkillMenu( lpsmSock , lpChar , lpChar->smMonsterInfo.SkillChangeJob );
-
-						}
+						if ( lpChar->smMonsterInfo.SkillMaster )
+							SendSkillMenu( lpsmSock , lpChar );
 						if ( lpChar->smMonsterInfo.WareHouseMaster ) {
 							//아이템 보관 NPC
 							SendOpenWareHouse( lpsmSock );
