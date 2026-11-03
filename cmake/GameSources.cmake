@@ -34,6 +34,7 @@ set(PRISTON_ORIGINAL_SOURCES
     "${PROJECT_SOURCE_DIR}/src/game/actors/AnimationItems.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/actors/ActorRender.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/actors/ActorEffects.cpp"
+    "${PROJECT_SOURCE_DIR}/src/presentation/actors/ActorInterpolation.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/ui/ActorHud.cpp"
     "${PROJECT_SOURCE_DIR}/src/game/items/WorldItem.cpp"
     "${PROJECT_SOURCE_DIR}/src/game/world/fields/Forest3.cpp"

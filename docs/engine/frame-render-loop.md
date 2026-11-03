@@ -220,6 +220,26 @@ void PlayD3D() {                                    // Winmain.cpp:2324
 
 For `GameMode == 2` (in-game), the render continues into the camera calculation and then calls `smPlayD3D()`.
 
+### Drawing between ticks (GameMode 2 only)
+
+The ticks are 14 ms (`kSimulationStepMilliseconds`, 71.4 Hz) and the display shows frames at its own rate, so a frame
+drawn right after the ticks showed one tick's motion or two (at 60 Hz one frame in five jumped two ticks: walking
+juddered twelve times a second). `presentation/actors/ActorInterpolation.{h,cpp}` draws between them:
+
+- `CaptureActorTick()` runs before each tick's `PlayMain()` and keeps every actor's (`lpCurPlayer` and the flagged
+  `chrOtherPlayer[]`) serial, position, facing, animation frame and motion.
+- Before the camera is computed, an `InterpolatedActors` scope covers the rest of `PlayD3D`: it moves each captured
+  actor to `TickShare(dwTime, FrameSkipTimer, step)` of the way from its capture to its tick (0 when the last tick is
+  due again, 1 when the next one is due), the facing the short way round and the frame only within one motion. An
+  actor whose slot changed (another serial), that moved more than 64 units in the tick (a warp) or whose motion
+  changed (for the frame) shows its tick.
+- The scope's end restores the tick's values unless the drawing set its own (a debug camera turning the player),
+  after `UnlockSpeedProtect`, which hashes the frame on both sides of the draw.
+
+So the camera and every model move smoothly, while the simulation, what is sent to the server and the gameplay socket
+queries (`GetAttackPoint`, `GetToolBipPoint`) only ever see whole ticks. Mouse picking takes the drawn positions (what
+the player sees). Effects placed in the tick stay at tick positions, within one tick of the drawn actor.
+
 ### Camera Calculation (GameMode 2 only)
 
 ```cpp

@@ -104,6 +104,7 @@ extern int micInit;
 #include "WinInt/WinIntThread.h"
 #include "presentation/ui/maps/FullZoomMap.h"
 #include "presentation/ui/text/FontImage.h"
+#include "presentation/actors/ActorInterpolation.h"
 //######################################################################################
 
 
@@ -2061,6 +2062,7 @@ void PlayD3D()
 				SetGameMode(2);
 			break;
 		case 2:
+			Priston::Presentation::CaptureActorTick();
 			PlayMain();
 			//Character information authentication
 			#ifdef _SINBARAM
@@ -2131,6 +2133,10 @@ void PlayD3D()
 
 		return;
 	}
+
+	// The frame shows the actors and the camera between the last two ticks.
+	const Priston::Presentation::InterpolatedActors interpolated(
+		Priston::Presentation::TickShare( dwTime , FrameSkipTimer , kSimulationStepMilliseconds ) );
 
 	//Fixed point camera
 	if ( PlayCameraMode==2 ) 
