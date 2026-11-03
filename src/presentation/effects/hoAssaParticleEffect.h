@@ -281,7 +281,9 @@ void AssaParticle_ShelltomWeapon(smCHAR *pChar, int time, int code);
 void AssaParticle_ShelltomWeaponHit(POINT3D *pPosi);
 
 //Terrain È¿°ú
-void AssaParticle_TerrainShowStart();
+// The falling snow of the snow skies: the "Snow" script follows the player while snowing; when it stops, the born
+// flakes play out.
+void AssaParticle_FieldSnow(bool snowing);
 void AssaParticle_TerrainFire(POINT3D *pCur, POINT3D *pDest, int delay = 0);
 void AssaParticle_TerrainFireHit(POINT3D *pCur);
 

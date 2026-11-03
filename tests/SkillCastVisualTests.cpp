@@ -5,6 +5,7 @@
 #include "app/playmain.h"
 #include "game/skills/morion/shaman/ShamanSkills.h"
 #include "game/skills/shared/TierFiveSkills.h"
+#include "game/world/field.h"
 #include "presentation/effects/AssaParticle.h"
 #include "presentation/effects/hoAssaParticleEffect.h"
 #include "presentation/effects/HoNewParticleLinkHeader.h"
@@ -375,6 +376,28 @@ void RequireDarkWaveCarries()
 }
 }
 
+// The snow skies' snow (the "Snow" script) starts once while the field's sky snows, keeps falling past its effect's
+// lifetime, and stops when the sky no longer snows, letting its flakes play out.
+void RequireFieldSnow()
+{
+    Require(IsSnowSky(FIELD_BACKIMAGE_DAYSNOW) && IsSnowSky(FIELD_BACKIMAGE_GLOWSNOW) &&
+        IsSnowSky(FIELD_BACKIMAGE_NIGHTSNOW) && !IsSnowSky(FIELD_BACKIMAGE_NIGHTIRON1),
+        "the snow skies are not the ice fields'");
+    LoadScripts({"snow"});
+    Watcher watcher;
+    const int before = g_NewParticleMgr.RunningCount();
+    AssaParticle_FieldSnow(true);
+    AssaParticle_FieldSnow(true);
+    Require(RunningEffects(NATURE_SNOW) == 1 && g_NewParticleMgr.RunningCount() == before + 1,
+        "the snow does not start once");
+    for (int tick = 0; tick < 70 * 120; ++tick) MainAssaEffect();
+    Require(RunningEffects(NATURE_SNOW) == 1, "the snow stopped while the sky snows");
+    AssaParticle_FieldSnow(false);
+    MainAssaEffect();
+    Require(RunningEffects(NATURE_SNOW) == 0, "the snow kept falling under another sky");
+    RunEffects();
+}
+
 int RunSkillCastVisualTests()
 {
     MaterialScope materials;
@@ -388,6 +411,7 @@ int RunSkillCastVisualTests()
     RequireCurseLazyFromPlayData();
     RequireWeaponOrbitPoints();
     RequireHyperSonicOrbit();
-    std::cout << "Tier 5 and Shaman cast visuals match the ePT client.\n";
+    RequireFieldSnow();
+    std::cout << "Tier 5 and Shaman cast visuals and the ice fields' snow match the ePT client.\n";
     return 0;
 }

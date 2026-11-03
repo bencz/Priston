@@ -2768,6 +2768,7 @@ int PlayPat3D()
 				if ( StageField[lpCurPlayer->OnStageField ]->BackMusicCode )
 					ChangeBGM( StageField[ lpCurPlayer->OnStageField ]->BackMusicCode );
 			}
+			AssaParticle_FieldSnow( IsSnowSky( StageField[ lpCurPlayer->OnStageField ]->BackImageCode[BackSel] ) );
 				
 		}
 	}

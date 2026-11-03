@@ -132,6 +132,7 @@ struct WEAPON_PART_POS
 #define MONSTER_SPIDERTROOPER			1410
 #define EFFECT_FIRECRACKER				1411
 #define MONSTER_KELVEZU_CIRCLE			1412
+#define NATURE_SNOW						1413
 
 /////////////////
 
@@ -1068,10 +1069,11 @@ public:
 	~AssaNatureSnow();
 	void Start();
 	void Main();
+	// Stops the flakes' source; the born flakes play out.
+	void Stop();
 private:
 	int			ParticleID;
 	BOOL		MyCharacterFlag;
-	BOOL		EndFlag;
 };
 
 

@@ -6722,8 +6722,16 @@ void AssaNatureSnow::Start()
 
 	ParticleID = g_NewParticleMgr.Start("Snow", charPos);
 
+	CODE = NATURE_SNOW;
 	Max_Time = 100*70+140;
-	EndFlag = FALSE;
+}
+
+void AssaNatureSnow::Stop()
+{
+	if(ParticleID != -1)
+		g_NewParticleMgr.SetStop(ParticleID);
+	ParticleID = -1;
+	Time = Max_Time;
 }
 
 void AssaNatureSnow::Main()
@@ -6731,18 +6739,13 @@ void AssaNatureSnow::Main()
 	if(ParticleID == -1)
 		return;
 
-	if(!g_NewParticleMgr.GetRunning(ParticleID) && EndFlag)
-	{
-		ParticleID = -1;
-		return;
-	}
-
 	if(MyCharacterFlag)
 	{
 		if(lpCurPlayer != pChar)
 			pChar = lpCurPlayer;
 	}
 
+	// The source falls 40 units ahead of the player's facing, high above it.
  	GetMoveLocation( 0, 0, 40*fONE, 0, pChar->Angle.y, 0);
 
 	Priston::Render::Float3 charPos;

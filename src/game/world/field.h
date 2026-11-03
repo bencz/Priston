@@ -82,6 +82,13 @@ struct	sAMBIENT_POS {
 #define FIELD_BACKIMAGE_GLOWSNOW    0x24    //
 #define FIELD_BACKIMAGE_NIGHTSNOW   0x25    //
 
+// The snow skies (the ice fields'), under which snow falls.
+inline bool IsSnowSky( int backImageCode )
+{
+	return backImageCode==FIELD_BACKIMAGE_DAYSNOW || backImageCode==FIELD_BACKIMAGE_GLOWSNOW ||
+		backImageCode==FIELD_BACKIMAGE_NIGHTSNOW;
+}
+
 #define FIELD_BACKIMAGE_DAYGREDDY	 0x26    //
 #define FIELD_BACKIMAGE_GLOWGREDDY   0x27    //
 #define FIELD_BACKIMAGE_NIGHTGREDDY  0x28    //

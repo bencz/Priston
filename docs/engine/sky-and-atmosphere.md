@@ -170,6 +170,13 @@ blends toward the mode over about two seconds; the same blends dim the sun
 (the weather transmission of `ResolvePhotometricDaylight`), start the rain's
 particles and sound, and gather the clouds.
 
+Snow belongs to the sky, not to the weather: under a snow sky (`IsSnowSky`: the
+`DAYSNOW`, `GLOWSNOW` and `NIGHTSNOW` backdrops of Ice 1, Ice 2 and Ice Ura), at
+every hour, the field tick (`playmain.cpp`) keeps one `AssaNatureSnow` running
+(`AssaParticle_FieldSnow`): the `Snow` particle script (`snow.part`, flakes and
+drifting dust) with its source 40 units ahead of the player's facing and high
+above it. Under any other sky it stops the source and the born flakes play out.
+
 Coverage (`CloudCoverage`): a share of the visible sky. Fair weather covers the
 block's `Clouds:` share, else `kFairWeatherCloudCover` (a quarter of the sky);
 as the cloud blend gathers it rises to `kOvercastCloudCover` (95%, a few gaps

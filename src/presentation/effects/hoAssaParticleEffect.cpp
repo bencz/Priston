@@ -6034,13 +6034,21 @@ void AssaMonsterHitTest(smCHAR *pChar)
 	AssaParticle_MonsterIronMorgonHit(pChar);
 }
  
-void AssaParticle_TerrainShowStart()
+void AssaParticle_FieldSnow(bool snowing)
 {
-	int i = GetAssaEffect();
-	AssaNatureSnow *natureSnow = new AssaNatureSnow;
-	
-	natureSnow->Start();
-	cAssaEffect[i] = natureSnow;
+	AssaNatureSnow *falling = nullptr;
+	for(int i = 0; i < cASSAEFFECT_MAX; i++)
+		if(cAssaEffect[i] && cAssaEffect[i]->CODE == NATURE_SNOW)
+			falling = static_cast<AssaNatureSnow *>(cAssaEffect[i]);
+	if(snowing && !falling)
+	{
+		const int i = GetAssaEffect();
+		AssaNatureSnow *natureSnow = new AssaNatureSnow;
+		natureSnow->Start();
+		cAssaEffect[i] = natureSnow;
+	}
+	else if(!snowing && falling)
+		falling->Stop();
 }
 
 void AssaParticle_ShelltomWeaponHit(POINT3D *pPosi)
