@@ -84,7 +84,8 @@ namespace Priston::Render
 		// A clear sky renders once to clear the images, then needs no pass; the clouds' shadow renders while the
 		// surfaces read it.
 		const bool renderClouds = refresh || !clear;
-		const float shadowStrength = frame.skyToSun[1] > kSunCastsCloudShadows ? SunThroughClouds(frame.skyCloud) : 0.0f;
+		const float shadowStrength = frame.skyToSun[1] > kSunCastsCloudShadows ?
+			SunThroughClouds(frame.skyCloud, frame.skySunBreak) : 0.0f;
 		const bool castShadow = !clear && shadowStrength > 0.0f;
 		frameMetrics_.Begin(GpuProfilePass::Atmosphere, context);
 		const bool updated = atmosphere_.Update(context, constants, atmosphereChanged, skyViewChanged, renderClouds,
@@ -114,8 +115,8 @@ namespace Priston::Render
 			}
 		}
 		const float cloud = std::clamp(frame.skyCloud, 0.0f, 1.0f);
-		atmosphereEffects_[0] = RainbowStrength(SunThroughClouds(cloud), std::clamp(frame.skyRain, 0.0f, 1.0f),
-			std::asin(std::clamp(frame.skyToSun[1], -1.0f, 1.0f)));
+		atmosphereEffects_[0] = RainbowStrength(SunThroughClouds(cloud, frame.skySunBreak),
+			std::clamp(frame.skyRain, 0.0f, 1.0f), std::asin(std::clamp(frame.skyToSun[1], -1.0f, 1.0f)));
 		atmosphereEffects_[1] = std::clamp((coverage - kDeckClosesAt) / kDeckCloses, 0.0f, 1.0f);
 		atmosphereEffects_[2] = quality == CloudQuality::Off ? cloud * kOvercastSkyGrey : 0.0f;
 		atmosphereEffects_[3] = kClearCirrus * (1.0f - cloud);
@@ -126,6 +127,12 @@ namespace Priston::Render
 		atmosphereDrift_[1] = Wrap(camera[1] + wind[1], kCirrusTile);
 		atmosphereDrift_[2] = Wrap(seconds, kSkyClockPeriod);
 		atmosphereDrift_[3] = cloudsShown_ ? 1.0f : 0.0f;
+		const float flashDirection[3] = {std::sin(frame.skyFlashAzimuth), kFlashElevation,
+			std::cos(frame.skyFlashAzimuth)};
+		const float flashLength = std::sqrt(1.0f + kFlashElevation * kFlashElevation);
+		for(int c = 0; c < 3; ++c)
+			atmosphereFlash_[c] = flashDirection[c] / flashLength;
+		atmosphereFlash_[3] = std::clamp(frame.skyFlash, 0.0f, 1.0f) * kFlashCloudLevel;
 		if(castShadow)
 		{
 			cloudShadow_[0] = kCloudShadowExtent * kWorldUnitsPerKilometre;
@@ -158,6 +165,7 @@ namespace Priston::Render
 		std::copy_n(atmosphereNight_, 3, constants.atmosphereNight + 1);
 		std::copy_n(atmosphereEffects_, 4, constants.atmosphereEffects);
 		std::copy_n(atmosphereDrift_, 4, constants.atmosphereDrift);
+		std::copy_n(atmosphereFlash_, 4, constants.atmosphereFlash);
 	}
 
 	void ModernRenderSystem::PopulateCloudShadow(StageShaderConstants &constants) const

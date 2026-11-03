@@ -134,6 +134,9 @@ layout(std140, binding = 37) uniform StageView
     // (seconds, wrapping every kSkyClockPeriod), w one while the clouds' image
     // holds clouds.
     vec4 uAtmosphereDrift;
+    // A lightning strike lighting the clouds from inside: xyz the unit direction
+    // of its glow, w its radiance (sky-view units, zero: none).
+    vec4 uAtmosphereFlash;
 };
 
 // A thin two-sided cut-out (uSurfaceMotion.y, its transmission, above zero:

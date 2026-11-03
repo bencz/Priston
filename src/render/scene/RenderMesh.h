@@ -217,6 +217,11 @@ namespace Render
 		float skyCloudCover = kFairWeatherCloudCover;
 		float skyCloud = 0.0f;
 		float skyRain = 0.0f;
+		// A break in the clouds passing the sun, the lightning's flash (0..1)
+		// and its strike's compass heading (radians, 0 toward +z).
+		float skySunBreak = 0.0f;
+		float skyFlash = 0.0f;
+		float skyFlashAzimuth = 0.0f;
 		bool sky = false;
 		bool enabled = false;
 		// The outdoor light is photometric (PhotometricDaylight): ambient and
@@ -403,8 +408,11 @@ namespace Render
 		// clock (seconds, wrapping every kSkyClockPeriod), w one while the
 		// clouds' image holds clouds.
 		float atmosphereDrift[4] = {};
+		// A lightning strike lighting the clouds from inside: xyz the unit
+		// direction of its glow, w its radiance (sky-view units, zero: none).
+		float atmosphereFlash[4] = {};
 	};
-	static_assert(sizeof(StageShaderConstants) == 1856,
+	static_assert(sizeof(StageShaderConstants) == 1872,
 		"Stage shader constant layout must remain 16-byte packed");
 	// Each region uploads to its own uniform block; replay compares and uploads
 	// them separately, so the view and the batch lights are written once per change.
@@ -429,7 +437,8 @@ namespace Render
 		offsetof(StageShaderConstants, lightClusterParameters) == 1648 &&
 		offsetof(StageShaderConstants, atmosphereSun) == 1728 &&
 		offsetof(StageShaderConstants, cloudShadow) == 1792 &&
-		offsetof(StageShaderConstants, atmosphereDrift) == 1840,
+		offsetof(StageShaderConstants, atmosphereDrift) == 1840 &&
+		offsetof(StageShaderConstants, atmosphereFlash) == 1856,
 		"Stage shader constant offsets no longer match stage_constants.glsl");
 
 	struct DrawStatistics

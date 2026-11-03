@@ -178,20 +178,18 @@ void Run()
     std::printf("Full day/night cycle: largest level step %.6f per 0.05 minute\n", largestStep);
     Require(!ResolveEnvironmentLighting(std::numeric_limits<float>::quiet_NaN(), 0, 0).enabled,
         "nonfinite clock accepted");
-    EnvironmentWeatherBlend slow, fast;
-    slow.Update(0, true, 0); fast.Update(0, true, 0);
-    for(int i = 0; i < 60; ++i) slow.Update(2, true, 1.0f / 30.0f);
-    for(int i = 0; i < 288; ++i) fast.Update(2, true, 1.0f / 144.0f);
-    Require(std::fabs(slow.Cloud() - fast.Cloud()) < 1e-5f &&
-        std::fabs(slow.Rain() - (1 - std::exp(-1.0f))) < 1e-5f, "weather transition depends on FPS");
-    EnvironmentWeatherBlend login;
-    login.Update(2, true, 0);
-    Require(login.Cloud() == 1 && login.Rain() == 1, "rainy login flashes clear weather");
-    login.Update(2, false, 2);
-    Require(login.Cloud() < 0.4f, "disabled weather retained rain");
-    const float before = login.Cloud();
-    login.Update(2, true, -1);
-    Require(login.Cloud() == before, "negative elapsed time changed weather");
+    // A break in the rain clouds lets kSunBreakLight of the sun through; a lightning flash adds cold sky light the
+    // exposure does not follow.
+    const auto clearSun = ResolvePhotometricDaylight(720, 1.2f, std::sin(1.2f), 0.0f, 0.0f);
+    const auto shut = ResolvePhotometricDaylight(720, 1.2f, std::sin(1.2f), 1.0f, 0.3f);
+    const auto broken = ResolvePhotometricDaylight(720, 1.2f, std::sin(1.2f), 1.0f, 0.3f, 1.0f);
+    const auto flashed = ResolveEnvironmentLighting(720, 1, 1, 0.0f, 1.0f);
+    const auto storm = ResolveEnvironmentLighting(720, 1, 1);
+    Require(Luminance(broken.directIlluminance) > 0.69f * Luminance(clearSun.directIlluminance) &&
+        Luminance(shut.directIlluminance) < 0.2f * Luminance(clearSun.directIlluminance),
+        "a break in the clouds does not pass the sun");
+    Require(Luminance(flashed.ambient) > 1.5f * Luminance(storm.ambient) && flashed.exposure == storm.exposure &&
+        flashed.ambient[2] > flashed.ambient[0], "a lightning flash does not light the scene cold");
 
     StageShaderConstants constants{}, batch{};
     auto tinted = noon;

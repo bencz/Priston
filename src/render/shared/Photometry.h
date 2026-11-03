@@ -36,6 +36,14 @@ inline constexpr float kLampLevelScale = 2.0f;
 inline constexpr float kLampReferenceDistance = 150.0f;
 inline constexpr float kLampMinimumDistance = 45.0f;
 inline constexpr float kEffectDaylightShare = 0.12f;
+// A break in the clouds passing the sun (WeatherPresentation::SunBreak) lets
+// through at least this share of the direct beam; a full lightning flash adds
+// this share of the horizontal illuminance as cold sky light, which the
+// exposure does not follow: a storm's light doubles at its peak (Etervale's
+// weather light).
+inline constexpr float kSunBreakLight = 0.7f;
+inline constexpr float kFlashShare = 1.0f;
+inline constexpr float kFlashColor[3] = {0.82f, 0.88f, 1.0f};
 // Reflectance of the ground that lights downward-facing surfaces.
 inline constexpr float kGroundAlbedo = 0.2f;
 // Incident-meter calibration (ISO 2720, C = 250) and the exposure range.

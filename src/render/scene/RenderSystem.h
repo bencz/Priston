@@ -509,13 +509,14 @@ namespace Render
 		ModernAtmosphere atmosphere_;
 		AtmosphereShaderConstants atmosphereConstants_{};
 		// The sky composite's inputs (PopulateAtmosphere): the sun's light at the viewer, the air's optical depth
-		// straight up, the stars', the turn's and the aurora's levels (atmosphereNight yzw), the effects and the
-		// drift (atmosphereDrift).
+		// straight up, the stars', the turn's and the aurora's levels (atmosphereNight yzw), the effects, the drift
+		// (atmosphereDrift) and the lightning's glow (atmosphereFlash).
 		float atmosphereSunColor_[3] = {};
 		float atmosphereAir_[3] = {};
 		float atmosphereNight_[3] = {};
 		float atmosphereEffects_[4] = {};
 		float atmosphereDrift_[4] = {};
+		float atmosphereFlash_[4] = {};
 		float atmosphereTurbidity_ = 0.0f;
 		bool atmosphereValid_ = false;
 		// The clouds' shadow constants of this frame (StageShaderConstants::cloudShadow).

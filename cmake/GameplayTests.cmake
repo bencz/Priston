@@ -20,6 +20,7 @@ target_sources(PristonCompanionSkillTests PRIVATE
     "${PROJECT_SOURCE_DIR}/tests/ParticleLifetimeTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/SkillCastVisualTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/ActorInterpolationTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/WeatherTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/ClassSkillAssetsTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/ChainLightningTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/ExperienceTests.cpp"
@@ -95,6 +96,7 @@ add_test(NAME particle-lifetime COMMAND PristonCompanionSkillTests --particle-li
 set_tests_properties(particle-lifetime PROPERTIES
     WORKING_DIRECTORY "${PRISTON_TEST_CLIENT_DIR}" TIMEOUT 30)
 add_test(NAME actor-interpolation COMMAND PristonCompanionSkillTests --actor-interpolation)
+add_test(NAME weather COMMAND PristonCompanionSkillTests --weather)
 add_test(NAME skill-cast-visuals COMMAND PristonCompanionSkillTests --skill-cast-visuals)
 set_tests_properties(skill-cast-visuals PROPERTIES
     WORKING_DIRECTORY "${PRISTON_TEST_CLIENT_DIR}" TIMEOUT 30)

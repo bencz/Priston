@@ -2,6 +2,7 @@
 
 #include "core/jobs/JobSystem.h"
 #include "render/shared/EnvironmentProbe.h"
+#include "render/shared/Photometry.h"
 
 #include <algorithm>
 #include <cmath>
@@ -128,10 +129,10 @@ float CloudDensity(float rain)
     return 1.0f + 1.5f * std::clamp(rain, 0.0f, 1.0f);
 }
 
-float SunThroughClouds(float cloud)
+float SunThroughClouds(float cloud, float sunBreak)
 {
     const float clear = 1.0f - std::clamp(cloud, 0.0f, 1.0f);
-    return clear * clear;
+    return std::max(clear * clear, Photometry::kSunBreakLight * std::clamp(sunBreak, 0.0f, 1.0f));
 }
 
 float NightShare(float sunSine)

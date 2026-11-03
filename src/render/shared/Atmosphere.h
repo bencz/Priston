@@ -71,6 +71,11 @@ inline constexpr float kAuroraLevel = 0.05f;
 inline constexpr float kClearCirrus = 0.5f;
 inline constexpr float kOvercastSkyGrey = 0.85f;
 inline constexpr double kCirrusTile = 250.0;
+// A lightning strike's glow stands kFlashElevation (its direction's sine) above
+// the horizon, at kFlashCloudLevel times the flash (sky-view radiance) on the
+// clouds' body.
+inline constexpr float kFlashElevation = 0.35f;
+inline constexpr float kFlashCloudLevel = 0.67f;
 inline constexpr double kSkyClockPeriod = 500.0;
 // The rainbow: a light rain with the sun low enough for the bow (about 42
 // degrees around the antisolar point) to stand above the horizon and shining

@@ -270,7 +270,9 @@ vec3 AtmosphereRadiance(vec3 direction)
     float aureole = kSunAureole * (exp(-angle * kSunGlowTight) + 0.25 * exp(-angle * kSunGlowWide));
     colour += uAtmosphereSunColor.rgb * veiled * above * (disc + aureole);
     colour = colour * cirrus.a + cirrus.rgb;
-    colour = colour * clouds.a + clouds.rgb;
+    // A strike lights the clouds from inside, on its side of the sky; it flashes too briefly for their history.
+    float strike = exp(-(1.0 - dot(direction, uAtmosphereFlash.xyz)) * 6.0) * uAtmosphereFlash.w;
+    colour = colour * clouds.a + clouds.rgb + strike * (1.0 - clouds.a) * vec3(0.85, 0.9, 1.0);
     if(direction.y <= 0.004)
     {
         vec4 deck = CloudsAlong(normalize(vec3(direction.x, 0.01, direction.z)));

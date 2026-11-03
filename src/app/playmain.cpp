@@ -131,6 +131,12 @@ DWORD GetGameTimeOfDayMinutes()
 		dwGameWorldTime, static_cast<std::int32_t>(dwGameTimeOffset));
 }
 
+bool FieldTakesWeather( int stageField )
+{
+	return stageField>=0 && StageField[stageField] && StageField[stageField]->State!=FIELD_STATE_DUNGEON &&
+		StageField[stageField]->FieldCode!=rsSOD_FIELD && StageField[stageField]->State!=FIELD_STATE_ICE;
+}
+
 float GetInterpolatedGameTimeOfDayMinutes()
 {
 	return Priston::Game::World::InterpolateTimeOfDay(dwGameWorldTime,
@@ -2860,10 +2866,7 @@ if ( smConfig.DebugMode ) {
 
 				if ( cnt>RainTime && cnt<(RainTime+RainLength) ) {
 					if ( cnt>RainTime+60 && cnt<(RainTime+RainLength-60) ) {
-						if ( WeatherMode!=2 && (lpCurPlayer->OnStageField>=0 && 
-							 StageField[lpCurPlayer->OnStageField]->State!=FIELD_STATE_DUNGEON  && 
-							 StageField[lpCurPlayer->OnStageField]->FieldCode!=rsSOD_FIELD		&&
-							 StageField[lpCurPlayer->OnStageField]->State != FIELD_STATE_ICE) ) {
+						if ( WeatherMode!=2 && FieldTakesWeather( lpCurPlayer->OnStageField ) ) {
 
 							PlayWav( 1 , 1 , 400 , 2205 );
 							WeatherMode = 2;	//³¯¾¾ ºñ¿È

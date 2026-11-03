@@ -90,7 +90,10 @@ inline void ResolveSkyLights(float gameMinutes, Render::EnvironmentLightingFrame
 // pre-exposed linear radiance of a white Lambertian surface. Shading takes the
 // direction of ResolveEnvironmentDirection; the sun's light follows its true
 // elevation, so a low sun is weak and red while its shadows stay short.
-inline Render::EnvironmentLightingFrame ResolveEnvironmentLighting(float gameMinutes, float cloudCover, float rainCover)
+// sunBreak: a break in the clouds passing the sun; flash: the lightning's
+// flash (both 0..1, WeatherPresentation).
+inline Render::EnvironmentLightingFrame ResolveEnvironmentLighting(float gameMinutes, float cloudCover, float rainCover,
+    float sunBreak = 0.0f, float flash = 0.0f)
 {
     Render::EnvironmentLightingFrame result;
     if(!std::isfinite(gameMinutes)) return result;
@@ -101,13 +104,17 @@ inline Render::EnvironmentLightingFrame ResolveEnvironmentLighting(float gameMin
     ResolveEnvironmentDirection(minute, result.toSun);
     ResolveSkyLights(minute, result);
     const float sunElevation = std::asin(std::clamp(result.skyToSun[1], -1.0f, 1.0f));
-    const auto daylight = ResolvePhotometricDaylight(minute, sunElevation, result.toSun[1], cloudCover, rainCover);
+    const auto daylight = ResolvePhotometricDaylight(minute, sunElevation, result.toSun[1], cloudCover, rainCover,
+        sunBreak);
+    using namespace Photometry;
+    const float flashLux = kFlashShare * (std::isfinite(flash) ? std::clamp(flash, 0.0f, 1.0f) : 0.0f) *
+        daylight.horizontalIlluminance;
     for(int channel = 0; channel < 3; ++channel)
     {
-        result.ambient[channel] = daylight.skyIlluminance[channel] * daylight.radiancePerLux;
+        result.ambient[channel] = (daylight.skyIlluminance[channel] + kFlashColor[channel] * flashLux) *
+            daylight.radiancePerLux;
         result.sunlight[channel] = daylight.directIlluminance[channel] * daylight.radiancePerLux;
     }
-    using namespace Photometry;
     result.lampRadiance = kNightReferenceIlluminance * kLampLevelScale * daylight.radiancePerLux;
     result.effectRadiance = std::max(kNightReferenceIlluminance, kEffectDaylightShare * daylight.horizontalIlluminance) *
         daylight.radiancePerLux;
@@ -117,6 +124,7 @@ inline Render::EnvironmentLightingFrame ResolveEnvironmentLighting(float gameMin
     result.groundAlbedo = kGroundAlbedo;
     result.skyCloud = cloudCover;
     result.skyRain = rainCover;
+    result.skySunBreak = std::isfinite(sunBreak) ? std::clamp(sunBreak, 0.0f, 1.0f) : 0.0f;
     return result;
 }
 
@@ -137,25 +145,4 @@ inline float DirectionalShadowOpacity(const Render::EnvironmentLightingFrame& fr
     return t * t * (3.0f - 2.0f * t);
 }
 
-// Real-time smoothing is independent of FPS and of the accelerated game clock.
-// First sample snaps to current weather (no artificial clear sky after login).
-class EnvironmentWeatherBlend
-{
-public:
-    void Update(int weatherMode, bool weatherEnabled, float seconds)
-    {
-        const float targetCloud = weatherEnabled && (weatherMode == 1 || weatherMode == 2) ? 1.0f : 0.0f;
-        const float targetRain = weatherEnabled && weatherMode == 2 ? 1.0f : 0.0f;
-        const float amount = initialized_ ?
-            1.0f - std::exp(-std::max(std::isfinite(seconds) ? seconds : 0.0f, 0.0f) / 2.0f) : 1.0f;
-        cloud_ += (targetCloud - cloud_) * amount;
-        rain_ += (targetRain - rain_) * amount;
-        initialized_ = true;
-    }
-    float Cloud() const { return cloud_; }
-    float Rain() const { return rain_; }
-private:
-    float cloud_ = 0.0f, rain_ = 0.0f;
-    bool initialized_ = false;
-};
 }

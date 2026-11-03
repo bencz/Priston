@@ -11,6 +11,8 @@ set(PRISTON_ORIGINAL_SOURCES
     "${PROJECT_SOURCE_DIR}/src/game/actors/ActorModelCatalog.cpp"
     "${PROJECT_SOURCE_DIR}/src/game/actors/progression/Experience.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/environment/Weather.cpp"
+    "${PROJECT_SOURCE_DIR}/src/presentation/environment/WeatherPresentation.cpp"
+    "${PROJECT_SOURCE_DIR}/src/game/world/WeatherSchedule.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/ui/LoadingIndicator.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/ui/maps/Minimap.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/ui/drawing/TextureDrawing.cpp"

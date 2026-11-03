@@ -91,9 +91,10 @@ struct PhotometricDaylight
 // sunElevation: the sun's true elevation in radians (negative below the
 // horizon); incidence: the vertical component of the unit direction the
 // dominant light shades from, which meters its share of the horizontal light;
-// cloudCover and rainCover: the weather blends (0..1).
+// cloudCover and rainCover: the weather blends (0..1); sunBreak: a break in
+// the clouds passing the sun (0..1).
 inline PhotometricDaylight ResolvePhotometricDaylight(float gameMinutes, float sunElevation, float incidence,
-    float cloudCover, float rainCover)
+    float cloudCover, float rainCover, float sunBreak = 0.0f)
 {
     using namespace Photometry;
     PhotometricDaylight result;
@@ -130,9 +131,11 @@ inline PhotometricDaylight ResolvePhotometricDaylight(float gameMinutes, float s
     Hue(skyMix, skyHue);
 
     // Clouds and rain: the direct beam passes (1 - 0.75 cloud)(1 - 0.68 rain)
-    // and none of it under rain clouds; an overcast sky still diffuses 35% of
-    // the clear day's light.
-    const float transmission = (1.0f - 0.75f * cloudCover) * (1.0f - 0.68f * rainCover) * (1.0f - rainCover);
+    // and none of it under rain clouds, save a break passing the sun; an
+    // overcast sky still diffuses 35% of the clear day's light.
+    const float breaking = std::isfinite(sunBreak) ? std::clamp(sunBreak, 0.0f, 1.0f) : 0.0f;
+    const float transmission = std::max((1.0f - 0.75f * cloudCover) * (1.0f - 0.68f * rainCover) * (1.0f - rainCover),
+        kSunBreakLight * breaking);
     const float sunLux = SunIlluminance(sunElevation);
     const float clearSky = SkyIlluminance(sunElevation);
     const float sky = clearSky * (1.0f - cloudCover) +

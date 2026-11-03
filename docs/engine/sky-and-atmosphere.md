@@ -164,11 +164,41 @@ Weather. The client decides it from the game clock the server synchronizes
 within each cycle of 8192 clock units a window of 420 (`RainTime`,
 `RainLength`) is cloudy (`WeatherMode` 1) in its first and last 60 units and
 rainy (2) between them; the rest is clear (0). Ice, Sod and dungeon fields
-never rain, and `RainMode=off` in `ptReg.rgx` turns the weather off.
-`EnvironmentWeatherBlend` (`EnvironmentLighting.h`) eases the cloud and rain
-blends toward the mode over about two seconds; the same blends dim the sun
-(the weather transmission of `ResolvePhotometricDaylight`), start the rain's
-particles and sound, and gather the clouds.
+never rain (`FieldTakesWeather`), and there the weather shown is clear although
+`WeatherMode` keeps its value across a warp; `RainMode=off` in `ptReg.rgx`
+turns the weather off.
+
+Each cycle draws its own rain from its number (`WeatherAt`,
+`game/world/WeatherSchedule.{h,cpp}`, after Etervale's `WeatherSchedule`, so
+every client agrees): three cycles in ten rain lightly (density 96 of 255), a
+third steadily (160), a fifth heavily (224) and the rest storm (255), each with
+a wind heading and strength (stronger for heavier rain, half of it while the
+clouds gather). The rain starts at a third of its peak, swells to it over 30
+game minutes, eases off over the last 30, and between them comes and goes in
+spells of 15 minutes from 60% to all of it, in steps of 8. `FieldWeather`
+(`WorldPresentation.cpp`) takes `WeatherMode` (the window and the field's
+rules) with that cycle's kind, density and wind.
+
+`WeatherPresentation` (`presentation/environment/WeatherPresentation.{h,cpp}`,
+after Etervale's) shows it: entering the world takes it at once; afterwards the
+clouds gather and part over 6 s, the rain swells and stops over 4 s (its blend
+is the density) and the wind turns over 3 s, by real time whatever the frame
+rate; with `RainMode=off` it eases to clear. A storm strikes lightning as a real
+storm does, never on a beat: its activity wanders between quiet and fierce
+spells of about 40 s, the wait to the next strike is drawn from an exponential
+law around 9 s over the activity, and three strikes in ten bring another within
+2.5 s. Nearness is drawn with its square, so most strikes are far: a faint
+flash and a late, low rumble (`thunder1.wav`, up to 6 s after), none for the
+farthest; a few are near, bright and loud at once. Each flickers in one to four
+fading flashes. Under a light rain the clouds break over the sun in four spells
+in ten (`SunBreak`, 20 to 60 s each, opening over 6 s). It draws from its own
+generator, never the game's.
+
+The blends dim the sun (the weather transmission of
+`ResolvePhotometricDaylight`, at least 70% of it through a break), start the
+rain's particles and sound, and gather the clouds; the flash adds cold sky light
+that doubles a storm's light at its peak without moving the exposure, and
+lights the clouds from inside on the strike's side of the sky.
 
 Snow belongs to the sky, not to the weather: under a snow sky (`IsSnowSky`: the
 `DAYSNOW`, `GLOWSNOW` and `NIGHTSNOW` backdrops of Ice 1, Ice 2 and Ice Ura), at
@@ -321,12 +351,15 @@ painted day domes):
    the sun and the sky; `kClearCirrus` (half) of a clear sky, none overcast. Its
    drift wraps every `kCirrusTile` (250 km), where each of its noise scales
    repeats.
-4. The clouds (binding 23, `CloudImageAt`).
-5. Below the horizon, a closing sky's deck in each azimuth instead of the clear
+4. A lightning strike's glow on the clouds' body: `kFlashCloudLevel` times the
+   flash, around the strike's heading 0.35 above the horizon
+   (`exp(-6 (1 - cos angle))`), where the clouds stand in front of the sky.
+5. The clouds (binding 23, `CloudImageAt`).
+6. Below the horizon, a closing sky's deck in each azimuth instead of the clear
    sky's glow.
-6. Without drawn clouds (`Clouds=off`), an overcast sky greys toward 0.8 of its
+7. Without drawn clouds (`Clouds=off`), an overcast sky greys toward 0.8 of its
    own level (`kOvercastSkyGrey`).
-7. The rainbow opposite the sun: the primary bow (40.6 to 42.5 degrees, red
+8. The rainbow opposite the sun: the primary bow (40.6 to 42.5 degrees, red
    outside) and the fainter secondary (50.5 to 53.5, red inside), in a light
    rain (`RainbowStrength`: fading in over the first 0.08 of the rain and out
    from 0.4 over 0.35) with the sun low (up to 0.73 radians) and shining
@@ -366,7 +399,8 @@ moon's arcs (continuous at darkness and dawn, the moon's fade). `atmosphere-rend
 noon zenith is blue and the horizon brighter and paler, the sun's disc and an
 aureole that fades away from it, the reddening toward a setting sun and a dim
 blue moonlit night; with clouds, that rain closes the sky into a grey zenith
-that hides the sun, that a fair-weather sky alternates clouds and blue around
+that hides the sun, that a lightning strike lights the storm's clouds on its
+side of the sky and not the other, that a fair-weather sky alternates clouds and blue around
 the horizon, that a sunlit floor darkens under a fair-weather sky the clouds
 close and keeps its light in overcast weather; that the moon's disc is bright
 when the sun lights its face and dark at its centre as a crescent, that stars
@@ -389,4 +423,4 @@ storm, the rainbow and the aurora.
 Limits: one cumulus layer below the cirrus (no towering cumulonimbus); the cloud
 light takes the sky's light from two directions, not an irradiance probe;
 painted haze bands keep their colours; one viewer altitude for the whole map;
-no lightning, morning mist or rain streaks of Etervale yet.
+no morning mist or rain streaks of Etervale yet.

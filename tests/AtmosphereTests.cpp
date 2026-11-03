@@ -354,13 +354,16 @@ void TestCloudShadow()
 }
 
 // The sky's weather and night effects: the sun reaches the ground through the
-// weather's clouds by the square of the clear share; the night's sights fade in
+// weather's clouds by the square of the clear share, or kSunBreakLight of it
+// through a break; the night's sights fade in
 // as the sun sinks from 2 to 12 degrees below the horizon; the rainbow stands in
 // a light rain with a low sun shining through the clouds.
 void TestSkyEffects()
 {
-    Require(SunThroughClouds(0.0f) == 1.0f && SunThroughClouds(1.0f) == 0.0f &&
-        std::abs(SunThroughClouds(0.5f) - 0.25f) < 1e-6f, "The sun does not dim with the clouds");
+    Require(SunThroughClouds(0.0f, 0.0f) == 1.0f && SunThroughClouds(1.0f, 0.0f) == 0.0f &&
+        std::abs(SunThroughClouds(0.5f, 0.0f) - 0.25f) < 1e-6f &&
+        std::abs(SunThroughClouds(1.0f, 1.0f) - Priston::Render::Photometry::kSunBreakLight) < 1e-6f,
+        "The sun does not dim with the clouds nor shine through a break");
     const auto sine = [](float degrees) { return std::sin(degrees * 3.14159265f / 180.0f); };
     Require(NightShare(sine(10.0f)) == 0.0f && NightShare(sine(-2.0f)) == 0.0f &&
         std::abs(NightShare(sine(-7.0f)) - 0.5f) < 1e-3f && NightShare(sine(-12.0f)) == 1.0f,

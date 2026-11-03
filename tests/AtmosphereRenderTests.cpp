@@ -135,6 +135,8 @@ struct Sky
     float moon = 0.0f;
     // Fair-weather cloud cover and the weather's cloud and rain blends.
     float cover = 0.0f, cloud = 0.0f, rain = 0.0f;
+    // A lightning flash, its strike toward +z.
+    float flash = 0.0f;
     bool enabled = true;
 };
 
@@ -187,6 +189,7 @@ public:
         environment.skyCloudCover = sky.cover;
         environment.skyCloud = sky.cloud;
         environment.skyRain = sky.rain;
+        environment.skyFlash = sky.flash;
         std::copy_n(sky.toSun, 3, environment.skyToSun);
         std::copy_n(sky.toMoon, 3, environment.skyToMoon);
         environment.skySunIlluminance = 1.0f;
@@ -314,6 +317,18 @@ void Run(Priston::Platform::NativeWindowHandle window)
         scene.Frame(rain, Direction(200, 45), true, 90.0f, 0, &view);
         SaveRenderEvidence(view, kSize, kSize, "atmosphere-rain");
         std::printf("Rain: zenith%s, sun%s\n", Describe(overcast).c_str(), Describe(hidden).c_str());
+
+        // A lightning strike lights the storm's clouds from inside on its side of the sky (toward +z, 19 degrees up).
+        Sky strike = rain;
+        strike.flash = 1.0f;
+        const auto struckSide = scene.Frame(strike, Direction(90, 19), true);
+        const auto farSide = scene.Frame(strike, Direction(270, 19), true);
+        const auto stormSide = scene.Frame(rain, Direction(90, 19), true);
+        const auto stormFar = scene.Frame(rain, Direction(270, 19), true);
+        std::printf("Lightning: struck side%s against%s, far side%s against%s\n", Describe(struckSide).c_str(),
+            Describe(stormSide).c_str(), Describe(farSide).c_str(), Describe(stormFar).c_str());
+        Require(Luminance(struckSide) > Luminance(stormSide) + 30.0 && Luminance(farSide) < Luminance(stormFar) + 10.0,
+            "A lightning strike does not light the clouds on its side" + Describe(struckSide) + Describe(stormSide));
 
         // A fair-weather sky: clouds and blue gaps alternate around it.
         Sky fair = noon;

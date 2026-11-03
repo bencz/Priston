@@ -41,7 +41,27 @@ extern int DispPolyCnt;
 #include "game/world/action/ActionGame.h"
 #include "presentation/effects/particle.h"
 #include "presentation/environment/EnvironmentLighting.h"
+#include "presentation/environment/WeatherPresentation.h"
+#include "game/world/WeatherSchedule.h"
+#include "Sound/Dxwav.h"
 #include "presentation/environment/PhotometricExposure.h"
+
+namespace
+{
+// The field's weather: playmain's WeatherMode (0 clear, 1 overcast, 2 rain, by the original's window and the field's
+// rules) with the cycle's kind, density and wind; clear where the weather never comes, which WeatherMode, kept across
+// a warp, does not tell.
+Priston::Game::World::WeatherState FieldWeather()
+{
+	using namespace Priston::Game::World;
+	WeatherState scheduled = WeatherAt( dwGameWorldTime );
+	if ( WeatherMode==0 || !lpCurPlayer || !FieldTakesWeather( lpCurPlayer->OnStageField ) )
+		return {};
+	if ( WeatherMode==1 || !scheduled.Raining() )
+		return { WeatherKind::Overcast , 0 , scheduled.windHeading , scheduled.wind };
+	return scheduled;
+}
+}
 
 void smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 {
@@ -223,12 +243,19 @@ void smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 	// of time, weather, texture switching and field rules.
 	Priston::Render::DirectionalShadowFrame directionalShadow;
 	Priston::Render::EnvironmentLightingFrame environmentLight;
-	static Priston::Presentation::EnvironmentWeatherBlend weatherBlend;
+	static Priston::Presentation::WeatherPresentation weather;
+	static bool weatherShown = false;
 	static auto environmentTimestamp = std::chrono::steady_clock::now();
 	const auto environmentNow = std::chrono::steady_clock::now();
-	weatherBlend.Update(WeatherMode, smConfig.WeatherSwitch != 0,
-		std::chrono::duration<float>(environmentNow - environmentTimestamp).count());
+	if ( weatherShown )
+		weather.Update( FieldWeather() , smConfig.WeatherSwitch!=0 ,
+			std::chrono::duration<float>(environmentNow - environmentTimestamp).count() );
+	else
+		weather.Snap( FieldWeather() , smConfig.WeatherSwitch!=0 );
+	weatherShown = true;
 	environmentTimestamp = environmentNow;
+	for ( const float volume : weather.Thunders() )
+		PlayWav2( 2 , 0 , static_cast<DWORD>( 400.0f*volume ) );
 	POINT3D authoredLightDirection{};
 	POINT3D resolvedLightDirection{};
 	float resolvedSunDirection[3] = {};
@@ -249,7 +276,9 @@ void smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 		if(outdoor)
 		{
 			environmentLight = Priston::Presentation::ResolveEnvironmentLighting(
-				environmentMinute, weatherBlend.Cloud(), weatherBlend.Rain());
+				environmentMinute, weather.Cloud(), weather.Rain(), weather.SunBreak(), weather.Flash());
+			environmentLight.skyFlash = weather.Flash();
+			environmentLight.skyFlashAzimuth = weather.FlashAzimuth();
 			const int colorBase[3] = {-DarkLevel + BackColor_R, -DarkLevel + BackColor_G, -DarkLevel + BackColor_B};
 			for(int channel = 0; channel < 3; ++channel)
 				environmentLight.colorBase[channel] = static_cast<float>(colorBase[channel]);

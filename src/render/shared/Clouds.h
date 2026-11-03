@@ -65,8 +65,9 @@ inline constexpr int kCloudShadowSize = 256;
 inline constexpr float kCloudShadowExtent = 6.0f;
 inline constexpr float kSunCastsCloudShadows = 0.05f;
 // The share of the direct sun that reaches the ground through the weather's clouds (0..1), whose cover dims the light
-// evenly: the clouds' moving shadows show under a fair or broken sky and fade as it closes.
-float SunThroughClouds(float cloud);
+// evenly, or kSunBreakLight of it while a break in the clouds passes the sun (sunBreak 0..1): the clouds' moving
+// shadows show under a fair or broken sky and fade as it closes.
+float SunThroughClouds(float cloud, float sunBreak);
 // The clouds' own glow at night against the night sky's glow (kNightSkyGlow), and the night's share (0..1) for the sine
 // of the sun's elevation: the night's sights fade in as the sun sinks from 2 to 12 degrees below the horizon.
 inline constexpr float kNightCloudGlow = 10.0f;

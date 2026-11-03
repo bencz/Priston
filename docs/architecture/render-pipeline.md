@@ -319,7 +319,7 @@ slot.
 | | 24 | Cloud noise volume (RGBA16F 3D), linear sampler wrapping in every axis: the moon's maria, the stars' Milky Way, the cirrus and the aurora |
 | | 25 | Sky view of the physical sky (RGBA16F), linear sampler wrapping in azimuth |
 | | 26 | Clouds' shadow map (R8, 6 km around the camera), linear sampler |
-| | blocks 0, 38, 37 | `StageDraw`, `StageLights`, `StageView` ↔ the regions of `StageShaderConstants` (608, 432 and 816 bytes; [layout](../engine/lighting-and-shadows.md#shader-data-layout)) |
+| | blocks 0, 38, 37 | `StageDraw`, `StageLights`, `StageView` ↔ the regions of `StageShaderConstants` (608, 432 and 832 bytes; [layout](../engine/lighting-and-shadows.md#shader-data-layout)) |
 | Motion skinned caster vertex | block 3 | `PreviousBonePalette` (256 float4x4) |
 | Skinned vertex | blocks 1, 2 | `BonePalette` (256 float4x4), `ActorNormals` (256 × 3 float4) |
 | Shadow caster fragment | 0 | Cutout base texture: `shadowAlphaSampler` for Priston, the stage-0 authored sampler for native masks |

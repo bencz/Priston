@@ -286,11 +286,11 @@ import, native round trip and export of the flag and radius.
 
 ### Shader data layout
 
-`StageShaderConstants` is a 1856-byte, 16-byte-register-aligned contract
+`StageShaderConstants` is a 1872-byte, 16-byte-register-aligned contract
 in three regions, each mirrored by one std140 block of `stage_constants.glsl`:
 `StageDraw` (binding 0, offsets 0-607: the material, its pass switches and the
 instance), `StageLights` (binding 38, 608-1039: the batch's selected point
-lights) and `StageView` (binding 37, 1040-1855: camera, sun, probes, sky and screen
+lights) and `StageView` (binding 37, 1040-1871: camera, sun, probes, sky and screen
 inputs). Replay compares and uploads each region on its own
 (`VulkanStageRenderer::UpdateStageConstants`), so a draw that changes only its
 material writes 608 bytes, and the view and the clustered frame's empty batch
@@ -369,6 +369,7 @@ the C++ structure and the block must change together. These are runtime GPU cons
 | 1808 | 16 | atmosphereEffects | X the rainbow (0..1), Y how far the cloud deck closes the low sky, Z the grey of an overcast sky without drawn clouds, W the cirrus cover |
 | 1824 | 16 | atmosphereAir | RGB the air's optical depth straight up (the stars' extinction toward the horizon), W unused |
 | 1840 | 16 | atmosphereDrift | XY the cirrus's drift (km, wrapping every `kCirrusTile`), Z the sky's clock (seconds, wrapping every `kSkyClockPeriod`: the aurora's waving and the stars' twinkle), W 1 while the clouds' image holds clouds |
+| 1856 | 16 | atmosphereFlash | XYZ the unit direction of a lightning strike's glow on the clouds, W its radiance (sky-view units, 0: none) |
 
 The extra interpolators carry raw legacy light RGBA, distance color-clip
 level and smooth world-space shading normal alongside diffuse/specular, UVs,
@@ -536,15 +537,17 @@ light gets that conversion. At night the moon follows the night arc, phase
 west to east over 23:00..04:00, continuously across midnight and at the shared
 endpoints.
 
-WeatherMode 0/1/2 means clear/cloudy/rain; other values target clear. With
-WeatherSwitch disabled both weather weights target zero. Rain targets cloud
-and rain weights of one; cloudy targets only cloud. Presentation retains two
-weights with `weight += (target-weight)*(1-exp(-elapsedSeconds/2))`. Elapsed time
-is steady-clock real time, not frame count or accelerated game time. The first
-sample adopts current weather immediately. Negative/nonfinite elapsed time
-does not advance a transition; after a long pause the blend converges toward
-current weather. The resolver clamps finite weights to [0,1], substitutes zero
-for nonfinite weights and ensures cloud >= rain.
+The weather's weights come from `WeatherPresentation`
+([sky and atmosphere](sky-and-atmosphere.md#clouds)): cloud 0..1, rain the
+cycle's density 0..1, a break in the clouds passing the sun (`SunBreak`) and the
+lightning's flash, eased by steady-clock real time, not frame count or
+accelerated game time; the first sample adopts the current weather; with
+WeatherSwitch disabled they ease to clear. The resolver clamps finite weights to
+[0,1], substitutes zero for nonfinite weights and ensures cloud >= rain. A break
+lets through at least `kSunBreakLight` (70%) of the direct beam; a flash adds
+`kFlashShare` (1.0) of the horizontal illuminance as sky light of
+`kFlashColor` (0.82, 0.88, 1), computed after the exposure, so the scene
+brightens instead of the exposure following it.
 
 #### Daylight model
 
