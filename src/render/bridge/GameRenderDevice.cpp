@@ -414,6 +414,9 @@ void ClearWorldResources()
     bridge.stages.clear();
 }
 
+// The world camera's vertical field of view (radians).
+constexpr float kSceneFieldOfView = 3.14159265358979323846f / 4.4f;
+
 Priston::Render::StageShaderConstants BuildSceneConstants(
 	const POINT3D& camera, const POINT3D& cameraAngle,
 	const smEMATRIX* cameraMatrix = nullptr)
@@ -469,20 +472,20 @@ Priston::Render::StageShaderConstants BuildSceneConstants(
 		Priston::Render::BuildWorldViewProjectionFromLegacyCamera(
 			constants.worldViewProjection, camera,
 			projectionCamera, static_cast<float>(wfONE), width, height,
-			kPi / 4.4f, 20.0f, farPlane);
+			kSceneFieldOfView, 20.0f, farPlane);
 	}
 	else if(projectionMode == 1)
 	{
 		Priston::Render::BuildWorldViewProjectionFromLegacyCamera(
 			constants.worldViewProjection, camera, projectionCamera,
 			static_cast<float>(1 << (FLOATNS + 3)), width, height,
-			kPi / 4.4f, 20.0f, farPlane);
+			kSceneFieldOfView, 20.0f, farPlane);
 	}
 	else
 	{
 		Priston::Render::BuildWorldViewProjection(constants.worldViewProjection,
 			camera, target, width, height,
-			kPi / 4.4f, 20.0f, farPlane);
+			kSceneFieldOfView, 20.0f, farPlane);
 	}
 
 	// Portrait and inspection passes move the legacy projection centre through
@@ -2515,6 +2518,22 @@ void RenderDevice::CompleteWorld()
 {
     if(impl_->initialized && impl_->frameActive)
         impl_->Modern().CompleteWorld();
+}
+
+void RenderDevice::DrawRain(const Priston::Render::RainFrame& rain, const POINT3D& camera, const POINT3D& cameraAngle)
+{
+    if(!impl_->initialized || !impl_->frameActive)
+        return;
+    const Priston::Render::StageShaderConstants constants = BuildSceneConstants(camera, cameraAngle);
+    // The drops' boxes stand ahead of the eye along its level facing.
+    const POINT3D forward = RotateLocation(0, 0, fONE, 0, cameraAngle.y, 0);
+    const float length = std::max(std::hypot(static_cast<float>(forward.x), static_cast<float>(forward.z)), 1.0f);
+    const float centre[3] = {
+        constants.cameraPosition[0] + Priston::Render::kRainVolumeAhead * static_cast<float>(forward.x) / length,
+        constants.cameraPosition[1],
+        constants.cameraPosition[2] + Priston::Render::kRainVolumeAhead * static_cast<float>(forward.z) / length};
+    impl_->Modern().DrawRain(rain, constants.worldViewProjection, constants.cameraPosition, centre,
+        0.5f / std::tan(kSceneFieldOfView * 0.5f), impl_->width, impl_->height);
 }
 
 void RenderDevice::SetEnvironmentLightingFrame(

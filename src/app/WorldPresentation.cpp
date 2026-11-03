@@ -42,6 +42,8 @@ extern int DispPolyCnt;
 #include "presentation/effects/particle.h"
 #include "presentation/environment/EnvironmentLighting.h"
 #include "presentation/environment/WeatherPresentation.h"
+#include "presentation/environment/RainPresentation.h"
+#include "render/shared/Photometry.h"
 #include "game/world/WeatherSchedule.h"
 #include "Sound/Dxwav.h"
 #include "presentation/environment/PhotometricExposure.h"
@@ -60,6 +62,57 @@ Priston::Game::World::WeatherState FieldWeather()
 	if ( WeatherMode==1 || !scheduled.Raining() )
 		return { WeatherKind::Overcast , 0 , scheduled.windHeading , scheduled.wind };
 	return scheduled;
+}
+
+// A raindrop's light: the sky's plus kRainSunShare of the sun on a white surface, and at least the light of a white
+// surface at kRainLeastLight of the metered level (a night's rain still catches the town's light).
+constexpr float kRainSunShare = 0.25f;
+constexpr float kRainLeastLight = 0.07f;
+
+// The frame's rain over the open fields, through the world camera at (x, y, z) turned by (ax, ay, az); its splashes
+// land on the field's highest surfaces (the roofs too). The occlusion map and the camera follow every frame, dry or
+// not, so a rain that begins finds them current.
+void DrawFieldRain( int x, int y, int z, int ax, int ay, int az, const Priston::Render::EnvironmentLightingFrame &light,
+	const Priston::Presentation::WeatherPresentation &weather, float seconds )
+{
+	static Priston::Presentation::RainPresentation rain;
+	static unsigned int stages = 0;
+	static bool open = false;
+	if ( !light.enabled || !lpCurPlayer || !FieldTakesWeather( lpCurPlayer->OnStageField ) )
+	{
+		if ( open )
+			rain.ResetField();
+		open = false;
+		return;
+	}
+	if ( !open || stages!=StageCollisionGeneration )
+	{
+		rain.ResetField();
+		stages = StageCollisionGeneration;
+		open = true;
+	}
+	using namespace Priston::Render::Photometry;
+	const float metered = Luminance( light.ambient ) + Luminance( light.sunlight )*std::max( light.toSun[1] , 0.0f );
+	float radiance[3];
+	for ( int channel=0; channel<3; channel++ )
+		radiance[channel] = std::max( light.ambient[channel] + kRainSunShare*light.sunlight[channel] ,
+			kRainLeastLight*metered );
+	const auto surface = []( float worldX , float worldZ ) {
+		int highest = -200*fONE;
+		for ( int index=0; index<2; index++ )
+			if ( smGameStage[index] )
+				highest = std::max( highest , smGameStage[index]->GetHeight( static_cast<int>( worldX*fONE ) ,
+					static_cast<int>( worldZ*fONE ) ) );
+		return highest>-200*fONE ? static_cast<float>( highest )/fONE : Priston::Render::kRainNoSurface;
+	};
+	const POINT3D across = RotateLocation( fONE , 0 , 0 , 0 , ay , 0 );
+	const float acrossLength = std::max( std::hypot( static_cast<float>( across.x ) , static_cast<float>( across.z ) ) , 1.0f );
+	const float right[3] = { static_cast<float>( across.x )/acrossLength , 0.0f , static_cast<float>( across.z )/acrossLength };
+	const float eye[3] = { static_cast<float>( x )/fONE , static_cast<float>( y )/fONE , static_cast<float>( z )/fONE };
+	const float player[3] = { static_cast<float>( lpCurPlayer->pX )/fONE , static_cast<float>( lpCurPlayer->pY )/fONE ,
+		static_cast<float>( lpCurPlayer->pZ )/fONE };
+	const auto &frame = rain.Update( eye , player , right , seconds , weather.Rain() , weather.Wind() , radiance , surface );
+	renderDevice.DrawRain( frame , POINT3D{ x , y , z } , POINT3D{ ax , ay , az } );
 }
 }
 
@@ -247,9 +300,9 @@ void smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 	static bool weatherShown = false;
 	static auto environmentTimestamp = std::chrono::steady_clock::now();
 	const auto environmentNow = std::chrono::steady_clock::now();
+	const float environmentSeconds = std::chrono::duration<float>(environmentNow - environmentTimestamp).count();
 	if ( weatherShown )
-		weather.Update( FieldWeather() , smConfig.WeatherSwitch!=0 ,
-			std::chrono::duration<float>(environmentNow - environmentTimestamp).count() );
+		weather.Update( FieldWeather() , smConfig.WeatherSwitch!=0 , environmentSeconds );
 	else
 		weather.Snap( FieldWeather() , smConfig.WeatherSwitch!=0 );
 	weatherShown = true;
@@ -384,6 +437,7 @@ void smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 	renderDevice.EndScene();
 	// Finish caster collection before restoring presentation state for effects/UI.
 	renderDevice.CompleteWorld();
+	DrawFieldRain( x , y , z , ax , ay , az , environmentLight , weather , environmentSeconds );
 	smSetRuntimeRendLightVect(authoredLightDirection.x,
 		authoredLightDirection.y, authoredLightDirection.z);
 	Priston::Render::projectedGeometry.DeviceRendMode = TRUE;

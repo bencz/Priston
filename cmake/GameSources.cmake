@@ -10,7 +10,7 @@ set(PRISTON_ORIGINAL_SOURCES
     "${PROJECT_SOURCE_DIR}/src/persistence/characters/PotionRecordDecode.cpp"
     "${PROJECT_SOURCE_DIR}/src/game/actors/ActorModelCatalog.cpp"
     "${PROJECT_SOURCE_DIR}/src/game/actors/progression/Experience.cpp"
-    "${PROJECT_SOURCE_DIR}/src/presentation/environment/Weather.cpp"
+    "${PROJECT_SOURCE_DIR}/src/presentation/environment/RainPresentation.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/environment/WeatherPresentation.cpp"
     "${PROJECT_SOURCE_DIR}/src/game/world/WeatherSchedule.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/ui/LoadingIndicator.cpp"

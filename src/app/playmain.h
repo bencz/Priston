@@ -89,6 +89,8 @@ float GetInterpolatedGameTimeOfDayMinutes();
 // Rain and its clouds come to the open fields only: never into a dungeon, onto an ice field or the SoD's (a stage
 // field index, -1 for none).
 bool FieldTakesWeather( int stageField );
+// Changes whenever a stage is installed into smGameStage (its collision changes).
+extern unsigned int StageCollisionGeneration;
 
 extern DWORD	UseEtherCoreCode;	//에티르 코어 사용
 

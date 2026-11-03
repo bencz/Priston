@@ -102,9 +102,6 @@ int ContGameExp( smCHAR *lpChar );
 //방어율 계산
 int GetPlayDefence( smCHAR_INFO *lpAttackCharInfo , smCHAR_INFO *lpDefenceCharInfo );
 
-//날씨
-int DrawWeather( int ax );
-int InitWeatherSystem();
 //로딩중 화면 표시
 int OpenDispLoading();
 //로딩 표시종료

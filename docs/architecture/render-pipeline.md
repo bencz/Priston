@@ -333,6 +333,7 @@ slot.
 | Volumetric light | 0–5, block 0 | Resolved scene, camera depth, half-resolution scattering, the three cascade depths (point sampler without comparison), all `texelFetch`; `VolumetricConstants` ↔ `VolumetricShaderConstants` |
 | UI | 0, block 0 | Sprite texture; `UiConstants` ↔ `UiShaderConstants` |
 | Projected | 0–7, block 0 | Material stages; `ProjectedConstants` ↔ `ProjectedShaderConstants` |
+| Rain drops and splashes | 0, block 0 | The rain occlusion map (R32F uniform texel buffer, read with `texelFetch`); `RainConstants` ↔ `RainShaderConstants` |
 
 Screen-pass block mirrors live in `render/shared/PassConstants.h`;
 `ProjectedShaderConstants` lives with `ProjectedMaterialConstants` in
@@ -429,6 +430,7 @@ execute through the same UI pass.
 | FlushUi | Replays world before drawing pending UI |
 | Resize | Replays world before resizing the backend |
 | ClearDepth, Scissor, Visibility | Ordered scene entries during capture; outside capture, flush for immediate execution |
+| DrawRain | An ordered rain entry after the world (`SceneCommands::Rain`: its constants and splash vertices); replay sets the target's size, the focal length and the temporal jitter, and `VulkanRain` draws the drops and splashes testing the scene's depth |
 | Flip | Normal frame completion/presentation boundary; opening/recovery have separate call sites |
 
 A barrier before CompleteWorld can draw part of the color scene using previous
@@ -531,6 +533,7 @@ draw composes identically.
 | World | Index into WorldFrameResources; replay static or skinned snapshot |
 | Screen | Copied UiSpriteVertex range, texture reference, blend/depth/sampling/address/alpha state and dimensions |
 | Projected | Copied ProjectedPrimitiveVertex range, texture-stage references, projected state, blend/depth/alpha and dimensions |
+| Rain | `RainShaderConstants` but the target's size, focal length and jitter, the near and far drop counts, and the copied splash vertex range |
 | ClearDepth | Executes depth clear at that exact position |
 | Scissor | Enabled flag and left/top/right/bottom rectangle; world, screen and projected draws all clip to it (the backend sets the whole target while it is off) |
 | Visibility | DepthVisibilityProbe consumed by the projected renderer at that position |
@@ -838,7 +841,7 @@ and the cause of each replay barrier.
 
 ## Presentation producer entry points
 
-Weather is in `presentation/environment/Weather.cpp`; minimap in
+Rain is in `presentation/environment/RainPresentation.cpp` (drawn by `RenderDevice::DrawRain`); minimap in
 `presentation/ui/maps/Minimap.cpp`; shared textured drawing in
 `presentation/ui/drawing/TextureDrawing.cpp`; loading indicator in
 `presentation/ui/LoadingIndicator.cpp`. These producers still use the

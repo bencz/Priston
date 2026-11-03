@@ -19,7 +19,8 @@ set_tests_properties(asset-rendering PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60 L
 
 # Opt-in real-asset diagnostic: no automatic timing assertions or CI asset dependency.
 add_executable(PristonCrowdRenderingBenchmark EXCLUDE_FROM_ALL
-    "${PROJECT_SOURCE_DIR}/tests/CrowdRenderingBenchmark.cpp")
+    "${PROJECT_SOURCE_DIR}/tests/CrowdRenderingBenchmark.cpp"
+    "${PROJECT_SOURCE_DIR}/src/presentation/environment/RainPresentation.cpp")
 target_link_libraries(PristonCrowdRenderingBenchmark PRIVATE PristonEngine)
 if(TARGET PristonSdlHost)
     target_link_libraries(PristonCrowdRenderingBenchmark PRIVATE PristonSdlHost)

@@ -5,6 +5,8 @@
 
 #include "render/scene/ProjectedPrimitive.h"
 #include "render/scene/DepthVisibility.h"
+#include "render/shared/PassConstants.h"
+#include "render/shared/Rain.h"
 
 namespace Priston::Render
 {
@@ -17,7 +19,7 @@ namespace Priston::Render
 	class SceneCommands
 	{
 	public:
-		enum class Kind { World, Screen, Projected, ClearDepth, Scissor, Visibility };
+		enum class Kind { World, Screen, Projected, ClearDepth, Scissor, Visibility, Rain };
 		struct Entry
 		{
 			Kind kind;
@@ -48,6 +50,19 @@ namespace Priston::Render
 			// draw in this command's draw, in order.
 			bool SameDraw(const Projected &next) const;
 		};
+		// The frame's rain: its constants but the target's size, the focal length and the jitter, which replay
+		// sets for the target it draws into; the near and far drops, and the splashes' vertices.
+		struct Rain
+		{
+			RainShaderConstants constants{};
+			int drops[2] = {};
+			// The focal length per pixel of the target's height, and the screen it was submitted for.
+			float focalPerHeight = 0.0f;
+			int width = 0;
+			int height = 0;
+			std::size_t offset = 0;
+			std::size_t count = 0;
+		};
 		struct Scissor
 		{
 			bool enabled;
@@ -60,6 +75,7 @@ namespace Priston::Render
 		void AddClearDepth();
 		void AddScissor(Scissor command);
 		void AddVisibility(DepthVisibilityProbe command);
+		void AddRain(Rain command, const RainSplashVertex *splashes, std::size_t count);
 		void Clear();
 
 		const std::vector<Entry> &Entries() const { return entries_; }
@@ -67,8 +83,10 @@ namespace Priston::Render
 		const Projected &GetProjected(std::size_t index) const { return projected_[index]; }
 		const Scissor &GetScissor(std::size_t index) const { return scissors_[index]; }
 		const DepthVisibilityProbe &GetVisibility(std::size_t index) const { return visibility_[index]; }
+		const Rain &GetRain(std::size_t index) const { return rain_[index]; }
 		const UiSpriteVertex *Vertices(const Screen &command) const { return screenVertices_.data() + command.offset; }
 		const ProjectedPrimitiveVertex *Vertices(const Projected &command) const { return projectedVertices_.data() + command.offset; }
+		const RainSplashVertex *Vertices(const Rain &command) const { return splashVertices_.data() + command.offset; }
 		std::size_t VertexBytes() const;
 
 	private:
@@ -77,6 +95,8 @@ namespace Priston::Render
 		std::vector<Projected> projected_;
 		std::vector<Scissor> scissors_;
 		std::vector<DepthVisibilityProbe> visibility_;
+		std::vector<Rain> rain_;
+		std::vector<RainSplashVertex> splashVertices_;
 		std::vector<UiSpriteVertex> screenVertices_;
 		std::vector<ProjectedPrimitiveVertex> projectedVertices_;
 	};

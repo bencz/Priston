@@ -287,6 +287,53 @@ classic and physically based. It casts while the sun stands above
 (`SunThroughClouds`: the square of the clear share), since an overcast weather
 already dims the direct light evenly; otherwise the pass does not render.
 
+## Rain
+
+Rain falls in the scene (after Etervale's `PristonRain`; `render/shared/Rain.h`,
+`shaders/rain.vert` and `rain.frag`, `VulkanRain`, `passes/RainPass.cpp`) in
+place of the original's screen overlay of rain textures.
+
+Drops: a fixed buffer of 18000 near and 10000 far streaks (`BuildRainDrops`,
+the same seeds every run), each placed by its seed in a box of the world 900 or
+2600 units wide and 900 high that wraps around a centre 240 units ahead of the
+eye, and falling at 850 units a second (0.8 to 1.2 times that by its draw) and
+drifting with the weather's wind by time alone, so no drop moves on the CPU. The
+weather's rain draws that share of each layer. A streak runs from the drop back
+along its velocity less the camera's (smoothed over a tenth of a second) over
+1/26 s, at least 1.3 pixels wide at 1080 lines; a drop thinner than that is
+drawn at that width, fainter by the ratio, so far rain reads as a veil. Streaks
+fade at their box's sides and next to the eye. They test the scene's depth and
+do not write it, and take the frame's temporal jitter.
+
+Roofs: `RainOcclusion` (`presentation/environment/RainPresentation.cpp`) keeps
+the highest surface of every 8-unit cell in a square of 256 x 256 around the
+player, read from the field's collision (`Stage::GetHeight`, solid faces, so
+roofs too), toroidally, so a moving player reads only the cells it uncovers, at
+most a sixteenth of the map a frame. `VulkanRain` keeps it in host-visible copies
+read as a texel buffer and writes a copy only once the GPU is done with it. A
+streak below the surface over it is not drawn: rain stops at roofs and the
+ground within 1024 units of the player (about 40 m); farther drops fall as
+they are. A teleport leaves the map unready, without roofs, until its square is
+read again, within sixteen frames. The map reaches the renderer at most every
+0.1 s while it changes, and the presentation follows every frame on the open
+fields, dry or not; off them, or with new stages (`StageCollisionGeneration`),
+it starts over.
+
+Splashes: up to 520 at once land at random points within 460 units of the
+player on the map's surface, roofs included, their number following the rain
+to the power 1.5, smaller and fainter in a light rain; each lives 0.3 s as a
+thin ring spreading on the surface and a spray of four droplets thrown up and
+out, facing the camera. They draw from their own generator, never the game's.
+
+Light: a drop takes the frame's sky light plus a quarter of the sun's on a white
+surface, and at least 7% of the metered level (`DrawFieldRain`,
+`WorldPresentation.cpp`), so a night's rain still catches the town's light and
+a lightning flash lights it. Rain falls only on the fields that take weather and
+outdoors; a new field reads the map again.
+
+Cost: on a GTX 1050 Ti at 1920x1009 (crowd benchmark, `--rain 100`) the world
+pass grows by about 0.07 ms in full rain.
+
 ## Moon and stars
 
 The moon (`Moon` in `stage.frag`) is a sphere of angular radius
@@ -389,7 +436,8 @@ each frame. The marching scheme it replaced took 0.24 ms at the cost of the
 showing texels described above.
 `PristonCrowdRenderingBenchmark --backdrop 2` draws its sky sphere as the
 atmosphere (`--backdrop 1` the unlit sphere); `--set Clouds=<quality>` picks the
-clouds.
+clouds; `--rain <percent>` lights the weather's rain and draws its drops and
+splashes on flat ground at the focus.
 
 `atmosphere` checks the transmittance against the closed form straight up,
 its reddening, the ground's shadow and turbidity, the sky-view and cloud-image
@@ -399,7 +447,8 @@ moon's arcs (continuous at darkness and dawn, the moon's fade). `atmosphere-rend
 noon zenith is blue and the horizon brighter and paler, the sun's disc and an
 aureole that fades away from it, the reddening toward a setting sun and a dim
 blue moonlit night; with clouds, that rain closes the sky into a grey zenith
-that hides the sun, that a lightning strike lights the storm's clouds on its
+that hides the sun, that rain streaks the grey sky and that a roof the
+occlusion map holds hides all but the far drops, that a lightning strike lights the storm's clouds on its
 side of the sky and not the other, that a fair-weather sky alternates clouds and blue around
 the horizon, that a sunlit floor darkens under a fair-weather sky the clouds
 close and keeps its light in overcast weather; that the moon's disc is bright
@@ -423,4 +472,4 @@ storm, the rainbow and the aurora.
 Limits: one cumulus layer below the cirrus (no towering cumulonimbus); the cloud
 light takes the sky's light from two directions, not an irradiance probe;
 painted haze bands keep their colours; one viewer altitude for the whole map;
-no morning mist or rain streaks of Etervale yet.
+no morning mist of Etervale yet.

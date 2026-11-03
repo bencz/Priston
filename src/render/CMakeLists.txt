@@ -18,6 +18,7 @@ add_library(PristonEngine STATIC
     passes/PresentationPass.cpp
     passes/EnvironmentProbePass.cpp
     passes/AtmospherePass.cpp
+    passes/RainPass.cpp
     passes/CameraDepthPass.cpp
     passes/TemporalPass.cpp
     passes/LocalProbePass.cpp
@@ -30,6 +31,7 @@ add_library(PristonEngine STATIC
     shared/AmbientOcclusion.cpp
     shared/Atmosphere.cpp
     shared/Clouds.cpp
+    shared/Rain.cpp
     shared/TemporalAntialiasing.cpp
     shared/VolumetricLighting.cpp
     shared/DepthOfField.cpp
@@ -108,6 +110,7 @@ target_sources(PristonEngine PRIVATE
     backends/vulkan/VulkanMotionBlur.cpp
     backends/vulkan/VulkanPointShadowAtlas.cpp
     backends/vulkan/VulkanProjectedPrimitiveRenderer.cpp
+    backends/vulkan/VulkanRain.cpp
     backends/vulkan/VulkanRayScene.cpp
     backends/vulkan/VulkanRenderBackend.cpp
     backends/vulkan/VulkanResourceBackend.cpp

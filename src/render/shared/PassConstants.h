@@ -207,4 +207,30 @@ struct AtmosphereShaderConstants
     float cloudMotion[4];
 };
 static_assert(sizeof(AtmosphereShaderConstants) == 192, "AtmosphereShaderConstants no longer matches AtmosphereConstants");
+
+// RainConstants of rain_interface.glsl (render/shared/Rain.h).
+struct RainShaderConstants
+{
+    // The frame's world view-projection, as the stage's.
+    float viewProjection[16];
+    // xyz the centre of the drop boxes, w the seconds since the rain began.
+    float volume[4];
+    // x the near box's width, y the far box's, z their height, w the seconds a streak spans.
+    float boxes[4];
+    // xyz a drop's velocity (units per second), w unused.
+    float fall[4];
+    // xyz the camera's velocity, w unused.
+    float cameraVelocity[4];
+    // xyz the eye, w the focal length in pixels.
+    float cameraPosition[4];
+    // xy the target's size in pixels, z the least streak width in pixels, w a drop's width.
+    float screen[4];
+    // rgb a lit drop's radiance, a a streak's opacity.
+    float color[4];
+    // xy the occlusion map's centre, z its cell size, w one while it holds the field.
+    float occlusion[4];
+    // xy the temporal jitter (clip units), z the occlusion map's cells along a side, w one when the scene is linear.
+    float output[4];
+};
+static_assert(sizeof(RainShaderConstants) == 208, "RainShaderConstants no longer matches RainConstants");
 } // namespace Priston::Render

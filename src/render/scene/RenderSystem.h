@@ -133,6 +133,10 @@ namespace Render
 		// before color replay; otherwise retain the previous-map path for this frame.
 		// Then disable world shadow capture/receivers for effects and UI portraits.
 		void CompleteWorld();
+		// Queues the frame's rain into the scene: the world camera's view-projection and eye, the drop boxes'
+		// centre, the focal length per pixel of the target's height and the screen size.
+		void DrawRain(const RainFrame &rain, const float viewProjection[16], const float eye[3], const float centre[3],
+			float focalPerHeight, int width, int height);
 
 		// Execute the ordered scene (world, effects, depth clears and scissor state)
 		// before an immediate rendering/readback barrier.
@@ -507,6 +511,8 @@ namespace Render
 		// Physical sky: the lookup tables follow this frame's sky lights; a
 		// backdrop captured as the atmosphere takes the latest tables' constants.
 		ModernAtmosphere atmosphere_;
+		// The frame's rain (DrawRain), replayed in the scene after the world.
+		ModernRain rain_;
 		AtmosphereShaderConstants atmosphereConstants_{};
 		// The sky composite's inputs (PopulateAtmosphere): the sun's light at the viewer, the air's optical depth
 		// straight up, the stars', the turn's and the aurora's levels (atmosphereNight yzw), the effects, the drift

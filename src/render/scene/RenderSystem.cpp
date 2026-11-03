@@ -50,6 +50,8 @@ namespace Render
 		}
 		// Without its tables a sky backdrop keeps its painted dome.
 		atmosphere_.Initialize(backend_.Device());
+		// Without its buffers the scene shows no rain.
+		rain_.Initialize(backend_.Device());
 		appliedSettingsRevision_ = ~0u;
 		ApplyGraphicsSettings();
 		frameMetrics_.Initialize(backend_);
@@ -70,6 +72,7 @@ namespace Render
 		stageRenderer_.SetSkyTextures(nullptr, nullptr, VK_NULL_HANDLE, nullptr, VK_NULL_HANDLE, nullptr);
 		atmosphere_.Shutdown();
 		atmosphereValid_ = false;
+		rain_.Shutdown();
 		ambientOcclusion_.Shutdown();
 		temporal_.Shutdown();
 		motionBlur_.Shutdown();

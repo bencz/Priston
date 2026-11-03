@@ -11,6 +11,10 @@ SmaaBlendFragment               fragment  antialiasing.frag  PRISTON_SMAA_BLEND
 EnvironmentFragment             fragment  environment.frag
 ProjectedVertex                 vertex    projected.vert
 ProjectedFragment               fragment  projected.frag
+RainDropVertex                  vertex    rain.vert
+RainDropFragment                fragment  rain.frag
+RainSplashVertex                vertex    rain.vert                      PRISTON_RAIN_SPLASH
+RainSplashFragment              fragment  rain.frag                      PRISTON_RAIN_SPLASH
 StageVertex                     vertex    stage.vert
 StageSkinnedVertex              vertex    stage_skinned.vert
 StageFragment                   fragment  stage.frag

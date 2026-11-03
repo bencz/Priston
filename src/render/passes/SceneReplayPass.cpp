@@ -256,6 +256,23 @@ namespace Priston::Render
 					scaled ? scaledSize(command.height, scaleY) : command.height);
 				break;
 			}
+			case SceneCommands::Kind::Rain:
+			{
+				const auto &command = sceneCommands_.GetRain(entry.index);
+				const int width = scaled ? scaledSize(command.width, scaleX) : command.width;
+				const int height = scaled ? scaledSize(command.height, scaleY) : command.height;
+				RainShaderConstants constants = command.constants;
+				constants.screen[0] = static_cast<float>(width);
+				constants.screen[1] = static_cast<float>(height);
+				constants.screen[2] = std::max(1.0f, kRainStreakPixels * static_cast<float>(height) / 1080.0f);
+				constants.cameraPosition[3] = command.focalPerHeight * static_cast<float>(height);
+				constants.output[0] = temporalFrameActive_ ? temporalJitter_[0] : 0.0f;
+				constants.output[1] = temporalFrameActive_ ? temporalJitter_[1] : 0.0f;
+				constants.output[3] = sceneLinear ? 1.0f : 0.0f;
+				rain_.Draw(*backend_.Context(), constants, command.drops, sceneCommands_.Vertices(command), command.count,
+					static_cast<float>(width), static_cast<float>(height));
+				break;
+			}
 			case SceneCommands::Kind::ClearDepth:
 				if(worldReplayed_)
 				{

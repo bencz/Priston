@@ -131,6 +131,8 @@ DWORD GetGameTimeOfDayMinutes()
 		dwGameWorldTime, static_cast<std::int32_t>(dwGameTimeOffset));
 }
 
+unsigned int StageCollisionGeneration = 0;
+
 bool FieldTakesWeather( int stageField )
 {
 	return stageField>=0 && StageField[stageField] && StageField[stageField]->State!=FIELD_STATE_DUNGEON &&
@@ -362,6 +364,7 @@ Priston::World::Stage *LoadStageFromField( sFIELD *lpField , sFIELD *lpSecondFie
 		renderDevice.PreloadStage(*lpstg);
 	}
 
+	++StageCollisionGeneration;
 	if ( lpSecondField && lpSecondField==StageField[0] )
 	{
 		if ( smGameStage[1] ) 
@@ -461,6 +464,7 @@ Priston::World::Stage *LoadStageFromField2( sFIELD *lpField , sFIELD *lpSecondFi
 
 
 
+	++StageCollisionGeneration;
 	if ( lpSecondField && lpSecondField==StageField[0] ) {
 		if ( smGameStage[1] ) delete smGameStage[1];
 		smGameStage[1] = lpstg;
@@ -1810,9 +1814,6 @@ int InitPat3D()
 	MatMonBroodImage[2] = CreateTextureMaterial( "image\\M_Un.tga" ,0 , TRUE ,FALSE , FALSE , SMMAT_BLEND_ALPHA );
 	MatMonBroodImage[3] = CreateTextureMaterial( "image\\M_D.tga" ,0 , TRUE ,FALSE , FALSE , SMMAT_BLEND_ALPHA );
 	MatMonBroodImage[4] = CreateTextureMaterial( "image\\M_mc.tga" ,0 , TRUE ,FALSE , FALSE , SMMAT_BLEND_ALPHA );
-
-	//날씨 초기화
-	InitWeatherSystem();
 
 	//파티클 초기화
 	InitParticle();
@@ -3861,8 +3862,6 @@ int DrawPat2D( int x, int y, int z, int ax, int ay, int az )
 
 	//광원 이미지 그리기
 	DrawLightImage();
-
-	DrawWeather( ax );
 
 
 	return TRUE;

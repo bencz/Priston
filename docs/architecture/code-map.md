@@ -115,7 +115,8 @@ entrada extraídos estão em:
 | Unidade | Responsabilidade / estado |
 | --- | --- |
 | `game/actors/progression/Experience.cpp` | Experiência, níveis, tabela e penalidade de morte; fórmulas intactas |
-| `presentation/environment/Weather.cpp` | Materiais e desenho de chuva; cadência intacta |
+| `presentation/environment/WeatherPresentation.cpp` | Tempo mostrado: nuvem, chuva, vento, relâmpago e trovão, aberturas de sol |
+| `presentation/environment/RainPresentation.cpp` | Chuva na GPU: mapa de oclusão dos telhados, respingos, relógio das gotas |
 | `presentation/ui/LoadingIndicator.cpp` | Superfície, quadro e abertura/fechamento do indicador |
 | `assets/models/ModelRetirement.cpp` | Fila de descarte existente; execução síncrona preservada |
 | `presentation/ui/maps/Minimap.cpp` | Texturas, dimensões, marcadores e interação do minimapa |

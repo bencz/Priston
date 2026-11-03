@@ -174,8 +174,10 @@ public:
     // The scene's light (8-bit linear) at the centre of a view along look,
     // averaged over 3x3 pixels, or offset pixels right of it.
     // mode: 0 the dome's own colour, 1 the physical sky, 2 painted scenery seen through the air.
+    // rain: drawn into the scene after the world, through the frame's camera.
     std::array<double, 3> Frame(const Sky &sky, const std::array<float, 3> &look, float mode,
-        float fovDegrees = 45.0f, int offset = 0, std::vector<unsigned char> *image = nullptr, bool floor = false)
+        float fovDegrees = 45.0f, int offset = 0, std::vector<unsigned char> *image = nullptr, bool floor = false,
+        const RainFrame *rain = nullptr)
     {
         EnvironmentLightingFrame environment;
         environment.enabled = true;
@@ -223,6 +225,13 @@ public:
                     std::nullopt, nullptr);
             }
             renderer_.CompleteWorld();
+            if(rain)
+            {
+                const float centre[3] = {look[0] * kRainVolumeAhead, constants.cameraPosition[1],
+                    look[2] * kRainVolumeAhead};
+                renderer_.DrawRain(*rain, constants.worldViewProjection, constants.cameraPosition, centre,
+                    0.5f / std::tan(fovDegrees * static_cast<float>(kPi) / 360.0f), kSize, kSize);
+            }
             int width = 0, height = 0;
             Require(renderer_.ReadSceneColor(rgba, width, height) && width == kSize && height == kSize,
                 "Scene readback failed");
@@ -403,6 +412,39 @@ void Run(Priston::Platform::NativeWindowHandle window)
             "The clouds cast no shadow on the floor" + Describe(shadedFloor) + Describe(clearFloor));
         Require(LinearLuminance(overcastFloor) > 0.95 * LinearLuminance(clearFloor),
             "The clouds' shadow adds to the overcast weather's" + Describe(overcastFloor) + Describe(clearFloor));
+
+        // Rain: bright streaks before the grey sky, hidden under a roof the occlusion map holds over the camera; only
+        // the far drops, beyond the map's 1024 units, still fall.
+        std::vector<float> open(static_cast<std::size_t>(kRainOcclusionCells) * kRainOcclusionCells, kRainNoSurface);
+        std::vector<float> roofed(open.size(), 1.0e6f);
+        RainFrame falling;
+        falling.rain = 1.0f;
+        falling.clock = 1.0f;
+        falling.radiance[0] = falling.radiance[1] = falling.radiance[2] = 3.0f;
+        falling.occlusion = open.data();
+        falling.occlusionReady = true;
+        falling.occlusionGeneration = 1;
+        RainFrame sheltered = falling;
+        sheltered.occlusion = roofed.data();
+        sheltered.occlusionGeneration = 2;
+        const auto streaks = [&](const RainFrame *frame) {
+            std::vector<unsigned char> image;
+            scene.Frame(rain, Direction(200, 10), true, 90.0f, 0, &image, false, frame);
+            return image;
+        };
+        const auto dry = streaks(nullptr);
+        const auto wet = streaks(&falling);
+        const auto covered = streaks(&sheltered);
+        SaveRenderEvidence(wet, kSize, kSize, "atmosphere-rain-streaks");
+        const auto brighter = [&](const std::vector<unsigned char> &image) {
+            int count = 0;
+            for(std::size_t i = 0; i < image.size(); i += 4)
+                count += image[i] + image[i + 1] + image[i + 2] > dry[i] + dry[i + 1] + dry[i + 2] + 30 ? 1 : 0;
+            return count;
+        };
+        std::printf("Rain: %d pixels streaked in the open, %d under a roof\n", brighter(wet), brighter(covered));
+        Require(brighter(wet) > 400 && brighter(covered) < brighter(wet) / 10,
+            "The rain does not streak the open sky or falls under a roof");
     }
     renderer.Shutdown();
 }

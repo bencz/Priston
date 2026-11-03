@@ -61,6 +61,16 @@ namespace Priston::Render
 		entries_.push_back({Kind::Visibility, visibility_.size() - 1});
 	}
 
+	void SceneCommands::AddRain(Rain command, const RainSplashVertex *splashes, std::size_t count)
+	{
+		command.offset = splashVertices_.size();
+		command.count = splashes ? count : 0;
+		if(splashes)
+			splashVertices_.insert(splashVertices_.end(), splashes, splashes + count);
+		rain_.push_back(command);
+		entries_.push_back({Kind::Rain, rain_.size() - 1});
+	}
+
 	void SceneCommands::Clear()
 	{
 		entries_.clear();
@@ -68,6 +78,8 @@ namespace Priston::Render
 		projected_.clear();
 		scissors_.clear();
 		visibility_.clear();
+		rain_.clear();
+		splashVertices_.clear();
 		screenVertices_.clear();
 		projectedVertices_.clear();
 	}
@@ -75,6 +87,6 @@ namespace Priston::Render
 	std::size_t SceneCommands::VertexBytes() const
 	{
 		return screenVertices_.size() * sizeof(UiSpriteVertex) +
-			projectedVertices_.size() * sizeof(ProjectedPrimitiveVertex);
+			projectedVertices_.size() * sizeof(ProjectedPrimitiveVertex) + splashVertices_.size() * sizeof(RainSplashVertex);
 	}
 }

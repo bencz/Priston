@@ -3,6 +3,7 @@
 #include "game/world/StageObjects.h"
 #include "render/scene/RenderSystem.h"
 #include "presentation/environment/EnvironmentLighting.h"
+#include "presentation/environment/RainPresentation.h"
 #include "presentation/environment/StageLighting.h"
 #include "platform/FileSystem.h"
 #include "RenderEvidence.h"
@@ -238,6 +239,14 @@ void Run(Priston::Platform::NativeWindowHandle window, const std::filesystem::pa
     constants.cameraPosition[1] = camera.y / 256.f;
     constants.cameraPosition[2] = camera.z / 256.f;
     ModernRenderSystem renderer;
+    // --rain: the rain falls on flat ground at the focus's height, in a breeze, lit like the game's drops.
+    Priston::Presentation::RainPresentation rain;
+    const float rainWind[2] = {60.0f, 20.0f};
+    float rainLight[3];
+    for(int channel = 0; channel < 3; ++channel)
+        rainLight[channel] = environment.ambient[channel] + 0.25f * environment.sunlight[channel];
+    const float ground = focus.y / 256.f;
+    const auto rainSurface = [ground](float, float) { return ground; };
     Require(renderer.Initialize(window, width, height, false, multisampleLimit), "Renderer init failed");
     renderer.SetDiagnosticsEnabled(true);
     // The client keeps its compressed textures under its working directory.
@@ -404,6 +413,20 @@ void Run(Priston::Platform::NativeWindowHandle window, const std::filesystem::pa
             renderer.DrawMesh(prop->resource, constants, lamps, a, frame * 14, true);
         }
         renderer.CompleteWorld();
+        if(rainCover > 0.0f)
+        {
+            const float eye[3] = {constants.cameraPosition[0], constants.cameraPosition[1], constants.cameraPosition[2]};
+            const float player[3] = {focus.x / 256.f, ground, focus.z / 256.f};
+            float forward[2] = {look.x / 256.f - eye[0], look.z / 256.f - eye[2]};
+            const float length = std::max(std::hypot(forward[0], forward[1]), 1e-3f);
+            forward[0] /= length;
+            forward[1] /= length;
+            const float right[3] = {-forward[1], 0.0f, forward[0]};
+            const float centre[3] = {eye[0] + forward[0] * Priston::Render::kRainVolumeAhead, eye[1],
+                eye[2] + forward[1] * Priston::Render::kRainVolumeAhead};
+            const auto &rainFrame = rain.Update(eye, player, right, 1.0f / 60.0f, rainCover, rainWind, rainLight, rainSurface);
+            renderer.DrawRain(rainFrame, constants.worldViewProjection, eye, centre, 0.5f / std::tan(0.4f), width, height);
+        }
         // Optional visual verification only. Readback is deliberately absent
         // from measured runs and uses the existing public GPU resource owner.
         if(frame == frameCount - 1 && !RenderEvidenceDirectory().empty())

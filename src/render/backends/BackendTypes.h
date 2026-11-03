@@ -11,6 +11,7 @@
 #include "render/backends/vulkan/VulkanMotionBlur.h"
 #include "render/backends/vulkan/VulkanPointShadowAtlas.h"
 #include "render/backends/vulkan/VulkanProjectedPrimitiveRenderer.h"
+#include "render/backends/vulkan/VulkanRain.h"
 #include "render/backends/vulkan/VulkanRayScene.h"
 #include "render/backends/vulkan/VulkanRenderBackend.h"
 #include "render/backends/vulkan/VulkanShadowMap.h"
@@ -41,6 +42,7 @@ using ModernPointShadowAtlas = VulkanPointShadowAtlas;
 using ModernEnvironmentProbe = VulkanEnvironmentProbe;
 using ModernAmbientOcclusion = VulkanAmbientOcclusion;
 using ModernAtmosphere = VulkanAtmosphere;
+using ModernRain = VulkanRain;
 using ModernCameraDepth = VulkanCameraDepth;
 using ModernTemporalAntialiasing = VulkanTemporalAntialiasing;
 using ModernMotionBlur = VulkanMotionBlur;

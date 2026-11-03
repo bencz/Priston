@@ -40,6 +40,7 @@ namespace Priston::Render
 {
 struct DirectionalShadowFrame;
 struct EnvironmentLightingFrame;
+struct RainFrame;
 class ActorFrameMesh;
 }
 
@@ -174,6 +175,8 @@ public:
     void BeginScene();
     void EndScene();
 	void CompleteWorld();
+	// The frame's rain through the world camera at camera, turned by cameraAngle (after CompleteWorld).
+	void DrawRain(const Priston::Render::RainFrame& rain, const POINT3D& camera, const POINT3D& cameraAngle);
 	void SetDirectionalShadowFrame(const Priston::Render::DirectionalShadowFrame* frame);
 	void SetEnvironmentLightingFrame(const Priston::Render::EnvironmentLightingFrame* frame);
 	void SetPointShadowFocus(const POINT3D* focus);
