@@ -19,7 +19,7 @@ inline constexpr float kNightEv100 = 4.0f;
 
 inline float PhotometricExposureEv100(int darkness, float dayEv100)
 {
-    const float night = NightLampIntensity(darkness) / NightLampIntensity(1 << 16);
+    const float night = NightLampIntensity(darkness, 0.0f) / NightLampIntensity(1 << 16, 0.0f);
     return dayEv100 + (kNightEv100 - dayEv100) * night;
 }
 

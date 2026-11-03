@@ -50,6 +50,8 @@ extern int DispPolyCnt;
 
 namespace
 {
+Priston::Presentation::WeatherPresentation ShownWeather;
+
 // The field's weather: playmain's WeatherMode (0 clear, 1 overcast, 2 rain, by the original's window and the field's
 // rules) with the cycle's kind, density and wind; clear where the weather never comes, which WeatherMode, kept across
 // a warp, does not tell.
@@ -114,6 +116,11 @@ void DrawFieldRain( int x, int y, int z, int ax, int ay, int az, const Priston::
 	const auto &frame = rain.Update( eye , player , right , seconds , weather.Rain() , weather.Wind() , radiance , surface );
 	renderDevice.DrawRain( frame , POINT3D{ x , y , z } , POINT3D{ ax , ay , az } );
 }
+}
+
+float ShownRain()
+{
+	return ShownWeather.Rain();
 }
 
 void smPlayD3D( int x, int y, int z, int ax, int ay, int az )
@@ -296,7 +303,7 @@ void smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 	// of time, weather, texture switching and field rules.
 	Priston::Render::DirectionalShadowFrame directionalShadow;
 	Priston::Render::EnvironmentLightingFrame environmentLight;
-	static Priston::Presentation::WeatherPresentation weather;
+	auto &weather = ShownWeather;
 	static bool weatherShown = false;
 	static auto environmentTimestamp = std::chrono::steady_clock::now();
 	const auto environmentNow = std::chrono::steady_clock::now();
@@ -336,6 +343,8 @@ void smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 			for(int channel = 0; channel < 3; ++channel)
 				environmentLight.colorBase[channel] = static_cast<float>(colorBase[channel]);
 			environmentLight.haze = 1.0f - std::clamp(StageField[lpCurPlayer->OnStageField]->HazeReduction, 0.0f, 1.0f);
+			environmentLight.mist = Priston::Render::MorningMist(
+				MorningMistStrength(*StageField[lpCurPlayer->OnStageField]), environmentMinute);
 			environmentLight.sky = environmentLight.sky && PhysicalSkyShown();
 			environmentLight.skyCloudCover = PhysicalSkyCloudCover();
 			const int nightSky = StageField[lpCurPlayer->OnStageField]->BackImageCode[2];

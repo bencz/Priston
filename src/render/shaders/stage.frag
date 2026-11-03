@@ -246,6 +246,9 @@ const float kSunEdge = 0.15;
 const float kSunAureole = 6.0;
 const float kSunGlowTight = 60.0;
 const float kSunGlowWide = 14.0;
+// The wide glow's falloff in the mist and the share of the disc it lets through.
+const float kSunGlowMist = 5.0;
+const float kSunThroughMist = 0.04;
 
 // The physical sky along the view ray, in classic scene light. Behind the clouds: the stars and the Milky Way, the
 // aurora and the moon, which a cloud with a body hides (they outshine a dark cloud's share of them), and the sun's disc
@@ -266,8 +269,11 @@ vec3 AtmosphereRadiance(vec3 direction)
     float angle = acos(clamp(dot(direction, uAtmosphereSun.xyz), -1.0, 1.0));
     float edge = clamp((kSunRadius - angle) / (kSunRadius * kSunEdge), 0.0, 1.0);
     float centre = clamp(1.0 - angle / kSunRadius, 0.0, 1.0);
-    float disc = kSunDiscRadiance * edge * (0.45 + 0.55 * sqrt(centre));
-    float aureole = kSunAureole * (exp(-angle * kSunGlowTight) + 0.25 * exp(-angle * kSunGlowWide));
+    // A mist veils the disc and widens the glow, so the sun shows as a soft bright patch through it.
+    float mist = uAtmosphereAir.w;
+    float disc = kSunDiscRadiance * edge * (0.45 + 0.55 * sqrt(centre)) * mix(1.0, kSunThroughMist, mist);
+    float wide = mix(kSunGlowWide, kSunGlowMist, mist);
+    float aureole = kSunAureole * (exp(-angle * kSunGlowTight) + 0.25 * exp(-angle * wide)) * (1.0 + 3.0 * mist);
     colour += uAtmosphereSunColor.rgb * veiled * above * (disc + aureole);
     colour = colour * cirrus.a + cirrus.rgb;
     // A strike lights the clouds from inside, on its side of the sky; it flashes too briefly for their history.

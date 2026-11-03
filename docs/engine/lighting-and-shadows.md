@@ -367,7 +367,7 @@ the C++ structure and the block must change together. These are runtime GPU cons
 | 1776 | 16 | atmosphereNight | X cosine of the moon's angular radius, Y the stars' brightness, Z the starry sky's turn (radians), W the aurora's brightness |
 | 1792 | 16 | cloudShadow | The [clouds' shadow map](sky-and-atmosphere.md#clouds) on outdoor surfaces: X its extent (0: none) and YZ its centre in world units, W the shadow's strength (the sun's share through the weather's clouds) |
 | 1808 | 16 | atmosphereEffects | X the rainbow (0..1), Y how far the cloud deck closes the low sky, Z the grey of an overcast sky without drawn clouds, W the cirrus cover |
-| 1824 | 16 | atmosphereAir | RGB the air's optical depth straight up (the stars' extinction toward the horizon), W unused |
+| 1824 | 16 | atmosphereAir | RGB the air's optical depth straight up (the stars' extinction toward the horizon), W the morning mist veiling the sun |
 | 1840 | 16 | atmosphereDrift | XY the cirrus's drift (km, wrapping every `kCirrusTile`), Z the sky's clock (seconds, wrapping every `kSkyClockPeriod`: the aurora's waving and the stars' twinkle), W 1 while the clouds' image holds clouds |
 | 1856 | 16 | atmosphereFlash | XYZ the unit direction of a lightning strike's glow on the clouds, W its radiance (sky-view units, 0: none) |
 
@@ -1465,16 +1465,19 @@ GLB stages author these lamps as `KHR_lights_punctual` point lights; node
 extras select NIGHT, LENS and OBJ (see the
 [GLB authoring guide](glb-authoring.md#9-lamps-stages-only)).
 
-NIGHT lamps use the interpolated DarkLevel, not the binary NightDayTime flag:
+NIGHT lamps use the interpolated DarkLevel, not the binary NightDayTime flag,
+and the rain the client shows (`ShownRain`, 0..1), which lights them by day as
+in Etervale:
 
 ```text
 t = clamp((DarkLevel - 24) / 120, 0, 1)
-intensity = 0.90 * t*t * (3 - 2*t)
+intensity = 0.90 * max(t*t * (3 - 2*t), rain)
 registeredChannel = trunc(authoredChannel * intensity)
 ```
 
-They are off through darkness 24, fade smoothly during twilight and reach 90%
-of authored intensity at darkness 144. The same curve naturally fades them
+They are off through darkness 24 in a dry day, fade smoothly during twilight
+and reach 90% of authored intensity at darkness 144 or in a downpour. The
+exposure's night blend takes the curve without the rain. The same curve naturally fades them
 out as the environment brightens. Non-NIGHT dynamic map lights retain their
 existing `(channel * DarkLevel) >> 8` scaling. No world-clock or sky-file values
 are changed by this presentation policy. `presentation/environment/StageLighting.h`

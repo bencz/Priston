@@ -92,6 +92,23 @@ inline constexpr float kRainbowRadius = 0.73f;
 inline constexpr float kRainbowLeastSun = 0.05f;
 inline constexpr float kRainbowSunFade = 0.1f;
 float RainbowStrength(float sunThrough, float rain, float sunElevation);
+
+// The morning mist (after Etervale's): a field's strength times the hour's share, rising from kMistStartMinute to its
+// thickest at kMistPeakMinute and lifting by kMistEndMinute (game minutes of the day).
+inline constexpr float kMistStartMinute = 3.0f * 60.0f;
+inline constexpr float kMistPeakMinute = 4.5f * 60.0f;
+inline constexpr float kMistEndMinute = 8.0f * 60.0f;
+float MorningMist(float strength, float dayMinute);
+// The weather's distance fog over the field's: in full rain it starts at kRainFogStart of its distance and grows
+// kRainFogDensity times as dense; a mist of strength 1 at its thickest brings it to 1 / (1 + kMistFogNear) of its
+// distance and makes it 1 + kMistFogDensity times as dense, and the volumetric light's air 1 + kMistShafts times, so a
+// low morning sun draws shafts through it. startScale scales the fog's start, densityScale its rate.
+inline constexpr float kRainFogStart = 0.35f;
+inline constexpr float kRainFogDensity = 4.0f;
+inline constexpr float kMistFogNear = 2.0f;
+inline constexpr float kMistFogDensity = 2.0f;
+inline constexpr float kMistShafts = 3.0f;
+void WeatherFog(float rain, float mist, float *startScale, float *densityScale);
 // Share of the sky's colour painted distant scenery (hills) takes through the air.
 inline constexpr float kSceneryAerial = 0.35f;
 // Moonlight of the stylized night relative to the sun, its tint, and the

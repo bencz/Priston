@@ -1,4 +1,5 @@
 #include "render/scene/RenderSystem.h"
+#include "render/shared/Atmosphere.h"
 #include "render/shared/AmbientOcclusion.h"
 #include "render/shared/TemporalAntialiasing.h"
 
@@ -98,7 +99,14 @@ namespace Priston::Render
 		else
 			std::fill(std::begin(constants.localProbeCenter), std::end(constants.localProbeCenter), 0.0f);
 		if(constants.ambientOcclusion[0] > 0.5f)
+		{
 			constants.fogParameters[3] = 1.0f - std::clamp(environmentLighting_.haze, 0.0f, 1.0f);
+			float startScale = 1.0f, densityScale = 1.0f;
+			if(environmentLighting_.enabled)
+				WeatherFog(environmentLighting_.skyRain, environmentLighting_.mist, &startScale, &densityScale);
+			constants.fogParameters[1] *= startScale;
+			constants.fogParameters[2] *= densityScale;
+		}
 		PopulateAmbientOcclusion(constants);
 		if(constants.atmosphere[0] > 0.5f)
 			PopulateAtmosphere(constants);

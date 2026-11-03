@@ -13,6 +13,8 @@ void ConfigureRicarten(int& cnt)
 	sField[cnt].BackMusicCode	= BGM_CODE_TOWN2;
 	sField[cnt].ServerCode		= PLAY_SERVER_CODE_MAIN;
 	sField[cnt].HazeReduction	= 0.2f;
+	// Ricarten stands in the clouds: a light mist of its own in the mornings.
+	sField[cnt].MorningMist		= 0.8f;
 
 	sField[cnt].AddStageObject( "ricarten\\v-ani01.ASE" );
 	sField[cnt].AddStageObject( "ricarten\\v-ani02.ASE" );

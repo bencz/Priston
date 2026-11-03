@@ -150,6 +150,9 @@ public:
 	// Presentation only: share of the air's haze (volumetric light and
 	// distance fog) removed in this field; zero keeps all of it.
 	float	HazeReduction;
+	// Presentation only: the morning mist's strength (MorningMistStrength); zero takes a forest's for a forest and
+	// none elsewhere.
+	float	MorningMist;
 
 	const char	*lpStageObjectName[FIELD_STAGE_OBJ_MAX];		//배경 보조 오브젝트
 	DWORD	StgObjBip[FIELD_STAGE_OBJ_MAX];					//배경 보조 오브젝트 BIP애니메이션 사용유무
@@ -221,6 +224,12 @@ int WarpCastleField( int MasterClan , int *dx, int *dz );
 
 
 extern sFIELD	sField[ FIELD_MAX ];
+
+// The morning mist of a field (1 a forest's).
+inline float MorningMistStrength( const sFIELD &field )
+{
+	return field.MorningMist>0.0f ? field.MorningMist : field.State==FIELD_STATE_FOREST ? 1.0f : 0.0f;
+}
 extern int	PrisonX;		//감옥위치
 extern int	PrisonZ;		//감옥위치
 extern RECT	PrisonRect;		//감옥 지역

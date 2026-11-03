@@ -1,5 +1,6 @@
 #include "render/scene/RenderSystem.h"
 #include "render/shared/AmbientOcclusion.h"
+#include "render/shared/Atmosphere.h"
 #include "render/shared/DepthOfField.h"
 #include "render/shared/TemporalAntialiasing.h"
 #include "render/shared/VolumetricLighting.h"
@@ -82,7 +83,8 @@ namespace Priston::Render
 				kVolumetricLowSlices : kVolumetricSlices, &volumetricConstants_))
 			return;
 		// The field's haze scales the air's density for the sun and the lamps.
-		volumetricConstants_.sunlight[3] *= std::max(environmentLighting_.haze, 0.0f);
+		volumetricConstants_.sunlight[3] *= std::max(environmentLighting_.haze, 0.0f) *
+			(1.0f + kMistShafts * std::max(environmentLighting_.mist, 0.0f));
 		const unsigned int lamps = SelectVolumetricLamps(volumetricLamps_, frameCamera_, frameCameraPosition_,
 			environmentLighting_.enabled ? environmentLighting_.lampRadiance : 0.0f,
 			&volumetricConstants_);

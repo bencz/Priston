@@ -91,6 +91,8 @@ float GetInterpolatedGameTimeOfDayMinutes();
 bool FieldTakesWeather( int stageField );
 // Changes whenever a stage is installed into smGameStage (its collision changes).
 extern unsigned int StageCollisionGeneration;
+// The rain the client shows (0..1, WorldPresentation).
+float ShownRain();
 
 extern DWORD	UseEtherCoreCode;	//에티르 코어 사용
 

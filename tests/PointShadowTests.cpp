@@ -21,29 +21,32 @@ void Run()
 {
     using namespace Priston::Render;
     using Priston::Presentation::NightLampIntensity;
-    Require(NightLampIntensity(-100) == 0 && NightLampIntensity(24) == 0, "lamp lit in daylight");
+    Require(NightLampIntensity(-100, 0.0f) == 0 && NightLampIntensity(24, 0.0f) == 0, "lamp lit in daylight");
     float previous = 0;
     for(int darkness = 0; darkness <= 300; ++darkness)
     {
-        const float intensity = NightLampIntensity(darkness);
+        const float intensity = NightLampIntensity(darkness, 0.0f);
         Require(intensity >= previous && intensity <= 0.90001f, "lamp fade is not bounded/monotonic");
         Require(intensity - previous < 0.012f, "lamp intensity jumped at night boundary");
         previous = intensity;
     }
-    Require(std::fabs(NightLampIntensity(144) - 0.9f) < 0.00001f, "full-night lamp intensity changed");
-    Require(NightLampIntensity(60) < 0.2f, "twilight lamp remains too strong");
+    Require(std::fabs(NightLampIntensity(144, 0.0f) - 0.9f) < 0.00001f, "full-night lamp intensity changed");
+    Require(NightLampIntensity(60, 0.0f) < 0.2f, "twilight lamp remains too strong");
+    // The rain lights the lamps by day too, fully in a downpour.
+    Require(NightLampIntensity(0, 1.0f) == 0.9f && std::fabs(NightLampIntensity(0, 0.5f) - 0.45f) < 1e-6f &&
+        NightLampIntensity(144, 0.2f) == NightLampIntensity(144, 0.0f), "the rain does not light the lamps");
 
     using Priston::Presentation::ResolveLampGlow;
     const auto hiddenGlow = ResolveLampGlow(0, 1);
     Require(hiddenGlow.haloAmplitude == 0 && hiddenGlow.coreAmplitude == 0,
         "Occluded lamp still draws a screen-space glow through the wall");
-    const auto daylightGlow = ResolveLampGlow(1, NightLampIntensity(24));
+    const auto daylightGlow = ResolveLampGlow(1, NightLampIntensity(24, 0.0f));
     Require(daylightGlow.haloAmplitude == 0 && daylightGlow.coreAmplitude == 0,
         "Night lamp glows in daylight");
     for(int step = 0; step <= 100; ++step)
     {
         const float visible = step / 100.0f;
-        const auto glow = ResolveLampGlow(visible, NightLampIntensity(144));
+        const auto glow = ResolveLampGlow(visible, NightLampIntensity(144, 0.0f));
         Require(std::fabs(glow.haloAmplitude * glow.haloAmplitude - 0.18f * 0.9f * visible) < 1e-6f &&
             std::fabs(glow.coreAmplitude * glow.coreAmplitude - 0.60f * 0.9f * visible) < 1e-6f,
             "ADDCOLOR squared the lamp visibility/twilight fade");

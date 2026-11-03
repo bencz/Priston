@@ -200,6 +200,17 @@ rain's particles and sound, and gather the clouds; the flash adds cold sky light
 that doubles a storm's light at its peak without moving the exposure, and
 lights the clouds from inside on the strike's side of the sky.
 
+Fog and mist (after Etervale's weather fog): in full rain the field's distance
+fog starts at 35% of its distance and grows four times as dense
+(`WeatherFog`, applied at replay to the frame's world draws). A morning mist
+rises on forests (strength 1) and Ricarten (0.8, `sFIELD::MorningMist`,
+`MorningMistStrength`) from 3:00, is thickest at 4:30 and lifts by 8:00
+(`MorningMist`); at its thickest it brings the fog to a third of its distance,
+three times as dense, makes the volumetric light's air four times as dense, so a
+low morning sun draws shafts through it, and veils the sun's disc to 4% while
+widening its glow (`atmosphereAir.w`). The rain also lights the night lamps
+([lighting and shadows](lighting-and-shadows.md)).
+
 Snow belongs to the sky, not to the weather: under a snow sky (`IsSnowSky`: the
 `DAYSNOW`, `GLOWSNOW` and `NIGHTSNOW` backdrops of Ice 1, Ice 2 and Ice Ura), at
 every hour, the field tick (`playmain.cpp`) keeps one `AssaNatureSnow` running
@@ -471,5 +482,4 @@ storm, the rainbow and the aurora.
 
 Limits: one cumulus layer below the cirrus (no towering cumulonimbus); the cloud
 light takes the sky's light from two directions, not an irradiance probe;
-painted haze bands keep their colours; one viewer altitude for the whole map;
-no morning mist of Etervale yet.
+painted haze bands keep their colours; one viewer altitude for the whole map.

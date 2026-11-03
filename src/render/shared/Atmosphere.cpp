@@ -34,6 +34,24 @@ float RainbowStrength(float sunThrough, float rain, float sunElevation)
     return light * falling * low;
 }
 
+float MorningMist(float strength, float dayMinute)
+{
+    if(!(strength > 0.0f))
+        return 0.0f;
+    const float rising = std::clamp((dayMinute - kMistStartMinute) / (kMistPeakMinute - kMistStartMinute), 0.0f, 1.0f);
+    const float lifting = std::clamp((kMistEndMinute - dayMinute) / (kMistEndMinute - kMistPeakMinute), 0.0f, 1.0f);
+    const float share = std::min(rising, lifting);
+    return strength * share * share * (3.0f - 2.0f * share);
+}
+
+void WeatherFog(float rain, float mist, float *startScale, float *densityScale)
+{
+    rain = std::clamp(rain, 0.0f, 1.0f);
+    mist = std::max(mist, 0.0f);
+    *startScale = (1.0f + (kRainFogStart - 1.0f) * rain) / (1.0f + kMistFogNear * mist);
+    *densityScale = (1.0f + (kRainFogDensity - 1.0f) * rain) * (1.0f + kMistFogDensity * mist);
+}
+
 AtmosphereParameters AtmosphereForTurbidity(float turbidity)
 {
     AtmosphereParameters atmosphere;

@@ -158,6 +158,7 @@ namespace Priston::Render
 			constants.atmosphereMoon[c] = atmosphereConstants_.toMoon[c];
 			constants.atmosphereAir[c] = atmosphereAir_[c];
 		}
+		constants.atmosphereAir[3] = std::clamp(environmentLighting_.mist, 0.0f, 1.0f);
 		// The moon's disc follows its light's fade.
 		constants.atmosphereMoon[3] = kAtmosphereRadianceScale * kMoonDiscRadiance *
 			std::clamp(atmosphereConstants_.toMoon[3] / kMoonSkyIlluminance, 0.0f, 1.0f);

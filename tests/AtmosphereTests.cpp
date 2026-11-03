@@ -372,6 +372,18 @@ void TestSkyEffects()
     std::printf("Rainbow: light rain %.2f, no rain %.2f, downpour %.2f, high sun %.2f, set sun %.2f, overcast %.2f\n",
         RainbowStrength(1.0f, 0.2f, low), RainbowStrength(1.0f, 0.0f, low), RainbowStrength(1.0f, 1.0f, low),
         RainbowStrength(1.0f, 0.2f, 1.0f), RainbowStrength(1.0f, 0.2f, -0.05f), RainbowStrength(0.0f, 0.2f, low));
+    // The morning mist rises from 3:00, is thickest at 4:30 and lifts by 8:00; rain and mist bring the fog nearer and
+    // make it denser.
+    Require(MorningMist(1.0f, 179.0f) == 0.0f && MorningMist(0.8f, 270.0f) == 0.8f && MorningMist(1.0f, 480.0f) == 0.0f &&
+        MorningMist(1.0f, 375.0f) > 0.4f && MorningMist(1.0f, 375.0f) < 0.6f && MorningMist(0.0f, 270.0f) == 0.0f,
+        "The morning mist does not follow the hours");
+    float startScale = 0.0f, densityScale = 0.0f;
+    WeatherFog(1.0f, 0.0f, &startScale, &densityScale);
+    Require(std::abs(startScale - kRainFogStart) < 1e-6f && std::abs(densityScale - kRainFogDensity) < 1e-6f, "The rain's fog");
+    WeatherFog(0.0f, 1.0f, &startScale, &densityScale);
+    Require(std::abs(startScale - 1.0f / 3.0f) < 1e-6f && std::abs(densityScale - 3.0f) < 1e-6f, "The mist's fog");
+    WeatherFog(0.0f, 0.0f, &startScale, &densityScale);
+    Require(startScale == 1.0f && densityScale == 1.0f, "A clear day changed the field's fog");
     Require(RainbowStrength(1.0f, 0.2f, low) > 0.99f && RainbowStrength(1.0f, 0.0f, low) == 0.0f &&
         RainbowStrength(1.0f, 1.0f, low) == 0.0f && RainbowStrength(1.0f, 0.2f, 1.0f) == 0.0f &&
         RainbowStrength(1.0f, 0.2f, -0.05f) == 0.0f && RainbowStrength(0.0f, 0.2f, low) == 0.0f,

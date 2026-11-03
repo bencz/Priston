@@ -135,8 +135,9 @@ struct Sky
     float moon = 0.0f;
     // Fair-weather cloud cover and the weather's cloud and rain blends.
     float cover = 0.0f, cloud = 0.0f, rain = 0.0f;
-    // A lightning flash, its strike toward +z.
+    // A lightning flash, its strike toward +z, and the morning mist.
     float flash = 0.0f;
+    float mist = 0.0f;
     bool enabled = true;
 };
 
@@ -192,6 +193,7 @@ public:
         environment.skyCloud = sky.cloud;
         environment.skyRain = sky.rain;
         environment.skyFlash = sky.flash;
+        environment.mist = sky.mist;
         std::copy_n(sky.toSun, 3, environment.skyToSun);
         std::copy_n(sky.toMoon, 3, environment.skyToMoon);
         environment.skySunIlluminance = 1.0f;
@@ -289,6 +291,14 @@ void Run(Priston::Platform::NativeWindowHandle window)
         Require(Luminance(horizon) > Luminance(zenith) && horizon[2] / horizon[0] < zenith[2] / zenith[0],
             "The horizon is not brighter and paler than the zenith" + Describe(horizon) + Describe(zenith));
         Require(Luminance(atSun) > 250.0, "The sun's disc is missing" + Describe(atSun));
+        // The morning mist widens the sun's glow into a soft bright patch.
+        Sky misty = noon;
+        misty.mist = 1.0f;
+        const auto mistyFar = scene.Frame(misty, Direction(20, 45), true);
+        std::printf("Mist: twenty-five degrees from the sun%s against%s\n", Describe(mistyFar).c_str(),
+            Describe(glowFar).c_str());
+        Require(Luminance(mistyFar) > Luminance(glowFar) + 20.0, "The mist does not widen the sun's glow" +
+            Describe(mistyFar) + Describe(glowFar));
         Require(Luminance(glow) > Luminance(glowFar) + 20.0 && Luminance(glowFar) > Luminance(opposite) + 5.0,
             "The sun's aureole does not fade away from the disc" + Describe(glow) + Describe(glowFar) +
             Describe(opposite));

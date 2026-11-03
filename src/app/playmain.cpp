@@ -656,7 +656,7 @@ int DrawLightImage(Priston::World::Stage *stage, int cameraX, int cameraY, int c
         const auto world = light.position + stage->Model()->Data().origin;
         const POINT3D position{Priston::WorldToFixed(world.x), Priston::WorldToFixed(world.y), Priston::WorldToFixed(world.z)};
 		if((light.flags & smLIGHT_TYPE_LENS) == 0 ||
-			((light.flags & smLIGHT_TYPE_NIGHT) != 0 && Priston::Presentation::NightLampIntensity(DarkLevel) <= 0.0f))
+			((light.flags & smLIGHT_TYPE_NIGHT) != 0 && Priston::Presentation::NightLampIntensity(DarkLevel, ShownRain()) <= 0.0f))
 			continue;
 
 		const int dx = (cameraX - position.x) >> FLOATNS;
@@ -738,7 +738,7 @@ int DrawLightImage()
 		const DrawLightEntry &draw = DrawLight[index];
 		const float visible = std::clamp(visibility[index], 0.0f, 1.0f);
 		const float lampIntensity = (draw.light->flags & smLIGHT_TYPE_NIGHT) ?
-			Priston::Presentation::NightLampIntensity(DarkLevel) : 1.0f;
+			Priston::Presentation::NightLampIntensity(DarkLevel, ShownRain()) : 1.0f;
 		const auto glow = Priston::Presentation::ResolveLampGlow(visible, lampIntensity);
 		// A compact core and restrained halo share the source's visibility. Do not
 		// replace an occluded source with a bright sprite drawn through the wall.
@@ -824,9 +824,9 @@ int SetStageDynLight(Priston::World::Stage *lpStage , int x, int y, int z)
 				//작 성 자 : 오 영 석
 				Priston::Render::projectedGeometry.AddDynamicLight( light.flags,
 										  position.x,position.y,position.z,
-										  Priston::Presentation::NightLampChannel(red, DarkLevel),
-						Priston::Presentation::NightLampChannel(green, DarkLevel),
-						Priston::Presentation::NightLampChannel(blue, DarkLevel),
+										  Priston::Presentation::NightLampChannel(red, DarkLevel, ShownRain()),
+						Priston::Presentation::NightLampChannel(green, DarkLevel, ShownRain()),
+						Priston::Presentation::NightLampChannel(blue, DarkLevel, ShownRain()),
 										  0, range, sourceRadius );
 				//######################################################################################
 			}

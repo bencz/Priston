@@ -200,6 +200,9 @@ namespace Render
 		// The field's share of the air's haze: scales the volumetric density
 		// and the classic distance fog of world draws.
 		float haze = 1.0f;
+		// The morning mist (0..1, MorningMist): it thickens the distance fog and
+		// the volumetric light's air and veils the sun.
+		float mist = 0.0f;
 		// Physical sky: the sun's and the moon's directions along their true
 		// arcs (toSun above keeps shadows short) and their illuminance relative
 		// to the sun at noon; turbidity scales the aerosols of a clear day.
@@ -402,7 +405,8 @@ namespace Render
 		// x the rainbow (0..1), y how far the cloud deck closes the low sky,
 		// z the grey of an overcast sky without drawn clouds, w the cirrus cover.
 		float atmosphereEffects[4] = {};
-		// rgb the air's optical depth straight up, w unused.
+		// rgb the air's optical depth straight up, w the morning mist (0..1)
+		// veiling the sun.
 		float atmosphereAir[4] = {};
 		// xy the cirrus's drift (km, wrapping every kCirrusTile), z the sky's
 		// clock (seconds, wrapping every kSkyClockPeriod), w one while the

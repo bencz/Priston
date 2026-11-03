@@ -128,7 +128,7 @@ layout(std140, binding = 37) uniform StageView
     // x the rainbow (0..1), y how far the cloud deck closes the low sky, z the
     // grey of an overcast sky without drawn clouds, w the cirrus cover.
     vec4 uAtmosphereEffects;
-    // rgb the air's optical depth straight up.
+    // rgb the air's optical depth straight up, w the morning mist veiling the sun.
     vec4 uAtmosphereAir;
     // xy the cirrus's drift (km, wrapping every kCirrusTile), z the sky's clock
     // (seconds, wrapping every kSkyClockPeriod), w one while the clouds' image

@@ -293,7 +293,7 @@ void Run(Priston::Platform::NativeWindowHandle window, const std::filesystem::pa
         for(unsigned c = 0; c < 3; ++c)
         {
             const int channel = int(std::lround(rgb[c] * 255));
-            output.color[c] = float(lamp.flags & smLib3d::LightNight ? Priston::Presentation::NightLampChannel(channel, 145) : (channel * 145) >> 8);
+            output.color[c] = float(lamp.flags & smLib3d::LightNight ? Priston::Presentation::NightLampChannel(channel, 145, 0.0f) : (channel * 145) >> 8);
         }
         output.castsShadow = true;
     }

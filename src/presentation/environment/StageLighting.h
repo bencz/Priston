@@ -8,15 +8,18 @@ namespace Priston::Presentation
 {
 // DarkLevel is the interpolated environment darkness, not the binary game-hour
 // switch. Keep lamps and their additive lens sprites on the same smooth curve.
-inline float NightLampIntensity(int darkness)
+// The shown rain (0..1) lights them too, fully in a downpour (Etervale's lamps
+// in the rain).
+inline float NightLampIntensity(int darkness, float rain)
 {
     const float t = std::clamp((static_cast<float>(darkness) - 24.0f) / 120.0f, 0.0f, 1.0f);
-    return 0.9f * t * t * (3.0f - 2.0f * t);
+    const float wet = std::isfinite(rain) ? std::clamp(rain, 0.0f, 1.0f) : 0.0f;
+    return 0.9f * std::max(t * t * (3.0f - 2.0f * t), wet);
 }
 
-inline int NightLampChannel(int channel, int darkness)
+inline int NightLampChannel(int channel, int darkness, float rain)
 {
-    return static_cast<int>(channel * NightLampIntensity(darkness));
+    return static_cast<int>(channel * NightLampIntensity(darkness, rain));
 }
 
 // Presentation-only lens glow, independent of the lamp's range/light energy.
