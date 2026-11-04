@@ -82,6 +82,10 @@ void CheckArithmetic()
             "XP arithmetic wrapped");
     Require(Subtract(105, 10, 100) == 100 && Percent(Maximum, 100) == Maximum &&
             Percent(Maximum, 200) == Maximum, "XP floor or multiplier overflowed");
+    Require(EventExperience(1000, 500) == 5000 && EventExperience(1000, 100) == 1000 &&
+            EventExperience(1000, 150) == 1500 && EventExperience(1000, 0) == 1000 &&
+            EventExperience(1000, -50) == 1000 && EventExperience(Maximum, 500) == Maximum,
+            "the experience event is not a percent of the kill");
     Require(Progress(Maximum - 5, Maximum - 10, Maximum) == 0.5 &&
             Progress(1, 5, 10) == 0.0 && Progress(Maximum, 1, 10) == 1.0,
             "XP progress lost precision before subtracting thresholds");

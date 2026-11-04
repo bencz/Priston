@@ -503,7 +503,7 @@ All event keys populate `rsServerConfig` integer fields. Absent key = event disa
 | `*EVENT_SANTAGOBLIN` | `*산타고블린_이벤트` | `Event_SantaGoblin` | 5 | Santa Goblin event |
 | `*EVENT_SUMMER_CHICKEN` | `*삼계탕_이벤트` | `Event_SummerChicken` | 5 | Summer Chicken (samgyetang) event |
 | `*EVENT_PCBANG_PET` | `*피시방펫_이벤트` | `Event_PCBangPet` | 1 | PC-bang pet event |
-| `*EVENT_EXPUP` | `*경험치업_이벤트` | `Event_ExpUp` | 120 | EXP rate multiplier; **clamped** to {100,200,300,400} (`src/app/config/fileread.cpp:1993-2000`) |
+| `*EVENT_EXPUP` | `*경험치업_이벤트` | `Event_ExpUp` | 100 | Percent of every kill's EXP (`Priston::Experience::EventExperience`): 100 = x1, 500 = x5; absent or not positive = x1 |
 | `*EVENT_HALLOWEEN` | `*선물상자_이벤트` | `Event_GiftBox` | 0 | Gift Box / Halloween event |
 | `*EXP_GAMETIME` | `*시간경험치` | `ExpGameTimeMode` | 1 | Time-based EXP mode |
 | `*EVENT_BLESSCASTLE` | `*블레스캐슬` | `BlessCastleMode` | 1 | Bless Castle (siege) mode |
@@ -541,7 +541,7 @@ The shipped `bin/Server/hotuk_server.ini` (converted from EUC-KR):
 *ENABLE_PARTYITEM                               // flag: party item sharing
 *DEFAULT_ITEM_USER                              // flag: give starter items
 *EVENT_POTION  5                                // potion event rate = 5
-*EVENT_EXPUP  30000   // clamped to 400 (>= 400 range)
+*EVENT_EXPUP  500     // every kill gives 500% EXP (x5)
 *EVENT_DEFENSEOFF 2                             // defense-off event mode 2
 *EVENT_BLESSCASTLE                              // flag: enable Bless Castle
 *EVENT_SIEGE_TIME 2 15                          // siege: day=2, hour=15
@@ -792,7 +792,7 @@ HoBaram effect system (client only)
 
 5. **`*ENABLE_SERVER_EXP` with no argument defaults to 50** (not 1 or 100). With argument, the value is stored as-is.
 
-6. **`*EVENT_EXPUP` is clamped** to one of {100, 200, 300, 400} at `src/app/config/fileread.cpp:1993-2000`. The default value (no arg) is 120 which falls in the 100–199 range and is clamped to 100. The sample ini has `30000` which is clamped to 400.
+6. **`*EVENT_EXPUP` is a plain percent** of the kill's EXP: 100 is x1, 250 is x2.5, 500 is x5. The key with no argument is 100; without the key, or with a value that is not positive, kills give x1. The character save check scales its per-save limit (`CheckPlayExpTable`) by the same percent.
 
 7. **All ODBC credentials are stored in plaintext** in `hotuk_server.ini`. The sample has password `@pi31415`.
 

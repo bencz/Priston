@@ -159,11 +159,7 @@ When a player kills a monster, the server executes the EXP part of `rsOpen_Monst
    ```
    This reduction is written into the killed monster instance's `smMonsterInfo.GetExp` and is not restored afterwards.
 
-3. **Server event EXP multiplier** (`OnSever.cpp:9046` onward, `rsServerConfig.Event_ExpUp`): Before multiplying, the current `GetExp` is saved in `std::int64_t ExpBack`; after dispatch, `GetExp` is restored from `ExpBack` so the multiplier does not accumulate across kills of the same instance. Tiered multipliers based on server config value:
-   - `Event_ExpUp >= 100 && < 200`: EXP × 2 (100% bonus)
-   - `Event_ExpUp >= 200 && < 300`: EXP × 3 (200% bonus)
-   - `Event_ExpUp >= 300 && < 400`: EXP × 4 (300% bonus)
-   - `Event_ExpUp >= 400`: EXP × 5 (400% bonus)
+3. **Server event EXP multiplier** (`rsOpen_MonsterItemExp`, `rsServerConfig.Event_ExpUp`): Before multiplying, the current `GetExp` is saved in `std::int64_t ExpBack`; after dispatch, `GetExp` is restored from `ExpBack` so the multiplier does not accumulate across kills of the same instance. `*EVENT_EXPUP` is a percent (`Priston::Experience::EventExperience`): 100 = x1, 500 = x5 (the shipped `hotuk_server.ini`); without the key, or with a value that is not positive, kills give x1.
 
 4. **Level-difference scaling** (`srGetTotalExp()`, `OnSever.cpp:8337`): Applied to the (event-multiplied) EXP when the award is built, using `abs(monster_level - player_level)`:
    ```

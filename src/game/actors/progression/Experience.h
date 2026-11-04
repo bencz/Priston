@@ -45,6 +45,13 @@ constexpr std::uint64_t Percent(std::uint64_t value, int percent) noexcept
     return Add(whole * multiplier, (value % 100) * multiplier / 100);
 }
 
+// The server's experience event (*EVENT_EXPUP): a percent of every kill's experience, 100 = x1. A server without the
+// key, or with a value that is not positive, gives x1.
+constexpr std::uint64_t EventExperience(std::uint64_t value, int percent) noexcept
+{
+    return percent > 0 ? Percent(value, percent) : value;
+}
+
 inline double Progress(std::uint64_t value, std::uint64_t lower, std::uint64_t upper) noexcept
 {
     if (upper <= lower || value <= lower) return 0.0;

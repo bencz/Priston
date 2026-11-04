@@ -8648,23 +8648,13 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 	}
 
 	std::int64_t	ExpBack = 0;
-//ÇØ¿Ü
 
 	if ( rsServerConfig.Event_ExpUp ) {
 		ExpBack = lpChar->smMonsterInfo.GetExp;
-
-		if(rsServerConfig.Event_ExpUp >= 100 && rsServerConfig.Event_ExpUp < 200)
-			lpChar->smMonsterInfo.GetExp += (lpChar->smMonsterInfo.GetExp*100)/100;
-		else if(rsServerConfig.Event_ExpUp >= 200 && rsServerConfig.Event_ExpUp < 300)
-			lpChar->smMonsterInfo.GetExp += (lpChar->smMonsterInfo.GetExp*200)/100;
-		else if(rsServerConfig.Event_ExpUp >= 300 && rsServerConfig.Event_ExpUp < 400)
-			lpChar->smMonsterInfo.GetExp += (lpChar->smMonsterInfo.GetExp*300)/100;
-		else if(rsServerConfig.Event_ExpUp >= 400)
-			lpChar->smMonsterInfo.GetExp += (lpChar->smMonsterInfo.GetExp*400)/100;
-		else
-			lpChar->smMonsterInfo.GetExp += (lpChar->smMonsterInfo.GetExp*100)/100;
-
-//#endif
+		if ( ExpBack>0 )
+			lpChar->smMonsterInfo.GetExp = static_cast<std::int64_t>( std::min<std::uint64_t>(
+				Priston::Experience::EventExperience( static_cast<std::uint64_t>( ExpBack ) , rsServerConfig.Event_ExpUp ) ,
+				static_cast<std::uint64_t>( INT64_MAX ) ) );
 	}
 
 

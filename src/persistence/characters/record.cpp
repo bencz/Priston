@@ -2798,8 +2798,7 @@ int rsRECORD_DBASE::RecvRecordDataFromClient( TRANS_RECORD_DATAS *lpTransRecord 
 			if ( expTableIndex>=expTableSize ) expTableIndex = expTableSize-1;
 			exp2 = CheckPlayExpTable[expTableIndex];
 
-			if ( rsServerConfig.Event_ExpUp )
-				exp2 = Priston::Experience::Percent(exp, rsServerConfig.Event_ExpUp);		//경험치업 이벤트일때
+			exp2 = Priston::Experience::EventExperience(exp2, rsServerConfig.Event_ExpUp);		//경험치업 이벤트일때
 
 			if ( rsServerConfig.ExpFixMode>0 )
 			{

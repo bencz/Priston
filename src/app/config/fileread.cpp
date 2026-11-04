@@ -1868,18 +1868,7 @@ int SetServerConfig( char *decode , char *lpPoint )
 		lstrcmpi( decode , "*EVENT_EXPUP" )==0 ) ) {
 
 		p=GetConfigWord(strBuff,p);
-		if ( strBuff[0] )
-			rsServerConfig.Event_ExpUp = atoi( strBuff );
-		else
-			rsServerConfig.Event_ExpUp = 120;
-
-// ÇØ¿Ü
-
-		if		( rsServerConfig.Event_ExpUp >= 100 && rsServerConfig.Event_ExpUp < 200 )	{ rsServerConfig.Event_ExpUp=100; }
-		else if ( rsServerConfig.Event_ExpUp >= 200 && rsServerConfig.Event_ExpUp < 300 )	{ rsServerConfig.Event_ExpUp=200; }
-		else if ( rsServerConfig.Event_ExpUp >= 300 && rsServerConfig.Event_ExpUp < 400 )	{ rsServerConfig.Event_ExpUp=300; }
-		else if ( rsServerConfig.Event_ExpUp >= 400)										{ rsServerConfig.Event_ExpUp=400; }
-		else																				{ rsServerConfig.Event_ExpUp=100; }
+		rsServerConfig.Event_ExpUp = strBuff[0] ? atoi( strBuff ) : 100;
 
 		flag++;
 	}
