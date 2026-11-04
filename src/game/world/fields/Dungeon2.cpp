@@ -20,14 +20,10 @@ void ConfigureDungeon2(int& cnt)
 	sField[cnt].AddWarpGate( -8019 , -25768, 21 , 64 , 32 );					//던전3충 입구 1
 	sField[cnt].AddWarpOutGate( &sField[cnt+1] , 1810, -28802 , 0 );			//던전3층 출구 1
 	//sField[cnt].AddWarpOutGate( &sField[cnt+1] , 1805, -28845 , 90 );			//던전3층 출구 1
-//	sField[cnt].WarpGate[ sField[cnt].WarpGateActiveNum ].LimitLevel = 60;		//레벨제한 ( 50 )
-	sField[cnt].WarpGate[ sField[cnt].WarpGateActiveNum ].LimitLevel = FieldLimitLevel_Table[cnt+1];
 
 	sField[cnt].AddWarpGate( -3918 , -27988, 21 , 64 , 32 );					//던전3충 입구 2
 	//sField[cnt].AddWarpOutGate( &sField[cnt+1] , 1805, -28845 , 90 );			//던전3층 출구 2
 	sField[cnt].AddWarpOutGate( &sField[cnt+1] , 1810, -28802 , 0 );			//던전3층 출구 1
-//	sField[cnt].WarpGate[ sField[cnt].WarpGateActiveNum ].LimitLevel = 60;		//레벨제한 ( 50 )
-	sField[cnt].WarpGate[ sField[cnt].WarpGateActiveNum ].LimitLevel = FieldLimitLevel_Table[cnt+1];
 	
 
 	//Dungeon 3

@@ -20,8 +20,6 @@ void ConfigureIceUra(int& cnt)
 	sField[cnt].AddWarpGate( 30407 , 22232 , 1349 , 64 , 32 );					// 입구
 	sField[cnt].AddWarpOutGate( &sField[cnt] , 30610, 22164, 1304 );			// 출구
 	sField[cnt].WarpGate[ sField[cnt].WarpGateActiveNum ].SpecialEffect = 2;	//특수효과 
-	sField[cnt].LimitLevel = 90;									//레벨 제한 ( 80 ) - 유라빌리지
-	sField[cnt].LimitLevel = FieldLimitLevel_Table[cnt];
 	sField[cnt].FieldSight = 1;										//필드 시야
 
 

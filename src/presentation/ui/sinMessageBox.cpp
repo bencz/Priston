@@ -2219,7 +2219,7 @@ int cMESSAGEBOX::CheckOkMessageBox2(int Kind)
 		break;
 		case MESSAGE_TELEPORT_DUNGEON:		// pluto 추가던전으로 워프한다.
 			cSinHelp.NPCTeleportFlag = 0;
-			WarpField2( 40 );
+			WarpField2( MILTER_TELEPORT_FIELD );
 			break;
 	}
 	sinMessageBoxShowFlag  = 0; //처리를 다해준다음에 박스를 닫아준다 

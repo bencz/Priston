@@ -38,8 +38,6 @@ void ConfigureForeverFall3(int& cnt)
 
 	sField[cnt].AddWarpGate( -6306 , 43241, 779 , 64 , 32 );					//ÀÔ±¸ - ¹ú²Üµ¿±¼
 	sField[cnt].AddWarpOutGate( &sField[25] , 119025 , 35680 , 499 );			//¹ú²Üµ¿±¼ Ãâ±¸
-//	sField[cnt].WarpGate[ sField[cnt].WarpGateActiveNum ].LimitLevel = 55;		//·¹º§Á¦ÇÑ ( 55 )
-	sField[cnt].WarpGate[ sField[cnt].WarpGateActiveNum ].LimitLevel = FieldLimitLevel_Table[cnt+7];
 
 
 }

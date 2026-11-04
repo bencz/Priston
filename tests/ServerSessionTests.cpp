@@ -302,6 +302,32 @@ void TestSaturatedLife()
     Require(LifeShare(50, 200, 100) == 25, "an ordinary life share changed");
 }
 
+void TestFieldEntry()
+{
+    auto player = Player();
+    player->smCharInfo.Level = FieldLimitLevel_Table[15] - 1;
+    player->smCharInfo.JOB_CODE = JOBCODE_FIGHTER;
+    smTRANS_COMMAND warp{};
+    Require(rsFieldEntryWarp(*player, 15, warp) && warp.code == smTRANSCODE_WARPFIELD &&
+            warp.size == sizeof(smTRANS_COMMAND) && warp.WParam == START_FIELD_NUM &&
+            warp.SParam == StartTownPosition(JOBCODE_FIGHTER).x && warp.LParam == StartTownPosition(JOBCODE_FIGHTER).z,
+        "a player below a field's entry level stays in it");
+    player->smCharInfo.JOB_CODE = JOBCODE_PRIESTESS;
+    Require(rsFieldEntryWarp(*player, 15, warp) && warp.WParam == START_FIELD_MORYON,
+        "a Morion player is not sent to Pillai");
+    player->smCharInfo.Level = FieldLimitLevel_Table[15];
+    Require(!rsFieldEntryWarp(*player, 15, warp), "a player at a field's entry level is sent away");
+    player->smCharInfo.Level = 1;
+    Require(!rsFieldEntryWarp(*player, 3, warp) && !rsFieldEntryWarp(*player, 16, warp),
+        "a town or a field placed by a GM sends the player away");
+    player->AdminPlacedField = 15;
+    Require(!rsFieldEntryWarp(*player, 15, warp), "a player a GM called into a field is sent away");
+    Require(rsFieldEntryWarp(*player, 22, warp), "a GM's call opens other fields");
+    player->AdminPlacedField = 0;
+    player->AdminMode = 1;
+    Require(!rsFieldEntryWarp(*player, 15, warp), "an administrator is sent away");
+}
+
 void TestExperienceGainCheck()
 {
     std::int64_t none[8]{};
@@ -363,6 +389,7 @@ int RunServerSessionTests()
     TestPartyJoins();
     TestSaturatedLife();
     TestExperienceGainCheck();
+    TestFieldEntry();
     TestPlayerKillReports();
     std::cout << "Reconnects need the session key from the same address; level reports stay within the "
                  "experience the server knows; character reports name the loaded character; party joins "

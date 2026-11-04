@@ -37,9 +37,7 @@ void ConfigureForest3(int& cnt)
 
 	sField[cnt].AddWarpGate( -16638 , -6737, 267 , 64 , 32 );					//ÀÔ±¸ - ¹ö¼¸µ¿±¼
 	sField[cnt].AddWarpOutGate( &sField[24] , 119112 , 26028 , 510 );			//¹ö¼¸µ¿±¼ Ãâ±¸
-//	sField[cnt].WarpGate[ sField[cnt].WarpGateActiveNum ].LimitLevel = 55;		//·¹º§Á¦ÇÑ ( 55 )
 
-	sField[cnt].WarpGate[ sField[cnt].WarpGateActiveNum ].LimitLevel = FieldLimitLevel_Table[cnt+24];
 
 	sField[cnt].AddGate( &sField[cnt+1] , -8508 , -10576 , 0 );
 

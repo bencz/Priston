@@ -494,6 +494,9 @@ bool rsReconnectMatches( const rsPLAYINFO &session , const rsPLAYINFO &requester
 	DWORD dwKeyLow , DWORD dwKeyHigh );
 int rsLevelLimit( const rsPLAYINFO &player );
 int rsAcceptedLevel( rsPLAYINFO *lpPlayInfo , int Level );
+// The warp that sends a player standing in a field their level does not open to their start town; false when the
+// field opens (or the player is an administrator).
+bool rsFieldEntryWarp( const rsPLAYINFO &player , int field , smTRANS_COMMAND &warp );
 int rsRecvPaymentMoney( rsPLAYINFO *lpPlayInfo ,  smTRANS_COMMAND *lpTransCommand );
 // Summons a soul stone's monster at the player; -1 hands the stone back.
 int OpenEnemyMonsterFromCristal( DWORD dwItemCode , int x, int y, int z , rsPLAYINFO *lpPlayInfo );

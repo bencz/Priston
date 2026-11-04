@@ -414,7 +414,7 @@ StageField[lpCurPlayer->OnStageField]->CheckWarpGate(lpCurPlayer->pX, lpCurPlaye
 
 1. **3-second cooldown**: `dwWarpDelayTime + 3000 > dwPlayTime` → skip (`src/game/world/field.cpp:210-212`)
 2. Distance check: `dist = dx*dx + dz*dz < ddist * ddist` where `ddist = sWARPGATE.size >> FLOATNS`; also `abs(dx) < 1024` and `abs(dz) < 1024` world units (hard sanity cap)
-3. **Level restriction**: `sWARPGATE.LimitLevel <= lpCurPlayer->smCharInfo.Level`
+3. **Level restriction**: `sWARPGATE.LimitLevel <= lpCurPlayer->smCharInfo.Level` (the highest entry level among the gate's exits' fields, set by `InitField`)
 4. **Height check**: `dy = abs(y - lpWarpGate->y) < lpWarpGate->height` (in fixed-point — gate y, height, size are all stored `<< FLOATNS`, see `src/game/world/field.cpp:161-165`)
 5. **Special effects (SpecialEffect flag)**:
    - `SpecialEffect == 0`: Immediate random-gate teleport, set `RestartPlayCount = 700` (~10 second spawn-freeze)

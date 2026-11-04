@@ -13,7 +13,6 @@ void ConfigureIce2(int& cnt)
 	sField[cnt].BackImageCode[2]= FIELD_BACKIMAGE_NIGHTSNOW;
 	sField[cnt].ServerCode		= PLAY_SERVER_CODE_EXTEND;
 	sField[cnt].BackMusicCode	= BGM_CODE_ICE;
-	sField[cnt].LimitLevel = 90;
 
 
 	//해외 임시

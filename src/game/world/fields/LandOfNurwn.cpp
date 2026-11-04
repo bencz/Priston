@@ -15,6 +15,5 @@ void ConfigureLandOfNurwn(int& cnt)
 	sField[cnt].ServerCode		= PLAY_SERVER_CODE_EXTEND;
 	sField[cnt].SetCenterPos( -11702, -87663 );
 	sField[cnt].AddStartPoint( -11702, -87663 );
-	sField[cnt].LimitLevel = FieldLimitLevel_Table[cnt];
 }
 }

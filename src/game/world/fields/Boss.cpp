@@ -22,7 +22,6 @@ void ConfigureBoss(int& cnt)
 	sField[cnt].AddWarpOutGate( &sField[51], 27174, -67848, 1408 );
 	sField[cnt].AddWarpOutGate( &sField[51], 22430, -74461, 1537 );
 	sField[cnt].AddWarpOutGate( &sField[51], 30380, -78001, 1512 );
-	sField[cnt].WarpGate[ sField[cnt].WarpGateActiveNum ].LimitLevel = FieldLimitLevel_Table[51];
 
 
 }

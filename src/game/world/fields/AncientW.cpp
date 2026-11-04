@@ -19,18 +19,15 @@ void ConfigureAncientW(int& cnt)
 	for( const char* object : objects )
 		sField[cnt].AddStageObject( object );
 	sField[cnt].SetCenterPos( 12795, -73112 );
-	sField[cnt].LimitLevel = FieldLimitLevel_Table[cnt];
 
 	sField[cnt].AddWarpGate( 12796, -74250, 458, 64, 32 );
 	sField[cnt].AddWarpOutGate( &sField[46], -11998, -55120, 393 );
-	sField[cnt].WarpGate[ sField[cnt].WarpGateActiveNum ].LimitLevel = FieldLimitLevel_Table[46];
 	const int nurwnGates[][3] = { { 12567, -53797, -87663 }, { 12695, -53794, -87664 },
 		{ 12858, -53796, -87663 }, { 12982, -53801, -87664 } };
 	for( const auto& gate : nurwnGates )
 	{
 		sField[cnt].AddWarpGate( gate[0], gate[1], 794, 64, 32 );
 		sField[cnt].AddWarpOutGate( &sField[53], -11702, gate[2], 1411 );
-		sField[cnt].WarpGate[ sField[cnt].WarpGateActiveNum ].LimitLevel = FieldLimitLevel_Table[53];
 	}
 }
 }

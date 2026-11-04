@@ -1174,6 +1174,8 @@ public:
 	DWORD			dwLastExpMoneyCheckTime;	//마지막으로 경험치 금액 비교한 시간
 	DWORD			dwLastExpMoneyTransServer;	//군서버로 경험치 금액 수치 전송한 시간
 
+	DWORD			dwFieldEntryCheckTime;		// the next time the server checks the field the player stands in
+	int				AdminPlacedField;			// the field a GM called the player into, open to them at any level
 	DWORD			dwHopeDisconnectTime;		//강제적으로 설정된 시간이 되면 연결 종료
 
 	int				Client_Version;				//사용중인 클라이언트의 버전 정보

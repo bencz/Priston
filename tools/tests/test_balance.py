@@ -11,6 +11,7 @@ import balance  # noqa: E402
 from combat import CombatDesign, plan_combat  # noqa: E402
 from curve import ExperienceDesign, level_table_header  # noqa: E402
 from drops import DropDesign, Item, apply_edits, catalogue_codes, parse_table, plan_monster, plan_repairs  # noqa: E402
+from fields import FieldDesign, field_medians, field_stages, field_table_text, plan_entries, weighted_median  # noqa: E402
 from gamedata import Monster, load_monsters, load_spawns, spawn_bosses  # noqa: E402
 from shops import plan_shop  # noqa: E402
 
@@ -243,6 +244,44 @@ class CombatTests(unittest.TestCase):
         low, high = (int(value) for value in boss.text.split("*공격력\t\t")[1].split("\r")[0].split())
         self.assertGreaterEqual((low + high) / 2, COMBAT.curve("attack", 130) * COMBAT.boss_attack_least * 0.99)
         self.assertEqual(plan_combat(boss, COMBAT, boss=True), [])
+
+
+class FieldTests(unittest.TestCase):
+    def test_entry_levels_and_spawn_medians(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            configurations = root / "fields"
+            configurations.mkdir()
+            (configurations / "Town.cpp").write_text('\tcnt = 0;\n\tsField[cnt].SetName( "town\\\\Town.ase" , "Town" );\n')
+            (configurations / "Cave.cpp").write_text(
+                '\tcnt = 1;\n\tsField[cnt].SetName( "cave\\\\Cave.ASE" , "Cave" );\n'
+                '\tcnt = 2;\n\tsField[cnt].SetName( "cave\\\\Deep.ASE" , "Deep" );\n')
+            stages = field_stages(configurations)
+            self.assertEqual(stages, {0: "Town.ase", 1: "Cave.ASE", 2: "Deep.ASE"})
+            server = root / "GameServer"
+            (server / "Monster").mkdir(parents=True)
+            (server / "Field").mkdir()
+            write_cp949(server / "Monster" / "40_A.inf", monster_text("가", 40, 10))
+            write_cp949(server / "Monster" / "60_B.inf", monster_text("나", 60, 10))
+            write_cp949(server / "Field" / "cave.ase.spm", '*출연자\t"가"\t1\r\n*출연자\t"나"\t3\r\n')
+            medians = field_medians(stages, load_spawns(server / "Field"), load_monsters(server / "Monster"))
+            self.assertEqual(medians, {1: 60}, "the weighted median of 40 once and 60 three times is 60")
+            entries, problems = plan_entries(FieldDesign(entries={1: 55, 2: 1000}), stages)
+            self.assertEqual((entries, problems), ([0, 55, 1000], []))
+            self.assertEqual(plan_entries(FieldDesign(entries={7: 10}), stages)[1],
+                             ["field 7 has an entry level but no configuration"])
+            self.assertEqual(field_table_text(entries, stages).splitlines()[1:],
+                             ["0, // 0 Town.ase", "55, // 1 Cave.ASE", "1000, // 2 Deep.ASE"])
+            table = root / "FieldLevelTable.h"
+            design = root / "design"
+            design.mkdir()
+            (design / "fields.json").write_text('{"entry_levels": {"15": 60}}')
+            self.assertEqual(balance.verify_fields(design, table), ["FieldLevelTable.h is not the design's: run the fields command"])
+
+    def test_weighted_median(self):
+        self.assertEqual(weighted_median([(10, 1), (20, 1)]), 15)
+        self.assertEqual(weighted_median([(10, 1), (20, 2)]), 20)
+        self.assertIsNone(weighted_median([(10, 0)]))
 
 
 class ShopTests(unittest.TestCase):

@@ -1,6 +1,8 @@
 #include "platform/Types.h"
 #include "app/sinLinkHeader.h"
 #include "persistence/characters/record.h"
+#include "game/world/field.h"
+#include "Server/onserver.h"
 #include "network/dispatch/netplay.h"
 
 #include "serialization/LegacyRecordData.h"
@@ -136,6 +138,39 @@ void CheckSkillPointRules()
 // checksum is the saved copy's, so offline tools can validate the file.
 // tools/character_record.py computes the same form code and checksum from the same record bytes (its test checks
 // these two values): the Python tools that rewrite saves and the server agree on the 476-byte character layout.
+void CheckLoadedCharacterPlacement()
+{
+    smCHAR_INFO character{};
+    character.JOB_CODE = JOBCODE_FIGHTER;
+    character.Level = FieldLimitLevel_Table[15] - 1;
+    sGAME_SAVE_INFO save{};
+    save.PlayStageNum = 15;
+    save.PosX = 1234 * 256;
+    save.PosZ = 5678 * 256;
+    SetSaveTotalExp(save, 9876543210LL, 77);
+    rsPlaceLoadedCharacter(save, character, false);
+    const sFIELD_POSITION town = StartTownPosition(JOBCODE_FIGHTER);
+    Require(save.PlayStageNum == START_FIELD_NUM && save.PosX == town.x && save.PosZ == town.z,
+        "a character saved in a field its level does not open logs in there");
+    Require(GetSaveTotalExp(save) == 9876543210LL && GetSaveTotalSubExp(save) == 77,
+        "moving the character changed its masked session experience");
+
+    save.PlayStageNum = 15;
+    rsPlaceLoadedCharacter(save, character, true);
+    Require(save.PlayStageNum == 15, "an administrator was moved out of a locked field");
+    character.Level = FieldLimitLevel_Table[15];
+    rsPlaceLoadedCharacter(save, character, false);
+    Require(save.PlayStageNum == 15, "a character at the field's level was moved");
+
+    character.JOB_CODE = JOBCODE_PRIESTESS;
+    save.PlayStageNum = QUEST_ARENA_FIELD;
+    rsPlaceLoadedCharacter(save, character, false);
+    Require(save.PlayStageNum == START_FIELD_MORYON, "the quest arena does not send a Morion player to Pillai");
+    save.PlayStageNum = rsSOD_FIELD;
+    rsPlaceLoadedCharacter(save, character, false);
+    Require(save.PlayStageNum == rsSOD_VILLAGE, "SoD does not send its players to the village");
+}
+
 void CheckRecordCodesMatchTheTools()
 {
     namespace Record = Priston::LegacyRecordData;
@@ -178,6 +213,7 @@ int RunCharacterRecordTests()
     CheckSkillRecord();
     CheckSkillPointRules();
     CheckRecordCodesMatchTheTools();
+    CheckLoadedCharacterPlacement();
     std::cout << "Character record checks passed\n";
     return 0;
 }

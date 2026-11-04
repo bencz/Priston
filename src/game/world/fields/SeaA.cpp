@@ -11,7 +11,6 @@ void ConfigureSeaA(int& cnt)
 	sField[cnt].BackMusicCode	= BGM_CODE_DUNGEON;
 	sField[cnt].ServerCode		= PLAY_SERVER_CODE_EXTEND;
 	sField[cnt].SetCenterPos( -19925, -3858 );
-	sField[cnt].LimitLevel = FieldLimitLevel_Table[cnt];
 	// AddStageObject keeps the pointer, so the names are literals.
 	static const char* const objects[] = {
 		"SeaA\\sea_ani01.ASE", "SeaA\\sea_ani02.ASE", "SeaA\\sea_ani03.ASE",
@@ -23,13 +22,11 @@ void ConfigureSeaA(int& cnt)
 
 	sField[cnt].AddWarpGate( -21970, -5959, 157, 64, 32 );
 	sField[cnt].AddWarpOutGate( &sField[37], -14250, -1548, 196 );
-	sField[cnt].WarpGate[ sField[cnt].WarpGateActiveNum ].LimitLevel = FieldLimitLevel_Table[37];
 	const int stempleGates[][2] = { { -23511, 7571 }, { -22392, 7587 } };
 	for( const auto& gate : stempleGates )
 	{
 		sField[cnt].AddWarpGate( gate[0], gate[1], 859, 64, 32 );
 		sField[cnt].AddWarpOutGate( &sField[50], -29930, 17161, 828 );
-		sField[cnt].WarpGate[ sField[cnt].WarpGateActiveNum ].LimitLevel = FieldLimitLevel_Table[50];
 	}
 }
 }

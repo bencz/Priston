@@ -29,7 +29,6 @@ void ConfigureIce1(int& cnt)
 	sField[cnt].AddStageObject( "ice\\ice_bip_leaf05.ASE" );
 	sField[cnt].AddStageObject( "ice\\ice_bip_leaf06.ASE" );
 	sField[cnt].AddStageObject( "ice\\ice_bip_leaf07.ASE" );
-	sField[cnt].LimitLevel = 90;
 
 
 

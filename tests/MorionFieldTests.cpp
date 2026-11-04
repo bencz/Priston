@@ -57,6 +57,25 @@ int RunMorionFieldTests()
         Require(FieldLimitLevel_Table[42] == 80 && FieldLimitLevel_Table[51] == 125 &&
             FieldLimitLevel_Table[52] == 130 && FieldLimitLevel_Table[53] == 132,
             "The later fields lost their entry levels");
+        for (int field = 0; field < FieldCount; ++field)
+        {
+            Require(sField[field].LimitLevel == FieldLimitLevel_Table[field],
+                "A field opens at another level than the table's: " + std::to_string(field));
+            for (int warp = 0; warp < sField[field].WarpGateCount; ++warp)
+            {
+                const auto& gate = sField[field].WarpGate[warp];
+                int highest = 0;
+                for (int out = 0; out < gate.OutGateCount; ++out)
+                    highest = std::max(highest, FieldLimitLevel_Table[gate.OutGate[out].lpsField->FieldCode]);
+                Require(gate.LimitLevel == highest,
+                    "A warp gate opens at another level than its exits' fields: " + std::to_string(field));
+            }
+        }
+        Require(sField[11].WarpGate[0].LimitLevel == FieldLimitLevel_Table[46] && FieldLimitLevel_Table[46] > 0,
+            "Desert 3's gate lets any level into the Secret Laboratory");
+        Require(FieldEntryRefused(15, FieldLimitLevel_Table[15] - 1) && !FieldEntryRefused(15, FieldLimitLevel_Table[15]) &&
+            !FieldEntryRefused(3, 1) && !FieldEntryRefused(16, 1) && !FieldEntryRefused(-1, 1),
+            "The field entry rule changed");
         Require(START_FIELD_MORYON == 21 && sField[21].State == FIELD_STATE_VILLAGE &&
             FieldLimitLevel_Table[21] == 0 && sField[21].ServerCode == PLAY_SERVER_CODE_MAIN,
             "Pillai is no longer the Morion home town");

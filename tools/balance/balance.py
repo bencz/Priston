@@ -14,13 +14,16 @@
         Holds every monster's life, attack, defence, absorption and accuracy to design/combat.json: a normal monster
         within a band of its level's curve (an event monster's at its experience override's level), a spawn boss's
         life a multiple of it; with --apply rewrites the changed values in DIR/GameServer/Monster.
+    balance.py fields --server DIR [--design DIR] [--out FILE]
+        Writes src/game/world/FieldLevelTable.h (FieldLimitLevel_Table) from design/fields.json and prints each
+        field's entry level beside the weighted median level of the monsters DIR/GameServer/Field spawns there.
     balance.py shops --server DIR [--apply]
         Removes the codes that name no item from the NPC shops and sells each life potion's mana potion of the
         same tier beside it; with --apply rewrites DIR/GameServer/NPC.
     balance.py verify --server DIR [--design DIR]
         Fails when a spawn file names a monster no definition has, a spawn boss's name belongs to more than one
         definition (the server would spawn the last), a monster's experience, drops or combat stats are not the
-        design's, or a shop needs the shops command.
+        design's, a shop needs the shops command, or FieldLevelTable.h is not design/fields.json's.
 """
 
 from __future__ import annotations
@@ -35,6 +38,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from combat import CombatDesign, plan_combat  # noqa: E402
 from curve import ExperienceDesign, level_table_header  # noqa: E402
 from drops import DropDesign, apply_edits, catalogue_codes, item_codes, load_items, plan_monster, plan_repairs  # noqa: E402
+from fields import FieldDesign, field_medians, field_stages, field_table_text, plan_entries  # noqa: E402
 from gamedata import Monster, load_monsters, load_spawns, spawn_bosses, write_text  # noqa: E402
 from shops import load_shops, plan_shop  # noqa: E402
 
@@ -42,6 +46,8 @@ TOOL = Path(__file__).resolve().parent
 REPOSITORY = TOOL.parents[1]
 DESIGN = TOOL / "design"
 LEVEL_TABLE = REPOSITORY / "src" / "game" / "actors" / "progression" / "LevelTable.h"
+FIELD_TABLE = REPOSITORY / "src" / "game" / "world" / "FieldLevelTable.h"
+FIELD_CONFIGURATIONS = REPOSITORY / "src" / "game" / "world" / "fields"
 
 
 def planned_experience(design: ExperienceDesign, monster: Monster, bosses: set[Path]) -> int | None:
@@ -98,6 +104,13 @@ def plan_combats(design_directory: Path, server: Path) -> list[tuple[Monster, li
     return plans
 
 
+def plan_fields(design_directory: Path) -> tuple[str, list[int], dict[int, str], list[str]]:
+    """The generated field table's text, the entry levels, the field stages and the design's unknown fields."""
+    stages = field_stages(FIELD_CONFIGURATIONS)
+    entries, problems = plan_entries(FieldDesign.load(design_directory / "fields.json"), stages)
+    return field_table_text(entries, stages), entries, stages, problems
+
+
 def plan_shops(server: Path) -> list[tuple[Path, str, list[tuple[int, int, str]]]]:
     known = catalogue_codes(REPOSITORY)
     named = known | item_codes(server / "GameServer" / "OpenItem")
@@ -129,6 +142,14 @@ def verify(design_directory: Path, server: Path) -> list[str]:
     problems += [f"{monster.path.name}: {len(edits)} combat values are not the design's"
                  for monster, edits in plan_combats(design_directory, server)]
     problems += [f"{path.name}: the shop lists need the shops command" for path, _, _ in plan_shops(server)]
+    return problems
+
+
+def verify_fields(design_directory: Path, table_path: Path = FIELD_TABLE) -> list[str]:
+    """The design names configured fields and the generated table is current."""
+    table, _, _, problems = plan_fields(design_directory)
+    if not table_path.exists() or table_path.read_text(encoding="utf-8") != table:
+        problems.append(f"{table_path.name} is not the design's: run the fields command")
     return problems
 
 
@@ -204,6 +225,24 @@ def command_combat(arguments: argparse.Namespace) -> int:
     return 0
 
 
+def command_fields(arguments: argparse.Namespace) -> int:
+    table, entries, stages, problems = plan_fields(arguments.design)
+    for problem in problems:
+        print(problem)
+    if problems:
+        return 1
+    medians = field_medians(stages, load_spawns(arguments.server / "GameServer" / "Field"),
+                            load_monsters(arguments.server / "GameServer" / "Monster"))
+    print("field stage                            entry  spawn median")
+    for field, level in enumerate(entries):
+        median = f"{medians[field]:6.1f}" if field in medians else "     -"
+        print(f"{field:5d} {stages.get(field, '-'):32s} {level:5d}  {median}")
+    with open(arguments.out, "w", encoding="utf-8", newline="\n") as header:
+        header.write(table)
+    print(f"Wrote {len(entries)} entry levels to {arguments.out}")
+    return 0
+
+
 def command_shops(arguments: argparse.Namespace) -> int:
     plans = plan_shops(arguments.server)
     for path, text, edits in plans:
@@ -222,7 +261,7 @@ def command_shops(arguments: argparse.Namespace) -> int:
 
 
 def command_verify(arguments: argparse.Namespace) -> int:
-    problems = verify(arguments.design, arguments.server)
+    problems = verify(arguments.design, arguments.server) + verify_fields(arguments.design)
     for problem in problems:
         print(problem)
     print(f"{len(problems)} problems")
@@ -251,6 +290,11 @@ def main(argv: list[str] | None = None) -> int:
     combat.add_argument("--design", type=Path, default=DESIGN)
     combat.add_argument("--apply", action="store_true")
     combat.set_defaults(run=command_combat)
+    fields = commands.add_parser("fields")
+    fields.add_argument("--server", type=Path, required=True)
+    fields.add_argument("--design", type=Path, default=DESIGN)
+    fields.add_argument("--out", type=Path, default=FIELD_TABLE)
+    fields.set_defaults(run=command_fields)
     shops = commands.add_parser("shops")
     shops.add_argument("--server", type=Path, required=True)
     shops.add_argument("--apply", action="store_true")

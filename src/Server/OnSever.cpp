@@ -10783,6 +10783,8 @@ int AddNewPlayInfo( smWINSOCK *lpsmSock )
 	rsPlayInfo[cnt].Recv_AttackDamage = 0;
 
 
+	rsPlayInfo[cnt].dwFieldEntryCheckTime = 0;
+	rsPlayInfo[cnt].AdminPlacedField = 0;
 	rsPlayInfo[cnt].dwHopeDisconnectTime = 0;		//강제 종료 시킬 시간
 
 	rsPlayInfo[cnt].Client_Version = 0;				//버전정보 초기화
@@ -19136,6 +19138,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 				smTransCommand.SParam = lpPlayInfo->Position.x;
 				smTransCommand.LParam = lpPlayInfo->Position.z;
 				lpPlayInfo2->lpsmSock->Send( (char *)&smTransCommand , smTransCommand.size , TRUE );
+				lpPlayInfo2->AdminPlacedField = lpStgArea->lpField->FieldCode;
 
 				rsRecordAdminCommand( lpPlayInfo , szChatCommand , 2 );		//운영자 명령 사용기록
 				return TRUE;
@@ -20717,23 +20720,6 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 		lpPlayInfo->smCharInfo.Life[0] = lpTransPlayData->Hp[0];
 		lpPlayInfo->smCharInfo.Life[1] = lpTransPlayData->Hp[1];
 		lpPlayInfo->smCharInfo.Level = rsAcceptedLevel( lpPlayInfo , lpTransPlayData->Level );
-/*
-		if ( lpPlayInfo->srRecvPlayBuffCnt&0x1F && !lpPlayInfo->BadPlayer ) {
-			//레벨 제한구역 침범 유저 확인
-			if ( (lpTransPlayData->wArea[0]<16 && lpTransPlayData->wArea[0]>12) || 
-				( lpTransPlayData->wArea[1]<16 && lpTransPlayData->wArea[1]>12 ) ) {
-
-				if ( lpPlayInfo->smCharInfo.Level<40 && !lpPlayInfo->AdminMode ) {
-					lpPlayInfo->BadPlayer = TRUE;
-
-					smTransCommand.WParam = 1840;
-					smTransCommand.SParam = lpPlayInfo->smCharInfo.Level;
-					smTransCommand.LParam = (lpTransPlayData->wArea[0])|(lpTransPlayData->wArea[0]<<16);
-					RecordHackLogFile( lpPlayInfo , &smTransCommand );
-				}
-			}
-		}
-*/
 		//캐릭터 모션 프레임 정보에서 위치를 얻는다
 		if ( lpTransPlayData->PlayBuffCnt>0 ) {
 			lpTransPlayBuff = (smTRANS_PLAYBUFF *) ( ((char *)lpTransPlayData)+sizeof(smTRANS_PLAYDATA) );
@@ -20745,6 +20731,24 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 
 			//현재 플레이어의 필드 바닥위치 확인
 			rsCheckPlayField( lpPlayInfo );
+
+			if ( lpPlayInfo->dwFieldEntryCheckTime<=dwPlayServTime ) {
+				lpPlayInfo->dwFieldEntryCheckTime = dwPlayServTime+1000;
+				lpStgArea = FindStageField( lpPlayInfo->Position.x , lpPlayInfo->Position.z );
+			}
+			else {
+				lpStgArea = nullptr;
+			}
+			if ( lpStgArea && lpStgArea->lpField &&
+				rsFieldEntryWarp( *lpPlayInfo , lpStgArea->lpField->FieldCode , smTransCommand ) ) {
+				lpPlayInfo->lpsmSock->Send2( (char *)&smTransCommand , smTransCommand.size , TRUE );
+				lpPlayInfo->dwFieldEntryCheckTime = dwPlayServTime+5000;
+
+				smTransCommand.WParam = 1840;
+				smTransCommand.SParam = lpPlayInfo->smCharInfo.Level;
+				smTransCommand.LParam = lpStgArea->lpField->FieldCode;
+				RecordHackLogFile( lpPlayInfo , &smTransCommand );
+			}
 
 			//매크로 감시
 			x = (lpPlayInfo->Position.x-lpPlayInfo->Macro_PosX)>>FLOATNS;
@@ -33608,6 +33612,20 @@ int rsFault_PlayField( rsPLAYINFO *lpPlayInfo , int height )
 	}
 
 	return TRUE;
+}
+
+bool rsFieldEntryWarp( const rsPLAYINFO &player , int field , smTRANS_COMMAND &warp )
+{
+	if ( player.AdminMode || ( player.AdminPlacedField && field==player.AdminPlacedField ) ||
+		!FieldEntryRefused( field , player.smCharInfo.Level ) ) return false;
+	const sFIELD_POSITION town = StartTownPosition( player.smCharInfo.JOB_CODE );
+	ZeroMemory( &warp , sizeof( warp ) );
+	warp.code = smTRANSCODE_WARPFIELD;
+	warp.size = sizeof( smTRANS_COMMAND );
+	warp.WParam = town.Field;
+	warp.SParam = town.x;
+	warp.LParam = town.z;
+	return true;
 }
 
 //현재 플레이어의 필드 바닥위치 확인

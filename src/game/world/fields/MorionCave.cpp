@@ -20,8 +20,6 @@ void ConfigureMorionCave(int& cnt)
 
 	sField[cnt].AddWarpGate( 124391 , 32913, 37 , 80 , 32 );					//입구
 	sField[cnt].AddWarpOutGate( &sField[cnt+1] , 158543, 19557 , 290 );			//어둠신전 출구
-//	sField[cnt].WarpGate[ sField[cnt].WarpGateActiveNum ].LimitLevel = 65;		//레벨제한 ( 65 )
-	sField[cnt].WarpGate[ sField[cnt].WarpGateActiveNum ].LimitLevel = FieldLimitLevel_Table[cnt+1];
 
 	//sField[cnt].AddWarpOutGate( &sField[cnt-1] , 125566, 24825 ,480 );			//버섯동굴 출구
 

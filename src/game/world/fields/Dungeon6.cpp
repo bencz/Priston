@@ -54,7 +54,6 @@ void ConfigureDungeon6(int& cnt)
 	sField[cnt].AddWarpGate( -3655 , -50603, 3	 , 64 , 32 );					//신전3층 출구(남쪽)
 	sField[cnt].AddWarpOutGate( &sField[23] , -2851, -43792 ,642 );			    //신전2층 입구(신전3층에서 2층으로 올때 좌우 계단 랜덤으로 떨어진다)
 	sField[cnt].AddWarpOutGate( &sField[23] , -4422, -43801 ,642 );			    //신전2층 입구(신전3층에서 2층으로 올때 좌우 계단 랜덤으로 떨어진다)
-	sField[cnt].WarpGate[ sField[cnt].WarpGateActiveNum ].LimitLevel = FieldLimitLevel_Table[cnt-19];
 
 
 }

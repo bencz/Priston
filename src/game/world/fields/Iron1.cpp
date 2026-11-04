@@ -19,8 +19,6 @@ void ConfigureIron1(int& cnt)
 	sField[cnt].AddStartPoint( 46905 , 13478 );
 	sField[cnt].AddStartPoint( 47357 , 20845 );
 	sField[cnt].AddStartPoint( 46741 , 21349 );
-//	sField[cnt].LimitLevel = 80;									//레벨 제한 ( 80 )
-	sField[cnt].LimitLevel = FieldLimitLevel_Table[cnt];
 
 	sField[cnt].AddGate( &sField[cnt+1] , 45316 , 21407 , 0 );
 

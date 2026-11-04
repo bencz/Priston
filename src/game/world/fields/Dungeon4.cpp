@@ -64,8 +64,6 @@ void ConfigureDungeon4(int& cnt)
 	sField[cnt].AddWarpOutGate( &sField[cnt+1] , -3669, -36444 ,727 );			//5층 출구
 	sField[cnt].AddWarpOutGate( &sField[cnt+1] , -4795, -37198 ,727 );			//5층 출구
 
-//	sField[cnt].WarpGate[ sField[cnt].WarpGateActiveNum ].LimitLevel = 75;		//레벨제한 ( 80->75 )
-	sField[cnt].WarpGate[ sField[cnt].WarpGateActiveNum ].LimitLevel = FieldLimitLevel_Table[cnt+1];
 
 	sField[cnt].AddAmbientPos( -10857 , 343 , -42634  ,10 , 24 );				//효과음 ( 추 )
 	sField[cnt].AddAmbientPos( -11299 , 689 , -44077  ,10 , 24 );				//효과음 ( 추 )

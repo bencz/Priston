@@ -18,8 +18,6 @@ void ConfigureDungeon1(int& cnt)
 	sField[cnt].AddWarpOutGate( &sField[cnt-6] , 16649, 15238 ,501 );			//필드입구
 	sField[cnt].AddWarpGate( -15305 , -28824, 1 , 64 , 32 );					//던전2충 출구
 	sField[cnt].AddWarpOutGate( &sField[cnt+1] , -6027, -26881 , 99 );			//던전2층 입구		
-//	sField[cnt].WarpGate[ sField[cnt].WarpGateActiveNum ].LimitLevel = 50;		//레벨제한 ( 50 )
-	sField[cnt].WarpGate[ sField[cnt].WarpGateActiveNum ].LimitLevel = FieldLimitLevel_Table[cnt+1];
 	sField[cnt].AddAmbientPos( -15385, 100,  -24949 , 128 , 0 );				//효과음 ( 던전 수레 )
 
 

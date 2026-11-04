@@ -15,7 +15,6 @@ void ConfigureGreedy(int& cnt)
 	sField[cnt].ServerCode		= PLAY_SERVER_CODE_MAIN;
 
 	sField[cnt].SetCenterPos( 13930	, 23206 );
-	sField[cnt].LimitLevel = FieldLimitLevel_Table[cnt];
 
 	sField[cnt].AddStageObject( "Greedy\\vane1_ani.ASE" );
 	sField[cnt].AddStageObject( "Greedy\\vane2_ani.ASE" );

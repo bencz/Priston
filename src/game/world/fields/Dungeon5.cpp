@@ -66,14 +66,10 @@ void ConfigureDungeon5(int& cnt)
 	sField[cnt].AddWarpGate( -3207 , -43830, 553 , 128 , 32 );					//신전2층 출구
 	sField[cnt].AddWarpOutGate( &sField[42] , -3650, -45312 ,116 );			    //신전3층 입구
 	sField[cnt].AddWarpOutGate( &sField[42] , -3668, -50022 ,3 );			    //신전3층 입구
-//	sField[cnt].WarpGate[ sField[cnt].WarpGateActiveNum ].LimitLevel = 80;		//레벨제한 (80)
-	sField[cnt].WarpGate[ sField[cnt].WarpGateActiveNum ].LimitLevel = FieldLimitLevel_Table[cnt+19];
 
 	sField[cnt].AddWarpGate( -4025 , -43821, 553 , 128 , 32 );					//신전2층 출구
 	sField[cnt].AddWarpOutGate( &sField[42] , -3650, -45312 ,116 );			    //신전3층 입구
 	sField[cnt].AddWarpOutGate( &sField[42] , -3668, -50022 ,3 );			    //신전3층 입구
-//	sField[cnt].WarpGate[ sField[cnt].WarpGateActiveNum ].LimitLevel = 80;		//레벨제한 (80)
-	sField[cnt].WarpGate[ sField[cnt].WarpGateActiveNum ].LimitLevel = FieldLimitLevel_Table[cnt+19];
 
 
 }

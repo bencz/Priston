@@ -15,8 +15,6 @@ void ConfigureLostTemple(int& cnt)
 	sField[cnt].BackMusicCode	= BGM_CODE_DESERT;
 
 	sField[cnt].SetCenterPos( -11718 , 10794 );
-//	sField[cnt].LimitLevel = 100;									//레벨 제한 - 잃어버린 사원
-	sField[cnt].LimitLevel = FieldLimitLevel_Table[cnt];
 	
 
 }

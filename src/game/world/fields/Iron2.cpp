@@ -18,8 +18,6 @@ void ConfigureIron2(int& cnt)
 	sField[cnt].AddStartPoint( 35149 , 24326 );
 	sField[cnt].AddStartPoint( 44893 , 21380 );
 
-//	sField[cnt].LimitLevel = 85;									//레벨 제한 ( 80 ) - 페룸의 심장
-	sField[cnt].LimitLevel = FieldLimitLevel_Table[cnt];
 
 
 	sField[cnt].AddGate( &sField[cnt+1] , 33618 , 24011 , 0 );

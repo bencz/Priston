@@ -18,11 +18,9 @@ void ConfigureMine1(int& cnt)
 
 	sField[cnt].AddWarpGate(17944, -34641, 246, 64, 32);		
 	sField[cnt].AddWarpOutGate(&sField[31], 35352, 31928, 829);			
-	sField[cnt].WarpGate[sField[cnt].WarpGateActiveNum].LimitLevel = 105;
 
 	sField[cnt].AddWarpGate(20396, -36690, 250, 64, 32);
 	sField[cnt].AddWarpOutGate(&sField[52], 35235, -93821, 530);
-	sField[cnt].WarpGate[sField[cnt].WarpGateActiveNum].LimitLevel = FieldLimitLevel_Table[52];
 
 }
 }

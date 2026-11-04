@@ -20,8 +20,6 @@ void ConfigureRuin1(int& cnt)
 
 	sField[cnt].AddWarpGate( 16809 , 15407, 501 , 128 , 32 );					//던전입구
 	sField[cnt].AddWarpOutGate( &sField[cnt+6] , -15395, -24185 ,0 );		
-//	sField[cnt].WarpGate[ sField[cnt].WarpGateActiveNum ].LimitLevel = 40;		//레벨제한 ( 55 )
-	sField[cnt].WarpGate[ sField[cnt].WarpGateActiveNum ].LimitLevel = FieldLimitLevel_Table[cnt+6];
 
 
 	//Desert 1

@@ -287,6 +287,9 @@ public:
 };
 
 int GetUserDataFile( char *szName , char *szFileName );
+// Where a loaded character starts: SoD's players in its village, the quest arena's and (unless an administrator)
+// those saved in a field their level does not open in their start town.
+void rsPlaceLoadedCharacter( sGAME_SAVE_INFO &save , const smCHAR_INFO &character , bool admin );
 
 //메모리 버퍼를 파일로 저장
 int rsRecordMemoryBuffToFile( rsPLAYINFO *lpPlayInfo , char *szName ,  char *lpRecordMemBuff );

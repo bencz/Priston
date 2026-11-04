@@ -115,6 +115,7 @@ inline bool IsSnowSky( int backImageCode )
 #define START_FIELD_NEBISCO		9
 #define START_FIELD_MORYON		21
 #define START_FIELD_CASTLE		33
+#define MILTER_TELEPORT_FIELD	40		// Endless Tower 1F, where Milter sends a player
 
 struct	ACTION_FIELD_CAMERA {
 	POINT3D	FixPos;
@@ -244,6 +245,15 @@ Priston::World::Stage *LoadStageFromField2( sFIELD *lpField , sFIELD *lpSecondFi
 extern	sFIELD	*StageField[2];
 
 extern  int FieldLimitLevel_Table[];
+
+// The town a character starts in and is sent back to: its field and a position there in fixed point.
+struct sFIELD_POSITION {
+	int Field;
+	int x, z;
+};
+sFIELD_POSITION StartTownPosition( int jobCode );
+// A field the level does not open. Office's 1000 refuses every level-checked entry but not a character placed there.
+bool FieldEntryRefused( int field , int level );
 
 //######################################################################################
 //작 성 자 : 오 영 석

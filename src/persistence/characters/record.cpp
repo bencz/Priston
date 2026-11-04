@@ -2213,6 +2213,20 @@ int rsRECORD_DBASE::SendRecordDataToServer( smWINSOCK *lpsmSock  )
 
 //돈 기록 파일로 남김
 extern int RecordHackLogMoney( smCHAR_INFO *lpCharInfo );
+void rsPlaceLoadedCharacter( sGAME_SAVE_INFO &save , const smCHAR_INFO &character , bool admin )
+{
+	if ( save.PlayStageNum==rsSOD_FIELD ) save.PlayStageNum = rsSOD_VILLAGE;
+	if ( save.PlayStageNum==QUEST_ARENA_FIELD ) save.PlayStageNum = StartTownPosition( character.JOB_CODE ).Field;
+	if ( !admin && FieldEntryRefused( save.PlayStageNum , character.Level ) ) {
+		const sFIELD_POSITION town = StartTownPosition( character.JOB_CODE );
+		const std::int64_t totalExp = GetSaveTotalExp( save );
+		save.PlayStageNum = town.Field;
+		save.PosX = town.x;
+		save.PosZ = town.z;
+		SetSaveTotalExp( save , totalExp , GetSaveTotalSubExp( save ) );
+	}
+}
+
 //저장할 데이타를 분할하여 클라이언트로 전송
 int rsRECORD_DBASE::SendRecordDataToClient( rsPLAYINFO *lpPlayInfo , char *szName , smWINSOCK *lpsmSock , int Mode )
 {
@@ -2378,13 +2392,7 @@ int rsRECORD_DBASE::SendRecordDataToClient( rsPLAYINFO *lpPlayInfo , char *szNam
 
 
 	//SoD장 시작 보정
-	if ( lpTransRecord->GameSaveInfo.PlayStageNum==rsSOD_FIELD ) lpTransRecord->GameSaveInfo.PlayStageNum = rsSOD_VILLAGE;
-	if ( lpTransRecord->GameSaveInfo.PlayStageNum==QUEST_ARENA_FIELD ) {	//대전 격투장
-		if (!IsMorionJob(lpTransRecord->smCharInfo.JOB_CODE))
-			lpTransRecord->GameSaveInfo.PlayStageNum = START_FIELD_NUM;
-		else
-			lpTransRecord->GameSaveInfo.PlayStageNum = START_FIELD_MORYON;
-	}
+	rsPlaceLoadedCharacter( lpTransRecord->GameSaveInfo , lpTransRecord->smCharInfo , lpPlayInfo->AdminMode!=0 );
 
 	////////////////// 돈복사 의심되는 사람 /////////////////////
 /*
@@ -2865,10 +2873,8 @@ int rsRECORD_DBASE::RecvRecordDataFromClient( TRANS_RECORD_DATAS *lpTransRecord 
 			}
 		}
 */
-		const int savedField = TransRecordData.GameSaveInfo.PlayStageNum;
-		if ( savedField>=0 && savedField<FIELD_MAX &&
-			FieldLimitLevel_Table[savedField]>TransRecordData.smCharInfo.Level ) {
-			if ( !lpPlayInfo->AdminMode && FieldLimitLevel_Table[savedField]!=1000 ) {
+		if ( FieldEntryRefused( TransRecordData.GameSaveInfo.PlayStageNum , TransRecordData.smCharInfo.Level ) ) {
+			if ( !lpPlayInfo->AdminMode ) {
 				//필드 레벨 제한 벗어난 경우
 				TransRecordData.smCharInfo.Life[0] = 0;
 				lpPlayInfo->dwHopeDisconnectTime = dwPlayServTime+5000;		//5초후 연결 종료
@@ -2884,20 +2890,10 @@ int rsRECORD_DBASE::RecvRecordDataFromClient( TRANS_RECORD_DATAS *lpTransRecord 
 		if ( TransRecordData.smCharInfo.Life[0]==0 ) {
 			//죽으면서 드롭한 사람 시작 좌표 마을로 보정 후 저장
 			TransRecordData.smCharInfo.Life[0] = TransRecordData.smCharInfo.Life[1]/2;
-
-			if (!IsMorionJob(TransRecordData.smCharInfo.JOB_CODE))
-			{
-				//템스크론
-				TransRecordData.GameSaveInfo.PlayStageNum = START_FIELD_NUM;
-				TransRecordData.GameSaveInfo.PosX = 746752;
-				TransRecordData.GameSaveInfo.PosZ = -4464384;
-			}
-			else
-			{
-				TransRecordData.GameSaveInfo.PlayStageNum = START_FIELD_MORYON;
-				TransRecordData.GameSaveInfo.PosX = 505344;
-				TransRecordData.GameSaveInfo.PosZ = 18948864;
-			}
+			const sFIELD_POSITION town = StartTownPosition( TransRecordData.smCharInfo.JOB_CODE );
+			TransRecordData.GameSaveInfo.PlayStageNum = town.Field;
+			TransRecordData.GameSaveInfo.PosX = town.x;
+			TransRecordData.GameSaveInfo.PosZ = town.z;
 		}
 		//저장할 당시의 계정ID 저장
 		lstrcpy( TransRecordData.GameSaveInfo.szMasterID , lpPlayInfo->szID );

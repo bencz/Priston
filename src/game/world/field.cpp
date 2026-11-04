@@ -62,6 +62,7 @@
 #include <stdio.h>
 #include <math.h>
 #include <float.h>
+#include <algorithm>
 #include "core/AngleTables.h"
 #include "app/config/NetType.h"
 #include "app/config/GameConfig.h"
@@ -97,14 +98,8 @@ sFIELD	*lpLastWarpField = 0;
 
 //#define	WORLDCUP_FIELD
 
-//필드별 레벨 제한
 int FieldLimitLevel_Table[FIELD_MAX] = {
-	0, 0, 0, 0, 0, 0, 0, 0, 0, 0,			// 0-9
-	0, 55, 55, 40, 50, 60, 1000, 0, 0, 0,		// 10-19 (16 Office is closed)
-	0, 0, 70, 75, 55, 55, 65, 80, 85, 90,		// 20-29
-	0, 90, 0, 0, 70, 90, 90, 95, 100, 0,		// 30-39
-	100, 100, 80, 102, 105, 0, 108, 0, 110, 112,	// 40-49
-	116, 125, 130, 132				// 50-53
+#include "game/world/FieldLevelTable.h"
 };
 
 
@@ -525,6 +520,35 @@ int CustomField = 0;
 
 static int SelCount = 0;
 
+// Every field opens at its FieldLimitLevel_Table level, and a warp gate at the highest level among its exits'
+// fields, so the walking check, the gates and the partner teleport read one table.
+sFIELD_POSITION StartTownPosition( int jobCode )
+{
+	if ( IsMorionJob( jobCode ) ) return { START_FIELD_MORYON , 505344 , 18948864 };
+	return { START_FIELD_NUM , 746752 , -4464384 };
+}
+
+bool FieldEntryRefused( int field , int level )
+{
+	return field>=0 && field<FIELD_MAX && FieldLimitLevel_Table[field]>level && FieldLimitLevel_Table[field]!=1000;
+}
+
+static void ApplyFieldEntryLevels()
+{
+	for( int field=0; field<FieldCount; field++ ) {
+		sFIELD &area = sField[field];
+		area.LimitLevel = FieldLimitLevel_Table[field];
+		for( int gate=0; gate<area.WarpGateCount; gate++ ) {
+			sWARPGATE &warp = area.WarpGate[gate];
+			warp.LimitLevel = 0;
+			for( int out=0; out<warp.OutGateCount; out++ ) {
+				if ( warp.OutGate[out].lpsField )
+					warp.LimitLevel = std::max( warp.LimitLevel , FieldLimitLevel_Table[warp.OutGate[out].lpsField->FieldCode] );
+			}
+		}
+	}
+}
+
 //필드 초기화
 int InitField()
 {
@@ -645,6 +669,7 @@ int InitField()
 	}
 
 	FieldCount = cnt;
+	ApplyFieldEntryLevels();
 
 	//확장서버일경우 확장서버 유무 확인하여 보정
 	if ( smWsockServer && smWsockServer==smWsockExtendServer )

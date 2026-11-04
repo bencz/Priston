@@ -20,12 +20,9 @@ void ConfigureDesert3(int& cnt)
 	sField[cnt].AddWarpGate(29559, 2499, 828, 64, 32);
 	sField[cnt].AddWarpOutGate(&sField[46], -11975, -62457, 209);
 
-//	sField[cnt].LimitLevel = 55;									//레벨 제한 55 // 장별 - 필드레벨제한해제 이벤트
-	sField[cnt].LimitLevel = FieldLimitLevel_Table[cnt];
 
 	sField[cnt].AddWarpGate( 36128 , -2162, 804 , 64 , 32 );						//던전4충 입구
 	sField[cnt].AddWarpOutGate( &sField[22] , -11088, -41570, 343 );			//던전4층 출구
-	sField[cnt].WarpGate[ sField[cnt].WarpGateActiveNum ].LimitLevel = FieldLimitLevel_Table[cnt+11];
 
 	//Desert 4
 }

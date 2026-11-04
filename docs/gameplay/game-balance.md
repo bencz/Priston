@@ -19,6 +19,8 @@ its own beyond the formulas described in [experience-and-progression.md](experie
 | `tools/balance/drops.py` | Drop tables read as the server reads them, their repairs, the gold plan and the equipment chains. |
 | `tools/balance/design/combat.json` | Curves of life, attack, defence, absorption and accuracy by level, the band a normal monster keeps within, the level it starts at, a boss's life and least attack. |
 | `tools/balance/combat.py` | The combat plan: each stat of a monster against its curve. |
+| `tools/balance/design/fields.json` | Every field's entry level (the fields it does not name are open). |
+| `tools/balance/fields.py` | Field numbers and stages from `src/game/world/fields/*.cpp`, the spawns' weighted median level, the `FieldLevelTable.h` text. |
 | `tools/balance/shops.py` | NPC shop lists (`*무기판매`, `*방어구판매`, `*잡화판매` in `GameServer/NPC/*.npc`). |
 | `tools/balance/gamedata.py` | Reads and rewrites the server's CP949 data: monster definitions (`*.inf`) and spawn files (`*.spm`), the server's load order and name resolution. |
 | `tools/balance/balance.py` | The commands below. |
@@ -31,6 +33,7 @@ py tools/balance/balance.py curve
 py tools/balance/balance.py experience --server bin/Server [--apply]
 py tools/balance/balance.py drops --server bin/Server [--apply]
 py tools/balance/balance.py combat --server bin/Server [--apply]
+py tools/balance/balance.py fields --server bin/Server
 py tools/balance/balance.py shops --server bin/Server [--apply]
 py tools/balance/balance.py verify --server bin/Server
 ```
@@ -42,9 +45,12 @@ py tools/balance/balance.py verify --server bin/Server
   nothing is left.
 - `combat` prints every monster whose combat stats leave the design (below) with the values it would write;
   `--apply` writes them.
+- `fields` writes `src/game/world/FieldLevelTable.h` (`FieldLimitLevel_Table`) and prints each field's entry level
+  beside its spawns' median level.
 - `shops` rewrites the NPC shop lists (below).
 - `verify` fails when a spawn file names a monster that no definition has, a spawn boss's name belongs to more than
-  one definition, a monster's experience, drops or combat stats are not the design's, or a shop list needs `shops`. Run it after
+  one definition, a monster's experience, drops or combat stats are not the design's, a shop list needs `shops`, the
+  field design names a field that is not configured, or `FieldLevelTable.h` is not the design's. Run it after
   editing `GameServer`.
 - `experience` prints every monster whose `*경험치` differs from the design; `--apply` rewrites those values in place
   (only the digits change; every other byte of the CP949 file stays).
@@ -118,6 +124,21 @@ Each stat follows a curve `level_1 x growth^(level-1)` fitted to the monsters th
 
 Life is a 32-bit int (`smCHAR_INFO::Life`), so a boss's life is not held to the old 16-bit 32,767: Kelvezu and Greedy
 (level 130) have 551,000, Turtledragon (109) 167,000, Fury (100) 99,800.
+
+## Fields
+
+`design/fields.json` gives every field that is not open its entry level (`entry_levels`, by field number; a field it
+does not name is open). The values are the original client's, which the official Korean table
+(<https://pt.masanggames.co.kr/PT_BOARD2/11708641>) also gives for every field from level 70 on: Cursed Temple 1F and
+Greedy Lake 70, 2F 75, 3F and the Rail of Chaos 80, Heart of Perum 85, Gallubia Valley, Frozen Sanctuary and
+Kelvezu's Lair 90, Lost Island 95, Lost Temple and Endless Tower 1F/2F 100, 3F 102, Ice Mine 105, Secret Laboratory
+108, Ancient Weapon 110, Sea of Abyss 112, Stemple 116. Office's 1000 closes it. Heart of Fire (125), Crystal Nest
+(130) and Land of Nurwn (132) keep the ePT client's values until they have monsters.
+
+`fields` writes the table and prints each field's entry level beside the weighted median level of the monsters its
+spawn file (`GameServer/Field/<stage>.spm`, the `*출연자` lines counted by their weight, a name resolving to the first
+loaded file) brings, so a field whose monsters leave its band shows. The client and the server read the one table: a
+field, its warp gates and the server's checks ([maps-fields.md](maps-fields.md#field-level-restriction-table)).
 
 ## Shops
 

@@ -349,7 +349,7 @@ void cSINHELP::Main()
 			if(sSinHelp[i].KindFlag == SIN_HELP_KIND_TELEPORT){
 				// 장별 - 필드 레벨 제한 해제 이벤트
 			//	if(sinChar->Level < 20) sinTelePortLevel = 3;	// 석지용 - 20이상만 이동 가능 <2010.04.29>
-				if(sinChar->Level < 55) sinTelePortLevel = 3;
+				if(sinChar->Level < FieldLimitLevel_Table[12]) sinTelePortLevel = 3;
 				for(int j = 0; j < sinTelePortLevel ; j++){         
 					if(sSinHelp[i].PosiX+20 < pCursorPos.x  && sSinHelp[i].PosiX + sSinHelp[i].SizeW*32 > pCursorPos.x &&
 						sSinHelp[i].PosiY+230+(13*j) < pCursorPos.y  && sSinHelp[i].PosiY+230+(13*(j+1)) > pCursorPos.y)
@@ -559,7 +559,10 @@ InitGuideHelp();
 				if(sinTeleportIndex)
 				{
 					sinTeleportMoneyIndex = sinTeleportIndex;
-					cMessageBox.ShowMessage3( MESSAGE_TELEPORT_DUNGEON, EndlessGameName );
+					if ( FieldLimitLevel_Table[MILTER_TELEPORT_FIELD]>sinChar->Level )
+						cMessageBox.ShowMessage( MESSAGE_NOT_ENOUGH_LEVEL );
+					else
+						cMessageBox.ShowMessage3( MESSAGE_TELEPORT_DUNGEON, EndlessGameName );
 					cSinHelp.NPCTeleportFlag = 0;
 					HelpBoxKindIndex = 0;
 					memset(&sSinHelp[i],0,sizeof(sSINHELP)); 

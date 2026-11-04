@@ -12,6 +12,5 @@ void ConfigureCrystalNest(int& cnt)
 	sField[cnt].ServerCode		= PLAY_SERVER_CODE_EXTEND;
 	sField[cnt].SetCenterPos( 35235, -93821 );
 	sField[cnt].AddStartPoint( 35235, -93821 );
-	sField[cnt].LimitLevel = FieldLimitLevel_Table[cnt];
 }
 }

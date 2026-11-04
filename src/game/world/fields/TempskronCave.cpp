@@ -20,8 +20,6 @@ void ConfigureTempskronCave(int& cnt)
 
 	sField[cnt].AddWarpGate( 125581 , 25086, 480 , 80 , 32 );					//입구
 	sField[cnt].AddWarpOutGate( &sField[cnt+2] , 158627, 20504 , 240 );			//어둠신전 출구
-//	sField[cnt].WarpGate[ sField[cnt].WarpGateActiveNum ].LimitLevel = 65;		//레벨제한 ( 65 )
-	sField[cnt].WarpGate[ sField[cnt].WarpGateActiveNum ].LimitLevel = FieldLimitLevel_Table[cnt+2];
 
 	sField[cnt].AddWarpGate( 118869 , 26017, 538 , 80 , 32 );					//입구 - 숲
 	sField[cnt].AddWarpOutGate( &sField[0] , -16490 , -6930 , 298 );			//숲 출구

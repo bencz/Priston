@@ -17,16 +17,11 @@ void ConfigureDungeon8(int& cnt)
 
 	sField[cnt].AddWarpGate( 5253 , -37708, 69, 64 , 32 );					//던전입구
 	sField[cnt].AddWarpOutGate( &sField[cnt-1] , 14242, -41199 ,220 );			//필드입구
-//	sField[cnt].WarpGate[ sField[cnt].WarpGateActiveNum ].LimitLevel = 100;		//레벨제한 ( 100 )
-	sField[cnt].WarpGate[ sField[cnt].WarpGateActiveNum ].LimitLevel = FieldLimitLevel_Table[cnt-1];
-	sField[cnt].LimitLevel = 100;		//레벨 제한
 
 	// 박재원 - 끝없는 탑 3층	
 	sField[cnt].AddWarpGate( 5254 , -41500, 139, 64 , 32 );						// 탑 2층 출구(끝없는 탑 2층에서 3층으로 올라가는 출구)
 	sField[cnt].AddWarpOutGate( &sField[43] , 4896, -42220 ,202 );			    // 탑 3층 입구 
 	sField[cnt].AddWarpOutGate( &sField[43] , 6408, -42220 ,202 );			    // 탑 3층 입구 
-//	sField[cnt].WarpGate[ sField[cnt].WarpGateActiveNum ].LimitLevel =102;		//레벨제한 (102)
-	sField[cnt].WarpGate[ sField[cnt].WarpGateActiveNum ].LimitLevel = FieldLimitLevel_Table[cnt+2];
 
 
 }
