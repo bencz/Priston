@@ -166,6 +166,7 @@ if(TARGET PristonServer)
         "${PROJECT_SOURCE_DIR}/tests/SkillLevelServerTests.cpp"
         "${PROJECT_SOURCE_DIR}/tests/ChangeJob5QuestTests.cpp"
         "${PROJECT_SOURCE_DIR}/tests/EliteQuestTests.cpp"
+        "${PROJECT_SOURCE_DIR}/tests/DropTableTests.cpp"
         "${PROJECT_SOURCE_DIR}/tests/MartialArtistSkillServerTests.cpp"
         "${PROJECT_SOURCE_DIR}/tests/TierFiveSkillServerTests.cpp"
         "${PROJECT_SOURCE_DIR}/tests/ItemOrganizationTests.cpp"
@@ -218,6 +219,9 @@ if(TARGET PristonServer)
     add_test(NAME elite-quest-server COMMAND PristonServerItemUseTests --elite-quest)
     set_tests_properties(elite-quest-server PROPERTIES
         WORKING_DIRECTORY "${PRISTON_TEST_SERVER_DIR}" TIMEOUT 60)
+    add_test(NAME drop-tables-server COMMAND PristonServerItemUseTests --drop-tables)
+    set_tests_properties(drop-tables-server PROPERTIES
+        WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)
     add_test(NAME server-exp-totals COMMAND PristonServerItemUseTests --exp-totals)
     set_tests_properties(server-exp-totals PROPERTIES
         WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)

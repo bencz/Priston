@@ -1,0 +1,9 @@
+{
+  "gold_per_kill": {
+    "level_1": 4.84,
+    "growth": 1.0551,
+    "spread": 0.25
+  },
+  "boss_gold_kills": 50,
+  "significant_digits": 3
+}

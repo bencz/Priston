@@ -9,9 +9,12 @@ REPOSITORY = TOOLS.parent
 sys.path.insert(0, str(TOOLS / "balance"))
 import balance  # noqa: E402
 from curve import ExperienceDesign, level_table_header  # noqa: E402
+from drops import DropDesign, Item, apply_edits, catalogue_codes, parse_table, plan_monster, plan_repairs  # noqa: E402
 from gamedata import Monster, load_monsters, load_spawns, spawn_bosses  # noqa: E402
+from shops import plan_shop  # noqa: E402
 
 DESIGN = ExperienceDesign.load(TOOLS / "balance" / "design" / "experience.json")
+DROPS = DropDesign.load(TOOLS / "balance" / "design" / "drops.json")
 
 
 def write_cp949(path: Path, text: str) -> None:
@@ -84,6 +87,8 @@ class ExperiencePlanTests(unittest.TestCase):
             fields = server / "GameServer" / "Field"
             monsters.mkdir(parents=True)
             fields.mkdir(parents=True)
+            (server / "GameServer" / "OpenItem").mkdir()
+            (server / "GameServer" / "NPC").mkdir()
             write_cp949(monsters / "50_Normal.inf", monster_text("보통", 50, 1))
             write_cp949(monsters / "50_Boss.inf", monster_text("두목", 50, 1))
             write_cp949(monsters / "Siege.inf", monster_text("성문", 80, 0))
@@ -100,7 +105,8 @@ class ExperiencePlanTests(unittest.TestCase):
             self.assertEqual(balance.plan_experience(DESIGN, server), [])
             text = (monsters / "50_Boss.inf").read_bytes().decode("cp949")
             self.assertIsNotNone(re.search(rf"\*경험치\t\t\t{normal * int(DESIGN.boss_kills)}\r\n", text))
-            self.assertEqual(balance.verify(DESIGN, server), [])
+            balance.main(["drops", "--server", str(server), "--apply"])
+            self.assertEqual(balance.verify(TOOLS / "balance" / "design", server), [])
 
     def test_verify_finds_missing_names_shared_bosses_and_stale_experience(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -109,13 +115,88 @@ class ExperiencePlanTests(unittest.TestCase):
             fields = server / "GameServer" / "Field"
             monsters.mkdir(parents=True)
             fields.mkdir(parents=True)
+            (server / "GameServer" / "OpenItem").mkdir()
+            (server / "GameServer" / "NPC").mkdir()
             write_cp949(monsters / "50_Boss.inf", monster_text("두목", 50, DESIGN.kill_experience(50)))
             write_cp949(monsters / "51_Boss.inf", monster_text("두목", 51, DESIGN.kill_experience(51)))
             write_cp949(fields / "f.ase.spm", '*출연자두목\t"두목"\t"없는 졸개"\t2\t0 1 2\r\n')
-            problems = balance.verify(DESIGN, server)
+            problems = balance.verify(TOOLS / "balance" / "design", server)
             self.assertTrue(any("'없는 졸개'" in problem for problem in problems), problems)
             self.assertTrue(any("names 2 monsters" in problem for problem in problems), problems)
             self.assertTrue(any(problem.startswith("51_Boss.inf: experience") for problem in problems), problems)
+
+
+
+ITEMS = {code: Item(code, level, 100) for code, level in
+         (("wa101", 1), ("wa110", 40), ("wa120", 80), ("wa125", 100), ("da101", 1), ("da110", 40), ("da120", 98), ("da124", 102), ("da301", 130),
+          ("pl104", 0))}
+
+
+def table_monster(level: int, body: str) -> Monster:
+    return Monster(path=Path(f"{level}_Test.inf"), text=f"*레벨\t\t{level}\r\n*경험치\t\t100\r\n" + body, name="시험",
+                   english="Test", level=level, experience=100)
+
+
+def edited(monster: Monster, edits) -> Monster:
+    return Monster(monster.path, apply_edits(monster.text, edits), monster.name, monster.english, monster.level,
+                   monster.experience)
+
+
+class DropTests(unittest.TestCase):
+    def test_catalogue_is_read_from_the_source(self):
+        known = catalogue_codes(REPOSITORY)
+        self.assertIn("wa101", known)
+        self.assertIn("da101", known)
+
+    def test_repairs(self):
+        monster = table_monster(40, "*아이템\t카운터 1\r\n*아이템\t100\t2000 2500\r\n"
+                                    "*아이템\t50\twa101WA110 xx999\r\n*아이템\t30\tyy111\r\n*아이템\t20\tpl104\r\n")
+        repaired = edited(monster, plan_repairs(monster, set(ITEMS)))
+        self.assertIn("*아이템카운터 1\r\n", repaired.text)
+        self.assertIn("*아이템\t100\t돈\t2000 2500\r\n", repaired.text)
+        self.assertIn("*아이템\t50\twa101 WA110\r\n", repaired.text)
+        self.assertNotIn("yy111", repaired.text)
+        self.assertIn("*아이템\t20\tpl104\r\n", repaired.text)
+        self.assertEqual(plan_repairs(repaired, set(ITEMS)), [])
+
+    def test_gold_scales_to_the_design_and_equipment_moves_to_the_monster(self):
+        monster = table_monster(100, "*아이템카운터\t2\r\n*아이템\t500\t없음\r\n*아이템\t300\t돈\t10 30\r\n"
+                                     "*아이템\t200\twa110 da110 pl104\r\n*골드\t5 9 80\r\n")
+        moved = edited(monster, plan_monster(monster, DROPS, ITEMS, set(ITEMS), boss=False))
+        table = parse_table(moved)
+        self.assertAlmostEqual(table.table_gold(set(ITEMS)) / DROPS.kill_gold(100), 1.0, delta=0.06)
+        self.assertEqual(table.gold_on_death[2], 0, "gold on death stays on top of the table's gold")
+        codes = [word.text for line in table.lines if line.kind() == "items" for word in line.words]
+        self.assertEqual(codes, ["wa125", "da120", "pl104"])
+        self.assertEqual(plan_monster(moved, DROPS, ITEMS, set(ITEMS), boss=False), [], "a balanced table plans more changes")
+
+    def test_a_table_without_gold_gets_gold_on_death(self):
+        monster = table_monster(130, "*아이템카운터\t6\r\n*아이템\t100\twa120\r\n")
+        boss = edited(monster, plan_monster(monster, DROPS, ITEMS, set(ITEMS), boss=True))
+        gold = parse_table(boss).gold_on_death
+        target = DROPS.kill_gold(130) * DROPS.boss_gold_kills
+        self.assertEqual(gold[2], 100)
+        self.assertAlmostEqual((gold[0] + gold[1]) / 2 / target, 1.0, delta=0.02)
+        self.assertLess(boss.text.index("*골드"), boss.text.index("*아이템카운터"))
+        self.assertEqual(plan_monster(boss, DROPS, ITEMS, set(ITEMS), boss=True), [])
+
+
+
+class ShopTests(unittest.TestCase):
+    def test_mana_potions_join_life_potions_and_typos_leave(self):
+        catalogued = {"pl101", "pl102", "pm101", "pm102", "ps101", "os101"}
+        named = catalogued | {"bc118"}
+        text = "*무기판매\t없음\r\n*잡화판매\tPL101 PL102\tPS101 bc118 zz999 os101\r\n"
+        edits = plan_shop(text, named, catalogued)
+        sold = balance.apply_edits(text, edits)
+        self.assertIn("*잡화판매\tPL101 PM101 PL102 PM102 PS101 bc118 os101\r\n", sold)
+        self.assertIn("*무기판매\t없음\r\n", sold)
+        self.assertEqual(plan_shop(sold, named, catalogued), [])
+
+    def test_a_full_list_takes_no_more(self):
+        catalogued = {f"os{100 + index}" for index in range(31)} | {"pl101", "pm101"}
+        text = "*잡화판매\t" + " ".join(sorted(catalogued - {"pm101"})) + "\r\n"
+        self.assertEqual(plan_shop(text, catalogued, catalogued), [])
 
 
 if __name__ == "__main__":

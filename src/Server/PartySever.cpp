@@ -547,7 +547,7 @@ int rsPLAYINFO::GetPartyExp( smCHAR *lpChar , rsPLAYINFO *lpPlayInfo )
 				if ( lpPartyPlayers[cnt]->Bl_RNo>0 )
 					ExpUp += 20;
 
-				if( lpPartyPlayers[cnt]->dwTime_PrimeItem_PhenixPet > 0 )	// pluto 펫(해외) 수정
+				if( lpPartyPlayers[cnt]->dwTime_PrimeItem_PhenixPet>(DWORD)tServerTime )	// pluto 펫(해외) 수정
 				{
 					ExpUp += 20;
 				}

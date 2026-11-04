@@ -564,6 +564,8 @@ struct smCHAR_MONSTER_INFO {
 
 	_FALLITEM	FallItems[FALLITEM_MAX];
 	_FALLITEM	FallItems_Plus[FALLITEM2_MAX];		//추가아이템
+	int		GoldMin, GoldMax;			// *골드: gold on death on top of the drop table, in GoldPercent of the kills
+	int		GoldPercent;
 
 
 	//NPC 상점 판매 정보

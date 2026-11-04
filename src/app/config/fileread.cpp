@@ -29,6 +29,7 @@
 #include "render/settings/GraphicsSettings.h"
 #include <string>
 #include "game/world/playsub.h"
+#include "core/Random.h"
 #include "Language/language.h"
 #include "assets/models/ModelIndex.h"
 
@@ -4725,6 +4726,17 @@ int smCharDecode( char *szCharFile , smCHAR_INFO *lpCharInfo , smCHAR_MONSTER_IN
 				NextFlag = TRUE;
 			}
 
+			if ( !NextFlag && lstrcmp( decode , "*골드" )==0 ) {
+				p = GetConfigWord( strBuff , p );
+				lpMonInfo->GoldMin = atoi( strBuff );
+				p = GetConfigWord( strBuff , p );
+				lpMonInfo->GoldMax = atoi( strBuff );
+				p = GetConfigWord( strBuff , p );
+				lpMonInfo->GoldPercent = atoi( strBuff );
+				if ( lpMonInfo->GoldMax<lpMonInfo->GoldMin ) std::swap( lpMonInfo->GoldMin , lpMonInfo->GoldMax );
+				NextFlag = TRUE;
+			}
+
 			if ( !NextFlag && lstrcmp( decode , "*아이템카운터" )==0 ) {
 				p = GetConfigWord( strBuff , p );			//확률
 				lpMonInfo->FallItemMax = atoi( strBuff );
@@ -4769,6 +4781,7 @@ int smCharDecode( char *szCharFile , smCHAR_INFO *lpCharInfo , smCHAR_MONSTER_IN
 						lpMonInfo->FallItems[ lpMonInfo->FallItemCount ].Percentage = percent;
 						lpMonInfo->FallItemCount ++;
 					}
+					else lpMonInfo->FallItemPerMax -= percent;
 				}
 				else {
 					if ( lstrcmp( strBuff , "돈" )==0 ) {
@@ -4784,6 +4797,7 @@ int smCharDecode( char *szCharFile , smCHAR_INFO *lpCharInfo , smCHAR_MONSTER_IN
 							lpMonInfo->FallItems[ lpMonInfo->FallItemCount ].Percentage = percent;
 							lpMonInfo->FallItemCount ++;
 						}
+						else lpMonInfo->FallItemPerMax -= percent;
 					}
 					else {
 						//아이템 떨어질 확률
@@ -4798,6 +4812,8 @@ int smCharDecode( char *szCharFile , smCHAR_INFO *lpCharInfo , smCHAR_MONSTER_IN
 										break;
 									}
 								}
+								if ( cnt==MAX_ITEM )
+									Utils_Log( LOG_ERROR , "%s: the drop code %s is not in the item catalogue" , szCharFile , strBuff );
 							}
 							else 
 								{ break; }
@@ -4807,15 +4823,17 @@ int smCharDecode( char *szCharFile , smCHAR_INFO *lpCharInfo , smCHAR_MONSTER_IN
 							p = GetConfigWord( strBuff , p );
 						}
 
-						if ( ItemCodeCnt>0 ) {
-							//아이템 테이블에 저장
-							percent = percent/ItemCodeCnt;
-							for( cnt=0;cnt<ItemCodeCnt && DropLineFits( lpMonInfo , szCharFile );cnt++ ) {
-								lpMonInfo->FallItems[ lpMonInfo->FallItemCount ].dwItemCode = dwItemCode[cnt];
-								lpMonInfo->FallItems[ lpMonInfo->FallItemCount ].Percentage = percent;
-								lpMonInfo->FallItemCount ++;
-							}
+						// The line's weight is shared by the items the catalogue knows, the remainder to the first ones;
+						// weight that no item takes (unknown codes, a full table) is not rolled at all.
+						int stored = 0;
+						for( cnt=0;cnt<ItemCodeCnt && DropLineFits( lpMonInfo , szCharFile );cnt++ ) {
+							const int weight = percent/ItemCodeCnt+( cnt<percent%ItemCodeCnt ? 1 : 0 );
+							lpMonInfo->FallItems[ lpMonInfo->FallItemCount ].dwItemCode = dwItemCode[cnt];
+							lpMonInfo->FallItems[ lpMonInfo->FallItemCount ].Percentage = weight;
+							lpMonInfo->FallItemCount ++;
+							stored += weight;
 						}
+						lpMonInfo->FallItemPerMax -= percent-stored;
 					}
 				}
 				NextFlag = TRUE;
@@ -5214,17 +5232,13 @@ int DecodeOpenMonster( char *szCharFile , rsSTG_MONSTER_LIST *lpStgMonList , smC
 
 
 //최소 최대치에서 랜덤값 생성
+// Min plus a uniform draw below (Max+1)-Min, or below its size when the range is reversed (GetTopPos is its
+// highest value); Max when Min is Max+1.
 int GetRandomPos( int Min , int Max )
 {
-	int sb;
-	int rnd;
-
-	sb = (Max+1)-Min;
-
-	if ( sb==0 ) return Max;
-
-	rnd = rand()%sb;
-	return Min+rnd;
+	const int span = (Max+1)-Min;
+	if ( span==0 ) return Max;
+	return Min+Priston::Random::Below( abs(span) );
 }
 
 //최소 최대치에서 랜덤값 산출

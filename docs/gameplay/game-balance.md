@@ -15,6 +15,9 @@ its own beyond the formulas described in [experience-and-progression.md](experie
 |---|---|
 | `tools/balance/design/experience.json` | Level cap, hours to reach the anchor levels at x1, kills an hour, a normal kill's experience by level, a boss's worth in kills, per-file overrides. |
 | `tools/balance/curve.py` | The curve: minutes per level (monotone cubic through the anchors), level costs, thresholds, the `LevelTable.h` text. |
+| `tools/balance/design/drops.json` | A normal kill's gold by level (`gold_per_kill`: level 1, growth, spread) and a boss's gold in kills. |
+| `tools/balance/drops.py` | Drop tables read as the server reads them, their repairs, the gold plan and the equipment chains. |
+| `tools/balance/shops.py` | NPC shop lists (`*무기판매`, `*방어구판매`, `*잡화판매` in `GameServer/NPC/*.npc`). |
 | `tools/balance/gamedata.py` | Reads and rewrites the server's CP949 data: monster definitions (`*.inf`) and spawn files (`*.spm`), the server's load order and name resolution. |
 | `tools/balance/balance.py` | The commands below. |
 | `tools/tests/test_balance.py` | Regression tests (CTest `game-balance`), on generated data only. |
@@ -24,14 +27,20 @@ its own beyond the formulas described in [experience-and-progression.md](experie
 ```
 py tools/balance/balance.py curve
 py tools/balance/balance.py experience --server bin/Server [--apply]
+py tools/balance/balance.py drops --server bin/Server [--apply]
+py tools/balance/balance.py shops --server bin/Server [--apply]
 py tools/balance/balance.py verify --server bin/Server
 ```
 
 - `curve` writes `src/game/actors/progression/LevelTable.h` (`CHAR_LEVEL_MAX` thresholds) and prints the hours each
   anchor level takes. `CHAR_LEVEL_MAX` in `src/game/world/playsub.h` must equal the design's `level_max`; the build's
   `static_assert` and the test `game-balance` check the table.
+- `drops` repairs every table, then plans its gold and equipment (below); `--apply` writes them and plans again until
+  nothing is left.
+- `shops` rewrites the NPC shop lists (below).
 - `verify` fails when a spawn file names a monster that no definition has, a spawn boss's name belongs to more than
-  one definition, or a monster's experience is not the design's. Run it after editing `GameServer`.
+  one definition, a monster's experience or drops are not the design's, or a shop list needs `shops`. Run it after
+  editing `GameServer`.
 - `experience` prints every monster whose `*경험치` differs from the design; `--apply` rewrites those values in place
   (only the digits change; every other byte of the CP949 file stays).
 
@@ -52,6 +61,37 @@ significant digits) times its role:
 | Normal | Every other monster with experience | 1 |
 
 A monster without `*레벨` or with no experience (siege objects, crystals) keeps its value.
+
+## Drops
+
+The server's rules for a table are in [drops-and-loot.md](drops-and-loot.md); the tool reads a table the same way
+(codes outside the item catalogue, `sItem[]` in `src/game/items/catalog/*.cpp`, are left out, and a line of unknown
+codes weighs nothing).
+
+**Repairs** come first, so a table says what it was written to say: `*아이템 카운터 n` (a space, which made the line an
+item line and left the monster without rolls) becomes `*아이템카운터 n`; a line `*아이템 w min max` gets the `돈` it lacked;
+codes run together (`OR123WR109`) are split; codes that name no item at all (neither in the catalogue nor in
+`GameServer/OpenItem`) are removed, and a line left without codes goes with them. An item that has its
+`OpenItem` definition but no catalogue entry yet keeps its place: the server leaves it out until it is catalogued.
+
+**Gold.** A normal kill pays `gold_per_kill` on average (4.84 at level 1, x1.0551 a level: about 6 at level 5, 330
+at 80, 2,200 at 115, 72,000 at 180); a spawn boss pays `boss_gold_kills` (50) kills' worth. A table with `돈` lines
+keeps its weights and has their ranges scaled to the target; its `*골드` is set to `0 0 0`. A table without one gets
+`*골드 min max 100` around the target (±`spread`, 25%), written before its `*아이템카운터`. Gold within 5% of the target
+is left alone.
+
+**Equipment** (weapons, armour and robes, boots, gloves, shields, amulets, armlets, rings `or1`, orbs) moves along its
+chain (the family by code: `wa1`, `ds1`, ...; armour continues from `da1` into `da3`, robes from `da2` into `da4`) by
+the same number of levels for the whole table, so its median required level reaches the monster's level (within 5)
+and the rarer lines stay above the common ones. An item moves to the chain's highest item at or below its new level;
+when a chain ends the rest of the table still moves. Potions, forces, sheltoms, crystals, boss rings (`or2`) and
+items without a required level keep their codes.
+
+## Shops
+
+Every shop that sells a life potion `pl1NN` sells the mana potion of the same tier, `pm1NN`, beside it (no placed
+shop sold mana potions). Codes that name no item at all leave the lists; a defined item the catalogue lacks stays.
+A category's list never passes the 32 codes the server reads (`SellAttackItem` and its siblings).
 
 ### How the server resolves a spawn name
 

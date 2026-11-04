@@ -3728,7 +3728,7 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 			//if ( !lpPlayInfo->Bl_RNo || (dwPlayServTime-lpPlayInfo->dwPCBang_Pet_AttackTime)<1000 ) return FALSE;		//1초 간격 딜레이 유지
 			
 			// pluto 펫(해외) 수정
-			if ( !lpPlayInfo->dwTime_PrimeItem_PhenixPet || (dwPlayServTime-lpPlayInfo->dwPCBang_Pet_AttackTime)<1000 ) return FALSE;		//1초 간격 딜레이 유지
+			if ( lpPlayInfo->dwTime_PrimeItem_PhenixPet<=(DWORD)tServerTime || (dwPlayServTime-lpPlayInfo->dwPCBang_Pet_AttackTime)<1000 ) return FALSE;		//1초 간격 딜레이 유지
 
 			lpPlayInfo->dwPCBang_Pet_AttackTime = dwPlayServTime;
 

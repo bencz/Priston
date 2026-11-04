@@ -336,7 +336,7 @@ After the distance check, several `ExpUp` bonuses are applied additively:
 | `PRIME_ITEM_PACKAGE_NONE_50_EXPUP` | +50% | Special 50% EXP ticket |
 | `PRIME_ITEM_PACKAGE_NONE_100_EXPUP` | +100% | Special 100% EXP ticket |
 | PC-bang (`Bl_RNo > 0`) | +20% | Internet-cafe bonus |
-| Phoenix pet (`dwTime_PrimeItem_PhenixPet > 0`) | +20% | Pet active |
+| Phoenix pet (`dwTime_PrimeItem_PhenixPet > tServerTime`) | +20% | Until the pet's time runs out |
 
 Total bonus applied:
 ```c
@@ -377,7 +377,7 @@ Clients apply both codes through the same handler (size, monster lookup, `RecvEx
 
 ## Money (Gold) Sharing
 
-`GetPartyMoney(lpDefItemInfo, lpPlayInfo)` (`src/server/PartySever.cpp:565–625`) follows the same structure as EXP sharing.
+`GetPartyMoney(lpDefItemInfo, lpPlayInfo)` (`src/server/PartySever.cpp:565–625`) follows the same structure as EXP sharing. It runs when a party member picks up gold a monster dropped (`STG_ITEMS::BeginMode`), at any amount, or gold a player threw down below 10,000.
 
 ```c
 PartyMoney[1] = lpDefItemInfo->Money / PartyUserCount;            // per non-killer

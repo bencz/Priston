@@ -6,9 +6,17 @@
         Plans every monster's kill experience from its level and role (a spawn file's boss gets boss_kills kills'
         worth, an event monster its override's level and kills); with --apply rewrites the changed *경험치 values in
         DIR/GameServer/Monster.
+    balance.py drops --server DIR [--design DIR] [--apply]
+        Plans every monster's gold (design/drops.json: a kill's gold by level, a spawn boss worth boss_gold_kills
+        kills) and moves the equipment of its table along its chain to the monster's level; with --apply rewrites the
+        changed values in DIR/GameServer/Monster.
+    balance.py shops --server DIR [--apply]
+        Removes the codes that name no item from the NPC shops and sells each life potion's mana potion of the
+        same tier beside it; with --apply rewrites DIR/GameServer/NPC.
     balance.py verify --server DIR [--design DIR]
         Fails when a spawn file names a monster no definition has, a spawn boss's name belongs to more than one
-        definition (the server would spawn the last), or a monster's experience is not the design's.
+        definition (the server would spawn the last), a monster's experience or drops are not the design's, or a
+        shop needs the shops command.
 """
 
 from __future__ import annotations
@@ -21,7 +29,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from curve import ExperienceDesign, level_table_header  # noqa: E402
+from drops import DropDesign, apply_edits, catalogue_codes, item_codes, load_items, plan_monster, plan_repairs  # noqa: E402
 from gamedata import Monster, load_monsters, load_spawns, spawn_bosses, write_text  # noqa: E402
+from shops import load_shops, plan_shop  # noqa: E402
 
 TOOL = Path(__file__).resolve().parent
 REPOSITORY = TOOL.parents[1]
@@ -50,7 +60,35 @@ def plan_experience(design: ExperienceDesign, server: Path) -> list[tuple[Monste
     return changes
 
 
-def verify(design: ExperienceDesign, server: Path) -> list[str]:
+def plan_drops(design_directory: Path, server: Path) -> list[tuple[Monster, list[tuple[int, int, str]]]]:
+    """A table's repairs first (the plan after them reads the repaired table), then its gold and equipment."""
+    design = DropDesign.load(design_directory / "drops.json")
+    known = catalogue_codes(REPOSITORY)
+    items = load_items(server / "GameServer" / "OpenItem", known)
+    named = known | item_codes(server / "GameServer" / "OpenItem")
+    monsters = load_monsters(server / "GameServer" / "Monster")
+    bosses = spawn_bosses(monsters, load_spawns(server / "GameServer" / "Field"))
+    plans = []
+    for monster in monsters:
+        edits = plan_repairs(monster, named) or plan_monster(monster, design, items, known, monster.path in bosses)
+        if edits:
+            plans.append((monster, edits))
+    return plans
+
+
+def plan_shops(server: Path) -> list[tuple[Path, str, list[tuple[int, int, str]]]]:
+    known = catalogue_codes(REPOSITORY)
+    named = known | item_codes(server / "GameServer" / "OpenItem")
+    plans = []
+    for path, text in load_shops(server / "GameServer" / "NPC"):
+        edits = plan_shop(text, named, known)
+        if edits:
+            plans.append((path, text, edits))
+    return plans
+
+
+def verify(design_directory: Path, server: Path) -> list[str]:
+    design = ExperienceDesign.load(design_directory / "experience.json")
     monsters = load_monsters(server / "GameServer" / "Monster")
     spawns = load_spawns(server / "GameServer" / "Field")
     definitions: dict[str, int] = {}
@@ -64,6 +102,9 @@ def verify(design: ExperienceDesign, server: Path) -> list[str]:
                      for boss, _ in spawn.bosses if definitions.get(boss, 0) > 1]
     problems += [f"{monster.path.name}: experience {monster.experience} is not the design's {planned}"
                  for monster, planned in plan_experience(design, server)]
+    problems += [f"{monster.path.name}: {len(edits)} drop values are not the design's"
+                 for monster, edits in plan_drops(design_directory, server)]
+    problems += [f"{path.name}: the shop lists need the shops command" for path, _, _ in plan_shops(server)]
     return problems
 
 
@@ -98,8 +139,49 @@ def command_experience(arguments: argparse.Namespace) -> int:
     return 0
 
 
+def command_drops(arguments: argparse.Namespace) -> int:
+    plans = plan_drops(arguments.design, arguments.server)
+    for monster, edits in plans:
+        changes = ", ".join(f"{monster.text[start:end] or '+'} -> {text.strip()}" for start, end, text in sorted(edits)[:6])
+        print(f"{monster.path.name:36s} L{monster.level:<4d} {changes}")
+    print(f"{len(plans)} monsters change")
+    if arguments.apply:
+        locked = [monster.path.name for monster, _ in plans if not os.access(monster.path, os.W_OK)]
+        if locked:
+            print(f"Nothing applied: read-only files {', '.join(locked)}")
+            return 1
+        for _ in range(4):
+            for monster, edits in plans:
+                write_text(monster.path, apply_edits(monster.text, edits))
+            plans = plan_drops(arguments.design, arguments.server)
+            if not plans:
+                break
+        if plans:
+            print(f"{len(plans)} monsters still change after four passes: {plans[0][0].path.name}")
+            return 1
+        print(f"Applied to {arguments.server / 'GameServer' / 'Monster'}")
+    return 0
+
+
+def command_shops(arguments: argparse.Namespace) -> int:
+    plans = plan_shops(arguments.server)
+    for path, text, edits in plans:
+        for start, end, replacement in edits:
+            print(f"{path.name:28s} {text[start:end]} -> {replacement}")
+    print(f"{len(plans)} shops change")
+    if arguments.apply:
+        locked = [path.name for path, _, _ in plans if not os.access(path, os.W_OK)]
+        if locked:
+            print(f"Nothing applied: read-only files {', '.join(locked)}")
+            return 1
+        for path, text, edits in plans:
+            write_text(path, apply_edits(text, edits))
+        print(f"Applied to {arguments.server / 'GameServer' / 'NPC'}")
+    return 0
+
+
 def command_verify(arguments: argparse.Namespace) -> int:
-    problems = verify(ExperienceDesign.load(arguments.design / "experience.json"), arguments.server)
+    problems = verify(arguments.design, arguments.server)
     for problem in problems:
         print(problem)
     print(f"{len(problems)} problems")
@@ -118,10 +200,20 @@ def main(argv: list[str] | None = None) -> int:
     experience.add_argument("--design", type=Path, default=DESIGN)
     experience.add_argument("--apply", action="store_true")
     experience.set_defaults(run=command_experience)
+    drops = commands.add_parser("drops")
+    drops.add_argument("--server", type=Path, required=True)
+    drops.add_argument("--design", type=Path, default=DESIGN)
+    drops.add_argument("--apply", action="store_true")
+    drops.set_defaults(run=command_drops)
+    shops = commands.add_parser("shops")
+    shops.add_argument("--server", type=Path, required=True)
+    shops.add_argument("--apply", action="store_true")
+    shops.set_defaults(run=command_shops)
     check = commands.add_parser("verify")
     check.add_argument("--server", type=Path, required=True)
     check.add_argument("--design", type=Path, default=DESIGN)
     check.set_defaults(run=command_verify)
+    sys.stdout.reconfigure(encoding="utf-8")
     arguments = parser.parse_args(argv)
     return arguments.run(arguments)
 

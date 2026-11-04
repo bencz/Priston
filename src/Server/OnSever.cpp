@@ -3,6 +3,7 @@
 #include "game/economy/Fees.h"
 #include "game/world/Stage.h"
 #include "game/actors/progression/Experience.h"
+#include "core/Random.h"
 #include <cstdint>
 #include <algorithm>
 #include <climits>
@@ -2061,22 +2062,29 @@ bool rsShopItemForm( DWORD dwCode , sITEMINFO &item )
 }
 
 //기본 아이템 설정
+// A drop of gold, counted in the server's gold total.
+static void srMakeGold( psITEM *lpsItem , int money )
+{
+	ZeroMemory( lpsItem , sizeof( psITEM ) );
+	lpsItem->ItemInfo.CODE = sinGG1|sin01;
+	wsprintf( lpsItem->ItemInfo.ItemName , sinGold , money );
+	lpsItem->ItemInfo.Money = money;
+	ReformItem( &lpsItem->ItemInfo );
+	rsMoneyTotalCount += money;
+}
+
 int srGetRandomItem( psITEM *lpsItem )
 {
 
 	int	rnd;
 
-	ZeroMemory( lpsItem , sizeof( sITEMINFO ) );
+	ZeroMemory( lpsItem , sizeof( psITEM ) );
 
 	if ( ((GetCurrentTime()>>4)&0x3)==0 ) {
-		rnd = GetRandomPos( 1 , 100 );
-		lpsItem->ItemInfo.CODE = sinGG1|sin01;			//돈이다
-		wsprintf( lpsItem->ItemInfo.ItemName , sinGold , rnd );
-		lpsItem->ItemInfo.Money = rnd;
-		ReformItem( &lpsItem->ItemInfo );						//아이템 인증
+		srMakeGold( lpsItem , GetRandomPos( 1 , 100 ) );
 	}
 	else {
-		rnd = rand()%DefaultItemCount;
+		rnd = Priston::Random::Below( DefaultItemCount );
 		if ( DefaultItems[rnd].Item.UniqueItem ) return FALSE;
 		CreateDefItem( &lpsItem->ItemInfo , &DefaultItems[rnd] );
 	}
@@ -2147,13 +2155,13 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 	smCHAR_MONSTER_INFO *lpMonInfo = &lpChar->smMonsterInfo;
 	STG_AREA *lpStgArea;
 
-	ZeroMemory( lpsItem , sizeof( sITEMINFO ) );
+	ZeroMemory( lpsItem , sizeof( psITEM ) );
 
 	if ( lpMonInfo->FallItemPerMax==0 || lpMonInfo->FallItemCount==0 ) return FALSE;
 
 	////////////////// 송편 이벤트 ////////////////////////////
 	if ( rsServerConfig.Event_Mandoo ) {
-		rnd = rand()%100;
+		rnd = Priston::Random::Below( 100 );
 		dwCode = 0;
 
 		if ( rnd<4 ) {	//4%
@@ -2180,7 +2188,7 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 
 	////////////////// 발렌타인데이 이벤트 ////////////////////////////
 	if ( rsServerConfig.Event_ValentineDay ) {
-		rnd = rand()%10000;
+		rnd = Priston::Random::Below( 10000 );
 		cnt = abs(lpPlayInfo->smCharInfo.Level-lpChar->smCharInfo.Level);
 
 		if ( cnt>15 || (lpChar->smCharInfo.Level<20 && cnt>8 ) ) {
@@ -2189,7 +2197,7 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 
 		if ( rnd<rsServerConfig.Event_ValentineDay ) {
 			dwCode = 0;
-			rnd = rand()%10;
+			rnd = Priston::Random::Below( 10 );
 			if ( rnd<7 ) {
 				//초콜렛 
 				dwCode = (sinCH1|sin01);
@@ -2215,7 +2223,7 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 		// pluto 커플링
 	if ( rsServerConfig.Event_CoupleRing )
 	{
-		rnd = rand()%10000;
+		rnd = Priston::Random::Below( 10000 );
 		cnt = abs(lpPlayInfo->smCharInfo.Level-lpChar->smCharInfo.Level);
 
 		if ( cnt>15 || (lpChar->smCharInfo.Level<20 && cnt>8 ) )
@@ -2246,7 +2254,7 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 	// 박재원 - 수박 이벤트
 	if ( rsServerConfig.Event_Watermelon )
 	{
-		rnd = rand()%10000;
+		rnd = Priston::Random::Below( 10000 );
 		cnt = abs(lpPlayInfo->smCharInfo.Level-lpChar->smCharInfo.Level);
 
 		if ( cnt>15 || (lpChar->smCharInfo.Level<20 && cnt>8 ) )
@@ -2277,7 +2285,7 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 	// 박재원 - 밤하늘의 소원이벤트
 	if ( rsServerConfig.Event_Star )
 	{
-		rnd = rand()%10000;
+		rnd = Priston::Random::Below( 10000 );
 		cnt = abs(lpPlayInfo->smCharInfo.Level-lpChar->smCharInfo.Level);
 
 		if ( cnt>15 || (lpChar->smCharInfo.Level<20 && cnt>8 ) )
@@ -2309,7 +2317,7 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 	// 장별 - 발렌타인 이벤트
 	if ( rsServerConfig.Event_Valentine )
 	{
-		rnd = rand()%10000;
+		rnd = Priston::Random::Below( 10000 );
 		cnt = abs(lpPlayInfo->smCharInfo.Level-lpChar->smCharInfo.Level);
 
 		if ( cnt>15 ) // +- 레벨 15까지
@@ -2340,7 +2348,7 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 	// 박재원 - 알파벳 조합 이벤트
 	if ( rsServerConfig.Event_PristonAlphabet )
 	{
-		rnd = rand()%10000;
+		rnd = Priston::Random::Below( 10000 );
 		cnt = abs(lpPlayInfo->smCharInfo.Level-lpChar->smCharInfo.Level);
 
 		if ( cnt>15 || (lpChar->smCharInfo.Level<20 && cnt>8 ) )
@@ -2351,7 +2359,7 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 		if ( rnd<rsServerConfig.Event_PristonAlphabet )
 		{
 			dwCode = 0;
-			rnd = rand()%100;
+			rnd = Priston::Random::Below( 100 );
 			if ( rnd<15 ) 
 			{
 				dwCode = (sinSP1|sin27);
@@ -2400,7 +2408,7 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 	// 장별 - 화이트콘트라스트 이벤트
 	if ( rsServerConfig.Event_WhiteContrast )
 	{
-		rnd = rand()%10000;
+		rnd = Priston::Random::Below( 10000 );
 		cnt = abs(lpPlayInfo->smCharInfo.Level-lpChar->smCharInfo.Level);
 
 		if ( cnt>15 )
@@ -2411,7 +2419,7 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 		if ( rnd<rsServerConfig.Event_WhiteContrast )
 		{
 			dwCode = 0;
-			rnd = rand()%4;
+			rnd = Priston::Random::Below( 4 );
 
 			if ( rnd == 0 ) dwCode = (sinPR2|sin09);
 			else if ( rnd == 1 ) dwCode = (sinPR2|sin10);
@@ -2439,7 +2447,7 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 	// 장별 - 캔디데이즈
 	if ( rsServerConfig.Event_Candydays )
 	{
-		rnd = rand()%10000;
+		rnd = Priston::Random::Below( 10000 );
 		cnt = abs(lpPlayInfo->smCharInfo.Level-lpChar->smCharInfo.Level);
 
 		if ( cnt>15 ) // +- 레벨 15까지
@@ -2472,7 +2480,7 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 	// 장별 - 대장장이의 혼
 	if ( rsServerConfig.Event_BlackSmith )
 	{
-		rnd = rand()%10000;
+		rnd = Priston::Random::Below( 10000 );
 		cnt = abs(lpPlayInfo->smCharInfo.Level-lpChar->smCharInfo.Level);
 
 		if ( cnt>15 )
@@ -2483,7 +2491,7 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 		if ( rnd<rsServerConfig.Event_BlackSmith )
 		{
 			dwCode = 0;
-			rnd = rand()%4;
+			rnd = Priston::Random::Below( 4 );
 
 			if ( rnd == 0 ) dwCode = (sinPR2|sin12);
 			else if ( rnd == 1 ) dwCode = (sinPR2|sin13);
@@ -2511,7 +2519,7 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 	// 장별 - 매지컬그린
 	if ( rsServerConfig.Event_MagicalGreen )
 	{
-		rnd = rand()%10000;
+		rnd = Priston::Random::Below( 10000 );
 		cnt = abs(lpPlayInfo->smCharInfo.Level-lpChar->smCharInfo.Level);
 
 
@@ -2554,7 +2562,7 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 	// 장별 - 카라의 눈물
 	if ( rsServerConfig.Event_TearOfKara )
 	{
-		rnd = rand()%10000;
+		rnd = Priston::Random::Below( 10000 );
 		cnt = abs(lpPlayInfo->smCharInfo.Level-lpChar->smCharInfo.Level);
 
 		if ( cnt>15 ) // +- 레벨 15까지
@@ -2586,7 +2594,7 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 	// 장별 - 영화 혈투
 	if ( rsServerConfig.Event_MovieBloodyBattle )
 	{
-		rnd = rand()%10000;
+		rnd = Priston::Random::Below( 10000 );
 		cnt = abs(lpPlayInfo->smCharInfo.Level-lpChar->smCharInfo.Level);
 
 		if ( cnt>15 || (lpChar->smCharInfo.Level<20 && cnt>7 ) )
@@ -2597,7 +2605,7 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 		if ( rnd<rsServerConfig.Event_MovieBloodyBattle )
 		{
 			dwCode = 0;
-			rnd = rand()%100;
+			rnd = Priston::Random::Below( 100 );
 			if ( rnd<25 ) 
 			{
 				dwCode = (sinSP1|sin60);
@@ -2634,7 +2642,7 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 
 	////////////////// 화이트데이 이벤트 ////////////////////////////
 	if ( rsServerConfig.Event_WhiteDay ) {
-		rnd = rand()%10000;
+		rnd = Priston::Random::Below( 10000 );
 		cnt = abs(lpPlayInfo->smCharInfo.Level-lpChar->smCharInfo.Level);
 
 		if ( cnt>15 || (lpChar->smCharInfo.Level<20 && cnt>8 ) ) {
@@ -2643,7 +2651,7 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 
 		if ( rnd<rsServerConfig.Event_WhiteDay ) {
 			dwCode = 0;
-			rnd = rand()%10;
+			rnd = Priston::Random::Below( 10 );
 			if ( rnd<7 ) {
 				//초콜렛 
 				dwCode = (sinCH1|sin03);
@@ -2666,7 +2674,7 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 	}
 
 	//////////////////// 퍼즐 맞추기 이벤트 ///////////////////////
-	if ( rsServerConfig.Event_Puzzle && (rand()%10000)<rsServerConfig.Event_Puzzle ) {
+	if ( rsServerConfig.Event_Puzzle && (Priston::Random::Below( 10000 ))<rsServerConfig.Event_Puzzle ) {
 
 		//퍼즐 아이템 생성 유무
 		dwCode = rsOpenEventPuzzleItem( lpPlayInfo , lpChar );
@@ -2684,7 +2692,7 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 //////////////////// 구미호 이벤트 ///////////////////////
 	if ( rsServerConfig.Event_NineFox ) {
 
-		rnd = rand()%10000;
+		rnd = Priston::Random::Below( 10000 );
 		cnt = abs(lpPlayInfo->smCharInfo.Level-lpChar->smCharInfo.Level);
 		cnt2 = rsServerConfig.Event_NineFox;
 
@@ -2705,7 +2713,7 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 
 		if ( rnd<cnt2 ) {
 			//구미호목걸이 아이템 생성 유무
-			if ( (rand()%2)==0 )
+			if ( (Priston::Random::Below( 2 ))==0 )
 				dwCode = (sinGF1|sin03);
 			else
 				dwCode = (sinGF1|sin04);
@@ -2724,7 +2732,7 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 	//////////////////////////////////////크리스마스
 	if ( rsServerConfig.EVENT_Christmas ) {
 		
-		rnd = rand()%10000;
+		rnd = Priston::Random::Below( 10000 );
 		cnt = abs(lpPlayInfo->smCharInfo.Level-lpChar->smCharInfo.Level);
 		cnt2 = rsServerConfig.EVENT_Christmas;
 
@@ -2756,7 +2764,7 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 	// pluto 선물상자
 	if( rsServerConfig.Event_GiftBox )
 	{
-		rnd = rand()%10000;
+		rnd = Priston::Random::Below( 10000 );
 		cnt = abs(lpPlayInfo->smCharInfo.Level - lpChar->smCharInfo.Level);
 
 		if ( cnt>15 || (lpChar->smCharInfo.Level<20 && cnt>8 ) )
@@ -2809,7 +2817,7 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 	////////////////// 횡스크롤필드 ////////////////////////////
 	if ( lpPlayInfo->Position.Area==rsACTION_FIELD )
 	{
-		rnd = rand()%10000;
+		rnd = Priston::Random::Below( 10000 );
 
 		if ( rnd<150 ) {
 			dwCode = (sinGF1|sin02);		//역겨운 진액
@@ -2838,12 +2846,10 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 		}
 	}
 
-	//rnd = (rand()%lpMonInfo->FallItemPerMax);
-	rnd = (rand()<<7)|((GetCurrentTime()>>2)&0x7F);
-	rnd = rnd%lpMonInfo->FallItemPerMax;
+	rnd = Priston::Random::Below( lpMonInfo->FallItemPerMax );
 
 	if ( !rsServerConfig.AreaServer.IP_Count ) {		//1개짜리 서버인경우 아이템 수치 조정 (1%)
-		if ( !lpMonInfo->FallItems[0].dwItemCode && (rand()%1000)<10 ) return FALSE;
+		if ( !lpMonInfo->FallItems[0].dwItemCode && Priston::Random::Below( 1000 )<10 ) return FALSE;
 	}
 
 	rcnt = 0;
@@ -2852,12 +2858,7 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 			if ( !lpMonInfo->FallItems[cnt].dwItemCode ) return FALSE;			//안 나온다
 
 			if ( lpMonInfo->FallItems[cnt].dwItemCode==(sinGG1|sin01) ) {			//돈 나온다
-				rnd = GetRandomPos( lpMonInfo->FallItems[cnt].sPrice[0] , lpMonInfo->FallItems[cnt].sPrice[1] );
-				lpsItem->ItemInfo.CODE = sinGG1|sin01;			//돈이다
-				wsprintf( lpsItem->ItemInfo.ItemName , sinGold , rnd );
-				lpsItem->ItemInfo.Money = rnd;
-				ReformItem( &lpsItem->ItemInfo );						//아이템 인증
-				rsMoneyTotalCount += rnd;								//돈 발생 금액 기록
+				srMakeGold( lpsItem , GetRandomPos( lpMonInfo->FallItems[cnt].sPrice[0] , lpMonInfo->FallItems[cnt].sPrice[1] ) );
 				return TRUE;
 			}
 
@@ -8367,13 +8368,36 @@ int rsCheckEventItem( DWORD dwItemCode , rsPLAYINFO *lpPlayInfo , smCHAR *lpChar
 }
 
 
+// A monster's drop where it died. The players who damaged it most, or the killer, see it at once, everyone near
+// when the monster drops for all, the others five seconds later; a hardcore event drops no gold or potions.
+static void rsPlaceMonsterDrop( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo , psITEM *lpsItem ,
+	rsPLAYINFO *const *lpDamagePlayInfo )
+{
+	if ( lpChar->PartyFlag==rsHARDCORE_EVENT_FLAG && ( lpsItem->ItemInfo.CODE==(sinGG1|sin01) ||
+		(lpsItem->ItemInfo.CODE&sinITEM_MASK1)==(sinPM1&sinITEM_MASK1) ) )
+		return;
+	STG_AREA *area = (STG_AREA *)lpChar->lpExt1;
+	lpsItem->state = TRUE;
+	STG_ITEMS *lpStgItem = area->AddItem( lpsItem , lpChar->pX>>FLOATNS , lpChar->pY>>FLOATNS , lpChar->pZ>>FLOATNS , TRUE );
+	if ( !lpStgItem ) return;
+	if ( lpChar->smMonsterInfo.AllSeeItem ) {
+		area->SendStgItemToNearUsers( lpStgItem );
+		return;
+	}
+	if ( lpDamagePlayInfo ) {
+		for ( int cnt=0;cnt<6;cnt++ )
+			if ( lpDamagePlayInfo[cnt] ) area->SendStgItem( lpDamagePlayInfo[cnt] , lpStgItem );
+	}
+	else
+		area->SendStgItem( lprsPlayInfo , lpStgItem );
+	lpStgItem->dwCreateTime += 5000;
+}
+
 //몬스터로부터 아이템 경험치 생성
 int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 {
 	psITEM		sItem;
 	psITEM		*lpsItem = &sItem;
-	STG_ITEMS	*lpStgItem;
-	smTRANS_COMMAND	smTransCommand;
 	int			cnt,cnt2;
 	DWORD		dwCode;
 	//int			x,z;
@@ -8458,7 +8482,7 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 
 	for(cnt=0;cnt<lpChar->smMonsterInfo.FallItemPlusCount;cnt++) {
 		//추가 아이템 떨이지기
-		if ( (rand()%10000)<lpChar->smMonsterInfo.FallItems_Plus[cnt].Percentage ) 
+		if ( Priston::Random::Below( 10000 )<lpChar->smMonsterInfo.FallItems_Plus[cnt].Percentage ) 
 		{
 			dwCode = lpChar->smMonsterInfo.FallItems_Plus[cnt].dwItemCode;
 			for(cnt2=0;cnt2<DefaultItemCount;cnt2++) {
@@ -8467,7 +8491,7 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 					if ( rsServerConfig.Event_Potion ) {
 						//물약 이벤트
 						if ( (lpsItem->ItemInfo.CODE&sinITEM_MASK1)==(sinPM1&sinITEM_MASK1) ) {
-							lpsItem->ItemInfo.PotionCount = (rand()%rsServerConfig.Event_Potion)+1;
+							lpsItem->ItemInfo.PotionCount = (Priston::Random::Below( rsServerConfig.Event_Potion ))+1;
 						}
 					}
 
@@ -8480,31 +8504,7 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 
 					dwCode = (lpsItem->ItemInfo.CODE&sinITEM_MASK2);
 					//일반 아이템
-					if ( lpChar->PartyFlag!=rsHARDCORE_EVENT_FLAG || ( lpsItem->ItemInfo.CODE!=(sinGG1|sin01) && (lpsItem->ItemInfo.CODE&sinITEM_MASK1)!=(sinPM1&sinITEM_MASK1) ) ) {
-						lpsItem->state = TRUE;
-						lpStgItem = ((STG_AREA *)lpChar->lpExt1)->AddItem( lpsItem , lpChar->pX>>FLOATNS, lpChar->pY>>FLOATNS, lpChar->pZ>>FLOATNS , TRUE );
-
-						if ( lpStgItem ) {
-							if ( lpChar->smMonsterInfo.AllSeeItem ) {		//아이템 떨어질때 주변유저에게 다보이게
-								((STG_AREA *)lpChar->lpExt1)->SendStgItemToNearUsers( lpStgItem );
-							}
-							else {
-								if ( DmgPlayUse ) {
-									//데미지준 유저목록 존재 확인 ( 아이템 미리 보이게 )
-									for(cnt2=0;cnt2<6;cnt2++) {
-										if ( lpDamagePlayInfo[cnt2] ) {
-											((STG_AREA *)lpChar->lpExt1)->SendStgItem( lpDamagePlayInfo[cnt2] , lpStgItem );
-										}
-									}
-								}
-								else
-									((STG_AREA *)lpChar->lpExt1)->SendStgItem( lprsPlayInfo , lpStgItem );
-
-								//다른 유저는 5초 뒤에나 아이템 볼수 있음
-								lpStgItem->dwCreateTime += 5000;		
-							}
-						}
-					}
+					rsPlaceMonsterDrop( lpChar , lprsPlayInfo , lpsItem , DmgPlayUse ? lpDamagePlayInfo : nullptr );
 					break;
 				}
 			}
@@ -8512,6 +8512,11 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 	}
 
 
+
+	if ( lpChar->smMonsterInfo.GoldPercent>0 && Priston::Random::Below( 100 )<lpChar->smMonsterInfo.GoldPercent ) {
+		srMakeGold( lpsItem , GetRandomPos( lpChar->smMonsterInfo.GoldMin , lpChar->smMonsterInfo.GoldMax ) );
+		rsPlaceMonsterDrop( lpChar , lprsPlayInfo , lpsItem , DmgPlayUse ? lpDamagePlayInfo : nullptr );
+	}
 
 	int FallItemMax = lpChar->smMonsterInfo.FallItemMax;
 
@@ -8548,7 +8553,7 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 
 		}
 
-		if( lprsPlayInfo->dwTime_PrimeItem_PhenixPet > 0 )		// pluto 펫(해외) 수정
+		if( lprsPlayInfo->dwTime_PrimeItem_PhenixPet>(DWORD)tServerTime )		// pluto 펫(해외) 수정
 		{
 			FallRandom += 50;
 		}
@@ -8556,7 +8561,7 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 		if ( lprsPlayInfo->Bl_RNo>0 )										//PC방인경우 추가 50%
 			FallRandom += 50;
 
-		if ( FallRandom && (rand()%100)<FallRandom )
+		if ( FallRandom && Priston::Random::Below( 100 )<FallRandom )
 		{
 			FallItemMax++;
 		}
@@ -8568,7 +8573,7 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 		int giCnt = rsGetExp_GameTime( lprsPlayInfo );
 		FallItemMax = (FallItemMax*giCnt)/100;
 		if ( giCnt>0 && FallItemMax==0 ) {
-			if ( (rand()%100)<giCnt ) FallItemMax = 1;
+			if ( (Priston::Random::Below( 100 ))<giCnt ) FallItemMax = 1;
 		}
 	}
 
@@ -8581,7 +8586,7 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 			if ( rsServerConfig.Event_Potion ) {
 				//물약 이벤트
 				if ( (lpsItem->ItemInfo.CODE&sinITEM_MASK1)==(sinPM1&sinITEM_MASK1) ) {
-					lpsItem->ItemInfo.PotionCount = (rand()%rsServerConfig.Event_Potion)+1;
+					lpsItem->ItemInfo.PotionCount = (Priston::Random::Below( rsServerConfig.Event_Potion ))+1;
 				}
 			}
 
@@ -8603,38 +8608,7 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 			}
 			else {
 				//일반 아이템
-				if ( lpChar->PartyFlag!=rsHARDCORE_EVENT_FLAG || ( lpsItem->ItemInfo.CODE!=(sinGG1|sin01) && (lpsItem->ItemInfo.CODE&sinITEM_MASK1)!=(sinPM1&sinITEM_MASK1) ) ) {
-					lpsItem->state = TRUE;
-					lpStgItem = ((STG_AREA *)lpChar->lpExt1)->AddItem( lpsItem , lpChar->pX>>FLOATNS, lpChar->pY>>FLOATNS, lpChar->pZ>>FLOATNS , TRUE );
-
-
-					if ( lpStgItem ) {
-						if ( lpChar->smMonsterInfo.AllSeeItem ) {		//아이템 떨어질때 주변유저에게 다보이게
-							((STG_AREA *)lpChar->lpExt1)->SendStgItemToNearUsers( lpStgItem );
-						}
-						else {
-							//if ( lprsPlayInfo->dwPartyInfo ) {
-							//	//파티유저들 아이템 동시에 보이게 
-							//	((STG_AREA *)lpChar->lpExt1)->SendStgItemToPartyUsers( lprsPlayInfo , lpStgItem );
-							//}
-							//else {
-
-							if ( DmgPlayUse ) {
-								//데미지준 유저목록 존재 확인 ( 아이템 미리 보이게 )
-								for(cnt2=0;cnt2<6;cnt2++) {
-									if ( lpDamagePlayInfo[cnt2] ) {
-										((STG_AREA *)lpChar->lpExt1)->SendStgItem( lpDamagePlayInfo[cnt2] , lpStgItem );
-									}
-								}
-							}
-							else
-								((STG_AREA *)lpChar->lpExt1)->SendStgItem( lprsPlayInfo , lpStgItem );
-							//}
-							//다른 유저는 5초 뒤에나 아이템 볼수 있음
-							lpStgItem->dwCreateTime += 5000;		
-						}
-					}
-				}
+				rsPlaceMonsterDrop( lpChar , lprsPlayInfo , lpsItem , DmgPlayUse ? lpDamagePlayInfo : nullptr );
 			}
 		}
 	}
@@ -8706,7 +8680,7 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 		if ( lprsPlayInfo->Bl_RNo>0 )
 			ExpUp +=20;
 
-		if( lprsPlayInfo->dwTime_PrimeItem_PhenixPet > 0 )	// pluto 펫(해외) 수정
+		if( lprsPlayInfo->dwTime_PrimeItem_PhenixPet>(DWORD)tServerTime )	// pluto 펫(해외) 수정
 		{
 			ExpUp += 20;
 		}
@@ -16220,7 +16194,7 @@ int rsSendAreaServer_PhenixPet( rsPLAYINFO *lpPlayInfo )
 	DWORD	dwCodeKey;
 	DWORD	dwMaskKey;
 
-	if ( lpPlayInfo->dwObjectSerial && lpPlayInfo->dwPCBang_Pet_NextSetTime<dwPlayServTime && lpPlayInfo->dwTime_PrimeItem_PhenixPet > 0 ) {
+	if ( lpPlayInfo->dwObjectSerial && lpPlayInfo->dwPCBang_Pet_NextSetTime<dwPlayServTime && lpPlayInfo->dwTime_PrimeItem_PhenixPet>(DWORD)tServerTime ) {
 
 		if ( !lpPlayInfo->dwPCBang_Pet_NextSetTime ) {
 			//펫 클라이언트에 생성
@@ -16417,7 +16391,7 @@ int rsSendAreaServerForceOrb( rsPLAYINFO *lpPlayInfo )
 		rsSendAreaServer_PCBangPet( lpPlayInfo );
 	}
 
-	if( lpPlayInfo->dwTime_PrimeItem_PhenixPet > 0 )	// pluto 펫(해외) 수정
+	if( lpPlayInfo->dwTime_PrimeItem_PhenixPet>(DWORD)tServerTime )	// pluto 펫(해외) 수정
 	{
 		rsSendAreaServer_PhenixPet( lpPlayInfo );
 	}
@@ -18350,7 +18324,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 			if(!lpPlayInfo->dwTime_PrimeItem_ManaReduce) return FALSE;
 			break;
 		case 7: // 피닉스 펫
-			if(!lpPlayInfo->dwTime_PrimeItem_PhenixPet) return FALSE;
+			if( lpPlayInfo->dwTime_PrimeItem_PhenixPet<=(DWORD)tServerTime ) return FALSE;
 			break;
 		case 8:  // 빌링 도우미 펫(테리)
 		case 9:  // 빌링 도우미 펫(넵시스)
@@ -19242,11 +19216,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 		if ( cnt>0 && cnt<=1000000 ) {
 			lpsItem = new psITEM;
 
-			ZeroMemory( lpsItem , sizeof(psITEM) );
-			wsprintf( lpsItem->ItemInfo.ItemName , sinGold , cnt );
-			lpsItem->ItemInfo.Money = cnt;
-			lpsItem->ItemInfo.CODE = sinGG1|sin01;			//돈이다
-			ReformItem( &lpsItem->ItemInfo );						//아이템 인증
+			srMakeGold( lpsItem , cnt );
 
 			lpStgArea = FindStageField( lpPlayInfo->Position.x, lpPlayInfo->Position.z );
 			if ( lpStgArea ) {
@@ -20476,7 +20446,9 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 				break;
 			}
 
-			if ( lpPlayInfo->dwPartyInfo && lpStgItem->Item.ItemInfo.CODE==(sinGG1|sin01) && lpStgItem->Item.ItemInfo.Money<10000) {
+			// A monster's gold is shared at any amount, gold a player threw down below 10000.
+			if ( lpPlayInfo->dwPartyInfo && lpStgItem->Item.ItemInfo.CODE==(sinGG1|sin01) &&
+				( lpStgItem->BeginMode || lpStgItem->Item.ItemInfo.Money<10000 ) ) {
 				//파티원 돈 획득 ( 10000 원 보다 작은 금액일때 )
 				if ( lpPlayInfo->lpPartyMaster->GetPartyMoney( &lpStgItem->Item.ItemInfo , lpPlayInfo )==FALSE ) {
 					//파티정보 오류

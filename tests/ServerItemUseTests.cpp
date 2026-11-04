@@ -254,6 +254,7 @@ int RunShamanSkillServerTests();
 int RunSkillLevelServerTests();
 int RunChangeJob5QuestTests();
 int RunEliteQuestTests();
+int RunDropTableTests();
 int RunMartialArtistSkillServerTests();
 int RunTierFiveSkillServerTests();
 
@@ -277,6 +278,8 @@ int main(int argc, char** argv)
             return RunAssassinSkillServerTests();
         if (argc == 2 && std::string(argv[1]) == "--sessions")
             return RunServerSessionTests();
+        if (argc == 2 && std::string(argv[1]) == "--drop-tables")
+            return RunDropTableTests();
         if (argc == 2 && std::string(argv[1]) == "--exp-totals")
             return RunExpTotalsTests();
         if (argc == 2 && std::string(argv[1]) == "--model-loading")

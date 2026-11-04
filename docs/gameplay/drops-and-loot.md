@@ -137,16 +137,19 @@ Key directives:
 | `*아이템카운터 <N>` | Max items per kill | `lpMonInfo->FallItemMax = N` — `src/app/config/fileread.cpp:5043` (keyword match at line 5041) |
 | `*아이템 <prob> 없음` | "Nothing" slot with weight `prob` | `FallItems[n].dwItemCode=0, Percentage=prob` — `src/app/config/fileread.cpp:5080` (keyword match at line 5064) |
 | `*아이템 <prob> 돈 <min> <max>` | Gold slot; rolls `[min, max]` gold | `FallItems[n].dwItemCode=sinGG1|sin01, sPrice[0]=min, sPrice[1]=max` — `src/app/config/fileread.cpp:5087` |
-| `*아이템 <prob> <code1> [<code2> ...]` | Item slot(s); multiple codes divide `prob` equally | `prob/N` weight per code — `src/app/config/fileread.cpp:5119` |
-| `*추가아이템 <p> <code>` | Bonus slot: independent roll of `rand()%10000 < p` | `FallItems_Plus[n].dwItemCode=code, Percentage=p` — `src/app/config/fileread.cpp:5049` (keyword match at line 5047) |
+| `*아이템 <prob> <code1> [<code2> ...]` | Item slot(s); the codes the item catalogue knows share `prob` | `prob/N` weight per known code, the remainder to the first ones |
+| `*골드 <min> <max> <percent>` | Gold on death on top of the table: in `percent` of the kills, `[min, max]` gold | `GoldMin`, `GoldMax`, `GoldPercent` |
+| `*추가아이템 <p> <code>` | Bonus slot: independent roll of `Priston::Random::Below(10000) < p` | `FallItems_Plus[n].dwItemCode=code, Percentage=p` — `src/app/config/fileread.cpp:5049` (keyword match at line 5047) |
 
 **TestSeverMode adjustment** (`src/app/config/fileread.cpp:5073-5076`): When `rsServerConfig.TestSeverMode` is true,
 any "nothing" slot (`없음`) has its probability weight halved before being added to `FallItemPerMax`,
 increasing effective drop rates on test servers.
 
-**Multiple codes on one `*아이템` line** — `percent = percent / ItemCodeCnt` at `src/app/config/fileread.cpp:5119`.
-Each code gets an equal share. Repeated codes accumulate (e.g., `pm104 pm104` → effectively double
-the weight of `pl104`).
+**Multiple codes on one `*아이템` line**: the codes the item catalogue (`sItem[]`) knows share the line's weight,
+`prob/N` each and the remainder of the division to the first ones, so the line keeps its whole weight. Repeated
+codes accumulate (e.g., `pm104 pm104` → effectively double the weight of `pl104`). An unknown code is logged
+(`the drop code ... is not in the item catalogue`) and left out; weight that no item takes (a line of unknown codes,
+a table already holding `FALLITEM_MAX` lines) is taken out of `FallItemPerMax`, so it never rolls as nothing.
 
 ---
 
@@ -177,29 +180,29 @@ Event item overrides (in order of priority in `srGetMonsterItem()`):
 
 | Config flag | Item code(s) | Probability check | Source line |
 |-------------|-------------|-------------------|-------------|
-| `Event_Mandoo` | `sinSP1|sin01` (4%), `sinSP1|sin02` (2%) | `rand()%100 < 4/6` | `src/server/OnSever.cpp:2287` |
-| `Event_ValentineDay` | `sinCH1|sin01` (70%), `sinCH1|sin02` (30%) | `rand()%10000 < Event_ValentineDay` | `2314` |
-| `Event_CoupleRing` | `sinSP1|sin16` | `rand()%10000 < Event_CoupleRing` | `2360` |
-| `Event_Watermelon` | `sinSP1|sin15` | `rand()%10000 < Event_Watermelon` | `2391` |
-| `Event_Star` | `sinSP1|sin26` | `rand()%10000 < Event_Star` | `2422` |
-| `Event_Valentine` | `sinSP1|sin35` | `rand()%10000 < Event_Valentine` | `2454` |
-| `Event_PristonAlphabet` | `sinSP1|sin27..sin33` (7-way split) | `rand()%10000 < Event_PristonAlphabet` | `2485` |
-| `Event_WhiteContrast` | `sinPR2|sin09..sin11`, `sinDR1|sin10` | `rand()%10000 < Event_WhiteContrast` | `2545` |
-| `Event_Candydays` | `sinSP1|sin36` | `rand()%10000 < Event_Candydays` | `2584` |
-| `Event_BlackSmith` | `sinPR2|sin12..sin14`, `sinDR1|sin11` | `rand()%10000 < Event_BlackSmith` | `2617` |
-| `Event_MagicalGreen` | `sinSP1|sin37` (low-level fields), `sinSP1|sin38` (field limit ≥60) | `rand()%10000 < Event_MagicalGreen` | `2656` |
-| `Event_TearOfKara` | `sinSP1|sin39` | `rand()%10000 < Event_TearOfKara` | `2699` |
-| `Event_MovieBloodyBattle` | `sinSP1|sin60..sin63` | `rand()%10000 < Event_MovieBloodyBattle` | `2731` |
-| `Event_WhiteDay` | `sinCH1|sin03` (70%), `sinCH1|sin04` (30%) | `rand()%10000 < Event_WhiteDay` | `2780` |
-| `Event_Puzzle` | result of `rsOpenEventPuzzleItem()` | `rand()%10000 < Event_Puzzle` | `2813` |
+| `Event_Mandoo` | `sinSP1|sin01` (4%), `sinSP1|sin02` (2%) | `Below(100) < 4/6` | `src/server/OnSever.cpp:2287` |
+| `Event_ValentineDay` | `sinCH1|sin01` (70%), `sinCH1|sin02` (30%) | `Below(10000) < Event_ValentineDay` | `2314` |
+| `Event_CoupleRing` | `sinSP1|sin16` | `Below(10000) < Event_CoupleRing` | `2360` |
+| `Event_Watermelon` | `sinSP1|sin15` | `Below(10000) < Event_Watermelon` | `2391` |
+| `Event_Star` | `sinSP1|sin26` | `Below(10000) < Event_Star` | `2422` |
+| `Event_Valentine` | `sinSP1|sin35` | `Below(10000) < Event_Valentine` | `2454` |
+| `Event_PristonAlphabet` | `sinSP1|sin27..sin33` (7-way split) | `Below(10000) < Event_PristonAlphabet` | `2485` |
+| `Event_WhiteContrast` | `sinPR2|sin09..sin11`, `sinDR1|sin10` | `Below(10000) < Event_WhiteContrast` | `2545` |
+| `Event_Candydays` | `sinSP1|sin36` | `Below(10000) < Event_Candydays` | `2584` |
+| `Event_BlackSmith` | `sinPR2|sin12..sin14`, `sinDR1|sin11` | `Below(10000) < Event_BlackSmith` | `2617` |
+| `Event_MagicalGreen` | `sinSP1|sin37` (low-level fields), `sinSP1|sin38` (field limit ≥60) | `Below(10000) < Event_MagicalGreen` | `2656` |
+| `Event_TearOfKara` | `sinSP1|sin39` | `Below(10000) < Event_TearOfKara` | `2699` |
+| `Event_MovieBloodyBattle` | `sinSP1|sin60..sin63` | `Below(10000) < Event_MovieBloodyBattle` | `2731` |
+| `Event_WhiteDay` | `sinCH1|sin03` (70%), `sinCH1|sin04` (30%) | `Below(10000) < Event_WhiteDay` | `2780` |
+| `Event_Puzzle` | result of `rsOpenEventPuzzleItem()` | `Below(10000) < Event_Puzzle` | `2813` |
 | `Event_NineFox` | `sinGF1|sin03` or `sinGF1|sin04` | level-adjusted probability | `2829` |
-| `EVENT_Christmas` | `sinGF1|sin05` | `rand()%10000 < EVENT_Christmas` | `2869` |
-| `Event_GiftBox` | `sinSP1|sin05..sin10` (level-tiered) | `rand()%10000 < Event_GiftBox` | `2901` |
-| Field `rsACTION_FIELD=39` (Fall_Game) | `sinGF1|sin02` | `rand()%10000 < 150` | `2954` |
+| `EVENT_Christmas` | `sinGF1|sin05` | `Below(10000) < EVENT_Christmas` | `2869` |
+| `Event_GiftBox` | `sinSP1|sin05..sin10` (level-tiered) | `Below(10000) < Event_GiftBox` | `2901` |
+| Field `rsACTION_FIELD=39` (Fall_Game) | `sinGF1|sin02` | `Below(10000) < 150` | `2954` |
 
 After all event checks, `rsLowLevelItem()` (`src/server/OnSever.cpp:35185`) is called. This is the
 "beginner present" system: if the player's `sLowLevel_PresentItem[0]` is set and the level gap is
-≤8 and a probability roll passes (`(rand()%1000) < (level - threshold + 1) * 5`), a job-specific
+≤8 and a probability roll passes (`Below(1000) < (level - threshold + 1) * 5`), a job-specific
 present item is generated and returned. This is the only path that calls `CreateDefItem()` with a
 non-zero `SpJobCode` (the player's own job code) from the drop path.
 
@@ -215,19 +218,19 @@ below their level-40 one (`WD108`, `WN108`, `WV108`), the same relation every ol
 After all event checks:
 
 ```cpp
-// Enhanced RNG mixing server time into the roll  (src/server/OnSever.cpp:2995)
-rnd = (rand() << 7) | ((GetCurrentTime() >> 2) & 0x7F);
-rnd = rnd % lpMonInfo->FallItemPerMax;
+rnd = Priston::Random::Below(lpMonInfo->FallItemPerMax);
 ```
 
-The `GetCurrentTime()` mix is **intentional anti-exploit** behavior. Plain `rand()` output would be
-reproducible from a known seed; mixing in wall-clock time makes it much harder to predict or
-manipulate drop outcomes by timing attacks on the server.
+`Priston::Random::Below` (`src/core/Random.h`) draws uniformly from a per-thread `std::mt19937` seeded from
+`std::random_device`. Every roll of `srGetMonsterItem` (the event drops in the table above included), the bonus
+and extra rolls of `rsOpen_MonsterItemExp`, `rsLowLevelItem` and `GetRandomPos` use it (`Below` in this document): `rand()` is 15 bits on Windows (a `% 10000`
+roll favoured the low values) and the old `rand() << 7` overflowed on Linux, where about half the rolls dropped
+nothing.
 
 **Single-server "nothing" bump** (`src/server/OnSever.cpp:2998-3000`):
 ```cpp
 if (!rsServerConfig.AreaServer.IP_Count) {
-    if (!lpMonInfo->FallItems[0].dwItemCode && (rand() % 1000) < 10)
+    if (!lpMonInfo->FallItems[0].dwItemCode && Priston::Random::Below(1000) < 10)
         return FALSE;
 }
 ```
@@ -251,14 +254,13 @@ If the winning slot has `dwItemCode == 0` (nothing): return `FALSE`.
 
 If `dwItemCode == sinGG1|sin01` (gold):
 ```cpp
-rnd = GetRandomPos(lpMonInfo->FallItems[cnt].sPrice[0], lpMonInfo->FallItems[cnt].sPrice[1]);
-lpsItem->ItemInfo.CODE = sinGG1|sin01;
-wsprintf(lpsItem->ItemInfo.ItemName, sinGold, rnd);   // e.g., "1234Gold"
-lpsItem->ItemInfo.Money = rnd;
-ReformItem(&lpsItem->ItemInfo);   // stamp anti-cheat header
-rsMoneyTotalCount += rnd;         // server-wide gold spawned counter
+srMakeGold(lpsItem, GetRandomPos(lpMonInfo->FallItems[cnt].sPrice[0], lpMonInfo->FallItems[cnt].sPrice[1]));
 return TRUE;
 ```
+
+`srMakeGold` makes the gold item (`sinGG1|sin01`, its name, `Money`, `ReformItem`) and adds it to
+`rsMoneyTotalCount`. `GetRandomPos(min, max)` is `min` plus a uniform draw below `max + 1 - min` (below its size when
+the range is reversed; `max` when `min` is `max + 1`), the values `GetTopPos` takes the highest of.
 (`src/server/OnSever.cpp:3007–3014`)
 
 If the slot holds an item code: scan `DefaultItems[]` for a matching `CODE` where
@@ -282,7 +284,7 @@ Before the primary `FallItemMax` loop, bonus drops are rolled for all `FallItems
 
 ```cpp
 for (cnt = 0; cnt < lpChar->smMonsterInfo.FallItemPlusCount; cnt++) {
-    if ((rand() % 10000) < lpChar->smMonsterInfo.FallItems_Plus[cnt].Percentage) {
+    if (Below(10000) < lpChar->smMonsterInfo.FallItems_Plus[cnt].Percentage) {
         // generate and drop this bonus item
     }
 }
@@ -294,6 +296,12 @@ Key differences from the primary roll:
 - Each bonus entry is **independent** — all three can fire in the same kill.
 - Bonus drops can co-exist with one primary drop in the same kill.
 - Bonus drops also respect `AllSeeItem` and the `PartyFlag != rsHARDCORE_EVENT_FLAG` guard.
+
+**Gold on death.** After the bonus drops, a monster with `*골드 min max percent` drops `GetRandomPos(min, max)`
+gold in `percent` of the kills (`GoldPercent`; reversed bounds are swapped when read), on top of its table. Every
+drop of a kill reaches the ground through `rsPlaceMonsterDrop` (the hardcore filter, `AllSeeItem`, the six players
+who damaged the monster most or the killer at once, the others five seconds later) and every gold item is made
+by `srMakeGold`.
 
 ### Phase 4: `FallItemMax` Loop and Premium Multipliers
 
@@ -318,13 +326,13 @@ if (lprsPlayInfo->dwTime_PrimeItem_X2 > tServerTime) {   // premium item active
     case PRIME_ITEM_PACKAGE_NONE_100_EXPUP:   FallRandom = 50; break;
     }
 }
-if (lprsPlayInfo->dwTime_PrimeItem_PhenixPet > 0) {
-    FallRandom += 50;   // Phoenix Pet premium: +50% more
+if (lprsPlayInfo->dwTime_PrimeItem_PhenixPet > tServerTime) {
+    FallRandom += 50;   // Phoenix Pet premium, while it lasts: +50% more
 }
 if (lprsPlayInfo->Bl_RNo > 0) {
     FallRandom += 50;   // PK player: +50% more
 }
-if (FallRandom && (rand() % 100) < FallRandom) {
+if (FallRandom && Priston::Random::Below(100) < FallRandom) {
     FallItemMax++;      // probabilistic extra drop slot
 }
 ```
@@ -336,7 +344,7 @@ if (FallRandom && (rand() % 100) < FallRandom) {
 int giCnt = rsGetExp_GameTime(lprsPlayInfo);
 FallItemMax = (FallItemMax * giCnt) / 100;
 if (giCnt > 0 && FallItemMax == 0) {
-    if ((rand() % 100) < giCnt) FallItemMax = 1;
+    if (Below(100) < giCnt) FallItemMax = 1;
 }
 ```
 (`src/server/OnSever.cpp:8920`)
@@ -578,7 +586,7 @@ case smTRANSCODE_PUTITEM:
   2. If SoD event and player not in SoD: break
   3. FindItem(x, y, z) → lpStgItem
   4. If sinSD2 item: rsSoD_CatchItem() + DeleteItem(); break
-  5. If party member AND gold < 10000: GetPartyMoney() → distribute
+  5. If party member AND gold (a monster's at any amount, `BeginMode`; a player's below 10000): GetPartyMoney() → distribute
   6. Else:
      a. Build TRANS_ITEMINFO with smTRANSCODE_PUTITEM
      b. For gold: compute anti-theft XOR keys (spMoney_Out ^ (dwPlayServTime + dwChkSum))
@@ -627,7 +635,8 @@ fails, the item is silently ignored — no inventory add, no confirmation.
 
 ### Party gold split (`src/server/PartySever.cpp:565`)
 
-When a party member picks up gold < 10,000:
+When a party member picks up gold a monster dropped (`STG_ITEMS::BeginMode`, set by `AddItem(..., TRUE)`), at any
+amount, or gold a player threw down below 10,000:
 - Master gets: `Money / PartyUserCount + (Money % PartyUserCount)` (extra remainder goes to picker).
 - Each nearby party member (within `PARTY_GETTING_DIST = (18*64)^2 + (18*64)^2` units, i.e. 18
   "world tiles") gets: `Money / PartyUserCount`.
@@ -726,8 +735,8 @@ limitation: the daily limit can be bypassed by server restarts.
    `AddItem()` tries to evict a potion/gold/pellet slot. If no such slot exists, the item is silently
    dropped (not placed). `rsItemBuffOverCount` is incremented. There is no client notification.
 
-6. **Gold drops < 10,000 are split in party; ≥ 10,000 go to the picker only.** The 10,000 threshold
-   is hardcoded at `src/server/OnSever.cpp:21356`. There is no configuration option for this value.
+6. **A monster's gold is split in party at any amount; gold a player threw down is split below 10,000 and goes to
+   the picker at 10,000 or more** (`smTRANSCODE_PUTITEM` in `OnSever.cpp`). There is no configuration option.
 
 7. **The `dwCreateTime += 5000` ownership trick does not prevent a malicious client from sending
    `smTRANSCODE_PUTITEM` immediately.** The server's `FindItem()` will succeed (the item is in
@@ -774,6 +783,7 @@ Monster death (CHRMOTION_STATE_DEAD, FrameCounter > 128)
             ├─ [Bonus drops] for each FallItems_Plus[]:     line 8811
             │    rand()%10000 < Percentage → CreateDefItem() → AddItem() → SendStgItem/ToNearUsers
             │
+            ├─ [Gold on death] Below(100) < GoldPercent → srMakeGold() → rsPlaceMonsterDrop()
             ├─ FallItemMax = lpChar->smMonsterInfo.FallItemMax    line 8868
             ├─ [Premium/event adjustments to FallItemMax]         lines 8870-8924
             │
@@ -781,11 +791,11 @@ Monster death (CHRMOTION_STATE_DEAD, FrameCounter > 128)
                  srGetMonsterItem(lprsPlayInfo, lpChar, lpsItem)
                    ├─ [Event override checks] → CreateDefItem() → return TRUE/FALSE
                    ├─ rsLowLevelItem() → job-specific present item
-                   ├─ rnd = (rand()<<7)|((GetCurrentTime()>>2)&0x7F) % FallItemPerMax
+                   ├─ rnd = Below(FallItemPerMax)
                    ├─ [Single-server 1% nothing bump]
                    ├─ Linear scan FallItems[]:
                    │    nothing → return FALSE
-                   │    gold   → set Money, ReformItem, return TRUE
+                   │    gold   → srMakeGold(), return TRUE
                    │    item   → CreateDefItem() → ReformItem → rsSaveCreateItemToHDD → return TRUE
                    └─ return FALSE (no match)
                  if TRUE:
