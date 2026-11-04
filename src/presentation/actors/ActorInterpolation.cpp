@@ -127,7 +127,7 @@ InterpolatedActors::InterpolatedActors( float share )
 		if ( dx*dx+dy*dy+dz*dz>kLargestTickMove*kLargestTickMove ) continue;
 
 		Shown &shown = Restore[RestoreCount++];
-		shown = { &actor , actor.pX , actor.pY , actor.pZ , actor.Angle.y , actor.frame };
+		shown = { &actor , actor.pX , actor.pY , actor.pZ , actor.Angle.y , actor.frame , 0 , 0 , 0 , 0 , 0 };
 		actor.pX = Between( sample.x , actor.pX , share );
 		actor.pY = Between( sample.y , actor.pY , share );
 		actor.pZ = Between( sample.z , actor.pZ , share );

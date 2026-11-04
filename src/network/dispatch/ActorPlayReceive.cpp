@@ -50,8 +50,6 @@ int smCHAR::RecvPlayData2( char *lpData )
 	smPLAYDATA *lpPlayData;
 	int RecvCode;
 	int cnt;
-	int len;
-	int LastBuffPosi_End;
 	int act;
 	char *lpBuff;
 	int	Code,Size;
@@ -110,8 +108,6 @@ int smCHAR::RecvPlayData2( char *lpData )
 
 		lpTransPlayData = (smTRANS_PLAYDATA *)lpData;
 		lpTransPlayBuff = (smTRANS_PLAYBUFF *)(lpData + sizeof(smTRANS_PLAYDATA) );
-
-		LastBuffPosi_End = PlayBuffPosi_End;
 
 		smCharInfo.Life[0] = lpTransPlayData->Hp[0];		//체력
 		smCharInfo.Life[1] = lpTransPlayData->Hp[1];	//체력최대치
@@ -506,7 +502,6 @@ int smCHAR::RecvPlayData( smTHREADSOCK *pData )
 	smPLAYDATA3 PlayData3;
 	smTRNAS_PLAYERINFO	*lpTransPlayerInfo;
 	int RecvCode;
-	int cnt;
 	int len;
 	//smCHAR	*lpChar;
 
