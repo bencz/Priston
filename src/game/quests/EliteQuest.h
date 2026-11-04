@@ -63,7 +63,7 @@ struct Quest
 	DWORD ObjectiveItem;		// given when the kills are done (OBJECTIVE_KILL, OBJECTIVE_DROP)
 	DWORD CrystalItems[MAX_MONSTERS];	// OBJECTIVE_CRYSTALS: the crystal of each monster
 	Area UseArea;				// OBJECTIVE_USE, OBJECTIVE_USE_AND_KILL
-	std::int64_t Exp;
+	int ExpPercent;				// the report's experience: this percent of the cost of the chain's level
 	int ElitePoints;
 	int StatePoints;			// sets STATE_POINT_QUEST_BIT in dwLevelQuestLog
 	DWORD RewardItem;

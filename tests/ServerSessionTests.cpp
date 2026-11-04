@@ -134,7 +134,7 @@ void TestLevelReports()
     Require(rsLevelLimit(*player) == 43, "delivered experience items did not raise the limit");
     Require(rsAcceptedLevel(player.get(), 43) == 43, "a level reached by an experience item was refused");
 
-    // Play data carries the level of every character up to the cap; a byte wrapped 256-285 to 0-29.
+    // Play data carries the level of every character up to the cap.
     smTRANS_PLAYDATA playData{};
     playData.Level = CHAR_LEVEL_MAX;
     auto veteran = Player();

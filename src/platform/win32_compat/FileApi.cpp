@@ -47,9 +47,11 @@ bool HasWildcard(const std::string& pattern)
     return pattern.find_first_of("*?") != std::string::npos;
 }
 
+// NTFS lists a directory by its upper-cased names, so '_' sorts after the letters; the server's spawn names resolve by
+// that order (the first or the last file with a name).
 char FoldAscii(char character)
 {
-    return static_cast<char>(std::tolower(static_cast<unsigned char>(character)));
+    return static_cast<char>(std::toupper(static_cast<unsigned char>(character)));
 }
 
 bool WildcardMatchCaseInsensitive(const std::string& pattern, const std::string& name)

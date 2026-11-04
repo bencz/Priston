@@ -2596,43 +2596,9 @@ int rsRECORD_DBASE::RecvRecordDataFromServer( TRANS_RECORD_DATAS *lpTransRecord 
 	return FALSE;
 }
 
-#ifdef _W_SERVER
-int	CheckPlayExpTable[15] = {
-	40000,			//0
-	100000,			//1
-	300000,			//2
-	500000,			//3
-	800000,			//4
-	1200000,		//5
-	1600000,		//6
-	2000000,		//7
-	3000000,		//8
-	4000000,		//9
-	4000000,		//10
-	6000000,		//11
-	6000000,		//12
-	8000000,		//13
-	8000000			//14
-};
-#else
-int	CheckPlayExpTable[15] = {
-	0,		//0
-	0,		//1
-	0,		//2
-	0,		//3
-	0,		//4
-	0,		//5
-	0,		//6
-	0,		//7
-	0,		//8
-	0,		//9
-	0,		//10
-	0,		//11
-	0,		//12
-	0,		//13
-	0		//14
-};
-#endif
+// The share of its level (percent) a save may add before the server must explain the gain, and the share it may
+// add beyond the experience the server sent.
+constexpr int kUnexplainedLevelPercent = 5;
 
 //저장할 데이타를 분할하여 받음
 bool ExperienceGainExplained( std::uint64_t gain , std::int64_t reported , const std::int64_t (&delivered)[8] )
@@ -2766,11 +2732,7 @@ int rsRECORD_DBASE::RecvRecordDataFromClient( TRANS_RECORD_DATAS *lpTransRecord 
 		//Check ExpIncrease Rate
 		if (lpPlayInfo->AdminMode < 1) {
 
-			exp2 = 50000;
-			if (TransRecordData.smCharInfo.Level >= 20 && TransRecordData.smCharInfo.Level < 40) exp2 = 200000;
-			else if (TransRecordData.smCharInfo.Level >= 40 && TransRecordData.smCharInfo.Level < 60) exp2 = 400000;
-			else if (TransRecordData.smCharInfo.Level >= 60 && TransRecordData.smCharInfo.Level < 100) exp2 = 800000;
-			else if (TransRecordData.smCharInfo.Level >= 100 && TransRecordData.smCharInfo.Level < CHAR_LEVEL_MAX) exp2 = 1500000;
+			exp2 = Priston::Experience::Percent(GetLevelExperience(TransRecordData.smCharInfo.Level), kUnexplainedLevelPercent);
 
 			if (exp > exp2) {	//경험치 획득량 큰경우만 해당
                 if (!ExperienceGainExplained(exp, GetSaveTotalSubExp( TransRecordData.GameSaveInfo ),
@@ -2792,11 +2754,7 @@ int rsRECORD_DBASE::RecvRecordDataFromClient( TRANS_RECORD_DATAS *lpTransRecord 
 		{
 			sExp = exp-tExp;			//보조 획득 경험치
 
-			const int expTableSize = sizeof(CheckPlayExpTable) / sizeof(CheckPlayExpTable[0]);
-			int expTableIndex = TransRecordData.smCharInfo.Level / 10;
-			if ( expTableIndex<0 ) expTableIndex = 0;
-			if ( expTableIndex>=expTableSize ) expTableIndex = expTableSize-1;
-			exp2 = CheckPlayExpTable[expTableIndex];
+			exp2 = Priston::Experience::Percent(GetLevelExperience(TransRecordData.smCharInfo.Level), kUnexplainedLevelPercent);
 
 			exp2 = Priston::Experience::EventExperience(exp2, rsServerConfig.Event_ExpUp);		//경험치업 이벤트일때
 

@@ -17,6 +17,8 @@
 #include "game/world/field.h"
 #include "app/sinLinkHeader.h"
 #include "core/diagnostics/GameLog.h"
+#include "game/actors/progression/Experience.h"
+#include "game/world/playsub.h"
 
 #include "Server/onserver.h"
 #include "Server/EliteQuestServer.h"
@@ -109,9 +111,11 @@ int Report( rsPLAYINFO *lpPlayInfo , int questId , std::int64_t *exp )
 	TakeReportItems( lpPlayInfo , *quest );
 	if ( quest->RewardItem ) rsPutItem( lpPlayInfo , quest->RewardItem );
 	if ( quest->StatePoints ) session.StatePointBonus = true;
-	if ( quest->Exp ) {
-		lpPlayInfo->spEXP_Out += quest->Exp;
-		*exp = quest->Exp;
+	const auto experience = static_cast<std::int64_t>(
+		Priston::Experience::Percent( GetLevelExperience( CHAIN_LEVEL[quest->Chain] ) , quest->ExpPercent ) );
+	if ( experience ) {
+		lpPlayInfo->spEXP_Out += experience;
+		*exp = experience;
 	}
 	session.Log |= CompletedBit( questId );
 	session.Quest = Progress{};

@@ -1,0 +1,123 @@
+"""The experience curve: how long each level takes and what a kill is worth.
+
+The design gives the hours a solo player at x1 needs to reach some levels, the kills an hour on a field of their level
+and a normal monster's experience by level. The minutes a level takes follow a monotone cubic (PCHIP) through the
+anchors' average minutes, in log space, so every level takes longer than the one before and the anchors hold to within
+a few percent. A level's cost is its kills times a kill's experience.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+from dataclasses import dataclass
+from pathlib import Path
+
+UINT64_MAX = (1 << 64) - 1
+
+
+def round_significant(value: float, digits: int) -> int:
+    if value < 1:
+        return 1
+    scale = 10 ** max(0, int(math.floor(math.log10(value))) - digits + 1)
+    return int(round(value / scale)) * scale
+
+
+def _pchip_slopes(xs: list[float], ys: list[float]) -> list[float]:
+    """Fritsch-Carlson slopes: the interpolant keeps the data's monotony."""
+    h = [xs[i + 1] - xs[i] for i in range(len(xs) - 1)]
+    delta = [(ys[i + 1] - ys[i]) / h[i] for i in range(len(h))]
+    slopes = [0.0] * len(xs)
+    slopes[0] = delta[0]
+    slopes[-1] = delta[-1]
+    for i in range(1, len(xs) - 1):
+        if delta[i - 1] * delta[i] <= 0:
+            slopes[i] = 0.0
+        else:
+            w1 = 2 * h[i] + h[i - 1]
+            w2 = h[i] + 2 * h[i - 1]
+            slopes[i] = (w1 + w2) / (w1 / delta[i - 1] + w2 / delta[i])
+    return slopes
+
+
+def _pchip(xs: list[float], ys: list[float], slopes: list[float], x: float) -> float:
+    if x <= xs[0]:
+        return ys[0] + slopes[0] * (x - xs[0])
+    if x >= xs[-1]:
+        return ys[-1] + slopes[-1] * (x - xs[-1])
+    i = max(j for j in range(len(xs) - 1) if xs[j] <= x)
+    h = xs[i + 1] - xs[i]
+    t = (x - xs[i]) / h
+    h00 = 2 * t ** 3 - 3 * t ** 2 + 1
+    h10 = t ** 3 - 2 * t ** 2 + t
+    h01 = -2 * t ** 3 + 3 * t ** 2
+    h11 = t ** 3 - t ** 2
+    return h00 * ys[i] + h10 * h * slopes[i] + h01 * ys[i + 1] + h11 * h * slopes[i + 1]
+
+
+@dataclass
+class ExperienceDesign:
+    level_max: int
+    kills_per_hour: float
+    hours_to_reach: dict[int, float]
+    kill_experience_level_1: float
+    kill_experience_growth: float
+    boss_kills: float
+    significant_digits: int
+    overrides: dict[str, dict]
+
+    @staticmethod
+    def load(path: Path) -> "ExperienceDesign":
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return ExperienceDesign(
+            level_max=int(data["level_max"]),
+            kills_per_hour=float(data["kills_per_hour"]),
+            hours_to_reach={int(level): float(hours) for level, hours in data["hours_to_reach"].items()},
+            kill_experience_level_1=float(data["kill_experience"]["level_1"]),
+            kill_experience_growth=float(data["kill_experience"]["growth"]),
+            boss_kills=float(data["boss_kills"]),
+            significant_digits=int(data["significant_digits"]),
+            overrides=dict(data.get("overrides", {})))
+
+    def minutes_per_level(self) -> list[float]:
+        """Minutes from each level to the next, for levels 1 .. level_max - 1 (index 0 is level 1)."""
+        anchors = sorted(self.hours_to_reach.items())
+        middles = [(l0 + l1) / 2 for (l0, _), (l1, _) in zip(anchors, anchors[1:])]
+        averages = [math.log((t1 - t0) * 60 / (l1 - l0)) for (l0, t0), (l1, t1) in zip(anchors, anchors[1:])]
+        slopes = _pchip_slopes(middles, averages)
+        return [math.exp(_pchip(middles, averages, slopes, level + 0.5)) for level in range(1, self.level_max)]
+
+    def kill_experience(self, level: int) -> int:
+        """A normal monster's experience at a level, rounded to the design's significant digits."""
+        level = max(1, level)
+        return round_significant(self.kill_experience_level_1 * self.kill_experience_growth ** (level - 1),
+                                 self.significant_digits)
+
+    def level_costs(self) -> list[int]:
+        """Experience from each level to the next (index 0 is level 1)."""
+        costs = []
+        for level, minutes in enumerate(self.minutes_per_level(), start=1):
+            kills = minutes / 60 * self.kills_per_hour
+            cost = round_significant(kills * self.kill_experience(level), self.significant_digits)
+            costs.append(max(cost, costs[-1] + 1 if costs else 1))
+        return costs
+
+    def thresholds(self) -> list[int]:
+        """Cumulative experience to enter each level 1 .. level_max."""
+        total = 0
+        values = [0]
+        for cost in self.level_costs():
+            total += cost
+            values.append(total)
+        if values[-1] >= UINT64_MAX:
+            raise ValueError("the curve does not fit 64 bits")
+        return values
+
+    def hours_to(self, level: int) -> float:
+        return sum(self.minutes_per_level()[:level - 1]) / 60
+
+
+def level_table_header(thresholds: list[int]) -> str:
+    lines = ["// Cumulative experience required to enter each level (generated by tools/balance/balance.py curve)."]
+    lines += [f"{value}ULL, // {level}" for level, value in enumerate(thresholds, start=1)]
+    return "\n".join(lines) + "\n"

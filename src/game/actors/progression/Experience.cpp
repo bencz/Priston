@@ -277,6 +277,13 @@ std::uint64_t GetNextExp( int Level )
 	return ExpLevelTable[Level];
 }
 
+std::uint64_t GetLevelExperience( int Level )
+{
+	if ( Level<1 || Level>CHAR_LEVEL_MAX ) return 0;
+	const int level = Level<CHAR_LEVEL_MAX ? Level : CHAR_LEVEL_MAX-1;
+	return ExpLevelTable[level]-ExpLevelTable[level-1];
+}
+
 int GetNextExpField( int Level )
 {
 	const std::uint64_t nextExp = GetNextExp( Level );

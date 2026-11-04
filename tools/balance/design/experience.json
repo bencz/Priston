@@ -1,0 +1,29 @@
+{
+  "level_max": 180,
+  "kills_per_hour": 360,
+  "hours_to_reach": {
+    "1": 0,
+    "5": 0.06,
+    "10": 0.3,
+    "20": 0.9,
+    "30": 2,
+    "50": 8,
+    "80": 40,
+    "100": 95,
+    "120": 200,
+    "140": 420,
+    "160": 850,
+    "180": 1700
+  },
+  "kill_experience": {
+    "level_1": 300,
+    "growth": 1.068
+  },
+  "boss_kills": 150,
+  "significant_digits": 3,
+  "overrides": {
+    "Spooky.inf": {"level": 110, "kills": 150},
+    "Watermelon.inf": {"level": 80, "kills": 50},
+    "00_Santagoblin-C.inf": {"kills": 50}
+  }
+}

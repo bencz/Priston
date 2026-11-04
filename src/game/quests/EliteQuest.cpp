@@ -9,9 +9,10 @@ constexpr Area NO_AREA{ -1 , 0 , 0 , 0 , 0 };
 constexpr Area MECHANICAL_ROOM{ FIELD_SECRET_LAB , -14671 , -14105 , -59541 , -59059 };
 constexpr Area WEAPON_CENTRE{ FIELD_ANCIENT_WEAPON , 12314 , 13215 , -57529 , -56699 };
 
-constexpr std::int64_t EXP_106 = 231188270;
-constexpr std::int64_t EXP_110 = 479391996;
-constexpr std::int64_t EXP_114 = 1988134487;
+// Percent of the cost of the chain's level, as the v3215 amounts were of its table.
+constexpr int EXP_106 = 1;
+constexpr int EXP_110 = 1;
+constexpr int EXP_114 = 2;
 
 // Monster ClassCodes (v3215 server data).
 constexpr int COLD_EYE = 98, CHAOS_CARA = 65, MINE_GOLEM = 99, VALENTO = 101;

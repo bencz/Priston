@@ -5,7 +5,7 @@ int smPlayWindowMessage();
 #include "serialization/ZeroRunCodec.h"
 
 // Highest attainable character level.
-#define CHAR_LEVEL_MAX 285
+#define CHAR_LEVEL_MAX 180
 
 #define sinNPC_SHOP				0x00000001	//상점 NPC
 #define sinNPC_MIX				0x00000002	//조합 NPC
@@ -75,6 +75,8 @@ int AddExp( std::int64_t Exp );
 std::uint64_t GetNextExp( int Level );
 // The legacy wire field is 32-bit; the total XP remains 64-bit.
 int GetNextExpField( int Level );
+// The experience a level takes, from entering it to entering the next (the last level counts as its predecessor).
+std::uint64_t GetLevelExperience( int Level );
 //레벨과 경험치가 맞는지 확인
 int	CheckLevelExp( int Level , std::uint64_t Exp );
 //경험치로 레벨 추산

@@ -31,9 +31,9 @@ void Require(bool value, const char* message)
 
 void CheckTable()
 {
-    Require(CHAR_LEVEL_MAX == 285 && GetNextExp(119) == 1484134441788ULL &&
-            GetNextExp(120) == 1632547885967ULL && GetNextExp(149) == 25897258895868ULL &&
-            GetNextExp(284) == 9223372036854775807ULL, "Supplied level thresholds changed");
+    Require(CHAR_LEVEL_MAX == 180 && GetNextExp(119) == 19644927060ULL &&
+            GetNextExp(120) == 21744927060ULL && GetNextExp(149) == 407824927060ULL &&
+            GetNextExp(179) == 8127624927060ULL, "the generated level thresholds changed");
     for (int level = 1; level <= CHAR_LEVEL_MAX; ++level)
     {
         const auto lower = GetNextExp(level - 1), upper = GetNextExp(level);
@@ -43,9 +43,13 @@ void CheckTable()
         Require(CheckLevelExp(level, lower) && CheckLevelExp(level, upper - 1) &&
                 !CheckLevelExp(level, upper), "Level validation differs from lookup");
     }
-    Require(GetNextExp(-1) == 0 && GetNextExp(286) == 0 &&
-            !CheckLevelExp(0, 0) && !CheckLevelExp(286, 0), "Invalid level indexed the table");
-    Require(GetNextExpField(285) == INT_MAX, "Legacy next-experience hint wrapped");
+    Require(GetNextExp(-1) == 0 && GetNextExp(CHAR_LEVEL_MAX + 1) == 0 &&
+            !CheckLevelExp(0, 0) && !CheckLevelExp(CHAR_LEVEL_MAX + 1, 0), "Invalid level indexed the table");
+    Require(GetLevelExperience(30) == GetNextExp(30) - GetNextExp(29) &&
+            GetLevelExperience(CHAR_LEVEL_MAX) == GetLevelExperience(CHAR_LEVEL_MAX - 1) &&
+            GetLevelExperience(0) == 0 && GetLevelExperience(CHAR_LEVEL_MAX + 1) == 0,
+            "a level's experience is not its span of the table");
+    Require(GetNextExpField(CHAR_LEVEL_MAX) == INT_MAX, "Legacy next-experience hint wrapped");
 }
 
 void CheckWordsAndRecords()
@@ -91,7 +95,7 @@ void CheckArithmetic()
             "XP progress lost precision before subtracting thresholds");
     auto& actor = *lpCurPlayer;
     sinChar = &actor.smCharInfo;
-    actor.smCharInfo.Level = 285;
+    actor.smCharInfo.Level = CHAR_LEVEL_MAX;
     actor.smCharInfo.ChangeJob = 3;
     actor.OnStageField = -1;
     const auto set = [&](std::uint64_t value) {
@@ -103,19 +107,19 @@ void CheckArithmetic()
     Require(AddExp(10) && GetXorExp64(sinChar) == 9223372036854775817ULL,
             "XP gain crossed into negative signed range");
     set(Maximum - 5);
-    Require(AddExp(INT_MAX) && GetXorExp64(sinChar) == Maximum - 1 && sinChar->Level == 285,
+    Require(AddExp(INT_MAX) && GetXorExp64(sinChar) == Maximum - 1 && sinChar->Level == CHAR_LEVEL_MAX,
             "Maximum-level gain wrapped or advanced past the cap");
-    set(GetNextExp(284) + 1);
-    Require(AddExp(INT_MIN) && GetXorExp64(sinChar) == GetNextExp(284),
+    set(GetNextExp(CHAR_LEVEL_MAX - 1) + 1);
+    Require(AddExp(INT_MIN) && GetXorExp64(sinChar) == GetNextExp(CHAR_LEVEL_MAX - 1),
             "Negative XP delta underflowed the level floor");
-    set(GetNextExp(284) + 1);
+    set(GetNextExp(CHAR_LEVEL_MAX - 1) + 1);
     Require(!CheckFieldContExp(), "Insufficient restart XP was accepted");
     ContGameExp(&actor);
-    Require(GetXorExp64(sinChar) == GetNextExp(284), "Restart penalty wrapped XP");
-    set(GetNextExp(284) + 1);
+    Require(GetXorExp64(sinChar) == GetNextExp(CHAR_LEVEL_MAX - 1), "Restart penalty wrapped XP");
+    set(GetNextExp(CHAR_LEVEL_MAX - 1) + 1);
     DeadPlayerExp(&actor);
-    Require(GetXorExp64(sinChar) == GetNextExp(284), "Death penalty wrapped XP");
-    Require(cCharStatus.sinGetNowExp() == GetNextExp(284) / 1000000 &&
+    Require(GetXorExp64(sinChar) == GetNextExp(CHAR_LEVEL_MAX - 1), "Death penalty wrapped XP");
+    Require(cCharStatus.sinGetNowExp() == GetNextExp(CHAR_LEVEL_MAX - 1) / 1000000 &&
             cCharStatus.sinGetNextExp() == Maximum / 1000000, "XP display narrowed to 32 bits");
 }
 
@@ -154,19 +158,19 @@ void CheckLevelUpPacket()
     socket.smSendState = {};
     socket.smSendState.Sucess = TRUE;
     smWsockServer = &socket;
-    sinChar->Level = 284;
+    sinChar->Level = CHAR_LEVEL_MAX - 1;
     sinChar->ChangeJob = 3;
-    SetExp64(sinChar, GetNextExp(284) - 1);
+    SetExp64(sinChar, GetNextExp(CHAR_LEVEL_MAX - 1) - 1);
     CodeXorCharInfo_Exp();
-    Require(AddExp(1) && sinChar->Level == 285 && GetXorExp64(sinChar) == GetNextExp(284),
-            "Real XP gain failed to enter level 285");
+    Require(AddExp(1) && sinChar->Level == CHAR_LEVEL_MAX && GetXorExp64(sinChar) == GetNextExp(CHAR_LEVEL_MAX - 1),
+            "Real XP gain failed to enter the highest level");
     Require(socket.smSendState.NewData, "Level-up was not sent to the server");
     BYTE decoded[smSOCKBUFF_SIZE]{};
     DecodePacket2(reinterpret_cast<BYTE*>(socket.smSendState.Buff), decoded, socket.bEncXor);
     smTRANS_COMMAND packet{};
     std::memcpy(&packet, decoded, sizeof(packet));
-    Require(packet.code == smTRANSCODE_UPDATE_CINFO && packet.LParam == 285,
-            "Level-up packet narrowed a level above 255");
+    Require(packet.code == smTRANSCODE_UPDATE_CINFO && packet.LParam == CHAR_LEVEL_MAX,
+            "the level-up packet lost the level");
     ClearPacketSendQue(&socket);
     smWsockServer = nullptr;
     socket.sock = 0;
@@ -186,10 +190,10 @@ void CheckMonsterExpPacket()
     monster.RecvExp = 0;
     monster.smCharInfo.StatePoint = 100;
 
-    sinChar->Level = 250;
+    sinChar->Level = 150;
     sinChar->ChangeJob = 3;
-    const std::uint64_t start = GetNextExp(249);
-    Require(start + award < GetNextExp(250), "Award must stay inside level 250");
+    const std::uint64_t start = GetNextExp(149);
+    Require(start + award < GetNextExp(150), "Award must stay inside level 150");
     SetExp64(sinChar, start);
     CodeXorCharInfo_Exp();
     ReformCharForm();
@@ -241,6 +245,6 @@ int RunExperienceTests()
     CheckLevelUpPacket();
     CheckMonsterExpPacket();
     CheckDatabaseMigration();
-    std::cout << "285-level XP boundaries, unsigned saves, gains, penalties and database migration passed.\n";
+    std::cout << "180-level XP boundaries, unsigned saves, gains, penalties and database migration passed.\n";
     return 0;
 }

@@ -231,7 +231,7 @@ void TestChain106()
 	Require( world.Quest().Kills==20 && world.Quest().State==STATE_DONE , "the hunt was not finished" );
 	const std::int64_t before = world.player->spEXP_Out;
 	world.Report( 0x100 );
-	Require( IsCompleted( world.Log() , 0x100 ) && !world.Quest().Quest && world.player->spEXP_Out-before==231188270 ,
+	Require( IsCompleted( world.Log() , 0x100 ) && !world.Quest().Quest && world.player->spEXP_Out-before==static_cast<std::int64_t>( GetLevelExperience( 106 )/100 ) ,
 		"the report gives its experience" );
 
 	world.Accept( 0x101 );

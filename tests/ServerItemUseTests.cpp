@@ -215,7 +215,7 @@ int RunExpTotalsTests()
     constexpr DWORD monsterSerial = 0x7001;
     auto player = std::make_unique<rsPLAYINFO>();
     ZeroMemory(player.get(), sizeof(rsPLAYINFO));
-    player->smCharInfo.Level = 250;
+    player->smCharInfo.Level = CHAR_LEVEL_MAX - 1;
     player->spEXP_Out = award * 2;
     TRANS_TOTAL_EXPMONEY report{};
     report.size = sizeof(report);

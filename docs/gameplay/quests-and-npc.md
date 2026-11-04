@@ -528,8 +528,9 @@ the client side `src/game/quests/EliteQuestClient.cpp`. Reverse-engineering note
   with that `*계급`), use the quest item inside its area. One elite quest at a time; the chains are independent.
   Deliveries are reportable at once. Kills count for the killer from the monster's `ClassCode` (v3215 values,
   added to our `.inf` files), in the quest's field when it names one. Drops and crystals roll 51 in 1000 per kill.
-- **Rewards** on report: the quest's experience (added to `spEXP_Out` and sent in the reply; the client `AddExp`s
-  it), the report items taken back, a reward item, elite points (from the log) or the state-point bit.
+- **Rewards** on report: the quest's experience, a percent of the cost of the chain's level (`Quest::ExpPercent`:
+  1% at 106 and 110, 2% at 114, as the v3215 amounts were of its table; added to `spEXP_Out` and sent in the reply,
+  the client `AddExp`s it), the report items taken back, a reward item, elite points (from the log) or the state-point bit.
 - **Time limit**: the Chaos Cara quest has 1800 s (icon `CHANGE_ELEMENTARY_QUEST`); when it runs out the quest is
   dropped and can be accepted again (the original made the player abandon it in the log first).
 - **Client**: an NPC shows the Start, Path or End text (`image\Sinimage\Quest\<lv>LVQuest_<n>_<Start|Path|End>.sin`,

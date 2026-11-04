@@ -792,7 +792,7 @@ HoBaram effect system (client only)
 
 5. **`*ENABLE_SERVER_EXP` with no argument defaults to 50** (not 1 or 100). With argument, the value is stored as-is.
 
-6. **`*EVENT_EXPUP` is a plain percent** of the kill's EXP: 100 is x1, 250 is x2.5, 500 is x5. The key with no argument is 100; without the key, or with a value that is not positive, kills give x1. The character save check scales its per-save limit (`CheckPlayExpTable`) by the same percent.
+6. **`*EVENT_EXPUP` is a plain percent** of the kill's EXP: 100 is x1, 250 is x2.5, 500 is x5. The key with no argument is 100; without the key, or with a value that is not positive, kills give x1. The character save check scales its allowance (5% of the character's level, `kUnexplainedLevelPercent` in `record.cpp`) by the same percent.
 
 7. **All ODBC credentials are stored in plaintext** in `hotuk_server.ini`. The sample has password `@pi31415`.
 
