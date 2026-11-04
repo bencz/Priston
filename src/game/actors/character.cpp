@@ -2862,9 +2862,11 @@ Skip_5:
 
 			}
 			TransDelayCheck();
+			PlaybackPace.Starve();
+			if ( PlaybackPace.starved>Priston::Game::RemotePlaybackPace::kLateMost ) ReleaseHeldPlayKey();
 
 		}
-		else {
+		else for ( int entries=PlaybackPace.Entries( PlayBuffPosi_End-PlayBuffCnt ),played=0;played<entries;played++ ) {
 			playBuff = &PlayBuff[ PlayBuffCnt & PLAYBUFF_MASK ];
 			OldAction = action;
 
@@ -3176,33 +3178,36 @@ Skip_5:
 			//분노치 변화
 			//if ( (( MotionInfo->State==CHRMOTION_STATE_ATTACK || MotionInfo->State==CHRMOTION_STATE_DAMAGE )&& 
 			//	PatDispMode==DISP_MODE_PATSUB) ) {
-			if ( (( MotionInfo->State==CHRMOTION_STATE_ATTACK || MotionInfo->State==CHRMOTION_STATE_DAMAGE )&& 
-				smCharInfo.dwCharSoundCode==snCHAR_SOUND_MINIG) ) {
-				AttackAnger+=2;
-				if ( AttackAnger>100 ) AttackAnger=100;
-			}
-			else {
-				AttackAnger-=1;
-				if ( AttackAnger<=0 ) AttackAnger=0;
-			}
+			// The actor's timers run once a tick, however many entries it plays.
+			if ( played==0 ) {
+				if ( (( MotionInfo->State==CHRMOTION_STATE_ATTACK || MotionInfo->State==CHRMOTION_STATE_DAMAGE )&& 
+					smCharInfo.dwCharSoundCode==snCHAR_SOUND_MINIG) ) {
+					AttackAnger+=2;
+					if ( AttackAnger>100 ) AttackAnger=100;
+				}
+				else {
+					AttackAnger-=1;
+					if ( AttackAnger<=0 ) AttackAnger=0;
+				}
 
-			if ( AttackIce!=0 ) {
-				//얼음 공격
-				if ( AttackIce>0 && AttackIce<160 ) AttackIce ++;
-				if ( AttackIce<0 ) AttackIce++;
-				if ( MotionInfo->State==CHRMOTION_STATE_DEAD ) AttackIce = 0;
-			}
+				if ( AttackIce!=0 ) {
+					//얼음 공격
+					if ( AttackIce>0 && AttackIce<160 ) AttackIce ++;
+					if ( AttackIce<0 ) AttackIce++;
+					if ( MotionInfo->State==CHRMOTION_STATE_DEAD ) AttackIce = 0;
+				}
 
-			if ( DispPoison!=0 ) {
-				//독에 감염
-				if ( DispPoison>0 && DispPoison<100 ) DispPoison ++;
-				if ( DispPoison<0 ) DispPoison++;
-				if ( MotionInfo->State==CHRMOTION_STATE_DEAD ) DispPoison = 0;
-			}
+				if ( DispPoison!=0 ) {
+					//독에 감염
+					if ( DispPoison>0 && DispPoison<100 ) DispPoison ++;
+					if ( DispPoison<0 ) DispPoison++;
+					if ( MotionInfo->State==CHRMOTION_STATE_DEAD ) DispPoison = 0;
+				}
 
-			if ( PlayDistortion>0 ) {
-				//왜곡 기능
-				PlayDistortion --;
+				if ( PlayDistortion>0 ) {
+					//왜곡 기능
+					PlayDistortion --;
+				}
 			}
 				
 			//바닥 확인용

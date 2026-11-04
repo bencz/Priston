@@ -1653,21 +1653,49 @@ int RendSightSub( int flag )
 /////////////////////////////////////////////////////////////////////
 
 
-DWORD FrameSkipTimer = 0;
-
 namespace
 {
-	constexpr unsigned int kNominalSimulationHz = 70;
-	constexpr DWORD kSimulationStepMilliseconds = 1000 / kNominalSimulationHz;
+	Priston::Presentation::TickSchedule SimulationTicks;
 
-	DWORD AdvanceSimulationDeadline(DWORD deadline)
+	Priston::Presentation::CameraPose CurrentCamera()
 	{
-		// Preserve the historic 14-ms simulation step exactly. Gameplay, animation
-		// and the server all depend on this cadence; only presentation is decoupled.
-		return deadline + kSimulationStepMilliseconds;
+		return { any , anx , ViewAnx , dist , ViewDist };
 	}
 
+	// While a frame is drawn the camera stands between its last two ticks; the tick's pose comes back after it, but
+	// for a value the frame set itself.
+	class InterpolatedCamera
+	{
+	  public:
+		explicit InterpolatedCamera( float share ) : tick_( CurrentCamera() ) ,
+			shown_( Priston::Presentation::ShownCamera( tick_ , share ) )
+		{
+			any = shown_.yaw;
+			anx = shown_.pitch;
+			ViewAnx = shown_.viewPitch;
+			dist = shown_.distance;
+			ViewDist = shown_.viewDistance;
+		}
+		~InterpolatedCamera()
+		{
+			Restore( any , shown_.yaw , tick_.yaw&ANGCLIP );
+			Restore( anx , shown_.pitch , tick_.pitch&ANGCLIP );
+			Restore( ViewAnx , shown_.viewPitch , tick_.viewPitch );
+			Restore( dist , shown_.distance , tick_.distance );
+			Restore( ViewDist , shown_.viewDistance , tick_.viewDistance );
+		}
+		InterpolatedCamera( const InterpolatedCamera & ) = delete;
+		InterpolatedCamera &operator=( const InterpolatedCamera & ) = delete;
 
+	  private:
+		static void Restore( int &value , int shown , int tick )
+		{
+			if ( value==shown ) value = tick;
+		}
+
+		const Priston::Presentation::CameraPose tick_;
+		const Priston::Presentation::CameraPose shown_;
+	};
 }
 
 #define AC_MOVE_STEP	4
@@ -2036,24 +2064,15 @@ void PlayD3D()
 	}
 	dwLastPlayTime = dwTime;
 
-	if ( FrameSkipTimer==0 ) 
-	{ 
-		FrameSkipTimer = dwTime;
-	}
-
-	if ( ((int)(dwTime-FrameSkipTimer))>5000 ) 
-		FrameSkipTimer = dwTime;
+	const auto frameTime = Priston::Presentation::TickSchedule::Clock::now();
 
 	pRealCursorPos.x = pCursorPos.x;
 	pRealCursorPos.y = pCursorPos.y;
 
-	while(1) 
+	for ( int due = SimulationTicks.Due( frameTime ); due>0; due-- )
 	{
-		if ( FrameSkipTimer>=dwTime )
-			break;
-
-		FrameSkipTimer = AdvanceSimulationDeadline(FrameSkipTimer);
 		Priston::Render::Profiling::SimulationTimingScope simulationTiming;
+		const Priston::Presentation::CameraPose cameraBefore = CurrentCamera();
 
 		switch( GameMode ) 
 		{
@@ -2083,6 +2102,7 @@ void PlayD3D()
 				MainBellatraFontEffect();
 			break;
 		}
+		Priston::Presentation::CaptureCameraTick( cameraBefore , CurrentCamera() );
 
 		MainLoopCount++;
 		dwLastOverSpeedCount++;
@@ -2135,8 +2155,9 @@ void PlayD3D()
 	}
 
 	// The frame shows the actors and the camera between the last two ticks.
-	const Priston::Presentation::InterpolatedActors interpolated(
-		Priston::Presentation::TickShare( dwTime , FrameSkipTimer , kSimulationStepMilliseconds ) );
+	const float tickShare = SimulationTicks.Share( frameTime );
+	const Priston::Presentation::InterpolatedActors interpolated( tickShare );
+	const InterpolatedCamera interpolatedCamera( tickShare );
 
 	//Fixed point camera
 	if ( PlayCameraMode==2 ) 

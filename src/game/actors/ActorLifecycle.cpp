@@ -92,6 +92,8 @@ void smCHAR::Init()
 	ZeroMemory( PlayBuff , sizeof( smPLAYBUFF ) * PLAYBUFF_SIZE );
 	PlayBuffCnt = 0;
 	PlayBuffPosi_End = 0;
+	PlaybackPace = {};
+	PlayHeldValid = FALSE;
 
 	TransMinCnt = 8;
 	TransLevel  = 0;

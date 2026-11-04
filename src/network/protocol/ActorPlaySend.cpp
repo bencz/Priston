@@ -329,7 +329,7 @@ int smCHAR::MakeTransPlayData( char *lpTargetBuff , int SendTime , int pBuffStep
 				//바뀐 모션 이벤트 기록
 				mAction = PlayBuff[ BuffPosi_Old ].angle[3];
 				memcpy( &lpTransPlayBuff->PlayBuff , &PlayBuff[ BuffPosi_Old ] , sizeof( smPLAYBUFF ) );
-				lpTransPlayBuff->BuffCount = (cnt*pBuffStep)-1;
+				lpTransPlayBuff->BuffCount = (cnt-1)*pBuffStep;
 				lpTransPlayBuff++;
 				buffCnt++;
 			//}
@@ -353,7 +353,7 @@ int smCHAR::MakeTransPlayData( char *lpTargetBuff , int SendTime , int pBuffStep
 	//마지막 기록
 	mAction = PlayBuff[ BuffPosi ].angle[3];
 	memcpy( &lpTransPlayBuff->PlayBuff , &PlayBuff[ BuffPosi ] , sizeof( smPLAYBUFF ) );
-	lpTransPlayBuff->BuffCount = (SendTime*pBuffStep)-1;
+	lpTransPlayBuff->BuffCount = (SendTime-1)*pBuffStep;
 	lpTransPlayBuff++;
 	buffCnt++;
 

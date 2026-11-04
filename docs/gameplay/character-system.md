@@ -597,7 +597,13 @@ For `ActionPattern==5` (server monster, line 5012): advances frames by
 For `ActionPattern==99` (remote player, line 6447): if `PlayBuffCnt==PlayBuffPosi_End`
 (no new data) falls back to stand and advances frame by 80 per tick, clamping at
 end-frame for non-repeating actions and re-setting to stand for attack/skill
-completions. Otherwise calls `TransDelayCheck()`. When a buffered snapshot arrives
+completions, and calls `TransDelayCheck()`. Otherwise it plays the entries `PlaybackPace`
+(`RemotePlaybackPace`, `src/game/actors/RemotePlayback.h`) gives the tick: one, or two to play off a surplus.
+Packets come every 64 ticks, early or late by the server's 100 ms bursts. The pace catches up only down to a margin
+(10 ticks, widened by each late packet's lateness up to 48, narrowed a tick after four calm windows of 128 ticks): what
+stays waiting above it over a window plays off at one extra entry every 4 ticks, so a late packet finds entries still
+waiting and the actor neither stands nor skips ahead. The actor's timers (`AttackAnger`, `AttackIce`, `DispPoison`,
+`PlayDistortion`) run once a tick however many entries it plays. When a buffered snapshot arrives
 with `wStickItems[SKIL] >= 0`, `BeginSkill()` is called (`character.cpp:6589`) to
 trigger the remote skill animation and effect.
 

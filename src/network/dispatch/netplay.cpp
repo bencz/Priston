@@ -1637,9 +1637,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 
 				if ( lpChar ) {
 					lpChar->RecvPlayData2( lpTransBuff );
-					if ( lpChar->PlayBuffCnt<(lpChar->PlayBuffPosi_End-70) ) {
-						lpChar->PlayBuffCnt = lpChar->PlayBuffPosi_End-70;
-					}
+					lpChar->PlayBuffCnt = Priston::Game::RemotePlaybackPace::Guard( lpChar->PlayBuffCnt , lpChar->PlayBuffPosi_End );
 				}
 				else {
 					if ( RcvCnt<8 || (RcvCnt<16 && ((int *)lpTransBuff)[1]==smTRANSCODE_TRANSPLAYDATA) ) {
@@ -1819,9 +1817,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 			lpChar = FindAutoPlayer( lpPlayData1->dwObjectSerial );
 			if ( lpChar ) {
 				lpChar->RecvPlayData( pData );
-				if ( lpChar->PlayBuffCnt<(lpChar->PlayBuffPosi_End-70) ) {
-					lpChar->PlayBuffCnt = lpChar->PlayBuffPosi_End-70;
-				}
+				lpChar->PlayBuffCnt = Priston::Game::RemotePlaybackPace::Guard( lpChar->PlayBuffCnt , lpChar->PlayBuffPosi_End );
 			}
 /*
 			else {

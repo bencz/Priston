@@ -102,6 +102,8 @@ int smCHAR::FormSetPlayerInfo()
 	
 		PlayBuffPosi_End = 0;
 		PlayBuffCnt = 0;
+		PlaybackPace = {};
+		PlayHeldValid = FALSE;
 
 		DisplayAlpha = -256;
 		DispLifeBar = 0;

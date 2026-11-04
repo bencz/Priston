@@ -207,9 +207,9 @@ int smCHAR::MakePlayBuffFromRecvData( smPLAYBUFF *StartBuff , smPLAYBUFF *EndBuf
 	int frameState;
 	int frameStep;
 
-	if ( !smMotionInfo || len<=1 ) return FALSE;
+	if ( !smMotionInfo || len<=0 || ( !EndBuff && len<=1 ) ) return FALSE;
 
-	if ( !EndBuff ) {
+	if ( !EndBuff || len==1 ) {
 		PlayBuffPosi = PlayBuffPosi_End & PLAYBUFF_MASK;
 
 		PlayBuff[ PlayBuffPosi ].x = StartBuff->x;
@@ -270,8 +270,11 @@ int smCHAR::MakePlayBuffFromRecvData( smPLAYBUFF *StartBuff , smPLAYBUFF *EndBuf
 	taY = 0;
 	taZ = 0;
 
+	// A segment into another motion, or into its own restart, steps its old motion and leaves the next key's frame to it.
+	const BOOL continues = StartBuff->angle[3]==EndBuff->angle[3] && EndBuff->frame>=StartBuff->frame;
+
 	cnt = len-1;
-	if ( cnt<=0 ) {
+	if ( cnt<=0 || !continues ) {
 		frameStep = 80;
 	}
 	else {
@@ -315,10 +318,41 @@ int smCHAR::MakePlayBuffFromRecvData( smPLAYBUFF *StartBuff , smPLAYBUFF *EndBuf
 	}
 
 	PlayBuff[ PlayBuffPosi_End&PLAYBUFF_MASK ].frame = StartBuff->frame;
-	PlayBuff[ (PlayBuffPosi_End+len-1)&PLAYBUFF_MASK ].frame = EndBuff->frame;
+	if ( continues )
+		PlayBuff[ (PlayBuffPosi_End+len-1)&PLAYBUFF_MASK ].frame = EndBuff->frame;
 
 	PlayBuffPosi_End = PlayBuffPosi_End + len;
 
 	return TRUE;
 }
 
+
+// A packet's keys, one entry a tick from each to the next. Its last key waits for the next packet and links on to its
+// first over the ticks between them on the sender's timeline, so a stream of packets plays without a seam.
+int smCHAR::AppendTransPlayData( smTRANS_PLAYDATA *lpTransPlayData )
+{
+	smTRANS_PLAYBUFF *keys = (smTRANS_PLAYBUFF *)( (char *)lpTransPlayData+sizeof( smTRANS_PLAYDATA ) );
+	const int count = lpTransPlayData->PlayBuffCnt;
+	if ( count<1 ) return FALSE;
+
+	if ( PlayHeldValid ) {
+		const int gap = ( lpTransPlayData->StartPosi+keys[0].BuffCount-PlayHeldTime )&PLAYBUFF_MASK;
+		MakePlayBuffFromRecvData( &PlayHeldKey , &keys[0].PlayBuff , gap>=1 && gap<=kPlayHeldGapMost ? gap : 1 );
+	}
+	for ( int cnt=0;cnt<count-1;cnt++ )
+		MakePlayBuffFromRecvData( &keys[cnt].PlayBuff , &keys[cnt+1].PlayBuff , keys[cnt+1].BuffCount-keys[cnt].BuffCount );
+
+	PlayHeldKey = keys[count-1].PlayBuff;
+	PlayHeldTime = ( lpTransPlayData->StartPosi+keys[count-1].BuffCount )&PLAYBUFF_MASK;
+	PlayHeldValid = TRUE;
+	PlayBuffCnt = Priston::Game::RemotePlaybackPace::Guard( PlayBuffCnt , PlayBuffPosi_End );
+	return TRUE;
+}
+
+// A stream that stopped: its last key plays now.
+void smCHAR::ReleaseHeldPlayKey()
+{
+	if ( !PlayHeldValid ) return;
+	MakePlayBuffFromRecvData( &PlayHeldKey , &PlayHeldKey , 1 );
+	PlayHeldValid = FALSE;
+}

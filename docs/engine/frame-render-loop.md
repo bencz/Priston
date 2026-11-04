@@ -97,7 +97,7 @@ load real sky profiles must use an isolated asset copy.
 | `GameMode` | `int` | `Winmain.cpp:255` | 0=none, 1=login/opening, 2=in-game |
 | `fps` | `int` | `Winmain.cpp:1970` | Target logic update rate (default 70) |
 | `FPS_TIME` | `#define` | `Winmain.cpp:1967` | `(1000/70)` = 14 ms per logic tick |
-| `FrameSkipTimer` | `DWORD` | `Winmain.cpp:1969` | Accumulator for fixed-rate logic ticks |
+| `SimulationTicks` | `TickSchedule` | `WinMain.cpp` | Deadline of the next 14 ms logic tick, on `std::chrono::steady_clock` |
 | `DispRender` / `RenderCnt` | `int` | `Winmain.cpp:2313–2431` | Measured render rate per second (display-only counter) |
 | `DispMainLoop` / `MainLoopCount` | `int` | `Winmain.cpp:2316–2430` | Measured logic-tick rate per second |
 | `DispInterface` | `int` | `Winmain.cpp:181` | If 0, suppress sinDraw UI (hotkey) |
@@ -163,24 +163,11 @@ This function has two distinct phases:
 ```cpp
 void PlayD3D() {                                    // Winmain.cpp:2324
     DWORD dwTime = GetCurrentTime();
-    // speed-hack detection (Winmain.cpp:2330-2337)
+    // speed-hack detection
 
-    if (FrameSkipTimer == 0) {
-        FrameSkipTimer = dwTime;
-        FpsTime = 1000 / fps;                       // 14 ms
-    }
-
-    // Throttle: if ahead of schedule, Sleep until due (Winmain.cpp:2347-2353)
-    if (FrameSkipTimer > dwTime) {
-        Sleep(FrameSkipTimer - dwTime);
-        dwTime = GetCurrentTime();
-    }
-
-    while (1) {                                     // Winmain.cpp:2358
-        if (FrameSkipTimer >= dwTime) break;
-
-        FrameSkipTimer += FPS_TIME;                 // advance 14 ms per tick
-
+    const auto frameTime = TickSchedule::Clock::now();
+    for (int due = SimulationTicks.Due(frameTime); due > 0; due--) {
+        const CameraPose cameraBefore = CurrentCamera();
         switch (GameMode) {
         case 1:                                     // Login / opening screen
             if (MainOpening() == TRUE) SetGameMode(2);  // Winmain.cpp:2368
@@ -193,11 +180,16 @@ void PlayD3D() {                                    // Winmain.cpp:2324
                 MainBellatraFontEffect();           // Bellatra event text effects
             break;
         }
+        CaptureCameraTick(cameraBefore, CurrentCamera());
         MainLoopCount++;
     }
 ```
 
-**Key consequence:** If the system falls behind (e.g. during a stall), multiple logic ticks are run to catch up, but only ONE render call follows. A 5-second stall guard exists (`((int)(dwTime-FrameSkipTimer))>5000` → reset timer, `Winmain.cpp:2345`).
+**Key consequence:** If the system falls behind (e.g. during a stall), multiple logic ticks are run to catch up, but only ONE render call follows. A frame more than 5 seconds behind runs no tick and starts the schedule over (`TickSchedule::kLongestStall`).
+
+The schedule runs on `std::chrono::steady_clock`, not `GetCurrentTime()`: `GetTickCount` moves in steps of 15 or 16 ms
+on Windows, which against 14 ms ticks would run no tick and two by turns. `dwTime` feeds only the speed-hack check and
+the render gate.
 
 ### Phase 2: Render Gate
 
@@ -222,19 +214,23 @@ For `GameMode == 2` (in-game), the render continues into the camera calculation 
 
 ### Drawing between ticks (GameMode 2 only)
 
-The ticks are 14 ms (`kSimulationStepMilliseconds`, 71.4 Hz) and the display shows frames at its own rate, so a frame
+The ticks are 14 ms (`TickSchedule::kStep`, 71.4 Hz) and the display shows frames at its own rate, so a frame
 drawn right after the ticks showed one tick's motion or two (at 60 Hz one frame in five jumped two ticks: walking
 juddered twelve times a second). `presentation/actors/ActorInterpolation.{h,cpp}` draws between them:
 
 - `CaptureActorTick()` runs before each tick's `PlayMain()` and keeps every actor's (`lpCurPlayer` and the flagged
   `chrOtherPlayer[]`) serial, position, facing, animation frame and motion.
 - Before the camera is computed, an `InterpolatedActors` scope covers the rest of `PlayD3D`: it moves each captured
-  actor to `TickShare(dwTime, FrameSkipTimer, step)` of the way from its capture to its tick (0 when the last tick is
+  actor to `SimulationTicks.Share(frameTime)` of the way from its capture to its tick (0 when the last tick is
   due again, 1 when the next one is due), the facing the short way round and the frame only within one motion. An
   actor whose slot changed (another serial), that moved more than 64 units in the tick (a warp) or whose motion
   changed (for the frame) shows its tick.
 - The scope's end restores the tick's values unless the drawing set its own (a debug camera turning the player),
   after `UnlockSpeedProtect`, which hashes the frame on both sides of the draw.
+- The camera turns, tilts and zooms in the ticks (`any`, `anx`, `ViewAnx`, `dist`, `ViewDist`: the arrow keys, the
+  mouse drag's `CaMovAngle`, the wheel's `whAnx`). `CaptureCameraTick` keeps each tick's change and an
+  `InterpolatedCamera` scope draws the frame with the share of the last tick's change still to come taken back
+  (`ShownCamera`, angles the short way round), restoring the tick's values after unless the frame set its own.
 
 So the camera and every model move smoothly, while the simulation, what is sent to the server and the gameplay socket
 queries (`GetAttackPoint`, `GetToolBipPoint`) only ever see whole ticks. Mouse picking takes the drawn positions (what

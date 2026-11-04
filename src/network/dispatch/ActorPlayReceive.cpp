@@ -66,6 +66,7 @@ int smCHAR::RecvPlayData2( char *lpData )
 
 		act = lpPlayData->angle[3];
 		//위치를 받아 예측데이타를 만들어 넣는다
+		PlayHeldValid = FALSE;
 		MakePlayBuffFromPosi( lpPlayData->x , lpPlayData->y , lpPlayData->z ,lpPlayData->angle[0] , lpPlayData->angle[1], lpPlayData->angle[2], act );
 		MoveCnt = 0;
 
@@ -104,7 +105,6 @@ int smCHAR::RecvPlayData2( char *lpData )
 
 		smTRANS_PLAYDATA	*lpTransPlayData;
 		smTRANS_PLAYBUFF	*lpTransPlayBuff;
-		smTRANS_PLAYBUFF	*lpTransPlayBuff2;
 
 		LastPlayDataType = 0;			//근거리 교신
 
@@ -144,14 +144,8 @@ int smCHAR::RecvPlayData2( char *lpData )
 
 		if ( lpTransPlayData->PlayBuffCnt>1 ) {
 
-			for(cnt=0;cnt<lpTransPlayData->PlayBuffCnt-1;cnt++) {
-				lpTransPlayBuff2 = lpTransPlayBuff+1;
-
-				len = lpTransPlayBuff2->BuffCount - lpTransPlayBuff->BuffCount;
-				MakePlayBuffFromRecvData( &lpTransPlayBuff->PlayBuff , &lpTransPlayBuff2->PlayBuff , len );
-
-				lpTransPlayBuff++;
-			}
+			AppendTransPlayData( lpTransPlayData );
+			lpTransPlayBuff += lpTransPlayData->PlayBuffCnt-1;
 
 			dwTarget = lpTransPlayData->dwTarget;
 /*
@@ -196,7 +190,7 @@ int smCHAR::RecvPlayData2( char *lpData )
 			lpTransPlayBuff++;
 		}
 		else {		//서있는 동작 연속
-			MakePlayBuffFromRecvData( &lpTransPlayBuff->PlayBuff , 0 , 0 );
+			ReleaseHeldPlayKey();
 			if ( PlayBuffCnt==PlayBuffPosi_End ) {
 
 				if ( DisplayFlag ) {
@@ -234,6 +228,8 @@ int smCHAR::RecvPlayData2( char *lpData )
 					}
 				}
 			}
+			else
+				MakePlayBuffFromRecvData( &lpTransPlayBuff->PlayBuff , &lpTransPlayBuff->PlayBuff , 1 );
 
 			lpTransPlayBuff++;
 		}
@@ -512,7 +508,6 @@ int smCHAR::RecvPlayData( smTHREADSOCK *pData )
 	int RecvCode;
 	int cnt;
 	int len;
-	int LastBuffPosi_End;
 	//smCHAR	*lpChar;
 
 	RecvCode = ((int *)pData->Buff)[1];
@@ -548,6 +543,7 @@ int smCHAR::RecvPlayData( smTHREADSOCK *pData )
 		action = act;
 
 		PlayBuffCnt = PlayBuffPosi_End;
+		PlayHeldValid = FALSE;
 		MoveCnt = 0;
 
 		dwTarget = 0;
@@ -555,24 +551,22 @@ int smCHAR::RecvPlayData( smTHREADSOCK *pData )
 
 	case smTRANSCODE_PLAYDATA2:
 		//게임 진행 수신
-		LastBuffPosi_End = PlayBuffPosi_End;
 		memcpy( &PlayData2 , pData->Buff , sizeof( smPLAYDATA2 ) );
 		len = PlayData2.BuffCount[1] - PlayData2.BuffCount[0];
 		MakePlayBuffFromRecvData( &PlayData2.PlayBuff[0] , &PlayData2.PlayBuff[1] , len );
-		if ( (PlayBuffPosi_End-PlayBuffCnt)>32 ) PlayBuffCnt = LastBuffPosi_End;
+		PlayBuffCnt = Priston::Game::RemotePlaybackPace::Guard( PlayBuffCnt , PlayBuffPosi_End );
 
 		dwTarget = PlayData2.dwTarget;
 		break;
 
 	case smTRANSCODE_PLAYDATA3:
 		//게임 진행 수신
-		LastBuffPosi_End = PlayBuffPosi_End;
 		memcpy( &PlayData3 , pData->Buff , sizeof( smPLAYDATA3 ) );
 		len = PlayData3.BuffCount[2] - PlayData3.BuffCount[0];
 		MakePlayBuffFromRecvData( &PlayData3.PlayBuff[0] , &PlayData3.PlayBuff[2] , len );
 		len = PlayData3.BuffCount[1] - PlayData3.BuffCount[2];
 		MakePlayBuffFromRecvData( &PlayData3.PlayBuff[2] , &PlayData3.PlayBuff[1] , len );
-		if ( (PlayBuffPosi_End-PlayBuffCnt)>32 ) PlayBuffCnt = LastBuffPosi_End;
+		PlayBuffCnt = Priston::Game::RemotePlaybackPace::Guard( PlayBuffCnt , PlayBuffPosi_End );
 
 		dwTarget = PlayData3.dwTarget;
 		break;
@@ -581,24 +575,12 @@ int smCHAR::RecvPlayData( smTHREADSOCK *pData )
 		//게임 진행 수신
 
 		smTRANS_PLAYDATA	*lpTransPlayData;
-		smTRANS_PLAYBUFF	*lpTransPlayBuff;
-		smTRANS_PLAYBUFF	*lpTransPlayBuff2;
 
 		lpTransPlayData = (smTRANS_PLAYDATA *)pData->Buff;
-		lpTransPlayBuff = (smTRANS_PLAYBUFF *)(pData->Buff + sizeof(smTRANS_PLAYDATA) );
-
-		LastBuffPosi_End = PlayBuffPosi_End;
 
 		smCharInfo.Life[0] = lpTransPlayData->Hp[0];		//체력
 
-		for(cnt=0;cnt<lpTransPlayData->PlayBuffCnt-1;cnt++) {
-			lpTransPlayBuff2 = lpTransPlayBuff+1;
-
-			len = lpTransPlayBuff2->BuffCount - lpTransPlayBuff->BuffCount;
-			MakePlayBuffFromRecvData( &lpTransPlayBuff->PlayBuff , &lpTransPlayBuff2->PlayBuff , len );
-
-			lpTransPlayBuff++;
-		}
+		AppendTransPlayData( lpTransPlayData );
 
 		dwTarget = lpTransPlayData->dwTarget;
 		break;

@@ -165,7 +165,7 @@ Total fixed header size: **48 bytes** (two padding bytes after `Level`).
 
 | Byte offset (within entry) | Type | Field | Meaning |
 |----------------------------|------|-------|---------|
-| 0 | `int` | `BuffCount` | Normalized time index for interpolation (frames × pBuffStep) |
+| 0 | `int` | `BuffCount` | Tick of this key after `StartPosi` (the sender's step index × `pBuffStep`) |
 | 4 | `smPLAYBUFF` | `PlayBuff` | Snapshot (see below) |
 
 Each `smPLAYBUFF` (`src/network/protocol/smPacket.h:1741–1748`):
@@ -210,6 +210,11 @@ lpsmSock->Send( lpCurPlayer->srTransBuff, ((smTRANS_PLAYDATA*)lpCurPlayer->srTra
 frames, emitting a keyframe whenever the action code or animation track changes.  If the
 player is standing still, `PlayBuffCnt` is reduced to 1 (single keyframe).
 
+Every key's `BuffCount` is its tick on the sender's timeline: step `i` at `i × pBuffStep`. A change at step `i` sends
+the key before it at `(i-1) × pBuffStep` and the changed one at `i × pBuffStep`, and the last key is at
+`(SendTime-1) × pBuffStep`. The server's monsters send 16 steps of 4 ticks (`MakeTransPlayData(buff, 0x10, 4)`), so a
+packet spans ticks 0–60 and the next starts at 64.
+
 The built packet is stored in `smCHAR::srTransBuff[TRANS_BUFF_SIZE]` (`src/game/actors/character.h:511`)
 and its size in `smCHAR::srTransBuffSize` (`src/game/actors/character.h:512`).
 
@@ -252,11 +257,19 @@ Called from `rsTRANS_SERVER::RecvMessage` for `case smTRANSCODE_TRANSPLAYDATA:` 
 
 Key actions:
 - Copy HP into `smCharInfo.Life[0/1]`.
-- If `PlayBuffCnt > 1`: for each consecutive pair of `smTRANS_PLAYBUFF` entries call
-  `MakePlayBuffFromRecvData()` to interpolate intermediate frames into the local
-  `PlayBuff[]` ring.
-- If `PlayBuffCnt == 1`: snap position directly; update equipped-item visuals
-  (`wStickItems`).
+- If `PlayBuffCnt > 1`: `AppendTransPlayData()` (`src/network/protocol/ActorPlayBuffers.cpp`) fills the local
+  `PlayBuff[]` ring with one entry a tick from each key to the next (`MakePlayBuffFromRecvData()`, which plays a
+  one-tick segment as its first key). The packet's last key is held (`PlayHeldKey`, at `StartPosi + BuffCount` on the
+  sender's timeline); the next packet first links it to its own first key over the ticks between them (4 for a
+  monster, 1 for a player, at most `kPlayHeldGapMost` = 8, else the key plays alone), so a stream of packets gives
+  exactly one entry a tick. A segment into another motion (or into its own restart) steps its old motion at 80 a tick
+  and leaves the new motion's frame to the next key. A stream that stops (more than
+  `RemotePlaybackPace::kLateMost` = 32 ticks without an entry) plays the held key then.
+- The playback count is kept within `RemotePlaybackPace::kMostWaiting` (160) entries of the end, so the 256-entry ring
+  never wraps onto unplayed entries.
+- If `PlayBuffCnt == 1` (standing): the held key plays first; with nothing left to play the position snaps and the
+  equipped-item visuals (`wStickItems`) update directly, otherwise the standing key is queued as one entry after the
+  rest.
 - Process appended effect sub-packets (ice/poison/stun/vanish etc.).
 
 ### State Mutated

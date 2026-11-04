@@ -825,6 +825,7 @@ int RunParticleResourceTests();
 int RunParticleLifetimeTests();
 int RunSkillCastVisualTests();
 int RunActorInterpolationTests();
+int RunRemotePlaybackTests();
 int RunWeatherTests();
 int RunRainTests();
 int RunClassSkillAssetsTests();
@@ -918,6 +919,8 @@ int main(int argc, char** argv)
             return RunSkillCastVisualTests();
         if (argc == 2 && std::string(argv[1]) == "--actor-interpolation")
             return RunActorInterpolationTests();
+        if (argc == 2 && std::string(argv[1]) == "--remote-playback")
+            return RunRemotePlaybackTests();
         if (argc == 2 && std::string(argv[1]) == "--weather")
             return RunWeatherTests();
         if (argc == 2 && std::string(argv[1]) == "--rain")

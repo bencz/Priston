@@ -5,6 +5,7 @@
 #define	_CHARACTER_HEADER
 
 #include "assets/models/PatternCache.h"
+#include "game/actors/RemotePlayback.h"
 #include <optional>
 namespace Priston::Assets { struct CharacterModel; }
 
@@ -13,6 +14,10 @@ namespace Priston::Assets { struct CharacterModel; }
 
 #define PLAYBUFF_SIZE		256
 #define PLAYBUFF_MASK		255
+
+// The most ticks a packet's last key links over to the next packet's first key: a monster's packets leave 4 between
+// them, a player's 1.
+constexpr int kPlayHeldGapMost = 8;
 
 //초당 프로그램 진행 카운터
 #define PLAYCOUNT_PER_SECOND		70
@@ -285,6 +290,10 @@ public:
 
 	smPLAYBUFF	PlayBuff[PLAYBUFF_SIZE]{};	//플레이 진행 상황을 버퍼에 저장하여 통신시 버퍼링함
 	int		PlayBuffCnt{};					//PlayBuff 의 카운터
+	Priston::Game::RemotePlaybackPace	PlaybackPace{};
+	smPLAYBUFF	PlayHeldKey{};				// the last packet's last key, played once the next packet links on to it
+	int		PlayHeldTime{};
+	BOOL	PlayHeldValid{};
 	int		PlayBuffPosi_End{};				//PlayBuff 버퍼링 끝 위치
 
 	DWORD	dwLastTransTime{};				//마지막 교신 시간
@@ -582,6 +591,8 @@ public:
 	int MakePlayBuffFromPosi( int px, int py, int pz , int anX,int anY, int anZ , int act );
 	//전송 받은 데이타로 PLAYBUFF에 예측 데이타를 만들어 넣는다
 	int MakePlayBuffFromRecvData( smPLAYBUFF *StartBuff , smPLAYBUFF *EndBuff , int len );
+	int AppendTransPlayData( smTRANS_PLAYDATA *lpTransPlayData );
+	void ReleaseHeldPlayKey();
 
 	//통신용 플레이 데이타를 지정한 버퍼에 작성 
 	int MakeTransPlayData( char *lpTargetBuff , int SendTime , int pBuffStep=1 );

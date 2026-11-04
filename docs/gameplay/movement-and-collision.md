@@ -24,7 +24,7 @@ Cross-links: [Character System](character-system.md) | [Players Classes Stats](p
 | `src/network/dispatch/netplay.cpp` | `rsTRANS_SERVER::SendPlayData()`, `SendPlayDataToServer()`, P2P position relay |
 | `src/network/protocol/smPacket.h` | `rsPLAYPOS`, `TRANS_PLAYPOS`, `smPLAYBUFF`, `smPLAYDATA`, `smPLAYDATA2`, `smPLAYDATA3`, `smCHAR_INFO.Move_Speed` |
 | `src/app/playmain.cpp` | `PlayMain()` game loop, `CheckWarpGate()` call per frame, `FieldMain()` call per frame |
-| `src/app/WinMain.cpp` | `FPS_TIME=(1000/70)`, `fps=70`, `FrameSkipTimer`, speed-hack wall-clock check |
+| `src/app/WinMain.cpp` | `SimulationTicks` (14 ms `TickSchedule`), speed-hack wall-clock check |
 | `src/server/OnSever.cpp` | `smTRANSCODE_POSITION` handler, monster AI target/step (ActionPattern 5 server side), `OVER_TRANS_TIME=1500`, `DIST_TRANSLEVEL_*` usage |
 
 ---
@@ -458,7 +458,7 @@ struct sWARPGATE {
 `src/app/WinMain.cpp:1967`: `#define FPS_TIME (1000/70)` = 14 ms per frame  
 `src/app/WinMain.cpp:1970`: `int fps = 70`
 
-The game loop (`PlayD3D()` at `src/app/WinMain.cpp:2324`) uses `FrameSkipTimer` to fire exactly `FPS_TIME` ms per simulation step. If the real clock falls behind by more than 5 seconds (`FrameSkipTimer > dwTime + 5000`), the timer is reset to prevent catch-up flooding. Source: `src/app/WinMain.cpp:2339-2363`
+The game loop (`PlayD3D()` in `src/app/WinMain.cpp`) uses `SimulationTicks` (`TickSchedule`, `src/presentation/actors/ActorInterpolation.h`) to fire one simulation step every 14 ms of `steady_clock`. If the real clock falls behind by more than 5 seconds the schedule starts over to prevent catch-up flooding.
 
 PLAYCOUNT_PER_SECOND is also defined as `70` (`src/game/actors/character.h:12`), confirming the tick rate assumption.
 

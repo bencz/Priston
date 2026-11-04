@@ -59,6 +59,14 @@ int Between( int from , int to , float share )
 {
 	return from+static_cast<int>( static_cast<float>( to-from )*share );
 }
+
+// The turn from one angle to another the short way round.
+int Turn( int from , int to )
+{
+	return ( ( to-from+ANGLE_180 )&ANGCLIP )-ANGLE_180;
+}
+
+CameraPose CameraTurn{};
 } // namespace
 
 void CaptureActorTick()
@@ -70,10 +78,42 @@ void CaptureActorTick()
 	} );
 }
 
-float TickShare( DWORD now , DWORD nextDeadline , DWORD step )
+int TickSchedule::Due( Clock::time_point now )
 {
-	const float early = static_cast<float>( static_cast<int>( nextDeadline-now ) )/static_cast<float>( step );
+	if ( !started_ || now-deadline_>kLongestStall ) {
+		started_ = true;
+		deadline_ = now;
+		return 0;
+	}
+	int due = 0;
+	while ( deadline_<now ) {
+		deadline_ += kStep;
+		++due;
+	}
+	return due;
+}
+
+float TickSchedule::Share( Clock::time_point now ) const
+{
+	const float early = std::chrono::duration<float>( deadline_-now ).count()/std::chrono::duration<float>( kStep ).count();
 	return std::clamp( 1.0f-early , 0.0f , 1.0f );
+}
+
+void CaptureCameraTick( const CameraPose &before , const CameraPose &after )
+{
+	CameraTurn = { Turn( before.yaw , after.yaw ) , Turn( before.pitch , after.pitch ) ,
+		Turn( before.viewPitch , after.viewPitch ) , after.distance-before.distance , after.viewDistance-before.viewDistance };
+}
+
+CameraPose ShownCamera( const CameraPose &current , float share )
+{
+	const float remaining = 1.0f-std::clamp( share , 0.0f , 1.0f );
+	const auto back = [remaining]( int value , int change ) {
+		return value-static_cast<int>( static_cast<float>( change )*remaining );
+	};
+	return { back( current.yaw , CameraTurn.yaw )&ANGCLIP , back( current.pitch , CameraTurn.pitch )&ANGCLIP ,
+		back( current.viewPitch , CameraTurn.viewPitch )&ANGCLIP , back( current.distance , CameraTurn.distance ) ,
+		back( current.viewDistance , CameraTurn.viewDistance ) };
 }
 
 InterpolatedActors::InterpolatedActors( float share )
@@ -91,9 +131,7 @@ InterpolatedActors::InterpolatedActors( float share )
 		actor.pX = Between( sample.x , actor.pX , share );
 		actor.pY = Between( sample.y , actor.pY , share );
 		actor.pZ = Between( sample.z , actor.pZ , share );
-		// The facing turns the short way round.
-		const int turn = ( ( actor.Angle.y-sample.angleY+ANGLE_180 )&ANGCLIP )-ANGLE_180;
-		actor.Angle.y = ( sample.angleY+static_cast<int>( static_cast<float>( turn )*share ) )&ANGCLIP;
+		actor.Angle.y = ( sample.angleY+static_cast<int>( static_cast<float>( Turn( sample.angleY , actor.Angle.y ) )*share ) )&ANGCLIP;
 		if ( actor.MotionInfo==sample.motion && actor.frame>=sample.frame && actor.frame-sample.frame<=kLargestFrameStep )
 			actor.frame = sample.frame+static_cast<DWORD>( static_cast<float>( actor.frame-sample.frame )*share );
 		shown.shownX = actor.pX;

@@ -4,6 +4,9 @@
 #include "core/AngleTables.h"
 #include "presentation/actors/ActorInterpolation.h"
 
+#include <algorithm>
+#include <chrono>
+#include <cmath>
 #include <iostream>
 #include <stdexcept>
 #include <string>
@@ -47,10 +50,68 @@ struct Stage
 	}
 };
 
-void TestShare()
+// The first frame starts the schedule; later frames run the ticks whose deadlines passed, and a stall of more than five
+// seconds starts it over instead of running them all.
+void TestSchedule()
 {
-	Require( TickShare( 100 , 107 , 14 )==0.5f && TickShare( 100 , 114 , 14 )==0.0f && TickShare( 100 , 100 , 14 )==1.0f &&
-		TickShare( 100 , 130 , 14 )==0.0f , "a frame's share of the tick" );
+	using namespace std::chrono;
+	TickSchedule schedule;
+	const TickSchedule::Clock::time_point start{ seconds( 100 ) };
+	Require( schedule.Due( start )==0 && schedule.Share( start )==1.0f , "the first frame ran ticks" );
+	Require( schedule.Due( start+milliseconds( 1 ) )==1 && schedule.Due( start+milliseconds( 14 ) )==0 &&
+		schedule.Due( start+milliseconds( 43 ) )==3 , "the ticks do not follow their 14 ms deadlines" );
+	Require( std::fabs( schedule.Share( start+microseconds( 49000 ) )-0.5f )<1e-4f , "a frame's share of the tick" );
+	Require( schedule.Due( start+seconds( 6 ) )==0 && schedule.Due( start+seconds( 6 )+milliseconds( 1 ) )==1 ,
+		"a stall's ticks were all run" );
+}
+
+// An actor walking a unit a tick, drawn at 60 Hz: each frame moves it 70/60 units, never a frame still and the next
+// doubled as when the ticks followed a clock of 15.6 ms steps.
+void TestSmoothWalk()
+{
+	using namespace std::chrono;
+	smCHAR *previous = lpCurPlayer;
+	smCHAR walker{};
+	walker.Flag = TRUE;
+	lpCurPlayer = &walker;
+	TickSchedule schedule;
+	const TickSchedule::Clock::time_point start{ seconds( 50 ) };
+	schedule.Due( start );
+	const float expected = static_cast<float>( fONE )*( 1000.0f/14.0f )/60.0f;
+	float smallest = 1e9f , largest = 0.0f , last = 0.0f;
+	for ( int frame = 1; frame<=600; frame++ ) {
+		const auto now = start+duration_cast<TickSchedule::Clock::duration>( duration<double>( frame/60.0 ) );
+		for ( int due = schedule.Due( now ); due>0; due-- ) {
+			CaptureActorTick();
+			walker.pX += fONE;
+		}
+		float shown;
+		{
+			const InterpolatedActors interpolated( schedule.Share( now ) );
+			shown = static_cast<float>( walker.pX );
+		}
+		if ( frame>1 ) {
+			smallest = std::min( smallest , shown-last );
+			largest = std::max( largest , shown-last );
+		}
+		last = shown;
+	}
+	lpCurPlayer = previous;
+	std::cout << "A 60 Hz walk moves " << smallest/fONE << " to " << largest/fONE << " units a frame\n";
+	Require( smallest>expected*0.97f && largest<expected*1.03f , "the walk is not even from frame to frame" );
+}
+
+// The camera is drawn the same share of its last tick's turn, the short way round, and the frame's own changes stay.
+void TestCamera()
+{
+	CaptureCameraTick( { ANGLE_360-8 , 100 , 90 , 300 , 280 } , { 8 , 116 , 98 , 312 , 292 } );
+	const CameraPose half = ShownCamera( { 8 , 116 , 98 , 312 , 292 } , 0.5f );
+	Require( half.yaw==0 && half.pitch==108 && half.viewPitch==94 && half.distance==306 && half.viewDistance==286 ,
+		"the camera is not halfway through its tick" );
+	const CameraPose done = ShownCamera( { 40 , 116 , 98 , 312 , 292 } , 1.0f );
+	Require( done.yaw==40 && done.distance==312 , "the camera at the tick's end is not the current one" );
+	CaptureCameraTick( { 8 , 116 , 98 , 312 , 292 } , { 8 , 116 , 98 , 312 , 292 } );
+	Require( ShownCamera( { 20 , 116 , 98 , 312 , 292 } , 0.0f ).yaw==20 , "a still tick moved the camera" );
 }
 
 void TestBetweenTicks()
@@ -102,7 +163,9 @@ void TestDrawingKeepsItsOwnValues()
 
 int RunActorInterpolationTests()
 {
-	TestShare();
+	TestSchedule();
+	TestSmoothWalk();
+	TestCamera();
 	TestBetweenTicks();
 	TestSnaps();
 	TestDrawingKeepsItsOwnValues();
