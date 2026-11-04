@@ -13,6 +13,7 @@
 #include <memory>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 DWORD GetCharInfoCode( smCHAR_INFO *lpCharInfo );
 int RecordSkill( RECORD_SKILL *lpRecordSkill );
@@ -133,6 +134,27 @@ void CheckSkillPointRules()
 
 // A new character's first save: the live data has no record version yet, the saved copy has it. The
 // checksum is the saved copy's, so offline tools can validate the file.
+// tools/character_record.py computes the same form code and checksum from the same record bytes (its test checks
+// these two values): the Python tools that rewrite saves and the server agree on the 476-byte character layout.
+void CheckRecordCodesMatchTheTools()
+{
+    namespace Record = Priston::LegacyRecordData;
+    constexpr std::size_t characterStart = 16;
+    constexpr std::size_t pointerSlot = 340;
+    std::vector<std::uint8_t> bytes(Record::HeaderSize);
+    const std::int32_t size = static_cast<std::int32_t>(Record::HeaderSize);
+    std::memcpy(bytes.data(), &size, sizeof(size));
+    std::memcpy(bytes.data() + 8, "RECORD", 7);
+    for (std::size_t index = 0; index < Record::CharacterInfoSize; ++index)
+        bytes[characterStart + index] = static_cast<std::uint8_t>((index * 37 + 11) & 0xFF);
+    std::memset(bytes.data() + characterStart + pointerSlot, 0, 4);
+    auto record = std::make_unique<TRANS_RECORD_DATA>();
+    Require(Record::Decode(bytes.data(), bytes.size(), *record), "the pattern record does not decode");
+    Require(GetCharInfoCode(&record->smCharInfo) == 0xd8c86a10u, "the record checksum differs from the tools'");
+    ReformCharForm(&record->smCharInfo);
+    Require(record->smCharInfo.RefomCode == 0xfffeeaa2u, "the character form code differs from the tools'");
+}
+
 int RunCharacterRecordTests()
 {
     auto player = std::make_unique<smCHAR>();
@@ -155,6 +177,7 @@ int RunCharacterRecordTests()
     CheckCharacterDelete(*recorder);
     CheckSkillRecord();
     CheckSkillPointRules();
+    CheckRecordCodesMatchTheTools();
     std::cout << "Character record checks passed\n";
     return 0;
 }

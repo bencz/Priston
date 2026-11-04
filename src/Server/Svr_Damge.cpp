@@ -3600,7 +3600,7 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 
 					// 장별 - 홀리 인켄테이션 수정
 					const int incantationLife = (lpChar->smCharInfo.Life[0]*SkillLevels<SKILL_HOLY_INCANTATION, SkillColumn::AddLife>()[Point])/100;
-					lpChar->smCharInfo.Life[0] = lpChar->smCharInfo.Life[1] = SaturateShort( std::max( incantationLife , 1 ) );
+					lpChar->smCharInfo.Life[0] = lpChar->smCharInfo.Life[1] = SaturateInt( std::max( incantationLife , 1 ) );
 
 
 

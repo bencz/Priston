@@ -313,7 +313,7 @@ struct _PARTY_USER {
     char  szModelName2[64];  // secondary model name
     DWORD dwObjectSerial;    // object serial
     DWORD Level;             // character level
-    short Life[2];           // [0]=current HP, [1]=max HP
+    int Life[2];             // [0]=current HP, [1]=max HP
     int   x, z;              // world position (fixed-point, shift right by FLOATNS to get game units)
 };  // src/network/protocol/smPacket.h lines 2287-2296
 
@@ -366,7 +366,7 @@ State mutation: `InterfaceParty.PartyMemberCount` is updated to `PartyUserCount`
 struct _PARTY_PLAYINFO {
     DWORD dwObjectSerial; // object serial
     DWORD Level;          // current level
-    short Life[2];        // [0]=current HP, [1]=max HP
+    int Life[2];          // [0]=current HP, [1]=max HP
     int   x, z;           // position (fixed-point)
 };  // src/network/protocol/smPacket.h lines 2309-2314
 

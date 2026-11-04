@@ -5,6 +5,8 @@
 #include "platform/Platform.h"
 #include "core/GameUnits.h"
 
+#include <climits>
+
 void smRotateZMatrix(smMATRIX &m, int rads);
 void smRotateYMatrix(smMATRIX &m, int rads);
 void smRotateXMatrix(smMATRIX &m, int rads);
@@ -112,15 +114,29 @@ extern int	GeoResult_Z;
 bool PointInTri(float a1, float a2, float a3, float b1, float b2, float b3, float mouseX, float mouseY);
 
 
-// Life, mana and stamina are 16-bit in smCHAR_INFO (the wire and save layout):
-// arithmetic happens in 64 bits and the result is stored saturated, never wrapped.
+// A value stored into a 16-bit field saturates instead of wrapping.
 inline short SaturateShort(long long value)
 {
 	return static_cast<short>(value < -32768 ? -32768 : value > 32767 ? 32767 : value);
 }
-inline void AddSaturated(short &target, long long amount)
+// Life, mana and stamina are ints in smCHAR_INFO: arithmetic happens in 64 bits and the result is stored saturated,
+// never wrapped.
+inline int SaturateInt(long long value)
 {
-	target = SaturateShort(static_cast<long long>(target) + amount);
+	return static_cast<int>(value < INT_MIN ? INT_MIN : value > INT_MAX ? INT_MAX : value);
+}
+inline void AddSaturated(int &target, long long amount)
+{
+	target = SaturateInt(static_cast<long long>(target) + amount);
+}
+inline int AddPercentSaturated(int value, int percent)
+{
+	return SaturateInt(value + static_cast<long long>(value) * percent / 100);
+}
+// life*scale/most in 64 bits: a boss's life times the scale passes the int range.
+inline int LifeShare(int life, int most, int scale)
+{
+	return static_cast<int>(static_cast<long long>(life) * scale / most);
 }
 
 // (x, y, z) rotated by Z, then X, then Y; GetMoveLocation stores it in GeoResult_*.

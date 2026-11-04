@@ -150,14 +150,14 @@ The primary per-character motion update.  Used in **both** directions:
 | 12 | `DWORD` | `dwTarget` | Object serial of the character being targeted (`0` = none) |
 | 16 | `int` | `PlayBuffCnt` | Number of `smTRANS_PLAYBUFF` entries that follow immediately after this struct |
 | 20 | `int` | `StartPosi` | First play-buffer ring index (scaled, for interpolation) |
-| 24 | `short[2]` | `Hp[2]` | `[0]` current HP, `[1]` maximum HP |
-| 28 | `DWORD` | `dwAutoCharCode` | Monster type code (`smCharInfo.dwAutoCharCode`); `0` for player characters |
-| 32 | `short[2]` | `wArea[2]` | `[0]` primary field code, `[1]` secondary field code |
-| 36 | `BYTE[4]` | `bUpdateInfo[4]` | Update counter: `[0]` triggers a `GETPLAYERINFO` request if it changes, `[1]` skill point counter, `[2]`/`[3]` unused (set 0) |
-| 40 | `BYTE[4]` | `bEventInfo[4]` | Packed events: `[0]` unused, `[1]` = potion-use log (low 4 bits) and critical-hit flag (high 4 bits) (`TRANS_PLAYDATA_EVENT_POTION`), `[2]` = skill visual mask `dwDispAppSkill` (`TRANS_PLAYDATA_EVENT_SKIL`), `[3]` = count of appended effect sub-packets (`TRANS_PLAYDATA_EVENT_EXT`) |
-| 44 | `WORD` | `Level` | The character's level (a word, 1..`CHAR_LEVEL_MAX`). The server takes it through `rsAcceptedLevel`, the rule of `smTRANSCODE_UPDATE_CINFO` (1..`CHAR_LEVEL_MAX`, within the experience it knows), so play data cannot raise a level either |
+| 24 | `int[2]` | `Hp[2]` | `[0]` current HP, `[1]` maximum HP |
+| 32 | `DWORD` | `dwAutoCharCode` | Monster type code (`smCharInfo.dwAutoCharCode`); `0` for player characters |
+| 36 | `short[2]` | `wArea[2]` | `[0]` primary field code, `[1]` secondary field code |
+| 40 | `BYTE[4]` | `bUpdateInfo[4]` | Update counter: `[0]` triggers a `GETPLAYERINFO` request if it changes, `[1]` skill point counter, `[2]`/`[3]` unused (set 0) |
+| 44 | `BYTE[4]` | `bEventInfo[4]` | Packed events: `[0]` unused, `[1]` = potion-use log (low 4 bits) and critical-hit flag (high 4 bits) (`TRANS_PLAYDATA_EVENT_POTION`), `[2]` = skill visual mask `dwDispAppSkill` (`TRANS_PLAYDATA_EVENT_SKIL`), `[3]` = count of appended effect sub-packets (`TRANS_PLAYDATA_EVENT_EXT`) |
+| 48 | `WORD` | `Level` | The character's level (a word, 1..`CHAR_LEVEL_MAX`). The server takes it through `rsAcceptedLevel`, the rule of `smTRANSCODE_UPDATE_CINFO` (1..`CHAR_LEVEL_MAX`, within the experience it knows), so play data cannot raise a level either |
 
-Total fixed header size: **48 bytes** (two padding bytes after `Level`).
+Total fixed header size: **52 bytes** (two padding bytes after `Level`).
 
 #### Variable Part — `smTRANS_PLAYBUFF` array (`src/network/protocol/smPacket.h:1792–1795`)
 
@@ -244,7 +244,7 @@ Socket: `smWsockUserServer` (or `lpWSockServer_DispArea[OnStageField]` if `AreaS
    server flags suspicious behaviour.
 8. If `bUpdateInfo[0]` differs from server's `smCharInfo.bUpdateInfo[0]` and the counter
    has reached a threshold, the server sends a `GETPLAYERINFO` request back to the client.
-9. HP validity check: `Hp[0] < 0` or `Hp[0] > (Hp[1] << 1)` → `DisconnectUser()`.
+9. HP validity check: `Hp[0] < 0` or `Hp[0] > 2*Hp[1]` (compared in 64 bits) → `DisconnectUser()`.
 10. Deadlock timer reset: `dwRecvTimePlayBuff = dwTime`.  If 4 minutes elapse without a
     packet, the server disconnects the client.
 
@@ -456,10 +456,10 @@ Client-to-server position keepalive / heartbeat.  Sent approximately once per se
 | 12 | `int` | `rsPlayPos.x` | X coordinate (fixed-point) |
 | 16 | `int` | `rsPlayPos.y` | Y coordinate |
 | 20 | `int` | `rsPlayPos.z` | Z coordinate |
-| 24 | `short` | `Hp[0]` | Current HP (`sinGetLife()`, or 0 if character is dead) |
-| 26 | `short` | `Hp[1]` | Maximum HP (`smCharInfo.Life[1]`) |
+| 24 | `int` | `Hp[0]` | Current HP (`sinGetLife()`, or 0 if character is dead) |
+| 28 | `int` | `Hp[1]` | Maximum HP (`smCharInfo.Life[1]`) |
 
-`sizeof(TRANS_PLAYPOS) = 28 bytes`.
+`sizeof(TRANS_PLAYPOS) = 32 bytes`.
 
 ### Client Sender
 
@@ -483,7 +483,7 @@ also to `lpWSockServer_DispArea[SubArea]` if the sub-area socket differs from th
 3. Deadlock timer: if `dwRecvTimePlayBuff` is set and more than 4 minutes have elapsed
    since last receipt → `DisconnectUser()`.
 4. Reset `dwRecvTimePlayBuff = dwTime`.
-5. HP sanity: `Hp[0] < 0` or `Hp[0] > (Hp[1] << 1)` → `DisconnectUser()`.
+5. HP sanity: `Hp[0] < 0` or `Hp[0] > 2*Hp[1]` (compared in 64 bits) → `DisconnectUser()`.
 6. Party update: if player is a party master and `AreaServer.IP_Count > 0`, increments
    `PartyUpdateFlag` and calls `UpdatePartyPlayInfo()`.
 
@@ -519,7 +519,7 @@ also used by the server to relay another player's info on request.
 | ... | `int` | `state` | Additional state flags |
 
 `smCHAR_INFO` is approximately 800+ bytes (contains all stat fields, model names, clan
-info etc.).  `smCHAR_INFO_QUICK_SIZE = 192`, `smCHAR_INFO_QUICK_SIZE2 = 352` are
+info etc.).  `smCHAR_INFO_QUICK_SIZE = 192`, `smCHAR_INFO_QUICK_SIZE2 = 368` are
 abbreviated sizes used by the quick variant (`src/network/protocol/smPacket.h:752–753`).
 
 ### Client Sender
@@ -866,7 +866,7 @@ The client uses `smConfig.NetworkQuality` (0–3) to set `NetScoopTime`:
 ### POSITION Packet Checks (server, `src/server/OnSever.cpp:21209–21211`)
 
 ```
-if (Hp[0] < 0 || Hp[0] > (Hp[1] << 1))  → DisconnectUser()
+if (Hp[0] < 0 || Hp[0] > 2LL*Hp[1])  → DisconnectUser()
 ```
 
 HP must be non-negative and ≤ 2× maximum HP.

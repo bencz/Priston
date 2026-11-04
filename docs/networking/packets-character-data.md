@@ -60,7 +60,7 @@ modulo 256, giving a 0–255 subdirectory that shards 256 buckets.
 File names containing non-ASCII characters are hex-encoded by `EncodeFileName()`
 (`src/persistence/characters/record.cpp`).
 
-Canonical character .dat records are encoded by LegacyRecordData, with a 1776-byte
+Canonical character .dat records are encoded by LegacyRecordData, with a 1788-byte
 fixed header and variable Data payload; native sizeof is not the schema. Account
 user-info and post-box .dat files are different formats.  `.war` files are raw `TRANS_WAREHOUSE`
 structs.  There is no file header beyond what the structs contain.
@@ -111,7 +111,7 @@ TRANS_RECORD_DATA {
 
 `RECORD_ITEM_MAX` = 200 (`src/persistence/characters/record.h`).
 
-`dwRecordVersion` = 160 (`src/persistence/characters/record.cpp`). The `GameSaveInfo.Head` field stores this
+`dwRecordVersion` = 170 (`src/persistence/characters/record.cpp`). The `GameSaveInfo.Head` field stores this
 version number; `SendRecordDataToClient` refuses a record of another version (logged).
 
 ### 3.3 `smCHAR_INFO` — character statistics
@@ -149,9 +149,9 @@ Defined in `src/network/protocol/smPacket.h` line 644.  Selected fields:
 | `Weight[2]` | short[] | [0]=current, [1]=max carry weight |
 | `Resistance[8]` | short[] | elemental resistance per element |
 | `Attack_Resistance[8]` | short[] | elemental attack power per element |
-| `Life[2]` | short[] | [0]=current HP, [1]=max HP |
-| `Mana[2]` | short[] | [0]=current MP, [1]=max MP |
-| `Stamina[2]` | short[] | [0]=current SP, [1]=max SP |
+| `Life[2]` | int[] | [0]=current HP, [1]=max HP |
+| `Mana[2]` | int[] | [0]=current MP, [1]=max MP |
+| `Stamina[2]` | int[] | [0]=current SP, [1]=max SP |
 | `Life_Regen` | float | HP regeneration |
 | `Mana_Regen` | float | MP regeneration |
 | `Stamina_Regen` | float | SP regeneration |
@@ -183,7 +183,7 @@ Defined in `src/network/protocol/smPacket.h` line 644.  Selected fields:
 | `dwLoginServerSafeKey` | DWORD | server-generated login security key |
 | `wVersion[2]` | WORD[] | struct version; [1] cleared to 0 on each load |
 
-`smCHAR_INFO_QUICK_SIZE` = 192 bytes; `smCHAR_INFO_QUICK_SIZE2` = 352 bytes
+`smCHAR_INFO_QUICK_SIZE` = 192 bytes; `smCHAR_INFO_QUICK_SIZE2` = 368 bytes (through `ArrowPosi`)
 (`src/network/protocol/smPacket.h`).  These abbreviated sizes are used for in-game broadcast
 packets only, not for save/load.
 
@@ -244,8 +244,7 @@ RECORD_SKILL {                        // 84 bytes
 }
 ```
 
-Slot n (1..`SKILL_SLOT_COUNT` = 20, `src/game/skills/SkillSlots.h`) is at index n-1. Version 150 had 16
-entries with slot 16 at index 0; `tools/convert_skill_record.py` converts such files once.
+Slot n (1..`SKILL_SLOT_COUNT` = 20, `src/game/skills/SkillSlots.h`) is at index n-1.
 
 ### 3.6 `sRECORD_ITEM` — single inventory item (pre-compression)
 
@@ -1014,10 +1013,11 @@ TRANS_POST_ITEM {
 
 ## 10. Version History Notes
 
-- Record version 160 (`dwRecordVersion = 160`, `src/persistence/characters/record.cpp`): 20 skill slots.
+- Record version 170 (`dwRecordVersion = 170`, `src/persistence/characters/record.cpp`): 20 skill slots;
+  life, mana and stamina (`smCHAR_INFO::Life`, `Mana`, `Stamina`, current and maximum) are 32-bit ints.
 - Header string `"RC 1.50"` (`szRecordHeader`, `src/persistence/characters/record.cpp`).
 - A record of another version is refused at login (`RECORD_SEND_REFUSED`: logged, the login is dropped and
-  the file is left untouched); `tools/convert_skill_record.py` converts version 150.
+  the file is left untouched); `tools/convert_life_record.py` converts version 160.
 - `smCHAR_INFO.szModelName2` was originally 64 bytes; reduced to 60 with a 4-byte
   `ModelNameCode2` DWORD inserted to fix an "얼큰이" (large-head model) bug
   (`src/network/protocol/smPacket.h`).

@@ -278,17 +278,28 @@ void TestPartyJoins()
 
 void TestSaturatedLife()
 {
-    short life = 1000;
+    int life = 1000;
     AddSaturated(life, -40000);
-    Require(life == -32768, "a hit larger than the life wrapped it into a heal");
+    Require(life == -39000, "a hit larger than a short no longer fits the widened life");
     life = 30000;
     AddSaturated(life, 5000);
-    Require(life == 32767, "a heal past the 16-bit range wrapped negative");
+    Require(life == 35000, "life is still held to 16 bits");
+    life = 2147483000;
+    AddSaturated(life, 5000);
+    Require(life == 2147483647, "a heal past the 32-bit range wrapped negative");
+    life = -2147483000;
+    AddSaturated(life, -5000);
+    Require(life == -2147483647 - 1, "a hit past the 32-bit range wrapped into a heal");
     life = 500;
     AddSaturated(life, -200);
     Require(life == 300, "an ordinary hit changed");
     Require(SaturateShort(60000) == 32767 && SaturateShort(-60000) == -32768 && SaturateShort(1234) == 1234,
         "SaturateShort does not saturate");
+    Require(AddPercentSaturated(25000, 180) == 70000, "the quest arena's life is still held to 30000");
+    Require(AddPercentSaturated(2000000000, 180) == 2147483647, "a scaled life wrapped past the 32-bit range");
+    Require(AddPercentSaturated(400, 0) == 400 && AddPercentSaturated(401, 15) == 461, "an ordinary scale changed");
+    Require(LifeShare(9500000, 10000000, 511) == 485, "a boss's life bar wrapped past the int range");
+    Require(LifeShare(50, 200, 100) == 25, "an ordinary life share changed");
 }
 
 void TestExperienceGainCheck()

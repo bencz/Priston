@@ -67,7 +67,7 @@ Companion documents that must be read alongside this one:
 | `szModelName2[64]` | `char` | Secondary model path |
 | `dwObjectSerial` | `DWORD` | Unique object serial |
 | `Level` | `DWORD` | Character level |
-| `Life[2]` | `short[2]` | Current / max HP |
+| `Life[2]` | `int[2]` | Current / max HP |
 | `x`, `z` | `int` | World position (fixed-point) |
 
 ### `TRANS_PARTY_USERS` — S→C full party snapshot (`src/network/protocol/smPacket.h:2298`)
@@ -86,7 +86,7 @@ Actual packet size is trimmed to `sizeof(TRANS_PARTY_USERS) - ((PARTY_PLAYER_MAX
 The client reader (`network/dispatch/netplay.cpp`, `smTRANSCODE_PARTY_UPDATE`)
 clamps `PartyUserCount` to `0..PARTY_PLAYER_MAX` before filling the six-entry
 party window arrays and before storing the member count. Life percent is
-`Life[0]*100/Life[1]`, or 0 when `Life[1]` is 0. Names are copied up to the
+`Life[0]*100/Life[1]` computed in 64 bits (`LifeShare`), or 0 when `Life[1]` is 0. Names are copied up to the
 32-byte field even without a terminator, and each model path up to 63 bytes, so
 the local `hoPartyMember` strings are always terminated.
 

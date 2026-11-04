@@ -260,6 +260,7 @@ int	ResetEnergyGraph( int Num );
 int CheckEnergyGraphError();
 //에너지 그래프의 오류 첵크
 int CheckEnergyGraph();
+extern int EnergyGraphErrorCount[4];
 
 //인벤토리의 지정한 아이템을 찾아 검색하여 찾는다
 sITEMINFO *FindInvenItem( DWORD dwItemCode , DWORD dwHead , DWORD dwChkSum );

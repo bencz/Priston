@@ -505,6 +505,10 @@ The per-class rules are in `src/game/quests/ChangeJob3Quest.h` (from the ePT cli
 
 The 4th job quest (`SIN_QUEST_CODE_CHANGEJOB4`) uses a battle-in-arena approach:
 
+- `OpenMonster_QuestArena` (`src/Server/OnSever.cpp`) strengthens the fighter by the player's level: with
+  `p = max(0, Level-60)*3/2` (integer steps), life and attack damage grow by `p` percent (saturated to the int range,
+  with no other ceiling) and skill damage by the same percent.
+
 - `sinBattleNpcResult(WinFlag)` (`sinQuest.cpp:2091`): win → `State=8`; loss → `State=4` (retry).
 - `sinCompleteChangeJob4(Index)` (`sinQuest.cpp:2107`): sets specific sub-stages within the 4th job quest flow.
 

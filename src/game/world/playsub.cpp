@@ -1183,9 +1183,9 @@ static DWORD GetRefromCharState( smCHAR_INFO *lpCharInfo , int Key ) {
 	ReformStateCode( (char *)lpCharInfo->Resistance , sizeof(short)*8 );
 	ReformStateCode( (char *)lpCharInfo->Attack_Resistance , sizeof(short)*8 );
 
-	ReformStateCode( (char *)lpCharInfo->Life , sizeof(short)*2 );
-	ReformStateCode( (char *)lpCharInfo->Mana , sizeof(short)*2 );
-	ReformStateCode( (char *)lpCharInfo->Stamina , sizeof(short)*2 );
+	ReformStateCode( (char *)lpCharInfo->Life , sizeof(lpCharInfo->Life) );
+	ReformStateCode( (char *)lpCharInfo->Mana , sizeof(lpCharInfo->Mana) );
+	ReformStateCode( (char *)lpCharInfo->Stamina , sizeof(lpCharInfo->Stamina) );
 
 	ReformStateCode( (char *)&lpCharInfo->Exp , sizeof(int) );
 	ReformStateCode( (char *)&lpCharInfo->Next_Exp , sizeof(int) );
@@ -2886,9 +2886,9 @@ int	CheckInvenItemCode()
 }
 
 
-short	sChkLife[2];
-short	sChkMana[2];
-short	sChkStamina[2];
+int		sChkLife[2];
+int		sChkMana[2];
+int		sChkStamina[2];
 int		EnergyGraphErrorCount[4] = { 0,0,0,0 };
 
 

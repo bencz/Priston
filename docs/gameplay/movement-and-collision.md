@@ -347,7 +347,7 @@ When `RecvPlayData()` receives `smTRANSCODE_PLAYDATA2` or `PLAYDATA3`, it calls 
 struct TRANS_PLAYPOS {
     int      size, code;      // code = smTRANSCODE_POSITION
     rsPLAYPOS rsPlayPos;      // Area (field code), x, y, z
-    short    Hp[2];           // current HP, max HP
+    int      Hp[2];           // current HP, max HP
 };
 ```
 
@@ -366,7 +366,7 @@ lpPlayInfo->smCharInfo.Life[0] = lpTransPlayPos->Hp[0];
 lpPlayInfo->smCharInfo.Life[1] = lpTransPlayPos->Hp[1];
 ```
 
-**Sanity check**: If `Hp[0] < 0` OR `Hp[0] > (Hp[1] << 1)` (HP reports more than twice max), `DisconnectUser()` is called (`src/server/OnSever.cpp:21209-21210`).
+**Sanity check**: If `Hp[0] < 0` OR `Hp[0] > 2*Hp[1]` (HP reports more than twice max, compared in 64 bits), `DisconnectUser()` is called (`src/server/OnSever.cpp:21209-21210`).
 
 **Timeout check**: If no `smTRANSCODE_POSITION` or motion packet has been received for `4 * 60 * 1000` ms (4 minutes), `DisconnectUser()` is called (`src/server/OnSever.cpp:21199-21203`). Updated via `lpPlayInfo->dwRecvTimePlayBuff`.
 

@@ -121,6 +121,22 @@ void CheckArithmetic()
     Require(GetXorExp64(sinChar) == GetNextExp(CHAR_LEVEL_MAX - 1), "Death penalty wrapped XP");
     Require(cCharStatus.sinGetNowExp() == GetNextExp(CHAR_LEVEL_MAX - 1) / 1000000 &&
             cCharStatus.sinGetNextExp() == Maximum / 1000000, "XP display narrowed to 32 bits");
+
+    sinChar->Life[1] = 90000;
+    sinChar->Mana[1] = 90000;
+    sinChar->Stamina[1] = 90000;
+    sinSetLife(40000);
+    sinSetMana(50000);
+    sinSetStamina(60000);
+    Require(sinGetLife() == 40000 && sinGetMana() == 50000 && sinGetStamina() == 60000,
+            "a vital past 16 bits did not survive its accessors");
+    ResetEnergyGraph(4);
+    const int errors[3] = {EnergyGraphErrorCount[0], EnergyGraphErrorCount[1], EnergyGraphErrorCount[2]};
+    CheckEnergyGraph();
+    CheckEnergyGraph();
+    Require(EnergyGraphErrorCount[0] == errors[0] && EnergyGraphErrorCount[1] == errors[1] &&
+            EnergyGraphErrorCount[2] == errors[2],
+            "the energy graph check reads a steady vital past 16 bits as forged");
 }
 
 void CheckDatabaseMigration()

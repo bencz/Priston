@@ -5,11 +5,13 @@
 #include "network/transport/smwsock.h"
 #include "network/protocol/smPacket.h"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <limits>
 #include <memory>
 #include <vector>
 
@@ -19,6 +21,11 @@ namespace
 {
 constexpr std::size_t LegacyCharacterInfoSize = 464;
 constexpr std::size_t LegacyPointerOffset = 328;
+// The original file holds life, mana and stamina (current and maximum) as six shorts, which the native
+// smCHAR_INFO widened to ints; the fields before and after them keep their bytes.
+constexpr std::size_t VitalsOffset = 292;
+constexpr std::size_t LegacyVitalsEnd = VitalsOffset + 6 * sizeof(std::int16_t);
+constexpr std::size_t NativeVitalsEnd = VitalsOffset + 6 * sizeof(std::int32_t);
 constexpr std::size_t LegacyPointerSize = 4;
 constexpr std::size_t NativeTailOffset = offsetof(smCHAR_INFO, Brood);
 constexpr std::size_t LegacyTailOffset = LegacyPointerOffset + LegacyPointerSize;
@@ -42,10 +49,10 @@ struct LegacyTransPlayerInfo
 
 static_assert(sizeof(LegacyTransPlayerInfo) == LegacyRecordSize,
               "The original SPC record is a fixed 504-byte format");
-static_assert(offsetof(smCHAR_INFO, lpMonInfo) == LegacyPointerOffset,
+static_assert(offsetof(smCHAR_INFO, Life) == VitalsOffset && offsetof(smCHAR_INFO, Life_Regen) == NativeVitalsEnd &&
+              offsetof(smCHAR_INFO, Money) + sizeof(int) == LegacyPointerOffset + (NativeVitalsEnd - LegacyVitalsEnd) &&
+              NativeTailOffset == offsetof(smCHAR_INFO, lpMonInfo) + sizeof(void*),
               "Update SPC conversion when smCHAR_INFO fields before lpMonInfo change");
-static_assert(NativeTailOffset == LegacyTailOffset + 4,
-              "The native smCHAR_INFO tail must follow its 64-bit pointer");
 static_assert(sizeof(smCHAR_INFO) >= NativeTailOffset + CharacterTailSize,
               "The native smCHAR_INFO is missing fields stored in SPC files");
 
@@ -83,9 +90,17 @@ void Decode(const LegacyTransPlayerInfo& source, smTRNAS_PLAYERINFO& destination
     destination.code = source.code;
 
     auto* nativeCharacter = reinterpret_cast<std::byte*>(&destination.smCharInfo);
-    std::memcpy(nativeCharacter,
-                source.character.data(),
-                LegacyPointerOffset);
+    std::memcpy(nativeCharacter, source.character.data(), VitalsOffset);
+    std::int32_t* vitals[] = {destination.smCharInfo.Life, destination.smCharInfo.Mana, destination.smCharInfo.Stamina};
+    for(std::size_t index = 0; index < 6; ++index)
+    {
+        std::int16_t value;
+        std::memcpy(&value, source.character.data() + VitalsOffset + index * sizeof(value), sizeof(value));
+        vitals[index / 2][index % 2] = value;
+    }
+    std::memcpy(nativeCharacter + NativeVitalsEnd,
+                source.character.data() + LegacyVitalsEnd,
+                LegacyPointerOffset - LegacyVitalsEnd);
     destination.smCharInfo.lpMonInfo = nullptr;
     std::memcpy(nativeCharacter + NativeTailOffset,
                 source.character.data() + LegacyTailOffset,
@@ -109,9 +124,17 @@ void Encode(const smTRNAS_PLAYERINFO& source, LegacyTransPlayerInfo& destination
 
     const auto* nativeCharacter =
         reinterpret_cast<const std::byte*>(&source.smCharInfo);
-    std::memcpy(destination.character.data(),
-                nativeCharacter,
-                LegacyPointerOffset);
+    std::memcpy(destination.character.data(), nativeCharacter, VitalsOffset);
+    const std::int32_t* vitals[] = {source.smCharInfo.Life, source.smCharInfo.Mana, source.smCharInfo.Stamina};
+    for(std::size_t index = 0; index < 6; ++index)
+    {
+        const auto value = static_cast<std::int16_t>(std::clamp<std::int32_t>(vitals[index / 2][index % 2],
+            std::numeric_limits<std::int16_t>::min(), std::numeric_limits<std::int16_t>::max()));
+        std::memcpy(destination.character.data() + VitalsOffset + index * sizeof(value), &value, sizeof(value));
+    }
+    std::memcpy(destination.character.data() + LegacyVitalsEnd,
+                nativeCharacter + NativeVitalsEnd,
+                LegacyPointerOffset - LegacyVitalsEnd);
     std::memcpy(destination.character.data() + LegacyTailOffset,
                 nativeCharacter + NativeTailOffset,
                 CharacterTailSize);

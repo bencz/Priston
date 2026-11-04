@@ -1197,7 +1197,7 @@ void sinSetRegen()
 	if(DeCreaSTM){ 
 		fTempSTM_Decre += DeCreaSTM/(70/4);
 		if(fTempSTM_Decre >=1){
-			sinSetStamina(sinGetStamina()-(short)fTempSTM_Decre);
+			sinSetStamina(sinGetStamina()-(int)fTempSTM_Decre);
 			fTempSTM_Decre -=1;
 		}
 
@@ -1206,7 +1206,7 @@ void sinSetRegen()
 	if(InCreaSTM){
 		fTempSTM_Incre += InCreaSTM/(70/4);
 		if(fTempSTM_Incre >= 1){
-			sinSetStamina(sinGetStamina()+(short)fTempSTM_Incre);
+			sinSetStamina(sinGetStamina()+(int)fTempSTM_Incre);
 			while(1){
 				if(fTempSTM_Incre > 1)
 					fTempSTM_Incre -=1;
@@ -1222,7 +1222,7 @@ void sinSetRegen()
 	if(InCreaLIFE){
 		fTempLIFE += InCreaLIFE/(70/4);
 		if(fTempLIFE >=1){
-			sinSetLife(sinGetLife()+(short)fTempLIFE);
+			sinSetLife(sinGetLife()+(int)fTempLIFE);
 			while(1){
 				if(fTempLIFE > 1)
 					fTempLIFE -=1;
@@ -1238,7 +1238,7 @@ void sinSetRegen()
 	if(InCreaMANA){
 		fTempMANA += InCreaMANA/(70/4);
 		if(fTempMANA >= 1){
-			sinSetMana(sinGetMana()+(short)fTempMANA);
+			sinSetMana(sinGetMana()+(int)fTempMANA);
 			while(1){
 				if(fTempMANA > 1)
 					fTempMANA -=1;
@@ -2252,21 +2252,21 @@ int ShowQuest()
 ///////////////////////////////// 라이프 , 마나 , 스테미나 관련 코드화 
 
 //라이프를 읽어온다 
-short sinGetLife()
+int sinGetLife()
 {
 
 		return (sinChar->Life[0])^CodeXorLife;
 }
 
 //마나를 얻어온다 
-short sinGetMana()
+int sinGetMana()
 {
 
 	return sinChar->Mana[0];
 }
 
 //스테미나를 얻어온다 
-short sinGetStamina()
+int sinGetStamina()
 {
 
 	return sinChar->Stamina[0];
@@ -2276,7 +2276,7 @@ void sinSetLife(int Life)
 {
 
 	// A hit larger than the remaining life must not wrap into a heal.
-	sinChar->Life[0] = Life < 0 ? 0 : Life >= sinChar->Life[1] ? sinChar->Life[1] : static_cast<short>(Life);
+	sinChar->Life[0] = Life < 0 ? 0 : Life >= sinChar->Life[1] ? sinChar->Life[1] : Life;
 	sinChar->Life[0] ^= CodeXorLife;
 	ReformCharForm(); //재인증 
 
@@ -2284,7 +2284,7 @@ void sinSetLife(int Life)
 }
 
 //마나를 셋팅한다 
-void sinSetMana(short Mana)
+void sinSetMana(int Mana)
 {
 
 	//CheckCharForm(); //인증 
@@ -2296,7 +2296,7 @@ void sinSetMana(short Mana)
 }
 
 //스테미나를 셋팅한다 
-void sinSetStamina(short Stamina)
+void sinSetStamina(int Stamina)
 {
 
 	//CheckCharForm(); //인증 

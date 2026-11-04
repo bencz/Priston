@@ -44,6 +44,11 @@ std::unique_ptr<TRANS_RECORD_DATA> MakeRecord()
     record->smCharInfo.lpMonInfo = reinterpret_cast<smCHAR_MONSTER_INFO*>(
         static_cast<std::uintptr_t>(0x123456789abcdef0ULL));
     record->smCharInfo.Brood = 0xA1B2C3D4;
+    record->smCharInfo.Life[0] = 123456;
+    record->smCharInfo.Life[1] = 2000000;
+    record->smCharInfo.Mana[1] = 70000;
+    record->smCharInfo.Stamina[1] = 40000;
+    record->smCharInfo.Money = 0x0BADF00D;
     record->ThrowItemCount = 0;
     record->ItemCount = 0;
     record->ItemSubStart = 0;
@@ -62,12 +67,18 @@ void StablePointerBoundary()
     Require(Priston::LegacyRecordData::Encode(*first, encoded), "record encode failed");
     Require(encoded.size() == Priston::LegacyRecordData::HeaderSize + 4, "legacy record size changed");
     constexpr std::size_t characterOffset = 16;
-    Require(encoded[characterOffset + 328] == 0 && encoded[characterOffset + 329] == 0 &&
-            encoded[characterOffset + 330] == 0 && encoded[characterOffset + 331] == 0,
+    Require(encoded[characterOffset + 340] == 0 && encoded[characterOffset + 341] == 0 &&
+            encoded[characterOffset + 342] == 0 && encoded[characterOffset + 343] == 0,
             "runtime pointer leaked into legacy character bytes");
     std::uint32_t brood = 0;
-    std::memcpy(&brood, encoded.data() + characterOffset + 332, sizeof(brood));
+    std::memcpy(&brood, encoded.data() + characterOffset + 344, sizeof(brood));
     Require(brood == 0xA1B2C3D4, "serialized character tail moved");
+    std::int32_t vitals[6] = {};
+    std::memcpy(vitals, encoded.data() + characterOffset + 292, sizeof(vitals));
+    std::int32_t money = 0;
+    std::memcpy(&money, encoded.data() + characterOffset + 336, sizeof(money));
+    Require(vitals[0] == 123456 && vitals[1] == 2000000 && vitals[3] == 70000 && vitals[5] == 40000 &&
+            money == 0x0BADF00D, "life, mana and stamina are not ints at character offset 292");
 
     auto second = MakeRecord();
     second->smCharInfo.lpMonInfo = reinterpret_cast<smCHAR_MONSTER_INFO*>(
@@ -80,7 +91,8 @@ void StablePointerBoundary()
     Require(Priston::LegacyRecordData::Decode(encoded.data(), encoded.size(), *roundTrip),
             "record decode failed");
     Require(roundTrip->smCharInfo.lpMonInfo == nullptr &&
-            roundTrip->smCharInfo.Brood == 0xA1B2C3D4,
+            roundTrip->smCharInfo.Brood == 0xA1B2C3D4 && roundTrip->smCharInfo.Life[1] == 2000000 &&
+            roundTrip->smCharInfo.Money == 0x0BADF00D,
             "record round trip did not restore stable fields");
 }
 

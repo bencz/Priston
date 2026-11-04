@@ -39,7 +39,7 @@ There is no video replay, input replay, or packet replay mechanism in this subsy
 | `SKILL_SLOT_COUNT` | 20 | `src/game/skills/SkillSlots.h` | Skill slots in `RECORD_SKILL` arrays (slot n at index n-1) |
 | `POST_ITEM_MAX` | 500 | `src/network/protocol/smPacket.h` | Maximum items in a post-box (mail) per account |
 | `szRecordHeader` | `"RC 1.50"` | `src/persistence/characters/record.cpp` | 8-byte magic written into `TRANS_RECORD_DATA.szHeader` |
-| `dwRecordVersion` | 160 | `src/persistence/characters/record.cpp` | Written into `sGAME_SAVE_INFO.Head` on save; other versions are refused on load |
+| `dwRecordVersion` | 170 | `src/persistence/characters/record.cpp` | Written into `sGAME_SAVE_INFO.Head` on save; other versions are refused on load |
 | `CHAR_NAME_MAXLEN` | 18 (16+2) | `src/persistence/characters/record.cpp` | Maximum character name byte length |
 
 ## Server-Side Directory Layout
@@ -93,12 +93,13 @@ requires inspecting the target and backup before retrying.
 
 ### Record version conversion
 
-`tools/convert_skill_record.py <files or directories>` converts version-150 records to 160 (20 skill
-slots, the later `sGAME_SAVE_INFO` fields 16 bytes on). Run it with the server stopped over
+`tools/convert_life_record.py <files or directories>` converts version-160 records to 170 (life, mana
+and stamina widened from shorts to ints at character offset 292, every later byte 12 bytes on; the form code and
+checksum written again). Run it with the server stopped over
 `DataServer/userdata`, `userdata_backup`, `deleted` and the daily backups under `*BACKUP_PATH`
 (`<path>/<day>/userdata`), which admin restores load too. It validates every file before writing
 any; each converted file keeps its original as `<name>.dat.bak-YYYYMMDD-HHMMSS`, new-character
-placeholders (all zero) and version-160 files are skipped, and another version stops the run.
+placeholders (all zero) and version-170 files are skipped, and another version stops the run.
 `--dry-run` lists what it would convert. The server refuses a record of another version at login
 (logged; the login is dropped and the file left untouched).
 
@@ -332,18 +333,18 @@ smCHAR_INFO.
 | 0 | 4 | size | Signed int32 logical serialized size, including header |
 | 4 | 4 | code | Signed int32 protocol code; codec copies rather than authenticates it |
 | 8 | 8 | szHeader | Fixed bytes, not a variable string |
-| 16 | 464 | smCharInfo | Legacy character representation described below |
-| 480 | 512 | GameSaveInfo | Fixed sGAME_SAVE_INFO; field reference above |
-| 992 | 768 | ThrowItemInfo[64] | 64 entries, each 12 bytes |
-| 1760 | 4 | ThrowItemCount | Signed int32, 0..64 |
-| 1764 | 4 | ItemCount | Signed int32, 0..200 |
-| 1768 | 4 | ItemSubStart | Signed int32, 0..ItemCount |
-| 1772 | 4 | DataSize | Signed int32, 0..109600 |
-| 1776 | DataSize | Data | Used item-data byte stream |
-| 111376 | — | maximum end | 1776 + 200 * 548 |
+| 16 | 476 | smCharInfo | Character representation described below |
+| 492 | 512 | GameSaveInfo | Fixed sGAME_SAVE_INFO; field reference above |
+| 1004 | 768 | ThrowItemInfo[64] | 64 entries, each 12 bytes |
+| 1772 | 4 | ThrowItemCount | Signed int32, 0..64 |
+| 1776 | 4 | ItemCount | Signed int32, 0..200 |
+| 1780 | 4 | ItemSubStart | Signed int32, 0..ItemCount |
+| 1784 | 4 | DataSize | Signed int32, 0..109600 |
+| 1788 | DataSize | Data | Used item-data byte stream |
+| 111388 | — | maximum end | 1788 + 200 * 548 |
 
-The allocation capacity is 111376 bytes, not the minimum required file length.
-The logical length must equal 1776 + DataSize. Save may pad the physical file
+The allocation capacity is 111388 bytes, not the minimum required file length.
+The logical length must equal 1788 + DataSize. Save may pad the physical file
 with zero bytes to the caller's minimumFileSize without changing the logical size.
 Unused tail capacity is not included in Encode's output.
 
@@ -353,18 +354,19 @@ the outer converter does not independently encode each nested scalar.
 
 ### Character pointer hole and tail mapping
 
-Within the 464-byte serialized character, bytes 0..327 map directly to the native
-prefix. The four bytes at 328..331 are the old lpMonInfo pointer slot. The next
-132 bytes (332..463) are the character tail starting at Brood.
+Within the 476-byte serialized character, bytes 0..339 map directly to the native
+prefix (through `Money`; life, mana and stamina are six int32 at 292..315). The four bytes at 340..343 are the
+lpMonInfo pointer slot. The next 132 bytes (344..475) are the character tail starting at Brood.
 
-On x64, the native pointer still starts at 328 but occupies eight bytes; Brood
-starts at 336. Conversion therefore maps:
+On x64, four bytes of padding follow `Money`, the native pointer starts at 344 and occupies eight bytes, and Brood
+starts at 352 (`sizeof(smCHAR_INFO)` is 488, asserted; `tools/character_record.py` walks the same native layout for
+the checksum, and a known-answer test on both sides keeps them equal). Conversion therefore maps:
 
 | Serialized character range | Native character range | Action |
 | --- | --- | --- |
-| 0..327 | 0..327 | Copy |
-| 328..331 | lpMonInfo at 328 | Ignore on decode; write zero on encode |
-| 332..463 | 336..467 | Copy 132-byte tail |
+| 0..339 | 0..339 | Copy |
+| 340..343 | lpMonInfo at 344 | Ignore on decode; write zero on encode |
+| 344..475 | 352..483 | Copy 132-byte tail |
 | No corresponding bytes | Other native padding | Cleared during decode |
 
 The decoded pointer is always null. Moving a field before lpMonInfo or changing

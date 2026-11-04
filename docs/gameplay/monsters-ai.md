@@ -50,8 +50,8 @@ Holds the base stats shared by both players and monsters. Key monster-relevant f
 | `Move_Speed` | `int` | Walk speed (converted via `ConvMoveSpeed()` on load) |
 | `Sight` | `int` | **Squared** sight distance; raw value is squared at load time: `Sight *= Sight` (`src/app/config/fileread.cpp:4794`) |
 | `Resistance[8]` | `short[8]` | Elemental resistances. Index-to-element mapping (confirmed from `src/game/items/sinItem.h:344`): 0=Bionic, 1=Earth, 2=Fire, 3=Ice, 4=Lightning, 5=Poison, 6=Water, 7=Wind. The `.inf` parser in `fileread.cpp` writes each element by name (`*생체`, `*물`, `*번개`, `*얼음`, `*바람`, `*지동력`, `*불`, `*독`) via the `sITEMINFO_*` constants, so the parse order differs from the numeric index order. |
-| `Life[2]` | `short[2]` | `[0]` = current HP, `[1]` = max HP |
-| `Mana[2]` | `short[2]` | `[0]` = current MP, `[1]` = max MP |
+| `Life[2]` | `int[2]` | `[0]` = current HP, `[1]` = max HP |
+| `Mana[2]` | `int[2]` | `[0]` = current MP, `[1]` = max MP |
 | `Exp` / `Exp_High` | `int` / `int` | Low and high 32-bit words of the monster's EXP value, written by `SetExp64(lpCharInfo, GetExp)` from the `*경험치` line (and again after the test-server ×4). `Exp_High` is not adjacent to `Exp` in `smCHAR_INFO`. The kill award itself is taken from `smCHAR_MONSTER_INFO::GetExp`; the client's `DamageExp()` reads the pair with `GetExp64()`. |
 | `lpMonInfo` | `smCHAR_MONSTER_INFO*` | Pointer to the monster-specific sub-struct (set at end of `smCharDecode`, line 5371) |
 | `Brood` | `DWORD` | Race flag: `smCHAR_MONSTER_NORMAL(0x00)`, `smCHAR_MONSTER_UNDEAD(0x90)`, `smCHAR_MONSTER_MUTANT(0x91)`, `smCHAR_MONSTER_DEMON(0x92)`, `smCHAR_MONSTER_MECHANIC(0x93)` |

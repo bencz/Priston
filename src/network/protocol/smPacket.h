@@ -673,9 +673,9 @@ struct smCHAR_INFO {
 	/*-------------------------*
 	*			...
 	*--------------------------*/
-	short   Life[2];			//0 현재 1 최대치 
-	short   Mana[2];			//0 현재 1 최대치 
-	short   Stamina[2];			//0 현재 1 최대치
+	int     Life[2];			//0 현재 1 최대치 
+	int     Mana[2];			//0 현재 1 최대치 
+	int     Stamina[2];			//0 현재 1 최대치
 
 	float	Life_Regen;			//재생능력 
 	float	Mana_Regen;			//재생능력 
@@ -730,7 +730,7 @@ struct smCHAR_INFO {
 
 //캐릭터 정보 단축 크기
 #define	smCHAR_INFO_QUICK_SIZE		192
-#define	smCHAR_INFO_QUICK_SIZE2		352
+#define	smCHAR_INFO_QUICK_SIZE2		static_cast<int>( offsetof( smCHAR_INFO , ArrowPosi )+sizeof( smCHAR_INFO::ArrowPosi ) )
 
 #define	THROW_ITEM_INFO_MAX		64
 #define	THROW_ITEM_INFO_MASK	63
@@ -759,7 +759,7 @@ struct TRANS_PLAYPOS {
 	int size,code;
 	
 	rsPLAYPOS	rsPlayPos;
-	short Hp[2];
+	int Hp[2];
 };
 
 
@@ -1702,7 +1702,7 @@ struct smTRANS_PLAYDATA
 	int		PlayBuffCnt;		//뒤에 연결된 smTRANS_PLAYBUFF 갯수
 	int		StartPosi;			//PlayBuff  시작 위치
 
-	short	Hp[2];				//체력값 
+	int		Hp[2];				//체력값 
 	DWORD	dwAutoCharCode;		//오토 캐릭터 코드
 	short	wArea[2];			//지역 코드 //int		Etc2;
 	BYTE	bUpdateInfo[4];		//내용 변경 카운터
@@ -2217,7 +2217,7 @@ struct _PARTY_USER {
 
 	DWORD	dwObjectSerial;			//객체 고유번호
 	DWORD	Level;
-	short	Life[2];				//생명력
+	int		Life[2];				//생명력
 	int		x,z;
 };
 
@@ -2235,7 +2235,7 @@ struct TRANS_PARTY_USERS {
 struct _PARTY_PLAYINFO {
 	DWORD	dwObjectSerial;			//객체 고유번호
 	DWORD	Level;					//레벨
-	short	Life[2];				//생명력
+	int		Life[2];				//생명력
 	int		x,z;
 };
 

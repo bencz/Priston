@@ -4953,21 +4953,21 @@ int AddBoosterLife = 0;
 int BoosterLifeTime = 0;
 int BoosterLifePercent = 0;
 int LifeFlag = 0;
-short tempLife[2] = {0,0};
+int tempLife[2] = {0,0};
 
 // 박재원 - 부스터 아이템(기력)
 int AddVirtualMana[2] = {0,0};
 int sinVirtualManaTime = 0;
 int sinVirtualManaPercent = 0;
 int ManaFlag = 0;
-short tempMana[2] = {0,0};
+int tempMana[2] = {0,0};
 
 // 박재원 - 부스터 아이템(근력)
 int AddVirtualStamina[2] = {0,0};
 int sinVirtualStaminaTime = 0;
 int sinVirtualStaminaPercent = 0;
 int StaminaFlag = 0;
-short tempStamina[2] = {0,0};
+int tempStamina[2] = {0,0};
 
 // 장별 - 스킬 딜레이
 int sinAddSkillDelay = 0;

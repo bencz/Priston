@@ -2900,7 +2900,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 			//MAX_PARTY_MEMBER
 			for(cnt=0;cnt<lpTransPartyUsers->PartyUserCount;cnt++) {
 				InterfaceParty.PartyMember[cnt].ChrCode = lpTransPartyUsers->PartyUser[cnt].dwObjectSerial;
-				InterfaceParty.PartyMember[cnt].Life  = (lpTransPartyUsers->PartyUser[cnt].Life[0]*100)/lpTransPartyUsers->PartyUser[cnt].Life[1];
+				InterfaceParty.PartyMember[cnt].Life  = LifeShare( lpTransPartyUsers->PartyUser[cnt].Life[0] , lpTransPartyUsers->PartyUser[cnt].Life[1] , 100 );
 				InterfaceParty.PartyMember[cnt].Level = lpTransPartyUsers->PartyUser[cnt].Level;
 				InterfaceParty.PartyMember[cnt].CharacterPos.x = lpTransPartyUsers->PartyUser[cnt].x;
 				InterfaceParty.PartyMember[cnt].CharacterPos.z = lpTransPartyUsers->PartyUser[cnt].z;
@@ -2922,7 +2922,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 
 				const _PARTY_USER &partyUser = lpTransPartyUsers->PartyUser[cnt];
 				save_PM.ChrCode = partyUser.dwObjectSerial;
-				save_PM.Life  = partyUser.Life[1] ? (partyUser.Life[0]*100)/partyUser.Life[1] : 0;
+				save_PM.Life  = partyUser.Life[1] ? LifeShare( partyUser.Life[0] , partyUser.Life[1] , 100 ) : 0;
 				save_PM.Level = partyUser.Level;
 				save_PM.CharacterPos.x = partyUser.x;
 				save_PM.CharacterPos.z = partyUser.z;
@@ -2949,7 +2949,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 /*
 			for(cnt=0;cnt<lpTransPartyPlayInfo->PartyUserCount;cnt++) {
 				if ( InterfaceParty.PartyMember[cnt].ChrCode==lpTransPartyPlayInfo->PlayInfo[cnt].dwObjectSerial ) {
-					InterfaceParty.PartyMember[cnt].Life  = (lpTransPartyPlayInfo->PlayInfo[cnt].Life[0]*100)/lpTransPartyPlayInfo->PlayInfo[cnt].Life[1];
+					InterfaceParty.PartyMember[cnt].Life  = LifeShare( lpTransPartyPlayInfo->PlayInfo[cnt].Life[0] , lpTransPartyPlayInfo->PlayInfo[cnt].Life[1] , 100 );
 					InterfaceParty.PartyMember[cnt].Level = lpTransPartyPlayInfo->PlayInfo[cnt].Level;
 					InterfaceParty.PartyMember[cnt].CharacterPos.x = lpTransPartyPlayInfo->PlayInfo[cnt].x;
 					InterfaceParty.PartyMember[cnt].CharacterPos.z = lpTransPartyPlayInfo->PlayInfo[cnt].z;
@@ -2964,7 +2964,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 
 				save_PM.ChrCode = lpTransPartyPlayInfo->PlayInfo[cnt].dwObjectSerial;
 				save_PM.Life  = lpTransPartyPlayInfo->PlayInfo[cnt].Life[1]
-					? (lpTransPartyPlayInfo->PlayInfo[cnt].Life[0]*100)/lpTransPartyPlayInfo->PlayInfo[cnt].Life[1] : 0;
+					? LifeShare( lpTransPartyPlayInfo->PlayInfo[cnt].Life[0] , lpTransPartyPlayInfo->PlayInfo[cnt].Life[1] , 100 ) : 0;
 				save_PM.Level = lpTransPartyPlayInfo->PlayInfo[cnt].Level;
 				save_PM.CharacterPos.x = lpTransPartyPlayInfo->PlayInfo[cnt].x;
 				save_PM.CharacterPos.z = lpTransPartyPlayInfo->PlayInfo[cnt].z;

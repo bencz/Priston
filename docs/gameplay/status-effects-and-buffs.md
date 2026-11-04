@@ -66,7 +66,7 @@ struct smTRANS_PLAYDATA {
     DWORD  dwTarget;        // target serial (movement chase)
     int    PlayBuffCnt;     // count of smTRANS_PLAYBUFF entries that follow
     int    StartPosi;       // ring-buffer start position
-    short  Hp[2];           // [0] current, [1] max life
+    int    Hp[2];           // [0] current, [1] max life
     DWORD  dwAutoCharCode;  // auto-char code (monsters only)
     short  wArea[2];        // field codes
     BYTE   bUpdateInfo[4];  // version counters for re-sync triggers

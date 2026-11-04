@@ -1664,7 +1664,7 @@ int WarpStartField( int FieldNum , int *mx, int *mz )
 
 				//몬스터 물약 사용
 				if ( smMonsterInfo.PotionCount ) {
-					cnt = (smCharInfo.Life[0]*100)/smCharInfo.Life[1];
+					cnt = LifeShare( smCharInfo.Life[0] , smCharInfo.Life[1] , 100 );
 					if ( cnt<30 ) {
 						if ( smCharInfo.dwCharSoundCode==snCHAR_SOUND_NPC_MAGICMASTER ) {
 							//매직마스터는 물약대신 힐링
@@ -1700,7 +1700,7 @@ int WarpStartField( int FieldNum , int *mx, int *mz )
 				}
 				if ( smCharInfo.dwCharSoundCode==snCHAR_SOUND_HUNGKY ) {
 					//변신
-					cnt = (smCharInfo.Life[0]*100)/smCharInfo.Life[1];
+					cnt = LifeShare( smCharInfo.Life[0] , smCharInfo.Life[1] , 100 );
 					if ( cnt<30 || AttackAnger>80 ) {
 						SetMotionFromCode( CHRMOTION_STATE_WARP );
 						lpTargetPlayInfo = 0;
@@ -1711,7 +1711,7 @@ int WarpStartField( int FieldNum , int *mx, int *mz )
 				if ( smCharInfo.dwCharSoundCode==snCHAR_SOUND_BEBECHICK ) // 아기 꼬꼬 -> 아빠 꼬꼬 로 변신
 				{
 					//변신
-					cnt = (smCharInfo.Life[0]*100)/smCharInfo.Life[1];
+					cnt = LifeShare( smCharInfo.Life[0] , smCharInfo.Life[1] , 100 );
 					if ( cnt<30 || AttackAnger>80 ) {
 						SetMotionFromCode( CHRMOTION_STATE_WARP );
 						lpTargetPlayInfo = 0;
@@ -1720,7 +1720,7 @@ int WarpStartField( int FieldNum , int *mx, int *mz )
 
 				if( smCharInfo.dwCharSoundCode == snCHAR_SOUND_DEADHOPT )	// pluto 언데드 킹호피 변신
 				{
-					cnt = (smCharInfo.Life[0]*100) / smCharInfo.Life[1];
+					cnt = LifeShare( smCharInfo.Life[0] , smCharInfo.Life[1] , 100 );
                     if( cnt < 20 || AttackAnger > 80 )
 					{
 						SetMotionFromCode( CHRMOTION_STATE_WARP );
@@ -2455,7 +2455,7 @@ Skip_5:
 		if ( UseObject_VirtualLife ) {
 			//가상의 생명력
 			if ( sObject_VirtualLife[0]>0 ) {
-				cnt = (smCharInfo.Life[0]*100)/smCharInfo.Life[1];
+				cnt = LifeShare( smCharInfo.Life[0] , smCharInfo.Life[1] , 100 );
 				if ( cnt<=10 ) { //10%이하 재생
 					sObject_VirtualLife[0] --;
 					smCharInfo.Life[0] = smCharInfo.Life[1];
@@ -2485,7 +2485,7 @@ Skip_5:
 			}
 
 			//출력용 생명력
-			cnt = (smCharInfo.Life[0]*100)/smCharInfo.Life[1];
+			cnt = LifeShare( smCharInfo.Life[0] , smCharInfo.Life[1] , 100 );
 			sObject_DisplayLife[0] = sObject_VirtualLife[0]*100;
 			sObject_DisplayLife[0] += cnt;
 			sObject_DisplayLife[1] = (sObject_VirtualLife[1]+1)*100;

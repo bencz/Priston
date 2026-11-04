@@ -52,13 +52,13 @@ int F_Raving()
 	CheckLife = (float)((SkillLevelRates<SKILL_RAVING, SkillColumn::UseLife>()[pUseSkill->Point-1]/10)/sinChar->Life[1])*100;
 	
 	if(RequireStateCheck(CheckMana)){
-		if( (short)CheckLife <= sinGetLife()){
+		if( (int)CheckLife <= sinGetLife()){
 			for(int i=0;i<8;i++){
 				if(pUseSkill->Skill_Info.UseWeaponCode[i] == (cInvenTory.InvenItem[sInven[0].ItemIndex-1].CODE&sinITEM_MASK2)){ //
 					CheckCharForm();
 					sinSetMana(sinGetMana() - CheckMana);	    //사용된 마나 , 스테미나 , 숙련도 
 					sinSetStamina(sinGetStamina() - CheckStamina);
-					sinSetLife(sinGetLife()-(short)CheckLife);      //사용될때 라이프를 감소시킨다 
+					sinSetLife(sinGetLife()-(int)CheckLife);      //사용될때 라이프를 감소시킨다 
 					cSkill.CheckSkillMasteryForm(pUseSkill); // 스킬 마스터리를 체크한다
 					pUseSkill->Mastery =0; //사용후 마스터리 초기화 
 					cSkill.ReformSkillMasteryForm(pUseSkill);// 스킬 마스터리 갱신  

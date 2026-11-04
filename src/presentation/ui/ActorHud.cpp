@@ -86,7 +86,7 @@ int smCHAR::DrawStateBar( int x, int y, int width )
 	renderDevice.SetBlendEnabled(FALSE);
 
 	Percent = (smCharInfo.Life[0]*STATE_BAR_SIZE)/smCharInfo.Life[1];
-	Percent2 = (smCharInfo.Life[0]*511)/smCharInfo.Life[1];
+	Percent2 = LifeShare( smCharInfo.Life[0] , smCharInfo.Life[1] , 511 );
 	Percent2 = (Percent2*Percent2)/512;
 	Percent3 = Percent2&0xFF;
 
@@ -136,7 +136,7 @@ int smCHAR::DrawStateBar2( int x, int y )
 	renderDevice.SetBlendEnabled(FALSE);
 
 	Percent = (smCharInfo.Life[0]*STATE_BAR_SIZE)/smCharInfo.Life[1];
-	Percent2 = (smCharInfo.Life[0]*511)/smCharInfo.Life[1];
+	Percent2 = LifeShare( smCharInfo.Life[0] , smCharInfo.Life[1] , 511 );
 	Percent2 = (Percent2*Percent2)/512;
 	Percent3 = Percent2&0xFF;
 

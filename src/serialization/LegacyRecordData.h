@@ -8,9 +8,9 @@ struct TRANS_RECORD_DATA;
 
 namespace Priston::LegacyRecordData
 {
-constexpr std::size_t CharacterInfoSize = 464;
-constexpr std::size_t HeaderSize = 1776;
-constexpr std::size_t Capacity = 111376;
+constexpr std::size_t CharacterInfoSize = 476;
+constexpr std::size_t HeaderSize = 1788;
+constexpr std::size_t Capacity = 111388;
 
 bool Encode(const TRANS_RECORD_DATA& source,
             std::vector<std::uint8_t>& destination);

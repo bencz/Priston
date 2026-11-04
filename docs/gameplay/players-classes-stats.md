@@ -149,9 +149,9 @@ These are recalculated every time `SetItemToChar()` is called (which happens on 
 
 | Field | Type | Line | Meaning |
 |-------|------|------|---------|
-| `Life[2]` | `short[2]` | 696 | `[0]`=current HP, `[1]`=max HP |
-| `Mana[2]` | `short[2]` | 697 | `[0]`=current MP, `[1]`=max MP |
-| `Stamina[2]` | `short[2]` | 698 | `[0]`=current SP, `[1]`=max SP |
+| `Life[2]` | `int[2]` | 676 | `[0]`=current HP, `[1]`=max HP |
+| `Mana[2]` | `int[2]` | 677 | `[0]`=current MP, `[1]`=max MP |
+| `Stamina[2]` | `int[2]` | 678 | `[0]`=current SP, `[1]`=max SP |
 
 ### Economy / Progression
 

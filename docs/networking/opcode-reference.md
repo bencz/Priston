@@ -141,7 +141,7 @@ Columns:
 | `smTRANSCODE_GETPLAYERINFO` | `0x48470021` | Character | C→S | `smTRANS_COMMAND` (WParam=dwObjectSerial) | netplay.cpp:~1797 (send) | OnSever.cpp:21227 |
 | `smTRANSCODE_FAILCONNECT` | `0x48470023` | System/connect | S→C | `smTRANS_COMMAND` | (see §3.2) | — |
 | `smTRANSCODE_PLAYERINFO2` | `0x48470032` | Character | C→S | `smTRNAS_PLAYERINFO` | netplay.cpp:4530 (send) | OnSever.cpp:21511 |
-| `smTRANSCODE_PLAYERINFO_Q` | `0x4847004C` | Character | S→C | `smTRNAS_PLAYERINFO_QUICK` (compact; first 192 or 352 bytes of `smCHAR_INFO`) | netplay.cpp:1705 | OnSever.cpp (send) |
+| `smTRANSCODE_PLAYERINFO_Q` | `0x4847004C` | Character | S→C | `smTRNAS_PLAYERINFO_QUICK` (compact; first 192 or 368 bytes of `smCHAR_INFO`) | netplay.cpp:1705 | OnSever.cpp (send) |
 | `smTRANSCODE_UPDATE_CINFO` | `0x48470038` | Character | C→S | `smTRANS_COMMAND` (WParam=update flag) | netplay.cpp (send) | OnSever.cpp:24436 |
 | `smTRANSCODE_CLIENTINFO` | `0x50321000` | Character/system | C→S | `smTRANS_COMMAND` (LParam=OS, WParam=version, SParam=module count) | netplay.cpp (send) | OnSever.cpp:25358 |
 

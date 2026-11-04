@@ -71,7 +71,7 @@ Other regional name keys (`*C_NAME`, `*J_NAME`, `*T_NAME`, `*TH_NAME`, `*V_NAME`
 | Korean Key | Transliteration | Meaning | Value Format | C++ Variable | Parser Line |
 |-----------|-----------------|---------|--------------|--------------|-------------|
 | `*레벨` | rebel | Monster level | int | `lpCharInfo->Level` | fileread.cpp:4635 |
-| `*생명력` / `*라이프` | saengmyongnyeok / raipeu | Max HP. Both current and max are set to the same value at load time. | int | `lpCharInfo->Life[0]` and `Life[1]` (both `short`) | fileread.cpp:4730–4735 |
+| `*생명력` / `*라이프` | saengmyongnyeok / raipeu | Max HP. Both current and max are set to the same value at load time. | int | `lpCharInfo->Life[0]` and `Life[1]` (both `int`) | fileread.cpp:4730–4735 |
 | `*공격력` | gonggyeognyeog | Physical attack damage range (min, max). | two ints | `lpCharInfo->Attack_Damage[0]`, `[1]` | fileread.cpp:4671–4676 |
 | `*기술공격력` | gisulgonggyeognyeog | Skill/ranged attack damage range (min, max). Monster-only. | two ints | `lpMonInfo->SkillDamage[0]`, `[1]` | fileread.cpp:4827–4832 |
 | `*기술공격거리` | gisulgonggyeoggeorib | Skill attack range distance (raw units). Monster-only. | int | `lpMonInfo->SkillDistance` | fileread.cpp:4837–4840 |
@@ -364,8 +364,12 @@ For monsters (`lpMonInfo != NULL`), the English name keys (`*E_NAME` and `*Name`
 ### Client-Only Fields
 `*모양파일` and `*화면보정` are read by both client and server but only used by the client renderer. The server stores them in the struct without error or warning.
 
-### `Life[2]` is `short`, Not `int`
-The `smCHAR_INFO::Life[2]` fields (current HP, max HP) are declared as `short` in `smPacket.h:696`. Values from `.inf` are read with `atoi()` and held to 1..32767 at load (the castle door is exactly 32767). Runtime changes go through `AddSaturated`/`SaturateShort` (`core/GameMath.h`): damage, heals, Holy Incantation's life bonus (1..32767) and the quest arena's level bonus (capped at 30000) saturate instead of wrapping.
+### `Life[2]` is `int`
+The `smCHAR_INFO::Life[2]` fields (current HP, max HP), like `Mana[2]` and `Stamina[2]`, are 32-bit ints (they were
+`short` and held every monster to 32767 until record version 170). Values from `.inf` are read with `atoi()` and held
+to at least 1. Runtime changes go through `AddSaturated`/`SaturateInt` (`core/GameMath.h`): damage, heals and Holy
+Incantation's life bonus saturate instead of wrapping. The original `.spc` NPC files keep the six values as shorts;
+`src/Server/data/FixedNpcFile.cpp` widens them when it reads a file and saturates them when it writes one.
 
 ### CHR_MONSTER_MAX = 400
 The server can load at most 400 distinct monster types (`OnSever.cpp:712`). Exceeding this silently truncates — the `FindNextFile` loop breaks without warning when `chrMonsterCnt >= CHR_MONSTER_MAX`.
@@ -478,7 +482,7 @@ struct smCHAR_INFO {
     int     Move_Speed;          // *이동력 (fixed-point; 0 for most monsters — see gotcha)
     int     Sight;               // *시야 squared (use lpMonInfo->Real_Sight for raw value)
     short   Resistance[8];       // *생체 *지동력 *불 *얼음 *번개 *독 *물 *바람
-    short   Life[2];             // *생명력 / *라이프  [0]=current, [1]=max  (SHORT! cap at 32767)
+    int     Life[2];             // *생명력 / *라이프  [0]=current, [1]=max
     int     Exp;                 // *경험치 low 32 bits (SetExp64 from lpMonInfo->GetExp)
     int     Exp_High;            // *경험치 high 32 bits (not adjacent to Exp in smCHAR_INFO)
     DWORD   Brood;               // *몬스터종족 / *언데드

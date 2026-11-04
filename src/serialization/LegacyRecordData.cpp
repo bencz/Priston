@@ -37,7 +37,9 @@ namespace Priston::LegacyRecordData
 {
 namespace
 {
-constexpr std::size_t LegacyPointerOffset = 328;
+// The record holds the fields before smCHAR_INFO::lpMonInfo (through Money), a 4-byte pointer slot, then the
+// rest; the native pointer may follow Money after padding.
+constexpr std::size_t LegacyPointerOffset = offsetof(smCHAR_INFO, Money) + sizeof(int);
 constexpr std::size_t LegacyPointerSize = 4;
 constexpr std::size_t LegacyCharacterTailOffset = LegacyPointerOffset + LegacyPointerSize;
 constexpr std::size_t NativeCharacterTailOffset = offsetof(smCHAR_INFO, Brood);
@@ -62,7 +64,7 @@ static_assert(sizeof(std::int32_t) == 4);
 static_assert(sizeof(sGAME_SAVE_INFO) == 512,
               "The player record format requires the original game-save layout");
 static_assert(offsetof(sGAME_SAVE_INFO, SkillInfo) == 28 && sizeof(RECORD_SKILL) == 84,
-              "Record version 160 keeps 20 skill slots at the original skill offset");
+              "The record keeps 20 skill slots at the original skill offset");
 static_assert(offsetof(sGAME_SAVE_INFO, TotalSubExp_High) == 392 &&
               offsetof(sGAME_SAVE_INFO, TotalExp_High) == 396,
               "EXP total high words occupy the first two reserved save words");
@@ -72,16 +74,17 @@ static_assert(sizeof(sTHROW_ITEM_INFO) == 12,
               "The player record format requires 12-byte throw-item entries");
 static_assert(sizeof(sRECORD_ITEM) == 548,
               "The player record format requires 548-byte item entries");
-static_assert(offsetof(smCHAR_INFO, lpMonInfo) == LegacyPointerOffset,
+static_assert(LegacyPointerOffset == 340 && offsetof(smCHAR_INFO, lpMonInfo) >= LegacyPointerOffset &&
+              NativeCharacterTailOffset == offsetof(smCHAR_INFO, lpMonInfo) + sizeof(void*),
               "Update player-record conversion when smCHAR_INFO changes");
-static_assert(NativeCharacterTailOffset == LegacyCharacterTailOffset + 4,
-              "The 64-bit smCHAR_INFO tail must follow its native pointer");
+static_assert(sizeof(smCHAR_INFO) == 488,
+              "tools/character_record.py walks the native structure for the record checksum");
 static_assert(sizeof(smCHAR_INFO) >= NativeCharacterTailOffset + CharacterTailSize,
               "The native character structure is missing serialized fields");
 static_assert(offsetof(SerializedRecord, data) == HeaderSize,
-              "The original player-record data offset must remain 1,776 bytes");
+              "Record version 170 keeps its data at 1,788 bytes");
 static_assert(sizeof(SerializedRecord) == Capacity,
-              "The original player-record capacity must remain 111,376 bytes");
+              "Record version 170 holds 111,388 bytes");
 
 struct FileCloser
 {

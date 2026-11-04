@@ -4417,7 +4417,7 @@ int smCharDecode( char *szCharFile , smCHAR_INFO *lpCharInfo , smCHAR_MONSTER_IN
 		///////////////// *라이프 ///////////////////////
 		if ( !NextFlag && ( lstrcmp( decode , "*생명력" )==0 || lstrcmp( decode , "*라이프" )==0 ) ) {
 			p=GetConfigWord(strBuff,p);
-			lpCharInfo->Life[0] = static_cast<short>( std::clamp( atoi(strBuff) , 1 , 32767 ) );
+			lpCharInfo->Life[0] = std::max( atoi(strBuff) , 1 );
 			lpCharInfo->Life[1] = lpCharInfo->Life[0];
 
 			NextFlag = TRUE;

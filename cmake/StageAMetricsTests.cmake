@@ -25,7 +25,7 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME render-evidence-manifest COMMAND "${Python3_EXECUTABLE}"
         "${PROJECT_SOURCE_DIR}/tools/tests/test_capture_render_baseline.py")
     add_test(NAME character-record-conversion COMMAND "${Python3_EXECUTABLE}"
-        "${PROJECT_SOURCE_DIR}/tools/tests/test_convert_skill_record.py")
+        "${PROJECT_SOURCE_DIR}/tools/tests/test_convert_life_record.py")
     add_test(NAME game-balance COMMAND "${Python3_EXECUTABLE}"
         "${PROJECT_SOURCE_DIR}/tools/tests/test_balance.py")
     set_tests_properties(source-inventory frame-metrics-analysis render-evidence-manifest character-record-conversion

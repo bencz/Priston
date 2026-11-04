@@ -311,11 +311,10 @@ This is the **persisted, network-replicated** character record. It is embedded i
 [players-classes-stats.md](players-classes-stats.md) for how these stats are
 derived.
 
-**Wire size**: 464 bytes on 32-bit MSVC (the game's target), 472 bytes on 64-bit.
-The difference arises from `lpMonInfo` (a pointer — 4 bytes on x86, 8 bytes on
-x86-64). All field sizes confirmed by manual summation; no compiler padding
-intervenes beyond what C++ natural alignment rules impose on the `short`/`int`/
-`float` fields.
+**Size**: `sizeof(smCHAR_INFO)` is 488 bytes in the x64 build, and the client and
+server send it to each other verbatim. The character record stores 476 bytes: the
+same fields with a 4-byte slot where the `lpMonInfo` pointer sits
+(`src/serialization/LegacyRecordData.cpp`).
 
 Complete field list (struct begins at `smPacket.h:644`):
 
@@ -338,7 +337,7 @@ Complete field list (struct begins at `smPacket.h:644`):
 | `Move_Speed`, `Sight` | `int` | Movement speed (0–8 index), sight range. |
 | `Weight[2]` | `short[2]` | `[0]`= current weight, `[1]`= max weight. |
 | `Resistance[8]`, `Attack_Resistance[8]` | `short[8]` | Per-element resist / elemental attack bonus. |
-| `Life[2]`, `Mana[2]`, `Stamina[2]` | `short[2]` | `[0]`= current, `[1]`= maximum for each resource pool. |
+| `Life[2]`, `Mana[2]`, `Stamina[2]` | `int[2]` | `[0]`= current, `[1]`= maximum for each resource pool. |
 | `Life_Regen`, `Mana_Regen`, `Stamina_Regen` | `float` | Per-tick regeneration rates. |
 | `Exp`, `Next_Exp` | `int` | Low 4 bytes of experience and next-level threshold. |
 | `Money` | `int` | Gold carried. |
@@ -376,11 +375,11 @@ Complete field list (struct begins at `smPacket.h:644`):
 > `dwTemp[11]` exists so new fields can be carved out of it **without** changing the
 > total size. Any change that grows the struct or changes a field's type/size silently
 > breaks compatibility with any peer built from a different revision. The
-> `smCHAR_INFO_QUICK_SIZE` (192) / `_QUICK_SIZE2` (352) constants
-> (`smPacket.h:752–753`) define truncated "quick" transfers used by
+> `smCHAR_INFO_QUICK_SIZE` (192) / `_QUICK_SIZE2` (through `ArrowPosi`, 368) constants
+> (`smPacket.h:731–733`) define truncated "quick" transfers used by
 > `SetTransPlayerInfoQuick` — they hard-code prefix byte counts, making them also
 > layout-sensitive. Adding a field by consuming `dwTemp[11]` is safe only if the
-> total `sizeof(smCHAR_INFO)` remains unchanged (464 bytes / 32-bit).
+> total `sizeof(smCHAR_INFO)` remains unchanged (488 bytes in the x64 build).
 
 ### `smCHAR_MONSTER_INFO` — monster/NPC behaviour block (`src/network/protocol/smPacket.h:547`)
 
@@ -631,7 +630,7 @@ trigger the remote skill animation and effect.
 - **`FormSetPlayerInfo()`** (`9488`), **`SetTransPlayerInfo(...)`** (`9730`),
   **`SetTransPlayerInfoQuick(...)`** (`9760`): (de)serialize `smCHAR_INFO` for a
   newly-seen player; the "Quick" form uses the truncated size constants
-  (`smCHAR_INFO_QUICK_SIZE = 192` / `_QUICK_SIZE2 = 352`).
+  (`smCHAR_INFO_QUICK_SIZE = 192` / `_QUICK_SIZE2 = 368`, through `ArrowPosi`).
 - **`SetTransEffectItems`/`SetTransEffectWeapon`** (`11054`/`11083`): apply received
   cosmetic item/weapon-effect data.
 
@@ -834,9 +833,8 @@ of Blaze use the same code."
   the `lpCurPlayer = InitRotPlayer()` line at `playmain.cpp:176` is **inside a
   comment block** (`/* ... */`) and is dead code. The actual runtime assignment is
   `Winmain.cpp:3037`, calling `InitRotPlayer()` which is defined at `playsub.cpp:5528`.
-- **`sizeof(smCHAR_INFO)`**: 464 bytes on 32-bit MSVC (game's target platform);
-  472 bytes on 64-bit (due to 8-byte `lpMonInfo` pointer). The struct is sent
-  verbatim over the wire, so both client and server must be compiled as 32-bit.
+- **`sizeof(smCHAR_INFO)`**: 488 bytes in the x64 build. The struct is sent
+  verbatim over the wire, so client and server must be built from the same revision.
 
 ---
 
@@ -886,7 +884,7 @@ against the source. Corrections and additions in this version:
 - `smTRNAS_PLAYERINFO` line corrected from 1868 to 1863.
 - `lpCurPlayer` assignment corrected: active assignment is `Winmain.cpp:3037`
   (not `playmain.cpp:176`, which is inside a dead comment block).
-- `sizeof(smCHAR_INFO)` resolved: 464 bytes (32-bit), 472 bytes (64-bit).
+- `sizeof(smCHAR_INFO)`: 488 bytes (x64); the record stores 476.
 - `wStickItems[3]` (SKIL slot) behaviour fully resolved: written each tick from
   `AttackSkil` at `character.cpp:4972`; only meaningful for remote player
   replication (`ActionPattern==99`), not server monsters.

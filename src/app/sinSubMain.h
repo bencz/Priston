@@ -167,13 +167,13 @@ int ShowQuest();
 
 
 /*라이프 마나 스테미나 코드화 */
-short sinGetLife();		//라이프를 읽어온다 
-short sinGetMana();		//마나를 얻어온다 
-short sinGetStamina();	//스테미나를 얻어온다 
+int sinGetLife();		//라이프를 읽어온다 
+int sinGetMana();		//마나를 얻어온다 
+int sinGetStamina();	//스테미나를 얻어온다 
 
 void sinSetLife(int Life);	//라이프를 셋팅한다 
-void sinSetMana(short Mana);	//마나를 셋팅한다 
-void sinSetStamina(short Stamina);//스테미나를 셋팅한다 
+void sinSetMana(int Mana);	//마나를 셋팅한다 
+void sinSetStamina(int Stamina);//스테미나를 셋팅한다 
 
 /* 에이징 */
 int sinCheckAgingLevel(int Kind, bool bBillingUse);	//레벨을 체크한후 에이징한다 // 박재원 - 에이징 마스터 사용여부를 추가 bBillingUse

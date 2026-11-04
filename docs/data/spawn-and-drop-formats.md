@@ -171,7 +171,7 @@ struct smTRNAS_PLAYERINFO {  // logical runtime fields, NOT the x64 disk stride
     int         code;          // nonzero = active NPC record; 0 = empty slot
                                // all 211 active shipped records use smTRANSCODE_ADD_NPC = 0x48470070
                                // (written by the admin add path, AddCharInfoFixed); only != 0 is tested
-    smCHAR_INFO smCharInfo;    // full character info (name, model path, stats, etc.) — 464 bytes
+    smCHAR_INFO smCharInfo;    // full character info (name, model path, stats, etc.) — 488 bytes native (x64); 464 on disk
     DWORD       dwObjectSerial;
     int         x, y, z;      // initial world position (fixed-point, units already include fONE factor)
     int         ax, ay, az;   // initial world angle
@@ -200,16 +200,18 @@ methods delegate to it with FIX_CHAR_MAX.
 | 500 | 4 | state, signed int32 |
 | 504 | — | next record |
 
-Within the character block, bytes 0..327 copy directly. The legacy pointer hole
-at 328..331 is discarded; the 132-byte tail at 332 moves to native offset 336.
+Within the character block, bytes 0..291 copy directly. Bytes 292..303 hold
+life, mana and stamina (current and maximum) as six int16 values; decode widens
+them to the native ints at 292..315 and encode clamps them back to int16. Bytes
+304..327 move 12 bytes on to native 316..339. The legacy pointer hole at 328..331
+is discarded; the 132-byte tail at 332 moves to native offset 352 (Brood).
 lpMonInfo is always null after decoding. Encode zeros the old pointer slot.
 
 Character fields are stored at record offset = 8 + legacy (32-bit) character
-offset. Fields at or after legacy offset 332 sit 4 bytes later in the native
-struct. Commonly hand-edited fields: `szName` 8 (32 bytes), `szModelName` 40
+offset. Fields before legacy offset 292 keep their offset in the native struct. Commonly hand-edited fields: `szName` 8 (32 bytes), `szModelName` 40
 (64), `szModelName2` 104 (60, the `.npc` path), `State` 176, `Level` 192, and
 `wPlayClass[0]`/`[1]` at 392/394 (16-bit each; legacy character offset 384,
-native 388). `OpenNpc` keeps every field the `.npc` does not override; see
+native 404). `OpenNpc` keeps every field the `.npc` does not override; see
 [Adding an NPC with a glTF (.glb) model](../npc/npc-system-and-dispatch.md#step-5-add-the-placement-record-to-the-fields-spc)
 for a hand-editing procedure.
 

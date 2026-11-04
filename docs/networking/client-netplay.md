@@ -632,7 +632,7 @@ Position update (client → server, every `PLAYSERVER_SENDCOUNTER = 70` ticks):
 struct TRANS_PLAYPOS {
     int size, code;      // code = smTRANSCODE_POSITION
     rsPLAYPOS rsPlayPos; // DWORD Area (low=world, high=area field code), int x, y, z
-    short Hp[2];         // [0]=current HP [1]=max HP
+    int Hp[2];           // [0]=current HP [1]=max HP
 };
 ```
 
@@ -707,7 +707,7 @@ Full character stats structure. Fields (in order):
 | `Weight[2]` | `short[2]` | Weight capacity |
 | `Resistance[8]` | `short[8]` | Elemental damage resistances |
 | `Attack_Resistance[8]` | `short[8]` | Elemental attack resistances |
-| `Life[2], Mana[2], Stamina[2]` | `short[2]` each | [0]=current [1]=max for each pool |
+| `Life[2], Mana[2], Stamina[2]` | `int[2]` each | [0]=current [1]=max for each pool |
 | `Life_Regen, Mana_Regen, Stamina_Regen` | `float` | Regeneration rates |
 | `Exp, Next_Exp` | `int` | Current and next-level EXP thresholds |
 | `Money` | `int` | Current gold amount |
@@ -736,7 +736,7 @@ Full character stats structure. Fields (in order):
 
 Two partial sizes for network optimization (smPacket.h:752-753):
 - `smCHAR_INFO_QUICK_SIZE = 192` — bytes sent in a "quick" update (`PLAYERINFO_Q`)
-- `smCHAR_INFO_QUICK_SIZE2 = 352` — bytes sent in a "medium" update
+- `smCHAR_INFO_QUICK_SIZE2 = 368` (through `ArrowPosi`) — bytes sent in a "medium" update
 
 ---
 

@@ -8,9 +8,10 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from character_record import (  # noqa: E402
-    CHARACTER_START, CHECKSUM_OFFSET, FORM_OFFSET, LEVEL_QUEST_LOG_OFFSET, SAVE_INFO_START,
-    character_checksum, character_file_stem, form_code, read_i32, read_record, read_u32, replace_record,
-    write_i32, write_u32,
+    ATTRIBUTE_OFFSETS, CHANGE_JOB_OFFSET, CHARACTER_START, CHECKSUM_OFFSET, EXPERIENCE_HIGH_OFFSET, EXPERIENCE_OFFSET,
+    FORM_OFFSET, ITEM_COUNT_OFFSET, LEVEL_OFFSET, LEVEL_QUEST_LOG_OFFSET, NEXT_EXPERIENCE_OFFSET, SAVE_INFO_START,
+    STATE_POINT_OFFSET, character_checksum, character_file_stem, form_code, read_i32, read_record, read_u32,
+    replace_record, write_i32, write_u32,
 )
 
 TIER_COUNT = 5
@@ -31,10 +32,11 @@ def experience_table():
 def update_progress(data, level, tier, table):
     if level < 1 or level + 1 not in table or tier not in range(TIER_COUNT):
         raise ValueError("level or class tier is outside the supported range")
-    old_level = read_i32(data, CHARACTER_START + 184)
+    old_level = read_i32(data, CHARACTER_START + LEVEL_OFFSET)
     if old_level < 1 or old_level + 1 not in table:
         raise ValueError("source character has an invalid level")
-    old_experience = (read_i32(data, CHARACTER_START + 388) << 32) | read_u32(data, CHARACTER_START + 316)
+    old_experience = ((read_i32(data, CHARACTER_START + EXPERIENCE_HIGH_OFFSET) << 32) |
+                      read_u32(data, CHARACTER_START + EXPERIENCE_OFFSET))
     if not table[old_level] <= old_experience < table[old_level + 1]:
         raise ValueError("source character level and experience disagree")
 
@@ -44,18 +46,19 @@ def update_progress(data, level, tier, table):
         bonus += (level - 79) * 2
     if level >= 90 and quest_log & 128:
         bonus += (level - 89) * 3
-    spent = sum(abs(read_i32(data, CHARACTER_START + offset)) for offset in (188, 192, 196, 200, 204))
+    spent = sum(abs(read_i32(data, CHARACTER_START + offset)) for offset in ATTRIBUTE_OFFSETS)
     state_points = 99 + (level - 1) * 5 + bonus - spent
     if state_points < 0:
         raise ValueError("allocated attributes exceed the target level's points")
 
     experience = table[level]
-    write_i32(data, CHARACTER_START + 184, level)
-    write_i32(data, CHARACTER_START + 316, (experience & 0xFFFFFFFF) - (1 << 32) if experience & 0x80000000 else experience & 0xFFFFFFFF)
-    write_i32(data, CHARACTER_START + 388, experience >> 32)
-    write_i32(data, CHARACTER_START + 320, min(table[level + 1], 0x7FFFFFFF))
-    write_i32(data, CHARACTER_START + 336, state_points)
-    write_u32(data, CHARACTER_START + 372, tier)
+    write_i32(data, CHARACTER_START + LEVEL_OFFSET, level)
+    write_i32(data, CHARACTER_START + EXPERIENCE_OFFSET,
+              (experience & 0xFFFFFFFF) - (1 << 32) if experience & 0x80000000 else experience & 0xFFFFFFFF)
+    write_i32(data, CHARACTER_START + EXPERIENCE_HIGH_OFFSET, experience >> 32)
+    write_i32(data, CHARACTER_START + NEXT_EXPERIENCE_OFFSET, min(table[level + 1], 0x7FFFFFFF))
+    write_i32(data, CHARACTER_START + STATE_POINT_OFFSET, state_points)
+    write_u32(data, CHARACTER_START + CHANGE_JOB_OFFSET, tier)
     write_u32(data, FORM_OFFSET, form_code(data))
     write_u32(data, CHECKSUM_OFFSET, character_checksum(data))
     return old_level, experience, state_points
@@ -78,7 +81,7 @@ def main():
     old_level, experience, state_points = update_progress(updated, args.level, args.tier, experience_table())
     if read_u32(updated, FORM_OFFSET) != form_code(updated) or read_u32(updated, CHECKSUM_OFFSET) != character_checksum(updated):
         raise ValueError("edited character did not pass checksum validation")
-    print(f"{source}: level {old_level} -> {args.level}, class tier {args.tier + 1}, XP {experience}, free attributes {state_points}, items {read_i32(updated, 1764)}")
+    print(f"{source}: level {old_level} -> {args.level}, class tier {args.tier + 1}, XP {experience}, free attributes {state_points}, items {read_i32(updated, ITEM_COUNT_OFFSET)}")
     if args.dry_run:
         return
 

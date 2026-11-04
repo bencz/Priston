@@ -3664,12 +3664,11 @@ smCHAR *OpenMonster_QuestArena( rsPLAYINFO *lpPlayInfo , DWORD dwQuestCode , int
 				if ( pow<0 ) pow=0;
 				pow+=pow/2;
 
-				const int arenaLife = lpChar->smCharInfo.Life[0] + (lpChar->smCharInfo.Life[0]*pow)/100;
-				lpChar->smCharInfo.Life[0] = static_cast<short>( arenaLife<0 || arenaLife>30000 ? 30000 : arenaLife );
+				lpChar->smCharInfo.Life[0] = AddPercentSaturated( lpChar->smCharInfo.Life[0] , pow );
 				lpChar->smCharInfo.Life[1] = lpChar->smCharInfo.Life[0];
 
-				lpChar->smCharInfo.Attack_Damage[0] += (lpChar->smCharInfo.Attack_Damage[0]*pow)/100;
-				lpChar->smCharInfo.Attack_Damage[1] += (lpChar->smCharInfo.Attack_Damage[1]*pow)/100;
+				lpChar->smCharInfo.Attack_Damage[0] = AddPercentSaturated( lpChar->smCharInfo.Attack_Damage[0] , pow );
+				lpChar->smCharInfo.Attack_Damage[1] = AddPercentSaturated( lpChar->smCharInfo.Attack_Damage[1] , pow );
 
 				lpChar->smMonsterInfo.SkillDamage[0] += (lpChar->smMonsterInfo.SkillDamage[0]*pow)/100;
 				lpChar->smMonsterInfo.SkillDamage[1] += (lpChar->smMonsterInfo.SkillDamage[1]*pow)/100;
@@ -8971,7 +8970,7 @@ int srAutoCharMain( smCHAR *lpChar )
 		if(lpChar->smCharInfo.dwCharSoundCode == snCHAR_SOUND_BEBECHICK)
 		{
 			int Event_tempLife = 0;
-			Event_tempLife = (lpChar->smCharInfo.Life[0]*100) / lpChar->smCharInfo.Life[1];
+			Event_tempLife = LifeShare( lpChar->smCharInfo.Life[0] , lpChar->smCharInfo.Life[1] , 100 );
 			if(Event_tempLife < 20)
 			{
 				for( cnt = 0; cnt < chrMonsterCnt; cnt++ )
@@ -20297,7 +20296,7 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 		lpPlayInfo->dwRecvTimePlayBuff = dwTime;
 
 		//생명력 오류
-		if ( lpTransPlayPos->Hp[0]<0 || lpTransPlayPos->Hp[0]>(lpTransPlayPos->Hp[1]<<1) ) {
+		if ( lpTransPlayPos->Hp[0]<0 || lpTransPlayPos->Hp[0]>2LL*lpTransPlayPos->Hp[1] ) {
 			DisconnectUser( lpsmSock );
 		}
 
@@ -20796,7 +20795,7 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 			lpPlayInfo->UpdateInfo_WaitCounter = 0;
 
 		//생명력 오류
-		if ( lpTransPlayData->Hp[0]<0 || lpTransPlayData->Hp[0]>(lpTransPlayData->Hp[1]<<1) ) {
+		if ( lpTransPlayData->Hp[0]<0 || lpTransPlayData->Hp[0]>2LL*lpTransPlayData->Hp[1] ) {
 			DisconnectUser( lpsmSock );
 		}
 		if ( lpPlayInfo->UpdateInfo_WarnigCounter>50 ) {

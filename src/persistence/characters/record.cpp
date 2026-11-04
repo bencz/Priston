@@ -50,8 +50,8 @@
 #include <vector>
 
 char	*szRecordHeader = "RC 1.50";			//저장 구조체
-// 160: RECORD_SKILL holds 20 slots at index slot-1; tools/convert_skill_record.py converts 150 files.
-DWORD	dwRecordVersion = 160;
+// tools/convert_life_record.py converts version 160 files.
+DWORD	dwRecordVersion = 170;
 
 char	*szRecordUserDataDir = "userdata";
 char	*szRecordUserBackupDataDir = "userdata_backup";
@@ -2292,7 +2292,7 @@ int rsRECORD_DBASE::SendRecordDataToClient( rsPLAYINFO *lpPlayInfo , char *szNam
 		return FALSE;
 
 	if ( lpTransRecord->GameSaveInfo.Head!=dwRecordVersion ) {
-		Log::getInstance()->output( LOG_ERROR , "Character record %s has version %u, expected %u: run tools/convert_skill_record.py" ,
+		Log::getInstance()->output( LOG_ERROR , "Character record %s has version %u, expected %u: run tools/convert_life_record.py" ,
 			szName , (unsigned)lpTransRecord->GameSaveInfo.Head , (unsigned)dwRecordVersion );
 		return RECORD_SEND_REFUSED;
 	}

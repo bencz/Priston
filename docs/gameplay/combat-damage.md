@@ -35,7 +35,7 @@ This document describes how combat hit resolution and damage calculation work in
 | `Defence` | `int` | Defender's defense rating (used in accuracy table) |
 | `Absorption` | `int` | Percent of damage absorbed by armor (`0–100`); dealt damage = power − (power × Absorption / 100) |
 | `Resistance[8]` | `short[8]` | Elemental resistance per element (`sITEMINFO_*` index), clamped `[-100, 100]` |
-| `Life[2]` | `short[2]` | `[0]` = current HP, `[1]` = max HP |
+| `Life[2]` | `int[2]` | `[0]` = current HP, `[1]` = max HP |
 | `Level` | `int` | Used for level-difference adjustments |
 | `Strength` | `int` | Sent in `Critical[1]` for melee/mech classes |
 | `Spirit` | `int` | Sent in `Critical[1]` for caster/healer classes |

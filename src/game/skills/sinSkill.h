@@ -368,21 +368,21 @@ extern int AddBoosterLife;
 extern int BoosterLifeTime;
 extern int BoosterLifePercent;
 extern int LifeFlag;
-extern short tempLife[];
+extern int tempLife[];
 
 // 박재원 - 부스터 아이템(기력)
 extern int AddVirtualMana[2];
 extern int sinVirtualManaTime;
 extern int sinVirtualManaPercent;
 extern int ManaFlag;
-extern short tempMana[];
+extern int tempMana[];
 
 // 박재원 - 부스터 아이템(근력)
 extern int AddVirtualStamina[2];
 extern int sinVirtualStaminaTime;
 extern int sinVirtualStaminaPercent;
 extern int StaminaFlag;
-extern short tempStamina[];
+extern int tempStamina[];
 
 // 박재원 - 부스터 아이템
 extern int Mat_BoosterItem[];

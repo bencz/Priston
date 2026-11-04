@@ -3,10 +3,10 @@
 
 int F_Agony()
 {
-	short TempLife,TempLife2,TempMana;
+	int TempLife,TempLife2,TempMana;
 	sinUseManaStamina(pUseSkill);	
-	TempLife = (short)(((float)sinChar->Life[1]/100.0f)*(float)SkillLevels<SKILL_AGONY, SkillColumn::ConvLife>()[pUseSkill->Point-1]);
-	TempMana = (short)(((float)sinChar->Mana[1]/100.0f)*(float)SkillLevels<SKILL_AGONY, SkillColumn::ConvLife>()[pUseSkill->Point-1]);
+	TempLife = (int)(((float)sinChar->Life[1]/100.0f)*(float)SkillLevels<SKILL_AGONY, SkillColumn::ConvLife>()[pUseSkill->Point-1]);
+	TempMana = (int)(((float)sinChar->Mana[1]/100.0f)*(float)SkillLevels<SKILL_AGONY, SkillColumn::ConvLife>()[pUseSkill->Point-1]);
 	if((sinGetLife()-TempLife) > 0){
 		TempLife2 = sinGetLife()-TempLife;
 		sinSetLife(TempLife2);

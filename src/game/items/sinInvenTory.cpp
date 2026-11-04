@@ -6267,24 +6267,24 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 	//sinTestFlag2++;
 	switch(sinChar->LifeFunction){
 		case 1:
-			sinChar->Life[1] = (short)(fLevel * 2.1 +((fhealth*2.4)+(fstrength*0.8))-10);  
-			sinChar->Life[1] += (short)(sinLev_Life+sinfIncreLife);  
+			sinChar->Life[1] = (int)(fLevel * 2.1 +((fhealth*2.4)+(fstrength*0.8))-10);  
+			sinChar->Life[1] += (int)(sinLev_Life+sinfIncreLife);  
 		break;
 		case 2:
-			sinChar->Life[1] = (short)(fLevel * 2.1 +((fhealth*2.2)+(fstrength*0.6))-5);
-			sinChar->Life[1] += (short)(sinLev_Life+sinfIncreLife);
+			sinChar->Life[1] = (int)(fLevel * 2.1 +((fhealth*2.2)+(fstrength*0.6))-5);
+			sinChar->Life[1] += (int)(sinLev_Life+sinfIncreLife);
 		break;
 		case 3:
-			sinChar->Life[1] = (short)(fLevel * 1.8 +((fhealth*2.1)+(fstrength*0.3)));
-			sinChar->Life[1] += (short)(sinLev_Life+sinfIncreLife);
+			sinChar->Life[1] = (int)(fLevel * 1.8 +((fhealth*2.1)+(fstrength*0.3)));
+			sinChar->Life[1] += (int)(sinLev_Life+sinfIncreLife);
 		break;
 		case 4:
-			sinChar->Life[1] = (short)((fLevel *1.5) + (fhealth *2.1));
-			sinChar->Life[1] += (short)(sinLev_Life+sinfIncreLife);
+			sinChar->Life[1] = (int)((fLevel *1.5) + (fhealth *2.1));
+			sinChar->Life[1] += (int)(sinLev_Life+sinfIncreLife);
 		break;
 		case 5:
-			sinChar->Life[1] = (short)((fLevel *1.5) + (fhealth *1.9));
-			sinChar->Life[1] += (short)(sinLev_Life+sinfIncreLife);
+			sinChar->Life[1] = (int)((fLevel *1.5) + (fhealth *1.9));
+			sinChar->Life[1] += (int)(sinLev_Life+sinfIncreLife);
 		break;
 
 	}
@@ -6292,20 +6292,20 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 	/////////////// 라이프 ////////
 	switch(sinChar->LifeFunction){
 		case 1:
-			sinChar->Life[1] = (short)(fLevel * 1.5 +((fhealth*2.5)+(fstrength*0.8))-10);  
-			sinChar->Life[1] += (short)(sinLev_Life+sinfIncreLife);  
+			sinChar->Life[1] = (int)(fLevel * 1.5 +((fhealth*2.5)+(fstrength*0.8))-10);  
+			sinChar->Life[1] += (int)(sinLev_Life+sinfIncreLife);  
 		break;
 		case 2:
-			sinChar->Life[1] = (short)(fLevel * 1.5 +((fhealth*2.3)+(fstrength*0.6))-5);
-			sinChar->Life[1] += (short)(sinLev_Life+sinfIncreLife);
+			sinChar->Life[1] = (int)(fLevel * 1.5 +((fhealth*2.3)+(fstrength*0.6))-5);
+			sinChar->Life[1] += (int)(sinLev_Life+sinfIncreLife);
 		break;
 		case 3:
-			sinChar->Life[1] = (short)((fLevel *1.2) + (fhealth *2.2));
-			sinChar->Life[1] += (short)(sinLev_Life+sinfIncreLife);
+			sinChar->Life[1] = (int)((fLevel *1.2) + (fhealth *2.2));
+			sinChar->Life[1] += (int)(sinLev_Life+sinfIncreLife);
 		break;
 		case 4:
-			sinChar->Life[1] = (short)((fLevel *1.2) + (fhealth *2.0));
-			sinChar->Life[1] += (short)(sinLev_Life+sinfIncreLife);
+			sinChar->Life[1] = (int)((fLevel *1.2) + (fhealth *2.0));
+			sinChar->Life[1] += (int)(sinLev_Life+sinfIncreLife);
 		break;
 
 	}
@@ -6337,16 +6337,16 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 
 	switch(sinChar->ManaFunction){
 		case 1:
-			sinChar->Mana[1] = (short)((fLevel * 1.5f+(fSpirit*3.8f)));
-			sinChar->Mana[1] += (short)(sinfIncreMana);
+			sinChar->Mana[1] = (int)((fLevel * 1.5f+(fSpirit*3.8f)));
+			sinChar->Mana[1] += (int)(sinfIncreMana);
 		break;
 		case 2:
-			sinChar->Mana[1] = (short)(sinChar->Level * 0.9f+(spirit*2.7f));
-			sinChar->Mana[1] += (short)(sinLev_Mana+sinfIncreMana);
+			sinChar->Mana[1] = (int)(sinChar->Level * 0.9f+(spirit*2.7f));
+			sinChar->Mana[1] += (int)(sinLev_Mana+sinfIncreMana);
 		break;
 		case 3:
-			sinChar->Mana[1] = (short)(sinChar->Level * 0.6f+(spirit*2.2f));
-			sinChar->Mana[1] += (short)(sinLev_Mana+sinfIncreMana);
+			sinChar->Mana[1] = (int)(sinChar->Level * 0.6f+(spirit*2.2f));
+			sinChar->Mana[1] += (int)(sinLev_Mana+sinfIncreMana);
 		break;
 		
 	}
@@ -6361,8 +6361,8 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 
 
 	//스테미나
-	sinChar->Stamina[1] = (short)((fhealth*1.4) + (fstrength +  ftalent) / 2 + (fLevel*2.3)+80+fSpirit); 
-	sinChar->Stamina[1] += ((short)(sinfIncreStamina)); 
+	sinChar->Stamina[1] = (int)((fhealth*1.4) + (fstrength +  ftalent) / 2 + (fLevel*2.3)+80+fSpirit); 
+	sinChar->Stamina[1] += ((int)(sinfIncreStamina)); 
 
 
 //	fprintf(fp, " Func11 = %d  Func12 = %d  Func13 = %d\n", Func11, Func12, Func13);
@@ -6393,7 +6393,7 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 				case SKILL_PHYSICAL_TRANING:
 				case SKILL_STAMINA_MASTERY:
 					TempSkillData = (((float)MaxStaminaBonus(sinSkill.UseSkill[i].CODE)[sinSkill.UseSkill[i].Point-1])*(float)sinChar->Stamina[1]/100.0f);
-					sinChar->Stamina[1] += (short)TempSkillData; //계산공식이 들어가므로 최대스테미나량을 구한다음에 이곳에서 +한다
+					sinChar->Stamina[1] += (int)TempSkillData; //계산공식이 들어가므로 최대스테미나량을 구한다음에 이곳에서 +한다
 				break;
 				case SKILL_FIRE_JAVELIN: 
 					sElement_Attack.Fire[0] += SkillLevelRanges<SKILL_FIRE_JAVELIN, SkillColumn::Damage>()[sinSkill.UseSkill[i].Point-1][0];
@@ -6405,13 +6405,13 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 				case SKILL_INNER_PEACE:
 				case SKILL_MENTAL_MASTERY:
 					TempSkillData = (float)((float)(MaxManaBonus(sinSkill.UseSkill[i].CODE)[sinSkill.UseSkill[i].Point-1])*((float)sinChar->Mana[1]/100.0f));
-					sinChar->Mana[1] += (short)TempSkillData; //계산공식이 들어가므로 최대마나량을 구한다음에 이곳에서 +한다
+					sinChar->Mana[1] += (int)TempSkillData; //계산공식이 들어가므로 최대마나량을 구한다음에 이곳에서 +한다
 				break;
 				case SKILL_BOOST_HEALTH:
-					sinChar->Life[1] += (short)SkillLevels<SKILL_BOOST_HEALTH, SkillColumn::Life>()[sinSkill.UseSkill[i].Point-1];
+					sinChar->Life[1] += (int)SkillLevels<SKILL_BOOST_HEALTH, SkillColumn::Life>()[sinSkill.UseSkill[i].Point-1];
 				break;
 				case SKILL_HIGH_REGENERATION:
-					sinChar->Life[1] += (short)((sinChar->Life[1]*SkillLevels<SKILL_HIGH_REGENERATION, SkillColumn::Life>()[sinSkill.UseSkill[i].Point-1])/100);
+					sinChar->Life[1] += (int)((sinChar->Life[1]*SkillLevels<SKILL_HIGH_REGENERATION, SkillColumn::Life>()[sinSkill.UseSkill[i].Point-1])/100);
 				break;
 				case SKILL_DEFENSE_MASTERY:
 					// Only with its weapon (a vambrace) in the right hand; Nerves of Steel then raises the result.
@@ -6425,14 +6425,14 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 	}
 
 	// Rain Maker lowers the maximum mana while it lasts.
-	sinChar->Mana[1] -= (short)((sinChar->Mana[1]*ContinueSkillValue( SKILL_RAIN_MAKER , SkillLevels<SKILL_RAIN_MAKER, SkillColumn::ManaLoss>().data() ))/100);
-	sinChar->Mana[1] -= (short)((sinChar->Mana[1]*ContinueSkillValue( SKILL_THIRD_ANIMA , SkillLevels<SKILL_THIRD_ANIMA, SkillColumn::ManaLoss>().data() ))/100);
+	sinChar->Mana[1] -= (int)((sinChar->Mana[1]*ContinueSkillValue( SKILL_RAIN_MAKER , SkillLevels<SKILL_RAIN_MAKER, SkillColumn::ManaLoss>().data() ))/100);
+	sinChar->Mana[1] -= (int)((sinChar->Mana[1]*ContinueSkillValue( SKILL_THIRD_ANIMA , SkillLevels<SKILL_THIRD_ANIMA, SkillColumn::ManaLoss>().data() ))/100);
 	// Creed raises the maximum mana and stamina while it lasts.
-	sinChar->Mana[1] += (short)((sinChar->Mana[1]*ContinueSkillValue( SKILL_CREED , SkillLevels<SKILL_CREED, SkillColumn::Mana>().data() ))/100);
-	sinChar->Stamina[1] += (short)((sinChar->Stamina[1]*ContinueSkillValue( SKILL_CREED , SkillLevels<SKILL_CREED, SkillColumn::Stamina>().data() ))/100);
+	sinChar->Mana[1] += (int)((sinChar->Mana[1]*ContinueSkillValue( SKILL_CREED , SkillLevels<SKILL_CREED, SkillColumn::Mana>().data() ))/100);
+	sinChar->Stamina[1] += (int)((sinChar->Stamina[1]*ContinueSkillValue( SKILL_CREED , SkillLevels<SKILL_CREED, SkillColumn::Stamina>().data() ))/100);
 	// Deep Breath adds maximum life while the right hand holds an item.
 	if ( sInven[0].ItemIndex )
-		sinChar->Life[1] += (short)ContinueSkillValue( SKILL_DEEP_BREATH , SkillLevels<SKILL_DEEP_BREATH, SkillColumn::Life>().data() );
+		sinChar->Life[1] += (int)ContinueSkillValue( SKILL_DEEP_BREATH , SkillLevels<SKILL_DEEP_BREATH, SkillColumn::Life>().data() );
 
 
 	//요기는 능력치 적용된후 다른일을 하는곳

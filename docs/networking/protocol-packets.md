@@ -81,7 +81,7 @@ Opcodes are 32-bit hex values. The high 16 bits indicate the namespace; the low 
 | `smTRANSCODE_PLAYERINFO` | `0x48470020` | S→C, C→S | Full `smCHAR_INFO` for a character; struct `smTRNAS_PLAYERINFO`. On the server that loaded the character's record, the name must be that character's (`rsCharacterMatchesRecord`) or the connection is closed. |
 | `smTRANSCODE_GETPLAYERINFO` | `0x48470021` | C→S | Request another player's `smCHAR_INFO`. Server responds with `PLAYERINFO` or `PLAYERINFO_Q`. |
 | `smTRANSCODE_PLAYERINFO2` | `0x48470032` | C→S | Alternate player info request. |
-| `smTRANSCODE_PLAYERINFO_Q` | `0x4847004C` | S→C | "Quick" player info: `smTRNAS_PLAYERINFO_QUICK` (position + `smCHAR_INFO`, abbreviated to `smCHAR_INFO_QUICK_SIZE = 192` bytes for most uses, or `smCHAR_INFO_QUICK_SIZE2 = 352`). |
+| `smTRANSCODE_PLAYERINFO_Q` | `0x4847004C` | S→C | "Quick" player info: `smTRNAS_PLAYERINFO_QUICK` (position + `smCHAR_INFO`, abbreviated to `smCHAR_INFO_QUICK_SIZE = 192` bytes for most uses, or `smCHAR_INFO_QUICK_SIZE2 = 368`, through `ArrowPosi`). |
 | `smTRANSCODE_UPDATE_CINFO` | `0x48470038` | C→S | Client reports updated character info to server; the level is bounded by the EXP the server knows (`rsAcceptedLevel`). |
 | `smTRANSCODE_CONTINUEDATA` | `0x48471004` | C→S | Client requests continuation of initial area data after position confirmed. |
 | `smTRANSCODE_CLIENTINFO` | `0x50321000` | C→S | Client sends OS version, module count, client version to server (`CLIENTINFO`). |
@@ -424,7 +424,7 @@ struct rsPLAYPOS {
 struct TRANS_PLAYPOS {
     int size, code;
     rsPLAYPOS rsPlayPos;
-    short Hp[2];  // [0]=current, [1]=max
+    int Hp[2];  // [0]=current, [1]=max
 };
 ```
 Sent by client every ~10 seconds as keepalive; server validates HP sanity and updates party.
@@ -501,9 +501,9 @@ struct smPLAYDATA {
 `smPLAYDATA3` (`src/network/protocol/smPacket.h:1779`) uses 3 play buff frames.
 `smPLAYBUFF` (`src/network/protocol/smPacket.h:1741`) adds `short wStickItems[4]` (equipped item IDs) and `DWORD dwTargetSerial`.
 
-### `smTRANS_PLAYDATA` (`src/network/protocol/smPacket.h:1803`) — opcode `smTRANSCODE_TRANSPLAYDATA`
+### `smTRANS_PLAYDATA` (`src/network/protocol/smPacket.h:1694`) — opcode `smTRANSCODE_TRANSPLAYDATA`
 
-Richer motion-state update used by the server when per-character state beyond position must accompany movement.  Struct definition confirmed at `src/network/protocol/smPacket.h:1803–1819`.
+Richer motion-state update used by the server when per-character state beyond position must accompany movement.  Struct definition at `src/network/protocol/smPacket.h:1694–1711`.
 
 **Fixed header fields** (all present in every packet):
 
@@ -511,22 +511,23 @@ Richer motion-state update used by the server when per-character state beyond po
 |--------|-------|------|---------|
 | 0 | `size` | `int` | Total byte length of this packet (includes header) |
 | 4 | `code` | `int` | Always `smTRANSCODE_TRANSPLAYDATA` (`0x48470013`) |
-| 8 | `dwObjectSerial` | `DWORD` | Unique object serial of the character being described (`smPacket.h:1808`) |
-| 12 | `dwTarget` | `DWORD` | Serial of the character's current target; `0` if none (`smPacket.h:1809`) |
-| 16 | `PlayBuffCnt` | `int` | Number of `smTRANS_PLAYBUFF` entries that follow in the variable section (`smPacket.h:1811`) |
-| 20 | `StartPosi` | `int` | Ring-buffer start index into the character's play-buff array (`smPacket.h:1812`) |
-| 24 | `Hp[2]` | `short[2]` | `[0]` = current HP, `[1]` = maximum HP (`smPacket.h:1814`) |
-| 28 | `dwAutoCharCode` | `DWORD` | Auto-character (NPC/monster) model code; `0` for player characters (`smPacket.h:1815`) |
-| 32 | `wArea[2]` | `short[2]` | Area code `[0]` = low word, `[1]` = high word (replaces former `int Etc2`) (`smPacket.h:1816`) |
-| 36 | `bUpdateInfo[4]` | `BYTE[4]` | Stat update counter array; non-zero byte index signals which stat category was updated (`smPacket.h:1817`) |
-| 40 | `bEventInfo[4]` | `BYTE[4]` | Per-slot event notifications (indices defined by `TRANS_PLAYDATA_EVENT_*` constants at `smPacket.h:1797–1800`): `[0]` = level-up (`TRANS_PLAYDATA_EVENT_LEVEL`), `[1]` = potion use (`TRANS_PLAYDATA_EVENT_POTION`), `[2]` = skill use (`TRANS_PLAYDATA_EVENT_SKIL`), `[3]` = extended event (`TRANS_PLAYDATA_EVENT_EXT`) (`smPacket.h:1818`) |
+| 8 | `dwObjectSerial` | `DWORD` | Unique object serial of the character being described (`smPacket.h:1699`) |
+| 12 | `dwTarget` | `DWORD` | Serial of the character's current target; `0` if none (`smPacket.h:1700`) |
+| 16 | `PlayBuffCnt` | `int` | Number of `smTRANS_PLAYBUFF` entries that follow in the variable section (`smPacket.h:1702`) |
+| 20 | `StartPosi` | `int` | Ring-buffer start index into the character's play-buff array (`smPacket.h:1703`) |
+| 24 | `Hp[2]` | `int[2]` | `[0]` = current HP, `[1]` = maximum HP (`smPacket.h:1705`) |
+| 32 | `dwAutoCharCode` | `DWORD` | Auto-character (NPC/monster) model code; `0` for player characters (`smPacket.h:1706`) |
+| 36 | `wArea[2]` | `short[2]` | Area code `[0]` = low word, `[1]` = high word (`smPacket.h:1707`) |
+| 40 | `bUpdateInfo[4]` | `BYTE[4]` | Stat update counter array; non-zero byte index signals which stat category was updated (`smPacket.h:1708`) |
+| 44 | `bEventInfo[4]` | `BYTE[4]` | Per-slot event notifications (indices defined by `TRANS_PLAYDATA_EVENT_*` at `smPacket.h:1689–1691`): `[0]` unused, `[1]` = potion use and critical count (`TRANS_PLAYDATA_EVENT_POTION`), `[2]` = skill use (`TRANS_PLAYDATA_EVENT_SKIL`), `[3]` = extended event count (`TRANS_PLAYDATA_EVENT_EXT`) (`smPacket.h:1709`) |
+| 48 | `Level` | `WORD` | The sender's level; two padding bytes follow (`smPacket.h:1710`) |
 
-**Variable-length section** (immediately follows the 44-byte fixed header):
+**Variable-length section** (immediately follows the 52-byte fixed header):
 
-`PlayBuffCnt` consecutive `smTRANS_PLAYBUFF` entries (`src/network/protocol/smPacket.h:1792–1795`):
+`PlayBuffCnt` consecutive `smTRANS_PLAYBUFF` entries (`src/network/protocol/smPacket.h:1684–1687`):
 
 ```cpp
-struct smTRANS_PLAYBUFF {   // src/network/protocol/smPacket.h:1792
+struct smTRANS_PLAYBUFF {   // src/network/protocol/smPacket.h:1684
     int         BuffCount;  // ring-buffer index of this frame
     smPLAYBUFF  PlayBuff;   // position + angle + stick items + target
 };
@@ -650,7 +651,7 @@ Large character state snapshot. Key fields:
 - Stats: `DWORD JOB_CODE`, `int Level`, `int Strength`, `int Spirit`, `int Talent`, `int Dexterity`, `int Health`
 - Combat: `int Accuracy`, `int Attack_Rating`, `int Attack_Damage[2]`, `int Attack_Speed`, `int Shooting_Range`, `int Critical_Hit`, `int Defence`, `int Chance_Block`, `int Absorption`, `int Move_Speed`, `int Sight`
 - `short Weight[2]`, `short Resistance[8]`, `short Attack_Resistance[8]`
-- `short Life[2]`, `short Mana[2]`, `short Stamina[2]`
+- `int Life[2]`, `int Mana[2]`, `int Stamina[2]`
 - Regen: `float Life_Regen`, `float Mana_Regen`, `float Stamina_Regen`
 - `int Exp`, `int Next_Exp`, `int Money`
 - `DWORD RefomCode`, `DWORD ChangeJob`, `DWORD JobBitMask`
@@ -658,7 +659,7 @@ Large character state snapshot. Key fields:
 - Security: `DWORD dwLoginServerIP`, `DWORD dwLoginServerSafeKey`
 - `WORD wVersion[2]`
 
-`smCHAR_INFO_QUICK_SIZE = 192` bytes — only this prefix is sent in quick playerinfo. `smCHAR_INFO_QUICK_SIZE2 = 352` bytes for a larger subset.
+`smCHAR_INFO_QUICK_SIZE = 192` bytes — only this prefix is sent in quick playerinfo. `smCHAR_INFO_QUICK_SIZE2 = 368` bytes (through `ArrowPosi`) for a larger subset.
 
 ### `rsPLAYINFO` (`src/network/protocol/smPacket.h:1094`)
 Per-connection server-side session object. Key protocol-relevant fields:
