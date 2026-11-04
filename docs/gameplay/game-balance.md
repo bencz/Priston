@@ -24,11 +24,14 @@ its own beyond the formulas described in [experience-and-progression.md](experie
 ```
 py tools/balance/balance.py curve
 py tools/balance/balance.py experience --server bin/Server [--apply]
+py tools/balance/balance.py verify --server bin/Server
 ```
 
 - `curve` writes `src/game/actors/progression/LevelTable.h` (`CHAR_LEVEL_MAX` thresholds) and prints the hours each
   anchor level takes. `CHAR_LEVEL_MAX` in `src/game/world/playsub.h` must equal the design's `level_max`; the build's
   `static_assert` and the test `game-balance` check the table.
+- `verify` fails when a spawn file names a monster that no definition has, a spawn boss's name belongs to more than
+  one definition, or a monster's experience is not the design's. Run it after editing `GameServer`.
 - `experience` prints every monster whose `*경험치` differs from the design; `--apply` rewrites those values in place
   (only the digits change; every other byte of the CP949 file stays).
 
@@ -57,3 +60,17 @@ Spawn files name monsters by their Korean `*이름`, and several definitions sha
 portable `FindFirstFile` in `src/platform/win32_compat/FileApi.cpp` lists the same order on Linux).
 `*출연자`/`*ACTOR` takes the **first** loaded file with the name and `*출연자두목` the **last**; `gamedata.py`
 (`server_order`, `spawn_bosses`) follows the same rules, so the boss role lands on the file the server spawns.
+
+### Unique boss names
+
+A boss resolves to the last file with its name, and the crystal tables (`srCristalMonster` and the others in
+`OnSever.cpp`) resolve the same way, so a variant sharing a boss's name took its place. Every spawn boss now has a name
+of its own, and the variants that took a boss's place carry theirs:
+
+| Spawn | Boss file | Variant renamed |
+|---|---|---|
+| Dun-6a | `Fury_BOSS.inf` (`퓨리 두목`) | — |
+| Ice 1 | `110_death_knight.inf` (Valento, `발렌토`) | `BOSS_DVM_deathknight.inf` → `발렌토DVM` |
+| Lost Temple | `120_mokova.inf` (Mokova, `모코바`) | `38_TP_Mokova.inf` → `모코바TP` |
+| De-2 | `B_59_HeadCutter 3.inf` (`베가 드미르 두목`) | `S15_HeadCutter.inf`, `Sb6_HeadCutter.inf` → ` 베가 드미르S15 `, ` 베가 드미르Sb6 ` (the Vega Demir crystal summons `Cristal_HeadCutter2.inf` again) |
+| Dun-5 | `B_107_RatooLord.inf` (RaSha's, `라샤'스`; the spawn line had spaces around the name) | — |

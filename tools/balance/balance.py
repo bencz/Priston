@@ -6,6 +6,9 @@
         Plans every monster's kill experience from its level and role (a spawn file's boss gets boss_kills kills'
         worth, an event monster its override's level and kills); with --apply rewrites the changed *경험치 values in
         DIR/GameServer/Monster.
+    balance.py verify --server DIR [--design DIR]
+        Fails when a spawn file names a monster no definition has, a spawn boss's name belongs to more than one
+        definition (the server would spawn the last), or a monster's experience is not the design's.
 """
 
 from __future__ import annotations
@@ -47,6 +50,23 @@ def plan_experience(design: ExperienceDesign, server: Path) -> list[tuple[Monste
     return changes
 
 
+def verify(design: ExperienceDesign, server: Path) -> list[str]:
+    monsters = load_monsters(server / "GameServer" / "Monster")
+    spawns = load_spawns(server / "GameServer" / "Field")
+    definitions: dict[str, int] = {}
+    for monster in monsters:
+        definitions[monster.name] = definitions.get(monster.name, 0) + 1
+    problems = []
+    for spawn in spawns:
+        names = [name for name, _ in spawn.actors] + [name for boss in spawn.bosses for name in boss if name]
+        problems += [f"{spawn.path.name}: no monster is named {name!r}" for name in names if name not in definitions]
+        problems += [f"{spawn.path.name}: the boss {boss!r} names {definitions[boss]} monsters"
+                     for boss, _ in spawn.bosses if definitions.get(boss, 0) > 1]
+    problems += [f"{monster.path.name}: experience {monster.experience} is not the design's {planned}"
+                 for monster, planned in plan_experience(design, server)]
+    return problems
+
+
 def command_curve(arguments: argparse.Namespace) -> int:
     design = ExperienceDesign.load(arguments.design / "experience.json")
     thresholds = design.thresholds()
@@ -78,6 +98,14 @@ def command_experience(arguments: argparse.Namespace) -> int:
     return 0
 
 
+def command_verify(arguments: argparse.Namespace) -> int:
+    problems = verify(ExperienceDesign.load(arguments.design / "experience.json"), arguments.server)
+    for problem in problems:
+        print(problem)
+    print(f"{len(problems)} problems")
+    return 1 if problems else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -90,6 +118,10 @@ def main(argv: list[str] | None = None) -> int:
     experience.add_argument("--design", type=Path, default=DESIGN)
     experience.add_argument("--apply", action="store_true")
     experience.set_defaults(run=command_experience)
+    check = commands.add_parser("verify")
+    check.add_argument("--server", type=Path, required=True)
+    check.add_argument("--design", type=Path, default=DESIGN)
+    check.set_defaults(run=command_verify)
     arguments = parser.parse_args(argv)
     return arguments.run(arguments)
 

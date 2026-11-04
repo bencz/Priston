@@ -100,6 +100,22 @@ class ExperiencePlanTests(unittest.TestCase):
             self.assertEqual(balance.plan_experience(DESIGN, server), [])
             text = (monsters / "50_Boss.inf").read_bytes().decode("cp949")
             self.assertIsNotNone(re.search(rf"\*경험치\t\t\t{normal * int(DESIGN.boss_kills)}\r\n", text))
+            self.assertEqual(balance.verify(DESIGN, server), [])
+
+    def test_verify_finds_missing_names_shared_bosses_and_stale_experience(self):
+        with tempfile.TemporaryDirectory() as folder:
+            server = Path(folder)
+            monsters = server / "GameServer" / "Monster"
+            fields = server / "GameServer" / "Field"
+            monsters.mkdir(parents=True)
+            fields.mkdir(parents=True)
+            write_cp949(monsters / "50_Boss.inf", monster_text("두목", 50, DESIGN.kill_experience(50)))
+            write_cp949(monsters / "51_Boss.inf", monster_text("두목", 51, DESIGN.kill_experience(51)))
+            write_cp949(fields / "f.ase.spm", '*출연자두목\t"두목"\t"없는 졸개"\t2\t0 1 2\r\n')
+            problems = balance.verify(DESIGN, server)
+            self.assertTrue(any("'없는 졸개'" in problem for problem in problems), problems)
+            self.assertTrue(any("names 2 monsters" in problem for problem in problems), problems)
+            self.assertTrue(any(problem.startswith("51_Boss.inf: experience") for problem in problems), problems)
 
 
 if __name__ == "__main__":
