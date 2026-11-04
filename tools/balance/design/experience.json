@@ -23,6 +23,7 @@
   "significant_digits": 3,
   "overrides": {
     "Spooky.inf": {"level": 110, "kills": 150},
+    "Spooky-Skeleton.inf": {"level": 110},
     "Watermelon.inf": {"level": 80, "kills": 50},
     "00_Santagoblin-C.inf": {"kills": 50}
   }

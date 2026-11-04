@@ -8,6 +8,7 @@ TOOLS = Path(__file__).resolve().parents[1]
 REPOSITORY = TOOLS.parent
 sys.path.insert(0, str(TOOLS / "balance"))
 import balance  # noqa: E402
+from combat import CombatDesign, plan_combat  # noqa: E402
 from curve import ExperienceDesign, level_table_header  # noqa: E402
 from drops import DropDesign, Item, apply_edits, catalogue_codes, parse_table, plan_monster, plan_repairs  # noqa: E402
 from gamedata import Monster, load_monsters, load_spawns, spawn_bosses  # noqa: E402
@@ -15,6 +16,7 @@ from shops import plan_shop  # noqa: E402
 
 DESIGN = ExperienceDesign.load(TOOLS / "balance" / "design" / "experience.json")
 DROPS = DropDesign.load(TOOLS / "balance" / "design" / "drops.json")
+COMBAT = CombatDesign.load(TOOLS / "balance" / "design" / "combat.json")
 
 
 def write_cp949(path: Path, text: str) -> None:
@@ -180,6 +182,67 @@ class DropTests(unittest.TestCase):
         self.assertLess(boss.text.index("*골드"), boss.text.index("*아이템카운터"))
         self.assertEqual(plan_monster(boss, DROPS, ITEMS, set(ITEMS), boss=True), [])
 
+
+
+def combat_monster(level: int, life: int, attack: tuple[int, int], defense: int) -> Monster:
+    return table_monster(level, f"*생명력\t\t{life}\r\n*공격력\t\t{attack[0]} {attack[1]}\r\n*방어력\t\t{defense}\r\n")
+
+
+class CombatTests(unittest.TestCase):
+    def test_outliers_return_to_the_band_and_the_rest_stays(self):
+        curve = COMBAT.curve("life", 100)
+        monster = combat_monster(100, int(curve * 3), (300, 330), int(COMBAT.curve("defense", 100)))
+        moved = edited(monster, plan_combat(monster, COMBAT, boss=False))
+        life = int(moved.text.split("*생명력\t\t")[1].split("\r")[0])
+        self.assertAlmostEqual(life / (curve * COMBAT.band), 1.0, delta=0.01)
+        self.assertIn("*공격력\t\t300 330\r\n", moved.text)
+        self.assertEqual(plan_combat(moved, COMBAT, boss=False), [])
+
+    def test_an_event_monster_pays_at_its_override_level(self):
+        monster = table_monster(8, "*골드\t\t10 20 100\r\n")
+        moved = edited(monster, plan_monster(monster, DROPS, {}, set(), boss=False, level=110))
+        low, high, _ = (int(value) for value in moved.text.split("*골드\t\t")[1].split("\r")[0].split())
+        self.assertAlmostEqual((low + high) / 2 / DROPS.kill_gold(110), 1.0, delta=0.02)
+        self.assertEqual(plan_monster(moved, DROPS, {}, set(), boss=False, level=110), [])
+
+    def test_an_event_monster_is_held_to_its_override_level(self):
+        monster = combat_monster(8, 2000, (5, 9), 40)
+        moved = edited(monster, plan_combat(monster, COMBAT, boss=True, level=110))
+        life = int(moved.text.split("*생명력\t\t")[1].split("\r")[0])
+        self.assertAlmostEqual(life / (COMBAT.curve("life", 110) * COMBAT.boss_life), 1.0, delta=0.01)
+        self.assertEqual(plan_combat(moved, COMBAT, boss=True, level=110), [])
+
+    def test_one_apply_reaches_the_design(self):
+        for level in range(10, 181, 7):
+            for life_share, attack, boss in ((0.2, (20, 38), False), (5.0, (3, 9), True), (1.0, (1, 400), False),
+                                             (0.4, (57, 58), True)):
+                curve = COMBAT.curve("life", level)
+                monster = combat_monster(level, max(1, int(curve * life_share)), attack, 7)
+                moved = edited(monster, plan_combat(monster, COMBAT, boss=boss))
+                self.assertEqual(plan_combat(moved, COMBAT, boss=boss), [], f"level {level} {attack} moves again")
+
+    def test_stat_lines_are_read_as_the_server_reads_them(self):
+        monster = table_monster(60, "*라이프\t\t40\r\n*흡수율\t\t99.999\r\n*방어력\t\t30 900\r\n")
+        moved = edited(monster, plan_combat(monster, COMBAT, boss=False))
+        self.assertNotIn("*라이프\t\t40\r\n", moved.text, "the life alias was not read")
+        self.assertIn("*흡수율\t\t99.999\r\n", moved.text, "a decimal the server truncates was rewritten")
+        defense = moved.text.split("*방어력\t\t")[1].split("\r")[0].split()
+        self.assertEqual(defense[1], "900", "a word the server does not read was rewritten")
+        self.assertAlmostEqual(int(defense[0]) / (COMBAT.curve("defense", 60) / COMBAT.band), 1.0, delta=0.01)
+
+    def test_starting_monsters_keep_their_weakness(self):
+        monster = combat_monster(4, 15, (2, 3), 8)
+        self.assertEqual(plan_combat(monster, COMBAT, boss=False), [])
+
+    def test_a_boss_has_its_life_and_attack(self):
+        monster = combat_monster(130, 30000, (100, 120), int(COMBAT.curve("defense", 130)))
+        boss = edited(monster, plan_combat(monster, COMBAT, boss=True))
+        life = int(boss.text.split("*생명력\t\t")[1].split("\r")[0])
+        self.assertAlmostEqual(life / (COMBAT.curve("life", 130) * COMBAT.boss_life), 1.0, delta=0.01)
+        self.assertGreater(life, 32767, "a boss is held to the old 16-bit life")
+        low, high = (int(value) for value in boss.text.split("*공격력\t\t")[1].split("\r")[0].split())
+        self.assertGreaterEqual((low + high) / 2, COMBAT.curve("attack", 130) * COMBAT.boss_attack_least * 0.99)
+        self.assertEqual(plan_combat(boss, COMBAT, boss=True), [])
 
 
 class ShopTests(unittest.TestCase):

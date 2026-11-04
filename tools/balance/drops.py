@@ -199,10 +199,12 @@ def _aligned(gear: list[Item], chains: dict[str, list[Item]], level: int) -> lis
 
 
 def plan_monster(monster: Monster, design: DropDesign, items: dict[str, Item], catalogued: set[str],
-                 boss: bool) -> list[tuple[int, int, str]]:
+                 boss: bool, level: int | None = None) -> list[tuple[int, int, str]]:
     """The edits that give a monster its design gold and equipment at its level, as (start, end, text) spans. items
-    are the catalogued items with a definition; catalogued holds every code the server's tables resolve."""
-    if monster.level is None or not monster.experience or monster.experience <= 0:
+    are the catalogued items with a definition; catalogued holds every code the server's tables resolve. level
+    replaces the monster's own (an event monster's override, the level of the fields it appears in)."""
+    level = monster.level if level is None else level
+    if level is None or not monster.experience or monster.experience <= 0:
         return []
     table = parse_table(monster)
     edits: list[tuple[int, int, str]] = []
@@ -214,11 +216,11 @@ def plan_monster(monster: Monster, design: DropDesign, items: dict[str, Item], c
     gear = [(word, items[word.text.lower()]) for line in table.lines if line.kind() == "items" for word in line.words
             if word.text.lower() in items and items[word.text.lower()].chain and items[word.text.lower()].level > 0]
     if gear:
-        for (word, item), target in zip(gear, _aligned([item for _, item in gear], chains, monster.level)):
+        for (word, item), target in zip(gear, _aligned([item for _, item in gear], chains, level)):
             if target.code != item.code:
                 edits.append((word.start, word.end, _same_case(word.text, target.code)))
 
-    target_gold = design.kill_gold(monster.level) * (design.boss_gold_kills if boss else 1)
+    target_gold = design.kill_gold(level) * (design.boss_gold_kills if boss else 1)
     table_gold = table.table_gold(catalogued)
     if table_gold > 0:
         scale = target_gold / table_gold

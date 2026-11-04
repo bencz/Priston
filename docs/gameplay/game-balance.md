@@ -17,6 +17,8 @@ its own beyond the formulas described in [experience-and-progression.md](experie
 | `tools/balance/curve.py` | The curve: minutes per level (monotone cubic through the anchors), level costs, thresholds, the `LevelTable.h` text. |
 | `tools/balance/design/drops.json` | A normal kill's gold by level (`gold_per_kill`: level 1, growth, spread) and a boss's gold in kills. |
 | `tools/balance/drops.py` | Drop tables read as the server reads them, their repairs, the gold plan and the equipment chains. |
+| `tools/balance/design/combat.json` | Curves of life, attack, defence, absorption and accuracy by level, the band a normal monster keeps within, the level it starts at, a boss's life and least attack. |
+| `tools/balance/combat.py` | The combat plan: each stat of a monster against its curve. |
 | `tools/balance/shops.py` | NPC shop lists (`*무기판매`, `*방어구판매`, `*잡화판매` in `GameServer/NPC/*.npc`). |
 | `tools/balance/gamedata.py` | Reads and rewrites the server's CP949 data: monster definitions (`*.inf`) and spawn files (`*.spm`), the server's load order and name resolution. |
 | `tools/balance/balance.py` | The commands below. |
@@ -28,6 +30,7 @@ its own beyond the formulas described in [experience-and-progression.md](experie
 py tools/balance/balance.py curve
 py tools/balance/balance.py experience --server bin/Server [--apply]
 py tools/balance/balance.py drops --server bin/Server [--apply]
+py tools/balance/balance.py combat --server bin/Server [--apply]
 py tools/balance/balance.py shops --server bin/Server [--apply]
 py tools/balance/balance.py verify --server bin/Server
 ```
@@ -37,9 +40,11 @@ py tools/balance/balance.py verify --server bin/Server
   `static_assert` and the test `game-balance` check the table.
 - `drops` repairs every table, then plans its gold and equipment (below); `--apply` writes them and plans again until
   nothing is left.
+- `combat` prints every monster whose combat stats leave the design (below) with the values it would write;
+  `--apply` writes them.
 - `shops` rewrites the NPC shop lists (below).
 - `verify` fails when a spawn file names a monster that no definition has, a spawn boss's name belongs to more than
-  one definition, a monster's experience or drops are not the design's, or a shop list needs `shops`. Run it after
+  one definition, a monster's experience, drops or combat stats are not the design's, or a shop list needs `shops`. Run it after
   editing `GameServer`.
 - `experience` prints every monster whose `*경험치` differs from the design; `--apply` rewrites those values in place
   (only the digits change; every other byte of the CP949 file stays).
@@ -57,7 +62,7 @@ significant digits) times its role:
 | Role | Which files | Kills' worth |
 |---|---|---|
 | Boss | The file a spawn file's `*출연자두목`/`*BOSS_ACTOR` resolves to (below) | `boss_kills` (150) |
-| Override | `overrides` in the design, by file name: event monsters that appear far from their own level | The override's `kills`, at its `level` when given |
+| Override | `overrides` in the design, by file name: event monsters that appear far from their own level (Spooky and its skeletons spawn as a boss in fields of levels 113-124) | The override's `kills`, at its `level` when given |
 | Normal | Every other monster with experience | 1 |
 
 A monster without `*레벨` or with no experience (siege objects, crystals) keeps its value.
@@ -86,6 +91,33 @@ the same number of levels for the whole table, so its median required level reac
 and the rarer lines stay above the common ones. An item moves to the chain's highest item at or below its new level;
 when a chain ends the rest of the table still moves. Potions, forces, sheltoms, crystals, boss rings (`or2`) and
 items without a required level keep their codes.
+
+An override's `level` also sets the level of the monster's gold, equipment and combat stats.
+
+## Combat
+
+Each stat follows a curve `level_1 x growth^(level-1)` fitted to the monsters that spawn (`design/combat.json`):
+
+| Stat | Key | Level 1 | Growth | Level 80 | Level 130 |
+|---|---|---|---|---|---|
+| Life | `*생명력` | 44.4 | 1.0586 | 4,000 | 69,000 |
+| Attack (mean of min and max) | `*공격력` | 5.79 | 1.0401 | 129 | 923 |
+| Defence | `*방어력` | 38.9 | 1.0345 | 567 | 3,090 |
+| Absorption | `*흡수율` | 3.05 | 1.0257 | 23 | 81 |
+| Accuracy | `*명중력` | 256.8 | 1.0187 | 1,110 | 2,800 |
+
+- A normal monster from `from_level` (10) on keeps each stat within `band` (x2) of its level's curve either way; one
+  outside returns to the band's nearest edge, and one within the band keeps its value.
+  Below level 10 the starting fields' monsters keep their stats.
+- A spawn boss has `boss_life` (8) times the curve's life, and at least `boss_attack_least` (1.3) times its attack.
+- A stat's two numbers (attack's min and max) scale together, so the spread stays. Values of 100 or more keep three
+  significant digits, smaller ones whole units. Every check allows the rounding (1%, or one unit of the stat's smallest
+  number when that is more), so one `--apply` leaves nothing for the next plan.
+- The tool reads a line as the server does (`fileread.cpp`): the last `*생명력` or `*라이프` line, one number for every
+  stat but attack's two. A stat that is missing, zero or not a whole number (`99.999`) keeps its value.
+
+Life is a 32-bit int (`smCHAR_INFO::Life`), so a boss's life is not held to the old 16-bit 32,767: Kelvezu and Greedy
+(level 130) have 551,000, Turtledragon (109) 167,000, Fury (100) 99,800.
 
 ## Shops
 

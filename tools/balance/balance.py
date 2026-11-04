@@ -10,13 +10,17 @@
         Plans every monster's gold (design/drops.json: a kill's gold by level, a spawn boss worth boss_gold_kills
         kills) and moves the equipment of its table along its chain to the monster's level; with --apply rewrites the
         changed values in DIR/GameServer/Monster.
+    balance.py combat --server DIR [--design DIR] [--apply]
+        Holds every monster's life, attack, defence, absorption and accuracy to design/combat.json: a normal monster
+        within a band of its level's curve (an event monster's at its experience override's level), a spawn boss's
+        life a multiple of it; with --apply rewrites the changed values in DIR/GameServer/Monster.
     balance.py shops --server DIR [--apply]
         Removes the codes that name no item from the NPC shops and sells each life potion's mana potion of the
         same tier beside it; with --apply rewrites DIR/GameServer/NPC.
     balance.py verify --server DIR [--design DIR]
         Fails when a spawn file names a monster no definition has, a spawn boss's name belongs to more than one
-        definition (the server would spawn the last), a monster's experience or drops are not the design's, or a
-        shop needs the shops command.
+        definition (the server would spawn the last), a monster's experience, drops or combat stats are not the
+        design's, or a shop needs the shops command.
 """
 
 from __future__ import annotations
@@ -28,6 +32,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from combat import CombatDesign, plan_combat  # noqa: E402
 from curve import ExperienceDesign, level_table_header  # noqa: E402
 from drops import DropDesign, apply_edits, catalogue_codes, item_codes, load_items, plan_monster, plan_repairs  # noqa: E402
 from gamedata import Monster, load_monsters, load_spawns, spawn_bosses, write_text  # noqa: E402
@@ -63,6 +68,7 @@ def plan_experience(design: ExperienceDesign, server: Path) -> list[tuple[Monste
 def plan_drops(design_directory: Path, server: Path) -> list[tuple[Monster, list[tuple[int, int, str]]]]:
     """A table's repairs first (the plan after them reads the repaired table), then its gold and equipment."""
     design = DropDesign.load(design_directory / "drops.json")
+    overrides = ExperienceDesign.load(design_directory / "experience.json").overrides
     known = catalogue_codes(REPOSITORY)
     items = load_items(server / "GameServer" / "OpenItem", known)
     named = known | item_codes(server / "GameServer" / "OpenItem")
@@ -70,7 +76,23 @@ def plan_drops(design_directory: Path, server: Path) -> list[tuple[Monster, list
     bosses = spawn_bosses(monsters, load_spawns(server / "GameServer" / "Field"))
     plans = []
     for monster in monsters:
-        edits = plan_repairs(monster, named) or plan_monster(monster, design, items, known, monster.path in bosses)
+        level = overrides.get(monster.path.name, {}).get("level")
+        edits = plan_repairs(monster, named) or plan_monster(monster, design, items, known, monster.path in bosses,
+                                                             None if level is None else int(level))
+        if edits:
+            plans.append((monster, edits))
+    return plans
+
+
+def plan_combats(design_directory: Path, server: Path) -> list[tuple[Monster, list[tuple[int, int, str]]]]:
+    design = CombatDesign.load(design_directory / "combat.json")
+    overrides = ExperienceDesign.load(design_directory / "experience.json").overrides
+    monsters = load_monsters(server / "GameServer" / "Monster")
+    bosses = spawn_bosses(monsters, load_spawns(server / "GameServer" / "Field"))
+    plans = []
+    for monster in monsters:
+        level = overrides.get(monster.path.name, {}).get("level")
+        edits = plan_combat(monster, design, monster.path in bosses, None if level is None else int(level))
         if edits:
             plans.append((monster, edits))
     return plans
@@ -104,6 +126,8 @@ def verify(design_directory: Path, server: Path) -> list[str]:
                  for monster, planned in plan_experience(design, server)]
     problems += [f"{monster.path.name}: {len(edits)} drop values are not the design's"
                  for monster, edits in plan_drops(design_directory, server)]
+    problems += [f"{monster.path.name}: {len(edits)} combat values are not the design's"
+                 for monster, edits in plan_combats(design_directory, server)]
     problems += [f"{path.name}: the shop lists need the shops command" for path, _, _ in plan_shops(server)]
     return problems
 
@@ -163,6 +187,23 @@ def command_drops(arguments: argparse.Namespace) -> int:
     return 0
 
 
+def command_combat(arguments: argparse.Namespace) -> int:
+    plans = plan_combats(arguments.design, arguments.server)
+    for monster, edits in plans:
+        changes = ", ".join(f"{monster.text[start:end]} -> {text}" for start, end, text in sorted(edits))
+        print(f"{monster.path.name:36s} L{monster.level:<4d} {changes}")
+    print(f"{len(plans)} monsters change")
+    if arguments.apply:
+        locked = [monster.path.name for monster, _ in plans if not os.access(monster.path, os.W_OK)]
+        if locked:
+            print(f"Nothing applied: read-only files {', '.join(locked)}")
+            return 1
+        for monster, edits in plans:
+            write_text(monster.path, apply_edits(monster.text, edits))
+        print(f"Applied to {arguments.server / 'GameServer' / 'Monster'}")
+    return 0
+
+
 def command_shops(arguments: argparse.Namespace) -> int:
     plans = plan_shops(arguments.server)
     for path, text, edits in plans:
@@ -205,6 +246,11 @@ def main(argv: list[str] | None = None) -> int:
     drops.add_argument("--design", type=Path, default=DESIGN)
     drops.add_argument("--apply", action="store_true")
     drops.set_defaults(run=command_drops)
+    combat = commands.add_parser("combat")
+    combat.add_argument("--server", type=Path, required=True)
+    combat.add_argument("--design", type=Path, default=DESIGN)
+    combat.add_argument("--apply", action="store_true")
+    combat.set_defaults(run=command_combat)
     shops = commands.add_parser("shops")
     shops.add_argument("--server", type=Path, required=True)
     shops.add_argument("--apply", action="store_true")
