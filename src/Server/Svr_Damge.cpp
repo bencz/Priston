@@ -39,6 +39,7 @@
 #include "svr_Damage.h"
 #include "game/skills/SkillPlays.h"
 #include "game/combat/damage.h"
+#include "game/combat/CombatRules.h"
 
 #define	PK_POWER_DIVIDE	5
 #define	PK_SCORE_DIVIDE	10
@@ -64,7 +65,6 @@ WORD	rsDefaultDamage[10][2] = {
 int	dm_Critical_Temp;			//크리티컬 값 임시 보관
 int dm_SkillCode_Temp;			//스킬코드 임시보관
 //실제 크리티컬 
-int GetCritical( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , int Critical_Hit );
 int GetCritical2( rsPLAYINFO *lpPlayInfo , rsPLAYINFO *lpPlayInfo2 , int Critical_Hit );
 
 //캐릭터 데미지 기록
@@ -582,18 +582,16 @@ int rsRecvAttackData_Old( rsPLAYINFO *lpPlayInfo , TRANS_ATTACKDATA *lpTransAtta
 
 							}
 
-							cnt = ( lpTransAttackData->Power * lpChar->smCharInfo.Absorption )/100;
-							cnt = lpTransAttackData->Power-cnt;
+							cnt = Priston::Combat::AbsorbPercent( lpTransAttackData->Power , lpChar->smCharInfo.Absorption );
 
 							Dmg2 = lpTransAttackData->Power;
 							Dmg3 = cnt;
 							Dmg4 = cnt;
 
 							//자기보다 레벨이 큰 몬스터를 한방에 죽이는 경우
-							if ( (lpChar->smCharInfo.Life[1]/4)<cnt &&
-								lpChar->smCharInfo.Level>lpPlayInfo->smCharInfo.Level ) {
+							if ( Priston::Combat::HitIsCut( cnt , lpChar->smCharInfo.Life[1] , lpChar->smCharInfo.Level , lpPlayInfo->smCharInfo.Level ) ) {
 
-								cnt = GetRandomPos( lpChar->smCharInfo.Life[1]/8 , lpChar->smCharInfo.Life[1]/4 );
+								cnt = GetRandomPos( Priston::Combat::CutHitLeast( lpChar->smCharInfo.Life[1] ) , Priston::Combat::CutHitMost( lpChar->smCharInfo.Life[1] ) );
 							}
 
 							if ( cnt>0 ) {
@@ -1545,7 +1543,7 @@ int RecvRangeAttack_User( rsPLAYINFO *lpPlayInfo , TRANS_SKIL_ATTACKDATA *lpTran
 
 							case SKILL_PLAY_PERFORATION:			//퍼포레이션
 								if ( (rand()%100)<GetCritical2( lpPlayInfo , lpCharInfo , dm_Critical_Temp ) ) {
-									pow = (pow*170)/100;						//크리티컬 공격가중
+									pow = Priston::Combat::CriticalPower(pow);						//크리티컬 공격가중
 #ifdef DISP_DAMAGE
 ///////////////////////// 디버그용 데미지 적용 출력 //////////////////////
 if ( lpPlayInfo->AdminMode>2 ) {
@@ -1587,7 +1585,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 
 							case SKILL_PLAY_CYCLONE_STRIKE:
 								if ( (rand()%100)<GetCritical2( lpPlayInfo , lpCharInfo , dm_Critical_Temp ) ) {
-									pow = (pow*170)/100;						//크리티컬 공격가중
+									pow = Priston::Combat::CriticalPower(pow);						//크리티컬 공격가중
 #ifdef DISP_DAMAGE
 ///////////////////////// 디버그용 데미지 적용 출력 //////////////////////
 if ( lpPlayInfo->AdminMode>2 ) {
@@ -2011,7 +2009,7 @@ int RecvRangeAttack( rsPLAYINFO *lpPlayInfo , TRANS_SKIL_ATTACKDATA *lpTransSkil
 
 							case SKILL_PLAY_PERFORATION:			//퍼포레이션
 								if ( (rand()%100)<GetCritical( lpPlayInfo , lpChar , dm_Critical_Temp ) ) {
-									pow = (pow*170)/100;						//크리티컬 공격가중
+									pow = Priston::Combat::CriticalPower(pow);						//크리티컬 공격가중
 #ifdef DISP_DAMAGE
 ///////////////////////// 디버그용 데미지 적용 출력 //////////////////////
 if ( lpPlayInfo->AdminMode>2 ) {
@@ -2058,7 +2056,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 
 							case SKILL_PLAY_CYCLONE_STRIKE:
 								if ( (rand()%100)<GetCritical( lpPlayInfo , lpChar , dm_Critical_Temp ) ) {
-									pow = (pow*170)/100;						//크리티컬 공격가중
+									pow = Priston::Combat::CriticalPower(pow);						//크리티컬 공격가중
 #ifdef DISP_DAMAGE
 ///////////////////////// 디버그용 데미지 적용 출력 //////////////////////
 if ( lpPlayInfo->AdminMode>2 ) {
@@ -2084,8 +2082,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 
 						Dmg3 = pow;
 
-						pow -= ( pow * lpChar->smCharInfo.Absorption )/100;
-						//pow = lpTransSkilAttackData->Power-pow;
+						pow = Priston::Combat::AbsorbPercent( pow , lpChar->smCharInfo.Absorption );
 
 						Dmg4 = pow;
 
@@ -2182,8 +2179,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 							}
 						}
 
-						pow = ( lpTransSkilAttackData->Power * lpChar->smCharInfo.Absorption )/100;
-						pow = lpTransSkilAttackData->Power-pow;
+						pow = Priston::Combat::AbsorbPercent( lpTransSkilAttackData->Power , lpChar->smCharInfo.Absorption );
 
 						lpChar->PlayStunCount = 0;			//중립모드 해제
 
@@ -2233,8 +2229,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 						}
 						else if ( lpTransSkilAttackData->AttackState==5 ) {
 							//쉴드 스트라이크
-							pow = ( lpTransSkilAttackData->Power * lpChar->smCharInfo.Absorption )/100;
-							pow = lpTransSkilAttackData->Power-pow;
+							pow = Priston::Combat::AbsorbPercent( lpTransSkilAttackData->Power , lpChar->smCharInfo.Absorption );
 							if ( pow>0 ) {
 								//명중 ( 공격 성공 )
 								AddSaturated( lpChar->smCharInfo.Life[0] , -static_cast<long long>(pow) );
@@ -2346,8 +2341,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 								pow -= ((pow*rs)/100);
 							}
 							Dmg2 = pow;
-							pow -= ( pow * lpChar->smCharInfo.Absorption )/100;
-							//pow = lpTransSkilAttackData->Power-pow;
+							pow = Priston::Combat::AbsorbPercent( pow , lpChar->smCharInfo.Absorption );
 							Dmg3 = pow;
 
 
@@ -4679,12 +4673,12 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 			if ( (rand()%100)<GetCritical( lpPlayInfo , lpChar , lpTransAttackData->Critical[0] ) ) {
 				TransAttackData.AttackState = (TransAttackData.AttackState&0xFFFF0000)+2;		//크리티컬 처리
 				pow = TransAttackData.Power;
-				TransAttackData.Power = (pow*170)/100;						//크리티컬 공격가중
+				TransAttackData.Power = Priston::Combat::CriticalPower(pow);						//크리티컬 공격가중
 
 				//어세신 아이
 				if ( lpPlayInfo->dwSkill_AssassinEye_Time ) {
 					if ( lpPlayInfo->dwSkill_AssassinEye_Time>dwPlayServTime ) {	
-						TransAttackData.Power = (pow*(170+SkillLevels<SKILL_ASSASSIN_EYE, SkillColumn::AddCritical>()[ lpPlayInfo->dwSkill_AssassinEye_Param ]))/100;						//크리티컬 공격가중
+						TransAttackData.Power = Priston::Combat::CriticalPower( pow , SkillLevels<SKILL_ASSASSIN_EYE, SkillColumn::AddCritical>()[ lpPlayInfo->dwSkill_AssassinEye_Param ] );						//크리티컬 공격가중
 					}
 					else {
 						lpPlayInfo->dwSkill_AssassinEye_Time = 0;
@@ -4752,12 +4746,12 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 				if ( (rand()%100)<GetCritical2( lpPlayInfo , lpPlayInfo2 , lpTransAttackData->Critical[0] ) ) {
 					TransAttackData.AttackState = (TransAttackData.AttackState&0xFFFF0000)+2;		//크리티컬 처리
 					pow = TransAttackData.Power;
-					TransAttackData.Power = (pow*170)/100;						//크리티컬 공격가중
+					TransAttackData.Power = Priston::Combat::CriticalPower(pow);						//크리티컬 공격가중
 
 					//어세신 아이
 					if ( lpPlayInfo->dwSkill_AssassinEye_Time ) {
 						if ( lpPlayInfo->dwSkill_AssassinEye_Time>dwPlayServTime ) {	
-							TransAttackData.Power = (pow*(170+SkillLevels<SKILL_ASSASSIN_EYE, SkillColumn::AddCritical>()[ lpPlayInfo->dwSkill_AssassinEye_Param ]))/100;						//크리티컬 공격가중
+							TransAttackData.Power = Priston::Combat::CriticalPower( pow , SkillLevels<SKILL_ASSASSIN_EYE, SkillColumn::AddCritical>()[ lpPlayInfo->dwSkill_AssassinEye_Param ] );						//크리티컬 공격가중
 						}
 						else {
 							lpPlayInfo->dwSkill_AssassinEye_Time = 0;
@@ -5327,7 +5321,7 @@ int rsSetSkillRangeAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTAC
 				//크리티컬 처리
 				if ( lpTransRangeAttack->Critical[0] ) {
 					if ( (rand()%100)<GetCritical( lpPlayInfo , lpChar , lpTransRangeAttack->Critical[0] ) ) {
-						lpTransAttackData->Power = (lpTransAttackData->Power*170)/100;
+						lpTransAttackData->Power = Priston::Combat::CriticalPower(lpTransAttackData->Power);
 
 #ifdef DISP_DAMAGE
 ///////////////////////// 디버그용 데미지 적용 출력 //////////////////////

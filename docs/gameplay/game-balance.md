@@ -15,16 +15,20 @@ its own beyond the formulas described in [experience-and-progression.md](experie
 |---|---|
 | `tools/balance/design/experience.json` | Level cap, hours to reach the anchor levels at x1, kills an hour, a normal kill's experience by level, a boss's worth in kills, per-file overrides. |
 | `tools/balance/curve.py` | The curve: minutes per level (monotone cubic through the anchors), level costs, thresholds, the `LevelTable.h` text. |
-| `tools/balance/design/drops.json` | A normal kill's gold by level (`gold_per_kill`: level 1, growth, spread) and a boss's gold in kills. |
+| `tools/balance/design/drops.json` | A normal kill's gold by level (`gold_per_kill`: level 1, growth, spread), a boss's gold in kills, and the special items (premium, time-limited, boss and event equipment) that stay out of the equipment chains. |
 | `tools/balance/drops.py` | Drop tables read as the server reads them, their repairs, the gold plan and the equipment chains. |
 | `tools/balance/design/combat.json` | Curves of life, attack, defence, absorption and accuracy by level, the band a normal monster keeps within, the level it starts at, a boss's life and least attack. |
 | `tools/balance/combat.py` | The combat plan: each stat of a monster against its curve. |
 | `tools/balance/design/fields.json` | Every field's entry level (the fields it does not name are open). |
 | `tools/balance/fields.py` | Field numbers and stages from `src/game/world/fields/*.cpp`, the spawns' weighted median level, the `FieldLevelTable.h` text. |
 | `tools/balance/shops.py` | NPC shop lists (`*무기판매`, `*방어구판매`, `*잡화판매` in `GameServer/NPC/*.npc`). |
+| `tools/balance/design/players.json` | Each class's typical build: its gear families, its stat weights, the share of the points kept for them, the tier from each level. |
+| `tools/balance/players.py` | Runs the builds through `PristonBalanceModel` and measures them against the monsters of each field. |
+| `tools/BalanceModel.cpp` | `PristonBalanceModel`, a console build of the server role: the game's own stat pipeline, item definitions and combat rules, asked one request a line. |
 | `tools/balance/gamedata.py` | Reads and rewrites the server's CP949 data: monster definitions (`*.inf`) and spawn files (`*.spm`), the server's load order and name resolution. |
 | `tools/balance/balance.py` | The commands below. |
 | `tools/tests/test_balance.py` | Regression tests (CTest `game-balance`), on generated data only. |
+| `tools/tests/test_balance_model.py` | `PristonBalanceModel` on the original data of `tests/assets_test/Server` (CTest `balance-model`); `tests/CombatRulesTests.cpp` holds the shared damage rules and hit chances (CTest `combat-rules`). |
 
 ## Commands
 
@@ -35,6 +39,7 @@ py tools/balance/balance.py drops --server bin/Server [--apply]
 py tools/balance/balance.py combat --server bin/Server [--apply]
 py tools/balance/balance.py fields --server bin/Server
 py tools/balance/balance.py shops --server bin/Server [--apply]
+py tools/balance/balance.py players --server bin/Server [--variant shop|perfect] [--builds]
 py tools/balance/balance.py verify --server bin/Server
 ```
 
@@ -48,6 +53,9 @@ py tools/balance/balance.py verify --server bin/Server
 - `fields` writes `src/game/world/FieldLevelTable.h` (`FieldLimitLevel_Table`) and prints each field's entry level
   beside its spawns' median level.
 - `shops` rewrites the NPC shop lists (below).
+- `players` prints, for every field with spawns, each class's normal attacks a kill takes and kills one life lasts
+  (below); `--builds` also prints each build every ten levels. It runs `PristonBalanceModel` from the server directory
+  (built into `bin/Server`; `--model` names another).
 - `verify` fails when a spawn file names a monster that no definition has, a spawn boss's name belongs to more than
   one definition, a monster's experience, drops or combat stats are not the design's, a shop list needs `shops`, the
   field design names a field that is not configured, or `FieldLevelTable.h` is not the design's. Run it after
@@ -94,9 +102,12 @@ is left alone.
 **Equipment** (weapons, armour and robes, boots, gloves, shields, amulets, armlets, rings `or1`, orbs) moves along its
 chain (the family by code: `wa1`, `ds1`, ...; armour continues from `da1` into `da3`, robes from `da2` into `da4`) by
 the same number of levels for the whole table, so its median required level reaches the monster's level (within 5)
-and the rarer lines stay above the common ones. An item moves to the chain's highest item at or below its new level;
-when a chain ends the rest of the table still moves. Potions, forces, sheltoms, crystals, boss rings (`or2`) and
-items without a required level keep their codes.
+and the rarer lines stay above the common ones. An item moves to the chain's highest level at or below its new level;
+where that level has several items (the five level-80 axes), a moving item takes the first of them (by code) the
+table does not hold yet, so a table keeps different items while the level has enough. When a chain ends the rest of the table still moves. Potions, forces,
+sheltoms, crystals, boss rings (`or2`), items without a required level and the design's special items (premium and
+time-limited copies such as `wa151` eXtreme Axe (5H), boss and event equipment such as `db130` Mokova Boots) keep
+their codes, and no item moves onto a special one.
 
 An override's `level` also sets the level of the monster's gold, equipment and combat stats.
 
@@ -124,6 +135,34 @@ Each stat follows a curve `level_1 x growth^(level-1)` fitted to the monsters th
 
 Life is a 32-bit int (`smCHAR_INFO::Life`), so a boss's life is not held to the old 16-bit 32,767: Kelvezu and Greedy
 (level 130) have 551,000, Turtledragon (109) 167,000, Fury (100) 99,800.
+
+## Players
+
+`players` measures each class against the monsters it hunts, with the game's own rules: `PristonBalanceModel`
+(`tools/BalanceModel.cpp`, built with the server) loads `GameServer/OpenItem` with the server's parser and answers one
+request a line on standard input.
+
+- `allow <code>...` limits the gear to the obtainable items: what the NPC shops sell and what the monsters that spawn
+  (bosses aside) drop, the design's special items aside.
+- `player <job> <level> <tier> <shop|perfect> <reserve> <5 weights> <families>` builds the class: its starting
+  stats, the level's points with every level quest done (`GetStatePoint_LevelQuest`), and for each gear family in
+  order the highest-level obtainable item the class may wear (`CharOnlySetItem`), made as an NPC shop sells it
+  (`SetLowerItem`) or perfect with the class's spec (`CreatePerfectItem`), whose stat requirements are paid from the
+  points while `reserve` percent of them stays for the weights; the rest goes by the weights. The equipped character
+  goes through `cINVENTORY::SetItemToChar`, and the answer is its derived stats.
+- `versus <level> <life> <attack min> <attack max> <defence> <absorption> <accuracy>` sets the last character's
+  normal attack against a monster: the hit chance (`sinGetAccuracy`, a hit on an equal roll), the critical chance
+  (`GetCritical`, none with a staff or a phantom: `WeaponCanCritical`) and the damage a landed hit deals on average over the power range (`Priston::Combat`: 170% on a
+  critical, the monster's absorption a percent, the cut of a hit on a stronger monster); and the monster's attack on
+  the character: its hit chance (`sinGetMonsterAccuracy`), the block
+  chance (`sinGetBlockRating`, at most 50 with a shield) and the damage after the character's absorption, which is
+  taken from the hit.
+
+For each field the character is at the weighted median level of the spawns, and every monster counts by its spawn
+weight: the attacks a kill takes are its life over the damage an attack deals on average (misses included); the kills
+one life lasts are the character's life over the damage the monster deals meanwhile, one monster attack for each of
+the character's. The model has no skills, aging, potions or attack rates, and does not cut the power of a hit on a
+monster more than 20 levels above the character (the server's level-gap guard).
 
 ## Fields
 

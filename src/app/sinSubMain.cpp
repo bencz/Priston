@@ -1269,70 +1269,58 @@ int sinGetAC(int AC)
 }
 
 int cnt  = 0;
-int AC_R = 0;    //계산으로 나온 값 
-int RealAC=0;    //테이블에서 나온 실제 수치 
 int Result=0;
 float fDesLV = 0;
 float fMyLV  = 0;
-float fWeifht[2] = {0,0};
 
 
-//명중률을 리턴한다 (정확하다) (무게의 요인이있으니 의심하지마세요)
+// The Accuracy_Table chance of an attack rating against a defence, the difference scaled by the caller: the chance of
+// the row whose range holds it, the table's first chance below the table and its last above it.
+static int AccuracyTableChance(int difference)
+{
+	if ( difference < Accuracy_Table[1][0] )
+		return Accuracy_Table[1][1];
+	int row = 1;
+	while ( Accuracy_Table[row+1][1] ) {
+		if ( difference <= Accuracy_Table[row+1][0] )
+			return Accuracy_Table[row+1][1];
+		row++;
+	}
+	return Accuracy_Table[row][1];
+}
+
+// A player's chance to hit a defender: the rating difference times 1.4 outside -190..2100 gives 50 or 95.
+static int RatingChance(int attackRating , int defence)
+{
+	const int difference = (int)(((float)attackRating - (float)defence)*1.4);
+	if ( difference < -190 )
+		return 50;
+	if ( difference > 2100 )
+		return 95;
+	return AccuracyTableChance( difference );
+}
+
 int sinGetAccuracy(int desLV , int desDefense)
 {
-	cnt = 0;
-	AC_R = (int)(((float)sinChar->Attack_Rating - (float)desDefense)*1.4);
-
-	while(1){
-		if(AC_R <-190){
-			RealAC = 50;
-			break;
-		}
-		if(AC_R >2100){
-			RealAC = 95;
-			break;
-		}
-		if(Accuracy_Table[cnt][1] == 0)break; 
-		if( AC_R >= Accuracy_Table[cnt][0] && AC_R <= Accuracy_Table[cnt+1][0] ){
-			RealAC = Accuracy_Table[cnt+1][1];	
-			break;
-
-		}
-		cnt++;
-	}
+	const int chance = RatingChance( sinChar->Attack_Rating , desDefense );
 	fDesLV = (float)desLV;
 	fMyLV  = (float)sinChar->Level;
-	fWeifht[0] = sinChar->Weight[0];
-	fWeifht[1] = sinChar->Weight[1];
 
-
-	//Result = (int)(RealAC - (((fDesLV - fMyLV)/100)*28)-(( fWeifht[0] / fWeifht[1])*3));
-	Result = (int)(RealAC - ((fDesLV - fMyLV)/100)*28);
+	Result = (int)(chance - ((fDesLV - fMyLV)/100)*28);
 
 	if(Result < 30) Result = 30;
 	if(Result > 95) Result = 95;
 	return Result;
 }
 
-//몬스터 명중률  
-int sinGetMonsterAccuracy(int MonsterLV , int MonsterAttack_Rating) 
+// A monster's chance to hit the player.
+int sinGetMonsterAccuracy(int MonsterLV , int MonsterAttack_Rating)
 {
-	cnt = 0;
-	AC_R = (MonsterAttack_Rating - sinChar->Defence)*2;
-
-	while(1){
-		if(Accuracy_Table[cnt][0] == 0)break;
-		if( AC_R > Accuracy_Table[cnt][0] && AC_R < Accuracy_Table[cnt+1][0] ){
-			RealAC = Accuracy_Table[cnt+1][1];	
-			break;
-
-		}
-		cnt++;
-	}
+	const int chance = AccuracyTableChance( (MonsterAttack_Rating - sinChar->Defence)*2 );
 	fDesLV = (float)sinChar->Level;
 	fMyLV  = (float)MonsterLV;
 
-	Result = (int)(RealAC - ((fDesLV - fMyLV)/100)*50);
+	Result = (int)(chance - ((fDesLV - fMyLV)/100)*50);
 
 	if(Result < 30) Result = 30;
 	if(Result > 95) Result = 95;
@@ -1340,33 +1328,14 @@ int sinGetMonsterAccuracy(int MonsterLV , int MonsterAttack_Rating)
 	return Result;
 }
 
-//몬스터 VS 몬스터 명중률
+// One actor's chance to hit another (monsters and summons fighting each other).
 int sinGetPVPAccuracy(int MyLevel , int MyAttack_Rating , int DesLevel , int DesDefense)
 {
-	cnt = 0;
-	AC_R = (int)(((float)MyAttack_Rating - (float)DesDefense)*1.4);
-
-	while(1){
-		if(AC_R <-190){
-			RealAC = 50;
-			break;
-		}
-		if(AC_R >2100){
-			RealAC = 95;
-			break;
-		}
-		if(Accuracy_Table[cnt][1] == 0)break; 
-		if( AC_R > Accuracy_Table[cnt][0] && AC_R < Accuracy_Table[cnt+1][0] ){
-			RealAC = Accuracy_Table[cnt+1][1];	
-			break;
-
-		}
-		cnt++;
-	}
+	const int chance = RatingChance( MyAttack_Rating , DesDefense );
 	fDesLV = (float)DesLevel;
 	fMyLV  = (float)MyLevel;
 
-	Result = (int)(RealAC - ((fDesLV - fMyLV)/100)*28);
+	Result = (int)(chance - ((fDesLV - fMyLV)/100)*28);
 
 	if(Result < 30) Result = 30;
 	if(Result > 95) Result = 95;

@@ -20,6 +20,11 @@
     balance.py shops --server DIR [--apply]
         Removes the codes that name no item from the NPC shops and sells each life potion's mana potion of the
         same tier beside it; with --apply rewrites DIR/GameServer/NPC.
+    balance.py players --server DIR [--design DIR] [--model FILE] [--variant shop|perfect] [--builds]
+        Builds every class of design/players.json with PristonBalanceModel (built into DIR), wearing only what the
+        NPC shops sell and the spawned monsters (bosses aside) drop, and prints, for each field
+        with spawns, the normal attacks a kill takes and the kills one full life lasts (at one monster attack for each
+        of the player's) at the field's median spawn level; --builds also prints each class's build every ten levels.
     balance.py verify --server DIR [--design DIR]
         Fails when a spawn file names a monster no definition has, a spawn boss's name belongs to more than one
         definition (the server would spawn the last), a monster's experience, drops or combat stats are not the
@@ -38,8 +43,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from combat import CombatDesign, plan_combat  # noqa: E402
 from curve import ExperienceDesign, level_table_header  # noqa: E402
 from drops import DropDesign, apply_edits, catalogue_codes, item_codes, load_items, plan_monster, plan_repairs  # noqa: E402
-from fields import FieldDesign, field_medians, field_stages, field_table_text, plan_entries  # noqa: E402
+from fields import FieldDesign, field_medians, field_stages, field_table_text, plan_entries, spawns_by_stage  # noqa: E402
 from gamedata import Monster, load_monsters, load_spawns, spawn_bosses, write_text  # noqa: E402
+from players import Model, PlayerDesign, matchup, obtainable_items, spawn_fights  # noqa: E402
 from shops import load_shops, plan_shop  # noqa: E402
 
 TOOL = Path(__file__).resolve().parent
@@ -260,6 +266,47 @@ def command_shops(arguments: argparse.Namespace) -> int:
     return 0
 
 
+def command_players(arguments: argparse.Namespace) -> int:
+    design = PlayerDesign.load(arguments.design / "players.json")
+    spawns = load_spawns(arguments.server / "GameServer" / "Field")
+    monsters = load_monsters(arguments.server / "GameServer" / "Monster")
+    stages = field_stages(FIELD_CONFIGURATIONS)
+    medians = field_medians(stages, spawns, monsters)
+    by_stage = spawns_by_stage(spawns)
+    level_max = ExperienceDesign.load(arguments.design / "experience.json").level_max
+    executable = arguments.model or arguments.server / ("PristonBalanceModel.exe" if os.name == "nt" else "PristonBalanceModel")
+    model = Model(executable, arguments.server)
+    try:
+        model.allow(obtainable_items(monsters, spawns, spawn_bosses(monsters, spawns),
+                                     load_shops(arguments.server / "GameServer" / "NPC"),
+                                     DropDesign.load(arguments.design / "drops.json").special_items))
+        if arguments.builds:
+            for build in design.classes:
+                print(build.name)
+                for level in [1] + list(range(10, level_max + 1, 10)):
+                    player = model.player(build, level, design.tier(level), arguments.variant, design.reserve)
+                    print(f"  L{level:3d} stats {player['stats']} damage {player['damage'][0]}-{player['damage'][1]} "
+                          f"rating {player['attack_rating']} crit {player['critical']} defence {player['defence']} "
+                          f"absorb {player['absorption']} block {player['block']} life {player['life']} "
+                          f"items {' '.join(player['items'])}" + (f" unworn {' '.join(player['unworn'])}" if player['unworn'] else ""))
+        print("Normal attacks a kill takes / kills one life lasts")
+        print(f"{'field':34s} {'lvl':>4s} " + " ".join(f"{build.name[:11]:>12s}" for build in design.classes))
+        for field in sorted(medians, key=lambda number: medians[number]):
+            level = round(medians[field])
+            fights = spawn_fights(by_stage[stages[field].lower()], monsters)
+            if not fights:
+                continue
+            cells = []
+            for build in design.classes:
+                player = model.player(build, level, design.tier(level), arguments.variant, design.reserve)
+                result = matchup(player, [(monster, model.versus(monster), weight) for monster, weight in fights])
+                cells.append(f"{min(result.attacks_to_kill, 999):5.1f}/{min(result.kills_per_life, 999):5.1f} ")
+            print(f"{field:3d} {stages[field]:30s} {level:4d} " + " ".join(cells))
+    finally:
+        model.close()
+    return 0
+
+
 def command_verify(arguments: argparse.Namespace) -> int:
     problems = verify(arguments.design, arguments.server) + verify_fields(arguments.design)
     for problem in problems:
@@ -299,6 +346,13 @@ def main(argv: list[str] | None = None) -> int:
     shops.add_argument("--server", type=Path, required=True)
     shops.add_argument("--apply", action="store_true")
     shops.set_defaults(run=command_shops)
+    players = commands.add_parser("players")
+    players.add_argument("--server", type=Path, required=True)
+    players.add_argument("--design", type=Path, default=DESIGN)
+    players.add_argument("--model", type=Path)
+    players.add_argument("--variant", choices=("shop", "perfect"), default="shop")
+    players.add_argument("--builds", action="store_true")
+    players.set_defaults(run=command_players)
     check = commands.add_parser("verify")
     check.add_argument("--server", type=Path, required=True)
     check.add_argument("--design", type=Path, default=DESIGN)

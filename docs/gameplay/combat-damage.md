@@ -16,6 +16,7 @@ This document describes how combat hit resolution and damage calculation work in
 | `src/server/svr_Damage.h` | Server-side function declarations |
 | `src/network/protocol/smPacket.h` | Packet structs (`TRANS_ATTACKDATA`, `TRANS_ATTACKDATA2`, `TRANS_SKIL_ATTACKDATA`, `TRANS_SKIL_ATTACKDATA2`) and `rsPLAYINFO` fields for limits and anti-cheat |
 | `src/app/sinSubMain.cpp` | `sinGetAccuracy()` and `sinGetMonsterAccuracy()` — hit-chance formulas used by the client |
+| `src/game/combat/CombatRules.h` | `Priston::Combat`: the critical power, a monster's percent absorption, a player's flat absorption, the cut of a hit on a stronger monster and the shield's block limit, shared by the client, the server and the balance model |
 | `src/game/items/sinInvenTory.h` | Element type constants (`sITEMINFO_BIONIC` through `sITEMINFO_NONE`) |
 | `src/app/config/fileread.cpp` | `GetRandomPos(Min, Max)` — uniform random in `[Min, Max]` |
 | `src/game/actors/character.h` | `smCHAR_INFO` struct fields referenced throughout |
@@ -55,7 +56,7 @@ This document describes how combat hit resolution and damage calculation work in
 | `AttackSize` | `int` | Attack radius (client sends `48 * fONE = 48 * 256`) |
 | `Power[2]` | `short[2]` | Total weapon damage `[Min, Max]` = `smCharInfo.Attack_Damage[0..1]` |
 | `Power2[2]` | `short[2]` | Weapon-only damage range (total minus stat bonuses; used for skill checks) |
-| `Critical[0]` | `short` | Critical hit chance (weapon-specific; 0 when using non-critical weapons) |
+| `Critical[0]` | `short` | Critical hit chance: `Critical_Hit`, 0 with a staff or a phantom in hand (`Priston::Combat::WeaponCanCritical`) |
 | `Critical[1]` | `short` | Attacker's primary stat (Strength / Spirit / Dexterity depending on job) |
 | `SkillCode` | `int` | Encoded skill: bits 0–7 = skill ID, bits 8–11 = skill level (1-indexed), bits 12–15 = extra param |
 | `dwTime` | `DWORD` | Client timestamp (`dwPlayTime`) |
@@ -284,10 +285,10 @@ int GetCritical( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , int Critical_Hit ) {
 - **Critical hit chance** = `Critical[0]` (from packet) + level-difference adjustment.
 - Capped at **70%** maximum.
 - Minimum not explicitly clamped (can go negative → never crits).
-- **On crit**: `AttackState` lower bits set to `2`; `Power = Power * 170 / 100` (×1.7 damage multiplier). `src/server/Svr_Damge.cpp:4447–4450`.
+- **On crit**: `AttackState` lower bits set to `2`; `Power = Priston::Combat::CriticalPower(Power)` (×1.7).
 - AssassinEye skill (`SKILL_PLAY_ASSASSIN_EYE`, Pikeman) applies `SKILL_ASSASSIN_EYE.MonsterSubCritical[Point]` to reduce target's received crit chance.
 - War Cry (Martial Artist) on the monster subtracts its negative `WarCryCritical` from a positive chance, raising it.
-- AssassinEye buff on attacker adds extra crit damage: `Power = pow * (170 + SKILL_ASSASSIN_EYE.AddCritical[param]) / 100` (`src/server/Svr_Damge.cpp:4455`).
+- AssassinEye buff on attacker adds extra crit damage: `Power = Priston::Combat::CriticalPower(pow, SKILL_ASSASSIN_EYE.AddCritical[param])`, `pow * (170 + AddCritical) / 100` (`rsRecvAttackData`, single-target and PvP).
 
 For PvP (`GetCritical2`, `src/server/Svr_Damge.cpp:3962`):
 ```c
@@ -358,19 +359,15 @@ Called from `rsRecvRangeAttackData()` after `RecvRangeAttack()`. Applies fire/li
 ### 7. Absorption Deduction
 
 ```c
-// src/server/Svr_Damge.cpp:362-363
-cnt = (lpTransAttackData->Power * lpChar->smCharInfo.Absorption) / 100;
-cnt = lpTransAttackData->Power - cnt;    // cnt = actual damage taken
-// Then: lpChar->smCharInfo.Life[0] -= cnt  (src/server/Svr_Damge.cpp:417)
+cnt = Priston::Combat::AbsorbPercent( lpTransAttackData->Power , lpChar->smCharInfo.Absorption );
+// = Power - Power * Absorption / 100; then lpChar->smCharInfo.Life[0] -= cnt
 ```
 
-In area attack path (`RecvRangeAttack`, case 0/state 0):
-```c
-pow -= (pow * lpChar->smCharInfo.Absorption) / 100;
-Life[0] -= pow;
-```
+The area paths (`RecvRangeAttack`) and the monsters' attacks on monsters use the same `AbsorbPercent`.
 
-Absorption is an integer percentage `[0, 100]`. At 0% absorption all damage passes through; at 100% all damage is absorbed.
+A monster's absorption is an integer percentage `[0, 100]`; a player's is not: it is subtracted from a monster's
+hit (see [Hit chances](#hit-chances)). At a monster's 0% absorption all damage passes through; at 100% all of it is
+absorbed.
 
 Note: `Berserker` passive applies `SKILL_BERSERKER.SubAbsorb[param]` to PvP targets in `rsSendAttackUser()` (flat subtraction from power, checked after forwarding), and similarly in the PvP passive skill block at `src/server/Svr_Damge.cpp:1016–1025`.
 
@@ -396,11 +393,8 @@ if (cnt > 20) {
 ### 9. Large Single-Hit Protection
 
 ```c
-// src/server/Svr_Damge.cpp:370-373
-if ((lpChar->smCharInfo.Life[1] / 4) < cnt &&
-     lpChar->smCharInfo.Level > lpPlayInfo->smCharInfo.Level) {
-    cnt = GetRandomPos(lpChar->smCharInfo.Life[1] / 8, lpChar->smCharInfo.Life[1] / 4);
-}
+if ( Priston::Combat::HitIsCut( cnt , lpChar->smCharInfo.Life[1] , lpChar->smCharInfo.Level , lpPlayInfo->smCharInfo.Level ) )
+    cnt = GetRandomPos( Priston::Combat::CutHitLeast( Life[1] ) , Priston::Combat::CutHitMost( Life[1] ) );  // Life/8 .. Life/4
 ```
 
 If a single hit would exceed 25% of a higher-level target's max HP, it is capped at a random value between 12.5% and 25% of max HP. This prevents one-shot kills on targets significantly higher level than the attacker.
@@ -418,27 +412,29 @@ rnd = rand() % 100;
 if (rnd > accuracy) return FALSE;  // miss — packet not sent
 ```
 
-### `sinGetAccuracy` formula (`src/app/sinSubMain.cpp:1662`)
+### Hit chances
+
+The three hit chances share one lookup, `AccuracyTableChance(difference)`: the chance of the first row whose bound
+is at or above the difference (a difference above one row's bound and up to the next row's takes the next row's
+chance), the first row's chance (50) below the table and the last row's (95) above it.
 
 ```c
-int sinGetAccuracy(int desLV, int desDefense) {
-    // sinChar points to the local player's smCHAR_INFO
-    AC_R = (int)(((float)sinChar->Attack_Rating - (float)desDefense) * 1.4);
-
-    // Boundary cases:
-    // AC_R < -190 → RealAC = 50
-    // AC_R > 2100 → RealAC = 95
-    // Otherwise: bracketing lookup in Accuracy_Table[][]
-
-    Result = (int)(RealAC - ((desLV - sinChar->Level) / 100.0f) * 28);
-    // Clamp [30, 95]
-    return Result;
+int sinGetAccuracy(int desLV, int desDefense) {        // the player hitting a target
+    difference = (int)((sinChar->Attack_Rating - desDefense) * 1.4);
+    chance = difference < -190 ? 50 : difference > 2100 ? 95 : AccuracyTableChance(difference);
+    Result = (int)(chance - ((desLV - sinChar->Level) / 100.0f) * 28);   // clamped to [30, 95]
 }
+int sinGetMonsterAccuracy(int MonsterLV, int MonsterAttack_Rating) {   // a monster hitting the player
+    chance = AccuracyTableChance((MonsterAttack_Rating - sinChar->Defence) * 2);
+    Result = (int)(chance - ((sinChar->Level - MonsterLV) / 100.0f) * 50); // clamped to [30, 95]
+}
+int sinGetPVPAccuracy(int MyLevel, int MyAttack_Rating, int DesLevel, int DesDefense);  // actor against actor:
+    // sinGetAccuracy's scaling and clamps with the given levels and ratings
 ```
 
-**`Accuracy_Table[][]`** is defined at `src/app/sinSubMain.cpp:62` via `#include "sinTable.h"` and contains 46 bracketing pairs `{AC_R_threshold, RealAC_percent}`. The full table from `src/game/skills/sinTable.h`:
+**`Accuracy_Table[][]`** (`src/app/sinSubMain.cpp`, rows from `src/game/skills/sinTable.h` after a first `{1,1}` row and before the `{0,0}` terminator):
 
-| `AC_R` lower bound | `RealAC` (%) | | `AC_R` lower bound | `RealAC` (%) |
+| Difference up to | Chance (%) | | Difference up to | Chance (%) |
 |---|---|---|---|---|
 | -380 | 50 | | 60 | 75 |
 | -360 | 51 | | 70 | 76 |
@@ -466,27 +462,16 @@ int sinGetAccuracy(int desLV, int desDefense) {
 | 40 | 73 | |
 | 50 | 74 | |
 
-Lookup uses bracketing: if `AC_R >= Accuracy_Table[cnt][0] && AC_R <= Accuracy_Table[cnt+1][0]`, `RealAC = Accuracy_Table[cnt+1][1]`. Hard clamps: `AC_R < -190 → RealAC = 50`; `AC_R > 2100 → RealAC = 95`. The table's first sentinel row is `{1,1}` (unused in the main paths). Terminates on `{0,0}`.
-
-- Returns a hit probability percentage `[30, 95]`.
-- Higher-level defenders shift result down (28% per 100 level difference).
+- Each returns a hit probability percentage `[30, 95]`.
+- A higher-level defender lowers the player's chance (28 points per 100 levels); a player above the monster's level
+  lowers the monster's (50 points per 100 levels).
 - `sinChar` is a module-global pointer to the local player's `smCHAR_INFO`.
 
-### `sinGetMonsterAccuracy` — monster attacking player (`src/app/sinSubMain.cpp:1699`)
-
-```c
-int sinGetMonsterAccuracy(int MonsterLV, int MonsterAttack_Rating) {
-    AC_R = (MonsterAttack_Rating - sinChar->Defence) * 2;
-    // Lookup RealAC in Accuracy_Table
-    fDesLV = (float)sinChar->Level;
-    fMyLV  = (float)MonsterLV;
-    Result = (int)(RealAC - ((fDesLV - fMyLV) / 100) * 50);
-    // Clamp [30, 95]
-    return Result;
-}
-```
-
-Note: the formula shifts result down when the **player** is higher level than the monster (player Level - MonsterLV), unlike `sinGetAccuracy` which subtracts based on defender level.
+The client (`smCHAR::PlayAttack`) rolls the monster's hit as `rand()%100 <= chance` (four times the chance until
+the player has attacked twice), after the evasion skills and the block roll (`sinGetBlockRating`, at most
+`SHIELD_BLOCK_MOST` (50) with a shield). A hit costs `Priston::Combat::AbsorbFlat(power, Absorption)`: the player's
+absorption is subtracted from the monster's power (`PKMODE_ABSORB` percent of it in PK mode), and a landed hit costs
+at least 1.
 
 ---
 

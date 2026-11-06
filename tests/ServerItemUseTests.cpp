@@ -257,6 +257,7 @@ int RunEliteQuestTests();
 int RunDropTableTests();
 int RunMartialArtistSkillServerTests();
 int RunTierFiveSkillServerTests();
+int RunCombatRulesTests();
 
 int main(int argc, char** argv)
 {
@@ -290,6 +291,8 @@ int main(int argc, char** argv)
             return RunBlessCastleStateTests();
         if (argc == 2 && std::string(argv[1]) == "--perfect-items")
             return RunPerfectItemTests();
+        if (argc == 2 && std::string(argv[1]) == "--combat-rules")
+            return RunCombatRulesTests();
         if (argc == 2 && std::string(argv[1]) == "--item-organization")
             return RunItemOrganizationTests();
         if (argc == 2 && std::string(argv[1]) == "--wiki-robes")

@@ -37,6 +37,7 @@
 #include "game/social/clan/cE_CViewClanInfo.h"
 
 #include "game/combat/damage.h"
+#include "game/combat/CombatRules.h"
 #include "Server/svr_Damage.h"
 #include "Server/onserver.h"
 #include "presentation/ui/maps/FullZoomMap.h"		// pluto Try to not open the map when he died
@@ -494,8 +495,7 @@ int smCHAR::SendTransAttack( smCHAR *lpChar , smWINSOCK *lpsmsock , int AttackCo
 	}
 
 	if ( AttackCritcal ) {
-		//크리티컬 힛 ( 공격 파워를 1.5배로 )
-		TransAttackData.Power = (TransAttackData.Power*170)/100;
+		TransAttackData.Power = Priston::Combat::CriticalPower(TransAttackData.Power);
 		TransAttackData.AttackState = 2;			//크리티컬 데미지
 	}
 

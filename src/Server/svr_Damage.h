@@ -24,6 +24,8 @@ int rsCheckSkillLevel( rsPLAYINFO *lpPlayInfo , DWORD dwSkillCode );
 int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA *lpTransAttackData , TRANS_ATTACKDATA2 *lpTransAttackData2 );
 int rsSetSkillRangeAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA *lpTransAttackData , TRANS_SKIL_ATTACKDATA *lpTransSkillAttackData , TRANS_SKIL_ATTACKDATA2 *lpTransRangeAttack );
 int rsSetSkillPlus( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA *lpTransAttackData , TRANS_ATTACKDATA2 *lpTransAttackData2 );
+// The percent chance that the player's hit on the monster is critical.
+int GetCritical( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , int Critical_Hit );
 
 // Next-hit damage bonus and monster sight change (%) of an active Vanish or Blind.
 int StealthDamagePercent( rsPLAYINFO *lpPlayInfo );

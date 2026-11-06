@@ -38,6 +38,7 @@
 #include "game/social/clan/cE_CViewClanInfo.h"
 
 #include "game/combat/damage.h"
+#include "game/combat/CombatRules.h"
 #include "Server/svr_Damage.h"
 #include "Server/onserver.h"
 #include "Server/ChangeJob5QuestServer.h"
@@ -1976,7 +1977,7 @@ Skip_5:
 
 
 							if ( lpTargetChar )
-								cnt -= (cnt*lpTargetChar->smCharInfo.Absorption)/100;
+								cnt = Priston::Combat::AbsorbPercent( cnt , lpTargetChar->smCharInfo.Absorption );
 							else
 								cnt = 0;
 

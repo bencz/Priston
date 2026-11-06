@@ -1,0 +1,17 @@
+{
+  "tiers": {"1": 0, "20": 1, "40": 2, "60": 3},
+  "reserve": 30,
+  "classes": {
+    "Fighter": {"job": 1, "weights": [3, 0, 0, 0, 1], "gear": ["wa1", "ds1", "da1|da3", "db1", "dg1", "oa2", "oa1", "or1", "or1"]},
+    "Mechanician": {"job": 2, "weights": [3, 0, 0, 0, 1], "gear": ["wc1", "ds1", "da1|da3", "db1", "dg1", "oa2", "oa1", "or1", "or1"]},
+    "Archer": {"job": 3, "weights": [0, 0, 0, 3, 1], "gear": ["ws1", "da1|da3", "db1", "dg1", "oa2", "oa1", "or1", "or1"]},
+    "Pikeman": {"job": 4, "weights": [3, 0, 0, 0, 1], "gear": ["wp1", "da1|da3", "db1", "dg1", "oa2", "oa1", "or1", "or1"]},
+    "Atalanta": {"job": 5, "weights": [0, 0, 0, 3, 1], "gear": ["wt1", "ds1", "da1|da3", "db1", "dg1", "oa2", "oa1", "or1", "or1"]},
+    "Knight": {"job": 6, "weights": [3, 0, 0, 0, 1], "gear": ["ws2", "ds1", "da1|da3", "db1", "dg1", "oa2", "oa1", "or1", "or1"]},
+    "Magician": {"job": 7, "weights": [0, 3, 0, 0, 1], "gear": ["wm1", "om1", "da2|da4", "db1", "dg1", "oa2", "oa1", "or1", "or1"]},
+    "Priestess": {"job": 8, "weights": [0, 3, 0, 0, 1], "gear": ["wm1", "om1", "da2|da4", "db1", "dg1", "oa2", "oa1", "or1", "or1"]},
+    "Assassin": {"job": 9, "weights": [3, 0, 0, 0, 1], "gear": ["wd1", "da1|da3", "db1", "dg1", "oa2", "oa1", "or1", "or1"]},
+    "Shaman": {"job": 10, "weights": [0, 3, 0, 0, 1], "gear": ["wn1", "da2|da4", "db1", "dg1", "oa2", "oa1", "or1", "or1"]},
+    "Martial Artist": {"job": 11, "weights": [3, 0, 0, 0, 1], "gear": ["wv1", "da1|da3", "db1", "dg1", "oa2", "oa1", "or1", "or1"]}
+  }
+}

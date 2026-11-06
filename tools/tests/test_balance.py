@@ -131,7 +131,8 @@ class ExperiencePlanTests(unittest.TestCase):
 
 
 ITEMS = {code: Item(code, level, 100) for code, level in
-         (("wa101", 1), ("wa110", 40), ("wa120", 80), ("wa125", 100), ("da101", 1), ("da110", 40), ("da120", 98), ("da124", 102), ("da301", 130),
+         (("wa101", 1), ("wa110", 40), ("wa111", 40), ("wa116", 80), ("wa117", 80), ("wa120", 80), ("wa151", 80),
+          ("wa125", 100), ("ds110", 40), ("ds116", 80), ("da101", 1), ("da110", 40), ("da120", 98), ("da124", 102), ("da301", 130),
           ("pl104", 0))}
 
 
@@ -172,6 +173,21 @@ class DropTests(unittest.TestCase):
         codes = [word.text for line in table.lines if line.kind() == "items" for word in line.words]
         self.assertEqual(codes, ["wa125", "da120", "pl104"])
         self.assertEqual(plan_monster(moved, DROPS, ITEMS, set(ITEMS), boss=False), [], "a balanced table plans more changes")
+
+    def test_a_table_keeps_its_variety_and_never_moves_onto_a_special_item(self):
+        # wa110 and wa111 share level 40 and move to the first and second of level 80's items; wa151 is a
+        # time-limited premium item (design special_items): it keeps its place and nothing moves onto it.
+        monster = table_monster(80, "*아이템카운터\t1\r\n*아이템\t100\twa110 wa111 wa151\r\n")
+        moved = edited(monster, plan_monster(monster, DROPS, ITEMS, set(ITEMS), boss=False))
+        codes = [word.text for line in parse_table(moved).lines if line.kind() == "items" for word in line.words]
+        self.assertEqual(codes, ["wa116", "wa117", "wa151"])
+        # Items of other chains between them change nothing: the second axe still takes the level's next one.
+        mixed = table_monster(80, "*아이템카운터\t1\r\n*아이템\t100\twa110 ds110 ds110 wa111\r\n")
+        moved = edited(mixed, plan_monster(mixed, DROPS, ITEMS, set(ITEMS), boss=False))
+        codes = [word.text for line in parse_table(moved).lines if line.kind() == "items" for word in line.words]
+        self.assertEqual(codes, ["wa116", "ds116", "ds116", "wa117"])
+        self.assertEqual([edit for edit in plan_monster(moved, DROPS, ITEMS, set(ITEMS), boss=False)
+                          if edit[2].startswith("wa")], [])
 
     def test_a_table_without_gold_gets_gold_on_death(self):
         monster = table_monster(130, "*아이템카운터\t6\r\n*아이템\t100\twa120\r\n")

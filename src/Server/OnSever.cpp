@@ -48,6 +48,7 @@
 #include "game/world/StageObjects.h"
 #include "render/scene/RenderMath.h"
 #include "core/GameMath.h"
+#include "game/combat/CombatRules.h"
 #include "render/scene/ProjectedGeometry.h"
 #include "game/actors/character.h"
 #include "app/config/fileread.h"
@@ -30289,7 +30290,7 @@ int rsProcessAttack_SkillHolyReflection( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar
 		if ( rs<=-100 ) rs=-100;
 		pow -= ((pow*rs)/100);
 	}
-	pow -= ( pow * lpChar->smCharInfo.Absorption )/100;
+	pow = Priston::Combat::AbsorbPercent( pow , lpChar->smCharInfo.Absorption );
 
 	if ( pow>0 ) {
 		//명중 ( 공격 성공 )
@@ -30479,8 +30480,7 @@ smCHAR *rsSkillDamage_AroundMonster( smCHAR *lpChar )
 						pw = 0;
 					}
 					else {
-						pw = pow;
-						pw -= (pow*lpTargetChar->smCharInfo.Absorption)/100;
+						pw = Priston::Combat::AbsorbPercent( pow , lpTargetChar->smCharInfo.Absorption );
 					}
 
 					if ( pw>0 ) {

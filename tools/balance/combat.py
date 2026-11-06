@@ -48,7 +48,7 @@ class CombatDesign:
         return max(1, round_significant(value, self.significant_digits) if value >= 100 else round(value))
 
 
-def _stat_numbers(text: str, keys: tuple[str, ...], count: int) -> list[tuple[int, int, int]]:
+def stat_numbers(text: str, keys: tuple[str, ...], count: int) -> list[tuple[int, int, int]]:
     """The words the server reads from the last line of any of the keys (the one it keeps), as (value, start, end);
     empty when one of them is not a whole number (a decimal the server truncates is left as written)."""
     pattern = r"^[ \t]*(?:" + "|".join(re.escape(key) for key in keys) + r")[ \t]+([^\r\n]*)"
@@ -69,7 +69,7 @@ def plan_combat(monster: Monster, design: CombatDesign, boss: bool, level: int |
         return []
     edits = []
     for stat, (keys, count) in STAT_KEYS.items():
-        numbers = _stat_numbers(monster.text, keys, count)
+        numbers = stat_numbers(monster.text, keys, count)
         if not numbers or not all(value > 0 for value, _, _ in numbers):
             continue
         current = sum(value for value, _, _ in numbers) / len(numbers)

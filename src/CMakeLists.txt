@@ -86,6 +86,19 @@ function(priston_add_game_executable target role)
     priston_set_runtime_directory(${target} ${role})
 endfunction()
 
+# A console program of the server role: the server's libraries, definitions and database sources.
+function(priston_add_server_console_executable target)
+    priston_add_game_executable(${target} Server)
+    get_target_property(server_libraries PristonServer LINK_LIBRARIES)
+    get_target_property(server_definitions PristonServer COMPILE_DEFINITIONS)
+    target_link_libraries(${target} PRIVATE ${server_libraries})
+    target_compile_definitions(${target} PRIVATE ${server_definitions})
+    target_sources(${target} PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/Server/gameSQL.cpp"
+        "${PROJECT_SOURCE_DIR}/src/Server/database/ServerPersistence.cpp")
+    set_target_properties(${target} PROPERTIES WIN32_EXECUTABLE FALSE)
+endfunction()
+
 if(PRISTON_BUILD_CLIENT)
     priston_add_game_executable(PristonClient Client)
     target_link_libraries(PristonClient PRIVATE
@@ -122,6 +135,10 @@ if(PRISTON_BUILD_SERVER)
     else()
         target_compile_definitions(PristonServer PRIVATE PRISTON_DATABASE_POSTGRESQL=1)
     endif()
+
+    # tools/balance runs the server's own item and stat rules through this console tool.
+    priston_add_server_console_executable(PristonBalanceModel)
+    target_sources(PristonBalanceModel PRIVATE "${PROJECT_SOURCE_DIR}/tools/BalanceModel.cpp")
 endif()
 
 include("${PROJECT_SOURCE_DIR}/cmake/GameplayTests.cmake")

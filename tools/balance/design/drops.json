@@ -5,5 +5,19 @@
     "spread": 0.25
   },
   "boss_gold_kills": 50,
-  "significant_digits": 3
+  "significant_digits": 3,
+  "special_items": {
+    "time_limited": [
+      "da143", "da144", "da145", "da146", "da243", "da244", "da245", "da246",
+      "db131", "db132", "db134", "oa231", "oa232", "oa234",
+      "wa151", "wa152", "wa153", "wc151", "wc152", "wc153", "wd151", "wd152", "wd153",
+      "wh151", "wh152", "wh153", "wm151", "wm152", "wm153", "wn151", "wn152", "wn153",
+      "wp151", "wp152", "wp153", "ws151", "ws152", "ws153", "ws252", "ws253", "ws254",
+      "wt151", "wt152", "wt153", "wv151", "wv152", "wv153"
+    ],
+    "boss_and_event": [
+      "db130", "db150", "dg130", "oa130", "oa132", "oa133", "oa134", "oa135", "oa136", "oa144", "oa252",
+      "wd121", "wd157", "wn121", "wn157", "wv121", "wv154", "wv155", "wv156", "wv157"
+    ]
+  }
 }

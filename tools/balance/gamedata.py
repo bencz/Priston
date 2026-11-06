@@ -143,6 +143,14 @@ def load_spawns(directory: Path) -> list[SpawnFile]:
     return spawns
 
 
+def first_definitions(monsters: list[Monster]) -> dict[str, Monster]:
+    """Each name's definition for a spawn's *출연자 actor: the first loaded file with the name."""
+    first: dict[str, Monster] = {}
+    for monster in monsters:
+        first.setdefault(monster.name, monster)
+    return first
+
+
 def spawn_bosses(monsters: list[Monster], spawns: list[SpawnFile]) -> set[Path]:
     """The files the server spawns as bosses: a boss name resolves to the last loaded file with that name."""
     last = {monster.name: monster.path for monster in monsters}

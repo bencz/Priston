@@ -159,6 +159,7 @@ class DropDesign:
     gold_spread: float
     boss_gold_kills: float
     significant_digits: int
+    special_items: frozenset[str] = frozenset()
 
     @staticmethod
     def load(path: Path) -> "DropDesign":
@@ -167,31 +168,46 @@ class DropDesign:
                           gold_growth=float(data["gold_per_kill"]["growth"]),
                           gold_spread=float(data["gold_per_kill"]["spread"]),
                           boss_gold_kills=float(data["boss_gold_kills"]),
-                          significant_digits=int(data["significant_digits"]))
+                          significant_digits=int(data["significant_digits"]),
+                          special_items=frozenset(code.lower() for group in data["special_items"].values() for code in group))
+
+    def in_chain(self, item: Item) -> bool:
+        """Equipment of a chain with a level that is not special (premium, time-limited, boss or event): a table's
+        special item keeps its place and no item moves onto one."""
+        return bool(item.chain) and item.level > 0 and item.code not in self.special_items
 
     def kill_gold(self, level: int) -> float:
         """A normal monster's gold per kill on average."""
         return self.gold_level_1 * self.gold_growth ** (max(1, level) - 1)
 
 
-def _nearest(chain_items: list[Item], level: float) -> Item:
-    """The chain's item of the highest level at or below level, or its lowest."""
-    below = [item for item in chain_items if item.level <= level]
-    return max(below, key=lambda item: (item.level, item.code)) if below else min(chain_items, key=lambda item: item.level)
+def _target_level(chain_items: list[Item], level: float) -> int:
+    """The chain's highest level at or below level, or its lowest."""
+    below = [item.level for item in chain_items if item.level <= level]
+    return max(below) if below else min(item.level for item in chain_items)
 
 
 def _aligned(gear: list[Item], chains: dict[str, list[Item]], level: int) -> list[Item]:
     """The table's equipment moved along its chains until its median is within LEVEL_TOLERANCE of the level, or no
-    item can move further (a chain ends): applying the result again moves nothing."""
+    item can move further (a chain ends): applying the result again moves nothing. Of several items of a level, a
+    moving item takes the first (by code) the table does not hold yet, so its items stay different while the level
+    has enough of them."""
     current = list(gear)
     for _ in range(64):
         shift = level - statistics.median(item.level for item in current)
         if abs(shift) <= LEVEL_TOLERANCE:
             break
+        levels = [_target_level(chains[item.chain], item.level + shift) for item in current]
+        held = {item.code for item, target in zip(current, levels) if target == item.level}
         moved = []
-        for item in current:
-            target = _nearest(chains[item.chain], item.level + shift)
-            moved.append(item if target.level == item.level else target)
+        for item, target in zip(current, levels):
+            if target == item.level:
+                moved.append(item)
+                continue
+            group = sorted((other for other in chains[item.chain] if other.level == target), key=lambda other: other.code)
+            choice = next((other for other in group if other.code not in held), group[0])
+            held.add(choice.code)
+            moved.append(choice)
         if moved == current:
             break
         current = moved
@@ -211,10 +227,10 @@ def plan_monster(monster: Monster, design: DropDesign, items: dict[str, Item], c
 
     chains: dict[str, list[Item]] = {}
     for item in items.values():
-        if item.chain and item.level > 0:
+        if design.in_chain(item):
             chains.setdefault(item.chain, []).append(item)
     gear = [(word, items[word.text.lower()]) for line in table.lines if line.kind() == "items" for word in line.words
-            if word.text.lower() in items and items[word.text.lower()].chain and items[word.text.lower()].level > 0]
+            if word.text.lower() in items and design.in_chain(items[word.text.lower()])]
     if gear:
         for (word, item), target in zip(gear, _aligned([item for _, item in gear], chains, level)):
             if target.code != item.code:

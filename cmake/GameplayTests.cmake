@@ -149,17 +149,14 @@ endforeach()
 
 # Exercise the server-only spawn/authentication branches, not their client stubs.
 if(TARGET PristonServer)
-    priston_add_game_executable(PristonServerItemUseTests Server)
-    get_target_property(server_libraries PristonServer LINK_LIBRARIES)
-    get_target_property(server_definitions PristonServer COMPILE_DEFINITIONS)
-    target_link_libraries(PristonServerItemUseTests PRIVATE ${server_libraries})
-    target_compile_definitions(PristonServerItemUseTests PRIVATE ${server_definitions})
+    priston_add_server_console_executable(PristonServerItemUseTests)
     target_sources(PristonServerItemUseTests PRIVATE
         "${PROJECT_SOURCE_DIR}/tests/ServerItemUseTests.cpp"
         "${PROJECT_SOURCE_DIR}/tests/ModelLoadingTests.cpp"
         "${PROJECT_SOURCE_DIR}/tests/ActorNameTests.cpp"
         "${PROJECT_SOURCE_DIR}/tests/BlessCastleStateTests.cpp"
         "${PROJECT_SOURCE_DIR}/tests/PerfectItemTests.cpp"
+        "${PROJECT_SOURCE_DIR}/tests/CombatRulesTests.cpp"
         "${PROJECT_SOURCE_DIR}/tests/ServerSessionTests.cpp"
         "${PROJECT_SOURCE_DIR}/tests/AssassinSkillServerTests.cpp"
         "${PROJECT_SOURCE_DIR}/tests/ShamanSkillServerTests.cpp"
@@ -175,11 +172,9 @@ if(TARGET PristonServer)
         "${PROJECT_SOURCE_DIR}/tests/WikiAccessoriesTests.cpp"
         "${PROJECT_SOURCE_DIR}/tests/WikiMeleeWeaponsTests.cpp"
         "${PROJECT_SOURCE_DIR}/tests/WikiRangedWeaponsTests.cpp"
-        "${PROJECT_SOURCE_DIR}/tests/WikiMagicWeaponsTests.cpp"
-        "${PROJECT_SOURCE_DIR}/src/Server/gameSQL.cpp"
-        "${PROJECT_SOURCE_DIR}/src/Server/database/ServerPersistence.cpp")
+        "${PROJECT_SOURCE_DIR}/tests/WikiMagicWeaponsTests.cpp")
     set_target_properties(PristonServerItemUseTests PROPERTIES
-        WIN32_EXECUTABLE FALSE RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/tests/$<0:>")
+        RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/tests/$<0:>")
     add_test(NAME server-item-use COMMAND PristonServerItemUseTests)
     add_test(NAME model-loading-server COMMAND PristonServerItemUseTests --model-loading)
     set_tests_properties(model-loading-server PROPERTIES
@@ -195,6 +190,15 @@ if(TARGET PristonServer)
     add_test(NAME perfect-items-server COMMAND PristonServerItemUseTests --perfect-items)
     set_tests_properties(perfect-items-server PROPERTIES
         WORKING_DIRECTORY "${PRISTON_TEST_SERVER_DIR}" TIMEOUT 120)
+    add_test(NAME combat-rules COMMAND PristonServerItemUseTests --combat-rules)
+    set_tests_properties(combat-rules PROPERTIES
+        WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)
+    find_package(Python3 COMPONENTS Interpreter QUIET)
+    if(TARGET PristonBalanceModel AND Python3_Interpreter_FOUND)
+        add_test(NAME balance-model COMMAND "${Python3_EXECUTABLE}"
+            "${PROJECT_SOURCE_DIR}/tools/tests/test_balance_model.py" "$<TARGET_FILE:PristonBalanceModel>")
+        set_tests_properties(balance-model PROPERTIES WORKING_DIRECTORY "${PRISTON_TEST_SERVER_DIR}" TIMEOUT 120)
+    endif()
     add_test(NAME server-sessions COMMAND PristonServerItemUseTests --sessions)
     set_tests_properties(server-sessions PROPERTIES
         WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)

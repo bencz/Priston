@@ -37,6 +37,7 @@
 #include "game/social/clan/cE_CViewClanInfo.h"
 
 #include "game/combat/damage.h"
+#include "game/combat/CombatRules.h"
 #include "Server/svr_Damage.h"
 #include "Server/onserver.h"
 #include "presentation/ui/maps/FullZoomMap.h"		// pluto Try to not open the map when he died
@@ -540,7 +541,7 @@ int smCHAR::PlayAttack( int EventFlag )
 									ChanceBlock+=SkillLevels<SKILL_DIVINE_INHALATION, SkillColumn::Block>()[cnt-1];
 								}
 							}
-							if ( ChanceBlock>50 ) ChanceBlock=50;
+							if ( ChanceBlock>Priston::Combat::SHIELD_BLOCK_MOST ) ChanceBlock=Priston::Combat::SHIELD_BLOCK_MOST;
 						}
 					}
 					else 
@@ -784,13 +785,12 @@ int smCHAR::PlayAttack( int EventFlag )
 						//////////////////////////////////////////////
 
 						//흡수율 계산
-						if ( PkMode_CharState==smCHAR_STATE_USER )
-							cnt = (cnt - ((lpCurPlayer->smCharInfo.Absorption*PKMODE_ABSORB)/100));
-						else
-							cnt = (cnt - lpCurPlayer->smCharInfo.Absorption);
-						//if ( smCharInfo.State==smCHAR_STATE_USER )	cnt = (cnt*80)/100;		//PK모드 생명감소 반으로 줄임
-
-						if ( cnt<=0 ) cnt = 1;
+						if ( PkMode_CharState==smCHAR_STATE_USER ) {
+							cnt = Priston::Combat::AbsorbFlat( cnt , (lpCurPlayer->smCharInfo.Absorption*PKMODE_ABSORB)/100 );
+						}
+						else {
+							cnt = Priston::Combat::AbsorbFlat( cnt , lpCurPlayer->smCharInfo.Absorption );
+						}
 
 							if ( abs(lpChar->smCharInfo.Level-lpCurPlayer->smCharInfo.Level)<=AGING_SUB_LEVEL ) {
 								//레벨 7차이 이하는 에이징 적용

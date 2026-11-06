@@ -21,14 +21,19 @@ def shop_files(directory: Path) -> list[Path]:
                   key=lambda path: path.name.upper())
 
 
+def shop_codes(text: str) -> set[str]:
+    """Every code (lower case) a shop's lists name."""
+    return {word.lower() for key in SHOP_KEYS
+            for line in re.finditer(r"^[ \t]*" + re.escape(key) + r"[ \t]+([^\r\n]*)", text, re.M)
+            for word in line.group(1).split()}
+
+
 def plan_shop(text: str, known: set[str], catalogued: set[str]) -> list[tuple[int, int, str]]:
     """Edits that drop the codes that name no item at all (known: the catalogue's codes and the item definitions') and
     sell each life potion's mana potion of the same tier after it, while the category's list stays within
     SHOP_LIST_MOST codes. catalogued holds the codes a shop can sell."""
     edits = []
-    sold = {word.lower() for key in SHOP_KEYS
-            for line in re.finditer(r"^[ \t]*" + re.escape(key) + r"[ \t]+([^\r\n]*)", text, re.M)
-            for word in line.group(1).split()}
+    sold = shop_codes(text)
     for key in SHOP_KEYS:
         for line in re.finditer(r"^[ \t]*" + re.escape(key) + r"[ \t]+([^\r\n]*)", text, re.M):
             words = line.group(1).split()

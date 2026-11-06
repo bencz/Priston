@@ -13,6 +13,7 @@
 #include "game/world/StageObjects.h"
 #include "render/scene/RenderMath.h"
 #include "core/GameMath.h"
+#include "game/combat/CombatRules.h"
 #include "render/scene/ProjectedGeometry.h"
 #include "network/transport/smwsock.h"
 
@@ -320,7 +321,7 @@ int dm_SendTransDamage( smCHAR *lpChar , int PowParam1, int PowParam2, int Attac
 		}
 	}
 
-	if ( (lpCurPlayer->dwActionItemCode&sinITEM_MASK2)!=sinWM1 && (lpCurPlayer->dwActionItemCode&sinITEM_MASK2)!=sinWN1 )		//지팡이 크리티컬 없음
+	if ( Priston::Combat::WeaponCanCritical( lpCurPlayer->dwActionItemCode ) )
 		TransAttackData.Critical[0] = lpCurPlayer->smCharInfo.Critical_Hit;
 
 	TransAttackData.Critical[1] = ClassAttackStat( lpCurPlayer->smCharInfo );

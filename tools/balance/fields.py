@@ -15,7 +15,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from gamedata import Monster, SpawnFile
+from gamedata import Monster, SpawnFile, first_definitions
 
 
 @dataclass
@@ -60,16 +60,19 @@ def weighted_median(levels: list[tuple[int, int]]) -> float | None:
 
 def spawn_levels(spawn: SpawnFile, monsters: list[Monster]) -> list[tuple[int, int]]:
     """The spawn's actors as (level, weight); an actor resolves to the first loaded file with its name."""
-    first: dict[str, Monster] = {}
-    for monster in monsters:
-        first.setdefault(monster.name, monster)
+    first = first_definitions(monsters)
     return [(first[name].level, weight) for name, weight in spawn.actors
             if name in first and first[name].level is not None]
 
 
+def spawns_by_stage(spawns: list[SpawnFile]) -> dict[str, SpawnFile]:
+    """Each spawn file by its field's stage name (lower case): GameServer/Field/<stage>.spm."""
+    return {spawn.path.stem.lower(): spawn for spawn in spawns}
+
+
 def field_medians(stages: dict[int, str], spawns: list[SpawnFile], monsters: list[Monster]) -> dict[int, float]:
     """The weighted median spawn level of every field whose spawn file brings monsters."""
-    by_stage = {spawn.path.stem.lower(): spawn for spawn in spawns}
+    by_stage = spawns_by_stage(spawns)
     medians = {}
     for field, stage in stages.items():
         spawn = by_stage.get(stage.lower())
