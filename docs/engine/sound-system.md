@@ -94,7 +94,7 @@ The sound system provides all audio output for the Priston Tale Classic client: 
 
 The system is split into two layers:
 
-1. **Low-level DirectSound wrapper** (`src/Sound/Dxwav.cpp`): manages the DirectSound object, a global flat array of up to 2400 static sound buffers (`NUM_SOUNDS`), and a separate streaming DirectSoundBuffer for BGM.
+1. **Low-level DirectSound wrapper** (`src/Sound/Dxwav.cpp`): manages the DirectSound object, a global flat array of up to 4096 static sound buffers (`NUM_SOUNDS`), and a separate streaming DirectSoundBuffer for BGM.
 2. **Effect/game sound manager** (`src/presentation/audio/effectsnd.cpp`): builds the buffer index table from filesystem discovery at startup, and provides high-level play functions for every audio category.
 
 ---
@@ -126,7 +126,7 @@ The system is split into two layers:
 | Variable | Type | Meaning |
 |---|---|---|
 | `g_lpDS` | `LPDIRECTSOUND` | Primary DirectSound object for static SFX buffers. Created in `InitDX_Wav2()` by a direct `DirectSoundCreate` call (`src/Sound/Dxwav.cpp:1004`). |
-| `g_lpSounds[NUM_SOUNDS]` | `LPDIRECTSOUNDBUFFER[2400]` | Flat array of all loaded static sound buffers. Index 0 is reserved for the legacy BGM slot. In the current path, indices are assigned sequentially starting at 1 during `InitSoundEffect`. |
+| `g_lpSounds[NUM_SOUNDS]` | `LPDIRECTSOUNDBUFFER[4096]` | Flat array of all loaded static sound buffers. Index 0 is reserved for the legacy BGM slot. In the current path, indices are assigned sequentially starting at 1 during `InitSoundEffect`. |
 | `g_bSoundPresent` | `BOOL` | Set TRUE when `g_lpDS` creation succeeds. All `PlayWav*` functions early-exit if FALSE. |
 | `g_bSoundPaused` | `BOOL` | Set externally (e.g. on Alt-Tab via `allWAVE_playORstop`). All `PlayWav*` return TRUE without playing when set. |
 | `wav_opt` | `BOOL` | Module-global, default TRUE. If set to 0 before `InitDX_Wav`/`InitDX_Wav2`, the entire sound subsystem is disabled and `g_bSoundPresent` is forced FALSE. |
@@ -383,7 +383,7 @@ All category base offsets use `LoadSoundNum + 1` (not +0) to preserve slot 0 for
 
 ```c
 // src/presentation/audio/effectsnd.cpp:378
-#define snEFFECT_MAX    2048
+#define snEFFECT_MAX    4096
 
 snEFFECT snEffect[snEFFECT_MAX];       // Monster/player character sounds
 int snEffectCnt;
@@ -403,7 +403,13 @@ int snEffectWeaponCnt;
 
 ### Filesystem Discovery (InitSoundEffect)
 
-For each entry in `snFindEffects` (`snFIND_EFFECT_MAX` entries, the size of its initializer), `FindFirstFile(path + "*.wav")` is called. Discovery stops when `snEffect` or the sound slots are full (no entry is written past either). Every `.wav` found is:
+For each entry in `snFindEffects` (`snFIND_EFFECT_MAX` entries, the size of its initializer, both declared in
+`effectsnd.h`), `FindFirstFile(path + "*.wav")` is called. A folder may serve several codes (the Ice Goblin plays
+`HEAVYGOBLIN\`), a code has one folder. Every monster folder under `wav\Effects\monster\` has its code: those of the
+later monsters (Ice Mine to Sea of Abyss and their bosses, Heart of Fire, Crystal Nest and the event monsters) are
+`snCHAR_SOUND_<FOLDER>` from 0x2500 on, and the server's `dwCharSoundCode[]` names each by its folder, so a monster's
+`*효과음` is its folder's name (`CharSoundCodeOfName`). The client loads about 2,400 sounds, under both limits; the test
+`monster-sounds` checks that every original monster definition whose sound name has a folder plays it. Discovery stops when `snEffect` or the sound slots are full (no entry is written past either). Every `.wav` found is:
 
 1. Added to `sangJuWav[LoadSoundNum]` with full relative path.
 2. Parsed for motion state by matching the filename prefix against `snFindEffectsMotion[9]`:

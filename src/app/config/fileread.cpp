@@ -4102,9 +4102,102 @@ szSTATE_CODE	dwCharSoundCode[] = {
 	{	"S_ZOMBIE"				, snCHAR_SOUND_S_ZOMBIE	},
 
 
+	{	"ACERO"	, snCHAR_SOUND_ACERO	},
+	{	"ADEVAYO"	, snCHAR_SOUND_ADEVAYO	},
+	{	"AMESYST"	, snCHAR_SOUND_AMESYST	},
+	{	"AMONK"	, snCHAR_SOUND_AMONK	},
+	{	"ARAGONIAN"	, snCHAR_SOUND_ARAGONIAN	},
+	{	"ARCUDA"	, snCHAR_SOUND_ARCUDA	},
+	{	"ARHDYRA"	, snCHAR_SOUND_ARHDYRA	},
+	{	"BEAR"	, snCHAR_SOUND_BEAR	},
+	{	"BILLY"	, snCHAR_SOUND_BILLY	},
+	{	"BOITATA"	, snCHAR_SOUND_BOITATA	},
+	{	"BRAZILBEAR"	, snCHAR_SOUND_BRAZILBEAR	},
+	{	"CHALYBS"	, snCHAR_SOUND_CHALYBS	},
+	{	"COMA"	, snCHAR_SOUND_COMA	},
+	{	"CRIOS"	, snCHAR_SOUND_CRIOS	},
+	{	"CRYSTALWRATH"	, snCHAR_SOUND_CRYSTALWRATH	},
+	{	"CSTONE"	, snCHAR_SOUND_CSTONE	},
+	{	"CYCLOPS_W"	, snCHAR_SOUND_CYCLOPS_W	},
+	{	"D_MA"	, snCHAR_SOUND_D_MA	},
+	{	"D_SHA"	, snCHAR_SOUND_D_SHA	},
+	{	"D_SIN"	, snCHAR_SOUND_D_SIN	},
+	{	"DAETH_NIGHT"	, snCHAR_SOUND_DAETH_NIGHT	},
+	{	"DEVILSHY"	, snCHAR_SOUND_DEVILSHY	},
+	{	"DEY"	, snCHAR_SOUND_DEY	},
+	{	"DMYSTERY"	, snCHAR_SOUND_DMYSTERY	},
+	{	"DRAXOS"	, snCHAR_SOUND_DRAXOS	},
+	{	"FAUGN"	, snCHAR_SOUND_FAUGN	},
+	{	"FLAMEMAIDEN"	, snCHAR_SOUND_FLAMEMAIDEN	},
+	{	"FLAMO"	, snCHAR_SOUND_FLAMO	},
+	{	"GREEDY"	, snCHAR_SOUND_GREEDY	},
+	{	"GURKOB"	, snCHAR_SOUND_GURKOB	},
+	{	"HONGKY"	, snCHAR_SOUND_HONGKY	},
+	{	"HOUND"	, snCHAR_SOUND_HOUND	},
+	{	"IBOMBER"	, snCHAR_SOUND_IBOMBER	},
+	{	"ICESERPENT"	, snCHAR_SOUND_ICESERPENT	},
+	{	"ICEWORM"	, snCHAR_SOUND_ICEWORM	},
+	{	"IELITE"	, snCHAR_SOUND_IELITE	},
+	{	"IGNICULUS"	, snCHAR_SOUND_IGNICULUS	},
+	{	"IGNIS"	, snCHAR_SOUND_IGNIS	},
+	{	"INFERNO"	, snCHAR_SOUND_INFERNO	},
+	{	"INSEC"	, snCHAR_SOUND_INSEC	},
+	{	"ISOLDIER"	, snCHAR_SOUND_ISOLDIER	},
+	{	"ITECHNICIAN"	, snCHAR_SOUND_ITECHNICIAN	},
+	{	"KIJIMUNA"	, snCHAR_SOUND_KIJIMUNA	},
+	{	"KOON"	, snCHAR_SOUND_KOON	},
+	{	"KORPION"	, snCHAR_SOUND_KORPION	},
+	{	"LAVAARCHER"	, snCHAR_SOUND_LAVAARCHER	},
+	{	"LAVAARMOR"	, snCHAR_SOUND_LAVAARMOR	},
+	{	"LAVAGIANT"	, snCHAR_SOUND_LAVAGIANT	},
+	{	"LAVAGOLEM"	, snCHAR_SOUND_LAVAGOLEM	},
+	{	"LENA"	, snCHAR_SOUND_LENA	},
+	{	"LENGINEER"	, snCHAR_SOUND_LENGINEER	},
+	{	"LGUARDIAN"	, snCHAR_SOUND_LGUARDIAN	},
+	{	"LIZARD_BIGMAMA"	, snCHAR_SOUND_LIZARD_BIGMAMA	},
+	{	"LIZARD_COMMANDER"	, snCHAR_SOUND_LIZARD_COMMANDER	},
+	{	"LIZARD_DOCTOR"	, snCHAR_SOUND_LIZARD_DOCTOR	},
+	{	"LIZARD_ELDER"	, snCHAR_SOUND_LIZARD_ELDER	},
+	{	"LIZARD_PAPA"	, snCHAR_SOUND_LIZARD_PAPA	},
+	{	"LIZARD_SOLDIER"	, snCHAR_SOUND_LIZARD_SOLDIER	},
+	{	"LTECHNICIAN"	, snCHAR_SOUND_LTECHNICIAN	},
+	{	"MARIONETTE"	, snCHAR_SOUND_MARIONETTE	},
+	{	"MIDRANDA"	, snCHAR_SOUND_MIDRANDA	},
+	{	"MINEBAT"	, snCHAR_SOUND_MINEBAT	},
+	{	"MINEGOLEM"	, snCHAR_SOUND_MINEGOLEM	},
+	{	"NAJAN"	, snCHAR_SOUND_NAJAN	},
+	{	"NIHIL"	, snCHAR_SOUND_NIHIL	},
+	{	"PUMPKINGHOST"	, snCHAR_SOUND_PUMPKINGHOST	},
+	{	"QUARTZBAT"	, snCHAR_SOUND_QUARTZBAT	},
+	{	"QUARTZSAURUS"	, snCHAR_SOUND_QUARTZSAURUS	},
+	{	"RAKOO"	, snCHAR_SOUND_RAKOO	},
+	{	"RGUARD"	, snCHAR_SOUND_RGUARD	},
+	{	"SATHLA"	, snCHAR_SOUND_SATHLA	},
+	{	"SEALCRASHER"	, snCHAR_SOUND_SEALCRASHER	},
+	{	"SENDELOST"	, snCHAR_SOUND_SENDELOST	},
+	{	"SHOGOTH"	, snCHAR_SOUND_SHOGOTH	},
+	{	"SNOWMAN"	, snCHAR_SOUND_SNOWMAN	},
+	{	"SPIDERTROOPER"	, snCHAR_SOUND_SPIDERTROOPER	},
+	{	"TARANTULIKA"	, snCHAR_SOUND_TARANTULIKA	},
+	{	"TULLA"	, snCHAR_SOUND_TULLA	},
+	{	"UNDEADMANAGER"	, snCHAR_SOUND_UNDEADMANAGER	},
+	{	"UNDEADMINER"	, snCHAR_SOUND_UNDEADMINER	},
+	{	"UNDEADSLAVE"	, snCHAR_SOUND_UNDEADSLAVE	},
+	{	"UNDEADSTALKER"	, snCHAR_SOUND_UNDEADSTALKER	},
+	{	"WLORD"	, snCHAR_SOUND_WLORD	},
+	{	"YAGDITHA"	, snCHAR_SOUND_YAGDITHA	},
+	{	"ZIDDANE"	, snCHAR_SOUND_ZIDDANE	},
 	{	"" , 0 }
 };
 
+DWORD CharSoundCodeOfName( const char *name )
+{
+	DWORD code = 0;
+	for ( int cnt=0; dwCharSoundCode[cnt].dwCode; cnt++ )
+		if ( lstrcmpi( dwCharSoundCode[cnt].szCodeName , name )==0 )
+			code = dwCharSoundCode[cnt].dwCode;
+	return code;
+}
 
 
 
@@ -4306,15 +4399,8 @@ int smCharDecode( char *szCharFile , smCHAR_INFO *lpCharInfo , smCHAR_MONSTER_IN
 		///////////////// *家府 ///////////////////////
 		if ( !NextFlag && ( lstrcmp( decode , "*家府" )==0 || lstrcmp( decode , "*瓤苞澜" )==0 ) ) {
 			p=GetConfigWord(strBuff,p);
-			cnt = 0;
-
-			while(1) {
-				if ( dwCharSoundCode[cnt].dwCode==0 ) break;
-				if ( lstrcmpi( dwCharSoundCode[cnt].szCodeName , strBuff )==0 ) {
-					lpCharInfo->dwCharSoundCode = dwCharSoundCode[cnt].dwCode;
-				}
-				cnt++;
-			}
+			if ( const DWORD code = CharSoundCodeOfName( strBuff ) )
+				lpCharInfo->dwCharSoundCode = code;
 			NextFlag = TRUE;
 		}
 

@@ -61,7 +61,7 @@ All fields below are parsed inside `smCharDecode()` in `src/app/config/fileread.
 | `*예비모델` | yebimodel | Alternate event model path (monster-only). Sets `UseEventModel = TRUE`. | quoted string path | `lpCharInfo->szModelName2[]+1`, `lpMonInfo->UseEventModel` | fileread.cpp:4819–4823 |
 | `*모델크기` | modelkeugi | Model scale factor. Stored as fixed-point (`value * fONE`). If the result equals `fONE` (i.e., 1.0), stored as 0 (no scaling). | float (e.g. `1.5`) | `lpCharInfo->wPlayClass[1]` | fileread.cpp:4655–4659 |
 | `*크기` | keugi | Shadow / hitbox size category. Used client-side. | one of: `소형` (small=0), `중형` (medium=1), `중대형` (medium-large=2), `대형` (large=3), `없음` (-1, no shadow) | `lpCharInfo->SizeLevel` | fileread.cpp:4602–4615 |
-| `*효과음` / `*사운드` | hyogwaeum / saundeu | Sound set name. Looked up in `dwCharSoundCode[]` table. Used to select which audio clips play for this monster. | string token (e.g. `HEST`, `CYCLOPS`) | `lpCharInfo->dwCharSoundCode` | fileread.cpp:4619–4631 |
+| `*효과음` / `*소리` | hyogwaeum / sori | Sound set name. Looked up in `dwCharSoundCode[]` table (`CharSoundCodeOfName`, case ignored, the last match). Used to select which audio clips play for this monster; every folder of `wav\Effects\monster` is a name. | string token (e.g. `HEST`, `CYCLOPS`) | `lpCharInfo->dwCharSoundCode` | fileread.cpp:4619–4631 |
 | `*화면보정` | hwamyonbojeong | Mini-map arrow position offset (x, y). Client display only. | two ints | `lpCharInfo->ArrowPosi[0]`, `[1]` | fileread.cpp:4804–4813 |
 
 Other regional name keys (`*C_NAME`, `*J_NAME`, `*T_NAME`, `*TH_NAME`, `*V_NAME`, `*B_NAME`, `*A_NAME`) are not recognised; lines using them are ignored like any unknown key.

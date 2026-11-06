@@ -32,10 +32,6 @@ extern char sangJuWav[NUM_SOUNDS][64];	// pluto wav 파일 추가 할때 갯수
 extern char *sangJuWav2[NUM_SOUNDS];
 extern int  sangJuWav_F[NUM_SOUNDS];
 
-struct	snFIND_EFFECT {
-	char	*lpStringCode;
-	DWORD	CharSoundCode;
-};
 
 
 struct	snEFFECT {
@@ -267,10 +263,95 @@ snFIND_EFFECT	snFindEffects[] = {
 	{ "wav\\Effects\\player\\Magician\\"	,	snCHAR_SOUND_MAGICIAN	}, 
 
 	// 장별 - 수박몬스터
-	{ "wav\\Effects\\monster\\Watermelon\\",	snCHAR_SOUND_WATERMELON	}
+	{ "wav\\Effects\\monster\\Watermelon\\",	snCHAR_SOUND_WATERMELON	},
+	{ "wav\\Effects\\monster\\Acero\\",	snCHAR_SOUND_ACERO	},
+	{ "wav\\Effects\\monster\\Adevayo\\",	snCHAR_SOUND_ADEVAYO	},
+	{ "wav\\Effects\\monster\\Amesyst\\",	snCHAR_SOUND_AMESYST	},
+	{ "wav\\Effects\\monster\\Amonk\\",	snCHAR_SOUND_AMONK	},
+	{ "wav\\Effects\\monster\\Aragonian\\",	snCHAR_SOUND_ARAGONIAN	},
+	{ "wav\\Effects\\monster\\Arcuda\\",	snCHAR_SOUND_ARCUDA	},
+	{ "wav\\Effects\\monster\\Arhdyra\\",	snCHAR_SOUND_ARHDYRA	},
+	{ "wav\\Effects\\monster\\Bear\\",	snCHAR_SOUND_BEAR	},
+	{ "wav\\Effects\\monster\\Billy\\",	snCHAR_SOUND_BILLY	},
+	{ "wav\\Effects\\monster\\Boitata\\",	snCHAR_SOUND_BOITATA	},
+	{ "wav\\Effects\\monster\\Brazilbear\\",	snCHAR_SOUND_BRAZILBEAR	},
+	{ "wav\\Effects\\monster\\Chalybs\\",	snCHAR_SOUND_CHALYBS	},
+	{ "wav\\Effects\\monster\\Coma\\",	snCHAR_SOUND_COMA	},
+	{ "wav\\Effects\\monster\\Crios\\",	snCHAR_SOUND_CRIOS	},
+	{ "wav\\Effects\\monster\\CrystalWrath\\",	snCHAR_SOUND_CRYSTALWRATH	},
+	{ "wav\\Effects\\monster\\Cstone\\",	snCHAR_SOUND_CSTONE	},
+	{ "wav\\Effects\\monster\\Cyclops_W\\",	snCHAR_SOUND_CYCLOPS_W	},
+	{ "wav\\Effects\\monster\\d_ma\\",	snCHAR_SOUND_D_MA	},
+	{ "wav\\Effects\\monster\\d_sha\\",	snCHAR_SOUND_D_SHA	},
+	{ "wav\\Effects\\monster\\d_sin\\",	snCHAR_SOUND_D_SIN	},
+	{ "wav\\Effects\\monster\\Daeth_Night\\",	snCHAR_SOUND_DAETH_NIGHT	},
+	{ "wav\\Effects\\monster\\DevilShy\\",	snCHAR_SOUND_DEVILSHY	},
+	{ "wav\\Effects\\monster\\Dey\\",	snCHAR_SOUND_DEY	},
+	{ "wav\\Effects\\monster\\DMystery\\",	snCHAR_SOUND_DMYSTERY	},
+	{ "wav\\Effects\\monster\\Draxos\\",	snCHAR_SOUND_DRAXOS	},
+	{ "wav\\Effects\\monster\\Faugn\\",	snCHAR_SOUND_FAUGN	},
+	{ "wav\\Effects\\monster\\FlameMaiden\\",	snCHAR_SOUND_FLAMEMAIDEN	},
+	{ "wav\\Effects\\monster\\Flamo\\",	snCHAR_SOUND_FLAMO	},
+	{ "wav\\Effects\\monster\\Greedy\\",	snCHAR_SOUND_GREEDY	},
+	{ "wav\\Effects\\monster\\Gurkob\\",	snCHAR_SOUND_GURKOB	},
+	{ "wav\\Effects\\monster\\Hongky\\",	snCHAR_SOUND_HONGKY	},
+	{ "wav\\Effects\\monster\\Hound\\",	snCHAR_SOUND_HOUND	},
+	{ "wav\\Effects\\monster\\IBomber\\",	snCHAR_SOUND_IBOMBER	},
+	{ "wav\\Effects\\monster\\IceSerpent\\",	snCHAR_SOUND_ICESERPENT	},
+	{ "wav\\Effects\\monster\\IceWorm\\",	snCHAR_SOUND_ICEWORM	},
+	{ "wav\\Effects\\monster\\IElite\\",	snCHAR_SOUND_IELITE	},
+	{ "wav\\Effects\\monster\\Igniculus\\",	snCHAR_SOUND_IGNICULUS	},
+	{ "wav\\Effects\\monster\\Ignis\\",	snCHAR_SOUND_IGNIS	},
+	{ "wav\\Effects\\monster\\Inferno\\",	snCHAR_SOUND_INFERNO	},
+	{ "wav\\Effects\\monster\\Insec\\",	snCHAR_SOUND_INSEC	},
+	{ "wav\\Effects\\monster\\ISoldier\\",	snCHAR_SOUND_ISOLDIER	},
+	{ "wav\\Effects\\monster\\ITechnician\\",	snCHAR_SOUND_ITECHNICIAN	},
+	{ "wav\\Effects\\monster\\Kijimuna\\",	snCHAR_SOUND_KIJIMUNA	},
+	{ "wav\\Effects\\monster\\Koon\\",	snCHAR_SOUND_KOON	},
+	{ "wav\\Effects\\monster\\Korpion\\",	snCHAR_SOUND_KORPION	},
+	{ "wav\\Effects\\monster\\LavaArcher\\",	snCHAR_SOUND_LAVAARCHER	},
+	{ "wav\\Effects\\monster\\LavaArmor\\",	snCHAR_SOUND_LAVAARMOR	},
+	{ "wav\\Effects\\monster\\LavaGiant\\",	snCHAR_SOUND_LAVAGIANT	},
+	{ "wav\\Effects\\monster\\LavaGolem\\",	snCHAR_SOUND_LAVAGOLEM	},
+	{ "wav\\Effects\\monster\\Lena\\",	snCHAR_SOUND_LENA	},
+	{ "wav\\Effects\\monster\\LEngineer\\",	snCHAR_SOUND_LENGINEER	},
+	{ "wav\\Effects\\monster\\LGuardian\\",	snCHAR_SOUND_LGUARDIAN	},
+	{ "wav\\Effects\\monster\\Lizard_Bigmama\\",	snCHAR_SOUND_LIZARD_BIGMAMA	},
+	{ "wav\\Effects\\monster\\Lizard_Commander\\",	snCHAR_SOUND_LIZARD_COMMANDER	},
+	{ "wav\\Effects\\monster\\Lizard_Doctor\\",	snCHAR_SOUND_LIZARD_DOCTOR	},
+	{ "wav\\Effects\\monster\\Lizard_Elder\\",	snCHAR_SOUND_LIZARD_ELDER	},
+	{ "wav\\Effects\\monster\\Lizard_Papa\\",	snCHAR_SOUND_LIZARD_PAPA	},
+	{ "wav\\Effects\\monster\\Lizard_Soldier\\",	snCHAR_SOUND_LIZARD_SOLDIER	},
+	{ "wav\\Effects\\monster\\LTechnician\\",	snCHAR_SOUND_LTECHNICIAN	},
+	{ "wav\\Effects\\monster\\marionette\\",	snCHAR_SOUND_MARIONETTE	},
+	{ "wav\\Effects\\monster\\Midranda\\",	snCHAR_SOUND_MIDRANDA	},
+	{ "wav\\Effects\\monster\\Minebat\\",	snCHAR_SOUND_MINEBAT	},
+	{ "wav\\Effects\\monster\\MineGolem\\",	snCHAR_SOUND_MINEGOLEM	},
+	{ "wav\\Effects\\monster\\Najan\\",	snCHAR_SOUND_NAJAN	},
+	{ "wav\\Effects\\monster\\Nihil\\",	snCHAR_SOUND_NIHIL	},
+	{ "wav\\Effects\\monster\\PumpkinGhost\\",	snCHAR_SOUND_PUMPKINGHOST	},
+	{ "wav\\Effects\\monster\\QuartzBat\\",	snCHAR_SOUND_QUARTZBAT	},
+	{ "wav\\Effects\\monster\\QuartzSaurus\\",	snCHAR_SOUND_QUARTZSAURUS	},
+	{ "wav\\Effects\\monster\\Rakoo\\",	snCHAR_SOUND_RAKOO	},
+	{ "wav\\Effects\\monster\\RGuard\\",	snCHAR_SOUND_RGUARD	},
+	{ "wav\\Effects\\monster\\Sathla\\",	snCHAR_SOUND_SATHLA	},
+	{ "wav\\Effects\\monster\\SealCrasher\\",	snCHAR_SOUND_SEALCRASHER	},
+	{ "wav\\Effects\\monster\\Sendelost\\",	snCHAR_SOUND_SENDELOST	},
+	{ "wav\\Effects\\monster\\Shogoth\\",	snCHAR_SOUND_SHOGOTH	},
+	{ "wav\\Effects\\monster\\Snowman\\",	snCHAR_SOUND_SNOWMAN	},
+	{ "wav\\Effects\\monster\\Spidertrooper\\",	snCHAR_SOUND_SPIDERTROOPER	},
+	{ "wav\\Effects\\monster\\Tarantulika\\",	snCHAR_SOUND_TARANTULIKA	},
+	{ "wav\\Effects\\monster\\Tulla\\",	snCHAR_SOUND_TULLA	},
+	{ "wav\\Effects\\monster\\UndeadManager\\",	snCHAR_SOUND_UNDEADMANAGER	},
+	{ "wav\\Effects\\monster\\UndeadMiner\\",	snCHAR_SOUND_UNDEADMINER	},
+	{ "wav\\Effects\\monster\\UndeadSlave\\",	snCHAR_SOUND_UNDEADSLAVE	},
+	{ "wav\\Effects\\monster\\UndeadStalker\\",	snCHAR_SOUND_UNDEADSTALKER	},
+	{ "wav\\Effects\\monster\\WLord\\",	snCHAR_SOUND_WLORD	},
+	{ "wav\\Effects\\monster\\Yagditha\\",	snCHAR_SOUND_YAGDITHA	},
+	{ "wav\\Effects\\monster\\Ziddane\\",	snCHAR_SOUND_ZIDDANE	}
 
 };
-constexpr int snFIND_EFFECT_MAX = static_cast<int>( sizeof( snFindEffects )/sizeof( snFindEffects[0] ) );
+extern const int snFIND_EFFECT_MAX = static_cast<int>( sizeof( snFindEffects )/sizeof( snFindEffects[0] ) );
 
 
 
@@ -387,7 +468,7 @@ DWORD FindWeaponState( char *szFile )
 }
 
 
-#define snEFFECT_MAX	2048
+#define snEFFECT_MAX	4096
 
 int	LoadSoundNum;
 

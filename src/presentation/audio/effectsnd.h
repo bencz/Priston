@@ -183,6 +183,93 @@
 #define snCHAR_SOUND_BEBECHICK			0x2170 // ¾Æ±â ²¿²¿
 #define snCHAR_SOUND_PAPACHICK			0x2180 // ¾Æºü ²¿²¿
 
+// Monsters whose sounds are their folder's under wav\Effects\monster.
+#define snCHAR_SOUND_ACERO                       0x2500
+#define snCHAR_SOUND_ADEVAYO                     0x2510
+#define snCHAR_SOUND_AMESYST                     0x2520
+#define snCHAR_SOUND_AMONK                       0x2530
+#define snCHAR_SOUND_ARAGONIAN                   0x2540
+#define snCHAR_SOUND_ARCUDA                      0x2550
+#define snCHAR_SOUND_ARHDYRA                     0x2560
+#define snCHAR_SOUND_BEAR                        0x2570
+#define snCHAR_SOUND_BILLY                       0x2580
+#define snCHAR_SOUND_BOITATA                     0x2590
+#define snCHAR_SOUND_BRAZILBEAR                  0x25A0
+#define snCHAR_SOUND_CHALYBS                     0x25B0
+#define snCHAR_SOUND_COMA                        0x25C0
+#define snCHAR_SOUND_CRIOS                       0x25D0
+#define snCHAR_SOUND_CRYSTALWRATH                0x25E0
+#define snCHAR_SOUND_CSTONE                      0x25F0
+#define snCHAR_SOUND_CYCLOPS_W                   0x2600
+#define snCHAR_SOUND_D_MA                        0x2610
+#define snCHAR_SOUND_D_SHA                       0x2620
+#define snCHAR_SOUND_D_SIN                       0x2630
+#define snCHAR_SOUND_DAETH_NIGHT                 0x2640
+#define snCHAR_SOUND_DEVILSHY                    0x2650
+#define snCHAR_SOUND_DEY                         0x2660
+#define snCHAR_SOUND_DMYSTERY                    0x2670
+#define snCHAR_SOUND_DRAXOS                      0x2680
+#define snCHAR_SOUND_FAUGN                       0x2690
+#define snCHAR_SOUND_FLAMEMAIDEN                 0x26A0
+#define snCHAR_SOUND_FLAMO                       0x26B0
+#define snCHAR_SOUND_GREEDY                      0x26C0
+#define snCHAR_SOUND_GURKOB                      0x26D0
+#define snCHAR_SOUND_HONGKY                      0x26E0
+#define snCHAR_SOUND_HOUND                       0x26F0
+#define snCHAR_SOUND_IBOMBER                     0x2700
+#define snCHAR_SOUND_ICESERPENT                  0x2710
+#define snCHAR_SOUND_ICEWORM                     0x2720
+#define snCHAR_SOUND_IELITE                      0x2730
+#define snCHAR_SOUND_IGNICULUS                   0x2740
+#define snCHAR_SOUND_IGNIS                       0x2750
+#define snCHAR_SOUND_INFERNO                     0x2760
+#define snCHAR_SOUND_INSEC                       0x2770
+#define snCHAR_SOUND_ISOLDIER                    0x2780
+#define snCHAR_SOUND_ITECHNICIAN                 0x2790
+#define snCHAR_SOUND_KIJIMUNA                    0x27A0
+#define snCHAR_SOUND_KOON                        0x27B0
+#define snCHAR_SOUND_KORPION                     0x27C0
+#define snCHAR_SOUND_LAVAARCHER                  0x27D0
+#define snCHAR_SOUND_LAVAARMOR                   0x27E0
+#define snCHAR_SOUND_LAVAGIANT                   0x27F0
+#define snCHAR_SOUND_LAVAGOLEM                   0x2800
+#define snCHAR_SOUND_LENA                        0x2810
+#define snCHAR_SOUND_LENGINEER                   0x2820
+#define snCHAR_SOUND_LGUARDIAN                   0x2830
+#define snCHAR_SOUND_LIZARD_BIGMAMA              0x2840
+#define snCHAR_SOUND_LIZARD_COMMANDER            0x2850
+#define snCHAR_SOUND_LIZARD_DOCTOR               0x2860
+#define snCHAR_SOUND_LIZARD_ELDER                0x2870
+#define snCHAR_SOUND_LIZARD_PAPA                 0x2880
+#define snCHAR_SOUND_LIZARD_SOLDIER              0x2890
+#define snCHAR_SOUND_LTECHNICIAN                 0x28A0
+#define snCHAR_SOUND_MARIONETTE                  0x28B0
+#define snCHAR_SOUND_MIDRANDA                    0x28C0
+#define snCHAR_SOUND_MINEBAT                     0x28D0
+#define snCHAR_SOUND_MINEGOLEM                   0x28E0
+#define snCHAR_SOUND_NAJAN                       0x28F0
+#define snCHAR_SOUND_NIHIL                       0x2900
+#define snCHAR_SOUND_PUMPKINGHOST                0x2910
+#define snCHAR_SOUND_QUARTZBAT                   0x2920
+#define snCHAR_SOUND_QUARTZSAURUS                0x2930
+#define snCHAR_SOUND_RAKOO                       0x2940
+#define snCHAR_SOUND_RGUARD                      0x2950
+#define snCHAR_SOUND_SATHLA                      0x2960
+#define snCHAR_SOUND_SEALCRASHER                 0x2970
+#define snCHAR_SOUND_SENDELOST                   0x2980
+#define snCHAR_SOUND_SHOGOTH                     0x2990
+#define snCHAR_SOUND_SNOWMAN                     0x29A0
+#define snCHAR_SOUND_SPIDERTROOPER               0x29B0
+#define snCHAR_SOUND_TARANTULIKA                 0x29C0
+#define snCHAR_SOUND_TULLA                       0x29D0
+#define snCHAR_SOUND_UNDEADMANAGER               0x29E0
+#define snCHAR_SOUND_UNDEADMINER                 0x29F0
+#define snCHAR_SOUND_UNDEADSLAVE                 0x2A00
+#define snCHAR_SOUND_UNDEADSTALKER               0x2A10
+#define snCHAR_SOUND_WLORD                       0x2A20
+#define snCHAR_SOUND_YAGDITHA                    0x2A30
+#define snCHAR_SOUND_ZIDDANE                     0x2A40
+
 //¿ùµåÄÅ ¸ó½ºÅÍ
 #define	snCHAR_SOUND_WORLDCUP		0x1A00
 
@@ -655,5 +742,14 @@ extern int  IsPlayTalkSound(void);
 extern void PlayTalkSound(void);
 extern void StopTalkSound(void);
 //######################################################################################
+
+struct	snFIND_EFFECT {
+	char	*lpStringCode;
+	DWORD	CharSoundCode;
+};
+
+// The sound folders and the character sound code each one plays for.
+extern snFIND_EFFECT snFindEffects[];
+extern const int snFIND_EFFECT_MAX;
 
 #endif

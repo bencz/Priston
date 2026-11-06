@@ -15,6 +15,8 @@ smCONFIG *smConfigDecode( char *iniFile );
 
 //캐릭터 정보 파일에서 해독하여 설정한다
 int smCharDecode( char *szCharFile , smCHAR_INFO *lpCharInfo , smCHAR_MONSTER_INFO	*lpMonInfo , char *lpDialogMessage=0 );
+// The character sound code of a *효과음 name (0 when none).
+DWORD CharSoundCodeOfName( const char *name );
 
 extern char	szShotCutMessage[10][100];
 int	ReadShotcutMessage( char *szFileName );		//단축 메세지 읽어 오기

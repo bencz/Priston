@@ -27,6 +27,7 @@ target_sources(PristonCompanionSkillTests PRIVATE
     "${PROJECT_SOURCE_DIR}/tests/ChainLightningTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/ExperienceTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/MorionFieldTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/MonsterSoundTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/ItemOrganizationTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/ArmorModelTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/ClassIdentityTests.cpp"
@@ -115,6 +116,9 @@ set_tests_properties(experience PROPERTIES
     WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)
 add_test(NAME morion-fields COMMAND PristonCompanionSkillTests --morion-fields)
 set_tests_properties(morion-fields PROPERTIES
+    WORKING_DIRECTORY "${PRISTON_TEST_CLIENT_DIR}" TIMEOUT 30)
+add_test(NAME monster-sounds COMMAND PristonCompanionSkillTests --monster-sounds)
+set_tests_properties(monster-sounds PROPERTIES
     WORKING_DIRECTORY "${PRISTON_TEST_CLIENT_DIR}" TIMEOUT 30)
 
 add_test(NAME item-organization-client COMMAND PristonCompanionSkillTests --item-organization)
