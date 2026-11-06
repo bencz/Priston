@@ -334,6 +334,7 @@ int	CheckSkillPoint( const smCHAR_INFO *lpCharInfo , const RECORD_SKILL *lpRecor
 	DWORD dwLevelQuestLog , DWORD dwElementaryQuestLog );
 // Skill points of the normal pool (slots 1-12) a character of this level has in total.
 int NormalSkillPointTotal( int Level , DWORD dwLevelQuestLog );
+int EliteSkillPointTotal( int Level , DWORD dwElementaryQuestLog );
 // A saved job tier the server accepts: tiers 1-4 from the client as in the original, the fifth only
 // when the session's loaded record already had it (grantedChangeJob).
 bool IsSavedChangeJobAllowed( DWORD changeJob , int grantedChangeJob );

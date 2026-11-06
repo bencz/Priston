@@ -74,6 +74,43 @@ class BalanceModelTests(unittest.TestCase):
         before, after = ask("player 1 113 3 shop 0 1 0 0 0 0", "player 1 114 3 shop 0 1 0 0 0 0")
         self.assertEqual(after["stats"][0] - before["stats"][0], 20)
 
+    def test_skills_are_trained_and_cast_with_the_server_rules(self):
+        skills, = ask("skills 1")
+        names = {skill["name"]: skill for skill in skills["skills"]}
+        self.assertEqual(names["Melee Mastery"]["slot"], 1)
+        self.assertFalse(names["Melee Mastery"]["plays"])
+        self.assertEqual(names["Raving"]["level"], 14)
+        # Level 60 brings 26 + 1 (the level 55 quest) normal points and 1 elite point. A slot opens once the one before
+        # it has a point: Melee Mastery 10; Brutal Swing (slot 6) first gives slots 2-5 one each, then takes 10;
+        # Raving (slot 3) takes the 3 left; Destroyer (slot 13) would need slots 7-12 and gets nothing.
+        plain, trained, raving, mastery = ask(
+            "player 1 60 3 shop 30 3 0 0 0 1 wa1", "player 1 60 3 shop 30 3 0 0 0 1 wa1 train 1 6 3 13",
+            "versus 60 5000 150 180 500 30 700 3 hits=Speed", "versus 60 5000 150 180 500 30 700 1")
+        self.assertEqual(trained["points"][:13], [10, 1, 4, 1, 1, 10, 0, 0, 0, 0, 0, 0, 0])
+        self.assertGreater(trained["damage"][1], plain["damage"][1])
+        self.assertEqual(raving["skill"]["name"], "Raving")
+        self.assertFalse(raving["skill"]["area"])
+        self.assertEqual(raving["skill"]["hits"], 3)
+        self.assertGreater(raving["skill"]["damage"], raving["damage"])
+        self.assertGreater(raving["skill"]["mana"], 0)
+        self.assertIn("error", mastery)
+        # Fire Ball names the clicked monster as main target: it takes the main hit and the area hit.
+        _, alone, clicked = ask("player 7 60 3 shop 30 0 3 0 0 1 wm1 train 4",
+                                "versus 60 5000 150 180 500 30 700 4 power2=weapon",
+                                "versus 60 5000 150 180 500 30 700 4 power2=weapon main=1")
+        self.assertTrue(clicked["skill"]["area"])
+        self.assertAlmostEqual(alone["skill"]["damage"], alone["skill"]["area_damage"])
+        self.assertGreater(clicked["skill"]["damage"], clicked["skill"]["area_damage"] * 2)
+        # Multi Spark multiplies its power by the sparks the client rolls into the packet.
+        _, none, sparks = ask("player 8 60 3 shop 30 0 3 0 0 1 wm1 train 3",
+                              "versus 60 5000 150 180 500 30 700 3 power2=weapon",
+                              "versus 60 5000 150 180 500 30 700 3 power2=weapon param=Num")
+        self.assertEqual(none["skill"]["damage"], 0)
+        self.assertGreater(sparks["skill"]["damage"], 0)
+        _, bad = ask("player 8 60 3 shop 30 0 3 0 0 1 wm1 train 3",
+                     "versus 60 5000 150 180 500 30 700 3 power2=nothing")
+        self.assertIn("error", bad)
+
     def test_bad_requests_are_errors(self):
         unknown, no_player, bad_level = ask("jump", "versus 40 5000 100 100 100 0 300", "player 1 999 0 shop 0 1 0 0 0 0")
         for answer in (unknown, no_player, bad_level):

@@ -766,7 +766,7 @@ int NormalSkillPointTotal( int Level , DWORD dwLevelQuestLog )
 	return Level>=10 ? (Level-8)/2 + GetSkillPoint_LevelQuest( Level , dwLevelQuestLog ) : 0;
 }
 
-static int EliteSkillPointTotal( int Level , DWORD dwElementaryQuestLog )
+int EliteSkillPointTotal( int Level , DWORD dwElementaryQuestLog )
 {
 	return Level>=60 ? (Level-58)/2 + GetEliteSkillPoint_Quest( Level , dwElementaryQuestLog ) : 0;
 }

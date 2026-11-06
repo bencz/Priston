@@ -9,19 +9,28 @@
 //     catalogue prefixes (wa1, ds1, da1|da3 for either, or1 or1 for two rings); an item is the family's highest level
 //     the character may wear,
 //     made as the NPC shop sells it (shop) or perfect with the class's spec when it takes one (perfect).
+//     A trailing "train <slot>..." gives the class's skills their points in that order (see Train).
+//   skills <job>
+//     The class's skill slots: name, the level that opens it, whether it plays an attack or a buff.
 //   allow <code>...
 //     Limits the items the next players wear to these codes (a character's obtainable items); none lifts the limit.
-//   versus <level> <life> <attack min> <attack max> <defence> <absorption> <accuracy>
-//     The last player's normal attacks against a monster with these stats, and the monster's against the player.
+//   versus <level> <life> <attack min> <attack max> <defence> <absorption> <accuracy> [<slot> <option>...]
+//     The last player's normal attacks against a monster with these stats, and the monster's against the player;
+//     with a slot, also one cast of that trained skill as the options say the client sends it (see SkillHit).
 
 #include "game/world/Stage.h"
 #include "platform/Types.h"
 #include "app/sinLinkHeader.h"
 #include "app/playmain.h"
 #include "app/config/fileread.h"
+#include "core/GameMath.h"
 #include "game/combat/CombatRules.h"
+#include "game/combat/damage.h"
 #include "game/items/ItemTable.h"
 #include "game/quests/EliteQuest.h"
+#include "game/skills/SkillPlays.h"
+#include "game/skills/SkillSlots.h"
+#include "game/skills/SkillTable.h"
 #include "game/world/playsub.h"
 #include "game/world/field.h"
 #include "network/dispatch/netplay.h"
@@ -38,6 +47,7 @@
 #include <set>
 #include <sstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace
@@ -46,6 +56,9 @@ constexpr DWORD EVERY_LEVEL_QUEST = QUESTBIT_LEVEL_30 | QUESTBIT_LEVEL_55 | QUES
     QUESTBIT_LEVEL_85 | QUESTBIT_LEVEL_90 | QUESTBIT_LEVEL_80_2 | QUESTBIT_LEVEL_90_2 |
     Priston::EliteQuest::STATE_POINT_QUEST_BIT;
 constexpr int STAT_COUNT = 5;
+constexpr DWORD MONSTER_SERIAL = 1;
+constexpr unsigned SKILL_SEED = 1;
+constexpr int SKILL_SAMPLES = 400;
 
 struct Definition
 {
@@ -132,7 +145,34 @@ struct Player
     std::vector<std::string> unworn;
     bool shield = false;
     DWORD weapon = 0;
+    int points[SIN_MAX_USE_SKILL] = {};
 };
+
+// The play byte a skill's attack sends: its first row in SkillPlays, 0 for a passive.
+DWORD PlayOf(DWORD skillCode)
+{
+    for (const SkillPlay &row : SkillPlays)
+        if (row.Code == skillCode)
+            return row.Play;
+    return 0;
+}
+
+// The AttackState values whose area hits deal damage in RecvRangeAttack: plain (0), knock-back (1), slow (3), Shield
+// Strike (5), and fire, lightning, holy, ice, enchanted lightning and poison (100, 101, 103-106).
+bool AreaStateDamages(int state)
+{
+    return state == 0 || state == 1 || state == 3 || state == 5 || state == 100 || state == 101 ||
+        (state >= 103 && state <= 106);
+}
+
+std::string Quoted(const char *text)
+{
+    std::string quoted = "\"";
+    for (const char *c = text; *c; ++c)
+        if (*c != '"' && *c != '\\' && static_cast<unsigned char>(*c) >= 0x20)
+            quoted += *c;
+    return quoted + '"';
+}
 
 class Model
 {
@@ -145,6 +185,10 @@ public:
 
     std::string Build(std::istringstream &request)
     {
+        player.job = 0;
+        std::fill(std::begin(player.points), std::end(player.points), 0);
+        for (auto &skill : sinSkill.UseSkill)
+            skill = sSKILL{};
         int job = 0;
         int level = 0;
         int tier = 0;
@@ -184,10 +228,19 @@ public:
         player.shield = false;
         player.weapon = 0;
 
+        std::vector<int> training;
         std::string family;
         int worn = 0;
         while (request >> family)
         {
+            if (family == "train")
+            {
+                for (int slot; request >> slot;)
+                    training.push_back(slot);
+                if (!request.eof())
+                    return Error("bad train slots");
+                break;
+            }
             std::vector<std::string> prefixes;
             std::istringstream alternatives(family);
             for (std::string prefix; std::getline(alternatives, prefix, '|');)
@@ -274,10 +327,34 @@ public:
         else
             info.StatePoint = points;
 
+        Train(info, training);
         ReformCharForm();
         cInvenTory.SetItemToChar();
         info.Life[0] = info.Life[1];
         return Describe(info);
+    }
+
+    std::string Skills(std::istringstream &request)
+    {
+        int job = 0;
+        request >> job;
+        if (!request || !FindClassSkillSet(job))
+            return Error("bad skills request");
+        std::ostringstream out;
+        out << "{\"skills\":[";
+        bool first = true;
+        for (int slot = 1; slot <= SKILL_SLOT_COUNT; ++slot)
+        {
+            const sSKILL *skill = FindClassSlotSkill(job, slot);
+            const sSKILL_INFO *info = skill ? FindSkillInfo(skill->CODE) : nullptr;
+            if (!info)
+                continue;
+            out << (first ? "" : ",") << "{\"slot\":" << slot << ",\"name\":" << Quoted(info->SkillName)
+                << ",\"level\":" << info->RequireLevel << ",\"plays\":" << (PlayOf(skill->CODE) ? "true" : "false") << '}';
+            first = false;
+        }
+        out << "]}";
+        return out.str();
     }
 
     std::string Allow(std::istringstream &request)
@@ -319,13 +396,18 @@ public:
         const double hit = RollChance(sinGetAccuracy(level, defence));
         double damage = 0;
         for (int power = info.Attack_Damage[0]; power <= info.Attack_Damage[1]; ++power)
-        {
-            const double normal = Landed(Priston::Combat::AbsorbPercent(power, absorption), life, level, info.Level);
-            const double hard = Landed(Priston::Combat::AbsorbPercent(Priston::Combat::CriticalPower(power), absorption),
-                life, level, info.Level);
-            damage += normal + (hard - normal) * critical / 100.0;
-        }
+            damage += HitDamage(power, critical, absorption, life, level, info.Level);
         damage /= info.Attack_Damage[1] - info.Attack_Damage[0] + 1;
+
+        std::string skill;
+        int slot = 0;
+        if (request >> slot)
+        {
+            std::string failure;
+            skill = SkillHit(info, slot, request, level, life, absorption, failure);
+            if (!failure.empty())
+                return Error(failure.c_str());
+        }
 
         const double monsterHit = RollChance(sinGetMonsterAccuracy(level, accuracy));
         int block = info.Chance_Block ? sinGetBlockRating(level) : 0;
@@ -339,11 +421,244 @@ public:
 
         std::ostringstream out;
         out << "{\"hit\":" << hit << ",\"critical\":" << critical << ",\"damage\":" << damage
-            << ",\"monster_hit\":" << monsterHit << ",\"block\":" << blocked << ",\"monster_damage\":" << taken << "}";
+            << ",\"monster_hit\":" << monsterHit << ",\"block\":" << blocked << ",\"monster_damage\":" << taken;
+        if (!skill.empty())
+            out << ",\"skill\":" << skill;
+        out << '}';
         return out.str();
     }
 
 private:
+    // The points of each trained slot, in the order given: as many as the level allows (SkillPointRequiredLevel), up to
+    // SKILL_POINT_MAX, from the slot's pool with every quest done, in the slots the tier opens. The tier's skills go
+    // into sinSkill as a loaded record puts them, so SetItemToChar applies the passives.
+    // A skill slot opens only once the slot before it has a point (cSKILL::CheckingNowSkillState), so a trained slot
+    // first gives one point to every slot before it that has none.
+    void Train(const smCHAR_INFO &info, const std::vector<int> &training)
+    {
+        int pools[2] = {NormalSkillPointTotal(info.Level, EVERY_LEVEL_QUEST),
+            EliteSkillPointTotal(info.Level, Priston::EliteQuest::QUEST_LOG_MASK)};
+        const int open = std::min(SkillSlotsForChangeJob(info.ChangeJob), SIN_MAX_USE_SKILL);
+        // Gives the slot points up to most, as the level and the slot's pool allow; false when it gets none.
+        const auto learn = [&](int slot, int most) {
+            const sSKILL *skill = FindClassSlotSkill(info.JOB_CODE, slot);
+            const sSKILL_INFO *skillInfo = skill ? FindSkillInfo(skill->CODE) : nullptr;
+            if (!skillInfo)
+                return false;
+            int &pool = pools[IsEliteSkillSlot(slot) ? 1 : 0];
+            int &points = player.points[slot];
+            while (points < most && pool > 0 && SkillPointRequiredLevel(skillInfo->RequireLevel, points) <= info.Level)
+            {
+                ++points;
+                --pool;
+            }
+            return points > 0;
+        };
+        for (int slot : training)
+        {
+            if (slot < 1 || slot >= open)
+                continue;
+            // The slots before it take their point only when the slot itself can be reached.
+            int kept[SIN_MAX_USE_SKILL];
+            std::copy(std::begin(player.points), std::end(player.points), std::begin(kept));
+            const int keptPools[2] = {pools[0], pools[1]};
+            bool reached = true;
+            for (int before = 1; before < slot && reached; ++before)
+                reached = player.points[before] > 0 || learn(before, 1);
+            if (reached && learn(slot, SKILL_POINT_MAX))
+                continue;
+            std::copy(std::begin(kept), std::end(kept), std::begin(player.points));
+            pools[0] = keptPools[0];
+            pools[1] = keptPools[1];
+        }
+        for (int slot = 1; slot < open; ++slot)
+        {
+            const sSKILL *skill = FindClassSlotSkill(info.JOB_CODE, slot);
+            const sSKILL_INFO *skillInfo = skill ? FindSkillInfo(skill->CODE) : nullptr;
+            if (!skillInfo)
+                continue;
+            sSKILL &used = sinSkill.UseSkill[slot];
+            used = *skill;
+            used.Skill_Info = *skillInfo;
+            used.Skill_Info.SkillNum = slot - 1;
+            used.Flag = 1;
+            used.Point = player.points[slot];
+        }
+    }
+
+    // One cast of the trained skill on the monster, through the server's own skill rules. The words after the slot
+    // say how the client sends the skill (its event code holds no table of it):
+    //   power2=weapon|weapon_min|damage|points  the packet's Power2: the weapon's damage (both or the least), the
+    //                                         character's damage, or the skill's points (default 0);
+    //   main=1      an area skill names the clicked monster as its main target (the client passes it);
+    //   param=<column>  the client rolls the packet's parameter (SkillCode bits 12-15) between half the skill's column
+    //               value plus one and that value (Multi Spark's sparks);
+    //   hits=<column>|<count>  the packets one cast sends (Raving's Speed, Triple Impact's Hit).
+    // An area skill goes through rsSetSkillRangeAttack: a main target takes the main power (with the server's cut)
+    // and, while it stays on the target list, the area power too; any other monster the area power. A single-target
+    // skill goes through rsSetSkillAttack and the critical roll. Averaged over SKILL_SAMPLES casts with a fixed seed.
+    std::string SkillHit(const smCHAR_INFO &info, int slot, std::istringstream &request, int level, int life,
+        int absorption, std::string &failure)
+    {
+        const sSKILL *skill = slot >= 1 && slot < SIN_MAX_USE_SKILL ? FindClassSlotSkill(info.JOB_CODE, slot) : nullptr;
+        const sSKILL_INFO *skillInfo = skill ? FindSkillInfo(skill->CODE) : nullptr;
+        const int points = skillInfo ? player.points[slot] : 0;
+        const DWORD play = skillInfo ? PlayOf(skill->CODE) : 0;
+        if (!points || !play)
+        {
+            failure = "the skill is not trained or attacks with no play";
+            return {};
+        }
+
+        short weapon[2] = {};
+        if (sInven[0].ItemIndex)
+            for (int index = 0; index < 2; ++index)
+                weapon[index] = cInvenTory.InvenItem[sInven[0].ItemIndex - 1].sItemInfo.Damage[index];
+        short power2[2] = {};
+        bool main = false;
+        int param = 0;
+        int hits = 1;
+        for (std::string word; request >> word;)
+        {
+            const size_t equals = word.find('=');
+            const std::string key = word.substr(0, equals);
+            const std::string value = equals == std::string::npos ? std::string() : word.substr(equals + 1);
+            if (key == "power2" && value == "weapon")
+                std::copy(std::begin(weapon), std::end(weapon), std::begin(power2));
+            else if (key == "power2" && value == "weapon_min")
+                power2[0] = weapon[0];
+            else if (key == "power2" && value == "damage")
+                for (int index = 0; index < 2; ++index)
+                    power2[index] = SaturateShort(info.Attack_Damage[index]);
+            else if (key == "power2" && value == "points")
+                power2[0] = static_cast<short>(points);
+            else if (key == "main")
+                main = value == "1";
+            else if (key == "param" && SkillColumnValue(skill->CODE, value, points))
+                param = SkillColumnValue(skill->CODE, value, points);
+            else if (key == "hits" && !value.empty() && std::isdigit(static_cast<unsigned char>(value[0])))
+                hits = std::stoi(value);
+            else if (key == "hits" && SkillColumnValue(skill->CODE, value, points))
+                hits = SkillColumnValue(skill->CODE, value, points);
+            else
+            {
+                failure = "bad cast option " + word;
+                return {};
+            }
+        }
+
+        auto playInfo = std::make_unique<rsPLAYINFO>();
+        ZeroMemory(playInfo.get(), sizeof(rsPLAYINFO));
+        playInfo->smCharInfo = info;
+        for (int index = 0; index < 2; ++index)
+            playInfo->sLimitDamage[index] = SaturateShort(info.Attack_Damage[index]);
+        for (int learned = 1; learned <= SKILL_SLOT_COUNT; ++learned)
+            playInfo->bSkillPoint[learned - 1] = static_cast<BYTE>(player.points[learned]);
+        if (!rsCheckSkillLevel(playInfo.get(), play))
+        {
+            failure = "the skill's tier is above the level";
+            return {};
+        }
+        auto monster = std::make_unique<smCHAR>();
+        monster->dwObjectSerial = MONSTER_SERIAL;
+        monster->smCharInfo.State = smCHAR_STATE_ENEMY;
+        monster->smCharInfo.Level = level;
+        monster->smCharInfo.Life[0] = monster->smCharInfo.Life[1] = life;
+        monster->smCharInfo.Absorption = absorption;
+        const int sent = Priston::Combat::WeaponCanCritical(player.weapon) ? info.Critical_Hit : 0;
+
+        srand(SKILL_SEED);
+        bool area = false;
+        double clicked = 0;
+        double others = 0;
+        for (int sample = 0; sample < SKILL_SAMPLES; ++sample)
+        {
+            const int rolled = param ? GetRandomPos(param / 2 + 1, param) : 0;
+            TRANS_ATTACKDATA attack{};
+            TRANS_SKIL_ATTACKDATA hit{};
+            TRANS_SKIL_ATTACKDATA2 range{};
+            range.SkillCode = static_cast<int>(play | (points << 8) | (rolled << 12));
+            for (int index = 0; index < 2; ++index)
+            {
+                range.Power[index] = SaturateShort(info.Attack_Damage[index]);
+                range.Power2[index] = power2[index];
+            }
+            range.Critical[0] = static_cast<short>(info.Critical_Hit);
+            range.Critical[1] = static_cast<short>(ClassAttackStat(info));
+            range.dwMainTargetObject = main ? MONSTER_SERIAL : 0;
+            hit.TargetCount = 1;
+            hit.dwTarObjectSerial[0] = MONSTER_SERIAL;
+            hit.Power = -1;
+            if (rsSetSkillRangeAttack(playInfo.get(), monster.get(), &attack, &hit, &range) && hit.Power >= 0)
+            {
+                if (!AreaStateDamages(hit.AttackState))
+                {
+                    failure = "the area skill deals no damage";
+                    return {};
+                }
+                area = true;
+                const double spread = Priston::Combat::AbsorbPercent(hit.Power, absorption);
+                const DWORD *listed = hit.dwTarObjectSerial;
+                const DWORD *listEnd = listed + hit.TargetCount;
+                const bool stillListed = std::find(listed, listEnd, MONSTER_SERIAL) != listEnd;
+                const double struck = main
+                    ? Landed(Priston::Combat::AbsorbPercent(attack.Power, absorption), life, level, info.Level) : 0.0;
+                clicked += struck + (stillListed ? spread : 0.0);
+                others += spread;
+                continue;
+            }
+            TRANS_ATTACKDATA2 packet{};
+            packet.SkillCode = range.SkillCode;
+            for (int index = 0; index < 2; ++index)
+            {
+                packet.Power[index] = range.Power[index];
+                packet.Power2[index] = range.Power2[index];
+            }
+            packet.Critical[0] = static_cast<short>(sent);
+            packet.Critical[1] = range.Critical[1];
+            packet.dwTarObjectSerial = MONSTER_SERIAL;
+            attack = TRANS_ATTACKDATA{};
+            attack.Power = GetRandomPos(info.Attack_Damage[0], info.Attack_Damage[1]);
+            if (!rsSetSkillAttack(playInfo.get(), monster.get(), &attack, &packet))
+            {
+                failure = "the skill deals no damage";
+                return {};
+            }
+            const int critical = packet.Critical[0]
+                ? std::clamp(GetCritical(playInfo.get(), monster.get(), packet.Critical[0]), 0, 100) : 0;
+            clicked += HitDamage(attack.Power, critical, absorption, life, level, info.Level);
+        }
+        if (!area)
+            others = clicked;
+        const SkillLevelInts *mana = FindSkillLevels(skill->CODE, SkillColumn::UseMana);
+        std::ostringstream out;
+        out << "{\"name\":" << Quoted(skillInfo->SkillName) << ",\"points\":" << points << ",\"area\":"
+            << (area ? "true" : "false") << ",\"hits\":" << hits << ",\"damage\":" << clicked / SKILL_SAMPLES
+            << ",\"area_damage\":" << others / SKILL_SAMPLES << ",\"mana\":" << (mana ? (*mana)[points - 1] : 0) << '}';
+        return out.str();
+    }
+
+    // A skill table value at the skill's points, by the column's name; 0 for a column the model does not read.
+    static int SkillColumnValue(DWORD code, const std::string &name, int points)
+    {
+        const std::pair<const char *, SkillColumn> columns[] = {
+            {"Speed", SkillColumn::Speed}, {"Hit", SkillColumn::Hit}, {"Num", SkillColumn::Num}};
+        for (const auto &column : columns)
+            if (name == column.first)
+                if (const SkillLevelInts *values = FindSkillLevels(code, column.second))
+                    return (*values)[points - 1];
+        return 0;
+    }
+
+    // A landed normal-power hit after the critical chance, the monster's absorption and the cut hit.
+    static double HitDamage(int power, int critical, int absorption, int life, int level, int attackerLevel)
+    {
+        const double normal = Landed(Priston::Combat::AbsorbPercent(power, absorption), life, level, attackerLevel);
+        const double hard = Landed(Priston::Combat::AbsorbPercent(Priston::Combat::CriticalPower(power), absorption),
+            life, level, attackerLevel);
+        return normal + (hard - normal) * critical / 100.0;
+    }
+
     static double RollChance(int chance)
     {
         return std::clamp(chance + 1, 0, 100) / 100.0;
@@ -377,6 +692,10 @@ private:
             << info.Spirit << ',' << info.Talent << ',' << info.Dexterity << ',' << info.Health << ']';
         List(out, "items", player.items);
         List(out, "unworn", player.unworn);
+        out << ",\"points\":[";
+        for (int slot = 1; slot < SIN_MAX_USE_SKILL; ++slot)
+            out << (slot > 1 ? "," : "") << player.points[slot];
+        out << ']';
         out << ",\"attack_rating\":" << info.Attack_Rating << ",\"damage\":[" << info.Attack_Damage[0] << ','
             << info.Attack_Damage[1] << "],\"attack_speed\":" << info.Attack_Speed << ",\"critical\":"
             << info.Critical_Hit << ",\"defence\":" << info.Defence << ",\"block\":" << info.Chance_Block
@@ -406,6 +725,8 @@ int main()
         request >> command;
         if (command == "player")
             std::cout << model.Build(request) << '\n';
+        else if (command == "skills")
+            std::cout << model.Skills(request) << '\n';
         else if (command == "allow")
             std::cout << model.Allow(request) << '\n';
         else if (command == "versus")

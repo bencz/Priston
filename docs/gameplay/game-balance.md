@@ -22,7 +22,7 @@ its own beyond the formulas described in [experience-and-progression.md](experie
 | `tools/balance/design/fields.json` | Every field's entry level (the fields it does not name are open). |
 | `tools/balance/fields.py` | Field numbers and stages from `src/game/world/fields/*.cpp`, the spawns' weighted median level, the `FieldLevelTable.h` text. |
 | `tools/balance/shops.py` | NPC shop lists (`*무기판매`, `*방어구판매`, `*잡화판매` in `GameServer/NPC/*.npc`). |
-| `tools/balance/design/players.json` | Each class's typical build: its gear families, its stat weights, the share of the points kept for them, the tier from each level. |
+| `tools/balance/design/players.json` | Each class's typical build: its gear families, its stat weights, the share of the points kept for them, the skills it trains and those it attacks with, the tier from each level; the monsters an area skill strikes; how the client sends each attack skill (`casts`). |
 | `tools/balance/players.py` | Runs the builds through `PristonBalanceModel` and measures them against the monsters of each field. |
 | `tools/BalanceModel.cpp` | `PristonBalanceModel`, a console build of the server role: the game's own stat pipeline, item definitions and combat rules, asked one request a line. |
 | `tools/balance/gamedata.py` | Reads and rewrites the server's CP949 data: monster definitions (`*.inf`) and spawn files (`*.spm`), the server's load order and name resolution. |
@@ -53,9 +53,9 @@ py tools/balance/balance.py verify --server bin/Server
 - `fields` writes `src/game/world/FieldLevelTable.h` (`FieldLimitLevel_Table`) and prints each field's entry level
   beside its spawns' median level.
 - `shops` rewrites the NPC shop lists (below).
-- `players` prints, for every field with spawns, each class's normal attacks a kill takes and kills one life lasts
-  (below); `--builds` also prints each build every ten levels. It runs `PristonBalanceModel` from the server directory
-  (built into `bin/Server`; `--model` names another).
+- `players` prints, for every field with spawns, each class's attacks a kill takes, kills one life lasts and kills
+  one mana pool pays for with its quickest attack, and the attack (below); `--builds` also prints each build every ten
+  levels. It runs `PristonBalanceModel` from the server directory (built into `bin/Server`; `--model` names another).
 - `verify` fails when a spawn file names a monster that no definition has, a spawn boss's name belongs to more than
   one definition, a monster's experience, drops or combat stats are not the design's, a shop list needs `shops`, the
   field design names a field that is not configured, or `FieldLevelTable.h` is not the design's. Run it after
@@ -144,25 +144,48 @@ request a line on standard input.
 
 - `allow <code>...` limits the gear to the obtainable items: what the NPC shops sell and what the monsters that spawn
   (bosses aside) drop, the design's special items aside.
-- `player <job> <level> <tier> <shop|perfect> <reserve> <5 weights> <families>` builds the class: its starting
-  stats, the level's points with every level quest done (`GetStatePoint_LevelQuest`), and for each gear family in
-  order the highest-level obtainable item the class may wear (`CharOnlySetItem`), made as an NPC shop sells it
-  (`SetLowerItem`) or perfect with the class's spec (`CreatePerfectItem`), whose stat requirements are paid from the
-  points while `reserve` percent of them stays for the weights; the rest goes by the weights. The equipped character
-  goes through `cINVENTORY::SetItemToChar`, and the answer is its derived stats.
-- `versus <level> <life> <attack min> <attack max> <defence> <absorption> <accuracy>` sets the last character's
-  normal attack against a monster: the hit chance (`sinGetAccuracy`, a hit on an equal roll), the critical chance
-  (`GetCritical`, none with a staff or a phantom: `WeaponCanCritical`) and the damage a landed hit deals on average over the power range (`Priston::Combat`: 170% on a
-  critical, the monster's absorption a percent, the cut of a hit on a stronger monster); and the monster's attack on
-  the character: its hit chance (`sinGetMonsterAccuracy`), the block
-  chance (`sinGetBlockRating`, at most 50 with a shield) and the damage after the character's absorption, which is
-  taken from the hit.
+- `skills <job>` lists the class's skill slots: the skill's name, the level that opens it, and whether it plays
+  (attacks or buffs) or is passive.
+- `player <job> <level> <tier> <shop|perfect> <reserve> <5 weights> <families> [train <slot>...]` builds the class:
+  its starting stats, the level's points with every level quest done (`GetStatePoint_LevelQuest`), and for each gear
+  family in order the highest-level obtainable item the class may wear (`CharOnlySetItem`), made as an NPC shop sells
+  it (`SetLowerItem`) or perfect with the class's spec (`CreatePerfectItem`), whose stat requirements are paid from the
+  points while `reserve` percent of them stays for the weights; the rest goes by the weights. The trained slots take
+  their points in order, each as many as the level allows (`SkillPointRequiredLevel`, at most `SKILL_POINT_MAX`) from
+  its pool with every quest done (`NormalSkillPointTotal`, `EliteSkillPointTotal`), in the slots the tier opens. A
+  slot opens only once the slot before it has a point (`cSKILL::CheckingNowSkillState`), so a trained slot first gives
+  one point to each earlier slot that has none, and takes nothing when it cannot be reached. The skills go into
+  `sinSkill` as a loaded record puts them. The equipped character goes through
+  `cINVENTORY::SetItemToChar` (the passives included), and the answer is its derived stats and skill points.
+- `versus <level> <life> <attack min> <attack max> <defence> <absorption> <accuracy> [<slot> <option>...]` sets the last
+  character's normal attack against a monster: the hit chance (`sinGetAccuracy`, a hit on an equal roll), the
+  critical chance (`GetCritical`, none with a staff or a phantom: `WeaponCanCritical`) and the damage a landed hit
+  deals on average over the power range (`Priston::Combat`: 170% on a critical, the monster's absorption a percent,
+  the cut of a hit on a stronger monster); and the monster's attack on the character: its hit chance
+  (`sinGetMonsterAccuracy`), the block chance (`sinGetBlockRating`, at most 50 with a shield) and the damage after the
+  character's absorption, which is taken from the hit. With a trained slot it also casts that skill 400 times (a fixed
+  seed) through the server, sending what the options say the client sends (the client's skill events hold no table of
+  it): `power2=weapon|weapon_min|damage|points` (the packet's `Power2`), `main=1` (an area skill names the clicked
+  monster as main target), `param=<column>` (the packet's parameter rolled from a skill column, Multi Spark's sparks)
+  and `hits=<column>|<count>` (packets a cast sends, Raving's `Speed`, Triple Impact's `Hit`). An area skill goes
+  through `rsSetSkillRangeAttack`: a main target takes the main power (with the cut) and the area power while it stays
+  on the target list, any other monster the area power (the damaging `AttackState` values of `RecvRangeAttack`); else
+  `rsSetSkillAttack` and the critical roll. The answer has the average damage on the clicked monster and on the
+  others, the packets a cast sends and the skill's mana (`SkillColumn::UseMana`).
 
 For each field the character is at the weighted median level of the spawns, and every monster counts by its spawn
-weight: the attacks a kill takes are its life over the damage an attack deals on average (misses included); the kills
-one life lasts are the character's life over the damage the monster deals meanwhile, one monster attack for each of
-the character's. The model has no skills, aging, potions or attack rates, and does not cut the power of a hit on a
-monster more than 20 levels above the character (the server's level-gap guard).
+weight. Each class (`design/players.json`) trains its `train` skills in order and hunts with its quickest attack: the
+normal attack or one of its trained `attack` skills, cast as the design's `casts` say the client sends it. A cast
+deals all its packets; an area skill strikes `area_targets` monsters (the clicked one and the others). A single
+target skill misses with the hit chance and an area skill never misses, unless the cast says otherwise (`rolled`:
+whether the client rolls the accuracy, false for Fire Bolt, true for Great Smash's targets). The attacks a kill
+takes are the monster's life over the damage an attack
+deals to it on average (misses included), divided among the monsters an area skill strikes; the kills one life lasts
+are the character's life over the damage the monsters deal meanwhile, one attack of each monster fighting the
+character for each of the character's; the kills one mana pool pays for are the character's mana over the skill's mana
+a kill. The model has no aging, potions, regeneration or attack rates, no per-skill accuracy bonus, no per-target
+critical of Cyclone Strike and Perforation and no forced critical of Triple Impact's last hit, and does not cut the
+power of a hit on a monster more than 20 levels above the character (the server's level-gap guard).
 
 ## Fields
 

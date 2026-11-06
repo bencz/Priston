@@ -22,9 +22,10 @@
         same tier beside it; with --apply rewrites DIR/GameServer/NPC.
     balance.py players --server DIR [--design DIR] [--model FILE] [--variant shop|perfect] [--builds]
         Builds every class of design/players.json with PristonBalanceModel (built into DIR), wearing only what the
-        NPC shops sell and the spawned monsters (bosses aside) drop, and prints, for each field
-        with spawns, the normal attacks a kill takes and the kills one full life lasts (at one monster attack for each
-        of the player's) at the field's median spawn level; --builds also prints each class's build every ten levels.
+        NPC shops sell and the spawned monsters (bosses aside) drop and trained in its skills, and prints, for each
+        field with spawns at the field's median spawn level, the attacks a kill takes with the class's quickest attack,
+        the kills one full life lasts (one attack of each monster fighting it for each of the player's), the kills one
+        mana pool pays for, and the attack; --builds also prints each class's build every ten levels.
     balance.py verify --server DIR [--design DIR]
         Fails when a spawn file names a monster no definition has, a spawn boss's name belongs to more than one
         definition (the server would spawn the last), a monster's experience, drops or combat stats are not the
@@ -45,7 +46,7 @@ from curve import ExperienceDesign, level_table_header  # noqa: E402
 from drops import DropDesign, apply_edits, catalogue_codes, item_codes, load_items, plan_monster, plan_repairs  # noqa: E402
 from fields import FieldDesign, field_medians, field_stages, field_table_text, plan_entries, spawns_by_stage  # noqa: E402
 from gamedata import Monster, load_monsters, load_spawns, spawn_bosses, write_text  # noqa: E402
-from players import Model, PlayerDesign, matchup, obtainable_items, spawn_fights  # noqa: E402
+from players import Model, PlayerDesign, best_matchup, obtainable_items, spawn_fights  # noqa: E402
 from shops import load_shops, plan_shop  # noqa: E402
 
 TOOL = Path(__file__).resolve().parent
@@ -289,19 +290,27 @@ def command_players(arguments: argparse.Namespace) -> int:
                           f"rating {player['attack_rating']} crit {player['critical']} defence {player['defence']} "
                           f"absorb {player['absorption']} block {player['block']} life {player['life']} "
                           f"items {' '.join(player['items'])}" + (f" unworn {' '.join(player['unworn'])}" if player['unworn'] else ""))
-        print("Normal attacks a kill takes / kills one life lasts")
-        print(f"{'field':34s} {'lvl':>4s} " + " ".join(f"{build.name[:11]:>12s}" for build in design.classes))
+        print("Attacks a kill takes / kills one life lasts / kills one mana pool pays for, with the quickest attack")
+        print(f"{'field':34s} {'lvl':>4s} " + " ".join(f"{build.name[:16]:>17s}" for build in design.classes))
+        used: list[tuple[int, str, list[str]]] = []
         for field in sorted(medians, key=lambda number: medians[number]):
             level = round(medians[field])
             fights = spawn_fights(by_stage[stages[field].lower()], monsters)
             if not fights:
                 continue
             cells = []
+            attacks = []
             for build in design.classes:
                 player = model.player(build, level, design.tier(level), arguments.variant, design.reserve)
-                result = matchup(player, [(monster, model.versus(monster), weight) for monster, weight in fights])
-                cells.append(f"{min(result.attacks_to_kill, 999):5.1f}/{min(result.kills_per_life, 999):5.1f} ")
+                result = best_matchup(model, build, player, fights, design)
+                cells.append(f"{min(result.attacks_to_kill, 999):5.1f}/{min(result.kills_per_life, 999):5.1f}/"
+                             f"{min(result.kills_per_mana, 999):5.1f}")
+                attacks.append(result.attack)
             print(f"{field:3d} {stages[field]:30s} {level:4d} " + " ".join(cells))
+            used.append((field, stages[field], attacks))
+        print("The attack each class uses")
+        for field, stage, attacks in used:
+            print(f"{field:3d} {stage:30s} " + " | ".join(f"{attack[:16]:16s}" for attack in attacks))
     finally:
         model.close()
     return 0

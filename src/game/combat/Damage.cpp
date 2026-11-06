@@ -213,7 +213,7 @@ int dm_OpenFireAttackRange( DWORD dwSkillCode )
 
 // The stat that scales a class's attacks: Spirit for casters, Agility for the ranged
 // women, Strength for the rest.
-static int ClassAttackStat( const smCHAR_INFO &info )
+int ClassAttackStat( const smCHAR_INFO &info )
 {
 	switch( info.JOB_CODE )
 	{

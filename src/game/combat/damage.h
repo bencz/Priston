@@ -9,6 +9,7 @@ DWORD	dm_GetDamgeChkSum_S2V( TRANS_ATTACKDATA *lpTransAttackData );
 DWORD	dm_GetCommandChkSum( smTRANS_COMMAND *lpTransCommand , DWORD dwObjectSerial );
 
 //상대 캐릭터에 공격 가함 
+int ClassAttackStat( const smCHAR_INFO &info );
 int dm_SendTransDamage( smCHAR *lpChar , int PowParam1, int PowParam2, int AttackState, int Resistance, DWORD dwSkillCode , int UseAccuracy , smWINSOCK *lpsmSock );
 //상대 캐릭터에 공격 가함 
 int dm_SendTransDamage( smCHAR *lpChar , int PowParam1, int PowParam2, int AttackState, int Resistance, DWORD dwSkillCode , int UseAccuracy );
