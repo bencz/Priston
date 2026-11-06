@@ -2,13 +2,13 @@
 // the item definitions and rolls of GameServer/OpenItem, the hit, block and critical chances and the damage rules.
 // Runs in the server directory; reads one request a line from standard input and answers each with one JSON line.
 //
-//   player <job> <level> <tier> <shop|perfect> <reserve> <strength spirit talent dexterity health weights> <family>...
+//   player <job> <level> <tier> <shop|roll|perfect> <reserve> <strength spirit talent dexterity health weights> <family>...
 //     Builds the class at the level: the starting stats, the level's points (every level quest done) spent first on
 //     the requirements of the best item of each family (in the order given), as long as reserve percent of the
 //     level's points stays for the weights, and then by the weights. Families are
 //     catalogue prefixes (wa1, ds1, da1|da3 for either, or1 or1 for two rings); an item is the family's highest level
 //     the character may wear,
-//     made as the NPC shop sells it (shop) or perfect with the class's spec when it takes one (perfect).
+//     made as the NPC shop sells it (shop), as a monster drops it (roll) or perfect with the class's spec (perfect).
 //     A trailing "train <slot>..." gives the class's skills their points in that order (see Train).
 //   skills <job>
 //     The class's skill slots: name, the level that opens it, whether it plays an attack or a buff.
@@ -24,6 +24,7 @@
 #include "app/playmain.h"
 #include "app/config/fileread.h"
 #include "core/GameMath.h"
+#include "core/Random.h"
 #include "game/combat/CombatRules.h"
 #include "game/combat/damage.h"
 #include "game/items/ItemTable.h"
@@ -31,6 +32,7 @@
 #include "game/skills/SkillPlays.h"
 #include "game/skills/SkillSlots.h"
 #include "game/skills/SkillTable.h"
+#include "game/skills/tempskron/fighter/FighterSkills.h"
 #include "game/world/playsub.h"
 #include "game/world/field.h"
 #include "network/dispatch/netplay.h"
@@ -122,14 +124,30 @@ int SlotOf(DWORD itemClass, const bool taken[INVENTORY_MAX_POS])
     }
 }
 
-sITEMINFO MakeItem(const sDEF_ITEMINFO &definition, int job, bool perfect)
+enum class Variant
+{
+    Shop,
+    Roll,
+    Perfect,
+};
+
+// The item as the NPC shop sells it, as a monster drops it (CreateDefItem's rolls with both generators seeded by the
+// item's code, so the same for every request of the item), or perfect with the class's spec when it takes one.
+sITEMINFO MakeItem(const sDEF_ITEMINFO &definition, int job, Variant variant)
 {
     sITEMINFO item{};
     sDEF_ITEMINFO copy = definition;
-    if (perfect)
+    if (variant == Variant::Perfect)
     {
         if (!CreatePerfectItem(&item, &copy, job))
             CreatePerfectItem(&item, &copy, 0);
+        return item;
+    }
+    if (variant == Variant::Roll)
+    {
+        srand(definition.Item.CODE);
+        Priston::Random::Seed(definition.Item.CODE);
+        CreateDefItem(&item, &copy, 0);
         return item;
     }
     SetLowerItem(&copy);
@@ -199,9 +217,13 @@ public:
         for (int &weight : weights)
             request >> weight;
         const int *start = FindNewCharacterInit(job);
-        if (!request || !start || level < 1 || level > CHAR_LEVEL_MAX || (variant != "shop" && variant != "perfect"))
+        const std::pair<const char *, Variant> variants[] = {
+            {"shop", Variant::Shop}, {"roll", Variant::Roll}, {"perfect", Variant::Perfect}};
+        const auto made = std::find_if(std::begin(variants), std::end(variants),
+            [&](const auto &named) { return variant == named.first; });
+        if (!request || !start || level < 1 || level > CHAR_LEVEL_MAX || made == std::end(variants))
             return Error("bad player request");
-        const bool perfect = variant == "perfect";
+        const Variant itemVariant = made->second;
         player.job = job;
 
         smCHAR_INFO &info = lpCurPlayer->smCharInfo;
@@ -272,7 +294,7 @@ public:
                 if (itemClass == ITEM_CLASS_WEAPON_TWO && taken[1])
                     continue;
                 sITEM item = *candidate->catalogue;
-                item.sItemInfo = MakeItem(*candidate->item, player.job, perfect);
+                item.sItemInfo = MakeItem(*candidate->item, player.job, itemVariant);
                 item.NotUseFlag = 0;
                 cInvenTory.CharOnlySetItem(&item);
                 if (item.sItemInfo.NotUseFlag || item.NotUseFlag)
@@ -496,7 +518,9 @@ private:
     //   hits=<column>|<count>  the packets one cast sends (Raving's Speed, Triple Impact's Hit).
     // An area skill goes through rsSetSkillRangeAttack: a main target takes the main power (with the server's cut)
     // and, while it stays on the target list, the area power too; any other monster the area power. A single-target
-    // skill goes through rsSetSkillAttack and the critical roll. Averaged over SKILL_SAMPLES casts with a fixed seed.
+    // skill goes through rsSetSkillAttack and the critical roll. Averaged over SKILL_SAMPLES casts, both generators
+    // (rand and Priston::Random) seeded, so a request always answers the same. life_cost is the life a landed packet
+    // costs the character (Raving's).
     std::string SkillHit(const smCHAR_INFO &info, int slot, std::istringstream &request, int level, int life,
         int absorption, std::string &failure)
     {
@@ -568,6 +592,7 @@ private:
         const int sent = Priston::Combat::WeaponCanCritical(player.weapon) ? info.Critical_Hit : 0;
 
         srand(SKILL_SEED);
+        Priston::Random::Seed(SKILL_SEED);
         bool area = false;
         double clicked = 0;
         double others = 0;
@@ -631,10 +656,12 @@ private:
         if (!area)
             others = clicked;
         const SkillLevelInts *mana = FindSkillLevels(skill->CODE, SkillColumn::UseMana);
+        const int lifeCost = skill->CODE == SKILL_RAVING ? RavingLifeCost(points, info.Life[1]) : 0;
         std::ostringstream out;
         out << "{\"name\":" << Quoted(skillInfo->SkillName) << ",\"points\":" << points << ",\"area\":"
             << (area ? "true" : "false") << ",\"hits\":" << hits << ",\"damage\":" << clicked / SKILL_SAMPLES
-            << ",\"area_damage\":" << others / SKILL_SAMPLES << ",\"mana\":" << (mana ? (*mana)[points - 1] : 0) << '}';
+            << ",\"area_damage\":" << others / SKILL_SAMPLES << ",\"mana\":" << (mana ? (*mana)[points - 1] : 0)
+            << ",\"life_cost\":" << lifeCost << '}';
         return out.str();
     }
 

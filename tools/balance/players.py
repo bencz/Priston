@@ -6,12 +6,15 @@ with; the tier from each level) is made and measured by PristonBalanceModel (too
 game's own stat pipeline, item definitions, skill and combat rules. A character wears only obtainable items: what the
 NPC shops sell and what the monsters that spawn, bosses aside, drop, but no special item (premium, time-limited, boss or
 event: design/drops.json). A field is measured at the weighted median level of its spawns: every monster it spawns
-against a character of that level, weighted as the spawn file weighs it.
+against a character of that level, weighted as the spawn file weighs it. The calibration finds, for a level, the life and
+attack of a normal monster that give the median class the design's attacks a kill and kills a life.
 """
 
 from __future__ import annotations
 
 import json
+import math
+import statistics
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
@@ -146,6 +149,7 @@ class Model:
     def close(self) -> None:
         self.process.stdin.close()
         self.process.wait()
+        self.process.stdout.close()
 
 
 @dataclass
@@ -159,18 +163,20 @@ class Matchup:
     kills_per_mana: float
 
 
-def _per_kill(fight: dict, skill: dict | None, design: PlayerDesign) -> tuple[float, float]:
-    """The damage an attack (all the packets of one cast) deals to each monster it hits, and how many monsters it hits.
-    An area skill strikes the clicked monster and area_targets - 1 others."""
+def _per_kill(fight: dict, skill: dict | None, design: PlayerDesign) -> tuple[float, int, float]:
+    """The damage an attack (all the packets of one cast) deals to each monster it hits, how many monsters it hits,
+    and the life its landed packets cost the character. An area skill strikes the clicked monster and
+    area_targets - 1 others."""
     if skill is None:
-        return fight["hit"] * fight["damage"], 1
+        return fight["hit"] * fight["damage"], 1, 0.0
     cast = design.cast(skill["name"])
     rolled = cast.rolled if cast.rolled is not None else not skill["area"]
-    hit = fight["hit"] if rolled else 1.0
+    landed = (fight["hit"] if rolled else 1.0) * skill["hits"]
+    cost = landed * skill["life_cost"]
     if not skill["area"]:
-        return hit * skill["hits"] * skill["damage"], 1
+        return landed * skill["damage"], 1, cost
     targets = design.area_targets
-    return hit * skill["hits"] * (skill["damage"] + (targets - 1) * skill["area_damage"]) / targets, targets
+    return landed * (skill["damage"] + (targets - 1) * skill["area_damage"]) / targets, targets, cost
 
 
 def matchup(player: dict, fights: list[tuple[MonsterStats, dict, int]], design: PlayerDesign,
@@ -183,10 +189,11 @@ def matchup(player: dict, fights: list[tuple[MonsterStats, dict, int]], design: 
         skill = fight.get("skill") if skill_slot is not None else None
         if skill:
             name = skill["name"]
-        damage, targets = _per_kill(fight, skill, design)
+        damage, targets, cost = _per_kill(fight, skill, design)
         rounds = monster.life / damage if damage > 0 else float("inf")
         attacks += rounds / targets * weight / total
-        taken += rounds * fight["monster_hit"] * (1 - fight["block"]) * fight["monster_damage"] * weight / total
+        hurt = fight["monster_hit"] * (1 - fight["block"]) * fight["monster_damage"]
+        taken += (rounds * hurt + rounds / targets * cost) * weight / total
         mana += (rounds / targets * skill["mana"] if skill else 0.0) * weight / total
     return Matchup(attack=name, attacks_to_kill=attacks,
                    kills_per_life=player["life"] / taken if taken > 0 else float("inf"),
@@ -235,3 +242,68 @@ def obtainable_items(monsters: list[Monster], spawns: list[SpawnFile], bosses: s
             continue
         codes |= {word.text.lower() for line in parse_table(monster).lines if line.kind() == "items" for word in line.words}
     return codes - special
+
+
+@dataclass
+class Calibration:
+    """The targets a normal monster of a level is held to against the median class at that level: the attacks a kill
+    takes and the kills one life lasts (design/combat.json calibration)."""
+    attacks_per_kill: float
+    kills_per_life: float
+    attack_spread: float
+    levels: list[int]
+
+    @staticmethod
+    def of(data: dict) -> "Calibration":
+        return Calibration(attacks_per_kill=float(data["attacks_per_kill"]), kills_per_life=float(data["kills_per_life"]),
+                           attack_spread=float(data["attack_spread"]), levels=[int(level) for level in data["levels"]])
+
+
+def reference_monster(curve, level: int, life: float, attack: float, spread: float) -> MonsterStats:
+    """A normal monster of the level with the curves' defence, absorption and accuracy (curve(stat, level))."""
+    return MonsterStats(name="reference", level=level, life=max(1, round(life)),
+                        attack=(max(1, round(attack * (1 - spread))), max(1, round(attack * (1 + spread)))),
+                        defence=round(curve("defense", level)), absorption=round(curve("absorb", level)),
+                        accuracy=round(curve("accuracy", level)))
+
+
+# The attack's bisection searches this many times either side of the curve's.
+ATTACK_SEARCH = 64.0
+
+
+def calibrate_level(model: Model, design: PlayerDesign, curve, calibration: Calibration, level: int, variant: str,
+                    least_life: float = 0.0, least_attack: float = 0.0) -> tuple[float, float, float, float]:
+    """The life and mean attack of a normal monster of the level, at least least_life and least_attack (a lower
+    level's), that give the median of the classes' attacks a kill and the median of their kills a life the targets
+    (each class with its quickest attack), with the medians they give: life scales the attacks in proportion; the
+    attack is found by bisection, the kills falling as it rises."""
+
+    def medians(life: float, attack: float) -> tuple[float, float]:
+        monster = reference_monster(curve, level, life, attack, calibration.attack_spread)
+        results = []
+        for build in design.classes:
+            # The model answers for the character it built last, so each class is built before it fights.
+            player = model.player(build, level, design.tier(level), variant, design.reserve)
+            results.append(best_matchup(model, build, player, [(monster, 1)], design))
+        return (statistics.median(result.attacks_to_kill for result in results),
+                statistics.median(result.kills_per_life for result in results))
+
+    life = curve("life", level)
+    attack = curve("attack", level)
+    for _ in range(3):
+        attacks, _ = medians(life, attack)
+        life *= calibration.attacks_per_kill / attacks
+    life = max(life, least_life)
+    low, high = -math.log(ATTACK_SEARCH), math.log(ATTACK_SEARCH)
+    for _ in range(16):
+        middle = (low + high) / 2
+        _, kills = medians(life, attack * math.exp(middle))
+        if kills > calibration.kills_per_life:
+            low = middle
+        else:
+            high = middle
+    if high - low > 0 and (low >= math.log(ATTACK_SEARCH) - 1e-3 or high <= -math.log(ATTACK_SEARCH) + 1e-3):
+        raise RuntimeError(f"level {level}: no attack within {ATTACK_SEARCH:g} times the curve's meets the target")
+    attack = max(attack * math.exp((low + high) / 2), least_attack)
+    attacks, kills = medians(life, attack)
+    return life, attack, attacks, kills

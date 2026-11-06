@@ -1,6 +1,7 @@
 import re
 import sys
 import tempfile
+import json
 import unittest
 from pathlib import Path
 
@@ -8,7 +9,7 @@ TOOLS = Path(__file__).resolve().parents[1]
 REPOSITORY = TOOLS.parent
 sys.path.insert(0, str(TOOLS / "balance"))
 import balance  # noqa: E402
-from combat import CombatDesign, plan_combat  # noqa: E402
+from combat import CombatDesign, Curve, plan_combat  # noqa: E402
 from curve import ExperienceDesign, level_table_header  # noqa: E402
 from drops import DropDesign, Item, apply_edits, catalogue_codes, parse_table, plan_monster, plan_repairs  # noqa: E402
 from fields import FieldDesign, field_medians, field_stages, field_table_text, plan_entries, weighted_median  # noqa: E402
@@ -208,11 +209,12 @@ def combat_monster(level: int, life: int, attack: tuple[int, int], defense: int)
 class CombatTests(unittest.TestCase):
     def test_outliers_return_to_the_band_and_the_rest_stays(self):
         curve = COMBAT.curve("life", 100)
-        monster = combat_monster(100, int(curve * 3), (300, 330), int(COMBAT.curve("defense", 100)))
+        attack = round(COMBAT.curve("attack", 100))
+        monster = combat_monster(100, int(curve * 3), (attack - 5, attack + 5), int(COMBAT.curve("defense", 100)))
         moved = edited(monster, plan_combat(monster, COMBAT, boss=False))
         life = int(moved.text.split("*생명력\t\t")[1].split("\r")[0])
         self.assertAlmostEqual(life / (curve * COMBAT.band), 1.0, delta=0.01)
-        self.assertIn("*공격력\t\t300 330\r\n", moved.text)
+        self.assertIn(f"*공격력\t\t{attack - 5} {attack + 5}\r\n", moved.text)
         self.assertEqual(plan_combat(moved, COMBAT, boss=False), [])
 
     def test_an_event_monster_pays_at_its_override_level(self):
@@ -247,18 +249,33 @@ class CombatTests(unittest.TestCase):
         self.assertEqual(defense[1], "900", "a word the server does not read was rewritten")
         self.assertAlmostEqual(int(defense[0]) / (COMBAT.curve("defense", 60) / COMBAT.band), 1.0, delta=0.01)
 
+    def test_a_curve_by_level_is_read_geometrically_between_its_levels(self):
+        curve = Curve(by_level={10: 100.0, 20: 400.0, 30: 1600.0})
+        self.assertAlmostEqual(curve.at(15), 200.0)
+        self.assertAlmostEqual(curve.at(40), 6400.0)
+        self.assertAlmostEqual(curve.at(5), 50.0)
+        self.assertAlmostEqual(Curve(level_1=2.0, growth=1.5).at(3), 4.5)
+
+    def test_the_design_file_keeps_its_data(self):
+        data = json.loads((TOOLS / "balance" / "design" / "combat.json").read_text(encoding="utf-8"))
+        written = balance.design_json(data)
+        self.assertEqual(json.loads(written), data)
+        self.assertIn('"levels": [10, 15, 20', written)
+        self.assertEqual(written, (TOOLS / "balance" / "design" / "combat.json").read_text(encoding="utf-8"))
+
     def test_starting_monsters_keep_their_weakness(self):
         monster = combat_monster(4, 15, (2, 3), 8)
         self.assertEqual(plan_combat(monster, COMBAT, boss=False), [])
 
     def test_a_boss_has_its_life_and_attack(self):
-        monster = combat_monster(130, 30000, (100, 120), int(COMBAT.curve("defense", 130)))
+        monster = combat_monster(180, 30000, (100, 120), int(COMBAT.curve("defense", 180)))
         boss = edited(monster, plan_combat(monster, COMBAT, boss=True))
         life = int(boss.text.split("*생명력\t\t")[1].split("\r")[0])
-        self.assertAlmostEqual(life / (COMBAT.curve("life", 130) * COMBAT.boss_life), 1.0, delta=0.01)
+        self.assertAlmostEqual(life / (COMBAT.curve("life", 180) * COMBAT.boss_life), 1.0, delta=0.01)
         self.assertGreater(life, 32767, "a boss is held to the old 16-bit life")
         low, high = (int(value) for value in boss.text.split("*공격력\t\t")[1].split("\r")[0].split())
-        self.assertGreaterEqual((low + high) / 2, COMBAT.curve("attack", 130) * COMBAT.boss_attack_least * 0.99)
+        least = COMBAT.curve("attack", 180) * COMBAT.boss_attack_least
+        self.assertTrue(least * 0.99 <= (low + high) / 2 <= least * COMBAT.band_of("attack") * 1.01)
         self.assertEqual(plan_combat(boss, COMBAT, boss=True), [])
 
 

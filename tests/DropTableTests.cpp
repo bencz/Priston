@@ -70,6 +70,12 @@ void TestRolls()
 	Require( *std::min_element( std::begin( seen ) , std::end( seen ) )>1700 &&
 		*std::max_element( std::begin( seen ) , std::end( seen ) )<2300 , "the roll is not uniform" );
 	Require( Priston::Random::Below( 0 )==0 && Priston::Random::Below( -5 )==0 , "an empty range rolled a value" );
+	// A seed repeats the rolls that follow it.
+	int first[8];
+	Priston::Random::Seed( 7 );
+	for ( int &value : first ) value = Priston::Random::Below( 1000 );
+	Priston::Random::Seed( 7 );
+	for ( int value : first ) Require( Priston::Random::Below( 1000 )==value , "a seed did not repeat its rolls" );
 	int largest = 0;
 	for ( int draw=0;draw<200;draw++ ) {
 		const int gold = GetRandomPos( 1 , 100000 );

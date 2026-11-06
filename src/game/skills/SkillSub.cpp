@@ -1382,7 +1382,7 @@ int PlaySkillAttack( sSKILL *lpSkill , smCHAR *lpChar )
 				}
 				else {
 					//라이프 감소
-					PlaySkillSubLife( ((int)(SkillLevelRates<SKILL_RAVING, SkillColumn::UseLife>()[lpSkill->Point-1]*10)*lpCurPlayer->smCharInfo.Life[1])/1000 );
+					PlaySkillSubLife( RavingLifeCost( lpSkill->Point , lpCurPlayer->smCharInfo.Life[1] ) );
 					//데미지에 따른 경험치 상승
 					DamageExp( lpChar , cnt );
 				}
@@ -3318,7 +3318,7 @@ int PlaySkillLoop( int SkillCode , smCHAR *lpChar )
 			else {
 				//라이프 감소
 				lpChar->AttackCritcal = 0;
-				PlaySkillSubLife( ((int)(SkillLevelRates<SKILL_RAVING, SkillColumn::UseLife>()[point-1]*10)*lpChar->smCharInfo.Life[1])/1000 );
+				PlaySkillSubLife( RavingLifeCost( point , lpChar->smCharInfo.Life[1] ) );
 				DamageExp( lpChar->chrAttackTarget , cnt );					//데미지에 따른 경험치 상승
 			}
 

@@ -5,7 +5,6 @@
   "casts": {
     "Raving": {"hits": "Speed"},
     "Triple Impact": {"hits": "Hit"},
-    "Brutal Swing": {"power2": "points"},
     "Cyclone Strike": {"main": true, "rolled": true},
     "Mortal Blow": {"main": true, "rolled": true},
     "Mechanic Bomb": {"main": true},
@@ -43,8 +42,7 @@
     "Land Of Ghost": {"power2": "weapon"},
     "Scratch": {"power2": "weapon", "rolled": false, "hits": 2},
     "Judgement": {"power2": "weapon", "rolled": false},
-    "Mourning Of Pray": {"power2": "weapon"},
-    "Line Break": {"rolled": true}
+    "Mourning Of Pray": {"power2": "weapon"}
   },
   "classes": {
     "Fighter": {"job": 1, "weights": [3, 0, 0, 0, 1],
@@ -89,7 +87,7 @@
       "attack": ["Dark Bolt", "Dark Wave", "Spiritual Flare", "Land Of Ghost", "Scratch", "Judgement", "Mourning Of Pray"]},
     "Martial Artist": {"job": 11, "weights": [3, 0, 0, 0, 1],
       "gear": ["wv1", "da1|da3", "db1", "dg1", "oa2", "oa1", "or1", "or1"],
-      "train": ["Strength Mastery", "Low Kick", "Double Backspin Blow", "Hyper Punch", "Stamina Mastery", "Twister Kick", "Tiger Cannon", "Leap Smash", "Barrage", "Shoulder Charge", "Typhoon Kick", "Line Break"],
-      "attack": ["Low Kick", "Double Backspin Blow", "Hyper Punch", "Twister Kick", "Tiger Cannon", "Leap Smash", "Barrage", "Shoulder Charge", "Typhoon Kick", "Line Break"]}
+      "train": ["Strength Mastery", "Low Kick", "Double Backspin Blow", "Hyper Punch", "Stamina Mastery", "Twister Kick", "Tiger Cannon", "Leap Smash", "Barrage", "Shoulder Charge", "Typhoon Kick"],
+      "attack": ["Low Kick", "Double Backspin Blow", "Hyper Punch", "Twister Kick", "Tiger Cannon", "Leap Smash", "Barrage", "Shoulder Charge", "Typhoon Kick"]}
   }
 }

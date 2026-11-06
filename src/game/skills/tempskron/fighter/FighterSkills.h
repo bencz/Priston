@@ -20,3 +20,6 @@ int F_Down_Hit();
 int F_Power_Dash();
 int F_Mortal_Blow();
 int F_Bloody_Berserker();
+
+// The life each landed Raving strike costs: UseLife percent (to a tenth) of the most life.
+int RavingLifeCost( int point , int maxLife );

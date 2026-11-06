@@ -1,13 +1,16 @@
 """Monster combat stats: life, attack, defence, absorption and accuracy against curves by level.
 
-The curves are the fit of the monsters that spawn (design/combat.json). A normal monster from from_level on keeps its
-stats within band of its level's curve (the starting fields' monsters are weak by design and keep theirs); a spawn
-boss has boss_life times the curve's life and at least boss_attack_least times its attack.
+A curve (design/combat.json) is either level_1 x growth^(level - 1) or a table by_level, read geometrically between
+its levels and along its end segments past them. A normal monster from from_level on keeps each stat within its band
+(bands, else band) of its level's curve (the starting fields' monsters are weak by design and keep theirs); a spawn boss has boss_life times
+the curve's life and an attack from boss_attack_least times the curve's to that times the attack band.
 """
 
 from __future__ import annotations
 
+import bisect
 import json
+import math
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -24,9 +27,35 @@ STAT_KEYS = {"life": (("*생명력", "*라이프"), 1), "attack": (("*공격력"
 
 
 @dataclass
+class Curve:
+    level_1: float = 0.0
+    growth: float = 1.0
+    by_level: dict[int, float] | None = None
+
+    @staticmethod
+    def of(data: dict) -> "Curve":
+        if "by_level" in data:
+            return Curve(by_level={int(level): float(value) for level, value in data["by_level"].items()})
+        return Curve(level_1=float(data["level_1"]), growth=float(data["growth"]))
+
+    def at(self, level: int) -> float:
+        level = max(1, level)
+        if self.by_level is None:
+            return self.level_1 * self.growth ** (level - 1)
+        levels = sorted(self.by_level)
+        if len(levels) == 1:
+            return self.by_level[levels[0]]
+        index = min(max(bisect.bisect_right(levels, level) - 1, 0), len(levels) - 2)
+        low, high = levels[index], levels[index + 1]
+        share = (level - low) / (high - low)
+        return math.exp(math.log(self.by_level[low]) * (1 - share) + math.log(self.by_level[high]) * share)
+
+
+@dataclass
 class CombatDesign:
-    curves: dict[str, tuple[float, float]]
+    curves: dict[str, Curve]
     band: float
+    bands: dict[str, float]
     from_level: int
     boss_life: float
     boss_attack_least: float
@@ -36,13 +65,16 @@ class CombatDesign:
     def load(path: Path) -> "CombatDesign":
         data = json.loads(path.read_text(encoding="utf-8"))
         return CombatDesign(
-            curves={name: (float(curve["level_1"]), float(curve["growth"])) for name, curve in data["curves"].items()},
-            band=float(data["band"]), from_level=int(data["from_level"]), boss_life=float(data["boss_life"]),
+            curves={name: Curve.of(curve) for name, curve in data["curves"].items()},
+            band=float(data["band"]), bands={stat: float(band) for stat, band in data.get("bands", {}).items()},
+            from_level=int(data["from_level"]), boss_life=float(data["boss_life"]),
             boss_attack_least=float(data["boss_attack_least"]), significant_digits=int(data["significant_digits"]))
 
+    def band_of(self, stat: str) -> float:
+        return self.bands.get(stat, self.band)
+
     def curve(self, stat: str, level: int) -> float:
-        level_1, growth = self.curves[stat]
-        return level_1 * growth ** (max(1, level) - 1)
+        return self.curves[stat].at(level)
 
     def rounded(self, value: float) -> int:
         return max(1, round_significant(value, self.significant_digits) if value >= 100 else round(value))
@@ -79,10 +111,14 @@ def plan_combat(monster: Monster, design: CombatDesign, boss: bool, level: int |
             target = curve * design.boss_life
             if abs(current - target) <= target * slack:
                 continue
-        elif boss and stat == "attack" and current < curve * design.boss_attack_least * (1 - slack):
-            target = curve * design.boss_attack_least
-        elif level >= design.from_level and not curve / design.band * (1 - slack) <= current <= curve * design.band * (1 + slack):
-            target = min(max(current, curve / design.band), curve * design.band)
+        elif boss and stat == "attack":
+            least = curve * design.boss_attack_least
+            most = least * design.band_of(stat)
+            if least * (1 - slack) <= current <= most * (1 + slack):
+                continue
+            target = min(max(current, least), most)
+        elif level >= design.from_level and not curve / design.band_of(stat) * (1 - slack) <= current <= curve * design.band_of(stat) * (1 + slack):
+            target = min(max(current, curve / design.band_of(stat)), curve * design.band_of(stat))
         else:
             continue
         scale = target / current

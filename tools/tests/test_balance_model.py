@@ -12,6 +12,11 @@ import unittest
 from pathlib import Path
 
 MODEL = Path(sys.argv.pop(1)) if len(sys.argv) > 1 else None
+BALANCE = Path(__file__).resolve().parents[1] / "balance"
+sys.path.insert(0, str(BALANCE))
+
+from combat import CombatDesign  # noqa: E402
+from players import Calibration, Model, PlayerDesign, calibrate_level  # noqa: E402
 
 
 def ask(*requests: str) -> list[dict]:
@@ -110,6 +115,33 @@ class BalanceModelTests(unittest.TestCase):
         _, bad = ask("player 8 60 3 shop 30 0 3 0 0 1 wm1 train 3",
                      "versus 60 5000 150 180 500 30 700 3 power2=nothing")
         self.assertIn("error", bad)
+
+    def test_dropped_items_and_casts_repeat(self):
+        first = ask("player 1 60 3 roll 30 3 0 0 0 1 wa1 da1 train 3", "versus 60 5000 150 180 500 30 700 3 hits=Speed")
+        second = ask("player 1 60 3 roll 30 3 0 0 0 1 wa1 da1 train 3", "versus 60 5000 150 180 500 30 700 3 hits=Speed")
+        self.assertEqual(first, second)
+        # Raving costs the character a share of its most life on each landed strike.
+        self.assertGreater(first[1]["skill"]["life_cost"], 0)
+
+    def test_calibration_meets_its_targets(self):
+        design = PlayerDesign.load(BALANCE / "design" / "players.json")
+        curve = CombatDesign.load(BALANCE / "design" / "combat.json").curve
+        calibration = Calibration(attacks_per_kill=4, kills_per_life=10, attack_spread=0.1, levels=[30])
+        model = Model(MODEL, Path.cwd())
+        try:
+            life, attack, attacks, kills = calibrate_level(model, design, curve, calibration, 30, "roll")
+            # A lower level's stronger monster is the floor: the medians are those of the floor's values.
+            floored = calibrate_level(model, design, curve, calibration, 30, "roll", least_life=life * 3,
+                                      least_attack=attack * 2)
+        finally:
+            model.close()
+        self.assertAlmostEqual(attacks, 4, delta=0.3)
+        # The median moves in steps, from one class's kills to another's.
+        self.assertTrue(8 <= kills <= 14, kills)
+        self.assertEqual(floored[0], life * 3)
+        self.assertEqual(floored[1], attack * 2)
+        self.assertGreater(floored[2], attacks * 2)
+        self.assertLess(floored[3], kills)
 
     def test_bad_requests_are_errors(self):
         unknown, no_player, bad_level = ask("jump", "versus 40 5000 100 100 100 0 300", "player 1 999 0 shop 0 1 0 0 0 0")

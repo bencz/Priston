@@ -17,13 +17,13 @@ its own beyond the formulas described in [experience-and-progression.md](experie
 | `tools/balance/curve.py` | The curve: minutes per level (monotone cubic through the anchors), level costs, thresholds, the `LevelTable.h` text. |
 | `tools/balance/design/drops.json` | A normal kill's gold by level (`gold_per_kill`: level 1, growth, spread), a boss's gold in kills, and the special items (premium, time-limited, boss and event equipment) that stay out of the equipment chains. |
 | `tools/balance/drops.py` | Drop tables read as the server reads them, their repairs, the gold plan and the equipment chains. |
-| `tools/balance/design/combat.json` | Curves of life, attack, defence, absorption and accuracy by level, the band a normal monster keeps within, the level it starts at, a boss's life and least attack. |
+| `tools/balance/design/combat.json` | Curves of life, attack, defence, absorption and accuracy by level, the bands a normal monster keeps within, the level it starts at, a boss's life and least attack, and the calibration's targets. |
 | `tools/balance/combat.py` | The combat plan: each stat of a monster against its curve. |
 | `tools/balance/design/fields.json` | Every field's entry level (the fields it does not name are open). |
 | `tools/balance/fields.py` | Field numbers and stages from `src/game/world/fields/*.cpp`, the spawns' weighted median level, the `FieldLevelTable.h` text. |
 | `tools/balance/shops.py` | NPC shop lists (`*무기판매`, `*방어구판매`, `*잡화판매` in `GameServer/NPC/*.npc`). |
 | `tools/balance/design/players.json` | Each class's typical build: its gear families, its stat weights, the share of the points kept for them, the skills it trains and those it attacks with, the tier from each level; the monsters an area skill strikes; how the client sends each attack skill (`casts`). |
-| `tools/balance/players.py` | Runs the builds through `PristonBalanceModel` and measures them against the monsters of each field. |
+| `tools/balance/players.py` | Runs the builds through `PristonBalanceModel`, measures them against the monsters of each field and calibrates a level's monster life and attack to them. |
 | `tools/BalanceModel.cpp` | `PristonBalanceModel`, a console build of the server role: the game's own stat pipeline, item definitions and combat rules, asked one request a line. |
 | `tools/balance/gamedata.py` | Reads and rewrites the server's CP949 data: monster definitions (`*.inf`) and spawn files (`*.spm`), the server's load order and name resolution. |
 | `tools/balance/balance.py` | The commands below. |
@@ -39,7 +39,8 @@ py tools/balance/balance.py drops --server bin/Server [--apply]
 py tools/balance/balance.py combat --server bin/Server [--apply]
 py tools/balance/balance.py fields --server bin/Server
 py tools/balance/balance.py shops --server bin/Server [--apply]
-py tools/balance/balance.py players --server bin/Server [--variant shop|perfect] [--builds]
+py tools/balance/balance.py players --server bin/Server [--variant shop|roll|perfect] [--builds]
+py tools/balance/balance.py calibrate --server bin/Server [--variant shop|roll|perfect] [--apply]
 py tools/balance/balance.py verify --server bin/Server
 ```
 
@@ -56,6 +57,8 @@ py tools/balance/balance.py verify --server bin/Server
 - `players` prints, for every field with spawns, each class's attacks a kill takes, kills one life lasts and kills
   one mana pool pays for with its quickest attack, and the attack (below); `--builds` also prints each build every ten
   levels. It runs `PristonBalanceModel` from the server directory (built into `bin/Server`; `--model` names another).
+- `calibrate` prints each calibration level's life and attack against the targets (below); `--apply` writes them
+  into `design/combat.json`.
 - `verify` fails when a spawn file names a monster that no definition has, a spawn boss's name belongs to more than
   one definition, a monster's experience, drops or combat stats are not the design's, a shop list needs `shops`, the
   field design names a field that is not configured, or `FieldLevelTable.h` is not the design's. Run it after
@@ -113,28 +116,47 @@ An override's `level` also sets the level of the monster's gold, equipment and c
 
 ## Combat
 
-Each stat follows a curve `level_1 x growth^(level-1)` fitted to the monsters that spawn (`design/combat.json`):
+Each stat follows a curve of `design/combat.json`: `level_1 x growth^(level-1)`, or a table `by_level` read
+geometrically between its levels and along its end segments past them.
 
-| Stat | Key | Level 1 | Growth | Level 80 | Level 130 |
-|---|---|---|---|---|---|
-| Life | `*생명력` | 44.4 | 1.0586 | 4,000 | 69,000 |
-| Attack (mean of min and max) | `*공격력` | 5.79 | 1.0401 | 129 | 923 |
-| Defence | `*방어력` | 38.9 | 1.0345 | 567 | 3,090 |
-| Absorption | `*흡수율` | 3.05 | 1.0257 | 23 | 81 |
-| Accuracy | `*명중력` | 256.8 | 1.0187 | 1,110 | 2,800 |
+| Stat | Key | Curve | Level 30 | Level 80 | Level 130 | Level 180 |
+|---|---|---|---|---|---|---|
+| Life | `*생명력` | `calibrate` (below) | 254 | 1,940 | 7,670 | 11,300 |
+| Attack (mean of min and max) | `*공격력` | `calibrate` | 21 | 61 | 134 | 164 |
+| Defence | `*방어력` | 38.9 x 1.0345^(level-1), the fit of the original monsters | 104 | 567 | 3,090 | 16,900 |
+| Absorption | `*흡수율` | a table from 5 at level 10 to 40 at level 180 (14 at 70, 22 at 90) | 8 | 18 | 30 | 40 |
+| Accuracy | `*명중력` | 256.8 x 1.0187^(level-1), the fit of the original monsters | 439 | 1,110 | 2,800 | 7,080 |
 
-- A normal monster from `from_level` (10) on keeps each stat within `band` (x2) of its level's curve either way; one
-  outside returns to the band's nearest edge, and one within the band keeps its value.
-  Below level 10 the starting fields' monsters keep their stats.
-- A spawn boss has `boss_life` (8) times the curve's life, and at least `boss_attack_least` (1.3) times its attack.
+Absorption is a percent of each hit (`Priston::Combat::AbsorbPercent`), so it does not grow with the level's power:
+the original monsters' 60 at level 100 and 97 at level 130 left a typical character's hits at a tenth of their power.
+
+- A normal monster from `from_level` (10) on keeps each stat within its band of its level's curve either way
+  (`bands`, else `band`: x1.25 for attack, x2 for the rest); one outside returns to the band's nearest edge, and one
+  within the band keeps its value. Attack's band is narrow because a player's absorption is taken from each hit
+  (`AbsorbFlat`): twice the attack can be many times the damage. Below level 10 the starting fields' monsters keep
+  their stats.
+- A spawn boss has `boss_life` (8) times the curve's life, and an attack from `boss_attack_least` (1.3) times the
+  curve's to that times the attack band.
 - A stat's two numbers (attack's min and max) scale together, so the spread stays. Values of 100 or more keep three
   significant digits, smaller ones whole units. Every check allows the rounding (1%, or one unit of the stat's smallest
   number when that is more), so one `--apply` leaves nothing for the next plan.
 - The tool reads a line as the server does (`fileread.cpp`): the last `*생명력` or `*라이프` line, one number for every
   stat but attack's two. A stat that is missing, zero or not a whole number (`99.999`) keeps its value.
 
-Life is a 32-bit int (`smCHAR_INFO::Life`), so a boss's life is not held to the old 16-bit 32,767: Kelvezu and Greedy
-(level 130) have 551,000, Turtledragon (109) 167,000, Fury (100) 99,800.
+Life is a 32-bit int (`smCHAR_INFO::Life`), so a boss's life is not held to the old 16-bit 32,767 (a boss of level
+180 has 90,400).
+
+### Calibration
+
+`calibrate` sets the life and attack curves from what the classes can do (`calibration` in `design/combat.json`). At
+each of its levels a reference normal monster (the curves' defence, absorption and accuracy, an attack `attack_spread`
+either side of its mean) meets every class of `design/players.json` with the gear monsters drop (`roll`, or
+`--variant`) and its quickest attack (see Players), each class built before it fights. Its life is scaled until the
+median of the classes' attacks a kill is `attacks_per_kill` (4), then its attack is found by bisection (within 64
+times the curve's either way; a level outside fails) so that the median of their kills a life is `kills_per_life`
+(10). A level's life and attack are never below a lower level's: they start the search from there, and the printed
+medians are those of the written values. `--apply` writes
+them as the `by_level` life and attack curves, which `combat --apply` then holds the monsters to.
 
 ## Players
 
@@ -146,10 +168,12 @@ request a line on standard input.
   (bosses aside) drop, the design's special items aside.
 - `skills <job>` lists the class's skill slots: the skill's name, the level that opens it, and whether it plays
   (attacks or buffs) or is passive.
-- `player <job> <level> <tier> <shop|perfect> <reserve> <5 weights> <families> [train <slot>...]` builds the class:
+- `player <job> <level> <tier> <shop|roll|perfect> <reserve> <5 weights> <families> [train <slot>...]` builds the class:
   its starting stats, the level's points with every level quest done (`GetStatePoint_LevelQuest`), and for each gear
   family in order the highest-level obtainable item the class may wear (`CharOnlySetItem`), made as an NPC shop sells
-  it (`SetLowerItem`) or perfect with the class's spec (`CreatePerfectItem`), whose stat requirements are paid from the
+  it (`SetLowerItem`), as a monster drops it (`roll`: `CreateDefItem` with `rand` and `Priston::Random` seeded by the
+  item's code, so the same each time) or perfect with the
+  class's spec (`CreatePerfectItem`), whose stat requirements are paid from the
   points while `reserve` percent of them stays for the weights; the rest goes by the weights. The trained slots take
   their points in order, each as many as the level allows (`SkillPointRequiredLevel`, at most `SKILL_POINT_MAX`) from
   its pool with every quest done (`NormalSkillPointTotal`, `EliteSkillPointTotal`), in the slots the tier opens. A
@@ -163,15 +187,16 @@ request a line on standard input.
   deals on average over the power range (`Priston::Combat`: 170% on a critical, the monster's absorption a percent,
   the cut of a hit on a stronger monster); and the monster's attack on the character: its hit chance
   (`sinGetMonsterAccuracy`), the block chance (`sinGetBlockRating`, at most 50 with a shield) and the damage after the
-  character's absorption, which is taken from the hit. With a trained slot it also casts that skill 400 times (a fixed
-  seed) through the server, sending what the options say the client sends (the client's skill events hold no table of
-  it): `power2=weapon|weapon_min|damage|points` (the packet's `Power2`), `main=1` (an area skill names the clicked
+  character's absorption, which is taken from the hit. With a trained slot it also casts that skill 400 times through
+  the server (`rand` and `Priston::Random` seeded, so the answer repeats), sending what the options say the client
+  sends (the client's skill events hold no table of it): `power2=weapon|weapon_min|damage|points` (the packet's `Power2`), `main=1` (an area skill names the clicked
   monster as main target), `param=<column>` (the packet's parameter rolled from a skill column, Multi Spark's sparks)
   and `hits=<column>|<count>` (packets a cast sends, Raving's `Speed`, Triple Impact's `Hit`). An area skill goes
   through `rsSetSkillRangeAttack`: a main target takes the main power (with the cut) and the area power while it stays
   on the target list, any other monster the area power (the damaging `AttackState` values of `RecvRangeAttack`); else
   `rsSetSkillAttack` and the critical roll. The answer has the average damage on the clicked monster and on the
-  others, the packets a cast sends and the skill's mana (`SkillColumn::UseMana`).
+  others, the packets a cast sends, the skill's mana (`SkillColumn::UseMana`) and the life a landed packet costs the
+  character (Raving's, `RavingLifeCost`).
 
 For each field the character is at the weighted median level of the spawns, and every monster counts by its spawn
 weight. Each class (`design/players.json`) trains its `train` skills in order and hunts with its quickest attack: the
@@ -182,9 +207,10 @@ whether the client rolls the accuracy, false for Fire Bolt, true for Great Smash
 takes are the monster's life over the damage an attack
 deals to it on average (misses included), divided among the monsters an area skill strikes; the kills one life lasts
 are the character's life over the damage the monsters deal meanwhile, one attack of each monster fighting the
-character for each of the character's; the kills one mana pool pays for are the character's mana over the skill's mana
+character for each of the character's (and the life the attack itself costs); the kills one mana pool pays for are the character's mana over the skill's mana
 a kill. The model has no aging, potions, regeneration or attack rates, no per-skill accuracy bonus, no per-target
-critical of Cyclone Strike and Perforation and no forced critical of Triple Impact's last hit, and does not cut the
+critical of Cyclone Strike and Perforation, no forced critical of Triple Impact's last hit, no Line Break (single and
+area packets in one cast), and does not cut the
 power of a hit on a monster more than 20 levels above the character (the server's level-gap guard).
 
 ## Fields

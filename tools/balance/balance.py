@@ -20,12 +20,16 @@
     balance.py shops --server DIR [--apply]
         Removes the codes that name no item from the NPC shops and sells each life potion's mana potion of the
         same tier beside it; with --apply rewrites DIR/GameServer/NPC.
-    balance.py players --server DIR [--design DIR] [--model FILE] [--variant shop|perfect] [--builds]
+    balance.py players --server DIR [--design DIR] [--model FILE] [--variant shop|roll|perfect] [--builds]
         Builds every class of design/players.json with PristonBalanceModel (built into DIR), wearing only what the
         NPC shops sell and the spawned monsters (bosses aside) drop and trained in its skills, and prints, for each
         field with spawns at the field's median spawn level, the attacks a kill takes with the class's quickest attack,
         the kills one full life lasts (one attack of each monster fighting it for each of the player's), the kills one
         mana pool pays for, and the attack; --builds also prints each class's build every ten levels.
+    balance.py calibrate --server DIR [--design DIR] [--model FILE] [--variant shop|roll|perfect] [--apply]
+        Finds, at each level of design/combat.json calibration, the life and mean attack of a normal monster (the
+        curves' defence, absorption and accuracy) that give the median class of design/players.json the target attacks
+        a kill and kills a life; with --apply writes them as the life and attack curves (by_level).
     balance.py verify --server DIR [--design DIR]
         Fails when a spawn file names a monster no definition has, a spawn boss's name belongs to more than one
         definition (the server would spawn the last), a monster's experience, drops or combat stats are not the
@@ -35,7 +39,9 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -46,7 +52,7 @@ from curve import ExperienceDesign, level_table_header  # noqa: E402
 from drops import DropDesign, apply_edits, catalogue_codes, item_codes, load_items, plan_monster, plan_repairs  # noqa: E402
 from fields import FieldDesign, field_medians, field_stages, field_table_text, plan_entries, spawns_by_stage  # noqa: E402
 from gamedata import Monster, load_monsters, load_spawns, spawn_bosses, write_text  # noqa: E402
-from players import Model, PlayerDesign, best_matchup, obtainable_items, spawn_fights  # noqa: E402
+from players import Calibration, Model, PlayerDesign, best_matchup, calibrate_level, obtainable_items, spawn_fights  # noqa: E402
 from shops import load_shops, plan_shop  # noqa: E402
 
 TOOL = Path(__file__).resolve().parent
@@ -267,6 +273,16 @@ def command_shops(arguments: argparse.Namespace) -> int:
     return 0
 
 
+def open_model(arguments: argparse.Namespace, monsters: list[Monster], spawns: list) -> Model:
+    """PristonBalanceModel in the server directory, its gear limited to the obtainable items."""
+    executable = arguments.model or arguments.server / ("PristonBalanceModel.exe" if os.name == "nt" else "PristonBalanceModel")
+    model = Model(executable, arguments.server)
+    model.allow(obtainable_items(monsters, spawns, spawn_bosses(monsters, spawns),
+                                 load_shops(arguments.server / "GameServer" / "NPC"),
+                                 DropDesign.load(arguments.design / "drops.json").special_items))
+    return model
+
+
 def command_players(arguments: argparse.Namespace) -> int:
     design = PlayerDesign.load(arguments.design / "players.json")
     spawns = load_spawns(arguments.server / "GameServer" / "Field")
@@ -275,12 +291,8 @@ def command_players(arguments: argparse.Namespace) -> int:
     medians = field_medians(stages, spawns, monsters)
     by_stage = spawns_by_stage(spawns)
     level_max = ExperienceDesign.load(arguments.design / "experience.json").level_max
-    executable = arguments.model or arguments.server / ("PristonBalanceModel.exe" if os.name == "nt" else "PristonBalanceModel")
-    model = Model(executable, arguments.server)
+    model = open_model(arguments, monsters, spawns)
     try:
-        model.allow(obtainable_items(monsters, spawns, spawn_bosses(monsters, spawns),
-                                     load_shops(arguments.server / "GameServer" / "NPC"),
-                                     DropDesign.load(arguments.design / "drops.json").special_items))
         if arguments.builds:
             for build in design.classes:
                 print(build.name)
@@ -314,6 +326,48 @@ def command_players(arguments: argparse.Namespace) -> int:
     finally:
         model.close()
     return 0
+
+
+def command_calibrate(arguments: argparse.Namespace) -> int:
+    combat_path = arguments.design / "combat.json"
+    data = json.loads(combat_path.read_text(encoding="utf-8"))
+    combat = CombatDesign.load(combat_path)
+    calibration = Calibration.of(data["calibration"])
+    design = PlayerDesign.load(arguments.design / "players.json")
+    model = open_model(arguments, load_monsters(arguments.server / "GameServer" / "Monster"),
+                       load_spawns(arguments.server / "GameServer" / "Field"))
+    lives: dict[str, int] = {}
+    attacks: dict[str, int] = {}
+    try:
+        print(f"A normal monster against the median class: {calibration.attacks_per_kill:g} attacks a kill, "
+              f"{calibration.kills_per_life:g} kills a life")
+        for level in sorted(calibration.levels):
+            life, attack, attacks_to_kill, kills_per_life = calibrate_level(
+                model, design, combat.curve, calibration, level, arguments.variant,
+                least_life=max(lives.values(), default=0), least_attack=max(attacks.values(), default=0))
+            lives[str(level)] = combat.rounded(life)
+            attacks[str(level)] = combat.rounded(attack)
+            print(f"L{level:3d} life {combat.curve('life', level):10,.0f} -> {lives[str(level)]:10,d}  attack "
+                  f"{combat.curve('attack', level):7,.0f} -> {attacks[str(level)]:7,d}  "
+                  f"({attacks_to_kill:.1f} attacks, {kills_per_life:.1f} kills)")
+    finally:
+        model.close()
+    if arguments.apply:
+        data["curves"]["life"] = {"by_level": lives}
+        data["curves"]["attack"] = {"by_level": attacks}
+        with open(combat_path, "w", encoding="utf-8", newline="\n") as out:
+            out.write(design_json(data))
+        print(f"Wrote the life and attack curves to {combat_path}")
+    return 0
+
+
+def design_json(data: dict) -> str:
+    """A design file's JSON: two-space indents, each curve and each list of numbers on one line."""
+    curves = ",\n".join(f'    "{name}": {json.dumps(curve)}' for name, curve in data["curves"].items())
+    rest = {key: value for key, value in data.items() if key != "curves"}
+    body = re.sub(r"\[([-0-9.,\s]+)\]", lambda match: "[" + ", ".join(part.strip() for part in match.group(1).split(",")) + "]",
+                  json.dumps(rest, indent=2)[1:-1].strip())
+    return "{\n  \"curves\": {\n" + curves + "\n  },\n  " + body + "\n}\n"
 
 
 def command_verify(arguments: argparse.Namespace) -> int:
@@ -359,9 +413,16 @@ def main(argv: list[str] | None = None) -> int:
     players.add_argument("--server", type=Path, required=True)
     players.add_argument("--design", type=Path, default=DESIGN)
     players.add_argument("--model", type=Path)
-    players.add_argument("--variant", choices=("shop", "perfect"), default="shop")
+    players.add_argument("--variant", choices=("shop", "roll", "perfect"), default="roll")
     players.add_argument("--builds", action="store_true")
     players.set_defaults(run=command_players)
+    calibrate = commands.add_parser("calibrate")
+    calibrate.add_argument("--server", type=Path, required=True)
+    calibrate.add_argument("--design", type=Path, default=DESIGN)
+    calibrate.add_argument("--model", type=Path)
+    calibrate.add_argument("--variant", choices=("shop", "roll", "perfect"), default="roll")
+    calibrate.add_argument("--apply", action="store_true")
+    calibrate.set_defaults(run=command_calibrate)
     check = commands.add_parser("verify")
     check.add_argument("--server", type=Path, required=True)
     check.add_argument("--design", type=Path, default=DESIGN)

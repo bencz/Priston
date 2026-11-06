@@ -442,3 +442,8 @@ int F_Bloody_Berserker()
 	cInvenTory.SetItemToChar();
 	return TRUE;
 }
+
+int RavingLifeCost( int point , int maxLife )
+{
+	return ( (int)( SkillLevelRates<SKILL_RAVING, SkillColumn::UseLife>()[point-1]*10 )*maxLife )/1000;
+}
