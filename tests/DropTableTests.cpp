@@ -28,6 +28,7 @@ const std::string DROP = "*\xBE\xC6\xC0\xCC\xC5\xDB";
 const std::string NOTHING = "\xBE\xF8\xC0\xBD";
 const std::string GOLD = "\xB5\xB7";
 const std::string GOLD_ON_DEATH = "*\xB0\xF1\xB5\xE5";
+const std::string PLUS_ITEM = "*\xC3\xDF\xB0\xA1\xBE\xC6\xC0\xCC\xC5\xDB";
 
 // A drop line keeps its whole weight among the items the catalogue knows; a line none of whose items it knows weighs
 // nothing instead of an invisible chance of nothing. *골드 is gold on death on top of the table.
@@ -56,6 +57,28 @@ void TestDropWeights()
 		monster->FallItems[3].dwItemCode==( sinDA1|sin01 ) && monster->FallItems[3].Percentage==500 ,
 		"a line's weight was not shared by its known items" );
 	Require( monster->GoldMin==100 && monster->GoldMax==200 && monster->GoldPercent==50 , "the gold on death was not read" );
+}
+
+// A monster holds FALLITEM2_MAX extra drops; a line past them changes nothing else of the monster.
+void TestExtraDropLines()
+{
+	char file[] = "extra-drops.inf";
+	const std::string text = NAME + "\t\"test\"\r\n" + GOLD_ON_DEATH + "\t100 200 50\r\n" +
+		PLUS_ITEM + "\t10\twa101\r\n" + PLUS_ITEM + "\t20\tda101\r\n" + PLUS_ITEM + "\t30\twa101\r\n" +
+		PLUS_ITEM + "\t777\tda101\r\n";
+	if ( FILE *out = fopen( file , "wb" ) ) {
+		fwrite( text.data() , 1 , text.size() , out );
+		fclose( out );
+	}
+	auto character = std::make_unique<smCHAR_INFO>();
+	auto monster = std::make_unique<smCHAR_MONSTER_INFO>();
+	const int decoded = smCharDecode( file , character.get() , monster.get() );
+	std::remove( file );
+	Require( decoded!=0 , "the monster did not decode" );
+	Require( monster->FallItemPlusCount==FALLITEM2_MAX && monster->FallItems_Plus[2].Percentage==30 &&
+		monster->FallItems_Plus[2].dwItemCode==( sinWA1|sin01 ) , "the extra drop lines were not read" );
+	Require( monster->GoldMin==100 && monster->GoldMax==200 && monster->GoldPercent==50 ,
+		"an extra drop line past the limit overwrote the gold on death" );
 }
 
 // The drop and gold rolls are uniform over their whole range on every platform.
@@ -94,6 +117,7 @@ void TestRolls()
 int RunDropTableTests()
 {
 	TestDropWeights();
+	TestExtraDropLines();
 	TestRolls();
 	std::cout << "Drop lines keep their weight and the rolls are uniform.\n";
 	return 0;

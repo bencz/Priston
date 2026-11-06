@@ -4745,12 +4745,15 @@ int smCharDecode( char *szCharFile , smCHAR_INFO *lpCharInfo , smCHAR_MONSTER_IN
 
 			if ( !NextFlag && lstrcmp( decode , "*추가아이템" )==0 ) {
 				p = GetConfigWord( strBuff , p );			//확률
-				lpMonInfo->FallItems_Plus[ lpMonInfo->FallItemPlusCount ].Percentage = atoi(strBuff);
+				const int percent = atoi( strBuff );
 
 				p = GetConfigWord( strBuff , p );			//아이템 코드
-				if ( strBuff[0] && lpMonInfo->FallItemPlusCount<FALLITEM2_MAX ) {
+				if ( strBuff[0] && lpMonInfo->FallItemPlusCount>=FALLITEM2_MAX )
+					Utils_Log( LOG_ERROR , "%s: more than %d extra drop lines" , szCharFile , FALLITEM2_MAX );
+				else if ( strBuff[0] ) {
 					for(cnt=0;cnt<MAX_ITEM;cnt++) {
 						if ( lstrcmpi( strBuff , sItem[cnt].LastCategory )==0 ) {
+							lpMonInfo->FallItems_Plus[ lpMonInfo->FallItemPlusCount ].Percentage = percent;
 							lpMonInfo->FallItems_Plus[ lpMonInfo->FallItemPlusCount ].dwItemCode = sItem[cnt].CODE;
 							lpMonInfo->FallItemPlusCount++;
 							break;

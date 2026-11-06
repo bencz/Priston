@@ -101,6 +101,11 @@ int sinGetAbsorb(int Type=0); //흡수율
 void sinRegen();
 void sinUseStamina(); //스테미나를 사용한다 
 void sinSetRegen();   
+float NaturalLifeRegen(const smCHAR_INFO &info);
+float NaturalManaRegen(const smCHAR_INFO &info);
+int RegenStep(float &carry, float increase);
+constexpr int REGEN_FRAMES_PER_SECOND = 70;
+constexpr int REGEN_FRAMES_PER_STEP = 4;
 
 
 /*키버튼 및 마우스 함수 */

@@ -2,6 +2,7 @@
 #include "app/sinLinkHeader.h"
 #include "game/combat/CombatRules.h"
 
+#include <cmath>
 #include <stdexcept>
 #include <string>
 
@@ -53,11 +54,34 @@ void TestAccuracyLookups()
         "an actor's hit chance on a row's bound keeps the last lookup's chance");
     sinChar = previous;
 }
+
+void TestRegeneration()
+{
+    smCHAR_INFO info{};
+    info.Level = 100;
+    info.Strength = 200;
+    info.Health = 80;
+    info.Spirit = 150;
+    info.Life_Regen = 0.5f;
+    info.Mana_Regen = 1.0f;
+    Require(std::abs(NaturalLifeRegen(info) - (280.0f / 180 + 0.5f) / 1.5f) < 1e-5f, "the life regeneration changed");
+    Require(std::abs(NaturalManaRegen(info) - (320.0f / 115 + 1.0f)) < 1e-5f, "the mana regeneration changed");
+    // A carry that lands on exactly 1 is kept whole, so the next step gains again.
+    float carry = 0;
+    const int half[] = {0, 1, 1, 1};
+    for (int gained : half)
+        Require(RegenStep(carry, 8.5f) == gained, "a step of half a point does not gain one each step after the first");
+    carry = 0;
+    const int whole[] = {1, 2, 2};
+    for (int gained : whole)
+        Require(RegenStep(carry, 17.0f) == gained, "a step of one point does not gain two after the first");
+}
 } // namespace
 
 int RunCombatRulesTests()
 {
     TestDamageRules();
     TestAccuracyLookups();
+    TestRegeneration();
     return 0;
 }

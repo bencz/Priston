@@ -577,6 +577,19 @@ sinChar->Stamina_Regen = sinfRegenStamina + sinPer_Stamina_Regen;
 
 `sinfRegen*` accumulates item regen bonuses; `sinPer_*_Regen` accumulates skill regen bonuses (e.g., Meditation adds to `sinChar->Mana_Regen` directly at `sinInvenTory.cpp:6354`).
 
+The client regenerates life and mana while the character is not dead (`src/app/sinSubMain.cpp`). Once a second
+(`REGEN_FRAMES_PER_SECOND`, 70 frames) `sinRegen` sets the rates:
+
+```cpp
+NaturalLifeRegen(info) = ((Level + Strength/2 + Health)/180 + Life_Regen)/1.5
+NaturalManaRegen(info) = (Level + Spirit*1.2 + Health/2)/115 + Mana_Regen
+```
+
+Every `REGEN_FRAMES_PER_STEP` (4) frames `sinSetRegen` passes each rate to `RegenStep`, which adds rate/17 to a
+carry and gains the carry's whole points once it reaches 1, keeping the fraction. A carry that lands on exactly 1 is
+kept, so the next step gains again: a rate of 8.5 gains a point every step after the first. Stamina's rate (by
+`StaminaFunction`, standing or walking) goes through the same step.
+
 ### Critical Hit Cap
 
 ```cpp

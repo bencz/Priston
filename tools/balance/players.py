@@ -156,11 +156,13 @@ class Model:
 class Matchup:
     """A class at a field with one attack (a skill or the normal attack): the attacks a kill takes, the kills one full
     life lasts at one attack of each monster fighting the player for each of the player's attacks, and the kills one
-    full mana pool pays for."""
+    full mana pool pays for; the life and mana a kill costs."""
     attack: str
     attacks_to_kill: float
     kills_per_life: float
     kills_per_mana: float
+    life_per_kill: float
+    mana_per_kill: float
 
 
 def _per_kill(fight: dict, skill: dict | None, design: PlayerDesign) -> tuple[float, int, float]:
@@ -197,7 +199,8 @@ def matchup(player: dict, fights: list[tuple[MonsterStats, dict, int]], design: 
         mana += (rounds / targets * skill["mana"] if skill else 0.0) * weight / total
     return Matchup(attack=name, attacks_to_kill=attacks,
                    kills_per_life=player["life"] / taken if taken > 0 else float("inf"),
-                   kills_per_mana=player["mana"] / mana if mana > 0 else float("inf"))
+                   kills_per_mana=player["mana"] / mana if mana > 0 else float("inf"),
+                   life_per_kill=taken, mana_per_kill=mana)
 
 
 def best_matchup(model: Model, build: ClassBuild, player: dict, fights: list[tuple[MonsterStats, int]],

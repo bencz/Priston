@@ -699,6 +699,17 @@ private:
         return (Priston::Combat::CutHitLeast(life) + Priston::Combat::CutHitMost(life)) / 2.0;
     }
 
+    // Over an hour, so the whole points the steps gain lose almost nothing to their last fraction.
+    static double RegenPerSecond(float increase)
+    {
+        constexpr int seconds = 3600;
+        float carry = 0;
+        int gained = 0;
+        for (int step = 0; step < seconds * REGEN_FRAMES_PER_SECOND / REGEN_FRAMES_PER_STEP; ++step)
+            gained += RegenStep(carry, increase);
+        return gained / static_cast<double>(seconds);
+    }
+
     static std::string Error(const char *message)
     {
         return std::string("{\"error\":\"") + message + "\"}";
@@ -728,7 +739,9 @@ private:
             << info.Critical_Hit << ",\"defence\":" << info.Defence << ",\"block\":" << info.Chance_Block
             << ",\"absorption\":" << info.Absorption << ",\"life\":" << info.Life[1] << ",\"mana\":" << info.Mana[1]
             << ",\"stamina\":" << info.Stamina[1] << ",\"life_regen\":" << info.Life_Regen << ",\"mana_regen\":"
-            << info.Mana_Regen << ",\"move_speed\":" << info.Move_Speed << '}';
+            << info.Mana_Regen << ",\"life_per_second\":" << RegenPerSecond(NaturalLifeRegen(info))
+            << ",\"mana_per_second\":" << RegenPerSecond(NaturalManaRegen(info)) << ",\"move_speed\":" << info.Move_Speed
+            << '}';
         return out.str();
     }
 

@@ -30,6 +30,13 @@
         Finds, at each level of design/combat.json calibration, the life and mean attack of a normal monster (the
         curves' defence, absorption and accuracy) that give the median class of design/players.json the target attacks
         a kill and kills a life; with --apply writes them as the life and attack curves (by_level).
+    balance.py economy --server DIR [--design DIR] [--model FILE] [--variant shop|roll|perfect]
+        Prints, for each field with spawns at the field's median spawn level, what a kill pays (its gold and the NPC
+        sale of the items it drops, weighed as the spawn weighs the monsters), the classes' median gold and number of
+        the cheapest shop potions that buy back a kill's life and mana past their regeneration (and the most a class
+        spends), the median shop price of the gear they wear and the hours it takes to buy with what the kills leave
+        past the potions, the hours of the ten levels below, and the pieces of gear the classes find an hour (median
+        and fewest).
     balance.py verify --server DIR [--design DIR]
         Fails when a spawn file names a monster no definition has, a spawn boss's name belongs to more than one
         definition (the server would spawn the last), a monster's experience, drops or combat stats are not the
@@ -50,10 +57,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from combat import CombatDesign, plan_combat  # noqa: E402
 from curve import ExperienceDesign, level_table_header  # noqa: E402
 from drops import DropDesign, apply_edits, catalogue_codes, item_codes, load_items, plan_monster, plan_repairs  # noqa: E402
+from economy import GEAR_BAND, field_economy, field_value, gear_chains, kill_cost, load_potions, usable_gear  # noqa: E402
 from fields import FieldDesign, field_medians, field_stages, field_table_text, plan_entries, spawns_by_stage  # noqa: E402
-from gamedata import Monster, load_monsters, load_spawns, spawn_bosses, write_text  # noqa: E402
-from players import Calibration, Model, PlayerDesign, best_matchup, calibrate_level, obtainable_items, spawn_fights  # noqa: E402
-from shops import load_shops, plan_shop  # noqa: E402
+from gamedata import Monster, first_definitions, load_monsters, load_spawns, spawn_bosses, write_text  # noqa: E402
+from players import (Calibration, Model, MonsterStats, PlayerDesign, best_matchup, calibrate_level,  # noqa: E402
+                     obtainable_items, spawn_fights)
+from shops import load_shops, plan_shop, shop_codes  # noqa: E402
 
 TOOL = Path(__file__).resolve().parent
 REPOSITORY = TOOL.parents[1]
@@ -361,6 +370,55 @@ def command_calibrate(arguments: argparse.Namespace) -> int:
     return 0
 
 
+def command_economy(arguments: argparse.Namespace) -> int:
+    design = PlayerDesign.load(arguments.design / "players.json")
+    experience = ExperienceDesign.load(arguments.design / "experience.json")
+    special = DropDesign.load(arguments.design / "drops.json").special_items
+    data = arguments.server / "GameServer"
+    spawns = load_spawns(data / "Field")
+    monsters = load_monsters(data / "Monster")
+    first = first_definitions(monsters)
+    stages = field_stages(FIELD_CONFIGURATIONS)
+    medians = field_medians(stages, spawns, monsters)
+    by_stage = spawns_by_stage(spawns)
+    catalogued = catalogue_codes(REPOSITORY)
+    items = load_items(data / "OpenItem", catalogued)
+    prices = {code: item.price for code, item in items.items()}
+    potions = load_potions(data / "OpenItem", set().union(*(shop_codes(text) for _, text in load_shops(data / "NPC"))))
+    seconds = 3600 / experience.kills_per_hour
+    model = open_model(arguments, monsters, spawns)
+    try:
+        print(f"A kill of each field's spawns, {seconds:g} s at {experience.kills_per_hour:g} kills an hour; potions and "
+              "gear are the classes' median (most potion gold, fewest pieces)")
+        print(f"{'field':34s} {'lvl':>4s} {'gold':>8s} {'sales':>9s} {'potion gold':>17s} {'share':>12s} "
+              f"{'potions':>7s} {'gear price':>11s} {'gear h':>7s} {f'{GEAR_BAND} lvl h':>8s} {'gear/h':>13s}")
+        for number in sorted(medians, key=lambda field: medians[field]):
+            spawn = by_stage[stages[number].lower()]
+            fights = spawn_fights(spawn, monsters)
+            if not fights:
+                continue
+            level = round(medians[number])
+            value = field_value([(first[name], weight) for name, weight in spawn.actors
+                                 if name in first and weight > 0 and MonsterStats.of(first[name])], items, catalogued)
+            costs = []
+            found = []
+            for build in design.classes:
+                player = model.player(build, level, design.tier(level), arguments.variant, design.reserve)
+                costs.append(kill_cost(player, best_matchup(model, build, player, fights, design), potions, seconds,
+                                       prices))
+                found.append(usable_gear(value, items, gear_chains(build), level, special) * experience.kills_per_hour)
+            row = field_economy(value.income, costs, found)
+            band = experience.hours_to(level) - experience.hours_to(max(1, level - GEAR_BAND))
+            share = f"{row.potion_share:5.0%} ({row.potion_gold_most / row.income:4.0%})" if row.income else "-"
+            print(f"{number:3d} {stages[number]:30s} {level:4d} {value.gold:8,.0f} {value.sales:9,.0f} "
+                  f"{row.potion_gold:7,.0f} ({row.potion_gold_most:7,.0f}) {share:>12s} {row.potions:7.2f} "
+                  f"{row.gear_price:11,.0f} {row.gear_hours(experience.kills_per_hour):7.1f} {band:8.1f} "
+                  f"{row.gear_per_hour:5.2f} ({row.gear_per_hour_least:5.2f})")
+    finally:
+        model.close()
+    return 0
+
+
 def design_json(data: dict) -> str:
     """A design file's JSON: two-space indents, each curve and each list of numbers on one line."""
     curves = ",\n".join(f'    "{name}": {json.dumps(curve)}' for name, curve in data["curves"].items())
@@ -423,6 +481,12 @@ def main(argv: list[str] | None = None) -> int:
     calibrate.add_argument("--variant", choices=("shop", "roll", "perfect"), default="roll")
     calibrate.add_argument("--apply", action="store_true")
     calibrate.set_defaults(run=command_calibrate)
+    economy = commands.add_parser("economy")
+    economy.add_argument("--server", type=Path, required=True)
+    economy.add_argument("--design", type=Path, default=DESIGN)
+    economy.add_argument("--model", type=Path)
+    economy.add_argument("--variant", choices=("shop", "roll", "perfect"), default="roll")
+    economy.set_defaults(run=command_economy)
     check = commands.add_parser("verify")
     check.add_argument("--server", type=Path, required=True)
     check.add_argument("--design", type=Path, default=DESIGN)

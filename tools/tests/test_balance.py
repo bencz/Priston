@@ -11,9 +11,13 @@ sys.path.insert(0, str(TOOLS / "balance"))
 import balance  # noqa: E402
 from combat import CombatDesign, Curve, plan_combat  # noqa: E402
 from curve import ExperienceDesign, level_table_header  # noqa: E402
-from drops import DropDesign, Item, apply_edits, catalogue_codes, parse_table, plan_monster, plan_repairs  # noqa: E402
+from drops import (DropDesign, Item, apply_edits, catalogue_codes, load_items, parse_table, plan_monster,  # noqa: E402
+                   plan_repairs)
+from economy import (Potion, cheapest, drop_value, field_economy, field_value, gear_chains, kill_cost,  # noqa: E402
+                     load_potions, usable_gear)
 from fields import FieldDesign, field_medians, field_stages, field_table_text, plan_entries, weighted_median  # noqa: E402
 from gamedata import Monster, load_monsters, load_spawns, spawn_bosses  # noqa: E402
+from players import ClassBuild, Matchup  # noqa: E402
 from shops import plan_shop  # noqa: E402
 
 DESIGN = ExperienceDesign.load(TOOLS / "balance" / "design" / "experience.json")
@@ -148,6 +152,23 @@ def edited(monster: Monster, edits) -> Monster:
 
 
 class DropTests(unittest.TestCase):
+    def test_an_item_is_its_first_definition_that_drops(self):
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            # The server loads by upper-cased name ('2' before 'W') and skips unique definitions.
+            write_cp949(folder / "2_WA108.txt", '*코드\t"WA108"\r\n*유니크\r\n*레벨\t30\r\n*가격\t30000\r\n')
+            write_cp949(folder / "WA108.txt", '*코드\t"WA108"\r\n*레벨\t30\r\n*가격\t22000\r\n')
+            write_cp949(folder / "A_DA101.txt", '*코드\t"DA101"\r\n*유니크\t0\r\n*레벨\t1\r\n*가격\t50\r\n')
+            write_cp949(folder / "B_DA101.txt", '*코드\t"DA101"\r\n*레벨\t2\r\n*가격\t60\r\n')
+            items = load_items(folder, {"wa108", "da101"})
+        self.assertEqual(items["wa108"], Item("wa108", 30, 22000))
+        self.assertEqual(items["da101"], Item("da101", 1, 50))
+
+    def test_an_empty_line_weighs_nothing(self):
+        table = parse_table(table_monster(10, "*아이템카운터\t1\r\n*아이템\t100\t없음\r\n*아이템\t50\r\n"
+                                              "*아이템\t100\t돈\t10 20\r\n"))
+        self.assertEqual(table.counted_weight(set()), 200)
+
     def test_catalogue_is_read_from_the_source(self):
         known = catalogue_codes(REPOSITORY)
         self.assertIn("wa101", known)
@@ -332,6 +353,111 @@ class ShopTests(unittest.TestCase):
         catalogued = {f"os{100 + index}" for index in range(31)} | {"pl101", "pm101"}
         text = "*잡화판매\t" + " ".join(sorted(catalogued - {"pm101"})) + "\r\n"
         self.assertEqual(plan_shop(text, catalogued, catalogued), [])
+
+
+def potion_text(code: str, price: int, life: str = "", mana: str = "") -> str:
+    return (f'*코드\t\t"{code}"\r\n*가격\t\t{price}\r\n*생명력상승\t{life}\r\n*기력상승\t{mana}\r\n'
+            f'*근력상승\r\n')
+
+
+class EconomyTests(unittest.TestCase):
+    def test_potions_are_the_sold_ones_with_the_clients_mean(self):
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            write_cp949(folder / "PL101.txt", potion_text("PL101", 25, "60\t70"))
+            write_cp949(folder / "PM104.txt", potion_text("PM104", 1000, mana="1500\t2500"))
+            write_cp949(folder / "PL104.txt", potion_text("PL104", 300, "1500 2500"))
+            write_cp949(folder / "PS101.txt", potion_text("PS101", 25))
+            write_cp949(folder / "PL102.txt", potion_text("PL102", 75, "130\t150", "60\t70"))
+            potions = load_potions(folder, {"pl101", "pl102", "pm104", "ps101"})
+            write_cp949(folder / "PL109.txt", potion_text("PL109", 5, "70\t70"))
+            with self.assertRaises(ValueError):
+                load_potions(folder, {"pl109"})
+        # sinUsePotion restores min + rand() % (max - min), a life potion only its life.
+        self.assertEqual(potions, [Potion("pl101", 25, 64.5, 0.0), Potion("pl102", 75, 139.5, 0.0),
+                                   Potion("pm104", 1000, 0.0, 1999.5)])
+
+    def test_the_cheapest_potion_a_point_for_the_pool(self):
+        potions = [Potion("pl101", 25, 64.5, 0.0), Potion("pl104", 300, 1999.5, 0.0), Potion("pm101", 100, 0.0, 64.5)]
+        # A potion restores at most half the pool, so a small pool pays the big potion's whole price for little.
+        gold, count, potion = cheapest(potions, "life", 1000)
+        self.assertEqual(potion.code, "pl101")
+        self.assertAlmostEqual(gold, 25 / 64.5)
+        self.assertAlmostEqual(count, 1 / 64.5)
+        gold, _, potion = cheapest(potions, "life", 5000)
+        self.assertEqual(potion.code, "pl104")
+        self.assertAlmostEqual(gold, 300 / 1999.5)
+        self.assertEqual(cheapest(potions, "mana", 100)[0], 100 / 50)
+        self.assertIsNone(cheapest([], "mana", 100)[2])
+
+    def test_a_kill_costs_what_regeneration_leaves(self):
+        potions = [Potion("pl101", 25, 64.5, 0.0), Potion("pm101", 100, 0.0, 64.5)]
+        player = {"life": 1000, "mana": 400, "life_per_second": 2.0, "mana_per_second": 3.0,
+                  "items": ["WA101", "da101"]}
+        fight = Matchup(attack="Raving", attacks_to_kill=4, kills_per_life=10, kills_per_mana=20, life_per_kill=100,
+                        mana_per_kill=20)
+        cost = kill_cost(player, fight, potions, 10, {"wa101": 300, "da101": 500})
+        self.assertEqual((cost.life, cost.mana), (80, 0))
+        self.assertAlmostEqual(cost.gold, 80 * 25 / 64.5)
+        self.assertAlmostEqual(cost.potions, 80 / 64.5)
+        self.assertEqual(cost.gear_price, 800)
+        # A cost no sold potion buys back is endless.
+        mana_only = kill_cost(dict(player, mana_per_second=0.0), fight, potions[:1], 10, {})
+        self.assertEqual(mana_only.gold, float("inf"))
+
+    def test_a_kill_pays_its_gold_and_the_sale_of_its_items(self):
+        items = {"wa110": Item("wa110", 40, 1000), "da110": Item("da110", 40, 504), "pl104": Item("pl104", 0, 300)}
+        monster = table_monster(40, "*아이템카운터\t2\r\n*아이템\t500\t없음\r\n*아이템\t300\t돈\t10 30\r\n"
+                                    "*아이템\t201\twa110 da110 zz999\r\n*아이템\t99\tzz998\r\n"
+                                    "*골드\t5 9 50\r\n*추가아이템\t250\tpl104\r\n")
+        known = {"wa110", "da110", "pl104"}
+        value = drop_value(monster, items, known)
+        # The line of no known code weighs nothing; a line's weight is shared by its known codes, the odd one first.
+        self.assertAlmostEqual(value.gold, 2 * 300 / 1001 * 20 + 7 * 0.5)
+        self.assertAlmostEqual(value.items["wa110"], 2 * 101 / 1001)
+        self.assertAlmostEqual(value.items["da110"], 2 * 100 / 1001)
+        self.assertAlmostEqual(value.items["pl104"], 0.025)
+        self.assertAlmostEqual(value.sales, 2 * 101 / 1001 * 200 + 2 * 100 / 1001 * 100 + 0.025 * 60)
+        other = table_monster(40, "*골드\t10 20 100\r\n")
+        field = field_value([(monster, 3), (other, 1)], items, known)
+        self.assertAlmostEqual(field.gold, value.gold * 0.75 + 15 * 0.25)
+        self.assertAlmostEqual(field.items["wa110"], value.items["wa110"] * 0.75)
+        self.assertAlmostEqual(field.income, field.gold + field.sales)
+
+    def test_a_kill_drops_what_the_server_keeps_of_a_table(self):
+        codes = [f"or1{index:02d}" for index in range(33)]
+        items = {code: Item(code, 1, 10) for code in codes}
+        pluses = "".join(f"*추가아이템\t1000\t{code}\r\n" for code in codes[:4])
+        monster = table_monster(10, "*아이템카운터\t1\r\n*아이템\t3300\t" + " ".join(codes) + "\r\n" + pluses)
+        value = drop_value(monster, items, set(codes))
+        # A line's first 32 known codes share its weight; a monster's first 3 extra lines drop.
+        self.assertAlmostEqual(value.items[codes[0]], 104 / 3300 + 0.1)
+        self.assertAlmostEqual(value.items[codes[3]], 104 / 3300)
+        self.assertAlmostEqual(value.items[codes[4]], 103 / 3300)
+        self.assertNotIn(codes[32], value.items)
+
+    def test_a_class_finds_the_gear_of_its_chains_and_level(self):
+        build = ClassBuild("Fighter", 1, [3, 0, 0, 0, 1], ["wa1", "da1|da3", "or1"], [], [])
+        self.assertEqual(gear_chains(build), {"axe", "armour", "ring"})
+        items = {"wa110": Item("wa110", 40, 1), "wa101": Item("wa101", 1, 1), "da301": Item("da301", 45, 1),
+                 "ws110": Item("ws110", 40, 1), "wa151": Item("wa151", 40, 1)}
+        value = field_value([(table_monster(40, "*아이템카운터\t1\r\n*아이템\t5\twa110 wa101 da301 ws110 wa151\r\n"),
+                              1)], items, set(items))
+        # Below the band, above the level, another class's chain or a special item is not found.
+        self.assertAlmostEqual(usable_gear(value, items, gear_chains(build), 40, frozenset({"wa151"})), 0.2)
+        self.assertAlmostEqual(usable_gear(value, items, gear_chains(build), 45, frozenset({"wa151"})), 0.4)
+
+    def test_a_field_takes_the_median_class(self):
+        costs = [kill_cost({"life": 1000, "mana": 100, "life_per_second": 0.0, "mana_per_second": 0.0,
+                            "items": []}, Matchup("Raving", 4, 10, 1, life, 0), [Potion("pl101", 25, 64.5, 0.0)], 10, {})
+                 for life in (64.5, 129, 645)]
+        row = field_economy(100.0, costs, [0.5, 2.0, 1.0])
+        self.assertAlmostEqual(row.potion_gold, 50)
+        self.assertAlmostEqual(row.potion_gold_most, 250)
+        self.assertAlmostEqual(row.potion_share, 0.5)
+        self.assertEqual((row.gear_per_hour, row.gear_per_hour_least), (1.0, 0.5))
+        self.assertEqual(row.gear_hours(360), 0)
+        self.assertEqual(field_economy(0.0, costs, [1.0]).potion_share, float("inf"))
 
 
 if __name__ == "__main__":

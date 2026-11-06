@@ -24,6 +24,7 @@ its own beyond the formulas described in [experience-and-progression.md](experie
 | `tools/balance/shops.py` | NPC shop lists (`*무기판매`, `*방어구판매`, `*잡화판매` in `GameServer/NPC/*.npc`). |
 | `tools/balance/design/players.json` | Each class's typical build: its gear families, its stat weights, the share of the points kept for them, the skills it trains and those it attacks with, the tier from each level; the monsters an area skill strikes; how the client sends each attack skill (`casts`). |
 | `tools/balance/players.py` | Runs the builds through `PristonBalanceModel`, measures them against the monsters of each field and calibrates a level's monster life and attack to them. |
+| `tools/balance/economy.py` | What a field's kills pay (gold and the NPC sale of their drops) against the potions they cost, the price of the gear the classes wear and the gear they find. |
 | `tools/BalanceModel.cpp` | `PristonBalanceModel`, a console build of the server role: the game's own stat pipeline, item definitions and combat rules, asked one request a line. |
 | `tools/balance/gamedata.py` | Reads and rewrites the server's CP949 data: monster definitions (`*.inf`) and spawn files (`*.spm`), the server's load order and name resolution. |
 | `tools/balance/balance.py` | The commands below. |
@@ -41,6 +42,7 @@ py tools/balance/balance.py fields --server bin/Server
 py tools/balance/balance.py shops --server bin/Server [--apply]
 py tools/balance/balance.py players --server bin/Server [--variant shop|roll|perfect] [--builds]
 py tools/balance/balance.py calibrate --server bin/Server [--variant shop|roll|perfect] [--apply]
+py tools/balance/balance.py economy --server bin/Server [--variant shop|roll|perfect]
 py tools/balance/balance.py verify --server bin/Server
 ```
 
@@ -59,6 +61,8 @@ py tools/balance/balance.py verify --server bin/Server
   levels. It runs `PristonBalanceModel` from the server directory (built into `bin/Server`; `--model` names another).
 - `calibrate` prints each calibration level's life and attack against the targets (below); `--apply` writes them
   into `design/combat.json`.
+- `economy` prints, for every field with spawns, what a kill pays against the potions and gear of the classes
+  (below).
 - `verify` fails when a spawn file names a monster that no definition has, a spawn boss's name belongs to more than
   one definition, a monster's experience, drops or combat stats are not the design's, a shop list needs `shops`, the
   field design names a field that is not configured, or `FieldLevelTable.h` is not the design's. Run it after
@@ -180,7 +184,9 @@ request a line on standard input.
   slot opens only once the slot before it has a point (`cSKILL::CheckingNowSkillState`), so a trained slot first gives
   one point to each earlier slot that has none, and takes nothing when it cannot be reached. The skills go into
   `sinSkill` as a loaded record puts them. The equipped character goes through
-  `cINVENTORY::SetItemToChar` (the passives included), and the answer is its derived stats and skill points.
+  `cINVENTORY::SetItemToChar` (the passives included), and the answer is its derived stats and skill points, and the
+  life and mana it regenerates a second (`NaturalLifeRegen` and `NaturalManaRegen` through a minute of the client's
+  `RegenStep`, see [players-classes-stats.md](players-classes-stats.md#regeneration)).
 - `versus <level> <life> <attack min> <attack max> <defence> <absorption> <accuracy> [<slot> <option>...]` sets the last
   character's normal attack against a monster: the hit chance (`sinGetAccuracy`, a hit on an equal roll), the
   critical chance (`GetCritical`, none with a staff or a phantom: `WeaponCanCritical`) and the damage a landed hit
@@ -208,10 +214,37 @@ takes are the monster's life over the damage an attack
 deals to it on average (misses included), divided among the monsters an area skill strikes; the kills one life lasts
 are the character's life over the damage the monsters deal meanwhile, one attack of each monster fighting the
 character for each of the character's (and the life the attack itself costs); the kills one mana pool pays for are the character's mana over the skill's mana
-a kill. The model has no aging, potions, regeneration or attack rates, no per-skill accuracy bonus, no per-target
+a kill. These counts leave out potions and regeneration (`economy` counts them); the model has no aging or attack
+rates, no per-skill accuracy bonus, no per-target
 critical of Cyclone Strike and Perforation, no forced critical of Triple Impact's last hit, no Line Break (single and
 area packets in one cast), and does not cut the
 power of a hit on a monster more than 20 levels above the character (the server's level-gap guard).
+
+## Economy
+
+`economy` sets, for each field with spawns at its median spawn level, what a kill pays against what it costs
+(`tools/balance/economy.py`), the field's monsters weighed by their spawn weights:
+
+- **Income**: the kill's gold (`*골드` on death at its percent, the table's `돈` lines) and the NPC sale of the items it
+  drops. The table's `*아이템카운터` rolls each take a line by weight, a line's weight shared by the codes the catalogue
+  knows (the odd remainder to the first ones, as the server's loader shares it), and each `*추가아이템 percent code`
+  drops at percent in 10,000 (the first three lines, a line's first 32 known codes, as the server keeps them). An
+  item is its first definition in the server's load order that is not unique (`*유니크`: the server never drops one),
+  and sells for a fifth of its `*가격` (`cINVENTORY::GetInvenItemPrice` at full durability).
+- **Potions**: each class's kill with its quickest attack (Players) costs the life and mana the fight takes, less what
+  it regenerates over the kill's time (3600 / `kills_per_hour` seconds). It drinks once it has lost half a pool, so a
+  potion restores at most half the pool, and it buys the shop potion (`*생명력상승` or `*기력상승 min max`, which
+  restores min + rand() % (max - min) as `sinUsePotion`) that costs it the least gold a point. The report prints the
+  classes' median gold and potions a kill, the most a class spends, and the median's share of the income.
+- **Gear**: the median shop price of the gear the classes wear, the hours it takes to buy with what the kills leave
+  past the potions, beside the hours the ten levels below the field take; and the pieces of gear a class finds an
+  hour: items of the chains it wears (Drops), not special, required level within the ten levels up to its own (the
+  median class and the fewest).
+
+Repairs, item durability, party kills, the 20% higher price of an item a drop specialises to a class
+(`JobCodeMask`), the low-level gifts (`rsLowLevelItem`) and the potions monsters drop (counted as sales) are left
+out. The fields a spawn file fills with actors that have no combat stats (crystals, siege objects) count only the
+monsters that have them.
 
 ## Fields
 

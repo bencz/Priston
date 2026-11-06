@@ -162,7 +162,7 @@ Loot is defined as a weighted list of item groups. The weights (`FallItemPerMax`
 
 Item codes are string tokens (e.g. `da113`, `pm104`, `gp109`) looked up by linear search through `sItem[]` array matching `sItem[cnt].LastCategory`. The `Percentage` field is **not** a true percentage — it is an unnormalized weight; the server picks based on `rand() % FallItemPerMax`.
 
-`smPacket.h` limits: `FALLITEM_MAX = 200`, `FALLITEM2_MAX = 3`. A table longer than `FALLITEM_MAX` lines keeps its first 200 (`DropLineFits` logs the file); a single `*아이템` line names at most 32 item codes. The installed files hold at most 191 lines.
+`smPacket.h` limits: `FALLITEM_MAX = 200`, `FALLITEM2_MAX = 3`. A table longer than `FALLITEM_MAX` lines keeps its first 200 (`DropLineFits` logs the file); a single `*아이템` line names at most 32 item codes. A `*추가아이템` line past the third is left out and logged. The installed files hold at most 191 lines.
 
 ### Boss / Class
 

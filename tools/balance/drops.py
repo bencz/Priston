@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from curve import round_significant
-from gamedata import Monster, read_text
+from gamedata import Monster, read_text, server_order
 
 KEY_ROLLS = "*아이템카운터"
 KEY_DROP = "*아이템"
@@ -68,14 +68,23 @@ def item_codes(directory: Path) -> set[str]:
     return codes
 
 
+def _unique(text: str) -> bool:
+    """`*유니크` with no value or a nonzero one (DecodeItemInfo's UniqueItem): the server never drops such a definition."""
+    found = re.search(r"^\*유니크[ \t]*(\S*)", text, re.M)
+    if not found:
+        return False
+    value = re.match(r"-?\d+", found.group(1))
+    return not found.group(1) or not value or int(value.group(0)) != 0
+
+
 def load_items(directory: Path, known: set[str]) -> dict[str, Item]:
+    """Each catalogued code's definition a drop makes: the first that is not unique, in the server's load order."""
     items = {}
-    for path in directory.iterdir():
-        if not path.is_file() or path.suffix.lower() != ".txt":
-            continue
+    for path in sorted((path for path in directory.iterdir() if path.is_file() and path.suffix.lower() == ".txt"),
+                       key=server_order):
         text = read_text(path)
         code = re.search(r'^\*코드\s+"?([A-Za-z0-9]+)', text, re.M)
-        if not code or code.group(1).lower() not in known:
+        if not code or code.group(1).lower() not in known or code.group(1).lower() in items or _unique(text):
             continue
         level = re.findall(r"^\*레벨[ \t]+(\d+)", text, re.M)
         price = re.findall(r"^\*가격[ \t]+(\d+)", text, re.M)
@@ -118,7 +127,7 @@ class DropTable:
         """The weight the server rolls over: a line of codes outside the catalogue weighs nothing."""
         total = 0
         for line in self.lines:
-            if line.kind() != "items" or any(word.text.lower() in catalogued for word in line.words):
+            if line.kind() not in ("items", "empty") or any(word.text.lower() in catalogued for word in line.words):
                 total += line.weight
         return total
 

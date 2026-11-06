@@ -127,13 +127,13 @@ void MainSub()
 	sinSec++;
 	sinMainCounter++; //메인의 카운터 
 
-	if(sinSec >= 70){ // 1초마다 한번씩 실행 
+	if(sinSec >= REGEN_FRAMES_PER_SECOND){ // 1초마다 한번씩 실행 
 		sinRegen();      //스테미나재생 (현재는 스테미나만 재생한다 )
 		sinUseStamina(); //스테미나를 사용한다 
 		sinSec = 0;
 
 	}
-	if((sinMainCounter&3) == 0) //70의 1/4일때 실행 
+	if((sinMainCounter%REGEN_FRAMES_PER_STEP) == 0) //70의 1/4일때 실행 
 		sinSetRegen();
 
 	if((sinMainCounter % 70) == 0)
@@ -1113,11 +1113,6 @@ void sinRegen()
 	InCreaMANA = 0;
 	InCreaLIFE = 0;
 
-	float	fLevel=0;
-	float	fStrength=0;
-	float	fHealth=0;
-	float	fSpirit=0;
-
 	//스테미나 재생 
 	if(lpCurPlayer->MotionInfo->State == CHRMOTION_STATE_STAND){
 		switch(sinChar->StaminaFunction){
@@ -1154,19 +1149,34 @@ void sinRegen()
 		}
 
 	}
-	fLevel = (float)sinChar->Level;
-	fStrength = (float)sinChar->Strength;
-	fHealth = (float)sinChar->Health;
-	fSpirit = (float)sinChar->Spirit;
-
-	
 	if(lpCurPlayer->MotionInfo->State != CHRMOTION_STATE_DEAD){
 		//라이프 재생  
-		InCreaLIFE = (float)(((fLevel+(fStrength/2)+fHealth)/180 + sinChar->Life_Regen)/1.5);
+		InCreaLIFE = NaturalLifeRegen( *sinChar );
 		//마나 재생 
-		InCreaMANA = (fLevel+(fSpirit*1.2f)+(fHealth/2))/115 + sinChar->Mana_Regen;
+		InCreaMANA = NaturalManaRegen( *sinChar );
 	}
 
+}
+
+float NaturalLifeRegen(const smCHAR_INFO &info)
+{
+	return (float)((((float)info.Level+((float)info.Strength/2)+(float)info.Health)/180 + info.Life_Regen)/1.5);
+}
+
+float NaturalManaRegen(const smCHAR_INFO &info)
+{
+	return ((float)info.Level+((float)info.Spirit*1.2f)+((float)info.Health/2))/115 + info.Mana_Regen;
+}
+
+int RegenStep(float &carry, float increase)
+{
+	carry += increase/(REGEN_FRAMES_PER_SECOND/REGEN_FRAMES_PER_STEP);
+	if(!(carry >= 1))
+		return 0;
+	const int gained = (int)carry;
+	while(carry > 1)
+		carry -= 1;
+	return gained;
 }
 
 void sinUseStamina()
@@ -1204,50 +1214,23 @@ void sinSetRegen()
 	}
 	//스테미나 증가 
 	if(InCreaSTM){
-		fTempSTM_Incre += InCreaSTM/(70/4);
-		if(fTempSTM_Incre >= 1){
-			sinSetStamina(sinGetStamina()+(int)fTempSTM_Incre);
-			while(1){
-				if(fTempSTM_Incre > 1)
-					fTempSTM_Incre -=1;
-				else break;
-
-			}
-
-		}
-
+		const int gained = RegenStep( fTempSTM_Incre , InCreaSTM );
+		if(gained)
+			sinSetStamina(sinGetStamina()+gained);
 	}
 
 	//라이프 증가 
 	if(InCreaLIFE){
-		fTempLIFE += InCreaLIFE/(70/4);
-		if(fTempLIFE >=1){
-			sinSetLife(sinGetLife()+(int)fTempLIFE);
-			while(1){
-				if(fTempLIFE > 1)
-					fTempLIFE -=1;
-				else break;
-			}
-
-		}
-		
-
+		const int gained = RegenStep( fTempLIFE , InCreaLIFE );
+		if(gained)
+			sinSetLife(sinGetLife()+gained);
 	}
 	
 	//마나 증가 
 	if(InCreaMANA){
-		fTempMANA += InCreaMANA/(70/4);
-		if(fTempMANA >= 1){
-			sinSetMana(sinGetMana()+(int)fTempMANA);
-			while(1){
-				if(fTempMANA > 1)
-					fTempMANA -=1;
-				else break;
-			}
-
-
-		}
-
+		const int gained = RegenStep( fTempMANA , InCreaMANA );
+		if(gained)
+			sinSetMana(sinGetMana()+gained);
 	}
 	ReformCharForm();//재인증 
 

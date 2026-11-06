@@ -33,6 +33,10 @@ class BalanceModelTests(unittest.TestCase):
         self.assertEqual(fighter["stats"], [28, 6, 21, 17, 27])
         self.assertEqual(fighter["life"], 79)
         self.assertEqual(fighter["items"], [])
+        # sinRegen: (1 + 28/2 + 27)/180/1.5 life and (1 + 6*1.2 + 27/2)/115 mana a second; a step adds a 17th of it
+        # 17.5 times a second, gained in whole points.
+        self.assertAlmostEqual(fighter["life_per_second"], 42 / 180 / 1.5 * 17.5 / 17, delta=1 / 3600)
+        self.assertAlmostEqual(fighter["mana_per_second"], 21.7 / 115 * 17.5 / 17, delta=1 / 3600)
 
     def test_points_follow_the_weights(self):
         # Level 10 brings 45 points; with no gear they all go to the one weighted stat.
