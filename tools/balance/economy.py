@@ -3,10 +3,13 @@
 A kill pays its gold (`*골드` on death and the table's `돈` lines) and the NPC sale of the items it drops: the table's
 `*아이템카운터` rolls over its lines, a line's weight shared by the codes the catalogue knows as the server's loader
 shares it, and each `*추가아이템 percent code` at percent in 10,000; an item sells for a fifth of its `*가격` (the
-client's GetInvenItemPrice at full durability).
+client's GetInvenItemPrice at full durability). The income a kill should pay is what its potions cost over the design's
+potion share, and at least what lets the gear of its level cost the design's share of the income of the GEAR_BAND
+levels before it (level_income).
 
 A potion (GameServer/OpenItem `*생명력상승` or `*기력상승 min max`) restores min + rand() % (max - min), as the client's
-sinUsePotion (a life potion `pl` its life, a mana potion `pm` its mana); the NPC shops sell it at its `*가격`. A character drinks when it has lost DRINK_SHARE of its pool, so a
+sinUsePotion (a life potion `pl` its life, a mana potion `pm` its mana); the NPC shops sell it at its `*가격`. Both are
+design/potions.json's (plan_potion). A character drinks when it has lost DRINK_SHARE of its pool, so a
 potion restores at most that share, and buys the potion the shops sell that costs it the least gold a point. A kill
 costs the life and mana the fight takes (players.matchup) less what the character regenerates over the kill's time
 (3600 / kills_per_hour seconds, the client's sinRegen and sinSetRegen).
@@ -18,25 +21,19 @@ within the GEAR_BAND levels up to its own.
 
 from __future__ import annotations
 
+import json
 import re
 import statistics
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from drops import GEAR_CHAINS, Item, parse_table
+from drops import GEAR_BAND, GEAR_CHAINS, Item, code_weights, line_codes, parse_table, sale_price
 from gamedata import Monster, read_text
-from players import ClassBuild, Matchup
+from players import Calibration, ClassBuild, Matchup, Model, PlayerDesign, best_matchup, reference_monster
 
 KEY_LIFE = "*생명력상승"
 KEY_MANA = "*기력상승"
-KEY_PLUS_ITEM = "*추가아이템"
-PLUS_ITEM_SCALE = 10000
-# The server keeps a drop line's first LINE_CODES_MOST known codes and a monster's first PLUS_ITEMS_MOST extra lines.
-LINE_CODES_MOST = 32
-PLUS_ITEMS_MOST = 3
-SALE_DIVISOR = 5
 DRINK_SHARE = 0.5
-GEAR_BAND = 10
 
 
 @dataclass(frozen=True)
@@ -76,6 +73,36 @@ def load_potions(directory: Path, sold: set[str]) -> list[Potion]:
     return potions
 
 
+@dataclass(frozen=True)
+class PotionDesign:
+    restore: tuple[int, int]
+    price: int
+
+
+def load_potion_design(path: Path) -> dict[str, PotionDesign]:
+    data = json.loads(path.read_text(encoding="utf-8"))["potions"]
+    return {code.lower(): PotionDesign((int(entry["restore"][0]), int(entry["restore"][1])), int(entry["price"]))
+            for code, entry in data.items()}
+
+
+def plan_potion(text: str, design: dict[str, PotionDesign]) -> list[tuple[int, int, str]]:
+    """The edits that give a potion definition its design restore and price: the numbers of the last `*생명력상승` (a
+    life potion) or `*기력상승` (a mana potion) and `*가격` lines."""
+    code = re.search(r'^\*코드\s+"?([A-Za-z0-9]+)', text, re.M)
+    if not code or code.group(1).lower() not in design:
+        return []
+    entry = design[code.group(1).lower()]
+    key = KEY_LIFE if code.group(1).lower().startswith("pl") else KEY_MANA
+    restore = list(re.finditer(r"^" + re.escape(key) + r"([ \t]+)(\d*)([ \t]*)(\d*)", text, re.M))
+    price = list(re.finditer(r"^\*가격[ \t]+(\d+)", text, re.M))
+    if not restore or not price:
+        raise ValueError(f"{code.group(1)}: no {key} or *가격 line")
+    line = restore[-1]
+    edits = [(line.start(2), line.end(4), f"{entry.restore[0]}{line.group(3) or chr(9)}{entry.restore[1]}"),
+             (price[-1].start(1), price[-1].end(1), str(entry.price))]
+    return [edit for edit in edits if text[edit[0]:edit[1]] != edit[2]]
+
+
 def cheapest(potions: list[Potion], kind: str, pool: int) -> tuple[float, float, Potion | None]:
     """The gold a point and the potions a point of the cheapest potion of a kind ("life" or "mana") for a pool."""
     best: tuple[float, float, Potion | None] = (float("inf"), float("inf"), None)
@@ -107,21 +134,16 @@ def drop_value(monster: Monster, items: dict[str, Item], catalogued: set[str]) -
 
     def add(code: str, count: float) -> None:
         value.items[code] = value.items.get(code, 0.0) + count
-        value.sales += count * (items[code].price // SALE_DIVISOR if code in items else 0)
+        value.sales += count * sale_price(items, code)
 
     total = table.counted_weight(catalogued)
     if total:
         for line in table.lines:
-            if line.kind() != "items":
-                continue
-            codes = [word.text.lower() for word in line.words if word.text.lower() in catalogued][:LINE_CODES_MOST]
-            for index, code in enumerate(codes):
-                weight = line.weight // len(codes) + (1 if index < line.weight % len(codes) else 0)
+            codes = line_codes([word.text for word in line.words], catalogued) if line.kind() == "items" else []
+            for code, weight in zip(codes, code_weights(codes, line.weight)):
                 add(code, table.rolls * weight / total)
-    pluses = re.findall(r"^[ \t]*" + re.escape(KEY_PLUS_ITEM) + r"[ \t]+(\d+)[ \t]+(\S+)", monster.text, re.M)
-    for percent, code in [(int(percent), code.lower()) for percent, code in pluses if code.lower() in catalogued][
-            :PLUS_ITEMS_MOST]:
-        add(code, min(percent, PLUS_ITEM_SCALE) / PLUS_ITEM_SCALE)
+    for chance, code in table.known_plus_items(catalogued):
+        add(code, chance)
     return value
 
 
@@ -138,11 +160,12 @@ def field_value(fights: list[tuple[Monster, int]], items: dict[str, Item], catal
     return value
 
 
-def gear_chains(build: ClassBuild) -> set[str]:
-    return {GEAR_CHAINS[family] for slot in build.gear for family in slot.split("|") if family in GEAR_CHAINS}
+def gear_chains(build: ClassBuild) -> frozenset[str]:
+    return frozenset(GEAR_CHAINS[family] for slot in build.gear for family in slot.split("|") if family in GEAR_CHAINS)
 
 
-def usable_gear(value: DropValue, items: dict[str, Item], chains: set[str], level: int, special: frozenset[str]) -> float:
+def usable_gear(value: DropValue, items: dict[str, Item], chains: frozenset[str], level: int,
+                special: frozenset[str]) -> float:
     """The pieces of gear a kill drops for a class of the chains at the level."""
     return sum(count for code, count in value.items.items()
                if code in items and items[code].chain in chains and code not in special
@@ -199,3 +222,31 @@ def field_economy(income: float, costs: list[KillCost], gear_per_hour: list[floa
                         potions=statistics.median(cost.potions for cost in costs),
                         gear_price=statistics.median(cost.gear_price for cost in costs),
                         gear_per_hour=statistics.median(gear_per_hour), gear_per_hour_least=min(gear_per_hour))
+
+
+@dataclass
+class LevelIncome:
+    """A level's normal kill: the classes' median potion gold and gear price, and the income it pays."""
+    potion_gold: float
+    gear_price: float
+    income: float
+
+
+def level_income(model: Model, design: PlayerDesign, curve, calibration: Calibration, level: int, variant: str,
+                 potions: list[Potion], prices: dict[str, int], seconds: float, band_kills: float, potion_share: float,
+                 gear_share: float) -> LevelIncome:
+    """The classes' median potion gold a kill of the curves' normal monster of the level costs (each class with its
+    quickest attack) and median shop price of the gear they wear; the income pays for the potions to be potion_share
+    of it, and at least for the gear to cost gear_share of the band_kills kills before the level."""
+    monster = reference_monster(curve, level, curve("life", level), curve("attack", level), calibration.attack_spread)
+    costs = []
+    for build in design.classes:
+        player = model.player(build, level, design.tier(level), variant, design.reserve)
+        costs.append(kill_cost(player, best_matchup(model, build, player, [(monster, 1)], design), potions, seconds,
+                               prices))
+    potion_gold = statistics.median(cost.gold for cost in costs)
+    gear_price = statistics.median(cost.gear_price for cost in costs)
+    income = potion_gold / potion_share
+    if band_kills > 0:
+        income = max(income, gear_price / (gear_share * band_kills))
+    return LevelIncome(potion_gold=potion_gold, gear_price=gear_price, income=income)

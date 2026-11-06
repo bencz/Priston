@@ -1,0 +1,14 @@
+{
+  "potions": {
+    "pl101": {"restore": [60, 70], "price": 25},
+    "pl102": {"restore": [130, 150], "price": 75},
+    "pl103": {"restore": [240, 280], "price": 150},
+    "pl104": {"restore": [450, 550], "price": 300},
+    "pl105": {"restore": [800, 1100], "price": 2000},
+    "pm101": {"restore": [60, 70], "price": 50},
+    "pm102": {"restore": [130, 150], "price": 150},
+    "pm103": {"restore": [240, 280], "price": 300},
+    "pm104": {"restore": [900, 1100], "price": 1200},
+    "pm105": {"restore": [800, 1100], "price": 3000}
+  }
+}

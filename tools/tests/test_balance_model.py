@@ -17,6 +17,8 @@ sys.path.insert(0, str(BALANCE))
 
 from combat import CombatDesign  # noqa: E402
 from players import Calibration, Model, PlayerDesign, calibrate_level  # noqa: E402
+from drops import catalogue_codes, load_items  # noqa: E402
+from economy import level_income, load_potions  # noqa: E402
 
 
 def ask(*requests: str) -> list[dict]:
@@ -146,6 +148,25 @@ class BalanceModelTests(unittest.TestCase):
         self.assertEqual(floored[1], attack * 2)
         self.assertGreater(floored[2], attacks * 2)
         self.assertLess(floored[3], kills)
+
+    def test_income_pays_for_the_potions_and_the_gear(self):
+        design = PlayerDesign.load(BALANCE / "design" / "players.json")
+        curve = CombatDesign.load(BALANCE / "design" / "combat.json").curve
+        calibration = Calibration(attacks_per_kill=4, kills_per_life=10, attack_spread=0.1, levels=[40])
+        openitem = Path.cwd() / "GameServer" / "OpenItem"
+        potions = load_potions(openitem, {f"p{kind}10{tier}" for kind in "lm" for tier in range(1, 5)})
+        prices = {code: item.price for code, item in load_items(openitem, catalogue_codes(BALANCE.parents[1])).items()}
+        model = Model(MODEL, Path.cwd())
+        try:
+            row = level_income(model, design, curve, calibration, 40, "roll", potions, prices, 10, 720, 0.3, 0.5)
+            rich = level_income(model, design, curve, calibration, 40, "roll", potions, prices, 10, 1e9, 0.3, 0.5)
+        finally:
+            model.close()
+        self.assertGreater(row.potion_gold, 0)
+        self.assertGreater(row.gear_price, 0)
+        # The potions are 30% of the income, unless the gear needs more: half of 720 kills' income buys it.
+        self.assertAlmostEqual(row.income, max(row.potion_gold / 0.3, row.gear_price / 360))
+        self.assertAlmostEqual(rich.income, rich.potion_gold / 0.3)
 
     def test_bad_requests_are_errors(self):
         unknown, no_player, bad_level = ask("jump", "versus 40 5000 100 100 100 0 300", "player 1 999 0 shop 0 1 0 0 0 0")

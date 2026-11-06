@@ -54,8 +54,8 @@ int RunMorionFieldTests()
                     Require(sField[field].WarpGate[warp].OutGate[out].lpsField->szName[0],
                         "A warp gate leads to no field: " + std::to_string(field));
         }
-        Require(FieldLimitLevel_Table[42] == 80 && FieldLimitLevel_Table[51] == 125 &&
-            FieldLimitLevel_Table[52] == 130 && FieldLimitLevel_Table[53] == 132,
+        Require(FieldLimitLevel_Table[42] == 80 && FieldLimitLevel_Table[51] == 129 &&
+            FieldLimitLevel_Table[52] == 133 && FieldLimitLevel_Table[53] == 143,
             "The later fields lost their entry levels");
         for (int field = 0; field < FieldCount; ++field)
         {

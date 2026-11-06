@@ -295,11 +295,11 @@ level among its exits' fields. The teleport core column is the `TelePort_FieldNu
 | 46 Slab | 108 | entered from Desert 3 (11); warp gate to AncientW (48); warp gate back to Desert 3 | 34 | Shop and warehouse in `rsHackTrap_FieldNPC` |
 | 47 swamp | 0 | none | | Side-scrolling: the camera follows x within 4350–8550 |
 | 48 AncientW | 110 | warp gate back to Slab (46); four warp gates to Land of Nurwn (53) | 35 | 10 `RotObj*.ASE` stage objects; shop and warehouse in `rsHackTrap_FieldNPC` |
-| 49 SeaA | 112 | entered from Lost Island (37); warp gate back to Lost Island; two warp gates to Stemple (50) | 36 | 10 `sea_ani*.ASE` stage objects |
-| 50 Stemple | 116 | one warp gate back to SeaA with two exits | | |
-| 51 HeartOfFire | 125 | entered from the Boss field (36, Kelvezu's Lair) through one warp gate with three exits; warp gate back to 36 | | |
-| 52 CrystalNest | 130 | entered from mine-1 (44); no exit gate | | |
-| 53 LandofNurwn | 132 | entered from AncientW (48); no exit gate | | Greedy day, glow and night sky codes |
+| 49 SeaA | 115 | entered from Lost Island (37); warp gate back to Lost Island; two warp gates to Stemple (50) | 36 | 10 `sea_ani*.ASE` stage objects |
+| 50 Stemple | 124 | one warp gate back to SeaA with two exits | | |
+| 51 HeartOfFire | 129 | entered from the Boss field (36, Kelvezu's Lair) through one warp gate with three exits; warp gate back to 36 | | |
+| 52 CrystalNest | 133 | entered from mine-1 (44); no exit gate | | |
+| 53 LandofNurwn | 143 | entered from AncientW (48); no exit gate | | Greedy day, glow and night sky codes |
 
 `bin/Server/GameServer/Field` holds server spawn files (`.spm`, `.spp`, `.spc`) for fall_game,
 Slab, swamp, AncientW and SeaA, but none for Stemple, HeartOfFire, CrystalNest or LandofNurwn,

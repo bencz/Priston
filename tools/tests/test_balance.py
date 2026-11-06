@@ -1,3 +1,4 @@
+import dataclasses
 import re
 import sys
 import tempfile
@@ -11,12 +12,13 @@ sys.path.insert(0, str(TOOLS / "balance"))
 import balance  # noqa: E402
 from combat import CombatDesign, Curve, plan_combat  # noqa: E402
 from curve import ExperienceDesign, level_table_header  # noqa: E402
-from drops import (DropDesign, Item, apply_edits, catalogue_codes, load_items, parse_table, plan_monster,  # noqa: E402
-                   plan_repairs)
-from economy import (Potion, cheapest, drop_value, field_economy, field_value, gear_chains, kill_cost,  # noqa: E402
-                     load_potions, usable_gear)
+from drops import (DropDesign, GearFinds, Item, _shared_weights, apply_edits, catalogue_codes, load_items,  # noqa: E402
+                   parse_table, plan_monster, plan_repairs)
+from economy import (Potion, PotionDesign, cheapest, drop_value, field_economy, field_value, gear_chains,  # noqa: E402
+                     kill_cost, load_potions, plan_potion, usable_gear)
 from fields import FieldDesign, field_medians, field_stages, field_table_text, plan_entries, weighted_median  # noqa: E402
-from gamedata import Monster, load_monsters, load_spawns, spawn_bosses  # noqa: E402
+from gamedata import Monster, SpawnFile, load_monsters, load_spawns, spawn_bosses, spawned_definitions  # noqa: E402
+from levels import LevelDesign, plan_levels  # noqa: E402
 from players import ClassBuild, Matchup  # noqa: E402
 from shops import plan_shop  # noqa: E402
 
@@ -141,6 +143,10 @@ ITEMS = {code: Item(code, level, 100) for code, level in
           ("pl104", 0))}
 
 
+# Three classes: one wears axes and armour, one shields, one axes; the median class finds a piece every 100 kills.
+FINDS = GearFinds((frozenset({"axe", "armour"}), frozenset({"shield"}), frozenset({"axe"})), 0.01)
+
+
 def table_monster(level: int, body: str) -> Monster:
     return Monster(path=Path(f"{level}_Test.inf"), text=f"*레벨\t\t{level}\r\n*경험치\t\t100\r\n" + body, name="시험",
                    english="Test", level=level, experience=100)
@@ -188,38 +194,95 @@ class DropTests(unittest.TestCase):
     def test_gold_scales_to_the_design_and_equipment_moves_to_the_monster(self):
         monster = table_monster(100, "*아이템카운터\t2\r\n*아이템\t500\t없음\r\n*아이템\t300\t돈\t10 30\r\n"
                                      "*아이템\t200\twa110 da110 pl104\r\n*골드\t5 9 80\r\n")
-        moved = edited(monster, plan_monster(monster, DROPS, ITEMS, set(ITEMS), boss=False))
+        moved = edited(monster, plan_monster(monster, DROPS, ITEMS, set(ITEMS), False, FINDS))
         table = parse_table(moved)
         self.assertAlmostEqual(table.table_gold(set(ITEMS)) / DROPS.kill_gold(100), 1.0, delta=0.06)
         self.assertEqual(table.gold_on_death[2], 0, "gold on death stays on top of the table's gold")
         codes = [word.text for line in table.lines if line.kind() == "items" for word in line.words]
         self.assertEqual(codes, ["wa125", "da120", "pl104"])
-        self.assertEqual(plan_monster(moved, DROPS, ITEMS, set(ITEMS), boss=False), [], "a balanced table plans more changes")
+        # The table's one equipment line is its find: at level 100 the median class wears only its axe, the first of
+        # three codes sharing the weight, so the least weight that drops it 0.01 a kill over 2 rolls (5 of 1000) is
+        # 13 (5, 4, 4); the nothing line takes the rest.
+        self.assertEqual([line.weight for line in table.lines], [687, 300, 13])
+        self.assertEqual(plan_monster(moved, DROPS, ITEMS, set(ITEMS), False, FINDS), [], "a balanced table plans more changes")
 
     def test_a_table_keeps_its_variety_and_never_moves_onto_a_special_item(self):
         # wa110 and wa111 share level 40 and move to the first and second of level 80's items; wa151 is a
         # time-limited premium item (design special_items): it keeps its place and nothing moves onto it.
         monster = table_monster(80, "*아이템카운터\t1\r\n*아이템\t100\twa110 wa111 wa151\r\n")
-        moved = edited(monster, plan_monster(monster, DROPS, ITEMS, set(ITEMS), boss=False))
+        moved = edited(monster, plan_monster(monster, DROPS, ITEMS, set(ITEMS), False, FINDS))
         codes = [word.text for line in parse_table(moved).lines if line.kind() == "items" for word in line.words]
         self.assertEqual(codes, ["wa116", "wa117", "wa151"])
         # Items of other chains between them change nothing: the second axe still takes the level's next one.
         mixed = table_monster(80, "*아이템카운터\t1\r\n*아이템\t100\twa110 ds110 ds110 wa111\r\n")
-        moved = edited(mixed, plan_monster(mixed, DROPS, ITEMS, set(ITEMS), boss=False))
+        moved = edited(mixed, plan_monster(mixed, DROPS, ITEMS, set(ITEMS), False, FINDS))
         codes = [word.text for line in parse_table(moved).lines if line.kind() == "items" for word in line.words]
         self.assertEqual(codes, ["wa116", "ds116", "ds116", "wa117"])
-        self.assertEqual([edit for edit in plan_monster(moved, DROPS, ITEMS, set(ITEMS), boss=False)
+        self.assertEqual([edit for edit in plan_monster(moved, DROPS, ITEMS, set(ITEMS), False, FINDS)
                           if edit[2].startswith("wa")], [])
+
+    def test_a_normal_table_has_one_find_and_sells_the_rest(self):
+        items = {"wa110": Item("wa110", 40, 1000), "da110": Item("da110", 40, 500), "wa116": Item("wa116", 80, 3000),
+                 "wa125": Item("wa125", 100, 5000), "ds116": Item("ds116", 80, 2000), "da120": Item("da120", 98, 4000),
+                 "wa101": Item("wa101", 1, 10)}
+        monster = table_monster(100, "*아이템카운터\t1\r\n*아이템\t1000\t없음\r\n*아이템\t300\twa110 da110\r\n"
+                                     "*아이템\t50\twa116 ds116\r\n")
+        design = dataclasses.replace(DROPS, income=Curve(by_level={1: 1070}))
+        moved = edited(monster, plan_monster(monster, design, items, set(items), False, FINDS))
+        table = parse_table(moved)
+        # The last line is the find, at the monster's level (the shield chain ends at 80); the median class wears its
+        # axe, the first of two codes, so the least weight that drops it 0.01 a kill (13.5 of 1350) is 27 (14, 13).
+        # The sale line stays 30 levels under (its chains have nothing nearer than 40) and takes the find's weight and
+        # all the nothing line has above 1: its sales (about 150 a kill) still fall short of the design's 535.
+        self.assertEqual([word.text for word in table.lines[2].words], ["wa125", "ds116"])
+        self.assertEqual([word.text for word in table.lines[1].words], ["wa110", "da110"])
+        self.assertEqual([line.weight for line in table.lines], [1, 1322, 27])
+        self.assertEqual(plan_monster(moved, design, items, set(items), False, FINDS), [])
+        # Sales worth more than the design's shrink to it, and the nothing line takes their weight.
+        dear = dict(items, wa110=Item("wa110", 40, 100_000), da110=Item("da110", 40, 100_000))
+        shrunk = edited(monster, plan_monster(monster, design, dear, set(dear), False, FINDS))
+        self.assertAlmostEqual(drop_value(shrunk, dear, set(dear)).sales / design.kill_sales(100), 1.0, delta=0.06)
+        self.assertEqual(sum(line.weight for line in parse_table(shrunk).lines), 1350)
+        self.assertEqual(plan_monster(shrunk, design, dear, set(dear), False, FINDS), [])
+
+    def test_a_sale_line_the_class_can_wear_does_not_grow(self):
+        # At level 5 the chains' lowest items are within the band: the sale line takes only what the find gives up
+        # (20 -> 12, the least weight at or above 0.01 * 1120), not the nothing line's weight the sales would want.
+        monster = table_monster(5, "*아이템카운터\t1\r\n*아이템\t1000\t없음\r\n*아이템\t100\twa110\r\n"
+                                   "*아이템\t20\twa116\r\n")
+        table = parse_table(edited(monster, plan_monster(monster, DROPS, ITEMS, set(ITEMS), False, FINDS)))
+        self.assertEqual([word.text for line in table.lines[1:] for word in line.words], ["wa101", "wa101"])
+        self.assertEqual([line.weight for line in table.lines], [1000, 108, 12])
+
+    def test_the_find_is_the_last_weighted_line(self):
+        # A line of weight 0 is never rolled: it keeps its weight and the line before it is the find.
+        monster = table_monster(100, "*아이템카운터\t1\r\n*아이템\t1000\t없음\r\n*아이템\t40\twa116\r\n"
+                                     "*아이템\t0\twa110\r\n")
+        table = parse_table(edited(monster, plan_monster(monster, DROPS, ITEMS, set(ITEMS), False, FINDS)))
+        self.assertEqual([word.text for line in table.lines[1:] for word in line.words], ["wa125", "wa110"])
+        self.assertEqual([line.weight for line in table.lines], [1029, 11, 0])
+
+    def test_shared_weights_keep_the_total_and_one_each(self):
+        self.assertEqual(_shared_weights([2, 2, 2], -2), [1, 1, 2])
+        self.assertEqual(_shared_weights([10, 1, 3], -3), [7, 1, 3])
+        self.assertEqual(_shared_weights([3, 1], 4), [6, 2])
+        with self.assertRaises(ValueError):
+            _shared_weights([2, 1], -2)
+
+    def test_the_income_splits_into_gold_and_sales(self):
+        for level in (1, 37, 100, 180):
+            self.assertAlmostEqual(DROPS.kill_gold(level) + DROPS.kill_sales(level), DROPS.income.at(level))
+            self.assertAlmostEqual(DROPS.kill_gold(level), DROPS.gold_share * DROPS.income.at(level))
 
     def test_a_table_without_gold_gets_gold_on_death(self):
         monster = table_monster(130, "*아이템카운터\t6\r\n*아이템\t100\twa120\r\n")
-        boss = edited(monster, plan_monster(monster, DROPS, ITEMS, set(ITEMS), boss=True))
+        boss = edited(monster, plan_monster(monster, DROPS, ITEMS, set(ITEMS), True, FINDS))
         gold = parse_table(boss).gold_on_death
         target = DROPS.kill_gold(130) * DROPS.boss_gold_kills
         self.assertEqual(gold[2], 100)
         self.assertAlmostEqual((gold[0] + gold[1]) / 2 / target, 1.0, delta=0.02)
         self.assertLess(boss.text.index("*골드"), boss.text.index("*아이템카운터"))
-        self.assertEqual(plan_monster(boss, DROPS, ITEMS, set(ITEMS), boss=True), [])
+        self.assertEqual(plan_monster(boss, DROPS, ITEMS, set(ITEMS), True, FINDS), [])
 
 
 
@@ -240,10 +303,10 @@ class CombatTests(unittest.TestCase):
 
     def test_an_event_monster_pays_at_its_override_level(self):
         monster = table_monster(8, "*골드\t\t10 20 100\r\n")
-        moved = edited(monster, plan_monster(monster, DROPS, {}, set(), boss=False, level=110))
+        moved = edited(monster, plan_monster(monster, DROPS, {}, set(), False, FINDS, level=110))
         low, high, _ = (int(value) for value in moved.text.split("*골드\t\t")[1].split("\r")[0].split())
         self.assertAlmostEqual((low + high) / 2 / DROPS.kill_gold(110), 1.0, delta=0.02)
-        self.assertEqual(plan_monster(moved, DROPS, {}, set(), boss=False, level=110), [])
+        self.assertEqual(plan_monster(moved, DROPS, {}, set(), False, FINDS, level=110), [])
 
     def test_an_event_monster_is_held_to_its_override_level(self):
         monster = combat_monster(8, 2000, (5, 9), 40)
@@ -458,6 +521,47 @@ class EconomyTests(unittest.TestCase):
         self.assertEqual((row.gear_per_hour, row.gear_per_hour_least), (1.0, 0.5))
         self.assertEqual(row.gear_hours(360), 0)
         self.assertEqual(field_economy(0.0, costs, [1.0]).potion_share, float("inf"))
+
+
+    def test_a_potion_takes_its_design_restore_and_price(self):
+        design = {"pl104": PotionDesign((450, 550), 300), "pm101": PotionDesign((60, 70), 50)}
+        life = '*코드\t\t"PL104"\r\n*가격\t\t300\r\n*생명력상승\t1500 2500\r\n*기력상승\t\r\n'
+        rewritten = apply_edits(life, plan_potion(life, design))
+        self.assertEqual(rewritten, life.replace("1500 2500", "450 550"))
+        self.assertEqual(plan_potion(rewritten, design), [])
+        mana = '*코드\t\t"PM101"\r\n*가격\t\t100\r\n*생명력상승\t\r\n*기력상승\t60\t70\r\n'
+        self.assertEqual(apply_edits(mana, plan_potion(mana, design)), mana.replace("\t100", "\t50"))
+        self.assertEqual(plan_potion('*코드\t\t"PS101"\r\n*가격\t\t25\r\n', design), [])
+
+
+class LevelTests(unittest.TestCase):
+    def test_the_korean_range_stretches_to_the_cap(self):
+        design = LevelDesign(above=110, from_top=140, to_top=180)
+        self.assertEqual([design.stretched(level) for level in (60, 110, 111, 119, 124, 130, 140, 141)],
+                         [60, 110, 112, 131, 143, 157, 180, 141])
+
+    def test_spawned_monsters_take_the_stretch_once(self):
+        def monster(name: str, level: int) -> Monster:
+            return Monster(path=Path(name), text=f'*이름\t"{name}"\r\n*레벨\t\t{level}\r\n', name=name, english=name,
+                           level=level, experience=100)
+
+        field, slave, kept, quest, low = (monster("119_Dey.inf", 119), monster("124_Sathla.inf", 124),
+                                          monster("120_Koon.inf", 131), monster("Fury_QUEST1.inf", 120),
+                                          monster("60_Hulk.inf", 60))
+        spawn = SpawnFile(path=Path("SeaA.ASE.spm"), actors=[("119_Dey.inf", 10), ("120_Koon.inf", 5), ("60_Hulk.inf", 1)],
+                          bosses=[("124_Sathla.inf", "")])
+        monsters = [field, slave, kept, quest, low]
+        spawned = spawned_definitions(monsters, [spawn])
+        self.assertEqual(spawned, {Path("119_Dey.inf"), Path("124_Sathla.inf"), Path("120_Koon.inf"), Path("60_Hulk.inf")})
+        design = LevelDesign(above=110, from_top=140, to_top=180, monsters={"120_Koon.inf": 133})
+        changes, added = plan_levels(design, monsters, spawned)
+        # A file with an entry takes it; a spawned one without gets its stretched level; quest and low ones stay.
+        self.assertEqual([(monster.path.name, level) for monster, level in changes],
+                         [("119_Dey.inf", 131), ("124_Sathla.inf", 143), ("120_Koon.inf", 133)])
+        self.assertEqual(added, {"119_Dey.inf": 131, "124_Sathla.inf": 143})
+        self.assertEqual(field.with_level(131), field.text.replace("119\r\n", "131\r\n"))
+        design.monsters.update(added)
+        self.assertEqual(LevelDesign.of_text(design.to_json()).monsters, design.monsters)
 
 
 if __name__ == "__main__":

@@ -2,14 +2,21 @@
 
     balance.py curve [--design DIR] [--out FILE]
         Writes src/game/actors/progression/LevelTable.h from design/experience.json and prints the curve.
+    balance.py levels --server DIR [--design DIR] [--apply]
+        Plans every monster's level from design/levels.json: a file's entry, or for a file a field spawns with none
+        yet, its level in the Korean range above 110 stretched to the level cap; with --apply rewrites the changed
+        *레벨 values in DIR/GameServer/Monster and adds the new entries to the design. Run experience, drops and combat
+        after it.
     balance.py experience --server DIR [--design DIR] [--apply]
         Plans every monster's kill experience from its level and role (a spawn file's boss gets boss_kills kills'
         worth, an event monster its override's level and kills); with --apply rewrites the changed *경험치 values in
         DIR/GameServer/Monster.
     balance.py drops --server DIR [--design DIR] [--apply]
-        Plans every monster's gold (design/drops.json: a kill's gold by level, a spawn boss worth boss_gold_kills
-        kills) and moves the equipment of its table along its chain to the monster's level; with --apply rewrites the
-        changed values in DIR/GameServer/Monster.
+        Plans every monster's drops (design/drops.json): a normal kill's gold and sales the gold_share and the rest of
+        the income by level, a spawn boss's gold worth boss_gold_kills kills; a normal monster's last (rarest)
+        equipment line at its level and as likely as the median class needs to find a piece every gear_hours, the
+        other equipment lines sale_levels_below levels lower and as likely as the sales need; a boss's equipment at
+        its level. With --apply rewrites the changed values in DIR/GameServer/Monster.
     balance.py combat --server DIR [--design DIR] [--apply]
         Holds every monster's life, attack, defence, absorption and accuracy to design/combat.json: a normal monster
         within a band of its level's curve (an event monster's at its experience override's level), a spawn boss's
@@ -20,6 +27,9 @@
     balance.py shops --server DIR [--apply]
         Removes the codes that name no item from the NPC shops and sells each life potion's mana potion of the
         same tier beside it; with --apply rewrites DIR/GameServer/NPC.
+    balance.py potions --server DIR [--design DIR] [--apply]
+        Prints every potion definition whose restore or price is not design/potions.json's; with --apply rewrites them
+        in DIR/GameServer/OpenItem.
     balance.py players --server DIR [--design DIR] [--model FILE] [--variant shop|roll|perfect] [--builds]
         Builds every class of design/players.json with PristonBalanceModel (built into DIR), wearing only what the
         NPC shops sell and the spawned monsters (bosses aside) drop and trained in its skills, and prints, for each
@@ -30,6 +40,12 @@
         Finds, at each level of design/combat.json calibration, the life and mean attack of a normal monster (the
         curves' defence, absorption and accuracy) that give the median class of design/players.json the target attacks
         a kill and kills a life; with --apply writes them as the life and attack curves (by_level).
+    balance.py income --server DIR [--design DIR] [--model FILE] [--variant shop|roll|perfect] [--apply]
+        Finds, at levels 1, 5 and each level of design/combat.json calibration, the median class's potion gold a
+        kill of the curves' normal monster costs (as economy counts it) and the income a kill pays for the potions
+        to be design/drops.json potion_share of it, at least enough for the median class's gear to cost gear_share
+        of the income of the ten levels before (of gear_least_hours, when they are shorter), and never below a lower
+        level's; with --apply writes it as income_per_kill (by_level).
     balance.py economy --server DIR [--design DIR] [--model FILE] [--variant shop|roll|perfect]
         Prints, for each field with spawns at the field's median spawn level, what a kill pays (its gold and the NPC
         sale of the items it drops, weighed as the spawn weighs the monsters), the classes' median gold and number of
@@ -38,9 +54,10 @@
         past the potions, the hours of the ten levels below, and the pieces of gear the classes find an hour (median
         and fewest).
     balance.py verify --server DIR [--design DIR]
-        Fails when a spawn file names a monster no definition has, a spawn boss's name belongs to more than one
-        definition (the server would spawn the last), a monster's experience, drops or combat stats are not the
-        design's, a shop needs the shops command, or FieldLevelTable.h is not design/fields.json's.
+        Fails when a monster's level is not design/levels.json's, a spawn file names a monster no definition has, a
+        spawn boss's name belongs to more than one definition (the server would spawn the last), a monster's
+        experience, drops or combat stats are not the design's, a shop needs the shops command, a potion is not
+        design/potions.json's, or FieldLevelTable.h is not design/fields.json's.
 """
 
 from __future__ import annotations
@@ -55,11 +72,15 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from combat import CombatDesign, plan_combat  # noqa: E402
-from curve import ExperienceDesign, level_table_header  # noqa: E402
-from drops import DropDesign, apply_edits, catalogue_codes, item_codes, load_items, plan_monster, plan_repairs  # noqa: E402
-from economy import GEAR_BAND, field_economy, field_value, gear_chains, kill_cost, load_potions, usable_gear  # noqa: E402
+from curve import ExperienceDesign, level_table_header, round_significant  # noqa: E402
+from drops import (GEAR_BAND, DropDesign, GearFinds, apply_edits, catalogue_codes, item_codes, load_items,  # noqa: E402
+                   plan_monster, plan_repairs)
+from economy import (field_economy, field_value, gear_chains, kill_cost, level_income, load_potion_design,  # noqa: E402
+                     load_potions, plan_potion, usable_gear)
 from fields import FieldDesign, field_medians, field_stages, field_table_text, plan_entries, spawns_by_stage  # noqa: E402
-from gamedata import Monster, first_definitions, load_monsters, load_spawns, spawn_bosses, write_text  # noqa: E402
+from gamedata import (Monster, first_definitions, load_monsters, load_spawns, read_text, server_order,  # noqa: E402
+                      spawn_bosses, spawned_definitions, write_text)
+from levels import LevelDesign, plan_levels  # noqa: E402
 from players import (Calibration, Model, MonsterStats, PlayerDesign, best_matchup, calibrate_level,  # noqa: E402
                      obtainable_items, spawn_fights)
 from shops import load_shops, plan_shop, shop_codes  # noqa: E402
@@ -67,6 +88,8 @@ from shops import load_shops, plan_shop, shop_codes  # noqa: E402
 TOOL = Path(__file__).resolve().parent
 REPOSITORY = TOOL.parents[1]
 DESIGN = TOOL / "design"
+# The income curve also starts below the calibration's first level.
+INCOME_LEVELS = (1, 5)
 LEVEL_TABLE = REPOSITORY / "src" / "game" / "actors" / "progression" / "LevelTable.h"
 FIELD_TABLE = REPOSITORY / "src" / "game" / "world" / "FieldLevelTable.h"
 FIELD_CONFIGURATIONS = REPOSITORY / "src" / "game" / "world" / "fields"
@@ -96,7 +119,10 @@ def plan_experience(design: ExperienceDesign, server: Path) -> list[tuple[Monste
 def plan_drops(design_directory: Path, server: Path) -> list[tuple[Monster, list[tuple[int, int, str]]]]:
     """A table's repairs first (the plan after them reads the repaired table), then its gold and equipment."""
     design = DropDesign.load(design_directory / "drops.json")
-    overrides = ExperienceDesign.load(design_directory / "experience.json").overrides
+    experience = ExperienceDesign.load(design_directory / "experience.json")
+    overrides = experience.overrides
+    finds = GearFinds(tuple(gear_chains(build) for build in PlayerDesign.load(design_directory / "players.json").classes),
+                      1 / (design.gear_hours * experience.kills_per_hour))
     known = catalogue_codes(REPOSITORY)
     items = load_items(server / "GameServer" / "OpenItem", known)
     named = known | item_codes(server / "GameServer" / "OpenItem")
@@ -106,7 +132,7 @@ def plan_drops(design_directory: Path, server: Path) -> list[tuple[Monster, list
     for monster in monsters:
         level = overrides.get(monster.path.name, {}).get("level")
         edits = plan_repairs(monster, named) or plan_monster(monster, design, items, known, monster.path in bosses,
-                                                             None if level is None else int(level))
+                                                             finds, None if level is None else int(level))
         if edits:
             plans.append((monster, edits))
     return plans
@@ -133,6 +159,18 @@ def plan_fields(design_directory: Path) -> tuple[str, list[int], dict[int, str],
     return field_table_text(entries, stages), entries, stages, problems
 
 
+def plan_potions(design_directory: Path, server: Path) -> list[tuple[Path, str, list[tuple[int, int, str]]]]:
+    design = load_potion_design(design_directory / "potions.json")
+    plans = []
+    for path in sorted((path for path in (server / "GameServer" / "OpenItem").iterdir()
+                        if path.is_file() and path.suffix.lower() == ".txt"), key=server_order):
+        text = read_text(path)
+        edits = plan_potion(text, design)
+        if edits:
+            plans.append((path, text, edits))
+    return plans
+
+
 def plan_shops(server: Path) -> list[tuple[Path, str, list[tuple[int, int, str]]]]:
     known = catalogue_codes(REPOSITORY)
     named = known | item_codes(server / "GameServer" / "OpenItem")
@@ -151,7 +189,11 @@ def verify(design_directory: Path, server: Path) -> list[str]:
     definitions: dict[str, int] = {}
     for monster in monsters:
         definitions[monster.name] = definitions.get(monster.name, 0) + 1
-    problems = []
+    changes, added = plan_levels(LevelDesign.load(design_directory / "levels.json"), monsters,
+                                 spawned_definitions(monsters, spawns))
+    problems = [f"{monster.path.name}: level {monster.level} is not the design's {level}"
+                for monster, level in changes if monster.path.name not in added]
+    problems += [f"{name}: the level design has no entry (run the levels command)" for name in added]
     for spawn in spawns:
         names = [name for name, _ in spawn.actors] + [name for boss in spawn.bosses for name in boss if name]
         problems += [f"{spawn.path.name}: no monster is named {name!r}" for name in names if name not in definitions]
@@ -164,6 +206,7 @@ def verify(design_directory: Path, server: Path) -> list[str]:
     problems += [f"{monster.path.name}: {len(edits)} combat values are not the design's"
                  for monster, edits in plan_combats(design_directory, server)]
     problems += [f"{path.name}: the shop lists need the shops command" for path, _, _ in plan_shops(server)]
+    problems += [f"{path.name}: the potion is not the design's" for path, _, _ in plan_potions(design_directory, server)]
     return problems
 
 
@@ -186,6 +229,26 @@ def command_curve(arguments: argparse.Namespace) -> int:
             print(f"L{level:3d}: {design.hours_to(level):8.1f} h at x1 (design {design.hours_to_reach.get(level, '-')}), "
                   f"level {level - 1} takes {minutes[level - 2]:7.1f} min, a kill gives {design.kill_experience(level - 1):,}")
     print(f"Wrote {len(thresholds)} thresholds to {arguments.out}")
+    return 0
+
+
+def command_levels(arguments: argparse.Namespace) -> int:
+    path = arguments.design / "levels.json"
+    design = LevelDesign.load(path)
+    monsters = load_monsters(arguments.server / "GameServer" / "Monster")
+    changes, added = plan_levels(design, monsters,
+                                 spawned_definitions(monsters, load_spawns(arguments.server / "GameServer" / "Field")))
+    for monster, level in changes:
+        print(f"{monster.path.name:36s} L{monster.level} -> L{level}" + ("  (new entry)" if monster.path.name in added else ""))
+    print(f"{len(changes)} monsters change, {len(added)} new entries")
+    if arguments.apply:
+        for monster, level in changes:
+            write_text(monster.path, monster.with_level(level))
+        if added:
+            design.monsters.update(added)
+            with open(path, "w", encoding="utf-8", newline="\n") as out:
+                out.write(design.to_json())
+        print(f"Applied to {arguments.server / 'GameServer' / 'Monster'}")
     return 0
 
 
@@ -282,6 +345,18 @@ def command_shops(arguments: argparse.Namespace) -> int:
     return 0
 
 
+def command_potions(arguments: argparse.Namespace) -> int:
+    plans = plan_potions(arguments.design, arguments.server)
+    for path, text, edits in plans:
+        print(f"{path.name:16s} " + ", ".join(f"{text[start:end]!r} -> {value!r}" for start, end, value in edits))
+    print(f"{len(plans)} potions change")
+    if arguments.apply:
+        for path, text, edits in plans:
+            write_text(path, apply_edits(text, edits))
+        print(f"Applied to {arguments.server / 'GameServer' / 'OpenItem'}")
+    return 0
+
+
 def open_model(arguments: argparse.Namespace, monsters: list[Monster], spawns: list) -> Model:
     """PristonBalanceModel in the server directory, its gear limited to the obtainable items."""
     executable = arguments.model or arguments.server / ("PristonBalanceModel.exe" if os.name == "nt" else "PristonBalanceModel")
@@ -370,6 +445,47 @@ def command_calibrate(arguments: argparse.Namespace) -> int:
     return 0
 
 
+def command_income(arguments: argparse.Namespace) -> int:
+    combat_path = arguments.design / "combat.json"
+    combat = CombatDesign.load(combat_path)
+    calibration = Calibration.of(json.loads(combat_path.read_text(encoding="utf-8"))["calibration"])
+    design = PlayerDesign.load(arguments.design / "players.json")
+    drops_path = arguments.design / "drops.json"
+    drops = DropDesign.load(drops_path)
+    data = arguments.server / "GameServer"
+    potions = load_potions(data / "OpenItem", set().union(*(shop_codes(text) for _, text in load_shops(data / "NPC"))))
+    prices = {code: item.price for code, item in load_items(data / "OpenItem", catalogue_codes(REPOSITORY)).items()}
+    experience = ExperienceDesign.load(arguments.design / "experience.json")
+    seconds = 3600 / experience.kills_per_hour
+    model = open_model(arguments, load_monsters(data / "Monster"), load_spawns(data / "Field"))
+    incomes: dict[str, int] = {}
+    try:
+        print(f"The income a normal kill pays: its potions {drops.potion_share:.0%} of it, the gear at most "
+              f"{drops.gear_share:.0%} of the {GEAR_BAND} levels before ({drops.gold_share:.0%} gold, the rest sales)")
+        for level in sorted(set(calibration.levels) | set(INCOME_LEVELS)):
+            band_kills = max(experience.hours_to(level) - experience.hours_to(max(1, level - GEAR_BAND)),
+                             drops.gear_least_hours) * experience.kills_per_hour
+            row = level_income(model, design, combat.curve, calibration, level, arguments.variant, potions, prices,
+                               seconds, band_kills, drops.potion_share, drops.gear_share)
+            incomes[str(level)] = max(round_significant(row.income, drops.significant_digits),
+                                      max(incomes.values(), default=1))
+            print(f"L{level:3d} potions {row.potion_gold:8,.1f} gear {row.gear_price:12,.0f} -> income "
+                  f"{incomes[str(level)]:9,d} ({row.potion_gold / incomes[str(level)]:4.0%} potions; "
+                  f"now {drops.income.at(level):9,.0f})")
+    finally:
+        model.close()
+    if arguments.apply:
+        text = drops_path.read_text(encoding="utf-8")
+        line = re.compile(r'^  "income_per_kill": .*,$', re.M)
+        if len(line.findall(text)) != 1:
+            raise ValueError(f"{drops_path.name} has no one-line income_per_kill entry")
+        text = line.sub(lambda match: '  "income_per_kill": ' + json.dumps({"by_level": incomes}) + ",", text)
+        with open(drops_path, "w", encoding="utf-8", newline="\n") as out:
+            out.write(text)
+        print(f"Wrote the income curve to {drops_path}")
+    return 0
+
+
 def command_economy(arguments: argparse.Namespace) -> int:
     design = PlayerDesign.load(arguments.design / "players.json")
     experience = ExperienceDesign.load(arguments.design / "experience.json")
@@ -443,6 +559,11 @@ def main(argv: list[str] | None = None) -> int:
     curve.add_argument("--design", type=Path, default=DESIGN)
     curve.add_argument("--out", type=Path, default=LEVEL_TABLE)
     curve.set_defaults(run=command_curve)
+    levels = commands.add_parser("levels")
+    levels.add_argument("--server", type=Path, required=True)
+    levels.add_argument("--design", type=Path, default=DESIGN)
+    levels.add_argument("--apply", action="store_true")
+    levels.set_defaults(run=command_levels)
     experience = commands.add_parser("experience")
     experience.add_argument("--server", type=Path, required=True)
     experience.add_argument("--design", type=Path, default=DESIGN)
@@ -467,6 +588,11 @@ def main(argv: list[str] | None = None) -> int:
     shops.add_argument("--server", type=Path, required=True)
     shops.add_argument("--apply", action="store_true")
     shops.set_defaults(run=command_shops)
+    potions = commands.add_parser("potions")
+    potions.add_argument("--server", type=Path, required=True)
+    potions.add_argument("--design", type=Path, default=DESIGN)
+    potions.add_argument("--apply", action="store_true")
+    potions.set_defaults(run=command_potions)
     players = commands.add_parser("players")
     players.add_argument("--server", type=Path, required=True)
     players.add_argument("--design", type=Path, default=DESIGN)
@@ -481,6 +607,13 @@ def main(argv: list[str] | None = None) -> int:
     calibrate.add_argument("--variant", choices=("shop", "roll", "perfect"), default="roll")
     calibrate.add_argument("--apply", action="store_true")
     calibrate.set_defaults(run=command_calibrate)
+    income = commands.add_parser("income")
+    income.add_argument("--server", type=Path, required=True)
+    income.add_argument("--design", type=Path, default=DESIGN)
+    income.add_argument("--model", type=Path)
+    income.add_argument("--variant", choices=("shop", "roll", "perfect"), default="roll")
+    income.add_argument("--apply", action="store_true")
+    income.set_defaults(run=command_income)
     economy = commands.add_parser("economy")
     economy.add_argument("--server", type=Path, required=True)
     economy.add_argument("--design", type=Path, default=DESIGN)

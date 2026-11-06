@@ -15,8 +15,11 @@ its own beyond the formulas described in [experience-and-progression.md](experie
 |---|---|
 | `tools/balance/design/experience.json` | Level cap, hours to reach the anchor levels at x1, kills an hour, a normal kill's experience by level, a boss's worth in kills, per-file overrides. |
 | `tools/balance/curve.py` | The curve: minutes per level (monotone cubic through the anchors), level costs, thresholds, the `LevelTable.h` text. |
-| `tools/balance/design/drops.json` | A normal kill's gold by level (`gold_per_kill`: level 1, growth, spread), a boss's gold in kills, and the special items (premium, time-limited, boss and event equipment) that stay out of the equipment chains. |
-| `tools/balance/drops.py` | Drop tables read as the server reads them, their repairs, the gold plan and the equipment chains. |
+| `tools/balance/design/drops.json` | A normal kill's income by level (`income_per_kill`, written by `income`), the potions' share of it, the gear's share of a band's income, its gold share and spread, a boss's gold in kills, the hours a class takes to find a piece of gear, how far under a monster its sale equipment drops, and the special items (premium, time-limited, boss and event equipment) that stay out of the equipment chains. |
+| `tools/balance/drops.py` | Drop tables read as the server reads them, their repairs, the gold, find and sale plan and the equipment chains. |
+| `tools/balance/design/potions.json` | Every potion's restore range and NPC price. |
+| `tools/balance/design/levels.json` | The stretch of the Korean levels above 110 to the level cap, and every stretched monster file's level. |
+| `tools/balance/levels.py` | The level plan: a spawned monster's level on the stretched scale. |
 | `tools/balance/design/combat.json` | Curves of life, attack, defence, absorption and accuracy by level, the bands a normal monster keeps within, the level it starts at, a boss's life and least attack, and the calibration's targets. |
 | `tools/balance/combat.py` | The combat plan: each stat of a monster against its curve. |
 | `tools/balance/design/fields.json` | Every field's entry level (the fields it does not name are open). |
@@ -24,7 +27,7 @@ its own beyond the formulas described in [experience-and-progression.md](experie
 | `tools/balance/shops.py` | NPC shop lists (`*무기판매`, `*방어구판매`, `*잡화판매` in `GameServer/NPC/*.npc`). |
 | `tools/balance/design/players.json` | Each class's typical build: its gear families, its stat weights, the share of the points kept for them, the skills it trains and those it attacks with, the tier from each level; the monsters an area skill strikes; how the client sends each attack skill (`casts`). |
 | `tools/balance/players.py` | Runs the builds through `PristonBalanceModel`, measures them against the monsters of each field and calibrates a level's monster life and attack to them. |
-| `tools/balance/economy.py` | What a field's kills pay (gold and the NPC sale of their drops) against the potions they cost, the price of the gear the classes wear and the gear they find. |
+| `tools/balance/economy.py` | What a field's kills pay (gold and the NPC sale of their drops) against the potions they cost, the price of the gear the classes wear and the gear they find; the potion plan; the income a level's kill pays. |
 | `tools/BalanceModel.cpp` | `PristonBalanceModel`, a console build of the server role: the game's own stat pipeline, item definitions and combat rules, asked one request a line. |
 | `tools/balance/gamedata.py` | Reads and rewrites the server's CP949 data: monster definitions (`*.inf`) and spawn files (`*.spm`), the server's load order and name resolution. |
 | `tools/balance/balance.py` | The commands below. |
@@ -35,13 +38,16 @@ its own beyond the formulas described in [experience-and-progression.md](experie
 
 ```
 py tools/balance/balance.py curve
+py tools/balance/balance.py levels --server bin/Server [--apply]
 py tools/balance/balance.py experience --server bin/Server [--apply]
 py tools/balance/balance.py drops --server bin/Server [--apply]
 py tools/balance/balance.py combat --server bin/Server [--apply]
 py tools/balance/balance.py fields --server bin/Server
 py tools/balance/balance.py shops --server bin/Server [--apply]
+py tools/balance/balance.py potions --server bin/Server [--apply]
 py tools/balance/balance.py players --server bin/Server [--variant shop|roll|perfect] [--builds]
 py tools/balance/balance.py calibrate --server bin/Server [--variant shop|roll|perfect] [--apply]
+py tools/balance/balance.py income --server bin/Server [--variant shop|roll|perfect] [--apply]
 py tools/balance/balance.py economy --server bin/Server [--variant shop|roll|perfect]
 py tools/balance/balance.py verify --server bin/Server
 ```
@@ -49,6 +55,8 @@ py tools/balance/balance.py verify --server bin/Server
 - `curve` writes `src/game/actors/progression/LevelTable.h` (`CHAR_LEVEL_MAX` thresholds) and prints the hours each
   anchor level takes. `CHAR_LEVEL_MAX` in `src/game/world/playsub.h` must equal the design's `level_max`; the build's
   `static_assert` and the test `game-balance` check the table.
+- `levels` prints every monster whose `*레벨` is not the level design's (below); `--apply` rewrites them and adds the
+  newly stretched files to the design. Run `experience`, `drops` and `combat` after it.
 - `drops` repairs every table, then plans its gold and equipment (below); `--apply` writes them and plans again until
   nothing is left.
 - `combat` prints every monster whose combat stats leave the design (below) with the values it would write;
@@ -56,16 +64,20 @@ py tools/balance/balance.py verify --server bin/Server
 - `fields` writes `src/game/world/FieldLevelTable.h` (`FieldLimitLevel_Table`) and prints each field's entry level
   beside its spawns' median level.
 - `shops` rewrites the NPC shop lists (below).
+- `potions` prints every potion whose restore or price is not `design/potions.json`'s; `--apply` rewrites them.
 - `players` prints, for every field with spawns, each class's attacks a kill takes, kills one life lasts and kills
   one mana pool pays for with its quickest attack, and the attack (below); `--builds` also prints each build every ten
   levels. It runs `PristonBalanceModel` from the server directory (built into `bin/Server`; `--model` names another).
 - `calibrate` prints each calibration level's life and attack against the targets (below); `--apply` writes them
   into `design/combat.json`.
+- `income` prints, at levels 1, 5 and each calibration level, the income a normal kill pays (below); `--apply` writes
+  it into `design/drops.json`. Run `drops --apply` after it.
 - `economy` prints, for every field with spawns, what a kill pays against the potions and gear of the classes
   (below).
-- `verify` fails when a spawn file names a monster that no definition has, a spawn boss's name belongs to more than
-  one definition, a monster's experience, drops or combat stats are not the design's, a shop list needs `shops`, the
-  field design names a field that is not configured, or `FieldLevelTable.h` is not the design's. Run it after
+- `verify` fails when a monster's level is not the level design's, a spawn file names a monster that no definition
+  has, a spawn boss's name belongs to more than one definition, a monster's experience, drops or combat stats are not
+  the design's, a shop list needs `shops`, a potion is not the design's, the field design names a field that is not
+  configured, or `FieldLevelTable.h` is not the design's. Run it after
   editing `GameServer`.
 - `experience` prints every monster whose `*경험치` differs from the design; `--apply` rewrites those values in place
   (only the digits change; every other byte of the CP949 file stays).
@@ -83,10 +95,27 @@ significant digits) times its role:
 | Role | Which files | Kills' worth |
 |---|---|---|
 | Boss | The file a spawn file's `*출연자두목`/`*BOSS_ACTOR` resolves to (below) | `boss_kills` (150) |
-| Override | `overrides` in the design, by file name: event monsters that appear far from their own level (Spooky and its skeletons spawn as a boss in fields of levels 113-124) | The override's `kills`, at its `level` when given |
+| Override | `overrides` in the design, by file name: event monsters that appear far from their own level (Spooky and its skeletons spawn as a boss in fields of levels 117-143) | The override's `kills`, at its `level` when given |
 | Normal | Every other monster with experience | 1 |
 
 A monster without `*레벨` or with no experience (siege objects, crystals) keeps its value.
+
+## Levels
+
+The data's monsters follow the Korean service's scale, whose content above level 110 ends with Land of Nurwn at 140.
+The level cap is 180, so `design/levels.json` stretches that range in proportion: a level L from 111 to 140 becomes
+110 + (L - 110) x 70/30, rounded (`scale`: `above` 110, `from_top` 140, `to_top` 180). The fields keep their order and
+every level up to the cap has its band: Ice Mine 112-133, Secret Laboratory 117-133, Ancient Weapon 122-136, Sea of
+Abyss 131-143, the spawn bosses of level 130 at 157; Deep Sea Temple (Korean 122-127) lands at 135-150, Heart of Fire
+(126-131) at 147-159, Crystal Nest (129-134) at 154-166 and Land of Nurwn (134-139) at 166-178 once they have
+monsters. Brazil's service (Sea of Abyss 145-150, Heart of Fire 172-179) spreads the same maps but leaves bands without
+a field for ours, and Korea's leaves 140-180 empty.
+
+The scale covers the fields: the files a spawn file brings (an actor's first loaded definition, a boss's and its
+slave's last, `gamedata.spawned_definitions`), not quest monsters (`Fury_QUEST1.inf`), event variants or crystal
+summons. `monsters` holds each stretched file's level; a spawned file in the Korean range without an entry (a newly
+added monster, at its Korean level) gets the stretched level once, and the design records it. Entry levels follow the
+same rule (below).
 
 ## Drops
 
@@ -100,21 +129,34 @@ codes run together (`OR123WR109`) are split; codes that name no item at all (nei
 `GameServer/OpenItem`) are removed, and a line left without codes goes with them. An item that has its
 `OpenItem` definition but no catalogue entry yet keeps its place: the server leaves it out until it is catalogued.
 
-**Gold.** A normal kill pays `gold_per_kill` on average (4.84 at level 1, x1.0551 a level: about 6 at level 5, 330
-at 80, 2,200 at 115, 72,000 at 180); a spawn boss pays `boss_gold_kills` (50) kills' worth. A table with `돈` lines
+**Gold.** A normal kill pays `gold_share` (50%) of its level's income (`income_per_kill`, below) in gold on average
+and the rest in what its items sell for; a spawn boss pays `boss_gold_kills` (50) kills' gold. A table with `돈` lines
 keeps its weights and has their ranges scaled to the target; its `*골드` is set to `0 0 0`. A table without one gets
-`*골드 min max 100` around the target (±`spread`, 25%), written before its `*아이템카운터`. Gold within 5% of the target
-is left alone.
+`*골드 min max 100` around the target (±`gold_spread`, 25%), written before its `*아이템카운터`. Gold within 5% of the
+target is left alone.
 
 **Equipment** (weapons, armour and robes, boots, gloves, shields, amulets, armlets, rings `or1`, orbs) moves along its
-chain (the family by code: `wa1`, `ds1`, ...; armour continues from `da1` into `da3`, robes from `da2` into `da4`) by
-the same number of levels for the whole table, so its median required level reaches the monster's level (within 5)
-and the rarer lines stay above the common ones. An item moves to the chain's highest level at or below its new level;
-where that level has several items (the five level-80 axes), a moving item takes the first of them (by code) the
-table does not hold yet, so a table keeps different items while the level has enough. When a chain ends the rest of the table still moves. Potions, forces,
+chain (the family by code: `wa1`, `ds1`, ...; armour continues from `da1` into `da3`, robes from `da2` into `da4`) to
+the chain's highest level at or below its target (or the chain's lowest); where that level has several items (the
+five level-80 axes), a moving item takes the first of them (by code) the line does not hold yet. Potions, forces,
 sheltoms, crystals, boss rings (`or2`), items without a required level and the design's special items (premium and
 time-limited copies such as `wa151` eXtreme Axe (5H), boss and event equipment such as `db130` Mokova Boots) keep
 their codes, and no item moves onto a special one.
+
+- A normal monster's last equipment line of some weight (the tables list their rarest last) is its **find**: every
+  item at the monster's level, and the least weight that drops the median class of `design/players.json` a piece of
+  its chains (required level within the ten levels up to the monster's) every `gear_hours` (2) at the design's kills
+  an hour, its codes sharing the weight as the server shares it (a line lighter than its codes drops only its first
+  ones). The other equipment lines are for **sale**: their items `sale_levels_below` (30) levels under the monster's,
+  so no class of the field can wear them, and their weight gives or takes what the find needs. Then the sale lines and
+  the nothing line (`없음`) share their weight so that what a kill's items sell for (every line, the extra drops
+  included) is the rest of the income, as near as their weights allow (a line keeps at least 1); at a chain's lowest
+  levels, where a sale line's items can still be worn, only the lines no class can wear take more. From level 84 a
+  find alone sells for more than that (a fifth of prices of 2-3.5 M), so the sale lines keep a weight of 1 and the
+  sales pass the design's. A line of weight 0 is never rolled and keeps it; the table's total weight stays, and one
+  `--apply` leaves nothing for the next plan.
+- A spawn boss's equipment moves together by one shift until the table's median required level is the boss's (within
+  5), the rarer lines staying above the common ones.
 
 An override's `level` also sets the level of the monster's gold, equipment and combat stats.
 
@@ -186,7 +228,7 @@ request a line on standard input.
   `sinSkill` as a loaded record puts them. The equipped character goes through
   `cINVENTORY::SetItemToChar` (the passives included), and the answer is its derived stats and skill points, and the
   life and mana it regenerates a second (`NaturalLifeRegen` and `NaturalManaRegen` through a minute of the client's
-  `RegenStep`, see [players-classes-stats.md](players-classes-stats.md#regeneration)).
+  `RegenStep` over an hour, see [players-classes-stats.md](players-classes-stats.md#regeneration)).
 - `versus <level> <life> <attack min> <attack max> <defence> <absorption> <accuracy> [<slot> <option>...]` sets the last
   character's normal attack against a monster: the hit chance (`sinGetAccuracy`, a hit on an equal roll), the
   critical chance (`GetCritical`, none with a staff or a phantom: `WeaponCanCritical`) and the damage a landed hit
@@ -233,28 +275,56 @@ power of a hit on a monster more than 20 levels above the character (the server'
   and sells for a fifth of its `*가격` (`cINVENTORY::GetInvenItemPrice` at full durability).
 - **Potions**: each class's kill with its quickest attack (Players) costs the life and mana the fight takes, less what
   it regenerates over the kill's time (3600 / `kills_per_hour` seconds). It drinks once it has lost half a pool, so a
-  potion restores at most half the pool, and it buys the shop potion (`*생명력상승` or `*기력상승 min max`, which
-  restores min + rand() % (max - min) as `sinUsePotion`) that costs it the least gold a point. The report prints the
-  classes' median gold and potions a kill, the most a class spends, and the median's share of the income.
+  potion restores at most half the pool, and it buys the shop potion (`*생명력상승` for a life potion `pl`, `*기력상승`
+  for a mana potion `pm`, `min max`, which restores min + rand() % (max - min) as `sinUsePotion`) that costs it the
+  least gold a point. The report prints the classes' median gold and potions a kill, the most a class spends, and the
+  median's share of the income.
 - **Gear**: the median shop price of the gear the classes wear, the hours it takes to buy with what the kills leave
   past the potions, beside the hours the ten levels below the field take; and the pieces of gear a class finds an
   hour: items of the chains it wears (Drops), not special, required level within the ten levels up to its own (the
   median class and the fewest).
 
 Repairs, item durability, party kills, the 20% higher price of an item a drop specialises to a class
-(`JobCodeMask`), the low-level gifts (`rsLowLevelItem`) and the potions monsters drop (counted as sales) are left
-out. The fields a spawn file fills with actors that have no combat stats (crystals, siege objects) count only the
-monsters that have them.
+(`JobCodeMask`), the low-level gifts (`rsLowLevelItem`), aging and mixing costs and the potions monsters drop (counted
+as sales) are left out. The fields a spawn file fills with actors that have no combat stats (crystals, siege objects)
+count only the monsters that have them.
+
+### Potions
+
+`design/potions.json` gives every potion its restore and price; `potions --apply` writes them into
+`GameServer/OpenItem` (the client gets an item's values from the server). Each life tier restores about half the
+median class's life at the level it serves (L20, L50, L90, L140: 60-70, 130-150, 240-280, 450-550 for 25, 75, 150 and
+300 gold), the special life potion `pl105` 800-1100 for 2000. A mana potion costs twice the life potion of its tier
+a point (50, 150, 300 for the 60-70, 130-150, 240-280 tiers; `pm104` 900-1100 for 1200, about half a caster's mana
+from level 100 to 140), `pm105` 800-1100 for 3000. Potions a character already holds keep the values they were made
+with.
+
+### Income
+
+`income` sets the income a normal kill pays (`income_per_kill`, by level) at levels 1, 5 and every calibration level,
+against the curves' normal monster: the classes' median potion gold a kill (as above) over `potion_share` (30%), at
+least what lets the median class's gear (its shop price) cost `gear_share` (50%) of the income of the ten levels before
+(or of `gear_least_hours`, one hour, when they are shorter), and never below a lower level's. `drops` pays it half in
+gold and half in sales.
+
+The median class's potions cost 130-255 gold a kill from level 35 to 180: the skills' mana does not grow with the
+levels and the potions do not either. The income rises with them to 845 at level 60, the gear (3.1 M at level 80, the
+first of the higher chains) lifts it to 1,070, and it stays there to the cap (the gear's chains end at 130-140): the
+potions are 14-22% of it from level 65 on. On the fields (`economy`) they are 20-54% of the income from level 13 to
+107; above 112 the finds' sales (Drops) bring the share down to 3-15%. A class finds a piece every 1.3-7.7 hours
+from level 23 on (more below 20, where the chains' lowest items are within every band), and the gear of levels 84 to
+126 takes 8-19 hours of income past the potions to buy.
 
 ## Fields
 
 `design/fields.json` gives every field that is not open its entry level (`entry_levels`, by field number; a field it
-does not name is open). The values are the original client's, which the official Korean table
+does not name is open). Up to 110 the values are the original client's, which the official Korean table
 (<https://pt.masanggames.co.kr/PT_BOARD2/11708641>) also gives for every field from level 70 on: Cursed Temple 1F and
 Greedy Lake 70, 2F 75, 3F and the Rail of Chaos 80, Heart of Perum 85, Gallubia Valley, Frozen Sanctuary and
 Kelvezu's Lair 90, Lost Island 95, Lost Temple and Endless Tower 1F/2F 100, 3F 102, Ice Mine 105, Secret Laboratory
-108, Ancient Weapon 110, Sea of Abyss 112, Stemple 116. Office's 1000 closes it. Heart of Fire (125), Crystal Nest
-(130) and Land of Nurwn (132) keep the ePT client's values until they have monsters.
+108, Ancient Weapon 110. Above 110 they are the Korean table's stretched as the monsters are (Levels): Sea of Abyss
+112 -> 115, Deep Sea Temple 116 -> 124, Heart of Fire 118 -> 129, Crystal Nest 120 -> 133, Land of Nurwn 124 -> 143.
+Office's 1000 closes it.
 
 `fields` writes the table and prints each field's entry level beside the weighted median level of the monsters its
 spawn file (`GameServer/Field/<stage>.spm`, the `*출연자` lines counted by their weight, a name resolving to the first

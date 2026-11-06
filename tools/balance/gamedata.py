@@ -87,16 +87,22 @@ class Monster:
                        experience=_first_integer(experience) if experience else None)
 
     def with_experience(self, experience: int) -> str:
-        """The file's text with the experience value the server reads replaced, every other byte kept."""
-        line = _key_line(self.text, KEY_EXPERIENCE)
+        return self._with_number(KEY_EXPERIENCE, experience)
+
+    def with_level(self, level: int) -> str:
+        return self._with_number(KEY_LEVEL, level)
+
+    def _with_number(self, key: str, number: int) -> str:
+        """The file's text with the number of the key's line the server reads replaced, every other byte kept."""
+        line = _key_line(self.text, key)
         if not line:
-            raise ValueError(f"{self.path.name} has no {KEY_EXPERIENCE}")
+            raise ValueError(f"{self.path.name} has no {key}")
         digits = re.match(r"(\s*)(-?\d+)", line.group(1))
         if not digits:
-            raise ValueError(f"{self.path.name}: {KEY_EXPERIENCE} has no number")
+            raise ValueError(f"{self.path.name}: {key} has no number")
         start = line.start(1) + digits.start(2)
         end = line.start(1) + digits.end(2)
-        return self.text[:start] + str(experience) + self.text[end:]
+        return self.text[:start] + str(number) + self.text[end:]
 
 
 def server_order(path: Path) -> tuple[str, str]:
@@ -149,6 +155,14 @@ def first_definitions(monsters: list[Monster]) -> dict[str, Monster]:
     for monster in monsters:
         first.setdefault(monster.name, monster)
     return first
+
+
+def spawned_definitions(monsters: list[Monster], spawns: list[SpawnFile]) -> set[Path]:
+    """The files the fields spawn: an actor's first loaded definition, a boss's and its slave's last."""
+    first = first_definitions(monsters)
+    last = {monster.name: monster.path for monster in monsters}
+    paths = {first[name].path for spawn in spawns for name, weight in spawn.actors if name in first and weight > 0}
+    return paths | {last[name] for spawn in spawns for boss in spawn.bosses for name in boss if name in last}
 
 
 def spawn_bosses(monsters: list[Monster], spawns: list[SpawnFile]) -> set[Path]:
