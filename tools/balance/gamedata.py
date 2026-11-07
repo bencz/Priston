@@ -31,10 +31,36 @@ def write_text(path: Path, text: str) -> None:
     path.write_bytes(text.encode(ENCODING, errors="surrogateescape"))
 
 
+def _key_lines(text: str, key: str) -> list[re.Match]:
+    """Every line that starts with the key, its value (group 1) None when the key stands alone."""
+    return list(re.finditer(r"^[ \t]*" + re.escape(key) + r"(?:[ \t]+([^\r\n]*))?(?=\r?\n|\Z)", text, re.M))
+
+
 def _key_line(text: str, key: str) -> re.Match | None:
     """The last line that starts with the key followed by whitespace: the server reads every line, the last one stays."""
-    lines = list(re.finditer(r"^[ \t]*" + re.escape(key) + r"[ \t]+([^\r\n]*)", text, re.M))
+    lines = [line for line in _key_lines(text, key) if line.group(1) is not None]
     return lines[-1] if lines else None
+
+
+def with_key_value(text: str, key: str, value: str) -> str:
+    """The text with the value of the key's last line (the rest of that line) replaced, or the line added before the
+    drop table (at the end when there is none)."""
+    lines = _key_lines(text, key)
+    if lines:
+        line = lines[-1]
+        if line.group(1) is None:
+            return text[:line.end()] + "\t\t" + value + text[line.end():]
+        return text[:line.start(1)] + value + text[line.end():]
+    newline = "\r\n" if "\r\n" in text else "\n"
+    anchor = re.search(r"^[ \t]*\*아이템", text, re.M)
+    position = anchor.start() if anchor else len(text)
+    prefix = "" if position == 0 or text[position - 1] == "\n" else newline
+    return text[:position] + f"{prefix}{key}\t\t{value}{newline}" + text[position:]
+
+
+def without_key(text: str, key: str) -> str:
+    """The text without the key's lines."""
+    return re.sub(r"^[ \t]*" + re.escape(key) + r"(?=[ \t\r\n]|\Z)[^\r\n]*(?:\r?\n|\Z)", "", text, flags=re.M)
 
 
 def _config_words(value: str) -> list[tuple[str, bool]]:

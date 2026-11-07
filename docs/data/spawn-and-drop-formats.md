@@ -156,6 +156,18 @@ Records with `state == 0` are empty slots. The server iterates all 200 slots and
 
 **Editing:** Spawn points can be added/deleted at runtime by an admin using in-game commands. Changes are immediately persisted by calling `SaveStartPoint()`. The `.spp` file on disk is the live ground truth.
 
+**Laying out a field's points:** `PristonFieldSpawns <field> <output.spp>` (`tools/FieldSpawns.cpp`, run in the server
+directory) walks the field's stage from its anchors (centre, start points, warp gates and the warp gate exits that lead
+into it) as a player walks it: `Stage::CheckNextMove` with the player's `Stage::stepHeight`, a frame's movement (4
+units) at a time to the next 32-unit cell in eight directions. It keeps the level places that are the top floor where
+they stand (the server sets a monster on the stage's highest floor at its point, `Stage::GetHeight`), from the lowest
+anchor floor less 250 units to the highest more, and at least 600 from an anchor, and spaces up to 200 of them at least
+250 apart (wider until they fit). A field without such a place gets no file. Measured against the fields' original
+points (the share of them within 600 units of a laid out one): Bamboo Forest, Sea of Abyss, Lost Temple, Iron 1 and 2,
+Lost Island, Ice Mine 97-100%; Desert 3 99%, Gallubia Valley 91%, Dungeon 5 86%, Secret Laboratory 76%,
+Forever Fall 1 67%; Endless Tower 3F about 60% and Ancient Weapon about 30% (areas joined by moving stage objects or
+higher than the band). The test `field-spawns` holds Bamboo Forest to 90%.
+
 ---
 
 ### 3. `.spc` — Static NPC Placement (binary)

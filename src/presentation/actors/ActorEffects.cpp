@@ -77,7 +77,8 @@ int smCHAR::StartHandEffect(int Mode)
 	smLib3d::Matrix sampledWorld;
 	int x, y, z;
 
-	if (smCharInfo.dwCharSoundCode == snCHAR_SOUND_FIGON) {
+	if (smCharInfo.dwCharSoundCode == snCHAR_SOUND_FIGON || smCharInfo.dwCharSoundCode == snCHAR_SOUND_INFERNO) {
+		const int handFlame = smCharInfo.dwCharSoundCode == snCHAR_SOUND_INFERNO ? MONSTER_INFERNO_POWER1 : MONSTER_PIGON_POWER1;
 
 		memcpy(&angle, &Angle, sizeof(POINT3D));
 		angle.y = (-angle.y + ANGLE_180)&ANGCLIP;
@@ -89,7 +90,7 @@ int smCHAR::StartHandEffect(int Mode)
 		x = int(sampledWorld(0, 3) * fONE);
 		z = int(sampledWorld(2, 3) * fONE);
 		y = int(sampledWorld(1, 3) * fONE);
-		StartEffectMonster(x, y, z, MONSTER_PIGON_POWER1);
+		StartEffectMonster(x, y, z, handFlame);
 
 
 		{
@@ -99,7 +100,7 @@ int smCHAR::StartHandEffect(int Mode)
 		x = int(sampledWorld(0, 3) * fONE);
 		z = int(sampledWorld(2, 3) * fONE);
 		y = int(sampledWorld(1, 3) * fONE);
-		StartEffectMonster(x, y, z, MONSTER_PIGON_POWER1);
+		StartEffectMonster(x, y, z, handFlame);
 
 		//파이곤 손에 불 붙이기
 		//StartEffectMonster( 

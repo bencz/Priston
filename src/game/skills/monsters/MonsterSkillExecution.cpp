@@ -28,6 +28,7 @@
 #include "app/sinLinkHeader.h"
 
 #include "presentation/audio/effectsnd.h"
+#include "presentation/effects/MonsterParticles.h"
 #include "game/world/playsub.h"
 #include "game/skills/SkillSub.h"
 #include "Language/language.h"
@@ -47,6 +48,7 @@
 
 int smCHAR::BeginAttack_Monster()
 {
+	MonsterParticles::Play( this , MonsterParticles::Moment::AttackBegin );
 	switch( smCharInfo.dwCharSoundCode ) {
 		case snCHAR_SOUND_DARKKNIGHT:
 			//둠 가드
@@ -95,6 +97,7 @@ int smCHAR::BeginSkill_Monster()
 {
 	POINT3D	pos;
 
+	MonsterParticles::Play( this , MonsterParticles::Moment::SkillBegin );
 	switch( smCharInfo.dwCharSoundCode ) {
 		case snCHAR_SOUND_NAZ:
 			GetMoveLocation( 0 , 0, 100*fONE , 0, Angle.y , 0 );
@@ -231,6 +234,7 @@ int smCHAR::EventSkill_Monster()
 	RECT rect;
 	int x,y,z;
 
+	MonsterParticles::Play( this , MonsterParticles::Moment::SkillEvent );
 	switch( smCharInfo.dwCharSoundCode ) {
 		case snCHAR_SOUND_NAZ:
 
@@ -310,6 +314,31 @@ int smCHAR::EventSkill_Monster()
 			//스티지언로드
 			if (chrAttackTarget) {
 				StartEffectMonster(pX, pY,pZ, MONSTER_STYGIANLORD_MAGIC1);
+			}
+			break;
+
+		case snCHAR_SOUND_DMYSTERY:
+			// ePT EventSkill 0x428db6: the Shadow's skill shot with D-Mystery's scripts.
+			if (chrAttackTarget && MotionInfo->KeyCode=='J') {
+				GetMoveLocation( 0 , 140*fONE, 32*fONE , 0, Angle.y , 0 );
+				StartEffectMonsterDest(pX+GeoResult_X, pY+GeoResult_Y,pZ+GeoResult_Z,
+					chrAttackTarget->pX , chrAttackTarget->pY+24*fONE , chrAttackTarget->pZ ,
+					Angle.x , Angle.y , Angle.z , MONSTER_DMYSTERY_SHOT2 );
+			}
+			break;
+
+		case snCHAR_SOUND_IBOMBER:
+			// ePT 0x428b16: the larger bomb, thrown from 60 up.
+			if (chrAttackTarget && MotionInfo->KeyCode=='J')
+				StartSkillDest( pX, pY+60*fONE, pZ, chrAttackTarget->pX, chrAttackTarget->pY, chrAttackTarget->pZ,
+					MONSTER_IBOMBER_SHOT, 10 );
+			break;
+
+		case snCHAR_SOUND_SHOGOTH:
+			// ePT 0x42906f: Mortal Blow's burst on the target.
+			if (chrAttackTarget && MotionInfo->KeyCode=='J') {
+				StartSkill( chrAttackTarget->pX, chrAttackTarget->pY+10*fONE, chrAttackTarget->pZ, 0,0,0, SKILL_MORTAL_BLOW, 0 );
+				SkillPlaySound( SKILL_SOUND_SKILL_SWING1 , pX,pY,pZ );
 			}
 			break;
 

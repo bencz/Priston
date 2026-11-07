@@ -235,6 +235,8 @@ int HoParticleSystem::Start(int x, int y, int z, int matNum, int particleCode)
 		case MONSTER_FORZENMIST_SHOT2:
 		case SKILL_METEO:
 		case MONSTER_PIGON_SHOT1:
+		case MONSTER_INFERNO_SHOT1:
+		case MONSTER_WLORD_SHOT1:
 		{
 			StartFlag = TRUE;
 			MaterialNum = matNum;
@@ -263,6 +265,19 @@ int HoParticleSystem::Start(int x, int y, int z, int matNum, int particleCode)
 
 				SizeStart	= 40.0f;
 				SizeEnd		= 25.0f;
+			}
+			if(particleCode == MONSTER_WLORD_SHOT1)
+			{
+				ColorStart.r	= 50.0f;
+				ColorStart.g    = 100.0f;
+				ColorStart.b	= 255.0f;
+
+				ColorEnd.r	= 50.0f;
+				ColorEnd.g	= 50.0f;
+				ColorEnd.b	= 255.0f;
+
+				SizeStart	= 24.0f;
+				SizeEnd		= 12.0f;
 			}
 			AlphaStart	=  200.0f;
 			AlphaEnd	=    0.0f;
@@ -437,6 +452,7 @@ int HoParticleSystem::Start(int x, int y, int z, int matNum, int particleCode)
 		}
 		break;
 
+		case MONSTER_DMYSTERY_SHOT1:
 		case MONSTER_IMP_SHOT3:		//ktj : »õ·Î »ðÀÔµÊ
 		{
 			make_pSu = 2;			//ktj : shadow´Â °ãÄ¡¸é °Ë°Ôº¯ÇÔÀ¸·Î ¸¹ÀÌ ÂïÀ¸¸é ¾ÈµÊ.

@@ -2,6 +2,10 @@
 
     balance.py curve [--design DIR] [--out FILE]
         Writes src/game/actors/progression/LevelTable.h from design/experience.json and prints the curve.
+    balance.py content --server DIR [--design DIR] [--apply]
+        Prints the monsters and spawn files of design/content.json the server lacks (a monster made from its
+        template, see content.py); with --apply writes them, and the spawn points of each of its fields that has none
+        (PristonFieldSpawns, built into DIR). Run levels, experience, drops and combat after it.
     balance.py levels --server DIR [--design DIR] [--apply]
         Plans every monster's level from design/levels.json: a file's entry, or for a file a field spawns with none
         yet, its level in the Korean range above 110 stretched to the level cap; with --apply rewrites the changed
@@ -54,7 +58,8 @@
         past the potions, the hours of the ten levels below, and the pieces of gear the classes find an hour (median
         and fewest).
     balance.py verify --server DIR [--design DIR]
-        Fails when a monster's level is not design/levels.json's, a spawn file names a monster no definition has, a
+        Fails when design/content.json names a monster or spawn file the server lacks, a monster's level is not
+        design/levels.json's, a spawn file names a monster no definition has, a
         spawn boss's name belongs to more than one definition (the server would spawn the last), a monster's
         experience, drops or combat stats are not the design's, a shop needs the shops command, a potion is not
         design/potions.json's, or FieldLevelTable.h is not design/fields.json's.
@@ -66,12 +71,14 @@ import argparse
 import json
 import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from combat import CombatDesign, plan_combat  # noqa: E402
+from content import ContentDesign, monster_from_template, spawn_points, spawn_text  # noqa: E402
 from curve import ExperienceDesign, level_table_header, round_significant  # noqa: E402
 from drops import (GEAR_BAND, DropDesign, GearFinds, apply_edits, catalogue_codes, item_codes, load_items,  # noqa: E402
                    plan_monster, plan_repairs)
@@ -159,6 +166,47 @@ def plan_fields(design_directory: Path) -> tuple[str, list[int], dict[int, str],
     return field_table_text(entries, stages), entries, stages, problems
 
 
+def _find(root: Path, relative: str) -> Path | None:
+    """A file under root by a game path (backslashes, any case), as the server's file system finds it."""
+    current = root
+    for part in relative.replace("\\", "/").split("/"):
+        if not current.is_dir():
+            return None
+        current = next((child for child in current.iterdir() if child.name.lower() == part.lower()), None)
+        if current is None:
+            return None
+    return current
+
+
+def plan_content(design_directory: Path, server: Path) -> tuple[list[tuple[Path, str]], list[str], list[str]]:
+    """The monster and spawn files of the content design the server lacks, with their text, and the design's problems
+    (a missing template or model), and its fields without spawn points. Files are found whatever their case, as the
+    server's file system finds them."""
+    design = ContentDesign.load(design_directory / "content.json")
+    files: list[tuple[Path, str]] = []
+    problems: list[str] = []
+    unplaced: list[str] = []
+    monsters = server / "GameServer" / "Monster"
+    for name, entry in design.monsters.items():
+        model = entry.model[:-4] + ".inx" if entry.model.lower().endswith(".ini") else entry.model
+        if not _find(server, model):
+            problems.append(f"{name}: the model {entry.model} is not in the server")
+        if _find(server, f"GameServer/Monster/{name}"):
+            continue
+        template = _find(server, f"GameServer/Monster/{entry.template}")
+        if not template:
+            problems.append(f"{name}: the template {entry.template} does not exist")
+            continue
+        files.append((monsters / name, monster_from_template(read_text(template), entry)))
+    for stage, spawn in design.fields.items():
+        if not _find(server, f"GameServer/Field/{stage}.spm"):
+            files.append((server / "GameServer" / "Field" / f"{stage}.spm", spawn_text(spawn)))
+        points = _find(server, f"GameServer/Field/{stage}.spp")
+        if not points or not spawn_points(points):
+            unplaced.append(stage)
+    return files, problems, unplaced
+
+
 def plan_potions(design_directory: Path, server: Path) -> list[tuple[Path, str, list[tuple[int, int, str]]]]:
     design = load_potion_design(design_directory / "potions.json")
     plans = []
@@ -183,6 +231,7 @@ def plan_shops(server: Path) -> list[tuple[Path, str, list[tuple[int, int, str]]
 
 
 def verify(design_directory: Path, server: Path) -> list[str]:
+    files, content_problems, unplaced = plan_content(design_directory, server)
     design = ExperienceDesign.load(design_directory / "experience.json")
     monsters = load_monsters(server / "GameServer" / "Monster")
     spawns = load_spawns(server / "GameServer" / "Field")
@@ -191,7 +240,11 @@ def verify(design_directory: Path, server: Path) -> list[str]:
         definitions[monster.name] = definitions.get(monster.name, 0) + 1
     changes, added = plan_levels(LevelDesign.load(design_directory / "levels.json"), monsters,
                                  spawned_definitions(monsters, spawns))
-    problems = [f"{monster.path.name}: level {monster.level} is not the design's {level}"
+    problems = content_problems + [f"{path.name}: the content design's file is missing (run the content command)"
+                                   for path, _ in files]
+    problems += [f"{stage}: the content design's field has no spawn points (run the content command)"
+                 for stage in unplaced]
+    problems += [f"{monster.path.name}: level {monster.level} is not the design's {level}"
                 for monster, level in changes if monster.path.name not in added]
     problems += [f"{name}: the level design has no entry (run the levels command)" for name in added]
     for spawn in spawns:
@@ -229,6 +282,36 @@ def command_curve(arguments: argparse.Namespace) -> int:
             print(f"L{level:3d}: {design.hours_to(level):8.1f} h at x1 (design {design.hours_to_reach.get(level, '-')}), "
                   f"level {level - 1} takes {minutes[level - 2]:7.1f} min, a kill gives {design.kill_experience(level - 1):,}")
     print(f"Wrote {len(thresholds)} thresholds to {arguments.out}")
+    return 0
+
+
+def command_content(arguments: argparse.Namespace) -> int:
+    files, problems, unplaced = plan_content(arguments.design, arguments.server)
+    for problem in problems:
+        print(problem)
+    for path, _ in files:
+        print(f"{path.parent.name}/{path.name}")
+    print(f"{len(files)} files to write")
+    if problems:
+        return 1
+    if arguments.apply:
+        for path, text in files:
+            write_text(path, text)
+        stages = {stage.lower(): number for number, stage in field_stages(FIELD_CONFIGURATIONS).items()}
+        tool = arguments.server / ("PristonFieldSpawns.exe" if os.name == "nt" else "PristonFieldSpawns")
+        for stage in ContentDesign.load(arguments.design / "content.json").fields:
+            points = arguments.server / "GameServer" / "Field" / f"{stage}.spp"
+            if stage not in unplaced:
+                continue
+            if stage.lower() not in stages:
+                print(f"{stage}: no configured field has this stage")
+                return 1
+            result = subprocess.run([str(tool.resolve()), str(stages[stage.lower()]), str(points.resolve())],
+                                    cwd=arguments.server, capture_output=True, text=True)
+            print(result.stdout.strip() or result.stderr.strip())
+            if result.returncode:
+                return result.returncode
+        print(f"Applied to {arguments.server / 'GameServer'}")
     return 0
 
 
@@ -559,6 +642,11 @@ def main(argv: list[str] | None = None) -> int:
     curve.add_argument("--design", type=Path, default=DESIGN)
     curve.add_argument("--out", type=Path, default=LEVEL_TABLE)
     curve.set_defaults(run=command_curve)
+    content = commands.add_parser("content")
+    content.add_argument("--server", type=Path, required=True)
+    content.add_argument("--design", type=Path, default=DESIGN)
+    content.add_argument("--apply", action="store_true")
+    content.set_defaults(run=command_content)
     levels = commands.add_parser("levels")
     levels.add_argument("--server", type=Path, required=True)
     levels.add_argument("--design", type=Path, default=DESIGN)

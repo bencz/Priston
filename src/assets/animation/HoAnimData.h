@@ -113,8 +113,8 @@ private:
 };
 
 
-#define MAX_IMAGEDATA_BUFFER	100
-#define MAX_SEQUENCEDATA_BUFFER	100
+#define MAX_IMAGEDATA_BUFFER	200
+#define MAX_SEQUENCEDATA_BUFFER	200
 class HoAnimDataMgr
 {
 public:

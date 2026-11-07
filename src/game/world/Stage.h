@@ -17,6 +17,8 @@ public:
     enum class Content { Rendered, CollisionOnly };
     using OccupancyQuery = bool (*)(int x, int y, int z);
     static constexpr int noHeight = -32767;
+    // GetHeight's answer where no floor is under the place.
+    static constexpr int noFloor = -200 * fONE;
     static int stepHeight;
 
     Stage() = default;

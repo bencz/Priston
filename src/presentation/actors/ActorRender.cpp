@@ -29,6 +29,7 @@
 #include "app/sinLinkHeader.h"
 
 #include "presentation/audio/effectsnd.h"
+#include "presentation/effects/MonsterParticles.h"
 #include "game/world/playsub.h"
 #include "game/skills/SkillSub.h"
 #include "Language/language.h"
@@ -542,13 +543,14 @@ int smCHAR::Draw()
 
 		if ( smCharInfo.dwCharSoundCode==snCHAR_SOUND_FIGON || smCharInfo.dwCharSoundCode==snCHAR_SOUND_STYGIANLORD || 
 			smCharInfo.dwCharSoundCode==snCHAR_SOUND_GUARDIAN_SAINT || smCharInfo.dwCharSoundCode==snCHAR_SOUND_S_F_ELEMENTAL ||
-			smCharInfo.dwCharSoundCode==snCHAR_SOUND_CHAOSCARA )
+			smCharInfo.dwCharSoundCode==snCHAR_SOUND_CHAOSCARA || smCharInfo.dwCharSoundCode==snCHAR_SOUND_INFERNO )
 		{
 			//ÆÄÀÌ°ï Á×À»¶§ ¼­¼­È÷ »ç¶óÁü
 			Priston::Render::projectedGeometry.Color_A = ca-(FrameCounter<<1);
 			if ( Priston::Render::projectedGeometry.Color_A<-400 ) goto rendSkip;
 			DisplayAlpha = 100;
 		}
+		MonsterParticles::PlayDeath( this );
 	}
 
 

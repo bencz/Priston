@@ -28,6 +28,7 @@ target_sources(PristonCompanionSkillTests PRIVATE
     "${PROJECT_SOURCE_DIR}/tests/ExperienceTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/MorionFieldTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/MonsterSoundTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/MonsterParticleTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/ItemOrganizationTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/ArmorModelTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/ClassIdentityTests.cpp"
@@ -120,6 +121,9 @@ set_tests_properties(morion-fields PROPERTIES
 add_test(NAME monster-sounds COMMAND PristonCompanionSkillTests --monster-sounds)
 set_tests_properties(monster-sounds PROPERTIES
     WORKING_DIRECTORY "${PRISTON_TEST_CLIENT_DIR}" TIMEOUT 30)
+add_test(NAME monster-particles COMMAND PristonCompanionSkillTests --monster-particles)
+set_tests_properties(monster-particles PROPERTIES
+    WORKING_DIRECTORY "${PRISTON_TEST_CLIENT_DIR}" TIMEOUT 60)
 
 add_test(NAME item-organization-client COMMAND PristonCompanionSkillTests --item-organization)
 set_tests_properties(item-organization-client PROPERTIES
@@ -202,6 +206,11 @@ if(TARGET PristonServer)
         add_test(NAME balance-model COMMAND "${Python3_EXECUTABLE}"
             "${PROJECT_SOURCE_DIR}/tools/tests/test_balance_model.py" "$<TARGET_FILE:PristonBalanceModel>")
         set_tests_properties(balance-model PROPERTIES WORKING_DIRECTORY "${PRISTON_TEST_SERVER_DIR}" TIMEOUT 120)
+    endif()
+    if(TARGET PristonFieldSpawns AND Python3_Interpreter_FOUND)
+        add_test(NAME field-spawns COMMAND "${Python3_EXECUTABLE}"
+            "${PROJECT_SOURCE_DIR}/tools/tests/test_field_spawns.py" "$<TARGET_FILE:PristonFieldSpawns>")
+        set_tests_properties(field-spawns PROPERTIES WORKING_DIRECTORY "${PRISTON_TEST_SERVER_DIR}" TIMEOUT 300)
     endif()
     add_test(NAME server-sessions COMMAND PristonServerItemUseTests --sessions)
     set_tests_properties(server-sessions PROPERTIES

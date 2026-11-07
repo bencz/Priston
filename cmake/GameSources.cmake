@@ -132,6 +132,7 @@ set(PRISTON_ORIGINAL_SOURCES
     "${PROJECT_SOURCE_DIR}/src/presentation/effects/HoNewParticleMgr.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/ui/login/HoOpening.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/effects/HoParticle.cpp"
+    "${PROJECT_SOURCE_DIR}/src/presentation/effects/MonsterParticles.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/ui/party/HoParty.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/effects/HoPhysics.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/environment/HoSky.cpp"

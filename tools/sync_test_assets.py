@@ -10,6 +10,7 @@ Each test's needs follow its code; descriptors (.inx/.ini) are followed to
 their mesh, rig, link, talk and head files, and models to the textures they name.
 """
 import argparse
+import json
 import re
 import shutil
 import sys
@@ -244,10 +245,14 @@ def plan_server(plan):
     client = plan.sources['Client']
     # server-item-use, wiki-*, armor-content: server item and monster definitions
     plan.folder('Server', 'GameServer/OpenItem', {'.txt', '.zhoon'})
+    # The tools' own monsters (tools/balance/design/content.json) are not original data.
+    made = {name.lower() for name in json.loads((ROOT / 'tools/balance/design/content.json').read_text(encoding='utf-8'))['monsters']}
     for path in server.glob('GameServer/Monster', {'.inf'}):
-        if path.parent == server.root / 'GameServer/Monster':
+        if path.parent == server.root / 'GameServer/Monster' and path.name.lower() not in made:
             plan.add('Server', path.relative_to(server.root).as_posix())
     plan.add('Server', 'Field/forest/fore-3.smd', tree=client)
+    # field-spawns: the original spawn points of that field, for the walk's coverage
+    plan.add('Server', 'GameServer/Field/fore-3.ase.spp')
     # Models of the crystal monsters, matched by their exact *이름 as the server does.
     text =(ROOT / 'src/Server/OnSever.cpp').read_bytes().decode('cp949', 'replace')
     table = text[text.index('srCristalMonster[srCRISTAL_MAX] = {'):]

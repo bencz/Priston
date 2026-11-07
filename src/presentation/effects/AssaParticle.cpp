@@ -6,6 +6,7 @@
 #include "app/sinLinkHeader.h"
 #include "presentation/effects/hoAssaParticleEffect.h"
 #include "presentation/effects/AssaParticle.h"
+#include "presentation/audio/effectsnd.h"
 #include "presentation/effects/HoNewParticleLinkHeader.h"
 #include "game/world/field.h"
 #include "presentation/effects/controllers/HoNewEffectFunction.h"
@@ -210,7 +211,7 @@ void cASSAPARTSHOT::Draw(POINT3D *pPosi , POINT3D *pAngle)
 		if(!HoAddFaceTrace(&Face, cAssaTrace))
 			return;
 	}
-	else if(EffectType == ASSA_SHOT_SPARK || EffectType == ASSA_SHOT_SPARK1 || EffectType==ASSA_SHOT_PARKSPARK)
+	else if(EffectType == ASSA_SHOT_SPARK || EffectType == ASSA_SHOT_SPARK1 || EffectType==ASSA_SHOT_PARKSPARK || EffectType == ASSA_SHOT_SPARK2)
 	{
 		if(!AssaAddFaceTrace(&Face,cAssaTrace))
 			return;
@@ -518,7 +519,7 @@ void cASSAPARTSHOT::Main()
  		if(WidthStep < 0)
 			WidthStep = 0;
 	}
-	else if(EffectType == ASSA_SHOT_SPARK || EffectType == ASSA_SHOT_SPARK1 || EffectType==ASSA_SHOT_PARKSPARK)
+	else if(EffectType == ASSA_SHOT_SPARK || EffectType == ASSA_SHOT_SPARK1 || EffectType==ASSA_SHOT_PARKSPARK || EffectType == ASSA_SHOT_SPARK2)
 	{
 	 	if(Time >= Max_Time)
 			return;
@@ -817,7 +818,7 @@ void cASSAPARTSHOT::Start(POINT3D *pCurPosi, POINT3D *pDestPosi, int type)
 		}
 
 	}
-	else if(EffectType == ASSA_SHOT_SPARK || EffectType == ASSA_SHOT_PARKSPARK)
+	else if(EffectType == ASSA_SHOT_SPARK || EffectType == ASSA_SHOT_PARKSPARK || EffectType == ASSA_SHOT_SPARK2)
 	{
   		Face.r = 255;
  		Face.g = 255;
@@ -829,10 +830,12 @@ void cASSAPARTSHOT::Start(POINT3D *pCurPosi, POINT3D *pDestPosi, int type)
 		memset(&Velocity, 0, sizeof(Velocity));
 		int *matNum;
 
-		if(EffectType==ASSA_SHOT_SPARK)
+		if(EffectType==ASSA_SHOT_SPARK || EffectType == ASSA_SHOT_SPARK2)
 		{
 			matNum = AssaSearchTexture("spark01_01.bmp", SMMAT_BLEND_LAMP);
 		}
+		if(EffectType == ASSA_SHOT_SPARK2)
+			WidthStep = 4000;
 		else if(EffectType==ASSA_SHOT_PARKSPARK)
 		{
 			matNum = AssaSearchTexture("spark04_01.bmp", SMMAT_BLEND_LAMP);
@@ -2408,7 +2411,10 @@ void AssaCharacterTrail::Draw(POINT3D *pPosi , POINT3D *pAngle)
 
 void cAssaMotionBlur::Start(smCHAR *character, char *meshName1, char *meshName2, int liveTime)
 {
-	if ( !character || !character->BodyModel || !StartTrail(character, liveTime, "m_DoomG-01.bmp") )
+	// ePT 0x53570e gives Draxos its sword trail texture.
+	const char *texture = character && character->smCharInfo.dwCharSoundCode == snCHAR_SOUND_DRAXOS ?
+		"DraxosSwordEffect.bmp" : "m_DoomG-01.bmp";
+	if ( !character || !character->BodyModel || !StartTrail(character, liveTime, texture) )
 	{
 		Max_Time = 0;
 		return;

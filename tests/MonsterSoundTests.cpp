@@ -15,6 +15,7 @@
 #include <set>
 #include <stdexcept>
 #include <string>
+#include <utility>
 
 namespace
 {
@@ -31,14 +32,19 @@ std::string Lower(std::string text)
 }
 
 const std::string MONSTER_FOLDER = "wav\\effects\\monster\\";
+// The Land of Nurwn's monsters keep their sounds in wav\Effects\<name>\.
+const std::string NURWN_FOLDER = "wav\\effects\\";
 
-// The codes the sound folder wav\Effects\monster\<name>\ plays for (a folder may serve several).
+// The codes a monster's sound folder plays for (a folder may serve several).
 std::set<DWORD> FolderCodes(const std::string &name)
 {
     std::set<DWORD> codes;
     for (int index = 0; index < snFIND_EFFECT_MAX; ++index)
-        if (Lower(snFindEffects[index].lpStringCode) == MONSTER_FOLDER + Lower(name) + "\\")
+    {
+        const std::string folder = Lower(snFindEffects[index].lpStringCode);
+        if (folder == MONSTER_FOLDER + Lower(name) + "\\" || folder == NURWN_FOLDER + Lower(name) + "\\")
             codes.insert(snFindEffects[index].CharSoundCode);
+    }
     return codes;
 }
 
@@ -73,12 +79,18 @@ int RunMonsterSoundTests()
     for (int index = 0; index < snFIND_EFFECT_MAX; ++index)
     {
         const std::string folder = Lower(snFindEffects[index].lpStringCode);
-        if (folder.rfind(MONSTER_FOLDER, 0) == 0)
+        if (folder.rfind(MONSTER_FOLDER, 0) == 0 || snFindEffects[index].CharSoundCode >= snCHAR_SOUND_ACERO)
             Require(codes.insert(snFindEffects[index].CharSoundCode).second, "a monster code has two folders: " + folder);
     }
     Require(CharSoundCodeOfName("Dey") == snCHAR_SOUND_DEY && FolderCodes("Dey") == std::set<DWORD>{snCHAR_SOUND_DEY},
         "Sea of Abyss's Dey has no sound");
     Require(CharSoundCodeOfName("FlameMaiden") == snCHAR_SOUND_FLAMEMAIDEN, "Flame Maiden has no sound");
+    const std::pair<const char *, DWORD> nurwn[] = {{"Deius", snCHAR_SOUND_DEIUS}, {"Grangium", snCHAR_SOUND_GRANGIUM},
+        {"Oblanko", snCHAR_SOUND_OBLANKO}, {"Raeda", snCHAR_SOUND_RAEDA}, {"Roblanko", snCHAR_SOUND_ROBLANKO},
+        {"Sylers", snCHAR_SOUND_SYLERS}, {"Tees", snCHAR_SOUND_TEES}, {"Toos", snCHAR_SOUND_TOOS}};
+    for (const auto &[name, code] : nurwn)
+        Require(CharSoundCodeOfName(name) == code && FolderCodes(name) == std::set<DWORD>{code},
+            std::string("the Land of Nurwn's ") + name + " has no sound");
 
     // Every original monster whose sound name has a folder plays that folder's sounds; a name without one keeps a code
     // of its own or names no sound files at all.

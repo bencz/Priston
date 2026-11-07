@@ -615,6 +615,16 @@ public:
 
 
 #define MONSTER_PIGON_PARTICLE1_BLH				29005
+// The ePT client's codes for the later monsters' shots (ePT StartEffectMonster/StartMonsterDest/Start).
+#define MONSTER_INFERNO_POWER1				29008
+#define MONSTER_INFERNO_PARTICLE1			29009
+#define MONSTER_INFERNO_SHOT1				29010
+#define MONSTER_INFERNO_HIT1				29011
+#define MONSTER_DMYSTERY_SHOT1				29012
+#define MONSTER_DMYSTERY_HIT1				29013
+#define MONSTER_DMYSTERY_SHOT2				29014
+#define MONSTER_WLORD_SHOT1					29016
+#define MONSTER_WLORD_HIT1					29017
 //=====================================================================================
 
 
@@ -682,6 +692,8 @@ public:
 #define EFFECT_ICE_HIT1					60650
 #define EFFECT_ICE_HIT2					60651
 #define MONSTER_COLDEYE_SKILL			60680
+// I-Bomber's bomb (StartSkillDest) and its blast (Start): one ePT code for both.
+#define MONSTER_IBOMBER_SHOT			60752
 
 #define MONSTER_VALENTO_HIT1			60690
 #define MONSTER_VALENTO_HIT2			60691

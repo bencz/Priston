@@ -1,0 +1,96 @@
+{
+  "monsters": {
+    "122_WoundedKoon.inf": {"template": "120_Koon.inf", "name": "부상당한 쿤", "english": "Wounded Koon", "level": 122,
+      "model": "char\\monster\\Koon\\Koon.ini", "sound": "Koon"},
+    "122_WoundedDey.inf": {"template": "119_Dey.inf", "name": "부상당한 데이", "english": "Wounded Dey", "level": 122,
+      "model": "char\\monster\\Dey\\Dey.ini", "sound": "Dey"},
+    "123_InsaneCrios.inf": {"template": "121_Crios.inf", "name": "광기의 크리오스", "english": "Insane Crios", "level": 123,
+      "model": "char\\monster\\Crios\\Crios.ini", "sound": "Crios"},
+    "124_BrokenArhdyra.inf": {"template": "123_Arhdyra.inf", "name": "부서진 알디라", "english": "Broken Arhdyra",
+      "level": 124, "model": "char\\monster\\Arhdyra\\Arhdyra.ini", "sound": "Arhdyra"},
+    "125_WoundedSathla.inf": {"template": "124_Sathla.inf", "name": "부상당한 샤틀라", "english": "Wounded Sathla",
+      "level": 125, "model": "char\\monster\\Sathla\\Sathla.ini", "sound": "Sathla"},
+    "126_InsaneFaugn.inf": {"template": "121_Faugn.inf", "name": "광기의 판", "english": "Insane Faugn", "level": 126,
+      "model": "char\\monster\\Faugn\\Faugn.ini", "sound": "Faugn"},
+    "127_InsaneWitchLord.inf": {"template": "123_WLord.inf", "name": "광기의 위치 로드", "english": "Insane Witch Lord",
+      "level": 127, "model": "char\\monster\\WLord\\WLord.ini", "sound": "WLord"},
+
+    "126_Igniculus.inf": {"template": "119_Dey.inf", "name": "이그니쿨루스", "english": "Igniculus", "level": 126,
+      "model": "char\\monster\\Igniculus\\Igniculus.ini", "sound": "Igniculus", "keys": {"*크기": "중형"}},
+    "126_LavaArmor.inf": {"template": "123_Arhdyra.inf", "name": "라바 아머", "english": "Lava Armor", "level": 126,
+      "model": "char\\monster\\LavaArmor\\LavaArmor.ini", "sound": "LavaArmor", "keys": {"*모델크기": "1.0", "*몬스터종족": "노멀"}},
+    "127_LavaArcher.inf": {"template": "120_Koon.inf", "name": "라바 아처", "english": "Lava Archer", "level": 127,
+      "model": "char\\monster\\LavaArcher\\LavaArcher.ini", "sound": "LavaArcher", "keys": {"*모델크기": "1.0", "*크기": "중대형"}},
+    "128_Insec.inf": {"template": "118_Tarantulika.inf", "name": "인섹", "english": "Insec", "level": 128,
+      "model": "char\\monster\\Insec\\Insec.ini", "sound": "Insec", "keys": {"*몬스터종족": "언데드"}},
+    "129_LavaGolem.inf": {"template": "117_MineGolem.inf", "name": "라바 골렘", "english": "Lava Golem", "level": 129,
+      "model": "char\\monster\\LavaGolem\\LavaGolem.ini", "sound": "LavaGolem", "keys": {"*크기": "대형"}},
+    "130_LavaGiant.inf": {"template": "117_MineGolem.inf", "name": "용암 거인", "english": "Lava Giant", "level": 130,
+      "model": "char\\monster\\LavaGiant\\LavaGiant.ini", "sound": "LavaGiant", "keys": {"*크기": "대형"}},
+    "131_Flamo.inf": {"template": "121_Faugn.inf", "name": "플라모", "english": "Flamo", "level": 131,
+      "model": "char\\monster\\Flamo\\Flamo.ini", "sound": "Flamo", "keys": {"*몬스터종족": "디먼"}},
+    "132_FlameMaiden.inf": {"template": "130_Midranda.inf", "name": "플레임 메이든", "english": "Flame Maiden", "level": 132,
+      "model": "char\\monster\\FlameMaiden\\FlameMaiden.ini", "sound": "FlameMaiden", "keys": {"*모델크기": "1.0"}},
+
+    "129_Amesyst.inf": {"template": "119_Dey.inf", "name": "아메시스트", "english": "Amesyst", "level": 129,
+      "model": "char\\monster\\Amesyst\\Amesyst.ini", "sound": "Amesyst"},
+    "129_QuartzBat.inf": {"template": "115_Minebat.inf", "name": "쿼츠 뱃", "english": "Quartz Bat", "level": 129,
+      "model": "char\\monster\\QuartzBat\\QuartzBat.ini", "sound": "QuartzBat"},
+    "130_Korpion.inf": {"template": "118_Tarantulika.inf", "name": "코르피온", "english": "Korpion", "level": 130,
+      "model": "char\\monster\\Korpion\\Korpion.ini", "sound": "Korpion"},
+    "130_QuartzSaurus.inf": {"template": "123_Arhdyra.inf", "name": "쿼츠 사우르스", "english": "Quartz Saurus",
+      "level": 130, "model": "char\\monster\\QuartzSaurus\\QuartzSaurus.ini", "sound": "QuartzSaurus",
+      "keys": {"*모델크기": "1.0", "*몬스터종족": "노멀"}},
+    "132_Amonk.inf": {"template": "121_Chalybs.inf", "name": "아몽크", "english": "Amonk", "level": 132,
+      "model": "char\\monster\\Amonk\\Amonk.ini", "sound": "Amonk"},
+    "133_UndeadSlave.inf": {"template": "124_Sathla.inf", "name": "언데드 슬레이브", "english": "Undead Slave", "level": 133,
+      "model": "char\\monster\\UndeadSlave\\UndeadSlave.ini", "sound": "UndeadSlave", "keys": {"*모델크기": "1.0"}},
+    "134_CrystalWrath.inf": {"template": "123_WLord.inf", "name": "크리스탈 레이스", "english": "Crystal Wraith",
+      "level": 134, "model": "char\\monster\\CrystalWrath\\CrystalWrath.ini", "sound": "CrystalWrath"},
+    "135_Aragonian.inf": {"template": "130_Midranda.inf", "name": "아라고니안", "english": "Aragonian", "level": 135,
+      "model": "char\\monster\\Aragonian\\Aragonian.ini", "sound": "Aragonian", "keys": {"*모델크기": "1.0"}},
+
+    "134_Toos.inf": {"template": "119_Dey.inf", "name": "투스", "english": "Toos", "level": 134,
+      "model": "char\\monster\\Toos\\Toos.ini", "sound": "Toos"},
+    "134_Tees.inf": {"template": "119_Dey.inf", "name": "티스", "english": "Tees", "level": 134,
+      "model": "char\\monster\\Tees\\Tees.ini", "sound": "Tees"},
+    "135_Raeda.inf": {"template": "121_Chalybs.inf", "name": "라에다", "english": "Raeda", "level": 135,
+      "model": "char\\monster\\Raeda\\Raeda.ini", "sound": "Raeda"},
+    "136_Grangium.inf": {"template": "117_MineGolem.inf", "name": "그랑지움", "english": "Grangium", "level": 136,
+      "model": "char\\monster\\Grangium\\Grangium.ini", "sound": "Grangium", "keys": {"*크기": "대형"}},
+    "137_Roblanko.inf": {"template": "123_Arhdyra.inf", "name": "로블랑코", "english": "Roblanko", "level": 137,
+      "model": "char\\monster\\Roblanko\\Roblanko.ini", "sound": "Roblanko", "keys": {"*모델크기": "1.0", "*몬스터종족": "노멀"}},
+    "138_Oblanko.inf": {"template": "123_Arhdyra.inf", "name": "오블랑코", "english": "Oblanko", "level": 138,
+      "model": "char\\monster\\Oblanko\\Oblanko.ini", "sound": "Oblanko", "keys": {"*모델크기": "1.0", "*몬스터종족": "노멀"}},
+    "139_Sylers.inf": {"template": "120_Koon.inf", "name": "사일러스", "english": "Sylers", "level": 139,
+      "model": "char\\monster\\Sylers\\Sylers.ini", "sound": "Sylers", "keys": {"*모델크기": "1.0", "*크기": "중대형"}},
+    "140_Deius.inf": {"template": "130_Midranda.inf", "name": "데이어스", "english": "Deius", "level": 140,
+      "model": "char\\monster\\Deius\\Deius.ini", "sound": "Deius", "keys": {"*모델크기": "1.0"}}
+  },
+  "fields": {
+    "Stemple.ASE": {
+      "comment": "심해의 신전",
+      "actors": [["부상당한 쿤", 15], ["부상당한 데이", 17], ["광기의 크리오스", 15], ["부서진 알디라", 15],
+                 ["부상당한 샤틀라", 12], ["광기의 판", 12], ["광기의 위치 로드", 10]],
+      "bosses": [["미드란다", "부상당한 샤틀라", 2, [1, 7, 13, 19]]]
+    },
+    "HeartOfFire.ASE": {
+      "comment": "불의 심장",
+      "actors": [["이그니쿨루스", 17], ["라바 아머", 17], ["라바 아처", 15], ["인섹", 15], ["라바 골렘", 12],
+                 ["용암 거인", 10], ["플라모", 10]],
+      "bosses": [["플레임 메이든", "이그니스", 2, [3, 9, 15, 21]]]
+    },
+    "CrystalNest.ASE": {
+      "comment": "수정 둥지",
+      "actors": [["아메시스트", 17], ["쿼츠 뱃", 15], ["코르피온", 15], ["쿼츠 사우르스", 12], ["아몽크", 12],
+                 ["언데드 슬레이브", 12], ["크리스탈 레이스", 10]],
+      "bosses": [["아라고니안", "쿼츠 사우르스", 2, [5, 11, 17, 23]]]
+    },
+    "LandofNurwn.ASE": {
+      "comment": "누른의 땅",
+      "actors": [["투스", 15], ["티스", 15], ["라에다", 15], ["그랑지움", 12], ["로블랑코", 12], ["오블랑코", 12],
+                 ["사일러스", 10]],
+      "bosses": [["데이어스", "오블랑코", 2, [2, 8, 14, 20]]]
+    }
+  }
+}

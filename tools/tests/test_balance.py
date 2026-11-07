@@ -1,5 +1,7 @@
 import dataclasses
 import re
+import shutil
+import struct
 import sys
 import tempfile
 import json
@@ -11,6 +13,7 @@ REPOSITORY = TOOLS.parent
 sys.path.insert(0, str(TOOLS / "balance"))
 import balance  # noqa: E402
 from combat import CombatDesign, Curve, plan_combat  # noqa: E402
+from content import ContentDesign, MonsterDesign, SpawnDesign, monster_from_template, spawn_text  # noqa: E402
 from curve import ExperienceDesign, level_table_header  # noqa: E402
 from drops import (DropDesign, GearFinds, Item, _shared_weights, apply_edits, catalogue_codes, load_items,  # noqa: E402
                    parse_table, plan_monster, plan_repairs)
@@ -19,7 +22,7 @@ from economy import (Potion, PotionDesign, cheapest, drop_value, field_economy, 
 from fields import FieldDesign, field_medians, field_stages, field_table_text, plan_entries, weighted_median  # noqa: E402
 from gamedata import Monster, SpawnFile, load_monsters, load_spawns, spawn_bosses, spawned_definitions  # noqa: E402
 from levels import LevelDesign, plan_levels  # noqa: E402
-from players import ClassBuild, Matchup  # noqa: E402
+from players import ClassBuild, Matchup, MonsterStats, matchup, reference_monster  # noqa: E402
 from shops import plan_shop  # noqa: E402
 
 DESIGN = ExperienceDesign.load(TOOLS / "balance" / "design" / "experience.json")
@@ -29,6 +32,14 @@ COMBAT = CombatDesign.load(TOOLS / "balance" / "design" / "combat.json")
 
 def write_cp949(path: Path, text: str) -> None:
     path.write_bytes(text.encode("cp949"))
+
+
+def design_without_content(folder: Path) -> Path:
+    """A copy of the design whose content design names nothing, for a server made in a test."""
+    design = folder / "design"
+    shutil.copytree(TOOLS / "balance" / "design", design)
+    (design / "content.json").write_text('{"monsters": {}, "fields": {}}', encoding="utf-8")
+    return design
 
 
 def monster_text(name: str, level: int, experience: int) -> str:
@@ -116,7 +127,7 @@ class ExperiencePlanTests(unittest.TestCase):
             text = (monsters / "50_Boss.inf").read_bytes().decode("cp949")
             self.assertIsNotNone(re.search(rf"\*경험치\t\t\t{normal * int(DESIGN.boss_kills)}\r\n", text))
             balance.main(["drops", "--server", str(server), "--apply"])
-            self.assertEqual(balance.verify(TOOLS / "balance" / "design", server), [])
+            self.assertEqual(balance.verify(design_without_content(server), server), [])
 
     def test_verify_finds_missing_names_shared_bosses_and_stale_experience(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -130,7 +141,7 @@ class ExperiencePlanTests(unittest.TestCase):
             write_cp949(monsters / "50_Boss.inf", monster_text("두목", 50, DESIGN.kill_experience(50)))
             write_cp949(monsters / "51_Boss.inf", monster_text("두목", 51, DESIGN.kill_experience(51)))
             write_cp949(fields / "f.ase.spm", '*출연자두목\t"두목"\t"없는 졸개"\t2\t0 1 2\r\n')
-            problems = balance.verify(TOOLS / "balance" / "design", server)
+            problems = balance.verify(design_without_content(server), server)
             self.assertTrue(any("'없는 졸개'" in problem for problem in problems), problems)
             self.assertTrue(any("names 2 monsters" in problem for problem in problems), problems)
             self.assertTrue(any(problem.startswith("51_Boss.inf: experience") for problem in problems), problems)
@@ -363,6 +374,55 @@ class CombatTests(unittest.TestCase):
         self.assertEqual(plan_combat(boss, COMBAT, boss=True), [])
 
 
+    def test_a_skill_attack_is_held_to_twice_the_attack(self):
+        attack = round(COMBAT.curve("attack", 140))
+        skill = COMBAT.curve("skill", 140)
+        self.assertAlmostEqual(skill, attack * COMBAT.skill_ratio, delta=COMBAT.skill_ratio)
+        lines = f"*기술공격률\t\t50\r\n*기술공격력\t\t{attack * 7} {attack * 8}\r\n"
+        monster = table_monster(140, f"*공격력\t\t{attack} {attack}\r\n" + lines)
+        moved = edited(monster, plan_combat(monster, COMBAT, boss=False))
+        low, high = (int(value) for value in moved.text.split("*기술공격력\t\t")[1].split("\r")[0].split())
+        self.assertAlmostEqual((low + high) / 2 / (skill * COMBAT.band_of("skill")), 1.0, delta=0.01)
+        self.assertEqual(plan_combat(moved, COMBAT, boss=False), [])
+        # Without a skill rate the server never casts it, so the line is left as it is.
+        idle = table_monster(140, f"*공격력\t\t{attack} {attack}\r\n*기술공격력\t\t{attack * 7} {attack * 8}\r\n")
+        self.assertEqual(plan_combat(idle, COMBAT, boss=False), [])
+        boss = edited(monster, plan_combat(monster, COMBAT, boss=True))
+        low, high = (int(value) for value in boss.text.split("*기술공격력\t\t")[1].split("\r")[0].split())
+        least = skill * COMBAT.boss_attack_least
+        self.assertTrue(least * 0.99 <= (low + high) / 2 <= least * COMBAT.band_of("skill") * 1.01)
+
+    def test_the_skill_rate_follows_the_data_between_its_levels(self):
+        self.assertEqual(COMBAT.curve("skill_rate", 10), 0)
+        self.assertAlmostEqual(COMBAT.curve("skill_rate", 105), 27.5)
+        self.assertEqual(COMBAT.curve("skill_rate", 180), 50)
+        monster = reference_monster(COMBAT.curve, 140, 9000, 150, 0.1)
+        self.assertEqual(monster.skill_rate, 50)
+        self.assertEqual(monster.skill, (270, 330))
+        self.assertEqual(reference_monster(COMBAT.curve, 20, 200, 15, 0.1).skill, (0, 0))
+
+    def test_a_monster_hurts_with_its_attack_and_its_skill(self):
+        stats = MonsterStats("m", 100, 1000, (10, 10), 0, 0, 0, 40, (50, 50))
+        fight = {"hit": 1.0, "damage": 500, "monster_hit": 0.5, "block": 0.2, "monster_damage": 100,
+                 "monster_skill_rate": 0.4, "monster_skill_damage": 300}
+        result = matchup({"life": 1000, "mana": 100}, [(stats, fight, 1)], None)
+        # Two rounds a kill; each round 0.8 * (0.6 * 0.5 * 100 + 0.4 * 300) = 120: the skill always hits.
+        self.assertAlmostEqual(result.life_per_kill, 240)
+
+
+class EffectLoaderTests(unittest.TestCase):
+    def test_the_effect_sprite_lists_fit_their_buffers(self):
+        # InitEffect loads every sprite into fixed buffers; a load past the end fails without a word.
+        header = (REPOSITORY / "src" / "assets" / "animation" / "HoAnimData.h").read_bytes().decode("latin-1")
+        source = (REPOSITORY / "src" / "presentation" / "effects" / "HoEffect.cpp").read_bytes().decode("latin-1")
+        calls = [line.strip() for line in source.splitlines() if not line.strip().startswith("//")]
+        for call, limit in (("ImageLoad(", "MAX_IMAGEDATA_BUFFER"), ("SequenceLoad(", "MAX_SEQUENCEDATA_BUFFER")):
+            most = int(re.search(r"#define\s+" + limit + r"\s+(\d+)", header).group(1))
+            count = sum(1 for line in calls if line.startswith("AnimDataMgr." + call))
+            self.assertGreater(count, 0, call)
+            self.assertLessEqual(count, most, call)
+
+
 class FieldTests(unittest.TestCase):
     def test_entry_levels_and_spawn_medians(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -562,6 +622,91 @@ class LevelTests(unittest.TestCase):
         self.assertEqual(field.with_level(131), field.text.replace("119\r\n", "131\r\n"))
         design.monsters.update(added)
         self.assertEqual(LevelDesign.of_text(design.to_json()).monsters, design.monsters)
+
+
+TEMPLATE = ('*모델크기\t\t1.5\r\n*모양파일\t\t"char\\monster\\Dey\\Dey.ini"\r\n*이름\t\t\t"데이"\r\n*Name\t\t\t"Dey"\r\n'
+            '*구별코드\t\t55\r\n*레벨\t\t\t119\r\n*크기\t\t\t중대형\r\n*효과음\t\t\tDey\r\n*소리\t\tDey\r\n'
+            '*경험치\t\t\t100\r\n*아이템카운터\t\t1\r\n*아이템\t100\t없음\r\n*연결파일\t"name\\119_Dey.zhoon"\r\n')
+
+
+class ContentTests(unittest.TestCase):
+    def test_a_monster_is_its_template_with_the_designs_values(self):
+        design = MonsterDesign("119_Dey.inf", "부상당한 데이", "Wounded Dey", 122, "char\\monster\\Dey\\Dey-b.ini", "Dey",
+                               {"*크기": "대형", "*몬스터종족": "언데드"})
+        written = monster_from_template(TEMPLATE, design)
+        self.assertIn('*모양파일\t\t"char\\monster\\Dey\\Dey-b.ini"\r\n', written)
+        self.assertIn('*이름\t\t\t"부상당한 데이"\r\n*Name\t\t\t"Wounded Dey"\r\n', written)
+        self.assertIn("*레벨\t\t\t122\r\n*크기\t\t\t대형\r\n*효과음\t\t\tDey\r\n", written)
+        # A key the template lacks goes before its drop table; its name file, class code and second sound key go.
+        self.assertIn("*몬스터종족\t\t언데드\r\n*아이템카운터", written)
+        for gone in ("*연결파일", "*구별코드", "*소리"):
+            self.assertNotIn(gone, written)
+        self.assertIn("*모델크기\t\t1.5\r\n", written)
+
+    def test_a_monster_without_sound_files_has_no_sound(self):
+        design = MonsterDesign("119_Dey.inf", "침묵", "Silent", 134, "char\\monster\\Dey\\Dey.ini", None)
+        written = monster_from_template(TEMPLATE, design)
+        self.assertNotIn("*효과음", written)
+        self.assertNotIn("*소리", written)
+
+    def test_every_designed_monster_plays_a_sound_the_server_names(self):
+        # The server's table of sound names (dwCharSoundCode), each of which the client binds to a folder.
+        table = (REPOSITORY / "src" / "app" / "config" / "fileread.cpp").read_bytes().decode("latin-1")
+        names = {name.lower() for name in re.findall(r'\{\s*"([A-Za-z0-9_]+)"\s*,\s*snCHAR_SOUND_', table)}
+        design = ContentDesign.load(TOOLS / "balance" / "design" / "content.json")
+        for file, monster in design.monsters.items():
+            self.assertIn(str(monster.sound).lower(), names, file)
+
+    def test_the_content_plan_writes_what_the_server_lacks(self):
+        with tempfile.TemporaryDirectory() as folder:
+            server = Path(folder) / "server"
+            monsters = server / "GameServer" / "Monster"
+            monsters.mkdir(parents=True)
+            (server / "GameServer" / "Field").mkdir()
+            (server / "char" / "monster" / "Dey").mkdir(parents=True)
+            (server / "char" / "monster" / "Dey" / "Dey.inx").write_bytes(b"")
+            write_cp949(monsters / "119_Dey.inf", TEMPLATE)
+            design = Path(folder) / "design"
+            design.mkdir()
+            entry = {"template": "119_Dey.inf", "name": "부상당한 데이", "english": "Wounded Dey", "level": 122,
+                     "model": "char\\MONSTER\\dey\\Dey.ini", "sound": "Dey"}
+            content = {"monsters": {"122_WoundedDey.inf": entry,
+                                    "122_Lost.inf": dict(entry, template="999_None.inf"),
+                                    "122_Bare.inf": dict(entry, model="char\\monster\\None\\None.ini")},
+                       "fields": {"Stemple.ASE": {"comment": "", "actors": [["부상당한 데이", 10]], "bosses": []}}}
+            (design / "content.json").write_text(json.dumps(content, ensure_ascii=False), encoding="utf-8")
+            files, problems, unplaced = balance.plan_content(design, server)
+            # The model is found whatever its case, as the server's file system finds it.
+            self.assertEqual(sorted(path.name for path, _ in files),
+                             ["122_Bare.inf", "122_WoundedDey.inf", "Stemple.ASE.spm"])
+            self.assertEqual(sorted(problem.split(":")[0] for problem in problems), ["122_Bare.inf", "122_Lost.inf"])
+            self.assertEqual(unplaced, ["Stemple.ASE"])
+            # A file of spawn points without an active one places no monster either.
+            (server / "GameServer" / "Field" / "stemple.ase.spp").write_bytes(bytes(12 * 200))
+            self.assertEqual(balance.plan_content(design, server)[2], ["Stemple.ASE"])
+            (server / "GameServer" / "Field" / "stemple.ase.spp").write_bytes(struct.pack("<iii", 1, 10, 20) + bytes(12 * 199))
+            self.assertEqual(balance.plan_content(design, server)[2], [])
+            write_cp949(monsters / "122_woundeddey.inf", "*레벨\t\t1\r\n")
+            files, _, _ = balance.plan_content(design, server)
+            self.assertNotIn("122_WoundedDey.inf", [path.name for path, _ in files])
+            # Applied, the monster and spawn files are written (a field with its points runs no layout).
+            content["monsters"] = {"122_InsaneDey.inf": dict(entry, name="광기의 데이")}
+            (design / "content.json").write_text(json.dumps(content, ensure_ascii=False), encoding="utf-8")
+            self.assertEqual(balance.main(["content", "--server", str(server), "--design", str(design), "--apply"]), 0)
+            written = (monsters / "122_InsaneDey.inf").read_bytes().decode("cp949")
+            self.assertIn('*이름\t\t\t"광기의 데이"\r\n', written)
+            self.assertEqual(load_spawns(server / "GameServer" / "Field")[0].actors, [("부상당한 데이", 10)])
+            self.assertEqual(balance.plan_content(design, server)[0], [])
+
+    def test_a_spawn_file_reads_as_the_servers(self):
+        design = SpawnDesign("불의 심장", [("이그니쿨루스", 17), ("라바 아머", 15)], [("플레임 메이든", "이그니스", 2, [3, 9])])
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "HeartOfFire.ASE.spm"
+            write_cp949(path, spawn_text(design))
+            spawn = load_spawns(Path(folder))[0]
+        self.assertEqual(spawn.actors, [("이그니쿨루스", 17), ("라바 아머", 15)])
+        self.assertEqual(spawn.bosses, [("플레임 메이든", "이그니스")])
+        self.assertIn('*출연자두목\t"플레임 메이든"\t\t"이그니스"\t\t\t2\t\t  3 9\r\n', spawn_text(design))
 
 
 if __name__ == "__main__":

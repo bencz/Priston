@@ -14,9 +14,11 @@
 //     The class's skill slots: name, the level that opens it, whether it plays an attack or a buff.
 //   allow <code>...
 //     Limits the items the next players wear to these codes (a character's obtainable items); none lifts the limit.
-//   versus <level> <life> <attack min> <attack max> <defence> <absorption> <accuracy> [<slot> <option>...]
-//     The last player's normal attacks against a monster with these stats, and the monster's against the player;
-//     with a slot, also one cast of that trained skill as the options say the client sends it (see SkillHit).
+//   versus <level> <life> <attack min> <attack max> <defence> <absorption> <accuracy> <skill rate> <skill min>
+//          <skill max> [<slot> <option>...]
+//     The last player's normal attacks against a monster with these stats, and the monster's against the player (its
+//     skill attacks, a skill rate percent of its attacks, always hit); with a slot, also one cast of that trained
+//     skill as the options say the client sends it (see SkillHit).
 
 #include "game/world/Stage.h"
 #include "platform/Types.h"
@@ -398,8 +400,12 @@ public:
         int defence = 0;
         int absorption = 0;
         int accuracy = 0;
-        request >> level >> life >> attack[0] >> attack[1] >> defence >> absorption >> accuracy;
-        if (!request || !player.job || life <= 0 || attack[0] > attack[1])
+        int skillRate = 0;
+        int skillAttack[2] = {};
+        request >> level >> life >> attack[0] >> attack[1] >> defence >> absorption >> accuracy >> skillRate >>
+            skillAttack[0] >> skillAttack[1];
+        if (!request || !player.job || life <= 0 || attack[0] > attack[1] || skillRate < 0 || skillRate > 100 ||
+            skillAttack[0] > skillAttack[1])
             return Error("bad versus request");
         const smCHAR_INFO &info = lpCurPlayer->smCharInfo;
         sinChar = &lpCurPlayer->smCharInfo;
@@ -440,10 +446,15 @@ public:
         for (int power = attack[0]; power <= attack[1]; ++power)
             taken += Priston::Combat::AbsorbFlat(power, info.Absorption);
         taken /= attack[1] - attack[0] + 1;
+        double skillTaken = 0;
+        for (int power = skillAttack[0]; power <= skillAttack[1]; ++power)
+            skillTaken += Priston::Combat::AbsorbFlat(power, info.Absorption);
+        skillTaken /= skillAttack[1] - skillAttack[0] + 1;
 
         std::ostringstream out;
         out << "{\"hit\":" << hit << ",\"critical\":" << critical << ",\"damage\":" << damage
-            << ",\"monster_hit\":" << monsterHit << ",\"block\":" << blocked << ",\"monster_damage\":" << taken;
+            << ",\"monster_hit\":" << monsterHit << ",\"block\":" << blocked << ",\"monster_damage\":" << taken
+            << ",\"monster_skill_rate\":" << skillRate / 100.0 << ",\"monster_skill_damage\":" << skillTaken;
         if (!skill.empty())
             out << ",\"skill\":" << skill;
         out << '}';

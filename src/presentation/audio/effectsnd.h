@@ -269,6 +269,14 @@
 #define snCHAR_SOUND_WLORD                       0x2A20
 #define snCHAR_SOUND_YAGDITHA                    0x2A30
 #define snCHAR_SOUND_ZIDDANE                     0x2A40
+#define snCHAR_SOUND_DEIUS                       0x2A50
+#define snCHAR_SOUND_GRANGIUM                    0x2A60
+#define snCHAR_SOUND_OBLANKO                     0x2A70
+#define snCHAR_SOUND_RAEDA                       0x2A80
+#define snCHAR_SOUND_ROBLANKO                    0x2A90
+#define snCHAR_SOUND_SYLERS                      0x2AA0
+#define snCHAR_SOUND_TEES                        0x2AB0
+#define snCHAR_SOUND_TOOS                        0x2AC0
 
 //월드컵 몬스터
 #define	snCHAR_SOUND_WORLDCUP		0x1A00

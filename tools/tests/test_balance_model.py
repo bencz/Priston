@@ -60,23 +60,33 @@ class BalanceModelTests(unittest.TestCase):
 
     def test_versus_uses_the_game_rules(self):
         fighter, bare, armoured = ask("player 1 40 2 shop 0 3 0 0 0 1 wa1",
-                                      "versus 40 5000 100 100 100 0 300", "versus 40 5000 100 100 100 50 300")
+                                      "versus 40 5000 100 100 100 0 300 0 0 0", "versus 40 5000 100 100 100 50 300 0 0 0")
         # A monster's absorption is a percent of the hit (critical hits included).
         self.assertAlmostEqual(armoured["damage"], bare["damage"] / 2, delta=1)
         self.assertTrue(0.31 <= bare["hit"] <= 0.96)
         # At the player's level the block chance is the character's; absorption is taken from the monster's hit.
         self.assertAlmostEqual(bare["block"], fighter["block"] / 100)
         self.assertEqual(bare["monster_damage"], 100 - fighter["absorption"])
+        # The skill attacks are the rate's share, absorbed like any hit; a bad rate or range is refused.
+        self.assertEqual(bare["monster_skill_rate"], 0)
+        _, skilled, over, reversed_range = ask("player 1 40 2 shop 0 3 0 0 0 1 wa1",
+                                               "versus 40 5000 100 100 100 0 300 40 200 200",
+                                               "versus 40 5000 100 100 100 0 300 101 200 200",
+                                               "versus 40 5000 100 100 100 0 300 40 300 200")
+        self.assertEqual(skilled["monster_skill_rate"], 0.4)
+        self.assertEqual(skilled["monster_skill_damage"], 200 - fighter["absorption"])
+        self.assertIn("error", over)
+        self.assertIn("error", reversed_range)
         # A monster's chance rises with its accuracy, tops at 95 (a hit on 0..95) and keeps nothing from the last
         # lookup.
-        _, high, low, again = ask("player 1 40 2 shop 0 3 0 0 0 1 wa1", "versus 40 5000 100 100 100 0 5000",
-                                  "versus 40 5000 100 100 100 0 1", "versus 40 5000 100 100 100 0 5000")
+        _, high, low, again = ask("player 1 40 2 shop 0 3 0 0 0 1 wa1", "versus 40 5000 100 100 100 0 5000 0 0 0",
+                                  "versus 40 5000 100 100 100 0 1 0 0 0", "versus 40 5000 100 100 100 0 5000 0 0 0")
         self.assertEqual(high["monster_hit"], 0.96)
         self.assertLess(low["monster_hit"], high["monster_hit"])
         self.assertEqual(again, high)
         # A staff in hand sends no critical chance, so it never crits; an axe does.
         self.assertGreater(bare["critical"], 0)
-        magician, staff = ask("player 7 40 2 shop 0 0 3 0 0 1 wm1", "versus 40 5000 100 100 100 0 300")
+        magician, staff = ask("player 7 40 2 shop 0 0 3 0 0 1 wm1", "versus 40 5000 100 100 100 0 300 0 0 0")
         self.assertTrue(magician["items"][0].startswith("wm1"))
         self.assertEqual(staff["critical"], 0)
 
@@ -96,7 +106,7 @@ class BalanceModelTests(unittest.TestCase):
         # Raving (slot 3) takes the 3 left; Destroyer (slot 13) would need slots 7-12 and gets nothing.
         plain, trained, raving, mastery = ask(
             "player 1 60 3 shop 30 3 0 0 0 1 wa1", "player 1 60 3 shop 30 3 0 0 0 1 wa1 train 1 6 3 13",
-            "versus 60 5000 150 180 500 30 700 3 hits=Speed", "versus 60 5000 150 180 500 30 700 1")
+            "versus 60 5000 150 180 500 30 700 0 0 0 3 hits=Speed", "versus 60 5000 150 180 500 30 700 0 0 0 1")
         self.assertEqual(trained["points"][:13], [10, 1, 4, 1, 1, 10, 0, 0, 0, 0, 0, 0, 0])
         self.assertGreater(trained["damage"][1], plain["damage"][1])
         self.assertEqual(raving["skill"]["name"], "Raving")
@@ -107,24 +117,24 @@ class BalanceModelTests(unittest.TestCase):
         self.assertIn("error", mastery)
         # Fire Ball names the clicked monster as main target: it takes the main hit and the area hit.
         _, alone, clicked = ask("player 7 60 3 shop 30 0 3 0 0 1 wm1 train 4",
-                                "versus 60 5000 150 180 500 30 700 4 power2=weapon",
-                                "versus 60 5000 150 180 500 30 700 4 power2=weapon main=1")
+                                "versus 60 5000 150 180 500 30 700 0 0 0 4 power2=weapon",
+                                "versus 60 5000 150 180 500 30 700 0 0 0 4 power2=weapon main=1")
         self.assertTrue(clicked["skill"]["area"])
         self.assertAlmostEqual(alone["skill"]["damage"], alone["skill"]["area_damage"])
         self.assertGreater(clicked["skill"]["damage"], clicked["skill"]["area_damage"] * 2)
         # Multi Spark multiplies its power by the sparks the client rolls into the packet.
         _, none, sparks = ask("player 8 60 3 shop 30 0 3 0 0 1 wm1 train 3",
-                              "versus 60 5000 150 180 500 30 700 3 power2=weapon",
-                              "versus 60 5000 150 180 500 30 700 3 power2=weapon param=Num")
+                              "versus 60 5000 150 180 500 30 700 0 0 0 3 power2=weapon",
+                              "versus 60 5000 150 180 500 30 700 0 0 0 3 power2=weapon param=Num")
         self.assertEqual(none["skill"]["damage"], 0)
         self.assertGreater(sparks["skill"]["damage"], 0)
         _, bad = ask("player 8 60 3 shop 30 0 3 0 0 1 wm1 train 3",
-                     "versus 60 5000 150 180 500 30 700 3 power2=nothing")
+                     "versus 60 5000 150 180 500 30 700 0 0 0 3 power2=nothing")
         self.assertIn("error", bad)
 
     def test_dropped_items_and_casts_repeat(self):
-        first = ask("player 1 60 3 roll 30 3 0 0 0 1 wa1 da1 train 3", "versus 60 5000 150 180 500 30 700 3 hits=Speed")
-        second = ask("player 1 60 3 roll 30 3 0 0 0 1 wa1 da1 train 3", "versus 60 5000 150 180 500 30 700 3 hits=Speed")
+        first = ask("player 1 60 3 roll 30 3 0 0 0 1 wa1 da1 train 3", "versus 60 5000 150 180 500 30 700 0 0 0 3 hits=Speed")
+        second = ask("player 1 60 3 roll 30 3 0 0 0 1 wa1 da1 train 3", "versus 60 5000 150 180 500 30 700 0 0 0 3 hits=Speed")
         self.assertEqual(first, second)
         # Raving costs the character a share of its most life on each landed strike.
         self.assertGreater(first[1]["skill"]["life_cost"], 0)
@@ -169,7 +179,7 @@ class BalanceModelTests(unittest.TestCase):
         self.assertAlmostEqual(rich.income, rich.potion_gold / 0.3)
 
     def test_bad_requests_are_errors(self):
-        unknown, no_player, bad_level = ask("jump", "versus 40 5000 100 100 100 0 300", "player 1 999 0 shop 0 1 0 0 0 0")
+        unknown, no_player, bad_level = ask("jump", "versus 40 5000 100 100 100 0 300 0 0 0", "player 1 999 0 shop 0 1 0 0 0 0")
         for answer in (unknown, no_player, bad_level):
             self.assertIn("error", answer)
 

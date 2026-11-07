@@ -195,7 +195,7 @@ int HoEffectPatDest::Main()
 				}
 			}
 		}
-		else if(SkillType == SKILL_MECHANIC_BOMB)
+		else if(SkillType == SKILL_MECHANIC_BOMB || SkillType == MONSTER_IBOMBER_SHOT)
 		{
 			//이동할 위치에 대한 벡터의 정규화를 위해서.....
 			Priston::Render::Float3	attractLocation;
@@ -369,7 +369,7 @@ int HoEffectPatDest::StartDest(POINT3D currentPos, POINT3D destPos, std::shared_
 	Angle.y = (-Angle.y+ANGLE_180)&ANGCLIP;
 	
 	
-	if(SkillType == SKILL_MECHANIC_BOMB)
+	if(SkillType == SKILL_MECHANIC_BOMB || SkillType == MONSTER_IBOMBER_SHOT)
 	{
 		Step = 4*fONE;
 		//이동할 위치에 대한 벡터의 정규화를 위해서.....
@@ -786,6 +786,11 @@ int HoEffectPatDest::EventEnd()
 	
 	switch(SkillType)
 	{
+		case MONSTER_IBOMBER_SHOT:
+			SkillPlaySound( SKILL_SOUND_MECHANIC_BOMB2, int(WorldX+LocalX),int(WorldY+LocalY+1000),int(WorldZ+LocalZ) );
+			StartEffect(int(WorldX+LocalX), int(WorldY+LocalY+1000), int(WorldZ+LocalZ), MONSTER_IBOMBER_SHOT, Level);
+			break;
+
 		case SKILL_MECHANIC_BOMB:
 		{
 			SkillPlaySound( SKILL_SOUND_MECHANIC_BOMB2, int(WorldX+LocalX),int(WorldY+LocalY+1000),int(WorldZ+LocalZ) );
@@ -1609,6 +1614,9 @@ int HoEffectPower::Start(int x, int y, int z,  int sw,  int aniType, smCHAR *cha
 	if(sw==1) {
 		strcpy(iniName, "Power1.ini");		//MONSTER_PIGON_POWER1	: 새로만든것
 	}
+	else if(sw==3) {
+		strcpy(iniName, "Power3.ini");
+	}
 	else {
 		strcpy(iniName, "Power2.ini");		//MONSTER_PIGON_POWER2	: 원래있던것
 	}
@@ -1676,6 +1684,9 @@ int HoEffectPower::Main()
 			//ktj : 새로 만들어넣음.
 			if(Skill_n == 1) {
 				StartEffectMonster(int(WorldX), int(WorldY), int(WorldZ), MONSTER_PIGON_PARTICLE1);
+			}
+			else if(Skill_n == 3) {
+				StartEffectMonster(int(WorldX), int(WorldY), int(WorldZ), MONSTER_INFERNO_PARTICLE1);
 			}
 			else {
 				StartEffectMonster(int(WorldX), int(WorldY), int(WorldZ), MONSTER_PIGON_PARTICLE2);

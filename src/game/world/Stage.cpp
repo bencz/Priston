@@ -950,7 +950,7 @@ int Stage::GetPolyHeight(CollisionFace *face, int x, int z)
 
 int Stage::GetAreaHeight(int ax, int az, int x, int z)
 {
-    int height = -200 * fONE;
+    int height = noFloor;
     if (!Ready()) return height;
     const auto &cell = cells_[(az & 255) * 256 + (ax & 255)];
     for (std::size_t i = cell.first; i < cell.first + cell.count; ++i)
@@ -969,7 +969,7 @@ int Stage::GetAreaHeight(int ax, int az, int x, int z)
 
 int Stage::GetAreaHeight2(int ax, int az, int x, int z)
 {
-    int height = -200 * fONE;
+    int height = noFloor;
     if (!Ready()) return height;
     const auto &cell = cells_[(az & 255) * 256 + (ax & 255)];
     for (std::size_t i = cell.first; i < cell.first + cell.count; ++i)

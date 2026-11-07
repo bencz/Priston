@@ -399,6 +399,7 @@ int smCHAR::PlayAttack( int EventFlag )
 				smCharInfo.dwCharSoundCode==snCHAR_SOUND_NAZ ||
 				smCharInfo.dwCharSoundCode==snCHAR_SOUND_NAZSENIOR || // 박재원 - 끝없는 탑 3층(신규필드 몬스터)
 				smCharInfo.dwCharSoundCode==snCHAR_SOUND_SHADOW ||
+				smCharInfo.dwCharSoundCode==snCHAR_SOUND_DMYSTERY ||
 				smCharInfo.dwCharSoundCode==snCHAR_SOUND_BEEDOG ||
 				smCharInfo.dwCharSoundCode==snCHAR_SOUND_MUTANTTREE ||
 				smCharInfo.dwCharSoundCode==snCHAR_SOUND_SUCCUBUS ||

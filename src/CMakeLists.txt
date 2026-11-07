@@ -139,6 +139,9 @@ if(PRISTON_BUILD_SERVER)
     # tools/balance runs the server's own item and stat rules through this console tool.
     priston_add_server_console_executable(PristonBalanceModel)
     target_sources(PristonBalanceModel PRIVATE "${PROJECT_SOURCE_DIR}/tools/BalanceModel.cpp")
+    # Spawn points of a field's stage, walked with the actors' own collision.
+    priston_add_server_console_executable(PristonFieldSpawns)
+    target_sources(PristonFieldSpawns PRIVATE "${PROJECT_SOURCE_DIR}/tools/FieldSpawns.cpp")
 endif()
 
 include("${PROJECT_SOURCE_DIR}/cmake/GameplayTests.cmake")

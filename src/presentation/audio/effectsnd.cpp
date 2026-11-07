@@ -348,7 +348,15 @@ snFIND_EFFECT	snFindEffects[] = {
 	{ "wav\\Effects\\monster\\UndeadStalker\\",	snCHAR_SOUND_UNDEADSTALKER	},
 	{ "wav\\Effects\\monster\\WLord\\",	snCHAR_SOUND_WLORD	},
 	{ "wav\\Effects\\monster\\Yagditha\\",	snCHAR_SOUND_YAGDITHA	},
-	{ "wav\\Effects\\monster\\Ziddane\\",	snCHAR_SOUND_ZIDDANE	}
+	{ "wav\\Effects\\monster\\Ziddane\\",	snCHAR_SOUND_ZIDDANE	},
+	{ "wav\\Effects\\Deius\\",	snCHAR_SOUND_DEIUS	},
+	{ "wav\\Effects\\Grangium\\",	snCHAR_SOUND_GRANGIUM	},
+	{ "wav\\Effects\\Oblanko\\",	snCHAR_SOUND_OBLANKO	},
+	{ "wav\\Effects\\Raeda\\",	snCHAR_SOUND_RAEDA	},
+	{ "wav\\Effects\\Roblanko\\",	snCHAR_SOUND_ROBLANKO	},
+	{ "wav\\Effects\\Sylers\\",	snCHAR_SOUND_SYLERS	},
+	{ "wav\\Effects\\Tees\\",	snCHAR_SOUND_TEES	},
+	{ "wav\\Effects\\Toos\\",	snCHAR_SOUND_TOOS	}
 
 };
 extern const int snFIND_EFFECT_MAX = static_cast<int>( sizeof( snFindEffects )/sizeof( snFindEffects[0] ) );

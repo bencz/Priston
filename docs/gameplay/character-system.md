@@ -699,7 +699,7 @@ All other monster species: `switch` falls through, no effect.
 | `snCHAR_SOUND_REVIVED_PRIESTESS` | `0x1960` | Magic cast sound + `sinEffect_StartMagic`. |
 | `snCHAR_SOUND_REVIVED_PIKEMAN` | `0x1950` | On key `'Z'`: `AssaMotionBlur` on `"Bip01 R Hand"`. |
 
-All other monster species (the vast majority of ~100+ codes): fall through to `return TRUE` with no visual/audio effect. Adding a new monster with special skill behaviour requires a new `case` in `BeginSkill_Monster()`.
+Before the switch, `BeginSkill_Monster()`, `EventSkill_Monster()` and `EventAttack()` play the particle scripts of the later monsters from a table (`MonsterParticles`, see [effects](../engine/effects-hobaram.md#monster-particle-scripts)); a monster whose effect is only scripts gets a table rule rather than a `case`.
 
 ---
 

@@ -302,8 +302,10 @@ level among its exits' fields. The teleport core column is the `TelePort_FieldNu
 | 53 LandofNurwn | 143 | entered from AncientW (48); no exit gate | | Greedy day, glow and night sky codes |
 
 `bin/Server/GameServer/Field` holds server spawn files (`.spm`, `.spp`, `.spc`) for fall_game,
-Slab, swamp, AncientW and SeaA, but none for Stemple, HeartOfFire, CrystalNest or LandofNurwn,
-whose `STG_AREA`s therefore open no monsters or fixed NPCs. The stage geometry and models of the new
+Slab, swamp, AncientW and SeaA. Stemple, HeartOfFire, CrystalNest and LandofNurwn have the monster
+spawns (`.spm`) and spawn points (`.spp`) that `tools/balance/balance.py content` writes from
+`tools/balance/design/content.json` ([game-balance.md](game-balance.md#content)), and no fixed NPCs
+(`.spc`). The stage geometry and models of the new
 fields come from other distributions (see
 [asset-encryption.md](../engine/asset-encryption.md#assets-from-other-distributions)).
 

@@ -6,7 +6,8 @@ with; the tier from each level) is made and measured by PristonBalanceModel (too
 game's own stat pipeline, item definitions, skill and combat rules. A character wears only obtainable items: what the
 NPC shops sell and what the monsters that spawn, bosses aside, drop, but no special item (premium, time-limited, boss or
 event: design/drops.json). A field is measured at the weighted median level of its spawns: every monster it spawns
-against a character of that level, weighted as the spawn file weighs it. The calibration finds, for a level, the life and
+against a character of that level, weighted as the spawn file weighs it. A monster attacks once for each of the
+player's attacks; its skill rate of them are its skill attack, which always hits but can be blocked. The calibration finds, for a level, the life and
 attack of a normal monster that give the median class the design's attacks a kill and kills a life.
 """
 
@@ -19,7 +20,7 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
-from combat import STAT_KEYS, stat_numbers
+from combat import SKILL_KEYS, SKILL_RATE_KEYS, STAT_KEYS, stat_numbers
 from drops import parse_table
 from gamedata import Monster, SpawnFile, first_definitions
 from shops import shop_codes
@@ -89,6 +90,8 @@ class MonsterStats:
     defence: int
     absorption: int
     accuracy: int
+    skill_rate: int = 0
+    skill: tuple[int, int] = (0, 0)
 
     @staticmethod
     def of(monster: Monster) -> "MonsterStats | None":
@@ -97,9 +100,13 @@ class MonsterStats:
                   for stat, (keys, count) in STAT_KEYS.items()}
         if monster.level is None or any(not numbers for numbers in values.values()) or values["life"][0] <= 0:
             return None
+        rate = [value for value, _, _ in stat_numbers(monster.text, *SKILL_RATE_KEYS)]
+        skill = [value for value, _, _ in stat_numbers(monster.text, *SKILL_KEYS)]
+        skill_rate = min(max(rate[0], 0), 100) if rate and skill and skill[0] <= skill[1] else 0
         return MonsterStats(name=monster.english, level=monster.level, life=values["life"][0],
                             attack=(values["attack"][0], values["attack"][1]), defence=values["defense"][0],
-                            absorption=values["absorb"][0], accuracy=values["accuracy"][0])
+                            absorption=values["absorb"][0], accuracy=values["accuracy"][0], skill_rate=skill_rate,
+                            skill=(skill[0], skill[1]) if skill_rate else (0, 0))
 
 
 class Model:
@@ -141,7 +148,8 @@ class Model:
 
     def versus(self, monster: MonsterStats, slot: int | None = None, cast: Cast | None = None) -> dict:
         request = (f"versus {monster.level} {monster.life} {monster.attack[0]} {monster.attack[1]} "
-                   f"{monster.defence} {monster.absorption} {monster.accuracy}")
+                   f"{monster.defence} {monster.absorption} {monster.accuracy} {monster.skill_rate} "
+                   f"{monster.skill[0]} {monster.skill[1]}")
         if slot is None:
             return self.ask(request)
         return self.ask(f"{request} {slot} {(cast or Cast()).options()}".rstrip(), errors=True)
@@ -194,7 +202,9 @@ def matchup(player: dict, fights: list[tuple[MonsterStats, dict, int]], design: 
         damage, targets, cost = _per_kill(fight, skill, design)
         rounds = monster.life / damage if damage > 0 else float("inf")
         attacks += rounds / targets * weight / total
-        hurt = fight["monster_hit"] * (1 - fight["block"]) * fight["monster_damage"]
+        rate = fight["monster_skill_rate"]
+        hurt = (1 - fight["block"]) * ((1 - rate) * fight["monster_hit"] * fight["monster_damage"] +
+                                       rate * fight["monster_skill_damage"])
         taken += (rounds * hurt + rounds / targets * cost) * weight / total
         mana += (rounds / targets * skill["mana"] if skill else 0.0) * weight / total
     return Matchup(attack=name, attacks_to_kill=attacks,
@@ -263,11 +273,16 @@ class Calibration:
 
 
 def reference_monster(curve, level: int, life: float, attack: float, spread: float) -> MonsterStats:
-    """A normal monster of the level with the curves' defence, absorption and accuracy (curve(stat, level))."""
+    """A normal monster of the level with the curves' defence, absorption, accuracy and skill rate (curve(stat,
+    level)), and the skill attack the curves give for its attack."""
+    skill = attack * curve("skill", level) / curve("attack", level)
+    rate = round(curve("skill_rate", level))
     return MonsterStats(name="reference", level=level, life=max(1, round(life)),
                         attack=(max(1, round(attack * (1 - spread))), max(1, round(attack * (1 + spread)))),
                         defence=round(curve("defense", level)), absorption=round(curve("absorb", level)),
-                        accuracy=round(curve("accuracy", level)))
+                        accuracy=round(curve("accuracy", level)), skill_rate=rate,
+                        skill=(max(1, round(skill * (1 - spread))), max(1, round(skill * (1 + spread)))) if rate
+                        else (0, 0))
 
 
 # The attack's bisection searches this many times either side of the curve's.

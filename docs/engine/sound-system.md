@@ -408,8 +408,10 @@ For each entry in `snFindEffects` (`snFIND_EFFECT_MAX` entries, the size of its 
 `HEAVYGOBLIN\`), a code has one folder. Every monster folder under `wav\Effects\monster\` has its code: those of the
 later monsters (Ice Mine to Sea of Abyss and their bosses, Heart of Fire, Crystal Nest and the event monsters) are
 `snCHAR_SOUND_<FOLDER>` from 0x2500 on, and the server's `dwCharSoundCode[]` names each by its folder, so a monster's
-`*효과음` is its folder's name (`CharSoundCodeOfName`). The client loads about 2,400 sounds, under both limits; the test
-`monster-sounds` checks that every original monster definition whose sound name has a folder plays it. Discovery stops when `snEffect` or the sound slots are full (no entry is written past either). Every `.wav` found is:
+`*효과음` is its folder's name (`CharSoundCodeOfName`). The Land of Nurwn monsters keep theirs in `wav\Effects\<name>\`
+(Deius, Grangium, Oblanko, Raeda, Roblanko, Sylers, Tees, Toos; codes 0x2A50 to 0x2AC0). The client loads about 2,500
+sounds, under both limits; the test `monster-sounds` checks that every original monster definition whose sound name has
+a folder plays it, and that each Land of Nurwn name plays its folder. Discovery stops when `snEffect` or the sound slots are full (no entry is written past either). Every `.wav` found is:
 
 1. Added to `sangJuWav[LoadSoundNum]` with full relative path.
 2. Parsed for motion state by matching the filename prefix against `snFindEffectsMotion[9]`:

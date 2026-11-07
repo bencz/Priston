@@ -833,6 +833,7 @@ int RunChainLightningTests();
 int RunExperienceTests();
 int RunMorionFieldTests();
 int RunMonsterSoundTests();
+int RunMonsterParticleTests();
 int RunClassIdentityTests();
 int RunCharacterRecordTests();
 int RunItemOrganizationTests();
@@ -936,6 +937,8 @@ int main(int argc, char** argv)
             return RunMorionFieldTests();
         if (argc == 2 && std::string(argv[1]) == "--monster-sounds")
             return RunMonsterSoundTests();
+        if (argc == 2 && std::string(argv[1]) == "--monster-particles")
+            return RunMonsterParticleTests();
         if (argc != 1)
         {
             std::cerr << "Unknown test selection: " << argv[1] << '\n';

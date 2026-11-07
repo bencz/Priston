@@ -28,6 +28,7 @@
 #include "app/sinLinkHeader.h"
 
 #include "presentation/audio/effectsnd.h"
+#include "presentation/effects/MonsterParticles.h"
 #include "game/world/playsub.h"
 #include "game/skills/SkillSub.h"
 #include "Language/language.h"
@@ -154,6 +155,7 @@ int smCHAR::EventAttack(int Flag)
 				AttackMotionCountUp();
 			}
 
+			MonsterParticles::Play(this, MonsterParticles::Moment::AttackEvent);
 			switch (smCharInfo.dwCharSoundCode) {
 			case snCHAR_SOUND_MUSHROOM:
 				//버섯 독가스 발사
@@ -188,6 +190,55 @@ int smCHAR::EventAttack(int Flag)
 						ResetAttackTrans();		//AttackTrans.code = 0;
 					}
 				}
+				break;
+
+			case snCHAR_SOUND_INFERNO:
+			case snCHAR_SOUND_DMYSTERY:
+			case snCHAR_SOUND_WLORD:
+				// ePT EventAttack 0x4320d9, 0x432183, 0x432285: a shot from 32 above the feet to 24 above the target's.
+				if (chrAttackTarget) {
+					int shot = 0;
+					if (smCharInfo.dwCharSoundCode == snCHAR_SOUND_INFERNO) {
+						if (MotionInfo->KeyCode == 'H' || MotionInfo->KeyCode == 'J')
+							shot = MONSTER_INFERNO_SHOT1;
+					}
+					else if (MotionInfo->KeyCode == 'H')
+						shot = smCharInfo.dwCharSoundCode == snCHAR_SOUND_DMYSTERY ? MONSTER_DMYSTERY_SHOT1 : MONSTER_WLORD_SHOT1;
+					if (!shot)
+						break;
+					if (CheckShootingTest_LastAttackTime(chrAttackTarget) ||
+						CheckLocateBox(pX, pY, pZ, chrAttackTarget->pX, chrAttackTarget->pY, chrAttackTarget->pZ, 80 * fONE)) {
+						StartEffectMonsterDest(pX, pY + 32 * fONE, pZ,
+							chrAttackTarget->pX, chrAttackTarget->pY + 24 * fONE, chrAttackTarget->pZ, shot);
+					}
+					else {
+						ResetAttackTrans();
+					}
+				}
+				break;
+
+			case snCHAR_SOUND_IBOMBER:
+				// ePT 0x431ecb: a bomb thrown from 30 up onto the target's feet.
+				if (chrAttackTarget && MotionInfo->KeyCode == 'H')
+					StartSkillDest(pX, pY + 30 * fONE, pZ, chrAttackTarget->pX, chrAttackTarget->pY, chrAttackTarget->pZ,
+						MONSTER_IBOMBER_SHOT, 1);
+				break;
+
+			case snCHAR_SOUND_SHOGOTH:
+				// ePT 0x432498
+				if (chrAttackTarget && MotionInfo->KeyCode == 'H') {
+					const int x = chrAttackTarget->pX;
+					const int y = chrAttackTarget->pY + 10 * fONE;
+					const int z = chrAttackTarget->pZ;
+					StartEffect(x, y, z, EFFECT_NORMAL_HIT1, 1);
+					SetDynLight(x, y, z, 40, 0, 0, 0, 400, 10);
+				}
+				break;
+
+			case snCHAR_SOUND_NAJAN:
+				// ePT 0x432226: a homing shot.
+				if (chrAttackTarget && MotionInfo->KeyCode == 'H')
+					AssaParticle_ParticleShot(this, chrAttackTarget, "MonsterNajanHit", "MonsterNajanHitEffect", 0, 0);
 				break;
 
 			case snCHAR_SOUND_SHADOW:

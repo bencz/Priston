@@ -18,6 +18,9 @@ its own beyond the formulas described in [experience-and-progression.md](experie
 | `tools/balance/design/drops.json` | A normal kill's income by level (`income_per_kill`, written by `income`), the potions' share of it, the gear's share of a band's income, its gold share and spread, a boss's gold in kills, the hours a class takes to find a piece of gear, how far under a monster its sale equipment drops, and the special items (premium, time-limited, boss and event equipment) that stay out of the equipment chains. |
 | `tools/balance/drops.py` | Drop tables read as the server reads them, their repairs, the gold, find and sale plan and the equipment chains. |
 | `tools/balance/design/potions.json` | Every potion's restore range and NPC price. |
+| `tools/balance/design/content.json` | The monsters of the fields that had none (each made from a template monster) and those fields' spawns. |
+| `tools/balance/content.py` | Monster definitions from a template and the design's values, spawn files as the originals are written. |
+| `tools/FieldSpawns.cpp` | `PristonFieldSpawns`: a field's spawn points (`.spp`) laid out on the floor its players walk ([spawn-and-drop-formats.md](../data/spawn-and-drop-formats.md#2-spp--spawn-points-binary)). |
 | `tools/balance/design/levels.json` | The stretch of the Korean levels above 110 to the level cap, and every stretched monster file's level. |
 | `tools/balance/levels.py` | The level plan: a spawned monster's level on the stretched scale. |
 | `tools/balance/design/combat.json` | Curves of life, attack, defence, absorption and accuracy by level, the bands a normal monster keeps within, the level it starts at, a boss's life and least attack, and the calibration's targets. |
@@ -38,6 +41,7 @@ its own beyond the formulas described in [experience-and-progression.md](experie
 
 ```
 py tools/balance/balance.py curve
+py tools/balance/balance.py content --server bin/Server [--apply]
 py tools/balance/balance.py levels --server bin/Server [--apply]
 py tools/balance/balance.py experience --server bin/Server [--apply]
 py tools/balance/balance.py drops --server bin/Server [--apply]
@@ -55,6 +59,9 @@ py tools/balance/balance.py verify --server bin/Server
 - `curve` writes `src/game/actors/progression/LevelTable.h` (`CHAR_LEVEL_MAX` thresholds) and prints the hours each
   anchor level takes. `CHAR_LEVEL_MAX` in `src/game/world/playsub.h` must equal the design's `level_max`; the build's
   `static_assert` and the test `game-balance` check the table.
+- `content` prints the monsters and spawn files of `design/content.json` the server lacks (below); `--apply` writes
+  them and the spawn points of its fields that have none (`PristonFieldSpawns`, built into `bin/Server`). Run
+  `levels`, `experience`, `drops` and `combat` after it.
 - `levels` prints every monster whose `*레벨` is not the level design's (below); `--apply` rewrites them and adds the
   newly stretched files to the design. Run `experience`, `drops` and `combat` after it.
 - `drops` repairs every table, then plans its gold and equipment (below); `--apply` writes them and plans again until
@@ -74,7 +81,8 @@ py tools/balance/balance.py verify --server bin/Server
   it into `design/drops.json`. Run `drops --apply` after it.
 - `economy` prints, for every field with spawns, what a kill pays against the potions and gear of the classes
   (below).
-- `verify` fails when a monster's level is not the level design's, a spawn file names a monster that no definition
+- `verify` fails when the server lacks a monster or spawn file of the content design, a monster's level is not the
+  level design's, a spawn file names a monster that no definition
   has, a spawn boss's name belongs to more than one definition, a monster's experience, drops or combat stats are not
   the design's, a shop list needs `shops`, a potion is not the design's, the field design names a field that is not
   configured, or `FieldLevelTable.h` is not the design's. Run it after
@@ -99,6 +107,27 @@ significant digits) times its role:
 | Normal | Every other monster with experience | 1 |
 
 A monster without `*레벨` or with no experience (siege objects, crystals) keeps its value.
+
+## Content
+
+Deep Sea Temple, Heart of Fire, Crystal Nest and Land of Nurwn had stages and monster models but no monsters.
+`design/content.json` gives each the seven monsters and the boss of the official Korean guide, at their Korean levels
+(which `levels` stretches, so the fields' median spawn levels are 143, 150, 157 and 171), and `content` writes them:
+
+| Field | Monsters (Korean level) | Boss and slaves |
+|---|---|---|
+| Deep Sea Temple | Wounded Koon and Wounded Dey 122, Insane Crios 123, Broken Arhdyra 124, Wounded Sathla 125, Insane Faugn 126, Insane Witch Lord 127 | Midranda with two Wounded Sathla |
+| Heart of Fire | Igniculus and Lava Armor 126, Lava Archer 127, Insec 128, Lava Golem 129, Lava Giant 130, Flamo 131 | Flame Maiden 132 with two Ignis |
+| Crystal Nest | Amesyst and Quartz Bat 129, Korpion and Quartz Saurus 130, Amonk 132, Undead Slave 133, Crystal Wraith 134 | Aragonian 135 with two Quartz Saurus |
+| Land of Nurwn | Toos and Tees 134, Raeda 135, Grangium 136, Roblanko 137, Oblanko 138, Sylers 139 | Deius 140 with two Oblanko |
+
+A monster is a template monster of the same kind (a melee one, a ranged one, a flier, an insect, an undead, a boss)
+with the design's names, level, model, sound and keys (`content.py`): its name file (`*연결파일`) and class code
+(`*구별코드`, which quests count kills by) go. `experience`, `drops` and `combat` give it its numbers. Every monster's
+sound is its own folder's (the content test checks the server names each), and its particle scripts are those the
+client plays by sound code ([effects](../engine/effects-hobaram.md#monster-particle-scripts)). A spawn file lists the
+actors with their weights and the boss four times a day; the spawn points are `PristonFieldSpawns`'s. Nothing that
+exists is overwritten.
 
 ## Levels
 
@@ -167,11 +196,12 @@ geometrically between its levels and along its end segments past them.
 
 | Stat | Key | Curve | Level 30 | Level 80 | Level 130 | Level 180 |
 |---|---|---|---|---|---|---|
-| Life | `*생명력` | `calibrate` (below) | 254 | 1,940 | 7,670 | 11,300 |
-| Attack (mean of min and max) | `*공격력` | `calibrate` | 21 | 61 | 134 | 164 |
+| Life | `*생명력` | `calibrate` (below) | 254 | 1,940 | 7,670 | 14,000 |
+| Attack (mean of min and max) | `*공격력` | `calibrate` | 21 | 46 | 71 | 112 |
 | Defence | `*방어력` | 38.9 x 1.0345^(level-1), the fit of the original monsters | 104 | 567 | 3,090 | 16,900 |
 | Absorption | `*흡수율` | a table from 5 at level 10 to 40 at level 180 (14 at 70, 22 at 90) | 8 | 18 | 30 | 40 |
 | Accuracy | `*명중력` | 256.8 x 1.0187^(level-1), the fit of the original monsters | 439 | 1,110 | 2,800 | 7,080 |
+| Skill attack | `*기술공격력` | the attack's times `skill.ratio` (2) | 42 | 92 | 142 | 224 |
 
 Absorption is a percent of each hit (`Priston::Combat::AbsorbPercent`), so it does not grow with the level's power:
 the original monsters' 60 at level 100 and 97 at level 130 left a typical character's hits at a tenth of their power.
@@ -183,6 +213,11 @@ the original monsters' 60 at level 100 and 97 at level 130 left a typical charac
   their stats.
 - A spawn boss has `boss_life` (8) times the curve's life, and an attack from `boss_attack_least` (1.3) times the
   curve's to that times the attack band.
+- A monster with a skill rate (`*기술공격률`, the percent of its attacks the server turns into its skill motion,
+  `rand()%100 < rate`) holds its skill attack (`*기술공격력`, two numbers) to its curve with the attack's band and boss
+  range. The skill attack is sent as `AttackState` 0x80, which always hits (block and absorption still apply), so
+  twice the attack was the original monsters' ratio below level 100; the later monsters' skills had grown to six to
+  ten times their recalibrated attack. A monster without a rate never casts, and its line is left as it is.
 - A stat's two numbers (attack's min and max) scale together, so the spread stays. Values of 100 or more keep three
   significant digits, smaller ones whole units. Every check allows the rounding (1%, or one unit of the stat's smallest
   number when that is more), so one `--apply` leaves nothing for the next plan.
@@ -190,13 +225,14 @@ the original monsters' 60 at level 100 and 97 at level 130 left a typical charac
   stat but attack's two. A stat that is missing, zero or not a whole number (`99.999`) keeps its value.
 
 Life is a 32-bit int (`smCHAR_INFO::Life`), so a boss's life is not held to the old 16-bit 32,767 (a boss of level
-180 has 90,400).
+180 has 112,000).
 
 ### Calibration
 
 `calibrate` sets the life and attack curves from what the classes can do (`calibration` in `design/combat.json`). At
 each of its levels a reference normal monster (the curves' defence, absorption and accuracy, an attack `attack_spread`
-either side of its mean) meets every class of `design/players.json` with the gear monsters drop (`roll`, or
+either side of its mean, the skill rate of the level's monsters in the data (`skill.rate`: none to 50, 18 at 90, 30 at
+110, 40 at 120) and twice the attack as its skill) meets every class of `design/players.json` with the gear monsters drop (`roll`, or
 `--variant`) and its quickest attack (see Players), each class built before it fights. Its life is scaled until the
 median of the classes' attacks a kill is `attacks_per_kill` (4), then its attack is found by bisection (within 64
 times the curve's either way; a level outside fails) so that the median of their kills a life is `kills_per_life`
@@ -229,13 +265,14 @@ request a line on standard input.
   `cINVENTORY::SetItemToChar` (the passives included), and the answer is its derived stats and skill points, and the
   life and mana it regenerates a second (`NaturalLifeRegen` and `NaturalManaRegen` through a minute of the client's
   `RegenStep` over an hour, see [players-classes-stats.md](players-classes-stats.md#regeneration)).
-- `versus <level> <life> <attack min> <attack max> <defence> <absorption> <accuracy> [<slot> <option>...]` sets the last
+- `versus <level> <life> <attack min> <attack max> <defence> <absorption> <accuracy> <skill rate> <skill min>
+  <skill max> [<slot> <option>...]` sets the last
   character's normal attack against a monster: the hit chance (`sinGetAccuracy`, a hit on an equal roll), the
   critical chance (`GetCritical`, none with a staff or a phantom: `WeaponCanCritical`) and the damage a landed hit
   deals on average over the power range (`Priston::Combat`: 170% on a critical, the monster's absorption a percent,
   the cut of a hit on a stronger monster); and the monster's attack on the character: its hit chance
   (`sinGetMonsterAccuracy`), the block chance (`sinGetBlockRating`, at most 50 with a shield) and the damage after the
-  character's absorption, which is taken from the hit. With a trained slot it also casts that skill 400 times through
+  character's absorption, which is taken from the hit, and the same damage of its skill attack. With a trained slot it also casts that skill 400 times through
   the server (`rand` and `Priston::Random` seeded, so the answer repeats), sending what the options say the client
   sends (the client's skill events hold no table of it): `power2=weapon|weapon_min|damage|points` (the packet's `Power2`), `main=1` (an area skill names the clicked
   monster as main target), `param=<column>` (the packet's parameter rolled from a skill column, Multi Spark's sparks)
@@ -255,7 +292,8 @@ whether the client rolls the accuracy, false for Fire Bolt, true for Great Smash
 takes are the monster's life over the damage an attack
 deals to it on average (misses included), divided among the monsters an area skill strikes; the kills one life lasts
 are the character's life over the damage the monsters deal meanwhile, one attack of each monster fighting the
-character for each of the character's (and the life the attack itself costs); the kills one mana pool pays for are the character's mana over the skill's mana
+character for each of the character's (its skill rate of them its skill attack, which always hits; block applies to
+both; and the life the attack itself costs); the kills one mana pool pays for are the character's mana over the skill's mana
 a kill. These counts leave out potions and regeneration (`economy` counts them); the model has no aging or attack
 rates, no per-skill accuracy bonus, no per-target
 critical of Cyclone Strike and Perforation, no forced critical of Triple Impact's last hit, no Line Break (single and

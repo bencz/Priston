@@ -27,6 +27,8 @@
 #define ASSA_SHOT_PARKSPARK		200
 #define ASSA_SHOT_RAY3			210
 #define ASSA_SHOT_JUDGEMENT		220
+// Grangium's spark (ePT 0x597429): the homing spark without a burst on arrival.
+#define ASSA_SHOT_SPARK2		230
 
 // The beam shots: a ray texture swept from the start to the destination.
 constexpr bool AssaRayShot(int type)

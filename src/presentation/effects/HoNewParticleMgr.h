@@ -17,7 +17,7 @@ struct HoNewParticleMatRes
 // Startup preloads 325 scripts with the Assassin, Shaman and Martial Artist
 // skills. Reserve the full bound up front so cached script pointers remain
 // stable during preloading.
-#define MAX_TOKEN_VECTORS   512
+#define MAX_TOKEN_VECTORS   1024
 
 class HoNewParticleScriptRes
 {

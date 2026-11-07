@@ -944,6 +944,68 @@ valid event syntax, complete effect composition, or correct gameplay timing.
 
 ---
 
+## Monster particle scripts
+
+**Files:** `src/presentation/effects/MonsterParticles.h/.cpp`; test `monster-particles` (`tests/MonsterParticleTests.cpp`)
+
+The later monsters (Iron Core, the lizards, Sea of Abyss, Deep Sea Temple, Heart of Fire, Crystal Nest, Land of Nurwn)
+have particle scripts in `Effect\Particle\Script\` named after them. The ePT client plays them by sound code from four
+places, and `MonsterParticles` holds the same rules as data:
+
+| Moment | ePT | Here | Usual rule |
+|---|---|---|---|
+| Attack motion begins | BeginAttack 0x41e285 | `BeginAttack_Monster` | Draxos's sword trail on key `H` |
+| Skill motion begins | BeginSkill 0x41e3dd | `BeginSkill_Monster` | `<Monster>Start` on the monster, key `J`, with a target |
+| Skill event | EventSkill 0x426f06 | `EventSkill_Monster` | `<Monster>Skill` on the target, key `J` |
+| Attack event | EventAttack 0x43079b | `EventAttack` | `<Monster>Hit` on the target, key `H` |
+| Model ready | actor info 0x41befd | `SetTransCharInfo` | `<Monster>Body` on a bone for the monster's life |
+| Dying motion | draw 0x42034e | `ActorRender` dead branch | `WLordDead` once, key `L`, life 0 |
+
+A rule (`Script`) names the sound code, the moment, the motion key (0 for any: the lizards), the motion event (0 for
+any; Draxos's skill and Oblanko's hit change script on the second event), the place (the monster or its target), and
+whether a target is needed (Acero, Chalybs and Greedy start without one). Every script plays as
+`AssaParticle_CharParticle`, 10 units above the feet. Some monsters change script by key: Greedy hits with `GreedyHit1`
+on `H` and `GreedyHit2` on `J`, Midranda the other way round, Yagditha, Aragonian and Deius have a second hit on `K`
+or `I`. Body scripts (`BodyScript`) follow a bone with `cAssaTraceCharMeshParticle` under one code per monster, so a
+monster carries them once; Midranda has five (upper arms, pelvis, both hands), Greedy one on each hand. A player's
+summoned Draxos, Greedy or Midranda (`Brood` `smCHAR_MONSTER_USER`) plays no scripts and no body; it strikes with
+`MONSTER_HULK_HIT1` 70 units ahead and 42 up instead. `LoadScripts()` registers every named script at `InitEffect`;
+the particle resource table holds 1,024 scripts.
+
+Four monsters also run a helper of their own (`PlayHelpers`). Draxos's skill (`J`) and attack (`H`) motions draw a
+`cAssaMotionBlur` between `Bip01 Wapon01` and `Bip01 Wapon02` for 70 ticks at scale 1.5 with
+`DraxosSwordEffect.bmp` (ePT 0x59f238; the trail picks that texture by Draxos's sound code). Crystal Wraith's skill
+bursts `CrystalWrathSkill` at the target's feet (ePT 0x596c47 also makes a shot of type 220 with nothing to draw;
+220 is Judgement's ray here, so it is not made). Aragonian's skill fans five `AragonianFlameWave` scripts twice from
+30 units ahead and 74000 up (`AssaMovingParticle`, 5 units ahead and 18 or 9 down per tick; ePT 0x596ccb, 0x59707a).
+Grangium's attack flies `ASSA_SHOT_SPARK2` (230), the homing spark at width 4000 with no burst on arrival, from 78
+units above it to 19 above the target (ePT 0x597429).
+
+Six monsters shoot with the older effect objects, under the ePT codes (`HoEffect.h`, 29008-29017 and 60752), in
+their `EventAttack` and `EventSkill_Monster` cases:
+
+| Monster | Moment | Effect |
+|---|---|---|
+| Inferno (`H`, `J`), Witch Lord (`H`) | attack | `MONSTER_INFERNO_SHOT1` / `MONSTER_WLORD_SHOT1` from 32 above the feet to 24 above the target's, gated like the Imp's shot: the Figon fireball's tracker and `HoParticleSystem` (Witch Lord's blue, 24 to 12 wide); on arrival `MONSTER_INFERNO_HIT1` / `MONSTER_WLORD_HIT1`, the meteor blast with `ParticleMeteo4/5` and `Meteo2` or `ParticleWitchLord1/2` and `Meteo4` (blue light) |
+| D-Mystery | attack `H` | `MONSTER_DMYSTERY_SHOT1`, the Shadow Imp's dark shot on `MaterialNum[9]` (`darkM.tga`); on arrival `MONSTER_DMYSTERY_HIT1`, the black hole blast with `RBlackHole` and `ParticleMeteo1_red` |
+| D-Mystery | skill `J` | `MONSTER_DMYSTERY_SHOT2`, the Shadow's skill shot (mesh `PatObj[24]`) with `DMysteryParticle1/2` and `DMysterySkill` |
+| I-Bomber | attack `H`, skill `J` | `MONSTER_IBOMBER_SHOT`, the Mechanic Bomb's flight with its own mesh (`PatObj[19]`, `MonsterIBomber.ini`) from 30 (60 for the skill, level 10) up to the target's feet; it bursts as the Mechanic Bomb's blast with the `MonsterIBomberHit_*` sprites and a dim light, the bombs 35 wide at level 10 |
+| Shogoth | skill `J` | `SKILL_MORTAL_BLOW` (the Fighter's tier-5 effect: Triple Impact with a 600 flash, 1600 speed and 18-wide sparks) 10 above the target, with the swing sound |
+| Shogoth | attack `H` | `EFFECT_NORMAL_HIT1` and a dark red light 10 above the target |
+| Najan | attack `H` | `AssaParticle_ParticleShot` flying `MonsterNajanHit` onto `MonsterNajanHitEffect` |
+
+Inferno's hands burn as the Figon's (`StartHandEffect`) with `MONSTER_INFERNO_POWER1` (`Power3.ini`, sparks
+`MONSTER_INFERNO_PARTICLE1` of `FireParticle3.ini`), it fades when it dies as the Figon does, and D-Mystery's hit lands
+at once like the Shadow's (`PlayAttack`). Witch Lord's skill sets `LastSkillParam` 0 when it begins and 1 at its event,
+as ePT does. `InitEffect` loads 92 sprite images and 102 sequences; their buffers hold 200 each (a load past the end
+fails), which the balance suite's `EffectLoaderTests` checks.
+
+ePT names five scripts no client ships (`LavaArmorStart`, `FlamoHit2`, `QuartzBatBody`, `QuartzSaurusBody`,
+`AragonianBody`); they are left out. The test loads every named script from the test client and checks the rules for
+keys, events, targets and summoned monsters.
+
+---
+
 ## Assassin and Shaman skill resources
 
 `InitEffect()` in `src/presentation/effects/HoEffect.cpp` registers 17 Assassin

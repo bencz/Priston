@@ -3,6 +3,7 @@
 #include "presentation/effects/particle.h"
 #include "app/HoLinkHeader.h"
 #include "app/sinLinkHeader.h"
+#include "presentation/effects/MonsterParticles.h"
 #include "game/skills/SkillTable.h"
 
 #include "presentation/effects/HoMinMax.h"
@@ -3388,6 +3389,10 @@ void HoEffectMgr::Init()
 	MaterialNum[index] = CreateTextureMaterial( "Effect\\ImageData\\Particle\\Red_KTJimsi.tga" ,0 , 0 , 0,0 , SMMAT_BLEND_SHADOW );
 	index++;
 
+	// index 9: D-Mystery's dark shot (ePT 0x553389).
+	MaterialNum[index] = CreateTextureMaterial( "Effect\\ImageData\\Particle\\darkM.tga" ,0 , 0 , 0,0 , SMMAT_BLEND_SHADOW );
+	index++;
+
 
 	//Game Start0
 	index = 0;
@@ -3547,9 +3552,16 @@ void HoEffectMgr::Init()
 
 	index++;
 
-	// Slots 19 and 20 remain reserved.
+	//MonsterIBomber 19
+	memset(buffer, 0, sizeof(buffer));
+	GetPrivateProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\MonsterIBomber\\MonsterIBomber.ini");
+	PatAnimationEnd[index] = GetPrivateProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\MonsterIBomber\\MonsterIBomber.ini");
+
+	PatObj[index] = HoEffectResManager::GetInstance()->GetResMesh(buffer, {}, HoEffectMeshMaterial::Lamp);
 
 	index++;
+
+	// Slot 20 remains reserved.
 	index++;
 
 	//Head Cutter 21 Hit2
@@ -4173,6 +4185,7 @@ int HoEffectMgr::StartSkillDest(int x, int y, int z, int destX, int destY, int d
 		}
 
 		case SKILL_MECHANIC_BOMB:
+		case MONSTER_IBOMBER_SHOT:
 		{
 			int timeObjectIndex = EmptyTimeObjectBufferIndex();
 			if(timeObjectIndex == -1)
@@ -4191,8 +4204,9 @@ int HoEffectMgr::StartSkillDest(int x, int y, int z, int destX, int destY, int d
 				destPos.x = destX;
 				destPos.y = destY;
 				destPos.z = destZ;
-				patDest->StartDest(currentPos, destPos, PatObj[9], SKILL_MECHANIC_BOMB, level);
-				patDest->AnimationEnd = PatAnimationEnd[9];
+				const int slot = skillType == MONSTER_IBOMBER_SHOT ? 19 : 9;
+				patDest->StartDest(currentPos, destPos, PatObj[slot], skillType, level);
+				patDest->AnimationEnd = PatAnimationEnd[slot];
 
 				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], patDest, 0)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
@@ -4857,8 +4871,9 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 		
 		
 		case SKILL_TRIPLE_IMPACT:
-
+		case SKILL_MORTAL_BLOW:
 		{
+			const bool mortalBlow = skillType == SKILL_MORTAL_BLOW;
 			SetDynLight( x, y, z, 255, 100, 100, 255, 200 , 3);
 			int timeObjectIndex = EmptyTimeObjectBufferIndex();
 			if(timeObjectIndex == -1)
@@ -4866,7 +4881,8 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 			
 			HoPrimitiveBillboard *extPrimitive;
 			extPrimitive = new HoPrimitiveBillboard();
-			extPrimitive->StartBillRect(x, y, z,120, 120, "SkillTripleImpactHit.ini", ANI_ONE);
+			const int flash = mortalBlow ? 600 : 120;
+			extPrimitive->StartBillRect(x, y, z, flash, flash, "SkillTripleImpactHit.ini", ANI_ONE);
 			if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], extPrimitive, 0)) return FALSE;
 			EffectTimeObjectBuffer[timeObjectIndex].Start();
 
@@ -4902,7 +4918,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 					localPos.x = 0;
 					localPos.z = 0;
 					
-					billBoard->StartDestPath(worldPos, localPos, destPos, size, "SkillTripleImpactParticle.ini", 800);
+					billBoard->StartDestPath(worldPos, localPos, destPos, size, "SkillTripleImpactParticle.ini", mortalBlow ? 1600 : 800);
 					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], billBoard, index)) return FALSE;
 					EffectTimeObjectBuffer[timeObjectIndex].Start();
 				}
@@ -4934,8 +4950,8 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 				primitiveBillBoard->SetPhysics(physicsParticle, PRIMITIVE_DEFAULT_RECT_PARTICLE);
 				
 				POINT size;
-				size.x = 9;
-				size.y = 9;
+				size.x = mortalBlow ? 18 : 9;
+				size.y = mortalBlow ? 18 : 9;
 				primitiveBillBoard->SetSize(size);
 				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], primitiveBillBoard, 0)) return FALSE;
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
@@ -7350,8 +7366,13 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 
 		//Mechanic-Bomb용..
 		case EFFECT_FIRE_HIT1:
+		case MONSTER_IBOMBER_SHOT:
 		{
-			SetDynLight( x, y, z, 255, 50, 50, 255, 250, 1);
+			const bool bomber = effectType == MONSTER_IBOMBER_SHOT;
+			if(bomber)
+				SetDynLight( x, y, z, 20, 20, 20, 255, 100, 1);
+			else
+				SetDynLight( x, y, z, 255, 50, 50, 255, 250, 1);
 			
 			int timeObjectIndex = EmptyTimeObjectBufferIndex();
 			if(timeObjectIndex == -1)
@@ -7370,7 +7391,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 					currentPos.x = x;
 					currentPos.y = y;
 					currentPos.z = z;
-					primitiveBillBoard->StartPath(currentPos, "ParticleMeteo1.ini", ANI_LOOP);
+					primitiveBillBoard->StartPath(currentPos, bomber ? "MonsterIBomberHit_Scatter.ini" : "ParticleMeteo1.ini", ANI_LOOP);
 					
 					int ang = EffectRandom()%ANGLE_360;
 					HoPhysicsParticle *physicsParticle = new HoPhysicsParticle();
@@ -7427,7 +7448,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 					localPos.x = int(sinf( RandomPitch)*85.f * cosf(RandomYaw)*85.f);
 					localPos.z = int(sinf( RandomPitch)*85.f * sinf(RandomYaw)*85.f);
 					
-					billBoard->StartDestPath(worldPos, localPos, destPos, size, "ParticleMeteo2.ini", 600);
+					billBoard->StartDestPath(worldPos, localPos, destPos, size, bomber ? "MonsterIBomberHit_Line.ini" : "ParticleMeteo2.ini", 600);
 					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(billBoard, index*EffectRandom()%15))
 					{
 						delete billBoard;
@@ -7441,14 +7462,18 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 			
 			
 			HoPrimitiveBillboard *extPrimitive = new HoPrimitiveBillboard();
-			extPrimitive->StartBillRect(x, y, z, "MechanicBomb1.ini", ANI_ONE);
+			extPrimitive->StartBillRect(x, y, z, bomber ? "MonsterIBomberHit_Bomb1.ini" : "MechanicBomb1.ini", ANI_ONE);
+			if(bomber && level == 10)
+				extPrimitive->SetSize(POINT{35, 35});
 			
 			if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], extPrimitive, 0)) return FALSE;
 			EffectTimeObjectBuffer[timeObjectIndex].Start();
 
 			
 			extPrimitive = new HoPrimitiveBillboard();
-			extPrimitive->StartBillRect(x, y, z, "MechanicBomb2.ini", ANI_ONE);
+			extPrimitive->StartBillRect(x, y, z, bomber ? "MonsterIBomberHit_Bomb2.ini" : "MechanicBomb2.ini", ANI_ONE);
+			if(bomber && level == 10)
+				extPrimitive->SetSize(POINT{35, 35});
 			
 			if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], extPrimitive, 0)) return FALSE;
 			EffectTimeObjectBuffer[timeObjectIndex].Start();
@@ -7457,8 +7482,15 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 
 		//Meteo용..
 		case EFFECT_FIRE_HIT2:
+		case MONSTER_INFERNO_HIT1:
+		case MONSTER_WLORD_HIT1:
 		{
-			SetDynLight( x, y, z, 255, 50, 50, 255, 200 , 1);
+			const bool witchLord = effectType == MONSTER_WLORD_HIT1;
+			const bool inferno = effectType == MONSTER_INFERNO_HIT1;
+			if(witchLord)
+				SetDynLight( x, y, z, 50, 50, 255, 255, 200 , 1);
+			else
+				SetDynLight( x, y, z, 255, 50, 50, 255, 200 , 1);
 			objIndex = EmptyZSortBufferIndex();
 			if(objIndex == -1)
 				return FALSE;
@@ -7477,7 +7509,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 					currentPos.x = x;
 					currentPos.y = y;
 					currentPos.z = z;
-					primitiveBillBoard->StartPath(currentPos, "ParticleMeteo1.ini", ANI_LOOP);
+					primitiveBillBoard->StartPath(currentPos, witchLord ? "ParticleWitchLord1.ini" : inferno ? "ParticleMeteo4.ini" : "ParticleMeteo1.ini", ANI_LOOP);
 					
 					int ang = EffectRandom()%ANGLE_360;
 					HoPhysicsParticle *physicsParticle = new HoPhysicsParticle();
@@ -7536,7 +7568,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 					localPos.x = int(sinf( RandomPitch)*80.f * cosf(RandomYaw)*80.f);
 					localPos.z = int(sinf( RandomPitch)*80.f * sinf(RandomYaw)*80.f);
 					
-					billBoard->StartDestPath(worldPos, localPos, destPos, size, "ParticleMeteo2.ini", 700);
+					billBoard->StartDestPath(worldPos, localPos, destPos, size, witchLord ? "ParticleWitchLord2.ini" : inferno ? "ParticleMeteo5.ini" : "ParticleMeteo2.ini", 700);
 					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(billBoard, index*EffectRandom()%20))
 					{
 						delete billBoard;
@@ -7551,7 +7583,7 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 			for ( int index = 0; index < 3; index++ )
 			{
 				HoPrimitiveBillboard *extPrimitive = new HoPrimitiveBillboard();
-				extPrimitive->StartBillRect(x+EffectRandom()%2800*index, y, z+EffectRandom()%2800*index, "Meteo1.ini", ANI_ONE);
+				extPrimitive->StartBillRect(x+EffectRandom()%2800*index, y, z+EffectRandom()%2800*index, witchLord ? "Meteo4.ini" : inferno ? "Meteo2.ini" : "Meteo1.ini", ANI_ONE);
 				
 				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(extPrimitive, index*EffectRandom()%7))
 				{
@@ -8255,6 +8287,7 @@ int HoEffectMgr::StartMonsterDest(POINT3D current, POINT3D dest, POINT3D angle, 
 	switch(effectType)
 	{
 		case MONSTER_SHADOW_SHOT1:
+		case MONSTER_DMYSTERY_SHOT2:
 		{
 			int timeObjectIndex = EmptyTimeObjectBufferIndex();
 			if(timeObjectIndex == -1)
@@ -8264,7 +8297,7 @@ int HoEffectMgr::StartMonsterDest(POINT3D current, POINT3D dest, POINT3D angle, 
 			if(effectMove != NULL)
 			{
 				dest.y -= 5000;
-				effectMove->Start(current, dest, PatObj[24], MONSTER_SHADOW_SHOT1);
+				effectMove->Start(current, dest, PatObj[24], effectType);
 				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(effectMove, 0))
 				{
 					delete effectMove;
@@ -8629,6 +8662,7 @@ int HoEffectMgr::StartMonsterDest(POINT3D current, POINT3D dest, int effectType)
 
 		//ktj : 블랙홀모양  =========================================================start
 		case MONSTER_IMP_SHOT3:
+		case MONSTER_DMYSTERY_SHOT1:
 		{
 			int timeObjectIndex = EmptyTimeObjectBufferIndex();
 			if(timeObjectIndex == -1)
@@ -8656,12 +8690,13 @@ int HoEffectMgr::StartMonsterDest(POINT3D current, POINT3D dest, int effectType)
 																			//다른색을쓰기위해 MaterialNum[3]으로바꿈.
 					//particleSystem->Start(currentPos.x, currentPos.y, currentPos.z, MaterialNum[2], MONSTER_IMP_SHOT2);
 					//particleSystem->Start(currentPos.x, currentPos.y, currentPos.z, MaterialNum[3], MONSTER_IMP_SHOT2);
-					particleSystem->Start(currentPos.x, currentPos.y, currentPos.z, MaterialNum[7], MONSTER_IMP_SHOT3);
+					const bool mystery = effectType == MONSTER_DMYSTERY_SHOT1;
+					particleSystem->Start(currentPos.x, currentPos.y, currentPos.z, MaterialNum[mystery ? 9 : 7], effectType);
 					
 
 					//ktj : 임시
 					//tracker->Start(currentPos, destPos, effectType, particleSystem);
-					tracker->Start(currentPos, destPos, MONSTER_IMP_SHOT3, particleSystem);
+					tracker->Start(currentPos, destPos, effectType, particleSystem);
 					
 
 					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], tracker, 0)) return FALSE;
@@ -8678,6 +8713,8 @@ int HoEffectMgr::StartMonsterDest(POINT3D current, POINT3D dest, int effectType)
 
 
 		case MONSTER_PIGON_SHOT1:
+		case MONSTER_INFERNO_SHOT1:
+		case MONSTER_WLORD_SHOT1:
 		{
 			int timeObjectIndex = EmptyTimeObjectBufferIndex();
 			if(timeObjectIndex == -1)
@@ -8703,7 +8740,7 @@ int HoEffectMgr::StartMonsterDest(POINT3D current, POINT3D dest, int effectType)
 					
 					//effectPower->Start(current.x, current.y, current.z, ANI_LOOP);
 					
-					particleSystem->Start(currentPos.x, currentPos.y, currentPos.z, MaterialNum[1], MONSTER_PIGON_SHOT1);
+					particleSystem->Start(currentPos.x, currentPos.y, currentPos.z, MaterialNum[1], effectType);
 					tracker->Start(currentPos, destPos, effectType, particleSystem);
 					
 					//tracker->Start(currentPos, destPos, SKILL_MONSTER_FIRE1, effectPower);
@@ -9382,6 +9419,7 @@ int HoEffectMgr::StartMonster(POINT3D current, int effectType)
 
 		//ktj : 몬스터의 검은기운이 타오르는 것을 표현하기위해 새로만듦.====================start
 		case MONSTER_PIGON_PARTICLE2:
+		case MONSTER_INFERNO_PARTICLE1:
 		{
 			int objIndex = -1;
 			int timeObjectIndex = EmptyTimeObjectBufferIndex();
@@ -9389,7 +9427,7 @@ int HoEffectMgr::StartMonster(POINT3D current, int effectType)
 				return FALSE;
 
 			HoPrimitiveBillboard *primitiveBillBoard = new HoPrimitiveBillboard();
-			primitiveBillBoard->StartPath(current, "FireParticle2.ini", ANI_LOOP);	//ktj : 검은색파티클
+			primitiveBillBoard->StartPath(current, effectType == MONSTER_INFERNO_PARTICLE1 ? "FireParticle3.ini" : "FireParticle2.ini", ANI_LOOP);	//ktj : 검은색파티클
 			
 			//ktj : 새로만듦
 			int ang = EffectRandom()%ANGLE_360;	//원본
@@ -9431,13 +9469,14 @@ int HoEffectMgr::StartMonster(POINT3D current, int effectType)
 
 
 		case MONSTER_PIGON_POWER1:
+		case MONSTER_INFERNO_POWER1:
 		{
 			int timeObjectIndex = EmptyTimeObjectBufferIndex();
 			if(timeObjectIndex == -1)
 				return FALSE;
 			
 			HoEffectPower *effectPower = new HoEffectPower();
-			effectPower->Start(current.x, current.y, current.z,  1);	//ktj : 1 -> power1.ini
+			effectPower->Start(current.x, current.y, current.z, effectType == MONSTER_INFERNO_POWER1 ? 3 : 1);	//ktj : 1 -> power1.ini
 			
 			if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], effectPower, 0)) return FALSE;
 			EffectTimeObjectBuffer[timeObjectIndex].Start();
@@ -9568,6 +9607,7 @@ int HoEffectMgr::StartMonster(POINT3D current, int effectType)
 
 		case MONSTER_IMP_HIT1:
 		case MONSTER_IMP_HIT2:		//ktj : 추가
+		case MONSTER_DMYSTERY_HIT1:
 		case MONSTER_IMP_HIT3:		//ktj : 추가
 		{
 			int index ;
@@ -9591,6 +9631,8 @@ int HoEffectMgr::StartMonster(POINT3D current, int effectType)
 			if(effectType == MONSTER_IMP_HIT3) {								//KTJ : 크기를 따로넣을수있음.
 				primitiveBillBoard->StartBillRect(current.x, current.y, current.z, 60,60, "blackhole.ini", ANI_ONE);
 			}
+			if(effectType == MONSTER_DMYSTERY_HIT1)
+				primitiveBillBoard->StartBillRect(current.x, current.y, current.z, 60,60, "RBlackHole.ini", ANI_ONE);
 
 
 
@@ -9601,7 +9643,7 @@ int HoEffectMgr::StartMonster(POINT3D current, int effectType)
 
 
 			//ktj : MONSTER_IMP_HIT3은 검은기운이 나오므로 빨간색의 터지는 부분이 있으면 안되기 때문에 실행안함
-			if(effectType != MONSTER_IMP_HIT3) 
+			if(effectType != MONSTER_IMP_HIT3 && effectType != MONSTER_DMYSTERY_HIT1) 
 			{
 			
 			for(index = 0; index < 3; index++)	//빨갛게 터지는 부분임.
@@ -9652,7 +9694,7 @@ int HoEffectMgr::StartMonster(POINT3D current, int effectType)
 					currentPos.x = current.x;
 					currentPos.y = current.y;
 					currentPos.z = current.z;
-					primitiveBillBoard->StartPath(currentPos, "ParticleMeteo1_blue.ini", ANI_LOOP);
+					primitiveBillBoard->StartPath(currentPos, effectType == MONSTER_DMYSTERY_HIT1 ? "ParticleMeteo1_red.ini" : "ParticleMeteo1_blue.ini", ANI_LOOP);
 					
 					int ang = EffectRandom()%ANGLE_360;
 					HoPhysicsParticle *physicsParticle = new HoPhysicsParticle();
@@ -10080,7 +10122,7 @@ int HoEffectTracker::Main()
 		//ktj : 추가
 		(SkillCode == MONSTER_MEPHIT_SHOT2) ||
 		//ktj : 추가함.
-		(SkillCode == MONSTER_IMP_SHOT2) || (SkillCode == MONSTER_IMP_SHOT3)  
+		(SkillCode == MONSTER_IMP_SHOT2) || (SkillCode == MONSTER_IMP_SHOT3) || (SkillCode == MONSTER_INFERNO_SHOT1) || (SkillCode == MONSTER_WLORD_SHOT1) || (SkillCode == MONSTER_DMYSTERY_SHOT1)  
 		// 박철호 추가
 		|| (SkillCode == MONSTER_FORZENMIST_SHOT1) || (SkillCode == MONSTER_FORZENMIST_SHOT2)  
 		|| (SkillCode == EFFECT_FIRE_CRACKER )			// 박철호 추가 (폭죽)
@@ -10131,6 +10173,13 @@ int HoEffectTracker::Main()
 					StartEffect( currentPos.x, currentPos.y, currentPos.z, EFFECT_FIRE_HIT2 );
 					esPlaySound( esSOUND_FIGON_IMPACT , GetDistVolume(currentPos.x, currentPos.y, currentPos.z) );
 				}
+				if(SkillCode == MONSTER_INFERNO_SHOT1 || SkillCode == MONSTER_WLORD_SHOT1)
+				{
+					EffectObj->SetState(FALSE);
+					StartFlag = FALSE;
+					StartEffect( currentPos.x, currentPos.y, currentPos.z, SkillCode == MONSTER_INFERNO_SHOT1 ? MONSTER_INFERNO_HIT1 : MONSTER_WLORD_HIT1, 1 );
+					esPlaySound( esSOUND_FIGON_IMPACT , GetDistVolume(currentPos.x, currentPos.y, currentPos.z) );
+				}
 				liveCount = 0;
 				liveFlag = FALSE;
 				StartFlag = FALSE;
@@ -10145,6 +10194,8 @@ int HoEffectTracker::Main()
 				//ktj : 추가
 				if(SkillCode == MONSTER_IMP_SHOT3)
 					StartEffectMonster( currentPos.x, currentPos.y, currentPos.z, MONSTER_IMP_HIT3);
+				if(SkillCode == MONSTER_DMYSTERY_SHOT1)
+					StartEffectMonster( currentPos.x, currentPos.y, currentPos.z, MONSTER_DMYSTERY_HIT1);
 				
 
 
@@ -10228,7 +10279,7 @@ int HoEffectTracker::Main()
 
 	//ktj : 클라스변수로교체함.
 	//static int IMP_SHOT3_liveCount = 0;
-	if( SkillCode == MONSTER_IMP_SHOT3 )
+	if( SkillCode == MONSTER_IMP_SHOT3 || SkillCode == MONSTER_DMYSTERY_SHOT1 )
 	{
 		IMP_SHOT3_liveCount++;
 		IMP_SHOT3_liveCount &= 0x03;
@@ -10345,6 +10396,7 @@ int HoEffectTracker::Start(POINT3D currentPos, POINT3D destPos, int skillCode, H
 		|| (SkillCode == MONSTER_IMP_SHOT1) || (SkillCode == MONSTER_MEPHIT_SHOT1) 
 		|| (SkillCode == MONSTER_MEPHIT_SHOT2)	//ktj : 추가
 		|| (SkillCode == MONSTER_IMP_SHOT2)		//ktj : 추가
+		|| (SkillCode == MONSTER_INFERNO_SHOT1) || (SkillCode == MONSTER_WLORD_SHOT1) || (SkillCode == MONSTER_DMYSTERY_SHOT1)
 		|| (SkillCode == MONSTER_IMP_SHOT3)		//ktj : 추가
 		|| (SkillCode == MONSTER_FORZENMIST_SHOT1)	// 박철호 추가
 		|| (SkillCode == MONSTER_FORZENMIST_SHOT2)	// 박철호 추가
@@ -10369,7 +10421,8 @@ int HoEffectTracker::Start(POINT3D currentPos, POINT3D destPos, int skillCode, H
 		
 		float length = (float)sqrt(vx*vx+vz*vz+vy*vy);
 		
-		if(SkillCode == MONSTER_PIGON_SHOT1 || SkillCode == MONSTER_FORZENMIST_SHOT1 || SkillCode == MONSTER_FORZENMIST_SHOT2)
+		if(SkillCode == MONSTER_PIGON_SHOT1 || SkillCode == MONSTER_FORZENMIST_SHOT1 || SkillCode == MONSTER_FORZENMIST_SHOT2 ||
+			SkillCode == MONSTER_INFERNO_SHOT1 || SkillCode == MONSTER_WLORD_SHOT1)
 		{
 			Vx += vx/length*1500;
 			Vy += vy/length*1500;
@@ -10390,7 +10443,7 @@ int HoEffectTracker::Start(POINT3D currentPos, POINT3D destPos, int skillCode, H
 			Vz += vz/length*1300;
 		}
 		//ktj : 추가
-		else if(SkillCode == MONSTER_IMP_SHOT3)
+		else if(SkillCode == MONSTER_IMP_SHOT3 || SkillCode == MONSTER_DMYSTERY_SHOT1)
 		{
 			
 			Vx += vx/length*1000;
@@ -10862,7 +10915,7 @@ int HoNewEffectMove::Start(POINT3D curPos, POINT3D destPos, std::shared_ptr<cons
 	
 	SkillCode = skillCode;
 	
-	if(SkillCode == MONSTER_SHADOW_SHOT1)
+	if(SkillCode == MONSTER_SHADOW_SHOT1 || SkillCode == MONSTER_DMYSTERY_SHOT2)
 	{
 		GetRadian3D( int(WorldX+LocalX), int(WorldY+LocalY), int(WorldZ+LocalZ), DestPos.x, DestPos.y, DestPos.z);
 		Angle.x = GeoResult_X;
@@ -10898,8 +10951,9 @@ int HoNewEffectMove::Start(POINT3D curPos, POINT3D destPos, std::shared_ptr<cons
 		data.x = int(WorldX+LocalX);
 		data.y = int(WorldY+LocalY);
 		data.z = int(WorldZ+LocalZ);
-		PartEmitterID = g_NewParticleMgr.Start("ShadowParticle1", data);
-		PartEmitterIDExt = g_NewParticleMgr.Start("ShadowParticle2", data);
+		const bool mystery = SkillCode == MONSTER_DMYSTERY_SHOT2;
+		PartEmitterID = g_NewParticleMgr.Start(mystery ? "DMysteryParticle1" : "ShadowParticle1", data);
+		PartEmitterIDExt = g_NewParticleMgr.Start(mystery ? "DMysteryParticle2" : "ShadowParticle2", data);
 	}
 
 	if(SkillCode == MONSTER_DMACHINE_MISSILE1)
@@ -11023,7 +11077,7 @@ int HoNewEffectMove::Main()
 	if(StartFlag == FALSE)
 		return FALSE;
 	
-	if(SkillCode == MONSTER_SHADOW_SHOT1)
+	if(SkillCode == MONSTER_SHADOW_SHOT1 || SkillCode == MONSTER_DMYSTERY_SHOT2)
 	{
 		if(CurrentFrame >= 160 * 10)
 		{
@@ -11049,7 +11103,7 @@ int HoNewEffectMove::Main()
 
 				
 				SetDynLight( DestPos.x, DestPos.y, DestPos.z, 255, 100, 50, 255, 250, 2);
-				g_NewParticleMgr.StartOneShot("DMachineParticle2", data);
+				g_NewParticleMgr.StartOneShot(SkillCode == MONSTER_DMYSTERY_SHOT2 ? "DMysterySkill" : "DMachineParticle2", data);
 				g_NewParticleMgr.StartOneShot("ShadowMagic1", data);
 
 				if(PartEmitterID != -1)
@@ -11933,6 +11987,19 @@ int InitEffect()
 	AnimDataMgr.ImageLoad("Effect\\ImageData\\SkillExtremeShieldSmall.ini");
 	AnimDataMgr.ImageLoad("Effect\\ImageData\\SkillExtremeShieldParticle.ini");
 	AnimDataMgr.ImageLoad("Effect\\ImageData\\Meteo1.ini");
+	AnimDataMgr.ImageLoad("Effect\\ImageData\\Meteo2.ini");
+	AnimDataMgr.ImageLoad("Effect\\ImageData\\Meteo4.ini");
+	AnimDataMgr.ImageLoad("Effect\\ImageData\\ParticleMeteo4.ini");
+	AnimDataMgr.ImageLoad("Effect\\ImageData\\ParticleMeteo5.ini");
+	AnimDataMgr.ImageLoad("Effect\\ImageData\\ParticleWitchLord1.ini");
+	AnimDataMgr.ImageLoad("Effect\\ImageData\\ParticleWitchLord2.ini");
+	AnimDataMgr.ImageLoad("Effect\\ImageData\\ParticleMeteo1_red.ini");
+	AnimDataMgr.ImageLoad("Effect\\ImageData\\rblackhole.ini");
+	AnimDataMgr.ImageLoad("Effect\\ImageData\\Power3.ini");
+	AnimDataMgr.ImageLoad("Effect\\ImageData\\FireParticle3.ini");
+	AnimDataMgr.ImageLoad("Effect\\ImageData\\MonsterIBomberHit_Bomb.ini");
+	AnimDataMgr.ImageLoad("Effect\\ImageData\\MonsterIBomberHit_Line.ini");
+	AnimDataMgr.ImageLoad("Effect\\ImageData\\MonsterIBomberHit_Scatter.ini");
 	AnimDataMgr.ImageLoad("Effect\\ImageData\\ParticleMeteo1.ini");
 	AnimDataMgr.ImageLoad("Effect\\ImageData\\SkillUp1.ini");
 	AnimDataMgr.ImageLoad("Effect\\ImageData\\Return1.ini");
@@ -12035,6 +12102,20 @@ int InitEffect()
 	AnimDataMgr.SequenceLoad("Effect\\AnimationData\\SkillExtremeShieldSmall.ini");
 	AnimDataMgr.SequenceLoad("Effect\\AnimationData\\SkillExtremeShieldParticle.ini");
 	AnimDataMgr.SequenceLoad("Effect\\AnimationData\\Meteo1.ini");
+	AnimDataMgr.SequenceLoad("Effect\\AnimationData\\Meteo2.ini");
+	AnimDataMgr.SequenceLoad("Effect\\AnimationData\\Meteo4.ini");
+	AnimDataMgr.SequenceLoad("Effect\\AnimationData\\ParticleMeteo4.ini");
+	AnimDataMgr.SequenceLoad("Effect\\AnimationData\\ParticleMeteo5.ini");
+	AnimDataMgr.SequenceLoad("Effect\\AnimationData\\ParticleWitchLord1.ini");
+	AnimDataMgr.SequenceLoad("Effect\\AnimationData\\ParticleWitchLord2.ini");
+	AnimDataMgr.SequenceLoad("Effect\\AnimationData\\ParticleMeteo1_red.ini");
+	AnimDataMgr.SequenceLoad("Effect\\AnimationData\\RBlackHole.ini");
+	AnimDataMgr.SequenceLoad("Effect\\AnimationData\\Power3.ini");
+	AnimDataMgr.SequenceLoad("Effect\\AnimationData\\FireParticle3.ini");
+	AnimDataMgr.SequenceLoad("Effect\\AnimationData\\MonsterIBomberHit_Bomb1.ini");
+	AnimDataMgr.SequenceLoad("Effect\\AnimationData\\MonsterIBomberHit_Bomb2.ini");
+	AnimDataMgr.SequenceLoad("Effect\\AnimationData\\MonsterIBomberHit_Line.ini");
+	AnimDataMgr.SequenceLoad("Effect\\AnimationData\\MonsterIBomberHit_Scatter.ini");
 	AnimDataMgr.SequenceLoad("Effect\\AnimationData\\ParticleMeteo1.ini");
 	AnimDataMgr.SequenceLoad("Effect\\AnimationData\\SkillUp1.ini");
 	AnimDataMgr.SequenceLoad("Effect\\AnimationData\\Return1.ini");
@@ -12653,6 +12734,7 @@ int InitEffect()
 	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\S5_Pr_BlessingKrishna.part");
 	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\S5_Pr_BlessingKrishna_Effect.part");
 	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Skill5MagicianPrimaIgnisShot.part");
+	MonsterParticles::LoadScripts();
 
 #ifdef _EFFECT_RES_LOADING_
 	if(HoEffectResLoadingFlag)

@@ -28,6 +28,7 @@
 #include "app/sinLinkHeader.h"
 
 #include "presentation/audio/effectsnd.h"
+#include "presentation/effects/MonsterParticles.h"
 #include "game/world/playsub.h"
 #include "game/skills/SkillSub.h"
 #include "Language/language.h"
@@ -110,6 +111,7 @@ int smCHAR::FormSetPlayerInfo()
 
 		switch( smCharInfo.dwCharSoundCode ) {
 		case snCHAR_SOUND_FIGON:
+		case snCHAR_SOUND_INFERNO:
 			//파이곤 손에 불 붙이기
 			if ( BodyModel ) {
 				HvLeftHand.Socket = BodyModel->model->FindNode( "Bip01 L Finger1" );
@@ -162,6 +164,7 @@ int smCHAR::FormSetPlayerInfo()
 			break;
 
 		case snCHAR_SOUND_SHADOW:
+		case snCHAR_SOUND_DMYSTERY:
 			//쉐도우
 			if ( BodyModel ) {
 				HvLeftHand.Socket = BodyModel->model->FindNode( "Bip01 L UpperArm" );
@@ -273,6 +276,7 @@ int smCHAR::FormSetPlayerInfo()
 			}
 			break;
 		}
+		MonsterParticles::StartBody( this );
 
 
 
