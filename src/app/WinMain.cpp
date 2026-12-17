@@ -2655,8 +2655,6 @@ int InitD3D(HWND hWnd)
 
 	renderDevice.Flip();
 
-	Sleep(600);
-
 	if (LogoImage) LogoImage->Release();
 
 	InitSoundEffect( hwnd );	//Sound Initialization

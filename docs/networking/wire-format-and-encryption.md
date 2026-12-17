@@ -89,7 +89,8 @@ calls `bind()` then `listen(MAX_PENDING_CONNECTS=32)` and registers `WSAAsyncSel
 
 1. Calls `accept()`.
 2. Registers the new socket for `FD_READ | FD_WRITE | FD_CLOSE` via `WSAAsyncSelect`.
-3. Sets receive buffer = send buffer = `65536` bytes via `setsockopt(SO_RCVBUF / SO_SNDBUF)`.
+3. Sets receive buffer = send buffer = `65536` bytes via `setsockopt(SO_RCVBUF / SO_SNDBUF)` and
+   `TCP_NODELAY` (`SetNoDelay`), so small packets leave without Nagle's coalescing delay.
 4. Initialises encryption counters (`EncPacketSendCount = 0x0010`, `EncPacketRecvCount = 0`).
 5. Calls `ConnectPlayer(MyPoint)` → ultimately `Serv_ConnectPlayer()` (`src/Server/OnSever.cpp`).
 
@@ -318,6 +319,9 @@ setsockopt(sock, SOL_SOCKET, SO_SNDBUF, &sockBufferSize, ...);
 // client connect path — src/network/transport/smwsock.cpp
 sockBufferSizeRecv = 16384;
 sockBufferSizeSend = 32768;
+
+// both paths
+SetNoDelay(sock);   // setsockopt(IPPROTO_TCP, TCP_NODELAY, 1)
 ```
 
 ### 5.6 Dispatch: SWM_RECVSUCCESS → RecvPlayData

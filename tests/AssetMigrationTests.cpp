@@ -504,6 +504,12 @@ void ContentPaths(const std::filesystem::path &directory)
         smLib3d::Load(content / "Model.SMD", options).asset.textures[0].sourcePath == "mixedcase/color.png",
         "PNG publication or reload lost the authored texture identity");
 
+    // A file created after a lookup missed it resolves: the directory's folded-name index follows the directory.
+    Reject([&] { smLib3d::Load(directory / "mixedcase" / "late.smd", options); }, "A missing model loaded");
+    smLib3d::Save(content / "LATE.SMD", asset);
+    Require(smLib3d::Load(directory / "mixedcase" / "late.smd", options).asset.name == "case-resolution",
+        "A model created after a missed lookup does not resolve");
+
     // Coverage is authored semantics, so publishing RGBA as PNG must not erase
     // the TGA layer classification used by the Priston material passes.
     std::vector<unsigned char> tga(18, 0);

@@ -156,6 +156,13 @@ std::atomic<DWORD> smConnectionSerial{0};
 // Workers never close a socket themselves: the owner thread runs the regular
 // FD_CLOSE path, which also releases the player session. The serial rejects a
 // message that arrives after the slot was reused by a later connection.
+// Small packets (attacks, commands) go out at once instead of waiting for Nagle's coalescing.
+static void SetNoDelay( SOCKET sock )
+{
+	int enabled = 1;
+	setsockopt( sock , IPPROTO_TCP , TCP_NODELAY , (char *)&enabled , sizeof(enabled) );
+}
+
 static void PostSocketClosed( smWINSOCK *lpsmSock )
 {
 	PostMessage( hMsgWnd , SWM_SOCKETCLOSED , reinterpret_cast<WPARAM>(lpsmSock) ,
@@ -1320,6 +1327,7 @@ int smWINSOCK::mesAccept( WPARAM wParam , LPARAM lParam )
 
 		setsockopt( sock , SOL_SOCKET , SO_RCVBUF , (char *)&sockBufferSize , sizeof(sockBufferSize));
 		setsockopt( sock , SOL_SOCKET , SO_SNDBUF , (char *)&sockBufferSize , sizeof(sockBufferSize));
+		SetNoDelay( sock );
 
 		return TRUE;
 
@@ -1484,6 +1492,7 @@ int smWINSOCK::AttachSock( SOCKET connected , const char *szIP , WORD port )
 #endif
 	setsockopt( sock , SOL_SOCKET , SO_RCVBUF , (char *)&sockBufferSizeRecv , sizeof(sockBufferSizeRecv));
 	setsockopt( sock , SOL_SOCKET , SO_SNDBUF , (char *)&sockBufferSizeSend , sizeof(sockBufferSizeSend));
+	SetNoDelay( sock );
 
 /*
 	getsockopt( sock , SOL_SOCKET , SO_RCVBUF , (char *)&sockBufferSize , &sockBuffLen );

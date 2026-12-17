@@ -80,7 +80,9 @@ successive authoring-path suffixes under the explicit content root. An absolute
 reference (the original artist's drive, e.g. `C:\Documents and Settings\...`)
 is never opened as such; only its filename and suffixes are tried. Separator
 normalization and case-insensitive sibling lookup preserve the existing import
-policy. Ambiguous case matches and filesystem access failures propagate;
+policy. The sibling lookup lists a directory once into an index of folded names
+(`FoldedEntries`, `src/smLib3d/src/Library.cpp`) and lists it again only when the
+directory's modification time changes, so a missing file costs a lookup, not a scan. Ambiguous case matches and filesystem access failures propagate;
 missing references return an empty path. Invalid legacy bytes in an authoring
 prefix do not prevent trying valid filename/suffix candidates. This API does
 not write files or decode pixels; final opening still uses `DecodeImageFile`

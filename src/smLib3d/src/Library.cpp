@@ -3,9 +3,12 @@
 #include "Schema.h"
 
 #include <iomanip>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <sstream>
+#include <unordered_map>
+#include <vector>
 
 namespace smLib3d
 {
@@ -16,6 +19,46 @@ std::mutex &PathLock(const std::filesystem::path &path)
 	static std::array<std::mutex, 64> locks;
 	const auto key = detail::Fold(std::filesystem::absolute(path).lexically_normal().generic_u8string());
 	return locks[std::hash<std::string>{}(key) % locks.size()];
+}
+
+// The entries of a directory whose folded name is the given one. Each directory is listed once and listed again
+// only when its modification time changes, so a missing sibling costs a lookup instead of a scan.
+std::vector<std::filesystem::path> FoldedEntries(const std::filesystem::path &directory, const std::string &folded)
+{
+	using Names = std::unordered_multimap<std::string, std::filesystem::path>;
+	struct Listing
+	{
+		std::filesystem::file_time_type stamp;
+		std::shared_ptr<const Names> names;
+	};
+	static std::mutex lock;
+	static std::unordered_map<std::string, Listing> listings;
+
+	std::error_code error;
+	const auto key = std::filesystem::absolute(directory, error).lexically_normal().generic_u8string();
+	const auto stamp = std::filesystem::last_write_time(directory, error);
+
+	std::shared_ptr<const Names> names;
+	{
+		std::lock_guard<std::mutex> guard(lock);
+		const auto existing = listings.find(key);
+		if (!error && existing != listings.end() && existing->second.stamp == stamp) names = existing->second.names;
+	}
+	if (!names)
+	{
+		auto listed = std::make_shared<Names>();
+		for (const auto &entry : std::filesystem::directory_iterator(directory))
+			listed->emplace(detail::Fold(entry.path().filename().u8string()), entry.path().filename());
+		names = listed;
+		std::lock_guard<std::mutex> guard(lock);
+		if (error) listings.erase(key);
+		else listings.insert_or_assign(key, Listing{stamp, names});
+	}
+
+	std::vector<std::filesystem::path> matches;
+	const auto range = names->equal_range(folded);
+	for (auto it = range.first; it != range.second; ++it) matches.push_back(directory / it->second);
+	return matches;
 }
 
 std::filesystem::path ExistingSibling(const std::filesystem::path &path)
@@ -39,16 +82,16 @@ std::filesystem::path ExistingSibling(const std::filesystem::path &path)
 			return {};
 		}
 	}
-	const auto name = detail::Fold(path.filename().u8string());
 	std::filesystem::path found;
-	for (const auto &entry : std::filesystem::directory_iterator(directory))
+	for (const auto &candidate : FoldedEntries(directory, detail::Fold(path.filename().u8string())))
 	{
-		// A missing sibling must not query unrelated entries (for example a
-		// Windows temporary-directory socket whose status cannot be opened).
-		if (detail::Fold(entry.path().filename().u8string()) == name && (entry.is_regular_file() || entry.is_directory()))
+		// Only entries of the folded name are queried: an unrelated entry (for example a Windows
+		// temporary-directory socket) may have a status that cannot be opened.
+		std::error_code error;
+		if (std::filesystem::is_regular_file(candidate, error) || std::filesystem::is_directory(candidate, error))
 		{
 			detail::Require(found.empty(), "Ambiguous asset filename: " + path.u8string());
-			found = entry.path();
+			found = candidate;
 		}
 	}
 	return found;
