@@ -50,6 +50,11 @@ struct Kernels
     // boneBoxBounds for count boxes, one per lane: box i's bone transform is palette + bones[i] * 12, its bounds the
     // three arrays of boxMinimum and boxMaximum; its result goes to the three arrays of low and high, and valid[i]
     // becomes 1 when it is finite and ordered, else 0.
+    // A row of a GDI text bitmap (BGRA) as RGBA: the background sentinel 0xff000000 becomes transparent black, any
+    // other pixel opaque with red and blue swapped; first and last become the first inked pixel and one past the last
+    // (equal when the row has no ink).
+    void (*convertTextRow)(const std::uint32_t *bgra, std::uint32_t *rgba, std::size_t count, std::size_t *first,
+        std::size_t *last) = nullptr;
     void (*boneBoxesBounds)(const float *palette, const std::uint32_t *bones, const float *const *boxMinimum,
         const float *const *boxMaximum, std::size_t count, float *const *low, float *const *high,
         std::uint8_t *valid) = nullptr;

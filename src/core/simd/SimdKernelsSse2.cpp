@@ -158,8 +158,55 @@ void BoxesIntersectPlanes6(const PlaneSet6 &planes, const float *const *bounds, 
     }
 }
 
+// Four pixels per register; red and blue swap by shifts and masks (SSE2 has no byte shuffle).
+void ConvertTextRow(const std::uint32_t *bgra, std::uint32_t *rgba, std::size_t count, std::size_t *first,
+    std::size_t *last)
+{
+    const __m128i sentinel = _mm_set1_epi32(static_cast<int>(0xff000000u));
+    const __m128i green = _mm_set1_epi32(0xff00), low = _mm_set1_epi32(0xff);
+    std::size_t begin = 0, end = 0, index = 0;
+    bool found = false;
+    for (; index + 4 <= count; index += 4)
+    {
+        const __m128i pixel = _mm_loadu_si128(reinterpret_cast<const __m128i *>(bgra + index));
+        const __m128i background = _mm_cmpeq_epi32(pixel, sentinel);
+        const __m128i color = _mm_or_si128(_mm_or_si128(_mm_slli_epi32(_mm_and_si128(pixel, low), 16),
+            _mm_and_si128(pixel, green)), _mm_and_si128(_mm_srli_epi32(pixel, 16), low));
+        _mm_storeu_si128(reinterpret_cast<__m128i *>(rgba + index),
+            _mm_or_si128(color, _mm_andnot_si128(background, sentinel)));
+        const unsigned ink = ~static_cast<unsigned>(_mm_movemask_ps(_mm_castsi128_ps(background))) & 0xfu;
+        if (ink)
+        {
+            if (!found)
+            {
+                begin = index + static_cast<std::size_t>(LowestBit(ink));
+                found = true;
+            }
+            end = index + static_cast<std::size_t>(HighestBit(ink, 4)) + 1;
+        }
+    }
+    for (; index < count; ++index)
+    {
+        const std::uint32_t pixel = bgra[index];
+        const bool ink = pixel != 0xff000000u;
+        rgba[index] = ((pixel & 0xffu) << 16u) | (pixel & 0xff00u) | ((pixel >> 16u) & 0xffu) | (ink ? 0xff000000u : 0u);
+        if (ink)
+        {
+            if (!found)
+            {
+                begin = index;
+                found = true;
+            }
+            end = index + 1;
+        }
+    }
+    *first = found ? begin : 0;
+    *last = found ? end : 0;
+}
+
 void Install(Kernels &kernels)
 {
+    kernels.convertTextRow = &ConvertTextRow;
     kernels.boxesIntersectPlanes6 = &BoxesIntersectPlanes6;
     kernels.packAffineRows = &PackAffineRows;
     kernels.multiplyColumnMajor4d = &MultiplyColumnMajor4d;

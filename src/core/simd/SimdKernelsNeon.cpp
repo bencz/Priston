@@ -263,8 +263,56 @@ void BoneBoxesBounds(const float *palette, const std::uint32_t *bones, const flo
     }
 }
 
+// Four pixels per register; a table lookup swaps red and blue.
+void ConvertTextRow(const std::uint32_t *bgra, std::uint32_t *rgba, std::size_t count, std::size_t *first,
+    std::size_t *last)
+{
+    const uint32x4_t sentinel = vdupq_n_u32(0xff000000u);
+    const std::uint8_t order[16] = {2, 1, 0, 255, 6, 5, 4, 255, 10, 9, 8, 255, 14, 13, 12, 255};
+    const uint8x16_t swap = vld1q_u8(order);
+    std::size_t begin = 0, end = 0, index = 0;
+    bool found = false;
+    for (; index + 4 <= count; index += 4)
+    {
+        const uint32x4_t pixel = vld1q_u32(bgra + index);
+        const uint32x4_t background = vceqq_u32(pixel, sentinel);
+        const uint32x4_t color = vreinterpretq_u32_u8(vqtbl1q_u8(vreinterpretq_u8_u32(pixel), swap));
+        vst1q_u32(rgba + index, vorrq_u32(color, vbicq_u32(sentinel, background)));
+        std::uint32_t lanes[4];
+        vst1q_u32(lanes, background);
+        for (int lane = 0; lane < 4; ++lane)
+            if (!lanes[lane])
+            {
+                if (!found)
+                {
+                    begin = index + lane;
+                    found = true;
+                }
+                end = index + lane + 1;
+            }
+    }
+    for (; index < count; ++index)
+    {
+        const std::uint32_t pixel = bgra[index];
+        const bool ink = pixel != 0xff000000u;
+        rgba[index] = ((pixel & 0xffu) << 16u) | (pixel & 0xff00u) | ((pixel >> 16u) & 0xffu) | (ink ? 0xff000000u : 0u);
+        if (ink)
+        {
+            if (!found)
+            {
+                begin = index;
+                found = true;
+            }
+            end = index + 1;
+        }
+    }
+    *first = found ? begin : 0;
+    *last = found ? end : 0;
+}
+
 void Install(Kernels &kernels)
 {
+    kernels.convertTextRow = &ConvertTextRow;
     kernels.packAffineRowsMany = &PackAffineRowsMany;
     kernels.boneBoxesBounds = &BoneBoxesBounds;
     kernels.boxesIntersectPlanes6 = &BoxesIntersectPlanes6;

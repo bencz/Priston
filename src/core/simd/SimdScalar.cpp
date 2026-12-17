@@ -167,6 +167,26 @@ void BoneBoxesBounds(const float *palette, const std::uint32_t *bones, const flo
         }
     }
 }
+
+void ConvertTextRow(const std::uint32_t *bgra, std::uint32_t *rgba, std::size_t count, std::size_t *first,
+    std::size_t *last)
+{
+    std::size_t begin = count, end = 0;
+    for (std::size_t index = 0; index < count; ++index)
+    {
+        const std::uint32_t pixel = bgra[index];
+        const bool ink = pixel != 0xff000000u;
+        rgba[index] = ((pixel & 0xffu) << 16u) | (pixel & 0xff00u) | ((pixel >> 16u) & 0xffu) | (ink ? 0xff000000u : 0u);
+        if (ink)
+        {
+            if (begin == count)
+                begin = index;
+            end = index + 1;
+        }
+    }
+    *first = begin == count ? 0 : begin;
+    *last = begin == count ? 0 : end;
+}
 } // namespace
 
 void InstallScalar(Kernels &kernels)
@@ -184,5 +204,6 @@ void InstallScalar(Kernels &kernels)
     kernels.boxesIntersectPlanes6 = &BoxesIntersectPlanes6;
     kernels.packAffineRowsMany = &PackAffineRowsMany;
     kernels.boneBoxesBounds = &BoneBoxesBounds;
+    kernels.convertTextRow = &ConvertTextRow;
 }
 } // namespace Priston::Simd::Detail

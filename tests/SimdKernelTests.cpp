@@ -106,6 +106,25 @@ void CheckPalette(const Kernels &scalar, const Kernels &kernels, std::mt19937_64
     }
 }
 
+void CheckTextRows(const Kernels &scalar, const Kernels &kernels, std::mt19937_64 &random)
+{
+    for (std::size_t count = 0; count <= 70; ++count)
+        for (int trial = 0; trial < 200; ++trial)
+        {
+            std::vector<std::uint32_t> bgra(count + 1, 0xff000000u);
+            const int inkChance = trial % 4 == 0 ? 0 : 1 + trial % 7;
+            for (std::size_t index = 0; index < count; ++index)
+                if (inkChance && static_cast<int>(random() % 8) < inkChance)
+                    bgra[index] = static_cast<std::uint32_t>(random()) | (random() % 3 == 0 ? 0xff000000u : 0u);
+            std::vector<std::uint32_t> expected(count + 1, 0x12345678u), actual(count + 1, 0x12345678u);
+            std::size_t expectedFirst = 99, expectedLast = 99, actualFirst = 77, actualLast = 77;
+            scalar.convertTextRow(bgra.data(), expected.data(), count, &expectedFirst, &expectedLast);
+            kernels.convertTextRow(bgra.data(), actual.data(), count, &actualFirst, &actualLast);
+            Require(expected == actual && expectedFirst == actualFirst && expectedLast == actualLast,
+                "a text row differs from scalar or wrote past its pixels");
+        }
+}
+
 void CheckPaletteBatches(const Kernels &scalar, const Kernels &kernels, std::mt19937_64 &random)
 {
     for (std::size_t count = 0; count <= 21; ++count)
@@ -231,6 +250,7 @@ void CheckBackend(const Kernels &scalar, const Kernels &kernels, std::mt19937_64
 {
     CheckClip(scalar, kernels, random);
     CheckPaletteBatches(scalar, kernels, random);
+    CheckTextRows(scalar, kernels, random);
     CheckPalette(scalar, kernels, random);
     CheckProduct<double>(scalar.multiplyColumnMajor4d, kernels.multiplyColumnMajor4d, random,
         "a column-major double product differs from scalar");
@@ -391,6 +411,16 @@ void Benchmark()
         for (int round = 0; round < 1000; ++round)
             kernels.boneBoxesBounds(packed.data(), boxBones.data(), batchMinimum, batchMaximum, 1024, lowAxes, highAxes, fine.data());
         const double boxesMany = std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - start).count() / 1024000.0;
+        std::vector<std::uint32_t> textIn(1920), textOut(1920);
+        for (std::size_t index = 0; index < textIn.size(); ++index)
+            textIn[index] = index % 5 == 0 ? static_cast<std::uint32_t>(planeRandom()) : 0xff000000u;
+        std::size_t textFirst = 0, textLast = 0;
+        start = std::chrono::steady_clock::now();
+        for (int round = 0; round < 2000; ++round)
+            kernels.convertTextRow(textIn.data(), textOut.data(), textIn.size(), &textFirst, &textLast);
+        const double text = std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - start).count() /
+            (2000.0 * 1920.0);
+        std::printf("%s: %.3f ns per text pixel (%zu)\n", Priston::SimdBackendName(backend), text, textLast);
         std::printf("%s: %.2f ns per palette entry in a batch, %.2f ns per bone box in a batch (%d)\n",
             Priston::SimdBackendName(backend), packMany, boxesMany, fine[3]);
     }

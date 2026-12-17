@@ -224,8 +224,41 @@ void BoneBoxesBounds(const float *palette, const std::uint32_t *bones, const flo
     }
 }
 
+// Sixteen pixels per register; the last group through a mask.
+void ConvertTextRow(const std::uint32_t *bgra, std::uint32_t *rgba, std::size_t count, std::size_t *first,
+    std::size_t *last)
+{
+    const __m512i sentinel = _mm512_set1_epi32(static_cast<int>(0xff000000u));
+    // Per pixel the bytes 2, 1, 0 (red, green, blue) and a zero alpha.
+    const __m512i swap = _mm512_set4_epi32(static_cast<int>(0x800c0d0eu), static_cast<int>(0x8008090au),
+        static_cast<int>(0x80040506u), static_cast<int>(0x80000102u));
+    std::size_t begin = 0, end = 0;
+    bool found = false;
+    for (std::size_t index = 0; index < count; index += 16)
+    {
+        const std::size_t lanes = count - index < 16 ? count - index : 16;
+        const __mmask16 present = static_cast<__mmask16>((1u << lanes) - 1u);
+        const __m512i pixel = _mm512_maskz_loadu_epi32(present, bgra + index);
+        const __mmask16 ink = _mm512_mask_cmpneq_epi32_mask(present, pixel, sentinel);
+        _mm512_mask_storeu_epi32(rgba + index, present,
+            _mm512_mask_or_epi32(_mm512_shuffle_epi8(pixel, swap), ink, _mm512_shuffle_epi8(pixel, swap), sentinel));
+        if (ink)
+        {
+            if (!found)
+            {
+                begin = index + static_cast<std::size_t>(LowestBit(ink));
+                found = true;
+            }
+            end = index + static_cast<std::size_t>(HighestBit(ink, 16)) + 1;
+        }
+    }
+    *first = found ? begin : 0;
+    *last = found ? end : 0;
+}
+
 void Install(Kernels &kernels)
 {
+    kernels.convertTextRow = &ConvertTextRow;
     kernels.packAffineRowsMany = &PackAffineRowsMany;
     kernels.boneBoxesBounds = &BoneBoxesBounds;
     kernels.boxesIntersectPlanes6 = &BoxesIntersectPlanes6;

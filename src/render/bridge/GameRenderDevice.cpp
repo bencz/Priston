@@ -3,6 +3,7 @@
 #include "render/shared/ImageMapping.h"
 #include "render/shared/PrimitiveGeometry.h"
 
+#include "core/simd/SimdKernels.h"
 #include "core/diagnostics/Log.h"
 #include "assets/textures/ImageDecode.h"
 #include "render/scene/RenderMath.h"
@@ -1421,27 +1422,13 @@ HRESULT UiImage::ReleaseTextDC(HDC context, bool transient)
     {
         if(impl_->gdiTransient)
         {
+            static const auto convertTextRow = Priston::Simd::Active().convertTextRow;
             const auto offset = (static_cast<std::size_t>(y) * impl_->width + copyArea.left) * 4u;
             const auto count = static_cast<std::size_t>(copyArea.right - copyArea.left);
-            const auto* source = impl_->dibPixels + offset;
-            auto* destination = impl_->rgba.data() + offset;
-            // Independent whole-pixel conversion allows compiler vectorization.
-            // memcpy avoids aliasing a byte vector through uint32_t pointers.
-            for(std::size_t x = 0; x < count; ++x)
-            {
-                std::uint32_t bgra;
-                std::memcpy(&bgra, source + x * 4u, sizeof(bgra));
-                const std::uint32_t rgba = ((bgra & 0xffu) << 16u) |
-                    (bgra & 0xff00u) | ((bgra >> 16u) & 0xffu) |
-                    (bgra != 0xff000000u ? 0xff000000u : 0u);
-                std::memcpy(destination + x * 4u, &rgba, sizeof(rgba));
-            }
-            // Only the two row extremities are needed for the upload crop;
-            // do not update four bounds for every glyph pixel.
-            std::size_t first = 0, last = count;
-            while(first < last && !destination[first * 4u + 3]) ++first;
+            std::size_t first = 0, last = 0;
+            convertTextRow(reinterpret_cast<const std::uint32_t*>(impl_->dibPixels + offset),
+                reinterpret_cast<std::uint32_t*>(impl_->rgba.data() + offset), count, &first, &last);
             if(first == last) continue;
-            while(!destination[(last - 1) * 4u + 3]) --last;
             ink.left = std::min<LONG>(ink.left, copyArea.left + static_cast<LONG>(first));
             ink.right = std::max<LONG>(ink.right, copyArea.left + static_cast<LONG>(last));
             ink.top = std::min<LONG>(ink.top, y);

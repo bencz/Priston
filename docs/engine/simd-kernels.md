@@ -48,6 +48,7 @@ be one of them.
 | `boneBoxBounds` | `SkinnedBounds::Update` (each bind box through its bone, three axes at once) | AVX2 (AVX-512 keeps it), NEON |
 | `packAffineRowsMany` | `BuildSkinningPalette`: every bone of a pose in one call | AVX2 (one matrix after another), AVX-512 (two matrices per register, `permutex2var` across the halves), NEON |
 | `boneBoxesBounds` | `SkinnedBounds::Update`: every box of a batch in one call, then reduced in box order (the boxes kept as arrays) | AVX2 and NEON (one box after another), AVX-512 (eight boxes per register in double, each lane gathering its bone's coefficients, the last group masked) |
+| `convertTextRow` | `UiImage::ReleaseTextDC` for screen text: each row of the GDI bitmap's damage converted to RGBA with its first and last inked pixel | SSE2 (shifts, no byte shuffle), AVX2 (byte shuffle), AVX-512 (16 pixels, masked tail), NEON (table lookup) |
 | `boxIntersectsPlanes6` | `ClipVolume::Intersects` for one box (shadow batch groups, actor casters, local shadow faces) | AVX2 (AVX-512 keeps it), NEON |
 | `boxesIntersectPlanes6` | `ClipVolume::IntersectsAll`: every batch of a stage draw and of a shadow replay at once, one box per lane (the bounds gathered into six arrays) | SSE2, AVX2, AVX-512 (16 boxes, masked tail), NEON |
 
@@ -70,4 +71,6 @@ box, so it has neither. One box against the six planes costs scalar 5.2 ns and A
 fill the register and AVX-512 has nothing to add; in a batch, one box per lane, scalar 5.2 ns, SSE2 2.4, AVX2 1.17,
 AVX-512 0.73. The 300-actor crowd benchmark draws the same 2,741 batches and 3,539 shadow ranges as before. In a batch, per item:
 a palette entry scalar 14.2 ns, AVX2 2.9, AVX-512 2.6; a bone box scalar 17.8 ns, AVX2 11.6, AVX-512 5.5. On AVX2 the
-gathering bone box batch took 15.3 ns, more than its one-box entry, so AVX2 runs that entry box after box.
+gathering bone box batch took 15.3 ns, more than its one-box entry, so AVX2 runs that entry box after box. A text pixel
+costs scalar 0.79 ns, SSE2 0.44, AVX2 0.17, AVX-512 0.13 (a first version that searched each block's highest inked lane
+from bit 31 made SSE2 and AVX2 slower than scalar).

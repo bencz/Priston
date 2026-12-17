@@ -239,8 +239,54 @@ void BoneBoxesBounds(const float *palette, const std::uint32_t *bones, const flo
     }
 }
 
+// Eight pixels per register; a byte shuffle swaps red and blue.
+void ConvertTextRow(const std::uint32_t *bgra, std::uint32_t *rgba, std::size_t count, std::size_t *first,
+    std::size_t *last)
+{
+    const __m256i sentinel = _mm256_set1_epi32(static_cast<int>(0xff000000u));
+    const __m256i swap = _mm256_setr_epi8(2, 1, 0, -128, 6, 5, 4, -128, 10, 9, 8, -128, 14, 13, 12, -128,
+        2, 1, 0, -128, 6, 5, 4, -128, 10, 9, 8, -128, 14, 13, 12, -128);
+    std::size_t begin = 0, end = 0, index = 0;
+    bool found = false;
+    for (; index + 8 <= count; index += 8)
+    {
+        const __m256i pixel = _mm256_loadu_si256(reinterpret_cast<const __m256i *>(bgra + index));
+        const __m256i background = _mm256_cmpeq_epi32(pixel, sentinel);
+        _mm256_storeu_si256(reinterpret_cast<__m256i *>(rgba + index),
+            _mm256_or_si256(_mm256_shuffle_epi8(pixel, swap), _mm256_andnot_si256(background, sentinel)));
+        const unsigned ink = ~static_cast<unsigned>(_mm256_movemask_ps(_mm256_castsi256_ps(background))) & 0xffu;
+        if (ink)
+        {
+            if (!found)
+            {
+                begin = index + static_cast<std::size_t>(LowestBit(ink));
+                found = true;
+            }
+            end = index + static_cast<std::size_t>(HighestBit(ink, 8)) + 1;
+        }
+    }
+    for (; index < count; ++index)
+    {
+        const std::uint32_t pixel = bgra[index];
+        const bool ink = pixel != 0xff000000u;
+        rgba[index] = ((pixel & 0xffu) << 16u) | (pixel & 0xff00u) | ((pixel >> 16u) & 0xffu) | (ink ? 0xff000000u : 0u);
+        if (ink)
+        {
+            if (!found)
+            {
+                begin = index;
+                found = true;
+            }
+            end = index + 1;
+        }
+    }
+    *first = found ? begin : 0;
+    *last = found ? end : 0;
+}
+
 void Install(Kernels &kernels)
 {
+    kernels.convertTextRow = &ConvertTextRow;
     kernels.packAffineRowsMany = &PackAffineRowsMany;
     kernels.boneBoxesBounds = &BoneBoxesBounds;
     kernels.boxesIntersectPlanes6 = &BoxesIntersectPlanes6;
