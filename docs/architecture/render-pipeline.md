@@ -733,19 +733,26 @@ must not establish an independent clock or weather policy.
 
 | Member | Capture/lifetime |
 |---|---|
-| mesh | Static/non-skinned mesh snapshot; released by mesh.Shutdown on clear |
+| mesh | Static/non-skinned mesh snapshot (buffers and the generation's shared replay batches); released by mesh.Shutdown on clear |
 | skinnedGeometry | shared_ptr to immutable skinned geometry |
 | batches | Captured WorldBatchState, including time-dependent material selection |
 | textures | Per-batch captured texture-stage references |
 | texturePins | shared_ptr leases from the texture cache, keeping referenced texture resources alive |
 | constants / lights | Copied StageShaderConstants and the active prefix of FramePointLights |
 | worldAnchor[3] | Copied actor world anchor |
-| palette | Copied boneCount × 16 floats for skinned actors |
-| boneLighting | Copied boneCount ActorBoneLighting records |
+| palette | Copied boneCount × `kSkinningPaletteFloats` (12) floats for skinned actors |
 | depthWrite / receiveDirectionalShadow / receivePointShadow | Independent per-submission state |
 
-Skinned capture clamps boneCount to [0, kMaxSkinningBones] and copies palette and
-lighting only when count is nonzero and both source pointers exist. Texture
+Skinned capture clamps boneCount to [0, kMaxSkinningBones] and copies the palette
+only when count is nonzero and the source palette exists. A mesh snapshot shares its
+source's replay copy of the batches (`MeshMetadata`: the batches without legacy
+material pointers, made at the first capture after the batches change and shared
+until they change again) instead of copying the batches at each capture; the world,
+shadow and probe captures of a stage once copied all of its batches each. The
+batch states (WorldBatchState, ShadowBatchState) are still captured every time, so
+time, material and texture changes show at once. In the crowd benchmark (Ricarten
+at noon, 30 actors, three alternating runs) CPU submission fell from 4.15, 4.19 and
+4.13 ms to 4.07, 3.98 and 4.02 ms. Texture
 capture pins only stages marked present whose cache lease succeeds; missing
 leases leave that stage null. This is resource lifetime retention, not a snapshot
 of arbitrarily mutable texture pixels.

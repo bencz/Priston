@@ -191,6 +191,7 @@ bool VulkanMesh::UpdateDeformed(Vulkan::Device *device, Vulkan::Context *context
     RetireCurrent(*device);
     gpuBuffers_ = target;
     UpdateBatchBounds(batches_, mesh.Vertices(), mesh.Indices());
+    InvalidateReplayBatches();
     return true;
 }
 

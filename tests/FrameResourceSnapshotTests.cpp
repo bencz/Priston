@@ -102,6 +102,19 @@ void TestMeshSnapshot(ModernRenderBackend &backend)
     auto snapshot = source.CaptureSnapshot();
     Require(snapshot && !snapshot->Empty() && snapshot->VertexBuffer() == source.VertexBuffer(),
         "mesh snapshot failed");
+    // Snapshots of one generation share one replay copy of the batches, without legacy material pointers; a new
+    // generation makes a new copy and earlier snapshots keep theirs.
+    auto second = source.CaptureSnapshot();
+    Require(second && &snapshot->Batches() == &second->Batches() && &snapshot->Batches() != &source.Batches() &&
+        snapshot->Batches().size() == source.Batches().size(), "a generation's snapshots copied their batches");
+    for(const auto &batch : snapshot->Batches())
+        Require(batch.legacyMaterial == nullptr, "a replay batch kept its legacy material");
+    Require(source.ReplaceIndices(backend.Device(), stageMesh), "source mesh index replacement failed");
+    auto third = source.CaptureSnapshot();
+    Require(third && &third->Batches() != &snapshot->Batches() && snapshot->Batches().size() == stageMesh.Batches().size(),
+        "a new generation's snapshot shared the earlier copy or the earlier copy changed");
+    second.reset();
+    third.reset();
     const auto vertexBuffer = snapshot->VertexBuffer();
     const auto indexBuffer = snapshot->IndexBuffer();
     source.Shutdown();
