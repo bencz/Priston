@@ -54,6 +54,29 @@ namespace Priston::Render
 			PrepareVolumetricLight();
 			currentPointShadows_ = pointShadowFrameActive_;
 		}
+		// Every pose the world and its shadows draw, uploaded once before the passes record in parallel.
+		std::vector<ModernStageRenderer::PaletteSource> palettes;
+		palettes.reserve(worldFrameResources_.Size() + actorShadowSubmissions_.size());
+		for(std::size_t index = 0; index < worldFrameResources_.Size(); ++index)
+		{
+			const auto &snapshot = worldFrameResources_.Get(index);
+			if(snapshot.skinnedGeometry && snapshot.poseRevision && !snapshot.palette.empty())
+				palettes.push_back({snapshot.poseRevision, snapshot.palette.data(),
+					static_cast<int>(snapshot.palette.size() / kSkinningPaletteFloats)});
+		}
+		for(const ActorShadowSubmission &submission : actorShadowSubmissions_)
+			if(submission.poseRevision && submission.paletteCount &&
+				submission.paletteOffset + submission.paletteCount <= shadowPaletteData_.size())
+			{
+				palettes.push_back({submission.poseRevision, shadowPaletteData_.data() + submission.paletteOffset,
+					static_cast<int>(submission.paletteCount / kSkinningPaletteFloats)});
+				if(submission.hasPreviousPalette && submission.previousPoseRevision &&
+					submission.previousPaletteOffset + submission.paletteCount <= shadowPaletteData_.size())
+					palettes.push_back({submission.previousPoseRevision,
+						shadowPaletteData_.data() + submission.previousPaletteOffset,
+						static_cast<int>(submission.paletteCount / kSkinningPaletteFloats)});
+			}
+		stageRenderer_.UploadFramePalettes(*backend_.Context(), palettes);
 		// Later draws (effects, portraits) take neither occlusion nor jitter.
 		screenSpaceFrameActive_ = false;
 		parallelPasses_.Run(*backend_.Device(), [this](ModernContext &) { FlushWorld(); }, replayAfter,
@@ -116,8 +139,8 @@ namespace Priston::Render
 			if(snapshot.skinnedGeometry)
 				stageRenderer_.DrawSkinned(backend_.Context(),
 					*snapshot.skinnedGeometry,
-					snapshot.batches, snapshot.palette.data(), snapshot.normalMatrices.data(),
-					static_cast<int>(snapshot.normalMatrices.size()), constants,
+					snapshot.batches, snapshot.palette.data(),
+					static_cast<int>(snapshot.palette.size() / kSkinningPaletteFloats), constants,
 					snapshot.lights, snapshot.worldAnchor, snapshot.depthWrite, &snapshot.textures,
 					snapshot.poseRevision);
 			else

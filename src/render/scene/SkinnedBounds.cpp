@@ -84,18 +84,18 @@ void SkinnedBounds::Update(const std::vector<float>& palette, std::vector<MeshBa
         for(std::size_t i = range.first; i < range.first + range.count; ++i)
         {
             const auto& box = boxes_[i];
-            const std::size_t offset = std::size_t(box.bone) * 16;
-            if(offset + 16 > palette.size()) { valid = false; break; }
+            const std::size_t offset = std::size_t(box.bone) * kSkinningPaletteFloats;
+            if(offset + kSkinningPaletteFloats > palette.size()) { valid = false; break; }
             const float* matrix = palette.data() + offset;
             // Match xyz of the GLSL/HLSL affine bone transform. The shaders
             // explicitly replace worldPosition.w with 1 before projection.
             for(int axis = 0; axis < 3; ++axis)
             {
-                double minimum = matrix[12 + axis], maximum = minimum;
+                double minimum = matrix[axis * 4 + 3], maximum = minimum;
                 double magnitude = std::abs(minimum);
                 for(int component = 0; component < 3; ++component)
                 {
-                    const double coefficient = matrix[component * 4 + axis];
+                    const double coefficient = matrix[axis * 4 + component];
                     const double a = coefficient * box.minimum[component];
                     const double b = coefficient * box.maximum[component];
                     minimum += std::min(a, b);

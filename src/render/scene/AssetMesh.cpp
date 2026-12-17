@@ -504,8 +504,8 @@ bool ActorFrameMesh::BuildSkinningSource(std::vector<SkinnedVertex> &vertices,
 }
 
 void BuildSkinningPalette(const smLib3d::Pose &pose, const std::vector<SkinningNode> &nodes,
-    std::vector<float> &palette, std::vector<ActorNormalMatrix> &normals,
-    const POINT3D &lightDirection, double presentationScale, ActorSkinningParameters &parameters)
+    std::vector<float> &palette, const POINT3D &lightDirection, double presentationScale,
+    ActorSkinningParameters &parameters)
 {
     if (nodes.size() > kMaxSkinningBones)
         throw smLib3d::Error("Skin palette exceeds GPU capacity");
@@ -514,8 +514,7 @@ void BuildSkinningPalette(const smLib3d::Pose &pose, const std::vector<SkinningN
     const auto origin = pose.Source().Data().origin;
     parameters = {{RenderFloat(origin.x), RenderFloat(origin.y), RenderFloat(origin.z), 0},
         {RenderFloat(lightDirection.x), RenderFloat(lightDirection.y), RenderFloat(lightDirection.z), RenderFloat(256 / presentationScale)}};
-    palette.resize(nodes.size() * 16);
-    normals.resize(nodes.size());
+    palette.resize(nodes.size() * kSkinningPaletteFloats);
     for (std::size_t i = 0; i < nodes.size(); ++i)
     {
         const auto binding = nodes[i];
@@ -524,17 +523,9 @@ void BuildSkinningPalette(const smLib3d::Pose &pose, const std::vector<SkinningN
             throw smLib3d::Error("Skin palette node is outside the model");
         const auto &matrix = binding.node == smLib3d::NoIndex ? pose.RootTransform() :
             binding.skin ? pose.SkinMatrices()[binding.node] : pose.World()[binding.node];
-        const auto inverse = binding.skin ? pose.InverseSkinMatrices()[binding.node] :
-            smLib3d::Inverse(matrix).value_or(smLib3d::Matrix{});
-        for (unsigned column = 0; column < 4; ++column)
-            for (unsigned row = 0; row < 4; ++row)
-                palette[i * 16 + column * 4 + row] = RenderFloat(matrix(row, column));
         for (unsigned row = 0; row < 3; ++row)
-        {
-            for (unsigned column = 0; column < 3; ++column)
-                normals[i].rows[row][column] = RenderFloat(inverse(column, row));
-            normals[i].rows[row][3] = 0;
-        }
+            for (unsigned column = 0; column < 4; ++column)
+                palette[i * kSkinningPaletteFloats + row * 4 + column] = RenderFloat(matrix(row, column));
     }
 }
 

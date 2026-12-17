@@ -57,8 +57,8 @@ namespace Priston::Render
 			BuildCubeFaceViewProjection(constants.cameraPosition, face, kSceneFarPlane, constants.worldViewProjection);
 			if(snapshot.skinnedGeometry)
 				stageRenderer_.DrawSkinned(backend_.Context(), *snapshot.skinnedGeometry, snapshot.batches,
-					snapshot.palette.data(), snapshot.normalMatrices.data(),
-					static_cast<int>(snapshot.normalMatrices.size()), constants, snapshot.lights,
+					snapshot.palette.data(),
+					static_cast<int>(snapshot.palette.size() / kSkinningPaletteFloats), constants, snapshot.lights,
 					snapshot.worldAnchor, snapshot.depthWrite, &snapshot.textures, snapshot.poseRevision);
 			else
 				stageRenderer_.Draw(backend_.Context(), snapshot.mesh, constants, snapshot.lights,

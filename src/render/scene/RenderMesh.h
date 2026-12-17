@@ -82,19 +82,17 @@ namespace Render
 		// Rigid geometry uses World; skin influences use World * inverseBind.
 		bool skin = false;
 	};
-	struct ActorNormalMatrix
-	{
-		float rows[3][4] = {};
-	};
-	static_assert(sizeof(ActorNormalMatrix) == 48, "Skin normal matrices must match std140 and HLSL packing");
+	// A bone of a skinning palette: the first three rows of its affine matrix (row r: m[r][0..3]), as the skinned
+	// shaders read it from their palette buffer (actor_interface.glsl); the normals take its cofactor there.
+	inline constexpr unsigned int kSkinningPaletteFloats = 12;
 	struct ActorSkinningParameters
 	{
 		float origin[4] = {};
 		float light[4] = {};
 	};
 	void BuildSkinningPalette(const smLib3d::Pose &pose, const std::vector<SkinningNode> &nodes,
-		std::vector<float> &palette, std::vector<ActorNormalMatrix> &normals,
-		const POINT3D &lightDirection, double presentationScale, ActorSkinningParameters &parameters);
+		std::vector<float> &palette, const POINT3D &lightDirection, double presentationScale,
+		ActorSkinningParameters &parameters);
 
 	// error bounds the level's deviation from the base range in world units,
 	// including the weighted change of normals, baked light and UVs.

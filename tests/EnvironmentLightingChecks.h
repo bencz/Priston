@@ -37,9 +37,9 @@ struct EnvironmentSkinnedReceiver
     std::array<Priston::Render::SkinnedVertex, 3> vertices{};
     std::array<unsigned, 3> indices{0, 1, 2};
     // Rotate, scale nonuniformly and mirror Z; translating Z preserves the
-    // same receiver plane. An ordinary direction transform gives wrong light.
-    float palette[16] = {0, 2, 0, 0, -0.5f, 0, 0, 0, 0, 0, -1, 0, 0, 0, 1, 1};
-    Priston::Render::ActorNormalMatrix lighting{{{0, -2, 0, 0}, {0.5f, 0, 0, 0}, {0, 0, -1, 0}}};
+    // same receiver plane. An ordinary direction transform gives wrong light:
+    // the shader takes the normals through the palette's cofactor.
+    float palette[Priston::Render::kSkinningPaletteFloats] = {0, -0.5f, 0, 0, 2, 0, 0, 0, 0, 0, -1, 1};
     float anchor[3]{};
     EnvironmentSkinnedReceiver()
     {

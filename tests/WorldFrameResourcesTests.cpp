@@ -163,7 +163,7 @@ void TestActorCapture(Priston::Render::ModernRenderBackend& backend)
     ModernActorResources resource;
     Require(resource.UpdateAsset(backend.Device(), backend.Context(), mesh, pose, firstLight,
         1, 0, &cache), "first actor update failed");
-    Require(resource.IsSkinned() && resource.PaletteData() && resource.NormalMatricesData(),
+    Require(resource.IsSkinned() && resource.PaletteData(),
         "actor fixture did not build skinned state");
     WorldFrameResources frames;
     StageShaderConstants constants = {};
@@ -172,29 +172,24 @@ void TestActorCapture(Priston::Render::ModernRenderBackend& backend)
     frames.Capture(resource, cache, constants, lights, firstAnchor, 0, true);
     const auto& first = frames.Get(0);
     const std::vector<float> firstPalette = first.palette;
-    const auto firstNormals = first.normalMatrices;
-    Require(first.skinnedGeometry && !firstPalette.empty() && !firstNormals.empty(),
+    Require(first.skinnedGeometry && !firstPalette.empty() && firstPalette.size() % kSkinningPaletteFloats == 0,
         "actor capture omitted skinned frame state");
 
     smLib3d::Matrix root;
     root(0, 3) = 4;
-    root(0, 0) = 2; // Changes both the pose and its inverse-transpose normals.
+    root(0, 0) = 2; // Changes the pose's linear part, which the shader also takes the normals through.
     pose.SetRootTransform(root);
     Require(resource.UpdateAsset(backend.Device(), backend.Context(), mesh, pose, secondLight,
         2, 1, &cache), "second actor update failed");
     const float secondAnchor[3] = { 4.0f, 0.0f, 0.0f };
     frames.Capture(resource, cache, constants, lights, secondAnchor, 1, true);
     const auto& second = frames.Get(1);
-    Require(first.palette == firstPalette && first.normalMatrices.size() == firstNormals.size() &&
-        std::memcmp(first.normalMatrices.data(), firstNormals.data(),
-            firstNormals.size() * sizeof(ActorNormalMatrix)) == 0 && first.worldAnchor[0] == 0.0f &&
+    Require(first.palette == firstPalette && first.worldAnchor[0] == 0.0f &&
         first.constants.actorSkinLight[1] == fONE && first.constants.actorSkinLight[3] == 256 &&
         first.constants.actorOrigin[0] == 1 && first.constants.actorOrigin[2] == 3,
         "first actor snapshot changed after same-resource update");
     Require(second.worldAnchor[0] == 4.0f && second.palette != firstPalette &&
-        second.normalMatrices.size() == firstNormals.size() &&
-        std::memcmp(second.normalMatrices.data(), firstNormals.data(),
-            firstNormals.size() * sizeof(ActorNormalMatrix)) != 0 &&
+        second.palette.size() == firstPalette.size() && second.palette[0] != firstPalette[0] &&
         second.constants.actorSkinLight[0] == fONE && second.constants.actorSkinLight[3] == 128,
         "second actor capture did not retain updated pose and lighting");
     const auto vertexBuffer = first.skinnedGeometry->vertexBuffer;

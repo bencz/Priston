@@ -51,7 +51,7 @@ void CheckAttachment(Priston::Render::ModernRenderBackend &backend)
         Require(resource.UpdateAsset(backend.Device(), backend.Context(), mesh, pose, light, 1, 0, nullptr),
                 "Attachment update failed");
         Require(resource.IsSkinned() && resource.PaletteData(), "Missing attachment palette");
-        return resource.PaletteData()[12];
+        return resource.PaletteData()[3];
     };
     const float initial = update();
     hand(0, 3) += 17;

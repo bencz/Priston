@@ -26,8 +26,8 @@ public:
         StageShaderConstants constants{};
         FramePointLights lights{};
         float worldAnchor[3]{};
+        // kSkinningPaletteFloats a bone.
         std::vector<float> palette;
-        std::vector<ActorNormalMatrix> normalMatrices;
         std::uint64_t poseRevision = 0;
         bool depthWrite = true;
         bool receiveDirectionalShadow = false;

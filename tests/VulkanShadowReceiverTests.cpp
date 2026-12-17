@@ -317,7 +317,7 @@ struct Fixture
         BeginFrame();
         Clear();
         renderer.DrawSkinned(backend.Context(), vertex.buffer, index.buffer, batches, source.palette,
-            &source.lighting, 1, constants, {}, source.anchor, false, &textures);
+            1, constants, {}, source.anchor, false, &textures);
         Device().DestroyBuffer(vertex);
         Device().DestroyBuffer(index);
     }
@@ -506,11 +506,12 @@ struct Fixture
         Require(Device().CreateBuffer(skinBuffer, sizeof(skinVertices), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, true,
             "skin buffer"), "skin buffer failed");
         std::memcpy(skinBuffer.mapped, skinVertices.data(), sizeof(skinVertices));
-        float palette[16]{};
-        for(int i = 0; i < 4; ++i)
-            palette[5 * i] = 1;
-        std::copy_n(origin, 3, palette + 12);
-        ActorNormalMatrix lighting{{{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}}};
+        float palette[kSkinningPaletteFloats]{};
+        for(int row = 0; row < 3; ++row)
+        {
+            palette[row * 4 + row] = 1;
+            palette[row * 4 + 3] = origin[row];
+        }
         // An opaque parallel surface four texels of the cascade away (one world
         // unit in the near cascade), beyond the normal offset's bias, must
         // retain its contact shadow.
@@ -552,7 +553,7 @@ struct Fixture
         const auto drawReceiver = [&]() {
             if(skinned)
                 renderer.DrawSkinned(backend.Context(), skinBuffer.buffer, plane.IndexBuffer(), batches, palette,
-                    &lighting, 1, constants, {}, origin, false, &textures);
+                    1, constants, {}, origin, false, &textures);
             else
                 renderer.Draw(backend.Context(), plane, constants, {}, batches, false, &textures);
         };

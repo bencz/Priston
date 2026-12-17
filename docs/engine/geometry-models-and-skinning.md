@@ -367,20 +367,23 @@ The immutable topology revision changes after successful initialization; it
 does not depend on a reusable object address. Pose changes reuse the uploaded
 geometry, while a new selection or reinitialization rebuilds it.
 
-`BuildSkinningPalette` reads the Pose's cached skin and inverse skin matrices.
-Rigid entries invert their world matrix once per pose. A singular inverse uses
-identity, matching Pose::Skin. Each normal matrix stores three padded float4
-rows of the inverse transpose. Normalization occurs per influence before the
-weighted sum and again after blending, matching the CPU evaluator; taking the
-inverse transpose of the blended position matrix is not equivalent. Tangents
+`BuildSkinningPalette` reads the Pose's cached skin matrices. Each bone takes
+`kSkinningPaletteFloats` (12) floats: the first three rows of its affine matrix
+(row r holds m[r][0..3]). The shaders take each influence's normal through its
+bone's cofactor matrix (the three cross products of its linear columns) times the
+sign of its determinant: the inverse transpose up to a positive scale, which the
+normalization removes, so no normal matrices are built or uploaded.
+Normalization occurs per influence before the weighted sum and again after
+blending, matching the CPU evaluator; taking the inverse transpose of the blended
+position matrix is not equivalent. Tangents
 use the blended linear transform, Gram-Schmidt and its determinant sign.
 Position is the weighted transformed position **plus Asset::origin once**;
 origin is not folded into each palette matrix because validated weight sums
 can differ from one by up to 1e-6. Lighting vectors retain their own magnitude
 and mode independently of shading normals and tangents.
 
-World frame capture pins geometry and textures and copies position palettes,
-normal matrices, origin and resolved lighting parameters. Shadow submissions
+World frame capture pins geometry and textures and copies palettes, origin and
+resolved lighting parameters. Shadow submissions
 copy position palettes and origin into the existing shadow frame arena; both
 directional and point passes call DrawShadowCasters with those captured values.
 Resource shutdown or reuse cannot change an earlier submission. Pose revisions
@@ -388,28 +391,27 @@ invalidate shadow caches even when the actor anchor has not moved.
 
 The same nonzero `ActorResources::PoseRevision()` accompanies the copied world
 and shadow palettes. It identifies immutable palette contents, not an actor
-pointer, animation frame number or GPU binding. `StageRenderer::BeginFrame`
-invalidates its palette lookup after the preceding submissions are retired.
-The first accepted color or shadow batch uploads position matrices; subsequent
-draws with that revision bind the same buffer, including other cascades, local
-shadow faces and outline passes. Rebinding remains mandatory even on a cache
-hit. Culling and missing-texture rejection precede acquisition, so a completely
-rejected draw allocates and uploads nothing. Normal matrices still use the
-color pass's existing upload buffer; they are not needed by depth-only passes.
+pointer, animation frame number or GPU binding.
 
-`render/shared/SkinningPaletteCache.h` holds the shared frame lookup policy;
-the Vulkan stage renderer owns and releases its GPU buffers. The lookup uses
-fixed storage, with no per-frame heap allocation, and retains at most 128
-position palettes (2 MiB of buffer payload at 256 float4x4 matrices per palette,
-excluding driver overhead). Buffers are allocated lazily and reused across
-frames. Further distinct revisions and revision zero use the ordinary scratch
-upload buffer; the bound limits reuse, not rendered instances or bones. A
-revision/bone-count mismatch also uses scratch. An upload is recorded only after
-success, allowing a failed operation to retry. Shutdown invalidates all entries
-and releases every buffer before the device/context is destroyed.
+Before the world's passes record in parallel, `CompleteWorld` lists every pose
+the world snapshots and the shadow submissions draw, and the previous frame's
+pose of each instance the camera depth's motion reads (by that pose's revision),
+and `VulkanStageRenderer::UploadFramePalettes` uploads each once, in one upload
+allocation of the frame. Every pass of every context then binds the pose's range
+from that table without a lock, and the frame uploads each pose's 48 bytes a bone
+once, whatever the passes draw or cull. A pose drawn later (effects, portraits) or
+without a revision uploads through its context, which keeps its uploads of the
+upload epoch by revision so its other passes bind them again. The shaders read a
+palette through a uniform block of 256 bones (12 KiB, `kPaletteWindowBytes`) at
+its offset, so the constant cache serves the bone reads; every palette upload
+leaves that window after its start. In Etervale's 600-actor crowd measure
+(Ricarten at noon, GTX 1050 Ti) the frame's palette bytes fell from 6.43 MB to
+2.77 MB and CPU submission from 46.0 and 46.2 ms to 22.5 and 22.3 ms a frame;
+at 200% scale, where both are GPU-bound, the world pass takes the same time
+(28.9 and 29.0 ms before, 28.9 and 28.9 after).
 
-This cache does not hold game objects, replace CPU snapshot ownership, select
-lights or change material order. The existing CPU palette copies remain valid
+The frame's palette table does not hold game objects, replace CPU snapshot
+ownership, select lights or change material order. The existing CPU palette copies remain valid
 if their source actor is updated, destroyed or re-used before replay. A changed
 pose must publish a new revision; raw backend callers that cannot guarantee that
 identity leave the optional revision argument at zero.
@@ -452,9 +454,9 @@ UVs 3..10, tangent 11, joints 12, weights 13, lighting vector 14 and lighting
 mode 15. The locations are written in the shader sources and match the vertex
 input layouts of `VulkanStageRenderer`. Vertex light is read as signed integers
 (`ivec4`, `VK_FORMAT_R16G16B16A16_SINT`). The sixteen skinned attributes are the
-minimum `maxVertexInputAttributes` Vulkan guarantees. BonePalette occupies
-16 KiB and ActorNormals occupies 12 KiB in separate uniform blocks (bindings 1
-and 2), each within Vulkan's minimum `maxUniformBufferRange` (16 KiB). No legacy runtime object
+minimum `maxVertexInputAttributes` Vulkan guarantees. BonePalette (binding 1)
+and the camera depth's PreviousBonePalette (binding 3) are 12 KiB uniform windows
+of 256 bones, within Vulkan's minimum `maxUniformBufferRange` (16 KiB). No legacy runtime object
 pointer, normal endpoint or axis-swapped matrix crosses this boundary.
 Absent/zero shading normals use the fragment program's geometric fallback.
 

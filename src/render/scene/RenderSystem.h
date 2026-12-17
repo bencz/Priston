@@ -268,6 +268,7 @@ namespace Render
 			// The same instance's palette and origin in the previous frame, for the
 			// camera depth's motion; absent for new or ambiguous instances.
 			std::size_t previousPaletteOffset = 0;
+			std::uint64_t previousPoseRevision = 0;
 			float previousOrigin[4] = {};
 			bool hasPreviousPalette = false;
 		};
@@ -290,6 +291,7 @@ namespace Render
 		struct InstancePose
 		{
 			std::vector<float> palette;
+			std::uint64_t poseRevision = 0;
 			float origin[4] = {};
 			bool ambiguous = false;
 		};

@@ -141,7 +141,7 @@ struct Fixture
         {
             const float anchor[3]{};
             renderer.DrawSkinned(backend.Context(), *actor.CaptureSkinnedGeometry(), batches,
-                actor.PaletteData(), actor.NormalMatricesData(), actor.BoneCount(), drawConstants, {}, anchor, true, &bindings);
+                actor.PaletteData(), actor.BoneCount(), drawConstants, {}, anchor, true, &bindings);
         }
         else renderer.Draw(backend.Context(), mesh, drawConstants, {}, batches, true, &bindings);
         Require((renderer.Statistics().submittedDraws > 0) == expectDraw,
@@ -406,7 +406,7 @@ void GroupedShadowSnapshots(Fixture& fixture)
         Require(snapshot.groups.size() == 3 && snapshot.groups[0].minimum[0] > 90 &&
             snapshot.groups[1].minimum[0] < 0, "Snapshot lost contiguous group bounds");
         std::vector<float> palette;
-        if(skinned) palette.assign(resource.PaletteData(), resource.PaletteData() + resource.BoneCount() * 16);
+        if(skinned) palette.assign(resource.PaletteData(), resource.PaletteData() + resource.BoneCount() * kSkinningPaletteFloats);
         smLib3d::Matrix root;
         root(0, 3) = 400;
         pose.SetRootTransform(root);
@@ -425,7 +425,7 @@ void GroupedShadowSnapshots(Fixture& fixture)
             map.BeginCascade(fixture.backend.Context(), 0);
             if(skinned)
                 fixture.renderer.DrawSkinnedShadow(fixture.backend.Context(), *snapshot.skinnedGeometry,
-                    snapshot.batches, palette.data(), static_cast<int>(palette.size() / 16),
+                    snapshot.batches, palette.data(), static_cast<int>(palette.size() / kSkinningPaletteFloats),
                     fixture.constants, &snapshot.textures, 0, grouped ? &snapshot.groups : nullptr);
             else
                 fixture.renderer.DrawShadow(fixture.backend.Context(), snapshot.mesh, fixture.constants,
@@ -500,7 +500,7 @@ void ShadowPassReplay(Fixture& fixture)
         {
             Require(Prepared(fixture, [&] { return resource.UpdateAsset(fixture.backend.Device(), fixture.backend.Context(),
                 source, pose, {}, 1, 0, &fixture.textures); }) && resource.IsSkinned(), "Pass caster skinning failed");
-            palettes.emplace_back(resource.PaletteData(), resource.PaletteData() + resource.BoneCount() * 16);
+            palettes.emplace_back(resource.PaletteData(), resource.PaletteData() + resource.BoneCount() * kSkinningPaletteFloats);
             std::copy_n(resource.SkinningParameters().origin, 4, state.actorOrigin);
         }
         else
@@ -519,7 +519,7 @@ void ShadowPassReplay(Fixture& fixture)
         const auto& snapshot = frames.Get(slots[caster]);
         if(snapshot.skinnedGeometry)
             fixture.renderer.DrawSkinnedShadow(fixture.backend.Context(), *snapshot.skinnedGeometry,
-                snapshot.batches, palettes[caster].data(), static_cast<int>(palettes[caster].size() / 16),
+                snapshot.batches, palettes[caster].data(), static_cast<int>(palettes[caster].size() / kSkinningPaletteFloats),
                 constants[caster], &snapshot.textures, revision ? revision + caster : 0, &snapshot.groups);
         else
             fixture.renderer.DrawShadow(fixture.backend.Context(), snapshot.mesh, constants[caster],
@@ -650,7 +650,7 @@ void PaletteReplay(Fixture &fixture)
         fixture.backend.Clear(0, 0, 0, 1);
         renderer.ResetStatistics();
         renderer.DrawSkinned(fixture.backend.Context(), *frame.skinnedGeometry, frame.batches,
-            frame.palette.data(), frame.normalMatrices.data(), static_cast<int>(frame.normalMatrices.size()),
+            frame.palette.data(), static_cast<int>(frame.palette.size() / kSkinningPaletteFloats),
             frame.constants, {}, anchor, true, &frame.textures, revision);
         return fixture.Read().rgba;
     };
@@ -661,7 +661,7 @@ void PaletteReplay(Fixture &fixture)
         fixture.renderer.ResetStatistics();
         map.BeginCascade(fixture.backend.Context(), cascade);
         fixture.renderer.DrawSkinnedShadow(fixture.backend.Context(), *shadow.skinnedGeometry, shadow.batches,
-            frame.palette.data(), static_cast<int>(frame.normalMatrices.size()), frame.constants,
+            frame.palette.data(), static_cast<int>(frame.palette.size() / kSkinningPaletteFloats), frame.constants,
             &shadow.textures, revision);
         map.EndCascades(fixture.backend.Context());
         return fixture.ReadDepth(map).rgba;
@@ -672,48 +672,60 @@ void PaletteReplay(Fixture &fixture)
     Require(referenceA != referenceB && referenceDepthA != referenceDepthB,
         "Palette fixture does not distinguish poses");
 
-    // Shadow-first replay, then a different pose and camera/outline replay.
+    // A context uploads a pose's palette once (its normals' transform comes from it in the shader) and every later
+    // pass of that context binds the same upload: shadow first, then colour, another pose, other cascades.
     Require(depth(0, a, 0) == referenceDepthA, "First cached shadow changed depth");
     Require(fixture.renderer.Statistics().actorPaletteUpdates == 1, "Initial palette upload missing");
     Require(color(fixture.renderer, 1, b) == referenceB, "Second pose retained first palette");
-    Require(fixture.renderer.Statistics().actorPaletteUpdates == 2, "New color pose must upload positions and normals");
+    Require(fixture.renderer.Statistics().actorPaletteUpdates == 1, "A new pose did not upload its palette alone");
     Require(color(fixture.renderer, 0, a) == referenceA, "A/B/A replay changed geometry");
-    Require(fixture.renderer.Statistics().actorPaletteUpdates == 1, "Color replay reuploaded cached positions");
+    Require(fixture.renderer.Statistics().actorPaletteUpdates == 0, "Color replay reuploaded a cached palette");
     Require(depth(1, b, 0) == referenceDepthB, "Color-to-shadow replay changed geometry");
-    Require(fixture.renderer.Statistics().actorPaletteUpdates == 0, "Shadow replay reuploaded cached positions");
+    Require(fixture.renderer.Statistics().actorPaletteUpdates == 0, "Shadow replay reuploaded a cached palette");
     for(unsigned cascade = 1; cascade < kDirectionalShadowCascadeCount; ++cascade)
     {
         depth(0, a, cascade);
         Require(fixture.renderer.Statistics().actorPaletteUpdates == 0, "Another cascade reuploaded the palette");
     }
 
-    // Another renderer changes the same UBO/constant-buffer binding point.
+    // Another renderer binds the same storage binding; each keeps its own uploads.
     ModernStageRenderer other;
     Require(other.Initialize(fixture.backend.Device()), "Second palette renderer failed");
     Require(color(other, 1, b) == referenceB && color(fixture.renderer, 0, a) == referenceA,
-        "Cached position buffer was not rebound after another renderer");
-    Require(fixture.renderer.Statistics().actorPaletteUpdates == 1, "Rebinding forced a position upload");
+        "Cached palette was not rebound after another renderer");
+    Require(fixture.renderer.Statistics().actorPaletteUpdates == 0, "Rebinding forced a palette upload");
     other.Shutdown();
-    fixture.renderer.BeginFrame();
-    Require(color(fixture.renderer, 1, b) == referenceB, "Frame reset changed palette output");
-    Require(fixture.renderer.Statistics().actorPaletteUpdates == 2, "New frame reused stale slot validity");
 
-    // Fill in reverse revision order, then exceed the budget. Overflow uses
-    // scratch without corrupting earlier generations or dropping new draws.
-    const auto highRevision = std::max(a, b) + SkinningPaletteCache::Capacity + 1;
-    fixture.renderer.BeginFrame();
-    for(std::size_t slot = 0; slot < SkinningPaletteCache::Capacity; ++slot)
-        Require(depth(0, highRevision - slot, 0) == referenceDepthA, "Palette insertion changed depth");
-    Require(color(fixture.renderer, 1, b) == referenceB, "Palette budget dropped or corrupted overflow draw");
-    Require(fixture.renderer.Statistics().actorPaletteUpdates == 2, "Overflow did not use scratch");
-    Require(color(fixture.renderer, 1, b) == referenceB, "Repeated overflow corrupted palette");
-    Require(fixture.renderer.Statistics().actorPaletteUpdates == 2, "Overflow incorrectly claimed cached storage");
-    Require(depth(0, highRevision, 0) == referenceDepthA, "Overflow replaced a retained generation");
-    Require(fixture.renderer.Statistics().actorPaletteUpdates == 0, "Overflow evicted a retained generation");
+    // Many poses in one frame: no capacity drops or corrupts one, each new pose uploads once, and a pose without a
+    // revision (bytes not promised immutable) uploads every time.
+    const auto highRevision = std::max(a, b) + 400;
+    for(std::uint64_t pose = 0; pose < 300; ++pose)
+        Require(depth(0, highRevision - pose, 0) == referenceDepthA, "A palette among many changed depth");
+    Require(color(fixture.renderer, 1, b) == referenceB, "Many palettes dropped or corrupted another pose");
+    Require(fixture.renderer.Statistics().actorPaletteUpdates == 0, "Many palettes evicted a cached pose");
+    Require(depth(0, highRevision, 0) == referenceDepthA && fixture.renderer.Statistics().actorPaletteUpdates == 0,
+        "A cached pose among many was uploaded again");
+    Require(depth(0, 0, 0) == referenceDepthA && fixture.renderer.Statistics().actorPaletteUpdates == 1 &&
+        depth(0, 0, 0) == referenceDepthA && fixture.renderer.Statistics().actorPaletteUpdates == 1,
+        "A palette without a revision was reused");
+    // The frame's palettes: every pose uploaded once in one allocation before recording; each pass then binds its
+    // range without uploading, and a pose the frame did not list still uploads through its context.
+    const auto frameA = highRevision + 1000, frameB = highRevision + 1001;
+    const int bones = static_cast<int>(frames.Get(0).palette.size() / kSkinningPaletteFloats);
+    fixture.renderer.ResetStatistics();
+    fixture.renderer.UploadFramePalettes(*fixture.backend.Context(),
+        {{frameA, frames.Get(0).palette.data(), bones}, {frameB, frames.Get(1).palette.data(), bones},
+         {frameA, frames.Get(0).palette.data(), bones}});
+    Require(fixture.renderer.Statistics().actorPaletteUpdates == 2, "The frame's palettes were not uploaded once each");
+    Require(color(fixture.renderer, 0, frameA) == referenceA && fixture.renderer.Statistics().actorPaletteUpdates == 0 &&
+        depth(1, frameB, 0) == referenceDepthB && fixture.renderer.Statistics().actorPaletteUpdates == 0,
+        "A pose of the frame's palettes was uploaded again or drew wrongly");
+    Require(depth(0, frameB + 1, 0) == referenceDepthA && fixture.renderer.Statistics().actorPaletteUpdates == 1,
+        "A pose outside the frame's palettes did not upload through its context");
     fixture.renderer.Shutdown();
     Require(fixture.renderer.Initialize(fixture.backend.Device()), "Palette renderer recreation failed");
     Require(color(fixture.renderer, 0, a) == referenceA, "Recreated renderer retained destroyed buffer state");
-    Require(fixture.renderer.Statistics().actorPaletteUpdates == 2, "Recreated renderer skipped upload");
+    Require(fixture.renderer.Statistics().actorPaletteUpdates == 1, "Recreated renderer skipped upload");
 }
 // Seen from the left, a recessed surface shows texels further right: a flat
 // full-depth height map moves the centre from the red texel to the blue one.
@@ -1060,7 +1072,7 @@ void NativeEquipmentOverlay(Fixture &fixture)
         fixture.backend.Clear(0, 0, 0, 1);
         fixture.renderer.ResetStatistics();
         fixture.renderer.DrawSkinned(fixture.backend.Context(), *frame.skinnedGeometry, frame.batches,
-            frame.palette.data(), frame.normalMatrices.data(), static_cast<int>(frame.palette.size() / 16),
+            frame.palette.data(), static_cast<int>(frame.palette.size() / kSkinningPaletteFloats),
             frame.constants, {}, anchor, true, &frame.textures);
         const auto image = fixture.Read();
         if(Center(image, secondary ? 1 : 0) < 198 || Center(image, secondary ? 0 : 1) > 2)

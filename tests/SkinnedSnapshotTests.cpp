@@ -71,9 +71,9 @@ void TestSkinnedGeometryOutlivesActorResource(ModernRenderBackend &backend)
         for(int vertex = 0; vertex < 3; ++vertex)
             for(int axis = 0; axis < 3; ++axis)
             {
-                float value = matrix[12 + axis];
-                if(vertex == 1) value += matrix[axis];
-                if(vertex == 2) value += matrix[4 + axis];
+                float value = matrix[axis * 4 + 3];
+                if(vertex == 1) value += matrix[axis * 4];
+                if(vertex == 2) value += matrix[axis * 4 + 1];
                 Require(value >= batch.boundsMin[axis] && value <= batch.boundsMax[axis],
                     "resource pose bounds did not follow translation/rotation/scale");
             }

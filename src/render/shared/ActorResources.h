@@ -64,10 +64,6 @@ template <class Backend> class ActorResources
     {
         return paletteData_.empty() ? nullptr : paletteData_.data();
     }
-    const ActorNormalMatrix *NormalMatricesData() const
-    {
-        return normalMatrices_.empty() ? nullptr : normalMatrices_.data();
-    }
     int BoneCount() const
     {
         return static_cast<int>(nodes_.size());
@@ -91,7 +87,6 @@ template <class Backend> class ActorResources
         skinnedBounds_.Clear();
         nodes_.clear();
         paletteData_.clear();
-        normalMatrices_.clear();
         skinned_ = false;
         skinEligible_ = false;
         topologyRevision_ = poseRevision_ = 0;
@@ -171,8 +166,8 @@ template <class Backend> class ActorResources
         }
         if (topologyChanged || deformationChanged)
         {
-            BuildSkinningPalette(pose, nodes_, paletteData_, normalMatrices_,
-                lightDirection, presentationScale, skinningParameters_);
+            BuildSkinningPalette(pose, nodes_, paletteData_, lightDirection, presentationScale,
+                skinningParameters_);
             skinnedBounds_.Update(paletteData_, skinnedBatches_, skinningParameters_.origin);
             poseRevision_ = ++nextPoseRevision_;
         }
@@ -229,7 +224,6 @@ template <class Backend> class ActorResources
     SkinnedBounds skinnedBounds_;
     std::vector<SkinningNode> nodes_;
     std::vector<float> paletteData_;
-    std::vector<ActorNormalMatrix> normalMatrices_;
     ActorSkinningParameters skinningParameters_;
 };
 } // namespace Priston::Render

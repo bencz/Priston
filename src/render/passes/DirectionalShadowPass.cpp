@@ -99,7 +99,7 @@ namespace Render
 			const auto& skin = resource.SkinningParameters();
 			std::copy(std::begin(skin.origin), std::end(skin.origin), submission.assetOrigin);
 			const std::size_t valueCount = static_cast<std::size_t>(
-				std::min(resource.BoneCount(), static_cast<int>(kMaxSkinningBones))) * 16;
+				std::min(resource.BoneCount(), static_cast<int>(kMaxSkinningBones))) * kSkinningPaletteFloats;
 			submission.paletteOffset = shadowPaletteData_.size();
 			submission.paletteCount = valueCount;
 			shadowPaletteData_.insert(shadowPaletteData_.end(), resource.PaletteData(),
@@ -222,8 +222,9 @@ namespace Render
 				stageRenderer_.DrawSkinnedShadow(&context,
 					*snapshot.skinnedGeometry,
 					snapshot.batches, palette,
-					static_cast<int>(submission.paletteCount / 16), shadowConstants,
-					&snapshot.textures, submission.poseRevision, &snapshot.groups, cascadeReplay, previousPalette);
+					static_cast<int>(submission.paletteCount / kSkinningPaletteFloats), shadowConstants,
+					&snapshot.textures, submission.poseRevision, &snapshot.groups, cascadeReplay, previousPalette,
+					motion && submission.hasPreviousPalette ? submission.previousPoseRevision : 0);
 			}
 			else
 			{

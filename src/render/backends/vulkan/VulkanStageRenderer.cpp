@@ -18,8 +18,9 @@ namespace Priston::Render
 namespace
 {
 constexpr std::uint32_t kTextures = kVulkanTextureBindingBase;
-constexpr VkDeviceSize kPaletteBytes = kMaxSkinningBones * 16 * sizeof(float);
-constexpr VkDeviceSize kNormalBytes = kMaxSkinningBones * sizeof(ActorNormalMatrix);
+// The skinned shaders read a palette through a uniform block of kMaxSkinningBones bones at the palette's offset, so
+// every upload holding palettes has this window after its last palette's start.
+constexpr VkDeviceSize kPaletteWindowBytes = kMaxSkinningBones * kSkinningPaletteFloats * sizeof(float);
 // After the stage textures (Vulkan bindings 8 .. 35).
 constexpr std::uint32_t kLightClusterTableBinding = 36;
 // The uniform blocks of stage_constants.glsl and their regions of StageShaderConstants.
@@ -236,8 +237,6 @@ void VulkanStageRenderer::Shutdown()
     sampler_ = shadowAlphaSampler_ = shadowSampler_ = shadowCompareSampler_ = VK_NULL_HANDLE;
     for(Recording &recording : recordings_)
         recording = Recording{};
-    framePalettes_ = {};
-    paletteCache_.BeginFrame();
     std::fill(std::begin(shadowViews_), std::end(shadowViews_), nullptr);
     pointShadowView_ = nullptr;
     device_ = nullptr;
@@ -254,7 +253,6 @@ void VulkanStageRenderer::MergeStatistics()
 
 void VulkanStageRenderer::BeginFrame() noexcept
 {
-    paletteCache_.BeginFrame();
 }
 
 void VulkanStageRenderer::DestroyClusters()
@@ -386,30 +384,83 @@ bool VulkanStageRenderer::UpdateStageConstants(Vulkan::Context &context, Recordi
     return true;
 }
 
+void VulkanStageRenderer::UploadFramePalettes(Vulkan::Context &context, const std::vector<PaletteSource> &sources)
+{
+    framePalettes_.clear();
+    framePaletteEpoch_ = device_ ? device_->UploadEpoch() : 0;
+    if(!device_ || sources.empty())
+        return;
+    const VkDeviceSize alignment = std::max<VkDeviceSize>(device_->Info().limits.minUniformBufferOffsetAlignment, 16);
+    const auto aligned = [alignment](VkDeviceSize size) { return (size + alignment - 1) / alignment * alignment; };
+    VkDeviceSize total = 0;
+    for(const PaletteSource &source : sources)
+    {
+        if(!source.revision || !source.palette || source.boneCount <= 0 || framePalettes_.count(source.revision))
+            continue;
+        const auto bytes = static_cast<VkDeviceSize>(std::min(source.boneCount, static_cast<int>(kMaxSkinningBones))) *
+            kSkinningPaletteFloats * sizeof(float);
+        framePalettes_[source.revision] = {VK_NULL_HANDLE, total, bytes};
+        total += aligned(bytes);
+    }
+    if(!total)
+        return;
+    const Vulkan::UploadRange range = context.AllocateUpload(total + kPaletteWindowBytes, alignment);
+    if(!range.data)
+    {
+        framePalettes_.clear();
+        return;
+    }
+    Recording &recording = RecordingOf(context);
+    for(const PaletteSource &source : sources)
+    {
+        const auto found = framePalettes_.find(source.revision);
+        if(found == framePalettes_.end() || found->second.buffer)
+            continue;
+        std::memcpy(static_cast<unsigned char *>(range.data) + found->second.offset, source.palette,
+            static_cast<std::size_t>(found->second.size));
+        found->second.buffer = range.buffer;
+        found->second.offset += range.offset;
+        ++recording.statistics.actorPaletteUpdates;
+        recording.statistics.actorPaletteBytes += found->second.size;
+    }
+}
+
 bool VulkanStageRenderer::PrepareSkinningPalette(Vulkan::Context &context, const float *palette, int boneCount,
-    std::uint64_t poseRevision)
+    std::uint64_t poseRevision, std::uint32_t binding)
 {
     Recording &recording = RecordingOf(context);
-    std::lock_guard<std::mutex> lock(sharedMutex_);
-    auto *entry = paletteCache_.Acquire(poseRevision, boneCount);
-    if(entry && entry->uploaded && framePalettes_[entry->slot].epoch == device_->UploadEpoch())
+    if(recording.paletteEpoch != device_->UploadEpoch())
     {
-        context.SetUniformBuffer(1, framePalettes_[entry->slot].buffer, framePalettes_[entry->slot].offset,
-            kPaletteBytes);
-        return true;
+        recording.palettes.clear();
+        recording.paletteEpoch = device_->UploadEpoch();
+    }
+    const auto bytes = static_cast<VkDeviceSize>(boneCount) * kSkinningPaletteFloats * sizeof(float);
+    if(poseRevision && framePaletteEpoch_ == device_->UploadEpoch())
+    {
+        const auto found = framePalettes_.find(poseRevision);
+        if(found != framePalettes_.end() && found->second.size == bytes)
+        {
+            context.SetUniformBuffer(binding, found->second.buffer, found->second.offset, kPaletteWindowBytes);
+            return true;
+        }
+    }
+    if(poseRevision)
+    {
+        const auto found = recording.palettes.find(poseRevision);
+        if(found != recording.palettes.end() && found->second.size == bytes)
+        {
+            context.SetUniformBuffer(binding, found->second.buffer, found->second.offset, kPaletteWindowBytes);
+            return true;
+        }
     }
     const Vulkan::UploadRange range =
-        context.AllocateUpload(kPaletteBytes, device_->Info().limits.minUniformBufferOffsetAlignment);
+        context.AllocateUpload(kPaletteWindowBytes, device_->Info().limits.minUniformBufferOffsetAlignment);
     if(!range.data)
         return false;
-    const auto bytes = static_cast<std::size_t>(boneCount) * 16 * sizeof(float);
-    std::memcpy(range.data, palette, bytes);
-    context.SetUniformBuffer(1, range.buffer, range.offset, kPaletteBytes);
-    if(entry)
-    {
-        framePalettes_[entry->slot] = {range.buffer, range.offset, device_->UploadEpoch()};
-        entry->uploaded = true;
-    }
+    std::memcpy(range.data, palette, static_cast<std::size_t>(bytes));
+    context.SetUniformBuffer(binding, range.buffer, range.offset, kPaletteWindowBytes);
+    if(poseRevision)
+        recording.palettes[poseRevision] = {range.buffer, range.offset, bytes};
     ++recording.statistics.actorPaletteUpdates;
     recording.statistics.actorPaletteBytes += bytes;
     return true;
@@ -660,12 +711,12 @@ void VulkanStageRenderer::Draw(Vulkan::Context *context, const VulkanMesh &mesh,
 }
 
 void VulkanStageRenderer::DrawSkinned(Vulkan::Context *context, VkBuffer vertexBuffer, VkBuffer indexBuffer,
-    const std::vector<WorldBatchState> &batches, const float *palette, const ActorNormalMatrix *normalMatrices,
-    int boneCount, const StageShaderConstants &constants, const FramePointLights &frameLights,
+    const std::vector<WorldBatchState> &batches, const float *palette, int boneCount,
+    const StageShaderConstants &constants, const FramePointLights &frameLights,
     const float worldAnchor[3], bool depthWriteEnabled, const std::vector<VulkanBatchTextureSet> *batchTextures,
     std::uint64_t poseRevision)
 {
-    if(!context || !device_ || !vertexBuffer || !indexBuffer || !palette || !normalMatrices || !skinned_.Valid() ||
+    if(!context || !device_ || !vertexBuffer || !indexBuffer || !palette || !skinned_.Valid() ||
         batches.empty() || boneCount <= 0)
         return;
     boneCount = std::min(boneCount, static_cast<int>(kMaxSkinningBones));
@@ -676,14 +727,6 @@ void VulkanStageRenderer::DrawSkinned(Vulkan::Context *context, VkBuffer vertexB
     const auto bind = [&]() -> bool {
         if(!PrepareSkinningPalette(*context, palette, boneCount, poseRevision))
             return false;
-        const Vulkan::UploadRange normals =
-            context->AllocateUpload(kNormalBytes, device_->Info().limits.minUniformBufferOffsetAlignment);
-        if(!normals.data)
-            return false;
-        std::memcpy(normals.data, normalMatrices, static_cast<std::size_t>(boneCount) * sizeof(ActorNormalMatrix));
-        context->SetUniformBuffer(2, normals.buffer, normals.offset, kNormalBytes);
-        ++recording.statistics.actorPaletteUpdates;
-        recording.statistics.actorPaletteBytes += static_cast<std::uint64_t>(boneCount) * sizeof(ActorNormalMatrix);
         context->SetProgram(RayTraced() ? &skinnedRay_ : &skinned_);
         context->SetVertexBuffer(0, vertexBuffer, 0);
         context->SetIndexBuffer(indexBuffer, 0, VK_INDEX_TYPE_UINT32);
@@ -852,7 +895,7 @@ void VulkanStageRenderer::DrawSkinnedShadow(Vulkan::Context *context, VkBuffer v
     const std::vector<ShadowBatchState> &shadowBatches, const float *palette, int boneCount,
     const StageShaderConstants &constants, const std::vector<VulkanBatchTextureSet> *batchTextures,
     std::uint64_t poseRevision, const std::vector<ShadowBatchGroup> *groups, const ShadowCascadeReplay *cascadeReplay,
-    const float *previousPalette)
+    const float *previousPalette, std::uint64_t previousPoseRevision)
 {
     if(!context || !device_ || !vertexBuffer || !indexBuffer || !palette || boneCount <= 0 || shadowBatches.empty() ||
         !skinnedShadowDepth_.Valid())
@@ -863,16 +906,11 @@ void VulkanStageRenderer::DrawSkinnedShadow(Vulkan::Context *context, VkBuffer v
     const auto prepare = [&]() -> bool {
         if(!PrepareSkinningPalette(*context, palette, boneCount, poseRevision))
             return false;
-        if(recording.motionPass)
-        {
-            const Vulkan::UploadRange previous =
-                context->AllocateUpload(kPaletteBytes, device_->Info().limits.minUniformBufferOffsetAlignment);
-            if(!previous.data)
-                return false;
-            std::memcpy(previous.data, previousPalette ? previousPalette : palette,
-                static_cast<std::size_t>(boneCount) * 16 * sizeof(float));
-            context->SetUniformBuffer(3, previous.buffer, previous.offset, kPaletteBytes);
-        }
+        // The previous frame's pose (its own upload; the current pose when the instance is new).
+        if(recording.motionPass &&
+            !PrepareSkinningPalette(*context, previousPalette ? previousPalette : palette, boneCount,
+                previousPalette ? previousPoseRevision : poseRevision, 3))
+            return false;
         PrepareShadowPipeline(*context, recording, true, vertexBuffer, indexBuffer);
         if(recording.rayCapture)
             recording.rayBase = rayScene_->ReserveVertices(recording.rayVertexCount);

@@ -143,6 +143,7 @@ namespace Priston::Render
 			return;
 		}
 		current->second.palette.assign(palette, palette + submission.paletteCount);
+		current->second.poseRevision = submission.poseRevision;
 		std::copy(std::begin(submission.assetOrigin), std::end(submission.assetOrigin), current->second.origin);
 		const auto previous = previousPoses_.find(key);
 		if(previous == previousPoses_.end() || previous->second.ambiguous ||
@@ -150,12 +151,13 @@ namespace Priston::Render
 			return;
 		// The root bone's translation: a jump is a teleport or another instance.
 		const auto &before = previous->second.palette;
-		const float dx = palette[12] - before[12] + submission.assetOrigin[0] - previous->second.origin[0];
-		const float dy = palette[13] - before[13] + submission.assetOrigin[1] - previous->second.origin[1];
-		const float dz = palette[14] - before[14] + submission.assetOrigin[2] - previous->second.origin[2];
+		const float dx = palette[3] - before[3] + submission.assetOrigin[0] - previous->second.origin[0];
+		const float dy = palette[7] - before[7] + submission.assetOrigin[1] - previous->second.origin[1];
+		const float dz = palette[11] - before[11] + submission.assetOrigin[2] - previous->second.origin[2];
 		if(!(dx * dx + dy * dy + dz * dz < kTemporalInstanceJump * kTemporalInstanceJump))
 			return;
 		submission.previousPaletteOffset = shadowPaletteData_.size();
+		submission.previousPoseRevision = previous->second.poseRevision;
 		submission.hasPreviousPalette = true;
 		std::copy(std::begin(previous->second.origin), std::end(previous->second.origin), submission.previousOrigin);
 		shadowPaletteData_.insert(shadowPaletteData_.end(), before.begin(), before.end());

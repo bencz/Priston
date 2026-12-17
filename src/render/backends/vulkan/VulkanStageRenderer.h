@@ -13,7 +13,6 @@
 #include "render/scene/ShadowBatchState.h"
 #include "render/scene/WorldBatchState.h"
 #include "render/shared/LightClusters.h"
-#include "render/shared/SkinningPaletteCache.h"
 
 namespace Priston::Render
 {
@@ -37,36 +36,47 @@ class VulkanStageRenderer
         const FramePointLights &frameLights, const std::vector<WorldBatchState> &batches, bool depthWriteEnabled,
         const std::vector<VulkanBatchTextureSet> *batchTextures = nullptr);
 
-    // Native GPU deformation blends up to four palette entries per vertex.
-    // Palette bytes are the transpose of the native column-vector matrices
-    // under row-major compilation; normalMatrices stores inverse-transpose rows.
+    // Native GPU deformation blends up to four palette entries per vertex. The palette holds kSkinningPaletteFloats
+    // a bone (the rows of its affine matrix); the shaders derive the normals' transform from it.
     void DrawSkinned(Vulkan::Context *context, VkBuffer vertexBuffer, VkBuffer indexBuffer,
-        const std::vector<WorldBatchState> &batches, const float *palette, const ActorNormalMatrix *normalMatrices,
-        int boneCount, const StageShaderConstants &constants, const FramePointLights &frameLights,
+        const std::vector<WorldBatchState> &batches, const float *palette, int boneCount, const StageShaderConstants &constants, const FramePointLights &frameLights,
         const float worldAnchor[3], bool depthWriteEnabled,
         const std::vector<VulkanBatchTextureSet> *batchTextures = nullptr, std::uint64_t poseRevision = 0);
+
+    // A pose of the frame: its revision (nonzero, its palette bytes are immutable) and its palette.
+    struct PaletteSource
+    {
+        std::uint64_t revision = 0;
+        const float *palette = nullptr;
+        int boneCount = 0;
+    };
+    // Uploads the frame's palettes once, in one allocation, before contexts record in parallel: every pass of every
+    // context binds the pose's range from it without a lock (the table is read-only until the next call in another
+    // upload epoch). Poses drawn later upload through their context.
+    void UploadFramePalettes(Vulkan::Context &context, const std::vector<PaletteSource> &sources);
 
     void SetShadowTextures(Vulkan::Image *const *views);
     void DrawSkinnedShadow(Vulkan::Context *context, const VulkanSkinnedGeometry &geometry,
         const std::vector<ShadowBatchState> &batches, const float *palette, int boneCount,
         const StageShaderConstants &constants, const std::vector<VulkanBatchTextureSet> *textures = nullptr,
         std::uint64_t poseRevision = 0, const std::vector<ShadowBatchGroup> *groups = nullptr,
-        const ShadowCascadeReplay *cascadeReplay = nullptr, const float *previousPalette = nullptr)
+        const ShadowCascadeReplay *cascadeReplay = nullptr, const float *previousPalette = nullptr,
+        std::uint64_t previousPoseRevision = 0)
     {
         if(!context)
             return;
         Recording &recording = RecordingOf(*context);
         recording.rayVertexCount = static_cast<std::uint32_t>(geometry.vertexStorage.size / sizeof(SkinnedVertex));
         DrawSkinnedShadow(context, geometry.vertexBuffer, geometry.indexBuffer, batches, palette, boneCount, constants,
-            textures, poseRevision, groups, cascadeReplay, previousPalette);
+            textures, poseRevision, groups, cascadeReplay, previousPalette, previousPoseRevision);
         recording.rayVertexCount = 0;
     }
     void DrawSkinned(Vulkan::Context *context, const VulkanSkinnedGeometry &geometry,
-        const std::vector<WorldBatchState> &batches, const float *palette, const ActorNormalMatrix *lighting,
-        int boneCount, const StageShaderConstants &constants, const FramePointLights &lights, const float anchor[3],
+        const std::vector<WorldBatchState> &batches, const float *palette, int boneCount,
+        const StageShaderConstants &constants, const FramePointLights &lights, const float anchor[3],
         bool depthWrite, const std::vector<VulkanBatchTextureSet> *textures = nullptr, std::uint64_t poseRevision = 0)
     {
-        DrawSkinned(context, geometry.vertexBuffer, geometry.indexBuffer, batches, palette, lighting, boneCount,
+        DrawSkinned(context, geometry.vertexBuffer, geometry.indexBuffer, batches, palette, boneCount,
             constants, lights, anchor, depthWrite, textures, poseRevision);
     }
     // Lamp shadow faces (binding 11).
@@ -141,7 +151,8 @@ class VulkanStageRenderer
         const std::vector<ShadowBatchState> &shadowBatches, const float *palette, int boneCount,
         const StageShaderConstants &constants, const std::vector<VulkanBatchTextureSet> *batchTextures = nullptr,
         std::uint64_t poseRevision = 0, const std::vector<ShadowBatchGroup> *groups = nullptr,
-        const ShadowCascadeReplay *cascadeReplay = nullptr, const float *previousPalette = nullptr);
+        const ShadowCascadeReplay *cascadeReplay = nullptr, const float *previousPalette = nullptr,
+        std::uint64_t previousPoseRevision = 0);
 
     // The immediate context's statistics, with those of parallel contexts
     // once MergeStatistics ran.
@@ -187,6 +198,11 @@ class VulkanStageRenderer
         VkDeviceSize offset = 0;
         std::uint64_t epoch = 0;
     };
+    struct PaletteRange
+    {
+        VkBuffer buffer = VK_NULL_HANDLE;
+        VkDeviceSize offset = 0, size = 0;
+    };
     // One light cluster list; a rewrite renames to a copy no submission reads.
     struct ClusterCopy
     {
@@ -217,6 +233,10 @@ class VulkanStageRenderer
         bool inShadowPass = false, motionPass = false, cameraViewPass = false;
         bool shadowSkinned = false;
         VkSampler shadowMaterialSampler = VK_NULL_HANDLE;
+        // The palettes this context uploaded in the current upload epoch that the frame's palettes did not hold, by
+        // pose revision: a pose drawn by several passes of one context is uploaded once.
+        std::unordered_map<std::uint64_t, PaletteRange> palettes;
+        std::uint64_t paletteEpoch = 0;
     };
     Recording &RecordingOf(const Vulkan::Context &context) { return recordings_[context.Slot()]; }
 
@@ -228,8 +248,9 @@ class VulkanStageRenderer
     void BindFixedTextures(Vulkan::Context &context);
     void BindMaterialTextures(Vulkan::Context &context, Vulkan::Image *const *views, const VkSampler *samplers);
     bool UpdateStageConstants(Vulkan::Context &context, Recording &recording, const StageShaderConstants &data);
+    // Uploads a palette (or reuses this context's upload of the same pose) and binds it as a storage buffer.
     bool PrepareSkinningPalette(Vulkan::Context &context, const float *palette, int boneCount,
-        std::uint64_t poseRevision);
+        std::uint64_t poseRevision, std::uint32_t binding = 1);
     // Binds the view's clustered light list (19, 20) and records it in constants;
     // false in vertex-lamp mode, which keeps per-batch light selection.
     bool BindLightClusters(Vulkan::Context &context, const FramePointLights &lights, StageShaderConstants &constants);
@@ -261,7 +282,9 @@ class VulkanStageRenderer
         const std::vector<VulkanBatchTextureSet> *batchTextures, bool skinned, Bind &&bind);
 
     std::array<Recording, Vulkan::kMaxParallelContexts + 1> recordings_;
-    // Guards the palette uploads and asset samplers that contexts share.
+    std::unordered_map<std::uint64_t, PaletteRange> framePalettes_;
+    std::uint64_t framePaletteEpoch_ = 0;
+    // Guards the asset samplers that contexts share.
     std::mutex sharedMutex_;
     Vulkan::Device *device_ = nullptr;
     // The full surface programs (developer views) and their specialized
@@ -284,8 +307,6 @@ class VulkanStageRenderer
     VkSampler shadowSampler_ = VK_NULL_HANDLE;
     VkSampler shadowCompareSampler_ = VK_NULL_HANDLE;
     std::unordered_map<unsigned, VkSampler> assetSamplers_;
-    SkinningPaletteCache paletteCache_;
-    std::array<UniformRange, SkinningPaletteCache::Capacity> framePalettes_{};
     LightClusterCache lightClusters_;
     std::array<ClusterSlot, LightClusterCache::kSlots> clusterSlots_;
 

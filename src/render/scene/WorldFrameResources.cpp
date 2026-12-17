@@ -15,7 +15,6 @@ void WorldFrameResources::Snapshot::Clear()
     textures.clear();
     texturePins.clear();
     palette.clear();
-    normalMatrices.clear();
     poseRevision = 0;
 }
 
@@ -125,11 +124,8 @@ void WorldFrameResources::Capture(const ModernActorResources& resource, ModernTe
         std::copy(std::begin(skin.light), std::end(skin.light), snapshot.constants.actorSkinLight);
         snapshot.skinnedGeometry = resource.CaptureSkinnedGeometry();
         const int boneCount = std::clamp(resource.BoneCount(), 0, static_cast<int>(kMaxSkinningBones));
-        if(boneCount && resource.PaletteData() && resource.NormalMatricesData())
-        {
-            snapshot.palette.assign(resource.PaletteData(), resource.PaletteData() + boneCount * 16);
-            snapshot.normalMatrices.assign(resource.NormalMatricesData(), resource.NormalMatricesData() + boneCount);
-        }
+        if(boneCount && resource.PaletteData())
+            snapshot.palette.assign(resource.PaletteData(), resource.PaletteData() + boneCount * kSkinningPaletteFloats);
     }
     else
         resource.Mesh().CaptureSnapshotInto(snapshot.mesh);

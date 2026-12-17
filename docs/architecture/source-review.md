@@ -847,7 +847,6 @@ No JSON: todos os candidatos a funções, linhas, hashes, sinais e justificativa
 | [src/render/shared/PrimitiveGeometry.h](../../src/render/shared/PrimitiveGeometry.h) | 50 | header-not-translation-unit | ExpandPrimitive @ 25 (13) | 0 / 0 / 0 | contract-header |
 | [src/render/shared/ProjectedMaterial.h](../../src/render/shared/ProjectedMaterial.h) | 35 | header-not-translation-unit | BuildProjectedMaterialConstants @ 20 (15) | 0 / 0 / 0 | contract-header |
 | [src/render/shared/ShadowBatchTraversal.h](../../src/render/shared/ShadowBatchTraversal.h) | 141 | header-not-translation-unit | ReplayShadowBatches @ 16 (125) | 0 / 0 / 0 | contract-header |
-| [src/render/shared/SkinningPaletteCache.h](../../src/render/shared/SkinningPaletteCache.h) | 55 | header-not-translation-unit | Acquire @ 32 (18) | 0 / 0 / 0 | contract-header |
 | [src/render/shared/StageResources.h](../../src/render/shared/StageResources.h) | 98 | header-not-translation-unit | Upload @ 41 (26) | 0 / 0 / 0 | contract-header |
 | [src/render/shared/StreamDrawStatistics.h](../../src/render/shared/StreamDrawStatistics.h) | 24 | header-not-translation-unit | Draw @ 18 (5) | 0 / 0 / 0 | contract-header |
 | [src/render/shared/TexturePixels.cpp](../../src/render/shared/TexturePixels.cpp) | 315 | active | DownsampleRgba @ 59 (117) | 0 / 0 / 0 | retain-until-evidence |

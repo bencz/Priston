@@ -844,7 +844,6 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/render/shared/PrimitiveGeometry.h](../../src/render/shared/PrimitiveGeometry.h) | 50 | header-not-translation-unit |  | render/shared |
 | [src/render/shared/ProjectedMaterial.h](../../src/render/shared/ProjectedMaterial.h) | 35 | header-not-translation-unit |  | render/shared |
 | [src/render/shared/ShadowBatchTraversal.h](../../src/render/shared/ShadowBatchTraversal.h) | 138 | header-not-translation-unit |  | render/shared |
-| [src/render/shared/SkinningPaletteCache.h](../../src/render/shared/SkinningPaletteCache.h) | 55 | header-not-translation-unit |  | render/shared |
 | [src/render/shared/StageResources.h](../../src/render/shared/StageResources.h) | 98 | header-not-translation-unit |  | render/shared |
 | [src/render/shared/StreamDrawStatistics.h](../../src/render/shared/StreamDrawStatistics.h) | 24 | header-not-translation-unit |  | render/shared |
 | [src/render/shared/TexturePixels.cpp](../../src/render/shared/TexturePixels.cpp) | 315 | active | PristonEngine | render/shared |

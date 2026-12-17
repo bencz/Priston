@@ -8,10 +8,10 @@
 #include "ray_pose.glsl"
 #endif
 #ifdef PRISTON_MOTION
-// The same instance's palette in the previous frame (its current one when new).
+// The same instance's palette in the previous frame (its current one when new), laid out as BonePalette.
 layout(std140, binding = 3) uniform PreviousBonePalette
 {
-    mat4 uPreviousBones[256];
+    vec4 uPreviousBoneRows[256 * 3];
 };
 #endif
 
@@ -35,11 +35,19 @@ void main()
 #endif
     gl_Position = uWorldViewProjection * vec4(worldPosition + SurfaceDisplacement(worldPosition, uSurfaceMotion.z), 1.0);
 #ifdef PRISTON_MOTION
-    mat4 previous = mat4(0.0);
+    vec4 previous0 = vec4(0.0), previous1 = vec4(0.0), previous2 = vec4(0.0);
     for(int i = 0; i < 4; ++i)
-        if(aWeights[i] > 0.0) previous += uPreviousBones[int(aJoints[i] + 0.5)] * aWeights[i];
+        if(aWeights[i] > 0.0)
+        {
+            int joint = int(aJoints[i] + 0.5) * 3;
+            previous0 += uPreviousBoneRows[joint] * aWeights[i];
+            previous1 += uPreviousBoneRows[joint + 1] * aWeights[i];
+            previous2 += uPreviousBoneRows[joint + 2] * aWeights[i];
+        }
     vCurrentClip = gl_Position;
-    vec3 previousPosition = (previous * vec4(aPosition, 1.0)).xyz + uPreviousActorOrigin.xyz;
+    vec4 point = vec4(aPosition, 1.0);
+    vec3 previousPosition = vec3(dot(previous0, point), dot(previous1, point), dot(previous2, point)) +
+        uPreviousActorOrigin.xyz;
     vPreviousClip = uPreviousViewProjection *
         vec4(previousPosition + SurfaceDisplacement(previousPosition, uSurfaceMotion.w), 1.0);
 #endif

@@ -26,7 +26,7 @@ layout(location = 15) in float aLightingMode;
 
 void main()
 {
-    mat4 skin = SkinTransform(aJoints, aWeights);
+    SkinMatrix skin = SkinTransform(aJoints, aWeights);
     vec3 worldPosition = SkinPosition(skin, aPosition);
     vec3 skinnedNormal;
     vec4 skinnedTangent;

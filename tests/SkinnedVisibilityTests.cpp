@@ -292,9 +292,10 @@ namespace
 		Require(after.submittedDraws < before.submittedDraws && after.shadowDraws < before.shadowDraws,
 			"bounds failed to eliminate clipped draws");
 		const auto boneCount = static_cast<std::uint64_t>(fixture->actors.resources[0].BoneCount());
-		Require(after.actorPaletteUpdates < before.actorPaletteUpdates &&
-			after.actorPaletteBytes < kActors * boneCount * (16 * sizeof(float) + sizeof(ActorNormalMatrix)),
-			"rejected actors still uploaded palettes");
+		// The frame's poses upload once each, in one allocation before the passes record, whatever the passes cull.
+		Require(after.actorPaletteUpdates <= kActors && before.actorPaletteUpdates <= kActors &&
+			after.actorPaletteBytes <= kActors * boneCount * kSkinningPaletteFloats * sizeof(float),
+			"a pose uploaded its palette more than once in a frame");
 		Require(after.shadowDraws > after.submittedDraws * 3, "off-camera shadow casters disappeared");
 		// Without reuse every cascade draw would upload its palette again.
 		Require(after.actorPaletteUpdates < after.submittedDraws * 2 + after.shadowDraws,
@@ -316,10 +317,11 @@ namespace
 					Require(culled.camera != firstPose, "animation did not reach the camera");
 			}
 
-		// One fully clipped actor: no palette uploads in either color or light pass.
+		// One fully clipped actor: nothing draws it in either color or light pass; its pose is among the frame's
+		// palettes, uploaded once before the passes cull it.
 		const auto clipped = fixture->Frame(fixture->actors, partial, 0, kNearFocus, {}, kActors - 1);
 		Require(clipped.statistics.submittedDraws == 0 && clipped.statistics.shadowDraws == 0 &&
-			clipped.statistics.actorPaletteUpdates == 0, "empty actor draw uploaded palette");
+			clipped.statistics.actorPaletteUpdates <= 1, "an empty actor draw uploaded palettes of its own");
 		fixture->Shutdown();
 	}
 }
