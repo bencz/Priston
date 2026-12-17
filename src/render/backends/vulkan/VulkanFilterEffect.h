@@ -78,6 +78,7 @@ class VulkanFilterEffect
     void SetSampleCap(unsigned int cap) { sampleCap_ = cap < 1 ? 1 : cap; }
     // Scene color (RGBA16F) and depth-stencil (D24S8) bytes per sample.
     static constexpr std::uint64_t kSceneBytesPerSample = 8 + 4;
+    static constexpr int kFilterModes = 14;
     std::uint64_t OptionalTargetTexels() const
     {
         return (history_[1] ? std::uint64_t(historyWidth_) * historyHeight_ * 2 : 0) +
@@ -180,7 +181,8 @@ class VulkanFilterEffect
     bool antiAliasingAllocationAttempted_ = false;
     ImagePointer smaaArea_, smaaSearch_;
 
-    Vulkan::Program program_;
+    // One program per pass mode (filter.frag's PRISTON_FILTER_MODE).
+    Vulkan::Program programs_[kFilterModes];
     Vulkan::Program antiAliasingPrograms_[4];
     VkSampler sampler_ = VK_NULL_HANDLE;
     Vulkan::BlendState blend_{};

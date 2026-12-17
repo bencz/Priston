@@ -272,9 +272,14 @@ void TestPrograms(Device &device)
         Require(program.Create(device, *pair.first, pair.second), pair.first->name);
     }
     // Full-screen programs: their pipelines compile in the driver.
-    const CompiledShader *fullscreen[] = {&FilterFragment, &EnvironmentFragment, &TemporalFragment,
-        &AmbientOcclusionFragment, &AmbientOcclusionFilterFragment, &MotionBlurFragment, &VolumetricFragment,
-        &DepthOfFieldFragment};
+    // The filter, motion blur and depth of field compile one program per pass mode.
+    const CompiledShader *fullscreen[] = {&FilterFragment0, &FilterFragment1, &FilterFragment2, &FilterFragment3,
+        &FilterFragment4, &FilterFragment5, &FilterFragment6, &FilterFragment7, &FilterFragment8, &FilterFragment9,
+        &FilterFragment10, &FilterFragment11, &FilterFragment12, &FilterFragment13, &EnvironmentFragment,
+        &TemporalFragment, &AmbientOcclusionFragment, &AmbientOcclusionFilterFragment, &MotionBlurFragment0,
+        &MotionBlurFragment1, &MotionBlurFragment2, &MotionBlurFragment3, &MotionBlurFragment4, &VolumetricFragment,
+        &DepthOfFieldFragment0, &DepthOfFieldFragment1, &DepthOfFieldFragment2, &DepthOfFieldFragment3,
+        &DepthOfFieldFragment4, &DepthOfFieldFragment5};
     std::array<BlendState, kMaxColorTargets> blend{};
     const VkFormat format = VK_FORMAT_R16G16B16A16_SFLOAT;
     for(const CompiledShader *fragment : fullscreen)

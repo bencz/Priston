@@ -35,7 +35,7 @@ layout(std140, binding = 0) uniform FilterConstants
     // radius red and blue separate at the corners, z grain in 8-bit steps at mid
     // grey, w grain phase.
     vec4 lensParameters;
-    int passMode;
+    int reserved;
     // log2 of the scene light per cd/m^2 (pass 9).
     float sceneExposureLog2;
     // Composition: one to write the display luma (Rec. 601) to alpha for
@@ -311,23 +311,26 @@ vec4 Sharpen(vec4 center)
     return vec4(sharpened / max(1.0 - sharpened, vec3(1e-4)), center.a);
 }
 
+// Each pass mode is its own program (PRISTON_FILTER_MODE, shaders.txt), so the compiler keeps only that mode's path.
+const int kFilterMode = PRISTON_FILTER_MODE;
+
 void main()
 {
-    if(passMode == 3)
+    if(kFilterMode == 3)
     {
         // The threshold's highlights and the lens's scatter of all light.
         vec3 level = Downsample(true);
         fragmentColor = vec4(Prefilter(level) + level * outputParameters.w, 1.0);
         return;
     }
-    if(passMode == 4) { fragmentColor = vec4(Downsample(false), 1.0); return; }
-    if(passMode == 5) { fragmentColor = vec4(Upsample(), 1.0); return; }
-    if(passMode == 7) { fragmentColor = vec4(LogLuminance(), 0.0, 1.0); return; }
-    if(passMode == 8) { fragmentColor = vec4(AverageQuarter(), 0.0, 1.0); return; }
-    if(passMode == 10) { fragmentColor = vec4(HistogramBin(), 0.0, 0.0, 1.0); return; }
-    if(passMode == 13) { fragmentColor = vec4(HistogramColumn(), 0.0, 0.0, 1.0); return; }
-    if(passMode == 11) { fragmentColor = vec4(HistogramMeanLog(), 0.0, 0.0, 1.0); return; }
-    if(passMode == 12)
+    if(kFilterMode == 4) { fragmentColor = vec4(Downsample(false), 1.0); return; }
+    if(kFilterMode == 5) { fragmentColor = vec4(Upsample(), 1.0); return; }
+    if(kFilterMode == 7) { fragmentColor = vec4(LogLuminance(), 0.0, 1.0); return; }
+    if(kFilterMode == 8) { fragmentColor = vec4(AverageQuarter(), 0.0, 1.0); return; }
+    if(kFilterMode == 10) { fragmentColor = vec4(HistogramBin(), 0.0, 0.0, 1.0); return; }
+    if(kFilterMode == 13) { fragmentColor = vec4(HistogramColumn(), 0.0, 0.0, 1.0); return; }
+    if(kFilterMode == 11) { fragmentColor = vec4(HistogramMeanLog(), 0.0, 0.0, 1.0); return; }
+    if(kFilterMode == 12)
     {
         // Pixels of the final scene (primary) that differ from the captured world
         // layer (secondary) were drawn after it; untouched pixels resolve to
@@ -338,14 +341,14 @@ void main()
             vec4(0.0);
         return;
     }
-    if(passMode == 9) { fragmentColor = AdaptExposure(); return; }
+    if(kFilterMode == 9) { fragmentColor = AdaptExposure(); return; }
     vec4 primary = texture(primaryTexture, vUv);
-    if(passMode == 1)
+    if(kFilterMode == 1)
     {
         fragmentColor = AlphaComposite(texture(secondaryTexture, vUv), primary, controls.x);
         return;
     }
-    if(passMode == 6)
+    if(kFilterMode == 6)
     {
         // Overlays show as drawn, like the HUD drawn after the composition.
         if(gradeParameters.w > 0.5)

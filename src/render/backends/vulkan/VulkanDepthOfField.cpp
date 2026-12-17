@@ -12,6 +12,18 @@ VulkanDepthOfField::~VulkanDepthOfField()
     Shutdown();
 }
 
+bool VulkanDepthOfField::CreatePrograms(Vulkan::Device &device)
+{
+    const CompiledShader *passes[kTargets] = {&CompiledShaders::DepthOfFieldFragment0,
+        &CompiledShaders::DepthOfFieldFragment1, &CompiledShaders::DepthOfFieldFragment2,
+        &CompiledShaders::DepthOfFieldFragment3, &CompiledShaders::DepthOfFieldFragment4,
+        &CompiledShaders::DepthOfFieldFragment5};
+    for(unsigned int pass = 0; pass < kTargets; ++pass)
+        if(!programs_[pass].Create(device, CompiledShaders::FullscreenVertex, passes[pass]))
+            return false;
+    return true;
+}
+
 bool VulkanDepthOfField::Initialize(Vulkan::Device *device)
 {
     Shutdown();
@@ -31,8 +43,7 @@ bool VulkanDepthOfField::Initialize(Vulkan::Device *device)
         context.UploadImage(*spiral_, 0, 0, spiral.data(), spiral.size() * sizeof(float));
         context.TransitionForSampling(*spiral_);
     }
-    if(!sampler_ || !spiral_ ||
-        !program_.Create(*device, CompiledShaders::FullscreenVertex, &CompiledShaders::DepthOfFieldFragment))
+    if(!sampler_ || !spiral_ || !CreatePrograms(*device))
     {
         Log::getInstance()->output(LOG_ERROR, "Vulkan depth of field initialization failed");
         Shutdown();
@@ -44,7 +55,8 @@ bool VulkanDepthOfField::Initialize(Vulkan::Device *device)
 void VulkanDepthOfField::Shutdown()
 {
     ReleaseTargets();
-    program_.Destroy();
+    for(auto &program : programs_)
+        program.Destroy();
     spiral_.reset();
     sampler_ = VK_NULL_HANDLE;
 }
@@ -111,7 +123,6 @@ Vulkan::Image *VulkanDepthOfField::Apply(Vulkan::Device *device, Vulkan::Context
     if(!Ready() || !device || !context || !color || !depth || tileSize <= 0 ||
         !ResizeTargets(*device, width, height, tileSize))
         return nullptr;
-    context->SetProgram(&program_);
     context->SetRaster(Vulkan::RasterState{});
     context->SetBlendAll(Vulkan::BlendState{});
     // Pass n writes target n: half copy, tile maxima, neighbourhood maxima,
@@ -119,6 +130,7 @@ Vulkan::Image *VulkanDepthOfField::Apply(Vulkan::Device *device, Vulkan::Context
     for(unsigned int pass = 0; pass < kTargets; ++pass)
     {
         constants.passParameters[2] = static_cast<float>(pass);
+        context->SetProgram(&programs_[pass]);
         const Vulkan::RenderTarget target{targets_[pass].get()};
         context->SetRenderTargets(&target, 1, nullptr);
         context->SetViewport(0.0f, 0.0f, static_cast<float>(sizes_[pass][0]), static_cast<float>(sizes_[pass][1]));

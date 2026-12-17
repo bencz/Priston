@@ -15,7 +15,7 @@ layout(std140, binding = 0) uniform MotionBlurConstants
     // xy target size, zw its reciprocal.
     vec4 uTargetSize;
     // x exposure (shutter fraction of a frame), y largest blur radius in
-    // pixels, z tile size in pixels, w pass: 0 per-pixel blur vector and view
+    // pixels, z tile size in pixels, w the pass (its program's PRISTON_BLUR_PASS): 0 per-pixel blur vector and view
     // depth, 1 row maximum within each tile column, 2 tile maximum,
     // 3 neighbourhood maximum, 4 reconstruction.
     vec4 uBlurParameters;
@@ -98,7 +98,8 @@ float Cylinder(float distance, float speed)
 void main()
 {
     ivec2 pixel = ivec2(gl_FragCoord.xy);
-    int pass = int(uBlurParameters.w + 0.5);
+    // Each pass is its own program (PRISTON_BLUR_PASS, shaders.txt), so the compiler keeps only that pass's path.
+    const int pass = PRISTON_BLUR_PASS;
     // Each pixel's blur vector and view depth once, for the tiles and for
     // every reconstruction sample that reads it.
     if(pass == 0)

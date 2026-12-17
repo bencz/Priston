@@ -21,11 +21,12 @@ class VulkanDepthOfField
     // be allocated. Bound state is the caller's.
     Vulkan::Image *Apply(Vulkan::Device *device, Vulkan::Context *context, Vulkan::Image *color, Vulkan::Image *depth,
         int width, int height, int tileSize, DepthOfFieldShaderConstants constants);
-    bool Ready() const { return program_.Valid(); }
+    bool Ready() const { return programs_[0].Valid(); }
     std::uint64_t TargetTexels() const;
 
   private:
     static constexpr unsigned int kTargets = 6;
+    bool CreatePrograms(Vulkan::Device &device);
     bool ResizeTargets(Vulkan::Device &device, int width, int height, int tileSize);
     void ReleaseTargets();
 
@@ -34,7 +35,8 @@ class VulkanDepthOfField
     std::unique_ptr<Vulkan::Image> targets_[kTargets];
     // BuildDepthOfFieldSpiral, RGBA32F.
     std::unique_ptr<Vulkan::Image> spiral_;
-    Vulkan::Program program_;
+    // One program per pass (depth_of_field.frag's PRISTON_DOF_PASS).
+    Vulkan::Program programs_[kTargets];
     VkSampler sampler_ = VK_NULL_HANDLE;
 };
 } // namespace Priston::Render

@@ -24,7 +24,7 @@ layout(std140, binding = 0) uniform DepthOfFieldConstants
     // as a view depth.
     vec4 uCocParameters;
     // x tile size in half-resolution texels, y spiral rotation in radians,
-    // z pass.
+    // z the pass (its program's PRISTON_DOF_PASS).
     vec4 uPassParameters;
     // The aperture: x blades, y roundness, z cat's-eye clipping, w rotation.
     vec4 uBokehParameters;
@@ -102,7 +102,8 @@ float CatsEye(vec2 unit, float radius, vec2 center)
 void main()
 {
     ivec2 pixel = ivec2(gl_FragCoord.xy);
-    int pass = int(uPassParameters.z + 0.5);
+    // Each pass is its own program (PRISTON_DOF_PASS, shaders.txt), so the compiler keeps only that pass's path.
+    const int pass = PRISTON_DOF_PASS;
     ivec2 lastPixel = ivec2(uTargetSize.xy) - 1;
     if(pass == 0)
     {

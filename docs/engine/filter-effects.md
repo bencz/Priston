@@ -3,13 +3,19 @@
 ## Current shader-based composition
 
 The active implementation is `src/render/backends/vulkan/VulkanFilterEffect`
-(`ModernFilterEffect` in `BackendTypes.h`), running the single
+(`ModernFilterEffect` in `BackendTypes.h`), running the
 `fullscreen.vert` / `filter.frag` source under `src/render/shaders` (compiled at
-build time to SPIR-V; see [shader sources](../architecture/render-pipeline.md#shader-sources-and-build-time-compilation)). The
+build time to SPIR-V; see [shader sources](../architecture/render-pipeline.md#shader-sources-and-build-time-compilation)).
+Each of its fourteen pass modes is a program of its own (`FilterFragment0` to `FilterFragment13`, the source compiled
+with `PRISTON_FILTER_MODE`), and so are the five motion-blur passes (`MotionBlurFragment0..4`, `PRISTON_BLUR_PASS`) and
+the six depth-of-field passes (`DepthOfFieldFragment0..5`, `PRISTON_DOF_PASS`): the compiler keeps only the pass's path
+instead of branching on a uniform. Measured in the crowd benchmark (Ricarten at noon, 30 actors, panning, depth of
+field and camera motion blur on, 200% scale): composition 2.40 to 2.25 ms, depth of field 3.39 to 3.16, motion blur
+7.12 to 6.79, the post chain 19.2 to 18.5; the image is bit-identical. The
 composition constants are `FilterShaderConstants` in
 `src/render/shared/PassConstants.h` (controls, sourceTexel, toneParameters,
-bloomParameters, adaptParameters and gradeParameters float4s, then the int
-passMode; 112 bytes),
+bloomParameters, adaptParameters and gradeParameters float4s, then an int
+reserved; 112 bytes),
 uploaded unchanged to uniform block 0 through the frame's upload ring. They do not use DirectDraw or DX7/8/9
 render targets, FVF quads, attached legacy Z surfaces or texture interfaces.
 The game-level `src/compat/render/GameFilterEffect` functions configure these

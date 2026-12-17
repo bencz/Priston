@@ -3,7 +3,20 @@
 UiVertex                        vertex    ui.vert
 UiFragment                      fragment  ui.frag
 FullscreenVertex                vertex    fullscreen.vert
-FilterFragment                  fragment  filter.frag
+FilterFragment0                  fragment  filter.frag  PRISTON_FILTER_MODE=0
+FilterFragment1                  fragment  filter.frag  PRISTON_FILTER_MODE=1
+FilterFragment2                  fragment  filter.frag  PRISTON_FILTER_MODE=2
+FilterFragment3                  fragment  filter.frag  PRISTON_FILTER_MODE=3
+FilterFragment4                  fragment  filter.frag  PRISTON_FILTER_MODE=4
+FilterFragment5                  fragment  filter.frag  PRISTON_FILTER_MODE=5
+FilterFragment6                  fragment  filter.frag  PRISTON_FILTER_MODE=6
+FilterFragment7                  fragment  filter.frag  PRISTON_FILTER_MODE=7
+FilterFragment8                  fragment  filter.frag  PRISTON_FILTER_MODE=8
+FilterFragment9                  fragment  filter.frag  PRISTON_FILTER_MODE=9
+FilterFragment10                 fragment  filter.frag  PRISTON_FILTER_MODE=10
+FilterFragment11                 fragment  filter.frag  PRISTON_FILTER_MODE=11
+FilterFragment12                 fragment  filter.frag  PRISTON_FILTER_MODE=12
+FilterFragment13                 fragment  filter.frag  PRISTON_FILTER_MODE=13
 FxaaFragment                    fragment  antialiasing.frag  PRISTON_FXAA
 SmaaEdgesFragment               fragment  antialiasing.frag  PRISTON_SMAA_EDGES
 SmaaWeightsFragment             fragment  antialiasing.frag  PRISTON_SMAA_WEIGHTS
@@ -43,11 +56,20 @@ AmbientOcclusionIndirectFragment fragment ambient_occlusion.frag         PRISTON
 AmbientOcclusionRayFragment     fragment  ambient_occlusion.frag         PRISTON_RAY_QUERY PRISTON_AO_INDIRECT
 AmbientOcclusionFilterFragment  fragment  ambient_occlusion_filter.frag
 AmbientOcclusionIndirectFilterFragment fragment ambient_occlusion_filter.frag PRISTON_AO_INDIRECT
-MotionBlurFragment              fragment  motion_blur.frag
+MotionBlurFragment0              fragment  motion_blur.frag  PRISTON_BLUR_PASS=0
+MotionBlurFragment1              fragment  motion_blur.frag  PRISTON_BLUR_PASS=1
+MotionBlurFragment2              fragment  motion_blur.frag  PRISTON_BLUR_PASS=2
+MotionBlurFragment3              fragment  motion_blur.frag  PRISTON_BLUR_PASS=3
+MotionBlurFragment4              fragment  motion_blur.frag  PRISTON_BLUR_PASS=4
 VolumetricFragment              fragment  volumetric.frag
 VolumetricScatterFragment       fragment  volumetric.frag              PRISTON_VOLUMETRIC_SCATTER
 VolumetricResolveFragment       fragment  volumetric.frag              PRISTON_VOLUMETRIC_RESOLVE
-DepthOfFieldFragment            fragment  depth_of_field.frag
+DepthOfFieldFragment0            fragment  depth_of_field.frag  PRISTON_DOF_PASS=0
+DepthOfFieldFragment1            fragment  depth_of_field.frag  PRISTON_DOF_PASS=1
+DepthOfFieldFragment2            fragment  depth_of_field.frag  PRISTON_DOF_PASS=2
+DepthOfFieldFragment3            fragment  depth_of_field.frag  PRISTON_DOF_PASS=3
+DepthOfFieldFragment4            fragment  depth_of_field.frag  PRISTON_DOF_PASS=4
+DepthOfFieldFragment5            fragment  depth_of_field.frag  PRISTON_DOF_PASS=5
 AtmosphereTransmittanceFragment fragment  atmosphere.frag                PRISTON_ATMOSPHERE_TRANSMITTANCE
 AtmosphereMultipleFragment      fragment  atmosphere.frag                PRISTON_ATMOSPHERE_MULTIPLE
 AtmosphereSkyViewFragment       fragment  atmosphere.frag                PRISTON_ATMOSPHERE_SKY_VIEW

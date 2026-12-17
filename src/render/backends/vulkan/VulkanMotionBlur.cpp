@@ -16,7 +16,12 @@ bool VulkanMotionBlur::Initialize(Vulkan::Device *device)
     if(!device || !device->Ready())
         return false;
     sampler_ = device->Sampler(Vulkan::SamplerDesc{});
-    if(!sampler_ || !program_.Create(*device, CompiledShaders::FullscreenVertex, &CompiledShaders::MotionBlurFragment))
+    const CompiledShader *passes[kPasses] = {&CompiledShaders::MotionBlurFragment0, &CompiledShaders::MotionBlurFragment1,
+        &CompiledShaders::MotionBlurFragment2, &CompiledShaders::MotionBlurFragment3, &CompiledShaders::MotionBlurFragment4};
+    bool created = sampler_ != VK_NULL_HANDLE;
+    for(unsigned int pass = 0; pass < kPasses && created; ++pass)
+        created = programs_[pass].Create(*device, CompiledShaders::FullscreenVertex, passes[pass]);
+    if(!created)
     {
         Log::getInstance()->output(LOG_ERROR, "Vulkan motion blur initialization failed");
         Shutdown();
@@ -28,7 +33,8 @@ bool VulkanMotionBlur::Initialize(Vulkan::Device *device)
 void VulkanMotionBlur::Shutdown()
 {
     ReleaseTargets();
-    program_.Destroy();
+    for(auto &program : programs_)
+        program.Destroy();
     sampler_ = VK_NULL_HANDLE;
 }
 
@@ -78,12 +84,12 @@ Vulkan::Image *VulkanMotionBlur::Apply(Vulkan::Device *device, Vulkan::Context *
     if(!Ready() || !device || !context || !color || !motion || !depth || tileSize <= 0 ||
         !ResizeTargets(*device, width, height, tileSize))
         return nullptr;
-    context->SetProgram(&program_);
     context->SetRaster(Vulkan::RasterState{});
     context->SetBlendAll(Vulkan::BlendState{});
     for(unsigned int pass = 0; pass < kPasses; ++pass)
     {
         constants.blurParameters[3] = static_cast<float>(pass);
+        context->SetProgram(&programs_[pass]);
         const bool full = pass == 0 || pass == kPasses - 1;
         const Vulkan::RenderTarget target{targets_[pass].get()};
         context->SetRenderTargets(&target, 1, nullptr);

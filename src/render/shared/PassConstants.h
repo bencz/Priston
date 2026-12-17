@@ -28,7 +28,7 @@ struct AntiAliasingShaderConstants
 };
 static_assert(sizeof(AntiAliasingShaderConstants) == 32, "AntiAliasingShaderConstants no longer matches AntiAliasingConstants");
 
-// filter.frag FilterConstants; passMode selects the composition step.
+// filter.frag FilterConstants; each composition step is its own program (PRISTON_FILTER_MODE).
 struct FilterShaderConstants
 {
     float controls[4];
@@ -50,7 +50,7 @@ struct FilterShaderConstants
     float mesopicParameters[4];
     // x vignette, y chromatic aberration, z grain, w grain phase (composition).
     float lensParameters[4];
-    int passMode;
+    int reserved;
     // log2 of the scene light per cd/m^2 (automatic exposure, pass 9).
     float sceneExposureLog2;
     // One when the composition writes the display luma to alpha (FXAA, SMAA).

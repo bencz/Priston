@@ -51,7 +51,14 @@ bool VulkanFilterEffect::Initialize(Vulkan::Device *device, unsigned int multisa
     sampleCap_ = multisampleLimit_;
     const CompiledShader *antiAliasing[4] = {&CompiledShaders::FxaaFragment, &CompiledShaders::SmaaEdgesFragment,
         &CompiledShaders::SmaaWeightsFragment, &CompiledShaders::SmaaBlendFragment};
-    bool created = program_.Create(*device, CompiledShaders::FullscreenVertex, &CompiledShaders::FilterFragment);
+    const CompiledShader *modes[kFilterModes] = {&CompiledShaders::FilterFragment0, &CompiledShaders::FilterFragment1,
+        &CompiledShaders::FilterFragment2, &CompiledShaders::FilterFragment3, &CompiledShaders::FilterFragment4,
+        &CompiledShaders::FilterFragment5, &CompiledShaders::FilterFragment6, &CompiledShaders::FilterFragment7,
+        &CompiledShaders::FilterFragment8, &CompiledShaders::FilterFragment9, &CompiledShaders::FilterFragment10,
+        &CompiledShaders::FilterFragment11, &CompiledShaders::FilterFragment12, &CompiledShaders::FilterFragment13};
+    bool created = true;
+    for(int mode = 0; mode < kFilterModes && created; ++mode)
+        created = programs_[mode].Create(*device, CompiledShaders::FullscreenVertex, modes[mode]);
     for(int pass = 0; pass < 4 && created; ++pass)
         created = antiAliasingPrograms_[pass].Create(*device, CompiledShaders::FullscreenVertex, antiAliasing[pass]);
     if(!created)
@@ -77,7 +84,8 @@ bool VulkanFilterEffect::Initialize(Vulkan::Device *device, unsigned int multisa
 void VulkanFilterEffect::Shutdown()
 {
     ReleaseSceneTarget();
-    program_.Destroy();
+    for(auto &program : programs_)
+        program.Destroy();
     for(auto &program : antiAliasingPrograms_)
         program.Destroy();
     smaaArea_.reset();
@@ -479,7 +487,6 @@ void VulkanFilterEffect::DrawPass(Vulkan::Context &context, Vulkan::Image *targe
     constants.controls[1] = settings_.brightContrastAlpha;
     constants.controls[2] = 1.0f / static_cast<float>(width_);
     constants.controls[3] = 1.0f / static_cast<float>(height_);
-    constants.passMode = mode;
     constants.sourceTexel[0] = 1.0f / static_cast<float>(std::max(sourceWidth, 1));
     constants.sourceTexel[1] = 1.0f / static_cast<float>(std::max(sourceHeight, 1));
     constants.sourceTexel[2] = 1.0f / static_cast<float>(std::max(width, 1));
@@ -507,7 +514,7 @@ void VulkanFilterEffect::DrawPass(Vulkan::Context &context, Vulkan::Image *targe
     PopulateMesopicParameters(hdr_, mode, constants.mesopicParameters);
     PopulateLensParameters(hdr_, mode, constants.lensParameters);
 
-    context.SetProgram(&program_);
+    context.SetProgram(&programs_[mode]);
     context.SetRaster(Vulkan::RasterState{});
     context.SetBlendAll(blend_);
     context.SetUniform(0, &constants, sizeof(constants));

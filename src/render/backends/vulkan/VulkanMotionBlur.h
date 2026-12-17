@@ -22,7 +22,7 @@ class VulkanMotionBlur
     // when targets cannot be allocated. Bound state is the caller's.
     Vulkan::Image *Apply(Vulkan::Device *device, Vulkan::Context *context, Vulkan::Image *color, Vulkan::Image *motion,
         Vulkan::Image *depth, int width, int height, int tileSize, MotionBlurShaderConstants constants);
-    bool Ready() const { return program_.Valid(); }
+    bool Ready() const { return programs_[0].Valid(); }
     std::uint64_t TargetTexels() const
     {
         return std::uint64_t(width_) * height_ * 2 + std::uint64_t(tileWidth_) * height_ +
@@ -36,7 +36,8 @@ class VulkanMotionBlur
 
     int width_ = 0, height_ = 0, tileSize_ = 0, tileWidth_ = 0, tileHeight_ = 0;
     std::unique_ptr<Vulkan::Image> targets_[kPasses];
-    Vulkan::Program program_;
+    // One program per pass (motion_blur.frag's PRISTON_BLUR_PASS).
+    Vulkan::Program programs_[kPasses];
     VkSampler sampler_ = VK_NULL_HANDLE;
 };
 } // namespace Priston::Render
