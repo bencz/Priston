@@ -121,8 +121,113 @@ void BoxesIntersectPlanes6(const PlaneSet6 &planes, const float *const *bounds, 
     }
 }
 
+// One matrix in a 256-bit register, for the last of an odd count.
+bool PackAffineRowsOne(const double *columnMajor, float *rows)
+{
+    const __m256d c0 = _mm256_loadu_pd(columnMajor), c1 = _mm256_loadu_pd(columnMajor + 4);
+    const __m256d c2 = _mm256_loadu_pd(columnMajor + 8), c3 = _mm256_loadu_pd(columnMajor + 12);
+    const __m256d t0 = _mm256_unpacklo_pd(c0, c1), t1 = _mm256_unpackhi_pd(c0, c1);
+    const __m256d t2 = _mm256_unpacklo_pd(c2, c3), t3 = _mm256_unpackhi_pd(c2, c3);
+    const __m256d values[3] = {_mm256_permute2f128_pd(t0, t2, 0x20), _mm256_permute2f128_pd(t1, t3, 0x20),
+        _mm256_permute2f128_pd(t0, t2, 0x31)};
+    for (const __m256d value : values)
+        if (_mm256_cmp_pd_mask(_mm256_andnot_pd(_mm256_set1_pd(-0.0), value), _mm256_set1_pd(3.4028234663852886e38),
+                _CMP_LE_OQ) != 0xf)
+            return false;
+    for (int row = 0; row < 3; ++row)
+        _mm_storeu_ps(rows + row * 4, _mm256_cvtpd_ps(values[row]));
+    return true;
+}
+
+// Two matrices per register: matrix A in the low half, B in the high half; the AVX2 transposition within each half.
+bool PackAffineRowsMany(const double *const *matrices, std::size_t count, float *rows)
+{
+    const __m512d sign = _mm512_set1_pd(-0.0);
+    const __m512d limit = _mm512_set1_pd(3.4028234663852886e38);
+    const __m512i lowRows = _mm512_setr_epi64(0, 1, 8, 9, 4, 5, 12, 13);
+    const __m512i highRows = _mm512_setr_epi64(2, 3, 10, 11, 6, 7, 14, 15);
+    std::size_t index = 0;
+    for (; index + 2 <= count; index += 2)
+    {
+        const double *a = matrices[index], *b = matrices[index + 1];
+        __m512d columns[4];
+        for (int k = 0; k < 4; ++k)
+            columns[k] = _mm512_insertf64x4(_mm512_castpd256_pd512(_mm256_loadu_pd(a + k * 4)),
+                _mm256_loadu_pd(b + k * 4), 1);
+        const __m512d t0 = _mm512_unpacklo_pd(columns[0], columns[1]), t1 = _mm512_unpackhi_pd(columns[0], columns[1]);
+        const __m512d t2 = _mm512_unpacklo_pd(columns[2], columns[3]), t3 = _mm512_unpackhi_pd(columns[2], columns[3]);
+        const __m512d values[3] = {_mm512_permutex2var_pd(t0, lowRows, t2), _mm512_permutex2var_pd(t1, lowRows, t3),
+            _mm512_permutex2var_pd(t0, highRows, t2)};
+        for (const __m512d value : values)
+            if (_mm512_cmp_pd_mask(_mm512_andnot_pd(sign, value), limit, _CMP_LE_OQ) != 0xff)
+                return false;
+        for (int row = 0; row < 3; ++row)
+        {
+            const __m256 converted = _mm512_cvtpd_ps(values[row]);
+            _mm_storeu_ps(rows + index * 12 + row * 4, _mm256_castps256_ps128(converted));
+            _mm_storeu_ps(rows + (index + 1) * 12 + row * 4, _mm256_extractf128_ps(converted, 1));
+        }
+    }
+    return index == count || PackAffineRowsOne(matrices[index], rows + index * 12);
+}
+
+// Eight boxes per register, one per lane, in double; the last group gathers and loads only its boxes through a mask.
+void BoneBoxesBounds(const float *palette, const std::uint32_t *bones, const float *const *boxMinimum,
+    const float *const *boxMaximum, std::size_t count, float *const *low, float *const *high, std::uint8_t *valid)
+{
+    const __m512d sign = _mm512_set1_pd(-0.0);
+    const __m512d widen = _mm512_set1_pd(32.0 * 1.1920928955078125e-07);
+    const __m512d unit = _mm512_set1_pd(1.0 / 256.0);
+    const __m256 limit = _mm256_set1_ps(3.40282347e38f);
+    const __m256 floatSign = _mm256_set1_ps(-0.0f);
+    for (std::size_t box = 0; box < count; box += 8)
+    {
+        const std::size_t lanes = count - box < 8 ? count - box : 8;
+        const __mmask8 present = static_cast<__mmask8>((1u << lanes) - 1u);
+        const __m256i base = _mm256_mullo_epi32(_mm256_maskz_loadu_epi32(present, bones + box), _mm256_set1_epi32(12));
+        __m512d minimumBox[3], maximumBox[3];
+        for (int component = 0; component < 3; ++component)
+        {
+            minimumBox[component] = _mm512_cvtps_pd(_mm256_maskz_loadu_ps(present, boxMinimum[component] + box));
+            maximumBox[component] = _mm512_cvtps_pd(_mm256_maskz_loadu_ps(present, boxMaximum[component] + box));
+        }
+        __mmask8 fine = present;
+        for (int axis = 0; axis < 3; ++axis)
+        {
+            const auto gather = [&](int offset) {
+                return _mm512_cvtps_pd(_mm256_mmask_i32gather_ps(_mm256_setzero_ps(), present,
+                    _mm256_add_epi32(base, _mm256_set1_epi32(offset)), palette, 4));
+            };
+            __m512d minimum = gather(axis * 4 + 3);
+            __m512d maximum = minimum;
+            __m512d magnitude = _mm512_andnot_pd(sign, minimum);
+            for (int component = 0; component < 3; ++component)
+            {
+                const __m512d coefficient = gather(axis * 4 + component);
+                const __m512d a = _mm512_mul_pd(coefficient, minimumBox[component]);
+                const __m512d b = _mm512_mul_pd(coefficient, maximumBox[component]);
+                minimum = _mm512_add_pd(minimum, _mm512_min_pd(b, a));
+                maximum = _mm512_add_pd(maximum, _mm512_max_pd(b, a));
+                magnitude = _mm512_add_pd(magnitude, _mm512_max_pd(_mm512_andnot_pd(sign, b), _mm512_andnot_pd(sign, a)));
+            }
+            const __m512d margin = _mm512_add_pd(_mm512_mul_pd(magnitude, widen), unit);
+            const __m256 lows = _mm512_cvtpd_ps(_mm512_sub_pd(minimum, margin));
+            const __m256 highs = _mm512_cvtpd_ps(_mm512_add_pd(maximum, margin));
+            fine &= _mm256_cmp_ps_mask(_mm256_andnot_ps(floatSign, lows), limit, _CMP_LE_OQ) &
+                _mm256_cmp_ps_mask(_mm256_andnot_ps(floatSign, highs), limit, _CMP_LE_OQ) &
+                _mm256_cmp_ps_mask(lows, highs, _CMP_LE_OQ);
+            _mm256_mask_storeu_ps(low[axis] + box, present, lows);
+            _mm256_mask_storeu_ps(high[axis] + box, present, highs);
+        }
+        for (std::size_t lane = 0; lane < lanes; ++lane)
+            valid[box + lane] = (fine >> lane) & 1;
+    }
+}
+
 void Install(Kernels &kernels)
 {
+    kernels.packAffineRowsMany = &PackAffineRowsMany;
+    kernels.boneBoxesBounds = &BoneBoxesBounds;
     kernels.boxesIntersectPlanes6 = &BoxesIntersectPlanes6;
     kernels.multiplyColumnMajor4d = &MultiplyColumnMajor4d;
     kernels.multiplyRowMajor4d = &MultiplyRowMajor4d;

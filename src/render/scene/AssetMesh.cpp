@@ -516,7 +516,9 @@ void BuildSkinningPalette(const smLib3d::Pose &pose, const std::vector<SkinningN
     parameters = {{RenderFloat(origin.x), RenderFloat(origin.y), RenderFloat(origin.z), 0},
         {RenderFloat(lightDirection.x), RenderFloat(lightDirection.y), RenderFloat(lightDirection.z), RenderFloat(256 / presentationScale)}};
     palette.resize(nodes.size() * kSkinningPaletteFloats);
-    static const auto pack = Priston::Simd::Active().packAffineRows;
+    static const auto pack = Priston::Simd::Active().packAffineRowsMany;
+    thread_local std::vector<const double *> matrices;
+    matrices.resize(nodes.size());
     for (std::size_t i = 0; i < nodes.size(); ++i)
     {
         const auto binding = nodes[i];
@@ -525,9 +527,10 @@ void BuildSkinningPalette(const smLib3d::Pose &pose, const std::vector<SkinningN
             throw smLib3d::Error("Skin palette node is outside the model");
         const auto &matrix = binding.node == smLib3d::NoIndex ? pose.RootTransform() :
             binding.skin ? pose.SkinMatrices()[binding.node] : pose.World()[binding.node];
-        if (!pack(matrix.values.data(), palette.data() + i * kSkinningPaletteFloats))
-            throw smLib3d::Error("Asset value exceeds the renderer's finite float range");
+        matrices[i] = matrix.values.data();
     }
+    if (!pack(matrices.data(), matrices.size(), palette.data()))
+        throw smLib3d::Error("Asset value exceeds the renderer's finite float range");
 }
 
 MeshLodInput StageMesh::LodInput() const

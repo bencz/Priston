@@ -106,6 +106,69 @@ void CheckPalette(const Kernels &scalar, const Kernels &kernels, std::mt19937_64
     }
 }
 
+void CheckPaletteBatches(const Kernels &scalar, const Kernels &kernels, std::mt19937_64 &random)
+{
+    for (std::size_t count = 0; count <= 21; ++count)
+        for (int trial = 0; trial < 300; ++trial)
+        {
+            std::vector<double> storage(count * 16 + 1);
+            for (double &value : storage)
+                value = std::uniform_real_distribution<double>(-1e4, 1e4)(random);
+            if (count && trial % 5 == 0)
+                storage[random() % (count * 16)] = random() & 1 ? std::numeric_limits<double>::quiet_NaN() : 1e39;
+            std::vector<const double *> matrices(count);
+            for (std::size_t index = 0; index < count; ++index)
+                matrices[index] = storage.data() + index * 16;
+            std::vector<float> expected(count * 12 + 1, 7.0f), actual(count * 12 + 1, 7.0f);
+            const bool expectedPacked = scalar.packAffineRowsMany(matrices.data(), count, expected.data());
+            const bool actualPacked = kernels.packAffineRowsMany(matrices.data(), count, actual.data());
+            Require(expectedPacked == actualPacked, "a palette batch disagrees with scalar on its range check");
+            if (expectedPacked)
+                Require(std::memcmp(expected.data(), actual.data(), expected.size() * sizeof(float)) == 0,
+                    "a palette batch differs from scalar or wrote past its entries");
+
+            const std::size_t boneCount = 1 + random() % 6;
+            std::vector<float> palette(boneCount * 12);
+            for (float &value : palette)
+                value = random() % 300 == 0 ? Sample<float>(random) : std::uniform_real_distribution<float>(-64.0f, 64.0f)(random);
+            std::vector<std::uint32_t> bones(count);
+            std::vector<float> boxes(count * 6 + 1);
+            for (std::size_t box = 0; box < count; ++box)
+            {
+                bones[box] = static_cast<std::uint32_t>(random() % boneCount);
+                for (int axis = 0; axis < 3; ++axis)
+                {
+                    boxes[axis * count + box] = std::uniform_real_distribution<float>(-512.0f, 0.0f)(random);
+                    boxes[(axis + 3) * count + box] = trial % 40 == 0 ? boxes[axis * count + box] - 1.0f :
+                        std::uniform_real_distribution<float>(0.0f, 512.0f)(random);
+                }
+            }
+            const float *boxMinimum[3] = {boxes.data(), boxes.data() + count, boxes.data() + 2 * count};
+            const float *boxMaximum[3] = {boxes.data() + 3 * count, boxes.data() + 4 * count, boxes.data() + 5 * count};
+            std::vector<float> results[2][6];
+            std::vector<std::uint8_t> valid[2];
+            for (int run = 0; run < 2; ++run)
+            {
+                float *low[3], *high[3];
+                for (int axis = 0; axis < 3; ++axis)
+                {
+                    results[run][axis].assign(count + 1, 0.0f);
+                    results[run][axis + 3].assign(count + 1, 0.0f);
+                    low[axis] = results[run][axis].data();
+                    high[axis] = results[run][axis + 3].data();
+                }
+                valid[run].assign(count + 1, 9);
+                (run ? kernels : scalar).boneBoxesBounds(palette.data(), bones.data(), boxMinimum, boxMaximum, count,
+                    low, high, valid[run].data());
+            }
+            Require(valid[0] == valid[1], "bone box batch validity differs from scalar or wrote past its boxes");
+            for (std::size_t box = 0; box < count; ++box)
+                if (valid[0][box])
+                    for (int axis = 0; axis < 6; ++axis)
+                        Require(Same(&results[0][axis][box], &results[1][axis][box], 1), "a bone box batch differs from scalar");
+        }
+}
+
 Priston::Simd::PlaneSet6 RandomPlanes(std::mt19937_64 &random)
 {
     Priston::Simd::PlaneSet6 planes{};
@@ -167,6 +230,7 @@ void CheckClip(const Kernels &scalar, const Kernels &kernels, std::mt19937_64 &r
 void CheckBackend(const Kernels &scalar, const Kernels &kernels, std::mt19937_64 &random)
 {
     CheckClip(scalar, kernels, random);
+    CheckPaletteBatches(scalar, kernels, random);
     CheckPalette(scalar, kernels, random);
     CheckProduct<double>(scalar.multiplyColumnMajor4d, kernels.multiplyColumnMajor4d, random,
         "a column-major double product differs from scalar");
@@ -306,6 +370,29 @@ void Benchmark()
             kernels.boxesIntersectPlanes6(planes, boxAxes, 4096, visible.data());
         const double batch = std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - start).count() / 4096000.0;
         std::printf("%s: %.2f ns per box in a batch (%d)\n", Priston::SimdBackendName(backend), batch, visible[17]);
+        std::vector<const double *> palettes(1024);
+        for (int index = 0; index < 1024; ++index)
+            palettes[index] = &matrices[index * 16];
+        std::vector<float> packed(1024 * 12);
+        start = std::chrono::steady_clock::now();
+        for (int round = 0; round < 1000; ++round)
+            kernels.packAffineRowsMany(palettes.data(), 1024, packed.data());
+        const double packMany = std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - start).count() / 1024000.0;
+        std::vector<std::uint32_t> boxBones(1024);
+        for (int index = 0; index < 1024; ++index)
+            boxBones[index] = static_cast<std::uint32_t>(index % 64);
+        const float *batchMinimum[3] = {boxes.data(), boxes.data() + 4096, boxes.data() + 8192};
+        const float *batchMaximum[3] = {boxes.data() + 12288, boxes.data() + 16384, boxes.data() + 20480};
+        std::vector<float> lowHigh(6 * 1024);
+        float *lowAxes[3] = {lowHigh.data(), lowHigh.data() + 1024, lowHigh.data() + 2048};
+        float *highAxes[3] = {lowHigh.data() + 3072, lowHigh.data() + 4096, lowHigh.data() + 5120};
+        std::vector<std::uint8_t> fine(1024);
+        start = std::chrono::steady_clock::now();
+        for (int round = 0; round < 1000; ++round)
+            kernels.boneBoxesBounds(packed.data(), boxBones.data(), batchMinimum, batchMaximum, 1024, lowAxes, highAxes, fine.data());
+        const double boxesMany = std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - start).count() / 1024000.0;
+        std::printf("%s: %.2f ns per palette entry in a batch, %.2f ns per bone box in a batch (%d)\n",
+            Priston::SimdBackendName(backend), packMany, boxesMany, fine[3]);
     }
 }
 } // namespace

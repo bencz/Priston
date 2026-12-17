@@ -45,6 +45,14 @@ struct Kernels
     // 1/256 (in double); false when a bound is not finite or low exceeds high.
     bool (*boneBoxBounds)(const float *matrix, const float *boxMinimum, const float *boxMaximum, float *low,
         float *high) = nullptr;
+    // packAffineRows for count matrices, rows i * 12 for matrix i; false when any value fails the range check.
+    bool (*packAffineRowsMany)(const double *const *matrices, std::size_t count, float *rows) = nullptr;
+    // boneBoxBounds for count boxes, one per lane: box i's bone transform is palette + bones[i] * 12, its bounds the
+    // three arrays of boxMinimum and boxMaximum; its result goes to the three arrays of low and high, and valid[i]
+    // becomes 1 when it is finite and ordered, else 0.
+    void (*boneBoxesBounds)(const float *palette, const std::uint32_t *bones, const float *const *boxMinimum,
+        const float *const *boxMaximum, std::size_t count, float *const *low, float *const *high,
+        std::uint8_t *valid) = nullptr;
     // Whether a box reaches every plane: per plane offset + c0 * x + c1 * y + c2 * z (in that order, x, y and z the
     // box's selected corner) is at least -0.01.
     bool (*boxIntersectsPlanes6)(const PlaneSet6 &planes, const float *minimum, const float *maximum) = nullptr;

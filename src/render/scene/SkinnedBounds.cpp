@@ -12,6 +12,12 @@ void SkinnedBounds::Build(const std::vector<SkinnedVertex>& vertices,
     const std::vector<unsigned int>& indices, const std::vector<MeshBatch>& batches)
 {
     Clear();
+    struct BoneBox
+    {
+        unsigned int bone = 0;
+        float minimum[3] = {}, maximum[3] = {};
+    };
+    std::vector<BoneBox> boxes_;
     ranges_.reserve(batches.size());
     for(const auto& batch : batches)
     {
@@ -69,11 +75,28 @@ void SkinnedBounds::Build(const std::vector<SkinnedVertex>& vertices,
         range.count = boxes_.size() - range.first;
         ranges_.push_back(range);
     }
+    bones_.resize(boxes_.size());
+    for(int axis = 0; axis < 3; ++axis)
+    {
+        minimum_[axis].resize(boxes_.size());
+        maximum_[axis].resize(boxes_.size());
+    }
+    for(std::size_t index = 0; index < boxes_.size(); ++index)
+    {
+        bones_[index] = boxes_[index].bone;
+        for(int axis = 0; axis < 3; ++axis)
+        {
+            minimum_[axis][index] = boxes_[index].minimum[axis];
+            maximum_[axis][index] = boxes_[index].maximum[axis];
+        }
+    }
 }
 
 void SkinnedBounds::Update(const std::vector<float>& palette, std::vector<MeshBatch>& batches, const float* origin) const
 {
-    static const auto boneBoxBounds = Priston::Simd::Active().boneBoxBounds;
+    static const auto boneBoxesBounds = Priston::Simd::Active().boneBoxesBounds;
+    thread_local std::vector<float> lows[3], highs[3];
+    thread_local std::vector<std::uint8_t> fine;
     for(std::size_t index = 0; index < batches.size(); ++index)
     {
         auto& batch = batches[index];
@@ -83,19 +106,35 @@ void SkinnedBounds::Update(const std::vector<float>& palette, std::vector<MeshBa
         if(!range.valid || !range.count || range.firstIndex != batch.firstIndex ||
             range.indexCount != batch.indexCount) continue;
         bool valid = true;
-        for(std::size_t i = range.first; i < range.first + range.count; ++i)
+        for(std::size_t i = range.first; i < range.first + range.count && valid; ++i)
+            valid = std::size_t(bones_[i]) * kSkinningPaletteFloats + kSkinningPaletteFloats <= palette.size();
+        if(valid)
         {
-            const auto& box = boxes_[i];
-            const std::size_t offset = std::size_t(box.bone) * kSkinningPaletteFloats;
-            if(offset + kSkinningPaletteFloats > palette.size()) { valid = false; break; }
             // The xyz of the shaders' affine bone transform (they replace worldPosition.w with 1), widened for float
-            // multiplication, addition and FMA rounding plus one legacy subunit.
-            float low[3], high[3];
-            if(!boneBoxBounds(palette.data() + offset, box.minimum, box.maximum, low, high)) { valid = false; break; }
+            // multiplication, addition and FMA rounding plus one legacy subunit; one box per kernel lane.
+            const float *boxMinimum[3], *boxMaximum[3];
+            float *low[3], *high[3];
             for(int axis = 0; axis < 3; ++axis)
             {
-                batch.boundsMin[axis] = i == range.first ? low[axis] : std::min(batch.boundsMin[axis], low[axis]);
-                batch.boundsMax[axis] = i == range.first ? high[axis] : std::max(batch.boundsMax[axis], high[axis]);
+                boxMinimum[axis] = minimum_[axis].data() + range.first;
+                boxMaximum[axis] = maximum_[axis].data() + range.first;
+                lows[axis].resize(range.count);
+                highs[axis].resize(range.count);
+                low[axis] = lows[axis].data();
+                high[axis] = highs[axis].data();
+            }
+            fine.resize(range.count);
+            boneBoxesBounds(palette.data(), bones_.data() + range.first, boxMinimum, boxMaximum, range.count, low,
+                high, fine.data());
+            // In box order, as std::min and std::max keep the first of two equal bounds.
+            for(std::size_t box = 0; box < range.count && valid; ++box)
+            {
+                valid = fine[box] != 0;
+                for(int axis = 0; axis < 3 && valid; ++axis)
+                {
+                    batch.boundsMin[axis] = box == 0 ? low[axis][box] : std::min(batch.boundsMin[axis], low[axis][box]);
+                    batch.boundsMax[axis] = box == 0 ? high[axis][box] : std::max(batch.boundsMax[axis], high[axis][box]);
+                }
             }
         }
         if(valid)

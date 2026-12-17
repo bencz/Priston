@@ -2,6 +2,8 @@
 
 #include "render/scene/RenderMesh.h"
 
+#include <cstdint>
+
 namespace Priston::Render
 {
 // Cache bind boxes per (batch, joint). Positive weighted blends lie within the
@@ -14,14 +16,14 @@ public:
         const std::vector<unsigned int>& indices, const std::vector<MeshBatch>& batches);
     void Update(const std::vector<float>& palette, std::vector<MeshBatch>& batches,
         const float* origin = nullptr) const;
-    void Clear() { ranges_.clear(); boxes_.clear(); }
+    void Clear()
+    {
+        ranges_.clear();
+        bones_.clear();
+        for(int axis = 0; axis < 3; ++axis) { minimum_[axis].clear(); maximum_[axis].clear(); }
+    }
 
 private:
-    struct BoneBox
-    {
-        unsigned int bone = 0;
-        float minimum[3] = {}, maximum[3] = {};
-    };
     struct Range
     {
         std::size_t first = 0, count = 0;
@@ -30,6 +32,8 @@ private:
         double minimumWeightSum = 1, maximumWeightSum = 1;
     };
     std::vector<Range> ranges_;
-    std::vector<BoneBox> boxes_;
+    // The bind boxes as arrays, one entry per box (each kernel lane takes one box).
+    std::vector<std::uint32_t> bones_;
+    std::vector<float> minimum_[3], maximum_[3];
 };
 }
