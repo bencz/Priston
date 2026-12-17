@@ -273,7 +273,7 @@ fixas para SSE4.1 com `PRISTON_ENABLE_X86_SIMD` (`docs/engine/math-matrix-fixedp
 | X3 | **Feito** (`05ea5d9`). Animação (A3): produto de matrizes afins em `double` com SSE2/AVX2/AVX-512, mesma ordem de soma e sem FMA, bit a bit igual ao escalar (pontos de ataque e disparo vêm daí) | M |
 | X4 | Texturas (L8): conversão BGR(A)→RGBA, mips e tabelas sRGB com AVX2/AVX-512, saída idêntica byte a byte | M |
 | X5 | Servidor (S1, S2): as varreduras de distância sobre os vetores compactos de jogadores e monstros em SIMD, preservando a ordem por slot e o primeiro encontrado | M |
-| X6 | Efeitos e partículas: transformação das faces dos emissores e das sprites em lote (A6, A8) | M |
+| X6 | **Medido, sem vetorização própria**: 1.000 sprites por quadro custam AddFace2D 0,15 ms, clip 0,19 ms, GeomVertex2D 0,16 ms (≈40 ns por vértice com luz e cor) e RenderD3D 0,51 ms (gravação, não matemática); 5.000 partículas comuns 0,033 ms por quadro (6,7 ns cada); as do tipo rastro 0,18 ms, quase tudo nas matrizes de rotação e nos dois produtos em ponto fixo, que já usam os kernels SIMD (`05ea5d9`). A projeção vetorizada fica no X11, com os vértices das malhas legadas. Efeitos e partículas: transformação das faces dos emissores e das sprites em lote (A6, A8) | M |
 | X7 | Pose: `Compose` (quaternion, escala e translação → matriz) e `Slerp` por trilha em lote, por nó (`Pose.cpp:127, 337`) | M |
 | X8 | `smLib3d::Inverse` (Gauss-Jordan em `double`) da pele, dos encaixes e da importação (`Pose.cpp:476, 519, 597`, `Animation.cpp:624`) | M |
 | X9 | Paleta do quadro: conversão `double`→`mat3x4` por osso (R1) e limites da paleta (`SkinnedBounds::Update`; o Etervale vetoriza os dois) | M |
