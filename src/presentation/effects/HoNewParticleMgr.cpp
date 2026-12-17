@@ -16,6 +16,7 @@ void HoNewParticleResMgr::init()
 {
     MatRes.clear();
     ScriptRes.clear();
+    ScriptIndex.clear();
 
     MatRes.reserve(192);
 	ScriptRes.reserve(MAX_TOKEN_VECTORS);
@@ -42,23 +43,12 @@ void HoNewParticleResMgr::clear()
 
 HoNewParticleScriptRes *HoNewParticleResMgr::FindScript(const char *find)
 {
-	
-	if(ScriptRes.size() == 0)
-		return NULL;
-
-    for(int index = 0; index < NumScriptRes; index++)
-    {
-        //if(ScriptRes[index].name.compare(find) == 0)
-		char fileName[256];
-		memset(fileName, 0, sizeof(fileName));
-		strcpy(fileName, ScriptRes[index].name.c_str());
-		
-		if( stricmp(fileName, find) == 0)
-            return &ScriptRes[index];
-    }
-	
-
-    return NULL;
+    if(find == NULL)
+        return NULL;
+    std::string name(find);
+    MakeUpperCase(name);
+    const auto found = ScriptIndex.find(name);
+    return found == ScriptIndex.end() ? NULL : &ScriptRes[found->second];
 }
 
 bool HoNewParticleResMgr::LoadScript(char *scr)
@@ -111,6 +101,9 @@ HoNewParticleScriptRes *HoNewParticleResMgr::AddScript(char *scr, char *indexNam
     particleScriptRes.emitterTokenizer.Tokenize(scr);
 
     ScriptRes.push_back(particleScriptRes);
+    std::string key(indexName);
+    MakeUpperCase(key);
+    ScriptIndex.emplace(std::move(key), NumScriptRes);
     NumScriptRes++;
     HoNewParticleScriptRes &added = ScriptRes[NumScriptRes-1];
     // The compiler rewrites the tokens it reads; classify a copy so the cache keeps the file's tokens.

@@ -4,6 +4,7 @@
 #include <memory>
 #include <vector>
 #include <string>
+#include <unordered_map>
 
 
 using namespace std;
@@ -45,6 +46,8 @@ class HoNewParticleResMgr
     private:
 
         int NumScriptRes;
+        // Each script's index by its name in upper case: FindScript compares names without case.
+        std::unordered_map<std::string, int> ScriptIndex;
         std::vector<HoNewParticleScriptRes> ScriptRes; //스크립트 정보들..
 
         std::vector<HoNewParticleMatRes > MatRes; //리소스 정보..

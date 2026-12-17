@@ -2487,13 +2487,15 @@ bool HoNewParticleEventSequence::AddFaceTrace(HoNewParticle *part)
     if(part == NULL)
         return false;
 
+    if(part->SizeExt == 0 && part->TraceList.empty())
+        return false;
     if(part->SizeExt == 0) //SizeExt가 0이면 원점에서 날아가는 곳까지 그린다.
     {
         POINT3D destPos;
         POINT3D currentPos;
 
 
-        std::list<Priston::Render::Float3>::iterator i;
+        TraceRing<Priston::Render::Float3>::iterator i;
         i = part->TraceList.begin();
 
         destPos.x = int(part->WorldPos.x*fONE+i->x*fONE);
@@ -2589,7 +2591,7 @@ bool HoNewParticleEventSequence::AddFaceTrace(HoNewParticle *part)
         POINT3D destPos;
         POINT3D currentPos;
 
-        std::list<Priston::Render::Float3>::iterator i;
+        TraceRing<Priston::Render::Float3>::iterator i;
         i = part->TraceList.begin();
         destPos.x = int(part->WorldPos.x*fONE+i->x*fONE);
         destPos.y = int(part->WorldPos.y*fONE+i->y*fONE);

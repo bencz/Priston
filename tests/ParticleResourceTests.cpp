@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <iterator>
+#include <list>
 #include <filesystem>
 #include <chrono>
 #include <fstream>
@@ -24,6 +25,30 @@ struct MaterialScope
     MaterialScope() { smMaterialGroup = &group; }
     ~MaterialScope() { smMaterialGroup = previous; }
 };
+}
+
+// A trail ring follows the list it replaced through every operation the particles use, growing as it fills.
+void TraceRingMatchesList()
+{
+    TraceRing<int> ring;
+    std::list<int> list;
+    unsigned state = 12345;
+    for (int step = 0; step < 4000; ++step)
+    {
+        state = state * 1103515245u + 12345u;
+        const unsigned operation = (state >> 16) % 6;
+        const int value = int(state >> 8);
+        if (operation <= 1 || list.empty()) { ring.push_front(value); list.push_front(value); }
+        else if (operation == 2) { ring.push_back(value); list.push_back(value); }
+        else if (operation == 3) { ring.pop_front(); list.pop_front(); }
+        else if (operation == 4) { ring.pop_back(); list.pop_back(); }
+        else if (step % 500 == 5) { ring.clear(); list.clear(); }
+        Require(ring.size() == list.size() && ring.empty() == list.empty() &&
+            std::equal(ring.begin(), ring.end(), list.begin(), list.end()),
+            "A trail ring differs from the list it replaced");
+    }
+    const TraceRing<int> &constant = ring;
+    Require(std::equal(constant.begin(), constant.end(), list.begin(), list.end()), "A read-only trail ring differs");
 }
 
 // An effect script runs once: a later load replays its recorded calls without reading or compiling it again (the
@@ -61,6 +86,7 @@ void EffectScriptReplay()
 int RunParticleResourceTests()
 {
     EffectScriptReplay();
+    TraceRingMatchesList();
     MaterialScope materials;
     HoNewParticleResMgr resources;
     // The updated release has 173 particle textures, exceeding the old 150 limit.
@@ -157,6 +183,9 @@ int RunParticleResourceTests()
             "Particle script was truncated at the old file buffer limit");
         Require(preload.LoadScript(longLoadPath.data()) && preload.FindScript(longName) == large,
             "Repeated load must preserve the cached script");
+        Require(preload.FindScript("LARGE-SCRIPT") == large && preload.FindScript("Large-Script") == large &&
+            !preload.FindScript("large-scrip") && !preload.FindScript(nullptr),
+            "Particle script lookup is not exact and without case");
 
         auto fixtureText = expectedText;
         for (int i = 2; i < MAX_TOKEN_VECTORS; ++i)

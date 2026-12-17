@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <functional>
 #include <list>
+#include "presentation/effects/TraceRing.h"
 #include <typeinfo>
 
 
@@ -532,16 +533,11 @@ public:
 	Priston::Render::Float3 Dir;			    // º”µµ ∫§≈Õ
 	Priston::Render::Float3 DirStep;		    // ∞°º”µµ ∫§≈Õ
 
-    list<Priston::Render::Float3> TraceList;
+    TraceRing<Priston::Render::Float3> TraceList;
 
     void Init()
     {
-        std::list<Priston::Render::Float3>::iterator i;
-        i = TraceList.begin();
-        for(i = TraceList.begin(); i != TraceList.end();)
-        {
-            i = TraceList.erase(i);
-        }
+        TraceList.clear();
     }
 
     inline bool Main(float timeDelta, int partType)
@@ -613,10 +609,7 @@ public:
                     {
                         if(!TraceList.empty())
                         {
-                            std::list<Priston::Render::Float3>::iterator i;
-                            i = TraceList.end();
-                            --i;
-                            TraceList.erase(i);
+                            TraceList.pop_back();
                             TraceList.push_front(localPos);
                         }
                     }
@@ -632,10 +625,7 @@ public:
                 }
                 else if(TraceList.size() == 2)
                 {
-                    std::list<Priston::Render::Float3>::iterator i;
-                    i = TraceList.begin();
-                    //--i;
-                    TraceList.erase(i);
+                    TraceList.pop_front();
                     TraceList.push_front(LocalPos);
                 }
             }
