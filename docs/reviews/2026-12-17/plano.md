@@ -71,6 +71,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | R14 | — | Descartado: Descartado: a meta já está atingida: os programas outdoor medem 56 (Low e High) e 64 (Ultra) registradores, completos e de dois estágios (DevShaderStatistics, GTX 1050 Ti); as escalas por cascata da CPU poupariam só dois length() por cascata |
 | R15 | `2abc77c` | Receitas dos pipelines criados (cache/vulkan-pipelines.list) compiladas em job ao criar cada programa; pipeline criado fora do lock do device; 1º quadro do benchmark: 30 pipelines (7 ms quente, 27 ms frio) → 0 no caminho do draw |
 | R16 | `5f81768` | Filtro da sonda um nível por quadro (pico 0,30→0,14 ms, média 0,079→0,043 ms); cadência por tempo medida e não adotada (fase da sonda seguiria o relógio, ganho ~0,03 ms); exposição mantida: o nível 0 do bloom já está somado quando a exposição mede, e nenhuma instabilidade medida pedia outro passe |
+| R17 | `dbf630e` | InstancePoseHistory persistente por instância; paletas do quadro em vetor ordenado; chave dos clusters em buffer por thread; barreiras em vetor do contexto: 268→64 e 1703→74 alocações por quadro; submissão à noite −0,14 ms (30) e −0,25 ms (300); lock no cache de clusters (corrida entre contextos) |
 
 ## 1. Decisões do dono
 
@@ -164,7 +165,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | R14 | **Descartado**: Descartado: a meta já está atingida: os programas outdoor medem 56 (Low e High) e 64 (Ultra) registradores, completos e de dois estágios (DevShaderStatistics, GTX 1050 Ti); as escalas por cascata da CPU poupariam só dois length() por cascata. Receptor de sombra com escalas por cascata vindas da CPU (meta: ≤64 registradores no High/Ultra) | GPU | P/M |
 | R15 | **Feito** (`2abc77c`). Pré-compilação de pipelines na carga, em job | engasgos | M |
 | R16 | **Feito** (`5f81768`). Filtro das sondas um mip por quadro, cadência por tempo; exposição com nível intermediário | picos, qualidade | P |
-| R17 | Histórico de pose por instância persistente; alocações e `std::function` por quadro | CPU | P/M |
+| R17 | **Feito** (`dbf630e`). Histórico de pose por instância persistente; alocações e `std::function` por quadro | CPU | P/M |
 | R18 | Composites DOF e volumétrico no próprio alvo; bloom e intermediários em `B10G11R11` | GPU e VRAM | P/M |
 | R19 | Submit sem espera após `CompleteWorld`, aquisição tardia do swapchain; `loadOp CLEAR`/`DONT_CARE` | CPU-bound | M |
 | R20 | Corrigir `render-pipeline.md:1103, 1233-1235, 1304, 1306, 1312` (contradizem o código) | docs | P |
