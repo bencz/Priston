@@ -50,6 +50,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | Q12 | `5ced86e` | Programa por passe (filtro 14, motion blur 5, DOF 6); pós 19,2→18,5 ms (200%), imagem idêntica |
 | Q13 | `0f825fe` | meshopt_optimizeVertexCache em lotes opacos e níveis de LOD (ACMR 3,0→0,64 na grade de teste) |
 | Q14 | `e86c624` | Esfera de visibilidade por sequência de partículas em Draw (ganho de CPU não medido: nenhum benchmark desenha esses emissores) |
+| Q15 | `c6618df` | Placas e balões em cache (UiTextLabel); 50 placas 1,4→0,5 ms de CPU, pixels idênticos; fase 3 completa |
 
 ## 1. Decisões do dono
 
@@ -121,7 +122,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | Q12 | **Feito** (`5ced86e`). Programas separados por passe para `filter.frag` (13 modos), `motion_blur.frag` (5) e `depth_of_field.frag` (6) | −0,1 a −0,2 ms | P/M |
 | Q13 | **Feito** (`0f825fe`). `meshopt_optimizeVertexCache` nas malhas de personagem e nos LODs | GPU pequeno | P |
 | Q14 | **Feito** (`e86c624`). Emissores de partícula com esfera de visibilidade só em `Draw` | CPU | P |
-| Q15 | Placas de nome e balões em cache por (texto, fonte, cor) no lugar de três sessões GDI e upload por quadro | 1,5-4 ms com 50 placas | M |
+| Q15 | **Feito** (`c6618df`). Placas de nome e balões em cache por (texto, fonte, cor) no lugar de três sessões GDI e upload por quadro | 1,5-4 ms com 50 placas | M |
 
 ## 6. Fase 4 — Renderizador
 
