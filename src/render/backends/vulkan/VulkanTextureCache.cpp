@@ -160,24 +160,10 @@ Vulkan::Image *VulkanTextureCache::LoadAsset(Vulkan::Device *device, Vulkan::Con
         return found->second->view;
     if(failedTextures_.count(key))
         return nullptr;
-    if(usage != AssetTextureUsage::PristonColor)
-    {
-        auto ticket = prepared_.Request(key, texture, directory, usage, FormatSupport(device));
-        if(pending)
-            *pending = std::move(ticket);
-        return nullptr;
-    }
-    std::vector<DecodedImage> levels;
-    if(!DecodeAssetTexture(texture, directory, usage, levels))
-    {
-        failedTextures_.insert(key);
-        return nullptr;
-    }
-    Vulkan::Image *view = UploadRgba(device, key, levels,
-        usage == AssetTextureUsage::Source && texture.colorSpace == smLib3d::ColorSpace::Srgb);
-    if(!view)
-        failedTextures_.insert(key);
-    return view;
+    auto ticket = prepared_.Request(key, texture, directory, usage, FormatSupport(device));
+    if(pending)
+        *pending = std::move(ticket);
+    return nullptr;
 }
 
 const BlockFormatSupport &VulkanTextureCache::FormatSupport(Vulkan::Device *device)

@@ -19,6 +19,7 @@ namespace Render
 		constexpr std::uint32_t kCacheVersion = 1;
 		constexpr std::size_t kHeaderBytes = 4 + 124 + 20;
 		constexpr std::uint32_t kDxgiBc4 = 80, kDxgiBc5 = 83, kDxgiBc7 = 98, kDxgiBc7Srgb = 99;
+		constexpr std::uint32_t kDxgiRgba8 = 28, kDxgiRgba8Srgb = 29;
 
 		void Put32(std::vector<std::uint8_t> &out, std::size_t offset, std::uint32_t value)
 		{
@@ -34,6 +35,8 @@ namespace Render
 
 		std::uint32_t DxgiFormat(const EncodedTexture &texture)
 		{
+			if(!texture.compressed)
+				return texture.srgb ? kDxgiRgba8Srgb : kDxgiRgba8;
 			switch(texture.format)
 			{
 			case BlockFormat::BC4: return kDxgiBc4;
@@ -82,7 +85,7 @@ namespace Render
 
 	bool WriteCompressedTexture(const std::filesystem::path &path, const EncodedTexture &texture, std::uint64_t digest)
 	{
-		if(!texture.compressed || texture.levels.empty()) return false;
+		if(texture.levels.empty()) return false;
 		const auto &base = texture.levels.front();
 		std::vector<std::uint8_t> file(kHeaderBytes);
 		Put32(file, 0, kDdsMagic);
@@ -149,17 +152,22 @@ namespace Render
 		case kDxgiBc5: result.format = BlockFormat::BC5; break;
 		case kDxgiBc7: result.format = BlockFormat::BC7; break;
 		case kDxgiBc7Srgb: result.format = BlockFormat::BC7; result.srgb = true; break;
+		case kDxgiRgba8: result.compressed = false; break;
+		case kDxgiRgba8Srgb: result.compressed = false; result.srgb = true; break;
 		default: return false;
 		}
 		int width = static_cast<int>(Get32(file.data(), 16)), height = static_cast<int>(Get32(file.data(), 12));
 		const auto levels = Get32(file.data(), 28);
-		if(width <= 0 || height <= 0 || width > 16384 || height > 16384 ||
-			levels != static_cast<std::uint32_t>(ChainLength(width, height)))
+		// Block chains run to 1x1; an RGBA8 chain may stop sooner, as its source's mips did.
+		if(width <= 0 || height <= 0 || width > 16384 || height > 16384 || levels == 0 ||
+			levels > static_cast<std::uint32_t>(ChainLength(width, height)) ||
+			(result.compressed && levels != static_cast<std::uint32_t>(ChainLength(width, height))))
 			return false;
 		std::size_t offset = kHeaderBytes;
 		for(std::uint32_t level = 0; level < levels; ++level)
 		{
-			const auto bytes = BlockLevelBytes(result.format, width, height);
+			const auto bytes = result.compressed ? BlockLevelBytes(result.format, width, height) :
+				static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * 4u;
 			if(file.size() - offset < bytes) return false;
 			result.levels.push_back({width, height, std::vector<std::uint8_t>(file.begin() + static_cast<std::ptrdiff_t>(offset),
 				file.begin() + static_cast<std::ptrdiff_t>(offset + bytes))});

@@ -108,7 +108,7 @@ struct Fixture
                 {
                     const auto usage = ResolveAssetTextureUsage(batch, slot);
                     auto handle = textures.LoadAsset(backend.Device(), backend.Context(), *texture, {}, usage, this);
-                    if (handle == ModernTextureHandle{} && usage != AssetTextureUsage::PristonColor)
+                    if (handle == ModernTextureHandle{})
                     {
                         textures.FinishPreparedTextures(backend.Device());
                         handle = textures.LoadAsset(backend.Device(), backend.Context(), *texture, {}, usage, this);
@@ -1079,8 +1079,16 @@ void NativeEquipmentOverlay(Fixture &fixture)
         const POINT3D light{0, 256, 0};
         Require(Prepared(fixture, [&] { return resource.UpdateAsset(fixture.backend.Device(), fixture.backend.Context(),
             source, pose, light, 1, 0, &fixture.textures); }), "Native equipment upload failed");
-        const auto texture = fixture.textures.LoadAsset(fixture.backend.Device(), fixture.backend.Context(),
-            overlayImage, {}, AssetTextureUsage::PristonColor, &fixture);
+        const auto load = [&] {
+            return fixture.textures.LoadAsset(fixture.backend.Device(), fixture.backend.Context(), overlayImage, {},
+                AssetTextureUsage::PristonColor, &fixture);
+        };
+        auto texture = load();
+        if (texture == ModernTextureHandle{})
+        {
+            fixture.textures.FinishPreparedTextures(fixture.backend.Device());
+            texture = load();
+        }
         Require(texture != ModernTextureHandle{}, "Equipment overlay upload failed");
         WorldFrameResources frames;
         const float anchor[3]{}, offset[2]{};

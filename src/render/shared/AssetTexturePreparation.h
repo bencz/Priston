@@ -32,12 +32,13 @@ std::filesystem::path CompressedTextureCacheDirectory();
 // Decodes, builds the mip chain and block-compresses one physically based or
 // unlit texture (BC7 color, BC5 normal, BC4 scalar), using and filling the cache.
 // Stays RGBA8 when the device lacks the format or the base level is not a
-// multiple of four texels. False when the image cannot be read or decoded.
+// multiple of four texels; a Priston color texture keeps its decoded RGBA8 chain,
+// cached too. False when the image cannot be read or decoded.
 bool PrepareAssetTexture(const smLib3d::Texture &texture, const std::filesystem::path &directory,
     AssetTextureUsage usage, const BlockFormatSupport &support, EncodedTexture *out);
 
-// Asset textures prepared as normal-priority jobs of the job system; the render
-// thread takes the results.
+// Asset textures of every usage prepared as normal-priority jobs of the job system;
+// the render thread takes the results.
 class AssetTexturePreparation
 {
   public:

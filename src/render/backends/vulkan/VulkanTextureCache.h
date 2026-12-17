@@ -39,9 +39,9 @@ class VulkanTextureCache : public TextureResidency<VulkanTextureResource, Vulkan
     Vulkan::Image *Load(Vulkan::Device *device, Vulkan::Context *context, const Priston::Render::TextureReference *texture,
         const void *owner = nullptr);
     using AssetTicket = AssetTextureTicket<Vulkan::Image *>;
-    // Priston color loads synchronously. Other usages are prepared on worker
-    // threads: the first request returns null and, through pending, a ticket
-    // that UploadPreparedTextures completes on the render thread.
+    // Every usage is prepared on worker threads (Priston color as its cached RGBA8
+    // chain): the first request returns null and, through pending, a ticket that
+    // UploadPreparedTextures completes on the render thread.
     Vulkan::Image *LoadAsset(Vulkan::Device *device, Vulkan::Context *context, const smLib3d::Texture &texture,
         const std::filesystem::path &directory, AssetTextureUsage usage = AssetTextureUsage::Source,
         const void *owner = nullptr, std::shared_ptr<const AssetTicket> *pending = nullptr);

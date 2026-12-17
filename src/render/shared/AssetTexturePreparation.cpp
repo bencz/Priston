@@ -16,7 +16,7 @@ namespace
 {
 // Part of every cache digest; change it whenever decoding, mip generation or
 // block encoding changes the stored bytes.
-constexpr std::uint64_t kEncoderRevision = 2;
+constexpr std::uint64_t kEncoderRevision = 3;
 
 std::mutex cacheDirectoryMutex;
 std::filesystem::path cacheDirectory;
@@ -53,7 +53,8 @@ std::filesystem::path CompressedTextureCacheDirectory()
 bool PrepareAssetTexture(const smLib3d::Texture &texture, const std::filesystem::path &directory,
     AssetTextureUsage usage, const BlockFormatSupport &support, EncodedTexture *out)
 {
-    if (!out || usage == AssetTextureUsage::PristonColor) return false;
+    if (!out) return false;
+    const bool pristonColor = usage == AssetTextureUsage::PristonColor;
     try
     {
         smLib3d::Texture source = texture;
@@ -63,7 +64,8 @@ bool PrepareAssetTexture(const smLib3d::Texture &texture, const std::filesystem:
             return false;
         }
         std::vector<std::uint8_t> opacity;
-        if (!texture.opacityPath.empty() && !ReadReference(texture.opacityPath, directory, opacity))
+        // A Priston color texture without its opacity image keeps its color image, as the classic renderer did.
+        if (!texture.opacityPath.empty() && !ReadReference(texture.opacityPath, directory, opacity) && !pristonColor)
         {
             Log::getInstance()->output(LOG_ERROR, "Asset opacity cannot be read: %s", texture.opacityPath.c_str());
             return false;
@@ -71,7 +73,8 @@ bool PrepareAssetTexture(const smLib3d::Texture &texture, const std::filesystem:
         const bool srgb = usage == AssetTextureUsage::Source && texture.colorSpace == smLib3d::ColorSpace::Srgb;
         const BlockFormat format = usage == AssetTextureUsage::Normal ? BlockFormat::BC5 :
             IsScalarUsage(usage) ? BlockFormat::BC4 : BlockFormat::BC7;
-        const bool supported = format == BlockFormat::BC4 ? support.bc4 : format == BlockFormat::BC5 ? support.bc5 : support.bc7;
+        const bool supported = !pristonColor &&
+            (format == BlockFormat::BC4 ? support.bc4 : format == BlockFormat::BC5 ? support.bc5 : support.bc7);
 
         std::uint64_t digest = HashBytes(source.encodedImage.data(), source.encodedImage.size());
         digest = HashBytes(opacity.data(), opacity.size(), digest);
@@ -81,7 +84,11 @@ bool PrepareAssetTexture(const smLib3d::Texture &texture, const std::filesystem:
         char name[32];
         std::snprintf(name, sizeof(name), "%016llx.dds", static_cast<unsigned long long>(digest));
         const auto cachePath = CompressedTextureCacheDirectory() / name;
-        if (supported && ReadCompressedTexture(cachePath, digest, out) && out->format == format && out->srgb == srgb)
+        if (supported && ReadCompressedTexture(cachePath, digest, out) && out->compressed && out->format == format &&
+            out->srgb == srgb)
+            return true;
+        // A Priston color texture keeps its decoded RGBA8 chain, as the classic renderer sampled it.
+        if (pristonColor && ReadCompressedTexture(cachePath, digest, out) && !out->compressed && !out->srgb)
             return true;
 
         std::vector<DecodedImage> levels;
@@ -98,7 +105,7 @@ bool PrepareAssetTexture(const smLib3d::Texture &texture, const std::filesystem:
                 std::move(level.rgba);
             result.levels.push_back(std::move(encoded));
         }
-        if (result.compressed && !WriteCompressedTexture(cachePath, result, digest))
+        if ((result.compressed || pristonColor) && !WriteCompressedTexture(cachePath, result, digest))
             Log::getInstance()->output(LOG_ERROR, "Compressed texture cache write failed: %s", cachePath.u8string().c_str());
         *out = std::move(result);
         return true;

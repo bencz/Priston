@@ -80,7 +80,7 @@ struct Gpu
     Handle Load(const smLib3d::Texture &texture, const std::filesystem::path &directory = {}, AssetTextureUsage usage = AssetTextureUsage::Source)
     {
         const auto handle = Request(texture, directory, usage, nullptr);
-        if (handle != Handle{} || usage == AssetTextureUsage::PristonColor) return handle;
+        if (handle != Handle{}) return handle;
         Finish();
         return Request(texture, directory, usage, nullptr);
     }
@@ -352,6 +352,62 @@ void CheckCompression(Gpu &gpu)
     gpu.cache.ReleaseOwner(&gpu);
 }
 
+// A Priston color texture is prepared on a worker like the others: an RGBA8 chain identical to the decoded one, written
+// to the cache and read back from it; the cache keeps a short RGBA8 chain and rejects a short block chain.
+void CheckPristonColorPreparation(Gpu &gpu)
+{
+    smLib3d::Image image{5, 3, {}, true};
+    for (int texel = 0; texel < 15; ++texel)
+        image.rgba.insert(image.rgba.end(), {static_cast<std::uint8_t>(texel * 17), static_cast<std::uint8_t>(200 - texel * 9),
+            static_cast<std::uint8_t>(texel * 5 + 30), static_cast<std::uint8_t>(texel % 3 ? 255 : 90)});
+    smLib3d::Texture texture;
+    texture.encodedImage = smLib3d::EncodePng(image);
+    std::vector<DecodedImage> expected;
+    Require(DecodeAssetTexture(texture, {}, AssetTextureUsage::PristonColor, expected) && expected.size() > 1,
+        "The Priston color fixture did not decode");
+    std::shared_ptr<const decltype(gpu.cache)::AssetTicket> ticket;
+    Require(gpu.Request(texture, {}, AssetTextureUsage::PristonColor, &ticket) == Gpu::Handle{} && ticket && !ticket->done,
+        "A Priston color texture was loaded on the calling thread");
+    gpu.Finish();
+    Require(ticket->done && ticket->handle != Gpu::Handle{} && gpu.Format(ticket->handle) == "rgba8" &&
+        ticket->handle->Desc().mipLevels == expected.size(), "A prepared Priston color texture is not its RGBA8 chain");
+    for (std::size_t level = 0; level < expected.size(); ++level)
+        Require(gpu.Read(ticket->handle, static_cast<unsigned>(level), expected[level].width, expected[level].height, false) ==
+            expected[level].rgba, "A prepared Priston color level differs from the decoded one");
+
+    EncodedTexture prepared;
+    const auto before = std::filesystem::exists(CompressedTextureCacheDirectory()) ?
+        std::distance(std::filesystem::directory_iterator(CompressedTextureCacheDirectory()), {}) : 0;
+    Require(PrepareAssetTexture(texture, {}, AssetTextureUsage::PristonColor, {true, true, true}, &prepared) &&
+        !prepared.compressed && prepared.levels.size() == expected.size(), "A Priston color texture was compressed");
+    std::filesystem::path written;
+    CacheFileTime(&written);
+    Require(!written.empty() && std::distance(std::filesystem::directory_iterator(CompressedTextureCacheDirectory()), {}) >= before,
+        "A Priston color chain was not cached");
+    {
+        std::fstream file(written, std::ios::binary | std::ios::in | std::ios::out);
+        file.seekp(-4, std::ios::end);
+        const char marker[4] = {1, 2, 3, 4};
+        file.write(marker, 4);
+    }
+    EncodedTexture cached;
+    Require(PrepareAssetTexture(texture, {}, AssetTextureUsage::PristonColor, {}, &cached) &&
+        cached.levels.back().bytes == std::vector<std::uint8_t>{1, 2, 3, 4}, "A cached Priston color chain was decoded again");
+
+    const auto shortFile = CompressedTextureCacheDirectory() / "short-chain.dds";
+    EncodedTexture shortChain;
+    shortChain.levels = {{4, 4, std::vector<std::uint8_t>(64, 7)}, {2, 2, std::vector<std::uint8_t>(16, 9)}};
+    EncodedTexture readBack;
+    Require(WriteCompressedTexture(shortFile, shortChain, 42) && ReadCompressedTexture(shortFile, 42, &readBack) &&
+        !readBack.compressed && readBack.levels.size() == 2 && readBack.levels[1].bytes == shortChain.levels[1].bytes,
+        "A short RGBA8 chain did not survive the cache");
+    shortChain.compressed = true;
+    shortChain.levels = {{4, 4, std::vector<std::uint8_t>(16, 7)}};
+    Require(WriteCompressedTexture(shortFile, shortChain, 43) && !ReadCompressedTexture(shortFile, 43, &readBack),
+        "A short block chain was accepted from the cache");
+    std::filesystem::remove(shortFile);
+}
+
 void CheckHq(Gpu &gpu, const std::filesystem::path &root)
 {
     std::vector<std::filesystem::path> paths = {root / "glb/base_basic_pbr.glb",
@@ -409,6 +465,7 @@ int main(int argc, char **argv)
         if (!gpu.Init()) return 77;
         Check(gpu);
         CheckCompression(gpu);
+        CheckPristonColorPreparation(gpu);
         if (argc == 2) CheckHq(gpu, argv[1]);
         return 0;
     }

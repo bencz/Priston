@@ -28,9 +28,9 @@ for old-chunk defaults and recovery limits.
 `VulkanTextureCache::LoadAsset` (`render/backends/vulkan/VulkanTextureCache.cpp`) accepts a
 `smLib3d::Texture`, its asset directory, an `AssetTextureUsage`, an owner token and
 an optional pending-ticket output. They use the same renderer-owned residency,
-owner release and frame pinning as existing world textures. `PristonColor`
-requests load synchronously; the others are prepared on worker threads and
-block-compressed (see below). The native request supports filesystem paths longer
+owner release and frame pinning as existing world textures. Every usage is
+prepared on worker threads (see below): the physically based ones
+block-compressed, `PristonColor` as its decoded RGBA8 chain. The native request supports filesystem paths longer
 than the historical 64-byte name and encoded GLB PNG/JPEG images. Embedded bytes
 take precedence over the path. Relative external paths resolve against the
 asset directory; they must already resolve under the asset loader's content
@@ -146,7 +146,7 @@ in `render/scene/AssetMesh.cpp`) and stored in `MaterialDescriptor::textureUsage
 | `Source` | base color, emissive, and any texture also read by another semantic | BC7 (`_SRGB` for sRGB images) | RGBA |
 | `Normal` | normal maps | BC5 | X, Y; the shaders reconstruct Z |
 | `ScalarR`..`ScalarA` | a texture read only by roughness, metallic, occlusion, opacity or height, all through one channel | BC4 | that channel, moved to R |
-| `PristonColor` | Priston materials | RGBA8, unchanged | RGBA |
+| `PristonColor` | Priston materials | RGBA8, unchanged; the chain is cached as an RGBA8 DDS (DXGI 28), which may stop before 1x1 as its source's mips did, and a missing opacity image keeps the color image | RGBA |
 
 A scalar binding's `textureChannel` becomes 0 because its value now lives in
 red. A texture whose scalar bindings read several channels (for example an
@@ -173,8 +173,9 @@ support sampling, linear filtering and transfer destination
 still holds its value in all three color channels.
 
 Preparation is asynchronous (`render/shared/AssetTexturePreparation.{h,cpp}`).
-For every usage except `PristonColor`, `LoadAsset` returns an empty handle and a
-ticket on the first request; a normal-priority job of the
+For every usage, `LoadAsset` returns an empty handle and a ticket on the first
+request (nine character textures took 7 ms of decoding and mips on the calling
+thread when `PristonColor` loaded there, and take 0.3 ms to request); a normal-priority job of the
 [job system](../architecture/job-system.md) per texture reads and hashes the
 source, looks up the cache, and otherwise decodes, builds the mip chain,
 encodes and writes the cache. `ModernRenderSystem::BeginFrame`
