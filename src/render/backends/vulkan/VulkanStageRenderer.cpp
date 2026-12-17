@@ -33,6 +33,36 @@ constexpr StageConstantRegion kStageConstantRegions[] = {
     {0, 0, kStageLightsOffset},
     {38, kStageLightsOffset, kStageViewOffset - kStageLightsOffset},
     {37, kStageViewOffset, sizeof(StageShaderConstants) - kStageViewOffset}};
+constexpr std::uint32_t kStageLightsRegion = 1u << 1, kStageViewRegion = 1u << 2;
+// The fields a batch or a caster range sets lie in the per-draw block: within one draw call the lights (without
+// light clusters, set per batch) and the view stay the call's.
+#define PRISTON_PER_DRAW(field) \
+    static_assert(offsetof(StageShaderConstants, field) + sizeof(StageShaderConstants::field) <= kStageLightsOffset, \
+        #field " is set per batch outside the per-draw block")
+PRISTON_PER_DRAW(colorAdjustment);
+PRISTON_PER_DRAW(fogColor);
+PRISTON_PER_DRAW(alphaRef);
+PRISTON_PER_DRAW(textureStages);
+PRISTON_PER_DRAW(shadowParameters);
+PRISTON_PER_DRAW(pointShadowParameters);
+PRISTON_PER_DRAW(environmentAmbient);
+PRISTON_PER_DRAW(environmentToSun);
+PRISTON_PER_DRAW(ambientOcclusion);
+PRISTON_PER_DRAW(actorMaterialParameters);
+PRISTON_PER_DRAW(materialBaseColor);
+PRISTON_PER_DRAW(materialEmissiveRoughness);
+PRISTON_PER_DRAW(materialParameters);
+PRISTON_PER_DRAW(materialAlpha);
+PRISTON_PER_DRAW(materialChannels);
+PRISTON_PER_DRAW(materialHeight);
+PRISTON_PER_DRAW(materialCoat);
+PRISTON_PER_DRAW(materialSheen);
+PRISTON_PER_DRAW(materialTransmission);
+PRISTON_PER_DRAW(materialSubsurface);
+PRISTON_PER_DRAW(materialLayerStages);
+PRISTON_PER_DRAW(lodParameters);
+PRISTON_PER_DRAW(surfaceMotion);
+#undef PRISTON_PER_DRAW
 constexpr VkDeviceSize kLightClusterTableBytes = kLightClusterTableWords * sizeof(std::uint32_t);
 constexpr VkDeviceSize kLightClusterBytes = kLightClusterBufferWords * sizeof(std::uint32_t);
 // The masks' texel view starts after the table at an offset every device accepts.
@@ -356,7 +386,7 @@ void VulkanStageRenderer::BindMaterialTextures(Vulkan::Context &context, Vulkan:
 }
 
 bool VulkanStageRenderer::UpdateStageConstants(Vulkan::Context &context, Recording &recording,
-    const StageShaderConstants &data)
+    const StageShaderConstants &data, std::uint32_t unchanged)
 {
     const auto *source = reinterpret_cast<const unsigned char *>(&data);
     auto *last = reinterpret_cast<unsigned char *>(&recording.lastConstants);
@@ -365,6 +395,8 @@ bool VulkanStageRenderer::UpdateStageConstants(Vulkan::Context &context, Recordi
     {
         const StageConstantRegion &region = kStageConstantRegions[index];
         UniformRange &current = recording.lastConstantsRanges[index];
+        if((unchanged >> index & 1u) && current.buffer && current.epoch == device_->UploadEpoch())
+            continue;
         // A range stays valid until its upload ring is reused.
         if(!current.buffer || current.epoch != device_->UploadEpoch() ||
             std::memcmp(last + region.offset, source + region.offset, region.size) != 0)
@@ -583,6 +615,9 @@ void VulkanStageRenderer::DrawBatches(Vulkan::Context &context, const Batches &b
     // Match smRENDER3D's material-list order exactly: normal front, normal
     // rear (reverse registration), render_latter front, render_latter rear.
     const ClipVolume clipVolume(constants.worldViewProjection, true);
+    // Each batch starts from the call's per-draw block; the lights change per batch only without light clusters.
+    StageShaderConstants drawConstants = constants;
+    std::uint32_t unchanged = 0;
     for(const std::size_t i : WorldBatchOrder(batches, constants.cameraPosition))
     {
         const WorldBatchState &batchState = batches[i];
@@ -604,7 +639,7 @@ void VulkanStageRenderer::DrawBatches(Vulkan::Context &context, const Batches &b
             prepared = true;
         }
         const BlendMode blendMode = BatchBlendMode(batch);
-        StageShaderConstants drawConstants = constants;
+        std::memcpy(&drawConstants, &constants, kStageLightsOffset);
         if(!clustered)
         {
             recording.statistics.pointLightsTested += std::min(frameLights.count, kMaxFramePointLights);
@@ -645,8 +680,9 @@ void VulkanStageRenderer::DrawBatches(Vulkan::Context &context, const Batches &b
             for(unsigned int draw = 0; draw < drawCount; ++draw)
             {
                 drawConstants.lodParameters[0] = draws[draw].dither;
-                if(!UpdateStageConstants(context, recording, drawConstants))
+                if(!UpdateStageConstants(context, recording, drawConstants, unchanged))
                     return false;
+                unchanged = kStageViewRegion | (clustered ? kStageLightsRegion : 0u);
                 ++recording.statistics.submittedDraws;
                 if(skinned)
                     ++recording.statistics.skinnedDraws;
@@ -777,11 +813,12 @@ void VulkanStageRenderer::PrepareShadowPipeline(Vulkan::Context &context, Record
 }
 
 bool VulkanStageRenderer::CaptureRayRange(Vulkan::Context &context, Recording &recording, unsigned int first,
-    unsigned int count, const StageShaderConstants &state, Vulkan::Image *alpha, Vulkan::Image *base)
+    unsigned int count, const StageShaderConstants &state, Vulkan::Image *alpha, Vulkan::Image *base,
+    std::uint32_t unchanged)
 {
     if(recording.rayBase == ~0u)
         return true;
-    if(!UpdateStageConstants(context, recording, state))
+    if(!UpdateStageConstants(context, recording, state, unchanged))
         return false;
     struct RayPoseConstants
     {
@@ -806,11 +843,12 @@ bool VulkanStageRenderer::CaptureRayRange(Vulkan::Context &context, Recording &r
 }
 
 bool VulkanStageRenderer::DrawShadowRange(Vulkan::Context &context, Recording &recording, unsigned int first,
-    unsigned int count, const StageShaderConstants &state, Vulkan::Image *alpha, CullMode cull, Vulkan::Image *base)
+    unsigned int count, const StageShaderConstants &state, Vulkan::Image *alpha, CullMode cull, Vulkan::Image *base,
+    std::uint32_t unchanged)
 {
     if(recording.rayCapture)
-        return CaptureRayRange(context, recording, first, count, state, alpha, base);
-    if(!UpdateStageConstants(context, recording, state))
+        return CaptureRayRange(context, recording, first, count, state, alpha, base, unchanged);
+    if(!UpdateStageConstants(context, recording, state, unchanged))
         return false;
     Vulkan::RasterState raster;
     raster.depthTest = raster.depthWrite = true;
@@ -878,9 +916,12 @@ void VulkanStageRenderer::DrawShadow(Vulkan::Context *context, const VulkanMesh 
         return;
     }
     if(!ReplayShadowBatches(shadowBatches, batchTextures, constants, recording.statistics, false, prepare,
-           [&](unsigned int first, unsigned int count, const StageShaderConstants &state, Vulkan::Image *alpha,
-               CullMode cull, Vulkan::Image *base) {
-               return DrawShadowRange(*context, recording, first, count, state, alpha, cull, base);
+           [&, unchanged = std::uint32_t{0}](unsigned int first, unsigned int count, const StageShaderConstants &state,
+               Vulkan::Image *alpha, CullMode cull, Vulkan::Image *base) mutable {
+               // A caster range sets only the per-draw block of the call's constants.
+               const bool drawn = DrawShadowRange(*context, recording, first, count, state, alpha, cull, base, unchanged);
+               unchanged = kStageLightsRegion | kStageViewRegion;
+               return drawn;
            },
            [&](const MaterialDescriptor &material, const VulkanBatchTextureSet *) {
                VkSampler samplers[kMaxMaterialTextureStages];
@@ -922,9 +963,12 @@ void VulkanStageRenderer::DrawSkinnedShadow(Vulkan::Context *context, VkBuffer v
         return true;
     };
     if(!ReplayShadowBatches(shadowBatches, batchTextures, constants, recording.statistics, true, prepare,
-           [&](unsigned int first, unsigned int count, const StageShaderConstants &state, Vulkan::Image *alpha,
-               CullMode cull, Vulkan::Image *base) {
-               return DrawShadowRange(*context, recording, first, count, state, alpha, cull, base);
+           [&, unchanged = std::uint32_t{0}](unsigned int first, unsigned int count, const StageShaderConstants &state,
+               Vulkan::Image *alpha, CullMode cull, Vulkan::Image *base) mutable {
+               // A caster range sets only the per-draw block of the call's constants.
+               const bool drawn = DrawShadowRange(*context, recording, first, count, state, alpha, cull, base, unchanged);
+               unchanged = kStageLightsRegion | kStageViewRegion;
+               return drawn;
            },
            [&](const MaterialDescriptor &material, const VulkanBatchTextureSet *) {
                VkSampler samplers[kMaxMaterialTextureStages];

@@ -247,7 +247,10 @@ class VulkanStageRenderer
     // Shadow maps, point shadows, probes, screen-space inputs (8-18).
     void BindFixedTextures(Vulkan::Context &context);
     void BindMaterialTextures(Vulkan::Context &context, Vulkan::Image *const *views, const VkSampler *samplers);
-    bool UpdateStageConstants(Vulkan::Context &context, Recording &recording, const StageShaderConstants &data);
+    // unchanged: regions (kStageLightsRegion, kStageViewRegion) the caller left as they were at its previous call in
+    // this context; they are neither compared nor bound again while their upload stays valid.
+    bool UpdateStageConstants(Vulkan::Context &context, Recording &recording, const StageShaderConstants &data,
+        std::uint32_t unchanged = 0);
     // Uploads a palette (or reuses this context's upload of the same pose) and binds it as a storage buffer.
     bool PrepareSkinningPalette(Vulkan::Context &context, const float *palette, int boneCount,
         std::uint64_t poseRevision, std::uint32_t binding = 1);
@@ -261,10 +264,11 @@ class VulkanStageRenderer
     // Capture mode: posed vertices of the caster range into the ray scene,
     // with its base image for reflections.
     bool CaptureRayRange(Vulkan::Context &context, Recording &recording, unsigned int first, unsigned int count,
-        const StageShaderConstants &state, Vulkan::Image *alpha, Vulkan::Image *base);
+        const StageShaderConstants &state, Vulkan::Image *alpha, Vulkan::Image *base, std::uint32_t unchanged);
     bool RayTraced() const { return rayScene_ && rayScene_->Built(); }
     bool DrawShadowRange(Vulkan::Context &context, Recording &recording, unsigned int first, unsigned int count,
-        const StageShaderConstants &state, Vulkan::Image *alpha, CullMode cull, Vulkan::Image *base = nullptr);
+        const StageShaderConstants &state, Vulkan::Image *alpha, CullMode cull, Vulkan::Image *base = nullptr,
+        std::uint32_t unchanged = 0);
     void ReleaseShadowAlpha(Vulkan::Context &context);
     static bool VisibleBatch(DrawStatistics &statistics, const MeshBatch &batch, const ClipVolume &clipVolume)
     {

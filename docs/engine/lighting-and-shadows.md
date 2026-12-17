@@ -295,7 +295,14 @@ inputs). Replay compares and uploads each region on its own
 (`VulkanStageRenderer::UpdateStageConstants`), so a draw that changes only its
 material writes 608 bytes, and the view and the clustered frame's empty batch
 lights are written once per change. A field that varies between the draws of
-one pass belongs in `StageDraw`.
+one pass belongs in `StageDraw`. Within one draw call (a mesh's batches, a
+caster's ranges) every batch starts from the call's `StageDraw` block, and
+after the first draw the call tells `UpdateStageConstants` that `StageView`
+(and `StageLights` with light clusters) stayed the call's, so neither is
+compared or bound again; `static_assert`s in `VulkanStageRenderer.cpp` keep
+every field set per batch or range inside `StageDraw`. With the same bytes
+uploaded, submission went from 3.67 to 3.53 ms with 30 actors and from 12.79
+to 12.58 ms with 300 (Ricarten at noon, three rounds).
 Matrices keep the shared memory convention (GLSL column-major `M * v` over the
 C++ row-vector matrices). Offsets are asserted in RenderMesh.h;
 the C++ structure and the block must change together. These are runtime GPU constants, **not a serialized format**.
