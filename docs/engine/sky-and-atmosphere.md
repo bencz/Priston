@@ -147,7 +147,10 @@ Perlin octaves remapped by Worley fBm), G, B and A Worley fBm at 4-16, 8-32
 and 16-64 cells, every channel tiling across the cube and stretched to its full
 range. Half floats keep the coverage threshold, which stretches the density,
 from showing 8-bit terraces. It repeats every 12 km as the shape and every
-1.5 km as the detail; a broad coverage pattern sampled from it every 60 km. Each
+1.5 km as the detail; a broad coverage pattern every 60 km, the shape channel's
+horizontal slice at 0.37 of the volume's height (`CloudCoverageSlice`, the two
+layers there eased as the volume's lookup read them) in a 64x64 R16F texture,
+so the coverage costs a 2D fetch instead of a 3D one. Each
 divides the 60 km at which the field's offset wraps, so the wrap moves no
 cloud. `SmoothCloudNoise` eases each fetch's fraction
 between texels (one trilinear fetch at a moved coordinate): plain linear
@@ -157,7 +160,8 @@ contour lines.
 Density (`CloudDensityAt`): the coverage at a place is the weather's share
 varied by the broad pattern; the shape (Perlin-Worley eroded by its fBm) times a
 cumulus profile (rounded base, a top that rises with the coverage) is
-thresholded by the coverage; detail noise repeating every 1.5 km erodes the
+thresholded by the coverage (the remapped shape is at most one, so where the
+profile stays within the clear share the shape noise is not read); detail noise repeating every 1.5 km erodes the
 edges by up to 0.38, wispy below and billowing above, by a weight the march fades
 out with distance. A sky closing beyond 0.7 coverage adds a uniform stratus deck
 in the lower half of the layer, so rain leaves no gaps.
@@ -258,8 +262,13 @@ closing sky (coverage 0.45 to 0.8, `kDeckClosesAt`, `kDeckCloses`) the deck
 goes on past the march, so the haze takes the deck's grey instead of opening
 onto the sky.
 
-Updates: each frame marches one texel of every 2x2 block (`kCloudUpdatePhases`
-4), the frame's phase choosing which. The march renders those texels packed
+Updates: each march renews one texel of every 2x2 block (`kCloudUpdatePhases`
+4), the march count choosing which. The clouds march at most every
+`kCloudMarchInterval` (1/60 s): faster frames keep the last march's images,
+and the drift since then joins the next march's reprojection; a new sky, and
+the sun starting to cast the clouds' shadow, march at once. The shadow map
+renders with the march and the surfaces read it around the camera it was
+rendered for. The march renders those texels packed
 into a half-by-half target, so neighbouring fragments march neighbouring
 directions; a full-size pass that skipped the other texels left idle lanes and
 cost as much as marching every texel. A merge (`AtmosphereCloudMergeFragment`)
@@ -275,7 +284,14 @@ gathering), so a sunset or a change of weather never restarts it. A new sky
 marches all four phases at once: when the clouds appear or vanish, when their
 image changes size and when the field jumps more than `kCloudMotionReset`
 (2 km) in a frame (a teleport) and after frames without the sky. A clear sky
-renders once to clear the images, then needs no pass. The earlier scheme marched one texel of every 8x4 block
+renders once to clear the images, then needs no pass. In Ricarten at noon
+(crowd benchmark, no actors, GTX 1050 Ti) the 2D coverage and the early exit
+took the pass from 1.07 to 0.86 ms at `medium` and from 1.99 to 1.59 ms at
+`high`; at the benchmark's 140 to 150 frames a second the march interval then
+took them to 0.28 and 0.53 ms (at 60 frames a second or fewer it changes
+nothing). A history of 97% with a third fewer
+steps (0.375 km, 8 to 32) saved 0.13 ms more but thinned the clouds' bodies and
+edges, and was not taken. The earlier scheme marched one texel of every 8x4 block
 blended by 0.4 and restarted on every degree of the sun or 5% of light: its
 texels showed through at sunrise, sunset, weather changes and near the horizon.
 
@@ -473,9 +489,11 @@ the horizon, that a sunlit floor darkens under a fair-weather sky the clouds
 close and keeps its light in overcast weather; that the moon's disc is bright
 when the sun lights its face and dark at its centre as a crescent, that stars
 show on a clear night but not by day nor behind rain clouds, and that painted
-scenery takes the air's colour. A new sky renders 48 frames there, so the
-clouds' history settles. `atmosphere` also checks that the half-float noise
-tiles and spans its range, that the cover follows the weather and, with a CPU
+scenery takes the air's colour. A new sky renders 48 frames there, one march
+interval apart, so the clouds' history settles; frames closer together march at
+most once per interval, and a frame after the interval marches. `atmosphere` also checks that the half-float noise
+tiles and spans its range, that the coverage slice is the volume's eased slice,
+that the cover follows the weather and, with a CPU
 copy of the density over the same noise volume and eased lookups, that a
 requested share of the sky (10, 25, 50 and 80%) is the share covered within 5%
 (measured 9.9, 24.7, 49.9 and 80.0%), that an overcast sky covers 95% and that

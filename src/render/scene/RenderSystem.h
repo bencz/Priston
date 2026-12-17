@@ -187,6 +187,8 @@ namespace Render
 		}
 		// This frame's world traced its sun shadows (RayTracing).
 		bool RayTracedShadowsBuilt() const { return rayScene_.Built(); }
+		// Cloud marches since the renderer started (a new sky counts its four phases).
+		std::uint64_t CloudMarches() const { return cloudMarches_; }
 		// Captures the next EndFrame's composed image (after post-processing,
 		// before the pending UI, or with it when withUi) as RGBA rows, top row
 		// first. Stalls the GPU; screenshots, tests and render evidence.
@@ -535,12 +537,18 @@ namespace Render
 		bool atmosphereValid_ = false;
 		// The clouds' shadow constants of this frame (StageShaderConstants::cloudShadow).
 		float cloudShadow_[4] = {};
-		// The cloud field's offset (km), the clouds' quality and whether their images hold clouds, as last rendered.
+		// The cloud field's offset (km) at the last march, the clouds' quality and whether their images hold clouds.
 		float cloudOffset_[2] = {};
 		CloudQuality cloudQuality_ = CloudQuality::Off;
 		bool cloudsShown_ = false;
-		// The frame whose clouds were last rendered: a gap restarts their history.
+		// The last frame with the sky: a gap restarts the clouds' history.
 		std::uint64_t cloudFrame_ = 0;
+		// The last march, the marches so far (the texels' phase and jitter) and the camera (km) the clouds' shadow map
+		// was last rendered around, while it serves the sun.
+		std::chrono::steady_clock::time_point cloudMarchTime_{};
+		std::uint64_t cloudMarches_ = 0;
+		double cloudShadowCamera_[2] = {};
+		bool cloudShadowValid_ = false;
 		std::chrono::steady_clock::time_point cloudEpoch_ = std::chrono::steady_clock::now();
 		void UpdateAtmosphere(ModernContext &context);
 		void PopulateAtmosphere(StageShaderConstants &constants) const;

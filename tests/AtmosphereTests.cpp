@@ -172,6 +172,27 @@ void TestClouds()
         CloudCoverage(0.25f, 1.0f, 1.0f) == 1.0f && CloudCoverageForSky(1.0f) == 0.75f,
         "Cloud cover does not follow the weather");
     Require(CloudDensity(1.0f) > CloudDensity(0.0f), "Rain clouds are not denser");
+    // The coverage slice holds the volume's shape channel as its eased lookup reads it at kCloudCoverageSlice.
+    {
+        const auto volume = GenerateCloudNoise(kCloudNoiseSize);
+        const auto slice = CloudCoverageSlice(volume, kCloudNoiseSize);
+        Require(slice.size() == std::size_t(kCloudNoiseSize) * kCloudNoiseSize, "The coverage slice has the wrong size");
+        const float position = kCloudCoverageSlice * kCloudNoiseSize + 0.5f;
+        const unsigned cell = static_cast<unsigned>(position);
+        const float f = position - static_cast<float>(cell), weight = f * f * (3.0f - 2.0f * f);
+        float largest = 0.0f;
+        for(unsigned z = 0; z < kCloudNoiseSize; z += 7)
+            for(unsigned x = 0; x < kCloudNoiseSize; x += 5)
+            {
+                const auto shape = [&](unsigned y) {
+                    return HalfToFloat(volume[((std::size_t(z) * kCloudNoiseSize + y) * kCloudNoiseSize + x) * 4]);
+                };
+                const float expected = shape(cell - 1) * (1.0f - weight) + shape(cell) * weight;
+                largest = std::max(largest,
+                    std::abs(HalfToFloat(slice[std::size_t(z) * kCloudNoiseSize + x]) - expected));
+            }
+        Require(largest < 1e-3f, "The coverage slice is not the volume's eased slice");
+    }
     std::printf("Cloud noise: shape mean %.2f, range %.2f..%.2f\n", mean, least, most);
 }
 // The clouds' density as clouds.glsl computes it (keep the two in step), on
@@ -181,6 +202,7 @@ void TestClouds()
 struct CloudField
 {
     std::vector<std::uint16_t> texels = GenerateCloudNoise(kCloudNoiseSize);
+    std::vector<std::uint16_t> coverage = CloudCoverageSlice(texels, kCloudNoiseSize);
 
     static float Ease(float f)
     {
@@ -208,6 +230,23 @@ struct CloudField
         return result;
     }
 
+    // The coverage pattern (CloudCoverageAt): the slice with eased bilinear wrapping lookups.
+    float Pattern(float u, float w) const
+    {
+        const int size = static_cast<int>(kCloudNoiseSize);
+        const float x = u * size - 0.5f, z = w * size - 0.5f;
+        const int x0 = static_cast<int>(std::floor(x)), z0 = static_cast<int>(std::floor(z));
+        const float fx = Ease(x - x0), fz = Ease(z - z0);
+        float result = 0.0f;
+        for(int corner = 0; corner < 4; ++corner)
+        {
+            const int dx = corner & 1, dz = corner >> 1;
+            const int ix = ((x0 + dx) % size + size) % size, iz = ((z0 + dz) % size + size) % size;
+            result += (dx ? fx : 1 - fx) * (dz ? fz : 1 - fz) * HalfToFloat(coverage[std::size_t(iz) * size + ix]);
+        }
+        return result;
+    }
+
     static float Remap(float value, float low, float high, float newLow, float newHigh)
     {
         return newLow + (value - low) * (newHigh - newLow) / std::max(high - low, 1e-5f);
@@ -218,7 +257,7 @@ struct CloudField
     {
         if(height <= 0.0f || height >= 1.0f)
             return 0.0f;
-        const float pattern = Sample(x / kCloudCoverageTile, 0.37f, z / kCloudCoverageTile)[0];
+        const float pattern = Pattern(x / kCloudCoverageTile, z / kCloudCoverageTile);
         const float local = std::clamp(coverage + (pattern - 0.5f) * 0.7f, 0.0f, 1.0f);
         float density = 0.0f;
         if(local > 0.0f)

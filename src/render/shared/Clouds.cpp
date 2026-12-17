@@ -2,6 +2,7 @@
 
 #include "core/jobs/JobSystem.h"
 #include "render/shared/EnvironmentProbe.h"
+#include "render/shared/HdrComposition.h"
 #include "render/shared/Photometry.h"
 
 #include <algorithm>
@@ -190,6 +191,23 @@ std::vector<std::uint16_t> GenerateCloudNoise(unsigned size)
             texels[i] = FloatToHalf((values[i] - least) * scale);
     }
     return texels;
+}
+
+std::vector<std::uint16_t> CloudCoverageSlice(const std::vector<std::uint16_t>& noise, unsigned size)
+{
+    // SmoothCloudNoise at that height: the layers below and at its cell, by the eased fraction.
+    const float position = kCloudCoverageSlice * static_cast<float>(size) + 0.5f;
+    const float cell = std::floor(position), fraction = position - cell;
+    const float weight = fraction * fraction * (3.0f - 2.0f * fraction);
+    const unsigned upper = static_cast<unsigned>(cell) % size, lower = (upper + size - 1) % size;
+    std::vector<std::uint16_t> slice(std::size_t(size) * size);
+    for(unsigned z = 0; z < size; ++z)
+        for(unsigned x = 0; x < size; ++x)
+        {
+            const auto shape = [&](unsigned y) { return HalfToFloat(noise[((std::size_t(z) * size + y) * size + x) * 4]); };
+            slice[std::size_t(z) * size + x] = FloatToHalf(shape(lower) + (shape(upper) - shape(lower)) * weight);
+        }
+    return slice;
 }
 
 CloudImageExtent CloudImageSize(CloudQuality quality)

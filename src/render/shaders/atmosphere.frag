@@ -267,6 +267,7 @@ void main()
 // (PRISTON_ATMOSPHERE_CLOUD_SHADOW) shares the code.
 layout(binding = 2) uniform sampler2D uSkyView;
 layout(binding = 3) uniform sampler3D uCloudNoise;
+layout(binding = 6) uniform sampler2D uCloudCoverage;
 layout(binding = 4) uniform sampler2D uCloudHistory;
 layout(binding = 5) uniform sampler2D uCloudUpdate;
 
@@ -322,7 +323,7 @@ float CloudLightDepth(vec3 position, vec3 toLight, float jitter)
     {
         travelled += step;
         vec3 point = position + toLight * (travelled - step * (1.0 - jitter));
-        depth += CloudDensityAt(uCloudNoise, point, (point.y - uClouds.x) / uClouds.y, uClouds.z, 0.0) *
+        depth += CloudDensityAt(uCloudNoise, uCloudCoverage, point, (point.y - uClouds.x) / uClouds.y, uClouds.z, 0.0) *
             uClouds.w * step;
         step *= 1.8;
     }
@@ -397,7 +398,7 @@ void main()
         float height = (altitude - uClouds.x) / uClouds.y;
         vec3 point = vec3(position.x + uCloudOffset.x, altitude, position.z + uCloudOffset.y);
         float detail = clamp((kCloudDetailFar - t) / (kCloudDetailFar - kCloudDetailNear), 0.0, 1.0);
-        float density = CloudDensityAt(uCloudNoise, point, height, uClouds.z, detail) * uClouds.w;
+        float density = CloudDensityAt(uCloudNoise, uCloudCoverage, point, height, uClouds.z, detail) * uClouds.w;
         if(density <= 0.0)
             continue;
         float lightDepth = CloudLightDepth(point, toLight, fract(jitter + float(i) * 0.618034));
@@ -452,7 +453,7 @@ void main()
     {
         vec3 crossing = position + toLight * (enter + (float(i) + 0.5) * dt);
         float altitude = length(crossing) - uRadii.x;
-        depth += CloudDensityAt(uCloudNoise, vec3(crossing.x + uCloudOffset.x, altitude, crossing.z + uCloudOffset.y),
+        depth += CloudDensityAt(uCloudNoise, uCloudCoverage, vec3(crossing.x + uCloudOffset.x, altitude, crossing.z + uCloudOffset.y),
             (altitude - uClouds.x) / uClouds.y, uClouds.z, 1.0) * dt;
     }
     fragmentColor = vec4(exp(-depth * kCloudExtinction * uClouds.w * kCloudShadowDarkness));

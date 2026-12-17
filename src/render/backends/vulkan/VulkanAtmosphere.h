@@ -49,7 +49,7 @@ class VulkanAtmosphere
     // 0 transmittance, 1 multiple scattering, 2 sky view, 3 and 4 the clouds
     // (alternating), 5 their shadow map, 6 the march's texels of the frame
     // (half the clouds' width and height).
-    std::unique_ptr<Vulkan::Image> targets_[7], noise_;
+    std::unique_ptr<Vulkan::Image> targets_[7], noise_, coverage_;
     Vulkan::Program transmittance_, multiple_, skyView_, clouds_, cloudMerge_, cloudShadow_;
     Vulkan::Device *device_ = nullptr;
     unsigned int current_ = 0;

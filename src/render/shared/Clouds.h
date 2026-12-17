@@ -58,6 +58,9 @@ CloudImageExtent CloudImageSize(CloudQuality quality);
 inline constexpr unsigned kCloudUpdatePhases = 4;
 inline constexpr float kCloudHistoryShare = 0.1f;
 inline constexpr float kCloudMotionReset = 2.0f;
+// Seconds between marches: above 60 frames a second a frame keeps the clouds of the last march, and the drift since
+// then joins the next march's reprojection.
+inline constexpr double kCloudMarchInterval = 1.0 / 60.0;
 // The clouds' shadow map: kCloudShadowSize^2 texels of transmittance toward the sun over kCloudShadowExtent km of
 // ground around the camera (23 m per texel), cast while the sine of the sun's elevation exceeds kSunCastsCloudShadows
 // (clouds.glsl keeps both in step).
@@ -78,6 +81,11 @@ float NightShare(float sunSine);
 // eroding detail).
 inline constexpr unsigned kCloudNoiseSize = 64;
 std::vector<std::uint16_t> GenerateCloudNoise(unsigned size);
+// The coverage pattern (clouds.glsl CloudCoverageAt): the shape channel of the noise volume's horizontal slice at
+// kCloudCoverageSlice of its height, as the volume's eased lookup there read it, size^2 half floats (x along the
+// first axis, z along the second).
+inline constexpr float kCloudCoverageSlice = 0.37f;
+std::vector<std::uint16_t> CloudCoverageSlice(const std::vector<std::uint16_t>& noise, unsigned size);
 // The noise channels at a point of the unit cube (wrapping), as the volume
 // stores them before quantization.
 void CloudNoise(float x, float y, float z, float rgba[4]);

@@ -50,8 +50,13 @@ bool VulkanAtmosphere::Initialize(Vulkan::Device *device)
     noise.volume = true;
     noise.usage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
     noise_ = device->CreateImage(noise, "cloud noise");
+    Vulkan::ImageDesc coverage;
+    coverage.format = VK_FORMAT_R16_SFLOAT;
+    coverage.width = coverage.height = kCloudNoiseSize;
+    coverage.usage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
+    coverage_ = device->CreateImage(coverage, "cloud coverage");
     if(!sampler_ || !wrapSampler_ || !noiseSampler_ || !targets_[0] || !targets_[1] || !targets_[2] ||
-        !targets_[5] || !noise_ ||
+        !targets_[5] || !noise_ || !coverage_ ||
         !transmittance_.Create(*device, CompiledShaders::FullscreenVertex,
             &CompiledShaders::AtmosphereTransmittanceFragment) ||
         !multiple_.Create(*device, CompiledShaders::FullscreenVertex, &CompiledShaders::AtmosphereMultipleFragment) ||
@@ -73,6 +78,7 @@ void VulkanAtmosphere::Shutdown()
     for(auto &target : targets_)
         target.reset();
     noise_.reset();
+    coverage_.reset();
     noiseUploaded_ = false;
     transmittance_.Destroy();
     multiple_.Destroy();
@@ -118,6 +124,9 @@ bool VulkanAtmosphere::Update(Vulkan::Context &context, const AtmosphereShaderCo
         const auto texels = GenerateCloudNoise(kCloudNoiseSize);
         context.UploadImage(*noise_, 0, 0, texels.data(), texels.size() * sizeof(texels[0]));
         context.TransitionForSampling(*noise_);
+        const auto slice = CloudCoverageSlice(texels, kCloudNoiseSize);
+        context.UploadImage(*coverage_, 0, 0, slice.data(), slice.size() * sizeof(slice[0]));
+        context.TransitionForSampling(*coverage_);
         noiseUploaded_ = true;
     }
     // The stage samples the clouds from the first frame; they take a new size only when they render (a new sky).
@@ -151,6 +160,7 @@ bool VulkanAtmosphere::Update(Vulkan::Context &context, const AtmosphereShaderCo
         context.SetTexture(kVulkanTextureBindingBase + 3, index > 2 ? noise_.get() : nullptr, noiseSampler_);
         context.SetTexture(kVulkanTextureBindingBase + 4, merge ? targets_[7 - index].get() : nullptr, wrapSampler_);
         context.SetTexture(kVulkanTextureBindingBase + 5, merge ? targets_[6].get() : nullptr, sampler_);
+        context.SetTexture(kVulkanTextureBindingBase + 6, index > 2 ? coverage_.get() : nullptr, noiseSampler_);
         context.Draw(3);
         context.TransitionForSampling(*targets_[index]);
     };
@@ -178,7 +188,7 @@ bool VulkanAtmosphere::Update(Vulkan::Context &context, const AtmosphereShaderCo
         if(renderShadow)
             pass(cloudShadow_, 5, constants);
     }
-    context.UnbindTextures(kVulkanTextureBindingBase + 0, 6);
+    context.UnbindTextures(kVulkanTextureBindingBase + 0, 7);
     context.RestoreTargets(saved);
     return true;
 }

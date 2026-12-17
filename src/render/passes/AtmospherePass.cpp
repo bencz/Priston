@@ -65,8 +65,8 @@ namespace Priston::Render
 		constants.clouds[3] = density;
 		constants.cloudOffset[0] = Wrap(camera[0] + wind[0], kCloudCoverageTile);
 		constants.cloudOffset[1] = Wrap(camera[1] + wind[1], kCloudCoverageTile);
-		// The frame selects the texels (its low two bits) and the jitter.
-		constants.cloudOffset[2] = static_cast<float>(renderFrameIndex_ % 4096u);
+		// The march count selects the texels (its low two bits) and the jitter.
+		constants.cloudOffset[2] = static_cast<float>(cloudMarches_ % 4096u);
 		const float motion[2] = {CloudMotion(constants.cloudOffset[0], cloudOffset_[0]),
 			CloudMotion(constants.cloudOffset[1], cloudOffset_[1])};
 		// The history converges through the sky's gradual changes (the lights, the cover); the clouds start over only
@@ -81,20 +81,32 @@ namespace Priston::Render
 		constants.cloudMotion[1] = refresh ? 0.0f : motion[1];
 		const float night = NightShare(frame.skyToSun[1]);
 		constants.cloudMotion[2] = night * kNightSkyGlow * kNightCloudGlow;
-		// A clear sky renders once to clear the images, then needs no pass; the clouds' shadow renders while the
-		// surfaces read it.
-		const bool renderClouds = refresh || !clear;
+		// A clear sky renders once to clear the images, then needs no pass; clouds march at most every
+		// kCloudMarchInterval, and at once when the sun starts casting their shadow. The shadow renders with the
+		// march while the surfaces read it.
 		const float shadowStrength = frame.skyToSun[1] > kSunCastsCloudShadows ?
 			SunThroughClouds(frame.skyCloud, frame.skySunBreak) : 0.0f;
 		const bool castShadow = !clear && shadowStrength > 0.0f;
+		const auto now = std::chrono::steady_clock::now();
+		const bool due = std::chrono::duration<double>(now - cloudMarchTime_).count() >= kCloudMarchInterval ||
+			(castShadow && !cloudShadowValid_);
+		const bool renderClouds = refresh || (!clear && due);
 		frameMetrics_.Begin(GpuProfilePass::Atmosphere, context);
 		const bool updated = atmosphere_.Update(context, constants, atmosphereChanged, skyViewChanged, renderClouds,
 			castShadow, CloudImageSize(quality));
 		frameMetrics_.End(GpuProfilePass::Atmosphere, context);
 		if(!updated)
 			return;
-		cloudOffset_[0] = constants.cloudOffset[0];
-		cloudOffset_[1] = constants.cloudOffset[1];
+		if(renderClouds)
+		{
+			cloudOffset_[0] = constants.cloudOffset[0];
+			cloudOffset_[1] = constants.cloudOffset[1];
+			cloudMarchTime_ = now;
+			cloudMarches_ += refresh ? kCloudUpdatePhases : 1u;
+			cloudShadowCamera_[0] = camera[0];
+			cloudShadowCamera_[1] = camera[1];
+		}
+		cloudShadowValid_ = castShadow && (renderClouds || cloudShadowValid_);
 		cloudQuality_ = quality;
 		cloudsShown_ = !clear;
 		cloudFrame_ = renderFrameIndex_;
@@ -136,8 +148,8 @@ namespace Priston::Render
 		if(castShadow)
 		{
 			cloudShadow_[0] = kCloudShadowExtent * kWorldUnitsPerKilometre;
-			cloudShadow_[1] = static_cast<float>(camera[0] * kWorldUnitsPerKilometre);
-			cloudShadow_[2] = static_cast<float>(camera[1] * kWorldUnitsPerKilometre);
+			cloudShadow_[1] = static_cast<float>(cloudShadowCamera_[0] * kWorldUnitsPerKilometre);
+			cloudShadow_[2] = static_cast<float>(cloudShadowCamera_[1] * kWorldUnitsPerKilometre);
 			cloudShadow_[3] = shadowStrength;
 		}
 	}

@@ -2,11 +2,13 @@
 #include "RenderTestMain.h"
 #include "render/scene/RenderMath.h"
 #include "render/shared/Atmosphere.h"
+#include "render/shared/Clouds.h"
 #include "RenderEvidence.h"
 #include <smLib3d/Library.h>
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -14,6 +16,7 @@
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <thread>
 #include <vector>
 
 class smCHAR;
@@ -205,6 +208,11 @@ public:
         std::vector<unsigned char> rgba;
         for(int frame = settled ? 1 : kCloudSettleFrames; frame > 0; --frame)
         {
+            // The clouds march at most every kCloudMarchInterval: a settling sky waits for each march.
+            if(!settled && frame != kCloudSettleFrames)
+                std::this_thread::sleep_until(lastFrame_ + std::chrono::duration_cast<std::chrono::steady_clock::duration>(
+                    std::chrono::duration<double>(kCloudMarchInterval) + std::chrono::milliseconds(2)));
+            lastFrame_ = std::chrono::steady_clock::now();
             Require(renderer_.BeginFrame(kSize, kSize, black), "Frame failed");
             renderer_.SetEnvironmentLightingFrame(&environment);
             StageShaderConstants constants{};
@@ -252,6 +260,7 @@ private:
     // Frames a new sky renders before its readback: the clouds keep a tenth of each march a visit, every fourth frame.
     static constexpr int kCloudSettleFrames = 48;
     std::optional<Sky> lastSky_;
+    std::chrono::steady_clock::time_point lastFrame_{};
     ModernRenderSystem &renderer_;
     ActorFrameMesh mesh_, floorMesh_;
     ModernActorResources resources_, floorResources_;
@@ -364,6 +373,20 @@ void Run(Priston::Platform::NativeWindowHandle window)
         SaveRenderEvidence(view, kSize, kSize, "atmosphere-fair");
         std::printf("Fair weather: red to blue from %.2f to %.2f around the sky\n", least, most);
         Require(most - least > 0.15, "A fair-weather sky has no clouds between its gaps");
+        // The clouds march at most every kCloudMarchInterval; the frames in between keep the last march.
+        {
+            const auto start = std::chrono::steady_clock::now();
+            const auto before = renderer.CloudMarches();
+            for(int frame = 0; frame < 4; ++frame)
+                scene.Frame(fair, Direction(200, 45), true);
+            const double elapsed = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+            Require(renderer.CloudMarches() - before <= static_cast<std::uint64_t>(elapsed / kCloudMarchInterval) + 1,
+                "The clouds marched more often than every kCloudMarchInterval");
+            std::this_thread::sleep_for(std::chrono::duration<double>(kCloudMarchInterval * 1.2));
+            const auto waited = renderer.CloudMarches();
+            scene.Frame(fair, Direction(200, 45), true);
+            Require(renderer.CloudMarches() == waited + 1, "A frame after the march interval kept the last march");
+        }
 
         // The moon: bright where the sun lights its face from behind the viewer,
         // dark at its centre when the sun has just set below it (a crescent).
