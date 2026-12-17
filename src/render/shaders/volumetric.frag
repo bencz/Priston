@@ -12,8 +12,8 @@
 // average), clamped to the neighbouring froxels of this frame (changed light
 // and moved casters leave no trails), stores it as the next frame's history
 // and integrates it front to back to each slice's far boundary. Without either,
-// the resolved scene at each pixel's distance is attenuated by the integrated
-// transmittance and the integrated light is added.
+// the light integrated to each pixel's distance (rgb) and its transmittance (a)
+// blend into the resolved scene: scene * a + rgb, its alpha kept.
 // VolumetricConstants mirrors VolumetricShaderConstants (render/shared/PassConstants.h).
 layout(std140, binding = 0) uniform VolumetricConstants
 {
@@ -280,7 +280,6 @@ void main()
 void main()
 {
     ivec2 pixel = ivec2(gl_FragCoord.xy);
-    vec4 scene = texelFetch(uScene, pixel, 0);
     float depth = texelFetch(uDepth, pixel, 0).r;
     vec2 uv = (vec2(pixel) + 0.5) * uDepthSize.zw;
     float distance = depth < 1.0 ? min(length(Reconstruct(uv, depth)), uFog.w) : uFog.w;
@@ -289,6 +288,6 @@ void main()
     float boundary = log(max(distance, 1e-3) / uFroxel.x) / uGrid.w * uGrid.z;
     vec4 integrated = textureLod(uIntegrated, vec3(uv, (boundary - 0.5) / uGrid.z), 0.0);
     float near = saturate(boundary);
-    fragmentColor = vec4(scene.rgb * mix(1.0, integrated.a, near) + integrated.rgb * near, scene.a);
+    fragmentColor = vec4(integrated.rgb * near, mix(1.0, integrated.a, near));
 }
 #endif

@@ -436,7 +436,7 @@ replaces it before the temporal resolve):
 | 2 | Tiles | 3x3 neighbourhood maximum: a neighbouring tile's foreground may spread into this one |
 | 3 | Half | Background: a Vogel spiral over the texel's own radius; a sample contributes where its own blur and the texel's both reach it, so sharper and foreground surfaces never bleed into the blurred background |
 | 4 | Half | Foreground: a spiral over the tile's dilated foreground radius; every foreground sample whose blur reaches the texel spreads its colour, weighted by the inverse of its blur's area, and the summed weight times the disc's area gives coverage (one inside a uniformly blurred surface, a half at its silhouette); stored premultiplied |
-| 5 | Full | Pixels whose own radius exceeds one pixel blend toward the bilinear background layer by `radius - 1`; the foreground then covers by its coverage |
+| 5 | Full, into the color itself | Pixels whose own radius exceeds one pixel blend toward the bilinear background layer by `radius - 1`; the foreground then covers by its coverage. The pass writes the background and foreground's light and the share of the color they leave, and blending (`ONE`, `SRC_ALPHA`, the color's alpha kept) makes `color * share + light` in place: no full-resolution target of its own, and at 200% render scale (Ricarten, GTX 1050 Ti) the effect went from 3.33 to 2.85 ms |
 
 Gathers take `2 * radius^2` samples (half-resolution texels), from 8 to 32.
 The spiral rotates by one of eight angles per jitter phase in a temporally
@@ -539,7 +539,10 @@ of `Apply(..., basis)`. Apply performs, in order:
    (`outputParameters.w`). Each further level is a
    plain 13-tap downsample of the previous one. From the coarsest level up,
    each level is tent-upsampled (3x3, weights 1-2-1) and added into the next
-   finer one with additive hardware blending.
+   finer one with additive hardware blending. The levels hold light only (no
+   alpha, never negative) in `B10G11R11_UFLOAT` where the device blends and
+   filters it (RGBA16F otherwise): half the bytes of RGBA16F, 1.39 to 1.24 ms at
+   200% render scale, the composed image within 0.15 of 255 on average.
 5. Final pass into the presentation target: the basis, contrast-adaptive
    sharpened after temporal antialiasing (`gradeParameters.z`), with
    bright-contrast when enabled, times `1 - lensScatter` (`outputParameters.z`),

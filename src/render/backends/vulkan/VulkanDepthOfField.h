@@ -25,7 +25,8 @@ class VulkanDepthOfField
     std::uint64_t TargetTexels() const;
 
   private:
-    static constexpr unsigned int kTargets = 6;
+    // The passes, and the targets of all but the last, which blends into the color.
+    static constexpr unsigned int kPasses = 6, kTargets = kPasses - 1;
     bool CreatePrograms(Vulkan::Device &device);
     bool ResizeTargets(Vulkan::Device &device, int width, int height, int tileSize);
     void ReleaseTargets();
@@ -36,7 +37,7 @@ class VulkanDepthOfField
     // BuildDepthOfFieldSpiral, RGBA32F.
     std::unique_ptr<Vulkan::Image> spiral_;
     // One program per pass (depth_of_field.frag's PRISTON_DOF_PASS).
-    Vulkan::Program programs_[kTargets];
+    Vulkan::Program programs_[kPasses];
     VkSampler sampler_ = VK_NULL_HANDLE;
 };
 } // namespace Priston::Render

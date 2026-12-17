@@ -50,7 +50,6 @@ void VulkanVolumetricLight::Shutdown()
 
 void VulkanVolumetricLight::ReleaseTargets()
 {
-    scene_.reset();
     columnTarget_.reset();
     scattering_.reset();
     history_[0].reset();
@@ -68,11 +67,6 @@ bool VulkanVolumetricLight::ResizeTargets(Vulkan::Device &device, int width, int
         return true;
     ReleaseTargets();
     Vulkan::ImageDesc desc;
-    desc.format = VK_FORMAT_R16G16B16A16_SFLOAT;
-    desc.width = static_cast<std::uint32_t>(width);
-    desc.height = static_cast<std::uint32_t>(height);
-    desc.usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
-    scene_ = device.CreateImage(desc, "volumetric scene");
     desc.format = VK_FORMAT_R8_UNORM;
     desc.width = columns;
     desc.height = rows;
@@ -89,7 +83,7 @@ bool VulkanVolumetricLight::ResizeTargets(Vulkan::Device &device, int width, int
     history_[0] = device.CreateImage(volume, "volumetric history");
     history_[1] = device.CreateImage(volume, "volumetric history");
     integrated_ = device.CreateImage(volume, "volumetric integrated");
-    if(!scene_ || !columnTarget_ || !scattering_ || !history_[0] || !history_[1] || !integrated_)
+    if(!columnTarget_ || !scattering_ || !history_[0] || !history_[1] || !integrated_)
     {
         Log::getInstance()->output(LOG_ERROR, "Vulkan volumetric light targets %dx%d (grid %ux%ux%u) allocation failed",
             width, height, columns, rows, slices);
@@ -139,19 +133,26 @@ Vulkan::Image *VulkanVolumetricLight::Apply(Vulkan::Device *device, Vulkan::Cont
     context->Draw(3);
     context->UnbindTextures(kVulkanTextureBindingBase, 10);
 
-    // The scene with the light integrated to each pixel's distance.
-    const Vulkan::RenderTarget sceneTarget{scene_.get()};
+    // The light integrated to each pixel's distance, blended into the scene itself: scene * transmittance + light.
+    const Vulkan::RenderTarget sceneTarget{scene};
     context->SetRenderTargets(&sceneTarget, 1, nullptr);
     context->SetViewport(0.0f, 0.0f, static_cast<float>(width), static_cast<float>(height));
     context->SetProgram(&composite_);
-    context->SetTexture(kVulkanTextureBindingBase + 0, scene, point_);
+    Vulkan::BlendState blend;
+    blend.enable = true;
+    blend.sourceColor = VK_BLEND_FACTOR_ONE;
+    blend.destinationColor = VK_BLEND_FACTOR_SRC_ALPHA;
+    blend.sourceAlpha = VK_BLEND_FACTOR_ZERO;
+    blend.destinationAlpha = VK_BLEND_FACTOR_ONE;
+    context->SetBlendAll(blend);
     context->SetTexture(kVulkanTextureBindingBase + 1, depth, point_);
     context->SetTexture(kVulkanTextureBindingBase + 2, integrated_.get(), linear_);
     context->Draw(3);
+    context->SetBlendAll(Vulkan::BlendState{});
     context->UnbindTextures(kVulkanTextureBindingBase, 3);
     context->SetRenderTargets(nullptr, 0, nullptr);
     historyRead_ = write;
     historyValid_ = true;
-    return scene_.get();
+    return scene;
 }
 } // namespace Priston::Render

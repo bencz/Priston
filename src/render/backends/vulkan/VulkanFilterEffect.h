@@ -103,7 +103,9 @@ class VulkanFilterEffect
     void EndSpan(GpuProfilePass pass) { if(passTimer_) passTimer_->End(pass); }
     bool ResizeSceneTarget(Vulkan::Device &device, int width, int height);
     void ReleaseSceneTarget();
-    ImagePointer CreateColorTarget(Vulkan::Device &device, int width, int height, const char *name);
+    // format VK_FORMAT_UNDEFINED: the scene's RGBA16F.
+    ImagePointer CreateColorTarget(Vulkan::Device &device, int width, int height, const char *name,
+        VkFormat format = VK_FORMAT_UNDEFINED);
     // width and height are the output's, which the motion accumulation keeps.
     void EnsureEffectTargets(Vulkan::Device &device, int width, int height);
     bool EnsureLayerTargets(Vulkan::Device &device);

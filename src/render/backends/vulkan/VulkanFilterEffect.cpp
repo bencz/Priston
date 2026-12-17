@@ -12,6 +12,7 @@ namespace Priston::Render
 namespace
 {
 constexpr VkFormat kSceneFormat = VK_FORMAT_R16G16B16A16_SFLOAT;
+constexpr VkFormat kBloomFormat = VK_FORMAT_B10G11R11_UFLOAT_PACK32;
 constexpr VkImageUsageFlags kTargetUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT |
     VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
 constexpr std::uint32_t kSmaaAreaWidth = 160, kSmaaAreaHeight = 560;
@@ -557,10 +558,10 @@ void VulkanFilterEffect::SetBrightContrastAlpha(unsigned int alpha)
 }
 
 VulkanFilterEffect::ImagePointer VulkanFilterEffect::CreateColorTarget(Vulkan::Device &device, int width, int height,
-    const char *name)
+    const char *name, VkFormat format)
 {
     Vulkan::ImageDesc desc;
-    desc.format = kSceneFormat;
+    desc.format = format != VK_FORMAT_UNDEFINED ? format : kSceneFormat;
     desc.width = static_cast<std::uint32_t>(std::max(width, 1));
     desc.height = static_cast<std::uint32_t>(std::max(height, 1));
     desc.usage = kTargetUsage;
@@ -657,11 +658,14 @@ void VulkanFilterEffect::EnsureEffectTargets(Vulkan::Device &device, int width, 
     {
         bloomAllocationAttempted_ = true;
         const unsigned int levels = BloomLevelCount(width_, height_);
+        // The bloom is light only (no alpha, never negative): packed floats where they blend and filter.
+        const VkFormat bloomFormat = device.FormatSupports(kBloomFormat, VK_FORMAT_FEATURE_2_COLOR_ATTACHMENT_BLEND_BIT |
+            VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_FILTER_LINEAR_BIT) ? kBloomFormat : kSceneFormat;
         for(unsigned int level = 0; level < levels; ++level)
         {
             int levelWidth = 0, levelHeight = 0;
             BloomLevelSize(width_, height_, level, &levelWidth, &levelHeight);
-            bloom_[level] = CreateColorTarget(device, levelWidth, levelHeight, "bloom");
+            bloom_[level] = CreateColorTarget(device, levelWidth, levelHeight, "bloom", bloomFormat);
             if(!bloom_[level])
             {
                 Log::getInstance()->output(LOG_ERROR, "Create bloom level %u failed; bloom unavailable", level);

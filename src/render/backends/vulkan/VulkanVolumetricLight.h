@@ -37,7 +37,7 @@ class VulkanVolumetricLight
 
     int width_ = 0, height_ = 0;
     unsigned int columns_ = 0, rows_ = 0, slices_ = 0;
-    std::unique_ptr<Vulkan::Image> scene_, columnTarget_, scattering_, history_[2], integrated_;
+    std::unique_ptr<Vulkan::Image> columnTarget_, scattering_, history_[2], integrated_;
     unsigned int historyRead_ = 0;
     bool historyValid_ = false;
     Vulkan::Program scatter_, resolve_, composite_;

@@ -14,11 +14,11 @@ VulkanDepthOfField::~VulkanDepthOfField()
 
 bool VulkanDepthOfField::CreatePrograms(Vulkan::Device &device)
 {
-    const CompiledShader *passes[kTargets] = {&CompiledShaders::DepthOfFieldFragment0,
+    const CompiledShader *passes[kPasses] = {&CompiledShaders::DepthOfFieldFragment0,
         &CompiledShaders::DepthOfFieldFragment1, &CompiledShaders::DepthOfFieldFragment2,
         &CompiledShaders::DepthOfFieldFragment3, &CompiledShaders::DepthOfFieldFragment4,
         &CompiledShaders::DepthOfFieldFragment5};
-    for(unsigned int pass = 0; pass < kTargets; ++pass)
+    for(unsigned int pass = 0; pass < kPasses; ++pass)
         if(!programs_[pass].Create(device, CompiledShaders::FullscreenVertex, passes[pass]))
             return false;
     return true;
@@ -87,7 +87,7 @@ bool VulkanDepthOfField::ResizeTargets(Vulkan::Device &device, int width, int he
     const int halfWidth = (width + 1) / 2, halfHeight = (height + 1) / 2;
     const int tileWidth = (halfWidth + tileSize - 1) / tileSize, tileHeight = (halfHeight + tileSize - 1) / tileSize;
     const int sizes[kTargets][2] = {{halfWidth, halfHeight}, {tileWidth, tileHeight}, {tileWidth, tileHeight},
-        {halfWidth, halfHeight}, {halfWidth, halfHeight}, {width, height}};
+        {halfWidth, halfHeight}, {halfWidth, halfHeight}};
     bool created = true;
     for(unsigned int index = 0; created && index < kTargets; ++index)
     {
@@ -126,17 +126,30 @@ Vulkan::Image *VulkanDepthOfField::Apply(Vulkan::Device *device, Vulkan::Context
     context->SetRaster(Vulkan::RasterState{});
     context->SetBlendAll(Vulkan::BlendState{});
     // Pass n writes target n: half copy, tile maxima, neighbourhood maxima,
-    // background, foreground, result.
-    for(unsigned int pass = 0; pass < kTargets; ++pass)
+    // background, foreground; the composite blends into the color itself
+    // (color * alpha + rgb, its alpha kept).
+    for(unsigned int pass = 0; pass < kPasses; ++pass)
     {
+        const bool composite = pass == kTargets;
         constants.passParameters[2] = static_cast<float>(pass);
         context->SetProgram(&programs_[pass]);
-        const Vulkan::RenderTarget target{targets_[pass].get()};
+        const Vulkan::RenderTarget target{composite ? color : targets_[pass].get()};
         context->SetRenderTargets(&target, 1, nullptr);
-        context->SetViewport(0.0f, 0.0f, static_cast<float>(sizes_[pass][0]), static_cast<float>(sizes_[pass][1]));
+        context->SetViewport(0.0f, 0.0f, static_cast<float>(composite ? width : sizes_[pass][0]),
+            static_cast<float>(composite ? height : sizes_[pass][1]));
+        if(composite)
+        {
+            Vulkan::BlendState blend;
+            blend.enable = true;
+            blend.sourceColor = VK_BLEND_FACTOR_ONE;
+            blend.destinationColor = VK_BLEND_FACTOR_SRC_ALPHA;
+            blend.sourceAlpha = VK_BLEND_FACTOR_ZERO;
+            blend.destinationAlpha = VK_BLEND_FACTOR_ONE;
+            context->SetBlendAll(blend);
+        }
         context->SetUniform(0, &constants, sizeof(constants));
         // Inputs by binding: color, depth, half copy, tiles, background, foreground.
-        Vulkan::Image *inputs[6] = {color, depth, pass == 0 ? nullptr : targets_[0].get(),
+        Vulkan::Image *inputs[6] = {composite ? nullptr : color, depth, pass == 0 ? nullptr : targets_[0].get(),
             pass == 2 ? targets_[1].get() : pass == 4 ? targets_[2].get() : nullptr,
             pass == 5 ? targets_[3].get() : nullptr, pass == 5 ? targets_[4].get() : nullptr};
         for(std::uint32_t index = 0; index < 6; ++index)
@@ -144,8 +157,9 @@ Vulkan::Image *VulkanDepthOfField::Apply(Vulkan::Device *device, Vulkan::Context
         context->SetTexture(kVulkanTextureBindingBase + 6, pass == 3 || pass == 4 ? spiral_.get() : nullptr, sampler_);
         context->Draw(3);
     }
+    context->SetBlendAll(Vulkan::BlendState{});
     context->UnbindTextures(kVulkanTextureBindingBase, 7);
     context->SetRenderTargets(nullptr, 0, nullptr);
-    return targets_[kTargets - 1].get();
+    return color;
 }
 } // namespace Priston::Render

@@ -1345,7 +1345,10 @@ column-sized target and writes RGBA16F volumes (storage images):
    first boundary both fade to no haze (no light, transmittance one). In
    linear HDR light, before the temporal resolve, motion blur, bloom and
    exposure, the resolved scene becomes `scene * transmittance + light`: the
-   haze replaces what it hides instead of lifting the whole image.
+   haze replaces what it hides instead of lifting the whole image. The pass
+   writes the light and the transmittance and blends them into the resolved
+   scene itself (`ONE`, `SRC_ALPHA`, the scene's alpha kept), without a
+   full-resolution target of its own.
 
 Lamps. World draws pass their light sets through `CollectVolumetricLamps`, which
 keeps the frame's distinct authored map lamps (`RenderPointLight::castsShadow`;

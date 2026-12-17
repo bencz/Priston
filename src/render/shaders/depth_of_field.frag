@@ -221,15 +221,12 @@ void main()
         fragmentColor = total > 0.0 ? vec4(sum / total * coverage, coverage) : vec4(0.0);
         return;
     }
-    // Composite: the background layer replaces pixels blurred beyond the
-    // sharp radius, then the foreground covers by its coverage.
-    vec4 color = texelFetch(uColor, pixel, 0);
+    // Composite, blended into the color itself (color * alpha + rgb, its alpha kept): the background layer
+    // replaces pixels blurred beyond the sharp radius, then the foreground covers by its coverage.
     vec2 uv = (vec2(pixel) + 0.5) * uTargetSize.zw;
     float radius = CircleOfConfusion(pixel);
-    vec3 result = color.rgb;
-    if(radius > kSharpRadius)
-        result = mix(result, textureLod(uBackground, uv, 0.0).rgb, saturate(radius - kSharpRadius));
+    float background = radius > kSharpRadius ? saturate(radius - kSharpRadius) : 0.0;
     vec4 foreground = textureLod(uForeground, uv, 0.0);
-    result = result * (1.0 - foreground.a) + foreground.rgb;
-    fragmentColor = vec4(result, color.a);
+    vec3 blurred = background > 0.0 ? textureLod(uBackground, uv, 0.0).rgb * background : vec3(0.0);
+    fragmentColor = vec4(blurred * (1.0 - foreground.a) + foreground.rgb, (1.0 - background) * (1.0 - foreground.a));
 }
