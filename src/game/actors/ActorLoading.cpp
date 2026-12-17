@@ -1,5 +1,6 @@
 #include "game/world/Stage.h"
 #include "assets/models/PatternCache.h"
+#include "assets/models/FieldModels.h"
 #include "core/diagnostics/Log.h"
 #include <cstdio>
 #include "platform/Types.h"
@@ -48,6 +49,25 @@
 #include "game/actors/ActorInternalState.h"
 #include "game/actors/ActorLoadingState.h"
 
+namespace
+{
+// An actor's models join the model list of the field the player stands in (FieldModels), for later visits.
+void NoteActorModels(const char *body, const char *head)
+{
+#ifndef _W_SERVER
+    if (ServerMode || !lpCurPlayer || lpCurPlayer->OnStageField < 0 || lpCurPlayer->OnStageField > 1 ||
+        !StageField[lpCurPlayer->OnStageField])
+        return;
+    const char *field = StageField[lpCurPlayer->OnStageField]->szName;
+    Priston::Assets::NoteFieldModel(field, body);
+    if (head && head[0])
+        Priston::Assets::NoteFieldModel(field, head);
+#else
+    (void)body;
+    (void)head;
+#endif
+}
+}
 int AddLoaderStage( Priston::World::Stage *lpStage , char *szName )
 {
 	int cnt = smLoaderEnd & DATALOADER_MASK;
@@ -189,6 +209,7 @@ DWORD WINAPI smLoaderThreadProc( void *pInfo )
             std::snprintf(actor->smCharInfo.szModelName, sizeof(actor->smCharInfo.szModelName), "%s", smLoader[cnt].szLoadName);
             std::snprintf(actor->smCharInfo.szModelName2, sizeof(actor->smCharInfo.szModelName2), "%s", embeddedHead || !hasHead ? "" : smLoader[cnt].szLoadName2);
             actor->Flag = actor->DisplayFlag = TRUE;
+            NoteActorModels(smLoader[cnt].szLoadName, actor->smCharInfo.szModelName2);
             smLoader[cnt].Result = TRUE;
         }
         catch (const std::exception &error)
@@ -246,6 +267,7 @@ int InitPatterns()
 
 int ClosePatterns()
 {
+    Priston::Assets::ClearFieldModels();
     Priston::Assets::ClearPreloadedModels();
     Priston::Assets::ClearModelCache();
     return TRUE;

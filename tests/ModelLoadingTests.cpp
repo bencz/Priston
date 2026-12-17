@@ -1,4 +1,5 @@
 #include "assets/models/PatternCache.h"
+#include "assets/models/FieldModels.h"
 #include "core/GameUnits.h"
 #include "game/world/Stage.h"
 #include <chrono>
@@ -179,12 +180,55 @@ int RunModelLoadingTests()
     if (retiredReference.expired())
         throw std::runtime_error("Server retirement lost the last cached model reference");
 #else
-    if (!retiredReference.expired())
-        throw std::runtime_error("Client retirement failed to drain its pending batch");
+    // A client keeps retired models while they fit its budget, the most recently retired first.
+    const auto oneModel = Priston::Assets::RetainedCharacterBytes();
+    if (retiredReference.expired() || oneModel == 0)
+        throw std::runtime_error("Client retirement released a model within its budget");
+    Priston::Assets::SetRetainedCharacterBudget(oneModel);
+    const auto otherFile = root / "other.smd";
+    smLib3d::Save(otherFile, asset);
+    Priston::Assets::RetireCharacterModel(Priston::Assets::LoadCharacterModel(otherFile.string().c_str()));
+    std::filesystem::remove(otherFile);
+    if (!retiredReference.expired() || Priston::Assets::RetainedCharacterBytes() > oneModel)
+        throw std::runtime_error("Client retirement kept the older model past its budget");
+    Priston::Assets::SetRetainedCharacterBudget(std::size_t{256} << 20);
 #endif
     Priston::Assets::ClearModelCache();
     if (!retiredReference.expired())
         throw std::runtime_error("Model cache shutdown retained retired game data");
+
+    // A field's model list records each model once; loading the field preloads them on background jobs, and the
+    // game's load takes the preloaded instance without rereading the file. A preload and a load of one name share
+    // one build.
+    Priston::Assets::SetFieldModelDirectory(root / "field-models");
+    const auto fieldFile = root / "field-monster.smd";
+    smLib3d::Save(fieldFile, asset);
+    const auto fieldModel = fieldFile.string();
+    Priston::Assets::NoteFieldModel("field\\test\\stage.ase", fieldModel.c_str());
+    Priston::Assets::NoteFieldModel("field\\test\\stage.ase", fieldModel.c_str());
+    {
+        std::ifstream list(root / "field-models" / "field_test_stage.ase.txt");
+        std::string line;
+        int lines = 0;
+        while (std::getline(list, line)) lines += line == fieldModel;
+        if (lines != 1)
+            throw std::runtime_error("A field's model list did not record its model exactly once");
+    }
+    Priston::Assets::PreloadFieldModels("field\\test\\stage.ase");
+    const auto preloaded = Priston::Assets::LoadCharacterModel(fieldModel.c_str());
+    std::filesystem::remove(fieldFile);
+    if (!preloaded || Priston::Assets::LoadCharacterModel(fieldModel.c_str()) != preloaded)
+        throw std::runtime_error("A field's preloaded model was not the one the game loaded");
+    Priston::Assets::ClearFieldModels();
+    const auto sharedFile = root / "shared-build.smd";
+    smLib3d::Save(sharedFile, asset);
+    const auto sharedModel = sharedFile.string();
+    auto background = Priston::Assets::PreloadCharacterModel(sharedModel.c_str());
+    const auto foreground = Priston::Assets::LoadCharacterModel(sharedModel.c_str());
+    if (!foreground || background.get() != foreground)
+        throw std::runtime_error("A preload and a load of one model built it twice");
+    std::filesystem::remove(sharedFile);
+    Priston::Assets::ClearModelCache();
 
     smLib3d::Asset terrainAsset;
     terrainAsset.kind = smLib3d::AssetKind::Stage;

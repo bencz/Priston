@@ -107,6 +107,7 @@ set(PRISTON_ORIGINAL_SOURCES
     "${PROJECT_SOURCE_DIR}/src/game/skills/shared/TierFiveSkills.cpp"
     "${PROJECT_SOURCE_DIR}/src/game/skills/morion/magician/MagicianSkills.cpp"
     "${PROJECT_SOURCE_DIR}/src/assets/models/PatternCache.cpp"
+    "${PROJECT_SOURCE_DIR}/src/assets/models/FieldModels.cpp"
     "${PROJECT_SOURCE_DIR}/src/app/WorldPresentation.cpp"
     "${PROJECT_SOURCE_DIR}/src/app/PresentationPacing.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/ui/GameHud.cpp"

@@ -4,6 +4,7 @@
 #include <smLib3d/Library.h>
 #include <filesystem>
 #include <array>
+#include <future>
 #include <memory>
 #include <string>
 
@@ -32,10 +33,18 @@ struct CharacterModel
 // Resolves game INI/INX or a direct model path, upgrades legacy assets in place,
 // and shares validated immutable data. Throws on malformed/missing model data.
 // Cache entries never own actors or poses. No GPU work occurs here.
+// A model being built (by a preload) is waited for; the calling thread builds one nobody builds.
 std::shared_ptr<const CharacterModel> LoadCharacterModel(const char *name);
-// Explicit game retirement: clients drain batches after 32 pending releases;
-// servers preserve the last model reference for reuse by subsequent spawns.
+// Decodes the metadata on the calling thread (the game's INI reader is not shared with workers) and builds the model
+// on a background job; LoadCharacterModel of the name then takes it, built or waited for. The future keeps it loaded.
+std::shared_future<std::shared_ptr<const CharacterModel>> PreloadCharacterModel(const char *name);
+// Explicit game retirement: clients keep retired models, most recently retired first, while their estimated
+// bytes fit a budget, so respawns find them loaded; servers preserve the last model reference for reuse
+// by subsequent spawns.
 void RetireCharacterModel(std::shared_ptr<const CharacterModel> model);
+// The estimated bytes of the client's retired models (0 on servers), and their budget (256 MB by default).
+std::size_t RetainedCharacterBytes();
+void SetRetainedCharacterBudget(std::size_t bytes);
 // Releases cache/preload-independent pins at ClosePatterns. Published consumers
 // retain their shared data; object destructors do not re-enter the game cache.
 void ClearModelCache();

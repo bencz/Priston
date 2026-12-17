@@ -590,6 +590,26 @@ retain ownership. Each actor has independent poses, motion state and group
 selection. One-based INX `MotionFrame` selectors are checked against source
 ranges and offset once; they are not independent clip indices.
 
+Loads and builds run outside the cache lock: the metadata decode alone is
+serialized (the game's INI reader keeps process-wide scratch), a model another
+load published meanwhile is taken instead of a second copy, and a character
+model being built is waited for by a second request (which runs its job when
+it is still queued). `PreloadCharacterModel` decodes the metadata on the calling
+thread and builds the model on a background job.
+
+`FieldModels` (`src/assets/models/FieldModels.{h,cpp}`) learns the models each
+field shows: every actor model the loader loads joins the list of the field the
+player stands in (`cache/field-models/<field>.txt`, a name a line), and
+`LoadStageFromField` preloads a field's list, so its monsters and NPCs spawn
+from the cache (a monster that loaded in 6 to 147 ms on the game thread takes
+0.02 ms). The two most recently loaded fields keep their preloads; an older
+field's are retired.
+
+A client keeps retired character models (`RetireCharacterModel`, monsters that
+die or leave) most recently retired first while their estimated bytes fit a
+budget (`SetRetainedCharacterBudget`, 256 MB), instead of draining a ring of 33
+retirements, so a respawn finds its model loaded.
+
 ### Step 5 — Player body reassembly
 
 When a player equips armor, the client:

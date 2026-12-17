@@ -23,6 +23,7 @@
 #include "network/transport/smwsock.h"
 #include "game/actors/character.h"
 #include "presentation/actors/ActorRenderSupport.h"
+#include "assets/models/FieldModels.h"
 #include "app/playmain.h"
 #include "Sound/Dxwav.h"
 #include "app/config/fileread.h"
@@ -351,6 +352,8 @@ Priston::World::Stage *LoadStageFromField( sFIELD *lpField , sFIELD *lpSecondFie
 		delete lpstg;
 		return NULL;
 	}
+	// The monsters and NPCs this field showed before load on background jobs.
+	Priston::Assets::PreloadFieldModels( lpField->szName );
 
 	//보조 오브젝트 추가
 	for( cnt=0;cnt<lpField->StgObjCount;cnt++ )
