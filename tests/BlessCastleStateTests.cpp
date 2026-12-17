@@ -16,6 +16,7 @@
 #include <string>
 
 int rsLoadCastleInfo();
+int rsSaveCastleInfo();
 
 namespace
 {
@@ -25,7 +26,7 @@ void Require(bool ok, const std::string &message)
 }
 } // namespace
 
-// BlessCastle.dat stores the whole castle structure, pointers included. When
+// BlessCastle.dat stores the castle structure with its two pointers written as null. When
 // a player's login reloads it, the saved state must load while the damage
 // list and Valhalla tower of this process stay: the saved addresses belong to
 // the process that wrote the file, and ending the siege deletes the list.
@@ -73,6 +74,16 @@ int RunBlessCastleStateTests()
         "the saved castle state was not restored");
     Require(rsBlessCastle.lpAttackDamageList == live.get() && rsBlessCastle.lpChar_ValhallaTower == nullptr,
         "the saved file replaced this process's damage list or Valhalla tower");
+    rsBlessCastle.lpChar_ValhallaTower = reinterpret_cast<smCHAR *>(0x1b9bb990000ull);
+    Require(rsSaveCastleInfo() != 0, "the castle state did not save");
+    rsBLESS_CASTLE written{};
+    {
+        FILE *file = std::fopen("BlessCastle.dat", "rb");
+        Require(file && std::fread(&written, sizeof(written), 1, file) == 1, "the saved castle state cannot be read");
+        std::fclose(file);
+    }
+    Require(written.dwMasterClan == 4321 && !written.lpAttackDamageList && !written.lpChar_ValhallaTower,
+        "the castle state was saved with this process's addresses");
     rsBlessCastle = {};
     std::cout << "Bless Castle state reloads without foreign pointers\n";
     return 0;

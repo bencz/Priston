@@ -1813,7 +1813,7 @@ struct smTRANS_COMMAND_EX
 
 struct smTRANS_COMMAND_BUFF {
 	smTRANS_COMMAND		smTransCommand;
-	char	*Buff[256];
+	BYTE	Buff[256 * 8];
 };
 
 struct smTRANS_COMMAND_SOD {
@@ -1970,7 +1970,7 @@ struct TRANS_ITEM {
 
 	int			x,y,z;
 	char		szName[64];
-	void		*lpStgArea;
+	int			StgArea;		// index in the server's StageArea[]
 	//char szModelName[64];
 };
 
@@ -2052,7 +2052,7 @@ struct smTRANS_ACITON_ITEM
 	int state;
 
 	int			x,y,z;
-	void		*lpStgArea;
+	int			StgArea;		// index in the server's StageArea[]
 };
 
 //상점 아이템 정보
@@ -2079,7 +2079,7 @@ struct TRANS_TRADEITEMS {
 
 struct	_SOD_RESULT {
 	char		szName[32];
-	rsPLAYINFO	*lpPlayInfo;
+	int			PlayerSlot;		// 1 + the server's rsPlayInfo index; 0 = none
 	int			JobCode;
 	int			Class;
 	int			Score;

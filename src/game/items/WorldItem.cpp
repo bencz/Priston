@@ -64,7 +64,7 @@ void scITEM::Init()
     Head = 0;
     DisplayFlag = Flag = pX = pY = pZ = 0;
     szModelName[0] = szName[0] = 0;
-    lpStgArea = nullptr;
+    StgArea = 0;
     PatLoading = ItemCode = ServerCode = 0;
     dwLastTransTime = 0;
     RendPoint = Posi = Angle = {};
@@ -127,7 +127,7 @@ int scITEM::SetTransItem( TRANS_ITEM *lpTransItem )
 	lstrcpy( szName , lpTransItem->szName );
 	//lstrcpy( szModelName , lpTransItem->szModelName );
 	SetPosi( lpTransItem->x, lpTransItem->y , lpTransItem->z );
-	lpStgArea = lpTransItem->lpStgArea;
+	StgArea = lpTransItem->StgArea;
 
 	ItemCode = lpTransItem->ItemCode;
 

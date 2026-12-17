@@ -769,7 +769,7 @@ public:
 	char	szModelName[64];
 	char	szName[64];
 
-	void	*lpStgArea;			//존재하는 구역
+	int		StgArea;			// the server's StageArea[] index
 
 	std::shared_ptr<const Priston::Assets::CharacterModel> Model;
 	std::optional<smLib3d::Pose> Pose;

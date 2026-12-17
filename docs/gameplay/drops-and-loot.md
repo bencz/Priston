@@ -582,7 +582,7 @@ directly (no PUTITEM → GETITEM round-trip). (`src/server/OnSever.cpp:21347-213
 
 ```
 case smTRANSCODE_PUTITEM:
-  1. Validate lpStgArea pointer is a real active STG_AREA (IsStgArea() check)
+  1. StgArea must be an index of StageArea[] (0..STAGE_AREA_MAX-1)
   2. If SoD event and player not in SoD: break
   3. FindItem(x, y, z) → lpStgItem
   4. If sinSD2 item: rsSoD_CatchItem() + DeleteItem(); break

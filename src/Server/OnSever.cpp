@@ -68,6 +68,7 @@
 #include "game/items/sinItem.h"
 
 
+#include "platform/AtomicFile.h"
 #include "onserver.h"
 #include "ChangeJob5QuestServer.h"
 #include "EliteQuestServer.h"
@@ -4634,7 +4635,7 @@ int rsHardCoreEvent_OpenMonster( STG_AREA *lpStgArea , STG_CHAR_INFO *lpStgCharI
 
 						//정보 기록 ( 순위 출력 용 )
 						if ( TransSodResult.ResultCount<SOD_RESULT_MAX && !rsPlayInfo[cnt].HideMode ) {
-							TransSodResult.Result[ TransSodResult.ResultCount ].lpPlayInfo = &rsPlayInfo[cnt];
+							TransSodResult.Result[ TransSodResult.ResultCount ].PlayerSlot = cnt+1;
 							lstrcpy( TransSodResult.Result[ TransSodResult.ResultCount ].szName , rsPlayInfo[cnt].smCharInfo.szName );
 							TransSodResult.Result[ TransSodResult.ResultCount ].Class = rsPlayInfo[cnt].smCharInfo.ClassClan;
 							TransSodResult.Result[ TransSodResult.ResultCount ].JobCode = rsPlayInfo[cnt].smCharInfo.JOB_CODE;
@@ -4714,8 +4715,9 @@ int rsHardCoreEvent_OpenMonster( STG_AREA *lpStgArea , STG_CHAR_INFO *lpStgCharI
 			TransSodResult.dwDisplayMode = TRUE;
 
 			for( cnt=0;cnt<TransSodResult.ResultCount;cnt++ ) {
-				if ( TransSodResult.Result[cnt].lpPlayInfo && TransSodResult.Result[cnt].lpPlayInfo->lpsmSock ) {
-					TransSodResult.Result[cnt].lpPlayInfo->lpsmSock->Send2( (char *)&TransSodResult , TransSodResult.size , TRUE );
+				if ( TransSodResult.Result[cnt].PlayerSlot>0 && TransSodResult.Result[cnt].PlayerSlot<=CONNECTMAX &&
+						rsPlayInfo[TransSodResult.Result[cnt].PlayerSlot-1].lpsmSock ) {
+					rsPlayInfo[TransSodResult.Result[cnt].PlayerSlot-1].lpsmSock->Send2( (char *)&TransSodResult , TransSodResult.size , TRUE );
 				}
 			}
 			TransSodResult.dwDisplayMode = FALSE;
@@ -5043,7 +5045,7 @@ TRANS_SOD_RESULT *rsSod_GetRealTimeScore( rsPLAYINFO *lpPlayInfo , int TeamNum )
 					//정보 기록 ( 순위 출력 용 )
 					if ( TransSodResult_RealTime[Team].ResultCount<SOD_RESULT_MAX ) {
 						rc = TransSodResult_RealTime[Team].ResultCount;
-						TransSodResult_RealTime[Team].Result[ rc ].lpPlayInfo = &rsPlayInfo[cnt];
+						TransSodResult_RealTime[Team].Result[ rc ].PlayerSlot = cnt+1;
 						lstrcpy( TransSodResult_RealTime[Team].Result[ rc ].szName , rsPlayInfo[cnt].smCharInfo.szName );
 						TransSodResult_RealTime[Team].Result[ rc ].Class = rsPlayInfo[cnt].smCharInfo.ClassClan;
 						TransSodResult_RealTime[Team].Result[ rc ].JobCode = rsPlayInfo[cnt].smCharInfo.JOB_CODE;
@@ -6396,7 +6398,7 @@ int STG_AREA::DeleteItem( STG_ITEMS *lpStgItem )
 		TransActionItem.x = lpStgItem->x<<FLOATNS;
 		TransActionItem.y = lpStgItem->y<<FLOATNS;
 		TransActionItem.z = lpStgItem->z<<FLOATNS;
-		TransActionItem.lpStgArea = (void *)this;
+		TransActionItem.StgArea = (int)( this-StageArea );
 
 		for(cnt=0;cnt<CONNECTMAX;cnt++) {
 			if ( rsPlayInfo[cnt].lpsmSock && rsPlayInfo[cnt].dwObjectSerial) {
@@ -6461,7 +6463,7 @@ int STG_AREA::SendStgItem( rsPLAYINFO *lpPlayInfo )
 				TransItems.Items[scnt].y = StgItems[cnt].y<<FLOATNS;
 				TransItems.Items[scnt].z = StgItems[cnt].z<<FLOATNS;
 				TransItems.Items[scnt].ItemCode = dwCode;
-				TransItems.Items[scnt].lpStgArea = (void *)this;
+				TransItems.Items[scnt].StgArea = (int)( this-StageArea );
 
 				dwCode = dwCode&sinITEM_MASK2;
 
@@ -6507,7 +6509,7 @@ int STG_AREA::SendStgItem( rsPLAYINFO *lpPlayInfo )
 				TransItems.Items[scnt].y = StgItems[cnt].y<<FLOATNS;
 				TransItems.Items[scnt].z = StgItems[cnt].z<<FLOATNS;
 				TransItems.Items[scnt].ItemCode = dwCode;
-				TransItems.Items[scnt].lpStgArea = (void *)this;
+				TransItems.Items[scnt].StgArea = (int)( this-StageArea );
 
 				dwCode = dwCode&sinITEM_MASK2;
 
@@ -6559,7 +6561,7 @@ int STG_AREA::SendStgItem( rsPLAYINFO *lpPlayInfo , STG_ITEMS *lpStgItem )
 	TransItems.Items[0].y = lpStgItem->y<<FLOATNS;
 	TransItems.Items[0].z = lpStgItem->z<<FLOATNS;
 	TransItems.Items[0].ItemCode = dwCode;
-	TransItems.Items[0].lpStgArea = (void *)this;
+	TransItems.Items[0].StgArea = (int)( this-StageArea );
 
 	dwCode = dwCode&sinITEM_MASK2;
 
@@ -6606,7 +6608,7 @@ int STG_AREA::SendStgItemToNearUsers( STG_ITEMS *lpStgItem )
 		TransItems.Items[0].y = lpStgItem->y<<FLOATNS;
 		TransItems.Items[0].z = lpStgItem->z<<FLOATNS;
 		TransItems.Items[0].ItemCode = dwCode;
-		TransItems.Items[0].lpStgArea = (void *)this;
+		TransItems.Items[0].StgArea = (int)( this-StageArea );
 
 		dwCode = dwCode&sinITEM_MASK2;
 
@@ -6662,7 +6664,7 @@ int STG_AREA::SendStgItemToPartyUsers( rsPLAYINFO *lpPlayInfo , STG_ITEMS *lpStg
 		TransItems.Items[0].y = lpStgItem->y<<FLOATNS;
 		TransItems.Items[0].z = lpStgItem->z<<FLOATNS;
 		TransItems.Items[0].ItemCode = dwCode;
-		TransItems.Items[0].lpStgArea = (void *)this;
+		TransItems.Items[0].StgArea = (int)( this-StageArea );
 
 		dwCode = dwCode&sinITEM_MASK2;
 
@@ -6754,7 +6756,7 @@ int STG_AREA::SendStartPos( rsPLAYINFO *lpPlayInfo )
 					TransItems.Items[scnt].y = 0;
 					TransItems.Items[scnt].z = StartPoint[cnt].z<<FLOATNS;
 					TransItems.Items[scnt].ItemCode = 0;
-					TransItems.Items[scnt].lpStgArea = (void *)this;
+					TransItems.Items[scnt].StgArea = (int)( this-StageArea );
 
 					//lstrcpy( TransItems.Items[scnt].szName , "위험! 몬스터 출현지점" );
 					lstrcpy( TransItems.Items[scnt].szName , szMonsterFlagMsg );
@@ -11108,18 +11110,6 @@ int AddNewPlayInfo( smWINSOCK *lpsmSock )
 	//}
 
 	return TRUE;
-}
-
-//지역 스테이지 포인터가 올바른지 확인
-int IsStgArea( STG_AREA *lpStgArea )
-{
-	int cnt;
-
-	for( cnt=0;cnt<STAGE_AREA_MAX;cnt++ ) {
-		if ( lpStgArea==&StageArea[cnt] )
-			return TRUE;
-	}
-	return FALSE;
 }
 
 
@@ -20476,10 +20466,8 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 	case smTRANSCODE_PUTITEM:
 		//아이템을 집으려고 시도
 		lpTransActionItem = ( smTRANS_ACITON_ITEM *)SockInfo->Buff;
-		lpStgArea = (STG_AREA *)lpTransActionItem->lpStgArea;
-
-		//지역 배경 포인터가 올바른지 확인 ( 잘못된 데이타가 수신되는거 방지 )
-		if ( IsStgArea(lpStgArea)==FALSE ) break;
+		if ( lpTransActionItem->StgArea<0 || lpTransActionItem->StgArea>=STAGE_AREA_MAX ) break;
+		lpStgArea = &StageArea[lpTransActionItem->StgArea];
 
 		if ( rsServerConfig.Event_HardCore ) {
 			//이벤트 지역인지 첵크 - 이벤트가 아닌곳에서 아이템을 취할수 없도록 설정
@@ -33197,17 +33185,17 @@ DWORD GetClanCode( int ClassClanCode )
 int	rsSaveCastleInfo()
 {
 #ifdef _W_SERVER
-	FILE *fp;
-
 	if ( !StageArea[rsCASTLE_FIELD].dwActiveMode && !UseDLL_Code ) 
 		return FALSE;
 
-	fp = fopen( "BlessCastle.dat" , "wb" );
-	if ( fp ) {
-		fwrite( &rsBlessCastle , sizeof(rsBLESS_CASTLE) , 1 , fp );
-		fclose( fp );
-		return TRUE;
-	}
+	// The file holds the castle's state; the damage list and the Valhalla tower are this process's and are
+	// written as null. The file is replaced whole or not at all.
+	rsBLESS_CASTLE state = rsBlessCastle;
+	state.lpAttackDamageList = nullptr;
+	state.lpChar_ValhallaTower = nullptr;
+	std::string error;
+	return Priston::Platform::WriteFileAtomically( "BlessCastle.dat" ,
+		std::string( reinterpret_cast<const char *>( &state ) , sizeof(state) ) , error ) ? TRUE : FALSE;
 #endif
 	return FALSE;
 }

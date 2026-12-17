@@ -2420,7 +2420,7 @@ int PlayPat3D()
 				TransActionItem.x = lpMsTraceItem->pX;
 				TransActionItem.y = lpMsTraceItem->pY;
 				TransActionItem.z = lpMsTraceItem->pZ;
-				TransActionItem.lpStgArea = lpMsTraceItem->lpStgArea;
+				TransActionItem.StgArea = lpMsTraceItem->StgArea;
 
 
 				//임시저장된 아이템 큐에 아이템 대기중인지 검사

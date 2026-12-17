@@ -149,13 +149,13 @@ Gold: `CODE == (sinGG1|sin01)` = `0x05010100`.
 
 **Client sends:** `smTRANS_ACITON_ITEM` (defined locally in `src/network/dispatch/netplay.cpp`):
 ```
-[int size][int code=0x48470052][int state][int x][int y][int z][void* lpStgArea]
+[int size][int code=0x48470052][int state][int x][int y][int z][int StgArea]
 ```
 
 **Server handler:** `src/server/OnSever.cpp:21326–21408`
 
 Server-side flow:
-1. Cast to `smTRANS_ACITON_ITEM`, validate `lpStgArea` pointer via `IsStgArea()`.
+1. Cast to `smTRANS_ACITON_ITEM`; `StgArea`, the index of the area in `StageArea[]` that the server sent with the ground item (`TRANS_ITEM::StgArea`), must be within `STAGE_AREA_MAX`.
 2. Event/hardcore-mode area check.
 3. `lpStgArea->FindItem(x>>FLOATNS, y>>FLOATNS, z>>FLOATNS)` — locate item.
 4. If party and gold < 10000: distribute via `GetPartyMoney()`.
