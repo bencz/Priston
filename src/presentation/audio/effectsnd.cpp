@@ -1328,11 +1328,14 @@ int	SkillPlaySound( DWORD dwCode , int x, int y, int z , int Flag  )
 {
 	int cnt;
 
+	const int vol = GetDistVolume( x,y,z );
+	if ( vol<=0 ) return TRUE;
+
 	cnt = 0;
 	while(1) {
 		if ( !SkillSoundWav[cnt].szFile ) break;
 		if ( SkillSoundWav[cnt].dwCode==dwCode ) {
-			return SkillPlaySound( cnt , GetDistVolume( x,y,z ) , Flag );
+			return SkillPlaySound( cnt , vol , Flag );
 		}
 		cnt++;
 	}
@@ -1465,6 +1468,8 @@ int	CharPlaySound( smCHAR *lpChar, DWORD motionOverride )
 	if ( vol<0 ) return TRUE;
 
 	vol = 400-vol;
+	// Out of hearing: nothing is looked up or loaded.
+	if ( vol<=0 ) return TRUE;
 
 
 	if ( lpChar->smCharInfo.State==smCHAR_STATE_USER ) 
@@ -1554,6 +1559,7 @@ int	WeaponPlaySound( smCHAR *lpChar )
 		if ( vol<0 ) return TRUE;
 
 		vol = 400-vol;
+		if ( vol<=0 ) return TRUE;
 	}
 	else
 		vol = 400;
@@ -1724,7 +1730,9 @@ int PlayWaponSoundDirect( int x,int y, int z , DWORD dwCode )
 	int	CodeBuff[32];
 	int	CodeBuffCnt = 0;
 
-	//dwCode = 16;
+	vol = GetDistVolume( x,y,z );
+	if ( vol<=10 ) return TRUE;
+
 	CodeBuffCnt = 0;
 	for( cnt=0;cnt<snEffectWeaponCnt;cnt++) {
 		if ( snEffectWeapon[cnt].WeaponState==dwCode ) {
@@ -1732,9 +1740,7 @@ int PlayWaponSoundDirect( int x,int y, int z , DWORD dwCode )
 		}
 	}
 
-	vol = GetDistVolume( x,y,z );
-
-	if ( CodeBuffCnt && vol>10 ) 
+	if ( CodeBuffCnt ) 
 		PlayWav2( snEffectWeapon[CodeBuff[ EffectRandom()%CodeBuffCnt ]].RealSoundNum , 0 , vol , 2205 );
 
 

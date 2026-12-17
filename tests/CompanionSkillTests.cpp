@@ -850,6 +850,7 @@ int RunWikiMagicWeaponsTests();
 int RunWeaponHandednessTests();
 int RunEquipmentPlacementTests();
 int RunBgmTransitionTests();
+int RunAudioMixerTests();
 int RunWeatherLightingTests();
 int RunLampProjectionTests();
 int RunWorldItemTests();
@@ -881,6 +882,8 @@ int main(int argc, char** argv)
             return RunWorldItemTests();
         if (argc == 2 && std::string(argv[1]) == "--bgm-transitions")
             return RunBgmTransitionTests();
+        if (argc == 2 && std::string(argv[1]) == "--audio-mixer")
+            return RunAudioMixerTests();
         if (argc == 2 && std::string(argv[1]) == "--weather-lighting")
             return RunWeatherLightingTests();
         if (argc == 2 && std::string(argv[1]) == "--lamp-projection")

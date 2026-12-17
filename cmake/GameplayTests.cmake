@@ -43,6 +43,7 @@ target_sources(PristonCompanionSkillTests PRIVATE
     "${PROJECT_SOURCE_DIR}/tests/WeaponHandednessTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/EquipmentPlacementTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/BgmTransitionTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/AudioMixerTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/WeatherLightingTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/LampProjectionTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/WorldItemTests.cpp"
@@ -79,6 +80,9 @@ set_tests_properties(companion-skills PROPERTIES
     WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)
 
 add_test(NAME chain-lightning COMMAND PristonCompanionSkillTests --chain-lightning)
+add_test(NAME audio-mixer COMMAND PristonCompanionSkillTests --audio-mixer)
+set_tests_properties(audio-mixer PROPERTIES
+    WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 60)
 add_test(NAME bgm-transitions COMMAND PristonCompanionSkillTests --bgm-transitions)
 set_tests_properties(bgm-transitions PROPERTIES
     WORKING_DIRECTORY "${PRISTON_TEST_CLIENT_DIR}" TIMEOUT 30)

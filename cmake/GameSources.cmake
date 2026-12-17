@@ -159,6 +159,7 @@ set(PRISTON_ORIGINAL_SOURCES
     "${PROJECT_SOURCE_DIR}/src/presentation/effects/Particle.cpp"
     "${PROJECT_SOURCE_DIR}/src/core/text/STRCLASS.CPP"
     "${PROJECT_SOURCE_DIR}/src/game/skills/SkillSub.cpp"
+    "${PROJECT_SOURCE_DIR}/src/Sound/AudioMixer.cpp"
     "${PROJECT_SOURCE_DIR}/src/Sound/Dxwav.cpp"
     "${PROJECT_SOURCE_DIR}/src/game/social/clan/BMPsmooth.cpp"
     "${PROJECT_SOURCE_DIR}/src/game/social/clan/GuideHelp.cpp"

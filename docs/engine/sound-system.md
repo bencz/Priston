@@ -17,44 +17,49 @@ this section takes precedence for playback, lifetime and transitions.
 
 ### Mixer, decoding and lifetime
 
-`InitDirectSound`, `InitDX_Wav`, `InitDX_Wav2` and `Init_BGM` retain callable game
+`InitDirectSound`, `InitDX_Wav2` and `Init_BGM` retain callable game
 names but initialize the same `AudioMixer`, not separate devices. It acquires
 `SdlSubsystemLease(SDL_INIT_AUDIO)` and opens one SDL playback device requesting
 48,000 Hz, interleaved native-endian float32 stereo, 1,024 samples per callback.
 Opening failure releases the lease and returns failure. Shutdown pauses and
-locks the device, clears voices and sample buffers, closes it and releases its
+stops the streaming thread, locks the device, clears voices and sample buffers, closes it and releases its
 lease. It must not terminate video or another SDL subsystem owner's lease.
 
-`SoundBuffer` owns its sample bytes; no pointer into an open file survives load.
-`ReadWaveFile` normalizes the relative asset path, requires a file size between
-12 bytes and 512 MiB, reads the complete file, then
-walks RIFF/JODO WAVE chunks using explicit little-endian integers and odd-byte
-chunk padding. Every chunk must fit in the supplied file. It accepts PCM
-8/16/24/32-bit and IEEE float32, 1..8 channels, positive sample rate, and a block
-alignment at least channels times bytes per sample. Incomplete final sample
-frames are discarded. Extensible format reads the embedded subformat value.
-This parser does not infer serialized widths from native structures.
+`src/Sound/AudioMixer.{h,cpp}` decodes and mixes; `Dxwav.cpp` owns the device, the slots and their loading.
+`ParseWave` walks RIFF/JODO WAVE chunks using explicit little-endian integers and odd-byte chunk padding; every chunk
+must fit in the file, which may hold 12 bytes to 512 MiB. It accepts PCM 8/16/24/32-bit and IEEE float32, 1..8
+channels, a positive sample rate and a block alignment at least channels times bytes per sample; incomplete final
+frames are discarded and extensible format reads its embedded subformat. `DecodeWave` converts the frames once into a
+`SoundData`: one or two channels (mono stays mono, wider sources keep their first two), 16-bit integers for 8- and
+16-bit sources (an 8-bit sample `s` becomes `(s - 128) * 256`) and floats for 24-bit, 32-bit and float sources
+(non-finite floats become zero). The mix reads these values exactly as the former per-sample conversion did.
 
-The callback sums active voices and the separate BGM voice, linearly
-interpolates samples at each voice's fractional source-frame cursor and clamps
-stereo output to [-1,1]. Mono feeds both channels; multichannel input uses its
-first two channels. Nonfinite float samples become zero. One-shot voices stop
-at the end; looping voices wrap, including interpolation across the last/first
-sample boundary. BGM is decoded into memory and loops at its original sample
-rate; it is **not** currently file-streamed. Loading a large track is synchronous
-on the caller and temporarily holds both file bytes and decoded sample storage.
+The callback mixes only the voices in its active list (a play adds its slot, a voice that ended leaves it): each voice
+linearly interpolates at its fractional source-frame cursor, with a loop specialized per storage and channel
+count, and the sum is clamped to [-1,1]. One-shot voices stop at the end; looping voices wrap, interpolating across
+the last/first frames. The `audio-mixer` test compares every format's mix bit for bit with the former per-sample rule;
+32 voices cost about 0.11 ms per 1,024-frame callback (0.39 ms before).
 
-`OpenBGM(path)` initializes audio if needed, decodes outside the device lock,
-then replaces the BGM buffer/voice under `SDL_LockAudioDevice`. Failure returns
-FALSE without replacing the previous buffer. `PlayBGM()` resets the cursor and
-starts that buffer in a loop; `StopBGM()` stops and resets the cursor;
-`Uninit_BGM()` clears only BGM. The mixer gain persists across `OpenBGM` and
-`PlayBGM`. `SetVolumeBGM(v)` clamps v to 0..400 and applies
-`gain = pow(10, (v - 400) / 200)`; zero is -40 dB, not digital silence.
-Normal game music uses v=360 (-4 dB). State changes use the device lock to
-exclude the SDL callback. Game-level music requests and updates are owned by
-the gameplay thread; these APIs do not establish arbitrary concurrent control
-or a render-thread audio owner.
+Slots load on jobs. The first `PlayWav`/`PlayWav2` of a slot never loaded reads its `sangJuWav` file on a job; the
+play starts when it is loaded if that took under 250 ms (a later sound would be out of place). A slot that failed to
+load is not read again. `CreateBufferFromWaveFile2` (ambient loops, SoD announcements, NPC talk) checks that the file
+opens, then replaces the slot's sound on a job; a play requested meanwhile starts when it is loaded, whatever the
+delay. While a slot loads, `IsPlayWav` reports its pending play, `PlayWav_VolChange` updates it and `StopWav` drops
+it. `InitDX_Wav2` decodes the startup sounds across the job workers. `TermDX_Wav` waits for outstanding loads before
+closing the device. Distance-attenuated sounds that would play at volume 0 (`CharPlaySound`, `WeaponPlaySound`,
+`SkillPlaySound`, and `PlayWaponSoundDirect` at 10 or below, which never played) return before their table search, so
+nothing is looked up or loaded for them; volume 0 was -40 dB, not silence.
+
+Music streams from its file (`WaveStream`). `OpenBGM(path)` reads only the header chunks (0.2-0.3 ms for the 17 MB
+Ricarten track, which took 24-31 ms to read and decode whole) and replaces the previous stream; failure returns FALSE
+without replacing it. `PlayBGM()` rewinds the file, reads one block of 4,096 frames and starts the loop; a streaming
+thread owned by the mixer keeps a ring of 65,536 stereo float frames filled, returning to the data's beginning at its
+end, so the loop and its interpolation across the last/first frames match a decoded loop. A ring that runs dry leaves
+the rest of the callback silent and the cursor in place. `StopBGM()` stops it; `Uninit_BGM()` drops the stream.
+`SetVolumeBGM(v)` clamps v to 0..400 and applies `gain = pow(10, (v - 400) / 200)`; zero is -40 dB, not digital
+silence, and the gain persists across `OpenBGM` and `PlayBGM`. Normal game music uses v=360 (-4 dB). State changes
+take the streaming lock and then the device lock to exclude the streaming thread and the SDL callback. Game-level
+music requests and updates are owned by the gameplay thread.
 
 ### Map transitions and failure behavior
 
