@@ -32,6 +32,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | Q6 | — | Descartado: o dono não precisa do ícone de carregamento; nenhum cliente de referência tem o loadimg.bmp |
 | B2 | `5dbc0b7` | Vazamento do tom do Shield Strike/Soul Sucker para todos os atores seguintes corrigido (causa provável dos personagens vermelhos; confirmar no jogo) |
 | B6 | `a73300e` | Buffer zerado depois do tamanho do pacote e campos de texto terminados antes do dispatch (no lugar da tabela de recusa por opcode, que arriscaria tráfego legítimo) |
+| B8 | `ffb7099` | Ataque em área contra jogadores só atinge quem está dentro da área (mesmo raio que o PvE usa nos monstros) |
 
 ## 1. Decisões do dono
 
@@ -69,7 +70,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | B5 | **Feito** (`39e2e69`). Formato vindo de arquivo com overflow em `CurseFilter.cpp:80, 119, 155, 188` (e os 4 C4477); `wsprintf` com texto do jogador como formato em `/couple` (`OnSever.cpp:18019`); `GetConfigWord` lê além do fim (`fileread.cpp:109-128`); `MonitorProc` devolve `LONG` (`record.cpp:5535`) | relatório dos warnings | P |
 | B6 | **Feito** (`a73300e`). Tabela de tamanho mínimo e máximo por opcode no dispatcher do servidor (141 `case`, uma checagem de tamanho) e terminação de cada string de pacote | `OnSever.cpp:20150-20185` | M |
 | B7 | Recompensas de quest só checam nível, a cada comando recebido | `OnSever.cpp:12435-12450` | M |
-| B8 | PvP em área confia na lista de alvos e na potência do cliente (raio e exclusão de grupo/clã no servidor) | `Svr_Damge.cpp:1419-1424` | M |
+| B8 | **Feito** (`ffb7099`). PvP em área confia na lista de alvos e na potência do cliente (raio e exclusão de grupo/clã no servidor) | `Svr_Damge.cpp:1419-1424` | M |
 | B9 | Ponteiros na rede: `lpStgArea` (o servidor envia `this` e desreferencia o que volta), `lpPlayInfo` em `_SOD_RESULT` | `OnSever.cpp:6392-6750, 20425-20438, 4630` | P |
 | B10 | `szChatMessage[cnt] >= 0x80` com `char` com sinal é sempre falso; o corte ignora pares DBCS | `OnSever.cpp:20217, 20248` | P |
 | B11 | Reparo calculado só no cliente | `sinInvenTory.cpp:6861-6876` | M |
