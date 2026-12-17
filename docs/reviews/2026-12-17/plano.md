@@ -35,6 +35,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | B8 | `ffb7099` | Ataque em área contra jogadores só atinge quem está dentro da área (mesmo raio que o PvE usa nos monstros) |
 | F1, F2 | `365fb20` | smCHAR_INFO sem ponteiro (MonsterDefinition no slot original); o save grava a struct inteira com layout fixado por static_assert e sem o fallback do layout nativo; conversor de versão 160 removido |
 | F5 | `365fb20` | Save do personagem por WriteFileAtomically |
+| F3 | `bbb4812` | Alças de imagem do sITEM zeradas ao sair e ao chegar (troca, armazém, crafting, loja); DecodeCompress sempre limitado ao destino |
 
 ## 1. Decisões do dono
 
@@ -83,7 +84,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 |---|---|---|
 | F1 | **Feito** (`365fb20`). `smCHAR_INFO` sem `lpMonInfo` (vai para `smCHAR`); POD fixo igual em disco e rede, sem padding | M |
 | F2 | **Feito** (`365fb20`). Registro de personagem novo campo a campo, larguras explícitas, EXP e `SaveTime` em int64, versão nova; sai `LegacyRecordData`, o fallback nativo, `GetCharInfoCode` sobre bytes nativos e `tools/convert_life_record.py` | G |
-| F3 | Armazém e troca serializam slots com `sITEMINFO`; pacotes `*_SERVER` e `TRANS_BUY_SHOPITEM` sem `sITEM` (`lpItem`/`lpTempItem` voltam de outro processo hoje) | M |
+| F3 | **Feito** (`bbb4812`). Armazém e troca serializam slots com `sITEMINFO`; pacotes `*_SERVER` e `TRANS_BUY_SHOPITEM` sem `sITEM` (`lpItem`/`lpTempItem` voltam de outro processo hoje) | M |
 | F4 | `BlessCastle.dat` serializado sem ponteiros; `smTRANS_COMMAND_BUFF::Buff` como `BYTE[]` | P |
 | F5 | **Feito** (`365fb20`). Save atômico (temporário e renomear, `platform/AtomicFile.h`) | P |
 | F6 | Apagar `bin/Server/DataServer/{userdata,userdata_backup,deleted,warehouse,userinfo}`, `LastError.dat`, `BlessCastle.dat` (servidor e cliente), `PostBox/*` e as tabelas com chave de personagem; `accounts` fica | P |
