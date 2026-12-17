@@ -67,6 +67,8 @@ layout(std140, binding = 38) uniform StageLights
     vec4 uPointLightShape[8];
     vec4 uPointLightParameters;
     vec4 uPointLightShadowSlots[2];
+    // Per selected point light: its colour as photometric receivers take it (Photometry::PointLightLevel).
+    vec4 uPointLightLevel[8];
 };
 layout(std140, binding = 37) uniform StageView
 {
@@ -205,18 +207,18 @@ bool PhotometricReceiver()
 
 // Light at offset from a point light, in byte light (255: a white surface's
 // level). In a photometric frame a classic level becomes illuminance by
-// level^1.4 (Etervale's PristonPhotometry): a stage lamp (lamp) falls off by
+// level^1.4 (Etervale's PristonPhotometry), which the CPU computes once per light
+// (level, Photometry::PointLightLevel): a stage lamp (lamp) falls off by
 // the inverse square of the distance from its level at kLampReferenceDistance,
 // held inside kLampMinimumDistance and windowed to its range by
 // (1 - (d/r)^4)^2; an effect light keeps its radial falloff. Photometric lamps
 // already carry radiance (PhotometricLampScale).
 const float kLampReferenceDistance = 150.0;
 const float kLampMinimumDistance = 45.0;
-vec4 PointLightContribution(vec4 color, vec3 offset, float inverseRangeSquared, vec2 shape, bool lamp)
+vec4 PointLightContribution(vec4 color, vec3 level, vec3 offset, float inverseRangeSquared, vec2 shape, bool lamp)
 {
     if(!PhotometricReceiver() || shape.x > 0.5)
         return color * PointLightAttenuation(offset, inverseRangeSquared, shape);
-    vec3 level = sign(color.rgb) * pow(abs(color.rgb) / 255.0, vec3(1.4)) * 255.0;
     float distanceSquared = dot(offset, offset);
     if(!lamp)
         return vec4(level * uPhotometricLight.y * max(1.0 - distanceSquared * inverseRangeSquared, 0.0), 0.0);
@@ -278,7 +280,7 @@ vec4 EvaluatePointLights(vec3 position, vec3 lightOrigin)
             break;
         vec3 offset = position - (uPointLightPositionRange[lightIndex].xyz - lightOrigin);
         bool lamp = (uint(uPointLightParameters.z) & (1u << uint(lightIndex))) != 0u;
-        contribution += PointLightContribution(uPointLightColor[lightIndex], offset,
+        contribution += PointLightContribution(uPointLightColor[lightIndex], uPointLightLevel[lightIndex].rgb, offset,
             uPointLightPositionRange[lightIndex].w, uPointLightShape[lightIndex].xy, lamp);
     }
     return contribution;

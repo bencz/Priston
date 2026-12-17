@@ -8,6 +8,8 @@
 #include "render/shared/GpuQueryFrameState.h"
 #include "render/shared/ProjectedMaterial.h"
 #include "render/shared/StreamDrawStatistics.h"
+#include "render/shared/LightClusters.h"
+#include "render/shared/Photometry.h"
 #include <cmath>
 #include <limits>
 #include <cstring>
@@ -282,6 +284,24 @@ void PointLights()
     Require(SelectBatchPointLights(lights, &batch, anchor, &constants) == 1 &&
             constants.pointLightPositionRange[0][3] == 0.25f && constants.pointLightParameters[1] == 1,
             "Animated batch did not override anchor or lost the shader quality mode");
+    // The colour photometric receivers take, sign(c) |c / 255|^1.4 * 255, comes once per light with the batch's lights
+    // and the frame's cluster table instead of per pixel.
+    const auto level = [](float c) { return std::copysign(std::pow(std::fabs(c) / 255.0f, 1.4f) * 255.0f, c); };
+    Require(std::fabs(constants.pointLightLevel[0][0] - level(120.0f)) < 1e-3f &&
+            std::fabs(constants.pointLightLevel[0][1] - level(60.0f)) < 1e-3f &&
+            std::fabs(constants.pointLightLevel[0][2] - level(30.0f)) < 1e-3f,
+            "The batch's light did not carry its photometric level");
+    float negative[4];
+    const float darkening[4] = {-90.0f, 0.0f, 255.0f, 3.0f};
+    Photometry::PointLightLevel(darkening, negative);
+    Require(std::fabs(negative[0] - level(-90.0f)) < 1e-3f && negative[0] < 0.0f && negative[1] == 0.0f &&
+            std::fabs(negative[2] - 255.0f) < 1e-3f && negative[3] == 0.0f, "A darkening light's level lost its sign");
+    LightClusterData clusters;
+    BuildLightClusters(lights, constants, 64.0f, 64.0f, clusters);
+    float tabled[3];
+    std::memcpy(tabled, clusters.words.data() + 12, sizeof(tabled));
+    Require(std::fabs(tabled[0] - level(120.0f)) < 1e-3f && std::fabs(tabled[1] - level(60.0f)) < 1e-3f &&
+            std::fabs(tabled[2] - level(30.0f)) < 1e-3f, "The cluster table did not carry the light's photometric level");
     lights.lights[0].positionRange[0] = 8;
     Require(SelectBatchPointLights(lights, &batch, anchor, &constants) == 0,
             "Zero-contribution tangent light was selected");

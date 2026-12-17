@@ -1,4 +1,5 @@
 #include "render/shared/LightClusters.h"
+#include "render/shared/Photometry.h"
 
 #include <algorithm>
 #include <cmath>
@@ -104,9 +105,12 @@ void BuildLightClusters(const FramePointLights &lights, const StageShaderConstan
             for(unsigned int shadow = 0; shadow < kPointShadowLightCount && shadow < constants.pointShadowParameters[0]; ++shadow)
                 if(std::equal(light.positionRange, light.positionRange + 4, constants.pointShadowPositionRange[shadow]))
                     slot = static_cast<float>(shadow);
+        float level[4];
+        Photometry::PointLightLevel(light.color, level);
         const float values[kLightClusterWords] = {light.positionRange[0], light.positionRange[1], light.positionRange[2],
             1.0f / (range * range), light.color[0], light.color[1], light.color[2], light.color[3],
-            slot, light.castsShadow ? 1.0f : 0.0f, light.photometric ? 1.0f : 0.0f, light.sourceRadius};
+            slot, light.castsShadow ? 1.0f : 0.0f, light.photometric ? 1.0f : 0.0f, light.sourceRadius,
+            level[0], level[1], level[2], level[3]};
         std::uint32_t *words = out.words.data() + index * kLightClusterWords;
         for(unsigned int word = 0; word < kLightClusterWords; ++word)
             words[word] = Bits(values[word]);

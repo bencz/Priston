@@ -68,16 +68,18 @@ float PointShadowVisibility(int slot, vec3 offset, vec3 normal)
     ivec2 base = ivec2(floor(pixel));
     vec2 fraction = fract(pixel);
     int layer = slot * 6 + face;
-    float visibility = 0.0;
-    for(int y = 0; y < 2; ++y)
-    for(int x = 0; x < 2; ++x)
-    {
-        ivec2 cell = clamp(base + ivec2(x, y), ivec2(0), ivec2(resolution - 1));
-        float receiverDepth = reference + dot(gradient, (vec2(cell) + 0.5) / float(resolution) - uv);
-        float weight = (x != 0 ? fraction.x : 1.0 - fraction.x) * (y != 0 ? fraction.y : 1.0 - fraction.y);
-        visibility += (receiverDepth <= texelFetch(uPointShadowAtlas, ivec3(cell, layer), 0).r ? 1.0 : 0.0) * weight;
-    }
-    return mix(1.0, visibility, uPointShadowStrength[slot]);
+    // The 2x2 texels in one gather, read at their shared corner so the footprint is exactly base..base+1 (x the
+    // texel at (0, 1), y (1, 1), z (1, 0), w (0, 0)); the clamp-to-edge sampler repeats the border texels as the clamped
+    // cells do.
+    vec4 depths = textureGather(uPointShadowAtlas, vec3((vec2(base) + 1.0) / float(resolution), float(layer)));
+    vec2 low = (vec2(clamp(base, ivec2(0), ivec2(resolution - 1))) + 0.5) / float(resolution) - uv;
+    vec2 high = (vec2(clamp(base + 1, ivec2(0), ivec2(resolution - 1))) + 0.5) / float(resolution) - uv;
+    vec4 receiverDepths = reference + vec4(dot(gradient, vec2(low.x, high.y)), dot(gradient, high),
+        dot(gradient, vec2(high.x, low.y)), dot(gradient, low));
+    vec4 lit = vec4(lessThanEqual(receiverDepths, depths));
+    vec4 weights = vec4((1.0 - fraction.x) * fraction.y, fraction.x * fraction.y, fraction.x * (1.0 - fraction.y),
+        (1.0 - fraction.x) * (1.0 - fraction.y));
+    return mix(1.0, dot(lit, weights), uPointShadowStrength[slot]);
 }
 
 #include "../shared/LightClusterGrid.h"
@@ -91,6 +93,8 @@ struct ClusterLight
     vec4 color;
     // x shadow slot or -1, y authored-lamp incidence, zw shape.
     vec4 details;
+    // The colour as photometric receivers take it (Photometry::PointLightLevel).
+    vec4 level;
 };
 layout(std140, binding = 36) uniform LightClusterTable
 {
@@ -101,6 +105,7 @@ struct PointLightSample
 {
     vec4 positionRange;
     vec4 color;
+    vec3 level;
     int slot;
     bool incidence;
     // x one for photometric falloff, y emitting sphere radius.
@@ -172,6 +177,7 @@ PointLightSample LoadPointLight(vec4 positionRange, int record)
     if(uLightClusterParameters.x > 0.0)
     {
         light.color = uClusterLights[record].color;
+        light.level = uClusterLights[record].level.rgb;
         vec4 details = uClusterLights[record].details;
         light.slot = int(details.x);
         light.incidence = details.y > 0.5;
@@ -180,6 +186,7 @@ PointLightSample LoadPointLight(vec4 positionRange, int record)
     else
     {
         light.color = uPointLightColor[record];
+        light.level = uPointLightLevel[record].rgb;
         light.slot = int(uPointLightShadowSlots[record / 4][record % 4]);
         light.incidence = (uint(uPointLightParameters.z) & (1u << uint(record))) != 0u;
         light.shape = uPointLightShape[record].xy;
@@ -208,7 +215,7 @@ vec4 EvaluateShadowedPointLights(vec3 relativePosition, vec3 shadingNormal, vec3
         if(!PointLightReaches(offset, positionRange))
             continue;
         PointLightSample light = LoadPointLight(positionRange, record);
-        vec4 lampLight = PointLightContribution(light.color, offset, light.positionRange.w, light.shape,
+        vec4 lampLight = PointLightContribution(light.color, light.level, offset, light.positionRange.w, light.shape,
             light.incidence);
         float attenuation = 1.0;
         // An animated model also takes the lamp's light reflected off the

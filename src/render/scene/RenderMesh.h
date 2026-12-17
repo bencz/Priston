@@ -338,6 +338,8 @@ namespace Render
 		float pointLightParameters[4] = {};
 		// Two packed float4s: -1 for unshadowed, otherwise atlas light index.
 		float pointLightShadowSlots[8] = {};
+		// Per selected point light: its colour as photometric receivers take it (Photometry::PointLightLevel).
+		float pointLightLevel[kMaxBatchPointLights][4] = {};
 		// Per view (StageView, binding 37): camera, sun, probes and screen inputs.
 		float worldViewProjection[16] = {};
 		// Camera depth with motion only: the previous frame's world-to-clip
@@ -416,7 +418,7 @@ namespace Render
 		// direction of its glow, w its radiance (sky-view units, zero: none).
 		float atmosphereFlash[4] = {};
 	};
-	static_assert(sizeof(StageShaderConstants) == 1872,
+	static_assert(sizeof(StageShaderConstants) == 2000,
 		"Stage shader constant layout must remain 16-byte packed");
 	// Each region uploads to its own uniform block; replay compares and uploads
 	// them separately, so the view and the batch lights are written once per change.
@@ -433,16 +435,17 @@ namespace Render
 		kStageLightsOffset == 608 &&
 		offsetof(StageShaderConstants, pointLightParameters) == 992 &&
 		offsetof(StageShaderConstants, pointLightShadowSlots) == 1008 &&
-		kStageViewOffset == 1040 &&
-		offsetof(StageShaderConstants, lightViewProjection) == 1168 &&
-		offsetof(StageShaderConstants, fogParameters) == 1360 &&
-		offsetof(StageShaderConstants, pointShadowPositionRange) == 1504 &&
-		offsetof(StageShaderConstants, environmentProbe) == 1584 &&
-		offsetof(StageShaderConstants, lightClusterParameters) == 1648 &&
-		offsetof(StageShaderConstants, atmosphereSun) == 1728 &&
-		offsetof(StageShaderConstants, cloudShadow) == 1792 &&
-		offsetof(StageShaderConstants, atmosphereDrift) == 1840 &&
-		offsetof(StageShaderConstants, atmosphereFlash) == 1856,
+		offsetof(StageShaderConstants, pointLightLevel) == 1040 &&
+		kStageViewOffset == 1168 &&
+		offsetof(StageShaderConstants, lightViewProjection) == 1296 &&
+		offsetof(StageShaderConstants, fogParameters) == 1488 &&
+		offsetof(StageShaderConstants, pointShadowPositionRange) == 1632 &&
+		offsetof(StageShaderConstants, environmentProbe) == 1712 &&
+		offsetof(StageShaderConstants, lightClusterParameters) == 1776 &&
+		offsetof(StageShaderConstants, atmosphereSun) == 1856 &&
+		offsetof(StageShaderConstants, cloudShadow) == 1920 &&
+		offsetof(StageShaderConstants, atmosphereDrift) == 1968 &&
+		offsetof(StageShaderConstants, atmosphereFlash) == 1984,
 		"Stage shader constant offsets no longer match stage_constants.glsl");
 
 	struct DrawStatistics

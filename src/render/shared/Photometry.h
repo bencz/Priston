@@ -77,6 +77,15 @@ inline void Hue(const float c[3], float out[3])
         out[i] = luminance > 1e-5f ? c[i] / luminance : 1.0f;
 }
 
+// A point light's byte colour as the photometric receivers take it, computed once per light instead of per pixel:
+// sign(c) |c / 255|^kLevelExponent * 255 per channel (stage_constants.glsl PointLightContribution).
+inline void PointLightLevel(const float color[4], float level[4])
+{
+    for(int i = 0; i < 3; ++i)
+        level[i] = std::copysign(std::pow(std::fabs(color[i]) / 255.0f, kLevelExponent) * 255.0f, color[i]);
+    level[3] = 0.0f;
+}
+
 inline float LevelToIlluminance(float level)
 {
     return level <= 0.0f ? 0.0f : std::pow(level, kLevelExponent) * kNightReferenceIlluminance;

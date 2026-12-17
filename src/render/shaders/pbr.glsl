@@ -599,7 +599,7 @@ vec4 ShadePbr()
             if(!PointLightReaches(offset, positionRange))
                 continue;
             PointLightSample light = LoadPointLight(positionRange, record);
-            vec3 lampLight = PointLightContribution(light.color, offset, light.positionRange.w, light.shape,
+            vec3 lampLight = PointLightContribution(light.color, light.level, offset, light.positionRange.w, light.shape,
                 light.incidence).rgb / 255.0;
             if(light.slot >= 0 && light.slot < int(uPointShadowParameters.x) && !AnimatedModelReceiver())
                 lampLight *= PointShadowVisibility(light.slot, offset, geometric);

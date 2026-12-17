@@ -14,7 +14,7 @@ inline constexpr unsigned int kLightClusterColumns = PRISTON_LIGHT_CLUSTER_COLUM
 inline constexpr unsigned int kLightClusterRows = PRISTON_LIGHT_CLUSTER_ROWS;
 inline constexpr unsigned int kLightClusterSlices = PRISTON_LIGHT_CLUSTER_SLICES;
 inline constexpr unsigned int kLightClusterCount = kLightClusterColumns * kLightClusterRows * kLightClusterSlices;
-inline constexpr unsigned int kLightClusterWords = 12;
+inline constexpr unsigned int kLightClusterWords = 16;
 inline constexpr unsigned int kLightClusterTableWords = kMaxFramePointLights * kLightClusterWords;
 inline constexpr unsigned int kLightClusterMaskWords = 4;
 inline constexpr unsigned int kLightClusterBufferWords = kLightClusterTableWords + kLightClusterCount * kLightClusterMaskWords;
@@ -24,8 +24,9 @@ static_assert(kMaxFramePointLights <= 32 * kLightClusterMaskWords, "a cluster ma
 
 // One uint buffer: kLightClusterWords for each of kMaxFramePointLights (float
 // bits: position and 1/range^2, color, shadow slot or -1, authored-lamp
-// incidence, photometric falloff and emitting sphere radius; unused lights
-// zero), then one 128-bit mask of the reaching lights per cluster.
+// incidence, photometric falloff and emitting sphere radius, the colour as
+// photometric receivers take it; unused lights zero), then one 128-bit mask of
+// the reaching lights per cluster.
 struct LightClusterData
 {
     std::vector<std::uint32_t> words;

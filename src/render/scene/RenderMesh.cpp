@@ -1,5 +1,6 @@
 #include "render/scene/RenderMesh.h"
 #include "render/scene/RenderMath.h"
+#include "render/shared/Photometry.h"
 #include "render/shared/PointLightFalloff.h"
 
 #include <algorithm>
@@ -380,6 +381,7 @@ namespace Render
 				1.0f / (light.positionRange[3] * light.positionRange[3]);
 			std::memcpy(constants->pointLightColor[output],
 				light.color, sizeof(light.color));
+			Photometry::PointLightLevel(light.color, constants->pointLightLevel[output]);
 			constants->pointLightShape[output][0] = light.photometric ? 1.0f : 0.0f;
 			constants->pointLightShape[output][1] = light.sourceRadius;
 			if(light.castsShadow)

@@ -181,15 +181,15 @@ another 0.07 ms, within the noise, for four times the masks.
 The GPU data is one `uint` buffer: the light table, bound as a uniform buffer at
 Vulkan binding 36 (after the stage textures), then the cluster masks, bound as a
 `R32G32B32A32_UINT` uniform texel buffer at source binding 19 (offset by
-`kVulkanTextureBindingBase`). The table is 6144 bytes, so the masks' view starts
+`kVulkanTextureBindingBase`). The table is 8192 bytes, so the masks' view starts
 on a 256-byte boundary.
 
 | Words | Content |
 |---|---|
-| 0 .. 128*12-1 | Fixed light table, 12 words per frame light (float bits): position XYZ, 1/range², RGBA color, resident point-shadow layer or -1, 1 for authored-lamp incidence, 1 for photometric falloff, the emitting sphere's radius. Unused lights are zero. |
-| 1536 .. 1536+3456*4-1 | One 128-bit mask per cluster, bit i for frame light i |
+| 0 .. 128*16-1 | Fixed light table, 16 words per frame light (float bits): position XYZ, 1/range², RGBA color, resident point-shadow layer or -1, 1 for authored-lamp incidence, 1 for photometric falloff, the emitting sphere's radius, and the colour as photometric receivers take it (RGB, then zero). Unused lights are zero. |
+| 2048 .. 2048+3456*4-1 | One 128-bit mask per cluster, bit i for frame light i |
 
-`lightClusterParameters` (offset 1184) holds viewport width and height, slice
+`lightClusterParameters` (offset 1776) holds viewport width and height, slice
 scale and bias; width zero disables clusters and restores the per-batch arrays.
 A frame without lights, or whose lights reach none of the view's clusters (the
 game zeroes its night lamps by day), has width zero, and the outdoor surfaces
@@ -286,11 +286,11 @@ import, native round trip and export of the flag and radius.
 
 ### Shader data layout
 
-`StageShaderConstants` is a 1872-byte, 16-byte-register-aligned contract
+`StageShaderConstants` is a 2000-byte, 16-byte-register-aligned contract
 in three regions, each mirrored by one std140 block of `stage_constants.glsl`:
 `StageDraw` (binding 0, offsets 0-607: the material, its pass switches and the
-instance), `StageLights` (binding 38, 608-1039: the batch's selected point
-lights) and `StageView` (binding 37, 1040-1871: camera, sun, probes, sky and screen
+instance), `StageLights` (binding 38, 608-1167: the batch's selected point
+lights) and `StageView` (binding 37, 1168-1999: camera, sun, probes, sky and screen
 inputs). Replay compares and uploads each region on its own
 (`VulkanStageRenderer::UpdateStageConstants`), so a draw that changes only its
 material writes 608 bytes, and the view and the clustered frame's empty batch
@@ -338,38 +338,39 @@ the C++ structure and the block must change together. These are runtime GPU cons
 | 864 | 128 | pointLightShape | Per selected lamp: X 1 for photometric falloff, Y radius of the emitting sphere in world units; ZW zero |
 | 992 | 16 | pointLightParameters | x count; y pixel lighting when >0.5; z selected authored-lamp bitmask (bits 0..7, exactly represented as float); w reserved zero |
 | 1008 | 32 | pointLightShadowSlots[8] | Two packed float4s; selected batch light to resident layer index, or -1 |
-| 1040 | 64 | worldViewProjection | Camera transform |
-| 1104 | 64 | previousViewProjection | The previous frame's world-to-clip matrix: camera depth with motion, and color draws with screen reflections |
-| 1168 | 192 | lightViewProjection[3] | Near/middle/far light transforms |
-| 1360 | 16 | fogParameters | x enable; y start depth; z reciprocal span; w share of the fog removed for the field (world draws) |
-| 1376 | 16 | colorClipTarget | Normalized distance-color target |
-| 1392 | 16 | cameraPosition | World-space camera XYZ; W reserved zero. Distinct from the shadow focus origin. |
-| 1408 | 16 | environmentSunlight | RGB the dominant light (sun or moon) at normal incidence, linear pre-exposed radiance, including time and weather; w ground albedo |
-| 1424 | 16 | photometricLight | Outdoor receivers: X a stage lamp's radiance per level^1.4 at the reference distance, Y an effect light's; ZW zero |
-| 1440 | 16 | environmentColorBase | Outdoor receivers: RGB the environment's share of `colorAdjustment` (the classic night offset and sky tint), which they leave out; W zero |
-| 1456 | 16 | shadowCascadeCoverage | xyz receiver/capture ratios; w transition width |
-| 1472 | 16 | shadowCascadeTexel | XYZ texel size of the near/middle/far cascade maps in normalized map units; W reserved zero |
-| 1488 | 16 | rayTracing | X longest traced sun shadow ray in world units, Y one for the cascades' 5x5 tent filter (zero: the 3x3 tent); ZW reserved zero |
-| 1504 | 64 | pointShadowPositionRange[4] | Resident emitter XYZ and raw radius; unused/invalid slots are zero |
-| 1568 | 16 | pointShadowStrength[4] | One float4; visibility blend strength 0..1 per layer, zero for unused/invalid layers |
-| 1584 | 16 | environmentProbe | X 1 when the environment probe holds a captured backdrop; Y its highest specular mip; ZW reserved zero. See [image-based ambient](#image-based-ambient-environment-probe) |
-| 1600 | 16 | localProbeCenter | Local probe capture position, W 1 when valid |
-| 1616 | 16 | localProbeMin | Parallax box minimum, W highest specular mip |
-| 1632 | 16 | localProbeMax | Parallax box maximum; W reserved zero |
-| 1648 | 16 | lightClusterParameters | X viewport width (0 disables clusters), Y height, Z slice scale, W slice bias. See [clustered point lights](#clustered-point-lights) |
-| 1664 | 16 | outputParameters | X 1 when the draw writes the linear HDR scene, 0 when it writes display-encoded color; Y texture level-of-detail bias (log2, -0.5 for jittered draws); ZW temporal jitter in normalized device coordinates. See [temporal antialiasing](filter-effects.md#temporal-antialiasing-and-motion-blur) |
-| 1680 | 16 | screenReflection | X strength (0 disables), Y longest ray and Z thickness in world units, W roughness where screen reflections end |
-| 1696 | 16 | screenDepth | XY view depth `w = y / (z - x)` of the camera depth, Z 1 for perspective, W noise phase |
-| 1712 | 16 | indirectLight | X 1 when the draw reads the [screen-space indirect light](#screen-space-indirect-light); YZW reserved zero |
-| 1728 | 16 | atmosphereSun | XYZ unit direction toward the sun along its true arc |
-| 1744 | 16 | atmosphereSunColor | RGB the sun's light at the viewer through the air (sky-view units): its disc, aureole and the cirrus's light |
-| 1760 | 16 | atmosphereMoon | XYZ the physical sky's moon direction, W radiance of its lit disc (0: none) |
-| 1776 | 16 | atmosphereNight | X cosine of the moon's angular radius, Y the stars' brightness, Z the starry sky's turn (radians), W the aurora's brightness |
-| 1792 | 16 | cloudShadow | The [clouds' shadow map](sky-and-atmosphere.md#clouds) on outdoor surfaces: X its extent (0: none) and YZ its centre in world units, W the shadow's strength (the sun's share through the weather's clouds) |
-| 1808 | 16 | atmosphereEffects | X the rainbow (0..1), Y how far the cloud deck closes the low sky, Z the grey of an overcast sky without drawn clouds, W the cirrus cover |
-| 1824 | 16 | atmosphereAir | RGB the air's optical depth straight up (the stars' extinction toward the horizon), W the morning mist veiling the sun |
-| 1840 | 16 | atmosphereDrift | XY the cirrus's drift (km, wrapping every `kCirrusTile`), Z the sky's clock (seconds, wrapping every `kSkyClockPeriod`: the aurora's waving and the stars' twinkle), W 1 while the clouds' image holds clouds |
-| 1856 | 16 | atmosphereFlash | XYZ the unit direction of a lightning strike's glow on the clouds, W its radiance (sky-view units, 0: none) |
+| 1040 | 128 | pointLightLevel[8] | Per selected light: its colour as photometric receivers take it, `sign(c) |c / 255|^1.4 * 255` per channel (`Photometry::PointLightLevel`, once per light instead of per pixel); W zero |
+| 1168 | 64 | worldViewProjection | Camera transform |
+| 1232 | 64 | previousViewProjection | The previous frame's world-to-clip matrix: camera depth with motion, and color draws with screen reflections |
+| 1296 | 192 | lightViewProjection[3] | Near/middle/far light transforms |
+| 1488 | 16 | fogParameters | x enable; y start depth; z reciprocal span; w share of the fog removed for the field (world draws) |
+| 1504 | 16 | colorClipTarget | Normalized distance-color target |
+| 1520 | 16 | cameraPosition | World-space camera XYZ; W reserved zero. Distinct from the shadow focus origin. |
+| 1536 | 16 | environmentSunlight | RGB the dominant light (sun or moon) at normal incidence, linear pre-exposed radiance, including time and weather; w ground albedo |
+| 1552 | 16 | photometricLight | Outdoor receivers: X a stage lamp's radiance per level^1.4 at the reference distance, Y an effect light's; ZW zero |
+| 1568 | 16 | environmentColorBase | Outdoor receivers: RGB the environment's share of `colorAdjustment` (the classic night offset and sky tint), which they leave out; W zero |
+| 1584 | 16 | shadowCascadeCoverage | xyz receiver/capture ratios; w transition width |
+| 1600 | 16 | shadowCascadeTexel | XYZ texel size of the near/middle/far cascade maps in normalized map units; W reserved zero |
+| 1616 | 16 | rayTracing | X longest traced sun shadow ray in world units, Y one for the cascades' 5x5 tent filter (zero: the 3x3 tent); ZW reserved zero |
+| 1632 | 64 | pointShadowPositionRange[4] | Resident emitter XYZ and raw radius; unused/invalid slots are zero |
+| 1696 | 16 | pointShadowStrength[4] | One float4; visibility blend strength 0..1 per layer, zero for unused/invalid layers |
+| 1712 | 16 | environmentProbe | X 1 when the environment probe holds a captured backdrop; Y its highest specular mip; ZW reserved zero. See [image-based ambient](#image-based-ambient-environment-probe) |
+| 1728 | 16 | localProbeCenter | Local probe capture position, W 1 when valid |
+| 1744 | 16 | localProbeMin | Parallax box minimum, W highest specular mip |
+| 1760 | 16 | localProbeMax | Parallax box maximum; W reserved zero |
+| 1776 | 16 | lightClusterParameters | X viewport width (0 disables clusters), Y height, Z slice scale, W slice bias. See [clustered point lights](#clustered-point-lights) |
+| 1792 | 16 | outputParameters | X 1 when the draw writes the linear HDR scene, 0 when it writes display-encoded color; Y texture level-of-detail bias (log2, -0.5 for jittered draws); ZW temporal jitter in normalized device coordinates. See [temporal antialiasing](filter-effects.md#temporal-antialiasing-and-motion-blur) |
+| 1808 | 16 | screenReflection | X strength (0 disables), Y longest ray and Z thickness in world units, W roughness where screen reflections end |
+| 1824 | 16 | screenDepth | XY view depth `w = y / (z - x)` of the camera depth, Z 1 for perspective, W noise phase |
+| 1840 | 16 | indirectLight | X 1 when the draw reads the [screen-space indirect light](#screen-space-indirect-light); YZW reserved zero |
+| 1856 | 16 | atmosphereSun | XYZ unit direction toward the sun along its true arc |
+| 1872 | 16 | atmosphereSunColor | RGB the sun's light at the viewer through the air (sky-view units): its disc, aureole and the cirrus's light |
+| 1888 | 16 | atmosphereMoon | XYZ the physical sky's moon direction, W radiance of its lit disc (0: none) |
+| 1904 | 16 | atmosphereNight | X cosine of the moon's angular radius, Y the stars' brightness, Z the starry sky's turn (radians), W the aurora's brightness |
+| 1920 | 16 | cloudShadow | The [clouds' shadow map](sky-and-atmosphere.md#clouds) on outdoor surfaces: X its extent (0: none) and YZ its centre in world units, W the shadow's strength (the sun's share through the weather's clouds) |
+| 1936 | 16 | atmosphereEffects | X the rainbow (0..1), Y how far the cloud deck closes the low sky, Z the grey of an overcast sky without drawn clouds, W the cirrus cover |
+| 1952 | 16 | atmosphereAir | RGB the air's optical depth straight up (the stars' extinction toward the horizon), W the morning mist veiling the sun |
+| 1968 | 16 | atmosphereDrift | XY the cirrus's drift (km, wrapping every `kCirrusTile`), Z the sky's clock (seconds, wrapping every `kSkyClockPeriod`: the aurora's waving and the stars' twinkle), W 1 while the clouds' image holds clouds |
+| 1984 | 16 | atmosphereFlash | XYZ the unit direction of a lightning strike's glow on the clouds, W its radiance (sky-view units, 0: none) |
 
 The extra interpolators carry raw legacy light RGBA, distance color-clip
 level and smooth world-space shading normal alongside diffuse/specular, UVs,
@@ -597,7 +598,9 @@ incidence) twice that at 150 world units, by the inverse square of the distance
 held inside 45 units and windowed to its range by `(1 - (d/r)^4)^2`; an effect
 light (spells, hits) keeps its radial `1 - d^2/r^2` with at least 12% of the
 horizontal daylight, so it still reads at noon (`PointLightContribution` in
-`stage_constants.glsl`). Photometric lamps carry their radiance already
+`stage_constants.glsl`). The level `c^1.4` (signed, per channel) is computed once per light on the CPU
+(`Photometry::PointLightLevel`) and travels with the batch's lights (`pointLightLevel`) and the cluster table; the
+night crowd benchmark (Ricarten, 30 actors, 200% scale) measured 0.24 ms of the world pass for it per pixel. Photometric lamps carry their radiance already
 (`PhotometricLampScale` at the scene exposure). The frame's ground albedo (0.2)
 is in `environmentSunlight.w`, its exposure and EV100 feed the
 [automatic exposure](filter-effects.md#automatic-exposure), and `colorBase`
@@ -1891,7 +1894,9 @@ taking derivatives is not equivalent numerically. The gradient is zero when
 abs(D)<=0.00001. Perspective depth is affine over the
 UV projection of a plane, so this corrects the footprint without an ever-larger
 bias that detaches contact shadows. Derivatives are evaluated before per-light
-branches. Four depth comparisons with bilinear weights give continuous 2x2 PCF. Texel
+branches. Four depth comparisons with bilinear weights give continuous 2x2 PCF; one `textureGather` at the 2x2
+texels' shared corner reads the four depths (the clamp-to-edge sampler repeats the border texels as the clamped cells
+do), where four `texelFetch` cost 0.26 ms more of the night crowd benchmark's world pass at 200% scale. Texel
 coordinates clamp to the chosen cell, so adjacent atlas emitters cannot bleed
 into each other. This is not a cross-face seamless cubemap filter.
 
