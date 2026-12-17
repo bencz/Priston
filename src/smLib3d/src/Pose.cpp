@@ -127,17 +127,32 @@ Quaternion Sample(const std::vector<RotationKey> &keys, const std::vector<Rotati
 }
 
 Matrix Sample(const std::vector<MatrixSegment> &segments, double time, Matrix fallback,
-	std::optional<double> rotationEnd)
+	std::optional<double> rotationEnd, PoseSegmentCursor *cursor = nullptr)
 {
-	const auto next = std::upper_bound(segments.begin(), segments.end(), time, [](double value, const MatrixSegment &segment)
+	std::size_t found;
+	if (cursor && cursor->valid && cursor->index < segments.size() && !(time < segments[cursor->index].start) &&
+		(cursor->index + 1 == segments.size() || time < segments[cursor->index + 1].start))
 	{
-		return value < segment.start;
-	});
-	if (next == segments.begin())
-	{
-		return fallback;
+		found = cursor->index;
 	}
-	const auto &segment = *(next - 1);
+	else
+	{
+		const auto next = std::upper_bound(segments.begin(), segments.end(), time, [](double value, const MatrixSegment &segment)
+		{
+			return value < segment.start;
+		});
+		if (next == segments.begin())
+		{
+			return fallback;
+		}
+		found = static_cast<std::size_t>(next - segments.begin()) - 1;
+		if (cursor)
+		{
+			cursor->index = found;
+			cursor->valid = false;
+		}
+	}
+	const auto &segment = segments[found];
 	const Matrix from = segment.From();
 	if (rotationEnd && segment.end > *rotationEnd)
 	{
@@ -153,7 +168,12 @@ Matrix Sample(const std::vector<MatrixSegment> &segments, double time, Matrix fa
 		const double sine = std::sin(alpha * Pi * 0.5);
 		alpha = sine * sine;
 	}
-	const Matrix to = segment.To();
+	if (cursor && !cursor->valid)
+	{
+		cursor->to = segment.To();
+		cursor->valid = true;
+	}
+	const Matrix to = cursor ? cursor->to : segment.To();
 	for (std::size_t i = 0; i < fallback.values.size(); ++i)
 	{
 		fallback.values[i] = from.values[i] + (to.values[i] - from.values[i]) * alpha;
@@ -284,14 +304,15 @@ bool TrackApplies(const NodeTrack &track, double seconds)
 }
 
 // The local transform the track gives its node at that time.
-Matrix SampleTrack(const NodeTrack &track, double seconds, std::optional<double> rotationEnd)
+Matrix SampleTrack(const NodeTrack &track, double seconds, std::optional<double> rotationEnd,
+	PoseSegmentCursor *cursor = nullptr)
 {
 	Transform transform = track.rest;
 	transform.translation = Sample(track.translations, track.translationTangents, seconds, transform.translation, false, track.clampBeforeFirstKey, track.translationInterpolation);
 	transform.scale = Sample(track.scales, track.scaleTangents, seconds, transform.scale, track.quantizedScale, track.clampBeforeFirstKey, track.scaleInterpolation);
 	if (track.affineRotation)
 	{
-		Matrix rotation = Sample(track.matrixRotations, seconds, track.restRotation, rotationEnd);
+		Matrix rotation = Sample(track.matrixRotations, seconds, track.restRotation, rotationEnd, cursor);
 		const double scales[] = {transform.scale.x, transform.scale.y, transform.scale.z};
 		for (std::size_t column = 0; column < 3; ++column)
 		{
@@ -326,12 +347,17 @@ void Pose::EvaluateLocal(Index clip, double seconds, bool loop, std::optional<do
 		}
 		const auto &animation = asset.animations[clip];
 		seconds = ClipTime(animation, seconds, loop);
-		for (const auto &entry : animation.tracks)
+		if (cursorClip_ != clip || cursors_.size() != animation.tracks.size())
 		{
-			const auto &track = *entry;
+			cursors_.assign(animation.tracks.size(), {});
+			cursorClip_ = clip;
+		}
+		for (std::size_t index = 0; index < animation.tracks.size(); ++index)
+		{
+			const auto &track = *animation.tracks[index];
 			if (TrackApplies(track, seconds))
 			{
-				local_[track.node] = SampleTrack(track, seconds, rotationEnd);
+				local_[track.node] = SampleTrack(track, seconds, rotationEnd, &cursors_[index]);
 			}
 		}
 	}
@@ -425,8 +451,25 @@ void Pose::AdoptEvaluation(const Pose &other)
 	local_ = other.local_;
 	world_ = other.world_;
 	palette_ = other.palette_;
-	normalPalette_ = other.normalPalette_;
+	normalPaletteValid_ = other.normalPaletteValid_;
+	if (normalPaletteValid_)
+	{
+		normalPalette_ = other.normalPalette_;
+	}
 	rootTransform_ = other.rootTransform_;
+}
+
+const std::vector<Matrix> &Pose::InverseSkinMatrices() const
+{
+	if (!normalPaletteValid_)
+	{
+		for (std::size_t node = 0; node < palette_.size(); ++node)
+		{
+			normalPalette_[node] = Inverse(palette_[node]).value_or(Matrix{});
+		}
+		normalPaletteValid_ = true;
+	}
+	return normalPalette_;
 }
 
 void Pose::UpdateWorld()
@@ -445,9 +488,8 @@ void Pose::UpdateWorld()
 			world_[nodeIndex] = Multiply(rootTransform_, local_[nodeIndex]);
 		}
 		palette_[nodeIndex] = Multiply(world_[nodeIndex], node.inverseBind);
-		const auto inverse = Inverse(palette_[nodeIndex]);
-		normalPalette_[nodeIndex] = inverse.value_or(Matrix{});
 	}
+	normalPaletteValid_ = false;
 }
 
 void Pose::SetRootTransform(const Matrix &transform)
@@ -529,6 +571,7 @@ void Pose::Skin(Index meshIndex, std::vector<Vec3> &positions, std::vector<Vec3>
 	}
 	const auto &mesh = asset.meshes[meshIndex];
 	positions.resize(mesh.positions.size());
+	const std::vector<Matrix> &inverses = InverseSkinMatrices();
 	if (normals != nullptr)
 	{
 		normals->resize(mesh.normals.size());
@@ -584,7 +627,7 @@ void Pose::Skin(Index meshIndex, std::vector<Vec3> &positions, std::vector<Vec3>
 					lighting = lighting + TransformVector(palette_[influence.joint], mesh.lightingVectors[vertex]) * influence.weight;
 				if (hasNormal)
 				{
-					normal = normal + TransformNormal(normalPalette_[influence.joint], mesh.normals[vertex]) * influence.weight;
+					normal = normal + TransformNormal(inverses[influence.joint], mesh.normals[vertex]) * influence.weight;
 				}
 				if (hasTangent)
 					addTangent(palette_[influence.joint], influence.weight);

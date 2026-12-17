@@ -29,15 +29,21 @@ Priston animation ticks convert to seconds by division by 4800, independently
 of the game's update rate. A non-looping sample clamps to the clip duration.
 
 `Pose::Evaluate(clip, seconds, root, loop, rotationEnd)` also sets the instance
-root. It samples local transforms before rebuilding the hierarchy, skin matrices
-and inverse skin matrices once. On success its results are bit-identical to
+root. It samples local transforms before rebuilding the hierarchy and skin
+matrices once; the inverse skin matrices are computed on first use after it
+(`InverseSkinMatrices`, CPU `Skin`), since GPU skinning derives its normals
+without them. Each matrix track keeps a cursor in the pose: while the time stays
+in the segment it sampled last, the segment search and its end matrix (a product
+for source segments, `MatrixSegment::To`) are reused. A 62-node rig evaluates in
+6.4 microseconds instead of 13.4, with the same bits (the chain evaluation of
+`EvaluateNodeWorld`, which keeps no cursor, is compared with it). On success its results are bit-identical to
 `SetRootTransform(root)` followed by the ordinary `Evaluate` with the same
 arguments. Both overloads use the same sampler, matrix arithmetic and singular
 inverse fallback. The root must be finite and affine; mirrored, nonuniform and
 singular scales are permitted. It may reference a matrix currently owned by the
 pose. Neither overload advances clocks, dispatches events or applies talk tracks.
-The actor animation helper uses the rooted overload for body/head and independent
-socket poses, retaining their distinct frame, scale and motion-window inputs.
+The actor animation helper uses the rooted overload for body/head poses,
+retaining their distinct frame, scale and motion-window inputs.
 `StageObject::Evaluate` also uses it for nonnegative `frameTicks`, preserving
 the authored pivot and the non-looping `frameTicks / 4800.0` sample. A negative
 explicit prop frame changes only the root through `SetRootTransform`, retaining

@@ -197,6 +197,15 @@ private:
 	std::vector<std::pair<std::string, Index>> names_;
 };
 
+// The segment a matrix track of a pose sampled last, with its end matrix (MatrixSegment::To, a product for source
+// segments): the pose's next sample in the same segment reuses both.
+struct PoseSegmentCursor
+{
+	std::size_t index = 0;
+	bool valid = false;
+	Matrix to;
+};
+
 class Pose
 {
 public:
@@ -220,7 +229,8 @@ public:
 	// the inverse; a singular matrix uses the same identity fallback as Skin.
 	// References remain owned by this pose and change when its pose changes.
 	const std::vector<Matrix> &SkinMatrices() const noexcept { return palette_; }
-	const std::vector<Matrix> &InverseSkinMatrices() const noexcept { return normalPalette_; }
+	// Computed on first use after an evaluation: GPU skinning derives its normals without them.
+	const std::vector<Matrix> &InverseSkinMatrices() const;
 	const Matrix &RootTransform() const noexcept { return rootTransform_; }
 	void Skin(Index mesh, std::vector<Vec3> &positions, std::vector<Vec3> *normals = nullptr,
 		std::vector<Vec4> *tangents = nullptr, std::vector<Vec3> *lightingVectors = nullptr) const;
@@ -243,7 +253,12 @@ private:
 	std::vector<Matrix> local_;
 	std::vector<Matrix> world_;
 	std::vector<Matrix> palette_;
-	std::vector<Matrix> normalPalette_;
+	mutable std::vector<Matrix> normalPalette_;
+	// Per track of the clip last sampled: its matrix segment and that segment's end matrix.
+	std::vector<PoseSegmentCursor> cursors_;
+	Index cursorClip_ = NoIndex;
+	// normalPalette_ holds the current evaluation's inverses.
+	mutable bool normalPaletteValid_ = false;
 	Matrix rootTransform_;
 };
 
