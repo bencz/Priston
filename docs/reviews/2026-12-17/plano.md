@@ -93,6 +93,9 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | L4 | `8d4418a` | estágio vizinho construído em job (LoadStage + props) e publicado na thread do jogo quando as texturas estão residentes; pedido 0,15–0,43 ms contra 9,7 ms síncronos no estágio de teste |
 | L5 | `11b4e6a` | sons decodificados uma vez em job (int16/float canônico), mixer só das vozes ativas (32 vozes 0,39→0,11 ms), sons mudos saem antes da busca, BGM por streaming (abrir 24–31→0,2–0,3 ms) |
 | L6 | `42082a1` | ReadTextures só dos slots enfileirados desde a última leitura (fila no registro, refeita no restore/novo renderer); bomba de mensagens reentrante e a fila de recepção adiada do netplay removidas |
+| X1 | `05ea5d9` | tabela de kernels por backend escolhida pela CPU em execução (sem #if de conjunto de instruções); AVX2/AVX-512 detectados; produtos de matriz e conversões iguais ao escalar bit a bit (produto double 13,1→3,4 ns) |
+| X2 | `05ea5d9` | tabela de kernels por backend escolhida pela CPU em execução (sem #if de conjunto de instruções); AVX2/AVX-512 detectados; produtos de matriz e conversões iguais ao escalar bit a bit (produto double 13,1→3,4 ns) |
+| X3 | `05ea5d9` | tabela de kernels por backend escolhida pela CPU em execução (sem #if de conjunto de instruções); AVX2/AVX-512 detectados; produtos de matriz e conversões iguais ao escalar bit a bit (produto double 13,1→3,4 ns) |
 
 ## 1. Decisões do dono
 
@@ -265,9 +268,9 @@ fixas para SSE4.1 com `PRISTON_ENABLE_X86_SIMD` (`docs/engine/math-matrix-fixedp
 
 | # | Item | Esforço |
 |---|---|---|
-| X1 | `CpuFeatures` detecta AVX-512 (F, BW, DQ, VL, e o suporte do sistema operacional pelo XCR0) e o `SimdBackend` ganha AVX2 e AVX-512 | P |
-| X2 | Um despacho comum (tabela de ponteiros escolhida uma vez em `InitializeCpuFeatures`) para os kernels abaixo, com teste de igualdade contra o escalar | P/M |
-| X3 | Animação (A3): produto de matrizes afins em `double` com SSE2/AVX2/AVX-512, mesma ordem de soma e sem FMA, bit a bit igual ao escalar (pontos de ataque e disparo vêm daí) | M |
+| X1 | **Feito** (`05ea5d9`). `CpuFeatures` detecta AVX-512 (F, BW, DQ, VL, e o suporte do sistema operacional pelo XCR0) e o `SimdBackend` ganha AVX2 e AVX-512 | P |
+| X2 | **Feito** (`05ea5d9`). Um despacho comum (tabela de ponteiros escolhida uma vez em `InitializeCpuFeatures`) para os kernels abaixo, com teste de igualdade contra o escalar | P/M |
+| X3 | **Feito** (`05ea5d9`). Animação (A3): produto de matrizes afins em `double` com SSE2/AVX2/AVX-512, mesma ordem de soma e sem FMA, bit a bit igual ao escalar (pontos de ataque e disparo vêm daí) | M |
 | X4 | Texturas (L8): conversão BGR(A)→RGBA, mips e tabelas sRGB com AVX2/AVX-512, saída idêntica byte a byte | M |
 | X5 | Servidor (S1, S2): as varreduras de distância sobre os vetores compactos de jogadores e monstros em SIMD, preservando a ordem por slot e o primeiro encontrado | M |
 | X6 | Efeitos e partículas: transformação das faces dos emissores e das sprites em lote (A6, A8) | M |
