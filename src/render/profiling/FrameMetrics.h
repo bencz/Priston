@@ -11,7 +11,9 @@ namespace Priston::Render::Profiling
 enum class ProjectedCpuSection : std::size_t
 {
     GeomVertex2D, Projection, DynamicLight, ObjectLight, ClipFaces,
-    BuildVertices, AddStageVertex, AddObjectVertex, Render, Picking, RenderMaterial, Count
+    BuildVertices, AddStageVertex, AddObjectVertex, Render, Picking, RenderMaterial,
+    // Actor pose evaluation on the game thread, outside actorPrepareMs.
+    ActorEvaluateModels, ActorNodeTransform, Count
 };
 using ProjectedCpuSamples = std::array<CpuScopeSample,
     static_cast<std::size_t>(ProjectedCpuSection::Count)>;

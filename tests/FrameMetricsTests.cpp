@@ -221,6 +221,10 @@ int main(int argc, char** argv)
             recorder.WriteGpu(40, gpu, true);
             Priston::Render::Profiling::ProjectedCpuSamples projected{};
             projected[0] = {0.375, 2};
+            projected[static_cast<std::size_t>(Priston::Render::Profiling::ProjectedCpuSection::ActorEvaluateModels)] =
+                {1.5, 600};
+            projected[static_cast<std::size_t>(Priston::Render::Profiling::ProjectedCpuSection::ActorNodeTransform)] =
+                {0.25, 40};
             recorder.WriteProjectedCpu(42, projected);
             recorder.Flush();
             std::ifstream visible(path);
@@ -236,6 +240,10 @@ int main(int argc, char** argv)
         Require(text.find("cpuScope,42" + std::string(29, ',') + "GeomVertex2D,0.375,2\n") != std::string::npos &&
             text.find("cpuScope,42" + std::string(29, ',') + "DxProjectionWork,0,0\n") != std::string::npos,
             "projected CPU scopes lost timing, call counts or explicit zero-work rows");
+        // Actor pose evaluation on the game thread has scopes of its own, outside actorPrepareMs.
+        Require(text.find("cpuScope,42" + std::string(29, ',') + "EvaluateModels,1.5,600\n") != std::string::npos &&
+            text.find("cpuScope,42" + std::string(29, ',') + "GetNodeTransform,0.25,40\n") != std::string::npos,
+            "actor pose evaluation scopes are missing");
         Require(text.find("gpu,40,,,,,,,,,,ui,0.25") != std::string::npos, "GPU UI row was not recorded");
         Require(text.find("gpu,40,,,,,,,,,,pointShadows,0.75") != std::string::npos,
             "local shadow timing lost its own scope");

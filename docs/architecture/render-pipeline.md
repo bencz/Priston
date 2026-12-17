@@ -174,11 +174,14 @@ together with `DevFrameMetrics`, enables
 fine CPU attribution through the same recorder and `CpuDurationScope`. It emits
 `cpuScope` rows using the appended `cpuScope`, `cpuScopeMs`, `cpuScopeCalls`
 columns (zero-based indices 30--32). Earlier columns are empty except record type
-and source frame ID. The eleven scopes are `GeomVertex2D`, `DxProjectionWork`,
+and source frame ID. The thirteen scopes are `GeomVertex2D`, `DxProjectionWork`,
 `SetDynamicLight`, `SetDynamicObjLight`, `ClipRendFace`, `BuildProjectedVertices`,
-`AddStageVertex`, `AddObjectVertex`, `RenderD3D`, `FindRenderFace2D`, and
-`RenderD3DMaterial` (the single-material overload). Each enabled interval emits
-all eleven rows, including explicit zero-call rows. Calls count entries, including
+`AddStageVertex`, `AddObjectVertex`, `RenderD3D`, `FindRenderFace2D`,
+`RenderD3DMaterial` (the single-material overload), and the actors' pose evaluation
+on the game thread, which `actorPrepareMs` does not include: `EvaluateModels`
+(`smCHAR::EvaluateModels`, body, head and talk poses) and `GetNodeTransform` (the
+socket pose and an explicit pose evaluated for a node). Each enabled interval emits
+all thirteen rows, including explicit zero-call rows. Calls count entries, including
 early returns; nested times are inclusive and must not be summed.
 
 The recorder attaches a thread-local sink at renderer initialization, consumes

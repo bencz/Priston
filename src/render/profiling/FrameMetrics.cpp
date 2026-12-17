@@ -305,7 +305,8 @@ void FrameMetricsRecorder::WriteProjectedCpu(std::uint64_t frameId, const Projec
     if(!Enabled()) return;
     static constexpr const char* names[] = {"GeomVertex2D", "DxProjectionWork",
         "SetDynamicLight", "SetDynamicObjLight", "ClipRendFace", "BuildProjectedVertices",
-        "AddStageVertex", "AddObjectVertex", "RenderD3D", "FindRenderFace2D", "RenderD3DMaterial"};
+        "AddStageVertex", "AddObjectVertex", "RenderD3D", "FindRenderFace2D", "RenderD3DMaterial",
+        "EvaluateModels", "GetNodeTransform"};
     static_assert(std::size(names) == std::tuple_size<ProjectedCpuSamples>::value);
     std::string rows;
     rows.reserve(1000);

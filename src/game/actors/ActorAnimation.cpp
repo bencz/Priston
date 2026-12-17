@@ -17,6 +17,7 @@
 #include "render/scene/RenderMath.h"
 #include "core/GameMath.h"
 #include "render/scene/ProjectedGeometry.h"
+#include "render/profiling/FrameMetrics.h"
 #include "network/transport/smwsock.h"
 
 #include "game/actors/character.h"
@@ -132,6 +133,8 @@ void smCHAR::SetModels(std::shared_ptr<const Priston::Assets::CharacterModel> bo
 void smCHAR::EvaluateModels(const POINT3D &rotation)
 {
     if (!BodyPose) return;
+    const Priston::Render::Profiling::CpuDurationScope scope(Priston::Render::Profiling::ProjectedCpuSample(
+        Priston::Render::Profiling::ProjectedCpuSection::ActorEvaluateModels));
     const POINT3D position{pX, pY, pZ};
     const double scale = smCharInfo.wPlayClass[1] ? smCharInfo.wPlayClass[1] / double(fONE) : 1.0;
     const auto root = Priston::Render::BuildModelTransform(position, rotation, scale);
@@ -159,6 +162,8 @@ bool smCHAR::GetNodeTransform(smLib3d::Index node, int ticks, const POINT3D &rot
     smLib3d::Matrix &world)
 {
     if (!BodyModel || node >= BodyModel->model->Data().nodes.size()) return false;
+    const Priston::Render::Profiling::CpuDurationScope scope(Priston::Render::Profiling::ProjectedCpuSample(
+        Priston::Render::Profiling::ProjectedCpuSection::ActorNodeTransform));
     const POINT3D position{pX, pY, pZ};
     if (!SocketPose || SocketFrame != ticks ||
         SocketPosition.x != pX || SocketPosition.y != pY || SocketPosition.z != pZ ||
@@ -179,6 +184,8 @@ bool smCHAR::GetNodeTransform(smLib3d::Pose &pose, smLib3d::Index node, int tick
     const POINT3D &rotation, smLib3d::Matrix &world) const
 {
     if (node >= pose.Source().Data().nodes.size()) return false;
+    const Priston::Render::Profiling::CpuDurationScope scope(Priston::Render::Profiling::ProjectedCpuSample(
+        Priston::Render::Profiling::ProjectedCpuSection::ActorNodeTransform));
     EvaluateCharacterPose(pose, ticks,
         Priston::Render::BuildModelTransform(POINT3D{pX, pY, pZ}, rotation));
     world = pose.World()[node];
