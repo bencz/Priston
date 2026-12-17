@@ -1838,6 +1838,9 @@ struct RenderDevice::Impl
     std::unordered_map<std::string, TextLabel> textLabels;
     DWORD textLabelSweep = 0;
     std::uint64_t textLabelsRasterized = 0;
+    std::uint64_t textLabelsDeferred = 0;
+    DWORD textLabelCreationFrame = 0;
+    unsigned textLabelsCreatedThisFrame = 0;
     bool created = false;
     bool initialized = false;
     bool frameActive = false;
@@ -2498,6 +2501,17 @@ HRESULT RenderDevice::DrawUiTextLabel(const UiTextLabel& label)
     auto found = impl_->textLabels.find(key);
     if(found == impl_->textLabels.end())
     {
+        if(impl_->textLabelCreationFrame != frame)
+        {
+            impl_->textLabelCreationFrame = frame;
+            impl_->textLabelsCreatedThisFrame = 0;
+        }
+        if(impl_->textLabelsCreatedThisFrame >= kUiTextLabelsCreatedPerFrame)
+        {
+            ++impl_->textLabelsDeferred;
+            return S_OK;
+        }
+        ++impl_->textLabelsCreatedThisFrame;
         // The label's extent, with room for glyphs that overhang their advance.
         constexpr int kOverhang = 4;
         HDC measure = nullptr;
@@ -2726,6 +2740,7 @@ Priston::Render::RenderDiagnostics RenderDevice::GetRenderDiagnostics() const
     diagnostics.frameRateLimit = Priston::Render::CurrentPresentationSettings().pacingRate;
     diagnostics.textLabelsCached = impl_->textLabels.size();
     diagnostics.textLabelsRasterized = impl_->textLabelsRasterized;
+    diagnostics.textLabelsDeferred = impl_->textLabelsDeferred;
     return diagnostics;
 }
 

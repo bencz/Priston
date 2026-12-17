@@ -210,10 +210,13 @@ public:
     HRESULT ReleaseUiMeasureDC(HDC context);
     // Draws a label's text from a cache keyed by its runs (positions relative to the label's top-left run, fonts,
     // colours, texts): a label is rasterized and uploaded once and drawn as an image after that. Labels not drawn for
-    // kUiTextLabelIdleFrames presents are released, and at most kUiTextLabelLimit are kept.
+    // kUiTextLabelIdleFrames presents are released, and at most kUiTextLabelLimit are kept. At most
+    // kUiTextLabelsCreatedPerFrame new labels are rasterized in a frame: a crowd appearing at once shows its later
+    // labels over the next frames instead of rasterizing all of them in one.
     HRESULT DrawUiTextLabel(const UiTextLabel& label);
     static constexpr DWORD kUiTextLabelIdleFrames = 300;
     static constexpr std::size_t kUiTextLabelLimit = 512;
+    static constexpr unsigned kUiTextLabelsCreatedPerFrame = 16;
     void ClearViewport(Priston::Render::ClearTarget target);
     void BeginScene();
     void EndScene();

@@ -1,4 +1,5 @@
 #include "render/scene/RenderSystem.h"
+#include "render/scene/FrameUploadBudget.h"
 #include "render/shared/TemporalAntialiasing.h"
 #include "render/settings/GraphicsSettings.h"
 
@@ -274,8 +275,13 @@ namespace Render
 	{
 		if(renderingFailed_) return false;
 		ApplyGraphicsSettings();
-		// Textures prepared on worker threads become resident before any capture.
-		textureCache_.UploadPreparedTextures(backend_.Device(), std::chrono::milliseconds(2));
+		// Textures prepared on worker threads become resident before any capture, for a share of the frame's time.
+		const auto frameStart = std::chrono::steady_clock::now();
+		if(lastFrameStart_ != std::chrono::steady_clock::time_point{})
+			frameInterval_ = SmoothFrameInterval(frameInterval_,
+				std::chrono::duration_cast<std::chrono::microseconds>(frameStart - lastFrameStart_));
+		lastFrameStart_ = frameStart;
+		textureCache_.UploadPreparedTextures(backend_.Device(), FrameUploadBudget(frameInterval_));
 		environmentLighting_ = {};
 		pointShadowCandidates_.count = 0;
 		volumetricLamps_.count = 0;

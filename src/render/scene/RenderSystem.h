@@ -638,6 +638,9 @@ namespace Render
 		SceneCommands sceneCommands_;
 		bool sceneCaptureActive_ = false;
 		bool worldCompleted_ = false;
+		// The averaged interval between frames, which sizes the frame's texture upload time (FrameUploadBudget).
+		std::chrono::steady_clock::time_point lastFrameStart_{};
+		std::chrono::microseconds frameInterval_{16667};
 		EnvironmentLightingFrame environmentLighting_{};
 		// The frame's last light, kept for its composition after the replay
 		// releases it.

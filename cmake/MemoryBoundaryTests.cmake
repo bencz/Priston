@@ -50,6 +50,11 @@ add_executable(PristonPoseRotationKeyTests "${PROJECT_SOURCE_DIR}/tests/PoseRota
 target_link_libraries(PristonPoseRotationKeyTests PRIVATE PristonEngine)
 add_test(NAME pose-rotation-keys COMMAND PristonPoseRotationKeyTests)
 
+add_executable(PristonFrameUploadBudgetTests "${PROJECT_SOURCE_DIR}/tests/FrameUploadBudgetTests.cpp")
+target_include_directories(PristonFrameUploadBudgetTests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(PristonFrameUploadBudgetTests PRIVATE PristonBuildOptions)
+add_test(NAME frame-upload-budget COMMAND PristonFrameUploadBudgetTests)
+
 set(hq_fixture_dir "${PROJECT_SOURCE_DIR}/tests/assets_test/HQ")
 if(EXISTS "${hq_fixture_dir}/glb/base_basic_pbr.glb" AND
    EXISTS "${hq_fixture_dir}/glb/base_basic_shaded.glb" AND

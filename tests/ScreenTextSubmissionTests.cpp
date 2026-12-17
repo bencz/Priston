@@ -207,6 +207,36 @@ void Run(Priston::Platform::NativeWindowHandle window, bool benchmark)
     Require(differing == 0 && first == again, "the cached label does not show the canvas text");
     Require(rasterized >= 1 && renderDevice.GetRenderDiagnostics().textLabelsRasterized == rasterized &&
         renderDevice.GetRenderDiagnostics().textLabelsCached >= 1, "a cached label was rasterized again");
+    // Forty new labels at once: sixteen are rasterized a frame and the rest wait for the next frames.
+    {
+        const auto crowd = []() {
+            renderDevice.BeginScene();
+            for(int index = 0; index < 40; ++index)
+            {
+                char name[24];
+                std::snprintf(name, sizeof(name), "Crowd member %d", index);
+                UiTextLabel label;
+                label.Color(RGB(255, 255, 255));
+                label.Text(20 + (index % 8) * 150, 40 + (index / 8) * 24, name, static_cast<int>(std::strlen(name)));
+                Require(renderDevice.DrawUiTextLabel(label) == S_OK, "crowd label draw failed");
+            }
+            renderDevice.FlushUi();
+            Present();
+            return renderDevice.GetRenderDiagnostics();
+        };
+        const auto before = renderDevice.GetRenderDiagnostics();
+        const auto firstFrame = crowd();
+        const auto secondFrame = crowd();
+        const auto thirdFrame = crowd();
+        const auto fourthFrame = crowd();
+        Require(firstFrame.textLabelsRasterized - before.textLabelsRasterized == RenderDevice::kUiTextLabelsCreatedPerFrame &&
+            firstFrame.textLabelsDeferred - before.textLabelsDeferred == 40 - RenderDevice::kUiTextLabelsCreatedPerFrame,
+            "a crowd's labels were not rasterized sixteen a frame");
+        Require(secondFrame.textLabelsRasterized - firstFrame.textLabelsRasterized == 16 &&
+            thirdFrame.textLabelsRasterized - secondFrame.textLabelsRasterized == 8 &&
+            fourthFrame.textLabelsRasterized == thirdFrame.textLabelsRasterized &&
+            fourthFrame.textLabelsDeferred == thirdFrame.textLabelsDeferred, "deferred labels did not follow");
+    }
     if(benchmark)
     {
         // Fifty name plates of two lines a frame, through the screen text canvas and through the label cache.

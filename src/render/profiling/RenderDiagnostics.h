@@ -31,7 +31,7 @@ struct RenderDiagnostics
     double pointShadowCpuMs = 0; // Valid with actorTimingsValid; inclusive CPU pass cost.
     std::uint64_t textureBytes = 0;
     // Name plate and balloon text (RenderDevice::DrawUiTextLabel): labels held, and labels rasterized since start.
-    std::uint64_t textLabelsCached = 0, textLabelsRasterized = 0;
+    std::uint64_t textLabelsCached = 0, textLabelsRasterized = 0, textLabelsDeferred = 0;
     int width = 0, height = 0;
     unsigned int sampleCount = 1, sampleLimit = 1;
     // Local video memory in use and the budget, as the backend reports them.

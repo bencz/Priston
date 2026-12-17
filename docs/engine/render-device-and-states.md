@@ -422,12 +422,15 @@ and texts. A label not in the cache is rasterized once into a `UiImage` of its o
 `GetTextExtentPoint32` plus four pixels of overhang), on a transparent background as the screen canvas draws it, and
 later frames draw that image (`DrawImageAt`), which uploads only when it is new. Labels not drawn for 300 presents
 (`kUiTextLabelIdleFrames`) are released, and at most 512 (`kUiTextLabelLimit`) are kept, the least recently drawn
-going first. Their wrapping and frames measure text through `GetUiMeasureDC` / `ReleaseUiMeasureDC`, a 1x1 image's DC,
+going first. At most 16 new labels are rasterized a frame (`kUiTextLabelsCreatedPerFrame`, about 28 microseconds
+each): a crowd appearing at once shows the rest of its labels over the next frames, and `screen-text-submission` checks
+forty new labels appear sixteen, sixteen and eight a frame. Their wrapping and frames measure text through `GetUiMeasureDC` / `ReleaseUiMeasureDC`, a 1x1 image's DC,
 instead of a screen session, which clears and copies the last label's area. Each label was three screen sessions a
 frame (wrapping, measuring, drawing) and one upload. Fifty two-line plates a frame took 1.44 and 1.33 ms of CPU through
 the screen canvas and 0.47 and 0.50 ms through the cache (`PristonScreenTextSubmissionTests --benchmark`); the cached
 plate shows the same pixels as the canvas text. The F9 overlay shows the labels held and rasterized
-(`RenderDiagnostics::textLabelsCached`, `textLabelsRasterized`).
+(`RenderDiagnostics::textLabelsCached`, `textLabelsRasterized`) and those deferred to a later frame
+(`textLabelsDeferred`).
 
 `UiImagePixels` is a native view: int width, int height, int32 pitchBytes,
 then void* pixels (pointer alignment/size are native, not a disk ABI). Pixels

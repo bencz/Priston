@@ -30,7 +30,10 @@ for old-chunk defaults and recovery limits.
 an optional pending-ticket output. They use the same renderer-owned residency,
 owner release and frame pinning as existing world textures. Every usage is
 prepared on worker threads (see below): the physically based ones
-block-compressed, `PristonColor` as its decoded RGBA8 chain. The native request supports filesystem paths longer
+block-compressed, `PristonColor` as its decoded RGBA8 chain. Each frame's `BeginFrame` uploads prepared textures for a
+share of the frame (`FrameUploadBudget`: 12% of the running average of the intervals between frames, each counted at
+most at 100 ms, bounded to 0.5-4 ms; 2 ms at 60 FPS, 0.83 ms at 144, which a fixed 2 ms used to exceed by more than
+twice); the `frame-upload-budget` test checks those values. The native request supports filesystem paths longer
 than the historical 64-byte name and encoded GLB PNG/JPEG images. Embedded bytes
 take precedence over the path. Relative external paths resolve against the
 asset directory; they must already resolve under the asset loader's content
