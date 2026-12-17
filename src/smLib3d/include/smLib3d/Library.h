@@ -229,6 +229,12 @@ public:
 	// or the skin matrices.
 	static Matrix EvaluateNodeWorld(const Model &model, Index node, Index clip, double seconds, const Matrix &root,
 		bool loop = true, std::optional<double> rotationEnd = {});
+	// True when every evaluation of one model's pose equals the other's: the same nodes (hierarchy, rest and bind
+	// transforms) and the same animation tracks, as a body and a head built on one skeleton.
+	static bool SameEvaluation(const Model &a, const Model &b);
+	// Takes the evaluation of a pose whose model has the same evaluation (SameEvaluation): its local, world and skin
+	// matrices, without sampling again.
+	void AdoptEvaluation(const Pose &other);
 
 private:
 	void EvaluateLocal(Index clip, double seconds, bool loop, std::optional<double> rotationEnd);

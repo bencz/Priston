@@ -107,6 +107,7 @@ void smCHAR::SetModels(std::shared_ptr<const Priston::Assets::CharacterModel> bo
     }
     HeadModel = std::move(head);
     HeadPose = std::move(headPose); TalkPose = std::move(talkPose);
+    HeadSharesBodyPose = HeadModel && smLib3d::Pose::SameEvaluation(*BodyModel->model, *HeadModel->model);
     BodyTalkNodes = std::move(bodyTalk); HeadTalkNodes = std::move(headTalk);
     smMotionInfo2 = HeadModel ? &HeadModel->metadata : nullptr;
     lpTalkModelParent = smMotionInfo->szTalkLinkFile[0] ? smMotionInfo :
@@ -138,9 +139,16 @@ void smCHAR::EvaluateModels(const POINT3D &rotation)
     const auto root = Priston::Render::BuildModelTransform(position, rotation, scale);
     const std::optional<double> rotationEnd = FrameInfo.EndFrame > 0 ?
         std::optional<double>(FrameInfo.EndFrame / 4800.0) : std::nullopt;
-    EvaluateCharacterPose(*BodyPose, BodyModel->durationTicks > int(frame) ? frame : 80, root, rotationEnd);
-    if (HeadPose) EvaluateCharacterPose(*HeadPose,
-        HeadModel->durationTicks > int(frame) ? frame : 80, root, rotationEnd);
+    const int bodyTicks = BodyModel->durationTicks > int(frame) ? frame : 80;
+    EvaluateCharacterPose(*BodyPose, bodyTicks, root, rotationEnd);
+    if (HeadPose)
+    {
+        const int headTicks = HeadModel->durationTicks > int(frame) ? frame : 80;
+        if (HeadSharesBodyPose && headTicks == bodyTicks)
+            HeadPose->AdoptEvaluation(*BodyPose);
+        else
+            EvaluateCharacterPose(*HeadPose, headTicks, root, rotationEnd);
+    }
     if (TalkPose && TalkFrame)
     {
         const auto &animations = TalkPose->Source().Data().animations;

@@ -174,11 +174,13 @@ void NodeTransformsMatchFullPose()
     root(2, 0) = -std::sin(angle); root(2, 2) = std::cos(angle);
     root(0, 3) = 1234.5; root(1, 3) = -20.25; root(2, 3) = 777.0;
     unsigned compared = 0;
+    std::vector<std::shared_ptr<const smLib3d::Model>> models;
     for (const char *name : {"char/npc/Ahin/Ahin", "char/monster/Acero/Acero"})
     {
         options.skeleton = std::filesystem::path(std::string(name) + ".smb");
         const auto model = std::make_shared<const smLib3d::Model>(
             smLib3d::Load(std::string(name) + ".smd", options).asset);
+        models.push_back(model);
         const auto &data = model->Data();
         Require(!data.animations.empty() && data.nodes.size() > 10, "Node transform fixture has no animated skeleton");
         smLib3d::Pose pose(model);
@@ -203,6 +205,22 @@ void NodeTransformsMatchFullPose()
             "A node's rest chain differs from the full pose");
     }
     std::cout << compared << " node transforms matched their full poses bit for bit.\n";
+
+    // A head built on the body's skeleton (its nodes and shared tracks, other meshes) takes the body's evaluation.
+    smLib3d::Asset headAsset = models[0]->Data();
+    headAsset.meshes.clear();
+    const auto head = std::make_shared<const smLib3d::Model>(std::move(headAsset));
+    Require(smLib3d::Pose::SameEvaluation(*models[0], *head) && !smLib3d::Pose::SameEvaluation(*models[0], *models[1]),
+        "A shared skeleton was not recognized, or another skeleton was");
+    smLib3d::Pose body(models[0]), adopted(head), evaluated(head);
+    body.Evaluate(0, 0.37, root, false);
+    evaluated.Evaluate(0, 0.37, root, false);
+    adopted.AdoptEvaluation(body);
+    for (std::size_t node = 0; node < adopted.World().size(); ++node)
+        Require(adopted.World()[node].values == evaluated.World()[node].values &&
+            adopted.SkinMatrices()[node].values == evaluated.SkinMatrices()[node].values &&
+            adopted.InverseSkinMatrices()[node].values == evaluated.InverseSkinMatrices()[node].values,
+            "An adopted evaluation differs from the head's own");
 }
 
 int RunAnimationSkillTests()

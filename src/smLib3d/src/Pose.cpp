@@ -390,6 +390,45 @@ Matrix Pose::EvaluateNodeWorld(const Model &model, Index node, Index clip, doubl
 	return world;
 }
 
+bool Pose::SameEvaluation(const Model &a, const Model &b)
+{
+	const auto &first = a.Data(), &second = b.Data();
+	if (first.nodes.size() != second.nodes.size() || first.animations.size() != second.animations.size())
+	{
+		return false;
+	}
+	for (std::size_t index = 0; index < first.nodes.size(); ++index)
+	{
+		const auto &x = first.nodes[index], &y = second.nodes[index];
+		if (x.parent != y.parent || x.local.values != y.local.values || x.inverseBind.values != y.inverseBind.values)
+		{
+			return false;
+		}
+	}
+	for (std::size_t clip = 0; clip < first.animations.size(); ++clip)
+	{
+		const auto &x = first.animations[clip], &y = second.animations[clip];
+		if (x.duration != y.duration || x.tracks != y.tracks)
+		{
+			return false;
+		}
+	}
+	return a.Order() == b.Order();
+}
+
+void Pose::AdoptEvaluation(const Pose &other)
+{
+	if (other.local_.size() != local_.size())
+	{
+		throw Error("Adopted evaluation belongs to another skeleton");
+	}
+	local_ = other.local_;
+	world_ = other.world_;
+	palette_ = other.palette_;
+	normalPalette_ = other.normalPalette_;
+	rootTransform_ = other.rootTransform_;
+}
+
 void Pose::UpdateWorld()
 {
 	const auto &asset = model_->Data();

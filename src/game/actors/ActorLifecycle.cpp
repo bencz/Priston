@@ -49,7 +49,7 @@ smCHAR::smCHAR()
 	BodyModel.reset();
     BodyPose.reset();
 	HeadModel.reset();
-    HeadPose.reset();
+    HeadPose.reset(); HeadSharesBodyPose = false;
 
 	Init();
 }
@@ -73,7 +73,7 @@ void smCHAR::Init()
 	::ZeroMemory( &FrameInfo, sizeof(SMotionStEndInfo) );
 	//######################################################################################
 
-    BodyPose.reset(); HeadPose.reset();
+    BodyPose.reset(); HeadPose.reset(); HeadSharesBodyPose = false;
     BodyModel.reset(); HeadModel.reset();
     MotionInfo = nullptr;
 	frame = 0;
@@ -353,7 +353,7 @@ int smCHAR::Close()
     lpTalkModelParent = nullptr;
     DisplayFlag = FALSE;
     FlagShow = FALSE;
-    BodyPose.reset(); HeadPose.reset();
+    BodyPose.reset(); HeadPose.reset(); HeadSharesBodyPose = false;
     Priston::Assets::RetireCharacterModel(std::move(HeadModel));
     Priston::Assets::RetireCharacterModel(std::move(BodyModel));
     Priston::Assets::RetireCharacterModel(std::move(HvLeftHand.Model));

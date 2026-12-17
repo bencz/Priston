@@ -233,7 +233,11 @@ one-based source-file index.
 
 `EvaluateModels` samples body/head at game ticks divided by 4800. Character
 instance scale (`wPlayClass[1]/256`, or one for zero) belongs to their root
-transform. Speech is a name-mapped **replacement of local transforms**;
+transform. A head built on the body's skeleton (the same nodes, hierarchy, rest
+and bind transforms and the same shared tracks, `Pose::SameEvaluation`, decided
+once in `SetModels`) takes the body's evaluation at the same ticks
+(`Pose::AdoptEvaluation`, 0.45 microseconds) instead of sampling it again (13);
+its speech overlay applies after, as before. Speech is a name-mapped **replacement of local transforms**;
 unmatched body/head nodes retain their base animation. Imported speech has
 ordinary `source` and replacement `talk` clips; see the
 [speech import contract](smd-smb-v2-format.md#speech-and-portrait-evaluation).

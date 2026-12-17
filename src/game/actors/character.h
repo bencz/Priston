@@ -140,6 +140,8 @@ public:
 
     std::shared_ptr<const Priston::Assets::CharacterModel> BodyModel, HeadModel;
     std::optional<smLib3d::Pose> BodyPose, HeadPose, TalkPose;
+    // The head's pose equals the body's at one frame (one skeleton and its tracks): it takes the body's evaluation.
+    bool HeadSharesBodyPose{false};
     std::vector<smLib3d::Index> BodyTalkNodes, HeadTalkNodes;
 
     smCHARTOOL HvLeftHand{}, HvRightHand{};
