@@ -1,3 +1,4 @@
+#include "persistence/FileWriteQueue.h"
 #include "core/text/ScriptTokens.h"
 #include "game/actors/progression/Experience.h"
 
@@ -4680,6 +4681,8 @@ int	rsLoadPostBox( rsPLAYINFO	*lpPlayInfo )
 
 	GetPostBoxFile( lpPlayInfo->szID , szFileName );
 
+	// The box's earlier saves may still be queued.
+	Priston::Persistence::FileWriteQueue::Instance().Flush( szFileName );
 	fp = fopen( szFileName , "rb" );
 	if ( !fp ) return FALSE;
 
@@ -4780,24 +4783,13 @@ int	rsSavePostBox( rsPLAYINFO	*lpPlayInfo )
 	char	szFileName[64];
 	char	strBuff[512];
 	int		cnt;
-
-	HANDLE	hFile;
-	DWORD	dwAcess;
-	DWORD	FileLength;
+	std::string	items;
 
 
 	if ( !lpPlayInfo->szID[0] ) return FALSE;
 	if ( !lpPlayInfo->lpPostBoxItem ) return FALSE;
 
 	GetPostBoxFile( lpPlayInfo->szID , szFileName );
-
-	hFile = CreateFile( szFileName , GENERIC_WRITE , FILE_SHARE_READ|FILE_SHARE_WRITE, NULL, OPEN_ALWAYS , FILE_ATTRIBUTE_NORMAL , NULL );
-	if ( hFile==INVALID_HANDLE_VALUE ) {
-		return FALSE;
-	}
-
-	FileLength = GetFileSize( hFile , NULL );
-	SetFilePointer( hFile , FileLength , NULL , FILE_BEGIN );
 
 	for(cnt=0;cnt<lpPlayInfo->lpPostBoxItem->ItemCounter;cnt++) {
 
@@ -4811,11 +4803,11 @@ int	rsSavePostBox( rsPLAYINFO	*lpPlayInfo )
 				lpPlayInfo->lpPostBoxItem->PostItem[cnt].szFormCode,
 				lpPlayInfo->lpPostBoxItem->PostItem[cnt].szPassCode );
 
-			WriteFile( hFile , strBuff , lstrlen(strBuff) , &dwAcess , NULL );
+			items += strBuff;
 		}
 	}
 
-	CloseHandle( hFile );
+	Priston::Persistence::FileWriteQueue::Instance().Append( "" , szFileName , std::move( items ) );
 
 	return TRUE;
 }
@@ -4828,7 +4820,6 @@ int	rsAddPostBox_Present( rsPLAYINFO *lpPlayInfo )
 
 	HANDLE	hFile;
 	DWORD	dwAcess;
-	DWORD	FileLength;
 
 	char	strBuff[16384];
 
@@ -4840,24 +4831,16 @@ int	rsAddPostBox_Present( rsPLAYINFO *lpPlayInfo )
 	if ( hFile ==INVALID_HANDLE_VALUE ) return FALSE;
 
 	len = GetFileSize( hFile,NULL );
-	if ( len>16384 ) return FALSE;
+	if ( len>16384 ) {
+		CloseHandle( hFile );
+		return FALSE;
+	}
 
 	ReadFile( hFile , strBuff, len , &dwAcess , NULL );
 	CloseHandle( hFile );
 
 	GetPostBoxFile( lpPlayInfo->szID , szFileName );
-
-	hFile = CreateFile( szFileName , GENERIC_WRITE , FILE_SHARE_READ|FILE_SHARE_WRITE, NULL, OPEN_ALWAYS , FILE_ATTRIBUTE_NORMAL , NULL );
-	if ( hFile==INVALID_HANDLE_VALUE ) {
-		return FALSE;
-	}
-
-	FileLength = GetFileSize( hFile , NULL );
-	SetFilePointer( hFile , FileLength , NULL , FILE_BEGIN );
-
-	WriteFile( hFile , strBuff , len , &dwAcess , NULL );
-
-	CloseHandle( hFile );
+	Priston::Persistence::FileWriteQueue::Instance().Append( "" , szFileName , std::string( strBuff , len ) );
 
 	return TRUE;
 }
@@ -4982,9 +4965,6 @@ int	OpenStarPointTicket( rsPLAYINFO *lpPlayInfo )
 //기록 저장
 int SaveCloseUserRecord( char *szUserName , int Level , int Exp , int Money  )
 {
-	HANDLE	hFile;
-	DWORD	dwAcess;
-	DWORD	FileLength;
 	char	szFileName[128];
 	char	szBuff[256];
 	int		TotalMoney = 0;
@@ -4994,13 +4974,7 @@ int SaveCloseUserRecord( char *szUserName , int Level , int Exp , int Money  )
 
 	wsprintf( szBuff , "%s		레벨(%d)	경험치(%d)	돈(%d)\r\n",szUserName , Level , Exp , Money );
 
-	hFile = CreateFile( szFileName , GENERIC_WRITE , FILE_SHARE_READ|FILE_SHARE_WRITE, NULL, OPEN_ALWAYS , FILE_ATTRIBUTE_NORMAL , NULL );
-	if ( hFile==INVALID_HANDLE_VALUE ) return FALSE;
-
-	FileLength = GetFileSize( hFile , NULL );
-	SetFilePointer( hFile , FileLength , NULL , FILE_BEGIN );
-	WriteFile( hFile , szBuff , lstrlen(szBuff) , &dwAcess , NULL );
-	CloseHandle( hFile );
+	Priston::Persistence::FileWriteQueue::Instance().Append( "" , szFileName , std::string( szBuff , lstrlen(szBuff) ) );
 
 	return TRUE;
 }
@@ -5008,9 +4982,6 @@ int SaveCloseUserRecord( char *szUserName , int Level , int Exp , int Money  )
 //창고 돈 기록
 int SaveWareHouseRecord( char *szUserName , int Money , int Weight1,int Weight2 )
 {
-	HANDLE	hFile;
-	DWORD	dwAcess;
-	DWORD	FileLength;
 	char	szFileName[128];
 	char	szBuff[256];
 	int		TotalMoney = 0;
@@ -5020,13 +4991,7 @@ int SaveWareHouseRecord( char *szUserName , int Money , int Weight1,int Weight2 
 
 	wsprintf( szBuff , "ID( %s )	창고돈(%d)	무게( %d/%d )\r\n",szUserName , Money  , Weight1 ,Weight2 );
 
-	hFile = CreateFile( szFileName , GENERIC_WRITE , FILE_SHARE_READ|FILE_SHARE_WRITE, NULL, OPEN_ALWAYS , FILE_ATTRIBUTE_NORMAL , NULL );
-	if ( hFile==INVALID_HANDLE_VALUE ) return FALSE;
-
-	FileLength = GetFileSize( hFile , NULL );
-	SetFilePointer( hFile , FileLength , NULL , FILE_BEGIN );
-	WriteFile( hFile , szBuff , lstrlen(szBuff) , &dwAcess , NULL );
-	CloseHandle( hFile );
+	Priston::Persistence::FileWriteQueue::Instance().Append( "" , szFileName , std::string( szBuff , lstrlen(szBuff) ) );
 
 	return TRUE;
 }

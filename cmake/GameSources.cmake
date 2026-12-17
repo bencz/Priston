@@ -197,6 +197,7 @@ set(PRISTON_ORIGINAL_SOURCES
     "${PROJECT_SOURCE_DIR}/src/app/playmain.cpp"
     "${PROJECT_SOURCE_DIR}/src/game/world/playsub.cpp"
     "${PROJECT_SOURCE_DIR}/src/persistence/characters/record.cpp"
+    "${PROJECT_SOURCE_DIR}/src/persistence/FileWriteQueue.cpp"
     "${PROJECT_SOURCE_DIR}/src/serialization/LegacyRecordData.cpp"
     "${PROJECT_SOURCE_DIR}/src/game/quests/sinHaQuest.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/effects/AssaEffect.cpp"

@@ -991,7 +991,9 @@ Post-box data is stored at `PostBox\{hash}\{id}.dat` (plain text, one item recor
 populates `lpPlayInfo->lpPostBoxItem` (a heap-allocated `rsPOST_BOX_ITEM` holding up to
 `POST_ITEM_MAX` = 500 items, `src/network/protocol/smPacket.h`).
 
-`rsSavePostBox(rsPLAYINFO*)` (`src/persistence/characters/record.cpp`): writes back the post-box file.
+`rsSavePostBox(rsPLAYINFO*)` (`src/persistence/characters/record.cpp`): appends the box's items to the post-box file
+through the server's file write queue (`FileWriteQueue`, see [server architecture](server-architecture.md#log-files));
+`rsLoadPostBox` waits for the file's queued writes before it reads and deletes it.
 
 Post-box items are delivered separately from character saves.  `TRANS_POST_ITEM`
 (`src/network/protocol/smPacket.h`) carries individual item grants:

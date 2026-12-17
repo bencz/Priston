@@ -533,6 +533,19 @@ Server logs are written to the `LogFile/` directory (path: `HackLogDirectory = "
 
 The `RecordHackLogFile()` function (`onserver.h:398`) dispatches based on the `WParam` code in the `smTRANS_COMMAND` struct passed to it.
 
+The log lines (the hack, debug, job, billing, death, mix, aging, donation, money, high item, character deletion, black
+user, smelting, manufacture, mixture reset, event, admin command, clan money, Bless Castle and player-kill logs, and
+`UserRecord.txt`) and the post box's saves are not written by the game thread: it formats each one and hands it to
+`Priston::Persistence::FileWriteQueue` (`src/persistence/FileWriteQueue.cpp`), whose one worker thread creates the
+named directory, appends and closes, in the order asked. Opening, appending and closing a file cost the game thread
+about 75 microseconds a line; handing a line to the queue costs 0.5 (`PristonFileWriteQueueTests --benchmark`). A
+caller that reads one of those files first waits for its pending writes (`Flush(path)`): `rsLoadPostBox` before it
+reads and deletes the box, and `RecordCollectMoney` before it reads and rewrites the donation total ahead of its line.
+`ServerWinMain` waits for every write (`Flush()`) before the process ends. A log line whose file cannot be opened is
+lost on the worker without the caller knowing; `RecordHackLogFile` therefore counts the warning
+(`WarningCount`) once the line is queued. `file-write-queue` checks the order per file, across files and from several
+threads, the directory creation and both flushes.
+
 ### Anti-Cheat Guards
 
 Third-party anti-cheat SDKs are conditionally compiled:

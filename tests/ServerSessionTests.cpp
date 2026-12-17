@@ -1,3 +1,4 @@
+#include "persistence/FileWriteQueue.h"
 #include "game/world/Stage.h"
 #include "platform/Types.h"
 #include "app/sinLinkHeader.h"
@@ -410,8 +411,10 @@ void TestPlayerKillReports()
 
     Require(!rsLogPlayerKilling(*victim, 0), "a kill report naming no killer was logged");
     Require(!rsLogPlayerKilling(*victim, 0x3004), "a kill report naming a player who is not connected was logged");
+    Priston::Persistence::FileWriteQueue::Instance().Flush();
     Require(!fs::exists("PK_LOG"), "a refused kill report wrote the log");
     Require(rsLogPlayerKilling(*victim, killer.dwObjectSerial), "a kill by a connected player was not logged");
+    Priston::Persistence::FileWriteQueue::Instance().Flush();
     std::string logged;
     for(const auto& entry : fs::directory_iterator("PK_LOG"))
     {

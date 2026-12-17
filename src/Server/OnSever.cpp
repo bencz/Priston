@@ -1,3 +1,4 @@
+#include "persistence/FileWriteQueue.h"
 #include "core/text/ScriptTokens.h"
 #include "Server/ServerRelay.h"
 #include "game/economy/Fees.h"
@@ -12381,16 +12382,7 @@ bool rsLogPlayerKilling( const rsPLAYINFO &victim , DWORD killerSerial )
 		SystemTime.wHour , SystemTime.wMinute , SystemTime.wSecond ,
 		victim.szID , victim.szName , killer->szID , killer->szName );
 
-	CreateDirectory( "PK_LOG" , NULL );
-	HANDLE hFile = CreateFile( szFileName , GENERIC_WRITE , FILE_SHARE_READ|FILE_SHARE_WRITE , NULL , OPEN_ALWAYS ,
-		FILE_ATTRIBUTE_NORMAL , NULL );
-	if ( hFile != INVALID_HANDLE_VALUE )
-	{
-		SetFilePointer( hFile , GetFileSize( hFile , NULL ) , NULL , FILE_BEGIN );
-		DWORD dwAccess;
-		WriteFile( hFile , szLog , static_cast<DWORD>(strlen(szLog)) , &dwAccess , NULL );
-		CloseHandle( hFile );
-	}
+	Priston::Persistence::FileWriteQueue::Instance().Append( "PK_LOG" , szFileName , szLog );
 	return true;
 }
 
@@ -25307,6 +25299,8 @@ INT WINAPI ServerWinMain(HINSTANCE hInst, HINSTANCE hPreInst, LPSTR lpCmdLine,IN
 	CloseBindSock();
 
 	RemoveAll();
+	// The logs and post boxes the session queued reach the disk before the process ends.
+	Priston::Persistence::FileWriteQueue::Instance().Flush();
 
 
 	// 장별 - 싸인코드
@@ -26274,9 +26268,6 @@ int	rsSendTransCommand( rsPLAYINFO *lpPlayInfo , DWORD	dwCode	, int WParam , int
 int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 	const Priston::Server::AuditText &text )
 {
-	HANDLE	hFile;
-	DWORD	dwAcess;
-	DWORD	FileLength;
 	SYSTEMTIME	st;
 	char	szFileName[128];
 	char	szBuff[256];
@@ -27555,17 +27546,8 @@ LogSkip:
 
 #endif
 
-	CreateDirectory( HackLogDirectory , NULL );			//디렉토리 생성
 
-	hFile = CreateFile( szFileName , GENERIC_WRITE , FILE_SHARE_READ|FILE_SHARE_WRITE, NULL, OPEN_ALWAYS , FILE_ATTRIBUTE_NORMAL , NULL );
-	if ( hFile==INVALID_HANDLE_VALUE ) {
-		return FALSE;
-	}
-
-	FileLength = GetFileSize( hFile , NULL );
-	SetFilePointer( hFile , FileLength , NULL , FILE_BEGIN );
-	WriteFile( hFile , szBuff , lstrlen(szBuff) , &dwAcess , NULL );
-	CloseHandle( hFile );
+	Priston::Persistence::FileWriteQueue::Instance().Append( HackLogDirectory , szFileName , std::string( szBuff , lstrlen(szBuff) ) );
 
 	if ( lpPlayInfo ) lpPlayInfo->WarningCount++;
 
@@ -27575,9 +27557,6 @@ LogSkip:
 //디버그 접속 유저 기록 파일로 남김
 int RecordDebugPlayLogFile( rsPLAYINFO *lpPlayInfo )
 {
-	HANDLE	hFile;
-	DWORD	dwAcess;
-	DWORD	FileLength;
 	SYSTEMTIME	st;
 	char	szFileName[128];
 	char	szBuff[256];
@@ -27598,15 +27577,8 @@ int RecordDebugPlayLogFile( rsPLAYINFO *lpPlayInfo )
 			lpPlayInfo->lpsmSock->szIPAddr , lpPlayInfo->AdminMode );
 	}
 
-	CreateDirectory( DebugLogDirectory , NULL );			//디렉토리 생성
 
-	hFile = CreateFile( szFileName , GENERIC_WRITE , FILE_SHARE_READ|FILE_SHARE_WRITE, NULL, OPEN_ALWAYS , FILE_ATTRIBUTE_NORMAL , NULL );
-	if ( hFile==INVALID_HANDLE_VALUE ) return FALSE;
-
-	FileLength = GetFileSize( hFile , NULL );
-	SetFilePointer( hFile , FileLength , NULL , FILE_BEGIN );
-	WriteFile( hFile , szBuff , lstrlen(szBuff) , &dwAcess , NULL );
-	CloseHandle( hFile );
+	Priston::Persistence::FileWriteQueue::Instance().Append( DebugLogDirectory , szFileName , std::string( szBuff , lstrlen(szBuff) ) );
 
 	return TRUE;
 }
@@ -27615,9 +27587,6 @@ int RecordDebugPlayLogFile( rsPLAYINFO *lpPlayInfo )
 //전업자 기록 파일로 남김
 int RecordJobChanger( rsPLAYINFO *lpPlayInfo )
 {
-	HANDLE	hFile;
-	DWORD	dwAcess;
-	DWORD	FileLength;
 	SYSTEMTIME	st;
 	char	szFileName[128];
 	char	szBuff[256];
@@ -27631,13 +27600,7 @@ int RecordJobChanger( rsPLAYINFO *lpPlayInfo )
 		lpPlayInfo->szID , lpPlayInfo->szName ,lpPlayInfo->lpsmSock->szIPAddr , 
 		lpPlayInfo->smCharInfo.JOB_CODE , lpPlayInfo->smCharInfo.ChangeJob , lpPlayInfo->smCharInfo.Level );
 
-	hFile = CreateFile( szFileName , GENERIC_WRITE , FILE_SHARE_READ|FILE_SHARE_WRITE, NULL, OPEN_ALWAYS , FILE_ATTRIBUTE_NORMAL , NULL );
-	if ( hFile==INVALID_HANDLE_VALUE ) return FALSE;
-
-	FileLength = GetFileSize( hFile , NULL );
-	SetFilePointer( hFile , FileLength , NULL , FILE_BEGIN );
-	WriteFile( hFile , szBuff , lstrlen(szBuff) , &dwAcess , NULL );
-	CloseHandle( hFile );
+	Priston::Persistence::FileWriteQueue::Instance().Append( "" , szFileName , std::string( szBuff , lstrlen(szBuff) ) );
 
 	return TRUE;
 }
@@ -27645,9 +27608,6 @@ int RecordJobChanger( rsPLAYINFO *lpPlayInfo )
 //기타 임시 기록 파일로 남김
 int Record_TempLogFile( char *szMessage )
 {
-	HANDLE	hFile;
-	DWORD	dwAcess;
-	DWORD	FileLength;
 	SYSTEMTIME	st;
 	int len;
 	char	szFileName[128];
@@ -27656,8 +27616,6 @@ int Record_TempLogFile( char *szMessage )
 	GetLocalTime( &st );
 	wsprintf( szFileName , "LogFile\\(Temp)%d-%d.log" , st.wMonth , st.wDay );
 
-	hFile = CreateFile( szFileName , GENERIC_WRITE , FILE_SHARE_READ|FILE_SHARE_WRITE, NULL, OPEN_ALWAYS , FILE_ATTRIBUTE_NORMAL , NULL );
-	if ( hFile==INVALID_HANDLE_VALUE ) return FALSE;
 
 
 	wsprintf( szBuff , "%d:%d:%d - %s" , st.wHour, st.wMinute , st.wSecond , szMessage );
@@ -27668,10 +27626,7 @@ int Record_TempLogFile( char *szMessage )
 		len +=2;
 	}
 
-	FileLength = GetFileSize( hFile , NULL );
-	SetFilePointer( hFile , FileLength , NULL , FILE_BEGIN );
-	WriteFile( hFile , szBuff , len , &dwAcess , NULL );
-	CloseHandle( hFile );
+	Priston::Persistence::FileWriteQueue::Instance().Append( "" , szFileName , std::string( szBuff , len ) );
 
 	return TRUE;
 }
@@ -27679,9 +27634,6 @@ int Record_TempLogFile( char *szMessage )
 //빌링 접속 종료 기록 파일로 남김
 int Record_BillingLogFile( rsPLAYINFO *lpPlayInfo , DWORD wParam , DWORD lParam , DWORD sParam , DWORD eParam )
 {
-	HANDLE	hFile;
-	DWORD	dwAcess;
-	DWORD	FileLength;
 	SYSTEMTIME	st;
 	char	szFileName[128];
 	char	szBuff[256];
@@ -27693,16 +27645,11 @@ int Record_BillingLogFile( rsPLAYINFO *lpPlayInfo , DWORD wParam , DWORD lParam 
 	GetLocalTime( &st );
 	wsprintf( szFileName , "LogFile\\(Billing)%d-%d.log" , st.wMonth , st.wDay );
 
-	hFile = CreateFile( szFileName , GENERIC_WRITE , FILE_SHARE_READ|FILE_SHARE_WRITE, NULL, OPEN_ALWAYS , FILE_ATTRIBUTE_NORMAL , NULL );
-	if ( hFile==INVALID_HANDLE_VALUE ) return FALSE;
 
 	wsprintf( szBuff , "%d:%d:%d - ID( %s ) Name( %s ) IP( %s ) - DisuseDay(%d) dwPeriodTime(%d) tTime(%d) PcUse(%d)\r\n" , st.wHour, st.wMinute , st.wSecond , 
 		lpPlayInfo->szID , lpPlayInfo->szName , lpPlayInfo->lpsmSock->szIPAddr , wParam , lParam , sParam , eParam );
 
-	FileLength = GetFileSize( hFile , NULL );
-	SetFilePointer( hFile , FileLength , NULL , FILE_BEGIN );
-	WriteFile( hFile , szBuff , lstrlen(szBuff) , &dwAcess , NULL );
-	CloseHandle( hFile );
+	Priston::Persistence::FileWriteQueue::Instance().Append( "" , szFileName , std::string( szBuff , lstrlen(szBuff) ) );
 
 	return TRUE;
 }
@@ -27710,9 +27657,6 @@ int Record_BillingLogFile( rsPLAYINFO *lpPlayInfo , DWORD wParam , DWORD lParam 
 //캐릭터 사망 기록 파일로 남김
 int Record_DeadUser( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand )
 {
-	HANDLE	hFile;
-	DWORD	dwAcess;
-	DWORD	FileLength;
 	SYSTEMTIME	st;
 	char	szFileName[128];
 	char	szBuff[256];
@@ -27727,13 +27671,7 @@ int Record_DeadUser( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand )
 		lpPlayInfo->szID , lpPlayInfo->szName ,lpPlayInfo->lpsmSock->szIPAddr , 
 		lpPlayInfo->smCharInfo.Level , lpPlayInfo->Position.Area );
 
-	hFile = CreateFile( szFileName , GENERIC_WRITE , FILE_SHARE_READ|FILE_SHARE_WRITE, NULL, OPEN_ALWAYS , FILE_ATTRIBUTE_NORMAL , NULL );
-	if ( hFile==INVALID_HANDLE_VALUE ) return FALSE;
-
-	FileLength = GetFileSize( hFile , NULL );
-	SetFilePointer( hFile , FileLength , NULL , FILE_BEGIN );
-	WriteFile( hFile , szBuff , lstrlen(szBuff) , &dwAcess , NULL );
-	CloseHandle( hFile );
+	Priston::Persistence::FileWriteQueue::Instance().Append( "" , szFileName , std::string( szBuff , lstrlen(szBuff) ) );
 
 	return TRUE;
 }
@@ -27742,9 +27680,6 @@ int Record_DeadUser( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand )
 //아이템 믹스 기록
 int RecordMixItem( rsPLAYINFO *lpPlayInfo , sITEMINFO *lpSrcItem , sITEMINFO *lpMixItem )
 {
-	HANDLE	hFile;
-	DWORD	dwAcess;
-	DWORD	FileLength;
 	SYSTEMTIME	st;
 	char	szFileName[128];
 	char	szBuff[256];
@@ -27762,13 +27697,7 @@ int RecordMixItem( rsPLAYINFO *lpPlayInfo , sITEMINFO *lpSrcItem , sITEMINFO *lp
 
 	//CreateDirectory( DebugLogDirectory , NULL );			//디렉토리 생성
 
-	hFile = CreateFile( szFileName , GENERIC_WRITE , FILE_SHARE_READ|FILE_SHARE_WRITE, NULL, OPEN_ALWAYS , FILE_ATTRIBUTE_NORMAL , NULL );
-	if ( hFile==INVALID_HANDLE_VALUE ) return FALSE;
-
-	FileLength = GetFileSize( hFile , NULL );
-	SetFilePointer( hFile , FileLength , NULL , FILE_BEGIN );
-	WriteFile( hFile , szBuff , lstrlen(szBuff) , &dwAcess , NULL );
-	CloseHandle( hFile );
+	Priston::Persistence::FileWriteQueue::Instance().Append( "" , szFileName , std::string( szBuff , lstrlen(szBuff) ) );
 
 	return TRUE;
 }
@@ -27776,9 +27705,6 @@ int RecordMixItem( rsPLAYINFO *lpPlayInfo , sITEMINFO *lpSrcItem , sITEMINFO *lp
 //아이템 에이징 기록
 int RecordAgingItem( rsPLAYINFO *lpPlayInfo , sITEMINFO *lpSrcItem , sITEMINFO *lpMixItem , int Mode )
 {
-	HANDLE	hFile;
-	DWORD	dwAcess;
-	DWORD	FileLength;
 	SYSTEMTIME	st;
 	char	szFileName[128];
 	char	szBuff[256];
@@ -27809,13 +27735,7 @@ int RecordAgingItem( rsPLAYINFO *lpPlayInfo , sITEMINFO *lpSrcItem , sITEMINFO *
 
 	//CreateDirectory( DebugLogDirectory , NULL );			//디렉토리 생성
 
-	hFile = CreateFile( szFileName , GENERIC_WRITE , FILE_SHARE_READ|FILE_SHARE_WRITE, NULL, OPEN_ALWAYS , FILE_ATTRIBUTE_NORMAL , NULL );
-	if ( hFile==INVALID_HANDLE_VALUE ) return FALSE;
-
-	FileLength = GetFileSize( hFile , NULL );
-	SetFilePointer( hFile , FileLength , NULL , FILE_BEGIN );
-	WriteFile( hFile , szBuff , lstrlen(szBuff) , &dwAcess , NULL );
-	CloseHandle( hFile );
+	Priston::Persistence::FileWriteQueue::Instance().Append( "" , szFileName , std::string( szBuff , lstrlen(szBuff) ) );
 
 	return TRUE;
 }
@@ -27826,20 +27746,19 @@ char *szRecordCollectDirectory = "CollMoney";
 //기부금 파일로 기록
 int RecordCollectMoney( rsPLAYINFO *lpPlayInfo , int Money )
 {
-	HANDLE	hFile;
-	DWORD	dwAcess;
-	DWORD	FileLength;
 	SYSTEMTIME	st;
 	char	szFileName[128];
 	char	szBuff[256];
 	int		TotalMoney = 0;
 	FILE	*fp;
 
-	CreateDirectory( szRecordCollectDirectory , NULL );			//디렉토리 생성
+	CreateDirectory( szRecordCollectDirectory , NULL );
 	GetLocalTime( &st );
 
 	wsprintf( szFileName ,filenameCollectMoney, szRecordCollectDirectory , st.wMonth , st.wDay );
 
+	// The total is read and rewritten here, after the lines still queued for the file.
+	Priston::Persistence::FileWriteQueue::Instance().Flush( szFileName );
 	//토탈 금액 로딩
 	fp = fopen( szFileName , "rb" );
 	if ( fp ) {
@@ -27864,13 +27783,7 @@ int RecordCollectMoney( rsPLAYINFO *lpPlayInfo , int Money )
 		st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 		lpPlayInfo->lpsmSock->szIPAddr , Money , TotalMoney );
 
-	hFile = CreateFile( szFileName , GENERIC_WRITE , FILE_SHARE_READ|FILE_SHARE_WRITE, NULL, OPEN_ALWAYS , FILE_ATTRIBUTE_NORMAL , NULL );
-	if ( hFile==INVALID_HANDLE_VALUE ) return FALSE;
-
-	FileLength = GetFileSize( hFile , NULL );
-	SetFilePointer( hFile , FileLength , NULL , FILE_BEGIN );
-	WriteFile( hFile , szBuff , lstrlen(szBuff) , &dwAcess , NULL );
-	CloseHandle( hFile );
+	Priston::Persistence::FileWriteQueue::Instance().Append( "" , szFileName , std::string( szBuff , lstrlen(szBuff) ) );
 
 	return TRUE;
 }
@@ -27879,9 +27792,6 @@ int RecordCollectMoney( rsPLAYINFO *lpPlayInfo , int Money )
 //돈 기록 파일로 남김
 int RecordHackLogMoney( smCHAR_INFO *lpCharInfo )
 {
-	HANDLE	hFile;
-	DWORD	dwAcess;
-	DWORD	FileLength;
 	SYSTEMTIME	st;
 	char	szFileName[128];
 	char	szBuff[256];
@@ -27892,19 +27802,12 @@ int RecordHackLogMoney( smCHAR_INFO *lpCharInfo )
 	GetLocalTime( &st );
 	wsprintf( szFileName , filenameHackLogMoney , HackLogDirectory , st.wMonth , st.wDay );
 
-	CreateDirectory( HackLogDirectory , NULL );			//디렉토리 생성
 
 	wsprintf( szBuff, msgHackMoney , 
 			st.wHour, st.wMinute , st.wSecond , 
 			lpCharInfo->szName, lpCharInfo->Level , lpCharInfo->Money );
 
-	hFile = CreateFile( szFileName , GENERIC_WRITE , FILE_SHARE_READ|FILE_SHARE_WRITE, NULL, OPEN_ALWAYS , FILE_ATTRIBUTE_NORMAL , NULL );
-	if ( hFile==INVALID_HANDLE_VALUE ) return FALSE;
-
-	FileLength = GetFileSize( hFile , NULL );
-	SetFilePointer( hFile , FileLength , NULL , FILE_BEGIN );
-	WriteFile( hFile , szBuff , lstrlen(szBuff) , &dwAcess , NULL );
-	CloseHandle( hFile );
+	Priston::Persistence::FileWriteQueue::Instance().Append( HackLogDirectory , szFileName , std::string( szBuff , lstrlen(szBuff) ) );
 
 
 	return TRUE;
@@ -27915,9 +27818,6 @@ int RecordHackLogMoney( smCHAR_INFO *lpCharInfo )
 //고가의 아이템 입수 기록 파일로 남김
 int RecordGetHighItem( rsPLAYINFO *lpPlayInfo , STG_ITEMS *lpStgItem )
 {
-	HANDLE	hFile;
-	DWORD	dwAcess;
-	DWORD	FileLength;
 	SYSTEMTIME	st;
 	char	szFileName[128];
 	char	szBuff[256];
@@ -27928,7 +27828,6 @@ int RecordGetHighItem( rsPLAYINFO *lpPlayInfo , STG_ITEMS *lpStgItem )
 	GetLocalTime( &st );
 	wsprintf( szFileName , filenameGetHighItem , HackLogDirectory , st.wMonth , st.wDay );
 
-	CreateDirectory( HackLogDirectory , NULL );			//디렉토리 생성
 
 	wsprintf( szBuff,msgHighItem, 
 			st.wHour, st.wMinute , st.wSecond , 
@@ -27940,13 +27839,7 @@ int RecordGetHighItem( rsPLAYINFO *lpPlayInfo , STG_ITEMS *lpStgItem )
 			lpStgItem->Item.ItemInfo.JobCodeMask,
 			lpStgItem->BeginMode );
 
-	hFile = CreateFile( szFileName , GENERIC_WRITE , FILE_SHARE_READ|FILE_SHARE_WRITE, NULL, OPEN_ALWAYS , FILE_ATTRIBUTE_NORMAL , NULL );
-	if ( hFile==INVALID_HANDLE_VALUE ) return FALSE;
-
-	FileLength = GetFileSize( hFile , NULL );
-	SetFilePointer( hFile , FileLength , NULL , FILE_BEGIN );
-	WriteFile( hFile , szBuff , lstrlen(szBuff) , &dwAcess , NULL );
-	CloseHandle( hFile );
+	Priston::Persistence::FileWriteQueue::Instance().Append( HackLogDirectory , szFileName , std::string( szBuff , lstrlen(szBuff) ) );
 
 	return TRUE;
 }
@@ -27956,9 +27849,6 @@ int RecordGetHighItem( rsPLAYINFO *lpPlayInfo , STG_ITEMS *lpStgItem )
 //캐릭터 제거 기록 파일로 남김
 int RecordDeleteCharacter( char *szID , char *szIP, smCHAR_INFO *lpCharInfo )
 {
-	HANDLE	hFile;
-	DWORD	dwAcess;
-	DWORD	FileLength;
 	SYSTEMTIME	st;
 	char	szFileName[128];
 	char	szBuff[256];
@@ -27968,20 +27858,13 @@ int RecordDeleteCharacter( char *szID , char *szIP, smCHAR_INFO *lpCharInfo )
 	GetLocalTime( &st );
 	wsprintf( szFileName , filenameDeleteCharacter , LogDirectory , st.wMonth , st.wDay );
 
-	CreateDirectory( LogDirectory , NULL );			//디렉토리 생성
 
 	wsprintf( szBuff,msgCharDelete1, 
 			st.wHour, st.wMinute , st.wSecond , 
 			szID , lpCharInfo->szName, szIP , lpCharInfo->Level, 
 			lpCharInfo->Exp, lpCharInfo->Money );
 
-	hFile = CreateFile( szFileName , GENERIC_WRITE , FILE_SHARE_READ|FILE_SHARE_WRITE, NULL, OPEN_ALWAYS , FILE_ATTRIBUTE_NORMAL , NULL );
-	if ( hFile==INVALID_HANDLE_VALUE ) return FALSE;
-
-	FileLength = GetFileSize( hFile , NULL );
-	SetFilePointer( hFile , FileLength , NULL , FILE_BEGIN );
-	WriteFile( hFile , szBuff , lstrlen(szBuff) , &dwAcess , NULL );
-	CloseHandle( hFile );
+	Priston::Persistence::FileWriteQueue::Instance().Append( LogDirectory , szFileName , std::string( szBuff , lstrlen(szBuff) ) );
 
 	return TRUE;
 }
@@ -27989,9 +27872,6 @@ int RecordDeleteCharacter( char *szID , char *szIP, smCHAR_INFO *lpCharInfo )
 //캐릭터 제거 기록 파일로 남김
 int RecordDeleteCharacterError( char *szID , char *szName )
 {
-	HANDLE	hFile;
-	DWORD	dwAcess;
-	DWORD	FileLength;
 	SYSTEMTIME	st;
 	char	szFileName[128];
 	char	szBuff[256];
@@ -27999,19 +27879,12 @@ int RecordDeleteCharacterError( char *szID , char *szName )
 	GetLocalTime( &st );
 	wsprintf( szFileName ,filenameDeleteCharactererror, LogDirectory , st.wMonth , st.wDay );
 
-	CreateDirectory( LogDirectory , NULL );			//디렉토리 생성
 
 	wsprintf( szBuff,msgCharDelete2, 
 			st.wHour, st.wMinute , st.wSecond , 
 			szID , szName );
 
-	hFile = CreateFile( szFileName , GENERIC_WRITE , FILE_SHARE_READ|FILE_SHARE_WRITE, NULL, OPEN_ALWAYS , FILE_ATTRIBUTE_NORMAL , NULL );
-	if ( hFile==INVALID_HANDLE_VALUE ) return FALSE;
-
-	FileLength = GetFileSize( hFile , NULL );
-	SetFilePointer( hFile , FileLength , NULL , FILE_BEGIN );
-	WriteFile( hFile , szBuff , lstrlen(szBuff) , &dwAcess , NULL );
-	CloseHandle( hFile );
+	Priston::Persistence::FileWriteQueue::Instance().Append( LogDirectory , szFileName , std::string( szBuff , lstrlen(szBuff) ) );
 
 	return TRUE;
 }
@@ -28023,9 +27896,6 @@ int RecordBlackUser( char *szID , DWORD dwTime  )
 {
 #ifdef _W_SERVER
 
-	HANDLE	hFile;
-	DWORD	dwAcess;
-	DWORD	FileLength;
 	SYSTEMTIME	st;
 	char	szFileName[128];
 	char	szBuff[256];
@@ -28036,19 +27906,12 @@ int RecordBlackUser( char *szID , DWORD dwTime  )
 	GetLocalTime( &st );
 	wsprintf( szFileName , filenameBlackUser , LogDirectory , st.wMonth , st.wDay );
 
-	CreateDirectory( LogDirectory , NULL );			//디렉토리 생성
 
 	wsprintf( szBuff,msgBlackUser,
 			st.wHour, st.wMinute , st.wSecond , 
 			szID , dwTime/(1000*60) );
 
-	hFile = CreateFile( szFileName , GENERIC_WRITE , FILE_SHARE_READ|FILE_SHARE_WRITE, NULL, OPEN_ALWAYS , FILE_ATTRIBUTE_NORMAL , NULL );
-	if ( hFile==INVALID_HANDLE_VALUE ) return FALSE;
-
-	FileLength = GetFileSize( hFile , NULL );
-	SetFilePointer( hFile , FileLength , NULL , FILE_BEGIN );
-	WriteFile( hFile , szBuff , lstrlen(szBuff) , &dwAcess , NULL );
-	CloseHandle( hFile );
+	Priston::Persistence::FileWriteQueue::Instance().Append( LogDirectory , szFileName , std::string( szBuff , lstrlen(szBuff) ) );
 
 #endif
 
@@ -28058,9 +27921,6 @@ int RecordBlackUser( char *szID , DWORD dwTime  )
 // pluto 제련 아이템 기록
 int RecordSmeltingItem( rsPLAYINFO *lpPlayInfo , sITEMINFO *lpSmeltingItem )
 {
-	HANDLE	hFile;
-	DWORD	dwAcess;
-	DWORD	FileLength;
 	SYSTEMTIME	st;
 	char	szFileName[128];
 	char	szBuff[256];
@@ -28079,25 +27939,14 @@ int RecordSmeltingItem( rsPLAYINFO *lpPlayInfo , sITEMINFO *lpSmeltingItem )
 		lpSmeltingItem->ItemHeader.Head , lpSmeltingItem->ItemHeader.dwChkSum , lpSmeltingItem->ItemHeader.dwTime );
 
 
-	hFile = CreateFile( szFileName , GENERIC_WRITE , FILE_SHARE_READ|FILE_SHARE_WRITE, NULL, OPEN_ALWAYS , FILE_ATTRIBUTE_NORMAL , NULL );
-	if( hFile==INVALID_HANDLE_VALUE )
-	{
-		return FALSE;
-	}
 
-	FileLength = GetFileSize( hFile , NULL );
-	SetFilePointer( hFile , FileLength , NULL , FILE_BEGIN );
-	WriteFile( hFile , szBuff , lstrlen(szBuff) , &dwAcess , NULL );
-	CloseHandle( hFile );
+	Priston::Persistence::FileWriteQueue::Instance().Append( "" , szFileName , std::string( szBuff , lstrlen(szBuff) ) );
 
 	return TRUE;
 }
 // pluto 제작 아이템 기록
 int RecordManufactureItem( rsPLAYINFO *lpPlayInfo, sITEMINFO *lpManufactureItem )
 {
-	HANDLE	hFile;
-	DWORD	dwAcess;
-	DWORD	FileLength;
 	SYSTEMTIME	st;
 	char	szFileName[128];
 	char	szBuff[256];
@@ -28116,16 +27965,8 @@ int RecordManufactureItem( rsPLAYINFO *lpPlayInfo, sITEMINFO *lpManufactureItem 
 		lpManufactureItem->ItemHeader.Head , lpManufactureItem->ItemHeader.dwChkSum , lpManufactureItem->ItemHeader.dwTime );
 
 
-	hFile = CreateFile( szFileName , GENERIC_WRITE , FILE_SHARE_READ|FILE_SHARE_WRITE, NULL, OPEN_ALWAYS , FILE_ATTRIBUTE_NORMAL , NULL );
-	if( hFile==INVALID_HANDLE_VALUE )
-	{
-		return FALSE;
-	}
 
-	FileLength = GetFileSize( hFile , NULL );
-	SetFilePointer( hFile , FileLength , NULL , FILE_BEGIN );
-	WriteFile( hFile , szBuff , lstrlen(szBuff) , &dwAcess , NULL );
-	CloseHandle( hFile );
+	Priston::Persistence::FileWriteQueue::Instance().Append( "" , szFileName , std::string( szBuff , lstrlen(szBuff) ) );
 
 	return TRUE;
 }
@@ -28133,9 +27974,6 @@ int RecordManufactureItem( rsPLAYINFO *lpPlayInfo, sITEMINFO *lpManufactureItem 
 // 석지용 - 믹스쳐 리셋 템 저장
 int RecordMixtureResetItem( rsPLAYINFO *lpPlayInfo, sITEMINFO *lpMixtureResetItem )
 {
-	HANDLE	hFile;
-	DWORD	dwAcess;
-	DWORD	FileLength;
 	SYSTEMTIME	st;
 	char	szFileName[128];
 	char	szBuff[256];
@@ -28154,16 +27992,8 @@ int RecordMixtureResetItem( rsPLAYINFO *lpPlayInfo, sITEMINFO *lpMixtureResetIte
 		lpMixtureResetItem->ItemHeader.Head , lpMixtureResetItem->ItemHeader.dwChkSum , lpMixtureResetItem->ItemHeader.dwTime );
 
 
-	hFile = CreateFile( szFileName , GENERIC_WRITE , FILE_SHARE_READ|FILE_SHARE_WRITE, NULL, OPEN_ALWAYS , FILE_ATTRIBUTE_NORMAL , NULL );
-	if( hFile==INVALID_HANDLE_VALUE )
-	{
-		return FALSE;
-	}
 
-	FileLength = GetFileSize( hFile , NULL );
-	SetFilePointer( hFile , FileLength , NULL , FILE_BEGIN );
-	WriteFile( hFile , szBuff , lstrlen(szBuff) , &dwAcess , NULL );
-	CloseHandle( hFile );
+	Priston::Persistence::FileWriteQueue::Instance().Append( "" , szFileName , std::string( szBuff , lstrlen(szBuff) ) );
 
 	return TRUE;
 }
@@ -28172,9 +28002,6 @@ int RecordMixtureResetItem( rsPLAYINFO *lpPlayInfo, sITEMINFO *lpMixtureResetIte
 // 장별 - 영화 혈투
 int RecordMovieBloodyBattleItem( rsPLAYINFO *lpPlayInfo, sITEMINFO *lpMovieBloodyBattleItem )
 {
-	HANDLE	hFile;
-	DWORD	dwAcess;
-	DWORD	FileLength;
 	SYSTEMTIME	st;
 	char	szFileName[128];
 	char	szBuff[256];
@@ -28184,7 +28011,6 @@ int RecordMovieBloodyBattleItem( rsPLAYINFO *lpPlayInfo, sITEMINFO *lpMovieBlood
 		return FALSE;
 	}
 
-	CreateDirectory( EventLogDirectory , NULL );			//디렉토리 생성
 
 	GetLocalTime( &st );
 	wsprintf( szFileName , filenameMovieBloodyBattleItem , EventLogDirectory , st.wMonth , st.wDay );
@@ -28194,16 +28020,8 @@ int RecordMovieBloodyBattleItem( rsPLAYINFO *lpPlayInfo, sITEMINFO *lpMovieBlood
 		lpPlayInfo->lpsmSock->szIPAddr);
 
 
-	hFile = CreateFile( szFileName , GENERIC_WRITE , FILE_SHARE_READ|FILE_SHARE_WRITE, NULL, OPEN_ALWAYS , FILE_ATTRIBUTE_NORMAL , NULL );
-	if( hFile==INVALID_HANDLE_VALUE )
-	{
-		return FALSE;
-	}
 
-	FileLength = GetFileSize( hFile , NULL );
-	SetFilePointer( hFile , FileLength , NULL , FILE_BEGIN );
-	WriteFile( hFile , szBuff , lstrlen(szBuff) , &dwAcess , NULL );
-	CloseHandle( hFile );
+	Priston::Persistence::FileWriteQueue::Instance().Append( EventLogDirectory , szFileName , std::string( szBuff , lstrlen(szBuff) ) );
 
 	return TRUE;
 }
@@ -31124,9 +30942,6 @@ int	rsDisconnectSystemLine( smWINSOCK *lpsmSock )
 //운영자 명령 사용기록
 int	rsSaveAdminCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand , int Level )
 {
-	HANDLE	hFile;
-	DWORD	dwAcess;
-	DWORD	FileLength;
 	SYSTEMTIME	st;
 	char	szFileName[128];
 	char	szBuff[256];
@@ -31134,7 +30949,6 @@ int	rsSaveAdminCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand , int Level
 
 	if ( !lpPlayInfo->lpsmSock ) return FALSE;
 
-	CreateDirectory( AdminLogDirectory , NULL );			//디렉토리 생성
 
 	GetLocalTime( &st );
 
@@ -31147,13 +30961,7 @@ int	rsSaveAdminCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand , int Level
 
 	wsprintf( szFileName , "%s\\(Admin)%d-%d.log" , AdminLogDirectory , st.wMonth , st.wDay );
 
-	hFile = CreateFile( szFileName , GENERIC_WRITE , FILE_SHARE_READ|FILE_SHARE_WRITE, NULL, OPEN_ALWAYS , FILE_ATTRIBUTE_NORMAL , NULL );
-	if ( hFile==INVALID_HANDLE_VALUE ) return FALSE;
-
-	FileLength = GetFileSize( hFile , NULL );
-	SetFilePointer( hFile , FileLength , NULL , FILE_BEGIN );
-	WriteFile( hFile , szBuff , len , &dwAcess , NULL );
-	CloseHandle( hFile );
+	Priston::Persistence::FileWriteQueue::Instance().Append( AdminLogDirectory , szFileName , std::string( szBuff , len ) );
 
 
 	return TRUE;
@@ -31241,9 +31049,6 @@ int	rsCheckAdminPlayer( rsPLAYINFO *lpPlayInfo )
 //클랜 머니 기록
 int	rsClanMoneyLog( rsPLAYINFO *lpPlayInfo , int Money , int RestMoney )
 {
-	HANDLE	hFile;
-	DWORD	dwAcess;
-	DWORD	FileLength;
 	SYSTEMTIME	st;
 	char	szFileName[128];
 	char	szBuff[256];
@@ -31251,7 +31056,6 @@ int	rsClanMoneyLog( rsPLAYINFO *lpPlayInfo , int Money , int RestMoney )
 
 	if ( !lpPlayInfo->lpsmSock ) return FALSE;
 
-	CreateDirectory( HackLogDirectory , NULL );			//디렉토리 생성
 
 	GetLocalTime( &st );
 
@@ -31264,13 +31068,7 @@ int	rsClanMoneyLog( rsPLAYINFO *lpPlayInfo , int Money , int RestMoney )
 
 	wsprintf( szFileName , "%s\\(ClanMoney)%d-%d.log" , HackLogDirectory , st.wMonth , st.wDay );
 
-	hFile = CreateFile( szFileName , GENERIC_WRITE , FILE_SHARE_READ|FILE_SHARE_WRITE, NULL, OPEN_ALWAYS , FILE_ATTRIBUTE_NORMAL , NULL );
-	if ( hFile==INVALID_HANDLE_VALUE ) return FALSE;
-
-	FileLength = GetFileSize( hFile , NULL );
-	SetFilePointer( hFile , FileLength , NULL , FILE_BEGIN );
-	WriteFile( hFile , szBuff , len , &dwAcess , NULL );
-	CloseHandle( hFile );
+	Priston::Persistence::FileWriteQueue::Instance().Append( HackLogDirectory , szFileName , std::string( szBuff , len ) );
 
 
 	return TRUE;
@@ -33529,9 +33327,6 @@ int	rsOpenSiegeCastleItem( DWORD dwItemCode , int x, int y, int z , rsPLAYINFO *
 //공성전 점수 로그
 int RecordBlessCastleLog( rsUSER_LIST_TOP10 *lpUserListDamageTop10 )
 {
-	HANDLE	hFile;
-	DWORD	dwAcess;
-	DWORD	FileLength;
 	SYSTEMTIME	st;
 	char	szFileName[128];
 	char	szBuff[256];
@@ -33580,15 +33375,8 @@ int RecordBlessCastleLog( rsUSER_LIST_TOP10 *lpUserListDamageTop10 )
 	}
 
 
-	CreateDirectory( DebugLogDirectory , NULL );			//디렉토리 생성
 
-	hFile = CreateFile( szFileName , GENERIC_WRITE , FILE_SHARE_READ|FILE_SHARE_WRITE, NULL, OPEN_ALWAYS , FILE_ATTRIBUTE_NORMAL , NULL );
-	if ( hFile==INVALID_HANDLE_VALUE ) return FALSE;
-
-	FileLength = GetFileSize( hFile , NULL );
-	SetFilePointer( hFile , FileLength , NULL , FILE_BEGIN );
-	WriteFile( hFile , szBuff2 , lstrlen(szBuff2) , &dwAcess , NULL );
-	CloseHandle( hFile );
+	Priston::Persistence::FileWriteQueue::Instance().Append( DebugLogDirectory , szFileName , std::string( szBuff2 , lstrlen(szBuff2) ) );
 
 	return TRUE;
 }
@@ -33596,9 +33384,6 @@ int RecordBlessCastleLog( rsUSER_LIST_TOP10 *lpUserListDamageTop10 )
 //공성전 설정 변경 로그
 int RecordBlessCastleSetup( rsPLAYINFO *lpPlayInfo , smTRANS_BLESSCASTLE *lpBlessCastleSetup )
 {
-	HANDLE	hFile;
-	DWORD	dwAcess;
-	DWORD	FileLength;
 	SYSTEMTIME	st;
 	char	szFileName[128];
 	char	szBuff[256];
@@ -33620,15 +33405,8 @@ int RecordBlessCastleSetup( rsPLAYINFO *lpPlayInfo , smTRANS_BLESSCASTLE *lpBles
 		lpBlessCastleSetup->ClanSkill );
 
 
-	CreateDirectory( DebugLogDirectory , NULL );			//디렉토리 생성
 
-	hFile = CreateFile( szFileName , GENERIC_WRITE , FILE_SHARE_READ|FILE_SHARE_WRITE, NULL, OPEN_ALWAYS , FILE_ATTRIBUTE_NORMAL , NULL );
-	if ( hFile==INVALID_HANDLE_VALUE ) return FALSE;
-
-	FileLength = GetFileSize( hFile , NULL );
-	SetFilePointer( hFile , FileLength , NULL , FILE_BEGIN );
-	WriteFile( hFile , szBuff2 , lstrlen(szBuff2) , &dwAcess , NULL );
-	CloseHandle( hFile );
+	Priston::Persistence::FileWriteQueue::Instance().Append( DebugLogDirectory , szFileName , std::string( szBuff2 , lstrlen(szBuff2) ) );
 
 	return TRUE;
 }
