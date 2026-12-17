@@ -14,6 +14,7 @@ struct POINT3D;
 #include <filesystem>
 #include <vector>
 #include <optional>
+#include <string>
 
 namespace smLib3d { class Model; class Pose; struct Matrix; }
 namespace Priston::World { class Stage; }
@@ -97,6 +98,34 @@ private:
     UiImage pixels_;
 };
 
+// The text of one name plate or chat balloon, recorded instead of drawn: runs at screen positions, each with the font
+// and colour selected when it was added. RenderDevice::DrawUiTextLabel draws it from a cache keyed by its content.
+class UiTextLabel
+{
+public:
+    void Font(HFONT font) { font_ = font; }
+    void Color(COLORREF color) { color_ = color; }
+    void Text(int x, int y, const char* text, int length)
+    {
+        if(text && length > 0)
+            runs_.push_back({x, y, font_, color_, std::string(text, static_cast<std::size_t>(length))});
+    }
+    bool Empty() const { return runs_.empty(); }
+
+private:
+    friend class RenderDevice;
+    struct Run
+    {
+        int x, y;
+        HFONT font;
+        COLORREF color;
+        std::string text;
+    };
+    std::vector<Run> runs_;
+    HFONT font_ = nullptr;
+    COLORREF color_ = 0;
+};
+
 // How a backdrop model shows: as painted, as the physical sky in place of its
 // texture (keeping its coverage and fade), or as painted scenery seen through
 // the physical sky's air.
@@ -171,6 +200,16 @@ public:
     HRESULT FillUiRectangle(const RECT* destination, std::uint32_t rgb);
     HRESULT GetUiTextDC(HDC* context);
     HRESULT ReleaseUiTextDC(HDC context);
+    // A small DC of its own for measuring text (GetTextExtentPoint32): a session of the screen text canvas clears and
+    // copies its last label's area.
+    HRESULT GetUiMeasureDC(HDC* context);
+    HRESULT ReleaseUiMeasureDC(HDC context);
+    // Draws a label's text from a cache keyed by its runs (positions relative to the label's top-left run, fonts,
+    // colours, texts): a label is rasterized and uploaded once and drawn as an image after that. Labels not drawn for
+    // kUiTextLabelIdleFrames presents are released, and at most kUiTextLabelLimit are kept.
+    HRESULT DrawUiTextLabel(const UiTextLabel& label);
+    static constexpr DWORD kUiTextLabelIdleFrames = 300;
+    static constexpr std::size_t kUiTextLabelLimit = 512;
     void ClearViewport(Priston::Render::ClearTarget target);
     void BeginScene();
     void EndScene();

@@ -15,6 +15,9 @@ extern int	dsDrawOffset_Y;
 
 
 int dsTextLineOut( HDC hdc , int x, int y, LPCTSTR lpszString , int nCount );		//문자열 출력
+class UiTextLabel;
+// The same text into a label (RenderDevice::DrawUiTextLabel), with the same draw offset.
+int dsTextLineOut( UiTextLabel &label , int x, int y, LPCTSTR lpszString , int nCount );
 int dsGetDrawOffset( int *sx , int *sy );		//메뉴 좌표 보정
 int dsMenuCursorPos( POINT *lpCursorPos , int Mode );	//메뉴커서 시물레이션
 

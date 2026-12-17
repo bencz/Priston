@@ -821,19 +821,17 @@ void HoMessage::DrawClanName( int x, int y, char *clanName )
 	HoDrawTexImage( ClanBoxImage[ 2 ], float( x + 16 ) + ( float )( length + 1 )*5.5f, ( float )y, 16.f, 14.f, 0.f, 0.f, 16.f, 14.f, 255 );
 	renderDevice.EndScene();
 
-	HDC hdc;
-	renderDevice.GetUiTextDC(&hdc);
+	UiTextLabel label;
 	if ( sinFont != NULL )
-		SelectObject( hdc, sinFont );
+		label.Font( sinFont );
 
-	SetBkMode( hdc, TRANSPARENT );
-	SetTextColor( hdc, RGB( 0, 0, 0 ) );
-	dsTextLineOut( hdc, x + 15, y + 3, clanName, lstrlen( clanName ) );
+	label.Color( RGB( 0, 0, 0 ) );
+	dsTextLineOut( label, x + 15, y + 3, clanName, lstrlen( clanName ) );
 
-	SetTextColor( hdc, RGB( 230, 255, 160 ) );
-	dsTextLineOut( hdc, x + 15, y + 2, clanName, lstrlen( clanName ) );
+	label.Color( RGB( 230, 255, 160 ) );
+	dsTextLineOut( label, x + 15, y + 2, clanName, lstrlen( clanName ) );
 
-	renderDevice.ReleaseUiTextDC(hdc);
+	renderDevice.DrawUiTextLabel( label );
 }
 
 void HoMessage::DrawClanMark( UiImageHandle clanMark, char *clanName, int x, int y, BOOL frameFlag )
@@ -909,34 +907,32 @@ void HoMessage::DrawTwoLineMessage( int x, int y, char *message1, char *message2
 	if ( bellaMarkIndex != -1 )
 		DrawBellaIcon( x + 3 * messageWidth - 6, y - 30, bellaMarkIndex );
 
-	HDC hdc;
-	renderDevice.GetUiTextDC(&hdc);
+	UiTextLabel label;
 	if ( hFont != NULL )
-		SelectObject( hdc, hFont );
-	SetBkMode( hdc, TRANSPARENT );
+		label.Font( hFont );
 
 	if ( color1 == 0 )
-		SetTextColor( hdc, RGB( 255, 255, 255 ) );
+		label.Color( RGB( 255, 255, 255 ) );
 	else
-		SetTextColor( hdc, color1 );
+		label.Color( color1 );
 
 	if ( messageTempLen1 > 1 )
 	{
 		if ( clanMark == NULL )
-			dsTextLineOut( hdc, x + 9 + messageWidth * 6 / 2 - messageTempLen1 * 6 / 2, y + 5 + 2, MessageOne, messageTempLen1 );
+			dsTextLineOut( label, x + 9 + messageWidth * 6 / 2 - messageTempLen1 * 6 / 2, y + 5 + 2, MessageOne, messageTempLen1 );
 		else
-			dsTextLineOut( hdc, x + 9 + 6 * 3, y + 5 + 2, MessageOne, messageTempLen1 );
+			dsTextLineOut( label, x + 9 + 6 * 3, y + 5 + 2, MessageOne, messageTempLen1 );
 	}
 
 	if ( color2 == 0 )
-		SetTextColor( hdc, RGB( 255, 255, 255 ) );
+		label.Color( RGB( 255, 255, 255 ) );
 	else
-		SetTextColor( hdc, color2 );
+		label.Color( color2 );
 
 	if ( messageTempLen2 > 0 )
-		dsTextLineOut( hdc, x + 9 + messageWidth * 6 / 2 - messageTempLen2 * 6 / 2, y + 5 + 2 + 16, MessageTwo, messageTempLen2 );
+		dsTextLineOut( label, x + 9 + messageWidth * 6 / 2 - messageTempLen2 * 6 / 2, y + 5 + 2 + 16, MessageTwo, messageTempLen2 );
 
-	renderDevice.ReleaseUiTextDC(hdc);
+	renderDevice.DrawUiTextLabel( label );
 
 
 	if ( clanMark != NULL )
@@ -1128,7 +1124,7 @@ int HoMessage::textarrange( char *teststr, bool clanm )
 	if (!teststr)
 		return 0;
 	HDC layoutDC;
-	renderDevice.GetUiTextDC(&layoutDC);
+	renderDevice.GetUiMeasureDC(&layoutDC);
 	HGDIOBJ oldFont = hFont ? SelectObject(layoutDC, hFont) : nullptr;
 	const std::string content = clanm ? std::string("    ") + teststr : std::string(teststr);
 	const auto measure = [layoutDC](const char* value, int length) {
@@ -1147,7 +1143,7 @@ int HoMessage::textarrange( char *teststr, bool clanm )
 	}
 	if (oldFont)
 		SelectObject(layoutDC, oldFont);
-	renderDevice.ReleaseUiTextDC(layoutDC);
+	renderDevice.ReleaseUiMeasureDC(layoutDC);
 	return static_cast<int>(lines.size());
 	int		len = 0;
 	int		array1 = 0;
@@ -1261,13 +1257,11 @@ void HoMessage::DrawClanMessage( int x, int y, char *message, int lineSize, DWOR
 	//y -= messageHeight*14+8*2+8;
 	DrawClanMessageFrame( x, y, messageWidth, messageHeight );
 
-	HDC hdc;
-	renderDevice.GetUiTextDC(&hdc);
+	UiTextLabel label;
 	if ( hFont != NULL )
 
-		SelectObject( hdc, hFont );
-	SetBkMode( hdc, TRANSPARENT );
-	SetTextColor( hdc, color );
+		label.Font( hFont );
+	label.Color( color );
 
 	if ( lineSize > 10 )
 	{
@@ -1323,7 +1317,7 @@ void HoMessage::DrawClanMessage( int x, int y, char *message, int lineSize, DWOR
 			{
 				buffer[ end - start ] = message[ end ];
 			}
-			dsTextLineOut( hdc, x + 11, y + 13 + m * 14, buffer, lstrlen( buffer ) );
+			dsTextLineOut( label, x + 11, y + 13 + m * 14, buffer, lstrlen( buffer ) );
 
 			if ( message[ end ] != NULL )
 			{
@@ -1335,9 +1329,9 @@ void HoMessage::DrawClanMessage( int x, int y, char *message, int lineSize, DWOR
 		}
 	}
 	else
-		dsTextLineOut( hdc, x + 11, y + 13, message, lstrlen( message ) );
+		dsTextLineOut( label, x + 11, y + 13, message, lstrlen( message ) );
 
-	renderDevice.ReleaseUiTextDC(hdc);
+	renderDevice.DrawUiTextLabel( label );
 
 }
 void HoMessage::DrawCharacterMessage( int x, int y, char *message, int lineSize, UiImageHandle clanMark, char *clanName, DWORD color1, BOOL selected, int bellaMarkIndex )
@@ -1422,7 +1416,7 @@ void HoMessage::DrawCharacterMessage( int x, int y, char *message, int lineSize,
 	int messageHeight = 1;
 
 	HDC hdc;
-	renderDevice.GetUiTextDC(&hdc);
+	renderDevice.GetUiMeasureDC(&hdc);
 	if ( hFont != NULL )
 		SelectObject( hdc, hFont );
 	SetBkMode( hdc, TRANSPARENT );
@@ -1437,7 +1431,7 @@ void HoMessage::DrawCharacterMessage( int x, int y, char *message, int lineSize,
 		if ( textsize.x < sizecheck.cx ) textsize.x = sizecheck.cx;
 		if ( textsize.y < sizecheck.cy ) textsize.y = sizecheck.cy;
 	}
-	renderDevice.ReleaseUiTextDC(hdc);
+	renderDevice.ReleaseUiMeasureDC(hdc);
 	//중국
 
 	if ( MessageFlag || CharNameFlag )
@@ -1497,21 +1491,20 @@ void HoMessage::DrawCharacterMessage( int x, int y, char *message, int lineSize,
 	}
 
 	// 중국
-	renderDevice.GetUiTextDC(&hdc);
+	UiTextLabel label;
 	if ( hFont != NULL )
-		SelectObject( hdc, hFont );
-	SetBkMode( hdc, TRANSPARENT );
+		label.Font( hFont );
 
 	if ( CharNameFlag == false )
 	{
 		if ( color1 == 0 )
-			SetTextColor( hdc, RGB( 255, 255, 255 ) );
+			label.Color( RGB( 255, 255, 255 ) );
 		else
-			SetTextColor( hdc, color1 );
+			label.Color( color1 );
 	}
 	else
 	{
-		SetTextColor( hdc, RGB( 255, 255, 255 ) );
+		label.Color( RGB( 255, 255, 255 ) );
 	}
 
 	if ( MessageFlag )
@@ -1519,7 +1512,7 @@ void HoMessage::DrawCharacterMessage( int x, int y, char *message, int lineSize,
 		//중국
 		for ( int m = 0; m < linesize; m++ )
 		{
-			TextOut( hdc, x + 9, y + 5 + m*std::max( 16, static_cast<int>( textsize.y ) ) + 2, textdata[ m ], lstrlen( textdata[ m ] ) );
+			label.Text( x + 9, y + 5 + m*std::max( 16, static_cast<int>( textsize.y ) ) + 2, textdata[ m ], lstrlen( textdata[ m ] ) );
 		}
 	}
 
@@ -1528,17 +1521,17 @@ void HoMessage::DrawCharacterMessage( int x, int y, char *message, int lineSize,
 	{
 		if ( color1 == 0 )
 			//TextSetColor(RGB(255, 220, 100));
-			SetTextColor( hdc, RGB( 255, 220, 100 ) );
+			label.Color( RGB( 255, 220, 100 ) );
 		else
 			//TextSetColor(color1);
-			SetTextColor( hdc, color1 );
+			label.Color( color1 );
 
 		//중국
-		TextOut( hdc, x + 9, y + 5 + 2, cname, lstrlen( cname ) );
+		label.Text( x + 9, y + 5 + 2, cname, lstrlen( cname ) );
 	}
 
 	//TextReleaseDC();
-	renderDevice.ReleaseUiTextDC(hdc);
+	renderDevice.DrawUiTextLabel( label );
 }
 
 void HoMessage::DrawShopSellMessage( int x, int y, char *message, int lineSize, UiImageHandle clanMark, DWORD color1, BOOL selected )
@@ -1623,7 +1616,7 @@ void HoMessage::DrawShopSellMessage( int x, int y, char *message, int lineSize, 
 
 	//중국
 	HDC hdc;
-	renderDevice.GetUiTextDC(&hdc);
+	renderDevice.GetUiMeasureDC(&hdc);
 	if ( hFont != NULL )
 		SelectObject( hdc, hFont );
 	SetBkMode( hdc, TRANSPARENT );
@@ -1638,7 +1631,7 @@ void HoMessage::DrawShopSellMessage( int x, int y, char *message, int lineSize, 
 		if ( textsize.x < sizecheck.cx ) textsize.x = sizecheck.cx;
 		if ( textsize.y < sizecheck.cy ) textsize.y = sizecheck.cy;
 	}
-	renderDevice.ReleaseUiTextDC(hdc);
+	renderDevice.ReleaseUiMeasureDC(hdc);
 
 	if ( MessageFlag || CharNameFlag )
 	{
@@ -1693,21 +1686,20 @@ void HoMessage::DrawShopSellMessage( int x, int y, char *message, int lineSize, 
 
 	//중국
 
-	renderDevice.GetUiTextDC(&hdc);
+	UiTextLabel label;
 	if ( hFont != NULL )
-		SelectObject( hdc, hFont );
-	SetBkMode( hdc, TRANSPARENT );
+		label.Font( hFont );
 
 	if ( CharNameFlag == false )
 	{
 		if ( color1 == 0 )
-			SetTextColor( hdc, RGB( 255, 255, 255 ) );
+			label.Color( RGB( 255, 255, 255 ) );
 		else
-			SetTextColor( hdc, color1 );
+			label.Color( color1 );
 	}
 	else
 	{
-		SetTextColor( hdc, RGB( 255, 255, 255 ) );
+		label.Color( RGB( 255, 255, 255 ) );
 	}
 
 	if ( MessageFlag )
@@ -1715,7 +1707,7 @@ void HoMessage::DrawShopSellMessage( int x, int y, char *message, int lineSize, 
 		//중국
 		for ( int m = 0; m < linesize; m++ )
 		{
-			TextOut( hdc, x + 9, y + 5 + m*textsize.y + 2, textdata[ m ], lstrlen( textdata[ m ] ) );
+			label.Text( x + 9, y + 5 + m*textsize.y + 2, textdata[ m ], lstrlen( textdata[ m ] ) );
 		}
 	}
 
@@ -1723,15 +1715,15 @@ void HoMessage::DrawShopSellMessage( int x, int y, char *message, int lineSize, 
 	if ( CharNameFlag )
 	{
 		if ( color1 == 0 )
-			SetTextColor( hdc, RGB( 255, 220, 100 ) );
+			label.Color( RGB( 255, 220, 100 ) );
 		else
-			SetTextColor( hdc, color1 );
+			label.Color( color1 );
 
-		TextOut( hdc, x + 9, y + 5 + 2, cname, lstrlen( cname ) );
+		label.Text( x + 9, y + 5 + 2, cname, lstrlen( cname ) );
 	}
 
 	//TextReleaseDC();
-	renderDevice.ReleaseUiTextDC(hdc);
+	renderDevice.DrawUiTextLabel( label );
 }
 
 //해외
@@ -2243,7 +2235,7 @@ void HoMessage::DrawShopByeMessage( int x, int y, char *message, int lineSize, U
 
 	//중국
 	HDC hdc;
-	renderDevice.GetUiTextDC(&hdc);
+	renderDevice.GetUiMeasureDC(&hdc);
 	if ( hFont != NULL )
 		SelectObject( hdc, hFont );
 	SetBkMode( hdc, TRANSPARENT );
@@ -2258,7 +2250,7 @@ void HoMessage::DrawShopByeMessage( int x, int y, char *message, int lineSize, U
 		if ( textsize.x < sizecheck.cx ) textsize.x = sizecheck.cx;
 		if ( textsize.y < sizecheck.cy ) textsize.y = sizecheck.cy;
 	}
-	renderDevice.ReleaseUiTextDC(hdc);
+	renderDevice.ReleaseUiMeasureDC(hdc);
 
 	if ( MessageFlag || CharNameFlag )
 	{
@@ -2313,21 +2305,20 @@ void HoMessage::DrawShopByeMessage( int x, int y, char *message, int lineSize, U
 
 	//중국
 
-	renderDevice.GetUiTextDC(&hdc);
+	UiTextLabel label;
 	if ( hFont != NULL )
-		SelectObject( hdc, hFont );
-	SetBkMode( hdc, TRANSPARENT );
+		label.Font( hFont );
 
 	if ( CharNameFlag == false )
 	{
 		if ( color1 == 0 )
-			SetTextColor( hdc, RGB( 255, 255, 255 ) );
+			label.Color( RGB( 255, 255, 255 ) );
 		else
-			SetTextColor( hdc, color1 );
+			label.Color( color1 );
 	}
 	else
 	{
-		SetTextColor( hdc, RGB( 255, 255, 255 ) );
+		label.Color( RGB( 255, 255, 255 ) );
 	}
 
 	if ( MessageFlag )
@@ -2335,7 +2326,7 @@ void HoMessage::DrawShopByeMessage( int x, int y, char *message, int lineSize, U
 		//중국
 		for ( int m = 0; m < linesize; m++ )
 		{
-			TextOut( hdc, x + 9, y + 5 + m*textsize.y + 2, textdata[ m ], lstrlen( textdata[ m ] ) );
+			label.Text( x + 9, y + 5 + m*textsize.y + 2, textdata[ m ], lstrlen( textdata[ m ] ) );
 		}
 	}
 
@@ -2343,15 +2334,15 @@ void HoMessage::DrawShopByeMessage( int x, int y, char *message, int lineSize, U
 	if ( CharNameFlag )
 	{
 		if ( color1 == 0 )
-			SetTextColor( hdc, RGB( 255, 220, 100 ) );
+			label.Color( RGB( 255, 220, 100 ) );
 		else
-			SetTextColor( hdc, color1 );
+			label.Color( color1 );
 		//중국
-		TextOut( hdc, x + 9, y + 5 + 2, cname, lstrlen( cname ) );
+		label.Text( x + 9, y + 5 + 2, cname, lstrlen( cname ) );
 	}
 
 	//TextReleaseDC();
-	renderDevice.ReleaseUiTextDC(hdc);
+	renderDevice.DrawUiTextLabel( label );
 }
 
 void HoMessage::DrawShopByeMessageFrame( int x, int y, int messageWidth, int messageHeight, bool tailFlag, BOOL selected )

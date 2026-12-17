@@ -1821,6 +1821,16 @@ struct RenderDevice::Impl
     }
     Priston::Render::UiDrawList legacyUi;
     std::unique_ptr<UiTextCanvas> textCanvas;
+    std::unique_ptr<UiImage> measureImage;
+    struct TextLabel
+    {
+        std::unique_ptr<UiImage> image;
+        int left = 0, top = 0;
+        DWORD lastFrame = 0;
+    };
+    std::unordered_map<std::string, TextLabel> textLabels;
+    DWORD textLabelSweep = 0;
+    std::uint64_t textLabelsRasterized = 0;
     bool created = false;
     bool initialized = false;
     bool frameActive = false;
@@ -2439,6 +2449,99 @@ HRESULT RenderDevice::ReleaseUiTextDC(HDC context)
     return impl_->textCanvas ? impl_->textCanvas->ReleaseDC(context) : E_INVALIDARG;
 }
 
+HRESULT RenderDevice::GetUiMeasureDC(HDC* context)
+{
+    if(!context) return E_INVALIDARG;
+    *context = nullptr;
+    if(!impl_->measureImage)
+        impl_->measureImage = std::make_unique<UiImage>(1, 1);
+    return impl_->measureImage->GetDC(context);
+}
+
+HRESULT RenderDevice::ReleaseUiMeasureDC(HDC context)
+{
+    return impl_->measureImage ? impl_->measureImage->ReleaseDC(context) : E_INVALIDARG;
+}
+
+HRESULT RenderDevice::DrawUiTextLabel(const UiTextLabel& label)
+{
+    if(label.runs_.empty()) return S_OK;
+    if(!IsDevice()) return E_FAIL;
+    int originX = label.runs_.front().x, originY = label.runs_.front().y;
+    for(const auto& run : label.runs_)
+    {
+        originX = std::min(originX, run.x);
+        originY = std::min(originY, run.y);
+    }
+    std::string key;
+    const auto append = [&key](const auto& value) { key.append(reinterpret_cast<const char*>(&value), sizeof(value)); };
+    for(const auto& run : label.runs_)
+    {
+        append(run.x - originX);
+        append(run.y - originY);
+        append(run.font);
+        append(run.color);
+        append(run.text.size());
+        key += run.text;
+    }
+    const DWORD frame = GetFlipCount();
+    auto found = impl_->textLabels.find(key);
+    if(found == impl_->textLabels.end())
+    {
+        // The label's extent, with room for glyphs that overhang their advance.
+        constexpr int kOverhang = 4;
+        HDC measure = nullptr;
+        if(FAILED(GetUiMeasureDC(&measure)) || !measure) return E_FAIL;
+        RECT bounds{std::numeric_limits<LONG>::max(), std::numeric_limits<LONG>::max(), 0, 0};
+        for(const auto& run : label.runs_)
+        {
+            if(run.font) SelectObject(measure, run.font);
+            SIZE size{};
+            GetTextExtentPoint32(measure, run.text.c_str(), static_cast<int>(run.text.size()), &size);
+            const LONG left = run.x - originX, top = run.y - originY;
+            bounds = {std::min(bounds.left, left), std::min(bounds.top, top),
+                std::max(bounds.right, left + size.cx), std::max(bounds.bottom, top + size.cy)};
+        }
+        ReleaseUiMeasureDC(measure);
+        Impl::TextLabel entry;
+        entry.left = bounds.left - kOverhang;
+        entry.top = bounds.top - kOverhang;
+        entry.image = std::make_unique<UiImage>(bounds.right - bounds.left + 2 * kOverhang,
+            bounds.bottom - bounds.top + 2 * kOverhang);
+        HDC context = nullptr;
+        if(FAILED(entry.image->GetDC(&context)) || !context) return E_FAIL;
+        SetBkMode(context, TRANSPARENT);
+        for(const auto& run : label.runs_)
+        {
+            if(run.font) SelectObject(context, run.font);
+            SetTextColor(context, run.color);
+            TextOut(context, run.x - originX - entry.left, run.y - originY - entry.top, run.text.c_str(),
+                static_cast<int>(run.text.size()));
+        }
+        entry.image->ReleaseDC(context);
+        ++impl_->textLabelsRasterized;
+        if(impl_->textLabels.size() >= kUiTextLabelLimit)
+        {
+            auto oldest = impl_->textLabels.begin();
+            for(auto candidate = impl_->textLabels.begin(); candidate != impl_->textLabels.end(); ++candidate)
+                if(frame - candidate->second.lastFrame > frame - oldest->second.lastFrame)
+                    oldest = candidate;
+            impl_->textLabels.erase(oldest);
+        }
+        found = impl_->textLabels.emplace(std::move(key), std::move(entry)).first;
+    }
+    found->second.lastFrame = frame;
+    if(frame - impl_->textLabelSweep >= kUiTextLabelIdleFrames)
+    {
+        impl_->textLabelSweep = frame;
+        for(auto entry = impl_->textLabels.begin(); entry != impl_->textLabels.end();)
+            entry = frame - entry->second.lastFrame > kUiTextLabelIdleFrames ? impl_->textLabels.erase(entry) : std::next(entry);
+    }
+    // The sweep keeps the label just marked, and erasing others leaves its iterator valid.
+    return DrawImageAt(originX + found->second.left, originY + found->second.top, found->second.image.get(), nullptr,
+        false);
+}
+
 HRESULT RenderDevice::DrawImageAt(int x, int y,
     UiImage* source, const RECT* sourceRect, bool useColorKey)
 {
@@ -2611,6 +2714,8 @@ Priston::Render::RenderDiagnostics RenderDevice::GetRenderDiagnostics() const
 {
     auto diagnostics = impl_->Modern().Diagnostics();
     diagnostics.frameRateLimit = Priston::Render::CurrentPresentationSettings().pacingRate;
+    diagnostics.textLabelsCached = impl_->textLabels.size();
+    diagnostics.textLabelsRasterized = impl_->textLabelsRasterized;
     return diagnostics;
 }
 

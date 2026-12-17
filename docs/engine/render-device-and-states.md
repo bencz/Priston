@@ -409,6 +409,21 @@ screen bitmap. UiTextCanvas has no image-copy, map or framebuffer operations;
 its ReadPixels exposes only the CPU text raster for inspection. See
 [fonts and text](fonts-and-text.md) for encoding and platform differences.
 
+Name plates, chat and shop balloons and clan names (`HoMessage` in `src/Park/HoMessageBox.cpp`) do not open screen
+text sessions. They record their text in a `UiTextLabel` (runs at screen positions, each with the font and colour
+selected when it was added; `dsTextLineOut` has an overload that applies the same draw offset), and
+`DrawUiTextLabel` draws it from a cache keyed by the runs relative to the label's top-left run, their fonts, colours
+and texts. A label not in the cache is rasterized once into a `UiImage` of its own (its extent from
+`GetTextExtentPoint32` plus four pixels of overhang), on a transparent background as the screen canvas draws it, and
+later frames draw that image (`DrawImageAt`), which uploads only when it is new. Labels not drawn for 300 presents
+(`kUiTextLabelIdleFrames`) are released, and at most 512 (`kUiTextLabelLimit`) are kept, the least recently drawn
+going first. Their wrapping and frames measure text through `GetUiMeasureDC` / `ReleaseUiMeasureDC`, a 1x1 image's DC,
+instead of a screen session, which clears and copies the last label's area. Each label was three screen sessions a
+frame (wrapping, measuring, drawing) and one upload. Fifty two-line plates a frame took 1.44 and 1.33 ms of CPU through
+the screen canvas and 0.47 and 0.50 ms through the cache (`PristonScreenTextSubmissionTests --benchmark`); the cached
+plate shows the same pixels as the canvas text. The F9 overlay shows the labels held and rasterized
+(`RenderDiagnostics::textLabelsCached`, `textLabelsRasterized`).
+
 `UiImagePixels` is a native view: int width, int height, int32 pitchBytes,
 then void* pixels (pointer alignment/size are native, not a disk ABI). Pixels
 are RGBA8 in top-to-bottom rows. A full row uses `Width()*4` bytes. A mapped

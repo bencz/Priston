@@ -23,6 +23,8 @@ int	dsDrawOffsetArray = 0;
 int	dsDrawOffset_X = 0;
 int	dsDrawOffset_Y = 0;
 
+int dsGetDrawOffset( int *sx , int *sy );
+
 int dsTextLineOut( HDC hdc , int x, int y, LPCTSTR lpszString , int nCount )
 {
 	if ( dsDrawOffset_X || dsDrawOffset_Y )
@@ -35,6 +37,13 @@ int dsTextLineOut( HDC hdc , int x, int y, LPCTSTR lpszString , int nCount )
 	}
 
 	return TextOut( hdc , x, y, lpszString , nCount );
+}
+
+int dsTextLineOut( UiTextLabel &label , int x, int y, LPCTSTR lpszString , int nCount )
+{
+	dsGetDrawOffset( &x , &y );
+	label.Text( x, y, lpszString, nCount );
+	return TRUE;
 }
 
 int dsGetDrawOffset( int *sx , int *sy )

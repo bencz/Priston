@@ -217,8 +217,10 @@ int DrawRenderDebugOverlay(HDC hdc, int x, int y, int width,
         static_cast<unsigned long long>(diagnostics.constantUpdates), constantBytes, paletteBytes);
     y = DrawRenderDebugText(hdc, x, y, width, line);
 
-    std::snprintf(line, sizeof(line), "Texture cache: %s | %d x %d | MSAA x%u of x%u",
-        textureBytes, diagnostics.width, diagnostics.height, diagnostics.sampleCount, diagnostics.sampleLimit);
+    std::snprintf(line, sizeof(line), "Texture cache: %s | %d x %d | MSAA x%u of x%u | text labels %llu (%llu rasterized)",
+        textureBytes, diagnostics.width, diagnostics.height, diagnostics.sampleCount, diagnostics.sampleLimit,
+        static_cast<unsigned long long>(diagnostics.textLabelsCached),
+        static_cast<unsigned long long>(diagnostics.textLabelsRasterized));
     y = DrawRenderDebugText(hdc, x, y, width, line);
     if(diagnostics.videoMemoryValid && diagnostics.videoMemoryBudget)
     {

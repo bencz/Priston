@@ -130,6 +130,94 @@ void Run(Priston::Platform::NativeWindowHandle window, bool benchmark)
             std::printf("sample=%d ms=%.6f\n", sample, ms);
         }
     }
+    // A name plate drawn from the label cache shows the same pixels as its text drawn through the screen text canvas,
+    // and later frames draw the cached image without rasterizing it again.
+    const auto plate = [](bool cached) {
+        renderDevice.BeginScene();
+        if(cached)
+        {
+            UiTextLabel label;
+            label.Color(RGB(255, 220, 100));
+            label.Text(400, 300, "Bencz the Knight", 16);
+            label.Color(RGB(120, 200, 255));
+            label.Text(410, 318, "Clan of the Sea", 15);
+            Require(renderDevice.DrawUiTextLabel(label) == S_OK, "label draw failed");
+        }
+        else
+        {
+            HDC dc = nullptr;
+            Require(renderDevice.GetUiTextDC(&dc) == S_OK, "GetDC failed");
+            SetBkMode(dc, TRANSPARENT);
+            SetTextColor(dc, RGB(255, 220, 100));
+            TextLine(dc, 400, 300, "Bencz the Knight", 16);
+            SetTextColor(dc, RGB(120, 200, 255));
+            TextLine(dc, 410, 318, "Clan of the Sea", 15);
+            Require(renderDevice.ReleaseUiTextDC(dc) == S_OK, "ReleaseDC failed");
+        }
+        renderDevice.FlushUi();
+        return Present();
+    };
+    const auto direct = plate(false);
+    const auto first = plate(true);
+    const auto rasterized = renderDevice.GetRenderDiagnostics().textLabelsRasterized;
+    const auto again = plate(true);
+    int differing = 0, inked = 0;
+    for(int y = 290; y < 345; ++y)
+        for(int x = 390; x < 540; ++x)
+        {
+            const auto* a = At(direct, x, y);
+            const auto* b = At(again, x, y);
+            inked += a[0] > 128 || a[2] > 128;
+            differing += std::abs(a[0] - b[0]) > 2 || std::abs(a[1] - b[1]) > 2 || std::abs(a[2] - b[2]) > 2;
+        }
+    std::printf("label: %d inked pixels, %d differ from the canvas text\n", inked, differing);
+    Require(inked > 100, "the name plate text did not show");
+    Require(differing == 0 && first == again, "the cached label does not show the canvas text");
+    Require(rasterized >= 1 && renderDevice.GetRenderDiagnostics().textLabelsRasterized == rasterized &&
+        renderDevice.GetRenderDiagnostics().textLabelsCached >= 1, "a cached label was rasterized again");
+    if(benchmark)
+    {
+        // Fifty name plates of two lines a frame, through the screen text canvas and through the label cache.
+        const auto plates = [](bool cached) {
+            renderDevice.BeginScene();
+            char name[32], clan[32];
+            for(int index = 0; index < 50; ++index)
+            {
+                const int x = 20 + (index % 10) * 120, y = 60 + (index / 10) * 120;
+                const int nameLength = std::snprintf(name, sizeof(name), "Player %02d", index);
+                const int clanLength = std::snprintf(clan, sizeof(clan), "Clan %02d", index % 7);
+                if(cached)
+                {
+                    UiTextLabel label;
+                    label.Color(RGB(255, 255, 255));
+                    label.Text(x, y, name, nameLength);
+                    label.Color(RGB(255, 220, 100));
+                    label.Text(x, y + 16, clan, clanLength);
+                    renderDevice.DrawUiTextLabel(label);
+                    continue;
+                }
+                HDC dc = nullptr;
+                renderDevice.GetUiTextDC(&dc);
+                SetBkMode(dc, TRANSPARENT);
+                SetTextColor(dc, RGB(255, 255, 255));
+                TextLine(dc, x, y, name, nameLength);
+                SetTextColor(dc, RGB(255, 220, 100));
+                TextLine(dc, x, y + 16, clan, clanLength);
+                renderDevice.ReleaseUiTextDC(dc);
+            }
+            renderDevice.FlushUi();
+        };
+        for(const bool cached : {false, true, false, true})
+        {
+            for(int i = 0; i < 10; ++i) { plates(cached); renderDevice.Flip(); }
+            const auto start = std::chrono::steady_clock::now();
+            for(int i = 0; i < 60; ++i) plates(cached);
+            const double ms = std::chrono::duration<double, std::milli>(
+                std::chrono::steady_clock::now() - start).count() / 60;
+            renderDevice.Flip();
+            std::printf("plates=%s ms=%.3f\n", cached ? "cached" : "canvas", ms);
+        }
+    }
     // CPU-produced images (including video) require explicit UI submission;
     // acquiring/releasing a text context cannot publish image pixels.
     UiImage image(width, height);
