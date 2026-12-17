@@ -55,18 +55,36 @@ namespace Render
 		UiSamplingMode samplingMode = UiSamplingMode::Point;
 		UiAddressMode addressU = UiAddressMode::Clamp;
 		UiAddressMode addressV = UiAddressMode::Clamp;
-		// Empty for the common axis-aligned quad. ScreenVertex callers can
-		// provide an already triangulated screen-space mesh without losing rotated
-		// or fan-shaped geometry in the game rendering bridge.
-		std::vector<UiSpriteVertex> triangles;
+		// The list's vertices this command draws; none for the common axis-aligned quad. ScreenVertex callers can
+		// provide an already triangulated screen-space mesh without losing rotated or fan-shaped geometry in the game
+		// rendering bridge.
+		std::size_t firstVertex = 0, vertexCount = 0;
 	};
 
-	// A frame's worth of UI draw commands, rebuilt each frame from the widget tree.
+	// A frame's worth of UI draw commands, rebuilt each frame from the widget tree. The commands' triangles share one
+	// vertex array, and triangles of the same texture and state that follow each other are one command.
 	struct UiDrawList
 	{
 		std::vector<UiDrawCommand> commands;
+		std::vector<UiSpriteVertex> vertices;
 
-		void Clear() { commands.clear(); }
+		void Clear()
+		{
+			commands.clear();
+			vertices.clear();
+		}
+
+		// Another list's commands after this one's, its vertices with them.
+		void Append(const UiDrawList &other)
+		{
+			const std::size_t offset = vertices.size();
+			vertices.insert(vertices.end(), other.vertices.begin(), other.vertices.end());
+			const std::size_t first = commands.size();
+			commands.insert(commands.end(), other.commands.begin(), other.commands.end());
+			for(std::size_t index = first; index < commands.size(); ++index)
+				if(commands[index].vertexCount)
+					commands[index].firstVertex += offset;
+		}
 
 		void Add(int textureId, const UiRect &dst, float u0, float v0, float u1, float v1, unsigned int color, float additive = 0.0f)
 		{
@@ -96,14 +114,28 @@ namespace Render
 		{
 			if(!vertices || count == 0 || count % 3 != 0)
 				return;
+			const std::size_t first = this->vertices.size();
+			this->vertices.insert(this->vertices.end(), vertices, vertices + count);
+			if(!commands.empty())
+			{
+				UiDrawCommand &last = commands.back();
+				if(last.vertexCount && last.firstVertex + last.vertexCount == first && last.textureId == textureId &&
+					last.blendMode == blendMode && last.samplingMode == samplingMode && last.addressU == addressU &&
+					last.addressV == addressV)
+				{
+					last.vertexCount += count;
+					return;
+				}
+			}
 			UiDrawCommand cmd = {};
 			cmd.textureId = textureId;
 			cmd.blendMode = blendMode;
 			cmd.samplingMode = samplingMode;
 			cmd.addressU = addressU;
 			cmd.addressV = addressV;
-			cmd.triangles.assign(vertices, vertices + count);
-			commands.push_back(std::move(cmd));
+			cmd.firstVertex = first;
+			cmd.vertexCount = count;
+			commands.push_back(cmd);
 		}
 	};
 }

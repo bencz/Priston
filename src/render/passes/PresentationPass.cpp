@@ -24,10 +24,10 @@ namespace Render
 			uiRenderer_.SetBlendMode(c.blendMode);
 			uiRenderer_.SetSamplingMode(c.samplingMode);
 			uiRenderer_.SetAddressMode(c.addressU, c.addressV);
-			if(c.triangles.empty())
+			if(!c.vertexCount)
 				uiRenderer_.DrawQuad(c.dst, c.u0, c.v0, c.u1, c.v1, c.color, tex, c.additive);
 			else
-				uiRenderer_.DrawTriangles(c.triangles.data(), c.triangles.size(), tex);
+				uiRenderer_.DrawTriangles(pendingUi_.vertices.data() + c.firstVertex, c.vertexCount, tex);
 		}
 		uiRenderer_.End(backend_.Context());
 		pendingUi_.Clear();
@@ -130,7 +130,7 @@ namespace Render
 	{
 		if(!list || list->commands.empty())
 			return;
-		pendingUi_.commands.insert(pendingUi_.commands.end(), list->commands.begin(), list->commands.end());
+		pendingUi_.Append(*list);
 	}
 
 	void ModernRenderSystem::FlushUi(int width, int height)
@@ -142,18 +142,20 @@ namespace Render
 		float scaleX = 1.0f, scaleY = 1.0f;
 		SceneScale(&scaleX, &scaleY);
 		if(scaleX != 1.0f || scaleY != 1.0f)
+		{
 			for(auto &command : pendingUi_.commands)
 			{
 				command.dst.x *= scaleX;
 				command.dst.w *= scaleX;
 				command.dst.y *= scaleY;
 				command.dst.h *= scaleY;
-				for(auto &vertex : command.triangles)
-				{
-					vertex.position[0] *= scaleX;
-					vertex.position[1] *= scaleY;
-				}
 			}
+			for(auto &vertex : pendingUi_.vertices)
+			{
+				vertex.position[0] *= scaleX;
+				vertex.position[1] *= scaleY;
+			}
+		}
 		DrawPendingUi(std::max(1, static_cast<int>(std::lround(width * scaleX))),
 			std::max(1, static_cast<int>(std::lround(height * scaleY))), filterEffect_.SceneLinear());
 	}

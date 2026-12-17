@@ -325,8 +325,64 @@ void Benchmark(ModernRenderSystem& renderer)
     }
 }
 
+// A list keeps its triangles in one array: triangles of one texture and state that follow each other are one
+// command, and an appended list's commands keep their own vertices.
+void TestSharedVertices()
+{
+    UiDrawList list;
+    const auto a = Quad(UiRect{0, 0, 4, 4}, 0xffffffffu), b = Quad(UiRect{8, 0, 4, 4}, 0xff0000ffu);
+    list.AddTriangles(3, a.data(), a.size());
+    list.AddTriangles(3, b.data(), b.size());
+    list.AddRect(-1, UiRect{0, 0, 2, 2}, 0xffffffffu);
+    list.AddTriangles(3, a.data(), a.size());
+    list.AddTriangles(4, b.data(), b.size());
+    Require(list.commands.size() == 4 && list.vertices.size() == 24 && list.commands[0].vertexCount == 12 &&
+        list.commands[1].vertexCount == 0 && list.commands[2].firstVertex == 12 && list.commands[3].firstVertex == 18,
+        "consecutive triangles of one state did not share a command, or others did");
+    UiDrawList total;
+    total.AddTriangles(5, b.data(), b.size());
+    total.Append(list);
+    Require(total.commands.size() == 5 && total.vertices.size() == 30 && total.commands[1].firstVertex == 6 &&
+        total.commands[4].firstVertex == 24 && total.vertices[24].color == b[0].color,
+        "an appended list's commands lost their vertices");
+}
+
+// One quad repeating a tile (wrapped, point sampled) shows the pixels of the tiles drawn one by one.
+void TestRepeatedTile(ModernRenderSystem& renderer)
+{
+    std::vector<unsigned char> rgba(4 * 4 * 4);
+    for(int texel = 0; texel < 16; ++texel)
+    {
+        const unsigned char value = static_cast<unsigned char>(40 + texel * 13);
+        rgba[texel * 4] = value;
+        rgba[texel * 4 + 1] = static_cast<unsigned char>(255 - value);
+        rgba[texel * 4 + 2] = static_cast<unsigned char>(texel * 16);
+        rgba[texel * 4 + 3] = 255;
+    }
+    const int texture = renderer.CreateUiTexture("ui-repeated-tile", rgba.data(), 4, 4);
+    Require(texture >= 0, "tile texture creation failed");
+    const auto add = [&](UiDrawList& list, UiRect rect, float repeatU, float repeatV) {
+        auto quad = Quad(rect, 0xffffffffu);
+        for(auto& vertex : quad)
+        {
+            vertex.uv[0] *= repeatU;
+            vertex.uv[1] *= repeatV;
+        }
+        list.AddTriangles(texture, quad.data(), quad.size(), UiBlendMode::Alpha, UiSamplingMode::Point,
+            UiAddressMode::Wrap, UiAddressMode::Wrap);
+    };
+    const Pixels tiles = PresentUi(renderer, [&](UiDrawList& list) {
+        for(int column = 0; column < 5; ++column)
+            for(int row = 0; row < 3; ++row)
+                add(list, UiRect{8.0f + 16.0f * column, 8.0f + 16.0f * row, 16, 16}, 1, 1);
+    });
+    const Pixels repeated = PresentUi(renderer, [&](UiDrawList& list) { add(list, UiRect{8, 8, 80, 48}, 5, 3); });
+    Require(tiles == repeated, "a repeated tile differs from the tiles drawn one by one");
+}
+
 void RunSubmission(Priston::Platform::NativeWindowHandle window, bool benchmark)
 {
+    TestSharedVertices();
     ModernRenderSystem renderer;
     Require(renderer.Initialize(window, kWidth, kHeight, false, 1), "render system initialization failed");
     const Pixels screen = DrawScreenBatches(renderer, 2);
@@ -337,6 +393,7 @@ void RunSubmission(Priston::Platform::NativeWindowHandle window, bool benchmark)
     TestTextureSwitch(renderer, CreateFixture(renderer));
     TestViewportChange(renderer);
     TestTextureUpdates(renderer);
+    TestRepeatedTile(renderer);
 
     renderer.Shutdown();
     Require(renderer.Initialize(window, kWidth, kHeight, false, 1), "render system reinitialization failed");

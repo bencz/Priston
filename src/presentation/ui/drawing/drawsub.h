@@ -2,6 +2,8 @@
 
 #define _DRAWSUB_HEADER
 
+#include <vector>
+
 #define	dsARRAY_LEFT	0
 #define	dsARRAY_TOP		0
 #define	dsARRAY_RIGHT	1
@@ -29,6 +31,20 @@ int dsDrawColorBoxFloat( DWORD Color ,float x, float y, float sizeX, float sizeY
 int dsDrawTexImage( int Mat , int x, int y, int w, int h , DWORD Transp , int specular = 0);
 
 int dsDrawTexImageFloat( int Mat , float x, float y, float w, float h , DWORD dwColor , int specular =0 );
+// The texture repeated repeatU by repeatV times over the rectangle (wrapped, point sampled): the image of that many
+// whole copies drawn side by side, in one quad.
+int dsDrawTexImageFloatTiled( int Mat , float x, float y, float w, float h , DWORD dwColor , int specular ,
+	float repeatU , float repeatV );
+int dsDrawTexImageTiled( int Mat , int x, int y, int w, int h , int repeatU , int repeatV , DWORD Transp );
+// A box of 16-pixel tiles: corners, edges and centre from materials (top-left, top, top-right, left, centre, right,
+// bottom-left, bottom, bottom-right), each edge and the centre one quad repeating its tile; a box narrower than two
+// tiles keeps one quad a tile, as drawn tile by tile.
+struct TexBoxQuad
+{
+	int material, x, y, w, h, repeatU, repeatV;
+};
+void TexBoxQuads( const int ( &materials )[ 9 ] , int x, int y, int tilesX, int tilesY , std::vector<TexBoxQuad> &quads );
+void dsDrawTexBox( const int ( &materials )[ 9 ] , int x, int y, int tilesX, int tilesY , DWORD Transp );
 
 int dsDrawTexImage( int Mat, int x, int y, int w, int h, float surW, float surH, float tLeft, float tTop, float tRight, float tBottom, int Transp);
 int dsDrawTexImageFloat( int Mat, float x, float y, float w, float h, float surW, float surH, float tLeft, float tTop, float tRight, float tBottom, int Transp);

@@ -924,31 +924,11 @@ void cINTERFACE::Draw()
 
 ////////////////////// ½ºÅ³ 
 	if(SkillMasterFlag == 1 ){ 
-		for(i = 0; i < SkillUpInfo.x ; i++){
-			for(int j = 0; j< SkillUpInfo.y ; j++){
-				if(i == 0 && j == 0 ) //ÁÂÃø»ó´Ü 
-					dsDrawTexImage( cItem.MatItemInfoBox_TopLeft , SkillUpInfoPosi.x+(i*16) , SkillUpInfoPosi.y+(j*16), 16, 16 , 255 );
-				if(j == 0 && i !=0 && i+1 < SkillUpInfo.x ) //°¡¿îµ¥
-					dsDrawTexImage( cItem.MatItemInfoBox_TopCenter , SkillUpInfoPosi.x+(i*16) , SkillUpInfoPosi.y+(j*16), 16, 16 , 255 );
-				if(j == 0 && i+1 == SkillUpInfo.x) //¿ìÃø»ó´Ü
-					dsDrawTexImage( cItem.MatItemInfoBox_TopRight , SkillUpInfoPosi.x+(i*16) , SkillUpInfoPosi.y+(j*16), 16, 16 , 255 );
-
-				if(i == 0 && j != 0 && j+1 != SkillUpInfo.y) //ÁÂÃø ÁÙ°Å¸® 
-					dsDrawTexImage( cItem.MatItemInfoBox_Left , SkillUpInfoPosi.x+(i*16) , SkillUpInfoPosi.y+(j*16), 16, 16 , 255 );
-				if(i != 0 && j != 0 && i+1 !=SkillUpInfo.x && j+1 !=SkillUpInfo.y) //°¡¿îµ¥ Åä¸·
-					dsDrawTexImage( cItem.MatItemInfoBox_Center , SkillUpInfoPosi.x+(i*16) , SkillUpInfoPosi.y+(j*16), 16, 16 , 255 );
-				if(i+1 == SkillUpInfo.x && j != 0 && j+1 != SkillUpInfo.y) //¿ìÃø ÁÙ°Å¸® 
-					dsDrawTexImage( cItem.MatItemInfoBox_Right , SkillUpInfoPosi.x+(i*16) , SkillUpInfoPosi.y+(j*16), 16, 16 , 255 );
-				
-				if(i == 0 && j+1 == SkillUpInfo.y) //¹Ø¹Ù´Ú ¿ÞÂÊ
-					dsDrawTexImage( cItem.MatItemInfoBox_BottomLeft , SkillUpInfoPosi.x+(i*16) , SkillUpInfoPosi.y+(j*16), 16, 16 , 255 );
-				if(i != 0 && j+1 == SkillUpInfo.y && i+1 !=SkillUpInfo.x)//¹Ø¹Ù´Ú °¡¿îµ¥
-					dsDrawTexImage( cItem.MatItemInfoBox_BottomCenter , SkillUpInfoPosi.x+(i*16) , SkillUpInfoPosi.y+(j*16), 16, 16 , 255 );
-				if(j+1 == SkillUpInfo.y && i+1 ==SkillUpInfo.x)//¹Ø¹Ù´Ú ¿À¸¥ÂÊ 
-					dsDrawTexImage( cItem.MatItemInfoBox_BottomRight , SkillUpInfoPosi.x+(i*16) , SkillUpInfoPosi.y+(j*16), 16, 16 , 255 );
-
-
-			}
+		{
+			const int box[ 9 ] = { cItem.MatItemInfoBox_TopLeft, cItem.MatItemInfoBox_TopCenter, cItem.MatItemInfoBox_TopRight,
+				cItem.MatItemInfoBox_Left, cItem.MatItemInfoBox_Center, cItem.MatItemInfoBox_Right,
+				cItem.MatItemInfoBox_BottomLeft, cItem.MatItemInfoBox_BottomCenter, cItem.MatItemInfoBox_BottomRight };
+			dsDrawTexBox( box, SkillUpInfoPosi.x, SkillUpInfoPosi.y, SkillUpInfo.x, SkillUpInfo.y, 255 );
 		}
 		
 		if(ShowSkillUpInfo){
@@ -1048,32 +1028,11 @@ void cINTERFACE::Draw()
 	if(SkillInfoShowFlag && !ShowSkillUpInfo){ 
 		if(SkillInfoShowFlag == 2)
 			dsDrawOffsetArray = dsARRAY_TOP;
-		for(i = 0; i < SkillBoxSize.x ; i++){
-			for(int j = 0; j< SkillBoxSize.y ; j++){
-				if(i == 0 && j == 0 ) //ÁÂÃø»ó´Ü 
-					dsDrawTexImage( cItem.MatItemInfoBox_TopLeft , SkillInfoBoxPosi.x+(i*16) , SkillInfoBoxPosi.y+(j*16), 16, 16 , 255 );
-				if(j == 0 && i !=0 && i+1 < SkillBoxSize.x ) //°¡¿îµ¥
-					dsDrawTexImage( cItem.MatItemInfoBox_TopCenter , SkillInfoBoxPosi.x+(i*16) , SkillInfoBoxPosi.y+(j*16), 16, 16 , 255 );
-				if(j == 0 && i+1 == SkillBoxSize.x) //¿ìÃø»ó´Ü
-
-					dsDrawTexImage( cItem.MatItemInfoBox_TopRight , SkillInfoBoxPosi.x+(i*16) , SkillInfoBoxPosi.y+(j*16), 16, 16 , 255 );
-
-				if(i == 0 && j != 0 && j+1 != SkillBoxSize.y) //ÁÂÃø ÁÙ°Å¸® 
-					dsDrawTexImage( cItem.MatItemInfoBox_Left , SkillInfoBoxPosi.x+(i*16) , SkillInfoBoxPosi.y+(j*16), 16, 16 , 255 );
-				if(i != 0 && j != 0 && i+1 !=SkillBoxSize.x && j+1 !=SkillBoxSize.y) //°¡¿îµ¥ Åä¸·
-					dsDrawTexImage( cItem.MatItemInfoBox_Center , SkillInfoBoxPosi.x+(i*16) , SkillInfoBoxPosi.y+(j*16), 16, 16 , 255 );
-				if(i+1 == SkillBoxSize.x && j != 0 && j+1 != SkillBoxSize.y) //¿ìÃø ÁÙ°Å¸® 
-					dsDrawTexImage( cItem.MatItemInfoBox_Right , SkillInfoBoxPosi.x+(i*16) , SkillInfoBoxPosi.y+(j*16), 16, 16 , 255 );
-				
-				if(i == 0 && j+1 == SkillBoxSize.y) //¹Ø¹Ù´Ú ¿ÞÂÊ
-					dsDrawTexImage( cItem.MatItemInfoBox_BottomLeft , SkillInfoBoxPosi.x+(i*16) , SkillInfoBoxPosi.y+(j*16), 16, 16 , 255 );
-				if(i != 0 && j+1 == SkillBoxSize.y && i+1 !=SkillBoxSize.x)//¹Ø¹Ù´Ú °¡¿îµ¥
-					dsDrawTexImage( cItem.MatItemInfoBox_BottomCenter , SkillInfoBoxPosi.x+(i*16) , SkillInfoBoxPosi.y+(j*16), 16, 16 , 255 );
-				if(j+1 == SkillBoxSize.y && i+1 ==SkillBoxSize.x)//¹Ø¹Ù´Ú ¿À¸¥ÂÊ 
-					dsDrawTexImage( cItem.MatItemInfoBox_BottomRight , SkillInfoBoxPosi.x+(i*16) , SkillInfoBoxPosi.y+(j*16), 16, 16 , 255 );
-
-
-			}
+		{
+			const int box[ 9 ] = { cItem.MatItemInfoBox_TopLeft, cItem.MatItemInfoBox_TopCenter, cItem.MatItemInfoBox_TopRight,
+				cItem.MatItemInfoBox_Left, cItem.MatItemInfoBox_Center, cItem.MatItemInfoBox_Right,
+				cItem.MatItemInfoBox_BottomLeft, cItem.MatItemInfoBox_BottomCenter, cItem.MatItemInfoBox_BottomRight };
+			dsDrawTexBox( box, SkillInfoBoxPosi.x, SkillInfoBoxPosi.y, SkillBoxSize.x, SkillBoxSize.y, 255 );
 		}
 		for( i = 0 ; i < 10 ; i ++ ) {
 			if(	SkillIconIndex[i]){

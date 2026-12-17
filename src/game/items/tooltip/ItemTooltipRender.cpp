@@ -73,29 +73,11 @@ void cITEM::Draw()
 	{ 
 		if(tooltip_.displayMode == 1)dsDrawOffsetArray = dsARRAY_TOP;
 		else dsDrawOffsetArray = dsARRAY_BOTTOM;
-		for(i = 0; i < tooltip_.boxSize.x ; i++)
 		{
-			for(int j = 0; j< tooltip_.boxSize.y ; j++)
-			{
-				if(i == 0 && j == 0 ) //������� 
-					dsDrawTexImage( MatItemInfoBox_TopLeft , tooltip_.boxPosition.x+(i*16) , tooltip_.boxPosition.y+(j*16), 16, 16 , 255 );
-				if(j == 0 && i !=0 && i+1 < tooltip_.boxSize.x ) //���
-					dsDrawTexImage( MatItemInfoBox_TopCenter , tooltip_.boxPosition.x+(i*16) , tooltip_.boxPosition.y+(j*16), 16, 16 , 255 );
-				if(j == 0 && i+1 == tooltip_.boxSize.x) //�������
-					dsDrawTexImage( MatItemInfoBox_TopRight , tooltip_.boxPosition.x+(i*16) , tooltip_.boxPosition.y+(j*16), 16, 16 , 255 );
-				if(i == 0 && j != 0 && j+1 != tooltip_.boxSize.y) //���� �ٰŸ� 
-					dsDrawTexImage( MatItemInfoBox_Left , tooltip_.boxPosition.x+(i*16) , tooltip_.boxPosition.y+(j*16), 16, 16 , 255 );
-				if(i != 0 && j != 0 && i+1 !=tooltip_.boxSize.x && j+1 !=tooltip_.boxSize.y) //��� �丷
-					dsDrawTexImage( MatItemInfoBox_Center , tooltip_.boxPosition.x+(i*16) , tooltip_.boxPosition.y+(j*16), 16, 16 , 255 );
-				if(i+1 == tooltip_.boxSize.x && j != 0 && j+1 != tooltip_.boxSize.y) //���� �ٰŸ� 
-					dsDrawTexImage( MatItemInfoBox_Right , tooltip_.boxPosition.x+(i*16) , tooltip_.boxPosition.y+(j*16), 16, 16 , 255 );				
-				if(i == 0 && j+1 == tooltip_.boxSize.y) //�عٴ� ����
-					dsDrawTexImage( MatItemInfoBox_BottomLeft , tooltip_.boxPosition.x+(i*16) , tooltip_.boxPosition.y+(j*16), 16, 16 , 255 );
-				if(i != 0 && j+1 == tooltip_.boxSize.y && i+1 !=tooltip_.boxSize.x)//�عٴ� ���
-					dsDrawTexImage( MatItemInfoBox_BottomCenter , tooltip_.boxPosition.x+(i*16) , tooltip_.boxPosition.y+(j*16), 16, 16 , 255 );
-				if(j+1 == tooltip_.boxSize.y && i+1 ==tooltip_.boxSize.x)//�عٴ� ������ 
-					dsDrawTexImage( MatItemInfoBox_BottomRight , tooltip_.boxPosition.x+(i*16) , tooltip_.boxPosition.y+(j*16), 16, 16 , 255 );
-			}
+			const int box[ 9 ] = { MatItemInfoBox_TopLeft, MatItemInfoBox_TopCenter, MatItemInfoBox_TopRight,
+				MatItemInfoBox_Left, MatItemInfoBox_Center, MatItemInfoBox_Right,
+				MatItemInfoBox_BottomLeft, MatItemInfoBox_BottomCenter, MatItemInfoBox_BottomRight };
+			dsDrawTexBox( box, tooltip_.boxPosition.x, tooltip_.boxPosition.y, tooltip_.boxSize.x, tooltip_.boxSize.y, 255 );
 		}
 
 		//�ڽ� ũ�� �׽�Ʈ

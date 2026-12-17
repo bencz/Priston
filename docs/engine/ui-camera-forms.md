@@ -628,6 +628,8 @@ and remaining host integration are described below.
 | `dsDrawTexImage(mat, x, y, w, h, surW, surH, tL, tT, tR, tB, transp)` | Sub-texture blit with UV rectangle. |
 | `dsDrawTexImageFloat(...)` | Float variant of sub-texture blit. |
 | `dsDrawTexImageFloatColor(...)` | Sub-texture blit with explicit DWORD color modulation. |
+| `dsDrawTexImageTiled(mat, x, y, w, h, repeatU, repeatV, transp)` | The texture repeated `repeatU` by `repeatV` times over one quad (wrapped, point sampled): the image of that many whole copies side by side. |
+| `dsDrawTexBox(materials, x, y, tilesX, tilesY, transp)` | A box of 16-pixel tiles (the item and skill info boxes): corners, whole edges and centre as nine quads (`TexBoxQuads`) instead of one quad a tile; a box narrower than two tiles keeps the tile-by-tile draws. The message box's centre is one repeated quad too. |
 
 ### Offset Globals
 

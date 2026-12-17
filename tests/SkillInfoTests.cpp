@@ -1,6 +1,9 @@
 #include "app/sinLinkHeader.h"
 #include "game/skills/SkillPlays.h"
+#include "presentation/ui/drawing/drawsub.h"
 
+#include <algorithm>
+#include <array>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -107,9 +110,63 @@ void RequireServerSlots()
 }
 }
 
+// The info boxes' corners, whole edges and centre cover exactly the tiles drawn one by one before, with their
+// materials, for every size; a box narrower than two tiles keeps the tile-by-tile draws in their order.
+void RequireBoxTiles()
+{
+    const int materials[9] = {10, 11, 12, 13, 14, 15, 16, 17, 18};
+    std::vector<TexBoxQuad> quads;
+    const auto tiles = [](int tilesX, int tilesY) {
+        std::vector<std::array<int, 3>> drawn;
+        for (int i = 0; i < tilesX; i++)
+            for (int j = 0; j < tilesY; j++)
+            {
+                const int x = 100 + i * 16, y = 50 + j * 16;
+                if (i == 0 && j == 0) drawn.push_back({10, x, y});
+                if (j == 0 && i != 0 && i + 1 < tilesX) drawn.push_back({11, x, y});
+                if (j == 0 && i + 1 == tilesX) drawn.push_back({12, x, y});
+                if (i == 0 && j != 0 && j + 1 != tilesY) drawn.push_back({13, x, y});
+                if (i != 0 && j != 0 && i + 1 != tilesX && j + 1 != tilesY) drawn.push_back({14, x, y});
+                if (i + 1 == tilesX && j != 0 && j + 1 != tilesY) drawn.push_back({15, x, y});
+                if (i == 0 && j + 1 == tilesY) drawn.push_back({16, x, y});
+                if (i != 0 && j + 1 == tilesY && i + 1 != tilesX) drawn.push_back({17, x, y});
+                if (j + 1 == tilesY && i + 1 == tilesX) drawn.push_back({18, x, y});
+            }
+        return drawn;
+    };
+    for (int tilesX = 0; tilesX <= 6; ++tilesX)
+        for (int tilesY = 0; tilesY <= 6; ++tilesY)
+        {
+            TexBoxQuads(materials, 100, 50, tilesX, tilesY, quads);
+            std::vector<std::array<int, 3>> covered;
+            for (const TexBoxQuad &quad : quads)
+            {
+                if (quad.w != 16 * quad.repeatU || quad.h != 16 * quad.repeatV)
+                    throw std::runtime_error("a box quad does not repeat whole tiles");
+                for (int u = 0; u < quad.repeatU; ++u)
+                    for (int v = 0; v < quad.repeatV; ++v)
+                        covered.push_back({quad.material, quad.x + 16 * u, quad.y + 16 * v});
+            }
+            auto expected = tiles(tilesX, tilesY);
+            if (tilesX >= 2 && tilesY >= 2)
+            {
+                std::sort(covered.begin(), covered.end());
+                std::sort(expected.begin(), expected.end());
+                if (quads.size() > 9)
+                    throw std::runtime_error("a box drew more than its corners, edges and centre");
+            }
+            if (covered != expected)
+                throw std::runtime_error("a box's quads cover other tiles than its tile-by-tile draws");
+        }
+    TexBoxQuads(materials, 0, 0, 10, 15, quads);
+    if (quads.size() != 9)
+        throw std::runtime_error("a 10 by 15 box is not nine quads");
+}
+
 int RunSkillInfoTests(const char *dumpPath)
 {
     RequireServerSlots();
+    RequireBoxTiles();
     std::FILE *dump = dumpPath ? std::fopen(dumpPath, "wb") : nullptr;
     const std::uint64_t hash = ShowEverySkill(dump);
     if(dump)

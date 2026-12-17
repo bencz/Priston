@@ -155,6 +155,56 @@ int dsDrawColorBox( DWORD Color ,int x, int y, int sizeX, int sizeY )
 }
 
 //Pictures output
+int dsDrawTexImageTiled( int Mat , int x, int y, int w, int h , int repeatU , int repeatV , DWORD Transp )
+{
+	dsGetDrawOffset( &x , &y );
+	return dsDrawTexImageFloatTiled( Mat, (float)x, (float)y, (float)w, (float)h, Transp, 0, (float)repeatU, (float)repeatV );
+}
+
+void TexBoxQuads( const int ( &materials )[ 9 ] , int x, int y, int tilesX, int tilesY , std::vector<TexBoxQuad> &quads )
+{
+	constexpr int tile = 16;
+	quads.clear();
+	if ( tilesX < 2 || tilesY < 2 )
+	{
+		for ( int i = 0; i < tilesX; i++ )
+			for ( int j = 0; j < tilesY; j++ )
+			{
+				const int px = x + i * tile, py = y + j * tile;
+				const bool left = i == 0, right = i + 1 == tilesX, top = j == 0, bottom = j + 1 == tilesY;
+				const bool parts[ 9 ] = { left && top, top && !left && !right, top && right, left && !top && !bottom,
+					!left && !top && !right && !bottom, right && !top && !bottom, left && bottom, bottom && !left && !right,
+					bottom && right };
+				for ( int part = 0; part < 9; part++ )
+					if ( parts[ part ] )
+						quads.push_back( { materials[ part ], px, py, tile, tile, 1, 1 } );
+			}
+		return;
+	}
+	const int innerX = tilesX - 2, innerY = tilesY - 2;
+	const int right = x + ( tilesX - 1 ) * tile, bottom = y + ( tilesY - 1 ) * tile;
+	quads.push_back( { materials[ 0 ], x, y, tile, tile, 1, 1 } );
+	if ( innerX ) quads.push_back( { materials[ 1 ], x + tile, y, innerX * tile, tile, innerX, 1 } );
+	quads.push_back( { materials[ 2 ], right, y, tile, tile, 1, 1 } );
+	if ( innerY )
+	{
+		quads.push_back( { materials[ 3 ], x, y + tile, tile, innerY * tile, 1, innerY } );
+		if ( innerX ) quads.push_back( { materials[ 4 ], x + tile, y + tile, innerX * tile, innerY * tile, innerX, innerY } );
+		quads.push_back( { materials[ 5 ], right, y + tile, tile, innerY * tile, 1, innerY } );
+	}
+	quads.push_back( { materials[ 6 ], x, bottom, tile, tile, 1, 1 } );
+	if ( innerX ) quads.push_back( { materials[ 7 ], x + tile, bottom, innerX * tile, tile, innerX, 1 } );
+	quads.push_back( { materials[ 8 ], right, bottom, tile, tile, 1, 1 } );
+}
+
+void dsDrawTexBox( const int ( &materials )[ 9 ] , int x, int y, int tilesX, int tilesY , DWORD Transp )
+{
+	static std::vector<TexBoxQuad> quads;
+	TexBoxQuads( materials, x, y, tilesX, tilesY, quads );
+	for ( const TexBoxQuad &quad : quads )
+		dsDrawTexImageTiled( quad.material, quad.x, quad.y, quad.w, quad.h, quad.repeatU, quad.repeatV, Transp );
+}
+
 int dsDrawTexImage( int Mat , int x, int y, int w, int h , DWORD Transp , int specular)
 {
 	dsGetDrawOffset( &x , &y );
@@ -273,6 +323,12 @@ int dsDrawTexImageFloat( int Mat, float x, float y, float w, float h, float surW
 //Pictures output
 int dsDrawTexImageFloat( int Mat , float x, float y, float w, float h , DWORD dwColor , int specular )
 {
+	return dsDrawTexImageFloatTiled( Mat, x, y, w, h, dwColor, specular, 1.0f, 1.0f );
+}
+
+int dsDrawTexImageFloatTiled( int Mat , float x, float y, float w, float h , DWORD dwColor , int specular ,
+	float repeatU , float repeatV )
+{
 	int clipLeft;
 	int clipTop;
 	int clipRight;
@@ -319,17 +375,17 @@ int dsDrawTexImageFloat( int Mat , float x, float y, float w, float h , DWORD dw
 	tlVertex[1].sx = x1;
 	tlVertex[1].sy = y2;
 	tlVertex[1].tu = 0.0f;
-	tlVertex[1].tv = 1.0f;
+	tlVertex[1].tv = repeatV;
 	
 	tlVertex[2].sx = x2;
 	tlVertex[2].sy = y1;
-	tlVertex[2].tu = 1.0f;
+	tlVertex[2].tu = repeatU;
 	tlVertex[2].tv = 0.0f;
 	
 	tlVertex[3].sx = x2;
 	tlVertex[3].sy = y2;
-	tlVertex[3].tu = 1.0f;
-	tlVertex[3].tv = 1.0f;
+	tlVertex[3].tu = repeatU;
+	tlVertex[3].tv = repeatV;
 	
 	//뒤집힌면 그리기
 	//renderDevice.SetCullMode(Priston::Render::CullMode::None);

@@ -297,10 +297,9 @@ void cMESSAGEBOX::Draw()
 	for(i = 0 ; i < 100 ; i++){
 		if(sMessageBox[i].Flag){
 			dsDrawTexImage( MatBoxLeft , sMessageBox[i].x , sMessageBox[i].y, 32, 64 , 255 );  //좌측 
-			int j = 0;
-			for(j=0 ; j< sMessageBox[i].Line ; j++){
-				dsDrawTexImage( MatBoxCenter , sMessageBox[i].x+32+(j*16) , sMessageBox[i].y, 16, 64, 255 );//가운데
-			}
+			const int j = sMessageBox[i].Line > 0 ? sMessageBox[i].Line : 0;
+			if(j)
+				dsDrawTexImageTiled( MatBoxCenter , sMessageBox[i].x+32 , sMessageBox[i].y, 16*j, 64, j, 1, 255 );
 			dsDrawTexImage( MatBoxRight , sMessageBox[i].x+32+(j*16) , sMessageBox[i].y , 32, 64 , 255 );  //상단
 	
 		}
