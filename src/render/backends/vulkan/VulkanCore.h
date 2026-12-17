@@ -20,7 +20,10 @@
 #include <unordered_set>
 #include <vector>
 
+#include "core/jobs/JobSystem.h"
 #include "render/shared/CompiledShader.h"
+
+#include <filesystem>
 
 namespace Priston::Render::Vulkan
 {
@@ -177,6 +180,10 @@ private:
     VertexLayout vertexLayout_;
     std::string name_;
     std::uint64_t id_ = 0;
+    // The job compiling the pipelines earlier runs drew with this program (Device::PipelineRecipe), stopped and
+    // awaited before the program goes.
+    Jobs::JobHandle precompile_;
+    std::shared_ptr<std::atomic<bool>> precompileCancel_;
 };
 
 struct BlendState
@@ -443,6 +450,25 @@ struct DeviceInfo
 // Instance, device, queue, memory, frames in flight and the window's swap
 // chain. Outside BeginFrame/EndFrame, commands record into a transient command
 // buffer that Flush submits and waits for.
+// The state a pipeline was created for, by its program's name: the device writes the recipes of the pipelines a run
+// created beside its pipeline cache, and the next run compiles them in a job as each program is created.
+struct PipelineRecipe
+{
+    std::string program;
+    std::uint32_t colorCount = 0;
+    std::array<VkFormat, kMaxColorTargets> colors{};
+    std::array<BlendState, kMaxColorTargets> blend{};
+    VkFormat depth = VK_FORMAT_UNDEFINED;
+    VkSampleCountFlagBits samples = VK_SAMPLE_COUNT_1_BIT;
+    bool alphaToCoverage = false;
+};
+// One line of the recipes file, and back (false for a malformed line).
+std::string EncodePipelineRecipe(const PipelineRecipe &recipe);
+bool DecodePipelineRecipe(const std::string &line, PipelineRecipe *recipe);
+// Where devices keep their pipeline cache and recipes (default: cache/ under the working directory); set before
+// Initialize.
+void SetPipelineCacheDirectory(const std::filesystem::path &directory);
+
 class Device
 {
 public:
@@ -543,6 +569,9 @@ public:
     void DestroyAccelerationStructure(AccelerationStructure &structure);
     // Layout of the scene texture array (descriptor set 1); null without ray queries.
     VkDescriptorSetLayout SceneTextureLayout() const { return sceneTextureLayout_; }
+    // Pipelines created since initialization, and those of them a program's precompile job created.
+    std::uint64_t PipelinesCreated() const { return pipelinesCreated_.load(); }
+    std::uint64_t PipelinesPrecompiled() const { return pipelinesPrecompiled_.load(); }
     VkQueryPool CreateQueryPool(VkQueryType type, std::uint32_t count);
     void DestroyQueryPool(VkQueryPool pool);
     // Host reset; the query must not be in use by a pending submission.
@@ -553,6 +582,7 @@ public:
 private:
     friend class Image;
     friend class Context;
+    friend class Program;
     struct Frame
     {
         VkCommandPool pool = VK_NULL_HANDLE;
@@ -630,6 +660,22 @@ private:
     std::vector<std::pair<SamplerDesc, VkSampler>> samplers_;
     std::unordered_map<std::uint64_t, VkPipeline> pipelines_;
     VkPipelineCache pipelineCache_ = VK_NULL_HANDLE;
+    // The recipes read at initialization and those of the pipelines created since (encoded, without repeats).
+    std::vector<PipelineRecipe> recipes_;
+    std::unordered_set<std::string> recipeLines_;
+    bool recipesChanged_ = false;
+    std::atomic<std::uint64_t> pipelinesCreated_{0}, pipelinesPrecompiled_{0};
+    void LoadPipelineRecipes();
+    void SavePipelineRecipes();
+    // Starts the job compiling the program's recipes.
+    void Precompile(Program &program);
+    static std::uint64_t PipelineKey(const Program &program, const std::array<BlendState, kMaxColorTargets> &blend,
+        const VkFormat *colors, unsigned int colorCount, VkFormat depth, VkSampleCountFlagBits samples,
+        bool alphaToCoverage);
+    VkPipeline CreatePipeline(const Program &program, const std::array<BlendState, kMaxColorTargets> &blend,
+        const VkFormat *colors, unsigned int colorCount, VkFormat depth, VkSampleCountFlagBits samples,
+        bool alphaToCoverage, std::unordered_map<std::uint64_t, VkPipeline> *known, bool precompiled,
+        std::uint64_t key);
     // Shutdown saves the cache when a pipeline was created since it was loaded
     // and the driver's data grew past the loaded size (a compiled pipeline).
     bool pipelineCacheChanged_ = false;

@@ -27,11 +27,26 @@ namespace
 constexpr VkPipelineStageFlags2 kSwapchainWriteStages =
     VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT;
 
+std::filesystem::path pipelineCacheDirectory;
+
+std::filesystem::path PipelineCacheDirectory()
+{
+    return pipelineCacheDirectory.empty() ? std::filesystem::current_path() / "cache" : pipelineCacheDirectory;
+}
+
 // The driver's compiled pipelines, kept between runs beside the texture cache.
 std::filesystem::path PipelineCachePath()
 {
-    return std::filesystem::current_path() / "cache" / "vulkan-pipelines.bin";
+    return PipelineCacheDirectory() / "vulkan-pipelines.bin";
 }
+
+std::filesystem::path PipelineRecipesPath()
+{
+    return PipelineCacheDirectory() / "vulkan-pipelines.list";
+}
+
+// Recipes the file keeps at most: the newest past this many are dropped.
+constexpr std::size_t kMaxPipelineRecipes = 4096;
 
 // A blob another device or driver wrote, or a truncated one, is not passed on:
 // some drivers trust the data they are given.
@@ -201,6 +216,86 @@ Program::~Program()
     Destroy();
 }
 
+void SetPipelineCacheDirectory(const std::filesystem::path &directory)
+{
+    pipelineCacheDirectory = directory;
+}
+
+std::string EncodePipelineRecipe(const PipelineRecipe &recipe)
+{
+    std::string line = recipe.program;
+    const auto add = [&](std::uint64_t value) { line += ' ' + std::to_string(value); };
+    add(recipe.colorCount);
+    for(std::uint32_t index = 0; index < recipe.colorCount && index < kMaxColorTargets; ++index)
+    {
+        const BlendState &state = recipe.blend[index];
+        add(static_cast<std::uint64_t>(recipe.colors[index]));
+        for(const std::uint64_t value : {std::uint64_t(state.enable), std::uint64_t(state.sourceColor),
+                 std::uint64_t(state.destinationColor), std::uint64_t(state.colorOp), std::uint64_t(state.sourceAlpha),
+                 std::uint64_t(state.destinationAlpha), std::uint64_t(state.alphaOp), std::uint64_t(state.writeMask)})
+            add(value);
+    }
+    add(static_cast<std::uint64_t>(recipe.depth));
+    add(static_cast<std::uint64_t>(recipe.samples));
+    add(recipe.alphaToCoverage ? 1u : 0u);
+    return line;
+}
+
+bool DecodePipelineRecipe(const std::string &line, PipelineRecipe *recipe)
+{
+    if(!recipe)
+        return false;
+    // The program's name holds no spaces.
+    const std::size_t space = line.find(' ');
+    if(space == 0 || space == std::string::npos)
+        return false;
+    PipelineRecipe result;
+    result.program = line.substr(0, space);
+    std::vector<std::uint64_t> values;
+    std::size_t position = space;
+    while(position < line.size())
+    {
+        while(position < line.size() && line[position] == ' ')
+            ++position;
+        if(position >= line.size())
+            break;
+        std::uint64_t value = 0;
+        bool digits = false;
+        for(; position < line.size() && line[position] != ' '; ++position)
+        {
+            if(line[position] < '0' || line[position] > '9' || value > (~0ull) / 10)
+                return false;
+            value = value * 10 + static_cast<std::uint64_t>(line[position] - '0');
+            digits = true;
+        }
+        if(!digits)
+            return false;
+        values.push_back(value);
+    }
+    if(values.empty() || values[0] > kMaxColorTargets || values.size() != 1 + values[0] * 9 + 3)
+        return false;
+    result.colorCount = static_cast<std::uint32_t>(values[0]);
+    std::size_t next = 1;
+    for(std::uint32_t index = 0; index < result.colorCount; ++index)
+    {
+        result.colors[index] = static_cast<VkFormat>(values[next++]);
+        BlendState &state = result.blend[index];
+        state.enable = values[next++] != 0;
+        state.sourceColor = static_cast<VkBlendFactor>(values[next++]);
+        state.destinationColor = static_cast<VkBlendFactor>(values[next++]);
+        state.colorOp = static_cast<VkBlendOp>(values[next++]);
+        state.sourceAlpha = static_cast<VkBlendFactor>(values[next++]);
+        state.destinationAlpha = static_cast<VkBlendFactor>(values[next++]);
+        state.alphaOp = static_cast<VkBlendOp>(values[next++]);
+        state.writeMask = static_cast<VkColorComponentFlags>(values[next++]);
+    }
+    result.depth = static_cast<VkFormat>(values[next++]);
+    result.samples = static_cast<VkSampleCountFlagBits>(values[next++]);
+    result.alphaToCoverage = values[next++] != 0;
+    *recipe = std::move(result);
+    return true;
+}
+
 bool Program::Create(Device &device, const CompiledShader &vertex, const CompiledShader *fragment,
     VertexLayout layout)
 {
@@ -273,11 +368,20 @@ bool Program::Create(Device &device, const CompiledShader &vertex, const Compile
         return false;
     }
     id_ = device.NextProgramId();
+    device.Precompile(*this);
     return true;
 }
 
 void Program::Destroy()
 {
+    if(precompileCancel_)
+    {
+        precompileCancel_->store(true);
+        if(Jobs::JobSystem::Alive())
+            Jobs::JobSystem::Instance().Wait(precompile_);
+        precompile_ = {};
+        precompileCancel_.reset();
+    }
     if(!device_)
         return;
     VkDevice device = device_->Handle();
@@ -1469,6 +1573,7 @@ bool Device::CreateDevice()
     }
     pipelineCacheChanged_ = false;
     loadedPipelineCacheSize_ = savedPipelines.size();
+    LoadPipelineRecipes();
     if(rayQuery)
     {
         VkPhysicalDeviceAccelerationStructurePropertiesKHR structureProperties{
@@ -1790,6 +1895,7 @@ void Device::Shutdown()
         samplers_.clear();
         defaultSampler_ = VK_NULL_HANDLE;
         SavePipelineCache();
+        SavePipelineRecipes();
         if(pipelineCache_)
             vkDestroyPipelineCache(device_, pipelineCache_, nullptr);
         pipelineCache_ = VK_NULL_HANDLE;
@@ -2455,9 +2561,9 @@ void Device::ReportShaderStatistics(const Program &program, VkPipeline pipeline)
     }
 }
 
-VkPipeline Device::Pipeline(const Program &program, const std::array<BlendState, kMaxColorTargets> &blend,
+std::uint64_t Device::PipelineKey(const Program &program, const std::array<BlendState, kMaxColorTargets> &blend,
     const VkFormat *colors, unsigned int colorCount, VkFormat depth, VkSampleCountFlagBits samples,
-    bool alphaToCoverage, std::unordered_map<std::uint64_t, VkPipeline> *known)
+    bool alphaToCoverage)
 {
     std::uint64_t key = Hash(program.id_, colorCount);
     for(unsigned int index = 0; index < colorCount; ++index)
@@ -2470,16 +2576,34 @@ VkPipeline Device::Pipeline(const Program &program, const std::array<BlendState,
             (static_cast<std::uint64_t>(state.alphaOp) << 26) | (static_cast<std::uint64_t>(state.writeMask) << 31));
     }
     key = Hash(Hash(Hash(key, depth), samples), alphaToCoverage ? 1u : 0u);
+    return key;
+}
+
+VkPipeline Device::Pipeline(const Program &program, const std::array<BlendState, kMaxColorTargets> &blend,
+    const VkFormat *colors, unsigned int colorCount, VkFormat depth, VkSampleCountFlagBits samples,
+    bool alphaToCoverage, std::unordered_map<std::uint64_t, VkPipeline> *known)
+{
+    const std::uint64_t key = PipelineKey(program, blend, colors, colorCount, depth, samples, alphaToCoverage);
     if(known)
         if(const auto found = known->find(key); found != known->end())
             return found->second;
-    std::lock_guard<std::mutex> lock(mutex_);
-    if(const auto found = pipelines_.find(key); found != pipelines_.end())
     {
-        if(known)
-            known->emplace(key, found->second);
-        return found->second;
+        std::lock_guard<std::mutex> lock(mutex_);
+        if(const auto found = pipelines_.find(key); found != pipelines_.end())
+        {
+            if(known)
+                known->emplace(key, found->second);
+            return found->second;
+        }
     }
+    return CreatePipeline(program, blend, colors, colorCount, depth, samples, alphaToCoverage, known, false, key);
+}
+
+VkPipeline Device::CreatePipeline(const Program &program, const std::array<BlendState, kMaxColorTargets> &blend,
+    const VkFormat *colors, unsigned int colorCount, VkFormat depth, VkSampleCountFlagBits samples,
+    bool alphaToCoverage, std::unordered_map<std::uint64_t, VkPipeline> *known, bool precompiled, std::uint64_t key)
+{
+    // Created without the device's lock: the driver compiles while the other contexts record.
 
     std::array<VkPipelineShaderStageCreateInfo, 2> stages{};
     stages[0] = {VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO, nullptr, 0, VK_SHADER_STAGE_VERTEX_BIT,
@@ -2549,13 +2673,105 @@ VkPipeline Device::Pipeline(const Program &program, const std::array<BlendState,
         Log::getInstance()->output(LOG_ERROR, "Vulkan pipeline for %s failed: %s", program.Name(), ResultName(result));
         return VK_NULL_HANDLE;
     }
+    std::lock_guard<std::mutex> lock(mutex_);
+    // Another context or the precompile job made it meanwhile: keep the first.
+    if(const auto found = pipelines_.find(key); found != pipelines_.end())
+    {
+        vkDestroyPipeline(device_, pipeline, nullptr);
+        if(known)
+            known->emplace(key, found->second);
+        return found->second;
+    }
     if(shaderStatistics_)
         ReportShaderStatistics(program, pipeline);
     pipelineCacheChanged_ = true;
     pipelines_[key] = pipeline;
+    ++pipelinesCreated_;
+    if(precompiled)
+        ++pipelinesPrecompiled_;
+    PipelineRecipe recipe;
+    recipe.program = program.Name();
+    recipe.colorCount = colorCount;
+    for(unsigned int index = 0; index < colorCount; ++index)
+    {
+        recipe.colors[index] = colors[index];
+        recipe.blend[index] = blend[index];
+    }
+    recipe.depth = depth;
+    recipe.samples = samples;
+    recipe.alphaToCoverage = alphaToCoverage;
+    if(recipeLines_.insert(EncodePipelineRecipe(recipe)).second)
+    {
+        recipes_.push_back(std::move(recipe));
+        recipesChanged_ = true;
+    }
     if(known)
         known->emplace(key, pipeline);
     return pipeline;
+}
+
+void Device::LoadPipelineRecipes()
+{
+    recipes_.clear();
+    recipeLines_.clear();
+    recipesChanged_ = false;
+    std::ifstream stream(PipelineRecipesPath());
+    PipelineRecipe recipe;
+    for(std::string line; std::getline(stream, line) && recipes_.size() < kMaxPipelineRecipes;)
+    {
+        if(!line.empty() && line.back() == '\r')
+            line.pop_back();
+        if(DecodePipelineRecipe(line, &recipe) && recipeLines_.insert(line).second)
+            recipes_.push_back(recipe);
+    }
+}
+
+void Device::SavePipelineRecipes()
+{
+    if(!recipesChanged_)
+        return;
+    std::string text;
+    const std::size_t first = recipes_.size() > kMaxPipelineRecipes ? recipes_.size() - kMaxPipelineRecipes : 0;
+    for(std::size_t index = first; index < recipes_.size(); ++index)
+        text += EncodePipelineRecipe(recipes_[index]) + '\n';
+    const std::filesystem::path path = PipelineRecipesPath();
+    std::error_code ignored;
+    std::filesystem::create_directories(path.parent_path(), ignored);
+    std::string error;
+    if(!Platform::WriteFileAtomically(path.string(), text, error))
+        Log::getInstance()->output(LOG_ERROR, "Vulkan pipeline recipes write failed: %s", error.c_str());
+    recipesChanged_ = false;
+}
+
+void Device::Precompile(Program &program)
+{
+    std::vector<PipelineRecipe> recipes;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        for(const PipelineRecipe &recipe : recipes_)
+            if(recipe.program == program.Name())
+                recipes.push_back(recipe);
+    }
+    if(recipes.empty())
+        return;
+    auto cancel = std::make_shared<std::atomic<bool>>(false);
+    program.precompileCancel_ = cancel;
+    program.precompile_ = Jobs::JobSystem::Instance().Submit([this, &program, recipes = std::move(recipes), cancel] {
+        for(const PipelineRecipe &recipe : recipes)
+        {
+            if(cancel->load())
+                return;
+            const std::uint64_t key = PipelineKey(program, recipe.blend, recipe.colors.data(), recipe.colorCount,
+                recipe.depth, recipe.samples, recipe.alphaToCoverage);
+            {
+                std::lock_guard<std::mutex> lock(mutex_);
+                if(pipelines_.count(key))
+                    continue;
+            }
+            CreatePipeline(program, recipe.blend, recipe.colors.data(), recipe.colorCount, recipe.depth,
+                recipe.samples, recipe.alphaToCoverage, nullptr, true, key);
+        }
+    }, Jobs::Priority::Background);
 }
 
 VkDeviceAddress Device::BufferAddress(VkBuffer buffer) const

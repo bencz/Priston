@@ -2,8 +2,12 @@
 #include "render/backends/vulkan/VulkanGpuFrameProfiler.h"
 #include "render/CompiledShaders.h"
 
+#include <chrono>
 #include <cstddef>
 #include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <string>
 #include <cstring>
 #include <initializer_list>
 #include <stdexcept>
@@ -382,6 +386,94 @@ void TestGpuFrameProfiler(Device &device)
 }
 }
 
+// Pipeline recipes: a run writes those of the pipelines it created beside its pipeline cache, and the next run
+// compiles them in a job as each program is created, so its first draw creates none.
+void TestPipelinePrecompile()
+{
+    PipelineRecipe recipe;
+    recipe.program = "UiVertex+UiFragment";
+    recipe.colorCount = 2;
+    recipe.colors = {VK_FORMAT_R8G8B8A8_UNORM, VK_FORMAT_R16G16B16A16_SFLOAT};
+    recipe.blend[1].enable = true;
+    recipe.blend[1].sourceColor = VK_BLEND_FACTOR_SRC_ALPHA;
+    recipe.blend[1].destinationColor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
+    recipe.blend[1].writeMask = VK_COLOR_COMPONENT_R_BIT;
+    recipe.depth = VK_FORMAT_D32_SFLOAT;
+    recipe.samples = VK_SAMPLE_COUNT_4_BIT;
+    recipe.alphaToCoverage = true;
+    PipelineRecipe decoded;
+    Require(DecodePipelineRecipe(EncodePipelineRecipe(recipe), &decoded) &&
+        EncodePipelineRecipe(decoded) == EncodePipelineRecipe(recipe) && decoded.program == recipe.program &&
+        decoded.blend[1].destinationColor == VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA && decoded.samples == recipe.samples,
+        "a pipeline recipe did not survive its line");
+    for(const char *line : {"", "UiVertex", "UiVertex 2 37", "UiVertex 9 0 0 0", "UiVertex 0 126 1 x"})
+        Require(!DecodePipelineRecipe(line, &decoded), "a malformed recipe line was accepted");
+
+    const auto directory = std::filesystem::temp_directory_path() /
+        ("priston-pipelines-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    SetPipelineCacheDirectory(directory);
+    const auto draw = [](Device &device, Program &program, Image &target) {
+        const float white[4] = {1.0f, 1.0f, 1.0f, 1.0f};
+        const auto vertices = LeftHalf(white);
+        const UploadRange data = device.AllocateUpload(vertices.size() * sizeof(TestVertex));
+        std::memcpy(data.data, vertices.data(), vertices.size() * sizeof(TestVertex));
+        Context &context = device.Immediate();
+        context.SetRenderTarget(&target);
+        context.SetProgram(&program);
+        context.SetBlendAll(BlendState{});
+        context.SetRaster(RasterState{});
+        const UiConstants constants = PixelConstants(false);
+        context.SetUniform(0, &constants, sizeof(constants));
+        context.SetVertexBuffer(0, data.buffer, data.offset);
+        context.Draw(6);
+        std::vector<unsigned char> bytes;
+        Require(device.ReadImage(target, 0, 0, bytes), "precompile fixture readback failed");
+    };
+    ImageDesc desc;
+    desc.width = desc.height = kSize;
+    desc.usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
+    {
+        Device device;
+        Require(device.Initialize(nullptr, static_cast<int>(kSize), static_cast<int>(kSize), false, true),
+            "first device failed");
+        auto target = device.CreateImage(desc, "precompile target");
+        Program program;
+        Require(target && program.Create(device, CompiledShaders::UiVertex, &CompiledShaders::UiFragment, UiLayout()),
+            "first program failed");
+        draw(device, program, *target);
+        Require(device.PipelinesCreated() >= 1 && device.PipelinesPrecompiled() == 0,
+            "a run without recipes precompiled");
+        program.Destroy();
+        target.reset();
+        device.Shutdown();
+    }
+    std::ifstream list(directory / "vulkan-pipelines.list");
+    const std::string text{std::istreambuf_iterator<char>(list), std::istreambuf_iterator<char>()};
+    Require(text.find("UiVertex+UiFragment ") != std::string::npos, "the run did not write its pipeline recipes");
+    {
+        Device device;
+        Require(device.Initialize(nullptr, static_cast<int>(kSize), static_cast<int>(kSize), false, true),
+            "second device failed");
+        auto target = device.CreateImage(desc, "precompile target");
+        Program program;
+        Require(target && program.Create(device, CompiledShaders::UiVertex, &CompiledShaders::UiFragment, UiLayout()),
+            "second program failed");
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(20);
+        while(device.PipelinesPrecompiled() == 0 && std::chrono::steady_clock::now() < deadline)
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        const auto created = device.PipelinesCreated();
+        draw(device, program, *target);
+        Require(device.PipelinesPrecompiled() >= 1 && device.PipelinesCreated() == created,
+            "the next run's first draw created a pipeline its recipe had precompiled");
+        program.Destroy();
+        target.reset();
+        device.Shutdown();
+    }
+    SetPipelineCacheDirectory({});
+    std::error_code ignored;
+    std::filesystem::remove_all(directory, ignored);
+}
+
 int main()
 {
     Device device;
@@ -405,5 +497,17 @@ int main()
         status = 1;
     }
     device.Shutdown();
+    if(!status)
+    {
+        try
+        {
+            TestPipelinePrecompile();
+        }
+        catch(const std::exception &error)
+        {
+            std::fprintf(stderr, "%s\n", error.what());
+            status = 1;
+        }
+    }
     return status;
 }

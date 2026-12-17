@@ -619,6 +619,18 @@ An earlier segment is not automatically replayed again by EndFrame.
   device and pipeline-cache UUID, and saves it atomically at shutdown when a
   pipeline compiled since the load grew it. Drivers without their own shader
   cache then skip recompiling on the next run.
+- Beside it, `vulkan-pipelines.list` holds one recipe per pipeline a run
+  created (the program's name, the attachment formats and blend states, the
+  depth format, sample count and alpha-to-coverage; `PipelineRecipe`, at most
+  4096, written atomically at shutdown when a new one was added). When a program
+  is created, a background job (`Program::precompile_`) compiles the recipes of
+  its name outside the device's lock, so the frames that first draw with it
+  find the pipelines made; destroying the program stops and awaits the job. A
+  pipeline the draw needs while the job is still compiling it is created by the
+  draw, and the later of the two is discarded. In the crowd benchmark the first
+  frame created 30 pipelines on the draw path (27 ms with an empty driver cache,
+  7 ms with a warm one); the next run created none there, all 35 precompiled.
+  `SetPipelineCacheDirectory` moves both files (tests use a temporary directory).
 
 ### Thread ownership and parallel-work constraints
 

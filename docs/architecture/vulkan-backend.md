@@ -146,7 +146,10 @@ viewport is flipped (negative height) so that clip y points up.
     on a GTX 1050 Ti.
 - **Pipelines** are cached per program, blend state, attachment formats, sample
   count and alpha-to-coverage; everything else is dynamic. Each context keeps
-  the pipelines it used, read without the device's lock.
+  the pipelines it used, read without the device's lock; a new pipeline is
+  compiled outside it. The recipes of the pipelines a run created let the next
+  run compile them in a job as each program is created
+  ([render pipeline](render-pipeline.md)).
 
 ### Parallel recording
 
@@ -196,6 +199,9 @@ shadow maps accept spans and cascades from several contexts.
   shows the clear (the parallel commands run first, the immediate context keeps
   its target); too many contexts are refused;
 - program creation for every manifest pair;
+- pipeline recipes: a recipe survives its line and malformed lines are refused;
+  a device that drew writes its recipes, and the next device precompiles them
+  when the program is created, so the same draw creates no pipeline;
 - a driver-compiled pipeline for every full-screen program;
 - the GPU frame profiler's timestamp ring (`VulkanGpuFrameProfiler`, linked
   into the test): a disabled profiler emits nothing, unmatched or repeated
