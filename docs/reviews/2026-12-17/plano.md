@@ -97,6 +97,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | X2 | `05ea5d9` | tabela de kernels por backend escolhida pela CPU em execução (sem #if de conjunto de instruções); AVX2/AVX-512 detectados; produtos de matriz e conversões iguais ao escalar bit a bit (produto double 13,1→3,4 ns) |
 | X3 | `05ea5d9` | tabela de kernels por backend escolhida pela CPU em execução (sem #if de conjunto de instruções); AVX2/AVX-512 detectados; produtos de matriz e conversões iguais ao escalar bit a bit (produto double 13,1→3,4 ns) |
 | X9 | `3ea6648` | paleta (double→float com checagem de faixa) e limites da pele pelos kernels; entrada da paleta 13,3→4,2 ns, caixa de osso 18,2→11,1 ns |
+| X10 | `d5a86e3` | culling de todos os lotes do passe de uma vez, uma caixa por faixa (AVX-512 16, cauda por máscara): 5,2→0,73 ns por caixa; mesmos 2.741 lotes e 3.539 faixas de sombra |
 
 ## 1. Decisões do dono
 
@@ -278,7 +279,7 @@ fixas para SSE4.1 com `PRISTON_ENABLE_X86_SIMD` (`docs/engine/math-matrix-fixedp
 | X7 | Pose: `Compose` (quaternion, escala e translação → matriz) e `Slerp` por trilha em lote, por nó (`Pose.cpp:127, 337`) | M |
 | X8 | `smLib3d::Inverse` (Gauss-Jordan em `double`) da pele, dos encaixes e da importação (`Pose.cpp:476, 519, 597`, `Animation.cpp:624`) | M |
 | X9 | **Feito** (`3ea6648`). Paleta do quadro: conversão `double`→`mat3x4` por osso (R1) e limites da paleta (`SkinnedBounds::Update`; o Etervale vetoriza os dois) | M |
-| X10 | Culling: `ClipVolume::Intersects` em lote (AABB contra 6 planos) para lotes e atores; atribuição das luzes aos clusters (R13) | M |
+| X10 | **Feito** (`d5a86e3`). Culling: `ClipVolume::Intersects` em lote (AABB contra 6 planos) para lotes e atores; atribuição das luzes aos clusters (R13) | M |
 | X11 | `ProjectedGeometry`: transformação em ponto fixo dos vértices das malhas legadas (efeitos, UI 3D) em lote pelos kernels de ponto fixo | M |
 | X12 | Texto: conversão BGRA→RGBA da DIB e varredura das bordas de tinta (A10, `UiImage::ReleaseTextDC`) | P |
 | X13 | Áudio: mistura das vozes int16/float com interpolação e o clamp do callback (L5, `MixFrames`) | P/M |
