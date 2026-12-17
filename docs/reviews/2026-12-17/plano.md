@@ -47,6 +47,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | Q9 | `ffe7533` | Céu: sol/espaço/deck só onde aparecem, nuvens em 4 leituras; mundo 12,9→11,1 ms (200%) |
 | Q10 | `8c5bdc2` | TAA: 0,08 até 0,5 px, 0,35 a 3 px; bordas no pan de caminhada 1,40→1,14× da referência |
 | Q11 | `fe6182e` | Sombra de lâmpada por textureGather e nível c^1.4 por luz na CPU; mundo à noite 12,8→12,3 ms (200%) |
+| Q12 | `5ced86e` | Programa por passe (filtro 14, motion blur 5, DOF 6); pós 19,2→18,5 ms (200%), imagem idêntica |
 
 ## 1. Decisões do dono
 
@@ -115,7 +116,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | Q9 | **Feito** (`ffe7533`). Shader do céu: termos do sol e do deck só quando visíveis, nuvens com 4 leituras no lugar de 9 (Etervale 1,24→0,55 ms) | GPU | P |
 | Q10 | **Feito** (`8c5bdc2`). TAA mais nítido em movimento: peso 0,35 a 3 px com zona morta de 0,5 px (Etervale `bf876b2`) | qualidade | P |
 | Q11 | **Feito** (`fe6182e`). Sombra de lâmpada com `textureGather` no lugar de 4 `texelFetch`; nível `pow(c,1.4)` calculado na CPU | GPU à noite | P |
-| Q12 | Programas separados por passe para `filter.frag` (13 modos), `motion_blur.frag` (5) e `depth_of_field.frag` (6) | −0,1 a −0,2 ms | P/M |
+| Q12 | **Feito** (`5ced86e`). Programas separados por passe para `filter.frag` (13 modos), `motion_blur.frag` (5) e `depth_of_field.frag` (6) | −0,1 a −0,2 ms | P/M |
 | Q13 | `meshopt_optimizeVertexCache` nas malhas de personagem e nos LODs | GPU pequeno | P |
 | Q14 | Emissores de partícula com esfera de visibilidade só em `Draw` | CPU | P |
 | Q15 | Placas de nome e balões em cache por (texto, fonte, cor) no lugar de três sessões GDI e upload por quadro | 1,5-4 ms com 50 placas | M |
