@@ -48,7 +48,7 @@ smCHAR *FindNearMonster( smCHAR *lpCurChar )
 		}
 	}
 
-	for( cnt=Priston::Actors::ActorSlots::Next(0);cnt<OTHER_PLAYER_MAX;cnt=Priston::Actors::ActorSlots::Next(cnt+1)) {
+	for( cnt=OtherActorSlots.Next(0);cnt<OTHER_PLAYER_MAX;cnt=OtherActorSlots.Next(cnt+1)) {
 		if ( chrOtherPlayer[cnt].Flag && chrOtherPlayer[cnt].smCharInfo.State==smCHAR_STATE_ENEMY && lpCurChar!=&chrOtherPlayer[cnt] ) {
 			if (chrOtherPlayer[cnt].smCharInfo.Brood!=smCHAR_MONSTER_USER && chrOtherPlayer[cnt].smCharInfo.Life[0]>0 &&
 				(!chrOtherPlayer[cnt].smCharInfo.ClassClan || chrOtherPlayer[cnt].smCharInfo.ClassClan!=lpCurChar->smCharInfo.ClassClan ) )

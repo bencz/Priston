@@ -379,8 +379,8 @@ void ShownPoseReuse()
 std::vector<int> OccupiedSlots()
 {
     std::vector<int> slots;
-    for (int slot = Priston::Actors::ActorSlots::Next(0); slot < OTHER_PLAYER_MAX;
-        slot = Priston::Actors::ActorSlots::Next(slot + 1))
+    for (int slot = OtherActorSlots.Next(0); slot < OTHER_PLAYER_MAX;
+        slot = OtherActorSlots.Next(slot + 1))
         slots.push_back(slot);
     return slots;
 }
@@ -391,7 +391,7 @@ void ActorSlotsFollowFlags()
 {
     for (int slot = 0; slot < OTHER_PLAYER_MAX; ++slot)
         RequireActor(!chrOtherPlayer[slot].Flag, "Actor slot fixture requires an empty array");
-    RequireActor(OccupiedSlots().empty() && Priston::Actors::ActorSlots::NextFree(0) == 0,
+    RequireActor(OccupiedSlots().empty() && OtherActorSlots.NextFree(0) == 0,
         "An empty array reported occupied slots");
     std::vector<int> expected;
     unsigned state = 7;
@@ -413,7 +413,7 @@ void ActorSlotsFollowFlags()
     RequireActor(OccupiedSlots() == expected, "The occupied slots differ from the actors' Flags");
     int firstFree = 0;
     while (firstFree < OTHER_PLAYER_MAX && chrOtherPlayer[firstFree].Flag) ++firstFree;
-    RequireActor(Priston::Actors::ActorSlots::NextFree(0) == firstFree, "The first free slot differs from the Flags");
+    RequireActor(OtherActorSlots.NextFree(0) == firstFree, "The first free slot differs from the Flags");
     for (int slot = 0; slot < OTHER_PLAYER_MAX; ++slot) chrOtherPlayer[slot].Flag = FALSE;
     RequireActor(OccupiedSlots().empty(), "Clearing every Flag left occupied slots");
 

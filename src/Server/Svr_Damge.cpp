@@ -1425,7 +1425,7 @@ int RecvRangeAttack_User( rsPLAYINFO *lpPlayInfo , TRANS_SKIL_ATTACKDATA *lpTran
 	case 105:	//인첸트 전기
 	case 106:	//독 공격
 
-		for( cnt2=0;cnt2<CONNECTMAX;cnt2++ ) {
+		for( cnt2=rsPlayerSlots->Next(0);cnt2<CONNECTMAX;cnt2=rsPlayerSlots->Next(cnt2+1) ) {
 
 			lpCharInfo = &rsPlayInfo[cnt2];
 
@@ -1646,7 +1646,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 
 	case 2:	//로어
 	case 5:	//쉴드스트라이크
-		for( cnt2=0;cnt2<CONNECTMAX;cnt2++ ) {
+		for( cnt2=rsPlayerSlots->Next(0);cnt2<CONNECTMAX;cnt2=rsPlayerSlots->Next(cnt2+1) ) {
 
 			lpCharInfo = &rsPlayInfo[cnt2];
 
@@ -1725,7 +1725,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 			}
 		}
 
-		for( cnt2=0;cnt2<CONNECTMAX;cnt2++ ) {
+		for( cnt2=rsPlayerSlots->Next(0);cnt2<CONNECTMAX;cnt2=rsPlayerSlots->Next(cnt2+1) ) {
 			lpCharInfo = &rsPlayInfo[cnt2];
 
 			if ( lpCharInfo && lpCharInfo->lpsmSock && lpCharInfo->smCharInfo.State ) {
@@ -1788,7 +1788,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 		time = SkillLevels<SKILL_DISTORTION, SkillColumn::Time>()[SkillPoint];
 		rs = 240-(240*SkillLevels<SKILL_DISTORTION, SkillColumn::SpeedSubPercent>()[SkillPoint])/100;
 
-		for( cnt2=0;cnt2<CONNECTMAX;cnt2++ ) {
+		for( cnt2=rsPlayerSlots->Next(0);cnt2<CONNECTMAX;cnt2=rsPlayerSlots->Next(cnt2+1) ) {
 			lpCharInfo = &rsPlayInfo[cnt2];
 
 			if ( lpCharInfo && lpCharInfo->lpsmSock && lpCharInfo->smCharInfo.State ) {
@@ -2681,7 +2681,7 @@ int RecvRangeAttackUser( rsPLAYINFO *lpPlayInfo , TRANS_SKIL_ATTACKDATA *lpTrans
 	const int dDist = (lpTransSkilAttackData->AttackSize+60)*(lpTransSkilAttackData->AttackSize+60);
 
 
-	for( cnt2=0;cnt2<CONNECTMAX;cnt2++ ) {
+	for(cnt2=rsPlayerSlots->Next(0);cnt2<CONNECTMAX;cnt2=rsPlayerSlots->Next(cnt2+1)) {
 		if ( rsPlayInfo[cnt2].lpsmSock && rsPlayInfo[cnt2].dwObjectSerial ) {
 			for( cnt=0;cnt<lpTransSkilAttackData->TargetCount;cnt++) {
 				if ( rsPlayInfo[cnt2].dwObjectSerial==lpTransSkilAttackData->dwTarObjectSerial[cnt] &&

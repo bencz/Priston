@@ -333,7 +333,7 @@ void rsChangeJob5QuestHestianDefeated( smCHAR *lpHestian )
 
 void rsChangeJob5QuestUpdate()
 {
-	for ( int cnt=0;cnt<CONNECTMAX;cnt++ ) {
+	for( int cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1) ) {
 		rsPLAYINFO *lpPlayInfo = &rsPlayInfo[cnt];
 		if ( lpPlayInfo->lpsmSock && lpPlayInfo->spChangeJob5Quest.Loaded ) UpdatePlayer( lpPlayInfo );
 	}

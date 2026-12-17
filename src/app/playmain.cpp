@@ -240,10 +240,9 @@ lpCurPlayer = InitRotPlayer();
 scITEM	scItems[ DISP_ITEM_MAX ];			//ITEM
 
 smCHAR	chrOtherPlayer[OTHER_PLAYER_MAX];
-// Loops over the other actors visit their occupied slots (ActorSlots::Next).
+// Loops over the other actors visit their occupied slots (OtherActorSlots.Next).
 static_assert(OTHER_PLAYER_MAX <= Priston::Actors::ActorSlots::kCapacity, "the occupancy bitmap must cover every slot");
-static const bool OtherActorSlotsTracked = (Priston::Actors::ActorSlots::Track(&chrOtherPlayer[0].Flag, sizeof(smCHAR),
-	OTHER_PLAYER_MAX), true);
+Priston::Actors::ActorSlots OtherActorSlots(&chrOtherPlayer[0].Flag, sizeof(smCHAR), OTHER_PLAYER_MAX);
 
 smCHAR_INFO	smCharInfo_Back;			//NPC 설치시 기본 데이타 임시 저장
 
@@ -1521,7 +1520,7 @@ int LaunchPartyPostion()
 
 
 
-		for( cnt=Priston::Actors::ActorSlots::Next(0);cnt<OTHER_PLAYER_MAX;cnt=Priston::Actors::ActorSlots::Next(cnt+1)) {
+		for( cnt=OtherActorSlots.Next(0);cnt<OTHER_PLAYER_MAX;cnt=OtherActorSlots.Next(cnt+1)) {
 			if ( chrOtherPlayer[cnt].Flag && chrOtherPlayer[cnt].dwObjectSerial && chrOtherPlayer[cnt].PartyFlag &&
 				chrOtherPlayer[cnt].dwObjectSerial!=sPartyPosion.EParam && 
 				chrOtherPlayer[cnt].MotionInfo->State!=CHRMOTION_STATE_DEAD &&
@@ -1584,7 +1583,7 @@ int LaunchPartyPostion()
 
 
 			//파티원들 힐링 이펙트
-			for( cnt=Priston::Actors::ActorSlots::Next(0);cnt<OTHER_PLAYER_MAX;cnt=Priston::Actors::ActorSlots::Next(cnt+1)) {
+			for( cnt=OtherActorSlots.Next(0);cnt<OTHER_PLAYER_MAX;cnt=OtherActorSlots.Next(cnt+1)) {
 				if ( chrOtherPlayer[cnt].Flag && chrOtherPlayer[cnt].dwObjectSerial && lpChar!=&chrOtherPlayer[cnt] &&
 					chrOtherPlayer[cnt].PartyFlag && chrOtherPlayer[cnt].MotionInfo->State!=CHRMOTION_STATE_DEAD ) {
 
@@ -2640,7 +2639,7 @@ int PlayPat3D()
 	}
 	MsTraceCount++;
 
-	for( cnt=Priston::Actors::ActorSlots::Next(0);cnt<OTHER_PLAYER_MAX;cnt=Priston::Actors::ActorSlots::Next(cnt+1)) {
+	for( cnt=OtherActorSlots.Next(0);cnt<OTHER_PLAYER_MAX;cnt=OtherActorSlots.Next(cnt+1)) {
 		if ( chrOtherPlayer[cnt].Flag ) {
 			chrOtherPlayer[cnt].Main();
 			chrOtherPlayer[cnt].EmitTickEffects();
@@ -3161,7 +3160,7 @@ if ( smConfig.DebugMode ) {
 					sinChar = &lpCurPlayer->smCharInfo;
 
 					//변경된 포인터 보정
-					for( cnt=Priston::Actors::ActorSlots::Next(0);cnt<OTHER_PLAYER_MAX;cnt=Priston::Actors::ActorSlots::Next(cnt+1)) {
+					for( cnt=OtherActorSlots.Next(0);cnt<OTHER_PLAYER_MAX;cnt=OtherActorSlots.Next(cnt+1)) {
 						if ( chrOtherPlayer[cnt].Flag && chrOtherPlayer[cnt].chrAttackTarget==lpOldChar)
 							chrOtherPlayer[cnt].chrAttackTarget=lpCurPlayer;
 					}
@@ -3487,7 +3486,7 @@ int DrawPat3D( int x, int y, int z, int ax, int ay, int az )
 		lpSelChar = 0;
 		RendSucessCount = 0;
 
-		for( cnt=Priston::Actors::ActorSlots::Next(0);cnt<OTHER_PLAYER_MAX;cnt=Priston::Actors::ActorSlots::Next(cnt+1)) {
+		for( cnt=OtherActorSlots.Next(0);cnt<OTHER_PLAYER_MAX;cnt=OtherActorSlots.Next(cnt+1)) {
 			if ( chrOtherPlayer[cnt].Flag && chrOtherPlayer[cnt].DisplayAlpha==0 ) {
 
 				DispFlag = TRUE;
@@ -3751,7 +3750,7 @@ int DrawPat3D_Alpha()
 		lpCurPlayer->DisplayAlpha = ap;
 	}
 
-	for( cnt=Priston::Actors::ActorSlots::Next(0);cnt<OTHER_PLAYER_MAX;cnt=Priston::Actors::ActorSlots::Next(cnt+1)) {
+	for( cnt=OtherActorSlots.Next(0);cnt<OTHER_PLAYER_MAX;cnt=OtherActorSlots.Next(cnt+1)) {
 		if ( chrOtherPlayer[cnt].Flag ) {
 			RendFalg = 0;
 			if ( chrOtherPlayer[cnt].DisplayAlpha!=0 || chrOtherPlayer[cnt].RendAlpha!=0 || chrOtherPlayer[cnt].AttackIce!=0 || chrOtherPlayer[cnt].RenderLatter || chrOtherPlayer[cnt].PlayVanish )  {
@@ -3883,7 +3882,7 @@ int DrawPatShadow(int x, int y, int z, int ax, int ay, int az )
 	}
 	//######################################################################################
 
-	for( cnt=Priston::Actors::ActorSlots::Next(0);cnt<OTHER_PLAYER_MAX;cnt=Priston::Actors::ActorSlots::Next(cnt+1)) {
+	for( cnt=OtherActorSlots.Next(0);cnt<OTHER_PLAYER_MAX;cnt=OtherActorSlots.Next(cnt+1)) {
 		if ( chrOtherPlayer[cnt].Flag && chrOtherPlayer[cnt].DisplayAlpha==0 && chrOtherPlayer[cnt].RendAlpha==0 ) {
 			//그림자 그리기
 			chrOtherPlayer[cnt].DrawShadow(drawProjectedShadow);
@@ -3912,7 +3911,7 @@ int DrawPat2D( int x, int y, int z, int ax, int ay, int az )
 	smCHAR_SetCameraPosi( x,y,z, ax,ay,az );
 		Priston::Render::projectedGeometry.SetMaterialGroup( smMaterialGroup );
 
-	for( cnt=Priston::Actors::ActorSlots::Next(0);cnt<OTHER_PLAYER_MAX;cnt=Priston::Actors::ActorSlots::Next(cnt+1)) {
+	for( cnt=OtherActorSlots.Next(0);cnt<OTHER_PLAYER_MAX;cnt=OtherActorSlots.Next(cnt+1)) {
 		if ( chrOtherPlayer[cnt].Flag ) {
 			chrOtherPlayer[cnt].DrawMotionBlur();
 		}

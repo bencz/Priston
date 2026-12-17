@@ -244,6 +244,10 @@ extern DWORD		dwPlayServTime;
 extern rsSERVER_CONFIG		rsServerConfig;				//서버 설정 구조
 extern smCHAR		*chrAutoPlayer;					//[AUTOPLAYER_MAX];
 extern rsPLAYINFO	*rsPlayInfo;				//[CONNECTMAX];
+// The player slots with a socket and the monster slots with a Flag, in slot order (Next); followed while
+// Server_AllocMemory's arrays live. A loop over them keeps its own test of the slot.
+extern Priston::Actors::ActorSlots	*rsPlayerSlots;
+extern Priston::Actors::ActorSlots	*rsMonsterSlots;
 
 extern int Server_SqlReady;
 extern HWND	hDebugWnd;

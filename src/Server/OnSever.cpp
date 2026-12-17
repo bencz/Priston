@@ -1266,6 +1266,12 @@ POINT3D	*lprsFixedPoint = 0;		//몬스터 고정 좌표에서 출현일 경우 위치포인터 설정
 
 
 
+static_assert( CONNECTMAX<=Priston::Actors::ActorSlots::kCapacity && AUTOPLAYER_MAX<=Priston::Actors::ActorSlots::kCapacity ,
+	"the occupancy bitmaps must cover every player and monster slot" );
+static_assert( (CONNECTMAX&(CONNECTMAX-1))==0 && (AUTOPLAYER_MAX&(AUTOPLAYER_MAX-1))==0 , "the broadcast rings wrap by mask" );
+Priston::Actors::ActorSlots	*rsPlayerSlots = nullptr;
+Priston::Actors::ActorSlots	*rsMonsterSlots = nullptr;
+
 extern int	Server_LimitVersion;				//서버 입장 제한 버전
 
 //서버관련 메모리 확보
@@ -1275,6 +1281,8 @@ int Server_AllocMemory()
 	ChatBuff		=	new	CHATBUFF[CHATBUFF_MAX];
 	DefaultItems	=	new	sDEF_ITEMINFO[DEF_ITEM_MAX];
 	chrAutoPlayer	=	new	smCHAR[AUTOPLAYER_MAX];
+	rsPlayerSlots	=	new	Priston::Actors::ActorSlots( &rsPlayInfo[0].lpsmSock , sizeof(rsPLAYINFO) , CONNECTMAX );
+	rsMonsterSlots	=	new	Priston::Actors::ActorSlots( &chrAutoPlayer[0].Flag , sizeof(smCHAR) , AUTOPLAYER_MAX );
 
 	//----------------------------------------<< _ignore_bug_fix_0x00000000 //해외
 	// bug name : 유니온 코어
@@ -1288,12 +1296,19 @@ int Server_AllocMemory()
 //서버관련 메모리 해제
 int Server_RemoveMemory()
 {
+	delete rsMonsterSlots;
+	delete rsPlayerSlots;
+	rsMonsterSlots = rsPlayerSlots = nullptr;
 	delete[] chrAutoPlayer;
 	delete[] DefaultItems;
 	delete[] ChatBuff;
 	delete[] rsPlayInfo;
 	delete[] chrMonInfoList;
 	delete[] chrMonsterList;
+	chrAutoPlayer = nullptr;
+	DefaultItems = nullptr;
+	ChatBuff = nullptr;
+	rsPlayInfo = nullptr;
 	chrMonInfoList = nullptr;
 	chrMonsterList = nullptr;
 	chrMonsterCnt = 0;
@@ -1931,7 +1946,7 @@ rsPLAYINFO *srFindUserFromSerial( DWORD dwObjectSerial )
 
 	if ( dwObjectSerial==0 ) return NULL;
 
-	for(cnt=0;cnt<CONNECTMAX;cnt++) {
+	for(cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1)) {
 		if ( rsPlayInfo[cnt].lpsmSock && rsPlayInfo[cnt].dwObjectSerial==dwObjectSerial ) {
 			return &rsPlayInfo[cnt];
 		}
@@ -1947,7 +1962,7 @@ smCHAR *srFindCharFromSerial( DWORD dwObjectSerial )
 
 	if ( dwObjectSerial==0 ) return NULL;
 
-	for(cnt=0;cnt<AUTOPLAYER_MAX;cnt++) {
+	for(cnt=rsMonsterSlots->Next(0);cnt<AUTOPLAYER_MAX;cnt=rsMonsterSlots->Next(cnt+1)) {
 		if ( chrAutoPlayer[cnt].dwObjectSerial==dwObjectSerial &&
 			chrAutoPlayer[cnt].Flag ) {
 
@@ -1985,7 +2000,7 @@ smCHAR *srFindEmptyChar()
 {
 	int cnt;
 
-	for(cnt=0;cnt<AUTOPLAYER_MAX;cnt++) {
+	for(cnt=rsMonsterSlots->NextFree(0);cnt<AUTOPLAYER_MAX;cnt=rsMonsterSlots->NextFree(cnt+1)) {
 		if ( !chrAutoPlayer[cnt].Flag ) {
 			return &chrAutoPlayer[cnt];
 		}
@@ -3386,7 +3401,7 @@ smCHAR *rsGetLinkChar( smCHAR *lpMasterChar )
 	int cnt;
 
 	//이미 소환된 몹 있으면 제거
-	for(cnt=0;cnt<AUTOPLAYER_MAX;cnt++) {
+	for(cnt=rsMonsterSlots->Next(0);cnt<AUTOPLAYER_MAX;cnt=rsMonsterSlots->Next(cnt+1)) {
 		if ( chrAutoPlayer[cnt].Flag && 
 			lpMasterChar!=&chrAutoPlayer[cnt] &&
 			chrAutoPlayer[cnt].lpLinkChar==lpMasterChar &&
@@ -3442,7 +3457,7 @@ smCHAR *OpenMonsterFromSkill( DWORD SkillCode , int x, int y, int z , rsPLAYINFO
 
 	if ( lpPlayInfo ) {
 		//이미 소환된 몹 있으면 제거
-		for(cnt=0;cnt<AUTOPLAYER_MAX;cnt++) {
+		for(cnt=rsMonsterSlots->Next(0);cnt<AUTOPLAYER_MAX;cnt=rsMonsterSlots->Next(cnt+1)) {
 			if ( chrAutoPlayer[cnt].Flag && 
 				chrAutoPlayer[cnt].lpMasterPlayInfo==lpPlayInfo && 
 				chrAutoPlayer[cnt].HoSkillCode==SkillCode && 
@@ -3546,7 +3561,7 @@ smCHAR *OpenMonsterFromSkill( DWORD SkillCode , int x, int y, int z , rsPLAYINFO
 
 void rsCloseQuestArenaMonsters( rsPLAYINFO *lpPlayInfo , DWORD dwKeepSerial )
 {
-	for( int cnt=0;cnt<AUTOPLAYER_MAX;cnt++ ) {
+	for(int cnt=rsMonsterSlots->Next(0);cnt<AUTOPLAYER_MAX;cnt=rsMonsterSlots->Next(cnt+1)) {
 		if ( chrAutoPlayer[cnt].Flag && chrAutoPlayer[cnt].dwObjectSerial!=dwKeepSerial &&
 			chrAutoPlayer[cnt].lpLinkPlayInfo==lpPlayInfo && 
 			chrAutoPlayer[cnt].dwLinkObjectCode==lpPlayInfo->dwObjectSerial ) {
@@ -4513,7 +4528,7 @@ int rsHardCoreEvent_OpenMonster( STG_AREA *lpStgArea , STG_CHAR_INFO *lpStgCharI
 
 		if ( sHCoreEvent[rsHardCoreEvent_Count].State>0 ) {
 			total = 0;
-			for(cnt=0;cnt<CONNECTMAX;cnt++) {
+			for(cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1)) {
 				if ( rsPlayInfo[cnt].lpsmSock && rsPlayInfo[cnt].EventMode==rsHARDCORE_EVENT_FLAG ) {
 					if ( rsCheckHardCoreEventArea( rsPlayInfo[cnt].Position.x , rsPlayInfo[cnt].Position.y , rsPlayInfo[cnt].Position.z )==TRUE ) {
 						if ( total<rsPlayInfo[cnt].EventScore ) 
@@ -4567,7 +4582,7 @@ int rsHardCoreEvent_OpenMonster( STG_AREA *lpStgArea , STG_CHAR_INFO *lpStgCharI
 			//rsHardCoreEvent_TotalUser
 			total2 = 0;
 			totalScore = 0;
-			for(cnt=0;cnt<CONNECTMAX;cnt++) {
+			for(cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1)) {
 				if ( rsPlayInfo[cnt].lpsmSock && rsPlayInfo[cnt].EventMode==rsHARDCORE_EVENT_FLAG ) {
 					if ( rsCheckHardCoreEventArea( rsPlayInfo[cnt].Position.x , rsPlayInfo[cnt].Position.y , rsPlayInfo[cnt].Position.z )==TRUE ) {
 						totalScore += rsPlayInfo[cnt].EventScore;
@@ -4578,7 +4593,7 @@ int rsHardCoreEvent_OpenMonster( STG_AREA *lpStgArea , STG_CHAR_INFO *lpStgCharI
 
 			ZeroMemory( &TransSodResult , sizeof(TRANS_SOD_RESULT) );
 
-			for(cnt=0;cnt<CONNECTMAX;cnt++) {
+			for(cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1)) {
 				if ( rsPlayInfo[cnt].lpsmSock && rsPlayInfo[cnt].EventMode==rsHARDCORE_EVENT_FLAG ) {
 					if ( rsCheckHardCoreEventArea( rsPlayInfo[cnt].Position.x , rsPlayInfo[cnt].Position.y , rsPlayInfo[cnt].Position.z )==TRUE ) {
 
@@ -4733,7 +4748,7 @@ int rsHardCoreEvent_OpenMonster( STG_AREA *lpStgArea , STG_CHAR_INFO *lpStgCharI
 
 			if ( rsHardCoreEvent_Count==3 || rsHardCoreEvent_Count==6 ) {
 				//위치변경
-				for(cnt=0;cnt<CONNECTMAX;cnt++) {
+				for(cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1)) {
 					if ( rsPlayInfo[cnt].lpsmSock && rsPlayInfo[cnt].EventMode==rsHARDCORE_EVENT_FLAG ) {
 						if ( rsCheckHardCoreEventArea( rsPlayInfo[cnt].Position.x , rsPlayInfo[cnt].Position.y , rsPlayInfo[cnt].Position.z )==TRUE ) {
 
@@ -4824,7 +4839,7 @@ int rsHardCoreEvent_OpenMonster( STG_AREA *lpStgArea , STG_CHAR_INFO *lpStgCharI
 		}
 
 		total = 0;
-		for(cnt=0;cnt<CONNECTMAX;cnt++) {
+		for(cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1)) {
 			if ( rsPlayInfo[cnt].lpsmSock && rsPlayInfo[cnt].EventMode==rsHARDCORE_EVENT_FLAG ) {
 				if ( rsCheckHardCoreEventArea( rsPlayInfo[cnt].Position.x , rsPlayInfo[cnt].Position.y , rsPlayInfo[cnt].Position.z )==TRUE ) {
 					//rsPlayInfo[cnt].lpsmSock->Send2( (char *)&TransChatMessage , TransChatMessage.size , TRUE );
@@ -4867,7 +4882,7 @@ int rsHardCoreEvent_OpenMonster( STG_AREA *lpStgArea , STG_CHAR_INFO *lpStgCharI
 	if ( !rsHardCoreEvent_Count ) {
 
 		if ( dwHardCoreEvent_OutTime && dwHardCoreEvent_OutTime<dwPlayServTime ) {
-			for(cnt=0;cnt<CONNECTMAX;cnt++) {
+			for(cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1)) {
 				if ( rsPlayInfo[cnt].lpsmSock && rsPlayInfo[cnt].EventMode==rsHARDCORE_EVENT_FLAG ) {
 					rsPlayInfo[cnt].EventMode=0;
 					rsPlayInfo[cnt].EventScore=0;
@@ -5004,7 +5019,7 @@ TRANS_SOD_RESULT *rsSod_GetRealTimeScore( rsPLAYINFO *lpPlayInfo , int TeamNum )
 
 		ZeroMemory( &TransSodResult_RealTime[Team] , sizeof(TRANS_SOD_RESULT) );
 
-		for(cnt=0;cnt<CONNECTMAX;cnt++) {
+		for(cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1)) {
 			if ( rsPlayInfo[cnt].lpsmSock && rsPlayInfo[cnt].EventMode==rsHARDCORE_EVENT_FLAG && ( Team==0 || (rsPlayInfo[cnt].sEventParam[0]+1)==Team) ) {
 				if ( !rsPlayInfo[cnt].HideMode && rsCheckHardCoreEventArea( rsPlayInfo[cnt].Position.x , rsPlayInfo[cnt].Position.y , rsPlayInfo[cnt].Position.z )==TRUE ) {
 					//정보 기록 ( 순위 출력 용 )
@@ -5432,7 +5447,7 @@ int rsSoD_CatchItem_SD207( rsPLAYINFO *lpPlayInfo , int StagePos , STG_AREA	*lpS
 
 	if ( team<0 || team>=4 ) return FALSE;
 /*
-	for(cnt=0;cnt<CONNECTMAX;cnt++) {
+	for(cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1)) {
 		if ( rsPlayInfo[cnt].lpsmSock && rsPlayInfo[cnt].dwObjectSerial) {
 
 			if ( rsPlayInfo[cnt].EventMode==rsHARDCORE_EVENT_FLAG &&
@@ -5467,7 +5482,7 @@ int	rsSendCommandSodUserTeam( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND	*lpTransC
 	int cnt;
 	int SndCnt = 0;
 
-	for(cnt=0;cnt<CONNECTMAX;cnt++) {
+	for(cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1)) {
 		if ( rsPlayInfo[cnt].lpsmSock && rsPlayInfo[cnt].dwObjectSerial) {
 
 			if ( rsPlayInfo[cnt].EventMode==rsHARDCORE_EVENT_FLAG &&
@@ -6016,7 +6031,7 @@ int EventMonsterTime()
 
 		//경험치 시간분배 (베트남) 날짜전환 초기화
 		if ( rsServerConfig.ExpGameTimeMode ) {
-			for(cnt=0;cnt<CONNECTMAX;cnt++) 
+			for(cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1)) 
 			{
 				if ( rsPlayInfo[cnt].lpsmSock && rsPlayInfo[cnt].dwExpGameTime )
 					rsPlayInfo[cnt].dwExpGameTime = 0;
@@ -6173,7 +6188,7 @@ int STG_AREA::OpenNpc( smTRNAS_PLAYERINFO *lpTransPlayerInfo )
 	int dist,cnt;
 
 
-	for(cnt=0;cnt<AUTOPLAYER_MAX;cnt++) {
+	for(cnt=rsMonsterSlots->Next(0);cnt<AUTOPLAYER_MAX;cnt=rsMonsterSlots->Next(cnt+1)) {
 		if ( chrAutoPlayer[cnt].Flag && 
 			chrAutoPlayer[cnt].smCharInfo.State==smCHAR_STATE_NPC &&
 			chrAutoPlayer[cnt].pX==lpTransPlayerInfo->x &&
@@ -6368,7 +6383,7 @@ int STG_AREA::DeleteItem( STG_ITEMS *lpStgItem )
 		TransActionItem.z = lpStgItem->z<<FLOATNS;
 		TransActionItem.StgArea = (int)( this-StageArea );
 
-		for(cnt=0;cnt<CONNECTMAX;cnt++) {
+		for(cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1)) {
 			if ( rsPlayInfo[cnt].lpsmSock && rsPlayInfo[cnt].dwObjectSerial) {
 
 				rx = lpStgItem->x-(rsPlayInfo[cnt].Position.x>>FLOATNS);
@@ -6599,7 +6614,7 @@ int STG_AREA::SendStgItemToNearUsers( STG_ITEMS *lpStgItem )
 		TransItems.state = 1;
 		TransItems.Count = 1;
 
-		for(cnt=0;cnt<CONNECTMAX;cnt++) {
+		for(cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1)) {
 			if ( rsPlayInfo[cnt].lpsmSock && rsPlayInfo[cnt].dwObjectSerial) {
 				rx = lpStgItem->x-(rsPlayInfo[cnt].Position.x>>FLOATNS);
 				rz = lpStgItem->z-(rsPlayInfo[cnt].Position.z>>FLOATNS);
@@ -6655,7 +6670,7 @@ int STG_AREA::SendStgItemToPartyUsers( rsPLAYINFO *lpPlayInfo , STG_ITEMS *lpStg
 		TransItems.state = 1;
 		TransItems.Count = 1;
 
-		for(cnt=0;cnt<CONNECTMAX;cnt++) {
+		for(cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1)) {
 			if ( rsPlayInfo[cnt].lpsmSock && rsPlayInfo[cnt].dwObjectSerial && 
 				rsPlayInfo[cnt].dwPartyInfo && lpPlayInfo->lpPartyMaster==rsPlayInfo[cnt].lpPartyMaster ) {
 
@@ -6679,7 +6694,7 @@ int STG_AREA::SendStgItems()
 {
 	int cnt;
 
-	for(cnt=0;cnt<CONNECTMAX;cnt++) {
+	for(cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1)) {
 		if ( rsPlayInfo[cnt].lpsmSock && rsPlayInfo[cnt].dwObjectSerial && (dwPlayServTime-rsPlayInfo[cnt].dwLastRecvTime)<OVER_TRANS_TIME ) {
 			//필드의 아이템 정보 전송 
 			SendStgItem( &rsPlayInfo[cnt] );
@@ -6893,7 +6908,7 @@ smCHAR *STG_AREA::OpenMonster( STG_CHAR_INFO *lpStgCharInfo , int gGroup )
 			lpChar->ExpAttackLife = 0;
 
 			//시작하면 아무곳으로 나 이동
-			lpChar->Angle.y = (GetCurrentTime()<<2)&ANGCLIP;
+			lpChar->Angle.y = (dwPlayServTime<<2)&ANGCLIP;
 			lpChar->SetMotionFromCode( CHRMOTION_STATE_WALK );
 			lpChar->TargetMoveCount = 2;
 
@@ -7091,7 +7106,7 @@ int STG_AREA::SendStartPointFlag()
 
 	ZeroMemory( StartPointNearPlay , sizeof( int ) * STG_START_POINT_MAX );
 
-	for(cnt=0;cnt<CONNECTMAX;cnt++) {
+	for(cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1)) {
 		if ( rsPlayInfo[cnt].lpsmSock && rsPlayInfo[cnt].dwObjectSerial ) {
 			//시작 지점 깃발 전송 
 			SendStartPos( &rsPlayInfo[cnt] );
@@ -7359,7 +7374,7 @@ int STG_AREA::Main()
 		if ( lpField->FieldEvent==FIELD_EVENT_NIGHTMARE && chrNpcMonsterInfo && rsMonsterInfo(*chrNpcMonsterInfo) ) {
 			if ( dwServ_NightDay ) {
 				//밤으로 바뀜
-				for(cnt=0;cnt<AUTOPLAYER_MAX;cnt++) {
+				for(cnt=rsMonsterSlots->Next(0);cnt<AUTOPLAYER_MAX;cnt=rsMonsterSlots->Next(cnt+1)) {
 					if ( chrAutoPlayer[cnt].Flag && chrAutoPlayer[cnt].lpExt1==this &&
 						chrAutoPlayer[cnt].smCharInfo.State==smCHAR_STATE_NPC &&
 						chrAutoPlayer[cnt].smMonsterInfo.EventNPC==0 ) {
@@ -7392,7 +7407,7 @@ int STG_AREA::Main()
 			}
 			else {
 				//낮으로 바뀜
-				for(cnt=0;cnt<AUTOPLAYER_MAX;cnt++) {
+				for(cnt=rsMonsterSlots->Next(0);cnt<AUTOPLAYER_MAX;cnt=rsMonsterSlots->Next(cnt+1)) {
 					if ( chrAutoPlayer[cnt].Flag && chrAutoPlayer[cnt].lpExt1==this &&
 						chrAutoPlayer[cnt].smCharInfo.State==smCHAR_STATE_ENEMY ) {
 
@@ -7416,7 +7431,7 @@ int STG_AREA::Main()
 
 			if ( dwServ_NightDay ) {
 				/*
-				for(cnt=0;cnt<AUTOPLAYER_MAX;cnt++) {
+				for(cnt=rsMonsterSlots->Next(0);cnt<AUTOPLAYER_MAX;cnt=rsMonsterSlots->Next(cnt+1)) {
 					if ( chrAutoPlayer[cnt].Flag && chrAutoPlayer[cnt].lpExt1==this &&
 						chrAutoPlayer[cnt].smMonsterInfo.EventCode==100 &&
 						chrAutoPlayer[cnt].smCharInfo.dwCharSoundCode==snCHAR_SOUND_WOLVERLIN &&
@@ -9092,7 +9107,7 @@ int srAutoCharMain( smCHAR *lpChar )
 			if ( !TragetSerachFlag ) {
 				if ( !lpChar->lpTargetChar ) {
 					lprsPlayInfo = 0;
-					for(cnt=0;cnt<CONNECTMAX;cnt++) {
+					for(cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1)) {
 						if ( rsPlayInfo[cnt].lpsmSock && rsPlayInfo[cnt].dwObjectSerial && rsPlayInfo[cnt].smCharInfo.Life[0] &&
 							rsPlayInfo[cnt].smCharInfo.State!=smCHAR_STATE_ENEMY ) {
 
@@ -9254,13 +9269,13 @@ int srAutoPlayMain()
 {
 	int cnt, ChrCnt;
 
-	dwPlayTime = GetCurrentTime();
+	dwPlayTime = dwPlayServTime;
 
 
 	if ( (srAutoPlayCount&3)==0 ) {
 		ActivePlayCounter = 0;
 
-		for(ChrCnt=0;ChrCnt<AUTOPLAYER_MAX;ChrCnt++) {
+		for(ChrCnt=rsMonsterSlots->Next(0);ChrCnt<AUTOPLAYER_MAX;ChrCnt=rsMonsterSlots->Next(ChrCnt+1)) {
 			if ( chrAutoPlayer[ChrCnt].Flag ) {
 				lpActiveChar = &chrAutoPlayer[ChrCnt];
 				rsUpdateWarCry( lpActiveChar );
@@ -9313,6 +9328,22 @@ int srAutoPlayMain()
 }
 
 //자동 버퍼링 전송
+// Counting around a ring of slots (slot = position modulo the slot count, a power of two), the first position from
+// position on whose slot is occupied, or stop (a position the caller visits whatever its slot holds) if it comes first,
+// or end when neither comes before it.
+static int NextRingSlot( const Priston::Actors::ActorSlots &slots , int position , int end , int stop )
+{
+	const int limit = ( stop>=position && stop<end ) ? stop : end;
+	const int count = slots.Count();
+	while ( position<limit ) {
+		const int slot = position&(count-1);
+		const int next = slots.Next( slot );
+		if ( next<count ) return std::min( position+next-slot , limit );
+		position += count-slot;
+	}
+	return limit;
+}
+
 int srTransPlayData( rsPLAYINFO *lpPlayInfo )
 {
 
@@ -9377,7 +9408,8 @@ int srTransPlayData( rsPLAYINFO *lpPlayInfo )
 		}
 	}
 
-	for( cnt=lpPlayInfo->LastTransAutoPlayCount;cnt<TransOver;cnt++) {
+	for( cnt=NextRingSlot( *rsMonsterSlots , lpPlayInfo->LastTransAutoPlayCount , TransOver , TransOver );cnt<TransOver;
+		cnt=NextRingSlot( *rsMonsterSlots , cnt+1 , TransOver , TransOver ) ) {
 		ClipCnt = cnt&AUTOPLAYER_MASK;
 
 		if ( SoloMode && chrAutoPlayer[ClipCnt].dwLinkObjectCode!=lpPlayInfo->dwObjectSerial )	{	//1:1 대전 모드 (대전 몬스터만 표시)
@@ -9649,7 +9681,7 @@ int srTransPlayUserData( rsPLAYINFO *lpPlayInfo )
 			ddist = DIST_TRANSLEVEL_HIGH;
 		}
 
-		for( cnt=0;cnt<CONNECTMAX;cnt++) {
+		for(cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1)) {
 			if ( rsPlayInfo[cnt].lpsmSock && &rsPlayInfo[cnt]!=lpPlayInfo && rsPlayInfo[cnt].TransInfoFlag &&
 				(!SoloMode || rsPlayInfo[cnt].AdminMode>=3 ) ) {
 
@@ -9680,7 +9712,9 @@ int srTransPlayUserData( rsPLAYINFO *lpPlayInfo )
 	TransOver = lpPlayInfo->LastTransPlayUserCount+CONNECTMAX;
 
 
-	for( cnt=lpPlayInfo->LastTransPlayUserCount;cnt<TransOver;cnt++) {
+	// Position CONNECTMAX, a lap's end, is visited whatever its slot holds.
+	for( cnt=NextRingSlot( *rsPlayerSlots , lpPlayInfo->LastTransPlayUserCount , TransOver , CONNECTMAX );cnt<TransOver;
+		cnt=NextRingSlot( *rsPlayerSlots , cnt+1 , TransOver , CONNECTMAX ) ) {
 		ClipCnt = cnt&CONNECTMAX_MASK;
 
 		if ( rsPlayInfo[ClipCnt].lpsmSock && &rsPlayInfo[ClipCnt]!=lpPlayInfo && rsPlayInfo[ClipCnt].TransInfoFlag &&
@@ -9887,7 +9921,7 @@ int srAutoTransPlay()
 
 		if ( start==0x3F ) {
 			//보내기 카운터 하나 증가
-			for(cnt=0;cnt<CONNECTMAX;cnt++ ) {
+			for(cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1)) {
 				if ( rsPlayInfo[cnt].lpsmSock ) {
 					if ( rsPlayInfo[cnt].PlayBuffSleep!=0 ) {
 						rsPlayInfo[cnt].PlayBuffSleep++;
@@ -10235,7 +10269,7 @@ int  srBillingMain()
 	smTransCommand.size = sizeof( smTRANS_COMMAND );
 
 
-	for(cnt=0;cnt<CONNECTMAX;cnt++) {
+	for(cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1)) {
 
 		if ( rsPlayInfo[cnt].lpsmSock && rsPlayInfo[cnt].szID[0] && rsPlayInfo[cnt].szName[0] && rsPlayInfo[cnt].dwObjectSerial ) {
 
@@ -10497,7 +10531,7 @@ int InitAll()
 
 
 /*
-	for(cnt=0;cnt<AUTOPLAYER_MAX;cnt++) {
+	for(cnt=rsMonsterSlots->Next(0);cnt<AUTOPLAYER_MAX;cnt=rsMonsterSlots->Next(cnt+1)) {
 		if ( chrAutoPlayer[cnt].Flag ) {
 			AutoPlayServer = TRUE;
 			break;
@@ -11865,7 +11899,7 @@ int SendChatMessage()
 	CHATBUFF	*lpChatBuff;
 	int len;
 
-	for( cnt=0;cnt<CONNECTMAX;cnt++) {
+	for( cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1) ) {
 		lpPlayInfo = &rsPlayInfo[cnt];
 		if ( lpPlayInfo->lpsmSock && rsPlayInfo[cnt].dwObjectSerial && lpPlayInfo->ChatBuffCnt<ChatBuffCnt ) {
 
@@ -14830,7 +14864,7 @@ int rsRecvRecordTradeItem( rsPLAYINFO *lpPlayInfo , TRANS_RECORD_TRADE_ITEMS *lp
 	lpPlayInfo2 = 0;
 
 	//거래한 대상을 찾는다
-	for( cnt=0;cnt<CONNECTMAX;cnt++ ) {
+	for(cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1)) {
 		if ( rsPlayInfo[cnt].lpsmSock && rsPlayInfo[cnt].szName && rsPlayInfo[cnt].dwCode_Name==dwCodeName ) {
 			lpPlayInfo2 = &rsPlayInfo[cnt];
 			break;
@@ -16777,7 +16811,7 @@ int rsCloseEventMonster( int EventCode )
 {
 	int cnt;
 
-	for(cnt=0;cnt<AUTOPLAYER_MAX;cnt++) {
+	for(cnt=rsMonsterSlots->Next(0);cnt<AUTOPLAYER_MAX;cnt=rsMonsterSlots->Next(cnt+1)) {
 		if ( chrAutoPlayer[cnt].Flag && chrAutoPlayer[cnt].smMonsterInfo.EventCode==EventCode ) {
 			/*
 			chrAutoPlayer[cnt].Close();
@@ -16953,7 +16987,7 @@ int	rsSendCommandUser( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND_EX	*lpTransComma
 	x = lpPlayInfo->Position.x;
 	z = lpPlayInfo->Position.z;
 
-	for(cnt=0;cnt<CONNECTMAX;cnt++) {
+	for(cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1)) {
 		if ( rsPlayInfo[cnt].lpsmSock && rsPlayInfo[cnt].dwObjectSerial) {
 			rx = (x-rsPlayInfo[cnt].Position.x)>>FLOATNS;
 			rz = (z-rsPlayInfo[cnt].Position.z)>>FLOATNS;
@@ -16978,7 +17012,7 @@ int	rsSendCommandUser2( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 	x = lpPlayInfo->Position.x;
 	z = lpPlayInfo->Position.z;
 
-	for(cnt=0;cnt<CONNECTMAX;cnt++) {
+	for(cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1)) {
 		if ( rsPlayInfo[cnt].lpsmSock && rsPlayInfo[cnt].dwObjectSerial) {
 			rx = (x-rsPlayInfo[cnt].Position.x)>>FLOATNS;
 			rz = (z-rsPlayInfo[cnt].Position.z)>>FLOATNS;
@@ -17070,7 +17104,7 @@ rsPLAYINFO *FindUserFromName( char *szName )
 {
 	int cnt;
 
-	for( cnt=0;cnt<CONNECTMAX;cnt++ ) {
+	for(cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1)) {
 		if ( rsPlayInfo[cnt].lpsmSock && rsPlayInfo[cnt].TransInfoFlag ) {
 			if ( lstrcmpi(rsPlayInfo[cnt].smCharInfo.szName , szName )==0 ) {
 				return &rsPlayInfo[cnt];
@@ -17085,7 +17119,7 @@ rsPLAYINFO *FindUserFromName2( char *szName )
 {
 	int cnt;
 
-	for( cnt=0;cnt<CONNECTMAX;cnt++ ) {
+	for(cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1)) {
 		if ( rsPlayInfo[cnt].lpsmSock ) {
 			if ( lstrcmpi(rsPlayInfo[cnt].szName , szName )==0 ) {
 				return &rsPlayInfo[cnt];
@@ -17102,7 +17136,7 @@ rsPLAYINFO *FindUserFromCode( DWORD dwUserCode )
 	int cnt;
 
 	if ( dwUserCode ) {
-		for( cnt=0;cnt<CONNECTMAX;cnt++ ) {
+		for(cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1)) {
 			if ( rsPlayInfo[cnt].lpsmSock && rsPlayInfo[cnt].dwObjectSerial==dwUserCode ) {
 				return &rsPlayInfo[cnt];
 			}
@@ -17117,7 +17151,7 @@ rsPLAYINFO *FindUserFromName3( char *szName )
 {
 	int cnt;
 
-	for( cnt=0;cnt<CONNECTMAX;cnt++ ) {
+	for(cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1)) {
 		if ( rsPlayInfo[cnt].lpsmSock ) {
 			if ( rsPlayInfo[cnt].szName[0] ) {
 				if ( lstrcmpi(rsPlayInfo[cnt].szName , szName )==0 ) {
@@ -17139,7 +17173,7 @@ rsPLAYINFO *FindUserFromCodeName( char *szName , DWORD dwSpeedSum )
 {
 	int cnt;
 
-	for( cnt=0;cnt<CONNECTMAX;cnt++ ) {
+	for(cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1)) {
 		if ( rsPlayInfo[cnt].lpsmSock ) {
 			if ( rsPlayInfo[cnt].dwCode_Name==dwSpeedSum && lstrcmpi(rsPlayInfo[cnt].szName , szName )==0 ) {
 				return &rsPlayInfo[cnt];
@@ -17155,7 +17189,7 @@ rsPLAYINFO *FindUserFromID( char *szID )
 {
 	int cnt;
 
-	for( cnt=0;cnt<CONNECTMAX;cnt++ ) {
+	for(cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1)) {
 		if ( rsPlayInfo[cnt].lpsmSock && rsPlayInfo[cnt].szID[0] ) {
 			if ( lstrcmpi(rsPlayInfo[cnt].szID , szID )==0 ) {
 				return &rsPlayInfo[cnt];
@@ -17679,7 +17713,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 		#else
 		wsprintf(lpPlayInfo->szChatMessage, "%s : %s", lpPlayInfo->smCharInfo.szName, szChatCommand + len);
 		#endif
-		for (cnt = 0; cnt < CONNECTMAX; cnt++) {
+		for(cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1)) {
 			if (rsPlayInfo[cnt].lpsmSock) {
 				rsPlayInfo[cnt].lpsmSock->Send((char *)&TransChatMessage, TransChatMessage.size, TRUE);
 			}
@@ -18061,7 +18095,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 			TransChatMessage.dwIP = 5;
 			TransChatMessage.dwObjectSerial = 0;
 
-			for(cnt=0;cnt<CONNECTMAX;cnt++) {
+			for(cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1)) {
 				if ( rsPlayInfo[cnt].lpsmSock && rsPlayInfo[cnt].dwClanCode==lpPlayInfo->dwClanCode ) {
 					rsPlayInfo[cnt].lpsmSock->Send( (char *)&TransChatMessage , TransChatMessage.size , TRUE );
 				}
@@ -18592,7 +18626,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 			TransChatMessage.dwIP = 3;
 			TransChatMessage.dwObjectSerial = 0;
 
-			for(cnt=0;cnt<CONNECTMAX;cnt++) {
+			for(cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1)) {
 				if ( rsPlayInfo[cnt].lpsmSock ) {
 					rsPlayInfo[cnt].lpsmSock->Send( (char *)&TransChatMessage , TransChatMessage.size , TRUE );
 				}
@@ -19321,7 +19355,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	len = rsCompString( "/area_users" , szChatCommand );
 	if ( len && lpPlayInfo->AdminMode ) {
 		len = 0;
-		for(cnt=0;cnt<CONNECTMAX;cnt++) {
+		for(cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1)) {
 			if ( rsPlayInfo[cnt].lpsmSock && rsPlayInfo[cnt].dwObjectSerial ) {
 				if ( rsPlayInfo[cnt].Position.Area==lpPlayInfo->Position.Area )
 					len ++;
@@ -21309,7 +21343,7 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 
 		if ( lpPlayInfo->AdminMode<3 ) {
 			//아이디 이중 접속 재확인
-			for( cnt=0;cnt<CONNECTMAX;cnt++) {
+			for(cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1)) {
 				if ( rsPlayInfo[cnt].lpsmSock && rsPlayInfo[cnt].szID[0] && lpPlayInfo!=&rsPlayInfo[cnt] 
 					&& rsPlayInfo[cnt].AdminMode<=1 ) {
 					//동일 아이디가 확인됨
@@ -21801,7 +21835,7 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 
 		/*
 		if ( cbCnt==TRUE ) {
-			for( cnt=0;cnt<CONNECTMAX;cnt++) {
+			for(cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1)) {
 				if ( rsPlayInfo[cnt].lpsmSock && rsPlayInfo[cnt].szID[0] ) {
 					//동일 아이디가 확인됨
 					if ( lstrcmp( lpTransCharCommand2->szId , rsPlayInfo[cnt].szID )==0 ) {
@@ -25067,7 +25101,7 @@ static LRESULT APIENTRY WndProc(HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam
 
 				//실제 접속 유저수 계산
 				PlayerCount = 0;
-				for(cnt=0;cnt<CONNECTMAX;cnt++) {
+				for(cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1)) {
 					if ( rsPlayInfo[cnt].lpsmSock ) {
 						PlayerCount++;
 					}
@@ -25539,7 +25573,7 @@ DWORD WINAPI RecordPCJung_Thread( void *pInfo )
 			Record_PcJungIP.IPCount = 0;
 			Record_PcJungIP2.IPCount = 0;
 
-			for( cnt=0;cnt<CONNECTMAX;cnt++) {
+			for(cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1)) {
 				if ( rsPlayInfo[cnt].lpsmSock && rsPlayInfo[cnt].szID[0] &&
 					rsPlayInfo[cnt].GpType==1 ) {
 						if ( rsPlayInfo[cnt].GpCode==0 ) {
@@ -25800,7 +25834,7 @@ skip1:
 
 			//중국판이 아닐경우
 			if ( UseDLL_Code!=LOAD_DLL_URS && cbCnt==TRUE && LogAccount->lpPlayInfo->AdminMode<4 ) {
-				for( cnt=0;cnt<CONNECTMAX;cnt++) {
+				for(cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1)) {
 					if ( rsPlayInfo[cnt].lpsmSock && rsPlayInfo[cnt].szID[0] && 
 						LogAccount->lpPlayInfo!=&rsPlayInfo[cnt] ) {
 						//동일 아이디가 확인됨
@@ -25854,7 +25888,7 @@ skip1:
 								Record_PcJungIP.IPCount = 0;
 								Record_PcJungIP2.IPCount = 0;
 								dwIPRecordTime = dwPlayServTime;
-								for( cnt=0;cnt<CONNECTMAX;cnt++) {
+								for(cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1)) {
 									if ( rsPlayInfo[cnt].lpsmSock && rsPlayInfo[cnt].szID[0] &&
 										rsPlayInfo[cnt].GpType==1 ) {
 											if ( rsPlayInfo[cnt].GpCode==0 ) {
@@ -30131,7 +30165,7 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 				lpPlayInfo->wSkill_ForceOfNature_Param[1] = SkillLevels<SKILL_FORCE_OF_NATURE, SkillColumn::FalconAddDamage>()[point];
 
 				size = 300*300;
-				for(cnt=0;cnt<CONNECTMAX;cnt++) {
+				for(cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1)) {
 					if ( rsPlayInfo[cnt].lpsmSock && rsPlayInfo[cnt].dwObjectSerial && 
 						lpPlayInfo!=&rsPlayInfo[cnt] &&
 						rsPlayInfo[cnt].Position.Area==lpPlayInfo->Position.Area &&
@@ -30193,7 +30227,7 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 
 
 				size = 350*350;
-				for(cnt=0;cnt<CONNECTMAX;cnt++) {
+				for(cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1)) {
 					if ( rsPlayInfo[cnt].lpsmSock && rsPlayInfo[cnt].dwObjectSerial && 
 						lpPlayInfo!=&rsPlayInfo[cnt] &&
 						rsPlayInfo[cnt].Position.Area==lpPlayInfo->Position.Area &&
@@ -30656,7 +30690,7 @@ int	rsGetSystemLineCount()
 	int cnt;
 	int	LineCount = 0;
 
-	for(cnt=0;cnt<CONNECTMAX;cnt++) {
+	for(cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1)) {
 		if ( rsPlayInfo[cnt].lpsmSock && rsPlayInfo[cnt].SystemLine )
 			LineCount++;
 	}
@@ -30674,7 +30708,7 @@ int	rsSetSerToLoginLine()
 	dwSerToLogin_Count = 0;
 	dwSerToLogin_Num = 0;
 
-	for(cnt=0;cnt<CONNECTMAX;cnt++) {
+	for(cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1)) {
 		if ( rsPlayInfo[cnt].lpsmSock && rsPlayInfo[cnt].SystemLine==2 ) {
 			if ( dwSerToLogin_Count>=SER_TO_LOGIN_SOCKET_MAX ) break;
 			lpPlayInfo_LoginServer[dwSerToLogin_Count++] = &rsPlayInfo[cnt];
@@ -31840,7 +31874,7 @@ int rsGetMonsterLifeRegen( smCHAR *lpChar )
 		dRange = 260*260;		//접근 제한 거리
 		NearUserCnt = 0;
 
-		for( cnt=0;cnt<CONNECTMAX;cnt++ ) {
+		for( cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1) ) {
 			lpPlayInfo = &rsPlayInfo[cnt];
 			if ( lpPlayInfo->lpsmSock && lpPlayInfo->dwObjectSerial && lpPlayInfo->Position.Area==lpStgArea->lpField->FieldCode ) {
 
@@ -31900,7 +31934,7 @@ int rsSendRangeDamage( smCHAR *lpChar , rsPLAYINFO *lpMainPlayInfo , int Range ,
 	lpUserList[UserCount++] = lpMainPlayInfo;
 	lpSndUserList[sndUserCount++] = lpMainPlayInfo;
 
-	for( cnt=0;cnt<CONNECTMAX;cnt++ ) {
+	for( cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1) ) {
 		lpPlayInfo = &rsPlayInfo[cnt];
 		if ( lpPlayInfo->lpsmSock && lpPlayInfo->dwObjectSerial && lpPlayInfo->Position.Area==lpStgArea->lpField->FieldCode && lpPlayInfo!=lpMainPlayInfo ) {
 
@@ -32550,7 +32584,7 @@ int	rsStart_CombatCastle()
 	ZeroMemory( &rsBlessCastle.ClanTop10 , sizeof(rsUSER_LIST_TOP10) );
 
 	//rsCASTLE_FIELD
-	for(cnt=0;cnt<AUTOPLAYER_MAX;cnt++) {
+	for(cnt=rsMonsterSlots->Next(0);cnt<AUTOPLAYER_MAX;cnt=rsMonsterSlots->Next(cnt+1)) {
 		if ( chrAutoPlayer[cnt].Flag && chrAutoPlayer[cnt].lpExt1==lpStgArea ) {//&&
 				//chrAutoPlayer[cnt].smCharInfo.State==smCHAR_STATE_ENEMY ) {
 
@@ -32691,7 +32725,7 @@ int	rsEnd_CombatCastle( int DefenceFlag )
 	rsBlessCastle.CastleMode = 3;
 	rsBlessCastle.dwBattleOverTime = dwPlayServTime+5000;		//5초후에 종료
 
-	for(cnt=0;cnt<AUTOPLAYER_MAX;cnt++) {
+	for(cnt=rsMonsterSlots->Next(0);cnt<AUTOPLAYER_MAX;cnt=rsMonsterSlots->Next(cnt+1)) {
 		if ( chrAutoPlayer[cnt].Flag && chrAutoPlayer[cnt].lpExt1==lpStgArea && chrAutoPlayer[cnt].smCharInfo.State==smCHAR_STATE_ENEMY )
 		{
 			if ( DefenceFlag && chrAutoPlayer[cnt].smCharInfo.dwCharSoundCode==snCHAR_SOUND_CASTLE_TOWER_B ) {
@@ -32743,7 +32777,7 @@ int	rsEnd_CombatCastle()
 	}
 
 
-	for(cnt=0;cnt<AUTOPLAYER_MAX;cnt++) {
+	for(cnt=rsMonsterSlots->Next(0);cnt<AUTOPLAYER_MAX;cnt=rsMonsterSlots->Next(cnt+1)) {
 		if ( chrAutoPlayer[cnt].Flag && chrAutoPlayer[cnt].lpExt1==lpStgArea ) {
 			chrAutoPlayer[cnt].Close();
 			if ( lpStgArea->DeleteMonTable( &chrAutoPlayer[cnt] )==TRUE ) {
@@ -32783,7 +32817,7 @@ int	rsEasy_CastleMode()
 	int cnt;
 	STG_AREA	*lpStgArea=&StageArea[rsCASTLE_FIELD];
 
-	for(cnt=0;cnt<AUTOPLAYER_MAX;cnt++) {
+	for(cnt=rsMonsterSlots->Next(0);cnt<AUTOPLAYER_MAX;cnt=rsMonsterSlots->Next(cnt+1)) {
 		if ( chrAutoPlayer[cnt].Flag && chrAutoPlayer[cnt].lpExt1==lpStgArea && chrAutoPlayer[cnt].smCharInfo.State==smCHAR_STATE_ENEMY ) {
 			//몬스터 피 1만 남도록
 			chrAutoPlayer[cnt].sObject_VirtualLife[0] = 0;

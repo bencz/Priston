@@ -49,6 +49,7 @@ extern std::shared_ptr<const Priston::Assets::CharacterModel> PatCrown;							//
 
 extern smCHAR	*lpCurPlayer;							//주인공
 extern smCHAR	chrOtherPlayer[OTHER_PLAYER_MAX];
+extern Priston::Actors::ActorSlots OtherActorSlots;	// chrOtherPlayer's occupied slots
 extern char PlayerName[64];
 
 extern	int	RecordFailCount;				//저장 실피 카운터

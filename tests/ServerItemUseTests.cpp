@@ -278,11 +278,14 @@ int RunDropTableTests();
 int RunMartialArtistSkillServerTests();
 int RunTierFiveSkillServerTests();
 int RunCombatRulesTests();
+int RunServerTickTests(bool benchmark);
 
 int main(int argc, char** argv)
 {
     if (!Priston::Items::InitializeItemTable()) return 1;
     try {
+        if (argc >= 2 && std::string(argv[1]) == "--server-tick")
+            return RunServerTickTests(argc == 3 && std::string(argv[2]) == "--benchmark");
         if (argc == 2 && std::string(argv[1]) == "--shaman-skills")
             return RunShamanSkillServerTests();
         if (argc == 2 && std::string(argv[1]) == "--skill-levels")

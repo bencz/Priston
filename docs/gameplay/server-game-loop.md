@@ -136,7 +136,7 @@ SetTimer( hwnd , 0 , 100 , NULL );       // fires WM_TIMER every 100 ms
 dwPlayServTime = GetCurrentTime();        // seed the global clock
 ```
 
-`dwPlayServTime` (`OnSever.cpp:709`, declared extern in `onserver.h:234`) is a `DWORD` millisecond timestamp maintained by `GetCurrentTime()` (Win32 `GetTickCount`).  It is updated at the top of every `WM_TIMER` invocation and used throughout the codebase as the authoritative clock.  **No simulation code calls `GetCurrentTime()` directly — everything compares against `dwPlayServTime`.**
+`dwPlayServTime` (`OnSever.cpp:709`, declared extern in `onserver.h:234`) is a `DWORD` millisecond timestamp maintained by `GetCurrentTime()` (Win32 `GetTickCount`).  It is updated at the top of every `WM_TIMER` invocation and used throughout the codebase as the authoritative clock.  **No tick code reads the wall clock directly — everything compares against `dwPlayServTime`.** `srAutoPlayMain` sets `dwPlayTime` (the actors' clock, whose low bits also vary a monster's walk) from `dwPlayServTime`, and `STG_AREA::OpenMonster` takes a new monster's facing from it; both read `GetCurrentTime()` before, which within the catch-up loop's burst of ticks gave the same value. The simulation is therefore a function of `dwPlayServTime` and the `rand()` sequence, which the `server-tick` test relies on. `srGetRandomItem` (gold or an item for a drop) still reads the wall clock: it runs on kill packets between ticks.
 
 ### `WM_TIMER` Handler (`OnSever.cpp:26590`)
 
@@ -521,6 +521,32 @@ Inside `STG_AREA::Main()`, when `FieldNightDay != dwServ_NightDay`:
 ### Critical-section pressure
 
 `cSerSection` wraps the entire `srPlayMain()` call, including all monster AI, area ticks, and player broadcasts.  Network receives (`RecvPlayData` in `netplay.cpp`) also enter `cSerSection` when dispatching to game-state handlers.  There is no finer-grained locking: the server is effectively single-threaded for game logic.  The SQL logging thread uses its own `cLogSqlSection`.
+
+### Occupied slots
+
+The full scans of the player and monster arrays visit only occupied slots, in slot order, through the bitmaps
+`rsPlayerSlots` (players with a socket) and `rsMonsterSlots` (monsters with a `Flag`) (`ActorSlots`,
+[character system](character-system.md)). A scan is converted only when the slot's socket or `Flag` is a condition of
+every effect in its body; scans that also act on free slots (the connection's free-slot search, the Talaria expiry, the
+shutdown notices, initialization) keep visiting every slot. The broadcast rings of `srTransPlayData` (monsters) and
+`srTransPlayUserData` (players), which resume from each player's cursor and wrap, walk the occupied slots around the
+ring (`NextRingSlot`); the player ring also stops at position `CONNECTMAX`, where a lap's packet count is rolled over
+whatever that slot holds, and both leave the cursor where the full walk would.
+
+`server-tick` (`tests/ServerTickTests.cpp`, in `PristonServerItemUseTests --server-tick`, working directory
+`tests/assets_test/Server`) runs the fore-3 field with 8 players and 90 monsters, and three copies of it with 300 players
+and 768 monsters, for 900 ticks of `srAutoPlayMain` and `srAutoTransPlay` with the server clock advancing 14 ms a tick,
+the players walking between spawn points; it requires the hash of every monster's position, motion, life, target and
+wake counter, every player's broadcast cursors and target, and the next `rand()` draws that the code gave before the
+bitmaps. `--benchmark` prints each case's mean per tick. In the larger case the minimum of five runs took the broadcast
+from 66.6 to 27.0 Mcycles over the 1,800 ticks and the target search from 45.7 to 42.4 (its cost is the occupied
+players, not the free slots). The AI pass itself (about 1,100 Mcycles) is the monsters' `Main`: about two thirds
+`Stage::CheckNextMove` against the field's faces and a fifth `Serv_CheckOtherPlayPosi`, the scan of the area's monster
+table for overlap (one cache miss per `smCHAR`, about 1 microsecond a call). A spatial grid for the target search would
+save at most its 4% of the pass; prefetching the table's monsters eight ahead stayed within the noise (minimum 141
+against 156 Mcycles); and a mirror of the monsters' positions for the overlap scan must follow every write of `pX`,
+`pY` and `pZ` (about 74 sites shared with the client) to keep the first monster it finds, a game rule, exactly the same,
+so none of them is in place.
 
 ### AutoPlayer slots
 

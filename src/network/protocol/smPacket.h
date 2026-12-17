@@ -3,6 +3,7 @@
 
 #define _SMPACKET_HEADER
 
+#include	"game/actors/ActorSlots.h"
 #include	"game/items/sinItem.h"
 #include	"game/skills/SkillSlots.h"
 #include	"game/quests/ChangeJob5Quest.h"
@@ -1052,7 +1053,7 @@ public:
 	char			szTradeMessage[128];	//상점 메세지 문자열
 	DWORD			dwTradeMsgCode;			//상점 메세지 코드
 
-	smWINSOCK		*lpsmSock;
+	Priston::Actors::SlotPointer<smWINSOCK>	lpsmSock;	// set while connected; marks the slot in the server's player slots
 
 	DWORD			dwLastRecvTime;
 	DWORD			dwLastMotionRecvTime;

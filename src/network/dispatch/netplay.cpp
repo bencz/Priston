@@ -1041,7 +1041,7 @@ int FindNewOtherPlayer()
 {
 	int cnt;
 
-	for( cnt=Priston::Actors::ActorSlots::NextFree(0);cnt<OTHER_PLAYER_MAX;cnt=Priston::Actors::ActorSlots::NextFree(cnt+1)) {
+	for( cnt=OtherActorSlots.NextFree(0);cnt<OTHER_PLAYER_MAX;cnt=OtherActorSlots.NextFree(cnt+1)) {
 		if ( !chrOtherPlayer[cnt].Flag )
 			return cnt;
 	}
@@ -1065,7 +1065,7 @@ smCHAR *FindAutoPlayer( DWORD dwObjectSerial )
 		if ( actor.Flag && actor.dwObjectSerial==dwObjectSerial )
 			return &actor;
 	}
-	for( int cnt=Priston::Actors::ActorSlots::Next(0);cnt<OTHER_PLAYER_MAX;cnt=Priston::Actors::ActorSlots::Next(cnt+1)) {
+	for( int cnt=OtherActorSlots.Next(0);cnt<OTHER_PLAYER_MAX;cnt=OtherActorSlots.Next(cnt+1)) {
 		if ( chrOtherPlayer[cnt].Flag && chrOtherPlayer[cnt].dwObjectSerial==dwObjectSerial ) {
 			if ( OtherPlayerSlots.size()>=4*OTHER_PLAYER_MAX )
 				OtherPlayerSlots.clear();
@@ -1099,7 +1099,7 @@ smCHAR *FindDeadPartyUser()
 	lpChar = 0;
 	NearDist = 300*300;
 
-	for( cnt=Priston::Actors::ActorSlots::Next(0);cnt<OTHER_PLAYER_MAX;cnt=Priston::Actors::ActorSlots::Next(cnt+1)) {
+	for( cnt=OtherActorSlots.Next(0);cnt<OTHER_PLAYER_MAX;cnt=OtherActorSlots.Next(cnt+1)) {
 		if ( chrOtherPlayer[cnt].Flag && chrOtherPlayer[cnt].PartyFlag && chrOtherPlayer[cnt].smCharInfo.State==smCHAR_STATE_USER ) {
 			if (chrOtherPlayer[cnt].MotionInfo->State==CHRMOTION_STATE_DEAD ) {
 
@@ -1127,7 +1127,7 @@ smCHAR *FindEmptyChar()
 {
 	int cnt;
 
-	for( cnt=Priston::Actors::ActorSlots::NextFree(0);cnt<OTHER_PLAYER_MAX;cnt=Priston::Actors::ActorSlots::NextFree(cnt+1)) {
+	for( cnt=OtherActorSlots.NextFree(0);cnt<OTHER_PLAYER_MAX;cnt=OtherActorSlots.NextFree(cnt+1)) {
 		if ( !chrOtherPlayer[cnt].Flag )
 			return &chrOtherPlayer[cnt];
 	}
@@ -5425,7 +5425,7 @@ int DisconnectFarPlayer()
 	int cnt;
 	int timeover;
 
-	for( cnt=Priston::Actors::ActorSlots::Next(0);cnt<OTHER_PLAYER_MAX;cnt=Priston::Actors::ActorSlots::Next(cnt+1)) {
+	for( cnt=OtherActorSlots.Next(0);cnt<OTHER_PLAYER_MAX;cnt=OtherActorSlots.Next(cnt+1)) {
 		//거리를 확인하여 먼 경우에는 연결을 끈어버린다
 		if ( chrOtherPlayer[cnt].Flag ) {
 			
@@ -5536,7 +5536,7 @@ int SendPlayData( smCHAR *player )
 {
 	int cnt;
 
-	for( cnt=Priston::Actors::ActorSlots::Next(0);cnt<OTHER_PLAYER_MAX;cnt=Priston::Actors::ActorSlots::Next(cnt+1)) {
+	for( cnt=OtherActorSlots.Next(0);cnt<OTHER_PLAYER_MAX;cnt=OtherActorSlots.Next(cnt+1)) {
 		if ( chrOtherPlayer[cnt].Flag && chrOtherPlayer[cnt].BodyModel
 			&& chrOtherPlayer[cnt].AutoPlayer==0 ) {
 			chrOtherPlayer[cnt].SendPlayData( player );
@@ -9532,7 +9532,7 @@ int	SendPartySkillToServer( DWORD dwSkillCode , int SkillLevel , int Around , in
 
 	TransPartySkill.dwPartyUser[PartyCount++] = lpCurPlayer->dwObjectSerial;
 
-	for( cnt=Priston::Actors::ActorSlots::Next(0);cnt<OTHER_PLAYER_MAX;cnt=Priston::Actors::ActorSlots::Next(cnt+1)) {
+	for( cnt=OtherActorSlots.Next(0);cnt<OTHER_PLAYER_MAX;cnt=OtherActorSlots.Next(cnt+1)) {
 		if ( chrOtherPlayer[cnt].Flag && chrOtherPlayer[cnt].dwObjectSerial && chrOtherPlayer[cnt].PartyFlag ) {
 			x = ( lpCurPlayer->pX - chrOtherPlayer[cnt].pX )>>FLOATNS;
 			y = ( lpCurPlayer->pY - chrOtherPlayer[cnt].pY )>>FLOATNS;
@@ -9689,7 +9689,7 @@ int RecvPartySkillFromServer( TRANS_PARTY_SKILL *lpTransPartySkill )
 					}
 				}
 				else {
-					for( cnt2=Priston::Actors::ActorSlots::Next(0);cnt2<OTHER_PLAYER_MAX;cnt2=Priston::Actors::ActorSlots::Next(cnt2+1)) {
+					for( cnt2=OtherActorSlots.Next(0);cnt2<OTHER_PLAYER_MAX;cnt2=OtherActorSlots.Next(cnt2+1)) {
 						if ( chrOtherPlayer[cnt2].Flag && 
 							chrOtherPlayer[cnt2].dwObjectSerial==lpTransPartySkill->dwPartyUser[cnt] ) {
 								AssaParticle_HolyValor_Member( &chrOtherPlayer[cnt2] , time );
@@ -9702,7 +9702,7 @@ int RecvPartySkillFromServer( TRANS_PARTY_SKILL *lpTransPartySkill )
 		case SKILL_PLAY_EXTINCTION:
 			//성공 이펙트 받음 ( 몬스터꺼 )
 			for( cnt=0;cnt<lpTransPartySkill->PartyCount;cnt++ ) {
-				for( cnt2=Priston::Actors::ActorSlots::Next(0);cnt2<OTHER_PLAYER_MAX;cnt2=Priston::Actors::ActorSlots::Next(cnt2+1)) {
+				for( cnt2=OtherActorSlots.Next(0);cnt2<OTHER_PLAYER_MAX;cnt2=OtherActorSlots.Next(cnt2+1)) {
 					if ( chrOtherPlayer[cnt2].Flag && 
 						chrOtherPlayer[cnt2].dwObjectSerial==lpTransPartySkill->dwPartyUser[cnt] ) {
 							AssaParticle_Extinction( &chrOtherPlayer[cnt2] );
@@ -9967,7 +9967,7 @@ int SkillPlay_MummyLord_Effect( smCHAR *lpChar , int Range )
 
 	if ( lpChar->smCharInfo.Brood!=smCHAR_MONSTER_USER ) {
 		//몬스터가 유저 공격
-		for( cnt=Priston::Actors::ActorSlots::Next(0);cnt<OTHER_PLAYER_MAX;cnt=Priston::Actors::ActorSlots::Next(cnt+1)) {
+		for( cnt=OtherActorSlots.Next(0);cnt<OTHER_PLAYER_MAX;cnt=OtherActorSlots.Next(cnt+1)) {
 			if ( chrOtherPlayer[cnt].Flag && chrOtherPlayer[cnt].dwObjectSerial &&
 				lpChar!=&chrOtherPlayer[cnt] && chrOtherPlayer[cnt].smCharInfo.State==smCHAR_STATE_USER &&
 				chrOtherPlayer[cnt].smCharInfo.Life[0]>0 ) 
@@ -10003,7 +10003,7 @@ int SkillPlay_MummyLord_Effect( smCHAR *lpChar , int Range )
 	}
 	else {
 		//유저랑 같은 편 ( 몬스터 공격 )
-		for( cnt=Priston::Actors::ActorSlots::Next(0);cnt<OTHER_PLAYER_MAX;cnt=Priston::Actors::ActorSlots::Next(cnt+1)) {
+		for( cnt=OtherActorSlots.Next(0);cnt<OTHER_PLAYER_MAX;cnt=OtherActorSlots.Next(cnt+1)) {
 			if ( chrOtherPlayer[cnt].Flag && chrOtherPlayer[cnt].dwObjectSerial &&
 				lpChar!=&chrOtherPlayer[cnt] && chrOtherPlayer[cnt].smCharInfo.State==smCHAR_STATE_ENEMY &&
 				chrOtherPlayer[cnt].smCharInfo.Life[0]>0 ) 
@@ -10108,7 +10108,7 @@ int SkillPlay_Monster_Effect( smCHAR *lpChar , int EffectKind , int Range )
 	}
 
 
-	for( cnt=Priston::Actors::ActorSlots::Next(0);cnt<OTHER_PLAYER_MAX;cnt=Priston::Actors::ActorSlots::Next(cnt+1)) {
+	for( cnt=OtherActorSlots.Next(0);cnt<OTHER_PLAYER_MAX;cnt=OtherActorSlots.Next(cnt+1)) {
 		if ( chrOtherPlayer[cnt].Flag && chrOtherPlayer[cnt].dwObjectSerial &&
 			lpChar!=&chrOtherPlayer[cnt] && chrOtherPlayer[cnt].smCharInfo.State==smCHAR_STATE_USER &&
 			chrOtherPlayer[cnt].smCharInfo.Life[0]>0 ) 

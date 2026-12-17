@@ -970,7 +970,7 @@ int WarpStartField( int FieldNum , int *mx, int *mz )
 							PotionLog = 4;
 							ResetEnergyGraph( 3 );
 
-							for( cnt=Priston::Actors::ActorSlots::Next(0);cnt<OTHER_PLAYER_MAX;cnt=Priston::Actors::ActorSlots::Next(cnt+1)) {
+							for( cnt=OtherActorSlots.Next(0);cnt<OTHER_PLAYER_MAX;cnt=OtherActorSlots.Next(cnt+1)) {
 								if ( chrOtherPlayer[cnt].Flag && chrOtherPlayer[cnt].dwObjectSerial && chrOtherPlayer[cnt].PartyFlag &&
 									chrOtherPlayer[cnt].MotionInfo->State!=CHRMOTION_STATE_DEAD && chrOtherPlayer[cnt].RendSucess ) {
 

@@ -239,7 +239,7 @@ void rsEliteQuestUpdate()
 {
 	if ( !NextExpiry.Due( dwPlayServTime ) ) return;
 	NextExpiry.Reset();
-	for ( int cnt=0;cnt<CONNECTMAX;cnt++ ) {
+	for( int cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1) ) {
 		rsPLAYINFO *lpPlayInfo = &rsPlayInfo[cnt];
 		Session &session = lpPlayInfo->spEliteQuest;
 		if ( !lpPlayInfo->lpsmSock || !session.Loaded || !IsTimed( session ) ) continue;

@@ -28,6 +28,9 @@
 extern int DefaultItemCount;
 extern sDEF_ITEMINFO* DefaultItems;
 
+int Server_AllocMemory();
+int Server_RemoveMemory();
+
 namespace
 {
 void Require(bool ok, const std::string& message)
@@ -391,12 +394,11 @@ void TestExperienceGainCheck()
 void TestPlayerKillReports()
 {
     namespace fs = std::filesystem;
-    auto players = std::make_unique<rsPLAYINFO[]>(CONNECTMAX);
-    ZeroMemory(players.get(), sizeof(rsPLAYINFO) * CONNECTMAX);
-    rsPLAYINFO* const connected = rsPlayInfo;
-    rsPlayInfo = players.get();
+    Require(Server_AllocMemory(), "server memory");
+    struct FreeServer { ~FreeServer() { Server_RemoveMemory(); } } freeServer;
+    ZeroMemory(rsPlayInfo, sizeof(rsPLAYINFO) * CONNECTMAX);
     auto socket = Socket("10.0.0.2", 10007, 0x0100007F);
-    rsPLAYINFO& killer = players[3];
+    rsPLAYINFO& killer = rsPlayInfo[3];
     killer.lpsmSock = socket.get();
     killer.dwObjectSerial = 0x3003;
     std::strcpy(killer.szID, "killerid");
@@ -419,7 +421,6 @@ void TestPlayerKillReports()
         logged += text.str();
     }
     fs::remove_all("PK_LOG");
-    rsPlayInfo = connected;
     Require(logged.find("(Name : Victim)is killed by (ID : killerid) (Name : Killer)") != std::string::npos,
         "the kill log does not name the victim and the killer");
 }

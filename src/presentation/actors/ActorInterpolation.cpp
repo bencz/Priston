@@ -50,7 +50,7 @@ void ForEachActor( Visit visit )
 {
 	if ( lpCurPlayer && lpCurPlayer->Flag )
 		visit( *lpCurPlayer );
-	for ( int slot=Priston::Actors::ActorSlots::Next( 0 );slot<OTHER_PLAYER_MAX;slot=Priston::Actors::ActorSlots::Next( slot+1 ) )
+	for ( int slot=OtherActorSlots.Next( 0 );slot<OTHER_PLAYER_MAX;slot=OtherActorSlots.Next( slot+1 ) )
 		if ( chrOtherPlayer[slot].Flag && &chrOtherPlayer[slot]!=lpCurPlayer )
 			visit( chrOtherPlayer[slot] );
 }

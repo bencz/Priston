@@ -30,7 +30,7 @@ constexpr int NPC_TALK_DISTANCE = 300;
 template<class Match>
 bool IsNearNpc( const rsPLAYINFO *lpPlayInfo , Match match )
 {
-	for ( int cnt=0;cnt<AUTOPLAYER_MAX;cnt++ ) {
+	for( int cnt=rsMonsterSlots->Next(0);cnt<AUTOPLAYER_MAX;cnt=rsMonsterSlots->Next(cnt+1) ) {
 		const smCHAR &npc = chrAutoPlayer[cnt];
 		if ( !npc.Flag || npc.smCharInfo.State!=smCHAR_STATE_NPC || !match( npc ) ) continue;
 		if ( rsQuestIsWithinTalkDistance( npc , lpPlayInfo ) ) return true;

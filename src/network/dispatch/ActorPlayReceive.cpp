@@ -629,7 +629,7 @@ int smCHAR::RecvPlayData( smTHREADSOCK *pData )
 				lpChar = 0;
 
 				//공격한 상대방을 찾아 방향을 바꾼다
-				for( cnt=Priston::Actors::ActorSlots::Next(0);cnt<OTHER_PLAYER_MAX;cnt=Priston::Actors::ActorSlots::Next(cnt+1)) {
+				for( cnt=OtherActorSlots.Next(0);cnt<OTHER_PLAYER_MAX;cnt=OtherActorSlots.Next(cnt+1)) {
 					if ( chrOtherPlayer[cnt].Flag && chrOtherPlayer[cnt].dwObjectSerial==lpTransAttackData->dwDestObjectSerial ) {
 						lpChar = &chrOtherPlayer[cnt];
 						break;
