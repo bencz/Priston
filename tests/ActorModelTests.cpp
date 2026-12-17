@@ -17,6 +17,7 @@
 #include "game/actors/character.h"
 #include "assets/models/PatternCache.h"
 #include "app/sinLinkHeader.h"
+#include "game/skills/SkillCodes.h"
 #include <algorithm>
 #include <iterator>
 #include <cmath>
@@ -136,6 +137,41 @@ void DeferredEquipmentPose()
     RequireActor(actor->GetNodeTransform(actor->HvRightHand.Socket, 2400, {}, historical) &&
         historical(0, 3) == 12 && historical(1, 3) == 22 && historical(2, 3) == 30,
         "Effect sampling must retain the independent raw animation clock");
+}
+
+// A shield strike tints the striking actor's equipment only: Draw leaves the colour it found, so the next actors
+// (and the next frame) do not start from the striker's anger tint.
+void ShieldStrikeTintStaysOnTheActor()
+{
+    auto model = std::make_shared<Priston::Assets::CharacterModel>(*ActorModel(2));
+    model->metadata.MotionInfo[0].State = CHRMOTION_STATE_SKILL;
+    const auto hand = model->model->FindNode("Bip01 R Hand");
+    for (const int skill : {SKILL_PLAY_SOUL_SUCKER, SKILL_PLAY_SHIELD_STRIKE})
+    {
+        auto actor = std::make_unique<smCHAR>();
+        actor->OnStageField = -1;
+        actor->SetModels(model);
+        actor->smCharInfo.State = smCHAR_STATE_USER;
+        actor->DisplayFlag = actor->DisplayTools = TRUE;
+        actor->dwItemSetting = 0;
+        actor->AttackSkil = skill;
+        actor->AttackAnger = 100;
+        actor->ShieldSocket = hand;
+        actor->HvLeftHand.Model = model;
+        actor->HvLeftHand.Socket = hand;
+        actor->HvLeftHand.ColorBlink = 1;
+        actor->HvLeftHand.sColors[SMC_A] = 1; // Deferred: the strike branch runs, the draw does not.
+        RequireActor(actor->MotionInfo && actor->MotionInfo->State == CHRMOTION_STATE_SKILL, "Strike fixture is not in a skill");
+        Priston::Render::projectedGeometry.Color_R = 7;
+        Priston::Render::projectedGeometry.Color_G = 8;
+        Priston::Render::projectedGeometry.Color_B = 9;
+        actor->Draw();
+        RequireActor(Priston::Render::projectedGeometry.Color_R == 7 && Priston::Render::projectedGeometry.Color_G == 8 &&
+                Priston::Render::projectedGeometry.Color_B == 9,
+            "A shield strike left its actor's tint on the colours the next actor starts from");
+    }
+    Priston::Render::projectedGeometry.Color_R = Priston::Render::projectedGeometry.Color_G =
+        Priston::Render::projectedGeometry.Color_B = 0;
 }
 
 void InitialMotionOrder()
@@ -283,6 +319,7 @@ void LoadComposedCharacter()
 int RunActorModelTests()
 {
     DeferredEquipmentPose();
+    ShieldStrikeTintStaysOnTheActor();
     NpcSharedMotionState();
     InitialMotionOrder();
     LoadComposedCharacter();

@@ -659,12 +659,13 @@ int smCHAR::Draw()
             const bool strike = held && left && MotionInfo->State == CHRMOTION_STATE_SKILL &&
                 ((AttackSkil & 0xFF) == SKILL_PLAY_SHIELD_STRIKE || (AttackSkil & 0xFF) == SKILL_PLAY_SOUL_SUCKER) &&
                 ShieldSocket != smLib3d::NoIndex;
+            int strikeR = 0, strikeG = 0, strikeB = 0;
             if (strike)
             {
                 // Keep the cached hand transform for deferred effects. Only the
                 // shield draw uses the skill socket. These colors also affect
-                // subsequent equipment until the original restoration point.
-                cr = Priston::Render::projectedGeometry.Color_R; cg = Priston::Render::projectedGeometry.Color_G; cb = Priston::Render::projectedGeometry.Color_B;
+                // subsequent equipment until the end of Draw restores cr/cg/cb.
+                strikeR = Priston::Render::projectedGeometry.Color_R; strikeG = Priston::Render::projectedGeometry.Color_G; strikeB = Priston::Render::projectedGeometry.Color_B;
                 Priston::Render::projectedGeometry.Color_R += 100; Priston::Render::projectedGeometry.Color_G += 100; Priston::Render::projectedGeometry.Color_B += 80;
             }
             auto model = tool.Model;
@@ -711,7 +712,7 @@ int smCHAR::Draw()
             RestoreRenderBlinkColor();
             if (strike && (AttackSkil & 0xFF) == SKILL_PLAY_SHIELD_STRIKE)
             {
-                Priston::Render::projectedGeometry.Color_R = cr; Priston::Render::projectedGeometry.Color_G = cg; Priston::Render::projectedGeometry.Color_B = cb;
+                Priston::Render::projectedGeometry.Color_R = strikeR; Priston::Render::projectedGeometry.Color_G = strikeG; Priston::Render::projectedGeometry.Color_B = strikeB;
                 const auto &effectWorld = blinkWorld ? *blinkWorld : drawWorld;
                 sPos3 = {int(effectWorld(0, 3) * fONE), int(effectWorld(1, 3) * fONE), int(effectWorld(2, 3) * fONE)};
                 sinEffect_Shield_Strike(&sPos3);
