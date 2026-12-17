@@ -2,8 +2,10 @@
 #include "app/sinLinkHeader.h"
 #include "app/HoLinkHeader.h"
 
+#include <string>
 #include <cstring>
 #include <filesystem>
+#include <new>
 #include <iostream>
 #include <stdexcept>
 
@@ -27,9 +29,9 @@ int RunOpeningTests()
             throw std::runtime_error("The opening message box material was not created");
         for (int part = 0; part < 9; ++part)
         {
+            const std::string image = "StartImage\\MessageBox\\NormalBox\\MessageBox" + std::to_string(part) + ".tga";
             const int material = ChatMessage.BoxMaterial(part);
-            if (material <= 0 || std::strcmp(smMaterial[material].smTexture[0]->Name,
-                    "Effect\\ImageData\\Particle\\dust.tga") != 0)
+            if (material <= 0 || image != smMaterial[material].smTexture[0]->Name)
                 throw std::runtime_error("The opening message box draws another image");
         }
     }
@@ -37,6 +39,14 @@ int RunOpeningTests()
         HoLogin login;
         if (login.ResourcesLoaded)
             throw std::runtime_error("The character select scene loaded before the login started");
+    }
+    {
+        // A login built on reused heap memory starts without a stage: closing it deletes nothing.
+        void* storage = ::operator new(sizeof(HoLogin));
+        std::memset(storage, 0xcd, sizeof(HoLogin));
+        HoLogin* login = new (storage) HoLogin();
+        login->~HoLogin();
+        ::operator delete(storage);
     }
     const bool initialized = InitOpening() != FALSE;
     const bool dispatched = DrawOpening() != FALSE || MainOpening() != FALSE;

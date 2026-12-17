@@ -118,7 +118,7 @@ public:
 	int						m_ScreenHalf;
 private:
 	//Stage ฐüทร.
-	Priston::World::Stage	*Stage;
+	Priston::World::Stage	*Stage = nullptr;
 	POINT3D		CaAngle;
 	POINT3D		TarPosi;
 	int			TarDist;

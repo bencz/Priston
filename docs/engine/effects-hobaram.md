@@ -402,8 +402,9 @@ for a script already loaded, before it opens the file.
 
 The game's own reader resolves these relative `.ini` paths from the client directory; the Windows
 `GetPrivateProfileString` it replaced looked for them in the Windows directory, found none, and created no
-`AnimDataMgr` image material. The opening's message box (`DrawMessage`, `HoMessage::InitOpening`) therefore names its
-image, `Effect\ImageData\Particle\dust.tga`, instead of drawing with whatever material its group created first.
+`AnimDataMgr` image material. The opening's message box (`DrawMessage`) drew with whatever material its group created
+first, since only the world's entry created the box images; `HoOpening::Load` now creates them in the opening's group
+(`InitOpeningMessageBox`), so the box shows `StartImage\MessageBox\NormalBox`.
 
 `GetSearchSequenceData(name)` does a linear scan by filename; the returned index is stored as `AniDataIndex` in billboard objects.
 

@@ -53,7 +53,6 @@ public:
 	HoMessage();
 	~HoMessage();
 	int Init();
-	int InitOpening();
 	int BoxMaterial(int part) const { return BoxImage1[part]; }
 	
 	//message1과 message2가 아래,위로 그려지는 메시지창
