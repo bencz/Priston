@@ -836,9 +836,16 @@ saves and restores the viewport and scissor; the capture has no depth buffer,
 so backdrops draw in submission order as on screen.
 
 Cadence. Two probes alternate: materials sample one while the other recaptures
-one face per frame and is filtered with its sixth face, then they swap, so the
-sky's animation and lighting reach reflections within six frames at a sixth of
-a full capture's cost. A new backdrop (another identity: its batch count,
+one face per frame, then filters one level per frame
+(`VulkanEnvironmentProbe::FilterStep`: the capture's mips and the first specular
+level, each further level, then the irradiance), then they swap, so the sky's
+animation and lighting reach reflections within thirteen frames. Filtering the
+whole probe on the sixth frame made a 0.30 ms peak every sixth frame (p95 and
+p99, Ricarten at noon with a backdrop, GTX 1050 Ti); in steps the peak is
+0.14 ms and the mean 0.043 ms instead of 0.079. Starting a refresh at most every
+quarter of a second would have saved about 0.03 ms more at 130 frames a second,
+but the probe's phase would follow the wall clock instead of the frames, and
+was not taken. A new backdrop (another identity: its batch count,
 skinning and base textures, `EnvironmentSignature`), the first capture and a
 renderer whose second probe failed to allocate capture all six faces and filter
 at once into the probe in use.

@@ -97,6 +97,7 @@ namespace Priston::Render
 		}
 		else
 		{
+			// The refresh captures a face a frame, then filters a level a frame, and takes over once filtered.
 			auto &probe = environmentProbes_[1 - environmentCurrent_];
 			if(!environmentCapturing_)
 			{
@@ -104,16 +105,18 @@ namespace Priston::Render
 				environmentFace_ = 0;
 			}
 			probe.BeginCapture(backend_.Context());
-			CaptureEnvironmentFace(probe, environmentFace_, clearColor);
-			if(++environmentFace_ < 6)
-				probe.EndCapture(backend_.Context());
-			else
+			if(environmentFace_ < 6)
 			{
-				probe.Filter(backend_.Context());
+				CaptureEnvironmentFace(probe, environmentFace_, clearColor);
+				probe.EndCapture(backend_.Context());
+			}
+			else if(probe.FilterStep(backend_.Context(), environmentFace_ - 6))
+			{
 				environmentCurrent_ = 1 - environmentCurrent_;
 				stageRenderer_.SetEnvironmentProbe(&environmentProbes_[environmentCurrent_]);
 				environmentCapturing_ = false;
 			}
+			++environmentFace_;
 		}
 		environmentResources_.Clear();
 	}

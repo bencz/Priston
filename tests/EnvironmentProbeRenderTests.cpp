@@ -933,7 +933,10 @@ void CheckSkyAmbientAndFog(ModernRenderSystem &renderer, Scene &scene)
     const auto fogged = [&](const float eye[3]) {
         const double length = std::sqrt(eye[0] * eye[0] + eye[1] * eye[1] + eye[2] * eye[2]);
         Model surface(renderer, BakedSurface({}, 1.0, {eye[0] / length, eye[1] / length, eye[2] / length}));
-        scene.Frame(surface, eye);
+        // The backdrop probe captures a face a frame, then filters a level a frame (thirteen-frame cycles): after
+        // the light changed, two cycles take it in.
+        for (int frame = 0; frame < 26; ++frame)
+            scene.Frame(surface, eye);
         return scene.Frame(surface, eye);
     };
     const float east[3] = {-150, 0, 0}, north[3] = {0, 0, -150}, steep[3] = {0, 150, -40};
@@ -1027,9 +1030,10 @@ void CheckFoliage(ModernRenderSystem &renderer, Scene &scene)
     const float edge[3] = {60, 0, -40};
     const auto moves = [&](std::uint32_t script) {
         Model surface(renderer, panel(smLib3d::AlphaMode::Opaque, script));
-        // The environment and local probes recapture a face per frame: two
-        // six-frame cycles let both settle before the images are compared.
-        constexpr int kProbeFrames = 13;
+        // The local probe recaptures a face a frame (six-frame cycles) and the backdrop probe captures a face a
+        // frame then filters a level a frame (thirteen-frame cycles): two backdrop cycles let both settle, in the
+        // same phase of each, before the images are compared.
+        constexpr int kProbeFrames = 26;
         // The wind sways to opposite sides at these clocks (several pixels).
         scene.time = 1750;
         for (int frame = 0; frame < kProbeFrames; ++frame)

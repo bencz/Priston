@@ -30,6 +30,10 @@ class VulkanEnvironmentProbe
     void BeginFace(Vulkan::Context *context, unsigned face, const float clearColor[4]);
     // Builds the capture mips and filters them into the specular and irradiance cubes.
     void Filter(Vulkan::Context *context);
+    // The same filter in kFilterSteps steps, one a frame: the capture's mips and the first specular level, each
+    // further level, then the irradiance. True after the last.
+    static constexpr unsigned kFilterSteps = kEnvironmentSpecularMips + 1;
+    bool FilterStep(Vulkan::Context *context, unsigned step);
     // Ends a capture that does not filter yet (one face of an amortized capture).
     void EndCapture(Vulkan::Context *context);
 

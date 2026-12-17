@@ -104,7 +104,7 @@ Further scopes follow in this order:
 
 | Scope | Covers | Nested in |
 |---|---|---|
-| `environmentProbe` | Sky probe capture and filtering (`UpdateEnvironmentProbe`; one face per frame, a whole capture for a new backdrop) | Frame |
+| `environmentProbe` | Sky probe capture and filtering (`UpdateEnvironmentProbe`; one face, then one filter level, per frame; a whole capture for a new backdrop) | Frame |
 | `localProbe` | Local reflection probe faces of this frame (`UpdateLocalProbe`) | Frame |
 | `resolve` | Scene MSAA resolve and the overlay/world-layer split | Post |
 | `volumetric` | Volumetric sun and lamp scattering and its upsample | Post |

@@ -419,6 +419,7 @@ namespace Render
 		// probe is sampled while the other recaptures a face per frame; a new
 		// backdrop is captured whole at once.
 		ModernEnvironmentProbe environmentProbes_[2];
+		// The progressive refresh's step: the six faces, then the filter's steps.
 		unsigned int environmentCurrent_ = 0, environmentFace_ = 0;
 		bool environmentCapturing_ = false;
 		std::uint64_t environmentSignature_ = 0;

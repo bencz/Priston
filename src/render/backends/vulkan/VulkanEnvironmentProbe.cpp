@@ -128,23 +128,38 @@ void VulkanEnvironmentProbe::Pass(Vulkan::Context &context, Vulkan::Image &targe
 
 void VulkanEnvironmentProbe::Filter(Vulkan::Context *context)
 {
+    for(unsigned step = 0; !FilterStep(context, step); ++step)
+    {
+    }
+}
+
+bool VulkanEnvironmentProbe::FilterStep(Vulkan::Context *context, unsigned step)
+{
     context->SetRenderTargets(nullptr, 0, nullptr);
-    context->GenerateMips(*capture_);
+    if(step == 0)
+        context->GenerateMips(*capture_);
     context->UnbindTextures(kProbeBindings, 4);
     context->SetProgram(&program_);
     context->SetRaster(Vulkan::RasterState{});
     context->SetBlendAll(Vulkan::BlendState{});
     context->SetTexture(kVulkanTextureBindingBase + 0, capture_.get(), sampler_);
-    context->TransitionForRendering(*specular_);
-    context->TransitionForRendering(*irradiance_);
-    for(unsigned mip = 0; mip < kEnvironmentSpecularMips; ++mip)
+    if(step < kEnvironmentSpecularMips)
+    {
+        if(step == 0)
+            context->TransitionForRendering(*specular_);
         for(unsigned face = 0; face < 6; ++face)
-            Pass(*context, *specular_, mip, kEnvironmentCubeSize >> mip, face,
-                static_cast<float>(mip) / (kEnvironmentSpecularMips - 1), 0.0f);
-    for(unsigned face = 0; face < 6; ++face)
-        Pass(*context, *irradiance_, 0, kEnvironmentIrradianceSize, face, 0.0f, 1.0f);
+            Pass(*context, *specular_, step, kEnvironmentCubeSize >> step, face,
+                static_cast<float>(step) / (kEnvironmentSpecularMips - 1), 0.0f);
+    }
+    else
+    {
+        context->TransitionForRendering(*irradiance_);
+        for(unsigned face = 0; face < 6; ++face)
+            Pass(*context, *irradiance_, 0, kEnvironmentIrradianceSize, face, 0.0f, 1.0f);
+    }
     context->UnbindTextures(kVulkanTextureBindingBase + 0, 1);
     context->SetRenderTargets(nullptr, 0, nullptr);
     context->RestoreViewport(saved_);
+    return step + 1 >= kFilterSteps;
 }
 } // namespace Priston::Render
