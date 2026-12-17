@@ -590,12 +590,21 @@ retain ownership. Each actor has independent poses, motion state and group
 selection. One-based INX `MotionFrame` selectors are checked against source
 ranges and offset once; they are not independent clip indices.
 
-Loads and builds run outside the cache lock: the metadata decode alone is
-serialized (the game's INI reader keeps process-wide scratch), a model another
-load published meanwhile is taken instead of a second copy, and a character
-model being built is waited for by a second request (which runs its job when
-it is still queued). `PreloadCharacterModel` decodes the metadata on the calling
-thread and builds the model on a background job.
+Loads and builds run outside the cache lock and in parallel: the game's INI
+reader keeps its line scratch per thread and writes a compiled INX under another
+name before renaming it, a model another load published meanwhile is taken
+instead of a second copy, and a character model being built is waited for by a
+second request (which runs its job when it is still queued).
+`PreloadCharacterModel` decodes and builds the model on a background job.
+
+The world's often-used models (`StartOftenModelPreloads`: armor, faces, items,
+NPCs, about 1,380 loads) are preloads, one per name, started when the opening
+(login and character choice) starts; entering the world finds them building or
+built. 32 armor models load in 2.3-2.6 s one after another and build in
+0.67-0.74 s this way, for 0.7 ms on the calling thread. The model caches
+outlive a return to the character choice (`ClosePat3D`); `ClosePatterns`,
+when the client or server closes, waits for outstanding preloads and clears
+them.
 
 `FieldModels` (`src/assets/models/FieldModels.{h,cpp}`) learns the models each
 field shows: every actor model the loader loads joins the list of the field the

@@ -1,4 +1,7 @@
 #include "assets/models/PatternCache.h"
+#include <future>
+#include <string>
+#include <unordered_map>
 #include "assets/models/ModelIndex.h"
 #include "core/diagnostics/Log.h"
 #include "platform/Types.h"
@@ -64,11 +67,15 @@ static char *szNpcDirectory = "char\\npc\\";
 
 namespace
 {
-std::vector<std::shared_ptr<const Priston::Assets::CharacterModel>> preloadedModels;
+// The often-used models (armor, faces, items, NPCs) by name, built on background jobs in parallel.
+std::unordered_map<std::string, std::shared_future<std::shared_ptr<const Priston::Assets::CharacterModel>>> preloadedModels;
 }
 
 void Priston::Assets::ClearPreloadedModels()
 {
+    for (auto &entry : preloadedModels)
+        if (entry.second.valid())
+            entry.second.wait();
     preloadedModels.clear();
 }
 
@@ -76,9 +83,8 @@ int LoadOftenMeshPattern(char *name)
 {
     try
     {
-        auto model = Priston::Assets::LoadCharacterModel(name);
-        if (std::find(preloadedModels.begin(), preloadedModels.end(), model) == preloadedModels.end())
-            preloadedModels.push_back(std::move(model));
+        if (name && name[0] && !preloadedModels.count(name))
+            preloadedModels.emplace(name, Priston::Assets::PreloadCharacterModel(name));
         return TRUE;
     }
     catch (const std::exception &error)
@@ -252,6 +258,14 @@ int LoadOftenNpc()
 }
 
 //얼굴파일 미리 로딩
+void StartOftenModelPreloads()
+{
+    LoadOftenArmor();
+    LoadOftenFace();
+    LoadOftenItem();
+    LoadOftenNpc();
+}
+
 int LoadOftenFace()
 {
 /*

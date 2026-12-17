@@ -35,8 +35,8 @@ struct CharacterModel
 // Cache entries never own actors or poses. No GPU work occurs here.
 // A model being built (by a preload) is waited for; the calling thread builds one nobody builds.
 std::shared_ptr<const CharacterModel> LoadCharacterModel(const char *name);
-// Decodes the metadata on the calling thread (the game's INI reader is not shared with workers) and builds the model
-// on a background job; LoadCharacterModel of the name then takes it, built or waited for. The future keeps it loaded.
+// Decodes and builds the model on a background job (failures are logged there); LoadCharacterModel of the name then
+// takes it, built or waited for. The future keeps it loaded.
 std::shared_future<std::shared_ptr<const CharacterModel>> PreloadCharacterModel(const char *name);
 // Explicit game retirement: clients keep retired models, most recently retired first, while their estimated
 // bytes fit a budget, so respawns find them loaded; servers preserve the last model reference for reuse
@@ -45,7 +45,7 @@ void RetireCharacterModel(std::shared_ptr<const CharacterModel> model);
 // The estimated bytes of the client's retired models (0 on servers), and their budget (256 MB by default).
 std::size_t RetainedCharacterBytes();
 void SetRetainedCharacterBudget(std::size_t bytes);
-// Releases cache/preload-independent pins at ClosePatterns. Published consumers
+// Releases cache/preload-independent pins when the client or server closes (ClosePatterns). Published consumers
 // retain their shared data; object destructors do not re-enter the game cache.
 void ClearModelCache();
 // The same native asset cache without character metadata. directory receives

@@ -1,12 +1,20 @@
 #include "assets/models/PatternCache.h"
+#include "assets/models/ModelMetadata.h"
 #include "assets/models/FieldModels.h"
 #include "core/GameUnits.h"
 #include "game/world/Stage.h"
 #include <chrono>
+#include <vector>
+#include <thread>
+#include <iterator>
+#include <cstring>
+#include <atomic>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
+
+int LoadOftenMeshPattern(char *name);
 
 int RunModelLoadingTests()
 {
@@ -229,6 +237,73 @@ int RunModelLoadingTests()
         throw std::runtime_error("A preload and a load of one model built it twice");
     std::filesystem::remove(sharedFile);
     Priston::Assets::ClearModelCache();
+
+    // Model metadata decodes on worker threads: the INI reader's scratch is each thread's own, so concurrent decodes
+    // of one text INI all read what a serial decode reads.
+    {
+        std::ifstream source(std::filesystem::path(PRISTON_TEST_CLIENT_ROOT) / "char" / "tmABCD" / "A001.ini", std::ios::binary);
+        std::string text((std::istreambuf_iterator<char>(source)), std::istreambuf_iterator<char>());
+        if (text.empty())
+            throw std::runtime_error("The text INI fixture is missing");
+        const auto link = text.find("*\xc6\xc4\xc0\xcf\xbf\xac\xb0\xe1");
+        if (link != std::string::npos)
+            text.erase(link, text.find('\n', link) - link);
+        // The metadata decoder keeps the INX contract's 64-byte paths: short names in the working directory, one a
+        // thread, each decode parsing the text (its compiled INX removed).
+        const auto decode = [](const std::string &name, smMODELINFO *info) {
+            auto path = name;
+            const bool decoded = smModelDecode(path.data(), info);
+            std::error_code error;
+            std::filesystem::remove(std::filesystem::path(name).replace_extension(".inx"), error);
+            return decoded;
+        };
+        std::vector<std::string> names;
+        for (int thread = 0; thread < 8; ++thread)
+        {
+            names.push_back("decode-thread-" + std::to_string(thread) + ".ini");
+            std::ofstream output(names.back(), std::ios::binary);
+            output << text;
+        }
+        std::vector<smMODELINFO> references(names.size());
+        for (std::size_t thread = 0; thread < names.size(); ++thread)
+            if (!decode(names[thread], &references[thread]) || !references[thread].szModelFile[0])
+                throw std::runtime_error("The text INI fixture did not decode");
+        std::atomic<int> mismatches{0};
+        std::vector<std::thread> threads;
+        for (int thread = 0; thread < 8; ++thread)
+            threads.emplace_back([&, thread] {
+                for (int pass = 0; pass < 30; ++pass)
+                {
+                    smMODELINFO info{};
+                    if (!decode(names[thread], &info) || std::memcmp(&info, &references[thread], sizeof(info)) != 0)
+                        ++mismatches;
+                }
+            });
+        for (auto &thread : threads)
+            thread.join();
+        for (const auto &name : names)
+            std::filesystem::remove(name);
+        if (mismatches)
+            throw std::runtime_error("Concurrent metadata decodes read each other's lines");
+    }
+
+    // The world's often-used models are preloads, one per name, that the game's load takes; releasing them waits.
+    {
+        const auto oftenFile = root / "often.smd";
+        smLib3d::Save(oftenFile, asset);
+        auto often = oftenFile.string();
+        LoadOftenMeshPattern(often.data());
+        LoadOftenMeshPattern(often.data());
+        const auto loaded = Priston::Assets::LoadCharacterModel(often.c_str());
+        std::weak_ptr<const Priston::Assets::CharacterModel> released = loaded;
+        std::filesystem::remove(oftenFile);
+        if (!loaded || Priston::Assets::LoadCharacterModel(often.c_str()) != loaded)
+            throw std::runtime_error("An often-used model was not the preloaded one");
+        Priston::Assets::ClearPreloadedModels();
+        Priston::Assets::ClearModelCache();
+        if (loaded.use_count() != 1)
+            throw std::runtime_error("Releasing the often-used models kept a preload");
+    }
 
     smLib3d::Asset terrainAsset;
     terrainAsset.kind = smLib3d::AssetKind::Stage;

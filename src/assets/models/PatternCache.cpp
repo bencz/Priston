@@ -42,8 +42,6 @@ struct ModelCache
 {
     // The maps, the shared animation tracks and the retention below; models load and build outside it.
     std::mutex mutex;
-    // Metadata decoding uses process-local INI scratch; serialize that boundary.
-    std::mutex metadataMutex;
     std::unordered_map<std::string, std::weak_ptr<const CharacterModel>> characters;
     // Character models being built, by key: a second request waits for the first.
     std::unordered_map<std::string, Loading> loading;
@@ -299,7 +297,7 @@ struct CharacterSource
     std::filesystem::path modelPath, skeleton;
 };
 
-// Decodes the INI/INX metadata (game INI scratch: callers serialize it) or takes a direct model path.
+// Decodes the INI/INX metadata (the game's INI reader keeps its scratch per thread) or takes a direct model path.
 CharacterSource DecodeCharacter(const char *name)
 {
     CharacterSource source;
@@ -472,26 +470,19 @@ std::shared_future<std::shared_ptr<const CharacterModel>> RequestCharacter(const
         if (error) promise->set_exception(error);
         else promise->set_value(std::move(model));
     };
-    CharacterSource source;
-    try
-    {
-        std::lock_guard<std::mutex> lock(cache.metadataMutex);
-        source = DecodeCharacter(name);
-    }
-    catch (...)
-    {
-        finish(nullptr, std::current_exception());
-        return result;
-    }
     if (!worker)
     {
-        try { finish(BuildCharacter(cache, std::move(source)), nullptr); }
+        try { finish(BuildCharacter(cache, DecodeCharacter(name)), nullptr); }
         catch (...) { finish(nullptr, std::current_exception()); }
         return result;
     }
-    auto job = Jobs::JobSystem::Instance().Submit([&cache, finish, source = std::move(source)]() mutable {
-        try { finish(BuildCharacter(cache, std::move(source)), nullptr); }
-        catch (...) { finish(nullptr, std::current_exception()); }
+    auto job = Jobs::JobSystem::Instance().Submit([&cache, finish, path = std::string(name)]() {
+        try { finish(BuildCharacter(cache, DecodeCharacter(path.c_str())), nullptr); }
+        catch (const std::exception &error)
+        {
+            Log::getInstance()->output(LOG_ERROR, "Model preload failed: %s: %s", path.c_str(), error.what());
+            finish(nullptr, std::current_exception());
+        }
     }, Jobs::Priority::Background);
     std::lock_guard<std::mutex> lock(cache.mutex);
     const auto pending = cache.loading.find(key);

@@ -51,6 +51,7 @@ target_sources(PristonCompanionSkillTests PRIVATE
     "${PROJECT_SOURCE_DIR}/tests/LoginReplyTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/ModelLoadingTests.cpp"
     "${PROJECT_SOURCE_DIR}/src/Server/database/ServerPersistence.cpp")
+target_compile_definitions(PristonCompanionSkillTests PRIVATE PRISTON_TEST_CLIENT_ROOT="${PRISTON_TEST_CLIENT_DIR}")
 set_target_properties(PristonCompanionSkillTests PROPERTIES
     WIN32_EXECUTABLE FALSE
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/tests/$<0:>")
@@ -181,6 +182,7 @@ if(TARGET PristonServer)
         "${PROJECT_SOURCE_DIR}/tests/WikiMeleeWeaponsTests.cpp"
         "${PROJECT_SOURCE_DIR}/tests/WikiRangedWeaponsTests.cpp"
         "${PROJECT_SOURCE_DIR}/tests/WikiMagicWeaponsTests.cpp")
+    target_compile_definitions(PristonServerItemUseTests PRIVATE PRISTON_TEST_CLIENT_ROOT="${PRISTON_TEST_CLIENT_DIR}")
     set_target_properties(PristonServerItemUseTests PROPERTIES
         RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/tests/$<0:>")
     add_test(NAME server-item-use COMMAND PristonServerItemUseTests)

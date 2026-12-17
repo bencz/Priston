@@ -603,6 +603,7 @@ INT WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPreInst, LPSTR lpCmdLine,INT nCmd
 		static_cast<unsigned long>(GetCurrentTime() - shutdownPhaseStart));
 
 	shutdownPhaseStart = GetCurrentTime();
+	ClosePatterns();
 	CloseD3d();
 	Utils_Log(LOG_GAME, "Quit flow: graphics/audio cleanup ms=%lu totalMs=%lu",
 		static_cast<unsigned long>(GetCurrentTime() - shutdownPhaseStart),
@@ -2933,6 +2934,9 @@ int SetGameMode( int mode )
 			GameMode = 0;
 			return FALSE;
 		}
+		// The world's often-used models build on background jobs while the player logs in and picks a character;
+		// entering the world then finds them (StartOftenModelPreloads).
+		StartOftenModelPreloads();
 
 		//Ward render clipping mode
 		Priston::Render::projectedGeometry.SMMULT_PERSPECTIVE_HEIGHT = RENDCLIP_WIDE_MULT_PERSPECTIVE_HEIGHT;

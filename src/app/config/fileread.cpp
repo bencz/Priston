@@ -1,3 +1,5 @@
+#include <system_error>
+#include <filesystem>
 #include "core/text/ScriptTokens.h"
 #include <smLib3d/Library.h>
 #include "platform/FileSystem.h"
@@ -46,8 +48,9 @@
 // 석지용 - 믹스쳐 리셋 (무특화 아이템을 위해 전역을 하나 만든다 ㅠ_ㅠ)
 int	NotItemSpecial = 0;
 
-static char decode[512];
-static char line[512];
+// Each thread reads its own lines: model metadata decodes on worker threads (PreloadCharacterModel).
+static thread_local char decode[512];
+static thread_local char line[512];
 
 //######################################################################################
 //작 성 자 : 오 영 석
@@ -972,12 +975,22 @@ char *szFallStandSmallWord = "작은착지";
 		MotionKeyWordEncode( dwCode, Info );
 
 	//모션 파일 저장
-	szFile = ChangeFileExt( iniFile, szFileExt );	//필히 다시 해야 함.!! 버퍼가 하나이기에.!
-	fp = fopen( szFile , "wb" );
-	if( fp )
+	// Written whole under another name and renamed: decodes on two threads that compile one link file never leave
+	// a partial file for a third to read.
 	{
-		fwrite( Info , sizeof( smMODELINFO ) , 1, fp);
-		fclose(fp);
+		const std::string compiled = ChangeFileExt( iniFile, szFileExt );
+		const std::string temporary = compiled + ".tmp" + std::to_string( GetCurrentThreadId() );
+		fp = fopen( temporary.c_str() , "wb" );
+		if( fp )
+		{
+			const bool written = fwrite( Info , sizeof( smMODELINFO ) , 1, fp) == 1;
+			fclose(fp);
+			std::error_code error;
+			if( written )
+				std::filesystem::rename( temporary, compiled, error );
+			if( !written || error )
+				std::filesystem::remove( temporary, error );
+		}
 	}
 
 	//

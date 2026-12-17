@@ -1622,14 +1622,8 @@ int InitPat3D()
 	SetNpcFileList( szNpcInfoPath );
 #endif
 
-	//자주쓰는 갑옷 미리 로딩
-	LoadOftenArmor();
-	//얼굴파일 미리 로딩
-	LoadOftenFace();
-	//자주쓰는 아이템 미리 로딩
-	LoadOftenItem();
-	//NPC 미리 로딩
-	LoadOftenNpc();
+	// Started with the opening; here they are found preloading or loaded.
+	StartOftenModelPreloads();
 
 	LoadOftenModels();		//기타 모델 로딩
 
@@ -1854,7 +1848,8 @@ int ClosePat3D()
 {
 	int cnt;
 
-	ClosePatterns();
+	// The model caches outlive the world: returning to the character choice and back finds the models loaded
+	// (ClosePatterns clears them when the client closes).
 
 	//######################################################################################
 	//작 성 자 : 오 영 석

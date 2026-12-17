@@ -128,6 +128,9 @@ int LoadOftenItem();
 int LoadOftenNpc();
 //얼굴파일 미리 로딩
 int LoadOftenFace();
+// The world's often-used models (armor, faces, items, NPCs) preloaded on background jobs; a second call finds
+// them preloading or loaded.
+void StartOftenModelPreloads();
 //자주쓸 메시 텍스쳐 스왑첵크
 //모델 스킨 변경
 int	ChangeModelSkin( smCHAR *lpChar , int ComicArmor , int ComicHeadNum , char *szArmor , char *szHead );
