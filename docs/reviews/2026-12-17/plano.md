@@ -105,6 +105,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | X4 | `dce4b40` | kernels bgrToRgba, bgraToRgba (SSE4.1/AVX2/AVX-512/NEON) e averageRgbaQuads (SSE2/AVX2/AVX-512/NEON), idênticos byte a byte; corrigido o zero negativo nos produtos somados a partir de zero |
 | S1 | `3dce0bc` | 70 varreduras e os dois anéis de difusão pelos slots ocupados (bitmaps de jogadores e monstros, lpsmSock rastreado); teste server-tick com hash do estado; difusão 66,6→27,0 Mciclos, busca de alvo 45,7→42,4 |
 | S3 | `2bffac5` | serial→slot de monstro verificado contra Flag e serial (3,3–4,9→0,87 µs com 768 monstros, um quarto ausente); slot livre de menor índice pelo NextFree (S1); jogadores por serial/nome ficam na varredura (0,68 µs com 300; seriais podem repetir na reconexão) |
+| S4 | `ddfb087` | 24 logs e as gravações da caixa postal pela FileWriteQueue (uma thread, em ordem; leitores esperam o arquivo); 75→0,5 µs por linha na thread do jogo |
 
 ## 1. Decisões do dono
 
@@ -243,7 +244,7 @@ aparece (bloqueio do depth prepass), cascata do meio alternada (só acima de 125
 | S1 | **Feito** (`3dce0bc`). Vetores compactos de jogadores e monstros ativos em ordem de slot; depois grade espacial. Atende a busca de alvo (todos os monstros × 1.024 slots no mesmo tick a cada 64), `SendStgItems` (áreas × jogadores × 2.048 a cada 7,3 s), `SendStartPointFlag`, a difusão de estado e os envios "para quem está perto" | M |
 | S2 | **Medido e não adotado**: no `server-tick` (300 jogadores, 768 monstros) a varredura de sobreposição (`Serv_CheckOtherPlayPosi`) é cerca de um quinto do passe de IA (~1 µs por chamada, uma falta de cache por `smCHAR`); o resto é o `Stage::CheckNextMove` dos monstros (dois terços). Prefetch oito entradas à frente ficou no ruído (mínimo 141 contra 156 Mciclos); um espelho SoA das posições teria de acompanhar ~74 escritas de `pX/pY/pZ` divididas com o cliente para manter o primeiro monstro encontrado (regra de jogo), e um retrato por passo divergiria quando um monstro altera outro no meio do passe. Sobreposição de monstros O(M²) por passo de IA: SoA por área, depois grade | M |
 | S3 | **Feito** (`2bffac5`). Mapas serial→slot e nome→slot; pilha de slots livres com o menor primeiro | P/M |
-| S4 | Log e caixa postal fora do tick (fila com thread escritora); hoje cada linha abre e fecha o arquivo dentro do lock | M |
+| S4 | **Feito** (`ddfb087`). Log e caixa postal fora do tick (fila com thread escritora); hoje cada linha abre e fecha o arquivo dentro do lock | M |
 | S5 | Tick por temporizador de alta resolução, um tick por despertar (depende de D2) | M |
 | S6 | Transporte: fila de saída por socket com coalescência, sem `SWM_SENDSUCCESS`, recepção drenada por tick; no cliente também (um pacote por socket por volta) | G |
 | S7 | Linux: um `epoll` no lugar de copiar o mapa e um `poll` por socket a cada volta | M |
