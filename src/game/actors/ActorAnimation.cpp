@@ -81,8 +81,6 @@ void smCHAR::SetModels(std::shared_ptr<const Priston::Assets::CharacterModel> bo
         bodyTalk = TalkNodeMapping(*body->model, *talk);
         if (head) headTalk = TalkNodeMapping(*head->model, *talk);
     }
-    SocketPose.reset();
-    SocketFrame = -1;
     BodyModel = std::move(body);
     BodyPose = std::move(bodyPose);
     smMotionInfo = &BodyModel->metadata;
@@ -164,19 +162,10 @@ bool smCHAR::GetNodeTransform(smLib3d::Index node, int ticks, const POINT3D &rot
     if (!BodyModel || node >= BodyModel->model->Data().nodes.size()) return false;
     const Priston::Render::Profiling::CpuDurationScope scope(Priston::Render::Profiling::ProjectedCpuSample(
         Priston::Render::Profiling::ProjectedCpuSection::ActorNodeTransform));
-    const POINT3D position{pX, pY, pZ};
-    if (!SocketPose || SocketFrame != ticks ||
-        SocketPosition.x != pX || SocketPosition.y != pY || SocketPosition.z != pZ ||
-        SocketRotation.x != rotation.x || SocketRotation.y != rotation.y || SocketRotation.z != rotation.z)
-    {
-        if (!SocketPose) SocketPose.emplace(BodyModel->model);
-        EvaluateCharacterPose(*SocketPose, ticks,
-            Priston::Render::BuildModelTransform(position, rotation));
-        SocketFrame = ticks;
-        SocketPosition = position;
-        SocketRotation = rotation;
-    }
-    world = SocketPose->World()[node];
+    // The node's chain alone, as EvaluateCharacterPose would place it, without changing the rendered pose.
+    const auto &model = *BodyModel->model;
+    world = smLib3d::Pose::EvaluateNodeWorld(model, node, model.Data().animations.empty() ? smLib3d::NoIndex : 0,
+        std::max(ticks, 0) / 4800.0, Priston::Render::BuildModelTransform(POINT3D{pX, pY, pZ}, rotation), false);
     return true;
 }
 

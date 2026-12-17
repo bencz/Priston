@@ -224,6 +224,11 @@ public:
 	const Matrix &RootTransform() const noexcept { return rootTransform_; }
 	void Skin(Index mesh, std::vector<Vec3> &positions, std::vector<Vec3> *normals = nullptr,
 		std::vector<Vec4> *tangents = nullptr, std::vector<Vec3> *lightingVectors = nullptr) const;
+	// The world transform node takes in Evaluate(clip, seconds, root, loop, rotationEnd), from its chain alone (the
+	// node and its ancestors): the same samples and products, so the same bits, without the rest of the skeleton
+	// or the skin matrices.
+	static Matrix EvaluateNodeWorld(const Model &model, Index node, Index clip, double seconds, const Matrix &root,
+		bool loop = true, std::optional<double> rotationEnd = {});
 
 private:
 	void EvaluateLocal(Index clip, double seconds, bool loop, std::optional<double> rotationEnd);

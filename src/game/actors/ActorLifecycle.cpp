@@ -64,8 +64,6 @@ void smCHAR::Init()
 	//######################################################################################
 	//작 성 자 : 오 영 석
 	TalkPose.reset();
-    SocketPose.reset();
-    SocketFrame = -1;
     BodyTalkNodes.clear();
     HeadTalkNodes.clear();
 	TalkFrame = TalkSoundSum= 0;
@@ -348,8 +346,6 @@ int smCHAR::Close()
 	Flag = 0;
 
     TalkPose.reset();
-    SocketPose.reset();
-    SocketFrame = -1;
     BodyTalkNodes.clear();
     HeadTalkNodes.clear();
     MotionInfo = nullptr;

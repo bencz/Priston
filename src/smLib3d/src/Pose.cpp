@@ -246,7 +246,9 @@ void Pose::Evaluate(Index clip, double seconds, const Matrix &root, bool loop, s
 	UpdateWorld();
 }
 
-void Pose::EvaluateLocal(Index clip, double seconds, bool loop, std::optional<double> rotationEnd)
+namespace
+{
+void ValidateSampleTime(double seconds, std::optional<double> rotationEnd)
 {
 	if (!std::isfinite(seconds))
 	{
@@ -256,6 +258,61 @@ void Pose::EvaluateLocal(Index clip, double seconds, bool loop, std::optional<do
 	{
 		throw Error("Rotation end must be finite and nonnegative");
 	}
+}
+
+// The clip's time: wrapped when it loops, else clamped to its duration.
+double ClipTime(const AnimationClip &animation, double seconds, bool loop)
+{
+	if (loop && animation.duration > 0)
+	{
+		seconds = std::fmod(seconds, animation.duration);
+		if (seconds < 0)
+		{
+			seconds += animation.duration;
+		}
+	}
+	else
+	{
+		seconds = std::clamp(seconds, 0.0, animation.duration);
+	}
+	return seconds;
+}
+
+bool TrackApplies(const NodeTrack &track, double seconds)
+{
+	return track.constant || !(seconds < track.start || seconds > track.end || (track.endExclusive && seconds == track.end));
+}
+
+// The local transform the track gives its node at that time.
+Matrix SampleTrack(const NodeTrack &track, double seconds, std::optional<double> rotationEnd)
+{
+	Transform transform = track.rest;
+	transform.translation = Sample(track.translations, track.translationTangents, seconds, transform.translation, false, track.clampBeforeFirstKey, track.translationInterpolation);
+	transform.scale = Sample(track.scales, track.scaleTangents, seconds, transform.scale, track.quantizedScale, track.clampBeforeFirstKey, track.scaleInterpolation);
+	if (track.affineRotation)
+	{
+		Matrix rotation = Sample(track.matrixRotations, seconds, track.restRotation, rotationEnd);
+		const double scales[] = {transform.scale.x, transform.scale.y, transform.scale.z};
+		for (std::size_t column = 0; column < 3; ++column)
+		{
+			for (std::size_t row = 0; row < 3; ++row)
+			{
+				rotation(row, column) *= scales[track.scaleBeforeRotation ? row : column];
+			}
+		}
+		rotation(0, 3) = transform.translation.x;
+		rotation(1, 3) = transform.translation.y;
+		rotation(2, 3) = transform.translation.z;
+		return rotation;
+	}
+	transform.rotation = Sample(track.rotations, track.rotationTangents, seconds, transform.rotation, track.rotationInterpolation);
+	return Compose(transform);
+}
+}
+
+void Pose::EvaluateLocal(Index clip, double seconds, bool loop, std::optional<double> rotationEnd)
+{
+	ValidateSampleTime(seconds, rotationEnd);
 	const auto &asset = model_->Data();
 	for (std::size_t i = 0; i < local_.size(); ++i)
 	{
@@ -268,51 +325,69 @@ void Pose::EvaluateLocal(Index clip, double seconds, bool loop, std::optional<do
 			throw Error("Animation clip index out of range");
 		}
 		const auto &animation = asset.animations[clip];
-		if (loop && animation.duration > 0)
-		{
-			seconds = std::fmod(seconds, animation.duration);
-			if (seconds < 0)
-			{
-				seconds += animation.duration;
-			}
-		}
-		else
-		{
-			seconds = std::clamp(seconds, 0.0, animation.duration);
-		}
+		seconds = ClipTime(animation, seconds, loop);
 		for (const auto &entry : animation.tracks)
 		{
 			const auto &track = *entry;
-			if (!track.constant && (seconds < track.start || seconds > track.end || (track.endExclusive && seconds == track.end)))
+			if (TrackApplies(track, seconds))
 			{
-				continue;
-			}
-			Transform transform = track.rest;
-			transform.translation = Sample(track.translations, track.translationTangents, seconds, transform.translation, false, track.clampBeforeFirstKey, track.translationInterpolation);
-			transform.scale = Sample(track.scales, track.scaleTangents, seconds, transform.scale, track.quantizedScale, track.clampBeforeFirstKey, track.scaleInterpolation);
-			if (track.affineRotation)
-			{
-				Matrix rotation = Sample(track.matrixRotations, seconds, track.restRotation, rotationEnd);
-				const double scales[] = {transform.scale.x, transform.scale.y, transform.scale.z};
-				for (std::size_t column = 0; column < 3; ++column)
-				{
-					for (std::size_t row = 0; row < 3; ++row)
-					{
-						rotation(row, column) *= scales[track.scaleBeforeRotation ? row : column];
-					}
-				}
-				rotation(0, 3) = transform.translation.x;
-				rotation(1, 3) = transform.translation.y;
-				rotation(2, 3) = transform.translation.z;
-				local_[track.node] = rotation;
-			}
-			else
-			{
-				transform.rotation = Sample(track.rotations, track.rotationTangents, seconds, transform.rotation, track.rotationInterpolation);
-				local_[track.node] = Compose(transform);
+				local_[track.node] = SampleTrack(track, seconds, rotationEnd);
 			}
 		}
 	}
+}
+
+Matrix Pose::EvaluateNodeWorld(const Model &model, Index node, Index clip, double seconds, const Matrix &root,
+	bool loop, std::optional<double> rotationEnd)
+{
+	ValidateRootTransform(root);
+	ValidateSampleTime(seconds, rotationEnd);
+	const auto &asset = model.Data();
+	if (node >= asset.nodes.size())
+	{
+		throw Error("Node index out of range");
+	}
+	// The chain from the node up to its root, and each member's local transform.
+	thread_local std::vector<Index> chain;
+	thread_local std::vector<Matrix> local;
+	thread_local std::vector<std::size_t> position;
+	chain.clear();
+	for (Index current = node; current != NoIndex; current = asset.nodes[current].parent)
+	{
+		chain.push_back(current);
+	}
+	local.resize(chain.size());
+	position.assign(asset.nodes.size(), chain.size());
+	for (std::size_t index = 0; index < chain.size(); ++index)
+	{
+		local[index] = asset.nodes[chain[index]].local;
+		position[chain[index]] = index;
+	}
+	if (clip != NoIndex)
+	{
+		if (clip >= asset.animations.size())
+		{
+			throw Error("Animation clip index out of range");
+		}
+		const auto &animation = asset.animations[clip];
+		seconds = ClipTime(animation, seconds, loop);
+		// The tracks in their order, as EvaluateLocal applies them: a later one of a node replaces an earlier one.
+		for (const auto &entry : animation.tracks)
+		{
+			const auto &track = *entry;
+			if (track.node < position.size() && position[track.node] < chain.size() && TrackApplies(track, seconds))
+			{
+				local[position[track.node]] = SampleTrack(track, seconds, rotationEnd);
+			}
+		}
+	}
+	// From the root down, as UpdateWorld multiplies.
+	Matrix world = Multiply(root, local.back());
+	for (std::size_t index = chain.size() - 1; index-- > 0;)
+	{
+		world = Multiply(world, local[index]);
+	}
+	return world;
 }
 
 void Pose::UpdateWorld()

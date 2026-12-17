@@ -242,10 +242,13 @@ ordinary `source` and replacement `talk` clips; see the
 frame and `(0, ANGLE_180, 0)`, without character instance scale. Missing anchors
 fall back to `(0, PatHeight - 10*fONE, 0)` before the existing monster offsets.
 
-`GetNodeTransform(Index, ticks, rotation, world)` samples a separate `SocketPose`;
-it does not overwrite a submitted body pose or its speech overlay. Its cache key
-contains ticks, all position components and all rotation components. `SetModels`,
-`Init` and `Close` invalidate that pose. The overload taking an explicit `Pose&`
+`GetNodeTransform(Index, ticks, rotation, world)` evaluates the node's chain
+alone (`smLib3d::Pose::EvaluateNodeWorld`: the node and its ancestors, with the
+same track samples and products as a whole pose, so the same bits) at the
+actor's position and the given ticks and rotation; it does not touch a submitted
+body pose or its speech overlay. A hand of the Ahin or Acero rigs takes 1.2 to
+1.5 microseconds instead of 12 to 13 for the whole skeleton with its skin
+matrices, which the weapon trail asked for at 16 to 32 ticks a frame. The overload taking an explicit `Pose&`
 evaluates an effect-owned model, preserving a node binding established earlier
 even if the character subsequently replaces its body model. Both return a
 Y-up, unscaled world matrix in native world units, including actor translation;
@@ -270,8 +273,8 @@ pose, including the rotation window and speech overlay. Character vertex scaling
 is removed around the actor anchor because it never scaled the retained hand
 matrices. An ordinary tool uses the raw animation clock and makes that pose the
 source for subsequent captures. A deferred tool or a manually scaled blink mesh
-does not advance this sampling state. Historical effect queries continue to use
-the actor's independent `SocketPose` and do not modify the displayed body.
+does not advance this sampling state. Historical effect queries evaluate the
+node's chain and do not modify the displayed body.
 
 Actors and tools own independent optional poses and shared immutable models.
 `Init`/`Close` release them explicitly; raw clearing/copying of `smCHAR` and

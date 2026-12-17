@@ -180,8 +180,8 @@ and source frame ID. The thirteen scopes are `GeomVertex2D`, `DxProjectionWork`,
 `AddStageVertex`, `AddObjectVertex`, `RenderD3D`, `FindRenderFace2D`,
 `RenderD3DMaterial` (the single-material overload), and the actors' pose evaluation
 on the game thread, which `actorPrepareMs` does not include: `EvaluateModels`
-(`smCHAR::EvaluateModels`, body, head and talk poses) and `GetNodeTransform` (the
-socket pose and an explicit pose evaluated for a node). Each enabled interval emits
+(`smCHAR::EvaluateModels`, body, head and talk poses) and `GetNodeTransform` (a
+node's chain, or an explicit pose evaluated for a node). Each enabled interval emits
 all thirteen rows, including explicit zero-call rows. Calls count entries, including
 early returns; nested times are inclusive and must not be summed.
 

@@ -9,7 +9,10 @@
 #include "WikiRangedWeaponsFixtures.h"
 #include "WikiMagicWeaponsFixtures.h"
 
+#include <smLib3d/Library.h>
+
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <filesystem>
 #include <iostream>
@@ -154,8 +157,57 @@ const SkillCase cases[] = {
 };
 }
 
+// A node's world transform from its chain alone is the full pose's, bit for bit: weapon trails, sockets and the
+// effects bound to bones read it.
+void NodeTransformsMatchFullPose()
+{
+    smLib3d::LoadOptions options;
+    options.role = smLib3d::ImportRole::Automatic;
+    options.migration = smLib3d::MigrationPolicy::ReadOnly;
+    options.migrateTextures = false;
+    options.preferCompiled = true;
+    options.missingTextures = smLib3d::MissingTexturePolicy::PreserveReference;
+    options.contentRoot = std::filesystem::current_path();
+    smLib3d::Matrix root;
+    const double angle = 0.7;
+    root(0, 0) = std::cos(angle); root(0, 2) = std::sin(angle);
+    root(2, 0) = -std::sin(angle); root(2, 2) = std::cos(angle);
+    root(0, 3) = 1234.5; root(1, 3) = -20.25; root(2, 3) = 777.0;
+    unsigned compared = 0;
+    for (const char *name : {"char/npc/Ahin/Ahin", "char/monster/Acero/Acero"})
+    {
+        options.skeleton = std::filesystem::path(std::string(name) + ".smb");
+        const auto model = std::make_shared<const smLib3d::Model>(
+            smLib3d::Load(std::string(name) + ".smd", options).asset);
+        const auto &data = model->Data();
+        Require(!data.animations.empty() && data.nodes.size() > 10, "Node transform fixture has no animated skeleton");
+        smLib3d::Pose pose(model);
+        const double duration = data.animations[0].duration;
+        for (const double seconds : {0.0, 0.37, duration * 0.5, duration, duration * 1.3})
+            for (const bool loop : {false, true})
+                for (const auto rotationEnd : {std::optional<double>{}, std::optional<double>(duration * 0.4)})
+                {
+                    pose.Evaluate(0, seconds, root, loop, rotationEnd);
+                    for (smLib3d::Index node = 0; node < data.nodes.size(); ++node, ++compared)
+                    {
+                        const auto world = smLib3d::Pose::EvaluateNodeWorld(*model, node, 0, seconds, root, loop,
+                            rotationEnd);
+                        Require(std::memcmp(world.values.data(), pose.World()[node].values.data(),
+                            sizeof(double) * world.values.size()) == 0,
+                            "A node's chain evaluation differs from the full pose");
+                    }
+                }
+        const auto still = smLib3d::Pose::EvaluateNodeWorld(*model, data.nodes.size() - 1, smLib3d::NoIndex, 0.0, root);
+        pose.Evaluate(smLib3d::NoIndex, 0.0, root);
+        Require(std::memcmp(still.values.data(), pose.World().back().values.data(), sizeof(double) * still.values.size()) == 0,
+            "A node's rest chain differs from the full pose");
+    }
+    std::cout << compared << " node transforms matched their full poses bit for bit.\n";
+}
+
 int RunAnimationSkillTests()
 {
+    NodeTransformsMatchFullPose();
     using namespace Priston::Game;
     Require(AnimationWeaponCode(0) == 0, "Unarmed animation identity changed");
     const DWORD newTiers[][2] = {

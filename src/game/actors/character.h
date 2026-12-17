@@ -140,10 +140,6 @@ public:
 
     std::shared_ptr<const Priston::Assets::CharacterModel> BodyModel, HeadModel;
     std::optional<smLib3d::Pose> BodyPose, HeadPose, TalkPose;
-    // Attachment queries may sample history without changing the rendered pose.
-    std::optional<smLib3d::Pose> SocketPose;
-    int SocketFrame{-1};
-    POINT3D SocketPosition{}, SocketRotation{};
     std::vector<smLib3d::Index> BodyTalkNodes, HeadTalkNodes;
 
     smCHARTOOL HvLeftHand{}, HvRightHand{};

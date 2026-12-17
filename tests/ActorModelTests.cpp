@@ -345,7 +345,7 @@ int RunActorModelTests()
     RequireActor(!actor->GetNodeTransform("absent", 0, {}, socket), "Missing socket reported success");
     actor->pX += 5 * fONE;
     RequireActor(actor->GetNodeTransform("Bip01 R Hand", 0, {}, socket) && socket(0, 3) == 15,
-        "Socket cache ignored a position change at the same animation frame");
+        "Attachment query ignored a position change at the same animation frame");
     const POINT3D quarterTurn{0, ANGLE_90, 0};
     RequireActor(actor->GetNodeTransform("Bip01 R Hand", 2400, quarterTurn, socket) &&
         std::abs(socket(0, 3) - 15) < 1e-9 && std::abs(socket(2, 3) - 32) < 1e-9,
@@ -354,7 +354,7 @@ int RunActorModelTests()
     auto copy = std::make_unique<smCHAR>(*actor);
     actor->Close();
     RequireActor(copy->BodyModel == model && copy->MotionInfo == &model->metadata.MotionInfo[0] &&
-        copy->TalkPose && !actor->BodyPose && !actor->SocketPose,
+        copy->TalkPose && !actor->BodyPose,
         "Actor copy or retirement invalidated shared model ownership");
     copy->pX = 0;
     copy->frame = 0;
@@ -370,7 +370,7 @@ int RunActorModelTests()
     RequireActor(copy->GetNodeTransform("Bip01 R Hand", 0, {}, socket) && socket(1, 3) == 29,
         "Model replacement retained an attachment pose from the previous skeleton");
     copy->Init();
-    RequireActor(!copy->BodyModel && !copy->BodyPose && !copy->TalkPose && !copy->SocketPose && !copy->MotionInfo,
+    RequireActor(!copy->BodyModel && !copy->BodyPose && !copy->TalkPose && !copy->MotionInfo,
         "Actor initialization retained native model state");
 
     // Piercing selects its bone exactly at Time == 1 and retains that binding.
