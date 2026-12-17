@@ -59,6 +59,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | R2 | `bf04ea6` | Casters do sol fora da vista da câmera (varrida pela luz) pulados; falha aberta com probe local/ray scene; 987→879 draws, imagem idêntica |
 | R3 | — | Descartado: medido sem ganho aqui: com 600 atores ao meio-dia a cascata 0 fica em 3,44 ms e a 1 em 1,769→1,762 ms (três rodadas alternadas, 100% e 200%); o culling aplicava (culling da face errada mudava 2.395 pixels) e a imagem ficava idêntica, mas a rasterização das sombras dos personagens não pesa neste motor; revertido |
 | R4 | `2ff2797` | Snapshots compartilham a cópia dos lotes da geração (os estados seguem capturados a cada quadro); submissão −0,13 ms com 30 atores |
+| R5 | `70441c6` | Imagem marcada pronta para amostragem (sampled_) pula a checagem por mip/camada: 0,42→0,20 ms somados entre threads; contador imageBarriers no F9/CSV |
 
 ## 1. Decisões do dono
 
@@ -140,7 +141,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | R2 | **Feito** (`bf04ea6`). Descartar casters do sol cujos receptores a câmera não vê (planos do frustum afastados pelo filtro); falhar aberto no probe local e no ray scene | Etervale 58,9→67,6 FPS | M |
 | R3 | **Descartado**: medido sem ganho aqui: com 600 atores ao meio-dia a cascata 0 fica em 3,44 ms e a 1 em 1,769→1,762 ms (três rodadas alternadas, 100% e 200%); o culling aplicava (culling da face errada mudava 2.395 pixels) e a imagem ficava idêntica, mas a rasterização das sombras dos personagens não pesa neste motor; revertido. Back-face culling dos personagens de face única nas cascatas | Etervale 83,6→86,0 FPS | P/M |
 | R4 | **Feito** (`2ff2797`). Tabela de lotes do estágio imutável por geração, referenciada pelos snapshots (hoje copiada quatro vezes por quadro, com pin de textura por lote) | −0,5 a −1,5 ms CPU | M |
-| R5 | `PrepareDraw` com época "pronta para amostragem" por imagem no lugar de validar cada mip e camada por draw | −0,3 a −0,6 ms CPU | P/M |
+| R5 | **Feito** (`70441c6`). `PrepareDraw` com época "pronta para amostragem" por imagem no lugar de validar cada mip e camada por draw | −0,3 a −0,6 ms CPU | P/M |
 | R6 | Resolução das cascatas por preset e distância (3072² fixo hoje, cerca de 3× por eixo acima do pixel na cascata próxima) | −0,3 a −0,5 ms | M |
 | R7 | Variante "PBR núcleo" sem parallax, coat, sheen, transmissão e SSR, com `texture` e bias no lugar de `textureGrad` | remake GLB | M |
 | R8 | Nuvens: saída antes do ruído de forma, cobertura 2D, marcha no máximo a 60 Hz, histórico de 97% | Etervale −0,4 a −0,8 ms | M |
