@@ -91,18 +91,6 @@ atomically replaces the target and reads it back for verification. A failed
 validation aborts before replacement; a filesystem error after replacement
 requires inspecting the target and backup before retrying.
 
-### Record version conversion
-
-`tools/convert_life_record.py <files or directories>` converts version-160 records to 170 (life, mana
-and stamina widened from shorts to ints at character offset 292, every later byte 12 bytes on; the form code and
-checksum written again). Run it with the server stopped over
-`DataServer/userdata`, `userdata_backup`, `deleted` and the daily backups under `*BACKUP_PATH`
-(`<path>/<day>/userdata`), which admin restores load too. It validates every file before writing
-any; each converted file keeps its original as `<name>.dat.bak-YYYYMMDD-HHMMSS`, new-character
-placeholders (all zero) and version-170 files are skipped, and another version stops the run.
-`--dry-run` lists what it would convert. The server refuses a record of another version at login
-(logged; the login is dropped and the file left untouched).
-
 ### TT (Transfer) Server Support
 
 For cross-server character migration (`TT_DataServer` in `rsServerConfig`), alternative path functions `GetUserInfoFile2` / `GetUserDataFile2` prepend a remote server path prefix. The server ID is stored in `TRANS_RECORD_DATA.GameSaveInfo.TT_ServerID` and the account ID may have `@serverID` appended. `GetRealID` strips the suffix. (`src/persistence/characters/record.cpp`)
@@ -352,26 +340,13 @@ Compile-time assertions pin sGAME_SAVE_INFO to 512, sTHROW_ITEM_INFO to 12 and
 sRECORD_ITEM to 548 bytes. These nested types are copied as fixed current layouts;
 the outer converter does not independently encode each nested scalar.
 
-### Character pointer hole and tail mapping
+### Character layout
 
-Within the 476-byte serialized character, bytes 0..339 map directly to the native
-prefix (through `Money`; life, mana and stamina are six int32 at 292..315). The four bytes at 340..343 are the
-lpMonInfo pointer slot. The next 132 bytes (344..475) are the character tail starting at Brood.
-
-On x64, four bytes of padding follow `Money`, the native pointer starts at 344 and occupies eight bytes, and Brood
-starts at 352 (`sizeof(smCHAR_INFO)` is 488, asserted; `tools/character_record.py` walks the same native layout for
-the checksum, and a known-answer test on both sides keeps them equal). Conversion therefore maps:
-
-| Serialized character range | Native character range | Action |
-| --- | --- | --- |
-| 0..339 | 0..339 | Copy |
-| 340..343 | lpMonInfo at 344 | Ignore on decode; write zero on encode |
-| 344..475 | 352..483 | Copy 132-byte tail |
-| No corresponding bytes | Other native padding | Cleared during decode |
-
-The decoded pointer is always null. Moving a field before lpMonInfo or changing
-the tail requires updating the codec and its assertions, not merely the runtime
-declaration. A native pointer value must never be recovered from disk.
+The record stores `smCHAR_INFO` whole: 476 bytes with no pointer and no padding (asserted in
+`LegacyRecordData.cpp`). Life, mana and stamina are six int32 at 292..315; the four bytes at 340..343 are
+`MonsterDefinition` (a server monster definition index), which encode and decode set to zero; Brood starts at 344.
+`tools/character_record.py` walks the same bytes for the checksum, and a known-answer test on both sides keeps
+them equal.
 
 ### API behavior
 
@@ -400,26 +375,12 @@ These checks are structural. They do not validate the record opcode, character
 ownership, gameplay checksums, every embedded string, item legitimacy, password,
 or save authorization. Receive/gameplay handlers must perform those checks.
 
-### Development-layout compatibility
-
-Load reads up to sizeof(TRANS_RECORD_DATA) bytes from a file whose length is at
-least 1776. It first tries the temporarily used native x64 development record
-layout, clears lpMonInfo, and accepts it only when ValidNative and the available
-byte count agree. Only then does it attempt canonical Decode.
-
-The order is intentional: shifted native count fields can accidentally look
-valid under legacy decoding, corrupting the tail after lpMonInfo. The next Save
-always writes canonical bytes. The native-development fallback is specific to
-the supported host layout; it is not a general versioned multi-ABI file format.
-
 ### Save durability and failure effects
 
-Save first encodes and zero-pads in memory, then opens the destination with wb.
-It requires a complete fwrite and successful fflush. It does not create a
-temporary sibling, atomically replace the file, fsync the directory, or check
-the result of fclose in the RAII deleter. A failure after opening can leave a
-truncated/partial destination. Backups and the caller's save scheduling remain
-separate concerns.
+Save encodes and zero-pads in memory, then writes through
+`Platform::WriteFileAtomically`: a temporary sibling is written and flushed, then
+replaces the destination, so a failure leaves the previous record whole. Backups and
+the caller's save scheduling remain separate concerns.
 
 Normal migrated save/load sites call LegacyRecordData, but record.cpp retains
 other raw writes for additional record families and diagnostic/legacy paths.

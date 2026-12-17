@@ -216,8 +216,8 @@ Within the character block, bytes 0..291 copy directly. Bytes 292..303 hold
 life, mana and stamina (current and maximum) as six int16 values; decode widens
 them to the native ints at 292..315 and encode clamps them back to int16. Bytes
 304..327 move 12 bytes on to native 316..339. The legacy pointer hole at 328..331
-is discarded; the 132-byte tail at 332 moves to native offset 352 (Brood).
-lpMonInfo is always null after decoding. Encode zeros the old pointer slot.
+becomes `MonsterDefinition`, zero after decoding; the 132-byte tail at 332 moves to native offset 344 (Brood).
+Encode zeros the slot.
 
 Character fields are stored at record offset = 8 + legacy (32-bit) character
 offset. Fields before legacy offset 292 keep their offset in the native struct. Commonly hand-edited fields: `szName` 8 (32 bytes), `szModelName` 40

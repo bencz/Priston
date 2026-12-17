@@ -177,17 +177,17 @@ void CheckRecordCodesMatchTheTools()
 {
     namespace Record = Priston::LegacyRecordData;
     constexpr std::size_t characterStart = 16;
-    constexpr std::size_t pointerSlot = 340;
+    constexpr std::size_t monsterDefinition = 340;
     std::vector<std::uint8_t> bytes(Record::HeaderSize);
     const std::int32_t size = static_cast<std::int32_t>(Record::HeaderSize);
     std::memcpy(bytes.data(), &size, sizeof(size));
     std::memcpy(bytes.data() + 8, "RECORD", 7);
     for (std::size_t index = 0; index < Record::CharacterInfoSize; ++index)
         bytes[characterStart + index] = static_cast<std::uint8_t>((index * 37 + 11) & 0xFF);
-    std::memset(bytes.data() + characterStart + pointerSlot, 0, 4);
+    std::memset(bytes.data() + characterStart + monsterDefinition, 0, 4);
     auto record = std::make_unique<TRANS_RECORD_DATA>();
     Require(Record::Decode(bytes.data(), bytes.size(), *record), "the pattern record does not decode");
-    Require(GetCharInfoCode(&record->smCharInfo) == 0xd8c86a10u, "the record checksum differs from the tools'");
+    Require(GetCharInfoCode(&record->smCharInfo) == 0xd8c658c0u, "the record checksum differs from the tools'");
     ReformCharForm(&record->smCharInfo);
     Require(record->smCharInfo.RefomCode == 0xfffeeaa2u, "the character form code differs from the tools'");
 }

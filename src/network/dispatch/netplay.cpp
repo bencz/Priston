@@ -6695,7 +6695,6 @@ int SendAdd_Npc( smCHAR *lpCharSample , int state )
 	smTransPlayerInfo.code =	smTRANSCODE_ADD_NPC;
 	smTransPlayerInfo.size = sizeof(smTRNAS_PLAYERINFO);
 	memcpy( &smTransPlayerInfo.smCharInfo , &lpCharSample->smCharInfo , sizeof( smCHAR_INFO ) );
-	smTransPlayerInfo.smCharInfo.lpMonInfo = nullptr;
 	smTransPlayerInfo.smCharInfo.State = 0;
 
 	//NPC 정보파일 을 모델이름2에 넣어서 보냄
@@ -6733,7 +6732,6 @@ int SendDelete_Npc( smCHAR *lpCharSample )
 	smTransPlayerInfo.code =	smTRANSCODE_DEL_NPC;
 	smTransPlayerInfo.size = sizeof(smTRNAS_PLAYERINFO);
 	memcpy( &smTransPlayerInfo.smCharInfo , &lpCharSample->smCharInfo , sizeof( smCHAR_INFO ) );
-	smTransPlayerInfo.smCharInfo.lpMonInfo = nullptr;
 
 	smTransPlayerInfo.x = lpCharSample->pX;
 	smTransPlayerInfo.y = lpCharSample->pY;
@@ -7247,7 +7245,6 @@ int SendSetObjectSerial( DWORD dwObjectSerial )
 	smTRNAS_PLAYERINFO	TransPlayerInfo;
 
 	memcpy( &TransPlayerInfo.smCharInfo , &lpCurPlayer->smCharInfo , sizeof( smCHAR_INFO ) );
-	TransPlayerInfo.smCharInfo.lpMonInfo = nullptr;
 	TransPlayerInfo.size = sizeof( smTRNAS_PLAYERINFO );
 	TransPlayerInfo.code = smTRANSCODE_PLAYERINFO2;
 	TransPlayerInfo.dwObjectSerial = lpCurPlayer->dwObjectSerial;
@@ -7279,7 +7276,6 @@ int SendSetObjectSerial_First( DWORD dwObjectSerial )
 	smTRNAS_PLAYERINFO	TransPlayerInfo;
 
 	memcpy( &TransPlayerInfo.smCharInfo , &lpCurPlayer->smCharInfo , sizeof( smCHAR_INFO ) );
-	TransPlayerInfo.smCharInfo.lpMonInfo = nullptr;
 	TransPlayerInfo.size = sizeof( smTRNAS_PLAYERINFO );
 	TransPlayerInfo.code = smTRANSCODE_PLAYERINFO2;
 	TransPlayerInfo.dwObjectSerial = lpCurPlayer->dwObjectSerial;

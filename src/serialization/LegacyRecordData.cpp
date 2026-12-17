@@ -23,34 +23,28 @@
 #include "app/sinLinkHeader.h"
 #include "app/HoLinkHeader.h"
 #include "persistence/characters/record.h"
+#include "platform/AtomicFile.h"
+#include "platform/FileSystem.h"
 
 #include <algorithm>
-#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <iterator>
 #include <memory>
+#include <string>
 
 namespace Priston::LegacyRecordData
 {
 namespace
 {
-// The record holds the fields before smCHAR_INFO::lpMonInfo (through Money), a 4-byte pointer slot, then the
-// rest; the native pointer may follow Money after padding.
-constexpr std::size_t LegacyPointerOffset = offsetof(smCHAR_INFO, Money) + sizeof(int);
-constexpr std::size_t LegacyPointerSize = 4;
-constexpr std::size_t LegacyCharacterTailOffset = LegacyPointerOffset + LegacyPointerSize;
-constexpr std::size_t NativeCharacterTailOffset = offsetof(smCHAR_INFO, Brood);
-constexpr std::size_t CharacterTailSize = CharacterInfoSize - LegacyCharacterTailOffset;
-
 struct SerializedRecord
 {
     std::int32_t size;
     std::int32_t code;
     char header[8];
-    std::array<std::byte, CharacterInfoSize> character;
+    smCHAR_INFO character;
     sGAME_SAVE_INFO gameSaveInfo;
     sTHROW_ITEM_INFO throwItemInfo[THROW_ITEM_INFO_MAX];
     std::int32_t throwItemCount;
@@ -74,13 +68,10 @@ static_assert(sizeof(sTHROW_ITEM_INFO) == 12,
               "The player record format requires 12-byte throw-item entries");
 static_assert(sizeof(sRECORD_ITEM) == 548,
               "The player record format requires 548-byte item entries");
-static_assert(LegacyPointerOffset == 340 && offsetof(smCHAR_INFO, lpMonInfo) >= LegacyPointerOffset &&
-              NativeCharacterTailOffset == offsetof(smCHAR_INFO, lpMonInfo) + sizeof(void*),
-              "Update player-record conversion when smCHAR_INFO changes");
-static_assert(sizeof(smCHAR_INFO) == 488,
-              "tools/character_record.py walks the native structure for the record checksum");
-static_assert(sizeof(smCHAR_INFO) >= NativeCharacterTailOffset + CharacterTailSize,
-              "The native character structure is missing serialized fields");
+static_assert(offsetof(smCHAR_INFO, MonsterDefinition) == 340 && offsetof(smCHAR_INFO, Brood) == 344,
+              "The record's character holds the definition index where the original pointer slot was");
+static_assert(sizeof(smCHAR_INFO) == CharacterInfoSize && alignof(smCHAR_INFO) == 4,
+              "The record stores smCHAR_INFO whole; tools/character_record.py walks the same 476 bytes");
 static_assert(offsetof(SerializedRecord, data) == HeaderSize,
               "Record version 170 keeps its data at 1,788 bytes");
 static_assert(sizeof(SerializedRecord) == Capacity,
@@ -119,29 +110,6 @@ bool ValidNative(const TRANS_RECORD_DATA& record)
     return record.size > 0 && static_cast<std::size_t>(record.size) == logicalSize &&
            logicalSize <= sizeof(record);
 }
-
-void DecodeCharacter(const std::array<std::byte, CharacterInfoSize>& source,
-                     smCHAR_INFO& destination)
-{
-    std::memset(&destination, 0, sizeof(destination));
-    auto* native = reinterpret_cast<std::byte*>(&destination);
-    std::memcpy(native, source.data(), LegacyPointerOffset);
-    destination.lpMonInfo = nullptr;
-    std::memcpy(native + NativeCharacterTailOffset,
-                source.data() + LegacyCharacterTailOffset,
-                CharacterTailSize);
-}
-
-void EncodeCharacter(const smCHAR_INFO& source,
-                     std::array<std::byte, CharacterInfoSize>& destination)
-{
-    destination.fill(std::byte{});
-    const auto* native = reinterpret_cast<const std::byte*>(&source);
-    std::memcpy(destination.data(), native, LegacyPointerOffset);
-    std::memcpy(destination.data() + LegacyCharacterTailOffset,
-                native + NativeCharacterTailOffset,
-                CharacterTailSize);
-}
 }
 
 bool Encode(const TRANS_RECORD_DATA& source,
@@ -156,7 +124,8 @@ bool Encode(const TRANS_RECORD_DATA& source,
                                            static_cast<std::size_t>(source.DataSize));
     record.code = source.code;
     std::memcpy(record.header, source.szHeader, sizeof(record.header));
-    EncodeCharacter(source.smCharInfo, record.character);
+    record.character = source.smCharInfo;
+    record.character.MonsterDefinition = 0;
     record.gameSaveInfo = source.GameSaveInfo;
     std::copy(std::begin(source.ThrowItemInfo),
               std::end(source.ThrowItemInfo),
@@ -201,7 +170,8 @@ bool Decode(const void* source,
                                         static_cast<std::size_t>(record.dataSize));
     destination.code = record.code;
     std::memcpy(destination.szHeader, record.header, sizeof(record.header));
-    DecodeCharacter(record.character, destination.smCharInfo);
+    destination.smCharInfo = record.character;
+    destination.smCharInfo.MonsterDefinition = 0;
     destination.GameSaveInfo = record.gameSaveInfo;
     std::copy(std::begin(record.throwItemInfo),
               std::end(record.throwItemInfo),
@@ -233,24 +203,6 @@ bool Load(const char* path, TRANS_RECORD_DATA& destination)
     if(std::fread(bytes.data(), 1, bytes.size(), file.get()) != bytes.size())
         return false;
 
-    // Development builds briefly wrote the native 64-bit layout. Read those
-    // records once so their next save migrates them to the stable format.
-    // Test this layout first: for small inventories its shifted count fields
-    // can accidentally satisfy the legacy size checks and corrupt every field
-    // after smCHAR_INFO::lpMonInfo by four bytes.
-    if(bytes.size() >= offsetof(TRANS_RECORD_DATA, Data))
-    {
-        TRANS_RECORD_DATA native{};
-        std::memcpy(&native, bytes.data(), bytes.size());
-        native.smCharInfo.lpMonInfo = nullptr;
-        if(ValidNative(native) &&
-           static_cast<std::size_t>(native.size) <= bytes.size())
-        {
-            destination = native;
-            return true;
-        }
-    }
-
     return Decode(bytes.data(), bytes.size(), destination);
 }
 
@@ -266,9 +218,9 @@ bool Save(const char* path,
         return false;
     bytes.resize(std::max(bytes.size(), minimumFileSize), 0);
 
-    std::unique_ptr<FILE, FileCloser> file(Platform::OpenFile(path, "wb"));
-    return file &&
-           std::fwrite(bytes.data(), 1, bytes.size(), file.get()) == bytes.size() &&
-           std::fflush(file.get()) == 0;
+    // A save replaces the file whole or leaves the previous one: a failure never leaves half a record.
+    std::string error;
+    return Platform::WriteFileAtomically(Platform::NormalizeAssetPath(path),
+        std::string(reinterpret_cast<const char*>(bytes.data()), bytes.size()), error);
 }
 }

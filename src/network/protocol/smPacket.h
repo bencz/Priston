@@ -686,7 +686,7 @@ struct smCHAR_INFO {
 
 	int		Money;				//보유한 돈
 
-	smCHAR_MONSTER_INFO	*lpMonInfo;	//몬스터 구조체 포인터
+	int		MonsterDefinition;	// 1 + the server's monster definition index (chrMonInfoList); 0 = none
 
 	DWORD	Brood;				//종족
 

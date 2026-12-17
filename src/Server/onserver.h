@@ -499,6 +499,8 @@ int rsAcceptedLevel( rsPLAYINFO *lpPlayInfo , int Level );
 int rsAdminAuthorized( const rsPLAYINFO *lpPlayInfo );
 int rsGrantAdminMode( rsPLAYINFO *lpPlayInfo );
 int rsCheckAdminPlayer( rsPLAYINFO *lpPlayInfo );
+// The monster definition a character info was copied from (smCHAR_INFO::MonsterDefinition), or null.
+smCHAR_MONSTER_INFO *rsMonsterInfo( const smCHAR_INFO &info );
 // Zeroes a received buffer past the packet's size and ends the text fields its handler copies.
 void rsSanitizeClientPacket( DWORD code , char *buff , DWORD size , DWORD capacity );
 // The warp that sends a player standing in a field their level does not open to their start town; false when the

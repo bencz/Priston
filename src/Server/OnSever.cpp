@@ -728,6 +728,13 @@ sDEF_ITEMINFO	DefaultItems[DEF_ITEM_MAX];
 
 smCHAR_INFO			*chrMonsterList;		// Owned until Server_RemoveMemory; allocated by InitMonster.
 smCHAR_MONSTER_INFO	*chrMonInfoList;		// Owned until Server_RemoveMemory; allocated by InitMonster.
+
+// The monster definition a character info was copied from, or null for players and NPC files.
+smCHAR_MONSTER_INFO *rsMonsterInfo( const smCHAR_INFO &info )
+{
+	if ( !chrMonInfoList || info.MonsterDefinition<=0 || info.MonsterDefinition>chrMonsterCnt ) return nullptr;
+	return &chrMonInfoList[info.MonsterDefinition-1];
+}
 rsPLAYINFO	*rsPlayInfo;				//[CONNECTMAX];
 static CHATBUFF *ChatBuff;					//[CHATBUFF_MAX];
 sDEF_ITEMINFO	*DefaultItems;				//[DEF_ITEM_MAX];
@@ -1503,6 +1510,7 @@ int InitMonster()
             monster.GetExp *= 4;
             SetExp64(&character, static_cast<std::uint64_t>(monster.GetExp));
         }
+        character.MonsterDefinition = chrMonsterCnt + 1;
         ReformCharForm(&character);
         ++chrMonsterCnt;
     }
@@ -3361,7 +3369,7 @@ int	OpenMonsterFromCristal( DWORD dwItemCode , int x, int y, int z , rsPLAYINFO 
 
 				if ( CastleFlag ) {
 					//용병 (물약 최대치)
-					lpChar->smMonsterInfo.PotionCount = StgCharInfo.smCharInfo.lpMonInfo->PotionCount;
+					lpChar->smMonsterInfo.PotionCount = rsMonsterInfo(StgCharInfo.smCharInfo)->PotionCount;
 					lpChar->dwClanCode = rsBlessCastle.dwMasterClan;	//클랜 설정
 				}
 				else {
@@ -3838,11 +3846,11 @@ smCHAR *rsOpenSubMonster( smCHAR *lpMainChar , DWORD dwCharSoundCode , int x, in
 			lpChar->dwObjectSerial = GetNewObjectSerial();
 			lpChar->ActionPattern = 5;
 			memcpy( &lpChar->smCharInfo , &StgCharInfo.smCharInfo , sizeof( smCHAR_INFO ) );
-			memcpy( &lpChar->smMonsterInfo , StgCharInfo.smCharInfo.lpMonInfo , sizeof( smCHAR_MONSTER_INFO ) );
+			memcpy( &lpChar->smMonsterInfo , rsMonsterInfo(StgCharInfo.smCharInfo) , sizeof( smCHAR_MONSTER_INFO ) );
 			lpChar->SetLoadPattern( lpChar->smCharInfo.szModelName );
 
 			//구분 코드를 StatePoint 에 설정
-			lpChar->smCharInfo.StatePoint = StgCharInfo.smCharInfo.lpMonInfo->ClassCode;
+			lpChar->smCharInfo.StatePoint = rsMonsterInfo(StgCharInfo.smCharInfo)->ClassCode;
 
 			lpChar->DistAroundDbl =  0;
 			lpChar->AttackUserFlag = 0;
@@ -6892,7 +6900,7 @@ smCHAR *STG_AREA::OpenMonster( STG_CHAR_INFO *lpStgCharInfo , int gGroup )
 			lpChar->dwObjectSerial = GetNewObjectSerial();
 			lpChar->ActionPattern = 5;
 			memcpy( &lpChar->smCharInfo , &lpStgCharInfo->smCharInfo , sizeof( smCHAR_INFO ) );
-			memcpy( &lpChar->smMonsterInfo , lpStgCharInfo->smCharInfo.lpMonInfo , sizeof( smCHAR_MONSTER_INFO ) );
+			memcpy( &lpChar->smMonsterInfo , rsMonsterInfo(lpStgCharInfo->smCharInfo) , sizeof( smCHAR_MONSTER_INFO ) );
 			if (!lpChar->SetLoadPattern(lpChar->smCharInfo.szModelName))
 			{
 				Utils_Log(LOG_DEBUG, "Monster spawn cancelled: field=%d model=%s", lpField->FieldCode, lpChar->smCharInfo.szModelName);
@@ -6902,7 +6910,7 @@ smCHAR *STG_AREA::OpenMonster( STG_CHAR_INFO *lpStgCharInfo , int gGroup )
 			}
 
 			//구분 코드를 StatePoint 에 설정
-			lpChar->smCharInfo.StatePoint = lpStgCharInfo->smCharInfo.lpMonInfo->ClassCode;
+			lpChar->smCharInfo.StatePoint = rsMonsterInfo(lpStgCharInfo->smCharInfo)->ClassCode;
 
 			dist = 64*20;
 			lpChar->DistAroundDbl =  dist*dist;
@@ -7015,7 +7023,7 @@ smCHAR *STG_AREA::OpenMonster( STG_CHAR_INFO *lpStgCharInfo , int gGroup )
 			lpChar->dwObjectSerial = GetNewObjectSerial();
 			lpChar->ActionPattern = 5;
 			memcpy( &lpChar->smCharInfo , &lpStgCharInfo->smCharInfo , sizeof( smCHAR_INFO ) );
-			memcpy( &lpChar->smMonsterInfo , lpStgCharInfo->smCharInfo.lpMonInfo , sizeof( smCHAR_MONSTER_INFO ) );
+			memcpy( &lpChar->smMonsterInfo , rsMonsterInfo(lpStgCharInfo->smCharInfo) , sizeof( smCHAR_MONSTER_INFO ) );
 			if (!lpChar->SetLoadPattern(lpChar->smCharInfo.szModelName))
 			{
 				Utils_Log(LOG_DEBUG, "Monster spawn cancelled: field=%d model=%s", lpField->FieldCode, lpChar->smCharInfo.szModelName);
@@ -7025,7 +7033,7 @@ smCHAR *STG_AREA::OpenMonster( STG_CHAR_INFO *lpStgCharInfo , int gGroup )
 			}
 
 			//구분 코드를 StatePoint 에 설정
-			lpChar->smCharInfo.StatePoint = lpStgCharInfo->smCharInfo.lpMonInfo->ClassCode;
+			lpChar->smCharInfo.StatePoint = rsMonsterInfo(lpStgCharInfo->smCharInfo)->ClassCode;
 
 			dist = 64*20;
 			lpChar->DistAroundDbl =  dist*dist;
@@ -7161,9 +7169,9 @@ int STG_AREA::Main()
 			}
 			lpCharInfo = &StgCharInfo.smCharInfo;
 
-			if ( lpCharInfo && StgCharInfo.smCharInfo.lpMonInfo ) {
-				gGroup = GetRandomPos( StgCharInfo.smCharInfo.lpMonInfo->GenerateGroup[0] , 
-					StgCharInfo.smCharInfo.lpMonInfo->GenerateGroup[1] );
+			if ( lpCharInfo && rsMonsterInfo(StgCharInfo.smCharInfo) ) {
+				gGroup = GetRandomPos( rsMonsterInfo(StgCharInfo.smCharInfo)->GenerateGroup[0] , 
+					rsMonsterInfo(StgCharInfo.smCharInfo)->GenerateGroup[1] );
 
 				if ( gGroup<=0 ) gGroup=1;
 
@@ -7366,7 +7374,7 @@ int STG_AREA::Main()
 
 	//밤과 낮이 바뀜
 	if ( FieldNightDay!=dwServ_NightDay ) {
-		if ( lpField->FieldEvent==FIELD_EVENT_NIGHTMARE && chrNpcMonsterInfo && chrNpcMonsterInfo->lpMonInfo ) {
+		if ( lpField->FieldEvent==FIELD_EVENT_NIGHTMARE && chrNpcMonsterInfo && rsMonsterInfo(*chrNpcMonsterInfo) ) {
 			if ( dwServ_NightDay ) {
 				//밤으로 바뀜
 				for(cnt=0;cnt<AUTOPLAYER_MAX;cnt++) {
@@ -7384,7 +7392,7 @@ int STG_AREA::Main()
 
 						//몬스터 캐릭터 수치 설정
 						memcpy( &chrAutoPlayer[cnt].smCharInfo , chrNpcMonsterInfo , sizeof( smCHAR_INFO ) );
-						memcpy( &chrAutoPlayer[cnt].smMonsterInfo , chrNpcMonsterInfo->lpMonInfo , sizeof( smCHAR_MONSTER_INFO ) );
+						memcpy( &chrAutoPlayer[cnt].smMonsterInfo , rsMonsterInfo(*chrNpcMonsterInfo) , sizeof( smCHAR_MONSTER_INFO ) );
 						chrAutoPlayer[cnt].ActionPattern = 5;
 						MonsterCount++;
 						chrAutoPlayer[cnt].SetLoadPattern( chrAutoPlayer[cnt].smCharInfo.szModelName );
@@ -7875,7 +7883,6 @@ int rsSendCharInfo( smCHAR *lpChar , rsPLAYINFO *lpPlayInfo )
 	smTRNAS_PLAYERINFO	TransPlayerInfo;
 
 	memcpy( &TransPlayerInfo.smCharInfo , &lpChar->smCharInfo , sizeof( smCHAR_INFO ) );
-	TransPlayerInfo.smCharInfo.lpMonInfo = nullptr;
 	TransPlayerInfo.size = sizeof( smTRNAS_PLAYERINFO );
 	TransPlayerInfo.code = smTRANSCODE_PLAYERINFO;
 	TransPlayerInfo.dwObjectSerial = lpChar->dwObjectSerial;
@@ -7914,7 +7921,6 @@ int rsSendPlayerInfo( rsPLAYINFO *lpSndPlayInfo , smTRANS_COMMAND *lpTransComman
 	if ( lpPlayInfo && lpPlayInfo->dwObjectSerial && lpSndPlayInfo && lpSndPlayInfo->lpsmSock) {
 		
 		memcpy( &TransPlayerInfo.smCharInfo , &lpPlayInfo->smCharInfo , sizeof( smCHAR_INFO ) );
-	TransPlayerInfo.smCharInfo.lpMonInfo = nullptr;
 
 		TransPlayerInfo.size = sizeof( smTRNAS_PLAYERINFO );
 		TransPlayerInfo.code = smTRANSCODE_PLAYERINFO;
@@ -7959,7 +7965,6 @@ int rsSendPlayerInfoQuick( rsPLAYINFO *lpSndPlayInfo , smTRANS_COMMAND *lpTransC
 		}
 		
 		memcpy( &TransPlayerInfoQ.smCharInfo , &lpPlayInfo->smCharInfo , QuickSize );
-		TransPlayerInfoQ.smCharInfo.lpMonInfo = nullptr;
 		TransPlayerInfoQ.size = sizeof( smTRNAS_PLAYERINFO_QUICK )-(sizeof(smCHAR_INFO)-QuickSize);
 		TransPlayerInfoQ.code = smTRANSCODE_PLAYERINFO_Q;
 		TransPlayerInfoQ.dwObjectSerial = lpPlayInfo->dwObjectSerial;
@@ -16744,8 +16749,8 @@ int rsReOpenEventMonster( STG_AREA *lpStgArea , smCHAR *lpChar )
 
 
 	for(cnt=0;cnt<chrMonsterCnt;cnt++) {
-		if ( chrMonsterList[cnt].lpMonInfo->EventCode==lpChar->smMonsterInfo.EventCode &&
-			chrMonsterList[cnt].lpMonInfo->EventInfo==lpChar->smMonsterInfo.EventInfo &&
+		if ( rsMonsterInfo(chrMonsterList[cnt])->EventCode==lpChar->smMonsterInfo.EventCode &&
+			rsMonsterInfo(chrMonsterList[cnt])->EventInfo==lpChar->smMonsterInfo.EventInfo &&
 			lstrcmp( chrMonsterList[cnt].szName , lpChar->smCharInfo.szName )==0 ) {
 
 				memcpy(	&StgCharInfo.smCharInfo , &chrMonsterList[cnt] , sizeof( smCHAR_INFO ) ); 
@@ -16775,10 +16780,10 @@ int rsOpenEventMonster( int EventCode , int wParam , int lParam , int sParam )
 	switch( EventCode ) {
 		case 100:
 			for(cnt=0;cnt<chrMonsterCnt;cnt++) {
-				if ( chrMonsterList[cnt].lpMonInfo && chrMonsterList[cnt].lpMonInfo->EventCode==EventCode ) {
+				if ( rsMonsterInfo(chrMonsterList[cnt]) && rsMonsterInfo(chrMonsterList[cnt])->EventCode==EventCode ) {
 					memcpy(	&StgCharInfo.smCharInfo , &chrMonsterList[cnt] , sizeof( smCHAR_INFO ) ); 
 
-					lpStgArea = &StageArea[chrMonsterList[cnt].lpMonInfo->EventInfo];
+					lpStgArea = &StageArea[rsMonsterInfo(chrMonsterList[cnt])->EventInfo];
 
 					lpStgArea->EvnMonster = TRUE;
 					lpStgArea->OpenMonster( &StgCharInfo , 0 );
@@ -20561,7 +20566,6 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 		lpTransPlayerInfo = ( smTRNAS_PLAYERINFO * )SockInfo->Buff;
 
 		memcpy( &lpPlayInfo->smCharInfo , &lpTransPlayerInfo->smCharInfo , sizeof( smCHAR_INFO ) );
-		lpPlayInfo->smCharInfo.lpMonInfo = nullptr;
 		lpPlayInfo->smCharInfo.szName[sizeof(lpPlayInfo->smCharInfo.szName)-1] = 0;
 		if ( !rsCharacterMatchesRecord( *lpPlayInfo ) ) {
 			DisconnectUser( lpPlayInfo->lpsmSock );
@@ -20671,7 +20675,6 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 		lpTransPlayerInfo = ( smTRNAS_PLAYERINFO * )SockInfo->Buff;
 
 		memcpy( &lpPlayInfo->smCharInfo , &lpTransPlayerInfo->smCharInfo , sizeof( smCHAR_INFO ) );
-		lpPlayInfo->smCharInfo.lpMonInfo = nullptr;
 		lpPlayInfo->smCharInfo.szName[sizeof(lpPlayInfo->smCharInfo.szName)-1] = 0;
 		if ( !rsCharacterMatchesRecord( *lpPlayInfo ) ) {
 			DisconnectUser( lpPlayInfo->lpsmSock );
@@ -32263,11 +32266,11 @@ smCHAR *rsOpenCastleFieldObject( STG_AREA *lpStgArea , smCHAR_INFO *lpCharInfo ,
 			{			
 				lpChar->DontMoveFlag = 2;
 
-				if ( StgCharInfo.smCharInfo.lpMonInfo && StgCharInfo.smCharInfo.lpMonInfo->PotionCount ) {
+				if ( rsMonsterInfo(StgCharInfo.smCharInfo) && rsMonsterInfo(StgCharInfo.smCharInfo)->PotionCount ) {
 					//물약카운터가 상위값 처리
 					lpChar->smMonsterInfo.PotionCount = 0;
 					//물체 가상의 생명력
-					lpChar->UseObject_VirtualLife = StgCharInfo.smCharInfo.lpMonInfo->PotionCount;
+					lpChar->UseObject_VirtualLife = rsMonsterInfo(StgCharInfo.smCharInfo)->PotionCount;
 					lpChar->sObject_VirtualLife[0] = lpChar->UseObject_VirtualLife;	
 					lpChar->sObject_VirtualLife[1] = lpChar->UseObject_VirtualLife;	
 					lpChar->sObject_DisplayLife[0] = lpChar->UseObject_VirtualLife;
@@ -32276,7 +32279,7 @@ smCHAR *rsOpenCastleFieldObject( STG_AREA *lpStgArea , smCHAR_INFO *lpCharInfo ,
 			}
 			else {
 				//용병 (물약 최대치)
-				lpChar->smMonsterInfo.PotionCount = StgCharInfo.smCharInfo.lpMonInfo->PotionCount;
+				lpChar->smMonsterInfo.PotionCount = rsMonsterInfo(StgCharInfo.smCharInfo)->PotionCount;
 				lpChar->PosiAround.x = x;
 				lpChar->PosiAround.y = y;
 				lpChar->PosiAround.z = z;

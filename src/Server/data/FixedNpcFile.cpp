@@ -20,6 +20,8 @@ namespace Priston::Server::FixedNpcFile
 namespace
 {
 constexpr std::size_t LegacyCharacterInfoSize = 464;
+// The original file's 4-byte monster pointer slot; smCHAR_INFO keeps a definition index there, which an NPC
+// file never sets.
 constexpr std::size_t LegacyPointerOffset = 328;
 // The original file holds life, mana and stamina (current and maximum) as six shorts, which the native
 // smCHAR_INFO widened to ints; the fields before and after them keep their bytes.
@@ -51,8 +53,8 @@ static_assert(sizeof(LegacyTransPlayerInfo) == LegacyRecordSize,
               "The original SPC record is a fixed 504-byte format");
 static_assert(offsetof(smCHAR_INFO, Life) == VitalsOffset && offsetof(smCHAR_INFO, Life_Regen) == NativeVitalsEnd &&
               offsetof(smCHAR_INFO, Money) + sizeof(int) == LegacyPointerOffset + (NativeVitalsEnd - LegacyVitalsEnd) &&
-              NativeTailOffset == offsetof(smCHAR_INFO, lpMonInfo) + sizeof(void*),
-              "Update SPC conversion when smCHAR_INFO fields before lpMonInfo change");
+              NativeTailOffset == offsetof(smCHAR_INFO, MonsterDefinition) + sizeof(int),
+              "Update SPC conversion when smCHAR_INFO fields before MonsterDefinition change");
 static_assert(sizeof(smCHAR_INFO) >= NativeTailOffset + CharacterTailSize,
               "The native smCHAR_INFO is missing fields stored in SPC files");
 
@@ -101,7 +103,7 @@ void Decode(const LegacyTransPlayerInfo& source, smTRNAS_PLAYERINFO& destination
     std::memcpy(nativeCharacter + NativeVitalsEnd,
                 source.character.data() + LegacyVitalsEnd,
                 LegacyPointerOffset - LegacyVitalsEnd);
-    destination.smCharInfo.lpMonInfo = nullptr;
+    destination.smCharInfo.MonsterDefinition = 0;
     std::memcpy(nativeCharacter + NativeTailOffset,
                 source.character.data() + LegacyTailOffset,
                 CharacterTailSize);

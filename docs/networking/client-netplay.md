@@ -711,7 +711,7 @@ Full character stats structure. Fields (in order):
 | `Life_Regen, Mana_Regen, Stamina_Regen` | `float` | Regeneration rates |
 | `Exp, Next_Exp` | `int` | Current and next-level EXP thresholds |
 | `Money` | `int` | Current gold amount |
-| `lpMonInfo` | `smCHAR_MONSTER_INFO *` | Pointer to monster info (null for players) |
+| `MonsterDefinition` | `int` | Server's monster definition index + 1 (0 for players) |
 | `Brood` | `DWORD` | Faction/group |
 | `StatePoint` | `int` | Available stat points |
 | `bUpdateInfo[4]` | `BYTE[4]` | Update counters |
@@ -736,7 +736,7 @@ Full character stats structure. Fields (in order):
 
 Two partial sizes for network optimization (smPacket.h:752-753):
 - `smCHAR_INFO_QUICK_SIZE = 192` — bytes sent in a "quick" update (`PLAYERINFO_Q`)
-- `smCHAR_INFO_QUICK_SIZE2 = 368` (through `ArrowPosi`) — bytes sent in a "medium" update
+- `smCHAR_INFO_QUICK_SIZE2 = 356` (through `ArrowPosi`) — bytes sent in a "medium" update
 
 ---
 

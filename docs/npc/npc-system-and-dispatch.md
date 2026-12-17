@@ -95,9 +95,9 @@ if ( !NextFlag && lstrcmp( decode , "*계급" )==0 ) {
 
 `wPlayClass[1]` holds the model scale from `*모델크기` (`src/app/config/fileread.cpp:4706–4711`): `(short)(atof(value)*fONE)`. `smCharDecode` resets it to 0 before parsing (line 4357), so it is never inherited from the record. Scale `1.0` (i.e., `(short)(atof*fONE) == fONE`) is remapped to `0` (no scale override).
 
-### 4. `smCHAR_INFO.lpMonInfo` / `smCHAR::smMonsterInfo`
+### 4. `smCHAR::smMonsterInfo`
 
-On the client, `smCHAR_INFO.lpMonInfo` points to an `smCHAR_MONSTER_INFO` instance for monsters and NPCs. On the server, the struct is embedded directly as `smCHAR::smMonsterInfo` (not via pointer); `lpMonInfo` in the wire-format `smCHAR_INFO` is sent as 0 (the client does not receive NPC service flags over the wire). The NPC's service flags are loaded server-side from the `.npc` file via `smCharDecode()`.
+The server embeds an NPC's or monster's `smCHAR_MONSTER_INFO` in `smCHAR::smMonsterInfo`; `smCHAR_INFO` keeps no pointer to it (`MonsterDefinition` names the monster definition a spawned monster came from, and is 0 for NPCs). The client does not receive NPC service flags over the wire. The NPC's service flags are loaded server-side from the `.npc` file via `smCharDecode()`.
 
 ### 5. `smCHAR_INFO.szModelName` and `szModelName2`
 
@@ -929,7 +929,6 @@ NPCs are broadcast to nearby players like any other world entity via `smTRANSCOD
 ```cpp
 int smCHAR::SetTransPlayerInfo( smTRNAS_PLAYERINFO *lpTransPlayerInfo ) {
     memcpy( &smCharInfo, &lpTransPlayerInfo->smCharInfo, sizeof(smCHAR_INFO) );
-    smCharInfo.lpMonInfo = nullptr;
     ResetAttackTrans();
     if ( !PatLoading )
         AddLoaderPattern( (smCHAR*)&Head, smCharInfo.szModelName, smCharInfo.szModelName2 );
@@ -953,7 +952,7 @@ The only client-side `smCharDecode()` call for an `.npc` is the debug admin prev
 |---|---|---|
 | `smCharInfo.State` | `smCHAR_STATE_ENEMY = 1` | `smCHAR_STATE_NPC = 0` |
 | `ActionPattern` | `5` (server monster AI) | `12` (idle/wander) |
-| `smCharInfo.lpMonInfo` | non-null (pointer to combat stats) | non-null (pointer to service flags) |
+| `smMonsterInfo` | combat stats (and `smCharInfo.MonsterDefinition` names the definition) | service flags (`MonsterDefinition` 0) |
 | `.npc` vs `.inf` file | `bin/Server/GameServer/monster/*.inf` | `bin/Server/GameServer/NPC/*.npc` |
 | Click behavior | Damage dealt, can die | Service opened, invulnerable |
 | `wPlayClass[0]` | `MONSTER_CLASS_BOSS=1` or `0` | 0 or 1001–1022 (quest codes) |

@@ -53,7 +53,7 @@ Holds the base stats shared by both players and monsters. Key monster-relevant f
 | `Life[2]` | `int[2]` | `[0]` = current HP, `[1]` = max HP |
 | `Mana[2]` | `int[2]` | `[0]` = current MP, `[1]` = max MP |
 | `Exp` / `Exp_High` | `int` / `int` | Low and high 32-bit words of the monster's EXP value, written by `SetExp64(lpCharInfo, GetExp)` from the `*경험치` line (and again after the test-server ×4). `Exp_High` is not adjacent to `Exp` in `smCHAR_INFO`. The kill award itself is taken from `smCHAR_MONSTER_INFO::GetExp`; the client's `DamageExp()` reads the pair with `GetExp64()`. |
-| `lpMonInfo` | `smCHAR_MONSTER_INFO*` | Pointer to the monster-specific sub-struct (set at end of `smCharDecode`, line 5371) |
+| `MonsterDefinition` | `int` | 1 + the index of the definition (`chrMonInfoList`), set by `InitMonster`; `rsMonsterInfo(info)` resolves it |
 | `Brood` | `DWORD` | Race flag: `smCHAR_MONSTER_NORMAL(0x00)`, `smCHAR_MONSTER_UNDEAD(0x90)`, `smCHAR_MONSTER_MUTANT(0x91)`, `smCHAR_MONSTER_DEMON(0x92)`, `smCHAR_MONSTER_MECHANIC(0x93)` |
 | `wPlayClass[2]` | `WORD[2]` | `[0]` = class code (`MONSTER_CLASS_NORMAL=0`, `MONSTER_CLASS_BOSS=1`, `MONSTER_CLASS_HAMMER=200`, `MONSTER_CLASS_GHOST=300`); `[1]` = model scale override in fixed-point (0 means no override) |
 | `StatePoint` | `int` | On spawning, overwritten with `ClassCode` from monster info (`OnSever.cpp:7167`) |
@@ -291,8 +291,9 @@ Parsed by `DecodeOpenMonster()` in `src/app/config/fileread.cpp:5382`. One `.spm
 
 The global pointers `chrMonsterList` and `chrMonInfoList` own the arrays until
 `Server_RemoveMemory()` releases them. Only `[0, chrMonsterCnt)` contains loaded
-definitions. Each character's `lpMonInfo` points to the matching entry in the
-second array; crystal, skill and field tables retain pointers into this storage.
+definitions. Each character's `MonsterDefinition` is 1 + its index, which
+`rsMonsterInfo` turns into the matching entry of the second array; crystal, skill and
+field tables retain pointers into this storage.
 `InitMonster()` is a startup operation, not a hot-reload API: it rejects calls
 while the arrays are already allocated. An empty/unavailable enumeration or a
 file count beyond `INT_MAX` returns `FALSE`; allocation failure follows the
@@ -692,7 +693,7 @@ Clients call `BeginAttack_Monster()` (`character.cpp:11870`) and `BeginSkill_Mon
 
 2. **NPC vs. monster distinction.** Both use `smCHAR` and `smCHAR_MONSTER_INFO`. The only differentiators are `smCHAR_INFO.State` (`smCHAR_STATE_NPC=0` vs `smCHAR_STATE_ENEMY=1`) and `ActionPattern` (10/11/12 for NPCs, 5 for monsters). An NPC `.inf` file simply omits `*속성 적` and includes NPC service keys.
 
-3. **`lpMonInfo` pointer vs. per-instance copy.** `smCHAR_INFO.lpMonInfo` points into the global `chrMonInfoList[]`. At `STG_AREA::OpenMonster()`, both structs are **`memcpy`'d** into the `smCHAR` instance (`OnSever.cpp:7162–7163`), so each live monster has its own independent copy. Modifications to a live monster's `smMonsterInfo` (like `PotionCount--`) do not affect the template.
+3. **Definition vs. per-instance copy.** `smCHAR_INFO.MonsterDefinition` names an entry of the global `chrMonInfoList[]`. At `STG_AREA::OpenMonster()`, both structs are **`memcpy`'d** into the `smCHAR` instance (`OnSever.cpp:7162–7163`), so each live monster has its own independent copy. Modifications to a live monster's `smMonsterInfo` (like `PotionCount--`) do not affect the template.
 
 4. **`PotionCount` is randomized at spawn**, not at init time. `STG_AREA::OpenMonster()` uses `rand() % PotionCount + 1` controlled by `PotionPercent`. DEATHKNIGHT/KELVEZU/MOKOVA/HESTIAN are exceptions — their `PotionCount` is used as the virtual life display value (`UseObject_VirtualLife`). At each even life count KELVEZU opens two ChaosCaras, MOKOVA two Dark Guards and HESTIAN two level-117 Xetans (`rsOpenSubMonster`'s `PreferredLevel`) linked to her arena fighter.
 

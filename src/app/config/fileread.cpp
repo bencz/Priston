@@ -5108,11 +5108,6 @@ int smCharDecode( char *szCharFile , smCHAR_INFO *lpCharInfo , smCHAR_MONSTER_IN
 
 	}
 
-	//몬스터 구조체 연결
-	if ( lpMonInfo )
-		lpCharInfo->lpMonInfo = lpMonInfo;
-	else
-		lpCharInfo->lpMonInfo = 0;
 
 
 	if (fp) fclose(fp);

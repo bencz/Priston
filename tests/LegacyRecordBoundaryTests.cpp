@@ -41,8 +41,7 @@ std::unique_ptr<TRANS_RECORD_DATA> MakeRecord()
     record->size = static_cast<int>(offsetof(TRANS_RECORD_DATA, Data) + 4);
     record->code = 0x12345678;
     std::memcpy(record->szHeader, "RECORD", 7);
-    record->smCharInfo.lpMonInfo = reinterpret_cast<smCHAR_MONSTER_INFO*>(
-        static_cast<std::uintptr_t>(0x123456789abcdef0ULL));
+    record->smCharInfo.MonsterDefinition = 0x12345;
     record->smCharInfo.Brood = 0xA1B2C3D4;
     record->smCharInfo.Life[0] = 123456;
     record->smCharInfo.Life[1] = 2000000;
@@ -69,7 +68,7 @@ void StablePointerBoundary()
     constexpr std::size_t characterOffset = 16;
     Require(encoded[characterOffset + 340] == 0 && encoded[characterOffset + 341] == 0 &&
             encoded[characterOffset + 342] == 0 && encoded[characterOffset + 343] == 0,
-            "runtime pointer leaked into legacy character bytes");
+            "a monster definition index leaked into a player record");
     std::uint32_t brood = 0;
     std::memcpy(&brood, encoded.data() + characterOffset + 344, sizeof(brood));
     Require(brood == 0xA1B2C3D4, "serialized character tail moved");
@@ -81,16 +80,15 @@ void StablePointerBoundary()
             money == 0x0BADF00D, "life, mana and stamina are not ints at character offset 292");
 
     auto second = MakeRecord();
-    second->smCharInfo.lpMonInfo = reinterpret_cast<smCHAR_MONSTER_INFO*>(
-        static_cast<std::uintptr_t>(0x0fedcba987654321ULL));
+    second->smCharInfo.MonsterDefinition = 0x54321;
     std::vector<std::uint8_t> changed;
     Require(Priston::LegacyRecordData::Encode(*second, changed), "second record encode failed");
-    Require(encoded == changed, "runtime pointer changed encoded record");
+    Require(encoded == changed, "a monster definition index changed the encoded record");
 
     auto roundTrip = std::make_unique<TRANS_RECORD_DATA>();
     Require(Priston::LegacyRecordData::Decode(encoded.data(), encoded.size(), *roundTrip),
             "record decode failed");
-    Require(roundTrip->smCharInfo.lpMonInfo == nullptr &&
+    Require(roundTrip->smCharInfo.MonsterDefinition == 0 &&
             roundTrip->smCharInfo.Brood == 0xA1B2C3D4 && roundTrip->smCharInfo.Life[1] == 2000000 &&
             roundTrip->smCharInfo.Money == 0x0BADF00D,
             "record round trip did not restore stable fields");

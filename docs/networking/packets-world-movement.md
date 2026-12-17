@@ -519,7 +519,7 @@ also used by the server to relay another player's info on request.
 | ... | `int` | `state` | Additional state flags |
 
 `smCHAR_INFO` is approximately 800+ bytes (contains all stat fields, model names, clan
-info etc.).  `smCHAR_INFO_QUICK_SIZE = 192`, `smCHAR_INFO_QUICK_SIZE2 = 368` are
+info etc.).  `smCHAR_INFO_QUICK_SIZE = 192`, `smCHAR_INFO_QUICK_SIZE2 = 356` are
 abbreviated sizes used by the quick variant (`src/network/protocol/smPacket.h:752–753`).
 
 ### Client Sender

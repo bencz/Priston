@@ -31,14 +31,12 @@ ATTRIBUTE_OFFSETS = (188, 192, 196, 200, 204)
 LIFE_OFFSET = 292
 EXPERIENCE_OFFSET = 328
 NEXT_EXPERIENCE_OFFSET = 332
-POINTER_OFFSET = 340
+MONSTER_DEFINITION_OFFSET = 340
 STATE_POINT_OFFSET = 348
 CHANGE_JOB_OFFSET = 384
 EXPERIENCE_HIGH_OFFSET = 400
-# The native 64-bit smCHAR_INFO the checksum walks: the pointer slot is 8 bytes after 4 bytes of padding, and the
-# structure ends with 4 more (sizeof(smCHAR_INFO) == 488, asserted in LegacyRecordData.cpp).
-NATIVE_POINTER_PADDING = 4
-NATIVE_TAIL_PADDING = 4
+# smCHAR_INFO is the stored 476 bytes (asserted in LegacyRecordData.cpp); the monster definition index at 340 is
+# zero in every player record.
 
 # sGAME_SAVE_INFO version (Head) and fields; record.cpp dwRecordVersion.
 RECORD_VERSION = 170
@@ -91,10 +89,8 @@ def form_code(data):
 
 def character_checksum(data):
     character = data[CHARACTER_START:CHARACTER_START + CHARACTER_SIZE]
-    # The original checksum traverses the native 64-bit smCHAR_INFO. Its
-    # transient pointer and trailing alignment bytes are zero after decode.
-    native = (character[:POINTER_OFFSET] + bytes(NATIVE_POINTER_PADDING + 8) + character[POINTER_OFFSET + 4:] +
-              bytes(NATIVE_TAIL_PADDING))
+    # The checksum traverses smCHAR_INFO as decoded: the monster definition index reads zero.
+    native = character[:MONSTER_DEFINITION_OFFSET] + bytes(4) + character[MONSTER_DEFINITION_OFFSET + 4:]
     key = sum(native) & 0xFFFFFFFF
     return sum((key + index) * byte for index, byte in enumerate(native)) & 0xFFFFFFFF
 

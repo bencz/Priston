@@ -222,7 +222,7 @@ struct smCHAR_MONSTER_INFO {
 };
 ```
 
-The `smCHAR_INFO.lpMonInfo` pointer is set to the `smCHAR_MONSTER_INFO` instance at `src/app/config/fileread.cpp:5370`. Note that the server code accesses NPC info as `lpChar->smMonsterInfo` (a direct embedded struct on the server-side character object), not via pointer. The struct layout is identical.
+`smCharDecode` fills the `smCHAR_MONSTER_INFO` it is given; `smCHAR_INFO` keeps no pointer to it. The server decodes an NPC file straight into the character's embedded `lpChar->smMonsterInfo`.
 
 ---
 

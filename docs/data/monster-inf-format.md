@@ -293,7 +293,6 @@ Server startup
                    ├─ fgets() loop over all lines
                    ├─ keyword dispatch (lstrcmp chain)
                    ├─ if *연결파일 found → close and reopen chained file, continue loop
-                   └─ on exit: lpCharInfo->lpMonInfo = lpMonInfo
                  GetSpeedSum(szName) → dwAutoCharCode  [for fast name lookup]
                  if TestSeverMode: chrMonInfoList[n].GetExp *= 4          (int64)
                                    SetExp64(&chrMonsterList[n], GetExp)  (Exp / Exp_High)
@@ -488,7 +487,7 @@ struct smCHAR_INFO {
     DWORD   Brood;               // *몬스터종족 / *언데드
     short   ArrowPosi[2];        // *화면보정
     WORD    wPlayClass[2];       // [0]=*두목 / *계급  [1]=*모델크기 (fixed-point scale)
-    smCHAR_MONSTER_INFO *lpMonInfo; // pointer to paired struct (set at end of smCharDecode)
+    int     MonsterDefinition;   // 1 + chrMonInfoList index, set by InitMonster; 0 otherwise
 };
 ```
 

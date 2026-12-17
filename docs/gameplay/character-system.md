@@ -133,8 +133,9 @@ animation, dust particles, and castle-zone boundary clamping:
 
 ### Which fields are valid for which role
 
-- A **monster/NPC** has `smCharInfo.lpMonInfo` pointing at a populated
-  `smCHAR_MONSTER_INFO` (parsed from `.inf`/`.npc` by `fileread.cpp`).
+- A **monster** spawned from a definition has `smCharInfo.MonsterDefinition` naming its
+  `smCHAR_MONSTER_INFO` (parsed from `.inf` by `fileread.cpp`); every spawned monster and NPC also holds its
+  own copy in `smCHAR::smMonsterInfo`.
 - A **player** uses `smCharInfo` stats directly and (server-side) is owned by an
   `rsPLAYINFO` session object via `lpMasterPlayInfo` / `lpLinkPlayInfo`.
 - `dwCharSoundCode` (a `snCHAR_SOUND_*` enum from `effectsnd.h`) identifies the
@@ -311,10 +312,8 @@ This is the **persisted, network-replicated** character record. It is embedded i
 [players-classes-stats.md](players-classes-stats.md) for how these stats are
 derived.
 
-**Size**: `sizeof(smCHAR_INFO)` is 488 bytes in the x64 build, and the client and
-server send it to each other verbatim. The character record stores 476 bytes: the
-same fields with a 4-byte slot where the `lpMonInfo` pointer sits
-(`src/serialization/LegacyRecordData.cpp`).
+**Size**: `sizeof(smCHAR_INFO)` is 476 bytes with no pointer and no padding (asserted in
+`src/serialization/LegacyRecordData.cpp`); the client, the server and the character record carry it verbatim.
 
 Complete field list (struct begins at `smPacket.h:644`):
 
@@ -341,7 +340,7 @@ Complete field list (struct begins at `smPacket.h:644`):
 | `Life_Regen`, `Mana_Regen`, `Stamina_Regen` | `float` | Per-tick regeneration rates. |
 | `Exp`, `Next_Exp` | `int` | Low 4 bytes of experience and next-level threshold. |
 | `Money` | `int` | Gold carried. |
-| `lpMonInfo` | `smCHAR_MONSTER_INFO*` | Non-null ⇒ this is a monster/NPC (line 709). |
+| `MonsterDefinition` | `int` | 1 + the server's monster definition index; 0 for players and NPC files. |
 | `Brood` | `DWORD` | Monster taxonomy (`smCHAR_MONSTER_*`, line 711). |
 | `StatePoint` | `int` | Unspent stat points. |
 | `bUpdateInfo[4]` | `BYTE[4]` | Per-stat-group "dirty" counter for throttled sync (line 714). |
@@ -375,7 +374,7 @@ Complete field list (struct begins at `smPacket.h:644`):
 > `dwTemp[11]` exists so new fields can be carved out of it **without** changing the
 > total size. Any change that grows the struct or changes a field's type/size silently
 > breaks compatibility with any peer built from a different revision. The
-> `smCHAR_INFO_QUICK_SIZE` (192) / `_QUICK_SIZE2` (through `ArrowPosi`, 368) constants
+> `smCHAR_INFO_QUICK_SIZE` (192) / `_QUICK_SIZE2` (through `ArrowPosi`, 356) constants
 > (`smPacket.h:731–733`) define truncated "quick" transfers used by
 > `SetTransPlayerInfoQuick` — they hard-code prefix byte counts, making them also
 > layout-sensitive. Adding a field by consuming `dwTemp[11]` is safe only if the
@@ -630,7 +629,7 @@ trigger the remote skill animation and effect.
 - **`FormSetPlayerInfo()`** (`9488`), **`SetTransPlayerInfo(...)`** (`9730`),
   **`SetTransPlayerInfoQuick(...)`** (`9760`): (de)serialize `smCHAR_INFO` for a
   newly-seen player; the "Quick" form uses the truncated size constants
-  (`smCHAR_INFO_QUICK_SIZE = 192` / `_QUICK_SIZE2 = 368`, through `ArrowPosi`).
+  (`smCHAR_INFO_QUICK_SIZE = 192` / `_QUICK_SIZE2 = 356`, through `ArrowPosi`).
 - **`SetTransEffectItems`/`SetTransEffectWeapon`** (`11054`/`11083`): apply received
   cosmetic item/weapon-effect data.
 

@@ -159,7 +159,7 @@ Defined in `src/network/protocol/smPacket.h` line 644.  Selected fields:
 | `Exp_High` | int | upper 32 bits of experience |
 | `Next_Exp` | int | experience required for next level |
 | `Money` | int | gold held by character |
-| `lpMonInfo` | pointer | runtime pointer — null on wire |
+| `MonsterDefinition` | int | the server's monster definition index + 1; 0 for players |
 | `Brood` | DWORD | race/brood code |
 | `StatePoint` | int | unspent stat points |
 | `bUpdateInfo[4]` | BYTE[] | change counter |
@@ -183,7 +183,7 @@ Defined in `src/network/protocol/smPacket.h` line 644.  Selected fields:
 | `dwLoginServerSafeKey` | DWORD | server-generated login security key |
 | `wVersion[2]` | WORD[] | struct version; [1] cleared to 0 on each load |
 
-`smCHAR_INFO_QUICK_SIZE` = 192 bytes; `smCHAR_INFO_QUICK_SIZE2` = 368 bytes (through `ArrowPosi`)
+`smCHAR_INFO_QUICK_SIZE` = 192 bytes; `smCHAR_INFO_QUICK_SIZE2` = 356 bytes (through `ArrowPosi`)
 (`src/network/protocol/smPacket.h`).  These abbreviated sizes are used for in-game broadcast
 packets only, not for save/load.
 
@@ -1017,7 +1017,7 @@ TRANS_POST_ITEM {
   life, mana and stamina (`smCHAR_INFO::Life`, `Mana`, `Stamina`, current and maximum) are 32-bit ints.
 - Header string `"RC 1.50"` (`szRecordHeader`, `src/persistence/characters/record.cpp`).
 - A record of another version is refused at login (`RECORD_SEND_REFUSED`: logged, the login is dropped and
-  the file is left untouched); `tools/convert_life_record.py` converts version 160.
+  the file is left untouched).
 - `smCHAR_INFO.szModelName2` was originally 64 bytes; reduced to 60 with a 4-byte
   `ModelNameCode2` DWORD inserted to fix an "얼큰이" (large-head model) bug
   (`src/network/protocol/smPacket.h`).

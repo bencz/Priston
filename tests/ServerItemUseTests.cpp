@@ -58,7 +58,7 @@ void TestContentAndCrystalSpawn()
         std::to_string(chrMonsterCnt) + ", expected " + std::to_string(files));
     std::cerr << "Loaded all " << chrMonsterCnt << " monster definitions.\n";
     for (int i = 0; i < chrMonsterCnt; ++i)
-        Require(chrMonsterList[i].lpMonInfo == &chrMonInfoList[i], "Monster metadata pointers moved");
+        Require(rsMonsterInfo(chrMonsterList[i]) == &chrMonInfoList[i], "A monster definition does not name its own metadata");
     // Catalogue values against their storage: gold ranges above 32767 (up to
     // 37500), life at most 32767 and per-kill experience above INT32_MAX.
     int widestGold = 0;

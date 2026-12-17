@@ -80,7 +80,7 @@ Opcodes are 32-bit hex values. The high 16 bits indicate the namespace; the low 
 | `smTRANSCODE_PLAYERINFO` | `0x48470020` | S→C, C→S | Full `smCHAR_INFO` for a character; struct `smTRNAS_PLAYERINFO`. On the server that loaded the character's record, the name must be that character's (`rsCharacterMatchesRecord`) or the connection is closed. |
 | `smTRANSCODE_GETPLAYERINFO` | `0x48470021` | C→S | Request another player's `smCHAR_INFO`. Server responds with `PLAYERINFO` or `PLAYERINFO_Q`. |
 | `smTRANSCODE_PLAYERINFO2` | `0x48470032` | C→S | Alternate player info request. |
-| `smTRANSCODE_PLAYERINFO_Q` | `0x4847004C` | S→C | "Quick" player info: `smTRNAS_PLAYERINFO_QUICK` (position + `smCHAR_INFO`, abbreviated to `smCHAR_INFO_QUICK_SIZE = 192` bytes for most uses, or `smCHAR_INFO_QUICK_SIZE2 = 368`, through `ArrowPosi`). |
+| `smTRANSCODE_PLAYERINFO_Q` | `0x4847004C` | S→C | "Quick" player info: `smTRNAS_PLAYERINFO_QUICK` (position + `smCHAR_INFO`, abbreviated to `smCHAR_INFO_QUICK_SIZE = 192` bytes for most uses, or `smCHAR_INFO_QUICK_SIZE2 = 356`, through `ArrowPosi`). |
 | `smTRANSCODE_UPDATE_CINFO` | `0x48470038` | C→S | Client reports updated character info to server; the level is bounded by the EXP the server knows (`rsAcceptedLevel`). |
 | `smTRANSCODE_CONTINUEDATA` | `0x48471004` | C→S | Client requests continuation of initial area data after position confirmed. |
 | `smTRANSCODE_CLIENTINFO` | `0x50321000` | C→S | Client sends OS version, module count, client version to server (`CLIENTINFO`). |
@@ -653,7 +653,7 @@ Large character state snapshot. Key fields:
 - Security: `DWORD dwLoginServerIP`, `DWORD dwLoginServerSafeKey`
 - `WORD wVersion[2]`
 
-`smCHAR_INFO_QUICK_SIZE = 192` bytes — only this prefix is sent in quick playerinfo. `smCHAR_INFO_QUICK_SIZE2 = 368` bytes (through `ArrowPosi`) for a larger subset.
+`smCHAR_INFO_QUICK_SIZE = 192` bytes — only this prefix is sent in quick playerinfo. `smCHAR_INFO_QUICK_SIZE2 = 356` bytes (through `ArrowPosi`) for a larger subset.
 
 ### `rsPLAYINFO` (`src/network/protocol/smPacket.h:1094`)
 Per-connection server-side session object. Key protocol-relevant fields:

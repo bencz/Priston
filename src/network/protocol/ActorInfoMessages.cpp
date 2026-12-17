@@ -295,7 +295,6 @@ int smCHAR::FormSetPlayerInfo()
 int smCHAR::SetTransPlayerInfo( smTRNAS_PLAYERINFO *lpTransPlayerInfo )
 {
 	memcpy( &smCharInfo , &lpTransPlayerInfo->smCharInfo , sizeof( smCHAR_INFO ) );
-	smCharInfo.lpMonInfo = nullptr;
 	ResetAttackTrans();
 
 	if ( !PatLoading )
@@ -331,7 +330,6 @@ int smCHAR::SetTransPlayerInfoQuick( smTRNAS_PLAYERINFO_QUICK *lpTransPlayerInfo
 	smCharInfo.Life[1] = 50;
 
 	memcpy( &smCharInfo , &lpTransPlayerInfo->smCharInfo , sizeof( smCHAR_INFO )-len );
-	smCharInfo.lpMonInfo = nullptr;
 	ResetAttackTrans();
 
 	if ( !PatLoading )
@@ -364,7 +362,6 @@ int smCHAR::SendCharInfo( smWINSOCK *lpsmsock )
 	smTRNAS_PLAYERINFO	TransPlayerInfo;
 
 	memcpy( &TransPlayerInfo.smCharInfo , &smCharInfo , sizeof( smCHAR_INFO ) );
-	TransPlayerInfo.smCharInfo.lpMonInfo = nullptr;
 	TransPlayerInfo.size = sizeof( smTRNAS_PLAYERINFO );
 	TransPlayerInfo.code = smTRANSCODE_PLAYERINFO;
 	TransPlayerInfo.dwObjectSerial = dwObjectSerial;
