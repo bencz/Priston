@@ -594,6 +594,11 @@ public:
     void EvaluateModels(const POINT3D &rotation, int interval = 0);
     // The facing Draw shows the actor at: the game's facing turned to the model's, side on in action mode.
     POINT3D ShownAngle() const;
+    // A user's weapon and shield are in its hands (not on its back): unarmed setting, or out of town and not cheering.
+    bool ToolsInHands() const;
+    // The effects an actor emits once a tick, after its Main: Shield Strike's glow at the shield (it was emitted
+    // once a drawn frame, so its 15 steps ran at the display's rate).
+    void EmitTickEffects();
     // ActorAnimationInterval at the actor's squared distance to the actor camera (smCHAR_SetCameraPosi), on screen
     // when its hit rectangle grown four times each way meets the window.
     int ShownAnimationInterval(int distance) const;

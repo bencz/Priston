@@ -468,7 +468,7 @@ int AssaParticle_Stune(smCHAR *pChar , int Time)
 {
 	int Count = 0;
 	//이미실행되어있는 스턴효과는 시간만 갱신한다
-	for(int k = 0 ; k < cASSAEFFECT_MAX ; k++){  
+	for(int k = 0 ; k < cAssaEffectEnd ; k++){  
 		if(cAssaEffect[Assa]){
 			if(cAssaEffect[Assa]->CODE ==  ASSA_PARTICLE_STUNE){
 				if(cAssaEffect[Assa]->pChar){

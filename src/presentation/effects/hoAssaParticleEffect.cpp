@@ -4569,7 +4569,7 @@ void AssaParticle_ClassUpWeapon(smCHAR* pChar)
 
 void AssaParticle_StopClassUpWeapon(smCHAR* pChar)
 {
-	for(int i = 0; i < cASSAEFFECT_MAX; i++)
+	for(int i = 0; i < cAssaEffectEnd; i++)
 	{
 		if(cAssaEffect[i])
 			if(cAssaEffect[i]->CODE == CLASS_UP_PART1)
@@ -6037,7 +6037,7 @@ void AssaMonsterHitTest(smCHAR *pChar)
 void AssaParticle_FieldSnow(bool snowing)
 {
 	AssaNatureSnow *falling = nullptr;
-	for(int i = 0; i < cASSAEFFECT_MAX; i++)
+	for(int i = 0; i < cAssaEffectEnd; i++)
 		if(cAssaEffect[i] && cAssaEffect[i]->CODE == NATURE_SNOW)
 			falling = static_cast<AssaNatureSnow *>(cAssaEffect[i]);
 	if(snowing && !falling)
@@ -6061,7 +6061,7 @@ void AssaParticle_ShelltomWeaponHit(POINT3D *pPosi)
 void AssaParticle_ShelltomWeapon(smCHAR *pChar, int time, int code)
 {
 	bool bFlag = false;
-	for(int i = 0; i < cASSAEFFECT_MAX; i++)
+	for(int i = 0; i < cAssaEffectEnd; i++)
 	{
 		if(cAssaEffect[i])
 		{
@@ -6169,7 +6169,7 @@ bool	GetAssaContinueSkill(int skillCode)
 //같은 상태 이펙트를 쓰는지 찾는다..
 BOOL GetAssaCodeEffect(smCHAR *pChar, int code)
 {
-    for(int i = 0; i < cASSAEFFECT_MAX; i++)
+    for(int i = 0; i < cAssaEffectEnd; i++)
 	{
 		if(cAssaEffect[i])
 		{
@@ -6195,7 +6195,7 @@ BOOL GetAssaCodeEffect(smCHAR *pChar, int code)
 //같은 상태 이펙트를 쓰는지 찾는 함수 찾았으면 시간을 더해 준다.
 bool AddAssaCodeEffectTime(smCHAR *pChar, int code, int time)
 {
-	 for(int i = 0; i < cASSAEFFECT_MAX; i++)
+	 for(int i = 0; i < cAssaEffectEnd; i++)
 	{
 		if(cAssaEffect[i])
 		{
@@ -6216,7 +6216,7 @@ bool AddAssaCodeEffectTime(smCHAR *pChar, int code, int time)
 //같은 상태 이펙트를 쓰는지 찾는 함수 찾았으면 true, 아니면 false 그리고 찾았으면 이펙트를 없애게 만든다.
 int StopAssaCodeEffect(smCHAR *pChar, int code, int setTime)
 {
-    for(int i = 0; i < cASSAEFFECT_MAX; i++)
+    for(int i = 0; i < cAssaEffectEnd; i++)
 	{
 		if(cAssaEffect[i])
 		{
@@ -6247,13 +6247,15 @@ int StopAssaCodeEffect(smCHAR *pChar, int code, int setTime)
 
 int GetAssaEffect()
 {
-	for(int i = 0; i < cASSAEFFECT_MAX; i++)
+	for(int i = 0; i < cAssaEffectEnd; i++)
 	{
 		if(!cAssaEffect[i])
 		{
 			return i;
 		}
 	}
+	if(cAssaEffectEnd < cASSAEFFECT_MAX)
+		return cAssaEffectEnd++;
 	return AssaOverflowSlot();
 }
 

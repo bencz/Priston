@@ -5019,87 +5019,32 @@ int DisplayChatMessage( HDC hdc , int x, int y , int MaxLine )
 
 //250 , 60 ,342 , 70
 
-//컷트할 라인 카운터
-int GetNextLineCount( char *szString , int LineMax )
+
+// A chat message's colour by its source: this player, the server, whispers, notices, party, clan, trade and the
+// information window.
+COLORREF ChatIpColor( DWORD dwIP )
 {
-	int cnt;
-	int len;
-	char *lp;
-
-	len = lstrlen( szString );
-	if ( len<=LineMax ) return 0;
-
-	lp = szString;
-
-	cnt = 0;
-
-	while(1) {
-		//2바이트 코드 확인
-		if ( CheckCode_2Byte(lp)==2 ) {
-			cnt+=2;
-			lp+=2;
-		}
-		else {
-			cnt++;
-			lp++;
-		}
-
-		if ( cnt>(LineMax-2) ) break;
-	}
-
-
-	return cnt;
-}
-
-int SetIpColor( HDC hdc , DWORD dwIP )
-{
-
-	if ( dwIP==dwMyIP ) {
-		SetTextColor( hdc, RGB(255, 128, 96) );
-		return TRUE;
-	}
-
+	if ( dwIP==dwMyIP )
+		return RGB(255, 128, 96);
 	switch( dwIP ) {
 	case 0:
-		SetTextColor( hdc, RGB(255, 128, 96) );				//서버메세지 (붉은글씨)
-		break;
+		return RGB(255, 128, 96);
 	case 1:
-//		SetTextColor( hdc, RGB(255, 190, 150) );
-		SetTextColor( hdc, RGB(150, 190, 255) );			//귓말
-		break;
 	case 2:
-//		SetTextColor( hdc, RGB(255, 140, 120) );
-		SetTextColor( hdc, RGB(150, 190, 255) );			//
-		break;
+		return RGB(150, 190, 255);
 	case 3:
-		SetTextColor( hdc, RGB(230, 160, 255) );			//공지
-		break;
+		return RGB(230, 160, 255);
 	case 4:
-		SetTextColor( hdc, RGB(200, 255, 0 ) );				//동료채팅
-		break;
+		return RGB(200, 255, 0 );
 	case 5:
-		SetTextColor( hdc, RGB(255, 255, 80 ) );			//클랜채팅
-		break;
+		return RGB(255, 255, 80 );
 	case 6:
-		SetTextColor( hdc, RGB(200, 255, 255 ) );			//거래채팅
-		break;
-
+		return RGB(200, 255, 255 );
 	case 9:
-		SetTextColor( hdc, RGB(200, 128, 128 ) );			//보조 정보창
-		break;
-
+		return RGB(200, 128, 128 );
 	default:
-//		SetTextColor( hdc, RGB(180, 160, 255) );
-		SetTextColor( hdc, RGB(255, 255, 192) );
+		return RGB(255, 255, 192);
 	}
-/*
-	if ( dwIP>=0x010101 ) {
-		//Custom Color
-		SetTextColor( hdc, dwIP );
-	}
-*/
-
-	return TRUE;
 }
 
 static int	DisplayChatFilter = -1;
@@ -5264,82 +5209,20 @@ int DisplayChatMessage2( HDC hdc , int x, int y , int StrMax , int LineMax )
 		const auto lines = Priston::Ui::WrapChatText(lpString, StrMax * 6,
 			static_cast<std::size_t>(LineMax), 255, measure);
 		++DispChatMsgHeight;
+		// A line is a label: its shadow and text rasterize once while the message shows (DrawUiTextLabel's cache).
 		for (auto line = lines.rbegin(); line != lines.rend() && LineCnt < LineMax; ++line)
 		{
-			SetTextColor(hdc, shColor);
-			dsTextLineOut(hdc, x - 1, y - 1, line->c_str(), static_cast<int>(line->size()));
-			SetIpColor(hdc, ChatBuff2[fl_Count][chatCnt].dwIP);
-			dsTextLineOut(hdc, x, y, line->c_str(), static_cast<int>(line->size()));
+			UiTextLabel label;
+			label.Font(hFont);
+			label.Color(shColor);
+			dsTextLineOut(label, x - 1, y - 1, line->c_str(), static_cast<int>(line->size()));
+			label.Color(ChatIpColor(ChatBuff2[fl_Count][chatCnt].dwIP));
+			dsTextLineOut(label, x, y, line->c_str(), static_cast<int>(line->size()));
+			renderDevice.DrawUiTextLabel(label);
 			y -= lineHeight;
 			++LineCnt;
 		}
 	}
-	return TRUE;
-
-	for( cnt=start;cnt>=end;cnt--) {
-		if ( cnt>=0 ) {
-			chatCnt = cnt & CHATBUFF_MASK;
-
-			lpString = ChatBuff2[fl_Count][chatCnt].szMessage;
-
-			//if ( DisplayChatFilter<0 || DisplayChatFilter==ChatBuff[chatCnt].dwIP || ChatBuff[chatCnt].dwIP==0 || ChatBuff[chatCnt].dwIP==3 ) {
-
-
-				DispChatMsgHeight++;			//높이 측정용
-
-				len = lstrlen( lpString );
-				if ( len>StrMax ) {
-					//컷트할 라인 카운터
-					CutPos = GetNextLineCount( lpString , StrMax );
-
-					SetTextColor( hdc, shColor );
-					dsTextLineOut( hdc , x-1, y-1 , lpString+CutPos , len-CutPos );
-					SetIpColor( hdc ,  ChatBuff2[fl_Count][chatCnt].dwIP );
-					dsTextLineOut( hdc , x, y , lpString+CutPos , len-CutPos );
-
-					y-=12;
-					LineCnt++;
-					if ( LineCnt>=LineMax ) break;
-
-					//영문 줄바꿈시 '-' 추가
-					char szStrBuff[256];
-
-					memcpy( szStrBuff , lpString , CutPos );
-					szStrBuff[CutPos] = 0;
-
-
-					if ( lpString[CutPos]>' ' && lpString[CutPos+1]>' ' ) {
-						szStrBuff[CutPos] = '-';
-						szStrBuff[CutPos+1] = 0;
-					}
-
-					len = lstrlen(szStrBuff);
-
-					SetTextColor( hdc, shColor );
-					dsTextLineOut( hdc , x-1, y-1 , szStrBuff , len );
-					SetIpColor( hdc ,  ChatBuff2[fl_Count][chatCnt].dwIP );
-					dsTextLineOut( hdc , x, y , szStrBuff , len );
-
-					y-=12;
-					LineCnt++;
-					if ( LineCnt>=LineMax ) break;
-					
-				}
-				else {
-
-					SetTextColor( hdc, shColor );
-					dsTextLineOut( hdc , x-1, y-1 , lpString , len );
-					SetIpColor( hdc ,  ChatBuff2[fl_Count][chatCnt].dwIP );
-					dsTextLineOut( hdc , x, y , lpString , len );
-
-					y-=12;
-					LineCnt++;
-					if ( LineCnt>=LineMax ) break;
-				}
-			//}
-		}
-	}
-
 	return TRUE;
 }
 

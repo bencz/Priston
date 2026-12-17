@@ -825,7 +825,7 @@ void SkillArchMageFireElementalHand(smCHAR *pChar)
 //같은 상태 이펙트를 쓰는지 찾는다..
 BOOL GetAssaCodeEffect(smCHAR *pChar, int code)
 {
-    for(int i = 0; i < cASSAEFFECT_MAX; i++)
+    for(int i = 0; i < cAssaEffectEnd; i++)
 	{
 		if(cAssaEffect[i])
 		{

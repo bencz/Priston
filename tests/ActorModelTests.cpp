@@ -29,6 +29,8 @@
 #include <iostream>
 #include <stdexcept>
 
+extern int ShieldStrikeTime;
+
 namespace
 {
 void RequireActor(bool condition, const char *message)
@@ -373,6 +375,53 @@ void ShownPoseReuse()
         "A speaking actor held its sampling");
 }
 
+// Shield Strike's glow is emitted by the tick, once a tick, while a shown user holds the shield in the skill's motion.
+void ShieldStrikeEmittedByTick()
+{
+    smLib3d::Asset source;
+    source.nodes.resize(2);
+    source.nodes[0].name = "root";
+    source.nodes[1].name = "Bip-shield";
+    source.nodes[1].parent = 0;
+    source.nodes[1].local(1, 3) = 5;
+    auto model = std::make_shared<Priston::Assets::CharacterModel>();
+    model->model = std::make_shared<const smLib3d::Model>(std::move(source));
+    model->durationTicks = 4800;
+    model->metadata.MotionCount = 1;
+    model->metadata.MotionInfo[0].State = CHRMOTION_STATE_SKILL;
+    model->metadata.MotionInfo[0].EndFrame = 30;
+    Priston::Render::EffectMaterialGroup group{16};
+    auto *const previousGroup = smMaterialGroup;
+    auto *const previousMaterials = smMaterial;
+    smMaterialGroup = &group;
+    smMaterial = group.smMaterial;
+    auto actor = std::make_unique<smCHAR>();
+    actor->OnStageField = -1;
+    actor->SetModels(model);
+    actor->HvLeftHand.Model = model;
+    actor->smCharInfo.State = smCHAR_STATE_USER;
+    actor->dwItemSetting = 0;
+    actor->DisplayFlag = TRUE;
+    actor->FlagShow = TRUE;
+    actor->AttackSkil = SKILL_PLAY_SHIELD_STRIKE;
+    const int before = ShieldStrikeTime;
+    actor->EmitTickEffects();
+    actor->EmitTickEffects();
+    const bool emitted = ShieldStrikeTime == before + 2;
+    actor->AttackSkil = SKILL_PLAY_SOUL_SUCKER;
+    actor->EmitTickEffects();
+    const bool otherSkill = ShieldStrikeTime == before + 2;
+    actor->AttackSkil = SKILL_PLAY_SHIELD_STRIKE;
+    actor->FlagShow = FALSE;
+    actor->EmitTickEffects();
+    const bool hidden = ShieldStrikeTime == before + 2;
+    ShieldStrikeTime = before;
+    actor->Close();
+    smMaterial = previousMaterials;
+    smMaterialGroup = previousGroup;
+    RequireActor(emitted && otherSkill && hidden, "Shield Strike was not emitted once a tick, or was without its skill");
+}
+
 // The actors a frame shows evaluate across the job workers before drawing: each Draw then finds its pose shown, with
 // the bits a serial evaluation gives.
 void ParallelEvaluationMatchesDraw()
@@ -421,6 +470,7 @@ int RunActorModelTests()
     LoadComposedCharacter();
     ShownPoseReuse();
     ParallelEvaluationMatchesDraw();
+    ShieldStrikeEmittedByTick();
     const auto model = ActorModel(2);
     auto actor = std::make_unique<smCHAR>();
     actor->OnStageField = -1;

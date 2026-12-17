@@ -62,6 +62,27 @@ int ActorAnimationInterval(int distance, bool onScreen)
     return distance >= nearRange || !onScreen ? 160 : 0;
 }
 
+bool smCHAR::ToolsInHands() const
+{
+    return dwItemSetting == 0 || (OnStageField >= 0 && StageField[OnStageField]->State != FIELD_STATE_VILLAGE &&
+        MotionInfo && MotionInfo->State != CHRMOTION_STATE_YAHOO);
+}
+
+void smCHAR::EmitTickEffects()
+{
+    // Shield Strike's glow at the shield it strikes with, while a shown user holds it in the skill's motion.
+    if (!DisplayFlag || !FlagShow || !MotionInfo || MotionInfo->State != CHRMOTION_STATE_SKILL ||
+        (AttackSkil & 0xFF) != SKILL_PLAY_SHIELD_STRIKE || ShieldSocket == smLib3d::NoIndex || !HvLeftHand.Model ||
+        (HvLeftHand.ColorBlink && HvLeftHand.sColors[SMC_A]) ||
+        !(smCharInfo.State == smCHAR_STATE_USER || PkMode_CharState == smCHAR_STATE_USER) || !ToolsInHands())
+        return;
+    smLib3d::Matrix world;
+    if (!GetNodeTransform(ShieldSocket, frame, ShownAngle(), world))
+        return;
+    POINT3D position{int(world(0, 3) * fONE), int(world(1, 3) * fONE), int(world(2, 3) * fONE)};
+    sinEffect_Shield_Strike(&position);
+}
+
 POINT3D smCHAR::ShownAngle() const
 {
     POINT3D angle = Angle;
@@ -686,8 +707,7 @@ int smCHAR::Draw()
     Rend_HvLeftHand = Rend_HvRightHand = TRUE;
     if (smCharInfo.State == smCHAR_STATE_USER || PkMode_CharState == smCHAR_STATE_USER)
     {
-        const bool held = dwItemSetting == 0 || (OnStageField >= 0 &&
-            StageField[OnStageField]->State != FIELD_STATE_VILLAGE && MotionInfo->State != CHRMOTION_STATE_YAHOO);
+        const bool held = ToolsInHands();
         // The first cached attachment sees the displayed body (motion window
         // and speech overlay). An ordinary tool draw then samples the raw clock;
         // deferred/blinking tools leave that displayed pose in place.
@@ -776,9 +796,6 @@ int smCHAR::Draw()
             if (strike && (AttackSkil & 0xFF) == SKILL_PLAY_SHIELD_STRIKE)
             {
                 Priston::Render::projectedGeometry.Color_R = strikeR; Priston::Render::projectedGeometry.Color_G = strikeG; Priston::Render::projectedGeometry.Color_B = strikeB;
-                const auto &effectWorld = blinkWorld ? *blinkWorld : drawWorld;
-                sPos3 = {int(effectWorld(0, 3) * fONE), int(effectWorld(1, 3) * fONE), int(effectWorld(2, 3) * fONE)};
-                sinEffect_Shield_Strike(&sPos3);
             }
         };
         if (held)

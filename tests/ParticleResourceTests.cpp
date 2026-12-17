@@ -1,6 +1,7 @@
 #include "app/HoLinkHeader.h"
 #include "presentation/effects/HoNewParticleLinkHeader.h"
 #include "presentation/effects/controllers/HoEffectMain.h"
+#include "app/sinLinkHeader.h"
 
 #include <algorithm>
 #include <iterator>
@@ -51,6 +52,32 @@ void TraceRingMatchesList()
     Require(std::equal(constant.begin(), constant.end(), list.begin(), list.end()), "A read-only trail ring differs");
 }
 
+// The effect pool's scans end past its last occupied slot: an allocation raises the end, a freed slot below it is
+// reused first, and a tick lowers the end past the freed slots at its top.
+void AssaEffectPoolEnd()
+{
+    const int base = cAssaEffectEnd;
+    int slots[3];
+    for (int &slot : slots)
+    {
+        slot = GetAssaEffect();
+        cAssaEffect[slot] = new cASSAEFFECT;
+        cAssaEffect[slot]->Max_Time = 1000;
+    }
+    Require(slots[0] == base && slots[1] == base + 1 && slots[2] == base + 2 && cAssaEffectEnd == base + 3,
+        "Effect allocations did not raise the pool's end");
+    cAssaEffect[slots[1]]->Max_Time = 0;
+    MainAssaEffect();
+    Require(!cAssaEffect[slots[1]] && cAssaEffectEnd == base + 3 && GetAssaEffect() == slots[1] &&
+        cAssaEffectEnd == base + 3, "A freed slot below the end was not reused, or moved the end");
+    cAssaEffect[slots[2]]->Max_Time = 0;
+    MainAssaEffect();
+    Require(!cAssaEffect[slots[2]] && cAssaEffectEnd == base + 1, "A tick kept the end past freed slots");
+    cAssaEffect[slots[0]]->Max_Time = 0;
+    MainAssaEffect();
+    Require(cAssaEffectEnd == base, "The pool's end did not return when it emptied");
+}
+
 // An effect script runs once: a later load replays its recorded calls without reading or compiling it again (the
 // file changes between the loads) and builds the same controllers.
 void EffectScriptReplay()
@@ -87,6 +114,7 @@ int RunParticleResourceTests()
 {
     EffectScriptReplay();
     TraceRingMatchesList();
+    AssaEffectPoolEnd();
     MaterialScope materials;
     HoNewParticleResMgr resources;
     // The updated release has 173 particle textures, exceeding the old 150 limit.

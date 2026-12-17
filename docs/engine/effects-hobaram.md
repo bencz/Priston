@@ -423,7 +423,14 @@ The base class for all "Assa" sinbaram-style sprite effects. Instances live in t
 // src/presentation/effects/AssaEffect.h:523-524
 extern int Assa;                                   // most-recently-allocated slot index
 extern cASSAEFFECT *cAssaEffect[cASSAEFFECT_MAX + 1]; // 5000 pooled pointers + unvisited overflow slot
+extern int cAssaEffectEnd;                         // one past the highest slot that may hold an effect
 ```
+
+`GetAssaEffect` (every allocation, `SetAssaEffect` included) returns the first
+free slot below `cAssaEffectEnd` or raises it; `MainAssaEffect` lowers it past
+the freed slots at its top. The tick, the draw queue and the searches by code
+stop there, so an empty pool costs nothing instead of 3.9 microseconds a tick
+and frame; a slot filled without `GetAssaEffect` must lie below the end.
 
 Key fields:
 

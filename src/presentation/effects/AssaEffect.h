@@ -525,7 +525,10 @@ int AssaReSetCharPointer(cASSAEFFECT *pEffect);
 extern int Assa;  //¿Œµ¶Ω∫ 
 // The final slot receives effects spawned while the pool is full; no pass
 // visits it, as no pass visited the slot before the pool.
-extern cASSAEFFECT *cAssaEffect[cASSAEFFECT_MAX + 1]; //¿Ã∆Â∆Æ πˆ∆€ 
+extern cASSAEFFECT *cAssaEffect[cASSAEFFECT_MAX + 1];
+// One past the highest pool slot that may hold an effect: allocations (GetAssaEffect) raise it, MainAssaEffect lowers
+// it past freed slots, and every scan of the pool stops there.
+extern int cAssaEffectEnd; //¿Ã∆Â∆Æ πˆ∆€ 
 int AssaOverflowSlot();
 // A pooled effect leaves the pool when it expires; a holder keeps it readable
 // until released, so a holder still observes its final Time and position.

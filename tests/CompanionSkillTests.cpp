@@ -407,6 +407,7 @@ void CheckAssaPoolOverflow()
         occupants.push_back(std::make_unique<cASSAEFFECT>());
         cAssaEffect[i] = occupants.back().get();
     }
+    cAssaEffectEnd = cASSAEFFECT_MAX;
     Require(GetAssaEffect() == cASSAEFFECT_MAX && !cAssaEffect[cASSAEFFECT_MAX],
         "A full effect pool did not hand out its overflow slot");
     auto *overflow = new cASSAEFFECT;
@@ -422,6 +423,7 @@ void CheckAssaPoolOverflow()
     held->Time = held->Max_Time;
     AssaReleaseEffect(held);
     for (int i = 0; i < cASSAEFFECT_MAX; ++i) cAssaEffect[i] = nullptr;
+    cAssaEffectEnd = 0;
 }
 
 void CheckSinDrawQueue()
@@ -948,7 +950,10 @@ int main(int argc, char** argv)
         lpCurPlayer = owner.get();
         g_NewParticleMgr.Init();
         CheckEffectDepthSorting();
+        // The fixture fills slots without GetAssaEffect: they lie below the pool's end.
+        cAssaEffectEnd = cASSAEFFECT_MAX;
         CheckEffectDrawQueue(cAssaEffect, DrawAssaEffect, cASSAEFFECT_MAX);
+        cAssaEffectEnd = 0;
         CheckAssaPoolOverflow();
         CheckProceduralEffectQueues();
         CheckFalconIsolation();

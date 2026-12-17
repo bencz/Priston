@@ -76,6 +76,10 @@ private:
     bool ResizeTextStorage(int width, int height);
     HRESULT GetTextDC(HDC* context, bool transient);
     HRESULT ReleaseTextDC(HDC context, bool transient);
+#ifdef _WIN32
+    // Restores a screen-text area to the empty bitmap: transparent pixels and the DIB's sentinel.
+    void ClearTextDamage(const RECT& area);
+#endif
 
     struct Impl;
     Impl* impl_;

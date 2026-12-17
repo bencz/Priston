@@ -43,6 +43,7 @@ bool cASSAEFFECT::DrawMesh(int frame, const POINT3D &position, const POINT3D &an
 }
 
 cASSAEFFECT *cAssaEffect[cASSAEFFECT_MAX + 1]; //이펙트 버퍼
+int cAssaEffectEnd = 0;
 sinEFFECT_ZDEPTH sinEffect_Zdepth3[cASSAEFFECT_MAX];//소팅을 위한 인덱스 구조체
 int Assa;
 
@@ -125,6 +126,7 @@ void InitAssaEffect()
 
 	/////////// 아싸 이펙트 초기화
 	for (auto &effect : cAssaEffect) { AssaRetireEffect(effect); effect = nullptr; }
+	cAssaEffectEnd = 0;
 	for (auto *effect : retiredOverflowEffects) AssaRetireEffect(effect);
 	retiredOverflowEffects.clear();
 
@@ -140,7 +142,7 @@ void DrawAssaEffect(POINT3D *pPosi , POINT3D *pAngle)
 	//sinEffect_Ratoo_Aura2(lpCurPlayer); 막아둔다
 
 	///////////////////  ZDepth를 구한다
-	for(i = 0 ; i < cASSAEFFECT_MAX ; i++){
+	for(i = 0 ; i < cAssaEffectEnd ; i++){
 		if(cAssaEffect[i] && !cAssaEffect[i]->Bone && cAssaEffect[i]->Time >0){
 			if(IndexCount == 0)
 				Priston::Render::projectedGeometry.SetCameraPosi(pPosi->x,pPosi->y,pPosi->z,pAngle->x,pAngle->y,pAngle->z);
@@ -164,7 +166,7 @@ void DrawAssaEffect(POINT3D *pPosi , POINT3D *pAngle)
 			renderDevice.EndScene();
 		}
 	}
-	memset(sinEffect_Zdepth3,0,sizeof(sinEFFECT_ZDEPTH)*cASSAEFFECT_MAX);
+	memset(sinEffect_Zdepth3,0,sizeof(sinEFFECT_ZDEPTH)*IndexCount);
 
 }
 /*----------------------------------------------------------------------------*
@@ -173,7 +175,7 @@ void DrawAssaEffect(POINT3D *pPosi , POINT3D *pAngle)
 void MainAssaEffect()
 {
 
-	for(int  i = 0 ; i < cASSAEFFECT_MAX ; i++){
+	for(int  i = 0 ; i < cAssaEffectEnd ; i++){
 		if(cAssaEffect[i]){
 			cAssaEffect[i]->Time++;
 			cAssaEffect[i]->Main();
@@ -188,6 +190,8 @@ void MainAssaEffect()
 			}
 		}
 	}
+	while(cAssaEffectEnd > 0 && !cAssaEffect[cAssaEffectEnd - 1])
+		--cAssaEffectEnd;
 }
 /*----------------------------------------------------------------------------*
 *								Close
@@ -436,12 +440,8 @@ int  SetAssaEffect(int MaxTime , char *FileName , smCHAR *pChar , POINT3D *pPosi
 	const char *FileFormat = strchr(FileName, '.');
 	FileFormat = FileFormat ? FileFormat + 1 : "";
 
-	int i = 0;
-	while(i < cASSAEFFECT_MAX && cAssaEffect[i])
-		++i;
-	// A full pool used to report FALSE, which callers read as slot 0.
-	if(i == cASSAEFFECT_MAX)
-		i = AssaOverflowSlot();
+	// A full pool used to report FALSE, which callers read as slot 0: it takes the overflow slot.
+	int i = GetAssaEffect();
 	{
 		if(!cAssaEffect[i]){
 			//////// BONE 셋팅

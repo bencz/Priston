@@ -1295,6 +1295,25 @@ HRESULT UiImage::GetDC(HDC* context)
     return GetTextDC(context, false);
 }
 
+#ifdef _WIN32
+void UiImage::ClearTextDamage(const RECT& area)
+{
+    for(int y = area.top; y < area.bottom; ++y)
+    {
+        const auto offset = (static_cast<std::size_t>(y) * impl_->width + area.left) * 4u;
+        const auto bytes = static_cast<std::size_t>(area.right - area.left) * 4u;
+        std::memset(impl_->rgba.data() + offset, 0, bytes);
+        // Screen text has no previous image to copy: the DIB holds the transparent-black sentinel in whole pixels.
+        auto* destination = impl_->dibPixels + offset;
+        for(std::size_t x = 0; x < bytes; x += 4)
+        {
+            constexpr std::uint32_t sentinel = 0xff000000u;
+            std::memcpy(destination + x, &sentinel, sizeof(sentinel));
+        }
+    }
+}
+#endif
+
 HRESULT UiImage::GetTextDC(HDC* context, bool transient)
 {
     if(!context)
@@ -1316,28 +1335,19 @@ HRESULT UiImage::GetTextDC(HDC* context, bool transient)
             return E_FAIL;
         impl_->oldBitmap = SelectObject(impl_->memoryDc, impl_->bitmap);
         impl_->gdiDirty = FullRectangle(impl_->width, impl_->height);
+        impl_->gdiBoundsEnabled = false;
     }
     impl_->gdiTransient = transient;
     // A name/chat label can occupy a few hundred pixels on a two-million-pixel
     // screen. Clear/copy only the last DC's damage, not the entire screen per label.
     const RECT copyArea = impl_->gdiTransient ? impl_->gdiDirty : FullRectangle(impl_->width, impl_->height);
-    for(int y = copyArea.top; y < copyArea.bottom; ++y)
+    if(impl_->gdiTransient)
     {
-        if(impl_->gdiTransient)
-        {
-            const auto offset = (static_cast<std::size_t>(y) * impl_->width + copyArea.left) * 4u;
-            const auto bytes = static_cast<std::size_t>(copyArea.right - copyArea.left) * 4u;
-            std::memset(impl_->rgba.data() + offset, 0, bytes);
-            // Screen text has no previous image to copy. Initialize the DIB's
-            // transparent-black sentinel directly, in whole pixels.
-            auto* destination = impl_->dibPixels + offset;
-            for(std::size_t x = 0; x < bytes; x += 4)
-            {
-                constexpr std::uint32_t sentinel = 0xff000000u;
-                std::memcpy(destination + x, &sentinel, sizeof(sentinel));
-            }
-            continue;
-        }
+        ClearTextDamage(copyArea);
+        impl_->gdiDirty = {};
+    }
+    for(int y = copyArea.top; y < copyArea.bottom && !impl_->gdiTransient; ++y)
+    {
         for(int x = copyArea.left; x < copyArea.right; ++x)
         {
             unsigned char* source = impl_->rgba.data() + (static_cast<std::size_t>(y) * impl_->width + x) * 4u;
@@ -1350,7 +1360,9 @@ HRESULT UiImage::GetTextDC(HDC* context, bool transient)
             destination[3] = 255;
         }
     }
-    impl_->gdiBoundsEnabled = SetBoundsRect(impl_->memoryDc, nullptr, DCB_ENABLE | DCB_RESET) != 0;
+    // A screen-text release reads its bounds with DCB_RESET, which leaves them empty and enabled for the next DC.
+    if(!transient || !impl_->gdiBoundsEnabled)
+        impl_->gdiBoundsEnabled = SetBoundsRect(impl_->memoryDc, nullptr, DCB_ENABLE | DCB_RESET) != 0;
     *context = impl_->memoryDc;
 #else
     auto* portable = new PortableDc;
@@ -1381,8 +1393,8 @@ HRESULT UiImage::ReleaseTextDC(HDC context, bool transient)
 #ifdef _WIN32
     if(context != impl_->memoryDc || !impl_->dibPixels)
         return E_INVALIDARG;
-    GdiFlush(); // Finish batched GDI writes before reading the DIB directly.
     RECT copyArea = FullRectangle(impl_->width, impl_->height);
+    // GetBoundsRect returns a value, so GDI runs the batched writes before it answers.
     if(impl_->gdiTransient && impl_->gdiBoundsEnabled)
     {
         RECT bounds{};
@@ -1401,6 +1413,8 @@ HRESULT UiImage::ReleaseTextDC(HDC context, bool transient)
             copyArea = {};
         // Keep the full bitmap fallback if native damage tracking fails.
     }
+    if(ValidRectangle(copyArea))
+        GdiFlush(); // Finish batched GDI writes before reading the DIB directly.
     impl_->gdiDirty = copyArea;
     RECT ink{impl_->width, impl_->height, 0, 0};
     for(int y = copyArea.top; y < copyArea.bottom; ++y)
@@ -1486,6 +1500,10 @@ HRESULT UiImage::ReleaseTextDC(HDC context, bool transient)
             std::memcpy(pixels.data() + static_cast<std::size_t>(y) * width * 4u,
                 impl_->rgba.data() + (static_cast<std::size_t>(ink.top + y) * impl_->width + ink.left) * 4u,
                 static_cast<std::size_t>(width) * 4u);
+        // The next DC starts from a clean bitmap: clear this one's damage now, while it is in cache, rather than
+        // when the next DC opens (which may draw nothing).
+        ClearTextDamage(copyArea);
+        impl_->gdiDirty = {};
         const std::size_t slot = impl_->nextGdiTexture++;
         if(slot == impl_->gdiTextures.size())
             impl_->gdiTextures.push_back(-1);

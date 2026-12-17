@@ -7,6 +7,7 @@
 #include "platform/win32_compat/windows.h"
 #endif
 
+#include <cstring>
 #include <chrono>
 #include <cstdlib>
 #include <cstdio>
@@ -129,6 +130,37 @@ void Run(Priston::Platform::NativeWindowHandle window, bool benchmark)
                 std::chrono::steady_clock::now() - start).count() / 30;
             std::printf("sample=%d ms=%.6f\n", sample, ms);
         }
+    }
+    // A text session clears its pixels once they are uploaded: an empty session and a later one drawing elsewhere bring
+    // back nothing of an earlier frame's text.
+    {
+        const auto session = [](int x, int y, const char* text) {
+            HDC dc = nullptr;
+            Require(renderDevice.GetUiTextDC(&dc) == S_OK, "GetDC failed");
+            SetBkMode(dc, TRANSPARENT);
+            SetTextColor(dc, RGB(255, 40, 40));
+            if(text) TextLine(dc, x, y, text, static_cast<int>(std::strlen(text)));
+            Require(renderDevice.ReleaseUiTextDC(dc) == S_OK, "ReleaseDC failed");
+        };
+        const auto redIn = [](const std::vector<unsigned char>& frame, int left, int top, int right, int bottom) {
+            int red = 0;
+            for(int y = top; y < bottom; ++y)
+                for(int x = left; x < right; ++x)
+                    red += At(frame, x, y)[0] > 128 && At(frame, x, y)[1] < 100;
+            return red;
+        };
+        renderDevice.BeginScene();
+        session(600, 500, "Earlier frame");
+        renderDevice.FlushUi();
+        const auto earlier = Present();
+        renderDevice.BeginScene();
+        session(0, 0, nullptr);
+        session(900, 620, "Later frame");
+        renderDevice.FlushUi();
+        const auto later = Present();
+        Require(redIn(earlier, 590, 490, 760, 530) > 20, "the earlier frame's text did not show");
+        Require(redIn(later, 590, 490, 760, 530) == 0 && redIn(later, 890, 610, 1060, 650) > 20,
+            "a text session brought back an earlier session's pixels");
     }
     // A name plate drawn from the label cache shows the same pixels as its text drawn through the screen text canvas,
     // and later frames draw the cached image without rasterizing it again.

@@ -2029,6 +2029,7 @@ int PlayPat3D()
 
 
 	lpCurPlayer->Main();
+	lpCurPlayer->EmitTickEffects();
 
 	EachPlayerMain();					//확대 캐릭터 메인
 
@@ -2513,6 +2514,7 @@ int PlayPat3D()
 	for( cnt=0;cnt<OTHER_PLAYER_MAX;cnt++) {
 		if ( chrOtherPlayer[cnt].Flag ) {
 			chrOtherPlayer[cnt].Main();
+			chrOtherPlayer[cnt].EmitTickEffects();
 			if ( chrOtherPlayer[cnt].dwTarget ) {
 				if ( lpCurPlayer->MotionInfo->State!=CHRMOTION_STATE_DAMAGE && 
 					chrOtherPlayer[cnt].MotionInfo->State==CHRMOTION_STATE_ATTACK ) 

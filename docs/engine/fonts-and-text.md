@@ -400,6 +400,12 @@ sinInterFace.cpp:cINTERFACE::Draw() draws the chat box
     - Renders at y=584-SubChatHeight with sinFont / hFont
 ```
 
+The chat history above the input (`DisplayChatMessage2`) draws each wrapped
+line as a `UiTextLabel` (its shadow and its text in `hFont`, coloured by
+`ChatIpColor`), so a line rasterizes once while it shows and later frames draw
+the cached image: twelve lines cost 0.1 ms a frame instead of 0.8 to 1.3 for
+rasterizing and uploading them through the text canvas.
+
 The EDIT control is never actually visible on-screen. It acts as a text composition buffer. The game renders its content manually by calling `GetWindowText`. The EDIT control does all DBCS composition, cursor management, and IME integration transparently via Windows.
 
 ### `hTextWnd` / `hFocusWnd`

@@ -298,7 +298,10 @@ conditions do not suppress the back weapon. Shield skill variants follow their
 sequential precedence, including restoration of the original shield during a
 matching skill's initial event. Shield Strike/Soul Sucker use the skill socket
 for their immediate draw, while `HvLeftHand_Matrix` retains the normal hand
-socket for other effects. These cached hand matrices include world translation.
+socket for other effects. Shield Strike's glow is emitted by the tick
+(`smCHAR::EmitTickEffects`, after each actor's Main) at the skill socket's
+node chain, once a tick while a shown user holds the shield in the skill's
+motion; emitted per drawn frame, its 15 steps ran at the display's rate. These cached hand matrices include world translation.
 Blink and Expansion scale the first mesh; Extreme Shield pulses the complete
 attachment. The original deferred pass order and color restoration points
 remain in the actor rendering owner.
