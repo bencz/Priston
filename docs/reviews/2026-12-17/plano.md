@@ -42,6 +42,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | F6 | — | Descartado: nenhum formato em disco mudou de layout (o índice ocupa o slot original do ponteiro), então os saves continuam válidos |
 | B7 | `a72d387` | Recompensa de quest entregue uma vez por personagem (QuestRewardLog no save, gravado pelo servidor) |
 | B11 | `807ed1e` | Conserto cobrado pelo servidor (Payment::Repair, preço e durabilidade conferidos contra a definição) |
+| Q4 | `5e6dea8` | INI de efeitos e scripts de partícula lidos uma vez por processo; a segunda InitEffect só refaz as texturas |
 
 ## 1. Decisões do dono
 
@@ -102,7 +103,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | Q1 | **Feito** (`c106e17`). Remover `Sleep(600)` depois do logo (`WinMain.cpp:2700-2702`) | 600 ms na inicialização | P |
 | Q2 | **Feito** (`c106e17`). `ExistingSibling` varre o diretório inteiro quando o arquivo falta (mais de 1.100 varreduras, 3,6 milhões de entradas por entrada no mundo): retornar no Windows, índice no Linux (`Library.cpp:21-54`) | segundos, estimado | P |
 | Q3 | **Feito** (`6535f2f`). `InitAssaEffect` roda três vezes e é quadrático; cada execução vaza 261 slots de material (cerca de 18 idas login↔abertura esgotam a tabela) | carga e defeito | P/M |
-| Q4 | `InitEffect` roda duas vezes e refaz o parsing de 190 `.ini` e 393 scripts (`WinMain.cpp:2947, 2769`) | carga | M |
+| Q4 | **Feito** (`5e6dea8`). `InitEffect` roda duas vezes e refaz o parsing de 190 `.ini` e 393 scripts (`WinMain.cpp:2947, 2769`) | carga | M |
 | Q5 | **Feito** (`c7eac28`). `HoLogin` carrega a seleção de personagem antes da abertura (`HoLinkHeader.cpp:39-41`) | carga | P |
 | Q6 | **Descartado**: o dono não precisa do ícone de carregamento; nenhum cliente de referência tem o loadimg.bmp. Lâmpada de carga aponta para `image\loadimg.bmp`, que não existe | percepção | P |
 | Q7 | **Feito** (`c106e17`). `TCP_NODELAY` ao aceitar e ao conectar (nenhum socket tem) | 40-200 ms de latência em pacotes pequenos | P |
