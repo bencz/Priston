@@ -106,8 +106,67 @@ void CheckPalette(const Kernels &scalar, const Kernels &kernels, std::mt19937_64
     }
 }
 
+Priston::Simd::PlaneSet6 RandomPlanes(std::mt19937_64 &random)
+{
+    Priston::Simd::PlaneSet6 planes{};
+    for (int plane = 0; plane < 6; ++plane)
+    {
+        planes.offset[plane] = std::uniform_real_distribution<float>(-50.0f, 50.0f)(random);
+        for (int component = 0; component < 3; ++component)
+        {
+            const float coefficient = random() % 20 == 0 ? Sample<float>(random) :
+                std::uniform_real_distribution<float>(-1.0f, 1.0f)(random);
+            planes.coefficient[component][plane] = coefficient;
+            planes.selectMaximum[component][plane] = coefficient >= 0 ? ~0u : 0u;
+        }
+    }
+    return planes;
+}
+
+void CheckClip(const Kernels &scalar, const Kernels &kernels, std::mt19937_64 &random)
+{
+    int inside = 0;
+    for (int trial = 0; trial < 50000; ++trial)
+    {
+        const auto planes = RandomPlanes(random);
+        float minimum[3], maximum[3];
+        for (int axis = 0; axis < 3; ++axis)
+        {
+            minimum[axis] = random() % 50 == 0 ? Sample<float>(random) : std::uniform_real_distribution<float>(-80.0f, 40.0f)(random);
+            maximum[axis] = minimum[axis] + std::uniform_real_distribution<float>(0.0f, 60.0f)(random);
+        }
+        const bool expected = scalar.boxIntersectsPlanes6(planes, minimum, maximum);
+        inside += expected;
+        Require(expected == kernels.boxIntersectsPlanes6(planes, minimum, maximum),
+            "a clip test disagrees with scalar");
+    }
+    Require(inside > 1000 && inside < 49000, "the clip fixture tests neither side");
+    for (std::size_t count = 0; count <= 40; ++count)
+        for (int trial = 0; trial < 200; ++trial)
+        {
+            const auto planes = RandomPlanes(random);
+            std::vector<float> storage(count * 6 + 1);
+            const float *bounds[6];
+            for (int axis = 0; axis < 6; ++axis)
+                bounds[axis] = storage.data() + axis * count;
+            for (std::size_t box = 0; box < count; ++box)
+                for (int axis = 0; axis < 3; ++axis)
+                {
+                    float &minimum = storage[axis * count + box];
+                    minimum = random() % 50 == 0 ? Sample<float>(random) :
+                        std::uniform_real_distribution<float>(-80.0f, 40.0f)(random);
+                    storage[(axis + 3) * count + box] = minimum + std::uniform_real_distribution<float>(0.0f, 60.0f)(random);
+                }
+            std::vector<std::uint8_t> expected(count + 1, 7), actual(count + 1, 7);
+            scalar.boxesIntersectPlanes6(planes, bounds, count, expected.data());
+            kernels.boxesIntersectPlanes6(planes, bounds, count, actual.data());
+            Require(expected == actual, "a batch clip test differs from scalar or wrote past its boxes");
+        }
+}
+
 void CheckBackend(const Kernels &scalar, const Kernels &kernels, std::mt19937_64 &random)
 {
+    CheckClip(scalar, kernels, random);
     CheckPalette(scalar, kernels, random);
     CheckProduct<double>(scalar.multiplyColumnMajor4d, kernels.multiplyColumnMajor4d, random,
         "a column-major double product differs from scalar");
@@ -223,6 +282,30 @@ void Benchmark()
         const double bounds = std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - start).count() / 1024000.0;
         std::printf("%s: %.2f ns per palette entry, %.2f ns per bone box (%g %g)\n", Priston::SimdBackendName(backend), pack,
             bounds, rows[3], low[1]);
+        std::mt19937_64 planeRandom(5);
+        const auto planes = RandomPlanes(planeRandom);
+        int hits = 0;
+        start = std::chrono::steady_clock::now();
+        for (int round = 0; round < 1000; ++round)
+            for (int index = 0; index < 1024; ++index)
+            {
+                const float *box = reinterpret_cast<const float *>(&matrices[index * 16]);
+                hits += kernels.boxIntersectsPlanes6(planes, box, box + 3);
+            }
+        const double clip = std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - start).count() / 1024000.0;
+        std::printf("%s: %.2f ns per clip test (%d)\n", Priston::SimdBackendName(backend), clip, hits);
+        std::vector<float> boxes(6 * 4096);
+        for (std::size_t index = 0; index < boxes.size(); ++index)
+            boxes[index] = std::uniform_real_distribution<float>(-60.0f, 60.0f)(planeRandom) + (index >= 3 * 4096 ? 60.0f : 0.0f);
+        const float *boxAxes[6];
+        for (int axis = 0; axis < 6; ++axis)
+            boxAxes[axis] = boxes.data() + axis * 4096;
+        std::vector<std::uint8_t> visible(4096);
+        start = std::chrono::steady_clock::now();
+        for (int round = 0; round < 1000; ++round)
+            kernels.boxesIntersectPlanes6(planes, boxAxes, 4096, visible.data());
+        const double batch = std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - start).count() / 4096000.0;
+        std::printf("%s: %.2f ns per box in a batch (%d)\n", Priston::SimdBackendName(backend), batch, visible[17]);
     }
 }
 } // namespace

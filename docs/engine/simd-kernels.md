@@ -45,7 +45,9 @@ be one of them.
 | `floatToFixed16` | `smMatrixFromFMatrix` | SSE2, AVX2, AVX-512, NEON |
 | `fixedToFloat16` | `smFMatrixFromMatrix` | SSE2, AVX2, AVX-512, NEON |
 | `packAffineRows` | `BuildSkinningPalette` (each bone's three rows as floats, with the float range check) | SSE2, AVX2 (AVX-512 keeps it), NEON |
-| `boneBoxBounds` | `SkinnedBounds::Update` (each bind box through its bone, three axes at once) | SSE2, AVX2 (AVX-512 keeps it), NEON |
+| `boneBoxBounds` | `SkinnedBounds::Update` (each bind box through its bone, three axes at once) | AVX2 (AVX-512 keeps it), NEON |
+| `boxIntersectsPlanes6` | `ClipVolume::Intersects` for one box (shadow batch groups, actor casters, local shadow faces) | AVX2 (AVX-512 keeps it), NEON |
+| `boxesIntersectPlanes6` | `ClipVolume::IntersectsAll`: every batch of a stage draw and of a shadow replay at once, one box per lane (the bounds gathered into six arrays) | SSE2, AVX2, AVX-512 (16 boxes, masked tail), NEON |
 
 `smFMatrixMult` used a pairwise SSE sum that differed from its scalar code; it now follows the scalar order on every
 backend.
@@ -60,4 +62,8 @@ shift for fixed point), including aliased outputs; it checks that an AVX-512 or 
 from AVX-512 runs (3.8-4.8 ms against 4.1-4.2 ms): the product is a small part of it. `effect-matrix` checks the
 effects' product, its aliasing and unaligned storage against an independent reference. With the machine busy, the minimum of six runs
 gives per palette entry scalar 13.3 ns, SSE2 6.1, AVX2 4.2, AVX-512 4.4, and per bone box scalar 18.2 ns, SSE2 18.7,
-AVX2 11.9, AVX-512 11.1; a frame of 300 actors with about 50 bones makes tens of thousands of each.
+AVX2 11.9, AVX-512 11.1; a frame of 300 actors with about 50 bones makes tens of thousands of each. A backend keeps an entry only where it is
+faster than the narrower one: SSE2 lost to scalar on one box against the planes (6.4 against 5.2 ns) and tied on a bone
+box, so it has neither. One box against the six planes costs scalar 5.2 ns and AVX2 3.3 ns, where the eight planes
+fill the register and AVX-512 has nothing to add; in a batch, one box per lane, scalar 5.2 ns, SSE2 2.4, AVX2 1.17,
+AVX-512 0.73. The 300-actor crowd benchmark draws the same 2,741 batches and 3,539 shadow ranges as before.

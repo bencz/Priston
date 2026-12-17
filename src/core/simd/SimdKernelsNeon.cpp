@@ -181,8 +181,66 @@ bool BoneBoxBounds(const float *matrix, const float *boxMinimum, const float *bo
     return true;
 }
 
+bool BoxIntersectsPlanes6(const PlaneSet6 &planes, const float *minimum, const float *maximum)
+{
+    const float32x4_t threshold = vdupq_n_f32(-0.01f);
+    uint32x4_t outside = vdupq_n_u32(0);
+    for (int half = 0; half < 2; ++half)
+    {
+        float32x4_t distance = vld1q_f32(planes.offset + half * 4);
+        for (int component = 0; component < 3; ++component)
+        {
+            const float32x4_t corner = vbslq_f32(vld1q_u32(planes.selectMaximum[component] + half * 4),
+                vdupq_n_f32(maximum[component]), vdupq_n_f32(minimum[component]));
+            distance = vaddq_f32(distance, vmulq_f32(vld1q_f32(planes.coefficient[component] + half * 4), corner));
+        }
+        outside = vorrq_u32(outside, vcltq_f32(distance, threshold));
+    }
+    return vmaxvq_u32(outside) == 0;
+}
+
+void BoxesIntersectPlanes6(const PlaneSet6 &planes, const float *const *bounds, std::size_t count, std::uint8_t *visible)
+{
+    const float32x4_t threshold = vdupq_n_f32(-0.01f);
+    std::size_t box = 0;
+    for (; box + 4 <= count; box += 4)
+    {
+        uint32x4_t outside = vdupq_n_u32(0);
+        for (int plane = 0; plane < 6; ++plane)
+        {
+            float32x4_t distance = vdupq_n_f32(planes.offset[plane]);
+            for (int component = 0; component < 3; ++component)
+            {
+                const float *corner = bounds[(planes.selectMaximum[component][plane] ? 3 : 0) + component];
+                distance = vaddq_f32(distance,
+                    vmulq_f32(vdupq_n_f32(planes.coefficient[component][plane]), vld1q_f32(corner + box)));
+            }
+            outside = vorrq_u32(outside, vcltq_f32(distance, threshold));
+        }
+        std::uint32_t lanes[4];
+        vst1q_u32(lanes, outside);
+        for (int lane = 0; lane < 4; ++lane)
+            visible[box + lane] = lanes[lane] ? 0 : 1;
+    }
+    for (; box < count; ++box)
+    {
+        bool reaches = true;
+        for (int plane = 0; plane < 6 && reaches; ++plane)
+        {
+            float distance = planes.offset[plane];
+            for (int component = 0; component < 3; ++component)
+                distance += planes.coefficient[component][plane] *
+                    bounds[(planes.selectMaximum[component][plane] ? 3 : 0) + component][box];
+            reaches = !(distance < -0.01f);
+        }
+        visible[box] = reaches ? 1 : 0;
+    }
+}
+
 void Install(Kernels &kernels)
 {
+    kernels.boxesIntersectPlanes6 = &BoxesIntersectPlanes6;
+    kernels.boxIntersectsPlanes6 = &BoxIntersectsPlanes6;
     kernels.packAffineRows = &PackAffineRows;
     kernels.boneBoxBounds = &BoneBoxBounds;
     kernels.multiplyColumnMajor4d = &MultiplyColumnMajor4d;

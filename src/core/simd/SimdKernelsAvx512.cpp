@@ -95,8 +95,35 @@ void FixedToFloat16(const int *in, float *out, float divisor)
     _mm512_storeu_ps(out, _mm512_div_ps(_mm512_cvtepi32_ps(_mm512_loadu_si512(in)), _mm512_set1_ps(divisor)));
 }
 
+// Sixteen boxes per register, one per lane; the last group loads only its boxes through a mask.
+void BoxesIntersectPlanes6(const PlaneSet6 &planes, const float *const *bounds, std::size_t count, std::uint8_t *visible)
+{
+    const __m512 threshold = _mm512_set1_ps(-0.01f);
+    for (std::size_t box = 0; box < count; box += 16)
+    {
+        const std::size_t lanes = count - box < 16 ? count - box : 16;
+        const __mmask16 present = static_cast<__mmask16>((1u << lanes) - 1u);
+        __mmask16 outside = 0;
+        for (int plane = 0; plane < 6; ++plane)
+        {
+            __m512 distance = _mm512_set1_ps(planes.offset[plane]);
+            for (int component = 0; component < 3; ++component)
+            {
+                const float *corner = bounds[(planes.selectMaximum[component][plane] ? 3 : 0) + component];
+                distance = _mm512_add_ps(distance, _mm512_mul_ps(_mm512_set1_ps(planes.coefficient[component][plane]),
+                    _mm512_maskz_loadu_ps(present, corner + box)));
+            }
+            outside |= _mm512_mask_cmp_ps_mask(present, distance, threshold, _CMP_LT_OQ);
+        }
+        // Each lane's verdict as a byte: 1 where no plane rejected it.
+        const __m128i bytes = _mm_maskz_set1_epi8(static_cast<__mmask16>(~outside & present), 1);
+        _mm_mask_storeu_epi8(visible + box, present, bytes);
+    }
+}
+
 void Install(Kernels &kernels)
 {
+    kernels.boxesIntersectPlanes6 = &BoxesIntersectPlanes6;
     kernels.multiplyColumnMajor4d = &MultiplyColumnMajor4d;
     kernels.multiplyRowMajor4d = &MultiplyRowMajor4d;
     kernels.multiplyRowMajor4f = &MultiplyRowMajor4f<false>;

@@ -2,8 +2,20 @@
 
 #include "core/CpuFeatures.h"
 
+#include <cstddef>
+#include <cstdint>
+
 namespace Priston::Simd
 {
+// Six clip planes side by side (lanes 6 and 7 pass every box): a box's corner along each plane's normal is the maximum
+// of the components whose coefficient selects it, and the minimum of the others.
+struct PlaneSet6
+{
+    alignas(32) float offset[8];
+    alignas(32) float coefficient[3][8];
+    alignas(32) std::uint32_t selectMaximum[3][8];
+};
+
 // Kernels whose every backend gives the scalar result bit for bit: the scalar order of sums, no fused multiply-add
 // (a NaN result only needs to be a NaN: which NaN an operation on two keeps follows an operand order the compiler may
 // swap in the scalar code too). Every kernel reads all its inputs before it writes its output, so out may alias them.
@@ -33,6 +45,13 @@ struct Kernels
     // 1/256 (in double); false when a bound is not finite or low exceeds high.
     bool (*boneBoxBounds)(const float *matrix, const float *boxMinimum, const float *boxMaximum, float *low,
         float *high) = nullptr;
+    // Whether a box reaches every plane: per plane offset + c0 * x + c1 * y + c2 * z (in that order, x, y and z the
+    // box's selected corner) is at least -0.01.
+    bool (*boxIntersectsPlanes6)(const PlaneSet6 &planes, const float *minimum, const float *maximum) = nullptr;
+    // The same test for count boxes, one per lane: bounds holds six arrays (minimum x, y, z, maximum x, y, z); visible[i]
+    // becomes 1 when box i reaches every plane, else 0.
+    void (*boxesIntersectPlanes6)(const PlaneSet6 &planes, const float *const *bounds, std::size_t count,
+        std::uint8_t *visible) = nullptr;
 };
 
 // The kernels for this CPU, chosen once (InitializeCpuFeatures chooses them at startup): each backend this executable

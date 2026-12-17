@@ -120,56 +120,48 @@ bool PackAffineRows(const double *columnMajor, float *rows)
     return true;
 }
 
-// Two axes per register (the third pair repeats axis 2).
-bool BoneBoxBounds(const float *matrix, const float *boxMinimum, const float *boxMaximum, float *low, float *high)
+// Four boxes per register, one per lane; a plane's sign picks which bound array it reads.
+void BoxesIntersectPlanes6(const PlaneSet6 &planes, const float *const *bounds, std::size_t count, std::uint8_t *visible)
 {
-    const __m128d sign = _mm_set1_pd(-0.0);
-    const __m128d widen = _mm_set1_pd(32.0 * 1.1920928955078125e-07);
-    const __m128d unit = _mm_set1_pd(1.0 / 256.0);
-    const __m128 limit = _mm_set1_ps(3.40282347e38f);
-    const int axes[2][2] = {{0, 1}, {2, 2}};
-    for (int pair = 0; pair < 2; ++pair)
+    const __m128 threshold = _mm_set1_ps(-0.01f);
+    std::size_t box = 0;
+    for (; box + 4 <= count; box += 4)
     {
-        const int first = axes[pair][0], second = axes[pair][1];
-        __m128d minimum = _mm_set_pd(matrix[second * 4 + 3], matrix[first * 4 + 3]);
-        __m128d maximum = minimum;
-        __m128d magnitude = _mm_andnot_pd(sign, minimum);
-        for (int component = 0; component < 3; ++component)
+        __m128 outside = _mm_setzero_ps();
+        for (int plane = 0; plane < 6; ++plane)
         {
-            const __m128d coefficient = _mm_set_pd(matrix[second * 4 + component], matrix[first * 4 + component]);
-            const __m128d a = _mm_mul_pd(coefficient, _mm_set1_pd(boxMinimum[component]));
-            const __m128d b = _mm_mul_pd(coefficient, _mm_set1_pd(boxMaximum[component]));
-            // std::min(a, b) is b < a ? b : a, and std::max(a, b) is a < b ? b : a.
-            minimum = _mm_add_pd(minimum, _mm_min_pd(b, a));
-            maximum = _mm_add_pd(maximum, _mm_max_pd(b, a));
-            magnitude = _mm_add_pd(magnitude, _mm_max_pd(_mm_andnot_pd(sign, b), _mm_andnot_pd(sign, a)));
+            __m128 distance = _mm_set1_ps(planes.offset[plane]);
+            for (int component = 0; component < 3; ++component)
+            {
+                const float *corner = bounds[(planes.selectMaximum[component][plane] ? 3 : 0) + component];
+                distance = _mm_add_ps(distance,
+                    _mm_mul_ps(_mm_set1_ps(planes.coefficient[component][plane]), _mm_loadu_ps(corner + box)));
+            }
+            outside = _mm_or_ps(outside, _mm_cmplt_ps(distance, threshold));
         }
-        const __m128d margin = _mm_add_pd(_mm_mul_pd(magnitude, widen), unit);
-        const __m128 lows = _mm_cvtpd_ps(_mm_sub_pd(minimum, margin));
-        const __m128 highs = _mm_cvtpd_ps(_mm_add_pd(maximum, margin));
-        const __m128 fine = _mm_and_ps(_mm_and_ps(_mm_cmple_ps(_mm_andnot_ps(_mm_set1_ps(-0.0f), lows), limit),
-            _mm_cmple_ps(_mm_andnot_ps(_mm_set1_ps(-0.0f), highs), limit)), _mm_cmple_ps(lows, highs));
-        const int needed = pair == 0 ? 3 : 1;
-        if ((_mm_movemask_ps(fine) & needed) != needed)
-            return false;
-        float lowValues[4], highValues[4];
-        _mm_storeu_ps(lowValues, lows);
-        _mm_storeu_ps(highValues, highs);
-        low[first] = lowValues[0];
-        high[first] = highValues[0];
-        if (pair == 0)
-        {
-            low[second] = lowValues[1];
-            high[second] = highValues[1];
-        }
+        const int mask = _mm_movemask_ps(outside);
+        for (int lane = 0; lane < 4; ++lane)
+            visible[box + lane] = (mask >> lane) & 1 ? 0 : 1;
     }
-    return true;
+    for (; box < count; ++box)
+    {
+        bool reaches = true;
+        for (int plane = 0; plane < 6 && reaches; ++plane)
+        {
+            float distance = planes.offset[plane];
+            for (int component = 0; component < 3; ++component)
+                distance += planes.coefficient[component][plane] *
+                    bounds[(planes.selectMaximum[component][plane] ? 3 : 0) + component][box];
+            reaches = !(distance < -0.01f);
+        }
+        visible[box] = reaches ? 1 : 0;
+    }
 }
 
 void Install(Kernels &kernels)
 {
+    kernels.boxesIntersectPlanes6 = &BoxesIntersectPlanes6;
     kernels.packAffineRows = &PackAffineRows;
-    kernels.boneBoxBounds = &BoneBoxBounds;
     kernels.multiplyColumnMajor4d = &MultiplyColumnMajor4d;
     kernels.multiplyRowMajor4d = &MultiplyRowMajor4d;
     kernels.multiplyRowMajor4f = &MultiplyRowMajor4f<false>;

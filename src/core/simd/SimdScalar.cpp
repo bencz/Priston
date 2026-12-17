@@ -118,6 +118,30 @@ bool BoneBoxBounds(const float *matrix, const float *boxMinimum, const float *bo
     }
     return true;
 }
+
+bool BoxIntersectsPlanes6(const PlaneSet6 &planes, const float *minimum, const float *maximum)
+{
+    for (int plane = 0; plane < 6; ++plane)
+    {
+        float distance = planes.offset[plane];
+        for (int component = 0; component < 3; ++component)
+            distance += planes.coefficient[component][plane] *
+                (planes.selectMaximum[component][plane] ? maximum[component] : minimum[component]);
+        if (distance < -0.01f)
+            return false;
+    }
+    return true;
+}
+
+void BoxesIntersectPlanes6(const PlaneSet6 &planes, const float *const *bounds, std::size_t count, std::uint8_t *visible)
+{
+    for (std::size_t box = 0; box < count; ++box)
+    {
+        const float minimum[3] = {bounds[0][box], bounds[1][box], bounds[2][box]};
+        const float maximum[3] = {bounds[3][box], bounds[4][box], bounds[5][box]};
+        visible[box] = BoxIntersectsPlanes6(planes, minimum, maximum) ? 1 : 0;
+    }
+}
 } // namespace
 
 void InstallScalar(Kernels &kernels)
@@ -131,5 +155,7 @@ void InstallScalar(Kernels &kernels)
     kernels.fixedToFloat16 = &FixedToFloat16;
     kernels.packAffineRows = &PackAffineRows;
     kernels.boneBoxBounds = &BoneBoxBounds;
+    kernels.boxIntersectsPlanes6 = &BoxIntersectsPlanes6;
+    kernels.boxesIntersectPlanes6 = &BoxesIntersectPlanes6;
 }
 } // namespace Priston::Simd::Detail

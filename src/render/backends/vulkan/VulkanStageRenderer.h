@@ -270,10 +270,10 @@ class VulkanStageRenderer
         const StageShaderConstants &state, Vulkan::Image *alpha, CullMode cull, Vulkan::Image *base = nullptr,
         std::uint32_t unchanged = 0);
     void ReleaseShadowAlpha(Vulkan::Context &context);
-    static bool VisibleBatch(DrawStatistics &statistics, const MeshBatch &batch, const ClipVolume &clipVolume)
+    static bool VisibleBatch(DrawStatistics &statistics, bool visible)
     {
         ++statistics.testedBatches;
-        if(!clipVolume.Intersects(batch))
+        if(!visible)
         {
             ++statistics.rejectedBatches;
             return false;

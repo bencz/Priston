@@ -631,6 +631,8 @@ void VulkanStageRenderer::DrawBatches(Vulkan::Context &context, const Batches &b
     // Match smRENDER3D's material-list order exactly: normal front, normal
     // rear (reverse registration), render_latter front, render_latter rear.
     const ClipVolume clipVolume(constants.worldViewProjection, true);
+    thread_local std::vector<std::uint8_t> visible;
+    clipVolume.IntersectsAll(batches, [](const auto &state) -> const MeshBatch & { return state.geometry; }, visible);
     // Each batch starts from the call's per-draw block; the lights change per batch only without light clusters.
     StageShaderConstants drawConstants = constants;
     std::uint32_t unchanged = 0;
@@ -646,7 +648,7 @@ void VulkanStageRenderer::DrawBatches(Vulkan::Context &context, const Batches &b
             (!batchState.texturePresent[0] || !textures || !textures->stages[0]))
             continue;
         const bool alphaTest = batchState.alphaTest;
-        if(!VisibleBatch(recording.statistics, batch, clipVolume))
+        if(!VisibleBatch(recording.statistics, visible[i]))
             continue;
         if(!prepared)
         {

@@ -25,6 +25,8 @@ bool ReplayShadowBatches(const std::vector<ShadowBatchState> &batches,
                          const ShadowCascadeReplay* cascadeReplay = nullptr)
 {
     const ClipVolume clip(constants.worldViewProjection, true);
+    thread_local std::vector<std::uint8_t> visible;
+    clip.IntersectsAll(batches, [](const ShadowBatchState &state) -> const MeshBatch & { return state.geometry; }, visible);
     const auto* groupData = groups && groups->size() ==
         (batches.size() + kShadowBatchGroupSize - 1) / kShadowBatchGroupSize ? groups->data() : nullptr;
     unsigned int pendingFirst = 0, pendingCount = 0;
@@ -84,12 +86,12 @@ bool ReplayShadowBatches(const std::vector<ShadowBatchState> &batches,
         const unsigned int indexCount = viewRange ? shadow.viewIndexCount : batch.indexCount;
         if (cascadeReplay && cascadeReplay->Excludes(batch))
             continue;
-        if (!skinned && !clip.Intersects(batch))
+        if (!skinned && !visible[i])
             continue;
         const auto *texture = textures && i < textures->size() ? &(*textures)[i] : nullptr;
         if(batch.asset && batch.descriptor.shadingModel != ShadingModel::Priston)
         {
-            if(!clip.Intersects(batch)) continue;
+            if(!visible[i]) continue;
             const bool mask = batch.descriptor.alphaMode == static_cast<unsigned>(smLib3d::AlphaMode::Mask);
             const bool base = batch.descriptor.textureBindingIndex[0] >= 0;
             if(mask && base && (!texture || !texture->stages[0])) continue;
@@ -117,7 +119,7 @@ bool ReplayShadowBatches(const std::vector<ShadowBatchState> &batches,
         if (skinned)
         {
             ++statistics.skinnedShadowTested;
-            if (!clip.Intersects(batch))
+            if (!visible[i])
             {
                 ++statistics.skinnedShadowRejected;
                 continue;
