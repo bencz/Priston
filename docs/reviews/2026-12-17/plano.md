@@ -98,6 +98,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | X3 | `05ea5d9` | tabela de kernels por backend escolhida pela CPU em execução (sem #if de conjunto de instruções); AVX2/AVX-512 detectados; produtos de matriz e conversões iguais ao escalar bit a bit (produto double 13,1→3,4 ns) |
 | X9 | `3ea6648` | paleta (double→float com checagem de faixa) e limites da pele pelos kernels; entrada da paleta 13,3→4,2 ns, caixa de osso 18,2→11,1 ns |
 | X10 | `d5a86e3` | culling de todos os lotes do passe de uma vez, uma caixa por faixa (AVX-512 16, cauda por máscara): 5,2→0,73 ns por caixa; mesmos 2.741 lotes e 3.539 faixas de sombra |
+| X7 | `c085ac1` | chaves de rotação normalizadas uma vez por modelo (as chaves planas do A3): slerp 106→53 ns, mesmos bits; hypot/acos/sin ficam escalares por não terem forma vetorial de mesmo arredondamento (regra de jogo) |
 
 ## 1. Decisões do dono
 
@@ -276,7 +277,7 @@ fixas para SSE4.1 com `PRISTON_ENABLE_X86_SIMD` (`docs/engine/math-matrix-fixedp
 | X4 | Texturas (L8): conversão BGR(A)→RGBA, mips e tabelas sRGB com AVX2/AVX-512, saída idêntica byte a byte | M |
 | X5 | Servidor (S1, S2): as varreduras de distância sobre os vetores compactos de jogadores e monstros em SIMD, preservando a ordem por slot e o primeiro encontrado | M |
 | X6 | **Medido, sem vetorização própria**: 1.000 sprites por quadro custam AddFace2D 0,15 ms, clip 0,19 ms, GeomVertex2D 0,16 ms (≈40 ns por vértice com luz e cor) e RenderD3D 0,51 ms (gravação, não matemática); 5.000 partículas comuns 0,033 ms por quadro (6,7 ns cada); as do tipo rastro 0,18 ms, quase tudo nas matrizes de rotação e nos dois produtos em ponto fixo, que já usam os kernels SIMD (`05ea5d9`). A projeção vetorizada fica no X11, com os vértices das malhas legadas. Efeitos e partículas: transformação das faces dos emissores e das sprites em lote (A6, A8) | M |
-| X7 | Pose: `Compose` (quaternion, escala e translação → matriz) e `Slerp` por trilha em lote, por nó (`Pose.cpp:127, 337`) | M |
+| X7 | **Feito** (`c085ac1`). Pose: `Compose` (quaternion, escala e translação → matriz) e `Slerp` por trilha em lote, por nó (`Pose.cpp:127, 337`) | M |
 | X8 | `smLib3d::Inverse` (Gauss-Jordan em `double`) da pele, dos encaixes e da importação (`Pose.cpp:476, 519, 597`, `Animation.cpp:624`) | M |
 | X9 | **Feito** (`3ea6648`). Paleta do quadro: conversão `double`→`mat3x4` por osso (R1) e limites da paleta (`SkinnedBounds::Update`; o Etervale vetoriza os dois) | M |
 | X10 | **Feito** (`d5a86e3`). Culling: `ClipVolume::Intersects` em lote (AABB contra 6 planos) para lotes e atores; atribuição das luzes aos clusters (R13) | M |
