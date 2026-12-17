@@ -41,6 +41,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | B10 | `39e2e69` | Corte DBCS do chat com o byte sem sinal (junto do B5) |
 | F6 | — | Descartado: nenhum formato em disco mudou de layout (o índice ocupa o slot original do ponteiro), então os saves continuam válidos |
 | B7 | `a72d387` | Recompensa de quest entregue uma vez por personagem (QuestRewardLog no save, gravado pelo servidor) |
+| B11 | `807ed1e` | Conserto cobrado pelo servidor (Payment::Repair, preço e durabilidade conferidos contra a definição) |
 
 ## 1. Decisões do dono
 
@@ -81,7 +82,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | B8 | **Feito** (`ffb7099`). PvP em área confia na lista de alvos e na potência do cliente (raio e exclusão de grupo/clã no servidor) | `Svr_Damge.cpp:1419-1424` | M |
 | B9 | **Feito** (`a44f06e`). Ponteiros na rede: `lpStgArea` (o servidor envia `this` e desreferencia o que volta), `lpPlayInfo` em `_SOD_RESULT` | `OnSever.cpp:6392-6750, 20425-20438, 4630` | P |
 | B10 | **Feito** (`39e2e69`). `szChatMessage[cnt] >= 0x80` com `char` com sinal é sempre falso; o corte ignora pares DBCS | `OnSever.cpp:20217, 20248` | P |
-| B11 | Reparo calculado só no cliente | `sinInvenTory.cpp:6861-6876` | M |
+| B11 | **Feito** (`807ed1e`). Reparo calculado só no cliente | `sinInvenTory.cpp:6861-6876` | M |
 
 ## 4. Fase 2 — Formatos sem ponteiro (apagar os dados)
 
