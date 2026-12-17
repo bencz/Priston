@@ -330,6 +330,7 @@ Priston::World::Stage *LoadStageFromField( sFIELD *lpField , sFIELD *lpSecondFie
 	if ( lpField==StageField[1] ) 
 		return smGameStage[1];
 
+	Utils_LogTimeline( "stage load start" );
 	lpstg = new Priston::World::Stage;
 
 	// ∂Û¿Ã∆Æ ∫§≈Õ
@@ -363,6 +364,8 @@ Priston::World::Stage *LoadStageFromField( sFIELD *lpField , sFIELD *lpSecondFie
 		ReadTextures();
 		renderDevice.PreloadStage(*lpstg);
 	}
+	Utils_Log( LOG_GAME, "Stage loaded: %s", szStageFile );
+	Utils_LogTimeline( "stage loaded" );
 
 	++StageCollisionGeneration;
 	if ( lpSecondField && lpSecondField==StageField[0] )

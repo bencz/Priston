@@ -1,6 +1,14 @@
 #include <iostream>
+#include <chrono>
 #include <cstdarg>
 #include "GameLog.h"
+
+namespace
+{
+// Taken while the program's statics initialize, before WinMain.
+const std::chrono::steady_clock::time_point ProcessStart = std::chrono::steady_clock::now();
+std::chrono::steady_clock::time_point PreviousStep = ProcessStart;
+}
 
 void Utils_DeleteLogFiles()
 {
@@ -46,4 +54,15 @@ void Utils_Log(DWORD type, const char* msg, ...)
 	fprintf(fpc_log,"%s\n",buffer);
 	fclose(fpc_log);
 	fpc_log = NULL;
+}
+
+void Utils_LogTimeline(const char* step)
+{
+	const auto now = std::chrono::steady_clock::now();
+	const auto milliseconds = [](std::chrono::steady_clock::duration span) {
+		return std::chrono::duration<double, std::milli>(span).count();
+	};
+	Utils_Log(LOG_GAME, "Timeline: %s at %.1f ms (+%.1f ms)", step, milliseconds(now - ProcessStart),
+		milliseconds(now - PreviousStep));
+	PreviousStep = now;
 }

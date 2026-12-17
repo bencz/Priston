@@ -49,7 +49,7 @@ This document provides a complete high-level map of the PTClassic codebase. The 
 | `bin/Server/hotuk_server.ini` | Server configuration (server code, max users, ODBC, GAME_SERVER list) |
 | `bin/Server/GameServer/Monster/` | Per-monster `.inf` data files (EUC-KR, Korean keys) |
 | `bin/Server/DataServer/userdata/` | Character save-data (binary `TRANS_RECORD_DATA` files, one per character, in subdirectories by hash) |
-| `src/core/diagnostics/GameLog.h` | `Utils_Log` / `Utils_DeleteLogFiles` (`game.log`, `error.log`, `debug.log`) |
+| `src/core/diagnostics/GameLog.h` | `Utils_Log` / `Utils_DeleteLogFiles` (`game.log`, `error.log`, `debug.log`); `Utils_LogTimeline(step)` writes `Timeline: <step> at <ms since the process started> ms (+<ms since the step before> ms)` to `game.log`. The client logs WinMain, configuration read, sound ready, window created, render device ready, fonts and sockets ready, opening ready and the first opening frame presented; entering the world, `GameInit`'s world entry, effects, stage and models and interface, each stage load (start and loaded, with the stage's name) and the first world frame presented |
 | `src/core/text/ScriptTokens.h` | `GetWord` / `GetString` byte-oriented script tokenizers |
 | `src/app/resources/Script1.rc` | Win32 resource script (icons, server monitor menu/dialog, loading bitmaps) |
 | `smrender/` | Standalone Win32 model viewer that reuses `smLib3d` directly |

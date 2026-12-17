@@ -327,6 +327,7 @@ INT WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPreInst, LPSTR lpCmdLine,INT nCmd
 
 
 	Utils_Log(LOG_DEBUG, " ------------ WINMAIN ---------------- ");
+	Utils_LogTimeline( "WinMain" );
 	MSG msg;
 	WNDCLASS wndclass;
 	hinst = hInst;
@@ -348,6 +349,7 @@ INT WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPreInst, LPSTR lpCmdLine,INT nCmd
 	Utils_Log(LOG_GAME, "Video configuration: %dx%d, %d bpp, graphics=%d, windowMode=%d, weather=%d",
 		smConfig.ScreenSize.x, smConfig.ScreenSize.y, smConfig.ScreenColorBit,
 		smConfig.TextureQuality, smConfig.WinMode, smConfig.WeatherSwitch);
+	Utils_LogTimeline( "configuration read" );
 
 	//크리티칼 섹션 초기화
 	InitializeCriticalSection( &cSection );
@@ -364,6 +366,7 @@ INT WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPreInst, LPSTR lpCmdLine,INT nCmd
 #endif
 	//Because chat in Vista before Windows creates the sound generation
 	InitDirectSound();
+	Utils_LogTimeline( "sound ready" );
 
 
 	WinSizeX = smConfig.ScreenSize.x;
@@ -440,11 +443,13 @@ INT WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPreInst, LPSTR lpCmdLine,INT nCmd
 			GetWindowRect(hImsi1,&rImsi1);
 		}
 
+	Utils_LogTimeline( "window created" );
 	if (InitD3D(hwnd) == NULL)
 	{
 		Utils_Log(LOG_ERROR, "Failed InitD3D()");
 		return FALSE;
 	}
+	Utils_LogTimeline( "render device ready" );
 
 	InitLoadingLamp( hwnd );
 
@@ -466,6 +471,7 @@ INT WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPreInst, LPSTR lpCmdLine,INT nCmd
 	TextMode = 0;
 
 	InitGameSocket();
+	Utils_LogTimeline( "fonts and sockets ready" );
 
 	DeleteFile( "ddd.txt" );			//Clan debug file deletion
 
@@ -474,6 +480,7 @@ INT WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPreInst, LPSTR lpCmdLine,INT nCmd
 		Utils_Log(LOG_ERROR, "Failed to initialize the opening scene");
 		return FALSE;
 	}
+	Utils_LogTimeline( "opening ready" );
 	CharacterName1[0] = 0;
 	CharacterName2[0] = 0;
 
@@ -2100,6 +2107,16 @@ void PlayD3D()
 	}
 	RenderCnt++;
 
+	// The first presented frame of the opening and of the world: the frame after it starts here.
+	static int timelineMode = 0, timelineFrames = 0;
+	if ( GameMode!=timelineMode )
+	{
+		timelineMode = GameMode;
+		timelineFrames = 0;
+	}
+	if ( ++timelineFrames==2 && ( GameMode==1 || GameMode==2 ) )
+		Utils_LogTimeline( GameMode==1 ? "first opening frame presented" : "first world frame presented" );
+
 	switch( GameMode )
 	{
 	case 1:
@@ -2711,6 +2728,7 @@ int GameInit()
 	dwMemError = dwMemError^dwPlayTime;
 
 	// 메트리얼 초기화
+	Utils_LogTimeline( "world entry" );
 	InitMaterial();
 	Priston::Render::projectedGeometry.SetMaterialGroup( smMaterialGroup );			//기본 메트리얼 그룹
 
@@ -2718,6 +2736,7 @@ int GameInit()
 	ReformCharForm();
 
 	InitEffect();			//호 이펙트 초기화
+	Utils_LogTimeline( "world effects ready" );
 
 	InitMotionBlur();		//모션 부려 초기화
 	InitBackGround();		//배경 초기화
@@ -2725,6 +2744,7 @@ int GameInit()
 
 	InitStage();
 	InitPat3D();
+	Utils_LogTimeline( "world stage and models ready" );
 
 
 	//######################################################################################
@@ -2834,6 +2854,7 @@ int GameInit()
 	CreateWinIntThread();
 	//######################################################################################
 
+	Utils_LogTimeline( "world interface ready" );
 	return TRUE;
 }
 

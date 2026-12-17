@@ -277,6 +277,10 @@ target_include_directories(PristonPlatformSleepTests PRIVATE "${PROJECT_SOURCE_D
 target_link_libraries(PristonPlatformSleepTests PRIVATE PristonPlatform)
 add_test(NAME platform-sleep COMMAND PristonPlatformSleepTests)
 
+add_executable(PristonGameLogTimelineTests "${PROJECT_SOURCE_DIR}/tests/GameLogTimelineTests.cpp")
+target_link_libraries(PristonGameLogTimelineTests PRIVATE PristonEngineCore)
+add_test(NAME game-log-timeline COMMAND PristonGameLogTimelineTests)
+
 add_executable(PristonProfileCacheTests "${PROJECT_SOURCE_DIR}/tests/ProfileCacheTests.cpp")
 target_include_directories(PristonProfileCacheTests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_link_libraries(PristonProfileCacheTests PRIVATE PristonPlatform)
