@@ -100,6 +100,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | X10 | `d5a86e3` | culling de todos os lotes do passe de uma vez, uma caixa por faixa (AVX-512 16, cauda por máscara): 5,2→0,73 ns por caixa; mesmos 2.741 lotes e 3.539 faixas de sombra |
 | X7 | `c085ac1` | chaves de rotação normalizadas uma vez por modelo (as chaves planas do A3): slerp 106→53 ns, mesmos bits; hypot/acos/sin ficam escalares por não terem forma vetorial de mesmo arredondamento (regra de jogo) |
 | X12 | `fa6f772` | conversão das linhas da DIB de texto e extremidades da tinta num kernel: 0,79→0,13 ns por pixel (AVX-512), texto do login conferido |
+| L7 | `3b56607` | orçamento de upload = 12% do intervalo médio entre quadros (0,5–4 ms; 2 ms a 60 FPS, 0,83 a 144) e no máximo 16 placas novas rasterizadas por quadro |
 
 ## 1. Decisões do dono
 
@@ -228,7 +229,7 @@ aparece (bloqueio do depth prepass), cascata do meio alternada (só acima de 125
 | L4 | **Feito** (`8d4418a`). Estágio vizinho em cadeia de jobs com publicação atômica na thread do jogo (a aproximação de portal carrega o estágio inteiro no laço) | M/G |
 | L5 | **Feito** (`11b4e6a`). Sons decodificados em job, sons mudos saem antes da busca, mixer em float; BGM por streaming | M |
 | L6 | **Feito** (`42082a1`). `ReadTextures()` só das referências pendentes, sem bombeamento reentrante de mensagens | P |
-| L7 | Orçamento por quadro escalado pelo FPS (hoje 2 ms fixos) e teto de criações de textura de HUD | M |
+| L7 | **Feito** (`3b56607`). Orçamento por quadro escalado pelo FPS (hoje 2 ms fixos) e teto de criações de textura de HUD | M |
 | L8 | Decodificação BMP/TGA e mips com laços por formato e tabelas sRGB, saída idêntica byte a byte | M |
 
 ## 9. Fase 7 — Servidor
