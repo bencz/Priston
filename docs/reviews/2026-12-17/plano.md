@@ -99,6 +99,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | X9 | `3ea6648` | paleta (double→float com checagem de faixa) e limites da pele pelos kernels; entrada da paleta 13,3→4,2 ns, caixa de osso 18,2→11,1 ns |
 | X10 | `d5a86e3` | culling de todos os lotes do passe de uma vez, uma caixa por faixa (AVX-512 16, cauda por máscara): 5,2→0,73 ns por caixa; mesmos 2.741 lotes e 3.539 faixas de sombra |
 | X7 | `c085ac1` | chaves de rotação normalizadas uma vez por modelo (as chaves planas do A3): slerp 106→53 ns, mesmos bits; hypot/acos/sin ficam escalares por não terem forma vetorial de mesmo arredondamento (regra de jogo) |
+| X12 | `fa6f772` | conversão das linhas da DIB de texto e extremidades da tinta num kernel: 0,79→0,13 ns por pixel (AVX-512), texto do login conferido |
 
 ## 1. Decisões do dono
 
@@ -282,7 +283,7 @@ fixas para SSE4.1 com `PRISTON_ENABLE_X86_SIMD` (`docs/engine/math-matrix-fixedp
 | X9 | **Feito** (`3ea6648`). Paleta do quadro: conversão `double`→`mat3x4` por osso (R1) e limites da paleta (`SkinnedBounds::Update`; o Etervale vetoriza os dois) | M |
 | X10 | **Feito** (`d5a86e3`). Culling: `ClipVolume::Intersects` em lote (AABB contra 6 planos) para lotes e atores; atribuição das luzes aos clusters (R13) | M |
 | X11 | **Medido, não vetorizado**: `AddObjectVertex` só serve dois pontos de efeitos (`ActorEffects.cpp:439`, `AssaParticle.cpp:2386`) com poucos vértices; as sprites, o caminho principal, foram medidas no X6 (≈40 ns por vértice com luz e cor, quatro vértices por sprite, ramos de luz por vértice). `ProjectedGeometry`: transformação em ponto fixo dos vértices das malhas legadas (efeitos, UI 3D) em lote pelos kernels de ponto fixo | M |
-| X12 | Texto: conversão BGRA→RGBA da DIB e varredura das bordas de tinta (A10, `UiImage::ReleaseTextDC`) | P |
+| X12 | **Feito** (`fa6f772`). Texto: conversão BGRA→RGBA da DIB e varredura das bordas de tinta (A10, `UiImage::ReleaseTextDC`) | P |
 | X13 | Áudio: mistura das vozes int16/float com interpolação e o clamp do callback (L5, `MixFrames`) | P/M |
 | X14 | Restante da `GameMath`: inversas (`smMatrixInvert`, `smFMatrixInvert`, `smEMatrixInvert`), quaternion↔matriz e rotações, pelo despacho, depois de medir a frequência de chamada | M |
 | X15 | Estágio: transformação e células da colisão na carga (`Stage::BuildCells`) e as consultas de altura em lote, só onde o resultado for o mesmo bit a bit (regra de jogo) | M |
