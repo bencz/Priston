@@ -22,3 +22,6 @@ smLib3d::Matrix ShamanPhantomOffset();
 // distance to the camera in world units: 30 samples a second beyond 512 units or off screen, 15 beyond 1024 units or
 // off screen beyond 512 (its shadow may still show).
 int ActorAnimationInterval(int distance, bool onScreen);
+// Evaluates the poses of the actors a frame may show (the player and the others with a model on display) across the
+// job workers, with the inputs their Draw takes after smCHAR_SetCameraPosi; Draw then finds them shown.
+void EvaluateShownActors();

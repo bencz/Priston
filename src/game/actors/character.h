@@ -592,6 +592,11 @@ public:
     // interval: animation ticks (4800 a second) the shown sampling may lag the actor's frame by while its motion goes
     // on; the root follows the actor every call. Gameplay queries (GetNodeTransform) never read these poses.
     void EvaluateModels(const POINT3D &rotation, int interval = 0);
+    // The facing Draw shows the actor at: the game's facing turned to the model's, side on in action mode.
+    POINT3D ShownAngle() const;
+    // ActorAnimationInterval at the actor's squared distance to the actor camera (smCHAR_SetCameraPosi), on screen
+    // when its hit rectangle grown four times each way meets the window.
+    int ShownAnimationInterval(int distance) const;
     bool GetNodeTransform(smLib3d::Index node, int ticks, const POINT3D &rotation,
         smLib3d::Matrix &world);
     bool GetNodeTransform(smLib3d::Pose &pose, smLib3d::Index node, int ticks,

@@ -22,6 +22,7 @@
 
 #include "network/transport/smwsock.h"
 #include "game/actors/character.h"
+#include "presentation/actors/ActorRenderSupport.h"
 #include "app/playmain.h"
 #include "Sound/Dxwav.h"
 #include "app/config/fileread.h"
@@ -3319,6 +3320,7 @@ int DrawPat3D( int x, int y, int z, int ax, int ay, int az )
 
 	// 캐릭터에 사용할 카메라 위치를 설정한다
 	smCHAR_SetCameraPosi( x,y,z, ax,ay,az );
+	EvaluateShownActors();
 	if ( !DebugPlayer )	{
 
 		cnt = RestartPlayCount;

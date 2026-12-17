@@ -259,6 +259,16 @@ than twice the body's height. Gameplay queries never read these poses: sockets,
 attack points and effects evaluate their own node chain at the actor's tick
 (`GetNodeTransform`).
 
+`DrawPat3D` calls `EvaluateShownActors` once the actor camera is set: the
+player and every other actor with a model on display take their facing
+(`smCHAR::ShownAngle`) and interval (`ShownAnimationInterval`, which projects on
+the shared `projectedGeometry`) in series, then evaluate in a `ParallelFor`
+across the job workers (an actor touches only its own poses and `Shown`). Each
+`Draw` then finds its pose shown and evaluates nothing; drawing, `RendPoint`,
+`RendRect2D` and the hand matrices stay in series. 300 actors on a 62-node rig
+take 0.57 ms instead of 2.35. The frame metrics' `EvaluateModels` scope is the
+parallel pass plus each draw's remainder.
+
 Speech is a name-mapped **replacement of local transforms**;
 unmatched body/head nodes retain their base animation. Imported speech has
 ordinary `source` and replacement `talk` clips; see the

@@ -15,6 +15,7 @@
 #include "render/scene/ProjectedGeometry.h"
 #include "network/transport/smwsock.h"
 #include "game/actors/character.h"
+#include "app/playmain.h"
 #include "presentation/actors/ActorRenderSupport.h"
 #include "assets/models/PatternCache.h"
 #include "app/sinLinkHeader.h"
@@ -372,6 +373,45 @@ void ShownPoseReuse()
         "A speaking actor held its sampling");
 }
 
+// The actors a frame shows evaluate across the job workers before drawing: each Draw then finds its pose shown, with
+// the bits a serial evaluation gives.
+void ParallelEvaluationMatchesDraw()
+{
+    smCHAR *previous = lpCurPlayer;
+    lpCurPlayer = nullptr;
+    smCHAR_SetCameraPosi(0, 0, 0, 0, 0, 0);
+    const auto model = ActorModel(2);
+    constexpr int count = 24;
+    for (int index = 0; index < count; ++index)
+    {
+        smCHAR &actor = chrOtherPlayer[index];
+        actor.Init();
+        actor.Flag = TRUE;
+        actor.DisplayFlag = TRUE;
+        actor.OnStageField = -1;
+        actor.SetModels(model);
+        actor.pX = index * 300 * fONE; actor.pY = 20 * fONE; actor.pZ = 30 * fONE;
+        actor.Angle.y = index * 64;
+        actor.frame = 400 + index * 150;
+    }
+    EvaluateShownActors();
+    for (int index = 0; index < count; ++index)
+    {
+        smCHAR &actor = chrOtherPlayer[index];
+        const auto revision = actor.BodyPose->Revision();
+        const auto shown = actor.BodyPose->World();
+        const int distance = (actor.pX >> FLOATNS) * (actor.pX >> FLOATNS) + 20 * 20 + 30 * 30;
+        actor.EvaluateModels(actor.ShownAngle(), actor.ShownAnimationInterval(distance));
+        RequireActor(actor.BodyPose->Revision() == revision, "Draw evaluated a pose the parallel pass had shown");
+        actor.Shown = {};
+        actor.EvaluateModels(actor.ShownAngle());
+        RequireActor(SameWorld(actor.BodyPose->World(), shown), "A parallel evaluation differs from a serial one");
+        actor.Close();
+        actor.Flag = 0;
+    }
+    lpCurPlayer = previous;
+}
+
 int RunActorModelTests()
 {
     DeferredEquipmentPose();
@@ -380,6 +420,7 @@ int RunActorModelTests()
     InitialMotionOrder();
     LoadComposedCharacter();
     ShownPoseReuse();
+    ParallelEvaluationMatchesDraw();
     const auto model = ActorModel(2);
     auto actor = std::make_unique<smCHAR>();
     actor->OnStageField = -1;

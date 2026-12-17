@@ -132,8 +132,6 @@ void smCHAR::SetModels(std::shared_ptr<const Priston::Assets::CharacterModel> bo
 void smCHAR::EvaluateModels(const POINT3D &rotation, int interval)
 {
     if (!BodyPose) return;
-    const Priston::Render::Profiling::CpuDurationScope scope(Priston::Render::Profiling::ProjectedCpuSample(
-        Priston::Render::Profiling::ProjectedCpuSection::ActorEvaluateModels));
     const POINT3D position{pX, pY, pZ};
     const double scale = smCharInfo.wPlayClass[1] ? smCharInfo.wPlayClass[1] / double(fONE) : 1.0;
     const auto root = Priston::Render::BuildModelTransform(position, rotation, scale);

@@ -15,6 +15,10 @@
 #include "render/scene/RenderMath.h"
 #include "core/GameMath.h"
 #include "render/scene/ProjectedGeometry.h"
+#include <vector>
+#include "render/profiling/CpuDurationScope.h"
+#include "render/profiling/FrameMetrics.h"
+#include "core/jobs/JobSystem.h"
 #include "network/transport/smwsock.h"
 
 #include "game/actors/character.h"
@@ -56,6 +60,62 @@ int ActorAnimationInterval(int distance, bool onScreen)
     constexpr int nearRange = 512 * 512, farRange = 1024 * 1024;
     if (distance >= farRange || (!onScreen && distance >= nearRange)) return 320;
     return distance >= nearRange || !onScreen ? 160 : 0;
+}
+
+POINT3D smCHAR::ShownAngle() const
+{
+    POINT3D angle = Angle;
+    angle.y = (-angle.y + ANGLE_180) & ANGCLIP;
+    if (ActionGameMode)
+        angle.y = angle.y > ANGLE_180 ? ANGLE_270 : ANGLE_90;
+    return angle;
+}
+
+int smCHAR::ShownAnimationInterval(int distance) const
+{
+    // The hit rectangle grown to four times its size each way bounds what the model draws beyond it (weapons,
+    // wings, attachments); a centre behind the camera hides a body farther than twice its height.
+    int extentHeight = PatHeight;
+    if (smCharInfo.wPlayClass[1]) extentHeight = (extentHeight * smCharInfo.wPlayClass[1]) >> FLOATNS;
+    if (extentHeight < 44 * fONE) extentHeight = 44 * fONE;
+    RECT extent;
+    POINT center;
+    Priston::Render::projectedGeometry.SetCameraPosi(smCHAR_CameraX, smCHAR_CameraY, smCHAR_CameraZ,
+        smCHAR_CameraAngX, smCHAR_CameraAngY, smCHAR_CameraAngZ);
+    const int reach = extentHeight >> (FLOATNS - 1);
+    const bool onScreen = Priston::Render::projectedGeometry.GetRect2D(pX, pY + (extentHeight >> 1), pZ,
+        extentHeight * 4, extentHeight * 4, &extent, &center) > 0 ?
+        extent.right >= 0 && extent.left <= WinSizeX && extent.bottom >= 0 && extent.top <= WinSizeY :
+        distance < reach * reach;
+    return ActorAnimationInterval(distance, onScreen);
+}
+
+void EvaluateShownActors()
+{
+    const Priston::Render::Profiling::CpuDurationScope scope(Priston::Render::Profiling::ProjectedCpuSample(
+        Priston::Render::Profiling::ProjectedCpuSection::ActorEvaluateModels));
+    struct Shown
+    {
+        smCHAR *actor;
+        POINT3D angle;
+        int interval;
+    };
+    static std::vector<Shown> shown;
+    shown.clear();
+    const auto add = [](smCHAR &actor) {
+        if (!actor.Flag || !actor.DisplayFlag || !actor.MotionInfo || !actor.BodyModel || !actor.BodyPose) return;
+        const int dx = (smCHAR_CameraX - actor.pX) >> FLOATNS, dy = (smCHAR_CameraY - actor.pY) >> FLOATNS,
+            dz = (smCHAR_CameraZ - actor.pZ) >> FLOATNS;
+        shown.push_back({&actor, actor.ShownAngle(), actor.ShownAnimationInterval(dx * dx + dy * dy + dz * dz)});
+    };
+    if (lpCurPlayer) add(*lpCurPlayer);
+    for (smCHAR &actor : chrOtherPlayer)
+        if (&actor != lpCurPlayer) add(actor);
+    // A pose that fails here fails again in its Draw, which reports it.
+    Priston::Jobs::JobSystem::Instance().ParallelFor(shown.size(), [](std::size_t index) {
+        try { shown[index].actor->EvaluateModels(shown[index].angle, shown[index].interval); }
+        catch (const std::exception &) {}
+    });
 }
 
 smLib3d::Matrix ShamanPhantomOffset()
@@ -435,16 +495,7 @@ int smCHAR::Draw()
 		}
 	*/
 
-	memcpy( &angle, &Angle , sizeof( POINT3D ) );
-	angle.y = (-angle.y+ANGLE_180)&ANGCLIP;
-
-	if ( ActionGameMode ) 
-	{
-		if ( angle.y>ANGLE_180 )
-			angle.y = ANGLE_270;
-		else
-			angle.y = ANGLE_90;
-	}
+	angle = ShownAngle();
 
 	Posi.x = pX;
 	Posi.y = pY;
@@ -563,21 +614,12 @@ int smCHAR::Draw()
 
 	//거리별 메쉬 정밀도 변경해 가며 렌더링
     {
-        // The hit rectangle grown to four times its size each way bounds what the model draws beyond it (weapons,
-        // wings, attachments); a centre behind the camera hides a body farther than twice its height.
-        int extentHeight = PatHeight;
-        if (smCharInfo.wPlayClass[1]) extentHeight = (extentHeight * smCharInfo.wPlayClass[1]) >> FLOATNS;
-        if (extentHeight < 44 * fONE) extentHeight = 44 * fONE;
-        RECT extent;
-        POINT extentCenter;
-        Priston::Render::projectedGeometry.SetCameraPosi(CameraPosi.x, CameraPosi.y, CameraPosi.z,
-            CameraAngle.x, CameraAngle.y, CameraAngle.z);
-        const int reach = extentHeight >> (FLOATNS - 1);
-        const bool onScreen = Priston::Render::projectedGeometry.GetRect2D(pX, pY + (extentHeight >> 1), pZ,
-            extentHeight * 4, extentHeight * 4, &extent, &extentCenter) > 0 ?
-            extent.right >= 0 && extent.left <= WinSizeX && extent.bottom >= 0 && extent.top <= WinSizeY :
-            dDist < reach * reach;
-        EvaluateModels(angle, ActorAnimationInterval(dDist, onScreen));
+        const int interval = ShownAnimationInterval(dDist);
+        {
+            const Priston::Render::Profiling::CpuDurationScope scope(Priston::Render::Profiling::ProjectedCpuSample(
+                Priston::Render::Profiling::ProjectedCpuSection::ActorEvaluateModels));
+            EvaluateModels(angle, interval);
+        }
         const double presentationScale = Priston::Render::projectedGeometry.ObjectVertexScale ? Priston::Render::projectedGeometry.ObjectVertexScale / 256.0 : 1;
         if (PatDispMode & DISP_MODE_PATMAIN)
             RendSucess += renderDevice.DrawModel(BodyModel->model, *BodyPose, BodyModel->directory,
