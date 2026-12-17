@@ -30,6 +30,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | Q3 | `6535f2f` | Materiais do Assa carregam só as próprias texturas; o registro vale enquanto o grupo de materiais for o mesmo (Serial) |
 | Q5 | `c7eac28` | A seleção de personagem carrega no primeiro Init do login, não antes da abertura |
 | Q6 | — | Descartado: o dono não precisa do ícone de carregamento; nenhum cliente de referência tem o loadimg.bmp |
+| B2 | `5dbc0b7` | Vazamento do tom do Shield Strike/Soul Sucker para todos os atores seguintes corrigido (causa provável dos personagens vermelhos; confirmar no jogo) |
 
 ## 1. Decisões do dono
 
@@ -61,7 +62,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | # | Item | Evidência | Esforço |
 |---|---|---|---|
 | B1 | **Feito** (`05d7ca2`). Login em debug e banimento de 24 h. `bin/Client/hotuk.ini:9` traz a linha mestra (`DebugMode=0x100`, que o filtro de IP não zera); o cliente envia `smTRANSCODE_ADMINMODE` e o servidor aceita `AdminMode=1` pela palavra do cliente. Correção: o cliente não declara debug, o servidor decide e avisa; `ADMINMODE` forjado mantém log e bloqueio. Antes, tirar o `quit` de `fileread.cpp:970-975` (modelo sem `.inx`) | `fileread.cpp:3025-3063`, `WinMain.cpp:484-510`, `OnSever.cpp:23094-23109, 31139-31198` | M |
-| B2 | Personagens vermelhos, causa não confirmada. Mais provável: a tinta de gameplay (`AttackAnger`, `sAddColorEffect`) somada em luz linear no caminho de exterior (`stage.frag:392`), mais o vazamento de `cr/cg/cb` em `drawTool` (`ActorRender.cpp:662-668, 713-716`). Triagem: `DevRenderDebugView=albedo`, depois `lighting`, tirar o cursor do alvo, `LocalProbes=off` | relatório dos bugs | P a M |
+| B2 | **Feito** (`5dbc0b7`). Personagens vermelhos, causa não confirmada. Mais provável: a tinta de gameplay (`AttackAnger`, `sAddColorEffect`) somada em luz linear no caminho de exterior (`stage.frag:392`), mais o vazamento de `cr/cg/cb` em `drawTool` (`ActorRender.cpp:662-668, 713-716`). Triagem: `DevRenderDebugView=albedo`, depois `lighting`, tirar o cursor do alvo, `LocalProbes=off` | relatório dos bugs | P a M |
 | B3 | **Feito** (`39e2e69`). Handler de billing antigo com o código `720417` reescreve a lista de IPs admin e derruba o servidor: remover `RecvOpenLivePacket` | `openlive.cpp:110-131`, `OnSever.cpp:24081` | P |
 | B4 | **Feito** (`39e2e69`). Envio de fragmento de registro lê 12 bytes além do pacote (`length + 32` com cabeçalho de 20) | `record.cpp:146`, `record.h:190-196` | P |
 | B5 | **Feito** (`39e2e69`). Formato vindo de arquivo com overflow em `CurseFilter.cpp:80, 119, 155, 188` (e os 4 C4477); `wsprintf` com texto do jogador como formato em `/couple` (`OnSever.cpp:18019`); `GetConfigWord` lê além do fim (`fileread.cpp:109-128`); `MonitorProc` devolve `LONG` (`record.cpp:5535`) | relatório dos warnings | P |
@@ -191,6 +192,26 @@ header).
 | W7 | Código morto: cerca de 15 mil linhas (`USE_PROSTONTALE`, blocos comentados), `DllServer.cpp`, voice chat, DirectSound, `src/WinInt` (thread de download com IP fixo), macOS, macros nunca definidas, migrações de esquema v1→v2 | M |
 | W8 | 53 testes de gameplay desligados por padrão: ligar `PRISTON_BUILD_GAMEPLAY_TESTS` nos presets; testes que somem sem fixture passam a falhar; `drops.py` não enxerga 11 linhas do catálogo com comentário antes do nome | P |
 | W9 | Preset `windows-vulkan` ainda declara "Visual Studio 17 2022" | P |
+
+## 10b. SIMD (transversal às Fases 4 a 8)
+
+O código já tem uma área própria para isso: `src/core/CpuFeatures.h/.cpp` detecta a CPU (arquitetura, núcleos, SSE a
+SSE4.2, AVX, AVX2, FMA, BMI, NEON) e escolhe um `SimdBackend`, e `src/core/GameMath.cpp` despacha o produto de matrizes
+fixas para SSE4.1 com `PRISTON_ENABLE_X86_SIMD` (`docs/engine/math-matrix-fixedpoint.md`). A CPU de desenvolvimento
+(i9-11900K) tem AVX-512. Os kernels novos usam esse despacho em tempo de execução, escritos uma vez por largura como o
+`PristonSimd` do Etervale (Vector128/256/512), com caminho escalar e NEON.
+
+| # | Item | Esforço |
+|---|---|---|
+| X1 | `CpuFeatures` detecta AVX-512 (F, BW, DQ, VL, e o suporte do sistema operacional pelo XCR0) e o `SimdBackend` ganha AVX2 e AVX-512 | P |
+| X2 | Um despacho comum (tabela de ponteiros escolhida uma vez em `InitializeCpuFeatures`) para os kernels abaixo, com teste de igualdade contra o escalar | P/M |
+| X3 | Animação (A3): produto de matrizes afins em `double` com SSE2/AVX2/AVX-512, mesma ordem de soma e sem FMA, bit a bit igual ao escalar (pontos de ataque e disparo vêm daí) | M |
+| X4 | Texturas (L8): conversão BGR(A)→RGBA, mips e tabelas sRGB com AVX2/AVX-512, saída idêntica byte a byte | M |
+| X5 | Servidor (S1, S2): as varreduras de distância sobre os vetores compactos de jogadores e monstros em SIMD, preservando a ordem por slot e o primeiro encontrado | M |
+| X6 | Efeitos e partículas: transformação das faces dos emissores e das sprites em lote (A6, A8) | M |
+
+Matemática que alimenta regra de jogo (`GetRadian2D`, `GetDistance`, pontos de encaixe) só muda de caminho se o
+resultado for o mesmo bit a bit; a contração em FMA fica desligada nesses kernels.
 
 ## 11. Fase 9 — Lacunas de funcionalidade
 
