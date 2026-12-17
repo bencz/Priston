@@ -4,6 +4,7 @@
 #include "game/world/Stage.h"
 #include "game/actors/progression/Experience.h"
 #include "core/Random.h"
+#include <chrono>
 #include <cstdint>
 #include <algorithm>
 #include <climits>
@@ -73,6 +74,7 @@
 #include "ChangeJob5QuestServer.h"
 #include "EliteQuestServer.h"
 #include "NextDeadline.h"
+#include "TickMetrics.h"
 #include "game/quests/ChangeJob3Quest.h"
 #include "game/quests/FuryOfPhantomQuest.h"
 #include "data/FixedNpcFile.h"
@@ -10325,9 +10327,19 @@ static DWORD FpsTime;
 
 
 //플레이 메인 루프
+// The tick's timings, reported to game.log every kTickReportSeconds.
+static Priston::ServerTickMetrics rsTickMetrics;
+static constexpr double kTickReportSeconds = 60.0;
+
+static double rsMillisecondsSince( std::chrono::steady_clock::time_point start )
+{
+	return std::chrono::duration<double, std::milli>( std::chrono::steady_clock::now()-start ).count();
+}
+
 int srPlayMain()
 {
 	int cnt;
+	static std::chrono::steady_clock::time_point reportStart = std::chrono::steady_clock::now();
 
 	cnt = 0;
 
@@ -10347,15 +10359,32 @@ int srPlayMain()
 			break;
 		}
 
+		// FrameSkipTimer is this tick's scheduled time until it moves on to the next one.
+		rsTickMetrics.Add( Priston::ServerTickMetrics::StartDelay ,
+			static_cast<double>( static_cast<std::int32_t>( GetCurrentTime()-FrameSkipTimer ) ) );
+		const auto tickStart = std::chrono::steady_clock::now();
 		FrameSkipTimer += FpsTime;
-		if ( AutoPlayServer ) srAutoPlayMain();
+		if ( AutoPlayServer ) {
+			const auto start = std::chrono::steady_clock::now();
+			srAutoPlayMain();
+			rsTickMetrics.Add( Priston::ServerTickMetrics::AutoPlay , rsMillisecondsSince( start ) );
+		}
+		const auto transStart = std::chrono::steady_clock::now();
 		srAutoTransPlay();
+		rsTickMetrics.Add( Priston::ServerTickMetrics::TransPlay , rsMillisecondsSince( transStart ) );
 		rsChangeJob5QuestUpdate();
 		rsEliteQuestUpdate();
 		rsUpdateTalaria();
 		if ( LoginServer ) srBillingMain();		//빌링 처리 함수
+		rsTickMetrics.Add( Priston::ServerTickMetrics::Tick , rsMillisecondsSince( tickStart ) );
 
 		cnt++;
+	}
+
+	const double windowMilliseconds = rsMillisecondsSince( reportStart );
+	if ( windowMilliseconds>=kTickReportSeconds*1000.0 ) {
+		Utils_Log( LOG_GAME , "%s" , rsTickMetrics.Report( windowMilliseconds/1000.0 ).c_str() );
+		reportStart = std::chrono::steady_clock::now();
 	}
 
 	//크리티칼 섹션 해제
@@ -24963,7 +24992,11 @@ static LRESULT APIENTRY WndProc(HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam
 
 		case SWM_RECVSUCCESS:
 			//채팅데이타 클라이언트로 전송
-			RecvMessage( (smTHREADSOCK *)wParam );
+			{
+				const auto start = std::chrono::steady_clock::now();
+				RecvMessage( (smTHREADSOCK *)wParam );
+				rsTickMetrics.Add( Priston::ServerTickMetrics::Message , rsMillisecondsSince( start ) );
+			}
 			break;
 
 		case WM_CLOSE:

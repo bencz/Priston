@@ -204,6 +204,11 @@ int srPlayMain()
 - The frame-skip loop catches up if the OS delayed delivery; it runs as many ticks as needed to stay at 70 fps, capped at 140 iterations to prevent runaway spirals.
 - All game-state mutation is wrapped in `cSerSection` (`EnterCriticalSection` / `LeaveCriticalSection`), the single global critical section declared at `OnSever.cpp:503`.
 - `AutoPlayServer` is set from `rsServerConfig.AutoPlayer` at `InitAll` (`OnSever.cpp:11136`).  When false, monster AI ticks do not run (pure relay-server mode).
+- Every tick feeds `rsTickMetrics` (`Priston::ServerTickMetrics`, `src/Server/TickMetrics.h`): how late it started
+  against its schedule (`FrameSkipTimer`, before it moves on), the whole tick, and `srAutoPlayMain` and
+  `srAutoTransPlay` within it; the WndProc adds each `RecvMessage` (`SWM_RECVSUCCESS`), which runs between ticks on the
+  same thread. Every 60 s (`kTickReportSeconds`) `game.log` gets `Server ticks over <s> s:` and one line per kind with
+  the count, mean, p50, p95, p99 and max in milliseconds (nearest-rank percentiles), and the windows start over.
 
 ---
 

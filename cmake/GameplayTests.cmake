@@ -251,3 +251,8 @@ if(TARGET PristonServer)
             WORKING_DIRECTORY "${PRISTON_TEST_SERVER_DIR}" TIMEOUT 60)
     endforeach()
 endif()
+
+add_executable(PristonServerTickMetricsTests "${PROJECT_SOURCE_DIR}/tests/ServerTickMetricsTests.cpp")
+target_include_directories(PristonServerTickMetricsTests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(PristonServerTickMetricsTests PRIVATE PristonBuildOptions)
+add_test(NAME server-tick-metrics COMMAND PristonServerTickMetricsTests)
