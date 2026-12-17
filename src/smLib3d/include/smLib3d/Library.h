@@ -245,6 +245,9 @@ public:
 	// Takes the evaluation of a pose whose model has the same evaluation (SameEvaluation): its local, world and skin
 	// matrices, without sampling again.
 	void AdoptEvaluation(const Pose &other);
+	// Changes whenever the pose's matrices change, to a value no other pose had (a copy keeps its source's value
+	// with its matrices).
+	std::uint64_t Revision() const noexcept { return revision_; }
 
 private:
 	void EvaluateLocal(Index clip, double seconds, bool loop, std::optional<double> rotationEnd);
@@ -260,6 +263,7 @@ private:
 	// normalPalette_ holds the current evaluation's inverses.
 	mutable bool normalPaletteValid_ = false;
 	Matrix rootTransform_;
+	std::uint64_t revision_ = 0;
 };
 
 }

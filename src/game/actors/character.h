@@ -142,6 +142,19 @@ public:
     std::optional<smLib3d::Pose> BodyPose, HeadPose, TalkPose;
     // The head's pose equals the body's at one frame (one skeleton and its tracks): it takes the body's evaluation.
     bool HeadSharesBodyPose{false};
+    // What EvaluateModels last showed: the poses' revisions after it, the ticks sampled, the root and the speech
+    // overlay. Equal inputs evaluate nothing; a held sampling (EvaluateModels' interval) only moves the root.
+    struct ShownPoses
+    {
+        std::uint64_t body = 0, head = 0;
+        int bodyTicks = 0, headTicks = 0;
+        DWORD frame = 0;
+        const smMOTIONINFO *motion = nullptr;
+        smLib3d::Matrix root;
+        std::optional<double> rotationEnd;
+        bool talking = false;
+        DWORD talkFrame = 0;
+    } Shown;
     std::vector<smLib3d::Index> BodyTalkNodes, HeadTalkNodes;
 
     smCHARTOOL HvLeftHand{}, HvRightHand{};
@@ -576,7 +589,9 @@ public:
         std::shared_ptr<const Priston::Assets::CharacterModel> head = {},
         ModelLoadMode mode = ModelLoadMode::Replacement);
     void BindModelSockets();
-    void EvaluateModels(const POINT3D &rotation);
+    // interval: animation ticks (4800 a second) the shown sampling may lag the actor's frame by while its motion goes
+    // on; the root follows the actor every call. Gameplay queries (GetNodeTransform) never read these poses.
+    void EvaluateModels(const POINT3D &rotation, int interval = 0);
     bool GetNodeTransform(smLib3d::Index node, int ticks, const POINT3D &rotation,
         smLib3d::Matrix &world);
     bool GetNodeTransform(smLib3d::Pose &pose, smLib3d::Index node, int ticks,

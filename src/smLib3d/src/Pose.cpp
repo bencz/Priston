@@ -1,6 +1,7 @@
 #include <smLib3d/Library.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <limits>
 #include "ImportSupport.h"
@@ -124,6 +125,12 @@ Quaternion Sample(const std::vector<RotationKey> &keys, const std::vector<Rotati
 			previous.value.w * a + out.w * b + next->value.w * c + in.w * d});
 	}
 	return Slerp(previous.value, next->value, (time - previous.time) / (next->time - previous.time));
+}
+
+std::uint64_t NextPoseRevision() noexcept
+{
+	static std::atomic<std::uint64_t> next{0};
+	return next.fetch_add(1, std::memory_order_relaxed) + 1;
 }
 
 Matrix Sample(const std::vector<MatrixSegment> &segments, double time, Matrix fallback,
@@ -457,6 +464,7 @@ void Pose::AdoptEvaluation(const Pose &other)
 		normalPalette_ = other.normalPalette_;
 	}
 	rootTransform_ = other.rootTransform_;
+	revision_ = NextPoseRevision();
 }
 
 const std::vector<Matrix> &Pose::InverseSkinMatrices() const
@@ -490,6 +498,7 @@ void Pose::UpdateWorld()
 		palette_[nodeIndex] = Multiply(world_[nodeIndex], node.inverseBind);
 	}
 	normalPaletteValid_ = false;
+	revision_ = NextPoseRevision();
 }
 
 void Pose::SetRootTransform(const Matrix &transform)

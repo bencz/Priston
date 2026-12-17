@@ -162,11 +162,12 @@ namespace Render
 			const smLib3d::Pose &pose,
 			const POINT3D &lightDirection,
 			double presentationScale,
-			DWORD renderTime)
+			DWORD renderTime,
+			ActorInstancePalette *instance)
 	{
 		Profiling::CpuDurationScope prepareTime(frameMetrics_.Enabled() ? &actorPrepareMs_ : nullptr);
 		return resource.UpdateAsset(backend_.Device(), backend_.Context(), source, pose,
-			lightDirection, presentationScale, renderTime, &textureCache_);
+			lightDirection, presentationScale, renderTime, &textureCache_, instance);
 	}
 
 	bool ModernRenderSystem::UpdateActorTextures(ModernActorResources &resource, DWORD renderTime)

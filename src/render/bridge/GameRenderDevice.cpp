@@ -260,6 +260,7 @@ struct BridgeState
             Priston::Render::BatchLodState lodState;
             std::chrono::steady_clock::time_point lodClock{};
             DWORD lastFrame = 0;
+            Priston::Render::ActorInstancePalette palette;
         };
         std::unordered_map<const smLib3d::Pose*, Instance> instances;
         ~ModelEntry() { if(lodJob) lodJob->Cancel(); }
@@ -2049,16 +2050,19 @@ bool RenderDevice::DrawModel(const std::shared_ptr<const smLib3d::Model>& model,
         POINT3D lightDirection{};
         smGetRendLightVect(&lightDirection);
         const DWORD time = static_cast<DWORD>(GetCurrentTime());
-        if(!impl_->Modern().UpdateActorResources(entry.resources, entry.mesh, pose, lightDirection, presentationScale, time))
-            return false;
         // A pose that lives for one draw has no identity across frames: no LOD
-        // fade state and no previous pose for motion vectors.
+        // fade state, no previous pose for motion vectors and no skinning state.
         if(backdrop || !persistentPose)
         {
+            if(!impl_->Modern().UpdateActorResources(entry.resources, entry.mesh, pose, lightDirection, presentationScale, time))
+                return false;
             SubmitActorResource(entry.resources, camera, cameraAngle, anchor, backdrop, time, blend);
             return true;
         }
         auto &instance = entry.instances[&pose];
+        if(!impl_->Modern().UpdateActorResources(entry.resources, entry.mesh, pose, lightDirection, presentationScale, time,
+            &instance.palette))
+            return false;
         instance.lastFrame = impl_->flipCount;
         const auto lod = AdvanceLodView(instance.lodState, instance.lodClock);
         // The pose identifies the instance across frames for its motion vectors.

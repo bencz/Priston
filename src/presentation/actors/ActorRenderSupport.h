@@ -18,3 +18,7 @@ int GetProjPosi(int& x3d, int& y3d, int& z3d, POINT3D* CameraPosi, POINT3D* Came
 // its back bone times this offset, a source RotateY by angle 2250 then a move of 10 along source
 // Z, drawn 1000 fixed units higher.
 smLib3d::Matrix ShamanPhantomOffset();
+// Animation ticks (4800 a second) an actor's shown pose may lag its frame by (smCHAR::EvaluateModels), from its squared
+// distance to the camera in world units: 30 samples a second beyond 512 units or off screen, 15 beyond 1024 units or
+// off screen beyond 512 (its shadow may still show).
+int ActorAnimationInterval(int distance, bool onScreen);

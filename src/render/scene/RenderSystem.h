@@ -132,7 +132,8 @@ namespace Render
 			const smLib3d::Pose &pose,
 			const POINT3D &lightDirection,
 			double presentationScale,
-			DWORD renderTime);
+			DWORD renderTime,
+			ActorInstancePalette *instance = nullptr);
 		bool UpdateActorTextures(ModernActorResources &resource, DWORD renderTime);
 
 

@@ -15,6 +15,7 @@
 #include "render/scene/ProjectedGeometry.h"
 #include "network/transport/smwsock.h"
 #include "game/actors/character.h"
+#include "presentation/actors/ActorRenderSupport.h"
 #include "assets/models/PatternCache.h"
 #include "app/sinLinkHeader.h"
 #include "game/skills/SkillCodes.h"
@@ -316,6 +317,61 @@ void LoadComposedCharacter()
 }
 }
 
+bool SameWorld(const std::vector<smLib3d::Matrix> &a, const std::vector<smLib3d::Matrix> &b)
+{
+    return a.size() == b.size() && std::equal(a.begin(), a.end(), b.begin(),
+        [](const smLib3d::Matrix &x, const smLib3d::Matrix &y) { return x.values == y.values; });
+}
+
+// EvaluateModels evaluates nothing for inputs it already shows; within its interval the held sampling follows the
+// actor's root with the bits a full evaluation of the held ticks there gives; speech and a longer advance sample again.
+void ShownPoseReuse()
+{
+    RequireActor(ActorAnimationInterval(100 * 100, true) == 0 && ActorAnimationInterval(600 * 600, true) == 160 &&
+        ActorAnimationInterval(1100 * 1100, true) == 320 && ActorAnimationInterval(100 * 100, false) == 160 &&
+        ActorAnimationInterval(600 * 600, false) == 320, "Animation intervals changed with distance or visibility");
+    auto actor = std::make_unique<smCHAR>();
+    actor->OnStageField = -1;
+    actor->SetModels(ActorModel(2));
+    actor->pX = 10 * fONE; actor->pY = 20 * fONE; actor->pZ = 30 * fONE;
+    actor->frame = 2400;
+    actor->EvaluateModels({}, 160);
+    const auto shown = actor->BodyPose->Revision();
+    actor->EvaluateModels({}, 160);
+    RequireActor(actor->BodyPose->Revision() == shown, "Inputs already shown were evaluated again");
+
+    actor->frame = 2500;
+    actor->pX += 5 * fONE;
+    actor->EvaluateModels({}, 160);
+    const auto held = actor->BodyPose->World();
+    RequireActor(actor->BodyPose->Revision() != shown && held[1](0, 3) == 17,
+        "A held sampling did not follow the actor's root, or sampled again");
+    actor->Shown = {};
+    actor->frame = 2400;
+    actor->EvaluateModels({});
+    RequireActor(SameWorld(actor->BodyPose->World(), held),
+        "A held sampling at a new root differs from a full evaluation of its ticks there");
+
+    actor->frame = 2560;
+    actor->EvaluateModels({}, 160);
+    const auto advanced = actor->BodyPose->World();
+    RequireActor(advanced[1](0, 3) != 17, "An advance of the whole interval kept the held sampling");
+    actor->Shown = {};
+    actor->EvaluateModels({});
+    RequireActor(SameWorld(actor->BodyPose->World(), advanced), "A sampling after the interval differs from a full one");
+
+    RequireActor(actor->AutoChangeTalkMotion(TALK_MOTION_FILE) == 1, "Talk metadata was not bound");
+    actor->TalkFrame = 2400;
+    actor->EvaluateModels({}, 160);
+    actor->frame = 2600;
+    actor->EvaluateModels({}, 160);
+    const auto talking = actor->BodyPose->World();
+    actor->Shown = {};
+    actor->EvaluateModels({});
+    RequireActor(SameWorld(actor->BodyPose->World(), talking) && talking[1](0, 3) != advanced[1](0, 3),
+        "A speaking actor held its sampling");
+}
+
 int RunActorModelTests()
 {
     DeferredEquipmentPose();
@@ -323,6 +379,7 @@ int RunActorModelTests()
     NpcSharedMotionState();
     InitialMotionOrder();
     LoadComposedCharacter();
+    ShownPoseReuse();
     const auto model = ActorModel(2);
     auto actor = std::make_unique<smCHAR>();
     actor->OnStageField = -1;

@@ -129,7 +129,7 @@ void smCHAR::SetModels(std::shared_ptr<const Priston::Assets::CharacterModel> bo
     }
 }
 
-void smCHAR::EvaluateModels(const POINT3D &rotation)
+void smCHAR::EvaluateModels(const POINT3D &rotation, int interval)
 {
     if (!BodyPose) return;
     const Priston::Render::Profiling::CpuDurationScope scope(Priston::Render::Profiling::ProjectedCpuSample(
@@ -140,15 +140,8 @@ void smCHAR::EvaluateModels(const POINT3D &rotation)
     const std::optional<double> rotationEnd = FrameInfo.EndFrame > 0 ?
         std::optional<double>(FrameInfo.EndFrame / 4800.0) : std::nullopt;
     const int bodyTicks = BodyModel->durationTicks > int(frame) ? frame : 80;
-    EvaluateCharacterPose(*BodyPose, bodyTicks, root, rotationEnd);
-    if (HeadPose)
-    {
-        const int headTicks = HeadModel->durationTicks > int(frame) ? frame : 80;
-        if (HeadSharesBodyPose && headTicks == bodyTicks)
-            HeadPose->AdoptEvaluation(*BodyPose);
-        else
-            EvaluateCharacterPose(*HeadPose, headTicks, root, rotationEnd);
-    }
+    const int headTicks = HeadPose && HeadModel->durationTicks > int(frame) ? frame : 80;
+    smLib3d::Index talkClip = smLib3d::NoIndex;
     if (TalkPose && TalkFrame)
     {
         const auto &animations = TalkPose->Source().Data().animations;
@@ -156,12 +149,54 @@ void smCHAR::EvaluateModels(const POINT3D &rotation)
         if (clip >= animations.size() || TalkFrame / 4800.0 >= animations[clip].duration)
             TalkFrame = 0;
         else if (lpTalkMotionInfo && lpTalkMotionInfo->State)
-        {
-            TalkPose->Evaluate(clip, TalkFrame / 4800.0, false);
-            BodyPose->ApplyOverlay(*TalkPose, BodyTalkNodes);
-            if (HeadPose) HeadPose->ApplyOverlay(*TalkPose, HeadTalkNodes);
-        }
+            talkClip = clip;
     }
+    const bool talking = talkClip != smLib3d::NoIndex;
+    const bool kept = BodyPose->Revision() == Shown.body && (!HeadPose || HeadPose->Revision() == Shown.head) &&
+        rotationEnd == Shown.rotationEnd && talking == Shown.talking && (!talking || TalkFrame == Shown.talkFrame);
+    const bool sameRoot = root.values == Shown.root.values;
+    if (kept && sameRoot && bodyTicks == Shown.bodyTicks && headTicks == Shown.headTicks) return;
+    const auto record = [&] {
+        Shown.body = BodyPose->Revision();
+        Shown.head = HeadPose ? HeadPose->Revision() : 0;
+        Shown.root = root;
+    };
+    if (kept && !talking && interval > 0 && MotionInfo == Shown.motion && frame >= Shown.frame &&
+        frame - Shown.frame < DWORD(interval))
+    {
+        BodyPose->SetRootTransform(root);
+        if (HeadPose)
+        {
+            if (HeadSharesBodyPose && Shown.headTicks == Shown.bodyTicks)
+                HeadPose->AdoptEvaluation(*BodyPose);
+            else
+                HeadPose->SetRootTransform(root);
+        }
+        record();
+        return;
+    }
+    EvaluateCharacterPose(*BodyPose, bodyTicks, root, rotationEnd);
+    if (HeadPose)
+    {
+        if (HeadSharesBodyPose && headTicks == bodyTicks)
+            HeadPose->AdoptEvaluation(*BodyPose);
+        else
+            EvaluateCharacterPose(*HeadPose, headTicks, root, rotationEnd);
+    }
+    if (talking)
+    {
+        TalkPose->Evaluate(talkClip, TalkFrame / 4800.0, false);
+        BodyPose->ApplyOverlay(*TalkPose, BodyTalkNodes);
+        if (HeadPose) HeadPose->ApplyOverlay(*TalkPose, HeadTalkNodes);
+    }
+    record();
+    Shown.bodyTicks = bodyTicks;
+    Shown.headTicks = headTicks;
+    Shown.frame = frame;
+    Shown.motion = MotionInfo;
+    Shown.rotationEnd = rotationEnd;
+    Shown.talking = talking;
+    Shown.talkFrame = talking ? TalkFrame : 0;
 }
 
 bool smCHAR::GetNodeTransform(smLib3d::Index node, int ticks, const POINT3D &rotation,

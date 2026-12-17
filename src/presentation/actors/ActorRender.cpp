@@ -51,6 +51,13 @@
 
 // smLib3d swaps source Y and Z and transposes, so the source turn about Y is about Z here and the
 // move along source Z is along Y.
+int ActorAnimationInterval(int distance, bool onScreen)
+{
+    constexpr int nearRange = 512 * 512, farRange = 1024 * 1024;
+    if (distance >= farRange || (!onScreen && distance >= nearRange)) return 320;
+    return distance >= nearRange || !onScreen ? 160 : 0;
+}
+
 smLib3d::Matrix ShamanPhantomOffset()
 {
     const double angle = smLib3d::AngleRadians(2250);
@@ -556,7 +563,21 @@ int smCHAR::Draw()
 
 	//거리별 메쉬 정밀도 변경해 가며 렌더링
     {
-        EvaluateModels(angle);
+        // The hit rectangle grown to four times its size each way bounds what the model draws beyond it (weapons,
+        // wings, attachments); a centre behind the camera hides a body farther than twice its height.
+        int extentHeight = PatHeight;
+        if (smCharInfo.wPlayClass[1]) extentHeight = (extentHeight * smCharInfo.wPlayClass[1]) >> FLOATNS;
+        if (extentHeight < 44 * fONE) extentHeight = 44 * fONE;
+        RECT extent;
+        POINT extentCenter;
+        Priston::Render::projectedGeometry.SetCameraPosi(CameraPosi.x, CameraPosi.y, CameraPosi.z,
+            CameraAngle.x, CameraAngle.y, CameraAngle.z);
+        const int reach = extentHeight >> (FLOATNS - 1);
+        const bool onScreen = Priston::Render::projectedGeometry.GetRect2D(pX, pY + (extentHeight >> 1), pZ,
+            extentHeight * 4, extentHeight * 4, &extent, &extentCenter) > 0 ?
+            extent.right >= 0 && extent.left <= WinSizeX && extent.bottom >= 0 && extent.top <= WinSizeY :
+            dDist < reach * reach;
+        EvaluateModels(angle, ActorAnimationInterval(dDist, onScreen));
         const double presentationScale = Priston::Render::projectedGeometry.ObjectVertexScale ? Priston::Render::projectedGeometry.ObjectVertexScale / 256.0 : 1;
         if (PatDispMode & DISP_MODE_PATMAIN)
             RendSucess += renderDevice.DrawModel(BodyModel->model, *BodyPose, BodyModel->directory,

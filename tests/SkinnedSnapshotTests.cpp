@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <memory>
+#include <vector>
 #include <stdexcept>
 
 class smCHAR;
@@ -89,11 +90,60 @@ void TestSkinnedGeometryOutlivesActorResource(ModernRenderBackend &backend)
     Require(lease.expired(), "releasing the final skinned snapshot lease did not delete GPU objects");
 }
 
+// Two instances of one model take turns in its resource: an instance whose pose, light and scale did not change gets
+// its palette, bounds and revision back, and a pose the resource already shows builds nothing again.
+void TestInstancePalettes(ModernRenderBackend &backend)
+{
+    auto model = MakeModel();
+    ActorFrameMesh mesh;
+    mesh.InitializeAsset(model, {});
+    smLib3d::Pose first(model), second(model);
+    first.SetRootTransform(BuildModelTransform(POINT3D{fONE, 0, 0}, POINT3D{}, 1));
+    second.SetRootTransform(BuildModelTransform(POINT3D{0, 4 * fONE, 0}, POINT3D{0, 512, 0}, 2));
+    const POINT3D light = {0, fONE, 0};
+    ModernActorResources resource, fresh;
+    ActorInstancePalette firstState, secondState;
+    const auto update = [&](smLib3d::Pose &pose, ActorInstancePalette *state, const POINT3D &direction) {
+        Require(resource.UpdateAsset(backend.Device(), backend.Context(), mesh, pose, direction, 1, 0, nullptr, state),
+            "instance pose update failed");
+    };
+    const auto palette = [](const ModernActorResources &from) {
+        return std::vector<float>(from.PaletteData(), from.PaletteData() + from.BoneCount() * kSkinningPaletteFloats);
+    };
+    update(first, &firstState, light);
+    const auto firstRevision = resource.PoseRevision();
+    const auto firstPalette = palette(resource);
+    const MeshBatch firstBounds = resource.SkinnedBatches().front();
+    update(first, &firstState, light);
+    Require(resource.PoseRevision() == firstRevision, "an unchanged pose built its palette again");
+    update(second, &secondState, light);
+    Require(resource.PoseRevision() != firstRevision && palette(resource) != firstPalette,
+        "another instance's pose did not replace the palette");
+    update(first, &firstState, light);
+    const auto &restored = resource.SkinnedBatches().front();
+    Require(resource.PoseRevision() == firstRevision && palette(resource) == firstPalette &&
+        restored.hasBounds == firstBounds.hasBounds &&
+        std::equal(restored.boundsMin, restored.boundsMin + 3, firstBounds.boundsMin) &&
+        std::equal(restored.boundsMax, restored.boundsMax + 3, firstBounds.boundsMax),
+        "an instance did not get its palette, bounds and revision back");
+    first.SetRootTransform(BuildModelTransform(POINT3D{3 * fONE, 0, 0}, POINT3D{}, 1));
+    update(first, &firstState, light);
+    Require(resource.PoseRevision() != firstRevision, "a moved pose kept its previous palette");
+    Require(fresh.UpdateAsset(backend.Device(), backend.Context(), mesh, first, light, 1, 0, nullptr) &&
+        palette(resource) == palette(fresh), "a rebuilt instance palette differs from a fresh resource's");
+    const auto movedRevision = resource.PoseRevision();
+    update(first, &firstState, POINT3D{fONE, 0, 0});
+    Require(resource.PoseRevision() != movedRevision, "a changed light kept the previous palette");
+    resource.Shutdown();
+    fresh.Shutdown();
+}
+
 void Run(Priston::Platform::NativeWindowHandle window)
 {
     ModernRenderBackend backend;
     Require(backend.Initialize(window, 32, 32, false), "backend initialization failed");
     TestSkinnedGeometryOutlivesActorResource(backend);
+    TestInstancePalettes(backend);
     backend.Shutdown();
 }
 } // namespace

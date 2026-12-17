@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <set>
 #include <cstring>
 #include <filesystem>
 #include <iostream>
@@ -221,6 +222,29 @@ void NodeTransformsMatchFullPose()
             adopted.SkinMatrices()[node].values == evaluated.SkinMatrices()[node].values &&
             adopted.InverseSkinMatrices()[node].values == evaluated.InverseSkinMatrices()[node].values,
             "An adopted evaluation differs from the head's own");
+
+    // A pose's revision changes with every change of its matrices, to a value no other pose had; a copy keeps it.
+    std::vector<std::uint64_t> revisions{body.Revision(), adopted.Revision(), evaluated.Revision()};
+    const auto changed = [&](const smLib3d::Pose &pose) {
+        const bool fresh = std::find(revisions.begin(), revisions.end(), pose.Revision()) == revisions.end();
+        revisions.push_back(pose.Revision());
+        return fresh;
+    };
+    Require(std::set<std::uint64_t>(revisions.begin(), revisions.end()).size() == revisions.size(),
+        "Two poses share a revision");
+    body.Evaluate(0, 0.5, root, false);
+    Require(changed(body), "An evaluation kept the pose's revision");
+    body.SetRootTransform(root);
+    Require(changed(body), "A root transform kept the pose's revision");
+    adopted.AdoptEvaluation(body);
+    Require(changed(adopted), "An adopted evaluation kept the pose's revision");
+    body.SetNodeWorldTransform(1, body.World()[1]);
+    Require(changed(body), "A node constraint kept the pose's revision");
+    const smLib3d::Pose other(models[0]);
+    body.Blend(other, 0.5);
+    Require(changed(body), "A blend kept the pose's revision");
+    const smLib3d::Pose copy = body;
+    Require(copy.Revision() == body.Revision(), "A copy changed the revision of the same matrices");
 }
 
 int RunAnimationSkillTests()

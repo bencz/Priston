@@ -243,7 +243,23 @@ transform. A head built on the body's skeleton (the same nodes, hierarchy, rest
 and bind transforms and the same shared tracks, `Pose::SameEvaluation`, decided
 once in `SetModels`) takes the body's evaluation at the same ticks
 (`Pose::AdoptEvaluation`, 0.45 microseconds) instead of sampling it again (13);
-its speech overlay applies after, as before. Speech is a name-mapped **replacement of local transforms**;
+its speech overlay applies after, as before.
+
+`EvaluateModels` remembers what it last showed (`smCHAR::Shown`: the poses'
+`Pose::Revision` after it, the ticks, root, motion window and speech frame);
+the same inputs evaluate nothing. Its `interval` lets the shown sampling lag the
+actor's frame while the same motion goes on: within it only the root follows
+the actor (`SetRootTransform`, the bits a full evaluation of the held ticks at
+that root gives, about half its cost), and nothing at all for an actor that does
+not move. `ActorAnimationInterval` gives 30 samples a second beyond 512 world
+units or off screen, 15 beyond 1024 units or off screen beyond 512, every frame
+otherwise; speech always samples. Off screen is the actor's hit rectangle grown
+four times each way missing the window, or a centre behind the camera farther
+than twice the body's height. Gameplay queries never read these poses: sockets,
+attack points and effects evaluate their own node chain at the actor's tick
+(`GetNodeTransform`).
+
+Speech is a name-mapped **replacement of local transforms**;
 unmatched body/head nodes retain their base animation. Imported speech has
 ordinary `source` and replacement `talk` clips; see the
 [speech import contract](smd-smb-v2-format.md#speech-and-portrait-evaluation).
@@ -405,6 +421,15 @@ invalidate shadow caches even when the actor anchor has not moved.
 The same nonzero `ActorResources::PoseRevision()` accompanies the copied world
 and shadow palettes. It identifies immutable palette contents, not an actor
 pointer, animation frame number or GPU binding.
+
+`UpdateAsset` rebuilds the deformation or palette only when the pose's
+`Pose::Revision`, the light direction or the presentation scale differ from the
+ones the resource last built from (an unchanged pose costs 0.2 microseconds
+instead of 4.4). The instances of one model share its resource in the bridge, so
+each instance keeps an `ActorInstancePalette`: the palette, skinning parameters,
+batch bounds and render revision its pose last produced. A draw of an unchanged
+instance after another instance's restores them instead of building the palette
+and bounds again, and keeps its revision.
 
 Before the world's passes record in parallel, `CompleteWorld` lists every pose
 the world snapshots and the shadow submissions draw, and the previous frame's

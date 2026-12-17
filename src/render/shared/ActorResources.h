@@ -9,6 +9,23 @@
 
 namespace Priston::Render
 {
+// The skinning state an instance's pose last produced in a resource the instances of one model share: a draw whose
+// pose, light and scale did not change restores it instead of building the palette and bounds again.
+struct ActorInstancePalette
+{
+    struct Bounds
+    {
+        bool valid = false;
+        float minimum[3] = {}, maximum[3] = {};
+    };
+    std::uint64_t pose = 0, topology = 0, revision = 0;
+    POINT3D light{};
+    double scale = 0;
+    std::vector<float> palette;
+    ActorSkinningParameters parameters;
+    std::vector<Bounds> bounds;
+};
+
 // Selected geometry, pose uploads, CPU fallback and texture leases have one owner.
 // Backend supplies concrete GPU resources; dispatch is resolved at compile time.
 template <class Backend> class ActorResources
@@ -91,12 +108,14 @@ template <class Backend> class ActorResources
         skinEligible_ = false;
         topologyRevision_ = poseRevision_ = 0;
         skinningParameters_ = {};
+        source_ = {};
     }
 
     // Full topology/material submission; immutable frame snapshots keep prior buffers alive.
     bool UpdateDynamic(Device *device, Context *context, const ActorFrameMesh &mesh, DWORD renderTime,
                        TextureCache *textureCache)
     {
+        source_ = {};
         if (!device || !context || !mesh_.UpdateDynamic(device, context, mesh))
             return false;
         skinned_ = false;
@@ -110,6 +129,7 @@ template <class Backend> class ActorResources
                         TextureCache *textureCache, bool deformationChanged = true)
     {
         if (!device || !context) return false;
+        source_ = {};
         if (mesh.AssetTopologyRevision() != topologyRevision_) topologyRevision_ = 0;
         skinned_ = false;
         if (!deformationChanged && !mesh_.Empty())
@@ -123,9 +143,11 @@ template <class Backend> class ActorResources
         return UpdateTextures(device, context, mesh_.Batches(), renderTime, textureCache, initializeTextures);
     }
 
+    // A pose, light and scale the resource already shows build nothing again; with an instance, its last skinning
+    // state comes back while the other instances of the model take turns in the resource.
     bool UpdateAsset(Device *device, Context *context, ActorFrameMesh &source, const smLib3d::Pose &pose,
                      const POINT3D &lightDirection, double presentationScale, DWORD renderTime,
-                     TextureCache *textureCache, bool deformationChanged = true)
+                     TextureCache *textureCache, ActorInstancePalette *instance = nullptr)
     {
         if (!device || !context || source.Empty()) return false;
         if (!source.AssetSource() || source.AssetSource().get() != &pose.Source())
@@ -157,19 +179,62 @@ template <class Backend> class ActorResources
             topologyRevision_ = source.AssetTopologyRevision();
         }
         skinned_ = skinEligible_;
+        const SourceKey key{pose.Revision(), lightDirection, presentationScale};
+        const bool deformationChanged = topologyChanged || !(source_ == key);
         if (!skinned_)
         {
-            if (topologyChanged || deformationChanged || mesh_.Empty())
+            if (deformationChanged || mesh_.Empty())
                 source.UpdateAssetPose(pose, &lightDirection, presentationScale);
-            return UpdateDeformed(device, context, source, renderTime, textureCache,
-                topologyChanged || deformationChanged);
+            if (!UpdateDeformed(device, context, source, renderTime, textureCache, deformationChanged))
+                return false;
+            source_ = key;
+            return true;
         }
-        if (topologyChanged || deformationChanged)
+        if (deformationChanged)
         {
-            BuildSkinningPalette(pose, nodes_, paletteData_, lightDirection, presentationScale,
-                skinningParameters_);
-            skinnedBounds_.Update(paletteData_, skinnedBatches_, skinningParameters_.origin);
-            poseRevision_ = ++nextPoseRevision_;
+            if (instance && instance->pose == key.pose && instance->topology == topologyRevision_ &&
+                SameLight(instance->light, lightDirection) && instance->scale == presentationScale &&
+                instance->bounds.size() == skinnedBatches_.size())
+            {
+                paletteData_ = instance->palette;
+                skinningParameters_ = instance->parameters;
+                for (std::size_t index = 0; index < skinnedBatches_.size(); ++index)
+                {
+                    auto &batch = skinnedBatches_[index];
+                    const auto &bounds = instance->bounds[index];
+                    batch.hasBounds = bounds.valid;
+                    std::copy(bounds.minimum, bounds.minimum + 3, batch.boundsMin);
+                    std::copy(bounds.maximum, bounds.maximum + 3, batch.boundsMax);
+                }
+                poseRevision_ = instance->revision;
+            }
+            else
+            {
+                BuildSkinningPalette(pose, nodes_, paletteData_, lightDirection, presentationScale,
+                    skinningParameters_);
+                skinnedBounds_.Update(paletteData_, skinnedBatches_, skinningParameters_.origin);
+                poseRevision_ = ++nextPoseRevision_;
+                if (instance)
+                {
+                    instance->pose = key.pose;
+                    instance->topology = topologyRevision_;
+                    instance->light = lightDirection;
+                    instance->scale = presentationScale;
+                    instance->palette = paletteData_;
+                    instance->parameters = skinningParameters_;
+                    instance->revision = poseRevision_;
+                    instance->bounds.resize(skinnedBatches_.size());
+                    for (std::size_t index = 0; index < skinnedBatches_.size(); ++index)
+                    {
+                        const auto &batch = skinnedBatches_[index];
+                        auto &bounds = instance->bounds[index];
+                        bounds.valid = batch.hasBounds;
+                        std::copy(batch.boundsMin, batch.boundsMin + 3, bounds.minimum);
+                        std::copy(batch.boundsMax, batch.boundsMax + 3, bounds.maximum);
+                    }
+                }
+            }
+            source_ = key;
         }
         return UpdateTextures(device, context, skinnedBatches_, renderTime, textureCache, topologyChanged);
     }
@@ -187,6 +252,23 @@ template <class Backend> class ActorResources
     }
 
   private:
+    static bool SameLight(const POINT3D &a, const POINT3D &b)
+    {
+        return a.x == b.x && a.y == b.y && a.z == b.z;
+    }
+    // The pose, light and scale the resource's deformation or palette was last built from.
+    struct SourceKey
+    {
+        std::uint64_t pose = 0;
+        POINT3D light{};
+        double scale = 0;
+        bool operator==(const SourceKey &other) const
+        {
+            return pose == other.pose && SameLight(light, other.light) && scale == other.scale;
+        }
+    };
+    SourceKey source_;
+
     // A replaced texture set is requested under the other owner token before the
     // previous set is released, so textures shared by both stay resident (asset
     // textures prepared off-thread would otherwise be dropped and prepared again).
