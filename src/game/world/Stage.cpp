@@ -152,12 +152,14 @@ Stage::Stage(std::shared_ptr<const smLib3d::Model> model, std::filesystem::path 
     ready_ = true;
 }
 
-Stage::~Stage() { if (releaseCallback) releaseCallback(this); }
+// A stage without a model was never given to the renderer (a stage built on a job, before its publication): it has
+// nothing to release there, and its loading thread must not reach the renderer.
+Stage::~Stage() { if (releaseCallback && model_) releaseCallback(this); }
 
 void Stage::Reset(std::shared_ptr<const smLib3d::Model> model, std::filesystem::path directory, Content content)
 {
     Stage next(std::move(model), std::move(directory), content);
-    if (releaseCallback) releaseCallback(this);
+    if (releaseCallback && model_) releaseCallback(this);
     model_.swap(next.model_); directory_.swap(next.directory_);
     std::swap(ready_, next.ready_);
     std::swap(mapRectangle_, next.mapRectangle_);

@@ -1,3 +1,6 @@
+#include "core/jobs/JobSystem.h"
+#include <memory>
+#include <atomic>
 #include "game/world/Stage.h"
 #include "assets/models/PatternCache.h"
 #include "render/scene/RenderMesh.h"
@@ -321,6 +324,119 @@ void InitStageLoader()
 }
 
 //배경을 읽어 온다
+namespace
+{
+// Makes a loaded stage one of the two field stages: the second slot beside lpSecondField when that holds the first,
+// else the first. A stage whose reference field no longer holds a slot (a neighbour built while the player moved on)
+// is released.
+Priston::World::Stage *PublishStage( sFIELD *lpField , sFIELD *lpSecondField , Priston::World::Stage *lpstg )
+{
+	bool published = false;
+	Utils_Log( LOG_GAME, "Stage loaded: %s", lpField->szName );
+	Utils_LogTimeline( "stage loaded" );
+
+	++StageCollisionGeneration;
+	if ( lpSecondField && lpSecondField==StageField[0] )
+	{
+		published = true;
+		if ( smGameStage[1] ) 
+			delete smGameStage[1];
+		smGameStage[1] = lpstg;
+		StageField[1] = lpField;
+		LoadFieldMap( 1, lpField , lpstg );				//필드맵 로딩
+	}
+	else
+	{
+		if ( !lpSecondField || lpSecondField==StageField[1] )
+		{
+			published = true;
+			if ( smGameStage[0] ) 
+				delete smGameStage[0];
+			smGameStage[0] = lpstg;
+			StageField[0] = lpField;
+			LoadFieldMap( 0, lpField , lpstg );			//필드맵 로딩
+		}
+	}
+
+
+	if ( StageField[0] ) 
+		lstrcpy( szGameStageName[0] , StageField[0]->szName );
+
+	if ( StageField[1] ) 
+		lstrcpy( szGameStageName[1] , StageField[1]->szName );
+
+
+	DWORD	dwTime = GetCurrentTime();
+
+	if ( dwLastRecvGameServerTime && dwLastRecvGameServerTime<dwTime ) 
+		dwLastRecvGameServerTime=dwTime;
+	if ( dwLastRecvGameServerTime2 && dwLastRecvGameServerTime2<dwTime ) 
+		dwLastRecvGameServerTime2 = dwTime;
+	if ( dwLastRecvGameServerTime3 && dwLastRecvGameServerTime3<dwTime ) 
+		dwLastRecvGameServerTime3 = dwTime;
+	if ( dwLastRecvGameServerTime4 && dwLastRecvGameServerTime4<dwTime ) 
+		dwLastRecvGameServerTime4 = dwTime;
+
+	if ( AreaServerMode )
+	{
+		//지연 서버 데드락확인 시간 보정
+		if ( lpWSockServer_Area[0] ) lpWSockServer_Area[0]->dwDeadLockTime = dwTime;
+		if ( lpWSockServer_Area[1] ) lpWSockServer_Area[1]->dwDeadLockTime = dwTime;
+	}
+
+	if ( !published )
+	{
+		delete lpstg;
+		return nullptr;
+	}
+	return lpstg;
+}
+
+// A neighbouring field's stage built on a job: its geometry and collision (LoadStage), then its props.
+struct PendingStage
+{
+	sFIELD *field = nullptr;
+	sFIELD *second = nullptr;
+	std::unique_ptr<Priston::World::Stage> stage;
+	Priston::Jobs::JobHandle job;
+	std::shared_ptr<std::atomic<bool>> built;
+	bool texturesRead = false;
+};
+PendingStage pendingStage;
+
+void BuildStage( Priston::World::Stage &stage , sFIELD *lpField , const smLib3d::AseStageLighting &lighting ,
+	std::atomic<bool> &built )
+{
+	if ( !Priston::World::LoadStage( stage , lpField->szName , lighting ) || !stage.Ready() )
+		return;
+	char szBuff[128];
+	for( int cnt=0;cnt<lpField->StgObjCount;cnt++ )
+	{
+		const int Bip = lpField->GetStageObjectName( cnt , szBuff );
+		if ( szBuff[0] ) {
+			if ( Bip )
+				Priston::World::LoadStageObject( stage.Objects(), szBuff , szBuff );
+			else
+				Priston::World::LoadStageObject( stage.Objects(), szBuff );
+		}
+	}
+	built = true;
+}
+
+void DiscardPendingStage()
+{
+	if ( pendingStage.stage )
+		Priston::Jobs::JobSystem::Instance().Wait( pendingStage.job );
+	pendingStage = {};
+}
+
+// The pending stage of lpField, finished now (its job waited for, its textures made resident).
+Priston::World::Stage *FinishPendingStageOf( sFIELD *lpField )
+{
+	return pendingStage.stage && pendingStage.field==lpField ? MainPendingStage( true ) : nullptr;
+}
+}
+
 Priston::World::Stage *LoadStageFromField( sFIELD *lpField , sFIELD *lpSecondField )
 {
 	Priston::World::Stage *lpstg;
@@ -335,6 +451,9 @@ Priston::World::Stage *LoadStageFromField( sFIELD *lpField , sFIELD *lpSecondFie
 		return smGameStage[0];
 	if ( lpField==StageField[1] ) 
 		return smGameStage[1];
+
+	if ( Priston::World::Stage *pending = FinishPendingStageOf( lpField ) )
+		return pending;
 
 	Utils_LogTimeline( "stage load start" );
 	lpstg = new Priston::World::Stage;
@@ -372,60 +491,67 @@ Priston::World::Stage *LoadStageFromField( sFIELD *lpField , sFIELD *lpSecondFie
 		ReadTextures();
 		renderDevice.PreloadStage(*lpstg);
 	}
-	Utils_Log( LOG_GAME, "Stage loaded: %s", szStageFile );
-	Utils_LogTimeline( "stage loaded" );
-
-	++StageCollisionGeneration;
-	if ( lpSecondField && lpSecondField==StageField[0] )
-	{
-		if ( smGameStage[1] ) 
-			delete smGameStage[1];
-		smGameStage[1] = lpstg;
-		StageField[1] = lpField;
-		LoadFieldMap( 1, lpField , lpstg );				//필드맵 로딩
-	}
-	else
-	{
-		if ( !lpSecondField || lpSecondField==StageField[1] )
-		{
-			if ( smGameStage[0] ) 
-				delete smGameStage[0];
-			smGameStage[0] = lpstg;
-			StageField[0] = lpField;
-			LoadFieldMap( 0, lpField , lpstg );			//필드맵 로딩
-		}
-	}
-
-
-	if ( StageField[0] ) 
-		lstrcpy( szGameStageName[0] , StageField[0]->szName );
-
-	if ( StageField[1] ) 
-		lstrcpy( szGameStageName[1] , StageField[1]->szName );
-
-
-	DWORD	dwTime = GetCurrentTime();
-
-	if ( dwLastRecvGameServerTime && dwLastRecvGameServerTime<dwTime ) 
-		dwLastRecvGameServerTime=dwTime;
-	if ( dwLastRecvGameServerTime2 && dwLastRecvGameServerTime2<dwTime ) 
-		dwLastRecvGameServerTime2 = dwTime;
-	if ( dwLastRecvGameServerTime3 && dwLastRecvGameServerTime3<dwTime ) 
-		dwLastRecvGameServerTime3 = dwTime;
-	if ( dwLastRecvGameServerTime4 && dwLastRecvGameServerTime4<dwTime ) 
-		dwLastRecvGameServerTime4 = dwTime;
-
-	if ( AreaServerMode )
-	{
-		//지연 서버 데드락확인 시간 보정
-		if ( lpWSockServer_Area[0] ) lpWSockServer_Area[0]->dwDeadLockTime = dwTime;
-		if ( lpWSockServer_Area[1] ) lpWSockServer_Area[1]->dwDeadLockTime = dwTime;
-	}
-
-	return lpstg;
+	return PublishStage( lpField , lpSecondField , lpstg );
 }
 
-//배경을 읽어 온다 
+void RequestStageFromField( sFIELD *lpField , sFIELD *lpSecondField )
+{
+	if ( !lpField || lpField==StageField[0] || lpField==StageField[1] )
+		return;
+	if ( pendingStage.stage )
+	{
+		if ( pendingStage.field==lpField )
+			return;
+		DiscardPendingStage();
+	}
+	pendingStage.field = lpField;
+	pendingStage.second = lpSecondField;
+	pendingStage.stage = std::make_unique<Priston::World::Stage>();
+	pendingStage.built = std::make_shared<std::atomic<bool>>( false );
+	const smLib3d::AseStageLighting lighting{{smConfig.MapLightVector.x, smConfig.MapLightVector.y, smConfig.MapLightVector.z},
+		smConfig.MapBright, smConfig.MapContrast};
+	Priston::World::Stage *stage = pendingStage.stage.get();
+	auto built = pendingStage.built;
+	Utils_LogTimeline( "neighbour stage load start" );
+	pendingStage.job = Priston::Jobs::JobSystem::Instance().Submit( [stage, lpField, lighting, built] {
+		BuildStage( *stage , lpField , lighting , *built );
+	}, Priston::Jobs::Priority::Normal );
+}
+
+Priston::World::Stage *MainPendingStage( bool wait )
+{
+	if ( !pendingStage.stage )
+		return nullptr;
+	if ( wait )
+		Priston::Jobs::JobSystem::Instance().Wait( pendingStage.job );
+	else if ( !pendingStage.job.Done() )
+		return nullptr;
+	if ( !*pendingStage.built )
+	{
+		char szBuff[128];
+		wsprintf( szBuff , "Stage Loading Error ( %s )", pendingStage.field->szName );
+		Record_ClinetLogFile( szBuff );
+		pendingStage = {};
+		return nullptr;
+	}
+	if ( renderDevice.IsDevice() )
+	{
+		if ( !pendingStage.texturesRead )
+		{
+			ReadTextures();
+			pendingStage.texturesRead = true;
+		}
+		if ( !renderDevice.PreloadStage( *pendingStage.stage , wait ) && !wait )
+			return nullptr;
+	}
+	sFIELD *lpField = pendingStage.field;
+	sFIELD *lpSecondField = pendingStage.second;
+	Priston::World::Stage *lpstg = pendingStage.stage.release();
+	pendingStage = {};
+	Priston::Assets::PreloadFieldModels( lpField->szName );
+	return PublishStage( lpField , lpSecondField , lpstg );
+}
+
 Priston::World::Stage *LoadStageFromField2( sFIELD *lpField , sFIELD *lpSecondField )
 {
 	Priston::World::Stage *lpstg;
@@ -621,6 +747,7 @@ void InitStage()
 
 void CloseStage()
 {
+	DiscardPendingStage();
 
 	//if( smStage ) delete smStage;
 

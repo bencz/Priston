@@ -2750,7 +2750,7 @@ void RenderDevice::SetRenderDiagnosticsEnabled(bool enabled)
 int RenderDevice::GetScreenWidth() const { return impl_->width; }
 int RenderDevice::GetScreenHeight() const { return impl_->height; }
 
-bool RenderDevice::PreloadStage(Priston::World::Stage &stage)
+bool RenderDevice::PreloadStage(Priston::World::Stage &stage, bool wait)
 {
     if (!impl_->initialized || !stage.Model()) return false;
     try
@@ -2768,6 +2768,7 @@ bool RenderDevice::PreloadStage(Priston::World::Stage &stage)
             return ready;
         };
         if (preload()) return true;
+        if (!wait) return false;
         // Loading waits for the stage's prepared textures instead of letting them pop in.
         impl_->Modern().FinishAssetTextures();
         return preload();

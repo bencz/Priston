@@ -764,10 +764,10 @@ sFIELD	*PlayNearGateField( sFIELD *lpsField , sFIELD *lpsField2 , int x, int y, 
 
 	//해당 게이트의 필드를 읽어 온다
 	if ( NearFields[0] ) {
-		LoadStageFromField( NearFields[0] , lpsField );
+		RequestStageFromField( NearFields[0] , lpsField );
 	}
 	else {
-		LoadStageFromField( NearFields[1] , lpsField2 );
+		RequestStageFromField( NearFields[1] , lpsField2 );
 	}
 
 	return NearField;
@@ -943,6 +943,7 @@ int FieldCheckCount = 0;
 int FieldMain( int x, int y, int z )
 {
 	FieldCheckCount++;
+	MainPendingStage( false );
 
 	//return	TRUE;
 	if ( (FieldCheckCount&0x3F)==0 )

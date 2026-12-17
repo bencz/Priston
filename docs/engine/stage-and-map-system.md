@@ -468,6 +468,16 @@ not a success boolean. Field callers use `Ready()` to detect load failure.
 `LoadStageFromField` and `LoadStageFromField2` in `app/playmain.cpp` preserve the
 two field slots (`smGameStage[2]`), existing field reuse/retirement order and
 subsequent ordered prop loads. They preload again after props are attached.
+A neighbouring field approached through a gate is not loaded in the game loop:
+`RequestStageFromField` builds its stage (`LoadStage` with the same bake inputs,
+then its props) on a job, one at a time; a request for another field waits for
+and drops the previous one. `FieldMain` calls `MainPendingStage(false)` every
+frame, which on the game thread reads the new textures (`ReadTextures`), asks
+the device for them (`PreloadStage(stage, false)`) and publishes the stage into
+its slot (`PublishStage`) only once they are resident. `LoadStageFromField` of
+a requested field waits for its job and its textures instead of loading it
+again; a stage whose reference field left the slots meanwhile is released. A
+stage without a model (still on its job) never calls the renderer's release.
 Opening and login loaders use default bake settings; opening also attaches its
 camera and prop resources. Server `STG_AREA::LoadStage` uses the same native CPU
 loader with defaults, then performs its existing spawn/configuration loading;

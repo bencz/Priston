@@ -141,8 +141,9 @@ Global array: `sFIELD sField[FIELD_MAX]` (`FIELD_MAX=256`), initialized to zero 
 for the nearest gate not already connected to the other loaded field. Logic:
 - If both fields find a nearby gate (ambiguous), returns NULL — no action.
 - If neither finds one, returns NULL — no action.
-- If exactly one side finds a gate, calls `LoadStageFromField(nearField, thatSide)` to swap the
-  adjacent slot.
+- If exactly one side finds a gate, calls `RequestStageFromField(nearField, thatSide)`: the stage
+  builds on a job and `MainPendingStage` publishes it into the adjacent slot on a later frame (see
+  [stage and map system](../engine/stage-and-map-system.md#client-and-server-integration)).
 
 Proximity distance constant: `DIST_TRANSLEVEL_CONNECT = 0x120000` (confirmed: `src/game/actors/character.h:31`; formula `((64*12)^2)*2 = 18874368 = 0x120000`). Additional guard: `abs(dx) < 16384` and
 `abs(dz) < 16384`.

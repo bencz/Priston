@@ -238,7 +238,9 @@ public:
     int GetScreenHeight() const;
 
     bool PreloadTexture(const Priston::Render::TextureReference* texture);
-    bool PreloadStage(Priston::World::Stage &stage);
+    // Requests the stage's textures; with wait, returns once they are resident (loading waits instead of popping
+    // in), else reports whether they are.
+    bool PreloadStage(Priston::World::Stage &stage, bool wait = true);
     bool DrawModel(const std::shared_ptr<const smLib3d::Model>& model, const smLib3d::Pose& pose,
         const std::filesystem::path& directory, const POINT3D& anchor,
         const POINT3D& camera, const POINT3D& cameraAngle, bool backdrop = false,

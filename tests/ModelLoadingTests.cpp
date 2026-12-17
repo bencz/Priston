@@ -3,7 +3,14 @@
 #include "assets/models/FieldModels.h"
 #include "core/GameUnits.h"
 #include "game/world/Stage.h"
+#ifndef _W_SERVER
+#include "platform/Types.h"
+#include "app/sinLinkHeader.h"
+#include "game/world/field.h"
+#include "app/playmain.h"
+#endif
 #include <chrono>
+#include <random>
 #include <vector>
 #include <thread>
 #include <iterator>
@@ -257,10 +264,12 @@ int RunModelLoadingTests()
             std::filesystem::remove(std::filesystem::path(name).replace_extension(".inx"), error);
             return decoded;
         };
+        // The client and server runs of this test share the directory: each takes its own names.
+        const auto run = std::to_string(std::random_device{}());
         std::vector<std::string> names;
         for (int thread = 0; thread < 8; ++thread)
         {
-            names.push_back("decode-thread-" + std::to_string(thread) + ".ini");
+            names.push_back("decode-" + run + "-" + std::to_string(thread) + ".ini");
             std::ofstream output(names.back(), std::ios::binary);
             output << text;
         }
@@ -336,6 +345,35 @@ int RunModelLoadingTests()
     if (!Priston::World::LoadStage(terrain, terrainFile) || !terrain.Model() ||
         terrain.GetHeight(0, 0) != 6 * fONE)
         throw std::runtime_error("Default client terrain load lost rendering or changed collision");
+#ifndef _W_SERVER
+    {
+        // A neighbouring field's stage builds on a job: the request publishes nothing, the game thread publishes the
+        // built stage, and loading a requested field takes the job's stage instead of loading it again.
+        const auto previous = std::filesystem::current_path();
+        std::filesystem::current_path(PRISTON_TEST_CLIENT_ROOT);
+        sFIELD nearField{}, otherField{};
+        std::strcpy(nearField.szName, "Field\\Boss\\Boss.ase");
+        std::strcpy(otherField.szName, "Field\\Boss\\Boss.ase");
+        RequestStageFromField(&nearField, nullptr);
+        if (StageField[0] || smGameStage[0])
+            throw std::runtime_error("A stage request published its stage before it was built");
+        Priston::World::Stage *first = MainPendingStage(true);
+        if (!first || !first->Ready() || smGameStage[0] != first || StageField[0] != &nearField)
+            throw std::runtime_error("The game thread did not publish the stage built on a job");
+        RequestStageFromField(&otherField, &nearField);
+        Priston::World::Stage *second = LoadStageFromField(&otherField, &nearField);
+        if (!second || smGameStage[1] != second || StageField[1] != &otherField || MainPendingStage(false))
+            throw std::runtime_error("Loading a requested field did not take the stage built on its job");
+        RequestStageFromField(&nearField, nullptr);
+        if (MainPendingStage(true))
+            throw std::runtime_error("A request for a published field built its stage again");
+        delete smGameStage[0];
+        delete smGameStage[1];
+        smGameStage[0] = smGameStage[1] = nullptr;
+        StageField[0] = StageField[1] = nullptr;
+        std::filesystem::current_path(previous);
+    }
+#endif
     std::cout << "Model loading preserves role-specific image policy and shared game data.\n";
     return 0;
 }

@@ -239,6 +239,11 @@ extern DWORD	dwNextWarpDelay;	//워프 딜레이
 /////////////////////// playmain.cpp 선언 ////////////////////////
 //배경을 읽어 온다 ( 쓰레드 사용 )
 Priston::World::Stage *LoadStageFromField( sFIELD *lpField , sFIELD *lpSecondField );
+// A neighbouring field's stage built on a job (geometry, collision, props); MainPendingStage publishes it on the game
+// thread once built and its textures are resident. LoadStageFromField of that field finishes it at once.
+void RequestStageFromField( sFIELD *lpField , sFIELD *lpSecondField );
+// Publishes the pending stage when ready (with wait, waits for it); the published stage, or null.
+Priston::World::Stage *MainPendingStage( bool wait );
 //배경을 읽어 온다 
 Priston::World::Stage *LoadStageFromField2( sFIELD *lpField , sFIELD *lpSecondField );
 

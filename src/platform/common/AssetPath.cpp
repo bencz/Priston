@@ -51,7 +51,8 @@ FILE* OpenFile(const std::filesystem::path& path, const char* mode)
 }
 }
 
-namespace { char DataDirectory[128]; }
+// Each thread's own: model metadata decodes on worker threads.
+namespace { thread_local char DataDirectory[128]; }
 
 char *SetDirectoryFromFile(char *filename)
 {
