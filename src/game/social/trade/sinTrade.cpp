@@ -6139,6 +6139,7 @@ int cAGING::sinSendAgingItem()
 int cCRAFTITEM::sinRecvCraftItem(sCRAFTITEM_SERVER *pCraftItem_Server)
 {
 	memcpy(&sCraftItem_Recv , pCraftItem_Server , sizeof(sCRAFTITEM_SERVER));
+	ClearItemImages( sCraftItem_Recv.DesCraftItem );
 	
 	return TRUE;
 }
@@ -6147,6 +6148,7 @@ int cCRAFTITEM::sinRecvCraftItem(sCRAFTITEM_SERVER *pCraftItem_Server)
 int cAGING::sinRecvAgingItem(sCRAFTITEM_SERVER *pCraftItem_Server)
 {
 	memcpy(&sAging_Recv , pCraftItem_Server , sizeof(sCRAFTITEM_SERVER));
+	ClearItemImages( sAging_Recv.DesCraftItem );
 	
 	return TRUE;
 }
@@ -6922,6 +6924,7 @@ int cMIXTURERESET::sinSendMixtureItemReset()
 int	cMIXTURERESET::sinRecvMixtureItemReset(sMIXTURE_RESET_ITEM_SERVER *pMixtureResetItem)
 {
 	memcpy(&sMixtureReset_Recv ,pMixtureResetItem, sizeof(sMIXTURE_RESET_ITEM_SERVER));
+	ClearItemImages( sMixtureReset_Recv.DesMixtureResetItem );
 
 	return TRUE;
 }
@@ -7481,6 +7484,7 @@ int CSmeltingItem::sinSendSmeltingItem()
 int CSmeltingItem::sinRecvSmeltingItem( sSMELTINGITEM_SERVER *pSmeltingItem_Server )
 {
 	memcpy(&sSmeltingItem_Recv ,pSmeltingItem_Server, sizeof(sSMELTINGITEM_SERVER));
+	ClearItemImages( sSmeltingItem_Recv.DesSmeltingItem );
     
 	return TRUE;
 }
@@ -8094,6 +8098,7 @@ int CManufacture::sinSendManufactureItem()
 int CManufacture::sinRecvManufactureItem( SManufactureItem_Server *pManufactureItem_Server )
 {
 	memcpy(&g_sManufactureItem_Recv, pManufactureItem_Server, sizeof(SManufactureItem_Server));
+	ClearItemImages( g_sManufactureItem_Recv.DesManufactureItem );
 	return TRUE;
 }
 

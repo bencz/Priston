@@ -101,11 +101,6 @@ int DecodeCompress( BYTE *lpSrcData , BYTE *lpDestData , int dCount )
 }
 
 
-int DecodeCompress( BYTE *lpSrcData , BYTE *lpDestData )
-{
-	return DecodeCompress(lpSrcData, lpDestData, 0x7FFFF);
-}
-
 //데이타 압축 ( Z/NZ 방식 )
 int EecodeCompress( BYTE *lpSrcData , BYTE *lpDestData , int size )
 {

@@ -1469,6 +1469,7 @@ int cSHOP::SendBuyItemToServer(sITEM *pItem , int ItemCount )
 	TransBuyShopItem.size = sizeof(TRANS_BUY_SHOPITEM);
 	TransBuyShopItem.ItemCount = ItemCount;
 	memcpy( &TransBuyShopItem.sItem , pItem , sizeof(sITEM) );
+	ClearItemImages( TransBuyShopItem.sItem );
     dwBuyItemServerTime = 0;
     if (smWsockDataServer && smWsockDataServer->Send2(
             reinterpret_cast<char*>(&TransBuyShopItem), TransBuyShopItem.size, TRUE))

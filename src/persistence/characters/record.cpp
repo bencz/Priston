@@ -1093,7 +1093,7 @@ int	ConvertItem_Server150(TRANS_RECORD_DATA *lpTransRecordData )
 
 	for( cnt=0;cnt<lpTransRecordData->ItemCount;cnt++ ) {
 		//압축 데이타 해독 ( Z/NZ 방식 )
-		DecodeCompress( (BYTE *)lpRecItem , (BYTE *)&sRecordItem[cnt] );
+		DecodeCompress( (BYTE *)lpRecItem , (BYTE *)&sRecordItem[cnt] , sizeof(sRecordItem[cnt]) );
 		rsReformItem_Server( &sRecordItem[cnt].sItemInfo );					//아이템 신규 인증
 		lpRecItem += ((int *)lpRecItem)[0];
 	}
@@ -5311,7 +5311,8 @@ int CheckWareHouseData( char *szFile )
 	else
 		return FALSE;
 	
-	DecodeCompress( (BYTE *)&TransWareHouse.Data , (BYTE *)&WareHouse );
+	DecodeCompress( (BYTE *)&TransWareHouse.Data , (BYTE *)&WareHouse , sizeof(WareHouse) );
+	ClearItemImages( WareHouse.WareHouseItem );
 
 	if ( WareHouse.Weight[0]>WareHouse.Weight[1] || WareHouse.Money>=RECORD_MONEY_LIMIT ) {
 

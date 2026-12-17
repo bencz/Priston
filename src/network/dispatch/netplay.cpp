@@ -2557,7 +2557,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 			lpItemInfo = new sITEMINFO[ lpTransSellItem->ItemCounter ];
 			lpBuff = (BYTE *)pData->Buff+sizeof(smTRANS_SELL_ITEM);
 			for( cnt=0;cnt<lpTransSellItem->ItemCounter;cnt++) {
-				lpBuff += DecodeCompress( lpBuff , (BYTE *)&lpItemInfo[cnt] );
+				lpBuff += DecodeCompress( lpBuff , (BYTE *)&lpItemInfo[cnt] , sizeof(sITEMINFO) );
 			}
 
 			delete lpItemInfo;
@@ -8134,6 +8134,7 @@ int SendTradeItem( sTRADE *lpTrade , DWORD dwSender )
 	}
 
 	memcpy( &sTradeBuff , lpTrade , sizeof( sTRADE ) );
+	ClearItemImages( sTradeBuff.TradeItem );
 
 	//물약갯수 비교
 	PotionError = ComparePotion();
@@ -8175,7 +8176,8 @@ int SendTradeItem( sTRADE *lpTrade , DWORD dwSender )
 int RecvTradeItems( TRANS_TRADEITEMS *lpTransTradeItems , sTRADE *lpTrade )
 {
 	//압축 데이타 해독 ( Z/NZ 방식 )
-	DecodeCompress( lpTransTradeItems->TradeBuff , (BYTE *)lpTrade );
+	DecodeCompress( lpTransTradeItems->TradeBuff , (BYTE *)lpTrade , sizeof(sTRADE) );
+	ClearItemImages( lpTrade->TradeItem );
 	memcpy( &TransLastRecvTrade , lpTransTradeItems , lpTransTradeItems->size );		//받은 트레이드 데이타 임시 복사
 	return TRUE;
 }
@@ -8341,7 +8343,7 @@ int RecvTradeSucessKey( TRANS_TRADE_ITEMKEY *lpTransTradeItemKey , sTRADE *lpTra
 
 	if ( TransLastRecvTrade.code ) {
 		//마지막 받은 데이타로 압축 데이타 다시 해독 ( Z/NZ 방식 )
-		DecodeCompress( TransLastRecvTrade.TradeBuff , (BYTE *)&sChkTrade );
+		DecodeCompress( TransLastRecvTrade.TradeBuff , (BYTE *)&sChkTrade , sizeof(sChkTrade) );
 		for( cnt=0;cnt<MAX_TRADE_ITEM;cnt++) {
 			memcpy( &lpTrade->TradeItem[cnt].sItemInfo , &sChkTrade.TradeItem[cnt].sItemInfo , sizeof(sITEMINFO) );
 		}
@@ -8648,7 +8650,10 @@ int	SaveWareHouse( sWAREHOUSE *lpWareHouse , TRANS_WAREHOUSE *lpTransWareHouse )
 	}
 
 
-	CompSize = EecodeCompress( (BYTE *)lpWareHouse , (BYTE *)TransWareHouse.Data , sizeof(sWAREHOUSE) , sizeof( sITEM )*100 );
+	static sWAREHOUSE WareHouseOut;
+	memcpy( &WareHouseOut , lpWareHouse , sizeof(sWAREHOUSE) );
+	ClearItemImages( WareHouseOut.WareHouseItem );
+	CompSize = EecodeCompress( (BYTE *)&WareHouseOut , (BYTE *)TransWareHouse.Data , sizeof(sWAREHOUSE) , sizeof( sITEM )*100 );
 
 
 	//용량 첵크
@@ -8759,7 +8764,7 @@ int	LoadWareHouse( TRANS_WAREHOUSE *lpTransWareHouse , sWAREHOUSE *lpWareHouse ,
 		return TRUE;
 	}
 
-	DecodeCompress( (BYTE *)lpTransWareHouse->Data , (BYTE *)&WareHouseCheck );
+	DecodeCompress( (BYTE *)lpTransWareHouse->Data , (BYTE *)&WareHouseCheck , sizeof(WareHouseCheck) );
 
 	dwChkSum = 0;
 
@@ -8776,6 +8781,7 @@ int	LoadWareHouse( TRANS_WAREHOUSE *lpTransWareHouse , sWAREHOUSE *lpWareHouse ,
 		}
 
 		memcpy( lpWareHouse , &WareHouseCheck , sizeof(sWAREHOUSE) );
+		ClearItemImages( lpWareHouse->WareHouseItem );
 
 		CompWareHouseMoney = lpWareHouse->Money;	//창고가 열렸을때와 닫혔을때의 돈의 차를 검사하기 위한 변수
 
@@ -8898,9 +8904,11 @@ int SendCraftItemToServer( void *lpsCraftItem_Send )
 
 	lpCraftItem_Send->size = sizeof(sCRAFTITEM_SERVER);
 	lpCraftItem_Send->code = smTRANSCODE_CRAFTITEM;
+	sCRAFTITEM_SERVER Out = *lpCraftItem_Send;
+	ClearItemImages( Out.DesCraftItem );
 
 	if ( smWsockDataServer ) {
-		return smWsockDataServer->Send2( (char *)lpCraftItem_Send , lpCraftItem_Send->size , TRUE );
+		return smWsockDataServer->Send2( (char *)&Out , Out.size , TRUE );
 	}
 
 	return FALSE;
@@ -8914,9 +8922,11 @@ int SendWingItemToServer( void *lpsCraftItem_Send )
 
 	lpCraftItem_Send->size = sizeof(sCRAFTITEM_SERVER);
 	lpCraftItem_Send->code = smTRANSCODE_WINGITEM;
+	sCRAFTITEM_SERVER Out = *lpCraftItem_Send;
+	ClearItemImages( Out.DesCraftItem );
 
 	if ( smWsockDataServer ) {
-		return smWsockDataServer->Send2( (char *)lpCraftItem_Send , lpCraftItem_Send->size , TRUE );
+		return smWsockDataServer->Send2( (char *)&Out , Out.size , TRUE );
 	}
 
 	return FALSE;
@@ -8931,9 +8941,11 @@ int SendAgingItemToServer( void *lpsCraftItem_Send )
 
 	lpCraftItem_Send->size = sizeof(sCRAFTITEM_SERVER);
 	lpCraftItem_Send->code = smTRANSCODE_AGINGITEM;
+	sCRAFTITEM_SERVER Out = *lpCraftItem_Send;
+	ClearItemImages( Out.DesCraftItem );
 
 	if ( smWsockDataServer ) {
-		return smWsockDataServer->Send2( (char *)lpCraftItem_Send , lpCraftItem_Send->size , TRUE );
+		return smWsockDataServer->Send2( (char *)&Out , Out.size , TRUE );
 	}
 
 	return FALSE;
@@ -11034,7 +11046,7 @@ int	Recv_MyShopItemList( TRANS_TRADEITEMS *lpTransTradeItems )
 	smCHAR	*lpChar;
 
 	//압축 데이타 해독 ( Z/NZ 방식 )
-	DecodeCompress( lpTransTradeItems->TradeBuff , (BYTE *)&MyShopItem );
+	DecodeCompress( lpTransTradeItems->TradeBuff , (BYTE *)&MyShopItem , sizeof(MyShopItem) );
 
 	//상렬씨 함수 호출 예정
 	cCharShop.RecvShopItem( &MyShopItem );
@@ -11864,9 +11876,11 @@ int SendSmeltingItemToServer( void *lpsSmeltingItem_Send )
 
 	lpSmeltingItem_Send->size = sizeof( sSMELTINGITEM_SERVER);
 	lpSmeltingItem_Send->code = smTRANSCODE_SMELTINGITEM;
+	sSMELTINGITEM_SERVER Out = *lpSmeltingItem_Send;
+	ClearItemImages( Out.DesSmeltingItem );
 
 	if( smWsockDataServer )
-		return smWsockDataServer->Send2( (char *)lpSmeltingItem_Send, lpSmeltingItem_Send->size, TRUE );
+		return smWsockDataServer->Send2( (char *)&Out , Out.size , TRUE );
 
 	return FALSE;
 }
@@ -11877,9 +11891,11 @@ int SendManufactureItemToServer( void *lpsManufactureItem_Send )
 
 	lpManufactureItem_Send->size = sizeof( SManufactureItem_Server );
 	lpManufactureItem_Send->code = smTRANSCODE_MANUFACTURE;
+	SManufactureItem_Server Out = *lpManufactureItem_Send;
+	ClearItemImages( Out.DesManufactureItem );
 
 	if( smWsockDataServer )
-		return smWsockDataServer->Send2( (char *)lpManufactureItem_Send, lpManufactureItem_Send->size, TRUE );
+		return smWsockDataServer->Send2( (char *)&Out , Out.size , TRUE );
 
 	return FALSE;
 }
@@ -11893,10 +11909,12 @@ int SendMixtureResetItemToServer( void *lpsMixtureResetItem_Send )
 	// 사이즈와 믹스쳐 리셋이 수행될 코드를 설정
 	lpMixtureResetItem_Send->size	= sizeof( sMIXTURE_RESET_ITEM_SERVER );
 	lpMixtureResetItem_Send->code	= smTRANSCODE_MIXTURE_RESET_ITEM;
+	sMIXTURE_RESET_ITEM_SERVER Out = *lpMixtureResetItem_Send;
+	ClearItemImages( Out.DesMixtureResetItem );
 
 	// 데이터 서버로 보내라!!!
 	if( smWsockDataServer )
-		return smWsockDataServer->Send2( (char *)lpMixtureResetItem_Send, lpMixtureResetItem_Send->size, TRUE );
+		return smWsockDataServer->Send2( (char *)&Out , Out.size , TRUE );
 
 	return FALSE;
 }

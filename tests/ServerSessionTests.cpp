@@ -6,6 +6,7 @@
 #include "network/dispatch/netplay.h"
 #include "Server/onserver.h"
 #include "Server/svr_Damage.h"
+#include "serialization/ZeroRunCodec.h"
 #include "persistence/characters/record.h"
 #include "Server/ServerRelay.h"
 #include "game/economy/Fees.h"
@@ -13,6 +14,7 @@
 #include "Server/Gamesql.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -384,6 +386,7 @@ void TestPlayerKillReports()
 }
 
 int rsAddBackListID(char* szID, DWORD dwTime);
+int RecvTradeItems(TRANS_TRADEITEMS* lpTransTradeItems, sTRADE* lpTrade);
 DWORD rsCheckBackListID(char* szID);
 extern TRANS_SERVER_LIST TransServerList;
 
@@ -436,6 +439,35 @@ void TestAdministration()
     Require(!rsAdminAuthorized(byAddress.get()), "an unlisted address was authorized");
     byAddress->AdminIP = TRUE;
     Require(rsAdminAuthorized(byAddress.get()), "an administrator address was refused");
+}
+
+void TestItemTransfer()
+{
+    std::vector<BYTE> source(4000);
+    for (std::size_t index = 0; index < source.size(); ++index) source[index] = static_cast<BYTE>(index % 7 + 1);
+    std::vector<BYTE> packed(source.size() * 2);
+    EecodeCompress(source.data(), packed.data(), static_cast<int>(source.size()));
+    std::vector<BYTE> target(128 + 16, 0xEE);
+    DecodeCompress(packed.data(), target.data(), 128);
+    Require(std::equal(target.begin(), target.begin() + 128, source.begin()) &&
+            std::all_of(target.begin() + 128, target.end(), [](BYTE value) { return value == 0xEE; }),
+        "a compressed record wrote past its destination");
+
+    auto trade = std::make_unique<sTRADE>();
+    std::memset(trade.get(), 0, sizeof(sTRADE));
+    trade->TradeItem[0].Flag = TRUE;
+    trade->TradeItem[0].sItemInfo.CODE = 0x1234;
+    trade->TradeItem[0].lpItem = reinterpret_cast<UiImageHandle>(static_cast<std::uintptr_t>(0x1000));
+    trade->TradeItem[0].lpTempItem = reinterpret_cast<UiImageHandle>(static_cast<std::uintptr_t>(0x2000));
+    auto packet = std::make_unique<TRANS_TRADEITEMS>();
+    std::memset(packet.get(), 0, sizeof(TRANS_TRADEITEMS));
+    EecodeCompress(reinterpret_cast<BYTE*>(trade.get()), packet->TradeBuff, sizeof(sTRADE));
+    packet->size = sizeof(TRANS_TRADEITEMS);
+    auto received = std::make_unique<sTRADE>();
+    RecvTradeItems(packet.get(), received.get());
+    Require(received->TradeItem[0].sItemInfo.CODE == 0x1234 && !received->TradeItem[0].lpItem &&
+            !received->TradeItem[0].lpTempItem,
+        "a traded item arrived with the other client's image addresses");
 }
 
 void TestPlayerAreaHits()
@@ -510,6 +542,7 @@ int RunServerSessionTests()
     TestClientDebugLines();
     TestPacketSanitizer();
     TestPlayerAreaHits();
+    TestItemTransfer();
     TestReconnect();
     TestLevelReports();
     TestSoulStoneWithoutMonster();

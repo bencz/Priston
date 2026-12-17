@@ -211,6 +211,19 @@ struct sITEM
 
 };
 
+// An item's UI images belong to the process that loaded them: clear them before an item leaves the process (a
+// packet, a save) and after one arrives, so no address crosses the boundary and none from elsewhere is drawn.
+inline void ClearItemImages( sITEM &item )
+{
+	item.lpItem = nullptr;
+	item.lpTempItem = nullptr;
+}
+
+template <int N> inline void ClearItemImages( sITEM (&items)[N] )
+{
+	for ( sITEM &item : items ) ClearItemImages( item );
+}
+
 struct sITEMPRICE
 {
 	int PureSellPrice;

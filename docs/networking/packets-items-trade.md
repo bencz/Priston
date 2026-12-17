@@ -50,6 +50,8 @@ checksum = lower 16 bits of sum of all plain bytes
 
 ## 3. Core Item Structures
 
+`sITEM` carries the client's UI image handles (`lpItem`, `lpTempItem`). They belong to the process that loaded them: every `sITEM` that leaves the client (trade window, warehouse save, crafting, aging, wing, smelting, manufacture and mixture-reset requests, shop purchase) is sent as a copy with `ClearItemImages` applied, and every one that arrives (trade, warehouse load, crafting results) has them cleared before the client assigns its own images by item code (`src/game/items/ItemTypes.h`). Every zero-run decode (`DecodeCompress`) takes the size of its destination, so a peer's or a file's compressed stream cannot write past the struct it fills.
+
 ### 3.1 `sITEMINFO` — wire item payload
 **Definition:** `src/game/items/sinItem.h:427–554`
 
