@@ -44,6 +44,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | B11 | `807ed1e` | Conserto cobrado pelo servidor (Payment::Repair, preço e durabilidade conferidos contra a definição) |
 | Q4 | `5e6dea8` | INI de efeitos e scripts de partícula lidos uma vez por processo; a segunda InitEffect só refaz as texturas |
 | Q8 | `27a6023` | Índice código→definições (40 laços), itens no chão e prazos de Elite/Talaria só quando vencem; Tier 5 segue por tick (regra da arena) |
+| Q9 | `ffe7533` | Céu: sol/espaço/deck só onde aparecem, nuvens em 4 leituras; mundo 12,9→11,1 ms (200%) |
 
 ## 1. Decisões do dono
 
@@ -109,7 +110,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | Q6 | **Descartado**: o dono não precisa do ícone de carregamento; nenhum cliente de referência tem o loadimg.bmp. Lâmpada de carga aponta para `image\loadimg.bmp`, que não existe | percepção | P |
 | Q7 | **Feito** (`c106e17`). `TCP_NODELAY` ao aceitar e ao conectar (nenhum socket tem) | 40-200 ms de latência em pacotes pequenos | P |
 | Q8 | **Feito** (`27a6023`). Servidor: lista de itens vivos por área e menor prazo pendente (expiração varre 1.024 slots por área a cada tick); mapa código→índice para `FindDefaultItem` (cerca de 40 laços copiados); menor prazo para os três temporizadores por tick | base constante | P |
-| Q9 | Shader do céu: termos do sol e do deck só quando visíveis, nuvens com 4 leituras no lugar de 9 (Etervale 1,24→0,55 ms) | GPU | P |
+| Q9 | **Feito** (`ffe7533`). Shader do céu: termos do sol e do deck só quando visíveis, nuvens com 4 leituras no lugar de 9 (Etervale 1,24→0,55 ms) | GPU | P |
 | Q10 | TAA mais nítido em movimento: peso 0,35 a 3 px com zona morta de 0,5 px (Etervale `bf876b2`) | qualidade | P |
 | Q11 | Sombra de lâmpada com `textureGather` no lugar de 4 `texelFetch`; nível `pow(c,1.4)` calculado na CPU | GPU à noite | P |
 | Q12 | Programas separados por passe para `filter.frag` (13 modos), `motion_blur.frag` (5) e `depth_of_field.frag` (6) | −0,1 a −0,2 ms | P/M |
