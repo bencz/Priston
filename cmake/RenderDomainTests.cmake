@@ -268,8 +268,10 @@ add_test(NAME render-diagnostics COMMAND PristonRenderDiagnosticsTests)
 
 add_executable(PristonPresentationSettingsTests
     "${PROJECT_SOURCE_DIR}/tests/PresentationSettingsTests.cpp"
-    "${PROJECT_SOURCE_DIR}/src/render/settings/GraphicsSettings.cpp")
+    "${PROJECT_SOURCE_DIR}/src/render/settings/GraphicsSettings.cpp"
+    "${PROJECT_SOURCE_DIR}/src/app/PresentationPacing.cpp")
 target_include_directories(PristonPresentationSettingsTests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(PristonPresentationSettingsTests PRIVATE PristonPlatform)
 add_test(NAME presentation-settings COMMAND PristonPresentationSettingsTests)
 
 add_executable(PristonPlatformSleepTests "${PROJECT_SOURCE_DIR}/tests/PlatformSleepTests.cpp")

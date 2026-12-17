@@ -1,4 +1,10 @@
 #include "render/settings/GraphicsSettings.h"
+#include "app/PresentationPacing.h"
+
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <vector>
 
 #include <cstdio>
 #include <map>
@@ -285,6 +291,35 @@ void TestPresentation()
 }
 }
 
+// A limited frame starts within microseconds of its deadline: the pacer sleeps to a millisecond before it and spins
+// the rest (a timed wait alone ended a few tenths of a millisecond late).
+void TestPacing()
+{
+    using Clock = std::chrono::steady_clock;
+    GraphicsSettings limited;
+    limited.vsync = false;
+    limited.frameRateLimit = 144;
+    SetGraphicsSettings(limited);
+    const double period = 1000.0 / 144;
+    std::vector<double> error;
+    auto last = Clock::now();
+    for(int frame = 0; frame < 140; ++frame)
+    {
+        const auto work = Clock::now() + std::chrono::milliseconds(4);
+        while(Clock::now() < work) {}
+        Priston::App::PacePresentation();
+        const auto now = Clock::now();
+        if(frame >= 20)
+            error.push_back(std::abs(std::chrono::duration<double, std::milli>(now - last).count() - period));
+        last = now;
+    }
+    SetGraphicsSettings(GraphicsSettings{});
+    std::sort(error.begin(), error.end());
+    const double typical = error[error.size() * 9 / 10];
+    std::printf("paced frames: 90%% within %.4f ms of the period\n", typical);
+    Require(typical < 0.1, "limited frames strayed from their deadlines");
+}
+
 int main()
 {
     try
@@ -295,6 +330,7 @@ int main()
         TestWriting();
         TestDeveloperSettings();
         TestPresentation();
+        TestPacing();
     }
     catch(const std::exception& error)
     {

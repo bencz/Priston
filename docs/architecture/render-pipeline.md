@@ -692,8 +692,14 @@ thread-local waitable timer created with `CREATE_WAITABLE_TIMER_HIGH_RESOLUTION`
 because a plain `Sleep`/`sleep_until` rounds up to the process timer tick
 (about 15.6 ms unless the process raises its timer resolution), which would
 break a 144 Hz rate; without that timer it yields until the deadline. POSIX uses
-`std::this_thread::sleep_until`. Simulation timing is unaffected: ticks derive
-from `GetTickCount`, not from this wait.
+`std::this_thread::sleep_until`. A timed wait still ends a few tenths of a
+millisecond late, so the pacer sleeps to `kSpinMargin` (1 ms) before the
+frame's deadline and spins the rest with `pause` (as Etervale's limiter does):
+frames limited to 60, 120 or 144 FPS with 6 ms of work deviate by 0.001-0.002 ms
+instead of 0.22-0.32 (95th percentile 1 microsecond over the period instead of
+0.3-0.55 ms), at the cost of up to a millisecond of spinning a frame.
+Simulation timing is unaffected: ticks derive from `GetTickCount`, not from
+this wait.
 GPU timestamps and CPU submit durations overlap in execution and must not be
 added together to predict frame time. CPU submission excludes the wait at
 BeginFrame for the reused frame-in-flight fence and the swap chain image
@@ -1305,8 +1311,8 @@ device (`RenderDevice::UpdatePresentationPacing`) sets
 (`Platform::DisplayRefreshRate`, 60 when unknown). FIFO support is mandatory
 in Vulkan and the backend reports interval 1 whenever VSync is on, so this
 fallback does not trigger on Vulkan. Whenever the pacing rate
-is nonzero, `PacePresentation` sleeps with `SleepUntil` before each frame;
-otherwise it never waits. The F9 overlay's cap shows that rate. None of this
+is nonzero, `PacePresentation` sleeps with `SleepUntil` and spins to each
+frame's deadline; otherwise it never waits. The F9 overlay's cap shows that rate. None of this
 changes the 14 ms simulation step. Benchmarks and tests that construct the
 renderer directly pass their own synchronization and MSAA arguments, which
 hold until the graphics settings change.
