@@ -31,6 +31,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | Q5 | `c7eac28` | A seleção de personagem carrega no primeiro Init do login, não antes da abertura |
 | Q6 | — | Descartado: o dono não precisa do ícone de carregamento; nenhum cliente de referência tem o loadimg.bmp |
 | B2 | `5dbc0b7` | Vazamento do tom do Shield Strike/Soul Sucker para todos os atores seguintes corrigido (causa provável dos personagens vermelhos; confirmar no jogo) |
+| B6 | `a73300e` | Buffer zerado depois do tamanho do pacote e campos de texto terminados antes do dispatch (no lugar da tabela de recusa por opcode, que arriscaria tráfego legítimo) |
 
 ## 1. Decisões do dono
 
@@ -66,7 +67,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | B3 | **Feito** (`39e2e69`). Handler de billing antigo com o código `720417` reescreve a lista de IPs admin e derruba o servidor: remover `RecvOpenLivePacket` | `openlive.cpp:110-131`, `OnSever.cpp:24081` | P |
 | B4 | **Feito** (`39e2e69`). Envio de fragmento de registro lê 12 bytes além do pacote (`length + 32` com cabeçalho de 20) | `record.cpp:146`, `record.h:190-196` | P |
 | B5 | **Feito** (`39e2e69`). Formato vindo de arquivo com overflow em `CurseFilter.cpp:80, 119, 155, 188` (e os 4 C4477); `wsprintf` com texto do jogador como formato em `/couple` (`OnSever.cpp:18019`); `GetConfigWord` lê além do fim (`fileread.cpp:109-128`); `MonitorProc` devolve `LONG` (`record.cpp:5535`) | relatório dos warnings | P |
-| B6 | Tabela de tamanho mínimo e máximo por opcode no dispatcher do servidor (141 `case`, uma checagem de tamanho) e terminação de cada string de pacote | `OnSever.cpp:20150-20185` | M |
+| B6 | **Feito** (`a73300e`). Tabela de tamanho mínimo e máximo por opcode no dispatcher do servidor (141 `case`, uma checagem de tamanho) e terminação de cada string de pacote | `OnSever.cpp:20150-20185` | M |
 | B7 | Recompensas de quest só checam nível, a cada comando recebido | `OnSever.cpp:12435-12450` | M |
 | B8 | PvP em área confia na lista de alvos e na potência do cliente (raio e exclusão de grupo/clã no servidor) | `Svr_Damge.cpp:1419-1424` | M |
 | B9 | Ponteiros na rede: `lpStgArea` (o servidor envia `this` e desreferencia o que volta), `lpPlayInfo` em `_SOD_RESULT` | `OnSever.cpp:6392-6750, 20425-20438, 4630` | P |

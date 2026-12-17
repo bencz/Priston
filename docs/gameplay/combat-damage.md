@@ -354,7 +354,7 @@ Special case: `AttackState == 103` (Divine Lightning / Holy type):
 
 #### Area PvP path — `RecvRangeAttack_User()` (`src/server/Svr_Damge.cpp:1173`)
 
-Called from `rsRecvRangeAttackData()` after `RecvRangeAttack()`. Applies fire/lightning resistance per player target, then forwards at `pow / PK_POWER_DIVIDE` (`src/server/Svr_Damge.cpp:1429`). The per-target distance check is **commented out** at `src/server/Svr_Damge.cpp:1239` (`//if ( rsCheckAttackRange(...) )==FALSE ) break;`). **Confirmed**: the server trusts the client-supplied `dwTarObjectSerial[]` list without per-target range validation; any player whose serial appears in the client-sent list will receive area PvP damage regardless of their actual distance from the attack origin.
+Called from `rsRecvRangeAttackData()` after `RecvRangeAttack()`. Applies fire/lightning resistance per player target, then forwards at `pow / PK_POWER_DIVIDE`. The attack's centre must be within 300 units of the attacker (`rsCheckAttackRange`), and each player the client names is hit only inside the attack's area: `rsUserInAttackArea` takes the same squared radius `(AttackSize+60)^2` and height window of 100 units that `RecvRangeAttack` applies to monsters. The old-format path `RecvRangeAttackUser` applies both checks too.
 
 ### 7. Absorption Deduction
 
@@ -844,5 +844,4 @@ All exclude targets with `smCHAR_MONSTER_USER` brood (player-controlled creature
 
 ## Open Questions / Unverified Items
 
-- **PvP distance checks in `RecvRangeAttack_User()`**: Resolved — see § Area PvP path above. The attacker-origin check at line 1212 is active; the per-target check at line 1239 is commented out (server trusts client-supplied serial list).
 - **`RecvRangeAttack()` no-arg variant at line 2434**: The function body is largely inside a `/* ... */` comment block, making it a near-empty stub. It appears the old protocol area path (`rsRecvRangeAttackData_Old`) relies on this stub and may not properly process damage for stage-based area attacks.

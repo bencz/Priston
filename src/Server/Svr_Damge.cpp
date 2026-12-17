@@ -1023,6 +1023,19 @@ int	rsCheckAttackRange( int dx,int dy,int dz ,rsPLAYINFO *lpPlayInfo )
 }
 
 
+// A player an area attack names is hit only inside the attack's area (dAttackSize is the squared radius in
+// world units, the same margin the monster check takes).
+int	rsUserInAttackArea( int dx,int dy,int dz , rsPLAYINFO *lpTarget , int dAttackSize )
+{
+	int x,y,z;
+
+	x = (dx-lpTarget->Position.x)>>FLOATNS;
+	y = (dy-lpTarget->Position.y)>>FLOATNS;
+	z = (dz-lpTarget->Position.z)>>FLOATNS;
+
+	return abs(y)<=100 && (x*x+z*z)<=dAttackSize;
+}
+
 //다른 유저 공격 패킷 보내기 ( 유저 공격 )
 int rsSendAttackUser( rsPLAYINFO *lpPlayInfo , rsPLAYINFO *lpPlayInfo2, int Power , int AttackState , short sParam1 , short sParam2 )
 {
@@ -1422,7 +1435,7 @@ int RecvRangeAttack_User( rsPLAYINFO *lpPlayInfo , TRANS_SKIL_ATTACKDATA *lpTran
 					if ( lpCharInfo->dwObjectSerial==lpTransSkilAttackData->dwTarObjectSerial[cnt] ) {
 
 						//거리검사
-						//if ( rsCheckAttackRange( lpTransSkilAttackData->x,lpTransSkilAttackData->y, lpTransSkilAttackData->z, lpChar , dDist )==FALSE ) break;
+						if ( !rsUserInAttackArea( lpTransSkilAttackData->x,lpTransSkilAttackData->y, lpTransSkilAttackData->z, lpCharInfo , dDist ) ) break;
 
 						pow = lpTransSkilAttackData->Power;
 						StunFlag = TRUE;
@@ -1643,7 +1656,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 					if ( lpCharInfo->dwObjectSerial==lpTransSkilAttackData->dwTarObjectSerial[cnt] ) {
 
 						//거리검사
-						//if ( rsCheckAttackRange( lpTransSkilAttackData->x,lpTransSkilAttackData->y, lpTransSkilAttackData->z, lpChar , dDist )==FALSE ) break;
+						if ( !rsUserInAttackArea( lpTransSkilAttackData->x,lpTransSkilAttackData->y, lpTransSkilAttackData->z, lpCharInfo , dDist ) ) break;
 
 						//생속성 에 따르 중립상태 유지 
 						rs = lpCharInfo->smCharInfo.Resistance[sITEMINFO_BIONIC];
@@ -1721,7 +1734,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 					if ( lpCharInfo->dwObjectSerial==lpTransSkilAttackData->dwTarObjectSerial[cnt] ) {
 
 						//거리검사
-						//if ( rsCheckAttackRange( lpTransSkilAttackData->x,lpTransSkilAttackData->y, lpTransSkilAttackData->z, lpChar , dDist )==FALSE ) break;
+						if ( !rsUserInAttackArea( lpTransSkilAttackData->x,lpTransSkilAttackData->y, lpTransSkilAttackData->z, lpCharInfo , dDist ) ) break;
 
 							pow = lpTransSkilAttackData->Power;
 							Dmg1 = pow;
@@ -1782,6 +1795,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 				for( cnt=0;cnt<lpTransSkilAttackData->TargetCount;cnt++) {
 			
 					if ( lpCharInfo->dwObjectSerial==lpTransSkilAttackData->dwTarObjectSerial[cnt] ) {
+						if ( !rsUserInAttackArea( lpTransSkilAttackData->x,lpTransSkilAttackData->y, lpTransSkilAttackData->z, lpCharInfo , dDist ) ) break;
 /*
 							lpChar->PlaySlowCount = time;		//속도 느려짐
 							lpChar->PlaySlowSpeed = rs;
@@ -2662,12 +2676,17 @@ int RecvRangeAttackUser( rsPLAYINFO *lpPlayInfo , TRANS_SKIL_ATTACKDATA *lpTrans
 	if ( (lpTransSkilAttackData->AttackState&0xFFFF)==2 ) //로어 PK공격 해당 없음
 		return FALSE;
 
+	if ( rsCheckAttackRange( lpTransSkilAttackData->x,lpTransSkilAttackData->y,lpTransSkilAttackData->z ,lpPlayInfo )==FALSE )
+		return FALSE;
+	const int dDist = (lpTransSkilAttackData->AttackSize+60)*(lpTransSkilAttackData->AttackSize+60);
+
 
 	for( cnt2=0;cnt2<CONNECTMAX;cnt2++ ) {
 		if ( rsPlayInfo[cnt2].lpsmSock && rsPlayInfo[cnt2].dwObjectSerial ) {
 			for( cnt=0;cnt<lpTransSkilAttackData->TargetCount;cnt++) {
 				if ( rsPlayInfo[cnt2].dwObjectSerial==lpTransSkilAttackData->dwTarObjectSerial[cnt] &&
-					rsPlayInfo[cnt2].smCharInfo.Level>LIMIT_PK_LEVEL ) {
+					rsPlayInfo[cnt2].smCharInfo.Level>LIMIT_PK_LEVEL &&
+					rsUserInAttackArea( lpTransSkilAttackData->x,lpTransSkilAttackData->y,lpTransSkilAttackData->z , &rsPlayInfo[cnt2] , dDist ) ) {
 
 
 					TransAttackData.code = smTRANSCODE_ATTACKDATA;

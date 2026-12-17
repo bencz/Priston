@@ -5,6 +5,7 @@
 #include "game/world/field.h"
 #include "network/dispatch/netplay.h"
 #include "Server/onserver.h"
+#include "Server/svr_Damage.h"
 #include "persistence/characters/record.h"
 #include "Server/ServerRelay.h"
 #include "game/economy/Fees.h"
@@ -437,6 +438,22 @@ void TestAdministration()
     Require(rsAdminAuthorized(byAddress.get()), "an administrator address was refused");
 }
 
+void TestPlayerAreaHits()
+{
+    auto target = Player();
+    target->Position.x = 1000 * fONE;
+    target->Position.y = 50 * fONE;
+    target->Position.z = 2000 * fONE;
+    const int radius = (40 + 60) * (40 + 60);
+    Require(rsUserInAttackArea(1000 * fONE, 50 * fONE, 2000 * fONE, target.get(), radius) &&
+            rsUserInAttackArea(1060 * fONE, 50 * fONE, 2080 * fONE, target.get(), radius),
+        "a player inside an area attack was not hit");
+    Require(!rsUserInAttackArea(1080 * fONE, 50 * fONE, 2080 * fONE, target.get(), radius),
+        "a player outside an area attack was hit");
+    Require(!rsUserInAttackArea(1000 * fONE, 200 * fONE, 2000 * fONE, target.get(), radius),
+        "a player far above an area attack was hit");
+}
+
 void TestPacketSanitizer()
 {
     std::vector<char> buffer(smSOCKBUFF_SIZE + 256, 'x');
@@ -492,6 +509,7 @@ int RunServerSessionTests()
     TestAdministration();
     TestClientDebugLines();
     TestPacketSanitizer();
+    TestPlayerAreaHits();
     TestReconnect();
     TestLevelReports();
     TestSoulStoneWithoutMonster();

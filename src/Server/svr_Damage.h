@@ -26,6 +26,8 @@ int rsSetSkillRangeAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTAC
 int rsSetSkillPlus( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA *lpTransAttackData , TRANS_ATTACKDATA2 *lpTransAttackData2 );
 // The percent chance that the player's hit on the monster is critical.
 int GetCritical( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , int Critical_Hit );
+// A player an area attack names is hit only inside the attack's squared radius dAttackSize (world units).
+int rsUserInAttackArea( int dx,int dy,int dz , rsPLAYINFO *lpTarget , int dAttackSize );
 
 // Next-hit damage bonus and monster sight change (%) of an active Vanish or Blind.
 int StealthDamagePercent( rsPLAYINFO *lpPlayInfo );
