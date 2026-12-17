@@ -36,6 +36,10 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | F1, F2 | `365fb20` | smCHAR_INFO sem ponteiro (MonsterDefinition no slot original); o save grava a struct inteira com layout fixado por static_assert e sem o fallback do layout nativo; conversor de versão 160 removido |
 | F5 | `365fb20` | Save do personagem por WriteFileAtomically |
 | F3 | `bbb4812` | Alças de imagem do sITEM zeradas ao sair e ao chegar (troca, armazém, crafting, loja); DecodeCompress sempre limitado ao destino |
+| B9 | `a44f06e` | lpStgArea vira índice StgArea; _SOD_RESULT com PlayerSlot; Buff em bytes |
+| F4 | `a44f06e` | BlessCastle.dat gravado com os ponteiros nulos, de forma atômica |
+| B10 | `39e2e69` | Corte DBCS do chat com o byte sem sinal (junto do B5) |
+| F6 | — | Descartado: nenhum formato em disco mudou de layout (o índice ocupa o slot original do ponteiro), então os saves continuam válidos |
 
 ## 1. Decisões do dono
 
@@ -74,8 +78,8 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | B6 | **Feito** (`a73300e`). Tabela de tamanho mínimo e máximo por opcode no dispatcher do servidor (141 `case`, uma checagem de tamanho) e terminação de cada string de pacote | `OnSever.cpp:20150-20185` | M |
 | B7 | Recompensas de quest só checam nível, a cada comando recebido | `OnSever.cpp:12435-12450` | M |
 | B8 | **Feito** (`ffb7099`). PvP em área confia na lista de alvos e na potência do cliente (raio e exclusão de grupo/clã no servidor) | `Svr_Damge.cpp:1419-1424` | M |
-| B9 | Ponteiros na rede: `lpStgArea` (o servidor envia `this` e desreferencia o que volta), `lpPlayInfo` em `_SOD_RESULT` | `OnSever.cpp:6392-6750, 20425-20438, 4630` | P |
-| B10 | `szChatMessage[cnt] >= 0x80` com `char` com sinal é sempre falso; o corte ignora pares DBCS | `OnSever.cpp:20217, 20248` | P |
+| B9 | **Feito** (`a44f06e`). Ponteiros na rede: `lpStgArea` (o servidor envia `this` e desreferencia o que volta), `lpPlayInfo` em `_SOD_RESULT` | `OnSever.cpp:6392-6750, 20425-20438, 4630` | P |
+| B10 | **Feito** (`39e2e69`). `szChatMessage[cnt] >= 0x80` com `char` com sinal é sempre falso; o corte ignora pares DBCS | `OnSever.cpp:20217, 20248` | P |
 | B11 | Reparo calculado só no cliente | `sinInvenTory.cpp:6861-6876` | M |
 
 ## 4. Fase 2 — Formatos sem ponteiro (apagar os dados)
@@ -85,9 +89,9 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | F1 | **Feito** (`365fb20`). `smCHAR_INFO` sem `lpMonInfo` (vai para `smCHAR`); POD fixo igual em disco e rede, sem padding | M |
 | F2 | **Feito** (`365fb20`). Registro de personagem novo campo a campo, larguras explícitas, EXP e `SaveTime` em int64, versão nova; sai `LegacyRecordData`, o fallback nativo, `GetCharInfoCode` sobre bytes nativos e `tools/convert_life_record.py` | G |
 | F3 | **Feito** (`bbb4812`). Armazém e troca serializam slots com `sITEMINFO`; pacotes `*_SERVER` e `TRANS_BUY_SHOPITEM` sem `sITEM` (`lpItem`/`lpTempItem` voltam de outro processo hoje) | M |
-| F4 | `BlessCastle.dat` serializado sem ponteiros; `smTRANS_COMMAND_BUFF::Buff` como `BYTE[]` | P |
+| F4 | **Feito** (`a44f06e`). `BlessCastle.dat` serializado sem ponteiros; `smTRANS_COMMAND_BUFF::Buff` como `BYTE[]` | P |
 | F5 | **Feito** (`365fb20`). Save atômico (temporário e renomear, `platform/AtomicFile.h`) | P |
-| F6 | Apagar `bin/Server/DataServer/{userdata,userdata_backup,deleted,warehouse,userinfo}`, `LastError.dat`, `BlessCastle.dat` (servidor e cliente), `PostBox/*` e as tabelas com chave de personagem; `accounts` fica | P |
+| F6 | **Descartado**: nenhum formato em disco mudou de layout (o índice ocupa o slot original do ponteiro), então os saves continuam válidos. Apagar `bin/Server/DataServer/{userdata,userdata_backup,deleted,warehouse,userinfo}`, `LastError.dat`, `BlessCastle.dat` (servidor e cliente), `PostBox/*` e as tabelas com chave de personagem; `accounts` fica | P |
 
 ## 5. Fase 3 — Ganhos rápidos sem risco
 
