@@ -548,6 +548,16 @@ against 156 Mcycles); and a mirror of the monsters' positions for the overlap sc
 `pY` and `pZ` (about 74 sites shared with the client) to keep the first monster it finds, a game rule, exactly the same,
 so none of them is in place.
 
+`srFindCharFromSerial` (a monster by serial, on every attack packet) first tries the slot the serial was last found in,
+checked against that slot's `Flag` and serial: a live monster's serial is its own (`GetNewObjectSerial`'s 28-bit count;
+`rsCharChanger` and the nightmare NPC change keep a monster's serial in its slot), so a slot that still holds it is the
+one the scan would find. A serial no live monster holds still costs the scan. With 768 monsters and a quarter of the
+serials missing, a lookup went from 3.3-4.9 to 0.87 microseconds; `server-tick` checks every live monster's lookup,
+twice, against a scan, and that a monster that left its slot is no longer found. Player lookups by serial or name keep
+their scans (0.68 microseconds with 300 players): two connected slots can share a serial (a reconnection copies the
+session before the old socket closes, and a client reports its own serial), and the scan returns the lower one.
+Free-slot searches take the lowest free slot from the bitmap (`NextFree`).
+
 ### AutoPlayer slots
 
 `AUTOPLAYER_MAX = 2048` (`OnSever.cpp:685`).  Monsters and NPC are all stored in `chrAutoPlayer[]`.  If all 2048 slots are occupied, `srFindEmptyChar()` returns NULL and `OpenMonster` silently fails to spawn.  Operators should tune `LimitMax` in `.spm` files to stay well below this ceiling accounting for all loaded areas.

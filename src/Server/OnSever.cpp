@@ -1271,6 +1271,10 @@ static_assert( CONNECTMAX<=Priston::Actors::ActorSlots::kCapacity && AUTOPLAYER_
 static_assert( (CONNECTMAX&(CONNECTMAX-1))==0 && (AUTOPLAYER_MAX&(AUTOPLAYER_MAX-1))==0 , "the broadcast rings wrap by mask" );
 Priston::Actors::ActorSlots	*rsPlayerSlots = nullptr;
 Priston::Actors::ActorSlots	*rsMonsterSlots = nullptr;
+// The slot a monster serial was last found in, checked against the slot's Flag and serial before use. A live monster's
+// serial is its own (GetNewObjectSerial's 28-bit count; a monster that changes or turns into an NPC keeps it), so a slot
+// that still holds the serial is the one the scan would find.
+static std::unordered_map<DWORD,int> MonsterSerialSlots;
 
 extern int	Server_LimitVersion;				//서버 입장 제한 버전
 
@@ -1296,6 +1300,7 @@ int Server_AllocMemory()
 //서버관련 메모리 해제
 int Server_RemoveMemory()
 {
+	MonsterSerialSlots.clear();
 	delete rsMonsterSlots;
 	delete rsPlayerSlots;
 	rsMonsterSlots = rsPlayerSlots = nullptr;
@@ -1962,10 +1967,17 @@ smCHAR *srFindCharFromSerial( DWORD dwObjectSerial )
 
 	if ( dwObjectSerial==0 ) return NULL;
 
+	const auto known = MonsterSerialSlots.find( dwObjectSerial );
+	if ( known!=MonsterSerialSlots.end() && chrAutoPlayer[known->second].Flag &&
+		chrAutoPlayer[known->second].dwObjectSerial==dwObjectSerial )
+		return &chrAutoPlayer[known->second];
+
 	for(cnt=rsMonsterSlots->Next(0);cnt<AUTOPLAYER_MAX;cnt=rsMonsterSlots->Next(cnt+1)) {
 		if ( chrAutoPlayer[cnt].dwObjectSerial==dwObjectSerial &&
 			chrAutoPlayer[cnt].Flag ) {
 
+			if ( MonsterSerialSlots.size()>=4*AUTOPLAYER_MAX ) MonsterSerialSlots.clear();
+			MonsterSerialSlots[dwObjectSerial] = cnt;
 			return &chrAutoPlayer[cnt];
 		}
 	}

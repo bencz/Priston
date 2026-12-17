@@ -26,6 +26,7 @@ int InitMonster();
 int InitItems();
 int srAutoPlayMain();
 int srAutoTransPlay();
+smCHAR *srFindCharFromSerial(DWORD dwObjectSerial);
 extern STG_AREA *StageArea;
 extern int AutoPlayServer;
 extern int UserPlayServer;
@@ -195,6 +196,28 @@ Result Run(int players, int areaCount, int monsterLimit)
     for (int draw = 0; draw < 4; ++draw)
         hash.Add(std::rand());
     result.hash = hash.value;
+
+    // Serial lookups, the second through the cache, find the monster a scan finds, and not once it has left its slot.
+    const auto scan = [](DWORD serial) -> smCHAR * {
+        for (int index = 0; index < AUTOPLAYER_MAX; ++index)
+            if (chrAutoPlayer[index].Flag && chrAutoPlayer[index].dwObjectSerial == serial)
+                return &chrAutoPlayer[index];
+        return nullptr;
+    };
+    smCHAR *closed = nullptr;
+    for (int index = 0; index < AUTOPLAYER_MAX; ++index)
+    {
+        if (!chrAutoPlayer[index].Flag)
+            continue;
+        const DWORD serial = chrAutoPlayer[index].dwObjectSerial;
+        Require(srFindCharFromSerial(serial) == scan(serial) && srFindCharFromSerial(serial) == scan(serial),
+            "a serial lookup found another monster than the scan");
+        closed = &chrAutoPlayer[index];
+    }
+    Require(closed && !srFindCharFromSerial(0x7fffffff), "a missing serial was found");
+    const DWORD closedSerial = closed->dwObjectSerial;
+    closed->Close();
+    Require(!srFindCharFromSerial(closedSerial), "a monster that left its slot was still found by its serial");
     ZeroMemory(rsPlayInfo, sizeof(rsPLAYINFO) * CONNECTMAX);
     return result;
 }
