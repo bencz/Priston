@@ -146,8 +146,9 @@ LightClusterCache::Resolved LightClusterCache::Resolve(const FramePointLights &l
     const StageShaderConstants &constants, float width, float height)
 {
     const unsigned int count = std::min(lights.count, kMaxFramePointLights);
-    std::vector<float> key;
-    key.reserve(24 + count * 9 + kPointShadowLightCount * 4);
+    // The key's storage stays with the thread between draws.
+    thread_local std::vector<float> key;
+    key.clear();
     key.insert(key.end(), {width, height, constants.cameraPosition[0], constants.cameraPosition[1],
         constants.cameraPosition[2], constants.pointShadowParameters[0], static_cast<float>(count)});
     key.insert(key.end(), constants.worldViewProjection, constants.worldViewProjection + 16);
@@ -176,7 +177,7 @@ LightClusterCache::Resolved LightClusterCache::Resolve(const FramePointLights &l
         if(entry.used < oldest->used)
             oldest = &entry;
     }
-    oldest->key = std::move(key);
+    oldest->key = key;
     oldest->revision = lights.revision;
     BuildLightClusters(lights, constants, width, height, oldest->data);
     oldest->generation = ++generation_;

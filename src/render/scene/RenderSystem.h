@@ -7,6 +7,7 @@
 #include <vector>
 #include <unordered_map>
 
+#include "render/shared/InstancePoseHistory.h"
 #include "render/shared/StageLightField.h"
 #include "render/scene/RenderMath.h"
 #include "render/ui/UiDrawList.h"
@@ -278,29 +279,6 @@ namespace Render
 			float previousOrigin[4] = {};
 			bool hasPreviousPalette = false;
 		};
-		struct InstanceKey
-		{
-			const void *resource = nullptr;
-			const void *instance = nullptr;
-			bool operator==(const InstanceKey &other) const
-			{
-				return resource == other.resource && instance == other.instance;
-			}
-		};
-		struct InstanceKeyHash
-		{
-			std::size_t operator()(const InstanceKey &key) const noexcept
-			{
-				return std::hash<const void *>()(key.resource) * 31u ^ std::hash<const void *>()(key.instance);
-			}
-		};
-		struct InstancePose
-		{
-			std::vector<float> palette;
-			std::uint64_t poseRevision = 0;
-			float origin[4] = {};
-			bool ambiguous = false;
-		};
 		// Per actor submission: key of everything its point-shadow depth depends
 		// on, and the bounds of its casting batches (unbounded fails open).
 		struct PointShadowCaster
@@ -487,7 +465,8 @@ namespace Render
 		bool previousCameraValid_ = false;
 		float previousCamera_[16] = {};
 		float previousCameraPosition_[3] = {};
-		std::unordered_map<InstanceKey, InstancePose, InstanceKeyHash> previousPoses_, currentPoses_;
+		// Advances with each temporal resolve.
+		InstancePoseHistory poseHistory_;
 		bool currentAmbientOcclusion_ = false;
 		// The occlusion texture's content: valid for resolvedOcclusionCamera_.
 		bool resolvedAmbientOcclusion_ = false;

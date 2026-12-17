@@ -249,7 +249,16 @@ current minus previous, to an RG16F target. Previous palettes are kept per
 instance: the bridge passes the actor's `smLib3d::Pose` (or the stage object)
 as the key, combined with the resource. A key drawn twice in one frame is
 ambiguous and takes camera motion only, as do a new key, a different bone
-count and a root that moved more than 64 units (a teleport). A pose that lives
+count and a root that moved more than 64 units (a teleport).
+`InstancePoseHistory` keeps each key's poses of this and the previous
+generation (a temporal resolve) in two slots by its parity, so an instance's
+entry and its palettes keep their storage while it is drawn; a key drawn in
+neither of the last two generations goes. The frame's palettes
+(`UploadFramePalettes`) sit in a sorted vector kept between frames, the light
+clusters' key in a buffer each thread keeps, and a context's image barriers in
+a vector it keeps: the crowd benchmark's frame went from 268 heap allocations
+(30 actors) and 1703 (300 actors at night) to 64 and 74, and submission at
+night from 3.96 to 3.82 ms and from 13.34 to 13.09 ms. A pose that lives
 for one draw (a flying arrow, the castle crown, effect meshes, an attachment
 before its persistent pose exists) is drawn with `persistentPose = false`: it
 has no key, no LOD fade state and takes camera motion. CPU-deformed and dynamic meshes (pattern shadows, footprints, effect

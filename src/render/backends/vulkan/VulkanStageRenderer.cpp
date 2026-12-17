@@ -426,15 +426,21 @@ void VulkanStageRenderer::UploadFramePalettes(Vulkan::Context &context, const st
         return;
     const VkDeviceSize alignment = std::max<VkDeviceSize>(device_->Info().limits.minUniformBufferOffsetAlignment, 16);
     const auto aligned = [alignment](VkDeviceSize size) { return (size + alignment - 1) / alignment * alignment; };
-    VkDeviceSize total = 0;
     for(const PaletteSource &source : sources)
+        if(source.revision && source.palette && source.boneCount > 0)
+            framePalettes_.push_back({source.revision, {VK_NULL_HANDLE, 0,
+                static_cast<VkDeviceSize>(std::min(source.boneCount, static_cast<int>(kMaxSkinningBones))) *
+                    kSkinningPaletteFloats * sizeof(float)}});
+    // One range per revision: the first source of each.
+    std::stable_sort(framePalettes_.begin(), framePalettes_.end(),
+        [](const auto &a, const auto &b) { return a.first < b.first; });
+    framePalettes_.erase(std::unique(framePalettes_.begin(), framePalettes_.end(),
+        [](const auto &a, const auto &b) { return a.first == b.first; }), framePalettes_.end());
+    VkDeviceSize total = 0;
+    for(auto &entry : framePalettes_)
     {
-        if(!source.revision || !source.palette || source.boneCount <= 0 || framePalettes_.count(source.revision))
-            continue;
-        const auto bytes = static_cast<VkDeviceSize>(std::min(source.boneCount, static_cast<int>(kMaxSkinningBones))) *
-            kSkinningPaletteFloats * sizeof(float);
-        framePalettes_[source.revision] = {VK_NULL_HANDLE, total, bytes};
-        total += aligned(bytes);
+        entry.second.offset = total;
+        total += aligned(entry.second.size);
     }
     if(!total)
         return;
@@ -447,8 +453,9 @@ void VulkanStageRenderer::UploadFramePalettes(Vulkan::Context &context, const st
     Recording &recording = RecordingOf(context);
     for(const PaletteSource &source : sources)
     {
-        const auto found = framePalettes_.find(source.revision);
-        if(found == framePalettes_.end() || found->second.buffer)
+        const auto found = std::lower_bound(framePalettes_.begin(), framePalettes_.end(), source.revision,
+            [](const auto &entry, std::uint64_t revision) { return entry.first < revision; });
+        if(found == framePalettes_.end() || found->first != source.revision || found->second.buffer)
             continue;
         std::memcpy(static_cast<unsigned char *>(range.data) + found->second.offset, source.palette,
             static_cast<std::size_t>(found->second.size));
@@ -457,6 +464,13 @@ void VulkanStageRenderer::UploadFramePalettes(Vulkan::Context &context, const st
         ++recording.statistics.actorPaletteUpdates;
         recording.statistics.actorPaletteBytes += found->second.size;
     }
+}
+
+const VulkanStageRenderer::PaletteRange *VulkanStageRenderer::FramePalette(std::uint64_t revision) const
+{
+    const auto found = std::lower_bound(framePalettes_.begin(), framePalettes_.end(), revision,
+        [](const auto &entry, std::uint64_t key) { return entry.first < key; });
+    return found != framePalettes_.end() && found->first == revision && found->second.buffer ? &found->second : nullptr;
 }
 
 bool VulkanStageRenderer::PrepareSkinningPalette(Vulkan::Context &context, const float *palette, int boneCount,
@@ -471,10 +485,10 @@ bool VulkanStageRenderer::PrepareSkinningPalette(Vulkan::Context &context, const
     const auto bytes = static_cast<VkDeviceSize>(boneCount) * kSkinningPaletteFloats * sizeof(float);
     if(poseRevision && framePaletteEpoch_ == device_->UploadEpoch())
     {
-        const auto found = framePalettes_.find(poseRevision);
-        if(found != framePalettes_.end() && found->second.size == bytes)
+        const PaletteRange *found = FramePalette(poseRevision);
+        if(found && found->size == bytes)
         {
-            context.SetUniformBuffer(binding, found->second.buffer, found->second.offset, kPaletteWindowBytes);
+            context.SetUniformBuffer(binding, found->buffer, found->offset, kPaletteWindowBytes);
             return true;
         }
     }
@@ -511,6 +525,8 @@ bool VulkanStageRenderer::BindLightClusters(Vulkan::Context &context, const Fram
     };
     if(constants.pointLightParameters[1] <= 0.5f || lights.count == 0)
         return unbind();
+    // Contexts recording in parallel share the cache and its buffer slots.
+    std::lock_guard<std::mutex> lock(sharedMutex_);
     const auto resolved = lightClusters_.Resolve(lights, constants, context.ViewportWidth(), context.ViewportHeight());
     ClusterSlot &slot = clusterSlots_[resolved.slot];
     if(slot.current < 0 || slot.generation != resolved.generation)

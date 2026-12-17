@@ -457,7 +457,8 @@ void Context::Transition(Image &image, std::uint32_t mip, std::uint32_t layer, V
     const std::uint32_t mipEnd = mip == kAllSubresources ? image.desc_.mipLevels : mip + 1;
     const std::uint32_t layerBegin = layer == kAllSubresources ? 0 : layer;
     const std::uint32_t layerEnd = layer == kAllSubresources ? image.desc_.layers : layer + 1;
-    std::vector<VkImageMemoryBarrier2> barriers;
+    std::vector<VkImageMemoryBarrier2> &barriers = transitionBarriers_;
+    barriers.clear();
     bool claimed = false;
     const auto claim = [&] {
         if(section_ && !claimed)

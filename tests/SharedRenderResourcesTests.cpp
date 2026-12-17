@@ -10,6 +10,7 @@
 #include "render/shared/StreamDrawStatistics.h"
 #include "render/shared/LightClusters.h"
 #include "render/shared/Photometry.h"
+#include "render/shared/InstancePoseHistory.h"
 #include <cmath>
 #include <limits>
 #include <cstring>
@@ -356,6 +357,48 @@ void LightClusterReuse()
         "Another revision or another view reused the clusters");
 }
 
+// Each instance's pose of the previous generation, once it was drawn once in each and did not jump.
+void PoseHistory()
+{
+    InstancePoseHistory history;
+    const int resource = 0, first = 0, second = 0;
+    std::vector<float> pose(24, 0.0f);
+    const float origin[4] = {};
+    InstancePoseHistory::Previous previous;
+    Require(!history.Record(&resource, &first, pose.data(), pose.size(), 1, origin, 64.0f, &previous),
+        "A new instance had a previous pose");
+    history.Advance();
+    pose[3] = 2.0f;
+    Require(history.Record(&resource, &first, pose.data(), pose.size(), 2, origin, 64.0f, &previous) &&
+        previous.poseRevision == 1 && previous.palette->size() == 24 && (*previous.palette)[3] == 0.0f,
+        "An instance lost its previous pose");
+    Require(!history.Record(&resource, &first, pose.data(), pose.size(), 3, origin, 64.0f, &previous),
+        "An instance drawn twice in a generation took a previous pose");
+    history.Advance();
+    Require(!history.Record(&resource, &first, pose.data(), pose.size(), 4, origin, 64.0f, &previous),
+        "A pose of an instance drawn twice was taken as its previous one");
+    history.Advance();
+    pose[7] = 100.0f;
+    Require(!history.Record(&resource, &first, pose.data(), pose.size(), 5, origin, 64.0f, &previous),
+        "A jump beyond the limit kept the previous pose");
+    history.Advance();
+    Require(history.Record(&resource, &first, pose.data(), pose.size(), 6, origin, 64.0f, &previous) &&
+        previous.poseRevision == 5, "The pose after a jump did not become the previous one");
+    history.Advance();
+    Require(!history.Record(&resource, &first, pose.data(), 12, 7, origin, 64.0f, &previous),
+        "A changed palette size kept the previous pose");
+    // An instance away for a generation has no previous pose and goes once away for two.
+    history.Record(&resource, &second, pose.data(), pose.size(), 1, origin, 64.0f, &previous);
+    history.Advance();
+    history.Advance();
+    Require(!history.Record(&resource, &second, pose.data(), pose.size(), 2, origin, 64.0f, &previous),
+        "An instance away for a generation took its older pose");
+    history.Advance();
+    history.Advance();
+    history.Advance();
+    Require(history.Size() == 0, "Instances no longer drawn were kept");
+}
+
 void Visibility()
 {
     struct Query : VisibilityQueryState
@@ -695,6 +738,7 @@ int main()
         Pixels();
         PointLights();
         LightClusterReuse();
+        PoseHistory();
         Visibility();
         Shadows();
         MaterialStages();

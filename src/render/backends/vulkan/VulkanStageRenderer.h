@@ -286,7 +286,9 @@ class VulkanStageRenderer
         const std::vector<VulkanBatchTextureSet> *batchTextures, bool skinned, Bind &&bind);
 
     std::array<Recording, Vulkan::kMaxParallelContexts + 1> recordings_;
-    std::unordered_map<std::uint64_t, PaletteRange> framePalettes_;
+    // The frame's palettes by pose revision, sorted; kept between frames for its storage.
+    std::vector<std::pair<std::uint64_t, PaletteRange>> framePalettes_;
+    const PaletteRange *FramePalette(std::uint64_t revision) const;
     std::uint64_t framePaletteEpoch_ = 0;
     // Guards the asset samplers that contexts share.
     std::mutex sharedMutex_;

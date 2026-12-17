@@ -93,8 +93,7 @@ namespace Render
 		worldViewRequested_ = temporalFrameResolved_ = temporalFrameActive_ = temporalHistoryValid_ = false;
 		motionFrameActive_ = false;
 		previousCameraValid_ = false;
-		previousPoses_.clear();
-		currentPoses_.clear();
+		poseHistory_.Clear();
 		currentAmbientOcclusion_ = resolvedAmbientOcclusion_ = resolvedContactShadows_ = resolvedIndirectLight_ = false;
 		environmentResources_.Clear();
 		environmentProbes_[0].Shutdown();

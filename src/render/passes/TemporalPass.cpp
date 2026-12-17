@@ -133,34 +133,16 @@ namespace Priston::Render
 		if(!instance || !screenSpaceFrameActive_ || !(temporal_.Ready() || motionBlur_.Ready()) ||
 			!submission.paletteCount)
 			return;
-		const InstanceKey key{&resource, instance};
 		const float *palette = shadowPaletteData_.data() + submission.paletteOffset;
-		// A key drawn twice in one frame belongs to no single instance.
-		const auto [current, inserted] = currentPoses_.try_emplace(key);
-		if(!inserted)
-		{
-			current->second.ambiguous = true;
-			return;
-		}
-		current->second.palette.assign(palette, palette + submission.paletteCount);
-		current->second.poseRevision = submission.poseRevision;
-		std::copy(std::begin(submission.assetOrigin), std::end(submission.assetOrigin), current->second.origin);
-		const auto previous = previousPoses_.find(key);
-		if(previous == previousPoses_.end() || previous->second.ambiguous ||
-			previous->second.palette.size() != submission.paletteCount)
-			return;
-		// The root bone's translation: a jump is a teleport or another instance.
-		const auto &before = previous->second.palette;
-		const float dx = palette[3] - before[3] + submission.assetOrigin[0] - previous->second.origin[0];
-		const float dy = palette[7] - before[7] + submission.assetOrigin[1] - previous->second.origin[1];
-		const float dz = palette[11] - before[11] + submission.assetOrigin[2] - previous->second.origin[2];
-		if(!(dx * dx + dy * dy + dz * dz < kTemporalInstanceJump * kTemporalInstanceJump))
+		InstancePoseHistory::Previous previous;
+		if(!poseHistory_.Record(&resource, instance, palette, submission.paletteCount, submission.poseRevision,
+			submission.assetOrigin, kTemporalInstanceJump, &previous))
 			return;
 		submission.previousPaletteOffset = shadowPaletteData_.size();
-		submission.previousPoseRevision = previous->second.poseRevision;
+		submission.previousPoseRevision = previous.poseRevision;
 		submission.hasPreviousPalette = true;
-		std::copy(std::begin(previous->second.origin), std::end(previous->second.origin), submission.previousOrigin);
-		shadowPaletteData_.insert(shadowPaletteData_.end(), before.begin(), before.end());
+		std::copy_n(previous.origin, 4, submission.previousOrigin);
+		shadowPaletteData_.insert(shadowPaletteData_.end(), previous.palette->begin(), previous.palette->end());
 	}
 
 	ModernTextureHandle ModernRenderSystem::ResolveTemporalEffects(ModernTextureHandle &overlays)
@@ -259,8 +241,7 @@ namespace Priston::Render
 			std::copy_n(frameCamera_, 16, previousCamera_);
 			std::copy_n(frameCameraPosition_, 3, previousCameraPosition_);
 		}
-		previousPoses_.swap(currentPoses_);
-		currentPoses_.clear();
+		poseHistory_.Advance();
 		return result;
 	}
 }

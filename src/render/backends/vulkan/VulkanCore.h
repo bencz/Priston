@@ -415,6 +415,8 @@ private:
         bool rasterizerDiscard = false;
     };
     RecordedState recorded_{};
+    // Transition's barriers, kept for their storage.
+    std::vector<VkImageMemoryBarrier2> transitionBarriers_;
     // Bindings set since their last push; the push descriptor set keeps the rest.
     std::array<bool, kMaxBindings> dirty_{};
     bool pipelineDirty_ = true;
