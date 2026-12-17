@@ -389,6 +389,7 @@ int rsAddBackListID(char* szID, DWORD dwTime);
 int RecvTradeItems(TRANS_TRADEITEMS* lpTransTradeItems, sTRADE* lpTrade);
 DWORD rsCheckBackListID(char* szID);
 extern TRANS_SERVER_LIST TransServerList;
+extern int DefaultItemCount;
 
 namespace
 {
@@ -439,6 +440,32 @@ void TestAdministration()
     Require(!rsAdminAuthorized(byAddress.get()), "an unlisted address was authorized");
     byAddress->AdminIP = TRUE;
     Require(rsAdminAuthorized(byAddress.get()), "an administrator address was refused");
+}
+
+void TestQuestRewardsOnce()
+{
+    Require(DefaultItemCount == 0, "the reward test expects no item definitions loaded");
+    auto socket = Socket("10.0.0.9", 10007, 0x0900000A);
+    auto player = Player();
+    player->lpsmSock = socket.get();
+    player->smCharInfo.Level = 80;
+    smTRANS_COMMAND command{};
+    command.WParam = SIN_QUEST_CODE_LEVEL85;
+    rsGetQuestCommand(player.get(), &command);
+    Require(player->spQuestRewardLog == 0, "a level 85 reward was recorded below level 85");
+    player->smCharInfo.Level = 85;
+    Require(rsGetQuestCommand(player.get(), &command) && player->spQuestRewardLog != 0,
+        "the level 85 reward was not delivered");
+    Require(!rsGetQuestCommand(player.get(), &command), "the level 85 reward was delivered twice");
+
+    command.WParam = HAQUEST_CODE_ELEMENTARY_A;
+    command.LParam = 1;
+    Require(rsGetQuestCommand(player.get(), &command) && !rsGetQuestCommand(player.get(), &command),
+        "a tutorial reward was delivered twice");
+    command.LParam = 2;
+    Require(rsGetQuestCommand(player.get(), &command), "the next step of a tutorial was refused");
+    Require(rsQuestRewardIndex(HAQUEST_CODE_ELEMENTARY_A, 3) < 0 && rsQuestRewardIndex(0x7777, 1) < 0,
+        "a command without a reward has a reward bit");
 }
 
 void TestItemTransfer()
@@ -543,6 +570,7 @@ int RunServerSessionTests()
     TestPacketSanitizer();
     TestPlayerAreaHits();
     TestItemTransfer();
+    TestQuestRewardsOnce();
     TestReconnect();
     TestLevelReports();
     TestSoulStoneWithoutMonster();

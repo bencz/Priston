@@ -131,7 +131,8 @@ struct	sGAME_SAVE_INFO {
 	int		TotalExp_High;			// high word of TotalExp (not masked by PosX)
 	Priston::ChangeJob5Quest::Progress	ChangeJob5Quest;	// written by the server on every save (rsChangeJob5QuestSave)
 	Priston::EliteQuest::Progress	EliteQuest;		// written by the server on every save (rsEliteQuestSave)
-	DWORD	dwTemp2[19];			// reserve
+	DWORD	QuestRewardLog;			// quest rewards the server delivered (rsQuestRewardIndex bits), written by the server on every save
+	DWORD	dwTemp2[18];			// reserve
 	//DWORD	dwTemp[(121-17)];				//예비 버퍼
 	// 장별 - 예비버퍼
 	//DWORD	dwTemp3[2096];

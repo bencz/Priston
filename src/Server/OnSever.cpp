@@ -12426,11 +12426,35 @@ int rsProcessQuest( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , int QuestCode , in
 }
 
 //퀘스트 진행 처리
+// The quest rewards a command can deliver, one bit each in spQuestRewardLog; -1 for other commands.
+int rsQuestRewardIndex( int questCode , int step )
+{
+	static const int rewards[][2] = {
+		{ SIN_QUEST_CODE_LEVEL85 , -1 } , { SIN_QUEST_CODE_LEVEL90 , -1 } ,
+		{ HAQUEST_CODE_ELEMENTARY_A , 1 } , { HAQUEST_CODE_ELEMENTARY_A , 2 } , { HAQUEST_CODE_ELEMENTARY_B , 2 } ,
+		{ HAQUEST_CODE_ELEMENTARY_C , 1 } , { HAQUEST_CODE_ELEMENTARY_C , 2 } , { HAQUEST_CODE_ELEMENTARY_D , 2 } ,
+		{ HAQUEST_CODE_ELEMENTARY_E , 2 } , { HAQUEST_CODE_ELEMENTARY_F , 2 } , { HAQUEST_CODE_ELEMENTARY_G , 2 } ,
+		{ HAQUEST_CODE_FURYOFPHANTOM , 2 } ,
+	};
+	for ( int index = 0 ; index<(int)(sizeof(rewards)/sizeof(rewards[0])) ; index++ ) {
+		if ( rewards[index][0]==questCode && ( rewards[index][1]<0 || rewards[index][1]==step ) ) return index;
+	}
+	return -1;
+}
+
 int rsGetQuestCommand( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand )
 {
 	DWORD dwItemCode;
 
 	if ( !lpPlayInfo->lpsmSock ) return FALSE;
+
+	// A reward is delivered once per character: the command is the client's word.
+	const int reward = rsQuestRewardIndex( lpTransCommand->WParam , lpTransCommand->LParam );
+	if ( reward>=0 ) {
+		if ( lpPlayInfo->spQuestRewardLog&(1u<<reward) ) return FALSE;
+		const int level = lpTransCommand->WParam==SIN_QUEST_CODE_LEVEL85 ? 85 : lpTransCommand->WParam==SIN_QUEST_CODE_LEVEL90 ? 90 : 0;
+		if ( lpPlayInfo->smCharInfo.Level>=level ) lpPlayInfo->spQuestRewardLog |= 1u<<reward;
+	}
 
 	switch( lpTransCommand->WParam ) {
 		case SIN_QUEST_CODE_LEVEL85:
@@ -21529,6 +21553,7 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 				lpPlayInfo->spLevel_Start = lpPlayInfo->smCharInfo.Level;
 				lpPlayInfo->spChangeJob_Granted = lpRecordBase->TransRecordData.smCharInfo.ChangeJob;
 				rsChangeJob5QuestBegin( lpPlayInfo , &lpRecordBase->TransRecordData.GameSaveInfo.ChangeJob5Quest );
+				lpPlayInfo->spQuestRewardLog = lpRecordBase->TransRecordData.GameSaveInfo.QuestRewardLog;
 				rsEliteQuestBegin( lpPlayInfo , &lpRecordBase->TransRecordData.GameSaveInfo.EliteQuest ,
 					lpRecordBase->TransRecordData.GameSaveInfo.dwElementaryQuestLog ,
 					lpRecordBase->TransRecordData.GameSaveInfo.dwLevelQuestLog );

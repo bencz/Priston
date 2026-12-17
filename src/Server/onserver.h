@@ -503,6 +503,9 @@ int rsCheckAdminPlayer( rsPLAYINFO *lpPlayInfo );
 smCHAR_MONSTER_INFO *rsMonsterInfo( const smCHAR_INFO &info );
 // Zeroes a received buffer past the packet's size and ends the text fields its handler copies.
 void rsSanitizeClientPacket( DWORD code , char *buff , DWORD size , DWORD capacity );
+// The bit of a quest reward in rsPLAYINFO::spQuestRewardLog and the save's QuestRewardLog, or -1.
+int rsQuestRewardIndex( int questCode , int step );
+int rsGetQuestCommand( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand );
 // The warp that sends a player standing in a field their level does not open to their start town; false when the
 // field opens (or the player is an administrator).
 bool rsFieldEntryWarp( const rsPLAYINFO &player , int field , smTRANS_COMMAND &warp );

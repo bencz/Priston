@@ -2657,6 +2657,7 @@ int rsRECORD_DBASE::RecvRecordDataFromClient( TRANS_RECORD_DATAS *lpTransRecord 
 			return -16;
 		}
 		rsChangeJob5QuestSave( lpPlayInfo , &TransRecordData.GameSaveInfo.ChangeJob5Quest );
+		TransRecordData.GameSaveInfo.QuestRewardLog = lpPlayInfo->spQuestRewardLog;
 		rsEliteQuestSave( lpPlayInfo , &TransRecordData.GameSaveInfo.EliteQuest ,
 			&TransRecordData.GameSaveInfo.dwElementaryQuestLog , &TransRecordData.GameSaveInfo.dwLevelQuestLog );
 

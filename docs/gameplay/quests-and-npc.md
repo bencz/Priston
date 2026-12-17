@@ -801,6 +801,8 @@ switch (lpTransCommand->WParam) {
 
 `svrHaQuest.h` contains a second `switch (lpTransCommand->WParam)` over all `HAQUEST_CODE_*` values (see next section).
 
+**Each reward once.** The command is the client's word, so before the switch `rsQuestRewardIndex(WParam, LParam)` names the reward a command can deliver (the level 85 and 90 items, each tutorial quest's reward steps and the Fury of Phantom weapon), one bit each. A reward whose bit is set in `rsPLAYINFO::spQuestRewardLog` is refused; otherwise the bit is set (for the level rewards only once the level is reached) and the reward is delivered. The log is loaded from and written to the save's `sGAME_SAVE_INFO::QuestRewardLog` by the server, like the tier-5 and elite quest progress.
+
 **Item code notation**: `sinQT1|sin08` is a C++ bitwise-OR of two `#define` constants — `sinQT1` is a category prefix mask (for quest items) and `sin08` is an item index. These are resolved at compile time to a single `DWORD` item code. They are NOT string identifiers.
 
 ### `svrHaQuest.h`: Server Ha-Quest Reward Table

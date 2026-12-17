@@ -1162,6 +1162,7 @@ public:
 	int				spChangeJob_Granted;		// the highest job tier this session's saves may carry
 	Priston::ChangeJob5Quest::Session	spChangeJob5Quest;	// tier-5 quest progress (ChangeJob5QuestServer.cpp)
 	Priston::EliteQuest::Session	spEliteQuest;		// elite skill-point quests (EliteQuestServer.cpp)
+	DWORD			spQuestRewardLog;	// quest rewards already delivered (rsQuestRewardIndex bits)
 
 	int				spExp_InOut_Total;			//∞Ê«Ëƒ° √‚∑¬ ≈‰≈ª
 	int				spMoney_In_Total;			//µ∑ ¿‘±› ≈‰≈ª
