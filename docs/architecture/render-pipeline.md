@@ -1370,9 +1370,16 @@ python tools/analyze_frame_metrics.py trace.csv --warmup-frames 32 --tail-frames
 ```
 
 Run from the repository root, or pass the client asset root explicitly; its
-default is `bin/Client`. `actors` is an integer from 0 through 30, while `props`,
+default is `bin/Client`. `actors` is an integer from 0 through 600, while `props`,
 `night` and `local` are 0 or 1. A 30-actor night case with animated map objects
-and local shadows uses `trace.csv 30 1 1 1`. Select the executable under the
+and local shadows uses `trace.csv 30 1 1 1`. Up to 30 actors stand in the original
+six-wide block 70 units apart; a larger crowd fills a 24-wide square 48 units apart
+around the same anchor (the 600-actor case, Etervale's crowd measure, at noon on the
+GTX 1050 Ti: 41 ms of CPU submission a frame, CPU-bound). The benchmark has no
+per-pass pipeline statistics and no HUD or portrait mode yet: Vulkan statistics
+queries cannot nest and the World and Post spans contain other passes recorded in
+parallel secondaries (`inheritedQueries`), and the fixture drives the render system
+without the `RenderDevice` bridge that draws the HUD. Select the executable under the
 configuration directory for multi-configuration builds. The output directory
 must be writable and the CSV filename must not already exist.
 

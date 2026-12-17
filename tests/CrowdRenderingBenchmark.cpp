@@ -340,9 +340,12 @@ void Run(Priston::Platform::NativeWindowHandle window, const std::filesystem::pa
                 if(!found->second.batches.empty())
                     Require(actor->mesh.ApplyLods(found->second), "Actor LOD failed");
             }
-            actor->anchor[0] = anchor[0] + (int(i % 6) - 3) * 70;
+            // Up to 30 actors keep the original six-wide block; a larger crowd fills a 24-wide square around it.
+            const int columns = count <= 30 ? 6 : 24, spacing = count <= 30 ? 70 : 48;
+            const int rows = static_cast<int>((count + columns - 1) / columns);
+            actor->anchor[0] = anchor[0] + (int(i % columns) - columns / 2) * spacing;
             actor->anchor[1] = anchor[1];
-            actor->anchor[2] = anchor[2] + (int(i / 6) - 2) * 70;
+            actor->anchor[2] = anchor[2] + (int(i / columns) - (count <= 30 ? 2 : rows / 2)) * spacing;
             for(unsigned c = 0; c < 3; ++c) actor->root(c, c) = scale;
             for(unsigned c = 0; c < 3; ++c) actor->root(c, 3) = actor->anchor[c];
             actor->Update(renderer, 0, i, light);
@@ -546,7 +549,7 @@ int main(int argc, char** argv)
         }
         if(argc != 6 && argc != 7)
         {
-            std::fprintf(stderr, "Usage: PristonCrowdRenderingBenchmark [options] trace.csv actors[0..30] props[0|1] "
+            std::fprintf(stderr, "Usage: PristonCrowdRenderingBenchmark [options] trace.csv actors[0..600] props[0|1] "
                 "night[0|1] local[0|1] [client-assets-root]\n"
                 "Options: --stage path --props pattern%%02u --focus x,y,z --eye x,y,z --look x,y,z --minute 0..1439\n"
                 "  --pan units\n"
@@ -556,7 +559,7 @@ int main(int argc, char** argv)
                 "  --evidence-frames n --evidence-step k (n presented frames, k frames apart, ending at the last)\n");
             return 1;
         }
-        const auto count = Argument(argv[2], 30);
+        const auto count = Argument(argv[2], 600);
         const bool props = Argument(argv[3], 1) != 0, night = Argument(argv[4], 1) != 0,
             local = Argument(argv[5], 1) != 0;
         const auto trace = Priston::Platform::NormalizeAssetPath(argv[1]);
