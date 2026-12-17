@@ -55,9 +55,6 @@ extern int TextureSwapMode;
 
 namespace Priston::Render
 {
-// Called every eight preload attempts on Windows; set by the application.
-void SetTextureLoadPump(int (*pump)());
-
 struct MaterialColor
 {
 	float	r, g, b;
@@ -147,6 +144,11 @@ public:
 	std::unordered_multimap<DWORD, int> codeIndex_;
 	std::vector<int> freeSlots_;
 	int highWater_;
+	// Slots whose image the renderer has not been asked for since it was named (or its images were dropped):
+	// ReadTextures asks for these alone. queued_ marks the slots in pending_; a slot asked for meanwhile through its
+	// material leaves the list when it is reached.
+	std::vector<int> pending_;
+	std::vector<unsigned char> queued_ = std::vector<unsigned char>(MAX_TEXTURE);
 
 	TextureRegistry();
 	~TextureRegistry() = default;
@@ -162,6 +164,12 @@ public:
 
 	int Delete(TextureReference *lpTex);
 
+	// With cTextureSection held.
+	void Queue(int index);
+	// Every named slot in use queued again (the renderer dropped its images).
+	void QueueAll();
+	// Whether the slot was waiting to be asked for; it no longer is.
+	bool TakeQueued(int index);
 };
 
 class EffectMaterialGroup

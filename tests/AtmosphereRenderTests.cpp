@@ -23,9 +23,6 @@ class smCHAR;
 smCHAR *CheckOtherPlayPosi(int, int, int) { throw std::runtime_error("Atmosphere test reached legacy collision"); }
 DWORD GetSpeedSum(char *) { throw std::runtime_error("Atmosphere test reached legacy asset cache"); }
 DWORD dwPlayTime = 0;
-#ifdef _WIN32
-int smPlayWindowMessage() { throw std::runtime_error("Atmosphere test reached legacy message pump"); }
-#endif
 
 namespace
 {

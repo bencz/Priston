@@ -37,10 +37,6 @@ DWORD GetSpeedSum(char *)
     throw std::runtime_error("unexpected asset hash");
 }
 DWORD dwPlayTime = 0;
-int smPlayWindowMessage()
-{
-    return 0;
-}
 
 namespace
 {

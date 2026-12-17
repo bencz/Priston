@@ -36,7 +36,6 @@ void operator delete[](void* memory, std::size_t) noexcept { std::free(memory); 
 class smCHAR;
 smCHAR* CheckOtherPlayPosi(int, int, int) { return nullptr; }
 DWORD GetSpeedSum(char*) { return 0; }
-int smPlayWindowMessage() { return 0; }
 DWORD dwPlayTime = 0;
 
 namespace

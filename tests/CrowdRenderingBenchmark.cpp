@@ -33,9 +33,6 @@ class smCHAR;
 smCHAR* CheckOtherPlayPosi(int, int, int) { throw std::runtime_error("Unexpected gameplay collision"); }
 DWORD GetSpeedSum(char*) { throw std::runtime_error("Unexpected legacy conversion"); }
 DWORD dwPlayTime = 0;
-#ifdef _WIN32
-int smPlayWindowMessage() { throw std::runtime_error("Unexpected game window pump"); }
-#endif
 namespace
 {
 using namespace Priston::Render;

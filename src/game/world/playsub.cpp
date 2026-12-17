@@ -586,30 +586,6 @@ smCHAR *CheckOtherPlayPosi( int x, int y, int z )
 
 
 
-//로딩중 메세지 처리
-int MessageLoading = 0;
-
-//윈도 메세지 처리 함수
-int smPlayWindowMessage()
-{
-	MSG msg;
-
-	MessageLoading = TRUE;
-
-	while (1) {
-	    if (PeekMessage(&msg, 0, 0, 0, PM_REMOVE)) {
-
-			TranslateMessage(&msg);
-  			 if ( msg.message==WM_SYSKEYDOWN || msg.message==WM_SYSKEYUP ) continue;
-			DispatchMessage(&msg);
-	    }
-		else 
-			break;
-	}
-
-	MessageLoading = FALSE;
-	return TRUE;
-}
 
 /*
 struct sITEMINFO{

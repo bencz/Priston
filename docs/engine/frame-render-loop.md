@@ -138,7 +138,6 @@ WinMain() {                                           // Winmain.cpp:353
         else {
             EnterCriticalSection(&cSection_Main);
             PlayD3D();                                // Winmain.cpp:760 — THE render/update function
-            PlayRecvMessageQue();                     // process incoming network packets
             LeaveCriticalSection(&cSection_Main);
         }
         if (quit && ...) break;

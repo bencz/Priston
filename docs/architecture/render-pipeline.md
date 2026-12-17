@@ -392,7 +392,7 @@ queue and others accumulate final UI. Calls inside GameHud do not necessarily
 execute through the same UI pass.
 
 1. `app/WinMain.cpp`: a message-free iteration applies pacing, enters the
-   critical section, executes PlayD3D, processes PlayRecvMessageQue, and exits.
+   critical section, executes PlayD3D, and exits.
    PlayD3D retains the 14 ms step, lag handling and focus/ParkPlayMode exceptions.
 2. `app/WorldPresentation.cpp`: check renderer availability, prepare camera/lights,
    clear the target, draw sky, and publish the game-resolved solar direction
@@ -646,8 +646,8 @@ An earlier segment is not automatically replayed again by EndFrame.
 ### Thread ownership and parallel-work constraints
 
 In the Windows host loop, `app/WinMain.cpp` calls `PacePresentation`, enters
-`cSection_Main`, runs `PlayD3D` (simulation and presentation), drains
-`PlayRecvMessageQue`, then leaves the section. The game thread draws the frame:
+`cSection_Main`, runs `PlayD3D` (simulation and presentation), then leaves the
+section. The game thread draws the frame:
 every capture, upload, barrier replay and result the game reads (picking
 rectangles, `RendSucess`, hand sockets, portraits, depth visibility) stays on
 it. The render-thread references in this document mean whichever thread holds

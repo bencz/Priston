@@ -671,7 +671,6 @@ Camera distance is set to `g_radius * 3.2` (`main.cpp:109`).
 | `dwPlayTime` | `DWORD` | Frame timestamp (updated per frame) |
 | `VRKeyBuff[256]` | `BYTE[]` | Keyboard state (zeroed) |
 | `MouseW/MouseH` | `int` | Mouse position (unused) |
-| `smPlayWindowMessage()` | `int()` | Message pump stub (no-op) |
 | `GetSpeedSum(char*)` | `ulong(char*)` | Texture animation speed (returns 0) |
 | `CheckOtherPlayPosi(int,int,int)` | `smCHAR*()` | Collision stub (returns NULL) |
 

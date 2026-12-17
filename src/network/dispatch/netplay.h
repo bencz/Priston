@@ -57,8 +57,6 @@ smWINSOCK *GetAreaServerSock();
 
 //데이타 입수
 int RecvPlayData( smTHREADSOCK *pData );
-//메세지 큐의 메세지를 처리
-int PlayRecvMessageQue();
 
 //채팅창 필터링
 int	SetChatMsgFilter( int mode );

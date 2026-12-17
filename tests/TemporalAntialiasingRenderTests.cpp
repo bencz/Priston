@@ -13,9 +13,6 @@ class smCHAR;
 smCHAR *CheckOtherPlayPosi(int, int, int) { throw std::runtime_error("unexpected collision call"); }
 DWORD GetSpeedSum(char *) { throw std::runtime_error("unexpected asset hash call"); }
 DWORD dwPlayTime = 0;
-#ifdef _WIN32
-int smPlayWindowMessage() { throw std::runtime_error("unexpected message pump call"); }
-#endif
 
 namespace
 {

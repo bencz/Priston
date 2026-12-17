@@ -191,7 +191,6 @@ WinMain()                        src/app/WinMain.cpp:353
   SetGameMode(1)                 — set GameMode=1 (title screen, src/app/WinMain.cpp:692)
   [main message pump]
     PlayD3D()                    — per-frame render + logic (src/app/WinMain.cpp:760 calls it)
-    PlayRecvMessageQue()         — drain socket receive queue (src/app/WinMain.cpp:763)
     [on WM_QUIT] → GameClose() + quit
 ```
 

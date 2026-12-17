@@ -1247,8 +1247,6 @@ DWORD	ConvSysTimeToGameTime(	DWORD dwTime )
 
 //DispLoading
 
-#define RECV_DATA_QUE_COUNT		64
-#define RECV_DATA_QUE_MASK		63
 
 
 class	rsTRANS_SERVER {
@@ -1257,9 +1255,6 @@ class	rsTRANS_SERVER {
 	rsRECORD_DBASE	*lpRecorder;
 
 
-	smTHREADSOCK	*RecvDataQue[RECV_DATA_QUE_COUNT];
-	int				RecvDataQuePush;
-	int				RecvDataQuePop;
 
 	TRANS_PLAYPOS	TransPlayPosLast;
 	int				TransPlayPosCount;
@@ -1278,8 +1273,6 @@ public:
 	//서버로 부터 받은 메세지 처리
 	int RecvMessage( smTHREADSOCK *SockInfo );
 
-	//메세지 큐의 메세지를 처리
-	int RecvMessageQue();
 
 };
 
@@ -1298,37 +1291,6 @@ public:
 //lpCurPlayer->MotionInfo->State==CHRMOTION_STATE_RUN
 
 
-//메세지 큐의 메세지를 처리
-int rsTRANS_SERVER::RecvMessageQue()
-{
-	int cnt;
-
-	if ( RecvDataQuePop>=RecvDataQuePush ) return TRUE;
-	if ( MessageLoading ) return FALSE;
-
-	//크리티칼 섹션 선언
-	EnterCriticalSection( &cSection );
-
-	while(1) {
-		if ( RecvDataQuePop>=RecvDataQuePush ) break;
-
-		cnt = RecvDataQuePop & RECV_DATA_QUE_MASK;
-
-		if ( RecvDataQue[cnt] ) {
-			RecvMessage( RecvDataQue[cnt] );
-
-			delete RecvDataQue[cnt];
-			RecvDataQue[cnt] = 0;
-		}
-
-		RecvDataQuePop++;
-	}
-
-	//크리티칼 섹션 해제
-	LeaveCriticalSection( &cSection );
-
-	return TRUE;
-}
 
 
 DWORD	dwGetCharInfoTime = 0;
@@ -1397,42 +1359,6 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 	}
 
 
-	if ( MessageLoading ) 
-	{
-		switch ( IPData[1] )
-		{
-			//무시해도 되는 데이타
-			case smTRANSCODE_ATTACKDATA2:
-			case smTRANSCODE_ATTACKDATA:
-			case smTRANSCODE_PLAYDATA1:
-			case smTRANSCODE_PLAYDATA2:
-			case smTRANSCODE_PLAYDATA3:
-			case smTRANSCODE_TRANSPLAYDATA:
-			case smTRANSCODE_PLAYDATAGROUP:
-			case smTRANSCODE_PLAYITEM:
-				return TRUE;
-		}
-
-		//데이타 로딩 상태 / 큐에 저장 했다가 나중에 처리
-		cnt = RecvDataQuePush-RecvDataQuePop;
-
-		//큐 공간 부족
-		if ( cnt>=RECV_DATA_QUE_COUNT ) return FALSE;
-
-		cnt = RecvDataQuePush & RECV_DATA_QUE_MASK;
-
-		if ( !RecvDataQue[cnt] )
-		{
-			RecvDataQue[cnt] = new smTHREADSOCK;
-			if ( RecvDataQue[cnt] ) 
-			{
-				memcpy( RecvDataQue[cnt] , pData , sizeof(smTHREADSOCK) );
-				RecvDataQuePush++;
-				return TRUE;
-			}
-		}
-		return FALSE;
-	}
 
 	dwEncCode = (IPData[1]&0xFFFF0000);
 	if ( dwEncCode==smTRANSCODE_ENCODE_PACKET || dwEncCode==smTRANSCODE_ENCODE_PACKET2 )
@@ -4171,11 +4097,6 @@ int rsTRANS_SERVER::Init( smWINSOCK *lpsmsock )
 	//크리티칼 섹션 초기화
 	InitializeCriticalSection( &cServSection );
 
-	RecvDataQuePush = 0;
-	RecvDataQuePop = 0;
-
-	ZeroMemory( RecvDataQue , RECV_DATA_QUE_COUNT*4 );
-
 	return TRUE;
 }
 
@@ -5607,11 +5528,6 @@ int RecvPlayData( smTHREADSOCK *pData )
 	return TRUE;
 }
 
-//메세지 큐의 메세지를 처리
-int PlayRecvMessageQue()
-{
-	return rsMainServer.RecvMessageQue();
-}
 
 
 int LastSendCnt;

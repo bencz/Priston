@@ -29,9 +29,6 @@ class smCHAR;
 smCHAR* CheckOtherPlayPosi(int, int, int) { return nullptr; }
 DWORD GetSpeedSum(char*) { return 0; }
 DWORD dwPlayTime = 0;
-#ifdef _WIN32
-int smPlayWindowMessage() { return 0; }
-#endif
 
 namespace
 {

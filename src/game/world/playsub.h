@@ -1,5 +1,3 @@
-// Application event routing while synchronous texture loads are in progress.
-int smPlayWindowMessage();
 
 #include <cstdint>
 #include "serialization/ZeroRunCodec.h"
@@ -290,7 +288,6 @@ int	GetAttackSpeedFrame( int AttackSpeed );
 
 
 extern int DispLoading;			//로딩 상태 표시 유무
-extern int MessageLoading;		//로딩중 메세지 처리
 
 //에티르코어 포션 로그 코드
 #define POTION_ETHERCORE		0x40

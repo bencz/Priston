@@ -59,13 +59,18 @@ by `RenderDevice`; dedicated servers leave those GPU callbacks unset. The image
 decoder, path resolution, mip generation and frame-pinned GPU residency remain
 with their existing owners, as described in [texture loading](textures-and-image-loading.md).
 
-The Windows application registers `smPlayWindowMessage` with
-`SetTextureLoadPump` during `InitD3D`, after initializing the registry. Every
-eight preload attempts the material loader calls this application callback,
-if registered, to preserve message processing during synchronous loading.
-The callback has application lifetime and is independent of GPU preload
-callbacks; it must not outlive its owning module. The non-Windows path uses
-the existing `Platform::PumpNativeWindowEvents` service at the same cadence.
+The registry asks the renderer for a slot's image once. `TextureRegistry::Add`
+queues each slot it names (new or reused); `ReadTextures()` asks only for the
+queued slots still in use, and `EffectMaterialGroup::ReadTextures` and
+`ReadMaterialTextures` take their materials' queued slots the same way, so a
+texture shared by several materials or reads is asked for once. A renderer that
+drops its images queues every named slot again: `RestoreTextures` after its
+reload callback, and `smSetTextureRenderCallbacks` when a renderer connects.
+Reads do not pump window messages: the loader no longer re-enters the
+application's message handling (nor the network dispatch, which deferred its
+packets while it did) in the middle of a load. The `material-ownership` test
+checks that a read asks only for the newly named textures, a reused slot's new
+texture, every texture after a restore, and a material's pending texture alone.
 
 ## Native metallic/roughness and unlit materials
 

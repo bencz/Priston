@@ -119,12 +119,13 @@ namespace
 		Require(a == 0 && b == 1 && group.AddTexture(b, second) == TRUE, "serial fixture materials were not created");
 
 		preloaded = 0;
-		Require(group.ReadMaterialTextures(b) == 2 && preloaded == 2, "a material read visited other materials");
+		Require(group.ReadMaterialTextures(b) == 1 && preloaded == 1,
+			"a material read visited other materials or read its shared texture twice");
 		preloaded = 0;
 		Require(group.ReadMaterialTextures(4) == 0 && group.ReadMaterialTextures(-1) == 0 && preloaded == 0,
 			"a read past the materials loaded something");
 		preloaded = 0;
-		Require(group.ReadTextures() == 3 && preloaded == 3, "the group read missed a material");
+		Require(group.ReadTextures() == 1 && preloaded == 1, "the group read missed a material or read one again");
 
 		const auto serial = group.Serial;
 		group.Close();
@@ -150,10 +151,56 @@ namespace
 	}
 }
 
+namespace
+{
+	int reloadCalls = 0;
+
+	void CountReload()
+	{
+		++reloadCalls;
+	}
+
+	// ReadTextures asks the renderer only for the textures named since the last read, and every texture again once
+	// the renderer dropped its images.
+	void TestPendingTextureReads()
+	{
+		smTexture.Init();
+		smSetTextureRenderCallbacks(&CountPreload, nullptr, &CountReload);
+		char first[] = "pending-a.bmp", second[] = "pending-b.bmp", third[] = "pending-c.bmp";
+		Priston::Render::TextureReference *a = smTexture.Add(first);
+		smTexture.Add(second);
+		preloaded = 0;
+		Require(ReadTextures() == 2 && preloaded == 2, "the named textures were not read");
+		Require(ReadTextures() == 0 && preloaded == 2, "a texture already read was read again");
+		smTexture.Add(first);
+		Require(ReadTextures() == 0 && preloaded == 2, "naming a texture again read it again");
+		smTexture.Add(third);
+		Require(ReadTextures() == 1 && preloaded == 3, "a newly named texture was not read alone");
+		smTexture.Delete(a);
+		smTexture.Delete(a);
+		char fourth[] = "pending-d.bmp";
+		smTexture.Add(fourth);
+		Require(ReadTextures() == 1 && preloaded == 4, "a reused slot's new texture was not read");
+		Require(RestoreTextures() == 3 && reloadCalls == 1 && preloaded == 7,
+			"restored textures were not all read again");
+
+		Priston::Render::EffectMaterialGroup group(4);
+		char fifth[] = "pending-e.bmp";
+		const int material = group.CreateTextureMaterial(fifth, nullptr, FALSE, TRUE, FALSE, SMMAT_BLEND_ALPHA);
+		const int shared = group.CreateTextureMaterial(third, nullptr, FALSE, TRUE, FALSE, SMMAT_BLEND_ALPHA);
+		Require(group.ReadMaterialTextures(shared) == 0 && group.ReadMaterialTextures(material) == 1 &&
+				preloaded == 8 && ReadTextures() == 0 && preloaded == 8,
+			"a material's read did not take its pending texture alone");
+		smSetTextureRenderCallbacks(nullptr, nullptr, nullptr);
+		smTexture.Init();
+	}
+}
+
 int main()
 {
 	try
 	{
+		TestPendingTextureReads();
 		TestMaterialCapacity();
 		TestAnimationValidationAndRollback();
 		TestAnimationReplacement();

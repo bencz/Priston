@@ -28,9 +28,6 @@ DWORD GetSpeedSum(char* name)
     return hash;
 }
 DWORD dwPlayTime = 0;
-#ifdef _WIN32
-int smPlayWindowMessage() { throw std::runtime_error("Unexpected game window pump"); }
-#endif
 
 namespace
 {

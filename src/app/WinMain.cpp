@@ -523,8 +523,6 @@ INT WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPreInst, LPSTR lpCmdLine,INT nCmd
 
 			PlayD3D();
 
-			//Process the message in the message queue
-			PlayRecvMessageQue();
 
 			LeaveCriticalSection( &cSection_Main );	
 		}
@@ -2653,7 +2651,6 @@ int InitD3D(HWND hWnd)
 	renderDevice.InitRender();
 
 	InitTexture();
-	Priston::Render::SetTextureLoadPump(&smPlayWindowMessage);
 
 	//Texture quality mode setting (0-3)
 	smSetTextureLevel( smConfig.TextureQuality );

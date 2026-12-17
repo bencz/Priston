@@ -2,9 +2,6 @@
 #ifdef _WIN32
 #include <io.h>
 #endif
-#if !defined(_WIN32)
-#include "platform/Window.h"
-#endif
 #include <algorithm>
 #include <atomic>
 #include <array>
@@ -29,18 +26,6 @@ namespace
 	smTexturePreloadCallback texturePreloadCallback = nullptr;
 	smTextureResidentBytesCallback textureResidentBytesCallback = nullptr;
 	smTextureReloadCallback textureReloadCallback = nullptr;
-	int (*textureLoadPump)() = nullptr;
-	void PumpWindowDuringTextureLoad(unsigned int &processed)
-	{
-		++processed;
-		if((processed & 0x7u) != 0)
-			return;
-#if defined(_WIN32)
-		if(textureLoadPump) textureLoadPump();
-#else
-		Priston::Platform::PumpNativeWindowEvents();
-#endif
-	}
 }
 
 int MipMapModeCreate;
@@ -95,7 +80,32 @@ void TextureRegistry::Init()
 	codeIndex_.clear();
 	freeSlots_.clear();
 	highWater_ = 0;
+	pending_.clear();
+	std::fill(queued_.begin(), queued_.end(), 0);
+}
 
+void TextureRegistry::Queue(int index)
+{
+	if(queued_[index])
+		return;
+	queued_[index] = 1;
+	pending_.push_back(index);
+}
+
+void TextureRegistry::QueueAll()
+{
+	TextureLock lock(cTextureSection);
+	for(int index = 0; index < highWater_; ++index)
+		if(Texture[index].UseCounter > 0 && Texture[index].Name[0])
+			Queue(index);
+}
+
+bool TextureRegistry::TakeQueued(int index)
+{
+	if(index < 0 || index >= MAX_TEXTURE || !queued_[index])
+		return false;
+	queued_[index] = 0;
+	return true;
 }
 
 int TextureRegistry::Remove()
@@ -115,6 +125,8 @@ int TextureRegistry::Remove()
 	codeIndex_.clear();
 	freeSlots_.clear();
 	highWater_ = 0;
+	pending_.clear();
+	std::fill(queued_.begin(), queued_.end(), 0);
 
 	return TRUE;
 }
@@ -196,6 +208,7 @@ TextureReference *TextureRegistry::Add(char *name, char *nameA)
 
 	Texture[TextureCnt].TexSwapMode = TextureSwapMode;
 	Texture[TextureCnt].UseCounter++;
+	Queue(TextureCnt);
 
 	TexSpeedSum[TextureCnt] = dwCode;
 
@@ -547,7 +560,8 @@ int EffectMaterialGroup::ReSwapMaterial(EffectMaterial *lpMaterial)
 	return TRUE;
 }
 
-static int PreloadMaterialTextures(const EffectMaterial &material, unsigned int &processed)
+// The material's textures the renderer was not asked for yet.
+static int PreloadMaterialTextures(const EffectMaterial &material)
 {
 	if(!material.InUse)
 		return 0;
@@ -557,11 +571,10 @@ static int PreloadMaterialTextures(const EffectMaterial &material, unsigned int 
 	for(DWORD textureIndex = 0; textureIndex < count; ++textureIndex)
 	{
 		const TextureReference *texture = animated ? material.smAnimTexture[textureIndex] : material.smTexture[textureIndex];
-		if(!texture)
+		if(!texture || !smTexture.TakeQueued(static_cast<int>(texture - smTexture.Texture)))
 			continue;
 		if(texturePreloadCallback(texture))
 			++loaded;
-		PumpWindowDuringTextureLoad(processed);
 	}
 	return loaded;
 }
@@ -572,10 +585,9 @@ int EffectMaterialGroup::ReadTextures()
 		return 0;
 
 	int loaded = 0;
-	unsigned int processed = 0;
 	TextureLock lock(smTexture.cTextureSection);
 	for(DWORD materialIndex = 0; materialIndex < MaterialCount; ++materialIndex)
-		loaded += PreloadMaterialTextures(smMaterial[materialIndex], processed);
+		loaded += PreloadMaterialTextures(smMaterial[materialIndex]);
 
 	const std::size_t residentBytes = textureResidentBytesCallback ? textureResidentBytesCallback() : 0;
 	VramTotal = static_cast<DWORD>(std::min<std::size_t>(residentBytes, std::numeric_limits<DWORD>::max()));
@@ -588,11 +600,10 @@ int EffectMaterialGroup::ReadMaterialTextures(int materialIndex)
 		static_cast<DWORD>(materialIndex) >= MaterialCount)
 		return 0;
 
-	unsigned int processed = 0;
 	int loaded;
 	{
 		TextureLock lock(smTexture.cTextureSection);
-		loaded = PreloadMaterialTextures(smMaterial[materialIndex], processed);
+		loaded = PreloadMaterialTextures(smMaterial[materialIndex]);
 	}
 	const std::size_t residentBytes = textureResidentBytesCallback ? textureResidentBytesCallback() : 0;
 	VramTotal = static_cast<DWORD>(std::min<std::size_t>(residentBytes, std::numeric_limits<DWORD>::max()));
@@ -609,6 +620,8 @@ void smSetTextureRenderCallbacks(smTexturePreloadCallback preload,
 	texturePreloadCallback = preload;
 	textureResidentBytesCallback = residentBytes;
 	textureReloadCallback = reload;
+	// A new renderer holds none of the images.
+	smTexture.QueueAll();
 }
 
 int InitMaterial()
@@ -680,16 +693,16 @@ int ReadTextures()
 		return 0;
 
 	int loaded = 0;
-	unsigned int processed = 0;
 	TextureLock lock(smTexture.cTextureSection);
-	for(int index = 0; index < MAX_TEXTURE; ++index)
+	std::vector<int> pending;
+	pending.swap(smTexture.pending_);
+	for(const int index : pending)
 	{
 		TextureReference &texture = smTexture.Texture[index];
-		if(texture.UseCounter <= 0 || !texture.Name[0])
+		if(!smTexture.TakeQueued(index) || texture.UseCounter <= 0 || !texture.Name[0])
 			continue;
 		if(texturePreloadCallback(&texture))
 			++loaded;
-		PumpWindowDuringTextureLoad(processed);
 	}
 
 	const std::size_t residentBytes = textureResidentBytesCallback ? textureResidentBytesCallback() : 0;
@@ -701,6 +714,7 @@ int RestoreTextures()
 {
 	if(textureReloadCallback)
 		textureReloadCallback();
+	smTexture.QueueAll();
 	return ReadTextures();
 }
 
@@ -733,7 +747,3 @@ void smLeaveTextureCriticalSection()
 }
 
 
-void Priston::Render::SetTextureLoadPump(int (*pump)())
-{
-	textureLoadPump = pump;
-}

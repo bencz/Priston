@@ -745,15 +745,10 @@ This is called from `smMATERIAL_GROUP::AddMaterial`, `CreateTextureMaterial`,
 
 ### Phase 2 — Actual Load
 
-`ReadTextures()` → `smTEXTURE::ReadTexture()` → scans `Texture[0..MAX_TEXTURE)` for
-entries with `UseCounter > 0` and `lpD3DTexture == NULL`, then calls
-`new_smCreateTexture(handle)` (or `smCreateTexture` in the older code path) under the
-critical section. The critical section (`cTextureSection`) protects `Texture[]` and
-`SwapTexture[]`.
-
-`smMATERIAL_GROUP::ReadTextures(MipMap)` (`smTexture.cpp:1260`) is the material-aware
-variant that iterates all materials and calls `smCreateTexture` for each unrealized handle,
-allowing per-material mipmap control.
+`ReadTextures()` asks the renderer (the preload callback) for each slot queued since the
+last read, under `cTextureSection`; it does not scan `Texture[0..MAX_TEXTURE)`.
+`EffectMaterialGroup::ReadTextures` and `ReadMaterialTextures` ask for their materials'
+queued slots. See [materials and blend modes](materials-and-blend-modes.md) for the queue.
 
 ---
 
