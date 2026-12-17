@@ -68,6 +68,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | R11 | `bcc88d5` | Chamada de draw compara/reassocia só o bloco por draw depois do primeiro (view e luzes clusterizadas ficam); static_asserts dos campos por lote; submissão −0,14 ms (30 atores) e −0,21 ms (300) |
 | R12 | — | Descartado: Descartado: medido sem ganho: com layout comum por família as trocas de layout caíram de 479 para 16 por quadro e as escritas de descritores de 3.204 para 2.638, mas o push seguiu em 0,66 ms e a submissão não mudou (30 e 300 atores, três rodadas); revertido |
 | R13 | `303d01d` | Cache de clusters chaveado pela revisão da lista (0,46→0,19 ms de CPU dos workers com 300 atores à noite); snapshots compartilham uma cópia das luzes por quadro; submissão à noite 13,80→13,54 ms |
+| R14 | — | Descartado: Descartado: a meta já está atingida: os programas outdoor medem 56 (Low e High) e 64 (Ultra) registradores, completos e de dois estágios (DevShaderStatistics, GTX 1050 Ti); as escalas por cascata da CPU poupariam só dois length() por cascata |
 
 ## 1. Decisões do dono
 
@@ -158,7 +159,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | R11 | **Feito** (`bcc88d5`). Constantes do stage só do bloco que muda por lote; casters de sombra com bloco compacto | −0,2 a −0,5 ms CPU | M |
 | R12 | **Descartado**: Descartado: medido sem ganho: com layout comum por família as trocas de layout caíram de 479 para 16 por quadro e as escritas de descritores de 3.204 para 2.638, mas o push seguiu em 0,66 ms e a submissão não mudou (30 e 300 atores, três rodadas); revertido. Layout de descritores comum por família de programas | CPU | M |
 | R13 | **Feito** (`303d01d`). Chave do cache de luzes por revisão; lista de luzes por referência nos snapshots | CPU à noite | P |
-| R14 | Receptor de sombra com escalas por cascata vindas da CPU (meta: ≤64 registradores no High/Ultra) | GPU | P/M |
+| R14 | **Descartado**: Descartado: a meta já está atingida: os programas outdoor medem 56 (Low e High) e 64 (Ultra) registradores, completos e de dois estágios (DevShaderStatistics, GTX 1050 Ti); as escalas por cascata da CPU poupariam só dois length() por cascata. Receptor de sombra com escalas por cascata vindas da CPU (meta: ≤64 registradores no High/Ultra) | GPU | P/M |
 | R15 | Pré-compilação de pipelines na carga, em job | engasgos | M |
 | R16 | Filtro das sondas um mip por quadro, cadência por tempo; exposição com nível intermediário | picos, qualidade | P |
 | R17 | Histórico de pose por instância persistente; alocações e `std::function` por quadro | CPU | P/M |
