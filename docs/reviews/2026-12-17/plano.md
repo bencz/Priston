@@ -274,6 +274,19 @@ fixas para SSE4.1 com `PRISTON_ENABLE_X86_SIMD` (`docs/engine/math-matrix-fixedp
 | X4 | Texturas (L8): conversão BGR(A)→RGBA, mips e tabelas sRGB com AVX2/AVX-512, saída idêntica byte a byte | M |
 | X5 | Servidor (S1, S2): as varreduras de distância sobre os vetores compactos de jogadores e monstros em SIMD, preservando a ordem por slot e o primeiro encontrado | M |
 | X6 | Efeitos e partículas: transformação das faces dos emissores e das sprites em lote (A6, A8) | M |
+| X7 | Pose: `Compose` (quaternion, escala e translação → matriz) e `Slerp` por trilha em lote, por nó (`Pose.cpp:127, 337`) | M |
+| X8 | `smLib3d::Inverse` (Gauss-Jordan em `double`) da pele, dos encaixes e da importação (`Pose.cpp:476, 519, 597`, `Animation.cpp:624`) | M |
+| X9 | Paleta do quadro: conversão `double`→`mat3x4` por osso (R1) e limites da paleta (`SkinnedBounds::Update`; o Etervale vetoriza os dois) | M |
+| X10 | Culling: `ClipVolume::Intersects` em lote (AABB contra 6 planos) para lotes e atores; atribuição das luzes aos clusters (R13) | M |
+| X11 | `ProjectedGeometry`: transformação em ponto fixo dos vértices das malhas legadas (efeitos, UI 3D) em lote pelos kernels de ponto fixo | M |
+| X12 | Texto: conversão BGRA→RGBA da DIB e varredura das bordas de tinta (A10, `UiImage::ReleaseTextDC`) | P |
+| X13 | Áudio: mistura das vozes int16/float com interpolação e o clamp do callback (L5, `MixFrames`) | P/M |
+| X14 | Restante da `GameMath`: inversas (`smMatrixInvert`, `smFMatrixInvert`, `smEMatrixInvert`), quaternion↔matriz e rotações, pelo despacho, depois de medir a frequência de chamada | M |
+| X15 | Estágio: transformação e células da colisão na carga (`Stage::BuildCells`) e as consultas de altura em lote, só onde o resultado for o mesmo bit a bit (regra de jogo) | M |
+
+Os itens X7 a X15 vieram do levantamento de 2026-12-17 dos laços numéricos quentes, depois que o dono apontou que o
+SIMD não acompanhava as fases. Todos usam a tabela de kernels escolhida pela CPU em execução (`docs/engine/simd-kernels.md`),
+com teste de igualdade contra o escalar e medição antes e depois; um item sem ganho medido é registrado com o número.
 
 Ordem: cada X anda com o item a que pertence. X3 e X6 ficaram para trás quando A3, A6 e A8 foram feitos e são
 aplicados logo após L6, depois de X1 e X2; X4 acompanha L8 e X5 acompanha S1/S2.
