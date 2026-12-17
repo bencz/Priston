@@ -272,6 +272,9 @@ fixas para SSE4.1 com `PRISTON_ENABLE_X86_SIMD` (`docs/engine/math-matrix-fixedp
 | X5 | Servidor (S1, S2): as varreduras de distância sobre os vetores compactos de jogadores e monstros em SIMD, preservando a ordem por slot e o primeiro encontrado | M |
 | X6 | Efeitos e partículas: transformação das faces dos emissores e das sprites em lote (A6, A8) | M |
 
+Ordem: cada X anda com o item a que pertence. X3 e X6 ficaram para trás quando A3, A6 e A8 foram feitos e são
+aplicados logo após L6, depois de X1 e X2; X4 acompanha L8 e X5 acompanha S1/S2.
+
 Matemática que alimenta regra de jogo (`GetRadian2D`, `GetDistance`, pontos de encaixe) só muda de caminho se o
 resultado for o mesmo bit a bit; a contração em FMA fica desligada nesses kernels.
 
