@@ -57,6 +57,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | M4 | `621e050` | cpuScope EvaluateModels e GetNodeTransform; fase 0 concluída exceto stats por passe e HUD do M1 |
 | R1 | `3bdb760` | Paletas do quadro enviadas uma vez antes da gravação paralela, mat3x4, normais pelo cofator, sem mutex/cache de 128; 600 atores: submissão 46→22 ms de CPU |
 | R2 | `bf04ea6` | Casters do sol fora da vista da câmera (varrida pela luz) pulados; falha aberta com probe local/ray scene; 987→879 draws, imagem idêntica |
+| R3 | — | Descartado: medido sem ganho aqui: com 600 atores ao meio-dia a cascata 0 fica em 3,44 ms e a 1 em 1,769→1,762 ms (três rodadas alternadas, 100% e 200%); o culling aplicava (culling da face errada mudava 2.395 pixels) e a imagem ficava idêntica, mas a rasterização das sombras dos personagens não pesa neste motor; revertido |
 
 ## 1. Decisões do dono
 
@@ -136,7 +137,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 |---|---|---|---|
 | R1 | **Feito** (`3bdb760`). Atlas de paletas por quadro (SSBO `mat3x4`, base por pose, normais derivadas, pose anterior pelo offset); sai `SkinningPaletteCache` (128 poses), o mutex e os chunks de 16 MB criados e destruídos a cada quadro | Etervale: draw 9,4→3,1 ms com 600 atores | G |
 | R2 | **Feito** (`bf04ea6`). Descartar casters do sol cujos receptores a câmera não vê (planos do frustum afastados pelo filtro); falhar aberto no probe local e no ray scene | Etervale 58,9→67,6 FPS | M |
-| R3 | Back-face culling dos personagens de face única nas cascatas | Etervale 83,6→86,0 FPS | P/M |
+| R3 | **Descartado**: medido sem ganho aqui: com 600 atores ao meio-dia a cascata 0 fica em 3,44 ms e a 1 em 1,769→1,762 ms (três rodadas alternadas, 100% e 200%); o culling aplicava (culling da face errada mudava 2.395 pixels) e a imagem ficava idêntica, mas a rasterização das sombras dos personagens não pesa neste motor; revertido. Back-face culling dos personagens de face única nas cascatas | Etervale 83,6→86,0 FPS | P/M |
 | R4 | Tabela de lotes do estágio imutável por geração, referenciada pelos snapshots (hoje copiada quatro vezes por quadro, com pin de textura por lote) | −0,5 a −1,5 ms CPU | M |
 | R5 | `PrepareDraw` com época "pronta para amostragem" por imagem no lugar de validar cada mip e camada por draw | −0,3 a −0,6 ms CPU | P/M |
 | R6 | Resolução das cascatas por preset e distância (3072² fixo hoje, cerca de 3× por eixo acima do pixel na cascata próxima) | −0,3 a −0,5 ms | M |
