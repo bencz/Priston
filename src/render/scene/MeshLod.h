@@ -52,6 +52,9 @@ struct MeshLodLevels
 
 // Opaque, depth-writing, non-late batches of at least kMinLodTriangles.
 bool BatchSupportsLod(const MeshBatch &batch);
+// Reorders the triangles of an opaque, depth-writing batch (indices: its indexCount entries) for the GPU's
+// post-transform vertex cache (meshoptimizer); a blended batch keeps its authored order, which its blending shows.
+void OptimizeBatchTriangleOrder(const MeshBatch &batch, unsigned int *indices, std::size_t vertexCount);
 // kLodCellSize-unit XZ cells group the batches of different materials for
 // simplification, so a cell of many small materials still reaches the
 // kMinLodTriangles threshold; each batch keeps its own triangles and borders.

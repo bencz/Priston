@@ -174,6 +174,12 @@ bool BatchCanSimplify(const MeshBatch &batch)
 }
 }
 
+void OptimizeBatchTriangleOrder(const MeshBatch &batch, unsigned int *indices, std::size_t vertexCount)
+{
+    if(BatchCanSimplify(batch))
+        meshopt_optimizeVertexCache(indices, indices, batch.indexCount, vertexCount);
+}
+
 bool BatchSupportsLod(const MeshBatch &batch)
 {
     return BatchCanSimplify(batch) && batch.indexCount >= kMinLodTriangles * 3;
@@ -294,6 +300,11 @@ MeshLodLevels BuildMeshLods(const MeshLodInput &input, const std::atomic<bool> *
         Jobs::JobSystem::Instance().ParallelFor(groups.size(), work, Jobs::Priority::Background);
     if(failed.load() || (cancel && cancel->load()))
         return {};
+    // Each level's triangles in the post-transform vertex cache's order.
+    for(auto &batch : levels.batches)
+        for(unsigned int level = 0; level < batch.count; ++level)
+            meshopt_optimizeVertexCache(batch.indices[level].data(), batch.indices[level].data(),
+                batch.indices[level].size(), input.vertexCount);
     return levels;
 }
 

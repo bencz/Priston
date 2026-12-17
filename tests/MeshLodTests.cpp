@@ -6,7 +6,10 @@
 #include "core/CpuFeatures.h"
 #include <smLib3d/Library.h>
 
+#include <meshoptimizer.h>
+
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -478,6 +481,72 @@ void TestActorJointBands()
     Require(!mesh.ApplyLods(levels), "Actor levels were applied twice");
 }
 
+// An actor's opaque batch is drawn in the post-transform vertex cache's order (meshoptimizer), its levels too; a
+// blended batch keeps the triangle order its blending shows.
+void TestVertexCacheOrder()
+{
+    constexpr int columns = 32, rows = 32;
+    smLib3d::Asset asset;
+    asset.nodes.resize(1);
+    asset.materials.resize(2);
+    asset.materials[1].blend = smLib3d::BlendMode::Alpha;
+    asset.meshes.resize(1);
+    auto& source = asset.meshes[0];
+    source.node = 0;
+    source.uvSets.resize(1);
+    for(int row = 0; row <= rows; ++row)
+        for(int column = 0; column <= columns; ++column)
+        {
+            source.positions.push_back({column * 2.0, std::sin(column * 0.7) * std::cos(row * 0.5) * 3.0, row * 2.0});
+            source.normals.push_back({0, 1, 0});
+            source.uvSets[0].push_back({column / 8.0, row / 8.0});
+        }
+    const auto vertex = [&](int column, int row) { return static_cast<smLib3d::Index>(row * (columns + 1) + column); };
+    std::vector<std::array<smLib3d::Index, 3>> triangles;
+    for(int row = 0; row < rows; ++row)
+        for(int column = 0; column < columns; ++column)
+        {
+            triangles.push_back({vertex(column, row), vertex(column, row + 1), vertex(column + 1, row)});
+            triangles.push_back({vertex(column + 1, row), vertex(column, row + 1), vertex(column + 1, row + 1)});
+        }
+    // A scattered order, the same in both materials.
+    std::vector<std::array<smLib3d::Index, 3>> scattered;
+    for(std::size_t step = 0; step < triangles.size(); ++step)
+        scattered.push_back(triangles[(step * 769) % triangles.size()]);
+    for(int material = 0; material < 2; ++material)
+        for(const auto& triangle : scattered)
+            source.indices.insert(source.indices.end(), triangle.begin(), triangle.end());
+    const auto half = static_cast<smLib3d::Index>(scattered.size() * 3);
+    source.primitives = {{0, half, 0}, {half, half, 1}};
+    ActorFrameMesh mesh;
+    mesh.InitializeAsset(std::make_shared<const smLib3d::Model>(smLib3d::Decode(smLib3d::Encode(asset))), {});
+    Require(mesh.Batches().size() == 2, "The test mesh lost a material");
+    const auto missRatio = [&](const unsigned int* indices, std::size_t count) {
+        return meshopt_analyzeVertexCache(indices, count, mesh.Vertices().size(), 16, 0, 0).acmr;
+    };
+    const auto& opaque = mesh.Batches()[0];
+    const auto& blended = mesh.Batches()[1];
+    const float ordered = missRatio(mesh.Indices().data() + opaque.firstIndex, opaque.indexCount);
+    const float kept = missRatio(mesh.Indices().data() + blended.firstIndex, blended.indexCount);
+    std::printf("vertex cache: %.3f vertices a triangle in the opaque batch, %.3f in the blended one\n", ordered, kept);
+    Require(ordered < 0.8f && kept > 1.5f, "The opaque batch is not in the vertex cache's order");
+    // The blended batch keeps the authored triangles in their order (its own vertex slots).
+    std::vector<smLib3d::Index> authored;
+    for(std::size_t index = 0; index < blended.indexCount; ++index)
+        authored.push_back(static_cast<smLib3d::Index>(mesh.Indices()[blended.firstIndex + index]));
+    for(std::size_t triangle = 1; triangle < scattered.size(); ++triangle)
+        Require(mesh.Vertices()[authored[triangle * 3]].x == static_cast<float>(source.positions[scattered[triangle][0]].x) &&
+            mesh.Vertices()[authored[triangle * 3]].z == static_cast<float>(source.positions[scattered[triangle][0]].z),
+            "The blended batch's triangles were reordered");
+    const auto levels = BuildMeshLods(mesh.LodInput(), nullptr, 1);
+    Require(!levels.batches.empty() && levels.batches[0].count >= 1, "The opaque grid produced no level");
+    for(unsigned int level = 0; level < levels.batches[0].count; ++level)
+    {
+        const auto& indices = levels.batches[0].indices[level];
+        Require(missRatio(indices.data(), indices.size()) < 1.0f, "A level is not in the vertex cache's order");
+    }
+}
+
 // Two materials of one cell, each below the threshold, simplify together; each
 // batch keeps only its own triangles.
 void TestCellGroups()
@@ -605,6 +674,7 @@ int main(int argc, char** argv)
         TestShadowViewRanges();
         TestActorJointBands();
         TestCellGroups();
+        TestVertexCacheOrder();
         TestBackgroundQueue();
     }
     catch(const std::exception& error)

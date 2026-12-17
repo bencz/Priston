@@ -408,6 +408,7 @@ void ActorFrameMesh::InitializeAsset(std::shared_ptr<const smLib3d::Model> model
                 next.vertices_.push_back(vertex);
                 next.assetVertices_.push_back({meshIndex, sourceIndex, batch.computedLight});
             }
+            OptimizeBatchTriangleOrder(batch, next.indices_.data() + batch.firstIndex, next.vertices_.size());
             next.batches_.push_back(std::move(batch));
         }
     }

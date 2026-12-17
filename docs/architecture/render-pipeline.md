@@ -1154,6 +1154,12 @@ predecessor and its error, accumulated over the chain, stays within
 `kMaxLodError` (16 world units). Locked borders are the edges of each batch's
 own triangle set, so neighbouring cells and material runs keep identical
 boundary edges and cannot crack. Results do not depend on the worker count.
+Every level's triangles are then put in the post-transform vertex cache's order
+(`meshopt_optimizeVertexCache`), as are the opaque, depth-writing batches of every
+model (`OptimizeBatchTriangleOrder`, called by `ActorFrameMesh::InitializeAsset` for
+actors and stages); a blended batch keeps its authored triangle order, which its
+blending shows. On a scattered 32x32 grid the vertices shaded per triangle fall from
+3.0 to 0.64 (16-entry cache).
 `SubmitMeshLods` submits a copied input as a background job of the
 [job system](job-system.md) (`MeshLodJob`), whose batch groups spread over the
 pool with `ParallelFor`; the fixed pool keeps loading many models from
