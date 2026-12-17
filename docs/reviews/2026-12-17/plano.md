@@ -103,6 +103,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | L7 | `3b56607` | orçamento de upload = 12% do intervalo médio entre quadros (0,5–4 ms; 2 ms a 60 FPS, 0,83 a 144) e no máximo 16 placas novas rasterizadas por quadro |
 | L8 | `dce4b40` | decodificação BMP/TGA por formato por linha, paleta em tabela RGBA, mips de asset com tabela de 256 doubles; decode 613→449 ms, mips clássicos 389→142, de asset 1.169→448 (teste texture-decode com hashes) |
 | X4 | `dce4b40` | kernels bgrToRgba, bgraToRgba (SSE4.1/AVX2/AVX-512/NEON) e averageRgbaQuads (SSE2/AVX2/AVX-512/NEON), idênticos byte a byte; corrigido o zero negativo nos produtos somados a partir de zero |
+| S1 | `3dce0bc` | 70 varreduras e os dois anéis de difusão pelos slots ocupados (bitmaps de jogadores e monstros, lpsmSock rastreado); teste server-tick com hash do estado; difusão 66,6→27,0 Mciclos, busca de alvo 45,7→42,4 |
 
 ## 1. Decisões do dono
 
@@ -238,8 +239,8 @@ aparece (bloqueio do depth prepass), cascata do meio alternada (só acima de 125
 
 | # | Item | Esforço |
 |---|---|---|
-| S1 | Vetores compactos de jogadores e monstros ativos em ordem de slot; depois grade espacial. Atende a busca de alvo (todos os monstros × 1.024 slots no mesmo tick a cada 64), `SendStgItems` (áreas × jogadores × 2.048 a cada 7,3 s), `SendStartPointFlag`, a difusão de estado e os envios "para quem está perto" | M |
-| S2 | Sobreposição de monstros O(M²) por passo de IA: SoA por área, depois grade | M |
+| S1 | **Feito** (`3dce0bc`). Vetores compactos de jogadores e monstros ativos em ordem de slot; depois grade espacial. Atende a busca de alvo (todos os monstros × 1.024 slots no mesmo tick a cada 64), `SendStgItems` (áreas × jogadores × 2.048 a cada 7,3 s), `SendStartPointFlag`, a difusão de estado e os envios "para quem está perto" | M |
+| S2 | **Medido e não adotado**: no `server-tick` (300 jogadores, 768 monstros) a varredura de sobreposição (`Serv_CheckOtherPlayPosi`) é cerca de um quinto do passe de IA (~1 µs por chamada, uma falta de cache por `smCHAR`); o resto é o `Stage::CheckNextMove` dos monstros (dois terços). Prefetch oito entradas à frente ficou no ruído (mínimo 141 contra 156 Mciclos); um espelho SoA das posições teria de acompanhar ~74 escritas de `pX/pY/pZ` divididas com o cliente para manter o primeiro monstro encontrado (regra de jogo), e um retrato por passo divergiria quando um monstro altera outro no meio do passe. Sobreposição de monstros O(M²) por passo de IA: SoA por área, depois grade | M |
 | S3 | Mapas serial→slot e nome→slot; pilha de slots livres com o menor primeiro | P/M |
 | S4 | Log e caixa postal fora do tick (fila com thread escritora); hoje cada linha abre e fecha o arquivo dentro do lock | M |
 | S5 | Tick por temporizador de alta resolução, um tick por despertar (depende de D2) | M |
@@ -279,7 +280,7 @@ fixas para SSE4.1 com `PRISTON_ENABLE_X86_SIMD` (`docs/engine/math-matrix-fixedp
 | X2 | **Feito** (`05ea5d9`). Um despacho comum (tabela de ponteiros escolhida uma vez em `InitializeCpuFeatures`) para os kernels abaixo, com teste de igualdade contra o escalar | P/M |
 | X3 | **Feito** (`05ea5d9`). Animação (A3): produto de matrizes afins em `double` com SSE2/AVX2/AVX-512, mesma ordem de soma e sem FMA, bit a bit igual ao escalar (pontos de ataque e disparo vêm daí) | M |
 | X4 | **Feito** (`dce4b40`). Texturas (L8): conversão BGR(A)→RGBA, mips e tabelas sRGB com AVX2/AVX-512, saída idêntica byte a byte | M |
-| X5 | Servidor (S1, S2): as varreduras de distância sobre os vetores compactos de jogadores e monstros em SIMD, preservando a ordem por slot e o primeiro encontrado | M |
+| X5 | **Medido e não adotado**: depois do S1 a busca de alvo custa 42 Mciclos e a difusão 27 Mciclos em 1.800 ticks contra ~1.100 do passe de IA (4% e 2,5%); um retrato das posições dos jogadores seria exato (só o `RecvMessage` as escreve, entre ticks), mas o teto do ganho é esse; a sobreposição, a parte cara, não admite espelho exato (S2). Servidor (S1, S2): as varreduras de distância sobre os vetores compactos de jogadores e monstros em SIMD, preservando a ordem por slot e o primeiro encontrado | M |
 | X6 | **Medido, sem vetorização própria**: 1.000 sprites por quadro custam AddFace2D 0,15 ms, clip 0,19 ms, GeomVertex2D 0,16 ms (≈40 ns por vértice com luz e cor) e RenderD3D 0,51 ms (gravação, não matemática); 5.000 partículas comuns 0,033 ms por quadro (6,7 ns cada); as do tipo rastro 0,18 ms, quase tudo nas matrizes de rotação e nos dois produtos em ponto fixo, que já usam os kernels SIMD (`05ea5d9`). A projeção vetorizada fica no X11, com os vértices das malhas legadas. Efeitos e partículas: transformação das faces dos emissores e das sprites em lote (A6, A8) | M |
 | X7 | **Feito** (`c085ac1`). Pose: `Compose` (quaternion, escala e translação → matriz) e `Slerp` por trilha em lote, por nó (`Pose.cpp:127, 337`) | M |
 | X8 | **Medido, não vetorizado**: uma inversão custa ~110 ns e, em tempo de execução, só `UpdateTransformed` (uma por malha dinâmica), `SetNodeWorldTransform` (uma por restrição), `InverseSkinMatrices` (skinning na CPU) e o rígido do `Skin` a chamam, alguns microssegundos por quadro; o resto é carga e importação. `smLib3d::Inverse` (Gauss-Jordan em `double`) da pele, dos encaixes e da importação (`Pose.cpp:476, 519, 597`, `Animation.cpp:624`) | M |
