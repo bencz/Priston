@@ -494,6 +494,11 @@ bool rsReconnectMatches( const rsPLAYINFO &session , const rsPLAYINFO &requester
 	DWORD dwKeyLow , DWORD dwKeyHigh );
 int rsLevelLimit( const rsPLAYINFO &player );
 int rsAcceptedLevel( rsPLAYINFO *lpPlayInfo , int Level );
+// Administration is the server's decision alone (administrator IPs, *DEBUG_IP, *DEBUG_ID); a request from an
+// account it did not authorize is logged, blocked for 24 hours and disconnected.
+int rsAdminAuthorized( const rsPLAYINFO *lpPlayInfo );
+int rsGrantAdminMode( rsPLAYINFO *lpPlayInfo );
+int rsCheckAdminPlayer( rsPLAYINFO *lpPlayInfo );
 // The warp that sends a player standing in a field their level does not open to their start town; false when the
 // field opens (or the player is an administrator).
 bool rsFieldEntryWarp( const rsPLAYINFO &player , int field , smTRANS_COMMAND &warp );

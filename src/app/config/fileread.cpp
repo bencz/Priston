@@ -45,8 +45,6 @@
 // 석지용 - 믹스쳐 리셋 (무특화 아이템을 위해 전역을 하나 만든다 ㅠ_ㅠ)
 int	NotItemSpecial = 0;
 
-extern	int	quit;
-
 static char decode[512];
 static char line[512];
 
@@ -968,12 +966,6 @@ char *szFallStandSmallWord = "작은착지";
 	//######################################################################################
 
 
-#ifndef _W_SERVER
-		if ( !smConfig.DebugMode ) {
-			quit = TRUE;
-			return TRUE;
-		}
-#endif
 
 	//######################################################################################
 	//작 성 자 : 오 영 석
@@ -1156,11 +1148,6 @@ char *szConfigIniCommand[] = {
 
 	"*캐릭터서버주소",
 	"*캐릭터서버포트",
-	
-//	"Copyright-2002",
-	//"MFC40.DLL",
-	"알렉스*Bobby&이스마엘~-ㅜㅋ",
-	"파아란",
 
 	//######################################################################################
 	//작 성 자 : 오 영 석
@@ -3022,50 +3009,9 @@ smCONFIG *smConfigDecode( char *iniFile  )
 			break;
 
 
-		case 20:
-			#ifdef _WINMODE_DEBUG
-				//"*디버그모드" ( 내부 IP전용 )
-				p = GetConfigWord( strBuff , p );
-				if ( lstrcmp( strBuff, szConfigIniCommand[CmdNum] )!=0 ) 
-					break;
-
-				p = GetConfigWord( strBuff , p );
-				if ( lstrcmp( strBuff, szConfigIniCommand[CmdNum] )!=0 ) 
-					break;
-
-				p = GetConfigWord( strBuff , p );
-				if ( strBuff[0]=='^' && strBuff[1]=='^' ) 
-				{
-					Utils_Log(LOG_DEBUG, " case 20: if ( strBuff[0]=='^' && strBuff[1]=='^' ) : success");
-					Config->DebugMode = TRUE;
-				}
-			#endif
-			break;
-
-		case 21:
-		{
-
-			#ifdef _WINMODE_DEBUG
-			{
-				//"*디버그모드" - 숨겨진 최고의 모드
-				p = GetConfigWord( strBuff , p );
-				if ( lstrcmp( strBuff, szConfigIniCommand[CmdNum-1] )!=0 ) 
-					break;
-
-				p = GetConfigWord( strBuff , p );
-				if ( strBuff[0]=='/' && strBuff[1]=='0' ) 
-				{
-					Utils_Log(LOG_DEBUG, " case 21: if ( strBuff[0]=='/' && strBuff[1]=='0' ) : success");
-					Config->DebugMode = 0x100;
-				}
-			}
-			#endif
-
-		}break;
-
 		//######################################################################################
 		//작 성 자 : 오 영 석
-		case 22:
+		case 20:
 			// *지형애니
 			p = GetConfigWord( strBuff, p );
 			if( Config->StageObjCnt < FIELD_STAGE_OBJ_MAX )

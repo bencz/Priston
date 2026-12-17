@@ -2593,6 +2593,10 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 			//sinSkillMaster(lpTransCommand->WParam);
 			break;
 
+		case smTRANSCODE_ADMINMODE_GRANT:
+			ApplyAdminModeGrant( (smTRANS_COMMAND *)pData->Buff );
+			break;
+
 		case smTRANSCODE_VERSION:
 			//버전 확인
 			lpTransCommand = (smTRANS_COMMAND *)pData->Buff;
@@ -7152,6 +7156,14 @@ int	TransCheckNetwork()
 
 
 	return TRUE;
+}
+
+// Debug mode is only what the server granted this account.
+int ApplyAdminModeGrant( const smTRANS_COMMAND *lpTransCommand )
+{
+	smConfig.DebugMode = lpTransCommand->WParam ? TRUE : 0;
+	dwDebugBack = smConfig.DebugMode^dwDebugXor;
+	return smConfig.DebugMode;
 }
 
 //서버에 관리자 모드 설정

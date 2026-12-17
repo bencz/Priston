@@ -921,13 +921,17 @@ TransCommand.WParam = AdminNum
 TransCommand.LParam = 1
 ```
 
-### 14.3 CHECK\_ADMINMODE
+### 14.3 CHECK\_ADMINMODE and ADMINMODE\_GRANT
 
 | Field | Value |
 |---|---|
-| Opcode constant | `smTRANSCODE_CHECK_ADMINMODE` |
-| Hex | `0x503220A0` |
-| Source | `src/network/protocol/smPacket.h:436` |
+| Opcode constants | `smTRANSCODE_CHECK_ADMINMODE` (`0x503220A0`, game server → data server) and `smTRANSCODE_ADMINMODE_GRANT` (`0x503220A1`, server → client) |
+| Source | `src/network/protocol/smPacket.h` |
+
+Administration is the server's decision: `rsGrantAdminMode` sends `ADMINMODE_GRANT` after a login the administrator
+IPs, `*DEBUG_IP` or `*DEBUG_ID` authorize, and only then does the client send `ADMINMODE`/`ADMINMODE2`. A request
+from a known account the server did not authorize is logged, blocked for 24 hours and disconnected
+([packets-connection-login.md §23](packets-connection-login.md)).
 
 ### 14.4 REC\_ADMIN\_COMMAND
 
@@ -937,7 +941,7 @@ TransCommand.LParam = 1
 | Hex | `0x50322090` |
 | Source | `src/network/protocol/smPacket.h:433` |
 
-Client-side handlers for CHECK\_ADMINMODE and REC\_ADMIN\_COMMAND are UNVERIFIED in the analysed dispatch.
+The client has no handler for CHECK\_ADMINMODE or REC\_ADMIN\_COMMAND; both travel between servers.
 
 ---
 
@@ -1233,7 +1237,8 @@ On logout:
 | `smTRANSCODE_WARNING_CLIENT` | `0x50322060` | S→C | Warning |
 | `smTRANSCODE_WARNING_SKILL` | `0x50322080` | S→C | Warning |
 | `smTRANSCODE_REC_ADMIN_COMMAND` | `0x50322090` | UNVERIFIED | Admin |
-| `smTRANSCODE_CHECK_ADMINMODE` | `0x503220A0` | UNVERIFIED | Admin |
+| `smTRANSCODE_CHECK_ADMINMODE` | `0x503220A0` | GS→DS | Admin |
+| `smTRANSCODE_ADMINMODE_GRANT` | `0x503220A1` | S→C | Admin |
 | `smTRANSCODE_USER_ID` | `0x50322100` | UNVERIFIED | Monitoring |
 | `smTRANSCODE_WARNING_BLINK_ATT` | `0x50321010` | UNVERIFIED | Warning |
 | `smTRANSCODE_XTRAP_PACKET` | `0x48470300` | Both | XTrap |

@@ -197,14 +197,6 @@ int	HoMsgBoxMode = 0;				//호동 메세지 박스 프레임 표시 비표시 토글
 POINT pHoPartyMsgBox = { TRADEBUTTONMAIN_X, TRADEBUTTONMAIN_Y };	//호동 파티신청 메세지 박스
 
 
-//운영자용 IP
-char *szOperationIP[5] = {
-	"211.61.248.221",
-	"211.108.45.",
-	"211.44.231.",
-	"221.148.123.",
-	0
-};
 
 char szExitInfo_URL[128]={ 0, };		//게임 종료시 표시하는 URL 경로
 
@@ -476,42 +468,7 @@ INT WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPreInst, LPSTR lpCmdLine,INT nCmd
 
 	InitGameSocket();
 
-	//Insider IP check
-	char *szIP;
-	int cnt;
-	int ChkIp;
-
-	if ( smConfig.DebugMode )
-	{
-		szIP = smGetMyIp();
-		if ( szIP )
-		{
-			cnt = 0;
-			ChkIp = 0;
-			while(1) 
-			{
-				//IP checking for operators
-				if ( !szOperationIP[cnt] ) 
-					break;
-				if ( strstr( szIP , szOperationIP[cnt] )!=0 )
-				{
-					ChkIp++;
-					break;
-				}
-				cnt++;
-			}
-			if ( !ChkIp && smConfig.DebugMode==TRUE ) 
-			{
-				smConfig.DebugMode=0;
-			}
-		}
-		if ( smConfig.DebugMode>1 ) 
-			smConfig.DebugMode=TRUE;
-	}
-	else 
-	{
-		DeleteFile( "ddd.txt" );			//Clan debug file deletion
-	}
+	DeleteFile( "ddd.txt" );			//Clan debug file deletion
 
 	if (!SetGameMode(1))
 	{

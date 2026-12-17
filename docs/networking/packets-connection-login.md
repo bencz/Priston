@@ -830,12 +830,19 @@ The `sizeof(TRANS_ATTACKDATA)` size is intentionally set as anti-sniffing camouf
 +16  SParam = HideMode flag (0 or 1)
 ```
 
-**Server handler:** `case smTRANSCODE_ADMINMODE: case smTRANSCODE_ADMINMODE2:`, OnSever.cpp:24230–24246:
-1. Sets `lpPlayInfo->AdminMode = 1`, `HideMode = SParam`.
-2. Calls `rsCheckAdminPlayer()` which verifies the IP against `rsServerConfig.AdminIP[]` and `szAdminPassword[]`.
-3. Forwards a `smTRANSCODE_CHECK_ADMINMODE` packet to the data server via `rsSendDataServer()`.
+**Granted by the server.** The client sends `ADMINMODE` only after the server granted it administration. After a login
+succeeds, `rsGrantAdminMode` (`src/Server/OnSever.cpp`) authorizes the account by the administrator IPs, `*DEBUG_IP`
+or `*DEBUG_ID` (`rsAdminAuthorized`), sets `AdminMode = 1` and sends `smTRANSCODE_ADMINMODE_GRANT` (`0x503220A1`,
+Server → Client, `smTRANS_COMMAND` with `WParam = TRUE`); the client's `ApplyAdminModeGrant` sets `smConfig.DebugMode`.
 
-The client also receives `smTRANSCODE_CHECK_ADMINMODE` (`0x4847008C` with `WParam` = result) as an echo — UNVERIFIED whether this uses a separate opcode or the same value.
+**Server handler** (`case smTRANSCODE_ADMINMODE: case smTRANSCODE_ADMINMODE2:`):
+1. An authorized player gets `AdminMode` at least 1 and, with `LParam == 0`, `HideMode = SParam`.
+2. A player whose account is known but not authorized sent a forged request: `rsCheckAdminPlayer` logs it in the debug
+   log, blocks the account for 24 hours (`rsAddBackListID`) and disconnects it. A request on a connection whose account
+   this server does not know (a game server apart from the login server) grants nothing and blocks nobody; such a server
+   authorizes by address only.
+3. A game server (`!LoginServer`) forwards `smTRANSCODE_CHECK_ADMINMODE` to the data server, which runs the same check
+   on the account it knows.
 
 ---
 

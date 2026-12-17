@@ -119,6 +119,8 @@ int SendAdminMode( DWORD AdminNum );
 int SendAdminMode2( DWORD AdminNum );
 //서버에 관리자 모드 설정
 int SendAdminMode( DWORD AdminNum , smWINSOCK *lpsmSock );
+// Applies the server's smTRANSCODE_ADMINMODE_GRANT: the client's debug mode is only what the server granted.
+int ApplyAdminModeGrant( const smTRANS_COMMAND *lpTransCommand );
 
 
 //서버에 네트워크 풀질 모드 설정

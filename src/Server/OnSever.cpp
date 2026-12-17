@@ -23096,12 +23096,14 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 		//관리자 설정
 		lpTransCommand = (smTRANS_COMMAND *)SockInfo->Buff;
 
-		if ( !lpTransCommand->LParam ) {
-			lpPlayInfo->AdminMode = 1;
-			lpPlayInfo->HideMode = lpTransCommand->SParam;
+		if ( rsAdminAuthorized( lpPlayInfo ) ) {
+			if ( !lpPlayInfo->AdminMode ) lpPlayInfo->AdminMode = 1;
+			if ( !lpTransCommand->LParam ) lpPlayInfo->HideMode = lpTransCommand->SParam;
 		}
-
-		rsCheckAdminPlayer( lpPlayInfo );		//관리자 인지 조사
+		else if ( lpPlayInfo->szID[0] ) {
+			rsCheckAdminPlayer( lpPlayInfo );
+			break;
+		}
 
 		if ( !LoginServer ) {
 			lpTransCommand->size = sizeof(smTRANS_COMMAND);
@@ -25893,6 +25895,7 @@ skip1:
 					}
 
 					//인증 성공
+					rsGrantAdminMode( LogAccount->lpPlayInfo );
 					lpRecordBase = new rsRECORD_DBASE;
 
 					if ( szServerID[0] )
@@ -31135,68 +31138,61 @@ int	rsRecordAdminCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand , int Lev
 	return rsSendDataServer( lpPlayInfo->lpsmSock , &TransChatMessage );
 }
 
-//관리자 인지 조사
-int	rsCheckAdminPlayer( rsPLAYINFO *lpPlayInfo )
+// Only the server grants administration: the administrator IPs, *DEBUG_IP and *DEBUG_ID.
+int rsAdminAuthorized( const rsPLAYINFO *lpPlayInfo )
 {
 	int cnt;
-	smWINSOCK *lpsmSock = lpPlayInfo->lpsmSock;
 
-	//디버그로 외부 IP접속자 기록 
-	if ( !lpPlayInfo->AdminIP ) {
+	if ( lpPlayInfo->AdminIP ) return TRUE;
 
-		//디버그 접속 유저 기록 파일로 남김
-		RecordDebugPlayLogFile( lpPlayInfo );
-
-		if ( rsServerConfig.DebugIP_Count>0 ) {
-			//디버그 IP가 등록되어 있다
-			for(cnt=0;cnt<rsServerConfig.DebugIP_Count;cnt++) {
-				//등록 IP검사
-				if ( strstr( lpsmSock->szIPAddr , rsServerConfig.szDebugIP[cnt] )!=0 ) {
-					break;
-				}
-			}
-
-			if ( cnt<rsServerConfig.DebugIP_Count ) {
-				//등록된 IP확인
+	if ( lpPlayInfo->lpsmSock ) {
+		for(cnt=0;cnt<rsServerConfig.DebugIP_Count;cnt++) {
+			if ( rsServerConfig.szDebugIP[cnt][0] && strstr( lpPlayInfo->lpsmSock->szIPAddr , rsServerConfig.szDebugIP[cnt] )!=0 )
 				return TRUE;
-			}
-			else {
-				//나쁜자들 명단에 등록
-				if ( !lpPlayInfo->BlockTime )
-					lpPlayInfo->BlockTime = rsAddBackListID( lpPlayInfo->szID , 1000*60*60*24 );		//24시간 등록
-
-				//등록되지 않은 IP 연결 종료
-				DisconnectUser( lpsmSock );
-				return FALSE;
-			}
-		}
-
-
-		if ( rsServerConfig.DebugID_Count>0 ) {
-			//디버그 ID가 등록되어 있다
-			for(cnt=0;cnt<rsServerConfig.DebugID_Count;cnt++) {
-				//등록 ID검사
-				if ( lstrcmpi( lpPlayInfo->szID , rsServerConfig.szDebugID[cnt] )==0 ) {
-					break;
-				}
-			}
-
-			if ( cnt<rsServerConfig.DebugID_Count ) {
-				//등록된 ID확인
-				return TRUE;;
-			}
-			else {
-				//나쁜자들 명단에 등록
-				if ( !lpPlayInfo->BlockTime )
-					lpPlayInfo->BlockTime = rsAddBackListID( lpPlayInfo->szID , 1000*60*60*24 );		//24시간 등록
-				//등록되지 않은 ID 연결 종료
-				DisconnectUser( lpsmSock );
-				return FALSE;
-			}
 		}
 	}
 
+	if ( lpPlayInfo->szID[0] ) {
+		for(cnt=0;cnt<rsServerConfig.DebugID_Count;cnt++) {
+			if ( lstrcmpi( lpPlayInfo->szID , rsServerConfig.szDebugID[cnt] )==0 )
+				return TRUE;
+		}
+	}
+
+	return FALSE;
+}
+
+int rsGrantAdminMode( rsPLAYINFO *lpPlayInfo )
+{
+	smTRANS_COMMAND	TransCommand;
+
+	if ( !rsAdminAuthorized( lpPlayInfo ) ) return FALSE;
+
+	if ( !lpPlayInfo->AdminMode ) lpPlayInfo->AdminMode = 1;
+	if ( !lpPlayInfo->AdminIP ) RecordDebugPlayLogFile( lpPlayInfo );
+
+	if ( lpPlayInfo->lpsmSock ) {
+		ZeroMemory( &TransCommand , sizeof(smTRANS_COMMAND) );
+		TransCommand.size = sizeof(smTRANS_COMMAND);
+		TransCommand.code = smTRANSCODE_ADMINMODE_GRANT;
+		TransCommand.WParam = TRUE;
+		lpPlayInfo->lpsmSock->Send2( (char *)&TransCommand , TransCommand.size , TRUE );
+	}
 	return TRUE;
+}
+
+// An administration request from an account the server did not authorize is forged.
+int	rsCheckAdminPlayer( rsPLAYINFO *lpPlayInfo )
+{
+	if ( rsAdminAuthorized( lpPlayInfo ) ) return TRUE;
+	if ( !lpPlayInfo->szID[0] ) return FALSE;
+
+	RecordDebugPlayLogFile( lpPlayInfo );
+	if ( !lpPlayInfo->BlockTime )
+		lpPlayInfo->BlockTime = rsAddBackListID( lpPlayInfo->szID , 1000*60*60*24 );		//24시간 등록
+	if ( lpPlayInfo->lpsmSock )
+		DisconnectUser( lpPlayInfo->lpsmSock );
+	return FALSE;
 }
 
 //클랜 머니 기록

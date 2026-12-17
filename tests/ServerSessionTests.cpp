@@ -8,6 +8,8 @@
 #include "persistence/characters/record.h"
 #include "Server/ServerRelay.h"
 #include "game/economy/Fees.h"
+#include "app/config/fileread.h"
+#include "Server/Gamesql.h"
 
 #include <cstring>
 #include <filesystem>
@@ -378,8 +380,89 @@ void TestPlayerKillReports()
 }
 }
 
+int rsAddBackListID(char* szID, DWORD dwTime);
+DWORD rsCheckBackListID(char* szID);
+extern TRANS_SERVER_LIST TransServerList;
+
+namespace
+{
+template <typename T> struct Saved
+{
+    T& live;
+    std::unique_ptr<unsigned char[]> copy{new unsigned char[sizeof(T)]};
+    explicit Saved(T& value) : live(value) { std::memcpy(copy.get(), &live, sizeof(T)); }
+    ~Saved() { std::memcpy(&live, copy.get(), sizeof(T)); }
+};
+
+void TestAdministration()
+{
+    Saved<rsSERVER_CONFIG> savedServer(rsServerConfig);
+    rsServerConfig.DebugIP_Count = 0;
+    rsServerConfig.DebugID_Count = 0;
+
+    auto player = Player();
+    std::strcpy(player->szID, "player");
+    Require(!rsAdminAuthorized(player.get()) && !rsGrantAdminMode(player.get()) && player->AdminMode == 0,
+        "an account no list names was made an administrator");
+    const bool blocked = !rsCheckAdminPlayer(player.get()) && player->BlockTime != 0 && rsCheckBackListID(player->szID);
+    std::filesystem::remove_all("BlackUser");
+    std::filesystem::remove_all("LogFile");
+    Require(blocked, "an administration request from an unlisted account was not blocked");
+
+    auto unknown = Player();
+    Require(!rsCheckAdminPlayer(unknown.get()) && unknown->BlockTime == 0,
+        "a request before the account is known blocked someone");
+
+    std::strcpy(rsServerConfig.szDebugID[0], "alebencz");
+    rsServerConfig.DebugID_Count = 1;
+    auto listed = Player();
+    std::strcpy(listed->szID, "ALEBENCZ");
+    Require(rsGrantAdminMode(listed.get()) && listed->AdminMode == 1 && rsCheckAdminPlayer(listed.get()) &&
+            listed->BlockTime == 0,
+        "an account *DEBUG_ID names was not granted administration");
+    listed->AdminMode = 4;
+    Require(rsGrantAdminMode(listed.get()) && listed->AdminMode == 4, "a grant lowered a raised administration");
+
+    auto socket = Socket("10.0.0.7", 10007, 0x0700000A);
+    auto byAddress = Player();
+    byAddress->lpsmSock = socket.get();
+    std::strcpy(rsServerConfig.szDebugIP[0], "10.0.0.");
+    rsServerConfig.DebugIP_Count = 1;
+    Require(rsAdminAuthorized(byAddress.get()), "an address *DEBUG_IP names was refused");
+    rsServerConfig.DebugIP_Count = 0;
+    Require(!rsAdminAuthorized(byAddress.get()), "an unlisted address was authorized");
+    byAddress->AdminIP = TRUE;
+    Require(rsAdminAuthorized(byAddress.get()), "an administrator address was refused");
+}
+
+void TestClientDebugLines()
+{
+    Saved<smCONFIG> savedClient(smConfig);
+    Saved<rsSERVER_CONFIG> savedServer(rsServerConfig);
+    Saved<ODBC_CONFIG> savedOdbc(Odbc_Config);
+    Saved<TRANS_SERVER_LIST> savedList(TransServerList);
+
+    const char* path = "debug-lines.ini";
+    {
+        std::ofstream ini(path, std::ios::binary);
+        ini << "\xC6\xC4\xBE\xC6\xB6\xF5 \xBE\xCB\xB7\xBA\xBD\xBA*Bobby&\xC0\xCC\xBD\xBA\xB8\xB6\xBF\xA4~-\xA4\xCC\xA4\xBB /0\r\n"
+               "\xBE\xCB\xB7\xBA\xBD\xBA*Bobby&\xC0\xCC\xBD\xBA\xB8\xB6\xBF\xA4~-\xA4\xCC\xA4\xBB "
+               "\xBE\xCB\xB7\xBA\xBD\xBA*Bobby&\xC0\xCC\xBD\xBA\xB8\xB6\xBF\xA4~-\xA4\xCC\xA4\xBB ^^\r\n"
+               "*\xC1\xF6\xC7\xFC\xBE\xD6\xB4\xCF field\\anim.ase\r\n";
+    }
+    smCONFIG* config = smConfigDecode(const_cast<char*>(path));
+    std::filesystem::remove(path);
+    Require(config->DebugMode == 0, "the client ini's hidden lines still turn debug mode on");
+    Require(config->StageObjCnt == 1 && config->IsStageAniObject[0] == 1 &&
+            std::strcmp(config->szFile_StageObject[0], "field\\anim.ase") == 0,
+        "the line after the removed debug commands no longer reads");
+}
+}
+
 int RunServerSessionTests()
 {
+    TestAdministration();
+    TestClientDebugLines();
     TestReconnect();
     TestLevelReports();
     TestSoulStoneWithoutMonster();

@@ -109,7 +109,8 @@ Columns:
 | `smTRANSCODE_NETWORK_QUALITY` | `0x484700E0` | System/diag | C→S | `smTRANS_COMMAND` (LParam=quality metric) | netplay.cpp (send) | — (logged) |
 | `smTRANSCODE_CHECK_NETSTATE20` | `0x5047008E` | System/heartbeat | C↔S | `smTRANS_COMMAND` | netplay.cpp (send) | UNVERIFIED |
 | `smTRANSCODE_ADMINMODE2` | `0x5047108C` | Admin/control | C→S | `smTRANS_COMMAND` | netplay.cpp (send) | OnSever.cpp:24231 (fall-through with ADMINMODE) |
-| `smTRANSCODE_CHECK_ADMINMODE` | `0x503220A0` | Admin/control | C→S | `smTRANS_COMMAND` | netplay.cpp (send) | OnSever.cpp:24225 |
+| `smTRANSCODE_CHECK_ADMINMODE` | `0x503220A0` | Admin/control | GS→DS | `smTRANS_COMMAND` | OnSever.cpp (relay) | OnSever.cpp |
+| `smTRANSCODE_ADMINMODE_GRANT` | `0x503220A1` | Admin/control | S→C | `smTRANS_COMMAND` (WParam=TRUE) | OnSever.cpp `rsGrantAdminMode` | netplay.cpp `ApplyAdminModeGrant` |
 
 ### 3.3 World / Movement / Position
 

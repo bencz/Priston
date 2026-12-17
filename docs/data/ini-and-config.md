@@ -12,7 +12,7 @@ All config files are **EUC-KR (Korean) encoded**. Keys appear both in Korean and
 
 | Path | Side | Role |
 |------|------|------|
-| `bin/Client/hotuk.ini` | Client | Main client config: display mode, server IPs, texture quality, debug toggle |
+| `bin/Client/hotuk.ini` | Client | Main client config: display mode, server IPs, texture quality |
 | `bin/Server/hotuk_server.ini` | Server | Server config: ODBC credentials, max users, event flags, admin IPs, PK rules |
 | `bin/Client/SinBaRam.ini` | Client | Hit-rate (accuracy) lookup table (`*명중률테이블`); pairs of `(attack_rating, hit_percent)`. Design-reference document only — no C++ source opens this file. The live accuracy table is `Accuracy_Table[][2]` hardcoded in `src/game/skills/sinTable.h`, included by `src/app/sinSubMain.cpp:62`. Values in the `.ini` differ from the compiled table. |
 | `bin/Client/shortcut.ini` | Client | Quick-chat shortcut messages (10 lines, plain text, EUC-KR) |
@@ -118,7 +118,7 @@ Populated by `smConfigDecode()`, lives in the global `smConfig` (`src/app/config
 | `dwUserServerPort` | `DWORD` | `TCP_SERVPORT` | User server port (key `*캐릭터서버포트`) |
 | `szExtendServerIP[32]` | `char[]` | — | Extended server IP (set equal to `szServerIP` by registry path; not a distinct INI key) |
 | `dwExtendServerPort` | `DWORD` | `TCP_SERVPORT` | Extended server port |
-| `DebugMode` | `DWORD` | 0 | Non-zero enables debug commands (chat `/`, `~`, F8 key); set via secret token in hotuk.ini; protected by `_WINMODE_DEBUG` |
+| `DebugMode` | `DWORD` | 0 | Non-zero enables debug commands (chat `/`, `~`, F8 key); set only by the server's `smTRANSCODE_ADMINMODE_GRANT` (see Debug mode) |
 
 ### `TCP_SERVPORT` — Default Server Port (`src/network/transport/smwsock.h`)
 
@@ -160,26 +160,17 @@ There is a single `szConfigIniCommand[]` array, terminated by `0`. Keys are matc
 | 17 | `*데이타서버포트` | `dwDataServerPort` | Data server port |
 | 18 | `*캐릭터서버주소` | `szUserServerIP` | Character/user server IP |
 | 19 | `*캐릭터서버포트` | `dwUserServerPort` | Character server port |
-| 20 | _(secret token A)_ | `DebugMode = TRUE` | Debug activation: see below |
-| 21 | _(secret token B)_ | `DebugMode = 0x100` | Debug level 2: see below |
-| 22 | `*지형애니` | `szFile_StageObject[N]`, `IsStageAniObject[N]=1` | Animated stage object |
+| 20 | `*지형애니` | `szFile_StageObject[N]`, `IsStageAniObject[N]=1` | Animated stage object |
 
-### Debug-mode activation (cases 20–21)
+### Debug mode
 
-Protected by `#ifdef _WINMODE_DEBUG`. Cases 20 and 21 each hold a secret token string (CP949 bytes) in the `szConfigIniCommand[]` array:
-
-| Case 20 token (index 20) | Case 21 token (index 21) |
-|--------------------------|--------------------------|
-| `알렉스*Bobby&이스마엘~-ㅜㅋ` | `파아란` |
-
-**Case 20 activation:** Line in hotuk.ini must start with the case-20 token, then repeat it twice, then a suffix starting with `^^`. Example: `알렉스*Bobby&이스마엘~-ㅜㅋ 알렉스*Bobby&이스마엘~-ㅜㅋ 알렉스*Bobby&이스마엘~-ㅜㅋ ^^` → sets `Config->DebugMode = TRUE` (`src/app/config/fileread.cpp:3105-3117`).
-
-**Case 21 activation:** Line must start with case-21 token, then repeat case-20 token, then `/0`. Example: `파아란 알렉스*Bobby&이스마엘~-ㅜㅋ /0` → sets `Config->DebugMode = 0x100` (`src/app/config/fileread.cpp:3120-3132`).
-
-The shipped `bin/Client/hotuk.ini` contains commented-out case-20 lines built from older tokens (`#Copyright-2002 ...`, `#망사똥꼬팬티속깜장개미 ... ^^`) and several uncommented case-21-style lines (`MFC40.DLL Copyright-2002 /0`, `핑크색 망사똥꼬팬티속깜장개미 /0`, `(왕초보가이드) 포장단체주문환영 /0`). Lines whose first word is not a key in `szConfigIniCommand[]` are ignored, so only this one has an effect:
-```
-파아란 알렉스*Bobby&이스마엘~-ㅜㅋ /0
-```
+`hotuk.ini` cannot turn debug mode on: the client starts with `smConfig.DebugMode = 0` and only the server grants it.
+After a login succeeds, `rsGrantAdminMode` (`src/Server/OnSever.cpp`) checks the account against the administrator
+IPs, `*DEBUG_IP` and `*DEBUG_ID` of `hotuk_server.ini`; an authorized account gets `AdminMode = 1` and the packet
+`smTRANSCODE_ADMINMODE_GRANT`, whose handler `ApplyAdminModeGrant` (`src/network/dispatch/netplay.cpp`) sets
+`DebugMode` and its tamper backup (`dwDebugBack`). The former secret lines (`알렉스*Bobby&이스마엘~-ㅜㅋ ... ^^` and
+`파아란 ... /0`) are unknown keys and are ignored. A model `.ini` without its `.inx` is compiled to `.inx` in every
+build (it used to close a client without debug mode).
 
 **After parsing**, `*MODE` and `*SCREENSIZE` are kept whether or not debug mode was activated; windowed mode does not require `DebugMode`.
 
@@ -387,8 +378,8 @@ configuration reload clears and re-reads it. See
 | `*SYSTEM_IP` | `*시스템IP` | `SystemIP[N][0..1]` | System-level IP range; repeatable up to `SYSTEM_IP_MAX` = **32** (`src/network/protocol/smPacket.h:2424`). |
 | `*DISABLE_IP` | `*접속제한IP` | `DisableIP[N][0..1]` | Banned IP range; repeatable up to `DISABLE_IP_MAX` = **500** (`src/network/protocol/smPacket.h:2426`). |
 | `*ENABLE_IP` | `*접속허가IP` | `EnableIP[N][0..1]` | Whitelist IP range; repeatable up to `ENABLE_IP_MAX` = **100** (`src/network/protocol/smPacket.h:2427`). |
-| `*DEBUG_IP` | `*디버그IP` | `szDebugIP[N][32]` | IP(s) allowed to use debug commands; repeatable up to 10 |
-| `*DEBUG_ID` | `*디버그ID` | `szDebugID[N][32]` | Account ID(s) allowed to use debug commands; repeatable up to 32 |
+| `*DEBUG_IP` | `*디버그IP` | `szDebugIP[N][32]` | IP(s) the server grants administration (debug mode) at login; repeatable up to 10 |
+| `*DEBUG_ID` | `*디버그ID` | `szDebugID[N][32]` | Account ID(s) the server grants administration (debug mode) at login; repeatable up to 32. An administration request from any other known account is logged, blocked for 24 hours and disconnected |
 | `*REC_ADMIN_CMD` | `*관리명령기록` | `RecordAdminCommand` | Number of recent admin commands to log (default 2 if no arg) |
 
 ### Anti-Cheat / Integrity Keys
