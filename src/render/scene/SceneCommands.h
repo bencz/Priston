@@ -49,6 +49,10 @@ namespace Priston::Render
 			// Same textures, state and target: the next command's triangles may
 			// draw in this command's draw, in order.
 			bool SameDraw(const Projected &next) const;
+			// Same textures, state, blend, depth mode, alpha reference and target, wherever its vertices lie.
+			bool SameState(const Projected &next) const;
+			// An adding or multiplying blend that writes no depth: draws of it compose the same in any order.
+			bool Commutative() const;
 		};
 		// The frame's rain: its constants but the target's size, the focal length and the jitter, which replay
 		// sets for the target it draws into; the near and far drops, and the splashes' vertices.

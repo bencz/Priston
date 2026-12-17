@@ -4,6 +4,9 @@
 #include "RenderTestMain.h"
 
 #include <array>
+#include <iterator>
+#include <cstdlib>
+#include <algorithm>
 #include <cstdio>
 #include <stdexcept>
 #include <vector>
@@ -283,6 +286,50 @@ namespace
 		renderer.EndFrame(32, 32);
 	}
 
+	// Six quads over the whole target alternating two textures. Adding blends draw once per texture with the image
+	// the textures' own order gives; alpha blends keep their order, one draw each.
+	std::array<unsigned char, 4> DrawAlternating(ModernRenderSystem &renderer, const int (&textures)[2],
+		const int (&order)[6], UiBlendMode blend, unsigned int color, std::size_t expectedDraws, const char *message)
+	{
+		Begin(renderer);
+		ProjectedPrimitiveState state{};
+		state.cullMode = CullMode::None;
+		state.textureStages[0].enabled = true;
+		const auto quad = MakeProjectedQuad(0, 0, 32, 32, 0.5f, color);
+		for(const int texture : order)
+		{
+			int ids[kMaxMaterialTextureStages];
+			std::fill(std::begin(ids), std::end(ids), -1);
+			ids[0] = textures[texture];
+			renderer.DrawProjectedTriangles(quad.data(), quad.size(), ids, state, blend, UiDepthMode::Read, 0.0f, 32, 32);
+		}
+		const auto pixel = ReadPixel(renderer, 16, 16);
+		Require(renderer.ProjectedStatistics().draws == expectedDraws, message);
+		renderer.EndFrame(32, 32);
+		return pixel;
+	}
+
+	void TestCommutativeProjectedGrouping(ModernRenderSystem &renderer)
+	{
+		const unsigned char red[] = {255, 0, 0, 255};
+		const unsigned char green[] = {0, 255, 0, 255};
+		const int textures[2] = {renderer.CreateUiTexture("commutative-red", red, 1, 1),
+			renderer.CreateUiTexture("commutative-green", green, 1, 1)};
+		Require(textures[0] >= 0 && textures[1] >= 0, "UI texture creation failed");
+		const int alternating[6] = {0, 1, 0, 1, 0, 1}, grouped[6] = {0, 0, 0, 1, 1, 1};
+		const auto mixed = DrawAlternating(renderer, textures, alternating, UiBlendMode::Lamp, 0x40ffffffu, 2,
+			"alternating adding blends did not draw once per texture");
+		const auto sorted = DrawAlternating(renderer, textures, grouped, UiBlendMode::Lamp, 0x40ffffffu, 2,
+			"grouped adding blends did not draw once per texture");
+		for(int channel = 0; channel < 3; ++channel)
+			Require(std::abs(int(mixed[channel]) - int(sorted[channel])) <= 1,
+				"grouping adding blends changed the image");
+		Require(mixed[0] > 100 && mixed[1] > 100 && mixed[2] < 15, "adding blends lost a texture's light");
+		const auto last = DrawAlternating(renderer, textures, alternating, UiBlendMode::Alpha, 0xffffffffu, 6,
+			"alternating alpha blends were grouped");
+		RequireMostly(last, 1, "alpha blends did not keep their order");
+	}
+
 	void TestDepthVisibilityReplayOrdering(ModernRenderSystem &renderer, const ModernStageResources &redBlocker)
 	{
 		constexpr std::uint64_t kBlockedKey = 0x4001u;
@@ -377,6 +424,7 @@ namespace
 		TestWorldEffectWorldOrdering(renderer, redFar, greenNear, UiDepthMode::ReadWrite);
 		TestScreenProjectedScissorSnapshots(renderer);
 		TestUiTextureUpdateBarrier(renderer);
+		TestCommutativeProjectedGrouping(renderer);
 		TestDepthVisibilityReplayOrdering(renderer, redFar);
 
 		greenNear.Shutdown();

@@ -41,6 +41,8 @@ namespace Render
 		{
 			return stageRenderer_.Statistics();
 		}
+		// Effects and visibility probes drawn this frame.
+		const StreamDrawStatistics &ProjectedStatistics() const { return projectedPrimitiveRenderer_.Statistics(); }
 		const RenderDiagnostics &Diagnostics() const { return diagnostics_.Snapshot(); }
 		// Opaque world depth is laid before shading unless disabled (A/B measurement).
 		void SetDiagnosticsEnabled(bool enabled) { frameMetrics_.SetDiagnosticsEnabled(enabled); }
@@ -377,6 +379,10 @@ namespace Render
 		// linearOutput: the interface is drawn into the linear HDR scene.
 		void DrawPendingUi(int width, int height, bool linearOutput = false);
 		void ReplayWorldSnapshot(std::size_t index);
+		// Draws the projected commands entries[first, end) (one adding or multiplying blend, no depth write) once
+		// per state; scale maps the commands' screen to the scene's pixels.
+		void DrawCommutativeRun(const std::vector<SceneCommands::Entry> &entries, std::size_t first, std::size_t end,
+			float scaleX, float scaleY);
 
 		Profiling::RenderFrameMetrics frameMetrics_;
 		RenderDiagnosticsWindow diagnostics_;
@@ -443,6 +449,12 @@ namespace Render
 		// Screen-pixel commands replayed into the scene, scaled to its pixels.
 		std::vector<UiSpriteVertex> scaledScreenVertices_;
 		std::vector<ProjectedPrimitiveVertex> scaledProjectedVertices_;
+		// DrawCommutativeRun: the run's distinct states, each command's state, where each state's triangles start and
+		// are written, and the run's triangles grouped by state.
+		std::vector<const SceneCommands::Projected *> commutativeStates_;
+		std::vector<std::uint32_t> commutativeGroupOf_;
+		std::vector<std::size_t> commutativeFirstVertex_, commutativeCursor_;
+		std::vector<ProjectedPrimitiveVertex> commutativeVertices_;
 		// A frame whose world may take screen-space occlusion and temporal
 		// antialiasing: captured casters, a frame camera, the camera depth.
 		bool screenSpaceFrameActive_ = false;

@@ -532,6 +532,17 @@ blend, depth, alpha reference and target size match
 command, and a draw blends its triangles in submission order, so the merged
 draw composes identically.
 
+A run of consecutive Projected commands with one adding or multiplying blend
+(Lamp, AddColor, Shadow, InverseShadow) that writes no depth and one target size
+(`SceneCommands::Projected::Commutative`) composes the same in any order: replay
+(`DrawCommutativeRun`) draws it once per state (`SameState`, looked for among
+the run's last 32 states), each state's triangles in submission order. Alpha,
+colour and opaque blends keep their order. The effects benchmark's 1000
+billboards over six lamp textures draw 6 times instead of 788; recording takes
+2.3 ms instead of 3.3 (the grouping copy costs 0.14 ms of it), while the game
+thread's submission, sharing memory with that recording, takes 1.6 ms instead
+of 1.4.
+
 | Kind | Payload / replay behavior |
 |---|---|
 | World | Index into WorldFrameResources; replay static or skinned snapshot |

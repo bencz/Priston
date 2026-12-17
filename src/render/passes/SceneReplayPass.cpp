@@ -161,6 +161,66 @@ namespace Priston::Render
 		draw();
 	}
 
+	void ModernRenderSystem::DrawCommutativeRun(const std::vector<SceneCommands::Entry> &entries, std::size_t first,
+		std::size_t end, float scaleX, float scaleY)
+	{
+		// A state is looked for among the run's last kStateSearch states, bounding the search; one found farther
+		// back only draws apart.
+		constexpr std::size_t kStateSearch = 32;
+		auto &states = commutativeStates_;
+		auto &groupOf = commutativeGroupOf_;
+		auto &firstVertex = commutativeFirstVertex_;
+		states.clear();
+		groupOf.resize(end - first);
+		for(std::size_t member = 0; member < end - first; ++member)
+		{
+			const auto &command = sceneCommands_.GetProjected(entries[first + member].index);
+			std::size_t group = states.size();
+			for(std::size_t searched = 0; searched < std::min(states.size(), kStateSearch); ++searched)
+				if(states[states.size() - 1 - searched]->SameState(command))
+				{
+					group = states.size() - 1 - searched;
+					break;
+				}
+			if(group == states.size())
+				states.push_back(&command);
+			groupOf[member] = static_cast<std::uint32_t>(group);
+		}
+		firstVertex.assign(states.size() + 1, 0);
+		for(std::size_t member = 0; member < end - first; ++member)
+			firstVertex[groupOf[member] + 1] += sceneCommands_.GetProjected(entries[first + member].index).count;
+		for(std::size_t group = 0; group < states.size(); ++group)
+			firstVertex[group + 1] += firstVertex[group];
+		auto &vertices = commutativeVertices_;
+		vertices.resize(firstVertex.back());
+		commutativeCursor_.assign(firstVertex.begin(), firstVertex.end() - 1);
+		for(std::size_t member = 0; member < end - first; ++member)
+		{
+			const auto &command = sceneCommands_.GetProjected(entries[first + member].index);
+			const ProjectedPrimitiveVertex *source = sceneCommands_.Vertices(command);
+			std::copy(source, source + command.count, vertices.begin() + commutativeCursor_[groupOf[member]]);
+			commutativeCursor_[groupOf[member]] += command.count;
+		}
+		const bool scaled = scaleX != 1.0f || scaleY != 1.0f;
+		if(scaled)
+			for(auto &vertex : vertices)
+			{
+				vertex.position[0] *= scaleX;
+				vertex.position[1] *= scaleY;
+			}
+		const auto scaledSize = [](int size, float scale) {
+			return std::max(1, static_cast<int>(std::lround(static_cast<float>(size) * scale)));
+		};
+		for(std::size_t group = 0; group < states.size(); ++group)
+		{
+			const auto &state = *states[group];
+			projectedPrimitiveRenderer_.Draw(backend_.Context(), vertices.data() + firstVertex[group],
+				firstVertex[group + 1] - firstVertex[group], state.textures, state.state, state.blend, state.depth,
+				state.alphaRef, scaled ? scaledSize(state.width, scaleX) : state.width,
+				scaled ? scaledSize(state.height, scaleY) : state.height);
+		}
+	}
+
 	void ModernRenderSystem::FlushWorld()
 	{
 		if(sceneCommands_.Entries().empty())
@@ -257,6 +317,23 @@ namespace Priston::Render
 			case SceneCommands::Kind::Projected:
 			{
 				const auto &command = sceneCommands_.GetProjected(entry.index);
+				// A run of commands of one adding or multiplying blend that writes no depth composes the same in
+				// any order: it draws once per state, each state's triangles in submission order.
+				std::size_t runEnd = entryIndex + 1;
+				if(command.Commutative())
+					for(; runEnd < entries.size() && entries[runEnd].kind == SceneCommands::Kind::Projected; ++runEnd)
+					{
+						const auto &next = sceneCommands_.GetProjected(entries[runEnd].index);
+						if(!next.Commutative() || next.blend != command.blend || next.depth != command.depth ||
+							next.width != command.width || next.height != command.height)
+							break;
+					}
+				if(runEnd - entryIndex > 1)
+				{
+					DrawCommutativeRun(entries, entryIndex, runEnd, scaled ? scaleX : 1.0f, scaled ? scaleY : 1.0f);
+					entryIndex = runEnd - 1;
+					break;
+				}
 				const ProjectedPrimitiveVertex *vertices = sceneCommands_.Vertices(command);
 				// Effects submit a billboard at a time; consecutive ones of the
 				// same state draw together, their triangles in submission order.

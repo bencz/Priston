@@ -27,7 +27,18 @@ namespace Priston::Render
 
 	bool SceneCommands::Projected::SameDraw(const Projected &next) const
 	{
-		if(next.offset != offset + count || next.blend != blend || next.depth != depth || next.alphaRef != alphaRef ||
+		return next.offset == offset + count && SameState(next);
+	}
+
+	bool SceneCommands::Projected::Commutative() const
+	{
+		return depth != UiDepthMode::ReadWrite && (blend == UiBlendMode::Lamp || blend == UiBlendMode::AddColor ||
+			blend == UiBlendMode::Shadow || blend == UiBlendMode::InverseShadow);
+	}
+
+	bool SceneCommands::Projected::SameState(const Projected &next) const
+	{
+		if(next.blend != blend || next.depth != depth || next.alphaRef != alphaRef ||
 			next.width != width || next.height != height || next.state.outline != state.outline ||
 			next.state.cullMode != state.cullMode)
 			return false;
