@@ -24,6 +24,9 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | B3 | `39e2e69` | Handler OpenLive removido (código `720417`, IPs de admin e desligamento do servidor) |
 | B4 | `39e2e69` | Fragmento de registro envia o cabeçalho real (20 bytes) e o receptor recusa fragmento curto |
 | B5 | `39e2e69` | `CurseFilter` removido; `/couple` com `"%s"`; `GetConfigWord` limitado ao destino; corte DBCS do chat; `MonitorProc` com `LRESULT`; bloco `FD_SETSIZE` removido |
+| Q1 | `c106e17` | `Sleep(600)` depois do logo removido |
+| Q2 | `c106e17` | Índice de nomes por diretório (`FoldedEntries`) no lugar de listar a pasta a cada nome ausente |
+| Q7 | `c106e17` | `TCP_NODELAY` em todo socket aceito e conectado |
 
 ## 1. Decisões do dono
 
@@ -81,13 +84,13 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 
 | # | Item | Ganho | Esforço |
 |---|---|---|---|
-| Q1 | Remover `Sleep(600)` depois do logo (`WinMain.cpp:2700-2702`) | 600 ms na inicialização | P |
-| Q2 | `ExistingSibling` varre o diretório inteiro quando o arquivo falta (mais de 1.100 varreduras, 3,6 milhões de entradas por entrada no mundo): retornar no Windows, índice no Linux (`Library.cpp:21-54`) | segundos, estimado | P |
+| Q1 | **Feito** (`c106e17`). Remover `Sleep(600)` depois do logo (`WinMain.cpp:2700-2702`) | 600 ms na inicialização | P |
+| Q2 | **Feito** (`c106e17`). `ExistingSibling` varre o diretório inteiro quando o arquivo falta (mais de 1.100 varreduras, 3,6 milhões de entradas por entrada no mundo): retornar no Windows, índice no Linux (`Library.cpp:21-54`) | segundos, estimado | P |
 | Q3 | `InitAssaEffect` roda três vezes e é quadrático; cada execução vaza 261 slots de material (cerca de 18 idas login↔abertura esgotam a tabela) | carga e defeito | P/M |
 | Q4 | `InitEffect` roda duas vezes e refaz o parsing de 190 `.ini` e 393 scripts (`WinMain.cpp:2947, 2769`) | carga | M |
 | Q5 | `HoLogin` carrega a seleção de personagem antes da abertura (`HoLinkHeader.cpp:39-41`) | carga | P |
 | Q6 | Lâmpada de carga aponta para `image\loadimg.bmp`, que não existe | percepção | P |
-| Q7 | `TCP_NODELAY` ao aceitar e ao conectar (nenhum socket tem) | 40-200 ms de latência em pacotes pequenos | P |
+| Q7 | **Feito** (`c106e17`). `TCP_NODELAY` ao aceitar e ao conectar (nenhum socket tem) | 40-200 ms de latência em pacotes pequenos | P |
 | Q8 | Servidor: lista de itens vivos por área e menor prazo pendente (expiração varre 1.024 slots por área a cada tick); mapa código→índice para `FindDefaultItem` (cerca de 40 laços copiados); menor prazo para os três temporizadores por tick | base constante | P |
 | Q9 | Shader do céu: termos do sol e do deck só quando visíveis, nuvens com 4 leituras no lugar de 9 (Etervale 1,24→0,55 ms) | GPU | P |
 | Q10 | TAA mais nítido em movimento: peso 0,35 a 3 px com zona morta de 0,5 px (Etervale `bf876b2`) | qualidade | P |
