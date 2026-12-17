@@ -352,6 +352,9 @@ public:
 	int SetTexPosi( int x, int y, int z , int sx, int sy, int sz );
 	// 클리핑값 설정
 	int SetClipStates( DWORD States );
+	// Whether a sphere (world centre and radius in fixed-point units) may reach the view SetCameraPosi set: in front of
+	// the near plane, short of the far plane and inside the four side planes the vertices clip against.
+	bool SphereInView( int x, int y, int z, int radius ) const;
 	// 메트리얼 그룹 변경
 	int SetMaterialGroup( Priston::Render::EffectMaterialGroup *MatGroup );
 	//텍스쳐 좌표연결을 추가한다 

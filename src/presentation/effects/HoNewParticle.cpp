@@ -2851,6 +2851,39 @@ smRENDFACE *HoNewParticleEventSequence::AddFace2DBillBoard( smFACE2D *face , Pri
 	return rf;
 }
 
+// The live particles within one sphere: their positions, how far each one's local offset, trail or extent reaches
+// (rotations keep the offset's length), with room for the fixed-point rounding of the rotations.
+bool HoNewParticleEventSequence::SequenceInView()
+{
+    float lowest[3] = {}, highest[3] = {};
+    float reach = 0.0f;
+    bool found = false;
+    for (int q = 0; q < NumParticles; q++)
+    {
+        if (!Particles->IsAlive(q))
+            continue;
+        const HoNewParticle &part = Particles->GetAt(q);
+        const float position[3] = {part.WorldPos.x, part.WorldPos.y, part.WorldPos.z};
+        for (int axis = 0; axis < 3; ++axis)
+        {
+            lowest[axis] = found ? std::min(lowest[axis], position[axis]) : position[axis];
+            highest[axis] = found ? std::max(highest[axis], position[axis]) : position[axis];
+        }
+        found = true;
+        float offset = std::sqrt(part.LocalPos.x * part.LocalPos.x + part.LocalPos.y * part.LocalPos.y +
+            part.LocalPos.z * part.LocalPos.z);
+        for (const auto &trace : part.TraceList)
+            offset = std::max(offset, std::sqrt(trace.x * trace.x + trace.y * trace.y + trace.z * trace.z));
+        reach = std::max(reach, offset * 1.01f + 2.0f * (std::fabs(part.Size) + std::fabs(part.SizeExt)) + 1.0f);
+    }
+    if (!found)
+        return false;
+    const float half[3] = {(highest[0] - lowest[0]) * 0.5f, (highest[1] - lowest[1]) * 0.5f, (highest[2] - lowest[2]) * 0.5f};
+    const float radius = std::sqrt(half[0] * half[0] + half[1] * half[1] + half[2] * half[2]) + reach;
+    return Priston::Render::projectedGeometry.SphereInView(int((lowest[0] + half[0]) * fONE),
+        int((lowest[1] + half[1]) * fONE), int((lowest[2] + half[2]) * fONE), int(radius * fONE) + fONE);
+}
+
 void HoNewParticleEventSequence::Draw(int x, int y, int z, int ax, int ay, int az)
 {
     if(MaterialNum == -1)
@@ -2861,6 +2894,8 @@ void HoNewParticleEventSequence::Draw(int x, int y, int z, int ax, int ay, int a
 	smMaterialGroup->smMaterial[MaterialNum].BlendType  = SrcBlendMode;
     Priston::Render::projectedGeometry.SetMaterialGroup(smMaterialGroup);
 	Priston::Render::projectedGeometry.SetCameraPosi(x, y, z, ax, ay, az);
+    if(!SequenceInView())
+        return;
 
     //블렌드 모드가 Shadow일 경우 제대루 안나와서 SelfIllum을 먹인다.
 	

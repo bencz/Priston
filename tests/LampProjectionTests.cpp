@@ -172,10 +172,28 @@ void CheckProjectedLimits()
     renderer->ClipRendFace();
     Require((added->ClipStatus & SMCLIP_DISPLAYOUT) != 0, "a face without a material was kept for drawing");
 }
+
+// A particle sequence builds nothing when its particles' sphere lies past the near, far or a side plane the vertices
+// clip against; a sphere reaching into the view is kept.
+void CheckSphereInView()
+{
+    auto renderer = std::make_unique<Priston::Render::ProjectedGeometry>();
+    renderer->CreateRenderBuff(0);
+    renderer->SetCameraPosi(0, 0, 0, 0, 0, 0);
+    Require(renderer->SphereInView(0, 0, 400 * fONE, 10 * fONE), "a sphere ahead was culled");
+    Require(!renderer->SphereInView(0, 0, -400 * fONE, 10 * fONE), "a sphere behind the camera was kept");
+    Require(renderer->SphereInView(0, 0, -5 * fONE, 40 * fONE) && !renderer->SphereInView(0, 0, -5 * fONE, 10 * fONE),
+        "a sphere around the camera was culled, or one short of the near plane kept");
+    Require(!renderer->SphereInView(0, 0, 900000 * fONE, 10 * fONE), "a sphere past the far plane was kept");
+    Require(!renderer->SphereInView(4000 * fONE, 0, 400 * fONE, 10 * fONE) &&
+        !renderer->SphereInView(0, 4000 * fONE, 400 * fONE, 10 * fONE), "a sphere beside the view was kept");
+    Require(renderer->SphereInView(4000 * fONE, 0, 400 * fONE, 4000 * fONE) &&
+        renderer->SphereInView(0, -4000 * fONE, 400 * fONE, 4000 * fONE), "a sphere reaching into the view was culled");
+}
 }
 int RunLampProjectionTests()
 {
-    try { initSinCos(); CheckAnchoredBillboard(); CheckProductionGlow(); CheckProjectedLimits();
+    try { initSinCos(); CheckAnchoredBillboard(); CheckProductionGlow(); CheckProjectedLimits(); CheckSphereInView();
         std::puts("lamp anchoring/compositing passed"); return 0; }
     catch(const std::exception& error) { std::fprintf(stderr, "%s\n", error.what()); return 1; }
 }

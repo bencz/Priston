@@ -911,6 +911,8 @@ public:
 	//smRENDFACE *AddFace2DWorld( smFACE2D *face, Priston::Render::Float3 inAngle);
 
     bool        AddFaceTrace(HoNewParticle *part);
+    // Whether the live particles' sphere may reach the view set by Draw's SetCameraPosi.
+    bool        SequenceInView();
     bool        AddFaceThree(smFACE2D *face, Priston::Render::Float3 inAngle);
 
 	smSTAGE_VERTEX		Vertex[4];

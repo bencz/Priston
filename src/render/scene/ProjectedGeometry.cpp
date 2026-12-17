@@ -494,6 +494,18 @@ int ProjectedGeometry::GetDepthZ ( int x, int y, int z )
 	return rz;
 }
 
+bool ProjectedGeometry::SphereInView( int x, int y, int z, int radius ) const
+{
+	const POINT3D centre = TransformToCamera( x - CameraPosiX, y - CameraPosiY, z - CameraPosiZ );
+	const double r = radius;
+	if ( centre.z + r < SMFLOAT_DIST_NEARZ || centre.z - r > SMFLOAT_DIST_FARZ ) return false;
+	// A side plane holds the points with z = k |x|; the sphere is past it when its centre lies farther than r outside.
+	const double kx = static_cast<double>( PerspectiveWidthMultiplier() ) / ( 1 << FLOATNS );
+	const double ky = static_cast<double>( SMMULT_PERSPECTIVE_HEIGHT ) / ( 1 << FLOATNS );
+	if ( centre.z - kx * std::abs( static_cast<double>( centre.x ) ) < -r * std::sqrt( 1.0 + kx * kx ) ) return false;
+	return centre.z - ky * std::abs( static_cast<double>( centre.y ) ) >= -r * std::sqrt( 1.0 + ky * ky );
+}
+
 // 렌더링할 카메라 위치를 입력 
 int ProjectedGeometry::SetCameraPosi ( int x, int y, int z, int angX, int angY, int angZ )
 {

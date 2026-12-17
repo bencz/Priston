@@ -851,6 +851,13 @@ One emitter "sequence" (think: one emitter within a particle system). Key fields
 
 `Main(elapsedTime, timeDelta, pos, fadeStopFlag, attachPosFlag)` iterates alive particles, applies gravity, runs their events, and emits new particles.
 
+`Draw` first bounds the live particles in one sphere (`SequenceInView`): their positions' box, plus how far each
+particle's local offset or trail reaches (rotations keep the offset's length) and twice its extent, with 1% and one unit
+of room for the fixed-point rotations. When `ProjectedGeometry::SphereInView` finds the sphere short of the near
+plane, past the far plane or outside a side plane the vertices clip against, the sequence builds no faces; the
+particles go on living in `Main`. No benchmark draws these emitters, so the saving (the face building of off-screen
+emitters) is not measured.
+
 ### `HoNewParticleEmitter`
 **File:** `src/presentation/effects/HoNewParticle.h:1376`
 
