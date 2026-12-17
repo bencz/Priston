@@ -87,6 +87,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | A10 | `e125bbf` | Chat em UiTextLabel por linha (12 linhas 0,8-1,3→0,1 ms/quadro); sessão de DC vazia 2,8→1,2 µs (limpeza na liberação, bounds sem rearmar, sem GdiFlush); cAssaEffectEnd limita as varreduras do pool (vazio 3,9 µs→0); Shield Strike emitido no tick (EmitTickEffects) |
 | A11 | `7bde007` | ActorFlag mantém bitmap de ocupação (ActorSlots), 32 laços pelos slots ocupados (varredura fria 9,3→4,1 µs com 200 atores), cache serial→slot verificado (0,36→0,004 µs), PlayBuff/srTransBuff em ActorBuffer (smCHAR 22,8→9,5 KB) |
 | A12 | `3ef93a2` | PacePresentation dorme até 1 ms antes do prazo e gira o resto (kSpinMargin): desvio 0,22-0,32→0,001-0,002 ms a 60/120/144 FPS |
+| L1 | `53a01ff` | PristonColor preparada em jobs pelo AssetTexturePreparation com cadeia RGBA8 em cache/textures (DDS RGBA8); 9 texturas 7 ms→0,3 ms na thread chamadora |
 
 ## 1. Decisões do dono
 
@@ -209,7 +210,7 @@ aparece (bloqueio do depth prepass), cascata do meio alternada (só acima de 125
 
 | # | Item | Esforço |
 |---|---|---|
-| L1 | Texturas `PristonColor` pelo `AssetTexturePreparation` em jobs, com cadeia de mips em `cache/textures` (hoje leitura, decodificação, mips e upload em série na thread chamadora) | M |
+| L1 | **Feito** (`53a01ff`). Texturas `PristonColor` pelo `AssetTexturePreparation` em jobs, com cadeia de mips em `cache/textures` (hoje leitura, decodificação, mips e upload em série na thread chamadora) | M |
 | L2 | Modelos: LRU com orçamento, pré-carga dos monstros e NPCs do campo, carga em job (o anel de 33 descarta modelos no respawn; o mutex cobre o disco) | M/G |
 | L3 | Entrada no mundo: as cerca de 1.380 cargas de `LoadOften*` em `ParallelFor` a partir da escolha do personagem, cache entre modos | M |
 | L4 | Estágio vizinho em cadeia de jobs com publicação atômica na thread do jogo (a aproximação de portal carrega o estágio inteiro no laço) | M/G |
