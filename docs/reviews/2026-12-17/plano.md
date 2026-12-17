@@ -85,6 +85,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | A8 | `218a1a2` | Índice nome→script (2,7→0,11 µs) e TraceRing no lugar de std::list (1000 trilhas 31,5→3,6 µs/quadro); compilação única medida (11,7 µs, pior 44 µs) e não feita, os picos de 1-5 ms são leituras de textura (L6) |
 | A9 | `2750bf2` | UiDrawList com um vetor de vértices e fusão de comandos de mesmo estado (2000 quads 1,13→0,95 ms); caixas de info de item/skill em 9 quads com borda inteira repetida (dsDrawTexBox), mesmos pixels |
 | A10 | `e125bbf` | Chat em UiTextLabel por linha (12 linhas 0,8-1,3→0,1 ms/quadro); sessão de DC vazia 2,8→1,2 µs (limpeza na liberação, bounds sem rearmar, sem GdiFlush); cAssaEffectEnd limita as varreduras do pool (vazio 3,9 µs→0); Shield Strike emitido no tick (EmitTickEffects) |
+| A11 | `7bde007` | ActorFlag mantém bitmap de ocupação (ActorSlots), 32 laços pelos slots ocupados (varredura fria 9,3→4,1 µs com 200 atores), cache serial→slot verificado (0,36→0,004 µs), PlayBuff/srTransBuff em ActorBuffer (smCHAR 22,8→9,5 KB) |
 
 ## 1. Decisões do dono
 
@@ -200,7 +201,7 @@ aparece (bloqueio do depth prepass), cascata do meio alternada (só acima de 125
 | A8 | **Feito** (`218a1a2`). Emissor: mapa nome→script, script compilado uma vez, anel no lugar de `std::list` | picos de 1-5 ms | M/G |
 | A9 | **Feito** (`2750bf2`). HUD: um vetor de vértices por `UiDrawList`, fusão de comandos, caixas desenhadas por borda inteira | alocação por quad | P/M |
 | A10 | **Feito** (`e125bbf`). Chat em cache por mensagem; 17 sessões de DC vazias por quadro; pools de efeito com lista de vivos; Shield Strike criado no tick | CPU | P/M |
-| A11 | `chrOtherPlayer[1024]`: bitmap de ocupação e mapa serial→slot; `srTransBuff`/`PlayBuff` fora do struct | 0,1-0,5 ms | M |
+| A11 | **Feito** (`7bde007`). `chrOtherPlayer[1024]`: bitmap de ocupação e mapa serial→slot; `srTransBuff`/`PlayBuff` fora do struct | 0,1-0,5 ms | M |
 | A12 | Limitador de quadros: dormir até 1 ms antes e girar o resto (Etervale `15bebf6`) | precisão | P |
 
 ## 8. Fase 6 — Carga assíncrona
