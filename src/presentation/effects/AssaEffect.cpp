@@ -115,11 +115,13 @@ void AssaEffectKeyDown()
 *-----------------------------------------------------------------------------*/
 void InitAssaEffect()
 {
+	if ( !AssaResCurrent() ) {
 	/////////// 리소스 초기화
-	InitAssaRes();
+		InitAssaRes();
 
 	/////////// 리소스를 읽는 함수.
-	LoadAssaRes();
+		LoadAssaRes();
+	}
 
 	/////////// 아싸 이펙트 초기화
 	for (auto &effect : cAssaEffect) { AssaRetireEffect(effect); effect = nullptr; }

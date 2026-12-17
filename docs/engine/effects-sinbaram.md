@@ -403,6 +403,13 @@ and reserve its 1000 entries. They do not clear the global material table or the
 model cache. Existing effects retain their shared models and poses. Texture
 index pointers returned by the registry must not survive a registry reset.
 
+The registry records the `Serial` of the effect material group it was loaded
+for (`EffectMaterialGroup::Serial`, which changes whenever the group's slots are
+created or released). `AssaResCurrent()` is true while that group is still the
+current one; `InitAssaEffect` then keeps the registry and its material indices
+instead of scanning again, so repeated opening, login and world entries in one
+group create no further materials.
+
 `LoadAssaRes()` closes the previous registry, then recursively scans:
 
 1. `image\Sinimage\AssaEffect\*.*`
@@ -427,6 +434,10 @@ slots remain. Other models use TYPE_ASE. With `smConfig.DebugMode`, each
 registered file is appended to `AssaLoadingFile.txt` and written alone to
 `AssaErrorFile.txt` (deleted after a successful scan); a file that cannot be
 opened is skipped.
+
+A texture entry's material loads only its own textures
+(`EffectMaterialGroup::ReadMaterialTextures`), both when `HoEffectResLoadingFlag`
+creates it during the scan and when `AssaSearchTexture` creates it on first use.
 
 With `_EFFECT_RES_LOADING_` and `HoEffectResLoadingFlag`, discovery preloads
 textures through `CreateTextureMaterial`/`ReadTextures` and models through
@@ -469,8 +480,9 @@ All operate in camera space (world coords transformed via `smRender.mCamera`). N
 ```
 HoLogin::Init()           src/presentation/ui/login/HoLogin.cpp:431
   └─ InitAssaEffect()     src/presentation/effects/AssaEffect.cpp:51
-       ├─ InitAssaRes()   zeros AssaRes[]
-       └─ LoadAssaRes()   walks Effect\AssaEffect\ and image\Sinimage\AssaEffect\
+       └─ unless AssaResCurrent():
+            ├─ InitAssaRes()   zeros AssaRes[]
+            └─ LoadAssaRes()   walks Effect\AssaEffect\ and image\Sinimage\AssaEffect\
 
 sinInit()                 src/app/sinMain.cpp:25
   └─ cSin3D.Init()        src/presentation/effects/sin3D.cpp:32
@@ -481,7 +493,7 @@ sinInit()                 src/app/sinMain.cpp:25
        └─ InitAssaEffect() (again)  (guarded by #define _ASSA_EFFECT_START_)
 ```
 
-`InitAssaEffect` is called twice: once during login (`HoLogin::Init`) and again when the game world initializes (`cSin3D::Init`). The second call re-scans and re-populates the resource pool. This double-init is intentional — the login screen uses AssaEffect for its own particles (fire torches at `HoLogin.cpp:438–449`).
+`InitAssaEffect` is called by the opening (`HoOpening`), the login (`HoLogin::Init`) and the game world (`cSin3D::Init`). Each mode change closes the effect material group, so a call after one scans again; calls within one group reuse the registry. The login screen uses AssaEffect for its own particles (fire torches at `HoLogin.cpp:438–449`).
 
 `HoOpening.cpp:1386` also calls `MainAssaEffect()` directly for the opening cinematic, independent of the normal game loop.
 

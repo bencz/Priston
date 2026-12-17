@@ -6,6 +6,7 @@
 #include "platform/Window.h"
 #endif
 #include <algorithm>
+#include <atomic>
 #include <array>
 #include <limits>
 #include <string>
@@ -243,8 +244,18 @@ int TextureRegistry::Delete(TextureReference *lpTex)
 
 TextureRegistry smTexture;
 
+namespace
+{
+std::uint64_t NextMaterialGroupSerial()
+{
+	static std::atomic<std::uint64_t> serial{0};
+	return ++serial;
+}
+}
+
 EffectMaterialGroup::EffectMaterialGroup()
 {
+	Serial = NextMaterialGroupSerial();
 	smMaterial = nullptr;
 	MaterialCount = 0;
 
@@ -268,6 +279,7 @@ EffectMaterialGroup::~EffectMaterialGroup()
 
 void EffectMaterialGroup::Init(int MaterialMax)
 {
+	Serial = NextMaterialGroupSerial();
 	MaterialCount = 0;
 	MaxMaterial = MaterialMax;
 	ReformTexture = 0;
@@ -278,6 +290,7 @@ void EffectMaterialGroup::Init(int MaterialMax)
 
 int EffectMaterialGroup::Close()
 {
+	Serial = NextMaterialGroupSerial();
 	for(DWORD cnt = 0; cnt < MaterialCount; cnt++)
 	{
 		if(smMaterial[cnt].InUse)
@@ -534,6 +547,25 @@ int EffectMaterialGroup::ReSwapMaterial(EffectMaterial *lpMaterial)
 	return TRUE;
 }
 
+static int PreloadMaterialTextures(const EffectMaterial &material, unsigned int &processed)
+{
+	if(!material.InUse)
+		return 0;
+	const bool animated = material.TextureType == SMTEX_TYPE_ANIMATION;
+	const DWORD count = animated ? material.AnimTexCounter : material.TextureCounter;
+	int loaded = 0;
+	for(DWORD textureIndex = 0; textureIndex < count; ++textureIndex)
+	{
+		const TextureReference *texture = animated ? material.smAnimTexture[textureIndex] : material.smTexture[textureIndex];
+		if(!texture)
+			continue;
+		if(texturePreloadCallback(texture))
+			++loaded;
+		PumpWindowDuringTextureLoad(processed);
+	}
+	return loaded;
+}
+
 int EffectMaterialGroup::ReadTextures()
 {
 	if(!g_IsReadTextures || !texturePreloadCallback)
@@ -543,35 +575,25 @@ int EffectMaterialGroup::ReadTextures()
 	unsigned int processed = 0;
 	TextureLock lock(smTexture.cTextureSection);
 	for(DWORD materialIndex = 0; materialIndex < MaterialCount; ++materialIndex)
+		loaded += PreloadMaterialTextures(smMaterial[materialIndex], processed);
+
+	const std::size_t residentBytes = textureResidentBytesCallback ? textureResidentBytesCallback() : 0;
+	VramTotal = static_cast<DWORD>(std::min<std::size_t>(residentBytes, std::numeric_limits<DWORD>::max()));
+	return loaded;
+}
+
+int EffectMaterialGroup::ReadMaterialTextures(int materialIndex)
+{
+	if(!g_IsReadTextures || !texturePreloadCallback || materialIndex < 0 ||
+		static_cast<DWORD>(materialIndex) >= MaterialCount)
+		return 0;
+
+	unsigned int processed = 0;
+	int loaded;
 	{
-		EffectMaterial &material = smMaterial[materialIndex];
-		if(!material.InUse)
-			continue;
-
-		if(material.TextureType == SMTEX_TYPE_ANIMATION)
-		{
-			for(DWORD textureIndex = 0; textureIndex < material.AnimTexCounter; ++textureIndex)
-			{
-				if(!material.smAnimTexture[textureIndex])
-					continue;
-				if(texturePreloadCallback(material.smAnimTexture[textureIndex]))
-					++loaded;
-				PumpWindowDuringTextureLoad(processed);
-			}
-		}
-		else
-		{
-			for(DWORD textureIndex = 0; textureIndex < material.TextureCounter; ++textureIndex)
-			{
-				if(!material.smTexture[textureIndex])
-					continue;
-				if(texturePreloadCallback(material.smTexture[textureIndex]))
-					++loaded;
-				PumpWindowDuringTextureLoad(processed);
-			}
-		}
+		TextureLock lock(smTexture.cTextureSection);
+		loaded = PreloadMaterialTextures(smMaterial[materialIndex], processed);
 	}
-
 	const std::size_t residentBytes = textureResidentBytesCallback ? textureResidentBytesCallback() : 0;
 	VramTotal = static_cast<DWORD>(std::min<std::size_t>(residentBytes, std::numeric_limits<DWORD>::max()));
 	return loaded;

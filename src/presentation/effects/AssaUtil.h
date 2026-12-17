@@ -14,6 +14,8 @@
 void InitAssaRes();				//리소스를 맨처음 한번 초기화 하는 함수..
 void CloseAssaRes();			//리소스를 해제하는 함수.
 void LoadAssaRes();
+// True while the registry was loaded for the current effect material group.
+bool AssaResCurrent();
 // Registers the files matching a FindFirstFile pattern, recursing into folders.
 void LoadResFile(const std::string &path, bool aseExistFlag);				//리소스를 읽는 함수.
 

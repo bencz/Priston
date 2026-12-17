@@ -101,6 +101,42 @@ namespace
 		Require(smTexture.Find(0, name) == -1, "closing layered material retained texture leases");
 	}
 
+	int preloaded = 0;
+	bool CountPreload(const Priston::Render::TextureReference *)
+	{
+		++preloaded;
+		return true;
+	}
+
+	// One material's textures load without visiting the others, and the group's serial names its set of slots.
+	void TestMaterialReadsAndSerial()
+	{
+		smSetTextureRenderCallbacks(CountPreload, nullptr, nullptr);
+		Priston::Render::EffectMaterialGroup group(4);
+		char first[] = "serial-first.bmp", second[] = "serial-second.bmp";
+		const int a = group.CreateTextureMaterial(first, nullptr, FALSE, TRUE, FALSE, SMMAT_BLEND_ALPHA);
+		const int b = group.CreateTextureMaterial(second, nullptr, FALSE, TRUE, FALSE, SMMAT_BLEND_ALPHA);
+		Require(a == 0 && b == 1 && group.AddTexture(b, second) == TRUE, "serial fixture materials were not created");
+
+		preloaded = 0;
+		Require(group.ReadMaterialTextures(b) == 2 && preloaded == 2, "a material read visited other materials");
+		preloaded = 0;
+		Require(group.ReadMaterialTextures(4) == 0 && group.ReadMaterialTextures(-1) == 0 && preloaded == 0,
+			"a read past the materials loaded something");
+		preloaded = 0;
+		Require(group.ReadTextures() == 3 && preloaded == 3, "the group read missed a material");
+
+		const auto serial = group.Serial;
+		group.Close();
+		Require(group.Serial != serial, "closing the materials kept their serial");
+		const auto closed = group.Serial;
+		group.Init(4);
+		Require(group.Serial != closed && group.Serial != serial, "new material slots kept an old serial");
+		Priston::Render::EffectMaterialGroup other(1);
+		Require(other.Serial != group.Serial, "two groups share a serial");
+		smSetTextureRenderCallbacks(nullptr, nullptr, nullptr);
+	}
+
 	void TestRegistryReset()
 	{
 		auto registry = std::make_unique<Priston::Render::TextureRegistry>();
@@ -122,6 +158,7 @@ int main()
 		TestAnimationValidationAndRollback();
 		TestAnimationReplacement();
 		TestTextureLayerBounds();
+		TestMaterialReadsAndSerial();
 		TestRegistryReset();
 	}
 	catch(const std::exception &error)

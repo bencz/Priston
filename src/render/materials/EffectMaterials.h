@@ -177,6 +177,10 @@ public:
 	int LastSearchMaterial;
 	char szLastSearchName[64];
 
+	// Changes whenever the material slots are created or released, so an index kept by another registry is
+	// known to belong to this set of slots.
+	std::uint64_t Serial = 0;
+
 	EffectMaterialGroup();
 	EffectMaterialGroup(int MaterialMax);
 	~EffectMaterialGroup();
@@ -211,6 +215,9 @@ public:
     // Uploads every texture referenced by this material group through the active
     // client renderer. The engine keeps file/model data independent of the GPU.
     int ReadTextures();
+
+    // Uploads the textures of one material.
+    int ReadMaterialTextures(int materialIndex);
 
 };
 }

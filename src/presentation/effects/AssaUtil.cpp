@@ -127,7 +127,7 @@ void LoadResFile(const std::string &path, bool aseExistFlag)
 							cASSARES &resource = AssaRes.back();
 							resource.material = CreateTextureMaterial( resource.resFullName.data(), 0, 0, 0,0, SMMAT_BLEND_LAMP);
 							resource.LoadFlag = TRUE;
-							smMaterialGroup->ReadTextures();
+							smMaterialGroup->ReadMaterialTextures(resource.material);
 						}
 #endif
 					}
@@ -179,11 +179,20 @@ void LoadResFile(const std::string &path, bool aseExistFlag)
 	FindClose(hSrch);
 }
 
+// The material group whose slots the registry's material indices name.
+static std::uint64_t AssaResMaterialSerial = 0;
+
 //첨에 꼭 한번은 호출 해야 함..
 void InitAssaRes()
 {
 	AssaRes.clear();
 	AssaRes.reserve(MAX_RES_BUFFER);
+	AssaResMaterialSerial = 0;
+}
+
+bool AssaResCurrent()
+{
+	return !AssaRes.empty() && smMaterialGroup && AssaResMaterialSerial == smMaterialGroup->Serial;
 }
 
 //리소스를 지울때..
@@ -205,6 +214,7 @@ void LoadAssaRes()
 		DeleteFile(AssaLoadingFile);
 	LoadResFile("image\\Sinimage\\AssaEffect\\*.*", false); //Sin 리소스 읽기..
 	LoadResFile("Effect\\AssaEffect\\*.*", false); //Ho 리소스 읽기..
+	AssaResMaterialSerial = smMaterialGroup ? smMaterialGroup->Serial : 0;
 
 	if(smConfig.DebugMode)
 		DeleteFile(AssaErrorFile);
@@ -254,7 +264,7 @@ int *AssaSearchTexture(const char *resName, int blendType)
         {
             resource.material = CreateTextureMaterial(resource.resFullName.data(), 0, 0, 0, 0, SMMAT_BLEND_LAMP);
             resource.LoadFlag = TRUE;
-            smMaterialGroup->ReadTextures();
+            smMaterialGroup->ReadMaterialTextures(resource.material);
         }
         auto &material = smMaterialGroup->smMaterial[resource.material];
         material.TwoSide = TRUE;
