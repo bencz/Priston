@@ -360,6 +360,30 @@ int RunModelLoadingTests()
         Priston::World::Stage *first = MainPendingStage(true);
         if (!first || !first->Ready() || smGameStage[0] != first || StageField[0] != &nearField)
             throw std::runtime_error("The game thread did not publish the stage built on a job");
+        {
+            // Floor heights over the stage, from a dense grid and pseudo-random points, against the sums the per-face
+            // code gave before the heights were vectorized.
+            const auto rect = first->MapRectangle();
+            std::uint64_t state = 0x9e3779b97f4a7c15ull, solid = 0, any = 0;
+            const auto next = [&state](int low, int high) {
+                state ^= state << 13; state ^= state >> 7; state ^= state << 17;
+                return low + static_cast<int>(state % static_cast<std::uint64_t>(high - low + 1));
+            };
+            for (int z = rect.top; z <= rect.bottom; z += 97 * 4)
+                for (int x = rect.left; x <= rect.right; x += 89 * 4)
+                {
+                    solid = solid * 31 + static_cast<std::uint32_t>(first->GetHeight(x, z));
+                    any = any * 31 + static_cast<std::uint32_t>(first->GetHeight2(x, z));
+                }
+            for (int index = 0; index < 50000; ++index)
+            {
+                const int x = next(rect.left, rect.right), z = next(rect.top, rect.bottom);
+                solid = solid * 31 + static_cast<std::uint32_t>(first->GetHeight(x, z));
+                any = any * 31 + static_cast<std::uint32_t>(first->GetHeight2(x, z));
+            }
+            if (solid != 8951118314940840642ull || any != 9337333288700201310ull)
+                throw std::runtime_error("Stage floor heights changed");
+        }
         RequestStageFromField(&otherField, &nearField);
         Priston::World::Stage *second = LoadStageFromField(&otherField, &nearField);
         if (!second || smGameStage[1] != second || StageField[1] != &otherField || MainPendingStage(false))
