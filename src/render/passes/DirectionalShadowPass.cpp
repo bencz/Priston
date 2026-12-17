@@ -284,6 +284,10 @@ namespace Render
 		return true;
 	}
 
+	// World units added to a cascade's twice-filter reach around the camera's view: the receivers' normal offset and
+	// the softest penumbra's search.
+	static constexpr float kSunReceiverMargin = 32.0f;
+
 	void ModernRenderSystem::RecordShadowCascade(ModernContext &context, unsigned int cascade)
 	{
 		const auto measuredPass = static_cast<GpuProfilePass>(
@@ -295,11 +299,19 @@ namespace Render
 		// blend-free core; casters inside it, less the filter reach, skip it.
 		ShadowCascadeReplay cascadeReplay;
 		cascadeReplay.viewLod = true;
+		const float reach = kShadowCascadeFilterReach * 2.0f * kShadowCaptureRadius[cascade] /
+			static_cast<float>(shadowMap_.Resolution(cascade));
+		// Casters no receiver in the camera's view takes. The maps are refit every frame for this camera; a local
+		// probe capture or the ray scene reads them from elsewhere, so those frames draw every caster.
+		SunReceiverView receivers;
+		if(frameCameraValid_ && !localCaptureFrame_ && !rayCapturePlanned_)
+		{
+			receivers.Build(frameCamera_, pendingShadowFrame_.lightDirection, 2.0f * reach + kSunReceiverMargin);
+			cascadeReplay.receivers = &receivers;
+		}
 		if(cascade > 0)
 		{
 			const unsigned int inner = cascade - 1;
-			const float reach = kShadowCascadeFilterReach * 2.0f * kShadowCaptureRadius[cascade] /
-				static_cast<float>(shadowMap_.Resolution(cascade));
 			cascadeReplay.innerMatrix = shadowMatrices_[inner];
 			cascadeReplay.limit = kShadowReceiverRadius[inner] / kShadowCaptureRadius[inner] -
 				kShadowCascadeBlendWidth - reach / kShadowCaptureRadius[inner] - 0.0001f;

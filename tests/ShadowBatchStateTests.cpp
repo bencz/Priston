@@ -180,6 +180,38 @@ namespace
 			"missing-base snapshot retained legacy material pointer");
 	}
 
+    // A sun caster is drawn only when its box, swept away from the sun, reaches the camera's view widened by the
+    // filter reach: a box beside the view under a high sun shades nothing visible, a box above the view or behind
+    // the camera with the sun behind it shades the ground in view.
+    void TestSunReceiverView()
+    {
+        using namespace Priston::Render;
+        float camera[16]{};
+        BuildWorldViewProjection(camera, POINT3D{0, 0, 0}, POINT3D{0, 0, 1000 * 256}, 800, 600, 0.8f, 16.0f, 40000.0f);
+        const auto excludes = [&](const float toSun[3], float x, float y, float z, float size, float reach = 0.0f) {
+            SunReceiverView view;
+            view.Build(camera, toSun, reach);
+            const float minimum[3]{x - size, y - size, z - size}, maximum[3]{x + size, y + size, z + size};
+            ShadowCascadeReplay replay;
+            replay.receivers = &view;
+            return replay.Excludes(minimum, maximum);
+        };
+        const float overhead[3]{0.0f, 1.0f, 0.0f}, behind[3]{0.0f, 0.2f, -1.0f}, ahead[3]{0.0f, 0.2f, 1.0f};
+        Require(!excludes(overhead, 0, 0, 500, 10), "a caster in view was dropped");
+        Require(excludes(overhead, 5000, 0, 500, 10), "a caster beside the view under a high sun was drawn");
+        Require(!excludes(overhead, 0, 3000, 500, 10), "a caster above the view, shading the ground in it, was dropped");
+        Require(!excludes(behind, 0, 200, -800, 10), "a caster behind the camera with the sun behind it was dropped");
+        Require(excludes(ahead, 0, 200, -800, 10), "a caster behind the camera with the sun ahead was drawn");
+        Require(!excludes(overhead, 380, 0, 500, 10, 200.0f) && excludes(overhead, 380, 0, 500, 10),
+            "the filter reach did not widen the view");
+        const float empty[3]{1, 1, 1}, inverted[3]{0, 0, 0};
+        SunReceiverView view;
+        view.Build(camera, overhead, 0.0f);
+        ShadowCascadeReplay replay;
+        replay.receivers = &view;
+        Require(!replay.Excludes(empty, inverted), "an unbounded caster was dropped");
+    }
+
     void TestCascadeExclusion()
     {
         using namespace Priston::Render;
@@ -428,6 +460,7 @@ int main(int argc, char** argv)
 		TestCaptureUsesCurrentAnimationFrameAndTime();
 		TestSecondaryOpacityAndMissingBase();
         TestCascadeExclusion();
+        TestSunReceiverView();
         TestGroupedTraversal();
 	}
 	catch(const std::exception &error)

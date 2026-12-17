@@ -1976,7 +1976,22 @@ authored samplers.
 Actor coarse rejection tests captured batch geometry against the cascade's
 six light-space planes, not a circle around the actor anchor. Unknown/no batch
 bounds are not evidence of invisibility. Backend per-batch clipping remains in
-force, and fully rejected skinned draws avoid palette uploads.
+force.
+
+Every cascade also omits casters whose shadows no receiver in the camera's view
+takes (`ShadowCascadeReplay::receivers`, a `SunReceiverView`): the frame camera's
+six planes, normalized and moved out by twice the cascade's filter reach plus
+`kSunReceiverMargin` (32 units: the receivers' normal offset and the softest
+penumbra's search), and the direction toward the sun. A caster's box swept away
+from the sun can only reach that volume across a plane the sweep faces, so a box
+wholly outside a plane the sweep does not face is skipped. The cascades are refit
+every frame for this camera, so the skip holds for the frame; a frame that
+captures a local probe face or the ray scene reads the maps from elsewhere and
+draws every caster, and so does a frame without the frame camera. Missing or
+inverted bounds fail open. In the crowd benchmark at noon (Ricarten, 30 actors)
+the shadow draws fall from 987 to 905 with the default top-down camera and to 879
+looking along the street, where the middle cascade takes 0.33 ms instead of 0.39
+and the far one 0.11 instead of 0.14; the images are identical.
 
 The middle and far maps omit casters that no receiver sampling them can see
 (`ShadowCascadeReplay::innerMatrix`/`limit`). All cascades share one orthographic light
