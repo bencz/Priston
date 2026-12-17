@@ -42,8 +42,9 @@ float DepthAt(ivec2 texel)
 }
 vec3 Reconstruct(vec2 uv, float depth)
 {
-    vec4 position = uInverseViewProjection * vec4(TargetUvToNdc(uv), depth, 1.0);
-    return position.xyz / position.w;
+    vec2 ndc = TargetUvToNdc(uv);
+    return (uReconstruction[0].xyz + ndc.x * uReconstruction[1].xyz + ndc.y * uReconstruction[2].xyz +
+        depth * uReconstruction[3].xyz) / (depth * uReconstruction[0].w + uReconstruction[1].w);
 }
 vec3 PositionAt(ivec2 texel)
 {

@@ -81,6 +81,18 @@ bool BuildAmbientOcclusionConstants(const float viewProjection[16], const float 
     CameraRelativeMatrix(viewProjection, camera, constants->viewProjection);
     if(!InvertMatrix4(constants->viewProjection, constants->inverseViewProjection))
         return false;
+    // A perspective's homogeneous w depends on the depth alone: the inverse's columns, without the x and y terms of
+    // its w (zero but for rounding).
+    const float *inverse = constants->inverseViewProjection;
+    for(int axis = 0; axis < 3; ++axis)
+    {
+        constants->reconstruction[0][axis] = inverse[12 + axis];
+        constants->reconstruction[1][axis] = inverse[axis];
+        constants->reconstruction[2][axis] = inverse[4 + axis];
+        constants->reconstruction[3][axis] = inverse[8 + axis];
+    }
+    constants->reconstruction[0][3] = inverse[11];
+    constants->reconstruction[1][3] = inverse[15];
     constants->depthSize[0] = static_cast<float>(width);
     constants->depthSize[1] = static_cast<float>(height);
     constants->depthSize[2] = 1.0f / static_cast<float>(width);

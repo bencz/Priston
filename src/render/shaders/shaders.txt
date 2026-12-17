@@ -57,6 +57,8 @@ AmbientOcclusionIndirectFragment fragment ambient_occlusion.frag         PRISTON
 AmbientOcclusionRayFragment     fragment  ambient_occlusion.frag         PRISTON_RAY_QUERY PRISTON_AO_INDIRECT
 AmbientOcclusionFilterFragment  fragment  ambient_occlusion_filter.frag
 AmbientOcclusionIndirectFilterFragment fragment ambient_occlusion_filter.frag PRISTON_AO_INDIRECT
+AmbientOcclusionRowFilterFragment fragment ambient_occlusion_filter.frag   PRISTON_AO_FILTER_ROWS
+AmbientOcclusionIndirectRowFilterFragment fragment ambient_occlusion_filter.frag PRISTON_AO_INDIRECT PRISTON_AO_FILTER_ROWS
 MotionBlurFragment0              fragment  motion_blur.frag  PRISTON_BLUR_PASS=0
 MotionBlurFragment1              fragment  motion_blur.frag  PRISTON_BLUR_PASS=1
 MotionBlurFragment2              fragment  motion_blur.frag  PRISTON_BLUR_PASS=2

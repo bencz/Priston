@@ -44,9 +44,11 @@ class VulkanAmbientOcclusion
         Vulkan::Image *indirect, Vulkan::Image *source, Vulkan::Image *second);
 
     int halfWidth_ = 0, halfHeight_ = 0;
-    std::unique_ptr<Vulkan::Image> targets_[4];
+    // Raw, filtered, raw indirect, filtered indirect, and the rows' pass of each.
+    std::unique_ptr<Vulkan::Image> targets_[6];
     // The Indirect programs also gather and filter the indirect light; the
     // traced program always does.
-    Vulkan::Program occlusion_, occlusionIndirect_, occlusionRay_, filter_, filterIndirect_;
+    Vulkan::Program occlusion_, occlusionIndirect_, occlusionRay_, filter_, filterIndirect_, filterRows_,
+        filterRowsIndirect_;
 };
 } // namespace Priston::Render

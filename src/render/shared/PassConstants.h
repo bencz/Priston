@@ -89,8 +89,12 @@ struct AmbientOcclusionShaderConstants
     // clip, and x one when the previous resolved scene continues the view.
     float previousViewProjection[16];
     float indirectParameters[4];
+    // The inverse projection without its perspective's zero terms: a depth d at
+    // normalized device coordinates (x, y) unprojects to
+    // (xyz0 + x xyz1 + y xyz2 + d xyz3) / (w0 d + w1).
+    float reconstruction[4][4];
 };
-static_assert(sizeof(AmbientOcclusionShaderConstants) == 288,
+static_assert(sizeof(AmbientOcclusionShaderConstants) == 352,
     "AmbientOcclusionShaderConstants no longer matches AmbientOcclusionConstants");
 
 // temporal.frag TemporalConstants.

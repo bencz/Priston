@@ -22,6 +22,10 @@ layout(std140, binding = 0) uniform AmbientOcclusionConstants
     // clip, and x one when the previous resolved scene continues the view.
     mat4 uPreviousViewProjection;
     vec4 uIndirectParameters;
+    // The inverse projection without its perspective's zero terms: a depth d at
+    // normalized device coordinates (x, y) unprojects to
+    // (xyz0 + x xyz1 + y xyz2 + d xyz3) / (w0 d + w1).
+    vec4 uReconstruction[4];
 };
 
 // Raw and filtered results: x ambient visibility, y sun visibility, z camera

@@ -949,8 +949,8 @@ directional shadow passes (GPU `ambientOcclusion` scope), so that a frame with
 Occlusion (`ambient_occlusion.frag`, half resolution, RGBA16F). Each texel
 evaluates one full-resolution pixel of its 2x2 block (alternating diagonally),
 reconstructs camera-relative positions through the inverse of the camera matrix
-translated to the camera (`BuildAmbientOcclusionConstants`, exact for any
-invertible projection and precise far from the world origin), and takes its
+translated to the camera (`BuildAmbientOcclusionConstants`, precise far from the
+world origin), and takes its
 normal from the closer depth neighbour on each axis. GTAO (Jimenez et al. 2016,
 after XeGTAO) integrates two perpendicular slices with six steps per side over
 a 24-unit radius, at most 12% of the target height on screen, with XeGTAO's
@@ -961,6 +961,18 @@ multiples of them, so every sample lies exactly on its slice line: rounding
 cannot push a plane's own samples above its tangent, and flat ground stays
 exactly unoccluded. The direction (one of eight) and the step offset follow
 two ordered 4x4 ranks. The pass writes the unclamped slice average.
+
+Reconstruction. A perspective's homogeneous w depends on the depth alone, so
+the inverse is applied without the x and y terms of its w (zero but for
+rounding, 2e-10 in the test camera): `reconstruction` holds its columns, and a
+depth d at device coordinates (x, y) unprojects to
+(xyz0 + x xyz1 + y xyz2 + d xyz3) / (w0 d + w1), ten multiply-adds instead of
+sixteen, with the whole matrix's precision (relative 1e-7 near the camera,
+3e-6 at depth 0.995, against the projection inverted in double). The pass went
+from 3.32 to 3.22 ms at 200% render scale (Ricarten, 30 actors, GTX 1050 Ti).
+Reading the samples from a half-resolution copy of the even texels' depth
+moved the image by 0.13 of 255 but cost 0.2 ms more: the copy took longer than
+the camera depth's reads it spared.
 
 Ray-traced occlusion. While the frame's ray scene is built (`RayTracing` on a
 GPU with ray queries, see
@@ -989,7 +1001,11 @@ hit is; the result fades out toward 900 units.
 
 Filter (`ambient_occlusion_filter.frag`). A 5x5 box with half-weighted borders,
 exactly one 4x4 period of the ranks, averages texels whose camera distance is
-within 4% of the centre's. Averaging before the nonlinear steps matters: a
+within 4% of the centre's, in two passes of five taps: the rows
+(`AmbientOcclusionRowFilterFragment`, each texel keeping its own distance),
+then the columns over them. On a surface the separable weights are the box's;
+across depth edges each pass weighs against its own centre. It took the pass
+from 3.23 to 3.08 ms at 200% (mean image difference 0.15 of 255). Averaging before the nonlinear steps matters: a
 pixel's two slices scatter around the true visibility on both sides, and only
 their average over all directions converges. The filter then applies XeGTAO's
 final power 2.2 (floor 0.03) and fades occlusion out between 1500 and 2500
@@ -1042,11 +1058,13 @@ the pass takes about 1.2 ms at 1920x1009 and 4.5 ms at 3840x2018, and the
 receivers add about 0.5 ms and 1.9 ms of world time respectively.
 
 Tests: `ambient-occlusion` checks the matrix inverse, the camera-relative
-constants and the settings; `ambient-occlusion-render` (Vulkan, through the
-generic API) draws a floor
-and a wall and checks that open floor is untouched, that both sides of the
-crease darken, that the depth draws are counted apart from shadows and that an
-early replay reuses the unchanged camera's result.
+constants, the reconstruction against the projection inverted in double, and
+the settings; `ambient-occlusion-render` (Vulkan, through the generic API)
+draws a floor and a wall and checks that open floor is untouched, that both
+sides of the crease darken, the crease to about the half sky (190 of 241,
+within 10) and evenly along the wall (a filter without its column pass leaves
+175), that the depth draws are counted apart from shadows and that an early
+replay reuses the unchanged camera's result.
 
 ### Screen-space indirect light
 

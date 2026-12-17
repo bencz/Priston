@@ -20,7 +20,11 @@ bool VulkanAmbientOcclusion::Initialize(Vulkan::Device *device)
             &CompiledShaders::AmbientOcclusionIndirectFragment) ||
         !filter_.Create(*device, CompiledShaders::FullscreenVertex, &CompiledShaders::AmbientOcclusionFilterFragment) ||
         !filterIndirect_.Create(*device, CompiledShaders::FullscreenVertex,
-            &CompiledShaders::AmbientOcclusionIndirectFilterFragment))
+            &CompiledShaders::AmbientOcclusionIndirectFilterFragment) ||
+        !filterRows_.Create(*device, CompiledShaders::FullscreenVertex,
+            &CompiledShaders::AmbientOcclusionRowFilterFragment) ||
+        !filterRowsIndirect_.Create(*device, CompiledShaders::FullscreenVertex,
+            &CompiledShaders::AmbientOcclusionIndirectRowFilterFragment))
     {
         Log::getInstance()->output(LOG_ERROR, "Vulkan ambient occlusion initialization failed");
         Shutdown();
@@ -40,6 +44,8 @@ void VulkanAmbientOcclusion::Shutdown()
     occlusionRay_.Destroy();
     filter_.Destroy();
     filterIndirect_.Destroy();
+    filterRows_.Destroy();
+    filterRowsIndirect_.Destroy();
 }
 
 void VulkanAmbientOcclusion::ReleaseTargets()
@@ -52,7 +58,7 @@ void VulkanAmbientOcclusion::ReleaseTargets()
 bool VulkanAmbientOcclusion::ResizeTargets(Vulkan::Device &device, int width, int height)
 {
     const int halfWidth = (width + 1) / 2, halfHeight = (height + 1) / 2;
-    if(halfWidth == halfWidth_ && halfHeight == halfHeight_ && targets_[3])
+    if(halfWidth == halfWidth_ && halfHeight == halfHeight_ && targets_[5])
         return true;
     ReleaseTargets();
     Vulkan::ImageDesc desc;
@@ -62,7 +68,7 @@ bool VulkanAmbientOcclusion::ResizeTargets(Vulkan::Device &device, int width, in
     desc.usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
     for(auto &target : targets_)
         target = device.CreateImage(desc, "ambient occlusion");
-    if(!targets_[0] || !targets_[1] || !targets_[2] || !targets_[3])
+    if(!targets_[0] || !targets_[1] || !targets_[2] || !targets_[3] || !targets_[4] || !targets_[5])
     {
         Log::getInstance()->output(LOG_ERROR, "Vulkan ambient occlusion targets %dx%d allocation failed", halfWidth,
             halfHeight);
@@ -104,8 +110,10 @@ bool VulkanAmbientOcclusion::Resolve(Vulkan::Device *device, Vulkan::Context *co
     const bool indirect = traced || constants.indirectParameters[0] > 0.5f;
     DrawPass(*context, traced ? occlusionRay_ : indirect ? occlusionIndirect_ : occlusion_, *targets_[0],
         indirect ? targets_[2].get() : nullptr, depth, indirect ? previousScene : nullptr);
-    DrawPass(*context, indirect ? filterIndirect_ : filter_, *targets_[1], indirect ? targets_[3].get() : nullptr,
+    DrawPass(*context, indirect ? filterRowsIndirect_ : filterRows_, *targets_[4], indirect ? targets_[5].get() : nullptr,
         targets_[0].get(), indirect ? targets_[2].get() : nullptr);
+    DrawPass(*context, indirect ? filterIndirect_ : filter_, *targets_[1], indirect ? targets_[3].get() : nullptr,
+        targets_[4].get(), indirect ? targets_[5].get() : nullptr);
     context->UnbindTextures(kVulkanTextureBindingBase + 0, 2);
     context->RestoreTargets(saved);
     return true;

@@ -84,6 +84,58 @@ void TestCameraRelativeConstants()
     for(int axis = 0; axis < 3; ++axis)
         Require(std::fabs(recovered[axis] / recovered[3] - relative[axis]) < 0.05f,
             "Unprojecting the depth did not recover the camera-relative position");
+    // The reconstruction without the perspective's zero terms unprojects as closely as the whole inverse matrix,
+    // against the projection inverted in double precision, from the near plane to past the occlusion's reach.
+    double exact[4][8] = {};
+    for(int row = 0; row < 4; ++row)
+        for(int column = 0; column < 4; ++column)
+        {
+            exact[row][column] = constants.viewProjection[column * 4 + row];
+            exact[row][4 + column] = row == column ? 1.0 : 0.0;
+        }
+    for(int pivot = 0; pivot < 4; ++pivot)
+    {
+        int best = pivot;
+        for(int row = pivot + 1; row < 4; ++row)
+            if(std::fabs(exact[row][pivot]) > std::fabs(exact[best][pivot])) best = row;
+        std::swap(exact[pivot], exact[best]);
+        const double divisor = exact[pivot][pivot];
+        for(double &value : exact[pivot]) value /= divisor;
+        for(int row = 0; row < 4; ++row)
+            if(row != pivot)
+            {
+                const double factor = exact[row][pivot];
+                for(int column = 0; column < 8; ++column) exact[row][column] -= factor * exact[pivot][column];
+            }
+    }
+    for(const float depth : {0.05f, ndc[2], 0.99f, 0.995f})
+        for(const float x : {-0.8f, 0.3f})
+        {
+            const float y = -0.4f;
+            const float point[4] = {x, y, depth, 1.0f};
+            double truth[4] = {};
+            for(int row = 0; row < 4; ++row)
+                for(int column = 0; column < 4; ++column) truth[row] += exact[row][4 + column] * point[column];
+            float inverse[4];
+            Transform(constants.inverseViewProjection, point, inverse);
+            const float scale = depth * constants.reconstruction[0][3] + constants.reconstruction[1][3];
+            const auto &r = constants.reconstruction;
+            double length = 0.0, valueError = 0.0, inverseError = 0.0;
+            for(int axis = 0; axis < 3; ++axis)
+            {
+                const double reference = truth[axis] / truth[3];
+                const double value = (r[0][axis] + x * r[1][axis] + y * r[2][axis] + depth * r[3][axis]) / scale;
+                length += reference * reference;
+                valueError += (value - reference) * (value - reference);
+                inverseError += (inverse[axis] / inverse[3] - reference) * (inverse[axis] / inverse[3] - reference);
+            }
+            valueError = std::sqrt(valueError / length);
+            inverseError = std::sqrt(inverseError / length);
+            std::printf("Reconstruction at depth %g, x %g: multiply-add %.1e, inverse matrix %.1e\n", depth, x,
+                valueError, inverseError);
+            Require(valueError < 1e-5 && valueError <= 2.0 * inverseError + 1e-7,
+                "The multiply-add reconstruction does not unproject the device coordinates");
+        }
     Require(constants.depthSize[0] == 1920.0f && constants.depthSize[1] == 1009.0f &&
         std::fabs(constants.depthSize[2] * 1920.0f - 1.0f) < 1e-6f, "The depth size is wrong");
     Require(constants.occlusionParameters[0] == kAmbientOcclusionRadius &&

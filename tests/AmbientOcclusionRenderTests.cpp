@@ -115,6 +115,17 @@ namespace
 		// A right-angle crease halves the cosine-weighted sky: about 190 of 241.
 		Require(red(world, crease) + 30 < red(late, crease), "the floor at the wall was not occluded");
 		Require(red(world, wallBase) + 30 < red(late, wallBase), "the wall at the floor was not occluded");
+		// The filter averages a whole period of the sampling pattern on both axes (rows, then columns): the crease
+		// comes to that half sky and stays even along the wall.
+		int least = 255, most = 0;
+		for(int x = -30; x <= 30; ++x)
+		{
+			const int value = red(world, Pixel(constants.worldViewProjection, static_cast<float>(x), 0, 97));
+			least = std::min(least, value);
+			most = std::max(most, value);
+		}
+		Require(std::abs(red(world, crease) - 190) <= 10 && most - least <= 4,
+			"the filtered occlusion of the crease missed the half sky or kept the sampling pattern");
 		// An early replay serves the previous result for an unchanged camera.
 		const auto [early, earlyDepthDraws, earlyShadowDraws] = frame(true, false);
 		Require(early == world && earlyDepthDraws == 0, "early replay did not reuse the unchanged camera's occlusion");
