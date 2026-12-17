@@ -46,6 +46,10 @@ add_executable(PristonSimdKernelTests "${PROJECT_SOURCE_DIR}/tests/SimdKernelTes
 target_link_libraries(PristonSimdKernelTests PRIVATE PristonEngine)
 add_test(NAME simd-kernels COMMAND PristonSimdKernelTests)
 
+add_executable(PristonPoseRotationKeyTests "${PROJECT_SOURCE_DIR}/tests/PoseRotationKeyTests.cpp")
+target_link_libraries(PristonPoseRotationKeyTests PRIVATE PristonEngine)
+add_test(NAME pose-rotation-keys COMMAND PristonPoseRotationKeyTests)
+
 set(hq_fixture_dir "${PROJECT_SOURCE_DIR}/tests/assets_test/HQ")
 if(EXISTS "${hq_fixture_dir}/glb/base_basic_pbr.glb" AND
    EXISTS "${hq_fixture_dir}/glb/base_basic_shaded.glb" AND

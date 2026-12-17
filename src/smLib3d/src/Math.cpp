@@ -28,8 +28,11 @@ Quaternion Normalize(Quaternion value)
 
 Quaternion Slerp(Quaternion left, Quaternion right, double amount)
 {
-	left = Normalize(left);
-	right = Normalize(right);
+	return SlerpNormalized(Normalize(left), Normalize(right), amount);
+}
+
+Quaternion SlerpNormalized(Quaternion left, Quaternion right, double amount)
+{
 	double cosine = left.x * right.x + left.y * right.y + left.z * right.z + left.w * right.w;
 	if (cosine < 0)
 	{

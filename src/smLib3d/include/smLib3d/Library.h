@@ -190,9 +190,13 @@ public:
 	// First enabled material referencing this authored path, including animation
 	// frames. Case/separator comparison follows FindNode; no filesystem/image I/O.
 	Index FindMaterialByTexture(std::string_view path) const;
+	// A linear quaternion track's keys normalized once, which its slerps take as they are (null for another kind of
+	// rotation track).
+	const std::vector<Quaternion> *NormalizedRotations(Index clip, std::size_t track) const noexcept;
 
 private:
 	Asset asset_;
+	std::vector<std::vector<std::vector<Quaternion>>> normalizedRotations_;
 	std::vector<Index> order_;
 	std::vector<std::pair<std::string, Index>> names_;
 };

@@ -126,6 +126,8 @@ inline Vec3 Cross(Vec3 left, Vec3 right) noexcept
 Vec3 Normalize(Vec3 value) noexcept;
 Quaternion Normalize(Quaternion value);
 Quaternion Slerp(Quaternion left, Quaternion right, double amount);
+// Slerp of quaternions already normalized: Slerp(l, r, a) is SlerpNormalized(Normalize(l), Normalize(r), a).
+Quaternion SlerpNormalized(Quaternion left, Quaternion right, double amount);
 Matrix Compose(const Transform &transform);
 Matrix Multiply(const Matrix &left, const Matrix &right) noexcept;
 std::optional<Matrix> Inverse(const Matrix &matrix) noexcept;

@@ -82,7 +82,7 @@ Vec3 Sample(const std::vector<VectorKey> &keys, const std::vector<VectorTangents
 }
 
 Quaternion Sample(const std::vector<RotationKey> &keys, const std::vector<RotationTangents> &tangents, double time,
-	Quaternion fallback, Interpolation mode)
+	Quaternion fallback, Interpolation mode, const std::vector<Quaternion> *normalized = nullptr)
 {
 	if (keys.empty())
 	{
@@ -124,7 +124,13 @@ Quaternion Sample(const std::vector<RotationKey> &keys, const std::vector<Rotati
 			previous.value.z * a + out.z * b + next->value.z * c + in.z * d,
 			previous.value.w * a + out.w * b + next->value.w * c + in.w * d});
 	}
-	return Slerp(previous.value, next->value, (time - previous.time) / (next->time - previous.time));
+	const double amount = (time - previous.time) / (next->time - previous.time);
+	if (normalized)
+	{
+		const auto index = static_cast<std::size_t>(next - keys.begin());
+		return SlerpNormalized((*normalized)[index - 1], (*normalized)[index], amount);
+	}
+	return Slerp(previous.value, next->value, amount);
 }
 
 std::uint64_t NextPoseRevision() noexcept
@@ -203,6 +209,38 @@ Model::Model(Asset asset, const Limits &limits) : asset_(std::move(asset))
 		names_.push_back({detail::Fold(asset_.nodes[i].name), i});
 	}
 	std::sort(names_.begin(), names_.end());
+	normalizedRotations_.resize(asset_.animations.size());
+	for (std::size_t clip = 0; clip < asset_.animations.size(); ++clip)
+	{
+		const auto &tracks = asset_.animations[clip].tracks;
+		normalizedRotations_[clip].resize(tracks.size());
+		for (std::size_t index = 0; index < tracks.size(); ++index)
+		{
+			const auto &track = *tracks[index];
+			if (track.affineRotation || track.rotationInterpolation != Interpolation::Linear || track.rotations.empty())
+				continue;
+			auto &keys = normalizedRotations_[clip][index];
+			keys.reserve(track.rotations.size());
+			for (const auto &key : track.rotations)
+			{
+				const double length = std::hypot(std::hypot(key.value.x, key.value.y), std::hypot(key.value.z, key.value.w));
+				if (!std::isfinite(length) || length < 1e-30)
+				{
+					keys.clear();
+					break;
+				}
+				keys.push_back(Normalize(key.value));
+			}
+		}
+	}
+}
+
+const std::vector<Quaternion> *Model::NormalizedRotations(Index clip, std::size_t track) const noexcept
+{
+	if (clip >= normalizedRotations_.size() || track >= normalizedRotations_[clip].size())
+		return nullptr;
+	const auto &keys = normalizedRotations_[clip][track];
+	return keys.empty() ? nullptr : &keys;
 }
 
 const Asset &Model::Data() const noexcept
@@ -312,7 +350,7 @@ bool TrackApplies(const NodeTrack &track, double seconds)
 
 // The local transform the track gives its node at that time.
 Matrix SampleTrack(const NodeTrack &track, double seconds, std::optional<double> rotationEnd,
-	PoseSegmentCursor *cursor = nullptr)
+	PoseSegmentCursor *cursor = nullptr, const std::vector<Quaternion> *normalized = nullptr)
 {
 	Transform transform = track.rest;
 	transform.translation = Sample(track.translations, track.translationTangents, seconds, transform.translation, false, track.clampBeforeFirstKey, track.translationInterpolation);
@@ -333,7 +371,8 @@ Matrix SampleTrack(const NodeTrack &track, double seconds, std::optional<double>
 		rotation(2, 3) = transform.translation.z;
 		return rotation;
 	}
-	transform.rotation = Sample(track.rotations, track.rotationTangents, seconds, transform.rotation, track.rotationInterpolation);
+	transform.rotation = Sample(track.rotations, track.rotationTangents, seconds, transform.rotation,
+		track.rotationInterpolation, normalized);
 	return Compose(transform);
 }
 }
@@ -364,7 +403,8 @@ void Pose::EvaluateLocal(Index clip, double seconds, bool loop, std::optional<do
 			const auto &track = *animation.tracks[index];
 			if (TrackApplies(track, seconds))
 			{
-				local_[track.node] = SampleTrack(track, seconds, rotationEnd, &cursors_[index]);
+				local_[track.node] = SampleTrack(track, seconds, rotationEnd, &cursors_[index],
+					model_->NormalizedRotations(clip, index));
 			}
 		}
 	}
@@ -405,12 +445,13 @@ Matrix Pose::EvaluateNodeWorld(const Model &model, Index node, Index clip, doubl
 		const auto &animation = asset.animations[clip];
 		seconds = ClipTime(animation, seconds, loop);
 		// The tracks in their order, as EvaluateLocal applies them: a later one of a node replaces an earlier one.
-		for (const auto &entry : animation.tracks)
+		for (std::size_t index = 0; index < animation.tracks.size(); ++index)
 		{
-			const auto &track = *entry;
+			const auto &track = *animation.tracks[index];
 			if (track.node < position.size() && position[track.node] < chain.size() && TrackApplies(track, seconds))
 			{
-				local[position[track.node]] = SampleTrack(track, seconds, rotationEnd);
+				local[position[track.node]] = SampleTrack(track, seconds, rotationEnd, nullptr,
+					model.NormalizedRotations(clip, index));
 			}
 		}
 	}

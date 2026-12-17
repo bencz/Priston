@@ -36,7 +36,12 @@ without them. Each matrix track keeps a cursor in the pose: while the time stays
 in the segment it sampled last, the segment search and its end matrix (a product
 for source segments, `MatrixSegment::To`) are reused. A 62-node rig evaluates in
 6.4 microseconds instead of 13.4, with the same bits (the chain evaluation of
-`EvaluateNodeWorld`, which keeps no cursor, is compared with it). On success its results are bit-identical to
+`EvaluateNodeWorld`, which keeps no cursor, is compared with it). A linear quaternion track's keys are normalized once
+when its `Model` is built (`Model::NormalizedRotations`), and its slerps take them as they are (`SlerpNormalized`;
+`Slerp` is that slerp of the two keys normalized, so the result is the same): a slerp costs 53 ns instead of 106, the
+two normalizations' `std::hypot` having been half of it; `pose-rotation-keys` compares the pose with the raw keys'
+slerp bit for bit. The rest of the sampling stays scalar on purpose: `std::hypot`, `std::acos` and `std::sin` have no
+vector form that rounds as the C library does, and pose bits feed attack and launch points. On success its results are bit-identical to
 `SetRootTransform(root)` followed by the ordinary `Evaluate` with the same
 arguments. Both overloads use the same sampler, matrix arithmetic and singular
 inverse fallback. The root must be finite and affine; mirrored, nonuniform and
