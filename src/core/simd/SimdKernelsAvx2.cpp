@@ -103,8 +103,67 @@ void FixedToFloat16(const int *in, float *out, float divisor)
     _mm256_storeu_ps(out + 8, high);
 }
 
+bool PackAffineRows(const double *columnMajor, float *rows)
+{
+    const __m256d c0 = _mm256_loadu_pd(columnMajor), c1 = _mm256_loadu_pd(columnMajor + 4);
+    const __m256d c2 = _mm256_loadu_pd(columnMajor + 8), c3 = _mm256_loadu_pd(columnMajor + 12);
+    const __m256d t0 = _mm256_unpacklo_pd(c0, c1), t1 = _mm256_unpackhi_pd(c0, c1);
+    const __m256d t2 = _mm256_unpacklo_pd(c2, c3), t3 = _mm256_unpackhi_pd(c2, c3);
+    const __m256d values[3] = {_mm256_permute2f128_pd(t0, t2, 0x20), _mm256_permute2f128_pd(t1, t3, 0x20),
+        _mm256_permute2f128_pd(t0, t2, 0x31)};
+    const __m256d sign = _mm256_set1_pd(-0.0);
+    const __m256d limit = _mm256_set1_pd(3.4028234663852886e38);
+    int valid = 0xf;
+    for (const __m256d value : values)
+        valid &= _mm256_movemask_pd(_mm256_cmp_pd(_mm256_andnot_pd(sign, value), limit, _CMP_LE_OQ));
+    if (valid != 0xf)
+        return false;
+    for (int row = 0; row < 3; ++row)
+        _mm_storeu_ps(rows + row * 4, _mm256_cvtpd_ps(values[row]));
+    return true;
+}
+
+// The three axes in one register (the fourth lane repeats axis 2).
+bool BoneBoxBounds(const float *matrix, const float *boxMinimum, const float *boxMaximum, float *low, float *high)
+{
+    const __m256d sign = _mm256_set1_pd(-0.0);
+    __m256d minimum = _mm256_set_pd(matrix[11], matrix[11], matrix[7], matrix[3]);
+    __m256d maximum = minimum;
+    __m256d magnitude = _mm256_andnot_pd(sign, minimum);
+    for (int component = 0; component < 3; ++component)
+    {
+        const __m256d coefficient = _mm256_set_pd(matrix[8 + component], matrix[8 + component], matrix[4 + component],
+            matrix[component]);
+        const __m256d a = _mm256_mul_pd(coefficient, _mm256_set1_pd(boxMinimum[component]));
+        const __m256d b = _mm256_mul_pd(coefficient, _mm256_set1_pd(boxMaximum[component]));
+        minimum = _mm256_add_pd(minimum, _mm256_min_pd(b, a));
+        maximum = _mm256_add_pd(maximum, _mm256_max_pd(b, a));
+        magnitude = _mm256_add_pd(magnitude, _mm256_max_pd(_mm256_andnot_pd(sign, b), _mm256_andnot_pd(sign, a)));
+    }
+    const __m256d margin = _mm256_add_pd(_mm256_mul_pd(magnitude, _mm256_set1_pd(32.0 * 1.1920928955078125e-07)),
+        _mm256_set1_pd(1.0 / 256.0));
+    const __m128 lows = _mm256_cvtpd_ps(_mm256_sub_pd(minimum, margin));
+    const __m128 highs = _mm256_cvtpd_ps(_mm256_add_pd(maximum, margin));
+    const __m128 limit = _mm_set1_ps(3.40282347e38f);
+    const __m128 fine = _mm_and_ps(_mm_and_ps(_mm_cmple_ps(_mm_andnot_ps(_mm_set1_ps(-0.0f), lows), limit),
+        _mm_cmple_ps(_mm_andnot_ps(_mm_set1_ps(-0.0f), highs), limit)), _mm_cmple_ps(lows, highs));
+    if ((_mm_movemask_ps(fine) & 7) != 7)
+        return false;
+    float lowValues[4], highValues[4];
+    _mm_storeu_ps(lowValues, lows);
+    _mm_storeu_ps(highValues, highs);
+    for (int axis = 0; axis < 3; ++axis)
+    {
+        low[axis] = lowValues[axis];
+        high[axis] = highValues[axis];
+    }
+    return true;
+}
+
 void Install(Kernels &kernels)
 {
+    kernels.packAffineRows = &PackAffineRows;
+    kernels.boneBoxBounds = &BoneBoxBounds;
     kernels.multiplyColumnMajor4d = &MultiplyColumnMajor4d;
     kernels.multiplyRowMajor4d = &MultiplyRowMajor4d;
     kernels.multiplyRowMajor4f = &MultiplyRowMajor4f<false>;

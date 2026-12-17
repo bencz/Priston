@@ -25,6 +25,14 @@ struct Kernels
     void (*floatToFixed16)(const float *in, int *out, float scale) = nullptr;
     // Sixteen integers as floats divided by divisor (smFMatrixFromMatrix).
     void (*fixedToFloat16)(const int *in, float *out, float divisor) = nullptr;
+    // The first three rows of a column-major 4x4 double matrix as row-major floats (a skinning palette entry); false
+    // when a value is not finite or beyond the float range, leaving rows unspecified.
+    bool (*packAffineRows)(const double *columnMajor, float *rows) = nullptr;
+    // The box a row-major 3x4 float bone transform makes of a bind box: per axis the translation plus the smaller and
+    // the larger of each coefficient times the box's bounds, widened by 32 float epsilons of the summed magnitudes and
+    // 1/256 (in double); false when a bound is not finite or low exceeds high.
+    bool (*boneBoxBounds)(const float *matrix, const float *boxMinimum, const float *boxMaximum, float *low,
+        float *high) = nullptr;
 };
 
 // The kernels for this CPU, chosen once (InitializeCpuFeatures chooses them at startup): each backend this executable

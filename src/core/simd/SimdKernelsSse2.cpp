@@ -96,8 +96,80 @@ void FixedToFloat16(const int *in, float *out, float divisor)
         _mm_storeu_ps(out + index * 4, result[index]);
 }
 
+// Lanes are two rows of one column: unpacked into two columns of one row.
+bool PackAffineRows(const double *columnMajor, float *rows)
+{
+    __m128d columns[4][2];
+    for (int k = 0; k < 4; ++k)
+    {
+        columns[k][0] = _mm_loadu_pd(columnMajor + k * 4);
+        columns[k][1] = _mm_loadu_pd(columnMajor + k * 4 + 2);
+    }
+    const __m128d sign = _mm_set1_pd(-0.0);
+    const __m128d limit = _mm_set1_pd(3.4028234663852886e38);
+    __m128d values[6] = {_mm_unpacklo_pd(columns[0][0], columns[1][0]), _mm_unpacklo_pd(columns[2][0], columns[3][0]),
+        _mm_unpackhi_pd(columns[0][0], columns[1][0]), _mm_unpackhi_pd(columns[2][0], columns[3][0]),
+        _mm_unpacklo_pd(columns[0][1], columns[1][1]), _mm_unpacklo_pd(columns[2][1], columns[3][1])};
+    int valid = 3;
+    for (const __m128d value : values)
+        valid &= _mm_movemask_pd(_mm_cmple_pd(_mm_andnot_pd(sign, value), limit));
+    if (valid != 3)
+        return false;
+    for (int row = 0; row < 3; ++row)
+        _mm_storeu_ps(rows + row * 4, _mm_movelh_ps(_mm_cvtpd_ps(values[row * 2]), _mm_cvtpd_ps(values[row * 2 + 1])));
+    return true;
+}
+
+// Two axes per register (the third pair repeats axis 2).
+bool BoneBoxBounds(const float *matrix, const float *boxMinimum, const float *boxMaximum, float *low, float *high)
+{
+    const __m128d sign = _mm_set1_pd(-0.0);
+    const __m128d widen = _mm_set1_pd(32.0 * 1.1920928955078125e-07);
+    const __m128d unit = _mm_set1_pd(1.0 / 256.0);
+    const __m128 limit = _mm_set1_ps(3.40282347e38f);
+    const int axes[2][2] = {{0, 1}, {2, 2}};
+    for (int pair = 0; pair < 2; ++pair)
+    {
+        const int first = axes[pair][0], second = axes[pair][1];
+        __m128d minimum = _mm_set_pd(matrix[second * 4 + 3], matrix[first * 4 + 3]);
+        __m128d maximum = minimum;
+        __m128d magnitude = _mm_andnot_pd(sign, minimum);
+        for (int component = 0; component < 3; ++component)
+        {
+            const __m128d coefficient = _mm_set_pd(matrix[second * 4 + component], matrix[first * 4 + component]);
+            const __m128d a = _mm_mul_pd(coefficient, _mm_set1_pd(boxMinimum[component]));
+            const __m128d b = _mm_mul_pd(coefficient, _mm_set1_pd(boxMaximum[component]));
+            // std::min(a, b) is b < a ? b : a, and std::max(a, b) is a < b ? b : a.
+            minimum = _mm_add_pd(minimum, _mm_min_pd(b, a));
+            maximum = _mm_add_pd(maximum, _mm_max_pd(b, a));
+            magnitude = _mm_add_pd(magnitude, _mm_max_pd(_mm_andnot_pd(sign, b), _mm_andnot_pd(sign, a)));
+        }
+        const __m128d margin = _mm_add_pd(_mm_mul_pd(magnitude, widen), unit);
+        const __m128 lows = _mm_cvtpd_ps(_mm_sub_pd(minimum, margin));
+        const __m128 highs = _mm_cvtpd_ps(_mm_add_pd(maximum, margin));
+        const __m128 fine = _mm_and_ps(_mm_and_ps(_mm_cmple_ps(_mm_andnot_ps(_mm_set1_ps(-0.0f), lows), limit),
+            _mm_cmple_ps(_mm_andnot_ps(_mm_set1_ps(-0.0f), highs), limit)), _mm_cmple_ps(lows, highs));
+        const int needed = pair == 0 ? 3 : 1;
+        if ((_mm_movemask_ps(fine) & needed) != needed)
+            return false;
+        float lowValues[4], highValues[4];
+        _mm_storeu_ps(lowValues, lows);
+        _mm_storeu_ps(highValues, highs);
+        low[first] = lowValues[0];
+        high[first] = highValues[0];
+        if (pair == 0)
+        {
+            low[second] = lowValues[1];
+            high[second] = highValues[1];
+        }
+    }
+    return true;
+}
+
 void Install(Kernels &kernels)
 {
+    kernels.packAffineRows = &PackAffineRows;
+    kernels.boneBoxBounds = &BoneBoxBounds;
     kernels.multiplyColumnMajor4d = &MultiplyColumnMajor4d;
     kernels.multiplyRowMajor4d = &MultiplyRowMajor4d;
     kernels.multiplyRowMajor4f = &MultiplyRowMajor4f<false>;

@@ -71,8 +71,44 @@ void CheckProduct(Kernel scalar, Kernel kernel, std::mt19937_64 &random, const c
     }
 }
 
+void CheckPalette(const Kernels &scalar, const Kernels &kernels, std::mt19937_64 &random)
+{
+    for (int trial = 0; trial < 20000; ++trial)
+    {
+        double matrix[16];
+        for (double &value : matrix)
+            value = random() % 50 == 0 ? Sample<double>(random) : std::uniform_real_distribution<double>(-1e4, 1e4)(random);
+        if (trial % 97 == 0)
+            matrix[random() % 16] = 3.4028235e38 * (random() & 1 ? 1.0000001 : 0.9999999);
+        float expected[12] = {}, actual[12] = {};
+        const bool expectedPacked = scalar.packAffineRows(matrix, expected);
+        const bool actualPacked = kernels.packAffineRows(matrix, actual);
+        Require(expectedPacked == actualPacked, "a palette pack disagrees with scalar on its range check");
+        if (expectedPacked)
+            Require(Same(expected, actual, 12), "a palette pack differs from scalar");
+
+        float bone[12], boxMinimum[3], boxMaximum[3];
+        for (float &value : bone)
+            value = random() % 200 == 0 ? Sample<float>(random) : std::uniform_real_distribution<float>(-64.0f, 64.0f)(random);
+        for (int axis = 0; axis < 3; ++axis)
+        {
+            boxMinimum[axis] = std::uniform_real_distribution<float>(-512.0f, 0.0f)(random);
+            boxMaximum[axis] = trial % 50 == 0 ? boxMinimum[axis] - 1.0f :
+                std::uniform_real_distribution<float>(0.0f, 512.0f)(random);
+        }
+        float lowExpected[3], highExpected[3], lowActual[3], highActual[3];
+        const bool expectedBounds = scalar.boneBoxBounds(bone, boxMinimum, boxMaximum, lowExpected, highExpected);
+        const bool actualBounds = kernels.boneBoxBounds(bone, boxMinimum, boxMaximum, lowActual, highActual);
+        Require(expectedBounds == actualBounds, "bone box bounds disagree with scalar on their validity");
+        if (expectedBounds)
+            Require(Same(lowExpected, lowActual, 3) && Same(highExpected, highActual, 3),
+                "bone box bounds differ from scalar");
+    }
+}
+
 void CheckBackend(const Kernels &scalar, const Kernels &kernels, std::mt19937_64 &random)
 {
+    CheckPalette(scalar, kernels, random);
     CheckProduct<double>(scalar.multiplyColumnMajor4d, kernels.multiplyColumnMajor4d, random,
         "a column-major double product differs from scalar");
     CheckProduct<double>(scalar.multiplyRowMajor4d, kernels.multiplyRowMajor4d, random,
@@ -167,6 +203,26 @@ void Benchmark()
         const double ns =
             std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - start).count() / (1000.0 * 1023.0);
         std::printf("%s: %.2f ns per double product (%g)\n", Priston::SimdBackendName(backend), ns, out[5]);
+    }
+    for (const SimdBackend backend : {SimdBackend::Scalar, SimdBackend::Sse2, SimdBackend::Avx2, SimdBackend::Avx512})
+    {
+        Kernels kernels;
+        if (!Priston::Simd::KernelsFor(backend, kernels))
+            continue;
+        float rows[12] = {}, low[3] = {}, high[3] = {};
+        const float boxMinimum[3] = {-20.0f, -3.0f, -9.0f}, boxMaximum[3] = {14.0f, 30.0f, 2.0f};
+        auto start = std::chrono::steady_clock::now();
+        for (int round = 0; round < 1000; ++round)
+            for (int index = 0; index < 1024; ++index)
+                kernels.packAffineRows(&matrices[index * 16], rows);
+        const double pack = std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - start).count() / 1024000.0;
+        start = std::chrono::steady_clock::now();
+        for (int round = 0; round < 1000; ++round)
+            for (int index = 0; index < 1024; ++index)
+                kernels.boneBoxBounds(rows, boxMinimum, boxMaximum, low, high);
+        const double bounds = std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - start).count() / 1024000.0;
+        std::printf("%s: %.2f ns per palette entry, %.2f ns per bone box (%g %g)\n", Priston::SimdBackendName(backend), pack,
+            bounds, rows[3], low[1]);
     }
 }
 } // namespace

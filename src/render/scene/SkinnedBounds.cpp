@@ -1,4 +1,5 @@
 #include "render/scene/SkinnedBounds.h"
+#include "core/simd/SimdKernels.h"
 
 #include <algorithm>
 #include <array>
@@ -72,6 +73,7 @@ void SkinnedBounds::Build(const std::vector<SkinnedVertex>& vertices,
 
 void SkinnedBounds::Update(const std::vector<float>& palette, std::vector<MeshBatch>& batches, const float* origin) const
 {
+    static const auto boneBoxBounds = Priston::Simd::Active().boneBoxBounds;
     for(std::size_t index = 0; index < batches.size(); ++index)
     {
         auto& batch = batches[index];
@@ -86,33 +88,15 @@ void SkinnedBounds::Update(const std::vector<float>& palette, std::vector<MeshBa
             const auto& box = boxes_[i];
             const std::size_t offset = std::size_t(box.bone) * kSkinningPaletteFloats;
             if(offset + kSkinningPaletteFloats > palette.size()) { valid = false; break; }
-            const float* matrix = palette.data() + offset;
-            // Match xyz of the GLSL/HLSL affine bone transform. The shaders
-            // explicitly replace worldPosition.w with 1 before projection.
+            // The xyz of the shaders' affine bone transform (they replace worldPosition.w with 1), widened for float
+            // multiplication, addition and FMA rounding plus one legacy subunit.
+            float low[3], high[3];
+            if(!boneBoxBounds(palette.data() + offset, box.minimum, box.maximum, low, high)) { valid = false; break; }
             for(int axis = 0; axis < 3; ++axis)
             {
-                double minimum = matrix[axis * 4 + 3], maximum = minimum;
-                double magnitude = std::abs(minimum);
-                for(int component = 0; component < 3; ++component)
-                {
-                    const double coefficient = matrix[axis * 4 + component];
-                    const double a = coefficient * box.minimum[component];
-                    const double b = coefficient * box.maximum[component];
-                    minimum += std::min(a, b);
-                    maximum += std::max(a, b);
-                    magnitude += std::max(std::abs(a), std::abs(b));
-                }
-                // Allow float multiplication/addition/FMA rounding, including
-                // cancellation at large coordinates, plus one legacy subunit.
-                const double margin = magnitude * (32.0 * std::numeric_limits<float>::epsilon()) + 1.0 / 256.0;
-                const float low = static_cast<float>(minimum - margin);
-                const float high = static_cast<float>(maximum + margin);
-                if(!std::isfinite(low) || !std::isfinite(high) || low > high)
-                { valid = false; break; }
-                batch.boundsMin[axis] = i == range.first ? low : std::min(batch.boundsMin[axis], low);
-                batch.boundsMax[axis] = i == range.first ? high : std::max(batch.boundsMax[axis], high);
+                batch.boundsMin[axis] = i == range.first ? low[axis] : std::min(batch.boundsMin[axis], low[axis]);
+                batch.boundsMax[axis] = i == range.first ? high[axis] : std::max(batch.boundsMax[axis], high[axis]);
             }
-            if(!valid) break;
         }
         if(valid)
             for(unsigned axis = 0; axis < 3; ++axis)

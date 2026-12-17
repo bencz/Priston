@@ -2,6 +2,8 @@
 
 #include <arm_neon.h>
 
+#include <cmath>
+
 namespace Priston::Simd::Detail
 {
 namespace
@@ -117,8 +119,72 @@ void FixedToFloat16(const int *in, float *out, float divisor)
         vst1q_f32(out + index * 4, result[index]);
 }
 
+bool PackAffineRows(const double *columnMajor, float *rows)
+{
+    float64x2_t columns[4][2];
+    for (int k = 0; k < 4; ++k)
+    {
+        columns[k][0] = vld1q_f64(columnMajor + k * 4);
+        columns[k][1] = vld1q_f64(columnMajor + k * 4 + 2);
+    }
+    const float64x2_t values[6] = {vzip1q_f64(columns[0][0], columns[1][0]), vzip1q_f64(columns[2][0], columns[3][0]),
+        vzip2q_f64(columns[0][0], columns[1][0]), vzip2q_f64(columns[2][0], columns[3][0]),
+        vzip1q_f64(columns[0][1], columns[1][1]), vzip1q_f64(columns[2][1], columns[3][1])};
+    const float64x2_t limit = vdupq_n_f64(3.4028234663852886e38);
+    uint64x2_t valid = vdupq_n_u64(~0ull);
+    for (const float64x2_t value : values)
+        valid = vandq_u64(valid, vcleq_f64(vabsq_f64(value), limit));
+    if (vgetq_lane_u64(valid, 0) == 0 || vgetq_lane_u64(valid, 1) == 0)
+        return false;
+    for (int row = 0; row < 3; ++row)
+        vst1q_f32(rows + row * 4, vcombine_f32(vcvt_f32_f64(values[row * 2]), vcvt_f32_f64(values[row * 2 + 1])));
+    return true;
+}
+
+bool BoneBoxBounds(const float *matrix, const float *boxMinimum, const float *boxMaximum, float *low, float *high)
+{
+    const int axes[2][2] = {{0, 1}, {2, 2}};
+    for (int pair = 0; pair < 2; ++pair)
+    {
+        const int first = axes[pair][0], second = axes[pair][1];
+        const double translation[2] = {matrix[first * 4 + 3], matrix[second * 4 + 3]};
+        float64x2_t minimum = vld1q_f64(translation);
+        float64x2_t maximum = minimum;
+        float64x2_t magnitude = vabsq_f64(minimum);
+        for (int component = 0; component < 3; ++component)
+        {
+            const double values[2] = {matrix[first * 4 + component], matrix[second * 4 + component]};
+            const float64x2_t coefficient = vld1q_f64(values);
+            const float64x2_t a = vmulq_f64(coefficient, vdupq_n_f64(boxMinimum[component]));
+            const float64x2_t b = vmulq_f64(coefficient, vdupq_n_f64(boxMaximum[component]));
+            // std::min(a, b) is b < a ? b : a, and std::max(a, b) is a < b ? b : a.
+            minimum = vaddq_f64(minimum, vbslq_f64(vcltq_f64(b, a), b, a));
+            maximum = vaddq_f64(maximum, vbslq_f64(vcltq_f64(a, b), b, a));
+            const float64x2_t absA = vabsq_f64(a), absB = vabsq_f64(b);
+            magnitude = vaddq_f64(magnitude, vbslq_f64(vcltq_f64(absA, absB), absB, absA));
+        }
+        const float64x2_t margin = vaddq_f64(vmulq_f64(magnitude, vdupq_n_f64(32.0 * 1.1920928955078125e-07)),
+            vdupq_n_f64(1.0 / 256.0));
+        float lows[2], highs[2];
+        vst1_f32(lows, vcvt_f32_f64(vsubq_f64(minimum, margin)));
+        vst1_f32(highs, vcvt_f32_f64(vaddq_f64(maximum, margin)));
+        const int count = pair == 0 ? 2 : 1;
+        for (int lane = 0; lane < count; ++lane)
+        {
+            const float lowValue = lows[lane], highValue = highs[lane];
+            if (!(std::abs(lowValue) <= 3.40282347e38f) || !(std::abs(highValue) <= 3.40282347e38f) || lowValue > highValue)
+                return false;
+            low[axes[pair][lane]] = lowValue;
+            high[axes[pair][lane]] = highValue;
+        }
+    }
+    return true;
+}
+
 void Install(Kernels &kernels)
 {
+    kernels.packAffineRows = &PackAffineRows;
+    kernels.boneBoxBounds = &BoneBoxBounds;
     kernels.multiplyColumnMajor4d = &MultiplyColumnMajor4d;
     kernels.multiplyRowMajor4d = &MultiplyRowMajor4d;
     kernels.multiplyRowMajor4f = &MultiplyRowMajor4f<false>;

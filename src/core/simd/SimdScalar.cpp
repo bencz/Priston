@@ -1,6 +1,9 @@
 #include "core/simd/SimdBackend.h"
 
+#include <algorithm>
+#include <cmath>
 #include <cstring>
+#include <limits>
 
 namespace Priston::Simd::Detail
 {
@@ -78,6 +81,43 @@ void FixedToFloat16(const int *in, float *out, float divisor)
     for (int index = 0; index < 16; ++index)
         out[index] = static_cast<float>(in[index]) / divisor;
 }
+
+bool PackAffineRows(const double *columnMajor, float *rows)
+{
+    for (int row = 0; row < 3; ++row)
+        for (int column = 0; column < 4; ++column)
+        {
+            const double value = columnMajor[column * 4 + row];
+            if (!std::isfinite(value) || std::abs(value) > std::numeric_limits<float>::max())
+                return false;
+            rows[row * 4 + column] = static_cast<float>(value);
+        }
+    return true;
+}
+
+bool BoneBoxBounds(const float *matrix, const float *boxMinimum, const float *boxMaximum, float *low, float *high)
+{
+    for (int axis = 0; axis < 3; ++axis)
+    {
+        double minimum = matrix[axis * 4 + 3], maximum = minimum;
+        double magnitude = std::abs(minimum);
+        for (int component = 0; component < 3; ++component)
+        {
+            const double coefficient = matrix[axis * 4 + component];
+            const double a = coefficient * boxMinimum[component];
+            const double b = coefficient * boxMaximum[component];
+            minimum += std::min(a, b);
+            maximum += std::max(a, b);
+            magnitude += std::max(std::abs(a), std::abs(b));
+        }
+        const double margin = magnitude * (32.0 * std::numeric_limits<float>::epsilon()) + 1.0 / 256.0;
+        low[axis] = static_cast<float>(minimum - margin);
+        high[axis] = static_cast<float>(maximum + margin);
+        if (!std::isfinite(low[axis]) || !std::isfinite(high[axis]) || low[axis] > high[axis])
+            return false;
+    }
+    return true;
+}
 } // namespace
 
 void InstallScalar(Kernels &kernels)
@@ -89,5 +129,7 @@ void InstallScalar(Kernels &kernels)
     kernels.multiplyFixed4 = &MultiplyFixed4;
     kernels.floatToFixed16 = &FloatToFixed16;
     kernels.fixedToFloat16 = &FixedToFloat16;
+    kernels.packAffineRows = &PackAffineRows;
+    kernels.boneBoxBounds = &BoneBoxBounds;
 }
 } // namespace Priston::Simd::Detail

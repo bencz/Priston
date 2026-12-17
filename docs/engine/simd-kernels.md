@@ -44,6 +44,8 @@ be one of them.
 | `multiplyFixed4` | `smMatrixMult(2)`, `smEMatrixMult(2)` (32-bit product wrap, shift before the sum) | SSE4.1, AVX2, AVX-512, NEON |
 | `floatToFixed16` | `smMatrixFromFMatrix` | SSE2, AVX2, AVX-512, NEON |
 | `fixedToFloat16` | `smFMatrixFromMatrix` | SSE2, AVX2, AVX-512, NEON |
+| `packAffineRows` | `BuildSkinningPalette` (each bone's three rows as floats, with the float range check) | SSE2, AVX2 (AVX-512 keeps it), NEON |
+| `boneBoxBounds` | `SkinnedBounds::Update` (each bind box through its bone, three axes at once) | SSE2, AVX2 (AVX-512 keeps it), NEON |
 
 `smFMatrixMult` used a pairwise SSE sum that differed from its scalar code; it now follows the scalar order on every
 backend.
@@ -56,4 +58,6 @@ shift for fixed point), including aliased outputs; it checks that an AVX-512 or 
 `smLib3d::Multiply` is the dispatched product. `--benchmark` times the double product: on the i9-11900K scalar
 13.1 ns, SSE2 7.1, AVX2 4.6, AVX-512 3.4. The 300-actor crowd benchmark's actor preparation did not separate scalar
 from AVX-512 runs (3.8-4.8 ms against 4.1-4.2 ms): the product is a small part of it. `effect-matrix` checks the
-effects' product, its aliasing and unaligned storage against an independent reference.
+effects' product, its aliasing and unaligned storage against an independent reference. With the machine busy, the minimum of six runs
+gives per palette entry scalar 13.3 ns, SSE2 6.1, AVX2 4.2, AVX-512 4.4, and per bone box scalar 18.2 ns, SSE2 18.7,
+AVX2 11.9, AVX-512 11.1; a frame of 300 actors with about 50 bones makes tens of thousands of each.
