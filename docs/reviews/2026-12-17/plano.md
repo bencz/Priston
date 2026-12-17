@@ -78,6 +78,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | A1 | `7cd01e7` | Pose::EvaluateNodeWorld (cadeia do nó, mesmos bits que a pose inteira, 2.180 nós comparados); GetNodeTransform sem SocketPose: 12-13 µs → 1,2-1,5 µs por consulta |
 | A2 | `37e36a4` | Cabeça no esqueleto do corpo adota a avaliação do corpo (Pose::SameEvaluation decidido em SetModels, AdoptEvaluation 0,45 µs contra 13 µs); a terceira pose da arma saiu com o A1 |
 | A3 | `b7d352f` | Inversas da pele sob demanda (só o Skin da CPU as lê) e cursor de segmento com To() em cache por trilha: avaliação 13,4→6,4 µs, mesmos bits; chaves planas não feitas (o restante da amostragem é pequeno) |
+| A4 | `e0d6eea` | Pose::Revision; EvaluateModels não reavalia entradas iguais e mantém a amostragem por intervalo (30/15 Hz por distância/fora da tela, só a raiz acompanha); paleta, limites e revisão por instância no recurso compartilhado (pose inalterada 0,2 µs contra 4,4 µs) |
 
 ## 1. Decisões do dono
 
@@ -186,7 +187,7 @@ aparece (bloqueio do depth prepass), cascata do meio alternada (só acima de 125
 | A1 | **Feito** (`7cd01e7`). Amostrador de cadeia única (nó e ancestrais) para `GetNodeTransform`: o rastro da arma faz 16 a 32 avaliações completas do esqueleto por ferramenta por quadro, os efeitos presos a ossos uma por efeito por tick | 1-3 ms atacando | P/M |
 | A2 | **Feito** (`37e36a4`). Esqueleto avaliado uma vez quando corpo e cabeça compartilham `skeletonKey`; sem a terceira pose da arma | 1,5-10 ms com 30-100 jogadores armados | M |
 | A3 | **Feito** (`b7d352f`). `Pose`: inversa afim só para os nós de pele, cursor por trilha, `To()` em cache, rig preparado com chaves planas; bit a bit igual (pontos de ataque e disparo vêm daqui; sem FMA) | Etervale 1,2→0,98 ms | G |
-| A4 | Pular a avaliação quando tick, raiz e estado não mudaram; paleta por instância com `deformationChanged` real; intervalo por distância e fora da tela (nunca na `SocketPose`) | CPU | M |
+| A4 | **Feito** (`e0d6eea`). Pular a avaliação quando tick, raiz e estado não mudaram; paleta por instância com `deformationChanged` real; intervalo por distância e fora da tela (nunca na `SocketPose`) | CPU | M |
 | A5 | Visibilidade barata antes da pose, avaliação em `ParallelFor`, submissão em série; `RendPoint`/`RendRect2D` e matrizes das mãos continuam publicados | CPU | M/G |
 | A6 | Sprites de efeito agrupados por material e blend (hoje um ciclo de geometria e um draw por sprite) | ~1 ms | M |
 | A7 | Efeitos Lua executados uma vez em protótipo (hoje relidos e compilados a cada disparo) | 0,1-0,5 ms por disparo | M |
