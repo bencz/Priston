@@ -1,0 +1,196 @@
+# Plano de melhorias — 2026-12-17
+
+Consolida sete análises só de leitura feitas sobre o HEAD `f955eb8`: os commits do Etervale desde 2026-11-26 (GPU e
+CPU), uma auditoria do renderizador Vulkan, uma auditoria de CPU do cliente e do servidor, os três bugs altos
+conhecidos, os warnings do build Release do Visual Studio 2026 e um censo do que está pendente nos docs, notas e
+código. Nada foi medido no Priston: todo ganho citado é estimativa tirada do código ou medição do Etervale na mesma
+GTX 1050 Ti. Cada item começa por medir.
+
+Regras que valem para todo o plano: as regras de jogo, fórmulas, tempos, a ordem dos sorteios de `rand()` e a
+ordem por slot no servidor não mudam; formatos, protocolo e estruturas mudam livremente e os dados de usuário podem
+ser apagados (ninguém joga o jogo); a validação é só no Windows enquanto o WSL estiver fora de uso.
+
+Esforço: P até 1 dia, M 2 a 5 dias, G mais de uma semana.
+
+## 1. Decisões do dono
+
+| # | Decisão | Origem |
+|---|---|---|
+| D1 | Debug decidido só pelo servidor: com `*DEBUG_IP`/`*DEBUG_ID` vazios só `AdminIP` tem debug (a decisão de 2026-10-27 mantinha `AdminMode` concedido pelo pacote) | Bug 1 |
+| D2 | Tick do servidor a cada 14 ms de verdade, no lugar de rajadas de ~7 ticks a cada `WM_TIMER` de 100 ms; e se `dwPlayServTime` avança por tick | CPU servidor V9, Etervale `e9f1b4a` |
+| D3 | Gerador próprio para a chave de cifra dos pacotes (hoje consome o `rand()` de gameplay a cada envio) | V17 |
+| D4 | Manter o limitador de 30 atores (conta "submetido" como visível e esconde tudo além de 640 unidades) | C15 |
+| D5 | Manter o relatório anti-trapaça de poções no tick do inventário | C17 |
+| D6 | Catalogar os 86 códigos de drop fora de `sItem[]` (4.434 entradas, 230 `.inf`): muda a economia calibrada | Censo G1 |
+| D7 | Itens com prazo que nunca expiram no cliente (`sinItem.cpp:322-340`): restaurar ou remover | Censo |
+| D8 | Tetos fixos de atributo no servidor (resistência ±100, crítico 50, absorção, `OnSever.cpp:24256`) | Censo |
+| D9 | Parser de `.inf` zera a velocidade de ataque e ignora `*이동속도` e `*매직` | Censo |
+| D10 | `Enable_PKField_All` nunca verdadeiro e invertido num dos três pontos; opcode `0x50320036` duplicado | Censo |
+| D11 | Pendências de `notes/review-2026-10-31.md:313-317` (Fury of Phantom 99/100, Vis Tenus, `SINITEM_TIME_5MINUTE`) | Censo |
+
+## 2. Fase 0 — Medir antes
+
+| # | Item | Esforço |
+|---|---|---|
+| M1 | Crowd benchmark com 600 atores (hoje no máximo 30, `CrowdRenderingBenchmark.cpp:559`), `--pipeline-stats` por passe (não existe) e um modo com HUD e retrato | M |
+| M2 | Linha do tempo da inicialização e da entrada no mundo no `game.log` | P |
+| M3 | Tempo por tick do servidor com máximo e percentis, separando `srAutoPlayMain`, `srAutoTransPlay` e `RecvMessage`, e o atraso de início do tick | P |
+| M4 | `cpuScope` em `EvaluateModels` e `GetNodeTransform` (a avaliação de pose não aparece em `actorPrepareMs`) | P |
+
+## 3. Fase 1 — Bugs altos e segurança
+
+| # | Item | Evidência | Esforço |
+|---|---|---|---|
+| B1 | Login em debug e banimento de 24 h. `bin/Client/hotuk.ini:9` traz a linha mestra (`DebugMode=0x100`, que o filtro de IP não zera); o cliente envia `smTRANSCODE_ADMINMODE` e o servidor aceita `AdminMode=1` pela palavra do cliente. Correção: o cliente não declara debug, o servidor decide e avisa; `ADMINMODE` forjado mantém log e bloqueio. Antes, tirar o `quit` de `fileread.cpp:970-975` (modelo sem `.inx`) | `fileread.cpp:3025-3063`, `WinMain.cpp:484-510`, `OnSever.cpp:23094-23109, 31139-31198` | M |
+| B2 | Personagens vermelhos, causa não confirmada. Mais provável: a tinta de gameplay (`AttackAnger`, `sAddColorEffect`) somada em luz linear no caminho de exterior (`stage.frag:392`), mais o vazamento de `cr/cg/cb` em `drawTool` (`ActorRender.cpp:662-668, 713-716`). Triagem: `DevRenderDebugView=albedo`, depois `lighting`, tirar o cursor do alvo, `LocalProbes=off` | relatório dos bugs | P a M |
+| B3 | Handler de billing antigo com o código `720417` reescreve a lista de IPs admin e derruba o servidor: remover `RecvOpenLivePacket` | `openlive.cpp:110-131`, `OnSever.cpp:24081` | P |
+| B4 | Envio de fragmento de registro lê 12 bytes além do pacote (`length + 32` com cabeçalho de 20) | `record.cpp:146`, `record.h:190-196` | P |
+| B5 | Formato vindo de arquivo com overflow em `CurseFilter.cpp:80, 119, 155, 188` (e os 4 C4477); `wsprintf` com texto do jogador como formato em `/couple` (`OnSever.cpp:18019`); `GetConfigWord` lê além do fim (`fileread.cpp:109-128`); `MonitorProc` devolve `LONG` (`record.cpp:5535`) | relatório dos warnings | P |
+| B6 | Tabela de tamanho mínimo e máximo por opcode no dispatcher do servidor (141 `case`, uma checagem de tamanho) e terminação de cada string de pacote | `OnSever.cpp:20150-20185` | M |
+| B7 | Recompensas de quest só checam nível, a cada comando recebido | `OnSever.cpp:12435-12450` | M |
+| B8 | PvP em área confia na lista de alvos e na potência do cliente (raio e exclusão de grupo/clã no servidor) | `Svr_Damge.cpp:1419-1424` | M |
+| B9 | Ponteiros na rede: `lpStgArea` (o servidor envia `this` e desreferencia o que volta), `lpPlayInfo` em `_SOD_RESULT` | `OnSever.cpp:6392-6750, 20425-20438, 4630` | P |
+| B10 | `szChatMessage[cnt] >= 0x80` com `char` com sinal é sempre falso; o corte ignora pares DBCS | `OnSever.cpp:20217, 20248` | P |
+| B11 | Reparo calculado só no cliente | `sinInvenTory.cpp:6861-6876` | M |
+
+## 4. Fase 2 — Formatos sem ponteiro (apagar os dados)
+
+| # | Item | Esforço |
+|---|---|---|
+| F1 | `smCHAR_INFO` sem `lpMonInfo` (vai para `smCHAR`); POD fixo igual em disco e rede, sem padding | M |
+| F2 | Registro de personagem novo campo a campo, larguras explícitas, EXP e `SaveTime` em int64, versão nova; sai `LegacyRecordData`, o fallback nativo, `GetCharInfoCode` sobre bytes nativos e `tools/convert_life_record.py` | G |
+| F3 | Armazém e troca serializam slots com `sITEMINFO`; pacotes `*_SERVER` e `TRANS_BUY_SHOPITEM` sem `sITEM` (`lpItem`/`lpTempItem` voltam de outro processo hoje) | M |
+| F4 | `BlessCastle.dat` serializado sem ponteiros; `smTRANS_COMMAND_BUFF::Buff` como `BYTE[]` | P |
+| F5 | Save atômico (temporário e renomear, `platform/AtomicFile.h`) | P |
+| F6 | Apagar `bin/Server/DataServer/{userdata,userdata_backup,deleted,warehouse,userinfo}`, `LastError.dat`, `BlessCastle.dat` (servidor e cliente), `PostBox/*` e as tabelas com chave de personagem; `accounts` fica | P |
+
+## 5. Fase 3 — Ganhos rápidos sem risco
+
+| # | Item | Ganho | Esforço |
+|---|---|---|---|
+| Q1 | Remover `Sleep(600)` depois do logo (`WinMain.cpp:2700-2702`) | 600 ms na inicialização | P |
+| Q2 | `ExistingSibling` varre o diretório inteiro quando o arquivo falta (mais de 1.100 varreduras, 3,6 milhões de entradas por entrada no mundo): retornar no Windows, índice no Linux (`Library.cpp:21-54`) | segundos, estimado | P |
+| Q3 | `InitAssaEffect` roda três vezes e é quadrático; cada execução vaza 261 slots de material (cerca de 18 idas login↔abertura esgotam a tabela) | carga e defeito | P/M |
+| Q4 | `InitEffect` roda duas vezes e refaz o parsing de 190 `.ini` e 393 scripts (`WinMain.cpp:2947, 2769`) | carga | M |
+| Q5 | `HoLogin` carrega a seleção de personagem antes da abertura (`HoLinkHeader.cpp:39-41`) | carga | P |
+| Q6 | Lâmpada de carga aponta para `image\loadimg.bmp`, que não existe | percepção | P |
+| Q7 | `TCP_NODELAY` ao aceitar e ao conectar (nenhum socket tem) | 40-200 ms de latência em pacotes pequenos | P |
+| Q8 | Servidor: lista de itens vivos por área e menor prazo pendente (expiração varre 1.024 slots por área a cada tick); mapa código→índice para `FindDefaultItem` (cerca de 40 laços copiados); menor prazo para os três temporizadores por tick | base constante | P |
+| Q9 | Shader do céu: termos do sol e do deck só quando visíveis, nuvens com 4 leituras no lugar de 9 (Etervale 1,24→0,55 ms) | GPU | P |
+| Q10 | TAA mais nítido em movimento: peso 0,35 a 3 px com zona morta de 0,5 px (Etervale `bf876b2`) | qualidade | P |
+| Q11 | Sombra de lâmpada com `textureGather` no lugar de 4 `texelFetch`; nível `pow(c,1.4)` calculado na CPU | GPU à noite | P |
+| Q12 | Programas separados por passe para `filter.frag` (13 modos), `motion_blur.frag` (5) e `depth_of_field.frag` (6) | −0,1 a −0,2 ms | P/M |
+| Q13 | `meshopt_optimizeVertexCache` nas malhas de personagem e nos LODs | GPU pequeno | P |
+| Q14 | Emissores de partícula com esfera de visibilidade só em `Draw` | CPU | P |
+| Q15 | Placas de nome e balões em cache por (texto, fonte, cor) no lugar de três sessões GDI e upload por quadro | 1,5-4 ms com 50 placas | M |
+
+## 6. Fase 4 — Renderizador
+
+| # | Item | Ganho | Esforço |
+|---|---|---|---|
+| R1 | Atlas de paletas por quadro (SSBO `mat3x4`, base por pose, normais derivadas, pose anterior pelo offset); sai `SkinningPaletteCache` (128 poses), o mutex e os chunks de 16 MB criados e destruídos a cada quadro | Etervale: draw 9,4→3,1 ms com 600 atores | G |
+| R2 | Descartar casters do sol cujos receptores a câmera não vê (planos do frustum afastados pelo filtro); falhar aberto no probe local e no ray scene | Etervale 58,9→67,6 FPS | M |
+| R3 | Back-face culling dos personagens de face única nas cascatas | Etervale 83,6→86,0 FPS | P/M |
+| R4 | Tabela de lotes do estágio imutável por geração, referenciada pelos snapshots (hoje copiada quatro vezes por quadro, com pin de textura por lote) | −0,5 a −1,5 ms CPU | M |
+| R5 | `PrepareDraw` com época "pronta para amostragem" por imagem no lugar de validar cada mip e camada por draw | −0,3 a −0,6 ms CPU | P/M |
+| R6 | Resolução das cascatas por preset e distância (3072² fixo hoje, cerca de 3× por eixo acima do pixel na cascata próxima) | −0,3 a −0,5 ms | M |
+| R7 | Variante "PBR núcleo" sem parallax, coat, sheen, transmissão e SSR, com `texture` e bias no lugar de `textureGrad` | remake GLB | M |
+| R8 | Nuvens: saída antes do ruído de forma, cobertura 2D, marcha no máximo a 60 Hz, histórico de 97% | Etervale −0,4 a −0,8 ms | M |
+| R9 | Volumétrico com clamp de 7 taps no lugar de 27 e marcha cortada pela profundidade do tile | −0,15 a −0,25 ms | P/M |
+| R10 | AO: profundidade linear em meia resolução, reconstrução por MAD, filtro separável | −0,1 a −0,3 ms | M |
+| R11 | Constantes do stage só do bloco que muda por lote; casters de sombra com bloco compacto | −0,2 a −0,5 ms CPU | M |
+| R12 | Layout de descritores comum por família de programas | CPU | M |
+| R13 | Chave do cache de luzes por revisão; lista de luzes por referência nos snapshots | CPU à noite | P |
+| R14 | Receptor de sombra com escalas por cascata vindas da CPU (meta: ≤64 registradores no High/Ultra) | GPU | P/M |
+| R15 | Pré-compilação de pipelines na carga, em job | engasgos | M |
+| R16 | Filtro das sondas um mip por quadro, cadência por tempo; exposição com nível intermediário | picos, qualidade | P |
+| R17 | Histórico de pose por instância persistente; alocações e `std::function` por quadro | CPU | P/M |
+| R18 | Composites DOF e volumétrico no próprio alvo; bloom e intermediários em `B10G11R11` | GPU e VRAM | P/M |
+| R19 | Submit sem espera após `CompleteWorld`, aquisição tardia do swapchain; `loadOp CLEAR`/`DONT_CARE` | CPU-bound | M |
+| R20 | Corrigir `render-pipeline.md:1103, 1233-1235, 1304, 1306, 1312` (contradizem o código) | docs | P |
+
+Não portar agora: draws indiretos, tabela de texturas e arena estática (sem ganho medido no Etervale), céu só onde
+aparece (bloqueio do depth prepass), cascata do meio alternada (só acima de 125 FPS).
+
+## 7. Fase 5 — Animação e quadro do cliente
+
+| # | Item | Ganho | Esforço |
+|---|---|---|---|
+| A1 | Amostrador de cadeia única (nó e ancestrais) para `GetNodeTransform`: o rastro da arma faz 16 a 32 avaliações completas do esqueleto por ferramenta por quadro, os efeitos presos a ossos uma por efeito por tick | 1-3 ms atacando | P/M |
+| A2 | Esqueleto avaliado uma vez quando corpo e cabeça compartilham `skeletonKey`; sem a terceira pose da arma | 1,5-10 ms com 30-100 jogadores armados | M |
+| A3 | `Pose`: inversa afim só para os nós de pele, cursor por trilha, `To()` em cache, rig preparado com chaves planas; bit a bit igual (pontos de ataque e disparo vêm daqui; sem FMA) | Etervale 1,2→0,98 ms | G |
+| A4 | Pular a avaliação quando tick, raiz e estado não mudaram; paleta por instância com `deformationChanged` real; intervalo por distância e fora da tela (nunca na `SocketPose`) | CPU | M |
+| A5 | Visibilidade barata antes da pose, avaliação em `ParallelFor`, submissão em série; `RendPoint`/`RendRect2D` e matrizes das mãos continuam publicados | CPU | M/G |
+| A6 | Sprites de efeito agrupados por material e blend (hoje um ciclo de geometria e um draw por sprite) | ~1 ms | M |
+| A7 | Efeitos Lua executados uma vez em protótipo (hoje relidos e compilados a cada disparo) | 0,1-0,5 ms por disparo | M |
+| A8 | Emissor: mapa nome→script, script compilado uma vez, anel no lugar de `std::list` | picos de 1-5 ms | M/G |
+| A9 | HUD: um vetor de vértices por `UiDrawList`, fusão de comandos, caixas desenhadas por borda inteira | alocação por quad | P/M |
+| A10 | Chat em cache por mensagem; 17 sessões de DC vazias por quadro; pools de efeito com lista de vivos; Shield Strike criado no tick | CPU | P/M |
+| A11 | `chrOtherPlayer[1024]`: bitmap de ocupação e mapa serial→slot; `srTransBuff`/`PlayBuff` fora do struct | 0,1-0,5 ms | M |
+| A12 | Limitador de quadros: dormir até 1 ms antes e girar o resto (Etervale `15bebf6`) | precisão | P |
+
+## 8. Fase 6 — Carga assíncrona
+
+| # | Item | Esforço |
+|---|---|---|
+| L1 | Texturas `PristonColor` pelo `AssetTexturePreparation` em jobs, com cadeia de mips em `cache/textures` (hoje leitura, decodificação, mips e upload em série na thread chamadora) | M |
+| L2 | Modelos: LRU com orçamento, pré-carga dos monstros e NPCs do campo, carga em job (o anel de 33 descarta modelos no respawn; o mutex cobre o disco) | M/G |
+| L3 | Entrada no mundo: as cerca de 1.380 cargas de `LoadOften*` em `ParallelFor` a partir da escolha do personagem, cache entre modos | M |
+| L4 | Estágio vizinho em cadeia de jobs com publicação atômica na thread do jogo (a aproximação de portal carrega o estágio inteiro no laço) | M/G |
+| L5 | Sons decodificados em job, sons mudos saem antes da busca, mixer em float; BGM por streaming | M |
+| L6 | `ReadTextures()` só das referências pendentes, sem bombeamento reentrante de mensagens | P |
+| L7 | Orçamento por quadro escalado pelo FPS (hoje 2 ms fixos) e teto de criações de textura de HUD | M |
+| L8 | Decodificação BMP/TGA e mips com laços por formato e tabelas sRGB, saída idêntica byte a byte | M |
+
+## 9. Fase 7 — Servidor
+
+| # | Item | Esforço |
+|---|---|---|
+| S1 | Vetores compactos de jogadores e monstros ativos em ordem de slot; depois grade espacial. Atende a busca de alvo (todos os monstros × 1.024 slots no mesmo tick a cada 64), `SendStgItems` (áreas × jogadores × 2.048 a cada 7,3 s), `SendStartPointFlag`, a difusão de estado e os envios "para quem está perto" | M |
+| S2 | Sobreposição de monstros O(M²) por passo de IA: SoA por área, depois grade | M |
+| S3 | Mapas serial→slot e nome→slot; pilha de slots livres com o menor primeiro | P/M |
+| S4 | Log e caixa postal fora do tick (fila com thread escritora); hoje cada linha abre e fecha o arquivo dentro do lock | M |
+| S5 | Tick por temporizador de alta resolução, um tick por despertar (depende de D2) | M |
+| S6 | Transporte: fila de saída por socket com coalescência, sem `SWM_SENDSUCCESS`, recepção drenada por tick; no cliente também (um pacote por socket por volta) | G |
+| S7 | Linux: um `epoll` no lugar de copiar o mapa e um `poll` por socket a cada volta | M |
+| S8 | Login: N threads de verificação e conta inexistente verificada contra um hash aleatório (hoje responde na hora e revela quais contas existem) | P/M |
+| S9 | Não paralelizar a simulação: `rand()` é global e a ordem dos sorteios é congelada | — |
+
+## 10. Fase 8 — Warnings e higiene
+
+O build Release do client e do server tem 652 locais únicos (os 10-15 mil são os mesmos multiplicados por alvo e
+header).
+
+| # | Item | Esforço |
+|---|---|---|
+| W1 | C4566 (67% do volume) vem só dos 7 catálogos de itens em UTF-8 com BOM, que o MSVC grava como `?`: nomes ASCII (386 do `*Name` do `OpenItem`, 74 manuais), hash único em `ItemOrganizationTests.cpp:101-106`, remover os 24 BOM, ASCII nos comentários dos 6 UTF-8 sem BOM, checagem de encoding no ctest; só então `/source-charset:.949 /execution-charset:.949`. Não usar `/utf-8`: quebraria as chaves CP949 comparadas com os dados | P/M |
+| W2 | C4312: separar `Sell*ItemCode` de `Sell*Item` (`fileread.cpp:4948-4980`, `smPacket.h:572-577`) | P |
+| W3 | Zerar o `/W3`: `AssaUtil.h:65` sozinho dá 384 das 538 linhas de C4267; sobrecarga de `dsTextLineOut`; helper de narrowing; `stricmp`→`_stricmp`; C4101, C4838, C4018; bloco `FD_SETSIZE` | P/M |
+| W4 | Winsock: `inet_pton`/`inet_ntop`/`getaddrinfo` (buffers estáticos com threads), um wrapper de `WSAAsyncSelect` | M |
+| W5 | `/WX` nas bibliotecas que já estão em zero, depois nos executáveis com C4473-C4478, C4311/C4312/C4302, C4566/C4819/C4828 como erro; equivalentes no GCC | P/M |
+| W6 | 2.833 cópias e formatações sem limite (`wsprintf`, `lstrcpy`, `lstrcat`, `strcpy`, `sprintf`): helpers limitados por template, começando pela recepção do servidor (`OnSever.cpp`, `record.cpp`) | G |
+| W7 | Código morto: cerca de 15 mil linhas (`USE_PROSTONTALE`, blocos comentados), `DllServer.cpp`, voice chat, DirectSound, `src/WinInt` (thread de download com IP fixo), macOS, macros nunca definidas, migrações de esquema v1→v2 | M |
+| W8 | 53 testes de gameplay desligados por padrão: ligar `PRISTON_BUILD_GAMEPLAY_TESTS` nos presets; testes que somem sem fixture passam a falhar; `drops.py` não enxerga 11 linhas do catálogo com comentário antes do nome | P |
+| W9 | Preset `windows-vulkan` ainda declara "Visual Studio 17 2022" | P |
+
+## 11. Fase 9 — Lacunas de funcionalidade
+
+| # | Item | Esforço |
+|---|---|---|
+| G1 | HUD com escala inteira sobre o espaço 800x600 (hoje só deslocado) | M |
+| G2 | `Sleep(200)` com a janela em segundo plano trava o laço inteiro (`WinMain.cpp:2130`); limitar só a apresentação | P |
+| G3 | Recuperação de `VK_ERROR_DEVICE_LOST` | M |
+| G4 | Soft particles; câmera com colisão no estágio; vista de overdraw | M |
+| G5 | Interação com NPC por opcode próprio (hoje o de dano); TLS no transporte (o XOR não protege) | M/G |
+| G6 | Clãs sem backend (API PHP em `127.0.0.1:8080` inexistente) | G |
+| G7 | Paridade de NPC e HUD com o original: checklist com capturas; atualizar o README, que é do commit inicial | M |
+| G8 | Docs defasados: `port-review.md`, `cmake-migration.md`, as seções históricas de 44 docs, `tools-and-packaging.md`, `webserver-billing.md` | M |
+
+## 12. Ordem sugerida
+
+1. Fase 0 (medição) e as decisões D1-D3.
+2. B1, B3, B4, B5, B9, Q1-Q7: correções pequenas com efeito grande.
+3. B2 (uma execução de triagem) e Fase 2 (formatos), que apaga os dados de usuário uma vez.
+4. R1-R5 e A1-A3, medidos contra a Fase 0.
+5. Fase 6 (carga assíncrona) e Fase 7 (servidor).
+6. Fase 8 em paralelo, arquivo a arquivo; Fase 9 por demanda.
