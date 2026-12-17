@@ -28,9 +28,37 @@ inline void CheckOptionalShadowAllocation(Priston::Platform::NativeWindowHandle 
     system.DrawMesh(empty, constants, lights, 0, true);
     require(system.ShadowTargetTexels() == 0, "effect light allocated an authored-light shadow atlas");
     sun.enabled = true; sun.strength = 0.5f;
+    const auto quality = [](ShadowQuality value) {
+        auto settings = CurrentGraphicsSettings();
+        settings.shadowQuality = value;
+        SetGraphicsSettings(settings);
+    };
+    const auto texels = [](ShadowQuality value) {
+        std::uint64_t total = 0;
+        for(const int resolution : ModernRenderSystem::DirectionalShadowResolution(value))
+            total += static_cast<std::uint64_t>(resolution) * static_cast<std::uint64_t>(resolution);
+        return total;
+    };
+    const auto initialQuality = CurrentGraphicsSettings().shadowQuality;
+    quality(ShadowQuality::Low);
+    system.SetDirectionalShadowFrame(&sun);
+    require(system.ShadowTargetTexels() == texels(ShadowQuality::Low) && system.DirectionalShadowsActive(),
+        "first enabled sun did not allocate maps of its quality");
+    // The maps follow the shadow quality, and the larger quality draws more texels.
+    quality(ShadowQuality::Ultra);
+    system.SetDirectionalShadowFrame(&sun);
+    require(system.ShadowTargetTexels() == texels(ShadowQuality::Ultra) &&
+        texels(ShadowQuality::Ultra) > texels(ShadowQuality::High) &&
+        texels(ShadowQuality::High) > texels(ShadowQuality::Low), "a shadow quality change did not size the maps");
+    quality(ShadowQuality::High);
+    system.SetDirectionalShadowFrame(&sun);
+    require(system.ShadowTargetTexels() == texels(ShadowQuality::High) && !system.DirectionalShadowsReady(),
+        "resized maps kept the cascades of the earlier maps");
+    quality(initialQuality);
     system.SetDirectionalShadowFrame(&sun);
     const auto directionalTexels = system.ShadowTargetTexels();
-    require(directionalTexels > 0 && system.DirectionalShadowsActive(), "first enabled sun did not allocate maps");
+    require(directionalTexels == texels(initialQuality) && system.DirectionalShadowsActive(),
+        "enabled sun did not keep maps of its quality");
     sun.enabled = false;
     system.SetDirectionalShadowFrame(&sun);
     require(system.ShadowTargetTexels() == directionalTexels && !system.DirectionalShadowsActive(),

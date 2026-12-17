@@ -80,6 +80,17 @@ namespace Render
 		void CaptureActorShadow(const ModernActorResources &resource,
 			const float worldAnchor[3], DWORD renderTime, float alphaRef);
 
+		// The far cascade spans four times the middle radius and only receives
+		// distant, small on-screen geometry, so it uses half the linear density; the
+		// middle/far crossfade hides the change. Low's maps are the fallback when a
+		// larger size cannot be allocated.
+		static constexpr std::array<int, kDirectionalShadowCascadeCount> DirectionalShadowResolution(
+			Render::ShadowQuality quality)
+		{
+			return quality == Render::ShadowQuality::Ultra ? std::array<int, kDirectionalShadowCascadeCount>{3072, 3072, 1536} :
+				quality == Render::ShadowQuality::High ? std::array<int, kDirectionalShadowCascadeCount>{2048, 2048, 1024} :
+				std::array<int, kDirectionalShadowCascadeCount>{1536, 1536, 1024};
+		}
 		bool DirectionalShadowsReady() const;
 		// Allocated texel count, not driver VRAM: depth formats/padding differ.
 		std::uint64_t ShadowTargetTexels() const
@@ -227,13 +238,6 @@ namespace Render
 			bool brightContrast, unsigned int brightContrastAlpha);
 
 	private:
-		// The far cascade spans four times the middle radius and only receives
-		// distant, small on-screen geometry, so it uses half the linear density; the
-		// middle/far crossfade hides the change. The fallback keeps older GPUs working.
-		inline static constexpr std::array<int, kDirectionalShadowCascadeCount> kDirectionalShadowResolution = {
-			3072, 3072, 1536};
-		inline static constexpr std::array<int, kDirectionalShadowCascadeCount> kDirectionalShadowFallbackResolution = {
-			2048, 2048, 1024};
 		// Receiver coverage follows the values validated by TestEngine against the
 		// complete game maps. Each texture has a guard band so tall/off-centre
 		// geometry continues casting while receivers cross cascade boundaries.
@@ -542,6 +546,8 @@ namespace Render
 		void PopulateAtmosphere(StageShaderConstants &constants) const;
 		void PopulateCloudShadow(StageShaderConstants &constants) const;
 		bool directionalShadowAllocationAttempted_ = false;
+		// The shadow quality the maps were sized for.
+		Render::ShadowQuality directionalShadowQuality_ = Render::ShadowQuality::Low;
 		bool pointShadowAllocationAttempted_ = false;
 		FramePointLights pointShadowCandidates_{};
 		// Clip matrices of this frame's point-shadow receivers. A composed face whose

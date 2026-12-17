@@ -1926,27 +1926,38 @@ not a promise of a particular game-frame rate or shadows for every city light.
 ModernRenderSystem owns three map generations plus each cascade's snapping
 phase. SetDirectionalShadowFrame enables collection only for an enabled frame
 with strength >0.001 and allocated maps. The first such request attempts map
-allocation, with the resolution fallback below. Failure is retained until
-renderer shutdown/reinitialization, rather than retrying an expensive failed
-allocation every frame. Login/UI-only or disabled-shadow sessions do not allocate
-these maps. Once created, maps remain resident until shutdown; disabling a frame
-invalidates content but does not cause repeated allocate/free churn.
+allocation at the sizes of the shadow quality, with Low's sizes as the fallback.
+Failure is retained until renderer shutdown/reinitialization or a shadow quality
+change, rather than retrying an expensive failed allocation every frame.
+Login/UI-only or disabled-shadow sessions do not allocate these maps. Once
+created, maps remain resident until shutdown or a shadow quality change, which
+sizes them again and renders the cascades anew; disabling a frame invalidates
+content but does not cause repeated allocate/free churn.
 Strength is clamped to [0,1]. Passing
 null ends collection without discarding pending work; disabling a frame resets
 pending/valid cascade state and snapping phases.
 
-| Cascade | Receiver radius | Capture radius | Depth extent | Map | Fallback map |
-|---|---:|---:|---:|---:|---:|
-| Near | 350 | 384 | 1800 | 3072² | 2048² |
-| Middle | 1250 | 1344 | 3200 | 3072² | 2048² |
-| Far | 5200 | 5376 | 7000 | 1536² | 1024² |
+| Cascade | Receiver radius | Capture radius | Depth extent | Map (Low / High / Ultra) |
+|---|---:|---:|---:|---:|
+| Near | 350 | 384 | 1800 | 1536² / 2048² / 3072² |
+| Middle | 1250 | 1344 | 3200 | 1536² / 2048² / 3072² |
+| Far | 5200 | 5376 | 7000 | 1024² / 1024² / 1536² |
 
 Units are floating world units. The depth extent is the distance from the focus
 plane to either end of the orthographic range along the light, so each map
-spans twice that extent. The far map has half the linear density of the others
-(7 world units per texel at 1536²): it receives only distant, small on-screen
-geometry, and the middle/far crossfade hides the change. If any cascade of the
-preferred set fails to allocate, the whole fallback set is requested. The maps
+spans twice that extent. The far map has about half the linear density of the
+others (7 world units per texel at 1536²): it receives only distant, small
+on-screen geometry, and the middle/far crossfade hides the change. If any cascade
+of the preferred set fails to allocate, Low's set is requested.
+
+The sizes follow the shadow quality (`ModernRenderSystem::DirectionalShadowResolution`):
+the Low and High presets use quality Low. Ricarten at noon with 30 actors at 200%
+render scale (GTX 1050 Ti) measured the three cascades at 0.68 + 0.36 + 0.12 ms with
+the former 3072²/3072²/1536² for every quality, 0.42 + 0.24 + 0.11 ms at High's
+sizes and 0.28 + 0.17 + 0.12 ms at Low's (frame −0.37 and −0.55 ms). At the
+benchmark camera and a close camera about 250 units from the crowd, High's maps are
+indistinguishable from the former and Low's soften the actors' shadow edges
+slightly (mean pixel difference 0.55 and 0.93 of 255). The maps
 are `D32_SFLOAT` depth images sampled as textures. All three projections/maps update together, each snapping
 its focus phase to its own texel size; `shadowCascadeTexel.xyz` carries the
 three texel sizes to the receivers.
