@@ -6,6 +6,11 @@
 #include "presentation/effects/controllers/HoEffectResMgr.h"
 #include "presentation/effects/script/PiScript.h"
 
+#include <functional>
+#include <string>
+#include <unordered_map>
+#include <vector>
+
 #include "presentation/effects/controllers/HoEffectModel.h"
 #include "presentation/effects/controllers/HoEffectController.h"
 
@@ -20,6 +25,21 @@ private:
     PiScript						  m_PiScript;
     std::string                       m_ScriptDirectory;
     std::string ResolveResourcePath(const char *name) const;
+    // A script's Lua* calls, recorded when it first runs: later loads replay them without reading or compiling it
+    // (the scripts are lists of commands and the state opens only the base library, so every run makes these calls).
+    using ScriptCall = std::function<void(HoEffectMain &)>;
+    std::unordered_map<std::string, std::vector<ScriptCall>> m_Scripts;
+    std::vector<ScriptCall> *m_Recording = nullptr;
+    unsigned m_ScriptRuns = 0;
+    // A recorded string argument, null included.
+    struct ScriptText
+    {
+        explicit ScriptText(const char *text) : set(text != nullptr), value(text ? text : "") {}
+        const char *Get() const { return set ? value.c_str() : nullptr; }
+        bool set;
+        std::string value;
+    };
+    bool RunScript(const char *file);
 
 
 public:
@@ -66,6 +86,8 @@ public:
 	void	Update(int x, int y, int z, int ax, int ay, int az);
 	void	Main(float elapsed);
 	HoEffectGroup *LoadScript(const char *str);
+	// Lua executions so far: one per script's first load, and one per load of a script that failed.
+	unsigned ScriptRuns() const { return m_ScriptRuns; }
 	HoEffectBillboardAxialController *LoadScriptAxial(const char *str);
 };
 

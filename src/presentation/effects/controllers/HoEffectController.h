@@ -194,6 +194,7 @@ public:
     void    CreateFadeList();
 
 	void    SetTranslate(const point3 &trans) { m_Translate = trans; }
+	int     GetLoop() const { return m_iLoop; }
 	const   point3& GetTranslate() { return m_Translate; }
 
     void    SetCalcTranlsate(const point3 &trans) 
@@ -521,6 +522,7 @@ public:
     bool    UpdateView(int x, int y, int z, int ax, int ay, int az);
     bool    AddModelController(HoEffectModelControllerInterface *modelController);
 	bool	IsLive()	{ return m_bLiveFlag; }
+	const std::vector<HoEffectModelControllerInterface *> &Controllers() const { return m_ControllerList; }
 	const   point3 &GetTranslate() { return m_Translate; }
 	void	SetCalcTranslate(const point3 *trans, const point3 *ang);
 	HoEffectModelControllerInterface *CreateFactory(int effectType);

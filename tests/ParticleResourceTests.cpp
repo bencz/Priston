@@ -1,5 +1,6 @@
 #include "app/HoLinkHeader.h"
 #include "presentation/effects/HoNewParticleLinkHeader.h"
+#include "presentation/effects/controllers/HoEffectMain.h"
 
 #include <algorithm>
 #include <iterator>
@@ -25,8 +26,41 @@ struct MaterialScope
 };
 }
 
+// An effect script runs once: a later load replays its recorded calls without reading or compiling it again (the
+// file changes between the loads) and builds the same controllers.
+void EffectScriptReplay()
+{
+    const std::filesystem::path file = "effect-script-replay.lua";
+    const char *const script = "Begin(\"Parent\")\nInitPos(1, 2, 3)\n"
+        "Begin(\"Billboard\")\nInitPos(4, 5, 6)\nInitLoop(2)\nInitColor(1, 0.5, 0.25, 1)\n"
+        "EventFadeColor(0.5, 0, 0, 0, 0)\nEnd()\n"
+        "Begin(\"Billboard\")\nInitPos(7, 8, 9)\nInitLoop(3)\nEnd()\nEnd()\n";
+    { std::ofstream output(file, std::ios::binary); output << script; }
+    const unsigned runs = MainWindow.ScriptRuns();
+    HoEffectGroup *first = MainWindow.LoadScript(file.string().c_str());
+    Require(first && MainWindow.ScriptRuns() == runs + 1, "An effect script did not run on its first load");
+    { std::ofstream output(file, std::ios::binary); output << "Begin(\"Parent\")\nEnd()\n"; }
+    HoEffectGroup *second = MainWindow.LoadScript(file.string().c_str());
+    std::filesystem::remove(file);
+    Require(second && second != first && MainWindow.ScriptRuns() == runs + 1,
+        "A loaded effect script ran again instead of replaying its calls");
+    Require(first->Controllers().size() == 2 && second->Controllers().size() == 2,
+        "A replayed effect script built other controllers");
+    for (std::size_t index = 0; index < 2; ++index)
+    {
+        auto &a = *first->Controllers()[index], &b = *second->Controllers()[index];
+        Require(a.GetLoop() == b.GetLoop() && a.GetLoop() == int(index) + 2 &&
+            a.GetTranslate().x == b.GetTranslate().x && a.GetTranslate().y == b.GetTranslate().y &&
+            a.GetTranslate().z == b.GetTranslate().z && a.GetTranslate().x == 4.0f + 3.0f * float(index),
+            "A replayed effect script set other controller values");
+    }
+    delete first;
+    delete second;
+}
+
 int RunParticleResourceTests()
 {
+    EffectScriptReplay();
     MaterialScope materials;
     HoNewParticleResMgr resources;
     // The updated release has 173 particle textures, exceeding the old 150 limit.

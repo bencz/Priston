@@ -44,13 +44,37 @@ void HoEffectMain::Main(float elapsedTime)
 		m_EffectGroup->Main(elapsedTime);
 }
 
+bool HoEffectMain::RunScript(const char *file)
+{
+    const std::string key = Priston::Platform::NormalizeAssetPath(file);
+    const auto found = m_Scripts.find(key);
+    if (found != m_Scripts.end())
+    {
+        for (const auto &call : found->second)
+            call(*this);
+        return true;
+    }
+    std::vector<ScriptCall> calls;
+    struct Recording
+    {
+        std::vector<ScriptCall> *&target;
+        ~Recording() { target = nullptr; }
+    } recording{m_Recording};
+    m_Recording = &calls;
+    const bool ran = m_PiScript.RunScriptFile(file);
+    ++m_ScriptRuns;
+    if (ran)
+        m_Scripts.emplace(key, std::move(calls));
+    return ran;
+}
+
 HoEffectGroup *HoEffectMain::LoadScript(const char *str)
 {
 	m_ScriptDirectory = std::filesystem::path(Priston::Platform::NormalizeAssetPath(str)).parent_path().string();
 	if(m_EffectGroup)
 		m_EffectGroup = NULL;
 	
-	if(m_PiScript.RunScriptFile(str))
+	if(RunScript(str))
 	{
 		m_EffectGroup->CreateFadeList();
 		m_EffectGroup->Main(0.f);
@@ -63,7 +87,7 @@ HoEffectBillboardAxialController *HoEffectMain::LoadScriptAxial(const char *str)
 {
 	m_ScriptDirectory = std::filesystem::path(Priston::Platform::NormalizeAssetPath(str)).parent_path().string();
 	m_SpecificWorkTypeName = CLASS_EFFECT_BILLBOARD_AXIAL;
-	if(m_PiScript.RunScriptFile(str))
+	if(RunScript(str))
 	{
 		m_ModelController->CreateFadeList();
 		m_ModelController->Main(0.f);
@@ -76,6 +100,11 @@ HoEffectBillboardAxialController *HoEffectMain::LoadScriptAxial(const char *str)
 //Script ฐüทร
 void HoEffectMain::LuaBegin(const char *typeName, const char *parentMeshName)
 {
+    if (m_Recording)
+        m_Recording->emplace_back([typeNameText = ScriptText(typeName),
+            parentMeshNameText = ScriptText(parentMeshName)](HoEffectMain &main) {
+            main.LuaBegin(typeNameText.Get(), parentMeshNameText.Get());
+        });
     if(stricmp(typeName, "Parent") == 0)
     {
         m_WorkTypeName = CLASS_EFFECT_PARENT;
@@ -119,6 +148,8 @@ void HoEffectMain::LuaBegin(const char *typeName, const char *parentMeshName)
 
 void HoEffectMain::LuaEnd()
 {
+    if (m_Recording)
+        m_Recording->emplace_back([](HoEffectMain &main) { main.LuaEnd(); });
     m_WorkTypeName = CLASS_EFFECT_NONE;
 
 	if(m_SpecificWorkTypeName == CLASS_EFFECT_NONE)
@@ -131,6 +162,8 @@ void HoEffectMain::LuaEnd()
 
 void HoEffectMain::LuaInitPos(float x, float y, float z)
 {
+    if (m_Recording)
+        m_Recording->emplace_back([x, y, z](HoEffectMain &main) { main.LuaInitPos(x, y, z); });
 	if(m_WorkTypeName == CLASS_EFFECT_PARENT)
 	{
         point3 pos;
@@ -145,6 +178,8 @@ void HoEffectMain::LuaInitPos(float x, float y, float z)
 
 void HoEffectMain::LuaInitColor(float r, float g, float b, float a)
 {
+    if (m_Recording)
+        m_Recording->emplace_back([r, g, b, a](HoEffectMain &main) { main.LuaInitColor(r, g, b, a); });
     if(m_WorkTypeName == CLASS_EFFECT_MESH )
         static_cast<HoEffectMeshController *>(m_ModelController)->InitColor(r, g, b, a);
     else if(m_WorkTypeName == CLASS_EFFECT_TEXTURE)
@@ -158,6 +193,11 @@ void HoEffectMain::LuaInitColor(float r, float g, float b, float a)
 
 void HoEffectMain::LuaInitMeshName(const char *meshName, const char *boneName)
 {
+    if (m_Recording)
+        m_Recording->emplace_back([meshNameText = ScriptText(meshName),
+            boneNameText = ScriptText(boneName)](HoEffectMain &main) {
+            main.LuaInitMeshName(meshNameText.Get(), boneNameText.Get());
+        });
     if(m_WorkTypeName == CLASS_EFFECT_MESH)
     {
         if(boneName == NULL)
@@ -169,6 +209,10 @@ void HoEffectMain::LuaInitMeshName(const char *meshName, const char *boneName)
 
 void HoEffectMain::LuaInitTextureName(const char *textureName)
 {
+    if (m_Recording)
+        m_Recording->emplace_back([textureNameText = ScriptText(textureName)](HoEffectMain &main) {
+            main.LuaInitTextureName(textureNameText.Get());
+        });
     if(m_WorkTypeName == CLASS_EFFECT_PARTICLE_SYSTEM)
         static_cast<HoEffectParticleController *>(m_ModelController)->Init(ResolveResourcePath(textureName));
     else if(m_WorkTypeName == CLASS_EFFECT_TEXTURE)
@@ -179,6 +223,8 @@ void HoEffectMain::LuaInitTextureName(const char *textureName)
 
 void HoEffectMain::LuaInitMaxFrame(float frame)
 {
+    if (m_Recording)
+        m_Recording->emplace_back([frame](HoEffectMain &main) { main.LuaInitMaxFrame(frame); });
     if(m_WorkTypeName == CLASS_EFFECT_MESH)
     {
         static_cast<HoEffectMeshController *>(m_ModelController)->InitMaxFrame(frame);
@@ -187,6 +233,8 @@ void HoEffectMain::LuaInitMaxFrame(float frame)
 
 void HoEffectMain::LuaInitSize(float x, float y)
 {
+    if (m_Recording)
+        m_Recording->emplace_back([x, y](HoEffectMain &main) { main.LuaInitSize(x, y); });
     if(m_WorkTypeName == CLASS_EFFECT_TEXTURE)
         static_cast<HoEffectTextureController *>(m_ModelController)->InitSize(x, y);
     else if(m_WorkTypeName == CLASS_EFFECT_BILLBOARD_AXIAL)
@@ -197,6 +245,8 @@ void HoEffectMain::LuaInitSize(float x, float y)
 
 void HoEffectMain::LuaInitSize(float x1, float x2, float y1, float y2)
 {
+    if (m_Recording)
+        m_Recording->emplace_back([x1, x2, y1, y2](HoEffectMain &main) { main.LuaInitSize(x1, x2, y1, y2); });
     if(m_WorkTypeName == CLASS_EFFECT_PARTICLE_SYSTEM)
         static_cast<HoEffectParticleController *>(m_ModelController)->InitSize(x1, x2, y1, y2);
 }
@@ -204,6 +254,8 @@ void HoEffectMain::LuaInitSize(float x1, float x2, float y1, float y2)
 
 void HoEffectMain::LuaInitLoop(int loop)
 {
+    if (m_Recording)
+        m_Recording->emplace_back([loop](HoEffectMain &main) { main.LuaInitLoop(loop); });
     if(m_WorkTypeName == CLASS_EFFECT_MESH)
         static_cast<HoEffectMeshController *>(m_ModelController)->InitLoop(loop);
     else if(m_WorkTypeName == CLASS_EFFECT_TEXTURE)
@@ -216,6 +268,8 @@ void HoEffectMain::LuaInitLoop(int loop)
 
 void HoEffectMain::LuaInitEndTime(float time)
 {
+    if (m_Recording)
+        m_Recording->emplace_back([time](HoEffectMain &main) { main.LuaInitEndTime(time); });
     if(m_WorkTypeName == CLASS_EFFECT_TEXTURE)
         static_cast<HoEffectTextureController *>(m_ModelController)->InitEndTime(time);
     else if(m_WorkTypeName == CLASS_EFFECT_BILLBOARD_AXIAL)
@@ -226,12 +280,19 @@ void HoEffectMain::LuaInitEndTime(float time)
 
 void HoEffectMain::LuaInitEndTime(float x1, float x2)
 {
+    if (m_Recording)
+        m_Recording->emplace_back([x1, x2](HoEffectMain &main) { main.LuaInitEndTime(x1, x2); });
     if(m_WorkTypeName == CLASS_EFFECT_PARTICLE_SYSTEM)
         static_cast<HoEffectParticleController *>(m_ModelController)->InitEndTime(x1, x2);
 }
 
 void HoEffectMain::LuaInitAniTextureName(const char *textureName, int textureCount, float aniDelayTime)
 {
+    if (m_Recording)
+        m_Recording->emplace_back([textureNameText = ScriptText(textureName), textureCount,
+            aniDelayTime](HoEffectMain &main) {
+            main.LuaInitAniTextureName(textureNameText.Get(), textureCount, aniDelayTime);
+        });
     if(m_WorkTypeName == CLASS_EFFECT_BILLBOARD_AXIAL)
         static_cast<HoEffectBillboardAxialController *>(m_ModelController)->Init(ResolveResourcePath(textureName), textureCount, aniDelayTime);
     else if(m_WorkTypeName == CLASS_EFFECT_TEXTURE)
@@ -240,6 +301,8 @@ void HoEffectMain::LuaInitAniTextureName(const char *textureName, int textureCou
 
 void HoEffectMain::LuaInitStartDelayTime(float delayTime)
 {
+    if (m_Recording)
+        m_Recording->emplace_back([delayTime](HoEffectMain &main) { main.LuaInitStartDelayTime(delayTime); });
     if(m_WorkTypeName == CLASS_EFFECT_MESH)
         static_cast<HoEffectMeshController *>(m_ModelController)->InitStartDelayTime(delayTime);
     else if(m_WorkTypeName == CLASS_EFFECT_TEXTURE)
@@ -250,6 +313,8 @@ void HoEffectMain::LuaInitStartDelayTime(float delayTime)
 
 void HoEffectMain::LuaEventColor(float time, float r, float g, float b, float a)
 {
+    if (m_Recording)
+        m_Recording->emplace_back([time, r, g, b, a](HoEffectMain &main) { main.LuaEventColor(time, r, g, b, a); });
     if(m_WorkTypeName == CLASS_EFFECT_MESH ||
        m_WorkTypeName == CLASS_EFFECT_TEXTURE ||
        m_WorkTypeName == CLASS_EFFECT_BILLBOARD_AXIAL ||
@@ -274,6 +339,8 @@ void HoEffectMain::LuaEventColor(float time, float r, float g, float b, float a)
 
 void HoEffectMain::LuaEventSize(float time, float x, float y, float z)
 {
+    if (m_Recording)
+        m_Recording->emplace_back([time, x, y, z](HoEffectMain &main) { main.LuaEventSize(time, x, y, z); });
     if(m_WorkTypeName == CLASS_EFFECT_MESH ||
        m_WorkTypeName == CLASS_EFFECT_TEXTURE ||
        m_WorkTypeName == CLASS_EFFECT_BILLBOARD_AXIAL)
@@ -296,6 +363,8 @@ void HoEffectMain::LuaEventSize(float time, float x, float y, float z)
 
 void HoEffectMain::LuaEventFadeColor(float time, float r, float g, float b, float a)
 {
+    if (m_Recording)
+        m_Recording->emplace_back([time, r, g, b, a](HoEffectMain &main) { main.LuaEventFadeColor(time, r, g, b, a); });
     if(m_WorkTypeName == CLASS_EFFECT_MESH ||
        m_WorkTypeName == CLASS_EFFECT_TEXTURE ||
        m_WorkTypeName == CLASS_EFFECT_BILLBOARD_AXIAL||
@@ -322,6 +391,8 @@ void HoEffectMain::LuaEventFadeColor(float time, float r, float g, float b, floa
 
 void HoEffectMain::LuaEventFadeSize(float time, float x, float y, float z)
 {
+    if (m_Recording)
+        m_Recording->emplace_back([time, x, y, z](HoEffectMain &main) { main.LuaEventFadeSize(time, x, y, z); });
     if(m_WorkTypeName == CLASS_EFFECT_PARTICLE_SYSTEM ||
        m_WorkTypeName == CLASS_EFFECT_TEXTURE ||
        m_WorkTypeName == CLASS_EFFECT_BILLBOARD_AXIAL)
@@ -345,6 +416,10 @@ void HoEffectMain::LuaEventFadeSize(float time, float x, float y, float z)
 
 void HoEffectMain::LuaInitSpawnBoundingBox(float x1, float x2, float y1, float y2, float z1, float z2)
 {
+    if (m_Recording)
+        m_Recording->emplace_back([x1, x2, y1, y2, z1, z2](HoEffectMain &main) {
+            main.LuaInitSpawnBoundingBox(x1, x2, y1, y2, z1, z2);
+        });
     if(m_WorkTypeName == CLASS_EFFECT_PARTICLE_SYSTEM)
     {
         static_cast<HoEffectParticleController *>(m_ModelController)->
@@ -354,6 +429,8 @@ void HoEffectMain::LuaInitSpawnBoundingBox(float x1, float x2, float y1, float y
 
 void HoEffectMain::LuaInitSpawnBoundingSphere(float x1, float x2)
 {
+    if (m_Recording)
+        m_Recording->emplace_back([x1, x2](HoEffectMain &main) { main.LuaInitSpawnBoundingSphere(x1, x2); });
     if(m_WorkTypeName == CLASS_EFFECT_PARTICLE_SYSTEM)
     {
         static_cast<HoEffectParticleController *>(m_ModelController)->
@@ -363,6 +440,10 @@ void HoEffectMain::LuaInitSpawnBoundingSphere(float x1, float x2)
 
 void HoEffectMain::LuaInitSpawnBoundingDoughnut(float x1, float x2, float y1, float y2)
 {
+    if (m_Recording)
+        m_Recording->emplace_back([x1, x2, y1, y2](HoEffectMain &main) {
+            main.LuaInitSpawnBoundingDoughnut(x1, x2, y1, y2);
+        });
     if(m_WorkTypeName == CLASS_EFFECT_PARTICLE_SYSTEM)
     {
         static_cast<HoEffectParticleController *>(m_ModelController)->
@@ -372,6 +453,10 @@ void HoEffectMain::LuaInitSpawnBoundingDoughnut(float x1, float x2, float y1, fl
 
 void HoEffectMain::LuaInitBlendType(const char *type)
 {
+    if (m_Recording)
+        m_Recording->emplace_back([typeText = ScriptText(type)](HoEffectMain &main) {
+            main.LuaInitBlendType(typeText.Get());
+        });
     int blendType;
 
     if( stricmp(type, "Lamp") == 0)
@@ -399,6 +484,10 @@ void HoEffectMain::LuaInitBlendType(const char *type)
 
 void HoEffectMain::LuaInitVelocityType(const char *typeName)
 {
+    if (m_Recording)
+        m_Recording->emplace_back([typeNameText = ScriptText(typeName)](HoEffectMain &main) {
+            main.LuaInitVelocityType(typeNameText.Get());
+        });
     if(stricmp(typeName, "Random") == 0)
     {
         if(m_WorkTypeName == CLASS_EFFECT_PARTICLE_SYSTEM)
@@ -413,6 +502,10 @@ void HoEffectMain::LuaInitVelocityType(const char *typeName)
 
 void HoEffectMain::LuaInitParticleType(const char *typeName)
 {
+    if (m_Recording)
+        m_Recording->emplace_back([typeNameText = ScriptText(typeName)](HoEffectMain &main) {
+            main.LuaInitParticleType(typeNameText.Get());
+        });
     if(stricmp(typeName, "BillboardDefault") == 0)
     {
         if(m_WorkTypeName == CLASS_EFFECT_PARTICLE_SYSTEM)
@@ -427,6 +520,8 @@ void HoEffectMain::LuaInitParticleType(const char *typeName)
 
 void HoEffectMain::LuaInitParticleNum(float particleNum)
 {
+    if (m_Recording)
+        m_Recording->emplace_back([particleNum](HoEffectMain &main) { main.LuaInitParticleNum(particleNum); });
     if(m_WorkTypeName == CLASS_EFFECT_PARTICLE_SYSTEM)
     {
         static_cast<HoEffectParticleController *>(m_ModelController)->
@@ -436,6 +531,10 @@ void HoEffectMain::LuaInitParticleNum(float particleNum)
 
 void HoEffectMain::LuaInitVelocity(float x1, float x2, float y1, float y2, float z1, float z2)
 {
+    if (m_Recording)
+        m_Recording->emplace_back([x1, x2, y1, y2, z1, z2](HoEffectMain &main) {
+            main.LuaInitVelocity(x1, x2, y1, y2, z1, z2);
+        });
     if(m_WorkTypeName == CLASS_EFFECT_PARTICLE_SYSTEM)
     {
         static_cast<HoEffectParticleController *>(m_ModelController)->
@@ -445,6 +544,8 @@ void HoEffectMain::LuaInitVelocity(float x1, float x2, float y1, float y2, float
 
 void HoEffectMain::LuaInitEmitRate(float emitRate)
 {
+    if (m_Recording)
+        m_Recording->emplace_back([emitRate](HoEffectMain &main) { main.LuaInitEmitRate(emitRate); });
     if(m_WorkTypeName == CLASS_EFFECT_PARTICLE_SYSTEM)
     {
         static_cast<HoEffectParticleController *>(m_ModelController)->
@@ -454,6 +555,10 @@ void HoEffectMain::LuaInitEmitRate(float emitRate)
 
 void HoEffectMain::LuaInitAxialPos(float x1, float y1, float z1, float x2, float y2, float z2)
 {
+    if (m_Recording)
+        m_Recording->emplace_back([x1, y1, z1, x2, y2, z2](HoEffectMain &main) {
+            main.LuaInitAxialPos(x1, y1, z1, x2, y2, z2);
+        });
     if(m_WorkTypeName == CLASS_EFFECT_BILLBOARD_AXIAL)
     {
         static_cast<HoEffectBillboardAxialController *>(m_ModelController)->InitPos(x1, y1, z1, x2, y2, z2);
