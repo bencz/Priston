@@ -27,6 +27,9 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | Q1 | `c106e17` | `Sleep(600)` depois do logo removido |
 | Q2 | `c106e17` | Índice de nomes por diretório (`FoldedEntries`) no lugar de listar a pasta a cada nome ausente |
 | Q7 | `c106e17` | `TCP_NODELAY` em todo socket aceito e conectado |
+| Q3 | `6535f2f` | Materiais do Assa carregam só as próprias texturas; o registro vale enquanto o grupo de materiais for o mesmo (Serial) |
+| Q5 | `c7eac28` | A seleção de personagem carrega no primeiro Init do login, não antes da abertura |
+| Q6 | — | Descartado: o dono não precisa do ícone de carregamento; nenhum cliente de referência tem o loadimg.bmp |
 
 ## 1. Decisões do dono
 
@@ -86,10 +89,10 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 |---|---|---|---|
 | Q1 | **Feito** (`c106e17`). Remover `Sleep(600)` depois do logo (`WinMain.cpp:2700-2702`) | 600 ms na inicialização | P |
 | Q2 | **Feito** (`c106e17`). `ExistingSibling` varre o diretório inteiro quando o arquivo falta (mais de 1.100 varreduras, 3,6 milhões de entradas por entrada no mundo): retornar no Windows, índice no Linux (`Library.cpp:21-54`) | segundos, estimado | P |
-| Q3 | `InitAssaEffect` roda três vezes e é quadrático; cada execução vaza 261 slots de material (cerca de 18 idas login↔abertura esgotam a tabela) | carga e defeito | P/M |
+| Q3 | **Feito** (`6535f2f`). `InitAssaEffect` roda três vezes e é quadrático; cada execução vaza 261 slots de material (cerca de 18 idas login↔abertura esgotam a tabela) | carga e defeito | P/M |
 | Q4 | `InitEffect` roda duas vezes e refaz o parsing de 190 `.ini` e 393 scripts (`WinMain.cpp:2947, 2769`) | carga | M |
-| Q5 | `HoLogin` carrega a seleção de personagem antes da abertura (`HoLinkHeader.cpp:39-41`) | carga | P |
-| Q6 | Lâmpada de carga aponta para `image\loadimg.bmp`, que não existe | percepção | P |
+| Q5 | **Feito** (`c7eac28`). `HoLogin` carrega a seleção de personagem antes da abertura (`HoLinkHeader.cpp:39-41`) | carga | P |
+| Q6 | **Descartado**: o dono não precisa do ícone de carregamento; nenhum cliente de referência tem o loadimg.bmp. Lâmpada de carga aponta para `image\loadimg.bmp`, que não existe | percepção | P |
 | Q7 | **Feito** (`c106e17`). `TCP_NODELAY` ao aceitar e ao conectar (nenhum socket tem) | 40-200 ms de latência em pacotes pequenos | P |
 | Q8 | Servidor: lista de itens vivos por área e menor prazo pendente (expiração varre 1.024 slots por área a cada tick); mapa código→índice para `FindDefaultItem` (cerca de 40 laços copiados); menor prazo para os três temporizadores por tick | base constante | P |
 | Q9 | Shader do céu: termos do sol e do deck só quando visíveis, nuvens com 4 leituras no lugar de 9 (Etervale 1,24→0,55 ms) | GPU | P |
