@@ -75,6 +75,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | R18 | `80eb260` | Composites do DOF e do volumétrico por blend no próprio alvo (sem alvo de tela cheia): DOF 3,33→2,85 ms, volumétrico 1,24→1,22 ms (200%); bloom em B10G11R11 1,39→1,24 ms; o quarter do BrightContrast fica em RGBA16F |
 | R19 | — | Descartado: Descartado: medido sem ganho: o envio antecipado depois do CompleteWorld (segundo command buffer por quadro) não mudou o quadro com 600 atores (21,9 ms, CPU 20 e GPU 21) nem a latência início do quadro → GPU pronta (12,2 vs 12,1 ms com 30 atores; 43,1 vs 43,5 ms com 600), porque quase nada é gravado depois do CompleteWorld; a aquisição tardia exige reestruturar o início do quadro (o back buffer é limpo no BeginFrame) e ficaria limitada à espera da aquisição (≤1,3 ms do waitMs); revertido |
 | R20 | `bd7ba41` | render-pipeline.md: sombras locais (4 emissores, faces por chave), RenderScale, lista de luzes em clusters, tiles do volumétrico (17 px a 1080p); fase 4 concluída |
+| A1 | `7cd01e7` | Pose::EvaluateNodeWorld (cadeia do nó, mesmos bits que a pose inteira, 2.180 nós comparados); GetNodeTransform sem SocketPose: 12-13 µs → 1,2-1,5 µs por consulta |
 
 ## 1. Decisões do dono
 
@@ -180,7 +181,7 @@ aparece (bloqueio do depth prepass), cascata do meio alternada (só acima de 125
 
 | # | Item | Ganho | Esforço |
 |---|---|---|---|
-| A1 | Amostrador de cadeia única (nó e ancestrais) para `GetNodeTransform`: o rastro da arma faz 16 a 32 avaliações completas do esqueleto por ferramenta por quadro, os efeitos presos a ossos uma por efeito por tick | 1-3 ms atacando | P/M |
+| A1 | **Feito** (`7cd01e7`). Amostrador de cadeia única (nó e ancestrais) para `GetNodeTransform`: o rastro da arma faz 16 a 32 avaliações completas do esqueleto por ferramenta por quadro, os efeitos presos a ossos uma por efeito por tick | 1-3 ms atacando | P/M |
 | A2 | Esqueleto avaliado uma vez quando corpo e cabeça compartilham `skeletonKey`; sem a terceira pose da arma | 1,5-10 ms com 30-100 jogadores armados | M |
 | A3 | `Pose`: inversa afim só para os nós de pele, cursor por trilha, `To()` em cache, rig preparado com chaves planas; bit a bit igual (pontos de ataque e disparo vêm daqui; sem FMA) | Etervale 1,2→0,98 ms | G |
 | A4 | Pular a avaliação quando tick, raiz e estado não mudaram; paleta por instância com `deformationChanged` real; intervalo por distância e fora da tela (nunca na `SocketPose`) | CPU | M |
