@@ -92,6 +92,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | L3 | `81301a2` | LoadOften* como pré-cargas em jobs desde a abertura (decodificação INI thread_local, INX gravado atômico); 32 armaduras 2,3-2,6 s→0,7 s; cache de modelos mantido entre modos |
 | L4 | `8d4418a` | estágio vizinho construído em job (LoadStage + props) e publicado na thread do jogo quando as texturas estão residentes; pedido 0,15–0,43 ms contra 9,7 ms síncronos no estágio de teste |
 | L5 | `11b4e6a` | sons decodificados uma vez em job (int16/float canônico), mixer só das vozes ativas (32 vozes 0,39→0,11 ms), sons mudos saem antes da busca, BGM por streaming (abrir 24–31→0,2–0,3 ms) |
+| L6 | `42082a1` | ReadTextures só dos slots enfileirados desde a última leitura (fila no registro, refeita no restore/novo renderer); bomba de mensagens reentrante e a fila de recepção adiada do netplay removidas |
 
 ## 1. Decisões do dono
 
@@ -219,7 +220,7 @@ aparece (bloqueio do depth prepass), cascata do meio alternada (só acima de 125
 | L3 | **Feito** (`81301a2`). Entrada no mundo: as cerca de 1.380 cargas de `LoadOften*` em `ParallelFor` a partir da escolha do personagem, cache entre modos | M |
 | L4 | **Feito** (`8d4418a`). Estágio vizinho em cadeia de jobs com publicação atômica na thread do jogo (a aproximação de portal carrega o estágio inteiro no laço) | M/G |
 | L5 | **Feito** (`11b4e6a`). Sons decodificados em job, sons mudos saem antes da busca, mixer em float; BGM por streaming | M |
-| L6 | `ReadTextures()` só das referências pendentes, sem bombeamento reentrante de mensagens | P |
+| L6 | **Feito** (`42082a1`). `ReadTextures()` só das referências pendentes, sem bombeamento reentrante de mensagens | P |
 | L7 | Orçamento por quadro escalado pelo FPS (hoje 2 ms fixos) e teto de criações de textura de HUD | M |
 | L8 | Decodificação BMP/TGA e mips com laços por formato e tabelas sRGB, saída idêntica byte a byte | M |
 
