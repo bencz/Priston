@@ -141,11 +141,11 @@ namespace Priston::Render
 					*snapshot.skinnedGeometry,
 					snapshot.batches, snapshot.palette.data(),
 					static_cast<int>(snapshot.palette.size() / kSkinningPaletteFloats), constants,
-					snapshot.lights, snapshot.worldAnchor, snapshot.depthWrite, &snapshot.textures,
+					snapshot.Lights(), snapshot.worldAnchor, snapshot.depthWrite, &snapshot.textures,
 					snapshot.poseRevision);
 			else
 				stageRenderer_.Draw(backend_.Context(), snapshot.mesh, constants,
-					snapshot.lights, snapshot.batches, snapshot.depthWrite, &snapshot.textures);
+					snapshot.Lights(), snapshot.batches, snapshot.depthWrite, &snapshot.textures);
 		};
 		if(constants.actorOutlineOffset[3] > 0.5f)
 		{

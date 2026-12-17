@@ -72,15 +72,34 @@ void TestStageCapture(Priston::Render::ModernRenderBackend& backend)
     FramePointLights lights = {};
     lights.count = 1;
     lights.lights[0].positionRange[0] = 7.0f;
+    lights.revision = 5;
     WorldFrameResources frames;
     frames.Capture(source, cache, constants, lights, 0, false);
     const auto& first = frames.Get(0);
     Require(first.depthWrite == false && first.constants.alphaRef == 0.375f &&
-        first.lights.count == 1 && first.lights.lights[0].positionRange[0] == 7.0f,
+        first.Lights().count == 1 && first.Lights().lights[0].positionRange[0] == 7.0f,
         "world constants or lights were not captured");
     Require(first.batches.size() == 1 && first.batches[0].geometry.legacyMaterial == nullptr &&
         first.batches[0].texturePresent[0] && !first.texturePins.empty(),
         "world material metadata was not captured independently");
+    // A reused snapshot names its own lights, not those of its earlier capture.
+    {
+        WorldFrameResources reused;
+        reused.Capture(source, cache, constants, lights, 0, false);
+        reused.Clear();
+        auto oneOff = lights;
+        oneOff.revision = 0;
+        reused.Capture(source, cache, constants, oneOff, 0, false);
+        Require(reused.Get(0).Lights().revision == 0, "a reused snapshot kept an earlier capture's light revision");
+        // The snapshots of a frame share one copy of a list with a revision; a one-off list keeps its own.
+        reused.Capture(source, cache, constants, lights, 0, false);
+        reused.Capture(source, cache, constants, lights, 0, true);
+        reused.Capture(source, cache, constants, oneOff, 0, false);
+        Require(reused.Get(1).lights == reused.Get(2).lights && reused.Get(3).lights != reused.Get(0).lights &&
+            reused.Get(1).Lights().count == 1 && reused.Get(1).Lights().lights[0].positionRange[0] == 7.0f &&
+            reused.Get(3).Lights().lights[0].positionRange[0] == 7.0f, "the frame's snapshots did not share their lights");
+        reused.Clear();
+    }
     const ModernTextureHandle pinnedTexture = first.textures[0].stages[0];
     const auto pinnedBuffer = first.mesh.VertexBuffer();
 
@@ -109,16 +128,18 @@ void TestStageCapture(Priston::Render::ModernRenderBackend& backend)
         "equipment overlay was not resolved and pinned at capture");
 
     constants.alphaRef = 0.875f;
+    // Changed lights take a new revision, as the bridge's do.
     lights.count = 0;
+    lights.revision = 6;
     material->TextureCounter = 0;
     material->smTexture[0] = nullptr;
     frames.Capture(source, cache, constants, lights, 0, true);
     const auto& second = frames.Get(1);
     Require(first.batches[0].texturePresent[0] && !second.batches[0].texturePresent[0],
         "material mutation changed an earlier capture or was lost in the next one");
-    Require(first.constants.alphaRef == 0.375f && first.lights.count == 1 && !first.depthWrite,
+    Require(first.constants.alphaRef == 0.375f && first.Lights().count == 1 && !first.depthWrite,
         "first world capture changed after later submission");
-    Require(second.constants.alphaRef == 0.875f && second.lights.count == 0 && second.depthWrite,
+    Require(second.constants.alphaRef == 0.875f && second.Lights().count == 0 && second.depthWrite,
         "second world capture did not retain its submission values");
 
     source.Shutdown();
@@ -131,9 +152,11 @@ void TestStageCapture(Priston::Render::ModernRenderBackend& backend)
         first.textures[0].stages[0] == pinnedTexture && !first.texturePins.empty() &&
         capturedOverlay.textures[0].stages[1] == overlayHandle && !capturedOverlay.texturePins.empty(),
         "world snapshot lost its geometry or texture pins after source release");
+    Require(first.Lights().revision == 5 && second.Lights().revision == 6, "the snapshot lost its lights' revision");
     overlays.Clear();
     frames.Clear();
     Require(overlays.Size() == 0 && frames.Size() == 0, "world frame clear retained snapshots");
+
     std::error_code ignored;
     std::filesystem::remove(path, ignored);
     std::filesystem::remove(overlayPath, ignored);

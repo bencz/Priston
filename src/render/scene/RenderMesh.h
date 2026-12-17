@@ -168,8 +168,9 @@ namespace Render
 	{
 		RenderPointLight lights[kMaxFramePointLights] = {};
 		unsigned int count = 0;
-		// Changes whenever a producer that reuses one instance rewrites it (the
-		// bridge's light state revision); zero for one-off sets.
+		// Names the list's contents: two lists with one nonzero revision hold the
+		// same lights (the bridge's light state revision, distinct for the list
+		// with object lights); zero for one-off sets, compared by contents.
 		std::uint64_t revision = 0;
 	};
 

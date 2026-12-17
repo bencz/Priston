@@ -15,6 +15,7 @@ void WorldFrameResources::Snapshot::Clear()
     textures.clear();
     texturePins.clear();
     palette.clear();
+    lights.reset();
     poseRevision = 0;
 }
 
@@ -23,6 +24,22 @@ void WorldFrameResources::Clear()
     for(std::size_t index = 0; index < used_; ++index)
         snapshots_[index].Clear();
     used_ = 0;
+    frameLights_.clear();
+}
+
+std::shared_ptr<const FramePointLights> WorldFrameResources::FrameLights(const FramePointLights& lights)
+{
+    if(lights.revision)
+        if(const auto found = frameLights_.find(lights.revision); found != frameLights_.end())
+            return found->second;
+    // Inactive capacity is not part of the snapshot contract: only the active lights are copied.
+    auto copy = std::make_shared<FramePointLights>();
+    copy->count = std::min(lights.count, kMaxFramePointLights);
+    std::copy_n(lights.lights, copy->count, copy->lights);
+    copy->revision = lights.revision;
+    if(lights.revision)
+        frameLights_[lights.revision] = copy;
+    return copy;
 }
 
 WorldFrameResources::Snapshot& WorldFrameResources::Next(
@@ -32,10 +49,7 @@ WorldFrameResources::Snapshot& WorldFrameResources::Next(
         snapshots_.emplace_back();
     auto& snapshot = snapshots_[used_++];
     snapshot.constants = constants;
-    snapshot.lights.count = std::min(lights.count, kMaxFramePointLights);
-    // Inactive capacity is not part of the snapshot contract. Avoid copying
-    // The whole fixed-capacity array per submission when few lights are active.
-    std::copy_n(lights.lights, snapshot.lights.count, snapshot.lights.lights);
+    snapshot.lights = FrameLights(lights);
     snapshot.depthWrite = depthWrite;
     return snapshot;
 }

@@ -739,7 +739,7 @@ must not establish an independent clock or weather policy.
 | batches | Captured WorldBatchState, including time-dependent material selection |
 | textures | Per-batch captured texture-stage references |
 | texturePins | shared_ptr leases from the texture cache, keeping referenced texture resources alive |
-| constants / lights | Copied StageShaderConstants and the active prefix of FramePointLights |
+| constants / lights | Copied StageShaderConstants; the lights as a shared copy of the active prefix of FramePointLights (`Lights()`), one a frame for a list with a revision, shared by every snapshot that captured it |
 | worldAnchor[3] | Copied actor world anchor |
 | palette | Copied boneCount × `kSkinningPaletteFloats` (12) floats for skinned actors |
 | depthWrite / receiveDirectionalShadow / receivePointShadow | Independent per-submission state |
@@ -765,9 +765,12 @@ replay and release belong on the render thread with a live device.
 
 The light count is clamped to 128 at capture. Only that many native light
 records (eight floats plus castsShadow provenance and native padding) are copied,
-not the whole capacity; inactive slots may retain
-older data and **must never be read beyond count**. The owned active records
-remain immutable even if the bridge cache or later submissions change lights.
+not the whole capacity, and **must never be read beyond count**. A list with a
+revision is copied once a frame (`WorldFrameResources::FrameLights`) and its
+snapshots share the copy; a list without one (revision zero) is copied for its
+snapshot. The copies remain immutable even if the bridge cache or later
+submissions change lights; a producer that changes a list gives it another
+revision. At night with 300 actors this took submission from 13.80 to 13.54 ms.
 
 ### Captured scene draws versus pending UI
 

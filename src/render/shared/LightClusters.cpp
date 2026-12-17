@@ -151,7 +151,8 @@ LightClusterCache::Resolved LightClusterCache::Resolve(const FramePointLights &l
     key.insert(key.end(), {width, height, constants.cameraPosition[0], constants.cameraPosition[1],
         constants.cameraPosition[2], constants.pointShadowParameters[0], static_cast<float>(count)});
     key.insert(key.end(), constants.worldViewProjection, constants.worldViewProjection + 16);
-    for(unsigned int index = 0; index < count; ++index)
+    // A list with a revision is known by it; one without, by its lights.
+    for(unsigned int index = 0; index < (lights.revision ? 0u : count); ++index)
     {
         const auto &light = lights.lights[index];
         key.insert(key.end(), light.positionRange, light.positionRange + 4);
@@ -167,7 +168,7 @@ LightClusterCache::Resolved LightClusterCache::Resolve(const FramePointLights &l
     Entry *oldest = &entries_[0];
     for(Entry &entry : entries_)
     {
-        if(entry.generation && entry.key == key)
+        if(entry.generation && entry.revision == lights.revision && entry.key == key)
         {
             entry.used = clock_;
             return {static_cast<unsigned int>(&entry - entries_.data()), entry.generation, &entry.data};
@@ -176,6 +177,7 @@ LightClusterCache::Resolved LightClusterCache::Resolve(const FramePointLights &l
             oldest = &entry;
     }
     oldest->key = std::move(key);
+    oldest->revision = lights.revision;
     BuildLightClusters(lights, constants, width, height, oldest->data);
     oldest->generation = ++generation_;
     oldest->used = clock_;

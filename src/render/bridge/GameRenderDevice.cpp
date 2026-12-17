@@ -597,7 +597,8 @@ const Priston::Render::FramePointLights& CaptureFramePointLights(bool includeObj
 	if(includeObjectLights)
 		append(Priston::Render::projectedGeometry.smRendObjLight, Priston::Render::projectedGeometry.nRendObjLight);
 	cache.revision = revision;
-	result.revision = revision;
+	// One light state revision names both lists: the one with object lights takes the odd value.
+	result.revision = revision * 2 + (includeObjectLights ? 1u : 0u);
 	return cache.lights;
 }
 

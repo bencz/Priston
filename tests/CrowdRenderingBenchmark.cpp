@@ -300,6 +300,8 @@ void Run(Priston::Platform::NativeWindowHandle window, const std::filesystem::pa
     const auto worldLamps = lamps;
     std::copy_n(objectLamps.lights, objectLamps.count, lamps.lights + lamps.count);
     lamps.count += objectLamps.count;
+    // The scene's lamps stay the same every frame, as the game's light state between its changes.
+    lamps.revision = 1;
     std::printf("light pools: world=%u object=%u\n", worldLamps.count, objectLamps.count);
     std::vector<std::unique_ptr<Prop>> props;
     if(withProps) for(unsigned i = 1; i <= 99; ++i)

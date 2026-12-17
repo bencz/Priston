@@ -209,7 +209,11 @@ per-cluster index lists in texel buffers, a chain of dependent fetches per light
 10.56 ms with it against 10.26 ms with the masks and the uniform table.
 `LightClusterCache` keeps four entries keyed by viewport, camera, matrix, the
 lights and the resident shadow emitters, so all draws of one view share one
-build and the backend uploads a buffer slot only when its generation changes
+build. A light list with a revision (`FramePointLights::revision`: the bridge's
+light state revision, odd for the list with object lights) is known by it
+instead of its lights, so a draw no longer copies and compares every light: at
+night with 300 actors the lookups took 0.46 ms of the recording threads' time a
+frame and take 0.19 ms and the backend uploads a buffer slot only when its generation changes
 (host-visible buffers renamed like dynamic meshes).
 In the classic stage fragment path, a pixel without any reaching lamp keeps the
 interpolated vertex light, as before.

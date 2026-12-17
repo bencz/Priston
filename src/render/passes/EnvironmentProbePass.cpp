@@ -58,10 +58,10 @@ namespace Priston::Render
 			if(snapshot.skinnedGeometry)
 				stageRenderer_.DrawSkinned(backend_.Context(), *snapshot.skinnedGeometry, snapshot.batches,
 					snapshot.palette.data(),
-					static_cast<int>(snapshot.palette.size() / kSkinningPaletteFloats), constants, snapshot.lights,
+					static_cast<int>(snapshot.palette.size() / kSkinningPaletteFloats), constants, snapshot.Lights(),
 					snapshot.worldAnchor, snapshot.depthWrite, &snapshot.textures, snapshot.poseRevision);
 			else
-				stageRenderer_.Draw(backend_.Context(), snapshot.mesh, constants, snapshot.lights,
+				stageRenderer_.Draw(backend_.Context(), snapshot.mesh, constants, snapshot.Lights(),
 					snapshot.batches, snapshot.depthWrite, &snapshot.textures);
 		}
 	}

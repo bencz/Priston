@@ -58,7 +58,9 @@ public:
 private:
     struct Entry
     {
+        // The view and, for lights without a revision, their contents.
         std::vector<float> key;
+        std::uint64_t revision = 0;
         LightClusterData data;
         std::uint64_t generation = 0;
         std::uint64_t used = 0;

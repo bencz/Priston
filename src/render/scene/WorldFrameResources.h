@@ -1,6 +1,7 @@
 #pragma once
 
 #include <deque>
+#include <unordered_map>
 #include <memory>
 #include <vector>
 #include <optional>
@@ -24,7 +25,13 @@ public:
         std::vector<ModernBatchTextureSet> textures;
         std::vector<std::shared_ptr<const ModernTextureResource>> texturePins;
         StageShaderConstants constants{};
-        FramePointLights lights{};
+        // The lights the draw takes: one copy a frame of a list with a revision, shared by its snapshots.
+        std::shared_ptr<const FramePointLights> lights;
+        const FramePointLights& Lights() const
+        {
+            static const FramePointLights none{};
+            return lights ? *lights : none;
+        }
         float worldAnchor[3]{};
         // kSkinningPaletteFloats a bone.
         std::vector<float> palette;
@@ -54,7 +61,9 @@ private:
     void CaptureBatches(Snapshot& snapshot, const std::vector<MeshBatch>& batches,
         const std::vector<ModernBatchTextureSet>& textures, ModernTextureCache& cache, DWORD time,
         ModernTextureHandle overlay = {}, const float* overlayOffset = nullptr);
+    std::shared_ptr<const FramePointLights> FrameLights(const FramePointLights& lights);
     std::deque<Snapshot> snapshots_;
     std::size_t used_ = 0;
+    std::unordered_map<std::uint64_t, std::shared_ptr<const FramePointLights>> frameLights_;
 };
 }

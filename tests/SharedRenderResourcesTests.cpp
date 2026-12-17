@@ -327,6 +327,35 @@ void PointLights()
             constants.pointLightParameters[1] == 1, "Empty selection retained an old light or lost quality");
 }
 
+// The cluster cache knows a light list by its revision, and one without a revision by its lights.
+void LightClusterReuse()
+{
+    StageShaderConstants view{};
+    view.worldViewProjection[0] = view.worldViewProjection[5] = view.worldViewProjection[10] =
+        view.worldViewProjection[15] = 1.0f;
+    view.pointLightParameters[1] = 1.0f;
+    FramePointLights lights{};
+    lights.count = 1;
+    lights.lights[0] = {{5, 0, 0, 20}, {120, 60, 30, 0}};
+    LightClusterCache cache;
+    const auto plain = cache.Resolve(lights, view, 64.0f, 64.0f);
+    auto moved = lights;
+    moved.lights[0].positionRange[0] = 9.0f;
+    Require(cache.Resolve(lights, view, 64.0f, 64.0f).generation == plain.generation &&
+        cache.Resolve(moved, view, 64.0f, 64.0f).generation != plain.generation,
+        "Lights without a revision were not known by their contents");
+    lights.revision = moved.revision = 7;
+    const auto named = cache.Resolve(lights, view, 64.0f, 64.0f);
+    Require(named.generation != plain.generation && cache.Resolve(moved, view, 64.0f, 64.0f).generation == named.generation,
+        "Lights of one revision were not known by it");
+    moved.revision = 8;
+    auto other = view;
+    other.worldViewProjection[12] = 0.5f;
+    Require(cache.Resolve(moved, view, 64.0f, 64.0f).generation != named.generation &&
+        cache.Resolve(lights, other, 64.0f, 64.0f).generation != named.generation,
+        "Another revision or another view reused the clusters");
+}
+
 void Visibility()
 {
     struct Query : VisibilityQueryState
@@ -665,6 +694,7 @@ int main()
         Residency();
         Pixels();
         PointLights();
+        LightClusterReuse();
         Visibility();
         Shadows();
         MaterialStages();

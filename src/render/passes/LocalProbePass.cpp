@@ -90,7 +90,7 @@ namespace Priston::Render
 			std::fill(std::begin(constants.screenReflection), std::end(constants.screenReflection), 0.0f);
 			std::fill(std::begin(constants.localProbeCenter), std::end(constants.localProbeCenter), 0.0f);
 			constants.outputParameters[1] = constants.outputParameters[2] = constants.outputParameters[3] = 0.0f;
-			stageRenderer_.Draw(backend_.Context(), snapshot.mesh, constants, snapshot.lights,
+			stageRenderer_.Draw(backend_.Context(), snapshot.mesh, constants, snapshot.Lights(),
 				snapshot.batches, snapshot.depthWrite, &snapshot.textures);
 		}
 		localResources_.Clear();
