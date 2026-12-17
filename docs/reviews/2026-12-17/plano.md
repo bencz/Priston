@@ -55,6 +55,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | M2 | `bddefc2` | Linha do tempo de inicialização e entrada no mundo no game.log (Utils_LogTimeline) |
 | M3 | `434a95c` | Tempos do tick do servidor no game.log a cada 60 s (atraso, tick, srAutoPlayMain, srAutoTransPlay, RecvMessage; p50/p95/p99/máx) |
 | M4 | `621e050` | cpuScope EvaluateModels e GetNodeTransform; fase 0 concluída exceto stats por passe e HUD do M1 |
+| R1 | `3bdb760` | Paletas do quadro enviadas uma vez antes da gravação paralela, mat3x4, normais pelo cofator, sem mutex/cache de 128; 600 atores: submissão 46→22 ms de CPU |
 
 ## 1. Decisões do dono
 
@@ -132,7 +133,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 
 | # | Item | Ganho | Esforço |
 |---|---|---|---|
-| R1 | Atlas de paletas por quadro (SSBO `mat3x4`, base por pose, normais derivadas, pose anterior pelo offset); sai `SkinningPaletteCache` (128 poses), o mutex e os chunks de 16 MB criados e destruídos a cada quadro | Etervale: draw 9,4→3,1 ms com 600 atores | G |
+| R1 | **Feito** (`3bdb760`). Atlas de paletas por quadro (SSBO `mat3x4`, base por pose, normais derivadas, pose anterior pelo offset); sai `SkinningPaletteCache` (128 poses), o mutex e os chunks de 16 MB criados e destruídos a cada quadro | Etervale: draw 9,4→3,1 ms com 600 atores | G |
 | R2 | Descartar casters do sol cujos receptores a câmera não vê (planos do frustum afastados pelo filtro); falhar aberto no probe local e no ray scene | Etervale 58,9→67,6 FPS | M |
 | R3 | Back-face culling dos personagens de face única nas cascatas | Etervale 83,6→86,0 FPS | P/M |
 | R4 | Tabela de lotes do estágio imutável por geração, referenciada pelos snapshots (hoje copiada quatro vezes por quadro, com pin de textura por lote) | −0,5 a −1,5 ms CPU | M |
