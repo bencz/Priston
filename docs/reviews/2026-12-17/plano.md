@@ -12,6 +12,19 @@ ser apagados (ninguém joga o jogo); a validação é só no Windows enquanto o 
 
 Esforço: P até 1 dia, M 2 a 5 dias, G mais de uma semana.
 
+## Andamento
+
+Itens concluídos, com o commit que os fez. A coluna de cada tabela abaixo marca o item com **feito** e o commit.
+Validação só no Windows enquanto o WSL estiver fora de uso.
+
+| Item | Commit | Resumo |
+|---|---|---|
+| D1, D2, D3 | — | Decididos pelo dono em 2026-12-17: D1 sim; D2 sim se funcionar com vários jogadores online; D3 sim |
+| B1 | `05d7ca2` | Só o servidor concede administração; o `hotuk.ini` não liga mais o debug |
+| B3 | `39e2e69` | Handler OpenLive removido (código `720417`, IPs de admin e desligamento do servidor) |
+| B4 | `39e2e69` | Fragmento de registro envia o cabeçalho real (20 bytes) e o receptor recusa fragmento curto |
+| B5 | `39e2e69` | `CurseFilter` removido; `/couple` com `"%s"`; `GetConfigWord` limitado ao destino; corte DBCS do chat; `MonitorProc` com `LRESULT`; bloco `FD_SETSIZE` removido |
+
 ## 1. Decisões do dono
 
 | # | Decisão | Origem |
@@ -41,11 +54,11 @@ Esforço: P até 1 dia, M 2 a 5 dias, G mais de uma semana.
 
 | # | Item | Evidência | Esforço |
 |---|---|---|---|
-| B1 | Login em debug e banimento de 24 h. `bin/Client/hotuk.ini:9` traz a linha mestra (`DebugMode=0x100`, que o filtro de IP não zera); o cliente envia `smTRANSCODE_ADMINMODE` e o servidor aceita `AdminMode=1` pela palavra do cliente. Correção: o cliente não declara debug, o servidor decide e avisa; `ADMINMODE` forjado mantém log e bloqueio. Antes, tirar o `quit` de `fileread.cpp:970-975` (modelo sem `.inx`) | `fileread.cpp:3025-3063`, `WinMain.cpp:484-510`, `OnSever.cpp:23094-23109, 31139-31198` | M |
+| B1 | **Feito** (`05d7ca2`). Login em debug e banimento de 24 h. `bin/Client/hotuk.ini:9` traz a linha mestra (`DebugMode=0x100`, que o filtro de IP não zera); o cliente envia `smTRANSCODE_ADMINMODE` e o servidor aceita `AdminMode=1` pela palavra do cliente. Correção: o cliente não declara debug, o servidor decide e avisa; `ADMINMODE` forjado mantém log e bloqueio. Antes, tirar o `quit` de `fileread.cpp:970-975` (modelo sem `.inx`) | `fileread.cpp:3025-3063`, `WinMain.cpp:484-510`, `OnSever.cpp:23094-23109, 31139-31198` | M |
 | B2 | Personagens vermelhos, causa não confirmada. Mais provável: a tinta de gameplay (`AttackAnger`, `sAddColorEffect`) somada em luz linear no caminho de exterior (`stage.frag:392`), mais o vazamento de `cr/cg/cb` em `drawTool` (`ActorRender.cpp:662-668, 713-716`). Triagem: `DevRenderDebugView=albedo`, depois `lighting`, tirar o cursor do alvo, `LocalProbes=off` | relatório dos bugs | P a M |
-| B3 | Handler de billing antigo com o código `720417` reescreve a lista de IPs admin e derruba o servidor: remover `RecvOpenLivePacket` | `openlive.cpp:110-131`, `OnSever.cpp:24081` | P |
-| B4 | Envio de fragmento de registro lê 12 bytes além do pacote (`length + 32` com cabeçalho de 20) | `record.cpp:146`, `record.h:190-196` | P |
-| B5 | Formato vindo de arquivo com overflow em `CurseFilter.cpp:80, 119, 155, 188` (e os 4 C4477); `wsprintf` com texto do jogador como formato em `/couple` (`OnSever.cpp:18019`); `GetConfigWord` lê além do fim (`fileread.cpp:109-128`); `MonitorProc` devolve `LONG` (`record.cpp:5535`) | relatório dos warnings | P |
+| B3 | **Feito** (`39e2e69`). Handler de billing antigo com o código `720417` reescreve a lista de IPs admin e derruba o servidor: remover `RecvOpenLivePacket` | `openlive.cpp:110-131`, `OnSever.cpp:24081` | P |
+| B4 | **Feito** (`39e2e69`). Envio de fragmento de registro lê 12 bytes além do pacote (`length + 32` com cabeçalho de 20) | `record.cpp:146`, `record.h:190-196` | P |
+| B5 | **Feito** (`39e2e69`). Formato vindo de arquivo com overflow em `CurseFilter.cpp:80, 119, 155, 188` (e os 4 C4477); `wsprintf` com texto do jogador como formato em `/couple` (`OnSever.cpp:18019`); `GetConfigWord` lê além do fim (`fileread.cpp:109-128`); `MonitorProc` devolve `LONG` (`record.cpp:5535`) | relatório dos warnings | P |
 | B6 | Tabela de tamanho mínimo e máximo por opcode no dispatcher do servidor (141 `case`, uma checagem de tamanho) e terminação de cada string de pacote | `OnSever.cpp:20150-20185` | M |
 | B7 | Recompensas de quest só checam nível, a cada comando recebido | `OnSever.cpp:12435-12450` | M |
 | B8 | PvP em área confia na lista de alvos e na potência do cliente (raio e exclusão de grupo/clã no servidor) | `Svr_Damge.cpp:1419-1424` | M |
