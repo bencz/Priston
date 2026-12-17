@@ -62,6 +62,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | R5 | `70441c6` | Imagem marcada pronta para amostragem (sampled_) pula a checagem por mip/camada: 0,42→0,20 ms somados entre threads; contador imageBarriers no F9/CSV |
 | R6 | `2f40086` | Cascatas por qualidade: Low 1536/1536/1024, High 2048/2048/1024, Ultra 3072/3072/1536; padrão −0,64 ms GPU a 200% (sombras 1,16→0,57 ms) |
 | R7 | `759d6f1` | StagePbrCoreFragment (80 vs 128 registradores) quando o material não usa parallax/camadas e o SSR não o alcança; village-2.glb: mundo 18,19→15,84 ms (200%) |
+| R8 | `fa13427` | Cobertura 2D, saída antes do ruído de forma e marcha a no máximo 60 Hz: nuvens medium 1,07→0,28 ms e high 1,99→0,53 ms a ~147 FPS (0,86/1,59 ms a ≤60 FPS); histórico 97% com menos passos poupava 0,13 ms mas afinava as nuvens: não adotado |
 
 ## 1. Decisões do dono
 
@@ -146,7 +147,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | R5 | **Feito** (`70441c6`). `PrepareDraw` com época "pronta para amostragem" por imagem no lugar de validar cada mip e camada por draw | −0,3 a −0,6 ms CPU | P/M |
 | R6 | **Feito** (`2f40086`). Resolução das cascatas por preset e distância (3072² fixo hoje, cerca de 3× por eixo acima do pixel na cascata próxima) | −0,3 a −0,5 ms | M |
 | R7 | **Feito** (`759d6f1`). Variante "PBR núcleo" sem parallax, coat, sheen, transmissão e SSR, com `texture` e bias no lugar de `textureGrad` | remake GLB | M |
-| R8 | Nuvens: saída antes do ruído de forma, cobertura 2D, marcha no máximo a 60 Hz, histórico de 97% | Etervale −0,4 a −0,8 ms | M |
+| R8 | **Feito** (`fa13427`). Nuvens: saída antes do ruído de forma, cobertura 2D, marcha no máximo a 60 Hz, histórico de 97% | Etervale −0,4 a −0,8 ms | M |
 | R9 | Volumétrico com clamp de 7 taps no lugar de 27 e marcha cortada pela profundidade do tile | −0,15 a −0,25 ms | P/M |
 | R10 | AO: profundidade linear em meia resolução, reconstrução por MAD, filtro separável | −0,1 a −0,3 ms | M |
 | R11 | Constantes do stage só do bloco que muda por lote; casters de sombra com bloco compacto | −0,2 a −0,5 ms CPU | M |
