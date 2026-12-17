@@ -51,6 +51,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | Q13 | `0f825fe` | meshopt_optimizeVertexCache em lotes opacos e níveis de LOD (ACMR 3,0→0,64 na grade de teste) |
 | Q14 | `e86c624` | Esfera de visibilidade por sequência de partículas em Draw (ganho de CPU não medido: nenhum benchmark desenha esses emissores) |
 | Q15 | `c6618df` | Placas e balões em cache (UiTextLabel); 50 placas 1,4→0,5 ms de CPU, pixels idênticos; fase 3 completa |
+| M1 (parcial) | `70bcbe7` | Crowd benchmark até 600 atores (41 ms de CPU por quadro ao meio-dia); stats por passe e HUD pendentes |
 
 ## 1. Decisões do dono
 
@@ -72,7 +73,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 
 | # | Item | Esforço |
 |---|---|---|
-| M1 | Crowd benchmark com 600 atores (hoje no máximo 30, `CrowdRenderingBenchmark.cpp:559`), `--pipeline-stats` por passe (não existe) e um modo com HUD e retrato | M |
+| M1 | **Parcial** (`70bcbe7`): 600 atores feitos; faltam `--pipeline-stats` por passe (consultas de estatística não aninham e World/Post gravam em secundários paralelos, exige `inheritedQueries`) e o modo HUD/retrato (o fixture não usa a ponte `RenderDevice`). Crowd benchmark com 600 atores (hoje no máximo 30, `CrowdRenderingBenchmark.cpp:559`), `--pipeline-stats` por passe (não existe) e um modo com HUD e retrato | M |
 | M2 | Linha do tempo da inicialização e da entrada no mundo no `game.log` | P |
 | M3 | Tempo por tick do servidor com máximo e percentis, separando `srAutoPlayMain`, `srAutoTransPlay` e `RecvMessage`, e o atraso de início do tick | P |
 | M4 | `cpuScope` em `EvaluateModels` e `GetNodeTransform` (a avaliação de pose não aparece em `actorPrepareMs`) | P |
