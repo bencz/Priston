@@ -161,7 +161,8 @@ Steps:
 
 ### `srLinkNpcItem()` (`OnSever.cpp:2155`)
 
-Iterates `SellAttackItem[]`, `SellDefenceItem[]`, `SellEtcItem[]`. Each slot was stored as `(void*)(DWORD item code)` by the parser. It scans `DefaultItems[DefaultItemCount]` for a matching `CODE` and replaces the slot with a `sDEF_ITEMINFO*` pointer. If no match is found the slot is `NULL` and that item is silently dropped from the shop.
+Iterates `SellAttackItem[]`, `SellDefenceItem[]`, `SellEtcItem[]`. Each slot was stored as `(void*)(DWORD item code)` by the parser. It looks the code up with `FindDefaultItem` (the first ordinary definition of that code, from the index
+`rsIndexDefaultItems` builds) and replaces the slot with a `sDEF_ITEMINFO*` pointer. If no match is found the slot is `NULL` and that item is silently dropped from the shop.
 
 ### Admin NPC placement
 

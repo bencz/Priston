@@ -188,9 +188,9 @@ int srPlayMain()
         FrameSkipTimer += FpsTime;
         if (AutoPlayServer) srAutoPlayMain();           // monster AI + area ticks
         srAutoTransPlay();                             // player position broadcast
-        rsChangeJob5QuestUpdate();                     // tier-5 quest timers
-        rsEliteQuestUpdate();                          // elite quest time limit
-        rsUpdateTalaria();                             // Talaria expiry, told to its players
+        rsChangeJob5QuestUpdate();                     // tier-5 quest timers and the arena fighter's area
+        rsEliteQuestUpdate();                          // elite quest time limit (scans once the earliest is due)
+        rsUpdateTalaria();                             // Talaria expiry, told to its players (same)
         if (LoginServer) srBillingMain();              // billing period checks
         cnt++;
     }
@@ -300,8 +300,7 @@ switch (Counter & 0x1FF):
     case 0x80: SendStartPointFlag()         // refresh player-near-point counts every 512 ticks
     case 0xC0: SendStgItems()               // re-broadcast ground items every 512 ticks
 
-for each StgItems[cnt]:
-    if dwLoseTime < dwPlayServTime: state = 0  // expire ground items
+ExpireItems(dwPlayServTime)  // once the earliest dwLoseTime is due: expire ground items up to ItemSlotsUsed
 
 if Event_HardCore && lpField->FieldCode == rsSOD_FIELD (30)
    AND (Counter & 0x3F) == 0:
@@ -481,7 +480,14 @@ Managed inside `STG_AREA::Main()`.  Two expiry windows (`OnSever.cpp:6625–6632
 - `STG_ITEM_WAIT_TIME = 1000 * 60 * 3` (3 minutes) — default for most items.
 - `STG_ITEM_WAIT_TIME_LOW = 1000 * 90` (90 seconds) — potions (`sinGG1`, `sinPL1`, `sinPS1`).
 
-Both are set in `STG_AREA::AddItem()` (`OnSever.cpp:6621–6634`).  The `Main()` expiry loop simply zeroes `StgItems[cnt].state` when `dwLoseTime < dwPlayServTime`.
+Both are set in `STG_AREA::AddItem()` (`OnSever.cpp:6621–6634`).  `STG_AREA::ExpireItems()`, called from `Main()`, zeroes `StgItems[cnt].state` when `dwLoseTime < dwPlayServTime`;
+it runs only once the earliest `dwLoseTime` is due and scans only the slots up to `ItemSlotsUsed`.
+
+`rsEliteQuestUpdate()` and `rsUpdateTalaria()` work the same way: each keeps the earliest pending deadline in a
+`Priston::NextDeadline` (`src/Server/NextDeadline.h`), fed where the deadline is set (`SetDeadline` in
+`EliteQuestServer.cpp`, the Talaria cast in `rsRecvProcessSkill`), and scans the players only when it is due, taking
+the next earliest from the scan. `rsChangeJob5QuestUpdate()` still visits every player each tick: the arena fight is
+lost as soon as the fighter leaves the arena field, which is watched every tick.
 
 ---
 

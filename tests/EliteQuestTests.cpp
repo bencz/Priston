@@ -235,8 +235,7 @@ void TestChain106()
 		"the report gives its experience" );
 
 	world.Accept( 0x101 );
-	world.player->spEliteQuest.Deadline = dwPlayServTime+1000;
-	dwPlayServTime += 2000;
+	dwPlayServTime = world.player->spEliteQuest.Deadline+1000;
 	world.Kill( 65 , 1 , FIELD_ICE1 );
 	Require( world.Quest().Kills==0 , "a kill after the time limit counted" );
 	rsEliteQuestUpdate();

@@ -22,6 +22,7 @@
 
 #include "Server/onserver.h"
 #include "Server/EliteQuestServer.h"
+#include "Server/NextDeadline.h"
 #include "Server/QuestNpc.h"
 
 #include <cstdint>
@@ -31,6 +32,15 @@ using namespace Priston::EliteQuest;
 
 namespace
 {
+// The earliest time limit of a running quest; rsEliteQuestUpdate scans the players only once it is due.
+Priston::NextDeadline NextExpiry;
+
+void SetDeadline( Session &session , DWORD deadline )
+{
+	session.Deadline = deadline;
+	NextExpiry.Add( deadline );
+}
+
 int SecondsUntil( DWORD deadline )
 {
 	const std::int32_t left = static_cast<std::int32_t>( deadline-dwPlayServTime );
@@ -95,7 +105,7 @@ int Accept( rsPLAYINFO *lpPlayInfo , int questId )
 	session.Quest = Progress{};
 	session.Quest.Quest = quest->Id;
 	session.Quest.State = quest->Kind==OBJECTIVE_DELIVER ? STATE_DONE : STATE_ACTIVE;
-	session.Deadline = quest->Seconds ? dwPlayServTime+quest->Seconds*1000 : 0;
+	SetDeadline( session , quest->Seconds ? dwPlayServTime+quest->Seconds*1000 : 0 );
 	if ( quest->AcceptItem ) rsPutItem( lpPlayInfo , quest->AcceptItem );
 	return EVENT_ACCEPTED;
 }
@@ -155,7 +165,7 @@ void rsEliteQuestBegin( rsPLAYINFO *lpPlayInfo , const Progress *saved , DWORD e
 	if ( !saved ) return;
 
 	session.Quest = Restore( *saved , session.Log );
-	if ( IsTimed( session ) ) session.Deadline = dwPlayServTime+session.Quest.SecondsLeft*1000;
+	if ( IsTimed( session ) ) SetDeadline( session , dwPlayServTime+session.Quest.SecondsLeft*1000 );
 	session.Quest.SecondsLeft = 0;
 }
 
@@ -227,10 +237,16 @@ void rsEliteQuestMonsterKilled( rsPLAYINFO *lpPlayInfo , const smCHAR *lpMonster
 
 void rsEliteQuestUpdate()
 {
+	if ( !NextExpiry.Due( dwPlayServTime ) ) return;
+	NextExpiry.Reset();
 	for ( int cnt=0;cnt<CONNECTMAX;cnt++ ) {
 		rsPLAYINFO *lpPlayInfo = &rsPlayInfo[cnt];
 		Session &session = lpPlayInfo->spEliteQuest;
-		if ( !lpPlayInfo->lpsmSock || !session.Loaded || !IsTimed( session ) || SecondsUntil( session.Deadline ) ) continue;
+		if ( !lpPlayInfo->lpsmSock || !session.Loaded || !IsTimed( session ) ) continue;
+		if ( SecondsUntil( session.Deadline ) ) {
+			NextExpiry.Add( session.Deadline );
+			continue;
+		}
 		const int questId = session.Quest.Quest;
 		session.Quest = Progress{};
 		session.Deadline = 0;

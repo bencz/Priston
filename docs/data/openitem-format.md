@@ -512,7 +512,13 @@ InitItems()
     EecodeCompress( &DefItem.Item, DefCompressData ) // build NPC-sell compressed packet
     DefaultItemCount++
     if DefaultItemCount >= DEF_ITEM_MAX: break
+  rsIndexDefaultItems()                              // code -> definitions, in file order
 ```
+
+Every lookup by code goes through that index: `FindDefaultItem(code, unique = 0)` returns the first definition of the
+code with that `UniqueItem` (0, the ordinary item, by default), `FindAnyDefaultItem(code)` the first of any kind, and
+`DefaultItemsWithCode(code)` all of them in file order. Anything that replaces `DefaultItems` (the tests do) calls
+`rsIndexDefaultItems()` again.
 
 `DefaultItems` is a heap-allocated array of 2000 `sDEF_ITEMINFO` elements (declared in
 `src/server/OnSever.cpp` as a global).  Files are discovered via `FindFirstFile`/`FindNextFile`

@@ -98,16 +98,21 @@ Despawn times (`src/server/OnSever.cpp:725-726`):
 - `STG_ITEM_WAIT_TIME = 1000 * 60 * 3` = **3 minutes** (equipment, weapons, armour, accessories)
 - `STG_ITEM_WAIT_TIME_LOW = 1000 * 90` = **90 seconds** (gold `sinGG1`, pellets `sinPL1`, stones `sinPS1`)
 
-The despawn check runs every server tick in `STG_AREA::Main()` at `src/server/OnSever.cpp:7623`:
+`STG_AREA::Main()` calls `STG_AREA::ExpireItems(dwPlayServTime)` every tick. It scans only once the earliest
+`dwLoseTime` on the ground is due (`NextItemLoss`, a `Priston::NextDeadline` from `src/Server/NextDeadline.h` that
+`AddItem` feeds) and only up to `ItemSlotsUsed`, one past the highest slot an item may hold:
 ```cpp
-for (cnt = 0; cnt < STG_ITEM_MAX; cnt++) {
-    if (StgItems[cnt].state) {
-        if (StgItems[cnt].dwLoseTime < dwTime) {
-            StgItems[cnt].state = 0;   // silent removal, no network packet
-        }
-    }
+if (!NextItemLoss.Due(dwTime)) return;
+for (cnt = 0; cnt < ItemSlotsUsed; cnt++) {
+    if (!StgItems[cnt].state) continue;
+    if (StgItems[cnt].dwLoseTime < dwTime) { StgItems[cnt].state = 0; continue; }  // silent removal
+    NextItemLoss.Add(StgItems[cnt].dwLoseTime);   // the next earliest
+    used = cnt + 1;
 }
+ItemSlotsUsed = used;
 ```
+`FindItem`, `SendStgItem` and `rsCheckStgAreaItem` stop at `ItemSlotsUsed` as well; `AddItem` still takes the lowest
+free slot of the 1024.
 Note: silent deletion — no `smTRANSCODE_DELITEM` is sent when the timer expires. Clients that have
 rendered the item will see it until they move out of range and receive an updated item list.
 

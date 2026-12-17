@@ -1,5 +1,6 @@
 #include "game/world/Stage.h"
 #include "AuditText.h"
+#include "NextDeadline.h"
 
 //PK가능한 레벨 
 #define	LIMIT_PK_LEVEL	20				// pluto PK허용 필드 전부
@@ -154,6 +155,8 @@ public:
 	int					StartPointActiveCount;						//활성화된 시작점 수
 
 	STG_ITEMS			StgItems[STG_ITEM_MAX];					//맵상에 존재하는 아이템
+	int					ItemSlotsUsed;							// one past the highest slot an item may hold
+	Priston::NextDeadline	NextItemLoss;					// the earliest dwLoseTime of the items on the ground
 
 	STG_CHAR_INFO		*lpStageCharInfo;
 
@@ -213,6 +216,7 @@ public:
 	int LoadCharInfoFixed( char *szFile );								//고정 캐릭터 정보 읽어오기
 	int SaveCharInfoFixed( char *szFile );								//고정 캐릭터 정보 저장
 
+	void ExpireItems( DWORD dwTime );
 	STG_ITEMS *FindItem( int x, int y, int z );							//아이템을 찾는다
 	STG_ITEMS *AddItem( psITEM *lpItem , int x, int y, int z , int BeginMode=0 );	//아이템을 설치한다
 	int	DeleteItem( int x, int y, int z );								//해당 위치의 아이템을 제거함
@@ -373,6 +377,8 @@ smCHAR *OpenMonster_QuestArena( rsPLAYINFO *lpPlayInfo , DWORD dwQuestCode , int
 // Closes every character linked to the player (arena monsters and the arena Hosean) but dwKeepSerial.
 void rsCloseQuestArenaMonsters( rsPLAYINFO *lpPlayInfo , DWORD dwKeepSerial=0 );
 int rsPutItem( rsPLAYINFO *lpPlayInfo , DWORD dwItemCode );
+// Indexes the item definitions by code; InitItems calls it, and anything that replaces DefaultItems must too.
+void rsIndexDefaultItems();
 //상점 아이템 목록 클라이언트에 전송
 int SendShopItemList( smWINSOCK *lpsmSock , smCHAR *lpChar );
 //스킬 수련 NPC

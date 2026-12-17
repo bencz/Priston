@@ -137,6 +137,26 @@ void TestContentAndCrystalSpawn()
         }
     }
     Require(y > 0, "No valid battlefield floor");
+
+    // Ground items leave at their time: gold first, then the rest, and the slot scan shrinks with them.
+    {
+        psITEM gold{};
+        gold.state = TRUE;
+        gold.ItemInfo.CODE = sinGG1 | sin01;
+        psITEM sword{};
+        sword.state = TRUE;
+        sword.ItemInfo.CODE = sinWS1 | sin01;
+        STG_ITEMS* const goldOnGround = area.AddItem(&gold, x >> FLOATNS, y >> FLOATNS, z >> FLOATNS);
+        STG_ITEMS* const swordOnGround = area.AddItem(&sword, x >> FLOATNS, y >> FLOATNS, z >> FLOATNS);
+        Require(goldOnGround && swordOnGround && area.ItemSlotsUsed == 2, "items were not placed on the ground");
+        area.ExpireItems(goldOnGround->dwLoseTime);
+        Require(goldOnGround->state && swordOnGround->state, "an item left before its time");
+        area.ExpireItems(goldOnGround->dwLoseTime + 1);
+        Require(!goldOnGround->state && swordOnGround->state && area.ItemSlotsUsed == 2, "gold did not leave at its time");
+        area.ExpireItems(swordOnGround->dwLoseTime + 1);
+        Require(!swordOnGround->state && area.ItemSlotsUsed == 0 && !area.FindItem(swordOnGround->x, swordOnGround->y, swordOnGround->z),
+            "an item outlived its time");
+    }
     area.StartPoint[0].state = TRUE;
     area.StartPoint[0].x = x / fONE;
     area.StartPoint[0].z = z / fONE;

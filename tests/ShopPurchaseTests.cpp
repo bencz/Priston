@@ -20,6 +20,7 @@ int rsRecvSellShopItem(rsPLAYINFO*, TRANS_ITEMINFO*);
 int srLinkNpcItem(smCHAR*);
 extern sDEF_ITEMINFO* DefaultItems;
 extern int DefaultItemCount;
+void rsIndexDefaultItems();
 extern int MessageButtonPosi;
 
 namespace
@@ -75,12 +76,14 @@ struct Merchant
         npc.smMonsterInfo.SellEtcItemCount = 3;
         DefaultItems = definitions.get();
         DefaultItemCount = 3;
+        rsIndexDefaultItems();
         Require(srLinkNpcItem(&npc), "the merchant's sell list did not link");
     }
     ~Merchant()
     {
         DefaultItems = previous;
         DefaultItemCount = previousCount;
+        rsIndexDefaultItems();
     }
 };
 

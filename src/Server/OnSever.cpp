@@ -72,6 +72,7 @@
 #include "onserver.h"
 #include "ChangeJob5QuestServer.h"
 #include "EliteQuestServer.h"
+#include "NextDeadline.h"
 #include "game/quests/ChangeJob3Quest.h"
 #include "game/quests/FuryOfPhantomQuest.h"
 #include "data/FixedNpcFile.h"
@@ -1774,7 +1775,40 @@ int InitItems()
 		fclose( fp );
 	}
 */
+	rsIndexDefaultItems();
 	return TRUE;
+}
+
+// The definitions of each item code in file order.
+static std::unordered_map<DWORD, std::vector<int>> DefaultItemsByCode;
+
+void rsIndexDefaultItems()
+{
+	DefaultItemsByCode.clear();
+	for ( int cnt=0;cnt<DefaultItemCount;cnt++ )
+		DefaultItemsByCode[DefaultItems[cnt].Item.CODE].push_back( cnt );
+}
+
+static const std::vector<int> &DefaultItemsWithCode( DWORD dwItemCode )
+{
+	static const std::vector<int> none;
+	const auto found = DefaultItemsByCode.find( dwItemCode );
+	return found==DefaultItemsByCode.end() ? none : found->second;
+}
+
+// The first definition of an item code with this unique code (0, the ordinary item, by default).
+static sDEF_ITEMINFO *FindDefaultItem( DWORD dwItemCode , DWORD dwUniqueCode = 0 )
+{
+	for ( const int index : DefaultItemsWithCode( dwItemCode ) )
+		if ( DefaultItems[index].Item.UniqueItem==dwUniqueCode ) return &DefaultItems[index];
+	return nullptr;
+}
+
+// The first definition of an item code, unique or not.
+static sDEF_ITEMINFO *FindAnyDefaultItem( DWORD dwItemCode )
+{
+	const std::vector<int> &definitions = DefaultItemsWithCode( dwItemCode );
+	return definitions.empty() ? nullptr : &DefaultItems[definitions.front()];
 }
 
 //필드에 연결된 정보 파일경로를 찾음
@@ -1973,30 +2007,28 @@ int srSetItemFromCode( psITEM *lpsItem , char *szCoed )
 
 	if ( cnt>=MAX_ITEM ) return FALSE;
 
-	for(cnt=0;cnt<DefaultItemCount;cnt++) {
-		if ( DefaultItems[cnt].Item.CODE==dwCode && !DefaultItems[cnt].Item.UniqueItem ) {
-			CreateDefItem( &lpsItem->ItemInfo , &DefaultItems[cnt] , spJobCode , spItemNormal );
+	if ( sDEF_ITEMINFO *lpDefItem = FindDefaultItem( dwCode ) ) {
+		CreateDefItem( &lpsItem->ItemInfo , lpDefItem , spJobCode , spItemNormal );
 
-			//시간제 아이템 날짜보정 생성
-			if ( spTimeAdjust ) {
-				dwCodeMask1 = lpsItem->ItemInfo.CODE&sinITEM_MASK2;
-				dwCodeMask2 = lpsItem->ItemInfo.CODE&sinITEM_MASK3;
-				if ( (dwCodeMask1==sinDA1 || dwCodeMask1==sinDA2) && dwCodeMask2>=sin31 ) {
-					ReformItem_AdjustTime( &lpsItem->ItemInfo , spTimeAdjust );
-				}
-
-				// 박재원 : 송편링, 송편아뮬렛, 산타링, 산타아뮬렛, 이벤트링, 이벤트아뮬렛도 날짜 보정 생성 가능하도록 추가함.
-				if ( (dwCodeMask1==sinOA1 && dwCodeMask2==sin32) || (dwCodeMask1==sinOR2 && dwCodeMask2==sin27) ||
-					 (dwCodeMask1==sinOA1 && dwCodeMask2==sin33) || (dwCodeMask1==sinOR2 && dwCodeMask2==sin28) ) 
-				{
-					ReformItem_AdjustTime( &lpsItem->ItemInfo , spTimeAdjust );
-				}
+		//시간제 아이템 날짜보정 생성
+		if ( spTimeAdjust ) {
+			dwCodeMask1 = lpsItem->ItemInfo.CODE&sinITEM_MASK2;
+			dwCodeMask2 = lpsItem->ItemInfo.CODE&sinITEM_MASK3;
+			if ( (dwCodeMask1==sinDA1 || dwCodeMask1==sinDA2) && dwCodeMask2>=sin31 ) {
+				ReformItem_AdjustTime( &lpsItem->ItemInfo , spTimeAdjust );
 			}
 
-			//발생한 아이템 확인하여 값어치가 좀 나가면 하드에 정보를 저장
-			rsSaveCreateItemToHDD( lpsItem );
-			return TRUE;
+			// 박재원 : 송편링, 송편아뮬렛, 산타링, 산타아뮬렛, 이벤트링, 이벤트아뮬렛도 날짜 보정 생성 가능하도록 추가함.
+			if ( (dwCodeMask1==sinOA1 && dwCodeMask2==sin32) || (dwCodeMask1==sinOR2 && dwCodeMask2==sin27) ||
+				 (dwCodeMask1==sinOA1 && dwCodeMask2==sin33) || (dwCodeMask1==sinOR2 && dwCodeMask2==sin28) ) 
+			{
+				ReformItem_AdjustTime( &lpsItem->ItemInfo , spTimeAdjust );
+			}
 		}
+
+		//발생한 아이템 확인하여 값어치가 좀 나가면 하드에 정보를 저장
+		rsSaveCreateItemToHDD( lpsItem );
+		return TRUE;
 	}
 //
 
@@ -2045,12 +2077,9 @@ int srLinkNpcItem( smCHAR *lpChar )
 			if ( encodedItemCode>std::numeric_limits<DWORD>::max() ) return false;
 			const DWORD dwCode = static_cast<DWORD>(encodedItemCode);
 			items[cnt] = 0;
-			for ( int def=0;def<DefaultItemCount;def++ ) {
-				if ( !DefaultItems[def].Item.UniqueItem && dwCode==DefaultItems[def].Item.CODE ) {
-					items[cnt] = &DefaultItems[def];
-					ShopStock().emplace( dwCode , &DefaultItems[def] );
-					break;
-				}
+			if ( sDEF_ITEMINFO *lpDefItem = FindDefaultItem( dwCode ) ) {
+				items[cnt] = lpDefItem;
+				ShopStock().emplace( dwCode , lpDefItem );
 			}
 		}
 		return true;
@@ -2186,11 +2215,9 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 
 		if ( dwCode ) {
 			//아이템 나오기
-			for(cnt2=0;cnt2<DefaultItemCount;cnt2++) {
-				if ( DefaultItems[cnt2].Item.CODE==dwCode && !DefaultItems[cnt2].Item.UniqueItem ) {
-					CreateDefItem( &lpsItem->ItemInfo , &DefaultItems[cnt2] );
-					return TRUE;
-				}
+			if ( sDEF_ITEMINFO *lpDefItem = FindDefaultItem( dwCode ) ) {
+				CreateDefItem( &lpsItem->ItemInfo , lpDefItem );
+				return TRUE;
 			}
 		}
 	}
@@ -2219,11 +2246,9 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 
 			if ( dwCode ) {
 				//아이템 나오기
-				for(cnt2=0;cnt2<DefaultItemCount;cnt2++) {
-					if ( DefaultItems[cnt2].Item.CODE==dwCode && !DefaultItems[cnt2].Item.UniqueItem ) {
-						CreateDefItem( &lpsItem->ItemInfo , &DefaultItems[cnt2] );
-						return TRUE;
-					}
+				if ( sDEF_ITEMINFO *lpDefItem = FindDefaultItem( dwCode ) ) {
+					CreateDefItem( &lpsItem->ItemInfo , lpDefItem );
+					return TRUE;
 				}
 			}
 		}
@@ -2248,13 +2273,9 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 			if ( dwCode )
 			{
 				//아이템 나오기
-				for(cnt2=0;cnt2<DefaultItemCount;cnt2++)
-				{
-					if ( DefaultItems[cnt2].Item.CODE==dwCode && !DefaultItems[cnt2].Item.UniqueItem )
-					{
-						CreateDefItem( &lpsItem->ItemInfo , &DefaultItems[cnt2] );
-						return TRUE;
-					}
+				if ( sDEF_ITEMINFO *lpDefItem = FindDefaultItem( dwCode ) ) {
+					CreateDefItem( &lpsItem->ItemInfo , lpDefItem );
+					return TRUE;
 				}
 			}
 		}
@@ -2279,13 +2300,9 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 			if ( dwCode )
 			{
 				//아이템 나오기
-				for(cnt2=0;cnt2<DefaultItemCount;cnt2++)
-				{
-					if ( DefaultItems[cnt2].Item.CODE==dwCode && !DefaultItems[cnt2].Item.UniqueItem )
-					{
-						CreateDefItem( &lpsItem->ItemInfo , &DefaultItems[cnt2] );
-						return TRUE;
-					}
+				if ( sDEF_ITEMINFO *lpDefItem = FindDefaultItem( dwCode ) ) {
+					CreateDefItem( &lpsItem->ItemInfo , lpDefItem );
+					return TRUE;
 				}
 			}
 		}
@@ -2310,13 +2327,9 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 			if ( dwCode )
 			{
 				//아이템 나오기
-				for(cnt2=0;cnt2<DefaultItemCount;cnt2++)
-				{
-					if ( DefaultItems[cnt2].Item.CODE==dwCode && !DefaultItems[cnt2].Item.UniqueItem )
-					{
-						CreateDefItem( &lpsItem->ItemInfo , &DefaultItems[cnt2] );
-						return TRUE;
-					}
+				if ( sDEF_ITEMINFO *lpDefItem = FindDefaultItem( dwCode ) ) {
+					CreateDefItem( &lpsItem->ItemInfo , lpDefItem );
+					return TRUE;
 				}
 			}
 		}
@@ -2342,13 +2355,9 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 			if ( dwCode )
 			{
 				//아이템 나오기
-				for(cnt2=0;cnt2<DefaultItemCount;cnt2++)
-				{
-					if ( DefaultItems[cnt2].Item.CODE==dwCode && !DefaultItems[cnt2].Item.UniqueItem )
-					{
-						CreateDefItem( &lpsItem->ItemInfo , &DefaultItems[cnt2] );
-						return TRUE;
-					}
+				if ( sDEF_ITEMINFO *lpDefItem = FindDefaultItem( dwCode ) ) {
+					CreateDefItem( &lpsItem->ItemInfo , lpDefItem );
+					return TRUE;
 				}
 			}
 		}
@@ -2399,13 +2408,9 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 			if ( dwCode )
 			{
 				//아이템 나오기
-				for(cnt2=0;cnt2<DefaultItemCount;cnt2++)
-				{
-					if ( DefaultItems[cnt2].Item.CODE==dwCode && !DefaultItems[cnt2].Item.UniqueItem )
-					{
-						CreateDefItem( &lpsItem->ItemInfo , &DefaultItems[cnt2] );
-						return TRUE;
-					}
+				if ( sDEF_ITEMINFO *lpDefItem = FindDefaultItem( dwCode ) ) {
+					CreateDefItem( &lpsItem->ItemInfo , lpDefItem );
+					return TRUE;
 				}
 			}
 		}
@@ -2440,13 +2445,9 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 			if ( dwCode )
 			{
 				//아이템 나오기
-				for(cnt2=0;cnt2<DefaultItemCount;cnt2++)
-				{
-					if ( DefaultItems[cnt2].Item.CODE==dwCode )
-					{
-						CreateDefItem( &lpsItem->ItemInfo , &DefaultItems[cnt2] );
-						return TRUE;
-					}
+				if ( sDEF_ITEMINFO *lpDefItem = FindAnyDefaultItem( dwCode ) ) {
+					CreateDefItem( &lpsItem->ItemInfo , lpDefItem );
+					return TRUE;
 				}
 			}
 		}
@@ -2472,13 +2473,9 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 			if ( dwCode )
 			{
 				//아이템 나오기
-				for(cnt2=0;cnt2<DefaultItemCount;cnt2++)
-				{
-					if ( DefaultItems[cnt2].Item.CODE==dwCode && !DefaultItems[cnt2].Item.UniqueItem )
-					{
-						CreateDefItem( &lpsItem->ItemInfo , &DefaultItems[cnt2] );
-						return TRUE;
-					}
+				if ( sDEF_ITEMINFO *lpDefItem = FindDefaultItem( dwCode ) ) {
+					CreateDefItem( &lpsItem->ItemInfo , lpDefItem );
+					return TRUE;
 				}
 			}
 		}
@@ -2512,13 +2509,9 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 			if ( dwCode )
 			{
 				//아이템 나오기
-				for(cnt2=0;cnt2<DefaultItemCount;cnt2++)
-				{
-					if ( DefaultItems[cnt2].Item.CODE==dwCode )
-					{
-						CreateDefItem( &lpsItem->ItemInfo , &DefaultItems[cnt2] );
-						return TRUE;
-					}
+				if ( sDEF_ITEMINFO *lpDefItem = FindAnyDefaultItem( dwCode ) ) {
+					CreateDefItem( &lpsItem->ItemInfo , lpDefItem );
+					return TRUE;
 				}
 			}
 		}
@@ -2555,13 +2548,9 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 			if ( dwCode )
 			{
 				//아이템 나오기
-				for(cnt2=0;cnt2<DefaultItemCount;cnt2++)
-				{
-					if ( DefaultItems[cnt2].Item.CODE==dwCode )
-					{
-						CreateDefItem( &lpsItem->ItemInfo , &DefaultItems[cnt2] );
-						return TRUE;
-					}
+				if ( sDEF_ITEMINFO *lpDefItem = FindAnyDefaultItem( dwCode ) ) {
+					CreateDefItem( &lpsItem->ItemInfo , lpDefItem );
+					return TRUE;
 				}
 			}
 		}
@@ -2587,13 +2576,9 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 			if ( dwCode )
 			{
 				//아이템 나오기
-				for(cnt2=0;cnt2<DefaultItemCount;cnt2++)
-				{
-					if ( DefaultItems[cnt2].Item.CODE==dwCode && !DefaultItems[cnt2].Item.UniqueItem )
-					{
-						CreateDefItem( &lpsItem->ItemInfo , &DefaultItems[cnt2] );
-						return TRUE;
-					}
+				if ( sDEF_ITEMINFO *lpDefItem = FindDefaultItem( dwCode ) ) {
+					CreateDefItem( &lpsItem->ItemInfo , lpDefItem );
+					return TRUE;
 				}
 			}
 		}
@@ -2636,13 +2621,9 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 			if ( dwCode )
 			{
 				//아이템 나오기
-				for(cnt2=0;cnt2<DefaultItemCount;cnt2++)
-				{
-					if ( DefaultItems[cnt2].Item.CODE==dwCode && !DefaultItems[cnt2].Item.UniqueItem )
-					{
-						CreateDefItem( &lpsItem->ItemInfo , &DefaultItems[cnt2] );
-						return TRUE;
-					}
+				if ( sDEF_ITEMINFO *lpDefItem = FindDefaultItem( dwCode ) ) {
+					CreateDefItem( &lpsItem->ItemInfo , lpDefItem );
+					return TRUE;
 				}
 			}
 		}
@@ -2672,11 +2653,9 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 
 			if ( dwCode ) {
 				//아이템 나오기
-				for(cnt2=0;cnt2<DefaultItemCount;cnt2++) {
-					if ( DefaultItems[cnt2].Item.CODE==dwCode && !DefaultItems[cnt2].Item.UniqueItem ) {
-						CreateDefItem( &lpsItem->ItemInfo , &DefaultItems[cnt2] );
-						return TRUE;
-					}
+				if ( sDEF_ITEMINFO *lpDefItem = FindDefaultItem( dwCode ) ) {
+					CreateDefItem( &lpsItem->ItemInfo , lpDefItem );
+					return TRUE;
 				}
 			}
 		}
@@ -2690,11 +2669,9 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 
 		if ( dwCode ) {
 			//아이템 나오기
-			for(cnt2=0;cnt2<DefaultItemCount;cnt2++) {
-				if ( DefaultItems[cnt2].Item.CODE==dwCode && !DefaultItems[cnt2].Item.UniqueItem ) {
-					CreateDefItem( &lpsItem->ItemInfo , &DefaultItems[cnt2] );
-					return TRUE;
-				}
+			if ( sDEF_ITEMINFO *lpDefItem = FindDefaultItem( dwCode ) ) {
+				CreateDefItem( &lpsItem->ItemInfo , lpDefItem );
+				return TRUE;
 			}
 		}
 	}
@@ -2729,11 +2706,9 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 
 			if ( dwCode ) {
 				//아이템 나오기
-				for(cnt2=0;cnt2<DefaultItemCount;cnt2++) {
-					if ( DefaultItems[cnt2].Item.CODE==dwCode && !DefaultItems[cnt2].Item.UniqueItem ) {
-						CreateDefItem( &lpsItem->ItemInfo , &DefaultItems[cnt2] );
-						return TRUE;
-					}
+				if ( sDEF_ITEMINFO *lpDefItem = FindDefaultItem( dwCode ) ) {
+					CreateDefItem( &lpsItem->ItemInfo , lpDefItem );
+					return TRUE;
 				}
 			}
 		}
@@ -2760,11 +2735,9 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 
 			if ( dwCode ) {
 				//아이템 나오기
-				for(cnt2=0;cnt2<DefaultItemCount;cnt2++) {
-					if ( DefaultItems[cnt2].Item.CODE==dwCode && !DefaultItems[cnt2].Item.UniqueItem ) {
-						CreateDefItem( &lpsItem->ItemInfo , &DefaultItems[cnt2] );
-						return TRUE;
-					}
+				if ( sDEF_ITEMINFO *lpDefItem = FindDefaultItem( dwCode ) ) {
+					CreateDefItem( &lpsItem->ItemInfo , lpDefItem );
+					return TRUE;
 				}
 			}
 		}	
@@ -2812,13 +2785,9 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 			if ( dwCode )
 			{
 				//아이템 나오기
-				for(cnt2=0;cnt2<DefaultItemCount;cnt2++)
-				{
-					if ( DefaultItems[cnt2].Item.CODE==dwCode && !DefaultItems[cnt2].Item.UniqueItem )
-					{
-						CreateDefItem( &lpsItem->ItemInfo , &DefaultItems[cnt2] );
-						return TRUE;
-					}
+				if ( sDEF_ITEMINFO *lpDefItem = FindDefaultItem( dwCode ) ) {
+					CreateDefItem( &lpsItem->ItemInfo , lpDefItem );
+					return TRUE;
 				}
 			}
 		}
@@ -2831,11 +2800,9 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 		if ( rnd<150 ) {
 			dwCode = (sinGF1|sin02);		//역겨운 진액
 			//아이템 나오기
-			for(cnt2=0;cnt2<DefaultItemCount;cnt2++) {
-				if ( DefaultItems[cnt2].Item.CODE==dwCode && !DefaultItems[cnt2].Item.UniqueItem ) {
-					CreateDefItem( &lpsItem->ItemInfo , &DefaultItems[cnt2] );
-					return TRUE;
-				}
+			if ( sDEF_ITEMINFO *lpDefItem = FindDefaultItem( dwCode ) ) {
+				CreateDefItem( &lpsItem->ItemInfo , lpDefItem );
+				return TRUE;
 			}
 		}
 	}
@@ -2847,11 +2814,9 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 	dwCode = rsLowLevelItem( lpPlayInfo , lpChar );
 	if ( dwCode ) {
 		//아이템 나오기
-		for(cnt2=0;cnt2<DefaultItemCount;cnt2++) {
-			if ( DefaultItems[cnt2].Item.CODE==dwCode && !DefaultItems[cnt2].Item.UniqueItem ) {
-				CreateDefItem( &lpsItem->ItemInfo , &DefaultItems[cnt2] , lpPlayInfo->smCharInfo.JOB_CODE );
-				return TRUE;
-			}
+		if ( sDEF_ITEMINFO *lpDefItem = FindDefaultItem( dwCode ) ) {
+			CreateDefItem( &lpsItem->ItemInfo , lpDefItem , lpPlayInfo->smCharInfo.JOB_CODE );
+			return TRUE;
 		}
 	}
 
@@ -2874,41 +2839,39 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 			dwCode = lpMonInfo->FallItems[cnt].dwItemCode;
 
 			//아이템 나오기
-			for(cnt2=0;cnt2<DefaultItemCount;cnt2++) {
-				if ( DefaultItems[cnt2].Item.CODE==dwCode && !DefaultItems[cnt2].Item.UniqueItem ) {
-					/*
-					// 박재원 - 미니 모리프 이벤트를 진행할때는(모리프 아이템 필드별 발생제한 기능 사용안하기)
-					/////////////////////// 모리프 아이템 ///////////////////////
-					if ( lpChar->smCharInfo.dwCharSoundCode==snCHAR_SOUND_NPC_MORIF && ( (dwCode&sinITEM_MASK2)==sinOS1 || (dwCode&sinITEM_MASK2)==sinFO1 )) {
-						//모리프 아이템 필드별 발생제한
-						if ( srCheckMorifItemField( dwCode , (STG_AREA *)lpChar->lpExt1 )==FALSE )
-							return FALSE;
-					}
-					*/
-					if ( lpChar->smCharInfo.dwCharSoundCode==snCHAR_SOUND_NPC_MOLLYWOLF && (dwCode&sinITEM_MASK2)==sinFO1 ) {
-						//모리프울프 ( 숲 필드에서는 포스 안나오게 )
-						lpStgArea = (STG_AREA *)lpChar->lpExt1;
-						if ( lpStgArea->lpField && lpStgArea->lpField->State==FIELD_STATE_FOREST )
-							return FALSE;
-					}
-					/////////////////////////////////////////////////////////////
-
-					if ( DefaultItems[cnt2].sGenDay[0]>0 ) {
-						//하루 발생할수 있는 아이템 제한확인
-						if ( DefaultItems[cnt2].sGenDay[0]<=DefaultItems[cnt2].sGenDay[1] ) {
-							return FALSE;
-						}
-						else {
-							DefaultItems[cnt2].sGenDay[1]++;		//아이템 발생 카운터 증가
-						}
-					}
-					CreateDefItem( &lpsItem->ItemInfo , &DefaultItems[cnt2] );
-
-					//발생한 아이템 확인하여 값어치가 좀 나가면 하드에 정보를 저장
-					rsSaveCreateItemToHDD( lpsItem );
-					rsItemOpenCount ++;					//아이템 발생 기록
-					return TRUE;
+			if ( sDEF_ITEMINFO *lpDefItem = FindDefaultItem( dwCode ) ) {
+				/*
+				// 박재원 - 미니 모리프 이벤트를 진행할때는(모리프 아이템 필드별 발생제한 기능 사용안하기)
+				/////////////////////// 모리프 아이템 ///////////////////////
+				if ( lpChar->smCharInfo.dwCharSoundCode==snCHAR_SOUND_NPC_MORIF && ( (dwCode&sinITEM_MASK2)==sinOS1 || (dwCode&sinITEM_MASK2)==sinFO1 )) {
+					//모리프 아이템 필드별 발생제한
+					if ( srCheckMorifItemField( dwCode , (STG_AREA *)lpChar->lpExt1 )==FALSE )
+						return FALSE;
 				}
+				*/
+				if ( lpChar->smCharInfo.dwCharSoundCode==snCHAR_SOUND_NPC_MOLLYWOLF && (dwCode&sinITEM_MASK2)==sinFO1 ) {
+					//모리프울프 ( 숲 필드에서는 포스 안나오게 )
+					lpStgArea = (STG_AREA *)lpChar->lpExt1;
+					if ( lpStgArea->lpField && lpStgArea->lpField->State==FIELD_STATE_FOREST )
+						return FALSE;
+				}
+				/////////////////////////////////////////////////////////////
+
+				if ( lpDefItem->sGenDay[0]>0 ) {
+					//하루 발생할수 있는 아이템 제한확인
+					if ( lpDefItem->sGenDay[0]<=lpDefItem->sGenDay[1] ) {
+						return FALSE;
+					}
+					else {
+						lpDefItem->sGenDay[1]++;		//아이템 발생 카운터 증가
+					}
+				}
+				CreateDefItem( &lpsItem->ItemInfo , lpDefItem );
+
+				//발생한 아이템 확인하여 값어치가 좀 나가면 하드에 정보를 저장
+				rsSaveCreateItemToHDD( lpsItem );
+				rsItemOpenCount ++;					//아이템 발생 기록
+				return TRUE;
 			}
 			return FALSE;
 		}
@@ -6301,7 +6264,7 @@ STG_ITEMS *STG_AREA::FindItem( int x, int y, int z )
 {
 	int cnt;
 
-	for( cnt=0;cnt<STG_ITEM_MAX;cnt++) {
+	for( cnt=0;cnt<ItemSlotsUsed;cnt++) {
 		if ( StgItems[cnt].state && 
 			StgItems[cnt].x==x && StgItems[cnt].y==y && StgItems[cnt].z==z ) {
 
@@ -6371,6 +6334,9 @@ STG_ITEMS *STG_AREA::AddItem( psITEM *lpItem , int x, int y, int z , int BeginMo
 				}
 
 				//우선 아이템 선별
+				if ( cnt>=ItemSlotsUsed ) ItemSlotsUsed = cnt+1;
+				NextItemLoss.Add( StgItems[cnt].dwLoseTime );
+
 				if ( dwItem!=sinPM1 && dwItem!=sinPL1 && dwItem!=sinPS1 && dwItem!=sinGG1 ) StgItems[cnt].Level = 1;
 				else dwItem = 0;
 
@@ -6445,7 +6411,7 @@ int STG_AREA::SendStgItem( rsPLAYINFO *lpPlayInfo )
 
 	while(1) {
 		if ( scnt>=TRANS_ITEM_MAX ) break;
-		if ( cnt>=STG_ITEM_MAX ) break;
+		if ( cnt>=ItemSlotsUsed ) break;
 
 		if ( StgItems[cnt].state && StgItems[cnt].Level && StgItems[cnt].dwCreateTime<dwPlayServTime && 
 			(StgItems[cnt].dwLoseTime-10000)>dwPlayServTime ) {
@@ -6491,7 +6457,7 @@ int STG_AREA::SendStgItem( rsPLAYINFO *lpPlayInfo )
 
 	while(1) {
 		if ( scnt>=TRANS_ITEM_MAX ) break;
-		if ( cnt>=STG_ITEM_MAX ) break;
+		if ( cnt>=ItemSlotsUsed ) break;
 
 		if ( StgItems[cnt].state && !StgItems[cnt].Level && StgItems[cnt].dwCreateTime<dwPlayServTime && 
 			(StgItems[cnt].dwLoseTime-10000)>dwPlayServTime ) {
@@ -7135,6 +7101,24 @@ int STG_AREA::SendStartPointFlag()
 
 
 //직역 메인
+// Items whose time ran out leave the ground; the scan waits for the earliest and stops past the last held slot.
+void STG_AREA::ExpireItems( DWORD dwTime )
+{
+	if ( !NextItemLoss.Due( dwTime ) ) return;
+	NextItemLoss.Reset();
+	int used = 0;
+	for( int cnt=0;cnt<ItemSlotsUsed;cnt++) {
+		if ( !StgItems[cnt].state ) continue;
+		if ( StgItems[cnt].dwLoseTime<dwTime ) {
+			StgItems[cnt].state = 0;
+			continue;
+		}
+		NextItemLoss.Add( StgItems[cnt].dwLoseTime );
+		used = cnt+1;
+	}
+	ItemSlotsUsed = used;
+}
+
 int STG_AREA::Main()
 {
 	STG_CHAR_INFO StgCharInfo;
@@ -7350,13 +7334,7 @@ int STG_AREA::Main()
 
 	dwTime = dwPlayServTime;//GetCurrentTime();
 
-	for( cnt=0;cnt<STG_ITEM_MAX;cnt++) {
-		if ( StgItems[cnt].state ) {
-			if ( StgItems[cnt].dwLoseTime<dwTime ) {
-				StgItems[cnt].state = 0;
-			}
-		}
-	}
+	ExpireItems( dwTime );
 
 
 	if ( rsServerConfig.Event_HardCore && lpField->FieldCode==rsSOD_FIELD && rsMonsterList.Counter>0 ) {
@@ -8321,7 +8299,7 @@ DWORD dwSoD_ItemDropTable[8][2] = {
 //SOD 용 깜짝 아이템 드롭
 int rsOpen_SodItem( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo )
 {
-	int rnd,cnt,cnt2;
+	int rnd,cnt;
 	psITEM	psItem;
 	STG_ITEMS	*lpStgItem;
 
@@ -8333,16 +8311,12 @@ int rsOpen_SodItem( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo )
 			if ( dwSoD_ItemDropTable[cnt][0]==0 ) return FALSE;
 			if ( (DWORD)rnd<dwSoD_ItemDropTable[cnt][1] ) {
 
-				for(cnt2=0;cnt2<DefaultItemCount;cnt2++) {
-					if ( DefaultItems[cnt2].Item.CODE==dwSoD_ItemDropTable[cnt][0] && !DefaultItems[cnt2].Item.UniqueItem ) {
-						CreateDefItem( &psItem.ItemInfo , &DefaultItems[cnt2] );
+				if ( sDEF_ITEMINFO *lpDefItem = FindDefaultItem( dwSoD_ItemDropTable[cnt][0] ) ) {
+					CreateDefItem( &psItem.ItemInfo , lpDefItem );
 
-						psItem.state = TRUE;
-						lpStgItem = ((STG_AREA *)lpChar->lpExt1)->AddItem( &psItem , lpChar->pX>>FLOATNS, lpChar->pY>>FLOATNS, lpChar->pZ>>FLOATNS , TRUE );
-						((STG_AREA *)lpChar->lpExt1)->SendStgItemToNearUsers( lpStgItem );
-
-						break;
-					}
+					psItem.state = TRUE;
+					lpStgItem = ((STG_AREA *)lpChar->lpExt1)->AddItem( &psItem , lpChar->pX>>FLOATNS, lpChar->pY>>FLOATNS, lpChar->pZ>>FLOATNS , TRUE );
+					((STG_AREA *)lpChar->lpExt1)->SendStgItemToNearUsers( lpStgItem );
 				}
 				return TRUE;
 			}
@@ -8491,27 +8465,24 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 		if ( Priston::Random::Below( 10000 )<lpChar->smMonsterInfo.FallItems_Plus[cnt].Percentage ) 
 		{
 			dwCode = lpChar->smMonsterInfo.FallItems_Plus[cnt].dwItemCode;
-			for(cnt2=0;cnt2<DefaultItemCount;cnt2++) {
-				if ( DefaultItems[cnt2].Item.CODE==dwCode && !DefaultItems[cnt2].Item.UniqueItem ) {
-					CreateDefItem( &lpsItem->ItemInfo , &DefaultItems[cnt2] );
-					if ( rsServerConfig.Event_Potion ) {
-						//물약 이벤트
-						if ( (lpsItem->ItemInfo.CODE&sinITEM_MASK1)==(sinPM1&sinITEM_MASK1) ) {
-							lpsItem->ItemInfo.PotionCount = (Priston::Random::Below( rsServerConfig.Event_Potion ))+1;
-						}
+			if ( sDEF_ITEMINFO *lpDefItem = FindDefaultItem( dwCode ) ) {
+				CreateDefItem( &lpsItem->ItemInfo , lpDefItem );
+				if ( rsServerConfig.Event_Potion ) {
+					//물약 이벤트
+					if ( (lpsItem->ItemInfo.CODE&sinITEM_MASK1)==(sinPM1&sinITEM_MASK1) ) {
+						lpsItem->ItemInfo.PotionCount = (Priston::Random::Below( rsServerConfig.Event_Potion ))+1;
 					}
+				}
 
-					dwCode = (lpsItem->ItemInfo.CODE&sinITEM_MASK2);
-					if ( dwCode==sinMA2 || dwCode==sinQT1 ) {
-						//퀘스트 아이템
-						rsPutItem2( lprsPlayInfo , &lpsItem->ItemInfo );
-						break;
-					}
-
+				dwCode = (lpsItem->ItemInfo.CODE&sinITEM_MASK2);
+				if ( dwCode==sinMA2 || dwCode==sinQT1 ) {
+					//퀘스트 아이템
+					rsPutItem2( lprsPlayInfo , &lpsItem->ItemInfo );
+				}
+				else {
 					dwCode = (lpsItem->ItemInfo.CODE&sinITEM_MASK2);
 					//일반 아이템
 					rsPlaceMonsterDrop( lpChar , lprsPlayInfo , lpsItem , DmgPlayUse ? lpDamagePlayInfo : nullptr );
-					break;
 				}
 			}
 		}
@@ -12115,7 +12086,7 @@ int SendOpenGiftExpress( rsPLAYINFO *lpPlayInfo , DWORD	dwItemCode , DWORD dwPas
 	char	szBuff[ sizeof(TRANS_POST_ITEM)+sizeof(sITEMINFO)+64 ];
 	TRANS_POST_ITEM	*lpTransPostItem = (TRANS_POST_ITEM *)szBuff;
 	sITEMINFO *lpItem = (sITEMINFO *)(szBuff+sizeof(TRANS_POST_ITEM));
-	int		cnt,cnt2;
+	int		cnt;
 	psITEM	psItem;
 	int		spJobCode;
 	DWORD	dwPassCode;
@@ -12191,34 +12162,30 @@ int SendOpenGiftExpress( rsPLAYINFO *lpPlayInfo , DWORD	dwItemCode , DWORD dwPas
 				rsRecord_ItemLog_Post( lpPlayInfo , lpItem->CODE , 0 , spJobCode , dwFormCode , szPassCode , ITEMLOG_EXPRESS );
 			}
 			else {
-				for(cnt=0;cnt<DefaultItemCount;cnt++) {
-					if ( DefaultItems[cnt].Item.CODE==dwItemCode && !DefaultItems[cnt].Item.UniqueItem ) {
-						CreateDefItem( &psItem.ItemInfo , &DefaultItems[cnt] , spJobCode , 1 );
-						lpTransPostItem->dwItemFlag = TRUE;
-						// pluto 해외 빌링 아이템 무게
-						TempWeight = DefaultItems[cnt].Item.Weight;
-						memcpy( lpItem , &psItem.ItemInfo , sizeof(sITEMINFO) );
+				if ( sDEF_ITEMINFO *lpDefItem = FindDefaultItem( dwItemCode ) ) {
+					CreateDefItem( &psItem.ItemInfo , lpDefItem , spJobCode , 1 );
+					lpTransPostItem->dwItemFlag = TRUE;
+					// pluto 해외 빌링 아이템 무게
+					TempWeight = lpDefItem->Item.Weight;
+					memcpy( lpItem , &psItem.ItemInfo , sizeof(sITEMINFO) );
 
-						if ( (dwItemCode&sinITEM_MASK1)==(sinPM1&sinITEM_MASK1) ) {
-							//물약
-							lpItem->PotionCount = spJobCode;			//물약 갯수 설정
+					if ( (dwItemCode&sinITEM_MASK1)==(sinPM1&sinITEM_MASK1) ) {
+						//물약
+						lpItem->PotionCount = spJobCode;			//물약 갯수 설정
 
-							rsAddServerPotion( lpPlayInfo , dwItemCode , lpItem->PotionCount );	//서버포션 기록
+						rsAddServerPotion( lpPlayInfo , dwItemCode , lpItem->PotionCount );	//서버포션 기록
 
-							//아이템 로그 증정 아이템
-							rsRecord_ItemLog_Post( lpPlayInfo , lpItem->CODE , 0 , spJobCode , dwFormCode , szPassCode , ITEMLOG_EXPRESS );
-						}
-						else {
-							//인벤 아이템 추가
-							rsAddInvenItem( lpPlayInfo , lpItem->CODE , lpItem->ItemHeader.Head , lpItem->ItemHeader.dwChkSum );
+						//아이템 로그 증정 아이템
+						rsRecord_ItemLog_Post( lpPlayInfo , lpItem->CODE , 0 , spJobCode , dwFormCode , szPassCode , ITEMLOG_EXPRESS );
+					}
+					else {
+						//인벤 아이템 추가
+						rsAddInvenItem( lpPlayInfo , lpItem->CODE , lpItem->ItemHeader.Head , lpItem->ItemHeader.dwChkSum );
 
-							//아이템 로그 증정 아이템
-							rsRecord_ItemLog_Post( lpPlayInfo , lpItem->CODE , lpItem->ItemHeader.Head , lpItem->ItemHeader.dwChkSum , 
-								dwFormCode , szPassCode , ITEMLOG_EXPRESS );
+						//아이템 로그 증정 아이템
+						rsRecord_ItemLog_Post( lpPlayInfo , lpItem->CODE , lpItem->ItemHeader.Head , lpItem->ItemHeader.dwChkSum , 
+							dwFormCode , szPassCode , ITEMLOG_EXPRESS );
 
-						}
-
-						break;
 					}
 				}
 			}
@@ -12250,24 +12217,20 @@ int SendOpenGiftExpress( rsPLAYINFO *lpPlayInfo , DWORD	dwItemCode , DWORD dwPas
 				}
 			else {
 				//대기중인 다음 아이템 이름 찾기
-				for(cnt2=0;cnt2<DefaultItemCount;cnt2++) {
-					if ( DefaultItems[cnt2].Item.CODE==lpPlayInfo->lpPostBoxItem->PostItem[cnt].dwItemCode && 
-						!DefaultItems[cnt2].Item.UniqueItem ) {
-							lstrcpy( lpTransPostItem->szItemName , DefaultItems[cnt2].Item.ItemName );				//아이템 이름
-							lstrcpy( lpTransPostItem->szDoc , lpPlayInfo->lpPostBoxItem->PostItem[cnt].szDoc  );	//설명
+				if ( sDEF_ITEMINFO *lpDefItem = FindDefaultItem( lpPlayInfo->lpPostBoxItem->PostItem[cnt].dwItemCode ) ) {
+						lstrcpy( lpTransPostItem->szItemName , lpDefItem->Item.ItemName );				//아이템 이름
+						lstrcpy( lpTransPostItem->szDoc , lpPlayInfo->lpPostBoxItem->PostItem[cnt].szDoc  );	//설명
 
-							lpTransPostItem->dwItemCode = lpPlayInfo->lpPostBoxItem->PostItem[cnt].dwItemCode;
-							lpTransPostItem->dwItemJobCode = lpPlayInfo->lpPostBoxItem->PostItem[cnt].dwJobCode;
-							lpTransPostItem->dwParam[0] = lpPlayInfo->lpPostBoxItem->PostItem[cnt].dwParam[0];
-							lpTransPostItem->dwParam[1] = lpPlayInfo->lpPostBoxItem->PostItem[cnt].dwParam[1];
-							lpTransPostItem->dwParam[2] = lpPlayInfo->lpPostBoxItem->PostItem[cnt].dwParam[2];
-							lpTransPostItem->dwParam[3] = lpPlayInfo->lpPostBoxItem->PostItem[cnt].dwParam[3];
-								// pluto 해외 빌링 아이템 무게
-								lpTransPostItem->Weight = DefaultItems[cnt2].Item.Weight;
-							break;
-						}
+						lpTransPostItem->dwItemCode = lpPlayInfo->lpPostBoxItem->PostItem[cnt].dwItemCode;
+						lpTransPostItem->dwItemJobCode = lpPlayInfo->lpPostBoxItem->PostItem[cnt].dwJobCode;
+						lpTransPostItem->dwParam[0] = lpPlayInfo->lpPostBoxItem->PostItem[cnt].dwParam[0];
+						lpTransPostItem->dwParam[1] = lpPlayInfo->lpPostBoxItem->PostItem[cnt].dwParam[1];
+						lpTransPostItem->dwParam[2] = lpPlayInfo->lpPostBoxItem->PostItem[cnt].dwParam[2];
+						lpTransPostItem->dwParam[3] = lpPlayInfo->lpPostBoxItem->PostItem[cnt].dwParam[3];
+							// pluto 해외 빌링 아이템 무게
+							lpTransPostItem->Weight = lpDefItem->Item.Weight;
+						break;
 				}
-				if ( cnt2<DefaultItemCount ) break;
 			}
 		}
 	}
@@ -12776,11 +12739,8 @@ int rsRecvAgingItem( rsPLAYINFO *lpPlayInfo , sCRAFTITEM_SERVER *pCraftItem_Serv
 		//sAging_Recv.DesCraftItem.sItemInfo.ItemAgingCount[0]=0;		//상렬씨가 초기화 안해서 임시로 했음
 
 		if ( QuestMode==TRUE ) {
-			for(cnt=0;cnt<DefaultItemCount;cnt++) {
-				if ( DefaultItems[cnt].Item.CODE==sAging_Recv.DesCraftItem.sItemInfo.CODE ) {
-					CreateDefItem( &sAging_Recv.DesCraftItem.sItemInfo , &DefaultItems[cnt] );
-					break;
-				}
+			if ( sDEF_ITEMINFO *lpDefItem = FindAnyDefaultItem( sAging_Recv.DesCraftItem.sItemInfo.CODE ) ) {
+				CreateDefItem( &sAging_Recv.DesCraftItem.sItemInfo , lpDefItem );
 			}
 		}
 
@@ -13008,11 +12968,8 @@ int rsRecvCraftItem( rsPLAYINFO *lpPlayInfo , sCRAFTITEM_SERVER *pCraftItem_Serv
 
 	if ( Result==2000 ) {
 		//아이템 재정의
-		for(cnt=0;cnt<DefaultItemCount;cnt++) {
-			if ( DefaultItems[cnt].Item.CODE==sCraftItem_Recv.DesCraftItem.sItemInfo.CODE && !DefaultItems[cnt].Item.UniqueItem ) {
-				CreateDefItem( &sCraftItem_Recv.DesCraftItem.sItemInfo , &DefaultItems[cnt], spJobCode ); // 박재원 - 리스펙 스톤
-				break;
-			}
+		if ( sDEF_ITEMINFO *lpDefItem = FindDefaultItem( sCraftItem_Recv.DesCraftItem.sItemInfo.CODE ) ) {
+			CreateDefItem( &sCraftItem_Recv.DesCraftItem.sItemInfo , lpDefItem, spJobCode ); // 박재원 - 리스펙 스톤
 		}
 	}
 
@@ -13479,14 +13436,9 @@ int rsRecvSmeltingItem( rsPLAYINFO *lpPlayInfo, sSMELTINGITEM_SERVER *pSmeltingI
 
 		if( code != 0)
 		{
-			for(cnt=0;cnt<DefaultItemCount;cnt++)
-			{
-				if ( DefaultItems[cnt].Item.CODE == code )
-				{
-					//memcpy( &pSmeltingItem_Server->DesSmeltingItem, &sItem[cnt], sizeof(sITEM));
-					CreateDefItem( &pSmeltingItem_Server->DesSmeltingItem.sItemInfo , &DefaultItems[cnt] );
-					break;
-				}
+			if ( sDEF_ITEMINFO *lpDefItem = FindAnyDefaultItem( code ) ) {
+				//memcpy( &pSmeltingItem_Server->DesSmeltingItem, &sItem[cnt], sizeof(sITEM));
+				CreateDefItem( &pSmeltingItem_Server->DesSmeltingItem.sItemInfo , lpDefItem );
 			}
 		}
 
@@ -13576,17 +13528,15 @@ int ManufactureItemInfo( rsPLAYINFO *lpPlayInfo )
 	Item_Recv.smTransCommand.size = sizeof(SManufacture_ResultItemInfo_Server);
 	for( int i = 0; i < 176; i++ ) // 장별- 대장장이의 혼
 	{
-		for(int cnt=0;cnt<DefaultItemCount;cnt++)
-		{
-			if( CreateItemCode[i] > 0 &&  CreateItemCode[i] == DefaultItems[cnt].Item.CODE )
+		if ( CreateItemCode[i] > 0 )
+			for ( const int index : DefaultItemsWithCode( CreateItemCode[i] ) )
 			{
-				Item_Recv.ItemCode[num] = DefaultItems[cnt].Item.CODE;
-				lstrcpy( Item_Recv.ItemName[num], DefaultItems[cnt].Item.ItemName );//pluto 해외
-				Item_Recv.Weight[num] = DefaultItems[cnt].Item.Weight;
-				Item_Recv.Price[num] = DefaultItems[cnt].Item.Price;
+				Item_Recv.ItemCode[num] = DefaultItems[index].Item.CODE;
+				lstrcpy( Item_Recv.ItemName[num], DefaultItems[index].Item.ItemName );//pluto 해외
+				Item_Recv.Weight[num] = DefaultItems[index].Item.Weight;
+				Item_Recv.Price[num] = DefaultItems[index].Item.Price;
 				num++;
 			}
-		}
 	}
 	if ( lpPlayInfo && lpPlayInfo->lpsmSock )
 	{
@@ -13678,15 +13628,10 @@ int rsRecvManufactureItem( rsPLAYINFO *lpPlayInfo, SManufactureItem_Server *pMan
 			
 			if( (rand()%100) < 50 ) // 20% 확률 (제작 성공확률)
 			{
-				for(cnt=0;cnt<DefaultItemCount;cnt++)
-				{
-					if ( DefaultItems[cnt].Item.CODE == ResultItemCode )
-					{
-						//memcpy( &pSmeltingItem_Server->DesSmeltingItem, &sItem[cnt], sizeof(sITEM));
-						CreateDefItem( &pManufactureItem_Server->DesManufactureItem.sItemInfo, &DefaultItems[cnt] );
-						bProbability = TRUE;
-						break;
-					}
+				if ( sDEF_ITEMINFO *lpDefItem = FindAnyDefaultItem( ResultItemCode ) ) {
+					//memcpy( &pSmeltingItem_Server->DesSmeltingItem, &sItem[cnt], sizeof(sITEM));
+					CreateDefItem( &pManufactureItem_Server->DesManufactureItem.sItemInfo, lpDefItem );
+					bProbability = TRUE;
 				}
 			}
 			else
@@ -13717,11 +13662,8 @@ int rsRecvManufactureItem( rsPLAYINFO *lpPlayInfo, SManufactureItem_Server *pMan
 
 	// Manufacturing costs a third of the item the runes make, made or failed; the client deducts what the reply carries.
 	g_sManufactureItem_Recv.Money = 0;
-	for ( cnt=0;cnt<DefaultItemCount && ResultItemCode;cnt++ )
-		if ( DefaultItems[cnt].Item.CODE==ResultItemCode ) {
-			g_sManufactureItem_Recv.Money = Priston::Fees::Manufacture( DefaultItems[cnt].Item.Price );
-			break;
-		}
+	if ( const sDEF_ITEMINFO *lpDefItem = ResultItemCode ? FindAnyDefaultItem( ResultItemCode ) : nullptr )
+		g_sManufactureItem_Recv.Money = Priston::Fees::Manufacture( lpDefItem->Item.Price );
 	if ( g_sManufactureItem_Recv.Money>lpPlayInfo->ServerMoney ) {
 		g_sManufactureItem_Recv.Result = FALSE;
 		g_sManufactureItem_Recv.Money = 0;
@@ -13857,14 +13799,9 @@ int rsRecvMixtureResetItem( rsPLAYINFO *lpPlayInfo, sMIXTURE_RESET_ITEM_SERVER *
 	{
 		if( dwResultItemCode != 0 )
 		{
-			for(int cnt=0; cnt<DefaultItemCount; cnt++ )
-			{
-				if ( DefaultItems[cnt].Item.CODE == dwResultItemCode )
-				{
-					CreateDefItem( &pMixtureResetItem_Server->DesMixtureResetItem.sItemInfo, &DefaultItems[cnt], dwJobCode );
-					MixtureResetSuccess = TRUE;
-					break;
-				}
+			if ( sDEF_ITEMINFO *lpDefItem = FindAnyDefaultItem( dwResultItemCode ) ) {
+				CreateDefItem( &pMixtureResetItem_Server->DesMixtureResetItem.sItemInfo, lpDefItem, dwJobCode );
+				MixtureResetSuccess = TRUE;
 			}
 		}
 		else
@@ -14055,7 +13992,7 @@ int rsRecvWingItem( rsPLAYINFO *lpPlayInfo , sCRAFTITEM_SERVER *pCraftItem_Serve
 		//포스오브
 		TRANS_ITEMINFO_GROUP	TransItemGroup;
 		TRANS_ITEMINFO_GROUP2	TransItemGroup2;
-		int cnt2,ItemCnt,LenSize;
+		int ItemCnt,LenSize;
 
 		if ( lpPlayInfo->ServerMoney>=Money ) {
 			lpPlayInfo->SubServerMoney ( Money , WHERE_FORECORB );
@@ -14079,24 +14016,21 @@ int rsRecvWingItem( rsPLAYINFO *lpPlayInfo , sCRAFTITEM_SERVER *pCraftItem_Serve
 
 		for( cnt=0;cnt<12;cnt++ ) {
 			if ( pCraftItem_Server->SheltomCode[cnt] ) {
-				for(cnt2=0;cnt2<DefaultItemCount;cnt2++) {
-					if ( DefaultItems[cnt2].Item.CODE==pCraftItem_Server->SheltomCode[cnt] && !DefaultItems[cnt2].Item.UniqueItem ) {
-						CreateDefItem( &TransItemGroup.sItemInfo[ItemCnt] , &DefaultItems[cnt2] );
+				if ( sDEF_ITEMINFO *lpDefItem = FindDefaultItem( pCraftItem_Server->SheltomCode[cnt] ) ) {
+					CreateDefItem( &TransItemGroup.sItemInfo[ItemCnt] , lpDefItem );
 
-						rsAddInvenItem( lpPlayInfo , TransItemGroup.sItemInfo[ItemCnt].CODE ,
-							TransItemGroup.sItemInfo[ItemCnt].ItemHeader.Head,
-							TransItemGroup.sItemInfo[ItemCnt].ItemHeader.dwChkSum );
+					rsAddInvenItem( lpPlayInfo , TransItemGroup.sItemInfo[ItemCnt].CODE ,
+						TransItemGroup.sItemInfo[ItemCnt].ItemHeader.Head,
+						TransItemGroup.sItemInfo[ItemCnt].ItemHeader.dwChkSum );
 
-						//아이템 로그 윙 획득
-						rsRecord_ItemLog2( lpPlayInfo , 
-							TransItemGroup.sItemInfo[ItemCnt].CODE ,
-							TransItemGroup.sItemInfo[ItemCnt].ItemHeader.Head , 
-							TransItemGroup.sItemInfo[ItemCnt].ItemHeader.dwChkSum,
-							ITEMLOG_GET_ALCHMY );
+					//아이템 로그 윙 획득
+					rsRecord_ItemLog2( lpPlayInfo , 
+						TransItemGroup.sItemInfo[ItemCnt].CODE ,
+						TransItemGroup.sItemInfo[ItemCnt].ItemHeader.Head , 
+						TransItemGroup.sItemInfo[ItemCnt].ItemHeader.dwChkSum,
+						ITEMLOG_GET_ALCHMY );
 
-						ItemCnt++;
-						break;
-					}
+					ItemCnt++;
 				}
 			}
 		}
@@ -14120,74 +14054,67 @@ int rsRecvWingItem( rsPLAYINFO *lpPlayInfo , sCRAFTITEM_SERVER *pCraftItem_Serve
 		pCraftItem_Server->Result=TRUE;
 	}
 
+	sDEF_ITEMINFO *lpDefItem = nullptr;
 	if ( pCraftItem_Server->Result==TRUE && pCraftItem_Server->DesCraftItem.sItemInfo.CODE && !ErrorFlag ) {
 		//성공
 
 		if ( pCraftItem_Server->DesCraftItem.sItemInfo.ItemKindCode==ITEM_KIND_QUEST_WEAPON ) {
 			//퀘스트 유니크 무기 생성
-			for(cnt=0;cnt<DefaultItemCount;cnt++) {
-				if ( DefaultItems[cnt].Item.CODE==pCraftItem_Server->DesCraftItem.sItemInfo.CODE && DefaultItems[cnt].Item.UniqueItem==ITEM_UNIQUE_CODE_QUEST ) { 
-					CreateDefItem( &pCraftItem_Server->DesCraftItem.sItemInfo , &DefaultItems[cnt] );
-					pCraftItem_Server->DesCraftItem.sItemInfo.ItemKindCode=ITEM_KIND_QUEST_WEAPON;
-					SetChangeJob3QuestItem(&pCraftItem_Server->DesCraftItem.sItemInfo);
-					break;
-				}
+			lpDefItem = FindDefaultItem( pCraftItem_Server->DesCraftItem.sItemInfo.CODE , ITEM_UNIQUE_CODE_QUEST );
+			if ( lpDefItem ) {
+				CreateDefItem( &pCraftItem_Server->DesCraftItem.sItemInfo , lpDefItem );
+				pCraftItem_Server->DesCraftItem.sItemInfo.ItemKindCode=ITEM_KIND_QUEST_WEAPON;
+				SetChangeJob3QuestItem(&pCraftItem_Server->DesCraftItem.sItemInfo);
 			}
 		}
 		else {
-			for(cnt=0;cnt<DefaultItemCount;cnt++) {
-				if ( DefaultItems[cnt].Item.CODE==pCraftItem_Server->DesCraftItem.sItemInfo.CODE && !DefaultItems[cnt].Item.UniqueItem ) {
+			lpDefItem = FindDefaultItem( pCraftItem_Server->DesCraftItem.sItemInfo.CODE );
+			if ( lpDefItem ) {
 
-					if ( DefaultItems[cnt].sGenDay[0] && DefaultItems[cnt].sGenDay[1]>=DefaultItems[cnt].sGenDay[0] ) {
-						//아이템 발생제한 초과
-						//물약으로 대신 보낸다
-						pCraftItem_Server->DesCraftItem.sItemInfo.CODE = (sinPM1|sin04);
-						pCraftItem_Server->DesCraftItem.sItemInfo.PotionCount = 30;
+				if ( lpDefItem->sGenDay[0] && lpDefItem->sGenDay[1]>=lpDefItem->sGenDay[0] ) {
+					//아이템 발생제한 초과
+					//물약으로 대신 보낸다
+					pCraftItem_Server->DesCraftItem.sItemInfo.CODE = (sinPM1|sin04);
+					pCraftItem_Server->DesCraftItem.sItemInfo.PotionCount = 30;
 
-						///////////////////////////////////////////////////////////////////////////////////////
+					///////////////////////////////////////////////////////////////////////////////////////
 #ifdef	_TEST_SERVER
-						if ( lpPlayInfo->AdminMode ) {
-							TRANS_CHATMESSAGE	TransChatMessage;
-							wsprintf( TransChatMessage.szMessage, "오늘 발생할수 있는 아이템수를 초과했습니다(%d/%d)",
-								DefaultItems[cnt].sGenDay[1] , DefaultItems[cnt].sGenDay[0] );
+					if ( lpPlayInfo->AdminMode ) {
+						TRANS_CHATMESSAGE	TransChatMessage;
+						wsprintf( TransChatMessage.szMessage, "오늘 발생할수 있는 아이템수를 초과했습니다(%d/%d)",
+							lpDefItem->sGenDay[1] , lpDefItem->sGenDay[0] );
 
-							TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
-							TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
-							TransChatMessage.dwIP = 0;
-							TransChatMessage.dwObjectSerial = 0;
+						TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
+						TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
+						TransChatMessage.dwIP = 0;
+						TransChatMessage.dwObjectSerial = 0;
 
-							lpPlayInfo->lpsmSock->Send( (char *)&TransChatMessage , TransChatMessage.size , TRUE );
-						}
+						lpPlayInfo->lpsmSock->Send( (char *)&TransChatMessage , TransChatMessage.size , TRUE );
+					}
 #endif
-						///////////////////////////////////////////////////////////////////////////////////////
+					///////////////////////////////////////////////////////////////////////////////////////
 
-						for(cnt=0;cnt<DefaultItemCount;cnt++) {
-							if ( DefaultItems[cnt].Item.CODE==pCraftItem_Server->DesCraftItem.sItemInfo.CODE ) {
-								break;
-							}
-						}
-						if ( cnt>=DefaultItemCount )
-							return FALSE;
-					}
+					lpDefItem = FindAnyDefaultItem( pCraftItem_Server->DesCraftItem.sItemInfo.CODE );
+					if ( !lpDefItem )
+						return FALSE;
+				}
 
-					DefaultItems[cnt].sGenDay[1]++;		//아이템 발생 카운터 증가
+				lpDefItem->sGenDay[1]++;		//아이템 발생 카운터 증가
 
-					if ( (DefaultItems[cnt].Item.CODE&sinITEM_MASK1)==(sinPM1&sinITEM_MASK1) ) {
-						//물약 카운터 설정 하여 생성
-						PotionCount = pCraftItem_Server->DesCraftItem.sItemInfo.PotionCount;
-						CreateDefItem( &pCraftItem_Server->DesCraftItem.sItemInfo , &DefaultItems[cnt] ); 
-						pCraftItem_Server->DesCraftItem.sItemInfo.PotionCount = PotionCount;
+				if ( (lpDefItem->Item.CODE&sinITEM_MASK1)==(sinPM1&sinITEM_MASK1) ) {
+					//물약 카운터 설정 하여 생성
+					PotionCount = pCraftItem_Server->DesCraftItem.sItemInfo.PotionCount;
+					CreateDefItem( &pCraftItem_Server->DesCraftItem.sItemInfo , lpDefItem ); 
+					pCraftItem_Server->DesCraftItem.sItemInfo.PotionCount = PotionCount;
 
-						rsAddServerPotion( lpPlayInfo , pCraftItem_Server->DesCraftItem.sItemInfo.CODE , PotionCount );			//서버포션 기록
-					}
-					else {
-						CreateDefItem( &pCraftItem_Server->DesCraftItem.sItemInfo , &DefaultItems[cnt] , -1 ); //-1 은 특화아이템 생성
-					}
-					break;
+					rsAddServerPotion( lpPlayInfo , pCraftItem_Server->DesCraftItem.sItemInfo.CODE , PotionCount );			//서버포션 기록
+				}
+				else {
+					CreateDefItem( &pCraftItem_Server->DesCraftItem.sItemInfo , lpDefItem , -1 ); //-1 은 특화아이템 생성
 				}
 			}
 		}
-		if ( cnt<DefaultItemCount ) {
+		if ( lpDefItem ) {
 
 			//아이템 생성후 보내기
 
@@ -15572,7 +15499,7 @@ int rsCheckStgAreaItem( STG_AREA *lpStgArea , sITEMINFO	*lpItem )
 
 	if ( lpItem->CODE<sinPM1 && (lpItem->CODE&sinITEM_MASK3)>=sin08 ) {
 
-		for( cnt=0;cnt<STG_ITEM_MAX;cnt++ ) {
+		for( cnt=0;cnt<lpStgArea->ItemSlotsUsed;cnt++ ) {
 			if ( lpStgArea->StgItems[cnt].state ) {
 				if ( rsCompareItems( lpItem , &lpStgArea->StgItems[cnt].Item.ItemInfo )==TRUE ) {
 					lpStgArea->StgItems[cnt].state = 0;
@@ -17234,26 +17161,23 @@ rsPLAYINFO *FindUserFromID( char *szID )
 int CreatePresentItem( DWORD dwItemCode , STG_AREA *lpStgArea , int x, int y, int z , int count )
 {
 	psITEM			psItem;
-	int				cnt;
 	STG_ITEMS		*lpStgItem;
 
 	ZeroMemory( &psItem , sizeof(psITEM) );
 
-	for(cnt=0;cnt<DefaultItemCount;cnt++) {
-		if ( DefaultItems[cnt].Item.CODE==dwItemCode && !DefaultItems[cnt].Item.UniqueItem ) {
-			CreateDefItem( &psItem.ItemInfo , &DefaultItems[cnt] );
+	if ( sDEF_ITEMINFO *lpDefItem = FindDefaultItem( dwItemCode ) ) {
+		CreateDefItem( &psItem.ItemInfo , lpDefItem );
 
-			psItem.state = TRUE;
-			if ( (psItem.ItemInfo.CODE&sinITEM_MASK2)==(sinPM1&sinITEM_MASK2) ) {
-				psItem.ItemInfo.PotionCount = (rand()%count)+1;						//물약 갯수 
-			}
-
-			lpStgItem = lpStgArea->AddItem( &psItem , x>>FLOATNS, y>>FLOATNS, z>>FLOATNS , TRUE );
-			lpStgItem->dwCreateTime += 5000;		
-
-
-			return TRUE;
+		psItem.state = TRUE;
+		if ( (psItem.ItemInfo.CODE&sinITEM_MASK2)==(sinPM1&sinITEM_MASK2) ) {
+			psItem.ItemInfo.PotionCount = (rand()%count)+1;						//물약 갯수 
 		}
+
+		lpStgItem = lpStgArea->AddItem( &psItem , x>>FLOATNS, y>>FLOATNS, z>>FLOATNS , TRUE );
+		lpStgItem->dwCreateTime += 5000;		
+
+
+		return TRUE;
 	}
 	return FALSE;	
 }
@@ -17272,12 +17196,10 @@ int srSetPerfectItemFromCode( psITEM *lpsItem , char *szCode , int SpJobCode )
 	}
 	if ( cnt>=MAX_ITEM ) return 0;
 
-	for(cnt=0;cnt<DefaultItemCount;cnt++) {
-		if ( DefaultItems[cnt].Item.CODE==dwCode && !DefaultItems[cnt].Item.UniqueItem ) {
-			if ( !CreatePerfectItem( &lpsItem->ItemInfo , &DefaultItems[cnt] , SpJobCode ) ) return -1;
-			rsSaveCreateItemToHDD( lpsItem );
-			return 1;
-		}
+	if ( sDEF_ITEMINFO *lpDefItem = FindDefaultItem( dwCode ) ) {
+		if ( !CreatePerfectItem( &lpsItem->ItemInfo , lpDefItem , SpJobCode ) ) return -1;
+		rsSaveCreateItemToHDD( lpsItem );
+		return 1;
 	}
 	return 0;
 }
@@ -17406,23 +17328,20 @@ int rsPutItem_PointTicket( rsPLAYINFO *lpPlayInfo , int Price )
 {
 	TRANS_ITEMINFO	TransItemInfo;
 	psITEM	psItem;
-	int cnt;
 
-	for(cnt=0;cnt<DefaultItemCount;cnt++) {
-		if ( DefaultItems[cnt].Item.CODE==(sinGF1|sin01) && !DefaultItems[cnt].Item.UniqueItem ) {
-			CreateDefItem( &psItem.ItemInfo , &DefaultItems[cnt] );
+	if ( sDEF_ITEMINFO *lpDefItem = FindDefaultItem( (sinGF1|sin01) ) ) {
+		CreateDefItem( &psItem.ItemInfo , lpDefItem );
 
-			if ( lpPlayInfo->lpsmSock ) {
-				TransItemInfo.code = smTRANSCODE_PUTITEM;
-				TransItemInfo.size = sizeof(TRANS_ITEMINFO);
-				memcpy( &TransItemInfo.Item , &psItem.ItemInfo , sizeof( sITEMINFO ) );
-				TransItemInfo.Item.Price = Price;
-				ReformItem( &TransItemInfo.Item );
-				rsRegist_ItemSecCode( lpPlayInfo , &TransItemInfo , 1 );//아이템 정보송수신 구조체에 보안코드 삽입 ( 컴파일시 서버에서만 존재 )
-				lpPlayInfo->lpsmSock->Send2( (char *)&TransItemInfo , TransItemInfo.size , TRUE );
-			}
-			return TRUE;
+		if ( lpPlayInfo->lpsmSock ) {
+			TransItemInfo.code = smTRANSCODE_PUTITEM;
+			TransItemInfo.size = sizeof(TRANS_ITEMINFO);
+			memcpy( &TransItemInfo.Item , &psItem.ItemInfo , sizeof( sITEMINFO ) );
+			TransItemInfo.Item.Price = Price;
+			ReformItem( &TransItemInfo.Item );
+			rsRegist_ItemSecCode( lpPlayInfo , &TransItemInfo , 1 );//아이템 정보송수신 구조체에 보안코드 삽입 ( 컴파일시 서버에서만 존재 )
+			lpPlayInfo->lpsmSock->Send2( (char *)&TransItemInfo , TransItemInfo.size , TRUE );
 		}
+		return TRUE;
 	}
 
 	return TRUE;
@@ -17446,14 +17365,12 @@ int rsCheck_ChageJob( rsPLAYINFO *lpPlayInfo , int NewCnageJob )
 				return FALSE;
 		}
 
-		for(cnt=0;cnt<DefaultItemCount;cnt++) {
-			if ( DefaultItems[cnt].Item.CODE==dwItemCode ) {
-				CreateDefItem( &psItem.ItemInfo , &DefaultItems[cnt] );
-				psItem.ItemInfo.ItemKindCode = ITEM_KIND_QUEST_WEAPON;
-				ReformItem( &psItem.ItemInfo );
-				//아이템 특정 유저의 인벤토리보냄
-				return rsPutItem2( lpPlayInfo , &psItem.ItemInfo );
-			}
+		if ( sDEF_ITEMINFO *lpDefItem = FindAnyDefaultItem( dwItemCode ) ) {
+			CreateDefItem( &psItem.ItemInfo , lpDefItem );
+			psItem.ItemInfo.ItemKindCode = ITEM_KIND_QUEST_WEAPON;
+			ReformItem( &psItem.ItemInfo );
+			//아이템 특정 유저의 인벤토리보냄
+			return rsPutItem2( lpPlayInfo , &psItem.ItemInfo );
 		}
 
 	}
@@ -17467,21 +17384,18 @@ int rsPutItem( rsPLAYINFO *lpPlayInfo , DWORD dwItemCode )
 {
 	TRANS_ITEMINFO	TransItemInfo;
 	psITEM	psItem;
-	int cnt;
 
-	for(cnt=0;cnt<DefaultItemCount;cnt++) {
-		if ( DefaultItems[cnt].Item.CODE==dwItemCode && !DefaultItems[cnt].Item.UniqueItem ) {
-			CreateDefItem( &psItem.ItemInfo , &DefaultItems[cnt] );
+	if ( sDEF_ITEMINFO *lpDefItem = FindDefaultItem( dwItemCode ) ) {
+		CreateDefItem( &psItem.ItemInfo , lpDefItem );
 
-			if ( lpPlayInfo->lpsmSock ) {
-				TransItemInfo.code = smTRANSCODE_PUTITEM;
-				TransItemInfo.size = sizeof(TRANS_ITEMINFO);
-				memcpy( &TransItemInfo.Item , &psItem.ItemInfo , sizeof( sITEMINFO ) );
-				rsRegist_ItemSecCode( lpPlayInfo , &TransItemInfo , 1 );//아이템 정보송수신 구조체에 보안코드 삽입 ( 컴파일시 서버에서만 존재 )
-				lpPlayInfo->lpsmSock->Send2( (char *)&TransItemInfo , TransItemInfo.size , TRUE );
-			}
-			return TRUE;
+		if ( lpPlayInfo->lpsmSock ) {
+			TransItemInfo.code = smTRANSCODE_PUTITEM;
+			TransItemInfo.size = sizeof(TRANS_ITEMINFO);
+			memcpy( &TransItemInfo.Item , &psItem.ItemInfo , sizeof( sITEMINFO ) );
+			rsRegist_ItemSecCode( lpPlayInfo , &TransItemInfo , 1 );//아이템 정보송수신 구조체에 보안코드 삽입 ( 컴파일시 서버에서만 존재 )
+			lpPlayInfo->lpsmSock->Send2( (char *)&TransItemInfo , TransItemInfo.size , TRUE );
 		}
+		return TRUE;
 	}
 
 	return TRUE;
@@ -17492,7 +17406,6 @@ int rsPutItem( rsPLAYINFO *lpPlayInfo , DWORD dwItemCode , int spJobCode )
 {
 	TRANS_ITEMINFO	TransItemInfo;
 	psITEM	psItem;
-	int cnt;
 	int JobCodeItem = 0;
 	int PotionCount = 0;
 
@@ -17506,21 +17419,19 @@ int rsPutItem( rsPLAYINFO *lpPlayInfo , DWORD dwItemCode , int spJobCode )
 	}
 
 
-	for(cnt=0;cnt<DefaultItemCount;cnt++) {
-		if ( DefaultItems[cnt].Item.CODE==dwItemCode && !DefaultItems[cnt].Item.UniqueItem ) {
-			CreateDefItem( &psItem.ItemInfo , &DefaultItems[cnt] , JobCodeItem );
+	if ( sDEF_ITEMINFO *lpDefItem = FindDefaultItem( dwItemCode ) ) {
+		CreateDefItem( &psItem.ItemInfo , lpDefItem , JobCodeItem );
 
-			psItem.ItemInfo.PotionCount = PotionCount;		//물약 카운터 설정 (물약인 경우만 해당)
+		psItem.ItemInfo.PotionCount = PotionCount;		//물약 카운터 설정 (물약인 경우만 해당)
 
-			if ( lpPlayInfo->lpsmSock ) {
-				TransItemInfo.code = smTRANSCODE_PUTITEM;
-				TransItemInfo.size = sizeof(TRANS_ITEMINFO);
-				memcpy( &TransItemInfo.Item , &psItem.ItemInfo , sizeof( sITEMINFO ) );
-				rsRegist_ItemSecCode( lpPlayInfo , &TransItemInfo , 1 );//아이템 정보송수신 구조체에 보안코드 삽입 ( 컴파일시 서버에서만 존재 )
-				lpPlayInfo->lpsmSock->Send2( (char *)&TransItemInfo , TransItemInfo.size , TRUE );
-			}
-			return TRUE;
+		if ( lpPlayInfo->lpsmSock ) {
+			TransItemInfo.code = smTRANSCODE_PUTITEM;
+			TransItemInfo.size = sizeof(TRANS_ITEMINFO);
+			memcpy( &TransItemInfo.Item , &psItem.ItemInfo , sizeof( sITEMINFO ) );
+			rsRegist_ItemSecCode( lpPlayInfo , &TransItemInfo , 1 );//아이템 정보송수신 구조체에 보안코드 삽입 ( 컴파일시 서버에서만 존재 )
+			lpPlayInfo->lpsmSock->Send2( (char *)&TransItemInfo , TransItemInfo.size , TRUE );
 		}
+		return TRUE;
 	}
 
 	return TRUE;
@@ -17531,7 +17442,6 @@ int rsPutItemUnique( rsPLAYINFO *lpPlayInfo , DWORD dwItemCode , int spJobCode ,
 {
 	TRANS_ITEMINFO	TransItemInfo;
 	psITEM	psItem;
-	int cnt;
 	int JobCodeItem = 0;
 	int PotionCount = 0;
 
@@ -17545,34 +17455,24 @@ int rsPutItemUnique( rsPLAYINFO *lpPlayInfo , DWORD dwItemCode , int spJobCode ,
 	}
 
 
-	for(cnt=0;cnt<DefaultItemCount;cnt++) {
-		if ( DefaultItems[cnt].Item.CODE==dwItemCode && DefaultItems[cnt].Item.UniqueItem==dwUniqueCode ) {
-			CreateDefItem( &psItem.ItemInfo , &DefaultItems[cnt] , JobCodeItem );
+	if ( sDEF_ITEMINFO *lpDefItem = FindDefaultItem( dwItemCode , dwUniqueCode ) ) {
+		CreateDefItem( &psItem.ItemInfo , lpDefItem , JobCodeItem );
 
-			psItem.ItemInfo.PotionCount = PotionCount;		//물약 카운터 설정 (물약인 경우만 해당)
+		psItem.ItemInfo.PotionCount = PotionCount;		//물약 카운터 설정 (물약인 경우만 해당)
 
-			if ( lpPlayInfo->lpsmSock ) {
-				TransItemInfo.code = smTRANSCODE_PUTITEM;
-				TransItemInfo.size = sizeof(TRANS_ITEMINFO);
-				memcpy( &TransItemInfo.Item , &psItem.ItemInfo , sizeof( sITEMINFO ) );
-				rsRegist_ItemSecCode( lpPlayInfo , &TransItemInfo , 1 );//아이템 정보송수신 구조체에 보안코드 삽입 ( 컴파일시 서버에서만 존재 )
-				lpPlayInfo->lpsmSock->Send2( (char *)&TransItemInfo , TransItemInfo.size , TRUE );
-			}
-			return TRUE;
+		if ( lpPlayInfo->lpsmSock ) {
+			TransItemInfo.code = smTRANSCODE_PUTITEM;
+			TransItemInfo.size = sizeof(TRANS_ITEMINFO);
+			memcpy( &TransItemInfo.Item , &psItem.ItemInfo , sizeof( sITEMINFO ) );
+			rsRegist_ItemSecCode( lpPlayInfo , &TransItemInfo , 1 );//아이템 정보송수신 구조체에 보안코드 삽입 ( 컴파일시 서버에서만 존재 )
+			lpPlayInfo->lpsmSock->Send2( (char *)&TransItemInfo , TransItemInfo.size , TRUE );
 		}
+		return TRUE;
 	}
 
 	return TRUE;
 }
 
-
-static sDEF_ITEMINFO *FindDefaultItem( DWORD dwItemCode )
-{
-	for( int cnt=0;cnt<DefaultItemCount;cnt++ ) {
-		if ( DefaultItems[cnt].Item.CODE==dwItemCode && !DefaultItems[cnt].Item.UniqueItem ) return &DefaultItems[cnt];
-	}
-	return nullptr;
-}
 
 // Sends the perfect item (CreatePerfectItem) with the spec of job code SpJobCode, or none (0).
 sDEF_ITEMINFO *rsPutPerfectItem( rsPLAYINFO *lpPlayInfo , DWORD dwItemCode , int SpJobCode = 0 )
@@ -29662,11 +29562,20 @@ static void rsSendTalaria( rsPLAYINFO *lpPlayInfo , int state )
 	if ( lpPlayInfo->lpsmSock ) lpPlayInfo->lpsmSock->Send2( (char *)&command , command.size , TRUE );
 }
 
+// The earliest end of a running Talaria; rsUpdateTalaria scans the players only once it is due.
+static Priston::NextDeadline rsTalariaEnd;
+
 void rsUpdateTalaria()
 {
+	if ( !rsTalariaEnd.Due( dwPlayServTime ) ) return;
+	rsTalariaEnd.Reset();
 	for ( int cnt=0 ; cnt<CONNECTMAX ; cnt++ ) {
 		rsPLAYINFO *lpPlayInfo = &rsPlayInfo[cnt];
-		if ( !lpPlayInfo->dwSkill_Talaria_Time || lpPlayInfo->dwSkill_Talaria_Time>dwPlayServTime ) continue;
+		if ( !lpPlayInfo->dwSkill_Talaria_Time ) continue;
+		if ( lpPlayInfo->dwSkill_Talaria_Time>dwPlayServTime ) {
+			rsTalariaEnd.Add( lpPlayInfo->dwSkill_Talaria_Time );
+			continue;
+		}
 		rsSendTalaria( lpPlayInfo , 2 );
 		lpPlayInfo->dwSkill_Talaria_Time = 0;
 		lpPlayInfo->dwSkill_Talaria_Param = 0;
@@ -30016,6 +29925,7 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 			lpPlayInfo2 = lpTransCommand->SParam ? srFindUserFromSerial( lpTransCommand->SParam ) : lpPlayInfo;
 			if ( !lpPlayInfo2 || (lpPlayInfo2!=lpPlayInfo && lpPlayInfo2->dwSkill_Talaria_Time>=dwPlayServTime) ) break;
 			lpPlayInfo2->dwSkill_Talaria_Time = dwPlayServTime+SkillLevels<SKILL_TALARIA, SkillColumn::Time>()[point]*1000;
+			rsTalariaEnd.Add( lpPlayInfo2->dwSkill_Talaria_Time );
 			lpPlayInfo2->dwSkill_Talaria_Param = point+1;
 			rsSendTalaria( lpPlayInfo2 , 1 );
 			break;
@@ -34440,28 +34350,23 @@ int rsPutItem_TreasureBox( rsPLAYINFO *lpPlayInfo, DWORD Code)
 	if((Code & sinITEM_MASK2) == sinSP1 )
 	{
 
-		for(int j=0 ; j < DefaultItemCount ; j++)
-		{ 
-
-			if( ItemCode[nClass][CodeCount] == DefaultItems[j].Item.CODE )
-			{	
-				CreateDefItem( &psItem.ItemInfo , &DefaultItems[j] );
-				if( CodeCount == 0 )
-				{
-					psItem.ItemInfo.PotionCount = 10;
-				}
-				if ( lpPlayInfo->lpsmSock )
-				{
-					TransItemInfo.code = smTRANSCODE_PUTITEM;
-					TransItemInfo.size = sizeof(TRANS_ITEMINFO);
-					memcpy( &TransItemInfo.Item , &psItem.ItemInfo , sizeof( sITEMINFO ) );
-					//TransItemInfo.Item.Price = Price;
-					ReformItem( &TransItemInfo.Item );
-					rsRegist_ItemSecCode( lpPlayInfo , &TransItemInfo , 1 );//아이템 정보송수신 구조체에 보안코드 삽입 ( 컴파일시 서버에서만 존재 )
-					lpPlayInfo->lpsmSock->Send2( (char *)&TransItemInfo , TransItemInfo.size , TRUE );
-				}
-				return TRUE;
+		if ( sDEF_ITEMINFO *lpDefItem = FindAnyDefaultItem( ItemCode[nClass][CodeCount] ) ) {
+			CreateDefItem( &psItem.ItemInfo , lpDefItem );
+			if( CodeCount == 0 )
+			{
+				psItem.ItemInfo.PotionCount = 10;
 			}
+			if ( lpPlayInfo->lpsmSock )
+			{
+				TransItemInfo.code = smTRANSCODE_PUTITEM;
+				TransItemInfo.size = sizeof(TRANS_ITEMINFO);
+				memcpy( &TransItemInfo.Item , &psItem.ItemInfo , sizeof( sITEMINFO ) );
+				//TransItemInfo.Item.Price = Price;
+				ReformItem( &TransItemInfo.Item );
+				rsRegist_ItemSecCode( lpPlayInfo , &TransItemInfo , 1 );//아이템 정보송수신 구조체에 보안코드 삽입 ( 컴파일시 서버에서만 존재 )
+				lpPlayInfo->lpsmSock->Send2( (char *)&TransItemInfo , TransItemInfo.size , TRUE );
+			}
+			return TRUE;
 		}
 	}
 	return TRUE;
@@ -34511,28 +34416,23 @@ int rsPutItem_CapsuleItem( rsPLAYINFO *lpPlayInfo, DWORD Code )
 	if((Code & sinITEM_MASK2) == sinSP1 )
 	{
 
-		for(int j=0 ; j < DefaultItemCount ; j++)
-		{ 
-
-			if( ItemCode[nClass][CodeCount] == DefaultItems[j].Item.CODE )
-			{	
-				CreateDefItem( &psItem.ItemInfo , &DefaultItems[j] );
-				if( CodeCount == 10 || CodeCount == 11) // 박재원 - 물약이 셋팅되어 있는 배열의 인덱스를 설정한다. 
-				{
-					psItem.ItemInfo.PotionCount = 30;
-				}
-
-				if ( lpPlayInfo->lpsmSock )
-				{
-					TransItemInfo.code = smTRANSCODE_PUTITEM;
-					TransItemInfo.size = sizeof(TRANS_ITEMINFO);
-					memcpy( &TransItemInfo.Item , &psItem.ItemInfo , sizeof( sITEMINFO ) );
-					ReformItem( &TransItemInfo.Item );
-					rsRegist_ItemSecCode( lpPlayInfo , &TransItemInfo , 1 );//아이템 정보송수신 구조체에 보안코드 삽입 ( 컴파일시 서버에서만 존재 )
-					lpPlayInfo->lpsmSock->Send2( (char *)&TransItemInfo , TransItemInfo.size , TRUE );
-				}
-				return TRUE;
+		if ( sDEF_ITEMINFO *lpDefItem = FindAnyDefaultItem( ItemCode[nClass][CodeCount] ) ) {
+			CreateDefItem( &psItem.ItemInfo , lpDefItem );
+			if( CodeCount == 10 || CodeCount == 11) // 박재원 - 물약이 셋팅되어 있는 배열의 인덱스를 설정한다. 
+			{
+				psItem.ItemInfo.PotionCount = 30;
 			}
+
+			if ( lpPlayInfo->lpsmSock )
+			{
+				TransItemInfo.code = smTRANSCODE_PUTITEM;
+				TransItemInfo.size = sizeof(TRANS_ITEMINFO);
+				memcpy( &TransItemInfo.Item , &psItem.ItemInfo , sizeof( sITEMINFO ) );
+				ReformItem( &TransItemInfo.Item );
+				rsRegist_ItemSecCode( lpPlayInfo , &TransItemInfo , 1 );//아이템 정보송수신 구조체에 보안코드 삽입 ( 컴파일시 서버에서만 존재 )
+				lpPlayInfo->lpsmSock->Send2( (char *)&TransItemInfo , TransItemInfo.size , TRUE );
+			}
+			return TRUE;
 		}
 	}
 	return TRUE;

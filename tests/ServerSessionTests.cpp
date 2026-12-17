@@ -241,14 +241,19 @@ void TestPayments()
     // class, with the client's formula and no castle tax.
     Require(Fees::Repair(10000, 50, 100) == 468 && Fees::Repair(10000, 100, 100) == 0 && Fees::Repair(10000, 0, 100) == 928,
         "the repair formula changed");
-    auto definition = std::make_unique<sDEF_ITEMINFO>();
-    std::memset(definition.get(), 0, sizeof(sDEF_ITEMINFO));
-    definition->Item.CODE = sinWA1 | sin05;
-    definition->Item.Price = 10000;
+    // A unique definition of the same code comes first and carries another price; the ordinary one is priced.
+    auto definitions = std::make_unique<sDEF_ITEMINFO[]>(2);
+    std::memset(definitions.get(), 0, sizeof(sDEF_ITEMINFO) * 2);
+    definitions[0].Item.CODE = sinWA1 | sin05;
+    definitions[0].Item.Price = 500;
+    definitions[0].Item.UniqueItem = ITEM_UNIQUE_CODE_QUEST;
+    definitions[1].Item.CODE = sinWA1 | sin05;
+    definitions[1].Item.Price = 10000;
     sDEF_ITEMINFO* const savedItems = DefaultItems;
     const int savedCount = DefaultItemCount;
-    DefaultItems = definition.get();
-    DefaultItemCount = 1;
+    DefaultItems = definitions.get();
+    DefaultItemCount = 2;
+    rsIndexDefaultItems();
     const auto repair = [&](DWORD code, int price, int durability, int maxDurability) {
         smTRANS_COMMAND command{};
         command.WParam = static_cast<int>(Fees::Payment::Repair);
@@ -265,6 +270,7 @@ void TestPayments()
     rsBlessCastle.Tax = savedTax;
     DefaultItems = savedItems;
     DefaultItemCount = savedCount;
+    rsIndexDefaultItems();
     Require(repaired, "a repair was not charged from the item's definition");
     Require(forged, "a repair with a forged price, an unknown item or a durability past its maximum was charged");
 
