@@ -83,6 +83,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | A6 | `5628d7e` | Sequências de blend aditivo/multiplicativo sem escrita de profundidade desenham uma vez por estado (DrawCommutativeRun); 1000 sprites 788→6 draws, gravação 3,3→2,3 ms; alpha mantém a ordem |
 | A7 | `1372d50` | Script Lua roda uma vez, chamadas Lua* gravadas e reproduzidas nos disparos seguintes sem ler/compilar (0,15→0,01 ms; 4,9 ms a frio) |
 | A8 | `218a1a2` | Índice nome→script (2,7→0,11 µs) e TraceRing no lugar de std::list (1000 trilhas 31,5→3,6 µs/quadro); compilação única medida (11,7 µs, pior 44 µs) e não feita, os picos de 1-5 ms são leituras de textura (L6) |
+| A9 | `2750bf2` | UiDrawList com um vetor de vértices e fusão de comandos de mesmo estado (2000 quads 1,13→0,95 ms); caixas de info de item/skill em 9 quads com borda inteira repetida (dsDrawTexBox), mesmos pixels |
 
 ## 1. Decisões do dono
 
@@ -196,7 +197,7 @@ aparece (bloqueio do depth prepass), cascata do meio alternada (só acima de 125
 | A6 | **Feito** (`5628d7e`). Sprites de efeito agrupados por material e blend (hoje um ciclo de geometria e um draw por sprite) | ~1 ms | M |
 | A7 | **Feito** (`1372d50`). Efeitos Lua executados uma vez em protótipo (hoje relidos e compilados a cada disparo) | 0,1-0,5 ms por disparo | M |
 | A8 | **Feito** (`218a1a2`). Emissor: mapa nome→script, script compilado uma vez, anel no lugar de `std::list` | picos de 1-5 ms | M/G |
-| A9 | HUD: um vetor de vértices por `UiDrawList`, fusão de comandos, caixas desenhadas por borda inteira | alocação por quad | P/M |
+| A9 | **Feito** (`2750bf2`). HUD: um vetor de vértices por `UiDrawList`, fusão de comandos, caixas desenhadas por borda inteira | alocação por quad | P/M |
 | A10 | Chat em cache por mensagem; 17 sessões de DC vazias por quadro; pools de efeito com lista de vivos; Shield Strike criado no tick | CPU | P/M |
 | A11 | `chrOtherPlayer[1024]`: bitmap de ocupação e mapa serial→slot; `srTransBuff`/`PlayBuff` fora do struct | 0,1-0,5 ms | M |
 | A12 | Limitador de quadros: dormir até 1 ms antes e girar o resto (Etervale `15bebf6`) | precisão | P |
