@@ -16,6 +16,7 @@
 #include "network/transport/smwsock.h"
 #include "game/actors/character.h"
 #include "app/playmain.h"
+#include "network/dispatch/netplay.h"
 #include "presentation/actors/ActorRenderSupport.h"
 #include "assets/models/PatternCache.h"
 #include "app/sinLinkHeader.h"
@@ -375,6 +376,73 @@ void ShownPoseReuse()
         "A speaking actor held its sampling");
 }
 
+std::vector<int> OccupiedSlots()
+{
+    std::vector<int> slots;
+    for (int slot = Priston::Actors::ActorSlots::Next(0); slot < OTHER_PLAYER_MAX;
+        slot = Priston::Actors::ActorSlots::Next(slot + 1))
+        slots.push_back(slot);
+    return slots;
+}
+
+// The other actors' occupied slots follow every change of their Flag (assignment, Init, Close, an actor copied in),
+// lookups by serial find live actors through the cache and past a reused slot, and an actor's buffers copy with it.
+void ActorSlotsFollowFlags()
+{
+    for (int slot = 0; slot < OTHER_PLAYER_MAX; ++slot)
+        RequireActor(!chrOtherPlayer[slot].Flag, "Actor slot fixture requires an empty array");
+    RequireActor(OccupiedSlots().empty() && Priston::Actors::ActorSlots::NextFree(0) == 0,
+        "An empty array reported occupied slots");
+    std::vector<int> expected;
+    unsigned state = 7;
+    for (int step = 0; step < 3000; ++step)
+    {
+        state = state * 1103515245u + 12345u;
+        const int slot = static_cast<int>((state >> 8) % OTHER_PLAYER_MAX);
+        smCHAR &actor = chrOtherPlayer[slot];
+        switch ((state >> 20) % 4)
+        {
+        case 0: actor.Flag = TRUE; break;
+        case 1: actor.Flag = FALSE; break;
+        case 2: actor.Init(); break;
+        default: actor.Flag = chrOtherPlayer[(slot * 7 + 3) % OTHER_PLAYER_MAX].Flag; break;
+        }
+    }
+    for (int slot = 0; slot < OTHER_PLAYER_MAX; ++slot)
+        if (chrOtherPlayer[slot].Flag) expected.push_back(slot);
+    RequireActor(OccupiedSlots() == expected, "The occupied slots differ from the actors' Flags");
+    int firstFree = 0;
+    while (firstFree < OTHER_PLAYER_MAX && chrOtherPlayer[firstFree].Flag) ++firstFree;
+    RequireActor(Priston::Actors::ActorSlots::NextFree(0) == firstFree, "The first free slot differs from the Flags");
+    for (int slot = 0; slot < OTHER_PLAYER_MAX; ++slot) chrOtherPlayer[slot].Flag = FALSE;
+    RequireActor(OccupiedSlots().empty(), "Clearing every Flag left occupied slots");
+
+    chrOtherPlayer[40].Flag = TRUE;
+    chrOtherPlayer[40].dwObjectSerial = 0x1234;
+    RequireActor(FindAutoPlayer(0x1234) == &chrOtherPlayer[40] && FindAutoPlayer(0x1234) == &chrOtherPlayer[40],
+        "A live actor was not found by its serial");
+    chrOtherPlayer[40].dwObjectSerial = 0x5678;
+    chrOtherPlayer[9].Flag = TRUE;
+    chrOtherPlayer[9].dwObjectSerial = 0x1234;
+    RequireActor(FindAutoPlayer(0x1234) == &chrOtherPlayer[9] && FindAutoPlayer(0x5678) == &chrOtherPlayer[40],
+        "A serial's cached slot was taken after it changed hands");
+    chrOtherPlayer[9].Close();
+    RequireActor(!FindAutoPlayer(0x1234) && !OccupiedSlots().empty() && OccupiedSlots().front() == 40,
+        "A closed actor was still found, or its slot stayed occupied");
+
+    smCHAR &copyTarget = chrOtherPlayer[41];
+    chrOtherPlayer[40].PlayBuff[3].frame = 77;
+    chrOtherPlayer[40].srTransBuff[5] = 'x';
+    copyTarget = chrOtherPlayer[40];
+    chrOtherPlayer[40].PlayBuff[3].frame = 78;
+    RequireActor(copyTarget.Flag && OccupiedSlots() == std::vector<int>{40, 41} && copyTarget.PlayBuff[3].frame == 77 &&
+        copyTarget.srTransBuff[5] == 'x' && static_cast<smPLAYBUFF *>(copyTarget.PlayBuff) !=
+        static_cast<smPLAYBUFF *>(chrOtherPlayer[40].PlayBuff), "An actor copied in shared its buffers or slot state");
+    chrOtherPlayer[40].Close();
+    copyTarget.Close();
+    RequireActor(OccupiedSlots().empty(), "Closing the actors left occupied slots");
+}
+
 // Shield Strike's glow is emitted by the tick, once a tick, while a shown user holds the shield in the skill's motion.
 void ShieldStrikeEmittedByTick()
 {
@@ -471,6 +539,7 @@ int RunActorModelTests()
     ShownPoseReuse();
     ParallelEvaluationMatchesDraw();
     ShieldStrikeEmittedByTick();
+    ActorSlotsFollowFlags();
     const auto model = ActorModel(2);
     auto actor = std::make_unique<smCHAR>();
     actor->OnStageField = -1;

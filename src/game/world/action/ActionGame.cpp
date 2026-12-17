@@ -315,7 +315,7 @@ smCHAR *agFindAttack()
 
 	int lpSelRange = AttackRange;
 
-	for( cnt=0;cnt<OTHER_PLAYER_MAX;cnt++) { 
+	for( cnt=Priston::Actors::ActorSlots::Next(0);cnt<OTHER_PLAYER_MAX;cnt=Priston::Actors::ActorSlots::Next(cnt+1)) { 
 		if ( chrOtherPlayer[cnt].Flag && chrOtherPlayer[cnt].DisplayFlag &&
 			chrOtherPlayer[cnt].MotionInfo->State!=CHRMOTION_STATE_DEAD &&
 			chrOtherPlayer[cnt].smCharInfo.State!=smCHAR_STATE_USER && chrOtherPlayer[cnt].RendSucess  &&
@@ -366,7 +366,7 @@ smCHAR *agFindUser()
 
 	int lpSelRange = AttackRange;
 
-	for( cnt=0;cnt<OTHER_PLAYER_MAX;cnt++) { 
+	for( cnt=Priston::Actors::ActorSlots::Next(0);cnt<OTHER_PLAYER_MAX;cnt=Priston::Actors::ActorSlots::Next(cnt+1)) { 
 		if ( chrOtherPlayer[cnt].Flag && chrOtherPlayer[cnt].DisplayFlag &&
 			chrOtherPlayer[cnt].MotionInfo->State!=CHRMOTION_STATE_DEAD &&
 			chrOtherPlayer[cnt].RendSucess  &&

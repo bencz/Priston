@@ -50,9 +50,9 @@ void ForEachActor( Visit visit )
 {
 	if ( lpCurPlayer && lpCurPlayer->Flag )
 		visit( *lpCurPlayer );
-	for ( smCHAR &actor : chrOtherPlayer )
-		if ( actor.Flag && &actor!=lpCurPlayer )
-			visit( actor );
+	for ( int slot=Priston::Actors::ActorSlots::Next( 0 );slot<OTHER_PLAYER_MAX;slot=Priston::Actors::ActorSlots::Next( slot+1 ) )
+		if ( chrOtherPlayer[slot].Flag && &chrOtherPlayer[slot]!=lpCurPlayer )
+			visit( chrOtherPlayer[slot] );
 }
 
 int Between( int from , int to , float share )

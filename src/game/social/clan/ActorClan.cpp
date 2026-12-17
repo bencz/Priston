@@ -51,7 +51,7 @@ int UpdateCastleMasterClan( DWORD dwMasterClan )
 
 	SetClanMaster_Player(dwMasterClan);
 
-	for( cnt=0;cnt<OTHER_PLAYER_MAX;cnt++ ) {
+	for( cnt=Priston::Actors::ActorSlots::Next(0);cnt<OTHER_PLAYER_MAX;cnt=Priston::Actors::ActorSlots::Next(cnt+1)) {
 		if ( chrOtherPlayer[cnt].Flag && chrOtherPlayer[cnt].dwObjectSerial ) {
 			if ( chrOtherPlayer[cnt].smCharInfo.ClassClan && GetClanCode(chrOtherPlayer[cnt].smCharInfo.ClassClan)==dwMasterClan )
 				lpCurPlayer->Clan_CastleMasterFlag = TRUE;

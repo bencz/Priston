@@ -568,7 +568,7 @@ smCHAR *CheckOtherPlayPosi( int x, int y, int z )
 	if ( ServerMode )
 		return Serv_CheckOtherPlayPosi( x,y,z );
 
-	for( cnt=0;cnt<OTHER_PLAYER_MAX;cnt++) {
+	for( cnt=Priston::Actors::ActorSlots::Next(0);cnt<OTHER_PLAYER_MAX;cnt=Priston::Actors::ActorSlots::Next(cnt+1)) {
 		if ( chrOtherPlayer[cnt].Flag && chrOtherPlayer[cnt].smCharInfo.Life[0]>0 && 
 			(chrOtherPlayer[cnt].dwLastTransTime+DISPLAY_TRANS_TIME_OVER)>dwPlayTime ) {
 			if ( (y-16*fONE)<chrOtherPlayer[cnt].pY && (y+16*fONE)>chrOtherPlayer[cnt].pY ) {
@@ -2175,7 +2175,7 @@ int	RequestPartyPlayers( smCHAR	*lpChar )
 	}
 	else {
 		//전체 캐릭을 검사하여 적용
-		for( cnt2=0;cnt2<OTHER_PLAYER_MAX;cnt2++) {
+		for( cnt2=Priston::Actors::ActorSlots::Next(0);cnt2<OTHER_PLAYER_MAX;cnt2=Priston::Actors::ActorSlots::Next(cnt2+1)) {
 			if ( chrOtherPlayer[cnt2].Flag && chrOtherPlayer[cnt2].dwObjectSerial ) {
 				chrOtherPlayer[cnt2].PartyFlag = FALSE;
 				for(cnt=0;cnt<InterfaceParty.PartyMemberCount;cnt++) {

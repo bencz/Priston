@@ -130,8 +130,9 @@ void EvaluateShownActors()
         shown.push_back({&actor, actor.ShownAngle(), actor.ShownAnimationInterval(dx * dx + dy * dy + dz * dz)});
     };
     if (lpCurPlayer) add(*lpCurPlayer);
-    for (smCHAR &actor : chrOtherPlayer)
-        if (&actor != lpCurPlayer) add(actor);
+    for (int slot = Priston::Actors::ActorSlots::Next(0); slot < OTHER_PLAYER_MAX;
+        slot = Priston::Actors::ActorSlots::Next(slot + 1))
+        if (&chrOtherPlayer[slot] != lpCurPlayer) add(chrOtherPlayer[slot]);
     // A pose that fails here fails again in its Draw, which reports it.
     Priston::Jobs::JobSystem::Instance().ParallelFor(shown.size(), [](std::size_t index) {
         try { shown[index].actor->EvaluateModels(shown[index].angle, shown[index].interval); }

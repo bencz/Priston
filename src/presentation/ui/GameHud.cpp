@@ -248,7 +248,7 @@ int DrawGameState()
 
 	ChatMsgSortCnt = 0;
 
-	for( cnt=0;cnt<OTHER_PLAYER_MAX;cnt++) 
+	for( cnt=Priston::Actors::ActorSlots::Next(0);cnt<OTHER_PLAYER_MAX;cnt=Priston::Actors::ActorSlots::Next(cnt+1))
 	{
 		// The enlarged conversation portrait owns the NPC name presentation.
 		if ( DispEachMode && chrOtherPlayer[cnt].smCharInfo.State==smCHAR_STATE_NPC )
@@ -674,7 +674,7 @@ int DrawGameState()
 		const int debugBottom = WinSizeY > 16 ? WinSizeY - 16 : WinSizeY;
 		LineY = debugY + 2;
 		const int playerX = WinSizeX > 221 ? WinSizeX - 221 : debugX;
-		for (i = 0; i < OTHER_PLAYER_MAX; i++)
+		for( i=Priston::Actors::ActorSlots::Next(0);i<OTHER_PLAYER_MAX;i=Priston::Actors::ActorSlots::Next(i+1))
 		{
 			if (chrOtherPlayer[i].Flag && chrOtherPlayer[i].BodyModel &&
 				chrOtherPlayer[i].smCharInfo.State == smCHAR_STATE_USER)
@@ -693,7 +693,7 @@ int DrawGameState()
 		int MonCharBuff[OTHER_PLAYER_MAX];
 		int MonCharCnt = 0;
 		int MonCnt;
-		for (i = 0; i < OTHER_PLAYER_MAX; i++)
+		for( i=Priston::Actors::ActorSlots::Next(0);i<OTHER_PLAYER_MAX;i=Priston::Actors::ActorSlots::Next(i+1))
 		{
 			if (chrOtherPlayer[i].Flag && chrOtherPlayer[i].BodyModel &&
 				chrOtherPlayer[i].smCharInfo.State != smCHAR_STATE_USER)

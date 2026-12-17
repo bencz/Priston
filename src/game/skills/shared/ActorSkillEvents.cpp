@@ -1003,7 +1003,7 @@ int smCHAR::EventSkill()
 			ddist *= ddist;
 
 			//파티원들 힐링 이펙트
-			for( cnt=0;cnt<OTHER_PLAYER_MAX;cnt++ ) {
+			for( cnt=Priston::Actors::ActorSlots::Next(0);cnt<OTHER_PLAYER_MAX;cnt=Priston::Actors::ActorSlots::Next(cnt+1)) {
 				if ( chrOtherPlayer[cnt].Flag && chrOtherPlayer[cnt].dwObjectSerial && 
 					chrOtherPlayer[cnt].smCharInfo.State==smCHAR_STATE_USER &&
 					chrOtherPlayer[cnt].PartyFlag && 

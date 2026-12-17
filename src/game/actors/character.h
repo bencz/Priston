@@ -6,6 +6,7 @@
 
 #include "assets/models/PatternCache.h"
 #include "game/actors/RemotePlayback.h"
+#include "game/actors/ActorSlots.h"
 #include <optional>
 namespace Priston::Assets { struct CharacterModel; }
 
@@ -177,7 +178,7 @@ public:
 	int		AttackIce{};			//얼음 공격 받음
 
 	
-	int		Flag{};
+	Priston::Actors::ActorFlag	Flag;
 	int		pX{},pY{},pZ{};		// 좌표
 	int		AttackX{},AttackY{},AttackZ{};		// 좌표
 	int		PHeight{};		// 바닥 높이 좌표
@@ -284,7 +285,7 @@ public:
 	DWORD	dwTradeMsgCode{};			//상점 메세지 코드
 
 
-	char	srTransBuff[TRANS_BUFF_SIZE]{};	//전송할 데이타 대기용 버퍼
+	Priston::Actors::ActorBuffer<char, TRANS_BUFF_SIZE>	srTransBuff;	//전송할 데이타 대기용 버퍼
 	int		srTransBuffSize{};				//전송할 데이타 대기용 버퍼 크기
 
 	//통신 관련
@@ -299,7 +300,7 @@ public:
 	int		TransLevel{};				//통신의 중요 단계
 	int		TransDelayMax{};			//통신 지연 최대치 ( 이시간을 넘으면 재시도 )
 
-	smPLAYBUFF	PlayBuff[PLAYBUFF_SIZE]{};	//플레이 진행 상황을 버퍼에 저장하여 통신시 버퍼링함
+	Priston::Actors::ActorBuffer<smPLAYBUFF, PLAYBUFF_SIZE>	PlayBuff;	//플레이 진행 상황을 버퍼에 저장하여 통신시 버퍼링함
 	int		PlayBuffCnt{};					//PlayBuff 의 카운터
 	Priston::Game::RemotePlaybackPace	PlaybackPace{};
 	smPLAYBUFF	PlayHeldKey{};				// the last packet's last key, played once the next packet links on to it
