@@ -125,7 +125,7 @@ def main():
                   "capturedVertexBytes", "uiTextureBytes", "actorPrepareMs", "actorCaptureMs",
                   "testedBatches", "rejectedBatches", "pointLightsTested", "pointLightsSelected",
                   "pointShadowCandidates", "pointShadowResidents", "pointShadowUpdates",
-                  "pointShadowDraws", "pointShadowCpuMs", "waitMs"):
+                  "pointShadowDraws", "pointShadowCpuMs", "waitMs", "imageBarriers"):
         values = [number(cpu_details[frame_id], field) for frame_id in cpu_frame_ids]
         values = [value for value in values if value is not None and math.isfinite(value) and value >= 0]
         if values:

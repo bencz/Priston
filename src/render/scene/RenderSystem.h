@@ -498,6 +498,8 @@ namespace Render
 		unsigned int sceneSampleCap_ = 0;
 		unsigned int appliedSettingsRevision_ = ~0u;
 		double frameWaitMs_ = 0.0;
+		// The device's image barrier count at the end of the previous frame.
+		std::uint64_t imageBarriersBefore_ = 0;
 		// Floor light of the stages drawn this frame and the previous one, which
 		// actors drawn before their stage still sample.
 		std::vector<std::shared_ptr<const StageLightField>> frameStageFields_, previousStageFields_;

@@ -592,6 +592,13 @@ namespace Render
 		measuredCounters.pointShadowDraws = completed.pointShadowDraws;
 		measuredCounters.pointShadowCpuMs = completed.pointShadowCpuMs;
 		measuredCounters.waitMs = frameWaitMs_;
+		if(const auto* device = backend_.Device())
+		{
+			const std::uint64_t barriers = device->ImageBarriers();
+			completed.imageBarriers = barriers - imageBarriersBefore_;
+			measuredCounters.imageBarriers = completed.imageBarriers;
+			imageBarriersBefore_ = barriers;
+		}
 		completed.textureBytes = textureCache_.ResidentBytes();
 		completed.width = width;
 		completed.height = height;

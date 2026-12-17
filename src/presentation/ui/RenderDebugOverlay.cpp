@@ -213,8 +213,9 @@ int DrawRenderDebugOverlay(HDC hdc, int x, int y, int width,
     FormatBytes(constantBytes, sizeof(constantBytes), diagnostics.constantBytes, "KiB", 1024.0);
     FormatBytes(paletteBytes, sizeof(paletteBytes), diagnostics.paletteBytes, "KiB", 1024.0);
     FormatBytes(textureBytes, sizeof(textureBytes), diagnostics.textureBytes, "MiB", 1024.0 * 1024.0);
-    std::snprintf(line, sizeof(line), "Uploads: %llu constants (%s) | palette %s",
-        static_cast<unsigned long long>(diagnostics.constantUpdates), constantBytes, paletteBytes);
+    std::snprintf(line, sizeof(line), "Uploads: %llu constants (%s) | palette %s | image barriers %llu",
+        static_cast<unsigned long long>(diagnostics.constantUpdates), constantBytes, paletteBytes,
+        static_cast<unsigned long long>(diagnostics.imageBarriers));
     y = DrawRenderDebugText(hdc, x, y, width, line);
 
     std::snprintf(line, sizeof(line), "Texture cache: %s | %d x %d | MSAA x%u of x%u | text labels %llu (%llu rasterized)",

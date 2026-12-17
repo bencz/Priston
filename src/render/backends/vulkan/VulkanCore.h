@@ -108,6 +108,9 @@ private:
     VkImageAspectFlags aspect_ = VK_IMAGE_ASPECT_COLOR_BIT;
     bool owned_ = true;
     std::vector<State> states_;
+    // Every subresource is ready for shader sampling (read-only, sampled by vertex and fragment shaders, no write
+    // pending): sampling any of them needs no check. Follows states_.
+    bool sampled_ = false;
     std::string name_;
     // Parallel recording: the section in which a context took over the
     // image's state (and that context), and the contexts that sample it as an
@@ -492,6 +495,8 @@ public:
     const DeviceInfo &Info() const { return info_; }
     // Error messages the validation layer reported since Initialize.
     unsigned int ValidationErrors() const { return validationErrors_.load(); }
+    // Image layout and access barriers the contexts recorded since initialization.
+    std::uint64_t ImageBarriers() const { return imageBarriers_.load(std::memory_order_relaxed); }
     void CountValidationError() { ++validationErrors_; }
     VkDevice Handle() const { return device_; }
     VkPhysicalDevice PhysicalDevice() const { return physicalDevice_; }
@@ -587,6 +592,7 @@ private:
     VkInstance instance_ = VK_NULL_HANDLE;
     VkDebugUtilsMessengerEXT messenger_ = VK_NULL_HANDLE;
     std::atomic<unsigned int> validationErrors_{0};
+    std::atomic<std::uint64_t> imageBarriers_{0};
     VkSurfaceKHR surface_ = VK_NULL_HANDLE;
     VkPhysicalDevice physicalDevice_ = VK_NULL_HANDLE;
     VkDevice device_ = VK_NULL_HANDLE;

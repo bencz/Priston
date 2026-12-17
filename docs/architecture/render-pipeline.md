@@ -150,6 +150,7 @@ zero. Each counter is reset at BeginFrame, not at an intermediate replay/UI pass
 | pointShadowDraws | Actual local-shadow draw commands, a subset of shadowDraws; not the number of cube faces or emitters |
 | pointShadowCpuMs | Inclusive CPU time of the point-shadow pass: planning (selection, caster-revision invalidation, scheduling) and recording, which may run on a worker. Excludes candidate collection/first atlas allocation and does not wait for GPU completion |
 | waitMs | CPU time blocked before rendering in `BeginFrame`: the wait for the reused frame-in-flight fence plus swap chain image acquisition (`vkAcquireNextImageKHR`); excluded from submitMs |
+| imageBarriers | Image layout and access barriers the Vulkan contexts recorded for the frame (`Device::ImageBarriers`), uploads included |
 
 The point-light fields occupy zero-based CSV columns 33--39, after the three
 optional CPU-scope columns. Ordinary CPU rows leave columns 30--32 empty.

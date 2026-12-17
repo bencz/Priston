@@ -62,6 +62,8 @@ struct CpuFrameSample
     std::uint64_t pointShadowDraws = 0;
     // Inclusive CPU selection, caster invalidation and submission; not GPU time.
     double pointShadowCpuMs = 0.0;
+    // Image layout and access barriers recorded for the frame.
+    std::uint64_t imageBarriers = 0;
 };
 
 enum class GpuPass : std::size_t

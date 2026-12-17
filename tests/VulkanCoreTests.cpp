@@ -157,6 +157,30 @@ void TestClearAndDraw(Device &device)
     upload.Draw(6);
     Require(device.ReadImage(*target, 0, 0, bytes), "readback after textured draw failed");
     Require(Near(Pixel(bytes, 10, 30), 0, 0, 255), "the texture was not sampled");
+    // A texture ready for sampling that is written again leaves that state: the next draw waits for the write and
+    // samples the new texels in the read-only layout.
+    const unsigned char yellow[16] = {255, 255, 0, 255, 255, 255, 0, 255, 255, 255, 0, 255, 255, 255, 0, 255};
+    const std::uint64_t barriersBeforeUpload = device.ImageBarriers();
+    upload.UploadImage(*texture, 0, 0, yellow, sizeof(yellow));
+    Require(device.ImageBarriers() == barriersBeforeUpload + 1, "the upload did not leave the sampled layout");
+    const UploadRange rewrittenData = device.AllocateUpload(textured.size() * sizeof(TestVertex));
+    std::memcpy(rewrittenData.data, textured.data(), textured.size() * sizeof(TestVertex));
+    upload.SetRenderTarget(target.get());
+    upload.ClearColor(0, red);
+    upload.SetProgram(&program);
+    upload.SetUniform(0, &textureConstants, sizeof(textureConstants));
+    upload.SetTexture(kVulkanTextureBindingBase + 0, texture.get(), device.DefaultSampler());
+    upload.SetVertexBuffer(0, rewrittenData.buffer, rewrittenData.offset);
+    const std::uint64_t barriersBeforeDraw = device.ImageBarriers();
+    upload.Draw(6);
+    Require(device.ImageBarriers() > barriersBeforeDraw, "the rewritten texture was sampled without a barrier");
+    // Sampling it again changes nothing.
+    const std::uint64_t barriersBeforeRedraw = device.ImageBarriers();
+    upload.Draw(6);
+    Require(device.ImageBarriers() == barriersBeforeRedraw, "a texture ready for sampling was transitioned again");
+    Require(device.ReadImage(*target, 0, 0, bytes), "readback after the rewritten texture's draw failed");
+    Require(Near(Pixel(bytes, 10, 30), 255, 255, 0) && device.ValidationErrors() == 0,
+        "a texture written after it was sampled was sampled without a barrier");
 
     // Alpha blending: a quarter-opaque green over red.
     const float quarterGreen[4] = {0.0f, 1.0f, 0.0f, 0.25f};

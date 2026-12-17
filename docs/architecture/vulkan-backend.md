@@ -130,6 +130,15 @@ viewport is flipped (negative height) so that clip y points up.
   - Clears use `vkCmdClearAttachments`. Copies, resolves, mip blits (every
     layer of a mip in one blit), image and buffer uploads and readbacks
     transition their subresources the same way.
+  - An image whose every subresource is ready for sampling (read-only layout,
+    sampled by vertex and fragment shaders, no write pending) is marked so
+    (`Image::sampled_`, recomputed whenever a transition changes its state);
+    sampling it needs no per-mip and per-layer check. With 30 actors in
+    Ricarten that check cost 0.32 ms per frame across the recording threads
+    for ~2,500 draws, and costs ~0.1 ms now.
+  - `Device::ImageBarriers()` counts the image barriers the contexts recorded;
+    the frame's count is the diagnostics' `imageBarriers` (F9 "Uploads" line,
+    frame metrics CSV). Ricarten at noon records ~72 per frame.
   - A sequence of independent passes rendering the mips and layers of one
     image (the environment probe's filter) transitions the whole image once
     (`TransitionForRendering`); each subresource's first rendering then needs
@@ -177,7 +186,9 @@ shadow maps accept spans and cascades from several contexts.
 - a clear and its readback;
 - a draw with the real UI program, which proves the flipped viewport keeps the
   Direct3D orientation;
-- a sampled texture uploaded through the ring;
+- a sampled texture uploaded through the ring; written again, it is transitioned
+  for the upload and back for the next draw, and sampling it once more records
+  no barrier;
 - alpha blending;
 - a blit mip chain;
 - parallel recording: a parallel context clears an image on another thread

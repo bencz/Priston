@@ -76,16 +76,18 @@ class AnalyzeFrameMetricsTests(unittest.TestCase):
         self.assertIn("cpu.pointShadowCpuMs samples=2 mean=0.1875", result.stdout)
 
     def test_latency_wait_is_reported_apart_from_submission(self):
-        header = HEADER + [f"reserved{i}" for i in range(25)] + ["waitMs"]
+        header = HEADER + [f"reserved{i}" for i in range(25)] + ["waitMs", "imageBarriers"]
         rows = self.base_rows()
         for row in rows:
             if row[0] == "cpu":
                 row.extend([""] * 25)
                 row.append(6.5 if row[1] % 2 else 0.5)
+                row.append(40 if row[1] % 2 else 20)
         result = self.invoke_analyzer(self.capture(rows, header))
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("cpu.submitMs samples=100 mean=1.0000", result.stdout)
         self.assertIn("cpu.waitMs samples=100 mean=3.5000", result.stdout)
+        self.assertIn("cpu.imageBarriers samples=100 mean=30.0000", result.stdout)
 
     def test_rejects_incomplete_gpu_coverage(self):
         rows = self.base_rows()

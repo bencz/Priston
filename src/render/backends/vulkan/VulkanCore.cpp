@@ -113,6 +113,8 @@ VkImageAspectFlags ViewAspect(VkImageAspectFlags aspect)
 constexpr VkAccessFlags2 kWriteAccess = VK_ACCESS_2_SHADER_WRITE_BIT | VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT |
     VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT | VK_ACCESS_2_TRANSFER_WRITE_BIT | VK_ACCESS_2_HOST_WRITE_BIT |
     VK_ACCESS_2_MEMORY_WRITE_BIT | VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT;
+constexpr VkPipelineStageFlags2 kSampledStages =
+    VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_2_VERTEX_SHADER_BIT;
 
 std::uint64_t Hash(std::uint64_t seed, std::uint64_t value)
 {
@@ -344,6 +346,9 @@ void Context::Transition(Image &image, std::uint32_t mip, std::uint32_t layer, V
     if(section_ && image.sampledSection_ == section_ && (image.sampledSlots_ & (1u << slot_)) &&
         layout == VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL && !(access & kWriteAccess))
         return;
+    if(image.sampled_ && layout == VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL && !(stages & ~kSampledStages) &&
+        !(access & ~VK_ACCESS_2_SHADER_SAMPLED_READ_BIT))
+        return;
     const std::uint32_t mipBegin = mip == kAllSubresources ? 0 : mip;
     const std::uint32_t mipEnd = mip == kAllSubresources ? image.desc_.mipLevels : mip + 1;
     const std::uint32_t layerBegin = layer == kAllSubresources ? 0 : layer;
@@ -391,8 +396,16 @@ void Context::Transition(Image &image, std::uint32_t mip, std::uint32_t layer, V
             barriers.push_back(barrier);
             state = {layout, stages, access};
         }
+    if(claimed)
+        image.sampled_ = layout == VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL &&
+            std::all_of(image.states_.begin(), image.states_.end(), [](const Image::State &state) {
+                return state.layout == VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL && !state.prepared &&
+                    (state.stages & kSampledStages) == kSampledStages &&
+                    (state.access & VK_ACCESS_2_SHADER_SAMPLED_READ_BIT) && !(state.access & kWriteAccess);
+            });
     if(barriers.empty())
         return;
+    device_.imageBarriers_.fetch_add(barriers.size(), std::memory_order_relaxed);
     EndRendering();
     VkDependencyInfo dependency{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
     dependency.imageMemoryBarrierCount = static_cast<std::uint32_t>(barriers.size());
@@ -802,8 +815,7 @@ void Context::RestoreTargets(const TargetState &state)
 void Context::TransitionForSampling(Image &image)
 {
     Transition(image, kAllSubresources, kAllSubresources, VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL,
-        VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_2_VERTEX_SHADER_BIT,
-        VK_ACCESS_2_SHADER_SAMPLED_READ_BIT);
+        kSampledStages, VK_ACCESS_2_SHADER_SAMPLED_READ_BIT);
 }
 
 void Context::TransitionForRendering(Image &image)
@@ -820,6 +832,7 @@ void Context::TransitionForRendering(Image &image)
         Claim(image);
     for(Image::State &state : image.states_)
         state.prepared = true;
+    image.sampled_ = false;
 }
 
 VkPipeline Context::Pipeline()
@@ -862,8 +875,7 @@ bool Context::PrepareDraw()
         for(std::uint32_t element = 0; element < binding.descriptorCount && element < 8; ++element)
             if(Image *image = slot.imageObjects[element])
                 Transition(*image, slot.mips[element], slot.layers[element], VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL,
-                    VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_2_VERTEX_SHADER_BIT,
-                    VK_ACCESS_2_SHADER_SAMPLED_READ_BIT);
+                    kSampledStages, VK_ACCESS_2_SHADER_SAMPLED_READ_BIT);
     }
     if(!BeginRendering())
         return false;
@@ -2044,6 +2056,7 @@ bool Device::BeginFrame()
         // Every frame redraws the whole image.
         swapchainImages_[swapchainIndex_]->states_[0] = {VK_IMAGE_LAYOUT_UNDEFINED, kSwapchainWriteStages,
             VK_ACCESS_2_NONE};
+        swapchainImages_[swapchainIndex_]->sampled_ = false;
     }
     frameWaitMs_ = pendingWaitMs_ +
         std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - acquireStart).count();
@@ -2077,6 +2090,7 @@ bool Device::EndFrame()
         dependency.pImageMemoryBarriers = &barrier;
         vkCmdPipelineBarrier2(frame.commands, &dependency);
         back.states_[0] = {VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, VK_PIPELINE_STAGE_2_NONE, VK_ACCESS_2_NONE};
+        back.sampled_ = false;
         presented = Submit(frame, true);
         if(presented)
         {

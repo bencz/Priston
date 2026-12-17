@@ -18,6 +18,8 @@ struct RenderDiagnostics
     std::uint64_t worldDraws = 0, shadowDraws = 0, depthPrepassDraws = 0, triangles = 0;
     std::uint64_t testedBatches = 0, rejectedBatches = 0;
     std::uint64_t constantUpdates = 0, constantBytes = 0, paletteBytes = 0;
+    // Image layout and access barriers recorded for the frame.
+    std::uint64_t imageBarriers = 0;
     // Raw last-frame CPU durations, enabled with F9/CSV. Preparation includes
     // pose/bounds/textures; capture includes resource snapshots and shadows.
     bool actorTimingsValid = false;
