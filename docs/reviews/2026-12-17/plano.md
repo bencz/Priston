@@ -96,6 +96,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | X1 | `05ea5d9` | tabela de kernels por backend escolhida pela CPU em execução (sem #if de conjunto de instruções); AVX2/AVX-512 detectados; produtos de matriz e conversões iguais ao escalar bit a bit (produto double 13,1→3,4 ns) |
 | X2 | `05ea5d9` | tabela de kernels por backend escolhida pela CPU em execução (sem #if de conjunto de instruções); AVX2/AVX-512 detectados; produtos de matriz e conversões iguais ao escalar bit a bit (produto double 13,1→3,4 ns) |
 | X3 | `05ea5d9` | tabela de kernels por backend escolhida pela CPU em execução (sem #if de conjunto de instruções); AVX2/AVX-512 detectados; produtos de matriz e conversões iguais ao escalar bit a bit (produto double 13,1→3,4 ns) |
+| X9 | `3ea6648` | paleta (double→float com checagem de faixa) e limites da pele pelos kernels; entrada da paleta 13,3→4,2 ns, caixa de osso 18,2→11,1 ns |
 
 ## 1. Decisões do dono
 
@@ -276,7 +277,7 @@ fixas para SSE4.1 com `PRISTON_ENABLE_X86_SIMD` (`docs/engine/math-matrix-fixedp
 | X6 | **Medido, sem vetorização própria**: 1.000 sprites por quadro custam AddFace2D 0,15 ms, clip 0,19 ms, GeomVertex2D 0,16 ms (≈40 ns por vértice com luz e cor) e RenderD3D 0,51 ms (gravação, não matemática); 5.000 partículas comuns 0,033 ms por quadro (6,7 ns cada); as do tipo rastro 0,18 ms, quase tudo nas matrizes de rotação e nos dois produtos em ponto fixo, que já usam os kernels SIMD (`05ea5d9`). A projeção vetorizada fica no X11, com os vértices das malhas legadas. Efeitos e partículas: transformação das faces dos emissores e das sprites em lote (A6, A8) | M |
 | X7 | Pose: `Compose` (quaternion, escala e translação → matriz) e `Slerp` por trilha em lote, por nó (`Pose.cpp:127, 337`) | M |
 | X8 | `smLib3d::Inverse` (Gauss-Jordan em `double`) da pele, dos encaixes e da importação (`Pose.cpp:476, 519, 597`, `Animation.cpp:624`) | M |
-| X9 | Paleta do quadro: conversão `double`→`mat3x4` por osso (R1) e limites da paleta (`SkinnedBounds::Update`; o Etervale vetoriza os dois) | M |
+| X9 | **Feito** (`3ea6648`). Paleta do quadro: conversão `double`→`mat3x4` por osso (R1) e limites da paleta (`SkinnedBounds::Update`; o Etervale vetoriza os dois) | M |
 | X10 | Culling: `ClipVolume::Intersects` em lote (AABB contra 6 planos) para lotes e atores; atribuição das luzes aos clusters (R13) | M |
 | X11 | `ProjectedGeometry`: transformação em ponto fixo dos vértices das malhas legadas (efeitos, UI 3D) em lote pelos kernels de ponto fixo | M |
 | X12 | Texto: conversão BGRA→RGBA da DIB e varredura das bordas de tinta (A10, `UiImage::ReleaseTextDC`) | P |
