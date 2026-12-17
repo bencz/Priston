@@ -883,10 +883,10 @@ thread on a GTX 1050 Ti, a quarter of the warps the variants keep resident):
 | Program | Define | Batches | Registers |
 |---|---|---|---|
 | `StageClassicFragment` | `PRISTON_STAGE_CLASSIC` | classic surfaces without the outdoor photometric model (indoor, shadow masks) | 72 |
-| `StageOutdoorLowFragment` | `PRISTON_STAGE_OUTDOOR`, `PRISTON_SHADOW_FILTER=0` | classic outdoor surfaces, `ShadowQuality` low | 64 |
-| `StageOutdoorHighFragment` | `PRISTON_STAGE_OUTDOOR`, `PRISTON_SHADOW_FILTER=1` | the same, high | 72 |
-| `StageOutdoorUltraFragment` | `PRISTON_STAGE_OUTDOOR`, `PRISTON_SHADOW_FILTER=2` | the same, ultra | 72 |
-| `StageClassicTwoFragment`, `StageOutdoor{Low,High,Ultra}TwoFragment` | the same defines and `PRISTON_STAGE_LIMIT=2` | those batches whose material enables no stage beyond the second (most classic materials) | |
+| `StageOutdoorLowFragment` | `PRISTON_STAGE_OUTDOOR`, `PRISTON_SHADOW_FILTER=0` | classic outdoor surfaces, `ShadowQuality` low | 56 |
+| `StageOutdoorHighFragment` | `PRISTON_STAGE_OUTDOOR`, `PRISTON_SHADOW_FILTER=1` | the same, high | 56 |
+| `StageOutdoorUltraFragment` | `PRISTON_STAGE_OUTDOOR`, `PRISTON_SHADOW_FILTER=2` | the same, ultra | 64 |
+| `StageClassicTwoFragment`, `StageOutdoor{Low,High,Ultra}TwoFragment` | the same defines and `PRISTON_STAGE_LIMIT=2` | those batches whose material enables no stage beyond the second (most classic materials) | outdoor 56, 56, 64 |
 | `StagePbrCoreFragment` | `PRISTON_STAGE_PBR`, `PRISTON_PBR_CORE` | physically based materials without parallax, clearcoat, sheen and diffuse transmission, whose roughness the screen reflections do not reach (`PbrCoreShadingSuffices`); baked ones whatever their layers | 80 |
 | `StagePbrFragment` | `PRISTON_STAGE_PBR` | the other physically based materials | 128 |
 | `StageBackdropFragment` | `PRISTON_STAGE_BACKDROP` | the sky dome and scenery seen through the air | not drawn by the crowd benchmark |
