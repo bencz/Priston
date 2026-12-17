@@ -125,7 +125,7 @@ Vulkan::Image *VulkanTextureCache::Load(Vulkan::Device *device, Vulkan::Context 
         failedTextures_.insert(key);
         return nullptr;
     }
-    const auto policy = PrepareWorldTexture(image, texture->NameA, false, DecodeWorldImage);
+    const auto policy = PrepareWorldTexture(image, texture->NameA, DecodeWorldImage);
     if(!policy.valid)
     {
         failedTextures_.insert(key);
@@ -134,7 +134,7 @@ Vulkan::Image *VulkanTextureCache::Load(Vulkan::Device *device, Vulkan::Context 
     if(policy.rejectedOpacity)
         Log::getInstance()->output(LOG_ERROR, "Invalid world opacity image: %s", texture->NameA);
     std::vector<DecodedImage> levels;
-    ForEachTextureMip(image, texture->Name, policy.authoredMips, false, DecodeWorldImage,
+    ForEachTextureMip(image, texture->Name, policy.authoredMips, DecodeWorldImage,
         [&](int, const DecodedImage &mip) { levels.push_back(mip); });
     Vulkan::Image *view = UploadRgba(device, key, levels, false);
     if(view)

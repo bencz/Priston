@@ -16,10 +16,14 @@ void MultiplyColumnMajor4d(const double *left, const double *right, double *out)
     for (int pair = 0; pair < 2; ++pair)
     {
         const int column = pair * 2;
-        __m512d sum = _mm512_setzero_pd();
-        for (int k = 0; k < 4; ++k)
-            sum = _mm512_add_pd(sum, _mm512_mul_pd(columns[k], _mm512_insertf64x4(
-                _mm512_set1_pd(right[column * 4 + k]), _mm256_set1_pd(right[(column + 1) * 4 + k]), 1)));
+        const auto factor = [right, column](int k) {
+            return _mm512_insertf64x4(_mm512_set1_pd(right[column * 4 + k]), _mm256_set1_pd(right[(column + 1) * 4 + k]), 1);
+        };
+        // Summed from zero as the scalar sum is: 0 + x, spelled so the compiler cannot drop it, makes a zero product +0.
+        __m512d sum = _mm512_mul_pd(columns[0], factor(0));
+        sum = _mm512_mask_blend_pd(_mm512_cmp_pd_mask(sum, _mm512_setzero_pd(), _CMP_EQ_OQ), sum, _mm512_setzero_pd());
+        for (int k = 1; k < 4; ++k)
+            sum = _mm512_add_pd(sum, _mm512_mul_pd(columns[k], factor(k)));
         result[pair] = sum;
     }
     _mm512_storeu_pd(out, result[0]);
@@ -61,8 +65,9 @@ template <bool FromZero>
 void MultiplyRowMajor4f(const float *a, const float *b, float *out)
 {
     __m512 sum = _mm512_mul_ps(RowFactors(a, 0), _mm512_broadcast_f32x4(_mm_loadu_ps(b)));
+    // 0 + x, spelled so the compiler cannot drop it: a zero product becomes +0.
     if (FromZero)
-        sum = _mm512_add_ps(_mm512_setzero_ps(), sum);
+        sum = _mm512_mask_blend_ps(_mm512_cmp_ps_mask(sum, _mm512_setzero_ps(), _CMP_EQ_OQ), sum, _mm512_setzero_ps());
     for (int k = 1; k < 4; ++k)
         sum = _mm512_add_ps(sum, _mm512_mul_ps(RowFactors(a, k), _mm512_broadcast_f32x4(_mm_loadu_ps(b + k * 4))));
     _mm512_storeu_ps(out, sum);
@@ -256,8 +261,87 @@ void ConvertTextRow(const std::uint32_t *bgra, std::uint32_t *rgba, std::size_t 
     *last = found ? end : 0;
 }
 
+// Sixteen pixels a step: their 48 bytes in one load (a plain one while 64 bytes remain, else masked), each group of
+// three dwords moved to its own lane, then shuffled to RGBA; the last step stores only the pixels left.
+void BgrToRgba(const std::uint8_t *bgr, std::uint8_t *rgba, std::size_t count)
+{
+    const __m512i spread = _mm512_setr_epi32(0, 1, 2, 0, 3, 4, 5, 0, 6, 7, 8, 0, 9, 10, 11, 0);
+    const __m512i order = _mm512_broadcast_i32x4(_mm_setr_epi8(2, 1, 0, -128, 5, 4, 3, -128, 8, 7, 6, -128, 11, 10, 9, -128));
+    const __m512i alpha = _mm512_set1_epi32(static_cast<int>(0xff000000u));
+    const auto convert = [&](__m512i source) {
+        return _mm512_or_si512(_mm512_shuffle_epi8(_mm512_permutexvar_epi32(spread, source), order), alpha);
+    };
+    std::size_t index = 0;
+    for (; index + 22 <= count; index += 16)
+        _mm512_storeu_si512(rgba + index * 4, convert(_mm512_loadu_si512(bgr + index * 3)));
+    for (; index < count; index += 16)
+    {
+        const std::size_t pixels = count - index < 16 ? count - index : 16;
+        const __m512i source = _mm512_maskz_loadu_epi8((~0ull) >> (64 - pixels * 3), bgr + index * 3);
+        _mm512_mask_storeu_epi32(rgba + index * 4, static_cast<__mmask16>((1u << pixels) - 1u), convert(source));
+    }
+}
+
+std::uint32_t BgraToRgba(const std::uint8_t *bgra, std::uint8_t *rgba, std::size_t count, bool opaque)
+{
+    const __m512i order = _mm512_broadcast_i32x4(_mm_setr_epi8(2, 1, 0, 3, 6, 5, 4, 7, 10, 9, 8, 11, 14, 13, 12, 15));
+    const __m512i alpha = _mm512_set1_epi32(opaque ? static_cast<int>(0xff000000u) : 0);
+    __m512i all = _mm512_set1_epi32(-1), any = _mm512_setzero_si512();
+    for (std::size_t index = 0; index < count; index += 16)
+    {
+        const std::size_t pixels = count - index < 16 ? count - index : 16;
+        const __mmask16 lanes = static_cast<__mmask16>((1u << pixels) - 1u);
+        const __m512i source = _mm512_maskz_loadu_epi32(lanes, bgra + index * 4);
+        all = _mm512_mask_and_epi32(all, lanes, all, source);
+        any = _mm512_or_si512(any, source);
+        _mm512_mask_storeu_epi32(rgba + index * 4, lanes, _mm512_or_si512(_mm512_shuffle_epi8(source, order), alpha));
+    }
+    return (static_cast<std::uint32_t>(_mm512_reduce_and_epi32(all)) >> 24u) |
+        ((static_cast<std::uint32_t>(_mm512_reduce_or_epi32(any)) >> 24u) << 8u);
+}
+
+// Sixteen output pixels a step. The in-lane unpacks leave output 4j + k in dword 4k + j, which one permute puts in
+// order; the last step loads and stores only the pixels left.
+void AverageRgbaQuads(const std::uint8_t *top, const std::uint8_t *bottom, std::uint8_t *out, std::size_t count)
+{
+    const __m512i order = _mm512_setr_epi32(0, 4, 8, 12, 1, 5, 9, 13, 2, 6, 10, 14, 3, 7, 11, 15);
+    const auto average = [&order](__m512i upper0, __m512i upper1, __m512i lower0, __m512i lower1) {
+        const auto widen = [](__m512i upper, __m512i lower, int half) {
+            const auto part = [half](__m512i value) {
+                return _mm512_cvtepu8_epi16(half ? _mm512_extracti64x4_epi64(value, 1) : _mm512_castsi512_si256(value));
+            };
+            return _mm512_add_epi16(part(upper), part(lower));
+        };
+        const __m512i rows0 = widen(upper0, lower0, 0), rows1 = widen(upper0, lower0, 1);
+        const __m512i rows2 = widen(upper1, lower1, 0), rows3 = widen(upper1, lower1, 1);
+        const __m512i first = _mm512_add_epi16(_mm512_unpacklo_epi64(rows0, rows1), _mm512_unpackhi_epi64(rows0, rows1));
+        const __m512i second = _mm512_add_epi16(_mm512_unpacklo_epi64(rows2, rows3), _mm512_unpackhi_epi64(rows2, rows3));
+        return _mm512_permutexvar_epi32(order, _mm512_packus_epi16(_mm512_srli_epi16(first, 2), _mm512_srli_epi16(second, 2)));
+    };
+    std::size_t index = 0;
+    for (; index + 16 <= count; index += 16)
+    {
+        const std::uint8_t *upper = top + index * 8, *lower = bottom + index * 8;
+        _mm512_storeu_si512(out + index * 4, average(_mm512_loadu_si512(upper), _mm512_loadu_si512(upper + 64),
+            _mm512_loadu_si512(lower), _mm512_loadu_si512(lower + 64)));
+    }
+    if (index < count)
+    {
+        const std::size_t pixels = count - index, bytes = pixels * 8;
+        const __mmask64 firstHalf = bytes >= 64 ? ~0ull : (~0ull) >> (64 - bytes);
+        const __mmask64 secondHalf = bytes > 64 ? (~0ull) >> (128 - bytes) : 0;
+        const std::uint8_t *upper = top + index * 8, *lower = bottom + index * 8;
+        _mm512_mask_storeu_epi32(out + index * 4, static_cast<__mmask16>((1u << pixels) - 1u),
+            average(_mm512_maskz_loadu_epi8(firstHalf, upper), _mm512_maskz_loadu_epi8(secondHalf, upper + 64),
+                _mm512_maskz_loadu_epi8(firstHalf, lower), _mm512_maskz_loadu_epi8(secondHalf, lower + 64)));
+    }
+}
+
 void Install(Kernels &kernels)
 {
+    kernels.bgrToRgba = &BgrToRgba;
+    kernels.bgraToRgba = &BgraToRgba;
+    kernels.averageRgbaQuads = &AverageRgbaQuads;
     kernels.convertTextRow = &ConvertTextRow;
     kernels.packAffineRowsMany = &PackAffineRowsMany;
     kernels.boneBoxesBounds = &BoneBoxesBounds;

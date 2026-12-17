@@ -52,6 +52,18 @@ Value Sample(std::mt19937_64 &random)
 template <class Value, class Kernel>
 void CheckProduct(Kernel scalar, Kernel kernel, std::mt19937_64 &random, const char *what)
 {
+    // Every product -0: a sum from zero is +0, one from the first product -0.
+    {
+        Value a[16], b[16], expected[16], actual[16];
+        for (int index = 0; index < 16; ++index)
+        {
+            a[index] = -Value(0);
+            b[index] = Value(index + 1);
+        }
+        scalar(a, b, expected);
+        kernel(a, b, actual);
+        Require(std::memcmp(expected, actual, sizeof(expected)) == 0, what);
+    }
     for (int trial = 0; trial < 20000; ++trial)
     {
         Value a[16], b[16], expected[16], actual[16];
@@ -123,6 +135,42 @@ void CheckTextRows(const Kernels &scalar, const Kernels &kernels, std::mt19937_6
             Require(expected == actual && expectedFirst == actualFirst && expectedLast == actualLast,
                 "a text row differs from scalar or wrote past its pixels");
         }
+}
+
+// Pixel rows of every length up to 70 at every byte offset of 0 to 3, each output written exactly over its pixels.
+void CheckPixelRows(const Kernels &scalar, const Kernels &kernels, std::mt19937_64 &random)
+{
+    for (std::size_t count = 0; count <= 70; ++count)
+        for (std::size_t offset = 0; offset < 4; ++offset)
+            for (int trial = 0; trial < 12; ++trial)
+            {
+                std::vector<std::uint8_t> source(offset + count * 8 + 8), lower(offset + count * 8 + 8);
+                for (auto &byte : source)
+                    byte = static_cast<std::uint8_t>(random());
+                for (auto &byte : lower)
+                    byte = static_cast<std::uint8_t>(random());
+                if (trial % 3 == 0)
+                    for (std::size_t index = 0; index < count; ++index)
+                        source[offset + index * 4 + 3] = trial % 2 ? 255 : static_cast<std::uint8_t>(random() % 2 ? 255 : 0);
+                std::vector<std::uint8_t> expected(offset + count * 4 + 4, 0x5a), actual(expected);
+                scalar.bgrToRgba(source.data() + offset, expected.data() + offset, count);
+                kernels.bgrToRgba(source.data() + offset, actual.data() + offset, count);
+                Require(expected == actual, "a BGR row differs from scalar or wrote past its pixels");
+                for (const bool opaque : {false, true})
+                {
+                    std::fill(expected.begin(), expected.end(), 0x5a);
+                    std::fill(actual.begin(), actual.end(), 0x5a);
+                    const auto expectedAlphas = scalar.bgraToRgba(source.data() + offset, expected.data() + offset, count, opaque);
+                    const auto actualAlphas = kernels.bgraToRgba(source.data() + offset, actual.data() + offset, count, opaque);
+                    Require(expected == actual && expectedAlphas == actualAlphas,
+                        "a BGRA row differs from scalar or wrote past its pixels");
+                }
+                std::fill(expected.begin(), expected.end(), 0x5a);
+                std::fill(actual.begin(), actual.end(), 0x5a);
+                scalar.averageRgbaQuads(source.data() + offset, lower.data() + offset, expected.data() + offset, count);
+                kernels.averageRgbaQuads(source.data() + offset, lower.data() + offset, actual.data() + offset, count);
+                Require(expected == actual, "a mip row differs from scalar or wrote past its pixels");
+            }
 }
 
 void CheckPaletteBatches(const Kernels &scalar, const Kernels &kernels, std::mt19937_64 &random)
@@ -251,6 +299,7 @@ void CheckBackend(const Kernels &scalar, const Kernels &kernels, std::mt19937_64
     CheckClip(scalar, kernels, random);
     CheckPaletteBatches(scalar, kernels, random);
     CheckTextRows(scalar, kernels, random);
+    CheckPixelRows(scalar, kernels, random);
     CheckPalette(scalar, kernels, random);
     CheckProduct<double>(scalar.multiplyColumnMajor4d, kernels.multiplyColumnMajor4d, random,
         "a column-major double product differs from scalar");
@@ -347,7 +396,7 @@ void Benchmark()
             std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - start).count() / (1000.0 * 1023.0);
         std::printf("%s: %.2f ns per double product (%g)\n", Priston::SimdBackendName(backend), ns, out[5]);
     }
-    for (const SimdBackend backend : {SimdBackend::Scalar, SimdBackend::Sse2, SimdBackend::Avx2, SimdBackend::Avx512})
+    for (const SimdBackend backend : {SimdBackend::Scalar, SimdBackend::Sse2, SimdBackend::Sse41, SimdBackend::Avx2, SimdBackend::Avx512})
     {
         Kernels kernels;
         if (!Priston::Simd::KernelsFor(backend, kernels))
@@ -421,6 +470,27 @@ void Benchmark()
         const double text = std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - start).count() /
             (2000.0 * 1920.0);
         std::printf("%s: %.3f ns per text pixel (%zu)\n", Priston::SimdBackendName(backend), text, textLast);
+        std::vector<std::uint8_t> imageIn(1024 * 2 * 4), imageOut(1024 * 4);
+        for (auto &byte : imageIn)
+            byte = static_cast<std::uint8_t>(planeRandom());
+        const auto perPixel = [&start](double pixels) {
+            return std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - start).count() / pixels;
+        };
+        start = std::chrono::steady_clock::now();
+        for (int round = 0; round < 20000; ++round)
+            kernels.bgrToRgba(imageIn.data(), imageOut.data(), 1024);
+        const double bgr = perPixel(20000.0 * 1024.0);
+        std::uint32_t alphas = 0;
+        start = std::chrono::steady_clock::now();
+        for (int round = 0; round < 20000; ++round)
+            alphas += kernels.bgraToRgba(imageIn.data(), imageOut.data(), 1024, false);
+        const double bgra = perPixel(20000.0 * 1024.0);
+        start = std::chrono::steady_clock::now();
+        for (int round = 0; round < 20000; ++round)
+            kernels.averageRgbaQuads(imageIn.data(), imageIn.data() + 4096, imageOut.data(), 512);
+        const double quads = perPixel(20000.0 * 512.0);
+        std::printf("%s: %.3f ns per BGR pixel, %.3f per BGRA pixel, %.3f per mip texel (%u %u)\n",
+            Priston::SimdBackendName(backend), bgr, bgra, quads, alphas, imageOut[5]);
         std::printf("%s: %.2f ns per palette entry in a batch, %.2f ns per bone box in a batch (%d)\n",
             Priston::SimdBackendName(backend), packMany, boxesMany, fine[3]);
     }

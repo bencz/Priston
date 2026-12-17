@@ -19,8 +19,12 @@ void MultiplyColumnMajor4d(const double *left, const double *right, double *out)
     float64x2_t result[4][2];
     for (int column = 0; column < 4; ++column)
     {
-        float64x2_t low = vdupq_n_f64(0.0), high = vdupq_n_f64(0.0);
-        for (int k = 0; k < 4; ++k)
+        // Summed from zero as the scalar sum is: 0 + x, spelled so the compiler cannot drop it, makes a zero product +0.
+        const float64x2_t first = vdupq_n_f64(right[column * 4]);
+        float64x2_t low = vmulq_f64(columns[0][0], first), high = vmulq_f64(columns[0][1], first);
+        low = vbslq_f64(vceqzq_f64(low), vdupq_n_f64(0.0), low);
+        high = vbslq_f64(vceqzq_f64(high), vdupq_n_f64(0.0), high);
+        for (int k = 1; k < 4; ++k)
         {
             const float64x2_t factor = vdupq_n_f64(right[column * 4 + k]);
             low = vaddq_f64(low, vmulq_f64(columns[k][0], factor));
@@ -73,8 +77,9 @@ void MultiplyRowMajor4f(const float *a, const float *b, float *out)
     for (int row = 0; row < 4; ++row)
     {
         float32x4_t sum = vmulq_f32(vdupq_n_f32(a[row * 4]), rows[0]);
+        // 0 + x, spelled so the compiler cannot drop it: a zero product becomes +0.
         if (FromZero)
-            sum = vaddq_f32(vdupq_n_f32(0.0f), sum);
+            sum = vbslq_f32(vceqzq_f32(sum), vdupq_n_f32(0.0f), sum);
         for (int k = 1; k < 4; ++k)
             sum = vaddq_f32(sum, vmulq_f32(vdupq_n_f32(a[row * 4 + k]), rows[k]));
         result[row] = sum;
@@ -310,8 +315,63 @@ void ConvertTextRow(const std::uint32_t *bgra, std::uint32_t *rgba, std::size_t 
     *last = found ? end : 0;
 }
 
+// Sixteen pixels a step, their channels split by the interleaved loads and joined again by the interleaved stores.
+void BgrToRgba(const std::uint8_t *bgr, std::uint8_t *rgba, std::size_t count)
+{
+    std::size_t index = 0;
+    for (; index + 16 <= count; index += 16)
+    {
+        const uint8x16x3_t source = vld3q_u8(bgr + index * 3);
+        const uint8x16x4_t target{{source.val[2], source.val[1], source.val[0], vdupq_n_u8(255)}};
+        vst4q_u8(rgba + index * 4, target);
+    }
+    ScalarBgrToRgba(bgr + index * 3, rgba + index * 4, count - index);
+}
+
+std::uint32_t BgraToRgba(const std::uint8_t *bgra, std::uint8_t *rgba, std::size_t count, bool opaque)
+{
+    uint8x16_t all = vdupq_n_u8(255), any = vdupq_n_u8(0);
+    std::size_t index = 0;
+    for (; index + 16 <= count; index += 16)
+    {
+        const uint8x16x4_t source = vld4q_u8(bgra + index * 4);
+        all = vandq_u8(all, source.val[3]);
+        any = vorrq_u8(any, source.val[3]);
+        const uint8x16x4_t target{{source.val[2], source.val[1], source.val[0], opaque ? vdupq_n_u8(255) : source.val[3]}};
+        vst4q_u8(rgba + index * 4, target);
+    }
+    std::uint64_t allBytes = vget_lane_u64(vreinterpret_u64_u8(vand_u8(vget_low_u8(all), vget_high_u8(all))), 0);
+    std::uint64_t anyBytes = vget_lane_u64(vreinterpret_u64_u8(vorr_u8(vget_low_u8(any), vget_high_u8(any))), 0);
+    for (const unsigned shift : {32u, 16u, 8u})
+    {
+        allBytes &= allBytes >> shift;
+        anyBytes |= anyBytes >> shift;
+    }
+    const std::uint32_t tail = ScalarBgraToRgba(bgra + index * 4, rgba + index * 4, count - index, opaque);
+    return (static_cast<std::uint32_t>(allBytes) & tail & 0xffu) |
+        ((static_cast<std::uint32_t>(anyBytes & 0xffu) << 8u) | (tail & 0xff00u));
+}
+
+// Sixteen source pixels of each row a step: per channel the pairs added and widened, both rows summed, halved twice.
+void AverageRgbaQuads(const std::uint8_t *top, const std::uint8_t *bottom, std::uint8_t *out, std::size_t count)
+{
+    std::size_t index = 0;
+    for (; index + 8 <= count; index += 8)
+    {
+        const uint8x16x4_t upper = vld4q_u8(top + index * 8), lower = vld4q_u8(bottom + index * 8);
+        uint8x8x4_t target;
+        for (int channel = 0; channel < 4; ++channel)
+            target.val[channel] = vshrn_n_u16(vpadalq_u8(vpaddlq_u8(upper.val[channel]), lower.val[channel]), 2);
+        vst4_u8(out + index * 4, target);
+    }
+    ScalarAverageRgbaQuads(top + index * 8, bottom + index * 8, out + index * 4, count - index);
+}
+
 void Install(Kernels &kernels)
 {
+    kernels.bgrToRgba = &BgrToRgba;
+    kernels.bgraToRgba = &BgraToRgba;
+    kernels.averageRgbaQuads = &AverageRgbaQuads;
     kernels.convertTextRow = &ConvertTextRow;
     kernels.packAffineRowsMany = &PackAffineRowsMany;
     kernels.boneBoxesBounds = &BoneBoxesBounds;

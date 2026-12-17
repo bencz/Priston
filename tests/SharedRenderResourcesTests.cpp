@@ -126,18 +126,18 @@ void Pixels()
         mask->rgba = {30, 60, 90, 255};
         return true;
     };
-    auto policy = PrepareWorldTexture(color, "mask.bmp", false, maskLoader);
+    auto policy = PrepareWorldTexture(color, "mask.bmp", maskLoader);
     Require(policy.valid && !policy.authoredMips && !policy.rejectedOpacity &&
         color.hasAlpha && color.rgba == std::vector<unsigned char>({7, 8, 9, 60}),
         "External world alpha changed color or authored-mip policy");
-    policy = PrepareWorldTexture(color, "mask.bmp", false,
+    policy = PrepareWorldTexture(color, "mask.bmp",
         [](const char*, DecodedImage*) -> bool { throw std::runtime_error("Embedded alpha reloaded mask"); });
     Require(policy.valid && !policy.authoredMips && color.rgba[3] == 60,
         "Embedded alpha did not take precedence");
     for(int invalid = 0; invalid < 3; ++invalid)
     {
         color.hasAlpha = false;
-        policy = PrepareWorldTexture(color, "mask.bmp", false,
+        policy = PrepareWorldTexture(color, "mask.bmp",
             [&](const char*, DecodedImage* mask) {
                 mask->width = invalid == 1 ? 2 : 1; mask->height = 1;
                 mask->rgba = invalid == 2 ? std::vector<unsigned char>{} : std::vector<unsigned char>(8, 255);
@@ -148,31 +148,25 @@ void Pixels()
     }
     for(const char* sentinel : {"", "\1"})
     {
-        policy = PrepareWorldTexture(color, sentinel, false, maskLoader);
+        policy = PrepareWorldTexture(color, sentinel, maskLoader);
         Require(policy.valid && policy.authoredMips, "Frozen NameA sentinel interpreted as path");
-        Require(!PrepareWorldTexture(color, sentinel, true, maskLoader).authoredMips,
-            "sRGB policy admitted byte-space authored mips");
     }
     DecodedImage truncated;
     truncated.width = truncated.height = 1;
     ApplyAlphaImage(&color, truncated);
     Require(!color.hasAlpha, "Truncated mask mutated valid color");
-    Require(!PrepareWorldTexture(truncated, "", false, maskLoader).valid, "Truncated color admitted for upload");
+    Require(!PrepareWorldTexture(truncated, "", maskLoader).valid, "Truncated color admitted for upload");
 
     std::vector<unsigned char> source{0, 0, 0, 0, 255, 255, 255, 255, 0, 0, 0, 0, 255, 255, 255, 255}, output;
     int width, height;
     DownsampleRgba(source, 2, 2, &output, &width, &height);
     Require(width == 1 && height == 1 && output[0] == 127 && output[3] == 127, "Linear mip changed");
-    DownsampleRgba(source, 2, 2, &output, &width, &height, true);
-    Require(output[0] == 188 && output[3] == 127, "sRGB mip changed color or alpha");
     // Odd edges must contribute to the complete image footprint, not disappear.
     std::vector<unsigned char> odd(3 * 3 * 4, 0);
     std::fill(odd.end() - 4, odd.end(), 255);
     DownsampleRgba(odd, 3, 3, &output, &width, &height);
     Require(width == 1 && height == 1 && output[0] == 28 && output[3] == 28,
             "Odd corner disappeared from the mip");
-    DownsampleRgba(odd, 3, 3, &output, &width, &height, true);
-    Require(output[0] == 94 && output[3] == 28, "Odd sRGB mip averaged encoded colors or alpha incorrectly");
     std::vector<unsigned char> strip(5 * 4, 0);
     std::fill(strip.begin() + 8, strip.begin() + 12, 250);
     DownsampleRgba(strip, 5, 1, &output, &width, &height);
@@ -195,7 +189,7 @@ void Pixels()
     base.rgba.assign(64, 100);
     int levels = 0, decoded = 0;
     ForEachTextureMip(
-        base, "field/stone.bmp", true, false,
+        base, "field/stone.bmp", true,
         [&](const char *name, DecodedImage *mip) {
             ++decoded;
             mip->width = mip->height = 2;
@@ -209,7 +203,7 @@ void Pixels()
         });
     Require(levels == 3 && decoded == 2, "Mip chain was incomplete");
     levels = 0;
-    ForEachTextureMip(base, "field/stone.bmp", true, false,
+    ForEachTextureMip(base, "field/stone.bmp", true,
         [](const char*, DecodedImage* mip) {
             mip->width = mip->height = 2;
             mip->rgba.clear();
@@ -222,7 +216,7 @@ void Pixels()
         });
     Require(levels == 3, "Invalid authored mip interrupted the fallback chain");
     base.rgba.clear();
-    ForEachTextureMip(base, "", false, false, [](const char*, DecodedImage*) { return false; },
+    ForEachTextureMip(base, "", false, [](const char*, DecodedImage*) { return false; },
         [&](int, const DecodedImage&) { throw std::runtime_error("Invalid base mip was emitted"); });
 
     // Sparse leaves (one opaque texel in sixteen) average below the alpha
@@ -240,7 +234,7 @@ void Pixels()
     const auto measured = MeasureAlphaCoverage(leaves, kClassicAlphaReference);
     Require(measured.mask && measured.coverage == 1.0f / 16.0f, "A leaf mask was not measured");
     levels = 0;
-    ForEachTextureMip(leaves, "", false, false, [](const char*, DecodedImage*) { return false; },
+    ForEachTextureMip(leaves, "", false, [](const char*, DecodedImage*) { return false; },
         [&](int level, const DecodedImage &mip) {
             ++levels;
             std::size_t covered = 0;

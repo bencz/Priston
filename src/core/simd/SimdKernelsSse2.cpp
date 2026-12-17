@@ -14,9 +14,12 @@ void MultiplyColumnMajor4d(const double *left, const double *right, double *out)
     __m128d result[4][2];
     for (int column = 0; column < 4; ++column)
     {
-        // Summed from zero as the scalar sum is, so a negative zero product becomes positive alike.
-        __m128d low = _mm_setzero_pd(), high = _mm_setzero_pd();
-        for (int k = 0; k < 4; ++k)
+        // Summed from zero as the scalar sum is: 0 + x, spelled so the compiler cannot drop it, makes a zero product +0.
+        const __m128d first = _mm_set1_pd(right[column * 4]), zero = _mm_setzero_pd(), sign = _mm_set1_pd(-0.0);
+        __m128d low = _mm_mul_pd(columns[0][0], first), high = _mm_mul_pd(columns[0][1], first);
+        low = _mm_andnot_pd(_mm_and_pd(_mm_cmpeq_pd(low, zero), sign), low);
+        high = _mm_andnot_pd(_mm_and_pd(_mm_cmpeq_pd(high, zero), sign), high);
+        for (int k = 1; k < 4; ++k)
         {
             const __m128d factor = _mm_set1_pd(right[column * 4 + k]);
             low = _mm_add_pd(low, _mm_mul_pd(columns[k][0], factor));
@@ -65,8 +68,9 @@ void MultiplyRowMajor4f(const float *a, const float *b, float *out)
     for (int row = 0; row < 4; ++row)
     {
         __m128 sum = _mm_mul_ps(_mm_set1_ps(a[row * 4]), rows[0]);
+        // 0 + x, spelled so the compiler cannot drop it: a zero product becomes +0.
         if (FromZero)
-            sum = _mm_add_ps(_mm_setzero_ps(), sum);
+            sum = _mm_andnot_ps(_mm_and_ps(_mm_cmpeq_ps(sum, _mm_setzero_ps()), _mm_set1_ps(-0.0f)), sum);
         for (int k = 1; k < 4; ++k)
             sum = _mm_add_ps(sum, _mm_mul_ps(_mm_set1_ps(a[row * 4 + k]), rows[k]));
         result[row] = sum;
@@ -204,8 +208,32 @@ void ConvertTextRow(const std::uint32_t *bgra, std::uint32_t *rgba, std::size_t 
     *last = found ? end : 0;
 }
 
+// Four output pixels a step: each source row's pixels widened to 16 bits, the rows added, then each pixel pair.
+void AverageRgbaQuads(const std::uint8_t *top, const std::uint8_t *bottom, std::uint8_t *out, std::size_t count)
+{
+    const __m128i zero = _mm_setzero_si128();
+    std::size_t index = 0;
+    for (; index + 4 <= count; index += 4)
+    {
+        const auto load = [index](const std::uint8_t *row, int half) {
+            return _mm_loadu_si128(reinterpret_cast<const __m128i *>(row + index * 8 + half * 16));
+        };
+        const __m128i top0 = load(top, 0), top1 = load(top, 1), bottom0 = load(bottom, 0), bottom1 = load(bottom, 1);
+        const __m128i rows0 = _mm_add_epi16(_mm_unpacklo_epi8(top0, zero), _mm_unpacklo_epi8(bottom0, zero));
+        const __m128i rows1 = _mm_add_epi16(_mm_unpackhi_epi8(top0, zero), _mm_unpackhi_epi8(bottom0, zero));
+        const __m128i rows2 = _mm_add_epi16(_mm_unpacklo_epi8(top1, zero), _mm_unpacklo_epi8(bottom1, zero));
+        const __m128i rows3 = _mm_add_epi16(_mm_unpackhi_epi8(top1, zero), _mm_unpackhi_epi8(bottom1, zero));
+        const __m128i first = _mm_add_epi16(_mm_unpacklo_epi64(rows0, rows1), _mm_unpackhi_epi64(rows0, rows1));
+        const __m128i second = _mm_add_epi16(_mm_unpacklo_epi64(rows2, rows3), _mm_unpackhi_epi64(rows2, rows3));
+        _mm_storeu_si128(reinterpret_cast<__m128i *>(out + index * 4),
+            _mm_packus_epi16(_mm_srli_epi16(first, 2), _mm_srli_epi16(second, 2)));
+    }
+    ScalarAverageRgbaQuads(top + index * 8, bottom + index * 8, out + index * 4, count - index);
+}
+
 void Install(Kernels &kernels)
 {
+    kernels.averageRgbaQuads = &AverageRgbaQuads;
     kernels.convertTextRow = &ConvertTextRow;
     kernels.boxesIntersectPlanes6 = &BoxesIntersectPlanes6;
     kernels.packAffineRows = &PackAffineRows;

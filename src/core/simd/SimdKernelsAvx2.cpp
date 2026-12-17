@@ -13,8 +13,10 @@ void MultiplyColumnMajor4d(const double *left, const double *right, double *out)
     __m256d result[4];
     for (int column = 0; column < 4; ++column)
     {
-        __m256d sum = _mm256_setzero_pd();
-        for (int k = 0; k < 4; ++k)
+        // Summed from zero as the scalar sum is: 0 + x, spelled so the compiler cannot drop it, makes a zero product +0.
+        __m256d sum = _mm256_mul_pd(columns[0], _mm256_set1_pd(right[column * 4]));
+        sum = _mm256_andnot_pd(_mm256_and_pd(_mm256_cmp_pd(sum, _mm256_setzero_pd(), _CMP_EQ_OQ), _mm256_set1_pd(-0.0)), sum);
+        for (int k = 1; k < 4; ++k)
             sum = _mm256_add_pd(sum, _mm256_mul_pd(columns[k], _mm256_set1_pd(right[column * 4 + k])));
         result[column] = sum;
     }
@@ -51,8 +53,9 @@ void MultiplyRowMajor4f(const float *a, const float *b, float *out)
         const float *first = a + pair * 8;
         const auto factor = [first](int k) { return _mm256_set_m128(_mm_set1_ps(first[4 + k]), _mm_set1_ps(first[k])); };
         __m256 sum = _mm256_mul_ps(factor(0), rows[0]);
+        // 0 + x, spelled so the compiler cannot drop it: a zero product becomes +0.
         if (FromZero)
-            sum = _mm256_add_ps(_mm256_setzero_ps(), sum);
+            sum = _mm256_andnot_ps(_mm256_and_ps(_mm256_cmp_ps(sum, _mm256_setzero_ps(), _CMP_EQ_OQ), _mm256_set1_ps(-0.0f)), sum);
         for (int k = 1; k < 4; ++k)
             sum = _mm256_add_ps(sum, _mm256_mul_ps(factor(k), rows[k]));
         result[pair] = sum;
@@ -284,8 +287,80 @@ void ConvertTextRow(const std::uint32_t *bgra, std::uint32_t *rgba, std::size_t 
     *last = found ? end : 0;
 }
 
+// Sixteen pixels a step: the four groups of four realigned as on SSE4.1, shuffled to RGBA two groups at a time.
+void BgrToRgba(const std::uint8_t *bgr, std::uint8_t *rgba, std::size_t count)
+{
+    const __m256i order = _mm256_setr_epi8(2, 1, 0, -128, 5, 4, 3, -128, 8, 7, 6, -128, 11, 10, 9, -128,
+        2, 1, 0, -128, 5, 4, 3, -128, 8, 7, 6, -128, 11, 10, 9, -128);
+    const __m256i alpha = _mm256_set1_epi32(static_cast<int>(0xff000000u));
+    std::size_t index = 0;
+    for (; index + 16 <= count; index += 16)
+    {
+        const __m128i *source = reinterpret_cast<const __m128i *>(bgr + index * 3);
+        const __m128i a = _mm_loadu_si128(source), b = _mm_loadu_si128(source + 1), c = _mm_loadu_si128(source + 2);
+        const __m256i low = _mm256_set_m128i(_mm_alignr_epi8(b, a, 12), a);
+        const __m256i high = _mm256_set_m128i(_mm_srli_si128(c, 4), _mm_alignr_epi8(c, b, 8));
+        __m256i *target = reinterpret_cast<__m256i *>(rgba + index * 4);
+        _mm256_storeu_si256(target, _mm256_or_si256(_mm256_shuffle_epi8(low, order), alpha));
+        _mm256_storeu_si256(target + 1, _mm256_or_si256(_mm256_shuffle_epi8(high, order), alpha));
+    }
+    ScalarBgrToRgba(bgr + index * 3, rgba + index * 4, count - index);
+}
+
+std::uint32_t BgraToRgba(const std::uint8_t *bgra, std::uint8_t *rgba, std::size_t count, bool opaque)
+{
+    const __m256i order = _mm256_setr_epi8(2, 1, 0, 3, 6, 5, 4, 7, 10, 9, 8, 11, 14, 13, 12, 15,
+        2, 1, 0, 3, 6, 5, 4, 7, 10, 9, 8, 11, 14, 13, 12, 15);
+    const __m256i alpha = _mm256_set1_epi32(opaque ? static_cast<int>(0xff000000u) : 0);
+    __m256i all = _mm256_set1_epi32(-1), any = _mm256_setzero_si256();
+    std::size_t index = 0;
+    for (; index + 8 <= count; index += 8)
+    {
+        const __m256i pixels = _mm256_loadu_si256(reinterpret_cast<const __m256i *>(bgra + index * 4));
+        all = _mm256_and_si256(all, pixels);
+        any = _mm256_or_si256(any, pixels);
+        _mm256_storeu_si256(reinterpret_cast<__m256i *>(rgba + index * 4),
+            _mm256_or_si256(_mm256_shuffle_epi8(pixels, order), alpha));
+    }
+    __m128i allLanes = _mm_and_si128(_mm256_castsi256_si128(all), _mm256_extracti128_si256(all, 1));
+    __m128i anyLanes = _mm_or_si128(_mm256_castsi256_si128(any), _mm256_extracti128_si256(any, 1));
+    allLanes = _mm_and_si128(allLanes, _mm_shuffle_epi32(allLanes, _MM_SHUFFLE(1, 0, 3, 2)));
+    allLanes = _mm_and_si128(allLanes, _mm_shuffle_epi32(allLanes, _MM_SHUFFLE(2, 3, 0, 1)));
+    anyLanes = _mm_or_si128(anyLanes, _mm_shuffle_epi32(anyLanes, _MM_SHUFFLE(1, 0, 3, 2)));
+    anyLanes = _mm_or_si128(anyLanes, _mm_shuffle_epi32(anyLanes, _MM_SHUFFLE(2, 3, 0, 1)));
+    const std::uint32_t tail = ScalarBgraToRgba(bgra + index * 4, rgba + index * 4, count - index, opaque);
+    return ((static_cast<std::uint32_t>(_mm_cvtsi128_si32(allLanes)) >> 24u) & tail & 0xffu) |
+        (((static_cast<std::uint32_t>(_mm_cvtsi128_si32(anyLanes)) >> 24u) << 8u) | (tail & 0xff00u));
+}
+
+// Eight output pixels a step. The rows' sums come out of the in-lane unpacks as o0 o2 o4 o6 | o1 o3 o5 o7, which one
+// permute puts in order.
+void AverageRgbaQuads(const std::uint8_t *top, const std::uint8_t *bottom, std::uint8_t *out, std::size_t count)
+{
+    const __m256i order = _mm256_setr_epi32(0, 4, 1, 5, 2, 6, 3, 7);
+    std::size_t index = 0;
+    for (; index + 8 <= count; index += 8)
+    {
+        const auto rows = [index, top, bottom](int quarter) {
+            const auto load = [index, quarter](const std::uint8_t *row) {
+                return _mm256_cvtepu8_epi16(_mm_loadu_si128(reinterpret_cast<const __m128i *>(row + index * 8 + quarter * 16)));
+            };
+            return _mm256_add_epi16(load(top), load(bottom));
+        };
+        const __m256i rows0 = rows(0), rows1 = rows(1), rows2 = rows(2), rows3 = rows(3);
+        const __m256i first = _mm256_add_epi16(_mm256_unpacklo_epi64(rows0, rows1), _mm256_unpackhi_epi64(rows0, rows1));
+        const __m256i second = _mm256_add_epi16(_mm256_unpacklo_epi64(rows2, rows3), _mm256_unpackhi_epi64(rows2, rows3));
+        const __m256i packed = _mm256_packus_epi16(_mm256_srli_epi16(first, 2), _mm256_srli_epi16(second, 2));
+        _mm256_storeu_si256(reinterpret_cast<__m256i *>(out + index * 4), _mm256_permutevar8x32_epi32(packed, order));
+    }
+    ScalarAverageRgbaQuads(top + index * 8, bottom + index * 8, out + index * 4, count - index);
+}
+
 void Install(Kernels &kernels)
 {
+    kernels.bgrToRgba = &BgrToRgba;
+    kernels.bgraToRgba = &BgraToRgba;
+    kernels.averageRgbaQuads = &AverageRgbaQuads;
     kernels.convertTextRow = &ConvertTextRow;
     kernels.packAffineRowsMany = &PackAffineRowsMany;
     kernels.boneBoxesBounds = &BoneBoxesBounds;

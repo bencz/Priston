@@ -187,7 +187,42 @@ void ConvertTextRow(const std::uint32_t *bgra, std::uint32_t *rgba, std::size_t 
     *first = begin == count ? 0 : begin;
     *last = begin == count ? 0 : end;
 }
+
 } // namespace
+
+void ScalarBgrToRgba(const std::uint8_t *bgr, std::uint8_t *rgba, std::size_t count)
+{
+    for (std::size_t index = 0; index < count; ++index, bgr += 3, rgba += 4)
+    {
+        rgba[0] = bgr[2];
+        rgba[1] = bgr[1];
+        rgba[2] = bgr[0];
+        rgba[3] = 255;
+    }
+}
+
+std::uint32_t ScalarBgraToRgba(const std::uint8_t *bgra, std::uint8_t *rgba, std::size_t count, bool opaque)
+{
+    std::uint32_t all = 0xff, any = 0;
+    for (std::size_t index = 0; index < count; ++index, bgra += 4, rgba += 4)
+    {
+        all &= bgra[3];
+        any |= bgra[3];
+        rgba[0] = bgra[2];
+        rgba[1] = bgra[1];
+        rgba[2] = bgra[0];
+        rgba[3] = opaque ? 255 : bgra[3];
+    }
+    return all | (any << 8u);
+}
+
+void ScalarAverageRgbaQuads(const std::uint8_t *top, const std::uint8_t *bottom, std::uint8_t *out, std::size_t count)
+{
+    for (std::size_t index = 0; index < count; ++index, top += 8, bottom += 8, out += 4)
+        for (int channel = 0; channel < 4; ++channel)
+            out[channel] = static_cast<std::uint8_t>(
+                (top[channel] + top[4 + channel] + bottom[channel] + bottom[4 + channel]) / 4);
+}
 
 void InstallScalar(Kernels &kernels)
 {
@@ -205,5 +240,8 @@ void InstallScalar(Kernels &kernels)
     kernels.packAffineRowsMany = &PackAffineRowsMany;
     kernels.boneBoxesBounds = &BoneBoxesBounds;
     kernels.convertTextRow = &ConvertTextRow;
+    kernels.bgrToRgba = &ScalarBgrToRgba;
+    kernels.bgraToRgba = &ScalarBgraToRgba;
+    kernels.averageRgbaQuads = &ScalarAverageRgbaQuads;
 }
 } // namespace Priston::Simd::Detail

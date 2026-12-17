@@ -64,6 +64,10 @@ if(TARGET PristonSdlHost)
 endif()
 add_test(NAME shared-render-resources COMMAND PristonSharedRenderResourcesTests)
 
+add_executable(PristonTextureDecodeTests "${PROJECT_SOURCE_DIR}/tests/TextureDecodeTests.cpp")
+target_link_libraries(PristonTextureDecodeTests PRIVATE PristonEngine)
+add_test(NAME texture-decode COMMAND PristonTextureDecodeTests "${PROJECT_SOURCE_DIR}/tests/assets_test")
+
 add_executable(PristonHdrCompositionTests "${PROJECT_SOURCE_DIR}/tests/HdrCompositionTests.cpp")
 target_link_libraries(PristonHdrCompositionTests PRIVATE PristonEngine)
 if(TARGET PristonSdlHost)

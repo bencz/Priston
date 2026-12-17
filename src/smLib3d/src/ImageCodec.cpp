@@ -224,6 +224,23 @@ std::vector<std::uint8_t> EncodeJpeg(const Image &image, int quality)
 std::vector<Image> GenerateMipmaps(const Image &image, ColorSpace colorSpace, bool normalMap)
 {
 	CheckImage(image);
+	// Each byte as the filter reads it, the same doubles the per-sample conversion gives: alpha and data as value / 255,
+	// sRGB colour in linear light, a normal's component in [-1, 1].
+	double alphas[256], values[256];
+	for (int byte = 0; byte < 256; ++byte)
+	{
+		alphas[byte] = byte / 255.0;
+		double value = byte / 255.0;
+		if (normalMap)
+		{
+			value = value * 2 - 1;
+		}
+		else if (colorSpace == ColorSpace::Srgb)
+		{
+			value = ToLinear(value);
+		}
+		values[byte] = value;
+	}
 	std::vector<Image> levels;
 	levels.push_back(image);
 	while (levels.back().width > 1 || levels.back().height > 1)
@@ -249,20 +266,12 @@ std::vector<Image> GenerateMipmaps(const Image &image, ColorSpace colorSpace, bo
 					for (auto sx = x0; sx < x1; ++sx)
 					{
 						const auto offset = (sy * source.width + sx) * 4;
-						const double alpha = source.rgba[offset + 3] / 255.0;
+						const double alpha = alphas[source.rgba[offset + 3]];
 						for (std::size_t channel = 0; channel < 3; ++channel)
 						{
-							double value = source.rgba[offset + channel] / 255.0;
-							if (normalMap)
+							double value = values[source.rgba[offset + channel]];
+							if (!normalMap)
 							{
-								value = value * 2 - 1;
-							}
-							else
-							{
-								if (colorSpace == ColorSpace::Srgb)
-								{
-									value = ToLinear(value);
-								}
 								value *= alpha;
 							}
 							sum[channel] += value;

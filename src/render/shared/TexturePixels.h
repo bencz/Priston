@@ -12,12 +12,12 @@ namespace Priston::Render
 bool HasExtension(const char *path, const char *extension);
 bool BuildMipPath(const char *basePath, int level, std::string *out);
 void ApplyAlphaImage(DecodedImage *color, const DecodedImage &alpha);
-// Packed straight RGBA8, distinct source/target vectors. Floor-halves each axis
-// to at least one; odd dimensions use full-footprint area integration. sRGB
-// decodes RGB only; alpha is always linear. Invalid/truncated images produce
-// an empty target and zero dimensions; null output pointers are ignored.
+// Packed straight RGBA8, distinct source/target vectors, filtered as stored (the classic textures' encoded values).
+// Floor-halves each axis to at least one; odd dimensions use full-footprint area integration, even ones the truncated
+// mean of each 2x2 block. Invalid/truncated images produce an empty target and zero dimensions; null output pointers
+// are ignored.
 void DownsampleRgba(const std::vector<unsigned char> &source, int width, int height, std::vector<unsigned char> *target,
-                    int *targetWidth, int *targetHeight, bool srgb = false);
+                    int *targetWidth, int *targetHeight);
 // Averaging thins an alpha-tested mask in every mip until distant foliage
 // fades away. A mask (alpha mostly fully clear or fully opaque, both present)
 // keeps in each level the base level's share of texels at or above the alpha
@@ -57,12 +57,11 @@ struct WorldTexturePolicy
 // always excludes independent authored color mips, even if the mask is invalid
 // or embedded alpha takes precedence. Both APIs use this same fallback policy.
 template<class Load>
-WorldTexturePolicy PrepareWorldTexture(DecodedImage& image, const char* opacityPath,
-    bool srgb, Load&& load)
+WorldTexturePolicy PrepareWorldTexture(DecodedImage& image, const char* opacityPath, Load&& load)
 {
     if(!HasCompleteRgbaPixels(image)) return {};
     const bool external = opacityPath && static_cast<unsigned char>(opacityPath[0]) > 1;
-    WorldTexturePolicy policy{true, !external && !srgb, false};
+    WorldTexturePolicy policy{true, !external, false};
     if(external && !image.hasAlpha)
     {
         DecodedImage mask;
@@ -78,7 +77,7 @@ WorldTexturePolicy PrepareWorldTexture(DecodedImage& image, const char* opacityP
 // The backend chooses the decoder and consumes each mip (GPU upload or staging).
 // Only two CPU levels are kept here, including when authored mips are absent.
 template <class Load, class Emit>
-void ForEachTextureMip(const DecodedImage &image, const char *path, bool authored, bool srgb, Load &&load, Emit &&emit)
+void ForEachTextureMip(const DecodedImage &image, const char *path, bool authored, Load &&load, Emit &&emit)
 {
     if(!HasCompleteRgbaPixels(image))
         return;
@@ -96,7 +95,7 @@ void ForEachTextureMip(const DecodedImage &image, const char *path, bool authore
             next.height != height || !HasCompleteRgbaPixels(next))
         {
             next.hasAlpha = image.hasAlpha;
-            DownsampleRgba(current->rgba, current->width, current->height, &next.rgba, &next.width, &next.height, srgb);
+            DownsampleRgba(current->rgba, current->width, current->height, &next.rgba, &next.width, &next.height);
             // Each level filters the unscaled one above it.
             if(coverage.mask)
             {

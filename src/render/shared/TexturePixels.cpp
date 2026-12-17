@@ -1,4 +1,5 @@
 #include "render/shared/TexturePixels.h"
+#include "core/simd/SimdKernels.h"
 #include "core/diagnostics/Log.h"
 #include "platform/FileSystem.h"
 #include <algorithm>
@@ -101,7 +102,7 @@ void ApplyAlphaImage(DecodedImage *color, const DecodedImage &alpha)
 }
 
 void DownsampleRgba(const std::vector<unsigned char> &source, int sourceWidth, int sourceHeight,
-                    std::vector<unsigned char> *target, int *targetWidth, int *targetHeight, bool srgb)
+                    std::vector<unsigned char> *target, int *targetWidth, int *targetHeight)
 {
     if(!target || !targetWidth || !targetHeight)
         return;
@@ -119,7 +120,6 @@ void DownsampleRgba(const std::vector<unsigned char> &source, int sourceWidth, i
     // For odd dimensions, a 2x2 kernel discards the last row/column and shifts
     // features at every mip. Integrate each destination footprint over the full
     // source extent. Integer overlap weights avoid seams/roundoff at boundaries.
-    // Keep the common power-of-two path below byte-identical and inexpensive.
     if((sourceWidth > 1 && sourceWidth % 2) || (sourceHeight > 1 && sourceHeight % 2))
     {
         const std::int64_t width = *targetWidth, height = *targetHeight;
@@ -130,7 +130,6 @@ void DownsampleRgba(const std::vector<unsigned char> &source, int sourceWidth, i
             {
                 const auto left = x * sourceWidth, right = (x + 1) * sourceWidth;
                 std::uint64_t sum[4] = {}, totalWeight = 0;
-                double linearSum[3] = {};
                 for(auto sy = top / height; sy < (bottom + height - 1) / height; ++sy)
                 {
                     const auto wy = std::min(bottom, (sy + 1) * height) - std::max(top, sy * height);
@@ -142,79 +141,42 @@ void DownsampleRgba(const std::vector<unsigned char> &source, int sourceWidth, i
                         totalWeight += weight;
                         for(int channel = 0; channel < 4; ++channel)
                             sum[channel] += weight * source[index + channel];
-                        if(srgb) for(int channel = 0; channel < 3; ++channel)
-                        {
-                            const double value = source[index + channel] / 255.0;
-                            linearSum[channel] += weight * (value <= 0.04045 ? value / 12.92 :
-                                std::pow((value + 0.055) / 1.055, 2.4));
-                        }
                     }
                 }
                 const auto index = static_cast<size_t>(y * width + x) * 4;
                 for(int channel = 0; channel < 4; ++channel)
                     (*target)[index + channel] = static_cast<unsigned char>(sum[channel] / totalWeight);
-                if(srgb) for(int channel = 0; channel < 3; ++channel)
-                {
-                    const double linear = linearSum[channel] / totalWeight;
-                    const double encoded = linear <= 0.0031308 ? linear * 12.92 :
-                        1.055 * std::pow(linear, 1.0 / 2.4) - 0.055;
-                    (*target)[index + channel] = static_cast<unsigned char>(
-                        std::clamp(std::lround(encoded * 255.0), 0L, 255L));
-                }
             }
         }
         return;
     }
 
-    for (int y = 0; y < *targetHeight; ++y)
+    // Even sides: each texel the truncated mean of a 2x2 block, a row at a time through the kernel.
+    const std::size_t sourceStride = static_cast<std::size_t>(sourceWidth) * 4;
+    if(sourceWidth > 1 && sourceHeight > 1)
     {
-        for (int x = 0; x < *targetWidth; ++x)
+        const auto averageRgbaQuads = Priston::Simd::Active().averageRgbaQuads;
+        for(int y = 0; y < *targetHeight; ++y)
         {
-            unsigned int sum[4] = {};
-            float linearSum[3] = {};
-            unsigned int count = 0;
-            int sourceX0 = x * 2;
-            int sourceY0 = y * 2;
-            int sourceX1 = sourceX0 + 2 < sourceWidth ? sourceX0 + 2 : sourceWidth;
-            int sourceY1 = sourceY0 + 2 < sourceHeight ? sourceY0 + 2 : sourceHeight;
-            for (int sourceY = sourceY0; sourceY < sourceY1; ++sourceY)
-            {
-                for (int sourceX = sourceX0; sourceX < sourceX1; ++sourceX)
-                {
-                    size_t sourceIndex = ((size_t)sourceY * (size_t)sourceWidth + (size_t)sourceX) * 4;
-                    sum[0] += source[sourceIndex + 0];
-                    sum[1] += source[sourceIndex + 1];
-                    sum[2] += source[sourceIndex + 2];
-                    sum[3] += source[sourceIndex + 3];
-                    if (srgb)
-                    {
-                        for (int channel = 0; channel < 3; ++channel)
-                        {
-                            const float value = source[sourceIndex + channel] / 255.0f;
-                            linearSum[channel] +=
-                                value <= 0.04045f ? value / 12.92f : std::pow((value + 0.055f) / 1.055f, 2.4f);
-                        }
-                    }
-                    ++count;
-                }
-            }
-
-            size_t targetIndex = ((size_t)y * (size_t)(*targetWidth) + (size_t)x) * 4;
-            target->at(targetIndex + 0) = (unsigned char)(sum[0] / count);
-            target->at(targetIndex + 1) = (unsigned char)(sum[1] / count);
-            target->at(targetIndex + 2) = (unsigned char)(sum[2] / count);
-            target->at(targetIndex + 3) = (unsigned char)(sum[3] / count);
-            if (srgb)
-            {
-                for (int channel = 0; channel < 3; ++channel)
-                {
-                    const float linear = linearSum[channel] / count;
-                    const float encoded =
-                        linear <= 0.0031308f ? linear * 12.92f : 1.055f * std::pow(linear, 1.0f / 2.4f) - 0.055f;
-                    target->at(targetIndex + channel) = static_cast<unsigned char>(std::round(encoded * 255.0f));
-                }
-            }
+            const unsigned char *upper = source.data() + static_cast<std::size_t>(y) * 2 * sourceStride;
+            averageRgbaQuads(upper, upper + sourceStride, target->data() + static_cast<std::size_t>(y) * *targetWidth * 4,
+                static_cast<std::size_t>(*targetWidth));
         }
+        return;
+    }
+    if(sourceWidth == 1 && sourceHeight == 1)
+    {
+        std::copy(source.begin(), source.begin() + 4, target->begin());
+        return;
+    }
+    // A single row or column: each texel the truncated mean of two.
+    const std::size_t step = sourceWidth > 1 ? 4 : sourceStride;
+    const std::size_t count = static_cast<std::size_t>(*targetWidth) * *targetHeight;
+    for(std::size_t texel = 0; texel < count; ++texel)
+    {
+        const unsigned char *first = source.data() + texel * 2 * step;
+        for(int channel = 0; channel < 4; ++channel)
+            (*target)[texel * 4 + channel] = static_cast<unsigned char>((first[channel] + first[step + channel]) / 2);
     }
 }
 
@@ -291,11 +253,11 @@ bool DecodeAssetTexture(const smLib3d::Texture &texture,
                     decoded.hasAlpha, std::move(decoded.rgba)};
                 return true;
             };
-            const auto policy = PrepareWorldTexture(color, texture.opacityPath.c_str(), false, load);
+            const auto policy = PrepareWorldTexture(color, texture.opacityPath.c_str(), load);
             if (policy.rejectedOpacity)
                 Log::getInstance()->output(LOG_ERROR, "Asset opacity rejected; using color image: %s", texture.opacityPath.c_str());
             std::vector<DecodedImage> decoded;
-            ForEachTextureMip(color, texture.path.c_str(), false, false, load,
+            ForEachTextureMip(color, texture.path.c_str(), false, load,
                 [&](int, const DecodedImage &level) { decoded.push_back(level); });
             levels = std::move(decoded);
             return policy.valid;

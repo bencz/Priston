@@ -30,10 +30,13 @@ Each vector file is compiled for its instruction set (MSVC `/arch:AVX2`, `/arch:
 ## Kernels
 
 Every kernel gives the scalar result bit for bit: the scalar order of sums and of operands, no fused multiply-add, a
-sum started from zero where the scalar one is (so a negative zero product becomes positive alike). The one exception
+sum started from zero where the scalar one is (so a negative zero product becomes positive alike). That start is
+written as clearing the sign of a zero first product (a compare and a mask), not as an addition to a zero register:
+MSVC drops `0 + x` on intrinsics, and the column-major double product and the float product from zero gave -0 where
+the scalar code gives +0 until `simd-kernels` checked a matrix whose products are all -0. The one exception
 is which NaN an operation on two NaNs keeps, which follows an operand order the compiler may swap in the scalar code
-as well; a NaN result is a NaN in every backend. Every kernel reads all its inputs before writing, so its output may
-be one of them.
+as well; a NaN result is a NaN in every backend. Every kernel but the pixel row ones reads all its inputs before
+writing, so its output may be one of them; a pixel row's output must not overlap its input.
 
 | Entry | Users | Backends |
 |---|---|---|
@@ -49,6 +52,9 @@ be one of them.
 | `packAffineRowsMany` | `BuildSkinningPalette`: every bone of a pose in one call | AVX2 (one matrix after another), AVX-512 (two matrices per register, `permutex2var` across the halves), NEON |
 | `boneBoxesBounds` | `SkinnedBounds::Update`: every box of a batch in one call, then reduced in box order (the boxes kept as arrays) | AVX2 and NEON (one box after another), AVX-512 (eight boxes per register in double, each lane gathering its bone's coefficients, the last group masked) |
 | `convertTextRow` | `UiImage::ReleaseTextDC` for screen text: each row of the GDI bitmap's damage converted to RGBA with its first and last inked pixel | SSE2 (shifts, no byte shuffle), AVX2 (byte shuffle), AVX-512 (16 pixels, masked tail), NEON (table lookup) |
+| `bgrToRgba` | `DecodeBmp` and `DecodeTga`: each 24-bit row as RGBA | SSE4.1 (16 pixels from three loads realigned with `alignr`, byte shuffle), AVX2 (two groups of four a shuffle), AVX-512 (16 pixels: one load, the dwords spread one group per lane, one shuffle; masked last step), NEON (`vld3`/`vst4`) |
+| `bgraToRgba` | `DecodeBmp` (32-bit rows; the interface's coverage test reads the alphas ANDed and ORed it returns) and `DecodeTga` (32-bit rows) | SSE4.1, AVX2, AVX-512 (masked last step), NEON |
+| `averageRgbaQuads` | `DownsampleRgba`: each row of a classic mip with even sides, the truncated mean of each 2x2 block | SSE2 (16-bit sums of both rows, then of each pixel pair), AVX2 and AVX-512 (the same, one permute ordering what the in-lane unpacks leave; AVX-512's last step masked), NEON (pairwise widening adds per channel) |
 | `boxIntersectsPlanes6` | `ClipVolume::Intersects` for one box (shadow batch groups, actor casters, local shadow faces) | AVX2 (AVX-512 keeps it), NEON |
 | `boxesIntersectPlanes6` | `ClipVolume::IntersectsAll`: every batch of a stage draw and of a shadow replay at once, one box per lane (the bounds gathered into six arrays) | SSE2, AVX2, AVX-512 (16 boxes, masked tail), NEON |
 
@@ -73,4 +79,9 @@ AVX-512 0.73. The 300-actor crowd benchmark draws the same 2,741 batches and 3,5
 a palette entry scalar 14.2 ns, AVX2 2.9, AVX-512 2.6; a bone box scalar 17.8 ns, AVX2 11.6, AVX-512 5.5. On AVX2 the
 gathering bone box batch took 15.3 ns, more than its one-box entry, so AVX2 runs that entry box after box. A text pixel
 costs scalar 0.79 ns, SSE2 0.44, AVX2 0.17, AVX-512 0.13 (a first version that searched each block's highest inked lane
-from bit 31 made SSE2 and AVX2 slower than scalar).
+from bit 31 made SSE2 and AVX2 slower than scalar). Per pixel of a 1,024-pixel row, minimum of five runs: BGR scalar
+0.48 ns, SSE4.1 0.071, AVX2 0.055, AVX-512 0.042; BGRA scalar 0.63, SSE4.1 0.17, AVX2 0.069, AVX-512 0.056; per mip
+texel scalar 1.60, SSE2 0.40, AVX2 0.25, AVX-512 0.22. AVX-512 loading every step through byte masks made BGR (0.084)
+and the mip row (0.26) slower than AVX2; it loads plainly while a whole register remains and masks the last step only.
+`texture-decode` gives the effect on the 1,883 test textures (64 million pixels): decoding, with the file reads, 613 to
+449 ms; the classic mip chains 389 to 142 ms.

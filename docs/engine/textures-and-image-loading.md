@@ -55,7 +55,10 @@ distinct GPU resources. Uncompressed color textures use `VK_FORMAT_R8G8B8A8_SRGB
 data textures use `VK_FORMAT_R8G8B8A8_UNORM`. Normal semantics force linear storage even if the source
 incorrectly requests sRGB.
 The backend uploads the complete CPU-generated mip chain: sRGB color filtering
-decodes to linear light, and normal filtering renormalizes the decoded vector.
+decodes to linear light, and normal filtering renormalizes the decoded vector. `smLib3d::GenerateMipmaps` reads each
+byte through a 256-entry table of the doubles its conversion gives (value / 255, linear light, or a normal's component),
+so the sRGB decode no longer calls `pow` per sample; only the re-encoding of each texel does. The asset chains of
+`texture-decode` went from 1,169 to 448 ms.
 Sampling wrap/filter state belongs to material bindings, not serialized pixels.
 
 Native `PristonColor` reuses `PrepareWorldTexture` and `ForEachTextureMip` with
@@ -291,6 +294,14 @@ arbitrary BI_RGB files declare alpha. An intentionally all-transparent BMP
 cannot express that intent under this convention; use an alpha-bearing TGA.
 Palette reserved bytes are not alpha. TGA alpha behavior is unchanged.
 
+`DecodeBmp` and `DecodeTga` choose the format once per image and convert row by row: 8-bit rows through the palette
+already converted to RGBA entries, 16-bit TGA rows pixel by pixel, and 24- and 32-bit rows through the SIMD kernels
+`bgrToRgba` and `bgraToRgba` ([SIMD kernels](simd-kernels.md)); the coverage test above reads the alphas ANDed and
+ORed that `bgraToRgba` returns. The `texture-decode` test (`tests/TextureDecodeTests.cpp`) decodes every BMP and TGA
+of `tests/assets_test` (plus generated 8-bit, 16-bit, top-down and padded images) with both alpha modes, builds their
+classic mip chains and the asset chains (sRGB, linear, normal) of every eighth, and requires the hashes of all those
+bytes that the per-pixel decoder and filters gave; `--benchmark` times each part.
+
 For example, the inventory icon `image/Sinimage/Items/Defense/itda304.bmp`
 is an A8 66x88 BI_RGB32 image with authored coverage and a nonblack transparent
 background. It is not the model texture under `Items/DropItem`. Ignoring its
@@ -325,7 +336,7 @@ pending-HUD rules documented in [render pipeline](../architecture/render-pipelin
 
 ### Complete mip-chain contract
 
-`ForEachTextureMip(image, path, authored, srgb, load, emit)` is the shared
+`ForEachTextureMip(image, path, authored, load, emit)` is the shared
 chain iterator. It accepts only positive dimensions with at least
 `width * height * 4` bytes, validating by division to avoid size overflow.
 An invalid base produces no emissions. A valid base is emitted as level zero,
@@ -360,7 +371,7 @@ gradient is not taken for a mask.
 `PrepareWorldTexture` owns authored-mip eligibility. It first
 rejects incomplete base RGBA storage. NameA first-byte values 0 and 1 remain
 frozen no-path sentinels. Authored levels are eligible only without an external
-mask request and with sRGB disabled. A mask request disables independent authored
+mask request. A mask request disables independent authored
 color mips even when embedded alpha wins or the requested mask cannot be used.
 This conservative rule avoids replacing a decoded opacity chain with unrelated
 color-only mip data.
@@ -372,16 +383,17 @@ as successful. `ApplyAlphaImage` also validates both RGBA buffers before writing
 World loading remains tolerant of a bad optional mask, unlike the stricter UI
 opacity loader. Platform decoder availability itself is unchanged.
 
-### DownsampleRgba: dimensions, footprint and color space
+### DownsampleRgba: dimensions and footprint
 
 The API takes packed **straight** RGBA8 input, source width/height, distinct
-output vector and dimension pointers, plus optional srgb (default false).
+output vector and dimension pointers.
 Null output pointers return without work. Nonpositive dimensions or truncated
 storage clear the output and set both output dimensions to zero. Source and
 target must not alias. Alpha is averaged, not coverage-remapped or premultiplied.
 
 Even-sized dimensions use the original 2×2 box, including the one-dimensional
-edge cases. RGB and alpha in byte-space mode are truncated integer averages.
+edge cases; RGB and alpha are truncated integer averages. With both sides even each target row comes from the
+`averageRgbaQuads` kernel; a single row or column averages pairs.
 When either dimension greater than one is odd, the destination footprint spans
 the **whole source extent**; dropping the last row/column is incorrect.
 For destination column x, source width S and target width T:
@@ -399,21 +411,9 @@ two output footprints instead of cropping/duplicating an edge. A lone white
 corner in a black 3×3 RGBA image contributes floor(255/9)=28 to its 1×1 mip.
 This filtering cost is incurred while building the chain, not per draw/frame.
 
-For srgb=true, RGB bytes are decoded to linear values before averaging:
-
-```text
-c <= 0.04045 : linear = c / 12.92
-otherwise    : linear = ((c + 0.055) / 1.055)^2.4
-l <= 0.0031308 : encoded = 12.92*l
-otherwise     : encoded = 1.055*l^(1/2.4) - 0.055
-```
-
-Encoded RGB is rounded back to bytes. Alpha always remains a truncated linear
-average. Black/white half coverage therefore yields RGB 188 and alpha 127,
-not RGB 127, in sRGB mode. This option does not make the rest of the legacy
-lighting/composition pipeline linear. No alpha-coverage preservation is applied:
-adding it requires a material/threshold-aware texture variant so cutout assets
-do not alter ordinary blended/UI alpha.
+The classic chain filters the stored (encoded) values; asset textures with an sRGB color space take
+`smLib3d::GenerateMipmaps`, which filters in linear light. `DownsampleRgba` itself keeps no alpha coverage;
+`ForEachTextureMip` applies `PreserveAlphaCoverage` to the levels it generates (see above).
 
 ## Historical DirectDraw texture reference
 

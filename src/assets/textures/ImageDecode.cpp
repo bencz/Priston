@@ -1,4 +1,5 @@
 #include "assets/textures/ImageDecode.h"
+#include "core/simd/SimdKernels.h"
 #include "platform/FileSystem.h"
 #include <smLib3d/Library.h>
 
@@ -129,7 +130,8 @@ namespace Render
 				return false;
 			}
 
-			const unsigned char *palette = 0;
+			// The palette as RGBA entries.
+			unsigned char palette[256][4] = {};
 			unsigned int paletteCount = 0;
 			if(bpp == 8)
 			{
@@ -139,7 +141,14 @@ namespace Render
 				{
 					return false;
 				}
-				palette = bytes.data() + paletteOffset;
+				const unsigned char *entry = bytes.data() + paletteOffset;
+				for (unsigned int index = 0; index < paletteCount; ++index, entry += 4)
+				{
+					palette[index][0] = entry[2];
+					palette[index][1] = entry[1];
+					palette[index][2] = entry[0];
+					palette[index][3] = 255;
+				}
 			}
 
 			out->width = w;
@@ -147,53 +156,39 @@ namespace Render
 			// World BMPs keep their separate opacity-map contract. UI assets may carry
 			// authored coverage in BI_RGB32; distinguish it from zeroed reserved bytes.
 			out->hasAlpha = false;
-			out->rgba.assign((size_t)w * h * 4, 255);
+			out->rgba.resize((size_t)w * h * 4);
 			const bool readCoverage = bpp == 32 && alphaMode == BmpAlphaMode::UiCoverage;
-			bool anyCoverage = false, anyTransparency = false;
+			// The source alphas ANDed and ORed (bgraToRgba's result).
+			std::uint32_t alphas = 0x00ffu;
 
+			const auto &kernels = Priston::Simd::Active();
 			for(int y = 0; y < h; ++y)
 			{
 				int srcY = topDown ? y : (h - 1 - y);
 				const unsigned char *src = bytes.data() + dataOffset + (size_t)srcY * rowStride;
 				unsigned char *dst = out->rgba.data() + (size_t)y * w * 4;
-				for(int x = 0; x < w; ++x)
+				if(bpp == 8)
 				{
-					if(bpp == 8)
+					for(int x = 0; x < w; ++x, dst += 4)
 					{
 						if (src[x] >= paletteCount)
 						{
 							return false;
 						}
-						const unsigned char *e = palette + (size_t)src[x] * 4; // BGRA palette
-						dst[0] = e[2];
-						dst[1] = e[1];
-						dst[2] = e[0];
-						dst[3] = 255;
+						memcpy(dst, palette[src[x]], 4);
 					}
-					else if(bpp == 24)
-					{
-						const unsigned char *s = src + (size_t)x * 3;
-						dst[0] = s[2];
-						dst[1] = s[1];
-						dst[2] = s[0];
-						dst[3] = 255;
-					}
-					else
-					{
-						const unsigned char *s = src + (size_t)x * 4;
-						dst[0] = s[2];
-						dst[1] = s[1];
-						dst[2] = s[0];
-						if(readCoverage)
-						{
-							dst[3] = s[3];
-							anyCoverage |= s[3] != 0;
-							anyTransparency |= s[3] != 255;
-						}
-					}
-					dst += 4;
+				}
+				else if(bpp == 24)
+				{
+					kernels.bgrToRgba(src, dst, static_cast<std::size_t>(w));
+				}
+				else
+				{
+					const std::uint32_t row = kernels.bgraToRgba(src, dst, static_cast<std::size_t>(w), !readCoverage);
+					alphas = (alphas & row & 0x00ffu) | ((alphas | row) & 0xff00u);
 				}
 			}
+			const bool anyCoverage = (alphas & 0xff00u) != 0, anyTransparency = (alphas & 0x00ffu) != 0xffu;
 			out->hasAlpha = readCoverage && anyCoverage && anyTransparency;
 			if(readCoverage && !anyCoverage)
 				for(size_t offset = 3; offset < out->rgba.size(); offset += 4)
@@ -239,31 +234,33 @@ namespace Render
 			out->width = width;
 			out->height = height;
 			out->hasAlpha = (bpp == 32);
-			out->rgba.assign((size_t)width * height * 4, 255);
+			out->rgba.resize((size_t)width * height * 4);
 
 			bool topOrigin = (descriptor & 0x20) != 0; // bit5: origin top-left
+			const auto &kernels = Priston::Simd::Active();
 			for(int y = 0; y < height; ++y)
 			{
 				int srcY = topOrigin ? y : (height - 1 - y);
-				for(int x = 0; x < width; ++x)
+				const unsigned char *src = pixels + (size_t)srcY * width * bytesPP;
+				unsigned char *dst = out->rgba.data() + (size_t)y * width * 4;
+				if(bpp == 16)
 				{
-					size_t si = ((size_t)srcY * width + x) * bytesPP;
-					unsigned char *dst = out->rgba.data() + ((size_t)y * width + x) * 4;
-					if(bpp == 16)
+					for(int x = 0; x < width; ++x, src += 2, dst += 4)
 					{
-						unsigned short pixel = (unsigned short)(pixels[si] | (pixels[si + 1] << 8));
+						unsigned short pixel = (unsigned short)(src[0] | (src[1] << 8));
 						dst[0] = (unsigned char)(((pixel >> 10) & 0x1F) << 3);
 						dst[1] = (unsigned char)(((pixel >> 5) & 0x1F) << 3);
 						dst[2] = (unsigned char)((pixel & 0x1F) << 3);
 						dst[3] = 255;
 					}
-					else
-					{
-						dst[0] = pixels[si + 2];
-						dst[1] = pixels[si + 1];
-						dst[2] = pixels[si + 0];
-						dst[3] = (bpp == 32) ? pixels[si + 3] : 255;
-					}
+				}
+				else if(bpp == 24)
+				{
+					kernels.bgrToRgba(src, dst, static_cast<std::size_t>(width));
+				}
+				else
+				{
+					kernels.bgraToRgba(src, dst, static_cast<std::size_t>(width), false);
 				}
 			}
 			return true;

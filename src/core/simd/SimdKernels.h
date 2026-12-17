@@ -18,7 +18,8 @@ struct PlaneSet6
 
 // Kernels whose every backend gives the scalar result bit for bit: the scalar order of sums, no fused multiply-add
 // (a NaN result only needs to be a NaN: which NaN an operation on two keeps follows an operand order the compiler may
-// swap in the scalar code too). Every kernel reads all its inputs before it writes its output, so out may alias them.
+// swap in the scalar code too). Every kernel but the pixel row ones reads all its inputs before it writes its output,
+// so out may alias them; a pixel row kernel's output must not overlap its input.
 struct Kernels
 {
     SimdBackend backend = SimdBackend::Scalar;
@@ -50,14 +51,23 @@ struct Kernels
     // boneBoxBounds for count boxes, one per lane: box i's bone transform is palette + bones[i] * 12, its bounds the
     // three arrays of boxMinimum and boxMaximum; its result goes to the three arrays of low and high, and valid[i]
     // becomes 1 when it is finite and ordered, else 0.
+    void (*boneBoxesBounds)(const float *palette, const std::uint32_t *bones, const float *const *boxMinimum,
+        const float *const *boxMaximum, std::size_t count, float *const *low, float *const *high,
+        std::uint8_t *valid) = nullptr;
     // A row of a GDI text bitmap (BGRA) as RGBA: the background sentinel 0xff000000 becomes transparent black, any
     // other pixel opaque with red and blue swapped; first and last become the first inked pixel and one past the last
     // (equal when the row has no ink).
     void (*convertTextRow)(const std::uint32_t *bgra, std::uint32_t *rgba, std::size_t count, std::size_t *first,
         std::size_t *last) = nullptr;
-    void (*boneBoxesBounds)(const float *palette, const std::uint32_t *bones, const float *const *boxMinimum,
-        const float *const *boxMaximum, std::size_t count, float *const *low, float *const *high,
-        std::uint8_t *valid) = nullptr;
+    // A row of count 24-bit BGR pixels as RGBA, opaque.
+    void (*bgrToRgba)(const std::uint8_t *bgr, std::uint8_t *rgba, std::size_t count) = nullptr;
+    // A row of count 32-bit BGRA pixels as RGBA, keeping alpha or, when opaque, making it 255. Returns the source
+    // alphas ANDed in bits 0-7 and ORed in bits 8-15 (0x00ff for no pixels).
+    std::uint32_t (*bgraToRgba)(const std::uint8_t *bgra, std::uint8_t *rgba, std::size_t count, bool opaque) = nullptr;
+    // A mip row: out's count RGBA pixels, pixel i the truncated mean per channel of pixels 2i and 2i + 1 of the top
+    // and bottom source rows.
+    void (*averageRgbaQuads)(const std::uint8_t *top, const std::uint8_t *bottom, std::uint8_t *out,
+        std::size_t count) = nullptr;
     // Whether a box reaches every plane: per plane offset + c0 * x + c1 * y + c2 * z (in that order, x, y and z the
     // box's selected corner) is at least -0.01.
     bool (*boxIntersectsPlanes6)(const PlaneSet6 &planes, const float *minimum, const float *maximum) = nullptr;
