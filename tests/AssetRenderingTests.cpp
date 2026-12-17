@@ -841,6 +841,30 @@ void MaterialLayers(Fixture &fixture)
 }
 void Materials(Fixture &fixture)
 {
+    // The core physically based program draws a material without layers or parallax as the whole program does: a
+    // clearcoat too faint to show takes the whole program.
+    {
+        auto lit = Triangle();
+        auto &material = lit.materials[0];
+        material.model = smLib3d::MaterialModel::MetallicRoughness;
+        material.baseColor = {1, 1, 1, 1};
+        material.metallic = 0.25;
+        material.roughness = 0.45;
+        AddTexture(lit, smLib3d::TextureSemantic::BaseColor,
+            {230, 40, 20, 255, 20, 200, 60, 255, 30, 60, 220, 255, 240, 240, 240, 255}, 4);
+        const auto core = fixture.Draw(std::make_shared<const smLib3d::Model>(lit));
+        lit.materials[0].layers.clearcoat = 1e-6;
+        const auto whole = fixture.Draw(std::make_shared<const smLib3d::Model>(std::move(lit)));
+        unsigned largest = 0, litPixels = 0;
+        for(std::size_t i = 0; i < core.rgba.size(); i += 4)
+        {
+            for(unsigned channel = 0; channel < 3; ++channel)
+                largest = std::max<unsigned>(largest, std::abs(core.rgba[i + channel] - whole.rgba[i + channel]));
+            litPixels += core.rgba[i] + core.rgba[i + 1] + core.rgba[i + 2] > 30;
+        }
+        Require(litPixels > core.rgba.size() / 16 && largest <= 2,
+            "the core physically based program shaded a plain material differently");
+    }
     auto asset = Triangle();
     // Adjacent draws share texture bytes but change sampler policy. Include
     // returning from native samplers to texture-owned Priston sampling, then

@@ -262,6 +262,9 @@ bool PbrCoreStage(int stage)
 // through the same coordinates takes the resulting shift.
 vec2 PbrParallaxShift(vec3 dx, vec3 dy, vec3 n)
 {
+#ifdef PRISTON_PBR_CORE
+    return vec2(0.0);
+#endif
     if(uMaterialHeight.x <= 0.0 || !PbrCoreStage(6)) return vec2(0.0);
     vec2 du = dFdx(STAGE_UV(6)), dv = ScreenDdy(STAGE_UV(6));
     // Fade out once a pixel covers more than 1/64 of the height map's tile.
@@ -296,9 +299,14 @@ vec2 PbrStageShift(uint stage, vec2 shift)
 {
     return ((uint(uMaterialHeight.z) >> stage) & 1u) != 0u ? shift : vec2(0.0);
 }
-// Sampler arrays take constant indices only.
+// Sampler arrays take constant indices only. Without parallax the coordinates keep their own derivatives, and the
+// gradient scale is the same level-of-detail bias.
+#ifdef PRISTON_PBR_CORE
+#define PbrStage(stage, shift) texture(uTexture[stage], STAGE_UV(stage), uOutputParameters.y)
+#else
 #define PbrStage(stage, shift) textureGrad(uTexture[stage], STAGE_UV(stage) + PbrStageShift(uint(stage), shift), \
     dFdx(STAGE_UV(stage)) * TextureGradientScale(), ScreenDdy(STAGE_UV(stage)) * TextureGradientScale())
+#endif
 // A stage the material chose (layer maps take free stages).
 vec4 PbrStageAt(int stage, vec2 shift)
 {
@@ -540,6 +548,11 @@ vec4 ShadePbr()
         vec3 f0 = mix(vec3(0.04), base.rgb, metallic);
         vec3 energy = PbrEnergyCompensation(f0, roughness, saturate(dot(normal, view)));
         vec3 position = ReceiverOrigin() + vShadowReceiverPosition;
+#ifdef PRISTON_PBR_CORE
+        // A material without layers, whose roughness ends the screen reflections or without them (PbrCoreShadingSuffices).
+        vec3 visibility = occlusion * lightmap * PbrMultiBounce(gSceneOcclusion.x, base.rgb);
+        color = PbrAmbient(base.rgb, metallic, roughness, f0, normal, view, visibility, energy, vec4(0.0), position);
+#else
         // The layers at this pixel; the base below them keeps what the coat
         // and the sheen do not reflect.
         gCoat = vec2(uMaterialCoat.x * PbrLayerScalar(uMaterialLayerStages[0].x, parallax),
@@ -577,6 +590,7 @@ vec4 ShadePbr()
         if(sheenTable.b > 0.0)
             layered += gSheenColor * sheenTable.b * PbrRadiance(reflect(-view, normal), gSheenRoughness, position) *
                 ambientVisibility;
+#endif
         float shadow = EvaluateDirectionalShadowCore(rejected, false);
         // A classic light multiplier m (white diffuse shown as m times its
         // albedo) is the irradiance pi * m for the Lambertian BRDF's 1 / pi.
@@ -585,7 +599,9 @@ vec4 ShadePbr()
         vec3 sunNormal = ThinSheet() && dot(normal, toSun) < 0.0 ? -normal : normal;
         color += PbrBrdf(base.rgb, metallic, roughness, sunNormal, view, toSun, energy) *
             uEnvironmentSunlight.rgb * shadow * 3.14159265359;
+#ifndef PRISTON_PBR_CORE
         layered += PbrLayerLight(normal, coatNormal, view, toSun) * uEnvironmentSunlight.rgb * shadow * 3.14159265359;
+#endif
         // Thin foliage scatters a share of the sun forward toward the viewer.
         color += base.rgb * (1.0 - metallic) * uEnvironmentSunlight.rgb *
             (uSurfaceMotion.y * shadow * LeafTransmission(ReceiverOrigin() + vShadowReceiverPosition));
@@ -606,12 +622,16 @@ vec4 ShadePbr()
             vec3 lampNormal = ThinSheet() && dot(normal, -offset) < 0.0 ? -normal : normal;
             color += PbrSphereLight(base.rgb, metallic, roughness, lampNormal, view, -offset, light.shape.y, energy) *
                 lampLight * 3.14159265359;
+#ifndef PRISTON_PBR_CORE
             layered += PbrLayerLight(normal, coatNormal, view, PbrUnit(-offset)) * lampLight * 3.14159265359;
+#endif
             // The irradiance pi * share of the lamp's multiplier, reflected by the Lambertian lobe.
             if(AnimatedModelReceiver())
                 color += base.rgb * (1.0 - metallic) * lampLight * LampGroundBounce(offset, normal);
         }
+#ifndef PRISTON_PBR_CORE
         color = color * baseShare + layered;
+#endif
     }
     if(rejected) discard;
     // OPAQUE and MASK never blend with the destination through source alpha.

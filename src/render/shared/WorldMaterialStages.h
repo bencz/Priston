@@ -70,6 +70,27 @@ inline void ConfigureMaterialConstants(const MaterialDescriptor &material, Stage
     constants->materialLayerStages[1][3] = static_cast<float>(layerMask);
 }
 
+// The physically based program without parallax, clearcoat, sheen, diffuse transmission and screen reflections
+// (StagePbrCoreFragment) shades this draw as the whole one does: its material has none of them, and the screen
+// reflections are off or end below its roughness, which no roughness map can lower. Baked materials take no
+// reflections or layers.
+inline bool PbrCoreShadingSuffices(const StageShaderConstants& constants)
+{
+    const auto coreStage = [&](unsigned int stage) {
+        return constants.textureStages[stage][2] > 0.5f &&
+            ((static_cast<unsigned int>(constants.materialLayerStages[1][3] + 0.5f) >> stage) & 1u) == 0;
+    };
+    if(constants.materialHeight[0] > 0.0f && coreStage(6))
+        return false;
+    if(constants.materialParameters[0] > 1.5f)
+        return true;
+    if(constants.materialCoat[0] > 0.0f || constants.materialSheen[3] > 0.0f ||
+        std::max({constants.materialSheen[0], constants.materialSheen[1], constants.materialSheen[2]}) > 0.0f)
+        return false;
+    return constants.screenReflection[0] <= 0.0f ||
+        (!coreStage(2) && std::clamp(constants.materialEmissiveRoughness[3], 0.045f, 1.0f) >= constants.screenReflection[3]);
+}
+
 template<class Handle>
 bool ConfigureTextureStages(const WorldBatchState& batch, const BatchTextureSet<Handle>* textures,
     StageShaderConstants* constants, Handle* handles, int opacityStage = -1)

@@ -872,7 +872,7 @@ point-read fallback. The filter per
 
 ## Stage fragment variants
 
-`stage.frag` compiles to one full program and nine specializations, each with
+`stage.frag` compiles to one full program and ten specializations, each with
 only the paths its batches take, so the common surfaces do not pay the
 register allocation of the whole shader (`StageFragment` used 128 registers per
 thread on a GTX 1050 Ti, a quarter of the warps the variants keep resident):
@@ -884,13 +884,14 @@ thread on a GTX 1050 Ti, a quarter of the warps the variants keep resident):
 | `StageOutdoorHighFragment` | `PRISTON_STAGE_OUTDOOR`, `PRISTON_SHADOW_FILTER=1` | the same, high | 72 |
 | `StageOutdoorUltraFragment` | `PRISTON_STAGE_OUTDOOR`, `PRISTON_SHADOW_FILTER=2` | the same, ultra | 72 |
 | `StageClassicTwoFragment`, `StageOutdoor{Low,High,Ultra}TwoFragment` | the same defines and `PRISTON_STAGE_LIMIT=2` | those batches whose material enables no stage beyond the second (most classic materials) | |
-| `StagePbrFragment` | `PRISTON_STAGE_PBR` | physically based materials | not drawn by the crowd benchmark |
+| `StagePbrCoreFragment` | `PRISTON_STAGE_PBR`, `PRISTON_PBR_CORE` | physically based materials without parallax, clearcoat, sheen and diffuse transmission, whose roughness the screen reflections do not reach (`PbrCoreShadingSuffices`); baked ones whatever their layers | 80 |
+| `StagePbrFragment` | `PRISTON_STAGE_PBR` | the other physically based materials | 128 |
 | `StageBackdropFragment` | `PRISTON_STAGE_BACKDROP` | the sky dome and scenery seen through the air | not drawn by the crowd benchmark |
 | `StageFragment` | none | debug views, physically based backdrop batches | 128 |
 
 `VulkanStageRenderer::SurfaceProgram` chooses per batch from its draw
 constants (ray-traced programs first, then debug view, backdrop, physically
-based material, outdoor model by shadow filter, classic, each classic and
+based material (core or whole), outdoor model by shadow filter, classic, each classic and
 outdoor one in its two-stage form when `textureStages[2..7].z` are off), for
 static and skinned vertex programs alike. Stages two to seven, skipped at run
 time by a uniform branch, still cost their registers and instructions: the
@@ -899,7 +900,13 @@ derivatives and the temporal jitter's level bias (`texture` with
 `outputParameters.y` instead of `textureGrad` with scaled derivatives) took the
 High world pass in Ricarten at noon from 4.12 to 3.47 ms (crowd benchmark,
 GTX 1050 Ti); the image differs only in texture filtering, by 0.7 levels on
-average. The classic variant keeps the run-time filter
+average. The core physically based program samples the same way, without
+parallax, the layers and the screen reflections (`PbrCoreShadingSuffices`
+admits a lit material only when none of them can show, and a baked one
+whenever it has no parallax): Ricarten's GLB remake (`village-2.glb`, no
+actors or props, 200% render scale) took the world pass from 18.19 to
+15.84 ms, the image differing by 0.25 of 255 on average in texture filtering.
+The classic variant keeps the run-time filter
 choice, because indoor receivers and the receiver fixture draw through it. The
 `DevShaderStatistics` developer key captures the driver's statistics
 (`VK_KHR_pipeline_executable_properties`) and logs registers, stack and

@@ -158,9 +158,11 @@ bool VulkanStageRenderer::Initialize(Vulkan::Device *device)
         skinned_.Create(*device, StageSkinnedVertex, &StageFragment, SkinnedLayout()) &&
         stageClassic_.Create(*device, StageVertex, &StageClassicFragment, StageLayout()) &&
         stagePbr_.Create(*device, StageVertex, &StagePbrFragment, StageLayout()) &&
+        stagePbrCore_.Create(*device, StageVertex, &StagePbrCoreFragment, StageLayout()) &&
         stageBackdrop_.Create(*device, StageVertex, &StageBackdropFragment, StageLayout()) &&
         skinnedClassic_.Create(*device, StageSkinnedVertex, &StageClassicFragment, SkinnedLayout()) &&
         skinnedPbr_.Create(*device, StageSkinnedVertex, &StagePbrFragment, SkinnedLayout()) &&
+        skinnedPbrCore_.Create(*device, StageSkinnedVertex, &StagePbrCoreFragment, SkinnedLayout()) &&
         skinnedBackdrop_.Create(*device, StageSkinnedVertex, &StageBackdropFragment, SkinnedLayout()) &&
         stageOutdoor_[0].Create(*device, StageVertex, &StageOutdoorLowFragment, StageLayout()) &&
         stageOutdoor_[1].Create(*device, StageVertex, &StageOutdoorHighFragment, StageLayout()) &&
@@ -225,9 +227,9 @@ void VulkanStageRenderer::Shutdown()
 {
     DestroyClusters();
     lightClusters_.Clear();
-    for(Vulkan::Program *program : {&stage_, &skinned_, &stageClassic_, &stagePbr_, &stageBackdrop_, &skinnedClassic_,
-        &skinnedPbr_, &skinnedBackdrop_, &stageOutdoor_[0], &stageOutdoor_[1], &stageOutdoor_[2], &skinnedOutdoor_[0],
-        &skinnedOutdoor_[1], &skinnedOutdoor_[2], &stageClassicTwo_, &skinnedClassicTwo_, &stageOutdoorTwo_[0],
+    for(Vulkan::Program *program : {&stage_, &skinned_, &stageClassic_, &stagePbr_, &stagePbrCore_, &stageBackdrop_,
+        &skinnedClassic_, &skinnedPbr_, &skinnedPbrCore_, &skinnedBackdrop_, &stageOutdoor_[0], &stageOutdoor_[1],
+        &stageOutdoor_[2], &skinnedOutdoor_[0], &skinnedOutdoor_[1], &skinnedOutdoor_[2], &stageClassicTwo_, &skinnedClassicTwo_, &stageOutdoorTwo_[0],
         &stageOutdoorTwo_[1], &stageOutdoorTwo_[2], &skinnedOutdoorTwo_[0], &skinnedOutdoorTwo_[1],
         &skinnedOutdoorTwo_[2], &shadowDepth_, &shadowAlpha_, &skinnedShadowDepth_,
         &skinnedShadowAlpha_, &motion_, &motionSkinned_, &stageRay_, &skinnedRay_, &rayPose_, &rayPoseSkinned_})
@@ -546,6 +548,8 @@ const Vulkan::Program *VulkanStageRenderer::SurfaceProgram(const StageShaderCons
         return skinned ? &skinned_ : &stage_;
     if(backdrop)
         return skinned ? &skinnedBackdrop_ : &stageBackdrop_;
+    if(pbr && PbrCoreShadingSuffices(constants))
+        return skinned ? &skinnedPbrCore_ : &stagePbrCore_;
     if(pbr)
         return skinned ? &skinnedPbr_ : &stagePbr_;
     bool twoStages = true;

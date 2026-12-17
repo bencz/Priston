@@ -291,6 +291,7 @@ class VulkanStageRenderer
     // variants (stage.frag): classic, physically based and backdrop surfaces.
     Vulkan::Program stage_, skinned_;
     Vulkan::Program stageClassic_, stagePbr_, stageBackdrop_, skinnedClassic_, skinnedPbr_, skinnedBackdrop_;
+    Vulkan::Program stagePbrCore_, skinnedPbrCore_;
     // Classic surfaces in the outdoor light, per sun-shadow filter (3x3 tent,
     // 5x5 tent, contact hardening).
     Vulkan::Program stageOutdoor_[3], skinnedOutdoor_[3];

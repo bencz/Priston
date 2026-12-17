@@ -492,6 +492,49 @@ void MaterialStages()
         constants.actorMaterialParameters[0] == 0, "Equipment contaminated selection underlay");
 }
 
+// The core physically based program serves a draw only when the whole one would shade it the same.
+void PbrCorePrograms()
+{
+    StageShaderConstants lit{};
+    lit.materialParameters[0] = 1;
+    lit.materialEmissiveRoughness[3] = 0.5f;
+    Require(PbrCoreShadingSuffices(lit), "a plain lit material took the whole program");
+    auto variant = lit;
+    variant.materialHeight[0] = 0.05f;
+    Require(PbrCoreShadingSuffices(variant), "a height scale without its map took the whole program");
+    variant.textureStages[6][2] = 1;
+    Require(!PbrCoreShadingSuffices(variant), "parallax took the core program");
+    variant.materialLayerStages[1][3] = 1 << 6;
+    Require(PbrCoreShadingSuffices(variant), "a layer map in the height stage was taken for parallax");
+    for(float *field : {&variant.materialCoat[0], &variant.materialSheen[0], &variant.materialSheen[2],
+        &variant.materialSheen[3]})
+    {
+        variant = lit;
+        *field = 0.25f;
+        Require(!PbrCoreShadingSuffices(variant), "a clearcoat, sheen or diffuse transmission took the core program");
+    }
+    variant = lit;
+    variant.screenReflection[0] = 1;
+    variant.screenReflection[3] = 0.6f;
+    Require(!PbrCoreShadingSuffices(variant), "a surface the screen reflections reach took the core program");
+    variant.screenReflection[3] = 0.5f;
+    Require(PbrCoreShadingSuffices(variant), "a surface the screen reflections end above took the whole program");
+    variant.materialEmissiveRoughness[3] = 0.01f;
+    variant.screenReflection[3] = 0.04f;
+    Require(PbrCoreShadingSuffices(variant), "the roughness floor was not applied");
+    variant.materialEmissiveRoughness[3] = 0.5f;
+    variant.screenReflection[3] = 0.5f;
+    variant.textureStages[2][2] = 1;
+    Require(!PbrCoreShadingSuffices(variant), "a roughness map that may lower the roughness took the core program");
+    auto baked = variant;
+    baked.materialParameters[0] = 2;
+    baked.materialCoat[0] = 1;
+    Require(PbrCoreShadingSuffices(baked), "a baked material took the whole program");
+    baked.materialHeight[0] = 0.05f;
+    baked.textureStages[6][2] = 1;
+    Require(!PbrCoreShadingSuffices(baked), "a baked material with parallax took the core program");
+}
+
 void ActorUvBatches()
 {
     smLib3d::Asset asset;
@@ -625,6 +668,7 @@ int main()
         Visibility();
         Shadows();
         MaterialStages();
+        PbrCorePrograms();
         ActorUvBatches();
         MaterialOrder();
         GpuQueryState();

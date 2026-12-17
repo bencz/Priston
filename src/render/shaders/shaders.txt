@@ -40,6 +40,7 @@ StageOutdoorHighTwoFragment     fragment  stage.frag                     PRISTON
 StageOutdoorUltraFragment       fragment  stage.frag                     PRISTON_STAGE_OUTDOOR PRISTON_SHADOW_FILTER=2
 StageOutdoorUltraTwoFragment    fragment  stage.frag                     PRISTON_STAGE_OUTDOOR PRISTON_SHADOW_FILTER=2 PRISTON_STAGE_LIMIT=2
 StagePbrFragment                fragment  stage.frag                     PRISTON_STAGE_PBR
+StagePbrCoreFragment            fragment  stage.frag                     PRISTON_STAGE_PBR PRISTON_PBR_CORE
 StageBackdropFragment           fragment  stage.frag                     PRISTON_STAGE_BACKDROP
 StageFragmentRayQuery           fragment  stage.frag                     PRISTON_RAY_QUERY
 ShadowVertex                    vertex    shadow.vert
