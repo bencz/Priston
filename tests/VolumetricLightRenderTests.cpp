@@ -281,6 +281,12 @@ void Run(Priston::Platform::NativeWindowHandle window)
         "An authored lamp lit no air around it, or an effect light did");
     Require(bulb.left - bulbUnlit.left > 10.0 && std::fabs(bulb.right - bulbUnlit.right) < 6.0,
         "A photometric lamp lit no air around it");
+    // A lamp switched off leaves no glow in the air the next frame: the history is clamped to the froxel and its six
+    // face neighbours of this frame.
+    settle(open, false, true, lamps, false);
+    const auto switchedOff = columns(frame(open, false, true, effect, false));
+    std::printf("Lamp switched off: %.1f the next frame, %.1f settled unlit\n", switchedOff.left, unlit.left);
+    Require(switchedOff.left - unlit.left < 0.1 * (halo.left - unlit.left), "A lamp switched off left its glow in the air");
 
     // A lamp with a point-shadow map casts shadows into its air: the wall left
     // of the lamp shadows the air behind it that the left columns' rays cross,

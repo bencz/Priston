@@ -1285,9 +1285,15 @@ column-sized target and writes RGBA16F volumes (storage images):
 2. Resolve (`PRISTON_VOLUMETRIC_RESOLVE`). Each froxel's centre is projected
    into the previous frame's grid (the previous camera relative to this one)
    and the history read there (trilinear) is clamped to the minimum and maximum
-   of this frame's 3 x 3 x 3 neighbouring froxels, widened by half that range
-   (the single jittered samples bound it; changed light and moved casters leave
-   no trails). The history's alpha counts its frames: the current frame weighs
+   of this froxel and its six face neighbours this frame, widened by half that
+   range (the single jittered samples bound it; changed light and moved casters
+   leave no trails). The 3 x 3 x 3 neighbourhood it replaced cost 0.14 ms more
+   at 200% render scale (Ricarten crowd benchmark, GTX 1050 Ti: 1.37 to
+   1.23 ms by day, 1.54 to 1.41 ms at night) for the same image. Cutting each
+   column's march at the farthest surface of its tile and the tiles around
+   saved at most 0.11 ms there (every froxel cut), while finding that distance
+   conservatively from the camera depth cost 0.47 ms: the scatter is not where
+   the pass spends its time, and the march stays whole. The history's alpha counts its frames: the current frame weighs
    their reciprocal, down to `kVolumetricCurrentWeight` (1/16), so a new
    history is the plain mean of its frames, then a moving average. The result
    is the next frame's history and is integrated front to back: across a slice
@@ -1383,7 +1389,8 @@ without sunlight (right after sunlit frames) or without world-view effects
 stays black and that consecutive frames without temporal antialiasing differ
 by at most one display level; indoors it checks that a classic and a
 photometric lamp light the air of the rays passing them and not the others,
-that an effect light does not, and that a lamp with a point-shadow map leaves
+that an effect light does not, that a lamp switched off leaves no glow in the
+air the next frame, and that a lamp with a point-shadow map leaves
 the air behind a wall dark while the open side keeps its light (measured once
 the lamp's shadow faces are resident; each measurement settles 16 frames, two
 cycles of the jitter).

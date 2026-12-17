@@ -246,15 +246,17 @@ void main()
             if(previous.w > 0.0 && all(greaterThanEqual(coordinate, vec3(0.0))) &&
                 all(lessThanEqual(coordinate, vec3(1.0))))
             {
+                // The froxel and its six face neighbours.
                 vec3 lower = scattering, upper = scattering;
-                for(int z = -1; z <= 1; ++z)
-                    for(int y = -1; y <= 1; ++y)
-                        for(int x = -1; x <= 1; ++x)
-                        {
-                            vec3 tap = texelFetch(uScattering, clamp(cell + ivec3(x, y, z), ivec3(0), last), 0).rgb;
-                            lower = min(lower, tap);
-                            upper = max(upper, tap);
-                        }
+                for(int axis = 0; axis < 3; ++axis)
+                    for(int side = -1; side <= 1; side += 2)
+                    {
+                        ivec3 offset = ivec3(0);
+                        offset[axis] = side;
+                        vec3 tap = texelFetch(uScattering, clamp(cell + offset, ivec3(0), last), 0).rgb;
+                        lower = min(lower, tap);
+                        upper = max(upper, tap);
+                    }
                 // Widened by half its extent: this frame's single jittered
                 // samples bound it, and the history's noise stays out of it.
                 vec3 margin = 0.5 * (upper - lower);
