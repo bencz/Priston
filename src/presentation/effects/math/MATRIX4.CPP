@@ -10,15 +10,11 @@
 
 #include "presentation/effects/math/point3.h"
 #include "presentation/effects/math/MATRIX4.H"
-#include "core/CpuFeatures.h"
-
-#if defined(PRISTON_ENABLE_X86_SIMD) && PRISTON_ENABLE_X86_SIMD && \
-    (defined(_M_X64) || defined(__x86_64__))
-#include <xmmintrin.h>
-#endif
+#include "core/simd/SimdKernels.h"
 
 namespace
 {
+// The original product writing each element as it goes: an aliased call keeps its column-first in-place behavior.
 void MultiplyScalar(const matrix4& a, const matrix4& b, matrix4& result)
 {
     for (int j = 0; j < 4; ++j)
@@ -27,46 +23,11 @@ void MultiplyScalar(const matrix4& a, const matrix4& b, matrix4& result)
                 a.m[i][2] * b.m[2][j] + a.m[i][3] * b.m[3][j];
 }
 
-// This guard only controls whether the compiler can build the x86 intrinsics.
-// Execution is selected by CpuFeatures below, not by the target architecture.
-#if defined(PRISTON_ENABLE_X86_SIMD) && PRISTON_ENABLE_X86_SIMD && \
-    (defined(_M_X64) || defined(__x86_64__))
-void MultiplySse(const matrix4& a, const matrix4& b, matrix4& result)
+// The kernel for this CPU (Simd::Active), equal bit for bit to the scalar product.
+void Multiply(const matrix4& a, const matrix4& b, matrix4& result)
 {
-    const __m128 b0 = _mm_loadu_ps(b.m[0]);
-    const __m128 b1 = _mm_loadu_ps(b.m[1]);
-    const __m128 b2 = _mm_loadu_ps(b.m[2]);
-    const __m128 b3 = _mm_loadu_ps(b.m[3]);
-    for (int row = 0; row < 4; ++row)
-    {
-        const __m128 values = _mm_loadu_ps(a.m[row]);
-        __m128 sum = _mm_mul_ps(_mm_shuffle_ps(values, values, _MM_SHUFFLE(0, 0, 0, 0)), b0);
-        // Preserve ((p0 + p1) + p2) + p3, including intermediate rounding.
-        sum = _mm_add_ps(sum, _mm_mul_ps(_mm_shuffle_ps(values, values, _MM_SHUFFLE(1, 1, 1, 1)), b1));
-        sum = _mm_add_ps(sum, _mm_mul_ps(_mm_shuffle_ps(values, values, _MM_SHUFFLE(2, 2, 2, 2)), b2));
-        sum = _mm_add_ps(sum, _mm_mul_ps(_mm_shuffle_ps(values, values, _MM_SHUFFLE(3, 3, 3, 3)), b3));
-        _mm_storeu_ps(result.m[row], sum);
-    }
-}
-#endif
-
-using MatrixMultiply = void (*)(const matrix4&, const matrix4&, matrix4&);
-
-MatrixMultiply SelectMultiply()
-{
-#if defined(PRISTON_ENABLE_X86_SIMD) && PRISTON_ENABLE_X86_SIMD && \
-    (defined(_M_X64) || defined(__x86_64__))
-    if (Priston::GetCpuFeatures().sse)
-        return MultiplySse;
-#endif
-    return MultiplyScalar;
-}
-
-// Resolve once through the shared CPU detector, not on every matrix product.
-MatrixMultiply GetMultiply()
-{
-    static const MatrixMultiply multiply = SelectMultiply();
-    return multiply;
+    static const auto multiply = Priston::Simd::Active().multiplyRowMajor4f;
+    multiply(&a.m[0][0], &b.m[0][0], &result.m[0][0]);
 }
 }
 
@@ -80,7 +41,7 @@ const matrix4 matrix4::Identity = matrix4(
 matrix4 operator*(matrix4 const &a, matrix4 const &b)
 {
     matrix4 out;
-    GetMultiply()(a, b, out);
+    Multiply(a, b, out);
 	return out;
 };
 
@@ -92,7 +53,7 @@ void MatMult( const matrix4 &a, const matrix4& b, matrix4* result )
     if (result == &a || result == &b)
         MultiplyScalar(a, b, *result);
     else
-        GetMultiply()(a, b, *result);
+        Multiply(a, b, *result);
 }
 
 

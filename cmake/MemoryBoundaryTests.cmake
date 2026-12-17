@@ -42,6 +42,10 @@ add_executable(PristonFixedPointTests "${PROJECT_SOURCE_DIR}/tests/FixedPointTes
 target_link_libraries(PristonFixedPointTests PRIVATE PristonEngineCore)
 add_test(NAME fixed-point-contracts COMMAND PristonFixedPointTests)
 
+add_executable(PristonSimdKernelTests "${PROJECT_SOURCE_DIR}/tests/SimdKernelTests.cpp")
+target_link_libraries(PristonSimdKernelTests PRIVATE PristonEngine)
+add_test(NAME simd-kernels COMMAND PristonSimdKernelTests)
+
 set(hq_fixture_dir "${PROJECT_SOURCE_DIR}/tests/assets_test/HQ")
 if(EXISTS "${hq_fixture_dir}/glb/base_basic_pbr.glb" AND
    EXISTS "${hq_fixture_dir}/glb/base_basic_shaded.glb" AND

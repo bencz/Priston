@@ -1,0 +1,59 @@
+# SIMD kernels
+
+Vector code is chosen by the CPU that runs the program, never by the machine that built it.
+
+## Detection
+
+`Priston::GetCpuFeatures()` (`src/core/CpuFeatures.cpp`) reads the running processor once:
+`Detail::DetectArchitecture` comes from the file of the build's target architecture (`CpuDetectX86.cpp`,
+`CpuDetectArm64.cpp`, `CpuDetectNone.cpp`), and on x86 the CPUID leaves and XCR0 come from the toolchain's file
+(`CpuIdMsvc.cpp`, `CpuIdGnu.cpp`). x86 reports SSE to SSE4.2, AVX, AVX2, FMA, BMI and AVX-512 (F, DQ, BW and VL with
+XCR0 saving the opmask and the upper ZMM halves); ARMv8-A always has Advanced SIMD. `InitializeCpuFeatures`, called at
+the start of `WinMain`, detects the CPU, chooses the kernels and logs both.
+
+## Dispatch
+
+`Priston::Simd::Kernels` (`src/core/simd/SimdKernels.h`) is a table of function pointers. Each instruction set is a
+`Detail::Backend` (`SimdBackend.h`): whether a CPU supports it, and which table entries it replaces. The scalar
+backend (`SimdScalar.cpp`) fills every entry; `CompiledBackends()` lists the backends this executable carries,
+narrowest first, from the file of its architecture (`SimdBackendsX86.cpp`: SSE2, SSE4.1, AVX2, AVX-512;
+`SimdBackendsArm64.cpp`: NEON; `SimdBackendsNone.cpp`: none). `Simd::Active()` applies the scalar table and then every
+listed backend the CPU supports, so each entry is the widest one available; `KernelsFor(backend)` builds the table a
+CPU whose widest backend that is would get. There is no preprocessor switch on the instruction set in the code: the
+build only chooses which files to compile for its target (`src/core/CMakeLists.txt`); `PRISTON_ENABLE_X86_SIMD=OFF`
+leaves the x86 vector files out.
+
+Each vector file is compiled for its instruction set (MSVC `/arch:AVX2`, `/arch:AVX512`; GCC and Clang `-msse2`,
+`-msse4.1`, `-mavx2`, `-mavx512f -mavx512dq -mavx512bw -mavx512vl`) with multiply-add contraction off (`/fp:precise`,
+`-ffp-contract=off`). Its functions run only after the dispatch found the CPU able to.
+
+## Kernels
+
+Every kernel gives the scalar result bit for bit: the scalar order of sums and of operands, no fused multiply-add, a
+sum started from zero where the scalar one is (so a negative zero product becomes positive alike). The one exception
+is which NaN an operation on two NaNs keeps, which follows an operand order the compiler may swap in the scalar code
+as well; a NaN result is a NaN in every backend. Every kernel reads all its inputs before writing, so its output may
+be one of them.
+
+| Entry | Users | Backends |
+|---|---|---|
+| `multiplyColumnMajor4d` | `smLib3d::Multiply` (poses: world and palette per node, attack and launch points) | SSE2, AVX2, AVX-512, NEON |
+| `multiplyRowMajor4d` | `smDMatrixMult` | SSE2, AVX2, AVX-512, NEON |
+| `multiplyRowMajor4f` | effects `matrix4` products (`operator*`, `MatMult` when not aliased) | SSE2, AVX2, AVX-512, NEON |
+| `multiplyRowMajor4fFromZero` | `smFMatrixMult` | SSE2, AVX2, AVX-512, NEON |
+| `multiplyFixed4` | `smMatrixMult(2)`, `smEMatrixMult(2)` (32-bit product wrap, shift before the sum) | SSE4.1, AVX2, AVX-512, NEON |
+| `floatToFixed16` | `smMatrixFromFMatrix` | SSE2, AVX2, AVX-512, NEON |
+| `fixedToFloat16` | `smFMatrixFromMatrix` | SSE2, AVX2, AVX-512, NEON |
+
+`smFMatrixMult` used a pairwise SSE sum that differed from its scalar code; it now follows the scalar order on every
+backend.
+
+## Tests and measurements
+
+`simd-kernels` (`tests/SimdKernelTests.cpp`) compares every entry of every backend this CPU supports with the scalar
+table over random and special values (signed zeros, denormals, infinities, NaN, the whole 32-bit range and every
+shift for fixed point), including aliased outputs; it checks that an AVX-512 or AVX2 CPU gets those kernels and that
+`smLib3d::Multiply` is the dispatched product. `--benchmark` times the double product: on the i9-11900K scalar
+13.1 ns, SSE2 7.1, AVX2 4.6, AVX-512 3.4. The 300-actor crowd benchmark's actor preparation did not separate scalar
+from AVX-512 runs (3.8-4.8 ms against 4.1-4.2 ms): the product is a small part of it. `effect-matrix` checks the
+effects' product, its aliasing and unaligned storage against an independent reference.

@@ -1,0 +1,188 @@
+#include "core/CpuFeatures.h"
+#include "core/simd/SimdKernels.h"
+
+#include <smLib3d/Math.h>
+
+#include <chrono>
+#include <cstdio>
+#include <cstring>
+#include <limits>
+#include <random>
+#include <stdexcept>
+#include <vector>
+
+namespace
+{
+using Priston::SimdBackend;
+using Priston::Simd::Kernels;
+
+void Require(bool condition, const char *message)
+{
+    if (!condition)
+        throw std::runtime_error(message);
+}
+
+// Bit for bit, except that a NaN only needs to be a NaN (see Kernels).
+template <class Value>
+bool Same(const Value *expected, const Value *actual, int count)
+{
+    for (int index = 0; index < count; ++index)
+    {
+        const bool expectedNan = expected[index] != expected[index];
+        const bool actualNan = actual[index] != actual[index];
+        if (expectedNan || actualNan ? expectedNan != actualNan :
+                std::memcmp(&expected[index], &actual[index], sizeof(Value)) != 0)
+            return false;
+    }
+    return true;
+}
+
+// Values a game matrix meets (signed zeros, tiny and huge magnitudes) and those no kernel may treat differently.
+template <class Value>
+Value Sample(std::mt19937_64 &random)
+{
+    static const Value specials[] = {Value(0), -Value(0), Value(1), Value(-1), std::numeric_limits<Value>::denorm_min(),
+        -std::numeric_limits<Value>::denorm_min(), std::numeric_limits<Value>::max() / 4, std::numeric_limits<Value>::infinity(),
+        std::numeric_limits<Value>::quiet_NaN(), Value(0.1), Value(256)};
+    if (random() % 8 == 0)
+        return specials[random() % (sizeof(specials) / sizeof(specials[0]))];
+    return std::uniform_real_distribution<Value>(Value(-4096), Value(4096))(random);
+}
+
+template <class Value, class Kernel>
+void CheckProduct(Kernel scalar, Kernel kernel, std::mt19937_64 &random, const char *what)
+{
+    for (int trial = 0; trial < 20000; ++trial)
+    {
+        Value a[16], b[16], expected[16], actual[16];
+        for (int index = 0; index < 16; ++index)
+        {
+            a[index] = Sample<Value>(random);
+            b[index] = Sample<Value>(random);
+        }
+        scalar(a, b, expected);
+        kernel(a, b, actual);
+        Require(Same(expected, actual, 16), what);
+        // The output may be either input.
+        Value aliased[16];
+        std::memcpy(aliased, a, sizeof(a));
+        kernel(aliased, b, aliased);
+        Require(Same(expected, aliased, 16), what);
+    }
+}
+
+void CheckBackend(const Kernels &scalar, const Kernels &kernels, std::mt19937_64 &random)
+{
+    CheckProduct<double>(scalar.multiplyColumnMajor4d, kernels.multiplyColumnMajor4d, random,
+        "a column-major double product differs from scalar");
+    CheckProduct<double>(scalar.multiplyRowMajor4d, kernels.multiplyRowMajor4d, random,
+        "a row-major double product differs from scalar");
+    CheckProduct<float>(scalar.multiplyRowMajor4f, kernels.multiplyRowMajor4f, random,
+        "a row-major float product differs from scalar");
+    CheckProduct<float>(scalar.multiplyRowMajor4fFromZero, kernels.multiplyRowMajor4fFromZero, random,
+        "a row-major float product from zero differs from scalar");
+    for (int trial = 0; trial < 20000; ++trial)
+    {
+        int a[16], b[16], expected[16], actual[16];
+        for (int index = 0; index < 16; ++index)
+        {
+            a[index] = static_cast<int>(random());
+            b[index] = trial & 1 ? static_cast<int>(random()) : static_cast<int>(random() % 65536) - 32768;
+        }
+        const int shift = static_cast<int>(random() % 32);
+        scalar.multiplyFixed4(a, b, expected, shift);
+        kernels.multiplyFixed4(a, b, actual, shift);
+        Require(std::memcmp(expected, actual, sizeof(expected)) == 0, "a fixed-point product differs from scalar");
+        kernels.multiplyFixed4(a, b, a, shift);
+        Require(std::memcmp(expected, a, sizeof(expected)) == 0, "an aliased fixed-point product differs from scalar");
+
+        float in[16], converted[16], reference[16];
+        int fixedExpected[16], fixedActual[16];
+        for (int index = 0; index < 16; ++index)
+            in[index] = random() % 9 == 0 ? -0.0f : std::uniform_real_distribution<float>(-1e6f, 1e6f)(random);
+        scalar.floatToFixed16(in, fixedExpected, 256.0f);
+        kernels.floatToFixed16(in, fixedActual, 256.0f);
+        Require(std::memcmp(fixedExpected, fixedActual, sizeof(fixedExpected)) == 0,
+            "a float to fixed conversion differs from scalar");
+        const float divisor = trial % 3 == 0 ? 256.0f : trial % 3 == 1 ? 32768.0f : 100.0f;
+        scalar.fixedToFloat16(b, reference, divisor);
+        kernels.fixedToFloat16(b, converted, divisor);
+        Require(Same(reference, converted, 16), "a fixed to float conversion differs from scalar");
+    }
+}
+
+void TestKernels()
+{
+    const Priston::CpuFeatureSet &cpu = Priston::GetCpuFeatures();
+    Kernels scalar;
+    Require(Priston::Simd::KernelsFor(SimdBackend::Scalar, scalar), "no scalar kernels");
+    std::mt19937_64 random(42);
+    for (const SimdBackend backend :
+         {SimdBackend::Sse2, SimdBackend::Sse41, SimdBackend::Avx2, SimdBackend::Avx512, SimdBackend::Neon})
+    {
+        Kernels kernels;
+        if (!Priston::Simd::KernelsFor(backend, kernels))
+            continue;
+        CheckBackend(scalar, kernels, random);
+        std::printf("kernels up to %s: equal to scalar\n", Priston::SimdBackendName(backend));
+    }
+    // The CPU's widest backend runs, whatever this program was built on.
+    const SimdBackend active = Priston::Simd::Active().backend;
+    Kernels widest;
+    if (cpu.avx512 && Priston::Simd::KernelsFor(SimdBackend::Avx512, widest))
+        Require(active == SimdBackend::Avx512, "an AVX-512 CPU did not get the AVX-512 kernels");
+    else if (cpu.avx2 && Priston::Simd::KernelsFor(SimdBackend::Avx2, widest))
+        Require(active == SimdBackend::Avx2, "an AVX2 CPU did not get the AVX2 kernels");
+    std::printf("active kernels: %s (%s)\n", Priston::SimdBackendName(active), Priston::GetCpuFeatureSummary());
+
+    // The library's product is the dispatched one.
+    smLib3d::Matrix a, b;
+    for (int index = 0; index < 16; ++index)
+    {
+        a.values[index] = Sample<double>(random);
+        b.values[index] = Sample<double>(random);
+    }
+    double expected[16];
+    scalar.multiplyColumnMajor4d(a.values.data(), b.values.data(), expected);
+    Require(Same(expected, smLib3d::Multiply(a, b).values.data(), 16), "smLib3d::Multiply differs from scalar");
+}
+
+void Benchmark()
+{
+    std::vector<double> matrices(16 * 1024);
+    std::mt19937_64 random(1);
+    for (double &value : matrices)
+        value = std::uniform_real_distribution<double>(-2.0, 2.0)(random);
+    for (const SimdBackend backend :
+         {SimdBackend::Scalar, SimdBackend::Sse2, SimdBackend::Sse41, SimdBackend::Avx2, SimdBackend::Avx512})
+    {
+        Kernels kernels;
+        if (!Priston::Simd::KernelsFor(backend, kernels))
+            continue;
+        double out[16] = {};
+        const auto start = std::chrono::steady_clock::now();
+        for (int round = 0; round < 1000; ++round)
+            for (int index = 0; index + 1 < 1024; ++index)
+                kernels.multiplyColumnMajor4d(&matrices[index * 16], &matrices[(index + 1) * 16], out);
+        const double ns =
+            std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - start).count() / (1000.0 * 1023.0);
+        std::printf("%s: %.2f ns per double product (%g)\n", Priston::SimdBackendName(backend), ns, out[5]);
+    }
+}
+} // namespace
+
+int main(int argc, char **argv)
+{
+    try
+    {
+        TestKernels();
+        if (argc == 2 && std::strcmp(argv[1], "--benchmark") == 0)
+            Benchmark();
+    }
+    catch (const std::exception &error)
+    {
+        std::fprintf(stderr, "%s\n", error.what());
+        return 1;
+    }
+    return 0;
+}

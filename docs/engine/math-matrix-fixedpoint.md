@@ -18,7 +18,7 @@ The portable asset library instead uses `smLib3d::Matrix` (column-major doubles)
 the two representations must not be reinterpreted as one another.
 
 The fixed matrix kernels preserve 32-bit product wrap and a shift of each
-product before summation, including the optional SSE4.1 implementation. This is
+product before summation in every [SIMD kernel](simd-kernels.md) backend. This is
 not a general wide-intermediate world-transform API. `GetMoveLocation` likewise
 rotates relative Q8 displacements with the original 32-bit products; callers
 add the world origin separately. `WorldToFixed(double)` is the explicit native
@@ -27,15 +27,10 @@ results with `std::out_of_range`, and otherwise truncates toward zero. It does
 not change the legacy matrix rounding or singular-inverse behavior described
 by the original algorithms.
 
-`PRISTON_ENABLE_X86_SIMD=OFF` excludes the explicit x86 kernels in
-`GameMath.cpp`, including the x64 SSE float conversions and matrix product.
-With the option enabled, fixed products dispatch to SSE4.1 only when the shared
-CPU detector reports support; x64 provides the baseline SSE/SSE2 operations.
-The detector continues to report hardware capabilities when kernels are disabled;
-its preferred-backend string is not evidence that a particular function used SIMD.
-The scalar configuration does not prohibit compiler auto-vectorization or the
-architecture's scalar floating-point instructions. ARM uses the scalar GameMath
-implementations; detecting NEON support does not imply a NEON matrix kernel exists.
+The fixed, float and double matrix products and the float/fixed conversions of
+`GameMath.cpp` call the [SIMD kernel](simd-kernels.md) table chosen at run time
+by the running CPU (SSE2, SSE4.1, AVX2, AVX-512 or NEON), each equal to its
+scalar code bit for bit.
 
 The detailed legacy algorithms below describe the fixed game-math contracts,
 not a universal numeric representation for the current renderer. World game

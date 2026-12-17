@@ -7,289 +7,16 @@
 #include <limits>
 #include <stdexcept>
 
-#ifndef PRISTON_CPU_X86_FAMILY
-#if defined(_M_IX86) || defined(_M_X64) || defined(__i386__) || defined(__x86_64__)
-#define PRISTON_CPU_X86_FAMILY 1
-#else
-#define PRISTON_CPU_X86_FAMILY 0
-#endif
-#endif
-
-#if defined(PRISTON_ENABLE_X86_SIMD) && PRISTON_ENABLE_X86_SIMD && PRISTON_CPU_X86_FAMILY
-#define PRISTON_GAME_MATH_X86_SIMD 1
-#else
-#define PRISTON_GAME_MATH_X86_SIMD 0
-#endif
-
-#if PRISTON_GAME_MATH_X86_SIMD
-#include <emmintrin.h>
-#include <smmintrin.h>
-#include <xmmintrin.h>
-#endif
-
-#include "core/CpuFeatures.h"
-
-#if defined(_MSC_VER)
-#define SM_FORCEINLINE __forceinline
-#define SM_NOINLINE __declspec(noinline)
-#define SM_TARGET_SSE41
-#else
-#define SM_FORCEINLINE inline
-#define SM_NOINLINE
-#define SM_TARGET_SSE41 __attribute__((target("sse4.1")))
-#endif
+#include "core/simd/SimdKernels.h"
 
 namespace
 {
-    SM_FORCEINLINE void smFMatrixMultScalar(smFMATRIX& m, const smFMATRIX& a, const smFMATRIX& b)
-    {
-        const float* pA = (const float*)&a;
-        const float* pB = (const float*)&b;
-        float pM[16];
-
-        ZeroMemory(pM, sizeof(smFMATRIX));
-
-        for (WORD i = 0; i < 4; i++)
-            for (WORD j = 0; j < 4; j++)
-                for (WORD k = 0; k < 4; k++)
-                    pM[4 * j + i] += pA[4 * j + k] * pB[4 * k + i];
-
-        memcpy(&m, pM, sizeof(smFMATRIX));
-    }
-
-#if PRISTON_GAME_MATH_X86_SIMD
-    SM_FORCEINLINE void smFMatrixMultSse(smFMATRIX& m, const smFMATRIX& a, const smFMATRIX& b)
-    {
-        const float* pA = (const float*)&a;
-        const float* pB = (const float*)&b;
-        float* pM = (float*)&m;
-
-        __m128 a0 = _mm_loadu_ps(pA + 0);
-        __m128 a1 = _mm_loadu_ps(pA + 4);
-        __m128 a2 = _mm_loadu_ps(pA + 8);
-        __m128 a3 = _mm_loadu_ps(pA + 12);
-        __m128 b0 = _mm_loadu_ps(pB + 0);
-        __m128 b1 = _mm_loadu_ps(pB + 4);
-        __m128 b2 = _mm_loadu_ps(pB + 8);
-        __m128 b3 = _mm_loadu_ps(pB + 12);
-
-        __m128 r0 = _mm_add_ps(
-            _mm_add_ps(_mm_mul_ps(_mm_shuffle_ps(a0, a0, _MM_SHUFFLE(0, 0, 0, 0)), b0),
-                       _mm_mul_ps(_mm_shuffle_ps(a0, a0, _MM_SHUFFLE(1, 1, 1, 1)), b1)),
-            _mm_add_ps(_mm_mul_ps(_mm_shuffle_ps(a0, a0, _MM_SHUFFLE(2, 2, 2, 2)), b2),
-                       _mm_mul_ps(_mm_shuffle_ps(a0, a0, _MM_SHUFFLE(3, 3, 3, 3)), b3)));
-
-        __m128 r1 = _mm_add_ps(
-            _mm_add_ps(_mm_mul_ps(_mm_shuffle_ps(a1, a1, _MM_SHUFFLE(0, 0, 0, 0)), b0),
-                       _mm_mul_ps(_mm_shuffle_ps(a1, a1, _MM_SHUFFLE(1, 1, 1, 1)), b1)),
-            _mm_add_ps(_mm_mul_ps(_mm_shuffle_ps(a1, a1, _MM_SHUFFLE(2, 2, 2, 2)), b2),
-                       _mm_mul_ps(_mm_shuffle_ps(a1, a1, _MM_SHUFFLE(3, 3, 3, 3)), b3)));
-
-        __m128 r2 = _mm_add_ps(
-            _mm_add_ps(_mm_mul_ps(_mm_shuffle_ps(a2, a2, _MM_SHUFFLE(0, 0, 0, 0)), b0),
-                       _mm_mul_ps(_mm_shuffle_ps(a2, a2, _MM_SHUFFLE(1, 1, 1, 1)), b1)),
-            _mm_add_ps(_mm_mul_ps(_mm_shuffle_ps(a2, a2, _MM_SHUFFLE(2, 2, 2, 2)), b2),
-                       _mm_mul_ps(_mm_shuffle_ps(a2, a2, _MM_SHUFFLE(3, 3, 3, 3)), b3)));
-
-        __m128 r3 = _mm_add_ps(
-            _mm_add_ps(_mm_mul_ps(_mm_shuffle_ps(a3, a3, _MM_SHUFFLE(0, 0, 0, 0)), b0),
-                       _mm_mul_ps(_mm_shuffle_ps(a3, a3, _MM_SHUFFLE(1, 1, 1, 1)), b1)),
-            _mm_add_ps(_mm_mul_ps(_mm_shuffle_ps(a3, a3, _MM_SHUFFLE(2, 2, 2, 2)), b2),
-                       _mm_mul_ps(_mm_shuffle_ps(a3, a3, _MM_SHUFFLE(3, 3, 3, 3)), b3)));
-
-        _mm_storeu_ps(pM + 0, r0);
-        _mm_storeu_ps(pM + 4, r1);
-        _mm_storeu_ps(pM + 8, r2);
-        _mm_storeu_ps(pM + 12, r3);
-    }
-#endif
-
-    SM_FORCEINLINE void smMatrixFromFMatrixScalar(smMATRIX& m, const smFMATRIX& d)
-    {
-        m._11 = (int)(d._11 * fONE);
-        m._12 = (int)(d._12 * fONE);
-        m._13 = (int)(d._13 * fONE);
-        m._14 = (int)(d._14 * fONE);
-
-        m._21 = (int)(d._21 * fONE);
-        m._22 = (int)(d._22 * fONE);
-        m._23 = (int)(d._23 * fONE);
-        m._24 = (int)(d._24 * fONE);
-
-        m._31 = (int)(d._31 * fONE);
-        m._32 = (int)(d._32 * fONE);
-        m._33 = (int)(d._33 * fONE);
-        m._34 = (int)(d._34 * fONE);
-
-        m._41 = (int)(d._41 * fONE);
-        m._42 = (int)(d._42 * fONE);
-        m._43 = (int)(d._43 * fONE);
-        m._44 = (int)(d._44 * fONE);
-    }
-
-#if PRISTON_GAME_MATH_X86_SIMD
-    SM_FORCEINLINE void smMatrixFromFMatrixSse2(smMATRIX& m, const smFMATRIX& d)
-    {
-        const float* pD = (const float*)&d;
-        int* pM = (int*)&m;
-        __m128 scale = _mm_set1_ps((float)fONE);
-
-        __m128 row0 = _mm_mul_ps(_mm_loadu_ps(pD + 0), scale);
-        __m128 row1 = _mm_mul_ps(_mm_loadu_ps(pD + 4), scale);
-        __m128 row2 = _mm_mul_ps(_mm_loadu_ps(pD + 8), scale);
-        __m128 row3 = _mm_mul_ps(_mm_loadu_ps(pD + 12), scale);
-
-        _mm_storeu_si128((__m128i*)(pM + 0), _mm_cvttps_epi32(row0));
-        _mm_storeu_si128((__m128i*)(pM + 4), _mm_cvttps_epi32(row1));
-        _mm_storeu_si128((__m128i*)(pM + 8), _mm_cvttps_epi32(row2));
-        _mm_storeu_si128((__m128i*)(pM + 12), _mm_cvttps_epi32(row3));
-    }
-#endif
-
-    SM_FORCEINLINE void smFMatrixFromMatrixScalar(smFMATRIX& m, const smMATRIX& d)
-    {
-        m._11 = ((float)d._11) / fONE;
-        m._12 = ((float)d._12) / fONE;
-        m._13 = ((float)d._13) / fONE;
-        m._14 = ((float)d._14) / fONE;
-
-        m._21 = ((float)d._21) / fONE;
-        m._22 = ((float)d._22) / fONE;
-        m._23 = ((float)d._23) / fONE;
-        m._24 = ((float)d._24) / fONE;
-
-        m._31 = ((float)d._31) / fONE;
-        m._32 = ((float)d._32) / fONE;
-        m._33 = ((float)d._33) / fONE;
-        m._34 = ((float)d._34) / fONE;
-
-        m._41 = ((float)d._41) / fONE;
-        m._42 = ((float)d._42) / fONE;
-        m._43 = ((float)d._43) / fONE;
-        m._44 = ((float)d._44) / fONE;
-    }
-
-#if PRISTON_GAME_MATH_X86_SIMD
-    SM_FORCEINLINE void smFMatrixFromMatrixSse2(smFMATRIX& m, const smMATRIX& d)
-    {
-        const int* pD = (const int*)&d;
-        float* pM = (float*)&m;
-        __m128 scale = _mm_set1_ps(1.0f / (float)fONE);
-
-        __m128 row0 = _mm_mul_ps(_mm_cvtepi32_ps(_mm_loadu_si128((const __m128i*)(pD + 0))), scale);
-        __m128 row1 = _mm_mul_ps(_mm_cvtepi32_ps(_mm_loadu_si128((const __m128i*)(pD + 4))), scale);
-        __m128 row2 = _mm_mul_ps(_mm_cvtepi32_ps(_mm_loadu_si128((const __m128i*)(pD + 8))), scale);
-        __m128 row3 = _mm_mul_ps(_mm_cvtepi32_ps(_mm_loadu_si128((const __m128i*)(pD + 12))), scale);
-
-        _mm_storeu_ps(pM + 0, row0);
-        _mm_storeu_ps(pM + 4, row1);
-        _mm_storeu_ps(pM + 8, row2);
-        _mm_storeu_ps(pM + 12, row3);
-    }
-#endif
-
-    SM_FORCEINLINE int smFixedDotRowColumn(const int* a, const int* b, int row, int column, int shift)
-    {
-        const int rowBase = row * 4;
-        return ((a[rowBase + 0] * b[column + 0]) >> shift) +
-            ((a[rowBase + 1] * b[column + 4]) >> shift) +
-            ((a[rowBase + 2] * b[column + 8]) >> shift) +
-            ((a[rowBase + 3] * b[column + 12]) >> shift);
-    }
-
-    SM_FORCEINLINE int smFixedDotColumnRow(const int* a, const int* b, int row, int column, int shift)
-    {
-        const int rowBase = row * 4;
-        return ((a[column + 0] * b[rowBase + 0]) >> shift) +
-            ((a[column + 4] * b[rowBase + 1]) >> shift) +
-            ((a[column + 8] * b[rowBase + 2]) >> shift) +
-            ((a[column + 12] * b[rowBase + 3]) >> shift);
-    }
-
-    SM_FORCEINLINE void smFixedMatrixMult(int* m, const int* a, const int* b, int shift)
-    {
-        int pM[16];
-        for (int row = 0; row < 4; ++row)
-        {
-            const int rowBase = row * 4;
-            pM[rowBase + 0] = smFixedDotRowColumn(a, b, row, 0, shift);
-            pM[rowBase + 1] = smFixedDotRowColumn(a, b, row, 1, shift);
-            pM[rowBase + 2] = smFixedDotRowColumn(a, b, row, 2, shift);
-            pM[rowBase + 3] = smFixedDotRowColumn(a, b, row, 3, shift);
-        }
-        memcpy(m, pM, sizeof(pM));
-    }
-
-    SM_FORCEINLINE void smFixedMatrixMult2(int* m, const int* a, const int* b, int shift)
-    {
-        int pM[16];
-        for (int row = 0; row < 4; ++row)
-        {
-            const int rowBase = row * 4;
-            pM[rowBase + 0] = smFixedDotColumnRow(a, b, row, 0, shift);
-            pM[rowBase + 1] = smFixedDotColumnRow(a, b, row, 1, shift);
-            pM[rowBase + 2] = smFixedDotColumnRow(a, b, row, 2, shift);
-            pM[rowBase + 3] = smFixedDotColumnRow(a, b, row, 3, shift);
-        }
-        memcpy(m, pM, sizeof(pM));
-    }
-
-#if PRISTON_GAME_MATH_X86_SIMD
-    template <int Shift>
-    SM_TARGET_SSE41 SM_NOINLINE void smFixedMatrixMultSse41(int* m, const int* a, const int* b)
-    {
-        // Each SIMD lane computes a different output column. Keep the legacy
-        // 32-bit product wrap and per-product arithmetic shift before addition.
-        const __m128i b0 = _mm_loadu_si128((const __m128i*)(b + 0));
-        const __m128i b1 = _mm_loadu_si128((const __m128i*)(b + 4));
-        const __m128i b2 = _mm_loadu_si128((const __m128i*)(b + 8));
-        const __m128i b3 = _mm_loadu_si128((const __m128i*)(b + 12));
-        int result[16];
-        for (int row = 0; row < 4; ++row)
-        {
-            const __m128i ar = _mm_loadu_si128((const __m128i*)(a + row * 4));
-            const __m128i p0 = _mm_srai_epi32(_mm_mullo_epi32(_mm_shuffle_epi32(ar, _MM_SHUFFLE(0,0,0,0)), b0), Shift);
-            const __m128i p1 = _mm_srai_epi32(_mm_mullo_epi32(_mm_shuffle_epi32(ar, _MM_SHUFFLE(1,1,1,1)), b1), Shift);
-            const __m128i p2 = _mm_srai_epi32(_mm_mullo_epi32(_mm_shuffle_epi32(ar, _MM_SHUFFLE(2,2,2,2)), b2), Shift);
-            const __m128i p3 = _mm_srai_epi32(_mm_mullo_epi32(_mm_shuffle_epi32(ar, _MM_SHUFFLE(3,3,3,3)), b3), Shift);
-            _mm_storeu_si128((__m128i*)(result + row * 4),
-                _mm_add_epi32(_mm_add_epi32(p0, p1), _mm_add_epi32(p2, p3)));
-        }
-        // Callers frequently reuse either input as the output.
-        memcpy(m, result, sizeof(result));
-    }
-
-    template <int Shift>
-    SM_TARGET_SSE41 SM_NOINLINE void smFixedMatrixMult2Sse41(int* m, const int* a, const int* b)
-    {
-        smFixedMatrixMultSse41<Shift>(m, b, a);
-    }
-#endif
-
-    SM_FORCEINLINE double smDDotRowColumn(const double* a, const double* b, int row, int column)
-    {
-        const int rowBase = row * 4;
-        return a[rowBase + 0] * b[column + 0] +
-            a[rowBase + 1] * b[column + 4] +
-            a[rowBase + 2] * b[column + 8] +
-            a[rowBase + 3] * b[column + 12];
-    }
-
-    SM_FORCEINLINE void smDMatrixMultScalar(smDMATRIX& m, const smDMATRIX& a, const smDMATRIX& b)
-    {
-        const double* pA = (const double*)&a;
-        const double* pB = (const double*)&b;
-        double pM[16];
-        for (int row = 0; row < 4; ++row)
-        {
-            const int rowBase = row * 4;
-            pM[rowBase + 0] = smDDotRowColumn(pA, pB, row, 0);
-            pM[rowBase + 1] = smDDotRowColumn(pA, pB, row, 1);
-            pM[rowBase + 2] = smDDotRowColumn(pA, pB, row, 2);
-            pM[rowBase + 3] = smDDotRowColumn(pA, pB, row, 3);
-        }
-        memcpy(&m, pM, sizeof(pM));
-    }
+// The kernels for this CPU (Simd::Active), looked up once.
+const Priston::Simd::Kernels &Kernels()
+{
+    static const Priston::Simd::Kernels &kernels = Priston::Simd::Active();
+    return kernels;
+}
 }
 
 
@@ -364,31 +91,13 @@ void smIdentityMatrix(smMATRIX& m)
 
 void smMatrixMult(smMATRIX& m, smMATRIX& a, smMATRIX& b)
 {
-#if PRISTON_GAME_MATH_X86_SIMD
-    static const bool useSse41 = Priston::GetCpuFeatures().sse41;
-    if (useSse41)
-    {
-        smFixedMatrixMultSse41<FLOATNS>((int*)&m, (const int*)&a, (const int*)&b);
-        return;
-    }
-#endif
-
-    smFixedMatrixMult((int*)&m, (const int*)&a, (const int*)&b, FLOATNS);
+    Kernels().multiplyFixed4((const int*)&a, (const int*)&b, (int*)&m, FLOATNS);
 }
 
 
 void smMatrixMult2(smMATRIX& m, smMATRIX& a, smMATRIX& b)
 {
-#if PRISTON_GAME_MATH_X86_SIMD
-    static const bool useSse41 = Priston::GetCpuFeatures().sse41;
-    if (useSse41)
-    {
-        smFixedMatrixMult2Sse41<FLOATNS>((int*)&m, (const int*)&a, (const int*)&b);
-        return;
-    }
-#endif
-
-    smFixedMatrixMult2((int*)&m, (const int*)&a, (const int*)&b, FLOATNS);
+    Kernels().multiplyFixed4((const int*)&b, (const int*)&a, (int*)&m, FLOATNS);
 }
 
 
@@ -696,7 +405,7 @@ void smDTranslateMatrix(smDMATRIX& m, float x, float y, float z)
 
 void smDMatrixMult(smDMATRIX& m, smDMATRIX& a, smDMATRIX& b)
 {
-    smDMatrixMultScalar(m, a, b);
+    Kernels().multiplyRowMajor4d((const double*)&a, (const double*)&b, (double*)&m);
 }
 
 
@@ -786,31 +495,13 @@ void smEIdentityMatrix(smEMATRIX& m)
 
 void smEMatrixMult(smEMATRIX& m, smEMATRIX& a, smEMATRIX& b)
 {
-#if PRISTON_GAME_MATH_X86_SIMD
-    static const bool useSse41 = Priston::GetCpuFeatures().sse41;
-    if (useSse41)
-    {
-        smFixedMatrixMultSse41<wFLOATS>((int*)&m, (const int*)&a, (const int*)&b);
-        return;
-    }
-#endif
-
-    smFixedMatrixMult((int*)&m, (const int*)&a, (const int*)&b, wFLOATS);
+    Kernels().multiplyFixed4((const int*)&a, (const int*)&b, (int*)&m, wFLOATS);
 }
 
 
 void smEMatrixMult2(smEMATRIX& m, smEMATRIX& a, smEMATRIX& b)
 {
-#if PRISTON_GAME_MATH_X86_SIMD
-    static const bool useSse41 = Priston::GetCpuFeatures().sse41;
-    if (useSse41)
-    {
-        smFixedMatrixMult2Sse41<wFLOATS>((int*)&m, (const int*)&a, (const int*)&b);
-        return;
-    }
-#endif
-
-    smFixedMatrixMult2((int*)&m, (const int*)&a, (const int*)&b, wFLOATS);
+    Kernels().multiplyFixed4((const int*)&b, (const int*)&a, (int*)&m, wFLOATS);
 }
 
 
@@ -957,20 +648,7 @@ void smFTranslateMatrix(smFMATRIX& m, float x, float y, float z)
 
 void smFMatrixMult(smFMATRIX& m, smFMATRIX& a, smFMATRIX& b)
 {
-#if PRISTON_GAME_MATH_X86_SIMD && (defined(_M_X64) || defined(__x86_64__))
-    smFMatrixMultSse(m, a, b);
-#elif PRISTON_GAME_MATH_X86_SIMD
-    static const bool useSse = Priston::GetCpuFeatures().sse;
-    if (useSse)
-    {
-        smFMatrixMultSse(m, a, b);
-        return;
-    }
-
-    smFMatrixMultScalar(m, a, b);
-#else
-    smFMatrixMultScalar(m, a, b);
-#endif
+    Kernels().multiplyRowMajor4fFromZero((const float*)&a, (const float*)&b, (float*)&m);
 }
 
 void smFMatrixFromQuaternion(smFMATRIX& mat, float x, float y, float z, float w)
@@ -1046,38 +724,12 @@ void smFQuaternionFromMatrix(FLOAT& x, FLOAT& y, FLOAT& z, FLOAT& w, smFMATRIX& 
 
 void smMatrixFromFMatrix(smMATRIX& m, smFMATRIX& d)
 {
-#if PRISTON_GAME_MATH_X86_SIMD && (defined(_M_X64) || defined(__x86_64__))
-    smMatrixFromFMatrixSse2(m, d);
-#elif PRISTON_GAME_MATH_X86_SIMD
-    static const bool useSse2 = Priston::GetCpuFeatures().sse2;
-    if (useSse2)
-    {
-        smMatrixFromFMatrixSse2(m, d);
-        return;
-    }
-
-    smMatrixFromFMatrixScalar(m, d);
-#else
-    smMatrixFromFMatrixScalar(m, d);
-#endif
+    Kernels().floatToFixed16((const float*)&d, (int*)&m, (float)fONE);
 }
 
 void smFMatrixFromMatrix(smFMATRIX& m, smMATRIX& d)
 {
-#if PRISTON_GAME_MATH_X86_SIMD && (defined(_M_X64) || defined(__x86_64__))
-    smFMatrixFromMatrixSse2(m, d);
-#elif PRISTON_GAME_MATH_X86_SIMD
-    static const bool useSse2 = Priston::GetCpuFeatures().sse2;
-    if (useSse2)
-    {
-        smFMatrixFromMatrixSse2(m, d);
-        return;
-    }
-
-    smFMatrixFromMatrixScalar(m, d);
-#else
-    smFMatrixFromMatrixScalar(m, d);
-#endif
+    Kernels().fixedToFloat16((const int*)&d, (float*)&m, (float)fONE);
 }
 
 

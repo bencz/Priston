@@ -34,7 +34,7 @@ instructions**. The authoritative build inputs are:
 | PRISTON_BUILD_CLIENT | ON | Build PristonClient |
 | PRISTON_BUILD_SERVER | ON | Build PristonServer |
 | PRISTON_DATABASE_BACKEND | sqlite | sqlite or postgresql; unknown values fail configuration |
-| PRISTON_ENABLE_X86_SIMD | ON | Enable supported runtime-dispatched x86 paths, not unconditional SIMD execution |
+| PRISTON_ENABLE_X86_SIMD | ON | Build the x86 vector kernels; the running CPU chooses among them ([SIMD kernels](../engine/simd-kernels.md)) |
 | PRISTON_ENABLE_PROJECTED_PROFILING | OFF | Compile optional per-call ProjectedGeometry timing hooks into PristonEngine; runtime capture additionally requires the DevFrameMetrics and DevProjectedMetrics ptReg.rgx keys. Keep OFF for representative FPS measurements. |
 | PRISTON_ENABLE_LEGACY_VOICE_CHAT | OFF | Optional vrun.dat Win32 integration; enabling on non-Windows fails |
 | BUILD_TESTING | CTest default ON | Enables registered test targets; individual guards still apply |
@@ -196,13 +196,10 @@ defines assembly order, capacity failure and repeated-call behavior.
 
 ### Dependency discovery and platform differences
 
-`cmake/RenderDomainTests.cmake` also registers three asset-free effect-matrix
-hosts: `effect-matrix` links the real CPU detector, `effect-matrix-scalar`
-compiles the production matrix source without the optional SIMD definition,
-and `effect-matrix-cpu-fallback` keeps the configured SIMD kernel but links a
-test-only detector reporting no SSE. The latter verifies cached runtime
-selection independently of compile-time exclusion. They compare arithmetic
-and alias behavior against an independent scalar reference; `--benchmark` runs
+`cmake/RenderDomainTests.cmake` also registers the asset-free `effect-matrix`
+host, which compares the effects' product and its alias behavior against an
+independent scalar reference (every kernel backend is compared with the scalar
+one by `simd-kernels`); `--benchmark` runs
 a local matrix microbenchmark without asserting a timing threshold. These hosts
 do not start the client/server or require a render context.
 

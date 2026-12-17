@@ -17,6 +17,8 @@ namespace Priston
 		Sse,
 		Sse2,
 		Sse41,
+		Avx2,
+		Avx512,
 		Neon
 	};
 
@@ -35,6 +37,8 @@ namespace Priston
 		bool sse42;
 		bool avx;
 		bool avx2;
+		// F, DQ, BW and VL, with the operating system saving the mask and upper vector registers (XCR0).
+		bool avx512;
 		bool fma;
 		bool bmi1;
 		bool bmi2;

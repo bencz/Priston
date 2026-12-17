@@ -1,4 +1,5 @@
 #include <smLib3d/Library.h>
+#include "core/simd/SimdKernels.h"
 
 #include <algorithm>
 #include <cmath>
@@ -68,19 +69,10 @@ Matrix Compose(const Transform &transform)
 
 Matrix Multiply(const Matrix &left, const Matrix &right) noexcept
 {
+	// The widest kernel of this CPU, equal bit for bit to the scalar product (poses, attack and launch points).
+	static const auto multiply = Priston::Simd::Active().multiplyColumnMajor4d;
 	Matrix result;
-	for (std::size_t column = 0; column < 4; ++column)
-	{
-		for (std::size_t row = 0; row < 4; ++row)
-		{
-			double sum = 0;
-			for (std::size_t k = 0; k < 4; ++k)
-			{
-				sum += left(row, k) * right(k, column);
-			}
-			result(row, column) = sum;
-		}
-	}
+	multiply(left.values.data(), right.values.data(), result.values.data());
 	return result;
 }
 

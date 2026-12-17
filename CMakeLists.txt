@@ -15,7 +15,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(PRISTON_BUILD_CLIENT "Build the game client" ON)
 option(PRISTON_BUILD_SERVER "Build the game server" ON)
-option(PRISTON_ENABLE_X86_SIMD "Enable runtime-dispatched x86 SIMD paths" ON)
+option(PRISTON_ENABLE_X86_SIMD "Build the x86 vector kernels (SSE2 to AVX-512, chosen at run time by the CPU)" ON)
 option(PRISTON_ENABLE_PROJECTED_PROFILING "Compile fine per-call projected geometry CPU instrumentation" OFF)
 option(PRISTON_ENABLE_LEGACY_VOICE_CHAT
     "Build the Windows-only vrun.dat voice-chat integration" OFF)
@@ -40,7 +40,6 @@ find_package(Threads REQUIRED)
 add_library(PristonBuildOptions INTERFACE)
 target_compile_features(PristonBuildOptions INTERFACE cxx_std_17)
 target_compile_definitions(PristonBuildOptions INTERFACE
-    $<$<BOOL:${PRISTON_ENABLE_X86_SIMD}>:PRISTON_ENABLE_X86_SIMD=1>
     $<$<PLATFORM_ID:Windows>:WIN32;_WINDOWS;NOMINMAX;WIN32_LEAN_AND_MEAN;_CRT_SECURE_NO_WARNINGS>)
 
 if(MSVC)

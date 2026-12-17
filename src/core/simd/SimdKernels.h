@@ -1,0 +1,36 @@
+#pragma once
+
+#include "core/CpuFeatures.h"
+
+namespace Priston::Simd
+{
+// Kernels whose every backend gives the scalar result bit for bit: the scalar order of sums, no fused multiply-add
+// (a NaN result only needs to be a NaN: which NaN an operation on two keeps follows an operand order the compiler may
+// swap in the scalar code too). Every kernel reads all its inputs before it writes its output, so out may alias them.
+struct Kernels
+{
+    SimdBackend backend = SimdBackend::Scalar;
+    // Column-major 4x4 doubles, each element summed from zero in k order (smLib3d::Multiply).
+    void (*multiplyColumnMajor4d)(const double *left, const double *right, double *out) = nullptr;
+    // Row-major 4x4 doubles, each element a0*b0 + a1*b1 + a2*b2 + a3*b3 (smDMATRIX).
+    void (*multiplyRowMajor4d)(const double *a, const double *b, double *out) = nullptr;
+    // Row-major 4x4 floats, each element a0*b0 + a1*b1 + a2*b2 + a3*b3 (the effects' matrix4).
+    void (*multiplyRowMajor4f)(const float *a, const float *b, float *out) = nullptr;
+    // Row-major 4x4 floats, each element summed from zero (smFMATRIX).
+    void (*multiplyRowMajor4fFromZero)(const float *a, const float *b, float *out) = nullptr;
+    // Row-major 4x4 fixed point: each product wraps at 32 bits and shifts right arithmetically before the sum
+    // (smMATRIX, smEMATRIX).
+    void (*multiplyFixed4)(const int *a, const int *b, int *out, int shift) = nullptr;
+    // Sixteen floats times scale, truncated toward zero (smMatrixFromFMatrix).
+    void (*floatToFixed16)(const float *in, int *out, float scale) = nullptr;
+    // Sixteen integers as floats divided by divisor (smFMatrixFromMatrix).
+    void (*fixedToFloat16)(const int *in, float *out, float divisor) = nullptr;
+};
+
+// The kernels for this CPU, chosen once (InitializeCpuFeatures chooses them at startup): each backend this executable
+// carries and the CPU supports, from the narrowest to the widest, replaces the kernels it has.
+const Kernels &Active();
+// The kernels up to a backend, as Active would choose them on a CPU whose widest backend it is; false when this
+// executable or this CPU lacks it.
+bool KernelsFor(SimdBackend backend, Kernels &kernels);
+} // namespace Priston::Simd

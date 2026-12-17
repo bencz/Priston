@@ -1169,15 +1169,8 @@ this contract. The pairwise `smFMatrixMult` SIMD kernel is therefore not a
 drop-in replacement. Unaligned loads/stores access exactly four floats per row;
 there is no padding requirement, heap allocation, or matrix-format change.
 
-Runtime selection belongs to `Priston::GetCpuFeatures()` in
-`src/core/CpuFeatures.cpp`. On the first non-aliased product, the local selector
-queries `CpuFeatureSet::sse` and caches either the SSE or scalar function in a
-thread-safe function-local static. Later products use that function without
-repeating the CPU query. Architecture/compiler guards only determine whether
-the SSE intrinsics can be compiled; they do not substitute for that runtime
-capability check. With `PRISTON_ENABLE_X86_SIMD=OFF`, or on a non-x64 target,
-this implementation compiles only the scalar kernel. It does not require
-AVX/FMA, choose instructions based on vendor, or change global CPU detection.
+The product runs the `multiplyRowMajor4f` entry of the [SIMD kernel](simd-kernels.md) table, chosen at run time
+by the running CPU and equal to the scalar product bit for bit on every backend.
 The math has no mutable shared scratch storage; callers remain responsible for
 synchronizing concurrent access to their input/output matrices.
 

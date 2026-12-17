@@ -7,6 +7,7 @@
 #include <shellapi.h>
 #endif
 #include <windows.h>
+#include "core/CpuFeatures.h"
 #include <math.h>
 #include <stdio.h>
 #if defined(_WIN32)
@@ -328,6 +329,7 @@ INT WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPreInst, LPSTR lpCmdLine,INT nCmd
 
 	Utils_Log(LOG_DEBUG, " ------------ WINMAIN ---------------- ");
 	Utils_LogTimeline( "WinMain" );
+	Priston::InitializeCpuFeatures();
 	MSG msg;
 	WNDCLASS wndclass;
 	hinst = hInst;

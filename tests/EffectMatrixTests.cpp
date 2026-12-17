@@ -13,10 +13,6 @@
 
 void EffectMatrixReference(const matrix4& a, const matrix4& b, matrix4* result);
 
-#ifdef PRISTON_TEST_CPU_FALLBACK
-extern int effectMatrixCpuQueries;
-#endif
-
 namespace
 {
 static_assert(sizeof(matrix4) == 16 * sizeof(float), "Matrix layout changed");
@@ -173,14 +169,6 @@ int main(int argc, char** argv)
     try
     {
         CheckCases();
-#ifdef PRISTON_TEST_CPU_FALLBACK
-#if defined(PRISTON_ENABLE_X86_SIMD) && PRISTON_ENABLE_X86_SIMD && \
-    (defined(_M_X64) || defined(__x86_64__))
-        Require(effectMatrixCpuQueries == 1, "SIMD selection must consult CpuFeatures exactly once");
-#else
-        Require(effectMatrixCpuQueries == 0, "A scalar-only build must not query x86 capabilities");
-#endif
-#endif
         std::puts("Effect matrices: exact products, alias behavior, unaligned storage and emitter compositions passed.");
         if (argc == 2 && std::strcmp(argv[1], "--benchmark") == 0) Benchmark();
     }
