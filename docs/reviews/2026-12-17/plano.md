@@ -88,6 +88,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | A11 | `7bde007` | ActorFlag mantém bitmap de ocupação (ActorSlots), 32 laços pelos slots ocupados (varredura fria 9,3→4,1 µs com 200 atores), cache serial→slot verificado (0,36→0,004 µs), PlayBuff/srTransBuff em ActorBuffer (smCHAR 22,8→9,5 KB) |
 | A12 | `3ef93a2` | PacePresentation dorme até 1 ms antes do prazo e gira o resto (kSpinMargin): desvio 0,22-0,32→0,001-0,002 ms a 60/120/144 FPS |
 | L1 | `53a01ff` | PristonColor preparada em jobs pelo AssetTexturePreparation com cadeia RGBA8 em cache/textures (DDS RGBA8); 9 texturas 7 ms→0,3 ms na thread chamadora |
+| L2 | `396fd69` | PatternCache: carga fora do mutex com builds em andamento compartilhados, PreloadCharacterModel em job; FieldModels aprende os modelos de cada campo e pré-carrega ao carregar o estágio (Acero 6-147 ms→0,02 ms); LRU de aposentados com orçamento de 256 MB no lugar do anel de 33 |
 
 ## 1. Decisões do dono
 
@@ -211,7 +212,7 @@ aparece (bloqueio do depth prepass), cascata do meio alternada (só acima de 125
 | # | Item | Esforço |
 |---|---|---|
 | L1 | **Feito** (`53a01ff`). Texturas `PristonColor` pelo `AssetTexturePreparation` em jobs, com cadeia de mips em `cache/textures` (hoje leitura, decodificação, mips e upload em série na thread chamadora) | M |
-| L2 | Modelos: LRU com orçamento, pré-carga dos monstros e NPCs do campo, carga em job (o anel de 33 descarta modelos no respawn; o mutex cobre o disco) | M/G |
+| L2 | **Feito** (`396fd69`). Modelos: LRU com orçamento, pré-carga dos monstros e NPCs do campo, carga em job (o anel de 33 descarta modelos no respawn; o mutex cobre o disco) | M/G |
 | L3 | Entrada no mundo: as cerca de 1.380 cargas de `LoadOften*` em `ParallelFor` a partir da escolha do personagem, cache entre modos | M |
 | L4 | Estágio vizinho em cadeia de jobs com publicação atômica na thread do jogo (a aproximação de portal carrega o estágio inteiro no laço) | M/G |
 | L5 | Sons decodificados em job, sons mudos saem antes da busca, mixer em float; BGM por streaming | M |
