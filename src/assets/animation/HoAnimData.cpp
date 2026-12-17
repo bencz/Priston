@@ -6,6 +6,7 @@
 *-----------------------------------------------------------------------------*
 */
 
+#include "platform/ProfileCache.h"
 #include "app/HoLinkHeader.h"
 #include <array>
 #include <cstdio>
@@ -59,17 +60,17 @@ int HoAnimSequenceData::Load(char *iniName, HoAnimDataMgr *animationData)
 	
 	char buffer[512];
 	//에니메이션 데이타에서 ImageData정보를 읽는다.
-	GetPrivateProfileString("ANIMATION", "DataFile", NULL, buffer,sizeof(buffer), iniName);
+	CachedProfileString("ANIMATION", "DataFile", NULL, buffer,sizeof(buffer), iniName);
 	DataFileIndex	= animationData->GetSearchAnimImageData(buffer);
 	
 	//처음 블렌드 값 및 블렌드 타입을 읽는다.
-	StartBlendValue = GetPrivateProfileInt("ANIMATION","StartBlendValue",0,iniName);
-	BlendType		= GetPrivateProfileInt("ANIMATION","BlendType",0,iniName);
+	StartBlendValue = CachedProfileInt("ANIMATION","StartBlendValue",0,iniName);
+	BlendType		= CachedProfileInt("ANIMATION","BlendType",0,iniName);
 	
 
 	//Animation의 Frame갯수를 알아온다.
 	memset(buffer, 0, sizeof(buffer));
-	GetPrivateProfileString("ANIMATION", "ImageNum", NULL, buffer,sizeof(buffer), iniName);
+	CachedProfileString("ANIMATION", "ImageNum", NULL, buffer,sizeof(buffer), iniName);
 	if(strlen(buffer)==0)
 		return FALSE;
 	int count=0;
@@ -113,7 +114,7 @@ int HoAnimSequenceData::Load(char *iniName, HoAnimDataMgr *animationData)
 
 
 	//Delay값 Sequence 데이타값을 읽어온다.
-	GetPrivateProfileString("ANIMATION", "Delay", NULL, buffer,sizeof(buffer), iniName);
+	CachedProfileString("ANIMATION", "Delay", NULL, buffer,sizeof(buffer), iniName);
 	if(strlen(buffer)==0)
 		return FALSE;
 
@@ -144,7 +145,7 @@ int HoAnimSequenceData::Load(char *iniName, HoAnimDataMgr *animationData)
 	InfoFlag |= INFO_DELAY;
 
 	//Blend값에 대한 시퀀스 값을 얻어온다..
-	GetPrivateProfileString("ANIMATION", "BlendValue", NULL, buffer,sizeof(buffer), iniName);
+	CachedProfileString("ANIMATION", "BlendValue", NULL, buffer,sizeof(buffer), iniName);
 	if(strlen(buffer)==0)
 		return FALSE;
 
@@ -176,7 +177,7 @@ int HoAnimSequenceData::Load(char *iniName, HoAnimDataMgr *animationData)
 
 	//Size변화에대한 Sequence데이타 값을 읽어온다.
 	memset(buffer, 0, sizeof(buffer));
-	GetPrivateProfileString("ANIMATION", "Size", NULL, buffer,sizeof(buffer), iniName);
+	CachedProfileString("ANIMATION", "Size", NULL, buffer,sizeof(buffer), iniName);
 	if(strlen(buffer) == 0)
 		return TRUE;
 	
@@ -208,7 +209,7 @@ int HoAnimSequenceData::Load(char *iniName, HoAnimDataMgr *animationData)
 	
 	//Size변화에대한 Sequence데이타 값을 읽어온다.
 	memset(buffer, 0, sizeof(buffer));
-	GetPrivateProfileString("ANIMATION", "Angle", NULL, buffer,sizeof(buffer), iniName);
+	CachedProfileString("ANIMATION", "Angle", NULL, buffer,sizeof(buffer), iniName);
 	if(strlen(buffer) == 0)
 		return TRUE;
 
@@ -282,8 +283,8 @@ int HoAnimImageData::Load(char *iniName)
 	char dataName[512];
 	int  dataCount = 0;
 	
-	GetPrivateProfileString("IMAGE","Name", NULL, dataName,sizeof(dataName), iniName);
-	dataCount = GetPrivateProfileInt("IMAGE","Count",0,iniName);
+	CachedProfileString("IMAGE","Name", NULL, dataName,sizeof(dataName), iniName);
+	dataCount = CachedProfileInt("IMAGE","Count",0,iniName);
 	return Load(dataName, dataCount);
 }
 

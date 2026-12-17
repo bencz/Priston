@@ -24,6 +24,12 @@ void HoNewParticleResMgr::init()
     
 }
 
+void HoNewParticleResMgr::ResetMaterials()
+{
+    MatRes.clear();
+    MatRes.reserve(192);
+}
+
 /*
 void HoNewParticleResMgr::clear()
 {
@@ -59,12 +65,21 @@ bool HoNewParticleResMgr::LoadScript(char *scr)
 {
 	if(scr == NULL)
 		return false;
-	
-	
+
+	// The script's name is its file name without the directory and the extension.
+	std::string name(scr);
+	const std::size_t dot = name.find_last_of('.');
+	if (dot != std::string::npos && dot > 0)
+		name.erase(dot);
+	const std::size_t slash = name.find_last_of('\\');
+	if (slash != std::string::npos)
+		name.erase(0, slash + 1);
+	if (FindScript(name.c_str()))
+		return true;
+
 	std::string particleScript;
 	char readBuffer[4096];
-	FILE *fp;
-	fp = fopen(scr, "rt");
+	FILE *fp = fopen(scr, "rt");
 	if(fp == NULL)
 		return false;
 	// Only bytes returned after text-mode CRLF translation belong to the script.
@@ -75,35 +90,8 @@ bool HoNewParticleResMgr::LoadScript(char *scr)
 	fclose(fp);
 	if (readFailed)
 		return false;
-	
-	char directoryBuffer[1024];
-	char fileBuffer[256];
-	memset(directoryBuffer, 0, sizeof(directoryBuffer));
-	memset(fileBuffer, 0, sizeof(fileBuffer));
 
-	strcpy(directoryBuffer, scr);
-	
-	for(int index = (strlen(directoryBuffer)-1); index > 0; index--)
-	{
-		if(directoryBuffer[index] == '.')
-		{
-			directoryBuffer[index] = '\0';
-			break;
-		}
-	}
-
-    for(int index = (strlen(directoryBuffer)-1); index > 0; index--)
-	{
-		if(directoryBuffer[index] == '\\')
-		{
-			strcpy(fileBuffer, &directoryBuffer[index+1]);
-			break;
-		}
-	}
-
-	if (FindScript(fileBuffer))
-		return true;
-	return AddScript(particleScript.data(), fileBuffer) != nullptr;
+	return AddScript(particleScript.data(), name.data()) != nullptr;
 }
 
 HoNewParticleScriptRes *HoNewParticleResMgr::AddScript(char *scr, char *indexName)

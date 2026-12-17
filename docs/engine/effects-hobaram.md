@@ -393,6 +393,13 @@ AnimDataMgr.ImageLoad("Effect\\ImageData\\Hit1.ini");
 AnimDataMgr.SequenceLoad("Effect\\AnimationData\\NormalHit1.ini");
 ```
 
+`InitEffect()` runs twice, for the opening and again for the game, because each has its own material group and the
+images register their textures in it. The `.ini` values are read through `CachedProfileString`/`CachedProfileInt`
+(`src/platform/ProfileCache.h`), which parse each file once per process with the portable profile rules, and the
+particle scripts stay parsed: `InitEffect()` calls `g_NewParticleResMgr.ResetMaterials()`, which forgets only the
+particle textures (registered again in the new group when an emitter is restored), and `LoadScript` returns at once
+for a script already loaded, before it opens the file.
+
 `GetSearchSequenceData(name)` does a linear scan by filename; the returned index is stored as `AniDataIndex` in billboard objects.
 
 The HoLogic path draws (`HoEffectPatDest::DrawBlur`, `HoEffectShield::Draw`,
@@ -1011,7 +1018,7 @@ keys, events, targets and summoned monsters.
 `InitEffect()` in `src/presentation/effects/HoEffect.cpp` registers 17 Assassin
 and 29 Shaman particle scripts directly through `g_NewParticleResMgr.LoadScript`,
 alongside the existing class and world-effect registrations. These calls follow
-the existing startup order: shared cache initialization, script registration,
+the existing startup order: particle texture reset, script registration,
 then optional texture preloading. They do not belong in the class gameplay
 handlers under `src/game/skills/tempskron` or `src/game/skills/morion`.
 

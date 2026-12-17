@@ -51,6 +51,8 @@ class HoNewParticleResMgr
 
     public:
         void init();
+        // A new effect material group: the parsed scripts stay, their textures are registered again on use.
+        void ResetMaterials();
 		//void clear();
 		bool LoadScript(char *scr);
         HoNewParticleScriptRes *AddScript(char *scr, char *indexName = "test");

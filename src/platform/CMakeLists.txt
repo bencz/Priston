@@ -2,6 +2,7 @@ add_library(PristonPlatform STATIC
     common/AssetPath.cpp
     common/Directory.cpp
     common/Http.cpp
+    common/ProfileCache.cpp
     common/ServerConsole.cpp)
 
 add_library(PristonSdlRuntime INTERFACE)

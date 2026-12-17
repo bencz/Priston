@@ -1,3 +1,4 @@
+#include "platform/ProfileCache.h"
 #include <algorithm>
 #include "presentation/effects/EffectRandom.h"
 #include "presentation/effects/particle.h"
@@ -3398,8 +3399,8 @@ void HoEffectMgr::Init()
 	index = 0;
 	char buffer[256];
 	memset(buffer, 0, sizeof(buffer));
-	GetPrivateProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\GameStart\\GameStart1.ini");
-	PatAnimationEnd[index] = GetPrivateProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\GameStart\\GameStart1.ini");
+	CachedProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\GameStart\\GameStart1.ini");
+	PatAnimationEnd[index] = CachedProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\GameStart\\GameStart1.ini");
 
 	PatObj[index] = HoEffectResManager::GetInstance()->GetResMesh(buffer, {}, HoEffectMeshMaterial::FirstLamp);
 
@@ -3407,8 +3408,8 @@ void HoEffectMgr::Init()
 
 	//Ground Pike1
 	memset(buffer, 0, sizeof(buffer));
-	GetPrivateProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\GroundPike\\GroundPike.ini");
-	PatAnimationEnd[index] = GetPrivateProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\GroundPIke\\GroundPike.ini");
+	CachedProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\GroundPike\\GroundPike.ini");
+	PatAnimationEnd[index] = CachedProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\GroundPIke\\GroundPike.ini");
 
 	PatObj[index] = HoEffectResManager::GetInstance()->GetResMesh(buffer, {}, HoEffectMeshMaterial::Authored);
 
@@ -3416,8 +3417,8 @@ void HoEffectMgr::Init()
 
 	//Physical Absorb2
 	memset(buffer, 0, sizeof(buffer));
-	GetPrivateProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\PhysicalAbsorb\\PhysicalAbsorb.ini");
-	PatAnimationEnd[index] = GetPrivateProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\PhysicalAbsorb\\PhysicalAbsorb.ini");
+	CachedProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\PhysicalAbsorb\\PhysicalAbsorb.ini");
+	PatAnimationEnd[index] = CachedProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\PhysicalAbsorb\\PhysicalAbsorb.ini");
 
 	PatObj[index] = HoEffectResManager::GetInstance()->GetResMesh(buffer, {}, HoEffectMeshMaterial::FirstLamp);
 
@@ -3425,8 +3426,8 @@ void HoEffectMgr::Init()
 
 	//Pike Wind3
 	memset(buffer, 0, sizeof(buffer));
-	GetPrivateProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\PikeWind\\bong.ini");
-	PatAnimationEnd[index] = GetPrivateProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\PikeWind\\bong.ini");
+	CachedProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\PikeWind\\bong.ini");
+	PatAnimationEnd[index] = CachedProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\PikeWind\\bong.ini");
 
 	PatObj[index] = HoEffectResManager::GetInstance()->GetResMesh(buffer, {}, HoEffectMeshMaterial::Lamp);
 
@@ -3444,8 +3445,8 @@ void HoEffectMgr::Init()
 
 	//WindArrow6
 	memset(buffer, 0, sizeof(buffer));
-	GetPrivateProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\WindArrow\\WindArrow.ini");
-	PatAnimationEnd[index] = GetPrivateProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\WindArrow\\WindArrow.ini");
+	CachedProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\WindArrow\\WindArrow.ini");
+	PatAnimationEnd[index] = CachedProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\WindArrow\\WindArrow.ini");
 
 	PatObj[index] = HoEffectResManager::GetInstance()->GetResMesh(buffer, {}, HoEffectMeshMaterial::Lamp);
 
@@ -3453,8 +3454,8 @@ void HoEffectMgr::Init()
 
 	//ArrowRage7
 	memset(buffer, 0, sizeof(buffer));
-	GetPrivateProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\ArrowRage\\ArrowRage.ini");
-	PatAnimationEnd[index] = GetPrivateProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\ArrowRage\\ArrowRage.ini");
+	CachedProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\ArrowRage\\ArrowRage.ini");
+	PatAnimationEnd[index] = CachedProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\ArrowRage\\ArrowRage.ini");
 
 	PatObj[index] = HoEffectResManager::GetInstance()->GetResMesh(buffer, {}, HoEffectMeshMaterial::Lamp);
 
@@ -3462,8 +3463,8 @@ void HoEffectMgr::Init()
 
 	//Test8
 	memset(buffer, 0, sizeof(buffer));
-	GetPrivateProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\test\\test.ini");
-	PatAnimationEnd[index] = GetPrivateProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\test\\test.ini");
+	CachedProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\test\\test.ini");
+	PatAnimationEnd[index] = CachedProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\test\\test.ini");
 
 	PatObj[index] = HoEffectResManager::GetInstance()->GetResMesh(buffer, {}, HoEffectMeshMaterial::Lamp);
 
@@ -3471,8 +3472,8 @@ void HoEffectMgr::Init()
 
 	//메카닉 범 폭탄..9
 	memset(buffer, 0, sizeof(buffer));
-	GetPrivateProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\MechanicBomb\\MechanicBomb.ini");
-	PatAnimationEnd[index] = GetPrivateProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\MechanicBomb\\MechanicBomb.ini");
+	CachedProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\MechanicBomb\\MechanicBomb.ini");
+	PatAnimationEnd[index] = CachedProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\MechanicBomb\\MechanicBomb.ini");
 
 	PatObj[index] = HoEffectResManager::GetInstance()->GetResMesh(buffer, {}, HoEffectMeshMaterial::Lamp);
 
@@ -3480,8 +3481,8 @@ void HoEffectMgr::Init()
 
 	//SkillRoar..10
 	memset(buffer, 0, sizeof(buffer));
-	GetPrivateProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\Roar\\Roar.ini");
-	PatAnimationEnd[index] = GetPrivateProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\Roar\\Roar.ini");
+	CachedProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\Roar\\Roar.ini");
+	PatAnimationEnd[index] = CachedProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\Roar\\Roar.ini");
 
 	PatObj[index] = HoEffectResManager::GetInstance()->GetResMesh(buffer, {}, HoEffectMeshMaterial::Lamp);
 
@@ -3489,8 +3490,8 @@ void HoEffectMgr::Init()
 
 	//MonsterWeb..11
 	memset(buffer, 0, sizeof(buffer));
-	GetPrivateProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\MonsterWeb\\WebShot.ini");
-	PatAnimationEnd[index] = GetPrivateProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\MonsterWeb\\WebShot.ini");
+	CachedProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\MonsterWeb\\WebShot.ini");
+	PatAnimationEnd[index] = CachedProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\MonsterWeb\\WebShot.ini");
 
 	PatObj[index] = HoEffectResManager::GetInstance()->GetResMesh(buffer, {}, HoEffectMeshMaterial::Lamp);
 
@@ -3498,8 +3499,8 @@ void HoEffectMgr::Init()
 
 	//MonsterWeb..12
 	memset(buffer, 0, sizeof(buffer));
-	GetPrivateProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\MonsterWeb\\WebHit.ini");
-	PatAnimationEnd[index] = GetPrivateProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\MonsterWeb\\WebHit.ini");
+	CachedProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\MonsterWeb\\WebHit.ini");
+	PatAnimationEnd[index] = CachedProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\MonsterWeb\\WebHit.ini");
 
 	PatObj[index] = HoEffectResManager::GetInstance()->GetResMesh(buffer, {}, HoEffectMeshMaterial::Lamp);
 
@@ -3507,8 +3508,8 @@ void HoEffectMgr::Init()
 
 	//Avalanche 13
 	memset(buffer, 0, sizeof(buffer));
-	GetPrivateProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\Avalanche\\avalanche.ini");
-	PatAnimationEnd[index] = GetPrivateProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\Avalanche\\avalanche.ini");
+	CachedProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\Avalanche\\avalanche.ini");
+	PatAnimationEnd[index] = CachedProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\Avalanche\\avalanche.ini");
 
 	PatObj[index] = HoEffectResManager::GetInstance()->GetResMesh(buffer, {}, HoEffectMeshMaterial::Lamp);
 
@@ -3527,8 +3528,8 @@ void HoEffectMgr::Init()
 
 	//Brutal 16
 	memset(buffer, 0, sizeof(buffer));
-	GetPrivateProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\BrutalSwing\\BrutalSwing1.ini");
-	PatAnimationEnd[index] = GetPrivateProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\BrutalSwing\\BrutalSwing1.ini");
+	CachedProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\BrutalSwing\\BrutalSwing1.ini");
+	PatAnimationEnd[index] = CachedProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\BrutalSwing\\BrutalSwing1.ini");
 
 	PatObj[index] = HoEffectResManager::GetInstance()->GetResMesh(buffer, {}, HoEffectMeshMaterial::Lamp);
 
@@ -3536,8 +3537,8 @@ void HoEffectMgr::Init()
 
 	//Brutal 17
 	memset(buffer, 0, sizeof(buffer));
-	GetPrivateProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\BrutalSwing\\BrutalSwing2.ini");
-	PatAnimationEnd[index] = GetPrivateProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\BrutalSwing\\BrutalSwing2.ini");
+	CachedProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\BrutalSwing\\BrutalSwing2.ini");
+	PatAnimationEnd[index] = CachedProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\BrutalSwing\\BrutalSwing2.ini");
 
 	PatObj[index] = HoEffectResManager::GetInstance()->GetResMesh(buffer, {}, HoEffectMeshMaterial::Lamp);
 
@@ -3545,8 +3546,8 @@ void HoEffectMgr::Init()
 
 	//MonsterHeadCutter 18..
 	memset(buffer, 0, sizeof(buffer));
-	GetPrivateProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\MonsterHeadCutter\\HeadCutterHit1.ini");
-	PatAnimationEnd[index] = GetPrivateProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\MonsterHeadCutter\\HeadCutterHit1.ini");
+	CachedProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\MonsterHeadCutter\\HeadCutterHit1.ini");
+	PatAnimationEnd[index] = CachedProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\MonsterHeadCutter\\HeadCutterHit1.ini");
 
 	PatObj[index] = HoEffectResManager::GetInstance()->GetResMesh(buffer, {}, HoEffectMeshMaterial::Lamp);
 
@@ -3554,8 +3555,8 @@ void HoEffectMgr::Init()
 
 	//MonsterIBomber 19
 	memset(buffer, 0, sizeof(buffer));
-	GetPrivateProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\MonsterIBomber\\MonsterIBomber.ini");
-	PatAnimationEnd[index] = GetPrivateProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\MonsterIBomber\\MonsterIBomber.ini");
+	CachedProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\MonsterIBomber\\MonsterIBomber.ini");
+	PatAnimationEnd[index] = CachedProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\MonsterIBomber\\MonsterIBomber.ini");
 
 	PatObj[index] = HoEffectResManager::GetInstance()->GetResMesh(buffer, {}, HoEffectMeshMaterial::Lamp);
 
@@ -3566,8 +3567,8 @@ void HoEffectMgr::Init()
 
 	//Head Cutter 21 Hit2
 	memset(buffer, 0, sizeof(buffer));
-	GetPrivateProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\MonsterHeadCutter\\HeadCutterHit2.ini");
-	PatAnimationEnd[index] = GetPrivateProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\MonsterHeadCutter\\HeadCutterHit2.ini");
+	CachedProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\MonsterHeadCutter\\HeadCutterHit2.ini");
+	PatAnimationEnd[index] = CachedProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\MonsterHeadCutter\\HeadCutterHit2.ini");
 
 	PatObj[index] = HoEffectResManager::GetInstance()->GetResMesh(buffer, {}, HoEffectMeshMaterial::Lamp);
 
@@ -3575,8 +3576,8 @@ void HoEffectMgr::Init()
 
 	//OmiCron 22 Hit1
 	memset(buffer, 0, sizeof(buffer));
-	GetPrivateProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\OmiCron\\omicronHit1.ini");
-	PatAnimationEnd[index] = GetPrivateProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\OmiCron\\omicronHit1.ini");
+	CachedProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\OmiCron\\omicronHit1.ini");
+	PatAnimationEnd[index] = CachedProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\OmiCron\\omicronHit1.ini");
 
 	PatObj[index] = HoEffectResManager::GetInstance()->GetResMesh(buffer, {}, HoEffectMeshMaterial::Authored);
 
@@ -3584,8 +3585,8 @@ void HoEffectMgr::Init()
 
 	//StygianLord 23 Shot1
 	memset(buffer, 0, sizeof(buffer));
-	GetPrivateProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\Stygianlord\\StygianlordShot1.ini");
-	PatAnimationEnd[index] = GetPrivateProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\Stygianlord\\StygianlordShot1.ini");
+	CachedProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\Stygianlord\\StygianlordShot1.ini");
+	PatAnimationEnd[index] = CachedProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\Stygianlord\\StygianlordShot1.ini");
 
 	PatObj[index] = HoEffectResManager::GetInstance()->GetResMesh(buffer, {}, HoEffectMeshMaterial::Authored);
 
@@ -3593,8 +3594,8 @@ void HoEffectMgr::Init()
 
 	//ShadowShot1 24
 	memset(buffer, 0, sizeof(buffer));
-	GetPrivateProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\Shadow\\ShadowShot1.ini");
-	PatAnimationEnd[index] = GetPrivateProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\Shadow\\ShadowShot1.ini");
+	CachedProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\Shadow\\ShadowShot1.ini");
+	PatAnimationEnd[index] = CachedProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\Shadow\\ShadowShot1.ini");
 
 	PatObj[index] = HoEffectResManager::GetInstance()->GetResMesh(buffer, {}, HoEffectMeshMaterial::Shadow);
 
@@ -12207,7 +12208,7 @@ int InitEffect()
 	EffectHitBoard.Load();
 	
 	
-	g_NewParticleResMgr.init();
+	g_NewParticleResMgr.ResetMaterials();
 	g_NewParticleMgr.Init();
 	
 	//파티클 데이타 읽는 부분..

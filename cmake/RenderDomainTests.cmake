@@ -277,6 +277,11 @@ target_include_directories(PristonPlatformSleepTests PRIVATE "${PROJECT_SOURCE_D
 target_link_libraries(PristonPlatformSleepTests PRIVATE PristonPlatform)
 add_test(NAME platform-sleep COMMAND PristonPlatformSleepTests)
 
+add_executable(PristonProfileCacheTests "${PROJECT_SOURCE_DIR}/tests/ProfileCacheTests.cpp")
+target_include_directories(PristonProfileCacheTests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(PristonProfileCacheTests PRIVATE PristonPlatform)
+add_test(NAME profile-cache COMMAND PristonProfileCacheTests)
+
 add_executable(PristonRenderDebugOverlayTests "${PROJECT_SOURCE_DIR}/tests/RenderDebugOverlayTests.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/ui/RenderDebugOverlay.cpp")
 target_link_libraries(PristonRenderDebugOverlayTests PRIVATE PristonEngine)
