@@ -25,6 +25,9 @@
 #include <string>
 #include <vector>
 
+extern int DefaultItemCount;
+extern sDEF_ITEMINFO* DefaultItems;
+
 namespace
 {
 void Require(bool ok, const std::string& message)
@@ -234,6 +237,37 @@ void TestPayments()
     Require(warped, "a warp gate was not charged with the castle tax");
     Require(refused, "a payment outside the tables was charged");
 
+    // A repair is charged on the server from the item's definition: its price or the 20% of an item made for a
+    // class, with the client's formula and no castle tax.
+    Require(Fees::Repair(10000, 50, 100) == 468 && Fees::Repair(10000, 100, 100) == 0 && Fees::Repair(10000, 0, 100) == 928,
+        "the repair formula changed");
+    auto definition = std::make_unique<sDEF_ITEMINFO>();
+    std::memset(definition.get(), 0, sizeof(sDEF_ITEMINFO));
+    definition->Item.CODE = sinWA1 | sin05;
+    definition->Item.Price = 10000;
+    sDEF_ITEMINFO* const savedItems = DefaultItems;
+    const int savedCount = DefaultItemCount;
+    DefaultItems = definition.get();
+    DefaultItemCount = 1;
+    const auto repair = [&](DWORD code, int price, int durability, int maxDurability) {
+        smTRANS_COMMAND command{};
+        command.WParam = static_cast<int>(Fees::Payment::Repair);
+        command.LParam = static_cast<int>(code);
+        command.SParam = price;
+        command.EParam = (durability & 0xFFFF) | ((maxDurability & 0xFFFF) << 16);
+        return rsRecvPaymentMoney(player.get(), &command) != FALSE;
+    };
+    rsBlessCastle.Tax = 10;
+    const int before = player->ServerMoney;
+    const bool repaired = repair(sinWA1 | sin05, 12000, 50, 100) && player->ServerMoney == before - Fees::Repair(12000, 50, 100);
+    const bool forged = !repair(sinWA1 | sin05, 500, 50, 100) && !repair(sinWA1 | sin06, 10000, 50, 100) &&
+        !repair(sinWA1 | sin05, 10000, 120, 100) && player->ServerMoney == before - Fees::Repair(12000, 50, 100);
+    rsBlessCastle.Tax = savedTax;
+    DefaultItems = savedItems;
+    DefaultItemCount = savedCount;
+    Require(repaired, "a repair was not charged from the item's definition");
+    Require(forged, "a repair with a forged price, an unknown item or a durability past its maximum was charged");
+
     // A force orb is priced per sheltom from the same table, magic sheltoms alike; nothing else costs.
     Require(Fees::ForceOrbFee(sinOS1 | sin05) == 4000 && Fees::ForceOrbFee(sinOS1 | sin22) == 500 &&
         Fees::ForceOrbFee(sinOS1 | sin14) == 80000 && Fees::ForceOrbFee(sinOS1 | sin15) == 0 &&
@@ -389,7 +423,6 @@ int rsAddBackListID(char* szID, DWORD dwTime);
 int RecvTradeItems(TRANS_TRADEITEMS* lpTransTradeItems, sTRADE* lpTrade);
 DWORD rsCheckBackListID(char* szID);
 extern TRANS_SERVER_LIST TransServerList;
-extern int DefaultItemCount;
 
 namespace
 {

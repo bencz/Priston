@@ -1135,8 +1135,11 @@ Struct: `smTRANS_COMMAND` — `WParam`=amount donated, `LParam`=remaining player
 | **Socket** | `smWsockServer` |
 
 **Client sends:** `SendPaymentToServer(Priston::Fees::Payment, index)` on `smWsockDataServer`: `WParam` names the
-service (`SkillLearning` 1, `WarpGate` 2, `Teleport` 3) and `LParam` the skill slot (0-19), the gate
-(`GateUseIndex - 4`) or the teleport destination. No amount travels.
+service (`SkillLearning` 1, `WarpGate` 2, `Teleport` 3, `Repair` 4) and `LParam` the skill slot (0-19), the gate
+(`GateUseIndex - 4`), the teleport destination or the repaired item's code. No amount travels; a repair
+(`SendRepairToServer`) adds the item's price (`SParam`) and durability (`EParam`, current in the low word and
+maximum in the high word), which the server checks against the item's definition before it charges
+`Fees::Repair` without the castle tax.
 
 **Server handler:** `rsRecvPaymentMoney()` charges `Priston::Fees` (`src/game/economy/Fees.h`, the table the client
 shows) with the Bless Castle tax (`WithTax(fee, rsBlessCastle.Tax)`). A skill is charged at the point the server

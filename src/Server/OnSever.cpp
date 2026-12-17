@@ -31476,6 +31476,16 @@ int rsRecvPaymentMoney( rsPLAYINFO *lpPlayInfo ,  smTRANS_COMMAND *lpTransComman
 		case Fees::Payment::Teleport:
 			fee = Fees::At( Fees::Teleport , index );
 			break;
+		case Fees::Payment::Repair:
+			{
+				const sDEF_ITEMINFO *lpDefItem = FindDefaultItem( static_cast<DWORD>( index ) );
+				const int durability = lpTransCommand->EParam&0xFFFF;
+				const int maxDurability = ( lpTransCommand->EParam>>16 )&0xFFFF;
+				if ( !lpDefItem || maxDurability<=0 || durability>maxDurability ||
+					!Fees::ItemPrice( lpTransCommand->SParam , lpDefItem->Item.Price ) ) return FALSE;
+				lpPlayInfo->SubServerMoney( Fees::Repair( lpTransCommand->SParam , durability , maxDurability ) , WHERE_REPAIR );
+				return TRUE;
+			}
 	}
 	if ( fee<0 ) return FALSE;
 	fee = Fees::WithTax( fee , rsBlessCastle.Tax );

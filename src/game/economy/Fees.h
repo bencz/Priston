@@ -23,7 +23,8 @@ constexpr int Teleport[4] = {100, 100, 500, 1000};
 constexpr int ForceOrb[14] = {200, 500, 1000, 2000, 4000, 5000, 10000, 20000, 30000, 40000, 50000, 60000, 70000, 80000};
 
 // The services smTRANSCODE_PAYMENT_MONEY names (WParam); LParam is the slot, gate or destination.
-enum class Payment { SkillLearning = 1, WarpGate = 2, Teleport = 3 };
+// Repair: LParam is the item code, SParam its price, EParam its durability (low word) and maximum (high word).
+enum class Payment { SkillLearning = 1, WarpGate = 2, Teleport = 3, Repair = 4 };
 
 // -1 for a slot or a point outside the tables.
 constexpr int SkillLearning(int slot, int point)
@@ -62,6 +63,23 @@ constexpr int Smelting(unsigned long firstItemCode)
 constexpr int Manufacture(int madeItemPrice)
 {
     return madeItemPrice / 3;
+}
+
+// Repairing an item to full durability: an eighth of what its wear takes off its price, with the client's float
+// arithmetic (a durability of 0 counts as 1). No castle tax applies.
+inline int Repair(int price, int durability, int maxDurability)
+{
+    const float now = static_cast<float>(durability ? durability : 1);
+    const float most = static_cast<float>(maxDurability ? maxDurability : 1);
+    const float value = static_cast<float>(price);
+    const int pureSellPrice = static_cast<int>((value * (now / most)) + (value - (value * (now / most))) * 0.25);
+    return (price - pureSellPrice) / 8;
+}
+
+// The price an item of this definition can carry: its own, or 20% more when made for a class (CreateDefItem).
+constexpr bool ItemPrice(int price, int definitionPrice)
+{
+    return price == definitionPrice || price == definitionPrice + (definitionPrice * 2) / 10;
 }
 
 // A fee with the Bless Castle tax the castle lord sets, in percent.

@@ -6832,7 +6832,7 @@ sITEMPRICE cINVENTORY::GetInvenItemPrice(sITEM *pItem)
 	
 	sinItemPrice.SellPrice =  (int)sinItemPrice.PureSellPrice/5;  
 
-	sinItemPrice.RepairCost = (pItem->sItemInfo.Price -sinItemPrice.PureSellPrice)/8; 
+	sinItemPrice.RepairCost = Priston::Fees::Repair( pItem->sItemInfo.Price , pItem->sItemInfo.Durability[0] , pItem->sItemInfo.Durability[1] );
 /*
 	//수표 Kyle
 
@@ -6872,7 +6872,7 @@ int cINVENTORY::RepairInvenItem(sITEM *pItem , int RepairCost)
 	if(!pItem->sItemInfo.Durability[1])return FALSE;
 	if(sinChar->Money - RepairCost > 0){
 		if(pItem->sItemInfo.Durability[0] < pItem->sItemInfo.Durability[1]){
-			//sinChar->Money -= RepairCost;
+			SendRepairToServer( &pItem->sItemInfo );
 			sinMinusMoney(RepairCost);
 			pItem->sItemInfo.Durability[0] = pItem->sItemInfo.Durability[1];
 			ReformCharForm();//재인증 

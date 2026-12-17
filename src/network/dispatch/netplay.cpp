@@ -10968,6 +10968,24 @@ int	SendClanMoneyToServer( int Money , int Flag )
 	return	SendClanMoneyToServer( Money,Flag,0 );
 }
 
+// Asks the server to charge an item's repair (Priston::Fees::Repair).
+int	SendRepairToServer( const sITEMINFO *lpItemInfo )
+{
+	smTRANS_COMMAND	smTransCommand;
+
+	smTransCommand.size = sizeof(smTRANS_COMMAND);
+	smTransCommand.code = smTRANSCODE_PAYMENT_MONEY;
+	smTransCommand.WParam = static_cast<int>( Priston::Fees::Payment::Repair );
+	smTransCommand.LParam = static_cast<int>( lpItemInfo->CODE );
+	smTransCommand.SParam = lpItemInfo->Price;
+	smTransCommand.EParam = ( lpItemInfo->Durability[0]&0xFFFF ) | ( ( lpItemInfo->Durability[1]&0xFFFF )<<16 );
+
+	if ( smWsockDataServer )
+		return smWsockDataServer->Send2( (char *)&smTransCommand , smTransCommand.size , TRUE );
+
+	return FALSE;
+}
+
 // Names a service paid at an NPC; the server charges it from Priston::Fees.
 int	SendPaymentToServer( Priston::Fees::Payment payment , int index )
 {

@@ -430,6 +430,7 @@ int	SendClanMoneyToServer( int Money , int Flag , int Kind );
 int	SendClanMoneyToServer( int Money , int Flag );
 //이용요금 정보를 서버에 보낸다
 int	SendPaymentToServer( Priston::Fees::Payment payment , int index );
+int	SendRepairToServer( const sITEMINFO *lpItemInfo );
 
 
 //////////// 개인 상점 관련 함수 /////////////////

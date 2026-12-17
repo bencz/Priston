@@ -370,15 +370,13 @@ case smTRANSCODE_WAREHOUSE:
 
 ## 4. Repair Service
 
-### 4.1 Architecture: client-side only
+### 4.1 Architecture: charged by the server
 
-Unlike all other NPC services, repair is **entirely client-side**. There is no dedicated server packet for repair, no server deduction, and no server item durability update through a repair-specific channel. The client directly deducts the repair cost from `sinChar->Money`, restores `Durability[0] = Durability[1]`, and calls `SendSaveMoney()`.
-
-This means the server never independently validates whether a repair happened. Money consistency is only maintained because `sinMinusMoney()` eventually causes a `SendSaveMoney()` call, and the server later validates that the player's money matches what it expects.
+The client restores `Durability[0] = Durability[1]` and shows the cost, and the server charges it. `RepairInvenItem` sends `SendRepairToServer(&item)`: `smTRANSCODE_PAYMENT_MONEY` with `Payment::Repair`, the item code, its price and its durability (current in the low word, maximum in the high word). `rsRecvPaymentMoney` finds the item's definition (`FindDefaultItem`), refuses a price other than the definition's or its 20% for an item made for a class (`Fees::ItemPrice`) and a durability above its maximum, and takes `Fees::Repair` from the server's money (`WHERE_REPAIR`, no castle tax). The durability itself is the client's: the server holds no item durability.
 
 ### 4.2 Repair cost formula
 
-Defined at `src/game/items/sinInvenTory.cpp:6732`, `cINVENTORY::GetInvenItemPrice`:
+`Priston::Fees::Repair` (`src/game/economy/Fees.h`), which `cINVENTORY::GetInvenItemPrice` and the server both call:
 
 ```cpp
 float Dur[2], Price;
@@ -406,6 +404,7 @@ Intuitively: `RepairCost` is proportional to how much durability was lost. A bra
 if(!pItem->sItemInfo.Durability[1]) return FALSE;     // Cannot repair if max dur = 0
 if(sinChar->Money - RepairCost > 0) {
     if(pItem->sItemInfo.Durability[0] < pItem->sItemInfo.Durability[1]) {
+        SendRepairToServer(&pItem->sItemInfo);   // the server charges Fees::Repair
         sinMinusMoney(RepairCost);
         pItem->sItemInfo.Durability[0] = pItem->sItemInfo.Durability[1];  // full restore
         ReformCharForm();

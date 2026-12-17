@@ -937,6 +937,8 @@ char *GetWhereParamString( int WareParam )
 			lpString = "PersonalShop";	break;
 	case	WHERE_OPEN_WAREHOUES:
 			lpString = "WareHouse";	break;
+	case	WHERE_REPAIR:
+			lpString = "Repair";	break;
 	}
 #endif
 
