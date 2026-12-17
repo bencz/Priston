@@ -64,6 +64,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | R7 | `759d6f1` | StagePbrCoreFragment (80 vs 128 registradores) quando o material não usa parallax/camadas e o SSR não o alcança; village-2.glb: mundo 18,19→15,84 ms (200%) |
 | R8 | `fa13427` | Cobertura 2D, saída antes do ruído de forma e marcha a no máximo 60 Hz: nuvens medium 1,07→0,28 ms e high 1,99→0,53 ms a ~147 FPS (0,86/1,59 ms a ≤60 FPS); histórico 97% com menos passos poupava 0,13 ms mas afinava as nuvens: não adotado |
 | R9 | `3262157` | Clamp de 7 taps: volumétrico 1,37→1,23 ms de dia e 1,54→1,41 ms à noite (200%), imagem igual; corte da marcha pela profundidade do tile medido e não adotado (economia máxima 0,11 ms, máximo do tile custava 0,47 ms) |
+| R10 | `38e2822` | Reconstrução pelas colunas da inversa sem os termos nulos (exata) e filtro separável: AO 3,32→3,08 ms (200%); profundidade em meia resolução medida e não adotada (+0,2 ms) |
 
 ## 1. Decisões do dono
 
@@ -150,7 +151,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | R7 | **Feito** (`759d6f1`). Variante "PBR núcleo" sem parallax, coat, sheen, transmissão e SSR, com `texture` e bias no lugar de `textureGrad` | remake GLB | M |
 | R8 | **Feito** (`fa13427`). Nuvens: saída antes do ruído de forma, cobertura 2D, marcha no máximo a 60 Hz, histórico de 97% | Etervale −0,4 a −0,8 ms | M |
 | R9 | **Feito** (`3262157`). Volumétrico com clamp de 7 taps no lugar de 27 e marcha cortada pela profundidade do tile | −0,15 a −0,25 ms | P/M |
-| R10 | AO: profundidade linear em meia resolução, reconstrução por MAD, filtro separável | −0,1 a −0,3 ms | M |
+| R10 | **Feito** (`38e2822`). AO: profundidade linear em meia resolução, reconstrução por MAD, filtro separável | −0,1 a −0,3 ms | M |
 | R11 | Constantes do stage só do bloco que muda por lote; casters de sombra com bloco compacto | −0,2 a −0,5 ms CPU | M |
 | R12 | Layout de descritores comum por família de programas | CPU | M |
 | R13 | Chave do cache de luzes por revisão; lista de luzes por referência nos snapshots | CPU à noite | P |
