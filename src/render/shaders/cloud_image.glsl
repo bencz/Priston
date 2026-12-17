@@ -42,3 +42,16 @@ vec4 CloudImageAt(sampler2D image, vec2 uv)
         textureLod(image, vec2(t3.x, t3.y), 0.0) * w3.x * w3.y;
     return vec4(max(result.rgb, vec3(0.0)), clamp(result.a, 0.0, 1.0));
 }
+
+// The image as the sky shows it: the average of four bilinear reads half a texel around the direction on each axis.
+// The march renews one texel of each 2x2 block a frame and the moved history softens a little each time, so the
+// texel marched last stands out from its block; this read cancels that two-texel period at every sub-texel position,
+// where the spline above sharpened it into a grain that grew as the clouds drifted.
+vec4 CloudImageShown(sampler2D image, vec2 uv)
+{
+    vec2 offset = 0.5 / vec2(textureSize(image, 0));
+    return 0.25 * (textureLod(image, uv + vec2(-offset.x, -offset.y), 0.0) +
+        textureLod(image, uv + vec2(offset.x, -offset.y), 0.0) +
+        textureLod(image, uv + vec2(-offset.x, offset.y), 0.0) +
+        textureLod(image, uv + vec2(offset.x, offset.y), 0.0));
+}

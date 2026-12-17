@@ -133,10 +133,13 @@ elevation's share of a right angle, 0 at the horizon), so the low sky the camera
 looks at holds most of the texels: the first degree above the horizon takes a
 tenth of the rows. `CloudImageSize` gives 768x192, 1024x256 or 1536x384
 texels (`Clouds=off` keeps an 8x2 image); the stage reads the image only while
-it holds clouds (`atmosphereDrift.w`). `cloud_image.glsl` holds the mapping and `CloudImageAt`, a Catmull-Rom
-read in nine bilinear fetches: it passes through every texel, so the clouds
-keep their edges, and bends smoothly between them, so magnified texels show no
-grid (the B-spline it replaced blurred them); its overshoot is clamped.
+it holds clouds (`atmosphereDrift.w`). `cloud_image.glsl` holds the mapping and two reads. `CloudImageAt`, a
+Catmull-Rom read in nine bilinear fetches, passes through every texel and bends smoothly between them; the history's
+reprojection uses it. The sky reads the image with `CloudImageShown`: the average of four bilinear reads half a texel
+around the direction on each axis. The march renews one texel of each 2x2 block a frame and the moved history softens
+a little each time, so the texel marched last stands out from its block; this read cancels that two-texel period at
+every sub-texel position, where the spline sharpened it into a grain that grew as the clouds drifted (Etervale
+`5e46abc`), and takes four fetches instead of nine.
 
 Noise. `GenerateCloudNoise` fills a 64^3 RGBA16F volume on the first frame with
 a physical sky (on the job system, then uploaded): R Perlin-Worley (four
@@ -412,9 +415,14 @@ painted day domes):
 4. A lightning strike's glow on the clouds' body: `kFlashCloudLevel` times the
    flash, around the strike's heading 0.35 above the horizon
    (`exp(-6 (1 - cos angle))`), where the clouds stand in front of the sky.
-5. The clouds (binding 23, `CloudImageAt`).
+5. The clouds (binding 23, `CloudImageShown`).
 6. Below the horizon, a closing sky's deck in each azimuth instead of the clear
-   sky's glow.
+   sky's glow; while the deck is open (`atmosphereEffects.y` zero) the band reads no clouds.
+
+Below the horizon the space (stars, aurora, moon) and the sun add nothing (`above` is zero), so the shader computes
+neither there, and it skips the space's air transmittance while the space is dark. Where the sky is drawn under the
+whole frame, half of it lies below the horizon: the crowd benchmark (Ricarten at noon, 30 actors, `--backdrop 2`,
+`--scale 200`) measured the world pass at 12.90 and 12.89 ms before and 11.05 and 11.08 ms after.
 7. Without drawn clouds (`Clouds=off`), an overcast sky greys toward 0.8 of its
    own level (`kOvercastSkyGrey`).
 8. The rainbow opposite the sun: the primary bow (40.6 to 42.5 degrees, red

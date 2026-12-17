@@ -423,6 +423,15 @@ void Run(Priston::Platform::NativeWindowHandle window)
         Require(LinearLuminance(overcastFloor) > 0.95 * LinearLuminance(clearFloor),
             "The clouds' shadow adds to the overcast weather's" + Describe(overcastFloor) + Describe(clearFloor));
 
+        // The band just below the horizon: a closing sky's deck reaches down over it, an open sky leaves it the air's
+        // glow (the shader skips the deck's reads there).
+        const auto openBand = scene.Frame(noon, Direction(200, -1), true);
+        const auto deckBand = scene.Frame(closed, Direction(200, -1), true);
+        std::printf("Below the horizon: open%s, under a closing deck%s\n", Describe(openBand).c_str(),
+            Describe(deckBand).c_str());
+        Require(Luminance(deckBand) < Luminance(openBand) - 15.0,
+            "The closing deck does not reach below the horizon" + Describe(deckBand) + Describe(openBand));
+
         // Rain: bright streaks before the grey sky, hidden under a roof the occlusion map holds over the camera; only
         // the far drops, beyond the map's 1024 units, still fall.
         std::vector<float> open(static_cast<std::size_t>(kRainOcclusionCells) * kRainOcclusionCells, kRainNoSurface);

@@ -69,7 +69,7 @@ vec3 SkyViewAlong(vec3 direction)
 // through.
 vec4 CloudsAlong(vec3 direction)
 {
-    return direction.y > 0.0 && uAtmosphereDrift.w > 0.5 ? CloudImageAt(uClouds, CloudImageUv(direction)) :
+    return direction.y > 0.0 && uAtmosphereDrift.w > 0.5 ? CloudImageShown(uClouds, CloudImageUv(direction)) :
         vec4(0.0, 0.0, 0.0, 1.0);
 }
 
@@ -262,24 +262,31 @@ vec3 AtmosphereRadiance(vec3 direction)
     float above = clamp(direction.y * 30.0 + 0.5, 0.0, 1.0);
     vec4 clouds = CloudsAlong(direction);
     vec4 cirrus = Cirrus(direction, sky);
-    float behind = smoothstep(0.5, 0.95, clouds.a);
-    vec3 space = Stars(direction) + Aurora(direction) + Moon(direction) / uAtmosphere.y;
-    vec3 colour = sky + space * behind * AirTransmittance(direction) * above;
-    float veiled = smoothstep(0.6, 0.97, clouds.a) * cirrus.a * clamp(1.0 - uAtmosphereEffects.z * 1.5, 0.0, 1.0);
-    float angle = acos(clamp(dot(direction, uAtmosphereSun.xyz), -1.0, 1.0));
-    float edge = clamp((kSunRadius - angle) / (kSunRadius * kSunEdge), 0.0, 1.0);
-    float centre = clamp(1.0 - angle / kSunRadius, 0.0, 1.0);
-    // A mist veils the disc and widens the glow, so the sun shows as a soft bright patch through it.
-    float mist = uAtmosphereAir.w;
-    float disc = kSunDiscRadiance * edge * (0.45 + 0.55 * sqrt(centre)) * mix(1.0, kSunThroughMist, mist);
-    float wide = mix(kSunGlowWide, kSunGlowMist, mist);
-    float aureole = kSunAureole * (exp(-angle * kSunGlowTight) + 0.25 * exp(-angle * wide)) * (1.0 + 3.0 * mist);
-    colour += uAtmosphereSunColor.rgb * veiled * above * (disc + aureole);
+    vec3 colour = sky;
+    // Below the horizon the space and the sun add nothing, so neither is computed there.
+    if(above > 0.0)
+    {
+        float behind = smoothstep(0.5, 0.95, clouds.a);
+        vec3 space = Stars(direction) + Aurora(direction) + Moon(direction) / uAtmosphere.y;
+        if(any(greaterThan(space, vec3(0.0))))
+            colour += space * behind * AirTransmittance(direction) * above;
+        float veiled = smoothstep(0.6, 0.97, clouds.a) * cirrus.a * clamp(1.0 - uAtmosphereEffects.z * 1.5, 0.0, 1.0);
+        float angle = acos(clamp(dot(direction, uAtmosphereSun.xyz), -1.0, 1.0));
+        float edge = clamp((kSunRadius - angle) / (kSunRadius * kSunEdge), 0.0, 1.0);
+        float centre = clamp(1.0 - angle / kSunRadius, 0.0, 1.0);
+        // A mist veils the disc and widens the glow, so the sun shows as a soft bright patch through it.
+        float mist = uAtmosphereAir.w;
+        float disc = kSunDiscRadiance * edge * (0.45 + 0.55 * sqrt(centre)) * mix(1.0, kSunThroughMist, mist);
+        float wide = mix(kSunGlowWide, kSunGlowMist, mist);
+        float aureole = kSunAureole * (exp(-angle * kSunGlowTight) + 0.25 * exp(-angle * wide)) * (1.0 + 3.0 * mist);
+        colour += uAtmosphereSunColor.rgb * veiled * above * (disc + aureole);
+    }
     colour = colour * cirrus.a + cirrus.rgb;
     // A strike lights the clouds from inside, on its side of the sky; it flashes too briefly for their history.
     float strike = exp(-(1.0 - dot(direction, uAtmosphereFlash.xyz)) * 6.0) * uAtmosphereFlash.w;
     colour = colour * clouds.a + clouds.rgb + strike * (1.0 - clouds.a) * vec3(0.85, 0.9, 1.0);
-    if(direction.y <= 0.004)
+    // The band below the clouds' hemisphere takes the deck of its azimuth only while the deck closes the low sky.
+    if(direction.y <= 0.004 && uAtmosphereEffects.y > 0.0)
     {
         vec4 deck = CloudsAlong(normalize(vec3(direction.x, 0.01, direction.z)));
         colour = mix(colour, colour * deck.a + deck.rgb, uAtmosphereEffects.y);
