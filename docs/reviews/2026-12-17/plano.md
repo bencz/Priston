@@ -40,6 +40,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | F4 | `a44f06e` | BlessCastle.dat gravado com os ponteiros nulos, de forma atômica |
 | B10 | `39e2e69` | Corte DBCS do chat com o byte sem sinal (junto do B5) |
 | F6 | — | Descartado: nenhum formato em disco mudou de layout (o índice ocupa o slot original do ponteiro), então os saves continuam válidos |
+| B7 | `a72d387` | Recompensa de quest entregue uma vez por personagem (QuestRewardLog no save, gravado pelo servidor) |
 
 ## 1. Decisões do dono
 
@@ -76,7 +77,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | B4 | **Feito** (`39e2e69`). Envio de fragmento de registro lê 12 bytes além do pacote (`length + 32` com cabeçalho de 20) | `record.cpp:146`, `record.h:190-196` | P |
 | B5 | **Feito** (`39e2e69`). Formato vindo de arquivo com overflow em `CurseFilter.cpp:80, 119, 155, 188` (e os 4 C4477); `wsprintf` com texto do jogador como formato em `/couple` (`OnSever.cpp:18019`); `GetConfigWord` lê além do fim (`fileread.cpp:109-128`); `MonitorProc` devolve `LONG` (`record.cpp:5535`) | relatório dos warnings | P |
 | B6 | **Feito** (`a73300e`). Tabela de tamanho mínimo e máximo por opcode no dispatcher do servidor (141 `case`, uma checagem de tamanho) e terminação de cada string de pacote | `OnSever.cpp:20150-20185` | M |
-| B7 | Recompensas de quest só checam nível, a cada comando recebido | `OnSever.cpp:12435-12450` | M |
+| B7 | **Feito** (`a72d387`). Recompensas de quest só checam nível, a cada comando recebido | `OnSever.cpp:12435-12450` | M |
 | B8 | **Feito** (`ffb7099`). PvP em área confia na lista de alvos e na potência do cliente (raio e exclusão de grupo/clã no servidor) | `Svr_Damge.cpp:1419-1424` | M |
 | B9 | **Feito** (`a44f06e`). Ponteiros na rede: `lpStgArea` (o servidor envia `this` e desreferencia o que volta), `lpPlayInfo` em `_SOD_RESULT` | `OnSever.cpp:6392-6750, 20425-20438, 4630` | P |
 | B10 | **Feito** (`39e2e69`). `szChatMessage[cnt] >= 0x80` com `char` com sinal é sempre falso; o corte ignora pares DBCS | `OnSever.cpp:20217, 20248` | P |
