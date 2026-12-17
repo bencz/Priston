@@ -214,6 +214,8 @@ private:
 public:
 	int		Load();		//초기화 캐릭터 선택
 	int		Init();
+	// The character select scene loads on the first Init, not when the opening starts.
+	bool	ResourcesLoaded = false;
 	int		Close();	//종료 캐릭터 선택
 	int		Main();		//메인함수 캐릭터 선택
 	int		Draw();		//그리기 함수 캐릭터 선택

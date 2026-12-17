@@ -508,7 +508,6 @@ HoLogin::HoLogin()
 
 //	ManageCharacterFlag = FALSE;
 	//Init();
-	Load();
 
 }
 
@@ -533,6 +532,10 @@ void HoLogin::Init_UseMor()
 
 int HoLogin::Init()
 {
+	if ( !ResourcesLoaded ) {
+		Load();
+		ResourcesLoaded = true;
+	}
 	StartErrorDelayFlag = FALSE;
 	ClanMarkUpdateSuccessFlag = FALSE;
 	g_NewParticleMgr.Init();

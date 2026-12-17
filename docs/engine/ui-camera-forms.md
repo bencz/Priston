@@ -229,6 +229,10 @@ asset load therefore cannot reach `FastFade()` with uninitialized material IDs.
 Successful loading retains the opening's camera timing, fade transitions and
 login state machine.
 
+`InitOpening()` constructs the login controller (`HoLogin`) without loading it: the character select
+stage (`cSelect\Login.ASE`), its buttons and its images load on the login's first `Init()`
+(`ResourcesLoaded`), so the opening shows before the character select scene is read.
+
 ```cpp
 // src/presentation/ui/login/HoOpening.cpp:16
 static CAutoCamera s_AutoCamera;

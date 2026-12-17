@@ -19,6 +19,11 @@ int RunOpeningTests()
             throw std::runtime_error("Failed opening load entered initialization, rendering or gameplay");
     }
     InitMaterial();
+    {
+        HoLogin login;
+        if (login.ResourcesLoaded)
+            throw std::runtime_error("The character select scene loaded before the login started");
+    }
     const bool initialized = InitOpening() != FALSE;
     const bool dispatched = DrawOpening() != FALSE || MainOpening() != FALSE;
     CloseOpening();
