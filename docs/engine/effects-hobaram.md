@@ -400,6 +400,11 @@ particle scripts stay parsed: `InitEffect()` calls `g_NewParticleResMgr.ResetMat
 particle textures (registered again in the new group when an emitter is restored), and `LoadScript` returns at once
 for a script already loaded, before it opens the file.
 
+The game's own reader resolves these relative `.ini` paths from the client directory; the Windows
+`GetPrivateProfileString` it replaced looked for them in the Windows directory, found none, and created no
+`AnimDataMgr` image material. The opening's message box (`DrawMessage`, `HoMessage::InitOpening`) therefore names its
+image, `Effect\ImageData\Particle\dust.tga`, instead of drawing with whatever material its group created first.
+
 `GetSearchSequenceData(name)` does a linear scan by filename; the returned index is stored as `AniDataIndex` in billboard objects.
 
 The HoLogic path draws (`HoEffectPatDest::DrawBlur`, `HoEffectShield::Draw`,

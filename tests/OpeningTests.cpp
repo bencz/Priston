@@ -2,6 +2,7 @@
 #include "app/sinLinkHeader.h"
 #include "app/HoLinkHeader.h"
 
+#include <cstring>
 #include <filesystem>
 #include <iostream>
 #include <stdexcept>
@@ -19,6 +20,19 @@ int RunOpeningTests()
             throw std::runtime_error("Failed opening load entered initialization, rendering or gameplay");
     }
     InitMaterial();
+    {
+        // Effect images are the opening group's first materials; the message box keeps its own image.
+        char effect[] = "Effect\\ImageData\\Hit1\\Shock01.tga";
+        if (CreateTextureMaterial(effect, nullptr, 0, 0, 0, SMMAT_BLEND_ALPHA) != 0 || !InitOpeningMessageBox())
+            throw std::runtime_error("The opening message box material was not created");
+        for (int part = 0; part < 9; ++part)
+        {
+            const int material = ChatMessage.BoxMaterial(part);
+            if (material <= 0 || std::strcmp(smMaterial[material].smTexture[0]->Name,
+                    "Effect\\ImageData\\Particle\\dust.tga") != 0)
+                throw std::runtime_error("The opening message box draws another image");
+        }
+    }
     {
         HoLogin login;
         if (login.ResourcesLoaded)

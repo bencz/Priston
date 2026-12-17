@@ -90,6 +90,8 @@ extern int DrawCharacterShopByeMessage(int x, int y, char*message, int lineSize 
 
 extern int DrawMessage(int x, int y, char *message, int lineSize=0, int boxAttrib = BOX_ONE);
 extern int InitMessageBox();
+// The opening (login and server choice) draws its message box from one material of its own group.
+extern int InitOpeningMessageBox();
 #define CAPTURE_BMP		100
 #define CAPTURE_JPG		200
 

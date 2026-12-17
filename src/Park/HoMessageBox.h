@@ -53,6 +53,8 @@ public:
 	HoMessage();
 	~HoMessage();
 	int Init();
+	int InitOpening();
+	int BoxMaterial(int part) const { return BoxImage1[part]; }
 	
 	//message1과 message2가 아래,위로 그려지는 메시지창
 	void DrawTwoLineMessage(int x, int y, char *message1, char *message2, DWORD color1 = RGB(0,0,0), DWORD color2 = RGB(0,0,0), UiImageHandle clanMark = NULL, BOOL selected = FALSE, int bellaMarkIndex = -1);

@@ -2,6 +2,7 @@
 #include "app/HoLinkHeader.h"
 
 #include <algorithm>
+#include <iterator>
 #include <string>
 #include <vector>
 #include "presentation/ui/text/ChatTextLayout.h"
@@ -29,6 +30,14 @@ HoMessage::~HoMessage( )
 {
 }
 
+
+// The opening's message box shows the effect particles' dust, as it did while that was its group's first material.
+int HoMessage::InitOpening( )
+{
+	const int dust = CreateTextureMaterial( "Effect\\ImageData\\Particle\\dust.tga", 0, 0, 0, 0, SMMAT_BLEND_ALPHA );
+	std::fill( std::begin( BoxImage1 ), std::end( BoxImage1 ), dust );
+	return dust >= 0;
+}
 
 int HoMessage::Init( )
 {
@@ -2722,6 +2731,11 @@ int InitMessageBox( )
 {
 	ChatMessage.Init( );
 	return TRUE;
+}
+
+int InitOpeningMessageBox( )
+{
+	return ChatMessage.InitOpening( );
 }
 
 BOOL	HoButton::ButtonUseFlag = FALSE;

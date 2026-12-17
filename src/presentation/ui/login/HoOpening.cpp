@@ -543,6 +543,7 @@ int HoOpening::Load()
 
 	Message.Init();
 	MessageBox.Init();
+	InitOpeningMessageBox();
 	
 	ReadTextures();
 		
