@@ -256,8 +256,13 @@ color give a variance box (mean ± one deviation); the motion is taken from the
 nearest camera-depth surface of the centre and its four neighbours, so edges
 move with their foreground; the history is fetched with the five-tap
 Catmull-Rom filter and clipped toward the mean; current and history are blended
-with Karis's luminance weights, the current frame contributing 8% at rest and
-up to 20% at 16 pixels of motion. The history is invalid on the first frame,
+with Karis's luminance weights, the current frame contributing 8% up to half a
+pixel of motion a frame and rising to 35% at three (`kTemporalStillMotionPixels`,
+`kTemporalFastMotionPixels`; Etervale `bf876b2`): a camera following a walking
+character moves two or three pixels a frame, which with the earlier 20% at 16
+pixels kept about 90% of a history resampled frame after frame and blurred the
+scene; leaves in the wind and rippling water move a fraction of a pixel and keep
+the weight at rest, where a heavier current frame shows the jitter as a pulse. The history is invalid on the first frame,
 after a frame without the resolve, after a resize and when the camera moved
 more than 400 units (a cut or teleport). The composition then applies AMD's
 contrast-adaptive sharpening at strength 0.5, on the output only: sharpening

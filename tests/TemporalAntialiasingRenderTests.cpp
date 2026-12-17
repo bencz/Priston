@@ -21,6 +21,9 @@ namespace
 {
 	using namespace Priston::Render;
 	constexpr int kSize = 192;
+	// About two and a half pixels a frame at the stripes' distance, and how much the walking pan may widen the edges.
+	constexpr float kWalkingPan = 3.5f;
+	constexpr double kWalkingWidening = 1.25;
 
 	void Require(bool condition, const char *message)
 	{
@@ -161,6 +164,23 @@ namespace
 		}
 		Require(edges > 1000, "the stripe fixture has no edges");
 		Require(ghosts * 200 < kSize * kSize, "reprojection left ghosts of earlier frames");
+		// A camera following a walking character pans two or three pixels a frame: the resolve weighs the current frame
+		// enough that the stripes' edges stay about as sharp as in the frame rendered without history (a light history
+		// lags behind the edges and widens them into mid-tones).
+		const auto midTones = [&](const std::vector<unsigned char> &pixels)
+		{
+			int count = 0;
+			for(std::size_t i = 0; i < pixels.size(); i += 4)
+				count += pixels[i] > 70 && pixels[i] < 180 ? 1 : 0;
+			return count;
+		};
+		std::vector<unsigned char> walking;
+		for(int step = 0; step < 32; ++step)
+			walking = frame(step * kWalkingPan, true);
+		const auto walkingReference = frame(31 * kWalkingPan, false);
+		std::printf("walking pan: %d mid-tone pixels, %d without history\n", midTones(walking), midTones(walkingReference));
+		Require(midTones(walking) < kWalkingWidening * midTones(walkingReference), "a walking pan blurred behind its history");
+
 		// Motion blur: a fast pan widens every stripe edge along the motion; the
 		// same view at rest keeps antialiased edges only.
 		const auto transitions = [&](const std::vector<unsigned char> &pixels)

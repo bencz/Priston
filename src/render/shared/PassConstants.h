@@ -103,7 +103,8 @@ struct TemporalShaderConstants
     // motion in pixels that reaches it.
     float temporalParameters[4];
     // xy the jitter's shift of the geometry in current-frame pixels (x right,
-    // y down); zw reserved zero.
+    // y down); z the motion in pixels up to which the current-frame weight stays
+    // at rest; w reserved zero.
     float jitter[4];
 };
 static_assert(sizeof(TemporalShaderConstants) == 112, "TemporalShaderConstants no longer matches TemporalConstants");

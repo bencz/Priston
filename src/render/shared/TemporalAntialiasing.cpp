@@ -105,6 +105,7 @@ bool BuildTemporalConstants(const float current[16], const float previous[16], c
     constants->temporalParameters[1] = kTemporalCurrentWeight;
     constants->temporalParameters[2] = kTemporalMovingWeight;
     constants->temporalParameters[3] = kTemporalFastMotionPixels;
+    constants->jitter[2] = kTemporalStillMotionPixels;
     if(jitter)
     {
         // Clip x and y point right and up; pixels grow right and down.

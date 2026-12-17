@@ -17,7 +17,8 @@ layout(std140, binding = 0) uniform TemporalConstants
     vec4 uTemporalParameters;
     // xy how far this frame's jitter moved the geometry, in pixels of the
     // current frame (x right, y down). The current frame may be smaller than
-    // the target: the resolve then reconstructs the target from it.
+    // the target: the resolve then reconstructs the target from it. z the
+    // motion in pixels up to which the blend weight stays at rest.
     vec4 uJitter;
 };
 layout(binding = 0) uniform sampler2D uCurrent;
@@ -144,8 +145,8 @@ void main()
         history = mean + offset / largest;
     vec3 currentYCoCg = c0;
     float speed = length(motion * uTargetSize.xy);
-    float blend = mix(uTemporalParameters.y, uTemporalParameters.z, saturate(speed / max(uTemporalParameters.w, 1e-3))) *
-        confidence;
+    float moving = saturate((speed - uJitter.z) / max(uTemporalParameters.w - uJitter.z, 1e-3));
+    float blend = mix(uTemporalParameters.y, uTemporalParameters.z, moving) * confidence;
     // Luminance weights (Karis) suppress temporal flicker of thin highlights.
     float currentWeight = blend / (1.0 + currentYCoCg.x);
     float historyWeight = (1.0 - blend) / (1.0 + history.x);

@@ -6,11 +6,14 @@ namespace Priston::Render
 {
 // Jitter cycle of the temporal antialiasing: Halton (2, 3) phases.
 inline constexpr unsigned int kTemporalJitterPhases = 8;
-// Share of the current frame in the history (Karis), rising toward the second
-// value as screen motion reaches kTemporalFastMotionPixels.
+// Share of the current frame in the history (Karis): kTemporalCurrentWeight up to kTemporalStillMotionPixels of
+// screen motion a frame, rising to kTemporalMovingWeight at kTemporalFastMotionPixels. A camera following a walking
+// character moves two or three pixels a frame; leaves in the wind and rippling water move a fraction of one and keep
+// the weight at rest, where a heavier current frame shows each frame's jitter as a pulse (Etervale bf876b2).
 inline constexpr float kTemporalCurrentWeight = 0.08f;
-inline constexpr float kTemporalMovingWeight = 0.2f;
-inline constexpr float kTemporalFastMotionPixels = 16.0f;
+inline constexpr float kTemporalMovingWeight = 0.35f;
+inline constexpr float kTemporalStillMotionPixels = 0.5f;
+inline constexpr float kTemporalFastMotionPixels = 3.0f;
 // Texture level-of-detail bias of jittered world draws (log2): accumulation
 // filters the extra detail that would otherwise alias.
 inline constexpr float kTemporalTextureBias = -0.5f;

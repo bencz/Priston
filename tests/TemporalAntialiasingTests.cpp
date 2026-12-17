@@ -92,6 +92,9 @@ void TestReprojection()
         "Reprojection disagrees with the previous camera");
     Require(constants.temporalParameters[0] == 1.0f && constants.temporalParameters[1] == kTemporalCurrentWeight &&
         constants.targetSize[0] == 1920.0f && constants.targetSize[3] == 1.0f / 1009.0f, "Parameters are wrong");
+    // The current frame's weight stays at rest below half a pixel a frame and reaches 0.35 at three.
+    Require(constants.temporalParameters[2] == 0.35f && constants.temporalParameters[3] == 3.0f &&
+        constants.jitter[2] == 0.5f, "The current frame's weight does not ramp from half a pixel to three");
     Require(BuildTemporalConstants(current, previous, camera, 1920, 1009, false, &constants) &&
         constants.temporalParameters[0] == 0.0f, "An invalid history was marked valid");
     Require(constants.jitter[0] == 0.0f && constants.jitter[1] == 0.0f, "A frame without jitter shifted its samples");
