@@ -31,7 +31,6 @@ login security key). Despite its name it no longer selects a language.
 | `src/game/skills/sinSkill_Info.h` | Defines the `SIN_SKILL_USE_*` masks and includes `e_sinSkill_Info.h`, the skill-info initializer list. Included only by `src/game/skills/sinSkill.cpp`. |
 | `src/game/items/sinCraftItem_Client.h` / `sinCraftItem_Server.h` | Define the `SIN_ADD_*` craft-attribute masks and include `e_sinCraftItem.h`. They are included *inside* the `sCraftItem_Info[MAX_CRAFTITEM_INFO]` initializer in `src/game/social/trade/sinTrade.cpp`: the server role takes `sinCraftItem_Server.h`, the client role `sinCraftItem_Client.h`. Both currently include the same English table. |
 | `src/core/text/NameCharacters.h` | `FirstInvalidNameCharacter()`, the character- and clan-name character check (see [Name validation](#character-and-clan-name-validation)). |
-| `src/game/social/chat/CurseFilter.h` / `CurseFilter.cpp` | Profanity-filter word lists and matching. Compiled into both executables, but nothing in the tree loads a word list or calls a matcher (see [Profanity filter](#profanity-filter-retained-uncalled)). |
 
 ---
 
@@ -193,27 +192,6 @@ Callers truncate the edit-box text at the returned index and write it back:
 
 Both are client input filters. They are not server-side authorization; the
 server must validate names it receives independently.
-
----
-
-## Profanity filter (retained, uncalled)
-
-`src/game/social/chat/CurseFilter.cpp` is in the shared source list. It provides
-word-list loading and matching:
-
-| Function | Behavior |
-|---|---|
-| `LoadCurses(filename)` / `LoadCursesID(filename)` | Load an obfuscated chat or name word list (XOR via `PassCode` / `PassCodeID`) into a `MAX_CURSE_STRING` (32768-byte) buffer. Lines are `<word><TAB><replacement>`. |
-| `LoadCursesDebug` / `LoadCursesDebugID` | Same, plaintext. |
-| `IsCurse(str)` / `IsCurseID(str)` | `true` if `str` contains a listed word; spaces are stripped first and DBCS lead bytes advance two bytes. |
-| `BadTaiwanID(str)` | `return IsCurseID(str);` |
-| `ConvertString`, `ConvertStringTHAI`, `ConvertStringTaiwanChat` | Replace matched words in place with their replacement. |
-| `ChatChkSum`, `ChatChkSumID` | Checksums of the loaded lists. |
-
-No code in the tree calls any of these: no word list is loaded, and the name
-and chat paths do not consult the filter. `HoLogin.cpp`,
-`sinShop.cpp`, `cE_Cmake.cpp` and `netplay.cpp` include `CurseFilter.h` but use
-nothing from it.
 
 ---
 

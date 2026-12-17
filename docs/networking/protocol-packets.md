@@ -16,7 +16,6 @@ Priston Tale Classic uses a bespoke binary TCP protocol between the game client 
 | `src/network/dispatch/netplay.h` / `src/network/dispatch/netplay.cpp` | **Client-side** network layer (~12850 lines). `rsTRANS_SERVER::RecvMessage` dispatches all inbound packets; `SendPlayData`, `SendChatMessageToServer`, etc. are client-to-server senders. |
 | `src/server/OnSever.cpp` | **Server-side** packet dispatcher (~36450 lines). `RecvMessage(smTHREADSOCK*)` entry point at line 20927; server forwarding helpers `rsSendDataServer` (line 16182), `rsSendGameServer` (line 16202), `rsSendAreaServer` (line 16222). |
 | `src/server/Svr_Damge.cpp` | Server-side attack-packet handlers (`rsRecvAttackData`, `rsRecvRangeAttackData`): `dm_DecodePacket`, checksum, replay and damage-limit validation. |
-| `src/server/openlive.h` / `src/server/openlive.cpp` | Billing/OpenLive authentication handshake (opcode `0x38000000`). |
 | `src/game/combat/damage.h` / `src/game/combat/Damage.cpp` | Per-attack-packet checksum (`dm_GetDamgeChkSum`, `dm_GetDamgeChkSum_S2V`) and the static `dm_EncodePacket`/`dm_DecodePacket` cipher for damage packets. |
 | `src/game/world/playsub.cpp` | `CheckItemForm()` at line 4211 (server) and 4260 (client) — item authentication integrity check; `rsGetItemForm_Server()` at line 3908 computes expected `ItemHeader.dwTime`. |
 
@@ -367,11 +366,6 @@ Server-side helpers that wrap these: `rsSendDataServer` (`src/server/OnSever.cpp
 | `smTRANSCODE_EFFECT_BLESS_SCORE` | `0x48479012` | S→C | Bless score effect. |
 | `smTRANSCODE_EFFECT_KEEPSKILL` | `0x48479020` | S→C | Keep skill (continuous skill) effect. |
 
-### Billing / OpenLive (0x3800_0000)
-
-| Constant | Opcode | Direction | Description |
-|---|---|---|---|
-| `smTRANSCODE_OPENLIVE` | `0x38000000` | C→Login | OpenLive billing authentication packet (`_PACKET` struct). |
 
 ### Anti-Cheat Guards
 

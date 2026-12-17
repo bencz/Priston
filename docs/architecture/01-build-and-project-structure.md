@@ -546,7 +546,6 @@ PTClassic-master/
 │   │   ├── DllServer.cpp/h   Billing/logging DLL interface; nSprite block at line 2601 is commented out
 │   │   ├── PartySever.cpp    Party management (server side)
 │   │   ├── Svr_Damge.cpp     Server-side damage calculation
-│   │   ├── openlive.cpp/h    Real-time event broadcasting
 │   │   ├── PristonSQLDll.h   DLL import declarations for PristonSQLDll.dll
 │   │   ├── DllServer.h       DLL interface: logging codes, bSql_* functions
 │   │   ├── Gamesql.h         SQLDATA_BASE class (ODBC wrapper)
@@ -701,7 +700,7 @@ All paths relative to solution root.
 **src/** (root, 33 files):
 `ActionGame.cpp`, `AreaServer.cpp`, `avictrl.cpp`, `BellatraFontEffect.cpp`,
 `CAutoCamera.cpp`, `character.cpp`, `checkdll.cpp`, `cracker.cpp`,
-`CurseFilter.cpp`, `Damage.cpp`, `Drawsub.cpp`, `effectsnd.cpp`, `field.cpp`,
+`Damage.cpp`, `Drawsub.cpp`, `effectsnd.cpp`, `field.cpp`,
 `fileread.cpp`, `FontImage.cpp`, `FullZoomMap.cpp`, `Ime.cpp`,
 `makeshadow.cpp`, `mini_dump.cpp`, `netplay.cpp`, `Particle.cpp`,
 `pbackground.cpp`, `playmain.cpp`, `playsub.cpp`, `record.cpp`,
@@ -741,7 +740,7 @@ All paths relative to solution root.
 `Morayion.cpp`, `Tempskron.cpp`
 
 **src/Server/** (6 files):
-`DllServer.cpp`, `gameSQL.cpp`, `OnSever.cpp`, `openlive.cpp`,
+`DllServer.cpp`, `gameSQL.cpp`, `OnSever.cpp`,
 `PartySever.cpp`, `Svr_Damge.cpp`
 
 **src/smLib3d/** (13 files):

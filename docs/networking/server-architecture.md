@@ -18,7 +18,6 @@ The dedicated server is a Windows 32-bit process that accepts raw TCP connection
 | `src/network/transport/smwsock.h` | TCP socket wrapper `smWINSOCK`; defines `CONNECTMAX` (1 024 on the GameServer, 4 096 on the DataServer, 64 on the client). |
 | `src/server/DllServer.h` / `DllServer.cpp` | Billing DLL interface: `bSql_LogOn`, `bSql_Logout`, `bSql_PCUse`, asynchronous SQL logging queues for login/session events, items, and events.  All SQL calls are dispatched via `SQL.DLL` loaded by `LoadLibrary("SQL")`.  `DllServer.cpp:94`: `LOG_SQL_BUFF_MAX=2048`. |
 | `src/server/Gamesql.h` / `gameSQL.cpp` | Direct ODBC classes `ACCOUNTDB` and `CLANDB` (only compiled under `_W_SERVER`, `USE_NEW_SQLFUNCTIONS`): login/logout SQL procedures, item log, SOD records, clan points, IP recording.  Enabled at startup via `#ifdef USE_NEW_SQLFUNCTIONS` path in `InitAll()`. |
-| `src/server/openlive.h` / `openlive.cpp` | OpenLive billing server packet handler (`RecvOpenLivePacket`): validates session tickets sent by the billing system and updates `rsPLAYINFO` billing fields. |
 | `src/server/PartySever.cpp` | Party management methods implemented on `rsPLAYINFO`: `CreateParty`, `JoinPartyPlayer`, `DeletePartyPlayer`, `ChangePartyPlayer`, `UpdatePartyPlayer`, `UpdatePartyPlayInfo`, `GetPartyMoney`, `GetPartyExp`, etc. |
 | `src/Language/English/e_PartyMsg.h` | Party chat strings `srPartyMsg1`..`srPartyMsg5`, included directly by `PartySever.cpp`. |
 | `src/network/transport/AreaServer.h` / `AreaServer.cpp` | Client-side Area Server control thread: tracks which GameServer IP should serve the client's two loaded stage fields and reconnects when the IP changes (used by the client, not the server binary). |
@@ -59,7 +58,7 @@ The game separates functionality across several processes.  The source tree comp
 | **GameServer** (`ServerRelease.exe`) | Authoritative game simulation: player movement/combat validation, item management, NPC AI (`AutoPlayServer=1`, `UserPlayServer=1`).  Up to `CONNECTMAX=1024` concurrent connections per instance. |
 | **DataServer** | Central data relay / world-state broker.  Receives `smTRANSCODE_SEND_DATASERVER` packets forwarded by clients and re-broadcasts to all connected GameServers.  `CONNECTMAX=4096` (`_W_DATA_SERVER`). |
 | **AreaServer** | Maps which GameServer IP owns each field.  Broadcasts `smTRANSCODE_AREA_SERVER_MAP` (`0x50324000`) to clients via the `TRANS_SEVER_MAP` structure (up to `SERVER_MAP_MAX=64` field-to-IP entries, `smPacket.h:2407`). |
-| **Login / Billing Server** (`LoginServer=1`) | Authenticates accounts, tracks session time, calls `bSql_LogOn` / `bSql_Logout` through the billing DLL.  The OpenLive server communicates via `PACKET` / `RPACKET` structures (`openlive.h`). |
+| **Login / Billing Server** (`LoginServer=1`) | Authenticates accounts, tracks session time, calls `bSql_LogOn` / `bSql_Logout` through the billing DLL. |
 | **Clan Server** | Manages clan data; IP configured in `rsSERVER_CONFIG.szClanServerIP[CLAN_SERVER_MAX]` (up to 3 entries).  Clan ticket and point operations call `bClan_*` functions in `DllServer.h`. |
 | **PostBox / Gift-Express Server** | Delivers mail items stored in `rsPOST_BOX_ITEM` structs.  Managed through `rsLoadPostBox` and the `POST_ITEM_MAX=500` item ring. |
 | **FuncBox / ControllerUser / BlackUser** | Secondary helper processes. `bin/Server/ControllerUser.exe` is a precompiled PE32 executable (651 264 bytes, Win32 GUI i386, dated 2003-05-03). `bin/Server/FuncBox/` is a directory containing only `15122.dat` — no executable is present. `bin/Server/BlackUser/` is an empty directory. No C++ source for any of these is in the `src/` tree. |
@@ -361,7 +360,7 @@ TCP accept → ConnectPlayer() [netplay.cpp:5723]
 
 Client sends login packet → rsRecordBase->RecvRecordDataFromClient() [OnSever.cpp:21740]
                          → SQL login → bSql_LogOn() via LogSql queue
-                         → Billing validation (OpenLive or direct SQL)
+                         → Billing validation (direct SQL)
 
 Client disconnects → DisconnectPlayer() [netplay.cpp:5761]
                   → if (ServerMode) Serv_DisconnectPlayer() [OnSever.cpp:26135]
@@ -620,19 +619,6 @@ sqlClanDb.Initialize(rsServerConfig.szServerName, "ClanDB");
 
 ---
 
-## OpenLive Billing Integration (`openlive.cpp`)
-
-`RecvOpenLivePacket(smWINSOCK*, void*)` handles packets with code `smTRANSCODE_OPENLIVE = 0x38000000`.
-
-| `OpenLiveCode` | Action |
-|----------------|--------|
-| `1` | Session ticket resolution: finds the online player by ID (`dwCode_ID` hash match then `lstrcmpi`), updates `GpCode`, `GpType`, `UsePeriod`, `DisuseDay`, `Bl_RNo`, `szGuid`, calls `srDisplayBillingTime()`.  (`openlive.cpp:40`) |
-| `2` | Billing queue change request: calls `bSql_ChangeUserIdGpCodeGame()`.  (`openlive.cpp:83`) |
-| `100428` | Admin: clear all admin IPs and add a wildcard (0x00000000 / 0xFFFFFFFF) — allows all IPs as admin.  Requires magic code `720417` in `UserID` field.  (`openlive.cpp:97`) |
-| `100418` | Admin: add a specific IP range to `rsServerConfig.AdminIP[]`.  Requires magic code `720417`.  (`openlive.cpp:106`) |
-| `100438` | Admin: trigger `rsShutDown()` — requires magic code `720417` AND that `lpsmSock->szIPAddr` matches `DisuseDay` field value.  (`openlive.cpp:115`) |
-
----
 
 ## Server Shutdown
 
@@ -819,7 +805,6 @@ Full detail on file paths, async thread, minimum write sizes, and gotchas: `docs
 | `0x50322000`–`0x50323FFF` | Damage/attack result, warning, admin, comic skin, SOD info |
 | `0x50324000` | Area Server map update (`smTRANSCODE_AREA_SERVER_MAP`) |
 | `0x50325000`–`0x50326FFF` | Smelting, manufacturing, premium items, event game, item doc |
-| `0x38000000` | OpenLive billing server (`smTRANSCODE_OPENLIVE`) |
 
 ---
 
@@ -827,7 +812,7 @@ Full detail on file paths, async thread, minimum write sizes, and gotchas: `docs
 
 1. **Single critical section**: All game state mutations (player connect/disconnect, AI ticks, packet handling) are serialized under `cSerSection`.  The billing SQL thread has its own `cLogSqlSection`.  There is no per-area or per-player locking — contention on `cSerSection` is the primary performance bottleneck.
 
-2. **Packet opcode namespaces**: Client-to-server packets use the `0x484700xx` and `0x484780xx` prefix groups. Server-to-client extended use `0x50320xxx`–`0x50326xxx`.  Cross-server routing packets use `0x50320100`–`0x50320160`.  The billing server uses `0x38000000`.
+2. **Packet opcode namespaces**: Client-to-server packets use the `0x484700xx` and `0x484780xx` prefix groups. Server-to-client extended use `0x50320xxx`–`0x50326xxx`.  Cross-server routing packets use `0x50320100`–`0x50320160`.
 
 3. **`smWSock` array vs. `rsPlayInfo` array**: `smWSock[CONNECTMAX]` (in `smwsock.h:231`) holds socket objects; `rsPlayInfo[CONNECTMAX]` holds player state.  They share the same index: `smWSock[i].ExtData1 = &rsPlayInfo[i]`.  The reverse lookup is `(rsPLAYINFO*)lpsmSock->ExtData1`.
 

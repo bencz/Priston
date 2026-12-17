@@ -7,7 +7,9 @@
 
 #include "serialization/LegacyRecordData.h"
 
+#include <algorithm>
 #include <chrono>
+#include <cstddef>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
@@ -190,6 +192,47 @@ void CheckRecordCodesMatchTheTools()
     Require(record->smCharInfo.RefomCode == 0xfffeeaa2u, "the character form code differs from the tools'");
 }
 
+namespace
+{
+// A record crosses the wire in fragments whose size is the header and the bytes they carry; a fragment that claims
+// more bytes than its size holds is refused.
+void CheckRecordFragments(const TRANS_RECORD_DATA &record)
+{
+    std::vector<std::uint8_t> bytes;
+    Require(Priston::LegacyRecordData::Encode(record, bytes) && !bytes.empty(), "the record does not encode");
+    const int header = static_cast<int>(offsetof(TRANS_RECORD_DATAS, szData));
+    const int total = static_cast<int>((bytes.size() + TRANS_RECORD_LEN - 1) / TRANS_RECORD_LEN);
+    Require(header == 20, "the fragment header is not five ints");
+
+    auto fragment = std::make_unique<TRANS_RECORD_DATAS>();
+    auto fill = [&](int part) {
+        const std::size_t offset = static_cast<std::size_t>(part) * TRANS_RECORD_LEN;
+        const int length = static_cast<int>(std::min<std::size_t>(TRANS_RECORD_LEN, bytes.size() - offset));
+        std::memset(fragment.get(), 0, sizeof(TRANS_RECORD_DATAS));
+        fragment->code = smTRANSCODE_RECORDDATA;
+        fragment->Count = part;
+        fragment->Total = total;
+        fragment->TransSize = length;
+        fragment->size = header + length;
+        std::memcpy(fragment->szData, bytes.data() + offset, length);
+    };
+
+    auto receiver = std::make_unique<rsRECORD_DBASE>();
+    fill(0);
+    fragment->size -= 1;
+    Require(!receiver->RecvRecordDataFromServer(fragment.get()), "a fragment shorter than its bytes was accepted");
+
+    int completed = FALSE;
+    for (int part = 0; part < total; ++part)
+    {
+        fill(part);
+        completed = receiver->RecvRecordDataFromServer(fragment.get());
+    }
+    Require(completed && std::strcmp(receiver->TransRecordData.smCharInfo.szName, record.smCharInfo.szName) == 0,
+        "the fragments of a record do not assemble it");
+}
+}
+
 int RunCharacterRecordTests()
 {
     auto player = std::make_unique<smCHAR>();
@@ -209,6 +252,7 @@ int RunCharacterRecordTests()
     Require(record.smCharInfo.wVersion[0] == Version_CharInfo, "the saved copy has no record version");
     Require(record.GameSaveInfo.dwChkSum_CharInfo == GetCharInfoCode(&record.smCharInfo),
         "the character checksum does not match the saved character");
+    CheckRecordFragments(record);
     CheckCharacterDelete(*recorder);
     CheckSkillRecord();
     CheckSkillPointRules();

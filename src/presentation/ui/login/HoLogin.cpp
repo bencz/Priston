@@ -10,7 +10,6 @@
 
 #include "game/social/clan/tjclanDEF.h"
 #include "game/social/clan/tjclan.h"
-#include "game/social/chat/CurseFilter.h"		//IsCurse 함수(해외)
 
 #include "Language/language.h"
 #include "core/text/NameCharacters.h"

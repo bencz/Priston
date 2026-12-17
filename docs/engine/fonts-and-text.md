@@ -6,8 +6,7 @@ Priston Tale Classic uses a custom bitmap-font pipeline (`FontImage`) for styled
 HUD overlays and a platform text path for chat, tooltips and other UI. Windows
 GDI rasterizes into a CPU text canvas, never a DirectDraw backbuffer. The portable
 path uses FreeType glyph atlases. Windows Edit controls (`hTextWnd`) and IME APIs
-handle live input/composition separately from rendering. CurseFilter and
-CStrClass operate on the game's byte strings; rendering changes do not transcode
+handle live input/composition separately from rendering. CStrClass operates on the game's byte strings; rendering changes do not transcode
 network fields or assets. The build is English-only: every GDI font is
 `"Comic Sans MS"` with `DEFAULT_CHARSET`, and there is no language switch (see
 [localization.md](../systems/localization.md)).
@@ -79,7 +78,6 @@ where indicated; they are not evidence of an active obsolete graphics API.
 | `src/presentation/ui/events/BellatraFontEffect.h` / `BellatraFontEffect.cpp` | Animated event banners (scale, rotate, blend) over CPU BMP images and TGA materials; calls `DrawFontImage` for seal names. Client rendering caller, shared target membership. |
 | `src/presentation/ui/text/TextMessage.h` / `src/presentation/ui/text/TextMessage.cpp` | Defines the `mg*` UI message globals (`mgRequestTrade`, `mgDiconnect*`, etc.) by `#include`ing `Language/English/e_TextMessage.h` and `e_QuestMsg.h`. |
 | `src/platform/input/Ime.h` / `src/platform/input/Ime.cpp` | `ImeClass`: thin wrapper over `imm.h` APIs; reads composition string, candidate list, and IME info. Instantiated as `IMETest`, but no live code calls `GetInfoPerTime()`. |
-| `src/game/social/chat/CurseFilter.h` / `src/game/social/chat/CurseFilter.cpp` | Profanity filter: loads XOR-obfuscated word-lists (`.cht`), scans DBCS-aware, masks/replaces matches. Compiled, but nothing loads a list or calls a matcher. |
 | `src/shared/STRCLASS.H` / `src/shared/STRCLASS.CPP` | `CStrClass`: a hand-rolled MFC-style string class (heap-allocated `LPTSTR`, copy-on-modify). Used by `ImeClass` and several UI subsystems. |
 | `src/presentation/ui/drawing/drawsub.h` / `src/presentation/ui/drawing/Drawsub.cpp` | `dsTextLineOut()`: thin wrapper over Win32 `TextOut` that applies the menu-offset (`dsDrawOffset_X/Y`). The single call-site for all GDI text output in UI. |
 | `src/app/sinSubMain.cpp` / `sinSubMain.h` | Defines and creates the three game-UI GDI font handles (`sinFont`, `sinMessageFont`, `sinBoldFont`) in `sinCreatFont()`. Called from `InitSub()` at startup. |
@@ -463,86 +461,6 @@ Reports whether the character at `Str[0]` is a 1-byte or 2-byte (DBCS) character
 
 ---
 
-## Profanity filter (`CurseFilter`)
-
-### Purpose
-
-Blocks or masks blacklisted words in a string. **No code in the current tree loads a word list or calls the matchers**, so chat and character names are not filtered; the functions below describe the retained implementation. Word lists are XOR-obfuscated on disk. The filter is DBCS-aware: the scanning loop at `IsCurse()` advances 2 bytes for multibyte characters (`src/game/social/chat/CurseFilter.cpp:232`: `sub += *sub < 0 ? 2 : 1`).
-
-### Loading (`src/game/social/chat/CurseFilter.cpp:57`)
-
-`LoadCurses(filename)` / `LoadCursesID(filename)` read a word-list file and return its checksum. Nothing calls them, so both lists stay empty.
-
-**Security mechanism:** The `.cht` files on disk are XOR'd with `0x01` byte-by-byte. `LoadCurses()` decodes them via `PassCode()` (`src/game/social/chat/CurseFilter.cpp:416`):
-
-```cpp
-void PassCode(char PassBefore[], char PassAfter[], int number) {
-    for (int j = 0; j < number; j++) {
-        chksum += PassBefore[j];          // accumulate raw (pre-XOR) byte
-        PassAfter[j] = PassBefore[j]^0x1; // XOR decode
-    }
-}
-```
-
-The accumulated sum of pre-XOR bytes is the checksum `LoadCurses` returns; a caller is expected to compare it with a known value and refuse to start on mismatch. `LoadCursesDebug()` (`src/game/social/chat/CurseFilter.cpp:136`) loads without XOR (plain-text) for development. Separate `LoadCursesID` / `PassCodeID` variants maintain a separate checksum (`chksumID`) for the character-name blacklist.
-
-```cpp
-static char curse_string[32768];   // chat word blacklist  (src/game/social/chat/CurseFilter.cpp:10)
-static char curse_stringID[32768]; // character-name blacklist  (src/game/social/chat/CurseFilter.cpp:12)
-```
-
-(`MAX_CURSE_STRING = 32768`, defined at `src/game/social/chat/CurseFilter.cpp:7`)
-
-### Scanning
-
-**`bool IsCurse(const char *str)`** (`src/game/social/chat/CurseFilter.cpp:202`)
-- Strips spaces from the input via `filterChar(str, string, " ")` — so users can't bypass with spaces between chars
-- Walks the word-list buffer line-by-line (newline-delimited), `getField` extracts tab-delimited first field (the banned word)
-- Does a substring scan: advances one logical DBCS character at a time through the **original** `str` (not `string`), comparing against each word. Returns `true` immediately on any match.
-- DBCS-safe advance: `sub += *sub < 0 ? 2 : 1`
-
-**`bool IsCurseID(const char *str)`** — identical logic against `curse_stringID`.
-
-**`char *ConvertString(char *str, int max_len)`** (`src/game/social/chat/CurseFilter.cpp:275`)
-- First calls `IsCurse(str)` — if no match, returns immediately (optimization: most messages are clean)
-- Strips spaces via `filterChar`, then does whole-file scan looking for `curse` (tab-field 1) and `replace` (tab-field 2)
-- Uses `strstr` to find each banned word in the filtered string, replaces with the second tab field
-- Modified in-place via `strcpy(str, result)` at the end; guards against length overflow
-
-**`char *ConvertStringTHAI(char *str, int max_len)`** (`src/game/social/chat/CurseFilter.cpp:336`)
-- Does NOT short-circuit on `IsCurse` result — calls it but ignores return value
-- Filters with `filterChar(str, string, "")` (empty filter set — no characters stripped)
-- When a match is found, builds a `replace` string of `strlen(string)` asterisks — blanks the **entire message** (not just the word), length equal to the filtered message length
-
-**`ConvertStringTaiwanChat`** (`src/game/social/chat/CurseFilter.cpp:405`) simply calls `ConvertStringTHAI`.
-
-**`BadTaiwanID(const char *str)`** (`src/game/social/chat/CurseFilter.cpp:410`) calls `IsCurseID`.
-
-### `filterChar` internal helper (`src/game/social/chat/CurseFilter.cpp:19`)
-
-Copies `src` to `dst` removing characters listed in `chars`, but passes multi-byte sequences intact by checking for Shift-JIS byte ranges in the previous byte (MSB) and current byte (LSB):
-- Hiragana: `msb==0x82` and `lsb` in `(0x9e, 0xf2)` (exclusive)
-- Katakana: `msb==0x83` and `lsb` in `(0x3f, 0x97)` (exclusive)
-- Kanji group 1: `msb` in `[0x88, 0x9f]` (not 0x7f) and `lsb` in `(0x3f, 0xfd)` (exclusive)
-- Kanji group 2: `msb` in `[0xe0, 0xfc]` (not 0x7f) and `lsb` in `(0x3f, 0xfd)` (exclusive)
-
-The check fires when the character being evaluated (at `srcp`) is **in** the filtered set (e.g., a space) AND it appears to be the trail byte of a Shift-JIS sequence. In that case it is passed through even though it is in the filter set.
-
-**Key subtlety:** `filterChar` advances by 1 byte at a time and only protects Shift-JIS trail bytes. It is called with `chars=" "` (just space); CP949 trail bytes are never `0x20`, so the space-only filter does not split Korean text either. See Gotcha #5.
-
-### Usage sites
-
-| Location | Function called | Purpose |
-|---|---|---|
-| `src/app/WinMain.cpp:710-734` | `LoadCurses`, `LoadCursesID` | Startup initialization |
-| `src/network/dispatch/netplay.cpp:3991, 4715, 4734, 5210, 5228, 5247, 11916` | `ConvertString`, `ConvertStringTHAI` | Incoming chat filtering |
-| `src/presentation/ui/login/HoLogin.cpp:2338, 2379` | `IsCurseID` | Character-name validation at creation |
-| `src/presentation/ui/login/HoLogin.cpp:2635, 2643` | `IsCurse` | Character-name chat validation |
-| `src/game/items/sinShop.cpp` (2 references) | `ConvertString` | Private-shop name filtering |
-| `src/game/social/clan/cE_Cmake.cpp` (3 references) | Various | Clan name validation |
-
----
-
 ## `CStrClass` string class (`src/shared/STRCLASS.H`, `src/shared/STRCLASS.CPP`)
 
 A custom string class from 1997 (credit: Lee Jon suk at Hicom Corporation). Structurally identical to MFC's `CString` but without shared-buffer reference counting. Used primarily by `ImeClass` members and some UI code.
@@ -679,23 +597,17 @@ callers, not inferring it from these presentation directory names.
 
 3. **`CStrClass::Format` is broken.** It computes the required buffer size correctly but never writes the formatted string into the buffer (`src/shared/STRCLASS.CPP:744-746`). Only affects `ImeClass` debug strings which are currently no-ops (all `AddString` calls commented out). Any future use of `CStrClass::Format` to produce output will silently yield empty or garbage strings.
 
-4. **Curse-word checksum was a tamper check.** The return value of `LoadCurses` is the accumulated checksum of raw (pre-XOR-decode) bytes, meant to be compared with a hard-coded constant by the caller. No caller remains, so no word list is loaded and nothing is checked. `LoadCursesDebug` loads plain-text (non-XOR) files.
+4. **`sinInterFace.cpp` has a `#include "Language/language.h"` inside a function body** (`cINTERFACE::Draw()`). `language.h` is `#pragma once` and contains only `#define`s, so the include is a no-op there; nothing after it depends on it.
 
-5. **`filterChar` assumes Shift-JIS for DBCS trail-byte protection.** The embedded range checks (hiragana, katakana, kanji) in `filterChar` are Shift-JIS byte range constants. `filterChar` is only called with `chars=" "` (space character, `0x20`) in `IsCurse` / `ConvertString`, and CP949 trail bytes are never `0x20`, so nothing is mis-stripped. A future call with a different `chars` string (e.g., including bytes in the 0x3f-0x9f range) could mis-filter multibyte text.
+5. **Screen resolution scaling.** `BellatraFontEffect` uses `g_fWinSizeRatio_X = WinSizeX / 800.f` and `g_fWinSizeRatio_Y = WinSizeY / 600.f`. All hardcoded pixel positions in the Bellatra system assume an 800x600 baseline. GDI text drawn via `dsTextLineOut` is NOT scaled — it draws at fixed pixel coordinates regardless of resolution, which causes UI overlap at resolutions above 800x600.
 
-6. **`sinInterFace.cpp` has a `#include "Language/language.h"` inside a function body** (`cINTERFACE::Draw()`). `language.h` is `#pragma once` and contains only `#define`s, so the include is a no-op there; nothing after it depends on it.
+6. **Chat display maximum.** The EDIT control is limited to 78 characters (`EM_SETLIMITTEXT` at `Winmain.cpp:3174`). The visual render in `sinInterFace.cpp:844-848` further limits display to 44 characters (showing the rightmost 44 if longer), so long messages are truncated visually regardless of the EDIT control limit.
 
-7. **Screen resolution scaling.** `BellatraFontEffect` uses `g_fWinSizeRatio_X = WinSizeX / 800.f` and `g_fWinSizeRatio_Y = WinSizeY / 600.f`. All hardcoded pixel positions in the Bellatra system assume an 800x600 baseline. GDI text drawn via `dsTextLineOut` is NOT scaled — it draws at fixed pixel coordinates regardless of resolution, which causes UI overlap at resolutions above 800x600.
+7. **`ImeClass` is effectively dead.** The EDIT control handles any IME composition natively; `IMETest` only receives `SetHWND`, and its candidate list is read but never filled.
 
-8. **Chat display maximum.** The EDIT control is limited to 78 characters (`EM_SETLIMITTEXT` at `Winmain.cpp:3174`). The visual render in `sinInterFace.cpp:844-848` further limits display to 44 characters (showing the rightmost 44 if longer), so long messages are truncated visually regardless of the EDIT control limit.
+8. **`DELAY_LOOP = -1`, `DELAY_STOP = -2`** are sentinel values stored in the `DelayTime` array alongside normal positive tick counts. Code that reads `DelayTime[N]` must check for these sentinels before treating the value as a positive duration. Arithmetic on `DelayTime` without a sentinel check would produce very large positive deltas (negative int interpreted as large step).
 
-9. **`ImeClass` is effectively dead.** The EDIT control handles any IME composition natively; `IMETest` only receives `SetHWND`, and its candidate list is read but never filled.
-
-10. **`DELAY_LOOP = -1`, `DELAY_STOP = -2`** are sentinel values stored in the `DelayTime` array alongside normal positive tick counts. Code that reads `DelayTime[N]` must check for these sentinels before treating the value as a positive duration. Arithmetic on `DelayTime` without a sentinel check would produce very large positive deltas (negative int interpreted as large step).
-
-11. **`sinCreatFont` is misspelled** (missing 'e'). This is the actual function name throughout the codebase. `src/app/sinSubMain.h:126` declares `int sinCreatFont();`.
-
-12. **No profanity filtering.** `CurseFilter.cpp` is compiled but never loaded or called (see [Profanity filter](#profanity-filter-cursefilter)).
+9. **`sinCreatFont` is misspelled** (missing 'e'). This is the actual function name throughout the codebase. `src/app/sinSubMain.h:126` declares `int sinCreatFont();`.
 
 ---
 

@@ -1,7 +1,6 @@
 #include "TranscodeNames.h"
 
 
-#define	smTRANSCODE_OPENLIVE		0x38000000
 
 #define	smTRANSCODE_SYSTEM			0x48400000
 
@@ -498,7 +497,6 @@ const char* GetTranscodeNameByOpcode(DWORD opcode)
 {
 	switch (opcode)
 	{
-	case smTRANSCODE_OPENLIVE:	return "smTRANSCODE_OPENLIVE"; break;
 	case smTRANSCODE_SYSTEM:	return "smTRANSCODE_SYSTEM"; break;
 	case smTRANSCODE_CONNECTED:	return "smTRANSCODE_CONNECTED"; break;
 	case smTRANSCODE_RECORDDATA:	return "smTRANSCODE_RECORDDATA"; break;

@@ -23,8 +23,7 @@ mechanisms. They split into two broad groups:
    crack-window scanning (`cracker.cpp`), loaded-module / DLL checksums
    (`checkdll.cpp`, `cracker.cpp`), the
    `HackTrap` field-NPC validation (`Server/HackTrap.h`), packet-flood and
-   speed/damage anomaly detection in the server, the profanity / bad-ID filter
-   (`CurseFilter.cpp`), a Win32 crash mini-dump writer (`mini_dump.cpp`), and a
+   speed/damage anomaly detection in the server, a Win32 crash mini-dump writer (`mini_dump.cpp`), and a
    hardcoded crack-process name list.
 
 Almost every detection path funnels into one of two server actions:
@@ -55,13 +54,12 @@ revision. Source files under `bin/`, `src/`, and `src/Server/` are **EUC-KR**
 | Path | Role |
 |------|------|
 | `cracker.cpp` (removed) / `cracker.h` (removed) | Crack-window enumeration, foreground-focus check, EXE/module checksums, GameGuard wrapper (`Start_/Check_/Remove_nProtect`, `npAuth`, `npSetUserID`), GameGuard callback `NPGameMonCallback`. |
-| `checkdll.cpp` (removed) | Alternate full module-list checksum (`GetProcessModule`) + descending sort `arrange`. Standalone helper; **no caller in tree** (see §11). |
+| `checkdll.cpp` (removed) | Alternate full module-list checksum (`GetProcessModule`) + descending sort `arrange`. Standalone helper; **no caller in tree** (see §10). |
 | `src/assets/models/checkname.h` | Character/ID name validation against per-hash `.txt` blocklists (`c_CheckName`, `c_GetUserCode`, `c_GetFilePath`). Header-only; **included only by `record.cpp`** but the `c_*` functions are never called (orphaned variant of `record.cpp`'s own `GetUserCode`). |
-| `src/game/social/chat/CurseFilter.cpp` / `.h` | Profanity filter (`IsCurse`/`ConvertString`) and bad-ID filter (`IsCurseID`/`BadTaiwanID`) over XOR-obfuscated word lists `*.cht`. Compiled into both executables, but no code loads a list or calls a matcher. |
 | `src/platform/windows/diagnostics/mini_dump.cpp` / `.h` | `SetUnhandledExceptionFilter` crash handler that writes a `.dmp` via `DBGHELP.DLL!MiniDumpWriteDump`, then `TerminateProcess`. Server-only build (`_W_SERVER`). |
 | `src/server/HackTrap.h` | `rsHackTrap_FieldNPC[]` table: per field index, the bitmask of NPC functions that are legitimately available there. |
-| `src/platform/security/npkcrypt.h` | Import declarations for nProtect's npkcrypt **keyboard-encryption / anti-keylogger driver** (`NPKOpenDriver`, `NPKSetKbdLock`, ...). Header only; no consumer in `src/` (see §12). |
-| `nprotect/PT_KeyCrypt.cpp` / `.h` | `CKeyCrypt` RAII wrapper around the npkcrypt driver (`OnLoadKeyCrypt`, `OnExitKeyCrypt`, `OnRegisterwindow`). No consumer in `src/` (see §12). |
+| `src/platform/security/npkcrypt.h` | Import declarations for nProtect's npkcrypt **keyboard-encryption / anti-keylogger driver** (`NPKOpenDriver`, `NPKSetKbdLock`, ...). Header only; no consumer in `src/` (see §11). |
+| `nprotect/PT_KeyCrypt.cpp` / `.h` | `CKeyCrypt` RAII wrapper around the npkcrypt driver (`OnLoadKeyCrypt`, `OnExitKeyCrypt`, `OnRegisterwindow`). No consumer in `src/` (see §11). |
 | `nprotect/npfgmsdk.h` | `EnterProtect` / `ReleaseProtect` / `nPFindSICE` function-pointer typedefs for `npfgmNT.dll` / `npfgm9x.dll`. Used by the legacy `nP` class (§2 non-GameGuard path). |
 | `nprotect/rc4.cpp` / `.h` | Standalone RC4 implementation (`RC4_set_key`, `RC4`). Included in the nprotect SDK sample but **not linked or called** from `src/`. |
 | `src/network/dispatch/netplay.cpp` | Client side: crack scanning hooks, GameGuard auth reply, XignCode probe, `SendHackTrapToServer`, `WinFocusCrack` poll. |
@@ -70,7 +68,6 @@ revision. Source files under `bin/`, `src/`, and `src/Server/` are **EUC-KR**
 | `src/app/playmain.cpp` | Main-loop periodic calls (`CheckDLL_Module`, `Ptect_GetAttackCount`). |
 | `src/game/world/playsub.h` | `sinNPC_*` flag definitions (`sinNPC_SHOP`, `sinNPC_MIX`, etc.) used by HackTrap. |
 | `src/network/protocol/smPacket.h` | Packet structs + transcodes: `npGAME_GUARD_AUTH_INFO`, `XIGNCODE_PACKET`, `TRANS_FIND_CRACKER`, `rsPLAYINFO` security fields, `CCSAuth csa`. |
-| `bin/Client/image/Curse.cht`, `thaicurse.cht`, etc. | XOR-obfuscated profanity/bad-ID word lists loaded by `CurseFilter`. |
 
 Cross-link: the wire codes and packet-encryption referenced here are documented
 in [networking/protocol-packets.md](../networking/protocol-packets.md).
@@ -435,53 +432,7 @@ matched window title as `smTRANSCODE_FINDCRACK` (foreground-hold reports use
 
 ---
 
-## 8. Profanity / bad-ID filter (`CurseFilter.cpp`)
-
-`CurseFilter.cpp` is still compiled, but nothing in the current tree calls
-`LoadCurses*`, `IsCurse*` or `ConvertString*`: chat and character names are not
-filtered (names are restricted to ASCII by `FirstInvalidNameCharacter`, see
-[localization.md](localization.md#character-and-clan-name-validation)). The original
-regional builds loaded tab-delimited word lists at boot from `WinMain.cpp`, one
-per region (`Image\Curse.cht`, `thaicurse.cht`, `taiwan_curse.cht`, `taiwan_BadID.cht`,
-`brazil_curse.cht`, `chinacurse.cht`, `japancurse.cht`); the English build loaded
-none, and those load calls were removed with the regional builds. On load the list bytes
-are **XOR-0x1 obfuscated** via `PassCode`/`PassCodeID`
-(`CurseFilter.cpp:416-438`: `PassAfter[j] = PassBefore[j]^0x1` and
-`chksum += PassBefore[j]`). The removed boot code asserted an exact magic
-checksum per file and aborted start-up on mismatch (tamper / version check on
-the word list). The expected `LoadCurses[ID]` return values were:
-
-| Original region | File | Required `LoadCurses[ID]` return |
-|----------|------|----------------------------------|
-| Korean | `Curse.cht` | `-81004` |
-| Thai | `thaicurse.cht` | `98085` |
-| Taiwan curse | `taiwan_curse.cht` | `-19406` |
-| Taiwan BadID | `taiwan_BadID.cht` | `-33585` |
-| Brazil | `brazil_curse.cht` | `240` (same file for `LoadCurses` and `LoadCursesID`) |
-| China | `chinacurse.cht` | `-92461` |
-| Japan | `japancurse.cht` | `232284` |
-
-| Function | Location | Behavior |
-|----------|----------|----------|
-| `filterChar` | `:19` | Strips given chars (e.g. spaces) but preserves Japanese hiragana/katakana/kanji byte ranges to defeat space-splitting evasion. |
-| `LoadCurses` / `LoadCursesID` | `:57` / `:96` | Load obfuscated curse / bad-ID list into static `curse_string` / `curse_stringID`; return accumulated checksum. `LoadCursesDebug*` (`:136`/`:169`) load plaintext. |
-| `IsCurse(str)` / `IsCurseID(str)` | `:202` / `:239` | Substring match against the list; multibyte-aware (`sub += *sub<0 ? 2:1`). |
-| `ConvertString(str,max_len)` | `:275` | Replace each curse with its tab-second-field replacement (masking). |
-| `ConvertStringTHAI` / `ConvertStringTaiwanChat` | `:336` / `:405` | Replace matched curse with a `*`-run; Taiwan delegates to THAI. |
-| `BadTaiwanID(str)` | `:410` | `IsCurseID` wrapper for ID screening. |
-| `PassCode` / `PassCodeID` | `:416` / `:428` | XOR-0x1 de-obfuscation + checksum accumulation. |
-| `ChatChkSum` / `ChatChkSumID` | `:440` / `:445` | Return accumulated checksums. |
-
-`HoLogin.cpp`, `sinShop.cpp`, `cE_Cmake.cpp` and `netplay.cpp` still include
-`CurseFilter.h` but call none of its functions.
-
-> **NOTE:** `MAX_CURSE_STRING = 32768` (`CurseFilter.cpp:7`); `IsCurse`,
-> `IsCurseID`, `ConvertString*` each declare **three** `char[32768]` buffers on
-> the stack — ~96 KB per call; potential stack pressure.
-
----
-
-## 9. Name-blocklist helper (`checkname.h`) — ORPHANED
+## 8. Name-blocklist helper (`checkname.h`) — ORPHANED
 
 `checkname.h` implements a name/ID blocklist lookup against
 `<dir>\<code>.txt` files where `code = GetUserCode(name)` (sum of uppercased
@@ -502,7 +453,7 @@ and returns 0 if the sanitized name matches a record, else 1.
 
 ---
 
-## 10. Crash mini-dump (`mini_dump.cpp`) — SERVER ONLY
+## 9. Crash mini-dump (`mini_dump.cpp`) — SERVER ONLY
 
 `Mini_Dump` (`mini_dump.h`) installs a process-wide
 `SetUnhandledExceptionFilter(Handler)` in its constructor
@@ -520,7 +471,7 @@ the global `Mini_Dump CMiniDump;` at `Winmain.cpp:346` (only under `_W_SERVER`).
 
 ---
 
-## 11. `checkdll.cpp` — full module-list checksum (DORMANT)
+## 10. `checkdll.cpp` — full module-list checksum (DORMANT)
 
 `GetProcessModule()` (`checkdll.cpp:18`) snapshots all loaded modules
 (`TH32CS_SNAPMODULE`), **skips** `game.exe` and any `ime`/`IME` module
@@ -541,7 +492,7 @@ a bubble/selection hybrid sort), then folds the sorted list:
 
 ---
 
-## 12. npkcrypt (keyboard-encryption driver) — header only
+## 11. npkcrypt (keyboard-encryption driver) — header only
 
 `npkcrypt.h` declares the import API for nProtect's npkcrypt anti-keylogger
 kernel driver: `NPKOpenDriver()` / `NPKOpenDriverEx(nHookType)`
@@ -697,13 +648,13 @@ dispatch in the server's `rsRecvData` / the client's packet loop.
     and memory-integrity logic is inside the lib binary; it cannot be audited
     from this tree.
 
-- `checkname.h` `c_*` family is dead code (§9, RESOLVED — included by
+- `checkname.h` `c_*` family is dead code (§8, RESOLVED — included by
   `record.cpp` but never invoked).
 - `npkcrypt.h` has no consumer in `src/`; `nprotect/PT_KeyCrypt.cpp` wraps it
   (`CKeyCrypt`) but likewise has no consumer in `src/` — only the `nprotect/`
-  directory itself uses it (§12, CONFIRMED ABSENT from main build).
+  directory itself uses it (§11, CONFIRMED ABSENT from main build).
 - `checkdll.cpp` `GetProcessModule()` / `arrange()` are dormant — defined but
-  never called (§11, CONFIRMED). The intended `dwClentModulChkSum` consumer is
+  never called (§10, CONFIRMED). The intended `dwClentModulChkSum` consumer is
   absent.
 - `WinFocusCrack` (removed; the English build never ran it): in the original
   `netplay.cpp:6435-6446` the polling was gated by `(PlayCounter&0x1FF)==0` (every 512 frames) and

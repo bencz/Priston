@@ -16,7 +16,6 @@ All values come from `src/network/protocol/smPacket.h`.
 
 | Constant | Hex Value | Comment |
 |---|---|---|
-| `smTRANSCODE_OPENLIVE` | `0x38000000` | Billing / OpenLive server packet (smPacket.h:14) |
 | `smTRANSCODE_SYSTEM` | `0x48400000` | Inter-server system line (smPacket.h:16) |
 | `smTRANSCODE_CONNECTED` | `0x48470080` | Server → Client: "you are in, here is your serial" (smPacket.h:18) |
 | `smTRANSCODE_RECORDDATA` | `0x48470081` | Client → Data-Server: periodic character save (smPacket.h:19) |
@@ -154,7 +153,6 @@ Client                                        DataServer / LoginServer
                                               ◄── smTRANSCODE_RECORDRESULT
 ```
 
-> **Note on OPENLIVE:** `smTRANSCODE_OPENLIVE` (`0x38000000`) is not sent by the game client directly. It arrives from an external OpenLive billing daemon connecting to the game server over a separate TCP connection. The server processes it in `RecvOpenLivePacket()` (Server/openlive.cpp:28–130). The opcode value (`0x38000000`) has the top byte `0x38`; ordinary game packets use top byte `0x48`, `0x50`, etc.
 
 ---
 
@@ -636,48 +634,13 @@ struct smTRANS_SYSTEM_COMMAND {
 
 ---
 
-## 19. Packet: smTRANSCODE_OPENLIVE (Billing Server Packet)
-
-**Opcode:** `0x38000000`  
-**Direction:** OpenLive billing daemon → Game Server (external billing system, not client)  
-**Socket:** Billing daemon connects over a separate TCP connection
-
-**Payload:** `PACKET` struct (openlive.h — not shown in smPacket.h; raw structure read in `RecvOpenLivePacket`):
-
-```c
-// openlive.cpp:28 — PACKET contains:
-//   int OpenLiveCode          sub-command
-//   JUNGDATA jungdata {
-//     char UserID[...]        account ID
-//     char GPCode[...]        game-pay code
-//     char Guid[...]          GUID
-//     char DisuseDay[...]     billing expiry date string
-//     char UsePeriod[...]     usage period (seconds as string)
-//     char PCRno[...]         PC room record number
-//   }
-```
-
-**Sub-commands** (openlive.cpp):
-
-| OpenLiveCode | Action |
-|---|---|
-| 1 | User login: find user by ID, set `GpCode`, `DisuseDay`, `UsePeriod` in `rsPlayInfo[]`; send `RPACKET{code=1}` ACK back to billing daemon |
-| 2 | Billing change request: calls `bSql_ChangeUserIdGpCodeGame()`; sends `RPACKET{code=1}` ACK |
-| 100428 | Admin: clear admin IP whitelist |
-| 100418 | Admin: add an IP to the admin whitelist |
-| 100438 | Admin: remote shutdown if caller IP matches |
-
-**Server handler:** `case smTRANSCODE_OPENLIVE`, OnSever.cpp:25533–25541 → `RecvOpenLivePacket(lpsmSock, SockInfo->Buff)` (openlive.cpp:28).
-
----
-
-## 20. Packet: smTRANSCODE_SERVER_INFO — Payload Detail (already in §8)
+## 19. Packet: smTRANSCODE_SERVER_INFO — Payload Detail (already in §8)
 
 See §8. Additional note: the `dwServerTime_t` field (Unix `time_t` cast to `DWORD`) is used by the client to compute `dwTime_ServerT` (netplay.cpp:208) for session timing.
 
 ---
 
-## 21. Anti-Cheat / Security Packets
+## 20. Anti-Cheat / Security Packets
 
 ### 21.1 smTRANSCODE_NPROTECT (nProtect GameGuard Remove)
 
@@ -792,7 +755,7 @@ Login sequence: Server calls `rsXTrap_Login(lpPlayInfo)` (OnSever.cpp:22702). Cl
 
 ---
 
-## 22. Heartbeat / Network State Packets
+## 21. Heartbeat / Network State Packets
 
 Five heartbeat variants exist; they share the `smTRANS_COMMAND` structure and are echoed or acknowledged by the server.
 
@@ -816,7 +779,7 @@ The `sizeof(TRANS_ATTACKDATA)` size is intentionally set as anti-sniffing camouf
 
 ---
 
-## 23. Packet: smTRANSCODE_ADMINMODE (Admin Mode Handshake)
+## 22. Packet: smTRANSCODE_ADMINMODE (Admin Mode Handshake)
 
 **Opcode:** `0x4847008C` / also `smTRANSCODE_ADMINMODE2` = `0x5047108C`  
 **Direction:** Client → Server  
@@ -846,7 +809,7 @@ Server → Client, `smTRANS_COMMAND` with `WParam = TRUE`); the client's `ApplyA
 
 ---
 
-## 24. Packet: smTRANSCODE_ENCODE_PACKET (Encryption Wrapper)
+## 23. Packet: smTRANSCODE_ENCODE_PACKET (Encryption Wrapper)
 
 **Opcode:** `0x80010000`  
 **Direction:** Both directions (all encrypted packets use it as the outer `code` word)
@@ -868,7 +831,7 @@ if (dwPacketCode == ENCODE_PACKET) → DecodePacket(Buff, DecBuff)
 
 ---
 
-## 25. Client-Side Receive Dispatch
+## 24. Client-Side Receive Dispatch
 
 ### 25.1 rsTRANS_SERVER::RecvMessage (netplay.cpp:1482)
 
@@ -902,7 +865,7 @@ The server's `RecvMessage(smTHREADSOCK *SockInfo)` function (OnSever.cpp:20927) 
 
 ---
 
-## 26. State Diagram
+## 25. State Diagram
 
 ```
 [App Start]
@@ -949,7 +912,7 @@ The server's `RecvMessage(smTHREADSOCK *SockInfo)` function (OnSever.cpp:20927) 
 
 ---
 
-## 27. Character Data Structures Involved
+## 26. Character Data Structures Involved
 
 ### smCHAR_INFO (smPacket.h:644)
 
@@ -986,7 +949,7 @@ Server-side per-connection state struct (lives in `rsPlayInfo[]` array, OnSever.
 
 ---
 
-## 28. Version Checking
+## 27. Version Checking
 
 **Client version constant** (`src/network/dispatch/netplay.cpp`): `CLIENT_VERSION_NUM` is **3122**,
 or **15122** when `_WINMODE_DEBUG` is defined. `_WINMODE_DEBUG` is defined unconditionally in
@@ -1008,32 +971,8 @@ The server checks `lpTransCharCommand->SParam > rsServerConfig.LimitVersionMax` 
 
 ---
 
-## 29. OpenLive (openlive.h) Structures
-
-The `openlive.cpp` file uses `PACKET` and `RPACKET` structs defined in `Server/openlive.h` (not fully visible in the studied source). From the code in openlive.cpp:
-
-- `PACKET::OpenLiveCode` — int, sub-command
-- `PACKET::jungdata.UserID` — char[], account ID
-- `PACKET::jungdata.GPCode` — char[], game-pay group code
-- `PACKET::jungdata.Guid` — char[], billing GUID
-- `PACKET::jungdata.DisuseDay` — char[], expiry timestamp as decimal string
-- `PACKET::jungdata.UsePeriod` — char[], remaining seconds as decimal string
-- `PACKET::jungdata.PCRno` — char[], PC-room record number as decimal string
-
-Response:
-```c
-struct RPACKET {
-    int   size;
-    int   code;   // 1 = success
-    char  UserID[...];
-};
-```
-
----
-
-## 30. Known Gaps / UNVERIFIED Items
+## 28. Known Gaps / UNVERIFIED Items
 
 - `smTRANSCODE_VERSION` (`0x4847008A`) is defined but no send or receive handler was located in the studied source. It may be dead code or part of an older protocol variant — **UNVERIFIED**.
 - `SendUserDataToClient()` (record.h:228, record.cpp) sends `smTRANSCODE_ID_SETUSERINFO`; the exact `Send` / `Send2` call site in `record.cpp` around line 3463–3560 was reviewed but not shown in full detail here.
-- The `openlive.h` struct definitions are partially inferred from openlive.cpp usage; the header was not directly read.
 - XignCode `_XIGNCODE_CLIENT` / `_XIGNCODE_SERVER` conditional compile is not set in the studied `NetType.h` — these code paths are disabled in this build.

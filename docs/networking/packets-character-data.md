@@ -75,7 +75,7 @@ Defined in `src/persistence/characters/record.h` line 156.
 
 ```
 TRANS_RECORD_DATAS {
-  offset  0  int  size        // total bytes in this UDP/TCP send (header+data = TransSize+32)
+  offset  0  int  size        // total bytes in this UDP/TCP send (header+data = TransSize+20)
   offset  4  int  code        // always smTRANSCODE_RECORDDATA (0x48470081)
   offset  8  int  Count       // zero-based fragment index
   offset 12  int  Total       // total fragment count for this transfer
@@ -87,7 +87,7 @@ TRANS_RECORD_DATAS {
 `TRANS_RECORD_LEN` = `smSOCKBUFF_SIZE - 32` = `8192 - 32` = **8160 bytes**
 (`smSOCKBUFF_SIZE` defined as 8192 in `src/network/transport/smwsock.h`).
 
-Every fragment `size` field = `TransSize + 32`.
+Every fragment `size` field = `TransSize + 20` (the five ints before `szData`); a fragment whose `size` is smaller than that is refused.
 
 ### 3.2 `TRANS_RECORD_DATA` — full character save blob
 
@@ -445,7 +445,7 @@ Server-side processing:
 
 | Field | Notes |
 |---|---|
-| `size` | `TransSize + 32` |
+| `size` | `TransSize + 20` |
 | `code` | `0x48470081` |
 | `Count` | 0-based fragment index |
 | `Total` | total number of fragments for this transfer |
@@ -461,7 +461,7 @@ PartTotal = ceil(serialized.size / TRANS_RECORD_LEN)
 for each fragment:
     len = min(remaining, TRANS_RECORD_LEN)
     TransRecord.code       = smTRANSCODE_RECORDDATA
-    TransRecord.size       = len + 32
+    TransRecord.size       = offsetof(szData) + len   // 20 + len
     TransRecord.Count      = fragment_index
     TransRecord.Total      = PartTotal
     TransRecord.TransSize  = len
@@ -495,12 +495,12 @@ require decoded opcode == RECORDDATA, then replace storage
 
 TransDataBlock[64] is a byte-per-part marker array, not a bit-packed bitmap.
 Sequence enforcement rejects arbitrary reorder and duplicate retransmission.
-The helper does not independently verify available envelope bytes or persist a
-constant Total across parts; the enclosing packet validation remains important.
+A fragment whose packet.size is smaller than the 20-byte header plus TransSize
+is refused; the helper does not persist a constant Total across parts.
 
-packet.size is TransSize+32 although szData starts after five int32 fields
-(20 bytes). Preserve that distinction. SendSerializedRecord ignores Send2 return
-values; its successful return is not remote delivery confirmation.
+packet.size is TransSize+20: szData starts after five int32 fields.
+SendSerializedRecord ignores Send2 return values; its successful return is not
+remote delivery confirmation.
 
 For full byte offsets and codec failure/compatibility semantics, see
 [canonical record ABI](../systems/record-replay.md#canonical-character-record-abi-and-codec).

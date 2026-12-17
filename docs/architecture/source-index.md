@@ -166,8 +166,6 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/Server/database/SqliteDatabase.cpp](../../src/Server/database/SqliteDatabase.cpp) | 168 | active | PristonServerDatabase | persistence |
 | [src/Server/gameSQL.cpp](../../src/Server/gameSQL.cpp) | 49 | active | PristonServer | persistence-review |
 | [src/Server/onserver.h](../../src/Server/onserver.h) | 502 | header-not-translation-unit |  | legacy/Server-mixed-review |
-| [src/Server/openlive.cpp](../../src/Server/openlive.cpp) | 144 | active | PristonClient, PristonCompanionSkillTests, PristonServer | legacy/Server-mixed-review |
-| [src/Server/openlive.h](../../src/Server/openlive.h) | 35 | header-not-translation-unit |  | legacy/Server-mixed-review |
 | [src/Server/serverlog.h](../../src/Server/serverlog.h) | 167 | header-not-translation-unit |  | legacy/Server-mixed-review |
 | [src/Server/svrEventGame.h](../../src/Server/svrEventGame.h) | 217 | header-not-translation-unit |  | legacy/Server-mixed-review |
 | [src/Server/svrEventSpawn.cpp](../../src/Server/svrEventSpawn.cpp) | 525 | active | PristonClient, PristonCompanionSkillTests, PristonServer | legacy/Server-mixed-review |
@@ -351,8 +349,6 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/game/skills/tempskron/mechanician/MechanicianSkills.h](../../src/game/skills/tempskron/mechanician/MechanicianSkills.h) | 18 | header-not-translation-unit |  | game/skills/tempskron/mechanician |
 | [src/game/skills/tempskron/pikeman/PikemanSkills.cpp](../../src/game/skills/tempskron/pikeman/PikemanSkills.cpp) | 396 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/skills/tempskron/pikeman |
 | [src/game/skills/tempskron/pikeman/PikemanSkills.h](../../src/game/skills/tempskron/pikeman/PikemanSkills.h) | 18 | header-not-translation-unit |  | game/skills/tempskron/pikeman |
-| [src/game/social/chat/CurseFilter.cpp](../../src/game/social/chat/CurseFilter.cpp) | 448 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/social/chat |
-| [src/game/social/chat/CurseFilter.h](../../src/game/social/chat/CurseFilter.h) | 29 | header-not-translation-unit |  | game/social/chat |
 | [src/game/social/clan/ActorClan.cpp](../../src/game/social/clan/ActorClan.cpp) | 76 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/social/clan |
 | [src/game/social/clan/BMPsmooth.cpp](../../src/game/social/clan/BMPsmooth.cpp) | 194 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/social/clan |
 | [src/game/social/clan/BMPsmooth.h](../../src/game/social/clan/BMPsmooth.h) | 9 | header-not-translation-unit |  | game/social/clan |

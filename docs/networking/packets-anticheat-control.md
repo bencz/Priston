@@ -931,7 +931,7 @@ TransCommand.LParam = 1
 Administration is the server's decision: `rsGrantAdminMode` sends `ADMINMODE_GRANT` after a login the administrator
 IPs, `*DEBUG_IP` or `*DEBUG_ID` authorize, and only then does the client send `ADMINMODE`/`ADMINMODE2`. A request
 from a known account the server did not authorize is logged, blocked for 24 hours and disconnected
-([packets-connection-login.md §23](packets-connection-login.md)).
+([packets-connection-login.md §22](packets-connection-login.md)).
 
 ### 14.4 REC\_ADMIN\_COMMAND
 

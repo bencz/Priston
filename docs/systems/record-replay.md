@@ -242,7 +242,7 @@ The chunked network envelope used to transfer `TRANS_RECORD_DATA` over the socke
 
 | Field | Type | Meaning |
 |---|---|---|
-| `size` | `int` | Transmitted byte count: TransSize + 32; the declared fields before szData occupy 20 bytes, not 32 |
+| `size` | `int` | Transmitted byte count: TransSize + 20, the five ints before szData; a fragment whose size is smaller is refused |
 | `code` | `int` | `smTRANSCODE_RECORDDATA` (0x48470081) |
 | `Count` | `int` | Zero-based chunk index |
 | `Total` | `int` | Total number of chunks in this transfer |
@@ -556,7 +556,7 @@ Steps:
 int rsRECORD_DBASE::SendRecordDataToServer(smWINSOCK *lpsmSock)
 ```
 
-Chunk size is `TRANS_RECORD_LEN` (8160 bytes). Each `TRANS_RECORD_DATAS` carries `Count` (0-based), `Total` (total chunks), and `TransSize` (bytes in this chunk). Packet `size` field = `TransSize + 32`.
+Chunk size is `TRANS_RECORD_LEN` (8160 bytes). Each `TRANS_RECORD_DATAS` carries `Count` (0-based), `Total` (total chunks), and `TransSize` (bytes in this chunk). Packet `size` field = `TransSize + 20`.
 
 ### `RecvRecordDataFromServer` (`src/persistence/characters/record.cpp`)
 

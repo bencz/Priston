@@ -10,7 +10,6 @@
 
 //게임가드 보안 Lib
 
-#define	smTRANSCODE_OPENLIVE		0x38000000
 
 #define	smTRANSCODE_SYSTEM			0x48400000
 

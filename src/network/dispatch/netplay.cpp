@@ -56,7 +56,6 @@
 #include "WinInt/ZipLib.h"
 //######################################################################################
 
-#include "game/social/chat/CurseFilter.h"		//IsCurse 함수(해외)
 
 
 
@@ -4461,7 +4460,6 @@ int rsCompString( char *src1 , char *src2 )
 char szLastChatMessage[256];
 DWORD	dwLastChatTime;
 DWORD	dwContiueChatCount = 0;
-#include "game/social/chat/CurseFilter.h"		//욕설필터
 
 char *rsGetWord(char *q , char *p);		//서버에 선언된 값
 

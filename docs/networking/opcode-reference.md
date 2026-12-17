@@ -37,7 +37,6 @@ The 32-bit opcode space uses the high 16 bits as a **namespace prefix**:
 | `0x5032` | `0x50321xxx`–`0x50323xxx` | Anti-cheat / damage encode / client-function check |
 | `0x5032` | `0x50324xxx`–`0x50326xxx` | Area-server map / smelting / manufacture / misc |
 | `0x5047` | `0x5047xxxx` | Secondary admin / secondary heartbeat |
-| `0x3800` | `0x38000000` | Billing / OpenLive only |
 | `0x8001` | `0x80010000` | Encrypted-packet wrapper v1 |
 | `0x9001` | `0x90010000` | Encrypted-packet wrapper v2 (per-session XOR) |
 
@@ -80,7 +79,6 @@ Columns:
 
 | Opcode name | Hex | Category | Direction | Payload struct | Client handler | Server handler |
 |---|---|---|---|---|---|---|
-| `smTRANSCODE_OPENLIVE` | `0x38000000` | Billing | C→Login | `_PACKET` (OpenLive billing struct) | HoLogin.cpp (login flow) | OnSever.cpp:25533 |
 | `smTRANSCODE_SYSTEM` | `0x48400000` | System | S→C | `rsUSER_LIST_TOP10` or raw DWORD broadcast | — | OnSever.cpp:21069 |
 | `smTRANSCODE_CONNECTED` | `0x48470080` | System/connect | S→C | `smTRANS_COMMAND` (WParam=dwObjectSerial, LParam=connect time) | netplay.cpp:~2560 (via HoRecvMessage) | — (sent by server) |
 | `smTRANSCODE_RECORDDATA` | `0x48470081` | Character/record | S→C | Record data blob | record.cpp (recv side) | OnSever.cpp:21711 (relay from DataServer) |

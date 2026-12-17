@@ -115,7 +115,6 @@ set(PRISTON_ORIGINAL_SOURCES
     "${PROJECT_SOURCE_DIR}/src/network/transport/AreaServer.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/ui/events/BellatraFontEffect.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/camera/CAutoCamera.cpp"
-    "${PROJECT_SOURCE_DIR}/src/game/social/chat/CurseFilter.cpp"
     "${PROJECT_SOURCE_DIR}/src/game/combat/Damage.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/ui/drawing/Drawsub.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/ui/text/FontImage.cpp"
@@ -267,7 +266,6 @@ set(PRISTON_SERVER_SOURCES
     "${PROJECT_SOURCE_DIR}/src/Server/QuestNpc.cpp"
     "${PROJECT_SOURCE_DIR}/src/Server/ServerRelay.cpp"
     "${PROJECT_SOURCE_DIR}/src/Server/data/FixedNpcFile.cpp"
-    "${PROJECT_SOURCE_DIR}/src/Server/openlive.cpp"
 )
 
 if(PRISTON_ENABLE_LEGACY_VOICE_CHAT)

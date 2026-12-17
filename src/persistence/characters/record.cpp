@@ -143,7 +143,7 @@ bool SendSerializedRecord(smWINSOCK* socket, const TRANS_RECORD_DATA& source)
 			std::min<std::size_t>(TRANS_RECORD_LEN, serialized.size() - offset);
 		TRANS_RECORD_DATAS packet{};
 		packet.code = smTRANSCODE_RECORDDATA;
-		packet.size = static_cast<int>(length + 32);
+		packet.size = static_cast<int>(offsetof(TRANS_RECORD_DATAS, szData) + length);
 		packet.Count = static_cast<int>(part);
 		packet.Total = static_cast<int>(partTotal);
 		packet.TransSize = static_cast<int>(length);
@@ -157,7 +157,8 @@ RecordFragmentResult ReceiveSerializedRecord(const TRANS_RECORD_DATAS* packet,
 	TRANS_RECORD_DATA& storage, BYTE (&received)[64], int& lastPart)
 {
 	if(!packet || packet->Count < 0 || packet->TransSize < 0 ||
-		packet->TransSize > TRANS_RECORD_LEN)
+		packet->TransSize > TRANS_RECORD_LEN ||
+		packet->size < static_cast<int>(offsetof(TRANS_RECORD_DATAS, szData)) + packet->TransSize)
 		return RecordFragmentResult::Invalid;
 
 	const int partTotal = packet->Total <= 0 ? 1 : packet->Total;
@@ -5255,7 +5256,7 @@ HWND hWndMon;
 extern HINSTANCE hinst;								// current instance
 //메신저 업그레이드 파일 받는창 프로시저
 LONG APIENTRY DialogProc( HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam );
-LONG APIENTRY MonitorProc( HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam );
+LRESULT CALLBACK MonitorProc( HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam );
 
 #define RECORD_MONEY_LIMIT		100000
 
@@ -5459,7 +5460,7 @@ HWND CreateDialogWnd()
 
 
 		wndclass.style			=	CS_HREDRAW|CS_VREDRAW|CS_DBLCLKS;
-		wndclass.lpfnWndProc	=	(WNDPROC)MonitorProc;
+		wndclass.lpfnWndProc	=	MonitorProc;
 		wndclass.cbClsExtra		=	0;
 		wndclass.cbWndExtra		=	0;
 		wndclass.hInstance		=	hinst;
@@ -5532,7 +5533,7 @@ LONG APIENTRY DialogProc( HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam )
 	return FALSE;
 }
 
-LONG APIENTRY MonitorProc( HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam )
+LRESULT CALLBACK MonitorProc( HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam )
 {
 
 	//char szTemp[128];

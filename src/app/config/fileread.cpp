@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <math.h>
 #include <float.h>
+#include <cstddef>
 #include "core/AngleTables.h"
 #include "app/config/NetType.h"
 #include "app/config/GameConfig.h"
@@ -104,24 +105,17 @@ char	*SetNPCMsg( char *szMsg )
 }
 
 
-static char *GetConfigWord(char *q , char *p)
+// Copies the next word of p into q, at most N-1 characters, stopping at the end of the line or of the text.
+template <std::size_t N>
+static char *GetConfigWord(char (&q)[N] , char *p)
 {
-
-//	while ( *p != '\n' ) {
-		while ( (*p == 32) || (*p == 9) ) // SPACE or TAB or ':'´Â Á¦¿Ü ½ÃÅ´
-		{
-			p++;
-		}
-	
-		while ( (*p != 32) && (*p != 9) ) // SPACE or TAB
-		{
-			if ( *p == '\n' || *p=='\r' ) break;
-			*q++ = *p++;
-		}
-		*q++ = 0;	// end of one string, put Null character
-//	}
-//	*q = '\n';
-
+	std::size_t length = 0;
+	while ( *p == 32 || *p == 9 ) p++;
+	while ( *p && *p != 32 && *p != 9 && *p != '\n' && *p != '\r' ) {
+		if ( length + 1 < N ) q[length++] = *p;
+		p++;
+	}
+	q[length] = 0;
 	return p;
 }
 

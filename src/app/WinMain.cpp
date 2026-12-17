@@ -74,7 +74,6 @@
 #include "presentation/ui/text/TextMessage.h"		//문자 메세지 헤더
 #include "Language/language.h"
 
-#include "game/social/chat/CurseFilter.h"		//욕설필터
 #include "game/combat/damage.h"
 #include "network/transport/AreaServer.h"
 

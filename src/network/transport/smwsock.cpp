@@ -3,11 +3,6 @@
 
 #include "app/config/NetType.h"
 
-#ifdef _W_SERVER
-//최대 소켓 갯수 ( 서버 )
-#define	FD_SETSIZE 8192
-#endif
-
 #include <windows.h>
 #include <io.h>
 #include <stdio.h>         /* for sprintf                           */

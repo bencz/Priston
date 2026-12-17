@@ -77,7 +77,6 @@
 #include "platform/ServerConsole.h"
 #include "serialization/LegacyRecordData.h"
 #include "svr_Damage.h"
-#include "openlive.h"
 
 #include "game/combat/damage.h"
 
@@ -18016,7 +18015,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 				return TRUE;
 			}
 
-			wsprintf( TransChatMessage.szMessage , szCmdBuff ); 
+			wsprintf( TransChatMessage.szMessage , "%s" , szCmdBuff ); 
 			TransChatMessage.code = smTRANSCODE_COUPLERING;
 			TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 			TransChatMessage.dwIP = 1;
@@ -20214,7 +20213,7 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 		//긴말 ... 으로 끈음
 		if ( len>70 ) {
 			for( cnt=0;cnt<68;cnt++) {
-				if ( lpPlayInfo->szChatMessage[cnt]>=0x80 )
+				if ( (BYTE)lpPlayInfo->szChatMessage[cnt]>=0x80 )
 					cnt++;
 			}
 			lpPlayInfo->szChatMessage[cnt++] = '.';
@@ -20245,7 +20244,7 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 		//긴말 ... 으로 끈음
 		if ( len>70 ) {
 			for( cnt=0;cnt<68;cnt++) {
-				if ( lpPlayInfo->szChatMessage[cnt]>=0x80 )
+				if ( (BYTE)lpPlayInfo->szChatMessage[cnt]>=0x80 )
 					cnt++;
 			}
 			lpPlayInfo->szChatMessage[cnt++] = '.';
@@ -24077,17 +24076,6 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 		case smTRANSCODE_GIVEMONEY:
 			//돈 기부
 			rsRecvGiveMoney( lpPlayInfo ,  (smTRANS_COMMAND *)SockInfo->Buff );
-			break;
-
-		//case smTRANSCODE_DISPLAY_TEST:			//테스트용
-		case smTRANSCODE_OPENLIVE:
-			RecvOpenLivePacket( lpsmSock , SockInfo->Buff );
-
-			/*
-			lpTransCommand = (smTRANS_COMMAND *)SockInfo->Buff;
-			SockInfo->Buff[ lpTransCommand->size ] = 0;
-			SetWindowText( hMsgTextWnd , SockInfo->Buff+8 );
-			*/
 			break;
 
 

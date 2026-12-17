@@ -20,7 +20,6 @@ At runtime, the single `WinMain` entry point (`src/app/WinMain.cpp:353`) reads t
 | `src/server/OnSever.cpp` | ~36 450-line file. Contains `ServerWinMain` (line 26761), `SetupDefWindow` (line 540, performs all startup), `Serv_ConnectPlayer` (line 26050), `Serv_DisconnectPlayer` (line 26135), `InitAll` (line 11035), `RemoveAll` (line 11177), `rsRefreshConfig` (line 1413), the main server packet dispatcher, all server-side game logic, and all functions gated on `#ifdef _W_SERVER`. |
 | `src/server/onserver.h` | Server-only struct definitions: `STG_AREA` (line 130), `rsBLESS_CASTLE` (line 260), field/area constants, and extern declarations for `StageArea`, `rsPlayInfo` (line 237), `rsServerConfig` (line 235). |
 | `src/Server/DllServer.cpp/.h` | External billing / SQL DLL interface (`bSql_*`, `bUrs_*` functions). Defines SQL log codes and the `LogITEM_QUE` (line 101) / `LogEVENT_QUE` (line 140) queues. |
-| `src/Server/openlive.cpp/.h` | Handles the OpenLive billing server protocol (`smTRANSCODE_OPENLIVE = 0x38000000`). Receives billing updates, updates `rsPlayInfo` time/GP fields, and supports admin IP override. The `PACKET` struct is defined in `openlive.h`. |
 | `src/Server/gameSQL.cpp/.h` | SQL database class implementations (`ACCOUNTDB`, `CLANDB`, `SQLDATA_BASE`); entire file body is inside `#ifdef _W_SERVER` (line 12). |
 | `src/server/PartySever.cpp` | Server-side party management logic. |
 | `src/Server/Svr_Damge.cpp/.h` | Server-authoritative damage computation. |
@@ -165,7 +164,7 @@ Server-side per-connection state object. One instance per connected TCP socket. 
 | `WareHouseItemInfo[120]` | `sTHROW_ITEM_INFO[]` | Warehouse mirror |
 | `lpAreaPlayInfo` | `rsPLAYINFO**` | Cross-area player link (when transferring between areas) |
 | `dwSendFrames[CONNECTMAX]` | `DWORD[]` | Per-other-player data send frame counters (`smPacket.h:1242`) — size varies by build |
-| `szGPCode[16]` | `char[]` | Billing GP code from OpenLive |
+| `szGPCode[16]` | `char[]` | Billing GP code |
 | `DisuseDay` | `time_t` | Billing expiry day |
 | `UsePeriod` | `int` | Billing use period in seconds |
 | `GpCode` | `int` | Decoded GP code |
@@ -242,32 +241,6 @@ Received by the client via `RecvAreaServerMap` (`src/network/transport/AreaServe
 ### `struct rsBLESS_CASTLE` (`src/server/onserver.h:260`)
 
 Server state for Bless Castle siege events. Notable fields: `CastleMode`, `dwMasterClan`, `dwBattleOverTime`, `Tax`, `BlessCastleSetup`. Extern declared at `src/server/onserver.h:293` (`extern rsBLESS_CASTLE rsBlessCastle;`).
-
-### OpenLive packet structures (`src/server/openlive.h`)
-
-```cpp
-typedef struct _gamedate {
-    char UserID[30];     // account ID
-    char GPCode[16];     // GP code string
-    char DisuseDay[30];  // expiry date string
-    char UsePeriod[30];  // use period string
-    char Guid[50];       // GUID
-    char PCRno[14];      // PC-bang record number
-} gamedate;
-
-typedef struct _PACKET {
-    int size;
-    int code;            // always smTRANSCODE_OPENLIVE = 0x38000000
-    int OpenLiveCode;    // billing sub-command (1, 2, 100428, 100418, 100438)
-    gamedate jungdata;
-} PACKET;
-
-typedef struct _RPACKET {
-    int size;
-    int code;            // 0 = fail, 1 = success
-    char UserID[30];
-} RPACKET;
-```
 
 ---
 
@@ -408,7 +381,6 @@ RecvPacket (smwsock layer) --> game packet dispatch
                smTRANSCODE_ATTACKDATA (combat),
                smTRANSCODE_THROWITEM (drop item),
                smTRANSCODE_COMMAND_* (skill use, NPC interaction),
-               smTRANSCODE_OPENLIVE (billing server protocol, line 25533),
                ... hundreds of cases ...
 
 TCP close
@@ -440,23 +412,6 @@ The `AreaServerMode` flag (global in `src/network/transport/AreaServer.cpp:23`, 
 
 ---
 
-## OpenLive Billing Protocol (`src/server/openlive.cpp`)
-
-The billing server is a separate process that connects to the game server and sends `PACKET` structures with `code = smTRANSCODE_OPENLIVE = 0x38000000` (dispatched at `OnSever.cpp:25533`).
-
-`RecvOpenLivePacket` (`openlive.cpp:28`) switches on `lpPacket->OpenLiveCode`:
-
-| `OpenLiveCode` | Action |
-|----------------|--------|
-| `1` | Looks up `rsPLAYINFO` by `UserID` (using `GetSpeedSum` hash then `lstrcmpi`). Writes `GpCode`, `szGuid`, `DisuseDay`, `UsePeriod`, `GpType`, `Bl_RNo`, `dwPeriodTime` into the slot. Calls `bSql_GetGPCode` to resolve the GP code. Calls `srDisplayBillingTime`. Replies with `RPACKET {code=1, UserID=...}`. |
-| `2` | Calls `bSql_ChangeUserIdGpCodeGame(PCRno)` — dequeues a pending "change account" request (billing account change flow). Replies with `RPACKET {code=1}`. |
-| `100428` | Admin: requires magic `UserID == "720417"`. Sets `rsServerConfig.AdminIP[0] = 0xFFFFFFFF` (allow all IPs as admin). |
-| `100418` | Admin: requires magic `UserID == "720417"`. Adds an IP range to `rsServerConfig.AdminIP` using `DisuseDay` as IP start and `UsePeriod` as IP end (both passed through `GetSwapIPCode`). |
-| `100438` | Admin: requires magic `UserID == "720417"`. If `lpsmSock->szIPAddr == lpPacket->jungdata.DisuseDay` (calling IP matches), triggers `rsShutDown()` — initiates server shutdown. |
-
-**Authentication flow**: The "OpenLive code 2" path simply calls `bSql_ChangeUserIdGpCodeGame(PCRno)` and replies success. There is no further handshake — the billing server is trusted by IP. Admin operations (codes 100428, 100418, 100438) all require the magic user ID `720417`; this acts as a shared secret. The full billing authentication flow (initial connection, credential exchange) is handled by the billing server software itself, not documented in this source tree.
-
----
 
 ## Client function-checksum challenge (removed)
 

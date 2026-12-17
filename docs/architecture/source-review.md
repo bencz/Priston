@@ -167,8 +167,6 @@ No JSON: todos os candidatos a funções, linhas, hashes, sinais e justificativa
 | [src/Server/database/SqliteDatabase.cpp](../../src/Server/database/SqliteDatabase.cpp) | 168 | active | Execute @ 47 (99) | 0 / 0 / 0 | retain-until-evidence |
 | [src/Server/gameSQL.cpp](../../src/Server/gameSQL.cpp) | 49 | active | ACCOUNTDB::LogOn @ 30 (7) | 0 / 0 / 0 | retain-until-evidence |
 | [src/Server/onserver.h](../../src/Server/onserver.h) | 502 | header-not-translation-unit | — | 0 / 0 / 0 | contract-header |
-| [src/Server/openlive.cpp](../../src/Server/openlive.cpp) | 144 | active | RecvOpenLivePacket @ 41 (103) | 0 / 0 / 0 | retain-until-evidence |
-| [src/Server/openlive.h](../../src/Server/openlive.h) | 35 | header-not-translation-unit | — | 0 / 0 / 0 | contract-header |
 | [src/Server/serverlog.h](../../src/Server/serverlog.h) | 167 | header-not-translation-unit | — | 0 / 0 / 0 | contract-header |
 | [src/Server/svrEventGame.h](../../src/Server/svrEventGame.h) | 217 | header-not-translation-unit | rsEventGame_State_Init @ 105 (112) | 0 / 0 / 1 | contract-header |
 | [src/Server/svrEventSpawn.cpp](../../src/Server/svrEventSpawn.cpp) | 525 | active | rsEVENT_SPAWN::Order @ 393 (81) | 0 / 0 / 0 | retain-until-evidence |
@@ -352,8 +350,6 @@ No JSON: todos os candidatos a funções, linhas, hashes, sinais e justificativa
 | [src/game/skills/tempskron/mechanician/MechanicianSkills.h](../../src/game/skills/tempskron/mechanician/MechanicianSkills.h) | 18 | header-not-translation-unit | — | 0 / 0 / 0 | contract-header |
 | [src/game/skills/tempskron/pikeman/PikemanSkills.cpp](../../src/game/skills/tempskron/pikeman/PikemanSkills.cpp) | 396 | active | F_Jumping_Crash @ 119 (55) | 0 / 0 / 0 | retain-until-evidence |
 | [src/game/skills/tempskron/pikeman/PikemanSkills.h](../../src/game/skills/tempskron/pikeman/PikemanSkills.h) | 18 | header-not-translation-unit | — | 0 / 0 / 0 | contract-header |
-| [src/game/social/chat/CurseFilter.cpp](../../src/game/social/chat/CurseFilter.cpp) | 448 | active | ConvertStringTHAI @ 336 (68) | 0 / 0 / 0 | retain-until-evidence |
-| [src/game/social/chat/CurseFilter.h](../../src/game/social/chat/CurseFilter.h) | 29 | header-not-translation-unit | — | 0 / 0 / 0 | contract-header |
 | [src/game/social/clan/ActorClan.cpp](../../src/game/social/clan/ActorClan.cpp) | 76 | active | UpdateCastleMasterClan @ 48 (17) | 0 / 0 / 0 | retain-until-evidence |
 | [src/game/social/clan/BMPsmooth.cpp](../../src/game/social/clan/BMPsmooth.cpp) | 194 | active | bmpSAVE @ 93 (102) | 0 / 0 / 0 | retain-until-evidence |
 | [src/game/social/clan/BMPsmooth.h](../../src/game/social/clan/BMPsmooth.h) | 9 | header-not-translation-unit | — | 0 / 0 / 0 | contract-header |

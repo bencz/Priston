@@ -142,7 +142,6 @@ All opcodes are 32-bit hex constants defined in `src/network/protocol/smPacket.h
 
 | High 16 bits | Range example | Namespace |
 |---|---|---|
-| `0x3800` | `0x38000000` | OpenLive billing handshake |
 | `0x4840` | `0x48400000` | System broadcast |
 | `0x4847` | `0x48470000–0x4847FFFF` | Core game protocol (connection, chat, movement, combat, items) |
 | `0x4848` | `0x48480000–` | Trade recording |

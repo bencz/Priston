@@ -33,7 +33,6 @@ This document provides a complete high-level map of the PTClassic codebase. The 
 | `src/server/gameSQL.cpp` / `src/server/DllServer.cpp` | SQL logging thread, `PristonSQLDll.dll` integration |
 | `src/server/Svr_Damge.cpp` | Server-authoritative damage calculation |
 | `src/server/PartySever.cpp` | Party management on server |
-| `src/server/openlive.cpp` | Live player-list management |
 | `src/network/transport/AreaServer.h` / `src/network/transport/AreaServer.cpp` | Client-side AreaServer connection and control thread (`AreaServer_ControlThread`) |
 | `smd3d.h` (removed) | Mega-include header for the 3D engine subsystem |
 | `smDsx.h` (removed) | `RenderDevice` class (DirectDraw4 + Direct3D Immediate Mode) |
@@ -229,7 +228,7 @@ WinMain()                           src/app/WinMain.cpp:353
       [On WM_QUIT] → rsSaveCastleInfo(), CloseBindSock(), RemoveAll()
 ```
 
-The server's receive dispatch is a large `switch(code)` on `smTRANSCODE_*` values throughout `src/server/OnSever.cpp`. The server creates separate worker threads for connected clients. Monster spawning runs in `STG_AREA::Main` (`OnSever.cpp`), party logic via `PartySever`, and player-list broadcast via `openlive`.
+The server's receive dispatch is a large `switch(code)` on `smTRANSCODE_*` values throughout `src/server/OnSever.cpp`. The server creates separate worker threads for connected clients. Monster spawning runs in `STG_AREA::Main` (`OnSever.cpp`), and party logic via `PartySever`.
 
 ### InitLogSql
 
@@ -320,7 +319,6 @@ The packet protocol uses 4-byte opcodes (`smTRANSCODE_*` in `src/network/protoco
 
 | Opcode range | Domain |
 |---|---|
-| `0x38000000+` | OpenLive (billing/session control) |
 | `0x48400000+` | System/connection packets |
 | `0x48470000+` | Core game (move, attack, chat, item, party, warehouse…) |
 | `0x5032xxxx` | Extended game packets (DataServer-routed: crafting, aging, skills, quests, clan…) |
