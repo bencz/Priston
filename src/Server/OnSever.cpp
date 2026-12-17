@@ -20017,6 +20017,54 @@ static bool TerminateClientChat( char *packet , DWORD size )
 	return lstrlen( packet+8 )<200;
 }
 
+// A handler reads its packet's struct whole: the bytes past what the client sent read as zero, and every text field
+// a handler copies ends inside its field.
+void rsSanitizeClientPacket( DWORD code , char *buff , DWORD size , DWORD capacity )
+{
+	if ( size<capacity ) ZeroMemory( buff+size , capacity-size );
+
+	switch( code ) {
+	case smTRANSCODE_GETRECORDDATA:
+	case smTRANSCODE_CHECKIP:
+		{
+			smTRANS_CHAR_COMMAND *packet = (smTRANS_CHAR_COMMAND *)buff;
+			packet->szName[sizeof(packet->szName)-1] = 0;
+		}
+		break;
+	case smTRANSCODE_ID_GETUSERINFO:
+	case smTRANSCODE_INSRECORDDATA:
+	case smTRANSCODE_DELRECORDDATA:
+	case smTRANSCODE_ISRECORDDATA:
+	case smTRANSCODE_CLAN_SERVICE:
+	case smTRANSCODE_USER_ID:
+		{
+			smTRANS_CHAR_COMMAND2 *packet = (smTRANS_CHAR_COMMAND2 *)buff;
+			packet->szId[sizeof(packet->szId)-1] = 0;
+			packet->szName[sizeof(packet->szName)-1] = 0;
+		}
+		break;
+	case smTRANSCODE_ADD_NPC:
+	case smTRANSCODE_DEL_NPC:
+	case smTRANSCODE_PLAYERINFO:
+	case smTRANSCODE_PLAYERINFO2:
+		{
+			smTRNAS_PLAYERINFO *packet = (smTRNAS_PLAYERINFO *)buff;
+			packet->smCharInfo.szName[sizeof(packet->smCharInfo.szName)-1] = 0;
+			packet->smCharInfo.szModelName[sizeof(packet->smCharInfo.szModelName)-1] = 0;
+			packet->smCharInfo.szModelName2[sizeof(packet->smCharInfo.szModelName2)-1] = 0;
+		}
+		break;
+	case smTRANSCODE_ITEMDOC:
+	case smTRANSCODE_OPEN_MYSHOP:
+	case smTRANSCODE_REC_ADMIN_COMMAND:
+		{
+			TRANS_CHATMESSAGE *packet = (TRANS_CHATMESSAGE *)buff;
+			packet->szMessage[sizeof(packet->szMessage)-1] = 0;
+		}
+		break;
+	}
+}
+
 int RecvMessage( smTHREADSOCK *SockInfo )
 {
 
@@ -20167,6 +20215,8 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 		Log::getInstance()->output( LOG_ERROR, "Refused a server packet a client sent (%s, 0x%08X)", lpPlayInfo->szID, dwTransCode );
 		goto quit;
 	}
+
+	rsSanitizeClientPacket( dwTransCode , SockInfo->Buff , dwTransSize , sizeof(SockInfo->Buff) );
 
 	//디버그용 ( 임시 )
 	if ( LoginServer )

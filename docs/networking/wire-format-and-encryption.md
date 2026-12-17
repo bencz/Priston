@@ -711,12 +711,21 @@ Network OS event (FD_READ)
                           → rate-limit check (§9)
                           → decrypt if ENCODE_PACKET (§6)
                           → anti-replay check (§8)
+                          → relay signature / ServerOnly refusal
+                          → rsSanitizeClientPacket (below)
                           → switch(dwTransCode) — big opcode dispatch
                           → LeaveCriticalSection / goto quit
 ```
 
 `lpsmSock->ExtData1` is cast to `rsPLAYINFO *` to look up per-player state
 (`src/Server/OnSever.cpp`).
+
+`rsSanitizeClientPacket` runs before the dispatch: it zeroes the receive buffer past the packet's size, so a
+handler that reads its struct whole reads zero for the bytes a short packet did not send (never the previous
+packet's), and ends the text fields handlers copy with `lstrcpy`: `szId`/`szName` of the account and character
+commands (`ID_GETUSERINFO`, `INSRECORDDATA`, `DELRECORDDATA`, `ISRECORDDATA`, `CLAN_SERVICE`, `USER_ID`,
+`GETRECORDDATA`, `CHECKIP`), the character names of the player reports (`PLAYERINFO`, `PLAYERINFO2`, `ADD_NPC`,
+`DEL_NPC`) and `szMessage` of `ITEMDOC`, `OPEN_MYSHOP` and `REC_ADMIN_COMMAND`.
 
 ---
 

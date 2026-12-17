@@ -4613,6 +4613,7 @@ int rsSaveRecData( TRANS_RECORD_DATA *lpTransRecordData , rsPLAYINFO *lpPlayInfo
 			sRecDataBuff[sRecDataBuffCount].dwConnectCount  = 0;
 		}
 
+		lpTransRecordData->smCharInfo.szName[sizeof(lpTransRecordData->smCharInfo.szName)-1] = 0;
 		lstrcpy( sRecDataBuff[sRecDataBuffCount].szName , lpTransRecordData->smCharInfo.szName );
 
 		lstrcpy( sRecDataBuff[sRecDataBuffCount].szFileName , szFileName );

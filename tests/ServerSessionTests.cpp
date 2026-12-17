@@ -11,6 +11,7 @@
 #include "app/config/fileread.h"
 #include "Server/Gamesql.h"
 
+#include <algorithm>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -19,6 +20,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 namespace
 {
@@ -435,6 +437,32 @@ void TestAdministration()
     Require(rsAdminAuthorized(byAddress.get()), "an administrator address was refused");
 }
 
+void TestPacketSanitizer()
+{
+    std::vector<char> buffer(smSOCKBUFF_SIZE + 256, 'x');
+    auto* login = reinterpret_cast<smTRANS_CHAR_COMMAND2*>(buffer.data());
+    login->size = sizeof(smTRANS_CHAR_COMMAND2);
+    login->code = smTRANSCODE_ID_GETUSERINFO;
+    rsSanitizeClientPacket(login->code, buffer.data(), login->size, static_cast<DWORD>(buffer.size()));
+    Require(std::strlen(login->szId) == sizeof(login->szId) - 1 && std::strlen(login->szName) == sizeof(login->szName) - 1,
+        "an unterminated account name ran past its field");
+    Require(std::all_of(buffer.begin() + sizeof(smTRANS_CHAR_COMMAND2), buffer.end(), [](char c) { return c == 0; }),
+        "the bytes past a packet kept the previous packet's contents");
+
+    std::fill(buffer.begin(), buffer.end(), 'y');
+    auto* player = reinterpret_cast<smTRNAS_PLAYERINFO*>(buffer.data());
+    rsSanitizeClientPacket(smTRANSCODE_PLAYERINFO, buffer.data(), sizeof(smTRNAS_PLAYERINFO), static_cast<DWORD>(buffer.size()));
+    Require(std::strlen(player->smCharInfo.szName) < sizeof(player->smCharInfo.szName) &&
+            std::strlen(player->smCharInfo.szModelName) < sizeof(player->smCharInfo.szModelName) &&
+            std::strlen(player->smCharInfo.szModelName2) < sizeof(player->smCharInfo.szModelName2),
+        "a player report's names ran past their fields");
+
+    std::fill(buffer.begin(), buffer.end(), 'z');
+    rsSanitizeClientPacket(smTRANSCODE_ITEMDOC, buffer.data(), 12, static_cast<DWORD>(buffer.size()));
+    auto* message = reinterpret_cast<TRANS_CHATMESSAGE*>(buffer.data());
+    Require(message->dwObjectSerial == 0 && message->szMessage[0] == 0, "a short packet's missing fields read old bytes");
+}
+
 void TestClientDebugLines()
 {
     Saved<smCONFIG> savedClient(smConfig);
@@ -463,6 +491,7 @@ int RunServerSessionTests()
 {
     TestAdministration();
     TestClientDebugLines();
+    TestPacketSanitizer();
     TestReconnect();
     TestLevelReports();
     TestSoulStoneWithoutMonster();

@@ -499,6 +499,8 @@ int rsAcceptedLevel( rsPLAYINFO *lpPlayInfo , int Level );
 int rsAdminAuthorized( const rsPLAYINFO *lpPlayInfo );
 int rsGrantAdminMode( rsPLAYINFO *lpPlayInfo );
 int rsCheckAdminPlayer( rsPLAYINFO *lpPlayInfo );
+// Zeroes a received buffer past the packet's size and ends the text fields its handler copies.
+void rsSanitizeClientPacket( DWORD code , char *buff , DWORD size , DWORD capacity );
 // The warp that sends a player standing in a field their level does not open to their start town; false when the
 // field opens (or the player is an administrator).
 bool rsFieldEntryWarp( const rsPLAYINFO &player , int field , smTRANS_COMMAND &warp );
