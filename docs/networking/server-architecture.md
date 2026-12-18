@@ -573,7 +573,8 @@ a start deletes every `.bur` file, so a restart clears the list.
 entry whose file was deleted: deleting `BlackUser\<id>.bur` unblocks the
 account without a restart. While listed, `LogAccountThreadProc` refuses the ID
 with `smTRANSCODE_FAILCONNECT` `WParam = 0` (shown as "cannot connect") unless
-the connection comes from an admin IP (`OnSever.cpp:26593`).
+the connection comes from an admin IP; the password is checked first, and a wrong
+one is answered -2 as for any account.
 
 The character save (`smTRANSCODE_RECORDDATA`) reports only a detected crack
 (`CrackWarning`, code 2000, `OnSever.cpp:21705`). It does not check character

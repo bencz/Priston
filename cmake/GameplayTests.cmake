@@ -178,6 +178,7 @@ if(TARGET PristonServer)
         "${PROJECT_SOURCE_DIR}/tests/ServerSessionTests.cpp"
         "${PROJECT_SOURCE_DIR}/tests/ServerTickTests.cpp"
         "${PROJECT_SOURCE_DIR}/tests/TransportTests.cpp"
+        "${PROJECT_SOURCE_DIR}/tests/LoginVerificationTests.cpp"
         "${PROJECT_SOURCE_DIR}/tests/AssassinSkillServerTests.cpp"
         "${PROJECT_SOURCE_DIR}/tests/ShamanSkillServerTests.cpp"
         "${PROJECT_SOURCE_DIR}/tests/SkillLevelServerTests.cpp"
@@ -228,6 +229,10 @@ if(TARGET PristonServer)
     add_test(NAME transport-server COMMAND PristonServerItemUseTests --transport-server)
     set_tests_properties(transport-server PROPERTIES
         WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 120)
+    file(MAKE_DIRECTORY "${PROJECT_BINARY_DIR}/tests/login-verification")
+    add_test(NAME login-verification COMMAND PristonServerItemUseTests --login-verification)
+    set_tests_properties(login-verification PROPERTIES
+        WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/login-verification" TIMEOUT 120)
     add_test(NAME server-tick COMMAND PristonServerItemUseTests --server-tick)
     set_tests_properties(server-tick PROPERTIES WORKING_DIRECTORY "${PRISTON_TEST_SERVER_DIR}" TIMEOUT 300)
     add_test(NAME server-sessions COMMAND PristonServerItemUseTests --sessions)

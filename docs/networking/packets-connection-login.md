@@ -326,20 +326,30 @@ TransServerList.size = sizeof(TRANS_SERVER_LIST) -
 |---|---|---|---|
 | `ID_GETUSERINFO` case, `OnSever.cpp:22362` | 1 | `Send` (plain) | `Disable_LogIn2` |
 | `ID_GETUSERINFO` case, `OnSever.cpp:22374` | 1 | `Send` (plain) | `rsLogAccount` could not queue the request (queue of 64 full, worker missing) |
-| `LogAccountThreadProc`, `OnSever.cpp:26806–26816` | 2 | `Send2` (encrypted envelope) | account verification failed, `WParam = cbCnt` |
+| `LogAccountThreadProc`, `OnSever.cpp` | 2 | `Send2` (encrypted envelope) | account verification failed, `WParam = cbCnt` (-1 is sent as -2) |
 
-**`cbCnt` values from the account worker:**
+**`cbCnt` values from the account workers:**
 
 | WParam | Cause | Evidence |
 |---|---|---|
-| 0 | ID is on the temporary login block list (unless the connection is an admin IP), or the IP is disabled | `OnSever.cpp:26593`, `26685` |
-| -1 | unknown account (or ID longer than 32 bytes) | `AuthenticateGameAccount`, `Server/database/GameDatabase.cpp:123` |
-| -2 | wrong password | same |
-| -3 | account blocked or disabled; `ForeverBlockMode` block file | same; `OnSever.cpp` `rsCheckBlockUserFile` |
+| 0 | right password for an ID on the temporary login block list (unless the connection is an admin IP), or the IP is disabled | `OnSever.cpp` `rsCheckBackListID`, `rsCheckDisableIP` |
+| -2 | wrong password, or unknown account (or ID longer than 32 bytes): `AuthenticateGameAccount` returns -1 for an unknown ID, and the worker sends it as -2 | `AuthenticateGameAccount`, `Server/database/GameDatabase.cpp` |
+| -3 | right password for an account blocked or disabled, or listed by a `ForeverBlockMode` block file | same; `OnSever.cpp` `rsCheckBlockUserFile` |
 | -4 | another session with the same ID still has a socket and received a packet within 60 s (older sessions are disconnected first) | `OnSever.cpp:26700–26716` |
 
 The temporary block list is described in
 [Temporary login block](server-architecture.md#temporary-login-block).
+
+Every request runs the password check, unknown and blocked IDs included: an unknown ID is checked against a hash no
+password matches (`UnknownAccountHash`), so it takes the same 600,000-round PBKDF2 as a wrong password, and a wrong
+password on a blocked ID is answered -2. Neither the answer nor its time tells whether an ID exists or is blocked;
+before, an unknown ID was answered at once and with its own code. The checks run on several workers
+(`rsLogAccountThreadCount`: half the cores, 2 to 16), started with the first request; each takes one queued request
+for each counted wake, so concurrent logins wait one check (about 140 ms) instead of the queue's. The import of
+characters from another server (`ImportTTServerUser`) runs one at a time. `login-verification`
+(`PristonServerItemUseTests --login-verification`) times an unknown ID against a wrong password, sends nine logins
+through `rsLogAccount` and requires each answer (the right password's character list, -2 for the rest) in less
+than 0.7 of the time one worker would take (8 workers: 9 logins in about 330 ms).
 
 **Client action:** `HoRecvMessage` (`app/HoLinkHeader.cpp:194`) stores the reply
 by value. Encrypted replies are decoded into a `smTHREADSOCK` on the stack of
@@ -350,7 +360,7 @@ and character-command replies are all copied (`KeepReceivedPacket`,
 rest and bounds the character and server counts and every string to their
 array sizes. `HoOpening::Main` (`presentation/ui/login/HoOpening.cpp:1717–1767`)
 closes the connection and maps `WParam` to a message: 0 → `ERROR_CONNECT`,
--1 → `ERROR_NO_ACCOUNT`, -2 → `ERROR_NO_PASSWORD`, -3 → `ERROR_NO_BETA_TESTER`,
+-1 → `ERROR_NO_ACCOUNT`, -2 → `ERROR_NO_PASSWORD` ("Incorrect ID or password"), -3 → `ERROR_NO_BETA_TESTER`,
 -4 → `ERROR_NO_ACCOUNT_IN`, -5, -6, -8, -12, -13, -16 to -19, -23 and -24 to
 their messages, and any other value to `ERROR_CONNECT`. A refusal therefore
 always ends the attempt with a message; the login is retried only by a new

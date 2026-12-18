@@ -3,7 +3,7 @@
 char *HoTextLoginMessage[20] =  {"Establishing Connection....",
 				"Unable to connect to server",
 				"    Please re-enter your ID   ",
-				" Please re-enter your password  ",
+				"   Incorrect ID or password   ",
 				"Blocked ID, please contact Pristontale support",
 				"  ID is already logged in  ",
 				"  Version does not match   ",

@@ -280,6 +280,7 @@ int RunTierFiveSkillServerTests();
 int RunCombatRulesTests();
 int RunServerTickTests(bool benchmark);
 int RunTransportServerTests();
+int RunLoginVerificationTests();
 
 int main(int argc, char** argv)
 {
@@ -287,6 +288,8 @@ int main(int argc, char** argv)
     try {
         if (argc == 2 && std::string(argv[1]) == "--transport-server")
             return RunTransportServerTests();
+        if (argc == 2 && std::string(argv[1]) == "--login-verification")
+            return RunLoginVerificationTests();
         if (argc >= 2 && std::string(argv[1]) == "--server-tick")
             return RunServerTickTests(argc == 3 && std::string(argv[2]) == "--benchmark");
         if (argc == 2 && std::string(argv[1]) == "--shaman-skills")

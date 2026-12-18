@@ -56,6 +56,18 @@ bool VerifyPassword(const std::string& password, const std::string& encoded)
     for (std::size_t i = 0; i < stored.size(); ++i) difference = difference | (stored[i] ^ derived[i]);
     return difference == 0;
 }
+// An unknown ID is checked against a hash no password matches, so its answer takes as long as a wrong password's.
+const std::string& UnknownAccountHash()
+{
+    static const std::string hash = [] {
+        std::array<std::uint8_t, 16> salt{};
+        std::array<std::uint8_t, 32> derived{};
+        Platform::RandomBytes(salt.data(), salt.size());
+        Platform::RandomBytes(derived.data(), derived.size());
+        return PasswordPrefix + std::to_string(PasswordIterations) + "$" + Hex(salt) + "$" + Hex(derived);
+    }();
+    return hash;
+}
 std::mutex locationMutex;
 std::string configuredLocation;
 }
@@ -136,7 +148,11 @@ int AuthenticateGameAccount(const std::string& id, const std::string& password, 
     if (password.size() > 255) return -2;
     auto database = OpenGameDatabase();
     const auto account = AccountRepository(*database).Find(id);
-    if (!account) return -1;
+    if (!account)
+    {
+        VerifyPassword(password, UnknownAccountHash());
+        return -1;
+    }
     if (!VerifyPassword(password, account->passwordHash)) return -2;
     if (account->blocked || (requireEnabled && !account->enabled)) return -3;
     AccountRepository(*database).RecordLogin(account->id, static_cast<std::int64_t>(std::time(nullptr)));

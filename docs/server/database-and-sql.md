@@ -160,7 +160,7 @@ current iteration count.
 | Result | Meaning |
 |---|---|
 | 1 | Account exists, password verified, not blocked, enabled if required; records last_login_at using epoch seconds |
-| -1 | Empty/over-32-byte ID or account not found |
+| -1 | Empty/over-32-byte ID or account not found (an unknown ID is checked against a hash no password matches, taking as long as a wrong password) |
 | -2 | Password over 255 bytes or hash/password verification failure |
 | -3 | Correct credentials but blocked, or disabled when requireEnabled is true |
 | Exception | Database connection/schema/query failure, invalid text, malformed stored timestamps, or crypto failure |
@@ -739,7 +739,7 @@ I/O from the game loop, and the connection-lifetime model.
 | `src/server/PristonSQLDll.h` | `__declspec(dllimport)` declarations for the four `PristonSQLDll.lib` entry points: `SQLLoginProcess`, `SQLAddCharProcess`, `SQLDelCharProcess`, `SQLLogoutProcess`. |
 | `src/server/DllServer.cpp` | The real billing I/O engine. Defines `BILL_SQL` class (wraps external DLL function pointers), `LoadLogSqlDLL()`, three worker threads (`LogSqlDataThreadProc`, `LogItemDataThreadProc`, `LogEventDataThreadProc`), and three lock-free ring-buffer queues. The global `BillSql` instance. |
 | `src/server/DllServer.h` | Public API for `DllServer.cpp`: event code `#define`s (`LOG_SQL_*`, `BILLING_SQL_*`, `GAMELOG_SQL_*`, `CLAN_*`, `EGT_*`), queue/stat accessors, `LogITEM_QUE`, `LogEVENT_QUE`. |
-| `src/server/OnSever.cpp` | Login thread (`LogOnThread`), logout handling. `Record_BillingLogFile()` (`src/server/OnSever.cpp:29403`) writes flat billing log files. |
+| `src/server/OnSever.cpp` | Login workers (`LogAccountThreadProc`), logout handling. `Record_BillingLogFile()` (`src/server/OnSever.cpp:29403`) writes flat billing log files. |
 | `src/app/config/fileread.cpp:1234` | Global `ODBC_CONFIG Odbc_Config` definition. `SetOdbcConfig()` at line 2453 parses `*ODBC_NAME`, `*ODBC_ACCOUNT`, `*ODBC_PASSWORD` etc. from `hotuk_server.ini`. |
 | `src/persistence/characters/record.cpp` | All file-based character persistence: `rsRECORD_DBASE` class, `RecDataThreadProc` async save thread, `rsInitDataBase()`, `rsCloseDataBase()`, path helpers. |
 | `src/persistence/characters/record.h` | Data structures: `TRANS_RECORD_DATA`, `sGAME_SAVE_INFO`, `RECORD_SKILL`, `sQUEST_INFO`, `rsRECORD_DBASE`. |
@@ -1108,7 +1108,7 @@ CLIENT sends login packet
         |
 SERVER receives → pushes LOGACCOUNT_INFO to logon queue
         |
-LogOnThread (OnSever.cpp)
+LogAccountThreadProc workers (OnSever.cpp; rsLogAccountThreadCount: half the cores, 2 to 16)
     switch(UseDLL_Code):
       LOAD_DLL_URS  → bUrs_LoginIP(ID, PW, IP)
                         → calls URSLoginIP() from URSLogin.DLL  (synchronous, no cSqlSection)

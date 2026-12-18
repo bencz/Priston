@@ -12,9 +12,11 @@
 #include <algorithm>
 #include <climits>
 #include <cstdlib>
+#include <atomic>
 #include <condition_variable>
 #include <memory>
 #include <mutex>
+#include <thread>
 #include <random>
 #include <string>
 #include <unordered_map>
@@ -150,13 +152,9 @@ char *srMsg_ThanksPolling;
 char	*finehack_message = "http://info.pristontale.com/blackWarning/warning.php?id=%s&name=%s";
 
 //////////디버깅 /////////////
-int LogOnThread_Count;
-int	LogOnThread_Process;
-int LogOnThread_ProcessTime;
-int LogOnThread_Sucess;
-
-char	szLastLogInID[64];
-int		LastLogInResult = 0;
+std::atomic<int> LogOnThread_Count{0};
+std::atomic<int> LogOnThread_Sucess{0};
+int LogOnThread_Total = 0;
 
 //세팅파일 다시 설정
 int rsRefreshConfig();
@@ -24484,10 +24482,9 @@ void DisplayMessage()
 			else {
 
 					//wsprintf( szMessageBuff, "Data Server Mode\r\nBuffer State : %d" ,cnt );
-					wsprintf( szMessageBuff, "[Login Server]\r\nUsers : %d\r\nLogin Failed: %d\r\nLogin Thread: %d/%d Proc(%d) DLL_Code(%d)\r\nLast Login: %s (%d)\r\nLogin Que: %d\r\nLogQue Using: %d\r\nLogQue Process: %d/ Avg(%d) Max(%d)\r\nLogQue Failed: %d\r\nItem Log: Using(%d) Failed(%d)\r\nEvent Log: Using(%d) Failed(%d)\r\n",
+					wsprintf( szMessageBuff, "[Login Server]\r\nUsers : %d\r\nLogin Failed: %d\r\nLogin Threads: %d Done(%d/%d) DLL_Code(%d)\r\nLogin Que: %d\r\nLogQue Using: %d\r\nLogQue Process: %d/ Avg(%d) Max(%d)\r\nLogQue Failed: %d\r\nItem Log: Using(%d) Failed(%d)\r\nEvent Log: Using(%d) Failed(%d)\r\n",
 					cnt ,srLogFailedCount ,
-					LogOnThread_Sucess,LogOnThread_Count,LogOnThread_Process,UseDLL_Code,
-					szLastLogInID ,	LastLogInResult,
+					LogOnThread_Total,LogOnThread_Sucess.load(),LogOnThread_Count.load(),UseDLL_Code,
 					rsGetLogOnQueCount(),
 					b_SqlGetQueSize(), pCnt , pAvgTime , pTimeMax ,
 					b_SqlGetLossCount(),
@@ -25455,32 +25452,49 @@ struct LOGACCOUNT_INFO {
 
 LOGACCOUNT_INFO	aLogAccount;
 
-HANDLE hLogAccountThread = 0;
-DWORD dwLogAccountThreadId = 0;
 
 namespace
 {
-// Requests are queued under cSerSection. The flag keeps a wake that arrives
-// before the worker waits; SuspendThread/ResumeThread lost it.
-std::mutex logAccountWakeMutex;
-std::condition_variable logAccountWake;
-bool logAccountWakePending = false;
+// Requests are queued under cSerSection; one wake is counted per request, so
+// each waiting worker takes one and a wake that comes before the wait is kept.
+// Never destroyed: the workers wait on it until the process ends.
+struct LogAccountWakes {
+	std::mutex mutex;
+	std::condition_variable wake;
+	int pending = 0;
+};
+LogAccountWakes &LogAccountWake()
+{
+	static LogAccountWakes *wakes = new LogAccountWakes;
+	return *wakes;
+}
+std::mutex ttImportMutex;
 
 void WakeLogAccountWorker()
 {
+	LogAccountWakes &wakes = LogAccountWake();
 	{
-		std::lock_guard<std::mutex> lock( logAccountWakeMutex );
-		logAccountWakePending = true;
+		std::lock_guard<std::mutex> lock( wakes.mutex );
+		++wakes.pending;
 	}
-	logAccountWake.notify_one();
+	wakes.wake.notify_one();
 }
 
 void WaitLogAccountWork()
 {
-	std::unique_lock<std::mutex> lock( logAccountWakeMutex );
-	logAccountWake.wait( lock , [] { return logAccountWakePending; } );
-	logAccountWakePending = false;
+	LogAccountWakes &wakes = LogAccountWake();
+	std::unique_lock<std::mutex> lock( wakes.mutex );
+	wakes.wake.wait( lock , [&wakes] { return wakes.pending>0; } );
+	--wakes.pending;
 }
+}
+
+// Each password check is a 600,000-round PBKDF2 (about a fifth of a second of one core): the
+// checks run side by side, half the cores and at least two.
+int rsLogAccountThreadCount()
+{
+	const unsigned cores = std::thread::hardware_concurrency();
+	return (std::clamp)( static_cast<int>( cores/2 ) , 2 , 16 );
 }
 
 #define LOG_ACCOUNT_QUE_MAX		64
@@ -25632,7 +25646,6 @@ DWORD WINAPI LogAccountThreadProc( void *pInfo )
 	char	szGuid[128];		//로그인 식별자
 	char	szGPCode[16];		//상품코드
 	char	szPG[16];			//상품 타입
-	char	szTempID[64];		//ID 임시저장
 	time_t	DisuseDay;			//종료 날짜
 	int		UsePeriod;			//남은시간 초
 	int		Bl_RNo;				//PC방 사용 플랙
@@ -25641,21 +25654,14 @@ DWORD WINAPI LogAccountThreadProc( void *pInfo )
 
 	int		LogOnFlag;			//로그온 플랙
 	int		LogOnSucess;		//로그인 성공
+	BOOL	blacklisted;
+	BOOL	foreverBlocked;
 
 	DWORD	dwPeriodTime2;		//숨겨진 빌링 종료시간
 
 	DWORD	dwIPRecordTime = 0;
 
 	char	szServerID[32];		//불러올 계정의 서버ID
-
-
-
-	LogOnThread_Count = 0;
-	LogOnThread_Process = 0;
-	LogOnThread_ProcessTime = 0;
-	LogOnThread_Sucess = 0;
-	szLastLogInID[0] = 0;
-	LastLogInResult = 0;
 
 
 /*
@@ -25674,8 +25680,6 @@ DWORD WINAPI LogAccountThreadProc( void *pInfo )
 	while(1) {
 		LogOnThread_Count++;
 
-		LogOnThread_Process = 1;
-		LogOnThread_ProcessTime = dwPlayServTime;
 
 		if ( !LogAccount ) {
 			WaitLogAccountWork();
@@ -25696,11 +25700,10 @@ DWORD WINAPI LogAccountThreadProc( void *pInfo )
 			continue;
 		}
 
-		LogOnThread_Process = 2;
-		LogOnThread_ProcessTime = dwPlayServTime;
-
 
 		LogOnFlag = FALSE;
+		blacklisted = FALSE;
+		foreverBlocked = FALSE;
 		LogOnSucess = FALSE;
 		dwPeriodTime2 = 0;
 		szServerID[0] = 0;
@@ -25714,33 +25717,9 @@ DWORD WINAPI LogAccountThreadProc( void *pInfo )
 			goto skip1;
 		}
 
-		if ( rsCheckBackListID( LogAccount->szID )!=NULL && !LogAccount->lpPlayInfo->AdminIP ) {
-			LeaveCriticalSection( &cSerSection );			//크리티칼 섹션 해제
-			val = 0;
-			goto skip1;
-		}
-
-		if ( rsServerConfig.ForeverBlockMode ) {
-			if ( rsCheckBlockUserFile( LogAccount->szID )==TRUE ) {
-				//영구 블럭된 유저
-				LeaveCriticalSection( &cSerSection );			//크리티칼 섹션 해제
-				val = -3;
-				goto skip1;
-			}
-		}
-/*
-		//접근 금지 IP 확인
-		if ( LogAccount->lpPlayInfo && LogAccount->lpPlayInfo->lpsmSock && 
-			rsCheckMaskIP( LogAccount->lpPlayInfo->lpsmSock->acc_sin.sin_addr.S_un.S_addr )==TRUE ) {
-			//접근 금지 아이피 접속 로그
-				smTransCommand.WParam = 7140;
-				RecordHackLogFile( LogAccount->lpPlayInfo , &smTransCommand );
-
-				LeaveCriticalSection( &cSerSection );			//크리티칼 섹션 해제
-				val = 0;
-				goto skip1;
-		}
-*/
+		// Blocked accounts are checked like the others, so the reply and its time do not tell them apart.
+		blacklisted = rsCheckBackListID( LogAccount->szID )!=NULL && !LogAccount->lpPlayInfo->AdminIP;
+		foreverBlocked = rsServerConfig.ForeverBlockMode && rsCheckBlockUserFile( LogAccount->szID )==TRUE;
 		LeaveCriticalSection( &cSerSection );			//크리티칼 섹션 해제
 
 
@@ -25752,19 +25731,19 @@ DWORD WINAPI LogAccountThreadProc( void *pInfo )
 		// The original login worker remains the owner of this flow.  Only the
 		// account lookup is replaced by the normalized database backend.
 		val = sqlAccountDb.LogOn( LogAccount->szID, LogAccount->szPassword );
+		if ( val==TRUE && foreverBlocked ) val = -3;
 
 
 skip1:
-
-		LogOnThread_Process = 5;
-		LogOnThread_ProcessTime = dwPlayServTime;
 
 
 		//서버ID 구하기
 		SetServerID( LogAccount->szID , szServerID );
 
-		if ( szServerID[0] )
+		if ( szServerID[0] ) {
+			std::lock_guard<std::mutex> import( ttImportMutex );
 			ImportTTServerUser( LogAccount->szID , szServerID );		//다른 서버에서 캐릭데이타를 불러온다
+		}
 
 
 		//크리티칼 섹션 선언
@@ -25803,6 +25782,8 @@ skip1:
 					val = TRUE;
 				}
 			}
+
+			if ( blacklisted ) val = ( val==TRUE ) ? 0 : -2;
 
 			//접근 금지 IP 확인
 			if ( val==TRUE && LogAccount->lpPlayInfo && LogAccount->lpPlayInfo->lpsmSock && 
@@ -25846,8 +25827,6 @@ skip1:
 
 					if ( LogOnFlag==1 ) {
 
-						LogOnThread_Process = 6;
-						LogOnThread_ProcessTime = dwPlayServTime;
 
 						LogAccount->lpPlayInfo->GpCode = GpCode;
 
@@ -25898,8 +25877,6 @@ skip1:
 */
 						}
 
-						LogOnThread_Process = 7;
-						LogOnThread_ProcessTime = dwPlayServTime;
 					}
 
 					//인증 성공
@@ -25930,7 +25907,7 @@ skip1:
 					//실패
 					smTransCommand.code = smTRANSCODE_FAILCONNECT;
 					smTransCommand.size = sizeof( smTRANS_COMMAND );
-					smTransCommand.WParam = (DWORD)cbCnt;
+					smTransCommand.WParam = (DWORD)( cbCnt==-1 ? -2 : cbCnt );	// an unknown ID is answered as a wrong password
 					smTransCommand.LParam = 0;
 					smTransCommand.EParam = 2;
 					LogAccount->lpPlayInfo->lpsmSock->Send2( (char *)&smTransCommand , smTransCommand.size , TRUE );
@@ -25942,19 +25919,12 @@ skip1:
 
 		if ( LogOnSucess==FALSE && LogOnFlag==TRUE ) {
 
-			LogOnThread_Process = 8;
-			LogOnThread_ProcessTime = dwPlayServTime;
 
 			//로그인 인증후 실패한 경우 로그 아웃 시킴
 			bSql_Logout( LogAccount->szID, "" , LogAccount->szIP , szGPCode, DisuseDay, UsePeriod, szGuid, Bl_RNo );
 
-			LogOnThread_Process = 9;
-			LogOnThread_ProcessTime = dwPlayServTime;
 
 		}
-
-		LogOnThread_Process = 10;
-		LogOnThread_ProcessTime = dwPlayServTime;
 
 
 		while(1) {
@@ -25972,33 +25942,9 @@ skip1:
 			}
 		}
 
-		LogOnThread_Process = 20;
-		LogOnThread_ProcessTime = dwPlayServTime;
-
-		//크리티칼 섹션 해제
-		LeaveCriticalSection( &cSerSection );
-
-		LogOnThread_Process = 21;
-		LogOnThread_ProcessTime = dwPlayServTime;
 
 		if ( rsServerConfig.Disable_LogIn!=2 ) {
 
-/*			LogOnThread_Process = 22;
-			LogOnThread_ProcessTime = dwPlayServTime;
-
-			if ( Record_PcJungIP.IPCount ) {	//PC정액
-				b_IPRecord( rsServerConfig.szServerName , &Record_PcJungIP );
-				Record_PcJungIP.IPCount = 0;
-			}
-
-			LogOnThread_Process = 23;
-			LogOnThread_ProcessTime = dwPlayServTime;
-
-			if ( Record_PcJungIP2.IPCount ) {	//PC정량
-				b_IPRecordTime( rsServerConfig.szServerName , &Record_PcJungIP2 );
-				Record_PcJungIP2.IPCount = 0;
-			}
-*/
 
 			if ( Th_Record_PCJungFlag<0 ) {
 				//PC방 IP통보 쓰레드 생성
@@ -26006,9 +25952,8 @@ skip1:
 				if ( hRecord_PCJung_Thread ) Th_Record_PCJungFlag = 0;
 			}
 		}
+		LeaveCriticalSection( &cSerSection );
 
-		LogOnThread_Process = 24;
-		LogOnThread_ProcessTime = dwPlayServTime;
 
 	}
 
@@ -26024,9 +25969,15 @@ skip1:
 int rsLogAccount( rsPLAYINFO *lpPlayInfo , char *szID , char *szPassword )
 {
 
-	if ( !hLogAccountThread ) {
-		hLogAccountThread=CreateThread( NULL , 0, LogAccountThreadProc , 0 , 0, &dwLogAccountThreadId );
-		SetThreadPriority( hLogAccountThread , THREAD_PRIORITY_ABOVE_NORMAL );
+	if ( !LogOnThread_Total ) {
+		const int threads = rsLogAccountThreadCount();
+		for( int cnt=0;cnt<threads;cnt++ ) {
+			DWORD threadId;
+			const HANDLE hThread = CreateThread( NULL , 0, LogAccountThreadProc , 0 , 0, &threadId );
+			if ( !hThread ) break;
+			SetThreadPriority( hThread , THREAD_PRIORITY_ABOVE_NORMAL );
+			LogOnThread_Total++;
+		}
 
 		CreateDataServerDirectory();		//데이타 저장서버 디렉토리 생성
 		LoginServer = TRUE;
@@ -26034,7 +25985,7 @@ int rsLogAccount( rsPLAYINFO *lpPlayInfo , char *szID , char *szPassword )
 		if ( !rsBlessCastle.CastleMode ) rsLoadCastleInfo();			//로그인서버 블레스 캐슬 정보 로딩
 	}
 
-	if ( !hLogAccountThread ) return FALSE;
+	if ( !LogOnThread_Total ) return FALSE;
 
 
 	if ( lpPlayInfo->lpsmSock )
