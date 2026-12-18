@@ -83,12 +83,21 @@ Both ports are unconditional defines in `src/network/transport/smwsock.h`:
 ### 2.4 Server-Side Accept Model
 
 The server calls `InitBindSock(port)` (`src/network/transport/smwsock.cpp`) which creates the listen socket,
-calls `bind()` then `listen(MAX_PENDING_CONNECTS=32)` and registers `WSAAsyncSelect` for
-`FD_ACCEPT`.  On accept, `WSAMessage_Accept()` (`src/network/transport/smwsock.cpp`) finds a free
+calls `bind()` then `listen(MAX_PENDING_CONNECTS=32)` and registers for `FD_ACCEPT` messages
+(`smSelectSocketMessages`, the transport's only call of the deprecated `WSAAsyncSelect`: the transport is built on its
+window messages).  On accept, `WSAMessage_Accept()` (`src/network/transport/smwsock.cpp`) finds a free
 `smWSock[]` slot and calls `smWINSOCK::mesAccept()` (`src/network/transport/smwsock.cpp`), which:
 
 1. Calls `accept()`.
-2. Registers the new socket for `FD_READ | FD_WRITE | FD_CLOSE` via `WSAAsyncSelect`.
+2. Registers the new socket for `FD_READ | FD_WRITE | FD_CLOSE` via `smSelectSocketMessages`, and keeps the peer's
+   address as text (`Priston::Platform::FormatIPv4`).
+
+IPv4 addresses go through `platform/Network.h`: `ParseIPv4` (dotted decimal, `inet_pton`), `IPv4AddressOrNone`
+(`inet_addr`'s answer for the callers that test `INADDR_NONE`), `FormatIPv4` (`inet_ntop` into the caller's buffer)
+and `ResolveIPv4` (`getaddrinfo`; an empty name is this machine). They replace `inet_addr`, `inet_ntoa` and
+`gethostbyname`, whose results lived in buffers the socket library shares; `ConvStrIP` and `smGetMyIp` return a
+buffer of their thread (`thread_local`). `platform-ipv4` checks parsing, refusals, formatting, resolution and eight
+threads formatting at once.
 3. Sets receive buffer = send buffer = `65536` bytes via `setsockopt(SO_RCVBUF / SO_SNDBUF)` and
    `TCP_NODELAY` (`SetNoDelay`), so small packets leave without Nagle's coalescing delay.
 4. Initialises encryption counters (`EncPacketSendCount = 0x0010`, `EncPacketRecvCount = 0`).

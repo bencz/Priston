@@ -2,7 +2,9 @@
 
 #include <algorithm>
 #include <climits>
+#include <cstring>
 #include <winsock2.h>
+#include <ws2tcpip.h>
 
 namespace Priston::Platform
 {
@@ -75,5 +77,41 @@ NetworkWaitResult WaitForSocket(SocketHandle socket, std::uint32_t interest,
         ready.error = WSAGetLastError();
     }
     return ready;
+}
+
+bool ParseIPv4(const char* text, std::uint32_t& address)
+{
+    in_addr parsed{};
+    if(!text || inet_pton(AF_INET, text, &parsed) != 1)
+        return false;
+    std::memcpy(&address, &parsed, sizeof(address));
+    return true;
+}
+
+bool FormatIPv4(std::uint32_t address, char* text, std::size_t size)
+{
+    in_addr value{};
+    std::memcpy(&value, &address, sizeof(address));
+    return text && size > 0 && inet_ntop(AF_INET, &value, text, size) != nullptr;
+}
+
+bool ResolveIPv4(const char* host, std::uint32_t& address)
+{
+    char name[256] = {};
+    if(!host || !*host)
+    {
+        if(gethostname(name, sizeof(name) - 1) != 0)
+            return false;
+        host = name;
+    }
+    addrinfo hints{};
+    hints.ai_family = AF_INET;
+    addrinfo* found = nullptr;
+    if(getaddrinfo(host, nullptr, &hints, &found) != 0 || !found)
+        return false;
+    const auto* ipv4 = reinterpret_cast<const sockaddr_in*>(found->ai_addr);
+    std::memcpy(&address, &ipv4->sin_addr, sizeof(address));
+    freeaddrinfo(found);
+    return true;
 }
 }

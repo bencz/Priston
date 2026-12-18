@@ -18,7 +18,7 @@ a missed wakeup.
 
 ```text
 socket becomes readable
-  -> portable WSAAsyncSelect monitor posts WSA_READ
+  -> WSAAsyncSelect (smSelectSocketMessages; a portable monitor off Windows) posts WSA_READ
   -> window procedure calls smWINSOCK::mesReceve(FD_READ)
   -> receive worker is assigned or woken
   -> recv() assembles the size/code framed packet

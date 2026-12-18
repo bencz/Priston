@@ -1,4 +1,5 @@
 #include "platform/Window.h"
+#include "platform/Network.h"
 #include "Server/TickSchedule.h"
 #include "persistence/FileWriteQueue.h"
 #include "core/text/ScriptTokens.h"
@@ -28290,7 +28291,7 @@ DWORD SwapIPCode( DWORD dwIP )
 //아이피 주소를 뒤집어서 변환
 DWORD GetSwapIPCode( char *szIP )
 {
-	return SwapIPCode( inet_addr(szIP) );
+	return SwapIPCode( Priston::Platform::IPv4AddressOrNone(szIP) );
 }
 
 //접근 금지 IP 확인
@@ -30840,7 +30841,7 @@ int rsInit_SerToServer()
 		}
 
 		lstrcpy( szSerToSerIP , rsServerConfig.szLinkServerIP );
-		dwSerToSerIP = inet_addr(szSerToSerIP);
+		dwSerToSerIP = Priston::Platform::IPv4AddressOrNone(szSerToSerIP);
 	}
 	else {
 		dwSerToSerIP = 0;

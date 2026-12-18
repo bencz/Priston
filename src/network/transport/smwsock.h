@@ -230,6 +230,7 @@ char *smGetMyIp();
 DWORD smGetMyIp2();
 //dwIP를 string 으로 변환
 char *ConvStrIP( DWORD dwIP );
+int smSelectSocketMessages( SOCKET sock , HWND hWnd , UINT message , long events );
 
 //WSA메세제 처리
 int WSAMessage_Accept( WPARAM wParam , LPARAM lParam );

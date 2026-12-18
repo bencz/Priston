@@ -38,6 +38,7 @@
 
 #include "Server/Gamesql.h"
 #include "Server/onserver.h"
+#include "platform/Network.h"
 #ifdef _W_SERVER
 #include "Server/database/GameDatabase.h"
 #endif
@@ -2253,7 +2254,7 @@ int SetServerConfig( char *decode , char *lpPoint )
 			pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);
 			if ( !strBuff[0] ) break;
 
-			rsServerConfig.AreaServer.dwIP[ rsServerConfig.AreaServer.IP_Count ] = inet_addr( strBuff );
+			rsServerConfig.AreaServer.dwIP[ rsServerConfig.AreaServer.IP_Count ] = Priston::Platform::IPv4AddressOrNone( strBuff );
 
 			rsServerConfig.AreaServer.IP_Count++;
 			rsServerConfig.AreaServer.size = sizeof(TRANS_SEVER_MAP)-(sizeof(DWORD)*(SERVER_MAP_MAX-rsServerConfig.AreaServer.IP_Count));

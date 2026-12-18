@@ -24,6 +24,7 @@
 //#include <mswsock.h>
 
 #include "core/diagnostics/GameLog.h"
+#include "platform/Network.h"
 
 #include "network/transport/smwsock.h"
 
@@ -44,7 +45,7 @@ CRITICAL_SECTION	cTransSection;
 CRITICAL_SECTION	cSocketSection;
 CRITICAL_SECTION	cSendingSection;
 
-static char szIP[16];
+static thread_local char szIP[16];
 
 //#define TRANS_THREAD_MAX		6
 
@@ -1255,13 +1256,24 @@ smTHREAD_ROUTE *SendThreadRoute( smWINSOCK *lpsmsock )
 	return lpRoute;
 }
 
+// Socket events posted as window messages. WSAAsyncSelect is deprecated in favour of WSAEventSelect; the transport
+// is built on the messages, so this is its only call.
+#ifdef _MSC_VER
+#pragma warning(push)
+#pragma warning(disable : 4996)
+#endif
+int smSelectSocketMessages( SOCKET sock , HWND hWnd , UINT message , long events )
+{
+	return WSAAsyncSelect( sock , hWnd , message , events );
+}
+#ifdef _MSC_VER
+#pragma warning(pop)
+#endif
+
 //dwIP를 string 으로 변환
 char *ConvStrIP( DWORD dwIP )
 {
-	IN_ADDR  ia;
-
-	ia.S_un.S_addr = dwIP;
-	lstrcpy( szIP , inet_ntoa (ia) );
+	Priston::Platform::FormatIPv4( dwIP , szIP );
 
 	return szIP;
 }
@@ -1269,33 +1281,18 @@ char *ConvStrIP( DWORD dwIP )
 //자신의 IP주소 구함
 char *smGetMyIp()
 {
-
-	PHOSTENT phe;
-	IN_ADDR  ia;
-
-	// 자신 주소 구함
-	phe = gethostbyname("");
-	if ( phe==NULL ) {
-		//DNS 이상
-		return FALSE;
-	}
-	ia.S_un.S_addr = ((unsigned long *)phe->h_addr)[0];
-	lstrcpy( szIP , inet_ntoa (ia) );
-
+	std::uint32_t address = 0;
+	if ( !Priston::Platform::ResolveIPv4( "" , address ) ) return FALSE;
+	Priston::Platform::FormatIPv4( address , szIP );
 	return szIP;
 }
 
 //자신의 IP주소 구함
 DWORD smGetMyIp2()
 {
-	// 자신 주소 구함
-	PHOSTENT phe = gethostbyname("");
-	if ( phe==NULL ) {
-		//DNS 이상
-		return FALSE;
-	}
-
-	return ((DWORD *)phe->h_addr)[0];
+	std::uint32_t address = 0;
+	if ( !Priston::Platform::ResolveIPv4( "" , address ) ) return FALSE;
+	return address;
 }
 
 
@@ -1335,7 +1332,7 @@ int smWINSOCK::mesAccept( WPARAM wParam , LPARAM lParam )
 		*   Send main window a WSA_READ when either data is pending on
 		*   the socket (FD_READ) or the connection is closed (FD_CLOSE)
 		*/
-		if ((status = WSAAsyncSelect( sock, hWnd, WSA_READ, FD_READ | FD_WRITE | FD_CLOSE )) == SOCKET_ERROR) {
+		if ((status = smSelectSocketMessages( sock, hWnd, WSA_READ, FD_READ | FD_WRITE | FD_CLOSE )) == SOCKET_ERROR) {
 			//wsprintf(szBuff, "%d (0x%x)", status, status);
 		    //MessageBox( hWnd, "Error on WSAAsyncSelect()", szBuff, MB_OK);
 		    closesocket( sock );
@@ -1343,7 +1340,7 @@ int smWINSOCK::mesAccept( WPARAM wParam , LPARAM lParam )
 			return -3;
 		}
 
-		lstrcpy( szIPAddr , inet_ntoa(acc_sin.sin_addr) );
+		Priston::Platform::FormatIPv4( acc_sin.sin_addr.S_un.S_addr , szIPAddr );
 		ConnectDirection = FALSE;			//연결 받음
 		ConnectionSerial = ++smConnectionSerial;
 
@@ -1422,7 +1419,7 @@ int smWINSOCK::ReconnectSock()
 	}
 
     dest_sin.sin_family = AF_INET ;
-	dest_sin.sin_addr.S_un.S_addr = inet_addr ( szIPAddr );
+	dest_sin.sin_addr.S_un.S_addr = Priston::Platform::IPv4AddressOrNone( szIPAddr );
 	dest_sin.sin_port = htons((u_short) dwPort ) ;
 
 	if (connect( msock, (PSOCKADDR) &dest_sin, sizeof( dest_sin)) ==SOCKET_ERROR) {
@@ -1433,7 +1430,7 @@ int smWINSOCK::ReconnectSock()
 
 	ConnectDirection = TRUE;			//연결함
 
-	status = WSAAsyncSelect( msock, hMsgWnd, WSA_READ, FD_READ | FD_WRITE | FD_CLOSE );
+	status = smSelectSocketMessages( msock, hMsgWnd, WSA_READ, FD_READ | FD_WRITE | FD_CLOSE );
 	if ( status==SOCKET_ERROR ) {
 		closesocket( msock );
 		CloseSocket();
@@ -1442,7 +1439,7 @@ int smWINSOCK::ReconnectSock()
 
 	sock = msock;
 	ConnectionSerial = ++smConnectionSerial;
-	acc_sin.sin_addr.S_un.S_addr = inet_addr ( szIPAddr );
+	acc_sin.sin_addr.S_un.S_addr = Priston::Platform::IPv4AddressOrNone( szIPAddr );
 
 	ClearPacketSendQue( this );
 	WaitReadMessage = 0;
@@ -1472,7 +1469,7 @@ SOCKET smConnectTcp( const char *szIP , WORD port )
 
 	SOCKADDR_IN dest_sin = {};
 	dest_sin.sin_family = AF_INET;
-	dest_sin.sin_addr.S_un.S_addr = inet_addr( szIP );
+	dest_sin.sin_addr.S_un.S_addr = Priston::Platform::IPv4AddressOrNone( szIP );
 	dest_sin.sin_port = htons( (u_short)port );
 
 	if ( connect( msock, (PSOCKADDR) &dest_sin, sizeof( dest_sin ) )==SOCKET_ERROR ) {
@@ -1492,7 +1489,7 @@ int smWINSOCK::ConnectSock( char *szIP , WORD port )
 
 int smWINSOCK::AttachSock( SOCKET connected , const char *szIP , WORD port )
 {
-	if ( WSAAsyncSelect( connected, hMsgWnd, WSA_READ, FD_READ | FD_WRITE | FD_CLOSE )==SOCKET_ERROR ) {
+	if ( smSelectSocketMessages( connected, hMsgWnd, WSA_READ, FD_READ | FD_WRITE | FD_CLOSE )==SOCKET_ERROR ) {
 		closesocket( connected );
 		return FALSE;
 	}
@@ -1504,7 +1501,7 @@ int smWINSOCK::AttachSock( SOCKET connected , const char *szIP , WORD port )
 
 
 	sock = connected;
-	acc_sin.sin_addr.S_un.S_addr = inet_addr ( szIP );
+	acc_sin.sin_addr.S_un.S_addr = Priston::Platform::IPv4AddressOrNone( szIP );
 
 	ClearPacketSendQue( this );
 	WaitReadMessage = 0;
@@ -2449,7 +2446,7 @@ smWINSOCK *smConnectSock2( char *szIP , WORD port )
 	//크리티칼 섹션 선언
 	EnterCriticalSection( &cSocketSection );
 
-	dwIP = inet_addr ( szIP );
+	dwIP = Priston::Platform::IPv4AddressOrNone( szIP );
 	lpFindsmSock = smFindSocket2( dwIP );
 
 	if ( !lpsmSock ) {
@@ -2683,7 +2680,7 @@ BOOL InitBindSock( int port )
 		return FALSE;
 	}
 
-	status = WSAAsyncSelect(sock, hWnd, WSA_ACCEPT, FD_ACCEPT);
+	status = smSelectSocketMessages(sock, hWnd, WSA_ACCEPT, FD_ACCEPT);
 	if(status == SOCKET_ERROR)
 	{
 		const int error = WSAGetLastError();
@@ -2740,7 +2737,6 @@ BOOL FillAddr(
         BOOL bClient)
 {
    DWORD dwSize;
-   PHOSTENT phe;
    char szTemp[200];
 
 
@@ -2752,15 +2748,14 @@ BOOL FillAddr(
    *   fill servent with our address.
    */
    if (bClient) {
-      phe = gethostbyname(szBuff);
-      if (phe == NULL) {
+      std::uint32_t address = 0;
+      if (!Priston::Platform::ResolveIPv4(szBuff, address)) {
          sprintf(szTemp, "%d is the error. Make sure '%s' is listed in the hosts file.", WSAGetLastError(), szBuff);
 
          MessageBox(hWnd, szTemp, "gethostbyname() failed.", MB_OK);
          return FALSE;
       }
-      memcpy((char FAR *)&(psin->sin_addr), phe->h_addr,
-         phe->h_length);
+      psin->sin_addr.s_addr = address;
 
       }
    else { // server
