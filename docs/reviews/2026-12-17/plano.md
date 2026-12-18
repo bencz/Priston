@@ -107,6 +107,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | S3 | `2bffac5` | serial→slot de monstro verificado contra Flag e serial (3,3–4,9→0,87 µs com 768 monstros, um quarto ausente); slot livre de menor índice pelo NextFree (S1); jogadores por serial/nome ficam na varredura (0,68 µs com 300; seriais podem repetir na reconexão) |
 | S4 | `ddfb087` | 24 logs e as gravações da caixa postal pela FileWriteQueue (uma thread, em ordem; leitores esperam o arquivo); 75→0,5 µs por linha na thread do jogo |
 | S5 | `0059b42` | tick no laço principal com timer de alta resolução (um por despertar, mesma cadência de 71,4/s); atraso médio 54→0,46 ms, p95 104→0,71 ms; falta a conferência do D2 com vários jogadores online |
+| S6 | `9013696` | fila de saída por socket com coalescência (2.400 pacotes em ~340 envios), fila de recepção drenada pela janela no lugar do SendMessage por pacote, sem SWM_SENDSUCCESS; workers com sinal que não perde despertar; testes transport-server/client; login e entrada no mundo ao vivo |
 
 ## 1. Decisões do dono
 
@@ -247,7 +248,7 @@ aparece (bloqueio do depth prepass), cascata do meio alternada (só acima de 125
 | S3 | **Feito** (`2bffac5`). Mapas serial→slot e nome→slot; pilha de slots livres com o menor primeiro | P/M |
 | S4 | **Feito** (`ddfb087`). Log e caixa postal fora do tick (fila com thread escritora); hoje cada linha abre e fecha o arquivo dentro do lock | M |
 | S5 | **Feito** (`0059b42`). Tick por temporizador de alta resolução, um tick por despertar (depende de D2) | M |
-| S6 | Transporte: fila de saída por socket com coalescência, sem `SWM_SENDSUCCESS`, recepção drenada por tick; no cliente também (um pacote por socket por volta) | G |
+| S6 | **Feito** (`9013696`). Transporte: fila de saída por socket com coalescência, sem `SWM_SENDSUCCESS`, recepção drenada por tick; no cliente também (um pacote por socket por volta) | G |
 | S7 | Linux: um `epoll` no lugar de copiar o mapa e um `poll` por socket a cada volta | M |
 | S8 | Login: N threads de verificação e conta inexistente verificada contra um hash aleatório (hoje responde na hora e revela quais contas existem) | P/M |
 | S9 | Não paralelizar a simulação: `rand()` é global e a ordem dos sorteios é congelada | — |
