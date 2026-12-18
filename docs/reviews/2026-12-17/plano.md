@@ -110,6 +110,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | S6 | `9013696` | fila de saída por socket com coalescência (2.400 pacotes em ~340 envios), fila de recepção drenada pela janela no lugar do SendMessage por pacote, sem SWM_SENDSUCCESS; workers com sinal que não perde despertar; testes transport-server/client; login e entrada no mundo ao vivo |
 | S8 | `fe34db3` | conta inexistente verificada contra hash que nenhuma senha casa e respondida como senha errada (-2, "Incorrect ID or password"); bloqueados só após a senha certa; workers de login = metade dos núcleos (2 a 16), 9 logins em ~330 ms em vez de 1,26 s; teste login-verification |
 | S9 | `1f668de` | registrado em server-game-loop.md: a ordem dos sorteios do rand() é regra congelada (server-tick a confere), o MSVC guarda o estado do rand() por thread e o passo de IA custa ~0,6 Mcycles por tick; só trabalho sem sorteio sai da thread principal |
+| W9 | `e815321` | preset windows-vulkan com Visual Studio 18 2026; docs passam -G só para o VS 2022 |
 
 ## 1. Decisões do dono
 
@@ -270,7 +271,7 @@ header).
 | W6 | 2.833 cópias e formatações sem limite (`wsprintf`, `lstrcpy`, `lstrcat`, `strcpy`, `sprintf`): helpers limitados por template, começando pela recepção do servidor (`OnSever.cpp`, `record.cpp`) | G |
 | W7 | Código morto: cerca de 15 mil linhas (`USE_PROSTONTALE`, blocos comentados), `DllServer.cpp`, voice chat, DirectSound, `src/WinInt` (thread de download com IP fixo), macOS, macros nunca definidas, migrações de esquema v1→v2 | M |
 | W8 | 53 testes de gameplay desligados por padrão: ligar `PRISTON_BUILD_GAMEPLAY_TESTS` nos presets; testes que somem sem fixture passam a falhar; `drops.py` não enxerga 11 linhas do catálogo com comentário antes do nome | P |
-| W9 | Preset `windows-vulkan` ainda declara "Visual Studio 17 2022" | P |
+| W9 | **Feito** (`e815321`). Preset `windows-vulkan` ainda declara "Visual Studio 17 2022" | P |
 
 ## 10b. SIMD (transversal às Fases 4 a 8)
 
