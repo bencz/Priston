@@ -118,19 +118,10 @@ void InitializeServerSchema(Connection& connection)
     connection.Execute("CREATE TABLE IF NOT EXISTS pcbang_usage (server_name VARCHAR(64) NOT NULL, measured_seconds INTEGER NOT NULL, ip_value BIGINT NOT NULL, occurred_at BIGINT NOT NULL)");
     connection.Execute("CREATE TABLE IF NOT EXISTS item_log_headers (log_token VARCHAR(64) PRIMARY KEY, log_type INTEGER NOT NULL, account_id VARCHAR(32) NOT NULL, character_name VARCHAR(32) NOT NULL, ip_value BIGINT NOT NULL, flag INTEGER NOT NULL, peer_account_id VARCHAR(32) NOT NULL, peer_character_name VARCHAR(32) NOT NULL, peer_ip_value BIGINT NOT NULL, money BIGINT NOT NULL, gift_no INTEGER NOT NULL, telephone VARCHAR(16) NOT NULL, item_count INTEGER NOT NULL, occurred_at BIGINT NOT NULL)");
     connection.Execute("CREATE TABLE IF NOT EXISTS item_log_entries (log_token VARCHAR(64) NOT NULL, item_index INTEGER NOT NULL, item_code BIGINT NOT NULL, item_head BIGINT NOT NULL, item_checksum BIGINT NOT NULL, PRIMARY KEY (log_token, item_index))");
-    connection.Execute("INSERT INTO priston_schema (component, version) VALUES ($1, $2) ON CONFLICT (component) DO NOTHING", {"server_runtime", "1"});
+    connection.Execute("INSERT INTO priston_schema (component, version) VALUES ($1, $2) ON CONFLICT (component) DO NOTHING", {"server_runtime", "2"});
     const auto version = connection.Execute("SELECT version FROM priston_schema WHERE component = $1", {"server_runtime"});
-    if (version.rows.size() != 1 || version.rows[0].size() != 1 ||
-        (version.rows[0][0] != Value("1") && version.rows[0][0] != Value("2")))
+    if (version.rows.size() != 1 || version.rows[0].size() != 1 || version.rows[0][0] != Value("2"))
         throw Error("Unsupported server runtime schema version");
-    if (version.rows[0][0] == Value("1"))
-    {
-        connection.Execute("ALTER TABLE character_events RENAME TO character_events_v1");
-        connection.Execute(characterEventsSchema);
-        connection.Execute("INSERT INTO character_events (event_code, account_id, character_name, ip, product_code, race_name, job_code, occupation, experience, level, money, guid, block_seconds, occurred_at) SELECT event_code, account_id, character_name, ip, product_code, race_name, job_code, occupation, CAST(experience AS TEXT), level, money, guid, block_seconds, occurred_at FROM character_events_v1");
-        connection.Execute("DROP TABLE character_events_v1");
-        connection.Execute("UPDATE priston_schema SET version = $1 WHERE component = $2", {"2", "server_runtime"});
-    }
     transaction.Commit();
 }
 std::string HashGamePassword(const std::string& password)

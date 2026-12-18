@@ -137,24 +137,27 @@ void CheckArithmetic()
             "the energy graph check reads a steady vital past 16 bits as forged");
 }
 
-void CheckDatabaseMigration()
+void CheckDatabaseSchema()
 {
     using namespace Priston::Database;
     // Never open the user's configured database in this regression.
     if (std::string(BackendName()) != "sqlite") return;
     auto connection = Open(":memory:");
     InitializeSchema(*connection);
-    connection->Execute("INSERT INTO priston_schema (component, version) VALUES ('server_runtime', 1)");
-    connection->Execute("CREATE TABLE character_events (event_code INTEGER, account_id TEXT, character_name TEXT, ip TEXT, product_code TEXT, race_name TEXT, job_code INTEGER, occupation INTEGER, experience BIGINT, level INTEGER, money BIGINT, guid TEXT, block_seconds INTEGER, occurred_at BIGINT)");
-    const std::string insert = "INSERT INTO character_events VALUES (1, 'test', 'test', '', '', '', 2, 2, $1, 285, 100, '', 0, 0)";
-    connection->Execute(insert, {"9223372036854775807"});
     InitializeServerSchema(*connection);
-    connection->Execute(insert, {"18446744073709551615"});
     InitializeServerSchema(*connection);
-    const auto result = connection->Execute("SELECT experience, money FROM character_events ORDER BY experience");
-    Require(result.rows.size() == 2 && result.rows[0][0] == Value("18446744073709551615") &&
-            result.rows[1][0] == Value("9223372036854775807") && result.rows[1][1] == Value("100"),
-            "XP schema migration lost data or rounded uint64 values");
+    connection->Execute("INSERT INTO character_events VALUES (1, 'test', 'test', '', '', '', 2, 2, $1, 285, 100, '', 0, 0)",
+        {"18446744073709551615"});
+    const auto result = connection->Execute("SELECT experience, money FROM character_events");
+    Require(result.rows.size() == 1 && result.rows[0][0] == Value("18446744073709551615") && result.rows[0][1] == Value("100"),
+            "the server schema rounded a uint64 XP value");
+    // Formats change with the code: an older schema is refused, not converted.
+    auto older = Open(":memory:");
+    InitializeSchema(*older);
+    older->Execute("INSERT INTO priston_schema (component, version) VALUES ('server_runtime', 1)");
+    bool refused = false;
+    try { InitializeServerSchema(*older); } catch (const Error &) { refused = true; }
+    Require(refused, "a version 1 server database was opened");
 }
 
 void CheckLevelUpPacket()
@@ -256,7 +259,7 @@ int RunExperienceTests()
     CheckArithmetic();
     CheckLevelUpPacket();
     CheckMonsterExpPacket();
-    CheckDatabaseMigration();
+    CheckDatabaseSchema();
     std::cout << "180-level XP boundaries, unsigned saves, gains, penalties and database migration passed.\n";
     return 0;
 }

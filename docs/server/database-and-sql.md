@@ -171,23 +171,26 @@ The active `ACCOUNTDB` facade passes true. A verification call is therefore
 not read-only: a successful call writes last_login_at. Missing schema does not
 mean missing account; database errors remain errors.
 
-## Schema versions and migration
+## Schema versions
 
 `priston_schema(component VARCHAR(32) PRIMARY KEY, version INTEGER NOT NULL)`
 tracks components independently:
 
-| Component | Current version | Initialization/migration |
+| Component | Current version | Initialization |
 |---|---|---|
-| accounts | 2 | Fresh accounts table + version 2; version 1 adds created_at/updated_at with default 0 and nullable last_login_at, then updates to 2; other versions throw |
-| server_runtime | 2 | Creates runtime tables if absent; inserts version 1 if missing; version 1 rebuilds character_events with experience TEXT using CAST, then records 2; versions other than 1/2 throw |
+| accounts | 2 | Fresh accounts table + version 2; any other version throws |
+| server_runtime | 2 | Creates runtime tables if absent and records version 2 if missing; any other version throws |
 
 Each initializer uses its own transaction. `InitializeGameDatabase()` runs the
 account initializer and then the runtime initializer; these are two commits,
-not one transaction covering both components. The runtime migration renames the
-old character_events table to character_events_v1, recreates the table, copies
-the explicit columns, drops the temporary table and updates the version inside
-its transaction. The decimal-text experience column preserves the entire
-unsigned 64-bit range; interpreting it through a signed BIGINT would lose values.
+not one transaction covering both components. The data formats change with the
+code and the server and its database are deployed together, so an older version
+is refused rather than converted: the version 1 conversions (account timestamps,
+`character_events.experience` from BIGINT to text) were removed once every
+database had been converted. The decimal-text experience column preserves the
+entire unsigned 64-bit range; interpreting it through a signed BIGINT would lose
+values. The `experience` test checks a uint64 value is kept exactly and a
+version 1 runtime schema is refused.
 
 CREATE TABLE IF NOT EXISTS plus a recognized version is not a full schema
 integrity check: it does not compare every existing column/index with expected

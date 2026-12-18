@@ -55,13 +55,6 @@ void InitializeSchema(Connection &connection)
         );
         connection.Execute("INSERT INTO priston_schema (component, version) VALUES ($1, $2)", {"accounts", "2"});
     }
-    else if (version.rows[0][0] == Value("1"))
-    {
-        connection.Execute("ALTER TABLE accounts ADD COLUMN created_at BIGINT NOT NULL DEFAULT 0");
-        connection.Execute("ALTER TABLE accounts ADD COLUMN updated_at BIGINT NOT NULL DEFAULT 0");
-        connection.Execute("ALTER TABLE accounts ADD COLUMN last_login_at BIGINT NULL");
-        connection.Execute("UPDATE priston_schema SET version = $1 WHERE component = $2", {"2", "accounts"});
-    }
     else if (version.rows[0][0] != Value("2"))
     {
         throw Error("Unsupported accounts schema version");
