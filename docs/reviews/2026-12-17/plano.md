@@ -249,7 +249,7 @@ aparece (bloqueio do depth prepass), cascata do meio alternada (só acima de 125
 | S4 | **Feito** (`ddfb087`). Log e caixa postal fora do tick (fila com thread escritora); hoje cada linha abre e fecha o arquivo dentro do lock | M |
 | S5 | **Feito** (`0059b42`). Tick por temporizador de alta resolução, um tick por despertar (depende de D2) | M |
 | S6 | **Feito** (`9013696`). Transporte: fila de saída por socket com coalescência, sem `SWM_SENDSUCCESS`, recepção drenada por tick; no cliente também (um pacote por socket por volta) | G |
-| S7 | Linux: um `epoll` no lugar de copiar o mapa e um `poll` por socket a cada volta | M |
+| S7 | **Adiado**: é código só do Linux (camada `win32_compat`), e por ordem do dono (2026-12-17) não compilamos nem testamos no WSL por enquanto; fica para quando o Linux voltar. Linux: um `epoll` no lugar de copiar o mapa e um `poll` por socket a cada volta | M |
 | S8 | Login: N threads de verificação e conta inexistente verificada contra um hash aleatório (hoje responde na hora e revela quais contas existem) | P/M |
 | S9 | Não paralelizar a simulação: `rand()` é global e a ordem dos sorteios é congelada | — |
 
