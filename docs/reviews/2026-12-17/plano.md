@@ -112,6 +112,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | S9 | `1f668de` | registrado em server-game-loop.md: a ordem dos sorteios do rand() é regra congelada (server-tick a confere), o MSVC guarda o estado do rand() por thread e o passo de IA custa ~0,6 Mcycles por tick; só trabalho sem sorteio sai da thread principal |
 | W9 | `e815321` | preset windows-vulkan com Visual Studio 18 2026; docs passam -G só para o VS 2022 |
 | W8 | `778854d` | testes de gameplay ligados nos presets windows-vulkan/linux-vulkan; testes com fixture sempre registrados com REQUIRED_FILES (sem fixture: Not Run = falha) e os de Python via PRISTON_TEST_PYTHON; teste test-registration; drops.py lê as 11 entradas com comentário |
+| W2 | `c2fdb80` | códigos em Sell*ItemCode (DWORD) e definições em Sell*Item (sDEF_ITEMINFO*); sem C4312; shop-purchases liga duas vezes |
 
 ## 1. Decisões do dono
 
@@ -265,7 +266,7 @@ header).
 | # | Item | Esforço |
 |---|---|---|
 | W1 | C4566 (67% do volume) vem só dos 7 catálogos de itens em UTF-8 com BOM, que o MSVC grava como `?`: nomes ASCII (386 do `*Name` do `OpenItem`, 74 manuais), hash único em `ItemOrganizationTests.cpp:101-106`, remover os 24 BOM, ASCII nos comentários dos 6 UTF-8 sem BOM, checagem de encoding no ctest; só então `/source-charset:.949 /execution-charset:.949`. Não usar `/utf-8`: quebraria as chaves CP949 comparadas com os dados | P/M |
-| W2 | C4312: separar `Sell*ItemCode` de `Sell*Item` (`fileread.cpp:4948-4980`, `smPacket.h:572-577`) | P |
+| W2 | **Feito** (`c2fdb80`). C4312: separar `Sell*ItemCode` de `Sell*Item` (`fileread.cpp:4948-4980`, `smPacket.h:572-577`) | P |
 | W3 | Zerar o `/W3`: `AssaUtil.h:65` sozinho dá 384 das 538 linhas de C4267; sobrecarga de `dsTextLineOut`; helper de narrowing; `stricmp`→`_stricmp`; C4101, C4838, C4018; bloco `FD_SETSIZE` | P/M |
 | W4 | Winsock: `inet_pton`/`inet_ntop`/`getaddrinfo` (buffers estáticos com threads), um wrapper de `WSAAsyncSelect` | M |
 | W5 | `/WX` nas bibliotecas que já estão em zero, depois nos executáveis com C4473-C4478, C4311/C4312/C4302, C4566/C4819/C4828 como erro; equivalentes no GCC | P/M |
