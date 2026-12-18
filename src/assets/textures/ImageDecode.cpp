@@ -60,7 +60,7 @@ namespace Render
 
 		// Priston obfuscates the file header of its .bmp ("A8") and .tga ("G8") assets by
 		// ADDING i*i to each header byte; decrypt by subtracting it. Only the file header
-		// is encrypted — the DIB/pixel data is plain. (Identical to the engine's 3D
+		// is encrypted - the DIB/pixel data is plain. (Identical to the engine's 3D
 		// texture loader, so UI assets decode the same way the world textures do.)
 		void DecodeLegacyHeader(unsigned char *header, size_t size)
 		{
@@ -80,7 +80,7 @@ namespace Render
 			unsigned char fileHeader[14];
 			memcpy(fileHeader, bytes.data(), 14);
 			// Legacy "A8" assets: the file header is encrypted (the decrypted magic is
-			// NOT "BM" — only bfOffBits matters, exactly like the engine's 3D loader).
+			// NOT "BM" - only bfOffBits matters, exactly like the engine's 3D loader).
 			// Plain assets use "BM" or the legacy "C8" marker.
 			bool legacy = fileHeader[0] == 'A' && fileHeader[1] == '8';
 			if(legacy)

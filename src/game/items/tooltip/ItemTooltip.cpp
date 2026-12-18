@@ -1,4 +1,4 @@
-﻿#include "game/items/ItemTable.h"
+#include "game/items/ItemTable.h"
 #include "app/sinLinkHeader.h"
 #include "game/quests/FuryOfPhantomQuest.h"
 #include "Language/language.h"
@@ -23,12 +23,12 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 
 	int AgingCnt = 0;
 
-	tooltip_.unique = 0; //����ũ �������� üũ�Ѵ� 
+	tooltip_.unique = 0; //????? ???????? ????? 
 	tooltip_.kindFlag = 0;
 
 
-	tooltip_.infoLineCount=0; //�������� �ټ�
-	tooltip_.specialItemLine = 0; //Ưȭ ������ ���ν��� �� �ʱ�ȭ 
+	tooltip_.infoLineCount=0; //???????? ???
+	tooltip_.specialItemLine = 0; //?? ?????? ???��??? ?? ???? 
 
 	if(pItem->Class == ITEM_CLASS_WEAPON_ONE )
 		tooltip_.weaponClass = 1;
@@ -38,14 +38,14 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 
 	if((pItem->sItemInfo.CODE & sinITEM_MASK2) == sinDA1 )
 		tooltip_.weaponClass = 3;
-	if((pItem->sItemInfo.CODE & sinITEM_MASK2) == sinDA2 ) //�κ� 
+	if((pItem->sItemInfo.CODE & sinITEM_MASK2) == sinDA2 ) //?��? 
 		tooltip_.weaponClass = 4;
 
-	if((pItem->sItemInfo.CODE & sinITEM_MASK2) == sinOM1 ) //���� 
+	if((pItem->sItemInfo.CODE & sinITEM_MASK2) == sinOM1 ) //???? 
 		tooltip_.weaponClass = 4;
 
 	
-	for(int t=0;t<10;t++){ //�ʱ�ȭ 
+	for(int t=0;t<10;t++){ //???? 
 		tooltip_.redLines[t] = 0;
 		tooltip_.requiredLines[t] = 0;
 	}
@@ -57,7 +57,7 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 	}
 
 	
-	tooltip_.requirements.rDexterity = 0;  //�䱸ġ �÷� �ʱ�ȭ 
+	tooltip_.requirements.rDexterity = 0;  //??? ?��? ???? 
 	tooltip_.requirements.rHealth    = 0;
 	tooltip_.requirements.rLevel     = 0;
 	tooltip_.requirements.rSpirit    = 0;
@@ -69,7 +69,7 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 	memset(&tooltip_.leftText,0,sizeof(tooltip_.leftText));
 	memset(&tooltip_.rightText,0,sizeof(tooltip_.rightText));
 
-	if(pItem->Class == ITEM_CLASS_WEAPON_TWO && pItem->ItemPosition){ //���ڵ� ���� �ϰ�� 
+	if(pItem->Class == ITEM_CLASS_WEAPON_TWO && pItem->ItemPosition){ //????? ???? ???? 
 		memcpy(&tooltip_.info,&cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo,sizeof(sITEMINFO));
 
 	}
@@ -84,23 +84,23 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 			strcpy(tooltip_.info.ItemName, ha100LVQuestItemName[choice-1]);
 
 	if(tooltip_.info.UniqueItem)
-		tooltip_.unique = 1; //����ũ ������ �÷� 
+		tooltip_.unique = 1; //????? ?????? ?��? 
 	if(tooltip_.info.ItemKindCode)
 		tooltip_.kindFlag = tooltip_.info.ItemKindCode;
 
-	//��� ������
+	//??? ??????
 	if(tooltip_.info.CODE == (sinQT1|sin06)){
 		tooltip_.kindFlag = 100;
 	}
 
 
-	//������ �̸�
+	//?????? ???
 	if(tooltip_.weaponClass) 
-		wsprintf(tooltip_.leftText,"%s%s\r",tooltip_.info.ItemName,"  "); //�׸��� �� ���� 
+		wsprintf(tooltip_.leftText,"%s%s\r",tooltip_.info.ItemName,"  "); //????? ??? ???? 
 	else
 		wsprintf(tooltip_.leftText,"%s\r",tooltip_.info.ItemName);
 	
-	//���ָӴ��ϰ��
+	//??????????
 	if((tooltip_.info.CODE & sinITEM_MASK2) == sinPZ1 || (tooltip_.info.CODE & sinITEM_MASK2) == sinPZ2){
 		if(tooltip_.info.PotionCount <= 1){
 			wsprintf(tooltip_.leftText,"%s\r",sinLuckyBox);
@@ -109,16 +109,16 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 	}
 
 
-	lstrcpy(tooltip_.rightText,"\r"); //��ĭ �ǳʶ� 
+	lstrcpy(tooltip_.rightText,"\r"); //??? ???? 
 	tooltip_.infoLineCount++;
 	
-	//����¡ �������� ��� ������ ������ �ǳʶ� 
+	//????�� ???????? ??? ?????? ?????? ???? 
 	if(tooltip_.info.ItemKindCode == ITEM_KIND_AGING ){
 		if(tooltip_.info.ItemAgingCount[1]) tooltip_.agingGauge = 1;
 		else tooltip_.agingGauge = 2;
 		
 		lstrcat(tooltip_.leftText,"\r\r");
-		lstrcat(tooltip_.rightText,"\r\r"); //��ĭ  �ǳʶ� 
+		lstrcat(tooltip_.rightText,"\r\r"); //???  ???? 
 		tooltip_.infoLineCount++;
 		tooltip_.infoLineCount++;
 		if(tooltip_.info.ItemAgingCount[0]){
@@ -132,46 +132,46 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 	if(tooltip_.info.ItemKindCode == ITEM_KIND_QUEST_WEAPON && tooltip_.info.ItemAgingNum[0] < 4 &&
 		(tooltip_.info.CODE & sinITEM_MASK2) != sinOR2){     
 		lstrcat(tooltip_.leftText,"\r");  
-		lstrcat(tooltip_.rightText,"\r"); //��ĭ
+		lstrcat(tooltip_.rightText,"\r"); //???
 		tooltip_.infoLineCount++;
 
 		wsprintf(szTemp,"%s:%d/%d  \r",QuestMonsterName[tooltip_.info.ItemAgingNum[1]],tooltip_.info.ItemAgingCount[1]-tooltip_.info.ItemAgingCount[0],tooltip_.info.ItemAgingCount[1]); 
 		lstrcat(tooltip_.leftText,szTemp);
-		lstrcpy(szTemp2,"\r"); //��ĭ �ǳʶ� 
+		lstrcpy(szTemp2,"\r"); //??? ???? 
 		lstrcat(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
 		tooltip_.questLine =  tooltip_.infoLineCount;
 
 		lstrcat(tooltip_.leftText,"\r");
-		lstrcat(tooltip_.rightText,"\r"); //��ĭ
+		lstrcat(tooltip_.rightText,"\r"); //???
 		tooltip_.infoLineCount++;
 
 
 	}
 
-	/////////////��ȯ ������ 
+	/////////////??? ?????? 
 	
-	if(pItem->CODE == (sinEC1|sin01)){ //�ʺ������� ���� 
+	if(pItem->CODE == (sinEC1|sin01)){ //????????? ???? 
 		lstrcpy(szTemp,TownName[0]); 
 		lstrcat(tooltip_.leftText,szTemp);
-		lstrcpy(szTemp2,"\r"); //��ĭ �ǳʶ� 
+		lstrcpy(szTemp2,"\r"); //??? ???? 
 		lstrcat(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
 
 	}
 
-	if(pItem->CODE == (sinEC1|sin02)){ //�ʺ������� ���� 
+	if(pItem->CODE == (sinEC1|sin02)){ //????????? ???? 
 		lstrcpy(szTemp,TownName[1]); 
 		lstrcat(tooltip_.leftText,szTemp);
-		lstrcpy(szTemp2,"\r"); //��ĭ �ǳʶ� 
+		lstrcpy(szTemp2,"\r"); //??? ???? 
 		lstrcat(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
 
 	}
-	if(pItem->CODE == (sinEC1|sin04)){ //���ο������
+	if(pItem->CODE == (sinEC1|sin04)){ //???��???????
 		lstrcpy(szTemp,TownName[2]); 
 		lstrcat(tooltip_.leftText,szTemp);
-		lstrcpy(szTemp2,"\r"); //��ĭ �ǳʶ� 
+		lstrcpy(szTemp2,"\r"); //??? ???? 
 		lstrcat(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
 
@@ -180,7 +180,7 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 	//TEST
 	/*
 	char szTestLinkCore[32];
-	memcpy(szTestLinkCore,"��ũ �ھ� �̹����������",32); 
+	memcpy(szTestLinkCore,"??? ??? ????????????",32); 
 	szTestLinkCore[9]=0;
 	char szLinkName[24];
 	int len = lstrlen(szTestLinkCore);
@@ -188,17 +188,17 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 		lstrcpy(szLinkName,&szTestLinkCore[len+1]);
 		lstrcpy(szTemp,szLinkName); 
 		lstrcat(szInfoBuff,szTemp);
-		lstrcpy(szTemp2,"\r"); //��ĭ �ǳʶ� 
+		lstrcpy(szTemp2,"\r"); //??? ???? 
 		lstrcat(szInfoBuff2,szTemp2);
 		ItemInfoCol++;
 	}
 	*/
 
 
-	if(pItem->CODE == (sinGP1|sin10) || pItem->CODE == (sinGP1|sin22) ){ //Ŭ�� ũ����Ż // pluto ����� �����
+	if(pItem->CODE == (sinGP1|sin10) || pItem->CODE == (sinGP1|sin22) ){ //??? ?????? // pluto ????? ?????
 		lstrcpy(szTemp,ClanCristalName); 
 		lstrcat(tooltip_.leftText,szTemp);
-        lstrcpy(szTemp2,"\r"); //��ĭ �ǳʶ� 
+        lstrcpy(szTemp2,"\r"); //??? ???? 
 		lstrcat(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
 		for(cnt = 0; cnt <10; cnt++){
@@ -209,27 +209,27 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 		}
 	}
 
-	//��ũ�ھ� �̸����� ĳ���� �̸��� ���� 
+	//?????? ??????? ��???? ????? ????? 
 	int len = lstrlen(pItem->sItemInfo.ItemName);   
 	char szLinkName[24];
-	if(pItem->CODE == (sinEC1|sin05)){ //��ũ�ھ�
+	if(pItem->CODE == (sinEC1|sin05)){ //??????
 		lstrcpy(szTemp,LinkCoreName); 
 		lstrcat(tooltip_.leftText,szTemp);
-        lstrcpy(szTemp2,"\r"); //��ĭ �ǳʶ� 
+        lstrcpy(szTemp2,"\r"); //??? ???? 
 		lstrcat(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
 		if(pItem->sItemInfo.ItemName[len+1] != NULL){ 
-			//�������� ��ĭ�ǳʶ�
+			//???????? ???????
 			lstrcat(tooltip_.leftText,"\r");
-			lstrcat(tooltip_.rightText,"\r"); //��ĭ  �ǳʶ� 
+			lstrcat(tooltip_.rightText,"\r"); //???  ???? 
 			tooltip_.infoLineCount++;
 
 			lstrcpy(szLinkName,&pItem->sItemInfo.ItemName[len+1]);
 			lstrcpy(szTemp,szLinkName);
-			lstrcat(tooltip_.leftText,DesLinkCore); //���: �̶�� �ٿ��ش�
+			lstrcat(tooltip_.leftText,DesLinkCore); //???: ???? ??????
 			lstrcat(tooltip_.leftText,szTemp);
-            lstrcpy(szTemp2,"\r"); //��ĭ �ǳʶ� 
-			lstrcat(tooltip_.leftText,szTemp2); //�̸��ڿ� \r�� �����Ƿ� �ϳ��ٿ��ش�
+            lstrcpy(szTemp2,"\r"); //??? ???? 
+			lstrcat(tooltip_.leftText,szTemp2); //?????? \r?? ??????? ?????????
 			lstrcat(tooltip_.rightText,szTemp2);
 			tooltip_.infoLineCount++;
 
@@ -244,7 +244,7 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 		}
 	}
 
-	/* �ƽ����� ������ ����ߵ� -_-
+	/* ??????? ?????? ?????? -_-
 	if(sInfo.CODE == (sinQT1|sin06)){
 		lstrcpy(szTemp,VampOption[0]);
 		wsprintf(szTemp2,"%d%s\r",50,"%");
@@ -266,7 +266,7 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 
 
 		sinRegen = (int)(1.6f*10.001f);
-		sinRightSpot =  sinRegen %10; //�Ҽ��� ���ڸ���
+		sinRightSpot =  sinRegen %10; //????? ???????
 		sinLeftSpot =  (sinRegen - sinRightSpot)/10;
 		lstrcpy(szTemp,VampOption[3]);
 		wsprintf(szTemp2,"%d.%d\r",sinLeftSpot,sinRightSpot);
@@ -282,7 +282,7 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 	}
 	*/
 	
-	if(tooltip_.info.Damage[0] || tooltip_.info.Damage[1]){ //���ݷ�  ����ġ 
+	if(tooltip_.info.Damage[0] || tooltip_.info.Damage[1]){ //?????  ????? 
 		lstrcpy(szTemp,sinAbilityName[0]); 
 		wsprintf(szTemp2,"%d-%d\r",tooltip_.info.Damage[0],tooltip_.info.Damage[1]);
 		lstrcat(tooltip_.leftText,szTemp);
@@ -298,7 +298,7 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 
 			}
 		}
-		//����¡ ���� 
+		//????�� ???? 
 		if(tooltip_.info.ItemAgingNum[0]){
 			if(AgingFamily(tooltip_.info.CODE)==sinWA1 ||
 				AgingFamily(tooltip_.info.CODE)==sinWC1 ||
@@ -353,7 +353,7 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 
 		}
 		*/
-		//����¡ ���� 
+		//????�� ???? 
 		/*
 		if(sInfo.ItemAgingNum[0]){
 			if((sInfo.CODE & sinITEM_MASK2)==sinWS1||
@@ -379,7 +379,7 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 				}
 			}
 		}
-		//����¡ ���� 
+		//????�� ???? 
 		if(tooltip_.info.ItemAgingNum[0]){
 			if(	AgingFamily(tooltip_.info.CODE)==sinWC1 ||
 				AgingFamily(tooltip_.info.CODE)==sinWP1 ||
@@ -391,7 +391,7 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 		}				
 	}
 
-	//��� ���� 
+	//??? ???? 
 	if(tooltip_.info.Defence){
 		lstrcpy(szTemp,sinAbilityName[4]);
 		wsprintf(szTemp2,"%d\r",tooltip_.info.Defence);
@@ -407,14 +407,14 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 			}
 		}
 
-		//����¡ ���� 
+		//????�� ???? 
 		if(tooltip_.info.ItemAgingNum[0]){
 			if(	AgingFamily(tooltip_.info.CODE)==sinOM1 ||
 				AgingFamily(tooltip_.info.CODE)==sinDA1 ||
 				AgingFamily(tooltip_.info.CODE)==sinDA2 ||
-				AgingFamily(tooltip_.info.CODE)==sinDB1 || // ����� - ����¡ ������ �߰�(����)
-				AgingFamily(tooltip_.info.CODE)==sinDG1 || // ����� - ����¡ ������ �߰�(�尩)
-				AgingFamily(tooltip_.info.CODE)==sinOA2 ){ // ����� - ����¡ ������ �߰�(�ϸ�)
+				AgingFamily(tooltip_.info.CODE)==sinDB1 || // ????? - ????�� ?????? ???(????)
+				AgingFamily(tooltip_.info.CODE)==sinDG1 || // ????? - ????�� ?????? ???(??)
+				AgingFamily(tooltip_.info.CODE)==sinOA2 ){ // ????? - ????�� ?????? ???(???)
 				tooltip_.agingLines[AgingCnt++] = tooltip_.infoLineCount;
 			}
 
@@ -436,7 +436,7 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 				}
 			}
 		}
-		//����¡ ���� 
+		//????�� ???? 
 		if(tooltip_.info.ItemAgingNum[0]){
 			if(AgingFamily(tooltip_.info.CODE)==sinWA1 ||
 				AgingFamily(tooltip_.info.CODE)==sinWC1 ||
@@ -444,7 +444,7 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 				AgingFamily(tooltip_.info.CODE)==sinWH1 ||
 				AgingFamily(tooltip_.info.CODE)==sinWP1 ||
 				AgingFamily(tooltip_.info.CODE)==sinWS2 ||
-				AgingFamily(tooltip_.info.CODE)==sinOA2 ){ // ����� - ����¡ ������ �߰�(�ϸ�)
+				AgingFamily(tooltip_.info.CODE)==sinOA2 ){ // ????? - ????�� ?????? ???(???)
 				tooltip_.agingLines[AgingCnt++] = tooltip_.infoLineCount;
 			}
 		}		
@@ -453,7 +453,7 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 	if(tooltip_.info.fAbsorb){  
 		//sinAbsorb = (int)(sInfo.fAbsorb*10.001f);
 		sinAbsorb = (int)(GetItemAbsorb(&tooltip_.info)*10.001f);
-		sinRightSpot =  sinAbsorb %10; //�Ҽ��� ���ڸ���
+		sinRightSpot =  sinAbsorb %10; //????? ???????
 		sinLeftSpot =  (sinAbsorb - sinRightSpot)/10;
 		lstrcpy(szTemp,sinAbilityName[6]);
 		wsprintf(szTemp2,"%d.%d\r",sinLeftSpot,sinRightSpot);
@@ -474,8 +474,8 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 				AgingFamily(tooltip_.info.CODE)==sinDA1 ||
 				AgingFamily(tooltip_.info.CODE)==sinDS1 ||
 				AgingFamily(tooltip_.info.CODE)==sinDA2 ||
-				AgingFamily(tooltip_.info.CODE)==sinDB1 || // ����� - ����¡ ������ �߰�(����)
-				AgingFamily(tooltip_.info.CODE)==sinDG1 ){  // ����� - ����¡ ������ �߰�(�尩)
+				AgingFamily(tooltip_.info.CODE)==sinDB1 || // ????? - ????�� ?????? ???(????)
+				AgingFamily(tooltip_.info.CODE)==sinDG1 ){  // ????? - ????�� ?????? ???(??)
 				tooltip_.agingLines[AgingCnt++] = tooltip_.infoLineCount;
 			}
 		}				
@@ -499,7 +499,7 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 			}
 		}
 
-		//����¡ ���� 
+		//????�� ???? 
 		if(tooltip_.info.ItemAgingNum[0]){
 			if(	AgingFamily(tooltip_.info.CODE)==sinDS1)
 				tooltip_.agingLines[AgingCnt++] = tooltip_.infoLineCount;
@@ -509,10 +509,10 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 
 	}
 
-	//�̵� ���� 
+	//??? ???? 
 	if(tooltip_.info.fSpeed){
 		sinSpeed  = (int)(tooltip_.info.fSpeed *10.001f);
-		sinRightSpot =  sinSpeed %10; //�Ҽ��� ���ڸ���
+		sinRightSpot =  sinSpeed %10; //????? ???????
 		sinLeftSpot =  (sinSpeed - sinRightSpot)/10;
 		lstrcpy(szTemp,sinAbilityName[8]);
 		wsprintf(szTemp2,"%d.%d\r",sinLeftSpot,sinRightSpot);
@@ -531,7 +531,7 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 
 	}
 
-	if(tooltip_.info.Durability[0] || tooltip_.info.Durability[1]){ //������ ����ġ 
+	if(tooltip_.info.Durability[0] || tooltip_.info.Durability[1]){ //?????? ????? 
 		lstrcpy(szTemp,sinAbilityName[9]); 		
 		wsprintf(szTemp2,"%d/%d\r",tooltip_.info.Durability[0],tooltip_.info.Durability[1]);
 		lstrcat(tooltip_.leftText,szTemp);
@@ -546,9 +546,9 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 				AgingFamily(tooltip_.info.CODE)==sinOM1 ||
 				AgingFamily(tooltip_.info.CODE)==sinDA1 ||
 				AgingFamily(tooltip_.info.CODE)==sinDA2 ||
-				AgingFamily(tooltip_.info.CODE)==sinDB1 || // ����� - ����¡ ������ �߰�(����)
-				AgingFamily(tooltip_.info.CODE)==sinDG1 || // ����� - ����¡ ������ �߰�(�尩)
-				AgingFamily(tooltip_.info.CODE)==sinOA2 ){ // ����� - ����¡ ������ �߰�(�ϸ�)
+				AgingFamily(tooltip_.info.CODE)==sinDB1 || // ????? - ????�� ?????? ???(????)
+				AgingFamily(tooltip_.info.CODE)==sinDG1 || // ????? - ????�� ?????? ???(??)
+				AgingFamily(tooltip_.info.CODE)==sinOA2 ){ // ????? - ????�� ?????? ???(???)
 				tooltip_.agingLines[AgingCnt++] = tooltip_.infoLineCount;
 			}
 
@@ -556,7 +556,7 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 
 	}
 
-	//ȸ���� 
+	//????? 
 	if(tooltip_.info.Mana[0] || tooltip_.info.Mana[1]){
 		lstrcpy(szTemp,sinAbilityName[10]);
 		wsprintf(szTemp2,"%d-%d\r",tooltip_.info.Mana[0],tooltip_.info.Mana[1]);
@@ -582,7 +582,7 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 
 	}
 
-	//���׷� 
+	//????? 
 	if(tooltip_.info.Resistance[0]){
 		lstrcpy(szTemp,sinAbilityName[13]);
 		wsprintf(szTemp2,"%d\r",tooltip_.info.Resistance[0]);
@@ -688,7 +688,7 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 
 	if(tooltip_.info.fLife_Regen && (tooltip_.info.CODE & sinITEM_MASK2) != sinFO1){
 		sinRegen = (int)(tooltip_.info.fLife_Regen*10.001f);
-		sinRightSpot =  sinRegen %10; //�Ҽ��� ���ڸ���
+		sinRightSpot =  sinRegen %10; //????? ???????
 		sinLeftSpot =  (sinRegen - sinRightSpot)/10;
 		lstrcpy(szTemp,sinAbilityName[21]);
 		wsprintf(szTemp2,"%d.%d\r",sinLeftSpot,sinRightSpot);
@@ -708,7 +708,7 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 
 	if(tooltip_.info.fMana_Regen && (tooltip_.info.CODE & sinITEM_MASK2) != sinFO1){
 		sinRegen = (int)(tooltip_.info.fMana_Regen*10.001f);
-		sinRightSpot =  sinRegen %10; //�Ҽ��� ���ڸ���
+		sinRightSpot =  sinRegen %10; //????? ???????
 		sinLeftSpot =  (sinRegen - sinRightSpot)/10;
 		lstrcpy(szTemp,sinAbilityName[22]);
 		wsprintf(szTemp2,"%d.%d\r",sinLeftSpot,sinRightSpot);
@@ -729,7 +729,7 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 
 	if(tooltip_.info.fStamina_Regen && (tooltip_.info.CODE & sinITEM_MASK2) != sinFO1){
 		sinRegen = (int)(tooltip_.info.fStamina_Regen*10.001f);
-		sinRightSpot =  sinRegen %10; //�Ҽ��� ���ڸ���
+		sinRightSpot =  sinRegen %10; //????? ???????
 		sinLeftSpot =  (sinRegen - sinRightSpot)/10;
 		lstrcpy(szTemp,sinAbilityName[23]);
 		wsprintf(szTemp2,"%d.%d\r",sinLeftSpot,sinRightSpot);
@@ -779,7 +779,7 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 			}
 		}
 
-		//����¡ ���� 
+		//????�� ???? 
 		if(tooltip_.info.ItemAgingNum[0]){
 			if(AgingFamily(tooltip_.info.CODE)==sinWM1 ||
 				AgingFamily(tooltip_.info.CODE)==sinWS1 ||
@@ -815,17 +815,17 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 		tooltip_.infoLineCount++;
 
 	}
-	//�䱸ġ 
+	//??? 
 	int i = 0;
 	if(tooltip_.info.Level){  
 		lstrcpy(szTemp,sinAbilityName[28]);
 		if((tooltip_.info.CODE & sinITEM_MASK2) == sinFO1){
 			lstrcat(tooltip_.leftText,"\r");
-			lstrcat(tooltip_.rightText,"\r"); //��ĭ  �ǳʶ� 
+			lstrcat(tooltip_.rightText,"\r"); //???  ???? 
 			tooltip_.infoLineCount++;
 
-			for( i = 0; i < 12 ; i++){ // ����� : ��� ���� �߰��� ���� ���� 12�� ����
-				if( ((pItem->CODE&sinITEM_MASK3)== SheltomCode2[i]) ) // ����� - �Ϲ� ���� �߰�
+			for( i = 0; i < 12 ; i++){ // ????? : ??? ???? ????? ???? ???? 12?? ????
+				if( ((pItem->CODE&sinITEM_MASK3)== SheltomCode2[i]) ) // ????? - ??? ???? ???
 				{
 					if(i <= 3){
 						wsprintf(szTemp2,"%d-%d\r",ForceOrbUseLevel[i][0],ForceOrbUseLevel[i][1]);
@@ -835,7 +835,7 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 					}
 					break;
 				}
-				else if(((pItem->CODE&sinITEM_MASK3)== MagicSheltomCode[i])) // ����� - ���� ����(��� ����)
+				else if(((pItem->CODE&sinITEM_MASK3)== MagicSheltomCode[i])) // ????? - ???? ????(??? ????)
 				{
 					if(i <= 3){
 						wsprintf(szTemp2,"%d-%d\r",MagicForceOrbUseLevel[i][0],MagicForceOrbUseLevel[i][1]);
@@ -845,7 +845,7 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 					}
 					break;
 				}
-				else if( ( (pItem->CODE&sinITEM_MASK3)== BillingMagicSheltomCode[i]) ) // ����� - ��� ���� ���� �߰�
+				else if( ( (pItem->CODE&sinITEM_MASK3)== BillingMagicSheltomCode[i]) ) // ????? - ??? ???? ???? ???
 				{
 					wsprintf(szTemp2,"%d+\r",BillingMagicForceOrbUseLevel[i][0]);
 					break;
@@ -875,31 +875,31 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 		}
 	}
 
-	//��������
+	//????????
 	if((tooltip_.info.CODE & sinITEM_MASK2) == sinFO1){      
-		for( i = 0; i < 12 ; i++){ // ����� : ��� ���� �߰��� ���� ���� 12�� ����
+		for( i = 0; i < 12 ; i++){ // ????? : ??? ???? ????? ???? ???? 12?? ????
 			if((pItem->CODE&sinITEM_MASK3)== SheltomCode2[i]){
 				lstrcpy(szTemp,sinAddDamageItem); 		
 				wsprintf(szTemp2,"%d\r",ForceOrbDamage[i]);
 				lstrcat(tooltip_.leftText,szTemp);
 				lstrcat(tooltip_.rightText,szTemp2);
 				tooltip_.infoLineCount++;
-				// ����� : ��� ���� �߰�
-				if(i>5 && i<10){ // ����� : ��� ���� �߰�(��Ű, �����, �췹����, �̶��� ������ ��� ���ݷ� ���� 10%�� �� �ٿ��ش�) 
+				// ????? : ??? ???? ???
+				if(i>5 && i<10){ // ????? : ??? ???? ???(???, ?????, ?��????, ????? ?????? ??? ????? ???? 10%?? ?? ??????) 
 					lstrcpy(szTemp,AddPercentDamage3);
 					wsprintf(szTemp2,"%d%s\r",10,"%");
 					lstrcat(tooltip_.leftText,szTemp);
 					lstrcat(tooltip_.rightText,szTemp2);
 					tooltip_.infoLineCount++;
 				}
-				else if(i==10){ // ����� : ��� ���� �߰�(���丣�� ������ ��� ���ݷ� ���� 15%�� �� �ٿ��ش�) 
+				else if(i==10){ // ????? : ??? ???? ???(?????? ?????? ??? ????? ???? 15%?? ?? ??????) 
 					lstrcpy(szTemp,AddPercentDamage3);
 					wsprintf(szTemp2,"%d%s\r",15,"%");
 					lstrcat(tooltip_.leftText,szTemp);
 					lstrcat(tooltip_.rightText,szTemp2);
 					tooltip_.infoLineCount++;
 				}
-				else if(i==11){ // ����� : ��� ���� �߰�(�̴ϱ׸� ������ ��� ���ݷ� ���� 20%�� �� �ٿ��ش�) 
+				else if(i==11){ // ????? : ??? ???? ???(????? ?????? ??? ????? ???? 20%?? ?? ??????) 
 					lstrcpy(szTemp,AddPercentDamage3);
 					wsprintf(szTemp2,"%d%s\r",20,"%");
 					lstrcat(tooltip_.leftText,szTemp);
@@ -914,7 +914,7 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 				tooltip_.infoLineCount++;
 				break;
 			}
-			else if((pItem->CODE&sinITEM_MASK3)== MagicSheltomCode[i]) // ����� - ���� ���� �߰�
+			else if((pItem->CODE&sinITEM_MASK3)== MagicSheltomCode[i]) // ????? - ???? ???? ???
 			{
 				lstrcpy(szTemp,sinAddDamageItem); 		
 				wsprintf(szTemp2,"%d\r",MagicForceOrbDamage[i]);
@@ -922,22 +922,22 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 				lstrcat(tooltip_.rightText,szTemp2);
 				tooltip_.infoLineCount++;
 
-				// ����� - ���� ���� �߰�
-				if(i>5 && i<10){ // ����� - ���� ���� �߰�(��Ű, �����, �췹����, �̶��� ������ ��� ���ݷ� ���� 10%�� �� �ٿ��ش�) 
+				// ????? - ???? ???? ???
+				if(i>5 && i<10){ // ????? - ???? ???? ???(???, ?????, ?��????, ????? ?????? ??? ????? ???? 10%?? ?? ??????) 
 					lstrcpy(szTemp,AddPercentDamage3);
 					wsprintf(szTemp2,"%d%s\r",10,"%");
 					lstrcat(tooltip_.leftText,szTemp);
 					lstrcat(tooltip_.rightText,szTemp2);
 					tooltip_.infoLineCount++;
 				}
-				else if(i==10){ // ����� - ���� ���� �߰�(���丣�� ������ ��� ���ݷ� ���� 15%�� �� �ٿ��ش�) 
+				else if(i==10){ // ????? - ???? ???? ???(?????? ?????? ??? ????? ???? 15%?? ?? ??????) 
 					lstrcpy(szTemp,AddPercentDamage3);
 					wsprintf(szTemp2,"%d%s\r",15,"%");
 					lstrcat(tooltip_.leftText,szTemp);
 					lstrcat(tooltip_.rightText,szTemp2);
 					tooltip_.infoLineCount++;
 				}
-				else if(i==11){ // ����� - ���� ���� �߰�(�̴ϱ׸� ������ ��� ���ݷ� ���� 20%�� �� �ٿ��ش�) 
+				else if(i==11){ // ????? - ???? ???? ???(????? ?????? ??? ????? ???? 20%?? ?? ??????) 
 					lstrcpy(szTemp,AddPercentDamage3);
 					wsprintf(szTemp2,"%d%s\r",20,"%");
 					lstrcat(tooltip_.leftText,szTemp);
@@ -952,9 +952,9 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 				tooltip_.infoLineCount++;
 				break;	
 			}
-			else if((pItem->CODE&sinITEM_MASK3)== BillingMagicSheltomCode[i]) // ����� - ��� ���� ���� �߰�
+			else if((pItem->CODE&sinITEM_MASK3)== BillingMagicSheltomCode[i]) // ????? - ??? ???? ???? ???
 			{
-				// ����� - ��� ���� ���� �߰�(���ݷ� ���� 15%�� �� �ٿ��ش�) 
+				// ????? - ??? ???? ???? ???(????? ???? 15%?? ?? ??????) 
 				lstrcpy(szTemp,AddPercentDamage3);
 				wsprintf(szTemp2,"%d%s\r",15,"%");
 				lstrcat(tooltip_.leftText,szTemp);
@@ -971,8 +971,8 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 		}
 	}
 
-	//�Ѻ��̺�Ʈ �׽�Ʈ //Kyle����
-	//14��
+	//??????? ???? //Kyle????
+	//14??
 	if(pItem->sItemInfo.CODE == (sinDA1|sin48) || pItem->sItemInfo.CODE == (sinDA2|sin48))
 	{
 		DWORD NowTime = GetPlayTime_T();
@@ -985,9 +985,9 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 	}
 
 
-	//�� �� �� : �����,  �ۼ��� : 08.04.07
-	//��    �� : Ŭ��ġ���� ����
-	//�����Ⱓ : 5��
+	//?? ?? ?? : ?????,  ????? : 08.04.07
+	//??    ?? : ???????? ????
+	//?????? : 5??
 	//if((sInfo.CODE & sinITEM_MASK2) == sin06)
 	if(pItem->sItemInfo.CODE == (sinOR2|sin06) || pItem->sItemInfo.CODE == (sinOR2|sin07) ||
 	   pItem->sItemInfo.CODE == (sinOR2|sin08) || pItem->sItemInfo.CODE == (sinOR2|sin09) ||
@@ -1009,18 +1009,18 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 		tooltip_.infoLineCount++;	
 	}
 
-	//�� �� �� : �����,  �ۼ��� : 09.12.08
-	//��    �� : ��Ÿ ��, ��Ÿ �ƹķ� �Ⱓ���� ����
-	//�����Ⱓ : 3��
-	if( pItem->sItemInfo.CODE == (sinOR2|sin27) || pItem->sItemInfo.CODE == (sinOA1|sin32) )  // ��Ÿ ��, �ƹķ�
+	//?? ?? ?? : ?????,  ????? : 09.12.08
+	//??    ?? : ??? ??, ??? ???? ?????? ????
+	//?????? : 3??
+	if( pItem->sItemInfo.CODE == (sinOR2|sin27) || pItem->sItemInfo.CODE == (sinOA1|sin32) )  // ??? ??, ????
 	{
 		DWORD NowTime = GetPlayTime_T();
 		DWORD Time    = (60*60*24*3)-(NowTime-pItem->sItemInfo.dwCreateTime);
-	//	DWORD Time    = 0;  // ����� : ��Ÿ��, ��Ÿ�ƹķ��� �ͽ��ĵǸ鼭 �ð��� �ʱ�ȭ �Ǿ� ������ ������Ű�� ����. �����ð� 0���� ǥ��
+	//	DWORD Time    = 0;  // ????? : ?????, ????????? ??????? ?��??? ???? ??? ?????? ????????? ????. ?????��? 0???? ???
 		lstrcpy(szTemp,sinContinueTimeItem);
 
-		if( DeleteEventItem_TimeOut( &pItem->sItemInfo )==TRUE ) // ������ �����Ⱓ�� 0�� ���� ����� �������� �ٽ� �ð��� �þ�� ���� ������.
-			wsprintf(szTemp2,"%s\r",ExpireItem);  // ������ �Ⱓ�� ����Ǿ��� ��� �Ⱓ���� �޽����� �ѷ��ش�.  
+		if( DeleteEventItem_TimeOut( &pItem->sItemInfo )==TRUE ) // ?????? ???????? 0?? ???? ????? ???????? ??? ?��??? ?��??? ???? ??????.
+			wsprintf(szTemp2,"%s\r",ExpireItem);  // ?????? ???? ???????? ??? ?????? ??????? ??????.  
 		else
 			wsprintf(szTemp2,"%d%s%d%s%d%s\r",(Time/60/60)/24,sinDay4,(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2);  
 
@@ -1029,88 +1029,88 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 		tooltip_.infoLineCount++;	
 	}
 	
-	//�� �� �� : �����,  �ۼ��� : 09.07.31
-	//��    �� : �̺�Ʈ ��, �̺�Ʈ �ƹķ� �Ⱓ���� ����
-	//�����Ⱓ : 7��
-	if( pItem->sItemInfo.CODE == (sinOR2|sin28) || pItem->sItemInfo.CODE == (sinOA1|sin33) )  // �̺�Ʈ ��, �ƹķ�
+	//?? ?? ?? : ?????,  ????? : 09.07.31
+	//??    ?? : ???? ??, ???? ???? ?????? ????
+	//?????? : 7??
+	if( pItem->sItemInfo.CODE == (sinOR2|sin28) || pItem->sItemInfo.CODE == (sinOA1|sin33) )  // ???? ??, ????
 	{
 		DWORD NowTime = GetPlayTime_T();
-		DWORD Time    = (60*60*24*7)-(NowTime-pItem->sItemInfo.dwCreateTime); // 7�Ϸ� ����
-		//DWORD Time    = 0;  // ����� - �̺�Ʈ��, �̺�Ʈ�ƹķ� ������ ������Ű�� ����. �����ð� 0���� ǥ��
+		DWORD Time    = (60*60*24*7)-(NowTime-pItem->sItemInfo.dwCreateTime); // 7??? ????
+		//DWORD Time    = 0;  // ????? - ??????, ???????? ?????? ????????? ????. ?????��? 0???? ???
 		lstrcpy(szTemp,sinContinueTimeItem);
 
-		if( DeleteEventItem_TimeOut( &pItem->sItemInfo )==TRUE ) // ������ �����Ⱓ�� 0�� ���� ����� �������� �ٽ� �ð��� �þ�� ���� ������.
-			wsprintf(szTemp2,"%s\r",ExpireItem);  // ������ �Ⱓ�� ����Ǿ��� ��� �Ⱓ���� �޽����� �ѷ��ش�.  
+		if( DeleteEventItem_TimeOut( &pItem->sItemInfo )==TRUE ) // ?????? ???????? 0?? ???? ????? ???????? ??? ?��??? ?��??? ???? ??????.
+			wsprintf(szTemp2,"%s\r",ExpireItem);  // ?????? ???? ???????? ??? ?????? ??????? ??????.  
 		else
 			wsprintf(szTemp2,"%d%s%d%s%d%s\r",(Time/60/60)/24,sinDay4,(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2);  
-		//	wsprintf(szTemp2,"%d%s%d%s\r",(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2); //1�Ϸ� ������
-		// 	wsprintf(szTemp2,"%d%s\r",(Time/60)%60,sinMinute2);  // 1�ð����� ������
+		//	wsprintf(szTemp2,"%d%s%d%s\r",(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2); //1??? ??????
+		// 	wsprintf(szTemp2,"%d%s\r",(Time/60)%60,sinMinute2);  // 1?��????? ??????
 		
 		lstrcat(tooltip_.leftText,szTemp);
 		lstrcat(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;	
 	}
 
-	//�� �� �� : �����,  �ۼ��� : 09.12.17
-	//��    �� : �̺�Ʈ ��, �̺�Ʈ �ƹķ� �Ⱓ���� ����
-	//�����Ⱓ : 1�ð�
-	if( pItem->sItemInfo.CODE == (sinOR2|sin29) || pItem->sItemInfo.CODE == (sinOA1|sin34) )  // �̺�Ʈ ��, �ƹķ�
+	//?? ?? ?? : ?????,  ????? : 09.12.17
+	//??    ?? : ???? ??, ???? ???? ?????? ????
+	//?????? : 1?��?
+	if( pItem->sItemInfo.CODE == (sinOR2|sin29) || pItem->sItemInfo.CODE == (sinOA1|sin34) )  // ???? ??, ????
 	{
 		DWORD NowTime = GetPlayTime_T();
-		DWORD Time    = (60*60)-(NowTime-pItem->sItemInfo.dwCreateTime); // 1�ð����� ����
-		//DWORD Time    = 0;  // ����� - �̺�Ʈ��, �̺�Ʈ�ƹķ� ������ ������Ű�� ����. �����ð� 0���� ǥ��
+		DWORD Time    = (60*60)-(NowTime-pItem->sItemInfo.dwCreateTime); // 1?��????? ????
+		//DWORD Time    = 0;  // ????? - ??????, ???????? ?????? ????????? ????. ?????��? 0???? ???
 		lstrcpy(szTemp,sinContinueTimeItem);
 
-		if( DeleteEventItem_TimeOut( &pItem->sItemInfo )==TRUE ) // ������ �����Ⱓ�� 0�� ���� ����� �������� �ٽ� �ð��� �þ�� ���� ������.
-			wsprintf(szTemp2,"%s\r",ExpireItem);  // ������ �Ⱓ�� ����Ǿ��� ��� �Ⱓ���� �޽����� �ѷ��ش�.  
+		if( DeleteEventItem_TimeOut( &pItem->sItemInfo )==TRUE ) // ?????? ???????? 0?? ???? ????? ???????? ??? ?��??? ?��??? ???? ??????.
+			wsprintf(szTemp2,"%s\r",ExpireItem);  // ?????? ???? ???????? ??? ?????? ??????? ??????.  
 		else
-		//	wsprintf(szTemp2,"%d%s%d%s%d%s\r",(Time/60/60)/24,sinDay4,(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2);  // 1�� �̻� ������
-		//	wsprintf(szTemp2,"%d%s%d%s\r",(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2); //1�Ϸ� ������
-		 	wsprintf(szTemp2,"%d%s\r",(Time/60)%60,sinMinute2);  // 1�ð����� ������
+		//	wsprintf(szTemp2,"%d%s%d%s%d%s\r",(Time/60/60)/24,sinDay4,(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2);  // 1?? ??? ??????
+		//	wsprintf(szTemp2,"%d%s%d%s\r",(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2); //1??? ??????
+		 	wsprintf(szTemp2,"%d%s\r",(Time/60)%60,sinMinute2);  // 1?��????? ??????
 
 		lstrcat(tooltip_.leftText,szTemp);
 		lstrcat(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;	
 	}
 
-	//�� �� �� : �����,  �ۼ��� : 09.12.17
-	//��    �� : �̺�Ʈ ��, �̺�Ʈ �ƹķ� �Ⱓ���� ����
-	//�����Ⱓ : 1��
-	if( pItem->sItemInfo.CODE == (sinOR2|sin30) || pItem->sItemInfo.CODE == (sinOA1|sin35) )  // �̺�Ʈ ��, �ƹķ�
+	//?? ?? ?? : ?????,  ????? : 09.12.17
+	//??    ?? : ???? ??, ???? ???? ?????? ????
+	//?????? : 1??
+	if( pItem->sItemInfo.CODE == (sinOR2|sin30) || pItem->sItemInfo.CODE == (sinOA1|sin35) )  // ???? ??, ????
 	{
 		DWORD NowTime = GetPlayTime_T();
-		DWORD Time    = (60*60*24)-(NowTime-pItem->sItemInfo.dwCreateTime); // 1�Ϸ� ����
-		//DWORD Time    = 0;  // ����� - �̺�Ʈ��, �̺�Ʈ�ƹķ� ������ ������Ű�� ����. �����ð� 0���� ǥ��
+		DWORD Time    = (60*60*24)-(NowTime-pItem->sItemInfo.dwCreateTime); // 1??? ????
+		//DWORD Time    = 0;  // ????? - ??????, ???????? ?????? ????????? ????. ?????��? 0???? ???
 		lstrcpy(szTemp,sinContinueTimeItem);
 
-		if( DeleteEventItem_TimeOut( &pItem->sItemInfo )==TRUE ) // ������ �����Ⱓ�� 0�� ���� ����� �������� �ٽ� �ð��� �þ�� ���� ������.
-			wsprintf(szTemp2,"%s\r",ExpireItem);  // ������ �Ⱓ�� ����Ǿ��� ��� �Ⱓ���� �޽����� �ѷ��ش�.  
+		if( DeleteEventItem_TimeOut( &pItem->sItemInfo )==TRUE ) // ?????? ???????? 0?? ???? ????? ???????? ??? ?��??? ?��??? ???? ??????.
+			wsprintf(szTemp2,"%s\r",ExpireItem);  // ?????? ???? ???????? ??? ?????? ??????? ??????.  
 		else
-			//	wsprintf(szTemp2,"%d%s%d%s%d%s\r",(Time/60/60)/24,sinDay4,(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2);  // 1�� �̻� ������
-				wsprintf(szTemp2,"%d%s%d%s\r",(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2); //1�Ϸ� ������
-			//	wsprintf(szTemp2,"%d%s\r",(Time/60)%60,sinMinute2);  // 1�ð����� ������
+			//	wsprintf(szTemp2,"%d%s%d%s%d%s\r",(Time/60/60)/24,sinDay4,(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2);  // 1?? ??? ??????
+				wsprintf(szTemp2,"%d%s%d%s\r",(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2); //1??? ??????
+			//	wsprintf(szTemp2,"%d%s\r",(Time/60)%60,sinMinute2);  // 1?��????? ??????
 
 		lstrcat(tooltip_.leftText,szTemp);
 		lstrcat(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;	
 	}
 
-	//�� �� �� : �庰,  �ۼ��� : 10.02.02
-	//��    �� : ��Ʈ��(�߷�Ÿ�� �̺�Ʈ) �Ⱓ���� ����
-	//�����Ⱓ : 7��
+	//?? ?? ?? : ??,  ????? : 10.02.02
+	//??    ?? : ?????(?????? ????) ?????? ????
+	//?????? : 7??
 	if( pItem->sItemInfo.CODE == (sinOR2|sin33) ) 
 	{
 		DWORD NowTime = GetPlayTime_T();
-		DWORD Time    = (60*60*24*7)-(NowTime-pItem->sItemInfo.dwCreateTime); // 7�Ϸ� ����
+		DWORD Time    = (60*60*24*7)-(NowTime-pItem->sItemInfo.dwCreateTime); // 7??? ????
 		//DWORD Time    = 0;  // 
 		lstrcpy(szTemp,sinContinueTimeItem);
 
-		if( DeleteEventItem_TimeOut( &pItem->sItemInfo )==TRUE ) // ������ �����Ⱓ�� 0�� ���� ����� �������� �ٽ� �ð��� �þ�� ���� ������.
-			wsprintf(szTemp2,"%s\r",ExpireItem);  // ������ �Ⱓ�� ����Ǿ��� ��� �Ⱓ���� �޽����� �ѷ��ش�.  
+		if( DeleteEventItem_TimeOut( &pItem->sItemInfo )==TRUE ) // ?????? ???????? 0?? ???? ????? ???????? ??? ?��??? ?��??? ???? ??????.
+			wsprintf(szTemp2,"%s\r",ExpireItem);  // ?????? ???? ???????? ??? ?????? ??????? ??????.  
 		else
 			wsprintf(szTemp2,"%d%s%d%s%d%s\r",(Time/60/60)/24,sinDay4,(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2);  
-		//	wsprintf(szTemp2,"%d%s%d%s\r",(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2); //1�Ϸ� ������
-		// 	wsprintf(szTemp2,"%d%s\r",(Time/60)%60,sinMinute2);  // 1�ð����� ������
+		//	wsprintf(szTemp2,"%d%s%d%s\r",(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2); //1??? ??????
+		// 	wsprintf(szTemp2,"%d%s\r",(Time/60)%60,sinMinute2);  // 1?��????? ??????
 		
 		lstrcat(tooltip_.leftText,szTemp);
 		lstrcat(tooltip_.rightText,szTemp2);
@@ -1118,17 +1118,17 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 	}
 
 
-	//�� �� �� : �庰,  �ۼ��� : 10.02.09
-	//��    �� : ���� ����� �Ⱓ���� ����
-	//�����Ⱓ : 7��
-	if( pItem->sItemInfo.CODE == (sinOA1|sin36) )  // ������ �����
+	//?? ?? ?? : ??,  ????? : 10.02.09
+	//??    ?? : ???? ????? ?????? ????
+	//?????? : 7??
+	if( pItem->sItemInfo.CODE == (sinOA1|sin36) )  // ?????? ?????
 	{
 		DWORD NowTime = GetPlayTime_T();
-		DWORD Time    = (60*60*24*7)-(NowTime-pItem->sItemInfo.dwCreateTime); // 7�Ϸ� ����
+		DWORD Time    = (60*60*24*7)-(NowTime-pItem->sItemInfo.dwCreateTime); // 7??? ????
 		lstrcpy(szTemp,sinContinueTimeItem);
 
-		if( DeleteEventItem_TimeOut( &pItem->sItemInfo )==TRUE ) // ������ �����Ⱓ�� 0�� ���� ����� �������� �ٽ� �ð��� �þ�� ���� ������.
-			wsprintf(szTemp2,"%s\r",ExpireItem);  // ������ �Ⱓ�� ����Ǿ��� ��� �Ⱓ���� �޽����� �ѷ��ش�.  
+		if( DeleteEventItem_TimeOut( &pItem->sItemInfo )==TRUE ) // ?????? ???????? 0?? ???? ????? ???????? ??? ?��??? ?��??? ???? ??????.
+			wsprintf(szTemp2,"%s\r",ExpireItem);  // ?????? ???? ???????? ??? ?????? ??????? ??????.  
 
 		else
 			wsprintf(szTemp2,"%d%s%d%s%d%s\r",(Time/60/60)/24,sinDay4,(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2);  
@@ -1138,23 +1138,23 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 		tooltip_.infoLineCount++;	
 	}
 
-	// �庰 - ĵ������
-	//�� �� �� : �庰,  �ۼ��� : 10.02.24
-	//��    �� : ��Ʈ�ƹķ�(ĵ������) �Ⱓ���� ����
-	//�����Ⱓ : 7��
+	// ?? - ???????
+	//?? ?? ?? : ??,  ????? : 10.02.24
+	//??    ?? : ???????(???????) ?????? ????
+	//?????? : 7??
 	if( pItem->sItemInfo.CODE == (sinOA1|sin37) ) 
 	{
 		DWORD NowTime = GetPlayTime_T();
-		DWORD Time    = (60*60*24*7)-(NowTime-pItem->sItemInfo.dwCreateTime); // 7�Ϸ� ����
+		DWORD Time    = (60*60*24*7)-(NowTime-pItem->sItemInfo.dwCreateTime); // 7??? ????
 		//DWORD Time    = 0;  // 
 		lstrcpy(szTemp,sinContinueTimeItem);
 
-		if( DeleteEventItem_TimeOut( &pItem->sItemInfo )==TRUE ) // ������ �����Ⱓ�� 0�� ���� ����� �������� �ٽ� �ð��� �þ�� ���� ������.
-			wsprintf(szTemp2,"%s\r",ExpireItem);  // ������ �Ⱓ�� ����Ǿ��� ��� �Ⱓ���� �޽����� �ѷ��ش�.  
+		if( DeleteEventItem_TimeOut( &pItem->sItemInfo )==TRUE ) // ?????? ???????? 0?? ???? ????? ???????? ??? ?��??? ?��??? ???? ??????.
+			wsprintf(szTemp2,"%s\r",ExpireItem);  // ?????? ???? ???????? ??? ?????? ??????? ??????.  
 		else
 			wsprintf(szTemp2,"%d%s%d%s%d%s\r",(Time/60/60)/24,sinDay4,(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2);  
-		//	wsprintf(szTemp2,"%d%s%d%s\r",(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2); //1�Ϸ� ������
-		// 	wsprintf(szTemp2,"%d%s\r",(Time/60)%60,sinMinute2);  // 1�ð����� ������
+		//	wsprintf(szTemp2,"%d%s%d%s\r",(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2); //1??? ??????
+		// 	wsprintf(szTemp2,"%d%s\r",(Time/60)%60,sinMinute2);  // 1?��????? ??????
 		
 		lstrcat(tooltip_.leftText,szTemp);
 		lstrcat(tooltip_.rightText,szTemp2);
@@ -1162,14 +1162,14 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 	}
 
 
-	// �庰 - ���ǵ� ����(1��)
+	// ?? - ????? ????(1??)
 	if( pItem->sItemInfo.CODE == (sinDB1|sin33) )
 	{
 		DWORD NowTime = GetPlayTime_T();
 		DWORD Time    = (60*60*24*1)-(NowTime-pItem->sItemInfo.dwCreateTime);
 		lstrcpy(szTemp,sinContinueTimeItem); 	
-		if( DeleteEventItem_TimeOut( &pItem->sItemInfo )==TRUE ) // ������ �����Ⱓ�� 0�� ���� ����� �������� �ٽ� �ð��� �þ�� ���� ������.
-			wsprintf(szTemp2,"%s\r", ExpireItem);  // ������ �Ⱓ�� ����Ǿ��� ��� �Ⱓ���� �޽����� �ѷ��ش�.  
+		if( DeleteEventItem_TimeOut( &pItem->sItemInfo )==TRUE ) // ?????? ???????? 0?? ???? ????? ???????? ??? ?��??? ?��??? ???? ??????.
+			wsprintf(szTemp2,"%s\r", ExpireItem);  // ?????? ???? ???????? ??? ?????? ??????? ??????.  
 		else
 			wsprintf(szTemp2,"%d%s%d%s%d%s\r",(Time/60/60)/24,sinDay4,(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2);  //
 		lstrcat(tooltip_.leftText,szTemp);
@@ -1177,14 +1177,14 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 		tooltip_.infoLineCount++;	
 	}
 
-	// �庰 - ���ǵ� ����(1�ð�)
+	// ?? - ????? ????(1?��?)
 	if( pItem->sItemInfo.CODE == (sinDB1|sin34) )
 	{
 		DWORD NowTime = GetPlayTime_T();
 		DWORD Time    = (60*60)-(NowTime-pItem->sItemInfo.dwCreateTime);
 		lstrcpy(szTemp,sinContinueTimeItem); 	
-		if( DeleteEventItem_TimeOut( &pItem->sItemInfo )==TRUE ) // ������ �����Ⱓ�� 0�� ���� ����� �������� �ٽ� �ð��� �þ�� ���� ������.
-			wsprintf(szTemp2,"%s\r", ExpireItem);  // ������ �Ⱓ�� ����Ǿ��� ��� �Ⱓ���� �޽����� �ѷ��ش�.  
+		if( DeleteEventItem_TimeOut( &pItem->sItemInfo )==TRUE ) // ?????? ???????? 0?? ???? ????? ???????? ??? ?��??? ?��??? ???? ??????.
+			wsprintf(szTemp2,"%s\r", ExpireItem);  // ?????? ???? ???????? ??? ?????? ??????? ??????.  
 		else
 			wsprintf(szTemp2,"%d%s%d%s%d%s\r",(Time/60/60)/24,sinDay4,(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2);  //
 		lstrcat(tooltip_.leftText,szTemp);
@@ -1193,14 +1193,14 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 	}
 
 
-	// �庰 - ���� �ϸ�(1��)
+	// ?? - ???? ???(1??)
 	if( pItem->sItemInfo.CODE == (sinOA2|sin33) )
 	{
 		DWORD NowTime = GetPlayTime_T();
 		DWORD Time    = (60*60*24*1)-(NowTime-pItem->sItemInfo.dwCreateTime);
 		lstrcpy(szTemp,sinContinueTimeItem); 	
-		if( DeleteEventItem_TimeOut( &pItem->sItemInfo )==TRUE ) // ������ �����Ⱓ�� 0�� ���� ����� �������� �ٽ� �ð��� �þ�� ���� ������.
-			wsprintf(szTemp2,"%s\r", ExpireItem);  // ������ �Ⱓ�� ����Ǿ��� ��� �Ⱓ���� �޽����� �ѷ��ش�.  
+		if( DeleteEventItem_TimeOut( &pItem->sItemInfo )==TRUE ) // ?????? ???????? 0?? ???? ????? ???????? ??? ?��??? ?��??? ???? ??????.
+			wsprintf(szTemp2,"%s\r", ExpireItem);  // ?????? ???? ???????? ??? ?????? ??????? ??????.  
 		else
 			wsprintf(szTemp2,"%d%s%d%s%d%s\r",(Time/60/60)/24,sinDay4,(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2);  //
 		lstrcat(tooltip_.leftText,szTemp);
@@ -1208,14 +1208,14 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 		tooltip_.infoLineCount++;	
 	}
 
-	// �庰 - ���� �ϸ�(1�ð�)
+	// ?? - ???? ???(1?��?)
 	if( pItem->sItemInfo.CODE == (sinOA2|sin34) )
 	{
 		DWORD NowTime = GetPlayTime_T();
 		DWORD Time    = (60*60)-(NowTime-pItem->sItemInfo.dwCreateTime);
 		lstrcpy(szTemp,sinContinueTimeItem); 	
-		if( DeleteEventItem_TimeOut( &pItem->sItemInfo )==TRUE ) // ������ �����Ⱓ�� 0�� ���� ����� �������� �ٽ� �ð��� �þ�� ���� ������.
-			wsprintf(szTemp2,"%s\r", ExpireItem);  // ������ �Ⱓ�� ����Ǿ��� ��� �Ⱓ���� �޽����� �ѷ��ش�.  
+		if( DeleteEventItem_TimeOut( &pItem->sItemInfo )==TRUE ) // ?????? ???????? 0?? ???? ????? ???????? ??? ?��??? ?��??? ???? ??????.
+			wsprintf(szTemp2,"%s\r", ExpireItem);  // ?????? ???? ???????? ??? ?????? ??????? ??????.  
 		else
 			wsprintf(szTemp2,"%d%s%d%s%d%s\r",(Time/60/60)/24,sinDay4,(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2);  //
 		lstrcat(tooltip_.leftText,szTemp);
@@ -1223,53 +1223,53 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 		tooltip_.infoLineCount++;	
 	}
 
-	// �庰 - �ҿｺ��
-	//�����Ⱓ : 7��
+	// ?? - ?????
+	//?????? : 7??
 	if( pItem->sItemInfo.CODE == (sinOR2|sin36) || pItem->sItemInfo.CODE == (sinOR2|sin37) ||
 		pItem->sItemInfo.CODE == (sinOR2|sin38) || pItem->sItemInfo.CODE == (sinOR2|sin39) ||
 		pItem->sItemInfo.CODE == (sinOR2|sin40) )
 	{
 		DWORD NowTime = GetPlayTime_T();
-		DWORD Time    = (60*60*24*7)-(NowTime-pItem->sItemInfo.dwCreateTime); // 7�Ϸ� ����
+		DWORD Time    = (60*60*24*7)-(NowTime-pItem->sItemInfo.dwCreateTime); // 7??? ????
 		//DWORD Time    = 0;  // 
 		lstrcpy(szTemp,sinContinueTimeItem);
 
-		if( DeleteEventItem_TimeOut( &pItem->sItemInfo )==TRUE ) // ������ �����Ⱓ�� 0�� ���� ����� �������� �ٽ� �ð��� �þ�� ���� ������.
-			wsprintf(szTemp2,"%s\r",ExpireItem);  // ������ �Ⱓ�� ����Ǿ��� ��� �Ⱓ���� �޽����� �ѷ��ش�.  
+		if( DeleteEventItem_TimeOut( &pItem->sItemInfo )==TRUE ) // ?????? ???????? 0?? ???? ????? ???????? ??? ?��??? ?��??? ???? ??????.
+			wsprintf(szTemp2,"%s\r",ExpireItem);  // ?????? ???? ???????? ??? ?????? ??????? ??????.  
 		else
 			wsprintf(szTemp2,"%d%s%d%s%d%s\r",(Time/60/60)/24,sinDay4,(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2);  
-		//	wsprintf(szTemp2,"%d%s%d%s\r",(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2); //1�Ϸ� ������
-		// 	wsprintf(szTemp2,"%d%s\r",(Time/60)%60,sinMinute2);  // 1�ð����� ������
+		//	wsprintf(szTemp2,"%d%s%d%s\r",(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2); //1??? ??????
+		// 	wsprintf(szTemp2,"%d%s\r",(Time/60)%60,sinMinute2);  // 1?��????? ??????
 		
 		lstrcat(tooltip_.leftText,szTemp);
 		lstrcat(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;	
 	}
 
-	// �庰 - �ҿｺ��
-	//�����Ⱓ : 14��
+	// ?? - ?????
+	//?????? : 14??
 	if( pItem->sItemInfo.CODE == (sinOA1|sin39) || pItem->sItemInfo.CODE == (sinOA1|sin40) ||
 		pItem->sItemInfo.CODE == (sinOA1|sin41) || pItem->sItemInfo.CODE == (sinOA1|sin42) )
 	{
 		DWORD NowTime = GetPlayTime_T();
-		DWORD Time    = (60*60*24*14)-(NowTime-pItem->sItemInfo.dwCreateTime); // 7�Ϸ� ����
+		DWORD Time    = (60*60*24*14)-(NowTime-pItem->sItemInfo.dwCreateTime); // 7??? ????
 		//DWORD Time    = 0;  // 
 		lstrcpy(szTemp,sinContinueTimeItem);
 
-		if( DeleteEventItem_TimeOut( &pItem->sItemInfo )==TRUE ) // ������ �����Ⱓ�� 0�� ���� ����� �������� �ٽ� �ð��� �þ�� ���� ������.
-			wsprintf(szTemp2,"%s\r",ExpireItem);  // ������ �Ⱓ�� ����Ǿ��� ��� �Ⱓ���� �޽����� �ѷ��ش�.  
+		if( DeleteEventItem_TimeOut( &pItem->sItemInfo )==TRUE ) // ?????? ???????? 0?? ???? ????? ???????? ??? ?��??? ?��??? ???? ??????.
+			wsprintf(szTemp2,"%s\r",ExpireItem);  // ?????? ???? ???????? ??? ?????? ??????? ??????.  
 		else
 			wsprintf(szTemp2,"%d%s%d%s%d%s\r",(Time/60/60)/24,sinDay4,(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2);  
-		//	wsprintf(szTemp2,"%d%s%d%s\r",(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2); //1�Ϸ� ������
-		// 	wsprintf(szTemp2,"%d%s\r",(Time/60)%60,sinMinute2);  // 1�ð����� ������
+		//	wsprintf(szTemp2,"%d%s%d%s\r",(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2); //1??? ??????
+		// 	wsprintf(szTemp2,"%d%s\r",(Time/60)%60,sinMinute2);  // 1?��????? ??????
 		
 		lstrcat(tooltip_.leftText,szTemp);
 		lstrcat(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;	
 	}
 
-	// �庰 - ���� �̺�Ʈ �̺�Ʈ �ƹķ�, �� 
-	//�����Ⱓ : 14��
+	// ?? - ???? ???? ???? ????, ?? 
+	//?????? : 14??
 	if( pItem->sItemInfo.CODE == (sinOR2|sin34) || pItem->sItemInfo.CODE == (sinOR2|sin35) ||
 		pItem->sItemInfo.CODE == (sinOA1|sin38) )
 	{
@@ -1278,12 +1278,12 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 		//DWORD Time    = 0;  // 
 		lstrcpy(szTemp,sinContinueTimeItem);
 
-		if( DeleteEventItem_TimeOut( &pItem->sItemInfo )==TRUE ) // ������ �����Ⱓ�� 0�� ���� ����� �������� �ٽ� �ð��� �þ�� ���� ������.
-			wsprintf(szTemp2,"%s\r",ExpireItem);  // ������ �Ⱓ�� ����Ǿ��� ��� �Ⱓ���� �޽����� �ѷ��ش�.  
+		if( DeleteEventItem_TimeOut( &pItem->sItemInfo )==TRUE ) // ?????? ???????? 0?? ???? ????? ???????? ??? ?��??? ?��??? ???? ??????.
+			wsprintf(szTemp2,"%s\r",ExpireItem);  // ?????? ???? ???????? ??? ?????? ??????? ??????.  
 		else
 			wsprintf(szTemp2,"%d%s%d%s%d%s\r",(Time/60/60)/24,sinDay4,(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2);  
-		//	wsprintf(szTemp2,"%d%s%d%s\r",(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2); //1�Ϸ� ������
-		// 	wsprintf(szTemp2,"%d%s\r",(Time/60)%60,sinMinute2);  // 1�ð����� ������
+		//	wsprintf(szTemp2,"%d%s%d%s\r",(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2); //1??? ??????
+		// 	wsprintf(szTemp2,"%d%s\r",(Time/60)%60,sinMinute2);  // 1?��????? ??????
 		
 		lstrcat(tooltip_.leftText,szTemp);
 		lstrcat(tooltip_.rightText,szTemp2);
@@ -1291,8 +1291,8 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 	}
 
 
-	//��Ƽ�� �ڽ�Ƭ
-	//7��
+	//????? ????
+	//7??
 	 if(pItem->sItemInfo.CODE == (sinDA1|sin31) || pItem->sItemInfo.CODE == (sinDA2|sin31) ||
 	    pItem->sItemInfo.CODE == (sinDA1|sin33) || pItem->sItemInfo.CODE == (sinDA2|sin33) ||
 	    pItem->sItemInfo.CODE == (sinDA1|sin35) || pItem->sItemInfo.CODE == (sinDA2|sin35) ||
@@ -1301,16 +1301,16 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 		pItem->sItemInfo.CODE == (sinDA1|sin41) || pItem->sItemInfo.CODE == (sinDA2|sin41) ||
 		pItem->sItemInfo.CODE == (sinDA1|sin43) || pItem->sItemInfo.CODE == (sinDA2|sin43) ||
 		pItem->sItemInfo.CODE == (sinDA1|sin45) || pItem->sItemInfo.CODE == (sinDA2|sin45) ||
-	    pItem->sItemInfo.CODE == (sinDB1|sin31) || // ����� - ���ǵ� ����(7��) �߰�
-		pItem->sItemInfo.CODE == (sinOA2|sin31) || // ����� - ���� �ϸ�(7��) �߰�
-		pItem->sItemInfo.CODE == (sinOR2|sin31) || // ����� - ���� ���� �� �߰�(�ٺ�)
-		pItem->sItemInfo.CODE == (sinOR2|sin32) )  // ����� - ���� ���� �� �߰�(ǻ��)
+	    pItem->sItemInfo.CODE == (sinDB1|sin31) || // ????? - ????? ????(7??) ???
+		pItem->sItemInfo.CODE == (sinOA2|sin31) || // ????? - ???? ???(7??) ???
+		pItem->sItemInfo.CODE == (sinOR2|sin31) || // ????? - ???? ???? ?? ???(???)
+		pItem->sItemInfo.CODE == (sinOR2|sin32) )  // ????? - ???? ???? ?? ???(???)
 	 {
 				DWORD NowTime = GetPlayTime_T();
 			    DWORD Time    = (60*60*24*7)-(NowTime-pItem->sItemInfo.dwCreateTime);
 				lstrcpy(szTemp,sinContinueTimeItem); 	
-				if( DeleteEventItem_TimeOut( &pItem->sItemInfo )==TRUE ) // ������ �����Ⱓ�� 0�� ���� ����� �������� �ٽ� �ð��� �þ�� ���� ������.
-					wsprintf(szTemp2,"%s\r", ExpireItem);  // ������ �Ⱓ�� ����Ǿ��� ��� �Ⱓ���� �޽����� �ѷ��ش�.  
+				if( DeleteEventItem_TimeOut( &pItem->sItemInfo )==TRUE ) // ?????? ???????? 0?? ???? ????? ???????? ??? ?��??? ?��??? ???? ??????.
+					wsprintf(szTemp2,"%s\r", ExpireItem);  // ?????? ???? ???????? ??? ?????? ??????? ??????.  
 				else
 					wsprintf(szTemp2,"%d%s%d%s%d%s\r",(Time/60/60)/24,sinDay4,(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2);  //
 				lstrcat(tooltip_.leftText,szTemp);
@@ -1318,7 +1318,7 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 				tooltip_.infoLineCount++;	
 
 	}
-	//30��
+	//30??
 	 if(pItem->sItemInfo.CODE == (sinDA1|sin32) || pItem->sItemInfo.CODE == (sinDA2|sin32) ||
 	    pItem->sItemInfo.CODE == (sinDA1|sin34) || pItem->sItemInfo.CODE == (sinDA2|sin34) || 
 		pItem->sItemInfo.CODE == (sinDA1|sin36) || pItem->sItemInfo.CODE == (sinDA2|sin36) || 
@@ -1327,24 +1327,24 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 		pItem->sItemInfo.CODE == (sinDA1|sin42) || pItem->sItemInfo.CODE == (sinDA2|sin42) ||
 		pItem->sItemInfo.CODE == (sinDA1|sin44) || pItem->sItemInfo.CODE == (sinDA2|sin44) ||
 		pItem->sItemInfo.CODE == (sinDA1|sin46) || pItem->sItemInfo.CODE == (sinDA2|sin46) ||
-		pItem->sItemInfo.CODE == (sinDA1|sin54) || pItem->sItemInfo.CODE == (sinDA2|sin54) || // ����� - ������ ���� �߰�(����)
-		pItem->sItemInfo.CODE == (sinDA1|sin55) || pItem->sItemInfo.CODE == (sinDA2|sin55) || // ����� - ������ ���� �߰�(����)
-		pItem->sItemInfo.CODE == (sinDB1|sin32) || // ����� - ���ǵ� ����(30��) �߰�
-		pItem->sItemInfo.CODE == (sinOA2|sin32) || // ����� - ���� �ϸ�(30��) �߰�
-		pItem->sItemInfo.CODE == (sinSP1|sin34) )  // ����� - ȣ���� ĸ��(30��) �߰�
+		pItem->sItemInfo.CODE == (sinDA1|sin54) || pItem->sItemInfo.CODE == (sinDA2|sin54) || // ????? - ?????? ???? ???(????)
+		pItem->sItemInfo.CODE == (sinDA1|sin55) || pItem->sItemInfo.CODE == (sinDA2|sin55) || // ????? - ?????? ???? ???(????)
+		pItem->sItemInfo.CODE == (sinDB1|sin32) || // ????? - ????? ????(30??) ???
+		pItem->sItemInfo.CODE == (sinOA2|sin32) || // ????? - ???? ???(30??) ???
+		pItem->sItemInfo.CODE == (sinSP1|sin34) )  // ????? - ????? ��??(30??) ???
 	 {						
 				DWORD NowTime = GetPlayTime_T();
 			    DWORD Time    = (60*60*24*30)-(NowTime-pItem->sItemInfo.dwCreateTime);
 				lstrcpy(szTemp,sinContinueTimeItem); 	
-				if( DeleteEventItem_TimeOut( &pItem->sItemInfo )==TRUE ) // ������ �����Ⱓ�� 0�� ���� ����� �������� �ٽ� �ð��� �þ�� ���� ������.
-					wsprintf(szTemp2,"%s\r", ExpireItem);  // ������ �Ⱓ�� ����Ǿ��� ��� �Ⱓ���� �޽����� �ѷ��ش�.  
+				if( DeleteEventItem_TimeOut( &pItem->sItemInfo )==TRUE ) // ?????? ???????? 0?? ???? ????? ???????? ??? ?��??? ?��??? ???? ??????.
+					wsprintf(szTemp2,"%s\r", ExpireItem);  // ?????? ???? ???????? ??? ?????? ??????? ??????.  
 				else
 					wsprintf(szTemp2,"%d%s%d%s%d%s\r",(Time/60/60)/24,sinDay4,(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2);  //
 				lstrcat(tooltip_.leftText,szTemp);
 				lstrcat(tooltip_.rightText,szTemp2);
 				tooltip_.infoLineCount++;	
 	}
-	//�����̾� ����ȭ ������
+	//??????? ????? ??????
 	if((tooltip_.info.CODE & sinITEM_MASK2) == sinBI1 ){	
 		for(int i=0;i<7;i++){ 
 			if(pItem->CODE==dwPremiumItemCode[i]){
@@ -1363,9 +1363,9 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 			}
 		}
 	}
-	//haGoon �籸�� ������
+	//haGoon ???? ??????
 	if((tooltip_.info.CODE & sinITEM_MASK2) == sinSE1){
-		for(int i=0;i<MAX_SEEL_COUNT;i++){  // ����� - ���̿��� �� �߰� (3���� -> 4����) ������ ���� ���
+		for(int i=0;i<MAX_SEEL_COUNT;i++){  // ????? - ??????? ?? ??? (3???? -> 4????) ?????? ???? ???
 			if(pItem->CODE==sReconItem[i].dwCODE){
 				lstrcpy(szTemp,sinAbilityName[28]); 		
 				wsprintf(szTemp2,"%d-%d\r",sReconItem[i].iLevel[0],sReconItem[i].iLevel[1]);
@@ -1376,11 +1376,11 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 		}
 	}
 
-	//haGoon ������ ������ 
+	//haGoon ?????? ?????? 
 	if((tooltip_.info.CODE & sinITEM_MASK2) == sinBC1){
 		for( i = 0; i < 16 ; i++){ 
 			if((pItem->CODE&sinITEM_MASK3)== dwCastlItemCODE[i]){
-				//������ ����
+				//?????? ????
 				if(i==5 || i==6 || i==7){
 					lstrcpy(szTemp,CastlItemInfo[5]); 		
 					wsprintf(szTemp2,"\r");
@@ -1465,19 +1465,19 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 
 	}
 
-	// ����� - �ν��� ������(�����, ���, �ٷ�)
+	// ????? - ?��??? ??????(?????, ???, ???)
 	if((tooltip_.info.CODE & sinITEM_MASK2) == sinBC1)
 	{
-		for( i = 0; i < 9 ; i++) // ���� �ν��� �������� 9������ �߰��Ǿ���.
+		for( i = 0; i < 9 ; i++) // ???? ?��??? ???????? 9?????? ????????.
 		{ 
 			if((pItem->CODE&sinITEM_MASK3)== dwBoosterItemCode[i])
 			{
 				int m,n=0; 
-				if(i>=0 && i<=2) m=0; // ����� 
-				if(i>=3 && i<=5) m=1; // ���
-				if(i>=6 && i<=8) m=2; // �ٷ�
+				if(i>=0 && i<=2) m=0; // ????? 
+				if(i>=3 && i<=5) m=1; // ???
+				if(i>=6 && i<=8) m=2; // ???
 
-				//������ ����
+				//?????? ????
 				lstrcpy(szTemp,BoosterItemInfo[m]); 		
 				wsprintf(szTemp2,"\r");
 				lstrcat(tooltip_.leftText,szTemp);
@@ -1490,9 +1490,9 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 				lstrcat(tooltip_.rightText,szTemp2);
 				tooltip_.infoLineCount++;
 
-				if(i==0 || i==3 || i==6) n=0; // 1�ð�
-				if(i==1 || i==4 || i==7) n=1; // 3�ð�
-				if(i==2 || i==5 || i==8) n=2; // 1��
+				if(i==0 || i==3 || i==6) n=0; // 1?��?
+				if(i==1 || i==4 || i==7) n=1; // 3?��?
+				if(i==2 || i==5 || i==8) n=2; // 1??
 				wsprintf(szTemp,AttributeTower[3],BoosterItem_UseTime[n]);
 				wsprintf(szTemp2,"\r");
 				lstrcat(tooltip_.leftText,szTemp);
@@ -1582,7 +1582,7 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 	return TRUE;
 }
 
-int cITEM::SearchSpecialItemJob(DWORD SpecialJob_CODE) //Ưȭ ĳ���� ���� ������  
+int cITEM::SearchSpecialItemJob(DWORD SpecialJob_CODE) //?? ��???? ???? ??????  
 {
 
 //  WS201 WS202 WS203

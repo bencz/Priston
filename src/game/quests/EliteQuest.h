@@ -52,7 +52,7 @@ struct Quest
 {
 	int Id;						// the original quest id, 0x100..0x114
 	int Chain;
-	int GiverNpc;				// NPC *계급 (wPlayClass[0]) that offers it
+	int GiverNpc;				// NPC class key (*gyegeup, wPlayClass[0]) that offers it
 	int ReporterNpc;			// and the one it is reported to
 	int Kind;					// Objective
 	int Monsters[MAX_MONSTERS];	// ClassCode, 0 ends the list

@@ -114,10 +114,17 @@ the CODE constants nor the item-record layouts or their serializers.
 
 Adding an entry does not assign a separate numeric sequence: place the original
 `sITEM` aggregate fields in the appropriate family block, retain the symbolic
-CODE constants, and supply the matching server OpenItem/assets. Keep source
-encoding and BOMs: MSVC detects physical source files independently, and removing
-a UTF-8 BOM can change emitted narrow-string bytes despite identical literal
-text. Source encoding and the compiler's execution character set are distinct.
+CODE constants, and supply the matching server OpenItem/assets. The name
+(`ItemNameIndex`) is the item's English `*Name`, ASCII: `ItemDisplayName` shows
+it in place of a definition name that is not ASCII. The catalogue files were
+UTF-8 with a byte order mark and 477 names Korean (466 as text, 11 as CP949
+escapes); MSVC compiled the text ones to `?` (C4566, 2,199 of the build's 2,396
+distinct warnings), which the fallback then showed. 390 names now come from the
+items' OpenItem `*Name`, 87 (items the server data does not define, or whose
+`*Name` is not ASCII or is `?`) were translated. `item-organization` requires
+every catalogue name to be non-empty ASCII without `?`. The files are CP949 without a byte order
+mark like every source (`source-encoding`), compiled with
+`/source-charset:.949 /execution-charset:.949`.
 
 Player INX weapon filters are a separate source of catalogue references.
 `BindAnimationItems` resolves the supplied asset's weapon ordering into current

@@ -125,6 +125,12 @@ random-job keys), `GetSpecJobCode()` in the same file (after its numeric and
 - Every string literal in the English headers is ASCII. Many of them keep the
   original Korean comments in CP949 bytes (`e_sinMsg.h` most of all); edit them
   as byte-preserving text, never re-encode the file.
+- Every C/C++ source is ASCII or CP949, without a byte order mark; `source-encoding`
+  (`tools/tests/test_source_encoding.py`) fails on a BOM, on bytes that are not
+  CP949 and on a UTF-8 file. MSVC reads and emits them as CP949
+  (`/source-charset:.949 /execution-charset:.949`), whatever the machine's code
+  page, so the Korean literals compared with the CP949 data keep their bytes.
+  `/utf-8` would re-encode those literals and break the comparisons.
 - Monster names the server compares in code are not localized text: they are
   catalogue names written in the source that uses them. Tables compared at
   runtime use the English `*Name` that `ConvertMonsterNames()` leaves in

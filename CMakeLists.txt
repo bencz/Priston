@@ -45,6 +45,9 @@ target_compile_definitions(PristonBuildOptions INTERFACE
 if(MSVC)
     # Match the legacy string-literal compatibility used by the GCC build.
     target_compile_options(PristonBuildOptions INTERFACE /W3 /permissive- /Zc:strictStrings- /MP4)
+    # The sources are ASCII or CP949 (source-encoding test); their Korean literals are compared with CP949 data, so
+    # they are read and compiled as CP949 whatever the build machine's code page. /utf-8 would re-encode them.
+    add_compile_options(/source-charset:.949 /execution-charset:.949)
 else()
     # The original code predates current warning sets. Warnings remain visible
     # while the port replaces each platform-dependent boundary.

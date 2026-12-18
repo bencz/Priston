@@ -1,4 +1,4 @@
-Ôªø#include "Accessories.h"
+#include "Accessories.h"
 #include <iterator>
 
 namespace Priston::Items
@@ -11,7 +11,7 @@ const sITEM entries[] = {
 
 
 		/*------------------------*
-		*	ÔøΩÔøΩ≈±ÔøΩÔøΩÔøΩ (Amulet , Ring .. )					  	
+		*	?????? (Amulet , Ring .. )					  	
 		*-------------------------*/		
 		//Amulet A1
 		{sinOA1|sin01  ,"Round Amulet "		,"OA101",  ITEMSIZE*1, ITEMSIZE*1,"Accessory",ITEM_CLASS_AMULET,"oa101" ,0,SIN_SOUND_AMULET},
@@ -35,41 +35,41 @@ const sITEM entries[] = {
 		{sinOA1|sin19  ,"Sealed Amulet #2"	,"OA119",  ITEMSIZE*1, ITEMSIZE*1,"Accessory",ITEM_CLASS_AMULET,"oa119" ,0,SIN_SOUND_AMULET},
 		{sinOA1|sin20  ,"Sealed Amulet #3"	,"OA120",  ITEMSIZE*1, ITEMSIZE*1,"Accessory",ITEM_CLASS_AMULET,"oa120" ,0,SIN_SOUND_AMULET},
 
-		//100ÔøΩÔøΩÔøΩÔøΩ 
+		//100???? 
 		{sinOA1|sin21  ,"Mystic Amulet",     "OA121",  ITEMSIZE*1, ITEMSIZE*1,"Accessory",ITEM_CLASS_AMULET,"oa121" ,0,SIN_SOUND_AMULET},
 
-		// ÔøΩÂ∫∞ - ÔøΩÔøΩÔøΩÔøΩ ÔøΩﬂ∞ÔøΩ
+		// ?? - ???? ???
 		{sinOA1|sin22  ,"Mystic Amulet +1",  "OA122",  ITEMSIZE*1, ITEMSIZE*1,"Accessory",ITEM_CLASS_AMULET,"oa122" ,0,SIN_SOUND_AMULET},
 
-		//Ïú†ÎãàÌÅ¨
-		{ sinOA1 | sin30, "ÏºàÎ≤†Ï•¨ ÏïÑÎÆ¨Î†õ", "OA130", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_AMULET, "oa130", 0, SIN_SOUND_AMULET },
+		//¿Ø¥œ≈©
+		{ sinOA1 | sin30, "Kelvezu Amulet", "OA130", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_AMULET, "oa130", 0, SIN_SOUND_AMULET },
 
-		// Î∞ïÏû¨Ïõê - ÏÇ∞ÌÉÄ ÏïÑÎÆ¨Î†õ Ï∂îÍ∞Ä
+		// π⁄¿Áø¯ - ªÍ≈∏ æ∆πƒ∑ø √ﬂ∞°
 		{ sinOA1 | sin32, "Santa Amulet", "OA132", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_AMULET, "oa132", 0, SIN_SOUND_AMULET },
 
-		// Î∞ïÏû¨Ïõê - Ïù¥Î≤§Ìä∏ ÏïÑÎÆ¨Î†õ Ï∂îÍ∞Ä(7Ïùº)
+		// π⁄¿Áø¯ - ¿Ã∫•∆Æ æ∆πƒ∑ø √ﬂ∞°(7¿œ)
 		{ sinOA1 | sin33, "Event Amulet", "OA133", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_AMULET, "oa133", 0, SIN_SOUND_AMULET },
 
-		// Î∞ïÏû¨Ïõê - Ïù¥Î≤§Ìä∏ ÏïÑÎÆ¨Î†õ Ï∂îÍ∞Ä(1ÏãúÍ∞Ñ)
-		{ sinOA1 | sin34, "Event Amulet(1ÏãúÍ∞Ñ)", "OA134", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_AMULET, "oa133", 0, SIN_SOUND_AMULET },
+		// π⁄¿Áø¯ - ¿Ã∫•∆Æ æ∆πƒ∑ø √ﬂ∞°(1Ω√∞£)
+		{ sinOA1 | sin34, "Colar Enigma +2", "OA134", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_AMULET, "oa133", 0, SIN_SOUND_AMULET },
 
-		// Î∞ïÏû¨Ïõê - Ïù¥Î≤§Ìä∏ ÏïÑÎÆ¨Î†õ Ï∂îÍ∞Ä(1Ïùº)
-		{ sinOA1 | sin35, "Event Amulet(1Ïùº)", "OA135", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_AMULET, "oa133", 0, SIN_SOUND_AMULET },
+		// π⁄¿Áø¯ - ¿Ã∫•∆Æ æ∆πƒ∑ø √ﬂ∞°(1¿œ)
+		{ sinOA1 | sin35, "Colar Enigma +3", "OA135", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_AMULET, "oa133", 0, SIN_SOUND_AMULET },
 
-		// Ïû•Î≥Ñ - ÎààÍΩÉ Î™©Í±∏Ïù¥ Ï∂îÍ∞Ä(7Ïùº) 
-		{ sinOA1 | sin36, "Snowflower Amulet(7Ïùº)", "OA136", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_AMULET, "oa136", 0, SIN_SOUND_AMULET },
+		// ¿Â∫∞ - ¥´≤… ∏Ò∞…¿Ã √ﬂ∞°(7¿œ) 
+		{ sinOA1 | sin36, "Colar Voraz", "OA136", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_AMULET, "oa136", 0, SIN_SOUND_AMULET },
 
-		// Ïû•Î≥Ñ - ÌïòÌä∏ ÏïÑÎÆ¨Î†õ Ï∂îÍ∞Ä(7Ïùº) // Ïû•Î≥Ñ - Ï∫îÎîîÎç∞Ïù¥Ï¶à
-		{ sinOA1 | sin37, "ÌïòÌä∏ÏïÑÎÆ¨Î†õ(7Ïùº)", "OA137", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_AMULET, "oa137", 0, SIN_SOUND_AMULET },
+		// ¿Â∫∞ - «œ∆Æ æ∆πƒ∑ø √ﬂ∞°(7¿œ) // ¿Â∫∞ - ƒµµµ•¿Ã¡Ó
+		{ sinOA1 | sin37, "Heart Amulet(7 Days)", "OA137", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_AMULET, "oa137", 0, SIN_SOUND_AMULET },
 
-		//Ïû•Î≥Ñ - Î≥µÎÇ† Ïù¥Î≤§Ìä∏ ÏïÑÎÆ¨Î†õ Ï∂îÍ∞Ä
-		{ sinOA1 | sin38, "ÏÇºÍ≥ÑÌÉï ÏïÑÎÆ¨Î†õ", "OA138", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_AMULET, "oa138", 0, SIN_SOUND_AMULET },
+		//¿Â∫∞ - ∫π≥Ø ¿Ã∫•∆Æ æ∆πƒ∑ø √ﬂ∞°
+		{ sinOA1 | sin38, "Samgyetang Amulet", "OA138", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_AMULET, "oa138", 0, SIN_SOUND_AMULET },
 
-		// Ïû•Î≥Ñ - ÏÜåÏö∏Ïä§ÌÜ§ ÏïÑÎÆ¨Î†õ Ï∂îÍ∞Ä
-		{ sinOA1 | sin39, "Î®∏ÌïÄ ÏïÑÎÆ¨Î†õ", "OA139", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_AMULET, "oa139", 0, SIN_SOUND_AMULET },
-		{ sinOA1 | sin40, "Ïä¨Î¶¨Î≤Ñ ÏïÑÎÆ¨Î†õ", "OA140", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_AMULET, "oa140", 0, SIN_SOUND_AMULET },
-		{ sinOA1 | sin41, "Î©îÌä∏Î°† ÏïÑÎÆ¨Î†õ", "OA141", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_AMULET, "oa141", 0, SIN_SOUND_AMULET },
-		{ sinOA1 | sin42, "Í∑∏Î°úÌÖåÏä§ÌÅ¨ ÏïÑÎÆ¨Î†õ", "OA142", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_AMULET, "oa142", 0, SIN_SOUND_AMULET },
+		// ¿Â∫∞ - º“øÔΩ∫≈Ê æ∆πƒ∑ø √ﬂ∞°
+		{ sinOA1 | sin39, "Muffin Amulet", "OA139", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_AMULET, "oa139", 0, SIN_SOUND_AMULET },
+		{ sinOA1 | sin40, "Sliver Amulet", "OA140", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_AMULET, "oa140", 0, SIN_SOUND_AMULET },
+		{ sinOA1 | sin41, "Metron Amulet", "OA141", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_AMULET, "oa141", 0, SIN_SOUND_AMULET },
+		{ sinOA1 | sin42, "Grotesque Amulet", "OA142", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_AMULET, "oa142", 0, SIN_SOUND_AMULET },
         { sinOA1 | sin23, "Mystic Amulet +2", "OA123", ITEMSIZE, ITEMSIZE, "Accessory", ITEM_CLASS_AMULET, "oa123", 0, SIN_SOUND_AMULET },
         { sinOA1 | sin24, "Mystic Amulet +3", "OA124", ITEMSIZE, ITEMSIZE, "Accessory", ITEM_CLASS_AMULET, "oa124", 0, SIN_SOUND_AMULET },
         { sinOA1 | sin25, "Guidance Amulet", "OA125", ITEMSIZE, ITEMSIZE, "Accessory", ITEM_CLASS_AMULET, "oa125", 0, SIN_SOUND_AMULET },
@@ -101,20 +101,20 @@ const sITEM entries[] = {
 		{ sinOA2 | sin19, "Wyvern Bracelet", "OA219", ITEMSIZE * 2, ITEMSIZE * 2, "Accessory", ITEM_CLASS_ARMLET, "oa219", 0, SIN_SOUND_Armlet },
 		{ sinOA2 | sin20, "Dragon Bracelet", "OA220", ITEMSIZE * 2, ITEMSIZE * 2, "Accessory", ITEM_CLASS_ARMLET, "oa220", 0, SIN_SOUND_Armlet },
 
-		//100Î†ôÏ†ú
+		//100∑æ¡¶
 		{ sinOA2 | sin21, "Inferno Bracelets", "OA221", ITEMSIZE * 2, ITEMSIZE * 2, "Accessory", ITEM_CLASS_ARMLET, "oa221", 0, SIN_SOUND_Armlet },
 
-		// pluto Ï†úÏûë ÏïÑÏù¥ÌÖú
+		// pluto ¡¶¿€ æ∆¿Ã≈€
 		{ sinOA2 | sin22, "Phoenix Bracelets", "OA222", ITEMSIZE * 2, ITEMSIZE * 2, "Accessory", ITEM_CLASS_ARMLET, "oa222", 0, SIN_SOUND_Armlet },
 
 		{ sinOA2 | sin23, "Frenzy Bracelets", "OA223", ITEMSIZE * 2, ITEMSIZE * 2, "Accessory", ITEM_CLASS_ARMLET, "oa223", 0, SIN_SOUND_Armlet },
 
-		// Î∞ïÏû¨Ïõê - ÏäàÌçº ÏïîÎ¶ø ÏïÑÏù¥ÌÖú Ï∂îÍ∞Ä
-		{ sinOA2 | sin31, "Super Armlets(7Ïùº)", "OA231", ITEMSIZE * 2, ITEMSIZE * 1, "Accessory", ITEM_CLASS_ARMLET, "oa231", 0, SIN_SOUND_Armlet },
-		{ sinOA2 | sin32, "Super Armlets(30Ïùº)", "OA232", ITEMSIZE * 2, ITEMSIZE * 1, "Accessory", ITEM_CLASS_ARMLET, "oa232", 0, SIN_SOUND_Armlet },
-		// Ïû•Î≥Ñ - ÏäàÌçº ÏïîÎ¶ø(1Ïùº)
-		{ sinOA2 | sin33, "Super Armlets(1Ïùº)", "OA233", ITEMSIZE * 2, ITEMSIZE * 1, "Accessory", ITEM_CLASS_ARMLET, "oa233", 0, SIN_SOUND_Armlet },
-		{ sinOA2 | sin34, "Super Armlets(1ÏãúÍ∞Ñ)", "OA234", ITEMSIZE * 2, ITEMSIZE * 1, "Accessory", ITEM_CLASS_ARMLET, "oa234", 0, SIN_SOUND_Armlet },
+		// π⁄¿Áø¯ - Ω¥∆€ æœ∏¥ æ∆¿Ã≈€ √ﬂ∞°
+		{ sinOA2 | sin31, "Super Armlets(7Days)", "OA231", ITEMSIZE * 2, ITEMSIZE * 1, "Accessory", ITEM_CLASS_ARMLET, "oa231", 0, SIN_SOUND_Armlet },
+		{ sinOA2 | sin32, "Super Armlets(30Days)", "OA232", ITEMSIZE * 2, ITEMSIZE * 1, "Accessory", ITEM_CLASS_ARMLET, "oa232", 0, SIN_SOUND_Armlet },
+		// ¿Â∫∞ - Ω¥∆€ æœ∏¥(1¿œ)
+		{ sinOA2 | sin33, "Super Armlets(1 Day)", "OA233", ITEMSIZE * 2, ITEMSIZE * 1, "Accessory", ITEM_CLASS_ARMLET, "oa233", 0, SIN_SOUND_Armlet },
+		{ sinOA2 | sin34, "Super Armlets(1H)", "OA234", ITEMSIZE * 2, ITEMSIZE * 1, "Accessory", ITEM_CLASS_ARMLET, "oa234", 0, SIN_SOUND_Armlet },
         { sinOA2 | sin24, "Cronus Bracelets", "OA224", ITEMSIZE * 2, ITEMSIZE * 2, "Accessory", ITEM_CLASS_ARMLET, "oa224", 0, SIN_SOUND_Armlet },
         { sinOA2 | sin25, "Mythology Bracelets", "OA225", ITEMSIZE * 2, ITEMSIZE * 2, "Accessory", ITEM_CLASS_ARMLET, "oa225", 0, SIN_SOUND_Armlet },
         { sinOA2 | sin26, "Deadly Bracelets", "OA226", ITEMSIZE * 2, ITEMSIZE * 2, "Accessory", ITEM_CLASS_ARMLET, "oa226", 0, SIN_SOUND_Armlet },
@@ -150,10 +150,10 @@ const sITEM entries[] = {
 		{ sinOM1 | sin20, "Cosmos", "OM120", ITEMSIZE * 2, ITEMSIZE * 2, "Accessory", ITEM_CLASS_MAGICIAL_STUFFS, "om120", INVENTORY_POS_LHAND, SIN_SOUND_MAGICIAL },
 		{ sinOM1 | sin21, "Wyvern Orb", "OM121", ITEMSIZE * 2, ITEMSIZE * 2, "Accessory", ITEM_CLASS_MAGICIAL_STUFFS, "om121", INVENTORY_POS_LHAND, SIN_SOUND_MAGICIAL },
 
-		//100Î†ôÏ†ú 
+		//100∑æ¡¶ 
 		{ sinOM1 | sin22, "Ebony Manes", "OM122", ITEMSIZE * 2, ITEMSIZE * 2, "Accessory", ITEM_CLASS_MAGICIAL_STUFFS, "om122", INVENTORY_POS_LHAND, SIN_SOUND_MAGICIAL },
 
-		// pluto Ï†úÏûë ÏïÑÏù¥ÌÖú
+		// pluto ¡¶¿€ æ∆¿Ã≈€
 		{ sinOM1 | sin23, "Avernus Beads", "OM123", ITEMSIZE * 2, ITEMSIZE * 2, "Accessory", ITEM_CLASS_MAGICIAL_STUFFS, "om123", INVENTORY_POS_LHAND, SIN_SOUND_MAGICIAL },
 
 		{ sinOM1 | sin24, "Malice Rosary", "OM124", ITEMSIZE * 2, ITEMSIZE * 2, "Accessory", ITEM_CLASS_MAGICIAL_STUFFS, "om124", INVENTORY_POS_LHAND, SIN_SOUND_MAGICIAL },
@@ -182,7 +182,7 @@ const sITEM entries[] = {
 		{ sinOR1 | sin18, "Sealed Ring #1", "OR118", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or118", 0, SIN_SOUND_RING },
 		{ sinOR1 | sin19, "Sealed Ring #2", "OR119", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or119", 0, SIN_SOUND_RING },
 		{ sinOR1 | sin20, "Sealed Ring #3", "OR120", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or120", 0, SIN_SOUND_RING },
-		//100Î†ôÏ†ú
+		//100∑æ¡¶
 		{ sinOR1 | sin21, "Mystic Ring", "OR121", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or121", 0, SIN_SOUND_RING },
 
 		{ sinOR1 | sin22, "Mystic Ring +1", "OR122", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or122", 0, SIN_SOUND_RING },
@@ -196,61 +196,61 @@ const sITEM entries[] = {
 
 
 		//Ring R2
-		{ sinOR2 | sin01, "Ï†àÎåÄÎ∞òÏßÄ-_-", "OR201", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or201", 0, SIN_SOUND_RING },
-		{ sinOR2 | sin02, "ÏïÑÏºÄÏù∏ ÎßÅ", "OR202", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or202", 0, SIN_SOUND_RING },
-		{ sinOR2 | sin03, "Ïó†ÌéòÎü¨ ÎßÅ", "OR203", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or203", 0, SIN_SOUND_RING },
-		{ sinOR2 | sin04, "Ìè¨Ïª§Ïä§ ÎßÅ", "OR204", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or204", 0, SIN_SOUND_RING },
+		{ sinOR2 | sin01, "G-Zone Ring", "OR201", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or201", 0, SIN_SOUND_RING },
+		{ sinOR2 | sin02, "Arcane Ring", "OR202", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or202", 0, SIN_SOUND_RING },
+		{ sinOR2 | sin03, "Emperor Ring", "OR203", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or203", 0, SIN_SOUND_RING },
+		{ sinOR2 | sin04, "Focus Ring", "OR204", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or204", 0, SIN_SOUND_RING },
 
 		//Ring R2
-		//ÏûëÏÑ±Ïûê : Î∞ïÏû¨Ïõê,  ÏûëÏÑ±Ïùº : 08.04.07
-		//ÎÇ¥  Ïö© : ÌÅ¥ÎûúÏπòÌîÑ ÎßÅ Ï∂îÍ∞Ä
-		{ sinOR2 | sin05, "Î∞úÎ†åÌÜ† ÎßÅ", "OR205", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or205", 0, SIN_SOUND_RING },
-		{ sinOR2 | sin06, "Ïß±Ìîº ÎßÅ", "OR206", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or206", 0, SIN_SOUND_RING },
-		{ sinOR2 | sin07, "Î©îÌÇ§Ïä§Ìä∏ ÎßÅ", "OR207", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or207", 0, SIN_SOUND_RING },
-		{ sinOR2 | sin08, "Ïù¥Îìú ÎßÅ    ", "OR208", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or208", 0, SIN_SOUND_RING },
-		{ sinOR2 | sin09, "ÌîåÎûòÌã¥ ÎßàÎ∏å ÎßÅ", "OR209", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or209", 0, SIN_SOUND_RING },
-		{ sinOR2 | sin10, "Í∑∏Î†àÏù¥Î∏å ÏÉ§ÌÇ®Ïä§ ÎßÅ", "OR210", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or210", 0, SIN_SOUND_RING },
-		{ sinOR2 | sin11, "Ïã∏Ïù¥ÌÅ¥Î°† ÎßÅ", "OR211", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or211", 0, SIN_SOUND_RING },
-		{ sinOR2 | sin12, "Î∞îÏö∞ÌÜ§ ÎßÅ", "OR212", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or212", 0, SIN_SOUND_RING },
-		{ sinOR2 | sin13, "Í∏∏Ìã∞ Í≥†Îì† ÎßÅ", "OR213", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or213", 0, SIN_SOUND_RING },
-		{ sinOR2 | sin14, "Ïóò ÎùºÏãú Ïø§ ÎßÅ", "OR214", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or214", 0, SIN_SOUND_RING },
-		{ sinOR2 | sin15, "ÌîÑÎùºÏù¥Ìä∏ ÎÑ§ÎÆ® ÎßÅ", "OR215", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or215", 0, SIN_SOUND_RING },
-		{ sinOR2 | sin16, "Ïñ¥ÌååÏä§ÌÑ∞Ïãú ÎßÅ", "OR216", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or216", 0, SIN_SOUND_RING },
-		{ sinOR2 | sin17, "Ïñ∏ÌôÄÎ¶¨ ÎÇòÏù¥Ìä∏ ÎßÅ", "OR217", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or217", 0, SIN_SOUND_RING },
-		{ sinOR2 | sin18, "Î≤†Í∞Ä ÎìúÎØ∏Î•¥ ÎßÅ", "OR218", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or218", 0, SIN_SOUND_RING },
-		{ sinOR2 | sin19, "Î≤†Í∞Ä ÎìúÎØ∏Ìä∏Î¶¨ ÎßÅ", "OR219", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or219", 0, SIN_SOUND_RING },
-		{ sinOR2 | sin20, "Ïä¨Î†àÏù¥Ïò® ÎßÅ", "OR220", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or220", 0, SIN_SOUND_RING },
-		{ sinOR2 | sin21, "Î∏îÎü¨Îîî Î°úÏ¶à ÎßÅ", "OR221", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or221", 0, SIN_SOUND_RING },
-		{ sinOR2 | sin22, "Ìó¨Ïã± ÎßÅ", "OR222", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or222", 0, SIN_SOUND_RING },
-		{ sinOR2 | sin23, "Î≤†Î•¥Î¨∏ ÏïÖÌÉÄÎ£¨ ÎßÅ", "OR223", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or223", 0, SIN_SOUND_RING },
-		{ sinOR2 | sin24, "Ïä§Ìã±Ïä§ ÏïÑÎ•¥Ïπ∏ ÎßÅ", "OR224", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or224", 0, SIN_SOUND_RING },
-		{ sinOR2 | sin25, "ÎùºÏÉ§'Ïä§ ÎßÅ", "OR225", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or225", 0, SIN_SOUND_RING },
+		//¿€º∫¿⁄ : π⁄¿Áø¯,  ¿€º∫¿œ : 08.04.07
+		//≥ª  øÎ : ≈¨∑£ƒ°«¡ ∏µ √ﬂ∞°
+		{ sinOR2 | sin05, "Valento Ring", "OR205", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or205", 0, SIN_SOUND_RING },
+		{ sinOR2 | sin06, "Zzangpy Ring", "OR206", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or206", 0, SIN_SOUND_RING },
+		{ sinOR2 | sin07, "Mekhist Ring", "OR207", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or207", 0, SIN_SOUND_RING },
+		{ sinOR2 | sin08, "Ede Ring", "OR208", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or208", 0, SIN_SOUND_RING },
+		{ sinOR2 | sin09, "Platin Mav Ring", "OR209", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or209", 0, SIN_SOUND_RING },
+		{ sinOR2 | sin10, "Grave Shakins Ring", "OR210", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or210", 0, SIN_SOUND_RING },
+		{ sinOR2 | sin11, "Cyclops Ring", "OR211", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or211", 0, SIN_SOUND_RING },
+		{ sinOR2 | sin12, "Bauton Ring", "OR212", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or212", 0, SIN_SOUND_RING },
+		{ sinOR2 | sin13, "Guilty Gorden Ring", "OR213", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or213", 0, SIN_SOUND_RING },
+		{ sinOR2 | sin14, "El Rasi Kun Ring", "OR214", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or214", 0, SIN_SOUND_RING },
+		{ sinOR2 | sin15, "Fright Nemyun Ring", "OR215", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or215", 0, SIN_SOUND_RING },
+		{ sinOR2 | sin16, "Apostasy Ring", "OR216", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or216", 0, SIN_SOUND_RING },
+		{ sinOR2 | sin17, "Unholy Knight Ring", "OR217", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or217", 0, SIN_SOUND_RING },
+		{ sinOR2 | sin18, "Vega Demir Ring", "OR218", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or218", 0, SIN_SOUND_RING },
+		{ sinOR2 | sin19, "Vega Demitri Ring", "OR219", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or219", 0, SIN_SOUND_RING },
+		{ sinOR2 | sin20, "Slayon Ring", "OR220", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or220", 0, SIN_SOUND_RING },
+		{ sinOR2 | sin21, "Bloody Rose Ring", "OR221", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or221", 0, SIN_SOUND_RING },
+		{ sinOR2 | sin22, "HellSing Ring", "OR222", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or222", 0, SIN_SOUND_RING },
+		{ sinOR2 | sin23, "Vermun Actarun Ring", "OR223", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or223", 0, SIN_SOUND_RING },
+		{ sinOR2 | sin24, "STYX Archon Ring", "OR224", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or224", 0, SIN_SOUND_RING },
+		{ sinOR2 | sin25, "RaShas Ring", "OR225", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or225", 0, SIN_SOUND_RING },
 
-		// Î∞ïÏû¨Ïõê - ÏÇ∞ÌÉÄ ÎßÅ Ï∂îÍ∞Ä
+		// π⁄¿Áø¯ - ªÍ≈∏ ∏µ √ﬂ∞°
 		{ sinOR2 | sin27, "Santa Ring", "OR227", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or227", 0, SIN_SOUND_RING },
-		// Î∞ïÏû¨Ïõê - Ïù¥Î≤§Ìä∏ ÎßÅ Ï∂îÍ∞Ä(7Ïùº)
+		// π⁄¿Áø¯ - ¿Ã∫•∆Æ ∏µ √ﬂ∞°(7¿œ)
 		{ sinOR2 | sin28, "Event Ring", "OR228", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or228", 0, SIN_SOUND_RING },
-		// Î∞ïÏû¨Ïõê - Ïù¥Î≤§Ìä∏ ÎßÅ Ï∂îÍ∞Ä(1ÏãúÍ∞Ñ)
-		{ sinOR2 | sin29, "Event Ring(1ÏãúÍ∞Ñ)", "OR229", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or228", 0, SIN_SOUND_RING },
-		// Î∞ïÏû¨Ïõê - Ïù¥Î≤§Ìä∏ ÎßÅ Ï∂îÍ∞Ä(1Ïùº)
-		{ sinOR2 | sin30, "Event Ring(1Ïùº)", "OR230", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or228", 0, SIN_SOUND_RING },
-		// Î∞ïÏû¨Ïõê - Î≥¥Ïä§ Î™¨Ïä§ÌÑ∞ ÎßÅ Ï∂îÍ∞Ä
+		// π⁄¿Áø¯ - ¿Ã∫•∆Æ ∏µ √ﬂ∞°(1Ω√∞£)
+		{ sinOR2 | sin29, "Event Ring(1 Hour)", "OR229", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or228", 0, SIN_SOUND_RING },
+		// π⁄¿Áø¯ - ¿Ã∫•∆Æ ∏µ √ﬂ∞°(1¿œ)
+		{ sinOR2 | sin30, "Event Ring(1 Day)", "OR230", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or228", 0, SIN_SOUND_RING },
+		// π⁄¿Áø¯ - ∫∏Ω∫ ∏ÛΩ∫≈Õ ∏µ √ﬂ∞°
 		{ sinOR2 | sin31, "Babel Ring", "OR231", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or231", 0, SIN_SOUND_RING },
 		{ sinOR2 | sin32, "Fury Ring", "OR232", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or232", 0, SIN_SOUND_RING },
-		// Ïû•Î≥Ñ - ÌïòÌä∏ÎßÅ Ï∂îÍ∞Ä
-		{ sinOR2 | sin33, "Heart Ring(7Ïùº)", "OR233", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or233", 0, SIN_SOUND_RING },
-		//Ïû•Î≥Ñ - Î≥µÎÇ† Ïù¥Î≤§Ìä∏ ÎßÅ Ï∂îÍ∞Ä
-		{ sinOR2 | sin34, "ÌõÑÎùºÏù¥Îìú ÏπòÌÇ® ÎßÅ", "OR234", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or234", 0, SIN_SOUND_RING },
-		{ sinOR2 | sin35, "ÏñëÎÖê ÏπòÌÇ® ÎßÅ", "OR235", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or235", 0, SIN_SOUND_RING },
-		// Ïû•Î≥Ñ - ÏÜåÏö∏Ïä§ÌÜ§ ÎßÅ Ï∂îÍ∞Ä
-		{ sinOR2 | sin36, "ÎîîÏΩîÏù¥ ÎßÅ", "OR236", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or236", 0, SIN_SOUND_RING },
-		{ sinOR2 | sin37, "ÌÉÄÏù¥ÌÉÑ ÎßÅ", "OR237", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or237", 0, SIN_SOUND_RING },
-		{ sinOR2 | sin38, "ÏúÑÏπò ÎßÅ", "OR238", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or238", 0, SIN_SOUND_RING },
-		{ sinOR2 | sin39, "ÏÉàÎìúÎãàÏä§ ÎßÅ", "OR239", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or239", 0, SIN_SOUND_RING },
-		{ sinOR2 | sin40, "Íµ¥Í∞ÄÎ•¥ ÎßÅ", "OR240", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or240", 0, SIN_SOUND_RING },
+		// ¿Â∫∞ - «œ∆Æ∏µ √ﬂ∞°
+		{ sinOR2 | sin33, "Heart Ring(7 Days)", "OR233", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or233", 0, SIN_SOUND_RING },
+		//¿Â∫∞ - ∫π≥Ø ¿Ã∫•∆Æ ∏µ √ﬂ∞°
+		{ sinOR2 | sin34, "Fried Chicken Ring", "OR234", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or234", 0, SIN_SOUND_RING },
+		{ sinOR2 | sin35, "Spicy Chicken Ring", "OR235", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or235", 0, SIN_SOUND_RING },
+		// ¿Â∫∞ - º“øÔΩ∫≈Ê ∏µ √ﬂ∞°
+		{ sinOR2 | sin36, "Decoy Ring", "OR236", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or236", 0, SIN_SOUND_RING },
+		{ sinOR2 | sin37, "Titan Ring", "OR237", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or237", 0, SIN_SOUND_RING },
+		{ sinOR2 | sin38, "Witch Ring", "OR238", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or238", 0, SIN_SOUND_RING },
+		{ sinOR2 | sin39, "Sadness Ring", "OR239", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or239", 0, SIN_SOUND_RING },
+		{ sinOR2 | sin40, "Gulgar Ring", "OR240", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or240", 0, SIN_SOUND_RING },
 
-		//Ïú†ÎãàÌÅ¨
-		{ sinOR2 | sin05, "Î∞úÎ†åÌÜ† ÎßÅ", "OR205", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or205", 0, SIN_SOUND_RING },
+		//¿Ø¥œ≈©
+		{ sinOR2 | sin05, "Valento Ring", "OR205", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_RING, "or205", 0, SIN_SOUND_RING },
         { sinOR2 | sin48, "Shy Ring", "OR248", ITEMSIZE, ITEMSIZE, "Accessory", ITEM_CLASS_RING, "or248", 0, SIN_SOUND_RING },
 // sinOS1
 
@@ -268,12 +268,12 @@ const sITEM entries[] = {
 		{ sinOS1 | sin10, "Mirage", "OS110", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_SHELTOM, "os110", 0, SIN_SOUND_SHELTOM },
 		{ sinOS1 | sin11, "Inferna", "OS111", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_SHELTOM, "os111", 0, SIN_SOUND_SHELTOM },
 		{ sinOS1 | sin12, "Enigma", "OS112", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_SHELTOM, "os112", 0, SIN_SOUND_SHELTOM },
-		//100Î†ôÏ†ú 
+		//100∑æ¡¶ 
 		{ sinOS1 | sin13, "Bellum", "OS113", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_SHELTOM, "os113", 0, SIN_SOUND_SHELTOM },
-		// Î∞ïÏû¨Ïõê - Ïò§Î•¥ÎèÑ ÏâòÌÖÄ Ï∂îÍ∞Ä(ÏóêÏù¥Ïßï 19, 20Ï∞®Îïå ÏÇ¨Ïö©)
+		// π⁄¿Áø¯ - ø¿∏£µµ Ω©≈“ √ﬂ∞°(ø°¿Ã¬° 19, 20¬˜∂ß ªÁøÎ)
 		{ sinOS1 | sin14, "Ordo", "OS114", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_SHELTOM, "os114", 0, SIN_SOUND_SHELTOM },
 
-		// Î∞ïÏû¨Ïõê - Îß§ÏßÅ ÏâòÌÖÄ 14Ï¢Ö Ï∂îÍ∞Ä(Îß§ÏßÅ Ìè¨Ïä§ Ï†úÏûëÏö©) Îß§ÏßÅ Ìè¨Ïä§ Ï∂îÍ∞Ä
+		// π⁄¿Áø¯ - ∏≈¡˜ Ω©≈“ 14¡æ √ﬂ∞°(∏≈¡˜ ∆˜Ω∫ ¡¶¿€øÎ) ∏≈¡˜ ∆˜Ω∫ √ﬂ∞°
 		{ sinOS1 | sin21, "Magic Lucidy", "OS121", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_SHELTOM, "os101", 0, SIN_SOUND_SHELTOM },
 		{ sinOS1 | sin22, "Magic Sereno", "OS122", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_SHELTOM, "os102", 0, SIN_SOUND_SHELTOM },
 		{ sinOS1 | sin23, "Magic Fadeo", "OS123", ITEMSIZE * 1, ITEMSIZE * 1, "Accessory", ITEM_CLASS_SHELTOM, "os103", 0, SIN_SOUND_SHELTOM },

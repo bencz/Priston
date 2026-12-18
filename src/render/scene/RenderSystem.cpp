@@ -419,7 +419,7 @@ namespace Render
 		}
 		filterEffect_.SetHdrSettings(HdrCompositionSettings{});
 		// The UI draws LAST, onto the composited backbuffer, alpha-blended with depth
-		// off — so the HUD sits on top of the 3D + post passes, before Present.
+		// off - so the HUD sits on top of the 3D + post passes, before Present.
 		frameMetrics_.End(GpuProfilePass::Post);
 		frameMetrics_.Begin(GpuProfilePass::Ui);
 		const std::size_t uiCommands = pendingUi_.commands.size();

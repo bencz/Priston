@@ -1,4 +1,4 @@
-﻿#include "app/sinLinkHeader.h"
+#include "app/sinLinkHeader.h"
 #include "Language/language.h"
 
 struct ItemTitleLayout
@@ -80,7 +80,7 @@ void cITEM::Draw()
 			dsDrawTexBox( box, tooltip_.boxPosition.x, tooltip_.boxPosition.y, tooltip_.boxSize.x, tooltip_.boxSize.y, 255 );
 		}
 
-		//�ڽ� ũ�� �׽�Ʈ
+		//??? ??? ????
 		//dsDrawTexImage( MatItemInfoBox_TopCenter , ItemBoxPosi.x , ItemBoxPosi.y, 158, 100 , 255 ); 
  
 		if(tooltip_.weaponClass == 1)
@@ -107,7 +107,7 @@ void cITEM::Draw()
 	}
 }
 /*----------------------------------------------------------------------------*
-*							     메인  
+*							     ����  
 *-----------------------------------------------------------------------------*/	
 int cITEM::GetInfoBoxSize(sITEM *pItem , int Col)
 {
@@ -158,14 +158,14 @@ int cITEM::GetInfoBoxSize(sITEM *pItem , int Col)
 	return TRUE;
 }
 
-int cITEM::DrawItemText() //������ ���� �ؽ�Ʈ 
+int cITEM::DrawItemText() //?????? ???? ???? 
 {
 
 	if(!tooltip_.displayMode)return FALSE;
 	if(tooltip_.displayMode == 1)dsDrawOffsetArray = dsARRAY_TOP;
 	else dsDrawOffsetArray = dsARRAY_BOTTOM;
 	HDC	hdc;
-	//char *Test ="�ڻ󿭸�������������������";
+	//char *Test ="??????????????????????";
 
 	int i , Count=0;
 	int len,len2;
@@ -173,7 +173,7 @@ int cITEM::DrawItemText() //������ ���� �ؽ�Ʈ
 	int TempLen = 0;
 	int TempLen2 = 0;
 
-	int Templen = 0; //�ӽ÷� �ٰ����� ���ؼ� �־��ش� 
+	int Templen = 0; //??��? ??????? ????? ?????? 
 	int TemplenNum = 0 ; 
 
 	int ImsiLen = 0;
@@ -196,7 +196,7 @@ int cITEM::DrawItemText() //������ ���� �ؽ�Ʈ
 	char *pItemInfo2[40];
 
 
-	/////////////��ġ�� �÷� 
+	/////////////????? ?��? 
 	int  BlodCheckFlag =0;
 
 	
@@ -228,7 +228,7 @@ int cITEM::DrawItemText() //������ ���� �ؽ�Ʈ
 	char szInfoBuff2Back[5000];
 	char szAgingNum[32];
 
-	int  TempLen3 = 0; //���λ������� �߲ٳ��°��� �����
+	int  TempLen3 = 0; //???��??????? ?????��??? ?????
 
 	lstrcpy( szInfoBuffBack , tooltip_.leftText ); 
 	lstrcpy( szInfoBuff2Back , tooltip_.rightText );
@@ -252,18 +252,18 @@ int cITEM::DrawItemText() //������ ���� �ؽ�Ʈ
 					SetTextXposi = (tooltip_.boxPosition.x + ((tooltip_.boxSize.x*16)/2)) - (Textlen*6);
 					SetTextXposi2 = (tooltip_.boxPosition.x + ((tooltip_.boxSize.x*16)/2));
 
-					//��ġ����
+					//???????
 
 					SetTextXposi += 20;
 					SetTextXposi2 += 17;
 
-					//Ưȭ                          //�̸�
+					//??                          //???
 					if(*pItemInfo2[Count] == ' ' || Textlen2 < 1){
 						SetTextXposi  = (tooltip_.boxPosition.x + ((tooltip_.boxSize.x*16)/2)) - (Textlen*3);
 					}
 
-//�Ƹ���Ƽ��
-//�߱�
+//????????
+//???
 					char	test[1024];
   					ZeroMemory(test,sizeof(char)*1024);
 					strcat(test,pItemInfo[Count]);
@@ -287,13 +287,13 @@ int cITEM::DrawItemText() //������ ���� �ؽ�Ʈ
 										SetTextColor( hdc, RGB(150,255,255) );
 									break;
 									case ITEM_KIND_AGING:
-										SetTextColor( hdc, RGB(255,250,0) ); //����¡ ������ 
+										SetTextColor( hdc, RGB(255,250,0) ); //????�� ?????? 
 									break;
 									case ITEM_KIND_QUEST_WEAPON:
-										SetTextColor( hdc, RGB(132,50,254) ); //����Ʈ������
+										SetTextColor( hdc, RGB(132,50,254) ); //???????????
 									break;
-									case 100: //��� ������
-										SetTextColor( hdc, RGB(255,100,29) ); //����Ʈ������
+									case 100: //??? ??????
+										SetTextColor( hdc, RGB(255,100,29) ); //???????????
 									break;
 
 								}
@@ -313,7 +313,7 @@ int cITEM::DrawItemText() //������ ���� �ؽ�Ʈ
 
 					}
 					if(tooltip_.agingGauge){
-						SetTextColor( hdc, RGB(0,0,0) ); //����¡ ������ 
+						SetTextColor( hdc, RGB(0,0,0) ); //????�� ?????? 
 						SelectObject( hdc, sinFont);
 						SetBkMode( hdc, TRANSPARENT );
 						wsprintf(szAgingNum,"+%d",tooltip_.agingLevel4);
@@ -323,26 +323,26 @@ int cITEM::DrawItemText() //������ ���� �ؽ�Ʈ
 							dsTextLineOut(hdc,tooltip_.boxPosition.x+(tooltip_.boxSize.x*16)/2-11,tooltip_.boxPosition.y+34, szAgingNum , lstrlen(szAgingNum));
 
 					}
-					SetTextColor( hdc, RGB(255,255,255) ); //�⺻��  
+					SetTextColor( hdc, RGB(255,255,255) ); //????  
 					for(j = 0 ; j < 10 ; j++){
 						if(Count+1 == tooltip_.mixLines[j])
-							SetTextColor( hdc, RGB(110,165,250) ); //�ͽ��ľ����� 
+							SetTextColor( hdc, RGB(110,165,250) ); //?????????? 
 						if(tooltip_.agingGauge){
 							if(Count+1 ==  tooltip_.agingLines[j])
 								SetTextColor( hdc, RGB(119,200,254) );
-								//SetTextColor( hdc, RGB(110,165,250) ); //�ͽ��ľ����� 
-								//SetTextColor( hdc, RGB(255,220,100) ); //����¡ ������1
+								//SetTextColor( hdc, RGB(110,165,250) ); //?????????? 
+								//SetTextColor( hdc, RGB(255,220,100) ); //????�� ??????1
 						}
 
 					}
 
-					if(tooltip_.specialItemLine){ //Ưȭ�������϶�
+					if(tooltip_.specialItemLine){ //???????????
 						if(tooltip_.specialItemLine <= Count+2){
-							SetTextColor( hdc, RGB(164,199,41) ); //Ưȭ ������ 
+							SetTextColor( hdc, RGB(164,199,41) ); //?? ?????? 
 
 						}
 						if(tooltip_.specialItemLine == Count+2 || (tooltip_.specialItemLine +(tooltip_.specialNameCount-1)) == Count+2)
-							SetTextColor( hdc, RGB(255,220,0) ); //Ưȭ ���� 
+							SetTextColor( hdc, RGB(255,220,0) ); //?? ???? 
 
 					}
 					for( j = 0 ; j < 10 ; j ++){
@@ -354,9 +354,9 @@ int cITEM::DrawItemText() //������ ���� �ؽ�Ʈ
 
 					}
 
-					if(cShop.OpenFlag){  //������ ���������� ������ ǥ���Ѵ� 			
+					if(cShop.OpenFlag){  //?????? ?????????? ?????? ?????? 			
 						if(Count == tooltip_.lineCount-1)
-							SetTextColor( hdc, RGB(247,243,193) ); //���� 
+							SetTextColor( hdc, RGB(247,243,193) ); //???? 
 					}
 					
 					SelectObject( hdc, sinFont);
@@ -365,19 +365,19 @@ int cITEM::DrawItemText() //������ ���� �ؽ�Ʈ
 					if( Count+1 == tooltip_.questLine){
 						SelectObject( hdc, sinBoldFont);
 						SetBkMode( hdc, TRANSPARENT );
-						SetTextColor( hdc, RGB(125,180,175) ); //����Ʈ������ 
+						SetTextColor( hdc, RGB(125,180,175) ); //??????????? 
 
 					}//
 
 					if( Count+1 == tooltip_.shopPriceLine){ 
 						SelectObject( hdc, sinFont);
 						SetBkMode( hdc, TRANSPARENT );
-						SetTextColor( hdc, RGB(65,177,255) ); //������ �Ǹ�
+						SetTextColor( hdc, RGB(65,177,255) ); //?????? ???
 
 					}
 						
-//�Ƹ���Ƽ��
-//�߱�
+//????????
+//???
 					if(!BlodCheckFlag){  
 						dsTextLineOut(hdc,SetTextXposi-TempLen3,tooltip_.boxPosition.y+28+((Count-1)*14), test , Textlen+Textlen2 );
 					}
@@ -399,4 +399,4 @@ int cITEM::DrawItemText() //������ ���� �ؽ�Ʈ
 
 }
 
-//Ưȭ ������ ã�´� 
+//?? ?????? ??��? 

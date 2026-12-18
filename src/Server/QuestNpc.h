@@ -7,7 +7,7 @@ class smCHAR;
 
 // Server checks shared by the server-owned quests.
 bool rsQuestIsWithinTalkDistance( const smCHAR &npc , const rsPLAYINFO *lpPlayInfo );
-// The player stands at a placed NPC whose *계급 (wPlayClass[0]) is npcClass.
+// The player stands at a placed NPC whose class key (*gyegeup, wPlayClass[0]) is npcClass.
 bool rsQuestIsNearNpcClass( const rsPLAYINFO *lpPlayInfo , int npcClass );
 // The player stands at a skill master.
 bool rsQuestIsAtSkillMaster( const rsPLAYINFO *lpPlayInfo );

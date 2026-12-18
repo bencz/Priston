@@ -24,6 +24,8 @@ add_test(NAME render-evidence-manifest COMMAND "${PRISTON_TEST_PYTHON}"
     "${PROJECT_SOURCE_DIR}/tools/tests/test_capture_render_baseline.py")
 add_test(NAME game-balance COMMAND "${PRISTON_TEST_PYTHON}"
     "${PROJECT_SOURCE_DIR}/tools/tests/test_balance.py")
+add_test(NAME source-encoding COMMAND "${PRISTON_TEST_PYTHON}"
+    "${PROJECT_SOURCE_DIR}/tools/tests/test_source_encoding.py")
 set_tests_properties(source-inventory frame-metrics-analysis render-evidence-manifest
-    game-balance PROPERTIES
+    game-balance source-encoding PROPERTIES
     WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")

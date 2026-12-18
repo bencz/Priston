@@ -1,4 +1,4 @@
-﻿#include "app/sinLinkHeader.h"
+#include "app/sinLinkHeader.h"
 #include "Language/language.h"
 
 int cITEM::ShowItemInfo2(sITEM *pItem ,int Flag,int Index)
@@ -15,7 +15,7 @@ int cITEM::ShowItemInfo2(sITEM *pItem ,int Flag,int Index)
 	char	szTemp[64];
 	char    szTemp2[64];
 
-	tooltip_.requirements.rDexterity = 0;  //�䱸ġ �÷� �ʱ�ȭ 
+	tooltip_.requirements.rDexterity = 0;  //??? ?��? ???? 
 	tooltip_.requirements.rHealth    = 0;
 	tooltip_.requirements.rLevel     = 0;
 	tooltip_.requirements.rSpirit    = 0;
@@ -26,9 +26,9 @@ int cITEM::ShowItemInfo2(sITEM *pItem ,int Flag,int Index)
 	memset(&szTemp2,0,sizeof(szTemp2));
 
 	
-	//////////////////////////Ưȭ ������ 
-	if(tooltip_.info.JobCodeMask && (tooltip_.info.CODE & sinITEM_MASK2) != sinFO1){ //ĳ���� Ưȭ �������̸�  
-		SearchSpecialItemJob(tooltip_.info.JobCodeMask); //��밡�� ĳ���� Name�� �˾ƿ´� (���� �񱳰� �߾ȵ�)
+	//////////////////////////?? ?????? 
+	if(tooltip_.info.JobCodeMask && (tooltip_.info.CODE & sinITEM_MASK2) != sinFO1){ //��???? ?? ?????????  
+		SearchSpecialItemJob(tooltip_.info.JobCodeMask); //??�N?? ��???? Name?? ???��? (???? ??? ????)
 		
 	}
 
@@ -58,7 +58,7 @@ int cITEM::ShowItemInfo2(sITEM *pItem ,int Flag,int Index)
 	}
 	if(tooltip_.info.JobItem.Add_fAbsorb){ 
 		sinAbsorb = (int)(tooltip_.info.JobItem.Add_fAbsorb*10.001f);
-		sinRightSpot =  sinAbsorb %10; //�Ҽ��� ���ڸ���
+		sinRightSpot =  sinAbsorb %10; //????? ???????
 		sinLeftSpot =  (sinAbsorb - sinRightSpot)/10;
 		lstrcpy(szTemp,sinSpecialName[3]);
 		wsprintf(szTemp2,"%d.%d\r",sinLeftSpot,sinRightSpot);
@@ -89,7 +89,7 @@ int cITEM::ShowItemInfo2(sITEM *pItem ,int Flag,int Index)
 
 	if(tooltip_.info.JobItem.Add_fSpeed){ 
 		sinSpeed  = (int)(tooltip_.info.JobItem.Add_fSpeed *10.001f);
-		sinRightSpot =  sinSpeed %10; //�Ҽ��� ���ڸ���
+		sinRightSpot =  sinSpeed %10; //????? ???????
 		sinLeftSpot =  (sinSpeed - sinRightSpot)/10;
 		lstrcpy(szTemp,sinSpecialName[6]);
 		wsprintf(szTemp2,"%d.%d\r",sinLeftSpot,sinRightSpot);
@@ -274,7 +274,7 @@ int cITEM::ShowItemInfo2(sITEM *pItem ,int Flag,int Index)
 	int sinPer_Regen;
 	if(tooltip_.info.JobItem.Per_Life_Regen && (tooltip_.info.CODE & sinITEM_MASK2) != sinFO1){
 		sinPer_Regen  = (int)(tooltip_.info.JobItem.Per_Life_Regen *10.001f);
-		sinRightSpot =  sinPer_Regen %10; //�Ҽ��� ���ڸ���
+		sinRightSpot =  sinPer_Regen %10; //????? ???????
 		sinLeftSpot =  (sinPer_Regen - sinRightSpot)/10;
 
 		lstrcpy(szTemp,sinSpecialName[28]);
@@ -286,7 +286,7 @@ int cITEM::ShowItemInfo2(sITEM *pItem ,int Flag,int Index)
 	}
 	if(tooltip_.info.JobItem.Per_Mana_Regen && (tooltip_.info.CODE & sinITEM_MASK2) != sinFO1){
 		sinPer_Regen  = (int)(tooltip_.info.JobItem.Per_Mana_Regen *10.001f);
-		sinRightSpot =  sinPer_Regen %10; //�Ҽ��� ���ڸ���
+		sinRightSpot =  sinPer_Regen %10; //????? ???????
 		sinLeftSpot =  (sinPer_Regen - sinRightSpot)/10;
 		lstrcpy(szTemp,sinSpecialName[29]);
 		wsprintf(szTemp2,"%d.%d\r",sinLeftSpot , sinRightSpot);
@@ -298,7 +298,7 @@ int cITEM::ShowItemInfo2(sITEM *pItem ,int Flag,int Index)
 
 	if(tooltip_.info.JobItem.Per_Stamina_Regen && (tooltip_.info.CODE & sinITEM_MASK2) != sinFO1){
 		sinPer_Regen  = (int)(tooltip_.info.JobItem.Per_Stamina_Regen *10.001f);
-		sinRightSpot =  sinPer_Regen %10; //�Ҽ��� ���ڸ���
+		sinRightSpot =  sinPer_Regen %10; //????? ???????
 		sinLeftSpot =  (sinPer_Regen - sinRightSpot)/10;
 		lstrcpy(szTemp,sinSpecialName[30]);
 		wsprintf(szTemp2,"%d.%d\r",sinLeftSpot , sinRightSpot);
@@ -310,17 +310,17 @@ int cITEM::ShowItemInfo2(sITEM *pItem ,int Flag,int Index)
 	
 	char szTemp7[64];
 	memset(szTemp7,0,sizeof(szTemp7)); 
-	if(cShop.OpenFlag){  //������ ���������� ������ ǥ���Ѵ�   
+	if(cShop.OpenFlag){  //?????? ?????????? ?????? ??????   
 		lstrcpy(szTemp,"\r");
 		lstrcpy(szTemp2,"\r");
 		lstrcat(tooltip_.leftText,szTemp);
 		lstrcat(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
 	
-		if(tooltip_.info.Price && pItem->CODE != (sinGF1|sin01) && pItem->CODE != (sinGF1|sin02)){ //���������� ������ ǥ�������ʴ´�       
-			if(Flag == 2){ //�κ��丮 
+		if(tooltip_.info.Price && pItem->CODE != (sinGF1|sin01) && pItem->CODE != (sinGF1|sin02)){ //?????????? ?????? ?????????��?       
+			if(Flag == 2){ //?��??? 
 				tooltip_.price = 	cInvenTory.GetInvenItemPrice(pItem);
-				pItem->SellPrice = tooltip_.price.SellPrice; //�ȸ� ������ �����Ѵ� 
+				pItem->SellPrice = tooltip_.price.SellPrice; //??? ?????? ??????? 
 				lstrcpy(szTemp,sinSpecialName[31]);
 //				wsprintf(szTemp2,"%d\r",pItem->SellPrice);
 				NumLineComa(pItem->SellPrice, szTemp7);
@@ -328,11 +328,11 @@ int cITEM::ShowItemInfo2(sITEM *pItem ,int Flag,int Index)
 				lstrcat(szTemp2,"\r");
 
 			}
-			if(Flag == 1){ //���� 
+			if(Flag == 1){ //???? 
 				lstrcpy(szTemp,sinSpecialName[32]);
 				//--------------------------------------------------------------------------//
 				#ifdef HASIEGE_MODE
-					//<ha>������ �������� ���������� ����ǥ��
+					//<ha>?????? ???????? ?????????? ???????
 					NumLineComa(cShop.haShopItemPrice(tooltip_.info.Price), szTemp7);
 				#else
 					NumLineComa(tooltip_.info.Price, szTemp7);
@@ -355,7 +355,7 @@ int cITEM::ShowItemInfo2(sITEM *pItem ,int Flag,int Index)
 	}
 	tooltip_.shopPriceLine = 0;
 	if(cMyShop.OpenFlag || cCharShop.OpenFlag){  
-		if(Flag == 3){ //���λ��� 
+		if(Flag == 3){ //???��??? 
 			lstrcpy(szTemp,"\r");
 			lstrcpy(szTemp2,"\r");
 			lstrcat(tooltip_.leftText,szTemp);
@@ -377,26 +377,26 @@ int cITEM::ShowItemInfo2(sITEM *pItem ,int Flag,int Index)
 	}
 	if(pItem->CODE == (sinGF1|sin01) ){        
 		lstrcat(tooltip_.leftText,"\r");
-		lstrcat(tooltip_.rightText,"\r"); //��ĭ �ǳʶ�
+		lstrcat(tooltip_.rightText,"\r"); //??? ????
 		tooltip_.infoLineCount++;
 
 		wsprintf(szTemp,sinGold,tooltip_.info.Price); 
-		lstrcat(szTemp,"\r"); //��ĭ �ǳʶ� 
+		lstrcat(szTemp,"\r"); //??? ???? 
 		lstrcat(tooltip_.leftText,szTemp);
-		lstrcpy(szTemp2,"\r"); //��ĭ �ǳʶ� 
+		lstrcpy(szTemp2,"\r"); //??? ???? 
 		lstrcat(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
 	}
 
-	//������ �������̳� ����������� ǥ���Ѵ� 
+	//?????? ????????? ??????????? ?????? 
 	if(pItem->sItemInfo.SpecialItemFlag[0] == CHECK_COPY_ITEM){
 		lstrcat(tooltip_.leftText,"\r");
-		lstrcat(tooltip_.rightText,"\r"); //��ĭ �ǳʶ�
+		lstrcat(tooltip_.rightText,"\r"); //??? ????
 		tooltip_.infoLineCount++;
 
 		lstrcpy(szTemp,sinCopyItem5); 
 		lstrcat(tooltip_.leftText,szTemp);
-		lstrcpy(szTemp2,"\r"); //��ĭ �ǳʶ� 
+		lstrcpy(szTemp2,"\r"); //??? ???? 
 		lstrcat(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
 		tooltip_.redLines[6] = tooltip_.infoLineCount;
@@ -405,42 +405,42 @@ int cITEM::ShowItemInfo2(sITEM *pItem ,int Flag,int Index)
 
 	if(pItem->sItemInfo.SpecialItemFlag[0] == CHECK_GIVE_ITEM ){
 		lstrcat(tooltip_.leftText,"\r");
-		lstrcat(tooltip_.rightText,"\r"); //��ĭ �ǳʶ�
+		lstrcat(tooltip_.rightText,"\r"); //??? ????
 		tooltip_.infoLineCount++;
 
 		lstrcpy(szTemp,sinGiveItem5); 
 		lstrcat(tooltip_.leftText,szTemp);
-		lstrcpy(szTemp2,"\r"); //��ĭ �ǳʶ� 
+		lstrcpy(szTemp2,"\r"); //??? ???? 
 		lstrcat(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
 		tooltip_.redLines[7] = tooltip_.infoLineCount;
 
 	}
-	////////��������� ǥ���Ѵ�
+	////////????????? ??????
 	if ( cItem.GetItemLimitTime( pItem )==FALSE ) {
 	//if(pItem->LimitTimeFlag){
 		lstrcat(tooltip_.leftText,"\r");
-		lstrcat(tooltip_.rightText,"\r"); //��ĭ �ǳʶ�
+		lstrcat(tooltip_.rightText,"\r"); //??? ????
 		tooltip_.infoLineCount++;
 
 		lstrcpy(szTemp,sinItemLimitTimeOverMsg); 
 		lstrcat(tooltip_.leftText,szTemp);
-		lstrcpy(szTemp2,"\r"); //��ĭ �ǳʶ� 
+		lstrcpy(szTemp2,"\r"); //??? ???? 
 		lstrcat(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
 		tooltip_.redLines[8] = tooltip_.infoLineCount;
 
 	}
-	///////�Ǹ������� �˷��ش�
+	///////????????? ??????
 	if(MyShopItemIndex[Index]){ 
 		if(Flag == 2){
 			lstrcat(tooltip_.leftText,"\r"); 
-			lstrcat(tooltip_.rightText,"\r"); //��ĭ �ǳʶ�
+			lstrcat(tooltip_.rightText,"\r"); //??? ????
 			tooltip_.infoLineCount++;
 
 			wsprintf(szTemp,"%s",NowMyShopSell); 
 			lstrcat(tooltip_.leftText,szTemp);
-			lstrcpy(szTemp2,"\r"); //��ĭ �ǳʶ� 
+			lstrcpy(szTemp2,"\r"); //??? ???? 
 			lstrcat(tooltip_.rightText,szTemp2);
 			tooltip_.infoLineCount++;
 
@@ -448,17 +448,17 @@ int cITEM::ShowItemInfo2(sITEM *pItem ,int Flag,int Index)
 		}
 	}
 
-	if(smConfig.DebugMode && VRKeyBuff[VK_CONTROL] ){ //������ �϶��� �ø����� �����ش� 
+	if(smConfig.DebugMode && VRKeyBuff[VK_CONTROL] ){ //?????? ????? ?��????? ??????? 
 		
 		wsprintf(szTemp,"%d\r",pItem->sItemInfo.ItemHeader.dwChkSum); 
 		lstrcat(tooltip_.leftText,szTemp);
-		lstrcpy(szTemp2,"\r"); //��ĭ �ǳʶ� 
+		lstrcpy(szTemp2,"\r"); //??? ???? 
 		lstrcat(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
 
 		wsprintf(szTemp,"%d\r",pItem->sItemInfo.ItemHeader.Head); 
 		lstrcat(tooltip_.leftText,szTemp);
-		lstrcpy(szTemp2,"\r"); //��ĭ �ǳʶ� 
+		lstrcpy(szTemp2,"\r"); //??? ???? 
 		lstrcat(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
 
@@ -473,4 +473,4 @@ int cITEM::ShowItemInfo2(sITEM *pItem ,int Flag,int Index)
 
 }
 
-//�ڽ��� ũ�⸦ ���Ѵ� 
+//????? ??? ????? 

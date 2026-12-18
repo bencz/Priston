@@ -24,7 +24,7 @@ const Priston::Simd::Kernels &Kernels()
 // fixed-point scale (fONE vs wfONE) and the trig table used. These templated helpers
 // hold the one true implementation; the public smXxx / smEXxx wrappers below stay as
 // distinct symbols (ABI preserved) and just call in with the right constants, so the
-// generated code — and every result — is bit-identical to the former duplicates.
+// generated code - and every result - is bit-identical to the former duplicates.
 namespace
 {
     template <class M> void ZeroMatrixImpl(M& m)

@@ -1,24 +1,24 @@
-﻿/*----------------------------------------------------------------------------*
-*	���ϸ� :  sinItem.cpp
-*	�ϴ��� :  ������ ���� 
-*	�ۼ��� :  ����������Ʈ 12�� 
-*	������ :  �ڻ� 
+/*----------------------------------------------------------------------------*
+*	????? :  sinItem.cpp
+*	????? :  ?????? ???? 
+*	????? :  ??????????? 12?? 
+*	?????? :  ??? 
 *-----------------------------------------------------------------------------*/	
 
 #include "app/sinLinkHeader.h"
 #include "Language/language.h"
 
 /*----------------------------------------------------------------------------*
-*    						���� ���� 	
+*    						???? ???? 	
 *-----------------------------------------------------------------------------*/
 cITEM cItem;	 
 
-sITEM TempItem;      //��� ����� ������ ����ü ���� 
-sITEM MouseItem;	 //���콺�� �Ű��� ������ 
+sITEM TempItem;      //??? ????? ?????? ????? ???? 
+sITEM MouseItem;	 //???�J?? ????? ?????? 
 
-DWORD sinItemTime = 0; //������ ����Ⱓ 
+DWORD sinItemTime = 0; //?????? ????? 
 /*----------------------------------------------------------------------------*
-*	                �������� �������̽� ���ѱ���
+*	                ???????? ????????? ???????
 *-----------------------------------------------------------------------------*/
 int NotSell_Item_CODECnt = 0;
 int NotSell_Item_MASKCnt = 0;
@@ -47,10 +47,10 @@ DWORD NotSet_Item_KIND[] = {ITEM_KIND_QUEST_WEAPON,0 };
 
 
 /*----------------------------------------------------------------------------*
-*	                �����۱���ü�� ������ �ʱ�ȭ�Ѵ� 
+*	                ???????????? ?????? ??????? 
 *-----------------------------------------------------------------------------*/
 /*----------------------------------------------------------------------------*
-*							클래스 초기, 종료  
+*							Ŭ���� �ʱ�, ����  
 *-----------------------------------------------------------------------------*/	
 cITEM::cITEM()
 {
@@ -62,11 +62,11 @@ cITEM::~cITEM()
 
 }
 /*----------------------------------------------------------------------------*
-*							    초기화 
+*							    �ʱ�ȭ 
 *-----------------------------------------------------------------------------*/	
 void cITEM::Init()
 {
-	for(int cnt=0;cnt<MAX_ITEM;cnt++)//�ڵ带 �����Ѵ� 
+	for(int cnt=0;cnt<MAX_ITEM;cnt++)//??? ??????? 
 		sItem[cnt].sItemInfo.CODE = sItem[cnt].CODE;
 
 	MatItemInfoBox = CreateTextureMaterial( "Image\\SinImage\\Items\\ItemInfoBox.tga" , 0, 0, 0,0, SMMAT_BLEND_ALPHA ); 
@@ -89,7 +89,7 @@ void cITEM::Init()
 	int CheckCount = 0;
 	while(1)
 	{
-		//////////////////////�ȼ����� ������ ���
+		//////////////////////??????? ?????? ???
 		if(NotSell_Item_CODE[NotSell_Item_CODECnt]) 
 			NotSell_Item_CODECnt++;
 		else 
@@ -105,7 +105,7 @@ void cITEM::Init()
 		else 
 			CheckCount++;
 
-		//////////////////////���������� �����۸��
+		//////////////////////?????????? ????????
 		if(NotDrow_Item_CODE[NotDrow_Item_CODECnt]) 
 			NotDrow_Item_CODECnt++;
 		else 
@@ -121,7 +121,7 @@ void cITEM::Init()
 		else 
 			CheckCount++;
 
-		//////////////////////�����Ҽ����� �����۸��
+		//////////////////////??????????? ????????
 		if(NotSet_Item_CODE[NotSet_Item_CODECnt]) 
 			NotSet_Item_CODECnt++;
 		else 
@@ -141,11 +141,11 @@ void cITEM::Init()
 			break;
 
 	}
-	// pluto ���� ������ ���� ���� �ʱ�ȭ
+	// pluto ???? ?????? ???? ???? ????
 	memset( g_Manufacture_ItemInfo, 0, sizeof(SManufacture_ResultItemInfo) );
 }
 /*----------------------------------------------------------------------------*
-*						    Bmp파일을 로드한다 
+*						    Bmp������ �ε��Ѵ� 
 *-----------------------------------------------------------------------------*/	
 void cITEM::Load()
 {
@@ -175,13 +175,13 @@ void cITEM::Release()
 	}
 }
 /*----------------------------------------------------------------------------*
-*							     그리기  
+*							     �׸���  
 *-----------------------------------------------------------------------------*/	
 void cITEM::Main()
 {
 	
-	tooltip_.displayMode = 0; //������ ������ġ�ΰ����� �ʱ�ȭ���ش�  
-	if(MouseItem.Flag)   //�������� ��ġ ����
+	tooltip_.displayMode = 0; //?????? ?????????????? ?????????  
+	if(MouseItem.Flag)   //???????? ??? ????
 	{
 		if(!sinMessageBoxShowFlag)
 		{
@@ -198,14 +198,14 @@ void cITEM::Main()
 			MyShopMouseItem.y = pCursorPos.y -(MyShopMouseItem.h/2);
 		}
 	}
-	///////������ ���̺� ������ �����Ѵ� 10�ʿ� �ѹ� üũ 
+	///////?????? ????? ?????? ??????? 10??? ??? ?? 
 	CheckItemTable();
 
 }
 
 void cITEM::GetMousePos(int *MouseX , int *MouseY)
 {
-	if(MouseItem.Flag){    //�������� ��ġ ���� 
+	if(MouseItem.Flag){    //???????? ??? ???? 
 		if(!sinMessageBoxShowFlag){
 			*MouseX = pCursorPos.x-(MouseItem.w/2);
 			*MouseY = pCursorPos.y -(MouseItem.h/2);
@@ -217,10 +217,10 @@ void cITEM::GetMousePos(int *MouseX , int *MouseY)
 			*MouseY = pCursorPos.y -(MyShopMouseItem.h/2);
 		}
 	}
-	///////������ ���̺� ������ �����Ѵ� 10�ʿ� �ѹ� üũ 
+	///////?????? ????? ?????? ??????? 10??? ??? ?? 
 }
 /*----------------------------------------------------------------------------*
-*							     종료 
+*							     ���� 
 *-----------------------------------------------------------------------------*/	
 void cITEM::Close()
 {
@@ -232,8 +232,8 @@ void cITEM::Close()
 void cITEM::LButtonDown(int x , int y)
 {
 /*
-	if(MouseItem.Flag){    //�������� ��ġ ���� 
-		CursorClass = 0; //���콺 Ŀ���� ���ش� 
+	if(MouseItem.Flag){    //???????? ??? ???? 
+		CursorClass = 0; //???�J ��???? ????? 
 	}
 	else{
 		CursorClass = 1;
@@ -254,7 +254,7 @@ void cITEM::LButtonUp(int x , int y)
 void cITEM::RButtonDown(int x , int y)
 {
 	if(!MouseItem.Flag)
-		CursorClass = 1; //Default Ŀ���� �����Ѵ� 
+		CursorClass = 1; //Default ��???? ??????? 
 }
 /*----------------------------------------------------------------------------*
 *							   RButtonUp
@@ -272,7 +272,7 @@ void cITEM::KeyDown()
 }
 
 int ItemTableCheckDelayTime = 0;
-/////////������ ���̺� ������ ���´� 
+/////////?????? ????? ?????? ???��? 
 int cITEM::CheckItemTable()
 {
 	ItemTableCheckDelayTime++;
@@ -304,30 +304,30 @@ int cITEM::CheckItemTable()
 	const DWORD CheckSumItemData = 3977515816;
 
 
-	//������ �߰��� üũ�� ������  //kyle
+	//?????? ????? ???? ??????  //kyle
 
 	//DRZ_EDIT
 	/*
 	if( CheckSumItemData != CheckSumItemDataADD){              
-		SendSetHackUser(101); //��ŷ�� �Ϸ����ߴ� ���� ������ ��� TRUE ���� ����  
-//		SendSetHackUser2(4100,88); //��ŷ�� ������ �Ű��Ѵ� 
-//		CheckSumItemData = CheckSumItemDataADD; //��ġ�� ���� ~~~
+		SendSetHackUser(101); //????? ???????? ???? ?????? ??? TRUE ???? ????  
+//		SendSetHackUser2(4100,88); //????? ?????? ?????? 
+//		CheckSumItemData = CheckSumItemDataADD; //????? ???? ~~~
 
 	}
 	*/
 	return TRUE; 
 }
 
-//////// ����Ⱓ�� �ִ� �������� �Ⱓ�� ���ؿ´� 
+//////// ??????? ??? ???????? ???? ????��? 
 int cITEM::GetItemLimitTime(sITEM *pItem)
 {
-	/* ������� ���ش�
-	/////////���� �ð��� ���Ѵ� ��а�
+	/* ??????? ?????
+	/////////???? ?��??? ????? ??��?
 	DWORD Time=0;
 	Time = 60*60*24*7;
 	if((pItem->sItemInfo.CODE & sinITEM_MASK2)==sinSP1 || (pItem->sItemInfo.CODE & sinITEM_MASK2)==sinCH1)
 	{
-		if( (pItem->sItemInfo.CODE & sinITEM_MASK3)==sin15 ) // ����� - ���� ��ƿ��� �̺�Ʈ
+		if( (pItem->sItemInfo.CODE & sinITEM_MASK3)==sin15 ) // ????? - ???? ?????? ????
 			return TRUE;
 
 		if(sinItemTime > (pItem->sItemInfo.dwCreateTime+Time) )
@@ -341,7 +341,7 @@ int cITEM::GetItemLimitTime(sITEM *pItem)
 	return TRUE;
 }
 /*
-//�����̾� ����ȭ ������
+//??????? ????? ??????
 void cITEM::SetItemInfo(char *Buff)
 {	
 	int len = lstrlen(Buff);

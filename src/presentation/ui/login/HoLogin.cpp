@@ -1,4 +1,4 @@
-ï»¿#include "game/world/Stage.h"
+#include "game/world/Stage.h"
 #include "platform/Types.h"
 #include "presentation/effects/EffectRandom.h"
 #include "app/sinLinkHeader.h"
@@ -62,7 +62,7 @@ static char *szFileFlame[] = {
 
 
 
-//Tempscron 4ê°œ ì§ì—…ì˜ ëª¸í†µ ì´ë¦„...
+//Tempscron 4°³ Á÷¾÷ÀÇ ¸öÅë ÀÌ¸§...
 static char *szTempFighterBodyName[] = {
 	"char\\tmABCD\\b001.ini",
 	"char\\tmABCD\\b002.ini",
@@ -110,7 +110,7 @@ static char *szTempAssassineBodyName[] = {
 	"char\\tmABCD\\e007.ini"
 };
 
-//Tempscron 4ê°œ ì§ì—…ë³„ ì–¼êµ´...
+//Tempscron 4°³ Á÷¾÷º° ¾ó±¼...
 char *szTempFighterFaceName[2][3] = {
 	{
 		"char\\tmABCD\\tmh-b01.inf",
@@ -198,7 +198,7 @@ char *szTempMartialFaceName[2][3] = {
 	}
 };
 
-//Morion 4ê°œ ì§ì—…ì˜ ëª¸í†µ ì´ë¦„...
+//Morion 4°³ Á÷¾÷ÀÇ ¸öÅë ÀÌ¸§...
 static char *szMorKnightBodyName[] = {
 	"char\\tmABCD\\ma001.ini",
 	"char\\tmABCD\\ma002.ini",
@@ -249,7 +249,7 @@ static char *szMorShamanBodyName[] = {
 	"char\\tmABCD\\me007.ini"
 };
 
-//Morion 4ê°œ ì§ì—…ë³„ ì–¼êµ´...
+//Morion 4°³ Á÷¾÷º° ¾ó±¼...
 char *szMorKnightFaceName[2][3] = {
 	{
 		"char\\tmABCD\\Mmh-A01.inf",
@@ -472,10 +472,10 @@ static char *LoadingImageName[MAX_LOADING_IMAGE] =
 };
 
 
-//ë§ˆìš°ìŠ¤ê°€ ìºë¦­í„°ê°€ ìœ„ì— ìˆëŠ”ì§€ í™•ì¸ 
+//¸¶¿ì½º°¡ Ä³¸¯ÅÍ°¡ À§¿¡ ÀÖ´ÂÁö È®ÀÎ 
 static int GetSelRectChar( smCHAR *lpChar);
 
-//ë§ˆìš°ìŠ¤ê°€ Jobìºë¦­í„° ìœ„ì— ì‡ëŠ”ì§€ í™•ì¸
+//¸¶¿ì½º°¡ JobÄ³¸¯ÅÍ À§¿¡ ÀÕ´ÂÁö È®ÀÎ
 static int GetSelRectJobChar( smCHAR *lpChar );
 static int CameraZPos[5] = { fONE*300, fONE*300+fONE*70, fONE*300+fONE*250, fONE*300+fONE*420, fONE*300+fONE*400};
 
@@ -486,7 +486,7 @@ HoLogin::HoLogin()
 	SelectCurrentState = CHARACTER_SELECT_STATE;
 	SelectNextState = CHARACTER_SELECT_STATE;
 
-	//ì‚¬ìš©í•˜ëŠ” Characterë“¤ Count
+	//»ç¿ëÇÏ´Â Characterµé Count
 	UserCharacterCount = 0;
 	JobCharacterCount = 0;
 	
@@ -502,8 +502,8 @@ HoLogin::HoLogin()
 	GameMapImage = NULL;
 
 
-	MoryonMarkImage = -1;	//MoryonMark Image ë²ˆí˜¸.
-	MoryonLogoImage = -1;	//MoryonLogo Image ë²ˆí˜¸.
+	MoryonMarkImage = -1;	//MoryonMark Image ¹øÈ£.
+	MoryonLogoImage = -1;	//MoryonLogo Image ¹øÈ£.
 	Init_UseMor();
 
 //	ManageCharacterFlag = FALSE;
@@ -518,7 +518,7 @@ HoLogin::~HoLogin()
 
 void HoLogin::Init_UseMor()
 {
-	//RECT menuPos[2];		//ë©”ë‰´ì…‹íŒ….
+	//RECT menuPos[2];		//¸Ş´º¼ÂÆÃ.
 	menuPos[0].left = 270;//336,
 	menuPos[0].right= menuPos[0].left+128,
 	menuPos[0].top = 166,
@@ -593,7 +593,7 @@ int HoLogin::Init()
 	SelectNextState    = CHARACTER_SELECT_STATE;
 	SelectSubState     = SUB_SELECT_NONE;
 
-	//Stageê´€ë ¨ ì´ˆê¸°í™”.
+	//Stage°ü·Ã ÃÊ±âÈ­.
 	TarDist = CameraZPos[SelectCurrentState];
 	CaAngle.x = 90;
 	CaAngle.y = 0;
@@ -637,18 +637,18 @@ int HoLogin::Init()
 	Priston::Render::projectedGeometry.Color_B = 0;
 	Priston::Render::projectedGeometry.Color_A = 0;
 	
-	//í¬ëœ ë§ˆí¬ ì´ˆê¸°í™”
+	//Å©·£ ¸¶Å© ÃÊ±âÈ­
 	void InitSelectCha();
 	InitSelectCha();
 
-	//ktj : ì›¹dbìš© í´ëœì„¤ì •í•¨ìˆ˜.  ============================== start
+	//ktj : À¥db¿ë Å¬·£¼³Á¤ÇÔ¼ö.  ============================== start
 	void web_DB_start();
-	web_DB_start();		//ì•ˆì „
+	web_DB_start();		//¾ÈÀü
 
 	//ktj : 
 	void clanMENU_INIT(int setN);
 	clanMENU_INIT(0);
-	//ktj : ì›¹dbìš© ì„ì‹œì„¤ì •í•¨ìˆ˜.  ============================== end
+	//ktj : À¥db¿ë ÀÓ½Ã¼³Á¤ÇÔ¼ö.  ============================== end
 
 	void ClearSelectCha();
 	ClearSelectCha();
@@ -669,7 +669,7 @@ int HoLogin::Init()
 	return TRUE;
 }
 
-//ì´ˆê¸°í™” ìºë¦­í„° ì„ íƒ
+//ÃÊ±âÈ­ Ä³¸¯ÅÍ ¼±ÅÃ
 int HoLogin::Load()
 {
     auto loadedStage = std::make_unique<Priston::World::Stage>();
@@ -698,11 +698,11 @@ int HoLogin::Load()
 	DeleteButton.Init("StartImage\\Login\\CharSelect\\Bt_delet.tga", 128, 32);
 	DeleteButton.InitCrashRect(10,0,108,32);
 	
-	//Character Select(ìºë¦­í„° ì„ íƒ)
+	//Character Select(Ä³¸¯ÅÍ ¼±ÅÃ)
 	UserCharacterInfoBackImage  = CreateTextureMaterial( "StartImage\\Login\\UserCharacterInfo.tga" , 0, 0, 0, 0, SMMAT_BLEND_ALPHA );
 	UserCharacterInfoImage      = CreateTextureMaterial( "StartImage\\Login\\CharacterInfo.tga" , 0, 0, 0, 0, SMMAT_BLEND_ALPHA );
 	
-	//Race Select(ì¢…ì¡± ì„ íƒ)
+	//Race Select(Á¾Á· ¼±ÅÃ)
 	TempscronMarkImage		= CreateTextureMaterial( "StartImage\\Login\\CharSelect\\mark_T.tga" , 0, 0, 0,0, SMMAT_BLEND_ALPHA );
 	TempscronLogoImage		= CreateTextureMaterial( "StartImage\\Login\\CharSelect\\T-tempscron.tga" , 0, 0, 0,0, SMMAT_BLEND_ALPHA );
 
@@ -711,14 +711,14 @@ int HoLogin::Load()
 
 
 
-	//Job Select(ì§ì—… ì„ íƒ)
+	//Job Select(Á÷¾÷ ¼±ÅÃ)
 	//MoryonJobLogoImage[0]= CreateTextureMaterial( "StartImage\\Login\\Moryon\\LogoNight.tga" , 0, 0, 0,0, SMMAT_BLEND_ALPHA);
 	//MoryonJobLogoImage[1]= CreateTextureMaterial( "StartImage\\Login\\Moryon\\LogoAt.tga" , 0, 0, 0,0, SMMAT_BLEND_ALPHA);
 	//MoryonJobLogoImage[2]= CreateTextureMaterial( "StartImage\\Login\\Moryon\\LogoPristess.tga" , 0, 0, 0,0, SMMAT_BLEND_ALPHA);
 	//MoryonJobLogoImage[3]= CreateTextureMaterial( "StartImage\\Login\\Moryon\\LogoMegi.tga" , 0, 0, 0,0, SMMAT_BLEND_ALPHA);
 	//MoryonJobLogoImage[4] = CreateTextureMaterial("StartImage\\Login\\Moryon\\LogoAssa.tga", 0, 0, 0, 0, SMMAT_BLEND_ALPHA);
 
-	//Face Select(ì–¼êµ´ ì„ íƒ)
+	//Face Select(¾ó±¼ ¼±ÅÃ)
 	FaceSelectImage			= LoadUiImage( "StartImage\\Login\\SelectFace.bmp");
 	
 
@@ -824,7 +824,7 @@ int HoLogin::Load()
 	InitMessageBox();
 	
 	
-	//ìƒˆë¡œìš´ ì´ë¯¸ì§€ ë°•ìŠ¤ í”„ë ˆì„ ì½ê¸°
+	//»õ·Î¿î ÀÌ¹ÌÁö ¹Ú½º ÇÁ·¹ÀÓ ÀĞ±â
 	MainBoxFrameImage1[0] = CreateTextureMaterial( "StartImage\\Login\\CharSelect\\mainbox_L.tga" ,0 , TRUE ,FALSE , FALSE , SMMAT_BLEND_ALPHA );
     MainBoxFrameImage1[1] = CreateTextureMaterial( "StartImage\\Login\\CharSelect\\mainbox_T.tga" ,0 , TRUE ,FALSE , FALSE , SMMAT_BLEND_ALPHA );
 	MainBoxFrameImage1[2] = CreateTextureMaterial( "StartImage\\Login\\CharSelect\\mainbox_R.tga" ,0 , TRUE ,FALSE , FALSE , SMMAT_BLEND_ALPHA );
@@ -951,7 +951,7 @@ int HoLogin::AddJobCharacter(char *chrFile1, char *chrFile2, int index)
 		JobCharacter[JobCharacterCount].lpStage = Stage;
 		JobCharacter[JobCharacterCount].smCharInfo.wPlayerKilling[0] = 0;
 
-		//Player ê²°ì •...
+		//Player °áÁ¤...
 		SetLoadPattern( &JobCharacter[JobCharacterCount], chrFile1, chrFile2, 0, 0);
 
 		int posX, posZ;
@@ -977,7 +977,7 @@ int HoLogin::AddJobCharacter(char *chrFile1, char *chrFile2, int index)
 			JobCharacter[index].lpStage = Stage;
 			JobCharacter[index].smCharInfo.wPlayerKilling[0] = 0;
 		
-			//Player ê²°ì •...
+			//Player °áÁ¤...
 			SetLoadPattern( &JobCharacter[index], chrFile1, chrFile2, 0, 0);
 			int posX, posZ;
 			GetJobCharacterPos( index, TribeLineupCount( tribeNum ), posX, posZ );
@@ -1092,7 +1092,7 @@ int HoLogin::Close()
 
 int HoLogin::CameraUpDown()
 {
-	//Cameraì˜ ì•„ë˜, ìœ„ í”ë“¤ê¸°...
+	//CameraÀÇ ¾Æ·¡, À§ Èçµé±â...
 	static int	cameraUpDown = 0;
 	if(cameraUpDown < 80)
 	{
@@ -1168,14 +1168,14 @@ int HoLogin::Main()
 		}
 	}
 
-	//ktj : ì˜¤í”„ë‹ ì „ìš© í´ëœë©”ë‰´. ====================================start
+	//ktj : ¿ÀÇÁ´× Àü¿ë Å¬·£¸Ş´º. ====================================start
 	
 	void ktj_imsi_clanMENU_Main();
 	ktj_imsi_clanMENU_Main();
 	
-	//ktj : ì˜¤í”„ë‹ ì „ìš© í´ëœë©”ë‰´. ====================================end/
+	//ktj : ¿ÀÇÁ´× Àü¿ë Å¬·£¸Ş´º. ====================================end/
 	
-	//í´ëœì´ë¦„ ë§ˆí¬ ë£¨í”„..
+	//Å¬·£ÀÌ¸§ ¸¶Å© ·çÇÁ..
 	int  main_chaC();
 
  	if(main_chaC() && ClanMarkUpdateSuccessFlag == FALSE)
@@ -1202,13 +1202,13 @@ int HoLogin::Main()
  	
 	MainEffect();
 
-	CameraUpDown(); //Camera ì•„ë˜ ìœ„ í”ë“¤ê¸°
+	CameraUpDown(); //Camera ¾Æ·¡ À§ Èçµé±â
 	
 	if(SelectCurrentState == START_GAME_STATE && FadeCurrentState == FADE_IN)
 	{
 		switch(SelectSubState)
 		{
-			case SUB_SELECT_CHARACTER_USER:	//ê¸°ë³¸ ìºë¦­í„°ë¥¼ ì„ íƒí•œ ê²½ìš°.
+			case SUB_SELECT_CHARACTER_USER:	//±âº» Ä³¸¯ÅÍ¸¦ ¼±ÅÃÇÑ °æ¿ì.
 			{
 				if(MouseDownCharacterNum != -1)
 				{
@@ -1228,7 +1228,7 @@ int HoLogin::Main()
 				break;
 			}
 			
-			case SUB_SELECT_CHARACTER_NEW_SERVER: //ìƒˆë¡œìš´ ìºë¦­í„°ë¥¼ ìƒì„±í•œ ê²½ìš°.
+			case SUB_SELECT_CHARACTER_NEW_SERVER: //»õ·Î¿î Ä³¸¯ÅÍ¸¦ »ı¼ºÇÑ °æ¿ì.
 			{
 				SelectSubState = SUB_SELECT_NONE;
 				memset(CharacterName1, 0, sizeof(CharacterName1));
@@ -1255,30 +1255,30 @@ int HoLogin::Main()
 	
 	if(SelectCurrentState != COMPLETE_SELECT_STATE && SelectCurrentState != START_GAME_STATE)
 	{
-		//Stageì— ì˜¬ë¼ ì˜¤ëŠ” ì¼€ë¦­í„°ë“¤ ì²˜ë¦¬...
+		//Stage¿¡ ¿Ã¶ó ¿À´Â ÄÉ¸¯ÅÍµé Ã³¸®...
 		for(int index = 0; index < UserCharacterCount; index++)
 		{
 			if(UserCharacter[index].DisplayFlag)
 			UserCharacter[index].Main();
 		}
-		//Stageì— ì˜¬ë¼ ì˜¤ëŠ” Job ìºë¦­í„°ë“¤...
+		//Stage¿¡ ¿Ã¶ó ¿À´Â Job Ä³¸¯ÅÍµé...
 		for ( int index = 0; index < JobCharacterCount; index++ )
 			JobCharacter[index].Main();
 	}
 	
-	//ìƒíƒœ ë³€í™”ê°€ ì™„ë£Œ ëì„ ê²½ìš°.
+	//»óÅÂ º¯È­°¡ ¿Ï·á µÆÀ» °æ¿ì.
 	if(SelectCurrentState == SelectNextState)
 	{
 		if(SelectCurrentState == RACE_SELECT_STATE)
 		{
-			//ì¢…ì¡± Mark Blend
+			//Á¾Á· Mark Blend
 			if(RaceMarkBlendCount < 200)
 				RaceMarkBlendCount+= 4;
 		}
 		else if(SelectCurrentState == JOB_SELECT_STATE)
 		{
 			
-			//ì„ì‹œ...(ìºë¦­í„° ì œìë¦¬ë¡œ ëŒì•„ê°€ê¸°) (ì´ë¦„ ì…ë ¥ ìƒíƒœì—ì„œ ì§ì—… ìƒíƒœë¡œ ì™”ì„ ë•Œ ë”± í•œë²ˆë§Œ ë¼ì•¼í•¨)
+			//ÀÓ½Ã...(Ä³¸¯ÅÍ Á¦ÀÚ¸®·Î µ¹¾Æ°¡±â) (ÀÌ¸§ ÀÔ·Â »óÅÂ¿¡¼­ Á÷¾÷ »óÅÂ·Î ¿ÔÀ» ¶§ µü ÇÑ¹ø¸¸ µÅ¾ßÇÔ)
 			if(CharacterReturnFlag)//CharacterStopFlag)
 			{
 				CharacterStopFlag = FALSE;
@@ -1311,7 +1311,7 @@ int HoLogin::Main()
 		}
 	}
 	
-	//FadeOutì´ ì™„ë£Œëœ ê²½ìš°..
+	//FadeOutÀÌ ¿Ï·áµÈ °æ¿ì..
 	if(FadeCurrentState == FADE_OUT && FadeNextState == FADE_OUT && SelectNextState == RETURN_OPENING_STATE)
 	{
 		if(smWsockDataServer != NULL)
@@ -1323,13 +1323,13 @@ int HoLogin::Main()
 		return 2;
 	}
 	
-	//ìƒíƒœ ì´ë™ì¤‘...
+	//»óÅÂ ÀÌµ¿Áß...
 	if(SelectCurrentState != SelectNextState)
 	{
 		if(SelectCurrentState != COMPLETE_SELECT_STATE && SelectNextState != COMPLETE_SELECT_STATE &&
 		   SelectCurrentState != START_GAME_STATE && SelectNextState != START_GAME_STATE)
 		{
-			//RaceSelect -> JobSelect ë¡œ ì´ë™ì¤‘...
+			//RaceSelect -> JobSelect ·Î ÀÌµ¿Áß...
 			if( (SelectCurrentState == RACE_SELECT_STATE) && (SelectNextState == JOB_SELECT_STATE))
 				RaceMarkScaleSize--;
 			
@@ -1337,12 +1337,12 @@ int HoLogin::Main()
 			MouseMoveCharacterNum = -1;
 			RaceMarkBlendCount = 0;
 			
-			//ìƒíƒœë³€í™”ì—(ìƒíƒœ ë³€í™” ë„ì¤‘) ë”°ë¥¸ ì¹´ë©”ë¼ì˜ ì´ë™..
+			//»óÅÂº¯È­¿¡(»óÅÂ º¯È­ µµÁß) µû¸¥ Ä«¸Ş¶óÀÇ ÀÌµ¿..
 			static int step = 1000;
 			if( SelectNextState >= 0 && SelectNextState < COMPLETE_SELECT_STATE &&
 				SelectCurrentState >= 0 && SelectCurrentState < COMPLETE_SELECT_STATE)
 			{
-				if( SelectNextState > SelectCurrentState) //Cameraê°€ ë’¤ë¡œ ë¹ ì§€ëŠ” ê²½ìš°..
+				if( SelectNextState > SelectCurrentState) //Camera°¡ µÚ·Î ºüÁö´Â °æ¿ì..
 				{
 					
 					TarDist += step;
@@ -1356,7 +1356,7 @@ int HoLogin::Main()
 					if( (CameraZPos[SelectNextState]-CameraZPos[SelectCurrentState])/16*15+CameraZPos[SelectCurrentState] < TarDist)
 						step = 100;
 				}
-				else if(SelectNextState < SelectCurrentState) //Cameraê°€ ì•ìœ¼ë¡œ ê°€ëŠ” ê²½ìš°.
+				else if(SelectNextState < SelectCurrentState) //Camera°¡ ¾ÕÀ¸·Î °¡´Â °æ¿ì.
 				{
 					TarDist -= step;
 					if(TarDist < CameraZPos[SelectNextState]-800)
@@ -1408,11 +1408,11 @@ int HoLogin::Main()
 		}
 	}
 	
-	//ìƒíƒœ ë³€í™” ì¤‘ì´ê±°ë‚˜, ë³€í™”ì¤‘ì´ ì•„ë‹ ë•Œ ì•„ë¬´ë•Œë‚˜...
- 	if(SelectNextState == FACE_SELECT_STATE)// Character Nameì„ ì“¸ ë•Œ..
+	//»óÅÂ º¯È­ ÁßÀÌ°Å³ª, º¯È­ÁßÀÌ ¾Æ´Ò ¶§ ¾Æ¹«¶§³ª...
+ 	if(SelectNextState == FACE_SELECT_STATE)// Character NameÀ» ¾µ ¶§..
 	{
 		
-   		if(JobCharacter[JobBodySelectNum].pZ < -415*fONE && CharacterStopFlag==FALSE) //JobCharacterì—ì„œ ê³ ë¥¸ ìºë¦­í„°ê°€ ì–´ëŠì •ë„ ì•ìœ¼ë¡œ ë‚˜ì˜¤ë©´ ì„œìˆê²Œ í•œë‹¤.
+   		if(JobCharacter[JobBodySelectNum].pZ < -415*fONE && CharacterStopFlag==FALSE) //JobCharacter¿¡¼­ °í¸¥ Ä³¸¯ÅÍ°¡ ¾î´ÀÁ¤µµ ¾ÕÀ¸·Î ³ª¿À¸é ¼­ÀÖ°Ô ÇÑ´Ù.
 		{
 			JobCharacter[JobBodySelectNum].MoveFlag = FALSE;
 			JobCharacter[JobBodySelectNum].Angle.x = 0;
@@ -1438,7 +1438,7 @@ int HoLogin::MainDefaultButton()
 	{
 		if(MouseDownCharacterNum != -1)
 		{
-			//Characterë¥¼ ì‚­ì œí• ë•Œ.
+			//Character¸¦ »èÁ¦ÇÒ¶§.
 			if(DeleteButton.Main(pCursorPos.x, pCursorPos.y, MouseButton[0]))
 			{
 				SelectSubState = SUB_SELECT_CHARACTER_MANAGE;
@@ -1473,7 +1473,7 @@ int HoLogin::MainDefaultButton()
 	if(OkButton.Main(pCursorPos.x, pCursorPos.y, MouseButton[0]))
 	{
 		PlayWav(4-1);
-		//User Characterë¥¼ ì„ íƒí•œ ê²½ìš°...
+		//User Character¸¦ ¼±ÅÃÇÑ °æ¿ì...
 		if(SelectCurrentState == CHARACTER_SELECT_STATE)
 		{
 			if(MouseDownCharacterNum != -1)
@@ -1516,11 +1516,11 @@ int HoLogin::MainDefaultButton()
 		}
 		else if(SelectCurrentState == FACE_SELECT_STATE)
 		{
-			//NewCharacter ê²Œì„ì„ ë“¤ì–´ê°ˆ ê²½ìš°..
+			//NewCharacter °ÔÀÓÀ» µé¾î°¥ °æ¿ì..
 			if(JobBodySelectNum != -1 && JobFaceSelectNum != -1)
 			{
 				hFocusWnd = NULL;
-				if(strlen(UserCharacterNewName) > 0)//New Playerì˜ ì´ë¦„ì´ ìˆìœ¼ë©´..
+				if(strlen(UserCharacterNewName) > 0)//New PlayerÀÇ ÀÌ¸§ÀÌ ÀÖÀ¸¸é..
 				{
 					MessageBox.Flag = TRUE;
 					SelectSubState = SUB_SELECT_CHARACTER_NEW;
@@ -1538,7 +1538,7 @@ int HoLogin::MainDefaultButton()
 		
 	}
 	
-	//Button ì²˜ë¦¬ 
+	//Button Ã³¸® 
 	if(QuitButton.Main(pCursorPos.x, pCursorPos.y, MouseButton[0]))
 	{
 		PlayWav(4-1);
@@ -1608,7 +1608,7 @@ int HoLogin::DrawJobCharacter(int x, int y, int z, int ax, int ay, int az)
 				Priston::Render::projectedGeometry.Color_B = 120;
 			
 				
-				//Jobìºë¦­í„°ë¥¼ ì„ íƒí–ˆì„ ê²½ìš°...
+				//JobÄ³¸¯ÅÍ¸¦ ¼±ÅÃÇßÀ» °æ¿ì...
 				if(MouseDblClick)
 				{
 					SelectNextState = FACE_SELECT_STATE;
@@ -1662,7 +1662,7 @@ int HoLogin::DrawUserCharacter(int x, int y, int z, int ax, int ay, int az)
 			if(SelectSubState == SUB_SELECT_NONE)
 			{
 				if(GetSelectCharacter(&UserCharacter[index]) == 1 && 
-					SelectNextState == CHARACTER_SELECT_STATE) //ë§ˆìš°ìŠ¤ê°€ ìºë¦­í„° ìœ„ì— ìˆì„ ê²½ìš°.
+					SelectNextState == CHARACTER_SELECT_STATE) //¸¶¿ì½º°¡ Ä³¸¯ÅÍ À§¿¡ ÀÖÀ» °æ¿ì.
 				{
 					MouseMoveCharacterNum = index;
 					Priston::Render::projectedGeometry.Color_R = 50;
@@ -1670,7 +1670,7 @@ int HoLogin::DrawUserCharacter(int x, int y, int z, int ax, int ay, int az)
 					Priston::Render::projectedGeometry.Color_B = 50;
 				}
 				else if(GetSelectCharacter(&UserCharacter[index]) == 2 &&
-					SelectNextState == CHARACTER_SELECT_STATE) //ë§ˆìš°ìŠ¤ë¡œ ìºë¦­í„°ë¥¼ ëˆ„ë¥¸ ê²½ìš°,
+					SelectNextState == CHARACTER_SELECT_STATE) //¸¶¿ì½º·Î Ä³¸¯ÅÍ¸¦ ´©¸¥ °æ¿ì,
 				{
 					PlayWav(8-1);
 					MouseMoveCharacterNum = index;
@@ -1680,7 +1680,7 @@ int HoLogin::DrawUserCharacter(int x, int y, int z, int ax, int ay, int az)
 				
 				if(mouseDownFlag == FALSE && MouseButton[0] && 
 					pCursorPos.x > 0 && pCursorPos.x < renderDevice.GetScreenWidth() &&
-					pCursorPos.y > 60 && pCursorPos.y < (renderDevice.GetScreenHeight() - 60)) //ë§ˆìš°ìŠ¤ë¥¼ ëˆŒë €ëŠ”ë°, ëˆ„ë¥¸ ìœ„ì¹˜ì— ìºë¦­í„°ê°€ ì—†ìœ¼ë©´ ê°’ì„ ì´ˆê¸°í™” í•œë‹¤.
+					pCursorPos.y > 60 && pCursorPos.y < (renderDevice.GetScreenHeight() - 60)) //¸¶¿ì½º¸¦ ´­·¶´Âµ¥, ´©¸¥ À§Ä¡¿¡ Ä³¸¯ÅÍ°¡ ¾øÀ¸¸é °ªÀ» ÃÊ±âÈ­ ÇÑ´Ù.
 				{
 					MouseDownCharacterNum = -1;
 				}
@@ -1725,7 +1725,7 @@ int HoLogin::DrawUserCharacter(int x, int y, int z, int ax, int ay, int az)
 
 int HoLogin::DrawTitle(int state)
 {
-	//íƒ€ì´í‹€ ë°•ìŠ¤
+	//Å¸ÀÌÆ² ¹Ú½º
 	dsDrawTexImage(TitleBoxFrameImage, renderDevice.GetScreenWidth() / 2 - 256 / 2, 0, 256, 128, 255);
  	if(state == CHARACTER_SELECT_STATE)
 		HoDrawTexImage(TitleNameImage, float(renderDevice.GetScreenWidth() / 2 - 64), 53.f, 128.f, 30.f, 0.f, 0.f, 128.f, 30.f, 255);
@@ -1741,7 +1741,7 @@ int HoLogin::DrawTitle(int state)
 
 int HoLogin::DrawGameFrame()
 {
-	//ì•„ë˜ìœ„ ê²€ì€ ë¶€ë¶„ê³¼ í…Œë‘ë¦¬(ê²Œì„ ì°½í‹€)
+	//¾Æ·¡À§ °ËÀº ºÎºĞ°ú Å×µÎ¸®(°ÔÀÓ Ã¢Æ²)
 	if(SelectNextState != START_GAME_STATE)
 	{
 		dsDrawTexImage(BlackBoxImage, 0, 0, renderDevice.GetScreenWidth(), 70, 150);
@@ -1755,7 +1755,7 @@ int HoLogin::DrawGameFrame()
 		int lineHeightCount  = frameViewportHeight/64;
 		int lineHeightRemain = frameViewportHeight%64;
 		
- 		//ê°€ë¡œ ë¼ì¸ ê¸‹ê¸°.
+ 		//°¡·Î ¶óÀÎ ±ß±â.
 		int index = 0;
        	for(index = 0; index < lineWidthCount; index++)
 		{
@@ -1768,7 +1768,7 @@ int HoLogin::DrawGameFrame()
 		HoDrawTexImage(MainBoxFrameImage1[3], float(4 + (index * 64)), float(renderDevice.GetScreenHeight() - 74), (float)lineWidthRemain, 8.f,
                     			0.f, 0.f, (float)lineWidthRemain, 8.f, 255);
 
-		//ì„¸ë¡œ ë¼ì¸ ê¸‹ê¸°
+		//¼¼·Î ¶óÀÎ ±ß±â
       	for(index = 0; index < lineHeightCount; index++)
 		{
   			dsDrawTexImage( MainBoxFrameImage1[0], 0,               70+64*index, 8, 64, 255);
@@ -1781,7 +1781,7 @@ int HoLogin::DrawGameFrame()
 			HoDrawTexImage(MainBoxFrameImage1[2], float(renderDevice.GetScreenWidth() - 8), float(70 + (index * 64)), 8.f, (float)lineHeightRemain,
              			0.f, 0.f, 8.f, (float)lineHeightRemain, 255);
 		}
-		//ì¥ì‹ ë‘ë¥´ê¸°
+		//Àå½Ä µÎ¸£±â
 		 dsDrawTexImage( MainBoxFrameImage2[0], 0,                 68, 130, 64, 255);
 		 dsDrawTexImage(MainBoxFrameImage2[1], renderDevice.GetScreenWidth() - 130, 68, 130, 64, 255);
 		 dsDrawTexImage(MainBoxFrameImage2[2], 0, renderDevice.GetScreenHeight() - (64 + 48), 130, 64, 255);
@@ -1793,7 +1793,7 @@ int HoLogin::DrawGameFrame()
 
 int HoLogin::DrawLight()
 {
-	//ë“±ë¶ˆì•„ë˜ ê´‘ì›..
+	//µîºÒ¾Æ·¡ ±¤¿ø..
 	static BOOL flag = TRUE;
 	static int tt = 0;
 	Priston::Render::projectedGeometry.ClearLight();
@@ -1860,7 +1860,7 @@ int HoLogin::DrawCharacterInfo()
 	SelectObject( hdc , hFont );
 
 	
-	if(DownUserCharacterInfo[MouseMoveCharacterNum].ClanFlag) //í´ëœ ì´ë¦„ì°ê¸°..
+	if(DownUserCharacterInfo[MouseMoveCharacterNum].ClanFlag) //Å¬·£ ÀÌ¸§Âï±â..
 	{
 		SetTextColor( hdc, RGB(230, 240, 255) );
  		dsTextLineOut(hdc, textX+17, textY, DownUserCharacterInfo[MouseMoveCharacterNum].ClanName, strlen(DownUserCharacterInfo[MouseMoveCharacterNum].ClanName));
@@ -1886,12 +1886,12 @@ int HoLogin::DrawCharacterInfo()
 	
 	szJobName = ((JOB_DATA_CODE *)GetJobDataCode( DownUserCharacterInfo[MouseMoveCharacterNum].Job , 0 ))->szName2;
 	memset(buffer, 0, sizeof(buffer));
-	wsprintf(buffer, "%s", szJobName );//"íŒŒì´í„°");
+	wsprintf(buffer, "%s", szJobName );//"ÆÄÀÌÅÍ");
 	dsTextLineOut(hdc, textX, textY+80, buffer, strlen(buffer));
 	
 	renderDevice.ReleaseUiTextDC(hdc);
 	
-	//ë§ˆí¬ ì°ê¸°..
+	//¸¶Å© Âï±â..
  	if(DownUserCharacterInfo[MouseMoveCharacterNum].ClanFlag)
 	{
 		if(DownUserCharacterInfo[MouseMoveCharacterNum].ClanMark != NULL)
@@ -1905,7 +1905,7 @@ int HoLogin::DrawCharacterInfo()
 			renderDevice.DrawImageAt(textX - 3, textY - 3, DownUserCharacterInfo[MouseMoveCharacterNum].ClanMark, &tempRect, true);
 
 			POINT ResultSize;
-			ResultSize.x = 0; //ì´ˆê¸°í™” 
+			ResultSize.x = 0; //ÃÊ±âÈ­ 
 			ResultSize.y = 0;
 
 			UiImagePixels	ddTemp;
@@ -1917,14 +1917,14 @@ int HoLogin::DrawCharacterInfo()
 
 			memset(&ddTemp, 0, sizeof(UiImagePixels));
 
-			if (chacldata[0].hClanMark16 != NULL) //2007.03.27 EPTì—ì„œ ë””ë²„ê¹…ëª¨ë“œì™€ í´ë¼ì´ì–¸íŠ¸ë°°í¬íŒì—ì„œ ì—ëŸ¬ë‚¨
+			if (chacldata[0].hClanMark16 != NULL) //2007.03.27 EPT¿¡¼­ µğ¹ö±ë¸ğµå¿Í Å¬¶óÀÌ¾ğÆ®¹èÆ÷ÆÇ¿¡¼­ ¿¡·¯³²
 			{
 				chacldata[0].hClanMark16->ReadPixels(&ddTemp);
 			}
 			else
 			{
-				// ë²„ê·¸ë‹¤!!
-				int kkk = 0;	//ë¸Œë ˆì´í‚¹í¬ì¸íŠ¸ë¥¼ ìœ„í•œ ì“¸ëª¨ì—†ëŠ” ë³€ìˆ˜ì„ ì–¸
+				// ¹ö±×´Ù!!
+				int kkk = 0;	//ºê·¹ÀÌÅ·Æ÷ÀÎÆ®¸¦ À§ÇÑ ¾µ¸ğ¾ø´Â º¯¼ö¼±¾ğ
 			}
 
 			ResultSize.y = ddTemp.height;
@@ -1946,7 +1946,7 @@ int HoLogin::DrawSelectSubState()
 		case SUB_SELECT_CHARACTER_MANAGE:
 		{
 			flag = MessageBox.Main(pCursorPos.x, pCursorPos.y, MouseButton[0]); //TRUE
-			if(flag == 1) //Ok(ì‚­ì œ í•  ê²½ìš°)
+			if(flag == 1) //Ok(»èÁ¦ ÇÒ °æ¿ì)
 			{
 				PlayWav2(4-1);
 				// The server refuses clan members (CHARACTER_DELETE_CLAN_MEMBER); the character goes once it confirms.
@@ -1960,7 +1960,7 @@ int HoLogin::DrawSelectSubState()
 					SelectSubState = SUB_SELECT_NONE;
 
  			}
-			else if(flag == 2) //Cancel(ì‚­ì œ ì•ˆí•  ê²½ìš°..)
+			else if(flag == 2) //Cancel(»èÁ¦ ¾ÈÇÒ °æ¿ì..)
 			{
 				PlayWav2(4-1);
 				SelectSubState = SUB_SELECT_NONE;
@@ -2117,8 +2117,8 @@ int HoLogin::KeyFilter()
 			{
 			*/
 
-//ì¤‘êµ­
-/*extern BYTE  VRKeyBuff[256];    //í‚¤ì…ë ¥ ë²„í¼ 
+//Áß±¹
+/*extern BYTE  VRKeyBuff[256];    //Å°ÀÔ·Â ¹öÆÛ 
 			if (VRKeyBuff[VK_CONTROL] || VRKeyBuff[VK_SHIFT])
 			{
 				if(VRKeyBuff[v] || VRKeyBuff[VK_INSERT])
@@ -2136,7 +2136,7 @@ int HoLogin::KeyFilter()
 					(UserCharacterNewName[index] == 0x5e ) ||
 					(UserCharacterNewName[index] == 0x5f ) ||
 					(UserCharacterNewName[index] == 0x60 ) ||
-					//ìºë¦­ ì´ë¦„ì— íƒ­í‚¤ ë§‰ê¸°
+					//Ä³¸¯ ÀÌ¸§¿¡ ÅÇÅ° ¸·±â
 					(UserCharacterNewName[index] == 0x09 ) ||
 					(UserCharacterNewName[index] >= 0x0e && UserCharacterNewName[index] <= 0x0f ) ||
 					(UserCharacterNewName[index] == 0x16 ) ||
@@ -2167,7 +2167,7 @@ int HoLogin::KeyFilter()
 			SetWindowText(hFocusWnd,"");
 			ZeroMemory(UserCharacterNewName,sizeof(char)*256);
 		}*/
-//íƒœêµ­ì–´ ê´€ë ¨ ì²˜ë¦¬ë¥¼ ë„£ì–´ì•¼ í•œë‹¤.
+//ÅÂ±¹¾î °ü·Ã Ã³¸®¸¦ ³Ö¾î¾ß ÇÑ´Ù.
 
 		SendMessage(hFocusWnd, EM_GETSEL, (WPARAM)&start, NULL);
 		HDC hdc;
@@ -2200,7 +2200,7 @@ int HoLogin::Draw()
 {
 	MainFade();
 	
-	//ì—ëŸ¬ ë©”ì‹œì§€ ì¶œë ¥ì‹œ.. ì—†ì• ëŠ” ê²½ìš°...
+	//¿¡·¯ ¸Ş½ÃÁö Ãâ·Â½Ã.. ¾ø¾Ö´Â °æ¿ì...
 	if(ErrorSelect != ERROR_NONE)
 	{
 		if(MouseButton[0] || MouseDblClick)
@@ -2235,7 +2235,7 @@ int HoLogin::Draw()
 	}
 	
 	DrawSelectSubState();
-	//ì¹´ë©”ë¼ ê°ë„ ê³„ì‚°...
+	//Ä«¸Ş¶ó °¢µµ °è»ê...
 	int x,y,z;
 	int anx,any;
 	//int cnt;
@@ -2253,7 +2253,7 @@ int HoLogin::Draw()
 	
 	
 	//######################################################################################
-	//ì‘ ì„± ì : ì˜¤ ì˜ ì„
+	//ÀÛ ¼º ÀÚ : ¿À ¿µ ¼®
 	//######################################################################################
 	
 
@@ -2261,15 +2261,15 @@ int HoLogin::Draw()
 	Priston::Render::projectedGeometry.SetCameraPosi( x,y,z, anx , any , 0  );
 	
 	
-	//ë“±ë¶ˆ ì•„ë˜ ê´‘ì›..
-	//ktj : ì¼ë‹¨ ì‚­ì œí•¨. : ë¡œê¸´í™”ë©´ë°”ë€Œë©´ì„œ í•„ìš”ì—†ê²Œë¨.
+	//µîºÒ ¾Æ·¡ ±¤¿ø..
+	//ktj : ÀÏ´Ü »èÁ¦ÇÔ. : ·Î±äÈ­¸é¹Ù²î¸é¼­ ÇÊ¿ä¾ø°ÔµÊ.
 	//DrawLight();
 	
-	//Stageë¥¼ ì°ëŠ”ë‹¤..
+	//Stage¸¦ Âï´Â´Ù..
 	if(Stage)
 		Stage->DrawStage( x,y,z, anx , any , 0 );
 	
-	//Characterë¥¼ ì°ëŠ”ë‹¤.
+	//Character¸¦ Âï´Â´Ù.
 	DrawUserCharacter(x, y, z, anx, any, 0);
 	DrawJobCharacter(x, y, z, anx, any, 0);
 
@@ -2277,13 +2277,13 @@ int HoLogin::Draw()
 
 	
 	//######################################################################################
-	//ì‘ ì„± ì : ì˜¤ ì˜ ì„
+	//ÀÛ ¼º ÀÚ : ¿À ¿µ ¼®
 	//######################################################################################
 	
 
 	renderDevice.BeginScene();
 	
-	//Game í‹€ì„ ì°ëŠ”ë‹¤..
+	//Game Æ²À» Âï´Â´Ù..
 	DrawGameFrame();
 	DrawTitle(SelectCurrentState);
 	
@@ -2292,12 +2292,12 @@ int HoLogin::Draw()
 	int screenWidthHalf = renderDevice.GetScreenWidth() / 2;
 	int screenHeightHalf = renderDevice.GetScreenHeight() / 2;
 
-	//ìƒíƒœ ì´ë™ì´ ì™„ì „íˆ ëì„ ê²½ìš°.
+	//»óÅÂ ÀÌµ¿ÀÌ ¿ÏÀüÈ÷ µÆÀ» °æ¿ì.
 	if(SelectCurrentState == SelectNextState && FadeCurrentState == FadeNextState)
 	{
 		MainDefaultButton();
 
-		//ë²„íŠ¼ ì¶œë ¥...
+		//¹öÆ° Ãâ·Â...
 		if(SelectCurrentState == CHARACTER_SELECT_STATE) //Character Select State
 		{
           	int userCount = 0;
@@ -2311,12 +2311,12 @@ int HoLogin::Draw()
  				pCursorPos.y > (screenHeightHalf/2-80) && pCursorPos.y < (screenHeightHalf/2+130)&& 
 				SelectSubState == SUB_SELECT_NONE && ErrorSelect == ERROR_NONE)
 			{
-				//ktj : ìœ„ì˜ ë™ê·¸ë€ê·¸ë¦¼ì— ë§ˆìš°ìŠ¤ê°€ ë“¤ì–´ê°€ë©´ //ìºë¦­í„°ë§Œë“¤ê¸° ë¼ëŠ” ì´ë¯¸ì§€ê°€ ëœ¨ëŠ”ê³³ì„.
+				//ktj : À§ÀÇ µ¿±×¶õ±×¸²¿¡ ¸¶¿ì½º°¡ µé¾î°¡¸é //Ä³¸¯ÅÍ¸¸µé±â ¶ó´Â ÀÌ¹ÌÁö°¡ ¶ß´Â°÷ÀÓ.
   				dsDrawTexImage( NewCharacterImage, (m_ScreenHalf)-128, 150, 256, 64, 255);
 		
-				if(MouseButton[0]) //New Character ì„ íƒì‹œ..
+				if(MouseButton[0]) //New Character ¼±ÅÃ½Ã..
 				{
-					//ìºë¦­í„° ê°¯ìˆ˜ ë³´ë‹¤ ë§ì´ ìºë¦­í„°ë¥¼ ë§Œë“¤ ê²½ìš°...
+					//Ä³¸¯ÅÍ °¹¼ö º¸´Ù ¸¹ÀÌ Ä³¸¯ÅÍ¸¦ ¸¸µé °æ¿ì...
 					if(UserCharacterCount < CHARACTER_USER_MAX)
 					{
 						SelectNextState = RACE_SELECT_STATE;
@@ -2360,8 +2360,8 @@ int HoLogin::Draw()
 				pCursorPos.y < (renderDevice.GetScreenHeight() / 5 + 130) && 
 				RaceMarkBlendCount>=200 && ErrorSelect == ERROR_NONE)
 			{
-				//ktj : ë°”ê¿ˆ.
-				//ë§ˆìš°ìŠ¤ê°€ ì˜¬ë¼ ê°”ì„ ê²½ìš°..
+				//ktj : ¹Ù²Ş.
+				//¸¶¿ì½º°¡ ¿Ã¶ó °¬À» °æ¿ì..
 				dsDrawTexImage(TempscronMarkImage, renderDevice.GetScreenWidth() / 2 - 140, renderDevice.GetScreenHeight() / 5, 128, 128, 255);
 				dsDrawTexImage(TempscronLogoImage, renderDevice.GetScreenWidth() / 2 - 140 - 6, renderDevice.GetScreenHeight() / 5 + 118, 128, 32, 255);
 	 				
@@ -2371,10 +2371,10 @@ int HoLogin::Draw()
 
 				if (MouseButton[0])
 				{
-					//ktj : Â»ÃµÂ·ÃÂ³ÃŠÃ€Â½.
-					tribeNum = TRIBE_Tempscron;			//ÃÂ¾ÃÂ·Â¹Ã¸ÃˆÂ£
+					//ktj : ??¡¤?©ø??¨ö.
+					tribeNum = TRIBE_Tempscron;			//?¨ú?¡¤©ö©ª??
 
-					//ktj : Â»ÃµÂ·ÃÂ³ÃŠÃ€Â½.
+					//ktj : ??¡¤?©ø??¨ö.
 					for(int index = 0; index < CHARACTER_JOB_MAX; index++)
 						JobCharacter[index].Close();
 
@@ -2382,7 +2382,7 @@ int HoLogin::Draw()
 					SelectNextState = JOB_SELECT_STATE;
 					RaceMarkScaleSize = 128;
 
-					//Ã‡Ã¶Ã€Ã§Â´Ã‚ TempscronÃÂ¾ÃÂ·Ã€ÃÂ°Ã…Â¶Ã³Â±Â¸ Â°Â¡ÃÂ¤Ã‡ÃÂ°Ã­.. (RaceSelectÂ°Â¡ Ã€Ã–Â¾Ã®Â¾ÃŸ Ã‡Ã”)....
+					//????¢¥? Tempscron?¨ú?¡¤??¡Æ?¢Ò?¡¾¢¬ ¡Æ¢®?¢´??¡Æ?.. (RaceSelect¡Æ¢® ??¨ú?¨ú©¬ ??)....
 					JobCharacterCount = 0;
 
 					for(const JobLineup &job : TempscronLineup)
@@ -2401,12 +2401,12 @@ int HoLogin::Draw()
 				dsDrawTexImage(TempscronLogoImage, renderDevice.GetScreenWidth() / 2 - 140 - 6, renderDevice.GetScreenHeight() / 5 + 118, 128, 32, RaceMarkBlendCount);
  			}
 
-			//ktj : ìƒˆë¡œë„£ì€ ëª¨ë¼ì´ì˜¨ ================================= start
+			//ktj : »õ·Î³ÖÀº ¸ğ¶óÀÌ¿Â ================================= start
 			if ((renderDevice.GetScreenWidth() / 2 + 12) < pCursorPos.x  && pCursorPos.x < (renderDevice.GetScreenWidth() / 2 + 12 + 130) &&
 				(renderDevice.GetScreenHeight() / 5) < pCursorPos.y  && pCursorPos.y < (renderDevice.GetScreenHeight() / 5 + 130)
         			&& RaceMarkBlendCount>=200 && ErrorSelect == ERROR_NONE)
 			{
-				//ktj : ëª¨ë¼ì´ì˜¨ ë§ˆí¬
+				//ktj : ¸ğ¶óÀÌ¿Â ¸¶Å©
 				dsDrawTexImage(MoryonMarkImage, renderDevice.GetScreenWidth() / 2 + 12, renderDevice.GetScreenHeight() / 5, 128, 128, 255);
 				dsDrawTexImage(MoryonLogoImage, renderDevice.GetScreenWidth() / 2 + 12 - 6, renderDevice.GetScreenHeight() / 5 + 118, 128, 32, 255);
 
@@ -2416,10 +2416,10 @@ int HoLogin::Draw()
 				
 				if (MouseButton[0])
 				{
-					//ktj : Â³Ã–Ã€Â½.
-					tribeNum = TRIBE_Moryon;			//ÃÂ¾ÃÂ·Â¹Ã¸ÃˆÂ£
+					//ktj : ©ø??¨ö.
+					tribeNum = TRIBE_Moryon;			//?¨ú?¡¤©ö©ª??
 
-					//ktj : Â»ÃµÂ·ÃÂ³ÃŠÃ€Â½.
+					//ktj : ??¡¤?©ø??¨ö.
 					for(int index = 0; index < CHARACTER_JOB_MAX; index++)
 						JobCharacter[index].Close();
 
@@ -2427,7 +2427,7 @@ int HoLogin::Draw()
 					SelectNextState = JOB_SELECT_STATE;
 					RaceMarkScaleSize = 128;
 
-					//Ã‡Ã¶Ã€Ã§Â´Ã‚ TempscronÃÂ¾ÃÂ·Ã€ÃÂ°Ã…Â¶Ã³Â±Â¸ Â°Â¡ÃÂ¤Ã‡ÃÂ°Ã­.. (RaceSelectÂ°Â¡ Ã€Ã–Â¾Ã®Â¾ÃŸ Ã‡Ã”)....
+					//????¢¥? Tempscron?¨ú?¡¤??¡Æ?¢Ò?¡¾¢¬ ¡Æ¢®?¢´??¡Æ?.. (RaceSelect¡Æ¢® ??¨ú?¨ú©¬ ??)....
 					JobCharacterCount = 0;
 
 
@@ -2452,7 +2452,7 @@ int HoLogin::Draw()
 			BackButton.Draw(threeButtonStartPos + 100, renderDevice.GetScreenHeight() - 40);
 			QuitButton.Draw(threeButtonStartPos + 200, renderDevice.GetScreenHeight() - 40);
 
-			//ì„ì‹œë¡œ ìºë¦­í„°ì˜ ìœ„ì¹˜ë¥¼ 2dë¡œ ì°¾ê¸° ê³ ì³ì•¼ í•¨...
+			//ÀÓ½Ã·Î Ä³¸¯ÅÍÀÇ À§Ä¡¸¦ 2d·Î Ã£±â °íÃÄ¾ß ÇÔ...
 			RECT rect;
 			POINT	sPos;
 			Priston::Render::projectedGeometry.SetCameraPosi( x,y,z, anx , any , 0  );
@@ -2461,7 +2461,7 @@ int HoLogin::Draw()
 			{
 				Priston::Render::projectedGeometry.GetRect2D( JobCharacter[index].pX, JobCharacter[index].pY+(32*fONE), JobCharacter[index].pZ, 32*fONE, 32*fONE, &rect, &sPos );
 
-				//ktj : ì¢…ì¡±ì¶”ê°€ì— ë”°ë¼ ìƒˆë¡œ ë„£ìŒ. (ê°ìºë¦­í„°ì˜ ì´ë¦„ì´ ì¨ì§„ 2d ê·¸ë¦¼ì„)
+				//ktj : Á¾Á·Ãß°¡¿¡ µû¶ó »õ·Î ³ÖÀ½. (°¢Ä³¸¯ÅÍÀÇ ÀÌ¸§ÀÌ ½áÁø 2d ±×¸²ÀÓ)
     			switch(tribeNum)
 				{
 				case TRIBE_Tempscron:
@@ -2471,7 +2471,7 @@ int HoLogin::Draw()
  						
    						if(MouseDownCharacterNum != index)
 						{
- 							//ìºë¦­í„° ì •ë³´ ì¶œë ¥
+ 							//Ä³¸¯ÅÍ Á¤º¸ Ãâ·Â
 							dsDrawTexImage(JobTextBoxImage[0], renderDevice.GetScreenWidth() / 2 - 140, renderDevice.GetScreenHeight() / 5, 256, 256, 255);
 							dsDrawTexImage(JobTextBoxImage[1], renderDevice.GetScreenWidth() / 2 - 140 + 256, renderDevice.GetScreenHeight() / 5, 32, 256, 255);
 							dsDrawTexImage(TempscronJobTextImage[index], renderDevice.GetScreenWidth() / 2 - 140 + 10, renderDevice.GetScreenHeight() / 5 + 4, 256, 256, 255);
@@ -2510,8 +2510,8 @@ int HoLogin::Draw()
 		}
 	}
 	
-	//ìƒíƒœ ì´ë™ì¤‘..
-	//RaceSelect -> JobSelect ë¡œ ì´ë™ì¤‘...(ë§ˆí¬ ì„œì„œíˆ ì‚¬ë¼ì§)
+	//»óÅÂ ÀÌµ¿Áß..
+	//RaceSelect -> JobSelect ·Î ÀÌµ¿Áß...(¸¶Å© ¼­¼­È÷ »ç¶óÁü)
  	if( (SelectCurrentState == RACE_SELECT_STATE) && (SelectNextState == JOB_SELECT_STATE))
 	{
 		if(tribeNum == TRIBE_Tempscron)
@@ -2525,24 +2525,24 @@ int HoLogin::Draw()
 
 	IncTextureFrame();
 	
-	//ìƒíƒœ ì´ë™ì´ ì™„ì „íˆ ëì„ ê²½ìš°. BeginRender,EndRender ì‚¬ì´ì— ë£¨í‹´ì„ ì“°ì§€ ëª»í•˜ëŠ” ê²½ìš°(ì˜ˆ:GDI(Message, MessageBox))
+	//»óÅÂ ÀÌµ¿ÀÌ ¿ÏÀüÈ÷ µÆÀ» °æ¿ì. BeginRender,EndRender »çÀÌ¿¡ ·çÆ¾À» ¾²Áö ¸øÇÏ´Â °æ¿ì(¿¹:GDI(Message, MessageBox))
 	if(SelectCurrentState == SelectNextState && FadeCurrentState == FadeNextState)
 	{
-		//ìºë¦­í„° ì„ íƒì¼ ê²½ìš°..
+		//Ä³¸¯ÅÍ ¼±ÅÃÀÏ °æ¿ì..
 		if(SelectCurrentState == CHARACTER_SELECT_STATE)
 		{
-			//Userì˜ ìºë¦­í„° ì •ë³´ ì¶œë ¥..
+			//UserÀÇ Ä³¸¯ÅÍ Á¤º¸ Ãâ·Â..
 			if(MouseMoveCharacterNum != -1)
 				DrawCharacterInfo();
 
 			if(SelectSubState == SUB_SELECT_CHARACTER_MANAGE)
-				//MessageBox.Draw(290, 450, "ìºë¦­í„°ë¥¼ ì‚­ì œ í•˜ì‹œê² ìŠµë‹ˆê¹Œ?", RGB(255, 0, 0));
+				//MessageBox.Draw(290, 450, "Ä³¸¯ÅÍ¸¦ »èÁ¦ ÇÏ½Ã°Ú½À´Ï±î?", RGB(255, 0, 0));
 				MessageBox.Draw(renderDevice.GetScreenWidth() / 2 - 128, renderDevice.GetScreenHeight() / 2 + renderDevice.GetScreenHeight() / 6, HoTextSelectMessage[0], RGB(255, 0, 0));
 			if(SelectSubState == SUB_SELECT_CHARACTER_USER)
-				//MessageBox.Draw(290, 450, "ê²Œì„ì„ ì‹œì‘í•©ë‹ˆë‹¤");
+				//MessageBox.Draw(290, 450, "°ÔÀÓÀ» ½ÃÀÛÇÕ´Ï´Ù");
 				MessageBox.Draw(renderDevice.GetScreenWidth() / 2 - 128, renderDevice.GetScreenHeight() / 2 + renderDevice.GetScreenHeight() / 6, HoTextSelectMessage[1]);
 			if(ErrorSelect == ERROR_MAX_NEWPLAYER)
-				//Message.Draw(295, 450,    "ìºë¦­í„°ë¥¼ ë”ì´ìƒ ìƒì„± ëª»í•©ë‹ˆë‹¤.");
+				//Message.Draw(295, 450,    "Ä³¸¯ÅÍ¸¦ ´õÀÌ»ó »ı¼º ¸øÇÕ´Ï´Ù.");
 				Message.Draw(renderDevice.GetScreenWidth() / 2 - 128, renderDevice.GetScreenHeight() / 2 + renderDevice.GetScreenHeight() / 6, HoTextSelectMessage[2]);
 		}
 		else if(SelectCurrentState == RACE_SELECT_STATE && ErrorSelect == ERROR_NONE)
@@ -2569,7 +2569,7 @@ int HoLogin::Draw()
 			const int newHeight = faceLayout.Size(128);
 			const int faceY = faceLayout.Y(422);
 			const int faceSize = faceLayout.Size(128);
-			//í™•ëŒ€ í™”ë©´ ì°ê¸°..
+			//È®´ë È­¸é Âï±â..
 			renderDevice.BeginScene();
 
     		dsDrawTexImage(FaceBoxBigImage[0], newPosX, newPosY,     newWidth, newWidth, 255);
@@ -2586,7 +2586,7 @@ int HoLogin::Draw()
 			int    mouseMoveFace = -1;
 			bool   selectFaceFlag = false;
 			
-			//ì–¼êµ´ì„ ì„ íƒí•œë‹¤.	
+			//¾ó±¼À» ¼±ÅÃÇÑ´Ù.	
 			if( JobBodySelectNum >= 0)
 			{
 				renderDevice.BeginScene();
@@ -2598,7 +2598,7 @@ int HoLogin::Draw()
 						pCursorPos.y < (faceY + faceSize) && ErrorSelect == ERROR_NONE && SelectSubState == SUB_SELECT_NONE)
 					{
 						mouseMoveFace = index;
-						if(MouseButton[0])//ë§ˆìš°ìŠ¤ ë²„íŠ¼ì„ í´ë¦­ í–ˆì„ ê²½ìš°..
+						if(MouseButton[0])//¸¶¿ì½º ¹öÆ°À» Å¬¸¯ ÇßÀ» °æ¿ì..
 						{	
 							selectFaceFlag = true;
 							if(JobFaceSelectNum != index)
@@ -2623,12 +2623,12 @@ int HoLogin::Draw()
 						}
 					}
 					
- 					//ì„ íƒëœ ì–¼êµ´ í‘œì‹œ..
+ 					//¼±ÅÃµÈ ¾ó±¼ Ç¥½Ã..
  					if(JobFaceSelectNum == index)
 					{		
 						dsDrawTexImage(FaceBoxSmallImage[1], faceLayout.X(TempFacePos[JobBodySelectNum][JobFaceSelectNum]), faceY, faceSize, faceSize, 255);
 
-						//ktj : ì–¼êµ´ê·¸ë¦¼ ìƒˆë¡œ ë„£ìŒ.
+						//ktj : ¾ó±¼±×¸² »õ·Î ³ÖÀ½.
  						switch(tribeNum)
 						{
 						case TRIBE_Tempscron:	
@@ -2639,13 +2639,13 @@ int HoLogin::Draw()
 							break;
 						}
 					}
-					else //ì–¼êµ´ì´ ì„ íƒë˜ì§€ ì•Šì•˜ì„ ë•Œ..
+					else //¾ó±¼ÀÌ ¼±ÅÃµÇÁö ¾Ê¾ÒÀ» ¶§..
 					{
 						if(mouseMoveFace != -1 && mouseMoveFace == index)
 						{
 							dsDrawTexImage(FaceBoxSmallImage[1], faceLayout.X(TempFacePos[JobBodySelectNum][index]), faceY, faceSize, faceSize, 180);
 
-	 						//ktj : ì–¼êµ´ê·¸ë¦¼ ìƒˆë¡œ ë„£ìŒ.
+	 						//ktj : ¾ó±¼±×¸² »õ·Î ³ÖÀ½.
  							switch(tribeNum)
 							{
 							case TRIBE_Tempscron:	
@@ -2660,7 +2660,7 @@ int HoLogin::Draw()
 						{
 							dsDrawTexImage(FaceBoxSmallImage[0], faceLayout.X(TempFacePos[JobBodySelectNum][index]), faceY, faceSize, faceSize, 255);
 
-							//ktj : ì–¼êµ´ê·¸ë¦¼ ìƒˆë¡œ ë„£ìŒ.
+							//ktj : ¾ó±¼±×¸² »õ·Î ³ÖÀ½.
   							switch(tribeNum)
 							{
 							case TRIBE_Tempscron:	
@@ -2688,7 +2688,7 @@ int HoLogin::Draw()
 			if(JobBodySelectNum != -1 && JobFaceSelectNum != -1 && SelectSubState == SUB_SELECT_NONE &&
 				ErrorSelect == ERROR_NONE)
 			{
-				//hFocusWndê°€ NULL ì´ë©´ Enter Keyê°€ ëˆŒë¦°ê±° í•˜êµ¬ ê°™ë‹¤.
+				//hFocusWnd°¡ NULL ÀÌ¸é Enter Key°¡ ´­¸°°Å ÇÏ±¸ °°´Ù.
 				if(MouseDblClick || (hFocusWnd == NULL && FocusWndFlag))
 				{
 					FocusWndFlag = FALSE;
@@ -2701,7 +2701,7 @@ int HoLogin::Draw()
 					}
 					else
 					{
-						//Mouse ì´ë²¤íŠ¸ ë³´ì •..
+						//Mouse ÀÌº¥Æ® º¸Á¤..
 						MouseDblClick = FALSE;
 						MouseButton[0] = FALSE;
 						ErrorSelect = ERROR_NONAME_NEWPLAYER;	
@@ -2724,14 +2724,14 @@ int HoLogin::Draw()
 			
 			if(JobFaceSelectNum >= 0)
 			{
-				//// KYLE ///// ì¼ë³¸ì–´IME /////////////////////////////////////////////////////////////////////////////Begin//
+				//// KYLE ///// ÀÏº»¾îIME /////////////////////////////////////////////////////////////////////////////Begin//
 				int nLength = strlen(UserCharacterNewName);
             }
 
-			//// KYLE ///// ì¼ë³¸ì–´IME /////////////////////////////////////////////////////////////////////////////End////
+			//// KYLE ///// ÀÏº»¾îIME /////////////////////////////////////////////////////////////////////////////End////
 			KeyFilter();
 
-			//í•´ì™¸ (ì„ì‹œë¡œ ë³µì‚¬í•˜ëŠ” í‚¤ ë°©ì§€í–ˆë‹¤.)/////////////////////////////////////////////////////////
+			//ÇØ¿Ü (ÀÓ½Ã·Î º¹»çÇÏ´Â Å° ¹æÁöÇß´Ù.)/////////////////////////////////////////////////////////
 			if ( (GetKeyState(VK_CONTROL) < 0) )
 			{
 				if((GetKeyState(118) < 0) || (GetKeyState(86) < 0))
@@ -2762,22 +2762,22 @@ int HoLogin::Draw()
 	
  
 	if(SelectSubState == SUB_SELECT_CHARACTER_NEW)
-		MessageBox.Draw(renderDevice.GetScreenWidth() / 2 - 150, renderDevice.GetScreenHeight() / 2 + renderDevice.GetScreenHeight() / 6, HoTextSelectMessage[3]);//"ìºë¦­í„° ìƒì„±ì„ ë§ˆì³¤ìŠµë‹ˆë‹¤ ìœ„ ì„¤ì •ì´ ë§ìŠµë‹ˆê¹Œ?");
+		MessageBox.Draw(renderDevice.GetScreenWidth() / 2 - 150, renderDevice.GetScreenHeight() / 2 + renderDevice.GetScreenHeight() / 6, HoTextSelectMessage[3]);//"Ä³¸¯ÅÍ »ı¼ºÀ» ¸¶ÃÆ½À´Ï´Ù À§ ¼³Á¤ÀÌ ¸Â½À´Ï±î?");
 	if(ErrorSelect == ERROR_NONAME_NEWPLAYER)
-		Message.Draw(renderDevice.GetScreenWidth() / 2 - 100, renderDevice.GetScreenHeight() / 2 + renderDevice.GetScreenHeight() / 6, HoTextSelectMessage[4]);//"ìºë¦­í„°ì˜ ì´ë¦„ì„ ì…ë ¥í•˜ì„¸ìš”");
+		Message.Draw(renderDevice.GetScreenWidth() / 2 - 100, renderDevice.GetScreenHeight() / 2 + renderDevice.GetScreenHeight() / 6, HoTextSelectMessage[4]);//"Ä³¸¯ÅÍÀÇ ÀÌ¸§À» ÀÔ·ÂÇÏ¼¼¿ä");
 	if(ErrorSelect == ERROR_EXHIST_NEWPLAYER)
-		Message.Draw(renderDevice.GetScreenWidth() / 2 - 128, renderDevice.GetScreenHeight() / 2 + renderDevice.GetScreenHeight() / 6, HoTextSelectMessage[5]);//"ìºë¦­í„° ì´ë¦„ì´ ì¡´ì¬í•©ë‹ˆë‹¤");
+		Message.Draw(renderDevice.GetScreenWidth() / 2 - 128, renderDevice.GetScreenHeight() / 2 + renderDevice.GetScreenHeight() / 6, HoTextSelectMessage[5]);//"Ä³¸¯ÅÍ ÀÌ¸§ÀÌ Á¸ÀçÇÕ´Ï´Ù");
 			
 	if(ErrorSelect == ERROR_SELECT_CHAR)
-		Message.Draw(renderDevice.GetScreenWidth() / 2 - 100, renderDevice.GetScreenHeight() / 2 + renderDevice.GetScreenHeight() / 6, HoTextSelectMessage[6]);//"  ìºë¦­í„°ë¥¼ ì„ íƒí•˜ì„¸ìš”  ");
+		Message.Draw(renderDevice.GetScreenWidth() / 2 - 100, renderDevice.GetScreenHeight() / 2 + renderDevice.GetScreenHeight() / 6, HoTextSelectMessage[6]);//"  Ä³¸¯ÅÍ¸¦ ¼±ÅÃÇÏ¼¼¿ä  ");
 	if(ErrorSelect == ERROR_SELECT_RACE)
-		Message.Draw(renderDevice.GetScreenWidth() / 2 - 100, renderDevice.GetScreenHeight() / 2 + renderDevice.GetScreenHeight() / 6, HoTextSelectMessage[7]);//" ì¢…ì¡±ë§ˆí¬ë¥¼ ì„ íƒí•˜ì„¸ìš” ");
+		Message.Draw(renderDevice.GetScreenWidth() / 2 - 100, renderDevice.GetScreenHeight() / 2 + renderDevice.GetScreenHeight() / 6, HoTextSelectMessage[7]);//" Á¾Á·¸¶Å©¸¦ ¼±ÅÃÇÏ¼¼¿ä ");
 	if(ErrorSelect == ERROR_SELECT_JOB)
-		Message.Draw(renderDevice.GetScreenWidth() / 2 - 100, renderDevice.GetScreenHeight() / 2 + renderDevice.GetScreenHeight() / 6, HoTextSelectMessage[8]);//"  ìºë¦­í„°ë¥¼ ì„ íƒí•˜ì„¸ìš”  ");
+		Message.Draw(renderDevice.GetScreenWidth() / 2 - 100, renderDevice.GetScreenHeight() / 2 + renderDevice.GetScreenHeight() / 6, HoTextSelectMessage[8]);//"  Ä³¸¯ÅÍ¸¦ ¼±ÅÃÇÏ¼¼¿ä  ");
 	if(ErrorSelect == ERROR_SELECT_FACE)
-		Message.Draw(renderDevice.GetScreenWidth() / 2 - 100, renderDevice.GetScreenHeight() / 2 + renderDevice.GetScreenHeight() / 6, HoTextSelectMessage[9]); //"ìºë¦­í„° ì–¼êµ´ì„ ì„ íƒí•˜ì„¸ìš”");
+		Message.Draw(renderDevice.GetScreenWidth() / 2 - 100, renderDevice.GetScreenHeight() / 2 + renderDevice.GetScreenHeight() / 6, HoTextSelectMessage[9]); //"Ä³¸¯ÅÍ ¾ó±¼À» ¼±ÅÃÇÏ¼¼¿ä");
 	if(ErrorSelect == ERROR_DELETE_CLAN_MEMBER)
-		Message.Draw(renderDevice.GetScreenWidth() / 2 - 128, renderDevice.GetScreenHeight() / 2 + renderDevice.GetScreenHeight() / 6, HoTextSelectMessage[10]); //"í´ëœì— ê°€ì…ë˜ì–´ ìˆëŠ” ìºë¦­í„°ëŠ” ì‚­ì œí• ìˆ˜ ì—†ìŠµë‹ˆë‹¤
+		Message.Draw(renderDevice.GetScreenWidth() / 2 - 128, renderDevice.GetScreenHeight() / 2 + renderDevice.GetScreenHeight() / 6, HoTextSelectMessage[10]); //"Å¬·£¿¡ °¡ÀÔµÇ¾î ÀÖ´Â Ä³¸¯ÅÍ´Â »èÁ¦ÇÒ¼ö ¾ø½À´Ï´Ù
 
 	if(MessageBox.Flag)
 	{
@@ -2850,7 +2850,7 @@ int HoLogin::DrawFade()
 
 int HoLogin::MainFade()
 {
-	//FadeIn FadeOut ê´€ë ¨..
+	//FadeIn FadeOut °ü·Ã..
 	if(FadeCurrentState != FadeNextState)
 	{
 		if(FadeNextState == FADE_IN)
@@ -2864,7 +2864,7 @@ int HoLogin::MainFade()
 
 int HoLogin::MainFadeIn()
 {
-	//ë‚˜ëˆ„ëŠ” 250.0fëŠ” ë‹¨ê³„ë‹¤...
+	//³ª´©´Â 250.0f´Â ´Ü°è´Ù...
 	if(BlendValue > 0)
 	{
 		BlendValue -= 6;
@@ -2913,7 +2913,7 @@ int HoLogin::MainFadeOut()
 
 void HoLogin::SetFade()
 {
-	//Fade Inì„ í•´ì•¼ í• ê²½ìš°.... ì ì  ë°ì•„ ì§€ëŠ” ê²½ìš°..
+	//Fade InÀ» ÇØ¾ß ÇÒ°æ¿ì.... Á¡Á¡ ¹à¾Æ Áö´Â °æ¿ì..
 
 	if(FadeCurrentState == FADE_OUT)
 	{
@@ -2921,7 +2921,7 @@ void HoLogin::SetFade()
 		BlendValue = 255;
 		LoginVolume = 0;
 	}
-	else//Fade Outì„ í•´ì•¼ í•  ê²½ìš°...
+	else//Fade OutÀ» ÇØ¾ß ÇÒ °æ¿ì...
 	{
 		FadeNextState = FADE_OUT;
 		BlendValue = 0;

@@ -100,15 +100,18 @@ int RunItemOrganizationTests()
 {
     // Golden value measured from the complete authored catalogue before moving
     // entries. Intentional content changes must update this fixture explicitly.
-#ifdef _MSC_VER
-    // Baseline MSVC build uses execution code page 1252 for narrow strings.
-    constexpr std::uint64_t ExpectedContentHash = 5668589638335185227ull;
-#else
-    constexpr std::uint64_t ExpectedContentHash = 5171418739012123939ull;
-#endif
+    // Every catalogue text is ASCII, so every compiler emits the same bytes.
+    constexpr std::uint64_t ExpectedContentHash = 8309293222025080123ull;
     const std::uint64_t contentHash = ContentHash();
     RequireItem(contentHash == ExpectedContentHash,
         ("Item metadata changed during organization: ContentHash=" + std::to_string(contentHash)).c_str());
+    // ItemDisplayName shows these names in place of a definition name that is not ASCII; a Korean
+    // name in the source used to compile to '?'.
+    for (const auto& item : sItem)
+        if (item.CODE)
+            RequireItem(item.ItemNameIndex[0] && std::none_of(std::begin(item.ItemNameIndex),
+                std::end(item.ItemNameIndex), [](char c) { return c == '?' || static_cast<unsigned char>(c) >= 0x80; }),
+                (std::string("Item ") + item.LastCategory + " has no readable English name").c_str());
     // 784 CODE/class/normal-comic mappings measured before direct indexing.
     // Only explicitly added registrations are excluded.
     RequireItem(ExistingAppearanceHash() == 10946815715378559541ull,

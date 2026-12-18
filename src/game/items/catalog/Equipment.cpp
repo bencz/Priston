@@ -1,4 +1,4 @@
-Ôªø#include "Equipment.h"
+#include "Equipment.h"
 #include <iterator>
 
 namespace Priston::Items
@@ -31,10 +31,10 @@ const sITEM entries[] = {
 		{ sinDB1 | sin18, "Rune Boots", "DB118", ITEMSIZE * 2, ITEMSIZE * 2, "Defense", ITEM_CLASS_BOOTS, "db118", 0, SIN_SOUND_BOOTS },
 		{ sinDB1 | sin19, "Royal Boots", "DB119", ITEMSIZE * 2, ITEMSIZE * 2, "Defense", ITEM_CLASS_BOOTS, "db119", 0, SIN_SOUND_BOOTS },
 		{ sinDB1 | sin20, "Dragon Boots", "DB120", ITEMSIZE * 2, ITEMSIZE * 2, "Defense", ITEM_CLASS_BOOTS, "db120", 0, SIN_SOUND_BOOTS },
-		//100Î†ôÏ†ú
+		//100∑æ¡¶
 		{ sinDB1 | sin21, "Inferno Boots", "DB121", ITEMSIZE * 2, ITEMSIZE * 2, "Defense", ITEM_CLASS_BOOTS, "db121", 0, SIN_SOUND_BOOTS },
 
-		// pluto Ï†úÏûë ÏïÑÏù¥ÌÖú
+		// pluto ¡¶¿€ æ∆¿Ã≈€
 		{ sinDB1 | sin22, "Phoenix Boots", "DB122", ITEMSIZE * 2, ITEMSIZE * 2, "Defense", ITEM_CLASS_BOOTS, "db122", 0, SIN_SOUND_BOOTS },
 
 		{ sinDB1 | sin23, "Frenzy Boots", "DB123", ITEMSIZE * 2, ITEMSIZE * 2, "Defense", ITEM_CLASS_BOOTS, "db123", 0, SIN_SOUND_BOOTS },
@@ -47,14 +47,14 @@ const sITEM entries[] = {
 		{ sinDB1 | sin44, "Verthex Boots", "DB144", ITEMSIZE * 2, ITEMSIZE * 2, "Defense", ITEM_CLASS_BOOTS, "db144", 0, SIN_SOUND_BOOTS },
 		{ sinDB1 | sin50, "Draxos Boots", "DB150", ITEMSIZE * 2, ITEMSIZE * 2, "Defense", ITEM_CLASS_BOOTS, "db150", 0, SIN_SOUND_BOOTS },
 
-		//Ïú†ÎãàÌÅ¨ Î∂ÄÏ∏† 
+		//¿Ø¥œ≈© ∫Œ√˜ 
 		{ sinDB1 | sin30, "Mokova Boots ", "DB130", ITEMSIZE * 2, ITEMSIZE * 2, "Defense", ITEM_CLASS_BOOTS, "db130", 0, SIN_SOUND_BOOTS },
-		// Î∞ïÏû¨Ïõê - Ïä§ÌîºÎìúÎ∂ÄÏ∏† ÏïÑÏù¥ÌÖú(7Ïùº, 30Ïùº)
-		{ sinDB1 | sin31, "Speed Boots(7Ïùº)", "DB131", ITEMSIZE * 2, ITEMSIZE * 2, "Defense", ITEM_CLASS_BOOTS, "db131", 0, SIN_SOUND_BOOTS },
-		{ sinDB1 | sin32, "Speed Boots(30Ïùº)", "DB132", ITEMSIZE * 2, ITEMSIZE * 2, "Defense", ITEM_CLASS_BOOTS, "db132", 0, SIN_SOUND_BOOTS },
-		// Ïû•Î≥Ñ - Ïä§ÌîºÎìú Î∂ÄÏ∏†(1Ïùº)
-		{ sinDB1 | sin33, "Speed Boots(1Ïùº)", "DB133", ITEMSIZE * 2, ITEMSIZE * 2, "Defense", ITEM_CLASS_BOOTS, "db133", 0, SIN_SOUND_BOOTS },
-		{ sinDB1 | sin34, "Speed Boots(1ÏãúÍ∞Ñ)", "DB134", ITEMSIZE * 2, ITEMSIZE * 2, "Defense", ITEM_CLASS_BOOTS, "db134", 0, SIN_SOUND_BOOTS },
+		// π⁄¿Áø¯ - Ω∫««µÂ∫Œ√˜ æ∆¿Ã≈€(7¿œ, 30¿œ)
+		{ sinDB1 | sin31, "Speed Boots(7Days)", "DB131", ITEMSIZE * 2, ITEMSIZE * 2, "Defense", ITEM_CLASS_BOOTS, "db131", 0, SIN_SOUND_BOOTS },
+		{ sinDB1 | sin32, "Speed Boots(30Days)", "DB132", ITEMSIZE * 2, ITEMSIZE * 2, "Defense", ITEM_CLASS_BOOTS, "db132", 0, SIN_SOUND_BOOTS },
+		// ¿Â∫∞ - Ω∫««µÂ ∫Œ√˜(1¿œ)
+		{ sinDB1 | sin33, "Speed Boots(1 Day)", "DB133", ITEMSIZE * 2, ITEMSIZE * 2, "Defense", ITEM_CLASS_BOOTS, "db133", 0, SIN_SOUND_BOOTS },
+		{ sinDB1 | sin34, "Speed Boots(1H)", "DB134", ITEMSIZE * 2, ITEMSIZE * 2, "Defense", ITEM_CLASS_BOOTS, "db134", 0, SIN_SOUND_BOOTS },
 // sinDG1
 
 
@@ -79,10 +79,10 @@ const sITEM entries[] = {
 		{ sinDG1 | sin18, "Angel Gauntlets", "DG118", ITEMSIZE * 2, ITEMSIZE * 2, "Defense", ITEM_CLASS_GLOVES, "dg118", 0, SIN_SOUND_GLOVES },
 		{ sinDG1 | sin19, "Relic Gauntlets", "DG119", ITEMSIZE * 2, ITEMSIZE * 2, "Defense", ITEM_CLASS_GLOVES, "dg119", 0, SIN_SOUND_GLOVES },
 		{ sinDG1 | sin20, "Dragon Gauntlets", "DG120", ITEMSIZE * 2, ITEMSIZE * 2, "Defense", ITEM_CLASS_GLOVES, "dg120", 0, SIN_SOUND_GLOVES },
-		//100Î†ôÏ†ú
+		//100∑æ¡¶
 		{ sinDG1 | sin21, "INferno Gauntlets", "DG121", ITEMSIZE * 2, ITEMSIZE * 2, "Defense", ITEM_CLASS_GLOVES, "dg121", 0, SIN_SOUND_GLOVES },
 
-		// pluto Ï†úÏûë ÏïÑÏù¥ÌÖú
+		// pluto ¡¶¿€ æ∆¿Ã≈€
 		{ sinDG1 | sin22, "Phoenix Gauntlets", "DG122", ITEMSIZE * 2, ITEMSIZE * 2, "Defense", ITEM_CLASS_GLOVES, "dg122", 0, SIN_SOUND_GLOVES },
 
 		{ sinDG1 | sin23, "Frenzy Gauntlets", "DG123", ITEMSIZE * 2, ITEMSIZE * 2, "Defense", ITEM_CLASS_GLOVES, "dg123", 0, SIN_SOUND_GLOVES },
@@ -97,7 +97,7 @@ const sITEM entries[] = {
 // sinDS1
 
 
-		//Shields S1 //ÌòÑÏû¨ Î∞©Ìå® ÎìúÎ°≠ÏïÑÏù¥ÌÖúÏùÑ Í≥†Ï≥§Îã§ ÏùåÌïòÌïòÌïò 
+		//Shields S1 //«ˆ¿Á πÊ∆– µÂ∑”æ∆¿Ã≈€¿ª ∞Ì√∆¥Ÿ ¿Ω«œ«œ«œ 
 		{ sinDS1 | sin01, "Wood Shield", "DS101", ITEMSIZE * 2, ITEMSIZE * 2, "Defense", ITEM_CLASS_SHIELDS, "ds101", INVENTORY_POS_LHAND, SIN_SOUND_SHIELDS },
 		{ sinDS1 | sin02, "Targe", "DS102", ITEMSIZE * 2, ITEMSIZE * 2, "Defense", ITEM_CLASS_SHIELDS, "ds102", INVENTORY_POS_LHAND, SIN_SOUND_SHIELDS },
 		{ sinDS1 | sin03, "Steel Buckler", "DS103", ITEMSIZE * 2, ITEMSIZE * 2, "Defense", ITEM_CLASS_SHIELDS, "ds103", INVENTORY_POS_LHAND, SIN_SOUND_SHIELDS },
@@ -118,10 +118,10 @@ const sITEM entries[] = {
 		{ sinDS1 | sin18, "Mystic Shield", "DS118", ITEMSIZE * 2, ITEMSIZE * 4, "Defense", ITEM_CLASS_SHIELDS, "ds118", INVENTORY_POS_LHAND, SIN_SOUND_SHIELDS },
 		{ sinDS1 | sin19, "Vampire Shield", "DS119", ITEMSIZE * 2, ITEMSIZE * 4, "Defense", ITEM_CLASS_SHIELDS, "ds119", INVENTORY_POS_LHAND, SIN_SOUND_SHIELDS },
 		{ sinDS1 | sin20, "Dragon Shield", "DS120", ITEMSIZE * 2, ITEMSIZE * 4, "Defense", ITEM_CLASS_SHIELDS, "ds120", INVENTORY_POS_LHAND, SIN_SOUND_SHIELDS },
-		//100Î†ôÏ†ú 
+		//100∑æ¡¶ 
 		{ sinDS1 | sin21, "Phoenix Shield", "DS121", ITEMSIZE * 2, ITEMSIZE * 4, "Defense", ITEM_CLASS_SHIELDS, "ds121", INVENTORY_POS_LHAND, SIN_SOUND_SHIELDS },
 
-		// pluto Ï†úÏûë ÏïÑÏù¥ÌÖú
+		// pluto ¡¶¿€ æ∆¿Ã≈€
 		{ sinDS1 | sin22, "Dreadnaught Shield", "DS122", ITEMSIZE * 2, ITEMSIZE * 4, "Defense", ITEM_CLASS_SHIELDS, "ds122", INVENTORY_POS_LHAND, SIN_SOUND_SHIELDS },
 
 		{ sinDS1 | sin23, "Inferno Shield", "DS123", ITEMSIZE * 2, ITEMSIZE * 4, "Defense", ITEM_CLASS_SHIELDS, "ds123", INVENTORY_POS_LHAND, SIN_SOUND_SHIELDS },

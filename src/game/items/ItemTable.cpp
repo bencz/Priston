@@ -1,4 +1,4 @@
-﻿#include "game/items/sinItem.h"
+#include "game/items/sinItem.h"
 #include "catalog/Weapons.h"
 #include "catalog/Armors.h"
 #include "catalog/Robes.h"

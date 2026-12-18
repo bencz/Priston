@@ -6,7 +6,7 @@
 // NPC dialogs; every step is a request the server decides.
 void EliteQuestRestore( const Priston::EliteQuest::Progress &saved , DWORD elementaryLog );
 void EliteQuestStore( Priston::EliteQuest::Progress *record );
-// The dialog of a quest NPC (*계급); false when this NPC has nothing to say.
+// The dialog of a quest NPC (class key *gyegeup); false when this NPC has nothing to say.
 bool EliteQuestAtNpc( int npcClass );
 void EliteQuestHelpClosed();
 void EliteQuestConfirmed( int messageKind );

@@ -1,4 +1,4 @@
-ï»¿#include "Currency.h"
+#include "Currency.h"
 #include <iterator>
 
 namespace Priston::Items
@@ -10,7 +10,7 @@ const sITEM entries[] = {
 // sinGG1
 
 
-		//ëˆ ì ¤ë£¨ ë§ˆì§€ë§‰ì— ë„£ì–´ì•¼í•œë‹¤ (ì™œì¸ì§€ëŠ” ê¸°ì–µì´ ì•ˆë‚˜ë„¤ ........)
+		//µ· Á©·ç ¸¶Áö¸·¿¡ ³Ö¾î¾ßÇÑ´Ù (¿ÖÀÎÁö´Â ±â¾ïÀÌ ¾È³ª³× ........)
 		{sinGG1|sin01  ,"Gold"  ,"GG101",  ITEMSIZE*1, ITEMSIZE*1,"Gold",  0   ,"DRCOIN" , 0 ,SIN_SOUND_COIN}, 
 		{sinGG1|sin02  ,"Exp"   ,"GG102",  ITEMSIZE*1, ITEMSIZE*1,"Exp" ,  0   ,"DRExp" , 0  ,SIN_SOUND_MAGICIAL}, 
 

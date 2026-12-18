@@ -1,4 +1,4 @@
-﻿#include "Weapons.h"
+#include "Weapons.h"
 #include <iterator>
 
 namespace Priston::Items
@@ -11,10 +11,10 @@ const sITEM entries[] = {
 
 		
 		/*-------------------*
-		*	���� (Weapon)					  	
+		*	???? (Weapon)					  	
 		*--------------------*/
 		//Axes A1
-		//*Code         *Name				*Category  *Item size			  *Directory    *Class    *Drop����Items��  *Set location
+		//*Code         *Name				*Category  *Item size			  *Directory    *Class    *Drop????Items??  *Set location
 		{sinWA1|sin01  ,"Stone Axe"			,"WA101",  ITEMSIZE*1, ITEMSIZE*3,"Weapon",ITEM_CLASS_WEAPON_ONE,"WA101" ,INVENTORY_POS_RHAND,SIN_SOUND_AXES,ITEM_WEAPONCLASS_NOT_SHOOTING},
 		{sinWA1|sin02  ,"Steel Axe"			,"WA102",  ITEMSIZE*2, ITEMSIZE*3,"Weapon",ITEM_CLASS_WEAPON_ONE,"WA102" ,INVENTORY_POS_RHAND,SIN_SOUND_AXES,ITEM_WEAPONCLASS_NOT_SHOOTING},
 		{sinWA1|sin03  ,"Battle Axe"		,"WA103",  ITEMSIZE*2, ITEMSIZE*4,"Weapon",ITEM_CLASS_WEAPON_ONE,"WA103" ,INVENTORY_POS_RHAND,SIN_SOUND_AXES,ITEM_WEAPONCLASS_NOT_SHOOTING},

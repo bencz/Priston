@@ -1,4 +1,4 @@
-Ôªø#include "SpecialItems.h"
+#include "SpecialItems.h"
 #include <iterator>
 
 namespace Priston::Items
@@ -10,139 +10,139 @@ const sITEM entries[] = {
 // sinBS1
 
 
-		{ sinBS1 | sin01, "Î≤®ÎùºÌÜ†Ïä§ÌÜ§(ÏÜå)", "BS101", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "BS101", 0, SIN_SOUND_SHELTOM },
-		{ sinBS1 | sin02, "Î≤®ÎùºÌÜ†Ïä§ÌÜ§(Ï§ë)", "BS102", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "BS102", 0, SIN_SOUND_SHELTOM },
-		{ sinBS1 | sin03, "Î≤®ÎùºÌÜ†Ïä§ÌÜ§(ÎåÄ)", "BS103", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "BS103", 0, SIN_SOUND_SHELTOM },
+		{ sinBS1 | sin01, "Bellato Stone(S)", "BS101", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "BS101", 0, SIN_SOUND_SHELTOM },
+		{ sinBS1 | sin02, "Bellato Stone(M)", "BS102", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "BS102", 0, SIN_SOUND_SHELTOM },
+		{ sinBS1 | sin03, "Bellato Stone(L)", "BS103", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "BS103", 0, SIN_SOUND_SHELTOM },
 // sinPR1
 
 
-		{ sinPR1 | sin01, "Î≥¥ÎùºÎπõ Í¥ëÏÑù", "PR101", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR101", 0, SIN_SOUND_SHELTOM },
-		{ sinPR1 | sin02, "ÏùÄÎπõ Í¥ëÏÑù", "PR102", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR102", 0, SIN_SOUND_SHELTOM },
-		{ sinPR1 | sin03, "Í∏àÎπõ Í¥ëÏÑù", "PR103", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR103", 0, SIN_SOUND_SHELTOM },
-		{ sinPR1 | sin04, "ÌïòÎäòÎπõ Í¥ëÏÑù", "PR104", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR104", 0, SIN_SOUND_SHELTOM },
-		{ sinPR1 | sin05, "ÎÇ®Îπõ Í¥ëÏÑù", "PR105", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR105", 0, SIN_SOUND_SHELTOM },
-		{ sinPR1 | sin06, "Ï£ºÌô©Îπõ Í¥ëÏÑù", "PR106", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR106", 0, SIN_SOUND_SHELTOM },
-		{ sinPR1 | sin07, "Î∂âÏùÄÎπõ Í¥ëÏÑù", "PR107", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR107", 0, SIN_SOUND_SHELTOM },
-		{ sinPR1 | sin08, "Ï¥àÎ°ùÎπõ Í¥ëÏÑù", "PR108", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR108", 0, SIN_SOUND_SHELTOM },
+		{ sinPR1 | sin01, "Violet Ore", "PR101", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR101", 0, SIN_SOUND_SHELTOM },
+		{ sinPR1 | sin02, "Silver Ore", "PR102", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR102", 0, SIN_SOUND_SHELTOM },
+		{ sinPR1 | sin03, "Gold Ore", "PR103", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR103", 0, SIN_SOUND_SHELTOM },
+		{ sinPR1 | sin04, "Light-Blue Ore", "PR104", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR104", 0, SIN_SOUND_SHELTOM },
+		{ sinPR1 | sin05, "Deep-Blue Ore", "PR105", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR105", 0, SIN_SOUND_SHELTOM },
+		{ sinPR1 | sin06, "Orange Ore", "PR106", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR106", 0, SIN_SOUND_SHELTOM },
+		{ sinPR1 | sin07, "Red Ore", "PR107", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR107", 0, SIN_SOUND_SHELTOM },
+		{ sinPR1 | sin08, "Green Ore", "PR108", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR108", 0, SIN_SOUND_SHELTOM },
 // sinPR2
 
 
-		{ sinPR2 | sin01, "Î≥¥ÎùºÎπõ ÏàòÏ†ï", "PR201", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR201", 0, SIN_SOUND_SHELTOM },
-		{ sinPR2 | sin02, "ÏùÄÎπõ ÏàòÏ†ï", "PR202", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR202", 0, SIN_SOUND_SHELTOM },
-		{ sinPR2 | sin03, "Í∏àÎπõ ÏàòÏ†ï", "PR203", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR203", 0, SIN_SOUND_SHELTOM },
-		{ sinPR2 | sin04, "ÌïòÎäòÎπõ ÏàòÏ†ï", "PR204", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR204", 0, SIN_SOUND_SHELTOM },
-		{ sinPR2 | sin05, "ÎÇ®Îπõ ÏàòÏ†ï", "PR205", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR205", 0, SIN_SOUND_SHELTOM },
-		{ sinPR2 | sin06, "Ï£ºÌô©Îπõ ÏàòÏ†ï", "PR206", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR206", 0, SIN_SOUND_SHELTOM },
-		{ sinPR2 | sin07, "Î∂âÏùÄÎπõ ÏàòÏ†ï", "PR207", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR207", 0, SIN_SOUND_SHELTOM },
-		{ sinPR2 | sin08, "Ï¥àÎ°ùÎπõ ÏàòÏ†ï", "PR208", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR208", 0, SIN_SOUND_SHELTOM },
-		{ sinPR2 | sin09, "ÎààÏùò Í≤∞Ï†ï", "PR209", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR209", 0, SIN_SOUND_SHELTOM }, // Ïû•Î≥Ñ
-		{ sinPR2 | sin10, "Ïä§ÎÖ∏Ïö∞ÌîåÎùºÏõå", "PR210", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR210", 0, SIN_SOUND_SHELTOM }, // Ïû•Î≥Ñ
-		{ sinPR2 | sin11, "ÌïòÏñÄ ÎààÎ¨º", "PR211", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR211", 0, SIN_SOUND_SHELTOM }, // Ïû•Î≥Ñ
-		{ sinPR2 | sin12, "ÎÖπÏä® ÏàòÏ†ï", "PR212", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR212", 0, SIN_SOUND_SHELTOM }, // Ïû•Î≥Ñ - ÎåÄÏû•Ïû•Ïù¥Ïùò Ìòº
-		{ sinPR2 | sin13, "ÏõêÏÑù Ï°∞Í∞Å", "PR213", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR213", 0, SIN_SOUND_SHELTOM }, // Ïû•Î≥Ñ - ÎåÄÏû•Ïû•Ïù¥Ïùò Ìòº
-		{ sinPR2 | sin14, "Í≤ÄÏùÄÎπõ ÏàòÏ†ï", "PR214", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR214", 0, SIN_SOUND_SHELTOM }, // Ïû•Î≥Ñ - ÎåÄÏû•Ïû•Ïù¥Ïùò Ìòº
+		{ sinPR2 | sin01, "Violet Crystal", "PR201", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR201", 0, SIN_SOUND_SHELTOM },
+		{ sinPR2 | sin02, "Silver Crystal", "PR202", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR202", 0, SIN_SOUND_SHELTOM },
+		{ sinPR2 | sin03, "Gold Crystal", "PR203", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR203", 0, SIN_SOUND_SHELTOM },
+		{ sinPR2 | sin04, "Light-Blue Crystal", "PR204", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR204", 0, SIN_SOUND_SHELTOM },
+		{ sinPR2 | sin05, "Deep-Blue Crystal", "PR205", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR205", 0, SIN_SOUND_SHELTOM },
+		{ sinPR2 | sin06, "Orange Crystal", "PR206", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR206", 0, SIN_SOUND_SHELTOM },
+		{ sinPR2 | sin07, "Red Crystal", "PR207", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR207", 0, SIN_SOUND_SHELTOM },
+		{ sinPR2 | sin08, "Green Crystal", "PR208", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR208", 0, SIN_SOUND_SHELTOM },
+		{ sinPR2 | sin09, "Snow Crystal", "PR209", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR209", 0, SIN_SOUND_SHELTOM }, // ¿Â∫∞
+		{ sinPR2 | sin10, "Snowflower", "PR210", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR210", 0, SIN_SOUND_SHELTOM }, // ¿Â∫∞
+		{ sinPR2 | sin11, "White Tears", "PR211", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR211", 0, SIN_SOUND_SHELTOM }, // ¿Â∫∞
+		{ sinPR2 | sin12, "Rusty Crystal", "PR212", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR212", 0, SIN_SOUND_SHELTOM }, // ¿Â∫∞ - ¥Î¿Â¿Â¿Ã¿« »•
+		{ sinPR2 | sin13, "Gemstone", "PR213", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR213", 0, SIN_SOUND_SHELTOM }, // ¿Â∫∞ - ¥Î¿Â¿Â¿Ã¿« »•
+		{ sinPR2 | sin14, "Black Crystal", "PR214", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR214", 0, SIN_SOUND_SHELTOM }, // ¿Â∫∞ - ¥Î¿Â¿Â¿Ã¿« »•
 // sinPR3
 
 
-		{ sinPR3 | sin01, "Î≥¥ÎùºÎπõ Î£¨(A)", "PR301", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR301", 0, SIN_SOUND_SHELTOM },
-		{ sinPR3 | sin02, "ÏùÄÎπõ Î£¨(A)", "PR302", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR302", 0, SIN_SOUND_SHELTOM },
-		{ sinPR3 | sin03, "Í∏àÎπõ Î£¨(A)", "PR303", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR303", 0, SIN_SOUND_SHELTOM },
-		{ sinPR3 | sin04, "ÌïòÎäòÎπõ Î£¨(A)", "PR304", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR304", 0, SIN_SOUND_SHELTOM },
-		{ sinPR3 | sin05, "ÎÇ®Îπõ Î£¨(A)", "PR305", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR305", 0, SIN_SOUND_SHELTOM },
-		{ sinPR3 | sin06, "Ï£ºÌô©Îπõ Î£¨(A)", "PR306", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR306", 0, SIN_SOUND_SHELTOM },
-		{ sinPR3 | sin07, "Î∂âÏùÄÎπõ Î£¨(A)", "PR307", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR307", 0, SIN_SOUND_SHELTOM },
-		{ sinPR3 | sin08, "Ï¥àÎ°ùÎπõ Î£¨(A)", "PR308", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR308", 0, SIN_SOUND_SHELTOM },
-		{ sinPR3 | sin09, "Ïä§ÎÖ∏Ïö∞ Î£¨(A)", "PR309", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR309", 0, SIN_SOUND_SHELTOM }, // Ïû•Î≥Ñ
-		{ sinPR3 | sin10, "ÌîåÎùºÏõå Î£¨(A)", "PR310", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR310", 0, SIN_SOUND_SHELTOM }, // Ïû•Î≥Ñ
-		{ sinPR3 | sin11, "ÌôîÏù¥Ìä∏ Î£¨(A)", "PR311", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR311", 0, SIN_SOUND_SHELTOM }, // Ïû•Î≥Ñ
-		{ sinPR3 | sin12, "ÏùºÎ£®Ï†º Î£¨(A)", "PR312", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR312", 0, SIN_SOUND_SHELTOM }, // Ïû•Î≥Ñ - ÎåÄÏû•Ïû•Ïù¥Ïùò Ìòº
-		{ sinPR3 | sin13, "ÏïÑÏù¥ÎîîÏñº Î£¨(A)", "PR313", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR313", 0, SIN_SOUND_SHELTOM }, // Ïû•Î≥Ñ - ÎåÄÏû•Ïû•Ïù¥Ïùò Ìòº
-		{ sinPR3 | sin14, "Î∏åÎ†àÏù¥ÌÅ¨ Î£¨(A)", "PR314", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR314", 0, SIN_SOUND_SHELTOM }, // Ïû•Î≥Ñ - ÎåÄÏû•Ïû•Ïù¥Ïùò Ìòº
+		{ sinPR3 | sin01, "Violet Rune(A)", "PR301", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR301", 0, SIN_SOUND_SHELTOM },
+		{ sinPR3 | sin02, "Silver Rune(A)", "PR302", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR302", 0, SIN_SOUND_SHELTOM },
+		{ sinPR3 | sin03, "Gold Rune(A)", "PR303", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR303", 0, SIN_SOUND_SHELTOM },
+		{ sinPR3 | sin04, "Light-Blue Rune(A)", "PR304", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR304", 0, SIN_SOUND_SHELTOM },
+		{ sinPR3 | sin05, "Deep-Blue Rune(A)", "PR305", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR305", 0, SIN_SOUND_SHELTOM },
+		{ sinPR3 | sin06, "Orange Rune(A)", "PR306", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR306", 0, SIN_SOUND_SHELTOM },
+		{ sinPR3 | sin07, "Red Rune(A)", "PR307", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR307", 0, SIN_SOUND_SHELTOM },
+		{ sinPR3 | sin08, "Green Rune(A)", "PR308", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR308", 0, SIN_SOUND_SHELTOM },
+		{ sinPR3 | sin09, "Snow Rune(A)", "PR309", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR309", 0, SIN_SOUND_SHELTOM }, // ¿Â∫∞
+		{ sinPR3 | sin10, "Flower Rune(A)", "PR310", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR310", 0, SIN_SOUND_SHELTOM }, // ¿Â∫∞
+		{ sinPR3 | sin11, "White Rune(A)", "PR311", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR311", 0, SIN_SOUND_SHELTOM }, // ¿Â∫∞
+		{ sinPR3 | sin12, "Illusion Rune(A)", "PR312", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR312", 0, SIN_SOUND_SHELTOM }, // ¿Â∫∞ - ¥Î¿Â¿Â¿Ã¿« »•
+		{ sinPR3 | sin13, "Ideal Rune(A)", "PR313", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR313", 0, SIN_SOUND_SHELTOM }, // ¿Â∫∞ - ¥Î¿Â¿Â¿Ã¿« »•
+		{ sinPR3 | sin14, "Brake Rune(A)", "PR314", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR314", 0, SIN_SOUND_SHELTOM }, // ¿Â∫∞ - ¥Î¿Â¿Â¿Ã¿« »•
 // sinPR4
 
 
-		{ sinPR4 | sin01, "Î≥¥ÎùºÎπõ Î£¨(B)", "PR401", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR401", 0, SIN_SOUND_SHELTOM },
-		{ sinPR4 | sin02, "ÏùÄÎπõ Î£¨(B)", "PR402", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR402", 0, SIN_SOUND_SHELTOM },
-		{ sinPR4 | sin03, "Í∏àÎπõ Î£¨(B)", "PR403", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR403", 0, SIN_SOUND_SHELTOM },
-		{ sinPR4 | sin04, "ÌïòÎäòÎπõ Î£¨(B)", "PR404", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR404", 0, SIN_SOUND_SHELTOM },
-		{ sinPR4 | sin05, "ÎÇ®Îπõ Î£¨(B)", "PR405", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR405", 0, SIN_SOUND_SHELTOM },
-		{ sinPR4 | sin06, "Ï£ºÌô©Îπõ Î£¨(B)", "PR406", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR406", 0, SIN_SOUND_SHELTOM },
-		{ sinPR4 | sin07, "Î∂âÏùÄÎπõ Î£¨(B)", "PR407", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR407", 0, SIN_SOUND_SHELTOM },
-		{ sinPR4 | sin08, "Ï¥àÎ°ùÎπõ Î£¨(B)", "PR408", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR408", 0, SIN_SOUND_SHELTOM },
-		{ sinPR4 | sin09, "Ïä§ÎÖ∏Ïö∞ Î£¨(B)", "PR409", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR409", 0, SIN_SOUND_SHELTOM }, // Ïû•Î≥Ñ
-		{ sinPR4 | sin10, "ÌîåÎùºÏõå Î£¨(B)", "PR410", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR410", 0, SIN_SOUND_SHELTOM }, // Ïû•Î≥Ñ
-		{ sinPR4 | sin11, "ÌôîÏù¥Ìä∏ Î£¨(B)", "PR411", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR411", 0, SIN_SOUND_SHELTOM }, // Ïû•Î≥Ñ
-		{ sinPR4 | sin12, "ÏùºÎ£®Ï†º Î£¨(B)", "PR412", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR412", 0, SIN_SOUND_SHELTOM }, // Ïû•Î≥Ñ - ÎåÄÏû•Ïû•Ïù¥Ïùò Ìòº
-		{ sinPR4 | sin13, "ÏïÑÏù¥ÎîîÏñº Î£¨(B)", "PR413", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR413", 0, SIN_SOUND_SHELTOM }, // Ïû•Î≥Ñ - ÎåÄÏû•Ïû•Ïù¥Ïùò Ìòº
-		{ sinPR4 | sin14, "Î∏åÎ†àÏù¥ÌÅ¨ Î£¨(B)", "PR414", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR414", 0, SIN_SOUND_SHELTOM }, // Ïû•Î≥Ñ - ÎåÄÏû•Ïû•Ïù¥Ïùò Ìòº
+		{ sinPR4 | sin01, "Violet Rune(B)", "PR401", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR401", 0, SIN_SOUND_SHELTOM },
+		{ sinPR4 | sin02, "Silver Rune(B)", "PR402", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR402", 0, SIN_SOUND_SHELTOM },
+		{ sinPR4 | sin03, "Gold Rune(B)", "PR403", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR403", 0, SIN_SOUND_SHELTOM },
+		{ sinPR4 | sin04, "Light-Blue Rune(B)", "PR404", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR404", 0, SIN_SOUND_SHELTOM },
+		{ sinPR4 | sin05, "Deep-Blue Rune(B)", "PR405", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR405", 0, SIN_SOUND_SHELTOM },
+		{ sinPR4 | sin06, "Orange Rune(B)", "PR406", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR406", 0, SIN_SOUND_SHELTOM },
+		{ sinPR4 | sin07, "Red Rune(B)", "PR407", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR407", 0, SIN_SOUND_SHELTOM },
+		{ sinPR4 | sin08, "Green Rune(B)", "PR408", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR408", 0, SIN_SOUND_SHELTOM },
+		{ sinPR4 | sin09, "Snow Rune(B)", "PR409", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR409", 0, SIN_SOUND_SHELTOM }, // ¿Â∫∞
+		{ sinPR4 | sin10, "Flower Rune(B)", "PR410", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR410", 0, SIN_SOUND_SHELTOM }, // ¿Â∫∞
+		{ sinPR4 | sin11, "White Rune(B)", "PR411", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR411", 0, SIN_SOUND_SHELTOM }, // ¿Â∫∞
+		{ sinPR4 | sin12, "Illusion Rune(B)", "PR412", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR412", 0, SIN_SOUND_SHELTOM }, // ¿Â∫∞ - ¥Î¿Â¿Â¿Ã¿« »•
+		{ sinPR4 | sin13, "Ideal Rune(B)", "PR413", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR413", 0, SIN_SOUND_SHELTOM }, // ¿Â∫∞ - ¥Î¿Â¿Â¿Ã¿« »•
+		{ sinPR4 | sin14, "Brake Rune(B)", "PR414", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_SEEL, "PR414", 0, SIN_SOUND_SHELTOM }, // ¿Â∫∞ - ¥Î¿Â¿Â¿Ã¿« »•
 // sinQT1
 
 
-		//ÌÄòÏä§Ìä∏ ÏïÑÏù¥ÌÖú
-		{ sinQT1 | sin01, "Ï†ÑÏóÖÏïÑÏù¥ÌÖú", "QT101", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT101", 0, SIN_SOUND_Armlet },
-		{ sinQT1 | sin02, "Ï†ÑÏóÖÏïÑÏù¥ÌÖú", "QT102", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT102", 0, SIN_SOUND_Armlet },
-		{ sinQT1 | sin03, "Ï†ÑÏóÖÏïÑÏù¥ÌÖú", "QT103", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT103", 0, SIN_SOUND_Armlet },
+		//ƒ˘Ω∫∆Æ æ∆¿Ã≈€
+		{ sinQT1 | sin01, "Mane", "QT101", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT101", 0, SIN_SOUND_Armlet },
+		{ sinQT1 | sin02, "Tail", "QT102", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT102", 0, SIN_SOUND_Armlet },
+		{ sinQT1 | sin03, "Horn", "QT103", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT103", 0, SIN_SOUND_Armlet },
 
 		//MakeResultItem
-		{ sinQT1 | sin04, "Î°úÏñÑÏ†úÎ¶¨", "QT104", ITEMSIZE * 2, ITEMSIZE * 2, "Make", ITEM_CLASS_QUEST, "QT104", 0, SIN_SOUND_MAGICIAL },
-		{ sinQT1 | sin05, "Î∞úÎ™®Ï†ú", "QT105", ITEMSIZE * 2, ITEMSIZE * 2, "Make", ITEM_CLASS_QUEST, "QT105", 0, SIN_SOUND_MAGICIAL },
-		{ sinQT1 | sin06, "Î±ÄÌîÑÏâòÌÖÄ  ", "QT106", ITEMSIZE * 1, ITEMSIZE * 1, "Quest", ITEM_CLASS_QUEST, "QT106", 0, SIN_SOUND_SHELTOM },
+		{ sinQT1 | sin04, "Royaljelly", "QT104", ITEMSIZE * 2, ITEMSIZE * 2, "Make", ITEM_CLASS_QUEST, "QT104", 0, SIN_SOUND_MAGICIAL },
+		{ sinQT1 | sin05, "Hair Tonic", "QT105", ITEMSIZE * 2, ITEMSIZE * 2, "Make", ITEM_CLASS_QUEST, "QT105", 0, SIN_SOUND_MAGICIAL },
+		{ sinQT1 | sin06, "Vamp", "QT106", ITEMSIZE * 1, ITEMSIZE * 1, "Quest", ITEM_CLASS_QUEST, "QT106", 0, SIN_SOUND_SHELTOM },
 
 		//LevelQuest
-		{ sinQT1 | sin07, "Î°úÏù¥Ìä∏Îùº", "QT107", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT107", 0, SIN_SOUND_MAGICIAL },
-		{ sinQT1 | sin08, "ÏπºÎ¶¨ÏïÑÏùòÎààÎ¨º", "QT108", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT108", 0, SIN_SOUND_MAGICIAL },
-		{ sinQT1 | sin09, "Í≥®Îç¥ Î±ÄÌîÑ", "QT109", ITEMSIZE * 1, ITEMSIZE * 1, "Quest", ITEM_CLASS_QUEST, "QT109", 0, SIN_SOUND_SHELTOM },
-		{ sinQT1 | sin10, "Ïã§Î≤Ñ Î±ÄÌîÑ", "QT110", ITEMSIZE * 1, ITEMSIZE * 1, "Quest", ITEM_CLASS_QUEST, "QT110", 0, SIN_SOUND_SHELTOM },
-		{ sinQT1 | sin11, "Î∏åÎ°†Ï¶à Î±ÄÌîÑ", "QT111", ITEMSIZE * 1, ITEMSIZE * 1, "Quest", ITEM_CLASS_QUEST, "QT111", 0, SIN_SOUND_SHELTOM },
-		{ sinQT1 | sin12, "Ï∂îÏ≤úÏÑú", "QT112", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT112", 0, SIN_SOUND_Armlet },
-		{ sinQT1 | sin13, "Î°úÏó¥ÏïÑÎÆ¨Î†õ", "QT113", ITEMSIZE * 1, ITEMSIZE * 1, "Quest", ITEM_CLASS_QUEST, "QT113", 0, SIN_SOUND_RING },
+		{ sinQT1 | sin07, "Roitra", "QT107", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT107", 0, SIN_SOUND_MAGICIAL },
+		{ sinQT1 | sin08, "Tears of Kalia", "QT108", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT108", 0, SIN_SOUND_MAGICIAL },
+		{ sinQT1 | sin09, "GoldenVamp", "QT109", ITEMSIZE * 1, ITEMSIZE * 1, "Quest", ITEM_CLASS_QUEST, "QT109", 0, SIN_SOUND_SHELTOM },
+		{ sinQT1 | sin10, "SilverVamp", "QT110", ITEMSIZE * 1, ITEMSIZE * 1, "Quest", ITEM_CLASS_QUEST, "QT110", 0, SIN_SOUND_SHELTOM },
+		{ sinQT1 | sin11, "BronzeVamp", "QT111", ITEMSIZE * 1, ITEMSIZE * 1, "Quest", ITEM_CLASS_QUEST, "QT111", 0, SIN_SOUND_SHELTOM },
+		{ sinQT1 | sin12, "A Reference", "QT112", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT112", 0, SIN_SOUND_Armlet },
+		{ sinQT1 | sin13, "Royal Amulet", "QT113", ITEMSIZE * 1, ITEMSIZE * 1, "Quest", ITEM_CLASS_QUEST, "QT113", 0, SIN_SOUND_RING },
 
-		//Ï¥àÎ≥¥ ÌÄòÏä§Ìä∏
-		{ sinQT1 | sin14, "ÎßâÎåÄÏÇ¨ÌÉï", "QT114", ITEMSIZE * 1, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT114", 0, SIN_SOUND_SHELTOM },
-		{ sinQT1 | sin15, "ÏÉùÌÅ¨Î¶º ÏºÄÏùµ", "QT115", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT115", 0, SIN_SOUND_Armlet },
-		{ sinQT1 | sin16, "ÏóÑÌîÑÏùò ÎßùÏπò", "QT116", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT116", 0, SIN_SOUND_RING },
+		//√ ∫∏ ƒ˘Ω∫∆Æ
+		{ sinQT1 | sin14, "Loaf Suger", "QT114", ITEMSIZE * 1, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT114", 0, SIN_SOUND_SHELTOM },
+		{ sinQT1 | sin15, "Cream Cake", "QT115", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT115", 0, SIN_SOUND_Armlet },
+		{ sinQT1 | sin16, "Hammer", "QT116", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT116", 0, SIN_SOUND_RING },
 
 		// Tier-5 job change quest
-		{ sinQT1 | sin25, "Î¨∏Ïä§ÌÜ§", "QT125", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT125", 0, SIN_SOUND_RING },
-		{ sinQT1 | sin26, "Ìó§Ïä§Ìã∞ÏïàÏùò Î≥¥ÏÑù", "QT126", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT126", 0, SIN_SOUND_RING },
-		{ sinQT1 | sin27, "Ï†ÄÏ£ºÎ∞õÏùÄ Î∞òÏßÄ", "QT127", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT127", 0, SIN_SOUND_RING },
-		{ sinQT1 | sin28, "ÏùëÏßëÎêú ÎßàÎ†• Í≤∞Ï†ïÏ≤¥", "QT128", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT128", 0, SIN_SOUND_RING },
-		{ sinQT1 | sin29, "Ï†ïÌôîÎêú ÏïΩÌòºÎ∞òÏßÄ", "QT129", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT129", 0, SIN_SOUND_RING },
-		{ sinQT1 | sin30, "ÏàòÏÉÅÌïú Î¨∏ÏÑú", "QT130", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT130", 0, SIN_SOUND_RING },
-		{ sinQT1 | sin31, "ÏÉ¨Î°†Ïùò Î≥¥Í≥†ÏÑú", "QT131", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT131", 0, SIN_SOUND_RING },
-		{ sinQT1 | sin32, "Î∂àÏïàÏ†ïÌïú ÎßàÎ†• ÏàòÏ†ï", "QT132", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT132", 0, SIN_SOUND_RING },
-		{ sinQT1 | sin33, "ÏÜåÎ©∏ Ìè≠ÌÉÑ", "QT133", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT133", 0, SIN_SOUND_RING },
-		{ sinQT1 | sin36, "ÏòÅÌòº ÏùëÏßëÏ≤¥", "QT136", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT136", 0, SIN_SOUND_RING },
-		{ sinQT1 | sin37, "ÏïÖÎßàÏùò ÏòÅÌòº Í≤∞Ï†ï", "QT137", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT137", 0, SIN_SOUND_RING },
-		{ sinQT1 | sin38, "ÏïÖÎßàÏùò ÏòÅÌòº Í≤∞Ï†ï", "QT138", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT138", 0, SIN_SOUND_RING },
-		{ sinQT1 | sin39, "ÏïÖÎßàÏùò ÏòÅÌòº Í≤∞Ï†ï", "QT139", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT139", 0, SIN_SOUND_RING },
-		{ sinQT1 | sin40, "ÏïÖÎßàÏùò ÏòÅÌòº Í≤∞Ï†ï", "QT140", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT140", 0, SIN_SOUND_RING },
-		{ sinQT1 | sin41, "ÏïÖÎßàÏùò ÏòÅÌòº ÏùëÏßëÏ≤¥", "QT141", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT141", 0, SIN_SOUND_RING },
-		{ sinQT1 | sin42, "ÎßàÎ†• Í∞êÏò•", "QT142", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT142", 0, SIN_SOUND_RING },
-		{ sinQT1 | sin43, "ÏùºÍ∏â ÎπÑÎ∞Ä Î¨∏ÏÑú", "QT143", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT143", 0, SIN_SOUND_RING },
+		{ sinQT1 | sin25, "MoonStone", "QT125", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT125", 0, SIN_SOUND_RING },
+		{ sinQT1 | sin26, "Gem Of Hestian", "QT126", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT126", 0, SIN_SOUND_RING },
+		{ sinQT1 | sin27, "Cursed Ring", "QT127", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT127", 0, SIN_SOUND_RING },
+		{ sinQT1 | sin28, "Concentrated Magic Crystal", "QT128", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT128", 0, SIN_SOUND_RING },
+		{ sinQT1 | sin29, "Purified Engagement ring", "QT129", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT129", 0, SIN_SOUND_RING },
+		{ sinQT1 | sin30, "Questionable Document", "QT130", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT130", 0, SIN_SOUND_RING },
+		{ sinQT1 | sin31, "Salon's Report", "QT131", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT131", 0, SIN_SOUND_RING },
+		{ sinQT1 | sin32, "Unstable Magic Crystal", "QT132", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT132", 0, SIN_SOUND_RING },
+		{ sinQT1 | sin33, "Destruction Bomb", "QT133", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT133", 0, SIN_SOUND_RING },
+		{ sinQT1 | sin36, "Concentrated Soul", "QT136", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT136", 0, SIN_SOUND_RING },
+		{ sinQT1 | sin37, "Crystal Of TSoldier Soul", "QT137", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT137", 0, SIN_SOUND_RING },
+		{ sinQT1 | sin38, "Crystal Of TElite Soul", "QT138", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT138", 0, SIN_SOUND_RING },
+		{ sinQT1 | sin39, "Crystal Of Acero Soul", "QT139", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT139", 0, SIN_SOUND_RING },
+		{ sinQT1 | sin40, "Crystal Of Chalybs Soul", "QT140", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT140", 0, SIN_SOUND_RING },
+		{ sinQT1 | sin41, "Concentrated Demon Soul", "QT141", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT141", 0, SIN_SOUND_RING },
+		{ sinQT1 | sin42, "Magic Jail", "QT142", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT142", 0, SIN_SOUND_RING },
+		{ sinQT1 | sin43, "Top-secret Document", "QT143", ITEMSIZE * 2, ITEMSIZE * 2, "Quest", ITEM_CLASS_QUEST, "QT143", 0, SIN_SOUND_RING },
 // sinSP1
 
 
 
-		//Ïù¥Î≤§Ìä∏ ÏïÑÏù¥ÌÖú (ÏÜ°Ìé∏)
-		{ sinSP1 | sin01, "ÏûëÏùÄ ÏÜ°Ìé∏", "SP101", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "SP101", 0, SIN_SOUND_Armlet },
-		{ sinSP1 | sin02, "ÌÅ∞   ÏÜ°Ìé∏", "SP102", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "SP102", 0, SIN_SOUND_Armlet },
-		{ sinSP1 | sin03, "ÏÇºÍ≥ÑÌÉï", "SP103", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "SP103", 0, SIN_SOUND_Armlet },
-		// pluto ÏÑ†Î¨ºÏÉÅÏûê
-		{ sinSP1 | sin05, "ÏÑ†Î¨ºÏÉÅÏûê1", "SP105", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "SP105", 0, SIN_SOUND_Armlet },
-		{ sinSP1 | sin06, "ÏÑ†Î¨ºÏÉÅÏûê2", "SP106", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "SP105", 0, SIN_SOUND_Armlet },
-		{ sinSP1 | sin07, "ÏÑ†Î¨ºÏÉÅÏûê3", "SP107", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "SP105", 0, SIN_SOUND_Armlet },
-		{ sinSP1 | sin08, "ÏÑ†Î¨ºÏÉÅÏûê4", "SP108", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "SP105", 0, SIN_SOUND_Armlet },
-		{ sinSP1 | sin09, "ÏÑ†Î¨ºÏÉÅÏûê5", "SP109", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "SP105", 0, SIN_SOUND_Armlet },
-		{ sinSP1 | sin10, "ÏÑ†Î¨ºÏÉÅÏûê6", "SP110", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "SP105", 0, SIN_SOUND_Armlet },
-		// ÏàòÎ∞ï ÏïÑÏù¥ÌÖú Ï∂îÍ∞Ä	
-		{ sinSP1 | sin15, "ÏàòÎ∞ï", "SP115", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "SP115", 0, SIN_SOUND_Armlet },
-		//		{sinSP1|sin16  ,"Ïª§ÌîåÎßÅ"			,"SP116",  ITEMSIZE*1, ITEMSIZE*1,"Event",ITEM_CLASS_ECORE,"SP116" ,0,SIN_SOUND_Armlet},
+		//¿Ã∫•∆Æ æ∆¿Ã≈€ (º€∆Ì)
+		{ sinSP1 | sin01, "Medium SongPyun", "SP101", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "SP101", 0, SIN_SOUND_Armlet },
+		{ sinSP1 | sin02, "Large SongPyun", "SP102", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "SP102", 0, SIN_SOUND_Armlet },
+		{ sinSP1 | sin03, "Turkey", "SP103", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "SP103", 0, SIN_SOUND_Armlet },
+		// pluto º±π∞ªÛ¿⁄
+		{ sinSP1 | sin05, "Easter Egg (A)", "SP105", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "SP105", 0, SIN_SOUND_Armlet },
+		{ sinSP1 | sin06, "Easter Egg (B)", "SP106", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "SP105", 0, SIN_SOUND_Armlet },
+		{ sinSP1 | sin07, "Easter Egg (C)", "SP107", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "SP105", 0, SIN_SOUND_Armlet },
+		{ sinSP1 | sin08, "Easter Egg (D)", "SP108", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "SP105", 0, SIN_SOUND_Armlet },
+		{ sinSP1 | sin09, "Easter Egg (E)", "SP109", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "SP105", 0, SIN_SOUND_Armlet },
+		{ sinSP1 | sin10, "Easter Egg (F)", "SP110", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "SP105", 0, SIN_SOUND_Armlet },
+		// ºˆπ⁄ æ∆¿Ã≈€ √ﬂ∞°	
+		{ sinSP1 | sin15, "Pumpkin", "SP115", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "SP115", 0, SIN_SOUND_Armlet },
+		//		{sinSP1|sin16  ,"Couple Ring"			,"SP116",  ITEMSIZE*1, ITEMSIZE*1,"Event",ITEM_CLASS_ECORE,"SP116" ,0,SIN_SOUND_Armlet},
 
-		// Î∞ïÏû¨Ïõê - Î∞§ÌïòÎäòÏùò ÏÜåÏõêÏù¥Î≤§Ìä∏
-		{ sinSP1 | sin26, "Î≥Ñ", "SP126", ITEMSIZE, ITEMSIZE, "Event", ITEM_CLASS_ECORE, "SP126", 0, SIN_SOUND_Armlet },
+		// π⁄¿Áø¯ - π„«œ¥√¿« º“ø¯¿Ã∫•∆Æ
+		{ sinSP1 | sin26, "Star", "SP126", ITEMSIZE, ITEMSIZE, "Event", ITEM_CLASS_ECORE, "SP126", 0, SIN_SOUND_Armlet },
 
-		// Î∞ïÏû¨Ïõê - ÏïåÌååÎ≤≥ Ï°∞Ìï© Ïù¥Î≤§Ìä∏
+		// π⁄¿Áø¯ - æÀ∆ƒ∫™ ¡∂«’ ¿Ã∫•∆Æ
 		{ sinSP1 | sin27, "P", "SP127", ITEMSIZE, ITEMSIZE, "Event", ITEM_CLASS_ECORE, "SP127", 0, SIN_SOUND_Armlet },
 		{ sinSP1 | sin28, "R", "SP128", ITEMSIZE, ITEMSIZE, "Event", ITEM_CLASS_ECORE, "SP128", 0, SIN_SOUND_Armlet },
 		{ sinSP1 | sin29, "I", "SP129", ITEMSIZE, ITEMSIZE, "Event", ITEM_CLASS_ECORE, "SP129", 0, SIN_SOUND_Armlet },
@@ -151,352 +151,352 @@ const sITEM entries[] = {
 		{ sinSP1 | sin32, "O", "SP132", ITEMSIZE, ITEMSIZE, "Event", ITEM_CLASS_ECORE, "SP132", 0, SIN_SOUND_Armlet },
 		{ sinSP1 | sin33, "N", "SP133", ITEMSIZE, ITEMSIZE, "Event", ITEM_CLASS_ECORE, "SP133", 0, SIN_SOUND_Armlet },
 
-		// Î∞ïÏû¨Ïõê - Ìò∏ÎûëÏù¥ Ï∫°Ïäê Ï∂îÍ∞Ä
-		{ sinSP1 | sin34, "Ìò∏ÎûëÏù¥ Ï∫°Ïäê", "SP134", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "SP134", 0, SIN_SOUND_Armlet },
+		// π⁄¿Áø¯ - »£∂˚¿Ã ƒ∏Ω∂ √ﬂ∞°
+		{ sinSP1 | sin34, "Tiger Capsule", "SP134", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "SP134", 0, SIN_SOUND_Armlet },
 
-		{ sinSP1 | sin35, "Ï¥àÏΩúÎ¶ø", "SP135", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "SP135", 0, SIN_SOUND_Armlet },
-		// Ïû•Î≥Ñ - Ï∫îÎîîÎç∞Ïù¥Ï¶à
-		{ sinSP1 | sin36, "Ï∫îÎîî", "SP136", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "SP136", 0, SIN_SOUND_Armlet },
-		// Ïû•Î≥Ñ - Îß§ÏßÄÏª¨Í∑∏Î¶∞
-		{ sinSP1 | sin37, "ÎπÑÏ∑®", "SP137", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "SP137", 0, SIN_SOUND_Armlet },
-		{ sinSP1 | sin38, "ÏóêÎ©îÎûÑÎìú", "SP138", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "SP138", 0, SIN_SOUND_Armlet },
+		{ sinSP1 | sin35, "Chocolate", "SP135", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "SP135", 0, SIN_SOUND_Armlet },
+		// ¿Â∫∞ - ƒµµµ•¿Ã¡Ó
+		{ sinSP1 | sin36, "Candy", "SP136", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "SP136", 0, SIN_SOUND_Armlet },
+		// ¿Â∫∞ - ∏≈¡ˆƒ√±◊∏∞
+		{ sinSP1 | sin37, "Jade", "SP137", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "SP137", 0, SIN_SOUND_Armlet },
+		{ sinSP1 | sin38, "Emerald", "SP138", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "SP138", 0, SIN_SOUND_Armlet },
 
-		// Ïû•Î≥Ñ - Ïπ¥ÎùºÏùò ÎààÎ¨º
-		{ sinSP1 | sin39, "Ïπ¥ÎùºÏùò ÎààÎ¨º", "SP139", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "SP139", 0, SIN_SOUND_Armlet },
+		// ¿Â∫∞ - ƒ´∂Û¿« ¥´π∞
+		{ sinSP1 | sin39, "Kara's Tears", "SP139", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "SP139", 0, SIN_SOUND_Armlet },
 
-		// Î∞ïÏû¨Ïõê - 2010 ÏõîÎìúÏªµ Ïù¥Î≤§Ìä∏(Ï∂ïÍµ¨Í≥µ Ìè¨ÏÖò)
-		{ sinSP1 | sin40, "Ï∂ïÍµ¨Í≥µ Ìè¨ÏÖò", "SP140", ITEMSIZE, ITEMSIZE, "Event", ITEM_CLASS_ECORE, "SP140", 0, SIN_SOUND_Armlet },
+		// π⁄¿Áø¯ - 2010 ø˘µÂƒ≈ ¿Ã∫•∆Æ(√‡±∏∞¯ ∆˜º«)
+		{ sinSP1 | sin40, "Soccer Ball Potion", "SP140", ITEMSIZE, ITEMSIZE, "Event", ITEM_CLASS_ECORE, "SP140", 0, SIN_SOUND_Armlet },
 
-		// Ïû•Î≥Ñ - ÏàòÎ∞ï ÏïÑÏù¥ÌÖú
-		{ sinSP1 | sin42, "ÏàòÎ∞ï", "SP142", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "SP142", 0, SIN_SOUND_Armlet },
+		// ¿Â∫∞ - ºˆπ⁄ æ∆¿Ã≈€
+		{ sinSP1 | sin42, "watermelon", "SP142", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "SP142", 0, SIN_SOUND_Armlet },
 
-		// Ïû•Î≥Ñ - ÏòÅÌôî ÌòàÌà¨
-		{ sinSP1 | sin60, "ÏòÅ", "SP160", ITEMSIZE, ITEMSIZE, "Event", ITEM_CLASS_ECORE, "SP160", 0, SIN_SOUND_Armlet },
-		{ sinSP1 | sin61, "Ìôî", "SP161", ITEMSIZE, ITEMSIZE, "Event", ITEM_CLASS_ECORE, "SP161", 0, SIN_SOUND_Armlet },
-		{ sinSP1 | sin62, "Ìòà", "SP162", ITEMSIZE, ITEMSIZE, "Event", ITEM_CLASS_ECORE, "SP162", 0, SIN_SOUND_Armlet },
-		{ sinSP1 | sin63, "Ìà¨", "SP163", ITEMSIZE, ITEMSIZE, "Event", ITEM_CLASS_ECORE, "SP163", 0, SIN_SOUND_Armlet },
+		// ¿Â∫∞ - øµ»≠ «˜≈ı
+		{ sinSP1 | sin60, "Yeong", "SP160", ITEMSIZE, ITEMSIZE, "Event", ITEM_CLASS_ECORE, "SP160", 0, SIN_SOUND_Armlet },
+		{ sinSP1 | sin61, "Hwa", "SP161", ITEMSIZE, ITEMSIZE, "Event", ITEM_CLASS_ECORE, "SP161", 0, SIN_SOUND_Armlet },
+		{ sinSP1 | sin62, "Hyeol", "SP162", ITEMSIZE, ITEMSIZE, "Event", ITEM_CLASS_ECORE, "SP162", 0, SIN_SOUND_Armlet },
+		{ sinSP1 | sin63, "Tu", "SP163", ITEMSIZE, ITEMSIZE, "Event", ITEM_CLASS_ECORE, "SP163", 0, SIN_SOUND_Armlet },
 // sinQW1
 
 
 
-		{ sinQW1 | sin01, "Ïúô1	          ", "QW101", ITEMSIZE * 2, ITEMSIZE * 2, "Wing", ITEM_CLASS_ECORE, "QW101", 0, SIN_SOUND_MAGICIAL }, //Î©îÌÉà
-		{ sinQW1 | sin02, "Ïúô2		      ", "QW102", ITEMSIZE * 2, ITEMSIZE * 2, "Wing", ITEM_CLASS_ECORE, "QW102", 0, SIN_SOUND_MAGICIAL }, //Ïã§Î≤Ñ
-		{ sinQW1 | sin03, "Ïúô3			  ", "QW103", ITEMSIZE * 2, ITEMSIZE * 2, "Wing", ITEM_CLASS_ECORE, "QW103", 0, SIN_SOUND_MAGICIAL }, //Í≥®Îìú
-		{ sinQW1 | sin04, "Ïúô4			  ", "QW104", ITEMSIZE * 2, ITEMSIZE * 2, "Wing", ITEM_CLASS_ECORE, "QW104", 0, SIN_SOUND_MAGICIAL }, //Îã§Ïù¥ÏïÑ
-		{ sinQW1 | sin05, "Ïúô5			  ", "QW105", ITEMSIZE * 2, ITEMSIZE * 2, "Wing", ITEM_CLASS_ECORE, "QW105", 0, SIN_SOUND_MAGICIAL }, //ÏºÄÏù¥ÏïÑÏä§
-		//Î°úÏä§Ìä∏ ÏïÑÏùºÎûúÎìú ÏÑ±Í∑º Ï∂îÍ∞Ä 
-		{ sinQW1 | sin06, "Ïúô6			  ", "QW106", ITEMSIZE * 2, ITEMSIZE * 2, "Wing", ITEM_CLASS_ECORE, "QW106", 0, SIN_SOUND_MAGICIAL }, //ÏùµÏä§Ìä∏Î¶ºÏúô
+		{ sinQW1 | sin01, "Metal Wing", "QW101", ITEMSIZE * 2, ITEMSIZE * 2, "Wing", ITEM_CLASS_ECORE, "QW101", 0, SIN_SOUND_MAGICIAL }, //∏ﬁ≈ª
+		{ sinQW1 | sin02, "Silver Wing", "QW102", ITEMSIZE * 2, ITEMSIZE * 2, "Wing", ITEM_CLASS_ECORE, "QW102", 0, SIN_SOUND_MAGICIAL }, //Ω«πˆ
+		{ sinQW1 | sin03, "Gold Wing", "QW103", ITEMSIZE * 2, ITEMSIZE * 2, "Wing", ITEM_CLASS_ECORE, "QW103", 0, SIN_SOUND_MAGICIAL }, //∞ÒµÂ
+		{ sinQW1 | sin04, "Diamond Wing", "QW104", ITEMSIZE * 2, ITEMSIZE * 2, "Wing", ITEM_CLASS_ECORE, "QW104", 0, SIN_SOUND_MAGICIAL }, //¥Ÿ¿Ãæ∆
+		{ sinQW1 | sin05, "Chaos Wing", "QW105", ITEMSIZE * 2, ITEMSIZE * 2, "Wing", ITEM_CLASS_ECORE, "QW105", 0, SIN_SOUND_MAGICIAL }, //ƒ…¿Ãæ∆Ω∫
+		//∑ŒΩ∫∆Æ æ∆¿œ∑£µÂ º∫±Ÿ √ﬂ∞° 
+		{ sinQW1 | sin06, "Lost wing", "QW106", ITEMSIZE * 2, ITEMSIZE * 2, "Wing", ITEM_CLASS_ECORE, "QW106", 0, SIN_SOUND_MAGICIAL }, //¿ÕΩ∫∆Æ∏≤¿Æ
 // sinGF1
 
 
-		{ sinGF1 | sin01, "Î≥ÑÏÉÅÌíàÍ∂å", "GF101", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_QUEST, "GF101", 0, SIN_SOUND_Armlet },
-		//{sinGF1|sin02 ,"Î∞îÎ≤®ÏÉÅÌíàÍ∂å"			,"GF102",ITEMSIZE*2,ITEMSIZE*2,"Event",ITEM_CLASS_QUEST,"GF102",0,SIN_SOUND_Armlet},
-		{ sinGF1 | sin03, "Íµ¨ÎØ∏Ìò∏Î™©Í±∏Ïù¥1", "GF103", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_QUEST, "GF103", 0, SIN_SOUND_Armlet },
-		{ sinGF1 | sin04, "Íµ¨ÎØ∏Ìò∏Î™©Í±∏Ïù¥2", "GF104", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_QUEST, "GF104", 0, SIN_SOUND_Armlet },
-		//Î∞òÏßùÎ∞òÏßù ÎπõÎÇòÎäî Í∞ÄÎ£® //ÌÅ¨Î¶¨Ïä§ÎßàÏä§
-		{ sinGF1 | sin05, "ÎπõÎÇòÎäî Í∞ÄÎ£®", "GF105", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_QUEST, "GF105", 0, SIN_SOUND_Armlet },
-		{ sinGF1 | sin06, "Î∞òÏßù   Í∞ÄÎ£®", "GF106", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_QUEST, "GF106", 0, SIN_SOUND_Armlet },
+		{ sinGF1 | sin01, "Star Gift", "GF101", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_QUEST, "GF101", 0, SIN_SOUND_Armlet },
+		//{sinGF1|sin02 ,"Horn of Babel"			,"GF102",ITEMSIZE*2,ITEMSIZE*2,"Event",ITEM_CLASS_QUEST,"GF102",0,SIN_SOUND_Armlet},
+		{ sinGF1 | sin03, "Nine Amulet", "GF103", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_QUEST, "GF103", 0, SIN_SOUND_Armlet },
+		{ sinGF1 | sin04, "Tail Amulet", "GF104", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_QUEST, "GF104", 0, SIN_SOUND_Armlet },
+		//π›¬¶π›¬¶ ∫˚≥™¥¬ ∞°∑Á //≈©∏ÆΩ∫∏∂Ω∫
+		{ sinGF1 | sin05, "Star Dust", "GF105", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_QUEST, "GF105", 0, SIN_SOUND_Armlet },
+		{ sinGF1 | sin06, "Shining Dust", "GF106", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_QUEST, "GF106", 0, SIN_SOUND_Armlet },
 
-		// Ïû•Î≥Ñ - Ï°∞ÏÇ¨ÏõêÏùÑ Ï∞æÏïÑÎùº
-		{ sinGF1 | sin07, "ÎÇòÏù∏ÏïÑÎÆ¨Î†õ", "GF107", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_QUEST, "GF107", 0, SIN_SOUND_Armlet },
-		{ sinGF1 | sin08, "ÌÖåÏùºÏïÑÎÆ¨Î†õ", "GF108", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_QUEST, "GF108", 0, SIN_SOUND_Armlet },
+		// ¿Â∫∞ - ¡∂ªÁø¯¿ª √£æ∆∂Û
+		{ sinGF1 | sin07, "Nine Amulet", "GF107", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_QUEST, "GF107", 0, SIN_SOUND_Armlet },
+		{ sinGF1 | sin08, "Tail Amulet", "GF108", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_QUEST, "GF108", 0, SIN_SOUND_Armlet },
 
-		//Ïó≠Í≤®Ïö¥ ÏßÑÏï° 
-		{ sinGF1 | sin02, "Ïó≠Í≤®Ïö¥ ÏßÑÏï°", "GF102", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_QUEST, "GF102", 0, SIN_SOUND_POTION },
+		//ø™∞‹øÓ ¡¯æ◊ 
+		{ sinGF1 | sin02, "Horn of Babel", "GF102", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_QUEST, "GF102", 0, SIN_SOUND_POTION },
 // sinPZ1
 
 
 
-		//ÏïÑÏù¥ÌÖú ÌçºÏ¶ê ÎßûÏ∂îÍ∏∞ Ïù¥Î≤§Ìä∏  (ÎÅùÎÇ†ÎïåÍ∫ºÏ†ï Î≥µÏ£ºÎ®∏Îãà Ïù∏Îç±Ïä§ ÏõÄÏßÄÏù¥Î©¥ÏïàÎê®)
-		{ sinPZ1 | sin00, "Î≥µÏ£ºÎ®∏Îãà", "PZ100", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "PZ100", 0, SIN_SOUND_Armlet },
+		//æ∆¿Ã≈€ ∆€¡Ò ∏¬√ﬂ±‚ ¿Ã∫•∆Æ  (≥°≥Ø∂ß≤®¡§ ∫π¡÷∏”¥œ ¿Œµ¶Ω∫ øÚ¡ˆ¿Ã∏Èæ»µ )
+		{ sinPZ1 | sin00, "Lucky Pouch", "PZ100", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "PZ100", 0, SIN_SOUND_Armlet },
 
 
-		//Î¨¥Í∏∞Î•ò ÌçºÏ¶ê
-		{ sinPZ1 | sin01, "ÌçºÏ¶ê1", "PZ101", ITEMSIZE * 2, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "PZ101", 0, SIN_SOUND_Armlet },
-		{ sinPZ1 | sin02, "ÌçºÏ¶ê2", "PZ102", ITEMSIZE * 2, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "PZ101", 0, SIN_SOUND_Armlet },
-		{ sinPZ1 | sin03, "ÌçºÏ¶ê3", "PZ103", ITEMSIZE * 1, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "PZ101", 0, SIN_SOUND_Armlet },
-		{ sinPZ1 | sin04, "ÌçºÏ¶ê4", "PZ104", ITEMSIZE * 2, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "PZ101", 0, SIN_SOUND_Armlet },
-		{ sinPZ1 | sin05, "ÌçºÏ¶ê5", "PZ105", ITEMSIZE * 2, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "PZ101", 0, SIN_SOUND_Armlet },
-		{ sinPZ1 | sin06, "ÌçºÏ¶ê6", "PZ106", ITEMSIZE * 1, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "PZ101", 0, SIN_SOUND_Armlet },
-		{ sinPZ1 | sin07, "ÌçºÏ¶ê7", "PZ107", ITEMSIZE * 2, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "PZ101", 0, SIN_SOUND_Armlet },
-		{ sinPZ1 | sin08, "ÌçºÏ¶ê8", "PZ108", ITEMSIZE * 2, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "PZ101", 0, SIN_SOUND_Armlet },
+		//π´±‚∑˘ ∆€¡Ò
+		{ sinPZ1 | sin01, "priestess 1", "PZ101", ITEMSIZE * 2, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "PZ101", 0, SIN_SOUND_Armlet },
+		{ sinPZ1 | sin02, "priestess 2", "PZ102", ITEMSIZE * 2, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "PZ101", 0, SIN_SOUND_Armlet },
+		{ sinPZ1 | sin03, "priestess 3", "PZ103", ITEMSIZE * 1, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "PZ101", 0, SIN_SOUND_Armlet },
+		{ sinPZ1 | sin04, "priestess 4", "PZ104", ITEMSIZE * 2, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "PZ101", 0, SIN_SOUND_Armlet },
+		{ sinPZ1 | sin05, "priestess 5", "PZ105", ITEMSIZE * 2, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "PZ101", 0, SIN_SOUND_Armlet },
+		{ sinPZ1 | sin06, "priestess 6", "PZ106", ITEMSIZE * 1, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "PZ101", 0, SIN_SOUND_Armlet },
+		{ sinPZ1 | sin07, "priestess 7", "PZ107", ITEMSIZE * 2, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "PZ101", 0, SIN_SOUND_Armlet },
+		{ sinPZ1 | sin08, "priestess 8", "PZ108", ITEMSIZE * 2, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "PZ101", 0, SIN_SOUND_Armlet },
 // sinPZ2
 
 
-		//Î∞©Ïñ¥Íµ¨ ÌçºÏ¶ê
-		{ sinPZ2 | sin01, "ÌçºÏ¶ê1", "PZ201", ITEMSIZE * 2, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "PZ101", 0, SIN_SOUND_Armlet },
-		{ sinPZ2 | sin02, "ÌçºÏ¶ê2", "PZ202", ITEMSIZE * 2, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "PZ101", 0, SIN_SOUND_Armlet },
-		{ sinPZ2 | sin03, "ÌçºÏ¶ê3", "PZ203", ITEMSIZE * 1, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "PZ101", 0, SIN_SOUND_Armlet },
-		{ sinPZ2 | sin04, "ÌçºÏ¶ê4", "PZ204", ITEMSIZE * 2, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "PZ101", 0, SIN_SOUND_Armlet },
-		{ sinPZ2 | sin05, "ÌçºÏ¶ê5", "PZ205", ITEMSIZE * 2, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "PZ101", 0, SIN_SOUND_Armlet },
-		{ sinPZ2 | sin06, "ÌçºÏ¶ê6", "PZ206", ITEMSIZE * 1, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "PZ101", 0, SIN_SOUND_Armlet },
-		{ sinPZ2 | sin07, "ÌçºÏ¶ê7", "PZ207", ITEMSIZE * 2, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "PZ101", 0, SIN_SOUND_Armlet },
-		{ sinPZ2 | sin08, "ÌçºÏ¶ê8", "PZ208", ITEMSIZE * 2, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "PZ101", 0, SIN_SOUND_Armlet },
+		//πÊæÓ±∏ ∆€¡Ò
+		{ sinPZ2 | sin01, "Knight 1", "PZ201", ITEMSIZE * 2, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "PZ101", 0, SIN_SOUND_Armlet },
+		{ sinPZ2 | sin02, "Knight 2", "PZ202", ITEMSIZE * 2, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "PZ101", 0, SIN_SOUND_Armlet },
+		{ sinPZ2 | sin03, "Knight 3", "PZ203", ITEMSIZE * 1, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "PZ101", 0, SIN_SOUND_Armlet },
+		{ sinPZ2 | sin04, "Knight 4", "PZ204", ITEMSIZE * 2, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "PZ101", 0, SIN_SOUND_Armlet },
+		{ sinPZ2 | sin05, "Knight 5", "PZ205", ITEMSIZE * 2, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "PZ101", 0, SIN_SOUND_Armlet },
+		{ sinPZ2 | sin06, "Knight 6", "PZ206", ITEMSIZE * 1, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "PZ101", 0, SIN_SOUND_Armlet },
+		{ sinPZ2 | sin07, "Knight 7", "PZ207", ITEMSIZE * 2, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "PZ101", 0, SIN_SOUND_Armlet },
+		{ sinPZ2 | sin08, "Knight 8", "PZ208", ITEMSIZE * 2, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "PZ101", 0, SIN_SOUND_Armlet },
 // sinCH1
 
 
-		//Î∞úÎ†åÌÉÄÏù∏Îç∞Ïù¥ Ï¥àÏΩúÎ¶ø & ÌôîÏù¥Ìä∏Îç∞Ïù¥ ÏÇ¨ÌÉï
-		{ sinCH1 | sin01, "Ï¥àÏΩúÎ†õ1", "CH101", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "CH101", 0, SIN_SOUND_Armlet },
-		{ sinCH1 | sin02, "Ï¥àÏΩúÎ†õ2", "CH102", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "CH102", 0, SIN_SOUND_Armlet },
-		{ sinCH1 | sin03, "ÏÇ¨ÌÉï1", "CH103", ITEMSIZE * 1, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "CH103", 0, SIN_SOUND_Armlet },
-		{ sinCH1 | sin04, "ÏÇ¨ÌÉï2", "CH104", ITEMSIZE * 1, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "CH104", 0, SIN_SOUND_Armlet },
+		//πﬂ∑ª≈∏¿Œµ•¿Ã √ ƒ›∏¥ & »≠¿Ã∆Æµ•¿Ã ªÁ≈¡
+		{ sinCH1 | sin01, "Black Chocolet", "CH101", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "CH101", 0, SIN_SOUND_Armlet },
+		{ sinCH1 | sin02, "White Chocolet", "CH102", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "CH102", 0, SIN_SOUND_Armlet },
+		{ sinCH1 | sin03, "Heart Candy", "CH103", ITEMSIZE * 1, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "CH103", 0, SIN_SOUND_Armlet },
+		{ sinCH1 | sin04, "Stick Candy", "CH104", ITEMSIZE * 1, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "CH104", 0, SIN_SOUND_Armlet },
 // sinSD2
 
 
-		//Sod2 Î∞úÏÉùÏïÑÏù¥ÌÖú  (Ïù∏Î≤§ÌÜ†Î¶¨Î°ú Îì§Ïñ¥Ïò§ÏßÄÏïäÍ≥† Ïã§ÏãúÍ∞ÑÏúºÎ°ú ÏÇ¨Ïö©ÎêúÎã§)
-		{ sinSD2 | sin01, "Ìè≠ÌÉÑ", "SD201", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "SD201", 0, SIN_SOUND_Armlet },
-		{ sinSD2 | sin02, "ÏãúÍ≥Ñ", "SD202", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "SD202", 0, SIN_SOUND_Armlet },
-		{ sinSD2 | sin03, "ÏïÑÏù¥Ïä§ÌÅ¨Î¶º", "SD203", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "SD203", 0, SIN_SOUND_Armlet },
-		{ sinSD2 | sin04, "ÌÜ†ÎÅºÏù∏Ìòï", "SD204", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "SD204", 0, SIN_SOUND_Armlet },
-		{ sinSD2 | sin05, "Îã¨Ïùò ÏàòÏ†ïÍµ¨", "SD205", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "SD205", 0, SIN_SOUND_Armlet },
-		{ sinSD2 | sin06, "ÌÉúÏñëÏùò ÏàòÏ†ïÍµ¨", "SD206", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "SD206", 0, SIN_SOUND_Armlet },
-		{ sinSD2 | sin07, "Ï≤úÍ≥µÏùò ÏàòÏ†ïÍµ¨", "SD207", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "SD207", 0, SIN_SOUND_Armlet },
+		//Sod2 πﬂª˝æ∆¿Ã≈€  (¿Œ∫•≈‰∏Æ∑Œ µÈæÓø¿¡ˆæ ∞Ì Ω«Ω√∞£¿∏∑Œ ªÁøÎµ»¥Ÿ)
+		{ sinSD2 | sin01, "Quake Seal", "SD201", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "SD201", 0, SIN_SOUND_Armlet },
+		{ sinSD2 | sin02, "Stun Seal", "SD202", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "SD202", 0, SIN_SOUND_Armlet },
+		{ sinSD2 | sin03, "Freeze Seal", "SD203", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "SD203", 0, SIN_SOUND_Armlet },
+		{ sinSD2 | sin04, "Rabie Seal", "SD204", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "SD204", 0, SIN_SOUND_Armlet },
+		{ sinSD2 | sin05, "Stygian Seal", "SD205", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "SD205", 0, SIN_SOUND_Armlet },
+		{ sinSD2 | sin06, "Guardian Saint Seal", "SD206", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "SD206", 0, SIN_SOUND_Armlet },
+		{ sinSD2 | sin07, "+5000 PT UP", "SD207", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "SD207", 0, SIN_SOUND_Armlet },
 // sinBC1
 
 
-		//Í≥µÏÑ±Ï†Ñ Î∞úÏÉù ÏïÑÏù¥ÌÖú(Ïä§ÌÅ¨Î°§)
-		{ sinBC1 | sin01, "ÏïÑÌÉÄÎÇòÏãúÏïÑ", "BC101", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "BC101", 0, SIN_SOUND_Armlet },
-		{ sinBC1 | sin02, "Îç∞Îì§Î¶¨ ÏóêÏßÄ", "BC102", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "BC101", 0, SIN_SOUND_Armlet },
-		{ sinBC1 | sin03, "Ïñ¥Î≤†Ïùº Ïò§Î∏å Ïù¥Î≤†Ïù¥Îìú", "BC103", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "BC101", 0, SIN_SOUND_Armlet },
-		{ sinBC1 | sin04, "Î≥ºÏä§ÌÑ∞ Î¶¨Ïª§Î≤ÑÎ¶¨", "BC104", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "BC101", 0, SIN_SOUND_Armlet },
-		{ sinBC1 | sin05, "Î¶¨Ïä§ÌÜ†Î†àÏù¥ÏÖò", "BC105", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "BC101", 0, SIN_SOUND_Armlet },
+		//∞¯º∫¿¸ πﬂª˝ æ∆¿Ã≈€(Ω∫≈©∑—)
+		{ sinBC1 | sin01, "Athanasia", "BC101", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "BC101", 0, SIN_SOUND_Armlet },
+		{ sinBC1 | sin02, "Deadly Edge", "BC102", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "BC101", 0, SIN_SOUND_Armlet },
+		{ sinBC1 | sin03, "Avail of Evade", "BC103", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "BC101", 0, SIN_SOUND_Armlet },
+		{ sinBC1 | sin04, "Bolster Recovery", "BC104", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "BC101", 0, SIN_SOUND_Armlet },
+		{ sinBC1 | sin05, "Restoration", "BC105", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "BC101", 0, SIN_SOUND_Armlet },
 
-		{ sinBC1 | sin06, "ÎîîÌååÏù¥Ïñ∏Ïä§ Ïä§ÌÜ§", "BC106", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "BC102", 0, SIN_SOUND_SHELTOM },
-		{ sinBC1 | sin07, "ÎîîÌååÏù¥Ïñ∏Ïä§ Ïä§ÌÜ§", "BC107", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "BC102", 0, SIN_SOUND_SHELTOM },
-		{ sinBC1 | sin08, "ÎîîÌååÏù¥Ïñ∏Ïä§ Ïä§ÌÜ§", "BC108", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "BC102", 0, SIN_SOUND_SHELTOM },
-		{ sinBC1 | sin09, "ÎßàÏù¥Ìä∏ Ïä§ÌÜ§", "BC109", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "BC102", 0, SIN_SOUND_SHELTOM },
-		{ sinBC1 | sin10, "ÎßàÏù¥Ìä∏ Ïä§ÌÜ§", "BC110", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "BC102", 0, SIN_SOUND_SHELTOM },
-		{ sinBC1 | sin11, "ÎßàÏù¥Ìä∏ Ïä§ÌÜ§", "BC111", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "BC102", 0, SIN_SOUND_SHELTOM },
-		{ sinBC1 | sin12, "ÎßàÏù¥Ìä∏ Ïä§ÌÜ§", "BC112", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "BC102", 0, SIN_SOUND_SHELTOM },
-		{ sinBC1 | sin13, "ÎßàÏù¥Ìä∏ Ïä§ÌÜ§", "BC113", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "BC102", 0, SIN_SOUND_SHELTOM },
-		{ sinBC1 | sin14, "ÎßàÏù¥Ìä∏ Ïä§ÌÜ§", "BC114", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "BC102", 0, SIN_SOUND_SHELTOM },
-		{ sinBC1 | sin15, "ÎßàÏù¥Ìä∏ Ïä§ÌÜ§", "BC115", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "BC102", 0, SIN_SOUND_SHELTOM },
-		{ sinBC1 | sin16, "ÎßàÏù¥Ìä∏ Ïä§ÌÜ§", "BC116", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "BC102", 0, SIN_SOUND_SHELTOM },
+		{ sinBC1 | sin06, "defiance Stone", "BC106", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "BC102", 0, SIN_SOUND_SHELTOM },
+		{ sinBC1 | sin07, "defiance Stone", "BC107", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "BC102", 0, SIN_SOUND_SHELTOM },
+		{ sinBC1 | sin08, "defiance Stone", "BC108", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "BC102", 0, SIN_SOUND_SHELTOM },
+		{ sinBC1 | sin09, "Might Stone", "BC109", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "BC102", 0, SIN_SOUND_SHELTOM },
+		{ sinBC1 | sin10, "Might Stone", "BC110", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "BC102", 0, SIN_SOUND_SHELTOM },
+		{ sinBC1 | sin11, "Might Stone", "BC111", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "BC102", 0, SIN_SOUND_SHELTOM },
+		{ sinBC1 | sin12, "Might Stone", "BC112", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "BC102", 0, SIN_SOUND_SHELTOM },
+		{ sinBC1 | sin13, "Might Stone", "BC113", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "BC102", 0, SIN_SOUND_SHELTOM },
+		{ sinBC1 | sin14, "Might Stone", "BC114", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "BC102", 0, SIN_SOUND_SHELTOM },
+		{ sinBC1 | sin15, "Might Stone", "BC115", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "BC102", 0, SIN_SOUND_SHELTOM },
+		{ sinBC1 | sin16, "Might Stone", "BC116", ITEMSIZE * 2, ITEMSIZE * 2, "Event", ITEM_CLASS_ECORE, "BC102", 0, SIN_SOUND_SHELTOM },
 
-		// Î∞ïÏû¨Ïõê - Î∂ÄÏä§ÌÑ∞ ÏïÑÏù¥ÌÖú(ÏÉùÎ™ÖÎ†•, Í∏∞Î†•, Í∑ºÎ†•)
-		{ sinBC1 | sin21, "ÏÉùÎ™ÖÎ†• Î∂ÄÏä§ÌÑ∞(1ÏãúÍ∞Ñ)", "BC121", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "BC121", 0, SIN_SOUND_SHELTOM },
-		{ sinBC1 | sin22, "ÏÉùÎ™ÖÎ†• Î∂ÄÏä§ÌÑ∞(3ÏãúÍ∞Ñ)", "BC122", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "BC122", 0, SIN_SOUND_SHELTOM },
-		{ sinBC1 | sin23, "ÏÉùÎ™ÖÎ†• Î∂ÄÏä§ÌÑ∞(1Ïùº)", "BC123", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "BC123", 0, SIN_SOUND_SHELTOM },
+		// π⁄¿Áø¯ - ∫ŒΩ∫≈Õ æ∆¿Ã≈€(ª˝∏Ì∑¬, ±‚∑¬, ±Ÿ∑¬)
+		{ sinBC1 | sin21, "HP Booster (1h)", "BC121", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "BC121", 0, SIN_SOUND_SHELTOM },
+		{ sinBC1 | sin22, "HP Booster (3h)", "BC122", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "BC122", 0, SIN_SOUND_SHELTOM },
+		{ sinBC1 | sin23, "HP Booster (1d)", "BC123", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "BC123", 0, SIN_SOUND_SHELTOM },
 
-		{ sinBC1 | sin24, "Í∏∞Î†• Î∂ÄÏä§ÌÑ∞(1ÏãúÍ∞Ñ)", "BC124", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "BC124", 0, SIN_SOUND_SHELTOM },
-		{ sinBC1 | sin25, "Í∏∞Î†• Î∂ÄÏä§ÌÑ∞(3ÏãúÍ∞Ñ)", "BC125", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "BC125", 0, SIN_SOUND_SHELTOM },
-		{ sinBC1 | sin26, "Í∏∞Î†• Î∂ÄÏä§ÌÑ∞(1Ïùº)", "BC126", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "BC126", 0, SIN_SOUND_SHELTOM },
+		{ sinBC1 | sin24, "Mana Booster(1H)", "BC124", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "BC124", 0, SIN_SOUND_SHELTOM },
+		{ sinBC1 | sin25, "MP Booster (3h)", "BC125", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "BC125", 0, SIN_SOUND_SHELTOM },
+		{ sinBC1 | sin26, "MP Booster (1d)", "BC126", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "BC126", 0, SIN_SOUND_SHELTOM },
 
-		{ sinBC1 | sin27, "Í∑ºÎ†• Î∂ÄÏä§ÌÑ∞(1ÏãúÍ∞Ñ)", "BC127", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "BC127", 0, SIN_SOUND_SHELTOM },
-		{ sinBC1 | sin28, "Í∑ºÎ†• Î∂ÄÏä§ÌÑ∞(3ÏãúÍ∞Ñ)", "BC128", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "BC128", 0, SIN_SOUND_SHELTOM },
-		{ sinBC1 | sin29, "Í∑ºÎ†• Î∂ÄÏä§ÌÑ∞(1Ïùº)", "BC129", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "BC129", 0, SIN_SOUND_SHELTOM },
+		{ sinBC1 | sin27, "Stamina Booster(1H)", "BC127", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "BC127", 0, SIN_SOUND_SHELTOM },
+		{ sinBC1 | sin28, "RES Booster (3h)", "BC128", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "BC128", 0, SIN_SOUND_SHELTOM },
+		{ sinBC1 | sin29, "RES Booster (1d)", "BC129", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "BC129", 0, SIN_SOUND_SHELTOM },
 
-		// Ïû•Î≥Ñ - Ïä§ÌÇ¨ ÎîúÎ†àÏù¥
-		{ sinBC1 | sin30, "Ïä§ÌÇ¨ ÎîúÎ†àÏù¥(1ÏãúÍ∞Ñ)", "BC130", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "BC130", 0, SIN_SOUND_SHELTOM },
-		{ sinBC1 | sin31, "Ïä§ÌÇ¨ ÎîúÎ†àÏù¥(3ÏãúÍ∞Ñ)", "BC131", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "BC131", 0, SIN_SOUND_SHELTOM },
-		{ sinBC1 | sin32, "Ïä§ÌÇ¨ ÎîúÎ†àÏù¥(1Ïùº)", "BC132", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "BC132", 0, SIN_SOUND_SHELTOM },
+		// ¿Â∫∞ - Ω∫≈≥ µÙ∑π¿Ã
+		{ sinBC1 | sin30, "Skill Delay(1 Hour)", "BC130", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "BC130", 0, SIN_SOUND_SHELTOM },
+		{ sinBC1 | sin31, "Skill Delay(3 Hours)", "BC131", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "BC131", 0, SIN_SOUND_SHELTOM },
+		{ sinBC1 | sin32, "Skill Delay(1 Day)", "BC132", ITEMSIZE * 1, ITEMSIZE * 1, "Event", ITEM_CLASS_ECORE, "BC132", 0, SIN_SOUND_SHELTOM },
 // sinBI1
 
 
-		//ÌîÑÎ¶¨ÎØ∏ÏóÑ Î∂ÄÎ∂Ñ Ïú†Î£åÌôî ÏïÑÏù¥ÌÖú========================================================================================== 
-		{ sinBI1 | sin01, "Î∏îÎ£® Ïä§ÌÜ§", "BI101", ITEMSIZE * 2, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI101", 0, SIN_SOUND_SHELTOM },
-		{ sinBI1 | sin02, "Î†àÎìú Ïä§ÌÜ§", "BI102", ITEMSIZE * 2, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI102", 0, SIN_SOUND_SHELTOM },
-		{ sinBI1 | sin03, "Í∑∏Î¶∞ Ïä§ÌÜ§", "BI103", ITEMSIZE * 2, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI103", 0, SIN_SOUND_SHELTOM },
-		{ sinBI1 | sin04, "Î∂ÄÌôúÏ£ºÎ¨∏ÏÑú", "BI104", ITEMSIZE * 2, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI104", 0, SIN_SOUND_SHELTOM },
-		{ sinBI1 | sin05, "Ïù¥ÌÑ∞ÎÑê ÎùºÏù¥ÌîÑ", "BI105", ITEMSIZE * 2, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI105", 0, SIN_SOUND_SHELTOM },
-		{ sinBI1 | sin06, "ÌéòÏù¥ÌãÄ ÏóêÏßÄ", "BI106", ITEMSIZE * 2, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI106", 0, SIN_SOUND_SHELTOM },
-		{ sinBI1 | sin07, "Ïñ¥Î≤ÑÌä∏ Ïä§ÌÅ¨Î°§", "BI107", ITEMSIZE * 2, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI107", 0, SIN_SOUND_SHELTOM },
-		{ sinBI1 | sin08, "ÌÖîÎ†àÌè¨Ìä∏ ÏΩîÏñ¥", "BI108", ITEMSIZE * 2, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI108", 0, SIN_SOUND_SHELTOM },
-		{ sinBI1 | sin09, "ÏñºÌÅ∞Ïù¥ Î¨ºÏïΩ", "BI109", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI109", 0, SIN_SOUND_POTION },
-		{ sinBI1 | sin10, "ÏóêÏù¥Ïßï Ïä§ÌÜ§", "BI110", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI110", 0, SIN_SOUND_SHELTOM },
-		{ sinBI1 | sin11, "ÏΩîÌçº Ïò§Ïñ¥", "BI111", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI111", 0, SIN_SOUND_SHELTOM },
-		{ sinBI1 | sin12, "Ïç®Îìú ÏïÑÏù¥Ï¶à(1Ïùº)", "BI112", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI112", 0, SIN_SOUND_SHELTOM },
-		{ sinBI1 | sin13, "Í≤ΩÌóòÏπòÏ¶ùÍ∞Ä Ìè¨ÏÖò(1Ïùº)", "BI113", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI113", 0, SIN_SOUND_POTION },
-		{ sinBI1 | sin14, "Ïç®Îìú ÏïÑÏù¥Ï¶à(7Ïùº)", "BI114", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI114", 0, SIN_SOUND_SHELTOM },
-		{ sinBI1 | sin15, "Í≤ΩÌóòÏπòÏ¶ùÍ∞Ä Ìè¨ÏÖò(7Ïùº)", "BI115", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI115", 0, SIN_SOUND_POTION },
-		{ sinBI1 | sin16, "Ìó§Ïñ¥Ìã¥Ìä∏ Ìè¨ÏÖò(AÌòï)", "BI116", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI116", 0, SIN_SOUND_POTION },
-		{ sinBI1 | sin17, "Ìó§Ïñ¥Ìã¥Ìä∏ Ìè¨ÏÖò(BÌòï)", "BI117", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI117", 0, SIN_SOUND_POTION },
-		{ sinBI1 | sin18, "Ìó§Ïñ¥Ìã¥Ìä∏ Ìè¨ÏÖò(CÌòï)", "BI118", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI118", 0, SIN_SOUND_POTION },
-		{ sinBI1 | sin19, "Î±ÄÌîºÎ¶≠ Ïª§Ïä§Ìïè(15Î∂Ñ)", "BI119", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI119", 0, SIN_SOUND_POTION },
-		{ sinBI1 | sin20, "Î±ÄÌîºÎ¶≠ Ïª§Ïä§Ìïè(30Î∂Ñ)", "BI120", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI120", 0, SIN_SOUND_POTION },
-		{ sinBI1 | sin21, "ÎßàÎÇò Î¶¨Ï∞®Ïßï Ìè¨ÏÖò(15Î∂Ñ)", "BI121", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI121", 0, SIN_SOUND_POTION },
-		{ sinBI1 | sin22, "ÎßàÎÇò Î¶¨Ï∞®Ïßï Ìè¨ÏÖò(30Î∂Ñ)", "BI122", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI122", 0, SIN_SOUND_POTION },
-		{ sinBI1 | sin23, "Ìè≠ Ï£Ω", "BI123", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI123", 0, SIN_SOUND_POTION },
+		//«¡∏ÆπÃæˆ ∫Œ∫– ¿Ø∑·»≠ æ∆¿Ã≈€========================================================================================== 
+		{ sinBI1 | sin01, "Blue Stone", "BI101", ITEMSIZE * 2, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI101", 0, SIN_SOUND_SHELTOM },
+		{ sinBI1 | sin02, "Red Stone", "BI102", ITEMSIZE * 2, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI102", 0, SIN_SOUND_SHELTOM },
+		{ sinBI1 | sin03, "Green Stone", "BI103", ITEMSIZE * 2, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI103", 0, SIN_SOUND_SHELTOM },
+		{ sinBI1 | sin04, "Rebirth Scroll", "BI104", ITEMSIZE * 2, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI104", 0, SIN_SOUND_SHELTOM },
+		{ sinBI1 | sin05, "Eternal Life", "BI105", ITEMSIZE * 2, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI105", 0, SIN_SOUND_SHELTOM },
+		{ sinBI1 | sin06, "Fatal Edge", "BI106", ITEMSIZE * 2, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI106", 0, SIN_SOUND_SHELTOM },
+		{ sinBI1 | sin07, "Avert Scroll", "BI107", ITEMSIZE * 2, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI107", 0, SIN_SOUND_SHELTOM },
+		{ sinBI1 | sin08, "Teleport Core", "BI108", ITEMSIZE * 2, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI108", 0, SIN_SOUND_SHELTOM },
+		{ sinBI1 | sin09, "Bighead Potion", "BI109", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI109", 0, SIN_SOUND_POTION },
+		{ sinBI1 | sin10, "Aging Stone", "BI110", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI110", 0, SIN_SOUND_SHELTOM },
+		{ sinBI1 | sin11, "Copper Ore", "BI111", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI111", 0, SIN_SOUND_SHELTOM },
+		{ sinBI1 | sin12, "Third Eyes", "BI112", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI112", 0, SIN_SOUND_SHELTOM },
+		{ sinBI1 | sin13, "EXPup30% Potion", "BI113", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI113", 0, SIN_SOUND_POTION },
+		{ sinBI1 | sin14, "Third Eyes", "BI114", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI114", 0, SIN_SOUND_SHELTOM },
+		{ sinBI1 | sin15, "EXPup30% Potion", "BI115", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI115", 0, SIN_SOUND_POTION },
+		{ sinBI1 | sin16, "Hairtint Potion(A)", "BI116", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI116", 0, SIN_SOUND_POTION },
+		{ sinBI1 | sin17, "Hairtint Potion(B)", "BI117", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI117", 0, SIN_SOUND_POTION },
+		{ sinBI1 | sin18, "Hairtint Potion(C)", "BI118", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI118", 0, SIN_SOUND_POTION },
+		{ sinBI1 | sin19, "Vampiric Cuspid(3H)", "BI119", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI119", 0, SIN_SOUND_POTION },
+		{ sinBI1 | sin20, "Vampiric Cuspid(1Day)", "BI120", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI120", 0, SIN_SOUND_POTION },
+		{ sinBI1 | sin21, "Mana Recharging Potion(3H)", "BI121", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI121", 0, SIN_SOUND_POTION },
+		{ sinBI1 | sin22, "Mana Recharging Potion(1Day)", "BI122", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI122", 0, SIN_SOUND_POTION },
+		{ sinBI1 | sin23, "Firecracker", "BI123", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI123", 0, SIN_SOUND_POTION },
 
-		//==================== Î≤†Ìä∏ÎÇ®ÏöîÏ≤≠  Í≤ΩÌóòÏπòÌè¨ÏÖò ( 50 % ) ============= ÏÑ±Í∑º =================================================
+		//==================== ∫£∆Æ≥≤ø‰√ª  ∞Ê«Ëƒ°∆˜º« ( 50 % ) ============= º∫±Ÿ =================================================
 
-		{ sinBI1 | sin24, /* Í≤ΩÌóòÏπòÏ¶ùÍ∞Ä Ìè¨ÏÖò(50% 1Ïùº) */ "\xB0\xE6\xC7\xE8\xC4\xA1\xC1\xF5\xB0\xA1\x20\xC6\xF7\xBC\xC7\x28\x35\x30\x25\x20\x31\xC0\xCF\x29", "BI124", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI124", 0, SIN_SOUND_POTION },
-		{ sinBI1 | sin25, /* Í≤ΩÌóòÏπòÏ¶ùÍ∞Ä Ìè¨ÏÖò(50% 7Ïùº) */ "\xB0\xE6\xC7\xE8\xC4\xA1\xC1\xF5\xB0\xA1\x20\xC6\xF7\xBC\xC7\x28\x35\x30\x25\x20\x37\xC0\xCF\x29", "BI125", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI125", 0, SIN_SOUND_POTION },
+		{ sinBI1 | sin24, /* ∞Ê«Ëƒ°¡ı∞° ∆˜º«(50% 1¿œ) */ "EXPup50%Potion(1Day)", "BI124", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI124", 0, SIN_SOUND_POTION },
+		{ sinBI1 | sin25, /* ∞Ê«Ëƒ°¡ı∞° ∆˜º«(50% 7¿œ) */ "EXPup50%Potion(7Day)", "BI125", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI125", 0, SIN_SOUND_POTION },
 
-		// pluto Ï∂îÍ∞Ä Ï∫êÏâ¨ ÏïÑÏù¥ÌÖú
-		{ sinBI1 | sin26, "ÎßàÏù¥Ìä∏ Ïò§Î∏å ÏïÑÏõ∞(7Ïùº)", "BI126", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI126", 0, SIN_SOUND_POTION },
-		{ sinBI1 | sin27, "ÎßàÏù¥Ìä∏ Ïò§Î∏å ÏïÑÏõ∞(30Ïùº)", "BI127", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI127", 0, SIN_SOUND_POTION },
-		{ sinBI1 | sin28, "ÎßàÎÇò Î¶¨ÎìÄÏä§ Ìè¨ÏÖò(1Ïùº)", "BI128", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI128", 0, SIN_SOUND_POTION },
-		{ sinBI1 | sin29, "ÎßàÎÇò Î¶¨ÎìÄÏä§ Ìè¨ÏÖò(7Ïùº)", "BI129", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI129", 0, SIN_SOUND_POTION },
-		{ sinBI1 | sin30, "ÎßàÏù¥Ìä∏ Ïò§Î∏å ÏïÑÏõ∞2(7Ïùº)", "BI130", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI130", 0, SIN_SOUND_POTION },
-		{ sinBI1 | sin31, "ÎßàÏù¥Ìä∏ Ïò§Î∏å ÏïÑÏõ∞2(30Ïùº)", "BI131", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI131", 0, SIN_SOUND_POTION },
-		// pluto Ìé´(Ìï¥Ïô∏)
-		{ sinBI1 | sin32, "ÌîºÎãâÏä§Ìé´(1Ïùº)", "BI132", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI132", 0, SIN_SOUND_POTION },
-		{ sinBI1 | sin33, "ÌîºÎãâÏä§Ìé´(7Ïùº)", "BI133", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI132", 0, SIN_SOUND_POTION },
-		{ sinBI1 | sin34, "ÌîºÎãâÏä§Ìé´(3ÏãúÍ∞Ñ)", "BI134", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI132", 0, SIN_SOUND_POTION },
+		// pluto √ﬂ∞° ƒ≥Ω¨ æ∆¿Ã≈€
+		{ sinBI1 | sin26, "Bronze Package(1Day)", "BI126", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI126", 0, SIN_SOUND_POTION },
+		{ sinBI1 | sin27, "Bronze Package(7Day)", "BI127", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI127", 0, SIN_SOUND_POTION },
+		{ sinBI1 | sin28, "Mana Reduce Potion(1day)", "BI128", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI128", 0, SIN_SOUND_POTION },
+		{ sinBI1 | sin29, "Mana Reduce Potion(7days)", "BI129", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI129", 0, SIN_SOUND_POTION },
+		{ sinBI1 | sin30, "Silver Package(1Day)", "BI130", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI130", 0, SIN_SOUND_POTION },
+		{ sinBI1 | sin31, "Silver Package(7Day)", "BI131", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI131", 0, SIN_SOUND_POTION },
+		// pluto ∆Í(«ÿø‹)
+		{ sinBI1 | sin32, "Phenix(1Day)", "BI132", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI132", 0, SIN_SOUND_POTION },
+		{ sinBI1 | sin33, "Phenix(7Days)", "BI133", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI132", 0, SIN_SOUND_POTION },
+		{ sinBI1 | sin34, "Phenix(3Hours)", "BI134", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI132", 0, SIN_SOUND_POTION },
 
-		//		{sinBI1|sin35 ,"ÏàòÌëú(10000)"         ,"BI135",ITEMSIZE*2,ITEMSIZE*1,"Premium",ITEM_CLASS_ECORE,"BI135",0,SIN_SOUND_COIN},
-		//		{sinBI1|sin36 ,"ÏàòÌëú(100000)"        ,"BI136",ITEMSIZE*2,ITEMSIZE*1,"Premium",ITEM_CLASS_ECORE,"BI135",0,SIN_SOUND_COIN},
-		//		{sinBI1|sin37 ,"ÏàòÌëú(500000)"        ,"BI137",ITEMSIZE*2,ITEMSIZE*1,"Premium",ITEM_CLASS_ECORE,"BI135",0,SIN_SOUND_COIN},
-		//		{sinBI1|sin38 ,"ÏàòÌëú(1000000)"       ,"BI138",ITEMSIZE*2,ITEMSIZE*1,"Premium",ITEM_CLASS_ECORE,"BI135",0,SIN_SOUND_COIN},
+		//		{sinBI1|sin35 ,"Gold Package(7Day)"         ,"BI135",ITEMSIZE*2,ITEMSIZE*1,"Premium",ITEM_CLASS_ECORE,"BI135",0,SIN_SOUND_COIN},
+		//		{sinBI1|sin36 ,"Aging Master(A)"        ,"BI136",ITEMSIZE*2,ITEMSIZE*1,"Premium",ITEM_CLASS_ECORE,"BI135",0,SIN_SOUND_COIN},
+		//		{sinBI1|sin37 ,"Aging Master(B)"        ,"BI137",ITEMSIZE*2,ITEMSIZE*1,"Premium",ITEM_CLASS_ECORE,"BI135",0,SIN_SOUND_COIN},
+		//		{sinBI1|sin38 ,"Aging Master(C)"       ,"BI138",ITEMSIZE*2,ITEMSIZE*1,"Premium",ITEM_CLASS_ECORE,"BI135",0,SIN_SOUND_COIN},
 
-		// Î∞ïÏû¨Ïõê - ÏóêÏù¥Ïßï ÎßàÏä§ÌÑ∞ ÏïÑÏù¥ÌÖú Ï∂îÍ∞Ä
-		{ sinBI1 | sin36, "ÏóêÏù¥Ïßï ÎßàÏä§ÌÑ∞(A)", "BI136", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI136", 0, SIN_SOUND_POTION },
-		{ sinBI1 | sin37, "ÏóêÏù¥Ïßï ÎßàÏä§ÌÑ∞(B)", "BI137", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI137", 0, SIN_SOUND_POTION },
-		{ sinBI1 | sin38, "ÏóêÏù¥Ïßï ÎßàÏä§ÌÑ∞(C)", "BI138", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI138", 0, SIN_SOUND_POTION },
-		// Î∞ïÏû¨Ïõê - Ïä§ÌÇ¨ ÎßàÏä§ÌÑ∞ ÏïÑÏù¥ÌÖú Ï∂îÍ∞Ä
-		{ sinBI1 | sin39, "Ïä§ÌÇ¨ ÎßàÏä§ÌÑ∞(1Ï∞®)", "BI139", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI139", 0, SIN_SOUND_POTION },
-		{ sinBI1 | sin40, "Ïä§ÌÇ¨ ÎßàÏä§ÌÑ∞(2Ï∞®)", "BI140", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI140", 0, SIN_SOUND_POTION },
-		{ sinBI1 | sin41, "Ïä§ÌÇ¨ ÎßàÏä§ÌÑ∞(3Ï∞®)", "BI141", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI141", 0, SIN_SOUND_POTION },
-		// Î∞ïÏû¨Ïõê - Ïù¥Îèô ÏÉÅÏ†ê ÏïÑÏù¥ÌÖú
-		{ sinBI1 | sin42, "Ïù¥Îèô ÏÉÅÏ†ê", "BI142", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI142", 0, SIN_SOUND_POTION },
-		// Î∞ïÏû¨Ïõê - Í≤ΩÌóòÏπòÏ¶ùÍ∞Ä Ìè¨ÏÖò(100% 1Ïùº, 7Ïùº Ï∂îÍ∞Ä)
-		{ sinBI1 | sin43, /* Í≤ΩÌóòÏπòÏ¶ùÍ∞Ä Ìè¨ÏÖò(100% 1Ïùº) */ "\xB0\xE6\xC7\xE8\xC4\xA1\xC1\xF5\xB0\xA1\x20\xC6\xF7\xBC\xC7\x28\x31\x30\x30\x25\x20\x31\xC0\xCF\x29", "BI143", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI143", 0, SIN_SOUND_POTION },
-		{ sinBI1 | sin44, /* Í≤ΩÌóòÏπòÏ¶ùÍ∞Ä Ìè¨ÏÖò(100% 7Ïùº) */ "\xB0\xE6\xC7\xE8\xC4\xA1\xC1\xF5\xB0\xA1\x20\xC6\xF7\xBC\xC7\x28\x31\x30\x30\x25\x20\x37\xC0\xCF\x29", "BI144", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI144", 0, SIN_SOUND_POTION },
-		// Î∞ïÏû¨Ïõê - Ï∫êÎ¶≠ÌÑ∞ ÏÜçÏÑ±Î≥Ñ Ïä§ÌÉØ Ï¥àÍ∏∞Ìôî ÏïÑÏù¥ÌÖú(5Ï¢Ö - Ìûò, Ï†ïÏã†Î†•, Ïû¨Îä•, ÎØºÏ≤©ÏÑ±, Í±¥Í∞ï)
-		{ sinBI1 | sin45, "Ìûò Ïä§ÌÜ§", "BI145", ITEMSIZE * 2, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI145", 0, SIN_SOUND_SHELTOM },
-		{ sinBI1 | sin46, "Ï†ïÏã† Ïä§ÌÜ§", "BI146", ITEMSIZE * 2, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI146", 0, SIN_SOUND_SHELTOM },
-		{ sinBI1 | sin47, "Ïû¨Îä• Ïä§ÌÜ§", "BI147", ITEMSIZE * 2, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI147", 0, SIN_SOUND_SHELTOM },
-		{ sinBI1 | sin48, "ÎØºÏ≤©ÏÑ± Ïä§ÌÜ§", "BI148", ITEMSIZE * 2, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI148", 0, SIN_SOUND_SHELTOM },
-		{ sinBI1 | sin49, "Í±¥Í∞ï Ïä§ÌÜ§", "BI149", ITEMSIZE * 2, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI149", 0, SIN_SOUND_SHELTOM },
-		// Î∞ïÏû¨Ïõê - Í≤ΩÌóòÏπòÏ¶ùÍ∞Ä Ìè¨ÏÖò(100% 1Ïùº, 30Ïùº Ï∂îÍ∞Ä)
-		{ sinBI1 | sin50, /* Í≤ΩÌóòÏπòÏ¶ùÍ∞Ä Ìè¨ÏÖò(100% 30Ïùº) */ "\xB0\xE6\xC7\xE8\xC4\xA1\xC1\xF5\xB0\xA1\x20\xC6\xF7\xBC\xC7\x28\x31\x30\x30\x25\x20\x33\x30\xC0\xCF\x29", "BI150", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI150", 0, SIN_SOUND_POTION },
-		// Î∞ïÏû¨Ïõê - ÌîΩÎãâÏä§ Ìé´(30Ïùº) Ï∂îÍ∞Ä
-		{ sinBI1 | sin51, "ÌîºÎãâÏä§Ìé´(30Ïùº)", "BI151", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI151", 0, SIN_SOUND_POTION },
-		// Î∞ïÏû¨Ïõê - ÎπåÎßÅ ÎèÑÏö∞ÎØ∏ Ìé´ Ï∂îÍ∞Ä
-		{ sinBI1 | sin52, "ÌÖåÎ¶¨(30Ïùº)", "BI152", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI152", 0, SIN_SOUND_POTION },
-		{ sinBI1 | sin53, "ÎÑµÏãúÏä§(30Ïùº)", "BI153", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI153", 0, SIN_SOUND_POTION },
-		{ sinBI1 | sin54, "Ïù¥Ïò§(30Ïùº)", "BI154", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI154", 0, SIN_SOUND_POTION },
-		{ sinBI1 | sin55, "Î¨¥Ìä∏(30Ïùº)", "BI155", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI155", 0, SIN_SOUND_POTION },
+		// π⁄¿Áø¯ - ø°¿Ã¬° ∏∂Ω∫≈Õ æ∆¿Ã≈€ √ﬂ∞°
+		{ sinBI1 | sin36, "Aging Master(A)", "BI136", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI136", 0, SIN_SOUND_POTION },
+		{ sinBI1 | sin37, "Aging Master(B)", "BI137", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI137", 0, SIN_SOUND_POTION },
+		{ sinBI1 | sin38, "Aging Master(C)", "BI138", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI138", 0, SIN_SOUND_POTION },
+		// π⁄¿Áø¯ - Ω∫≈≥ ∏∂Ω∫≈Õ æ∆¿Ã≈€ √ﬂ∞°
+		{ sinBI1 | sin39, "Skill Master(1st)", "BI139", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI139", 0, SIN_SOUND_POTION },
+		{ sinBI1 | sin40, "Skill Master(2nd)", "BI140", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI140", 0, SIN_SOUND_POTION },
+		{ sinBI1 | sin41, "Skill Master(3rd)", "BI141", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI141", 0, SIN_SOUND_POTION },
+		// π⁄¿Áø¯ - ¿Ãµø ªÛ¡° æ∆¿Ã≈€
+		{ sinBI1 | sin42, "Abrir, NPC Ferreiro", "BI142", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI142", 0, SIN_SOUND_POTION },
+		// π⁄¿Áø¯ - ∞Ê«Ëƒ°¡ı∞° ∆˜º«(100% 1¿œ, 7¿œ √ﬂ∞°)
+		{ sinBI1 | sin43, /* ∞Ê«Ëƒ°¡ı∞° ∆˜º«(100% 1¿œ) */ "EXPup100% Potion(1day)", "BI143", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI143", 0, SIN_SOUND_POTION },
+		{ sinBI1 | sin44, /* ∞Ê«Ëƒ°¡ı∞° ∆˜º«(100% 7¿œ) */ "EXPup100% Potion(7day)", "BI144", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI144", 0, SIN_SOUND_POTION },
+		// π⁄¿Áø¯ - ƒ≥∏Ø≈Õ º”º∫∫∞ Ω∫≈» √ ±‚»≠ æ∆¿Ã≈€(5¡æ - »˚, ¡§Ω≈∑¬, ¿Á¥…, πŒ√∏º∫, ∞«∞≠)
+		{ sinBI1 | sin45, "Strength Stone", "BI145", ITEMSIZE * 2, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI145", 0, SIN_SOUND_SHELTOM },
+		{ sinBI1 | sin46, "Spirit Stone", "BI146", ITEMSIZE * 2, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI146", 0, SIN_SOUND_SHELTOM },
+		{ sinBI1 | sin47, "Talent Stone", "BI147", ITEMSIZE * 2, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI147", 0, SIN_SOUND_SHELTOM },
+		{ sinBI1 | sin48, "Agile Stone", "BI148", ITEMSIZE * 2, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI148", 0, SIN_SOUND_SHELTOM },
+		{ sinBI1 | sin49, "Health Stone", "BI149", ITEMSIZE * 2, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI149", 0, SIN_SOUND_SHELTOM },
+		// π⁄¿Áø¯ - ∞Ê«Ëƒ°¡ı∞° ∆˜º«(100% 1¿œ, 30¿œ √ﬂ∞°)
+		{ sinBI1 | sin50, /* ∞Ê«Ëƒ°¡ı∞° ∆˜º«(100% 30¿œ) */ "EXPup100% Potion(30day)", "BI150", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI150", 0, SIN_SOUND_POTION },
+		// π⁄¿Áø¯ - «»¥–Ω∫ ∆Í(30¿œ) √ﬂ∞°
+		{ sinBI1 | sin51, "Phenix(30Days)", "BI151", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI151", 0, SIN_SOUND_POTION },
+		// π⁄¿Áø¯ - ∫Ù∏µ µµøÏπÃ ∆Í √ﬂ∞°
+		{ sinBI1 | sin52, "Terry(30Day)", "BI152", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI152", 0, SIN_SOUND_POTION },
+		{ sinBI1 | sin53, "Nepsys", "BI153", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI153", 0, SIN_SOUND_POTION },
+		{ sinBI1 | sin54, "Io", "BI154", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI154", 0, SIN_SOUND_POTION },
+		{ sinBI1 | sin55, "Mute", "BI155", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI155", 0, SIN_SOUND_POTION },
 
-		// Î∞ïÏû¨Ïõê - ÏóòÎçî ÏΩîÌçº Ïò§Ïñ¥, ÏäàÌçº ÏóêÏù¥Ïßï Ïä§ÌÜ§ Ï∂îÍ∞Ä
-		{ sinBI1 | sin60, "ÏóòÎçî ÏΩîÌçº Ïò§Ïñ¥", "BI160", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI160", 0, SIN_SOUND_SHELTOM },
-		{ sinBI1 | sin61, "ÏäàÌçº ÏóêÏù¥Ïßï Ïä§ÌÜ§", "BI161", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI161", 0, SIN_SOUND_SHELTOM },
+		// π⁄¿Áø¯ - ø§¥ı ƒ⁄∆€ ø¿æÓ, Ω¥∆€ ø°¿Ã¬° Ω∫≈Ê √ﬂ∞°
+		{ sinBI1 | sin60, "Elder Copper Ore", "BI160", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI160", 0, SIN_SOUND_SHELTOM },
+		{ sinBI1 | sin61, "Super Aging Stone", "BI161", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI161", 0, SIN_SOUND_SHELTOM },
 
-		// Î∞ïÏû¨Ïõê - ÏóêÏù¥Ïßï ÎßàÏä§ÌÑ∞(2Ï∞®) ÏïÑÏù¥ÌÖú Ï∂îÍ∞Ä
-		{ sinBI1 | sin62, "ÏóêÏù¥Ïßï ÎßàÏä§ÌÑ∞(D)", "BI162", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI162", 0, SIN_SOUND_POTION },
-		{ sinBI1 | sin63, "ÏóêÏù¥Ïßï ÎßàÏä§ÌÑ∞(E)", "BI163", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI163", 0, SIN_SOUND_POTION },
-		{ sinBI1 | sin64, "ÏóêÏù¥Ïßï ÎßàÏä§ÌÑ∞(F)", "BI164", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI164", 0, SIN_SOUND_POTION },
+		// π⁄¿Áø¯ - ø°¿Ã¬° ∏∂Ω∫≈Õ(2¬˜) æ∆¿Ã≈€ √ﬂ∞°
+		{ sinBI1 | sin62, "Aging Master(D)", "BI162", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI162", 0, SIN_SOUND_POTION },
+		{ sinBI1 | sin63, "Aging Master(E)", "BI163", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI163", 0, SIN_SOUND_POTION },
+		{ sinBI1 | sin64, "Aging Master(F)", "BI164", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI164", 0, SIN_SOUND_POTION },
 
-		// Ïû•Î≥Ñ - ÎπåÎßÅ ÎèÑÏö∞ÎØ∏ Ìé´ Ï∂îÍ∞Ä(7Ïùº)
-		{ sinBI1 | sin65, "ÌÖåÎ¶¨(7Ïùº)", "BI165", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI165", 0, SIN_SOUND_POTION },
-		{ sinBI1 | sin66, "ÎÑµÏãúÏä§(7Ïùº)", "BI166", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI166", 0, SIN_SOUND_POTION },
-		{ sinBI1 | sin67, "Ïù¥Ïò§(7Ïùº)", "BI167", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI167", 0, SIN_SOUND_POTION },
-		{ sinBI1 | sin68, "Î¨¥Ìä∏(7Ïùº)", "BI168", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI168", 0, SIN_SOUND_POTION },
+		// ¿Â∫∞ - ∫Ù∏µ µµøÏπÃ ∆Í √ﬂ∞°(7¿œ)
+		{ sinBI1 | sin65, "Terry(7Days)", "BI165", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI165", 0, SIN_SOUND_POTION },
+		{ sinBI1 | sin66, "Nepsys(7Days)", "BI166", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI166", 0, SIN_SOUND_POTION },
+		{ sinBI1 | sin67, "Io(7Days)", "BI167", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI167", 0, SIN_SOUND_POTION },
+		{ sinBI1 | sin68, "Mute(7Days)", "BI168", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI168", 0, SIN_SOUND_POTION },
 
 
-		// Ïû•Î≥Ñ - ÎπåÎßÅ ÎèÑÏö∞ÎØ∏ Ìé´ Ï∂îÍ∞Ä
-		{ sinBI1 | sin69, "ÌÖåÎ¶¨(1Ïùº)", "BI169", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI169", 0, SIN_SOUND_POTION },
-		{ sinBI1 | sin70, "ÎÑµÏãúÏä§(1Ïùº)", "BI170", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI170", 0, SIN_SOUND_POTION },
-		{ sinBI1 | sin71, "Ïù¥Ïò§(1Ïùº)", "BI171", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI171", 0, SIN_SOUND_POTION },
-		{ sinBI1 | sin72, "Î¨¥Ìä∏(1Ïùº)", "BI172", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI172", 0, SIN_SOUND_POTION },
+		// ¿Â∫∞ - ∫Ù∏µ µµøÏπÃ ∆Í √ﬂ∞°
+		{ sinBI1 | sin69, "Terry(1Day)", "BI169", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI169", 0, SIN_SOUND_POTION },
+		{ sinBI1 | sin70, "Nepsys(1Day)", "BI170", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI170", 0, SIN_SOUND_POTION },
+		{ sinBI1 | sin71, "Io(1Day)", "BI171", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI171", 0, SIN_SOUND_POTION },
+		{ sinBI1 | sin72, "Mute(1Day)", "BI172", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI172", 0, SIN_SOUND_POTION },
 
-		{ sinBI1 | sin73, "ÌÖåÎ¶¨(1ÏãúÍ∞Ñ)", "BI173", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI173", 0, SIN_SOUND_POTION },
-		{ sinBI1 | sin74, "ÎÑµÏãúÏä§(1ÏãúÍ∞Ñ)", "BI174", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI174", 0, SIN_SOUND_POTION },
-		{ sinBI1 | sin75, "Ïù¥Ïò§(1ÏãúÍ∞Ñ)", "BI175", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI175", 0, SIN_SOUND_POTION },
-		{ sinBI1 | sin76, "Î¨¥Ìä∏(1ÏãúÍ∞Ñ)", "BI176", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI176", 0, SIN_SOUND_POTION },
+		{ sinBI1 | sin73, "Terry(1 Hour)", "BI173", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI173", 0, SIN_SOUND_POTION },
+		{ sinBI1 | sin74, "Nepsys(1 Hour)", "BI174", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI174", 0, SIN_SOUND_POTION },
+		{ sinBI1 | sin75, "Io(1 Hour)", "BI175", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI175", 0, SIN_SOUND_POTION },
+		{ sinBI1 | sin76, "Mute(1 Hour)", "BI176", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI176", 0, SIN_SOUND_POTION },
 
-		// Ïû•Î≥Ñ - ÌîºÎãâÏä§Ìé´(1ÏãúÍ∞Ñ)
-		{ sinBI1 | sin77, "ÌîºÎãâÏä§Ìé´(1ÏãúÍ∞Ñ)", "BI177", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI177", 0, SIN_SOUND_POTION },
+		// ¿Â∫∞ - ««¥–Ω∫∆Í(1Ω√∞£)
+		{ sinBI1 | sin77, "Phoenix(1H)", "BI177", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI177", 0, SIN_SOUND_POTION },
 
-		// Ïû•Î≥Ñ - Ïç®Îìú ÏïÑÏù¥Ï¶à
-		{ sinBI1 | sin78, "Ïç®Îìú ÏïÑÏù¥Ï¶à(1ÏãúÍ∞Ñ)", "BI178", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI178", 0, SIN_SOUND_SHELTOM },
+		// ¿Â∫∞ - Ω·µÂ æ∆¿Ã¡Ó
+		{ sinBI1 | sin78, "Third Eyes(1H)", "BI178", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI178", 0, SIN_SOUND_SHELTOM },
 
-		// Ïû•Î≥Ñ - Í≤ΩÌóòÏπòÏ¶ùÍ∞ÄÌè¨ÏÖò(1ÏãúÍ∞Ñ)
-		{ sinBI1 | sin79, "Í≤ΩÌóòÏπòÏ¶ùÍ∞Ä Ìè¨ÏÖò(1ÏãúÍ∞Ñ)", "BI179", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI179", 0, SIN_SOUND_POTION },
+		// ¿Â∫∞ - ∞Ê«Ëƒ°¡ı∞°∆˜º«(1Ω√∞£)
+		{ sinBI1 | sin79, "EXPup Potion(1H)", "BI179", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI179", 0, SIN_SOUND_POTION },
 
-		// Ïû•Î≥Ñ - Í≤ΩÌóòÏπòÏ¶ùÍ∞Ä Ìè¨ÏÖò(100% 1ÏãúÍ∞Ñ)
-		{ sinBI1 | sin80, /* Í≤ΩÌóòÏπò 2Î∞∞ Ï¶ùÍ∞ÄÏïΩ(1ÏãúÍ∞Ñ) */ "\xB0\xE6\xC7\xE8\xC4\xA1\x20\x32\xB9\xE8\x20\xC1\xF5\xB0\xA1\xBE\xE0\x28\x31\xBD\xC3\xB0\xA3\x29", "BI180", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI180", 0, SIN_SOUND_POTION },
+		// ¿Â∫∞ - ∞Ê«Ëƒ°¡ı∞° ∆˜º«(100% 1Ω√∞£)
+		{ sinBI1 | sin80, /* ∞Ê«Ëƒ° 2πË ¡ı∞°æ‡(1Ω√∞£) */ "EXPup100% Potion(1H)", "BI180", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI180", 0, SIN_SOUND_POTION },
 
-		// Ïû•Î≥Ñ - Î±ÄÌîºÎ¶≠ Ïª§Ïä§Ìïè(1ÏãúÍ∞Ñ)
-		{ sinBI1 | sin81, "Î±ÄÌîºÎ¶≠ Ïª§Ïä§Ìïè(1ÏãúÍ∞Ñ)", "BI181", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI181", 0, SIN_SOUND_POTION },
+		// ¿Â∫∞ - πÏ««∏Ø ƒøΩ∫«Õ(1Ω√∞£)
+		{ sinBI1 | sin81, "Vampiric Cuspid(1H)", "BI181", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI181", 0, SIN_SOUND_POTION },
 
-		// Ïû•Î≥Ñ - ÎßàÎÇò Î¶¨Ï∞®Ïßï Ìè¨ÏÖò(1ÏãúÍ∞Ñ)
-		{ sinBI1 | sin82, /* ÎßàÎÇò Î¶¨Ï∞®Ïßï Ìè¨ÏÖò(1ÏãúÍ∞Ñ) */ "\xB8\xB6\xB3\xAA\x20\xB8\xAE\xC2\xF7\xC2\xA1\x20\xC6\xF7\xBC\xC7\x28\x31\xBD\xC3\xB0\xA3\x29", "BI182", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI182", 0, SIN_SOUND_POTION },
+		// ¿Â∫∞ - ∏∂≥™ ∏Æ¬˜¬° ∆˜º«(1Ω√∞£)
+		{ sinBI1 | sin82, /* ∏∂≥™ ∏Æ¬˜¬° ∆˜º«(1Ω√∞£) */ "Mana Recharging Potion(1H)", "BI182", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI182", 0, SIN_SOUND_POTION },
 
-		// Ïû•Î≥Ñ - ÎßàÎÇò Î¶¨ÎìÄÏä§(1ÏãúÍ∞Ñ)
-		{ sinBI1 | sin83, /* ÎßàÎÇò Î¶¨ÎìÄÏä§ Ìè¨ÏÖò(1ÏãúÍ∞Ñ) */ "\xB8\xB6\xB3\xAA\x20\xB8\xAE\xB5\xE0\xBD\xBA\x20\xC6\xF7\xBC\xC7\x28\x31\xBD\xC3\xB0\xA3\x29", "BI183", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI183", 0, SIN_SOUND_POTION },
+		// ¿Â∫∞ - ∏∂≥™ ∏Æµ‡Ω∫(1Ω√∞£)
+		{ sinBI1 | sin83, /* ∏∂≥™ ∏Æµ‡Ω∫ ∆˜º«(1Ω√∞£) */ "Mana Reduce Potion(1H)", "BI183", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI183", 0, SIN_SOUND_POTION },
 
-		// Ïû•Î≥Ñ - Í∑∏ÎùºÎπÑÌã∞ Ïä§ÌÅ¨Î°§
-		{ sinBI1 | sin84, "Í∑∏ÎùºÎπÑÌã∞ Ïä§ÌÜ§", "BI184", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI184", 0, SIN_SOUND_POTION },
+		// ¿Â∫∞ - ±◊∂Û∫Ò∆º Ω∫≈©∑—
+		{ sinBI1 | sin84, "Gravity Stone", "BI184", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI184", 0, SIN_SOUND_POTION },
 
-		// Ïû•Î≥Ñ - ÏäàÌçº ÏóêÏù¥Ïßï Ïä§ÌÜ§ 1.5
-		{ sinBI1 | sin85, "ÏäàÌéòÎ¶¨Ïñ¥ ÏΩîÌçºÏò§Ïñ¥", "BI185", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI185", 0, SIN_SOUND_SHELTOM },
+		// ¿Â∫∞ - Ω¥∆€ ø°¿Ã¬° Ω∫≈Ê 1.5
+		{ sinBI1 | sin85, "Superior CopperOre", "BI185", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI185", 0, SIN_SOUND_SHELTOM },
 
-		// Ïû•Î≥Ñ - Î±ÄÌîºÎ¶≠ Ïª§Ïä§Ìïè EX
-		{ sinBI1 | sin86, /* ÏäàÌçº Î±ÄÌîºÎ¶≠ Ïª§Ïä§Ìïè(1ÏãúÍ∞Ñ) */ "\xBD\xB4\xC6\xDB\x20\xB9\xEC\xC7\xC7\xB8\xAF\x20\xC4\xBF\xBD\xBA\xC7\xCD\x28\x31\xBD\xC3\xB0\xA3\x29", "BI186", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI186", 0, SIN_SOUND_POTION },
-		{ sinBI1 | sin87, /* ÏäàÌçº Î±ÄÌîºÎ¶≠ Ïª§Ïä§Ìïè(3ÏãúÍ∞Ñ) */ "\xBD\xB4\xC6\xDB\x20\xB9\xEC\xC7\xC7\xB8\xAF\x20\xC4\xBF\xBD\xBA\xC7\xCD\x28\x33\xBD\xC3\xB0\xA3\x29", "BI187", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI187", 0, SIN_SOUND_POTION },
-		{ sinBI1 | sin88, /* ÏäàÌçº Î±ÄÌîºÎ¶≠ Ïª§Ïä§Ìïè(1Ïùº) */ "\xBD\xB4\xC6\xDB\x20\xB9\xEC\xC7\xC7\xB8\xAF\x20\xC4\xBF\xBD\xBA\xC7\xCD\x28\x31\xC0\xCF\x29", "BI188", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI188", 0, SIN_SOUND_POTION },
+		// ¿Â∫∞ - πÏ««∏Ø ƒøΩ∫«Õ EX
+		{ sinBI1 | sin86, /* Ω¥∆€ πÏ««∏Ø ƒøΩ∫«Õ(1Ω√∞£) */ "Super Vampiric Cuspid(1H)", "BI186", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI186", 0, SIN_SOUND_POTION },
+		{ sinBI1 | sin87, /* Ω¥∆€ πÏ««∏Ø ƒøΩ∫«Õ(3Ω√∞£) */ "Super Vampiric Cuspid(3H)", "BI187", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI187", 0, SIN_SOUND_POTION },
+		{ sinBI1 | sin88, /* Ω¥∆€ πÏ««∏Ø ƒøΩ∫«Õ(1¿œ) */ "Super Vampiric Cuspid(1Day)", "BI188", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI188", 0, SIN_SOUND_POTION },
 
-		// ÏÑùÏßÄÏö© - ÎØπÏä§Ï≥ê Î¶¨ÏÖã Ïä§ÌÜ§
-		{ sinBI1 | sin89, "ÎØπÏä§Ï≥ê Î¶¨ÏÖã Ïä§ÌÜ§", "BI189", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI189", 0, SIN_SOUND_SHELTOM },
+		// ºÆ¡ˆøÎ - πÕΩ∫√ƒ ∏Æº¬ Ω∫≈Ê
+		{ sinBI1 | sin89, "Mixture Reset Stone", "BI189", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI189", 0, SIN_SOUND_SHELTOM },
 
-		// Î∞ïÏû¨Ïõê - Î¶¨Ïä§Ìéô Ïä§ÌÜ§
-		{ sinBI1 | sin90, "Î¶¨Ïä§Ìéô Ïä§ÌÜ§", "BI190", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI190", 0, SIN_SOUND_POTION },
+		// π⁄¿Áø¯ - ∏ÆΩ∫∆Â Ω∫≈Ê
+		{ sinBI1 | sin90, "RespecStone", "BI190", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI190", 0, SIN_SOUND_POTION },
 
-		// Î∞ïÏû¨Ïõê - Í∑ºÎ†• Î¶¨ÎìÄÏä§ Ìè∞ÏÖò(1Ïùº, 7Ïùº)
-		{ sinBI1 | sin91, "Í∑ºÎ†• Î¶¨ÎìÄÏä§ Ìè¨ÏÖò(1Ïùº)", "BI191", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI191", 0, SIN_SOUND_POTION },
-		{ sinBI1 | sin92, "Í∑ºÎ†• Î¶¨ÎìÄÏä§ Ìè¨ÏÖò(7Ïùº)", "BI192", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI192", 0, SIN_SOUND_POTION },
+		// π⁄¿Áø¯ - ±Ÿ∑¬ ∏Æµ‡Ω∫ ∆˘º«(1¿œ, 7¿œ)
+		{ sinBI1 | sin91, "Stamina Reduce Potion(1Day)", "BI191", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI191", 0, SIN_SOUND_POTION },
+		{ sinBI1 | sin92, "Stamina Reduce Potion(7Day)", "BI192", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI192", 0, SIN_SOUND_POTION },
 
-		// ÏÑùÏßÄÏö© - ÌïÑÎìú ÏΩîÏñ¥
-		{ sinBI1 | sin93, "ÌïÑÎìú ÏΩîÏñ¥(1Ïùº)", "BI193", ITEMSIZE * 2, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI193", 0, SIN_SOUND_SHELTOM },
-		{ sinBI1 | sin94, "ÌïÑÎìú ÏΩîÏñ¥(7Ïùº)", "BI194", ITEMSIZE * 2, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI194", 0, SIN_SOUND_SHELTOM },
+		// ºÆ¡ˆøÎ - « µÂ ƒ⁄æÓ
+		{ sinBI1 | sin93, "Field Core(1 Day)", "BI193", ITEMSIZE * 2, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI193", 0, SIN_SOUND_SHELTOM },
+		{ sinBI1 | sin94, "Field Core(7 Days)", "BI194", ITEMSIZE * 2, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI194", 0, SIN_SOUND_SHELTOM },
 // sinBI2
 
 
 
-		//========= Ìå®ÌÇ§ÏßÄ Ï∫êÏâ¨ ÏïÑÏù¥ÌÖú============ÏÑ±Í∑ºÏ∂îÍ∞Ä060515=====================================================================
+		//========= ∆–≈∞¡ˆ ƒ≥Ω¨ æ∆¿Ã≈€============º∫±Ÿ√ﬂ∞°060515=====================================================================
 
-		{ sinBI2 | sin01, "Bronze Package(3ÏãúÍ∞Ñ)", "BI201", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI201", 0, SIN_SOUND_SHELTOM },
-		{ sinBI2 | sin02, "Bronze Package(1Ïùº)", "BI202", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI202", 0, SIN_SOUND_SHELTOM },
-		{ sinBI2 | sin03, "Bronze Package(7Ïùº)", "BI203", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI203", 0, SIN_SOUND_SHELTOM },
-		{ sinBI2 | sin04, "Bronze Package(30Ïùº)", "BI204", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI204", 0, SIN_SOUND_SHELTOM },
+		{ sinBI2 | sin01, "Bronze Package(3H)", "BI201", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI201", 0, SIN_SOUND_SHELTOM },
+		{ sinBI2 | sin02, "Bronze Package(1Day)", "BI202", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI202", 0, SIN_SOUND_SHELTOM },
+		{ sinBI2 | sin03, "Bronze Package(7Day)", "BI203", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI203", 0, SIN_SOUND_SHELTOM },
+		{ sinBI2 | sin04, "Bronze Package(30Day)", "BI204", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI204", 0, SIN_SOUND_SHELTOM },
 
-		{ sinBI2 | sin05, "Siver Package(3ÏãúÍ∞Ñ)", "BI205", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI205", 0, SIN_SOUND_SHELTOM },
-		{ sinBI2 | sin06, "Siver Package(1Ïùº)", "BI206", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI206", 0, SIN_SOUND_SHELTOM },
-		{ sinBI2 | sin07, "Siver Package(7Ïùº)", "BI207", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI207", 0, SIN_SOUND_SHELTOM },
-		{ sinBI2 | sin08, "Siver Package(30Ïùº)", "BI208", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI208", 0, SIN_SOUND_SHELTOM },
+		{ sinBI2 | sin05, "Silver Package(3H)", "BI205", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI205", 0, SIN_SOUND_SHELTOM },
+		{ sinBI2 | sin06, "Silver Package(1Day)", "BI206", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI206", 0, SIN_SOUND_SHELTOM },
+		{ sinBI2 | sin07, "Silver Package(7Day)", "BI207", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI207", 0, SIN_SOUND_SHELTOM },
+		{ sinBI2 | sin08, "Silver Package(30Day)", "BI208", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI208", 0, SIN_SOUND_SHELTOM },
 
-		{ sinBI2 | sin09, "Gold Package(3ÏãúÍ∞Ñ)", "BI209", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI209", 0, SIN_SOUND_SHELTOM },
-		{ sinBI2 | sin10, "Gold Package(1Ïùº)", "BI210", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI210", 0, SIN_SOUND_SHELTOM },
-		{ sinBI2 | sin11, "Gold Package(7Ïùº)", "BI211", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI211", 0, SIN_SOUND_SHELTOM },
-		{ sinBI2 | sin12, "Gold Package(30Ïùº)", "BI212", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI212", 0, SIN_SOUND_SHELTOM },
+		{ sinBI2 | sin09, "Gold Package(3H)", "BI209", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI209", 0, SIN_SOUND_SHELTOM },
+		{ sinBI2 | sin10, "Gold Package(1Day)", "BI210", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI210", 0, SIN_SOUND_SHELTOM },
+		{ sinBI2 | sin11, "Gold Package(7Day)", "BI211", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI211", 0, SIN_SOUND_SHELTOM },
+		{ sinBI2 | sin12, "Gold Package(30Day)", "BI212", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI212", 0, SIN_SOUND_SHELTOM },
 
-		//===========2Ï∞® Ìó§Ïñ¥ Ìè¨ÏÖò ================ÏÑ±Í∑ºÏ∂îÍ∞Ä060524 ========================================================================
+		//===========2¬˜ «ÏæÓ ∆˜º« ================º∫±Ÿ√ﬂ∞°060524 ========================================================================
 
-		{ sinBI2 | sin13, "Ìó§Ïñ¥Ìã¥Ìä∏ Ìè¨ÏÖò(DÌòï)", "BI213", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI213", 0, SIN_SOUND_POTION },
-		{ sinBI2 | sin14, "Ìó§Ïñ¥Ìã¥Ìä∏ Ìè¨ÏÖò(EÌòï)", "BI214", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI214", 0, SIN_SOUND_POTION },
-		{ sinBI2 | sin15, "Ìó§Ïñ¥Ìã¥Ìä∏ Ìè¨ÏÖò(FÌòï)", "BI215", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI215", 0, SIN_SOUND_POTION },
-		{ sinBI2 | sin16, "Ìó§Ïñ¥Ìã¥Ìä∏ Ìè¨ÏÖò(GÌòï)", "BI216", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI216", 0, SIN_SOUND_POTION },
-		{ sinBI2 | sin17, "Ìó§Ïñ¥Ìã¥Ìä∏ Ìè¨ÏÖò(HÌòï)", "BI217", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI217", 0, SIN_SOUND_POTION },
+		{ sinBI2 | sin13, "Hairtint Potion(D)", "BI213", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI213", 0, SIN_SOUND_POTION },
+		{ sinBI2 | sin14, "Hairtint Potion(E)", "BI214", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI214", 0, SIN_SOUND_POTION },
+		{ sinBI2 | sin15, "Hairtint Potion(F)", "BI215", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI215", 0, SIN_SOUND_POTION },
+		{ sinBI2 | sin16, "Hairtint Potion(G)", "BI216", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI216", 0, SIN_SOUND_POTION },
+		{ sinBI2 | sin17, "Hairtint Potion(H)", "BI217", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI217", 0, SIN_SOUND_POTION },
 
-		//===========3Ï∞® Ìó§Ïñ¥ Ìè¨ÏÖò ================ÏÑ±Í∑ºÏ∂îÍ∞Ä060809 ========================================================================
+		//===========3¬˜ «ÏæÓ ∆˜º« ================º∫±Ÿ√ﬂ∞°060809 ========================================================================
 
-		{ sinBI2 | sin18, "Ìó§Ïñ¥Ìã¥Ìä∏ Ìè¨ÏÖò(IÌòï)", "BI218", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI218", 0, SIN_SOUND_POTION },
-		{ sinBI2 | sin19, "Ìó§Ïñ¥Ìã¥Ìä∏ Ìè¨ÏÖò(JÌòï)", "BI219", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI219", 0, SIN_SOUND_POTION },
-		{ sinBI2 | sin20, "Ìó§Ïñ¥Ìã¥Ìä∏ Ìè¨ÏÖò(KÌòï)", "BI220", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI220", 0, SIN_SOUND_POTION },
-		{ sinBI2 | sin21, "Ìó§Ïñ¥Ìã¥Ìä∏ Ìè¨ÏÖò(LÌòï)", "BI221", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI221", 0, SIN_SOUND_POTION },
-		{ sinBI2 | sin22, "Ìó§Ïñ¥Ìã¥Ìä∏ Ìè¨ÏÖò(MÌòï)", "BI222", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI222", 0, SIN_SOUND_POTION },
-		// pluto Ï∂îÍ∞Ä Ï∫êÏâ¨ ÏïÑÏù¥ÌÖú
-		{ sinBI2 | sin23, "Superior Package(3ÏãúÍ∞Ñ)", "BI223", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI223", 0, SIN_SOUND_SHELTOM },
-		{ sinBI2 | sin24, "Superior Package(1Ïùº)", "BI224", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI224", 0, SIN_SOUND_SHELTOM },
-		{ sinBI2 | sin25, "Superior Package(7Ïùº)", "BI225", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI225", 0, SIN_SOUND_SHELTOM },
+		{ sinBI2 | sin18, "Hairtint Potion(I)", "BI218", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI218", 0, SIN_SOUND_POTION },
+		{ sinBI2 | sin19, "Hairtint Potion(J)", "BI219", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI219", 0, SIN_SOUND_POTION },
+		{ sinBI2 | sin20, "Hairtint Potion(K)", "BI220", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI220", 0, SIN_SOUND_POTION },
+		{ sinBI2 | sin21, "Hairtint Potion(L)", "BI221", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI221", 0, SIN_SOUND_POTION },
+		{ sinBI2 | sin22, "Hairtint Potion(M)", "BI222", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI222", 0, SIN_SOUND_POTION },
+		// pluto √ﬂ∞° ƒ≥Ω¨ æ∆¿Ã≈€
+		{ sinBI2 | sin23, "Superior Package(3H)", "BI223", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI223", 0, SIN_SOUND_SHELTOM },
+		{ sinBI2 | sin24, "Superior Package(1Day)", "BI224", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI224", 0, SIN_SOUND_SHELTOM },
+		{ sinBI2 | sin25, "Superior Package(7Day)", "BI225", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI225", 0, SIN_SOUND_SHELTOM },
 
-		{ sinBI2 | sin26, "Bronze Package2(3ÏãúÍ∞Ñ)", "BI226", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI226", 0, SIN_SOUND_SHELTOM },
-		{ sinBI2 | sin27, "Bronze Package2(1Ïùº)", "BI227", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI227", 0, SIN_SOUND_SHELTOM },
-		{ sinBI2 | sin28, "Bronze Package2(7Ïùº)", "BI228", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI228", 0, SIN_SOUND_SHELTOM },
+		{ sinBI2 | sin26, "Superior Chest (30d)", "BI226", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI226", 0, SIN_SOUND_SHELTOM },
+		{ sinBI2 | sin27, "Bronze Package2(1 Day)", "BI227", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI227", 0, SIN_SOUND_SHELTOM },
+		{ sinBI2 | sin28, "Bronze Package2(7 Days)", "BI228", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI228", 0, SIN_SOUND_SHELTOM },
 
-		{ sinBI2 | sin29, "Siver Package2(3ÏãúÍ∞Ñ)", "BI229", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI229", 0, SIN_SOUND_SHELTOM },
-		{ sinBI2 | sin30, "Siver Package2(1Ïùº)", "BI230", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI230", 0, SIN_SOUND_SHELTOM },
-		{ sinBI2 | sin31, "Siver Package2(7Ïùº)", "BI231", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI231", 0, SIN_SOUND_SHELTOM },
+		{ sinBI2 | sin29, "Silver Package2(3 Hours)", "BI229", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI229", 0, SIN_SOUND_SHELTOM },
+		{ sinBI2 | sin30, "Silver Package2(1 Day)", "BI230", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI230", 0, SIN_SOUND_SHELTOM },
+		{ sinBI2 | sin31, "Silver Package2(7 Days)", "BI231", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI231", 0, SIN_SOUND_SHELTOM },
 
-		{ sinBI2 | sin32, "Gold Package2(3ÏãúÍ∞Ñ)", "BI232", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI232", 0, SIN_SOUND_SHELTOM },
-		{ sinBI2 | sin33, "Gold Package2(1Ïùº)", "BI233", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI233", 0, SIN_SOUND_SHELTOM },
-		{ sinBI2 | sin34, "Gold Package2(7Ïùº)", "BI234", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI234", 0, SIN_SOUND_SHELTOM },
+		{ sinBI2 | sin32, "Gold Package2(3 Hours)", "BI232", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI232", 0, SIN_SOUND_SHELTOM },
+		{ sinBI2 | sin33, "Gold Package2(1 Day)", "BI233", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI233", 0, SIN_SOUND_SHELTOM },
+		{ sinBI2 | sin34, "Gold Package2(7 Days)", "BI234", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI234", 0, SIN_SOUND_SHELTOM },
 
-		{ sinBI2 | sin35, "Superior Package2(3ÏãúÍ∞Ñ)", "BI235", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI235", 0, SIN_SOUND_SHELTOM },
-		{ sinBI2 | sin36, "Superior Package2(1Ïùº)", "BI236", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI236", 0, SIN_SOUND_SHELTOM },
-		{ sinBI2 | sin37, "Superior Package2(7Ïùº)", "BI237", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI237", 0, SIN_SOUND_SHELTOM },
+		{ sinBI2 | sin35, "Superior Package2(3 Hours)", "BI235", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI235", 0, SIN_SOUND_SHELTOM },
+		{ sinBI2 | sin36, "Superior Package2(1 Day)", "BI236", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI236", 0, SIN_SOUND_SHELTOM },
+		{ sinBI2 | sin37, "Superior Package2(7 Days)", "BI237", ITEMSIZE * 1, ITEMSIZE * 1, "Premium", ITEM_CLASS_ECORE, "BI237", 0, SIN_SOUND_SHELTOM },
 
 };
 }

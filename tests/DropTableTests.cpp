@@ -31,7 +31,7 @@ const std::string GOLD_ON_DEATH = "*\xB0\xF1\xB5\xE5";
 const std::string PLUS_ITEM = "*\xC3\xDF\xB0\xA1\xBE\xC6\xC0\xCC\xC5\xDB";
 
 // A drop line keeps its whole weight among the items the catalogue knows; a line none of whose items it knows weighs
-// nothing instead of an invisible chance of nothing. *골드 is gold on death on top of the table.
+// nothing instead of an invisible chance of nothing. *gold (*goldeu) is gold on death on top of the table.
 void TestDropWeights()
 {
 	char file[] = "drop-weights.inf";
