@@ -215,14 +215,13 @@ if(TARGET PristonServer)
     add_test(NAME combat-rules COMMAND PristonServerItemUseTests --combat-rules)
     set_tests_properties(combat-rules PROPERTIES
         WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)
-    find_package(Python3 COMPONENTS Interpreter QUIET)
-    if(TARGET PristonBalanceModel AND Python3_Interpreter_FOUND)
-        add_test(NAME balance-model COMMAND "${Python3_EXECUTABLE}"
+    if(TARGET PristonBalanceModel)
+        add_test(NAME balance-model COMMAND "${PRISTON_TEST_PYTHON}"
             "${PROJECT_SOURCE_DIR}/tools/tests/test_balance_model.py" "$<TARGET_FILE:PristonBalanceModel>")
         set_tests_properties(balance-model PROPERTIES WORKING_DIRECTORY "${PRISTON_TEST_SERVER_DIR}" TIMEOUT 120)
     endif()
-    if(TARGET PristonFieldSpawns AND Python3_Interpreter_FOUND)
-        add_test(NAME field-spawns COMMAND "${Python3_EXECUTABLE}"
+    if(TARGET PristonFieldSpawns)
+        add_test(NAME field-spawns COMMAND "${PRISTON_TEST_PYTHON}"
             "${PROJECT_SOURCE_DIR}/tools/tests/test_field_spawns.py" "$<TARGET_FILE:PristonFieldSpawns>")
         set_tests_properties(field-spawns PROPERTIES WORKING_DIRECTORY "${PRISTON_TEST_SERVER_DIR}" TIMEOUT 300)
     endif()

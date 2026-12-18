@@ -13,30 +13,28 @@ add_test(NAME glb-export COMMAND PristonGlbExportTests)
 # Original content converted by the authoring tool must re-import without loss
 # of gameplay data; the limits are the source animation's own shear.
 set(original_client_dir "${PRISTON_TEST_CLIENT_DIR}")
-if(EXISTS "${original_client_dir}/char/monster/Acero/Acero.inx" AND
-   EXISTS "${original_client_dir}/Field/Ricarten/village-2.smd" AND
-   EXISTS "${original_client_dir}/char/npc/Ahin/Ahin.inx")
-    add_test(NAME glb-export-original-armor-rig COMMAND PristonGlbExportTests "${original_client_dir}")
-    set_tests_properties(glb-export-original-armor-rig PROPERTIES TIMEOUT 600)
-    set(glb_export_output "${CMAKE_CURRENT_BINARY_DIR}/glb-export")
-    file(MAKE_DIRECTORY "${glb_export_output}")
-    foreach(conversion
-            "monster|char/monster/Acero/Acero.inx|2.0|"
-            "npc|char/npc/Ahin/Ahin.inx|0.5|"
-            "stage|Field/Ricarten/village-2.smd|0.001|--stage"
-            "stage-object|Field/Ricarten/v-ani01.smd|0.25|--stage-object"
-            "armor|char/tmABCD/A001.inx|0.05|--no-animation")
-        string(REPLACE "|" ";" fields "${conversion}")
-        list(GET fields 0 name)
-        list(GET fields 1 input)
-        list(GET fields 2 limit)
-        list(GET fields 3 mode)
-        add_test(NAME glb-export-original-${name}
-            COMMAND PristonGlbExport "${original_client_dir}/${input}" --content-root "${original_client_dir}" ${mode}
-                --output "${glb_export_output}/${name}.glb" --check ${limit})
-        set_tests_properties(glb-export-original-${name} PROPERTIES TIMEOUT 300)
-    endforeach()
-endif()
+add_test(NAME glb-export-original-armor-rig COMMAND PristonGlbExportTests "${original_client_dir}")
+set_tests_properties(glb-export-original-armor-rig PROPERTIES TIMEOUT 600 REQUIRED_FILES
+    "${original_client_dir}/char/monster/Acero/Acero.inx;${original_client_dir}/Field/Ricarten/village-2.smd;${original_client_dir}/char/npc/Ahin/Ahin.inx")
+set(glb_export_output "${CMAKE_CURRENT_BINARY_DIR}/glb-export")
+file(MAKE_DIRECTORY "${glb_export_output}")
+foreach(conversion
+        "monster|char/monster/Acero/Acero.inx|2.0|"
+        "npc|char/npc/Ahin/Ahin.inx|0.5|"
+        "stage|Field/Ricarten/village-2.smd|0.001|--stage"
+        "stage-object|Field/Ricarten/v-ani01.smd|0.25|--stage-object"
+        "armor|char/tmABCD/A001.inx|0.05|--no-animation")
+    string(REPLACE "|" ";" fields "${conversion}")
+    list(GET fields 0 name)
+    list(GET fields 1 input)
+    list(GET fields 2 limit)
+    list(GET fields 3 mode)
+    add_test(NAME glb-export-original-${name}
+        COMMAND PristonGlbExport "${original_client_dir}/${input}" --content-root "${original_client_dir}" ${mode}
+            --output "${glb_export_output}/${name}.glb" --check ${limit})
+    set_tests_properties(glb-export-original-${name} PROPERTIES TIMEOUT 300
+        REQUIRED_FILES "${original_client_dir}/${input}")
+endforeach()
 
 add_executable(PristonFixedPointTests "${PROJECT_SOURCE_DIR}/tests/FixedPointTests.cpp")
 target_link_libraries(PristonFixedPointTests PRIVATE PristonEngineCore)
@@ -63,14 +61,11 @@ add_test(NAME file-write-queue COMMAND PristonFileWriteQueueTests)
 set_tests_properties(file-write-queue PROPERTIES WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets")
 
 set(hq_fixture_dir "${PROJECT_SOURCE_DIR}/tests/assets_test/HQ")
-if(EXISTS "${hq_fixture_dir}/glb/base_basic_pbr.glb" AND
-   EXISTS "${hq_fixture_dir}/glb/base_basic_shaded.glb" AND
-   EXISTS "${hq_fixture_dir}/animated/Meshy_AI_Frostfang_Orc_Shaman_Stand_Talking_Angry.glb")
-    add_executable(PristonHqAssetTests "${PROJECT_SOURCE_DIR}/tests/HqAssetTests.cpp")
-    target_link_libraries(PristonHqAssetTests PRIVATE PristonEngine)
-    add_test(NAME hq-assets COMMAND PristonHqAssetTests "${hq_fixture_dir}")
-    set_tests_properties(hq-assets PROPERTIES TIMEOUT 120)
-endif()
+add_executable(PristonHqAssetTests "${PROJECT_SOURCE_DIR}/tests/HqAssetTests.cpp")
+target_link_libraries(PristonHqAssetTests PRIVATE PristonEngine)
+add_test(NAME hq-assets COMMAND PristonHqAssetTests "${hq_fixture_dir}")
+set_tests_properties(hq-assets PROPERTIES TIMEOUT 120 REQUIRED_FILES
+    "${hq_fixture_dir}/glb/base_basic_pbr.glb;${hq_fixture_dir}/glb/base_basic_shaded.glb;${hq_fixture_dir}/animated/Meshy_AI_Frostfang_Orc_Shaman_Stand_Talking_Angry.glb")
 
 add_executable(PristonSdlSubsystemLifetimeTests "${PROJECT_SOURCE_DIR}/tests/SdlSubsystemLifetimeTests.cpp")
 target_compile_definitions(PristonSdlSubsystemLifetimeTests PRIVATE SDL_MAIN_HANDLED=1)
@@ -107,23 +102,21 @@ target_include_directories(PristonImageDecodeTests PRIVATE "${PROJECT_SOURCE_DIR
 target_compile_features(PristonImageDecodeTests PRIVATE cxx_std_17)
 add_test(NAME image-decode COMMAND PristonImageDecodeTests)
 set(thorn_crawler_dir "${PRISTON_TEST_SERVER_DIR}/char/monster/Monthorncrowler")
-if(EXISTS "${thorn_crawler_dir}/Monthorncrowler.inx" AND
-   EXISTS "${thorn_crawler_dir}/monthorncrowler.smd" AND
-   EXISTS "${thorn_crawler_dir}/monthorncrowler.smb")
-    add_test(NAME thorn-crawler-assets COMMAND PristonModelGroupBoundaryTests "${thorn_crawler_dir}")
-endif()
+add_test(NAME thorn-crawler-assets COMMAND PristonModelGroupBoundaryTests "${thorn_crawler_dir}")
+set_tests_properties(thorn-crawler-assets PROPERTIES REQUIRED_FILES
+    "${thorn_crawler_dir}/Monthorncrowler.inx;${thorn_crawler_dir}/monthorncrowler.smd;${thorn_crawler_dir}/monthorncrowler.smb")
 set(dailyquest_dir "${PRISTON_TEST_SERVER_DIR}/char/npc/dailyquest")
-if(EXISTS "${dailyquest_dir}/dailymodel.smd" AND EXISTS "${dailyquest_dir}/dailymodel.smb")
-    add_test(NAME dailyquest-model COMMAND PristonModelGroupBoundaryTests --dailyquest "${dailyquest_dir}")
-endif()
+add_test(NAME dailyquest-model COMMAND PristonModelGroupBoundaryTests --dailyquest "${dailyquest_dir}")
+set_tests_properties(dailyquest-model PROPERTIES REQUIRED_FILES
+    "${dailyquest_dir}/dailymodel.smd;${dailyquest_dir}/dailymodel.smb")
 set(talk_index_dir "${PRISTON_TEST_SERVER_DIR}/char/npc/TN-003")
-if(EXISTS "${talk_index_dir}/TN-003.inx" AND EXISTS "${talk_index_dir}/TN-003f.inx")
-    add_test(NAME npc-talk-index COMMAND PristonModelGroupBoundaryTests --talk-index "${talk_index_dir}")
-endif()
+add_test(NAME npc-talk-index COMMAND PristonModelGroupBoundaryTests --talk-index "${talk_index_dir}")
+set_tests_properties(npc-talk-index PROPERTIES REQUIRED_FILES
+    "${talk_index_dir}/TN-003.inx;${talk_index_dir}/TN-003f.inx")
 set(wolverine_dir "${PRISTON_TEST_SERVER_DIR}/char/monster/MonWolverin")
-if(EXISTS "${wolverine_dir}/wolverin.smd" AND EXISTS "${wolverine_dir}/wolverin.smb")
-    add_test(NAME wolverine-assets COMMAND PristonModelGroupBoundaryTests --wolverine "${wolverine_dir}")
-endif()
+add_test(NAME wolverine-assets COMMAND PristonModelGroupBoundaryTests --wolverine "${wolverine_dir}")
+set_tests_properties(wolverine-assets PROPERTIES REQUIRED_FILES
+    "${wolverine_dir}/wolverin.smd;${wolverine_dir}/wolverin.smb")
 
 add_executable(PristonLegacyAseMemoryTests "${PROJECT_SOURCE_DIR}/tests/LegacyAseMemoryTests.cpp")
 target_link_libraries(PristonLegacyAseMemoryTests PRIVATE

@@ -150,7 +150,7 @@ same rule (below).
 
 The server's rules for a table are in [drops-and-loot.md](drops-and-loot.md); the tool reads a table the same way
 (codes outside the item catalogue, `sItem[]` in `src/game/items/catalog/*.cpp`, are left out, and a line of unknown
-codes weighs nothing).
+codes weighs nothing). Catalogue entries with a comment before the name (eleven in `SpecialItems.cpp`) are read too.
 
 **Repairs** come first, so a table says what it was written to say: `*아이템 카운터 n` (a space, which made the line an
 item line and left the monster without rolls) becomes `*아이템카운터 n`; a line `*아이템 w min max` gets the `돈` it lacked;

@@ -38,7 +38,7 @@ instructions**. The authoritative build inputs are:
 | PRISTON_ENABLE_PROJECTED_PROFILING | OFF | Compile optional per-call ProjectedGeometry timing hooks into PristonEngine; runtime capture additionally requires the DevFrameMetrics and DevProjectedMetrics ptReg.rgx keys. Keep OFF for representative FPS measurements. |
 | PRISTON_ENABLE_LEGACY_VOICE_CHAT | OFF | Optional vrun.dat Win32 integration; enabling on non-Windows fails |
 | BUILD_TESTING | CTest default ON | Enables registered test targets; individual guards still apply |
-| PRISTON_BUILD_GAMEPLAY_TESTS | OFF | Optional gameplay regression hosts; requires the client target, and adds a server-role host when the server target is enabled |
+| PRISTON_BUILD_GAMEPLAY_TESTS | OFF (ON in the windows-vulkan and linux-vulkan presets) | Gameplay regression hosts; requires the client target, and adds a server-role host when the server target is enabled |
 
 Turning off the client does not remove all graphics/media dependencies:
 PristonEngine is still defined, both roles share source lists, and the server
@@ -302,10 +302,16 @@ tracked dependencies or reproducible test fixtures.
 ### Tests and evidence limits
 
 Tests are registered across the root and included CMake modules. Some root
-tests are guarded by BUILD_TESTING AND NOT WIN32; real model fixtures are
-registered only when their assets exist. Memory/render/gameplay modules have
-additional conditions. Use ctest --test-dir <dir> -N to inspect a configured
-graph before selecting test names.
+tests are guarded by BUILD_TESTING AND NOT WIN32, and the gameplay hosts by
+PRISTON_BUILD_GAMEPLAY_TESTS (on in the client presets). A test never depends on
+its fixture for being registered: the files it opens are its `REQUIRED_FILES`,
+so without them CTest reports it as not run, a failure; and the Python tests run
+`PRISTON_TEST_PYTHON`, a missing interpreter's placeholder when Python is not
+found, so they fail the same way. `test-registration`
+(`tests/TestRegistrationTests.cmake`) fails on a registration conditioned on a
+file existing or on Python being found, and on a client preset without the
+gameplay tests. Use ctest --test-dir <dir> -N to inspect a configured graph
+before selecting test names.
 
 Tests never read or write `bin/`. Content-dependent tests use
 `tests/assets_test/Client` and `tests/assets_test/Server` (git-ignored,
@@ -316,11 +322,10 @@ folder is the only store of these originals, so tests open them read-only
 `python tools/sync_test_assets.py` adds the files a test needs and the folder
 lacks, from `bin/Client` and `bin/Server` (including the models of the
 monsters killed summoners call, from `bin/Server/char`); it never deletes or
-overwrites a fixture, and `--list` prints what it would add. Configure again
-after adding fixtures so fixture-gated tests register.
+overwrites a fixture, and `--list` prints what it would add.
 
 Do not report source-inventory or shader-embedding checks as gameplay coverage,
-and do not report a fixture-gated test as passed merely because it was absent.
+and do not report a test as passed when it was not run.
 A stale prebuilt test executable does not prove a new source change compiled.
 
 ## Retained original Win32 build reference — inactive

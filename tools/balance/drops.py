@@ -62,7 +62,7 @@ class Item:
 def catalogue_codes(repository: Path) -> set[str]:
     """The codes of the client's item catalogue (`sItem[]`), the only ones the server's drop tables resolve."""
     codes = set()
-    entry = re.compile(r'\{\s*sin\w+\s*\|\s*sin\w+\s*,\s*"[^"]*"\s*,\s*"([A-Za-z0-9]+)"')
+    entry = re.compile(r'\{\s*sin\w+\s*\|\s*sin\w+\s*,\s*(?:/\*.*?\*/\s*)*"[^"]*"\s*,\s*"([A-Za-z0-9]+)"')
     for source in (repository / "src" / "game" / "items" / "catalog").glob("*.cpp"):
         codes |= {match.group(1).lower() for match in entry.finditer(source.read_text(encoding="utf-8", errors="replace"))}
     return codes

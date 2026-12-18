@@ -32,14 +32,14 @@ if(TARGET PristonSdlHost)
     target_link_libraries(PristonEffectsRenderingBenchmark PRIVATE PristonSdlHost)
 endif()
 
-if(EXISTS "${PROJECT_SOURCE_DIR}/tests/assets_test/HQ/glb/base_basic_pbr.glb" AND
-   EXISTS "${PROJECT_SOURCE_DIR}/tests/assets_test/HQ/animated/Meshy_AI_Frostfang_Orc_Shaman_Stand_Talking_Angry.glb")
-    add_test(NAME hq-texture-upload COMMAND PristonAssetTextureTests "${PROJECT_SOURCE_DIR}/tests/assets_test/HQ")
-    set_tests_properties(hq-texture-upload PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120 LABELS gpu)
-    add_test(NAME hq-rendering COMMAND PristonAssetRenderingTests "${PROJECT_SOURCE_DIR}/tests/assets_test/HQ"
-        "${PROJECT_BINARY_DIR}/hq-captures")
-    set_tests_properties(hq-rendering PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120 LABELS gpu)
-endif()
+set(hq_render_fixtures
+    "${PROJECT_SOURCE_DIR}/tests/assets_test/HQ/glb/base_basic_pbr.glb"
+    "${PROJECT_SOURCE_DIR}/tests/assets_test/HQ/animated/Meshy_AI_Frostfang_Orc_Shaman_Stand_Talking_Angry.glb")
+add_test(NAME hq-texture-upload COMMAND PristonAssetTextureTests "${PROJECT_SOURCE_DIR}/tests/assets_test/HQ")
+add_test(NAME hq-rendering COMMAND PristonAssetRenderingTests "${PROJECT_SOURCE_DIR}/tests/assets_test/HQ"
+    "${PROJECT_BINARY_DIR}/hq-captures")
+set_tests_properties(hq-texture-upload hq-rendering PROPERTIES
+    SKIP_RETURN_CODE 77 TIMEOUT 120 LABELS gpu REQUIRED_FILES "${hq_render_fixtures}")
 
 add_executable(PristonFixedMatrixTests "${PROJECT_SOURCE_DIR}/tests/FixedMatrixTests.cpp")
 target_link_libraries(PristonFixedMatrixTests PRIVATE PristonEngine)
@@ -167,13 +167,14 @@ if(TARGET PristonSdlHost)
     target_link_libraries(PristonNativeRenderContractsTests PRIVATE PristonSdlHost)
 endif()
 add_test(NAME native-render-contracts COMMAND PristonNativeRenderContractsTests)
-if(EXISTS "${PRISTON_TEST_CLIENT_DIR}/image/Sinimage/Items/Defense/itda304.bmp" AND
-   EXISTS "${PRISTON_TEST_CLIENT_DIR}/image/Sinimage/Items/Defense/itda301.bmp")
-    add_test(NAME item-image-alpha COMMAND PristonNativeRenderContractsTests
-        "${PRISTON_TEST_CLIENT_DIR}/image/Sinimage/Items/Defense")
-endif()
+add_test(NAME item-image-alpha COMMAND PristonNativeRenderContractsTests
+    "${PRISTON_TEST_CLIENT_DIR}/image/Sinimage/Items/Defense")
+set_tests_properties(item-image-alpha PROPERTIES REQUIRED_FILES
+    "${PRISTON_TEST_CLIENT_DIR}/image/Sinimage/Items/Defense/itda304.bmp;${PRISTON_TEST_CLIENT_DIR}/image/Sinimage/Items/Defense/itda301.bmp")
 add_test(NAME render-api-boundary COMMAND "${CMAKE_COMMAND}"
     "-DSOURCE_ROOT=${PROJECT_SOURCE_DIR}" -P "${PROJECT_SOURCE_DIR}/tests/RenderApiBoundaryTests.cmake")
+add_test(NAME test-registration COMMAND "${CMAKE_COMMAND}"
+    "-DSOURCE_ROOT=${PROJECT_SOURCE_DIR}" -P "${PROJECT_SOURCE_DIR}/tests/TestRegistrationTests.cmake")
 
 add_executable(PristonActorAttachmentTests "${PROJECT_SOURCE_DIR}/tests/ActorAttachmentTests.cpp")
 target_link_libraries(PristonActorAttachmentTests PRIVATE PristonEngine)
@@ -188,12 +189,9 @@ target_link_libraries(PristonVulkanShadowReceiverTests PRIVATE PristonEngine)
 if(TARGET PristonSdlHost)
     target_link_libraries(PristonVulkanShadowReceiverTests PRIVATE PristonSdlHost)
 endif()
-if(EXISTS "${PRISTON_TEST_CLIENT_DIR}/image/glow01.bmp" AND EXISTS "${PRISTON_TEST_CLIENT_DIR}/image/glow02.bmp")
-    add_test(NAME vulkan-shadow-receivers COMMAND PristonVulkanShadowReceiverTests --lamp-assets "${PRISTON_TEST_CLIENT_DIR}")
-else()
-    add_test(NAME vulkan-shadow-receivers COMMAND PristonVulkanShadowReceiverTests)
-endif()
-set_tests_properties(vulkan-shadow-receivers PROPERTIES SKIP_RETURN_CODE 77 LABELS gpu)
+add_test(NAME vulkan-shadow-receivers COMMAND PristonVulkanShadowReceiverTests --lamp-assets "${PRISTON_TEST_CLIENT_DIR}")
+set_tests_properties(vulkan-shadow-receivers PROPERTIES SKIP_RETURN_CODE 77 LABELS gpu REQUIRED_FILES
+    "${PRISTON_TEST_CLIENT_DIR}/image/glow01.bmp;${PRISTON_TEST_CLIENT_DIR}/image/glow02.bmp")
 
 add_executable(PristonRenderPresentationTests "${PROJECT_SOURCE_DIR}/tests/RenderPresentationTests.cpp")
 target_link_libraries(PristonRenderPresentationTests PRIVATE PristonEngine)
@@ -242,9 +240,8 @@ if(TARGET PristonSdlHost)
     target_link_libraries(PristonStageRenderingContractsTests PRIVATE PristonSdlHost)
 endif()
 add_test(NAME stage-rendering-contracts COMMAND PristonStageRenderingContractsTests)
-if(EXISTS "${PRISTON_TEST_CLIENT_DIR}/field/dungeon/dun-1-wheel.smd")
-    add_test(NAME stage-field-assets COMMAND PristonStageRenderingContractsTests "${PRISTON_TEST_CLIENT_DIR}")
-endif()
+add_test(NAME stage-field-assets COMMAND PristonStageRenderingContractsTests "${PRISTON_TEST_CLIENT_DIR}")
+set_tests_properties(stage-field-assets PROPERTIES REQUIRED_FILES "${PRISTON_TEST_CLIENT_DIR}/field/dungeon/dun-1-wheel.smd")
 
 add_executable(PristonSkinnedBoundsTests "${PROJECT_SOURCE_DIR}/tests/SkinnedBoundsTests.cpp")
 target_link_libraries(PristonSkinnedBoundsTests PRIVATE PristonEngine)
@@ -364,14 +361,10 @@ endif()
 add_test(NAME ui-submission COMMAND PristonUiSubmissionTests)
 set_tests_properties(ui-submission PROPERTIES
     SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
-if(EXISTS "${PRISTON_TEST_CLIENT_DIR}/image/Sinimage/Items/Defense/itda301.bmp" AND
-   EXISTS "${PRISTON_TEST_CLIENT_DIR}/image/Sinimage/Items/Defense/itda302.bmp" AND
-   EXISTS "${PRISTON_TEST_CLIENT_DIR}/image/Sinimage/Items/Defense/itda303.bmp" AND
-   EXISTS "${PRISTON_TEST_CLIENT_DIR}/image/Sinimage/Items/Defense/itda304.bmp")
-    add_test(NAME gpu-item-image-alpha COMMAND PristonUiSubmissionTests --item-alpha
-        "${PRISTON_TEST_CLIENT_DIR}/image/Sinimage/Items/Defense")
-    set_tests_properties(gpu-item-image-alpha PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS gpu)
-endif()
+set(item_alpha_dir "${PRISTON_TEST_CLIENT_DIR}/image/Sinimage/Items/Defense")
+add_test(NAME gpu-item-image-alpha COMMAND PristonUiSubmissionTests --item-alpha "${item_alpha_dir}")
+set_tests_properties(gpu-item-image-alpha PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS gpu REQUIRED_FILES
+    "${item_alpha_dir}/itda301.bmp;${item_alpha_dir}/itda302.bmp;${item_alpha_dir}/itda303.bmp;${item_alpha_dir}/itda304.bmp")
 add_executable(PristonAmbientOcclusionRenderTests
     "${PROJECT_SOURCE_DIR}/tests/AmbientOcclusionRenderTests.cpp")
 target_link_libraries(PristonAmbientOcclusionRenderTests PRIVATE PristonEngine)
@@ -465,12 +458,10 @@ add_test(NAME world-frame-resources COMMAND PristonWorldFrameResourcesTests)
 set_tests_properties(world-frame-resources PROPERTIES
     SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
 
-if(Python3_Interpreter_FOUND)
-    add_test(NAME source-migration-checker COMMAND "${Python3_EXECUTABLE}"
-        "${PROJECT_SOURCE_DIR}/tests/test_check_source_migration.py")
-    set_tests_properties(source-migration-checker PROPERTIES
-        WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
-endif()
+add_test(NAME source-migration-checker COMMAND "${PRISTON_TEST_PYTHON}"
+    "${PROJECT_SOURCE_DIR}/tests/test_check_source_migration.py")
+set_tests_properties(source-migration-checker PROPERTIES
+    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
 
 add_executable(PristonStageUniformUploadTests
     "${PROJECT_SOURCE_DIR}/tests/StageUniformUploadTests.cpp")

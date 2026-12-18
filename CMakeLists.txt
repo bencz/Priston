@@ -56,6 +56,15 @@ endif()
 include(cmake/RuntimeDirectories.cmake)
 include(CTest)
 option(PRISTON_BUILD_GAMEPLAY_TESTS "Build client/server gameplay regression hosts" OFF)
+if(BUILD_TESTING)
+    find_package(Python3 COMPONENTS Interpreter QUIET)
+    if(Python3_Interpreter_FOUND)
+        set(PRISTON_TEST_PYTHON "${Python3_EXECUTABLE}")
+    else()
+        # Python tests stay registered and fail as not run instead of disappearing.
+        set(PRISTON_TEST_PYTHON "python3-not-found")
+    endif()
+endif()
 add_subdirectory(src)
 if(BUILD_TESTING AND NOT WIN32)
     add_executable(PristonChatTextLayoutTests tests/ChatTextLayoutTests.cpp)
@@ -64,12 +73,12 @@ if(BUILD_TESTING AND NOT WIN32)
 
     set(mechanician_index "${PRISTON_TEST_CLIENT_DIR}/char/tmABCD/M1Bip.inx")
     set(original_index "${PRISTON_TEST_CLIENT_DIR}/char/monster/Buma/Monbuma-boss.inx")
-    if(EXISTS "${mechanician_index}" AND EXISTS "${original_index}")
-        add_executable(PristonModelIndexTests tests/ModelIndexTests.cpp)
-        target_link_libraries(PristonModelIndexTests PRIVATE PristonEngine)
-        add_test(NAME mechanic-claw-animation-index COMMAND PristonModelIndexTests
-            "${mechanician_index}" "${original_index}")
-    endif()
+    add_executable(PristonModelIndexTests tests/ModelIndexTests.cpp)
+    target_link_libraries(PristonModelIndexTests PRIVATE PristonEngine)
+    add_test(NAME mechanic-claw-animation-index COMMAND PristonModelIndexTests
+        "${mechanician_index}" "${original_index}")
+    set_tests_properties(mechanic-claw-animation-index PROPERTIES
+        REQUIRED_FILES "${mechanician_index};${original_index}")
 
     add_executable(PristonLegacyThreadTests tests/LegacyThreadTests.cpp)
     target_link_libraries(PristonLegacyThreadTests PRIVATE PristonPlatform Threads::Threads)
@@ -81,17 +90,15 @@ if(BUILD_TESTING AND NOT WIN32)
     add_test(NAME legacy-file-read COMMAND PristonFileApiTests)
 
     set(pattern_fixture_dir "${PRISTON_TEST_SERVER_DIR}/char")
-    if(EXISTS "${pattern_fixture_dir}/npc/phl/phl.smd" AND
-       EXISTS "${pattern_fixture_dir}/monster/MPThell/MPThellbeast.smd" AND
-       EXISTS "${pattern_fixture_dir}/monster/RPThell/RPThellbeast.smd")
-        add_executable(PristonLegacyPatternTests tests/LegacyPatternTests.cpp)
-        target_link_libraries(PristonLegacyPatternTests PRIVATE
-            PristonEngine PristonSdlHost)
-        add_test(NAME legacy-pattern-materials COMMAND PristonLegacyPatternTests
-            "${pattern_fixture_dir}/npc/phl/phl.smd"
-            "${pattern_fixture_dir}/monster/MPThell/MPThellbeast.smd"
-            "${pattern_fixture_dir}/monster/RPThell/RPThellbeast.smd")
-    endif()
+    set(pattern_fixtures
+        "${pattern_fixture_dir}/npc/phl/phl.smd"
+        "${pattern_fixture_dir}/monster/MPThell/MPThellbeast.smd"
+        "${pattern_fixture_dir}/monster/RPThell/RPThellbeast.smd")
+    add_executable(PristonLegacyPatternTests tests/LegacyPatternTests.cpp)
+    target_link_libraries(PristonLegacyPatternTests PRIVATE
+        PristonEngine PristonSdlHost)
+    add_test(NAME legacy-pattern-materials COMMAND PristonLegacyPatternTests ${pattern_fixtures})
+    set_tests_properties(legacy-pattern-materials PROPERTIES REQUIRED_FILES "${pattern_fixtures}")
 endif()
 
 include(cmake/StageAMetricsTests.cmake)

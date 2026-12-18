@@ -190,6 +190,9 @@ class DropTests(unittest.TestCase):
         known = catalogue_codes(REPOSITORY)
         self.assertIn("wa101", known)
         self.assertIn("da101", known)
+        # Entries with a comment before the name (SpecialItems.cpp).
+        self.assertTrue({"bi124", "bi125", "bi143", "bi144", "bi150", "bi180", "bi182", "bi183", "bi186", "bi187",
+                         "bi188"} <= known)
 
     def test_repairs(self):
         monster = table_monster(40, "*아이템\t카운터 1\r\n*아이템\t100\t2000 2500\r\n"

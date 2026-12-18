@@ -16,7 +16,8 @@
     },
     {
       "name": "linux-vulkan",
-      "inherits": "base"
+      "inherits": "base",
+      "cacheVariables": { "PRISTON_BUILD_GAMEPLAY_TESTS": true }
     },
     {
       "name": "linux-scalar",
@@ -43,7 +44,8 @@
       "architecture": "x64",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
-        "VCPKG_TARGET_TRIPLET": "x64-windows"
+        "VCPKG_TARGET_TRIPLET": "x64-windows",
+        "PRISTON_BUILD_GAMEPLAY_TESTS": true
       }
     }
   ],
