@@ -4897,8 +4897,7 @@ int smCharDecode( char *szCharFile , smCHAR_INFO *lpCharInfo , smCHAR_MONSTER_IN
 					if ( lpMonInfo->SellAttackItemCount>=32 ) break;
 					for( cnt=0;cnt<MAX_ITEM;cnt++) {
 						if ( lstrcmpi( strBuff , sItem[cnt].LastCategory )==0 ) {
-							lpMonInfo->SellAttackItem[lpMonInfo->SellAttackItemCount++] =
-								(void *)sItem[cnt].CODE;
+							lpMonInfo->SellAttackItemCode[lpMonInfo->SellAttackItemCount++] = sItem[cnt].CODE;
 							break;
 						}
 					}
@@ -4913,8 +4912,7 @@ int smCharDecode( char *szCharFile , smCHAR_INFO *lpCharInfo , smCHAR_MONSTER_IN
 					if ( lpMonInfo->SellDefenceItemCount>=32 ) break;
 					for( cnt=0;cnt<MAX_ITEM;cnt++) {
 						if ( lstrcmpi( strBuff , sItem[cnt].LastCategory )==0 ) {
-							lpMonInfo->SellDefenceItem[lpMonInfo->SellDefenceItemCount++] =
-								(void *)sItem[cnt].CODE;
+							lpMonInfo->SellDefenceItemCode[lpMonInfo->SellDefenceItemCount++] = sItem[cnt].CODE;
 							break;
 						}
 					}
@@ -4929,8 +4927,7 @@ int smCharDecode( char *szCharFile , smCHAR_INFO *lpCharInfo , smCHAR_MONSTER_IN
 					if ( lpMonInfo->SellEtcItemCount>=32 ) break;
 					for( cnt=0;cnt<MAX_ITEM;cnt++) {
 						if ( lstrcmpi( strBuff , sItem[cnt].LastCategory )==0 ) {
-							lpMonInfo->SellEtcItem[lpMonInfo->SellEtcItemCount++] =
-								(void *)sItem[cnt].CODE;
+							lpMonInfo->SellEtcItemCode[lpMonInfo->SellEtcItemCount++] = sItem[cnt].CODE;
 							break;
 						}
 					}

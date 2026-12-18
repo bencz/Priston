@@ -414,7 +414,8 @@ list:
 | `Real_Sight` | `int` | True sight radius (ignoring client adjustments). |
 | `FallItems[FALLITEM_MAX]` | `_FALLITEM[]` | Primary drop table. |
 | `FallItems_Plus[FALLITEM2_MAX]` | `_FALLITEM[]` | Secondary/bonus drop table. |
-| `SellAttackItem[32]`, `SellDefenceItem[32]`, `SellEtcItem[32]` | `void*[]` | NPC shop items (attack/defence/misc). |
+| `SellAttackItemCode[32]`, `SellDefenceItemCode[32]`, `SellEtcItemCode[32]` | `DWORD[]` | NPC shop item codes (attack/defence/misc), as loaded. |
+| `SellAttackItem[32]`, `SellDefenceItem[32]`, `SellEtcItem[32]` | `sDEF_ITEMINFO*[]` | Their definitions, linked by `srLinkNpcItem`. |
 | `SkillMaster`, `SkillChangeJob`, `WareHouseMaster`, `ItemMix`, `ItemAging`, `CollectMoney`, `EventGift`, `Smelting`, `Manufacture`, `MixtureReset` | `int` | NPC service flags (skill training, job change, warehouse, mixing, smelting, etc.). |
 | `EventCode`, `EventInfo`, `dwEvnetItem`, `EventNPC` | `int`/`DWORD` | NPC event flags. |
 | `ClanNPC`, `GiftExpress`, `WingQuestNpc`, `StarPointNpc`, `GiveMoneyNpc`, `TelePortNpc`, `BlessCastleNPC`, `PollingNpc` | `int` | NPC special-service flags. |

@@ -161,8 +161,8 @@ Steps:
 
 ### `srLinkNpcItem()` (`OnSever.cpp:2155`)
 
-Iterates `SellAttackItem[]`, `SellDefenceItem[]`, `SellEtcItem[]`. Each slot was stored as `(void*)(DWORD item code)` by the parser. It looks the code up with `FindDefaultItem` (the first ordinary definition of that code, from the index
-`rsIndexDefaultItems` builds) and replaces the slot with a `sDEF_ITEMINFO*` pointer. If no match is found the slot is `NULL` and that item is silently dropped from the shop.
+Iterates `SellAttackItemCode[]`, `SellDefenceItemCode[]`, `SellEtcItemCode[]`, the codes the parser stored. It looks each code up with `FindDefaultItem` (the first ordinary definition of that code, from the index
+`rsIndexDefaultItems` builds) and stores the `sDEF_ITEMINFO*` in the same slot of `SellAttackItem[]` (and its siblings). If no match is found the slot is `NULL` and that item is silently dropped from the shop. The codes stay, so linking again gives the same list (`shop-purchases` links twice).
 
 ### Admin NPC placement
 
@@ -635,13 +635,16 @@ Defined at `src/network/protocol/smPacket.h:547`. Populated by `smCharDecode()` 
 NPC-relevant fields (for full field list including monster combat fields see [../gameplay/character-system.md](../gameplay/character-system.md)):
 
 ```cpp
-// Shop inventory (void* storing DWORD item codes, resolved to sDEF_ITEMINFO* by srLinkNpcItem)
+// Shop inventory: item codes as loaded, and their definitions linked by srLinkNpcItem
 int    SellAttackItemCount;          // *무기판매
-void  *SellAttackItem[32];
+DWORD  SellAttackItemCode[32];
+sDEF_ITEMINFO *SellAttackItem[32];
 int    SellDefenceItemCount;         // *방어구판매
-void  *SellDefenceItem[32];
+DWORD  SellDefenceItemCode[32];
+sDEF_ITEMINFO *SellDefenceItem[32];
 int    SellEtcItemCount;             // *잡화판매
-void  *SellEtcItem[32];
+DWORD  SellEtcItemCode[32];
+sDEF_ITEMINFO *SellEtcItem[32];
 
 // Service flags
 int    SkillMaster;                  // *스킬수련 = TRUE
@@ -1109,7 +1112,7 @@ smTRANSCODE_SKILL_MENU received (netplay.cpp:2685):
 
 11. **The `*두목` keyword (not `*보스`).** The boss-class keyword parsed in `fileread.cpp` is `*두목` (line 4642; current tree `src/app/config/fileread.cpp:4693`), not `*보스`. `*보스` does not appear as an NPC script keyword. This is counterintuitive given the Korean word `보스` means "boss."
 
-12. **Shop items use `void*` to store `DWORD` codes (32-bit assumption).** `SellAttackItem[32]` is `void*[]` but stores integer item codes cast to `void*`. `srLinkNpcItem()` casts them back to `DWORD` to look up in `DefaultItems[]`. This is a 32-bit-only pattern (`sizeof(void*) == sizeof(DWORD) == 4`).
+12. **Shop codes and definitions are separate arrays.** The parser stores codes in `SellAttackItemCode[32]` and its siblings; `srLinkNpcItem()` stores their `DefaultItems[]` entries in `SellAttackItem[32]` and its siblings. One `void*[]` used to hold the codes cast to pointers and then the definitions over them.
 
 13. **`TelePortNpc == 3` sends `WParam = -1`.** The server comment at `Svr_Damge.cpp:589` explains this suppresses the normal "message window" in favor of a Lost Tower-specific path. On the client, `WParam = -1` falls through the `WParam` switch in `netplay.cpp:3883` (no matching case), so no wing-quest function fires. Only the `LParam = 3` teleport dispatch (`TeleportDungeon()`) runs.
 

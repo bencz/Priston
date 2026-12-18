@@ -509,6 +509,7 @@
 #define	smCOMMAND_PLAY_KELVEZU		0x230
 
 class	smCHAR;
+struct	sDEF_ITEMINFO;
 
 class	rsRECORD_DBASE;
 
@@ -571,11 +572,14 @@ struct smCHAR_MONSTER_INFO {
 
 	//NPC 상점 판매 정보
 	int		SellAttackItemCount;
-	void	*SellAttackItem[32];	//공격 아이템
+	DWORD	SellAttackItemCode[32];	// as loaded; srLinkNpcItem links the definitions below
+	sDEF_ITEMINFO	*SellAttackItem[32];	//공격 아이템
 	int		SellDefenceItemCount;
-	void	*SellDefenceItem[32];	//방어 아이템
+	DWORD	SellDefenceItemCode[32];
+	sDEF_ITEMINFO	*SellDefenceItem[32];	//방어 아이템
 	int		SellEtcItemCount;
-	void	*SellEtcItem[32];		//기타 아이템
+	DWORD	SellEtcItemCode[32];
+	sDEF_ITEMINFO	*SellEtcItem[32];		//기타 아이템
 
 	int		SkillMaster;			//스킬 수련 NPC
 	int		SkillChangeJob;			//전직 가능 NPC

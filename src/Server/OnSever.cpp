@@ -2101,22 +2101,17 @@ static std::unordered_map<DWORD, const sDEF_ITEMINFO *> &ShopStock()
 // Links an NPC's sell lists (item codes as loaded) to their definitions and records them as shop stock.
 int srLinkNpcItem( smCHAR *lpChar )
 {
-	const auto link = [&]( void **items , int count ) {
+	const auto link = []( const DWORD *codes , sDEF_ITEMINFO **items , int count ) {
 		for ( int cnt=0;cnt<count;cnt++ ) {
-			const std::uintptr_t encodedItemCode = reinterpret_cast<std::uintptr_t>(items[cnt]);
-			if ( encodedItemCode>std::numeric_limits<DWORD>::max() ) return false;
-			const DWORD dwCode = static_cast<DWORD>(encodedItemCode);
-			items[cnt] = 0;
-			if ( sDEF_ITEMINFO *lpDefItem = FindDefaultItem( dwCode ) ) {
-				items[cnt] = lpDefItem;
-				ShopStock().emplace( dwCode , lpDefItem );
-			}
+			items[cnt] = FindDefaultItem( codes[cnt] );
+			if ( items[cnt] ) ShopStock().emplace( codes[cnt] , items[cnt] );
 		}
-		return true;
 	};
-	return link( lpChar->smMonsterInfo.SellAttackItem , lpChar->smMonsterInfo.SellAttackItemCount ) &&
-		link( lpChar->smMonsterInfo.SellDefenceItem , lpChar->smMonsterInfo.SellDefenceItemCount ) &&
-		link( lpChar->smMonsterInfo.SellEtcItem , lpChar->smMonsterInfo.SellEtcItemCount ) ? TRUE : FALSE;
+	smCHAR_MONSTER_INFO &info = lpChar->smMonsterInfo;
+	link( info.SellAttackItemCode , info.SellAttackItem , info.SellAttackItemCount );
+	link( info.SellDefenceItemCode , info.SellDefenceItem , info.SellDefenceItemCount );
+	link( info.SellEtcItemCode , info.SellEtcItem , info.SellEtcItemCount );
+	return TRUE;
 }
 
 // The item a shop sells under a code, as the shop list showed it; false when no NPC sells it.
@@ -11959,7 +11954,7 @@ int SendShopItemList( smWINSOCK *lpsmSock , smCHAR *lpChar )
 		lpBuff = ((char *)lpTransSellItem)+sizeof(smTRANS_SELL_ITEM);
 		TransLen = sizeof(smTRANS_SELL_ITEM);
 		for( cnt=0;cnt<lpChar->smMonsterInfo.SellAttackItemCount;cnt++) {
-			lpDefItem = (sDEF_ITEMINFO *)lpChar->smMonsterInfo.SellAttackItem[cnt];
+			lpDefItem = lpChar->smMonsterInfo.SellAttackItem[cnt];
 			if ( lpDefItem && lpDefItem->DefCompressDataLen>=static_cast<int>(sizeof(int)) && (TransLen+lpDefItem->DefCompressDataLen)<=smSOCKBUFF_SIZE ) {
 				memcpy( lpBuff , lpDefItem->DefCompressData , lpDefItem->DefCompressDataLen );
 				TransLen += lpDefItem->DefCompressDataLen;
@@ -11980,7 +11975,7 @@ int SendShopItemList( smWINSOCK *lpsmSock , smCHAR *lpChar )
 		lpBuff = ((char *)lpTransSellItem)+sizeof(smTRANS_SELL_ITEM);
 		TransLen = sizeof(smTRANS_SELL_ITEM);
 		for( cnt=0;cnt<lpChar->smMonsterInfo.SellDefenceItemCount;cnt++) {
-			lpDefItem = (sDEF_ITEMINFO *)lpChar->smMonsterInfo.SellDefenceItem[cnt];
+			lpDefItem = lpChar->smMonsterInfo.SellDefenceItem[cnt];
 			if ( lpDefItem && lpDefItem->DefCompressDataLen>=static_cast<int>(sizeof(int)) && (TransLen+lpDefItem->DefCompressDataLen)<=smSOCKBUFF_SIZE ) {
 				memcpy( lpBuff , lpDefItem->DefCompressData , lpDefItem->DefCompressDataLen );
 				TransLen += lpDefItem->DefCompressDataLen;
@@ -12001,7 +11996,7 @@ int SendShopItemList( smWINSOCK *lpsmSock , smCHAR *lpChar )
 		lpBuff = ((char *)lpTransSellItem)+sizeof(smTRANS_SELL_ITEM);
 		TransLen = sizeof(smTRANS_SELL_ITEM);
 		for( cnt=0;cnt<lpChar->smMonsterInfo.SellEtcItemCount;cnt++) {
-			lpDefItem = (sDEF_ITEMINFO *)lpChar->smMonsterInfo.SellEtcItem[cnt];
+			lpDefItem = lpChar->smMonsterInfo.SellEtcItem[cnt];
 			if ( lpDefItem && lpDefItem->DefCompressDataLen>=static_cast<int>(sizeof(int)) && (TransLen+lpDefItem->DefCompressDataLen)<=smSOCKBUFF_SIZE ) {
 				memcpy( lpBuff , lpDefItem->DefCompressData , lpDefItem->DefCompressDataLen );
 				TransLen += lpDefItem->DefCompressDataLen;

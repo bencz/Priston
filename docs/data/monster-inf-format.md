@@ -183,9 +183,9 @@ These fields are only processed when `lpMonInfo` is non-null (i.e., the file is 
 
 | Korean Key | Actual Key in Code | Meaning | C++ Field |
 |-----------|-------------------|---------|-----------|
-| `*무기판매` | `*무기판매` | Weapons sold by this NPC (list of item codes follows) | `SellAttackItem[]`, `SellAttackItemCount` |
+| `*무기판매` | `*무기판매` | Weapons sold by this NPC (list of item codes follows) | `SellAttackItemCode[]`, `SellAttackItemCount` |
 | `*방어구판매` | `*방어구판매` | Armour sold | `SellDefenceItem[]`, `SellDefenceItemCount` |
-| `*잡화판매` | `*잡화판매` | Misc items sold | `SellEtcItem[]`, `SellEtcItemCount` |
+| `*잡화판매` | `*잡화판매` | Misc items sold | `SellEtcItemCode[]`, `SellEtcItemCount` |
 | `*스킬수련` | `*스킬수련` | Skill trainer NPC | `SkillMaster = TRUE` |
 | `*직업전환` | `*직업전환` | Job-change NPC (optional value = job code) | `SkillChangeJob` |
 | `*아이템보관` | `*아이템보관` | Warehouse NPC | `WareHouseMaster = TRUE` |
@@ -421,11 +421,14 @@ struct smCHAR_MONSTER_INFO {
 
     // NPC shop / service fields (set from .inf if lpMonInfo != NULL):
     int     SellAttackItemCount;
-    void   *SellAttackItem[32];  // *무기판매 item codes
+    DWORD   SellAttackItemCode[32];         // *무기판매 item codes
+    sDEF_ITEMINFO *SellAttackItem[32];      // their definitions (srLinkNpcItem)
     int     SellDefenceItemCount;
-    void   *SellDefenceItem[32]; // *방어구판매 item codes
+    DWORD   SellDefenceItemCode[32];        // *방어구판매 item codes
+    sDEF_ITEMINFO *SellDefenceItem[32];
     int     SellEtcItemCount;
-    void   *SellEtcItem[32];     // *잡화판매 item codes
+    DWORD   SellEtcItemCode[32];            // *잡화판매 item codes
+    sDEF_ITEMINFO *SellEtcItem[32];
     int     SkillMaster;         // *스킬수련
     int     SkillChangeJob;      // *직업전환
     int     WareHouseMaster;     // *아이템보관

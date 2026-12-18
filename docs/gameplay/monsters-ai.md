@@ -95,11 +95,11 @@ Monster-exclusive data, loaded alongside `smCHAR_INFO`. Both are global arrays o
 | `FallItems[200]` | `_FALLITEM[]` | Weighted drop table (see `_FALLITEM` below) |
 | `FallItems_Plus[3]` | `_FALLITEM[]` | Up to 3 bonus drop slots (`*추가아이템`) |
 | `SellAttackItemCount` | `int` | Number of weapon items for sale (NPC) |
-| `SellAttackItem[32]` | `void*[]` | Item code pointers for weapon sales |
+| `SellAttackItemCode[32]`, `SellAttackItem[32]` | `DWORD[]`, `sDEF_ITEMINFO*[]` | Weapon sale codes and their definitions |
 | `SellDefenceItemCount` | `int` | Number of armour items for sale (NPC) |
-| `SellDefenceItem[32]` | `void*[]` | Item code pointers for armour sales |
+| `SellDefenceItemCode[32]`, `SellDefenceItem[32]` | `DWORD[]`, `sDEF_ITEMINFO*[]` | Armour sale codes and their definitions |
 | `SellEtcItemCount` | `int` | Number of misc items for sale (NPC) |
-| `SellEtcItem[32]` | `void*[]` | Item code pointers for misc sales |
+| `SellEtcItemCode[32]`, `SellEtcItem[32]` | `DWORD[]`, `sDEF_ITEMINFO*[]` | Misc sale codes and their definitions |
 | NPC flags | various `int` | `SkillMaster`, `SkillChangeJob`, `WareHouseMaster`, `ItemMix`, `ItemAging`, `Smelting`, `Manufacture`, `MixtureReset`, `CollectMoney`, `EventGift`, `ClanNPC`, `GiftExpress`, `WingQuestNpc`, `StarPointNpc`, `GiveMoneyNpc`, `TelePortNpc`, `BlessCastleNPC`, `PollingNpc`, `EventNPC` — set when the `.inf` entry is an NPC |
 | `EventCode` | `int` | Event ID for event-monster logic |
 | `EventInfo` | `int` | Parameter for the event |
@@ -228,9 +228,9 @@ The parser calls `fgets` per line, extracts the first word as the key (`decode`)
 | `*아이템카운터` | a-i-tem-ka-un-teo | Max simultaneous item drops | `lpMonInfo->FallItemMax` | `fileread.cpp:5041` |
 | `*추가아이템` | chu-ga-a-i-tem | Bonus item: `<percentage> <item_name>`. Name looked up in `sItem[]`. Up to `FALLITEM2_MAX=3` entries. | `lpMonInfo->FallItems_Plus[]` | `fileread.cpp:5047` |
 | `*아이템` | a-i-tem | Drop table entry: `<percentage> <없음 \| 돈 min max \| item_name...>`. Multiple item names on one line split the percentage equally. In test mode, `없음` (nothing) weight is halved. | `lpMonInfo->FallItems[]` | `fileread.cpp:5064` |
-| `*무기판매` | mu-gi-pan-mae | Weapon sale list (NPC only): space-separated item names, up to 32 | `lpMonInfo->SellAttackItem[]` | `fileread.cpp:5132` |
+| `*무기판매` | mu-gi-pan-mae | Weapon sale list (NPC only): space-separated item names, up to 32 | `lpMonInfo->SellAttackItemCode[]` | `fileread.cpp:5132` |
 | `*방어구판매` | bang-eo-gu-pan-mae | Armour sale list (NPC only): space-separated item names, up to 32 | `lpMonInfo->SellDefenceItem[]` | `fileread.cpp:5148` |
-| `*잡화판매` | jap-hwa-pan-mae | Misc item sale list (NPC only): space-separated item names, up to 32 | `lpMonInfo->SellEtcItem[]` | `fileread.cpp:5164` |
+| `*잡화판매` | jap-hwa-pan-mae | Misc item sale list (NPC only): space-separated item names, up to 32 | `lpMonInfo->SellEtcItemCode[]` | `fileread.cpp:5164` |
 | `*스킬수련` | seu-kil-su-ryeon | Skill-training NPC flag | `lpMonInfo->SkillMaster=TRUE` | `fileread.cpp:5180` |
 | `*직업전환` | jig-eop-jeon-hwan | Job-change NPC; optional int parameter | `lpMonInfo->SkillChangeJob` | `fileread.cpp:5184` |
 | `*이벤트매표소` | i-ben-teu-mae-pyo-so | Event ticket booth NPC; optional int parameter | `lpMonInfo->EventNPC` | `fileread.cpp:5194` |

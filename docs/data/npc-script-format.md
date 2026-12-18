@@ -90,9 +90,9 @@ These keys are only parsed when `lpMonInfo != NULL` (i.e., during server-side NP
 
 | Korean Key | Romanization | English | C++ Field | Parser Location | Notes |
 |---|---|---|---|---|---|
-| `*무기판매` | muki-panme | Weapon sales | `smCHAR_MONSTER_INFO.SellAttackItem[]`, `SellAttackItemCount` | `src/app/config/fileread.cpp:5132` | Space-separated list of item `LastCategory` codes (e.g., `ws105 ws106`). The token `없음` (none) is silently ignored — no item in `sItem[]` matches it. Max 32 items. Multiple `*방어구판매` directives in a file accumulate (bug: `ricarden-store.NPC` has two `*방어구판매` lines). |
+| `*무기판매` | muki-panme | Weapon sales | `smCHAR_MONSTER_INFO.SellAttackItemCode[]`, `SellAttackItemCount` | `src/app/config/fileread.cpp:5132` | Space-separated list of item `LastCategory` codes (e.g., `ws105 ws106`). The token `없음` (none) is silently ignored — no item in `sItem[]` matches it. Max 32 items. Multiple `*방어구판매` directives in a file accumulate (bug: `ricarden-store.NPC` has two `*방어구판매` lines). |
 | `*방어구판매` | bangeogu-panme | Armor sales | `SellDefenceItem[]`, `SellDefenceItemCount` | `src/app/config/fileread.cpp:5148` | Same format as `*무기판매`. Max 32 items. |
-| `*잡화판매` | jabwa-panme | Miscellaneous sales | `SellEtcItem[]`, `SellEtcItemCount` | `src/app/config/fileread.cpp:5164` | Same format. Used for potions, consumables, crafting supplies. Max 32 items. |
+| `*잡화판매` | jabwa-panme | Miscellaneous sales | `SellEtcItemCode[]`, `SellEtcItemCount` | `src/app/config/fileread.cpp:5164` | Same format. Used for potions, consumables, crafting supplies. Max 32 items. |
 
 Item codes are matched case-insensitively against `sItem[cnt].LastCategory`. The resolved `sItem[cnt].CODE` (a `DWORD`) is stored as a `void*` cast in the array — retrieved later by re-casting to `DWORD`. The server sends shop contents via `SendShopItemList()` (`src/server/Svr_Damge.cpp:512`) whenever any of the three item counts is non-zero.
 
@@ -173,11 +173,14 @@ struct smCHAR_MONSTER_INFO {
 
     // Shop inventory (set by *무기판매, *방어구판매, *잡화판매)
     int     SellAttackItemCount;
-    void   *SellAttackItem[32];     // Weapon items (stored as DWORD item codes cast to void*)
+    DWORD   SellAttackItemCode[32];      // Weapon item codes, as loaded
+    sDEF_ITEMINFO *SellAttackItem[32];   // their definitions, linked by srLinkNpcItem
     int     SellDefenceItemCount;
-    void   *SellDefenceItem[32];    // Armor items
+    DWORD   SellDefenceItemCode[32];     // Armor items
+    sDEF_ITEMINFO *SellDefenceItem[32];
     int     SellEtcItemCount;
-    void   *SellEtcItem[32];        // Misc items (potions, consumables)
+    DWORD   SellEtcItemCode[32];         // Misc items (potions, consumables)
+    sDEF_ITEMINFO *SellEtcItem[32];
 
     // Service flags
     int     SkillMaster;            // *스킬수련
@@ -410,7 +413,7 @@ Because the parser simply continues reading after `*연결파일` reopens the fi
 
 9. **`*계급 1001` fires `sinCheckLevelQuest30()` for `JOB_CODE <= 8` — that is, ALL 8 base job classes.** The label "Tempskron" in comments can be misleading. It is not Tempskron-only; see the actual condition at `src/app/playmain.cpp:2459`. Compare with `1002` which checks `JOB_CODE > 4` (Morayion-only) and `1003` which checks `JOB_CODE <= 4` (Tempskron-only).
 
-10. **Shop item arrays use `void*` to store `DWORD` codes.** `SellAttackItem[32]` is declared `void*[]` but stores `(void*)sItem[cnt].CODE` — a DWORD cast to a pointer. Retrieving the value requires casting back to `DWORD`. This is a 32-bit Windows assumption (`sizeof(void*) == sizeof(DWORD) == 4`).
+10. **Shop codes and their definitions are separate arrays.** The parser stores each code in `SellAttackItemCode[32]` (and its siblings); `srLinkNpcItem` fills `SellAttackItem[32]` with the `sDEF_ITEMINFO*` of each code. The arrays used to be one `void*[]` holding the codes cast to pointers and then overwritten by the definitions (C4312, and a second link read pointers as codes).
 
 11. **`*이벤트코드` and `*이벤트정보` in NPC files.** These keys are mostly used by monster `.inf` files. In NPC files like `bronzWolverin.npc` and `sillverWolverin.npc`, they appear with `*이벤트코드 100` / `*이벤트정보 1`, making those entities "NPC monsters" that participate in event mechanics.
 
@@ -439,7 +442,7 @@ Because the parser simply continues reading after `*연결파일` reopens the fi
 
 *무기판매   없음                          -> SellAttackItemCount=0 (no weapons, no-op)
 *방어구판매 없음                          -> SellDefenceItemCount=0 (no armor, no-op)
-*잡화판매   PL101 PL102 PL103 PL104 ...  -> SellEtcItemCount=15, SellEtcItem[] filled with DWORD codes
+*잡화판매   PL101 PL102 PL103 PL104 ...  -> SellEtcItemCount=15, SellEtcItemCode[] filled with DWORD codes
 
 *연결파일 "name\phillay-store.zhoon"     -> closes .npc, reopens .zhoon:
                                             *E_NAME "Miscellaneous Store, Pillia"

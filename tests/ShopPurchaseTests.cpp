@@ -69,13 +69,16 @@ struct Merchant
             ReformItem(&item);
             definitions[i].DefCompressDataLen = EecodeCompress(reinterpret_cast<BYTE*>(&item),
                 reinterpret_cast<BYTE*>(definitions[i].DefCompressData), sizeof(item), sizeof(definitions[i].DefCompressData));
-            npc.smMonsterInfo.SellEtcItem[i] = reinterpret_cast<void*>(static_cast<std::uintptr_t>(codes[i]));
+            npc.smMonsterInfo.SellEtcItemCode[i] = codes[i];
         }
         npc.smMonsterInfo.SellEtcItemCount = 3;
         DefaultItems = definitions.get();
         DefaultItemCount = 3;
         rsIndexDefaultItems();
         Require(srLinkNpcItem(&npc), "the merchant's sell list did not link");
+        // Linking again reads the codes, not the definitions linked the first time.
+        Require(srLinkNpcItem(&npc) && npc.smMonsterInfo.SellEtcItem[2] == &definitions[2],
+            "a second link lost the merchant's sell list");
     }
     ~Merchant()
     {
