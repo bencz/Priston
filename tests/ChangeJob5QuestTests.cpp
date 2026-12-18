@@ -17,8 +17,6 @@
 #include <string>
 
 extern CRITICAL_SECTION cSendingSection;
-int InitPacketSendQue();
-int ClosePacketSendQue();
 int Server_AllocMemory();
 int Server_RemoveMemory();
 int InitItems();
@@ -354,7 +352,6 @@ void TestSkillMasterMenu()
 	master.smMonsterInfo.SkillChangeJob = 4;
 	world.player->AdminMode = 2;
 	InitializeCriticalSection( &cSendingSection );
-	InitPacketSendQue();
 	smTransThreadMode = 0;
 	smWINSOCK &socket = *world.socket;
 	socket.sock = 1;
@@ -365,7 +362,6 @@ void TestSkillMasterMenu()
 	smTRANS_COMMAND menu{};
 	std::memcpy( &menu , decoded , sizeof( menu ) );
 	ClearPacketSendQue( &socket );
-	ClosePacketSendQue();
 	DeleteCriticalSection( &cSendingSection );
 	socket.sock = 0;
 	Require( sent , "the skill menu was not sent" );

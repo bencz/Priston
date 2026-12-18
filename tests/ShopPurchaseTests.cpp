@@ -13,8 +13,6 @@
 
 extern CRITICAL_SECTION cSendingSection;
 extern DWORD dwBuyItemServerTime;
-int InitPacketSendQue();
-int ClosePacketSendQue();
 int rsRecvBuyShopItem(rsPLAYINFO*, TRANS_BUY_SHOPITEM*);
 int rsRecvSellShopItem(rsPLAYINFO*, TRANS_ITEMINFO*);
 int srLinkNpcItem(smCHAR*);
@@ -290,7 +288,6 @@ void Sales(smWINSOCK& socket, rsPLAYINFO& player)
 int RunShopPurchaseTests()
 {
     InitializeCriticalSection(&cSendingSection);
-    InitPacketSendQue();
     smTransThreadMode = 0;
     auto socket = std::make_unique<smWINSOCK>();
     auto player = std::make_unique<rsPLAYINFO>();
@@ -365,9 +362,8 @@ int RunShopPurchaseTests()
     smWsockDataServer = nullptr;
     lpCurPlayer = nullptr;
     sinChar = nullptr;
-    DeleteCriticalSection(&cSendingSection);
     ClearPacketSendQue(socket.get());
-    ClosePacketSendQue();
+    DeleteCriticalSection(&cSendingSection);
     std::cout << "Shop purchases, potion sales, quantities, acknowledgments and rejection preservation passed.\n";
     return 0;
 }

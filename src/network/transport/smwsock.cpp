@@ -1,6 +1,13 @@
 // #define _WIN32_WINNT    0x0403  /* Get new material from the headers */
 #define _WIN32_WINDOWS  0x0403
 
+#include <chrono>
+#include <memory>
+#include <unordered_map>
+#include <condition_variable>
+#include <vector>
+#include <mutex>
+#include <deque>
 #include "app/config/NetType.h"
 
 #include <windows.h>
@@ -35,7 +42,6 @@ static HWND	hMsgWnd;
 
 CRITICAL_SECTION	cTransSection;
 CRITICAL_SECTION	cSocketSection;
-CRITICAL_SECTION	cPacketQueSection;
 CRITICAL_SECTION	cSendingSection;
 
 static char szIP[16];
@@ -44,6 +50,61 @@ static char szIP[16];
 
 //암호화된 패킷
 #define smTRANSCODE_ENCODE_PACKET	0x80010000
+
+// The transport's threads sleep on a signal of their own, named by what they serve (a route of the pool, or a socket's
+// send or receive state): a wake that comes before the sleep is kept. ResumeThread on a thread that had marked itself
+// asleep but not yet suspended was lost, leaving a socket's data waiting for the 800 ms check (smCheckWaitMessage).
+namespace
+{
+struct WorkerSignal
+{
+	std::mutex mutex;
+	std::condition_variable wake;
+	bool set = false;
+};
+// Never destroyed: the pool's threads wait on their signals until the process ends.
+struct WorkerSignalTable
+{
+	std::mutex mutex;
+	std::unordered_map<const void *, std::unique_ptr<WorkerSignal>> signals;
+};
+WorkerSignalTable &WorkerSignals = *new WorkerSignalTable;
+
+WorkerSignal &SignalOf( const void *worker )
+{
+	std::lock_guard<std::mutex> lock( WorkerSignals.mutex );
+	auto &signal = WorkerSignals.signals[worker];
+	if ( !signal ) signal = std::make_unique<WorkerSignal>();
+	return *signal;
+}
+
+// Returns on a wake, or once limit passes when it is not zero.
+void SleepWorker( const void *worker , std::chrono::milliseconds limit = std::chrono::milliseconds( 0 ) )
+{
+	WorkerSignal &signal = SignalOf( worker );
+	std::unique_lock<std::mutex> lock( signal.mutex );
+	if ( limit.count()>0 )
+		signal.wake.wait_for( lock , limit , [&signal] { return signal.set; } );
+	else
+		signal.wake.wait( lock , [&signal] { return signal.set; } );
+	signal.set = false;
+}
+
+// A receive thread also wakes on its own this often: a socket's data is read even when no FD_READ comes for it (after
+// one is posted none follows until the next recv, and a buffer left full got none).
+constexpr std::chrono::milliseconds kReceiveRecheck( 50 );
+
+DWORD WakeWorker( const void *worker )
+{
+	WorkerSignal &signal = SignalOf( worker );
+	{
+		std::lock_guard<std::mutex> lock( signal.mutex );
+		signal.set = true;
+	}
+	signal.wake.notify_one();
+	return 0;
+}
+}
 
 namespace
 {
@@ -107,9 +168,6 @@ bool ReceiveEnded(int len)
 #define TRANS_THREAD_RECV_MAX		200
 #define TRANS_WAIT_QUE_MAX			1024
 #define TRANS_WAIT_QUE_MASK			1023
-//// 보내기 패킷 저장 큐 ////
-#define PACKET_SEND_QUE_MAX			1024
-#define PACKET_SEND_QUE_MASK		(PACKET_SEND_QUE_MAX-1)
 
 #else
 
@@ -117,9 +175,6 @@ bool ReceiveEnded(int len)
 #define TRANS_THREAD_RECV_MAX		10
 #define TRANS_WAIT_QUE_MAX			512
 #define TRANS_WAIT_QUE_MASK			511
-//// 보내기 패킷 저장 큐 ////
-#define PACKET_SEND_QUE_MAX			256
-#define PACKET_SEND_QUE_MASK		(PACKET_SEND_QUE_MAX-1)
 
 #endif
 
@@ -194,137 +249,159 @@ extern int AddChatBuff( char *szMsg );
 #endif
 
 
-struct PACKET_SEND_QUE 
+smTHREAD_ROUTE *SendThreadRoute( smWINSOCK *lpsmsock );
+
+// A socket's packets waiting for its send buffer, whole and in order; at most kPendingSendBytes of them.
+struct smPendingSends
 {
-	smWINSOCK	*lpsmSock;
-	char	PacketQue[ smSOCKBUFF_SIZE ];
-	int		Len;
-	std::uint64_t Sequence;
+	std::deque<std::vector<char>> packets;
+	std::size_t bytes = 0;
 };
+static constexpr std::size_t kPendingSendBytes = 256*1024;
 
-PACKET_SEND_QUE	PacketSendQue[PACKET_SEND_QUE_MAX];
-
-std::uint64_t PacketSendQueSequence;
-int PacketSendQueSearch;
-
-//보내기 패킷 큐를 초기화
-int	InitPacketSendQue()
+smWINSOCK::~smWINSOCK()
 {
-	int cnt;
-
-	//크리티칼 섹션 초기화
-	InitializeCriticalSection( &cPacketQueSection );
-
-	PacketSendQueSequence = 0;
-	PacketSendQueSearch = 0;
-
-	for( cnt=0;cnt<PACKET_SEND_QUE_MAX;cnt++) 
-		PacketSendQue[cnt].lpsmSock = 0;
-
-
-	return TRUE;
+	delete PendingSends;
 }
 
-//보내기 패킷 큐를 종료
-int	ClosePacketSendQue()
+// Queues a packet behind the ones the socket is sending (cSendingSection held); false when the socket's queue is full.
+static int QueuePendingSend( smWINSOCK *lpsmSock , const char *lpData , int len )
 {
-	DeleteCriticalSection(&cPacketQueSection);
-	return TRUE;
-}
-
-//보내기 패킷 큐에 데이타 삽입
-int PushPacketSendQue( smWINSOCK *lpsmSock, char *lpData , int len )
-{
-	int QuePos = -1;
-	if ( !lpsmSock || !lpData || len<=0 || len>smSOCKBUFF_SIZE )
-		return FALSE;
-
-	EnterCriticalSection( &cPacketQueSection );
-
-	// The original ring overwrote a live slot. Use every free slot so
-	// backpressure on one connection cannot discard another command.
-	for ( int cnt=0;cnt<PACKET_SEND_QUE_MAX;cnt++ ) {
-		const int candidate = (PacketSendQueSearch+cnt)&PACKET_SEND_QUE_MASK;
-		if ( !PacketSendQue[candidate].lpsmSock ) {
-			QuePos = candidate;
-			PacketSendQueSearch = (candidate+1)&PACKET_SEND_QUE_MASK;
-			break;
-		}
-	}
-	if ( QuePos<0 ) {
+	if ( !lpsmSock->PendingSends ) lpsmSock->PendingSends = new smPendingSends;
+	smPendingSends &pending = *lpsmSock->PendingSends;
+	if ( pending.bytes+len>kPendingSendBytes ) {
 		lpsmSock->SendPacketErrorCount++;
-		LeaveCriticalSection( &cPacketQueSection );
 		return FALSE;
 	}
-
-	memcpy( PacketSendQue[QuePos].PacketQue, lpData, len );
-	PacketSendQue[QuePos].lpsmSock = lpsmSock;
-	PacketSendQue[QuePos].Len = len;
-	PacketSendQue[QuePos].Sequence = PacketSendQueSequence++;
+	pending.packets.emplace_back( lpData , lpData+len );
+	pending.bytes += len;
 	lpsmSock->PacketSendQueCnt++;
-
-	LeaveCriticalSection( &cPacketQueSection );
 	return TRUE;
 }
 
-//큐에 있는 소켓 내용 확인 하여 모두 지움 ( 연결이 끈어질 경우 )
-int ClearPacketSendQue( smWINSOCK *lpsmSock )
+// When the send buffer is free, or its last bytes just went out (justSent), moves the queued packets into it, whole and
+// in order, as many as fit, and starts sending them: one send for several packets. A buffer just sent with nothing
+// queued becomes free. The decision and Send's are taken under the same lock, so packets leave in the order they were
+// asked for.
+static int StartPendingSends( smWINSOCK *lpsmSock , bool justSent )
 {
-	EnterCriticalSection( &cPacketQueSection );
-
-	for ( int cnt=0;cnt<PACKET_SEND_QUE_MAX;cnt++ ) {
-		if ( PacketSendQue[cnt].lpsmSock==lpsmSock ) {
-			PacketSendQue[cnt].lpsmSock = 0;
+	int taken = 0;
+	EnterCriticalSection( &cSendingSection );
+	smTHREADSOCK &state = lpsmSock->smSendState;
+	smPendingSends *pending = lpsmSock->PendingSends;
+	if ( ( justSent || state.Sucess==TRUE ) && pending ) {
+		while ( !pending->packets.empty() &&
+			taken+static_cast<int>( pending->packets.front().size() )<=smSOCKBUFF_SIZE ) {
+			const std::vector<char> &packet = pending->packets.front();
+			memcpy( state.Buff+taken , packet.data() , packet.size() );
+			taken += static_cast<int>( packet.size() );
+			pending->bytes -= packet.size();
+			pending->packets.pop_front();
 			lpsmSock->PacketSendQueCnt--;
 		}
 	}
+	if ( taken ) {
+		state.BuffCnt = taken;
+		state.Sucess = FALSE;
+		state.NewData = TRUE;
+	}
+	else if ( justSent )
+		state.Sucess = TRUE;
+	LeaveCriticalSection( &cSendingSection );
 
-	LeaveCriticalSection( &cPacketQueSection );
+	if ( taken ) {
+		if ( smTransThreadMode )
+			SendThreadRoute( lpsmSock );
+		else if ( !justSent )
+			WakeWorker( &lpsmSock->smSendState );
+	}
+	return taken>0;
+}
+
+//큐에 있는 모든 내용 확인 하여 모두 제거 ( 소켓 종료시 사용 )
+int ClearPacketSendQue( smWINSOCK *lpsmSock )
+{
+	EnterCriticalSection( &cSendingSection );
+	if ( lpsmSock->PendingSends ) {
+		lpsmSock->PendingSends->packets.clear();
+		lpsmSock->PendingSends->bytes = 0;
+	}
+	lpsmSock->PacketSendQueCnt = 0;
+	LeaveCriticalSection( &cSendingSection );
 	return TRUE;
 }
 
-//보내기 패킷 큐에서 데이타를 찾아 재 전송
-int PopSendPacketQue( smWINSOCK *lpsmSock )
-{
-	int QuePos = -1;
-	std::uint64_t Sequence = UINT64_MAX;
-
-	EnterCriticalSection( &cPacketQueSection );
-
-	// Physical slots are reused. Sequence retains FIFO order per connection.
-	for ( int cnt=0;cnt<PACKET_SEND_QUE_MAX;cnt++ ) {
-		if ( PacketSendQue[cnt].lpsmSock==lpsmSock &&
-			PacketSendQue[cnt].Sequence<Sequence ) {
-			QuePos = cnt;
-			Sequence = PacketSendQue[cnt].Sequence;
-		}
-	}
-
-	if ( QuePos>=0 && lpsmSock->Send( PacketSendQue[QuePos].PacketQue,
-		PacketSendQue[QuePos].Len )==TRUE ) {
-		PacketSendQue[QuePos].lpsmSock = 0;
-		lpsmSock->PacketSendQueCnt--;
-		LeaveCriticalSection( &cPacketQueSection );
-		return TRUE;
-	}
-
-	LeaveCriticalSection( &cPacketQueSection );
-	return FALSE;
-}
-
-//쓰레드에서 보내기 성공
+// A send buffer went out whole: the queued packets follow it, or the buffer becomes free.
 int SucessPacketSending( smTHREADSOCK *SockInfo )
 {
+	return StartPendingSends( SockInfo->smMySock , true );
+}
 
-	//큐에서 다음 보낼 패킷이 있는지 확인하여 보냄
-	if ( SockInfo->smMySock->PacketSendQueCnt ) {
-		PopSendPacketQue( SockInfo->smMySock );
+// A packet a receive thread completed, waiting for the main thread with the connection it came from.
+struct smReceivedPacket
+{
+	smWINSOCK *lpsmSock;
+	DWORD ConnectionSerial;
+	int Code;
+	std::vector<char> Bytes;
+};
+static std::mutex smReceivedMutex;
+static std::deque<smReceivedPacket> smReceivedPackets;
+
+// Hands a completed packet to the main thread, waking it when the queue was empty.
+static void QueueReceived( smTHREADSOCK *SockInfo , const char *packet , int len , int code )
+{
+	smWINSOCK *lpsmSock = SockInfo->smMySock;
+	lpsmSock->dwLastRecvTime = GetCurrentTime();
+	bool wake;
+	{
+		std::lock_guard<std::mutex> lock( smReceivedMutex );
+		wake = smReceivedPackets.empty();
+		smReceivedPackets.push_back( { lpsmSock , lpsmSock->ConnectionSerial , code , std::vector<char>( packet , packet+len ) } );
 	}
-	else
-		//패킷 전송 완료 메세지 
-		SendMessage( hMsgWnd , SWM_SENDSUCCESS , (WPARAM)SockInfo , 0 );
+	if ( wake )
+		PostMessage( hMsgWnd , SWM_RECVSUCCESS , 0 , 0 );
+}
 
-	return TRUE;
+// The dispatcher the window procedure last drained with, which a closing connection drains with first.
+static int (*smLastDispatch)( smTHREADSOCK *SockInfo ) = nullptr;
+
+int smDispatchReceived( int (*dispatch)( smTHREADSOCK *SockInfo ) )
+{
+	smLastDispatch = dispatch;
+	// A handler that pumps messages finds the outer call still draining, which keeps the arrival order.
+	static bool dispatching = false;
+	if ( dispatching )
+		return 0;
+	dispatching = true;
+	int count = 0;
+	for ( ;; ) {
+		std::deque<smReceivedPacket> packets;
+		{
+			std::lock_guard<std::mutex> lock( smReceivedMutex );
+			packets.swap( smReceivedPackets );
+		}
+		if ( packets.empty() )
+			break;
+		for ( const auto &packet : packets ) {
+			smWINSOCK *lpsmSock = packet.lpsmSock;
+			if ( !lpsmSock->sock || lpsmSock->ConnectionSerial!=packet.ConnectionSerial )
+				continue;
+			smTHREADSOCK &state = lpsmSock->smRecvState;
+			const int len = static_cast<int>( packet.Bytes.size() );
+			memcpy( state.Buff , packet.Bytes.data() , len );
+			state.Buff[len] = 0;
+			state.RecvLen = len;
+			state.RecvCode = packet.Code;
+			// The handlers bound an encrypted packet's decoded size by BuffCnt (RecvMessage copies the state).
+			state.BuffCnt = len;
+			state.Sucess = TRUE;
+			dispatch( &state );
+			++count;
+		}
+	}
+	dispatching = false;
+	return count;
 }
 
 //TCP 통신 받는쓰레드
@@ -340,14 +417,12 @@ DWORD WINAPI smTransRecvThreadProc( void *pInfo )
 	int BuffCnt;
 	int BuffSize;
 	int RecvCode;
-	HANDLE	hThread;
 
 	ThreadRoute = (smTHREAD_ROUTE *)pInfo;
 	SockInfo = ThreadRoute->smThreadSock;
 	RecvLen = 0;
 	BuffCnt = 0;
 	BuffSize = smSOCKBUFF_SIZE;
-	hThread = GetCurrentThread();
 	ThreadRoute->TimeOut = FALSE;
 	int result;
 
@@ -360,10 +435,14 @@ StartPos:
 				ThreadRoute->Sleep = TRUE;
 				if ( SockInfo ) SockInfo->Sleep = TRUE;
 
-				SuspendThread( hThread );
+				SleepWorker( ThreadRoute );
 
 				SockInfo = ThreadRoute->smThreadSock;
 				ThreadRoute->Sleep = FALSE;
+
+				// A wake kept from before the sleep can come with no socket to serve.
+				if ( !SockInfo )
+					continue;
 
 				if ( !ThreadRoute->TimeOut ) {
 					SockInfo->Sucess = FALSE;
@@ -503,16 +582,7 @@ StartPos:
 				if ( BuffCnt>=RecvLen )
 				{
 					//패킷 수신 완료 
-					memcpy( SockInfo->Buff , szBuff , RecvLen );
-					if (RecvLen < smSOCKBUFF_SIZE)
-						SockInfo->Buff[RecvLen] = 0;
-					SockInfo->RecvLen = RecvLen;
-					SockInfo->RecvCode = RecvCode;
-					SockInfo->BuffCnt = BuffCnt;
-					SockInfo->Sucess = TRUE;
-
-					SockInfo->smMySock->dwLastRecvTime = GetCurrentTime();
-					SendMessage( hMsgWnd , SWM_RECVSUCCESS , (WPARAM)SockInfo , 0 );
+					QueueReceived( SockInfo , szBuff , RecvLen , RecvCode );
 
 					if ( RecvLen<BuffCnt ) 
 					{
@@ -635,31 +705,30 @@ DWORD WINAPI smTransSendThreadProc( void *pInfo )
 	char *szBuff;//[smSOCKBUFF_SIZE];
 	int BuffCnt;
 	int stats;
-	int BuffLen;
+	int BuffLen = 0;
 
-	HANDLE	hThread;
 
 	ThreadRoute = (smTHREAD_ROUTE *)pInfo;
 	SockInfo = ThreadRoute->smThreadSock;
-	hThread = GetCurrentThread();
 	ThreadRoute->TimeOut = FALSE;
 
 	while(1) 
 	{
 StartPos:
-		if ( (SockInfo && SockInfo->NewData==0) || !SockInfo ) 
+		// A buffer partly sent keeps the thread sending: it sleeps only with nothing left to send.
+		if ( (SockInfo && SockInfo->NewData==0 && BuffLen<=0) || !SockInfo ) 
 		{
 			ThreadRoute->dwSleepTime = GetCurrentTime();	//슬립 시간 기록
 			ThreadRoute->Sleep = TRUE;
 			if ( SockInfo ) 
 				SockInfo->Sleep = TRUE;
 
-			SuspendThread( hThread );
+			SleepWorker( ThreadRoute );
 
 			SockInfo = ThreadRoute->smThreadSock;
 			ThreadRoute->Sleep = FALSE;
 
-			if ( !SockInfo ) 
+			if ( !SockInfo || ( SockInfo->NewData==0 && BuffLen<=0 ) )
 				continue;
 
 			if ( !ThreadRoute->TimeOut ) 
@@ -682,6 +751,7 @@ StartPos:
 			}
 			ThreadRoute->smThreadSock = 0;
 			SockInfo = 0;
+			BuffLen = 0;
 			ThreadRoute->TimeOut = FALSE;
 
 			smTransSendErrorCnt ++;					//에레 체크
@@ -715,7 +785,6 @@ StartPos:
 			BuffLen -=stats;
 			if ( BuffLen <= 0 ) 
 			{
-				SockInfo->Sucess = TRUE;
 				//SendMessage( hMsgWnd , SWM_SENDSUCCESS , (WPARAM)SockInfo , 0 );
 				//쓰레드에서 보내기 성공
 				SucessPacketSending( SockInfo );
@@ -729,6 +798,7 @@ StartPos:
 				}
 				ThreadRoute->smThreadSock = 0;
 				SockInfo = 0;
+			BuffLen = 0;
 				ThreadRoute->TimeOut = FALSE;
 
 				lpsmsock = PopTransSendSocket();
@@ -744,17 +814,7 @@ StartPos:
 		else
 		{
 			SockInfo->smMySock->SendPacketErrorCount++;
-#ifndef _WIN32
-			if ( SocketWouldBlock(WSAGetLastError()) ) {
-				ThreadRoute->Sleep = TRUE;
-				SockInfo->Sleep = TRUE;
-				SuspendThread( hThread );
-				ThreadRoute->Sleep = FALSE;
-				SockInfo = ThreadRoute->smThreadSock;
-				if ( SockInfo ) SockInfo->Sleep = FALSE;
-			}
-			else
-#endif
+			// A full socket buffer, or an error the receive side will close the socket for: try again shortly.
 				Sleep( 1 );		//보내기 시도 오류 기록
 		}
 
@@ -770,6 +830,7 @@ StartPos:
 			}
 			ThreadRoute->smThreadSock = 0;
 			SockInfo = 0;
+			BuffLen = 0;
 			ThreadRoute->TimeOut = FALSE;
 
 			smTransSendErrorCnt ++;					//에레 체크
@@ -967,7 +1028,7 @@ int ClearTransQueSocket( smWINSOCK *lpsmsock )
 			lpsmsock->lpsmRecvRoute->smThreadSock->smMySock==lpsmsock ) {
 
 			lpsmsock->lpsmRecvRoute->TimeOut = TRUE;
-			ResumeThread( lpsmsock->lpsmRecvRoute->hThread );
+			WakeWorker( lpsmsock->lpsmRecvRoute );
 		}
 		else {
 			lpsmsock->lpsmRecvRoute = 0;
@@ -983,7 +1044,7 @@ int ClearTransQueSocket( smWINSOCK *lpsmsock )
 			lpsmsock->lpsmSendRoute->smThreadSock->smMySock==lpsmsock ) {
 
 			lpsmsock->lpsmSendRoute->TimeOut = TRUE;
-			ResumeThread( lpsmsock->lpsmSendRoute->hThread );
+			WakeWorker( lpsmsock->lpsmSendRoute );
 		}
 		else {
 			lpsmsock->lpsmSendRoute = 0;
@@ -994,12 +1055,12 @@ int ClearTransQueSocket( smWINSOCK *lpsmsock )
 /*
 	if ( lpsmsock->lpsmRecvRoute ) {
 		lpsmsock->lpsmRecvRoute->TimeOut = TRUE;
-		ResumeThread( lpsmsock->lpsmRecvRoute->hThread );
+		WakeWorker( lpsmsock->lpsmRecvRoute );
 	}
 
 	if ( lpsmsock->lpsmSendRoute ) {
 		lpsmsock->lpsmSendRoute->TimeOut = TRUE;
-		ResumeThread( lpsmsock->lpsmSendRoute->hThread );
+		WakeWorker( lpsmsock->lpsmSendRoute );
 	}
 */
 	//크리티칼 섹션 해제
@@ -1026,14 +1087,14 @@ int CheckLostTransThread()
 		if ( smTransRecvThreads[cnt].smThreadSock ) {
 
 			if ( smTransRecvThreads[cnt].TimeOut && smTransRecvThreads[cnt].Sleep ) {
-				ResumeThread( smTransRecvThreads[cnt].hThread );
+				WakeWorker( &smTransRecvThreads[cnt] );
 			}
 
 			dwAcessTime = smTransRecvThreads[cnt].smThreadSock->dwAcessTime;
 			if ( dwAcessTime && (dwAcessTime+TRANS_LOST_TIME)<dwTime ) {
 				//억세스 타임 아웃
 				//smTransRecvThreads[cnt].TimeOut = TRUE;
-				//ResumeThread( smTransRecvThreads[cnt].hThread );
+				//WakeWorker( &smTransRecvThreads[cnt] );
 
 				if ( smTransRecvThreads[cnt].smThreadSock->smMySock ) {
 					//smTransRecvThreads[cnt].smThreadSock->smMySock->CloseSocket();
@@ -1049,7 +1110,7 @@ int CheckLostTransThread()
 					if ( dwTime>(smTransRecvThreads[cnt].dwSleepTime+(TRANS_LOST_TIME*2) ) ) {
 
 						smTransRecvThreads[cnt].TimeOut = TRUE;
-						ResumeThread( smTransRecvThreads[cnt].hThread );
+						WakeWorker( &smTransRecvThreads[cnt] );
 						//smTransRecvThreads[cnt].smThreadSock = 0;
 					}
 				}
@@ -1061,14 +1122,14 @@ int CheckLostTransThread()
 		if ( smTransSendThreads[cnt].smThreadSock ) {
 
 			if ( smTransSendThreads[cnt].TimeOut && smTransSendThreads[cnt].Sleep ) {
-				ResumeThread( smTransSendThreads[cnt].hThread );
+				WakeWorker( &smTransSendThreads[cnt] );
 			}
 
 			dwAcessTime = smTransSendThreads[cnt].smThreadSock->dwAcessTime;
 			if ( dwAcessTime && (dwAcessTime+TRANS_LOST_TIME)<dwTime ) {
 				//억세스 타임 아웃
 				//smTransSendThreads[cnt].TimeOut = TRUE;
-				//ResumeThread( smTransSendThreads[cnt].hThread );
+				//WakeWorker( &smTransSendThreads[cnt] );
 
 				if ( smTransSendThreads[cnt].smThreadSock->smMySock ) {
 					lpLostSock[LostCount++] = smTransSendThreads[cnt].smThreadSock->smMySock;
@@ -1084,7 +1145,7 @@ int CheckLostTransThread()
 					if ( dwTime>(smTransSendThreads[cnt].dwSleepTime+(TRANS_LOST_TIME*2) ) ) {
 
 						smTransSendThreads[cnt].TimeOut = TRUE;
-						ResumeThread( smTransSendThreads[cnt].hThread );
+						WakeWorker( &smTransSendThreads[cnt] );
 						//smTransSendThreads[cnt].smThreadSock = 0;
 					}
 				}
@@ -1140,10 +1201,10 @@ smTHREAD_ROUTE *RecvThreadRoute( smWINSOCK *lpsmsock )
 
 	if ( lpsmsock->lpsmRecvRoute ) {
 		if ( lpsmsock->lpsmRecvRoute->Sleep )
-			ResumeThread( lpsmsock->lpsmRecvRoute->hThread );
+			WakeWorker( lpsmsock->lpsmRecvRoute );
 		else {
 			lpsmsock->WaitReadMessage = 1;
-			ResumeThread( lpsmsock->lpsmRecvRoute->hThread );
+			WakeWorker( lpsmsock->lpsmRecvRoute );
 		}
 			//lpsmsock->WaitReadMessage++;
 	}
@@ -1156,7 +1217,7 @@ smTHREAD_ROUTE *RecvThreadRoute( smWINSOCK *lpsmsock )
 			lpRoute->TimeOut = FALSE;
 			lpsmsock->lpsmRecvRoute = lpRoute;
 
-			ResumeThread( lpRoute->hThread );
+			WakeWorker( lpRoute );
 		}
 		else {
 			PushTransRecvSocket( lpsmsock );
@@ -1182,7 +1243,7 @@ smTHREAD_ROUTE *SendThreadRoute( smWINSOCK *lpsmsock )
 		lpRoute->TimeOut = FALSE;
 		lpsmsock->lpsmSendRoute = lpRoute;
 
-		ResumeThread( lpRoute->hThread );
+		WakeWorker( lpRoute );
 	}
 	else {
 		PushTransSendSocket( lpsmsock );
@@ -1244,10 +1305,6 @@ smWINSOCK::smWINSOCK()
 {
 
 }
-smWINSOCK::~smWINSOCK()
-{
-
-}
 
 //새 플레이어와 연결
 extern int ConnectPlayer( smWINSOCK *lpsmSock );
@@ -1290,7 +1347,7 @@ int smWINSOCK::mesAccept( WPARAM wParam , LPARAM lParam )
 		ConnectDirection = FALSE;			//연결 받음
 		ConnectionSerial = ++smConnectionSerial;
 
-		PacketSendQueCnt = 0;		//보내기 패킷 큐 카운터 초기화
+		ClearPacketSendQue( this );
 		WaitReadMessage = 0;
 		PostReadMessage = 0;
 		RecvPacketCount = 0;		//받은 패킷 카운터
@@ -1388,7 +1445,6 @@ int smWINSOCK::ReconnectSock()
 	acc_sin.sin_addr.S_un.S_addr = inet_addr ( szIPAddr );
 
 	ClearPacketSendQue( this );
-	PacketSendQueCnt = 0;				//보내기 패킷 큐 카운터 초기화
 	WaitReadMessage = 0;
 	PostReadMessage = 0;
 	RecvPacketCount = 0;		//받은 패킷 카운터
@@ -1450,7 +1506,7 @@ int smWINSOCK::AttachSock( SOCKET connected , const char *szIP , WORD port )
 	sock = connected;
 	acc_sin.sin_addr.S_un.S_addr = inet_addr ( szIP );
 
-	PacketSendQueCnt = 0;				//보내기 패킷 큐 카운터 초기화
+	ClearPacketSendQue( this );
 	WaitReadMessage = 0;
 	PostReadMessage = 0;
 	RecvPacketCount = 0;		//받은 패킷 카운터
@@ -1518,10 +1574,10 @@ int smWINSOCK::CloseSocket()
 
 	if ( !smTransThreadMode ) {
 		smSendState.dwExitThread = TRUE;
-		ResumeThread( hSendThread );
+		WakeWorker( &smSendState );
 
 		smRecvState.dwExitThread = TRUE;
-		ResumeThread( hRecvThread );
+		WakeWorker( &smRecvState );
 
 		//hSendThread 종료 대기
 		WaitForSingleObject( hSendThread , 500 );
@@ -1529,7 +1585,7 @@ int smWINSOCK::CloseSocket()
 
 		if ( dwExitCode==STILL_ACTIVE ) {
 			smSendState.dwExitThread = TRUE;
-			ResumeThread( hSendThread );
+			WakeWorker( &smSendState );
 
 			WaitForSingleObject( hSendThread , 500 );
 			GetExitCodeThread( hSendThread , &dwExitCode );
@@ -1545,7 +1601,7 @@ int smWINSOCK::CloseSocket()
 
 		if ( dwExitCode==STILL_ACTIVE ) {
 			smRecvState.dwExitThread = TRUE;
-			ResumeThread( hRecvThread );
+			WakeWorker( &smRecvState );
 
 			WaitForSingleObject( hRecvThread , 500 );
 			GetExitCodeThread( hRecvThread , &dwExitCode );
@@ -1591,19 +1647,19 @@ int smWINSOCK::mesReceve( LPARAM lParam )
 				PostReadMessage++;
 			}
 			else {
-				dwRecvSusCount = ResumeThread( hRecvThread );
+				dwRecvSusCount = WakeWorker( &smRecvState );
 			}
 */
 			if ( !smTransTurbRcvMode ) WaitReadMessage++;
 			PostReadMessage++;
-			dwRecvSusCount = ResumeThread( hRecvThread );
+			dwRecvSusCount = WakeWorker( &smRecvState );
 
 		}
 		else {
 			RecvThreadRoute( MyPoint );
 /*
 			if ( lpsmSendRoute ) 
-				ResumeThread( lpsmSendRoute->hThread );
+				WakeWorker( lpsmSendRoute );
 			else {
 				if ( !RecvThreadRoute( MyPoint ) ) {
 					//쓰레드 로스 처리 추후 필요 예상
@@ -1616,16 +1672,16 @@ int smWINSOCK::mesReceve( LPARAM lParam )
 
 	case FD_WRITE:
 		if ( smTransThreadMode && lpsmSendRoute && smSendState.Sucess==FALSE ) {
-			ResumeThread( lpsmSendRoute->hThread );
+			WakeWorker( lpsmSendRoute );
 		}
 
 		if ( !smTransThreadMode && smSendState.Sucess==FALSE ) {
 #ifdef _WIN32
-			if ( smSendState.Sleep==TRUE && hSendThread ) ResumeThread( hSendThread );
+			if ( smSendState.Sleep==TRUE && hSendThread ) WakeWorker( &smSendState );
 #else
 			// The portable thread API retains this wake if FD_WRITE arrives just
 			// before the sender publishes its sleeping state.
-			if ( hSendThread ) ResumeThread( hSendThread );
+			if ( hSendThread ) WakeWorker( &smSendState );
 #endif
 		}
 
@@ -1633,6 +1689,8 @@ int smWINSOCK::mesReceve( LPARAM lParam )
 		break;
 
 	case FD_CLOSE:
+		// The packets that arrived before the close are handled while the connection is still open.
+		if ( smLastDispatch ) smDispatchReceived( smLastDispatch );
 		if ( sock ) CloseSocket();
 		break;
 	}
@@ -1661,7 +1719,7 @@ int smWINSOCK::Send( char *SendData , int len , int ImpMode )
 	//크리티칼 섹션 선언
 	EnterCriticalSection( &cSendingSection );
 
-	if ( smSendState.Sucess==TRUE ) {
+	if ( smSendState.Sucess==TRUE && !PacketSendQueCnt ) {
 
 		memcpy( smSendState.Buff , SendData , len );
 		smSendState.BuffCnt = len;
@@ -1680,7 +1738,7 @@ int smWINSOCK::Send( char *SendData , int len , int ImpMode )
 			*/
 		}
 		else {
-			ResumeThread( hSendThread );
+			WakeWorker( &smSendState );
 		}
 
 		return TRUE;
@@ -1688,24 +1746,21 @@ int smWINSOCK::Send( char *SendData , int len , int ImpMode )
 	else {
 		if ( smTransThreadMode ) {
 			if ( lpsmSendRoute && lpsmSendRoute->Sleep ) {
-				ResumeThread( lpsmSendRoute->hThread );
+				WakeWorker( lpsmSendRoute );
 			}
 		}
 		else {
 			if ( smSendState.Sleep ) {
-				ResumeThread( hSendThread );
+				WakeWorker( &smSendState );
 			}
 		}
 	}
 
-	//크리티칼 섹션 해제
+
+	// The buffer is busy: an important packet waits behind the ones queued, the rest is dropped as before.
+	const int queued = ImpMode ? QueuePendingSend( this , SendData , len ) : FALSE;
 	LeaveCriticalSection( &cSendingSection );
-
-	if ( ImpMode ) {
-		return PushPacketSendQue( this , SendData , len );
-	}
-
-	return FALSE;
+	return queued;
 }
 
 //패킷을 암호화 하여 보냄
@@ -1827,7 +1882,6 @@ DWORD WINAPI smWinsockRecvThreadProc( void *pInfo )
 	int BuffCnt;
 	int BuffSize;
 	int RecvCode;
-	HANDLE	hThread;
 	int	BuffOver;
 	DWORD dwRcvSize;
 
@@ -1839,7 +1893,6 @@ DWORD WINAPI smWinsockRecvThreadProc( void *pInfo )
 
 	SockInfo->Sucess = FALSE;
 	SockInfo->dwExitThread = FALSE;
-	hThread = GetCurrentThread();
 
 	while(1)
 	{
@@ -1859,7 +1912,7 @@ DWORD WINAPI smWinsockRecvThreadProc( void *pInfo )
 					Sleep(smTransTurbRcvMode);
 				}
 				else
-					SuspendThread( hThread );
+					SleepWorker( SockInfo , kReceiveRecheck );
 
 				SockInfo->Sleep = FALSE;
 			}
@@ -1970,16 +2023,7 @@ DWORD WINAPI smWinsockRecvThreadProc( void *pInfo )
 				if (RecvLen <= 0)
 					break;
 				if ( BuffCnt>=RecvLen ) {
-					memcpy( SockInfo->Buff , szBuff , RecvLen );
-					if (RecvLen < smSOCKBUFF_SIZE)
-						SockInfo->Buff[RecvLen] = 0;
-					SockInfo->RecvLen = RecvLen;
-					SockInfo->RecvCode = RecvCode;
-					SockInfo->BuffCnt = BuffCnt;
-					SockInfo->Sucess = TRUE;
-
-					SockInfo->smMySock->dwLastRecvTime = GetCurrentTime();
-					SendMessage( hMsgWnd , SWM_RECVSUCCESS , (WPARAM)SockInfo , 0 );
+					QueueReceived( SockInfo , szBuff , RecvLen , RecvCode );
 
 					if ( RecvLen<BuffCnt ) {
 						BuffCnt -= RecvLen;
@@ -2022,12 +2066,10 @@ DWORD WINAPI smWinsockSendThreadProc( void *pInfo )
 	char *szBuff;//[smSOCKBUFF_SIZE];
 	int BuffCnt;
 	int stats;
-	int BuffLen;
+	int BuffLen = 0;
 
-	HANDLE	hThread;
 
 	SockInfo = (smTHREADSOCK *) pInfo;
-	hThread = GetCurrentThread();
 	SockInfo->dwExitThread = FALSE;
 
 	while(1)
@@ -2039,10 +2081,11 @@ DWORD WINAPI smWinsockSendThreadProc( void *pInfo )
 				return TRUE;
 			}
 
-			if ( SockInfo->NewData==FALSE )
+			// A buffer partly sent keeps the thread sending: it sleeps only with nothing left to send.
+			if ( SockInfo->NewData==FALSE && BuffLen<=0 )
 			{
 				SockInfo->Sleep = TRUE;
-				SuspendThread( hThread );
+				SleepWorker( SockInfo );
 				SockInfo->Sleep = FALSE;
 			}
 
@@ -2052,6 +2095,9 @@ DWORD WINAPI smWinsockSendThreadProc( void *pInfo )
 				ExitThread( TRUE );
 				return TRUE;
 			}
+
+			if ( SockInfo->NewData==FALSE && BuffLen<=0 )
+				continue;
 
 			if ( SockInfo->NewData ) {
 				BuffLen = SockInfo->BuffCnt;
@@ -2073,7 +2119,6 @@ DWORD WINAPI smWinsockSendThreadProc( void *pInfo )
 				BuffCnt +=stats;
 				BuffLen -=stats;
 				if ( BuffLen <= 0 ) {
-					SockInfo->Sucess = TRUE;
 					//쓰레드에서 보내기 성공
 					SucessPacketSending( SockInfo );
 //					SendMessage( hMsgWnd , SWM_SENDSUCCESS , (WPARAM)SockInfo , 0 );
@@ -2081,14 +2126,7 @@ DWORD WINAPI smWinsockSendThreadProc( void *pInfo )
 			}
 			else {
 				SockInfo->smMySock->SendPacketErrorCount++;		//보낸 패킷 카운터
-#ifndef _WIN32
-				if ( SocketWouldBlock(WSAGetLastError()) ) {
-					SockInfo->Sleep = TRUE;
-					SuspendThread( hThread );
-					SockInfo->Sleep = FALSE;
-				}
-				else
-#endif
+				// A full socket buffer, or an error the receive side will close the socket for: try again shortly.
 					Sleep( 1 );
 #ifdef _DEBUG_SOCKET
 				if (smConfig.DebugMode) {
@@ -2188,8 +2226,6 @@ void InitGameSocket( int ThreadMode )
 	//크리티칼 섹션 초기화
 	InitializeCriticalSection( &cSendingSection );
 
-	//보내기 패킷 큐를 초기화
-	InitPacketSendQue();
 
 }
 
@@ -2335,13 +2371,13 @@ int smCheckWaitMessage()
 
 				//보내기 큐에 걸려있는 데이타 전송
 				if ( smWSock[cnt].PacketSendQueCnt && !smWSock[cnt].lpsmSendRoute ) {
-					PopSendPacketQue( &smWSock[cnt] );
+					StartPendingSends( &smWSock[cnt] , false );
 				}
 
 				//보내기 오류 재시도
 				if ( !smWSock[cnt].smSendState.Sucess ) {
 					if ( smWSock[cnt].lpsmSendRoute && smWSock[cnt].lpsmSendRoute->Sleep ) {
-						ResumeThread( smWSock[cnt].lpsmSendRoute->hThread );
+						WakeWorker( smWSock[cnt].lpsmSendRoute );
 					}
 				}
 
@@ -2365,13 +2401,13 @@ int smCheckWaitMessage()
 
 				//보내기 큐에 걸려있는 데이타 전송
 				if ( smWSock[cnt].PacketSendQueCnt && smWSock[cnt].smSendState.Sleep ) {
-					PopSendPacketQue( &smWSock[cnt] );
+					StartPendingSends( &smWSock[cnt] , false );
 				}
 
 				//보내기 오류 재시도
 				if ( !smWSock[cnt].smSendState.Sucess ) {
 					if ( smWSock[cnt].smSendState.Sleep ) {
-						ResumeThread( smWSock[cnt].hSendThread );
+						WakeWorker( &smWSock[cnt].smSendState );
 					}
 				}
 

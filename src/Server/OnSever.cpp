@@ -25022,16 +25022,14 @@ static LRESULT APIENTRY WndProc(HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam
 			WSAMessage_Closed( wParam , lParam );
 			break;
 
-		case SWM_SENDSUCCESS:
-			break;
-
 		case SWM_RECVSUCCESS:
 			//채팅데이타 클라이언트로 전송
-			{
+			smDispatchReceived( []( smTHREADSOCK *SockInfo ) {
 				const auto start = std::chrono::steady_clock::now();
-				RecvMessage( (smTHREADSOCK *)wParam );
+				const int result = RecvMessage( SockInfo );
 				rsTickMetrics.Add( Priston::ServerTickMetrics::Message , rsMillisecondsSince( start ) );
-			}
+				return result;
+			} );
 			break;
 
 		case WM_CLOSE:

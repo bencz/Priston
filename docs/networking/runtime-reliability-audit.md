@@ -20,10 +20,10 @@ a missed wakeup.
 socket becomes readable
   -> portable WSAAsyncSelect monitor posts WSA_READ
   -> window procedure calls smWINSOCK::mesReceve(FD_READ)
-  -> receive worker is assigned or resumed
+  -> receive worker is assigned or woken
   -> recv() assembles the size/code framed packet
-  -> worker sends SWM_RECVSUCCESS to the game/server window
-  -> main thread dispatches RecvPlayData()
+  -> worker queues it and posts SWM_RECVSUCCESS when the queue was empty
+  -> main thread drains the queue into RecvPlayData() / RecvMessage()
 ```
 
 `smCheckWaitMessage()` periodically retries the first half of this path. On the
@@ -34,9 +34,10 @@ timer ticks. A missed wake therefore becomes a visible, coarse delay even on
 ### Send
 
 Each connection has one in-flight `smSendState` buffer. A send worker drains
-that buffer. If it is occupied, important sends use the shared
-`PacketSendQue`; the next entry for that connection must preserve FIFO order so
-the encryption sequence and gameplay commands remain ordered.
+that buffer. If it is occupied, important sends wait in the connection's own
+queue, and the buffer takes them, as many as fit, once it has gone out; the
+decision is taken under the send lock, so the encryption sequence and gameplay
+commands leave in order.
 
 ### NPC interaction
 
@@ -60,7 +61,10 @@ historical design debt, but the present fixes keep its behavior intact.
 | Critical | The async socket monitor polled an old registration snapshot. After `recv()` rearmed `FD_READ`, the old result could mark it reported again and suppress the next notification. | Traffic only progressed when the periodic recovery path ran. | Each registration/rearm has a revision; stale poll results are discarded. |
 | Critical | `PacketSendQue` selected a ring slot solely from a rolling cursor and overwrote it even when it still contained another packet. | Silent command loss under bursts, including NPC/service responses. | Push scans for a real free slot and reports failure when the bounded queue is full. |
 | Critical | The encrypted send counter advanced before knowing whether `Send()` accepted the packet. | A rejected enqueue created a sequence gap and subsequent encrypted traffic could desynchronize. | The counter advances only after direct send or enqueue succeeds. |
-| High | On the portable build, a nonblocking `send()` returning `EAGAIN` immediately retried in a tight loop. | High CPU use and starvation of the game/server main thread under backpressure. | The worker sleeps until `FD_WRITE`; fatal retry paths are throttled. |
+| High | On the portable build, a nonblocking `send()` returning `EAGAIN` immediately retried in a tight loop. | High CPU use and starvation of the game/server main thread under backpressure. | The worker retries every millisecond until the socket takes the rest (on every platform: sleeping there left a partly sent buffer for another `Send` or the 800 ms check). |
+| Critical | On Windows the workers still used `SuspendThread`/`ResumeThread`, so the early wake above was lost there; and a worker with part of a buffer left slept holding it. | Under bursts, a socket's data waited for the 800 ms check (the transport tests stalled). | Every transport worker sleeps on a signal of its own that keeps an early wake; a partly sent buffer keeps the worker sending. |
+| High | After one `FD_READ` no other is posted until the next `recv`; a client receive worker could sleep with its socket buffer full and no notification to come. | Replies stopped until more traffic or a reconnect. | The client receive worker also wakes every 50 ms and reads what `FIONREAD` reports. |
+| High | Every received packet blocked its worker in `SendMessage` until the main thread handled it, and every send went out alone. | Receive workers idle behind the main thread; one `send` a packet. | Packets join a receive queue the window drains in arrival order (an `FD_CLOSE` drains it first); queued sends share a `send` (2,400 packets in about 340). |
 | High | Client quest dispatch had one global five-second gate shared by every NPC. | Clicking another NPC during the gate skipped its local quest handler. | Debounce is per NPC serial and reduced to 500 ms. |
 | High | Server NPC dispatch reused `dwLastAttackTime` and a 1.5 second delay. | Combat or a previous NPC could suppress an unrelated NPC service. | NPC interaction has a separate per-player, per-NPC 300 ms debounce. |
 

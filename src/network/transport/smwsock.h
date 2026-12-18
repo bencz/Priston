@@ -166,6 +166,8 @@ public:
 	BYTE	bEncXor;			//패킷 동적암호화 Xor
 	BYTE	bDecXor;			//패킷 동적암호화 Xor
 	DWORD	ConnectionSerial;		// identifies this connection in messages posted by workers
+	// The packets Send queued while the send buffer was busy, sent in order once it is free (PendingSends in smwsock.cpp).
+	struct smPendingSends	*PendingSends = nullptr;
 
 
 public:
@@ -202,7 +204,6 @@ extern smWINSOCK	smWSock[CONNECTMAX];
 
 #define WSA_ACCEPT			(WM_USER + 0)
 #define WSA_READ			(WM_USER + 1)
-#define SWM_SENDSUCCESS     (WM_USER + 10)
 #define SWM_RECVSUCCESS     (WM_USER + 11)
 #define SWM_MCONNECT		(WM_USER + 12)
 #define SWM_MDISCONNECT		(WM_USER + 13)
@@ -266,6 +267,10 @@ smWINSOCK *PopTransRecvSocket();
 int ClearTransQueSocket( smWINSOCK *lpsmsock );
 //큐에 있는 소켓 내용 확인 하여 모두 지움 ( 연결이 끈어질 경우 )
 int ClearPacketSendQue( smWINSOCK *lpsmSock );
+// The packets the receive threads completed, in the order they arrived: dispatch runs for each one whose connection is
+// still the one it came from, with that socket's receive state holding the packet as the receive threads used to set it
+// before SendMessage( SWM_RECVSUCCESS ): Buff, RecvLen and RecvCode, BuffCnt (the packet's length) and Sucess. The threads post SWM_RECVSUCCESS when the queue was empty.
+int smDispatchReceived( int (*dispatch)( smTHREADSOCK *SockInfo ) );
 
 //이상 있는 쓰레드를 찾아 처리 한다
 int CheckLostTransThread();

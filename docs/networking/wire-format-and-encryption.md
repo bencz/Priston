@@ -198,8 +198,18 @@ hSendThread = CreateThread(..., smWinsockSendThreadProc, &smSendState, ...);
 ```
 
 The receive thread (`smWinsockRecvThreadProc`, `src/network/transport/smwsock.cpp`) stays alive for the
-lifetime of the connection, suspending itself (`SuspendThread`) when no data is available and
-resuming when `FD_READ` fires `smRecvState.NewData++` and `ResumeThread(hRecvThread)`.
+lifetime of the connection, sleeping when no data is available and waking when `FD_READ` fires
+`smRecvState.NewData++` and wakes it; it also wakes on its own every 50 ms (`kReceiveRecheck`) and reads
+whatever `FIONREAD` reports, since after one `FD_READ` none follows until the next `recv` and a socket buffer left
+full got none.
+
+The transport's threads (both modes) sleep on a signal of their own (`SleepWorker` / `WakeWorker`: a mutex, a
+condition variable and a flag, named by what the thread serves: a pool route, or a socket's send or receive state).
+A wake that comes before the sleep is kept. They used `SuspendThread` / `ResumeThread`, and a `ResumeThread` on a
+thread that had marked itself asleep but not yet suspended was lost, leaving its data for the 800 ms check
+(`smCheckWaitMessage`); the transport tests saw sockets stall that way under bursts. A wake with nothing to do sends
+the thread back to sleep without touching the send slot. The signals are never destroyed: the pool's threads wait on
+them until the process ends.
 
 **Mode 2 — Shared thread pool** (`smTransThreadMode != 0`, server mode)
 
@@ -227,7 +237,7 @@ RecvLen = 0    (expected total length of current message)
 RecvCode = 0   (opcode of current message)
 
 loop:
-  if NewData == 0: SuspendThread (wait for FD_READ)
+  if NewData == 0: sleep (until FD_READ wakes it, or 50 ms)
 
   len = recv(Sock, szBuff+BuffCnt, smSOCKBUFF_SIZE-BuffCnt, 0)
 
@@ -238,11 +248,7 @@ loop:
   BuffCnt += len
 
   while BuffCnt >= RecvLen AND RecvLen > 0:
-      copy RecvLen bytes to SockInfo->Buff
-      SockInfo->RecvLen  = RecvLen
-      SockInfo->RecvCode = RecvCode
-      SockInfo->Sucess   = TRUE
-      SendMessage(hMsgWnd, SWM_RECVSUCCESS, SockInfo, 0)
+      QueueReceived(SockInfo, szBuff, RecvLen, RecvCode)   // see 5.6
 
       // handle pipelining: if more data follows
       if BuffCnt > RecvLen:
@@ -283,30 +289,20 @@ Those require separate checks at the relevant decoder/handler boundary.
 
 ### 5.4 Send Buffering
 
-The send path uses a **process-wide queue** (`PACKET_SEND_QUE_MAX = 1024` server /
-`256` client), with each occupied entry owned by a socket. `PushPacketSendQue()` /
-`PopSendPacketQue()` are guarded by `cPacketQueSection` (critical section).
-An entry contains the owner pointer, an 8192-byte byte buffer, an `int Len`,
-and a `std::uint64_t Sequence`; these are runtime fields, not wire fields.
-
-Push searches all slots from the rotating search cursor and uses only an empty
-slot. A full queue returns false and increments the owner's
-`SendPacketErrorCount`; it does not overwrite another connection's live entry.
-Accepted entries copy the input bytes, assign the next global sequence, and
-increment that socket's `PacketSendQueCnt`. Pop selects the smallest sequence
-belonging to the requested socket, preserving FIFO order among its queued
-entries even when physical slots are reused. It clears the slot and decrements
-the count only if `Send()` accepts the entry. `ClearPacketSendQue(socket)`
-removes only entries belonging to that socket. This FIFO rule concerns queued
-entries; it is not an acknowledgement protocol or a persistence guarantee.
-
-`smWINSOCK::Send()` (`src/network/transport/smwsock.cpp`) takes the fast path if `smSendState.Sucess==TRUE`
-(previous send complete), otherwise falls through to `PushPacketSendQue` (if
-`ImpMode != 0`). It rejects a null buffer, a non-positive length, a length over
-8192, or a zero socket before copying. Success means accepted into the send
-state or queue, not received/processed by the peer. With no important flag and a
-busy send state, it returns false. Queue capacity is shared across connections,
-so one connection's backpressure can exhaust available capacity for others.
+Each socket has one send buffer (`smSendState`, 8192 bytes) and, behind it, a queue of its own packets
+(`smWINSOCK::PendingSends`, whole packets in order, at most 256 KB; `PacketSendQueCnt` counts them).
+`smWINSOCK::Send()` (`src/network/transport/smwsock.cpp`) rejects a null buffer, a non-positive length, a length over
+8192 or a zero socket. Under `cSendingSection` it copies the packet into the send buffer and starts it when the buffer
+is free and nothing is queued; otherwise an important packet (`ImpMode != 0`) joins the queue, and one that is not is
+refused, as before. A full queue refuses the packet and counts `SendPacketErrorCount`. When a send thread has sent the
+whole buffer, `SucessPacketSending` (`StartPendingSends`) takes the queued packets, whole and in order, as many as fit
+in the buffer, and starts sending them in one `send`; with nothing queued the buffer becomes free. The decision is
+taken under the same lock as `Send`'s, so packets leave in the order they were asked for. (The former process-wide
+queue of 1,024 slots, shared by every connection and searched slot by slot, let a newer packet take the free buffer
+before an older queued one, and sent each packet alone.) A send thread with part of a buffer left, the socket buffer
+being full, keeps trying every millisecond instead of sleeping until another `Send` or the 800 ms check woke it.
+Success means accepted into the send buffer or queue, not received by the peer. In the transport tests 2,400 packets
+of 16 to 1,924 bytes leave the server in about 340 sends and the client in about 320.
 
 ### 5.5 Socket Buffers
 
@@ -324,20 +320,34 @@ sockBufferSizeSend = 32768;
 SetNoDelay(sock);   // setsockopt(IPPROTO_TCP, TCP_NODELAY, 1)
 ```
 
-### 5.6 Dispatch: SWM_RECVSUCCESS → RecvPlayData
+### 5.6 Dispatch: the Receive Queue → RecvPlayData / RecvMessage
 
-When a complete packet is copied to `SockInfo->Buff`, the recv thread sends
-`WM_USER+11` (`SWM_RECVSUCCESS`) to the message window (`hMsgWnd`).  The window procedure
-at `src/app/WinMain.cpp` handles it:
+A receive thread hands each complete packet to the receive queue (`QueueReceived`: the socket, its
+`ConnectionSerial`, the code and a copy of the bytes) and posts `WM_USER+11` (`SWM_RECVSUCCESS`) to the message window
+(`hMsgWnd`) when the queue was empty; it then goes on reading instead of waiting, as `SendMessage` made it, for the
+main thread to handle the packet. The window procedure drains the queue (`smDispatchReceived`), every packet in the
+order it arrived:
 
 ```c
 case SWM_RECVSUCCESS:
-    RecvPlayData( (smTHREADSOCK *)wParam );
+    smDispatchReceived( RecvPlayData );    // the server: a RecvMessage wrapper that times each message
     break;
 ```
 
-`RecvPlayData()` (`src/network/dispatch/netplay.cpp`) dispatches to the
+For each packet whose socket is still the connection it came from (non-zero socket, same `ConnectionSerial`), the
+socket's receive state is filled as the threads used to fill it (`Buff`, `RecvLen`, `RecvCode`, `BuffCnt` = the packet's
+length, `Sucess`) and the handler runs; a packet of a connection that closed or was reused is dropped. `RecvMessage`
+bounds an encrypted packet's decoded size by `BuffCnt`. A handler that pumps messages finds the outer drain still
+running, which keeps the arrival order. A connection's `FD_CLOSE` drains the queue first, so the packets that arrived
+before the close are handled while it is open. `RecvPlayData()` (`src/network/dispatch/netplay.cpp`) dispatches to the
 appropriate handler or to the server's `RecvMessage()` depending on `ServerMode`.
+
+`transport-server` (`PristonServerItemUseTests --transport-server`: the server's pooled threads, `Serv_ConnectPlayer`
+and the real accept path, with 16 raw TCP clients over loopback) and `transport-client` (`PristonCompanionSkillTests
+--transport-client`: one thread pair a socket, 8 connections from `smConnectSock` to a raw peer) send a few thousand
+packets of mixed sizes each way and require every one in order and whole, the receive state as described, and the
+bursts sent in fewer sends than packets; the server test also checks a busy socket's queue stops at 256 KB and refuses
+a packet that is not important.
 
 ---
 
@@ -666,11 +676,12 @@ counters even though those connections bypass the disconnect condition.
 Network OS event (FD_READ)
   → smWINSOCK::mesReceve(FD_READ)              src/network/transport/smwsock.cpp
       → smRecvState.NewData++
-      → ResumeThread(hRecvThread)
+      → WakeWorker(&smRecvState)
           → smWinsockRecvThreadProc             src/network/transport/smwsock.cpp
               → recv() loop (reassembly §5.2)
-              → SendMessage(hMsgWnd, SWM_RECVSUCCESS, SockInfo, 0)
+              → QueueReceived → PostMessage(hMsgWnd, SWM_RECVSUCCESS) when the queue was empty
                   → WndProc case SWM_RECVSUCCESS  src/app/WinMain.cpp
+                      → smDispatchReceived(RecvPlayData)  (§5.6)
                       → RecvPlayData(SockInfo)    src/network/dispatch/netplay.cpp
                           → rsMainServer.RecvMessage(pData)   src/network/dispatch/netplay.cpp
                               → rsTRANS_SERVER::RecvMessage() src/network/dispatch/netplay.cpp
@@ -678,21 +689,8 @@ Network OS event (FD_READ)
                                   → switch(IPData[1]) — big opcode dispatch
 ```
 
-When loading is in progress (`MessageLoading == TRUE`), most opcodes are **queued**:
-
-```c
-// src/network/dispatch/netplay.cpp
-RecvDataQue[cnt] = new smTHREADSOCK;
-memcpy(RecvDataQue[cnt], pData, sizeof(smTHREADSOCK));
-RecvDataQuePush++;
-```
-
-The queue (`RECV_DATA_QUE_COUNT = 64`) is drained by `rsTRANS_SERVER::RecvMessageQue()`
-(`src/network/dispatch/netplay.cpp`) called each game tick.
-
-Opcodes `smTRANSCODE_ATTACKDATA2`, `smTRANSCODE_ATTACKDATA`, `smTRANSCODE_PLAYDATA1–3`,
-`smTRANSCODE_TRANSPLAYDATA`, `smTRANSCODE_PLAYDATAGROUP`, `smTRANSCODE_PLAYITEM` are
-**silently dropped** during loading (`src/network/dispatch/netplay.cpp`).
+Packets are handled as they are drained; the queue that deferred most opcodes while the client loaded, and dropped
+the movement and attack ones, was removed with the reentrant message pump (L6).
 
 ---
 
@@ -704,8 +702,9 @@ Network OS event (FD_READ)
       → RecvThreadRoute(MyPoint)               src/network/transport/smwsock.cpp
           → smTransRecvThreadProc              src/network/transport/smwsock.cpp
               → recv() loop (reassembly §5.2)
-              → SendMessage(hMsgWnd, SWM_RECVSUCCESS, SockInfo, 0)
+              → QueueReceived → PostMessage(hMsgWnd, SWM_RECVSUCCESS) when the queue was empty
                   → WndProc case SWM_RECVSUCCESS
+                      → smDispatchReceived (§5.6), each packet timed into the tick metrics
                       → RecvMessage(SockInfo)  src/Server/OnSever.cpp
                           → EnterCriticalSection(&cSerSection)
                           → rate-limit check (§9)
@@ -735,7 +734,7 @@ commands (`ID_GETUSERINFO`, `INSRECORDDATA`, `DELRECORDDATA`, `ISRECORDDATA`, `C
 |---|---|---|
 | `cTransSection` | Thread-pool assignment queues and `TimeOut` flag modifications | `src/network/transport/smwsock.cpp` |
 | `cSocketSection` | `smWSock[]` array access during connect/disconnect and `WaitReadMessage` checks | `src/network/transport/smwsock.cpp` |
-| `cPacketQueSection` | `PacketSendQue[]` push/pop | `src/network/transport/smwsock.cpp` |
+| `cSendingSection` | a socket's send buffer and its queued packets (`Send`, `StartPendingSends`, `ClearPacketSendQue`) | `src/network/transport/smwsock.cpp` |
 | `cSendingSection` | `smWINSOCK::Send()` when writing `smSendState.Buff` | `src/network/transport/smwsock.cpp` |
 | `cSerSection` | Server-side `RecvMessage()` body | `src/Server/OnSever.cpp` |
 | `cSection` | Client-side `rsTRANS_SERVER::RecvMessage()` and player list | `src/network/dispatch/netplay.cpp` |
@@ -799,8 +798,8 @@ do not use: the server never negotiates or decodes it, and the client drops it.
 ## 16. Reconnection
 
 `smWINSOCK::ReconnectSock()` (`src/network/transport/smwsock.cpp`) closes and reopens the socket with the
-stored `szIPAddr`/`dwPort`, then resets all counters (same as `ConnectSock`).  The send
-queue is cleared via `ClearPacketSendQue(this)`.
+stored `szIPAddr`/`dwPort`, then resets all counters (same as `ConnectSock`).  The socket's queued
+packets are cleared via `ClearPacketSendQue(this)`.
 
 ---
 

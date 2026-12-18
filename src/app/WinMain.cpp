@@ -763,9 +763,7 @@ LRESULT APIENTRY WndProc(HWND hWnd,UINT messg, WPARAM wParam, LPARAM lParam)
 			break;      
 
 		case SWM_RECVSUCCESS:
-//				SendMessage( hwnd , SWM_RECVSUCCESS , (WPARAM)SockInfo , 0 );
-//			SockInfo = (smTHREADSOCK *)wParam;
-			RecvPlayData( (smTHREADSOCK *)wParam );
+			smDispatchReceived( RecvPlayData );
 			break;
 
 		case SWM_MCONNECT:

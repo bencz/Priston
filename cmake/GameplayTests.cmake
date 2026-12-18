@@ -13,6 +13,7 @@ get_target_property(client_libraries PristonClient LINK_LIBRARIES)
 target_link_libraries(PristonCompanionSkillTests PRIVATE ${client_libraries})
 target_sources(PristonCompanionSkillTests PRIVATE
     "${PROJECT_SOURCE_DIR}/tests/CompanionSkillTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/TransportClientTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/SkillInfoTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/AnimationSkillTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/ShopPurchaseTests.cpp"
@@ -150,6 +151,10 @@ add_test(NAME weapon-handedness COMMAND PristonCompanionSkillTests --weapon-hand
 set_tests_properties(weapon-handedness PROPERTIES
     WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)
 
+add_test(NAME transport-client COMMAND PristonCompanionSkillTests --transport-client)
+set_tests_properties(transport-client PROPERTIES
+    WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 120)
+
 add_test(NAME equipment-placement COMMAND PristonCompanionSkillTests --equipment-placement)
 set_tests_properties(equipment-placement PROPERTIES
     WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)
@@ -172,6 +177,7 @@ if(TARGET PristonServer)
         "${PROJECT_SOURCE_DIR}/tests/CombatRulesTests.cpp"
         "${PROJECT_SOURCE_DIR}/tests/ServerSessionTests.cpp"
         "${PROJECT_SOURCE_DIR}/tests/ServerTickTests.cpp"
+        "${PROJECT_SOURCE_DIR}/tests/TransportTests.cpp"
         "${PROJECT_SOURCE_DIR}/tests/AssassinSkillServerTests.cpp"
         "${PROJECT_SOURCE_DIR}/tests/ShamanSkillServerTests.cpp"
         "${PROJECT_SOURCE_DIR}/tests/SkillLevelServerTests.cpp"
@@ -219,6 +225,9 @@ if(TARGET PristonServer)
             "${PROJECT_SOURCE_DIR}/tools/tests/test_field_spawns.py" "$<TARGET_FILE:PristonFieldSpawns>")
         set_tests_properties(field-spawns PROPERTIES WORKING_DIRECTORY "${PRISTON_TEST_SERVER_DIR}" TIMEOUT 300)
     endif()
+    add_test(NAME transport-server COMMAND PristonServerItemUseTests --transport-server)
+    set_tests_properties(transport-server PROPERTIES
+        WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 120)
     add_test(NAME server-tick COMMAND PristonServerItemUseTests --server-tick)
     set_tests_properties(server-tick PROPERTIES WORKING_DIRECTORY "${PRISTON_TEST_SERVER_DIR}" TIMEOUT 300)
     add_test(NAME server-sessions COMMAND PristonServerItemUseTests --sessions)

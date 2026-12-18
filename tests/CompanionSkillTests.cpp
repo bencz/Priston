@@ -860,12 +860,16 @@ int RunOpeningTests();
 int RunLoginReplyTests();
 int RunModelLoadingTests();
 
+int RunTransportClientTests();
+
 int main(int argc, char** argv)
 {
     initSinCos();
     if (!Priston::Items::InitializeItemTable()) return 1;
     try
     {
+        if (argc == 2 && std::string(argv[1]) == "--transport-client")
+            return RunTransportClientTests();
         if (argc == 2 && std::string(argv[1]) == "--skill-info")
             return RunSkillInfoTests(nullptr);
         if (argc == 3 && std::string(argv[1]) == "--skill-info-dump")

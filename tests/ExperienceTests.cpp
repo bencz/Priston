@@ -19,8 +19,6 @@
 extern CRITICAL_SECTION cSendingSection;
 extern CRITICAL_SECTION cSection;
 extern sSERVER_EXP sServerExp[3];
-int InitPacketSendQue();
-int ClosePacketSendQue();
 
 namespace
 {
@@ -163,7 +161,6 @@ void CheckLevelUpPacket()
 {
     // Exercise the real level-up path and transport without a server/thread.
     InitializeCriticalSection(&cSendingSection);
-    InitPacketSendQue();
     smWINSOCK socket;
     socket.sock = 1;
     socket.acc_sin = {};
@@ -190,7 +187,6 @@ void CheckLevelUpPacket()
     ClearPacketSendQue(&socket);
     smWsockServer = nullptr;
     socket.sock = 0;
-    ClosePacketSendQue();
     DeleteCriticalSection(&cSendingSection);
 }
 

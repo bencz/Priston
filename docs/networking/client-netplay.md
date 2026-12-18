@@ -28,7 +28,7 @@ The file is compiled in both client and server builds — large blocks are `#ifn
 | `src/platform/settings/smreg.h` | Declares `GetRegString()`, `SetRegString()`, `DeleteRegValue()` |
 | `src/network/transport/AreaServer.cpp` | Area server control thread, `RecvAreaServerMap()`, `lpWSockServer_Area[]` management |
 | `src/network/transport/AreaServer.h` | Minimal header for AreaServer |
-| `src/app/WinMain.cpp` | Window procedure — dispatches `SWM_RECVSUCCESS` (WM_USER+11) to `RecvPlayData()` |
+| `src/app/WinMain.cpp` | Window procedure — on `SWM_RECVSUCCESS` (WM_USER+11) drains the receive queue into `RecvPlayData()` (`smDispatchReceived`) |
 
 ---
 
@@ -45,9 +45,9 @@ Game loop (playmain.cpp)
 
 Inbound thread pool (smwsock.cpp)
     smTransRecvThreadProc (up to 10 client recv threads)
-        recv() → assemble frame → SendMessage(hMsgWnd, SWM_RECVSUCCESS, pData, 0)
-                                                     ↓ (Winmain.cpp:1073)
-            RecvPlayData(pData)                      (netplay.cpp:6032)
+        recv() → assemble frame → receive queue (PostMessage SWM_RECVSUCCESS when it was empty)
+                                                     ↓ (WinMain.cpp: smDispatchReceived)
+            RecvPlayData(pData)                      (netplay.cpp)
                 └─ rsMainServer.RecvMessage(pData)   (netplay.cpp:1482, the big switch)
 ```
 
@@ -80,7 +80,7 @@ The core Winsock abstraction. Each live TCP connection is represented by one `sm
 | `dwDeadLockTime` | `DWORD` | Last heartbeat time (watchdog) |
 | `WaitReadMessage` | `int` | Pending read count; `-1` = remote closed connection |
 | `PostReadMessage` | `int` | Posted read message count |
-| `PacketSendQueCnt` | `int` | Number of this socket's packets in the global `PacketSendQue[]` |
+| `PacketSendQueCnt` | `int` | Number of this socket's packets queued behind its send buffer (`PendingSends`, at most 256 KB) |
 | `EncPacketSendCount` | `int` | Running counter for outbound encrypted packet sequence numbers (starts at 0x0010) |
 | `EncPacketRecvCount` | `int` | Highest inbound encrypted sequence number seen |
 | `EncRecvPackets[ENC_PACKET_REC_MAX=16]` | `int[]` | Ring buffer of last 16 received encrypted packet sequence numbers (replay detection) |
@@ -95,7 +95,7 @@ The core Winsock abstraction. Each live TCP connection is represented by one `sm
 | Method | Signature | Behavior |
 |---|---|---|
 | `ConnectSock` | `int ConnectSock(char *szIP, WORD port)` | Blocking TCP connect; calls `CreateTransThread(TRANSMODE_DUAL)` on success |
-| `Send` | `int Send(char *SendData, int len, int ImpMode=0)` | Primary: copies into `smSendState.Buff` and wakes send thread. Overflow (when send slot busy and `ImpMode`): calls `PushPacketSendQue()` into global 256-slot ring |
+| `Send` | `int Send(char *SendData, int len, int ImpMode=0)` | Copies into `smSendState.Buff` and wakes the send thread when the buffer is free and nothing is queued; otherwise an important packet (`ImpMode`) joins the socket's own queue, sent with the packets beside it in one `send` once the buffer is free |
 | `Send2` | `int Send2(char *SendData, int len, int ImpMode=0)` | Encodes with `EncodePacket2()` using the socket's `dwEncPacketCode` / `bEncXor`, then calls `Send()` |
 | `Send3` | `int Send3(char *SendData, int len, int ImpMode=0)` | Encodes with `EncodePacket()` (not Packet2), uses `smTRANSCODE_ENCODE_PACKET` opcode tag; used for area server initial player-info send |
 | `CloseSocket` | `int CloseSocket()` | Closes socket, zeros thread routes, clears send queue |
@@ -123,19 +123,19 @@ TRANS_LOST_TIME        = 15000  // thread stall timeout ms
 ### Send Path (smwsock.cpp:1524)
 
 1. Caller calls `smWINSOCK::Send()`.
-2. **Primary path**: If `smSendState.Sucess==TRUE` (slot free), packet is copied into `smSendState.Buff` directly; `smSendState.Sucess = FALSE`; send thread is woken (`ResumeThread` or `SendThreadRoute`).
-3. **Overflow path**: If send slot is busy and `ImpMode != 0`, packet is pushed into global `PacketSendQue[PacketSendQuePush & PACKET_SEND_QUE_MASK]` (circular 256-slot array, protected by `cPacketQueSection` critical section). Socket is then queued in `smWaitSendSocketQue[]` to be serviced by a `smTransSendThreadProc` thread.
+2. **Primary path**: If `smSendState.Sucess==TRUE` (slot free) and nothing is queued, the packet is copied into `smSendState.Buff`; `smSendState.Sucess = FALSE`; the send thread is woken (`WakeWorker` or `SendThreadRoute`).
+3. **Queued path**: Otherwise an important packet (`ImpMode != 0`) joins the socket's queue (`PendingSends`); when the buffer has gone out, `StartPendingSends` moves the queued packets into it, as many as fit, and sends them in one `send` (see [wire format](wire-format-and-encryption.md#54-send-buffering)).
 4. `Send2()` wraps with `EncodePacket2()` before calling `Send()`.
 5. `Send3()` wraps with `EncodePacket()` before calling `Send()`.
 
 ### Receive Path (smwsock.cpp:245)
 
-1. WSA FD_READ event increments `smRecvState.NewData`; wakes or assigns a `smTransRecvThreadProc` thread.
+1. WSA FD_READ event increments `smRecvState.NewData`; wakes the socket's receive thread (it also rechecks every 50 ms).
 2. Recv thread calls `recv()` in a loop, assembling bytes. After first 8 bytes arrive, `RecvLen = ((int *)szBuff)[0]` (the packet `size` field); `RecvCode = ((int *)szBuff)[1]` (the opcode).
 3. Loop continues until `BuffCnt >= RecvLen`.
-4. Complete packet is copied into `SockInfo->Buff`; `SendMessage(hMsgWnd, SWM_RECVSUCCESS, (WPARAM)SockInfo, 0)` fires synchronously on the main thread.
+4. Complete packet joins the receive queue; the thread posts `SWM_RECVSUCCESS` when the queue was empty and goes on reading.
 5. Multiple packets in a single `recv()` call are handled: remaining bytes are `memmove`-d to start of buffer and the loop continues.
-6. Window procedure in `Winmain.cpp:1073` handles `SWM_RECVSUCCESS` → calls `RecvPlayData((smTHREADSOCK *)wParam)`.
+6. Window procedure in `WinMain.cpp` handles `SWM_RECVSUCCESS` → `smDispatchReceived(RecvPlayData)` runs `RecvPlayData` for every queued packet whose connection is still open, in arrival order.
 
 ### Packet Framing
 
@@ -846,7 +846,7 @@ The original design supported direct client-to-client TCP connections on `TCP_GA
 - **`cracker.cpp` (removed)**: `CheckCracker()` — anti-tamper window check called from `netplay.cpp`.
 - **`src/sinbaram/`**: `sinRecvMessage()` — shop/NPC packet routing on the server side.
 - **`src/server/onserver.h`** / **`src/server/OnSever.cpp`**: When `_W_SERVER` is defined, `Serv_ConnectPlayer()` / `Serv_DisconnectPlayer()` replace the client paths in `ConnectPlayer()` / `DisconnectPlayer()`.
-- **`src/app/WinMain.cpp:1073`**: Window procedure dispatching `SWM_RECVSUCCESS` to `RecvPlayData()`.
+- **`src/app/WinMain.cpp`**: Window procedure draining the receive queue into `RecvPlayData()` on `SWM_RECVSUCCESS`.
 - **`src/app/playmain.cpp`**: Owns `cSection` critical section and `PlayCounter`; calls `NetWorkPlay()` and `PlayRecvMessageQue()` each frame.
 - **`src/app/config/NetType.h`**: Controls `_W_SERVER`, anti-cheat SDK flags.
 
