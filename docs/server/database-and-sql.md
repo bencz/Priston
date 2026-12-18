@@ -12,7 +12,7 @@ mail files remain a separate persistence family.
 The CMake source list compiles `src/Server/gameSQL.cpp` as the account/clan
 compatibility facade and `src/Server/database/ServerPersistence.cpp` as the
 legacy-named gameplay API implementation. It does not compile the retained
-`src/Server/DllServer.cpp` billing-DLL implementation. `ServerPersistence.cpp`
+billing-DLL implementation (`DllServer.cpp`, removed in 2026-12; the original is `PTClassic/src/Server/DllServer.cpp`). `ServerPersistence.cpp`
 is also linked into the client target; compilation alone is not evidence that
 the client initializes the server database worker.
 
@@ -699,7 +699,8 @@ for backend selection and tool targets.
 The remaining sections preserve the historical schemas, structs, exports,
 event-code mappings and original flow explanations. Their present-tense
 descriptions apply **only to that legacy design**, not the CMake runtime
-documented above. DllServer.cpp remains in the tree but is excluded from active
+documented above. DllServer.cpp, which the build no longer compiled, was removed in 2026-12 (the original is
+`PTClassic/src/Server/DllServer.cpp`); it was excluded from active
 target source lists. The old SQLDATA_BASE/ACCOUNTDB/CLANDB ODBC implementation
 described here has been replaced in gameSQL.cpp/Gamesql.h; its original line
 references are historical evidence, not navigation to current code.

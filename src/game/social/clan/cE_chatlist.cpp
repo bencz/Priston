@@ -24,10 +24,6 @@
 
 //######################################################################################
 //ÀÛ ¼º ÀÚ : ¹ÚÃ¶È£
-#ifdef PARKMENU
-	#include "presentation/audio/voice/MicVolume.h"
-	#include "Language/English/E_VolText.h"
-#endif
 //######################################################################################
 
 
@@ -37,7 +33,6 @@
 #include "game/social/clan/services/auth.h"
 #include "game/social/clan/services/isaocheck.h"
 
-#include "presentation/audio/voice/YgyHeader.h"
 
 
 
@@ -64,11 +59,6 @@ extern POINT	pCursorPos;
 extern char szConnServerName[16];
 
 //¹ÚÃ¶È£
-#ifdef PARKMENU
-extern BOOL bMic;
-int g_nMicBtn;				// ¸¶ÀÌÅ© ¹öÆ° ´­·È´ÂÁö ¾Ë·ÁÁØ´Ù.
-int micInit;
-#endif
 
 
 //Ã¤ÆÃ¸®½ºÆ®½ºÇÇÄ¿ÀÇ ÇÃ·¡±×¸¦ ¾Ë¾Æ³½´Ù.
@@ -108,10 +98,6 @@ CLANEntity_chatting::CLANEntity_chatting()
 		hClanWon[ i] = NULL;
 		hChatIcon[i] = NULL;
 		//¹ÚÃ¶È£
-#ifdef PARKMENU
-		hMicOption[i] = NULL;
-		hMicVOLUPDOWN[i] = NULL;
-#endif
 	}
 
 	hMark  = NULL;
@@ -120,15 +106,6 @@ CLANEntity_chatting::CLANEntity_chatting()
 	nDoublClick = -1;
 	
 	//¹ÚÃ¶È£
-#ifdef PARKMENU
-	MicOpt_button=0;
-	g_nMicBtn=0;
-	hMicOptTitle=NULL;
-	hMicSortLine=NULL;
-	hMicONBack=NULL;
-	hMicONChk=NULL;
-	hMicVolBar=NULL;
-#endif
 }
 
 CLANEntity_chatting::~CLANEntity_chatting()
@@ -168,52 +145,8 @@ CLANEntity_chatting::~CLANEntity_chatting()
 		}
 		
 		//¹ÚÃ¶È£
-#ifdef PARKMENU
-		if(hMicOption[i] != NULL)
-		{
-			hMicOption[i]->Release();
-			hMicOption[i] = NULL;
-		}
-		if(hMicVOLUPDOWN[i] != NULL)
-		{
-			hMicVOLUPDOWN[i]->Release();
-			hMicVOLUPDOWN[i] = NULL;
-		}
-#endif
 	}
 	
-#ifdef PARKMENU
-	if(hMicOptTitle!=NULL)
-	{
-		hMicOptTitle->Release();
-		hMicOptTitle=NULL;
-	}
-	if(hMicSortLine!=NULL)
-	{
-		hMicSortLine->Release();
-		hMicSortLine=NULL;
-	}
-	if(hMicONBack!=NULL)
-	{
-		hMicONBack->Release();
-		hMicONBack=NULL;
-	}
-	if(hMicONChk!=NULL)
-	{
-		hMicONChk->Release();
-		hMicONChk=NULL;
-	}
-	if(hMicVolBar!=NULL)
-	{
-		hMicVolBar->Release();
-		hMicVolBar=NULL;
-	}
-	if(hMicOptToolTip!=NULL)
-	{
-		hMicOptToolTip->Release();
-		hMicOptToolTip=NULL;
-	}
-#endif
 
 	//¹ÚÃ¶È£
 	if(hClanChatToolTip!=NULL)
@@ -270,54 +203,9 @@ void CLANEntity_chatting::Close()
 			hChatIcon[i] = NULL;
 		}
 //¹ÚÃ¶È£
-#ifdef PARKMENU
-		if(hMicOption[i] != NULL)
-		{
-			hMicOption[i]->Release();
-			hMicOption[i] = NULL;
-		}
-
-		if(hMicVOLUPDOWN[i] != NULL)
-		{
-			hMicVOLUPDOWN[i]->Release();
-			hMicVOLUPDOWN[i] = NULL;
-		}
-#endif
 	}
 	
 //¹ÚÃ¶È£
-#ifdef PARKMENU
-	if(hMicOptTitle)
-	{
-		hMicOptTitle->Release();
-		hMicOptTitle=NULL;
-	}
-	if(hMicSortLine)
-	{
-		hMicSortLine->Release();
-		hMicSortLine=NULL;
-	}
-	if(hMicONBack)
-	{
-		hMicONBack->Release();
-		hMicONBack=NULL;
-	}
-	if(hMicONChk)
-	{
-		hMicONChk->Release();
-		hMicONChk=NULL;
-	}
-	if(hMicVolBar)
-	{
-		hMicVolBar->Release();
-		hMicVolBar=NULL;
-	}
-	if(hMicOptToolTip)
-	{
-		hMicOptToolTip->Release();
-		hMicOptToolTip=NULL;
-	}
-#endif
 
 	//¹ÚÃ¶È£
  	 if(hBtnCloseToolTip)
@@ -478,9 +366,6 @@ void CLANEntity_chatting::Main()
 		ret_menuN = 3;
 		
 		//¹ÚÃ¶È£
-#ifdef PARKMENU
-		g_nMicBtn = 0;
-#endif
 
 		void TJBscrollWheelClear_ChatL()	;	//hoparty.cpp¿¡ »ç¿ëÅ°À§ÇÑÇÔ¼ö
 		TJBscrollWheelClear_ChatL();		//hoparty.cpp¿¡ »ç¿ëÅ°À§ÇÑÇÔ¼ö
@@ -611,34 +496,6 @@ void CLANEntity_chatting::Main()
 			i =i;
 			break;
 			
-#ifdef PARKMENU
-		//¸¶ÀÌÅ© ¿É¼Ç¹öÆ°
-		case 24:
-			menuMouseOver[24] = 1;
-			break;
-
-		//¸¶ÀÌÅ© ¿É¼ÇÃ¢ ´Ý±â
-		case 25:
-			if(g_nMicBtn==0) break;
-			else if(g_nMicBtn==1) menuMouseOver[25] = 1;
-			break;
-		case 26:
-			if(g_nMicBtn==0) break;
-			else if(g_nMicBtn==1) menuMouseOver[26] = 1;
-			break;
-		case 27:
-			if(g_nMicBtn==0) break;
-			else if(g_nMicBtn==1) menuMouseOver[27] = 1;
-			break;
-		case 28:
-			if(g_nMicBtn==0) break;
-			else if(g_nMicBtn==1) menuMouseOver[28] = 1;
-			break;
-		case 29:
-			if(g_nMicBtn==0) break;
-			else if(g_nMicBtn==1) menuMouseOver[29] = 1;
-			break;
-#endif
 
 		default:
 			memset(menuMouseOver,-1,sizeof(int)*30);
@@ -763,9 +620,6 @@ extern BOOL IsDrawGuideHelp; //ÈÙÃæµ¿À» ¸·±â À§ÇØ¼­ »ç¿ë
 				//µ¿·á, Ä£±¸Ã¢¿¡ ÀüÇØÁÖ´Â ¸Þ´º¹øÈ£
 				ret_menuN = 3;
 
-#ifdef PARKMENU
-				g_nMicBtn = 0;
-#endif				
 
 				
 				break;
@@ -802,9 +656,6 @@ extern BOOL IsDrawGuideHelp; //ÈÙÃæµ¿À» ¸·±â À§ÇØ¼­ »ç¿ë
 				ret_menuN = 1;
 				
 	//¹ÚÃ¶È£
-#ifdef PARKMENU
-				g_nMicBtn = 0;
-#endif
 				break;
 
 
@@ -831,120 +682,11 @@ extern BOOL IsDrawGuideHelp; //ÈÙÃæµ¿À» ¸·±â À§ÇØ¼­ »ç¿ë
 				ret_menuN = 2;
 				
 //¹ÚÃ¶È£
-#ifdef PARKMENU
-				g_nMicBtn = 0;
-#endif
 				break;
 				
 				
 //¸¶ÀÌÅ© ¿É¼Ç¹öÆ°À» ´­·¶´Ù.
 				// ¹ÚÃ¶È£
-#ifdef PARKMENU
-			void fd2( char *fmt, ...);
-				case 24:
-					MOUSE0_2()=0;
-					if(g_nMicBtn==1)
-						g_nMicBtn = 0;
-					else if( g_nMicBtn==0)
-					{
-						g_nMicBtn=1;
-						if(micInit==0)
-						{
-							micInit = cmicvol.Init();
-							if(micInit!=0)
-							{
-								nVol = (int)(cmicvol.VolDevice(&cmicvol.m_MicIn)/cmicvol.nVolStep);
-							}
-						}
-					}
-				break;
-
-				//¸¶ÀÌÅ© ¿É¼ÇÃ¢ Á¾·á¹öÆ°À» ´­·¶´Ù.
-				// ¹ÚÃ¶È£
-				case 25:
-					MOUSE0_2()=0;
-					if(g_nMicBtn==1)
-						g_nMicBtn = 0;
-				break;
-
-				//¸¶ÀÌÅ© on¹öÆ°À» ´­·¶´Ù.
-				// ¹ÚÃ¶È£
-				case 26:
-					MOUSE0_2()=0;
-					if(bMic==FALSE)
-					{
-						bMic=TRUE;
-						void ParkSetMicOnOFF();
-						ParkSetMicOnOFF();
-					}
-				break;
-
-				//¸¶ÀÌÅ© off¹öÆ°À» ´­·¶´Ù.
-				// ¹ÚÃ¶È£
-				case 27:
-					MOUSE0_2()=0;
-					if(bMic==TRUE)
-					{
-						bMic=FALSE;
-						void ParkSetMicOnOFF();
-						ParkSetMicOnOFF();
-					}
-				break;
-
-				//¸¶ÀÌÅ© º¼·ý´Ù¿î¹öÆ°À» ´­·¶´Ù.
-				// ¹ÚÃ¶È£
-				case 28:
-					MOUSE0_2()=0;
-					if(micInit!=0)
-					{
-						nVol = nVol-10;
-						if (nVol < 0)
-						{
-							nVol = 0;
-							break;
-						}
-						else
-						{
-							float ntmp;
-							ntmp = ((float)nVol/10)*cmicvol.nVolStep;
-							if ( ntmp <= 0 )
-							{
-								ntmp = 0;
-							}
-							cmicvol.SetDeviceCtrl(&cmicvol.m_MicIn, ntmp);
-							break;
-						}
-						//cmix.SetVolume(1);//º¼·ý´Ù¿î
-					}
-				break;
-
-				//¸¶ÀÌÅ© º¼·ý¾÷¹öÆ°À» ´­·¶´Ù.
-				// ¹ÚÃ¶È£
-				case 29:
-					MOUSE0_2()=0;
-					if(micInit!=0)
-					{
-						nVol = nVol+10;
-						if (nVol >= 90)
-						{
-							nVol = 90;
-							break;
-						}
-						else
-						{
-							float ntmp;
-							ntmp = ((float)nVol/10)*cmicvol.nVolStep;
-							if ( ntmp >= cmicvol.m_MicIn.nMax )
-							{
-								ntmp = (float)cmicvol.m_MicIn.nMax;
-							}
-							cmicvol.SetDeviceCtrl(&cmicvol.m_MicIn, ntmp);
-							break;
-						}
-						//cmix.SetVolume(0);//º¼·ý¾÷
-					}
-				break;
-#endif
 			default:
 				//ygy : »ì·Á¾ßÇÔ
 				MOUSE0_2()=0;
@@ -1371,67 +1113,6 @@ void CLANEntity_chatting::menuInit(int num)
 		ChatList_menuPos[23].bottom = ChatList_menuPos[23].top + by;
 		
 //////////////// ¹ÚÃ¶È£ /////////////////////////////
-#ifdef PARKMENU
-		bx = 20;
-		by = 20;
-		
-		//¹ÚÃ¶È£
-		//¸¶ÀÌÅ© ¿É¼Ç¹öÆ°
-		ChatList_menuPos[24].left = CHATICON_X + 30;	
-		ChatList_menuPos[24].top = CHATICON_Y;	
-		ChatList_menuPos[24].right = ChatList_menuPos[24].left + bx;
-		ChatList_menuPos[24].bottom = ChatList_menuPos[24].top + by;
-		
-		bx = 20;
-		by = 20;
-		
-		//¹ÚÃ¶È£
-		//¿É¼ÇÃ¢ ´Ý±â¹öÆ°
-		ChatList_menuPos[25].left = 560;	
-		ChatList_menuPos[25].top = 375;	
-		ChatList_menuPos[25].right = ChatList_menuPos[25].left + bx;
-		ChatList_menuPos[25].bottom = ChatList_menuPos[25].top + by;
-
-		bx = 20;
-		by = 20;
-		
-		//¹ÚÃ¶È£
-		//¸¶ÀÌÅ© on ¹öÆ°
-		ChatList_menuPos[26].left = 511;	
-		ChatList_menuPos[26].top = 249;	
-		ChatList_menuPos[26].right = ChatList_menuPos[26].left + bx;
-		ChatList_menuPos[26].bottom = ChatList_menuPos[26].top + by;
-
-		bx = 20;
-		by = 20;
-		
-		//¹ÚÃ¶È£
-		//¸¶ÀÌÅ© off¹öÆ°
-		ChatList_menuPos[27].left = 559;	
-		ChatList_menuPos[27].top = 249;	
-		ChatList_menuPos[27].right = ChatList_menuPos[27].left + bx;
-		ChatList_menuPos[27].bottom = ChatList_menuPos[27].top + by;
-
-		bx = 20;
-		by = 20;
-		
-		//¹ÚÃ¶È£
-		//¸¶ÀÌÅ© º¼·ý down¹öÆ°
-		ChatList_menuPos[28].left = 438;	
-		ChatList_menuPos[28].top = 300;	
-		ChatList_menuPos[28].right = ChatList_menuPos[28].left + bx;
-		ChatList_menuPos[28].bottom = ChatList_menuPos[28].top + by;
-
-		bx = 20;
-		by = 20;
-		
-		//¹ÚÃ¶È£
-		//¸¶ÀÌÅ© º¼·ý up¹öÆ°
-		ChatList_menuPos[29].left = 557;	
-		ChatList_menuPos[29].top = 300;	
-		ChatList_menuPos[29].right = ChatList_menuPos[29].left + bx;
-		ChatList_menuPos[29].bottom = ChatList_menuPos[29].top + by;
-#endif
 
 		break;	
 	case CLAN_DISPLAY_OPEN: //Å¬·£ ±¸¼º¿ø
@@ -1721,11 +1402,6 @@ void CLANEntity_chatting::Load2()
 	hChatListBoxTitle2 = 
 		CreateTextureMaterial( "image\\party\\title-clan.tga" , 0, 0, 0,0, SMMAT_BLEND_ALPHA );
 		
-#ifdef PARKMENU
-	//¹ÚÃ¶È£
-	hChatMicOpt =	//¸¶ÀÌÅ© ¿É¼Ç À©µµ¿ì
-		CreateTextureMaterial( "image\\party\\quest_win.tga" , 0, 0, 0,0, SMMAT_BLEND_ALPHA );
-#endif
 
 }
 
@@ -1754,25 +1430,6 @@ void CLANEntity_chatting::Load()
 	hChatClanWon = LoadUiImage("image\\party\\chattng-icon-c.bmp");
 
 //¹ÚÃ¶È£
-#ifdef PARKMENU
-	hMicOption[0] = LoadUiImage("image\\party\\ButtonMike_.bmp");
-	hMicOption[1] = LoadUiImage("image\\party\\ButtonMike.bmp");
-	hMicOptTitle = LoadUiImage("image\\party\\mike-title.bmp");
-	hMicSortLine = LoadUiImage("image\\party\\mike-line.bmp");
-	hMicONBack = LoadUiImage("image\\party\\mike-onoffbox.bmp");
-	hMicONChk = LoadUiImage("image\\party\\mike-onoff.bmp");
-	hMicVolBar = LoadUiImage("image\\party\\mike-updown.bmp");
-	hMicVOLUPDOWN[0] = LoadUiImage("image\\party\\mike-btdown.bmp");
-	hMicVOLUPDOWN[1] = LoadUiImage("image\\party\\mike-btup.bmp");
-	hMicOptToolTip = LoadUiImage("image\\party\\ButtonInfo-clan2.bmp");
-	hChatMicOpt =	//¸¶ÀÌÅ© ¿É¼Ç À©µµ¿ì
-		CreateTextureMaterial( "image\\party\\quest_win.tga" , 0, 0, 0,0, SMMAT_BLEND_ALPHA );
-
-	/*
-	hMicChatIcon =	// ¸¶ÀÌÅ© Ã¤ÆÃ ¾ÆÀÌÄÜ
-		 CreateTextureMaterial("Image\\SinImage\\Inter\\Chat\\mike.tga", 0, 0, 0,0, SMMAT_BLEND_ALPHA);
-		 */
-#endif
 	//¹ÚÃ¶È£
 	hClanChatToolTip = LoadUiImage("image\\party\\ButtonInfo-chatting.bmp");
 	hBtnCloseToolTip = LoadUiImage("image\\party\\ButtonInfo-5.bmp");
@@ -1820,15 +1477,6 @@ void CLANEntity_chatting::DrawBox()
 			ChatListBoxX, CHATLIST_BOX_Y+8, 256, 256, 255);
 			
 //¹ÚÃ¶È£ ¸¶ÀÌÅ©¿É¼Ç¹öÆ°ÀÌ ´­·ÈÀ¸¸é ¿É¼Ç
-#ifdef PARKMENU
-
-	if(g_nMicBtn==1)
-	{
-		dsDrawTexImage( hChatMicOpt, 
-			ChatListBoxX-198, CHATLIST_BOX_Y +23, 256, 256, 255);
-	}
-
-#endif
 
 }
 
@@ -1866,145 +1514,6 @@ void CLANEntity_chatting::Draw_C_menuN()
 	nMenuPos =4;
 	
 //¹ÚÃ¶È£
-#ifdef PARKMENU
-	if(vrunRuning == 1) 
-	{
-		if(menuMouseOver[24] > 0)
-		{
-			DrawSprite(ChatList_menuPos[24].left ,ChatList_menuPos[24].top, hMicOption[1],  0, 0, 20, 20, 1);
-			DrawSprite(ChatList_menuPos[24].left-28 ,ChatList_menuPos[24].top-23, hMicOptToolTip,  0, 0, 76, 27, 1);
-		}
-		else DrawSprite(ChatList_menuPos[24].left ,ChatList_menuPos[24].top, hMicOption[0],  0, 0, 20, 20, 1);
-	}
-
-	if(g_nMicBtn==1)
-	{
-		//¸¶ÀÌÅ© ¿É¼Ç Å¸ÀÌÆ² ÀÌ¹ÌÁö
-		DrawSprite( 446, 196, hMicOptTitle,  0, 0, 17, 23, 1);
-
-		//¸¶ÀÌÅ© ¿É¼Ç °¡·ÎÁß
-		DrawSprite( 419, 225, hMicSortLine,  0, 0, 174, 3, 1);
-
-		//¸¶ÀÌÅ© on,off ¹é±×¶ó¿îµå
-		DrawSprite( 511, 249, hMicONBack,  0, 0, 14, 14, 1);
-		DrawSprite( 559, 249, hMicONBack,  0, 0, 14, 14, 1);
-
-		if(micInit!=0)
-		{
-			//¸¶ÀÌÅ© º¼·ý¹Ù
-			DrawSprite( 438, 300, hMicVolBar,  0, 0, 135, 16, 1);
-		}
-
-		//¸¶ÀÌÅ© ¿É¼Ç¹öÆ° ¼±ÅÃ‰ç´Ù.
-		DrawSprite(ChatList_menuPos[24].left ,ChatList_menuPos[24].top, hMicOption[1],  0, 0, 20, 20, 1);
-
-		//¸¶ÀÌÅ© ¿É¼ÇÃ¢ ´Ý±â
-		if(menuMouseOver[25] == 1)
-		{
-			DrawSprite(ChatList_menuPos[25].left ,ChatList_menuPos[25].top, hButtonClose[1],  0, 0, 20, 20, 1);
-			DrawSprite(ChatList_menuPos[25].left-28 ,ChatList_menuPos[25].top-23, hBtnCloseToolTip,  0, 0, 76, 27, 1);
-		}
-		else DrawSprite(ChatList_menuPos[25].left ,ChatList_menuPos[25].top, hButtonClose[0],  0, 0, 20, 20, 1);
-
-		/*
-		//¸¶ÀÌÅ© on
-		if(menuMouseOver[26] == 1)
-			DrawSprite(ChatList_menuPos[26].left+2 ,ChatList_menuPos[26].top+2, hMicONChk,  0, 0, 10, 10, 1);
-
-		//¸¶ÀÌÅ© off
-		if(menuMouseOver[27] == 1)
-			DrawSprite(ChatList_menuPos[27].left+2 ,ChatList_menuPos[27].top+2, hMicONChk,  0, 0, 10, 10, 1);
-		*/
-
-		if(bMic==TRUE) 
-		{
-			DrawSprite(ChatList_menuPos[26].left+2 ,ChatList_menuPos[26].top+2, hMicONChk,  0, 0, 10, 10, 1);
-			//DrawSprite(7,580-SubChatHeight,lpChatShowButton,0,0,22,19); //Ã¤ÆÃ
-		}
-		else
-			DrawSprite(ChatList_menuPos[27].left+2 ,ChatList_menuPos[27].top+2, hMicONChk,  0, 0, 10, 10, 1);
-
-		if(micInit!=0)
-		{
-			//¸¶ÀÌÅ© º¼·ý up
-			if(menuMouseOver[28] == 1) 
-				DrawSprite(ChatList_menuPos[28].left ,ChatList_menuPos[28].top, hMicVOLUPDOWN[0],  0, 0, 16, 16, 1);
-
-			//¸¶ÀÌÅ© º¼·ý down
-			if(menuMouseOver[29] == 1)
-				DrawSprite(ChatList_menuPos[29].left ,ChatList_menuPos[29].top, hMicVOLUPDOWN[1],  0, 0, 16, 16, 1);
-
-				DrawSprite( 455 + nVol, 304, hMicONChk,  0, 0, 10, 10, 1);
-		}
-
-
-		// ÅØ½ºÆ®¹öÆÛ, x, y, RED, GREEN, BLUE, flag
-		Draw_C_TextPark(parkTextVO , 470, 200, 154, 236, 252, 2);
-
-		Draw_C_TextPark(parkTextMIC , 438, 251, 255, 255, 255, 0);
-
-		Draw_C_TextPark(parkTextMicON , 492, 251, 255, 255, 255, 0);
-		Draw_C_TextPark(parkTextMicOFF , 539, 251, 255, 255, 255, 0);
-
-		if(micInit!=0)
-		{
-			Draw_C_TextPark(parkTextVol, 438, 283, 255, 255, 255, 0);
-
-			Draw_C_TextPark(parkTextVolLow, 438, 320, 255, 255, 255, 0);
-
-			Draw_C_TextPark(parkTextVolHigh, 560, 320, 255, 255, 255, 0);
-		}
-		else
-		{
-			Draw_C_TextPark(parkTextVolErr1, 438, 283, 255, 255, 255, 0);
-			Draw_C_TextPark(parkTextVolErr2, 438, 303, 255, 255, 255, 0);
-		}
-
-
-		
-
-
-
-	extern int vrunRuning;					//vrun.datÀÇ ½ÇÇà¿©ºÎ
-	if(vrunRuning == 1) 
-	{
-		int cnt=0;
-
-		extern char voiceInfoStr[256];			//º¸ÀÌ½º Å¬¶óÀÌ¾ðÆ® Á¤º¸
-		if(voiceInfoStr[0]!=0) {
-			Draw_C_TextPark(voiceInfoStr, 438, 360, 255, 255, 255, 0);
-		}
-
-
-		/*
-		cnt = 0;
-		extern VOICTALKUSERDATA voiceUser;			//¸»ÇÑÀ¯ÀúÀÇ ¸®½ºÆ®
-		char szcheckbuf[
-		while(cnt<8) {
-			if(voiceUser.uID[cnt][0] == 0) 
-				break;
-
-			char buf[256];
-
-			wsprintf(buf, "%s ´ÔÀÌ ¸»ÇÏ¿´½À´Ï´Ù. ",voiceUser.uID[cnt]);
-        
-			AddChatBuff( buf , 5 );
-
-
-			cnt++;
-
-			//À¯ÀúµéÀÌ ¸»À» ¾ÈÇÏ°í ÀÖ´Ù¸é µ¥ÀÌÅ¸¸¦ Áö¿î´Ù.
-			if( (timeGetTime() - voiceUser.time ) >= 1000*2) {
-				voiceUser.uID[0][0] = 0;
-			}
-		}
-		*/
-	}
-
-
-
-	}
-#endif
 
 	/*
 	//Å¬·£¯… Àü¿ë

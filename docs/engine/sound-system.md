@@ -17,7 +17,7 @@ this section takes precedence for playback, lifetime and transitions.
 
 ### Mixer, decoding and lifetime
 
-`InitDirectSound`, `InitDX_Wav2` and `Init_BGM` retain callable game
+`InitAudioDevice`, `InitDX_Wav2` and `Init_BGM` retain callable game
 names but initialize the same `AudioMixer`, not separate devices. It acquires
 `SdlSubsystemLease(SDL_INIT_AUDIO)` and opens one SDL playback device requesting
 48,000 Hz, interleaved native-endian float32 stereo, 1,024 samples per callback.
@@ -113,13 +113,10 @@ The system is split into two layers:
 | `src/Sound/Wave.h` | MMIO-based WAV file open/read/close/write API (Microsoft sample code, adapted). Used exclusively by the BGM streaming engine in `Dxwav.cpp`. |
 | `src/Sound/Wave.cpp` | Implementation of Wave.h. Contains `LSEnable` global (BOOL, set TRUE when the BGM DirectSound instance initialises successfully). |
 | `src/client/Sound/SHELL.H` | Compile-time constants for the pan/volume/frequency slider ranges used throughout the audio subsystem (e.g. `MINVOL_TB=0`, `MAXVOL_TB=400`, `PAN_CENTER=400`). |
-| `src/client/Sound/STREAM.H` | Constants and the `WAVEINFOCA` struct for the BGM streaming engine (segment count `NUM_BUFFER_SEGMENTS=6`, timer period `PLAYBACK_TIMER_PERIOD=200` ms, oversample factor 4). Also defines `VOL_SHIFT`, `VOL_MULT`, `PAN_SHIFT`, `PAN_MULT` etc. — these are `#define`d a second time locally in `Dxwav.cpp` around line 690. |
 | `src/presentation/audio/effectsnd.h` | Declares all game-level sound functions, every `snCHAR_SOUND_*` monster/player code constant, every `SKILL_SOUND_*` code constant, BGM code constants, and the talk-sound extern declarations. |
 | `src/presentation/audio/effectsnd.cpp` | Game sound manager: index table construction, all high-level play/stop functions, distance-volume calculation, BGM fade logic, ambient environment sound, footstep logic, talk-sound system. |
 | `src/app/sinSubMain.cpp` | Defines `sinSoundWav[]` — the UI/inventory click sound path array indexed by `SIN_SOUND_*` constants. Called via `sinPlaySound()`. |
 | `src/game/items/sinItem.h` | Defines `SIN_SOUND_*` constants 0–25 (item equip sounds, potion drinks, coin, repair, sheltom failure, interface open/close). |
-| `src/WinInt/WavIntHttp.cpp` | HTTP downloader for NPC talk WAV files. Downloads a zipped WAV from a URL base + filename, unzips into `SaveData\TalkWav\`. |
-| `src/WinInt/WavIntHttp.h` | Public interface for the HTTP WAV download system: `CreateWavIntHttp`, `WavIntHttpPush`, `MainWavIntHttp`. |
 | `src/game/world/field.h` | `sFIELD::BackMusicCode` — per-field BGM index used by `ChangeBGM()`. `sAMBIENT_POS` — ambient sound position/radius entries per field. |
 | `smType.h` (removed; now `src/core/GameUnits.h`) | `smCONFIG::BGM_Mode` — global flag; when 0, BGM is suppressed in `PlayBGM_Direct()` and `ChangeBGM()`. |
 | `bin/Client/wav/` | All client-side audio assets. ~1711 WAV files plus 11 BGM (streaming) files. |
@@ -648,7 +645,7 @@ int  IsPlayTalkSound(void)              // effectsnd.cpp:1728
 
 `FindTalkSound` computes `GetSpeedSum(lpSrcMessage)` (a checksum of the message string), converts it to decimal as `g_szTalkSoundName` (e.g., `"12345678.wav"`), and checks if `wav\Talk\<checksum>.wav` exists locally. Note: the constant is misspelled in source: `TALK_SOUND_DIRECOTRY` (missing 'E' in "DIRECTORY"). If found, `PlayTalkSound` calls `CreateBufferFromWaveFile2(g_szTalkSoundFullName, s_TalkSoundBuffNum)` and plays via `PlayWav2`. The buffer slot `s_TalkSoundBuffNum` is allocated lazily from `LoadSoundNum` on first use.
 
-If not found locally, in `netplay.cpp` (confirmed via string search): `WavIntHttpPush(szDownName)` queues the filename for HTTP download to `SaveData\TalkWav\` (zipped format, unzipped by `ZipLib`). The HTTP download system (`CreateWavIntHttp`, `WavIntHttpPush`) requires a non-NULL `g_hInternetOpen` and a URL base. Both are fully configured in the classic build: `src/app/WinMain.cpp:3219` calls `CreateWinIntThread()` unconditionally at startup, which opens `g_hInternetOpen = InternetOpen("WinThrHttp", INTERNET_OPEN_TYPE_PRECONFIG, ...)` (`src/WinInt/WinIntThread.cpp:41`) and then calls `CreateWavIntHttp("http://211.39.144.158/NPCSound/")` (`src/WinInt/WinIntThread.cpp:62`). The URL base is therefore hardcoded to `http://211.39.144.158/NPCSound/` and is active whenever `CreateWinIntThread` succeeds. The server at that IP is not expected to be reachable today (it was the original publisher's internal server), but the download path is unconditionally armed in the shipped binary.
+If not found locally the line plays without voice. The original client then queued the file for an HTTP download from the publisher's server at a fixed address (`src/WinInt`, `http://211.39.144.158/NPCSound/`); that code was removed in 2026-12 with the thread it started at login.
 
 ---
 

@@ -37,9 +37,6 @@ void fd2( char *fmt, ...);
 int g_ClanMakeMoney = 0;
 
 //박철호
-#ifdef PARKMENU
-extern int g_nMicBtn;
-#endif
 
 CLANEntity::CLANEntity()
 {
@@ -650,9 +647,6 @@ void CLANEntity::Main()
 		ClanCLCharMove = 0;
 		
 //박철호
-#ifdef PARKMENU
-		g_nMicBtn = 0;
-#endif
 
 		void TJBscrollWheelClear()	;	//hoparty.cpp에 사용키위한함수
 		TJBscrollWheelClear();		//hoparty.cpp에 사용키위한함수

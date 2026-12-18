@@ -22,7 +22,6 @@
 #include "game/social/clan/cE_CViewClanInfo.h"
 #include "game/social/clan/services/auth.h"
 #include "game/social/clan/services/isaocheck.h"
-#include "presentation/audio/voice/YgyHeader.h"
 
 //HWND hFocusWnd를 사용하고 있는지의 여부를 알아냄.
 int usehFocus = 0;

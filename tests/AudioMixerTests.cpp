@@ -263,7 +263,7 @@ void TestSlots(const std::filesystem::path &directory, const std::string &run)
     WriteFile(longPath, longWave);
     WriteFile(shortPath, shortWave);
     SDL_SetHint(SDL_HINT_AUDIODRIVER, "dummy");
-    InitDirectSound();
+    InitAudioDevice();
     Require(g_bSoundPresent != FALSE, "Cannot open the dummy audio device");
     auto &jobs = Priston::Jobs::JobSystem::Instance();
 

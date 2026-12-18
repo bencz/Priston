@@ -36,7 +36,6 @@ instructions**. The authoritative build inputs are:
 | PRISTON_DATABASE_BACKEND | sqlite | sqlite or postgresql; unknown values fail configuration |
 | PRISTON_ENABLE_X86_SIMD | ON | Build the x86 vector kernels; the running CPU chooses among them ([SIMD kernels](../engine/simd-kernels.md)) |
 | PRISTON_ENABLE_PROJECTED_PROFILING | OFF | Compile optional per-call ProjectedGeometry timing hooks into PristonEngine; runtime capture additionally requires the DevFrameMetrics and DevProjectedMetrics ptReg.rgx keys. Keep OFF for representative FPS measurements. |
-| PRISTON_ENABLE_LEGACY_VOICE_CHAT | OFF | Optional vrun.dat Win32 integration; enabling on non-Windows fails |
 | BUILD_TESTING | CTest default ON | Enables registered test targets; individual guards still apply |
 | PRISTON_BUILD_GAMEPLAY_TESTS | OFF (ON in the windows-vulkan and linux-vulkan presets) | Gameplay regression hosts; requires the client target, and adds a server-role host when the server target is enabled |
 
@@ -232,7 +231,6 @@ do not start the client/server or require a render context.
 | SQLite | find_package(SQLite3 3.38 REQUIRED), supports either imported target spelling |
 | PostgreSQL | find_package(PostgreSQL REQUIRED), PostgreSQL::PostgreSQL |
 | Account cryptography on Windows | platform/windows/Crypto.cpp and bcrypt |
-| Account cryptography on macOS | platform/macos/Crypto.cpp, Security/CoreFoundation frameworks |
 | Account cryptography elsewhere | platform/linux/Crypto.cpp and OpenSSL::Crypto |
 | Vulkan surface | Windows: `vkCreateWin32SurfaceKHR` on the game's Win32 window (`VK_USE_PLATFORM_WIN32_KHR`); elsewhere: `SDL_Vulkan_GetInstanceExtensions` / `SDL_Vulkan_CreateSurface` on the `SDL_WINDOW_VULKAN` window, so PristonVulkanCore links SDL2::SDL2 outside Windows |
 
@@ -557,22 +555,18 @@ PTClassic-master/
 │   ├── Server/               Server-only logic (guarded by #ifdef _W_SERVER)
 │   │   ├── OnSever.cpp       Server game loop (~36,450 lines); ServerWinMain at line 26761
 │   │   ├── gameSQL.cpp/h     ODBC database layer
-│   │   ├── DllServer.cpp/h   Billing/logging DLL interface; nSprite block at line 2601 is commented out
 │   │   ├── PartySever.cpp    Party management (server side)
 │   │   ├── Svr_Damge.cpp     Server-side damage calculation
 │   │   ├── PristonSQLDll.h   DLL import declarations for PristonSQLDll.dll
 │   │   ├── DllServer.h       DLL interface: logging codes, bSql_* functions
 │   │   ├── Gamesql.h         SQLDATA_BASE class (ODBC wrapper)
 │   │   └── SqlStructuresh.h  SQL row structs
-│   ├── TJBOY/                Clan system, voice chat, memory-mapped IPC
+│   ├── TJBOY/                Clan system
 │   │   ├── clanmenu/         Clan UI and logic (18 .cpp files)
 │   │   ├── isaocheck/        ISAO (Korean PC-bang billing) auth
 │   │   ├── park/             DirectShow media player
 │   │   └── Ygy/              Memory-map IPC, packet utilities
 │   ├── Sound/                DirectSound wrapper (Dxwav, Wave)
-│   ├── WinInt/               HTTP download thread, zip integration
-│   │   ├── WinIntThread.h    Declares #pragma comment for wininet.lib (line 14) and ohZipLib.lib (line 15)
-│   │   └── ZipLib.h          ZIP buffer/header types (no pragma; ohZipLib linked via WinIntThread.h)
 │   ├── Park/                 HoMessageBox UI component
 │   ├── smtoase/              SMD→ASE converter (standalone tool)
 │   └── ...                   (individual subsystem files — see source list below)
@@ -754,7 +748,7 @@ All paths relative to solution root.
 `Morayion.cpp`, `Tempskron.cpp`
 
 **src/Server/** (6 files):
-`DllServer.cpp`, `gameSQL.cpp`, `OnSever.cpp`,
+`gameSQL.cpp`, `OnSever.cpp`,
 `PartySever.cpp`, `Svr_Damge.cpp`
 
 **src/smLib3d/** (13 files):
@@ -781,8 +775,6 @@ All paths relative to solution root.
 **src/TJBOY/Ygy/** (4 files):
 `memmap/memmap.cpp`, `Packet/Packet.cpp`, `Process/Process.cpp`, `Util.cpp`
 
-**src/WinInt/** (2 files):
-`WavIntHttp.cpp`, `WinIntThread.cpp`
 
 **src/Park/** (1 file):
 `Park/HoMessageBox.cpp`

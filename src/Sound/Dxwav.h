@@ -36,5 +36,5 @@ void PlayBGM();
 void StopBGM();
 void SetVolumeBGM(DWORD volume);
 
-void InitDirectSound();
+void InitAudioDevice();
 int isPlaying(int sound);

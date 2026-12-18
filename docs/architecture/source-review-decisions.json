@@ -227,30 +227,6 @@
     "next_step": "Instrumentar razão das barreiras e separar captura de execução. Remover barreiras só com contrato de pixels/versionamento; caster fora da câmera pode ser necessário.",
     "validation": "Current-frame-shadow, world-replay-barrier, textura/mesh snapshot, alpha e resize."
   },
-  "src/render/shaders/glsl/opengl_stage_fragment.glsl": {
-    "extent": "targeted-analysis; not full semantic coverage",
-    "scope": "Materiais multistage, alpha, receiver e derivadas",
-    "next_step": "Revisar variantes de materiais/precisão com capturas; preservar guard de alpha e cálculo das derivadas. Não reduzir PCF/MSAA para fabricar ganho.",
-    "validation": "Paredes, grades, foliage, alpha, distância, entardecer, GL/D3D11 e orçamento GPU por passe."
-  },
-  "src/render/shaders/hlsl/d3d11_stage_fragment.hlsl": {
-    "extent": "targeted-analysis; not full semantic coverage",
-    "scope": "Materiais multistage, alpha, receiver e derivadas",
-    "next_step": "Revisar variantes de materiais/precisão com capturas; preservar guard de alpha e cálculo das derivadas. Não reduzir PCF/MSAA para fabricar ganho.",
-    "validation": "Paredes, grades, foliage, alpha, distância, entardecer, GL/D3D11 e orçamento GPU por passe."
-  },
-  "src/render/shaders/glsl/opengl_shadow_receiver.glsl": {
-    "extent": "targeted-analysis; not full semantic coverage",
-    "scope": "Materiais multistage, alpha, receiver e derivadas",
-    "next_step": "Revisar variantes de materiais/precisão com capturas; preservar guard de alpha e cálculo das derivadas. Não reduzir PCF/MSAA para fabricar ganho.",
-    "validation": "Paredes, grades, foliage, alpha, distância, entardecer, GL/D3D11 e orçamento GPU por passe."
-  },
-  "src/render/shaders/hlsl/d3d11_shadow_receiver.hlsl": {
-    "extent": "targeted-analysis; not full semantic coverage",
-    "scope": "Materiais multistage, alpha, receiver e derivadas",
-    "next_step": "Revisar variantes de materiais/precisão com capturas; preservar guard de alpha e cálculo das derivadas. Não reduzir PCF/MSAA para fabricar ganho.",
-    "validation": "Paredes, grades, foliage, alpha, distância, entardecer, GL/D3D11 e orçamento GPU por passe."
-  },
   "src/presentation/ui/text/ChatTextLayout.h": {
     "extent": "targeted-analysis; not full semantic coverage",
     "scope": "Layout de chat realocado na D10 para o domínio de texto",

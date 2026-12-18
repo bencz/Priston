@@ -18,7 +18,6 @@
 #include "game/social/clan/cE_CViewClanInfo.h"
 #include "game/social/clan/services/auth.h"
 #include "game/social/clan/services/isaocheck.h"
-#include "presentation/audio/voice/YgyHeader.h"
 
 
 

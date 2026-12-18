@@ -13,7 +13,7 @@ This document describes the complete clan membership system and the Bless Castle
 | `src/server/BlessCastle.h` | Static spawn coordinates for mercenary soldiers (Solder A/B/C), Crystal Towers, Valhalla Tower, and the castle door |
 | `src/server/onserver.h` | `rsBLESS_CASTLE` struct definition, `rsCASTLE_FIELD` constant (33), castle soldier limits |
 | `src/server/OnSever.cpp` | All siege logic: `rsInit_Castle`, `rsStart_CombatCastle`, `rsEnd_CombatCastle`, `rsMain_CombatCastle`, score tracking, save/load, siege item handling, `GetClanCode` formula, tax collect, soul fountain |
-| `src/server/DllServer.cpp` | `BILL_SQL` class, `GetProcAddress` imports for `Clan.DLL` and `SQL.DLL`; wrapper functions `bClan_GetTicket`, `bClan_UserTicket`, `bClan_InsertPoint`, `bClan_GetClanMarkCode`; siege money DLL functions |
+| `DllServer.cpp` (removed in 2026-12; the original is `PTClassic/src/Server/DllServer.cpp`) | `BILL_SQL` class, `GetProcAddress` imports for `Clan.DLL` and `SQL.DLL`; wrapper functions `bClan_GetTicket`, `bClan_UserTicket`, `bClan_InsertPoint`, `bClan_GetClanMarkCode`; siege money DLL functions |
 | `src/server/PartySever.cpp` | `rsPLAYINFO::CallBack_ClanMarkNum` — anti-cheat cross-check of clan mark number after async DLL response |
 | `src/network/protocol/smPacket.h` | `smCHAR_INFO::ClassClan` field; `rsPLAYINFO` clan/siege fields; `smTRANS_BLESSCASTLE` packet; `rsUSER_LIST_TOP10` packet; `TRANS_CLAN_COMMAND_USER` packet; `sCASTLE_MASTER` struct; packet opcodes |
 | `src/network/dispatch/netplay.cpp` | Client-side packet dispatch for all clan/siege opcodes; `RecvClanJoinService`, `SendClanJoinService`, `SendUpdateClanInfo`, `RecvBlessCastInfo`, `Send_GetBlessCastleTax`, `SetBlessCastleMaster` |

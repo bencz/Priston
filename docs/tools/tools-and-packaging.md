@@ -66,16 +66,12 @@ glue them into the game.
 | `Library/NPGameLib.lib` | GameGuard NPGame import library. Linked via `#pragma comment(lib,"nprotect\\NPGameLib.lib")` in `cracker.cpp` (removed) under `#ifdef _npGAME_GUARD`. |
 | `Library/HanDes.lib` | Korean-input (Hangul descriptor?) library. Listed as `<Library Include="HanDes.lib" />` in `runmap3d.vcxproj:774`. No explicit `#pragma comment` found in `src/`; likely an item-level link entry in the VS project. |
 | `Library/Lua.lib` / `Library/lualib.lib` | Lua 5.0.2 (used in `src/HoBaram/NewEffect/Script/`). |
-| `Library/ohZipLib.lib` | Zip compression library. **Active caller confirmed**: `src/WinInt/WinIntThread.h:15` has `#pragma comment(lib, "Library\\ohZipLib.lib")`. Used in `src/WinInt/WavIntHttp.cpp` via `ZipLib.h` to decompress downloaded voice WAV files (`UnZipDataToDirectory("SaveData\\TalkWav\\", ...)` at `src/WinInt/WavIntHttp.cpp:160`). |
 | `Library/XPatchIC_mt.lib` | **XTrap Patch Interface Core** (MT = multi-threaded) static library. Built from `C:\XTrapPjt\X-Trap_Vista\XPatch\XPatchIC_B5000002\` (confirmed from embedded `.obj` path strings in the archive). Exports `XPatchStart(argv1, gamePath)` / `XPatchStart(argv1, gamePath, timeoutMs)`, `LoadXPatchDll`, `PatchDllBin`, `XPatchURL_Dec`, `XPatchGetPathName`, `CXPatchCallback` (COM-style download progress callback), plus Unipher encryption helpers. Its purpose is to download and apply updated XTrap security modules (the embedded string `"The game security module update has failed [%08X:%08X]"` confirms this). Referenced in the older `XTrapSrc4/XTrap.h:57-58` as optional function signatures; **no `#pragma comment` linking it is found in `src/` or `XTrapSrcD5/`** — the current tree uses `XTrapSrcD5` exclusively and does not call `XPatchStart()`. Orphaned artifact; cannot be removed without breaking any active code. |
 | `Library/XTrap4Launcher_mt.lib` | XTrap launcher MT import lib. Linked via `#pragma comment(lib,".\\XTrapSrcD5\\Launcher\\XTrap4Launcher_mt.lib")` in `src/app/WinMain.cpp:366`. |
 | `Library/PristonSQLDll.lib` | Import lib for `bin/Server/PristonSQLDll.dll`. The DLL wraps ODBC-based SQL Server access. Linked from `src/Server/` code. |
 | `Library/Shared.lib` | Output of `Shared.vcxproj` — shared utility code compiled once and linked into both client and server. |
 | `Library/smlib3d.lib` | 3D engine static library — **confirmed inlined into the main project**. `src/smLib3d/*.cpp` files (`FilterEffect.cpp`, `smDsx.cpp`, `smgeosub.cpp`, `smJpeg.cpp`, `smMap3d.cpp`, `smmatrix.cpp`, `smObj3d.cpp`, `smRead3d.cpp`, `smRend3d.cpp`, `smSin.cpp`) are listed as `ClCompile` items directly in `runmap3d.vcxproj:485-494`. `Library/smlib3d.lib` is not listed in any `AdditionalDependencies` or `#pragma comment`; it is an artifact from an older build arrangement and is unused. |
 | `Library/nsprite.lib` / `Library/nsprtsvr.lib` | NHN nSprite client / server anti-cheat time-check library. Activated by `#define _nSPRITE` (disabled/commented out in current tree). |
-| `src/WinInt/WinIntThread.h` | HTTP download thread for voice WAVs. Pulls in `ohZipLib` via pragma. |
-| `src/WinInt/WavIntHttp.cpp` | Implements HTTP download + unzip for `SaveData\TalkWav\` files. |
-| `src/WinInt/ZipLib.h` | ZIP API declarations: `ZipData`, `UnZipData`, `ZipFile`, `UnZipFile`, `UnZipDataToDirectory`. Backed by `ohZipLib.lib`. |
 | `bin/copyServer.bat` | Post-deployment script. Copies `bin/Client/char/*` and `bin/Client/field/*` to `bin/Server/char/` and `bin/Server/field/`, skipping if target directories already exist. Excludes textures (`.bmp`, `.tga`, `.jpg`) via `bin/serverCopyExclude.txt`. |
 | `bin/serverCopyExclude.txt` | `xcopy /EXCLUDE:` file listing extensions to skip: `.bmp`, `.BMP`, `.tga`, `.TGA`, `.jpg`, `.JPG`. |
 | `bin/howToUseWebserver.txt` | Four-step setup note: use grepWin to replace all hardcoded absolute path `D:\MyProjects\...\bin\WebServer\` strings in PHP/Apache config files with the local installation path, then run `bin/WebServer/xampp-control.exe`. |
@@ -130,7 +126,6 @@ guards (conditional on anti-cheat defines):
 |---|---|---|
 | `cracker.cpp` (removed) | `nprotect\NPGameLib.lib` | `#ifdef _npGAME_GUARD` |
 | `cracker.cpp` (removed) (Thai path) | `nprotect\OLD\NPGameLib.lib` | `#ifdef _LANGUAGE_THAI` inside `_npGAME_GUARD` |
-| `src/WinInt/WinIntThread.h:15` | `Library\ohZipLib.lib` | Always (included from netplay.cpp, Winmain.cpp, playsub.cpp) |
 | `src/server/DllServer.cpp:2606` | `nSprite\nsprtsvr.lib` | `#define _nSPRITE` (disabled) |
 | `cracker.cpp` (removed) | `nSprite\nsprite.lib` | `#define _nSPRITE` (disabled) |
 | `src/app/WinMain.cpp:366` | `XTrapSrcD5\Launcher\XTrap4Launcher_mt.lib` | `#ifdef _XTRAP_GUARD_4_CLIENT` |

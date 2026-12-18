@@ -40,7 +40,6 @@
 #include "game/social/clan/Help.h"
 #include "game/social/clan/GuideHelp.h" 
 
-#include "presentation/audio/voice/YgyHeader.h"
 
 
 //#include "NpcWav.h" //npc 웨이브 받아오기

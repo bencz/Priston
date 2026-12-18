@@ -92,18 +92,11 @@
 //작 성 자 : 박철호
 #define WM_CALLMEMMAP				WM_USER+3   //메모리맵에 메세지가 있다가 통보
 
-#ifdef PARKMENU
-#include "presentation/audio/voice/MicVolume.h"
-extern BOOL bMic;
-extern int vrunRuning;
-extern int micInit;
-#endif
 
 //######################################################################################
 
 //######################################################################################
 //작 성 자 : 오 영 석
-#include "WinInt/WinIntThread.h"
 #include "presentation/ui/maps/FullZoomMap.h"
 #include "presentation/ui/text/FontImage.h"
 #include "presentation/actors/ActorInterpolation.h"
@@ -369,7 +362,7 @@ INT WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPreInst, LPSTR lpCmdLine,INT nCmd
 	}
 #endif
 	//Because chat in Vista before Windows creates the sound generation
-	InitDirectSound();
+	InitAudioDevice();
 	Utils_LogTimeline( "sound ready" );
 
 
@@ -803,27 +796,6 @@ LRESULT APIENTRY WndProc(HWND hWnd,UINT messg, WPARAM wParam, LPARAM lParam)
 
 		
 			//////////////박철호
-#ifdef PARKMENU
-			/////////펑션키  Key Down
-			//if ( GameMode==2 )
-			if( wParam == 0x47 )
-			{
-				if(vrunRuning==TRUE)
-				{
-					if(bMic==FALSE)
-					{
-						if(micInit==0)
-						{
-							micInit = cmicvol.Init();
-						}
-						bMic = TRUE;
-						void ParkSetMicOnOFF();
-						ParkSetMicOnOFF();
-					}
-				}
-			}
-			//}
-#endif
 //			if(wParam == 0x6c || wParam == 0x4b)
 //			{
 //				sinChar->Life[0] -= 100;
@@ -1168,25 +1140,6 @@ LRESULT APIENTRY WndProc(HWND hWnd,UINT messg, WPARAM wParam, LPARAM lParam)
 			//######################################################################################
 
 
-#ifdef PARKMENU
-
-			/////////펑션키	 Key UP
-			//if ( GameMode==2 )
-			//{
-				if( wParam == 0x47 )
-				{
-					if(vrunRuning==TRUE)
-					{
-						if(bMic==TRUE)
-						{
-							bMic = FALSE;
-							void ParkSetMicOnOFF();
-							ParkSetMicOnOFF();
-						}
-					}
-				}
-			//}
-#endif
 
 			if ( hFocusWnd ) {
 				SendMessage( hFocusWnd, messg , wParam , lParam );
@@ -2845,7 +2798,6 @@ int GameInit()
 
 	//######################################################################################
 	//작 성 자 : 오 영 석
-	CreateWinIntThread();
 	//######################################################################################
 
 	Utils_LogTimeline( "world interface ready" );
@@ -2873,7 +2825,6 @@ int GameClose()
 
 	//######################################################################################
 	//작 성 자 : 오 영 석
-	DestroyWinIntThread();
 	//######################################################################################
 
 	if ( BellatraEffectInitFlag )

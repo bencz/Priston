@@ -72,7 +72,6 @@ that includes it and the role(s) that compile it.
 | `e_ServerMsg.h` | Server broadcast and notice strings: anger-monster chat, monster-flag notice, `szServerDownMsg[5]` and countdown, Bless Castle league and billing messages (`srMsg_Bl_*`), party/GM/event responses, Papa Chichen chat and drop lines (`szPaPaChichenChatMsg[]`, `szPaPaChichenChatDropMsg[]`). | `src/Server/OnSever.cpp`, under `#ifdef _W_SERVER` | server (`OnSever.cpp` is in `PRISTON_SERVER_SOURCES`, and `PristonServer` defines `_W_SERVER=1`). The `#else` branch, which defines empty placeholders, is not compiled by the current targets. |
 | `e_TimeLimit.h` | Play-time-limit notices `MSG_TL_1_00`, `MSG_TL_2_00`, `MSG_TL_3_00`, `MSG_TL_3_30`, `MSG_TL_X_00`; `MSG_TL_4_00` and `MSG_TL_4_30` alias `MSG_TL_3_30`. | `src/Server/OnSever.cpp`, after the `_W_SERVER` block | server |
 | `e_PartyMsg.h` | `srPartyMsg1`..`srPartyMsg5`: leader changed, party disbanded, member joined, could not join, member left. | `src/Server/PartySever.cpp` (after `language.h`) | server |
-| `E_VolText.h` | Voice-chat option labels `parkTextVO`, `parkTextMIC`, `parkTextMicON`/`OFF`, `parkTextVol`, `parkTextVolLow`/`High`, `parkTextVolErr1`/`2`. | `src/game/social/clan/cE_chatlist.cpp` inside `#ifdef PARKMENU` | client; `PARKMENU` is defined in `tjclanDEF.h` only when `PRISTON_ENABLE_LEGACY_VOICE_CHAT` is set (CMake option, default `OFF`, Windows only). |
 
 ### Play-time-limit messages
 
@@ -131,8 +130,8 @@ random-job keys), `GetSpecJobCode()` in the same file (after its numeric and
   `Capacity`, `Copy` and `Append` refuse a pointer, so the bound is never a pointer's size; a copy into an array at
   an offset uses `CopyBounded` with the room left, and the server's path builders (`GetUserDataFile` and the rest in
   `record.cpp`) take the destination's size, a template passing an array's. `bounded-text` checks the cuts and
-  terminators. Of 2,833 unbounded calls (`lstrcpy`, `lstrcat`, `strcpy`, `strcat`, `wsprintf`, `sprintf`) 158
-  remain: 110 in `DllServer.cpp`, which is being removed, and 48 that write through a pointer parameter;
+  terminators. Of 2,833 unbounded calls (`lstrcpy`, `lstrcat`, `strcpy`, `strcat`, `wsprintf`, `sprintf`) 48
+  remain, all writing through a pointer parameter;
   `bounded-text-calls` (`tools/tests/test_bounded_text_calls.py`) fails when a file gains one. Converting showed
   format bugs the old calls hid: a name printed with `%d`, `%d` without arguments in two logs, a damage ranking whose
   count printed the damage, a struct printed as `%s` in a clan error, clan mark files named with `%c` from a pointer

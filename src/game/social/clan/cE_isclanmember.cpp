@@ -19,7 +19,6 @@
 #include "game/social/clan/cE_CViewClanInfo.h"
 #include "game/social/clan/services/auth.h"
 #include "game/social/clan/services/isaocheck.h"
-#include "presentation/audio/voice/YgyHeader.h"
 
 extern char	szConnServerName[16];	//접속한 서버이름이 들어있는 버퍼
 
@@ -53,7 +52,6 @@ extern BOOL bGetChaClan;
 //extern int  nGetChaClan;   //0: 진행안됨 1: 진행되고있음 2: 진행완료  3: 에러
 extern int nStatusCount;
 //클랜서버에 클랜 정보를 보내줌
-extern BOOL bCheckClan;  
 void CLANEntity_IsClanMember::Main()
 {
 	if(life ==0) return;

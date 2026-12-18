@@ -30,7 +30,7 @@ This document provides a complete high-level map of the PTClassic codebase. The 
 | `src/persistence/characters/record.h` / `src/persistence/characters/record.cpp` | Character save/load: `TRANS_RECORD_DATA`, `GetUserDataFile()`, `rsRECORD_DBASE` |
 | `src/server/OnSever.cpp` | Server core: `ServerWinMain` (line 26761), `SetupDefWindow` (line 540), field-level player management, packet dispatch (~36 KLOC) |
 | `src/server/onserver.h` | Server-side constants: `AUTOPLAYER_MAX=2048`, field numbers, prime-item timers |
-| `src/server/gameSQL.cpp` / `src/server/DllServer.cpp` | SQL logging thread, `PristonSQLDll.dll` integration |
+| `src/Server/gameSQL.cpp` / `src/Server/database/ServerPersistence.cpp` | SQL logging thread, `PristonSQLDll.dll` integration |
 | `src/server/Svr_Damge.cpp` | Server-authoritative damage calculation |
 | `src/server/PartySever.cpp` | Party management on server |
 | `src/network/transport/AreaServer.h` / `src/network/transport/AreaServer.cpp` | Client-side AreaServer connection and control thread (`AreaServer_ControlThread`) |
@@ -182,7 +182,7 @@ WinMain()                        src/app/WinMain.cpp:353
   DecodeCmdLine()                — server IP override from CLI (src/app/WinMain.cpp:394)
   InitializeCriticalSection()    — cSection, cDrawSection, cSection_Main
   [_W_SERVER branch, skipped for client]
-  InitDirectSound()              — src/app/WinMain.cpp:410
+  InitAudioDevice()              — src/app/WinMain.cpp:410
   WinSizeX/Y/ColBit setup        — from smConfig (src/app/WinMain.cpp:415-417)
   [Window creation, RegisterClass, CreateWindow, ShowWindow]
   InitD3D(hwnd)                  — DirectDraw4 + D3D device creation (src/app/WinMain.cpp:629)
@@ -515,7 +515,7 @@ Additional data directories (`src/persistence/characters/record.cpp:31-35`):
 
 ### 8. Server SQL and DLL System
 
-**Location:** `src/server/DllServer.cpp`, `src/server/DllServer.h`, `src/server/gameSQL.cpp`
+**Location:** `src/server/DllServer.h`, `src/server/gameSQL.cpp`
 
 The server uses `PristonSQLDll.dll` (in `bin/Server/`) for all database operations. The DLL is loaded at runtime (`LOAD_DLL_SQL`). Operations are queued into a ring buffer (`LOG_SQL_BUFF_MAX=2048`) and processed by a dedicated SQL thread (`hLogSqlThread`). Key billing/log codes (`src/server/DllServer.h:8-50`):
 
@@ -579,7 +579,6 @@ The `#ifdef _W_SERVER` / `#else` pattern appears throughout the shared files. Ex
 - `src/app/config/fileread.cpp:929-933` — if not server and no debug mode, `quit = TRUE` on model decode failure
 - `smType.h` (removed; now `src/core/GameUnits.h`) — `MAX_TEXTURE` is 8000 server vs 5000 client
 - `src/server/OnSever.cpp:53-58` — chat anger-monster strings only exist on server
-- `src/server/DllServer.cpp:40` — `PristonSQLDll.h` included only under `_W_SERVER`
 - `src/network/transport/smwsock.h:68-85` — `CONNECTMAX` is 1024 server (or 4096 if `_W_DATA_SERVER`), 64 client
 
 On the server, all rendering code is compiled in but never exercised (the `WinMode < 0` branch never reaches `InitD3D`). The server uses the engine code for map/collision data loading (`smSTAGE3D_ReadASE`, `smMAP3D_ReadASE`) but does no rendering. This is why DirectDraw/D3D are still linked in both server configurations.
@@ -611,7 +610,6 @@ Winmain.cpp
   ├── TJBOY/clanmenu/  (clan system)
   ├── Server/          (#ifdef _W_SERVER — server logic)
   │     ├── OnSever.cpp       (ServerWinMain, SetupDefWindow, player/monster management)
-  │     ├── DllServer.cpp     (SQL DLL integration)
   │     ├── Svr_Damge.cpp     (damage calculation)
   │     └── PartySever.cpp    (party EXP share)
   ├── damage.cpp       (damage helpers, shared client+server)

@@ -2,7 +2,7 @@
 destination still needs them.
 
 Text into an array goes through core/text/BoundedText.h (Copy, Append, std::snprintf with Capacity). The calls left
-write through a pointer parameter or live in code that is being removed; a file may only lose them.
+write through a pointer parameter; a file may only lose them.
 """
 from __future__ import annotations
 
@@ -14,7 +14,6 @@ from pathlib import Path
 REPOSITORY = Path(__file__).resolve().parents[2]
 CALL = re.compile(rb"(?:(?<![\w.:>])|(?<=std::))(lstrcpy|lstrcat|strcpy|strcat|wsprintf|sprintf)\s*\(")
 ALLOWED = {
-    "src/Server/DllServer.cpp": 110,
     "src/Server/Svr_Damge.cpp": 2,
     "src/app/config/fileread.cpp": 8,
     "src/app/sinSubMain.cpp": 1,

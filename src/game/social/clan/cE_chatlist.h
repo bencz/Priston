@@ -122,18 +122,6 @@ public:
 	UiImageHandle	hClanWon[2];
 	UiImageHandle	hChatClanWon;
 	//박철호
-#ifdef PARKMENU
-	UiImageHandle	hMicOption[2];
-	UiImageHandle	hMicOptToolTip;
-    int	hChatMicOpt;	// 마이크 옵션 윈도우
-	UiImageHandle	hMicOptTitle;	// 마이크옵션 타이틀 이미지
-	UiImageHandle	hMicSortLine;	// 마이크옵션 가로줄
-	UiImageHandle	hMicONBack;	// 마이크on,off백그라운드
-	UiImageHandle	hMicONChk;	// 마이크 on체크이미
-	UiImageHandle	hMicVolBar;	// 마이크옵션 볼륨바
-	UiImageHandle	hMicVOLUPDOWN[2];	// 마이크 볼륨 up,down활성화
-	//int	hMicChatIcon;	// 마이크채팅표시 아이콘
-#endif
 	//박철호
 	UiImageHandle	hClanChatToolTip;
 	UiImageHandle	hBtnCloseToolTip;
@@ -164,10 +152,6 @@ public:
 	int Chatting_button;			//스피커 on,off
 	
 	//박철호
-#ifdef PARKMENU
-	int MicOpt_button;			// 마이크 옵션 over, down
-	int nVol;			// 마이크 볼륨의 값
-#endif
 	//==================================================
 
 	int nSaveClanWonPos;

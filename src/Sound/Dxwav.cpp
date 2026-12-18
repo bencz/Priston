@@ -602,7 +602,7 @@ void SetVolumeBGM(DWORD volume)
 	audio.SetBgmVolume(volume);
 }
 
-void InitDirectSound()
+void InitAudioDevice()
 {
 	InitializeAudio();
 }

@@ -1,6 +1,6 @@
 # Explicit migration baseline: folder placement does not select client/server roles.
 # Both game executables compile these units with their existing role definitions.
-# New sources must be assigned deliberately; keep optional voice membership below.
+# New sources must be assigned deliberately.
 set(PRISTON_ORIGINAL_SOURCES
     "${PROJECT_SOURCE_DIR}/src/game/skills/AnimationSkillCatalog.cpp"
     "${PROJECT_SOURCE_DIR}/src/game/skills/CompanionSkills.cpp"
@@ -183,9 +183,6 @@ set(PRISTON_ORIGINAL_SOURCES
     "${PROJECT_SOURCE_DIR}/src/game/social/clan/services/isaocheck.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/media/ParkDXPlayer.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/ui/text/TextMessage.cpp"
-    "${PROJECT_SOURCE_DIR}/src/WinInt/WavIntHttp.cpp"
-    "${PROJECT_SOURCE_DIR}/src/WinInt/WinIntThread.cpp"
-    "${PROJECT_SOURCE_DIR}/src/WinInt/ZipLib.cpp"
     "${PROJECT_SOURCE_DIR}/src/app/WinMain.cpp"
     "${PROJECT_SOURCE_DIR}/src/game/actors/character.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/audio/effectsnd.cpp"
@@ -271,12 +268,3 @@ set(PRISTON_SERVER_SOURCES
     "${PROJECT_SOURCE_DIR}/src/Server/data/FixedNpcFile.cpp"
 )
 
-if(PRISTON_ENABLE_LEGACY_VOICE_CHAT)
-    list(APPEND PRISTON_ORIGINAL_SOURCES
-        "${PROJECT_SOURCE_DIR}/src/presentation/audio/voice/Packet/Packet.cpp"
-        "${PROJECT_SOURCE_DIR}/src/presentation/audio/voice/Process/Process.cpp"
-        "${PROJECT_SOURCE_DIR}/src/presentation/audio/voice/Util.cpp"
-        "${PROJECT_SOURCE_DIR}/src/presentation/audio/voice/memmap/memmap.cpp"
-        "${PROJECT_SOURCE_DIR}/src/presentation/audio/voice/MicVolume.cpp"
-    )
-endif()

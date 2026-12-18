@@ -21,7 +21,6 @@
 #include "game/social/clan/services/auth.h"
 #include "game/social/clan/services/isaocheck.h"
 #include "game/social/clan/cE_Updatecldata.h"
-#include "presentation/audio/voice/YgyHeader.h"
 
 
 //클랜권유받은사람이 클랜에 가입시 클랜데이타를 업데이트 하라고 명령한다.

@@ -48,7 +48,6 @@
 
 //######################################################################################
 //작 성 자 : 오 영 석
-#include "WinInt/WinIntThread.h"
 #include "presentation/ui/maps/FullZoomMap.h"
 #include "presentation/ui/text/FontImage.h"
 //######################################################################################

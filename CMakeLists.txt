@@ -17,14 +17,6 @@ option(PRISTON_BUILD_CLIENT "Build the game client" ON)
 option(PRISTON_BUILD_SERVER "Build the game server" ON)
 option(PRISTON_ENABLE_X86_SIMD "Build the x86 vector kernels (SSE2 to AVX-512, chosen at run time by the CPU)" ON)
 option(PRISTON_ENABLE_PROJECTED_PROFILING "Compile fine per-call projected geometry CPU instrumentation" OFF)
-option(PRISTON_ENABLE_LEGACY_VOICE_CHAT
-    "Build the Windows-only vrun.dat voice-chat integration" OFF)
-
-if(PRISTON_ENABLE_LEGACY_VOICE_CHAT AND NOT WIN32)
-    message(FATAL_ERROR
-        "The legacy voice-chat companion communicates through Win32 window "
-        "messages and is available only for Windows builds")
-endif()
 
 set(PRISTON_DATABASE_BACKEND "sqlite" CACHE STRING
     "Server database backend (sqlite or postgresql)")

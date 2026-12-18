@@ -19,7 +19,7 @@ At runtime, the single `WinMain` entry point (`src/app/WinMain.cpp:353`) reads t
 | `src/app/WinMain.cpp` | Single `WinMain` entry point. Routes to `ServerWinMain` when `_W_SERVER` and `smConfig.WinMode < 0` (lines 403–406). |
 | `src/server/OnSever.cpp` | ~36 450-line file. Contains `ServerWinMain` (line 26761), `SetupDefWindow` (line 540, performs all startup), `Serv_ConnectPlayer` (line 26050), `Serv_DisconnectPlayer` (line 26135), `InitAll` (line 11035), `RemoveAll` (line 11177), `rsRefreshConfig` (line 1413), the main server packet dispatcher, all server-side game logic, and all functions gated on `#ifdef _W_SERVER`. |
 | `src/server/onserver.h` | Server-only struct definitions: `STG_AREA` (line 130), `rsBLESS_CASTLE` (line 260), field/area constants, and extern declarations for `StageArea`, `rsPlayInfo` (line 237), `rsServerConfig` (line 235). |
-| `src/Server/DllServer.cpp/.h` | External billing / SQL DLL interface (`bSql_*`, `bUrs_*` functions). Defines SQL log codes and the `LogITEM_QUE` (line 101) / `LogEVENT_QUE` (line 140) queues. |
+| `src/Server/DllServer.h` (implemented by `src/Server/database/ServerPersistence.cpp`) | Billing / SQL interface (`bSql_*`, `bUrs_*` functions). Defines SQL log codes and the `LogITEM_QUE` (line 101) / `LogEVENT_QUE` (line 140) queues. |
 | `src/Server/gameSQL.cpp/.h` | SQL database class implementations (`ACCOUNTDB`, `CLANDB`, `SQLDATA_BASE`); entire file body is inside `#ifdef _W_SERVER` (line 12). |
 | `src/server/PartySever.cpp` | Server-side party management logic. |
 | `src/Server/Svr_Damge.cpp/.h` | Server-authoritative damage computation. |

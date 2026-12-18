@@ -44,7 +44,7 @@ subject of the sibling doc [`../server/database-and-sql.md`](../server/database-
 | `bin/Database/DATA/*.mdf` | SQL Server data files: `PTClassPortal`, `BillingDb`, `BillingLogDb`, `ClanDB`, `SodDb`, `SoD2DB`, `accountdb`, `PCRoom`, `PCRoomLog`, `GameLogDB`, `ItemLogDB`, `LogDB`. |
 | `bin/Server/Clan.dll`, `bin/Server/PristonSQLDll.dll` | Prebuilt server-side helper DLLs. `PristonSQLDll` source is `src/server/gameSQL.cpp`. `Clan.dll` source not in tree, but bypassed when `USE_NEW_SQLFUNCTIONS` is defined (see below). |
 | `src/server/gameSQL.cpp`, `src/server/Gamesql.h` | Server ODBC layer (`SQLDATA_BASE`, `ACCOUNTDB`, `CLANDB`, `ODBC_CONFIG`). Connects to SQL Server. See sibling SQL doc. |
-| `src/server/DllServer.cpp` | Dispatches clan ticket events to either `Clan.dll` (old path) or `sqlClanDb` (`CLANDB` from `gameSQL.cpp`) based on `#ifdef USE_NEW_SQLFUNCTIONS`. |
+| `DllServer.cpp` (removed in 2026-12; the original is `PTClassic/src/Server/DllServer.cpp`) | Dispatches clan ticket events to either `Clan.dll` (old path) or `sqlClanDb` (`CLANDB` from `gameSQL.cpp`) based on `#ifdef USE_NEW_SQLFUNCTIONS`. |
 | `src/app/config/NetType.h:23` | `#define USE_NEW_SQLFUNCTIONS` — **active in this build**, routes clan SQL through `gameSQL.cpp` CLANDB, bypassing `Clan.dll`. |
 | `src/server/OnSever.cpp:29403` | `Record_BillingLogFile()` — server-side per-day billing log writer (`LogFile\(Billing)M-D.log`). Prototype at `:1049`, called at `:10946` and `:10971`. |
 
