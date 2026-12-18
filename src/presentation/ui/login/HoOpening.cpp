@@ -833,7 +833,7 @@ int HoOpening::Draw()
 		int versionY = renderDevice.GetScreenHeight() - 75;
 		if(versionX < 8) versionX = 8;
 		if(versionY < 8) versionY = 8;
-		dsTextLineOut(opHdc, versionX, versionY, buffer, strlen(buffer));
+		dsTextLineOut(opHdc, versionX, versionY, buffer, lstrlen(buffer));
 		
 		if(oldFont)
 			SelectObject(opHdc, oldFont);

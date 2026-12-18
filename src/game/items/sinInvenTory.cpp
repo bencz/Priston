@@ -5472,7 +5472,7 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 	float TempCritical=0;
 
 	if(sInven[0].ItemIndex){  
-		float TempDamage2[2] = {cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.Damage[0],cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.Damage[1]};
+		float TempDamage2[2] = {static_cast<float>(cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.Damage[0]),static_cast<float>(cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.Damage[1])};
 		TempAttack_Rating = cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.Attack_Rating;
 		memcpy(TempDamage,TempDamage2,sizeof(float)*2);
 		TempWeaponSpeed =  cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.Attack_Speed;
@@ -7214,7 +7214,7 @@ int cINVENTORY::UseEcore(sITEM *pItem)
 				}
 				else{
 					lstrcpy(szLinkName,&pItem->sItemInfo.ItemName[len+1]);//자기자신은 링크코어를 사용할수엄따
-					if(stricmp(sinChar->szName,szLinkName) != 0){
+					if(_stricmp(sinChar->szName,szLinkName) != 0){
 						//무게는 어서 줄어주남 -_-?
 						SendLinkCoreToServer(&pItem->sItemInfo);
 					}

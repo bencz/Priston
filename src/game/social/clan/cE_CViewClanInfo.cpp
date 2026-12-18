@@ -217,7 +217,7 @@ int CViewClanInfo::Search_Memory(char *clanNum)
 	Uni_cl uni_cl;
 
 
-	int l = strlen(clanNum);
+	int l = lstrlen(clanNum);
 
 	//strcpy(uni_cl.buf, clanNum);
 	char buf[10];
@@ -260,7 +260,7 @@ int CViewClanInfo::Search_Memory(char *clanNum)
 	{	
 		if(pCL->nStatus == 0) continue;
 
-		int l2 = strlen(pCL->ClanInfoHeader.ClanMark_Num);
+		int l2 = lstrlen(pCL->ClanInfoHeader.ClanMark_Num);
 
 		if(l==l2 &&  strcmp(pCL->ClanInfoHeader.ClanMark_Num, clanNum)==0)
 		{

@@ -88,7 +88,7 @@ char *sinSTRING::GetString(void)
 }
 int sinSTRING::GetLength(void)
 {
-	return strlen(m_aString);
+	return lstrlen(m_aString);
 }
 
 //인자값의 서페이스를 제거 해준다.

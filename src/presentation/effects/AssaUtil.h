@@ -64,7 +64,6 @@ public:
 		curPos.y = pos->y;
 		curPos.z = pos->z;
 		
-		int t = TraceList.size();
 		if(TraceList.size() < Length)
 			TraceList.push_front(curPos);
 		else

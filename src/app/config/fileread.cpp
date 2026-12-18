@@ -266,7 +266,7 @@ int SetIniMotionInfo( smMOTIONINFO *motion, char *p, int *lpRate = NULL )
 	{
 		p = GetConfigWord( strBuff, p );
 		
-		int  len = strlen(strBuff);
+		int  len = lstrlen(strBuff);
 		char NumBuff[10] = {0,};
 
 		if( len > 2 && len < 6 && strBuff[0] == '(' && strBuff[len-1] == ')'  )
@@ -2684,11 +2684,10 @@ smCONFIG *smConfigDecode( char *iniFile  )
 {
 	FILE	*fp = NULL;
 	char strBuff[64];
-	char *p,*pb;
+	char *p;
 	int CmdNum;
 	int MapLightAngX,MapLightAngY;
 	int x,y,z;
-	int cnt;
 
 	smCONFIG *Config = &smConfig;
 

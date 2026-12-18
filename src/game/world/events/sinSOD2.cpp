@@ -298,7 +298,7 @@ void cSINSOD2::DrawText()
 				}
 				//클랜 메세지가 들어간다
 				while(j != sinClanMessage.size()){
-					dsTextLineOut(hdc,154,281+(j*20),sinClanMessage[j].c_str() , lstrlen(sinClanMessage[j].c_str()));
+					dsTextLineOut(hdc,154,281+static_cast<int>(j*20),sinClanMessage[j].c_str() , lstrlen(sinClanMessage[j].c_str()));
 					j++;
 				}
 
@@ -358,7 +358,7 @@ void cSINSOD2::DrawText()
 				}
 				//클랜 메세지가 들어간다
 				while(j != sinClanMessage.size()){
-					dsTextLineOut(hdc,154,281+(j*20),sinClanMessage[j].c_str() , lstrlen(sinClanMessage[j].c_str()));
+					dsTextLineOut(hdc,154,281+static_cast<int>(j*20),sinClanMessage[j].c_str() , lstrlen(sinClanMessage[j].c_str()));
 					j++;
 				}
 

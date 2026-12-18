@@ -461,7 +461,6 @@ bool HoEffectView::UpdateLineList(const SLineListRenderInfo *renderInfo, int iX,
     destPos.z = (int)iter->z * 256;
 
     int texSizeCount = 0;
-    int test = renderInfo->m_pList->size();
     float cellSize = 1.f/(renderInfo->m_pList->size()-1);
     ++iter;
 	POINT3D OldVertex[2];

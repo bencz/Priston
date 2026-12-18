@@ -130,7 +130,7 @@ int HoNewParticleResMgr::SearchingAddTexture(const char *directory)
             continue;
         const char *extension = strrchr(entry.cFileName, '.');
         // Ignore Thumbs.db and other files that are not particle textures.
-        if (!extension || (stricmp(extension, ".bmp") != 0 && stricmp(extension, ".tga") != 0))
+        if (!extension || (_stricmp(extension, ".bmp") != 0 && _stricmp(extension, ".tga") != 0))
             continue;
         if (AddTexture(entry.cFileName) < 0)
             loaded = false;

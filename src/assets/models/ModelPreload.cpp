@@ -397,7 +397,6 @@ int LoadFolder_Ini( char *szPath , char *szWildCard , char *szChgExt , int OftSa
 	WIN32_FIND_DATA	fd2;
 	char	szFindPath2[64];
 
-	int		cnt;
 
 	lstrcpy( szFindPath , szPath );
 	lstrcat( szFindPath , "\\*.*" );

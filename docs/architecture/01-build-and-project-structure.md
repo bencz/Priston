@@ -137,6 +137,13 @@ MSVC forces platform/windows/LegacyHeaders.h into game sources. Non-Windows
 game targets add platform/win32_compat and force-include windows.h. SDL_MAIN_HANDLED
 is set explicitly rather than delegating game entry points to SDL's main wrapper.
 
+MSVC builds at `/W3` with no warning left in the project's sources: lengths of C
+strings that go to an `int` use `lstrlen` (an `int`, zero for a null pointer),
+other sizes and pointer differences are cast where they are narrowed, the POSIX
+names (`stricmp`) are spelled `_stricmp`, and unused locals are gone. Every source
+is read and emitted as CP949 (`/source-charset:.949 /execution-charset:.949`; see
+[text encoding](../systems/localization.md#text-encoding)).
+
 With `BUILD_TESTING` and `PRISTON_BUILD_GAMEPLAY_TESTS`,
 `PristonCompanionSkillTests` links the client gameplay controllers with a console
 entry point. When `PristonServer` is enabled, `PristonServerItemUseTests` links

@@ -1329,7 +1329,6 @@ void HoEffectManager::AddMaintainEffect(HoEffectTypeInterface *effect)
 
 bool HoEffectManager::SetMaintainEffect(int code , smCHAR *pAttachChar, float time)
 {
-	int maintainEffectCount = m_MaintainEffectTypeList.size();
 	
  	std::vector<HoEffectTypeInterface *>::iterator i;
 	for (i = m_MaintainEffectTypeList.begin();i != m_MaintainEffectTypeList.end(); i++)

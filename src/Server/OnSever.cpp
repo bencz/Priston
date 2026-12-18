@@ -9438,7 +9438,7 @@ int srTransPlayData( rsPLAYINFO *lpPlayInfo )
 
 				//버퍼의 다찾으면 클라이언트로 전송
 				if ( (lpTransBuff-TransBuff+size)>=(TRANS_BUFF_SIZE-sizeof(smTRANS_COMMAND)) ) {
-					lpPlayDataGroup->size = (lpTransBuff-TransBuff);
+					lpPlayDataGroup->size = static_cast<int>(lpTransBuff-TransBuff);
 					lpPlayDataGroup->PlayDataCnt = PlayDataCnt;
 					lpPlayInfo->lpsmSock->Send( (char *)lpPlayDataGroup , lpPlayDataGroup->size , TRUE );
 
@@ -9577,7 +9577,7 @@ int srTransPlayData( rsPLAYINFO *lpPlayInfo )
 
 	//클라이언트로 남은 데이타 전송
 	if ( SndFlag==0 ) {
-		lpPlayDataGroup->size = (lpTransBuff-TransBuff);
+		lpPlayDataGroup->size = static_cast<int>(lpTransBuff-TransBuff);
 		lpPlayDataGroup->PlayDataCnt = PlayDataCnt;
 		lpPlayInfo->lpsmSock->Send( (char *)lpPlayDataGroup , lpPlayDataGroup->size , TRUE );
 	}
@@ -9768,7 +9768,7 @@ int srTransPlayUserData( rsPLAYINFO *lpPlayInfo )
 
 					//버퍼가 찾을 경우 클라이언트로 전송
 					if ( (lpTransBuff-TransBuff+size)>=TRANS_BUFF_SIZE ) {
-						lpPlayDataGroup->size = (lpTransBuff-TransBuff);
+						lpPlayDataGroup->size = static_cast<int>(lpTransBuff-TransBuff);
 						lpPlayDataGroup->PlayDataCnt = PlayDataCnt;
 						lpPlayInfo->lpsmSock->Send( (char *)lpPlayDataGroup , lpPlayDataGroup->size , TRUE );
 
@@ -9834,7 +9834,7 @@ int srTransPlayUserData( rsPLAYINFO *lpPlayInfo )
 
 	//클라이언트로 남은 데이타 전송
 	if ( SndFlag==0 && ( PlayDataCnt || (lpPlayInfo->SendPlayGroupCount&3)==0 ) ) {
-		lpPlayDataGroup->size = (lpTransBuff-TransBuff);
+		lpPlayDataGroup->size = static_cast<int>(lpTransBuff-TransBuff);
 		lpPlayDataGroup->PlayDataCnt = PlayDataCnt;
 		lpPlayInfo->lpsmSock->Send( (char *)lpPlayDataGroup , lpPlayDataGroup->size , TRUE );
 	}
@@ -20079,7 +20079,7 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 
 	//int cbCnt;
 	DWORD Area;
-	int cnt,len,rnd;
+	int cnt,len;
 	int cnt2 = 0;
 	smCHAR	*lpChar;
 	int ang,x,z;
@@ -25278,7 +25278,7 @@ INT WINAPI ServerWinMain(HINSTANCE hInst, HINSTANCE hPreInst, LPSTR lpCmdLine,IN
 
 	// 장별 - 싸인코드
 
-	return Msg.wParam;
+	return static_cast<int>(Msg.wParam);
 }
 
 

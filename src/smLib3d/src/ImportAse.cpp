@@ -702,7 +702,7 @@ Light ReadStageLight(const Entry &object)
 	{
 		if (intensity > 0 && intensity < 64) intensity = 64;
 		if (intensity < 0 && intensity > -64) intensity = -64;
-		for (auto &channel : color) channel = SourceInteger((static_cast<std::int64_t>(channel) * intensity) >> 8);
+		for (auto &channel : color) channel = SourceInteger(static_cast<double>((static_cast<std::int64_t>(channel) * intensity) >> 8));
 	}
 	// Dynamic source records store signed 16-bit colors and a Q16 range.
 	if (light.flags & LightDynamic)
@@ -1467,7 +1467,7 @@ Asset ImportAse(const std::string &text, AssetKind kind, std::shared_ptr<const M
 			if (scale != 0)
 				for (unsigned row = 0; row < 3; ++row)
 					for (unsigned column = 0; column < 3; ++column)
-						matrix[row * 4 + column] = SourceInteger(std::int64_t(matrix[row * 4 + column]) * 256 / scale);
+						matrix[row * 4 + column] = SourceInteger(static_cast<double>(std::int64_t(matrix[row * 4 + column]) * 256 / scale));
 			std::memcpy(&sourceBind[object.second], matrix, sizeof(matrix));
 			bindWorld[object.second] = ImportedBind(sourceBind[object.second]);
 			node.local = bindWorld[object.second];

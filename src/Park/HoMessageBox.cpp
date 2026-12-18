@@ -806,7 +806,7 @@ void HoMessage::DrawClanName( int x, int y, char *clanName )
 
 	if ( clanName == NULL )
 		return;
-	int length = strlen( clanName );
+	int length = lstrlen( clanName );
 	if ( length < 1 )
 		return;
 
@@ -885,8 +885,8 @@ void HoMessage::DrawTwoLineMessage( int x, int y, char *message1, char *message2
 	int messageWidth = 0;
 	int messageHeight = 2;
 
-	int messageTempLen1 = strlen( MessageOne );
-	int messageTempLen2 = strlen( MessageTwo );
+	int messageTempLen1 = lstrlen( MessageOne );
+	int messageTempLen2 = lstrlen( MessageTwo );
 
 	int messageLen = messageTempLen2;
 	if ( messageTempLen1 > messageTempLen2 )
@@ -1235,7 +1235,7 @@ int HoMessage::textarrange( char *teststr, bool clanm )
 void HoMessage::DrawClanMessage( int x, int y, char *message, int lineSize, DWORD color )
 {
 	//메시지의 전체 길이를 구한다.
-	int messageLen = strlen( message );
+	int messageLen = lstrlen( message );
 
 	int messageWidth = 0;
 	int messageHeight = 1;
@@ -1357,7 +1357,7 @@ void HoMessage::DrawCharacterMessage( int x, int y, char *message, int lineSize,
 		if ( strlen( message ) > 20 )
 			searchCount = 20;
 		else
-			searchCount = strlen( message );
+			searchCount = lstrlen( message );
 		bool succeed = false;
 		for ( int index = 0; index < searchCount; index++ )
 		{
@@ -1437,7 +1437,7 @@ void HoMessage::DrawCharacterMessage( int x, int y, char *message, int lineSize,
 	if ( MessageFlag || CharNameFlag )
 	{
 		//메시지의 전체 길이를 구한다.
-		int messageLen = strlen( DrawMessageBuffer );
+		int messageLen = lstrlen( DrawMessageBuffer );
 		if ( lineSize != 0 && messageLen > lineSize ) //Message의 가로 크기가 정해 졌으면
 		{
 			messageHeight = messageLen / lineSize;
@@ -1556,7 +1556,7 @@ void HoMessage::DrawShopSellMessage( int x, int y, char *message, int lineSize, 
 		if ( strlen( message ) > 20 )
 			searchCount = 20;
 		else
-			searchCount = strlen( message );
+			searchCount = lstrlen( message );
 		bool succeed = false;
 		for ( int index = 0; index < searchCount; index++ )
 		{
@@ -1636,7 +1636,7 @@ void HoMessage::DrawShopSellMessage( int x, int y, char *message, int lineSize, 
 	if ( MessageFlag || CharNameFlag )
 	{
 		//메시지의 전체 길이를 구한다.
-		int messageLen = strlen( DrawMessageBuffer );
+		int messageLen = lstrlen( DrawMessageBuffer );
 		if ( lineSize != 0 && messageLen > lineSize ) //Message의 가로 크기가 정해 졌으면
 		{
 			messageHeight = messageLen / lineSize;
@@ -2175,7 +2175,7 @@ void HoMessage::DrawShopByeMessage( int x, int y, char *message, int lineSize, U
 		if ( strlen( message ) > 20 )
 			searchCount = 20;
 		else
-			searchCount = strlen( message );
+			searchCount = lstrlen( message );
 		bool succeed = false;
 		for ( int index = 0; index < searchCount; index++ )
 		{
@@ -2255,7 +2255,7 @@ void HoMessage::DrawShopByeMessage( int x, int y, char *message, int lineSize, U
 	if ( MessageFlag || CharNameFlag )
 	{
 		//메시지의 전체 길이를 구한다.
-		int messageLen = strlen( DrawMessageBuffer );
+		int messageLen = lstrlen( DrawMessageBuffer );
 		if ( lineSize != 0 && messageLen > lineSize ) //Message의 가로 크기가 정해 졌으면
 		{
 			messageHeight = messageLen / lineSize;

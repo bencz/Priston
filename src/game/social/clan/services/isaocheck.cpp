@@ -3775,8 +3775,8 @@ bool	MultiByteToWideCharByCodePage(char *szMBCS,wchar_t *szUnicode,int iCodePage
 
 bool	WideCharToMultiByteByCodePage(wchar_t *szUnicode,char *szMBCS,int iCodePage)
 {//wcslen
-	int iLen = WideCharToMultiByte(iCodePage, 0, szUnicode, wcslen(szUnicode), NULL, NULL,NULL,NULL);
-	WideCharToMultiByte(iCodePage, 0, szUnicode, wcslen(szUnicode), szMBCS, iLen,NULL,NULL);
+	int iLen = WideCharToMultiByte(iCodePage, 0, szUnicode, static_cast<int>(wcslen(szUnicode)), NULL, NULL,NULL,NULL);
+	WideCharToMultiByte(iCodePage, 0, szUnicode, static_cast<int>(wcslen(szUnicode)), szMBCS, iLen,NULL,NULL);
 
 	return true;
 }

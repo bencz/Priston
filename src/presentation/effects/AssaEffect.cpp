@@ -445,14 +445,14 @@ int  SetAssaEffect(int MaxTime , char *FileName , smCHAR *pChar , POINT3D *pPosi
 	{
 		if(!cAssaEffect[i]){
 			//////// BONE 셋팅
-			if( stricmp(FileName, "Bone") == 0 ){
+			if( _stricmp(FileName, "Bone") == 0 ){
 				cASSAFACE *pFace = new cASSAFACE;
 				cAssaEffect[i] = pFace; //기본 클래스에 할당
 				cAssaEffect[i]->Bone = 1;
 
 
 			}
-			if( stricmp(FileFormat, "bmp") == 0 || stricmp(FileFormat, "tga") == 0){
+			if( _stricmp(FileFormat, "bmp") == 0 || _stricmp(FileFormat, "tga") == 0){
 				cASSAFACE *pFace = new cASSAFACE;
 				cAssaEffect[i] = pFace; //기본 클래스에 할당
 				cAssaEffect[i]->Face.r = 255;
@@ -463,7 +463,7 @@ int  SetAssaEffect(int MaxTime , char *FileName , smCHAR *pChar , POINT3D *pPosi
 				cAssaEffect[i]->Face.MatNum = *AssaSearchTexture(FileName,wBlendType);
 
 			}
-			if(stricmp(FileFormat, "ase") == 0 ){
+			if(_stricmp(FileFormat, "ase") == 0 ){
 				cASSAMESH *pMesh = new cASSAMESH;
 				cAssaEffect[i] = pMesh; //기본 클래스에 할당
 				pMesh->SetMesh(AssaSearchModel(FileName), Priston::Render::DecodeAssetBlendMode(wBlendType));

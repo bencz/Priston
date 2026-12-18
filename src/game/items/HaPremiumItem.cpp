@@ -1617,7 +1617,7 @@ int cHaPremiumItem::DrawText()
 		if(!CheckWindowOpen())break;
 		if(UpKeepItem[i].Visible == true){
 			if(UpKeepItem[i].Infoflag == true){
-				dsTextLineOut(hdc,UpKeepItem[i].PosiX+50,UpKeepItem[i].PosiY+20,UpKeepItem[i].Id,strlen(UpKeepItem[i].Id));
+				dsTextLineOut(hdc,UpKeepItem[i].PosiX+50,UpKeepItem[i].PosiY+20,UpKeepItem[i].Id,lstrlen(UpKeepItem[i].Id));
 				SelectObject( hdc, sinFont);
 				SetTextColor( hdc, RGB(50,250,50) ); 
 				switch(UpKeepItem[i].TGAImageNumber){
@@ -1661,7 +1661,7 @@ int cHaPremiumItem::DrawText()
 				
 				}
 				
-				dsTextLineOut(hdc,UpKeepItem[i].PosiX+50,UpKeepItem[i].PosiY+20+30,strBuff,strlen(strBuff));  //첫번째 줄
+				dsTextLineOut(hdc,UpKeepItem[i].PosiX+50,UpKeepItem[i].PosiY+20+30,strBuff,lstrlen(strBuff));  //첫번째 줄
 				
 #ifdef USE_NEW_FEATURES
 				int hour = (UpKeepItem[i].IconTime[1] - UpKeepItem[i].IconTime[0]) / 3600;
@@ -1672,7 +1672,7 @@ int cHaPremiumItem::DrawText()
 #else
 				wsprintf(strBuff,UpKeepItemDoc[0],(UpKeepItem[i].IconTime[1]-UpKeepItem[i].IconTime[0])/60);
 #endif
-				dsTextLineOut(hdc,UpKeepItem[i].PosiX+50,UpKeepItem[i].PosiY+20+46,strBuff,strlen(strBuff));
+				dsTextLineOut(hdc,UpKeepItem[i].PosiX+50,UpKeepItem[i].PosiY+20+46,strBuff,lstrlen(strBuff));
 
 							
 			}

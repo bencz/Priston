@@ -45,7 +45,6 @@ bool HoAddFaceTrace(smFACE2D *face, cASSATrace *assaTrace)
     destPos.z = i->z;
 
     int texSizeCount = 0;
-    int test = assaTrace->TraceList.size();
     float cellSize = 1.f/(assaTrace->TraceList.size()-1);
     ++i;
 	POINT3D OldVertex[2];
@@ -3547,9 +3546,9 @@ void AssaSkill3SparkShield::Main()
 
 
 	Priston::Render::Float3 charPos;
-	charPos.x = int(sampledWorld(0, 3) * fONE);
-	charPos.y = int(sampledWorld(1, 3) * fONE);
-	charPos.z = int(sampledWorld(2, 3) * fONE);
+	charPos.x = static_cast<float>(int(sampledWorld(0, 3) * fONE));
+	charPos.y = static_cast<float>(int(sampledWorld(1, 3) * fONE));
+	charPos.z = static_cast<float>(int(sampledWorld(2, 3) * fONE));
 
  	g_NewParticleMgr.SetAttachPos(ParticleID, charPos);
 	if(pChar->HvLeftHand.dwItemCode == 0 || pChar->FlagShow == 0)
@@ -4677,9 +4676,9 @@ void AssaSkill3DivineInhalation::Main()
 
 
 	Priston::Render::Float3 charPos;
-	charPos.x = int(sampledWorld(0, 3) * fONE);
-	charPos.y = int(sampledWorld(1, 3) * fONE);
-	charPos.z = int(sampledWorld(2, 3) * fONE);
+	charPos.x = static_cast<float>(int(sampledWorld(0, 3) * fONE));
+	charPos.y = static_cast<float>(int(sampledWorld(1, 3) * fONE));
+	charPos.z = static_cast<float>(int(sampledWorld(2, 3) * fONE));
 
 	g_NewParticleMgr.SetAttachPos(ParticleID, charPos);
 	//g_NewParticleMgr.SetRendering(ParticleID, pChar->FlagShow);
@@ -4911,9 +4910,9 @@ void AssaSkill3HolyIncantationPartHand::Main()
 
 
 	Priston::Render::Float3 charPos;
-	charPos.x = int(sampledWorld(0, 3) * fONE);
-	charPos.y = int(sampledWorld(1, 3) * fONE);
-	charPos.z = int(sampledWorld(2, 3) * fONE);
+	charPos.x = static_cast<float>(int(sampledWorld(0, 3) * fONE));
+	charPos.y = static_cast<float>(int(sampledWorld(1, 3) * fONE));
+	charPos.z = static_cast<float>(int(sampledWorld(2, 3) * fONE));
 
  	g_NewParticleMgr.SetAttachPos(ParticleID, charPos);
 	g_NewParticleMgr.SetRendering(ParticleID, pChar->FlagShow);

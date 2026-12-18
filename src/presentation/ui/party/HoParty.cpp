@@ -1662,7 +1662,7 @@ void HoParty_KTJ::chatDATA_Insert(int menuN, char *str)
 	case 0:				//최근목록은 교체 안함.
 		return;
 	case 1:				//1: 친구들목록 
-		l = strlen(str);
+		l = lstrlen(str);
 		for(i=0; i<100; i++) {
 			if( l == strlen(fNameb[i])  &&   (   strcmp(str, fNameb[i]) == 0   )) 
 			{
@@ -1683,7 +1683,7 @@ void HoParty_KTJ::chatDATA_Insert(int menuN, char *str)
 		return;
 	case 2:			//거부목록
 
-		l = strlen(str);
+		l = lstrlen(str);
 		for(i=0; i<100; i++) {
 			if( l == strlen(dNameb[i])  &&   (   strcmp(str, dNameb[i]) == 0   )) 
 			{
@@ -1921,7 +1921,7 @@ void HoParty_KTJ::chat_IDinsert(int sw, char *id)
 void HoParty_KTJ::chat_isLOG(char *name, int flag)
 {
 	int i;
-	int len = strlen(name);
+	int len = lstrlen(name);
 	for(i=0; i<100; i++) {
 		if( ( len == strlen(fNameb[i]) ) || 
 			( strcmp(name, fNameb[i])==0 ) 
@@ -3532,7 +3532,7 @@ jmp1:
 		wsprintf(buf, HoTextFriendList , min, max  );
 
 		SetTextColor( hdc, RGB(255, 220, 0));
-		dsTextLineOut(hdc, menuPos[mSu  ].left+15, menuPos[mSu  ].top-24, buf, strlen(buf) );
+		dsTextLineOut(hdc, menuPos[mSu  ].left+15, menuPos[mSu  ].top-24, buf, lstrlen(buf) );
 
 		
 		for(i= fNameS; i < fNameE; i++) {
@@ -3573,7 +3573,7 @@ jmp1:
 		wsprintf(buf, HoTextFriendRefuse , min, max  );
 
 		SetTextColor( hdc, RGB(255, 220, 0));
-		dsTextLineOut(hdc, menuPos[mSu  ].left+10, menuPos[mSu  ].top-24, buf, strlen(buf) );
+		dsTextLineOut(hdc, menuPos[mSu  ].left+10, menuPos[mSu  ].top-24, buf, lstrlen(buf) );
 
 		if(dNameS>13){
 			dNameS = dNameS;

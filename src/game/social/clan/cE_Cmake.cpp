@@ -1403,7 +1403,7 @@ void CLANEntity_make::menuInit(int num)
 				hFocusWnd = hTextWnd;
 				SetWindowText( hFocusWnd , "" );
 
-				oldLIMITchattingWnd = SendMessage( hFocusWnd , EM_GETLIMITTEXT, 0, 0 );	//원래길이 읽어뒀다사용함.(78자임)
+				oldLIMITchattingWnd = static_cast<int>(SendMessage( hFocusWnd , EM_GETLIMITTEXT, 0, 0 ));	//원래길이 읽어뒀다사용함.(78자임)
 				SendMessage( hFocusWnd , EM_SETLIMITTEXT, 12, 0 );
 				usehFocus = 1;
 			}

@@ -132,7 +132,7 @@ int DrawFontImage( char *lpStr, int xPos, int yPos, DWORD rgba, float fRatio )
 	int  xOffset = xPos;
 	int  yOffset = yPos;
 
-	int  len = ::strlen( lpStr );
+	int  len = ::lstrlen( lpStr );
 	int  retNum = 0;
 
 	renderDevice.BeginScene();

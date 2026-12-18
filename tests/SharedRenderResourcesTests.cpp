@@ -409,7 +409,7 @@ void Visibility()
     Require(queries.empty() && releases == 1, "Unused query was not released");
     Require(ResolveVisibilityOpacity(1, 0, 0) == 0 && ResolveVisibilityOpacity(1, 0.25f, 0.001f) == 0.25f,
         "Completed occlusion result leaves a fading glow through the blocker");
-    for(float fps : {30, 60, 120, 250})
+    for(float fps : {30.0f, 60.0f, 120.0f, 250.0f})
     {
         float opacity = 0;
         for(int frame = 0; frame < int(fps); ++frame)

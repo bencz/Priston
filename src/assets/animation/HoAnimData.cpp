@@ -18,7 +18,7 @@ HoAnimDataMgr	AnimDataMgr;
 BOOL GetDirectoryToFileName(char *directoryName, char *getFileName)
 {
 	int  count=0; //Directory명에서 뒤에서 부터 \\를 찾는다.. 
-	for(int index = strlen(directoryName); index > 0 ; index--)
+	for(int index = lstrlen(directoryName); index > 0 ; index--)
 	{
 		if(directoryName[index] == '\\')
 		{
@@ -271,7 +271,7 @@ HoAnimImageData::~HoAnimImageData()
 int HoAnimImageData::Load(char *iniName)
 {
 	int  count=0;
-	for(int index = strlen(iniName); index > 0 ; index--)
+	for(int index = lstrlen(iniName); index > 0 ; index--)
 	{
 		if(iniName[index] == '\\')
 		{
@@ -312,7 +312,7 @@ int HoAnimImageData::Load(char *textureName, int count)
 		}
 	}
 
-	if(stricmp(fileExt, "bmp") != 0 && stricmp(fileExt, "tga") != 0)
+	if(_stricmp(fileExt, "bmp") != 0 && _stricmp(fileExt, "tga") != 0)
 		return FALSE;
 
 	std::array<std::array<char, 256>, MaxAnimationTextures> effectStorage = {};
@@ -320,7 +320,7 @@ int HoAnimImageData::Load(char *textureName, int count)
 	for(int cnt = 0; cnt < count; cnt++)
 	{
 		effectViews[cnt] = effectStorage[cnt].data();
-		const char *extension = stricmp(fileExt, "bmp") == 0 ? "bmp" : "tga";
+		const char *extension = _stricmp(fileExt, "bmp") == 0 ? "bmp" : "tga";
 		const int written = snprintf(effectViews[cnt], effectStorage[cnt].size(), "%s%d.%s", fileName,
 			cnt + 1, extension);
 		if(written < 0 || static_cast<size_t>(written) >= effectStorage[cnt].size())
@@ -329,7 +329,7 @@ int HoAnimImageData::Load(char *textureName, int count)
 
 	const int oldMaterialNum = MaterialNum;
 	const int oldAnimationCount = AnimationCount;
-	const bool isBitmap = stricmp(fileExt, "bmp") == 0;
+	const bool isBitmap = _stricmp(fileExt, "bmp") == 0;
 	const DWORD blendType = isBitmap ? SMMAT_BLEND_COLOR : SMMAT_BLEND_ALPHA;
 	const int newMaterialNum = CreateTextureMaterial(effectViews[0], 0, 0, 0, 0, blendType);
 	if(newMaterialNum < 0 || !smMaterial[newMaterialNum].smTexture[0] ||
@@ -428,7 +428,7 @@ int HoAnimDataMgr::GetSearchSequenceData(char *iniName)
 {
 	for(int index = 0; index < SequenceDataBufferCount; index++)
 	{
-		if(stricmp(SequenceDataBuffer[index].IniName, iniName) == 0)
+		if(_stricmp(SequenceDataBuffer[index].IniName, iniName) == 0)
 			return index;
 	}
 
@@ -439,7 +439,7 @@ int HoAnimDataMgr::GetSearchAnimImageData(char *iniName)
 {
 	for(int index = 0; index < ImageDataBufferCount; index++)
 	{
-		if(stricmp(ImageDataBuffer[index].IniName, iniName) == 0)
+		if(_stricmp(ImageDataBuffer[index].IniName, iniName) == 0)
 			return index;
 	}
 

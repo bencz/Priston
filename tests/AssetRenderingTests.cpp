@@ -477,7 +477,7 @@ void ShadowPassReplay(Fixture& fixture)
         auto triangle = mixed.meshes[0];
         triangle.positions = {{-0.4, -0.4, 0}, {0.4, -0.4, 0}, {-0.4, 0.4, 0}};
         mixed.meshes.assign(4, triangle);
-        const double depths[]{0.1, 0.6, 0.2, 0.4};
+        const float depths[]{0.1f, 0.6f, 0.2f, 0.4f};
         for(unsigned i = 0; i < 4; ++i)
         {
             mixed.meshes[i].primitives[0].material = i % 2;
@@ -931,7 +931,7 @@ void Materials(Fixture &fixture)
         mixed.materials[1].textures[0].texture = 1;
         const auto triangle = mixed.meshes[0];
         mixed.meshes.assign(4, triangle);
-        const double depths[]{0.1, 0.6, 0.2, 0.4};
+        const float depths[]{0.1f, 0.6f, 0.2f, 0.4f};
         for(unsigned i = 0; i < 4; ++i)
         {
             mixed.meshes[i].primitives[0].material = i % 2;

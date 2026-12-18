@@ -1080,7 +1080,6 @@ smCHAR *FindAutoPlayer( DWORD dwObjectSerial )
 // 유저번호로 찾는다
 smCHAR *FindChrPlayer( DWORD dwObjectSerial )
 {
-	int cnt;
 
 	if ( lpCurPlayer->dwObjectSerial==dwObjectSerial ) 
 		return lpCurPlayer ;
@@ -5093,8 +5092,6 @@ int DisplayChatMessage2( HDC hdc , int x, int y , int StrMax , int LineMax )
 	int chatCnt;
 	char *lpString;
 	int LineCnt;
-	int CutPos;
-	int len;
 	int start,end;
 	int fl_Count;
 
@@ -10446,7 +10443,7 @@ int SendClanCommandUser( smWINSOCK *lpsmSock , DWORD	dwCode , int Param1, int Pa
 		lpBuff+=len+1;
 	}
 
-	BuffSize = lpBuff-TransClanUser.szUserBuff;
+	BuffSize = static_cast<int>(lpBuff-TransClanUser.szUserBuff);
 	BuffSize += 16;
 
 	TransClanUser.size = 32+BuffSize;

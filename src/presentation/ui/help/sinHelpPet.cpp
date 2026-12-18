@@ -77,7 +77,7 @@ void cHELPPET::DrawText()
 	SetTextColor( hdc, RGB(255,255,255) ); 
 
 	for(int  i = 0 ; i < (int)PetMsg_Map[HelpMsgId].size(); i++){  
-		dsTextLineOut(hdc,75,22+(i*15), PetMsg_Map[HelpMsgId][i]->c_str(), PetMsg_Map[HelpMsgId][i]->length());
+		dsTextLineOut(hdc,75,22+(i*15), PetMsg_Map[HelpMsgId][i]->c_str(), static_cast<int>(PetMsg_Map[HelpMsgId][i]->length()));
 
 	}
 

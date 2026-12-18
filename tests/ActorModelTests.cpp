@@ -250,7 +250,7 @@ void LoadComposedCharacter()
             std::filesystem::current_path(previous, error);
             std::filesystem::remove_all(directory, error);
         }
-    } cleanup{previous, directory, smConfig.DebugMode};
+    } cleanup{previous, directory, static_cast<int>(smConfig.DebugMode)};
     std::filesystem::current_path(directory);
     smConfig.DebugMode = 1;
     const std::string scene = "*3DSMAX_ASCIIEXPORT 200\n*SCENE { *SCENE_LASTFRAME 30 }\n";

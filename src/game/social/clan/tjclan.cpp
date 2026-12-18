@@ -2250,7 +2250,7 @@ void CLAN_MENU::Draw_C_Text(char *str, int x, int y, int sw=0)
 
 	ZeroMemory(strbuf, sizeof(strbuf));
 
-	int strL = strlen(str);
+	int strL = lstrlen(str);
 	int cnt=0;
 	int i=0;
 
@@ -2801,7 +2801,7 @@ void Text_Out(HDC hdc,int x, int y,char *str)
 
 	ZeroMemory(strbuf, sizeof(strbuf));
 
-	int strL = strlen(str);
+	int strL = lstrlen(str);
 	int cnt=0;
 	int i=0;
 	

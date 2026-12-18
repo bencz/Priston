@@ -1436,7 +1436,7 @@ void HoNewParticleEmitter::Main(float elapsedTime, float timeDelta)
 			}
 
 
-			int seqSize = Sequences.size();
+			int seqSize = static_cast<int>(Sequences.size());
 			if(runningCount >= seqSize)
 			{
 				Running = false;
@@ -2598,7 +2598,6 @@ bool HoNewParticleEventSequence::AddFaceTrace(HoNewParticle *part)
         destPos.z = int(part->WorldPos.z*fONE+i->z*fONE);
 
         int texSizeCount = 0;
-        int test = part->TraceList.size();
         float cellSize = 1.f/(part->TraceList.size()-1);
         
         ++i;

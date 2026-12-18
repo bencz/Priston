@@ -921,7 +921,6 @@ int DrawLightImage()
 int SetStageDynLight(Priston::World::Stage *lpStage , int x, int y, int z)
 {
 
-	int cnt;
 	int dx,dy,dz,dist;
 	int type;
 

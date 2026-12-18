@@ -454,7 +454,6 @@ int smCHAR::Draw()
 	POINT3D angle;
 
 	POINT	sPos;
-	POINT3D	sPos3;
 	int		He;
 
 	int dx,dy,dz , dDist;

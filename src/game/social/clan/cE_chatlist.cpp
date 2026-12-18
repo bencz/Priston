@@ -1946,8 +1946,8 @@ void CLANEntity_chatting::InitClanWon()
 void CLANEntity_chatting::SortClanWonList()
 {
 	
-	int ZangL = strlen( cldata.ClanZang_Name);
-	int ZangL2 = strlen(cldata.SubChip);
+	int ZangL = lstrlen( cldata.ClanZang_Name);
+	int ZangL2 = lstrlen(cldata.SubChip);
 	BOOL bFlag = FALSE;
 	int i;
 

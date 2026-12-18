@@ -2231,17 +2231,11 @@ void rsPlaceLoadedCharacter( sGAME_SAVE_INFO &save , const smCHAR_INFO &characte
 //저장할 데이타를 분할하여 클라이언트로 전송
 int rsRECORD_DBASE::SendRecordDataToClient( rsPLAYINFO *lpPlayInfo , char *szName , smWINSOCK *lpsmSock , int Mode )
 {
-	int cnt;
-	int PartTotal;
 	char *lpData;
-	int TotalLen;
-	int len;
 	char szFile[256];
-	FILE *fp;
 	std::uint64_t exp64;
 	smTRANS_COMMAND	smTransCommand;
 
-	TRANS_RECORD_DATAS TransRecord;
 	TRANS_RECORD_DATA *lpTransRecord;
 
 	lpData = (char *)&TransRecordData;
@@ -2622,7 +2616,6 @@ bool ExperienceGainExplained( std::uint64_t gain , std::int64_t reported , const
 
 int rsRECORD_DBASE::RecvRecordDataFromClient( TRANS_RECORD_DATAS *lpTransRecord , rsPLAYINFO *lpPlayInfo )
 {
-	char *lpData;
 	//char *lpHexBuff;
 	char szFile[256];
 	char szBackupFile[256];
@@ -2691,7 +2684,7 @@ int rsRECORD_DBASE::RecvRecordDataFromClient( TRANS_RECORD_DATAS *lpTransRecord 
 			//최근 오류 파일 기록
 			fp = fopen( "DataServer\\LastError.dat" , "wb" );
 			if ( fp ) {
-				cnt = fwrite( &TransRecordData , TransRecordData.size , 1, fp );
+				cnt = static_cast<int>(fwrite( &TransRecordData , TransRecordData.size , 1, fp ));
 				fclose( fp );
 			}
 
@@ -2942,7 +2935,6 @@ int rsRecordMemoryBuffToFile( rsPLAYINFO *lpPlayInfo , char *szName ,  char *lpR
 {
 	char szFile[256];
 	char szBackupFile[256];
-	FILE	*fp;
 	int		size;
 
 	if ( !szName || !szName[0] ) return FALSE;
@@ -3689,7 +3681,6 @@ int rsRECORD_DBASE::IsData( char *szName )
 int rsRECORD_DBASE::SaveThrowData( char *szName , sTHROW_ITEM_INFO *lpThrowItemList , int Count , int SaveMoney )
 {
 	char szFile[256];
-	FILE	*fp;
 
 	if ( !szName[0] ) return FALSE;
 
@@ -4509,7 +4500,6 @@ DWORD WINAPI RecDataThreadProc( void *pInfo )
 	HANDLE	hThread;
 	int cnt;
 	int size;
-	FILE *fp;
 	sREC_DATABUFF	*recDataBuff;
 	int	recDataBuffCount;
 

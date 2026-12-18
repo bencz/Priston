@@ -403,7 +403,7 @@ const int *FindNewCharacterInit( int jobCode )
 static int TempFaceCount[CHARACTER_JOB_MAX] =
 { 3, 3, 3, 3, 3, 3 };
 
-static int	TempFacePos[CHARACTER_JOB_MAX][4] =
+static const float	TempFacePos[CHARACTER_JOB_MAX][4] =
 {
 	{ 400 - 64 - 128, 400 - 64, 400 - 64 + 128, -1 },
 	{ 400 - 64 - 128, 400 - 64, 400 - 64 + 128, -1 },
@@ -1186,7 +1186,7 @@ int HoLogin::Main()
 			{
 				for(int n = 0; n < DownUserCharacterCount; n++)
 				{
-					if(stricmp(chacldata[m].ChaName, DownUserCharacterInfo[n].Name) == 0 && 
+					if(_stricmp(chacldata[m].ChaName, DownUserCharacterInfo[n].Name) == 0 && 
 						DownUserCharacterInfo[n].ClanFlag == FALSE)
 					{
 						strcpy(DownUserCharacterInfo[n].ClanName, chacldata[m].name);
@@ -1863,17 +1863,17 @@ int HoLogin::DrawCharacterInfo()
 	if(DownUserCharacterInfo[MouseMoveCharacterNum].ClanFlag) //클랜 이름찍기..
 	{
 		SetTextColor( hdc, RGB(230, 240, 255) );
- 		dsTextLineOut(hdc, textX+17, textY, DownUserCharacterInfo[MouseMoveCharacterNum].ClanName, strlen(DownUserCharacterInfo[MouseMoveCharacterNum].ClanName));
+ 		dsTextLineOut(hdc, textX+17, textY, DownUserCharacterInfo[MouseMoveCharacterNum].ClanName, lstrlen(DownUserCharacterInfo[MouseMoveCharacterNum].ClanName));
 	}
 	
 	SetTextColor( hdc, RGB(255, 220, 100) );
 	char buffer[256];
 	memset(buffer, 0, sizeof(buffer));
 	wsprintf(buffer, "%d", DownUserCharacterInfo[MouseMoveCharacterNum].Level);
-	dsTextLineOut(hdc, textX, textY+40, buffer, strlen(buffer));
+	dsTextLineOut(hdc, textX, textY+40, buffer, lstrlen(buffer));
 
   	SetTextColor( hdc, RGB(255, 250, 235) );
-	dsTextLineOut(hdc, textX, textY+20, DownUserCharacterInfo[MouseMoveCharacterNum].Name, strlen(DownUserCharacterInfo[MouseMoveCharacterNum].Name));
+	dsTextLineOut(hdc, textX, textY+20, DownUserCharacterInfo[MouseMoveCharacterNum].Name, lstrlen(DownUserCharacterInfo[MouseMoveCharacterNum].Name));
 	
 	int jobCode = DownUserCharacterInfo[MouseMoveCharacterNum].Job;
 
@@ -1882,12 +1882,12 @@ int HoLogin::DrawCharacterInfo()
 	if (jobCode >= 1 && jobCode <= MAX_JOBNUM)
 		wsprintf(buffer, "%s", IsMorionJob(jobCode) ? HoTextMoryon : HoTextTempskron );
 	
-	dsTextLineOut(hdc, textX, textY+60, buffer, strlen(buffer));
+	dsTextLineOut(hdc, textX, textY+60, buffer, lstrlen(buffer));
 	
 	szJobName = ((JOB_DATA_CODE *)GetJobDataCode( DownUserCharacterInfo[MouseMoveCharacterNum].Job , 0 ))->szName2;
 	memset(buffer, 0, sizeof(buffer));
 	wsprintf(buffer, "%s", szJobName );//"파이터");
-	dsTextLineOut(hdc, textX, textY+80, buffer, strlen(buffer));
+	dsTextLineOut(hdc, textX, textY+80, buffer, lstrlen(buffer));
 	
 	renderDevice.ReleaseUiTextDC(hdc);
 	
@@ -2718,14 +2718,14 @@ int HoLogin::Draw()
 			int newTexPosY = GetFaceSelectLayout().Y(398);
 
 			//dsTextLineOut(hdc, 358, 398, UserCharacterNewName, strlen(UserCharacterNewName));
-    		dsTextLineOut(hdc, newTexPosX, newTexPosY, UserCharacterNewName, strlen(UserCharacterNewName));
+    		dsTextLineOut(hdc, newTexPosX, newTexPosY, UserCharacterNewName, lstrlen(UserCharacterNewName));
 
 			renderDevice.ReleaseUiTextDC(hdc);
 			
 			if(JobFaceSelectNum >= 0)
 			{
 				//// KYLE ///// 일본어IME /////////////////////////////////////////////////////////////////////////////Begin//
-				int nLength = strlen(UserCharacterNewName);
+				int nLength = lstrlen(UserCharacterNewName);
             }
 
 			//// KYLE ///// 일본어IME /////////////////////////////////////////////////////////////////////////////End////

@@ -615,7 +615,7 @@ INT WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPreInst, LPSTR lpCmdLine,INT nCmd
 	if ( szExitInfo_URL[0] )
 		ShellExecute(NULL, NULL, szExitInfo_URL, NULL, NULL, NULL);
 
-	return msg.wParam;
+	return static_cast<int>(msg.wParam);
 }
 
 int msX=0,msY=0;
@@ -768,7 +768,7 @@ LRESULT APIENTRY WndProc(HWND hWnd,UINT messg, WPARAM wParam, LPARAM lParam)
 
 		case SWM_MCONNECT:
 			//메세지 쓰레드에서 대신 연결
-			ConnectOtherPlayer( wParam );
+			ConnectOtherPlayer( static_cast<DWORD>(wParam) );
 			break;
 
 		case SWM_SOCKETCLOSED:
@@ -932,26 +932,26 @@ LRESULT APIENTRY WndProc(HWND hWnd,UINT messg, WPARAM wParam, LPARAM lParam)
 
 							if( smRender.m_FogIsRend )
 							{
-								if( stricmp( szBuff, "/포그모드") == 0 )
+								if( _stricmp( szBuff, "/포그모드") == 0 )
 								{
 									pos = GetWord( szBuff, pos );
 									smRender.m_FogMode = atoi( szBuff );
 								}
 								else if( smRender.m_FogMode )
 								{
-									if( stricmp( szBuff, "/포그시작") == 0 )
+									if( _stricmp( szBuff, "/포그시작") == 0 )
 									{
 										pos = GetWord( szBuff, pos );
 										smRender.m_fFogStNum = (float)atof( szBuff );
 										renderDevice.SetFogStart(smRender.m_fFogStNum);
 									}
-									else if( stricmp( szBuff, "/포그끝") == 0 )
+									else if( _stricmp( szBuff, "/포그끝") == 0 )
 									{
 										pos = GetWord( szBuff, pos );
 										smRender.m_fFogEndNum = (float)atof( szBuff );
 										renderDevice.SetFogEnd(smRender.m_fFogEndNum);
 									}
-									else if( stricmp( szBuff, "/포그칼라") == 0 )
+									else if( _stricmp( szBuff, "/포그칼라") == 0 )
 									{
 										int r,g,b,a;
 										pos = GetWord( szBuff, pos );
@@ -971,15 +971,15 @@ LRESULT APIENTRY WndProc(HWND hWnd,UINT messg, WPARAM wParam, LPARAM lParam)
 
 							if( PostEffectsEnabled() )
 							{
-								if( stricmp( szBuff, "/정상모드") == 0 )
+								if( _stricmp( szBuff, "/정상모드") == 0 )
 									SetFilterEffect( FILTER_EFFECT_NULL, 0 );
-								else if( stricmp( szBuff, "/모션블러") == 0 )
+								else if( _stricmp( szBuff, "/모션블러") == 0 )
 								{
 									pos = GetWord( szBuff, pos ); 
 									Alpha = atoi(szBuff);
 									if( Alpha < 80 || Alpha > 200 )		Alpha = 80;
 								}
-								else if( stricmp( szBuff, "/뽀샤시") == 0 )
+								else if( _stricmp( szBuff, "/뽀샤시") == 0 )
 								{
 									pos = GetWord( szBuff, pos );
 									Alpha = atoi(szBuff);

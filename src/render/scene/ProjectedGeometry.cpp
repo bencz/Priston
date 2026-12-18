@@ -3965,7 +3965,7 @@ int ProjectedGeometry::RenderD3D_OutLine( int MatNum )
     if(!ValidFaceCount(list.MatrialCounter)) return 0;
     projectedVertices_.reserve(static_cast<std::size_t>(list.MatrialCounter) * 3);
     const auto* face = list.StartFace;
-    for(int index = 0; index < list.MatrialCounter; ++index)
+    for(DWORD index = 0; index < list.MatrialCounter; ++index)
     {
         if(!face)
         {

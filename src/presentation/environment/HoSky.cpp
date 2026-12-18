@@ -165,10 +165,10 @@ int HoSky::Draw(int x, int y, int z, int ax, int ay, int az)
 				oldFont = (HFONT)SelectObject( opHdc , hFont );
 		  	
  			SetTextColor( opHdc, RGB(0, 0, 0) );
- 			dsTextLineOut(opHdc, 11, 101, buffer, strlen(buffer)); 
+ 			dsTextLineOut(opHdc, 11, 101, buffer, lstrlen(buffer)); 
 
 			SetTextColor( opHdc, RGB(255, 255, 255) );
-			dsTextLineOut(opHdc, 10, 100, buffer, strlen(buffer)); 
+			dsTextLineOut(opHdc, 10, 100, buffer, lstrlen(buffer)); 
 			
 			if(Priston::Render::projectedGeometry.m_FogMode)
 				wsprintf(buffer, "포그사용: FogColorR:%d FogColorG:%d FogColorB:%d", FogEndColorR, FogEndColorG, FogEndColorB, FogEndColorA);
@@ -178,10 +178,10 @@ int HoSky::Draw(int x, int y, int z, int ax, int ay, int az)
 			SetTextColor( opHdc, RGB(255, 255, 255) );
 
 			SetTextColor( opHdc, RGB(0, 0, 0) );
- 			dsTextLineOut(opHdc, 11, 116, buffer, strlen(buffer)); 
+ 			dsTextLineOut(opHdc, 11, 116, buffer, lstrlen(buffer)); 
 			
 			SetTextColor( opHdc, RGB(255, 255, 255) );
-			dsTextLineOut(opHdc, 10, 115, buffer, strlen(buffer)); 
+			dsTextLineOut(opHdc, 10, 115, buffer, lstrlen(buffer)); 
 
 			wsprintf(buffer, "포그시작위치:%d 포그끝위치:%d", FogStartPos2, FogEndPos2);
 

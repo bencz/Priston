@@ -6,7 +6,6 @@ void HoEffectTextureNameProperty::Init(const std::string &fileName)
 {
 	Clear();
     m_TextureName.push_back(fileName);
-	unsigned int testCount = m_TextureName.size();
 }
 
 void HoEffectTextureNameProperty::Init(const std::string &fileName, int textureCount, float aniDelayTime)
@@ -15,14 +14,13 @@ void HoEffectTextureNameProperty::Init(const std::string &fileName, int textureC
     m_iAniIndexCount = textureCount;
     m_fAniDelayTime = aniDelayTime;
     m_iAniIndex = 0;
-	unsigned int testCount = m_TextureName.size();
     for(int i = 0; i < m_iAniIndexCount; i++)
     {
         char buffer[256];
         char extName[64];
         strcpy(buffer, fileName.c_str());
         int index;
-        for(index = strlen(buffer); index >= 0; index--)
+        for(index = lstrlen(buffer); index >= 0; index--)
         {
             if(buffer[index] == '.')
             {
@@ -32,7 +30,7 @@ void HoEffectTextureNameProperty::Init(const std::string &fileName, int textureC
         }
         strcpy(extName, &buffer[index+1]);
         char tempBuffer[256];
-        if(stricmp(extName, "bmp") == 0)
+        if(_stricmp(extName, "bmp") == 0)
             wsprintf(tempBuffer, "%s%d%s",buffer,i+1, ".bmp");
         else
             wsprintf(tempBuffer, "%s%d%s",buffer,i+1, ".tga");
@@ -206,7 +204,6 @@ void HoEffectLineListModel::Init(const std::string &fileName)
 
 void HoEffectLineListModel::AddData(const point3 &pos)
 {
-	int t = m_TraceList.size();
 	if(m_TraceList.size() < m_iMaxCount)
 		m_TraceList.push_front(pos);
 	else

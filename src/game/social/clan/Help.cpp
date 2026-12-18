@@ -872,7 +872,7 @@ void CHelp::Draw_Help_Text(char *str, int x, int y, int sw)
 
 	ZeroMemory(strbuf, sizeof(strbuf));
 
-	int strL = strlen(str);
+	int strL = lstrlen(str);
 	int cnt=0;
 	int i=0;
 
@@ -1190,7 +1190,7 @@ void CHelp::Draw_Help_Text3(char *str, int x, int y, int sw)
 
 	ZeroMemory(strbuf, sizeof(strbuf));
 
-	int strL = strlen(str);
+	int strL = lstrlen(str);
 	int cnt=0;
 	int i=0;
 
@@ -1280,7 +1280,7 @@ void CHelp::Draw_Help_Text2(char *str, int x, int y, int sw)
 
 	ZeroMemory(strbuf, sizeof(strbuf));
 
-	int strL = strlen(str);
+	int strL = lstrlen(str);
 	int cnt=0;
 	int i=0;
 

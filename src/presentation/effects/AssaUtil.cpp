@@ -43,7 +43,7 @@ static bool GetLoadedFile(const std::string &searchFileName) //true이면 읽은 파�
 	{
 		if(resource.type == TYPE_ASE || resource.type == TYPE_BONE || resource.type == TYPE_BONE_ANI)
 		{
-			if(stricmp(searchFileName.c_str(), resource.resName.c_str()) == 0)
+			if(_stricmp(searchFileName.c_str(), resource.resName.c_str()) == 0)
 				return true;
 		}
 	}
@@ -114,7 +114,7 @@ void LoadResFile(const std::string &path, bool aseExistFlag)
 				if(aseExistFlag == false)
 				{
 					//Bmp인 경우.
-					if( stricmp(extension.c_str(), "bmp") == 0 || stricmp(extension.c_str(), "tga") == 0)
+					if( _stricmp(extension.c_str(), "bmp") == 0 || _stricmp(extension.c_str(), "tga") == 0)
 					{
 						if(smConfig.DebugMode)
 							LogAssaResFile(fileDirectoryName);
@@ -134,7 +134,7 @@ void LoadResFile(const std::string &path, bool aseExistFlag)
 				}
 
 				//Ase인경우.
-				if( stricmp(extension.c_str(), "ase") == 0 || stricmp(extension.c_str(), "smd") == 0)
+				if( _stricmp(extension.c_str(), "ase") == 0 || _stricmp(extension.c_str(), "smd") == 0)
 				{
 					const std::string aseName = fileName.substr(0, dot) + ".ase";
 					const std::string aseDirectoryName = directory + aseName;
@@ -240,7 +240,7 @@ bool AssaModelFiles(const char *name, std::string &model, std::string &skeleton)
     for (std::size_t index = 0; index < AssaRes.size(); ++index)
     {
         const auto &resource = AssaRes[index];
-        if (stricmp(resource.resName.c_str(), name) != 0) continue;
+        if (_stricmp(resource.resName.c_str(), name) != 0) continue;
         if (resource.type != TYPE_ASE && resource.type != TYPE_BONE) return false;
         if (resource.type == TYPE_BONE)
         {
@@ -258,7 +258,7 @@ int *AssaSearchTexture(const char *resName, int blendType)
     if (!resName) return nullptr;
     for (auto &resource : AssaRes)
     {
-        if (stricmp(resource.resName.c_str(), resName) != 0) continue;
+        if (_stricmp(resource.resName.c_str(), resName) != 0) continue;
         if (resource.type != TYPE_MAT) return nullptr;
         if (!resource.LoadFlag)
         {
@@ -740,7 +740,6 @@ bool AssaAddFaceTrace(smFACE2D *face, cASSATrace *assaTrace)
     destPos.z = i->z;
 
     int texSizeCount = 0;
-    int test = assaTrace->TraceList.size();
     float cellSize = 1.f/(assaTrace->TraceList.size()-1);
     ++i;
 	POINT3D OldVertex[2];
@@ -916,7 +915,6 @@ bool AssaSearchWeaponPos(smCHAR *character, POINT3D *outWeaponPos, float u)
 	angle.y = (-angle.y+ANGLE_180)&ANGCLIP;
 	
 	{ if (!character->GetNodeTransform(character->HvRightHand.Socket, character->frame, POINT3D{angle.x, angle.y, angle.z}, sampledWorld)) return FALSE; }
-	int rx, ry, rz;
 	attachmentPoint = smLib3d::TransformPoint(*mWorld, {pBot.x / double(fONE), pBot.z / double(fONE), pBot.y / double(fONE)});
 
 	outWeaponPos->x = int(attachmentPoint.x * fONE);
@@ -966,7 +964,7 @@ int AssaTestEffectImage()
 			memset(boneName2, 0, sizeof(boneName2));
 			memcpy(boneName2, strBuff, 2);
 			p=GetWord(strBuff,p);
-			if(stricmp(boneName2, "b_") == 0){ //Bone 인지를 가려낸다 
+			if(_stricmp(boneName2, "b_") == 0){ //Bone 인지를 가려낸다 
 				cAssaEffect[Index]->Bone = 1;  //Bone 일경우 Bone을 먼저읽고 Mesh를 읽는다 
 				Index = SetAssaEffect(0,strBuff,lpCurPlayer,0,0);
 				lstrcpy(MeshName,&strBuff[2]);

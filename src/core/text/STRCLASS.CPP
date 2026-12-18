@@ -549,13 +549,13 @@ CStrClass CStrClass::Left(int nCount) const
 // strspn equivalent
 CStrClass CStrClass::SpanIncluding(LPCTSTR lpszCharSet) const
 {
-	return Left(_tcsspn(m_pchData, lpszCharSet));
+	return Left(static_cast<int>(_tcsspn(m_pchData, lpszCharSet)));
 }
 
 // strcspn equivalent
 CStrClass CStrClass::SpanExcluding(LPCTSTR lpszCharSet) const
 {
-	return Left(_tcscspn(m_pchData, lpszCharSet));
+	return Left(static_cast<int>(_tcscspn(m_pchData, lpszCharSet)));
 }
 
 //////////////////////////////////////////////////////////////////////////////
@@ -601,7 +601,7 @@ void __cdecl CStrClass::Format(LPCTSTR lpszFormat, ...)
 		// handle '%' character, but watch out for '%%'
 		if (*lpsz != '%' || *(lpsz = _tcsinc(lpsz)) == '%')
 		{
-			nMaxLen += _tclen(lpsz);
+			nMaxLen += static_cast<int>(_tclen(lpsz));
 			continue;
 		}
 
@@ -704,7 +704,7 @@ void __cdecl CStrClass::Format(LPCTSTR lpszFormat, ...)
 #ifndef _MAC
 		case 's'|FORCE_UNICODE:
 		case 'S'|FORCE_UNICODE:
-			nItemLen = wcslen(va_arg(argList, LPWSTR));
+			nItemLen = static_cast<int>(wcslen(va_arg(argList, LPWSTR)));
 			nItemLen = std::max(1, nItemLen);
 			break;
 #endif

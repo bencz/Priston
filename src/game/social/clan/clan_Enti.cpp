@@ -2447,7 +2447,7 @@ void CLANEntity::ParsigClanWon(char* data)
 	memcpy(szTemp,data,strlen(data));
 	datastrlen = lstrlen(data);
 	pBuf = strstr(szTemp,"CMem");
-	nPos = pBuf - szTemp;
+	nPos = static_cast<int>(pBuf - szTemp);
 	nClanWonlen = datastrlen - nPos;
 	k = nPos+5;
 	
@@ -2511,11 +2511,11 @@ void CLANEntity::ParsigClanWon(char* data)
 	}
 	*/
 
-	int ZangL = strlen( cldata.ChaName );
+	int ZangL = lstrlen( cldata.ChaName );
 	for(i = 0; i<nClanWon_Num; i++)
 	{
 	//	int nameL = strlen(clanWons[i].clanWon);
-		int nameL = strlen(cldata.clanWon[i]);
+		int nameL = lstrlen(cldata.clanWon[i]);
 		if(ZangL == nameL && 
 			strcmp(cldata.clanWon[i], cldata.ChaName) == 0 )
 		{
@@ -2919,7 +2919,7 @@ void CLANEntity::ReMoveClanWon(char *src)
 	memcpy(szTemp,src,strlen(src));
 	datastrlen = lstrlen(src);
 	pBuf = strstr(szTemp,"=");
-	nPos = pBuf - szTemp;
+	nPos = static_cast<int>(pBuf - szTemp);
 	nClanWonlen = datastrlen - nPos;
 	k = nPos+1;
 	//nClanWon_Num = 0;
@@ -3325,7 +3325,7 @@ void CLANEntity::Draw_C_Text(char *str, int x, int y, int sw)
 
 	ZeroMemory(strbuf, sizeof(strbuf));
 
-	int strL = strlen(str);
+	int strL = lstrlen(str);
 	int cnt=0;
 	int i=0;
 
@@ -3416,7 +3416,7 @@ void CLANEntity::Draw_C_Text2(char *str, int x, int y, int sw)
 
 	ZeroMemory(strbuf, sizeof(strbuf));
 
-	int strL = strlen(str);
+	int strL = lstrlen(str);
 	int cnt=0;
 	int i=0;
 
@@ -3507,7 +3507,7 @@ void CLANEntity::Draw_C_Text3(char *str, int x, int y, int sw)
 
 	ZeroMemory(strbuf, sizeof(strbuf));
 
-	int strL = strlen(str);
+	int strL = lstrlen(str);
 	int cnt=0;
 	int i=0;
 
@@ -3759,7 +3759,7 @@ void CLANEntity::Draw_C_TextPark(char *str, int x, int y, int RedColor, int Gree
 
 	ZeroMemory(strbuf, sizeof(strbuf));
 
-	int strL = strlen(str);
+	int strL = lstrlen(str);
 	int cnt=0;
 	int i=0;
 

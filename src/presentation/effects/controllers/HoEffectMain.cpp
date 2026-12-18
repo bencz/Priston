@@ -105,18 +105,18 @@ void HoEffectMain::LuaBegin(const char *typeName, const char *parentMeshName)
             parentMeshNameText = ScriptText(parentMeshName)](HoEffectMain &main) {
             main.LuaBegin(typeNameText.Get(), parentMeshNameText.Get());
         });
-    if(stricmp(typeName, "Parent") == 0)
+    if(_stricmp(typeName, "Parent") == 0)
     {
         m_WorkTypeName = CLASS_EFFECT_PARENT;
         m_EffectGroup = new HoEffectGroup();
     }
-    else if(stricmp(typeName, "Mesh") == 0)
+    else if(_stricmp(typeName, "Mesh") == 0)
     {
         m_WorkTypeName = CLASS_EFFECT_MESH;
         m_ModelController = NULL;
         m_ModelController = m_EffectGroup->CreateFactory(CLASS_EFFECT_MESH);
     }
-    else if(stricmp(typeName, "CreateMesh") == 0)
+    else if(_stricmp(typeName, "CreateMesh") == 0)
     {
         m_WorkTypeName    = CLASS_EFFECT_TEXTURE;
         m_ModelController = NULL;
@@ -124,7 +124,7 @@ void HoEffectMain::LuaBegin(const char *typeName, const char *parentMeshName)
         static_cast<HoEffectTextureController *>(m_ModelController)->Init(CLASS_EFFECT_CREATE_MESH);
         static_cast<HoEffectTextureController *>(m_ModelController)->SetLive(true);
     }
-    else if(stricmp(typeName, "Billboard") == 0)
+    else if(_stricmp(typeName, "Billboard") == 0)
     {
         m_ModelController = NULL;
         m_WorkTypeName    = CLASS_EFFECT_TEXTURE;
@@ -132,13 +132,13 @@ void HoEffectMain::LuaBegin(const char *typeName, const char *parentMeshName)
         static_cast<HoEffectTextureController *>(m_ModelController)->Init(CLASS_EFFECT_BILLBOARD);
         static_cast<HoEffectTextureController *>(m_ModelController)->SetLive(true);
     }
-    else if(stricmp(typeName, "BillboardAxial") == 0)
+    else if(_stricmp(typeName, "BillboardAxial") == 0)
     {
         m_ModelController = NULL;
         m_WorkTypeName    = CLASS_EFFECT_BILLBOARD_AXIAL;
         m_ModelController = m_EffectGroup->CreateFactory(CLASS_EFFECT_BILLBOARD_AXIAL);
     }
-    else if(stricmp(typeName, "ParticleSystem") == 0)
+    else if(_stricmp(typeName, "ParticleSystem") == 0)
     {
         m_ModelController = NULL;
         m_WorkTypeName    = CLASS_EFFECT_PARTICLE_SYSTEM;
@@ -459,17 +459,17 @@ void HoEffectMain::LuaInitBlendType(const char *type)
         });
     int blendType;
 
-    if( stricmp(type, "Lamp") == 0)
+    if( _stricmp(type, "Lamp") == 0)
         blendType = SMMAT_BLEND_LAMP;
-    else if( stricmp(type, "Shadow") == 0)
+    else if( _stricmp(type, "Shadow") == 0)
         blendType = SMMAT_BLEND_SHADOW;
-    else if( stricmp(type, "Color") == 0)
+    else if( _stricmp(type, "Color") == 0)
         blendType = SMMAT_BLEND_COLOR;
-    else if( stricmp(type, "AddColor") == 0)
+    else if( _stricmp(type, "AddColor") == 0)
         blendType = SMMAT_BLEND_ADDCOLOR;
-    else if( stricmp(type, "Alpha") == 0)
+    else if( _stricmp(type, "Alpha") == 0)
         blendType = SMMAT_BLEND_ALPHA;
-    else if( stricmp(type, "InvShadow") == 0)
+    else if( _stricmp(type, "InvShadow") == 0)
         blendType = SMMAT_BLEND_INVSHADOW;
 
     if(m_WorkTypeName == CLASS_EFFECT_TEXTURE)
@@ -488,12 +488,12 @@ void HoEffectMain::LuaInitVelocityType(const char *typeName)
         m_Recording->emplace_back([typeNameText = ScriptText(typeName)](HoEffectMain &main) {
             main.LuaInitVelocityType(typeNameText.Get());
         });
-    if(stricmp(typeName, "Random") == 0)
+    if(_stricmp(typeName, "Random") == 0)
     {
         if(m_WorkTypeName == CLASS_EFFECT_PARTICLE_SYSTEM)
             static_cast<HoEffectParticleController *>(m_ModelController)->InitVelocityType(SPAWN_VELOCITY_RANDOM);
     }
-    else if( stricmp(typeName, "CurPos") == 0 )
+    else if( _stricmp(typeName, "CurPos") == 0 )
     {
         if(m_WorkTypeName == CLASS_EFFECT_PARTICLE_SYSTEM)
             static_cast<HoEffectParticleController *>(m_ModelController)->InitVelocityType(SPAWN_VELOCITY_CURPOS);
@@ -506,12 +506,12 @@ void HoEffectMain::LuaInitParticleType(const char *typeName)
         m_Recording->emplace_back([typeNameText = ScriptText(typeName)](HoEffectMain &main) {
             main.LuaInitParticleType(typeNameText.Get());
         });
-    if(stricmp(typeName, "BillboardDefault") == 0)
+    if(_stricmp(typeName, "BillboardDefault") == 0)
     {
         if(m_WorkTypeName == CLASS_EFFECT_PARTICLE_SYSTEM)
             static_cast<HoEffectParticleController *>(m_ModelController)->InitParticleType(PARTICLE_BILLBOARD_DEFAULT);
     }
-    else if(stricmp(typeName, "BillboardAxial") == 0)
+    else if(_stricmp(typeName, "BillboardAxial") == 0)
     {
         if(m_WorkTypeName == CLASS_EFFECT_PARTICLE_SYSTEM)
             static_cast<HoEffectParticleController *>(m_ModelController)->InitParticleType(PARTICLE_BILLBOARD_AXIAL);
