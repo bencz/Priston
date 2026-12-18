@@ -1,5 +1,6 @@
 #include "platform/FileSystem.h"
 #include "platform/System.h"
+#include "platform/Window.h"
 
 #include <algorithm>
 #include <chrono>
@@ -37,15 +38,19 @@ bool CopyFile(const std::string& source, const std::string& destination, bool fa
     return ::CopyFileA(source.c_str(), destination.c_str(), failIfExists ? TRUE : FALSE) != FALSE;
 }
 
+namespace
+{
+struct Timer
+{
+    HANDLE handle = CreateWaitableTimerExW(nullptr, nullptr,
+        CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
+    ~Timer() { if(handle) CloseHandle(handle); }
+};
+}
+
 void SleepUntil(std::chrono::steady_clock::time_point deadline)
 {
     using Clock = std::chrono::steady_clock;
-    struct Timer
-    {
-        HANDLE handle = CreateWaitableTimerExW(nullptr, nullptr,
-            CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
-        ~Timer() { if(handle) CloseHandle(handle); }
-    };
     thread_local const Timer timer;
     const auto remaining = std::chrono::duration_cast<std::chrono::nanoseconds>(deadline - Clock::now());
     if(remaining.count() <= 0)
@@ -57,6 +62,24 @@ void SleepUntil(std::chrono::steady_clock::time_point deadline)
         return;
     while(Clock::now() < deadline)
         SwitchToThread();
+}
+
+void WaitMessageUntil(std::chrono::steady_clock::time_point deadline)
+{
+    using Clock = std::chrono::steady_clock;
+    thread_local const Timer timer;
+    const auto remaining = std::chrono::duration_cast<std::chrono::nanoseconds>(deadline - Clock::now());
+    if(remaining.count() <= 0)
+        return;
+    LARGE_INTEGER due{};
+    due.QuadPart = -std::max<LONGLONG>(1, remaining.count() / 100);
+    if(timer.handle && SetWaitableTimer(timer.handle, &due, 0, nullptr, nullptr, FALSE))
+    {
+        MsgWaitForMultipleObjectsEx(1, &timer.handle, INFINITE, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
+        return;
+    }
+    const auto milliseconds = std::chrono::ceil<std::chrono::milliseconds>(remaining).count();
+    MsgWaitForMultipleObjectsEx(0, nullptr, static_cast<DWORD>(milliseconds), QS_ALLINPUT, MWMO_INPUTAVAILABLE);
 }
 }
 

@@ -265,3 +265,7 @@ add_executable(PristonServerTickMetricsTests "${PROJECT_SOURCE_DIR}/tests/Server
 target_include_directories(PristonServerTickMetricsTests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_link_libraries(PristonServerTickMetricsTests PRIVATE PristonBuildOptions)
 add_test(NAME server-tick-metrics COMMAND PristonServerTickMetricsTests)
+add_executable(PristonServerTickScheduleTests "${PROJECT_SOURCE_DIR}/tests/ServerTickScheduleTests.cpp")
+target_include_directories(PristonServerTickScheduleTests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(PristonServerTickScheduleTests PRIVATE PristonBuildOptions)
+add_test(NAME server-tick-schedule COMMAND PristonServerTickScheduleTests)

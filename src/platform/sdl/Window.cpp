@@ -1113,6 +1113,27 @@ BOOL WaitMessage()
     return TRUE;
 }
 
+namespace Priston::Platform
+{
+// The host's queue first, then an SDL event or the deadline; at most 10 ms at a time, as WaitMessage, so timers and
+// messages posted from other threads are seen.
+void WaitMessageUntil(std::chrono::steady_clock::time_point deadline)
+{
+    {
+        auto& host = Host();
+        std::lock_guard<std::mutex> lock(host.mutex);
+        if (!host.messages.empty())
+            return;
+    }
+    const auto remaining = std::chrono::ceil<std::chrono::milliseconds>(deadline - std::chrono::steady_clock::now()).count();
+    if (remaining <= 0)
+        return;
+    SDL_Event event{};
+    if (SDL_WaitEventTimeout(&event, static_cast<int>(std::min<long long>(remaining, 10))) == 1)
+        SDL_PushEvent(&event);
+}
+}
+
 BOOL TranslateMessage(const MSG* message)
 {
     if (!message || (message->message != WM_KEYDOWN && message->message != WM_SYSKEYDOWN))

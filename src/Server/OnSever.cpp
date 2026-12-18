@@ -1,3 +1,5 @@
+#include "platform/Window.h"
+#include "Server/TickSchedule.h"
 #include "persistence/FileWriteQueue.h"
 #include "core/text/ScriptTokens.h"
 #include "Server/ServerRelay.h"
@@ -10368,9 +10370,8 @@ int  srBillingMain()
 
 
 
-static DWORD FrameSkipTimer = 0;
-static DWORD fps	= 70;
-static DWORD FpsTime;
+// A tick every 1000/70 ms (14 ms), each run as the main loop wakes for it (rsServerTick).
+static Priston::TickSchedule rsTickSchedule( std::chrono::milliseconds( 1000/70 ) );
 
 
 //플레이 메인 루프
@@ -10388,29 +10389,14 @@ int srPlayMain()
 	int cnt;
 	static std::chrono::steady_clock::time_point reportStart = std::chrono::steady_clock::now();
 
-	cnt = 0;
-
-	if ( FrameSkipTimer==0 ) { 
-		FrameSkipTimer = GetCurrentTime();
-		FpsTime = 1000/fps;
-	}
-
 	//크리티칼 섹션 선언
 	EnterCriticalSection( &cSerSection );
 
-	while(1) {
-		if ( FrameSkipTimer>GetCurrentTime() ) break;
-		if ( Quit ) break;
-		if ( cnt>70*2 ) {
-			FrameSkipTimer = GetCurrentTime();
-			break;
-		}
-
-		// FrameSkipTimer is this tick's scheduled time until it moves on to the next one.
+	cnt = rsTickSchedule.RunDue( [] { return std::chrono::steady_clock::now(); } , [] { return Quit!=0; } ,
+		[]( std::chrono::steady_clock::duration delay ) {
 		rsTickMetrics.Add( Priston::ServerTickMetrics::StartDelay ,
-			static_cast<double>( static_cast<std::int32_t>( GetCurrentTime()-FrameSkipTimer ) ) );
+			std::chrono::duration<double, std::milli>( delay ).count() );
 		const auto tickStart = std::chrono::steady_clock::now();
-		FrameSkipTimer += FpsTime;
 		if ( AutoPlayServer ) {
 			const auto start = std::chrono::steady_clock::now();
 			srAutoPlayMain();
@@ -10424,9 +10410,7 @@ int srPlayMain()
 		rsUpdateTalaria();
 		if ( LoginServer ) srBillingMain();		//빌링 처리 함수
 		rsTickMetrics.Add( Priston::ServerTickMetrics::Tick , rsMillisecondsSince( tickStart ) );
-
-		cnt++;
-	}
+	} );
 
 	const double windowMilliseconds = rsMillisecondsSince( reportStart );
 	if ( windowMilliseconds>=kTickReportSeconds*1000.0 ) {
@@ -10438,6 +10422,20 @@ int srPlayMain()
 	LeaveCriticalSection( &cSerSection );
 
 	return cnt;
+}
+
+// The main loop's tick: the server clock read, its 49.7-day wrap ending the server, and the ticks due.
+static void rsServerTick()
+{
+	const DWORD dwOldTime = dwPlayServTime;
+	dwPlayServTime = GetCurrentTime();
+
+	if ( dwOldTime>0xFFFF0000 && dwPlayServTime<0xFFFF ) {
+		rsShutDown();
+		RecordShutdownLog( 50000 , dwOldTime , dwPlayServTime );
+	}
+
+	srPlayMain();
 }
 
 
@@ -24980,7 +24978,6 @@ DWORD dwTimeCounter = 0;
 static LRESULT APIENTRY WndProc(HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam)
 {
 	int cnt;
-	DWORD dwOldTime;
 
 	switch (messg)
 	{
@@ -25082,22 +25079,8 @@ static LRESULT APIENTRY WndProc(HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam
 			break;
 
 		case WM_TIMER:
-			//플레이 메인 루프
-			dwOldTime = dwPlayServTime;
-			dwPlayServTime = GetCurrentTime();
-
-			if ( dwOldTime>0xFFFF0000 && dwPlayServTime<0xFFFF ) {
-				rsShutDown();	//서버 종료	Timer OverFlow 서버 재기동일 위해 서버 종료
-
-				// 장별 - 싸인코드
-				//ZSWAVE_UnLink();
-				//#endif
-
-				RecordShutdownLog( 50000 , dwOldTime , dwPlayServTime );		//로그 남김
-			}
-
+			// The ticks run from the main loop (rsServerTick); the timer keeps the slower periodic work.
 			DispatchLogSqlCompletions();
-			srPlayMain();
 
 			if ( (dwTimeCounter&0x1FF)==0 ) {			//  16 초 마다
 				//이상 있는 쓰레드를 찾아 처리 한다
@@ -25270,19 +25253,19 @@ INT WINAPI ServerWinMain(HINSTANCE hInst, HINSTANCE hPreInst, LPSTR lpCmdLine,IN
 	
 	//fpNetLog = fopen( szNetLogFile , "wb" );
 
-	while (1) 
+	// The ticks that are due, then every waiting message, then a wait for the next tick or the next message: one tick a
+	// wake at its time instead of the ticks of each 100 ms timer run back to back.
+	for ( bool running = true; running; )
 	{
-	    if (PeekMessage(&Msg, 0, 0, 0, PM_REMOVE))
-	    {
+		rsServerTick();
+		while ( running && PeekMessage(&Msg, 0, 0, 0, PM_REMOVE) )
+		{
 			TranslateMessage(&Msg);
 			DispatchMessage(&Msg);
-
-			if ( Msg.message==WM_QUIT )	break;
-			if ( Quit !=0 ) break;
-	    }
-		else {
-			WaitMessage();
+			running = Msg.message!=WM_QUIT && Quit==0;
 		}
+		if ( running && Quit!=0 ) running = false;
+		if ( running ) Priston::Platform::WaitMessageUntil( rsTickSchedule.Next() );
 	}
 
 	rsSaveCastleInfo();		//블레스캐슬 저장 (확인삼아 한번더 저장)

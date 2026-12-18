@@ -129,25 +129,25 @@ struct sHCORE_MONSTER {
 
 ## The Tick Engine
 
-### Timer Setup (`InitAll`, `OnSever.cpp:11147–11149`)
+### The Main Loop and the Timer
 
-```cpp
-SetTimer( hwnd , 0 , 100 , NULL );       // fires WM_TIMER every 100 ms
-dwPlayServTime = GetCurrentTime();        // seed the global clock
-```
+`ServerWinMain` runs `InitAll` (through `SetupDefWindow`), then loops: `rsServerTick` runs the ticks that are due, every
+waiting window message is dispatched, and `Priston::Platform::WaitMessageUntil` sleeps until the next tick is due or a
+message arrives (on Windows a high-resolution waitable timer with `MsgWaitForMultipleObjectsEx`, in the SDL layer the
+emulated queue with at most 10 ms waits). Each tick therefore starts at its time; before, the ticks ran from a 100 ms
+`WM_TIMER`, about seven back to back, each starting on average 54 ms late (p95 104 ms). With one player, the server's
+`game.log` over 60 s shows 4,287 ticks (71.4 a second, the same rate) starting on average 0.46 ms late, p95 0.71 ms.
 
-`dwPlayServTime` (`OnSever.cpp:709`, declared extern in `onserver.h:234`) is a `DWORD` millisecond timestamp maintained by `GetCurrentTime()` (Win32 `GetTickCount`).  It is updated at the top of every `WM_TIMER` invocation and used throughout the codebase as the authoritative clock.  **No tick code reads the wall clock directly — everything compares against `dwPlayServTime`.** `srAutoPlayMain` sets `dwPlayTime` (the actors' clock, whose low bits also vary a monster's walk) from `dwPlayServTime`, and `STG_AREA::OpenMonster` takes a new monster's facing from it; both read `GetCurrentTime()` before, which within the catch-up loop's burst of ticks gave the same value. The simulation is therefore a function of `dwPlayServTime` and the `rand()` sequence, which the `server-tick` test relies on. `srGetRandomItem` (gold or an item for a drop) still reads the wall clock: it runs on kill packets between ticks.
+`rsServerTick` sets `dwPlayServTime` (`OnSever.cpp`, declared extern in `onserver.h`), a `DWORD` millisecond timestamp
+from `GetCurrentTime()` (Win32 `GetTickCount`), shuts the server down on its 49.7-day wrap (`dwOldTime > 0xFFFF0000 &&
+dwPlayServTime < 0xFFFF` → `rsShutDown`, `RecordShutdownLog(50000)`), and calls `srPlayMain`. `dwPlayServTime` is the
+authoritative clock throughout the codebase.  **No tick code reads the wall clock directly — everything compares against `dwPlayServTime`.** `srAutoPlayMain` sets `dwPlayTime` (the actors' clock, whose low bits also vary a monster's walk) from `dwPlayServTime`, and `STG_AREA::OpenMonster` takes a new monster's facing from it; both read `GetCurrentTime()` before, which within the catch-up loop's burst of ticks gave the same value. The simulation is therefore a function of `dwPlayServTime` and the `rand()` sequence, which the `server-tick` test relies on. `srGetRandomItem` (gold or an item for a drop) still reads the wall clock: it runs on kill packets between ticks.
 
-### `WM_TIMER` Handler (`OnSever.cpp:26590`)
-
-Fires every 100 ms.  Sequence:
+`InitAll` still sets a 100 ms timer (`SetTimer( hwnd , 0 , 100 , NULL )`) for the slower periodic work:
 
 ```
 WM_TIMER (every 100 ms)
-├── dwOldTime = dwPlayServTime
-├── dwPlayServTime = GetCurrentTime()          // update global clock
-├── overflow guard: if dwOldTime > 0xFFFF0000 && dwPlayServTime < 0xFFFF → rsShutDown()
-├── srPlayMain()                               // run all game-tick work (see below)
+├── DispatchLogSqlCompletions()
 ├── if (dwTimeCounter & 0x1FF) == 0            // every ~512 WM_TIMER ticks (~51 s)
 │   ├── CheckLostTransThread()
 │   ├── recount PlayerCount
@@ -163,52 +163,35 @@ WM_TIMER (every 100 ms)
 └── dwTimeCounter++
 ```
 
-### `srPlayMain()` — The Frame-Skip Tick Loop (`OnSever.cpp:10997`)
+### `srPlayMain()` — The Tick Schedule
+
+`srPlayMain` enters `cSerSection` and runs the ticks `rsTickSchedule` (`Priston::TickSchedule`,
+`src/Server/TickSchedule.h`) finds due on `std::chrono::steady_clock`: one every 1000/70 ms (14 ms) from the first; the
+clock is read again before each tick, so a late wake catches up; past 141 ticks in one call the schedule starts over
+from the clock's time (the former `cnt > 70*2` cut); `Quit` stops it. Each tick:
 
 ```cpp
-static DWORD FrameSkipTimer = 0;
-static DWORD fps     = 70;         // target frame rate
-static DWORD FpsTime;              // = 1000/70 ≈ 14 ms per tick
-
-int srPlayMain()
-{
-    int cnt = 0;
-    if (FrameSkipTimer == 0) {
-        FrameSkipTimer = GetCurrentTime();
-        FpsTime = 1000 / fps;       // 14 ms
-    }
-    EnterCriticalSection(&cSerSection);
-    while (1) {
-        if (FrameSkipTimer > GetCurrentTime()) break;  // caught up
-        if (Quit) break;
-        if (cnt > 70*2) {                              // anti-spiral: max 140 iterations
-            FrameSkipTimer = GetCurrentTime();
-            break;
-        }
-        FrameSkipTimer += FpsTime;
-        if (AutoPlayServer) srAutoPlayMain();           // monster AI + area ticks
-        srAutoTransPlay();                             // player position broadcast
-        rsChangeJob5QuestUpdate();                     // tier-5 quest timers and the arena fighter's area
-        rsEliteQuestUpdate();                          // elite quest time limit (scans once the earliest is due)
-        rsUpdateTalaria();                             // Talaria expiry, told to its players (same)
-        if (LoginServer) srBillingMain();              // billing period checks
-        cnt++;
-    }
-    LeaveCriticalSection(&cSerSection);
-    return cnt;
-}
+if (AutoPlayServer) srAutoPlayMain();   // monster AI + area ticks
+srAutoTransPlay();                      // player position broadcast
+rsChangeJob5QuestUpdate();              // tier-5 quest timers and the arena fighter's area
+rsEliteQuestUpdate();                   // elite quest time limit (scans once the earliest is due)
+rsUpdateTalaria();                      // Talaria expiry, told to its players (same)
+if (LoginServer) srBillingMain();       // billing period checks
 ```
 
+The schedule used `GetCurrentTime()` before, whose 15.6 ms steps would have made a 14 ms wake run ticks in uneven
+pairs. `server-tick-schedule` checks one tick a wake at its time, the eight ticks of a wake 100 ms late with their
+delays, the cut after 141 ticks, the clock read before each tick and the stop request.
+
 **Key facts:**
-- Target tick rate: **70 fps** (14 ms/tick).  `fps` and `FpsTime` are static locals at `OnSever.cpp:10991–10993`.
-- The frame-skip loop catches up if the OS delayed delivery; it runs as many ticks as needed to stay at 70 fps, capped at 140 iterations to prevent runaway spirals.
-- All game-state mutation is wrapped in `cSerSection` (`EnterCriticalSection` / `LeaveCriticalSection`), the single global critical section declared at `OnSever.cpp:503`.
-- `AutoPlayServer` is set from `rsServerConfig.AutoPlayer` at `InitAll` (`OnSever.cpp:11136`).  When false, monster AI ticks do not run (pure relay-server mode).
+- Target tick rate: **70 fps** (14 ms/tick).
+- All game-state mutation is wrapped in `cSerSection` (`EnterCriticalSection` / `LeaveCriticalSection`), the single global critical section.
+- `AutoPlayServer` is set from `rsServerConfig.AutoPlayer` at `InitAll`.  When false, monster AI ticks do not run (pure relay-server mode).
 - Every tick feeds `rsTickMetrics` (`Priston::ServerTickMetrics`, `src/Server/TickMetrics.h`): how late it started
-  against its schedule (`FrameSkipTimer`, before it moves on), the whole tick, and `srAutoPlayMain` and
-  `srAutoTransPlay` within it; the WndProc adds each `RecvMessage` (`SWM_RECVSUCCESS`), which runs between ticks on the
-  same thread. Every 60 s (`kTickReportSeconds`) `game.log` gets `Server ticks over <s> s:` and one line per kind with
-  the count, mean, p50, p95, p99 and max in milliseconds (nearest-rank percentiles), and the windows start over.
+  against its scheduled time, the whole tick, and `srAutoPlayMain` and `srAutoTransPlay` within it; the WndProc adds
+  each `RecvMessage` (`SWM_RECVSUCCESS`), which runs between ticks on the same thread. Every 60 s
+  (`kTickReportSeconds`) `game.log` gets `Server ticks over <s> s:` and one line per kind with the count, mean, p50,
+  p95, p99 and max in milliseconds (nearest-rank percentiles), and the windows start over.
 
 ---
 

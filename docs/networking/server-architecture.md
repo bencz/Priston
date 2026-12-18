@@ -73,8 +73,9 @@ The game separates functionality across several processes.  The source tree comp
    - Calls `Server_AllocMemory()` to heap-allocate `rsPlayInfo[CONNECTMAX]`, `chrAutoPlayer[AUTOPLAYER_MAX]`, etc.
    - Loads monsters, items, NPCs, stages.
    - Sets `AutoPlayServer = rsServerConfig.AutoPlayer` (`OnSever.cpp:11136`).
-   - Calls `SetTimer(hwnd, 0, 100, NULL)` to start the 100ms game tick (`OnSever.cpp:11148`).
-4. `WM_TIMER` fires every 100ms → calls `srPlayMain()`.
+   - Calls `SetTimer(hwnd, 0, 100, NULL)` for the 100 ms periodic work.
+4. The main loop of `ServerWinMain` runs each tick at its time (`rsServerTick` → `srPlayMain()`, 70 a second) and sleeps
+   until the next tick or a window message ([server game loop](../gameplay/server-game-loop.md#the-main-loop-and-the-timer)).
 5. `UserPlayServer` becomes `TRUE` when the first real player `smTRANSCODE_TRANSPLAYDATA` arrives.
 6. `LoginServer` becomes `TRUE` when the login thread is first spawned by the billing path.
 
@@ -304,19 +305,21 @@ Key methods:
 
 ## Server Main Loop
 
-The server tick timer fires every 100ms (via `SetTimer(hwnd, 0, 100, NULL)` at `OnSever.cpp:11148`).  The `WM_TIMER` handler (`OnSever.cpp:26590`) updates `dwPlayServTime` and calls `srPlayMain()`.
+The main loop of `ServerWinMain` runs the ticks that are due (`rsServerTick`: `dwPlayServTime` read, then `srPlayMain()`),
+dispatches every waiting message and sleeps until the next tick or message (`WaitMessageUntil`). The 100 ms `WM_TIMER`
+keeps the periodic work.
 
 ```
-WM_TIMER (every 100ms)
-└── srPlayMain()  [OnSever.cpp:10997]
+main loop (each wake)
+└── rsServerTick() → srPlayMain()
     ├── EnterCriticalSection(cSerSection)
-    ├── FrameSkipTimer loop (static fps=70, FpsTime=14ms/tick, max 140 iterations):
+    ├── TickSchedule: the ticks due, one every 14 ms, at most 141 in a call:
     │   ├── srAutoPlayMain()   [if AutoPlayServer]  — monster AI, stage ticks
     │   ├── srAutoTransPlay()                        — player position broadcast
     │   └── srBillingMain()    [if LoginServer]     — billing period checks
     └── LeaveCriticalSection(cSerSection)
 
-Every ~16 WM_TIMER cycles (512 ticks):
+Every ~512 WM_TIMER cycles (~51 s):
     ├── CheckLostTransThread()
     ├── Recount PlayerCount
     ├── DisplayMessage()       — update window title stats
@@ -847,7 +850,7 @@ Full detail on file paths, async thread, minimum write sizes, and gotchas: `docs
 
 12. **Billing uses `SQL.DLL` by default, direct ODBC as secondary**: The primary path (always compiled) calls function pointers loaded from `LoadLibrary("SQL")` in `DllServer.cpp`.  The direct ODBC path via `ACCOUNTDB` / `CLANDB` in `Gamesql.h` is only active with `#ifdef USE_NEW_SQLFUNCTIONS` (set in `NetType.h`).
 
-13. **`srPlayMain()` is invoked by `WM_TIMER`, not a busy loop**: The 100ms timer (`SetTimer(hwnd, 0, 100, NULL)`) drives the server.  Inside `srPlayMain()`, the `FrameSkipTimer` loop runs up to 140 ticks to catch up on missed frames (at 70fps / 14ms per tick).
+13. **`srPlayMain()` is invoked by the main loop at each tick's time, not a busy loop**: the loop sleeps on a high-resolution timer until the next tick or a message.  Inside `srPlayMain()`, the tick schedule runs up to 141 ticks to catch up on missed frames (at 70fps / 14ms per tick).
 
 14. **`PlayerCount` is an approximation**: It is recounted by scanning `rsPlayInfo[].lpsmSock != 0` every 512 WM_TIMER cycles, not incremented/decremented atomically on connect/disconnect.  It includes system process connections.
 

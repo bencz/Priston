@@ -1,5 +1,7 @@
 #pragma once
 
+#include <chrono>
+
 #if defined(_WIN32)
 #include <windows.h>
 #else
@@ -20,4 +22,7 @@ void PumpNativeWindowEvents();
 #endif
 // Current refresh rate of the display showing the window; 60 when unknown.
 unsigned int DisplayRefreshRate(NativeWindowHandle window);
+// Returns once a window message is waiting for this thread or deadline passes, whichever comes first, precise to well
+// under a millisecond where the system allows (the server's loop waits for its next tick this way).
+void WaitMessageUntil(std::chrono::steady_clock::time_point deadline);
 }
