@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 #include "assets/models/PatternCache.h"
 #include "render/scene/RenderMath.h"
 #include "platform/Types.h"
@@ -124,7 +126,7 @@ int scITEM::SetTransItem( TRANS_ITEM *lpTransItem )
 
 	Flag = TRUE;
 
-	lstrcpy( szName , lpTransItem->szName );
+	Priston::Text::Copy( szName , lpTransItem->szName );
 	//lstrcpy( szModelName , lpTransItem->szModelName );
 	SetPosi( lpTransItem->x, lpTransItem->y , lpTransItem->z );
 	StgArea = lpTransItem->StgArea;
@@ -135,7 +137,7 @@ int scITEM::SetTransItem( TRANS_ITEM *lpTransItem )
 	Angle.y = ((pX+pZ)>>2)&ANGCLIP;
 
 	if ( sinGetItemInfo( ItemCode , szModelName )==FALSE || ItemCode==0 )
-		lstrcpy( szModelName , "char\\flag\\flag.ini" );
+		Priston::Text::Copy( szModelName , "char\\flag\\flag.ini" );
 
 /*
 	switch ( ItemCode ) {

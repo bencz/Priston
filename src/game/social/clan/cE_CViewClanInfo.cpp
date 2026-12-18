@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 #define CLAN_VIEWCLANINFO_CPP
 #include <windows.h>
 #include <stdio.h>
@@ -108,19 +110,19 @@ int CViewClanInfo::readFILE_ClanInfo(DWORD clanNum)
 	}
 
 	//itoa(clanNum,szClanNum,10);
-	wsprintf(szClanNum,"%u",clanNum);
+	std::snprintf(szClanNum, Priston::Text::Capacity(szClanNum),"%u",clanNum);
 
 	nClanMarklen = lstrlen(szClanNum);
 
 	if(nClanMarklen == 9) {
 		GServer[0] = szClanNum[0];
 		
-		strcpy(ClanUnique,&szClanNum[3]);
+		Priston::Text::Copy(ClanUnique,&szClanNum[3]);
 	}
 	else{
 		GServer[0] = szClanNum[0];
 		GServer[1] = szClanNum[1];
-		strcpy(ClanUnique,&szClanNum[4]);
+		Priston::Text::Copy(ClanUnique,&szClanNum[4]);
 	}
 
 	//GServer = szClanNum[0];
@@ -129,7 +131,7 @@ int CViewClanInfo::readFILE_ClanInfo(DWORD clanNum)
 	
 	#ifdef  USE_PROSTONTALE	
 	ClanInfo[nCount].dwTime = GetCurrentTime();
-	wsprintf(szTemp,"%s\\%s\\%s_%s.rep",CLANINFO_DIR,szConnServerName,GServer,ClanUnique);
+	std::snprintf(szTemp, Priston::Text::Capacity(szTemp),"%s\\%s\\%s_%s.rep",CLANINFO_DIR,szConnServerName,GServer,ClanUnique);
 	/*
 	//ktj : 원본
 	FILE *fp;
@@ -150,7 +152,7 @@ int CViewClanInfo::readFILE_ClanInfo(DWORD clanNum)
 	}
 
 
-	wsprintf(szTemp,"%s\\%s\\%s_%s_16.%s",CLANINFO_DIR,szConnServerName,GServer,ClanUnique,SAVE_EXE);
+	std::snprintf(szTemp, Priston::Text::Capacity(szTemp),"%s\\%s\\%s_%s_16.%s",CLANINFO_DIR,szConnServerName,GServer,ClanUnique,SAVE_EXE);
 	
 	if(ClanInfo[nCount].hClanMark != NULL)
 	{
@@ -172,12 +174,12 @@ int CViewClanInfo::readFILE_ClanInfo(DWORD clanNum)
 	else return 0;
 	#else
 	ClanInfo[nCount].dwTime = GetCurrentTime();
-	wsprintf(szTemp,"%s\\%s\\%s_%s.rep",CLANINFO_DIR,szConnServerName,GServer,ClanUnique);
+	std::snprintf(szTemp, Priston::Text::Capacity(szTemp),"%s\\%s\\%s_%s.rep",CLANINFO_DIR,szConnServerName,GServer,ClanUnique);
 	FILE *fp;
 	fp = fopen(szTemp,"rb");
 	fread(&ClanInfo[nCount].ClanInfoHeader,sizeof(CLANINFOHEADER),1,fp);
 	fclose(fp);
-	wsprintf(szTemp,"%s\\%s\\%s_%s_16.%s",CLANINFO_DIR,szConnServerName,GServer,ClanUnique,SAVE_EXE);
+	std::snprintf(szTemp, Priston::Text::Capacity(szTemp),"%s\\%s\\%s_%s_16.%s",CLANINFO_DIR,szConnServerName,GServer,ClanUnique,SAVE_EXE);
 	ClanInfo[nCount].hClanMark  = (HBITMAP)LoadImage(NULL,szTemp,
 						IMAGE_BITMAP,
 						0,0,LR_LOADFROMFILE);	
@@ -228,14 +230,14 @@ int CViewClanInfo::Search_Memory(char *clanNum)
 		uni_cl.cl.gn[1] = clanNum[1];
 		uni_cl.cl.cnt[0] = clanNum[2];
 		uni_cl.cl.cnt[1] = clanNum[3];
-		strcpy(uni_cl.cl.cNum , &clanNum[4]);
+		Priston::Text::Copy(uni_cl.cl.cNum , &clanNum[4]);
 	}
 	else
 	{
 		uni_cl.cl.gn[0] = clanNum[0];		
 		uni_cl.cl.cnt[0] = clanNum[1];
 		uni_cl.cl.cnt[1] = clanNum[2];
-		strcpy(uni_cl.cl.cNum , &clanNum[3]);
+		Priston::Text::Copy(uni_cl.cl.cNum , &clanNum[3]);
 	}
 	if(l>= 10)
 	{
@@ -276,14 +278,14 @@ int CViewClanInfo::Search_Memory(char *clanNum)
 			uni_cl.cl.gn[1] = pCL->ClanInfoHeader.ClanMark_Num[1];
 			uni_cl.cl.cnt[0] = pCL->ClanInfoHeader.ClanMark_Num[2];
 			uni_cl.cl.cnt[1] = pCL->ClanInfoHeader.ClanMark_Num[3];
-			strcpy(uni_cl.cl.cNum , &pCL->ClanInfoHeader.ClanMark_Num[4]);
+			Priston::Text::Copy(uni_cl.cl.cNum , &pCL->ClanInfoHeader.ClanMark_Num[4]);
 		}
 		else
 		{
 			uni_cl.cl.gn[0] = pCL->ClanInfoHeader.ClanMark_Num[0];		
 			uni_cl.cl.cnt[0] = pCL->ClanInfoHeader.ClanMark_Num[1];
 			uni_cl.cl.cnt[1] = pCL->ClanInfoHeader.ClanMark_Num[2];
-			strcpy(uni_cl.cl.cNum , &pCL->ClanInfoHeader.ClanMark_Num[3]);
+			Priston::Text::Copy(uni_cl.cl.cNum , &pCL->ClanInfoHeader.ClanMark_Num[3]);
 		}
 		//strcpy(uni_cl.buf, pCL->ClanInfoHeader.ClanMark_Num);
 		if(l>= 10)
@@ -344,18 +346,18 @@ int CViewClanInfo::Search_Files(char *clanNum)
 
 	if(nClanMarklen == 9) {
 		GServer[0] = clanNum[0];
-		strcpy(szClanNum,&clanNum[3]);
+		Priston::Text::Copy(szClanNum,&clanNum[3]);
 	}
 	else{
 		GServer[0] = clanNum[0];
 		GServer[1] = clanNum[1];
-		strcpy(szClanNum,&clanNum[4]);
+		Priston::Text::Copy(szClanNum,&clanNum[4]);
 	}
 
 
 
 
-	wsprintf(szTemp,"%s\\%s\\%s_%s.rep",CLANINFO_DIR,szConnServerName,GServer,szClanNum);
+	std::snprintf(szTemp, Priston::Text::Capacity(szTemp),"%s\\%s\\%s_%s.rep",CLANINFO_DIR,szConnServerName,GServer,szClanNum);
 	/*
 	//ktj : 원본
 	fp = fopen(szTemp,"rb");
@@ -382,7 +384,7 @@ int CViewClanInfo::Search_Files(char *clanNum)
 		}
 		else{	
 			#ifdef  USE_PROSTONTALE
-			wsprintf(szTemp,"%s\\%s\\%s_%s_16.%s",CLANINFO_DIR,szConnServerName,GServer,szClanNum,SAVE_EXE);
+			std::snprintf(szTemp, Priston::Text::Capacity(szTemp),"%s\\%s\\%s_%s_16.%s",CLANINFO_DIR,szConnServerName,GServer,szClanNum,SAVE_EXE);
 			UiImageHandle ld = NULL;
 			ld = LoadUiImage(szTemp);
 			if(ld != NULL){
@@ -394,7 +396,7 @@ int CViewClanInfo::Search_Files(char *clanNum)
 			}
 			else return 0;
 			#else
-			wsprintf(szTemp,"%s\\%s\\%s_%s_16.%s",CLANINFO_DIR,szConnServerName,GServer,szClanNum,SAVE_EXE);
+			std::snprintf(szTemp, Priston::Text::Capacity(szTemp),"%s\\%s\\%s_%s_16.%s",CLANINFO_DIR,szConnServerName,GServer,szClanNum,SAVE_EXE);
 			HBITMAP ld = NULL;
 			ld = (HBITMAP)LoadImage(NULL,szTemp,
 						IMAGE_BITMAP,
@@ -431,21 +433,21 @@ int CViewClanInfo::SearchClan(DWORD dwClanNum )//char *MarkNum)
     ZeroMemory(ClanMarkNum,sizeof(char)*100);
     
 	
-	sprintf(ClanMarkNum,"%u",dwClanNum);	
+	std::snprintf(ClanMarkNum, Priston::Text::Capacity(ClanMarkNum),"%u",dwClanNum);	
 	if(ClanMarkNum== NULL) return 0;
 	int nStr = lstrlen(ClanMarkNum);
 	if(nStr >=10)
 	{
 		GServer[0] = ClanMarkNum[0];
 		GServer[1] = ClanMarkNum[1];
-		strcpy(szNum,&ClanMarkNum[4]);
+		Priston::Text::Copy(szNum,&ClanMarkNum[4]);
 	}
 	else
 	{
 		
 
 		GServer[0] = ClanMarkNum[0];
-		strcpy(szNum,&ClanMarkNum[3]);
+		Priston::Text::Copy(szNum,&ClanMarkNum[3]);
 	}
 
 	
@@ -637,7 +639,7 @@ int clanINFO_result2(int ret_code, char *marknum,CLANINFO *ci)
 	DebugMessage("clanINFO_result2에서 클랜마크 읽어옴(클랜번호 : %s)",marknum);
 #endif
 	char szTemp[256];
-	 wsprintf(szTemp,"%s\\%s\\%s_%s_16.%s",CLANINFO_DIR,szConnServerName,ci->ClanInfoHeader.Gserver,
+	 std::snprintf(szTemp, Priston::Text::Capacity(szTemp),"%s\\%s\\%s_%s_16.%s",CLANINFO_DIR,szConnServerName,ci->ClanInfoHeader.Gserver,
 				ci->ClanInfoHeader.UniqueClaClanInfo_nNum,SAVE_EXE);
 
 #ifdef  USE_PROSTONTALE
@@ -666,7 +668,7 @@ int clanINFO_Load32X32(int clinfo_n)
 	CLANINFO *ci = &ClanInfo[clinfo_n];
 
 	char szTemp[256];
-	 wsprintf(szTemp,"%s\\%s\\%s_%s.%s",CLANINFO_DIR,szConnServerName,ci->ClanInfoHeader.Gserver,
+	 std::snprintf(szTemp, Priston::Text::Capacity(szTemp),"%s\\%s\\%s_%s.%s",CLANINFO_DIR,szConnServerName,ci->ClanInfoHeader.Gserver,
 				ci->ClanInfoHeader.UniqueClaClanInfo_nNum,SAVE_EXE);
 
 	if(ci->hClanMark32 != NULL)
@@ -806,7 +808,7 @@ int CViewClanInfo::DownLoadClanInfo(int num,DWORD dwClanNum )
 
 	int nNum;
 	char MarkNum[64];
-	wsprintf(MarkNum, "%u", dwClanNum );
+	std::snprintf(MarkNum, Priston::Text::Capacity(MarkNum), "%u", dwClanNum );
 
 	//ktj : 웹디비 ============================================== start
 	nCheckDownLoad = 1;
@@ -824,7 +826,7 @@ int CViewClanInfo::DownLoadClanInfo(int num,DWORD dwClanNum )
 			{
 				nNum = i;
 				pCL->nStatus= 1; //다운로드 수행중
-				strcpy(pCL->ClanInfoHeader.ClanMark_Num, MarkNum);
+				Priston::Text::Copy(pCL->ClanInfoHeader.ClanMark_Num, MarkNum);
 				break;
 			}
 		}
@@ -926,8 +928,8 @@ char* CViewClanInfo::AddClanInfo(char *marknum,char *szInfo,CLANINFO* ci)
 		//chk_readStrBuf("CNote=", szInfo, ci[i].ClanInfoHeader.ClanReport);			
 		ParsingData("CNote=", szInfo, ci->ClanInfoHeader.ClanReport);
 		
-		strcpy(szClanReport,ci->ClanInfoHeader.ClanReport);
-		strcpy(ci->ClanInfoHeader.ClanMark_Num,marknum);			
+		Priston::Text::Copy(szClanReport,ci->ClanInfoHeader.ClanReport);
+		Priston::Text::Copy(ci->ClanInfoHeader.ClanMark_Num,marknum);			
 		
 		//ci->ClanInfoHeader.Gserver = ci->ClanInfoHeader.ClanMark_Num[0];
 		//strcpy(ci->ClanInfoHeader.UniqueClaClanInfo_nNum,&ci->ClanInfoHeader.ClanMark_Num[3]);
@@ -936,17 +938,17 @@ char* CViewClanInfo::AddClanInfo(char *marknum,char *szInfo,CLANINFO* ci)
 
 		if(nClanMarklen == 9) {
 			ci->ClanInfoHeader.Gserver[0] = ci->ClanInfoHeader.ClanMark_Num[0];
-			strcpy(ci->ClanInfoHeader.UniqueClaClanInfo_nNum,&ci->ClanInfoHeader.ClanMark_Num[3]);
+			Priston::Text::Copy(ci->ClanInfoHeader.UniqueClaClanInfo_nNum,&ci->ClanInfoHeader.ClanMark_Num[3]);
 		}
 		else{
 			ci->ClanInfoHeader.Gserver[0] = ci->ClanInfoHeader.ClanMark_Num[0];
 			ci->ClanInfoHeader.Gserver[1] = ci->ClanInfoHeader.ClanMark_Num[1];
-			strcpy(ci->ClanInfoHeader.UniqueClaClanInfo_nNum,&ci->ClanInfoHeader.ClanMark_Num[4]);
+			Priston::Text::Copy(ci->ClanInfoHeader.UniqueClaClanInfo_nNum,&ci->ClanInfoHeader.ClanMark_Num[4]);
 		}
 		
 		ci->dwTime = GetCurrentTime();			
 		
-		wsprintf(szTemp,"%s\\%s\\%s_%s.rep",CLANINFO_DIR,szConnServerName,ci->ClanInfoHeader.Gserver,ci->ClanInfoHeader.UniqueClaClanInfo_nNum);
+		std::snprintf(szTemp, Priston::Text::Capacity(szTemp),"%s\\%s\\%s_%s.rep",CLANINFO_DIR,szConnServerName,ci->ClanInfoHeader.Gserver,ci->ClanInfoHeader.UniqueClaClanInfo_nNum);
 		hFile = CreateFile( szTemp, GENERIC_WRITE, FILE_SHARE_WRITE,
 						NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL );
 
@@ -1014,7 +1016,7 @@ void CViewClanInfo::ParsingData(char* cmd, char* data, char* save)
 	ZeroMemory(szTemp,sizeof(char)*500);
 	pBuf = strstr(data,cmd);
 	pBuf = pBuf + strlen( cmd );
-	strcpy(szTemp,pBuf);
+	Priston::Text::Copy(szTemp,pBuf);
     if( pBuf == NULL)	//발견할 수 없었다.
 	{
 		return;
@@ -1067,7 +1069,7 @@ BOOL CViewClanInfo::SearchDirectory()
 	WIN32_FIND_DATA wfd;
 	HANDLE hFind;	
 	char t[50];
-	wsprintf(t,"%s\\*.dat",CLANINFO_DIR);
+	std::snprintf(t, Priston::Text::Capacity(t),"%s\\*.dat",CLANINFO_DIR);
 	hFind = FindFirstFile(t,&wfd);
 	if(hFind == INVALID_HANDLE_VALUE)
 	{		
@@ -1108,7 +1110,7 @@ void CViewClanInfo::LoadData()
 
 	while(1)
 	{
-		wsprintf(szFile,"%s\\*.rep",CLANINFO_DIR);
+		std::snprintf(szFile, Priston::Text::Capacity(szFile),"%s\\*.rep",CLANINFO_DIR);
 		if(bNext_Folder == TRUE)
 		{
 			hFind = FindFirstFile(szFile,&wfd);
@@ -1119,7 +1121,7 @@ void CViewClanInfo::LoadData()
 		}
 		bNext_Folder = FALSE;		
 		memset(szFileName,0,sizeof(szFileName));
-		wsprintf(szFileName,"%s\\%s",CLANINFO_DIR,wfd.cFileName);				
+		std::snprintf(szFileName, Priston::Text::Capacity(szFileName),"%s\\%s",CLANINFO_DIR,wfd.cFileName);				
 		ReadToFile(szFileName,nCount);
 		bReturn = FindNextFile(hFind,&wfd);
 		
@@ -1136,7 +1138,7 @@ void CViewClanInfo::LoadData()
 
 	while(1)
 	{
-		wsprintf(szFile,"%s\\*.bmp",CLANINFO_DIR);
+		std::snprintf(szFile, Priston::Text::Capacity(szFile),"%s\\*.bmp",CLANINFO_DIR);
 		if(bNext_Folder == TRUE)
 		{
 			hFind = FindFirstFile(szFile,&wfd);
@@ -1147,7 +1149,7 @@ void CViewClanInfo::LoadData()
 		}
 		bNext_Folder = FALSE;		
 		memset(szFileName,0,sizeof(szFileName));
-		wsprintf(szFileName,"%s\\%s",CLANINFO_DIR,wfd.cFileName);				
+		std::snprintf(szFileName, Priston::Text::Capacity(szFileName),"%s\\%s",CLANINFO_DIR,wfd.cFileName);				
 		ReadToImage(szFileName,nCount);
 		bReturn = FindNextFile(hFind,&wfd);
 		
@@ -1197,57 +1199,3 @@ void CViewClanInfo::ReadToImage(char *file,int count)
 }
 
 
-BOOL CViewClanInfo::CheckWhere(char *MarkNum)
-{ 
-
-	char ClanMarkNum[64];
-	strcpy(ClanMarkNum,MarkNum);
-	char szTemp[64];	
-	//FILE *fp;
-	wsprintf(szTemp,"%s\\%c_%s.rep",ClanMarkNum[0],ClanMarkNum[3]);
-	/*
-	//ktj : 원본
-	fp = fopen(szTemp,"r");
-	if(fp < 0) return FALSE;
-	fwrite(&ClanInfo[ClanInfo_nNum].ClanInfoHeader,sizeof(CLANINFOHEADER),1,fp);
-	fclose(fp);
-	*/
-
-	//ktj : 고친것
-	HANDLE hFile;
-    DWORD dwAcess =0;
-    hFile = CreateFile( szTemp, GENERIC_WRITE, FILE_SHARE_READ|FILE_SHARE_WRITE,
-                        NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL );
-
-    if( hFile != INVALID_HANDLE_VALUE ) {
-        SetFilePointer( hFile , 0 , NULL , FILE_END );
-        //데이타 쓰기     버퍼    쓸크기    실제로 쓰여진 바이트수
-        int chk = WriteFile( hFile , &ClanInfo[ClanInfo_nNum].ClanInfoHeader,sizeof(CLANINFOHEADER) , &dwAcess , NULL );
-        //파일 닫기
-        CloseHandle( hFile );
-    }
-
-
-	
-
-
-	wsprintf(szTemp,"%s\\%c_%s.bmp",ClanMarkNum[0],ClanMarkNum[3]);
-
-#ifdef  USE_PROSTONTALE
-	ClanInfo[ClanInfo_nNum].hClanMark = LoadUiImage(szTemp);
-#else			
-	ClanInfo[ClanInfo_nNum].hClanMark = (HBITMAP)LoadImage(NULL,szTemp,
-				IMAGE_BITMAP,
-				0,0,LR_LOADFROMFILE);	
-#endif			
-
-	if(ClanInfo[ClanInfo_nNum].hClanMark  == NULL){
-		ZeroMemory(&ClanInfo[ClanInfo_nNum].ClanInfoHeader,sizeof(CLANINFOHEADER));
-		return FALSE;
-	}
-
-	ClanInfo[ClanInfo_nNum].dwTime = GetCurrentTime();
-	ClanInfo[ClanInfo_nNum].nStatus = 2;	
-
-	return TRUE;
-}

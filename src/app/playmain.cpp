@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 #include "core/jobs/JobSystem.h"
 #include <memory>
 #include <atomic>
@@ -359,10 +361,10 @@ Priston::World::Stage *PublishStage( sFIELD *lpField , sFIELD *lpSecondField , P
 
 
 	if ( StageField[0] ) 
-		lstrcpy( szGameStageName[0] , StageField[0]->szName );
+		Priston::Text::Copy( szGameStageName[0] , StageField[0]->szName );
 
 	if ( StageField[1] ) 
-		lstrcpy( szGameStageName[1] , StageField[1]->szName );
+		Priston::Text::Copy( szGameStageName[1] , StageField[1]->szName );
 
 
 	DWORD	dwTime = GetCurrentTime();
@@ -465,7 +467,7 @@ Priston::World::Stage *LoadStageFromField( sFIELD *lpField , sFIELD *lpSecondFie
 	{
 		//알수 없는 에러
 		//클라이언트 로그 파일 기록
-		wsprintf( szBuff , "Stage Loading Error ( %s )",szStageFile );
+		std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "Stage Loading Error ( %s )",szStageFile );
 		Record_ClinetLogFile( szBuff );
 		delete lpstg;
 		return NULL;
@@ -528,7 +530,7 @@ Priston::World::Stage *MainPendingStage( bool wait )
 	if ( !*pendingStage.built )
 	{
 		char szBuff[128];
-		wsprintf( szBuff , "Stage Loading Error ( %s )", pendingStage.field->szName );
+		std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "Stage Loading Error ( %s )", pendingStage.field->szName );
 		Record_ClinetLogFile( szBuff );
 		pendingStage = {};
 		return nullptr;
@@ -576,7 +578,7 @@ Priston::World::Stage *LoadStageFromField2( sFIELD *lpField , sFIELD *lpSecondFi
 	if ( !lpstg->Ready() ) {
 		//알수 없는 에러
 		//클라이언트 로그 파일 기록
-		wsprintf( szBuff , "Stage Loading Error ( %s )",szStageFile );
+		std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "Stage Loading Error ( %s )",szStageFile );
 		Record_ClinetLogFile( szBuff );
 		delete lpstg;
 		return NULL;
@@ -618,8 +620,8 @@ Priston::World::Stage *LoadStageFromField2( sFIELD *lpField , sFIELD *lpSecondFi
 		}
 	}
 
-	if ( StageField[0] ) lstrcpy( szGameStageName[0] , StageField[0]->szName );
-	if ( StageField[1] ) lstrcpy( szGameStageName[1] , StageField[1]->szName );
+	if ( StageField[0] ) Priston::Text::Copy( szGameStageName[0] , StageField[0]->szName );
+	if ( StageField[1] ) Priston::Text::Copy( szGameStageName[1] , StageField[1]->szName );
 
 	DWORD	dwTime = GetCurrentTime();
 	if ( dwLastRecvGameServerTime && dwLastRecvGameServerTime<dwTime ) dwLastRecvGameServerTime=dwTime;
@@ -1289,7 +1291,7 @@ static char *SetCharacterDirectoryFromFile( char *filename )
 	int len;
 	int cnt;
 
-	lstrcpy( szDataDirectory , filename );
+	Priston::Text::Copy( szDataDirectory , filename );
 
 	len = lstrlen( szDataDirectory );
 
@@ -1312,8 +1314,8 @@ int SetCharFileList( char *szCharFile )
 	HANDLE hFindHandle;
 	WIN32_FIND_DATA	fd;
 
-	lstrcpy( szFindPath , szDataDirectory );
-	lstrcat( szFindPath , "\\*.ini" );
+	Priston::Text::Copy( szFindPath , szDataDirectory );
+	Priston::Text::Append( szFindPath , "\\*.ini" );
 
 	//파일을 찾음( 확장자 변경 파일 )
 	hFindHandle = FindFirstFile( szFindPath , &fd );
@@ -1324,8 +1326,8 @@ int SetCharFileList( char *szCharFile )
 	}
 	while(1) 
 	{
-		lstrcpy( szCharFileList[CharFileCnt] , szDataDirectory );
-		lstrcat( szCharFileList[CharFileCnt] , fd.cFileName );
+		Priston::Text::Copy( szCharFileList[CharFileCnt] , szDataDirectory );
+		Priston::Text::Append( szCharFileList[CharFileCnt] , fd.cFileName );
 		CharFileCnt++;
 
 		if ( FindNextFile( hFindHandle , &fd )==FALSE ) 
@@ -1373,7 +1375,7 @@ void SetPlayerBodyPattern( char *szBodyFile )
 	if ( lpCurPlayer->PatLoading ) 
 		return;
 
-	wsprintf( szBuff , "char\\tmABCD\\%s.ini" , szBodyFile );
+	std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "char\\tmABCD\\%s.ini" , szBodyFile );
 	FILE *fp = fopen(szBuff, "rb");
 	if ( !fp ) return;
 	fclose(fp);
@@ -1424,8 +1426,8 @@ int SetNpcFileList( char *szNpcDirectory )
 	HANDLE hFindHandle;
 	WIN32_FIND_DATA	fd;
 
-	lstrcpy( szFindPath , szNpcDirectory );
-	lstrcat( szFindPath , "*.npc" );
+	Priston::Text::Copy( szFindPath , szNpcDirectory );
+	Priston::Text::Append( szFindPath , "*.npc" );
 
 	//파일을 찾음( 확장자 변경 파일 )
 	hFindHandle = FindFirstFile( szFindPath , &fd );
@@ -1437,8 +1439,8 @@ int SetNpcFileList( char *szNpcDirectory )
 	}
 	while(1)
 	{
-		lstrcpy( szNpcFileList[NpcFileCnt] , szNpcDirectory ); 
-		lstrcat( szNpcFileList[NpcFileCnt] , fd.cFileName );
+		Priston::Text::Copy( szNpcFileList[NpcFileCnt] , szNpcDirectory ); 
+		Priston::Text::Append( szNpcFileList[NpcFileCnt] , fd.cFileName );
 		NpcFileCnt++;
 
 		if ( FindNextFile( hFindHandle , &fd )==FALSE ) 
@@ -1708,8 +1710,8 @@ int InitPat3D()
 	cInterFace.sInterFlags.MapOnFlag = TRUE;			//미니맵 표시
 	cInterFace.sInterFlags.RunFlag = TRUE;				//달리기 모드
 
-	if ( ((GetCurrentTime()>>4)&1)==0 ) lstrcpy( szPlayerCode , "p" );
-	else lstrcpy( szPlayerCode , "f" );
+	if ( ((GetCurrentTime()>>4)&1)==0 ) Priston::Text::Copy( szPlayerCode , "p" );
+	else Priston::Text::Copy( szPlayerCode , "f" );
 
 	//######################################################################################
 	//작 성 자 : 오 영 석
@@ -1826,7 +1828,7 @@ int InitPat3D()
 	lpCurPlayer->smCharInfo.Attack_Damage[0] = 5;
 	lpCurPlayer->smCharInfo.Attack_Damage[1] = 10;
 
-	lstrcpy( lpCurPlayer->smCharInfo.szName , PlayerName );
+	Priston::Text::Copy( lpCurPlayer->smCharInfo.szName , PlayerName );
 	lpCurPlayer->smCharInfo.State = smCHAR_STATE_USER;				//캐릭터 속성 설정
 	lpCurPlayer->SetMotionFromCode( CHRMOTION_STATE_RESTART );		//시작모션
 
@@ -2595,7 +2597,7 @@ int PlayPat3D()
 
 					if ( !cnt ) {
 						if ( lpMsTraceItem->ItemCode==(sinGG1|sin01) ) {
-							lstrcpy( szBuff , lpMsTraceItem->szName );
+							Priston::Text::Copy( szBuff , lpMsTraceItem->szName );
 							len = lstrlen( szBuff );
 							for(cnt=0;cnt<len;cnt++) {
 								if ( szBuff[cnt]<'0' || szBuff[cnt]>'9' ) {
@@ -4680,7 +4682,7 @@ int DrawEachPlayer( float fx , float fy , int SizeMode , int layoutHeight )
 			else 
 			{
 				if ( chrEachMaster->szChatMessage[0] )
-					lstrcpy( chrEachPlayer.szChatMessage , chrEachMaster->szChatMessage );
+					Priston::Text::Copy( chrEachPlayer.szChatMessage , chrEachMaster->szChatMessage );
 			}
 
 			renderDevice.GetUiTextDC(&hdc);
@@ -4819,34 +4821,34 @@ int DrawEachPlayer( float fx , float fy , int SizeMode , int layoutHeight )
 
 				const int stateTextX = MidX-(w>>1)+5;
 				ly = MidY+(h>>1)+22;
-				wsprintf( szBuff , "Level   : %d", chrEachPlayer.smCharInfo.Level );
+				std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "Level   : %d", chrEachPlayer.smCharInfo.Level );
 				dsTextLineOut( hdc , stateTextX , ly , szBuff , lstrlen(szBuff) );
 				ly+=16;
-				wsprintf( szBuff , "Attack  : %d %d", chrEachPlayer.smCharInfo.Attack_Damage[0],chrEachPlayer.smCharInfo.Attack_Damage[1] );
+				std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "Attack  : %d %d", chrEachPlayer.smCharInfo.Attack_Damage[0],chrEachPlayer.smCharInfo.Attack_Damage[1] );
 				dsTextLineOut( hdc , stateTextX , ly , szBuff , lstrlen(szBuff) );
 				ly+=16;
-				wsprintf( szBuff , "Defence : %d ", chrEachPlayer.smCharInfo.Defence );
+				std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "Defence : %d ", chrEachPlayer.smCharInfo.Defence );
 				dsTextLineOut( hdc , stateTextX , ly , szBuff , lstrlen(szBuff) );
 				ly+=16;
-				wsprintf( szBuff , "Absorpt : %d ", chrEachPlayer.smCharInfo.Absorption );
+				std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "Absorpt : %d ", chrEachPlayer.smCharInfo.Absorption );
 				dsTextLineOut( hdc , stateTextX , ly , szBuff , lstrlen(szBuff) );
 				ly+=16;
-				wsprintf( szBuff , "Money   : %d ", chrEachPlayer.smCharInfo.Money );
+				std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "Money   : %d ", chrEachPlayer.smCharInfo.Money );
 				dsTextLineOut( hdc , stateTextX , ly , szBuff , lstrlen(szBuff) );
 				ly+=16;
-				wsprintf( szBuff , "EXP     : %d ", chrEachPlayer.smCharInfo.Exp );
+				std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "EXP     : %d ", chrEachPlayer.smCharInfo.Exp );
 				dsTextLineOut( hdc , stateTextX , ly , szBuff , lstrlen(szBuff) );
 				ly+=16;
-				wsprintf( szBuff , "Rating  : %d ", sinGetAccuracy( chrEachPlayer.smCharInfo.Level , chrEachPlayer.smCharInfo.Defence ) );
+				std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "Rating  : %d ", sinGetAccuracy( chrEachPlayer.smCharInfo.Level , chrEachPlayer.smCharInfo.Defence ) );
 				dsTextLineOut( hdc , stateTextX , ly , szBuff , lstrlen(szBuff) );
 				ly+=16;
-				wsprintf( szBuff , "Critical: %d ", sinGetCritical( chrEachPlayer.smCharInfo.Level ) );
+				std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "Critical: %d ", sinGetCritical( chrEachPlayer.smCharInfo.Level ) );
 				dsTextLineOut( hdc , stateTextX , ly , szBuff , lstrlen(szBuff) );
 				ly+=16;
-				wsprintf( szBuff , "Update  : %d", chrEachPlayer.smCharInfo.bUpdateInfo[0] );
+				std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "Update  : %d", chrEachPlayer.smCharInfo.bUpdateInfo[0] );
 				dsTextLineOut( hdc , stateTextX , ly , szBuff , lstrlen(szBuff) );
 				ly+=16;
-				wsprintf( szBuff , "Clan : %d(%d)", chrEachPlayer.smCharInfo.ClassClan , chrEachMaster->ClanInfoNum );
+				std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "Clan : %d(%d)", chrEachPlayer.smCharInfo.ClassClan , chrEachMaster->ClanInfoNum );
 				dsTextLineOut( hdc , stateTextX , ly , szBuff , lstrlen(szBuff) );
 				ly+=16;
 
@@ -4863,7 +4865,7 @@ int DrawEachPlayer( float fx , float fy , int SizeMode , int layoutHeight )
 					dsTextLineOut( hdc , MidX-160 , ly , szBuff , lstrlen(szBuff) );
 					ly+=16;
 					*/
-					wsprintf( szBuff , "Frame   :%d", chrEachMaster->frame);
+					std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "Frame   :%d", chrEachMaster->frame);
 					dsTextLineOut( hdc , MidX-100 , ly , szBuff , lstrlen(szBuff) );
 					ly+=16;
 					/*
@@ -4871,11 +4873,11 @@ int DrawEachPlayer( float fx , float fy , int SizeMode , int layoutHeight )
 					dsTextLineOut( hdc , MidX-100 , ly , szBuff , lstrlen(szBuff) );
 					ly+=16;
 					*/
-					wsprintf( szBuff , "RcvMoton:%d,%d", (chrEachMaster->PlayBuffCnt&PLAYBUFF_MASK) ,(chrEachMaster->PlayBuffPosi_End&PLAYBUFF_MASK) );
+					std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "RcvMoton:%d,%d", (chrEachMaster->PlayBuffCnt&PLAYBUFF_MASK) ,(chrEachMaster->PlayBuffPosi_End&PLAYBUFF_MASK) );
 					dsTextLineOut( hdc , MidX-100 , ly , szBuff , lstrlen(szBuff) );
 					ly+=16;
 					//스킨핵 방지
-					wsprintf( szBuff , "User Code :%d", chrEachMaster->dwObjectSerial );
+					std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "User Code :%d", chrEachMaster->dwObjectSerial );
 					dsTextLineOut( hdc , MidX-100 , ly , szBuff , lstrlen(szBuff) );
 					ly+=16;
 				}
@@ -4952,12 +4954,12 @@ int Record_ClinetLogFile( char *szMessage )
 	char	szBuff[256];
 
 	GetLocalTime( &st );
-	wsprintf( szFileName , "game.log" , st.wMonth , st.wDay );
+	Priston::Text::Copy( szFileName , "game.log" );
 
 	hFile = CreateFile( "game.log" , GENERIC_WRITE , FILE_SHARE_READ|FILE_SHARE_WRITE, NULL, OPEN_ALWAYS , FILE_ATTRIBUTE_NORMAL , NULL );
 	if ( hFile==INVALID_HANDLE_VALUE ) return FALSE;
 
-	wsprintf( szBuff , "%d-%d (%d:%d:%d) - %s" , st.wMonth , st.wDay , st.wHour, st.wMinute , st.wSecond , szMessage );
+	std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "%d-%d (%d:%d:%d) - %s" , st.wMonth , st.wDay , st.wHour, st.wMinute , st.wSecond , szMessage );
 	len = lstrlen(szBuff);
 	if ( szBuff[len-1]!='\n' ) {
 		szBuff[len]='\r';

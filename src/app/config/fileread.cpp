@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 #include <system_error>
 #include <filesystem>
 #include "core/text/ScriptTokens.h"
@@ -519,8 +521,8 @@ char *szFallStandSmallWord = "작은착지";
 			if ( strBuff[0]==34 ) {	//따옴표 발견
 				p = GetString( strBuff , pb );
 			}
-			lstrcpy( Info->szMotionFile , szDirecotry );
-			lstrcat( Info->szMotionFile , strBuff );
+			Priston::Text::Copy( Info->szMotionFile , szDirecotry );
+			Priston::Text::Append( Info->szMotionFile , strBuff );
 			break;
 
 		//######################################################################################
@@ -544,8 +546,8 @@ char *szFallStandSmallWord = "작은착지";
 		case 2:
 			//모양 파일
 			p = GetConfigWord( strBuff , p );
-			lstrcpy( Info->szModelFile , szDirecotry );
-			lstrcat( Info->szModelFile , strBuff );
+			Priston::Text::Copy( Info->szModelFile , szDirecotry );
+			Priston::Text::Append( Info->szModelFile , strBuff );
 			break;
 
 		case 3:
@@ -564,8 +566,8 @@ char *szFallStandSmallWord = "작은착지";
 			p = GetConfigWord( strBuff , p );
 			//######################################################################################
 			//작 성 자 : 오 영 석
-			lstrcpy( Info->szLinkFile , szDirecotry );
-			lstrcat( Info->szLinkFile , strBuff );
+			Priston::Text::Copy( Info->szLinkFile , szDirecotry );
+			Priston::Text::Append( Info->szLinkFile , strBuff );
 			break;
 			//######################################################################################
 
@@ -579,8 +581,8 @@ char *szFallStandSmallWord = "작은착지";
 			
 			//######################################################################################
 			//작 성 자 : 오 영 석
-			lstrcpy( Info->szSubModelFile , szDirecotry );
-			lstrcat( Info->szSubModelFile , strBuff );
+			Priston::Text::Copy( Info->szSubModelFile , szDirecotry );
+			Priston::Text::Append( Info->szSubModelFile , strBuff );
 			//######################################################################################
 			break;
 
@@ -610,7 +612,7 @@ char *szFallStandSmallWord = "작은착지";
 					p = GetString( strBuff , pb );
 				}
 				if ( lpModelGroup->ModelNameCnt<4 ) {
-					lstrcpy( lpModelGroup->szModelName[ lpModelGroup->ModelNameCnt++ ] , strBuff );
+					Priston::Text::Copy( lpModelGroup->szModelName[ lpModelGroup->ModelNameCnt++ ] , strBuff );
 				}
 			}
 			break;
@@ -762,8 +764,8 @@ char *szFallStandSmallWord = "작은착지";
 
 			//######################################################################################
 			//작 성 자 : 오 영 석
-			lstrcpy( Info->szTalkLinkFile, szDirecotry );
-			lstrcat( Info->szTalkLinkFile, strBuff );
+			Priston::Text::Copy( Info->szTalkLinkFile, szDirecotry );
+			Priston::Text::Append( Info->szTalkLinkFile, strBuff );
 			//######################################################################################
 			break;
 
@@ -775,8 +777,8 @@ char *szFallStandSmallWord = "작은착지";
 
 			//######################################################################################
 			//작 성 자 : 오 영 석
-			lstrcpy( Info->szTalkMotionFile, szDirecotry );
-			lstrcat( Info->szTalkMotionFile, strBuff );
+			Priston::Text::Copy( Info->szTalkMotionFile, szDirecotry );
+			Priston::Text::Append( Info->szTalkMotionFile, strBuff );
 			break;
 			//######################################################################################
 		//######################################################################################
@@ -1026,7 +1028,7 @@ int smModelDecode( char *iniFile , smMODELINFO *Info )
 	//ASE If you put the file directly
 	if ( iniFile[len-4]=='.' && (iniFile[len-3]=='a' || iniFile[len-3]=='A' ) && (iniFile[len-2]=='s' || iniFile[len-2]=='S' ) && (iniFile[len-1]=='e' || iniFile[len-1]=='E' ) ) 
 	{
-		lstrcpy( Info->szModelFile , iniFile );
+		Priston::Text::Copy( Info->szModelFile , iniFile );
 		return TRUE;
 	}
 
@@ -1036,15 +1038,15 @@ int smModelDecode( char *iniFile , smMODELINFO *Info )
 		switch( i )
 		{
 		case 0:
-			lstrcpy( szFile, iniFile );
+			Priston::Text::Copy( szFile, iniFile );
 			break;
 
 		case 1:
-			lstrcpy( szFile, Info->szLinkFile );
+			Priston::Text::Copy( szFile, Info->szLinkFile );
 			break;
 
 		case 2:
-			lstrcpy( szFile, Info->szTalkLinkFile );
+			Priston::Text::Copy( szFile, Info->szTalkLinkFile );
 			break;
 		}
 
@@ -1070,7 +1072,7 @@ int smModelDecode( char *iniFile , smMODELINFO *Info )
 								return FALSE;
 
 							//
-							lstrcpy( Info->szMotionFile, smModelInfo.szMotionFile );
+							Priston::Text::Copy( Info->szMotionFile, smModelInfo.szMotionFile );
 							CopyMemory( Info->MotionInfo, smModelInfo.MotionInfo, sizeof(smModelInfo.MotionInfo) );
 							Info->MotionCount = smModelInfo.MotionCount;
 
@@ -1081,8 +1083,8 @@ int smModelDecode( char *iniFile , smMODELINFO *Info )
 						else if( smModelInfo.TalkMotionCount > CHRMOTION_EXT && i == 2 )
 						{
 							//
-							lstrcpy( Info->szTalkLinkFile, smModelInfo.szTalkLinkFile );
-							lstrcpy( Info->szTalkMotionFile, smModelInfo.szTalkMotionFile );
+							Priston::Text::Copy( Info->szTalkLinkFile, smModelInfo.szTalkLinkFile );
+							Priston::Text::Copy( Info->szTalkMotionFile, smModelInfo.szTalkMotionFile );
 							CopyMemory( Info->TalkMotionInfo, smModelInfo.TalkMotionInfo, sizeof(smModelInfo.TalkMotionInfo) );
 							Info->TalkMotionCount = smModelInfo.TalkMotionCount;
 
@@ -1299,7 +1301,7 @@ int SetServerConfig( char *decode , char *lpPoint )
 	if ( !flag && ( lstrcmp( decode , "*관리권한부여" )==0 || 
 		lstrcmpi( decode , "*ADMIN_COMMAND" )==0 ) ) {
 		pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);
-		lstrcpy( rsServerConfig.szAdminPassword[srAdminCmdCnt] , strBuff );
+		Priston::Text::Copy( rsServerConfig.szAdminPassword[srAdminCmdCnt] , strBuff );
 		srAdminCmdCnt++;
 		flag++;
 	}
@@ -1307,28 +1309,28 @@ int SetServerConfig( char *decode , char *lpPoint )
 	if ( !flag && ( lstrcmp( decode , "*관리자이름" )==0 || 
 		lstrcmpi( decode , "*ADMIN_NAME" )==0 ) ) {
 		pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);
-		lstrcpy( rsServerConfig.szAdminName , strBuff );
+		Priston::Text::Copy( rsServerConfig.szAdminName , strBuff );
 		flag++;
 	}
 
 	if ( !flag && ( lstrcmp( decode , "*관리자IP주소" )==0 || 
 		lstrcmpi( decode , "*ADMIN_IP" )==0 ) ) {
 		pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);
-		lstrcpy( rsServerConfig.szAdminIP , strBuff );
+		Priston::Text::Copy( rsServerConfig.szAdminIP , strBuff );
 		flag++;
 	}
 
 	if ( !flag && ( lstrcmp( decode , "*관리자접속암호" )==0 || 
 		lstrcmpi( decode , "*ADMIN_LOGIN" )==0 ) ) {
 		pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);
-		lstrcpy( rsServerConfig.szAdminLogPassword , strBuff );
+		Priston::Text::Copy( rsServerConfig.szAdminLogPassword , strBuff );
 		flag++;
 	}
 
 	if ( !flag && ( lstrcmp( decode , "*서버이름" )==0 || 
 		lstrcmpi( decode , "*SERVER_NAME" )==0 ) ) {
 		pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);
-		lstrcpy( rsServerConfig.szServerName , strBuff );
+		Priston::Text::Copy( rsServerConfig.szServerName , strBuff );
 		flag++;
 	}
 
@@ -1398,7 +1400,7 @@ int SetServerConfig( char *decode , char *lpPoint )
 			p=GetConfigWord(strBuff,p);
 			if ( !strBuff[0] ) break;
 
-			lstrcpy( rsServerConfig.szDebugIP[rsServerConfig.DebugIP_Count] , strBuff );
+			Priston::Text::Copy( rsServerConfig.szDebugIP[rsServerConfig.DebugIP_Count] , strBuff );
 			rsServerConfig.DebugIP_Count++;
 		}
 		flag++;
@@ -1413,7 +1415,7 @@ int SetServerConfig( char *decode , char *lpPoint )
 			pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);
 			if ( !strBuff[0] ) break;
 
-			lstrcpy( rsServerConfig.szDebugID[rsServerConfig.DebugID_Count] , strBuff );
+			Priston::Text::Copy( rsServerConfig.szDebugID[rsServerConfig.DebugID_Count] , strBuff );
 			rsServerConfig.DebugID_Count++;
 		}
 		flag++;
@@ -2003,7 +2005,7 @@ int SetServerConfig( char *decode , char *lpPoint )
 	if ( !flag && ( lstrcmp( decode , "*블럭유저경로" )==0 || 
 		lstrcmpi( decode , "*BLOCK_USER_PATH" )==0 ) ) {
 		pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);
-		lstrcpy( rsServerConfig.szBlockUserPath , strBuff );
+		Priston::Text::Copy( rsServerConfig.szBlockUserPath , strBuff );
 		flag++;
 	}
 
@@ -2060,7 +2062,7 @@ int SetServerConfig( char *decode , char *lpPoint )
 
 		pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);
 		if ( strBuff[0] )
-			lstrcpy( rsServerConfig.szFreeGpCode , strBuff );		//무료 GPCODE
+			Priston::Text::Copy( rsServerConfig.szFreeGpCode , strBuff );		//무료 GPCODE
 
 		flag++;
 	}
@@ -2175,7 +2177,7 @@ int SetServerConfig( char *decode , char *lpPoint )
 	if ( !flag && ( lstrcmp( decode , "*백업폴더이름" )==0 || 
 		lstrcmpi( decode , "*BACKUP_PATH" )==0 ) ) {
 		pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);
-		lstrcpy( rsServerConfig.szBackupPath , strBuff );
+		Priston::Text::Copy( rsServerConfig.szBackupPath , strBuff );
 		flag++;
 	}
 
@@ -2221,7 +2223,7 @@ int SetServerConfig( char *decode , char *lpPoint )
 	if ( !flag && ( lstrcmp( decode , "*통보주소" )==0 || 
 		lstrcmpi( decode , "*NOTICE_URL" )==0 ) ) {
 		pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);
-		lstrcpy( rsServerConfig.szNoticeURL , strBuff );
+		Priston::Text::Copy( rsServerConfig.szNoticeURL , strBuff );
 		flag++;
 	}
 
@@ -2240,7 +2242,7 @@ int SetServerConfig( char *decode , char *lpPoint )
 	if ( !flag && ( lstrcmp( decode , "*서버연결IP" )==0 || 
 		lstrcmpi( decode , "*SERVER_LINK_IP" )==0 ) ) {
 		pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);
-		lstrcpy( rsServerConfig.szLinkServerIP , strBuff );
+		Priston::Text::Copy( rsServerConfig.szLinkServerIP , strBuff );
 		flag++;
 	}
 
@@ -2272,11 +2274,11 @@ int SetServerConfig( char *decode , char *lpPoint )
 
 			pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);
 			if ( !strBuff[0] ) goto skip_t;
-			lstrcpy( rsServerConfig.TT_DataServer[cnt].szServerID , strBuff );
+			Priston::Text::Copy( rsServerConfig.TT_DataServer[cnt].szServerID , strBuff );
 
 			pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);
 			if ( !strBuff[0] ) goto skip_t;
-			lstrcpy( rsServerConfig.TT_DataServer[cnt].szServerPath, strBuff );
+			Priston::Text::Copy( rsServerConfig.TT_DataServer[cnt].szServerPath, strBuff );
 
 			rsServerConfig.TT_DataServer_Count++;
 skip_t:
@@ -2311,31 +2313,31 @@ int SetOdbcConfig( char *decode , char *lpPoint )
 	if ( lstrcmp( decode , "*인증접속서비스" )==0 ||
 		lstrcmpi( decode , "*ODBC_NAME" )==0 ) {
 		pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);
-		lstrcpy( Odbc_Config.Dsn , strBuff );
+		Priston::Text::Copy( Odbc_Config.Dsn , strBuff );
 		flag++;
 	}
 	if ( !flag && ( lstrcmp( decode , "*인증접속이름" )==0 ||
 		lstrcmpi( decode , "*ODBC_ACCOUNT" )==0 ) ) {
 		pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);
-		lstrcpy( Odbc_Config.Name , strBuff );
+		Priston::Text::Copy( Odbc_Config.Name , strBuff );
 		flag++;
 	}
 	if ( !flag && ( lstrcmp( decode , "*인증접속암호" )==0 ||
 		lstrcmpi( decode , "*ODBC_PASSWORD" )==0 ) ) {
 		pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);
-		lstrcpy( Odbc_Config.Password , strBuff );
+		Priston::Text::Copy( Odbc_Config.Password , strBuff );
 		flag++;
 	}
 	if ( !flag && ( lstrcmp( decode , "*테이블이름" )==0 ||
 		lstrcmpi( decode , "*ODBC_TABLE" )==0 ) ) {
 		pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);
-		lstrcpy( Odbc_Config.Table , strBuff );
+		Priston::Text::Copy( Odbc_Config.Table , strBuff );
 		flag++;
 	}
 	if ( !flag && ( lstrcmp( decode , "*테이블계정" )==0 ||
 		lstrcmpi( decode , "*ODBC_TABLE_IDNAME" )==0 ) ) {
 		pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);
-		lstrcpy( Odbc_Config.Table_Id , strBuff );
+		Priston::Text::Copy( Odbc_Config.Table_Id , strBuff );
 		flag++;
 	}
 
@@ -2381,24 +2383,24 @@ int SetServerSelectList( char *decode , char *lpPoint )
 
 		pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);
 		if ( strBuff[0] ) {
-			lstrcpy( TransServerList.ServerInfo[cnt].szServerName , strBuff );			//서버 이름
+			Priston::Text::Copy( TransServerList.ServerInfo[cnt].szServerName , strBuff );			//서버 이름
 		}
 
 		pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);
 		if ( strBuff[0] ) {
-			lstrcpy( TransServerList.ServerInfo[cnt].szServerIp1 , strBuff );			//서버 이름
+			Priston::Text::Copy( TransServerList.ServerInfo[cnt].szServerIp1 , strBuff );			//서버 이름
 			TransServerList.ServerInfo[cnt].dwServerPort1 = TCP_SERVPORT;
 		}
 
 		pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);
 		if ( strBuff[0] ) {
-			lstrcpy( TransServerList.ServerInfo[cnt].szServerIp2 , strBuff );			//서버 이름 ( 예비 )
+			Priston::Text::Copy( TransServerList.ServerInfo[cnt].szServerIp2 , strBuff );			//서버 이름 ( 예비 )
 			TransServerList.ServerInfo[cnt].dwServerPort2 = TCP_SERVPORT;
 		}
 
 		pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);
 		if ( strBuff[0] ) {
-			lstrcpy( TransServerList.ServerInfo[cnt].szServerIp3 , strBuff );			//서버 이름 ( 예비 )
+			Priston::Text::Copy( TransServerList.ServerInfo[cnt].szServerIp3 , strBuff );			//서버 이름 ( 예비 )
 			TransServerList.ServerInfo[cnt].dwServerPort3 = TCP_SERVPORT;
 		}
 
@@ -2411,11 +2413,11 @@ int SetServerSelectList( char *decode , char *lpPoint )
 
 		cnt = TransServerList.ServerCount+TransServerList.ClanServerCount;
 
-		lstrcpy( TransServerList.ServerInfo[cnt].szServerName , "Clan" );
+		Priston::Text::Copy( TransServerList.ServerInfo[cnt].szServerName , "Clan" );
 
 		pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);
 		if ( strBuff[0] )
-			lstrcpy( TransServerList.ServerInfo[cnt].szServerIp1 , strBuff );			//IP
+			Priston::Text::Copy( TransServerList.ServerInfo[cnt].szServerIp1 , strBuff );			//IP
 
 		pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);
 		if ( strBuff[0] )
@@ -2423,7 +2425,7 @@ int SetServerSelectList( char *decode , char *lpPoint )
 
 		pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);
 		if ( strBuff[0] )
-			lstrcpy( TransServerList.ServerInfo[cnt].szServerIp2 , strBuff );			//IP
+			Priston::Text::Copy( TransServerList.ServerInfo[cnt].szServerIp2 , strBuff );			//IP
 
 		pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);
 		if ( strBuff[0] )
@@ -2431,7 +2433,7 @@ int SetServerSelectList( char *decode , char *lpPoint )
 
 		pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);
 		if ( strBuff[0] )
-			lstrcpy( TransServerList.ServerInfo[cnt].szServerIp3 , strBuff );			//IP
+			Priston::Text::Copy( TransServerList.ServerInfo[cnt].szServerIp3 , strBuff );			//IP
 
 		pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);
 		if ( strBuff[0] )
@@ -2645,7 +2647,7 @@ smCONFIG *smConfigReg()
 	buff = GetRegString( HKEY_LOCAL_MACHINE , InfoRegPath , "Server1" );
 	if ( buff ) 
 	{
-		lstrcpy( smConfig.szDataServerIP , buff );
+		Priston::Text::Copy( smConfig.szDataServerIP , buff );
 
 		Utils_Log(LOG_DEBUG, " 'Server1' the value of  smConfig.szDataServerIP is ->");
 		Utils_Log(LOG_DEBUG, buff);
@@ -2653,8 +2655,8 @@ smCONFIG *smConfigReg()
 	buff = GetRegString( HKEY_LOCAL_MACHINE , InfoRegPath , "Server2" );
 	if ( buff ) 
 	{
-		lstrcpy( smConfig.szServerIP , buff );
-		lstrcpy( smConfig.szExtendServerIP , buff );
+		Priston::Text::Copy( smConfig.szServerIP , buff );
+		Priston::Text::Copy( smConfig.szExtendServerIP , buff );
 
 		Utils_Log(LOG_DEBUG, " 'Server2' the value of  smConfig.szServerIP , szExtendServerIP is ->");
 		Utils_Log(LOG_DEBUG, buff);
@@ -2662,7 +2664,7 @@ smCONFIG *smConfigReg()
 	buff = GetRegString( HKEY_LOCAL_MACHINE , InfoRegPath , "Server3" );
 	if ( buff ) 
 	{
-		lstrcpy( smConfig.szUserServerIP , buff );
+		Priston::Text::Copy( smConfig.szUserServerIP , buff );
 		Utils_Log(LOG_DEBUG, " 'Server3' the value of  smConfig.szUserServerIP is ->");
 		Utils_Log(LOG_DEBUG, buff);
 	}
@@ -2812,22 +2814,22 @@ smCONFIG *smConfigDecode( char *iniFile  )
 		case 3:
 			//"*배경화면",
 			p = GetConfigWord( strBuff , p );
-			lstrcpy( Config->szFile_BackGround[0] , strBuff );
+			Priston::Text::Copy( Config->szFile_BackGround[0] , strBuff );
 			p = GetConfigWord( strBuff , p );
-			lstrcpy( Config->szFile_BackGround[1] , strBuff );
+			Priston::Text::Copy( Config->szFile_BackGround[1] , strBuff );
 			break;
 
 		case 4:
 			//"*메뉴화면",
 			p = GetConfigWord( strBuff , p );
-			lstrcpy( Config->szFile_Menu , strBuff );
+			Priston::Text::Copy( Config->szFile_Menu , strBuff );
 			break;
 
 		case 5:
 #ifdef _WINMODE_DEBUG
 			//"*주인공",
 			p = GetConfigWord( strBuff , p );
-			lstrcpy( Config->szFile_Player , strBuff );
+			Priston::Text::Copy( Config->szFile_Player , strBuff );
 			p = GetConfigWord( strBuff , p );
 			Config->Posi_Player.x = (int)(atof(strBuff) * fONE);
 			p = GetConfigWord( strBuff , p );
@@ -2839,7 +2841,7 @@ smCONFIG *smConfigDecode( char *iniFile  )
 #ifdef _WINMODE_DEBUG
 			//"*나쁜놈",
 			p = GetConfigWord( strBuff , p );
-			lstrcpy( Config->szFile_Enemy , strBuff );
+			Priston::Text::Copy( Config->szFile_Enemy , strBuff );
 			p = GetConfigWord( strBuff , p );
 			Config->Posi_Enemy.x = (int)(atof(strBuff) * fONE);
 			p = GetConfigWord( strBuff , p );
@@ -2850,7 +2852,7 @@ smCONFIG *smConfigDecode( char *iniFile  )
 		case 7:
 			//"*지형모델",
 			p = GetConfigWord( strBuff , p );
-			lstrcpy( Config->szFile_Stage , strBuff );
+			Priston::Text::Copy( Config->szFile_Stage , strBuff );
 
 			p = GetConfigWord( strBuff , p );
 			if ( strBuff[0] )
@@ -2869,7 +2871,7 @@ smCONFIG *smConfigDecode( char *iniFile  )
 			p = GetConfigWord( strBuff, p );
 			if( Config->StageObjCnt < FIELD_STAGE_OBJ_MAX )
 			{
-				lstrcpy( Config->szFile_StageObject[ Config->StageObjCnt ], strBuff );
+				Priston::Text::Copy( Config->szFile_StageObject[ Config->StageObjCnt ], strBuff );
 				Config->IsStageAniObject[ Config->StageObjCnt ] = 0;
 				Config->StageObjCnt++;
 			}
@@ -2950,7 +2952,7 @@ smCONFIG *smConfigDecode( char *iniFile  )
 		case 12:
 			//"*서버주소",
 			p = GetConfigWord( strBuff , p );
-			lstrcpy( Config->szServerIP , strBuff );
+			Priston::Text::Copy( Config->szServerIP , strBuff );
 			break;
 
 		case 13:
@@ -2995,7 +2997,7 @@ smCONFIG *smConfigDecode( char *iniFile  )
 		case 16:
 			//"*데이타서버주소",
 			p = GetConfigWord( strBuff , p );
-			lstrcpy( Config->szDataServerIP , strBuff );
+			Priston::Text::Copy( Config->szDataServerIP , strBuff );
 			break;
 
 		case 17:
@@ -3007,7 +3009,7 @@ smCONFIG *smConfigDecode( char *iniFile  )
 		case 18:
 			//"*캐릭터서버주소",
 			p = GetConfigWord( strBuff , p );
-			lstrcpy( Config->szUserServerIP , strBuff );
+			Priston::Text::Copy( Config->szUserServerIP , strBuff );
 			break;
 		case 19:
 			//"*캐릭터서버포트",
@@ -3023,7 +3025,7 @@ smCONFIG *smConfigDecode( char *iniFile  )
 			p = GetConfigWord( strBuff, p );
 			if( Config->StageObjCnt < FIELD_STAGE_OBJ_MAX )
 			{
-				lstrcpy( Config->szFile_StageObject[ Config->StageObjCnt ], strBuff );
+				Priston::Text::Copy( Config->szFile_StageObject[ Config->StageObjCnt ], strBuff );
 				Config->IsStageAniObject[ Config->StageObjCnt ] = 1;
 				Config->StageObjCnt++;
 			}
@@ -3133,7 +3135,7 @@ int	ReadShotcutMessage( char *szFileName )
 
 		cnt = Count;
 		if ( Count==10 ) cnt = 0;
-		lstrcpy( szShotCutMessage[cnt] , line );
+		Priston::Text::Copy( szShotCutMessage[cnt] , line );
 
 		Count++;
 		if ( Count>10 ) break;
@@ -3198,7 +3200,7 @@ int DecodeItemInfo( char *szItemFile , sDEF_ITEMINFO *lpDefItem  )
 		if ( lstrcmp( decode , "*이름" )==0 ) {
 			pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);	//단어 찾기
 
-			lstrcpy( lpItem->ItemName , strBuff );
+			Priston::Text::Copy( lpItem->ItemName , strBuff );
 			NextFlag = TRUE;
 		}
 
@@ -3785,7 +3787,7 @@ int DecodeItemInfo( char *szItemFile , sDEF_ITEMINFO *lpDefItem  )
 
 			char szNextFile[128];
 			GetDirectoryFromFile( szItemFile , szNextFile );
-			lstrcat( szNextFile , strBuff );
+			Priston::Text::Append( szNextFile , strBuff );
 			NextFlag = TRUE;
 			fclose(fp);
 
@@ -4216,7 +4218,7 @@ int smCharDecode( char *szCharFile , smCHAR_INFO *lpCharInfo , smCHAR_MONSTER_IN
 	int		ItemCodeCnt;
 
 
-	lstrcpy( szFile , szCharFile );
+	Priston::Text::Copy( szFile , szCharFile );
 
 	fp = fopen( szFile , "rb" );
 	if ( fp==NULL ) return FALSE;
@@ -4252,7 +4254,7 @@ int smCharDecode( char *szCharFile , smCHAR_INFO *lpCharInfo , smCHAR_MONSTER_IN
 		if ( lstrcmp( decode , "*이름" )==0 ) {
 			pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);	//단어 찾기
 
-			lstrcpy( lpCharInfo->szName , strBuff );
+			Priston::Text::Copy( lpCharInfo->szName , strBuff );
 			NextFlag = TRUE;
 		}
 
@@ -4264,9 +4266,9 @@ int smCharDecode( char *szCharFile , smCHAR_INFO *lpCharInfo , smCHAR_MONSTER_IN
 				if ( strBuff[0] && rank>=EnglishNameRank ) {
 					EnglishNameRank = rank;
 					if ( lpMonInfo )
-						lstrcpy( lpMonInfo->szName , strBuff );
+						Priston::Text::Copy( lpMonInfo->szName , strBuff );
 					else
-						lstrcpy( lpCharInfo->szName , strBuff );
+						Priston::Text::Copy( lpCharInfo->szName , strBuff );
 				}
 				NextFlag = TRUE;
 			}
@@ -4278,7 +4280,7 @@ int smCharDecode( char *szCharFile , smCHAR_INFO *lpCharInfo , smCHAR_MONSTER_IN
 
 			//lstrcpy( lpCharInfo->szModelName, szDirecotry );
 			//lstrcat( lpCharInfo->szModelName, strBuff );
-			lstrcpy( lpCharInfo->szModelName, strBuff );
+			Priston::Text::Copy( lpCharInfo->szModelName, strBuff );
 			NextFlag = TRUE;
 		}
 
@@ -5108,7 +5110,7 @@ int smCharDecode( char *szCharFile , smCHAR_INFO *lpCharInfo , smCHAR_MONSTER_IN
 
 			char szNextFile[128];
 			GetDirectoryFromFile( szFile , szNextFile );
-			lstrcat( szNextFile , strBuff );
+			Priston::Text::Append( szNextFile , strBuff );
 			NextFlag = TRUE;
 			fclose(fp);
 
@@ -6572,7 +6574,7 @@ int	Open_SODConfig( char *szFileName , void *lphCoreMonster , int *SodTax , char
 		if ( !NextFlag && lstrcmpi( decode , "*BELATRA_TEXT" )==0 ) {
 
 			pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);
-			lstrcpy( m_szSodText , strBuff );
+			Priston::Text::Copy( m_szSodText , strBuff );
 
 			NextFlag = TRUE;
 		}
@@ -6591,27 +6593,27 @@ int	Open_SODConfig( char *szFileName , void *lphCoreMonster , int *SodTax , char
 		if ( !NextFlag && lstrcmpi( decode , "*BELATRA_MONSTER" )==0 ) {
 			if ( hcRoundCount<rsHARDCORE_COUNT_END ) {
 				pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);		//1st 몬스터
-				lstrcpy( hcMonster[hcRoundCount].hCoreMonster1.szName , strBuff );
+				Priston::Text::Copy( hcMonster[hcRoundCount].hCoreMonster1.szName , strBuff );
 				p=GetConfigWord(strBuff,p);
 				hcMonster[hcRoundCount].hCoreMonster1.perCount = atoi(strBuff);
 
 				pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);		//2nd 몬스터
-				lstrcpy( hcMonster[hcRoundCount].hCoreMonster2.szName , strBuff );
+				Priston::Text::Copy( hcMonster[hcRoundCount].hCoreMonster2.szName , strBuff );
 				p=GetConfigWord(strBuff,p);
 				hcMonster[hcRoundCount].hCoreMonster2.perCount = atoi(strBuff);
 
 				pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);		//3rd 몬스터
-				lstrcpy( hcMonster[hcRoundCount].hCoreMonster3.szName , strBuff );
+				Priston::Text::Copy( hcMonster[hcRoundCount].hCoreMonster3.szName , strBuff );
 				p=GetConfigWord(strBuff,p);
 				hcMonster[hcRoundCount].hCoreMonster3.perCount = atoi(strBuff);
 
 				pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);		//4th 몬스터
-				lstrcpy( hcMonster[hcRoundCount].hCoreMonster4.szName , strBuff );
+				Priston::Text::Copy( hcMonster[hcRoundCount].hCoreMonster4.szName , strBuff );
 				p=GetConfigWord(strBuff,p);
 				hcMonster[hcRoundCount].hCoreMonster4.perCount = atoi(strBuff);
 
 				pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);		//보스 몬스터
-				lstrcpy( hcMonster[hcRoundCount].hCoreMonsterBoss.szName , strBuff );
+				Priston::Text::Copy( hcMonster[hcRoundCount].hCoreMonsterBoss.szName , strBuff );
 				hcMonster[hcRoundCount].hCoreMonsterBoss.perCount = 0;
 
 				p=GetConfigWord(strBuff,p);														//출현제한수

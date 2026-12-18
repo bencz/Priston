@@ -59,7 +59,7 @@ public:
 	void ReadToFile(char *file,int count);
 	void ReadToImage(char *file,int count);
 	void MakeDirectory();	
-	BOOL CheckWhere(char *MarkNum);
+
 	inline BOOL GetFlag(){return bFlag;}
 	void ParsingData(char* cmd, char* data, char* save);
 	int readFILE_ClanInfo(DWORD clanNum);

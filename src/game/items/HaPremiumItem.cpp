@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 /*----------------------------------------------------------------------------*
 *	파일명 :  haPremiumItemItem.h	
 *	하는일 :  프리미엄 아이템 서비스관련  
@@ -1512,7 +1514,7 @@ int cHaPremiumItem::SetUpKeepItem(int kind,DWORD dwTime,bool visible,char* id, i
 			UpKeepItem[i].Alphakind      = 0;
 			UpKeepItem[i].Per	         = Percent;	//퍼센트 옵션을 찍기위해 추가 
 			
-			strcpy(UpKeepItem[i].Id,id);
+			Priston::Text::Copy(UpKeepItem[i].Id,id);
 			haCastleSkillUseFlag = 1;
 			return TRUE;
 		}
@@ -1622,40 +1624,40 @@ int cHaPremiumItem::DrawText()
 				SetTextColor( hdc, RGB(50,250,50) ); 
 				switch(UpKeepItem[i].TGAImageNumber){
 					case nsPremiumItem::THIRD_EYES:   ///써드 아이즈
-						wsprintf(strBuff,UpKeepItemDoc[1],UpKeepItem[i].Per,"%");						
+						std::snprintf(strBuff, Priston::Text::Capacity(strBuff),UpKeepItemDoc[1],UpKeepItem[i].Per,"%");						
 					break;
 					case nsPremiumItem::EXPUP_POTION: ///경험치 증가 포션
-						wsprintf(strBuff,UpKeepItemDoc[2],UpKeepItem[i].Per,"%");						
+						std::snprintf(strBuff, Priston::Text::Capacity(strBuff),UpKeepItemDoc[2],UpKeepItem[i].Per,"%");						
 					break;
 					case nsPremiumItem::VAMPIRIC_CUS:
-						wsprintf(strBuff,UpKeepItemDoc[4]);						
+						std::snprintf(strBuff, Priston::Text::Capacity(strBuff),UpKeepItemDoc[4]);						
 					break;
 					case nsPremiumItem::MANA_RECHAR_P:
-						wsprintf(strBuff,UpKeepItemDoc[5]);						
+						std::snprintf(strBuff, Priston::Text::Capacity(strBuff),UpKeepItemDoc[5]);						
 					break;
 					case nsPremiumItem::MIGHT_OF_AWELL:	// pluto 마이트 오브 아웰
-						wsprintf( strBuff, UpKeepItemDoc[6], UpKeepItem[i].Per );
+						std::snprintf( strBuff, Priston::Text::Capacity(strBuff), UpKeepItemDoc[6], UpKeepItem[i].Per );
 						break;
 					case nsPremiumItem::MANA_REDUCE_P:		// pluto 마나 리듀스 포션
-						wsprintf( strBuff, UpKeepItemDoc[7], UpKeepItem[i].Per, "%" );
+						std::snprintf( strBuff, Priston::Text::Capacity(strBuff), UpKeepItemDoc[7], UpKeepItem[i].Per, "%" );
 						break;
 					case nsPremiumItem::HELP_PET_TERRY:		// 박재원 - 빌링 도우미 펫 추가
-						wsprintf( strBuff, UpKeepItemDoc[8]);
+						std::snprintf( strBuff, Priston::Text::Capacity(strBuff), UpKeepItemDoc[8]);
 						break;
 					case nsPremiumItem::HELP_PET_NEPSYS:		// 박재원 - 빌링 도우미 펫 추가
-						wsprintf( strBuff, UpKeepItemDoc[9]);
+						std::snprintf( strBuff, Priston::Text::Capacity(strBuff), UpKeepItemDoc[9]);
 						break;
 					case nsPremiumItem::HELP_PET_IO:		// 박재원 - 빌링 도우미 펫 추가
-						wsprintf( strBuff, UpKeepItemDoc[10]);
+						std::snprintf( strBuff, Priston::Text::Capacity(strBuff), UpKeepItemDoc[10]);
 						break;
 					case nsPremiumItem::HELP_PET_MUTE:		// 박재원 - 빌링 도우미 펫 추가
-						wsprintf( strBuff, UpKeepItemDoc[11]);
+						std::snprintf( strBuff, Priston::Text::Capacity(strBuff), UpKeepItemDoc[11]);
 						break;
 					case nsPremiumItem::VAMPIRIC_CUS_EX:		// 장별 - 뱀피릭 커스핏 EX
-						wsprintf(strBuff,UpKeepItemDoc[12]);						
+						std::snprintf(strBuff, Priston::Text::Capacity(strBuff),UpKeepItemDoc[12]);						
 					break;
 					case nsPremiumItem::STAMINA_REDUCE_P:		// 박재원 - 근력 리듀스 포션
-						wsprintf( strBuff, UpKeepItemDoc[13], UpKeepItem[i].Per, "%" );
+						std::snprintf( strBuff, Priston::Text::Capacity(strBuff), UpKeepItemDoc[13], UpKeepItem[i].Per, "%" );
 					break;
 					
 				
@@ -1668,9 +1670,9 @@ int cHaPremiumItem::DrawText()
 				int min = ((UpKeepItem[i].IconTime[1] - UpKeepItem[i].IconTime[0]) / 60) % 60;
 				int sec = (UpKeepItem[i].IconTime[1] - UpKeepItem[i].IconTime[0]) % 60;
 
-				wsprintf(strBuff, UpKeepItemDoc[0], hour, min, sec);
+				std::snprintf(strBuff, Priston::Text::Capacity(strBuff), UpKeepItemDoc[0], hour, min, sec);
 #else
-				wsprintf(strBuff,UpKeepItemDoc[0],(UpKeepItem[i].IconTime[1]-UpKeepItem[i].IconTime[0])/60);
+				std::snprintf(strBuff, Priston::Text::Capacity(strBuff),UpKeepItemDoc[0],(UpKeepItem[i].IconTime[1]-UpKeepItem[i].IconTime[0])/60);
 #endif
 				dsTextLineOut(hdc,UpKeepItem[i].PosiX+50,UpKeepItem[i].PosiY+20+46,strBuff,lstrlen(strBuff));
 

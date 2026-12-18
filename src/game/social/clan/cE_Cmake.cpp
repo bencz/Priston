@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 #define CE_CMAKE_CPP
 
 #include <windows.h>
@@ -189,7 +191,7 @@ void CLANEntity_make::Main()
 				C_menuN2=0;
 				
 				//ygy : 꼭 살릴것
-				wsprintf(szErrorMsg,"%s (1)", clanszError_Msg.szMsg);
+				std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (1)", clanszError_Msg.szMsg);
 				C_menuN = CLAN_ERROR;
 				cClanReport.InitMsg(szErrorMsg);
 				cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
@@ -198,7 +200,7 @@ void CLANEntity_make::Main()
 			case ISAO_ERR_TCP_CONNECT:
 				WebDB.Suspend();
 				//ygy : 꼭 살릴것
-				wsprintf(szErrorMsg,"%s (0)", clanszError_Msg.szMsg);
+				std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (0)", clanszError_Msg.szMsg);
 				C_menuN = CLAN_ERROR;
 				cClanReport.InitMsg(szErrorMsg);
 				cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
@@ -210,7 +212,7 @@ void CLANEntity_make::Main()
 					WebDB.Suspend();
 					C_menuN2=0;
 					//ygy : 꼭 살릴것
-					wsprintf(szErrorMsg,"%s (2)", clanszError_Msg.szMsg);
+					std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (2)", clanszError_Msg.szMsg);
 					C_menuN = CLAN_ERROR;
 					cClanReport.InitMsg(szErrorMsg);
 					cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
@@ -456,7 +458,7 @@ void CLANEntity_make::Main()
 				WebDB.Suspend(); 
 				C_menuN2=0;
 
-				wsprintf(szErrorMsg,"%s (3)", clanszError_Msg.szMsg);
+				std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (3)", clanszError_Msg.szMsg);
 				C_menuN = CLAN_ERROR;
 				cClanReport.InitMsg(szErrorMsg);				
 				cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
@@ -465,7 +467,7 @@ void CLANEntity_make::Main()
 				break;
 			case ISAO_ERR_TCP_CONNECT:
 				WebDB.Suspend();
-				wsprintf(szErrorMsg,"%s (4)", clanszError_Msg.szMsg);
+				std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (4)", clanszError_Msg.szMsg);
 
 				C_menuN = CLAN_ERROR;
 				cClanReport.InitMsg(szErrorMsg);
@@ -477,7 +479,7 @@ void CLANEntity_make::Main()
 				if(ANSdata.getReturnValue() != -1) {		//전혀엉뚱한 답이 와서 에러가 났다.
 					WebDB.Suspend();
 					C_menuN2=0;
-					wsprintf(szErrorMsg,"%s (5)", clanszError_Msg.szMsg);
+					std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (5)", clanszError_Msg.szMsg);
 					C_menuN = CLAN_ERROR;
 					cClanReport.InitMsg(szErrorMsg);
 					cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
@@ -663,7 +665,7 @@ keydownenter:
 				//wsprintf(szErrorMsg, szTranzationError);
 				
 				C_menuN = CLAN_ERROR;
-				wsprintf(szErrorMsg,"%s (6)", clanszError_Msg.szMsg);
+				std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (6)", clanszError_Msg.szMsg);
 				cClanReport.InitMsg(szErrorMsg);
 				cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 				//menuInit(C_menuN);
@@ -720,7 +722,7 @@ keydownenter:
 				WebDB.Suspend();
 				C_menuN2=0;
 				//ygy : 꼭 살릴것
-				wsprintf(szErrorMsg,"%s (7)", clanszError_Msg.szMsg);
+				std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (7)", clanszError_Msg.szMsg);
 				cClanReport.InitMsg(szErrorMsg);
 				C_menuN = CLAN_ERROR;
 				cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
@@ -732,7 +734,7 @@ keydownenter:
 				//ygy : 꼭 살릴것
 				//wsprintf(szErrorMsg, szClanNameError);
 				C_menuN = CLAN_ERROR;
-				wsprintf(szErrorMsg,"%s (8)", clanszError_Msg.szMsg);
+				std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (8)", clanszError_Msg.szMsg);
 				cClanReport.InitMsg(szErrorMsg);
 				cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 				//menuInit(C_menuN);
@@ -744,7 +746,7 @@ keydownenter:
 				C_menuN2=0;
 				
 				C_menuN = CLAN_ERROR;
-				wsprintf(szErrorMsg,"%s (9)", clanszError_Msg.szMsg);
+				std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (9)", clanszError_Msg.szMsg);
 				cClanReport.InitMsg(szErrorMsg);
 				cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 				CLAN_ERROR_ret=CLAN_AllEnd;		//에러메뉴보여준후 다시 돌아갈곳.
@@ -752,7 +754,7 @@ keydownenter:
 			case ISAO_ERR_TCP_CONNECT:
 				WebDB.Suspend();				
 				C_menuN = CLAN_ERROR;
-				wsprintf(szErrorMsg,"%s (10)", clanszError_Msg.szMsg);
+				std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (10)", clanszError_Msg.szMsg);
 				cClanReport.InitMsg(szErrorMsg);
 				cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 				
@@ -762,7 +764,7 @@ keydownenter:
 					WebDB.Suspend();
 					C_menuN2=0;					
 					C_menuN = CLAN_ERROR;
-					wsprintf(szErrorMsg,"%s (11)", clanszError_Msg.szMsg);
+					std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (11)", clanszError_Msg.szMsg);
 					cClanReport.InitMsg(szErrorMsg);
 					cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 					CLAN_ERROR_ret=CLAN_AllEnd;		//에러메뉴보여준후 다시 돌아갈곳.
@@ -964,9 +966,9 @@ keydownenter:
 				WebDB.Suspend();
 				//wsprintf(szFile,"image\\clanDATA\\%s.%s",cldata.name,cldata.ClanMark);
 				server = cldata.ClanMark[0];
-				strcpy(UniqueClanMark,&cldata.ClanMark[3]);
-				wsprintf(szFile,"%s\\%s\\%c_%s.%s",SAVE_DIR,szConnServerName,server,UniqueClanMark,SAVE_EXE );
-				wsprintf(szFile2,"%s\\%s\\%c_%s_16.%s",SAVE_DIR,szConnServerName,server,UniqueClanMark,SAVE_EXE);
+				Priston::Text::Copy(UniqueClanMark,&cldata.ClanMark[3]);
+				std::snprintf(szFile, Priston::Text::Capacity(szFile),"%s\\%s\\%c_%s.%s",SAVE_DIR,szConnServerName,server,UniqueClanMark,SAVE_EXE );
+				std::snprintf(szFile2, Priston::Text::Capacity(szFile2),"%s\\%s\\%c_%s_16.%s",SAVE_DIR,szConnServerName,server,UniqueClanMark,SAVE_EXE);
 				#ifdef  USE_PROSTONTALE
 				if(cldata.hClanMark16) {
 					cldata.hClanMark16->Release();
@@ -1025,7 +1027,7 @@ keydownenter:
 			case 2://클랜 마크 읽기 실패
 				WebDB.Suspend();
 				C_menuN = CLAN_ERROR;				//클랜결성못하니 돌아가라고 하는메뉴로 간다.
-				wsprintf(szErrorMsg,"%s (65)", clanszError_Msg.szMsg);
+				std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (65)", clanszError_Msg.szMsg);
 				cClanReport.InitMsg(szErrorMsg);		
 				cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 				
@@ -1042,7 +1044,7 @@ keydownenter:
 				//wsprintf(szErrorMsg,"%s (15)",szError_Msg);
 				C_menuN = CLAN_ERROR;
 
-				wsprintf(szErrorMsg,"%s (66)", clanszError_Msg.szMsg);
+				std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (66)", clanszError_Msg.szMsg);
 				cClanReport.InitMsg(szErrorMsg);		
 				cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 
@@ -1760,7 +1762,7 @@ int i =0,nIconCount=0;
 		if(menuMouseOver[0]>0) DrawSprite(menuPos[0].left,menuPos[0].top, hOk_Yellow,  0, 0, 32, 16, 1);
 		else	DrawSprite(menuPos[0].left,menuPos[0].top, hOk_Gray,  0, 0, 32, 16, 1);
 		
-		wsprintf(szDrawMenuMsg,clanMoneyErrorMsg.szMsg,g_ClanMakeMoney);
+		std::snprintf(szDrawMenuMsg, Priston::Text::Capacity(szDrawMenuMsg),clanMoneyErrorMsg.szMsg,g_ClanMakeMoney);
 		Draw_C_Text(szDrawMenuMsg, menuPos[1].left, menuPos[1].top);		
 		break;
 	case CLAN_isCheckClanJang_Result:
@@ -1794,7 +1796,7 @@ int i =0,nIconCount=0;
 		if(menuMouseOver[1]>0)	DrawSprite(menuPos[1].left,menuPos[1].top, hCancel_Yellow,  0, 0, 32, 16, 1);
 		else					DrawSprite(menuPos[1].left,menuPos[1].top, hCancel_Gray,  0, 0, 32, 16, 1);
 
-		wsprintf(szDrawMenuMsg,clanMake2.szMsg,g_ClanMakeMoney);
+		std::snprintf(szDrawMenuMsg, Priston::Text::Capacity(szDrawMenuMsg),clanMake2.szMsg,g_ClanMakeMoney);
 		Draw_C_Text(szDrawMenuMsg, menuPos[2].left, menuPos[2].top);
 		break;
 
@@ -1852,7 +1854,7 @@ int i =0,nIconCount=0;
 		else					DrawSprite(menuPos[0].left,menuPos[0].top, hOk_Gray,  0, 0, 32, 16, 1);
 		if(menuMouseOver[3]>0)	DrawSprite(menuPos[3].left,menuPos[3].top, hCancel_Yellow,  0, 0, 32, 16, 1);
 		else					DrawSprite(menuPos[3].left,menuPos[3].top, hCancel_Gray,  0, 0, 32, 16, 1);
-		wsprintf(szDrawMenuMsg,clanMake5.szMsg,cldata.name);
+		std::snprintf(szDrawMenuMsg, Priston::Text::Capacity(szDrawMenuMsg),clanMake5.szMsg,cldata.name);
 		Draw_C_Text(szDrawMenuMsg,menuPos[1].left, menuPos[1].top);
 	
 		break;
@@ -2094,7 +2096,7 @@ int i =0,nIconCount=0;
 			BitBlt(destdc,menuPos[1].left,menuPos[1].top,menuPos[1].right,menuPos[1].bottom,sorDC,0,0,SRCCOPY);
 		}
 
-		wsprintf(string,"%s",szMsg1 );
+		std::snprintf(string, Priston::Text::Capacity(string),"%s",szMsg1 );
 		rect.left = menuPos[2].left;
 		rect.top  = menuPos[2].top;
 		rect.right = menuPos[2].right;
@@ -2175,7 +2177,7 @@ int i =0,nIconCount=0;
 			BitBlt(destdc,menuPos[1].left,menuPos[1].top,menuPos[1].right,menuPos[1].bottom,sorDC,0,0,SRCCOPY);
 		}
 		
-		wsprintf(string,"%s",szMsg2 );
+		std::snprintf(string, Priston::Text::Capacity(string),"%s",szMsg2 );
 		rect.left = menuPos[2].left;
 		rect.top  = menuPos[2].top;
 		rect.right = menuPos[2].right;
@@ -2253,7 +2255,7 @@ int i =0,nIconCount=0;
 		
 		BitBlt(destdc,menuPos[4].left,menuPos[4].top,menuPos[4].right,menuPos[4].bottom,sorDC,0,0,SRCCOPY);
 
-		wsprintf(string,"%s",szMsg3 );
+		std::snprintf(string, Priston::Text::Capacity(string),"%s",szMsg3 );
 		
 		//Draw_Text(menuPos[2].left,menuPos[2].top,string);
 		Text_Out(destdc,menuPos[2].left,menuPos[2].top,string);
@@ -2470,7 +2472,7 @@ int i =0,nIconCount=0;
 		}
 			
 		
-		wsprintf(szDrawMenuMsg,clanMake5.szMsg,cldata.name);		
+		std::snprintf(szDrawMenuMsg, Priston::Text::Capacity(szDrawMenuMsg),clanMake5.szMsg,cldata.name);		
 		//Draw_Text(menuPos[1].left,menuPos[1].top,szDrawMenuMsg);
 		Text_Out(destdc,menuPos[1].left,menuPos[1].top,szDrawMenuMsg);
 
@@ -2555,7 +2557,7 @@ int i =0,nIconCount=0;
 		}
 			
 		
-		wsprintf(string,"%s",szMsg254 );
+		std::snprintf(string, Priston::Text::Capacity(string),"%s",szMsg254 );
 		
 		//Draw_Text(menuPos[1].left,menuPos[1].top,string);
 		Text_Out(destdc,menuPos[1].left,menuPos[1].top,clanMsg254.szMsg);

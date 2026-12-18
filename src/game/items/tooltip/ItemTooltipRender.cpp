@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 #include "app/sinLinkHeader.h"
 #include "Language/language.h"
 
@@ -230,8 +232,8 @@ int cITEM::DrawItemText() //?????? ???? ????
 
 	int  TempLen3 = 0; //???¥ë??????? ?????¡Æ??? ?????
 
-	lstrcpy( szInfoBuffBack , tooltip_.leftText ); 
-	lstrcpy( szInfoBuff2Back , tooltip_.rightText );
+	Priston::Text::Copy( szInfoBuffBack , tooltip_.leftText ); 
+	Priston::Text::Copy( szInfoBuff2Back , tooltip_.rightText );
 
 	for( i = 0 ; i < len ; i++){
 		for( j=0 ; j < len2 ; j++){
@@ -266,8 +268,8 @@ int cITEM::DrawItemText() //?????? ???? ????
 //???
 					char	test[1024];
   					ZeroMemory(test,sizeof(char)*1024);
-					strcat(test,pItemInfo[Count]);
-					strcat(test,pItemInfo2[Count]);
+					Priston::Text::Append(test,pItemInfo[Count]);
+					Priston::Text::Append(test,pItemInfo2[Count]);
 
 					SIZE sizecheck;
 					GetTextExtentPoint32(hdc,test,lstrlen(test),&sizecheck);
@@ -316,7 +318,7 @@ int cITEM::DrawItemText() //?????? ???? ????
 						SetTextColor( hdc, RGB(0,0,0) ); //????¢® ?????? 
 						SelectObject( hdc, sinFont);
 						SetBkMode( hdc, TRANSPARENT );
-						wsprintf(szAgingNum,"+%d",tooltip_.agingLevel4);
+						std::snprintf(szAgingNum, Priston::Text::Capacity(szAgingNum),"+%d",tooltip_.agingLevel4);
 						if(tooltip_.agingLevel4 <10)
 							dsTextLineOut(hdc,tooltip_.boxPosition.x+(tooltip_.boxSize.x*16)/2-8,tooltip_.boxPosition.y+34, szAgingNum , lstrlen(szAgingNum));
 						else

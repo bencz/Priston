@@ -303,14 +303,14 @@ static int GetUserCode( char *szName )
 
 
 //우편함 파일 경로 구하기
-int GetPostBoxFile( char *szID , char *szFileName )
+int GetPostBoxFile( char *szID , char *szFileName , std::size_t size )
 {
 
 	if ( szID[4]==0 && szID[3]>='0' && szID[3]<='9' && (
 		((szID[0]=='c' || szID[0]=='C') && (szID[1]=='o' || szID[1]=='O') && (szID[2]=='m' || szID[2]=='M')) || 
 		((szID[0]=='l' || szID[0]=='L') && (szID[1]=='p' || szID[1]=='P') && (szID[2]=='t' || szID[2]=='T')) ) 
 		) {
- 		wsprintf( szFileName , "%s\\%d\\＃%s.dat" , szPostBoxDir , GetUserCode(szID) , szID );
+ 		std::snprintf( szFileName , size , "%s\\%d\\＃%s.dat" , szPostBoxDir , GetUserCode(szID) , szID );
 		return TRUE;
 	}
 
@@ -318,17 +318,21 @@ int GetPostBoxFile( char *szID , char *szFileName )
 		((szID[0]=='p' || szID[0]=='P') && (szID[1]=='r' || szID[1]=='R') && (szID[2]=='n' || szID[2]=='N')) ||
 		((szID[0]=='c' || szID[0]=='C') && (szID[1]=='o' || szID[1]=='O') && (szID[2]=='n' || szID[2]=='N')) 
 		) {
- 		wsprintf( szFileName , "%s\\%d\\＃%s.dat" , szPostBoxDir , GetUserCode(szID) , szID );
+ 		std::snprintf( szFileName , size , "%s\\%d\\＃%s.dat" , szPostBoxDir , GetUserCode(szID) , szID );
 		return TRUE;
 	}
 
-	wsprintf( szFileName , "%s\\%d\\%s.dat" , szPostBoxDir , GetUserCode(szID) , szID );
+	std::snprintf( szFileName , size , "%s\\%d\\%s.dat" , szPostBoxDir , GetUserCode(szID) , szID );
 	
 	return TRUE;
 }
+template<std::size_t Size> int GetPostBoxFile( char *szID , char (&szFileName)[Size] )
+{
+	return GetPostBoxFile( szID , szFileName , Size );
+}
 
 
-static int GetUserInfoFile( char *szID , char *szFileName )
+static int GetUserInfoFile( char *szID , char *szFileName , std::size_t size )
 {
 	//wsprintf( szFileName , "%s\\%s.dat" , szRecordUserInfoDir , szID );
 
@@ -336,7 +340,7 @@ static int GetUserInfoFile( char *szID , char *szFileName )
 		((szID[0]=='c' || szID[0]=='C') && (szID[1]=='o' || szID[1]=='O') && (szID[2]=='m' || szID[2]=='M')) || 
 		((szID[0]=='l' || szID[0]=='L') && (szID[1]=='p' || szID[1]=='P') && (szID[2]=='t' || szID[2]=='T')) ) 
 		) {
- 		wsprintf( szFileName , "DataServer\\%s\\%d\\＃%s.dat" , szRecordUserInfoDir , GetUserCode(szID) , szID );
+ 		std::snprintf( szFileName , size , "DataServer\\%s\\%d\\＃%s.dat" , szRecordUserInfoDir , GetUserCode(szID) , szID );
 		return TRUE;
 	}
 
@@ -344,24 +348,28 @@ static int GetUserInfoFile( char *szID , char *szFileName )
 		((szID[0]=='p' || szID[0]=='P') && (szID[1]=='r' || szID[1]=='R') && (szID[2]=='n' || szID[2]=='N')) ||
 		((szID[0]=='c' || szID[0]=='C') && (szID[1]=='o' || szID[1]=='O') && (szID[2]=='n' || szID[2]=='N')) 
 		) {
- 		wsprintf( szFileName , "DataServer\\%s\\%d\\＃%s.dat" , szRecordUserInfoDir , GetUserCode(szID) , szID );
+ 		std::snprintf( szFileName , size , "DataServer\\%s\\%d\\＃%s.dat" , szRecordUserInfoDir , GetUserCode(szID) , szID );
 		return TRUE;
 	}
 
-	wsprintf( szFileName , "DataServer\\%s\\%d\\%s.dat" , szRecordUserInfoDir , GetUserCode(szID) , szID );
+	std::snprintf( szFileName , size , "DataServer\\%s\\%d\\%s.dat" , szRecordUserInfoDir , GetUserCode(szID) , szID );
 	
 	return TRUE;
 }
+template<std::size_t Size> static int GetUserInfoFile( char *szID , char (&szFileName)[Size] )
+{
+	return GetUserInfoFile( szID , szFileName , Size );
+}
 
-int GetUserDataFile( char *szName , char *szFileName )
+int GetUserDataFile( char *szName , char *szFileName , std::size_t size )
 {
 	//wsprintf( szFileName , "%s\\%s.dat" , szRecordUserDataDir , szName );
-	wsprintf( szFileName , "DataServer\\%s\\%d\\%s.dat" , szRecordUserDataDir , GetUserCode(szName) , szName );
+	std::snprintf( szFileName , size , "DataServer\\%s\\%d\\%s.dat" , szRecordUserDataDir , GetUserCode(szName) , szName );
 
 	return TRUE;
 }
 
-int GetTT_ServerPath( char *szServerID , char *szTTServerPath )
+int GetTT_ServerPath( char *szServerID , char *szTTServerPath , std::size_t size )
 {
 	int cnt;
 
@@ -369,22 +377,26 @@ int GetTT_ServerPath( char *szServerID , char *szTTServerPath )
 
 	for(cnt=0;cnt<rsServerConfig.TT_DataServer_Count;cnt++) {
 		if ( lstrcmpi( szServerID , rsServerConfig.TT_DataServer[cnt].szServerID )==0 ) {
-			lstrcpy( szTTServerPath , rsServerConfig.TT_DataServer[cnt].szServerPath );
+			Priston::Text::CopyBounded( szTTServerPath , size , rsServerConfig.TT_DataServer[cnt].szServerPath );
 			return TRUE;
 		}
 	}
 
 	return FALSE;
 }
+template<std::size_t Size> int GetTT_ServerPath( char *szServerID , char (&szTTServerPath)[Size] )
+{
+	return GetTT_ServerPath( szServerID , szTTServerPath , Size );
+}
 
 
-int GetRealID( char *szID , char *szRealID )
+int GetRealID( char *szID , char *szRealID , std::size_t size )
 {
 
 	int cnt,len;
 
 	len = lstrlen( szID );
-	lstrcpy( szRealID , szID );
+	Priston::Text::CopyBounded( szRealID , size , szID );
 	for(cnt=len-1;cnt>=0;cnt--) {
 		if ( szRealID[cnt]=='@' ) {
 			szRealID[cnt] = 0;
@@ -395,9 +407,13 @@ int GetRealID( char *szID , char *szRealID )
 
 	return FALSE;
 }
+template<std::size_t Size> int GetRealID( char *szID , char (&szRealID)[Size] )
+{
+	return GetRealID( szID , szRealID , Size );
+}
 
 //서버ID 구하기
-int SetServerID( char *szID , char *szServerID )
+int SetServerID( char *szID , char *szServerID , std::size_t size )
 {
 	char szFile[64];
 	int cnt,len;
@@ -407,7 +423,7 @@ int SetServerID( char *szID , char *szServerID )
 		len = lstrlen(szFile);
 		for(cnt=len-1;cnt>=0;cnt--) {
 			if ( szFile[cnt]=='@' ) {
-				lstrcpy( szServerID , szFile+cnt+1 );
+				Priston::Text::CopyBounded( szServerID , size , szFile+cnt+1 );
 				szServerID[4] = 0;
 				return TRUE;
 			}
@@ -418,7 +434,7 @@ int SetServerID( char *szID , char *szServerID )
 }
 
 
-static int GetUserInfoFile2( char *szID , char *szFileName , char *szServerID )
+static int GetUserInfoFile2( char *szID , char *szFileName , std::size_t size , char *szServerID )
 {
 	//wsprintf( szFileName , "%s\\%s.dat" , szRecordUserInfoDir , szID );
 	char szTTServerPath[128];
@@ -432,7 +448,7 @@ static int GetUserInfoFile2( char *szID , char *szFileName , char *szServerID )
 		((szID[0]=='c' || szID[0]=='C') && (szID[1]=='o' || szID[1]=='O') && (szID[2]=='m' || szID[2]=='M')) || 
 		((szID[0]=='l' || szID[0]=='L') && (szID[1]=='p' || szID[1]=='P') && (szID[2]=='t' || szID[2]=='T')) ) 
 		) {
- 		wsprintf( szFileName , "%s\\DataServer\\%s\\%d\\＃%s.dat" , szTTServerPath, szRecordUserInfoDir , GetUserCode(szRealID) , szRealID );
+ 		std::snprintf( szFileName , size , "%s\\DataServer\\%s\\%d\\＃%s.dat" , szTTServerPath, szRecordUserInfoDir , GetUserCode(szRealID) , szRealID );
 		return TRUE;
 	}
 
@@ -440,16 +456,20 @@ static int GetUserInfoFile2( char *szID , char *szFileName , char *szServerID )
 		((szID[0]=='p' || szID[0]=='P') && (szID[1]=='r' || szID[1]=='R') && (szID[2]=='n' || szID[2]=='N')) ||
 		((szID[0]=='c' || szID[0]=='C') && (szID[1]=='o' || szID[1]=='O') && (szID[2]=='n' || szID[2]=='N')) 
 		) {
- 		wsprintf( szFileName , "%s\\DataServer\\%s\\%d\\＃%s.dat" , szTTServerPath,szRecordUserInfoDir , GetUserCode(szRealID) , szRealID );
+ 		std::snprintf( szFileName , size , "%s\\DataServer\\%s\\%d\\＃%s.dat" , szTTServerPath,szRecordUserInfoDir , GetUserCode(szRealID) , szRealID );
 		return TRUE;
 	}
 
-	wsprintf( szFileName , "%s\\DataServer\\%s\\%d\\%s.dat" , szTTServerPath , szRecordUserInfoDir , GetUserCode(szRealID) , szRealID );
+	std::snprintf( szFileName , size , "%s\\DataServer\\%s\\%d\\%s.dat" , szTTServerPath , szRecordUserInfoDir , GetUserCode(szRealID) , szRealID );
 	
 	return TRUE;
 }
+template<std::size_t Size> static int GetUserInfoFile2( char *szID , char (&szFileName)[Size] , char *szServerID )
+{
+	return GetUserInfoFile2( szID , szFileName , Size , szServerID );
+}
 
-int GetUserDataFile2( char *szName , char *szFileName , char *szServerID )
+int GetUserDataFile2( char *szName , char *szFileName , std::size_t size , char *szServerID )
 {
 	char szTTServerPath[128];
 	GetTT_ServerPath( szServerID , szTTServerPath );
@@ -466,29 +486,41 @@ int GetUserDataFile2( char *szName , char *szFileName , char *szServerID )
 		}
 	}
 */
-	wsprintf( szFileName , "%s\\DataServer\\%s\\%d\\%s.dat" , szTTServerPath, szRecordUserDataDir , GetUserCode(szName) , szName );
+	std::snprintf( szFileName , size , "%s\\DataServer\\%s\\%d\\%s.dat" , szTTServerPath, szRecordUserDataDir , GetUserCode(szName) , szName );
 
 	return TRUE;
 }
-
-
-static int GetDeleteDataFile( char *szName , char *szFileName )
+template<std::size_t Size> int GetUserDataFile2( char *szName , char (&szFileName)[Size] , char *szServerID )
 {
-	wsprintf( szFileName , "DataServer\\%s\\%s.dat" , szRecordDeleteDir , szName );
-
-	return TRUE;
+	return GetUserDataFile2( szName , szFileName , Size , szServerID );
 }
 
 
-static int GetUserDataBackupFile( char *szName , char *szFileName )
+static int GetDeleteDataFile( char *szName , char *szFileName , std::size_t size )
+{
+	std::snprintf( szFileName , size , "DataServer\\%s\\%s.dat" , szRecordDeleteDir , szName );
+
+	return TRUE;
+}
+template<std::size_t Size> static int GetDeleteDataFile( char *szName , char (&szFileName)[Size] )
+{
+	return GetDeleteDataFile( szName , szFileName , Size );
+}
+
+
+static int GetUserDataBackupFile( char *szName , char *szFileName , std::size_t size )
 {
 	//wsprintf( szFileName , "%s\\%s.dat" , szRecordUserBackupDataDir , szName );
-	wsprintf( szFileName , "DataServer\\%s\\%d\\%s.dat" , szRecordUserBackupDataDir , GetUserCode(szName) , szName );
+	std::snprintf( szFileName , size , "DataServer\\%s\\%d\\%s.dat" , szRecordUserBackupDataDir , GetUserCode(szName) , szName );
 
 	return TRUE;
 }
+template<std::size_t Size> static int GetUserDataBackupFile( char *szName , char (&szFileName)[Size] )
+{
+	return GetUserDataBackupFile( szName , szFileName , Size );
+}
 
-static int GetWareHouseFile( char *szName , char *szFileName )
+static int GetWareHouseFile( char *szName , char *szFileName , std::size_t size )
 {
 	//wsprintf( szFileName , "%s\\%s.war" , szRecordWareHouseDir , szName );
 
@@ -498,7 +530,7 @@ static int GetWareHouseFile( char *szName , char *szFileName )
 		((szID[0]=='c' || szID[0]=='C') && (szID[1]=='o' || szID[1]=='O') && (szID[2]=='m' || szID[2]=='M')) || 
 		((szID[0]=='l' || szID[0]=='L') && (szID[1]=='p' || szID[1]=='P') && (szID[2]=='t' || szID[2]=='T')) ) 
 		) {
- 		wsprintf( szFileName , "DataServer\\%s\\%d\\＃%s.dat" , szRecordWareHouseDir , GetUserCode(szID) , szID );
+ 		std::snprintf( szFileName , size , "DataServer\\%s\\%d\\＃%s.dat" , szRecordWareHouseDir , GetUserCode(szID) , szID );
 		return TRUE;
 	}
 
@@ -506,25 +538,33 @@ static int GetWareHouseFile( char *szName , char *szFileName )
 		((szID[0]=='p' || szID[0]=='P') && (szID[1]=='r' || szID[1]=='R') && (szID[2]=='n' || szID[2]=='N')) ||
 		((szID[0]=='c' || szID[0]=='C') && (szID[1]=='o' || szID[1]=='O') && (szID[2]=='n' || szID[2]=='N')) 
 		) {
- 		wsprintf( szFileName , "DataServer\\%s\\%d\\＃%s.dat" , szRecordWareHouseDir , GetUserCode(szID) , szID );
+ 		std::snprintf( szFileName , size , "DataServer\\%s\\%d\\＃%s.dat" , szRecordWareHouseDir , GetUserCode(szID) , szID );
 		return TRUE;
 	}
 
-	wsprintf( szFileName , "DataServer\\%s\\%d\\%s.war" , szRecordWareHouseDir , GetUserCode(szName) , szName );
+	std::snprintf( szFileName , size , "DataServer\\%s\\%d\\%s.war" , szRecordWareHouseDir , GetUserCode(szName) , szName );
 
 	return TRUE;
 }
-
-static int GetUserDataFile_BackupDay( char *szName , char *szFileName , int Day )
+template<std::size_t Size> static int GetWareHouseFile( char *szName , char (&szFileName)[Size] )
 {
-	wsprintf( szFileName , "%s\\%d\\%s\\%d\\%s.dat" , 
+	return GetWareHouseFile( szName , szFileName , Size );
+}
+
+static int GetUserDataFile_BackupDay( char *szName , char *szFileName , std::size_t size , int Day )
+{
+	std::snprintf( szFileName , size , "%s\\%d\\%s\\%d\\%s.dat" , 
 		rsServerConfig.szBackupPath , Day ,
 		szRecordUserDataDir , GetUserCode(szName) , szName );
 
 	return TRUE;
 }
+template<std::size_t Size> static int GetUserDataFile_BackupDay( char *szName , char (&szFileName)[Size] , int Day )
+{
+	return GetUserDataFile_BackupDay( szName , szFileName , Size , Day );
+}
 
-static int GetWareHouseFile_Backup( char *szName , char *szFileName , int Day )
+static int GetWareHouseFile_Backup( char *szName , char *szFileName , std::size_t size , int Day )
 {
 
 	char *szID = szName;
@@ -536,7 +576,7 @@ static int GetWareHouseFile_Backup( char *szName , char *szFileName , int Day )
 		((szID[0]=='c' || szID[0]=='C') && (szID[1]=='o' || szID[1]=='O') && (szID[2]=='m' || szID[2]=='M')) || 
 		((szID[0]=='l' || szID[0]=='L') && (szID[1]=='p' || szID[1]=='P') && (szID[2]=='t' || szID[2]=='T')) ) 
 		) {
- 		wsprintf( szFileName , "%s\\%s\\%d\\＃%s.dat" , szBuff, szRecordWareHouseDir , GetUserCode(szID) , szID );
+ 		std::snprintf( szFileName , size , "%s\\%s\\%d\\＃%s.dat" , szBuff, szRecordWareHouseDir , GetUserCode(szID) , szID );
 		return TRUE;
 	}
 
@@ -544,13 +584,17 @@ static int GetWareHouseFile_Backup( char *szName , char *szFileName , int Day )
 		((szID[0]=='p' || szID[0]=='P') && (szID[1]=='r' || szID[1]=='R') && (szID[2]=='n' || szID[2]=='N')) ||
 		((szID[0]=='c' || szID[0]=='C') && (szID[1]=='o' || szID[1]=='O') && (szID[2]=='n' || szID[2]=='N')) 
 		) {
- 		wsprintf( szFileName , "%s\\%s\\%d\\＃%s.dat" , szBuff, szRecordWareHouseDir , GetUserCode(szID) , szID );
+ 		std::snprintf( szFileName , size , "%s\\%s\\%d\\＃%s.dat" , szBuff, szRecordWareHouseDir , GetUserCode(szID) , szID );
 		return TRUE;
 	}
 
-	wsprintf( szFileName , "%s\\%s\\%d\\%s.war" , szBuff, szRecordWareHouseDir , GetUserCode(szName) , szName );
+	std::snprintf( szFileName , size , "%s\\%s\\%d\\%s.war" , szBuff, szRecordWareHouseDir , GetUserCode(szName) , szName );
 
 	return TRUE;
+}
+template<std::size_t Size> static int GetWareHouseFile_Backup( char *szName , char (&szFileName)[Size] , int Day )
+{
+	return GetWareHouseFile_Backup( szName , szFileName , Size , Day );
 }
 
 

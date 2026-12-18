@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 #include "assets/models/PatternCache.h"
 #include <future>
 #include <string>
@@ -141,8 +143,8 @@ int	LoadOftenFullPattern()
 	{
 		for(cnt2=0;cnt2<ARMOR_FILE_MAX;cnt2++) 
 		{
-			lstrcpy( szBuff , szArmorDirectory );
-			lstrcat( szBuff, szArmorNumFile[cnt][cnt2] );
+			Priston::Text::Copy( szBuff , szArmorDirectory );
+			Priston::Text::Append( szBuff, szArmorNumFile[cnt][cnt2] );
 
 			if ( LoadOftenMeshPattern( szBuff )==FALSE )
 				ErrorCount++;
@@ -153,8 +155,8 @@ int	LoadOftenFullPattern()
 	{
 		for(cnt2=0;cnt2<ARMOR_FILE_MAX;cnt2++)
 		{
-			lstrcpy( szBuff , szArmorDirectory );
-			lstrcat( szBuff, szArmorNumFile_Comic[cnt][cnt2] );
+			Priston::Text::Copy( szBuff , szArmorDirectory );
+			Priston::Text::Append( szBuff, szArmorNumFile_Comic[cnt][cnt2] );
 
 			if ( LoadOftenMeshPattern( szBuff )==FALSE ) 
 				ErrorCount++;
@@ -185,14 +187,14 @@ int	LoadOftenFullPattern()
 	char	szFindPath[64];
 	char	szFilePath[64];
 
-	lstrcpy( szFindPath , szNpcDirectory );
-	lstrcat( szFindPath , "*.ini" );
+	Priston::Text::Copy( szFindPath , szNpcDirectory );
+	Priston::Text::Append( szFindPath , "*.ini" );
 
 	hFindHandle = FindFirstFile( szFindPath , &fd );
 	if ( hFindHandle!=INVALID_HANDLE_VALUE ) {
 		while(1) {
-			lstrcpy( szFilePath , szNpcDirectory );
-			lstrcat( szFilePath, fd.cFileName );
+			Priston::Text::Copy( szFilePath , szNpcDirectory );
+			Priston::Text::Append( szFilePath, fd.cFileName );
 
 			LoadOftenMeshPattern(szFilePath);
 
@@ -337,8 +339,8 @@ int LoadOftenArmor()
 		{
 			if ( cntW==0 || cntW>=10 ) 
 			{
-				lstrcpy( szName , szArmorDirectory );
-				lstrcat( szName , szArmorNumFile[cntH][cntW] );
+				Priston::Text::Copy( szName , szArmorDirectory );
+				Priston::Text::Append( szName , szArmorNumFile[cntH][cntW] );
 				LoadOftenMeshPattern( szName  );
 			}
 		}
@@ -357,7 +359,7 @@ int  LoadOftenItem()
 
 	for( cnt=0 ; cnt< MAX_ITEM ; cnt++){
 		if( sItem[cnt].DorpItem == NULL ) continue;
-		wsprintf(szBuff ,"Image\\sinImage\\Items\\DropItem\\it%s.ASE",sItem[cnt].DorpItem);
+		std::snprintf(szBuff , Priston::Text::Capacity(szBuff),"Image\\sinImage\\Items\\DropItem\\it%s.ASE",sItem[cnt].DorpItem);
 
 #ifdef _CHECK_MESH
 		LoadOftenMeshPatternCheckSum( szBuff  );			//자주쓰는 메시 로드 ( 아이템메쉬 조작검사 기능 추가 )
@@ -398,8 +400,8 @@ int LoadFolder_Ini( char *szPath , char *szWildCard , char *szChgExt , int OftSa
 	char	szFindPath2[64];
 
 
-	lstrcpy( szFindPath , szPath );
-	lstrcat( szFindPath , "\\*.*" );
+	Priston::Text::Copy( szFindPath , szPath );
+	Priston::Text::Append( szFindPath , "\\*.*" );
 
 	hFindHandle = FindFirstFile( szFindPath , &fd );
 	if ( hFindHandle!=INVALID_HANDLE_VALUE ) 
@@ -408,14 +410,14 @@ int LoadFolder_Ini( char *szPath , char *szWildCard , char *szChgExt , int OftSa
 		{
 			if ( (fd.dwFileAttributes&FILE_ATTRIBUTE_DIRECTORY)!=0 ) 
 			{
-				wsprintf( szFindPath2 , "%s\\%s\\%s" , szPath , fd.cFileName , szWildCard );
+				std::snprintf( szFindPath2 , Priston::Text::Capacity(szFindPath2), "%s\\%s\\%s" , szPath , fd.cFileName , szWildCard );
 
 				hFindHandle2 = FindFirstFile( szFindPath2 , &fd2 );
 				if ( hFindHandle2!=INVALID_HANDLE_VALUE ) 
 				{
 					while(1) 
 					{
-						wsprintf( szFilePath , "%s\\%s\\%s" , szPath , fd.cFileName , fd2.cFileName );
+						std::snprintf( szFilePath , Priston::Text::Capacity(szFilePath), "%s\\%s\\%s" , szPath , fd.cFileName , fd2.cFileName );
 
 						if ( OftSave )
 						{
@@ -430,7 +432,7 @@ int LoadFolder_Ini( char *szPath , char *szWildCard , char *szChgExt , int OftSa
 							if ( !lpPath ) 
 								lpPath = szFilePath;
 
-							lstrcpy( szFilePath , lpPath );
+							Priston::Text::Copy( szFilePath , lpPath );
 
 							if ( !talkModel )
 								LoadOftenMeshPattern(szFilePath);

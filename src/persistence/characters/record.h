@@ -287,7 +287,11 @@ public:
 
 };
 
-int GetUserDataFile( char *szName , char *szFileName );
+int GetUserDataFile( char *szName , char *szFileName , std::size_t size );
+template<std::size_t Size> int GetUserDataFile( char *szName , char (&szFileName)[Size] )
+{
+	return GetUserDataFile( szName , szFileName , Size );
+}
 // Where a loaded character starts: SoD's players in its village, the quest arena's and (unless an administrator)
 // those saved in a field their level does not open in their start town.
 void rsPlaceLoadedCharacter( sGAME_SAVE_INFO &save , const smCHAR_INFO &character , bool admin );
@@ -357,7 +361,11 @@ int	OpenStarPointTicket( rsPLAYINFO *lpPlayInfo );
 //다른 서버에서 파일을 불러와 저장
 int ImportTTServerUser( char *szID , char *szServerID );
 //서버ID 구하기
-int SetServerID( char *szID , char *szServerID );
+int SetServerID( char *szID , char *szServerID , std::size_t size );
+template<std::size_t Size> int SetServerID( char *szID , char (&szServerID)[Size] )
+{
+	return SetServerID( szID , szServerID , Size );
+}
 
 //////////////////////////////////////////////////
 //시간 확인하여 저장시도

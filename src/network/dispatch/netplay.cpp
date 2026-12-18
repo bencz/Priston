@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 #include <unordered_map>
 #include "game/items/ItemTable.h"
 #include "game/actors/progression/Experience.h"
@@ -462,9 +464,9 @@ smWINSOCK *ConnectServer_Main()
 	{
 		//게임 서버 연결
 		if ( smConfig.szServerIP[0] )
-			lstrcpy( szServIP , smConfig.szServerIP );
+			Priston::Text::Copy( szServIP , smConfig.szServerIP );
 		else
-			lstrcpy( szServIP , szDefaultServIP );
+			Priston::Text::Copy( szServIP , szDefaultServIP );
 
 		if ( smConfig.dwServerPort )
 			dwServPort =  smConfig.dwServerPort;
@@ -479,14 +481,14 @@ smWINSOCK *ConnectServer_Main()
 		//데이타 서버 연결
 		if ( smConfig.szDataServerIP[0] && lstrcmpi( smConfig.szDataServerIP , smConfig.szServerIP )!=0 ) 
 		{
-			lstrcpy( szDataServIP , smConfig.szDataServerIP );
+			Priston::Text::Copy( szDataServIP , smConfig.szDataServerIP );
 			dwDataServPort =  smConfig.dwDataServerPort;
 			smWsockDataServer = smConnectSock( szDataServIP , (WORD)dwDataServPort );
 		}
 		else 
 		{
 			//데이타 서버와 게임서버를 같이 사용
-			lstrcpy( szDataServIP , szServIP );
+			Priston::Text::Copy( szDataServIP , szServIP );
 			dwDataServPort =  dwServPort;
 			smWsockDataServer = smWsockServer;
 		}
@@ -496,13 +498,13 @@ smWINSOCK *ConnectServer_Main()
 	{
 		//유저 서버 연결
 		if ( smConfig.szUserServerIP[0] && lstrcmpi( smConfig.szUserServerIP , smConfig.szServerIP )!=0 ) {
-			lstrcpy( szUserServIP , smConfig.szUserServerIP );
+			Priston::Text::Copy( szUserServIP , smConfig.szUserServerIP );
 			dwUserServPort =  smConfig.dwUserServerPort;
 			smWsockUserServer = smConnectSock( szUserServIP , (WORD)dwUserServPort );
 		}
 		else {
 			//유저 서버와 게임서버를 같이 사용
-			lstrcpy( szUserServIP , szServIP );
+			Priston::Text::Copy( szUserServIP , szServIP );
 			dwUserServPort =  dwServPort;
 			smWsockUserServer = smWsockServer;
 		}
@@ -512,14 +514,14 @@ smWINSOCK *ConnectServer_Main()
 	{
 		//확장 서버 연결
 		if ( smConfig.szExtendServerIP[0] && lstrcmpi( smConfig.szExtendServerIP , smConfig.szServerIP )!=0 ) {
-			lstrcpy( szExtendServIP , smConfig.szExtendServerIP );
+			Priston::Text::Copy( szExtendServIP , smConfig.szExtendServerIP );
 			dwExtendServPort =  smConfig.dwExtendServerPort;
 			smWsockExtendServer = smConnectSock( szExtendServIP , (WORD)dwExtendServPort );
 		}
 		else 
 		{
 			//확장 서버와 게임서버를 같이 사용
-			lstrcpy( szExtendServIP , szServIP );
+			Priston::Text::Copy( szExtendServIP , szServIP );
 			dwExtendServPort =  dwServPort;
 			smWsockExtendServer = smWsockServer;
 		}
@@ -593,8 +595,8 @@ smWINSOCK *ConnectServer_GameMain( char *szIP1, DWORD dwPort1, char *szIP2, DWOR
 {
 	int ServerInfoFlag = 0;
 
-	lstrcpy( smConfig.szServerIP , szIP1 );
-	lstrcpy( smConfig.szUserServerIP , szIP2 );
+	Priston::Text::Copy( smConfig.szServerIP , szIP1 );
+	Priston::Text::Copy( smConfig.szUserServerIP , szIP2 );
 
 	if ( smWsockServer && lstrcmp( smWsockServer->szIPAddr , szIP1 )!=0 ) {
 		DisconnectServer_GameMain();
@@ -618,7 +620,7 @@ smWINSOCK *ConnectServer_GameMain( char *szIP1, DWORD dwPort1, char *szIP2, DWOR
 			smWsockServer = smConnectSock( szIP1 , (WORD)dwPort1 );
 			dwServPort = dwPort1;
 		}
-		lstrcpy( smConfig.szServerIP , szIP1 );
+		Priston::Text::Copy( smConfig.szServerIP , szIP1 );
 	}
 
 	if ( !smWsockUserServer )
@@ -634,7 +636,7 @@ smWINSOCK *ConnectServer_GameMain( char *szIP1, DWORD dwPort1, char *szIP2, DWOR
 			smWsockUserServer = smConnectSock( szIP2 , (WORD)dwPort2 );
 			dwUserServPort = dwPort2;
 		}
-		lstrcpy( smConfig.szUserServerIP , szIP2 );
+		Priston::Text::Copy( smConfig.szUserServerIP , szIP2 );
 	}
 
 	
@@ -655,9 +657,9 @@ smWINSOCK *ConnectServer_GameMain( char *szIP1, DWORD dwPort1, char *szIP2, DWOR
 {
 	int ServerInfoFlag = 0;
 
-	lstrcpy( smConfig.szServerIP , szIP1 );
-	lstrcpy( smConfig.szUserServerIP , szIP2 );
-	lstrcpy( smConfig.szExtendServerIP , szIP3 );
+	Priston::Text::Copy( smConfig.szServerIP , szIP1 );
+	Priston::Text::Copy( smConfig.szUserServerIP , szIP2 );
+	Priston::Text::Copy( smConfig.szExtendServerIP , szIP3 );
 
 
 	if ( smWsockServer && lstrcmp( smWsockServer->szIPAddr , szIP1 )!=0 ) {
@@ -685,7 +687,7 @@ smWINSOCK *ConnectServer_GameMain( char *szIP1, DWORD dwPort1, char *szIP2, DWOR
 			smWsockServer = smConnectSock( szIP1 , (WORD)dwPort1 );
 			dwServPort = dwPort1;
 		}
-		lstrcpy( smConfig.szServerIP , szIP1 );
+		Priston::Text::Copy( smConfig.szServerIP , szIP1 );
 	}
 
 	if ( !smWsockUserServer )
@@ -700,7 +702,7 @@ smWINSOCK *ConnectServer_GameMain( char *szIP1, DWORD dwPort1, char *szIP2, DWOR
 			smWsockUserServer = smConnectSock( szIP2 , (WORD)dwPort2 );
 			dwUserServPort = dwPort2;
 		}
-		lstrcpy( smConfig.szUserServerIP , szIP2 );
+		Priston::Text::Copy( smConfig.szUserServerIP , szIP2 );
 	}
 
 	if ( !smWsockExtendServer ) 
@@ -715,7 +717,7 @@ smWINSOCK *ConnectServer_GameMain( char *szIP1, DWORD dwPort1, char *szIP2, DWOR
 			smWsockExtendServer = smConnectSock( szIP3 , (WORD)dwPort3 );
 			dwExtendServPort = dwPort3;
 		}
-		lstrcpy( smConfig.szExtendServerIP , szIP3 );
+		Priston::Text::Copy( smConfig.szExtendServerIP , szIP3 );
 	}
 
 	if ( smWsockServer && smWsockUserServer && smWsockExtendServer) 
@@ -1139,7 +1141,7 @@ int AddChatBuff( char *szMsg , DWORD dwIP )
 {
 	int ChatCnt = ChatBuffCnt & CHATBUFF_MASK;
 	ChatBuff[ ChatCnt ].dwIP = dwIP;
-	lstrcpy( ChatBuff[ ChatCnt ].szMessage , szMsg );
+	Priston::Text::Copy( ChatBuff[ ChatCnt ].szMessage , szMsg );
 	ChatBuffCnt++;
 	ChatDispCnt = 70*10;
 	if ( ChatScrollPoint )
@@ -1197,7 +1199,7 @@ int	ChatBuffFilter( char *szMsg , DWORD dwIP )
 						//귓말 거부자 인지 확인
 						if ( lstrcmpi( szBuff , szBuff2 )==0 ) {
 							//char *mgRefuseWhisper = "귓말이 거부되었습니다";
-							wsprintf( szBuff , "/** %s %s" , szBuff2 , mgRefuseWhisper );
+							std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "/** %s %s" , szBuff2 , mgRefuseWhisper );
 							SendChatMessageToServer( szBuff );
 							return FALSE;
 						}
@@ -1353,7 +1355,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 	if ( fpNetLog ) 
 	{
 		char szLogMsg[128];
-		wsprintf( szLogMsg , "Recv %x %d\r\n" , IPData[1] , IPData[0] );
+		std::snprintf( szLogMsg , Priston::Text::Capacity(szLogMsg), "Recv %x %d\r\n" , IPData[1] , IPData[0] );
 		fwrite( szLogMsg , lstrlen( szLogMsg ) , 1, fpNetLog);
 	}
 
@@ -1422,7 +1424,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 			//서버로 부터 채팅 문자를 받음
 			ChatCnt = ChatBuffCnt & CHATBUFF_MASK;
 			ChatBuff[ ChatCnt ].dwIP = IPData[2];
-			lstrcpy( ChatBuff[ ChatCnt ].szMessage , &pData->Buff[3*4] );
+			Priston::Text::Copy( ChatBuff[ ChatCnt ].szMessage , &pData->Buff[3*4] );
 			ChatBuffCnt++;
 			ChatDispCnt = 70*10;
 			if ( ChatScrollPoint ) {
@@ -2026,14 +2028,14 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 
 			lpChar = FindAutoPlayer( lpTransChatMessage->dwObjectSerial );
 			if ( lpChar && lpTransChatMessage->dwIP!=4 ) { //&& lpChar->smCharInfo.State!=smCHAR_STATE_USER ) {
-				lstrcpy( lpChar->szChatMessage , lpTransChatMessage->szMessage );
+				Priston::Text::Copy( lpChar->szChatMessage , lpTransChatMessage->szMessage );
 				lpChar->dwChatMessageTimer = dwPlayTime + 1000*5;
 
 				if ( lpChar->smCharInfo.State==smCHAR_STATE_USER ) {
 					//채팅창에 메세지 추가
 					ChatCnt = ChatBuffCnt & CHATBUFF_MASK;
 					ChatBuff[ ChatCnt ].dwIP = smCHAR_STATE_USER;
-					lstrcpy( ChatBuff[ ChatCnt ].szMessage , lpTransChatMessage->szMessage );
+					Priston::Text::Copy( ChatBuff[ ChatCnt ].szMessage , lpTransChatMessage->szMessage );
 					ChatBuffCnt++;
 					ChatDispCnt = 70*10;
 					if ( ChatScrollPoint ) {
@@ -2041,7 +2043,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 					}
 
 					if ( chrEachPlayer.Flag && chrEachMaster==lpChar ) {
-						lstrcpy( chrEachPlayer.szChatMessage , lpTransChatMessage->szMessage );
+						Priston::Text::Copy( chrEachPlayer.szChatMessage , lpTransChatMessage->szMessage );
 					}
 				}
 				//######################################################################################
@@ -2052,7 +2054,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 					{
 						StopTalkSound();
 
-						lstrcpy( g_szPlayTalkSoundName, g_szTalkSoundName );
+						Priston::Text::Copy( g_szPlayTalkSoundName, g_szTalkSoundName );
 						g_PlayTalkSoundSum = g_TalkSoundSum;
 
 						/*// 음성 파일 웹서버에 신청한다.
@@ -2066,7 +2068,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 						}*/
 					}
 					
-					lstrcpy( chrEachPlayer.szChatMessage, lpChar->szChatMessage );
+					Priston::Text::Copy( chrEachPlayer.szChatMessage, lpChar->szChatMessage );
 					chrEachPlayer.TalkSoundSum = g_TalkSoundSum;
 				}
 				//######################################################################################
@@ -2076,7 +2078,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 			else {
 				ChatCnt = ChatBuffCnt & CHATBUFF_MASK;
 				ChatBuff[ ChatCnt ].dwIP = lpTransChatMessage->dwIP;
-				lstrcpy( ChatBuff[ ChatCnt ].szMessage , lpTransChatMessage->szMessage );
+				Priston::Text::Copy( ChatBuff[ ChatCnt ].szMessage , lpTransChatMessage->szMessage );
 	
 				if ( ChatBuffFilter( ChatBuff[ ChatCnt ].szMessage , ChatBuff[ ChatCnt ].dwIP )==TRUE ) {
 					ChatBuffCnt++;
@@ -2174,7 +2176,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 ///////////////////////////////////////////////////////////////////////
 				if ( smConfig.DebugMode && smConfig.szFile_Player[0] ) {
 
-					lstrcpy( lpCurPlayer->smCharInfo.szModelName , smConfig.szFile_Player );
+					Priston::Text::Copy( lpCurPlayer->smCharInfo.szModelName , smConfig.szFile_Player );
 					lpCurPlayer->smCharInfo.szModelName2[0] = 0;
 
 					CharLower( lpCurPlayer->smCharInfo.szModelName );			//소문자 변환
@@ -2459,7 +2461,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 							fclose(fp);
 						}
 						else {
-							lstrcpy( lpTransUserCharInfo->CharInfo[cnt].szModelName,
+							Priston::Text::Copy( lpTransUserCharInfo->CharInfo[cnt].szModelName,
 								"char\\monster\\hopy\\hopy.ini" );
 						}
 					}
@@ -2783,7 +2785,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 						memset(&sTradeRecv,0,sizeof(sTRADE)); 
 						ReformTrade( (void *)&sTrade );
 						ReformTrade( (void *)&sTradeRecv );
-						lstrcpy( cTrade.szTradeCharName , lpChar->smCharInfo.szName );
+						Priston::Text::Copy( cTrade.szTradeCharName , lpChar->smCharInfo.szName );
 
 						if ( lpCurPlayer->MoveFlag ) {
 							//이동중인 캐릭터 정지 시키기
@@ -3599,7 +3601,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 				if(sMessageBox_RecvItem.RecvItem.CODE == (sinGG1|sin01)){
 					cInvenTory.LoadMoneyExpImage(&sMessageBox_RecvItem.RecvItem);
 					sMessageBox_RecvItem.RecvItem.SellPrice =  lpTransPostItem->dwItemJobCode;
-					lstrcpy(sMessageBox_RecvItem.szDoc,lpTransPostItem->szDoc);
+					Priston::Text::Copy(sMessageBox_RecvItem.szDoc,lpTransPostItem->szDoc);
 					break;
 
 				}
@@ -3607,23 +3609,23 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 				if(sMessageBox_RecvItem.RecvItem.CODE == (sinGG1|sin02)){
 					cInvenTory.LoadMoneyExpImage(&sMessageBox_RecvItem.RecvItem);
 					sMessageBox_RecvItem.RecvItem.OldX =  lpTransPostItem->dwItemJobCode;
-					lstrcpy(sMessageBox_RecvItem.szDoc,lpTransPostItem->szDoc);
+					Priston::Text::Copy(sMessageBox_RecvItem.szDoc,lpTransPostItem->szDoc);
 					break;
 				}
 				//물약일경우
 				if((sMessageBox_RecvItem.RecvItem.CODE & sinITEM_MASK1) == 	0x04000000){
 					sMessageBox_RecvItem.RecvItem.PotionCount =  lpTransPostItem->dwItemJobCode;
 					cInvenTory.CheckInvenEmpty(&sMessageBox_RecvItem.RecvItem); //이미지로드
-					lstrcpy(sMessageBox_RecvItem.szItem,lpTransPostItem->szItemName);
-					lstrcpy(sMessageBox_RecvItem.szDoc,lpTransPostItem->szDoc);
+					Priston::Text::Copy(sMessageBox_RecvItem.szItem,lpTransPostItem->szItemName);
+					Priston::Text::Copy(sMessageBox_RecvItem.szDoc,lpTransPostItem->szDoc);
 					break;
 
 				}
 
 				//아이템
 				cInvenTory.CheckInvenEmpty(&sMessageBox_RecvItem.RecvItem); //이미지로드
-				lstrcpy(sMessageBox_RecvItem.szItem,lpTransPostItem->szItemName);
-				lstrcpy(sMessageBox_RecvItem.szDoc,lpTransPostItem->szDoc);
+				Priston::Text::Copy(sMessageBox_RecvItem.szItem,lpTransPostItem->szItemName);
+				Priston::Text::Copy(sMessageBox_RecvItem.szDoc,lpTransPostItem->szDoc);
 			}
 			break;
 
@@ -3767,7 +3769,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 			lpChar = FindAutoPlayer( lpTransChatMessage->dwObjectSerial );
 			if ( lpChar && lpChar->dwTradeMsgCode ) {
 
-				wsprintf( lpChar->szTradeMessage , "%s: %s" , lpChar->smCharInfo.szName , lpTransChatMessage->szMessage );
+				std::snprintf( lpChar->szTradeMessage , Priston::Text::Capacity(lpChar->szTradeMessage), "%s: %s" , lpChar->smCharInfo.szName , lpTransChatMessage->szMessage );
 			}
 			break;
 
@@ -3804,7 +3806,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 		case smTRANSCODE_EXITINFO_URL:
 			//종료시 웹페이지 오픈
 			lpTransChatMessage = (TRANS_CHATMESSAGE *)pData->Buff;
-			lstrcpy( szExitInfo_URL , lpTransChatMessage->szMessage );
+			Priston::Text::Copy( szExitInfo_URL , lpTransChatMessage->szMessage );
 			break;
 
 		case smTRANSCODE_PUBLIC_POLLING:
@@ -4303,7 +4305,7 @@ int SaveChatCommand( char *szMessage )
 	char szBuff[256];
 
 	len = lstrlen( szMessage );
-	lstrcpy( szBuff , szMessage );
+	Priston::Text::Copy( szBuff , szMessage );
 
 	for(cnt=0;cnt<len;cnt++) {
 		if ( szBuff[cnt]==' ' ) {
@@ -4311,7 +4313,7 @@ int SaveChatCommand( char *szMessage )
 			break;
 		}
 	}
-	lstrcat( szBuff," " );
+	Priston::Text::Append( szBuff," " );
 
 	//동일문자 확인
 	for( cnt=0;cnt<ChatCommandSaveCnt;cnt++) {
@@ -4321,7 +4323,7 @@ int SaveChatCommand( char *szMessage )
 	}
 
 	mcnt = ChatCommandSaveCnt & SAVE_CHAT_COMMAND_MASK;
-	lstrcpy( szSaveChatCommands[mcnt] , szBuff );
+	Priston::Text::Copy( szSaveChatCommands[mcnt] , szBuff );
 
 	ChatCommandSaveCnt++;
 	ChatSaveRecallCnt = ChatCommandSaveCnt;
@@ -4414,8 +4416,8 @@ int SendChatMessageToServer( char *szChatMessage )
 		dwContiueChatCount++;
 		if ( dwContiueChatCount>10 ) {
 
-			wsprintf( szMessage , mgContinueChat , lpCurPlayer->smCharInfo.szName );
-			lstrcpy( lpCurPlayer->szChatMessage , szMessage );
+			std::snprintf( szMessage , Priston::Text::Capacity(szMessage), mgContinueChat , lpCurPlayer->smCharInfo.szName );
+			Priston::Text::Copy( lpCurPlayer->szChatMessage , szMessage );
 			lpCurPlayer->dwChatMessageTimer = dwPlayTime + 1000*7;
 
 			dwLastChatTime = lpCurPlayer->dwChatMessageTimer;
@@ -4425,7 +4427,7 @@ int SendChatMessageToServer( char *szChatMessage )
 	else
 		dwContiueChatCount = 0;
 
-	lstrcpy( szMessage , szChatMessage );
+	Priston::Text::Copy( szMessage , szChatMessage );
 
 	for(cnt=0;cnt<64;cnt++) {
 		if ( !szMessage[cnt] ) break;
@@ -4455,7 +4457,7 @@ int SendChatMessageToServer( char *szChatMessage )
 		AddChatBuff( szMessage , 256 );
 
 //태국수정
-		lstrcpy( lpCurPlayer->szChatMessage , szMessage );
+		Priston::Text::Copy( lpCurPlayer->szChatMessage , szMessage );
 		lpCurPlayer->dwChatMessageTimer = dwPlayTime + 1000*7;
 	}
 	else {
@@ -4482,7 +4484,7 @@ int SendChatMessageToServer( char *szChatMessage )
 				if ( cnt<10 ) cnt=0;
 				smTransTurbRcvMode = cnt;
 
-				wsprintf( szMessage , ">latency ( %d ms )" , cnt );
+				std::snprintf( szMessage , Priston::Text::Capacity(szMessage), ">latency ( %d ms )" , cnt );
 				AddChatBuff( szMessage , 0 );
 
 				return TRUE;
@@ -4569,7 +4571,7 @@ int SendChatMessageToServer( char *szChatMessage )
 
 				AddExp( cnt );
 
-				wsprintf(szBuff, ">( %d )" , cnt );
+				std::snprintf(szBuff, Priston::Text::Capacity(szBuff), ">( %d )" , cnt );
 				AddChatBuff( szBuff );
 				return TRUE;
 			}
@@ -4761,7 +4763,7 @@ int SendChatMessageToServer( char *szChatMessage )
 				for(cnt=0;cnt<len;cnt++) {
 					if ( lpBuff[0]==0 ) break;
 					if ( lpBuff[0]!=' ' ) {
-						lstrcpy( lpCurPlayer->smCharInfo.szName , lpBuff );
+						Priston::Text::Copy( lpCurPlayer->smCharInfo.szName , lpBuff );
 						ReformCharForm();
 						return TRUE;
 					}
@@ -4878,7 +4880,7 @@ int SendChatMessageToServer( char *szChatMessage )
 		}
 	}
 
-	lstrcpy( szLastChatMessage , szMessage );
+	Priston::Text::Copy( szLastChatMessage , szMessage );
 	dwLastChatTime = dwPlayTime;
 
 //태국수정
@@ -5276,7 +5278,7 @@ int DisconnectPlayer( smWINSOCK *lpsmSock )
 	if ( AreaServerMode ) {
 		if ( lpWSockServer_Area[0] && lpWSockServer_Area[0]->sock==lpsmSock->sock ) {
 			if ( smConfig.DebugMode ) {
-				wsprintf( szBuff , "Disconnect Area Server (%s)" , lpWSockServer_Area[0]->szIPAddr );
+				std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "Disconnect Area Server (%s)" , lpWSockServer_Area[0]->szIPAddr );
 				AddChatBuff( szBuff , 0 );
 			}
 			if ( lpWSockServer_Area[0]==lpWSockServer_DispArea[0] ) lpWSockServer_DispArea[0]=0;
@@ -5287,7 +5289,7 @@ int DisconnectPlayer( smWINSOCK *lpsmSock )
 		}
 		if ( lpWSockServer_Area[1] && lpWSockServer_Area[1]->sock==lpsmSock->sock ) {
 			if ( smConfig.DebugMode ) {
-				wsprintf( szBuff , "Disconnect Area Server (%s)" , lpWSockServer_Area[1]->szIPAddr );
+				std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "Disconnect Area Server (%s)" , lpWSockServer_Area[1]->szIPAddr );
 				AddChatBuff( szBuff , 0 );
 			}
 
@@ -6503,7 +6505,7 @@ int SendAdd_Npc( smCHAR *lpCharSample , int state )
 	smTransPlayerInfo.smCharInfo.State = 0;
 
 	//NPC 정보파일 을 모델이름2에 넣어서 보냄
-	lstrcpy( smTransPlayerInfo.smCharInfo.szModelName2 , NpcSelectedName );
+	Priston::Text::Copy( smTransPlayerInfo.smCharInfo.szModelName2 , NpcSelectedName );
 
 	smTransPlayerInfo.smCharInfo.Life[0] = 100;
 	smTransPlayerInfo.smCharInfo.Mana[0] = 100;
@@ -6571,7 +6573,7 @@ int SendGetRecordData( char *szName )
 		smTransCharCommand.LParam = FALSE;
 		smTransCharCommand.SParam = Client_Version;					//클라이언트 버전
 
-		lstrcpy( smTransCharCommand.szName , szName );
+		Priston::Text::Copy( smTransCharCommand.szName , szName );
 
 		dwLoadingTime = GetCurrentTime();			//로딩 시도 시간 기록
 
@@ -6697,10 +6699,10 @@ int	TransUserCommand ( DWORD dwCode , char *szID , char *szName )
 
 
 	if ( szID )
-		lstrcpy( TransCharCommand2.szId , szID );
+		Priston::Text::Copy( TransCharCommand2.szId , szID );
 
 	if ( szName )
-		lstrcpy( TransCharCommand2.szName , szName );
+		Priston::Text::Copy( TransCharCommand2.szName , szName );
 
 	return smWsockDataServer->Send2( (char *)&TransCharCommand2 , TransCharCommand2.size , TRUE );
 }
@@ -6789,7 +6791,7 @@ int	TransCheckNetwork()
 			SendContinueServer( lpCurPlayer->dwObjectSerial , smWsockServer );
 
 			char szBuff[256];
-			wsprintf( szBuff , "Reconnect Server(Main)" );
+			std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "Reconnect Server(Main)" );
 			AddChatBuff( szBuff );
 
 			if ( dwLastRecvGameServerTime && dwLastRecvGameServerTime<dwTime2 ) dwLastRecvGameServerTime=dwTime2;
@@ -6856,7 +6858,7 @@ int	TransCheckNetwork()
 				SendContinueServer( lpCurPlayer->dwObjectSerial , smWsockUserServer );
 
 				char szBuff[256];
-				wsprintf( szBuff , "Reconnect Server(User)" );
+				std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "Reconnect Server(User)" );
 				AddChatBuff( szBuff );
 				if ( dwLastRecvGameServerTime && dwLastRecvGameServerTime<dwTime2 ) dwLastRecvGameServerTime=dwTime2;
 				if ( dwLastRecvGameServerTime2 && dwLastRecvGameServerTime2<dwTime2 ) dwLastRecvGameServerTime2 = dwTime2;
@@ -6892,7 +6894,7 @@ int	TransCheckNetwork()
 				SendContinueServer( lpCurPlayer->dwObjectSerial , smWsockExtendServer );
 
 				char szBuff[256];
-				wsprintf( szBuff , "Reconnect Server(Extend)" );
+				std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "Reconnect Server(Extend)" );
 				AddChatBuff( szBuff );
 				if ( dwLastRecvGameServerTime && dwLastRecvGameServerTime<dwTime2 ) dwLastRecvGameServerTime=dwTime2;
 				if ( dwLastRecvGameServerTime2 && dwLastRecvGameServerTime2<dwTime2 ) dwLastRecvGameServerTime2 = dwTime2;
@@ -6930,7 +6932,7 @@ int	TransCheckNetwork()
 							SendContinueServer( lpCurPlayer->dwObjectSerial , lpWSockServer_Area[cnt] );
 
 							char szBuff[256];
-							wsprintf( szBuff , "Reconnect Server Area (%d)", cnt );
+							std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "Reconnect Server Area (%d)", cnt );
 							AddChatBuff( szBuff );
 
 						}
@@ -7038,7 +7040,7 @@ int SendCheckIP( int Code , smWINSOCK *lpsmSock )
 	TransCharCommand.LParam = 0;
 	TransCharCommand.SParam = 0;
 
-	lstrcpy( TransCharCommand.szName , lpsmSock->szIPAddr );
+	Priston::Text::Copy( TransCharCommand.szName , lpsmSock->szIPAddr );
 
 	return smWsockDataServer->Send2( (char *)&TransCharCommand , TransCharCommand.size , TRUE );
 }
@@ -7290,7 +7292,7 @@ int	SendRecordTradeItems( sTRADE *lpTrade )
 
 	TransRecordTradeItems.code = smTRANSCODE_RECORD_TRADE;
 	TransRecordTradeItems.Money = lpTrade->Money-193;
-	lstrcpy( TransRecordTradeItems.szTradeUserName , cTrade.szTradeCharName );
+	Priston::Text::Copy( TransRecordTradeItems.szTradeUserName , cTrade.szTradeCharName );
 
 	for( cnt=0;cnt<MAX_TRADE_ITEM;cnt++) {
 		if ( lpTrade->TradeItem[cnt].Flag && TransRecordTradeItems.ThrowItemCount<TRADE_RECV_ITEMS_MAX ) { 
@@ -7375,7 +7377,7 @@ int SendCopyOtherUser( char *szName , int Mode )
 		}
 	}
 
-	lstrcpy( TransCharCommand.szName , szName );
+	Priston::Text::Copy( TransCharCommand.szName , szName );
 
 	AdminCharDisable = TRUE;
 
@@ -8623,7 +8625,7 @@ int	LoadWareHouse( TRANS_WAREHOUSE *lpTransWareHouse , sWAREHOUSE *lpWareHouse ,
 				if ( DeleteEventItem_TimeOut( &lpWareHouse->WareHouseItem[cnt].sItemInfo )==TRUE ) {
 					//이벤트 아이템 날짜맞춰 제거
 					lpWareHouse->WareHouseItem[cnt].Flag = 0;
-					wsprintf( szMsgBuff , mgItemTimeOut , Priston::Items::ItemDisplayName(
+					std::snprintf( szMsgBuff , Priston::Text::Capacity(szMsgBuff), mgItemTimeOut , Priston::Items::ItemDisplayName(
 						lpWareHouse->WareHouseItem[cnt].sItemInfo.CODE, lpWareHouse->WareHouseItem[cnt].sItemInfo.ItemName) );
 					AddChatBuff( szMsgBuff , 0 );
 				}
@@ -9733,8 +9735,8 @@ int SendClanJoinService( DWORD dwMsgCode , smCHAR *lpChar  )
 	smTransCharCommand.WParam = dwMsgCode;
 	smTransCharCommand.LParam = lpChar->dwObjectSerial;
 	smTransCharCommand.SParam = lpCurPlayer->dwObjectSerial;
-	lstrcpy( smTransCharCommand.szName , cldata.name );
-	lstrcpy( smTransCharCommand.szId , UserAccount );
+	Priston::Text::Copy( smTransCharCommand.szName , cldata.name );
+	Priston::Text::Copy( smTransCharCommand.szId , UserAccount );
 
 	if ( smWsockUserServer ) 
 		smWsockUserServer->Send2( (char *)&smTransCharCommand , smTransCharCommand.size , TRUE );
@@ -9754,8 +9756,8 @@ int SendJoinClan()
 	smTransCharCommand.WParam = 2;
 	smTransCharCommand.LParam = dwLastClanUserCode;
 	smTransCharCommand.SParam = lpCurPlayer->dwObjectSerial;
-	lstrcpy( smTransCharCommand.szName , lpCurPlayer->smCharInfo.szName );
-	lstrcpy( smTransCharCommand.szId , UserAccount );
+	Priston::Text::Copy( smTransCharCommand.szName , lpCurPlayer->smCharInfo.szName );
+	Priston::Text::Copy( smTransCharCommand.szId , UserAccount );
 
 	if ( smWsockUserServer ) 
 		smWsockUserServer->Send2( (char *)&smTransCharCommand , smTransCharCommand.size , TRUE );
@@ -10968,7 +10970,7 @@ int SendOpenPersonalTrade( char *szTradeMsg , void *lpPersTrade )
 
 	TransChatMessage.code = smTRANSCODE_OPEN_MYSHOP;
 	TransChatMessage.size = sizeof(TRANS_CHATMESSAGE);
-	lstrcpy( TransChatMessage.szMessage , szTradeMsg );
+	Priston::Text::Copy( TransChatMessage.szMessage , szTradeMsg );
 
 	dwCode = GetSpeedSum(szTradeMsg);
 	TransChatMessage.dwIP = dwCode;
@@ -10979,7 +10981,7 @@ int SendOpenPersonalTrade( char *szTradeMsg , void *lpPersTrade )
 		result = lpsmSock->Send2( (char *)&TransChatMessage , TransChatMessage.size , TRUE );
 
 	if ( result ) {
-		wsprintf( lpCurPlayer->szTradeMessage , "%s: %s" , lpCurPlayer->smCharInfo.szName , szTradeMsg );
+		std::snprintf( lpCurPlayer->szTradeMessage , Priston::Text::Capacity(lpCurPlayer->szTradeMessage), "%s: %s" , lpCurPlayer->smCharInfo.szName , szTradeMsg );
 		lpCurPlayer->dwTradeMsgCode = dwCode;
 	}
 
@@ -11019,7 +11021,7 @@ int SendsServerDoc( char *szTradeMsg )
 
 	TransChatMessage.code = smTRANSCODE_ITEMDOC;
 	TransChatMessage.size = sizeof(TRANS_CHATMESSAGE);
-	lstrcpy( TransChatMessage.szMessage , szTradeMsg );
+	Priston::Text::Copy( TransChatMessage.szMessage , szTradeMsg );
 
 	lpsmSock = GetAreaServerSock();
 	if ( lpsmSock ) 
@@ -11313,7 +11315,7 @@ int RecvSodGameInfomation( void *Info )
 
 			//획득한 금액 출력
 			char szBuff[128];
-			wsprintf( szBuff , mgSOD_Clear , lpTransCommand->smTransCommand.EParam );
+			std::snprintf( szBuff , Priston::Text::Capacity(szBuff), mgSOD_Clear , lpTransCommand->smTransCommand.EParam );
 			cMessageBox.ShowMessageEvent(szBuff);
 
 			break;

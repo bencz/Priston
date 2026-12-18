@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 #define CE_DELETECHA_CPP
 #include <windows.h>
 
@@ -41,9 +43,9 @@ int CLANEntity_deletecha::Init(int Life)
 //ktj : id등의 데이타를 설정한다.
 void CLANEntity_deletecha::SetDeleteChaInfo(char *id, char *gserver, char *chaname)
 {
-	strcpy(cldata.szID,id);
-	strcpy(cldata.ChaName, chaname);
-	strcpy(cldata.gserver, gserver);
+	Priston::Text::Copy(cldata.szID,id);
+	Priston::Text::Copy(cldata.ChaName, chaname);
+	Priston::Text::Copy(cldata.gserver, gserver);
 }
 
 

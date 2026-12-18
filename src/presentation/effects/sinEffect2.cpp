@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 /*----------------------------------------------------------------------------*
 *	파일명 :  sinEffect2.cpp	
 *	하는일 :  이펙트 관련 작업 (각각 하나씩 된 이펙트 )
@@ -69,7 +71,7 @@ int InitEffect2()
 	Matstun = CreateTextureMaterial( "image\\Sinimage\\Effect\\stun\\Star.tga" , 0, 0, 0,0, SMMAT_BLEND_LAMP );	
 
 	for(i = 0 ; i < 5 ; i++){
-		wsprintf(szBuff,"image\\Sinimage\\Effect\\IceVigo\\0%d.tga",i+1);
+		std::snprintf(szBuff, Priston::Text::Capacity(szBuff),"image\\Sinimage\\Effect\\IceVigo\\0%d.tga",i+1);
 		MatIceVigo[i] = CreateTextureMaterial( szBuff , 0, 0, 0,0, SMMAT_BLEND_LAMP );	
 
 	}
@@ -917,7 +919,7 @@ int CheeseTestEffectImage()
 	int Count = 0;
 	int NextFlag = 0;
 
-	wsprintf(szTempBuffFile,"%sCHEESE.INI",szFilePath);
+	std::snprintf(szTempBuffFile, Priston::Text::Capacity(szTempBuffFile),"%sCHEESE.INI",szFilePath);
 	fp = fopen( szTempBuffFile , "rb" );
 	if ( fp==NULL ) return FALSE;
 
@@ -977,7 +979,7 @@ int CheeseTestEffectImage()
 
 		if ( !NextFlag && lstrcmp( sinDecode , "*이미지파일이름" )==0 ) {
 			p=GetWord(strBuff,p);
-			wsprintf(szTempBuff,"image\\Sinimage\\%s",strBuff);
+			std::snprintf(szTempBuff, Priston::Text::Capacity(szTempBuff),"image\\Sinimage\\%s",strBuff);
 			if(FileFormatFlag == 1){
 				cSinEffect2[Index].sinFace.MatNum = CreateTextureMaterial( szTempBuff , 0, 0, 0,0, SMMAT_BLEND_LAMP );
 				cSinEffect2[Index].sinFace.x = cSinEffect2[Index].Posi.x ;

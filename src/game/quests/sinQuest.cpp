@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 /*----------------------------------------------------------------------------*
 *	파일명 :  sinHelp.cpp	
 *	하는일 :  신바람 도우미
@@ -314,7 +316,7 @@ int sinLoadQuest(int CODE ,void *Buff )	//퀘스트 데이타를 로드한다
 		if(sinQuest_ChangeJob4.AgingCount){
 			if(sinQuest_ChangeJob4.State==3||sinQuest_ChangeJob4.State==1){
 				sinSetQuestTimer(&sinQuest_ChangeJob4,sinQuest_ChangeJob4.AgingCount,sinQuest_ChangeJob4.StartLevel);
-				lstrcpy(szQuestMonsterName,sinGetMonsterName(sinQuest_ChangeJob4.Kind));
+				Priston::Text::Copy(szQuestMonsterName,sinGetMonsterName(sinQuest_ChangeJob4.Kind));
 			}
 
 		}
@@ -332,9 +334,9 @@ int sinLoadQuest(int CODE ,void *Buff )	//퀘스트 데이타를 로드한다
 		if(chaQuest.sHaQuestElementary[Quest_B].State==2 || chaQuest.sHaQuestElementary[Quest_B].State==3){
 			chaQuest.haSetQuestTimer(&chaQuest.sHaQuestElementary[Quest_B]);
 			if(!IsMorionJob(sinChar->JOB_CODE))
-				lstrcpy(chaQuest.szQuestMonsterName,haQuestMonsterName[0]);
+				Priston::Text::Copy(chaQuest.szQuestMonsterName,haQuestMonsterName[0]);
 			else
-				lstrcpy(chaQuest.szQuestMonsterName,haQuestMonsterName[1]);
+				Priston::Text::Copy(chaQuest.szQuestMonsterName,haQuestMonsterName[1]);
 		}
 	}
 	if(CODE == HAQUEST_CODE_ELEMENTARY_C){
@@ -349,9 +351,9 @@ int sinLoadQuest(int CODE ,void *Buff )	//퀘스트 데이타를 로드한다
 		if(chaQuest.sHaQuestElementary[Quest_D].State==2 || chaQuest.sHaQuestElementary[Quest_D].State==3){
 			chaQuest.haSetQuestTimer(&chaQuest.sHaQuestElementary[Quest_D]);
 			if(!IsMorionJob(sinChar->JOB_CODE))
-				lstrcpy(chaQuest.szQuestMonsterName,haQuestMonsterName[2]);
+				Priston::Text::Copy(chaQuest.szQuestMonsterName,haQuestMonsterName[2]);
 			else
-				lstrcpy(chaQuest.szQuestMonsterName,haQuestMonsterName[3]);
+				Priston::Text::Copy(chaQuest.szQuestMonsterName,haQuestMonsterName[3]);
 		}
 
 	}
@@ -364,9 +366,9 @@ int sinLoadQuest(int CODE ,void *Buff )	//퀘스트 데이타를 로드한다
 		if(chaQuest.sHaQuestElementary[Quest_E].State==2 || chaQuest.sHaQuestElementary[Quest_E].State==3){
 			chaQuest.haSetQuestTimer(&chaQuest.sHaQuestElementary[Quest_E]);
 			if(!IsMorionJob(sinChar->JOB_CODE))
-				lstrcpy(chaQuest.szQuestMonsterName,haQuestMonsterName[4]);
+				Priston::Text::Copy(chaQuest.szQuestMonsterName,haQuestMonsterName[4]);
 			else
-				lstrcpy(chaQuest.szQuestMonsterName,haQuestMonsterName[5]);
+				Priston::Text::Copy(chaQuest.szQuestMonsterName,haQuestMonsterName[5]);
 		}
 
 	}
@@ -378,7 +380,7 @@ int sinLoadQuest(int CODE ,void *Buff )	//퀘스트 데이타를 로드한다
 		}		
 		if(chaQuest.sHaQuestElementary[Quest_F].State==2 || chaQuest.sHaQuestElementary[Quest_F].State==3){
 			chaQuest.haSetQuestTimer(&chaQuest.sHaQuestElementary[Quest_F]);
-			lstrcpy(chaQuest.szQuestMonsterName,haQuestMonsterName[6]);
+			Priston::Text::Copy(chaQuest.szQuestMonsterName,haQuestMonsterName[6]);
 		}
 	}
 	if(CODE == HAQUEST_CODE_ELEMENTARY_G){
@@ -390,11 +392,11 @@ int sinLoadQuest(int CODE ,void *Buff )	//퀘스트 데이타를 로드한다
 
 		if(chaQuest.sHaQuest100LV.State == 2 || chaQuest.sHaQuest100LV.State == 3){
 			chaQuest.haSetQuestTimer(&chaQuest.sHaQuest100LV);
-			lstrcpy(chaQuest.szQuestMonsterName,ha100LVQuestMonterName[0]);		
+			Priston::Text::Copy(chaQuest.szQuestMonsterName,ha100LVQuestMonterName[0]);		
 		}
 		if(chaQuest.sHaQuest100LV.State == 7 || chaQuest.sHaQuest100LV.State == 8){
 			chaQuest.haSetQuestTimer(&chaQuest.sHaQuest100LV);
-			lstrcpy(chaQuest.szQuestMonsterName,ha100LVQuestMonterName[1]);		
+			Priston::Text::Copy(chaQuest.szQuestMonsterName,ha100LVQuestMonterName[1]);		
 		}
 	}
 	
@@ -730,11 +732,11 @@ int CheckChangeJob3QuestItem(DWORD Monster_CODE)
 			if(chaQuest.sHaQuest100LV.State==2 && StageField[lpCurPlayer->OnStageField]->FieldCode == 28){
 				chaQuest.sHaQuest100LV.Monster[0]++;
 
-				wsprintf(szTemp,sinLevelQusetDoc,ha100LVQuestMonterName[0],chaQuest.sHaQuest100LV.Monster[0]);
+				std::snprintf(szTemp, Priston::Text::Capacity(szTemp),sinLevelQusetDoc,ha100LVQuestMonterName[0],chaQuest.sHaQuest100LV.Monster[0]);
 
 				AddChatBuff(szTemp,9);
 				if(chaQuest.sHaQuest100LV.Monster[0]==chaQuest.sHaQuest100LV.Monster[1] ){
-					wsprintf(szBuff,sinLevelQusetDoc4, chaQuest.sHaQuest100LV.Monster[1], ha100LVQuestMonterName[0]);
+					std::snprintf(szBuff, Priston::Text::Capacity(szBuff),sinLevelQusetDoc4, chaQuest.sHaQuest100LV.Monster[1], ha100LVQuestMonterName[0]);
 					cMessageBox.ShowMessageEvent(szBuff);
 					chaQuest.sHaQuest100LV.Kind  = 0;
 					chaQuest.sHaQuest100LV.State = 3;
@@ -743,11 +745,11 @@ int CheckChangeJob3QuestItem(DWORD Monster_CODE)
 			if(chaQuest.sHaQuest100LV.State==7 && StageField[lpCurPlayer->OnStageField]->FieldCode == 31){
 				chaQuest.sHaQuest100LV.Monster[0]++;
 
-					wsprintf(szTemp,sinLevelQusetDoc, ha100LVQuestMonterName[1],chaQuest.sHaQuest100LV.Monster[0]);
+					std::snprintf(szTemp, Priston::Text::Capacity(szTemp),sinLevelQusetDoc, ha100LVQuestMonterName[1],chaQuest.sHaQuest100LV.Monster[0]);
 
 				AddChatBuff(szTemp,9);
 				if(chaQuest.sHaQuest100LV.Monster[0]==chaQuest.sHaQuest100LV.Monster[1] ){
-					wsprintf(szBuff,sinLevelQusetDoc4, chaQuest.sHaQuest100LV.Monster[1], ha100LVQuestMonterName[1]);
+					std::snprintf(szBuff, Priston::Text::Capacity(szBuff),sinLevelQusetDoc4, chaQuest.sHaQuest100LV.Monster[1], ha100LVQuestMonterName[1]);
 					cMessageBox.ShowMessageEvent(szBuff);
 					chaQuest.sHaQuest100LV.Kind  = 0;
 					chaQuest.sHaQuest100LV.State = 8;
@@ -762,13 +764,13 @@ int CheckChangeJob3QuestItem(DWORD Monster_CODE)
 		if(chaQuest.sHaQuestElementary[Quest_B].Kind &&chaQuest.sHaQuestElementary[Quest_B].Kind==Monster_CODE){
 			chaQuest.sHaQuestElementary[Quest_B].Monster[0]++;
 			if(!IsMorionJob(sinChar->JOB_CODE))
-				wsprintf(szTemp, sinLevelQusetDoc, haQuestMonsterName[0], chaQuest.sHaQuestElementary[Quest_B].Monster[0]);
+				std::snprintf(szTemp, Priston::Text::Capacity(szTemp), sinLevelQusetDoc, haQuestMonsterName[0], chaQuest.sHaQuestElementary[Quest_B].Monster[0]);
 			else
-				wsprintf(szTemp, sinLevelQusetDoc, haQuestMonsterName[1], chaQuest.sHaQuestElementary[Quest_B].Monster[0]);
+				std::snprintf(szTemp, Priston::Text::Capacity(szTemp), sinLevelQusetDoc, haQuestMonsterName[1], chaQuest.sHaQuestElementary[Quest_B].Monster[0]);
 				
 			AddChatBuff(szTemp,9);
 			if(chaQuest.sHaQuestElementary[Quest_B].Monster[0] ==  chaQuest.sHaQuestElementary[Quest_B].Monster[1] ){
-				wsprintf(szBuff,sinLevelQusetDoc4, chaQuest.sHaQuestElementary[Quest_B].Monster[1], szQuestMonsterName);
+				std::snprintf(szBuff, Priston::Text::Capacity(szBuff),sinLevelQusetDoc4, chaQuest.sHaQuestElementary[Quest_B].Monster[1], szQuestMonsterName);
 				cMessageBox.ShowMessageEvent(szBuff);
 				chaQuest.sHaQuestElementary[Quest_B].Kind  = 0;
 				chaQuest.sHaQuestElementary[Quest_B].State = 3;
@@ -783,14 +785,14 @@ int CheckChangeJob3QuestItem(DWORD Monster_CODE)
 		{
 			chaQuest.sHaQuestElementary[Quest_D].Monster[0]++;
 			if(!IsMorionJob(sinChar->JOB_CODE))
-				wsprintf(szTemp, sinLevelQusetDoc, haQuestMonsterName[2], chaQuest.sHaQuestElementary[Quest_D].Monster[0]);
+				std::snprintf(szTemp, Priston::Text::Capacity(szTemp), sinLevelQusetDoc, haQuestMonsterName[2], chaQuest.sHaQuestElementary[Quest_D].Monster[0]);
 			else
-				wsprintf(szTemp, sinLevelQusetDoc, haQuestMonsterName[3], chaQuest.sHaQuestElementary[Quest_D].Monster[0]);
+				std::snprintf(szTemp, Priston::Text::Capacity(szTemp), sinLevelQusetDoc, haQuestMonsterName[3], chaQuest.sHaQuestElementary[Quest_D].Monster[0]);
 				
 			AddChatBuff(szTemp,9);
 			if(chaQuest.sHaQuestElementary[Quest_D].Monster[0] ==  chaQuest.sHaQuestElementary[Quest_D].Monster[1] )
 			{
-				wsprintf(szBuff, sinLevelQusetDoc4, chaQuest.sHaQuestElementary[Quest_D].Monster[1], szQuestMonsterName);
+				std::snprintf(szBuff, Priston::Text::Capacity(szBuff), sinLevelQusetDoc4, chaQuest.sHaQuestElementary[Quest_D].Monster[1], szQuestMonsterName);
 				cMessageBox.ShowMessageEvent(szBuff);
 				chaQuest.sHaQuestElementary[Quest_D].Kind  = 0;
 				chaQuest.sHaQuestElementary[Quest_D].State = 3;
@@ -805,14 +807,14 @@ int CheckChangeJob3QuestItem(DWORD Monster_CODE)
 		{
 			chaQuest.sHaQuestElementary[Quest_E].Monster[0]++;
 			if(!IsMorionJob(sinChar->JOB_CODE))
-				wsprintf(szTemp, sinLevelQusetDoc, haQuestMonsterName[4], chaQuest.sHaQuestElementary[Quest_E].Monster[0]);
+				std::snprintf(szTemp, Priston::Text::Capacity(szTemp), sinLevelQusetDoc, haQuestMonsterName[4], chaQuest.sHaQuestElementary[Quest_E].Monster[0]);
 			else
-				wsprintf(szTemp, sinLevelQusetDoc, haQuestMonsterName[5], chaQuest.sHaQuestElementary[Quest_E].Monster[0]);
+				std::snprintf(szTemp, Priston::Text::Capacity(szTemp), sinLevelQusetDoc, haQuestMonsterName[5], chaQuest.sHaQuestElementary[Quest_E].Monster[0]);
 				
 			AddChatBuff(szTemp,9);
 			if(chaQuest.sHaQuestElementary[Quest_E].Monster[0] ==  chaQuest.sHaQuestElementary[Quest_E].Monster[1] )
 			{
-				wsprintf(szBuff,sinLevelQusetDoc4, chaQuest.sHaQuestElementary[Quest_E].Monster[1], szQuestMonsterName);
+				std::snprintf(szBuff, Priston::Text::Capacity(szBuff),sinLevelQusetDoc4, chaQuest.sHaQuestElementary[Quest_E].Monster[1], szQuestMonsterName);
 				cMessageBox.ShowMessageEvent(szBuff);
 				chaQuest.sHaQuestElementary[Quest_E].Kind = 0;
 				chaQuest.sHaQuestElementary[Quest_E].State = 3;
@@ -824,10 +826,10 @@ int CheckChangeJob3QuestItem(DWORD Monster_CODE)
 	if(chaQuest.sHaQuestElementary[Quest_F].CODE){
 		if(chaQuest.sHaQuestElementary[Quest_F].Kind &&chaQuest.sHaQuestElementary[Quest_F].Kind==Monster_CODE){
 			chaQuest.sHaQuestElementary[Quest_F].Monster[0]++;
-			wsprintf(szTemp, sinLevelQusetDoc, haQuestMonsterName[6], chaQuest.sHaQuestElementary[Quest_F].Monster[0]);
+			std::snprintf(szTemp, Priston::Text::Capacity(szTemp), sinLevelQusetDoc, haQuestMonsterName[6], chaQuest.sHaQuestElementary[Quest_F].Monster[0]);
 			AddChatBuff(szTemp,9);
 			if(chaQuest.sHaQuestElementary[Quest_F].Monster[0] ==  chaQuest.sHaQuestElementary[Quest_F].Monster[1] ){
-				wsprintf(szBuff,sinLevelQusetDoc4, chaQuest.sHaQuestElementary[Quest_F].Monster[1], szQuestMonsterName);
+				std::snprintf(szBuff, Priston::Text::Capacity(szBuff),sinLevelQusetDoc4, chaQuest.sHaQuestElementary[Quest_F].Monster[1], szQuestMonsterName);
 				cMessageBox.ShowMessageEvent(szBuff);
 				chaQuest.sHaQuestElementary[Quest_F].Kind = 0;
 				chaQuest.sHaQuestElementary[Quest_F].State = 3;
@@ -844,11 +846,11 @@ int CheckChangeJob3QuestItem(DWORD Monster_CODE)
 		{
 			sinQuest_ChangeJob4.Monster[0]++;
 
-			wsprintf(szTemp,sinLevelQusetDoc,szQuestMonsterName,sinQuest_ChangeJob4.Monster[0]);
+			std::snprintf(szTemp, Priston::Text::Capacity(szTemp),sinLevelQusetDoc,szQuestMonsterName,sinQuest_ChangeJob4.Monster[0]);
 			AddChatBuff(szTemp,9);
 			if(sinQuest_ChangeJob4.Monster[0] ==  sinQuest_ChangeJob4.Monster[1] ){
 
-				wsprintf(szBuff,sinLevelQusetDoc4, sinQuest_ChangeJob4.Monster[1],szQuestMonsterName );
+				std::snprintf(szBuff, Priston::Text::Capacity(szBuff),sinLevelQusetDoc4, sinQuest_ChangeJob4.Monster[1],szQuestMonsterName );
 				cMessageBox.ShowMessageEvent(szBuff);
 				sinQuest_ChangeJob4.Kind = 0;
 			}
@@ -861,7 +863,7 @@ int CheckChangeJob3QuestItem(DWORD Monster_CODE)
 			if(sinQuest_Level30.State == 1){
 				sinQuest_Level30.Monster[0]++;
 
-				wsprintf(szTemp,sinLevelQusetDoc,sinLevelQuestMonster[0],sinQuest_Level30.Monster[0]);
+				std::snprintf(szTemp, Priston::Text::Capacity(szTemp),sinLevelQusetDoc,sinLevelQuestMonster[0],sinQuest_Level30.Monster[0]);
 				AddChatBuff(szTemp,9);
 				if(sinQuest_Level30.Monster[0] ==  sinQuest_Level30.Monster[1] ){
 
@@ -878,7 +880,7 @@ int CheckChangeJob3QuestItem(DWORD Monster_CODE)
 			if(sinQuest_Level55.State == 1){
 				sinQuest_Level55.Monster[0]++;
 
-				wsprintf(szTemp,sinLevelQusetDoc,sinLevelQuestMonster[1],sinQuest_Level55.Monster[0]);
+				std::snprintf(szTemp, Priston::Text::Capacity(szTemp),sinLevelQusetDoc,sinLevelQuestMonster[1],sinQuest_Level55.Monster[0]);
 				AddChatBuff(szTemp,9);
 				if(sinQuest_Level55.Monster[0] ==  sinQuest_Level55.Monster[1] ){
 					sinQuest_Level55.State =2;
@@ -893,7 +895,7 @@ int CheckChangeJob3QuestItem(DWORD Monster_CODE)
 			if(sinQuest_Level55_2.State == 1){
 				sinQuest_Level55_2.Monster[0]++;
 
-				wsprintf(szTemp,sinLevelQusetDoc,sinLevelQuestMonster[2],sinQuest_Level55_2.Monster[0]);
+				std::snprintf(szTemp, Priston::Text::Capacity(szTemp),sinLevelQusetDoc,sinLevelQuestMonster[2],sinQuest_Level55_2.Monster[0]);
 				AddChatBuff(szTemp,9);
 				if(sinQuest_Level55_2.Monster[0] ==  sinQuest_Level55_2.Monster[1] ){
 					sinQuest_Level55_2.State =2;
@@ -908,7 +910,7 @@ int CheckChangeJob3QuestItem(DWORD Monster_CODE)
 			if(sinQuest_Level70.State ==1){
 				sinQuest_Level70.Monster[0]++;
 
-				wsprintf(szTemp,sinLevelQusetDoc,sinLevelQuestMonster[3],sinQuest_Level70.Monster[0]);
+				std::snprintf(szTemp, Priston::Text::Capacity(szTemp),sinLevelQusetDoc,sinLevelQuestMonster[3],sinQuest_Level70.Monster[0]);
 				AddChatBuff(szTemp,9);
 				if(sinQuest_Level70.Monster[0] ==  sinQuest_Level70.Monster[1] ){
 					sinQuest_Level70.State =2;
@@ -922,7 +924,7 @@ int CheckChangeJob3QuestItem(DWORD Monster_CODE)
 			if(sinQuest_Level80.State ==1){
 				sinQuest_Level80.Monster[0]++;
 
-				wsprintf(szTemp,sinLevelQusetDoc,sinLevelQuestMonster[4],sinQuest_Level80.Monster[0]);
+				std::snprintf(szTemp, Priston::Text::Capacity(szTemp),sinLevelQusetDoc,sinLevelQuestMonster[4],sinQuest_Level80.Monster[0]);
 				AddChatBuff(szTemp,9);
 				if(sinQuest_Level80.Monster[0] ==  sinQuest_Level80.Monster[1] ){
 					sinQuest_Level80.State =2;
@@ -936,7 +938,7 @@ int CheckChangeJob3QuestItem(DWORD Monster_CODE)
 			if(sinQuest_Level85.State == 2){
 				sinQuest_Level85.Monster[0]++;
 
-				wsprintf(szTemp,sinLevelQusetDoc,sinLevelQuestMonster[5],sinQuest_Level85.Monster[0]);
+				std::snprintf(szTemp, Priston::Text::Capacity(szTemp),sinLevelQusetDoc,sinLevelQuestMonster[5],sinQuest_Level85.Monster[0]);
 
 				AddChatBuff(szTemp,9);
 				if(sinQuest_Level85.Monster[0] ==  sinQuest_Level85.Monster[1] ){
@@ -951,7 +953,7 @@ int CheckChangeJob3QuestItem(DWORD Monster_CODE)
 			if(sinQuest_Level90.State == 1){
 				sinQuest_Level90.Monster[0]++;
 
-				wsprintf(szTemp,sinLevelQusetDoc,sinLevelQuestMonster[6],sinQuest_Level90.Monster[0]);
+				std::snprintf(szTemp, Priston::Text::Capacity(szTemp),sinLevelQusetDoc,sinLevelQuestMonster[6],sinQuest_Level90.Monster[0]);
 
 				AddChatBuff(szTemp,9);
 				if(sinQuest_Level90.Monster[0] ==  sinQuest_Level90.Monster[1] ){
@@ -986,7 +988,7 @@ int CheckChangeJob3QuestItem(DWORD Monster_CODE)
 			}
 			if(sinQuestMonFlag){
 
-				wsprintf(szTemp,sinLevelQusetDoc,sinLevelQuest90_2Mon[sinQuest_Level90_2.Kind-1],sinQuest_Level90_2.Monster[0]);
+				std::snprintf(szTemp, Priston::Text::Capacity(szTemp),sinLevelQusetDoc,sinLevelQuest90_2Mon[sinQuest_Level90_2.Kind-1],sinQuest_Level90_2.Monster[0]);
 
 				AddChatBuff(szTemp,9);
 			}
@@ -1200,7 +1202,7 @@ int CheckChangeJob_QuestItem()
 		if(!cInvenTory.SearchItemCode(0,ITEM_KIND_QUEST_WEAPON)){
 			//퀘스트 아이템이 사라짐
 			const int nameIndex = Priston::ChangeJob3Quest::WeaponNameIndex(sinChar->JOB_CODE);
-			if(nameIndex >= 0) lstrcpy(sLost_Item.szDoc,Quest3ItemName[nameIndex]);
+			if(nameIndex >= 0) Priston::Text::Copy(sLost_Item.szDoc,Quest3ItemName[nameIndex]);
 			sLost_Item.LostItem[0].CODE = Priston::ChangeJob3Quest::Weapon(sinChar->JOB_CODE);
 			sLost_Item.LostItem[1].CODE = Priston::ChangeJob3Quest::Ring(sinChar->JOB_CODE);
 			sinQuest_ChangeJob3.State = 6;
@@ -1697,9 +1699,9 @@ int sinChangeJob4MonSet(sQUEST_CHANGEJOB3 *pQuset)
 				pQuset->Monster[1] = 50; 
 			else pQuset->Monster[1] = 30; 
 			pQuset->Kind = sinChangeJob4MonCode[QuestLevel][RandomIndex];
-			lstrcpy(szQuestMonsterName ,sinGetMonsterName(pQuset->Kind));
+			Priston::Text::Copy(szQuestMonsterName ,sinGetMonsterName(pQuset->Kind));
 
-			wsprintf(szBuff,sinLevelQusetDoc2,pQuset->Monster[1],szQuestMonsterName);
+			std::snprintf(szBuff, Priston::Text::Capacity(szBuff),sinLevelQusetDoc2,pQuset->Monster[1],szQuestMonsterName);
 
 			cMessageBox.ShowMessageEvent(szBuff);
 			sinSetQuestTimer(pQuset);
@@ -1710,15 +1712,15 @@ int sinChangeJob4MonSet(sQUEST_CHANGEJOB3 *pQuset)
 				pQuset->Monster[1] = 50; 
 			else pQuset->Monster[1] = 30; 
 			pQuset->Kind = sinChangeJob4MonCode2[QuestLevel][RandomIndex];
-			lstrcpy(szQuestMonsterName ,sinGetMonsterName(pQuset->Kind));
-			wsprintf(szBuff,sinLevelQusetDoc2, pQuset->Monster[1],szQuestMonsterName);
+			Priston::Text::Copy(szQuestMonsterName ,sinGetMonsterName(pQuset->Kind));
+			std::snprintf(szBuff, Priston::Text::Capacity(szBuff),sinLevelQusetDoc2, pQuset->Monster[1],szQuestMonsterName);
 			cMessageBox.ShowMessageEvent(szBuff);
 			sinSetQuestTimer(pQuset);
 		break;
 		case 4:
 			pQuset->Kind = sinChangeJob4MonCode3[QuestLevel];
-			lstrcpy(szQuestMonsterName ,sinGetMonsterName(pQuset->Kind));
-			wsprintf(szBuff,sinLevelQusetDoc3,szQuestMonsterName);
+			Priston::Text::Copy(szQuestMonsterName ,sinGetMonsterName(pQuset->Kind));
+			std::snprintf(szBuff, Priston::Text::Capacity(szBuff),sinLevelQusetDoc3,szQuestMonsterName);
 			cMessageBox.ShowMessageEvent(szBuff);
 		break;
 	}

@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 //ktj : 부클랜의 권유관련 : netplay.cpp에도 있음.
 
 //====================================================================
@@ -517,7 +519,7 @@ int GetNoticeUrl(char *url)
 {
 	GoNotice_chking = 0;
 	ZeroMemory(szNoticeUrl,sizeof(szNoticeUrl));
-	strcpy(szNoticeUrl,url);
+	Priston::Text::Copy(szNoticeUrl,url);
 
 	GoNotice_chking = 1;
 	return 1;
@@ -808,7 +810,7 @@ void CLAN_MENU::CLANmenu_INIT()
 
 	//SetJoinData("하하하","울트라","헌트");
 	//클랜장으로 등록된 id임			
-	strcpy(szConnServerName,"펭귄서버");
+	Priston::Text::Copy(szConnServerName,"펭귄서버");
 	SetUserData("Red","빨강",szConnServerName,500000,100000); //6인 이하
 	SetUserData("ccc","빨강4",szConnServerName,500000,100000); //6인 이하
 	//SetUserData("ccc","보라2",szConnServerName,500000,100000); //6인 이하
@@ -1617,8 +1619,8 @@ jmp1:
 	else {
 		*/
 		C_menuN = CLAN_JOIN_chip		;	//클랜에 등록시킨다.
-		strcpy(cldata.clanJoinID, clanWonID);
-		strcpy(cldata.clanJoinCharID, clanWonCharID);
+		Priston::Text::Copy(cldata.clanJoinID, clanWonID);
+		Priston::Text::Copy(cldata.clanJoinCharID, clanWonCharID);
 		cldata.clanJoinJob   = clanWonJob;
 		cldata.clanJoinLevel = clanWonLevel;
 	
@@ -1806,11 +1808,11 @@ int CLAN_MENU::Draw()
 	//ktj : 임시로 버그첵크
 	char buf[256];
 
-	wsprintf(buf, "bug :  %d ================ : (myPos:%d ) (클랜마크번호%s,%d)  cldata.money %d, cldata.nCurrentClanWon_Num %d ", C_menuN, cldata.myPosition, cldata.ClanMark, cldata.intClanMark, cldata.money, cldata.nCurrentClanWon_Num);
+	std::snprintf(buf, Priston::Text::Capacity(buf), "bug :  %d ================ : (myPos:%d ) (클랜마크번호%s,%d)  cldata.money %d, cldata.nCurrentClanWon_Num %d ", C_menuN, cldata.myPosition, cldata.ClanMark, cldata.intClanMark, cldata.money, cldata.nCurrentClanWon_Num);
 	Draw_C_Text(buf, 0,0,   0);
 	
 
-	wsprintf(buf, "cldata.szID %s  cldata.ChaName %s cldata.name %s (C_menuN %d C_menuN2 %d) ================ ", cldata.szID,cldata.ChaName, cldata.name, C_menuN, C_menuN2);
+	std::snprintf(buf, Priston::Text::Capacity(buf), "cldata.szID %s  cldata.ChaName %s cldata.name %s (C_menuN %d C_menuN2 %d) ================ ", cldata.szID,cldata.ChaName, cldata.name, C_menuN, C_menuN2);
 	Draw_C_Text(buf, 0,16,   0);
 	
 
@@ -1822,7 +1824,7 @@ int CLAN_MENU::Draw()
 		if(ClanInfo[i2].nStatus==0) continue;
 
 		char buf[256];
-		wsprintf(buf, "ClanInfo[%d] %s %s %s ", i2, 
+		std::snprintf(buf, Priston::Text::Capacity(buf), "ClanInfo[%d] %s %s %s ", i2, 
 				ClanInfo[i2].ClanInfoHeader.ClanMark_Num,
 				ClanInfo[i2].ClanInfoHeader.ClanName,
 				ClanInfo[i2].ClanInfoHeader.ClanReport);
@@ -1837,7 +1839,7 @@ int CLAN_MENU::Draw()
 
 	for(i2=0; i2<10; i2++) {
 		char buf[256];
-		wsprintf(buf, "up 마크번호 [%d]:%d (최종 %d)", i2, ClanMark[i2], g_ClanCount);
+		std::snprintf(buf, Priston::Text::Capacity(buf), "up 마크번호 [%d]:%d (최종 %d)", i2, ClanMark[i2], g_ClanCount);
 		Draw_C_Text(buf, cinfoX2 ,cinfoY2,   0);
 		cinfoY2+=16;
 	}
@@ -1863,7 +1865,7 @@ int CLAN_MENU::Draw()
 		extern char g_AllClanWon[_CLANWON_MAX][STRING_MAX];
 		for(int i = 0; i< 90; i+=5)
 		{
-			wsprintf(Msg3,"%s, %s,  %s , %s, %s\n",
+			std::snprintf(Msg3, Priston::Text::Capacity(Msg3),"%s, %s,  %s , %s, %s\n",
 				g_AllClanWon[i],g_AllClanWon[i+1],g_AllClanWon[i+2],g_AllClanWon[i+3]
 				,g_AllClanWon[i+4]);
 				Draw_C_Text(Msg3, 300,230+nPos,   0);
@@ -1919,7 +1921,7 @@ int CLAN_MENU::Draw()
 	extern POINT	pCursorPos;
 	
 	// 0 : 작업수행하기전 1: 다운로드 수행중 2 : 작업완료 3: 에러
-	wsprintf(szBuf,"C_menuN : %d  ,x = %d, y = %d , 진행 과정 : %d 클랜 이름 : %s,myposition=%d",
+	std::snprintf(szBuf, Priston::Text::Capacity(szBuf),"C_menuN : %d  ,x = %d, y = %d , 진행 과정 : %d 클랜 이름 : %s,myposition=%d",
 		C_menuN,pCursorPos.x,pCursorPos.y,nCheckDownLoad,cldata.name,cldata.myPosition);
 	dsTextLineOut(destdc,100,0,szBuf,lstrlen(szBuf));
 
@@ -2621,9 +2623,9 @@ void CLAN_MENU::Draw_C_menuN()
 //유저 id, 캐릭터 id, 군서버 이름.
 void SetUserData2(char* id, char* chaname, char* gserver)
 {
-	strcpy(cldata.szID,  id);
-	strcpy(cldata.ChaName, chaname);
-	strcpy(cldata.gserver, gserver);
+	Priston::Text::Copy(cldata.szID,  id);
+	Priston::Text::Copy(cldata.ChaName, chaname);
+	Priston::Text::Copy(cldata.gserver, gserver);
 	
 }
 
@@ -2635,9 +2637,9 @@ void SetUserData2(char* id, char* chaname, char* gserver)
 //유저 id, 캐릭터 id, 군서버 이름.
 void CLAN_MENU::SetUserData(char* id, char* chaname, char* gserver,int money, int ability)
 {
-	strcpy(cldata.szID,  id);
-	strcpy(cldata.ChaName, chaname);
-	strcpy(cldata.gserver, gserver);
+	Priston::Text::Copy(cldata.szID,  id);
+	Priston::Text::Copy(cldata.ChaName, chaname);
+	Priston::Text::Copy(cldata.gserver, gserver);
 
 	cldata.money = money;
 	//ktj : 임시
@@ -2650,8 +2652,8 @@ void CLAN_MENU::SetUserData(char* id, char* chaname, char* gserver,int money, in
 //권유를 받는 사람한테오는 데이타
 void CLAN_MENU::SetJoinData(char *joinclanname, char *joinclanchip)
 {
-	strcpy(cldata.szJoinClanName,    joinclanname);			//가입될 클랜 이름
-	strcpy(cldata.szJoinClanChipName,joinclanchip);		//가입될 클랜의 클랜장 id
+	Priston::Text::Copy(cldata.szJoinClanName,    joinclanname);			//가입될 클랜 이름
+	Priston::Text::Copy(cldata.szJoinClanChipName,joinclanchip);		//가입될 클랜의 클랜장 id
 }
 
 
@@ -3029,7 +3031,7 @@ void CLAN_MENU::Load()
 	if(hOk_Yellow == NULL)
 	{
 		char temp[50];
-		wsprintf(temp,"Num : %d",GetLastError());
+		std::snprintf(temp, Priston::Text::Capacity(temp),"Num : %d",GetLastError());
 	}
 
 	hCancel_Gray = (HBITMAP)LoadImage(NULL,"image\\Sinimage\\MessageBox\\Button_Cancel_Glay.bmp",
@@ -3434,7 +3436,7 @@ BOOL SearchDirectory(char *dir)
 	WIN32_FIND_DATA wfd;
 	HANDLE hFind;	
 	char t[50];
-	wsprintf(t,"%s\\*.*",dir);
+	std::snprintf(t, Priston::Text::Capacity(t),"%s\\*.*",dir);
 	hFind = FindFirstFile(t,&wfd);
 	if(hFind == INVALID_HANDLE_VALUE)
 	{		
@@ -3457,8 +3459,8 @@ void CreateSaveData_dir()
 	if(!SearchDirectory(CLANDATA_DIR)) MakeDirectory(CLANDATA_DIR);
 
 	ZeroMemory(szTemp,sizeof(szTemp));
-	wsprintf(szTemp,"%s",CLANDATA_DIR);
-	wsprintf(szTemp,"%s\\%s",szTemp,szConnServerName);
+	std::snprintf(szTemp, Priston::Text::Capacity(szTemp),"%s",CLANDATA_DIR);
+	std::snprintf(szTemp, Priston::Text::Capacity(szTemp),"%s\\%s",szTemp,szConnServerName);
 
 	if(!SearchDirectory(szTemp)) MakeDirectory(szTemp);
 
@@ -3749,7 +3751,7 @@ int ReadMessage(char *save,char *savename,char *readbuf)
 	BOOL bFlag = FALSE;
 
 	ZeroMemory(szReadData, sizeof(szReadData));
-	wsprintf(szTemp, "*%s", savename);
+	std::snprintf(szTemp, Priston::Text::Capacity(szTemp), "*%s", savename);
 
 	pBuf = strstr(readbuf, szTemp);
 	if (pBuf == NULL)	//발견할 수 없었다.
@@ -3861,7 +3863,7 @@ void MsgXsu_Ysu(CLANMSG* clanmsg, int *xsu, int *ysu)
 			strbuf[cntX] = 0;
 			if(cntX>maxXsu) {
 				maxXsu = cntX;
-				strcpy(strbuf2, strbuf);
+				Priston::Text::Copy(strbuf2, strbuf);
 			}
 
 			cntY++;
@@ -3873,7 +3875,7 @@ void MsgXsu_Ysu(CLANMSG* clanmsg, int *xsu, int *ysu)
 			strbuf[cntX] = 0;
 			if(cntX>maxXsu) {
 				maxXsu = cntX;
-				strcpy(strbuf2, strbuf);
+				Priston::Text::Copy(strbuf2, strbuf);
 			}
 			cntY++;
 			break;
@@ -3940,7 +3942,7 @@ void DebugMessage(char* msg,...)
 	hFile = CreateFile( "ClanDebug.txt", GENERIC_WRITE, FILE_SHARE_READ|FILE_SHARE_WRITE,
 							NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL );
 	
-	wsprintf(szDebugMsg,"%d.%d년%d월%d일 : %s\r\n",g_nCount++,
+	std::snprintf(szDebugMsg, Priston::Text::Capacity(szDebugMsg),"%d.%d년%d월%d일 : %s\r\n",g_nCount++,
 		SystemTime.wYear,SystemTime.wMonth,SystemTime.wDay,buff);
 	
 

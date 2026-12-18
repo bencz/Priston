@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 /*----------------------------------------------------------------------------*
 *	파일명 :  sinSkillEffect.cpp	
 *	하는일 :  이펙트 관련 작업 (각각 하나씩 된 이펙트 )
@@ -63,58 +65,58 @@ void sinInitSkillEffect()
 	char szBuff[128];
 
 	for(i = 0 ; i < 9 ; i++){
-		wsprintf(szBuff,"%s\\Farina\\farina0%d.tga",Path,i);
+		std::snprintf(szBuff, Priston::Text::Capacity(szBuff),"%s\\Farina\\farina0%d.tga",Path,i);
 		MatFarina[i] = CreateTextureMaterial( szBuff , 0, 0, 0,0, SMMAT_BLEND_LAMP );	
 	}
 
 	for(i = 0 ; i < 4 ; i++){
-		wsprintf(szBuff,"%s\\HolyBody\\H_BAP0%d.tga",Path,i);
+		std::snprintf(szBuff, Priston::Text::Capacity(szBuff),"%s\\HolyBody\\H_BAP0%d.tga",Path,i);
 		MatHolyBodyCross[i] = CreateTextureMaterial( szBuff , 0, 0, 0,0, SMMAT_BLEND_LAMP );	
 	}
 	for(i = 0 ; i < 9 ; i++){
-		wsprintf(szBuff,"%s\\MultiSpark\\m_spark0%d.tga",Path,i);
+		std::snprintf(szBuff, Priston::Text::Capacity(szBuff),"%s\\MultiSpark\\m_spark0%d.tga",Path,i);
 		MatMultiSpark[i] = CreateTextureMaterial( szBuff , 0, 0, 0,0, SMMAT_BLEND_LAMP );	
 	}
 	for(i = 0 ; i < 9 ; i++){
-		wsprintf(szBuff,"%s\\Agony\\Agony%d.tga",Path,i);
+		std::snprintf(szBuff, Priston::Text::Capacity(szBuff),"%s\\Agony\\Agony%d.tga",Path,i);
 		MatAgony[i] = CreateTextureMaterial( szBuff , 0, 0, 0,0, SMMAT_BLEND_LAMP );	
 	}
 	for(i = 0 ; i < 4 ; i++){
-		wsprintf(szBuff,"%s\\HolyMind\\H_MIND0%d.tga",Path,i);
+		std::snprintf(szBuff, Priston::Text::Capacity(szBuff),"%s\\HolyMind\\H_MIND0%d.tga",Path,i);
 		MatHolyMind[i] = CreateTextureMaterial( szBuff , 0, 0, 0,0, SMMAT_BLEND_LAMP );	
 	}
-	wsprintf(szBuff,"%s\\HolyMind\\H_Particle.tga",Path,i);
+	std::snprintf(szBuff, Priston::Text::Capacity(szBuff),"%s\\HolyMind\\H_Particle.tga",Path);
 	MatHolyMindParticle = CreateTextureMaterial( szBuff , 0, 0, 0,0, SMMAT_BLEND_LAMP );	
 	for(i = 0 ; i < VigorSpearFrameCount ; i++){
-		wsprintf(szBuff,"%s\\VigorSpear\\v_spear0%d.tga",Path,i);
+		std::snprintf(szBuff, Priston::Text::Capacity(szBuff),"%s\\VigorSpear\\v_spear0%d.tga",Path,i);
 		MatVigorSpear[i] = CreateTextureMaterial( szBuff , 0, 0, 0,0, SMMAT_BLEND_LAMP );	
 	}
 	for(i = 0 ; i < 5 ; i++){
-		wsprintf(szBuff,"%s\\Zenith\\%dos.tga",Path,i+1);
+		std::snprintf(szBuff, Priston::Text::Capacity(szBuff),"%s\\Zenith\\%dos.tga",Path,i+1);
 		MatZenith[i] = CreateTextureMaterial( szBuff , 0, 0, 0,0, SMMAT_BLEND_LAMP );
-		wsprintf(szBuff,"%s\\ThirdAnima\\%dos.tga",Path,i+1);
+		std::snprintf(szBuff, Priston::Text::Capacity(szBuff),"%s\\ThirdAnima\\%dos.tga",Path,i+1);
 		MatThirdAnima[i] = CreateTextureMaterial( szBuff , 0, 0, 0,0, SMMAT_BLEND_LAMP );
 	}
 	for(i = 0 ; i < 3 ; i++){
-		wsprintf(szBuff,"%s\\FireBolt\\FireBolt0%d.tga",Path,i+1);
+		std::snprintf(szBuff, Priston::Text::Capacity(szBuff),"%s\\FireBolt\\FireBolt0%d.tga",Path,i+1);
 		MatFireBolt[i] = CreateTextureMaterial( szBuff , 0, 0, 0,0, SMMAT_BLEND_LAMP );	
 	}
 	for(i = 0 ; i < 6 ; i++){
-		wsprintf(szBuff,"%s\\Bomb\\Bomb%d.tga",Path,i+1);
+		std::snprintf(szBuff, Priston::Text::Capacity(szBuff),"%s\\Bomb\\Bomb%d.tga",Path,i+1);
 		MatBomb6[i] = CreateTextureMaterial( szBuff , 0, 0, 0,0, SMMAT_BLEND_LAMP );	
 	}
 
 	for(i = 0 ; i < 2 ; i++){
-		wsprintf(szBuff,"%s\\HolyBody\\HolyBody0%d.tga",Path,i+1);
+		std::snprintf(szBuff, Priston::Text::Capacity(szBuff),"%s\\HolyBody\\HolyBody0%d.tga",Path,i+1);
 		MatHolyBody[i] = CreateTextureMaterial( szBuff , 0, 0, 0,0, SMMAT_BLEND_LAMP );	
 	}
 
 	for(i = 0 ; i < 2 ; i++){
-		wsprintf(szBuff,"%s\\SwordBlast\\SwordBlast0%d.tga",Path,i+1);
+		std::snprintf(szBuff, Priston::Text::Capacity(szBuff),"%s\\SwordBlast\\SwordBlast0%d.tga",Path,i+1);
 		MatSwordBlast[i] = CreateTextureMaterial( szBuff , 0, 0, 0,0, SMMAT_BLEND_LAMP );	
 	}
 	for(i = 0 ; i < 3 ; i++){
-		wsprintf(szBuff,"%s\\ShieldStrike\\sd%d.tga",Path,i+1);
+		std::snprintf(szBuff, Priston::Text::Capacity(szBuff),"%s\\ShieldStrike\\sd%d.tga",Path,i+1);
 		MatShieldStrike[i] = CreateTextureMaterial( szBuff , 0, 0, 0,0, SMMAT_BLEND_LAMP );	
 	}
 

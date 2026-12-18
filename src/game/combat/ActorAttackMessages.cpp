@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 #include "platform/Types.h"
 
 #include "platform/Platform.h"
@@ -192,7 +194,7 @@ int smCHAR::SendTransAttack( smCHAR *lpChar , smWINSOCK *lpsmsock , int AttackCo
 			if ( (rand()%100)<(int)lpPlayInfo->dwSiegeItem_Scroll_Param ) {
 #ifdef DISP_DAMAGE
 				if ( lpPlayInfo->AdminMode>2 ) {
-					wsprintf( szDispDamage , ">%s 공격 추가회피 ( Evade Scroll[%d] )" , smCharInfo.szName , lpPlayInfo->dwSiegeItem_Scroll_Param );
+					std::snprintf( szDispDamage , Priston::Text::Capacity(szDispDamage), ">%s 공격 추가회피 ( Evade Scroll[%d] )" , smCharInfo.szName , lpPlayInfo->dwSiegeItem_Scroll_Param );
 					rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 				}
 #endif
@@ -213,7 +215,7 @@ int smCHAR::SendTransAttack( smCHAR *lpChar , smWINSOCK *lpsmsock , int AttackCo
 		if ( (rand()%100)<(int)lpPlayInfo->dwSiegeItem_Scroll_Param ) {
 #ifdef DISP_DAMAGE
 			if ( lpPlayInfo->AdminMode>2 ) {
-				wsprintf( szDispDamage , ">%s 공격 추가회피 ( Evade Scroll[%d] )" , smCharInfo.szName , lpPlayInfo->dwSiegeItem_Scroll_Param );
+				std::snprintf( szDispDamage , Priston::Text::Capacity(szDispDamage), ">%s 공격 추가회피 ( Evade Scroll[%d] )" , smCharInfo.szName , lpPlayInfo->dwSiegeItem_Scroll_Param );
 				rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 			}
 #endif
@@ -376,7 +378,7 @@ int smCHAR::SendTransAttack( smCHAR *lpChar , smWINSOCK *lpsmsock , int AttackCo
 			if ( (rand()%100)<(int)lpPlayInfo->wSkill_HallOfValhalla_Param[0] ) {
 #ifdef DISP_DAMAGE
 				if ( lpPlayInfo->AdminMode>2 ) {
-					wsprintf( szDispDamage , ">%s 공격 추가회피 ( Hall of Valhalla [%d] )" , smCharInfo.szName , lpPlayInfo->wSkill_HallOfValhalla_Param[0] );
+					std::snprintf( szDispDamage , Priston::Text::Capacity(szDispDamage), ">%s 공격 추가회피 ( Hall of Valhalla [%d] )" , smCharInfo.szName , lpPlayInfo->wSkill_HallOfValhalla_Param[0] );
 					rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 				}
 #endif
@@ -403,7 +405,7 @@ int smCHAR::SendTransAttack( smCHAR *lpChar , smWINSOCK *lpsmsock , int AttackCo
 			if ( (rand()%100)<SkillLevels<SKILL_SUMMON_MUSPELL, SkillColumn::BlockPercent>()[ lpPlayInfo->dwSkill_SummonMuspell_Param ] ) {
 #ifdef DISP_DAMAGE
 				if ( lpPlayInfo->AdminMode>2 ) {
-					wsprintf( szDispDamage , ">%s 공격 추가 회피 ( Summon Muspell [%d] )" , smCharInfo.szName , SkillLevels<SKILL_SUMMON_MUSPELL, SkillColumn::BlockPercent>()[ lpPlayInfo->dwSkill_SummonMuspell_Param ] );
+					std::snprintf( szDispDamage , Priston::Text::Capacity(szDispDamage), ">%s 공격 추가 회피 ( Summon Muspell [%d] )" , smCharInfo.szName , SkillLevels<SKILL_SUMMON_MUSPELL, SkillColumn::BlockPercent>()[ lpPlayInfo->dwSkill_SummonMuspell_Param ] );
 					rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 				}
 #endif
@@ -450,7 +452,7 @@ int smCHAR::SendTransAttack( smCHAR *lpChar , smWINSOCK *lpsmsock , int AttackCo
 				if ( (rand()%100)<(int)lpPlayInfo->dwBlessSkill_Param ) {
 #ifdef DISP_DAMAGE
 					if ( lpPlayInfo->AdminMode>2 ) {
-						wsprintf( szDispDamage , ">%s 공격 추가 회피 ( Clan Skill [%d] )" , smCharInfo.szName , lpPlayInfo->dwBlessSkill_Param );
+						std::snprintf( szDispDamage , Priston::Text::Capacity(szDispDamage), ">%s 공격 추가 회피 ( Clan Skill [%d] )" , smCharInfo.szName , lpPlayInfo->dwBlessSkill_Param );
 						rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 					}
 #endif

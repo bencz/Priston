@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 #define MICVOL_CPP
 
 #include <windows.h>
@@ -101,13 +103,13 @@ BOOL CMicVolume::GetDevice()
 			m_WavOut.nDeviceNum = (short)mixer_line.cConnections;
 			m_WavOut.nIndex = (short)i;
 			m_WavOut.nLineID = mixer_line.dwLineID;
-			strcpy(m_WavOut.DeviceName, mixer_line.szName);
+			Priston::Text::Copy(m_WavOut.DeviceName, mixer_line.szName);
 			//GetDeviceCtrl(&m_WavOut, &m_ctlSpeaker);
 		} else if(MIXERLINE_COMPONENTTYPE_DST_WAVEIN == mixer_line.dwComponentType){
 			m_WavIn.nDeviceNum = (short)mixer_line.cConnections;
 			m_WavIn.nIndex = (short)i;
 			m_WavIn.nLineID = mixer_line.dwLineID;
-			strcpy(m_WavIn.DeviceName, mixer_line.szName);
+			Priston::Text::Copy(m_WavIn.DeviceName, mixer_line.szName);
 		}
 	}
 

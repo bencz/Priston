@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 /*----------------------------------------------------------------------------*
 *	파일명 :  HaQuest.cpp	
 *	하는일 :  신규 초보 퀘스트
@@ -253,14 +255,14 @@ int cHaQuest::haElementaryQuest_B()
 			haSetQuestTimer(&sHaQuestElementary[Quest_B]);
 			if(iJob_Index==1){ //템스크론 
 				chaQuest.sHaQuestElementary[Quest_B].Kind = MONSTER_HOPY;
-				lstrcpy(szQuestMonsterName ,haQuestMonsterName[0]);
+				Priston::Text::Copy(szQuestMonsterName ,haQuestMonsterName[0]);
 			}
 			if(iJob_Index==2){ //모라이온
 				chaQuest.sHaQuestElementary[Quest_B].Kind = MONSTER_RABIE;	
-				lstrcpy(szQuestMonsterName ,haQuestMonsterName[1]);
+				Priston::Text::Copy(szQuestMonsterName ,haQuestMonsterName[1]);
 			}
 			chaQuest.sHaQuestElementary[Quest_B].Monster[1] = 5;
-			wsprintf(szBuff,sinLevelQusetDoc2, chaQuest.sHaQuestElementary[Quest_B].Monster[1], szQuestMonsterName );
+			std::snprintf(szBuff, Priston::Text::Capacity(szBuff),sinLevelQusetDoc2, chaQuest.sHaQuestElementary[Quest_B].Monster[1], szQuestMonsterName );
 			cMessageBox.ShowMessageEvent(szBuff);
 			sHaQuestElementary[Quest_B].State = 2;
 		break;
@@ -343,14 +345,14 @@ int cHaQuest::haElementaryQuest_D(int npcNum)
 					haSetQuestTimer(&sHaQuestElementary[Quest_D]);
 					if(iJob_Index==1){ //템스크론 
 						chaQuest.sHaQuestElementary[Quest_D].Kind = MONSTER_HOBGOBLIN;
-						lstrcpy(szQuestMonsterName ,haQuestMonsterName[2]);
+						Priston::Text::Copy(szQuestMonsterName ,haQuestMonsterName[2]);
 					}
 					if(iJob_Index==2){ //모라이온
 						chaQuest.sHaQuestElementary[Quest_D].Kind = MONSTER_NORTHGOBLIN;	
-						lstrcpy(szQuestMonsterName ,haQuestMonsterName[3]);
+						Priston::Text::Copy(szQuestMonsterName ,haQuestMonsterName[3]);
 					}
 					chaQuest.sHaQuestElementary[Quest_D].Monster[1] = 5;
-					wsprintf(szBuff,sinLevelQusetDoc2, chaQuest.sHaQuestElementary[Quest_D].Monster[1], szQuestMonsterName);
+					std::snprintf(szBuff, Priston::Text::Capacity(szBuff),sinLevelQusetDoc2, chaQuest.sHaQuestElementary[Quest_D].Monster[1], szQuestMonsterName);
 					cMessageBox.ShowMessageEvent(szBuff);
 					sHaQuestElementary[Quest_D].State = 2;
 				break;
@@ -398,14 +400,14 @@ int cHaQuest::haElementaryQuest_E(int npcNum)
 					haSetQuestTimer(&sHaQuestElementary[Quest_E]);
 					if(iJob_Index==1){ //템스크론 
 						chaQuest.sHaQuestElementary[Quest_E].Kind = MONSTER_SKELETON;
-						lstrcpy(szQuestMonsterName ,haQuestMonsterName[4]);
+						Priston::Text::Copy(szQuestMonsterName ,haQuestMonsterName[4]);
 					}
 					if(iJob_Index==2){ //모라이온
 						chaQuest.sHaQuestElementary[Quest_E].Kind = MONSTER_CORRUPT;	
-						lstrcpy(szQuestMonsterName ,haQuestMonsterName[5]);
+						Priston::Text::Copy(szQuestMonsterName ,haQuestMonsterName[5]);
 					}
 					chaQuest.sHaQuestElementary[Quest_E].Monster[1] = 10;
-					wsprintf(szBuff,sinLevelQusetDoc2, chaQuest.sHaQuestElementary[Quest_E].Monster[1], szQuestMonsterName);
+					std::snprintf(szBuff, Priston::Text::Capacity(szBuff),sinLevelQusetDoc2, chaQuest.sHaQuestElementary[Quest_E].Monster[1], szQuestMonsterName);
 					cMessageBox.ShowMessageEvent(szBuff);
 					sHaQuestElementary[Quest_E].State = 2;
 				break;
@@ -444,9 +446,9 @@ int cHaQuest::haElementaryQuest_F()
 			memset(&szQuestMonsterName,0,sizeof(szQuestMonsterName));	
 			haSetQuestTimer(&sHaQuestElementary[Quest_F]);
 			chaQuest.sHaQuestElementary[Quest_F].Kind = MONSTER_CYCLOPS;
-			lstrcpy(szQuestMonsterName ,haQuestMonsterName[6]);
+			Priston::Text::Copy(szQuestMonsterName ,haQuestMonsterName[6]);
 			chaQuest.sHaQuestElementary[Quest_F].Monster[1] = 10; //Monster Max
-			wsprintf(szBuff,sinLevelQusetDoc2, chaQuest.sHaQuestElementary[Quest_F].Monster[1], szQuestMonsterName);
+			std::snprintf(szBuff, Priston::Text::Capacity(szBuff),sinLevelQusetDoc2, chaQuest.sHaQuestElementary[Quest_F].Monster[1], szQuestMonsterName);
 			cMessageBox.ShowMessageEvent(szBuff);
 			sHaQuestElementary[Quest_F].State = 2;
 		break;
@@ -709,9 +711,9 @@ int  cHaQuest::showFuryQuest()
 			memset(&szQuestMonsterName,0,sizeof(szQuestMonsterName));
 			haSetQuestTimer(&chaQuest.sHaQuest100LV);
 			chaQuest.sHaQuest100LV.Kind = MONSTER_FERRUMHEART;
-			lstrcpy(szQuestMonsterName ,ha100LVQuestMonterName[0]);
+			Priston::Text::Copy(szQuestMonsterName ,ha100LVQuestMonterName[0]);
 			chaQuest.sHaQuest100LV.Monster[1] = 50;
-			wsprintf(szBuff,sinLevelQusetDoc2, chaQuest.sHaQuest100LV.Monster[1], szQuestMonsterName);
+			std::snprintf(szBuff, Priston::Text::Capacity(szBuff),sinLevelQusetDoc2, chaQuest.sHaQuest100LV.Monster[1], szQuestMonsterName);
 			cMessageBox.ShowMessageEvent(szBuff);
 			cSinHelp.sinShowHelp(HAQUEST_CODE_FURYOFPHANTOM,QuestMessageBoxPosi2.x,QuestMessageBoxPosi2.y,QuestMessageBoxSize2.x,QuestMessageBoxSize2.y, RGBA_MAKE(0,15,128,125),haQuestFuryOfPhantom[1]);  																			
 			SaveGameData();		
@@ -735,10 +737,10 @@ int  cHaQuest::showFuryQuest()
 			memset(&szQuestMonsterName,0,sizeof(szQuestMonsterName));
 			haSetQuestTimer(&chaQuest.sHaQuest100LV);
 			chaQuest.sHaQuest100LV.Kind = MONSTER_ICE;
-			lstrcpy(szQuestMonsterName ,ha100LVQuestMonterName[1]);
+			Priston::Text::Copy(szQuestMonsterName ,ha100LVQuestMonterName[1]);
 			chaQuest.sHaQuest100LV.Monster[0] = 0;
 			chaQuest.sHaQuest100LV.Monster[1] = 100;
-			wsprintf(szBuff, sinLevelQusetDoc2, chaQuest.sHaQuest100LV.Monster[1], szQuestMonsterName);
+			std::snprintf(szBuff, Priston::Text::Capacity(szBuff), sinLevelQusetDoc2, chaQuest.sHaQuest100LV.Monster[1], szQuestMonsterName);
 			cMessageBox.ShowMessageEvent(szBuff);
 			chaQuest.sHaQuest100LV.State = 7;
 			SetQuestBoard();

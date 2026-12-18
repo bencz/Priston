@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 //----------------------------------------------------------------------------------
 //  FIleName : PiScriptLuaCommand.cpp
 //                     
@@ -76,17 +78,17 @@ int luaCommand_InitMeshName( lua_State *pLuaState)
 	char buffer2[256];
 	if(count == 1)
 	{
-		strcpy(buffer1, "Effect\\NewEffect\\");
- 		strcat(buffer1, lua_tostring(pLuaState, 1));
+		Priston::Text::Copy(buffer1, "Effect\\NewEffect\\");
+ 		Priston::Text::Append(buffer1, lua_tostring(pLuaState, 1));
         MainWindow.LuaInitMeshName( buffer1, NULL);
 	}
     else if(count == 2)
 	{
-		strcpy(buffer1, "Effect\\NewEffect\\");
- 		strcat(buffer1, lua_tostring(pLuaState, 1));
+		Priston::Text::Copy(buffer1, "Effect\\NewEffect\\");
+ 		Priston::Text::Append(buffer1, lua_tostring(pLuaState, 1));
 
-		strcpy(buffer2, "Effect\\NewEffect\\");
- 		strcat(buffer2, lua_tostring(pLuaState, 2));
+		Priston::Text::Copy(buffer2, "Effect\\NewEffect\\");
+ 		Priston::Text::Append(buffer2, lua_tostring(pLuaState, 2));
         MainWindow.LuaInitMeshName( buffer1, buffer2);
 	}
 	return 1;
@@ -113,8 +115,8 @@ int luaCommand_InitLoop( lua_State *pLuaState)
 int luaCommand_InitTextureName ( lua_State *pLuaState)
 {
     char buffer[256];
- 	strcpy(buffer, "Effect\\NewEffect\\");
-	strcat(buffer, lua_tostring(pLuaState, 1));
+ 	Priston::Text::Copy(buffer, "Effect\\NewEffect\\");
+	Priston::Text::Append(buffer, lua_tostring(pLuaState, 1));
  	MainWindow.LuaInitTextureName( buffer);
 	return 1;
 }
@@ -122,8 +124,8 @@ int luaCommand_InitTextureName ( lua_State *pLuaState)
 int luaCommand_InitAniTextureName ( lua_State *pLuaState)
 {
     char buffer[256];
- 	strcpy(buffer, "Effect\\NewEffect\\");
- 	strcat(buffer, lua_tostring(pLuaState, 1));
+ 	Priston::Text::Copy(buffer, "Effect\\NewEffect\\");
+ 	Priston::Text::Append(buffer, lua_tostring(pLuaState, 1));
  	MainWindow.LuaInitTextureName( buffer);
 
 	MainWindow.LuaInitAniTextureName( buffer,

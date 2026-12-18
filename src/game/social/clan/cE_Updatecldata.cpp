@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 #define CE_UPDATECLDATA_CPP
 
 #include <windows.h>
@@ -39,7 +41,7 @@ void CUpdateCldata::Updatecldata()
 {
 	static int cnt=0;
 	extern char updateis[256];
-	wsprintf(updateis, "Updatecldata : %d ", cnt++);
+	std::snprintf(updateis, Priston::Text::Capacity(updateis), "Updatecldata : %d ", cnt++);
 
 	WebDB.Resume() ;		//웹db를 재개한다.
 	WebDB.Updatcldata(cldata.szID, cldata.gserver, cldata.ChaName);

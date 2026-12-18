@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 #include "presentation/effects/controllers/HoEffectModel.h"
 #include "presentation/effects/controllers/HoEffectView.h"
 #include "presentation/effects/controllers/HoEffectResMgr.h"
@@ -18,7 +20,7 @@ void HoEffectTextureNameProperty::Init(const std::string &fileName, int textureC
     {
         char buffer[256];
         char extName[64];
-        strcpy(buffer, fileName.c_str());
+        Priston::Text::Copy(buffer, fileName.c_str());
         int index;
         for(index = lstrlen(buffer); index >= 0; index--)
         {
@@ -28,12 +30,12 @@ void HoEffectTextureNameProperty::Init(const std::string &fileName, int textureC
                 break;
             }
         }
-        strcpy(extName, &buffer[index+1]);
+        Priston::Text::Copy(extName, &buffer[index+1]);
         char tempBuffer[256];
         if(_stricmp(extName, "bmp") == 0)
-            wsprintf(tempBuffer, "%s%d%s",buffer,i+1, ".bmp");
+            std::snprintf(tempBuffer, Priston::Text::Capacity(tempBuffer), "%s%d%s",buffer,i+1, ".bmp");
         else
-            wsprintf(tempBuffer, "%s%d%s",buffer,i+1, ".tga");
+            std::snprintf(tempBuffer, Priston::Text::Capacity(tempBuffer), "%s%d%s",buffer,i+1, ".tga");
 
         std::string textureNewName = tempBuffer;
         m_TextureName.push_back(textureNewName);
@@ -64,7 +66,7 @@ int HoEffectTextureNameProperty::GetMatNum()
 {
      int matNum = -1;
 	 char testBuffer[256];
-	 strcpy(testBuffer, m_TextureName[m_iAniIndex].c_str() );
+	 Priston::Text::Copy(testBuffer, m_TextureName[m_iAniIndex].c_str() );
  	 matNum = HoEffectResManager::GetInstance()->GetResTexture(m_TextureName[m_iAniIndex]);
     return matNum;
 }

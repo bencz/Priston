@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 #define _SINBARAM
 
 #if defined(_WIN32)
@@ -335,7 +337,7 @@ INT WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPreInst, LPSTR lpCmdLine,INT nCmd
 	hinst = hInst;
 	int	sx,sy;
 
-	lstrcpy( szCmdLine , lpCmdLine );
+	Priston::Text::Copy( szCmdLine , lpCmdLine );
 
 
 	initSinCos();		//삼각함수 초기화
@@ -884,7 +886,7 @@ LRESULT APIENTRY WndProc(HWND hWnd,UINT messg, WPARAM wParam, LPARAM lParam)
 						GetWindowText( hFocusWnd , strBuff2 , 90 );
 						len = lstrlen(strBuff2)+lstrlen(lpString);
 						if ( len<80 ) {
-							lstrcat( strBuff2 , lpString );
+							Priston::Text::Append( strBuff2 , lpString );
 							if ( strBuff2[len-1]==0x0D ) {
 								len--;
 								strBuff2[len] = 0;
@@ -903,21 +905,21 @@ LRESULT APIENTRY WndProc(HWND hWnd,UINT messg, WPARAM wParam, LPARAM lParam)
 
 					if ( strBuff2[0] ) {
 						if ( strBuff2[0]=='/' || (smConfig.DebugMode && strBuff2[0]=='~') || strBuff2[0]=='`' || strBuff2[0]=='@' )
-							wsprintf( strBuff , "%s" , strBuff2 );
+							std::snprintf( strBuff , Priston::Text::Capacity(strBuff), "%s" , strBuff2 );
 						else {
 							switch( DispChatMode ) {
 							case 0:		//일반
 							case 4:		//귓말
-								wsprintf( strBuff , "%s: %s" , PlayerName , strBuff2 );
+								std::snprintf( strBuff , Priston::Text::Capacity(strBuff), "%s: %s" , PlayerName , strBuff2 );
 								break;
 							case 1:		//클랜
-								wsprintf( strBuff , "/CLAN> %s", strBuff2 );
+								std::snprintf( strBuff , Priston::Text::Capacity(strBuff), "/CLAN> %s", strBuff2 );
 								break;
 							case 2:		//동료
-								wsprintf( strBuff , "@%s", strBuff2 );
+								std::snprintf( strBuff , Priston::Text::Capacity(strBuff), "@%s", strBuff2 );
 								break;
 							case 3:		//거래
-								wsprintf( strBuff , "/TRADE> %s", strBuff2 );
+								std::snprintf( strBuff , Priston::Text::Capacity(strBuff), "/TRADE> %s", strBuff2 );
 								break;
 							}
 						}
@@ -2366,16 +2368,16 @@ int SetMousePlay( int flag )
 					if ( GetTradeDistanceFromCode( chrEachMaster->dwObjectSerial )==TRUE ) {
 						//아이템 교환 신청
 						SendRequestTrade( chrEachMaster->dwObjectSerial , 0 );
-						wsprintf( szBuff , mgRequestTrade , chrEachMaster->smCharInfo.szName );
+						std::snprintf( szBuff , Priston::Text::Capacity(szBuff), mgRequestTrade , chrEachMaster->smCharInfo.szName );
 					}
 					else {
-						wsprintf( szBuff , mgRequestTrade2 , chrEachMaster->smCharInfo.szName );
+						std::snprintf( szBuff , Priston::Text::Capacity(szBuff), mgRequestTrade2 , chrEachMaster->smCharInfo.szName );
 					}
 					return TRUE;
 
 				case 1:
 					//동료 신청
-					wsprintf( szBuff , "//party %s" , chrEachMaster->smCharInfo.szName );
+					std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "//party %s" , chrEachMaster->smCharInfo.szName );
 					SendChatMessageToServer( szBuff );
 					return TRUE;
 
@@ -2409,11 +2411,11 @@ int SetMousePlay( int flag )
 				//아이템 교환 신청
 				SendRequestTrade( chrEachMaster->dwObjectSerial , 0 );
 				//wsprintf( szBuff , "%s님께 거래를 신청했습니다" , chrEachMaster->smCharInfo.szName );
-				wsprintf( szBuff , mgRequestTrade , chrEachMaster->smCharInfo.szName );
+				std::snprintf( szBuff , Priston::Text::Capacity(szBuff), mgRequestTrade , chrEachMaster->smCharInfo.szName );
 			}
 			else {
 //				wsprintf( szBuff , "%s님은 거리가 멀어서 거래 신청을 할수 없습니다" , chrEachMaster->smCharInfo.szName );
-				wsprintf( szBuff , mgRequestTrade2 , chrEachMaster->smCharInfo.szName );
+				std::snprintf( szBuff , Priston::Text::Capacity(szBuff), mgRequestTrade2 , chrEachMaster->smCharInfo.szName );
 			}
 
 			AddChatBuff( szBuff );
@@ -3236,7 +3238,7 @@ extern char	szSOD_String[64];
 extern BYTE	bSOD_StringColor[4];
 extern int	SOD_StringCount;
 */
-						lstrcpy( szSOD_String , "Score up 5000 pts" );
+						Priston::Text::Copy( szSOD_String , "Score up 5000 pts" );
 						bSOD_StringColor[0] = 128;
 						bSOD_StringColor[1] = 255;
 						bSOD_StringColor[2] = 128;

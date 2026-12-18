@@ -26,6 +26,8 @@ add_test(NAME game-balance COMMAND "${PRISTON_TEST_PYTHON}"
     "${PROJECT_SOURCE_DIR}/tools/tests/test_balance.py")
 add_test(NAME source-encoding COMMAND "${PRISTON_TEST_PYTHON}"
     "${PROJECT_SOURCE_DIR}/tools/tests/test_source_encoding.py")
+add_test(NAME bounded-text-calls COMMAND "${PRISTON_TEST_PYTHON}"
+    "${PROJECT_SOURCE_DIR}/tools/tests/test_bounded_text_calls.py")
 set_tests_properties(source-inventory frame-metrics-analysis render-evidence-manifest
-    game-balance source-encoding PROPERTIES
+    game-balance source-encoding bounded-text-calls PROPERTIES
     WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")

@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 #include "core/CpuDetect.h"
 
 #include <cstring>
@@ -8,7 +10,7 @@ void DetectArchitecture(CpuFeatureSet &features)
 {
     // Advanced SIMD is part of every ARMv8-A processor.
     features.architecture = CpuArchitecture::Arm64;
-    std::strcpy(features.vendor, "arm64");
+    Priston::Text::Copy(features.vendor, "arm64");
     features.neon = true;
     features.preferredSimdBackend = SimdBackend::Neon;
 }

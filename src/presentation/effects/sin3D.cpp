@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 /*----------------------------------------------------------------------------*
 *	파일명 :  sin3D.cpp	
 *	하는일 :  3D관련 작업을 한다
@@ -41,7 +43,7 @@ void cSIN3D::Init()
 	
 	//파티클 Blue Red Green 을 로드한다 
 	for(int i=1; i < 5 ; i++){
-		wsprintf(szPath,"image\\Sinimage\\Effect\\Particle\\%s%d.tga",Partyellow,i);
+		std::snprintf(szPath, Priston::Text::Capacity(szPath),"image\\Sinimage\\Effect\\Particle\\%s%d.tga",Partyellow,i);
 		MatParticleGold[i-1] = CreateTextureMaterial( szPath , 0, 0, 0,0, SMMAT_BLEND_LAMP );
 
 	}

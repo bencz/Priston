@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 // #define _WIN32_WINNT    0x0403  /* Get new material from the headers */
 #define _WIN32_WINDOWS  0x0403
 
@@ -94,7 +96,7 @@ int rsPLAYINFO::SendPartyMessage( char *szMessage , DWORD dwCode )
 	int cnt;
 
 	if ( lpPartyMaster ) {
-		lstrcpy( TransChatMessage.szMessage , szMessage );
+		Priston::Text::Copy( TransChatMessage.szMessage , szMessage );
 		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 		TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 		TransChatMessage.dwIP = dwCode;
@@ -107,7 +109,7 @@ int rsPLAYINFO::SendPartyMessage( char *szMessage , DWORD dwCode )
 		}
 	}
 	else {
-		lstrcpy( TransChatMessage.szMessage , szMessage );
+		Priston::Text::Copy( TransChatMessage.szMessage , szMessage );
 		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 		TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 		TransChatMessage.dwIP = 0;
@@ -260,9 +262,9 @@ int	rsPLAYINFO::UpdatePartyPlayer()
 
 	//파티장 정보
 	TransPartyUsers.PartyUser[cnt2].dwObjectSerial = lpPartyMaster->dwObjectSerial;
-	lstrcpy( TransPartyUsers.PartyUser[cnt2].szName , lpPartyMaster->smCharInfo.szName );
-	lstrcpy( TransPartyUsers.PartyUser[cnt2].szModelName , lpPartyMaster->smCharInfo.szModelName );
-	lstrcpy( TransPartyUsers.PartyUser[cnt2].szModelName2 , lpPartyMaster->smCharInfo.szModelName2 );
+	Priston::Text::Copy( TransPartyUsers.PartyUser[cnt2].szName , lpPartyMaster->smCharInfo.szName );
+	Priston::Text::Copy( TransPartyUsers.PartyUser[cnt2].szModelName , lpPartyMaster->smCharInfo.szModelName );
+	Priston::Text::Copy( TransPartyUsers.PartyUser[cnt2].szModelName2 , lpPartyMaster->smCharInfo.szModelName2 );
 	TransPartyUsers.PartyUser[cnt2].Life[0] = lpPartyMaster->smCharInfo.Life[0];
 	TransPartyUsers.PartyUser[cnt2].Life[1] = lpPartyMaster->smCharInfo.Life[1];
 	TransPartyUsers.PartyUser[cnt2].Level = lpPartyMaster->smCharInfo.Level;
@@ -275,9 +277,9 @@ int	rsPLAYINFO::UpdatePartyPlayer()
 	for(cnt=0;cnt<PARTY_PLAYER_MAX;cnt++) {
 		if ( lpPartyPlayers[cnt] && lpPartyPlayers[cnt]!=lpPartyMaster ) {
 			TransPartyUsers.PartyUser[cnt2].dwObjectSerial = lpPartyPlayers[cnt]->dwObjectSerial;
-			lstrcpy( TransPartyUsers.PartyUser[cnt2].szName , lpPartyPlayers[cnt]->smCharInfo.szName );
-			lstrcpy( TransPartyUsers.PartyUser[cnt2].szModelName , lpPartyPlayers[cnt]->smCharInfo.szModelName );
-			lstrcpy( TransPartyUsers.PartyUser[cnt2].szModelName2 , lpPartyPlayers[cnt]->smCharInfo.szModelName2 );
+			Priston::Text::Copy( TransPartyUsers.PartyUser[cnt2].szName , lpPartyPlayers[cnt]->smCharInfo.szName );
+			Priston::Text::Copy( TransPartyUsers.PartyUser[cnt2].szModelName , lpPartyPlayers[cnt]->smCharInfo.szModelName );
+			Priston::Text::Copy( TransPartyUsers.PartyUser[cnt2].szModelName2 , lpPartyPlayers[cnt]->smCharInfo.szModelName2 );
 			TransPartyUsers.PartyUser[cnt2].Life[0] = lpPartyPlayers[cnt]->smCharInfo.Life[0];
 			TransPartyUsers.PartyUser[cnt2].Life[1] = lpPartyPlayers[cnt]->smCharInfo.Life[1];
 			TransPartyUsers.PartyUser[cnt2].Level = lpPartyPlayers[cnt]->smCharInfo.Level;
@@ -601,7 +603,7 @@ int rsPLAYINFO::GetPartyMoney( sITEMINFO *lpDefItemInfo , rsPLAYINFO *lpPlayInfo
 		if ( lpPartyPlayers[cnt] && lpPartyPlayers[cnt]->lpsmSock ) {
 
 			if ( lpPartyPlayers[cnt]==lpPlayInfo ) {
-				wsprintf( TransItemInfo.Item.ItemName , sinGold , PartyMoney[0] );
+				std::snprintf( TransItemInfo.Item.ItemName , Priston::Text::Capacity(TransItemInfo.Item.ItemName), sinGold , PartyMoney[0] );
 				TransItemInfo.Item.Money = PartyMoney[0];
 				ReformItem( &TransItemInfo.Item );						//아이템 인증
 				Sucess++;
@@ -611,7 +613,7 @@ int rsPLAYINFO::GetPartyMoney( sITEMINFO *lpDefItemInfo , rsPLAYINFO *lpPlayInfo
 				z = (lpPlayInfo->Position.z - lpPartyPlayers[cnt]->Position.z)>>FLOATNS;
 				dist = x*x+z*z;
 				if ( dist<PARTY_GETTING_DIST ) {			//파티 공유 제한 거리
-					wsprintf( TransItemInfo.Item.ItemName , sinGold , PartyMoney[1] );
+					std::snprintf( TransItemInfo.Item.ItemName , Priston::Text::Capacity(TransItemInfo.Item.ItemName), sinGold , PartyMoney[1] );
 					TransItemInfo.Item.Money = PartyMoney[1];
 					ReformItem( &TransItemInfo.Item );						//아이템 인증
 				}
@@ -713,7 +715,7 @@ int	rsPLAYINFO::LeavePartyMaster( rsPLAYINFO *lpPlayInfo )
 
 
 	//wsprintf( szBuff , "동료장이 %s님으로 변경되었습니다" , lpPlayInfo->smCharInfo.szName );
-	wsprintf( szBuff , srPartyMsg1 , lpPlayInfo->smCharInfo.szName );
+	std::snprintf( szBuff , Priston::Text::Capacity(szBuff), srPartyMsg1 , lpPlayInfo->smCharInfo.szName );
 	lpPlayInfo->SendPartyMessage( szBuff , 2 );
 
 	return TRUE;
@@ -770,13 +772,13 @@ int	rsPLAYINFO::JoinParty( rsPLAYINFO *lpPlayMaster )
 		if ( lpPlayMaster->JoinPartyPlayer( this )==TRUE ) {
 			//성공
 			//wsprintf( szBuff , "%s님이 동료에 가입 했습니다" , smCharInfo.szName );
-			wsprintf( szBuff , srPartyMsg3 , smCharInfo.szName );
+			std::snprintf( szBuff , Priston::Text::Capacity(szBuff), srPartyMsg3 , smCharInfo.szName );
 			SendPartyMessage( szBuff , 2 );
 		}
 		else {
 			//실패
 			//wsprintf( szBuff , "동료에 가입 할수 없습니다" );
-			wsprintf( szBuff , srPartyMsg4 );
+			std::snprintf( szBuff , Priston::Text::Capacity(szBuff), srPartyMsg4 );
 			SendPartyMessage( szBuff , 2 );
 		}
 	}
@@ -804,7 +806,7 @@ int	rsPLAYINFO::SecedeParty()
 
 		if ( lpPlayInfo->PartyUserCount<=2 ) {
 			//wsprintf( szBuff , "%s님 동료에서 탈퇴했습니다" , smCharInfo.szName );
-			wsprintf( szBuff , srPartyMsg5 , smCharInfo.szName );
+			std::snprintf( szBuff , Priston::Text::Capacity(szBuff), srPartyMsg5 , smCharInfo.szName );
 			lpPlayInfo->SendPartyMessage( szBuff , 2 );
 
 			//파티원 없음 파티 해산
@@ -814,7 +816,7 @@ int	rsPLAYINFO::SecedeParty()
 
 		if ( lpPlayInfo->DeletePartyPlayer( this ) ) {
 			//wsprintf( szBuff , "%s님 동료에서 탈퇴했습니다" , smCharInfo.szName );
-			wsprintf( szBuff , srPartyMsg5 , smCharInfo.szName );
+			std::snprintf( szBuff , Priston::Text::Capacity(szBuff), srPartyMsg5 , smCharInfo.szName );
 			lpPlayInfo->SendPartyMessage( szBuff , 2 );
 
 			return TRUE;
@@ -851,7 +853,7 @@ int	rsPLAYINFO::DisconnectPartyUser()
 
 
 	//wsprintf( szBuff , "%s님 동료에서 탈퇴했습니다" , smCharInfo.szName );
-	wsprintf( szBuff , srPartyMsg5 , smCharInfo.szName );
+	std::snprintf( szBuff , Priston::Text::Capacity(szBuff), srPartyMsg5 , smCharInfo.szName );
 	lpPartyMaster->SendPartyMessage( szBuff , 2 );
 
 	if ( lpPartyMaster->PartyUserCount<=2 ) {
@@ -962,7 +964,7 @@ int	rsPLAYINFO::AddServerMoney( int Money , int WhereParam )	//서버 머니 추가
 		smTRANS_COMMAND_EX	smTransCommandEx;
 
 		char szStrBuff[128];
-		wsprintf( szStrBuff , "*ADD_MONEY [%s]*" , GetWhereParamString(WhereParam) );
+		std::snprintf( szStrBuff , Priston::Text::Capacity(szStrBuff), "*ADD_MONEY [%s]*" , GetWhereParamString(WhereParam) );
 
 		smTransCommandEx.WParam = 8840;
 		smTransCommandEx.WxParam = WhereParam;
@@ -993,7 +995,7 @@ int	rsPLAYINFO::SubServerMoney( int Money , int WhereParam )	//서버 머니 감소
 		smTRANS_COMMAND_EX	smTransCommandEx;
 
 		char szStrBuff[128];
-		wsprintf( szStrBuff , "*SUB_MONEY [%s]*" , GetWhereParamString(WhereParam) );
+		std::snprintf( szStrBuff , Priston::Text::Capacity(szStrBuff), "*SUB_MONEY [%s]*" , GetWhereParamString(WhereParam) );
 
 		smTransCommandEx.WParam = 8840;
 		smTransCommandEx.WxParam = WhereParam;
@@ -1023,7 +1025,7 @@ int	rsPLAYINFO::SetServerMoney( int Money , int WhereParam )	//서버 머니 설정
 		smTRANS_COMMAND_EX	smTransCommandEx;
 
 		char szStrBuff[128];
-		wsprintf( szStrBuff , "*SET_MONEY [%s]*" , GetWhereParamString(WhereParam) );
+		std::snprintf( szStrBuff , Priston::Text::Capacity(szStrBuff), "*SET_MONEY [%s]*" , GetWhereParamString(WhereParam) );
 
 		smTransCommandEx.WParam = 8840;
 		smTransCommandEx.WxParam = WhereParam;

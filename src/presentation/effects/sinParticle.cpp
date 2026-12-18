@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 /*----------------------------------------------------------------------------*
 *	파일명 :  sinParticle.cpp
 *	하는일 :  이펙트 관련 작업 
@@ -37,13 +39,13 @@ int InitInterEffect() //이미지를 로드한다
 	int i = 0;
 
 	for(i=1; i < 5 ; i++){ //이미지 로딩    
-		wsprintf(szPath,"Image\\SinImage\\Effect\\InterEffect\\par%d.tga",i);
+		std::snprintf(szPath, Priston::Text::Capacity(szPath),"Image\\SinImage\\Effect\\InterEffect\\par%d.tga",i);
 		//wsprintf(szPath,"Image\\SinImage\\Effect\\Particle\\InvenPaticle%d.tga",i);
 		MatInterEffectAging2[i-1] = CreateTextureMaterial( szPath , 0, 0, 0,0, SMMAT_BLEND_LAMP );
 	}
 
 	for(i=1; i < 6 ; i++){ //이미지 로딩 
-		wsprintf(szPath,"Image\\SinImage\\Effect\\InterEffect\\Aging%d.tga",i);
+		std::snprintf(szPath, Priston::Text::Capacity(szPath),"Image\\SinImage\\Effect\\InterEffect\\Aging%d.tga",i);
 		MatInterEffectAging[i-1] = CreateTextureMaterial( szPath , 0, 0, 0,0, SMMAT_BLEND_LAMP );
 	}
 

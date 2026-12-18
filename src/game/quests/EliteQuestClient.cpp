@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 #include "app/sinLinkHeader.h"
 #include "game/world/field.h"
 #include "game/quests/EliteQuestClient.h"
@@ -37,7 +39,7 @@ char *Title( int id )
 void ShowText( const Quest &quest , int text , int onClose )
 {
 	static const char *const suffix[] = { "Start" , "Path" , "End" };
-	wsprintf( HelpFile , "image\\Sinimage\\Quest\\%dLVQuest_%d_%s.sin" , CHAIN_LEVEL[quest.Chain] ,
+	std::snprintf( HelpFile , Priston::Text::Capacity(HelpFile), "image\\Sinimage\\Quest\\%dLVQuest_%d_%s.sin" , CHAIN_LEVEL[quest.Chain] ,
 		quest.Id-CHAIN_FIRST_ID[quest.Chain]+1 , suffix[text] );
 	if ( cSinHelp.sinShowHelp( SIN_HELP_KIND_ELITEQUEST , QuestMessageBoxPosi2.x , QuestMessageBoxPosi2.y ,
 		QuestMessageBoxSize2.x , QuestMessageBoxSize2.y , RGBA_MAKE( 0 , 15 , 128 , 125 ) , HelpFile ) ) {
@@ -85,7 +87,7 @@ char *ShowProgress( const Quest &quest )
 		done = 0;
 		for ( int bit=0;bit<MAX_MONSTERS;bit++ ) done += (Mirror.Flags>>bit)&1;
 	}
-	wsprintf( text , sinEliteQuestProgress , Title( quest.Id ) , done , quest.Count );
+	std::snprintf( text , Priston::Text::Capacity(text), sinEliteQuestProgress , Title( quest.Id ) , done , quest.Count );
 	AddChatBuff( text , 9 );
 	return text;
 }
@@ -105,13 +107,13 @@ void Reported( const Quest &quest , std::int64_t exp )
 		CheckCharForm();
 		if ( quest.ElitePoints ) {
 			sinSkill.SkillPoint4 += quest.ElitePoints;
-			wsprintf( text , sinEliteQuestElitePoints , quest.ElitePoints );
+			std::snprintf( text , Priston::Text::Capacity(text), sinEliteQuestElitePoints , quest.ElitePoints );
 			cMessageBox.ShowMessageEvent( text );
 		}
 		if ( quest.StatePoints ) {
 			sinChar->StatePoint += quest.StatePoints;
 			sinQuest_levelLog |= STATE_POINT_QUEST_BIT;
-			wsprintf( text , sinEliteQuestStatePoints , quest.StatePoints );
+			std::snprintf( text , Priston::Text::Capacity(text), sinEliteQuestStatePoints , quest.StatePoints );
 			cMessageBox.ShowMessageEvent( text );
 		}
 		ReformCharForm();

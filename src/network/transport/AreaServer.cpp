@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 #include "platform/Platform.h"
 #include <stdio.h>
 #include <math.h>
@@ -143,7 +145,7 @@ DWORD WINAPI AreaServer_ControlThread( void *pInfo )
 				if ( dwSvrIP[0]!=dwIP && dwSvrIP[0]!=dwIP_Back ) {
 					if ( smConfig.DebugMode ) 
 					{
-						wsprintf( szBuff , "Area shutdown server (%s)" , lpWSockServer_Area[0]->szIPAddr );
+						std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "Area shutdown server (%s)" , lpWSockServer_Area[0]->szIPAddr );
 						AddChatBuff( szBuff , 0 );
 					}
 
@@ -156,7 +158,7 @@ DWORD WINAPI AreaServer_ControlThread( void *pInfo )
 			if ( dwSvrIP[1] ) {
 				if ( dwSvrIP[1]!=dwIP && dwSvrIP[1]!=dwIP_Back ) {
 					if ( smConfig.DebugMode ) {
-						wsprintf( szBuff , "Area shutdown server (%s)" , lpWSockServer_Area[1]->szIPAddr );
+						std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "Area shutdown server (%s)" , lpWSockServer_Area[1]->szIPAddr );
 						AddChatBuff( szBuff , 0 );
 					}
 
@@ -205,7 +207,7 @@ DWORD WINAPI AreaServer_ControlThread( void *pInfo )
 
 					if ( smConfig.DebugMode ) 
 					{
-						wsprintf( szBuff , "Region Server Connection (%s)" , lpBuff );
+						std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "Region Server Connection (%s)" , lpBuff );
 						AddChatBuff( szBuff , 0 );
 					}
 
@@ -215,7 +217,7 @@ DWORD WINAPI AreaServer_ControlThread( void *pInfo )
 
 					if ( smConfig.DebugMode )
 					{
-						wsprintf( szBuff , "Local server settings (%d)" , MainStageNum );
+						std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "Local server settings (%d)" , MainStageNum );
 						AddChatBuff( szBuff , 0 );
 					}
 
@@ -236,7 +238,7 @@ DWORD WINAPI AreaServer_ControlThread( void *pInfo )
 						}
 						else {
 							if ( smConfig.DebugMode ) {
-								wsprintf( szBuff , "지역서버 종료 (%s)" , lpsmSock->szIPAddr );
+								std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "지역서버 종료 (%s)" , lpsmSock->szIPAddr );
 								AddChatBuff( szBuff , 0 );
 							}
 							//연결 종료
@@ -257,7 +259,7 @@ DWORD WINAPI AreaServer_ControlThread( void *pInfo )
 					dwDebugAreaStep = 18;			//디버깅 경로
 
 					if ( smConfig.DebugMode ) {
-						wsprintf( szBuff , "지역서버 연결실패 (%s)" , lpBuff );
+						std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "지역서버 연결실패 (%s)" , lpBuff );
 						AddChatBuff( szBuff , 0 );
 					}
 					LeaveCriticalSection( &cSection_Main );			//크리티칼 섹션 해제

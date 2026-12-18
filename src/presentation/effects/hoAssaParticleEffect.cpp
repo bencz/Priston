@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 /*----------------------------------------------------------------------------*
 *	파일명 :  hoAssaSkillEffect.cpp	
 *	하는일 :  Assa 파티클 이펙트 
@@ -4585,7 +4587,7 @@ void AssaParticle_AgingBody(smCHAR* pChar, int num)
 	int i = GetAssaEffect();
 	cAssaTraceCharMeshParticle *traceMeshParticle = new cAssaTraceCharMeshParticle;
 	char nameBuffer[64];
-	wsprintf(nameBuffer, "%s%d", "AgingBody", num);
+	std::snprintf(nameBuffer, Priston::Text::Capacity(nameBuffer), "%s%d", "AgingBody", num);
 	traceMeshParticle->Start(pChar, "Bip01 Spine1", nameBuffer);
 	cAssaEffect[i] = traceMeshParticle;
 }

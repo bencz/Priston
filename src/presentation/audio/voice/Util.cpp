@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 #include <windows.h>
 #include <stdio.h>
 #include "presentation/audio/voice/Util.h"
@@ -23,7 +25,7 @@ void MiLae_Debug_txt( char *fmt, ...)
     vsprintf( Buff, fmt, args );
     va_end( args );    
     
-	strcat( Buff, "\r\n" );	
+	Priston::Text::Append( Buff, "\r\n" );	
 	SetFilePointer( hFile , 0 , NULL , FILE_END );
 	WriteFile( hFile , Buff, lstrlen(Buff) , &dwAcess , NULL );
 	CloseHandle( hFile );
@@ -186,7 +188,7 @@ VOID SocketError(HWND Wnd,DWORD err)
 		MessageBox(Wnd,CAPTION,"잘못된 이름(name)으로 아무런 데이터가 기록되지 않았습니다",MB_OK|MB_ICONSTOP);
 		break;
 	default:
-		wsprintf(szTemp,"알수없는 에러입니다\n에러번호 : %d",err);
+		std::snprintf(szTemp, Priston::Text::Capacity(szTemp),"알수없는 에러입니다\n에러번호 : %d",err);
 		MessageBox(Wnd,CAPTION,szTemp,MB_OK|MB_ICONSTOP);
 		break;
 	}

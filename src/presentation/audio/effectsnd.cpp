@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 #include "platform/Platform.h"
 #include "presentation/effects/EffectRandom.h"
 #include <stdio.h>
@@ -923,23 +925,23 @@ int	InitSoundEffect( HWND hWnd )
 
 	while(1) {
 		if ( sangJuWav2[LoadSoundNum]==NULL ) break;
-		lstrcpy( sangJuWav[LoadSoundNum] , sangJuWav2[LoadSoundNum] );
+		Priston::Text::Copy( sangJuWav[LoadSoundNum] , sangJuWav2[LoadSoundNum] );
 		LoadSoundNum++;
 	}
 
 	snEffectCnt = 0;
 
 	for( cnt=0;cnt<snFIND_EFFECT_MAX;cnt++ ) {
-		lstrcpy( szFindPath , snFindEffects[cnt].lpStringCode );
-		lstrcat( szFindPath , "*.wav" );
+		Priston::Text::Copy( szFindPath , snFindEffects[cnt].lpStringCode );
+		Priston::Text::Append( szFindPath , "*.wav" );
 
 		//WAV 파일을 찾음
 		hFindHandle = FindFirstFile( szFindPath , &fd );
 		if ( hFindHandle!=INVALID_HANDLE_VALUE ) {
 			while( snEffectCnt<snEFFECT_MAX && LoadSoundNum<NUM_SOUNDS-1 ) {
 				//웨이브파일 등록
-				lstrcpy( sangJuWav[LoadSoundNum] , snFindEffects[cnt].lpStringCode );
-				lstrcat( sangJuWav[LoadSoundNum] , fd.cFileName );
+				Priston::Text::Copy( sangJuWav[LoadSoundNum] , snFindEffects[cnt].lpStringCode );
+				Priston::Text::Append( sangJuWav[LoadSoundNum] , fd.cFileName );
 
 				if ( snFindEffects[cnt].CharSoundCode>=0x1000 ) {
 					//몬스터 소리는 초기화시 읽지 않고 연주할때 바로 읽어 들인다
@@ -968,16 +970,16 @@ int	InitSoundEffect( HWND hWnd )
 
 	snEffectWeaponCnt = 0;
 
-	lstrcpy( szFindPath , szSndWeaponPath );
-	lstrcat( szFindPath , "*.wav" );
+	Priston::Text::Copy( szFindPath , szSndWeaponPath );
+	Priston::Text::Append( szFindPath , "*.wav" );
 
 	//WAV 파일을 찾음
 	hFindHandle = FindFirstFile( szFindPath , &fd );
 	if ( hFindHandle!=INVALID_HANDLE_VALUE ) {
 		while( snEffectWeaponCnt<snEFFECT_MAX && LoadSoundNum<NUM_SOUNDS-1 ) {
 			//웨이브파일 등록
-			lstrcpy( sangJuWav[LoadSoundNum] , szSndWeaponPath );
-			lstrcat( sangJuWav[LoadSoundNum] , fd.cFileName );
+			Priston::Text::Copy( sangJuWav[LoadSoundNum] , szSndWeaponPath );
+			Priston::Text::Append( sangJuWav[LoadSoundNum] , fd.cFileName );
 
 			//이펙트 등록
 			snEffectWeapon[snEffectWeaponCnt].RealSoundNum = LoadSoundNum+1;
@@ -997,7 +999,7 @@ int	InitSoundEffect( HWND hWnd )
 	cnt = 0;
 	while(1) {
 		if ( sinSoundWav[cnt]==NULL || LoadSoundNum>=NUM_SOUNDS-1 ) break;
-		lstrcpy( sangJuWav[LoadSoundNum] , sinSoundWav[cnt++] );
+		Priston::Text::Copy( sangJuWav[LoadSoundNum] , sinSoundWav[cnt++] );
 		LoadSoundNum++;
 	}
 
@@ -1005,7 +1007,7 @@ int	InitSoundEffect( HWND hWnd )
 	cnt = 0;
 	while(1) {
 		if ( esSoundWav[cnt]==NULL || LoadSoundNum>=NUM_SOUNDS-1 ) break;
-		lstrcpy( sangJuWav[LoadSoundNum] , esSoundWav[cnt++] );
+		Priston::Text::Copy( sangJuWav[LoadSoundNum] , esSoundWav[cnt++] );
 		LoadSoundNum++;
 	}
 
@@ -1013,7 +1015,7 @@ int	InitSoundEffect( HWND hWnd )
 	cnt = 0;
 	while(1) {
 		if ( SkillSoundWav[cnt].szFile==NULL || LoadSoundNum>=NUM_SOUNDS-1 ) break;
-		lstrcpy( sangJuWav[LoadSoundNum] , SkillSoundWav[cnt++].szFile );
+		Priston::Text::Copy( sangJuWav[LoadSoundNum] , SkillSoundWav[cnt++].szFile );
 		LoadSoundNum++;
 	}
 
@@ -1909,10 +1911,10 @@ int FindTalkSound( char *lpSrcMessage )
 {
 	g_TalkSoundSum = GetSpeedSum( lpSrcMessage );
 	::_ui64toa( g_TalkSoundSum, g_szTalkSoundName, 10 );
-	strcat( g_szTalkSoundName, ".wav" );
+	Priston::Text::Append( g_szTalkSoundName, ".wav" );
 	
-	strcpy( g_szTalkSoundFullName, TALK_SOUND_DIRECOTRY );
-	strcat( g_szTalkSoundFullName, g_szTalkSoundName );
+	Priston::Text::Copy( g_szTalkSoundFullName, TALK_SOUND_DIRECOTRY );
+	Priston::Text::Append( g_szTalkSoundFullName, g_szTalkSoundName );
 
 	FILE *fp = fopen( g_szTalkSoundFullName, "rb" );
 	if( fp == NULL )
@@ -1955,7 +1957,7 @@ void PlayTalkSound(void)
 
 	PlayWav2( s_TalkSoundBuffNum, 0, 400, 2205 );
 
-	lstrcpy( g_szPlayTalkSoundName, g_szTalkSoundName );
+	Priston::Text::Copy( g_szPlayTalkSoundName, g_szTalkSoundName );
 	g_PlayTalkSoundSum = g_TalkSoundSum;
 	s_TalkSoundIsPlay = 1;
 }

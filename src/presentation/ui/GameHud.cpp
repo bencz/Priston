@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 #include "game/items/ItemTable.h"
 #define _SINBARAM
 #if defined(_WIN32)
@@ -428,7 +430,7 @@ int DrawGameState()
 			if ( DispMaster && !lpCharMsgSort[cnt]->smCharInfo.ClassClan )
 			{
 
-				wsprintf( strBuff , "(%s)" , lpCharMsgSort[cnt]->smCharInfo.szModelName2+1 );
+				std::snprintf( strBuff , Priston::Text::Capacity(strBuff), "(%s)" , lpCharMsgSort[cnt]->smCharInfo.szModelName2+1 );
 				DrawTwoLineMessage( lpCharMsgSort[cnt]->RendPoint.x, lpCharMsgSort[cnt]->RendRect2D.top+y,
 					lpCharMsgSort[cnt]->smCharInfo.szName , strBuff , dwColor , RGB(255, 255, 200) ,0 , selectedBox );
 
@@ -443,9 +445,9 @@ int DrawGameState()
 				if ( szClanName )
 				{
 					if ( smConfig.DebugMode && VRKeyBuff[VK_CONTROL] )
-						wsprintf( strBuff , "%d/%d" , lpCharMsgSort[cnt]->smCharInfo.ClassClan , lpCharMsgSort[cnt]->ClanInfoNum );
+						std::snprintf( strBuff , Priston::Text::Capacity(strBuff), "%d/%d" , lpCharMsgSort[cnt]->smCharInfo.ClassClan , lpCharMsgSort[cnt]->ClanInfoNum );
 					else
-						wsprintf( strBuff , "[%s]" , szClanName );
+						std::snprintf( strBuff , Priston::Text::Capacity(strBuff), "[%s]" , szClanName );
 
 					DrawTwoLineMessage( lpCharMsgSort[cnt]->RendPoint.x, lpCharMsgSort[cnt]->RendRect2D.top+y,
 						strBuff , lpCharMsgSort[cnt]->smCharInfo.szName , RGB(150, 255, 200) ,dwColor ,clanMarkImage , selectedBox , dwClanMgrBit );
@@ -600,7 +602,7 @@ int DrawGameState()
 		debugY = Priston::Presentation::DrawRenderDebugOverlay(hdc, debugX, debugY,
 			debugWidth, diagnostics);
 
-		wsprintf(strBuff, "Legacy: render=%d/s updates=%d/s polys=%d x=%d z=%d y=%d VRAM=%d R1=%d(%d) R2=%d(%d) S1=%d S2=%d (%d/%d) (%d/%d) RcvTurb(%d)",
+		std::snprintf(strBuff, Priston::Text::Capacity(strBuff), "Legacy: render=%d/s updates=%d/s polys=%d x=%d z=%d y=%d VRAM=%d R1=%d(%d) R2=%d(%d) S1=%d S2=%d (%d/%d) (%d/%d) RcvTurb(%d)",
 			DispRender, DispMainLoop, DispPolyCnt, lpCurPlayer->pX >> FLOATNS,
 			lpCurPlayer->pZ >> FLOATNS, lpCurPlayer->pY >> FLOATNS,
 			(VramTotal / (1024 * 1024)), rcv1, Debug_RecvCount1, rcv2,
@@ -609,29 +611,29 @@ int DrawGameState()
 		debugY = Priston::Presentation::DrawRenderDebugText(hdc, debugX, debugY,
 			debugWidth, strBuff);
 
-		wsprintf(strBuff, "Stage: %s, %s", szGameStageName[0], szGameStageName[1]);
+		std::snprintf(strBuff, Priston::Text::Capacity(strBuff), "Stage: %s, %s", szGameStageName[0], szGameStageName[1]);
 		debugY = Priston::Presentation::DrawRenderDebugText(hdc, debugX, debugY,
 			debugWidth, strBuff);
-		wsprintf(strBuff, "World Time: %02u:%02u", static_cast<unsigned int>(dwGameHour), static_cast<unsigned int>(dwGameMin));
+		std::snprintf(strBuff, Priston::Text::Capacity(strBuff), "World Time: %02u:%02u", static_cast<unsigned int>(dwGameHour), static_cast<unsigned int>(dwGameMin));
 		debugY = Priston::Presentation::DrawRenderDebugText(hdc, debugX, debugY,
 			debugWidth, strBuff);
 
 		if (lpCurPlayer->PatLoading == FALSE)
 		{
 			if (AdminCharMode)
-				wsprintf(strBuff, "Model: %s", lpCurPlayer->smCharInfo.szName);
+				std::snprintf(strBuff, Priston::Text::Capacity(strBuff), "Model: %s", lpCurPlayer->smCharInfo.szName);
 			else
-				wsprintf(strBuff, "Model: %s", lpCurPlayer->BodyModel->name.c_str());
+				std::snprintf(strBuff, Priston::Text::Capacity(strBuff), "Model: %s", lpCurPlayer->BodyModel->name.c_str());
 			debugY = Priston::Presentation::DrawRenderDebugText(hdc, debugX, debugY,
 				debugWidth, strBuff);
 		}
 
 		if (lpCurPlayer->PatLoading == FALSE)
 		{
-			wsprintf(strBuff, "Damage: %d", LastAttackDamage);
+			std::snprintf(strBuff, Priston::Text::Capacity(strBuff), "Damage: %d", LastAttackDamage);
 			debugY = Priston::Presentation::DrawRenderDebugText(hdc, debugX, debugY,
 				debugWidth, strBuff);
-			wsprintf(strBuff, "RcvDamage: (%d) [%d] %d %d", Record_TotalRecvDamageCount,
+			std::snprintf(strBuff, Priston::Text::Capacity(strBuff), "RcvDamage: (%d) [%d] %d %d", Record_TotalRecvDamageCount,
 				Record_RecvDamageCount, Record_DefenceCount, Record_BlockCount);
 			debugY = Priston::Presentation::DrawRenderDebugText(hdc, debugX, debugY,
 				debugWidth, strBuff);
@@ -640,29 +642,29 @@ int DrawGameState()
 			{
 				if (lpWSockServer_Area[0])
 				{
-					wsprintf(strBuff, "Area Server[0]: (%s)", lpWSockServer_Area[0]->szIPAddr);
+					std::snprintf(strBuff, Priston::Text::Capacity(strBuff), "Area Server[0]: (%s)", lpWSockServer_Area[0]->szIPAddr);
 					debugY = Priston::Presentation::DrawRenderDebugText(hdc, debugX, debugY,
 						debugWidth, strBuff);
 				}
 				if (lpWSockServer_Area[1])
 				{
-					wsprintf(strBuff, "Area Server[1]: (%s)", lpWSockServer_Area[1]->szIPAddr);
+					std::snprintf(strBuff, Priston::Text::Capacity(strBuff), "Area Server[1]: (%s)", lpWSockServer_Area[1]->szIPAddr);
 					debugY = Priston::Presentation::DrawRenderDebugText(hdc, debugX, debugY,
 						debugWidth, strBuff);
 				}
 				if (lpWSockServer_DispArea[0])
 				{
-					wsprintf(strBuff, "Display Area[0]: (%s)", lpWSockServer_DispArea[0]->szIPAddr);
+					std::snprintf(strBuff, Priston::Text::Capacity(strBuff), "Display Area[0]: (%s)", lpWSockServer_DispArea[0]->szIPAddr);
 					debugY = Priston::Presentation::DrawRenderDebugText(hdc, debugX, debugY,
 						debugWidth, strBuff);
 				}
 				if (lpWSockServer_DispArea[1])
 				{
-					wsprintf(strBuff, "Display Area[1]: (%s)", lpWSockServer_DispArea[1]->szIPAddr);
+					std::snprintf(strBuff, Priston::Text::Capacity(strBuff), "Display Area[1]: (%s)", lpWSockServer_DispArea[1]->szIPAddr);
 					debugY = Priston::Presentation::DrawRenderDebugText(hdc, debugX, debugY,
 						debugWidth, strBuff);
 				}
-				wsprintf(strBuff, "AreaCount(%d) AreaConn(%d) AreaIP([%d] %d %d) Step(%d)",
+				std::snprintf(strBuff, Priston::Text::Capacity(strBuff), "AreaCount(%d) AreaConn(%d) AreaIP([%d] %d %d) Step(%d)",
 					dwDebugAreaCount, dwDebugAreaConnCount, dwDebugAreaIP[0],
 					dwDebugAreaIP[1], dwDebugAreaIP[2], dwDebugAreaStep);
 				debugY = Priston::Presentation::DrawRenderDebugText(hdc, debugX, debugY,
@@ -681,7 +683,7 @@ int DrawGameState()
 			{
 				if (LineY >= debugBottom)
 					break;
-				wsprintf(strBuff, "%s", chrOtherPlayer[i].smCharInfo.szName);
+				std::snprintf(strBuff, Priston::Text::Capacity(strBuff), "%s", chrOtherPlayer[i].smCharInfo.szName);
 				SetTextColor(hdc, RGB(0, 0, 0));
 				dsTextLineOut(hdc, playerX + 1, LineY + 1, strBuff, lstrlen(strBuff));
 				SetTextColor(hdc, RGB(255, 255, 255));
@@ -716,7 +718,7 @@ int DrawGameState()
 					MonCnt++;
 				}
 			}
-			wsprintf(strBuff, "%s x %d", chrOtherPlayer[MonCharBuff[i]].smCharInfo.szName, MonCnt);
+			std::snprintf(strBuff, Priston::Text::Capacity(strBuff), "%s x %d", chrOtherPlayer[MonCharBuff[i]].smCharInfo.szName, MonCnt);
 			const int monsterWidth = playerX > monsterX + 16 ? playerX - monsterX - 16 : debugWidth;
 			LineY = Priston::Presentation::DrawRenderDebugText(hdc, monsterX, LineY, monsterWidth,
 				strBuff, chrOtherPlayer[MonCharBuff[i]].smCharInfo.State == smCHAR_STATE_NPC

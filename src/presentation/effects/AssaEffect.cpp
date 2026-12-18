@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 /*----------------------------------------------------------------------------*
 *	파일명 :  AssaEffect.cpp
 *	하는일 :  이펙트
@@ -569,20 +571,20 @@ int AssaGetAniFileMat(cASSAEFFECT *pEffect)
 	int  FileIndex = 0;
 	int  *MatNum = 0;
 
-	lstrcpy(TempFileName , pEffect->szFileName);
+	Priston::Text::Copy(TempFileName , pEffect->szFileName);
 	for(int i = 0; i < lstrlen(TempFileName) ; i++){
 		if(TempFileName[i+1] == '.'){
 			memcpy(&szIndex, &TempFileName[i],2);
 			TempFileName[i] = '\0'; TempFileName[i+1] = '\0';
 			FileIndex = atoi(szIndex);				//파일 인덱스
-			strcpy(FirstFileName,TempFileName);		//파일 이름
-			strcpy(FileFormat,&TempFileName[i+2]);  //확장자
+			Priston::Text::Copy(FirstFileName,TempFileName);		//파일 이름
+			Priston::Text::Copy(FileFormat,&TempFileName[i+2]);  //확장자
 			break;
 		}
 	}
 	//cAssaEffect[Index]->Face.MatNum = *AssaSearchTexture(FileName,SMMAT_BLEND_LAMP);
 	for(int i = 0 ; i < 10 ; i++){
-		wsprintf(TotalFileName,"%s%d.%s",FirstFileName,FileIndex++,FileFormat);
+		std::snprintf(TotalFileName, Priston::Text::Capacity(TotalFileName),"%s%d.%s",FirstFileName,FileIndex++,FileFormat);
 		int *MatNum = AssaSearchTexture(TotalFileName,SMMAT_BLEND_LAMP);
 		if(MatNum){
 			pEffect->AniMatIndex[i] = *MatNum;

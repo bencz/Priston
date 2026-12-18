@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 #include "assets/models/PatternCache.h"
 #include "presentation/effects/EffectRandom.h"
 #include "platform/FileSystem.h"
@@ -159,7 +161,7 @@ int HoSky::Draw(int x, int y, int z, int ax, int ay, int az)
 			char buffer[256];
 			memset(buffer, 0, sizeof(buffer));
 
-			wsprintf(buffer, "ColorR:%d ColorG:%d ColorB:%d Dark:%d", BackColor_R, BackColor_G, BackColor_B, DarkLevel);
+			std::snprintf(buffer, Priston::Text::Capacity(buffer), "ColorR:%d ColorG:%d ColorB:%d Dark:%d", BackColor_R, BackColor_G, BackColor_B, DarkLevel);
 			HFONT oldFont;
 			if(hFont != NULL)
 				oldFont = (HFONT)SelectObject( opHdc , hFont );
@@ -171,9 +173,9 @@ int HoSky::Draw(int x, int y, int z, int ax, int ay, int az)
 			dsTextLineOut(opHdc, 10, 100, buffer, lstrlen(buffer)); 
 			
 			if(Priston::Render::projectedGeometry.m_FogMode)
-				wsprintf(buffer, "포그사용: FogColorR:%d FogColorG:%d FogColorB:%d", FogEndColorR, FogEndColorG, FogEndColorB, FogEndColorA);
+				std::snprintf(buffer, Priston::Text::Capacity(buffer), "포그사용: FogColorR:%d FogColorG:%d FogColorB:%d", FogEndColorR, FogEndColorG, FogEndColorB);
 			else
-				wsprintf(buffer, "포그사용안함");
+				std::snprintf(buffer, Priston::Text::Capacity(buffer), "포그사용안함");
 
 			SetTextColor( opHdc, RGB(255, 255, 255) );
 
@@ -183,7 +185,7 @@ int HoSky::Draw(int x, int y, int z, int ax, int ay, int az)
 			SetTextColor( opHdc, RGB(255, 255, 255) );
 			dsTextLineOut(opHdc, 10, 115, buffer, lstrlen(buffer)); 
 
-			wsprintf(buffer, "포그시작위치:%d 포그끝위치:%d", FogStartPos2, FogEndPos2);
+			std::snprintf(buffer, Priston::Text::Capacity(buffer), "포그시작위치:%d 포그끝위치:%d", FogStartPos2, FogEndPos2);
 
 			if(oldFont)
 				SelectObject(opHdc, oldFont);

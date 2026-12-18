@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 #include "core/text/ScriptTokens.h"
 #include "game/actors/progression/Experience.h"
 #include <cstdio>
@@ -842,7 +844,7 @@ void cINTERFACE::Draw()
 
 		SetBkMode( hdc, TRANSPARENT );
 		
-		wsprintf( strBuff, "  %s" , strBuff2 );
+		std::snprintf( strBuff, Priston::Text::Capacity(strBuff), "  %s" , strBuff2 );
 
 		len = lstrlen(strBuff);
 		// Keep the editable suffix visible inside the chat input's pixel width.
@@ -969,13 +971,13 @@ void cINTERFACE::Draw()
 
 				dsTextLineOut(hdc,100,260-80,SkillUseInfoText[1], lstrlen(SkillUseInfoText[1]) );
 				dsTextLineOut(hdc,100,280-80,SkillUseInfoText[2], lstrlen(SkillUseInfoText[2]) );
-				wsprintf(strBuff,sinMsgSkillPoint,sinSkill.SkillPoint);
+				std::snprintf(strBuff, Priston::Text::Capacity(strBuff),sinMsgSkillPoint,sinSkill.SkillPoint);
 				SelectObject( hdc, sinBoldFont);
 				SetBkMode( hdc, TRANSPARENT );
 				SetTextColor( hdc, RGB(247,243,193) );
 				dsTextLineOut(hdc,100,310-80,strBuff   , lstrlen(strBuff) );
 
-				wsprintf(strBuff,sinMsgEliteSkillPoint,sinSkill.SkillPoint4);  
+				std::snprintf(strBuff, Priston::Text::Capacity(strBuff),sinMsgEliteSkillPoint,sinSkill.SkillPoint4);  
 				SelectObject( hdc, sinBoldFont);
 				SetBkMode( hdc, TRANSPARENT );
 				SetTextColor( hdc, RGB(147,243,193) );
@@ -1320,14 +1322,14 @@ void cINTERFACE::Main()
 				if(RestartCheckExp){ //경험치가 부족하여 필드에서 시작할수없는 겨우 
 					if( i ==0 ){
 						ReStartIndex = i+1;
-						lstrcpy(szReStartMsg,ReStartMsg[3]);
-						lstrcpy(szReStartMsg2,ReStartMsg2[3]);
+						Priston::Text::Copy(szReStartMsg,ReStartMsg[3]);
+						Priston::Text::Copy(szReStartMsg2,ReStartMsg2[3]);
 
 					}
 					else{
 						ReStartIndex = i+1;
-						lstrcpy(szReStartMsg,ReStartMsg[i]);
-						lstrcpy(szReStartMsg2,ReStartMsg2[i]);
+						Priston::Text::Copy(szReStartMsg,ReStartMsg[i]);
+						Priston::Text::Copy(szReStartMsg2,ReStartMsg2[i]);
 					}
 
 				}
@@ -1336,8 +1338,8 @@ void cINTERFACE::Main()
 				}
 				else{
 					ReStartIndex = i+1;
-					lstrcpy(szReStartMsg,ReStartMsg[i]);
-					lstrcpy(szReStartMsg2,ReStartMsg2[i]);
+					Priston::Text::Copy(szReStartMsg,ReStartMsg[i]);
+					Priston::Text::Copy(szReStartMsg2,ReStartMsg2[i]);
 				}
 
 			}
@@ -1368,8 +1370,8 @@ void cINTERFACE::Main()
 			if ( SkillMasterMainXY.x+ReStartButtonRect[i][0] < pCursorPos.x  && SkillMasterMainXY.x+ReStartButtonRect[i][2] > pCursorPos.x  && 
 				SkillMasterMainXY.y+ReStartButtonRect[i][1] < pCursorPos.y  && SkillMasterMainXY.y+ReStartButtonRect[i][3] > pCursorPos.y  ){
 				SkillMasterIndex = i+1;
-				lstrcpy(szSkillMasterMsg,SkillMaster[i]);
-				lstrcpy(szSkillMasterMsg2,SkillMaster2[i]);
+				Priston::Text::Copy(szSkillMasterMsg,SkillMaster[i]);
+				Priston::Text::Copy(szSkillMasterMsg2,SkillMaster2[i]);
 
 			}
 		}
@@ -1863,7 +1865,7 @@ void cINTERFACE::KeyDown()
 			if ( InputSecretCode[0] ) {
 				if ( InputSecretCode[0]=='/'){
 						memset(sinBuff,0,sizeof(sinBuff));
-						wsprintf( sinBuff , "%s" , InputSecretCode );
+						std::snprintf( sinBuff , Priston::Text::Capacity(sinBuff), "%s" , InputSecretCode );
 				}
 			}
 		}
@@ -2352,7 +2354,7 @@ void cINTERFACE::ShowParaState()
 	InfoMessageBoxPos.y = 0;
 
 	szInfoMsgBuff5[0] = 0;
-	lstrcpy(szInfoMsgBuff5,""); //글자가 깨져서 땜빵 했다 
+	Priston::Text::Copy(szInfoMsgBuff5,""); //글자가 깨져서 땜빵 했다 
 
 	//폰트가 깨진다고해서 그냥 자리바꿈 (날치기 땜빵)
 	if(pCursorPos.x > 315 && pCursorPos.x < 337 && pCursorPos.y > 500 && pCursorPos.y < 594){//라이프 
@@ -2360,7 +2362,7 @@ void cINTERFACE::ShowParaState()
 			AddVirtualLife[0] = (int)((float)sinGetLife() * ((float)sinVirtualLifePercent / 100.f));
 		}
 			cHelpPet.PetMessage("*Bar_Life",0);
-			wsprintf(szInfoMsgBuff5,sinStateName[0],(int)sinGetLife()+AddVirtualLife[0],(int)sinChar->Life[1]+AddVirtualLife[1]);
+			std::snprintf(szInfoMsgBuff5, Priston::Text::Capacity(szInfoMsgBuff5),sinStateName[0],(int)sinGetLife()+AddVirtualLife[0],(int)sinChar->Life[1]+AddVirtualLife[1]);
 			InfoMessageBoxPos.x = 343;   
 			InfoMessageBoxPos.y = 500;
 
@@ -2387,7 +2389,7 @@ void cINTERFACE::ShowParaState()
 		if(AddVirtualMana[1]){
 			AddVirtualMana[0] = (int)((float)sinGetMana() * ((float)sinVirtualManaPercent / 100.f));
 		}
-		wsprintf(szInfoMsgBuff5,sinStateName[1],(int)sinGetMana(),(int)sinChar->Mana[1]);
+		std::snprintf(szInfoMsgBuff5, Priston::Text::Capacity(szInfoMsgBuff5),sinStateName[1],(int)sinGetMana(),(int)sinChar->Mana[1]);
 		cHelpPet.PetMessage("*Bar_Mana",0);
 		InfoMessageBoxPos.x = 490;
 		InfoMessageBoxPos.y = 498;
@@ -2399,7 +2401,7 @@ void cINTERFACE::ShowParaState()
 			AddVirtualStamina[0] = (int)((float)sinGetStamina() * ((float)sinVirtualStaminaPercent / 100.f));
 		}
 		cHelpPet.PetMessage("*Bar_Stamina",0);
-		wsprintf(szInfoMsgBuff5,sinStateName[2],(int)sinGetStamina(),(int)sinChar->Stamina[1]);
+		std::snprintf(szInfoMsgBuff5, Priston::Text::Capacity(szInfoMsgBuff5),sinStateName[2],(int)sinGetStamina(),(int)sinChar->Stamina[1]);
 		InfoMessageBoxPos.x = 320;
 		InfoMessageBoxPos.y = 513;
 

@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 #include <atomic>
 #include "presentation/effects/EffectRandom.h"
 #include <memory>
@@ -762,7 +764,7 @@ int HoOpening::Draw()
 		
 		for(int index = 0; index < UserServerListInfoCount; index++)
 		{
-			sprintf(buffer, "%s", UserServerListInfo[index].szServerName);
+			std::snprintf(buffer, Priston::Text::Capacity(buffer), "%s", UserServerListInfo[index].szServerName);
 			POINT startServerText;
 			const int textLength = static_cast<int>(strlen(buffer));
 			const int textWidth = MeasureLoginText(opHdc, buffer, textLength);
@@ -819,13 +821,13 @@ int HoOpening::Draw()
 		
 		if ( Client_Version<1000 ) {
 			float Version = (float)Client_Version/100;
-			sprintf(buffer, "%s%2.2f%s", "Ver: ",Version,"b");
+			std::snprintf(buffer, Priston::Text::Capacity(buffer), "%s%2.2f%s", "Ver: ",Version,"b");
 		}
 		else {
 			int v1 = Client_Version/1000;
 			int v2 = (Client_Version/10)%100;
 			int v3 = Client_Version%10;
-			wsprintf(buffer, "%s%d.%d.%d", "Ver: ",v1,v2,v3 );
+			std::snprintf(buffer, Priston::Text::Capacity(buffer), "%s%d.%d.%d", "Ver: ",v1,v2,v3 );
 		}
 		SIZE versionSize = {80, 12};
 		GetTextExtentPoint32(opHdc, buffer, static_cast<int>(strlen(buffer)), &versionSize);

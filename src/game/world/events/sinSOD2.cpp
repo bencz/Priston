@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 /*----------------------------------------------------------------------------*
 *	파일명 :  sinSOD2.cpp
 *	하는일 :  현재 Test 용으로 쓰이고 있따
@@ -54,7 +56,7 @@ void cSINSOD2::Init()
 {
 	char szBuff[128];
 	for(int i = 0 ; i < 9 ; i++){
-		wsprintf(szBuff,"Image\\SinImage\\Help\\box%d.tga",i+1);
+		std::snprintf(szBuff, Priston::Text::Capacity(szBuff),"Image\\SinImage\\Help\\box%d.tga",i+1);
 		MatSod2Box[i] = CreateTextureMaterial( szBuff , 0, 0, 0,0, SMMAT_BLEND_ALPHA );
 	}
 	MatSod2Box[9] = CreateTextureMaterial( "Image\\SinImage\\Help\\Box_Line.tga" , 0, 0, 0,0, SMMAT_BLEND_ALPHA );
@@ -289,7 +291,7 @@ void cSINSOD2::DrawText()
 			case 1: //일반유저
 				for( i = 0 ; i < 3; i++){   
 					if(i ==2){
-						wsprintf(szTempBuff,SodMessage_Etc[i],Tax,"%");
+						std::snprintf(szTempBuff, Priston::Text::Capacity(szTempBuff),SodMessage_Etc[i],Tax,"%");
 						dsTextLineOut(hdc,97,182+(14*i), szTempBuff, lstrlen(szTempBuff));
 					}
 					else{
@@ -303,7 +305,7 @@ void cSINSOD2::DrawText()
 				}
 
 				//클랜 장
-				wsprintf(szTempBuff,"%s : %s",sinClanMaster7,szClanMaster);
+				std::snprintf(szTempBuff, Priston::Text::Capacity(szTempBuff),"%s : %s",sinClanMaster7,szClanMaster);
 				dsTextLineOut(hdc,230,355, szTempBuff, lstrlen(szTempBuff));
 
 				//운영클랜
@@ -322,7 +324,7 @@ void cSINSOD2::DrawText()
 				NumLineComa(TotalEMoney,szTempBuff);
 				dsTextLineOut(hdc,170,283, szTempBuff, lstrlen(szTempBuff));
 
-				wsprintf(szTempBuff,"%d%s",Tax,"%");
+				std::snprintf(szTempBuff, Priston::Text::Capacity(szTempBuff),"%d%s",Tax,"%");
 				dsTextLineOut(hdc,170,301, szTempBuff, lstrlen(szTempBuff));
 
 				memset(&szTempBuff,0,sizeof(szTempBuff));
@@ -338,7 +340,7 @@ void cSINSOD2::DrawText()
 				NumLineComa(TotalEMoney,szTempBuff);
 				dsTextLineOut(hdc,170,283, szTempBuff, lstrlen(szTempBuff));
 
-				wsprintf(szTempBuff,"%d%s",Tax,"%");
+				std::snprintf(szTempBuff, Priston::Text::Capacity(szTempBuff),"%d%s",Tax,"%");
 				dsTextLineOut(hdc,170,301, szTempBuff, lstrlen(szTempBuff));
 
 				memset(&szTempBuff,0,sizeof(szTempBuff));
@@ -349,7 +351,7 @@ void cSINSOD2::DrawText()
 			case 4: //찾을돈이 있는 클랜
 				for( i = 0 ; i < 3; i++){    
 					if(i ==2){
-						wsprintf(szTempBuff,SodMessage_Etc[i],Tax,"%");
+						std::snprintf(szTempBuff, Priston::Text::Capacity(szTempBuff),SodMessage_Etc[i],Tax,"%");
 						dsTextLineOut(hdc,97,182+(14*i), szTempBuff, lstrlen(szTempBuff));
 					}
 					else{
@@ -363,7 +365,7 @@ void cSINSOD2::DrawText()
 				}
 
 				//클랜 장
-				wsprintf(szTempBuff,"%s : %s",sinClanMaster7,szClanMaster);
+				std::snprintf(szTempBuff, Priston::Text::Capacity(szTempBuff),"%s : %s",sinClanMaster7,szClanMaster);
 				dsTextLineOut(hdc,230,355, szTempBuff, lstrlen(szTempBuff));
 
 				//운영클랜
@@ -375,7 +377,7 @@ void cSINSOD2::DrawText()
 			case 6:
 				for( i = 0 ; i < 3; i++){   
 					if(i ==2){
-						wsprintf(szTempBuff,SodMessage_Etc[i],Tax,"%");
+						std::snprintf(szTempBuff, Priston::Text::Capacity(szTempBuff),SodMessage_Etc[i],Tax,"%");
 						dsTextLineOut(hdc,97,182+(14*i), szTempBuff, lstrlen(szTempBuff));
 
 					}
@@ -389,7 +391,7 @@ void cSINSOD2::DrawText()
 				dsTextLineOut(hdc,185,255, cldata.name, lstrlen(cldata.name)); 
 
 				SelectObject( hdc, sinFont);  
-				wsprintf(szTempBuff,"%s : ",sinPrize7);
+				std::snprintf(szTempBuff, Priston::Text::Capacity(szTempBuff),"%s : ",sinPrize7);
 				dsTextLineOut(hdc,110,283, szTempBuff, lstrlen(szTempBuff));
 
 				memset(&szTempBuff,0,sizeof(szTempBuff));   
@@ -414,7 +416,7 @@ void cSINSOD2::DrawText()
 			if((j%4)!=0){
 				SelectObject( hdc, sinBoldFont);
 				SetTextColor( hdc, RGB(255,205,4) ); //순번
-				wsprintf(szTempNum,"%d",k+1);
+				std::snprintf(szTempNum, Priston::Text::Capacity(szTempNum),"%d",k+1);
 				if(k+1 == 10){
 					dsTextLineOut(hdc,82,177+(k*20),szTempNum , lstrlen(szTempNum));
 				}
@@ -893,7 +895,7 @@ vector<string> cSINSOD2::Split_Sod2DaTa(const string& s)
 		
 				}
 				if(Temp == "CName"){
-					lstrcpy(szClanName,Temp2.c_str());
+					Priston::Text::Copy(szClanName,Temp2.c_str());
 				}
 				if(Temp == "CNote"){
 					//Temp2 ="한글한글한글한글한글한글한글한글한글한글한글한글한글한글한글한글한글한글한글한글";
@@ -901,7 +903,7 @@ vector<string> cSINSOD2::Split_Sod2DaTa(const string& s)
 					sinClanMessage = Split_ClanMessage(Temp2 , TempArray);
 				}
 				if(Temp == "CZang"){
-					lstrcpy(szClanMaster,Temp2.c_str());
+					Priston::Text::Copy(szClanMaster,Temp2.c_str());
 
 				}
 				if(Temp == "CIMG"){
@@ -1577,11 +1579,11 @@ void cHASIEGE::Draw()
 		DrawFontImage(ScoreBoardName[1],WinSizeX/2-200,49,RGBA_MAKE(255,255,0,255),0.7f); 
 		
 		DrawFontImage(ScoreBoardName[3],WinSizeX/2+20,7,RGBA_MAKE(100,100,255,255),0.8f);
-		wsprintf(TempBuff,"%d:%d:%d",haPlayTime[2],haPlayTime[1],haPlayTime[0]);
+		std::snprintf(TempBuff, Priston::Text::Capacity(TempBuff),"%d:%d:%d",haPlayTime[2],haPlayTime[1],haPlayTime[0]);
 		DrawFontImage(TempBuff,WinSizeX/2+115,7,RGBA_MAKE(100,100,255,255),0.8f);
 		
 		DrawFontImage(ScoreBoardName[0],WinSizeX/2-360,7,RGBA_MAKE(0,255,0,255),0.7f); 
-		wsprintf(TempBuff,"%d",lpCurPlayer->sBlessCastle_Damage[1]);
+		std::snprintf(TempBuff, Priston::Text::Capacity(TempBuff),"%d",lpCurPlayer->sBlessCastle_Damage[1]);
 		DrawFontImage(TempBuff,WinSizeX/2-240,7,RGBA_MAKE(200,0,0,255),0.7f);
 		
 		if(!haStartTga){
@@ -1592,14 +1594,14 @@ void cHASIEGE::Draw()
 		for( i=0;i<10;i++){
 			if(sHaClanData[i].Flag){
 				if(GetClanCode(lpCurPlayer->smCharInfo.ClassClan) == sHaClanData[i].CLANCODE){
-					wsprintf(TempBuff,"%d",(haTotalDamage ? sHaClanData[i].Score*100/haTotalDamage : 0));
+					std::snprintf(TempBuff, Priston::Text::Capacity(TempBuff),"%d",(haTotalDamage ? sHaClanData[i].Score*100/haTotalDamage : 0));
 					if(haTempScore[0]==(haTotalDamage ? sHaClanData[i].Score*100/haTotalDamage : 0))
 						DrawFontImage(TempBuff,WinSizeX/2-100,30,RGBA_MAKE(255,255,0,255),0.8f);	
 					else
 						DrawFontImage(TempBuff,WinSizeX/2-100,29,RGBA_MAKE(255,0,0,255),0.8f);	
 					haTempScore[0]=(haTotalDamage ? sHaClanData[i].Score*100/haTotalDamage : 0);
 
-					wsprintf(TempBuff,"%d",(int)lpCurPlayer->sBlessCastle_Damage[0]*100/sHaClanData[i].Score);
+					std::snprintf(TempBuff, Priston::Text::Capacity(TempBuff),"%d",(int)lpCurPlayer->sBlessCastle_Damage[0]*100/sHaClanData[i].Score);
 					if(haTempScore[1]==(int)lpCurPlayer->sBlessCastle_Damage[0]*100/sHaClanData[i].Score)
 						DrawFontImage(TempBuff,WinSizeX/2-100,49,RGBA_MAKE(255,255,0,255),0.8f);
 					else
@@ -1613,7 +1615,7 @@ void cHASIEGE::Draw()
 			if(sHaClanData[i].Flag){
 				//디버그 모드일때
 				if(smConfig.DebugMode){ 
-					wsprintf(TempBuff,"%d",sHaClanData[i].Score);
+					std::snprintf(TempBuff, Priston::Text::Capacity(TempBuff),"%d",sHaClanData[i].Score);
 					if(GetClanCode(lpCurPlayer->smCharInfo.ClassClan) == sHaClanData[i].CLANCODE){
 						DrawFontImage(TempBuff,WinSizeX/2+120,30+i*17,RGBA_MAKE(255,255,0,255),0.6f);
 					}	
@@ -1641,7 +1643,7 @@ void cHASIEGE::Draw()
 		char szBuff[128];
 		
 		for(i = 0 ; i < 9 ; i++){
-			wsprintf(szBuff,"Image\\SinImage\\Player\\ha_B%d.tga",i+1);
+			std::snprintf(szBuff, Priston::Text::Capacity(szBuff),"Image\\SinImage\\Player\\ha_B%d.tga",i+1);
 			if(haMatPlayMenu[i]==NULL){
 				haMatPlayMenu[i] = CreateTextureMaterial( szBuff , 0, 0, 0,0, SMMAT_BLEND_ALPHA );
 				ReadTextures();
@@ -1663,19 +1665,19 @@ void cHASIEGE::Draw()
 		dsDrawTexImage( haMatPlayMenu[5] ,26+32+(8*32),70+64+(6*32), 18, 64 , 255 );
 
 		for(i =0;i<3;i++){
-			wsprintf(szBuff,"Image\\SinImage\\Player\\habox_0%d.bmp",i+1);
+			std::snprintf(szBuff, Priston::Text::Capacity(szBuff),"Image\\SinImage\\Player\\habox_0%d.bmp",i+1);
 			if(haPlayerButtonBox[i]==NULL){
 				haPlayerButtonBox[i] = LoadUiImage(szBuff);
 			}
-			wsprintf(szBuff,"Image\\SinImage\\Player\\ha_S%d_.bmp",i+1);
+			std::snprintf(szBuff, Priston::Text::Capacity(szBuff),"Image\\SinImage\\Player\\ha_S%d_.bmp",i+1);
 			if(haPlayerButton_G[i]==NULL){
 				haPlayerButton_G[i] = LoadUiImage(szBuff);
 			}
-			wsprintf(szBuff,"Image\\SinImage\\Player\\ha_S%d.bmp",i+1);
+			std::snprintf(szBuff, Priston::Text::Capacity(szBuff),"Image\\SinImage\\Player\\ha_S%d.bmp",i+1);
 			if(haPlayerButton[i]==NULL){
 				haPlayerButton[i] = LoadUiImage(szBuff);
 			}
-			wsprintf(szBuff,"Image\\SinImage\\Player\\ha0%d.bmp",i+1);
+			std::snprintf(szBuff, Priston::Text::Capacity(szBuff),"Image\\SinImage\\Player\\ha0%d.bmp",i+1);
 			if(haPlayerButtonDown[i]==NULL){
 				haPlayerButtonDown[i] = LoadUiImage(szBuff);
 			}
@@ -1760,7 +1762,7 @@ int cHASIEGE::ShowSiegeScore(rsUSER_LIST_TOP10 *pData)
 
 			sHaClanData[i].ClanInfoNum = ReadClanInfo(sHaClanData[i].CLANCODE);
 			if(sHaClanData[i].ClanInfoNum >=0){
-				lstrcpy(sHaClanData[i].ClanName , ClanInfo[sHaClanData[i].ClanInfoNum].ClanInfoHeader.ClanName);
+				Priston::Text::Copy(sHaClanData[i].ClanName , ClanInfo[sHaClanData[i].ClanInfoNum].ClanInfoHeader.ClanName);
 				sHaClanData[i].lpClanMark = ClanInfo[sHaClanData[i].ClanInfoNum].hClanMark;
 			}
 		 }
@@ -1855,7 +1857,7 @@ int cHASIEGE::ShowPickUserKillPoint(int x,int y,int KillCount)
 	memset(&TempBuff,0,sizeof(TempBuff));
 
 	DrawFontImage(ScoreBoardName[2],x,y,RGBA_MAKE(0,255,0,255),0.7f);
-	wsprintf(TempBuff,"%d",KillCount);
+	std::snprintf(TempBuff, Priston::Text::Capacity(TempBuff),"%d",KillCount);
 	DrawFontImage(TempBuff,x+24,y,RGBA_MAKE(255,0,0,255),0.7f);
 	
 	return TRUE;
@@ -2236,15 +2238,15 @@ void cHASIEGE::DrawText()
 				SelectObject( hdc, sinBoldFont); 
 				SetTextColor( hdc, RGB(100,200,200) );
 				//세율
-				wsprintf(szTempBuff,SiegeMessage_Taxrates[4],cSinSiege.TaxRate,"%");
+				std::snprintf(szTempBuff, Priston::Text::Capacity(szTempBuff),SiegeMessage_Taxrates[4],cSinSiege.TaxRate,"%");
 				dsTextLineOut(hdc,97,112, szTempBuff, lstrlen(szTempBuff));
 
-				wsprintf(szTempBuff,SiegeMessage_Taxrates[0],HaTaxRate,"%");
+				std::snprintf(szTempBuff, Priston::Text::Capacity(szTempBuff),SiegeMessage_Taxrates[0],HaTaxRate,"%");
 				dsTextLineOut(hdc,97,182, szTempBuff, lstrlen(szTempBuff));
 
 				memset(szTempBuff,0,sizeof(szTempBuff));
 				NumLineComa(cSinSiege.TotalTax, szTempBuff); //세금총액
-				lstrcat(szTempBuff,SiegeMessage_Taxrates[2]);
+				Priston::Text::Append(szTempBuff,SiegeMessage_Taxrates[2]);
 				
 				Taxlen=lstrlen(szTempBuff);
 				dsTextLineOut(hdc,247-((Taxlen-8)*8),260, szTempBuff, lstrlen(szTempBuff));
@@ -2252,11 +2254,11 @@ void cHASIEGE::DrawText()
 
 				SelectObject( hdc, sinFont);
 				SetTextColor( hdc, RGB(255,255,255) );
-				wsprintf(szTempBuff,SiegeMessage_Taxrates[1]);  //세금 총액 
+				std::snprintf(szTempBuff, Priston::Text::Capacity(szTempBuff),SiegeMessage_Taxrates[1]);  //세금 총액 
 				dsTextLineOut(hdc,97,244, szTempBuff, lstrlen(szTempBuff));
 				
 				SetTextColor( hdc, RGB(255,255,255) );
-				wsprintf(szTempBuff,SiegeMessage_Taxrates[3],HaTestMoney);
+				std::snprintf(szTempBuff, Priston::Text::Capacity(szTempBuff),SiegeMessage_Taxrates[3],HaTestMoney);
 				dsTextLineOut(hdc,97,310, szTempBuff, lstrlen(szTempBuff));
 
 			break;
@@ -2288,7 +2290,7 @@ void cHASIEGE::DrawText()
 					}
 
 					//스킬의 이름을 보여준다.
-					wsprintf(szTempBuff,sSkill_Info[TempCount].SkillName); 
+					std::snprintf(szTempBuff, Priston::Text::Capacity(szTempBuff),sSkill_Info[TempCount].SkillName); 
 					LineSetX  = 4;
 					Linelen   = lstrlen(szTempBuff);
 					LinePosX  = (ClanSkillBoxSize.x*16-(Linelen*8))/2;
@@ -2326,7 +2328,7 @@ void cHASIEGE::DrawText()
 								TempBuffer[i]=haTempBuffer[cnt2];
 						}
 						//해당돼는 클랜스킬을 보여준다.
-						lstrcpy(szTempBuff,TempBuffer);
+						Priston::Text::Copy(szTempBuff,TempBuffer);
 						Linelen = lstrlen(szTempBuff);
 						LineSetX=0;
 						LineSetX+=Linelen/4*5;
@@ -2343,42 +2345,42 @@ void cHASIEGE::DrawText()
 							case 1:
 							   	if(haSiegeMerFlag){
 									if(i==3){
-										wsprintf(szTempBuff,SiegeMessage_MercenrayA[i],cSinSiege.MercenaryNumDraw);
+										std::snprintf(szTempBuff, Priston::Text::Capacity(szTempBuff),SiegeMessage_MercenrayA[i],cSinSiege.MercenaryNumDraw);
 									}
 									else
-										lstrcpy(szTempBuff,SiegeMessage_MercenrayA[i]);
+										Priston::Text::Copy(szTempBuff,SiegeMessage_MercenrayA[i]);
 								}
 								else{
 									if(i>3)break;
-									lstrcpy(szTempBuff,SiegeMessage_TowerIce[i]);
+									Priston::Text::Copy(szTempBuff,SiegeMessage_TowerIce[i]);
 								}
 							break;
 							case 2:
 								if(haSiegeMerFlag){
 									if(i==3){
-										wsprintf(szTempBuff,SiegeMessage_MercenrayB[i],cSinSiege.MercenaryNumDraw);
+										std::snprintf(szTempBuff, Priston::Text::Capacity(szTempBuff),SiegeMessage_MercenrayB[i],cSinSiege.MercenaryNumDraw);
 									}
 									else
-										lstrcpy(szTempBuff,SiegeMessage_MercenrayB[i]);
+										Priston::Text::Copy(szTempBuff,SiegeMessage_MercenrayB[i]);
 								
 								}
 									
 								else{
 									if(i>3)break;
-									lstrcpy(szTempBuff,SiegeMessage_TowerLighting[i]);
+									Priston::Text::Copy(szTempBuff,SiegeMessage_TowerLighting[i]);
 								}
 							break;
 							case 3:
 								if(haSiegeMerFlag){
 									if(i==3){
-										wsprintf(szTempBuff,SiegeMessage_MercenrayC[i],cSinSiege.MercenaryNumDraw);
+										std::snprintf(szTempBuff, Priston::Text::Capacity(szTempBuff),SiegeMessage_MercenrayC[i],cSinSiege.MercenaryNumDraw);
 									}
 									else
-										lstrcpy(szTempBuff,SiegeMessage_MercenrayC[i]);
+										Priston::Text::Copy(szTempBuff,SiegeMessage_MercenrayC[i]);
 								}
 								else{
 									if(i>3)break;
-									lstrcpy(szTempBuff,SiegeMessage_TowerFire[i]);
+									Priston::Text::Copy(szTempBuff,SiegeMessage_TowerFire[i]);
 								}
 							break;
 						}
@@ -2433,10 +2435,10 @@ void cHASIEGE::DrawText()
 									dsTextLineOut(hdc,ClanSkillBoxPosi.x+LineSetX+LinePosX,ClanSkillBoxPosi.y+20+i*18, szTempBuff, lstrlen(szTempBuff));	
 								}
 								if(TempTowerType==0 && !haSiegeMerFlag && i==3 && TowerIconIndex<4){
-									lstrcpy(szTempBuff,SiegeMessage_TowerMoney);
+									Priston::Text::Copy(szTempBuff,SiegeMessage_TowerMoney);
 									NumLineComa(haTowerMoney,TempBuff);
-									lstrcat(szTempBuff,TempBuff);
-									lstrcat(szTempBuff,Won);
+									Priston::Text::Append(szTempBuff,TempBuff);
+									Priston::Text::Append(szTempBuff,Won);
 									
 									Linelen = lstrlen(szTempBuff);
 									LineSetX=-4;
@@ -2456,13 +2458,13 @@ void cHASIEGE::DrawText()
 								if(!haSiegeMerFlag || TowerIconIndex >3) break;
 								//용병 가격 표시
 								if(haSiegeMerFlag && cSinSiege.MercenaryNumDraw < 20){	
-									lstrcpy(szTempBuff,SiegeMessage_MerMoney);
+									Priston::Text::Copy(szTempBuff,SiegeMessage_MerMoney);
 									NumLineComa(haMercenrayMoney[TowerIconIndex-1],TempBuff);
-									lstrcat(szTempBuff,TempBuff);
-									lstrcat(szTempBuff,Won);
+									Priston::Text::Append(szTempBuff,TempBuff);
+									Priston::Text::Append(szTempBuff,Won);
 								}
 								else{
-									lstrcpy(szTempBuff,SiegeMessage_MerComplete); //용병설정 완료
+									Priston::Text::Copy(szTempBuff,SiegeMessage_MerComplete); //용병설정 완료
 								}
 								Linelen = lstrlen(szTempBuff);
 								LineSetX=-4;
@@ -2492,7 +2494,7 @@ void cHASIEGE::DrawText()
 					else{
 					    SetTextColor( hdc, RGB(200,128,0));
 					}
-					lstrcpy(szTempBuff,sHaClanData[i].ClanName);
+					Priston::Text::Copy(szTempBuff,sHaClanData[i].ClanName);
 					dsTextLineOut(hdc,WinSizeX/2+40,32+i*17,szTempBuff, lstrlen(szTempBuff));
 				}
 			}
@@ -2542,7 +2544,7 @@ int cHASIEGE::ShowCastlePlayMovie(char *szPath,char *TitleName,int Option)
 {
 
 	memset(haMovieName ,0,sizeof(haMovieName));
-	lstrcpy(haMovieName,TitleName);
+	Priston::Text::Copy(haMovieName,TitleName);
 
 	haMovieFlag = 1;  //플랙을 열어준다.
 

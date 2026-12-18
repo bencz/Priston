@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 /*----------------------------------------------------------------------------*
 *	파일명 :  sinHelp.cpp	
 *	하는일 :  신바람 도우미
@@ -98,7 +100,7 @@ void cSINHELP::Init()
 	
 	char szBuff[128];
 	for(int i = 2 ; i < 9 ; i++){
-		wsprintf(szBuff,"Image\\SinImage\\Help\\box%d.tga",i+1);
+		std::snprintf(szBuff, Priston::Text::Capacity(szBuff),"Image\\SinImage\\Help\\box%d.tga",i+1);
 		MatHelpBoxImage[i] = CreateTextureMaterial( szBuff , 0, 0, 0,0, SMMAT_BLEND_ALPHA );
 	}
 	MatHelpBoxImage[9] = CreateTextureMaterial( "Image\\SinImage\\Help\\Box_Line.tga" , 0, 0, 0,0, SMMAT_BLEND_ALPHA );
@@ -499,7 +501,7 @@ InitGuideHelp();
 				}
 				if(haResearchIndex){
 					for(k=0;k < sSinHelp[i].LineCnt-1;k++){
-						wsprintf(strBuff,"%s",sSinHelp[i].szDocBuff[k]);
+						std::snprintf(strBuff, Priston::Text::Capacity(strBuff),"%s",sSinHelp[i].szDocBuff[k]);
 						cnt = lstrlen(strBuff);
 						for(p = 0; p < cnt; p++){
 							if(strBuff[p] == '>'){
@@ -1668,14 +1670,14 @@ void cSINHELP::DrawText()
 			if(sSinHelp[i].KindFlag == SIN_HELP_KIND_TELEPORT_SCROLL){
 				for(j=0 ; j < tHeight-1 ; j++){
 					if(sSinHelp[i].szDocBuff[j+TempLine4]){
-						wsprintf(strBuff,"%s",sSinHelp[i].szDocBuff[j+TempLine4]);
+						std::snprintf(strBuff, Priston::Text::Capacity(strBuff),"%s",sSinHelp[i].szDocBuff[j+TempLine4]);
 						cnt = lstrlen(strBuff);
 						for(int p = 0; p < cnt; p++){
 							SelectObject( hdc, sinFont);
 							if(strBuff[p] == '.'){
 								if(atoi(&strBuff[p-1])==chaPremiumitem.TelePortCore.FieldIndex[0]-1 && chaPremiumitem.TelePortCore.FieldIndex[0]!=0){
 									SetTextColor( hdc, RGB(255,100,45) );
-									strcpy(chaPremiumitem.TelePortCore.FieldName,&strBuff[p+1]);							
+									Priston::Text::Copy(chaPremiumitem.TelePortCore.FieldName,&strBuff[p+1]);							
 								}
 								else
 									SetTextColor( hdc, RGB(240,240,240) );
@@ -1693,7 +1695,7 @@ void cSINHELP::DrawText()
 			else if(sSinHelp[i].KindFlag == HAQUEST_CODE_FURYOFPHANTOM){  
 				for(j=0 ; j < tHeight-1 ; j++){
 					if(sSinHelp[i].szDocBuff[j+TempLine4]){
-						wsprintf(strBuff,"%s",sSinHelp[i].szDocBuff[j+TempLine4]);
+						std::snprintf(strBuff, Priston::Text::Capacity(strBuff),"%s",sSinHelp[i].szDocBuff[j+TempLine4]);
 						cnt = lstrlen(strBuff);
 						for(int p = 0; p < cnt; p++){
 							if(strBuff[p] == '*'){
@@ -1727,7 +1729,7 @@ void cSINHELP::DrawText()
 				for(j=0 ; j < tHeight-1 ; j++){
 					if(sSinHelp[i].szDocBuff[j+TempLine4]){
 						haResearch.Result[0]=TempLine4;
-						wsprintf(strBuff,"%s",sSinHelp[i].szDocBuff[j+TempLine4]);
+						std::snprintf(strBuff, Priston::Text::Capacity(strBuff),"%s",sSinHelp[i].szDocBuff[j+TempLine4]);
 						cnt = lstrlen(strBuff);
 						for(int p = 0; p < cnt; p++){
 							if(strBuff[p] == '>'){
@@ -1755,7 +1757,7 @@ void cSINHELP::DrawText()
 			else if(sSinHelp[i].KindFlag == SIN_HELP_KIND_TELEPORT ){ //텔레포트일경우 글자색을 달리해준다 
 				for(j=0 ; j < tHeight-1 ; j++){
 					if(sSinHelp[i].szDocBuff[j+TempLine4]){
-						wsprintf(strBuff,"%s",sSinHelp[i].szDocBuff[j+TempLine4]);
+						std::snprintf(strBuff, Priston::Text::Capacity(strBuff),"%s",sSinHelp[i].szDocBuff[j+TempLine4]);
 						if( sinTeleportIndex+10 == j){
 							SelectObject( hdc, sinFont);
 							SetBkMode( hdc, TRANSPARENT ); 
@@ -1784,7 +1786,7 @@ void cSINHELP::DrawText()
 			else if(sSinHelp[i].KindFlag == SIN_HELP_KIND_TELEPORT_MILTER ){ //텔레포트일경우 글자색을 달리해준다 
 				for(j=0 ; j < tHeight-1 ; j++){
 					if(sSinHelp[i].szDocBuff[j+TempLine4]){
-						wsprintf(strBuff,"%s",sSinHelp[i].szDocBuff[j+TempLine4]);
+						std::snprintf(strBuff, Priston::Text::Capacity(strBuff),"%s",sSinHelp[i].szDocBuff[j+TempLine4]);
 						if( sinTeleportIndex+13 == j){
 							SelectObject( hdc, sinFont);
 							SetBkMode( hdc, TRANSPARENT ); 
@@ -1812,7 +1814,7 @@ void cSINHELP::DrawText()
 			else  if(sSinHelp[i].KindFlag == SIN_HELP_KIND_C_TELEPORT){
 				for(j=0 ; j < tHeight-1 ; j++){
 					if(sSinHelp[i].szDocBuff[j+TempLine4]){
-						wsprintf(strBuff,"%s",sSinHelp[i].szDocBuff[j+TempLine4]);
+						std::snprintf(strBuff, Priston::Text::Capacity(strBuff),"%s",sSinHelp[i].szDocBuff[j+TempLine4]);
 						if( haC_TeleportIndex+13 == j){
 							SelectObject( hdc, sinFont);
 							SetBkMode( hdc, TRANSPARENT ); 
@@ -1834,7 +1836,7 @@ void cSINHELP::DrawText()
 			else{
 				for(j=0 ; j < tHeight-1 ; j++){  
 					if(sSinHelp[i].szDocBuff[j+TempLine4]){
-						wsprintf(strBuff,"%s",sSinHelp[i].szDocBuff[j+TempLine4]); 
+						std::snprintf(strBuff, Priston::Text::Capacity(strBuff),"%s",sSinHelp[i].szDocBuff[j+TempLine4]); 
 						//몬스터 이름을 넣기위한 땜빵
 						if(sinQuest_Level90_2.CODE){
 							cnt = lstrlen(strBuff);
@@ -1842,7 +1844,7 @@ void cSINHELP::DrawText()
 								if(strBuff[p] == '$' && strBuff[p+1] == '$'){
 									memset(strBuff2,0,sizeof(strBuff2));
 									sinCopyText(strBuff2,strBuff);
-									wsprintf(strBuff,strBuff2,sinLevelQuest90_2Mon[sinQuest_Level90_2.Kind-1]);
+									std::snprintf(strBuff, Priston::Text::Capacity(strBuff),strBuff2,sinLevelQuest90_2Mon[sinQuest_Level90_2.Kind-1]);
 									break;
 								}
 							}
@@ -1873,7 +1875,7 @@ void cSINHELP::DrawText()
 			else if(sSinHelp[i].KindFlag == SIN_HELP_KIND_SOD){
 				for(int h = 0 ; h < 10 ; h++){      
 					if(sSod_Rank[h].Flag){						
-						wsprintf(strBuff,"%d",h+1); 
+						std::snprintf(strBuff, Priston::Text::Capacity(strBuff),"%d",h+1); 
 						SelectObject( hdc, sinBoldFont);
 						SetBkMode( hdc, TRANSPARENT ); 
 						SetTextColor( hdc, RGB(255,200,100) ); 
@@ -1893,7 +1895,7 @@ void cSINHELP::DrawText()
 						SelectObject( hdc, sinFont);
 						SetBkMode( hdc, TRANSPARENT ); 
 						SetTextColor( hdc, RGB(128,255,128) ); 
-						wsprintf(strBuff,"%d",sSod_Rank[h].Score);
+						std::snprintf(strBuff, Priston::Text::Capacity(strBuff),"%d",sSod_Rank[h].Score);
 						Len = lstrlen(strBuff);
 						dsTextLineOut(hdc,sSinHelp[i].PosiX+25+97+(116-((Len*6)/2)) ,sSinHelp[i].PosiY+64+(h*24),strBuff,lstrlen(strBuff));
 
@@ -1901,7 +1903,7 @@ void cSINHELP::DrawText()
 						SelectObject( hdc, sinFont);
 						SetBkMode( hdc, TRANSPARENT ); 
 						SetTextColor( hdc, RGB(110,165,250) ); 
-						wsprintf(strBuff,"%d",sSod_Rank[h].KillNum);
+						std::snprintf(strBuff, Priston::Text::Capacity(strBuff),"%d",sSod_Rank[h].KillNum);
 						Len = lstrlen(strBuff);
 						dsTextLineOut(hdc,sSinHelp[i].PosiX+25+97+70+(116-((Len*6)/2)) ,sSinHelp[i].PosiY+64+(h*24),strBuff,lstrlen(strBuff));
 					}					
@@ -2046,9 +2048,9 @@ int  cSINHELP::sinShowHelp(int Kind , int PosiX , int PosiY , int SizeW , int Si
 						//--------------------------------------------------------------------------//
 						#ifdef HASIEGE_MODE
 							//<ha>공성전 세율적용 워프게이트 사용료표시
-							wsprintf(StrTemp,&szHelpDocBuff[t][0],cShop.haShopItemPrice(WapeGateMoney[Wapecnt]));
+							std::snprintf(StrTemp, Priston::Text::Capacity(StrTemp),&szHelpDocBuff[t][0],cShop.haShopItemPrice(WapeGateMoney[Wapecnt]));
 						#else
-							wsprintf(StrTemp,&szHelpDocBuff[t][0],WapeGateMoney[Wapecnt]);
+							std::snprintf(StrTemp, Priston::Text::Capacity(StrTemp),&szHelpDocBuff[t][0],WapeGateMoney[Wapecnt]);
 						#endif
 						//---------------------------------------------------------------------------//
 						lstrcpy(&szHelpDocBuff[t][0],StrTemp);
@@ -2061,9 +2063,9 @@ int  cSINHELP::sinShowHelp(int Kind , int PosiX , int PosiY , int SizeW , int Si
 						//--------------------------------------------------------------------------//
 						#ifdef HASIEGE_MODE
 							//<ha>공성전 세율적용에 텔레포트 사용료 표시
-							wsprintf(StrTemp,&szHelpDocBuff[t][0],cShop.haShopItemPrice(TeleportMoney[Wapecnt]));
+							std::snprintf(StrTemp, Priston::Text::Capacity(StrTemp),&szHelpDocBuff[t][0],cShop.haShopItemPrice(TeleportMoney[Wapecnt]));
 						#else
-							wsprintf(StrTemp,&szHelpDocBuff[t][0],TeleportMoney[Wapecnt]);
+							std::snprintf(StrTemp, Priston::Text::Capacity(StrTemp),&szHelpDocBuff[t][0],TeleportMoney[Wapecnt]);
 						#endif
 						//---------------------------------------------------------------------------//
 						lstrcpy(&szHelpDocBuff[t][0],StrTemp);
@@ -2073,7 +2075,7 @@ int  cSINHELP::sinShowHelp(int Kind , int PosiX , int PosiY , int SizeW , int Si
 				//블레스 캐슬 텔레포트-------------------------------------------------------
 				if(Kind == SIN_HELP_KIND_C_TELEPORT){
 					if(haSearchString(&szHelpDocBuff[t][0],'%')){
-						wsprintf(StrTemp,&szHelpDocBuff[t][0],haC_TeleportMoney);
+						std::snprintf(StrTemp, Priston::Text::Capacity(StrTemp),&szHelpDocBuff[t][0],haC_TeleportMoney);
 						lstrcpy(&szHelpDocBuff[t][0],StrTemp);
 						Wapecnt++;
 					}
@@ -2605,7 +2607,7 @@ int cSINHELP::TonyGetFileData()
 	int Count = 0;
 	int NextFlag = 0;
 
-	wsprintf(szTempBuffFile,"%sTony.INI",szFilePath);
+	std::snprintf(szTempBuffFile, Priston::Text::Capacity(szTempBuffFile),"%sTony.INI",szFilePath);
 	fp = fopen( szTempBuffFile , "rb" );
 	if ( fp==NULL ) return FALSE;
 
@@ -2621,7 +2623,7 @@ int cSINHELP::TonyGetFileData()
 
 		if ( !NextFlag && lstrcmp( sinDecode , "*이미지파일이름" )==0 ) {
 			p=GetWord(strBuff,p);
-			lstrcpy(sTonyTest[Count].ImageFileName , strBuff);
+			Priston::Text::Copy(sTonyTest[Count].ImageFileName , strBuff);
 
 			NextFlag = TRUE;
 
@@ -2654,7 +2656,7 @@ int cSINHELP::TonyGetFileData()
 		if ( !NextFlag && lstrcmp( sinDecode , "*끝" )==0 ) {
 			sTonyTest[Count].Flag = 1;
 			//요기서 파일을 로드한다 
-			wsprintf(szTempBuff,"%s%s",szFilePath,sTonyTest[Count].ImageFileName);
+			std::snprintf(szTempBuff, Priston::Text::Capacity(szTempBuff),"%s%s",szFilePath,sTonyTest[Count].ImageFileName);
 			if(sTonyTest[Count].FileFormat == TONY_TGA){
 				//sTonyTest[Count].Mat =  CreateTextureMaterial( szTempBuff , 0, 0, 0,0, SMMAT_BLEND_ALPHA );
 				sTonyTest[Count].Mat = CreateTextureMaterial("Image\\SinImage\\Tony\\shop-1.tga", 0, 0, 0,0, SMMAT_BLEND_ALPHA );
@@ -2763,7 +2765,7 @@ int cSINHELP::ShowSodRanking(TRANS_SOD_RESULT *SodResult ,int MyGame)
 	char szBuff[128];	 
 	for( i = 0 ; i < MAX_JOBNUM ; i++){
 		if(!lpSodJobFace[i]){
-			wsprintf(szBuff,"Image\\SinImage\\Help\\sod_cr-%d.bmp",i+1);
+			std::snprintf(szBuff, Priston::Text::Capacity(szBuff),"Image\\SinImage\\Help\\sod_cr-%d.bmp",i+1);
 			lpSodJobFace[i] = LoadUiImage(szBuff );
 		}
 	}
@@ -2829,7 +2831,7 @@ int cSINHELP::ShowSodRanking(TRANS_SOD_RESULT *SodResult ,int MyGame)
 	for( j = 0; j < 10 ; j++){ 
 		if(sSod_Rank[j].Flag){
 			sSod_Rank[j].Job = SodResult->Result[sScoreSort[j].Index].JobCode;
-			lstrcpy(sSod_Rank[j].Name,SodResult->Result[sScoreSort[j].Index].szName);
+			Priston::Text::Copy(sSod_Rank[j].Name,SodResult->Result[sScoreSort[j].Index].szName);
 			sSod_Rank[j].Score = SodResult->Result[sScoreSort[j].Index].Score;
 			if(sSod_Rank[j].Score < 0 )sSod_Rank[j].Score = 0;
 			sSod_Rank[j].KillNum = SodResult->Result[sScoreSort[j].Index].Monster;

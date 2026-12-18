@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 #include "game/items/ItemTable.h"
 #include "app/sinLinkHeader.h"
 #include "game/quests/FuryOfPhantomQuest.h"
@@ -81,7 +83,7 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 
 	for(int choice = 1; choice <= Priston::FuryOfPhantomQuest::CHOICES; ++choice)
 		if(tooltip_.info.CODE == Priston::FuryOfPhantomQuest::Weapon(choice))
-			strcpy(tooltip_.info.ItemName, ha100LVQuestItemName[choice-1]);
+			Priston::Text::Copy(tooltip_.info.ItemName, ha100LVQuestItemName[choice-1]);
 
 	if(tooltip_.info.UniqueItem)
 		tooltip_.unique = 1; //????? ?????? ?¡À? 
@@ -96,20 +98,20 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 
 	//?????? ???
 	if(tooltip_.weaponClass) 
-		wsprintf(tooltip_.leftText,"%s%s\r",tooltip_.info.ItemName,"  "); //????? ??? ???? 
+		std::snprintf(tooltip_.leftText, Priston::Text::Capacity(tooltip_.leftText),"%s%s\r",tooltip_.info.ItemName,"  "); //????? ??? ???? 
 	else
-		wsprintf(tooltip_.leftText,"%s\r",tooltip_.info.ItemName);
+		std::snprintf(tooltip_.leftText, Priston::Text::Capacity(tooltip_.leftText),"%s\r",tooltip_.info.ItemName);
 	
 	//??????????
 	if((tooltip_.info.CODE & sinITEM_MASK2) == sinPZ1 || (tooltip_.info.CODE & sinITEM_MASK2) == sinPZ2){
 		if(tooltip_.info.PotionCount <= 1){
-			wsprintf(tooltip_.leftText,"%s\r",sinLuckyBox);
+			std::snprintf(tooltip_.leftText, Priston::Text::Capacity(tooltip_.leftText),"%s\r",sinLuckyBox);
 
 		}
 	}
 
 
-	lstrcpy(tooltip_.rightText,"\r"); //??? ???? 
+	Priston::Text::Copy(tooltip_.rightText,"\r"); //??? ???? 
 	tooltip_.infoLineCount++;
 	
 	//????¢® ???????? ??? ?????? ?????? ???? 
@@ -117,8 +119,8 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 		if(tooltip_.info.ItemAgingCount[1]) tooltip_.agingGauge = 1;
 		else tooltip_.agingGauge = 2;
 		
-		lstrcat(tooltip_.leftText,"\r\r");
-		lstrcat(tooltip_.rightText,"\r\r"); //???  ???? 
+		Priston::Text::Append(tooltip_.leftText,"\r\r");
+		Priston::Text::Append(tooltip_.rightText,"\r\r"); //???  ???? 
 		tooltip_.infoLineCount++;
 		tooltip_.infoLineCount++;
 		if(tooltip_.info.ItemAgingCount[0]){
@@ -131,19 +133,19 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 	}
 	if(tooltip_.info.ItemKindCode == ITEM_KIND_QUEST_WEAPON && tooltip_.info.ItemAgingNum[0] < 4 &&
 		(tooltip_.info.CODE & sinITEM_MASK2) != sinOR2){     
-		lstrcat(tooltip_.leftText,"\r");  
-		lstrcat(tooltip_.rightText,"\r"); //???
+		Priston::Text::Append(tooltip_.leftText,"\r");  
+		Priston::Text::Append(tooltip_.rightText,"\r"); //???
 		tooltip_.infoLineCount++;
 
-		wsprintf(szTemp,"%s:%d/%d  \r",QuestMonsterName[tooltip_.info.ItemAgingNum[1]],tooltip_.info.ItemAgingCount[1]-tooltip_.info.ItemAgingCount[0],tooltip_.info.ItemAgingCount[1]); 
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcpy(szTemp2,"\r"); //??? ???? 
-		lstrcat(tooltip_.rightText,szTemp2);
+		std::snprintf(szTemp, Priston::Text::Capacity(szTemp),"%s:%d/%d  \r",QuestMonsterName[tooltip_.info.ItemAgingNum[1]],tooltip_.info.ItemAgingCount[1]-tooltip_.info.ItemAgingCount[0],tooltip_.info.ItemAgingCount[1]); 
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Copy(szTemp2,"\r"); //??? ???? 
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
 		tooltip_.questLine =  tooltip_.infoLineCount;
 
-		lstrcat(tooltip_.leftText,"\r");
-		lstrcat(tooltip_.rightText,"\r"); //???
+		Priston::Text::Append(tooltip_.leftText,"\r");
+		Priston::Text::Append(tooltip_.rightText,"\r"); //???
 		tooltip_.infoLineCount++;
 
 
@@ -152,27 +154,27 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 	/////////////??? ?????? 
 	
 	if(pItem->CODE == (sinEC1|sin01)){ //????????? ???? 
-		lstrcpy(szTemp,TownName[0]); 
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcpy(szTemp2,"\r"); //??? ???? 
-		lstrcat(tooltip_.rightText,szTemp2);
+		Priston::Text::Copy(szTemp,TownName[0]); 
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Copy(szTemp2,"\r"); //??? ???? 
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
 
 	}
 
 	if(pItem->CODE == (sinEC1|sin02)){ //????????? ???? 
-		lstrcpy(szTemp,TownName[1]); 
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcpy(szTemp2,"\r"); //??? ???? 
-		lstrcat(tooltip_.rightText,szTemp2);
+		Priston::Text::Copy(szTemp,TownName[1]); 
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Copy(szTemp2,"\r"); //??? ???? 
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
 
 	}
 	if(pItem->CODE == (sinEC1|sin04)){ //???¥ï???????
-		lstrcpy(szTemp,TownName[2]); 
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcpy(szTemp2,"\r"); //??? ???? 
-		lstrcat(tooltip_.rightText,szTemp2);
+		Priston::Text::Copy(szTemp,TownName[2]); 
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Copy(szTemp2,"\r"); //??? ???? 
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
 
 	}
@@ -196,10 +198,10 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 
 
 	if(pItem->CODE == (sinGP1|sin10) || pItem->CODE == (sinGP1|sin22) ){ //??? ?????? // pluto ????? ?????
-		lstrcpy(szTemp,ClanCristalName); 
-		lstrcat(tooltip_.leftText,szTemp);
-        lstrcpy(szTemp2,"\r"); //??? ???? 
-		lstrcat(tooltip_.rightText,szTemp2);
+		Priston::Text::Copy(szTemp,ClanCristalName); 
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+        Priston::Text::Copy(szTemp2,"\r"); //??? ???? 
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
 		for(cnt = 0; cnt <10; cnt++){
 			if(!tooltip_.mixLines[cnt]){
@@ -213,24 +215,24 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 	int len = lstrlen(pItem->sItemInfo.ItemName);   
 	char szLinkName[24];
 	if(pItem->CODE == (sinEC1|sin05)){ //??????
-		lstrcpy(szTemp,LinkCoreName); 
-		lstrcat(tooltip_.leftText,szTemp);
-        lstrcpy(szTemp2,"\r"); //??? ???? 
-		lstrcat(tooltip_.rightText,szTemp2);
+		Priston::Text::Copy(szTemp,LinkCoreName); 
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+        Priston::Text::Copy(szTemp2,"\r"); //??? ???? 
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
 		if(pItem->sItemInfo.ItemName[len+1] != NULL){ 
 			//???????? ???????
-			lstrcat(tooltip_.leftText,"\r");
-			lstrcat(tooltip_.rightText,"\r"); //???  ???? 
+			Priston::Text::Append(tooltip_.leftText,"\r");
+			Priston::Text::Append(tooltip_.rightText,"\r"); //???  ???? 
 			tooltip_.infoLineCount++;
 
-			lstrcpy(szLinkName,&pItem->sItemInfo.ItemName[len+1]);
-			lstrcpy(szTemp,szLinkName);
-			lstrcat(tooltip_.leftText,DesLinkCore); //???: ???? ??????
-			lstrcat(tooltip_.leftText,szTemp);
-            lstrcpy(szTemp2,"\r"); //??? ???? 
-			lstrcat(tooltip_.leftText,szTemp2); //?????? \r?? ??????? ?????????
-			lstrcat(tooltip_.rightText,szTemp2);
+			Priston::Text::Copy(szLinkName,&pItem->sItemInfo.ItemName[len+1]);
+			Priston::Text::Copy(szTemp,szLinkName);
+			Priston::Text::Append(tooltip_.leftText,DesLinkCore); //???: ???? ??????
+			Priston::Text::Append(tooltip_.leftText,szTemp);
+            Priston::Text::Copy(szTemp2,"\r"); //??? ???? 
+			Priston::Text::Append(tooltip_.leftText,szTemp2); //?????? \r?? ??????? ?????????
+			Priston::Text::Append(tooltip_.rightText,szTemp2);
 			tooltip_.infoLineCount++;
 
 			for(cnt = 0; cnt <10; cnt++){
@@ -283,10 +285,10 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 	*/
 	
 	if(tooltip_.info.Damage[0] || tooltip_.info.Damage[1]){ //?????  ????? 
-		lstrcpy(szTemp,sinAbilityName[0]); 
-		wsprintf(szTemp2,"%d-%d\r",tooltip_.info.Damage[0],tooltip_.info.Damage[1]);
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcat(tooltip_.rightText,szTemp2);
+		Priston::Text::Copy(szTemp,sinAbilityName[0]); 
+		std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d-%d\r",tooltip_.info.Damage[0],tooltip_.info.Damage[1]);
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
 		if((tooltip_.info.ItemKindMask & SIN_ADD_DAMAGE_MIN)!=0 || 
 			(tooltip_.info.ItemKindMask & SIN_ADD_DAMAGE_MAX)!=0 ){
@@ -316,16 +318,16 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 	}
 
 	if(tooltip_.info.Attack_Speed){  
-		lstrcpy(szTemp,sinAbilityName[1]);
+		Priston::Text::Copy(szTemp,sinAbilityName[1]);
 		if(CheckQuestItemDownFlag && tooltip_.info.ItemKindCode == ITEM_KIND_QUEST_WEAPON){
-			wsprintf(szTemp2,"%d\r",tooltip_.info.Attack_Speed-2);
+			std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d\r",tooltip_.info.Attack_Speed-2);
 			tooltip_.redLines[9] = tooltip_.infoLineCount+1;
 		}
 		else{
-			wsprintf(szTemp2,"%d\r",tooltip_.info.Attack_Speed);
+			std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d\r",tooltip_.info.Attack_Speed);
 		}
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcat(tooltip_.rightText,szTemp2);
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
 		if((tooltip_.info.ItemKindMask & SIN_ADD_ATTACK_SPEED)!=0){
 			for(cnt = 0; cnt <10; cnt++){
@@ -340,10 +342,10 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 	}
 
 	if(tooltip_.info.Shooting_Range){ 
-		lstrcpy(szTemp,sinAbilityName[2]);
-		wsprintf(szTemp2,"%d\r",tooltip_.info.Shooting_Range);
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcat(tooltip_.rightText,szTemp2);
+		Priston::Text::Copy(szTemp,sinAbilityName[2]);
+		std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d\r",tooltip_.info.Shooting_Range);
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
 		/*
 		if((sInfo.ItemKindMask & SIN_ADD_ATTACK_SPEED)!=0){
@@ -366,10 +368,10 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 
 	}
 	if(tooltip_.info.Critical_Hit){
-		lstrcpy(szTemp,sinAbilityName[3]);
-		wsprintf(szTemp2,"%d%s\r",tooltip_.info.Critical_Hit,"%");
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcat(tooltip_.rightText,szTemp2);
+		Priston::Text::Copy(szTemp,sinAbilityName[3]);
+		std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d%s\r",tooltip_.info.Critical_Hit,"%");
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
 		if((tooltip_.info.ItemKindMask & SIN_ADD_CRITICAL)!=0){
 			for(cnt = 0; cnt <10; cnt++){
@@ -393,10 +395,10 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 
 	//??? ???? 
 	if(tooltip_.info.Defence){
-		lstrcpy(szTemp,sinAbilityName[4]);
-		wsprintf(szTemp2,"%d\r",tooltip_.info.Defence);
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcat(tooltip_.rightText,szTemp2);
+		Priston::Text::Copy(szTemp,sinAbilityName[4]);
+		std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d\r",tooltip_.info.Defence);
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
 		if((tooltip_.info.ItemKindMask & SIN_ADD_DEFENCE)!=0){
 			for(cnt = 0; cnt <10; cnt++){
@@ -423,10 +425,10 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 	}
 
 	if(tooltip_.info.Attack_Rating){
-		lstrcpy(szTemp,sinAbilityName[5]);
-		wsprintf(szTemp2,"%d\r",tooltip_.info.Attack_Rating);
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcat(tooltip_.rightText,szTemp2);
+		Priston::Text::Copy(szTemp,sinAbilityName[5]);
+		std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d\r",tooltip_.info.Attack_Rating);
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
 		if((tooltip_.info.ItemKindMask & SIN_ADD_ATTACK_RATE)!=0){
 			for(cnt = 0; cnt <10; cnt++){
@@ -455,10 +457,10 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 		sinAbsorb = (int)(GetItemAbsorb(&tooltip_.info)*10.001f);
 		sinRightSpot =  sinAbsorb %10; //????? ???????
 		sinLeftSpot =  (sinAbsorb - sinRightSpot)/10;
-		lstrcpy(szTemp,sinAbilityName[6]);
-		wsprintf(szTemp2,"%d.%d\r",sinLeftSpot,sinRightSpot);
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcat(tooltip_.rightText,szTemp2);
+		Priston::Text::Copy(szTemp,sinAbilityName[6]);
+		std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d.%d\r",sinLeftSpot,sinRightSpot);
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
 		if((tooltip_.info.ItemKindMask & SIN_ADD_ABSORB)!=0){
 			for(cnt = 0; cnt <10; cnt++){
@@ -483,10 +485,10 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 
 	if(tooltip_.info.fBlock_Rating){
 		BlockRate = (int)(tooltip_.info.fBlock_Rating);
-		lstrcpy(szTemp,sinAbilityName[7]);
-		wsprintf(szTemp2,"%d%s\r",BlockRate,"%");
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcat(tooltip_.rightText,szTemp2);
+		Priston::Text::Copy(szTemp,sinAbilityName[7]);
+		std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d%s\r",BlockRate,"%");
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
 	
 		if((tooltip_.info.ItemKindMask & SIN_ADD_BLOCK_RATE)!=0){
@@ -514,10 +516,10 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 		sinSpeed  = (int)(tooltip_.info.fSpeed *10.001f);
 		sinRightSpot =  sinSpeed %10; //????? ???????
 		sinLeftSpot =  (sinSpeed - sinRightSpot)/10;
-		lstrcpy(szTemp,sinAbilityName[8]);
-		wsprintf(szTemp2,"%d.%d\r",sinLeftSpot,sinRightSpot);
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcat(tooltip_.rightText,szTemp2);
+		Priston::Text::Copy(szTemp,sinAbilityName[8]);
+		std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d.%d\r",sinLeftSpot,sinRightSpot);
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
 		if((tooltip_.info.ItemKindMask & SIN_ADD_MOVE_SPEED)!=0){
 			for(cnt = 0; cnt <10; cnt++){
@@ -532,10 +534,10 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 	}
 
 	if(tooltip_.info.Durability[0] || tooltip_.info.Durability[1]){ //?????? ????? 
-		lstrcpy(szTemp,sinAbilityName[9]); 		
-		wsprintf(szTemp2,"%d/%d\r",tooltip_.info.Durability[0],tooltip_.info.Durability[1]);
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcat(tooltip_.rightText,szTemp2);
+		Priston::Text::Copy(szTemp,sinAbilityName[9]); 		
+		std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d/%d\r",tooltip_.info.Durability[0],tooltip_.info.Durability[1]);
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
 
 		if(tooltip_.info.ItemAgingNum[0]){
@@ -558,36 +560,36 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 
 	//????? 
 	if(tooltip_.info.Mana[0] || tooltip_.info.Mana[1]){
-		lstrcpy(szTemp,sinAbilityName[10]);
-		wsprintf(szTemp2,"%d-%d\r",tooltip_.info.Mana[0],tooltip_.info.Mana[1]);
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcat(tooltip_.rightText,szTemp2);
+		Priston::Text::Copy(szTemp,sinAbilityName[10]);
+		std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d-%d\r",tooltip_.info.Mana[0],tooltip_.info.Mana[1]);
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
 
 	}
 	if(tooltip_.info.Life[0] || tooltip_.info.Life[1]){
-		lstrcpy(szTemp,sinAbilityName[11]);
-		wsprintf(szTemp2,"%d-%d\r",tooltip_.info.Life[0],tooltip_.info.Life[1]);
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcat(tooltip_.rightText,szTemp2);
+		Priston::Text::Copy(szTemp,sinAbilityName[11]);
+		std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d-%d\r",tooltip_.info.Life[0],tooltip_.info.Life[1]);
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
 
 	}
 	if(tooltip_.info.Stamina[0] || tooltip_.info.Stamina[1]){
-		lstrcpy(szTemp,sinAbilityName[12]);
-		wsprintf(szTemp2,"%d-%d\r",tooltip_.info.Stamina[0],tooltip_.info.Stamina[1]);
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcat(tooltip_.rightText,szTemp2);
+		Priston::Text::Copy(szTemp,sinAbilityName[12]);
+		std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d-%d\r",tooltip_.info.Stamina[0],tooltip_.info.Stamina[1]);
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
 
 	}
 
 	//????? 
 	if(tooltip_.info.Resistance[0]){
-		lstrcpy(szTemp,sinAbilityName[13]);
-		wsprintf(szTemp2,"%d\r",tooltip_.info.Resistance[0]);
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcat(tooltip_.rightText,szTemp2);
+		Priston::Text::Copy(szTemp,sinAbilityName[13]);
+		std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d\r",tooltip_.info.Resistance[0]);
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
 		if((tooltip_.info.ItemKindMask & SIN_ADD_BIO)!=0){
 			for(cnt = 0; cnt <10; cnt++){
@@ -599,18 +601,18 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 		}
 	}
 	if(tooltip_.info.Resistance[1]){
-		lstrcpy(szTemp,sinAbilityName[14]);
-		wsprintf(szTemp2,"%d\r",tooltip_.info.Resistance[1]);
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcat(tooltip_.rightText,szTemp2);
+		Priston::Text::Copy(szTemp,sinAbilityName[14]);
+		std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d\r",tooltip_.info.Resistance[1]);
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
 
 	}
 	if(tooltip_.info.Resistance[2]){
-		lstrcpy(szTemp,sinAbilityName[15]);
-		wsprintf(szTemp2,"%d\r",tooltip_.info.Resistance[2]);
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcat(tooltip_.rightText,szTemp2);
+		Priston::Text::Copy(szTemp,sinAbilityName[15]);
+		std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d\r",tooltip_.info.Resistance[2]);
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
 		if((tooltip_.info.ItemKindMask & SIN_ADD_FIRE)!=0){
 			for(cnt = 0; cnt <10; cnt++){
@@ -625,10 +627,10 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 	}
 
 	if(tooltip_.info.Resistance[3]){
-		lstrcpy(szTemp,sinAbilityName[16]);
-		wsprintf(szTemp2,"%d\r",tooltip_.info.Resistance[3]);
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcat(tooltip_.rightText,szTemp2);
+		Priston::Text::Copy(szTemp,sinAbilityName[16]);
+		std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d\r",tooltip_.info.Resistance[3]);
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
 		if((tooltip_.info.ItemKindMask & SIN_ADD_ICE)!=0){
 			for(cnt = 0; cnt <10; cnt++){
@@ -640,10 +642,10 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 		}
 	}
 	if(tooltip_.info.Resistance[4]){
-		lstrcpy(szTemp,sinAbilityName[17]);
-		wsprintf(szTemp2,"%d\r",tooltip_.info.Resistance[4]);
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcat(tooltip_.rightText,szTemp2);
+		Priston::Text::Copy(szTemp,sinAbilityName[17]);
+		std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d\r",tooltip_.info.Resistance[4]);
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
 		if((tooltip_.info.ItemKindMask & SIN_ADD_LIGHTNING)!=0){
 			for(cnt = 0; cnt <10; cnt++){
@@ -655,10 +657,10 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 		}
 	}
 	if(tooltip_.info.Resistance[5]){
-		lstrcpy(szTemp,sinAbilityName[18]);
-		wsprintf(szTemp2,"%d\r",tooltip_.info.Resistance[5]);
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcat(tooltip_.rightText,szTemp2);
+		Priston::Text::Copy(szTemp,sinAbilityName[18]);
+		std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d\r",tooltip_.info.Resistance[5]);
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
 		if((tooltip_.info.ItemKindMask & SIN_ADD_POISON)!=0){
 			for(cnt = 0; cnt <10; cnt++){
@@ -670,18 +672,18 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 		}
 	}
 	if(tooltip_.info.Resistance[6]){ 
-		lstrcpy(szTemp,sinAbilityName[19]);
-		wsprintf(szTemp2,"%d\r",tooltip_.info.Resistance[6]);
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcat(tooltip_.rightText,szTemp2);
+		Priston::Text::Copy(szTemp,sinAbilityName[19]);
+		std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d\r",tooltip_.info.Resistance[6]);
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
 
 	}
 	if(tooltip_.info.Resistance[7]){
-		lstrcpy(szTemp,sinAbilityName[20]);
-		wsprintf(szTemp2,"%d\r",tooltip_.info.Resistance[7]);
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcat(tooltip_.rightText,szTemp2);
+		Priston::Text::Copy(szTemp,sinAbilityName[20]);
+		std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d\r",tooltip_.info.Resistance[7]);
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
 
 	}
@@ -690,10 +692,10 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 		sinRegen = (int)(tooltip_.info.fLife_Regen*10.001f);
 		sinRightSpot =  sinRegen %10; //????? ???????
 		sinLeftSpot =  (sinRegen - sinRightSpot)/10;
-		lstrcpy(szTemp,sinAbilityName[21]);
-		wsprintf(szTemp2,"%d.%d\r",sinLeftSpot,sinRightSpot);
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcat(tooltip_.rightText,szTemp2);
+		Priston::Text::Copy(szTemp,sinAbilityName[21]);
+		std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d.%d\r",sinLeftSpot,sinRightSpot);
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
 		if((tooltip_.info.ItemKindMask & SIN_ADD_LIFEREGEN)!=0){
 			for(cnt = 0; cnt <10; cnt++){
@@ -710,10 +712,10 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 		sinRegen = (int)(tooltip_.info.fMana_Regen*10.001f);
 		sinRightSpot =  sinRegen %10; //????? ???????
 		sinLeftSpot =  (sinRegen - sinRightSpot)/10;
-		lstrcpy(szTemp,sinAbilityName[22]);
-		wsprintf(szTemp2,"%d.%d\r",sinLeftSpot,sinRightSpot);
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcat(tooltip_.rightText,szTemp2);
+		Priston::Text::Copy(szTemp,sinAbilityName[22]);
+		std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d.%d\r",sinLeftSpot,sinRightSpot);
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
 
 		if((tooltip_.info.ItemKindMask & SIN_ADD_MANAREGEN)!=0){
@@ -731,10 +733,10 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 		sinRegen = (int)(tooltip_.info.fStamina_Regen*10.001f);
 		sinRightSpot =  sinRegen %10; //????? ???????
 		sinLeftSpot =  (sinRegen - sinRightSpot)/10;
-		lstrcpy(szTemp,sinAbilityName[23]);
-		wsprintf(szTemp2,"%d.%d\r",sinLeftSpot,sinRightSpot);
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcat(tooltip_.rightText,szTemp2);
+		Priston::Text::Copy(szTemp,sinAbilityName[23]);
+		std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d.%d\r",sinLeftSpot,sinRightSpot);
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
 		if((tooltip_.info.ItemKindMask & SIN_ADD_STAMINAREGEN)!=0){
 			for(cnt = 0; cnt <10; cnt++){
@@ -749,10 +751,10 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 	int AddState;
 	if(tooltip_.info.fIncrease_Life){
 		AddState = (int)tooltip_.info.fIncrease_Life;
-		lstrcpy(szTemp,sinAbilityName[24]); 		
-		wsprintf(szTemp2,"%d\r",AddState);
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcat(tooltip_.rightText,szTemp2);
+		Priston::Text::Copy(szTemp,sinAbilityName[24]); 		
+		std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d\r",AddState);
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
 		if((tooltip_.info.ItemKindMask & SIN_ADD_LIFE)!=0){
 			for(cnt = 0; cnt <10; cnt++){
@@ -765,10 +767,10 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 	}
 	if(tooltip_.info.fIncrease_Mana){
 		AddState = (int)tooltip_.info.fIncrease_Mana;
-		lstrcpy(szTemp,sinAbilityName[25]); 		
-		wsprintf(szTemp2,"%d\r",AddState);
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcat(tooltip_.rightText,szTemp2);
+		Priston::Text::Copy(szTemp,sinAbilityName[25]); 		
+		std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d\r",AddState);
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
 		if((tooltip_.info.ItemKindMask & SIN_ADD_MANA)!=0){
 			for(cnt = 0; cnt <10; cnt++){
@@ -792,10 +794,10 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 	}
 	if(tooltip_.info.fIncrease_Stamina){
 		AddState = (int)tooltip_.info.fIncrease_Stamina;
-		lstrcpy(szTemp,sinAbilityName[26]); 		
-		wsprintf(szTemp2,"%d\r",AddState);
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcat(tooltip_.rightText,szTemp2);
+		Priston::Text::Copy(szTemp,sinAbilityName[26]); 		
+		std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d\r",AddState);
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
 		if((tooltip_.info.ItemKindMask & SIN_ADD_STAMINA)!=0){
 			for(cnt = 0; cnt <10; cnt++){
@@ -808,51 +810,51 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 
 	}
 	if(tooltip_.info.Potion_Space){
-		lstrcpy(szTemp,sinAbilityName[27]); 		
-		wsprintf(szTemp2,"%d\r",tooltip_.info.Potion_Space);
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcat(tooltip_.rightText,szTemp2);
+		Priston::Text::Copy(szTemp,sinAbilityName[27]); 		
+		std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d\r",tooltip_.info.Potion_Space);
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
 
 	}
 	//??? 
 	int i = 0;
 	if(tooltip_.info.Level){  
-		lstrcpy(szTemp,sinAbilityName[28]);
+		Priston::Text::Copy(szTemp,sinAbilityName[28]);
 		if((tooltip_.info.CODE & sinITEM_MASK2) == sinFO1){
-			lstrcat(tooltip_.leftText,"\r");
-			lstrcat(tooltip_.rightText,"\r"); //???  ???? 
+			Priston::Text::Append(tooltip_.leftText,"\r");
+			Priston::Text::Append(tooltip_.rightText,"\r"); //???  ???? 
 			tooltip_.infoLineCount++;
 
 			for( i = 0; i < 12 ; i++){ // ????? : ??? ???? ????? ???? ???? 12?? ????
 				if( ((pItem->CODE&sinITEM_MASK3)== SheltomCode2[i]) ) // ????? - ??? ???? ???
 				{
 					if(i <= 3){
-						wsprintf(szTemp2,"%d-%d\r",ForceOrbUseLevel[i][0],ForceOrbUseLevel[i][1]);
+						std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d-%d\r",ForceOrbUseLevel[i][0],ForceOrbUseLevel[i][1]);
 					}
 					else{
-						wsprintf(szTemp2,"%d+\r",ForceOrbUseLevel[i][0]);
+						std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d+\r",ForceOrbUseLevel[i][0]);
 					}
 					break;
 				}
 				else if(((pItem->CODE&sinITEM_MASK3)== MagicSheltomCode[i])) // ????? - ???? ????(??? ????)
 				{
 					if(i <= 3){
-						wsprintf(szTemp2,"%d-%d\r",MagicForceOrbUseLevel[i][0],MagicForceOrbUseLevel[i][1]);
+						std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d-%d\r",MagicForceOrbUseLevel[i][0],MagicForceOrbUseLevel[i][1]);
 					}
 					else{
-						wsprintf(szTemp2,"%d+\r",MagicForceOrbUseLevel[i][0]);
+						std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d+\r",MagicForceOrbUseLevel[i][0]);
 					}
 					break;
 				}
 				else if( ( (pItem->CODE&sinITEM_MASK3)== BillingMagicSheltomCode[i]) ) // ????? - ??? ???? ???? ???
 				{
-					wsprintf(szTemp2,"%d+\r",BillingMagicForceOrbUseLevel[i][0]);
+					std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d+\r",BillingMagicForceOrbUseLevel[i][0]);
 					break;
 				}
 			}
-			lstrcat(tooltip_.leftText,szTemp);
-			lstrcat(tooltip_.rightText,szTemp2);
+			Priston::Text::Append(tooltip_.leftText,szTemp);
+			Priston::Text::Append(tooltip_.rightText,szTemp2);
 			tooltip_.infoLineCount++;
 			tooltip_.requiredLines[0] = tooltip_.infoLineCount;
 			if(sinChar->Level < ForceOrbUseLevel[i][0] ||
@@ -863,9 +865,9 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 
 		}
 		else{
-			wsprintf(szTemp2,"%d\r",tooltip_.info.Level);
-			lstrcat(tooltip_.leftText,szTemp);
-			lstrcat(tooltip_.rightText,szTemp2);
+			std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d\r",tooltip_.info.Level);
+			Priston::Text::Append(tooltip_.leftText,szTemp);
+			Priston::Text::Append(tooltip_.rightText,szTemp2);
 			tooltip_.infoLineCount++;
 			tooltip_.requiredLines[0] = tooltip_.infoLineCount;
 			if(tooltip_.info.Level >sinChar->Level){
@@ -879,92 +881,92 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 	if((tooltip_.info.CODE & sinITEM_MASK2) == sinFO1){      
 		for( i = 0; i < 12 ; i++){ // ????? : ??? ???? ????? ???? ???? 12?? ????
 			if((pItem->CODE&sinITEM_MASK3)== SheltomCode2[i]){
-				lstrcpy(szTemp,sinAddDamageItem); 		
-				wsprintf(szTemp2,"%d\r",ForceOrbDamage[i]);
-				lstrcat(tooltip_.leftText,szTemp);
-				lstrcat(tooltip_.rightText,szTemp2);
+				Priston::Text::Copy(szTemp,sinAddDamageItem); 		
+				std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d\r",ForceOrbDamage[i]);
+				Priston::Text::Append(tooltip_.leftText,szTemp);
+				Priston::Text::Append(tooltip_.rightText,szTemp2);
 				tooltip_.infoLineCount++;
 				// ????? : ??? ???? ???
 				if(i>5 && i<10){ // ????? : ??? ???? ???(???, ?????, ?Ãï????, ????? ?????? ??? ????? ???? 10%?? ?? ??????) 
-					lstrcpy(szTemp,AddPercentDamage3);
-					wsprintf(szTemp2,"%d%s\r",10,"%");
-					lstrcat(tooltip_.leftText,szTemp);
-					lstrcat(tooltip_.rightText,szTemp2);
+					Priston::Text::Copy(szTemp,AddPercentDamage3);
+					std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d%s\r",10,"%");
+					Priston::Text::Append(tooltip_.leftText,szTemp);
+					Priston::Text::Append(tooltip_.rightText,szTemp2);
 					tooltip_.infoLineCount++;
 				}
 				else if(i==10){ // ????? : ??? ???? ???(?????? ?????? ??? ????? ???? 15%?? ?? ??????) 
-					lstrcpy(szTemp,AddPercentDamage3);
-					wsprintf(szTemp2,"%d%s\r",15,"%");
-					lstrcat(tooltip_.leftText,szTemp);
-					lstrcat(tooltip_.rightText,szTemp2);
+					Priston::Text::Copy(szTemp,AddPercentDamage3);
+					std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d%s\r",15,"%");
+					Priston::Text::Append(tooltip_.leftText,szTemp);
+					Priston::Text::Append(tooltip_.rightText,szTemp2);
 					tooltip_.infoLineCount++;
 				}
 				else if(i==11){ // ????? : ??? ???? ???(????? ?????? ??? ????? ???? 20%?? ?? ??????) 
-					lstrcpy(szTemp,AddPercentDamage3);
-					wsprintf(szTemp2,"%d%s\r",20,"%");
-					lstrcat(tooltip_.leftText,szTemp);
-					lstrcat(tooltip_.rightText,szTemp2);
+					Priston::Text::Copy(szTemp,AddPercentDamage3);
+					std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d%s\r",20,"%");
+					Priston::Text::Append(tooltip_.leftText,szTemp);
+					Priston::Text::Append(tooltip_.rightText,szTemp2);
 					tooltip_.infoLineCount++;
 				}
 
-				lstrcpy(szTemp,sinContinueTimeItem); 		
-				wsprintf(szTemp2,"%d%s\r",ForceOrbUseTime[i],SecName);
-				lstrcat(tooltip_.leftText,szTemp);
-				lstrcat(tooltip_.rightText,szTemp2);
+				Priston::Text::Copy(szTemp,sinContinueTimeItem); 		
+				std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d%s\r",ForceOrbUseTime[i],SecName);
+				Priston::Text::Append(tooltip_.leftText,szTemp);
+				Priston::Text::Append(tooltip_.rightText,szTemp2);
 				tooltip_.infoLineCount++;
 				break;
 			}
 			else if((pItem->CODE&sinITEM_MASK3)== MagicSheltomCode[i]) // ????? - ???? ???? ???
 			{
-				lstrcpy(szTemp,sinAddDamageItem); 		
-				wsprintf(szTemp2,"%d\r",MagicForceOrbDamage[i]);
-				lstrcat(tooltip_.leftText,szTemp);
-				lstrcat(tooltip_.rightText,szTemp2);
+				Priston::Text::Copy(szTemp,sinAddDamageItem); 		
+				std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d\r",MagicForceOrbDamage[i]);
+				Priston::Text::Append(tooltip_.leftText,szTemp);
+				Priston::Text::Append(tooltip_.rightText,szTemp2);
 				tooltip_.infoLineCount++;
 
 				// ????? - ???? ???? ???
 				if(i>5 && i<10){ // ????? - ???? ???? ???(???, ?????, ?Ãï????, ????? ?????? ??? ????? ???? 10%?? ?? ??????) 
-					lstrcpy(szTemp,AddPercentDamage3);
-					wsprintf(szTemp2,"%d%s\r",10,"%");
-					lstrcat(tooltip_.leftText,szTemp);
-					lstrcat(tooltip_.rightText,szTemp2);
+					Priston::Text::Copy(szTemp,AddPercentDamage3);
+					std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d%s\r",10,"%");
+					Priston::Text::Append(tooltip_.leftText,szTemp);
+					Priston::Text::Append(tooltip_.rightText,szTemp2);
 					tooltip_.infoLineCount++;
 				}
 				else if(i==10){ // ????? - ???? ???? ???(?????? ?????? ??? ????? ???? 15%?? ?? ??????) 
-					lstrcpy(szTemp,AddPercentDamage3);
-					wsprintf(szTemp2,"%d%s\r",15,"%");
-					lstrcat(tooltip_.leftText,szTemp);
-					lstrcat(tooltip_.rightText,szTemp2);
+					Priston::Text::Copy(szTemp,AddPercentDamage3);
+					std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d%s\r",15,"%");
+					Priston::Text::Append(tooltip_.leftText,szTemp);
+					Priston::Text::Append(tooltip_.rightText,szTemp2);
 					tooltip_.infoLineCount++;
 				}
 				else if(i==11){ // ????? - ???? ???? ???(????? ?????? ??? ????? ???? 20%?? ?? ??????) 
-					lstrcpy(szTemp,AddPercentDamage3);
-					wsprintf(szTemp2,"%d%s\r",20,"%");
-					lstrcat(tooltip_.leftText,szTemp);
-					lstrcat(tooltip_.rightText,szTemp2);
+					Priston::Text::Copy(szTemp,AddPercentDamage3);
+					std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d%s\r",20,"%");
+					Priston::Text::Append(tooltip_.leftText,szTemp);
+					Priston::Text::Append(tooltip_.rightText,szTemp2);
 					tooltip_.infoLineCount++;
 				}
 
-				lstrcpy(szTemp,sinContinueTimeItem); 		
-				wsprintf(szTemp2,"%d%s\r",MagicForceOrbUseTime[i],SecName);
-				lstrcat(tooltip_.leftText,szTemp);
-				lstrcat(tooltip_.rightText,szTemp2);
+				Priston::Text::Copy(szTemp,sinContinueTimeItem); 		
+				std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d%s\r",MagicForceOrbUseTime[i],SecName);
+				Priston::Text::Append(tooltip_.leftText,szTemp);
+				Priston::Text::Append(tooltip_.rightText,szTemp2);
 				tooltip_.infoLineCount++;
 				break;	
 			}
 			else if((pItem->CODE&sinITEM_MASK3)== BillingMagicSheltomCode[i]) // ????? - ??? ???? ???? ???
 			{
 				// ????? - ??? ???? ???? ???(????? ???? 15%?? ?? ??????) 
-				lstrcpy(szTemp,AddPercentDamage3);
-				wsprintf(szTemp2,"%d%s\r",15,"%");
-				lstrcat(tooltip_.leftText,szTemp);
-				lstrcat(tooltip_.rightText,szTemp2);
+				Priston::Text::Copy(szTemp,AddPercentDamage3);
+				std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d%s\r",15,"%");
+				Priston::Text::Append(tooltip_.leftText,szTemp);
+				Priston::Text::Append(tooltip_.rightText,szTemp2);
 				tooltip_.infoLineCount++;
 
-				lstrcpy(szTemp,sinContinueTimeItem); 		
-				wsprintf(szTemp2,"%d%s\r",BillingMagicForceOrbUseTime[i],SecName);
-				lstrcat(tooltip_.leftText,szTemp);
-				lstrcat(tooltip_.rightText,szTemp2);
+				Priston::Text::Copy(szTemp,sinContinueTimeItem); 		
+				std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d%s\r",BillingMagicForceOrbUseTime[i],SecName);
+				Priston::Text::Append(tooltip_.leftText,szTemp);
+				Priston::Text::Append(tooltip_.rightText,szTemp2);
 				tooltip_.infoLineCount++;
 				break;	
 			}
@@ -977,10 +979,10 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 	{
 		DWORD NowTime = GetPlayTime_T();
 		DWORD Time    = (60*60*24*14)-(NowTime-pItem->sItemInfo.dwCreateTime);
-		lstrcpy(szTemp,sinContinueTimeItem); 		
-		wsprintf(szTemp2,"%d%s%d%s%d%s\r",(Time/60/60)/24,sinDay4,(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2);  //
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcat(tooltip_.rightText,szTemp2);
+		Priston::Text::Copy(szTemp,sinContinueTimeItem); 		
+		std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d%s%d%s%d%s\r",(Time/60/60)/24,sinDay4,(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2);  //
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;	
 	}
 
@@ -1002,10 +1004,10 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 	{
 		DWORD NowTime = GetPlayTime_T();
 		DWORD Time    = (60*60*24*5)-(NowTime-pItem->sItemInfo.dwCreateTime);
-		lstrcpy(szTemp,sinContinueTimeItem); 		
-		wsprintf(szTemp2,"%d%s%d%s%d%s\r",(Time/60/60)/24,sinDay4,(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2);  //
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcat(tooltip_.rightText,szTemp2);
+		Priston::Text::Copy(szTemp,sinContinueTimeItem); 		
+		std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d%s%d%s%d%s\r",(Time/60/60)/24,sinDay4,(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2);  //
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;	
 	}
 
@@ -1017,15 +1019,15 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 		DWORD NowTime = GetPlayTime_T();
 		DWORD Time    = (60*60*24*3)-(NowTime-pItem->sItemInfo.dwCreateTime);
 	//	DWORD Time    = 0;  // ????? : ?????, ????????? ??????? ?©£??? ???? ??? ?????? ????????? ????. ?????©£? 0???? ???
-		lstrcpy(szTemp,sinContinueTimeItem);
+		Priston::Text::Copy(szTemp,sinContinueTimeItem);
 
 		if( DeleteEventItem_TimeOut( &pItem->sItemInfo )==TRUE ) // ?????? ???????? 0?? ???? ????? ???????? ??? ?©£??? ?©­??? ???? ??????.
-			wsprintf(szTemp2,"%s\r",ExpireItem);  // ?????? ???? ???????? ??? ?????? ??????? ??????.  
+			std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%s\r",ExpireItem);  // ?????? ???? ???????? ??? ?????? ??????? ??????.  
 		else
-			wsprintf(szTemp2,"%d%s%d%s%d%s\r",(Time/60/60)/24,sinDay4,(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2);  
+			std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d%s%d%s%d%s\r",(Time/60/60)/24,sinDay4,(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2);  
 
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcat(tooltip_.rightText,szTemp2);
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;	
 	}
 	
@@ -1037,17 +1039,17 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 		DWORD NowTime = GetPlayTime_T();
 		DWORD Time    = (60*60*24*7)-(NowTime-pItem->sItemInfo.dwCreateTime); // 7??? ????
 		//DWORD Time    = 0;  // ????? - ??????, ???????? ?????? ????????? ????. ?????©£? 0???? ???
-		lstrcpy(szTemp,sinContinueTimeItem);
+		Priston::Text::Copy(szTemp,sinContinueTimeItem);
 
 		if( DeleteEventItem_TimeOut( &pItem->sItemInfo )==TRUE ) // ?????? ???????? 0?? ???? ????? ???????? ??? ?©£??? ?©­??? ???? ??????.
-			wsprintf(szTemp2,"%s\r",ExpireItem);  // ?????? ???? ???????? ??? ?????? ??????? ??????.  
+			std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%s\r",ExpireItem);  // ?????? ???? ???????? ??? ?????? ??????? ??????.  
 		else
-			wsprintf(szTemp2,"%d%s%d%s%d%s\r",(Time/60/60)/24,sinDay4,(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2);  
+			std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d%s%d%s%d%s\r",(Time/60/60)/24,sinDay4,(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2);  
 		//	wsprintf(szTemp2,"%d%s%d%s\r",(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2); //1??? ??????
 		// 	wsprintf(szTemp2,"%d%s\r",(Time/60)%60,sinMinute2);  // 1?©£????? ??????
 		
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcat(tooltip_.rightText,szTemp2);
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;	
 	}
 
@@ -1059,17 +1061,17 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 		DWORD NowTime = GetPlayTime_T();
 		DWORD Time    = (60*60)-(NowTime-pItem->sItemInfo.dwCreateTime); // 1?©£????? ????
 		//DWORD Time    = 0;  // ????? - ??????, ???????? ?????? ????????? ????. ?????©£? 0???? ???
-		lstrcpy(szTemp,sinContinueTimeItem);
+		Priston::Text::Copy(szTemp,sinContinueTimeItem);
 
 		if( DeleteEventItem_TimeOut( &pItem->sItemInfo )==TRUE ) // ?????? ???????? 0?? ???? ????? ???????? ??? ?©£??? ?©­??? ???? ??????.
-			wsprintf(szTemp2,"%s\r",ExpireItem);  // ?????? ???? ???????? ??? ?????? ??????? ??????.  
+			std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%s\r",ExpireItem);  // ?????? ???? ???????? ??? ?????? ??????? ??????.  
 		else
 		//	wsprintf(szTemp2,"%d%s%d%s%d%s\r",(Time/60/60)/24,sinDay4,(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2);  // 1?? ??? ??????
 		//	wsprintf(szTemp2,"%d%s%d%s\r",(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2); //1??? ??????
-		 	wsprintf(szTemp2,"%d%s\r",(Time/60)%60,sinMinute2);  // 1?©£????? ??????
+		 	std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d%s\r",(Time/60)%60,sinMinute2);  // 1?©£????? ??????
 
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcat(tooltip_.rightText,szTemp2);
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;	
 	}
 
@@ -1081,17 +1083,17 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 		DWORD NowTime = GetPlayTime_T();
 		DWORD Time    = (60*60*24)-(NowTime-pItem->sItemInfo.dwCreateTime); // 1??? ????
 		//DWORD Time    = 0;  // ????? - ??????, ???????? ?????? ????????? ????. ?????©£? 0???? ???
-		lstrcpy(szTemp,sinContinueTimeItem);
+		Priston::Text::Copy(szTemp,sinContinueTimeItem);
 
 		if( DeleteEventItem_TimeOut( &pItem->sItemInfo )==TRUE ) // ?????? ???????? 0?? ???? ????? ???????? ??? ?©£??? ?©­??? ???? ??????.
-			wsprintf(szTemp2,"%s\r",ExpireItem);  // ?????? ???? ???????? ??? ?????? ??????? ??????.  
+			std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%s\r",ExpireItem);  // ?????? ???? ???????? ??? ?????? ??????? ??????.  
 		else
 			//	wsprintf(szTemp2,"%d%s%d%s%d%s\r",(Time/60/60)/24,sinDay4,(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2);  // 1?? ??? ??????
-				wsprintf(szTemp2,"%d%s%d%s\r",(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2); //1??? ??????
+				std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d%s%d%s\r",(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2); //1??? ??????
 			//	wsprintf(szTemp2,"%d%s\r",(Time/60)%60,sinMinute2);  // 1?©£????? ??????
 
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcat(tooltip_.rightText,szTemp2);
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;	
 	}
 
@@ -1103,17 +1105,17 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 		DWORD NowTime = GetPlayTime_T();
 		DWORD Time    = (60*60*24*7)-(NowTime-pItem->sItemInfo.dwCreateTime); // 7??? ????
 		//DWORD Time    = 0;  // 
-		lstrcpy(szTemp,sinContinueTimeItem);
+		Priston::Text::Copy(szTemp,sinContinueTimeItem);
 
 		if( DeleteEventItem_TimeOut( &pItem->sItemInfo )==TRUE ) // ?????? ???????? 0?? ???? ????? ???????? ??? ?©£??? ?©­??? ???? ??????.
-			wsprintf(szTemp2,"%s\r",ExpireItem);  // ?????? ???? ???????? ??? ?????? ??????? ??????.  
+			std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%s\r",ExpireItem);  // ?????? ???? ???????? ??? ?????? ??????? ??????.  
 		else
-			wsprintf(szTemp2,"%d%s%d%s%d%s\r",(Time/60/60)/24,sinDay4,(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2);  
+			std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d%s%d%s%d%s\r",(Time/60/60)/24,sinDay4,(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2);  
 		//	wsprintf(szTemp2,"%d%s%d%s\r",(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2); //1??? ??????
 		// 	wsprintf(szTemp2,"%d%s\r",(Time/60)%60,sinMinute2);  // 1?©£????? ??????
 		
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcat(tooltip_.rightText,szTemp2);
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;	
 	}
 
@@ -1125,16 +1127,16 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 	{
 		DWORD NowTime = GetPlayTime_T();
 		DWORD Time    = (60*60*24*7)-(NowTime-pItem->sItemInfo.dwCreateTime); // 7??? ????
-		lstrcpy(szTemp,sinContinueTimeItem);
+		Priston::Text::Copy(szTemp,sinContinueTimeItem);
 
 		if( DeleteEventItem_TimeOut( &pItem->sItemInfo )==TRUE ) // ?????? ???????? 0?? ???? ????? ???????? ??? ?©£??? ?©­??? ???? ??????.
-			wsprintf(szTemp2,"%s\r",ExpireItem);  // ?????? ???? ???????? ??? ?????? ??????? ??????.  
+			std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%s\r",ExpireItem);  // ?????? ???? ???????? ??? ?????? ??????? ??????.  
 
 		else
-			wsprintf(szTemp2,"%d%s%d%s%d%s\r",(Time/60/60)/24,sinDay4,(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2);  
+			std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d%s%d%s%d%s\r",(Time/60/60)/24,sinDay4,(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2);  
 		
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcat(tooltip_.rightText,szTemp2);
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;	
 	}
 
@@ -1147,17 +1149,17 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 		DWORD NowTime = GetPlayTime_T();
 		DWORD Time    = (60*60*24*7)-(NowTime-pItem->sItemInfo.dwCreateTime); // 7??? ????
 		//DWORD Time    = 0;  // 
-		lstrcpy(szTemp,sinContinueTimeItem);
+		Priston::Text::Copy(szTemp,sinContinueTimeItem);
 
 		if( DeleteEventItem_TimeOut( &pItem->sItemInfo )==TRUE ) // ?????? ???????? 0?? ???? ????? ???????? ??? ?©£??? ?©­??? ???? ??????.
-			wsprintf(szTemp2,"%s\r",ExpireItem);  // ?????? ???? ???????? ??? ?????? ??????? ??????.  
+			std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%s\r",ExpireItem);  // ?????? ???? ???????? ??? ?????? ??????? ??????.  
 		else
-			wsprintf(szTemp2,"%d%s%d%s%d%s\r",(Time/60/60)/24,sinDay4,(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2);  
+			std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d%s%d%s%d%s\r",(Time/60/60)/24,sinDay4,(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2);  
 		//	wsprintf(szTemp2,"%d%s%d%s\r",(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2); //1??? ??????
 		// 	wsprintf(szTemp2,"%d%s\r",(Time/60)%60,sinMinute2);  // 1?©£????? ??????
 		
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcat(tooltip_.rightText,szTemp2);
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;	
 	}
 
@@ -1167,13 +1169,13 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 	{
 		DWORD NowTime = GetPlayTime_T();
 		DWORD Time    = (60*60*24*1)-(NowTime-pItem->sItemInfo.dwCreateTime);
-		lstrcpy(szTemp,sinContinueTimeItem); 	
+		Priston::Text::Copy(szTemp,sinContinueTimeItem); 	
 		if( DeleteEventItem_TimeOut( &pItem->sItemInfo )==TRUE ) // ?????? ???????? 0?? ???? ????? ???????? ??? ?©£??? ?©­??? ???? ??????.
-			wsprintf(szTemp2,"%s\r", ExpireItem);  // ?????? ???? ???????? ??? ?????? ??????? ??????.  
+			std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%s\r", ExpireItem);  // ?????? ???? ???????? ??? ?????? ??????? ??????.  
 		else
-			wsprintf(szTemp2,"%d%s%d%s%d%s\r",(Time/60/60)/24,sinDay4,(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2);  //
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcat(tooltip_.rightText,szTemp2);
+			std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d%s%d%s%d%s\r",(Time/60/60)/24,sinDay4,(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2);  //
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;	
 	}
 
@@ -1182,13 +1184,13 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 	{
 		DWORD NowTime = GetPlayTime_T();
 		DWORD Time    = (60*60)-(NowTime-pItem->sItemInfo.dwCreateTime);
-		lstrcpy(szTemp,sinContinueTimeItem); 	
+		Priston::Text::Copy(szTemp,sinContinueTimeItem); 	
 		if( DeleteEventItem_TimeOut( &pItem->sItemInfo )==TRUE ) // ?????? ???????? 0?? ???? ????? ???????? ??? ?©£??? ?©­??? ???? ??????.
-			wsprintf(szTemp2,"%s\r", ExpireItem);  // ?????? ???? ???????? ??? ?????? ??????? ??????.  
+			std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%s\r", ExpireItem);  // ?????? ???? ???????? ??? ?????? ??????? ??????.  
 		else
-			wsprintf(szTemp2,"%d%s%d%s%d%s\r",(Time/60/60)/24,sinDay4,(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2);  //
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcat(tooltip_.rightText,szTemp2);
+			std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d%s%d%s%d%s\r",(Time/60/60)/24,sinDay4,(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2);  //
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;	
 	}
 
@@ -1198,13 +1200,13 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 	{
 		DWORD NowTime = GetPlayTime_T();
 		DWORD Time    = (60*60*24*1)-(NowTime-pItem->sItemInfo.dwCreateTime);
-		lstrcpy(szTemp,sinContinueTimeItem); 	
+		Priston::Text::Copy(szTemp,sinContinueTimeItem); 	
 		if( DeleteEventItem_TimeOut( &pItem->sItemInfo )==TRUE ) // ?????? ???????? 0?? ???? ????? ???????? ??? ?©£??? ?©­??? ???? ??????.
-			wsprintf(szTemp2,"%s\r", ExpireItem);  // ?????? ???? ???????? ??? ?????? ??????? ??????.  
+			std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%s\r", ExpireItem);  // ?????? ???? ???????? ??? ?????? ??????? ??????.  
 		else
-			wsprintf(szTemp2,"%d%s%d%s%d%s\r",(Time/60/60)/24,sinDay4,(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2);  //
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcat(tooltip_.rightText,szTemp2);
+			std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d%s%d%s%d%s\r",(Time/60/60)/24,sinDay4,(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2);  //
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;	
 	}
 
@@ -1213,13 +1215,13 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 	{
 		DWORD NowTime = GetPlayTime_T();
 		DWORD Time    = (60*60)-(NowTime-pItem->sItemInfo.dwCreateTime);
-		lstrcpy(szTemp,sinContinueTimeItem); 	
+		Priston::Text::Copy(szTemp,sinContinueTimeItem); 	
 		if( DeleteEventItem_TimeOut( &pItem->sItemInfo )==TRUE ) // ?????? ???????? 0?? ???? ????? ???????? ??? ?©£??? ?©­??? ???? ??????.
-			wsprintf(szTemp2,"%s\r", ExpireItem);  // ?????? ???? ???????? ??? ?????? ??????? ??????.  
+			std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%s\r", ExpireItem);  // ?????? ???? ???????? ??? ?????? ??????? ??????.  
 		else
-			wsprintf(szTemp2,"%d%s%d%s%d%s\r",(Time/60/60)/24,sinDay4,(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2);  //
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcat(tooltip_.rightText,szTemp2);
+			std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d%s%d%s%d%s\r",(Time/60/60)/24,sinDay4,(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2);  //
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;	
 	}
 
@@ -1232,17 +1234,17 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 		DWORD NowTime = GetPlayTime_T();
 		DWORD Time    = (60*60*24*7)-(NowTime-pItem->sItemInfo.dwCreateTime); // 7??? ????
 		//DWORD Time    = 0;  // 
-		lstrcpy(szTemp,sinContinueTimeItem);
+		Priston::Text::Copy(szTemp,sinContinueTimeItem);
 
 		if( DeleteEventItem_TimeOut( &pItem->sItemInfo )==TRUE ) // ?????? ???????? 0?? ???? ????? ???????? ??? ?©£??? ?©­??? ???? ??????.
-			wsprintf(szTemp2,"%s\r",ExpireItem);  // ?????? ???? ???????? ??? ?????? ??????? ??????.  
+			std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%s\r",ExpireItem);  // ?????? ???? ???????? ??? ?????? ??????? ??????.  
 		else
-			wsprintf(szTemp2,"%d%s%d%s%d%s\r",(Time/60/60)/24,sinDay4,(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2);  
+			std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d%s%d%s%d%s\r",(Time/60/60)/24,sinDay4,(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2);  
 		//	wsprintf(szTemp2,"%d%s%d%s\r",(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2); //1??? ??????
 		// 	wsprintf(szTemp2,"%d%s\r",(Time/60)%60,sinMinute2);  // 1?©£????? ??????
 		
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcat(tooltip_.rightText,szTemp2);
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;	
 	}
 
@@ -1254,17 +1256,17 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 		DWORD NowTime = GetPlayTime_T();
 		DWORD Time    = (60*60*24*14)-(NowTime-pItem->sItemInfo.dwCreateTime); // 7??? ????
 		//DWORD Time    = 0;  // 
-		lstrcpy(szTemp,sinContinueTimeItem);
+		Priston::Text::Copy(szTemp,sinContinueTimeItem);
 
 		if( DeleteEventItem_TimeOut( &pItem->sItemInfo )==TRUE ) // ?????? ???????? 0?? ???? ????? ???????? ??? ?©£??? ?©­??? ???? ??????.
-			wsprintf(szTemp2,"%s\r",ExpireItem);  // ?????? ???? ???????? ??? ?????? ??????? ??????.  
+			std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%s\r",ExpireItem);  // ?????? ???? ???????? ??? ?????? ??????? ??????.  
 		else
-			wsprintf(szTemp2,"%d%s%d%s%d%s\r",(Time/60/60)/24,sinDay4,(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2);  
+			std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d%s%d%s%d%s\r",(Time/60/60)/24,sinDay4,(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2);  
 		//	wsprintf(szTemp2,"%d%s%d%s\r",(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2); //1??? ??????
 		// 	wsprintf(szTemp2,"%d%s\r",(Time/60)%60,sinMinute2);  // 1?©£????? ??????
 		
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcat(tooltip_.rightText,szTemp2);
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;	
 	}
 
@@ -1276,17 +1278,17 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 		DWORD NowTime = GetPlayTime_T();
 		DWORD Time    = (60*60*24*14)-(NowTime-pItem->sItemInfo.dwCreateTime);
 		//DWORD Time    = 0;  // 
-		lstrcpy(szTemp,sinContinueTimeItem);
+		Priston::Text::Copy(szTemp,sinContinueTimeItem);
 
 		if( DeleteEventItem_TimeOut( &pItem->sItemInfo )==TRUE ) // ?????? ???????? 0?? ???? ????? ???????? ??? ?©£??? ?©­??? ???? ??????.
-			wsprintf(szTemp2,"%s\r",ExpireItem);  // ?????? ???? ???????? ??? ?????? ??????? ??????.  
+			std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%s\r",ExpireItem);  // ?????? ???? ???????? ??? ?????? ??????? ??????.  
 		else
-			wsprintf(szTemp2,"%d%s%d%s%d%s\r",(Time/60/60)/24,sinDay4,(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2);  
+			std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d%s%d%s%d%s\r",(Time/60/60)/24,sinDay4,(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2);  
 		//	wsprintf(szTemp2,"%d%s%d%s\r",(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2); //1??? ??????
 		// 	wsprintf(szTemp2,"%d%s\r",(Time/60)%60,sinMinute2);  // 1?©£????? ??????
 		
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcat(tooltip_.rightText,szTemp2);
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;	
 	}
 
@@ -1308,13 +1310,13 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 	 {
 				DWORD NowTime = GetPlayTime_T();
 			    DWORD Time    = (60*60*24*7)-(NowTime-pItem->sItemInfo.dwCreateTime);
-				lstrcpy(szTemp,sinContinueTimeItem); 	
+				Priston::Text::Copy(szTemp,sinContinueTimeItem); 	
 				if( DeleteEventItem_TimeOut( &pItem->sItemInfo )==TRUE ) // ?????? ???????? 0?? ???? ????? ???????? ??? ?©£??? ?©­??? ???? ??????.
-					wsprintf(szTemp2,"%s\r", ExpireItem);  // ?????? ???? ???????? ??? ?????? ??????? ??????.  
+					std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%s\r", ExpireItem);  // ?????? ???? ???????? ??? ?????? ??????? ??????.  
 				else
-					wsprintf(szTemp2,"%d%s%d%s%d%s\r",(Time/60/60)/24,sinDay4,(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2);  //
-				lstrcat(tooltip_.leftText,szTemp);
-				lstrcat(tooltip_.rightText,szTemp2);
+					std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d%s%d%s%d%s\r",(Time/60/60)/24,sinDay4,(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2);  //
+				Priston::Text::Append(tooltip_.leftText,szTemp);
+				Priston::Text::Append(tooltip_.rightText,szTemp2);
 				tooltip_.infoLineCount++;	
 
 	}
@@ -1335,29 +1337,29 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 	 {						
 				DWORD NowTime = GetPlayTime_T();
 			    DWORD Time    = (60*60*24*30)-(NowTime-pItem->sItemInfo.dwCreateTime);
-				lstrcpy(szTemp,sinContinueTimeItem); 	
+				Priston::Text::Copy(szTemp,sinContinueTimeItem); 	
 				if( DeleteEventItem_TimeOut( &pItem->sItemInfo )==TRUE ) // ?????? ???????? 0?? ???? ????? ???????? ??? ?©£??? ?©­??? ???? ??????.
-					wsprintf(szTemp2,"%s\r", ExpireItem);  // ?????? ???? ???????? ??? ?????? ??????? ??????.  
+					std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%s\r", ExpireItem);  // ?????? ???? ???????? ??? ?????? ??????? ??????.  
 				else
-					wsprintf(szTemp2,"%d%s%d%s%d%s\r",(Time/60/60)/24,sinDay4,(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2);  //
-				lstrcat(tooltip_.leftText,szTemp);
-				lstrcat(tooltip_.rightText,szTemp2);
+					std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d%s%d%s%d%s\r",(Time/60/60)/24,sinDay4,(Time/60/60)%24,sinHour4,(Time/60)%60,sinMinute2);  //
+				Priston::Text::Append(tooltip_.leftText,szTemp);
+				Priston::Text::Append(tooltip_.rightText,szTemp2);
 				tooltip_.infoLineCount++;	
 	}
 	//??????? ????? ??????
 	if((tooltip_.info.CODE & sinITEM_MASK2) == sinBI1 ){	
 		for(int i=0;i<7;i++){ 
 			if(pItem->CODE==dwPremiumItemCode[i]){
-				lstrcpy(szTemp,PremiumItemDoc[i][0]); 		
-				wsprintf(szTemp2,"\r");
-				lstrcat(tooltip_.leftText,szTemp);
-				lstrcat(tooltip_.rightText,szTemp2);
+				Priston::Text::Copy(szTemp,PremiumItemDoc[i][0]); 		
+				std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"\r");
+				Priston::Text::Append(tooltip_.leftText,szTemp);
+				Priston::Text::Append(tooltip_.rightText,szTemp2);
 				tooltip_.infoLineCount++;
 
-				lstrcpy(szTemp,PremiumItemDoc[i][1]); 		
-				wsprintf(szTemp2,"\r");
-				lstrcat(tooltip_.leftText,szTemp);
-				lstrcat(tooltip_.rightText,szTemp2);
+				Priston::Text::Copy(szTemp,PremiumItemDoc[i][1]); 		
+				std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"\r");
+				Priston::Text::Append(tooltip_.leftText,szTemp);
+				Priston::Text::Append(tooltip_.rightText,szTemp2);
 				tooltip_.infoLineCount++;
 				break;
 			}
@@ -1367,10 +1369,10 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 	if((tooltip_.info.CODE & sinITEM_MASK2) == sinSE1){
 		for(int i=0;i<MAX_SEEL_COUNT;i++){  // ????? - ??????? ?? ??? (3???? -> 4????) ?????? ???? ???
 			if(pItem->CODE==sReconItem[i].dwCODE){
-				lstrcpy(szTemp,sinAbilityName[28]); 		
-				wsprintf(szTemp2,"%d-%d\r",sReconItem[i].iLevel[0],sReconItem[i].iLevel[1]);
-				lstrcat(tooltip_.leftText,szTemp);
-				lstrcat(tooltip_.rightText,szTemp2);
+				Priston::Text::Copy(szTemp,sinAbilityName[28]); 		
+				std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d-%d\r",sReconItem[i].iLevel[0],sReconItem[i].iLevel[1]);
+				Priston::Text::Append(tooltip_.leftText,szTemp);
+				Priston::Text::Append(tooltip_.rightText,szTemp2);
 				tooltip_.infoLineCount++;
 			}
 		}
@@ -1382,80 +1384,80 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 			if((pItem->CODE&sinITEM_MASK3)== dwCastlItemCODE[i]){
 				//?????? ????
 				if(i==5 || i==6 || i==7){
-					lstrcpy(szTemp,CastlItemInfo[5]); 		
-					wsprintf(szTemp2,"\r");
-					lstrcat(tooltip_.leftText,szTemp);
-					lstrcat(tooltip_.rightText,szTemp2);
+					Priston::Text::Copy(szTemp,CastlItemInfo[5]); 		
+					std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"\r");
+					Priston::Text::Append(tooltip_.leftText,szTemp);
+					Priston::Text::Append(tooltip_.rightText,szTemp2);
 					tooltip_.infoLineCount++;
 
-					lstrcpy(szTemp,CastlItemInfo2[5]); 		
-					wsprintf(szTemp2,"\r");
-					lstrcat(tooltip_.leftText,szTemp);
-					lstrcat(tooltip_.rightText,szTemp2);
+					Priston::Text::Copy(szTemp,CastlItemInfo2[5]); 		
+					std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"\r");
+					Priston::Text::Append(tooltip_.leftText,szTemp);
+					Priston::Text::Append(tooltip_.rightText,szTemp2);
 					tooltip_.infoLineCount++;
 		
-					wsprintf(szTemp,AttributeTower[3],60);
-					wsprintf(szTemp2,"\r");
-					lstrcat(tooltip_.leftText,szTemp);
-					lstrcat(tooltip_.rightText,szTemp2);
+					std::snprintf(szTemp, Priston::Text::Capacity(szTemp),AttributeTower[3],60);
+					std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"\r");
+					Priston::Text::Append(tooltip_.leftText,szTemp);
+					Priston::Text::Append(tooltip_.rightText,szTemp2);
 					tooltip_.infoLineCount++;
 
-					lstrcpy(szTemp,AttributeTower[i-5]); 		
-					wsprintf(szTemp2,"\r");
-					lstrcat(tooltip_.leftText,szTemp);
-					lstrcat(tooltip_.rightText,szTemp2);
+					Priston::Text::Copy(szTemp,AttributeTower[i-5]); 		
+					std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"\r");
+					Priston::Text::Append(tooltip_.leftText,szTemp);
+					Priston::Text::Append(tooltip_.rightText,szTemp2);
 					tooltip_.infoLineCount++;
 					tooltip_.redLines[1]=tooltip_.infoLineCount;
 					
 					break;
 				}
 				else if(i > 7){
-					lstrcpy(szTemp,CastlItemInfo[6]); 		
-					wsprintf(szTemp2,"\r");
-					lstrcat(tooltip_.leftText,szTemp);
-					lstrcat(tooltip_.rightText,szTemp2);
+					Priston::Text::Copy(szTemp,CastlItemInfo[6]); 		
+					std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"\r");
+					Priston::Text::Append(tooltip_.leftText,szTemp);
+					Priston::Text::Append(tooltip_.rightText,szTemp2);
 					tooltip_.infoLineCount++;
 
-					lstrcpy(szTemp,CastlItemInfo2[6]);
-					wsprintf(szTemp2,"\r");
-					lstrcat(tooltip_.leftText,szTemp);
-					lstrcat(tooltip_.rightText,szTemp2);
+					Priston::Text::Copy(szTemp,CastlItemInfo2[6]);
+					std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"\r");
+					Priston::Text::Append(tooltip_.leftText,szTemp);
+					Priston::Text::Append(tooltip_.rightText,szTemp2);
 					tooltip_.infoLineCount++;
 
-					wsprintf(szTemp,AttributeTower[3],60);
-					wsprintf(szTemp2,"\r");
-					lstrcat(tooltip_.leftText,szTemp);
-					lstrcat(tooltip_.rightText,szTemp2);
+					std::snprintf(szTemp, Priston::Text::Capacity(szTemp),AttributeTower[3],60);
+					std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"\r");
+					Priston::Text::Append(tooltip_.leftText,szTemp);
+					Priston::Text::Append(tooltip_.rightText,szTemp2);
 					tooltip_.infoLineCount++;
 
-					lstrcpy(szTemp,CharClassTarget[i-8]);
-					wsprintf(szTemp2,"\r");
-					lstrcat(tooltip_.leftText,szTemp);
-					lstrcat(tooltip_.rightText,szTemp2);
+					Priston::Text::Copy(szTemp,CharClassTarget[i-8]);
+					std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"\r");
+					Priston::Text::Append(tooltip_.leftText,szTemp);
+					Priston::Text::Append(tooltip_.rightText,szTemp2);
 					tooltip_.infoLineCount++;
 					tooltip_.redLines[1]=tooltip_.infoLineCount;
 
 					break;
 				}
 				else{
-					lstrcpy(szTemp,CastlItemInfo[i]); 		
-					wsprintf(szTemp2,"\r");
-					lstrcat(tooltip_.leftText,szTemp);
-					lstrcat(tooltip_.rightText,szTemp2);
+					Priston::Text::Copy(szTemp,CastlItemInfo[i]); 		
+					std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"\r");
+					Priston::Text::Append(tooltip_.leftText,szTemp);
+					Priston::Text::Append(tooltip_.rightText,szTemp2);
 					tooltip_.infoLineCount++;
 
-					lstrcpy(szTemp,CastlItemInfo2[i]); 		
-					wsprintf(szTemp2,"\r");
-					lstrcat(tooltip_.leftText,szTemp);
-					lstrcat(tooltip_.rightText,szTemp2);
+					Priston::Text::Copy(szTemp,CastlItemInfo2[i]); 		
+					std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"\r");
+					Priston::Text::Append(tooltip_.leftText,szTemp);
+					Priston::Text::Append(tooltip_.rightText,szTemp2);
 					tooltip_.infoLineCount++;
 
 					if(i<3){
 						 		
-						wsprintf(szTemp,AttributeTower[3],30);
-						wsprintf(szTemp2,"\r");
-						lstrcat(tooltip_.leftText,szTemp);
-						lstrcat(tooltip_.rightText,szTemp2);
+						std::snprintf(szTemp, Priston::Text::Capacity(szTemp),AttributeTower[3],30);
+						std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"\r");
+						Priston::Text::Append(tooltip_.leftText,szTemp);
+						Priston::Text::Append(tooltip_.rightText,szTemp2);
 						tooltip_.infoLineCount++;
 					}
 					break;
@@ -1478,25 +1480,25 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 				if(i>=6 && i<=8) m=2; // ???
 
 				//?????? ????
-				lstrcpy(szTemp,BoosterItemInfo[m]); 		
-				wsprintf(szTemp2,"\r");
-				lstrcat(tooltip_.leftText,szTemp);
-				lstrcat(tooltip_.rightText,szTemp2);
+				Priston::Text::Copy(szTemp,BoosterItemInfo[m]); 		
+				std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"\r");
+				Priston::Text::Append(tooltip_.leftText,szTemp);
+				Priston::Text::Append(tooltip_.rightText,szTemp2);
 				tooltip_.infoLineCount++;
 
-				lstrcpy(szTemp,BoosterItemInfo2[m]); 		
-				wsprintf(szTemp2,"\r");
-				lstrcat(tooltip_.leftText,szTemp);
-				lstrcat(tooltip_.rightText,szTemp2);
+				Priston::Text::Copy(szTemp,BoosterItemInfo2[m]); 		
+				std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"\r");
+				Priston::Text::Append(tooltip_.leftText,szTemp);
+				Priston::Text::Append(tooltip_.rightText,szTemp2);
 				tooltip_.infoLineCount++;
 
 				if(i==0 || i==3 || i==6) n=0; // 1?©£?
 				if(i==1 || i==4 || i==7) n=1; // 3?©£?
 				if(i==2 || i==5 || i==8) n=2; // 1??
-				wsprintf(szTemp,AttributeTower[3],BoosterItem_UseTime[n]);
-				wsprintf(szTemp2,"\r");
-				lstrcat(tooltip_.leftText,szTemp);
-				lstrcat(tooltip_.rightText,szTemp2);
+				std::snprintf(szTemp, Priston::Text::Capacity(szTemp),AttributeTower[3],BoosterItem_UseTime[n]);
+				std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"\r");
+				Priston::Text::Append(tooltip_.leftText,szTemp);
+				Priston::Text::Append(tooltip_.rightText,szTemp2);
 				tooltip_.infoLineCount++;
 
 				break;
@@ -1507,10 +1509,10 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 	}
 
 	if(tooltip_.info.Strength){
-		lstrcpy(szTemp,sinAbilityName[29]);
-		wsprintf(szTemp2,"%d\r",tooltip_.info.Strength);
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcat(tooltip_.rightText,szTemp2);
+		Priston::Text::Copy(szTemp,sinAbilityName[29]);
+		std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d\r",tooltip_.info.Strength);
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
 		tooltip_.requiredLines[1] = tooltip_.infoLineCount;
 		if(tooltip_.info.Strength >sinChar->Strength){
@@ -1522,10 +1524,10 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 	}
 
 	if(tooltip_.info.Spirit && (tooltip_.info.CODE & sinITEM_MASK2) != sinFO1){
-		lstrcpy(szTemp,sinAbilityName[30]);
-		wsprintf(szTemp2,"%d\r",tooltip_.info.Spirit);
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcat(tooltip_.rightText,szTemp2);
+		Priston::Text::Copy(szTemp,sinAbilityName[30]);
+		std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d\r",tooltip_.info.Spirit);
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
 		tooltip_.requiredLines[2] = tooltip_.infoLineCount;
 		if(tooltip_.info.Spirit > sinChar->Spirit){
@@ -1537,10 +1539,10 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 	}
 	
 	if(tooltip_.info.Talent){
-		lstrcpy(szTemp,sinAbilityName[31]);
-		wsprintf(szTemp2,"%d\r",tooltip_.info.Talent);
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcat(tooltip_.rightText,szTemp2);
+		Priston::Text::Copy(szTemp,sinAbilityName[31]);
+		std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d\r",tooltip_.info.Talent);
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
 		tooltip_.requiredLines[3] = tooltip_.infoLineCount;
 		if(tooltip_.info.Talent > sinChar->Talent ){
@@ -1551,10 +1553,10 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 	}
 
 	if(tooltip_.info.Dexterity){
-		lstrcpy(szTemp,sinAbilityName[32]);
-		wsprintf(szTemp2,"%d\r",tooltip_.info.Dexterity);
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcat(tooltip_.rightText,szTemp2);
+		Priston::Text::Copy(szTemp,sinAbilityName[32]);
+		std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d\r",tooltip_.info.Dexterity);
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
 		tooltip_.requiredLines[4] = tooltip_.infoLineCount;
 		if(tooltip_.info.Dexterity > sinChar->Dexterity){
@@ -1565,10 +1567,10 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 
 	}
 	if(tooltip_.info.Health){
-		lstrcpy(szTemp,sinAbilityName[33]);
-		wsprintf(szTemp2,"%d\r",tooltip_.info.Health);
-		lstrcat(tooltip_.leftText,szTemp);
-		lstrcat(tooltip_.rightText,szTemp2);
+		Priston::Text::Copy(szTemp,sinAbilityName[33]);
+		std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d\r",tooltip_.info.Health);
+		Priston::Text::Append(tooltip_.leftText,szTemp);
+		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
 		tooltip_.requiredLines[5] = tooltip_.infoLineCount;
 		if(tooltip_.info.Health > sinChar->Health){
@@ -1595,10 +1597,10 @@ int cITEM::SearchSpecialItemJob(DWORD SpecialJob_CODE) //?? ©¦???? ???? ??????
 	for( cnt=1; cnt<=MAX_JOBNUM; cnt++ ) {
 		const JOB_DATA_CODE *job = GetJobDataCode( cnt , 0 );
 		if ( job && (job->JobBitCode & SpecialJob_CODE) ) {
-			wsprintf(szTemp,SpecialName3,job->szName2);
-			lstrcpy(szTemp2,"  \r");
-			lstrcat(tooltip_.leftText,szTemp);
-			lstrcat(tooltip_.rightText,szTemp2);
+			std::snprintf(szTemp, Priston::Text::Capacity(szTemp),SpecialName3,job->szName2);
+			Priston::Text::Copy(szTemp2,"  \r");
+			Priston::Text::Append(tooltip_.leftText,szTemp);
+			Priston::Text::Append(tooltip_.rightText,szTemp2);
 			tooltip_.infoLineCount++;
 			tooltip_.specialItemLine = tooltip_.infoLineCount+1;
 			tooltip_.specialNameCount++;

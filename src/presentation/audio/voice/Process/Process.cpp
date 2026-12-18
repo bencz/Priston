@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 #define PROCESS_CPP
 #include <windows.h>
 #include <stdio.h>
@@ -302,7 +304,7 @@ VOID CProcess::Main()
 		ZeroMemory(&ipport, sizeof(ipport));
 
 		ipport.sIndex.dwIndex = INSIDE_IPPORT;
-		strcpy(ipport.ip,gameServerIP);
+		Priston::Text::Copy(ipport.ip,gameServerIP);
 		ipport.port = gameServerPORT;
 		//ipport.Chwnd;
 
@@ -596,8 +598,8 @@ int read_GameOption(char *optStr, char *rStr)
     char fname[] = "luncher.INI";
     char folder[] = ".\\";
     char strFilename[128];
-    strcpy ( strFilename , folder);
-    strcat ( strFilename , fname );
+    Priston::Text::Copy ( strFilename , folder);
+    Priston::Text::Append ( strFilename , fname );
 
     if(rStr==NULL) { //int형
         return GetPrivateProfileInt("INITGAME", optStr, 0, strFilename );
@@ -671,7 +673,7 @@ VOID CProcess::CheckIPandPort(char *ip, int port)
 			fd2("CheckIPandPort() 33 ");
 			//m_IsStart = FALSE;
 			gameServerPORT = 7000;
-			strcpy(gameServerIP,"211.44.231.13");
+			Priston::Text::Copy(gameServerIP,"211.44.231.13");
 
 			if(InitRemoteProcess() == 1) {
 				vrunRuning = 1;					//vrun.dat의 실행여부

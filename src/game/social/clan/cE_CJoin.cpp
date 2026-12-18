@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 
 #define CE_CJOIN_CPP
 #include <windows.h>
@@ -148,7 +150,7 @@ void CLANEntity_JOIN::Main()
 				WebDB.Suspend();
 				
 				C_menuN = CLAN_ERROR;
-				wsprintf(szErrorMsg,"%s (55)", clanszError_Msg.szMsg);
+				std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (55)", clanszError_Msg.szMsg);
 				cClanReport.InitMsg(szErrorMsg);		
 				cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 #ifdef CLAN_DEBUG
@@ -160,7 +162,7 @@ void CLANEntity_JOIN::Main()
 					WebDB.Suspend();
 
 					C_menuN = CLAN_ERROR;				//클랜결성못하니 돌아가라고 하는메뉴로 간다.
-					wsprintf(szErrorMsg,"%s (56)", clanszError_Msg.szMsg);
+					std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (56)", clanszError_Msg.szMsg);
 					cClanReport.InitMsg(szErrorMsg);		
 					cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 
@@ -230,7 +232,7 @@ void CLANEntity_JOIN::Main()
 			{
 			case 0:		
 				
-				wsprintf(szUserJoin, clanClanJoinMsg.szMsg,cldata.szJoinClanName,cldata.szJoinClanChipName,cldata.ChaName);				
+				std::snprintf(szUserJoin, Priston::Text::Capacity(szUserJoin), clanClanJoinMsg.szMsg,cldata.szJoinClanName,cldata.szJoinClanChipName,cldata.ChaName);				
 				//void CheckMsgPos(CLANMSG* clanmsg);
 				CheckMsgPos(&clanClanJoinMsg,BOX_MAX_WIDTH,0);								
 				C_menuN = CLANUSER_JOIN;
@@ -285,7 +287,7 @@ void CLANEntity_JOIN::Main()
 					//에러 출력
 					//A유저는 클랜 탈퇴 후 4일이 경과 되지 않아 클랜원 등록을 할수 없습니다.
 					CLANMSG clanMsg;
-					wsprintf(clanMsg.szMsg, "%s", "Error");
+					std::snprintf(clanMsg.szMsg, Priston::Text::Capacity(clanMsg.szMsg), "%s", "Error");
 					clanMsg.pos.x = 0;
 					clanMsg.pos.y = 0;
 					CheckMsgPos(&clanMsg,BOX_MAX_WIDTH,0);
@@ -293,7 +295,7 @@ void CLANEntity_JOIN::Main()
 					C_menuN = CLAN_ERROR;
 					
 					char TempBufferMsg[256];
-					wsprintf(TempBufferMsg, ClanIs4DayCheckMsg.szMsg, cldata.TargetChar->smCharInfo.szName); 
+					std::snprintf(TempBufferMsg, Priston::Text::Capacity(TempBufferMsg), ClanIs4DayCheckMsg.szMsg, cldata.TargetChar->smCharInfo.szName); 
 					cClanReport.InitMsg(TempBufferMsg);
 					cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 					
@@ -318,7 +320,7 @@ void CLANEntity_JOIN::Main()
 					//에러 출력
 					//A유저는 클랜 탈퇴 후 4일이 경과 되지 않아 클랜원 등록을 할수 없습니다.
 					CLANMSG clanMsg;
-					wsprintf(clanMsg.szMsg, "%s", "Error");
+					std::snprintf(clanMsg.szMsg, Priston::Text::Capacity(clanMsg.szMsg), "%s", "Error");
 					clanMsg.pos.x = 0;
 					clanMsg.pos.y = 0;
 					CheckMsgPos(&clanMsg,BOX_MAX_WIDTH,0);
@@ -327,7 +329,7 @@ void CLANEntity_JOIN::Main()
 					
 					char TempBufferMsg[256];
 					//wsprintf(TempBufferMsg, ClanIs4DayCheckMsg.szMsg, cldata.TargetChar->smCharInfo.szName); 
-   					wsprintf(TempBufferMsg, "클랜탈퇴\n4일경과체크중Error");
+   					std::snprintf(TempBufferMsg, Priston::Text::Capacity(TempBufferMsg), "클랜탈퇴\n4일경과체크중Error");
 					cClanReport.InitMsg(TempBufferMsg);
 					cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 					
@@ -373,7 +375,7 @@ void CLANEntity_JOIN::Main()
 				//wsprintf(szErrorMsg, szTranzationError);
 				C_menuN = CLAN_ERROR;
 				menuInit(C_menuN);
-				wsprintf(szErrorMsg,"%s (64)",clanszError_Msg.szMsg);
+				std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (64)",clanszError_Msg.szMsg);
 				cClanReport.InitMsg(szErrorMsg);		
 				cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 				CLAN_ERROR_ret=CLAN_JOIN_After;		//에러메뉴보여준후 다시 돌아갈곳.
@@ -405,7 +407,7 @@ void CLANEntity_JOIN::Main()
 
 				
 				C_menuN = CLAN_ERROR;				
-				wsprintf(szErrorMsg,"%s (49)",clanszError_Msg.szMsg);
+				std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (49)",clanszError_Msg.szMsg);
 				cClanReport.InitMsg(szErrorMsg);
 				cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 				CLAN_ERROR_ret=CLAN_JOIN_After;		//에러메뉴보여준후 다시 돌아갈곳.
@@ -420,7 +422,7 @@ void CLANEntity_JOIN::Main()
 
 				
 				C_menuN = CLAN_ERROR;
-				wsprintf(szErrorMsg,"%s (50)",clanszError_Msg.szMsg);
+				std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (50)",clanszError_Msg.szMsg);
 				cClanReport.InitMsg(szErrorMsg);		
 				cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 				CLAN_ERROR_ret=CLAN_JOIN_After;		//에러메뉴보여준후 다시 돌아갈곳.
@@ -449,7 +451,7 @@ void CLANEntity_JOIN::Main()
 			case 100:
 				WebDB.Suspend();
 				C_menuN = CLAN_ERROR;
-				wsprintf(szErrorMsg,"%s (52)",clanszError_Msg.szMsg);
+				std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (52)",clanszError_Msg.szMsg);
 				cClanReport.InitMsg(szErrorMsg);						
 				cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 				CLAN_ERROR_ret=CLAN_JOIN_After;		//에러메뉴보여준후 다시 돌아갈곳.
@@ -463,7 +465,7 @@ void CLANEntity_JOIN::Main()
 			case ISAO_ERR_TCP_CONNECT:
 				WebDB.Suspend();
 				C_menuN = CLAN_ERROR;
-				wsprintf(szErrorMsg,"%s (53)",clanszError_Msg.szMsg);
+				std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (53)",clanszError_Msg.szMsg);
 				cClanReport.InitMsg(szErrorMsg);		
 				cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 #ifdef CLAN_DEBUG
@@ -479,7 +481,7 @@ void CLANEntity_JOIN::Main()
 
 					
 					C_menuN = CLAN_ERROR;
-					wsprintf(szErrorMsg,"%s (54)",clanszError_Msg.szMsg);
+					std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (54)",clanszError_Msg.szMsg);
 					cClanReport.InitMsg(szErrorMsg);		
 					cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 					CLAN_ERROR_ret=CLAN_JOIN_After;		//에러메뉴보여준후 다시 돌아갈곳.
@@ -496,12 +498,12 @@ void CLANEntity_JOIN::Main()
 		break;
 
 	case CLAN_JOIN_chip_NO:				//가입하지않겟다고함.		
-		wsprintf(szTemp, clanClanJoinCancelMsg.szMsg, cldata.clanJoinCharID);
+		std::snprintf(szTemp, Priston::Text::Capacity(szTemp), clanClanJoinCancelMsg.szMsg, cldata.clanJoinCharID);
 		
 		
 
-		strcpy(szTemp1,clanszError_Msg.szMsg);
-		strcpy(clanszError_Msg.szMsg,szTemp);
+		Priston::Text::Copy(szTemp1,clanszError_Msg.szMsg);
+		Priston::Text::Copy(clanszError_Msg.szMsg,szTemp);
 
 		//void CheckMsgPos(CLANMSG* clanmsg);
 		CheckMsgPos(&clanszError_Msg,BOX_MAX_WIDTH,0);
@@ -510,25 +512,25 @@ void CLANEntity_JOIN::Main()
 		cClanReport.InitMsg(szTemp);		
 		cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 
-		strcpy(clanszError_Msg.szMsg,szTemp1);
+		Priston::Text::Copy(clanszError_Msg.szMsg,szTemp1);
 
 		CLAN_ERROR_ret=CLAN_AllEnd;		//에러메뉴보여준후 다시 돌아갈곳.
 		break;
 	case CLAN_JOIN_chip_YES:				//가입한다함.  //권유당한 캐릭아디
-		wsprintf(szTemp, clanClanJoinsucesssMsg.szMsg, cldata.clanJoinCharID);
+		std::snprintf(szTemp, Priston::Text::Capacity(szTemp), clanClanJoinsucesssMsg.szMsg, cldata.clanJoinCharID);
 
-		strcpy(szTemp1,clanszError_Msg.szMsg);
-		strcpy(clanszError_Msg.szMsg,szTemp);
+		Priston::Text::Copy(szTemp1,clanszError_Msg.szMsg);
+		Priston::Text::Copy(clanszError_Msg.szMsg,szTemp);
 		
 		//void CheckMsgPos(CLANMSG* clanmsg);
 		CheckMsgPos(&clanszError_Msg,BOX_MAX_WIDTH,0);
 
-		strcpy(szTemp,clanszError_Msg.szMsg);
+		Priston::Text::Copy(szTemp,clanszError_Msg.szMsg);
 
 		C_menuN = CLAN_ERROR;
 		cClanReport.InitMsg(szTemp);		
 		cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
-		strcpy(clanszError_Msg.szMsg,szTemp1);
+		Priston::Text::Copy(clanszError_Msg.szMsg,szTemp1);
 		CLAN_ERROR_ret=CLAN_AllEnd;		//에러메뉴보여준후 다시 돌아갈곳.
 
 
@@ -709,7 +711,7 @@ void CLANEntity_JOIN::Draw()
 			else	DrawSprite(menuPos[1].left,menuPos[1].top, hCancel_Gray,  0, 0, 32, 16, 1);			
 			
 			//wsprintf(string,szJoin,cldata.szJoinClanName,cldata.szJoinClanChipName);
-			wsprintf(string,clanJoin.szMsg,cldata.szJoinClanName,cldata.szJoinClanChipName);
+			std::snprintf(string, Priston::Text::Capacity(string),clanJoin.szMsg,cldata.szJoinClanName,cldata.szJoinClanChipName);
 			Draw_C_Text(string, menuPos[3].left, menuPos[3].top);		
 			break;
 	}
@@ -858,7 +860,7 @@ void CLANEntity_JOIN::Draw()
 		
 		
 		//wsprintf(string,szJoin,cldata.szJoinClanName,cldata.szJoinClanChipName);
-		wsprintf(string,clanJoin.szMsg,cldata.szJoinClanName,cldata.szJoinClanChipName);
+		std::snprintf(string, Priston::Text::Capacity(string),clanJoin.szMsg,cldata.szJoinClanName,cldata.szJoinClanChipName);
 		//DrawText(GetDC(g_hwnd),string,-1,&rect,DT_LEFT | DT_WORDBREAK);
 		Text_Out(destdc,menuPos[3].left,menuPos[3].top,string);
 	
@@ -877,7 +879,7 @@ void CLANEntity_JOIN::AddClanWon()
 	int i;
 	for(i =0; i < CLANWON_MAX-1; i++){	
 		if(cldata.clanWon[i][0] == 0){
-			strcpy(cldata.clanWon[i],cldata.clanJoinCharID);
+			Priston::Text::Copy(cldata.clanWon[i],cldata.clanJoinCharID);
 			nClanWon_Num +=1;
 
 			cldata.nTotalClanWonCount = nClanWon_Num ;

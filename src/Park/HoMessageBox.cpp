@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 #include "app/sinLinkHeader.h"
 #include "app/HoLinkHeader.h"
 
@@ -1311,7 +1313,7 @@ void HoMessage::DrawClanMessage( int x, int y, char *message, int lineSize, DWOR
 
 			if ( message[ end + 1 ] && message[ end - 1 ] > ' ' && message[ end ] > ' ' )
 			{
-				lstrcat( buffer, "-" );
+				Priston::Text::Append( buffer, "-" );
 			}
 			if ( message[ end + 1 ] == 0 )
 			{

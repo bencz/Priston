@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 #include <iterator>
 #include "presentation/effects/EffectRandom.h"
 #include <algorithm>
@@ -1552,7 +1554,7 @@ void cASSAChar::Main()
 					partCount = 2;
 				for(int index = 0; index < PART_POS.posCount; index++)
 				{
- 	 	 			wsprintf(fileName, "%s%d", "EnchantWeaponFire", index+partCount);
+ 	 	 			std::snprintf(fileName, Priston::Text::Capacity(fileName), "%s%d", "EnchantWeaponFire", index+partCount);
 					EnchantPartNum[index] = g_NewParticleMgr.Start(fileName, PART_POS.pos[index]);
 				}
 			}
@@ -1875,7 +1877,7 @@ void cASSAChar::Start(smCHAR *character, int code, int maxTime, float delay)
 			partCount = 2;
 		for(int index = 0; index < PART_POS.posCount; index++)
 		{
- 	 	 	wsprintf(fileName, "%s%d", "EnchantWeaponFire", index+partCount);
+ 	 	 	std::snprintf(fileName, Priston::Text::Capacity(fileName), "%s%d", "EnchantWeaponFire", index+partCount);
 
 			EnchantPartNum[index] = g_NewParticleMgr.Start(fileName, PART_POS.pos[index], delay);
 		}
@@ -2574,7 +2576,7 @@ void cAssaTwoPointAni::Start(smCHAR *character, char *meshName1, char *meshName2
 		MyCharacterFlag = TRUE;
 
 	Face.MatNum = *AssaSearchTexture("light_G001.bmp",SMMAT_BLEND_LAMP);
-	strcpy(szFileName, "light_G001.bmp");
+	Priston::Text::Copy(szFileName, "light_G001.bmp");
 
  	AssaGetAniFileMat(this);
 	AniDelayTime = 3;

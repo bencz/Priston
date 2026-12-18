@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 #include "app/HoLinkHeader.h"
 #include "presentation/effects/EffectRandom.h"
 #include "presentation/effects/controllers/HoEffectResMgr.h"
@@ -1411,7 +1413,7 @@ int HoEffectShield::Start(int x, int y, int z, int shieldType, int angle, int ci
 	if(shieldType == SKILL_SHIELD1)
 	{
 		memset(iniName, 0,sizeof(iniName));
-		strcpy(iniName, "Shield1.ini");
+		Priston::Text::Copy(iniName, "Shield1.ini");
 
 		//따라 다니는 콩알 탄..
 		BackBillBoard.StartBillRect(x, y, z, "ShieldParticle1.ini", ANI_LOOP);
@@ -1419,7 +1421,7 @@ int HoEffectShield::Start(int x, int y, int z, int shieldType, int angle, int ci
 	else if(shieldType == SKILL_SHIELD2)
 	{
 		memset(iniName, 0,sizeof(iniName));
-		strcpy(iniName, "Shield2.ini");
+		Priston::Text::Copy(iniName, "Shield2.ini");
 	}
 	
 	EndCount = 0;
@@ -1612,13 +1614,13 @@ int HoEffectPower::Start(int x, int y, int z,  int sw,  int aniType, smCHAR *cha
 	//ktj : 새로 삽입함 ================= start
 	char iniName[32] = {0,};
 	if(sw==1) {
-		strcpy(iniName, "Power1.ini");		//MONSTER_PIGON_POWER1	: 새로만든것
+		Priston::Text::Copy(iniName, "Power1.ini");		//MONSTER_PIGON_POWER1	: 새로만든것
 	}
 	else if(sw==3) {
-		strcpy(iniName, "Power3.ini");
+		Priston::Text::Copy(iniName, "Power3.ini");
 	}
 	else {
-		strcpy(iniName, "Power2.ini");		//MONSTER_PIGON_POWER2	: 원래있던것
+		Priston::Text::Copy(iniName, "Power2.ini");		//MONSTER_PIGON_POWER2	: 원래있던것
 	}
 	Skill_n = sw;
 	//==================================  end
@@ -2502,15 +2504,15 @@ int HoEffectHitLine::Start(int x, int y, int z, int destX, int destY, int destZ,
 
 	char iniName[32]={0,};
 	if(sw==0) {
-		strcpy(iniName,"SkillTornado.ini");
+		Priston::Text::Copy(iniName,"SkillTornado.ini");
 	}
 	if(sw==1) {
-		strcpy(iniName,"SkillTornado2.ini");
+		Priston::Text::Copy(iniName,"SkillTornado2.ini");
 	}
 
 	
 	if(sw==2) {
-		strcpy(iniName,"SkillTornado3.ini");	//SKILL_TORNADO3
+		Priston::Text::Copy(iniName,"SkillTornado3.ini");	//SKILL_TORNADO3
 	}
 	
 

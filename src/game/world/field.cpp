@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 #include "game/world/Stage.h"
 #include "assets/models/PatternCache.h"
 #include "core/diagnostics/Log.h"
@@ -105,13 +107,13 @@ int FieldLimitLevel_Table[FIELD_MAX] = {
 
 int sFIELD::SetName( const char *lpName , const char *lpNameMap )
 {
-	lstrcpy( szName , szFieldDirectory );
-	lstrcat( szName , lpName );
+	Priston::Text::Copy( szName , szFieldDirectory );
+	Priston::Text::Append( szName , lpName );
 
 	if ( lpNameMap ) 
 	{
-		wsprintf( szNameMap ,"%s%s.tga" , szMapDirectory , lpNameMap );
-		wsprintf( szNameTitle ,"%s%st.tga" , szTitleDirectory , lpNameMap );
+		std::snprintf( szNameMap , Priston::Text::Capacity(szNameMap),"%s%s.tga" , szMapDirectory , lpNameMap );
+		std::snprintf( szNameTitle , Priston::Text::Capacity(szNameTitle),"%s%st.tga" , szTitleDirectory , lpNameMap );
 	}
 	else 
 	{
@@ -554,9 +556,9 @@ int InitField()
 {
 	int cnt;
 
-	lstrcpy( szFieldDirectory , "field\\" );
-	lstrcpy( szMapDirectory , "field\\map\\" );
-	lstrcpy( szTitleDirectory , "field\\title\\" );
+	Priston::Text::Copy( szFieldDirectory , "field\\" );
+	Priston::Text::Copy( szMapDirectory , "field\\map\\" );
+	Priston::Text::Copy( szTitleDirectory , "field\\title\\" );
 
 	ZeroMemory( sField , sizeof(sFIELD) * FIELD_MAX );
 

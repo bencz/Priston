@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 #include <windows.h>
 #include "presentation/audio/voice/YgyHeader.h"
 
@@ -99,7 +101,7 @@ BOOL talk_check(VOICTALKUSERDATA *vUser)
 
 		//첨들어와서 말하고 세이브됨.
 		char szchatbuf[64];
-		wsprintf(szchatbuf,"%s 님이 말하였습니다.", vUser->uID[i]);
+		std::snprintf(szchatbuf, Priston::Text::Capacity(szchatbuf),"%s 님이 말하였습니다.", vUser->uID[i]);
 		AddChatBuff(szchatbuf, 5);
 
 
@@ -109,7 +111,7 @@ BOOL talk_check(VOICTALKUSERDATA *vUser)
 			if(ttime[j]==0) 
 			{
 				ZeroMemory(&talk[ j ], sizeof(talk[ j ]));
-				strcpy( talk[ j ], vUser->uID[i]);
+				Priston::Text::Copy( talk[ j ], vUser->uID[i]);
 				
 				ttime[ j ] = t;
 				break;
@@ -149,18 +151,18 @@ VOID CPacket::Parsing()
 		
 		
 		if(vci->vcl_state==VC_STATE_NOSERVER){		//보이스서버가 없다.
-			wsprintf(voiceInfoStr, "%s", VC_STATE_NOSERVER_STR);
+			std::snprintf(voiceInfoStr, Priston::Text::Capacity(voiceInfoStr), "%s", VC_STATE_NOSERVER_STR);
 		}
 		if(vci->vcl_state==VC_STATE_NOTCONNECT){	//보이스서버에 접속할수 없다.
 
-			wsprintf(voiceInfoStr, "%s", VC_STATE_NOTCONNECT_STR);
+			std::snprintf(voiceInfoStr, Priston::Text::Capacity(voiceInfoStr), "%s", VC_STATE_NOTCONNECT_STR);
 		}
 		if(vci->vcl_state==VC_STATE_CONNECT){		//보이스서버와 connect
 		
-			wsprintf(voiceInfoStr, "%s", VC_STATE_CONNECT_STR);
+			std::snprintf(voiceInfoStr, Priston::Text::Capacity(voiceInfoStr), "%s", VC_STATE_CONNECT_STR);
 		}
 		if(vci->vcl_state==VC_STATE_DISCONNECT){	//보이스서버와 disconnect
-			wsprintf(voiceInfoStr, "%s", VC_STATE_DISCONNECT_STR);
+			std::snprintf(voiceInfoStr, Priston::Text::Capacity(voiceInfoStr), "%s", VC_STATE_DISCONNECT_STR);
 		}
 
 

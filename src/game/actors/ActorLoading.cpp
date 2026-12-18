@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 #include "game/world/Stage.h"
 #include "assets/models/PatternCache.h"
 #include "assets/models/FieldModels.h"
@@ -79,7 +81,7 @@ int AddLoaderStage( Priston::World::Stage *lpStage , char *szName )
 	smLoader[cnt].lpItem		= 0;
 	smLoader[cnt].Cancel		= 0;
 	smLoader[cnt].Result 		= 0;
-	lstrcpy( smLoader[cnt].szLoadName , szName );
+	Priston::Text::Copy( smLoader[cnt].szLoadName , szName );
 
 	//모델 로딩을 위한 쓰레드 생성
 	CreateLoaderThread();
@@ -98,10 +100,10 @@ int	AddLoaderPattern( smCHAR *lpChar , char *szName , char *szName2 )
 	smLoader[cnt].lpItem		= 0;
 	smLoader[cnt].Cancel		= 0;
 	smLoader[cnt].Result 		= 0;
-	lstrcpy( smLoader[cnt].szLoadName , szName );
+	Priston::Text::Copy( smLoader[cnt].szLoadName , szName );
 
 	if ( szName2 ) 
-		lstrcpy( smLoader[cnt].szLoadName2 , szName2 );
+		Priston::Text::Copy( smLoader[cnt].szLoadName2 , szName2 );
 	else
 		smLoader[cnt].szLoadName2[0] = 0;
 
@@ -125,7 +127,7 @@ int	AddLoaderItem( scITEM *lpItem , char *szName )
 	smLoader[cnt].lpItem		= lpItem;
 	smLoader[cnt].Cancel		= 0;
 	smLoader[cnt].Result 		= 0;
-	lstrcpy( smLoader[cnt].szLoadName , szName );
+	Priston::Text::Copy( smLoader[cnt].szLoadName , szName );
 
 	smLoader[cnt].lpItem->PatLoading = TRUE;
 

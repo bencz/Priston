@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 // #define _WIN32_WINNT    0x0403  /* Get new material from the headers */
 #define _WIN32_WINDOWS  0x0403
 
@@ -1495,7 +1497,7 @@ int smWINSOCK::AttachSock( SOCKET connected , const char *szIP , WORD port )
 	}
 
 
-	lstrcpy( szIPAddr , szIP );
+	Priston::Text::Copy( szIPAddr , szIP );
 	ConnectDirection = TRUE;			//ø¨∞·«‘
 	dwPort = port;
 
@@ -1997,7 +1999,7 @@ DWORD WINAPI smWinsockRecvThreadProc( void *pInfo )
 				if (smConfig.DebugMode)
 				{
 					char TempBuff[128];
-					wsprintf(TempBuff, "Recv %d is the error", WSAGetLastError());
+					std::snprintf(TempBuff, Priston::Text::Capacity(TempBuff), "Recv %d is the error", WSAGetLastError());
 					Utils_Log(LOG_DEBUG, TempBuff, "Recv %d is the error", WSAGetLastError());
 					//AddChatBuff(TempBuff);
 				}
@@ -2128,7 +2130,7 @@ DWORD WINAPI smWinsockSendThreadProc( void *pInfo )
 #ifdef _DEBUG_SOCKET
 				if (smConfig.DebugMode) {
 					char TempBuff[128];
-					wsprintf(TempBuff, "Send %d is the error", WSAGetLastError());
+					std::snprintf(TempBuff, Priston::Text::Capacity(TempBuff), "Send %d is the error", WSAGetLastError());
 					AddChatBuff(TempBuff);
 				}
 #endif
@@ -2196,7 +2198,7 @@ void InitGameSocket( int ThreadMode )
 	hMsgWnd = hwnd;
 
 	if ((status = WSAStartup(MAKEWORD(1,1), &WSAData)) != 0) {
-		sprintf(szTemp, "%d is the err", status);
+		std::snprintf(szTemp, Priston::Text::Capacity(szTemp), "%d is the err", status);
 		MessageBox( hMsgWnd, szTemp, "Error", MB_OK);
 	}
 
@@ -2658,7 +2660,7 @@ BOOL InitBindSock( int port )
 	{
 		const int error = WSAGetLastError();
 #ifdef _WIN32
-		sprintf(szBuff, "%d is the error", error);
+		std::snprintf(szBuff, Priston::Text::Capacity(szBuff), "%d is the error", error);
 		MessageBox(hWnd, szBuff, "bind(sock) failed", MB_OK);
 #else
 		Priston::Platform::ReportServerListenFailure("bind", port, error);
@@ -2671,7 +2673,7 @@ BOOL InitBindSock( int port )
 	{
 		const int error = WSAGetLastError();
 #ifdef _WIN32
-		sprintf(szBuff, "%d is the error", error);
+		std::snprintf(szBuff, Priston::Text::Capacity(szBuff), "%d is the error", error);
 		MessageBox(hWnd, szBuff, "listen(sock) failed", MB_OK);
 #else
 		Priston::Platform::ReportServerListenFailure("listen", port, error);
@@ -2685,7 +2687,7 @@ BOOL InitBindSock( int port )
 	{
 		const int error = WSAGetLastError();
 #ifdef _WIN32
-		sprintf(szBuff, "%d is the error", error);
+		std::snprintf(szBuff, Priston::Text::Capacity(szBuff), "%d is the error", error);
 		MessageBox(hWnd, "Error on WSAAsyncSelect()", szBuff, MB_OK);
 		SetWindowText(hWnd, "Async listen cancelled");
 #else
@@ -2750,7 +2752,7 @@ BOOL FillAddr(
    if (bClient) {
       std::uint32_t address = 0;
       if (!Priston::Platform::ResolveIPv4(szBuff, address)) {
-         sprintf(szTemp, "%d is the error. Make sure '%s' is listed in the hosts file.", WSAGetLastError(), szBuff);
+         std::snprintf(szTemp, Priston::Text::Capacity(szTemp), "%d is the error. Make sure '%s' is listed in the hosts file.", WSAGetLastError(), szBuff);
 
          MessageBox(hWnd, szTemp, "gethostbyname() failed.", MB_OK);
          return FALSE;

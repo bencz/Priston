@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 #define CLAN_EITI_CPP
 #include <windows.h>
 #include <tchar.h>
@@ -277,7 +279,7 @@ void CLANEntity::Main()
 #ifdef CLAN_DEBUG
 					DebugMessage("UPDATE_ISCLANMEMBER에서 WebDB.isClanMember()호출하여 리턴코드 100나옴");
 #endif
-							wsprintf(szErrorMsg,"%s (67)",clanszError_Msg.szMsg);
+							std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (67)",clanszError_Msg.szMsg);
 							C_menuN = CLAN_AllEnd;
 							menuInit(C_menuN);
 							break;
@@ -286,7 +288,7 @@ void CLANEntity::Main()
 #ifdef CLAN_DEBUG
 					DebugMessage("UPDATE_ISCLANMEMBER에서 WebDB.isClanMember()호출하여 서버에 접속할수 없음");
 #endif
-							wsprintf(szErrorMsg,"%s (68)",clanszError_Msg.szMsg);
+							std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (68)",clanszError_Msg.szMsg);
 							C_menuN = CLAN_AllEnd;
 							menuInit(C_menuN);
 							
@@ -297,7 +299,7 @@ void CLANEntity::Main()
 #ifdef CLAN_DEBUG
 					DebugMessage("UPDATE_ISCLANMEMBER에서 WebDB.isClanMember()호출하여 디폴트에러 나옴");
 #endif
-								wsprintf(szErrorMsg,"%s (69)",clanszError_Msg.szMsg);
+								std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (69)",clanszError_Msg.szMsg);
 								bIsLoading = FALSE;
 								C_menuN2=0;
 								C_menuN=CLAN_AllEnd;
@@ -345,7 +347,7 @@ void CLANEntity::Main()
 						break;
 					case 100:
 						WebDB.Suspend();
-						wsprintf(szErrorMsg,"%s (70)",clanszError_Msg.szMsg);
+						std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (70)",clanszError_Msg.szMsg);
 						//ygy : 살려야함
 						C_menuN = CLAN_AllEnd;
 						C_menuN2 =-1;
@@ -361,7 +363,7 @@ void CLANEntity::Main()
 						break;
 					case ISAO_ERR_TCP_CONNECT:
 						WebDB.Suspend();
-						wsprintf(szErrorMsg,"%s (71)",clanszError_Msg.szMsg);
+						std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (71)",clanszError_Msg.szMsg);
 						//ygy : 살려야함
 						C_menuN = CLAN_AllEnd;
 						C_menuN2 =-1;
@@ -379,7 +381,7 @@ void CLANEntity::Main()
 					default:
 						if(ANSdata.getReturnValue() != -1) {		//전혀엉뚱한 답이 와서 에러가 났다.
 							WebDB.Suspend();
-							wsprintf(szErrorMsg,"%s (72)",clanszError_Msg.szMsg);
+							std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (72)",clanszError_Msg.szMsg);
 						C_menuN = CLAN_AllEnd;
 						C_menuN2 =-1;
 						CLAN_ERROR_ret=-1;
@@ -425,19 +427,19 @@ void CLANEntity::Main()
 
 					if(nClanMarklen == 9) {
 						server[0] = cldata.ClanMark[0];
-						strcpy(UniqueClanMark,&cldata.ClanMark[3]);
+						Priston::Text::Copy(UniqueClanMark,&cldata.ClanMark[3]);
 					}
 					else{
 						server[0] = cldata.ClanMark[0];
 						server[1] = cldata.ClanMark[1];
-						strcpy(UniqueClanMark,&cldata.ClanMark[4]);
+						Priston::Text::Copy(UniqueClanMark,&cldata.ClanMark[4]);
 					}
 
 
 					ZeroMemory(szFile2,sizeof(szFile2));
 					ZeroMemory(szFile,sizeof(szFile));
-					wsprintf(szFile,"%s\\%s\\%s_%s.%s",SAVE_DIR,szConnServerName,server,UniqueClanMark,SAVE_EXE );
-					wsprintf(szFile2,"%s\\%s\\%s_%s_16.%s",SAVE_DIR,szConnServerName,server,UniqueClanMark,SAVE_EXE);
+					std::snprintf(szFile, Priston::Text::Capacity(szFile),"%s\\%s\\%s_%s.%s",SAVE_DIR,szConnServerName,server,UniqueClanMark,SAVE_EXE );
+					std::snprintf(szFile2, Priston::Text::Capacity(szFile2),"%s\\%s\\%s_%s_16.%s",SAVE_DIR,szConnServerName,server,UniqueClanMark,SAVE_EXE);
 					#ifdef  USE_PROSTONTALE
 					if(cldata.hClanMark16) {
 						cldata.hClanMark16->Release();
@@ -493,7 +495,7 @@ void CLANEntity::Main()
 					break;
 				case 2://클랜 마크 읽기 실패
 					WebDB.Suspend();
-					wsprintf(szErrorMsg,"%s (73)",clanszError_Msg.szMsg);
+					std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (73)",clanszError_Msg.szMsg);
 					C_menuN = CLAN_AllEnd;
 					C_menuN2 =-1;
 					CLAN_ERROR_ret=-1;
@@ -509,7 +511,7 @@ void CLANEntity::Main()
 					break;	
 				case ISAO_ERR_TCP_CONNECT:
 					WebDB.Suspend();
-					wsprintf(szErrorMsg,"%s (74)",clanszError_Msg.szMsg);
+					std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (74)",clanszError_Msg.szMsg);
 					C_menuN = CLAN_AllEnd;
 					C_menuN2 =-1;
 					CLAN_ERROR_ret=-1;
@@ -526,7 +528,7 @@ void CLANEntity::Main()
 				default:
 					if(ANSdata.getReturnValue() != -1) {		//전혀엉뚱한 답이 와서 에러가 났다.
 						WebDB.Suspend();
-						wsprintf(szErrorMsg,"%s (75)",clanszError_Msg.szMsg);
+						std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (75)",clanszError_Msg.szMsg);
 
 						C_menuN = CLAN_AllEnd;
 						C_menuN2 =-1;
@@ -580,19 +582,19 @@ void CLANEntity::Main()
 
 						if(nClanMarklen == 9) {
 							server[0] = cldata.ClanMark[0];
-							strcpy(UniqueClanMark,&cldata.ClanMark[3]);
+							Priston::Text::Copy(UniqueClanMark,&cldata.ClanMark[3]);
 						}
 						else{
 							server[0] = cldata.ClanMark[0];
 							server[1] = cldata.ClanMark[1];
-							strcpy(UniqueClanMark,&cldata.ClanMark[4]);
+							Priston::Text::Copy(UniqueClanMark,&cldata.ClanMark[4]);
 						}
 
 
 						//server = cldata.ClanMark[0];
 						//strcpy(UniqueClanMark,&cldata.ClanMark[3]);
-						wsprintf(szFile,"%s\\%s\\%s_%s.%s",SAVE_DIR,szConnServerName,server,UniqueClanMark,SAVE_EXE );
-						wsprintf(szFile2,"%s\\%s\\%s_%s_16.%s",SAVE_DIR,szConnServerName,server,UniqueClanMark,SAVE_EXE );
+						std::snprintf(szFile, Priston::Text::Capacity(szFile),"%s\\%s\\%s_%s.%s",SAVE_DIR,szConnServerName,server,UniqueClanMark,SAVE_EXE );
+						std::snprintf(szFile2, Priston::Text::Capacity(szFile2),"%s\\%s\\%s_%s_16.%s",SAVE_DIR,szConnServerName,server,UniqueClanMark,SAVE_EXE );
 
 						#ifdef  USE_PROSTONTALE
 						cldata.hClanMark = LoadUiImage(szFile);
@@ -627,7 +629,7 @@ void CLANEntity::Main()
 						//ygy : 살려야함
 						C_menuN = CLAN_ERROR;
 						
-						wsprintf(szErrorMsg,"%s (59)",clanszError_Msg.szMsg);
+						std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (59)",clanszError_Msg.szMsg);
 						cClanReport.InitMsg(szErrorMsg);
 						cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 										
@@ -641,7 +643,7 @@ void CLANEntity::Main()
 						WebDB.Suspend();
 						//ygy : 살려야함
 						C_menuN = CLAN_ERROR;
-						wsprintf(szErrorMsg,"%s (60)",clanszError_Msg.szMsg);
+						std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (60)",clanszError_Msg.szMsg);
 						cClanReport.InitMsg(szErrorMsg);
 						cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 #ifdef CLAN_DEBUG
@@ -718,18 +720,18 @@ void CLANEntity::Main()
 
 				if(nClanMarklen == 9) {
 					server[0] = cldata.ClanMark[0];
-					strcpy(UniqueClanMark,&cldata.ClanMark[3]);
+					Priston::Text::Copy(UniqueClanMark,&cldata.ClanMark[3]);
 				}
 				else{
 					server[0] = cldata.ClanMark[0];
 					server[1] = cldata.ClanMark[1];
-					strcpy(UniqueClanMark,&cldata.ClanMark[4]);
+					Priston::Text::Copy(UniqueClanMark,&cldata.ClanMark[4]);
 				}
 
 
 
-				wsprintf(szFile,"%s\\%s\\%s_%s.%s",SAVE_DIR,szConnServerName,server,UniqueClanMark,SAVE_EXE );
-				wsprintf(szFile2,"%s\\%s\\%s_%s_16.%s",SAVE_DIR,szConnServerName,server,UniqueClanMark,SAVE_EXE);
+				std::snprintf(szFile, Priston::Text::Capacity(szFile),"%s\\%s\\%s_%s.%s",SAVE_DIR,szConnServerName,server,UniqueClanMark,SAVE_EXE );
+				std::snprintf(szFile2, Priston::Text::Capacity(szFile2),"%s\\%s\\%s_%s_16.%s",SAVE_DIR,szConnServerName,server,UniqueClanMark,SAVE_EXE);
 				#ifdef  USE_PROSTONTALE
 				if(cldata.hClanMark16) {
 					cldata.hClanMark16->Release();
@@ -786,7 +788,7 @@ void CLANEntity::Main()
 				WebDB.Suspend();
 
 				C_menuN = CLAN_ERROR;
-				wsprintf(szErrorMsg,"%s (48)",clanszError_Msg.szMsg);
+				std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (48)",clanszError_Msg.szMsg);
 				cClanReport.InitMsg(szErrorMsg);
 				cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 				/*
@@ -805,7 +807,7 @@ void CLANEntity::Main()
 				WebDB.Suspend();
 
 				C_menuN = CLAN_ERROR;
-				wsprintf(szErrorMsg,"%s (49)",clanszError_Msg.szMsg);
+				std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (49)",clanszError_Msg.szMsg);
 				cClanReport.InitMsg(szErrorMsg);
 				cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 
@@ -974,8 +976,8 @@ void CLANEntity::Main()
 
 				// 1차 : rep가 없으면 이미지 다운 로드 그리고 클랜마크 번호가 다르면 다운로드
 				
-				wsprintf(szFile,"%s\\%s\\%s_%s.%s",SAVE_DIR,szConnServerName,MyClanInfo.Gserver,MyClanInfo.UniqueClaClanInfo_nNum,SAVE_EXE);
-				wsprintf(szFile2,"%s\\%s\\%s_%s_16.%s",SAVE_DIR,szConnServerName,MyClanInfo.Gserver,MyClanInfo.UniqueClaClanInfo_nNum,SAVE_EXE);
+				std::snprintf(szFile, Priston::Text::Capacity(szFile),"%s\\%s\\%s_%s.%s",SAVE_DIR,szConnServerName,MyClanInfo.Gserver,MyClanInfo.UniqueClaClanInfo_nNum,SAVE_EXE);
+				std::snprintf(szFile2, Priston::Text::Capacity(szFile2),"%s\\%s\\%s_%s_16.%s",SAVE_DIR,szConnServerName,MyClanInfo.Gserver,MyClanInfo.UniqueClaClanInfo_nNum,SAVE_EXE);
 
 				//fp = fopen(szFile,"rb");
 				//fp2 = fopen(szFile2,"rb");
@@ -1000,7 +1002,7 @@ void CLANEntity::Main()
 								0,0,
 								LR_LOADFROMFILE);
 					#endif					
-					strcpy(cldata.szClanMarkName,szFile);
+					Priston::Text::Copy(cldata.szClanMarkName,szFile);
 					C_menuN = CLAN_USER_FLAG;
 				
 				}
@@ -1061,8 +1063,8 @@ void CLANEntity::Main()
 					break;
 				}
 
-				wsprintf(szFile,"%s\\%s\\%c_%s.%s",SAVE_DIR,szConnServerName,MyClanInfo.Gserver,MyClanInfo.UniqueClaClanInfo_nNum,SAVE_EXE);
-				wsprintf(szFile2,"%s\\%s\\%c_%s_16.%s",SAVE_DIR,szConnServerName,MyClanInfo.Gserver,MyClanInfo.UniqueClaClanInfo_nNum,SAVE_EXE);
+				std::snprintf(szFile, Priston::Text::Capacity(szFile),"%s\\%s\\%s_%s.%s",SAVE_DIR,szConnServerName,MyClanInfo.Gserver,MyClanInfo.UniqueClaClanInfo_nNum,SAVE_EXE);
+				std::snprintf(szFile2, Priston::Text::Capacity(szFile2),"%s\\%s\\%s_%s_16.%s",SAVE_DIR,szConnServerName,MyClanInfo.Gserver,MyClanInfo.UniqueClaClanInfo_nNum,SAVE_EXE);
 
 				//fp = fopen(szFile,"rb");
 				//fp2 = fopen(szFile2,"rb");				
@@ -1173,8 +1175,8 @@ void CLANEntity::Main()
 
 				// 1차 : rep가 없으면 이미지 다운 로드 그리고 클랜마크 번호가 다르면 다운로드
 				
-				wsprintf(szFile,"%s\\%s\\%c_%s.%s",SAVE_DIR,szConnServerName,MyClanInfo.Gserver,MyClanInfo.UniqueClaClanInfo_nNum,SAVE_EXE);
-				wsprintf(szFile2,"%s\\%s\\%c_%s_16.%s",SAVE_DIR,szConnServerName,MyClanInfo.Gserver,MyClanInfo.UniqueClaClanInfo_nNum,SAVE_EXE);
+				std::snprintf(szFile, Priston::Text::Capacity(szFile),"%s\\%s\\%s_%s.%s",SAVE_DIR,szConnServerName,MyClanInfo.Gserver,MyClanInfo.UniqueClaClanInfo_nNum,SAVE_EXE);
+				std::snprintf(szFile2, Priston::Text::Capacity(szFile2),"%s\\%s\\%s_%s_16.%s",SAVE_DIR,szConnServerName,MyClanInfo.Gserver,MyClanInfo.UniqueClaClanInfo_nNum,SAVE_EXE);
 
 				//fp = fopen(szFile,"rb");
 				//fp2 = fopen(szFile2,"rb");
@@ -1200,7 +1202,7 @@ void CLANEntity::Main()
 								0,0,
 								LR_LOADFROMFILE);
 					#endif					
-					strcpy(cldata.szClanMarkName,szFile);
+					Priston::Text::Copy(cldata.szClanMarkName,szFile);
 					C_menuN = CLAN_USER_FLAG;
 				
 				}
@@ -1242,7 +1244,7 @@ void CLANEntity::Main()
 				WebDB.Suspend();
 
 				C_menuN = CLAN_ERROR;
-				wsprintf(szErrorMsg,"%s (57)",clanszError_Msg.szMsg);
+				std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (57)",clanszError_Msg.szMsg);
 				cClanReport.InitMsg(szErrorMsg);
 				cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 				/*
@@ -1261,7 +1263,7 @@ void CLANEntity::Main()
 					WebDB.Suspend();
 
 					C_menuN = CLAN_ERROR;
-					wsprintf(szErrorMsg,"%s (58)",clanszError_Msg.szMsg);
+					std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (58)",clanszError_Msg.szMsg);
 					cClanReport.InitMsg(szErrorMsg);
 					cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 
@@ -1559,7 +1561,7 @@ void CLANEntity::Load()
 	if(hOk_Yellow == NULL)
 	{
 		char temp[50];
-		wsprintf(temp,"Num : %d",GetLastError());
+		std::snprintf(temp, Priston::Text::Capacity(temp),"Num : %d",GetLastError());
 	}
 
 	hCancel_Gray = (HBITMAP)LoadImage(NULL,"image\\Sinimage\\MessageBox\\Button_Cancel_Glay.bmp",
@@ -2089,7 +2091,7 @@ void CLANEntity::ParsingData(char* cmd, char* data, char* save)
 	}
 
 	pBuf = pBuf + strlen( cmd );
-	strcpy(szTemp,pBuf);
+	Priston::Text::Copy(szTemp,pBuf);
     if( pBuf == NULL)	//발견할 수 없었다.
 	{
 		return;
@@ -2150,7 +2152,7 @@ void ParsingData(char* cmd, char* data, char* save)
 	ZeroMemory(szTemp,sizeof(char)*500);
 	pBuf = strstr(data,cmd);
 	pBuf = pBuf + strlen( cmd );
-	strcpy(szTemp,pBuf);
+	Priston::Text::Copy(szTemp,pBuf);
     if( pBuf == NULL)	//발견할 수 없었다.
 	{
 		return;
@@ -2318,7 +2320,7 @@ void CLANEntity::ParsingIsClanMember(char* data)
 	nBefore_mark = atoi(cldata.ClanMark);
 	nAfter_mark = atoi(szclanmark);
 	if(nAfter_mark != nBefore_mark) bImageDown = TRUE;
-	strcpy(cldata.ClanMark,szclanmark);	
+	Priston::Text::Copy(cldata.ClanMark,szclanmark);	
 	cldata.intClanMark = atoi(cldata.ClanMark);
 	chk_readStrBuf("CPFlag=", data, cldata.PFlag);
 	chk_readStrBuf("CKFlag=", data, cldata.LeaveClanFlag);
@@ -2393,9 +2395,9 @@ void CLANEntity::WriteMyClanInfo()
 	DWORD dwWrite;
 	int nClanMarklen =0;
 
-	strcpy(MyClanInfo.ClanMark_Num,cldata.ClanMark);
-	strcpy(MyClanInfo.ClanName,cldata.name);
-	strcpy(MyClanInfo.ClanReport, cldata.explanation);
+	Priston::Text::Copy(MyClanInfo.ClanMark_Num,cldata.ClanMark);
+	Priston::Text::Copy(MyClanInfo.ClanName,cldata.name);
+	Priston::Text::Copy(MyClanInfo.ClanReport, cldata.explanation);
 	MyClanInfo.nClanMark = atoi(MyClanInfo.ClanMark_Num);
 
 
@@ -2408,15 +2410,15 @@ void CLANEntity::WriteMyClanInfo()
 	if(nClanMarklen == 9) 
 	{
 		MyClanInfo.Gserver[0] = cldata.ClanMark[0];
-		strcpy(MyClanInfo.UniqueClaClanInfo_nNum,&cldata.ClanMark[3]);
+		Priston::Text::Copy(MyClanInfo.UniqueClaClanInfo_nNum,&cldata.ClanMark[3]);
 	}
 	else{
 		MyClanInfo.Gserver[0] = cldata.ClanMark[0];
 		MyClanInfo.Gserver[1] = cldata.ClanMark[1];
-		strcpy(MyClanInfo.UniqueClaClanInfo_nNum,&cldata.ClanMark[4]);
+		Priston::Text::Copy(MyClanInfo.UniqueClaClanInfo_nNum,&cldata.ClanMark[4]);
 	}
 
-	wsprintf(szTemp,"%s\\%s\\%s_%s.rep",SAVE_DIR,szConnServerName,MyClanInfo.Gserver,MyClanInfo.UniqueClaClanInfo_nNum);
+	std::snprintf(szTemp, Priston::Text::Capacity(szTemp),"%s\\%s\\%s_%s.rep",SAVE_DIR,szConnServerName,MyClanInfo.Gserver,MyClanInfo.UniqueClaClanInfo_nNum);
 	hFile = CreateFile( szTemp, GENERIC_WRITE, FILE_SHARE_WRITE,
                         NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL );
 
@@ -3585,7 +3587,7 @@ jmp1:
 void LoadToFile()
 {
 	char szTemp[64];
-	wsprintf(szTemp,"%c_%s.rep",MyClanInfo.Gserver,MyClanInfo.UniqueClaClanInfo_nNum);
+	std::snprintf(szTemp, Priston::Text::Capacity(szTemp),"%s_%s.rep",MyClanInfo.Gserver,MyClanInfo.UniqueClaClanInfo_nNum);
 	FILE *fp;
 	fp = fopen(szTemp,"rb");
 	fread(&MyClanInfo,sizeof(MYCLANINFOHEADER),1,fp);
@@ -3602,9 +3604,9 @@ int CLANEntity::CheckMark(BOOL bFlag)
 	char szFile2[256];
 	MYCLANINFOHEADER myclaninfo;
 	GServer = cldata.ClanMark[0];
-	strcpy(szNum , &cldata.ClanMark[3]);
+	Priston::Text::Copy(szNum , &cldata.ClanMark[3]);
 
-	wsprintf(szTemp,"%s\\%s\\%c_%s.rep",CLANINFO_DIR,szConnServerName,GServer,szNum);
+	std::snprintf(szTemp, Priston::Text::Capacity(szTemp),"%s\\%s\\%c_%s.rep",CLANINFO_DIR,szConnServerName,GServer,szNum);
 	fp = fopen(szTemp,"rb");
 	if(fp != nullptr){
 		fread(&myclaninfo,sizeof(MYCLANINFOHEADER),1,fp);
@@ -3623,8 +3625,8 @@ int CLANEntity::CheckMark(BOOL bFlag)
 	{
 		if(bFlag)
 		{
-			wsprintf(szFile,"%s\\%s\\%c_%s.%s",SAVE_DIR,szConnServerName,GServer,szNum,SAVE_EXE );
-			wsprintf(szFile2,"%s\\%s\\%c_%s_16.%s",SAVE_DIR,szConnServerName,GServer,szNum,SAVE_EXE);
+			std::snprintf(szFile, Priston::Text::Capacity(szFile),"%s\\%s\\%c_%s.%s",SAVE_DIR,szConnServerName,GServer,szNum,SAVE_EXE );
+			std::snprintf(szFile2, Priston::Text::Capacity(szFile2),"%s\\%s\\%c_%s_16.%s",SAVE_DIR,szConnServerName,GServer,szNum,SAVE_EXE);
 			#ifdef  USE_PROSTONTALE						
 
 			for(int i= 0; i < 5; i++)
@@ -3656,8 +3658,8 @@ int CLANEntity::CheckMark(BOOL bFlag)
 			}*/
 			
 			#else
-			wsprintf(szFile,"%s\\%s\\%c_%s.%s",SAVE_DIR,szConnServerName,GServer,szNum,SAVE_EXE );
-			wsprintf(szFile2,"%s\\%s\\%c_%s_16.%s",SAVE_DIR,szConnServerName,GServer,szNum,SAVE_EXE);
+			std::snprintf(szFile, Priston::Text::Capacity(szFile),"%s\\%s\\%c_%s.%s",SAVE_DIR,szConnServerName,GServer,szNum,SAVE_EXE );
+			std::snprintf(szFile2, Priston::Text::Capacity(szFile2),"%s\\%s\\%c_%s_16.%s",SAVE_DIR,szConnServerName,GServer,szNum,SAVE_EXE);
 			
 			if(cldata.hClanMark16) {
 

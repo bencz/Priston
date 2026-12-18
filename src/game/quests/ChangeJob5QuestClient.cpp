@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 #include "app/sinLinkHeader.h"
 #include "game/world/field.h"
 #include "game/quests/ChangeJob5QuestClient.h"
@@ -85,7 +87,7 @@ void SyncTimer()
 void AnnounceHunt( int count , char *name )
 {
 	char text[128];
-	wsprintf( text , sinLevelQusetDoc2 , count , name );
+	std::snprintf( text , Priston::Text::Capacity(text), sinLevelQusetDoc2 , count , name );
 	cMessageBox.ShowMessageEvent( text );
 }
 
@@ -106,7 +108,7 @@ void RankUp()
 	cInterFace.CheckAllBox( SIN_SKILL );
 	SkillMasterFlag = 1;
 	sinJobList = GetJobDataCode( sinChar->JOB_CODE , sinChar->ChangeJob );
-	lstrcpy( cInvenTory.JobName , sinJobList->szName2 );
+	Priston::Text::Copy( cInvenTory.JobName , sinJobList->szName2 );
 	sinChar->wVersion[1] = 0;
 	DeleteQuestItem( GEM_OF_HESTIAN );
 	EndQuest_Code( SIN_QUEST_CODE_CHANGEJOB5 );
@@ -240,10 +242,10 @@ void ChangeJob5QuestReceive( const void *packet , int size )
 
 		case EVENT_KILL:
 		case EVENT_HUNT_COMPLETE:
-			wsprintf( text , sinLevelQusetDoc , HuntMonsterName() , Mirror.Kills );
+			std::snprintf( text , Priston::Text::Capacity(text), sinLevelQusetDoc , HuntMonsterName() , Mirror.Kills );
 			AddChatBuff( text , 9 );
 			if ( reply.Message==EVENT_HUNT_COMPLETE ) {
-				wsprintf( text , sinLevelQusetDoc4 , HUNT_KILLS , HuntMonsterName() );
+				std::snprintf( text , Priston::Text::Capacity(text), sinLevelQusetDoc4 , HUNT_KILLS , HuntMonsterName() );
 				cMessageBox.ShowMessageEvent( text );
 			}
 			return;

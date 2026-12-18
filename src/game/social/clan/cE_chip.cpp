@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 #define CE_CHIP_CPP
 #include <windows.h>
 #include <stdio.h>
@@ -122,7 +124,7 @@ void CLANEntity_chip::Main()
 					WebDB.Suspend();
 					//wsprintf(szErrorMsg, "가입한 클랜이 없음");
 					C_menuN = CLAN_ERROR;
-					wsprintf(szErrorMsg,"%s (101)",clanszError_Msg.szMsg);
+					std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (101)",clanszError_Msg.szMsg);
 					cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 					cClanReport.InitMsg(szErrorMsg);				
 					CLAN_ERROR_ret=255;		//에러메뉴보여준후그냥끝낸다.
@@ -141,7 +143,7 @@ void CLANEntity_chip::Main()
 					WebDB.Suspend();
 					//ygy : 살려야함
 					C_menuN = CLAN_ERROR;
-					wsprintf(szErrorMsg,"%s (102)",clanszError_Msg.szMsg);
+					std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (102)",clanszError_Msg.szMsg);
 					cClanReport.InitMsg(szErrorMsg);
 					cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 					CLAN_ERROR_ret=CLAN_AllEnd;		//에러메뉴보여준후그냥끝낸다.			
@@ -154,7 +156,7 @@ void CLANEntity_chip::Main()
 					WebDB.Suspend();
 					//ygy : 살려야함
 					C_menuN = CLAN_ERROR;
-					wsprintf(szErrorMsg,"%s (103)",clanszError_Msg.szMsg);
+					std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (103)",clanszError_Msg.szMsg);
 					cClanReport.InitMsg(szErrorMsg);
 					cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 	#ifdef CLAN_DEBUG
@@ -277,7 +279,7 @@ void CLANEntity_chip::Main()
 					case 0://플래그 삽입 실패
 						WebDB.Suspend();
 						C_menuN = CLAN_ERROR;
-						wsprintf(szErrorMsg,"%s (86)",clanszError_Msg.szMsg);
+						std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (86)",clanszError_Msg.szMsg);
 						cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 						cClanReport.InitMsg(szErrorMsg);
 						C_menuN2=-1;
@@ -329,33 +331,33 @@ void CLANEntity_chip::Main()
 
 						if((strcmp(cldata.stats,"0") == 0)&&(strcmp(cldata.PFlag,"0") == 0))
 						{
-						wsprintf(szDrawMenuMsg,clanMsg6.szMsg,cldata.nLastDay);
-						strcpy(szTemp,clanMsg6.szMsg);
-						strcpy(clanMsg6.szMsg,szDrawMenuMsg);					
+						std::snprintf(szDrawMenuMsg, Priston::Text::Capacity(szDrawMenuMsg),clanMsg6.szMsg,cldata.nLastDay);
+						Priston::Text::Copy(szTemp,clanMsg6.szMsg);
+						Priston::Text::Copy(clanMsg6.szMsg,szDrawMenuMsg);					
 						CheckMsgPos(&clanMsg6,BOX_MAX_WIDTH,0);
-						strcpy(clanMsg6.szMsg,szTemp);
+						Priston::Text::Copy(clanMsg6.szMsg,szTemp);
 
 						if(cldata.bIsOneDay)
 						{
 							//strcpy(clanMsg6.szMsg,szDrawMenuMsg);
-							wsprintf(szDrawMenuMsg,clanMsg7.szMsg,cldata.nHour,cldata.nMinute);
-							strcpy(szTemp,clanMsg6.szMsg);
-							strcpy(clanMsg6.szMsg,szDrawMenuMsg);
+							std::snprintf(szDrawMenuMsg, Priston::Text::Capacity(szDrawMenuMsg),clanMsg7.szMsg,cldata.nHour,cldata.nMinute);
+							Priston::Text::Copy(szTemp,clanMsg6.szMsg);
+							Priston::Text::Copy(clanMsg6.szMsg,szDrawMenuMsg);
 							//void CheckMsgPos(CLANMSG* clanmsg);
 							CheckMsgPos(&clanMsg6,BOX_MAX_WIDTH,0);	
-							strcpy(clanMsg6.szMsg,szTemp);
+							Priston::Text::Copy(clanMsg6.szMsg,szTemp);
 						}
 						else
 						{
-							wsprintf(szDrawMenuMsg,clanMsg6.szMsg,cldata.nLastDay);
+							std::snprintf(szDrawMenuMsg, Priston::Text::Capacity(szDrawMenuMsg),clanMsg6.szMsg,cldata.nLastDay);
 
-							strcpy(szTemp,clanMsg6.szMsg);
+							Priston::Text::Copy(szTemp,clanMsg6.szMsg);
 
-							strcpy(clanMsg6.szMsg,szDrawMenuMsg);
+							Priston::Text::Copy(clanMsg6.szMsg,szDrawMenuMsg);
 							//void CheckMsgPos(CLANMSG* clanmsg);
 							CheckMsgPos(&clanMsg6,BOX_MAX_WIDTH,0);		
 
-							strcpy(clanMsg6.szMsg,szTemp);
+							Priston::Text::Copy(clanMsg6.szMsg,szTemp);
 						}		
 
 						C_menuN = CLAN_NOMAKE;	//stats가 0이면 6명이하이므로 더 모집하라는메시지보냄
@@ -366,15 +368,15 @@ void CLANEntity_chip::Main()
 					}
 					else if((strcmp(cldata.stats,"1") == 0)&&(strcmp(cldata.PFlag,"0") == 0)) //클랜 결성되고 처음 보여주는 메세지
 					{
-						strcpy(cldata.PFlag,"2");
-						strcpy(szTemp,clanMakeFinishClan.szMsg);
-						wsprintf(szDrawMenuMsg,clanMakeFinishClan.szMsg,cldata.name);
-						strcpy(clanMakeFinishClan.szMsg,szDrawMenuMsg);					
+						Priston::Text::Copy(cldata.PFlag,"2");
+						Priston::Text::Copy(szTemp,clanMakeFinishClan.szMsg);
+						std::snprintf(szDrawMenuMsg, Priston::Text::Capacity(szDrawMenuMsg),clanMakeFinishClan.szMsg,cldata.name);
+						Priston::Text::Copy(clanMakeFinishClan.szMsg,szDrawMenuMsg);					
 						//void CheckMsgPos(CLANMSG* clanmsg);
 						CheckMsgPos(&clanMakeFinishClan,BOX_MAX_WIDTH,0);
 						C_menuN = CLANCHIP_MAKE_FIRSTMESSAGE;	//stats가 0이면 6명이하이므로 더 모집하라는메시지보냄
 						menuInit(C_menuN );
-						strcpy(clanMakeFinishClan.szMsg,szTemp);
+						Priston::Text::Copy(clanMakeFinishClan.szMsg,szTemp);
 						C_menuN2=-1;
 						bPFlag = TRUE;
 						break;
@@ -390,33 +392,33 @@ void CLANEntity_chip::Main()
 					else if((strcmp(cldata.stats,"1") == 0)&&(strcmp(cldata.PFlag,"2") == 0)&&(nClanWon_Num <5))
 					{					
 
-						wsprintf(szDrawMenuMsg,clanMsg6.szMsg,cldata.nLastDay);
-						strcpy(szTemp,clanMsg6.szMsg);
-						strcpy(clanMsg6.szMsg,szDrawMenuMsg);					
+						std::snprintf(szDrawMenuMsg, Priston::Text::Capacity(szDrawMenuMsg),clanMsg6.szMsg,cldata.nLastDay);
+						Priston::Text::Copy(szTemp,clanMsg6.szMsg);
+						Priston::Text::Copy(clanMsg6.szMsg,szDrawMenuMsg);					
 						CheckMsgPos(&clanMsg6,BOX_MAX_WIDTH,0);
-						strcpy(clanMsg6.szMsg,szTemp);
+						Priston::Text::Copy(clanMsg6.szMsg,szTemp);
 
 						if(cldata.bIsOneDay)
 						{
 							//strcpy(clanMsg6.szMsg,szDrawMenuMsg);
-							wsprintf(szDrawMenuMsg,clanMsg7.szMsg,cldata.nHour,cldata.nMinute);
-							strcpy(szTemp,clanMsg6.szMsg);
-							strcpy(clanMsg6.szMsg,szDrawMenuMsg);
+							std::snprintf(szDrawMenuMsg, Priston::Text::Capacity(szDrawMenuMsg),clanMsg7.szMsg,cldata.nHour,cldata.nMinute);
+							Priston::Text::Copy(szTemp,clanMsg6.szMsg);
+							Priston::Text::Copy(clanMsg6.szMsg,szDrawMenuMsg);
 							//void CheckMsgPos(CLANMSG* clanmsg);
 							CheckMsgPos(&clanMsg6,BOX_MAX_WIDTH,0);	
-							strcpy(clanMsg6.szMsg,szTemp);
+							Priston::Text::Copy(clanMsg6.szMsg,szTemp);
 						}
 						else
 						{
-							wsprintf(szDrawMenuMsg,clanMsg6.szMsg,cldata.nLastDay);
+							std::snprintf(szDrawMenuMsg, Priston::Text::Capacity(szDrawMenuMsg),clanMsg6.szMsg,cldata.nLastDay);
 
-							strcpy(szTemp,clanMsg6.szMsg);
+							Priston::Text::Copy(szTemp,clanMsg6.szMsg);
 
-							strcpy(clanMsg6.szMsg,szDrawMenuMsg);
+							Priston::Text::Copy(clanMsg6.szMsg,szDrawMenuMsg);
 							//void CheckMsgPos(CLANMSG* clanmsg);
 							CheckMsgPos(&clanMsg6,BOX_MAX_WIDTH,0);		
 
-							strcpy(clanMsg6.szMsg,szTemp);
+							Priston::Text::Copy(clanMsg6.szMsg,szTemp);
 						}		
 
 						C_menuN = CLAN_NOMAKE;	
@@ -460,7 +462,7 @@ void CLANEntity_chip::Main()
 						if(ANSdata.getReturnValue() != -1) {		//전혀엉뚱한 답이 와서 에러가 났다.
 							WebDB.Suspend();
 							C_menuN = CLAN_ERROR;
-							wsprintf(szErrorMsg,"%s (87)",clanszError_Msg.szMsg);
+							std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (87)",clanszError_Msg.szMsg);
 							cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 							cClanReport.InitMsg(szErrorMsg);
 							C_menuN2 = -1;
@@ -491,7 +493,7 @@ void CLANEntity_chip::Main()
 					case 0://플래그 삽입 실패
 						WebDB.Suspend();
 						C_menuN = CLAN_ERROR;
-						wsprintf(szErrorMsg,"%s (88)",clanszError_Msg.szMsg);
+						std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (88)",clanszError_Msg.szMsg);
 						cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 						cClanReport.InitMsg(szErrorMsg);
 						C_menuN2=-1;
@@ -516,7 +518,7 @@ void CLANEntity_chip::Main()
 						if(ANSdata.getReturnValue() != -1) {		//전혀엉뚱한 답이 와서 에러가 났다.
 							WebDB.Suspend();
 							C_menuN = CLAN_ERROR;
-							wsprintf(szErrorMsg,"%s (89)",clanszError_Msg.szMsg);
+							std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (89)",clanszError_Msg.szMsg);
 							cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 							cClanReport.InitMsg(szErrorMsg);
 							C_menuN2 = -1;
@@ -896,7 +898,7 @@ void CLANEntity_chip::Main()
 				C_menuN2=0;
 				
 				C_menuN = CLAN_ERROR;
-				wsprintf(szErrorMsg,"%s (90)", clanszError_Msg.szMsg);
+				std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (90)", clanszError_Msg.szMsg);
 				cClanReport.InitMsg(szErrorMsg);
 				cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 				CLAN_ERROR_ret=CLAN_AllEnd;		//에러메뉴보여준후 다시 돌아갈곳.
@@ -906,7 +908,7 @@ void CLANEntity_chip::Main()
 				C_menuN2=0;
 				
 				C_menuN = CLAN_ERROR;
-				wsprintf(szErrorMsg,"%s (100)", clanszError_Msg.szMsg);
+				std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (100)", clanszError_Msg.szMsg);
 				cClanReport.InitMsg(szErrorMsg);
 				cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 				CLAN_ERROR_ret=CLAN_AllEnd;		//에러메뉴보여준후 다시 돌아갈곳.
@@ -916,7 +918,7 @@ void CLANEntity_chip::Main()
 				C_menuN2=0;
 				
 				C_menuN = CLAN_ERROR;
-				wsprintf(szErrorMsg,"%s (91)", clanszError_Msg.szMsg);
+				std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (91)", clanszError_Msg.szMsg);
 				cClanReport.InitMsg(szErrorMsg);
 				cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 				CLAN_ERROR_ret=CLAN_AllEnd;		//에러메뉴보여준후 다시 돌아갈곳.
@@ -924,7 +926,7 @@ void CLANEntity_chip::Main()
 			case 1: //부클랜칩 임명 성공				
 				WebDB.Suspend(); 
 				C_menuN2=0;
-				strcpy(cldata.SubChip,cldata.clanWon[nSavePos]);
+				Priston::Text::Copy(cldata.SubChip,cldata.clanWon[nSavePos]);
 				//C_menuN = CLANCHIP_SUBCHIP_APPOINT_FLAG;
 				C_menuN = CLANCHIP_RESUBCHIP_APPOINT_END; //부클랜칩 임명 마지막 메세지 출력
 				menuInit(C_menuN);
@@ -940,7 +942,7 @@ void CLANEntity_chip::Main()
 				C_menuN2=0;
 				
 				C_menuN = CLAN_ERROR;
-				wsprintf(szErrorMsg,"%s (92)", clanszError_Msg.szMsg);
+				std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (92)", clanszError_Msg.szMsg);
 				cClanReport.InitMsg(szErrorMsg);
 				cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 				CLAN_ERROR_ret=CLAN_AllEnd;		//에러메뉴보여준후 다시 돌아갈곳.
@@ -948,7 +950,7 @@ void CLANEntity_chip::Main()
 			case ISAO_ERR_TCP_CONNECT:
 				WebDB.Suspend();				
 				C_menuN = CLAN_ERROR;
-				wsprintf(szErrorMsg,"%s (93)", clanszError_Msg.szMsg);
+				std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (93)", clanszError_Msg.szMsg);
 				cClanReport.InitMsg(szErrorMsg);
 				cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 				
@@ -958,7 +960,7 @@ void CLANEntity_chip::Main()
 					WebDB.Suspend();
 					C_menuN2=0;					
 					C_menuN = CLAN_ERROR;
-					wsprintf(szErrorMsg,"%s (94)", clanszError_Msg.szMsg);
+					std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (94)", clanszError_Msg.szMsg);
 					cClanReport.InitMsg(szErrorMsg);
 					cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 					CLAN_ERROR_ret=CLAN_AllEnd;		//에러메뉴보여준후 다시 돌아갈곳.
@@ -987,7 +989,7 @@ void CLANEntity_chip::Main()
 				C_menuN2=0;
 				
 				C_menuN = CLAN_ERROR;
-				wsprintf(szErrorMsg,"%s (95)", clanszError_Msg.szMsg);
+				std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (95)", clanszError_Msg.szMsg);
 				cClanReport.InitMsg(szErrorMsg);
 				cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 				CLAN_ERROR_ret=CLAN_AllEnd;		//에러메뉴보여준후 다시 돌아갈곳.
@@ -997,7 +999,7 @@ void CLANEntity_chip::Main()
 				C_menuN2=0;
 				
 				C_menuN = CLAN_ERROR;
-				wsprintf(szErrorMsg,"%s (96)", clanszError_Msg.szMsg);
+				std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (96)", clanszError_Msg.szMsg);
 				cClanReport.InitMsg(szErrorMsg);
 				cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 				CLAN_ERROR_ret=CLAN_AllEnd;		//에러메뉴보여준후 다시 돌아갈곳.
@@ -1025,7 +1027,7 @@ void CLANEntity_chip::Main()
 				C_menuN2=0;
 				
 				C_menuN = CLAN_ERROR;
-				wsprintf(szErrorMsg,"%s (97)", clanszError_Msg.szMsg);
+				std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (97)", clanszError_Msg.szMsg);
 				cClanReport.InitMsg(szErrorMsg);
 				cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 				CLAN_ERROR_ret=CLAN_AllEnd;		//에러메뉴보여준후 다시 돌아갈곳.
@@ -1033,7 +1035,7 @@ void CLANEntity_chip::Main()
 			case ISAO_ERR_TCP_CONNECT:
 				WebDB.Suspend();				
 				C_menuN = CLAN_ERROR;
-				wsprintf(szErrorMsg,"%s (98)", clanszError_Msg.szMsg);
+				std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (98)", clanszError_Msg.szMsg);
 				cClanReport.InitMsg(szErrorMsg);
 				cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 				
@@ -1043,7 +1045,7 @@ void CLANEntity_chip::Main()
 					WebDB.Suspend();
 					C_menuN2=0;					
 					C_menuN = CLAN_ERROR;
-					wsprintf(szErrorMsg,"%s (99)", clanszError_Msg.szMsg);
+					std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (99)", clanszError_Msg.szMsg);
 					cClanReport.InitMsg(szErrorMsg);
 					cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 					CLAN_ERROR_ret=CLAN_AllEnd;		//에러메뉴보여준후 다시 돌아갈곳.
@@ -1152,7 +1154,7 @@ void CLANEntity_chip::Main()
 			{		
 			case 2: //클랜 마크 : 보류
 				//ygy : 살려야함				
-				wsprintf(szClanMark, "%s", cldata.ClanMark);
+				std::snprintf(szClanMark, Priston::Text::Capacity(szClanMark), "%s", cldata.ClanMark);
 				nMark = chkMark(szClanMark);
 				switch(nMark)
 				{
@@ -1240,7 +1242,7 @@ void CLANEntity_chip::Main()
 		}
 		break;
 	case CLAN_WAREHOUSE:					//창고
-		wsprintf(szErrorMsg, "창고메뉴는 준비중입니다.");
+		std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg), "창고메뉴는 준비중입니다.");
 		C_menuN = CLAN_ERROR;
 		menuInit(C_menuN);
 		CLAN_ERROR_ret=CLAN_CHIP;
@@ -1494,7 +1496,7 @@ void CLANEntity_chip::Main()
 					case 0://플래그 삽입 실패
 						WebDB.Suspend();
 						C_menuN = CLAN_ERROR;
-						wsprintf(szErrorMsg,"%s (86)",clanszError_Msg.szMsg);
+						std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (86)",clanszError_Msg.szMsg);
 						cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 						cClanReport.InitMsg(szErrorMsg);
 						C_menuN2=-1;
@@ -1547,33 +1549,33 @@ void CLANEntity_chip::Main()
 
 						if((strcmp(cldata.stats,"0") == 0)&&(strcmp(cldata.PFlag,"0") == 0))
 						{
-							wsprintf(szDrawMenuMsg,clanMsg6.szMsg,cldata.nLastDay);
-							strcpy(szTemp,clanMsg6.szMsg);
-							strcpy(clanMsg6.szMsg,szDrawMenuMsg);					
+							std::snprintf(szDrawMenuMsg, Priston::Text::Capacity(szDrawMenuMsg),clanMsg6.szMsg,cldata.nLastDay);
+							Priston::Text::Copy(szTemp,clanMsg6.szMsg);
+							Priston::Text::Copy(clanMsg6.szMsg,szDrawMenuMsg);					
 							CheckMsgPos(&clanMsg6,BOX_MAX_WIDTH,0);
-							strcpy(clanMsg6.szMsg,szTemp);
+							Priston::Text::Copy(clanMsg6.szMsg,szTemp);
 
 							if(cldata.bIsOneDay)
 							{
 								//strcpy(clanMsg6.szMsg,szDrawMenuMsg);
-								wsprintf(szDrawMenuMsg,clanMsg7.szMsg,cldata.nHour,cldata.nMinute);
-								strcpy(szTemp,clanMsg6.szMsg);
-								strcpy(clanMsg6.szMsg,szDrawMenuMsg);
+								std::snprintf(szDrawMenuMsg, Priston::Text::Capacity(szDrawMenuMsg),clanMsg7.szMsg,cldata.nHour,cldata.nMinute);
+								Priston::Text::Copy(szTemp,clanMsg6.szMsg);
+								Priston::Text::Copy(clanMsg6.szMsg,szDrawMenuMsg);
 								//void CheckMsgPos(CLANMSG* clanmsg);
 								CheckMsgPos(&clanMsg6,BOX_MAX_WIDTH,0);	
-								strcpy(clanMsg6.szMsg,szTemp);
+								Priston::Text::Copy(clanMsg6.szMsg,szTemp);
 							}
 							else
 							{
-								wsprintf(szDrawMenuMsg,clanMsg6.szMsg,cldata.nLastDay);
+								std::snprintf(szDrawMenuMsg, Priston::Text::Capacity(szDrawMenuMsg),clanMsg6.szMsg,cldata.nLastDay);
 
-								strcpy(szTemp,clanMsg6.szMsg);
+								Priston::Text::Copy(szTemp,clanMsg6.szMsg);
 
-								strcpy(clanMsg6.szMsg,szDrawMenuMsg);
+								Priston::Text::Copy(clanMsg6.szMsg,szDrawMenuMsg);
 								//void CheckMsgPos(CLANMSG* clanmsg);
 								CheckMsgPos(&clanMsg6,BOX_MAX_WIDTH,0);		
 
-								strcpy(clanMsg6.szMsg,szTemp);
+								Priston::Text::Copy(clanMsg6.szMsg,szTemp);
 							}		
 
 							C_menuN = CLAN_NOMAKE;	//stats가 0이면 6명이하이므로 더 모집하라는메시지보냄
@@ -1584,15 +1586,15 @@ void CLANEntity_chip::Main()
 					}
 					else if((strcmp(cldata.stats,"1") == 0)&&(strcmp(cldata.PFlag,"0") == 0)) //클랜 결성되고 처음 보여주는 메세지
 					{
-						strcpy(cldata.PFlag,"2");
-						strcpy(szTemp,clanMakeFinishClan.szMsg);
-						wsprintf(szDrawMenuMsg,clanMakeFinishClan.szMsg,cldata.name);
-						strcpy(clanMakeFinishClan.szMsg,szDrawMenuMsg);					
+						Priston::Text::Copy(cldata.PFlag,"2");
+						Priston::Text::Copy(szTemp,clanMakeFinishClan.szMsg);
+						std::snprintf(szDrawMenuMsg, Priston::Text::Capacity(szDrawMenuMsg),clanMakeFinishClan.szMsg,cldata.name);
+						Priston::Text::Copy(clanMakeFinishClan.szMsg,szDrawMenuMsg);					
 						//void CheckMsgPos(CLANMSG* clanmsg);
 						CheckMsgPos(&clanMakeFinishClan,BOX_MAX_WIDTH,0);
 						C_menuN = CLANCHIP_MAKE_FIRSTMESSAGE;	//stats가 0이면 6명이하이므로 더 모집하라는메시지보냄
 						menuInit(C_menuN );
-						strcpy(clanMakeFinishClan.szMsg,szTemp);
+						Priston::Text::Copy(clanMakeFinishClan.szMsg,szTemp);
 						C_menuN2=-1;
 						bPFlag = TRUE;
 						break;
@@ -1608,33 +1610,33 @@ void CLANEntity_chip::Main()
 					else if((strcmp(cldata.stats,"1") == 0)&&(strcmp(cldata.PFlag,"2") == 0)&&(nClanWon_Num <5))
 					{					
 
-						wsprintf(szDrawMenuMsg,clanMsg6.szMsg,cldata.nLastDay);
-						strcpy(szTemp,clanMsg6.szMsg);
-						strcpy(clanMsg6.szMsg,szDrawMenuMsg);					
+						std::snprintf(szDrawMenuMsg, Priston::Text::Capacity(szDrawMenuMsg),clanMsg6.szMsg,cldata.nLastDay);
+						Priston::Text::Copy(szTemp,clanMsg6.szMsg);
+						Priston::Text::Copy(clanMsg6.szMsg,szDrawMenuMsg);					
 						CheckMsgPos(&clanMsg6,BOX_MAX_WIDTH,0);
-						strcpy(clanMsg6.szMsg,szTemp);
+						Priston::Text::Copy(clanMsg6.szMsg,szTemp);
 
 						if(cldata.bIsOneDay)
 						{
 							//strcpy(clanMsg6.szMsg,szDrawMenuMsg);
-							wsprintf(szDrawMenuMsg,clanMsg7.szMsg,cldata.nHour,cldata.nMinute);
-							strcpy(szTemp,clanMsg6.szMsg);
-							strcpy(clanMsg6.szMsg,szDrawMenuMsg);
+							std::snprintf(szDrawMenuMsg, Priston::Text::Capacity(szDrawMenuMsg),clanMsg7.szMsg,cldata.nHour,cldata.nMinute);
+							Priston::Text::Copy(szTemp,clanMsg6.szMsg);
+							Priston::Text::Copy(clanMsg6.szMsg,szDrawMenuMsg);
 							//void CheckMsgPos(CLANMSG* clanmsg);
 							CheckMsgPos(&clanMsg6,BOX_MAX_WIDTH,0);	
-							strcpy(clanMsg6.szMsg,szTemp);
+							Priston::Text::Copy(clanMsg6.szMsg,szTemp);
 						}
 						else
 						{
-							wsprintf(szDrawMenuMsg,clanMsg6.szMsg,cldata.nLastDay);
+							std::snprintf(szDrawMenuMsg, Priston::Text::Capacity(szDrawMenuMsg),clanMsg6.szMsg,cldata.nLastDay);
 
-							strcpy(szTemp,clanMsg6.szMsg);
+							Priston::Text::Copy(szTemp,clanMsg6.szMsg);
 
-							strcpy(clanMsg6.szMsg,szDrawMenuMsg);
+							Priston::Text::Copy(clanMsg6.szMsg,szDrawMenuMsg);
 							//void CheckMsgPos(CLANMSG* clanmsg);
 							CheckMsgPos(&clanMsg6,BOX_MAX_WIDTH,0);		
 
-							strcpy(clanMsg6.szMsg,szTemp);
+							Priston::Text::Copy(clanMsg6.szMsg,szTemp);
 						}		
 
 						C_menuN = CLAN_NOMAKE;	
@@ -1679,7 +1681,7 @@ void CLANEntity_chip::Main()
 						if(ANSdata.getReturnValue() != -1) {		//전혀엉뚱한 답이 와서 에러가 났다.
 							WebDB.Suspend();
 							C_menuN = CLAN_ERROR;
-							wsprintf(szErrorMsg,"%s (87)",clanszError_Msg.szMsg);
+							std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (87)",clanszError_Msg.szMsg);
 							cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 							cClanReport.InitMsg(szErrorMsg);
 							C_menuN2 = -1;
@@ -1712,7 +1714,7 @@ void CLANEntity_chip::Main()
 					case 0://플래그 삽입 실패
 						WebDB.Suspend();
 						C_menuN = CLAN_ERROR;
-						wsprintf(szErrorMsg,"%s (88)",clanszError_Msg.szMsg);
+						std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (88)",clanszError_Msg.szMsg);
 						cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 						cClanReport.InitMsg(szErrorMsg);
 						C_menuN2=-1;
@@ -1737,7 +1739,7 @@ void CLANEntity_chip::Main()
 						if(ANSdata.getReturnValue() != -1) {		//전혀엉뚱한 답이 와서 에러가 났다.
 							WebDB.Suspend();
 							C_menuN = CLAN_ERROR;
-							wsprintf(szErrorMsg,"%s (89)",clanszError_Msg.szMsg);
+							std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (89)",clanszError_Msg.szMsg);
 							cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 							cClanReport.InitMsg(szErrorMsg);
 							C_menuN2 = -1;
@@ -1780,7 +1782,7 @@ void CLANEntity_chip::Main()
 				C_menuN2=0;
 				
 				C_menuN = CLAN_ERROR;
-				wsprintf(szErrorMsg,"%s (83)", clanszError_Msg.szMsg);
+				std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (83)", clanszError_Msg.szMsg);
 				cClanReport.InitMsg(szErrorMsg);
 				cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 				CLAN_ERROR_ret=CLAN_AllEnd;		//에러메뉴보여준후 다시 돌아갈곳.
@@ -1790,7 +1792,7 @@ void CLANEntity_chip::Main()
 				C_menuN2=0;
 				
 				C_menuN = CLAN_ERROR;
-				wsprintf(szErrorMsg,"%s (82)", clanszError_Msg.szMsg);
+				std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (82)", clanszError_Msg.szMsg);
 				cClanReport.InitMsg(szErrorMsg);
 				cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 				CLAN_ERROR_ret=CLAN_AllEnd;		//에러메뉴보여준후 다시 돌아갈곳.
@@ -1810,7 +1812,7 @@ void CLANEntity_chip::Main()
 				WebDB.Suspend(); 
 				C_menuN2=0;
 				C_menuN = CLAN_ERROR;
-				wsprintf(szErrorMsg,"%s (80)", clanszError_Msg.szMsg);
+				std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (80)", clanszError_Msg.szMsg);
 				cClanReport.InitMsg(szErrorMsg);
 				cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 				CLAN_ERROR_ret=CLAN_AllEnd;		//에러메뉴보여준후 다시 돌아갈곳.
@@ -1833,7 +1835,7 @@ void CLANEntity_chip::Main()
 				C_menuN2=0;
 				
 				C_menuN = CLAN_ERROR;
-				wsprintf(szErrorMsg,"%s (76)", clanszError_Msg.szMsg);
+				std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (76)", clanszError_Msg.szMsg);
 				cClanReport.InitMsg(szErrorMsg);
 				cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 				CLAN_ERROR_ret=CLAN_AllEnd;		//에러메뉴보여준후 다시 돌아갈곳.
@@ -1841,7 +1843,7 @@ void CLANEntity_chip::Main()
 			case ISAO_ERR_TCP_CONNECT:
 				WebDB.Suspend();				
 				C_menuN = CLAN_ERROR;
-				wsprintf(szErrorMsg,"%s (77)", clanszError_Msg.szMsg);
+				std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (77)", clanszError_Msg.szMsg);
 				cClanReport.InitMsg(szErrorMsg);
 				cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 				
@@ -1851,7 +1853,7 @@ void CLANEntity_chip::Main()
 					WebDB.Suspend();
 					C_menuN2=0;					
 					C_menuN = CLAN_ERROR;
-					wsprintf(szErrorMsg,"%s (78)", clanszError_Msg.szMsg);
+					std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (78)", clanszError_Msg.szMsg);
 					cClanReport.InitMsg(szErrorMsg);
 					cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 					CLAN_ERROR_ret=CLAN_AllEnd;		//에러메뉴보여준후 다시 돌아갈곳.
@@ -2170,7 +2172,7 @@ void CLANEntity_chip::Main()
 				WebDB.Suspend(); //웹db 중지
 				//ygy : 에러 메세지 살려야함
 				C_menuN = CLAN_ERROR;
-				wsprintf(szErrorMsg,"%s (12)",clanszError_Msg.szMsg);
+				std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (12)",clanszError_Msg.szMsg);
 				cClanReport.InitMsg(szErrorMsg);
 				cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 				CLAN_ERROR_ret=255;		//에러메뉴보여준후그냥끝낸다.
@@ -2197,7 +2199,7 @@ void CLANEntity_chip::Main()
 				WebDB.Suspend(); //웹db 중지
 				//wsprintf(szErrorMsg, "클랜이 존재하지 않거나 클랜 장이 아닌경우 또는 클랜원이 아닌경우.");
 				C_menuN = CLAN_ERROR;
-				wsprintf(szErrorMsg,"%s (13)",clanszError_Msg.szMsg);
+				std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (13)",clanszError_Msg.szMsg);
 				cClanReport.InitMsg(szErrorMsg);
 				cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 				//menuInit(C_menuN);
@@ -2213,7 +2215,7 @@ void CLANEntity_chip::Main()
 				//ygy : 에러 메세지 살려야함
 				//wsprintf(szErrorMsg, sz100Error);
 				C_menuN = CLAN_ERROR;
-				wsprintf(szErrorMsg,"%s (14)",clanszError_Msg.szMsg);
+				std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (14)",clanszError_Msg.szMsg);
 				cClanReport.InitMsg(szErrorMsg);
 				cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 				//menuInit(C_menuN);
@@ -2226,7 +2228,7 @@ void CLANEntity_chip::Main()
 			case ISAO_ERR_TCP_CONNECT:
 				WebDB.Suspend();
 				//ygy : 에러 메세지 살려야함
-				wsprintf(szErrorMsg,"%s (15)",clanszError_Msg.szMsg);
+				std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (15)",clanszError_Msg.szMsg);
 				C_menuN = CLAN_ERROR;
 				cClanReport.InitMsg(szErrorMsg);
 				cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
@@ -2242,7 +2244,7 @@ void CLANEntity_chip::Main()
 
 					//ygy : 살려야함
 					C_menuN = CLAN_ERROR;
-					wsprintf(szErrorMsg,"%s (16)",clanszError_Msg.szMsg);
+					std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (16)",clanszError_Msg.szMsg);
 					cClanReport.InitMsg(szErrorMsg);
 					cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 					CLAN_ERROR_ret=255;		//에러메뉴보여준후그냥끝낸다.
@@ -2351,13 +2353,13 @@ void CLANEntity_chip::Main()
 				ZeroMemory(szRemoveClanWon,sizeof(szRemoveClanWon));
 				for(i=0; i<nClanWon_Num; i++) {
 					if(banisF[i] ) {					
-						wsprintf(banisBuf1, "clwon%d=%s", banisCnt, cldata.clanWon[i]);
+						std::snprintf(banisBuf1, Priston::Text::Capacity(banisBuf1), "clwon%d=%s", banisCnt, cldata.clanWon[i]);
 
 						if(banisCnt==1) {
-							wsprintf(banisBuf2, "%s", banisBuf1);
+							std::snprintf(banisBuf2, Priston::Text::Capacity(banisBuf2), "%s", banisBuf1);
 						}
 						else {
-							wsprintf(banisBuf2, "%s&%s", szRemoveClanWon, banisBuf1);
+							std::snprintf(banisBuf2, Priston::Text::Capacity(banisBuf2), "%s&%s", szRemoveClanWon, banisBuf1);
 						}
 						memcpy(szRemoveClanWon,banisBuf2, strlen(banisBuf2)+1);
 						banisCnt++;
@@ -2435,7 +2437,7 @@ void CLANEntity_chip::Main()
 				WebDB.Suspend(); //웹db 중지
 				//ygy : 에러 메세지 살려야함
 				C_menuN = CLAN_ERROR;
-				wsprintf(szErrorMsg,"%s (17)",clanszError_Msg.szMsg);
+				std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (17)",clanszError_Msg.szMsg);
 				cClanReport.InitMsg(szErrorMsg);				
 				cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 				//menuInit(C_menuN);
@@ -2469,7 +2471,7 @@ void CLANEntity_chip::Main()
 				WebDB.Suspend(); //웹db 중지
 				//wsprintf(szErrorMsg, "클랜이 존재하지 않거나 클랜 장이 아닌경우 또는 클랜원이 아닌경우.");
 				C_menuN = CLAN_ERROR;
-				wsprintf(szErrorMsg,"%s (18)",clanszError_Msg.szMsg);
+				std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (18)",clanszError_Msg.szMsg);
 				cClanReport.InitMsg(szErrorMsg);
 				cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 				
@@ -2486,7 +2488,7 @@ void CLANEntity_chip::Main()
 				WebDB.Suspend(); //웹db 중지
 				//ygy : 살려야함
 				C_menuN = CLAN_ERROR;
-				wsprintf(szErrorMsg,"%s (19)",clanszError_Msg.szMsg);
+				std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (19)",clanszError_Msg.szMsg);
 				cClanReport.InitMsg(szErrorMsg);
 				cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 				CLAN_ERROR_ret=255;		//에러메뉴보여준후그냥끝낸다.
@@ -2500,7 +2502,7 @@ void CLANEntity_chip::Main()
 				WebDB.Suspend();
 				//ygy : 에러 메세지 살려야함
 				C_menuN = CLAN_ERROR;
-				wsprintf(szErrorMsg,"%s (20)",clanszError_Msg.szMsg);
+				std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (20)",clanszError_Msg.szMsg);
 				cClanReport.InitMsg(szErrorMsg);
 				cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 #ifdef CLAN_DEBUG
@@ -2514,7 +2516,7 @@ void CLANEntity_chip::Main()
 					WebDB.Suspend();
 					//ygy : 살려야함
 					C_menuN = CLAN_ERROR;
-					wsprintf(szErrorMsg,"%s (21)",clanszError_Msg.szMsg);
+					std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (21)",clanszError_Msg.szMsg);
 					cClanReport.InitMsg(szErrorMsg);
 					cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 					CLAN_ERROR_ret=255;		//에러메뉴보여준후그냥끝낸다.
@@ -2647,11 +2649,11 @@ void CLANEntity_chip::Main()
 			case 0:			//해체하기 실행(위쪽에서 실행됨)				
 				if(strcmp(cldata.stats,"0") == 0){
 					//ygy : 살려야함
-					wsprintf(szReconfReleaseMsg,clanNoRecordReleaseMsg.szMsg);
+					std::snprintf(szReconfReleaseMsg, Priston::Text::Capacity(szReconfReleaseMsg),clanNoRecordReleaseMsg.szMsg);
 				}
 				else{
 					//ygy : 살려야함
-					wsprintf(szReconfReleaseMsg,clanszReConfReleaseMsg.szMsg);
+					std::snprintf(szReconfReleaseMsg, Priston::Text::Capacity(szReconfReleaseMsg),clanszReConfReleaseMsg.szMsg);
 				
 				}
 				C_menuN = CLAN_RECONF_RELEASE;
@@ -2689,7 +2691,7 @@ void CLANEntity_chip::Main()
 				WebDB.Suspend();
 				//ygy : 에러 메세지 살려야함
 				C_menuN = CLAN_ERROR;
-				wsprintf(szErrorMsg,"%s (22)",clanszError_Msg.szMsg);
+				std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (22)",clanszError_Msg.szMsg);
 				cClanReport.InitMsg(szErrorMsg);
 				cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 				CLAN_ERROR_ret=255;	
@@ -2754,7 +2756,7 @@ void CLANEntity_chip::Main()
 				//ygy : 살려야함
 				//wsprintf(szErrorMsg, szReleseError);
 				C_menuN = CLAN_ERROR;
-				wsprintf(szErrorMsg,"%s (23)",clanszError_Msg.szMsg);
+				std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (23)",clanszError_Msg.szMsg);
 				cClanReport.InitMsg(szErrorMsg);
 				cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 				CLAN_ERROR_ret=255;	
@@ -2766,7 +2768,7 @@ void CLANEntity_chip::Main()
 				WebDB.Suspend();
 				//ygy : 살려야함
 				C_menuN = CLAN_ERROR;
-				wsprintf(szErrorMsg,"%s (24)",clanszError_Msg.szMsg);
+				std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (24)",clanszError_Msg.szMsg);
 				cClanReport.InitMsg(szErrorMsg);
 				cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 				CLAN_ERROR_ret=255;	
@@ -2778,7 +2780,7 @@ void CLANEntity_chip::Main()
 				WebDB.Suspend();
 				//ygy : 살려야함
 				C_menuN = CLAN_ERROR;
-				wsprintf(szErrorMsg,"%s (25)",clanszError_Msg.szMsg);
+				std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (25)",clanszError_Msg.szMsg);
 				cClanReport.InitMsg(szErrorMsg);
 				cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 #ifdef CLAN_DEBUG
@@ -2791,7 +2793,7 @@ void CLANEntity_chip::Main()
 					WebDB.Suspend();
 					//ygy : 살려야함
 					C_menuN = CLAN_ERROR;
-					wsprintf(szErrorMsg,"%s (26)",clanszError_Msg.szMsg);
+					std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (26)",clanszError_Msg.szMsg);
 					cClanReport.InitMsg(szErrorMsg);
 					cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 					CLAN_ERROR_ret=255;		//에러메뉴보여준후그냥끝낸다.
@@ -3001,7 +3003,7 @@ void CLANEntity_chip::Main()
 					case 0://플래그 삽입 실패
 						WebDB.Suspend();
 						C_menuN = CLAN_ERROR;
-						wsprintf(szErrorMsg,"%s (27)",clanszError_Msg);
+						std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (27)",clanszError_Msg.szMsg);
 						cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 						cClanReport.InitMsg(szErrorMsg);
 						C_menuN2=-1;
@@ -3042,7 +3044,7 @@ void CLANEntity_chip::Main()
 						if(ANSdata.getReturnValue() != -1) {		//전혀엉뚱한 답이 와서 에러가 났다.
 							WebDB.Suspend();
 							C_menuN = CLAN_ERROR;
-							wsprintf(szErrorMsg,"%s (28)",clanszError_Msg.szMsg);
+							std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (28)",clanszError_Msg.szMsg);
 							cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 							cClanReport.InitMsg(szErrorMsg);
 							C_menuN2=-1;
@@ -3073,7 +3075,7 @@ void CLANEntity_chip::Main()
 					case 0://플래그 삽입 실패
 						WebDB.Suspend();
 						C_menuN = CLAN_ERROR;
-						wsprintf(szErrorMsg,"%s (29)",clanszError_Msg.szMsg);
+						std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (29)",clanszError_Msg.szMsg);
 						cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 						cClanReport.InitMsg(szErrorMsg);
 						C_menuN2=-1;
@@ -3097,7 +3099,7 @@ void CLANEntity_chip::Main()
 						if(ANSdata.getReturnValue() != -1) {		//전혀엉뚱한 답이 와서 에러가 났다.
 							WebDB.Suspend();
 							C_menuN = CLAN_ERROR;
-							wsprintf(szErrorMsg,"%s (30)",clanszError_Msg.szMsg);
+							std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (30)",clanszError_Msg.szMsg);
 							cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 							cClanReport.InitMsg(szErrorMsg);
 							C_menuN2 = -1;
@@ -3244,7 +3246,7 @@ void CLANEntity_chip::Main()
 				WebDB.Suspend();
 				//wsprintf(szErrorMsg, "가입한 클랜이 없음");
 				C_menuN = CLAN_ERROR;
-				wsprintf(szErrorMsg,"%s (31)",clanszError_Msg.szMsg);
+				std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (31)",clanszError_Msg.szMsg);
 				cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 				cClanReport.InitMsg(szErrorMsg);				
 				CLAN_ERROR_ret=255;		//에러메뉴보여준후그냥끝낸다.
@@ -3376,33 +3378,33 @@ void CLANEntity_chip::Main()
 				//ygy : 플래그 관련 메세지 살릴것
 				if((strcmp(cldata.stats,"0") == 0)&&(strcmp(cldata.PFlag,"0") == 0))
 				{
-					wsprintf(szDrawMenuMsg,clanMsg6.szMsg,cldata.nLastDay);
-					strcpy(szTemp,clanMsg6.szMsg);
-					strcpy(clanMsg6.szMsg,szDrawMenuMsg);					
+					std::snprintf(szDrawMenuMsg, Priston::Text::Capacity(szDrawMenuMsg),clanMsg6.szMsg,cldata.nLastDay);
+					Priston::Text::Copy(szTemp,clanMsg6.szMsg);
+					Priston::Text::Copy(clanMsg6.szMsg,szDrawMenuMsg);					
 					CheckMsgPos(&clanMsg6,BOX_MAX_WIDTH,0);
-					strcpy(clanMsg6.szMsg,szTemp);
+					Priston::Text::Copy(clanMsg6.szMsg,szTemp);
 
 					if(cldata.bIsOneDay)
 					{
 						//strcpy(clanMsg6.szMsg,szDrawMenuMsg);
-						wsprintf(szDrawMenuMsg,clanMsg7.szMsg,cldata.nHour,cldata.nMinute);
-						strcpy(szTemp,clanMsg6.szMsg);
-						strcpy(clanMsg6.szMsg,szDrawMenuMsg);
+						std::snprintf(szDrawMenuMsg, Priston::Text::Capacity(szDrawMenuMsg),clanMsg7.szMsg,cldata.nHour,cldata.nMinute);
+						Priston::Text::Copy(szTemp,clanMsg6.szMsg);
+						Priston::Text::Copy(clanMsg6.szMsg,szDrawMenuMsg);
 						//void CheckMsgPos(CLANMSG* clanmsg);
 						CheckMsgPos(&clanMsg6,BOX_MAX_WIDTH,0);	
-						strcpy(clanMsg6.szMsg,szTemp);
+						Priston::Text::Copy(clanMsg6.szMsg,szTemp);
 					}
 					else
 					{
-						wsprintf(szDrawMenuMsg,clanMsg6.szMsg,cldata.nLastDay);
+						std::snprintf(szDrawMenuMsg, Priston::Text::Capacity(szDrawMenuMsg),clanMsg6.szMsg,cldata.nLastDay);
 
-						strcpy(szTemp,clanMsg6.szMsg);
+						Priston::Text::Copy(szTemp,clanMsg6.szMsg);
 
-						strcpy(clanMsg6.szMsg,szDrawMenuMsg);
+						Priston::Text::Copy(clanMsg6.szMsg,szDrawMenuMsg);
 						//void CheckMsgPos(CLANMSG* clanmsg);
 						CheckMsgPos(&clanMsg6,BOX_MAX_WIDTH,0);		
 
-						strcpy(clanMsg6.szMsg,szTemp);
+						Priston::Text::Copy(clanMsg6.szMsg,szTemp);
 					}		
 
 					C_menuN = CLAN_NOMAKE;	//stats가 0이면 6명이하이므로 더 모집하라는메시지보냄
@@ -3413,15 +3415,15 @@ void CLANEntity_chip::Main()
 				}
 				else if((strcmp(cldata.stats,"1") == 0)&&(strcmp(cldata.PFlag,"0") == 0)) //클랜 결성되고 처음 보여주는 메세지
 				{
-					strcpy(cldata.PFlag,"2");
-					strcpy(szTemp,clanMakeFinishClan.szMsg);
-					wsprintf(szDrawMenuMsg,clanMakeFinishClan.szMsg,cldata.name);
-					strcpy(clanMakeFinishClan.szMsg,szDrawMenuMsg);					
+					Priston::Text::Copy(cldata.PFlag,"2");
+					Priston::Text::Copy(szTemp,clanMakeFinishClan.szMsg);
+					std::snprintf(szDrawMenuMsg, Priston::Text::Capacity(szDrawMenuMsg),clanMakeFinishClan.szMsg,cldata.name);
+					Priston::Text::Copy(clanMakeFinishClan.szMsg,szDrawMenuMsg);					
 					//void CheckMsgPos(CLANMSG* clanmsg);
 					CheckMsgPos(&clanMakeFinishClan,BOX_MAX_WIDTH,0);
 					C_menuN = CLANCHIP_MAKE_FIRSTMESSAGE;	//stats가 0이면 6명이하이므로 더 모집하라는메시지보냄
 					menuInit(C_menuN );
-					strcpy(clanMakeFinishClan.szMsg,szTemp);
+					Priston::Text::Copy(clanMakeFinishClan.szMsg,szTemp);
 					C_menuN2=-1;
 					bPFlag = TRUE;
 					break;
@@ -3437,33 +3439,33 @@ void CLANEntity_chip::Main()
 				else if((strcmp(cldata.stats,"1") == 0)&&(strcmp(cldata.PFlag,"2") == 0)&&(nClanWon_Num <5))
 				{					
 
-					wsprintf(szDrawMenuMsg,clanMsg6.szMsg,cldata.nLastDay);
-					strcpy(szTemp,clanMsg6.szMsg);
-					strcpy(clanMsg6.szMsg,szDrawMenuMsg);					
+					std::snprintf(szDrawMenuMsg, Priston::Text::Capacity(szDrawMenuMsg),clanMsg6.szMsg,cldata.nLastDay);
+					Priston::Text::Copy(szTemp,clanMsg6.szMsg);
+					Priston::Text::Copy(clanMsg6.szMsg,szDrawMenuMsg);					
 					CheckMsgPos(&clanMsg6,BOX_MAX_WIDTH,0);
-					strcpy(clanMsg6.szMsg,szTemp);
+					Priston::Text::Copy(clanMsg6.szMsg,szTemp);
 
 					if(cldata.bIsOneDay)
 					{
 						//strcpy(clanMsg6.szMsg,szDrawMenuMsg);
-						wsprintf(szDrawMenuMsg,clanMsg7.szMsg,cldata.nHour,cldata.nMinute);
-						strcpy(szTemp,clanMsg6.szMsg);
-						strcpy(clanMsg6.szMsg,szDrawMenuMsg);
+						std::snprintf(szDrawMenuMsg, Priston::Text::Capacity(szDrawMenuMsg),clanMsg7.szMsg,cldata.nHour,cldata.nMinute);
+						Priston::Text::Copy(szTemp,clanMsg6.szMsg);
+						Priston::Text::Copy(clanMsg6.szMsg,szDrawMenuMsg);
 						//void CheckMsgPos(CLANMSG* clanmsg);
 						CheckMsgPos(&clanMsg6,BOX_MAX_WIDTH,0);	
-						strcpy(clanMsg6.szMsg,szTemp);
+						Priston::Text::Copy(clanMsg6.szMsg,szTemp);
 					}
 					else
 					{
-						wsprintf(szDrawMenuMsg,clanMsg6.szMsg,cldata.nLastDay);
+						std::snprintf(szDrawMenuMsg, Priston::Text::Capacity(szDrawMenuMsg),clanMsg6.szMsg,cldata.nLastDay);
 
-						strcpy(szTemp,clanMsg6.szMsg);
+						Priston::Text::Copy(szTemp,clanMsg6.szMsg);
 
-						strcpy(clanMsg6.szMsg,szDrawMenuMsg);
+						Priston::Text::Copy(clanMsg6.szMsg,szDrawMenuMsg);
 						//void CheckMsgPos(CLANMSG* clanmsg);
 						CheckMsgPos(&clanMsg6,BOX_MAX_WIDTH,0);		
 
-						strcpy(clanMsg6.szMsg,szTemp);
+						Priston::Text::Copy(clanMsg6.szMsg,szTemp);
 					}		
 
 					C_menuN = CLAN_NOMAKE;	
@@ -3501,7 +3503,7 @@ void CLANEntity_chip::Main()
 				WebDB.Suspend();
 				//ygy : 살려야함
 				C_menuN = CLAN_ERROR;
-				wsprintf(szErrorMsg,"%s (32)",clanszError_Msg.szMsg);
+				std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (32)",clanszError_Msg.szMsg);
 				cClanReport.InitMsg(szErrorMsg);
 				cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 				CLAN_ERROR_ret=CLAN_AllEnd;		//에러메뉴보여준후그냥끝낸다.			
@@ -3514,7 +3516,7 @@ void CLANEntity_chip::Main()
 				WebDB.Suspend();
 				//ygy : 살려야함
 				C_menuN = CLAN_ERROR;
-				wsprintf(szErrorMsg,"%s (33)",clanszError_Msg.szMsg);
+				std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (33)",clanszError_Msg.szMsg);
 				cClanReport.InitMsg(szErrorMsg);
 				cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 #ifdef CLAN_DEBUG
@@ -6096,7 +6098,7 @@ BOOL CLANEntity_chip::CheckMark(char* filename)
 	char szTemp[50];
 	memset(szTemp,0,sizeof(char)*50);
 		
-	wsprintf(szTemp,"image\\clanDATA\\%s.bmp",filename);
+	std::snprintf(szTemp, Priston::Text::Capacity(szTemp),"image\\clanDATA\\%s.bmp",filename);
 	hFind = FindFirstFile(szTemp,&wfd);
 	
 	if(hFind == INVALID_HANDLE_VALUE )
@@ -6113,7 +6115,7 @@ BOOL CLANEntity_chip::SearchMarkClient(char *clanName)
 	char szTemp[50];
 	memset(szTemp,0,sizeof(char)*50);	
 	
-	wsprintf(szTemp,"image\\clanDATA\\%s.bmp",clanName);
+	std::snprintf(szTemp, Priston::Text::Capacity(szTemp),"image\\clanDATA\\%s.bmp",clanName);
 	hFind = FindFirstFile(szTemp,&wfd);
 	
 	if(hFind == INVALID_HANDLE_VALUE )
@@ -6142,7 +6144,7 @@ BOOL CLANEntity_chip::SearchMarkServer(char *clanName)
 	char szTemp[50];
 	memset(szTemp,0,sizeof(char)*50);	
 	
-	wsprintf(szTemp,"image\\clanDATA\\%s.bmp",clanName);
+	std::snprintf(szTemp, Priston::Text::Capacity(szTemp),"image\\clanDATA\\%s.bmp",clanName);
 	hFind = FindFirstFile(szTemp,&wfd);
 	
 	if(hFind == INVALID_HANDLE_VALUE )
@@ -6207,11 +6209,11 @@ void CLANEntity_chip::Draw()
 		
 		if(cldata.SubChip[0] ==0)
 		{
-			wsprintf(szDrawMenuMsg,SubChipAppointEnd.szMsg,cldata.OldSubChip);
+			std::snprintf(szDrawMenuMsg, Priston::Text::Capacity(szDrawMenuMsg),SubChipAppointEnd.szMsg,cldata.OldSubChip);
 		}
 		else
 		{
-			wsprintf(szDrawMenuMsg,SubChipAppointEnd.szMsg,cldata.SubChip);
+			std::snprintf(szDrawMenuMsg, Priston::Text::Capacity(szDrawMenuMsg),SubChipAppointEnd.szMsg,cldata.SubChip);
 		}
 		Draw_C_Text(szDrawMenuMsg, menuPos[1].left, menuPos[1].top);				
 		break;
@@ -6220,7 +6222,7 @@ void CLANEntity_chip::Draw()
 		if(menuMouseOver[0]>0) DrawSprite(menuPos[0].left,menuPos[0].top, hOk_Yellow,  0, 0, 32, 16, 1);
 		else	DrawSprite(menuPos[0].left,menuPos[0].top, hOk_Gray,  0, 0, 32, 16, 1);
 		
-		wsprintf(szDrawMenuMsg,SubChipReleaseEnd.szMsg,cldata.OldSubChip);
+		std::snprintf(szDrawMenuMsg, Priston::Text::Capacity(szDrawMenuMsg),SubChipReleaseEnd.szMsg,cldata.OldSubChip);
 		Draw_C_Text(szDrawMenuMsg, menuPos[1].left, menuPos[1].top);		
 		break;
 		
@@ -6318,13 +6320,13 @@ void CLANEntity_chip::Draw()
 			{	
 				if(strcmp(cldata.clanWon[i+nScl_Bar],cldata.SubChip) == 0)
 				{
-					strcpy(szClanWon,cldata.clanWon[i+nScl_Bar]);
+					Priston::Text::Copy(szClanWon,cldata.clanWon[i+nScl_Bar]);
 					Draw_C_Text2(szClanWon, menuPos[nIconCount].left+30,menuPos[nIconCount].top);
 				}
 				else
 				{
 					ZeroMemory(szClanWon,sizeof(szClanWon) );
-					strcpy(szClanWon,cldata.clanWon[i+nScl_Bar]);
+					Priston::Text::Copy(szClanWon,cldata.clanWon[i+nScl_Bar]);
 					Draw_C_Text(szClanWon, menuPos[nIconCount].left+30, menuPos[nIconCount].top);
 				}
 				nIconCount+=1;
@@ -6346,7 +6348,7 @@ void CLANEntity_chip::Draw()
 							(float)240, 10.0f,
 							0.0f,0.0f,0.0f,0.0f,0.0f,0.0f,255);    
 		renderDevice.EndScene();
-		wsprintf(szDrawMenuMsg,SubChipAppoint.szMsg,cldata.clanWon[nSavePos]);		
+		std::snprintf(szDrawMenuMsg, Priston::Text::Capacity(szDrawMenuMsg),SubChipAppoint.szMsg,cldata.clanWon[nSavePos]);		
 		Draw_C_Text(szDrawMenuMsg, menuPos[2].left, menuPos[2].top);
 		
 		break;
@@ -6357,7 +6359,7 @@ void CLANEntity_chip::Draw()
 		else	DrawSprite(menuPos[0].left,menuPos[0].top, hOk_Gray,  0, 0, 32, 16, 1);
 		
 		//wsprintf(szDrawMenuMsg,LeaveClanMessage.szMsg,cldata.OldChipChaName,cldata.ClanZang_Name);
-		wsprintf(szDrawMenuMsg,SubChipAppointEnd.szMsg,cldata.clanWon[nSavePos]);
+		std::snprintf(szDrawMenuMsg, Priston::Text::Capacity(szDrawMenuMsg),SubChipAppointEnd.szMsg,cldata.clanWon[nSavePos]);
 		Draw_C_Text(szDrawMenuMsg, menuPos[1].left, menuPos[1].top);		
 		break;
 	case CLANCHIP_RELEASESUBCHIP:			//부 클랜칩해임 재확인
@@ -6374,7 +6376,7 @@ void CLANEntity_chip::Draw()
 							(float)240, 10.0f,
 							0.0f,0.0f,0.0f,0.0f,0.0f,0.0f,255);    
 		renderDevice.EndScene();
-		wsprintf(szDrawMenuMsg,SubChipRelease.szMsg,cldata.SubChip);//clanWon[nSavePos]);
+		std::snprintf(szDrawMenuMsg, Priston::Text::Capacity(szDrawMenuMsg),SubChipRelease.szMsg,cldata.SubChip);//clanWon[nSavePos]);
 		Draw_C_Text(szDrawMenuMsg, menuPos[2].left, menuPos[2].top);
 		
 		break;
@@ -6384,7 +6386,7 @@ void CLANEntity_chip::Draw()
 		else	DrawSprite(menuPos[0].left,menuPos[0].top, hOk_Gray,  0, 0, 32, 16, 1);
 		
 		
-		wsprintf(szDrawMenuMsg,SubChipReleaseEnd.szMsg,cldata.SubChip);//cldata.clanWon[nSavePos]);
+		std::snprintf(szDrawMenuMsg, Priston::Text::Capacity(szDrawMenuMsg),SubChipReleaseEnd.szMsg,cldata.SubChip);//cldata.clanWon[nSavePos]);
 		Draw_C_Text(szDrawMenuMsg, menuPos[1].left, menuPos[1].top);		
 		break;
 
@@ -6540,7 +6542,7 @@ void CLANEntity_chip::Draw()
 		if(menuMouseOver[1]>0)	DrawSprite(menuPos[1].left,menuPos[1].top, hNo_Yellow,  0, 0, 32, 16, 1);
 		else					DrawSprite(menuPos[1].left,menuPos[1].top, hNo_Gray,  0, 0, 32, 16, 1);
 
-		wsprintf(szDrawMenuMsg,LeaveClanReConfirm.szMsg,cldata.clanWon[nSavePos]);
+		std::snprintf(szDrawMenuMsg, Priston::Text::Capacity(szDrawMenuMsg),LeaveClanReConfirm.szMsg,cldata.clanWon[nSavePos]);
 		Draw_C_Text(szDrawMenuMsg, menuPos[2].left, menuPos[2].top);
 		
 		break;
@@ -6566,7 +6568,7 @@ void CLANEntity_chip::Draw()
 		if(menuMouseOver[0]>0) DrawSprite(menuPos[0].left,menuPos[0].top, hOk_Yellow,  0, 0, 32, 16, 1);
 		else	DrawSprite(menuPos[0].left,menuPos[0].top, hOk_Gray,  0, 0, 32, 16, 1);
 		
-		wsprintf(szDrawMenuMsg,LeaveClanMessage.szMsg,cldata.OldChipChaName,cldata.ClanZang_Name);
+		std::snprintf(szDrawMenuMsg, Priston::Text::Capacity(szDrawMenuMsg),LeaveClanMessage.szMsg,cldata.OldChipChaName,cldata.ClanZang_Name);
 		Draw_C_Text(szDrawMenuMsg, menuPos[1].left, menuPos[1].top);		
 		break;
 	case CLANCHIP_LEAVECLANDOWNLEVEL:
@@ -6603,7 +6605,7 @@ void CLANEntity_chip::Draw()
 		else	DrawSprite(menuPos[0].left,menuPos[0].top, hOk_Gray,  0, 0, 32, 16, 1);
 		
 		
-		wsprintf(szDrawMenuMsg,LeaveClanSuccess.szMsg,cldata.clanWon[nSavePos]);
+		std::snprintf(szDrawMenuMsg, Priston::Text::Capacity(szDrawMenuMsg),LeaveClanSuccess.szMsg,cldata.clanWon[nSavePos]);
 		Draw_C_Text(szDrawMenuMsg, menuPos[1].left, menuPos[1].top);		
 		break;
 
@@ -6701,7 +6703,7 @@ void CLANEntity_chip::Draw()
 			if(nClanWon[nIconCount])
 			{	
 				ZeroMemory(szClanWon,sizeof(szClanWon) );
-				strcpy(szClanWon,cldata.clanWon[i+nScl_Bar]);
+				Priston::Text::Copy(szClanWon,cldata.clanWon[i+nScl_Bar]);
 				Draw_C_Text(szClanWon, menuPos[nIconCount].left+30, menuPos[nIconCount].top);
 				nIconCount+=1;
 			}
@@ -6794,7 +6796,7 @@ void CLANEntity_chip::Draw()
 			if(nClanWon[nIconCount])
 			{	
 				ZeroMemory(szClanWon,sizeof(szClanWon) );
-				strcpy(szClanWon,cldata.clanWon[i+nScl_Bar]);
+				Priston::Text::Copy(szClanWon,cldata.clanWon[i+nScl_Bar]);
 				Draw_C_Text(szClanWon, menuPos[nIconCount].left+30, menuPos[nIconCount].top);
 				nIconCount+=1;
 			}
@@ -6928,7 +6930,7 @@ void CLANEntity_chip::Draw()
 		else DrawSprite(menuPos[0].left,menuPos[0].top, hYes_Gray,  0, 0, 32, 16, 1);		
 		DrawSprite(menuPos[3].left,menuPos[3].top, hTxt_Mark[1],  0, 0, CLANTEXT_IMAGE_WIDTH, CLANTEXT_IMAGE_HEIGHT, 1);
 		
-		wsprintf(string,"%s",szMark1 );
+		std::snprintf(string, Priston::Text::Capacity(string),"%s",szMark1 );
 		Draw_C_Text(string, menuPos[1].left, menuPos[1].top);				
 		break;
 	case CLAN_MARK2:
@@ -6940,7 +6942,7 @@ void CLANEntity_chip::Draw()
 		else DrawSprite(menuPos[1].left,menuPos[1].top, hCancel_Gray,  0, 0, 32, 16, 1);		
 			
 		DrawSprite(menuPos[6].left,menuPos[6].top, hTxt_Mark[1],  0, 0, CLANTEXT_IMAGE_WIDTH, CLANTEXT_IMAGE_HEIGHT, 1);
-		wsprintf(string,"%s",szMark2 );
+		std::snprintf(string, Priston::Text::Capacity(string),"%s",szMark2 );
 		Draw_C_Text(string, menuPos[2].left, menuPos[2].top);						
 
 		break;
@@ -6959,7 +6961,7 @@ void CLANEntity_chip::Draw()
 		DrawSprite(menuPos[2].left,menuPos[2].top, hClinetMark,  0, 0, 32, 32, 1);		
 		DrawSprite(menuPos[3].left,menuPos[3].top, hServerMark,  0, 0, 32, 32, 1);	
 
-		wsprintf(string,"%s",szMark3 );
+		std::snprintf(string, Priston::Text::Capacity(string),"%s",szMark3 );
 		Draw_C_Text(string, menuPos[4].left, menuPos[4].top);		
 		
 		break;
@@ -7131,13 +7133,13 @@ void CLANEntity_chip::Draw()
 		else DrawSprite(menuPos[0].left,menuPos[0].top, hOk_Gray,  0, 0, 32, 16, 1);				
 
 		if(cldata. bIsOneDay){			
-			wsprintf(szTemp,"시간 : %d : %d 남았습니다",cldata.nMinute,cldata.nHour);
-			wsprintf(szDrawMenuMsg,szClanWon6Down,szTemp);
+			std::snprintf(szTemp, Priston::Text::Capacity(szTemp),"시간 : %d : %d 남았습니다",cldata.nMinute,cldata.nHour);
+			std::snprintf(szDrawMenuMsg, Priston::Text::Capacity(szDrawMenuMsg),szClanWon6Down,szTemp);
 			Draw_C_Text(szDrawMenuMsg, menuPos[1].left, menuPos[1].top);			
 		}
 		else{
-			wsprintf(szTemp,"날짜 : %d일 남았습니다",cldata.nLastDay);
-			wsprintf(szDrawMenuMsg,szClanWon6Down,szTemp);
+			std::snprintf(szTemp, Priston::Text::Capacity(szTemp),"날짜 : %d일 남았습니다",cldata.nLastDay);
+			std::snprintf(szDrawMenuMsg, Priston::Text::Capacity(szDrawMenuMsg),szClanWon6Down,szTemp);
 			Draw_C_Text(szDrawMenuMsg, menuPos[1].left, menuPos[1].top);			
 			
 		}
@@ -7218,9 +7220,9 @@ void CLANEntity_chip::Draw()
 			//Draw_Text(menuPos[1].left,menuPos[1].top,szReport);
 			if(cldata.SubChip[0] ==0)
 			{
-				wsprintf(szDrawMenuMsg,SubChipAppointEnd.szMsg,cldata.OldSubChip);
+				std::snprintf(szDrawMenuMsg, Priston::Text::Capacity(szDrawMenuMsg),SubChipAppointEnd.szMsg,cldata.OldSubChip);
 			}
-			else{	wsprintf(szDrawMenuMsg,SubChipAppointEnd.szMsg,cldata.SubChip);}
+			else{	std::snprintf(szDrawMenuMsg, Priston::Text::Capacity(szDrawMenuMsg),SubChipAppointEnd.szMsg,cldata.SubChip);}
 			Text_Out(destdc,menuPos[1].left,menuPos[1].top,szDrawMenuMsg);
 
 			
@@ -7259,7 +7261,7 @@ void CLANEntity_chip::Draw()
 			}		
 			
 			//Draw_Text(menuPos[1].left,menuPos[1].top,szReport);
-			wsprintf(szDrawMenuMsg,SubChipReleaseEnd.szMsg,cldata.OldSubChip);
+			std::snprintf(szDrawMenuMsg, Priston::Text::Capacity(szDrawMenuMsg),SubChipReleaseEnd.szMsg,cldata.OldSubChip);
 			Text_Out(destdc,menuPos[1].left,menuPos[1].top,szDrawMenuMsg);
 
 			
@@ -7355,14 +7357,14 @@ void CLANEntity_chip::Draw()
 				{	
 					if(strcmp(cldata.clanWon[i+nScl_Bar],cldata.SubChip) == 0)
 					{
-						strcpy(szClanWon,cldata.clanWon[i+nScl_Bar]);
+						Priston::Text::Copy(szClanWon,cldata.clanWon[i+nScl_Bar]);
 						SetTextColor(destdc,RGB(0,255,0));
 						dsTextLineOut(destdc,menuPos[nIconCount].left,menuPos[nIconCount].top,szClanWon,lstrlen(szClanWon));
 					}
 					else
 					{
 						SetTextColor(destdc,RGB(0,0,0));
-						strcpy(szClanWon,cldata.clanWon[i+nScl_Bar]);
+						Priston::Text::Copy(szClanWon,cldata.clanWon[i+nScl_Bar]);
 						//dsTextLineOut(destdc,0,30*i,szClanWon,lstrlen(szClanWon));					
 						dsTextLineOut(destdc,menuPos[nIconCount].left,menuPos[nIconCount].top,szClanWon,lstrlen(szClanWon));
 					}
@@ -7490,7 +7492,7 @@ void CLANEntity_chip::Draw()
 
 
 
-			wsprintf(szDrawMenuMsg,SubChipAppoint.szMsg,cldata.clanWon[nSavePos]);		
+			std::snprintf(szDrawMenuMsg, Priston::Text::Capacity(szDrawMenuMsg),SubChipAppoint.szMsg,cldata.clanWon[nSavePos]);		
 			
 			
 			Text_Out(destdc,menuPos[2].left,menuPos[2].top,szDrawMenuMsg);
@@ -7532,7 +7534,7 @@ void CLANEntity_chip::Draw()
 			}		
 			
 			//Draw_Text(menuPos[1].left,menuPos[1].top,szReport);
-			wsprintf(szDrawMenuMsg,SubChipAppointEnd.szMsg,cldata.clanWon[nSavePos]);		
+			std::snprintf(szDrawMenuMsg, Priston::Text::Capacity(szDrawMenuMsg),SubChipAppointEnd.szMsg,cldata.clanWon[nSavePos]);		
 			Text_Out(destdc,menuPos[1].left,menuPos[1].top,szDrawMenuMsg);
 
 			
@@ -7610,7 +7612,7 @@ void CLANEntity_chip::Draw()
 
 
 
-			wsprintf(szDrawMenuMsg,SubChipRelease.szMsg,cldata.SubChip);//cldata.clanWon[nSavePos]);		
+			std::snprintf(szDrawMenuMsg, Priston::Text::Capacity(szDrawMenuMsg),SubChipRelease.szMsg,cldata.SubChip);//cldata.clanWon[nSavePos]);		
 			
 			Text_Out(destdc,menuPos[2].left,menuPos[2].top,szDrawMenuMsg);
 
@@ -7651,7 +7653,7 @@ void CLANEntity_chip::Draw()
 			}		
 			
 			//Draw_Text(menuPos[1].left,menuPos[1].top,szReport);
-			wsprintf(szDrawMenuMsg,SubChipReleaseEnd.szMsg,cldata.SubChip);//cldata.clanWon[nSavePos]);		
+			std::snprintf(szDrawMenuMsg, Priston::Text::Capacity(szDrawMenuMsg),SubChipReleaseEnd.szMsg,cldata.SubChip);//cldata.clanWon[nSavePos]);		
 			Text_Out(destdc,menuPos[1].left,menuPos[1].top,szDrawMenuMsg);
 
 			
@@ -8211,7 +8213,7 @@ void CLANEntity_chip::Draw()
 
 			
 			
-			wsprintf(szDrawMenuMsg,LeaveClanReConfirm.szMsg,cldata.clanWon[nSavePos]);
+			std::snprintf(szDrawMenuMsg, Priston::Text::Capacity(szDrawMenuMsg),LeaveClanReConfirm.szMsg,cldata.clanWon[nSavePos]);
 			Text_Out(destdc,menuPos[2].left,menuPos[2].top,szDrawMenuMsg);
 
 			
@@ -8250,7 +8252,7 @@ void CLANEntity_chip::Draw()
 			}		
 			
 			//Draw_Text(menuPos[1].left,menuPos[1].top,szReport);
-			wsprintf(szDrawMenuMsg,LeaveClanMessage.szMsg,cldata.OldChipChaName,cldata.ClanZang_Name);
+			std::snprintf(szDrawMenuMsg, Priston::Text::Capacity(szDrawMenuMsg),LeaveClanMessage.szMsg,cldata.OldChipChaName,cldata.ClanZang_Name);
 			Text_Out(destdc,menuPos[1].left,menuPos[1].top,szDrawMenuMsg);
 
 			
@@ -8329,7 +8331,7 @@ void CLANEntity_chip::Draw()
 			}		
 			
 			//Draw_Text(menuPos[1].left,menuPos[1].top,szReport);
-			wsprintf(szDrawMenuMsg,LeaveClanSuccess.szMsg,cldata.clanWon[nSavePos]);
+			std::snprintf(szDrawMenuMsg, Priston::Text::Capacity(szDrawMenuMsg),LeaveClanSuccess.szMsg,cldata.clanWon[nSavePos]);
 			Text_Out(destdc,menuPos[1].left,menuPos[1].top,szDrawMenuMsg);
 
 			
@@ -8424,7 +8426,7 @@ void CLANEntity_chip::Draw()
 				
 				if(nClanWon[nIconCount])
 				{					
-					strcpy(szClanWon,cldata.clanWon[i+nScl_Bar]);
+					Priston::Text::Copy(szClanWon,cldata.clanWon[i+nScl_Bar]);
 					dsTextLineOut(destdc,0,30*i,szClanWon,lstrlen(szClanWon));					
 					dsTextLineOut(destdc,menuPos[nIconCount].left,menuPos[nIconCount].top,szClanWon,lstrlen(szClanWon));
 					nIconCount+=1;
@@ -8588,7 +8590,7 @@ void CLANEntity_chip::Draw()
 				if(nClanWon[nIconCount])
 				{						
 					//strcpy(szClanWon,clanWons[i+nScl_Bar].clanWon);
-					strcpy(szClanWon,cldata.clanWon[i+nScl_Bar]);
+					Priston::Text::Copy(szClanWon,cldata.clanWon[i+nScl_Bar]);
 					dsTextLineOut(destdc,0,30*i,szClanWon,lstrlen(szClanWon));
 					//dsTextLineOut(hdc,menuPos[nIconCount].left+ 30,menuPos[nIconCount].top,szClanWon,lstrlen(szClanWon));
 					dsTextLineOut(destdc,menuPos[nIconCount].left,menuPos[nIconCount].top,szClanWon,lstrlen(szClanWon));
@@ -9064,7 +9066,7 @@ void CLANEntity_chip::Draw()
 				BitBlt(destdc,menuPos[0].left,menuPos[0].top,menuPos[0].right,menuPos[0].bottom,sorDC,0,0,SRCCOPY);
 			}
 
-			wsprintf(string,"%s",szMark1 );			
+			std::snprintf(string, Priston::Text::Capacity(string),"%s",szMark1 );			
 			
 			Text_Out(destdc,menuPos[1].left,menuPos[1].top,string);
 
@@ -9151,7 +9153,7 @@ void CLANEntity_chip::Draw()
 
 			BitBlt(destdc,menuPos[2].left,menuPos[2].top,menuPos[2].right,menuPos[2].bottom,sorDC,0,0,SRCCOPY);
 			
-			wsprintf(string,"%s",szMark2 );			
+			std::snprintf(string, Priston::Text::Capacity(string),"%s",szMark2 );			
 			Text_Out(destdc,menuPos[3].left,menuPos[3].top, string);
 
 			
@@ -9244,7 +9246,7 @@ void CLANEntity_chip::Draw()
 
 			BitBlt(destdc,menuPos[3].left,menuPos[3].top,menuPos[3].right,menuPos[3].bottom,sorDC,0,0,SRCCOPY);
 			
-			wsprintf(string,"%s",szMark2 );
+			std::snprintf(string, Priston::Text::Capacity(string),"%s",szMark2 );
 			//DrawText(GetDC(g_hwnd),string,-1,&rect,DT_LEFT | DT_WORDBREAK);
 			Text_Out(destdc,menuPos[4].left,menuPos[4].top,string);
 			
@@ -9316,7 +9318,7 @@ void CLANEntity_chip::Draw()
 			}		
 
 			
-			wsprintf(string,"%s",szMsg15 );			
+			std::snprintf(string, Priston::Text::Capacity(string),"%s",szMsg15 );			
 			//DrawText(GetDC(g_hwnd),string,-1,&rect,DT_LEFT | DT_WORDBREAK);
 			//Draw_Text(menuPos[2].left,menuPos[2].top ,string);
 			Text_Out(destdc,menuPos[2].left,menuPos[2].top ,clanMsg15.szMsg);
@@ -9780,13 +9782,13 @@ void CLANEntity_chip::Draw()
 			//dsTextLineOut(hdc,menuPos[1].left,menuPos[1].left,szMsg6,lstrlen(szMsg6));
 			//Draw_Text(menuPos[1].left,menuPos[1].top,szMsg6);
 			if(cldata. bIsOneDay){			
-				wsprintf(szTemp,"시간 : %d : %d 남았습니다",cldata.nMinute,cldata.nHour);
-				wsprintf(szDrawMenuMsg,szClanWon6Down,szTemp);
+				std::snprintf(szTemp, Priston::Text::Capacity(szTemp),"시간 : %d : %d 남았습니다",cldata.nMinute,cldata.nHour);
+				std::snprintf(szDrawMenuMsg, Priston::Text::Capacity(szDrawMenuMsg),szClanWon6Down,szTemp);
 				Text_Out(destdc,menuPos[1].left,menuPos[1].top,szDrawMenuMsg);
 			}
 			else{
-				wsprintf(szTemp,"날짜 : %d일 남았습니다",cldata.nLastDay);
-				wsprintf(szDrawMenuMsg,szClanWon6Down,szTemp);
+				std::snprintf(szTemp, Priston::Text::Capacity(szTemp),"날짜 : %d일 남았습니다",cldata.nLastDay);
+				std::snprintf(szDrawMenuMsg, Priston::Text::Capacity(szDrawMenuMsg),szClanWon6Down,szTemp);
 				Text_Out(destdc,menuPos[1].left,menuPos[1].top,szDrawMenuMsg);
 			}
 			//Text_Out(destdc,menuPos[1].left,menuPos[1].top,szClanWon6Down);

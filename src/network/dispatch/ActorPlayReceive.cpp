@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 #include "platform/Types.h"
 
 #include "platform/Platform.h"
@@ -407,7 +409,7 @@ int smCHAR::RecvPlayData2( char *lpData )
 						*/
 
 						//코드 변경
-						wsprintf( szTradeMessage , "%s :" , smCharInfo.szName ); 
+						std::snprintf( szTradeMessage , Priston::Text::Capacity(szTradeMessage), "%s :" , smCharInfo.szName ); 
 						//지역서버에 명령 코드 전송
 						SendCommand_AreaServer( smTRANSCODE_MYSHOP_MESSAGE , 0 , dwObjectSerial , dwTradeMsgCode , 0 );
 					}

@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 
 #include "app/sinLinkHeader.h"
 #include "app/HoLinkHeader.h"
@@ -49,7 +51,7 @@ void fd( char *fmt, ...)
     vsprintf( buff, fmt, args );
     va_end( args );
 
-    strcat( buff, "\r\n" );
+    Priston::Text::Append( buff, "\r\n" );
 	
 
 	if(strlen(buff)>1024 ) {
@@ -73,7 +75,7 @@ void fd2( char *fmt, ...)
     vsprintf( buff, fmt, args );
     va_end( args );
 
-    strcat( buff, "\r\n" );
+    Priston::Text::Append( buff, "\r\n" );
 
 	if(strlen(buff)>1024 ) {
 		int abc = 1;
@@ -95,8 +97,8 @@ int read_INI(char *iniF, char *optStr1, char *optStr, char *rStr, DWORD rSize)
 {
     char folder[] = ".\\";
     char strFilename[512];
-    strcpy ( strFilename , folder);
-    strcat ( strFilename , iniF );
+    Priston::Text::Copy ( strFilename , folder);
+    Priston::Text::Append ( strFilename , iniF );
 
     if(rStr==NULL) { //int형
         return GetPrivateProfileInt(optStr1, optStr, 0, strFilename );
@@ -110,14 +112,14 @@ int save_INI(char *iniF, char *optStr1, char *optStr, char *rStr, int value)
 {
     char folder[] = ".\\";
     char strFilename[512];
-    strcpy ( strFilename , folder);
-    strcat ( strFilename , iniF );
+    Priston::Text::Copy ( strFilename , folder);
+    Priston::Text::Append ( strFilename , iniF );
 	char buf[64];
 
 
     if(rStr==NULL) { //int형
 
-		wsprintf(buf, "%d", value);
+		std::snprintf(buf, Priston::Text::Capacity(buf), "%d", value);
         //return GetPrivateProfileInt(optStr1, optStr, 0, strFilename );
 		return WritePrivateProfileString(
 			optStr1, optStr,
@@ -624,21 +626,21 @@ void HoParty::Load()
 	for(int index = 0; index < 5; index++)
 	{
 		memset(buffer, 0, sizeof(buffer));
-		wsprintf(buffer, "%s%d%s", "Effect\\Party\\ToolTip", index+1, ".bmp");
+		std::snprintf(buffer, Priston::Text::Capacity(buffer), "%s%d%s", "Effect\\Party\\ToolTip", index+1, ".bmp");
 		ToolTip[index] = LoadUiImage(buffer);
 	}
 	
 	for ( int index = 0; index < 5; index++ )
 	{
 		memset(buffer, 0, sizeof(buffer));
-		wsprintf(buffer, "%s%d%s", "Effect\\Party\\icon-", index+1, ".bmp");
+		std::snprintf(buffer, Priston::Text::Capacity(buffer), "%s%d%s", "Effect\\Party\\icon-", index+1, ".bmp");
 		Button[index] = LoadUiImage(buffer);
 	}
 	
 	for ( int index = 0; index < 3; index++ )
 	{
 		memset(buffer, 0, sizeof(buffer));
-		wsprintf(buffer, "%s%d%s", "Effect\\Party\\Man", index+1, ".bmp");
+		std::snprintf(buffer, Priston::Text::Capacity(buffer), "%s%d%s", "Effect\\Party\\Man", index+1, ".bmp");
 		BmpMan[index] = LoadUiImage(buffer);
 	}
 	
@@ -649,11 +651,11 @@ void HoParty::Load()
 	for ( int index = 0; index < 2; index++ )
 	{
 		memset(buffer, 0, sizeof(buffer));
-		wsprintf(buffer, "%s%d%s", "Effect\\Party\\Ok", index+1, ".bmp");
+		std::snprintf(buffer, Priston::Text::Capacity(buffer), "%s%d%s", "Effect\\Party\\Ok", index+1, ".bmp");
 		BmpMessageOk[index] = LoadUiImage(buffer);
 
 		memset(buffer, 0, sizeof(buffer));
-		wsprintf(buffer, "%s%d%s", "Effect\\Party\\Cancel", index+1, ".bmp");
+		std::snprintf(buffer, Priston::Text::Capacity(buffer), "%s%d%s", "Effect\\Party\\Cancel", index+1, ".bmp");
 		BmpMessageCancel[index] = LoadUiImage(buffer);
 	}
 	
@@ -1204,9 +1206,9 @@ int HoParty::AddMember(hoPartyMember *member,int cnt)
 	PartyMember[cnt].CharacterPos.x = member->CharacterPos.x;
 	PartyMember[cnt].CharacterPos.z = member->CharacterPos.z;
 	PartyMember[cnt].CharacterPos.y = member->CharacterPos.y;
-	lstrcpy( PartyMember[cnt].Name , member->Name );
-	lstrcpy( PartyMember[cnt].ModelName1 , member->ModelName1 );
-	lstrcpy( PartyMember[cnt].ModelName2 , member->ModelName2 );
+	Priston::Text::Copy( PartyMember[cnt].Name , member->Name );
+	Priston::Text::Copy( PartyMember[cnt].ModelName1 , member->ModelName1 );
+	Priston::Text::Copy( PartyMember[cnt].ModelName2 , member->ModelName2 );
 	PartyMember[cnt].JangFlag = member->JangFlag ;
 	
 				
@@ -1503,9 +1505,9 @@ int HoParty_KTJ::chatbuild_INIfiles()	//동료->친구
 	//서버이름과, id가 조합되나온다.
 
 	if(szConnServerName[0] == 0)
-		wsprintf(fname, ".\\savedata\\%s.ini", UserAccount );
+		std::snprintf(fname, Priston::Text::Capacity(fname), ".\\savedata\\%s.ini", UserAccount );
 	else 
-		wsprintf(fname, ".\\savedata\\%s\\%s.ini", szConnServerName, UserAccount );
+		std::snprintf(fname, Priston::Text::Capacity(fname), ".\\savedata\\%s\\%s.ini", szConnServerName, UserAccount );
 
 
 	hFile = CreateFile( fname,
@@ -1522,7 +1524,7 @@ int HoParty_KTJ::chatbuild_INIfiles()	//동료->친구
 	char buf[128];
 
 	if(szConnServerName[0] != 0) {		//서버이름의 savedata디렉토리안에  만든다.
-		wsprintf(buf,".\\savedata\\%s", szConnServerName);
+		std::snprintf(buf, Priston::Text::Capacity(buf),".\\savedata\\%s", szConnServerName);
 		CreateDirectory(buf, 0);
 	}
 
@@ -1538,13 +1540,13 @@ int HoParty_KTJ::chatbuild_INIfiles()	//동료->친구
 
 	int chk = WriteFile( hFile , inidata0, lstrlen(inidata0) , &dwAcess , NULL );
 	for(int i=0; i<(100+1); i++) {
-		wsprintf( inidata2, "ID%0.2d=\r\n", i);
+		std::snprintf( inidata2, Priston::Text::Capacity(inidata2), "ID%0.2d=\r\n", i);
 		WriteFile( hFile , inidata2, lstrlen(inidata2) , &dwAcess , NULL );
 	}
 
 	chk = WriteFile( hFile , inidata1, lstrlen(inidata1) , &dwAcess , NULL );	
 	for(int i=0; i<(100+1); i++) {
-		wsprintf( inidata2, "ID%0.2d=\r\n", i);
+		std::snprintf( inidata2, Priston::Text::Capacity(inidata2), "ID%0.2d=\r\n", i);
 		WriteFile( hFile , inidata2, lstrlen(inidata2) , &dwAcess , NULL );
 	}
 
@@ -1563,9 +1565,9 @@ void HoParty_KTJ::chatINI_read()
 	char fname[512];
 	//wsprintf(fname, ".\\savedata\\%s\\%s.ini", szConnServerName, UserAccount );
 	if(szConnServerName[0] == 0)
-		wsprintf(fname, ".\\savedata\\%s.ini", UserAccount );
+		std::snprintf(fname, Priston::Text::Capacity(fname), ".\\savedata\\%s.ini", UserAccount );
 	else 
-		wsprintf(fname, ".\\savedata\\%s\\%s.ini", szConnServerName, UserAccount );
+		std::snprintf(fname, Priston::Text::Capacity(fname), ".\\savedata\\%s\\%s.ini", szConnServerName, UserAccount );
 
 
 
@@ -1576,7 +1578,7 @@ void HoParty_KTJ::chatINI_read()
 	i=0;
 	fNameSu = i;
 	while(i < 100) {
-		wsprintf(buf,"ID%0.2d", i);
+		std::snprintf(buf, Priston::Text::Capacity(buf),"ID%0.2d", i);
 		chk = read_INI(		//chating.ini 데이타를 가져온다.
 			//".\\image\\party\\party_DATA\\chating.ini", 
 			fname,
@@ -1593,7 +1595,7 @@ void HoParty_KTJ::chatINI_read()
 	ZeroMemory((void*)dNameb, sizeof(dNameb));
 	i=0;
 	while(i < 100) {
-		wsprintf(buf,"ID%0.2d", i); 
+		std::snprintf(buf, Priston::Text::Capacity(buf),"ID%0.2d", i); 
 		chk = read_INI(		//chating.ini 데이타를 가져온다.
 			//".\\image\\party\\party_DATA\\chating.ini", 
 			fname,
@@ -1621,9 +1623,9 @@ void HoParty_KTJ::chatINI_save(int menuN)
 	//wsprintf(fname, ".\\savedata\\%s.ini", UserAccount );
 	//wsprintf(fname, ".\\savedata\\%s\\%s.ini", szConnServerName, UserAccount );
 	if(szConnServerName[0] == 0)
-		wsprintf(fname, ".\\savedata\\%s.ini", UserAccount );
+		std::snprintf(fname, Priston::Text::Capacity(fname), ".\\savedata\\%s.ini", UserAccount );
 	else 
-		wsprintf(fname, ".\\savedata\\%s\\%s.ini", szConnServerName, UserAccount );
+		std::snprintf(fname, Priston::Text::Capacity(fname), ".\\savedata\\%s\\%s.ini", szConnServerName, UserAccount );
 
 
 
@@ -1635,7 +1637,7 @@ void HoParty_KTJ::chatINI_save(int menuN)
 		return;
 	case 1:				//1: 친구들목록 
 		for(i=0; i<100; i++) {
-			wsprintf(buf,"ID%0.2d", i);
+			std::snprintf(buf, Priston::Text::Capacity(buf),"ID%0.2d", i);
 			save_INI(	//".\\image\\party\\party_DATA\\chating.ini", 
 						fname,
 						"FRIEND", buf, fNameb[i], 0);
@@ -1644,7 +1646,7 @@ void HoParty_KTJ::chatINI_save(int menuN)
 
 	case 2:				//거부목록
 		for(i=0; i<100; i++) {
-			wsprintf(buf,"ID%0.2d", i); 
+			std::snprintf(buf, Priston::Text::Capacity(buf),"ID%0.2d", i); 
 			save_INI(	//".\\image\\party\\party_DATA\\chating.ini", 
 						fname,
 						"DENY", buf, dNameb[i], 0);
@@ -1673,7 +1675,7 @@ void HoParty_KTJ::chatDATA_Insert(int menuN, char *str)
 		cnt=0;
 		for(i=0; i<100; i++) {
 			if(fNameb[i][0] == 0) {
-				wsprintf(fNameb[i],"%s", str);	//빈곳에 때려넣는다.
+				std::snprintf(fNameb[i], Priston::Text::Capacity(fNameb[i]),"%s", str);	//빈곳에 때려넣는다.
 				cnt++;
 				break;
 			}
@@ -1696,7 +1698,7 @@ void HoParty_KTJ::chatDATA_Insert(int menuN, char *str)
 		cnt=0;
 		for(i=0; i<100; i++) {
 			if(dNameb[i][0] == 0) {
-				wsprintf(dNameb[i],"%s", str);	//빈곳에 때려넣는다.
+				std::snprintf(dNameb[i], Priston::Text::Capacity(dNameb[i]),"%s", str);	//빈곳에 때려넣는다.
 				cnt++;
 				break;
 			}
@@ -1794,9 +1796,9 @@ void HoParty_KTJ::latest_Insert(char *namestr)
 
 	for(i=6; i>=1;i--) {
 		ZeroMemory( latestb[i], sizeof(latestb[i]) );
-		strcpy(latestb[i], latestb[i-1] );
+		Priston::Text::Copy(latestb[i], latestb[i-1] );
 	}
-	strcpy(latestb[0], namestr);	//맨위에다설정
+	Priston::Text::Copy(latestb[0], namestr);	//맨위에다설정
 
 }
 
@@ -2592,7 +2594,7 @@ void HoParty_KTJ::Load()
 	for(i= 0; i < PARTY_BINFOsu; i++)		//버튼이름써진 그림임.
 	{
 		memset(buffer, 0, sizeof(buffer));
-		wsprintf(buffer, "image\\party\\%s", binfoName[i]);
+		std::snprintf(buffer, Priston::Text::Capacity(buffer), "image\\party\\%s", binfoName[i]);
 		binfo_Bmp[i] = LoadUiImage(buffer);
 	}
 
@@ -2673,7 +2675,7 @@ void HoParty_KTJ::Load()
 		if(i==48)
 			i=48;
 		memset(buffer, 0, sizeof(buffer));
-		wsprintf(buffer, "image\\party\\%s", iconName[i]);
+		std::snprintf(buffer, Priston::Text::Capacity(buffer), "image\\party\\%s", iconName[i]);
 		butt_Bmp[i] = LoadUiImage(buffer);
 	}
 
@@ -2709,7 +2711,7 @@ void HoParty_KTJ::Load()
 	for(index = 0; index < 3; index++)
 	{
 		memset(buffer, 0, sizeof(buffer));
-		wsprintf(buffer, "%s%d%s", "Effect\\Party\\Man", index+1, ".bmp");
+		std::snprintf(buffer, Priston::Text::Capacity(buffer), "%s%d%s", "Effect\\Party\\Man", index+1, ".bmp");
 		BmpMan[index] = LoadUiImage(buffer);
 	}
 	
@@ -3204,9 +3206,9 @@ jump0:
 			memset(levelBuffer, 0, sizeof(levelBuffer));
 
 			if(PartyMember[index].Level > 10)
-				wsprintf(levelBuffer, "%s%d%s", "L",PartyMember[index].Level/10,"x");
+				std::snprintf(levelBuffer, Priston::Text::Capacity(levelBuffer), "%s%d%s", "L",PartyMember[index].Level/10,"x");
 			else
-				wsprintf(levelBuffer, "%s%d", "L", PartyMember[index].Level);
+				std::snprintf(levelBuffer, Priston::Text::Capacity(levelBuffer), "%s%d", "L", PartyMember[index].Level);
 			dsTextLineOut(hdc, TextStartPos.x+110, TextStartPos.y+5+30*index+1, levelBuffer, lstrlen(levelBuffer));
 		}
 		
@@ -3228,9 +3230,9 @@ jump0:
 			memset(levelBuffer, 0, sizeof(levelBuffer));
 			
 			if(PartyMember[index].Level > 10)
-				wsprintf(levelBuffer, "%s%d%s", "L",PartyMember[index].Level/10,"x");
+				std::snprintf(levelBuffer, Priston::Text::Capacity(levelBuffer), "%s%d%s", "L",PartyMember[index].Level/10,"x");
 			else
-				wsprintf(levelBuffer, "%s%d", "L", PartyMember[index].Level);
+				std::snprintf(levelBuffer, Priston::Text::Capacity(levelBuffer), "%s%d", "L", PartyMember[index].Level);
 
 			SetTextColor( hdc, RGB(255, 190, 107));
 			dsTextLineOut(hdc, TextStartPos.x+110, TextStartPos.y+5+30*index, levelBuffer, lstrlen(levelBuffer));
@@ -3529,7 +3531,7 @@ jmp1:
 
 		char buf[128];
 		//wsprintf(buf, "[친구목록] %d/%d", min, max  );
-		wsprintf(buf, HoTextFriendList , min, max  );
+		std::snprintf(buf, Priston::Text::Capacity(buf), HoTextFriendList , min, max  );
 
 		SetTextColor( hdc, RGB(255, 220, 0));
 		dsTextLineOut(hdc, menuPos[mSu  ].left+15, menuPos[mSu  ].top-24, buf, lstrlen(buf) );
@@ -3570,7 +3572,7 @@ jmp1:
 		if(dNameSu) min++;
 
 		//wsprintf(buf, "[거부자목록] %d/%d", min, max  );
-		wsprintf(buf, HoTextFriendRefuse , min, max  );
+		std::snprintf(buf, Priston::Text::Capacity(buf), HoTextFriendRefuse , min, max  );
 
 		SetTextColor( hdc, RGB(255, 220, 0));
 		dsTextLineOut(hdc, menuPos[mSu  ].left+10, menuPos[mSu  ].top-24, buf, lstrlen(buf) );
@@ -3951,10 +3953,10 @@ int HoParty_KTJ::Main(int sw)
 						qN_Pressf = i;
 
 						//퀘스트의 이름을 세이브해 왼쪽해설메뉴에 넣는다.
-						strcpy( q_explationTitle, qNameb[ qNameS + (i-8) ]);
+						Priston::Text::Copy( q_explationTitle, qNameb[ qNameS + (i-8) ]);
 						
 						//퀘스트 해설파일을 메모리에 넣는다.
-						wsprintf(namebuf, ".\\image\\party\\party_DATA\\%s", qFnameb[   qNameS + (i-8)  ]);
+						std::snprintf(namebuf, Priston::Text::Capacity(namebuf), ".\\image\\party\\party_DATA\\%s", qFnameb[   qNameS + (i-8)  ]);
 						if(ReadFileData(namebuf) == 0) {
 							ReadFileData(".\\image\\party\\party_DATA\\quest_imsi.txt");	//파일이 없을때..
 						}
@@ -3972,10 +3974,10 @@ int HoParty_KTJ::Main(int sw)
 						qN_Pressf = i;
 
 						//퀘스트의 이름을 세이브해 왼쪽해설메뉴에 넣는다.
-						strcpy( q_explationTitle, qNameb_E[ qNameS_ENDs  + (i-8) ]);
+						Priston::Text::Copy( q_explationTitle, qNameb_E[ qNameS_ENDs  + (i-8) ]);
 						
 						//퀘스트 해설파일을 메모리에 넣는다.
-						wsprintf(namebuf, ".\\image\\party\\party_DATA\\%s", qFnameb_E[   qNameS_ENDs  + (i-8)  ]);
+						std::snprintf(namebuf, Priston::Text::Capacity(namebuf), ".\\image\\party\\party_DATA\\%s", qFnameb_E[   qNameS_ENDs  + (i-8)  ]);
 						if(ReadFileData(namebuf) == 0) {
 							ReadFileData(".\\image\\party\\party_DATA\\quest_imsi.txt");	//파일이 없을때..
 						}
@@ -4271,9 +4273,9 @@ int HoParty_KTJ::AddMember(hoPartyMember *member,int cnt)
 	PartyMember[cnt].CharacterPos.x = member->CharacterPos.x;
 	PartyMember[cnt].CharacterPos.z = member->CharacterPos.z;
 	PartyMember[cnt].CharacterPos.y = member->CharacterPos.y;
-	lstrcpy( PartyMember[cnt].Name , member->Name );
-	lstrcpy( PartyMember[cnt].ModelName1 , member->ModelName1 );
-	lstrcpy( PartyMember[cnt].ModelName2 , member->ModelName2 );
+	Priston::Text::Copy( PartyMember[cnt].Name , member->Name );
+	Priston::Text::Copy( PartyMember[cnt].ModelName1 , member->ModelName1 );
+	Priston::Text::Copy( PartyMember[cnt].ModelName2 , member->ModelName2 );
 	PartyMember[cnt].JangFlag = member->JangFlag ;
 				
 	return TRUE;
@@ -4372,10 +4374,10 @@ void HoParty_KTJ::Draw_questExplane(int x, int y)	//퀘스트의 설명글 그리기
 void HoParty_KTJ::Init_questExplane(char *string, int sw)	//퀘스트의 설명글 그리기
 {
 	if(sw==-1) {	//title셋팅
-		wsprintf(q_explationTitle, string);
+		std::snprintf(q_explationTitle, Priston::Text::Capacity(q_explationTitle), string);
 		return;
 	}
-	wsprintf(q_explation[sw], string);
+	std::snprintf(q_explation[sw], Priston::Text::Capacity(q_explation[sw]), string);
 }
 
 
@@ -4762,7 +4764,7 @@ int HoEffectHitBoard::Start(char *num, BOOL criticalFlag)
 		CriticalAlphaStep = float((CriticalAlpha[CriticalFrameCount+1] -CriticalAlpha[BackFrameCount])/CriticalDelay[CriticalFrameCount]);
 	}
 	memset(BufferNum, 0, sizeof(BufferNum));
-	wsprintf(BufferNum, "%s", num);
+	std::snprintf(BufferNum, Priston::Text::Capacity(BufferNum), "%s", num);
 
 	CriticalFlag = criticalFlag;
 	return TRUE;

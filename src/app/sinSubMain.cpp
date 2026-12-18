@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 /*----------------------------------------------------------------------------*
 *	파일명 :  sinSubMain.cpp	
 *	하는일 :  각종 함수들을 관리한다 
@@ -673,7 +675,7 @@ int LoadItemImage(sITEMINFO *sItemInfo , sITEM *TempItem)
 	szTestBuff2[0] = 0; //버퍼초기화 
 	for(int j=0 ; j < MAX_ITEM ; j++){  
 		if(sItemInfo->CODE == sItem[j].CODE){	
-			wsprintf(szFilePath ,"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
+			std::snprintf(szFilePath , Priston::Text::Capacity(szFilePath),"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
 			memcpy(TempItem ,&sItem[j],sizeof(sITEM));  //구조체에 정의된 정보를 저장한다 
 			
 			//복주 머니 관련
@@ -681,7 +683,7 @@ int LoadItemImage(sITEMINFO *sItemInfo , sITEM *TempItem)
 				if(sItemInfo->PotionCount <= 1){
 					for(int k=0 ; k < MAX_ITEM ; k++){  
 						if((sinPZ1|sin00)== sItem[k].CODE){
-							wsprintf(szFilePath ,"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[k].ItemFilePath,sItem[k].LastCategory);
+							std::snprintf(szFilePath , Priston::Text::Capacity(szFilePath),"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[k].ItemFilePath,sItem[k].LastCategory);
 							memcpy(TempItem ,&sItem[k],sizeof(sITEM));  //구조체에 정의된 정보를 저장한다 
 							sItem[j].lpTempItem = LoadUiImage(szFilePath); //이미지를 먼저읽어준다
 						}
@@ -696,7 +698,7 @@ int LoadItemImage(sITEMINFO *sItemInfo , sITEM *TempItem)
 			TestImageSize.x = TempItem->w;  //이미지 사이즈를 본다 
 			TestImageSize.y = TempItem->h;
 			if(!TempItem->lpItem){
-				lstrcpy(szTestBuff2,sItem[j].LastCategory);
+				Priston::Text::Copy(szTestBuff2,sItem[j].LastCategory);
 				ItemImageNotExitFlag = 1;
 				cMessageBox.ShowMessage(MESSAGE_NOTEXIT_ITEMIMAGE);
 				//	return FALSE;	//파일을 로드하지 못했으면 리턴한다 
@@ -1556,16 +1558,16 @@ void sinTestDrawText()
 
 
 	if(sinTestFlag){ 
-	wsprintf(strBuff,"공격속도:%d",sinChar->Attack_Speed); //공격속도
+	std::snprintf(strBuff, Priston::Text::Capacity(strBuff),"공격속도:%d",sinChar->Attack_Speed); //공격속도
 	dsTextLineOut(hdc,100,300,strBuff,lstrlen(strBuff));
 
-	wsprintf(strBuff,"블럭율:%d",sinChar->Chance_Block+sinTempBlock); //블럭율
+	std::snprintf(strBuff, Priston::Text::Capacity(strBuff),"블럭율:%d",sinChar->Chance_Block+sinTempBlock); //블럭율
 	dsTextLineOut(hdc,200,300,strBuff,lstrlen(strBuff));
 
-	wsprintf(strBuff,"크리티컬:%d",sinChar->Critical_Hit); //크리티컬
+	std::snprintf(strBuff, Priston::Text::Capacity(strBuff),"크리티컬:%d",sinChar->Critical_Hit); //크리티컬
 	dsTextLineOut(hdc,300,300,strBuff,lstrlen(strBuff));
 
-	wsprintf(strBuff,"슈팅길이:%d",sinChar->Shooting_Range); //사정거리 
+	std::snprintf(strBuff, Priston::Text::Capacity(strBuff),"슈팅길이:%d",sinChar->Shooting_Range); //사정거리 
 	dsTextLineOut(hdc,400,300,strBuff,lstrlen(strBuff));
 
 	}
@@ -1573,25 +1575,25 @@ void sinTestDrawText()
 	if(smConfig.DebugMode){
 		if(sinSecretFlag){
 			if(CheatHelpOpenFlag){
-				wsprintf(strBuff,"(P) 다음경험치까지 10% "); 
+				std::snprintf(strBuff, Priston::Text::Capacity(strBuff),"(P) 다음경험치까지 10%% "); 
 				dsTextLineOut(hdc,100,200,strBuff,lstrlen(strBuff));
 
-				wsprintf(strBuff,"(L) 돈 200000 "); 
+				std::snprintf(strBuff, Priston::Text::Capacity(strBuff),"(L) 돈 200000 "); 
 				dsTextLineOut(hdc,100,230,strBuff,lstrlen(strBuff));
 
-				wsprintf(strBuff,"(B) LV 65 돈 300000"); 
+				std::snprintf(strBuff, Priston::Text::Capacity(strBuff),"(B) LV 65 돈 300000"); 
 				dsTextLineOut(hdc,100,260,strBuff,lstrlen(strBuff));
 
-				wsprintf(strBuff,"(Y) 믹스쳐 아이템 실행 "); 
+				std::snprintf(strBuff, Priston::Text::Capacity(strBuff),"(Y) 믹스쳐 아이템 실행 "); 
 				dsTextLineOut(hdc,100,290,strBuff,lstrlen(strBuff));
 
-				wsprintf(strBuff,"(U) 전업  "); 
+				std::snprintf(strBuff, Priston::Text::Capacity(strBuff),"(U) 전업  "); 
 				dsTextLineOut(hdc,100,320,strBuff,lstrlen(strBuff));
 
-				wsprintf(strBuff,"(F) 숙련도 Up  "); 
+				std::snprintf(strBuff, Priston::Text::Capacity(strBuff),"(F) 숙련도 Up  "); 
 				dsTextLineOut(hdc,100,350,strBuff,lstrlen(strBuff));
 
-				wsprintf(strBuff,"(N) 숙련도 Down  "); 
+				std::snprintf(strBuff, Priston::Text::Capacity(strBuff),"(N) 숙련도 Down  "); 
 				dsTextLineOut(hdc,100,380,strBuff,lstrlen(strBuff));
 			}
 		}
@@ -1941,7 +1943,7 @@ int sinRequestTrade(DWORD CODE , char *CharName)
 
 	cTrade.TradeRequestFlag = 1;
 	cTrade.TradeCharCode = CODE;
-	lstrcpy(cTrade.szTradeCharName,CharName);
+	Priston::Text::Copy(cTrade.szTradeCharName,CharName);
 	return TRUE;
 	
 }
@@ -4357,7 +4359,7 @@ int NumLineComa(int Num , char *pBuff)
 
 	int i = 0;
 	char strBuff[128];
-	wsprintf(strBuff,"%d",Num);   
+	std::snprintf(strBuff, Priston::Text::Capacity(strBuff),"%d",Num);   
 	int cnt = 0;
 	int cnt2 = 0;
 	int cnt3 = 0;
@@ -4402,7 +4404,7 @@ int OverDay_Item_Delete(sITEM *pItem)
 {
 
 	OverDay_Item_Flag = 1;
-	lstrcpy(sLost_Item.szDoc,pItem->sItemInfo.ItemName);
+	Priston::Text::Copy(sLost_Item.szDoc,pItem->sItemInfo.ItemName);
 	sLost_Item.LostItem[0].CODE = pItem->sItemInfo.CODE;
 	sLost_Item.LostItem[1].CODE = 0;
 	sLost_Item.Flag = 1;

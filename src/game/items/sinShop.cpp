@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 /*----------------------------------------------------------------------------*
 *	파일명 :  sinShop.cpp	
 *	하는일 :  상점을 관리한다 
@@ -1090,7 +1092,7 @@ void cSHOP::LButtonDown(int x , int y)
 
 	///////상점 홍보
 	if(MyShopExpButtonOK){ 
-		lstrcpy(cMyShop.szSendDoc,cMyShop.szDoc);
+		Priston::Text::Copy(cMyShop.szSendDoc,cMyShop.szDoc);
 		MyShopExpBox = 0; 
 		isDrawClanMenu = 0;
 		hFocusWnd = 0;  
@@ -1763,7 +1765,7 @@ void cSHOP::DrawShopText()
 		for(int i = 0 ; i < 30 ; i++){
 			if(cMyShop.MyShopItem[i].Flag){      
 				if(cMyShop.MyShopItem[i].Class == ITEM_CLASS_POTION){
-					wsprintf(strBuff,"%d",cMyShop.MyShopItem[i].sItemInfo.PotionCount);
+					std::snprintf(strBuff, Priston::Text::Capacity(strBuff),"%d",cMyShop.MyShopItem[i].sItemInfo.PotionCount);
 					dsTextLineOut(hdc,cMyShop.MyShopItem[i].x-(256+128-sinMoveKindInter[SIN_MYSHOP]) , cMyShop.MyShopItem[i].y,strBuff,lstrlen(strBuff));
 
 				}
@@ -1813,7 +1815,7 @@ void cSHOP::DrawShopText()
 		for(int i = 0 ; i < 30 ; i++){
 			if(cCharShop.CharShopItem[i].Flag){  
 				if(cCharShop.CharShopItem[i].Class == ITEM_CLASS_POTION){
-					wsprintf(strBuff,"%d",cCharShop.CharShopItem[i].sItemInfo.PotionCount);
+					std::snprintf(strBuff, Priston::Text::Capacity(strBuff),"%d",cCharShop.CharShopItem[i].sItemInfo.PotionCount);
 					dsTextLineOut(hdc,cCharShop.CharShopItem[i].x-(256+128-sinMoveKindInter[SIN_CHARSHOP]) , cCharShop.CharShopItem[i].y,strBuff,lstrlen(strBuff));
 
 				}
@@ -2285,7 +2287,7 @@ int cMYSHOP::RecvMyShopItem( DWORD dwCharCode , sMYSHOP_ITEM_SERVER *lpShopItem 
 
 										}
 										if ( lpChar ) {
-											wsprintf(szChatBuff,BuyMyShopItem7,lpChar->smCharInfo.szName,
+											std::snprintf(szChatBuff, Priston::Text::Capacity(szChatBuff),BuyMyShopItem7,lpChar->smCharInfo.szName,
 												lpShopItem->sTime,cInvenTory.InvenItem[index-1].sItemInfo.ItemName,lpShopItem->Price);
 											AddChatBuff( szChatBuff , 6 );
 
@@ -2307,7 +2309,7 @@ int cMYSHOP::RecvMyShopItem( DWORD dwCharCode , sMYSHOP_ITEM_SERVER *lpShopItem 
 								}
 								else{
 									if ( lpChar ) {
-										wsprintf(szChatBuff,BuyMyShopItem7,lpChar->smCharInfo.szName,
+										std::snprintf(szChatBuff, Priston::Text::Capacity(szChatBuff),BuyMyShopItem7,lpChar->smCharInfo.szName,
 											1,cInvenTory.InvenItem[index-1].sItemInfo.ItemName,lpShopItem->Price);
 										AddChatBuff( szChatBuff , 6 );
 
@@ -2356,7 +2358,7 @@ int cMYSHOP::RecvMyShopItem( DWORD dwCharCode , sMYSHOP_ITEM_SERVER *lpShopItem 
 				//물약
 				if(MASK_CODE == sinPM1 || MASK_CODE == sinPL1 || MASK_CODE == sinPS1 ){
 					if ( lpChar ) {
-						wsprintf(szChatBuff,BuyMyShopItem8,lpChar->smCharInfo.szName,
+						std::snprintf(szChatBuff, Priston::Text::Capacity(szChatBuff),BuyMyShopItem8,lpChar->smCharInfo.szName,
 							lpShopItem->sTime,sRecvMyShop.sMyShopItem[index-1].sItem.ItemName,lpShopItem->Price);
 						AddChatBuff( szChatBuff , 6 );
 
@@ -2374,7 +2376,7 @@ int cMYSHOP::RecvMyShopItem( DWORD dwCharCode , sMYSHOP_ITEM_SERVER *lpShopItem 
 				}
 				else{
 					if ( lpChar ) {
-						wsprintf(szChatBuff,BuyMyShopItem8,lpChar->smCharInfo.szName,
+						std::snprintf(szChatBuff, Priston::Text::Capacity(szChatBuff),BuyMyShopItem8,lpChar->smCharInfo.szName,
 							1,sRecvMyShop.sMyShopItem[index-1].sItem.ItemName,lpShopItem->Price);
 						AddChatBuff( szChatBuff , 6 );
 					}
@@ -2437,14 +2439,14 @@ int cCHARSHOP::RecvShopItem(sMYSHOP *sMyShop)
 		if(sMyShop->sMyShopItem[i].Price){ //일단은 가격으로 체크
 			for(int j=0 ; j < MAX_ITEM ; j++){
 				if(sMyShop->sMyShopItem[i].sItem.CODE == sItem[j].CODE){
-					wsprintf(szFilePath ,"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
+					std::snprintf(szFilePath , Priston::Text::Capacity(szFilePath),"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
 					memcpy(&TempItem ,&sItem[j],sizeof(sITEM));  //구조체에 정의된 정보를 저장한다 
 
 					
 					//복주 머니 관련
 				   if((sMyShop->sMyShopItem[i].sItem.CODE & sinITEM_MASK2) == sinPZ1 || (sMyShop->sMyShopItem[i].sItem.CODE & sinITEM_MASK2) == sinPZ2){
 						if(sMyShop->sMyShopItem[i].sItem.PotionCount==2){
-							wsprintf(szFilePath ,"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
+							std::snprintf(szFilePath , Priston::Text::Capacity(szFilePath),"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
 							memcpy(&TempItem ,&sItem[j],sizeof(sITEM));  //구조체에 정의된 정보를 저장한다 
 							sItem[j].lpTempItem = LoadUiImage(szFilePath); //이미지를 먼저읽어준다
 						}
@@ -2495,7 +2497,7 @@ int cCHARSHOP::SetCharShopItemToInven(sITEMINFO *pItem_Info)
 	memset(&TempItem,0,sizeof(sITEM));
 	for(int j=0 ; j < MAX_ITEM ; j++){ 
 		if(pItem_Info->CODE == sItem[j].CODE){	
-			wsprintf(szTestBuff2 ,"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
+			std::snprintf(szTestBuff2 , Priston::Text::Capacity(szTestBuff2),"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
 			if(!sItem[j].lpTempItem)
 				sItem[j].lpTempItem = LoadUiImage(szTestBuff2);
 			memcpy(&TempItem,&sItem[j],sizeof(sITEM));

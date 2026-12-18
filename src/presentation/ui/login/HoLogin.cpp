@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 #include "game/world/Stage.h"
 #include "platform/Types.h"
 #include "presentation/effects/EffectRandom.h"
@@ -1189,7 +1191,7 @@ int HoLogin::Main()
 					if(_stricmp(chacldata[m].ChaName, DownUserCharacterInfo[n].Name) == 0 && 
 						DownUserCharacterInfo[n].ClanFlag == FALSE)
 					{
-						strcpy(DownUserCharacterInfo[n].ClanName, chacldata[m].name);
+						Priston::Text::Copy(DownUserCharacterInfo[n].ClanName, chacldata[m].name);
 						DownUserCharacterInfo[n].ClanFlag = TRUE;
 						if(chacldata[m].hClanMark16)
 						DownUserCharacterInfo[n].ClanMark = chacldata[m].hClanMark16;
@@ -1869,7 +1871,7 @@ int HoLogin::DrawCharacterInfo()
 	SetTextColor( hdc, RGB(255, 220, 100) );
 	char buffer[256];
 	memset(buffer, 0, sizeof(buffer));
-	wsprintf(buffer, "%d", DownUserCharacterInfo[MouseMoveCharacterNum].Level);
+	std::snprintf(buffer, Priston::Text::Capacity(buffer), "%d", DownUserCharacterInfo[MouseMoveCharacterNum].Level);
 	dsTextLineOut(hdc, textX, textY+40, buffer, lstrlen(buffer));
 
   	SetTextColor( hdc, RGB(255, 250, 235) );
@@ -1880,13 +1882,13 @@ int HoLogin::DrawCharacterInfo()
 	jobCode = jobCode & 0xFFFF;
 	memset(buffer, 0, sizeof(buffer));
 	if (jobCode >= 1 && jobCode <= MAX_JOBNUM)
-		wsprintf(buffer, "%s", IsMorionJob(jobCode) ? HoTextMoryon : HoTextTempskron );
+		std::snprintf(buffer, Priston::Text::Capacity(buffer), "%s", IsMorionJob(jobCode) ? HoTextMoryon : HoTextTempskron );
 	
 	dsTextLineOut(hdc, textX, textY+60, buffer, lstrlen(buffer));
 	
 	szJobName = ((JOB_DATA_CODE *)GetJobDataCode( DownUserCharacterInfo[MouseMoveCharacterNum].Job , 0 ))->szName2;
 	memset(buffer, 0, sizeof(buffer));
-	wsprintf(buffer, "%s", szJobName );//"파이터");
+	std::snprintf(buffer, Priston::Text::Capacity(buffer), "%s", szJobName );//"파이터");
 	dsTextLineOut(hdc, textX, textY+80, buffer, lstrlen(buffer));
 	
 	renderDevice.ReleaseUiTextDC(hdc);

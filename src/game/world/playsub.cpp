@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 #include "platform/Types.h"
 #include "core/diagnostics/Log.h"
 #include <climits>
@@ -2182,7 +2184,7 @@ int OpenPartyPlayer( char *szName , char *szModelFile1 , char *szModelFile2 )
 	chrPartyPlayer.lpStage = 0;
 	chrPartyPlayer.OnStageField = lpCurPlayer->OnStageField;
 
-	lstrcpy( chrPartyPlayer.smCharInfo.szName , szName );
+	Priston::Text::Copy( chrPartyPlayer.smCharInfo.szName , szName );
 
 	OpenEachPlayer( &chrPartyPlayer );
 
@@ -2200,12 +2202,12 @@ int	WhisperPartyPlayer( char *szName )
 	char szBuff[128];
 	int len;
 
-	lstrcpy( szLastWhisperName , szName );
+	Priston::Text::Copy( szLastWhisperName , szName );
 
 	chatlistSPEAKERflagChg( FALSE );		//클랜 채팅 버튼 끄기
 	cInterFace.ChatFlag = TRUE;
 	hFocusWnd = hTextWnd;
-	wsprintf( szBuff, "/:%s " , szName );
+	std::snprintf( szBuff, Priston::Text::Capacity(szBuff), "/:%s " , szName );
 	len = lstrlen(szBuff);
 	LastWhisperLen = len;
 	SetWindowText( hFocusWnd, szBuff );
@@ -2226,7 +2228,7 @@ int	SetClanChatting()
 	szLastWhisperName[0] = 0;
 	hFocusWnd = hTextWnd;
 	cInterFace.ChatFlag = TRUE;
-	wsprintf( szBuff, "/CLAN> " );
+	std::snprintf( szBuff, Priston::Text::Capacity(szBuff), "/CLAN> " );
 	len = lstrlen(szBuff);
 	LastWhisperLen = len;
 	SetWindowText( hFocusWnd, szBuff );
@@ -3459,7 +3461,7 @@ int	SetSodScoreResult()
 
 	for(cnt=0;cnt<4;cnt++) {
 		g_EventScore.TeamMarkBuff[cnt]=TeamMarkSort[TeamScoreSort[cnt]];
-		wsprintf( g_EventScore.szTeamPointBuff[cnt] , "%d" , sSodScore.TeamScore[TeamScoreSort[cnt]] );
+		std::snprintf( g_EventScore.szTeamPointBuff[cnt] , Priston::Text::Capacity(g_EventScore.szTeamPointBuff[cnt]), "%d" , sSodScore.TeamScore[TeamScoreSort[cnt]] );
 	}
 	for(cnt=0;cnt<2;cnt++) {
 		g_EventScore.EntryTeamMarkBuff[cnt] = g_EventScore.TeamMarkBuff[cnt];
@@ -3733,7 +3735,7 @@ int	DisplaySodScore()
 
 		x=(WinSizeX/2)-80; y=8;
 
-		wsprintf( szBuff , "ROUND %d" , sSodScore.Round );
+		std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "ROUND %d" , sSodScore.Round );
 		DrawFontImage( szBuff, x-40, y, RGBA_MAKE( 80,255,40,255 ) , 0.9f );
 
 		if ( sSodScore.dwPlayTime ) {
@@ -3747,12 +3749,12 @@ int	DisplaySodScore()
 			tS = 0;
 		}
 
-		wsprintf( szBuff , "PlayTime %d:%d" , tM,tS );
+		std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "PlayTime %d:%d" , tM,tS );
 		DrawFontImage( szBuff, x+160, y+2, RGBA_MAKE( 80,160,255,255 ) ,0.7f );
 
 		y+= 24;
 
-		wsprintf( szBuff , "Score %d" , sSodScore.Score );
+		std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "Score %d" , sSodScore.Score );
 
 		if ( sSodScore.ScoreEffectCount ) 
 			DrawFontImage( szBuff, x-40, y+8, RGBA_MAKE( 255,128,64,255-sSodScore.ScoreEffectCount ) , 0.9f );
@@ -3772,7 +3774,7 @@ int	DisplaySodScore()
 
 			DrawSpecialFontImage( TeamMarkSort[cnt2] , x+160, y , RGBA_MAKE( 255,255,255,255 ) , 0.7f );
 
-			wsprintf( szBuff , "Team %d" ,  sSodScore.TeamScore[cnt2]  );
+			std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "Team %d" ,  sSodScore.TeamScore[cnt2]  );
 			DrawFontImage( szBuff, x+190, y, dwColor , 0.7f );
 			y+=18;
 		}

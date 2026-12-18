@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 #include <windows.h>
 #include <stdio.h>
 
@@ -102,8 +104,8 @@ void ClearHunt( Session &quest )
 bool OpenArenaHosean( rsPLAYINFO *lpPlayInfo )
 {
 	smTRNAS_PLAYERINFO npcInfo{};
-	lstrcpy( npcInfo.smCharInfo.szModelName , "char\\npc\\hosean\\hosean.ini" );
-	lstrcpy( npcInfo.smCharInfo.szModelName2 , "GameServer\\npc\\Hosean.npc" );
+	Priston::Text::Copy( npcInfo.smCharInfo.szModelName , "char\\npc\\hosean\\hosean.ini" );
+	Priston::Text::Copy( npcInfo.smCharInfo.szModelName2 , "GameServer\\npc\\Hosean.npc" );
 	npcInfo.x = QUEST_ARENA_NPC_POS_X;
 	npcInfo.z = QUEST_ARENA_NPC_POS_Z;
 	if ( !StageArea[QUEST_ARENA_FIELD].OpenNpc( &npcInfo ) ) return false;

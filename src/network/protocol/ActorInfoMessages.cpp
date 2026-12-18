@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 #include "core/diagnostics/GameLog.h"
 
 #include "platform/Platform.h"
@@ -55,7 +57,7 @@ int smCHAR::FormSetPlayerInfo()
 		//BodyModel failure warning - recorded in the log
 		char szBuff[128];
 
-		wsprintf( szBuff , "Mesh BodyModel Error [ %s ] ( %s %s )" , smCharInfo.szName , smCharInfo.szModelName , smCharInfo.szModelName2 );
+		std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "Mesh BodyModel Error [ %s ] ( %s %s )" , smCharInfo.szName , smCharInfo.szModelName , smCharInfo.szModelName2 );
 		Utils_Log(LOG_ERROR, "Mesh BodyModel Error [ %s ] ( %s %s )", smCharInfo.szName, smCharInfo.szModelName, smCharInfo.szModelName2);
 		Record_ClinetLogFile( szBuff );
 	}

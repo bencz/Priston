@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 /*----------------------------------------------------------------------------*
 *	파일명 :  sinHelpPet.cpp
 *	하는일 :  도우미 펫을 맹근다 
@@ -152,7 +154,7 @@ void cHELPPET::Main()
 			if(!Message_Keep.empty()){
 				HelpMsgFlag = 1;
 				TempString = Message_Keep.front();
-				lstrcpy(HelpMsgId , TempString.c_str());
+				Priston::Text::Copy(HelpMsgId , TempString.c_str());
 				Message_Keep.pop_front(); //첫번째 원소 제거 
 			}
 		}
@@ -342,9 +344,9 @@ int cHELPPET::PetMessage(char *Id , int Index) //채팅창 메세지
 		return FALSE; //같은 이벤트는 리턴시킨다
 	}
 	MessageIndex = Index;
-	lstrcpy(szTempId,Id);
+	Priston::Text::Copy(szTempId,Id);
 	if( Index <= (int)PetMsg_Map[Id].size()-1){
-		wsprintf(szPetBuff,"%s : %s",PetMsg_Map["*PetName"][PetKind-1]->c_str(),PetMsg_Map[Id][Index]->c_str()); //임시 테스트   
+		std::snprintf(szPetBuff, Priston::Text::Capacity(szPetBuff),"%s : %s",PetMsg_Map["*PetName"][PetKind-1]->c_str(),PetMsg_Map[Id][Index]->c_str()); //임시 테스트   
 	}
 
 	// 박재원 : 유저 캐릭터가 10레벨 이상일 경우에는 가이드 펫(도우미 펫)의 메세지가 나오지 않도록 설정한다.
@@ -379,7 +381,7 @@ int cHELPPET::PetMessageHelp(char *Id) //상단 도움말 메세지
 		Message_Keep.push_back(Id);
 	else{
 		HelpMsgFlag = 1;
-		lstrcpy(HelpMsgId,Id);
+		Priston::Text::Copy(HelpMsgId,Id);
 	}
 	return TRUE;
 }
@@ -404,10 +406,10 @@ int cHELPPET::CheckPetData()
 	if(PetKind == 0){
 		PetKind = GetRandomPos(1,4);
 		//이름을 살짝 낑군다 
-		wsprintf(szTempBuff,PetMsg_Map["*Welcom_ALL"][0]->c_str(),PetMsg_Map["*PetKind"][PetKind-1]->c_str());
+		std::snprintf(szTempBuff, Priston::Text::Capacity(szTempBuff),PetMsg_Map["*Welcom_ALL"][0]->c_str(),PetMsg_Map["*PetKind"][PetKind-1]->c_str());
 		PetMsg_Map["*Welcom_ALL"][0]->assign(szTempBuff);
 		
-		wsprintf(szTempBuff,PetMsg_Map["*Welcom_ALL"][1]->c_str(),PetMsg_Map["*PetName"][PetKind-1]->c_str());
+		std::snprintf(szTempBuff, Priston::Text::Capacity(szTempBuff),PetMsg_Map["*Welcom_ALL"][1]->c_str(),PetMsg_Map["*PetName"][PetKind-1]->c_str());
 		PetMsg_Map["*Welcom_ALL"][1]->assign(szTempBuff);
 		PetMessageHelp("*Welcom_ALL");
 

@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 //-----------------------------------------------------------------------
 //
 //  isao의 서버에 ssl로 체크.
@@ -54,7 +56,7 @@ void debug_fd2( char *fmt, ...)
     vsprintf( buff, fmt, args );
     va_end( args );
 
-    strcat( buff, "\r\n" );
+    Priston::Text::Append( buff, "\r\n" );
 
 
 	int errorMSGdr=0;
@@ -174,7 +176,7 @@ void ISAOCHECK::init_HostName_Port(char *hostname, int port )
 //#ifdef __CLANSERVER__
 	//strcpy(hostName, "211.44.231.10");
 //#else
-	strcpy(hostName, hostname);
+	Priston::Text::Copy(hostName, hostname);
 ///#endif
 }
 
@@ -184,7 +186,7 @@ void ISAOCHECK::init_HostName_Port1(char *hostname, int port )
 
 	hostPORT1 = port;
 	ZeroMemory(hostName1, sizeof(char)*64 );
-	strcpy(hostName1, hostname);
+	Priston::Text::Copy(hostName1, hostname);
 }
 
 void ISAOCHECK::init(int iCheckON, int iTimeOUT )
@@ -706,7 +708,7 @@ int ISAOCHECK::IsaoCheck( char *id, char *pass, char *ipaddr, long StartTime )
 	char szReadBuffer [BUF_LEN];
 	
 	
-	sprintf( szWriteBuffer,
+	std::snprintf( szWriteBuffer, Priston::Text::Capacity(szWriteBuffer),
 		//"POST http://%s/login.php?UserID=%s&PassWord=%s\r\n\r\n\r\n", hostName, id,pass );
 		"http://%s/login.php?UserID=%s&PassWord=%s", hostName, id,pass );
 	ret_chk = connect_WEBdb( szWriteBuffer, szReadBuffer);
@@ -747,7 +749,7 @@ int ISAOCHECK::IsaoCheck( char *id, char *pass, char *ipaddr, long StartTime )
 	{
 	case 0: //아이디, 패스워드 정확	
 		//ret_chk = LoginCheck(id,StartTime);			//리턴 값이 13이면 Login 테이블에 등록 14 이면 등록 실패
-		sprintf(szWriteBuffer,
+		std::snprintf(szWriteBuffer, Priston::Text::Capacity(szWriteBuffer),
 			//"POST http://%s/LoginCheck.php?UserID=%s&StartTime=%d\r\n\r\n\r\n",hostName, id, StartTime );
 			"http://%s/LoginCheck.php?UserID=%s&StartTime=%d", hostName, id, StartTime );
 		ret_chk = connect_WEBdb( szWriteBuffer, szReadBuffer);
@@ -764,7 +766,7 @@ int ISAOCHECK::IsaoCheck( char *id, char *pass, char *ipaddr, long StartTime )
 		goto IsaoCheck_Free;
 	case 2: //아이디가 등록되지 않았음
 		 //ret_chk = InsertUser(id,pass,"aaaa");
-		 sprintf(szWriteBuffer,
+		 std::snprintf(szWriteBuffer, Priston::Text::Capacity(szWriteBuffer),
 			//"POST http://%s/InsertUser.php?UserID=%s&PassWord=%s&UserName=%s\r\n\r\n\r\n",hostName, id,pass,"aaaa");
 			"http://%s/InsertUser.php?UserID=%s&PassWord=%s&UserName=%s",hostName, id,pass,"aaaa");
 		ret_chk = connect_WEBdb( szWriteBuffer, szReadBuffer);
@@ -774,7 +776,7 @@ int ISAOCHECK::IsaoCheck( char *id, char *pass, char *ipaddr, long StartTime )
 		{
 		case 3: //등록 정확 
 			//ret_chk = LoginCheck(id,12);		//리턴 값이 5이면 Login 테이블에 등록 6 이면 등록 실패
-			sprintf(szWriteBuffer,
+			std::snprintf(szWriteBuffer, Priston::Text::Capacity(szWriteBuffer),
 				//"POST http://%s/LoginCheck.php?UserID=%s&StartTime=%d\r\n\r\n\r\n",hostName, id, StartTime );
 			"http://%s/LoginCheck.php?UserID=%s&StartTime=%d",hostName, id, StartTime );
 			ret_chk = connect_WEBdb( szWriteBuffer, szReadBuffer);
@@ -834,7 +836,7 @@ int ISAOCHECK::IsaoCheck_GameExit(char *id, char *pass, char *ipaddr, long usert
 	
 	
 	
-	sprintf( szWriteBuffer, 
+	std::snprintf( szWriteBuffer, Priston::Text::Capacity(szWriteBuffer), 
 	//"POST http://%s/Login_End.php?UserID=%s&IP=%s&EndTime=%d&UseTime=%d\r\n\r\n\r\n",hostName, id,ipaddr,iTimeOut,usertime);
 	"http://%s/Login_End.php?UserID=%s&IP=%s&EndTime=%d&UseTime=%d",hostName, id,ipaddr,iTimeOut,usertime);
 	ret_chk = connect_WEBdb( szWriteBuffer, szReadBuffer);
@@ -927,7 +929,7 @@ int ISAOCHECK::isCheckClanJang(char *ClanZang_id, char* gserver)
 	char szReadBuffer [BUF_LEN];
 	
 	//일본클랜
-	sprintf( szWriteBuffer,
+	std::snprintf( szWriteBuffer, Priston::Text::Capacity(szWriteBuffer),
 	"http://%s:%d/clanfiles/ServerMain/isCheckClanJang.php?userid=%s&gserver=%s&ticket=%d", hostName, hostPORT, ClanZang_id,gserver,nClanTicket);
 	
 	int cnt=0;
@@ -1029,7 +1031,7 @@ int ISAOCHECK::isCheckClanName(char *ClanName,char *gserver)
 	char szWriteBuffer[BUF_LEN];
 	char szReadBuffer [BUF_LEN];
 
-	sprintf( szWriteBuffer,
+	std::snprintf( szWriteBuffer, Priston::Text::Capacity(szWriteBuffer),
 	"http://%s:%d/clanfiles/ServerMain/isCheckClanName.php?ClName=%s&gserver=%s&ticket=%d", hostName, hostPORT, ClanName,gserver,nClanTicket);
 
 	int cnt=0;
@@ -1129,7 +1131,7 @@ int ISAOCHECK::ReadClanInfo(char *clanNum,char* ret_Buf)
 	char szReadBuffer [BUF_LEN];
 	
 	//일본클랜번호
-	sprintf( szWriteBuffer,
+	std::snprintf( szWriteBuffer, Priston::Text::Capacity(szWriteBuffer),
 	"http://%s:%d/clanfiles/ServerMain/isCheckClanNum.php?num=%s&ticket=%d", hostName, hostPORT, clanNum,nClanTicket);
 
 	int cnt=0;
@@ -1214,7 +1216,7 @@ int ISAOCHECK::isCheckClanMember(char *pszServerName, char *pszUserName)
 
 	ZeroMemory(szReadBuffer, sizeof(szReadBuffer));
 
-	sprintf(szWriteBuffer,
+	std::snprintf(szWriteBuffer, Priston::Text::Capacity(szWriteBuffer),
 	"http://%s:%d/clanfiles/ServerMain/isCheckClanwon.php?gserver=%s&clwon=%s",hostName, hostPORT,
 	pszServerName,pszUserName);
 	
@@ -1295,7 +1297,7 @@ int ISAOCHECK::isClanMember(char *ClanZang_id, char* gserver,char* ClanZang_ChaN
 	
 	ZeroMemory(szReadBuffer , sizeof(szReadBuffer ));
 
-	sprintf( szWriteBuffer,
+	std::snprintf( szWriteBuffer, Priston::Text::Capacity(szWriteBuffer),
 	"http://%s:%d/clanfiles/ServerMain/isClanMember.php?userid=%s&gserver=%s&chname=%s&ticket=%d", hostName, hostPORT, ClanZang_id,gserver,ClanZang_ChaName,nClanTicket);
 
 	int cnt=0;
@@ -1409,7 +1411,7 @@ int ISAOCHECK::joinClanMember(char *ClanZang_ID, char *gserver, char *ClanZang_C
 	char szWriteBuffer[BUF_LEN];
 	char szReadBuffer [BUF_LEN];
 
-	sprintf( szWriteBuffer,
+	std::snprintf( szWriteBuffer, Priston::Text::Capacity(szWriteBuffer),
 			"http://%s:%d/clanfiles/ServerMain/clanInsertClanWon.php?userid=%s&gserver=%s&chname=%s&clName=%s&clwon=%s&clwonUserid=%s&lv=%d&ticket=%d&chtype=%d&chlv=%d&chipflag=%s", 
 			hostName, hostPORT, ClanZang_ID,gserver,ClanZang_ChaName,ClanName,ClanWon,ClanWon_ID,level,nClanTicket,chtype,joinlevel,chipflag);
 
@@ -1516,9 +1518,9 @@ int ISAOCHECK::makeClan(char *ClanZang_ID, char* gserver,char* ClanZang_ChaName,
 
 //일본클랜생성	
 
-	sprintf
+	std::snprintf
 	(
-	szWriteBuffer, "http://%s:%d/clanfiles/Clan/clanInsert.php?userid=%s&gserver=%s&chname=%s&clName=%s&expl=%s&ticket=%d&chtype=%d&lv=%d",
+	szWriteBuffer, Priston::Text::Capacity(szWriteBuffer), "http://%s:%d/clanfiles/Clan/clanInsert.php?userid=%s&gserver=%s&chname=%s&clName=%s&expl=%s&ticket=%d&chtype=%d&lv=%d",
 		hostName, hostPORT, ClanZang_ID, gserver,ClanZang_ChaName,ClanName,explanation,nClanTicket,chtype,level
 	);
 
@@ -1638,7 +1640,7 @@ int ISAOCHECK::read_ClanName(int readClumns)
 	char szWriteBuffer[BUF_LEN];
 	char szReadBuffer [BUF_LEN];
 	
-	sprintf( szWriteBuffer,
+	std::snprintf( szWriteBuffer, Priston::Text::Capacity(szWriteBuffer),
 		"http://%s/tjboyh/clan_readClanName.php?columnName=%s&ticket=%d", hostName, clumns[readClumns] ,nClanTicket);
 	ret_chk = connect_WEBdb( szWriteBuffer, szReadBuffer);
 	
@@ -1718,7 +1720,7 @@ int ISAOCHECK::read_ClanData(char *ClanZang_ID,char* gserver,char* ClanZang_ChaN
 	int iRejectCode = 111111;
 	char szWriteBuffer[BUF_LEN];
 	char szReadBuffer [BUF_LEN];
-	sprintf( szWriteBuffer,
+	std::snprintf( szWriteBuffer, Priston::Text::Capacity(szWriteBuffer),
 		"http://%s:%d/clanfiles/ServerMain/GetAllMyClanMember.php?userid=%s&gserver=%s&chname=%s&ticket=%d", hostName, hostPORT, ClanZang_ID,gserver,ClanZang_ChaName,nClanTicket);
 //#endif
 	
@@ -1814,7 +1816,7 @@ int ISAOCHECK::BreakUPClan(char *ClanZang_ID,char *gserver,char *ClanZang_ChaNam
 	int iRejectCode = 111111;
 	char szWriteBuffer[BUF_LEN];
 	char szReadBuffer [BUF_LEN];
-	sprintf( szWriteBuffer,
+	std::snprintf( szWriteBuffer, Priston::Text::Capacity(szWriteBuffer),
 	"http://%s:%d/clanfiles/ServerMain/clanRemove.php?userid=%s&gserver=%s&chname=%s&clName=%s&ticket=%d",
 	hostName, hostPORT, ClanZang_ID,gserver,ClanZang_ChaName, ClanName,nClanTicket);
 //#endif
@@ -2080,7 +2082,7 @@ int ConvertURL( char *szURL , char *szServer , char *szPath )
 	char *lpPath=0;
 	char szbuff[256];
 
-	lstrcpy( szbuff, szURL );
+	Priston::Text::Copy( szbuff, szURL );
 
 	len = lstrlen( szbuff );
 
@@ -2128,7 +2130,7 @@ int ISAOCHECK::ReadNotice(char *userid,char *chaname,char *gserver,char *buf)
 	char szServer[256], szPath[256];
 	ConvertURL( szNoticeUrl, szServer , szPath );
 
-	sprintf( szWriteBuffer,
+	std::snprintf( szWriteBuffer, Priston::Text::Capacity(szWriteBuffer),
 		"%s?userid=%s&gserver=%s&chname=%s&ticket=%d\r\n\r\n\r\n", szNoticeUrl,userid,gserver,chaname,nClanTicket);
 
 	//sprintf( szWriteBuffer,
@@ -2230,7 +2232,7 @@ int ISAOCHECK::Banishiment(char *ClanZang_ID,char *gserver,char *ClanZang_ChaNam
 	int iRejectCode = 111111;
 	char szWriteBuffer[BUF_LEN];
 	char szReadBuffer [BUF_LEN];
-	sprintf( szWriteBuffer,
+	std::snprintf( szWriteBuffer, Priston::Text::Capacity(szWriteBuffer),
 	"http://%s:%d/clanfiles/ServerMain/clanWonRelease.php?userid=%s&gserver=%s&chname=%s&clName=%s&%s&ticket=%d", hostName, hostPORT, ClanZang_ID,gserver,ClanZang_ChaName,ClanName,ClanWon,nClanTicket);
 //#endif
 		
@@ -2323,7 +2325,7 @@ int ISAOCHECK::AppointSubChip(char *gserver,char* clanwon)
 	char szWriteBuffer[BUF_LEN];
 	char szReadBuffer [BUF_LEN];
 
-	sprintf( szWriteBuffer,
+	std::snprintf( szWriteBuffer, Priston::Text::Capacity(szWriteBuffer),
 	"http://%s:%d/clanfiles/ServerMain/ClanSubChipUpdate.php?chname=%s&gserver=%s&ticket=%d", hostName, hostPORT, clanwon,gserver,9999);//nClanTicket);
 	
 	int cnt=0;
@@ -2409,7 +2411,7 @@ int ISAOCHECK::ReleaseSubChip(char *gserver,char* clanwon)
 	char szReadBuffer [BUF_LEN];
 
 
-	sprintf( szWriteBuffer,
+	std::snprintf( szWriteBuffer, Priston::Text::Capacity(szWriteBuffer),
 		"http://%s:%d/clanfiles/ServerMain/ClanSubChipRelease.php?chname=%s&gserver=%s&ticket=%d", hostName, hostPORT, clanwon,gserver,9999);//nClanTicket);
 	
 	int cnt=0;
@@ -2493,7 +2495,7 @@ int ISAOCHECK::LeaveClan(char *clanname,char *chaname,char *gserver)
 	char szWriteBuffer[BUF_LEN];
 	char szReadBuffer [BUF_LEN];
 
-	sprintf( szWriteBuffer,
+	std::snprintf( szWriteBuffer, Priston::Text::Capacity(szWriteBuffer),
 		"http://%s:%d/clanfiles/ServerMain/clanChipChange.php?chname=%s&gserver=%s&clName=%s&ticket=%d", hostName, hostPORT, chaname,gserver,clanname,nClanTicket);
 	
 	int cnt=0;
@@ -2595,7 +2597,7 @@ int ISAOCHECK::Secession(char* clanzang,char* gserver,char* SecessionID,char* cl
 	char szWriteBuffer[BUF_LEN];
 	char szReadBuffer [BUF_LEN];
 
-	sprintf( szWriteBuffer,
+	std::snprintf( szWriteBuffer, Priston::Text::Capacity(szWriteBuffer),
 		"http://%s:%d/clanfiles/ServerMain/clanWonSelfLeave.php?userid=%s&gserver=%s&chname=%s&clName=%s&ticket=%d",
 		hostName, hostPORT, clanzang,gserver,SecessionID,clanname,nClanTicket);
 
@@ -2690,7 +2692,7 @@ int ISAOCHECK::isKPFlag(char *userid,char *clanname, char *chaname,char *gserver
 	char szWriteBuffer[BUF_LEN];
 	char szReadBuffer [BUF_LEN];
 
-	sprintf( szWriteBuffer,
+	std::snprintf( szWriteBuffer, Priston::Text::Capacity(szWriteBuffer),
 		"http://%s:%d/clanfiles/ServerMain/isKflag.php?userid=%s&clName=%s&chName=%s&gserver=%s&KFlag=%s&Gubun=%s&ticket=%d",
 		 hostName, hostPORT, userid,clanname, chaname,gserver,pflag, gunbun,nClanTicket);
 	
@@ -2774,7 +2776,7 @@ int ISAOCHECK::isPFlag(char *userid,char *clanname, char *chaname,char *gserver,
 	char szWriteBuffer[BUF_LEN];
 	char szReadBuffer [BUF_LEN];
 
-	sprintf( szWriteBuffer,
+	std::snprintf( szWriteBuffer, Priston::Text::Capacity(szWriteBuffer),
 		"http://%s:%d/clanfiles/ServerMain/isPFlag.php?userid=%s&clName=%s&chName=%s&gserver=%s&PFlag=%s&Gubun=%s&ticket=%d",
 		 hostName, hostPORT, userid,clanname, chaname,gserver,pflag, gunbun,nClanTicket);
 	
@@ -2863,7 +2865,7 @@ int ISAOCHECK::WarhouseRight(char *clname, char *right_str)
 	char szWriteBuffer[BUF_LEN];
 	char szReadBuffer [BUF_LEN];
 	
-	sprintf( szWriteBuffer,
+	std::snprintf( szWriteBuffer, Priston::Text::Capacity(szWriteBuffer),
 		"http://%s/tjboyh/clan_WarehouseRight.php?clName=%s&whRight=%s&ticket=%d", hostName, clname,right_str ,nClanTicket);
 	
 	int cnt=0;
@@ -2943,7 +2945,7 @@ int ISAOCHECK::updateFlag(char *clname)
 	char szWriteBuffer[BUF_LEN];
 	char szReadBuffer [BUF_LEN];
 	
-	sprintf( szWriteBuffer,
+	std::snprintf( szWriteBuffer, Priston::Text::Capacity(szWriteBuffer),
 		"http://%s/tjboyh/updateFlag.php?clName=%s&ticket=%d", hostName, clname,nClanTicket);
 	
 	int cnt=0;
@@ -3020,7 +3022,7 @@ void clanDATA_save(char *fname, char *buff, int dataLen)
 {
     HANDLE hFile;
 	char allFname[64];
-	sprintf( allFname,
+	std::snprintf( allFname, Priston::Text::Capacity(allFname),
 		"%s\\%s\\%s",SAVE_DIR,szConnServerName, fname);
 
     DWORD dwAcess =0;
@@ -3039,7 +3041,7 @@ void clanDATA_save2(char *fname, char *buff, int dataLen)
 {
     HANDLE hFile;
 	char allFname[64];
-	sprintf( allFname,
+	std::snprintf( allFname, Priston::Text::Capacity(allFname),
 		"%s\\%s",CLANINFO_DIR,  fname);
 
     DWORD dwAcess =0;
@@ -3083,8 +3085,8 @@ int	ISAOCHECK::GetWavFile(char* FileName)
 	char szWriteBuffer[BUF_LEN];
 	char szReadBuffer [BUF_LEN];
 	
-	strcpy(szNoticeUrl,"211.39.144.158/NPCSound");
-	sprintf(szWriteBuffer,"http://%s/%s.yul",szNoticeUrl,FileName);
+	Priston::Text::Copy(szNoticeUrl,"211.39.144.158/NPCSound");
+	std::snprintf(szWriteBuffer, Priston::Text::Capacity(szWriteBuffer),"http://%s/%s.yul",szNoticeUrl,FileName);
 
 	int cnt=0;
 	while(1) {		//컨넥트되도 답이 안오는경우를 위해 5번정도 재접한다.
@@ -3169,7 +3171,7 @@ int ISAOCHECK::read_ClanImage(char *clanname,char *filename)
 	ZeroMemory(szBMPName,sizeof(char)*255);
 	
 	//최근 고친것
-	sprintf( szWriteBuffer, "http://%s:%d/clanfiles/ClanContent/%s.bmp", hostName, hostPORT, filename);
+	std::snprintf( szWriteBuffer, Priston::Text::Capacity(szWriteBuffer), "http://%s:%d/clanfiles/ClanContent/%s.bmp", hostName, hostPORT, filename);
 
 
 	int cnt=0;
@@ -3203,23 +3205,23 @@ int ISAOCHECK::read_ClanImage(char *clanname,char *filename)
 		nClanMarklen = lstrlen(filename);
 		if(nClanMarklen == 9) {
 			server[0] = filename[0];
-			strcpy(uniqueclannum,&filename[3]);
+			Priston::Text::Copy(uniqueclannum,&filename[3]);
 		}
 		else{
 			server[0] = filename[0];
 			server[1] = filename[1];
-			strcpy(uniqueclannum,&filename[4]);
+			Priston::Text::Copy(uniqueclannum,&filename[4]);
 		}
 
 		//wsprintf(szBMPName,"%s.bmp",filename);
-		wsprintf(szBMPName,"%s_%s.%s",server ,uniqueclannum,SAVE_EXE);
+		std::snprintf(szBMPName, Priston::Text::Capacity(szBMPName),"%s_%s.%s",server ,uniqueclannum,SAVE_EXE);
 		clanDATA_save(szBMPName, szReadBuffer, dataSize);
 
 		char path[128];
 		char path2[128];
 		int bmpSAVE(char *loadfname, char *savefname);
-		wsprintf(path,"%s\\%s\\%s",SAVE_DIR,szConnServerName,szBMPName);
-		wsprintf(path2,"%s\\%s\\%s_%s_16.%s",SAVE_DIR,szConnServerName,server ,uniqueclannum,SAVE_EXE);
+		std::snprintf(path, Priston::Text::Capacity(path),"%s\\%s\\%s",SAVE_DIR,szConnServerName,szBMPName);
+		std::snprintf(path2, Priston::Text::Capacity(path2),"%s\\%s\\%s_%s_16.%s",SAVE_DIR,szConnServerName,server ,uniqueclannum,SAVE_EXE);
 
 		bmpSAVE(path, path2);
 
@@ -3287,7 +3289,7 @@ int ISAOCHECK::read_ClanImage2(char *clanname,char *filename,CLANINFO *ci)
 	ZeroMemory(szBMPName,sizeof(char)*255);
 
 	//최근 고친것
-	sprintf(szWriteBuffer, "http://%s:%d/clanfiles/ClanContent/%s.bmp", hostName, hostPORT, filename);
+	std::snprintf(szWriteBuffer, Priston::Text::Capacity(szWriteBuffer), "http://%s:%d/clanfiles/ClanContent/%s.bmp", hostName, hostPORT, filename);
 
 	int cnt=0;
 	BOOL bret_chk = FALSE;
@@ -3326,15 +3328,15 @@ int ISAOCHECK::read_ClanImage2(char *clanname,char *filename,CLANINFO *ci)
 		//wsprintf(szBMPName,"%s.bmp",filename);	
 		
 
-		wsprintf(szBMPName,"%s_%s.%s",ci->ClanInfoHeader.Gserver ,
+		std::snprintf(szBMPName, Priston::Text::Capacity(szBMPName),"%s_%s.%s",ci->ClanInfoHeader.Gserver ,
 								ci->ClanInfoHeader.UniqueClaClanInfo_nNum,
 								SAVE_EXE);
 		clanDATA_save(szBMPName, szReadBuffer, dataSize);
 
 		
 		int bmpSAVE(char *loadfname, char *savefname);
-		wsprintf(path,"%s\\%s\\%s",SAVE_DIR,szConnServerName,szBMPName);
-		wsprintf(path1,"%s\\%s\\%s_%s_16.%s",SAVE_DIR,szConnServerName,ci->ClanInfoHeader.Gserver ,ci->ClanInfoHeader.UniqueClaClanInfo_nNum,SAVE_EXE);
+		std::snprintf(path, Priston::Text::Capacity(path),"%s\\%s\\%s",SAVE_DIR,szConnServerName,szBMPName);
+		std::snprintf(path1, Priston::Text::Capacity(path1),"%s\\%s\\%s_%s_16.%s",SAVE_DIR,szConnServerName,ci->ClanInfoHeader.Gserver ,ci->ClanInfoHeader.UniqueClaClanInfo_nNum,SAVE_EXE);
 
 		bmpSAVE(path, path1);
 
@@ -3533,7 +3535,7 @@ int ISAOCHECK::write_ClanImageFile(char *fname)
 	char *fileBuf=NULL;
 	int len;
 
-	sprintf( fileName,"%s\\%s\\%s",SAVE_DIR,szConnServerName, fname	);
+	std::snprintf( fileName, Priston::Text::Capacity(fileName),"%s\\%s\\%s",SAVE_DIR,szConnServerName, fname	);
 
 
 	fileBuf = fileREAD(fileName, NULL, &len);
@@ -3574,7 +3576,7 @@ int ISAOCHECK::write_ClanImageFile(char *fname)
 
 	for(i=0; i<HSsu; i++) 
 	{
-		sprintf( szWriteBuffer,	//file_name=파일이름&file_HSsu=2048바이너리(4096헥사스트링)덩어리갯수&file_cnt=덩어리카운트&file_DATA=파일의 데이타.
+		std::snprintf( szWriteBuffer, Priston::Text::Capacity(szWriteBuffer),	//file_name=파일이름&file_HSsu=2048바이너리(4096헥사스트링)덩어리갯수&file_cnt=덩어리카운트&file_DATA=파일의 데이타.
 			"POST http://%s/tjboyh/clan_insertClanImage.php?file_name=%s&file_HSsu=%d&file_cnt=%d&file_DATA=%s\r\n\r\n\r\n", hostName,OrigFName,    HSsu,i+1,fileDATA_HS[i]);
 
 		while(1) {
@@ -3651,7 +3653,7 @@ int ISAOCHECK::read_sod2(char *usid, char *charname,char *gserver, int index , c
 	memset(szWriteBuffer,0,sizeof(szWriteBuffer[BUF_LEN]));
 	memset(szReadBuffer,0,sizeof(szReadBuffer));
 
-	sprintf( szWriteBuffer,
+	std::snprintf( szWriteBuffer, Priston::Text::Capacity(szWriteBuffer),
 	"http://%s:%d/clanfiles/ServerMain/sod2info.php?userid=%s&chname=%s&gserver=%s&index=%d", hostName, hostPORT, usid, charname, gserver, index);
 //#endif
 

@@ -129,9 +129,14 @@ random-job keys), `GetSpecJobCode()` in the same file (after its numeric and
   `Append` cut what does not fit and always end the text, and formatting is
   `std::snprintf(text, Priston::Text::Capacity(text), ...)`, which keeps the compiler's format checks (now errors).
   `Capacity`, `Copy` and `Append` refuse a pointer, so the bound is never a pointer's size; a copy into an array at
-  an offset uses `CopyBounded` with the room left. `bounded-text` checks the cuts and terminators. The server
-  (`OnSever.cpp`, `record.cpp`) was converted first: converting showed three format bugs (a name printed with `%d`,
-  two `%d` without arguments in a log, and a damage ranking whose count printed the damage).
+  an offset uses `CopyBounded` with the room left, and the server's path builders (`GetUserDataFile` and the rest in
+  `record.cpp`) take the destination's size, a template passing an array's. `bounded-text` checks the cuts and
+  terminators. Of 2,833 unbounded calls (`lstrcpy`, `lstrcat`, `strcpy`, `strcat`, `wsprintf`, `sprintf`) 158
+  remain: 110 in `DllServer.cpp`, which is being removed, and 48 that write through a pointer parameter;
+  `bounded-text-calls` (`tools/tests/test_bounded_text_calls.py`) fails when a file gains one. Converting showed
+  format bugs the old calls hid: a name printed with `%d`, `%d` without arguments in two logs, a damage ranking whose
+  count printed the damage, a struct printed as `%s` in a clan error, clan mark files named with `%c` from a pointer
+  (now the server code with `%s`, as the other clan files are named), a literal `10%` and unused arguments.
 - Every C/C++ source is ASCII or CP949, without a byte order mark; `source-encoding`
   (`tools/tests/test_source_encoding.py`) fails on a BOM, on bytes that are not
   CP949 and on a UTF-8 file. MSVC reads and emits them as CP949

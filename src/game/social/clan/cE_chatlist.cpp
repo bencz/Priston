@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 
 #define CE_CHATLIST_CPP
 #include <windows.h>
@@ -612,23 +614,23 @@ void CLANEntity_chatting::Main()
 				WebDB.Suspend();
 				ParsigClanWon(ANSdata.ret_Buf);
 				server = cldata.ClanMark[0];
-				strcpy(uniqueclanmark,&cldata.ClanMark[3]);
+				Priston::Text::Copy(uniqueclanmark,&cldata.ClanMark[3]);
 
-				wsprintf(szFile,"%s\\%s\\%c_%s.%s",SAVE_DIR,szConnServerName,server,uniqueclanmark,SAVE_EXE);
+				std::snprintf(szFile, Priston::Text::Capacity(szFile),"%s\\%s\\%c_%s.%s",SAVE_DIR,szConnServerName,server,uniqueclanmark,SAVE_EXE);
 #ifdef  USE_PROSTONTALE
 
 				if( strcmp(szFile_hMark, szFile) != 0) {
-					strcpy(szFile_hMark, szFile);
+					Priston::Text::Copy(szFile_hMark, szFile);
 					hMark = LoadUiImage(szFile_hMark);
 
 
 					extern char loadis[256];
-					wsprintf(loadis, "로드됨 %s ", szFile_hMark);
+					std::snprintf(loadis, Priston::Text::Capacity(loadis), "로드됨 %s ", szFile_hMark);
 
 
 					if(hMark == NULL)
 					{
-						wsprintf(loadis, "로드못했다. %s ", szFile_hMark);
+						std::snprintf(loadis, Priston::Text::Capacity(loadis), "로드못했다. %s ", szFile_hMark);
 
 						ChatList_CmenuN = CHATLIST_READ_CLANMARK;
 						ChatList_CmenuN2 = 0;
@@ -1278,28 +1280,28 @@ void CLANEntity_chatting::menuInit(int num)
 		nScl_Bar =0;
 		SortClanWonList();
 		server = cldata.ClanMark[0];
-		strcpy(UniqueClanMark,&cldata.ClanMark[3]);
+		Priston::Text::Copy(UniqueClanMark,&cldata.ClanMark[3]);
 
 
 
 
-		wsprintf(szFile,"%s\\%s\\%c_%s.%s",SAVE_DIR,szConnServerName,server,UniqueClanMark,SAVE_EXE);
+		std::snprintf(szFile, Priston::Text::Capacity(szFile),"%s\\%s\\%c_%s.%s",SAVE_DIR,szConnServerName,server,UniqueClanMark,SAVE_EXE);
 #ifdef  USE_PROSTONTALE
 
 		if( strcmp(szFile_hMark, szFile) != 0) {
-			strcpy(szFile_hMark, szFile);
+			Priston::Text::Copy(szFile_hMark, szFile);
 
 			if(	hMark  ) {   hMark->Release();  hMark = NULL;}
 			
 			hMark = LoadUiImage(szFile_hMark);
 
 			extern char loadis[256];
-			wsprintf(loadis, "로드됨 %s ", szFile_hMark);
+			std::snprintf(loadis, Priston::Text::Capacity(loadis), "로드됨 %s ", szFile_hMark);
 
 
 			if(hMark == NULL)
 			{
-				wsprintf(loadis, "로드못했다. %s ", szFile_hMark);
+				std::snprintf(loadis, Priston::Text::Capacity(loadis), "로드못했다. %s ", szFile_hMark);
 				ChatList_CmenuN = CHATLIST_READ_CLANMARK;
 				ChatList_CmenuN2 = 0;
 				
@@ -1958,7 +1960,7 @@ void CLANEntity_chatting::SortClanWonList()
 		if(cldata.SubChip[0] !=0)
 		{			
 			if(cldata.SubChip[0] !=0)
-				strcpy(szChatClanWon[0],cldata.SubChip);
+				Priston::Text::Copy(szChatClanWon[0],cldata.SubChip);
 			for(i = 0; i<nClanWon_Num; i++)
 			{		
 				if(i > CLANWON_MAX	) break;		
@@ -1966,19 +1968,19 @@ void CLANEntity_chatting::SortClanWonList()
 				{
 					if(bFlag)
 					{
-						strcpy(szChatClanWon[i+1],cldata.clanWon[i+1]);
+						Priston::Text::Copy(szChatClanWon[i+1],cldata.clanWon[i+1]);
 					}
 					else
 					{							
 						//부클랜장을 빼낸다.........
 						if(((ZangL2 == lstrlen(cldata.clanWon[i]))&& strcmp(cldata.clanWon[i], cldata.SubChip) == 0))
 						{
-							strcpy(szChatClanWon[i+1],cldata.clanWon[i+1]);
+							Priston::Text::Copy(szChatClanWon[i+1],cldata.clanWon[i+1]);
 							bFlag = TRUE;
 						}
 						else
 						{
-							strcpy(szChatClanWon[i+1],cldata.clanWon[i]);
+							Priston::Text::Copy(szChatClanWon[i+1],cldata.clanWon[i]);
 						}						
 						
 					}
@@ -1996,11 +1998,11 @@ void CLANEntity_chatting::SortClanWonList()
 	if((cldata.myPosition == CLANUSER) || (cldata.myPosition == CLAN_SUBCHIP))
 	{
 		i = 0;
-		strcpy(szChatClanWon[0],cldata.ClanZang_Name);
+		Priston::Text::Copy(szChatClanWon[0],cldata.ClanZang_Name);
 		if(cldata.SubChip[0] !=0)
 		{
 			if(strcmp(cldata.ChaName,cldata.SubChip) !=0){			
-				strcpy(szChatClanWon[1],cldata.SubChip);
+				Priston::Text::Copy(szChatClanWon[1],cldata.SubChip);
 				i = 1;
 			}		
 			
@@ -2018,7 +2020,7 @@ void CLANEntity_chatting::SortClanWonList()
 			else
 			{
 				++i;
-				strcpy(szChatClanWon[i],cldata.clanWon[j]);
+				Priston::Text::Copy(szChatClanWon[i],cldata.clanWon[j]);
 				j++;
 				
 			}
@@ -2160,9 +2162,9 @@ void CLANEntity_chatting::DisplayInfo()
 
 void CLANEntity_chatting::ChatListUserData(char *id, char *gserver, char *chaid)
 {
-	strcpy(ClanChatList.szUserID,id);
-	strcpy(ClanChatList.szChaName,chaid);
-	strcpy(ClanChatList.szGameServer,gserver);
+	Priston::Text::Copy(ClanChatList.szUserID,id);
+	Priston::Text::Copy(ClanChatList.szChaName,chaid);
+	Priston::Text::Copy(ClanChatList.szGameServer,gserver);
 }
 
 void CLANEntity_chatting::ChatListParsingIsClanMember(char* data)
@@ -2464,7 +2466,7 @@ void CLANEntity_chatting::Draw_C_menuN()
 			if(ClanChatList.clanWon[i+nScl_Bar])
 			{	
 
-				strcpy(szClanWon,szChatClanWon[i+nScl_Bar]);	
+				Priston::Text::Copy(szClanWon,szChatClanWon[i+nScl_Bar]);	
 				
 				if((i+nScl_Bar)== (cN_PressfDBL-4) ) {
 
@@ -2591,7 +2593,7 @@ void CLANEntity_chatting::Draw_C_menuN()
 			{					
 				//wsprintf(szClanWon,"scl : %d",nScl_Bar);
 				//dsTextLineOut(destdc,0,0,szClanWon,lstrlen(szClanWon));
-				strcpy(szClanWon,szChatClanWon[i+nScl_Bar]);	
+				Priston::Text::Copy(szClanWon,szChatClanWon[i+nScl_Bar]);	
 
 				if((i+nScl_Bar)== (cN_PressfDBL-4) ) {
 
@@ -2704,7 +2706,7 @@ void CLANEntity_chatting::Draw_C_menuN()
 
 	
 	char buf[256];
-	wsprintf(buf, "[%s]", cldata.name);
+	std::snprintf(buf, Priston::Text::Capacity(buf), "[%s]", cldata.name);
 	//Draw_C_Text3(cldata.name, ChatListBoxX+123, CHATLIST_BOX_Y+40);
 	Draw_C_Text3(buf, ChatListBoxX+115, CHATLIST_BOX_Y+38);
 	
@@ -2777,7 +2779,7 @@ void CLANEntity_chatting::Draw_C_menuN()
 				{					
 					//wsprintf(szClanWon,"scl : %d",nScl_Bar);
 					//dsTextLineOut(destdc,0,0,szClanWon,lstrlen(szClanWon));
-					strcpy(szClanWon,cldata.clanWon[i+nScl_Bar]);	
+					Priston::Text::Copy(szClanWon,cldata.clanWon[i+nScl_Bar]);	
 
 					if(banisF[nScl_Bar+i] == 1)
 					{
@@ -2826,7 +2828,7 @@ void CLANEntity_chatting::Draw_C_menuN()
 				{					
 					//wsprintf(szClanWon,"scl : %d",nScl_Bar);
 					//dsTextLineOut(destdc,0,0,szClanWon,lstrlen(szClanWon));
-					strcpy(szClanWon,szChatClanWon[i+nScl_Bar]);				
+					Priston::Text::Copy(szClanWon,szChatClanWon[i+nScl_Bar]);				
 					if(strcmp(szChatClanWon[i+nScl_Bar], cldata.ClanZang_Name) == 0)
 					{
 						SelectObject(sorDC,cldata.hClanMark16 );

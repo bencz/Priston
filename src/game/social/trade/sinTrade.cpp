@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 /*----------------------------------------------------------------------------*
 *	파일명 :  sinTrade.cpp
 *	하는일 :  아이템 교환 
@@ -454,7 +456,7 @@ void cTRADE::Load()
 	lpCenterBox = LoadUiImage("Image\\SinImage\\shopall\\Trade_0.bmp");
 
 	for(int i=0; i < MAX_SHELTOM ; i++){
-		wsprintf(szTemp,"Image\\SinImage\\shopall\\Aging\\itos%d_.bmp",100+i+1);
+		std::snprintf(szTemp, Priston::Text::Capacity(szTemp),"Image\\SinImage\\shopall\\Aging\\itos%d_.bmp",100+i+1);
 		cAging.lpGraySheltom[i] = LoadUiImage(szTemp);
 	}
 	// pluto 제작 아이템 제작 필요한 룬
@@ -1716,9 +1718,9 @@ void cTRADE::LButtonDown(int x , int y)
 								// pluto 공간부족
 								int LineCount = 0, Temp;
 								ShowItemOverSpace = 1;
-								lstrcpy( szCraftItemBuff, "공간을 확보해 주세요" );
+								Priston::Text::Copy( szCraftItemBuff, "공간을 확보해 주세요" );
 
-								strcat(szCraftItemBuff, "\r");
+								Priston::Text::Append(szCraftItemBuff, "\r");
 								Temp = lstrlen(szCraftItemBuff);
 								for( i = 0 ; i < Temp ; i++)
 								{
@@ -1819,9 +1821,9 @@ void cTRADE::LButtonDown(int x , int y)
 								// pluto 공간부족
 								int LineCount = 0, Temp;
 								ShowItemOverSpace = 1;
-								lstrcpy( szCraftItemBuff, InvenSpaceSecure );
+								Priston::Text::Copy( szCraftItemBuff, InvenSpaceSecure );
 
-								strcat(szCraftItemBuff, "\r");
+								Priston::Text::Append(szCraftItemBuff, "\r");
 								Temp = lstrlen(szCraftItemBuff);
 								for( int j = 0 ; j < Temp ; j++)
 								{
@@ -1933,9 +1935,9 @@ void cTRADE::LButtonDown(int x , int y)
 						// pluto 공간부족
 						int LineCount = 0, Temp;
 						ShowItemOverSpace = 1;
-						lstrcpy( szCraftItemBuff, InvenSpaceSecure );
+						Priston::Text::Copy( szCraftItemBuff, InvenSpaceSecure );
 
-						strcat(szCraftItemBuff, "\r");
+						Priston::Text::Append(szCraftItemBuff, "\r");
 						Temp = lstrlen(szCraftItemBuff);
 						for( i = 0 ; i < Temp ; i++)
 						{
@@ -2047,9 +2049,9 @@ void cTRADE::LButtonDown(int x , int y)
 						// pluto 공간부족
 						int LineCount = 0, Temp;
 						ShowItemOverSpace = 1;
-						lstrcpy( szCraftItemBuff, InvenSpaceSecure );
+						Priston::Text::Copy( szCraftItemBuff, InvenSpaceSecure );
 
-						strcat(szCraftItemBuff, "\r");
+						Priston::Text::Append(szCraftItemBuff, "\r");
 						Temp = lstrlen(szCraftItemBuff);
 						for( i = 0 ; i < Temp ; i++)
 						{
@@ -2176,7 +2178,7 @@ void cTRADE::DrawTradeText()
 
 	if(TradeRequestFlag){ //거래 요청 
 		if(cTrade.szTradeCharName[0]){
-			lstrcpy(strBuff,cTrade.szTradeCharName);
+			Priston::Text::Copy(strBuff,cTrade.szTradeCharName);
 			dsTextLineOut(hdc,TRADEBUTTONMAIN_X+38,TRADEBUTTONMAIN_Y+17,strBuff,lstrlen(strBuff));
 
 		}
@@ -2191,14 +2193,14 @@ void cTRADE::DrawTradeText()
 				strBuff,lstrlen(strBuff));
 		
 		memset(strBuff,0,sizeof(strBuff));
-		wsprintf(strBuff,"%d/%d",sWareHouse.Weight[0]-197,sWareHouse.Weight[1]-196); //무게
+		std::snprintf(strBuff, Priston::Text::Capacity(strBuff),"%d/%d",sWareHouse.Weight[0]-197,sWareHouse.Weight[1]-196); //무게
 		dsTextLineOut(hdc,CheckEditSize(ShopGoldEdit[1][0],ShopGoldEdit[1][2], strBuff)-(256+128-sinMoveKindInter[SIN_WAREHOUSE]),ShopGoldEdit[1][1],
 					strBuff,lstrlen(strBuff));
 		
 		for(i=0;i<100;i++){
 			if(sWareHouse.WareHouseItem[i].Flag){
 				if(sWareHouse.WareHouseItem[i].Class == ITEM_CLASS_POTION){
-					wsprintf(strBuff,"%d",sWareHouse.WareHouseItem[i].sItemInfo.PotionCount);
+					std::snprintf(strBuff, Priston::Text::Capacity(strBuff),"%d",sWareHouse.WareHouseItem[i].sItemInfo.PotionCount);
 					dsTextLineOut(hdc,sWareHouse.WareHouseItem[i].x -(256+128-sinMoveKindInter[SIN_WAREHOUSE]), sWareHouse.WareHouseItem[i].y,strBuff,lstrlen(strBuff));
 				}
 			}
@@ -2207,12 +2209,12 @@ void cTRADE::DrawTradeText()
 
 	if(OpenFlag){
 		///////////// 거래 위 
-		lstrcpy(strBuff,cTrade.szTradeCharName); 
+		Priston::Text::Copy(strBuff,cTrade.szTradeCharName); 
 		dsTextLineOut(hdc,CheckEditSize(229,332, strBuff)-(256+128-sinMoveKindInter[SIN_TRADE]),
 			94,strBuff,lstrlen(strBuff));
 
 		if(sTradeRecv.Weight > 0){
-			wsprintf(strBuff,"%d",sTradeRecv.Weight);
+			std::snprintf(strBuff, Priston::Text::Capacity(strBuff),"%d",sTradeRecv.Weight);
 			dsTextLineOut(hdc,CheckEditSize(251,326,strBuff)-(256+128-sinMoveKindInter[SIN_TRADE]),
 				152,strBuff,lstrlen(strBuff));
 		}
@@ -2246,7 +2248,7 @@ void cTRADE::DrawTradeText()
 		*/		
 		///////////// 거래 아래 
 		memset(strBuff,0,sizeof(strBuff));
-		wsprintf(strBuff,"%d",sTrade.Weight);
+		std::snprintf(strBuff, Priston::Text::Capacity(strBuff),"%d",sTrade.Weight);
 		dsTextLineOut(hdc,CheckEditSize(DownTradePosi[T_WEIGHT_TEXT_POSI][0],DownTradePosi[T_WEIGHT_TEXT_POSI][2], strBuff)-2-(256+128-sinMoveKindInter[SIN_TRADE]),
 			DownTradePosi[T_WEIGHT_TEXT_POSI][1]+5+2,strBuff,lstrlen(strBuff));
 
@@ -2261,14 +2263,14 @@ void cTRADE::DrawTradeText()
 		for(int i=0 ; i < MAX_TRADE_ITEM ; i++){
 			if(sTrade.TradeItem[i].Flag){ //내꺼 
 				if(sTrade.TradeItem[i].Class == ITEM_CLASS_POTION){
-					wsprintf(strBuff,"%d",sTrade.TradeItem[i].sItemInfo.PotionCount);
+					std::snprintf(strBuff, Priston::Text::Capacity(strBuff),"%d",sTrade.TradeItem[i].sItemInfo.PotionCount);
 					dsTextLineOut(hdc,sTrade.TradeItem[i].x-(256+128-sinMoveKindInter[SIN_TRADE]) , sTrade.TradeItem[i].y,strBuff,lstrlen(strBuff));
 
 				}
 			}
 			if(sTradeRecv.TradeItem[i].Flag){ //거래자꺼 
 				if(sTradeRecv.TradeItem[i].Class == ITEM_CLASS_POTION){
-					wsprintf(strBuff,"%d",sTradeRecv.TradeItem[i].sItemInfo.PotionCount);
+					std::snprintf(strBuff, Priston::Text::Capacity(strBuff),"%d",sTradeRecv.TradeItem[i].sItemInfo.PotionCount);
 					dsTextLineOut(hdc,sTradeRecv.TradeItem[i].x-(256+128-sinMoveKindInter[SIN_TRADE]) , sTradeRecv.TradeItem[i].y-T_REVISION_Y,strBuff,lstrlen(strBuff));
 
 				}
@@ -2285,16 +2287,16 @@ void cTRADE::DrawTradeText()
 		#ifdef AGING_MONEY_FREE
 			#ifdef HASIEGE_MODE
 			//공성전 세율적용 에이징 가격을 표시한다.
-			wsprintf(szMoneyTemp,"%d",0); // 에이징 가격 무료
+			std::snprintf(szMoneyTemp, Priston::Text::Capacity(szMoneyTemp),"%d",0); // 에이징 가격 무료
 			#else
-			wsprintf(szMoneyTemp,"%d",0); // 에이징 가격 무료
+			std::snprintf(szMoneyTemp, Priston::Text::Capacity(szMoneyTemp),"%d",0); // 에이징 가격 무료
 			#endif
 		#else
 			#ifdef HASIEGE_MODE
 			//공성전 세율적용 에이징 가격을 표시한다.
-			wsprintf(szMoneyTemp,"%d",cShop.haShopItemPrice((sAgingItem.AgingItem[0].sItemInfo.Price+(sAgingItem.AgingItem[0].sItemInfo.Price*sAgingItem.AgingItem[0].sItemInfo.ItemAgingNum[0]))/2));
+			std::snprintf(szMoneyTemp, Priston::Text::Capacity(szMoneyTemp),"%d",cShop.haShopItemPrice((sAgingItem.AgingItem[0].sItemInfo.Price+(sAgingItem.AgingItem[0].sItemInfo.Price*sAgingItem.AgingItem[0].sItemInfo.ItemAgingNum[0]))/2));
 			#else
-			wsprintf(szMoneyTemp,"%d",(sAgingItem.AgingItem[0].sItemInfo.Price+(sAgingItem.AgingItem[0].sItemInfo.Price*sAgingItem.AgingItem[0].sItemInfo.ItemAgingNum[0]))/2);
+			std::snprintf(szMoneyTemp, Priston::Text::Capacity(szMoneyTemp),"%d",(sAgingItem.AgingItem[0].sItemInfo.Price+(sAgingItem.AgingItem[0].sItemInfo.Price*sAgingItem.AgingItem[0].sItemInfo.ItemAgingNum[0]))/2);
 			#endif
 		#endif	
 		//---------------------------------------------------------------------------//
@@ -2307,9 +2309,9 @@ void cTRADE::DrawTradeText()
 		//--------------------------------------------------------------------------//
 		#ifdef HASIEGE_MODE
 			//공성전 세율적용 믹스쳐 가격을 표시한다.
-			wsprintf(szMoneyTemp,"%d",cShop.haShopItemPrice(sCraftItem.CraftItem[0].sItemInfo.Price));
+			std::snprintf(szMoneyTemp, Priston::Text::Capacity(szMoneyTemp),"%d",cShop.haShopItemPrice(sCraftItem.CraftItem[0].sItemInfo.Price));
 		#else
-			wsprintf(szMoneyTemp,"%d",sCraftItem.CraftItem[0].sItemInfo.Price);
+			std::snprintf(szMoneyTemp, Priston::Text::Capacity(szMoneyTemp),"%d",sCraftItem.CraftItem[0].sItemInfo.Price);
 		#endif
 		//---------------------------------------------------------------------------//
 		dsTextLineOut(hdc,CheckEditSize(200, 325 , szMoneyTemp),322+sinInterHeight2,szMoneyTemp,lstrlen(szMoneyTemp));
@@ -2321,9 +2323,9 @@ void cTRADE::DrawTradeText()
 		//--------------------------------------------------------------------------//
 		#ifdef HASIEGE_MODE
 			//공성전 세율에 적용 포스오브 가격을 세팅한다.
-		wsprintf(szMoneyTemp,"%d",cShop.haShopItemPrice(ForceItemPrice2));
+		std::snprintf(szMoneyTemp, Priston::Text::Capacity(szMoneyTemp),"%d",cShop.haShopItemPrice(ForceItemPrice2));
 		#else
-			wsprintf(szMoneyTemp,"%d",ForceItemPrice2);
+			std::snprintf(szMoneyTemp, Priston::Text::Capacity(szMoneyTemp),"%d",ForceItemPrice2);
 		#endif
 		//---------------------------------------------------------------------------//
 		dsTextLineOut(hdc,CheckEditSize(200, 325 , szMoneyTemp)-(256+128-sinMoveKindInter[SIN_CRAFTITEM]),322+sinInterHeight2,szMoneyTemp,lstrlen(szMoneyTemp));
@@ -2336,7 +2338,7 @@ void cTRADE::DrawTradeText()
 		//#ifdef HASIEGE_MODE
 		//	wsprintf( szMoneyTemp, "%d", cShop.haShopItemPrice( ForceItemPrice2 ) );
 		//#else
-			wsprintf( szMoneyTemp, "%d", ForceItemPrice2 );
+			std::snprintf( szMoneyTemp, Priston::Text::Capacity(szMoneyTemp), "%d", ForceItemPrice2 );
 		//#endif
 			dsTextLineOut( hdc, CheckEditSize( 200, 325, szMoneyTemp), 322+sinInterHeight2, szMoneyTemp, lstrlen(szMoneyTemp) );
 	}
@@ -2346,7 +2348,7 @@ void cTRADE::DrawTradeText()
 		//#ifdef HASIEGE_MODE
 		//		wsprintf( szMoneyTemp, "%d", cShop.haShopItemPrice( ForceItemPrice2 ) );
 		//#else
-				wsprintf( szMoneyTemp, "%d", ForceItemPrice2 );
+				std::snprintf( szMoneyTemp, Priston::Text::Capacity(szMoneyTemp), "%d", ForceItemPrice2 );
 		//#endif
 				dsTextLineOut( hdc, CheckEditSize( 200, 325, szMoneyTemp), 322+sinInterHeight2, szMoneyTemp, lstrlen(szMoneyTemp) );
 	}
@@ -2361,7 +2363,7 @@ void cTRADE::DrawTradeText()
 	char TempszCraftItemBuff[128];
 
 
-	lstrcpy(TempszCraftItemBuff ,szCraftItemBuff);
+	Priston::Text::Copy(TempszCraftItemBuff ,szCraftItemBuff);
 
 	if(ShowItemCraftMessageFlag || ShowItemAgingMessageFlag || ShowItemSmeltingMessageFlag || ShowItemManufactureMessageFlag || ShowItemOverSpace){    //아이템이 조합됬을때 메세지를 보여준다 
 		SetTextColor( hdc, RGB(222,231,255) );
@@ -3055,7 +3057,7 @@ int cTRADE::LoadTradeItemIamge()
 		if(sTradeRecv.TradeItem[i].Flag){
 			for(int j=0 ; j < MAX_ITEM ; j++){
 				if(sTradeRecv.TradeItem[i].sItemInfo.CODE == sItem[j].CODE){	
-					wsprintf(szFilePath ,"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
+					std::snprintf(szFilePath , Priston::Text::Capacity(szFilePath),"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
 
 					if(!sItem[j].lpTempItem)
 						sItem[j].lpTempItem = LoadUiImage(szFilePath);
@@ -3070,7 +3072,7 @@ int cTRADE::LoadTradeItemIamge()
 									break;
 								}
 							}
-							wsprintf(szFilePath ,"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[cnt].ItemFilePath,sItem[cnt].LastCategory);
+							std::snprintf(szFilePath , Priston::Text::Capacity(szFilePath),"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[cnt].ItemFilePath,sItem[cnt].LastCategory);
 							sItem[j].lpTempItem = LoadUiImage(szFilePath); //이미지를 먼저읽어준다
 						}
 					}
@@ -3418,13 +3420,13 @@ int cWAREHOUSE::LoadWareHouseItemIamge()
 				if(sWareHouse.WareHouseItem[i].sItemInfo.CODE == sItem[j].CODE){	
 					sWareHouse.WareHouseItem[i].w = sItem[j].w; //크기 보정 
 					sWareHouse.WareHouseItem[i].h = sItem[j].h;
-					wsprintf(szFilePath ,"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
+					std::snprintf(szFilePath , Priston::Text::Capacity(szFilePath),"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
 					if(!sItem[j].lpTempItem)
 						sItem[j].lpTempItem = LoadUiImage(szFilePath);
 					//복주 머니 관련
 					if((sWareHouse.WareHouseItem[i].sItemInfo.CODE & sinITEM_MASK2) == sinPZ1 || (sWareHouse.WareHouseItem[i].sItemInfo.CODE & sinITEM_MASK2) == sinPZ2){
 						if(sWareHouse.WareHouseItem[i].sItemInfo.PotionCount == 2){
-							wsprintf(szFilePath ,"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
+							std::snprintf(szFilePath , Priston::Text::Capacity(szFilePath),"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
 							sItem[j].lpTempItem = LoadUiImage(szFilePath); //이미지를 먼저읽어준다
 							sWareHouse.WareHouseItem[i].w = sItem[j].w; //크기 보정 
 							sWareHouse.WareHouseItem[i].h = sItem[j].h;
@@ -3437,7 +3439,7 @@ int cWAREHOUSE::LoadWareHouseItemIamge()
 									break;
 								}
 							}
-							wsprintf(szFilePath ,"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[cnt].ItemFilePath,sItem[cnt].LastCategory);
+							std::snprintf(szFilePath , Priston::Text::Capacity(szFilePath),"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[cnt].ItemFilePath,sItem[cnt].LastCategory);
 							sItem[j].lpTempItem = LoadUiImage(szFilePath); //이미지를 먼저읽어준다
 							sWareHouse.WareHouseItem[i].w = sItem[cnt].w; //크기 보정 
 							sWareHouse.WareHouseItem[i].h = sItem[cnt].h;
@@ -6310,7 +6312,7 @@ int cCRAFTITEM::sinRecvCraftItemResult(sCRAFTITEM_SERVER *pCraftItem_Server)
 		}
 		else{
 			ShowItemCraftMessageFlag = 1; //아이템이 조합됬을때 메세지를 보여준다 
-			lstrcpy(szCraftItemBuff,sCraftItem_Info[pCraftItem_Server->DocIndex].Doc); //아이템 정보를 보여준다 
+			Priston::Text::Copy(szCraftItemBuff,sCraftItem_Info[pCraftItem_Server->DocIndex].Doc); //아이템 정보를 보여준다 
 			
 			Temp = lstrlen(szCraftItemBuff);
 			for( i = 0 ; i < Temp ; i++){
@@ -6954,8 +6956,8 @@ int cMIXTURERESET::sinRecvMixtureItemResetResult(sMIXTURE_RESET_ITEM_SERVER *pMi
 		sITEM TempItem;
 		if( LoadItemImage( &pMixtureResetItem_Server->DesMixtureResetItem.sItemInfo, &TempItem ) )
 		{
-			lstrcpy( szCraftItemBuff, pMixtureResetItem_Server->DesMixtureResetItem.sItemInfo.ItemName );
-			strcat(szCraftItemBuff, "\r");
+			Priston::Text::Copy( szCraftItemBuff, pMixtureResetItem_Server->DesMixtureResetItem.sItemInfo.ItemName );
+			Priston::Text::Append(szCraftItemBuff, "\r");
 
 			Temp = lstrlen(szCraftItemBuff);
 			for( i = 0 ; i < Temp ; i++)
@@ -7515,9 +7517,9 @@ int CSmeltingItem::sinRecvSmeltingItemResult( sSMELTINGITEM_SERVER *pSmeltingIte
 		sITEM TempItem;
 		if(LoadItemImage(&pSmeltingItem_Server->DesSmeltingItem.sItemInfo , &TempItem))
 		{
-			lstrcpy( szCraftItemBuff, pSmeltingItem_Server->DesSmeltingItem.sItemInfo.ItemName );
+			Priston::Text::Copy( szCraftItemBuff, pSmeltingItem_Server->DesSmeltingItem.sItemInfo.ItemName );
 			
-			strcat(szCraftItemBuff, "\r");
+			Priston::Text::Append(szCraftItemBuff, "\r");
 			Temp = lstrlen(szCraftItemBuff);
 			for( i = 0 ; i < Temp ; i++)
 			{
@@ -8287,9 +8289,9 @@ int CManufacture::RecvManufactureItemResult( SManufactureItem_Server *pManufactu
 		sITEM TempItem;
 		if(LoadItemImage(&pManufactureItem_Server->DesManufactureItem.sItemInfo, &TempItem))
 		{
-			lstrcpy( szCraftItemBuff, pManufactureItem_Server->DesManufactureItem.sItemInfo.ItemName );
+			Priston::Text::Copy( szCraftItemBuff, pManufactureItem_Server->DesManufactureItem.sItemInfo.ItemName );
 
-			strcat(szCraftItemBuff, "\r");
+			Priston::Text::Append(szCraftItemBuff, "\r");
 			Temp = lstrlen(szCraftItemBuff);
 			for( i = 0 ; i < Temp ; i++)
 			{
@@ -8587,7 +8589,7 @@ SManufacture_ResultItemInfo CManufacture::ManufactureCheckItem( sITEM *pItemCode
 								if( CreateItemCode[0][i][j] == g_Manufacture_ItemInfo[c].ItemCode )
 								{
 									Result.ItemCode = g_Manufacture_ItemInfo[c].ItemCode;
-									lstrcpy( Result.ItemName, g_Manufacture_ItemInfo[c].ItemName );
+									Priston::Text::Copy( Result.ItemName, g_Manufacture_ItemInfo[c].ItemName );
 									Result.Weight = g_Manufacture_ItemInfo[c].Weight;
 									Result.Price = Priston::Fees::Manufacture( g_Manufacture_ItemInfo[c].Price );
 									ForceItemPrice2 = Result.Price;
@@ -8627,7 +8629,7 @@ SManufacture_ResultItemInfo CManufacture::ManufactureCheckItem( sITEM *pItemCode
 								if( CreateItemCode[1][i][j] == g_Manufacture_ItemInfo[c].ItemCode )
 								{
 									Result.ItemCode = g_Manufacture_ItemInfo[c].ItemCode;
-									lstrcpy( Result.ItemName, g_Manufacture_ItemInfo[c].ItemName );
+									Priston::Text::Copy( Result.ItemName, g_Manufacture_ItemInfo[c].ItemName );
 									Result.Weight = g_Manufacture_ItemInfo[c].Weight;
 									Result.Price = Priston::Fees::Manufacture( g_Manufacture_ItemInfo[c].Price );
 									ForceItemPrice2 = Result.Price;
@@ -8641,7 +8643,7 @@ SManufacture_ResultItemInfo CManufacture::ManufactureCheckItem( sITEM *pItemCode
 									if( CreateItemCode[1][i][0] == g_Manufacture_ItemInfo[c].ItemCode )
 									{
 										Result.ItemCode = g_Manufacture_ItemInfo[c].ItemCode;
-										lstrcpy( Result.ItemName, ManufacturingTitle );	//fuck pluto//해외
+										Priston::Text::Copy( Result.ItemName, ManufacturingTitle );	//fuck pluto//해외
 										Result.Weight = g_Manufacture_ItemInfo[c].Weight;
 										Result.Price = Priston::Fees::Manufacture( g_Manufacture_ItemInfo[c].Price );
 										ForceItemPrice2 = Result.Price;
@@ -8666,7 +8668,7 @@ int ManufactureItemResultInfo( SManufacture_ResultItemInfo_Server *pResultItemIn
 	for( int i = 0; i < MAX_HANDMADEITEM ; i++ ) // 장별 - 제작 MAX_HANDMADEITEM = 제작 할 수 있는 아이템 갯수(레시피가 추가되면 증가) // 장별 - 대장장이의 혼
 	{
 		g_Manufacture_ItemInfo[i].ItemCode = pResultItemInfo->ItemCode[i];
-		lstrcpy( g_Manufacture_ItemInfo[i].ItemName, pResultItemInfo->ItemName[i] );
+		Priston::Text::Copy( g_Manufacture_ItemInfo[i].ItemName, pResultItemInfo->ItemName[i] );
 		g_Manufacture_ItemInfo[i].Weight = pResultItemInfo->Weight[i];
 		g_Manufacture_ItemInfo[i].Price = pResultItemInfo->Price[i];
 	}

@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 #include <windows.h>
 #include <algorithm>
 #include <climits>
@@ -93,7 +95,7 @@ int rsDisplayDamgeToClient( rsPLAYINFO *lpPlayInfo , char *szDmgMsg )
 
 	if ( lpPlayInfo->AdminMode<=2 ) return FALSE;
 
-	lstrcpy( TransChatMessage.szMessage , szDmgMsg );
+	Priston::Text::Copy( TransChatMessage.szMessage , szDmgMsg );
 	TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 	TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 	TransChatMessage.dwIP = 0;
@@ -119,7 +121,7 @@ bool rsBuffEvades( rsPLAYINFO *lpPlayInfo , DWORD &time , DWORD &param , const i
 #ifdef DISP_DAMAGE
 	if ( lpPlayInfo->AdminMode>2 ) {
 		char szDispDamage[128];
-		wsprintf( szDispDamage , ">%s evaded ( skill %X [%d] )" , attackerName , play , percent[param] );
+		std::snprintf( szDispDamage , Priston::Text::Capacity(szDispDamage), ">%s evaded ( skill %X [%d] )" , attackerName , play , percent[param] );
 		rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 	}
 #endif
@@ -686,7 +688,7 @@ int rsRecvAttackData_Old( rsPLAYINFO *lpPlayInfo , TRANS_ATTACKDATA *lpTransAtta
 if ( lpPlayInfo->AdminMode>2 )
 {
 	//해외
-	wsprintf( szDispDamage , ">%s Damaged ( %d %d %d %d )" , lpChar->smCharInfo.szName , Dmg1 , Dmg2, Dmg3, Dmg4 );
+	std::snprintf( szDispDamage , Priston::Text::Capacity(szDispDamage), ">%s Damaged ( %d %d %d %d )" , lpChar->smCharInfo.szName , Dmg1 , Dmg2, Dmg3, Dmg4 );
 	rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 
 }
@@ -720,7 +722,7 @@ if ( lpPlayInfo->AdminMode>2 )
 								TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 								TransChatMessage.dwIP = 0;
 								TransChatMessage.dwObjectSerial = lpChar->dwObjectSerial;
-								lstrcpy( TransChatMessage.szMessage , 
+								Priston::Text::Copy( TransChatMessage.szMessage , 
 									lpChar->smMonsterInfo.lpNpcMessage[ rand()%lpChar->smMonsterInfo.NpcMsgCount ]   );
 
 								TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
@@ -732,7 +734,7 @@ if ( lpPlayInfo->AdminMode>2 )
 								TransChatMessage.size = 32+lstrlen(lpChar->szChatMessage);
 								TransChatMessage.dwIP = 0;
 								TransChatMessage.dwObjectSerial = lpChar->dwObjectSerial;
-								lstrcpy( TransChatMessage.szMessage , lpChar->szChatMessage );
+								Priston::Text::Copy( TransChatMessage.szMessage , lpChar->szChatMessage );
 								lpsmSock->Send( (char *)&TransChatMessage , TransChatMessage.size , TRUE );
 							}
 						}
@@ -883,7 +885,7 @@ if ( lpPlayInfo->AdminMode>2 )
 						if ( lpChar->smMonsterInfo.szMediaPlayNPC_Title && lpChar->smMonsterInfo.szMediaPlayNPC_Path ) {
 							//동영상 재생 NPC
 
-							lstrcpy( TransChatMessage.szMessage , lpChar->smMonsterInfo.szMediaPlayNPC_Path );
+							Priston::Text::Copy( TransChatMessage.szMessage , lpChar->smMonsterInfo.szMediaPlayNPC_Path );
 							len = lstrlen(TransChatMessage.szMessage);
 							lstrcpy( TransChatMessage.szMessage+len+1 , lpChar->smMonsterInfo.szMediaPlayNPC_Title );
 
@@ -1119,7 +1121,7 @@ int rsSendAttackUser( rsPLAYINFO *lpPlayInfo , rsPLAYINFO *lpPlayInfo2, int Powe
 			if ( (rand()%100)<(int)lpPlayInfo2->dwSiegeItem_Scroll_Param ) {
 #ifdef DISP_DAMAGE
 				if ( lpPlayInfo2->AdminMode>2 ) {
-					wsprintf( szDispDamage , ">%s 공격 추가회피 ( Evade Scrorll[%d] )" , lpPlayInfo->smCharInfo.szName , lpPlayInfo2->dwSiegeItem_Scroll_Param );
+					std::snprintf( szDispDamage , Priston::Text::Capacity(szDispDamage), ">%s 공격 추가회피 ( Evade Scrorll[%d] )" , lpPlayInfo->smCharInfo.szName , lpPlayInfo2->dwSiegeItem_Scroll_Param );
 					rsDisplayDamgeToClient( lpPlayInfo2 , szDispDamage );
 				}
 #endif
@@ -1139,7 +1141,7 @@ int rsSendAttackUser( rsPLAYINFO *lpPlayInfo , rsPLAYINFO *lpPlayInfo2, int Powe
 		if ( (rand()%100)<(int)lpPlayInfo2->dwSiegeItem_Scroll_Param ) {
 #ifdef DISP_DAMAGE
 			if ( lpPlayInfo2->AdminMode>2 ) {
-				wsprintf( szDispDamage , ">%s 공격 추가회피 ( Evade Scrorll[%d] )" , lpPlayInfo->smCharInfo.szName , lpPlayInfo2->dwSiegeItem_Scroll_Param );
+				std::snprintf( szDispDamage , Priston::Text::Capacity(szDispDamage), ">%s 공격 추가회피 ( Evade Scrorll[%d] )" , lpPlayInfo->smCharInfo.szName , lpPlayInfo2->dwSiegeItem_Scroll_Param );
 				rsDisplayDamgeToClient( lpPlayInfo2 , szDispDamage );
 			}
 #endif
@@ -1162,7 +1164,7 @@ int rsSendAttackUser( rsPLAYINFO *lpPlayInfo , rsPLAYINFO *lpPlayInfo2, int Powe
 #ifdef DISP_DAMAGE
 ///////////////////////// 디버그용 데미지 적용 출력 //////////////////////
 if ( lpPlayInfo->AdminMode>2 ) {
-wsprintf( szDispDamage , ">%s 공격력 강화석 ( 직업:%d )( %d )" , lpPlayInfo2->smCharInfo.szName , lpPlayInfo->dwSiegeItem_Stone2_Code , TransAttackData.Power );
+std::snprintf( szDispDamage , Priston::Text::Capacity(szDispDamage), ">%s 공격력 강화석 ( 직업:%d )( %d )" , lpPlayInfo2->smCharInfo.szName , lpPlayInfo->dwSiegeItem_Stone2_Code , TransAttackData.Power );
 rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 }
 #endif
@@ -1283,7 +1285,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 			if ( (rand()%100)<(int)lpPlayInfo2->wSkill_HallOfValhalla_Param[0] ) {
 #ifdef DISP_DAMAGE
 				if ( lpPlayInfo2->AdminMode>2 ) {
-					wsprintf( szDispDamage , ">%s 공격 추가회피 ( Hall of Valhalla [%d] )" , lpPlayInfo->smCharInfo.szName , lpPlayInfo2->wSkill_HallOfValhalla_Param[0] );
+					std::snprintf( szDispDamage , Priston::Text::Capacity(szDispDamage), ">%s 공격 추가회피 ( Hall of Valhalla [%d] )" , lpPlayInfo->smCharInfo.szName , lpPlayInfo2->wSkill_HallOfValhalla_Param[0] );
 					rsDisplayDamgeToClient( lpPlayInfo2 , szDispDamage );
 				}
 #endif
@@ -1310,7 +1312,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 			if ( (rand()%100)<SkillLevels<SKILL_SUMMON_MUSPELL, SkillColumn::BlockPercent>()[ lpPlayInfo2->dwSkill_SummonMuspell_Param ] ) {
 #ifdef DISP_DAMAGE
 				if ( lpPlayInfo2->AdminMode>2 ) {
-					wsprintf( szDispDamage , ">%s 공격 추가 회피 ( Summon Muspell [%d] )" , lpPlayInfo->smCharInfo.szName , SkillLevels<SKILL_SUMMON_MUSPELL, SkillColumn::BlockPercent>()[ lpPlayInfo2->dwSkill_SummonMuspell_Param ] );
+					std::snprintf( szDispDamage , Priston::Text::Capacity(szDispDamage), ">%s 공격 추가 회피 ( Summon Muspell [%d] )" , lpPlayInfo->smCharInfo.szName , SkillLevels<SKILL_SUMMON_MUSPELL, SkillColumn::BlockPercent>()[ lpPlayInfo2->dwSkill_SummonMuspell_Param ] );
 					rsDisplayDamgeToClient( lpPlayInfo2 , szDispDamage );
 				}
 #endif
@@ -1560,7 +1562,7 @@ int RecvRangeAttack_User( rsPLAYINFO *lpPlayInfo , TRANS_SKIL_ATTACKDATA *lpTran
 #ifdef DISP_DAMAGE
 ///////////////////////// 디버그용 데미지 적용 출력 //////////////////////
 if ( lpPlayInfo->AdminMode>2 ) {
-wsprintf( szDispDamage , ">%s 범위공격받음 ( Critical )" , lpCharInfo->smCharInfo.szName );
+std::snprintf( szDispDamage , Priston::Text::Capacity(szDispDamage), ">%s 범위공격받음 ( Critical )" , lpCharInfo->smCharInfo.szName );
 rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 }
 #endif
@@ -1602,7 +1604,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 #ifdef DISP_DAMAGE
 ///////////////////////// 디버그용 데미지 적용 출력 //////////////////////
 if ( lpPlayInfo->AdminMode>2 ) {
-wsprintf( szDispDamage , ">%s 범위공격받음 ( Critical )" , lpCharInfo->smCharInfo.szName );
+std::snprintf( szDispDamage , Priston::Text::Capacity(szDispDamage), ">%s 범위공격받음 ( Critical )" , lpCharInfo->smCharInfo.szName );
 rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 }
 #endif
@@ -1631,7 +1633,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 #ifdef DISP_DAMAGE
 ///////////////////////// 디버그용 데미지 적용 출력 //////////////////////
 if ( lpPlayInfo->AdminMode>2 ) {
-wsprintf( szDispDamage , ">%s 범위공격받음 ( %d %d %d %d )" , lpCharInfo->smCharInfo.szName, Dmg1 , Dmg2, Dmg3, Dmg4 );
+std::snprintf( szDispDamage , Priston::Text::Capacity(szDispDamage), ">%s 범위공격받음 ( %d %d %d %d )" , lpCharInfo->smCharInfo.szName, Dmg1 , Dmg2, Dmg3, Dmg4 );
 rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 }
 #endif
@@ -1693,7 +1695,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 #ifdef DISP_DAMAGE
 ///////////////////////// 디버그용 데미지 적용 출력 //////////////////////
 if ( lpPlayInfo->AdminMode>2 ) {
-wsprintf( szDispDamage , ">%s 범위공격받음 ( %d %d )" , lpCharInfo->smCharInfo.szName, lpTransSkilAttackData->Power , pow );
+std::snprintf( szDispDamage , Priston::Text::Capacity(szDispDamage), ">%s 범위공격받음 ( %d %d )" , lpCharInfo->smCharInfo.szName, lpTransSkilAttackData->Power , pow );
 rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 }
 #endif
@@ -1768,7 +1770,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 #ifdef DISP_DAMAGE
 ///////////////////////// 디버그용 데미지 적용 출력 //////////////////////
 if ( lpPlayInfo->AdminMode>2 ) {
-wsprintf( szDispDamage , ">%s 범위공격받음 ( %d %d )" , lpCharInfo->smCharInfo.szName, Dmg1 , Dmg2  );
+std::snprintf( szDispDamage , Priston::Text::Capacity(szDispDamage), ">%s 범위공격받음 ( %d %d )" , lpCharInfo->smCharInfo.szName, Dmg1 , Dmg2  );
 rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 }
 #endif
@@ -2027,7 +2029,7 @@ int RecvRangeAttack( rsPLAYINFO *lpPlayInfo , TRANS_SKIL_ATTACKDATA *lpTransSkil
 #ifdef DISP_DAMAGE
 ///////////////////////// 디버그용 데미지 적용 출력 //////////////////////
 if ( lpPlayInfo->AdminMode>2 ) {
-wsprintf( szDispDamage , ">%s 범위공격받음 ( Critical )" , lpChar->smCharInfo.szName );
+std::snprintf( szDispDamage , Priston::Text::Capacity(szDispDamage), ">%s 범위공격받음 ( Critical )" , lpChar->smCharInfo.szName );
 rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 }
 #endif
@@ -2074,7 +2076,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 #ifdef DISP_DAMAGE
 ///////////////////////// 디버그용 데미지 적용 출력 //////////////////////
 if ( lpPlayInfo->AdminMode>2 ) {
-wsprintf( szDispDamage , ">%s 범위공격받음 ( Critical )" , lpChar->smCharInfo.szName );
+std::snprintf( szDispDamage , Priston::Text::Capacity(szDispDamage), ">%s 범위공격받음 ( Critical )" , lpChar->smCharInfo.szName );
 rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 }
 #endif
@@ -2128,7 +2130,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 #ifdef DISP_DAMAGE
 ///////////////////////// 디버그용 데미지 적용 출력 //////////////////////
 if ( lpPlayInfo->AdminMode>2 ) {
-wsprintf( szDispDamage , ">%s 범위공격받음 ( %d %d %d %d )" , lpChar->smCharInfo.szName, Dmg1 , Dmg2, Dmg3, Dmg4 );
+std::snprintf( szDispDamage , Priston::Text::Capacity(szDispDamage), ">%s 범위공격받음 ( %d %d %d %d )" , lpChar->smCharInfo.szName, Dmg1 , Dmg2, Dmg3, Dmg4 );
 rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 }
 #endif
@@ -2256,7 +2258,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 #ifdef DISP_DAMAGE
 ///////////////////////// 디버그용 데미지 적용 출력 //////////////////////
 if ( lpPlayInfo->AdminMode>2 ) {
-wsprintf( szDispDamage , ">%s 범위공격받음 ( %d %d )" , lpChar->smCharInfo.szName, lpTransSkilAttackData->Power , pow );
+std::snprintf( szDispDamage , Priston::Text::Capacity(szDispDamage), ">%s 범위공격받음 ( %d %d )" , lpChar->smCharInfo.szName, lpTransSkilAttackData->Power , pow );
 rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 }
 #endif
@@ -2278,7 +2280,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 #ifdef DISP_DAMAGE
 ///////////////////////// 디버그용 데미지 적용 출력 //////////////////////
 if ( lpPlayInfo->AdminMode>2 ) {
-wsprintf( szDispDamage , ">%s 시선끌기 ( %d 초 )" , lpChar->smCharInfo.szName, cnt/1000 );
+std::snprintf( szDispDamage , Priston::Text::Capacity(szDispDamage), ">%s 시선끌기 ( %d 초 )" , lpChar->smCharInfo.szName, cnt/1000 );
 rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 }
 #endif
@@ -2400,7 +2402,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 #ifdef DISP_DAMAGE
 ///////////////////////// 디버그용 데미지 적용 출력 //////////////////////
 if ( lpPlayInfo->AdminMode>2 ) {
-wsprintf( szDispDamage , ">%s 범위공격받음 ( %d %d %d )" , lpChar->smCharInfo.szName, Dmg1 , Dmg2, Dmg3 );
+std::snprintf( szDispDamage , Priston::Text::Capacity(szDispDamage), ">%s 범위공격받음 ( %d %d %d )" , lpChar->smCharInfo.szName, Dmg1 , Dmg2, Dmg3 );
 rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 }
 #endif
@@ -4315,11 +4317,11 @@ int AddForceOrbPower( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 ///////////////////////// 디버그용 데미지 적용 출력 //////////////////////
 if ( lpPlayInfo->AdminMode>2 ) {
 	if ( lpChar ) {					//해외
-		wsprintf( szDispDamage , ">%s Attack ( ForceOrb + %d ) (%d)" , lpChar->smCharInfo.szName , damage , lpTransAttackData->Power );
+		std::snprintf( szDispDamage , Priston::Text::Capacity(szDispDamage), ">%s Attack ( ForceOrb + %d ) (%d)" , lpChar->smCharInfo.szName , damage , lpTransAttackData->Power );
 		rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 	}
 	else {							//해외
-		wsprintf( szDispDamage , "> Attack ( ForceOrb + %d ) (%d)" , damage , lpTransAttackData->Power );
+		std::snprintf( szDispDamage , Priston::Text::Capacity(szDispDamage), "> Attack ( ForceOrb + %d ) (%d)" , damage , lpTransAttackData->Power );
 		rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 	}
 }
@@ -4438,11 +4440,11 @@ int AddRangeForceOrbPower( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_SKIL_
 	///////////////////////// 디버그용 데미지 적용 출력 //////////////////////
 	if ( lpPlayInfo->AdminMode>2 ) {
 		if ( lpChar ) {
-			wsprintf( szDispDamage , ">%s 범위공격 ( 매직포스오브 + %d ) (%d)" , lpChar->smCharInfo.szName , damage , lpTransSkillAttackData->Power );
+			std::snprintf( szDispDamage , Priston::Text::Capacity(szDispDamage), ">%s 범위공격 ( 매직포스오브 + %d ) (%d)" , lpChar->smCharInfo.szName , damage , lpTransSkillAttackData->Power );
 			rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 		}
 		else {
-			wsprintf( szDispDamage , "> 범위공격 ( 매직포스오브 + %d ) (%d)" , damage , lpTransSkillAttackData->Power );
+			std::snprintf( szDispDamage , Priston::Text::Capacity(szDispDamage), "> 범위공격 ( 매직포스오브 + %d ) (%d)" , damage , lpTransSkillAttackData->Power );
 			rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 		}
 	}
@@ -4477,7 +4479,7 @@ int rsSendAttackDataToUser(  rsPLAYINFO *lpPlayInfo , rsPLAYINFO *lpPlayInfo2 , 
 if ( lpPlayInfo->AdminMode>2 )
 {
 	//해외
-	wsprintf( szDispDamage , ">%s Damaged ( %d -> %d )" , lpPlayInfo2->smCharInfo.szName, lpTransAttackData->Power , lpTransAttackData->Power/PK_POWER_DIVIDE );
+	std::snprintf( szDispDamage , Priston::Text::Capacity(szDispDamage), ">%s Damaged ( %d -> %d )" , lpPlayInfo2->smCharInfo.szName, lpTransAttackData->Power , lpTransAttackData->Power/PK_POWER_DIVIDE );
 	rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 }
 #endif
@@ -4580,7 +4582,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 #ifdef DISP_DAMAGE
 ///////////////////////// 디버그용 데미지 적용 출력 //////////////////////
 if ( lpPlayInfo->AdminMode>2 ) {
-wsprintf( szDispDamage , "> 데미지 클라이언트 카운팅 시간 오류" );
+std::snprintf( szDispDamage , Priston::Text::Capacity(szDispDamage), "> 데미지 클라이언트 카운팅 시간 오류" );
 rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 }
 #endif
@@ -4716,7 +4718,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 #ifdef DISP_DAMAGE
 ///////////////////////// 디버그용 데미지 적용 출력 //////////////////////
 if ( lpPlayInfo->AdminMode>2 ) {
-wsprintf( szDispDamage , ">%s 공격시도 ( 크리티컬 )" , lpChar->smCharInfo.szName );
+std::snprintf( szDispDamage , Priston::Text::Capacity(szDispDamage), ">%s 공격시도 ( 크리티컬 )" , lpChar->smCharInfo.szName );
 rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 }
 #endif
@@ -4789,7 +4791,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 #ifdef DISP_DAMAGE
 ///////////////////////// 디버그용 데미지 적용 출력 //////////////////////
 if ( lpPlayInfo->AdminMode>2 ) {
-wsprintf( szDispDamage , ">%s 공격시도 ( 크리티컬 )" , lpPlayInfo2->smCharInfo.szName );
+std::snprintf( szDispDamage , Priston::Text::Capacity(szDispDamage), ">%s 공격시도 ( 크리티컬 )" , lpPlayInfo2->smCharInfo.szName );
 rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 }
 #endif
@@ -5345,7 +5347,7 @@ int rsSetSkillRangeAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTAC
 #ifdef DISP_DAMAGE
 ///////////////////////// 디버그용 데미지 적용 출력 //////////////////////
 if ( lpPlayInfo->AdminMode>2 ) {
-wsprintf( szDispDamage , ">%s 공격시도 ( 크리티컬 )" , lpChar->smCharInfo.szName );
+std::snprintf( szDispDamage , Priston::Text::Capacity(szDispDamage), ">%s 공격시도 ( 크리티컬 )" , lpChar->smCharInfo.szName );
 rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 }
 #endif

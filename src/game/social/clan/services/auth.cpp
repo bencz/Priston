@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 #define __AUTH_CPP__
 
 #include <windows.h>
@@ -313,25 +315,25 @@ int AUTH_addQue( AUTH_QUE *que)
 	//ktj : 일단 삭제
 	//pNew->query_time = NowTime.tv_sec;
 	pNew->query_time = 10;
-	strcpy( pNew->cdkey, que->cdkey);
-	strcpy( pNew->isaokey, que->isaokey);
-	strcpy( pNew->password, que->password);
+	Priston::Text::Copy( pNew->cdkey, que->cdkey);
+	Priston::Text::Copy( pNew->isaokey, que->isaokey);
+	Priston::Text::Copy( pNew->password, que->password);
 
 	//ktj : 새로 넣음. --s
-	strcpy( pNew->ip_address, que->ip_address);
-	strcpy( pNew->id, que->id);
-	strcpy( pNew->expl, que->expl);
-	strcpy( pNew->clanName, que->clanName);
-	strcpy( pNew->charId, que->charId);
+	Priston::Text::Copy( pNew->ip_address, que->ip_address);
+	Priston::Text::Copy( pNew->id, que->id);
+	Priston::Text::Copy( pNew->expl, que->expl);
+	Priston::Text::Copy( pNew->clanName, que->clanName);
+	Priston::Text::Copy( pNew->charId, que->charId);
 	//ygy
-	strcpy( pNew->ClanZang_ID,que->ClanZang_ID);
-	strcpy( pNew->ClanZang_ChaName, que->ClanZang_ChaName);
-	strcpy(pNew->gserver, que->gserver);
-	strcpy(pNew->ClanWon_ID,que->ClanWon_ID);
-	strcpy(pNew->ClanWon_ChaName,que->ClanWon_ChaName);
-	strcpy(pNew->Mark,que->Mark);
-	strcpy(pNew->Gubun,que->Gubun);
-	strcpy(pNew->PFlag,que->PFlag);
+	Priston::Text::Copy( pNew->ClanZang_ID,que->ClanZang_ID);
+	Priston::Text::Copy( pNew->ClanZang_ChaName, que->ClanZang_ChaName);
+	Priston::Text::Copy(pNew->gserver, que->gserver);
+	Priston::Text::Copy(pNew->ClanWon_ID,que->ClanWon_ID);
+	Priston::Text::Copy(pNew->ClanWon_ChaName,que->ClanWon_ChaName);
+	Priston::Text::Copy(pNew->Mark,que->Mark);
+	Priston::Text::Copy(pNew->Gubun,que->Gubun);
+	Priston::Text::Copy(pNew->PFlag,que->PFlag);
 	
 	pNew->howmanyTime = que->howmanyTime;
 	pNew->nNum = que->nNum;
@@ -340,8 +342,8 @@ int AUTH_addQue( AUTH_QUE *que)
 	pNew->level = que->level;
 	pNew->joinlevel = que->joinlevel;
 	pNew->joinjobcode = que->joinjobcode;
-	strcpy(pNew->chipflag , que->chipflag);
-	strcpy(pNew->szWavFileName,que->szWavFileName);
+	Priston::Text::Copy(pNew->chipflag , que->chipflag);
+	Priston::Text::Copy(pNew->szWavFileName,que->szWavFileName);
 
 
 	/*char gserver[64]; //현재 군서버
@@ -808,16 +810,16 @@ int WebDB_Thread::AUTH_proc_ReadNotice_Result( int quenum, int threadindex)
 	if( AUTH_que[quenum].result == 0 ){
 		szData[0] = '\0';
 	}else{
-		sprintf( szData, "faild" );
+		std::snprintf( szData, Priston::Text::Capacity(szData), "faild" );
 	}
 
 	char szBuffer[256];
 
 	// 에러 메시지 테이블의 범위내라면 문자로 표시
 	if( 0 <= AUTH_que[quenum].result && AUTH_que[quenum].result < AUTH_ERROR_END ){
-		sprintf( szBuffer, "%s", aszAuthErrStr[AUTH_que[quenum].result] );
+		std::snprintf( szBuffer, Priston::Text::Capacity(szBuffer), "%s", aszAuthErrStr[AUTH_que[quenum].result] );
 	}else{
-		sprintf( szBuffer, "ExtraCode=%d", AUTH_que[quenum].result );
+		std::snprintf( szBuffer, Priston::Text::Capacity(szBuffer), "ExtraCode=%d", AUTH_que[quenum].result );
 	}
 
 	int iResultCode;
@@ -836,7 +838,7 @@ int WebDB_Thread::AUTH_proc_ReadNotice_Result( int quenum, int threadindex)
 		break;
 	case 1:
 		ANSdata.setReturnValue(iResultCode);				//tjclan.cpp에 정의된 변수에 답변을 넣는다.
-		strcpy(ANSdata.ret_Buf, AUTH_que[quenum].ret_Buf);		
+		Priston::Text::Copy(ANSdata.ret_Buf, AUTH_que[quenum].ret_Buf);		
 		break;	
 	case 100:				//일반 멤버,
 		ANSdata.setReturnValue(iResultCode);
@@ -958,16 +960,16 @@ int WebDB_Thread::AUTH_proc_ReadClanInfo_Result( int quenum, int threadindex)
 	if( AUTH_que[quenum].result == 0 ){
 		szData[0] = '\0';
 	}else{
-		sprintf( szData, "faild" );
+		std::snprintf( szData, Priston::Text::Capacity(szData), "faild" );
 	}
 
 	char szBuffer[256];
 
 	// 에러 메시지 테이블의 범위내라면 문자로 표시
 	if( 0 <= AUTH_que[quenum].result && AUTH_que[quenum].result < AUTH_ERROR_END ){
-		sprintf( szBuffer, "%s", aszAuthErrStr[AUTH_que[quenum].result] );
+		std::snprintf( szBuffer, Priston::Text::Capacity(szBuffer), "%s", aszAuthErrStr[AUTH_que[quenum].result] );
 	}else{
-		sprintf( szBuffer, "ExtraCode=%d", AUTH_que[quenum].result );
+		std::snprintf( szBuffer, Priston::Text::Capacity(szBuffer), "ExtraCode=%d", AUTH_que[quenum].result );
 	}
 
 	int iResultCode;
@@ -1164,16 +1166,16 @@ int WebDB_Thread::AUTH_proc_isClanMember_Result( int quenum, int threadindex)
 	if( AUTH_que[quenum].result == 0 ){
 		szData[0] = '\0';
 	}else{
-		sprintf( szData, "faild" );
+		std::snprintf( szData, Priston::Text::Capacity(szData), "faild" );
 	}
 
 	char szBuffer[256];
 
 	// 에러 메시지 테이블의 범위내라면 문자로 표시
 	if( 0 <= AUTH_que[quenum].result && AUTH_que[quenum].result < AUTH_ERROR_END ){
-		sprintf( szBuffer, "%s", aszAuthErrStr[AUTH_que[quenum].result] );
+		std::snprintf( szBuffer, Priston::Text::Capacity(szBuffer), "%s", aszAuthErrStr[AUTH_que[quenum].result] );
 	}else{
-		sprintf( szBuffer, "ExtraCode=%d", AUTH_que[quenum].result );
+		std::snprintf( szBuffer, Priston::Text::Capacity(szBuffer), "ExtraCode=%d", AUTH_que[quenum].result );
 	}
 
 	int iResultCode;
@@ -1184,18 +1186,18 @@ int WebDB_Thread::AUTH_proc_isClanMember_Result( int quenum, int threadindex)
 	switch( iResultCode ){
 	case 0:
 		ANSdata.setReturnValue(iResultCode);				//tjclan.cpp에 정의된 변수에 답변을 넣는다.
-		strcpy(ANSdata.ret_Buf, AUTH_que[quenum].ret_Buf);
+		Priston::Text::Copy(ANSdata.ret_Buf, AUTH_que[quenum].ret_Buf);
 		break;
 	case 1:
 		ANSdata.setReturnValue(iResultCode);				//tjclan.cpp에 정의된 변수에 답변을 넣는다.
-		strcpy(ANSdata.ret_Buf, AUTH_que[quenum].ret_Buf);
+		Priston::Text::Copy(ANSdata.ret_Buf, AUTH_que[quenum].ret_Buf);
 		break;
 	case 5:
 	case 4:
 	case 3:
 	case 2:
 		ANSdata.setReturnValue(iResultCode);				//tjclan.cpp에 정의된 변수에 답변을 넣는다.
-		strcpy(ANSdata.ret_Buf, AUTH_que[quenum].ret_Buf);
+		Priston::Text::Copy(ANSdata.ret_Buf, AUTH_que[quenum].ret_Buf);
 		break;
 	case 100:				//일반 멤버,
 		ANSdata.setReturnValue(iResultCode);
@@ -1299,16 +1301,16 @@ int WebDB_Thread::AUTH_proc_isPFlag_Result( int quenum, int threadindex)
 	if( AUTH_que[quenum].result == 0 ){
 		szData[0] = '\0';
 	}else{
-		sprintf( szData, "faild" );
+		std::snprintf( szData, Priston::Text::Capacity(szData), "faild" );
 	}
 
 	char szBuffer[256];
 
 	// 에러 메시지 테이블의 범위내라면 문자로 표시
 	if( 0 <= AUTH_que[quenum].result && AUTH_que[quenum].result < AUTH_ERROR_END ){
-		sprintf( szBuffer, "%s", aszAuthErrStr[AUTH_que[quenum].result] );
+		std::snprintf( szBuffer, Priston::Text::Capacity(szBuffer), "%s", aszAuthErrStr[AUTH_que[quenum].result] );
 	}else{
-		sprintf( szBuffer, "ExtraCode=%d", AUTH_que[quenum].result );
+		std::snprintf( szBuffer, Priston::Text::Capacity(szBuffer), "ExtraCode=%d", AUTH_que[quenum].result );
 	}
 
 	int iResultCode;
@@ -1482,7 +1484,7 @@ int WebDB_Thread::AUTH_proc_isCheckClanJang_Result( int quenum, int threadindex)
 	if( AUTH_que[quenum].result == 0 ){
 		szData[0] = '\0';
 	}else{
-		sprintf( szData, "faild" );
+		std::snprintf( szData, Priston::Text::Capacity(szData), "faild" );
 	}
 
 	char szBuffer[256];
@@ -1490,9 +1492,9 @@ int WebDB_Thread::AUTH_proc_isCheckClanJang_Result( int quenum, int threadindex)
 	
 	// 에러 메시지 테이블의 범위내라면 문자로 표시
 	if( 0 <= AUTH_que[quenum].result && AUTH_que[quenum].result < AUTH_ERROR_END ){
-		sprintf( szBuffer, "%s", aszAuthErrStr[AUTH_que[quenum].result] );
+		std::snprintf( szBuffer, Priston::Text::Capacity(szBuffer), "%s", aszAuthErrStr[AUTH_que[quenum].result] );
 	}else{
-		sprintf( szBuffer, "ExtraCode=%d", AUTH_que[quenum].result );
+		std::snprintf( szBuffer, Priston::Text::Capacity(szBuffer), "ExtraCode=%d", AUTH_que[quenum].result );
 	}
 	
 	int iResultCode;
@@ -1649,7 +1651,7 @@ int WebDB_Thread::AUTH_proc_isCheckClanName_Result( int quenum, int threadindex)
 	if( AUTH_que[quenum].result == 0 ){
 		szData[0] = '\0';
 	}else{
-		sprintf( szData, "faild" );
+		std::snprintf( szData, Priston::Text::Capacity(szData), "faild" );
 	}
 
 	char szBuffer[256];
@@ -1657,9 +1659,9 @@ int WebDB_Thread::AUTH_proc_isCheckClanName_Result( int quenum, int threadindex)
 	
 	// 에러 메시지 테이블의 범위내라면 문자로 표시
 	if( 0 <= AUTH_que[quenum].result && AUTH_que[quenum].result < AUTH_ERROR_END ){
-		sprintf( szBuffer, "%s", aszAuthErrStr[AUTH_que[quenum].result] );
+		std::snprintf( szBuffer, Priston::Text::Capacity(szBuffer), "%s", aszAuthErrStr[AUTH_que[quenum].result] );
 	}else{
-		sprintf( szBuffer, "ExtraCode=%d", AUTH_que[quenum].result );
+		std::snprintf( szBuffer, Priston::Text::Capacity(szBuffer), "ExtraCode=%d", AUTH_que[quenum].result );
 	}
 	
 	int iResultCode;
@@ -1795,7 +1797,7 @@ int WebDB_Thread::AUTH_proc_ClanMake_Result( int quenum, int threadindex)
 	if( AUTH_que[quenum].result == 0 ){
 		szData[0] = '\0';
 	}else{
-		sprintf( szData, "faild" );
+		std::snprintf( szData, Priston::Text::Capacity(szData), "faild" );
 	}
 
 	char szBuffer[256];
@@ -1803,9 +1805,9 @@ int WebDB_Thread::AUTH_proc_ClanMake_Result( int quenum, int threadindex)
 	
 	// 에러 메시지 테이블의 범위내라면 문자로 표시
 	if( 0 <= AUTH_que[quenum].result && AUTH_que[quenum].result < AUTH_ERROR_END ){
-		sprintf( szBuffer, "%s", aszAuthErrStr[AUTH_que[quenum].result] );
+		std::snprintf( szBuffer, Priston::Text::Capacity(szBuffer), "%s", aszAuthErrStr[AUTH_que[quenum].result] );
 	}else{
-		sprintf( szBuffer, "ExtraCode=%d", AUTH_que[quenum].result );
+		std::snprintf( szBuffer, Priston::Text::Capacity(szBuffer), "ExtraCode=%d", AUTH_que[quenum].result );
 	}
 	
 	int iResultCode;
@@ -1819,7 +1821,7 @@ int WebDB_Thread::AUTH_proc_ClanMake_Result( int quenum, int threadindex)
 			break;
 		case 1://삽입 성공
 			iResultCode = AUTH_que[quenum].result;	// 디폴트는 기타의 에러
-			strcpy(ANSdata.ret_Buf, AUTH_que[quenum].ret_Buf); //클랜 비용을 가지고 온다.
+			Priston::Text::Copy(ANSdata.ret_Buf, AUTH_que[quenum].ret_Buf); //클랜 비용을 가지고 온다.
 			break;
 		case 2://캐릭터가 이미 다른 클랜에 소속
 			iResultCode = AUTH_que[quenum].result;	// 디폴트는 기타의 에러
@@ -1937,7 +1939,7 @@ int WebDB_Thread::AUTH_proc_Mmake_Result( int quenum, int threadindex)
 	if( AUTH_que[quenum].result == 0 ){
 		szData[0] = '\0';
 	}else{
-		sprintf( szData, "faild" );
+		std::snprintf( szData, Priston::Text::Capacity(szData), "faild" );
 	}
 
 	int iResultCode;
@@ -2036,7 +2038,7 @@ int WebDB_Thread::AUTH_proc_ReadClan_Result( int quenum, int threadindex)
 	if( AUTH_que[quenum].result == 0 ){
 		szData[0] = '\0';
 	}else{
-		sprintf( szData, "faild" );
+		std::snprintf( szData, Priston::Text::Capacity(szData), "faild" );
 	}
 
 	int iResultCode;
@@ -2050,7 +2052,7 @@ int WebDB_Thread::AUTH_proc_ReadClan_Result( int quenum, int threadindex)
 			break;
 		case 1://정상 출력
 			iResultCode = AUTH_que[quenum].result;	// 디폴트는 기타의 에러
-			strcpy(ANSdata.ret_Buf, AUTH_que[quenum].ret_Buf);
+			Priston::Text::Copy(ANSdata.ret_Buf, AUTH_que[quenum].ret_Buf);
 			break;
 		case 100:				//일반 멤버,
 			ANSdata.setReturnValue(iResultCode);
@@ -2060,7 +2062,7 @@ int WebDB_Thread::AUTH_proc_ReadClan_Result( int quenum, int threadindex)
 			break;
 		case 101:				//클랜장일경우 속한 클랜이름도 알아냄.
 		case 102:				//멤버아님.
-			strcpy(ANSdata.ret_Buf, AUTH_que[quenum].ret_Buf);
+			Priston::Text::Copy(ANSdata.ret_Buf, AUTH_que[quenum].ret_Buf);
 			break;
 
 			//ygy
@@ -2140,7 +2142,7 @@ int WebDB_Thread::AUTH_proc_BreakUP_Result( int quenum, int threadindex)
 	if( AUTH_que[quenum].result == 0 ){
 		szData[0] = '\0';
 	}else{
-		sprintf( szData, "faild" );
+		std::snprintf( szData, Priston::Text::Capacity(szData), "faild" );
 	}
 
 	int iResultCode;
@@ -2263,7 +2265,7 @@ int WebDB_Thread::AUTH_proc_Secession_Result( int quenum, int threadindex)
 	if( AUTH_que[quenum].result == 0 ){
 		szData[0] = '\0';
 	}else{
-		sprintf( szData, "faild" );
+		std::snprintf( szData, Priston::Text::Capacity(szData), "faild" );
 	}
 
 	int iResultCode;
@@ -2372,7 +2374,7 @@ int WebDB_Thread::AUTH_proc_Banishiment_Result( int quenum, int threadindex)
 	if( AUTH_que[quenum].result == 0 ){
 		szData[0] = '\0';
 	}else{
-		sprintf( szData, "faild" );
+		std::snprintf( szData, Priston::Text::Capacity(szData), "faild" );
 	}
 
 	int iResultCode;
@@ -2477,7 +2479,7 @@ int WebDB_Thread::AUTH_proc_WarhouseR_Result( int quenum, int threadindex)
 	if( AUTH_que[quenum].result == 0 ){
 		szData[0] = '\0';
 	}else{
-		sprintf( szData, "faild" );
+		std::snprintf( szData, Priston::Text::Capacity(szData), "faild" );
 	}
 
 	int iResultCode;
@@ -2562,7 +2564,7 @@ int WebDB_Thread::AUTH_proc_updateFlag_Result( int quenum, int threadindex)
 	if( AUTH_que[quenum].result == 0 ){
 		szData[0] = '\0';
 	}else{
-		sprintf( szData, "faild" );
+		std::snprintf( szData, Priston::Text::Capacity(szData), "faild" );
 	}
 
 	int iResultCode;
@@ -2654,7 +2656,7 @@ int WebDB_Thread::AUTH_proc_MarkREAD_Result( int quenum, int threadindex)
 	if( AUTH_que[quenum].result == 0 ){
 		szData[0] = '\0';
 	}else{
-		sprintf( szData, "faild" );
+		std::snprintf( szData, Priston::Text::Capacity(szData), "faild" );
 	}
 
 	int iResultCode;	
@@ -2764,7 +2766,7 @@ int WebDB_Thread::AUTH_proc_MarkREAD2_Result( int quenum, int threadindex)
 	if( AUTH_que[quenum].result == 0 ){
 		szData[0] = '\0';
 	}else{
-		sprintf( szData, "faild" );
+		std::snprintf( szData, Priston::Text::Capacity(szData), "faild" );
 	}
 
 	int iResultCode;	
@@ -2883,7 +2885,7 @@ int WebDB_Thread::AUTH_proc_Updatcldata_Result( int quenum, int threadindex)
 	if( AUTH_que[quenum].result == 0 ){
 		szData[0] = '\0';
 	}else{
-		sprintf( szData, "faild" );
+		std::snprintf( szData, Priston::Text::Capacity(szData), "faild" );
 	}
 
 	int iResultCode;
@@ -2898,9 +2900,9 @@ int WebDB_Thread::AUTH_proc_Updatcldata_Result( int quenum, int threadindex)
 		case 1://정상 출력
 			iResultCode = AUTH_que[quenum].result;	// 디폴트는 기타의 에러			
 			GServer = cldata.ClanMark[0];
-			strcpy(szNum , &cldata.ClanMark[3]);
-			wsprintf(szFile,"%s\\%s\\%c_%s.%s",SAVE_DIR,szConnServerName,GServer,szNum,SAVE_EXE );
-			wsprintf(szFile2,"%s\\%s\\%c_%s_16.%s",SAVE_DIR,szConnServerName,GServer,szNum,SAVE_EXE);
+			Priston::Text::Copy(szNum , &cldata.ClanMark[3]);
+			std::snprintf(szFile, Priston::Text::Capacity(szFile),"%s\\%s\\%c_%s.%s",SAVE_DIR,szConnServerName,GServer,szNum,SAVE_EXE );
+			std::snprintf(szFile2, Priston::Text::Capacity(szFile2),"%s\\%s\\%c_%s_16.%s",SAVE_DIR,szConnServerName,GServer,szNum,SAVE_EXE);
 #ifdef  USE_PROSTONTALE						
 			if(cldata.hClanMark16) {
 				cldata.hClanMark16->Release();
@@ -3339,7 +3341,7 @@ int WebDB_Thread::AUTH_proc_LeaveClan_Result( int quenum, int threadindex)
 	if( AUTH_que[quenum].result == 0 ){
 		szData[0] = '\0';
 	}else{
-		sprintf( szData, "faild" );
+		std::snprintf( szData, Priston::Text::Capacity(szData), "faild" );
 	}
 
 	int iResultCode;
@@ -3615,8 +3617,8 @@ int  nClanTicket = 0; //ticket번호
 
 void web_DB_ip_port_init(char *ip0, int port0, char *ip1, int port1)
 {
-	strcpy(web_DBip0, ip0);
-	strcpy(web_DBip1, ip1);
+	Priston::Text::Copy(web_DBip0, ip0);
+	Priston::Text::Copy(web_DBip1, ip1);
 
 	web_DBport0 = port0;
 	web_DBport1 = port1;
@@ -3625,8 +3627,8 @@ void web_DB_ip_port_init(char *ip0, int port0, char *ip1, int port1)
 
 void web_DB_ip_port_init(char *ip0, int port0, char *ip1, int port1,int ticket)
 {
-	strcpy(web_DBip0, ip0);
-	strcpy(web_DBip1, ip1);
+	Priston::Text::Copy(web_DBip0, ip0);
+	Priston::Text::Copy(web_DBip1, ip1);
 
 	web_DBport0 = port0;
 	web_DBport1 = port1;
@@ -3811,16 +3813,16 @@ int WebDB_Thread::AUTH_proc_isKPFlag_Result( int quenum, int threadindex)
 	if( AUTH_que[quenum].result == 0 ){
 		szData[0] = '\0';
 	}else{
-		sprintf( szData, "faild" );
+		std::snprintf( szData, Priston::Text::Capacity(szData), "faild" );
 	}
 
 	char szBuffer[256];
 
 	// 에러 메시지 테이블의 범위내라면 문자로 표시
 	if( 0 <= AUTH_que[quenum].result && AUTH_que[quenum].result < AUTH_ERROR_END ){
-		sprintf( szBuffer, "%s", aszAuthErrStr[AUTH_que[quenum].result] );
+		std::snprintf( szBuffer, Priston::Text::Capacity(szBuffer), "%s", aszAuthErrStr[AUTH_que[quenum].result] );
 	}else{
-		sprintf( szBuffer, "ExtraCode=%d", AUTH_que[quenum].result );
+		std::snprintf( szBuffer, Priston::Text::Capacity(szBuffer), "ExtraCode=%d", AUTH_que[quenum].result );
 	}
 
 	int iResultCode;
@@ -4002,16 +4004,16 @@ int WebDB_Thread::AUTH_proc_AppointSubChip_Result( int quenum, int threadindex)
 	if( AUTH_que[quenum].result == 0 ){
 		szData[0] = '\0';
 	}else{
-		sprintf( szData, "faild" );
+		std::snprintf( szData, Priston::Text::Capacity(szData), "faild" );
 	}
 
 	char szBuffer[256];
 
 	// 에러 메시지 테이블의 범위내라면 문자로 표시
 	if( 0 <= AUTH_que[quenum].result && AUTH_que[quenum].result < AUTH_ERROR_END ){
-		sprintf( szBuffer, "%s", aszAuthErrStr[AUTH_que[quenum].result] );
+		std::snprintf( szBuffer, Priston::Text::Capacity(szBuffer), "%s", aszAuthErrStr[AUTH_que[quenum].result] );
 	}else{
-		sprintf( szBuffer, "ExtraCode=%d", AUTH_que[quenum].result );
+		std::snprintf( szBuffer, Priston::Text::Capacity(szBuffer), "ExtraCode=%d", AUTH_que[quenum].result );
 	}
 
 	int iResultCode;
@@ -4162,16 +4164,16 @@ int WebDB_Thread::AUTH_proc_ReleaseSubChip_Result( int quenum, int threadindex)
 	if( AUTH_que[quenum].result == 0 ){
 		szData[0] = '\0';
 	}else{
-		sprintf( szData, "faild" );
+		std::snprintf( szData, Priston::Text::Capacity(szData), "faild" );
 	}
 
 	char szBuffer[256];
 
 	// 에러 메시지 테이블의 범위내라면 문자로 표시
 	if( 0 <= AUTH_que[quenum].result && AUTH_que[quenum].result < AUTH_ERROR_END ){
-		sprintf( szBuffer, "%s", aszAuthErrStr[AUTH_que[quenum].result] );
+		std::snprintf( szBuffer, Priston::Text::Capacity(szBuffer), "%s", aszAuthErrStr[AUTH_que[quenum].result] );
 	}else{
-		sprintf( szBuffer, "ExtraCode=%d", AUTH_que[quenum].result );
+		std::snprintf( szBuffer, Priston::Text::Capacity(szBuffer), "ExtraCode=%d", AUTH_que[quenum].result );
 	}
 
 	int iResultCode;
@@ -4303,16 +4305,16 @@ int WebDB_Thread::AUTH_proc_GetWavFile_Result( int quenum, int threadindex)
 	if( AUTH_que[quenum].result == 0 ){
 		szData[0] = '\0';
 	}else{
-		sprintf( szData, "faild" );
+		std::snprintf( szData, Priston::Text::Capacity(szData), "faild" );
 	}
 
 	char szBuffer[256];
 
 	// 에러 메시지 테이블의 범위내라면 문자로 표시
 	if( 0 <= AUTH_que[quenum].result && AUTH_que[quenum].result < AUTH_ERROR_END ){
-		sprintf( szBuffer, "%s", aszAuthErrStr[AUTH_que[quenum].result] );
+		std::snprintf( szBuffer, Priston::Text::Capacity(szBuffer), "%s", aszAuthErrStr[AUTH_que[quenum].result] );
 	}else{
-		sprintf( szBuffer, "ExtraCode=%d", AUTH_que[quenum].result );
+		std::snprintf( szBuffer, Priston::Text::Capacity(szBuffer), "ExtraCode=%d", AUTH_que[quenum].result );
 	}
 
 	int iResultCode;

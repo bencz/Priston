@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 /*----------------------------------------------------------------------------*
 *	파일명 :  sinSkill.cpp
 *	하는일 :  아이템 관리 
@@ -579,7 +581,7 @@ void cSKILL::Init()
 	char szFilePath[128];
 	for(int j = 0 ; j < SIN_MAX_SKILL; j++){
 		if(sSkill[j].IconName){
-			wsprintf(szFilePath,"%s%s",FilePath,sSkill[j].IconName); 
+			std::snprintf(szFilePath, Priston::Text::Capacity(szFilePath),"%s%s",FilePath,sSkill[j].IconName); 
 			sSkill[j].MatIcon =  CreateTextureMaterial( szFilePath , 0, 0, 0,0, SMMAT_BLEND_ALPHA );
 
 		}
@@ -640,13 +642,13 @@ void cSKILL::Load()
 	lpSkillBoxBack = LoadUiImage("Image\\SinImage\\skill\\BOX4040.bmp");
 
 	for(int i=0;i < 8; i++){
-		wsprintf(ShortKeyDirPath,"Image\\SinImage\\skill\\ShortKey\\f%d.bmp",i+1);
+		std::snprintf(ShortKeyDirPath, Priston::Text::Capacity(ShortKeyDirPath),"Image\\SinImage\\skill\\ShortKey\\f%d.bmp",i+1);
 		lpShortKey[i]= LoadUiImage(ShortKeyDirPath);//펑션키
 
 	}
 	for ( int i = 0; i < 10; i++ )
 	{
-		wsprintf(WeaponIconPath,"Image\\SinImage\\skill\\WeaponIcon\\%d.bmp",i+1);
+		std::snprintf(WeaponIconPath, Priston::Text::Capacity(WeaponIconPath),"Image\\SinImage\\skill\\WeaponIcon\\%d.bmp",i+1);
 		lpWeaponIcon[i]= LoadUiImage(WeaponIconPath);//무기 아이콘
 
 	}
@@ -684,7 +686,7 @@ void cSKILL::LoadUseSkillImage()
 	TempDirPath[0] = 0;
 	const CLASS_SKILL_SET *skillSet = FindClassSkillSet( sinChar->JOB_CODE );
 	if ( skillSet && skillSet->Group==UseSkillBox )
-		wsprintf( TempDirPath , "Image\\SinImage\\Skill\\%s\\" , skillSet->Folder );
+		std::snprintf( TempDirPath , Priston::Text::Capacity(TempDirPath), "Image\\SinImage\\Skill\\%s\\" , skillSet->Folder );
 	if(!TempDirPath[0]) //경로명을 찾지못하면 리턴한다 
 		return;
 
@@ -692,7 +694,7 @@ void cSKILL::LoadUseSkillImage()
 	lpSkillButton[0] = LoadUiImage("Image\\SinImage\\Skill\\Skill_Normal.bmp"); //노멀 어택
 	lpSkillButton_Gray[0] = LoadUiImage("Image\\SinImage\\Skill\\Skill_Normal.bmp"); //노멀 어택
 	for(i = 0 ; i < SKILL_TIER_COUNT ; i++){
-		wsprintf(TempTitleDirPath,"%s%s%d%s",TempDirPath,"JobTitle\\",i+1,".bmp");
+		std::snprintf(TempTitleDirPath, Priston::Text::Capacity(TempTitleDirPath),"%s%s%d%s",TempDirPath,"JobTitle\\",i+1,".bmp");
 		lpSkillTitle[i] = LoadUiImage(TempTitleDirPath);
 
 	}
@@ -701,9 +703,9 @@ void cSKILL::LoadUseSkillImage()
 	for(i = 1 ; i < SIN_MAX_USE_SKILL ; i++){ //노멀 어택 이미지를 뺀 나머지 스킬 이미지 
 		if(sinSkill.UseSkill[i].Flag){
 			if(sinSkill.UseSkill[i].FileName[0]){
-				wsprintf(ButtonImageDirPath,"%s%s%s%s",TempDirPath,"Button\\",sinSkill.UseSkill[i].FileName,".bmp");
+				std::snprintf(ButtonImageDirPath, Priston::Text::Capacity(ButtonImageDirPath),"%s%s%s%s",TempDirPath,"Button\\",sinSkill.UseSkill[i].FileName,".bmp");
 				lpSkillButton[i] = 	LoadUiImage(ButtonImageDirPath);
-				wsprintf(ButtonImageDirPath,"%s%s%s%s%s",TempDirPath,"Button\\",sinSkill.UseSkill[i].FileName,"_",".bmp");
+				std::snprintf(ButtonImageDirPath, Priston::Text::Capacity(ButtonImageDirPath),"%s%s%s%s%s",TempDirPath,"Button\\",sinSkill.UseSkill[i].FileName,"_",".bmp");
 				lpSkillButton_Gray[i] = 	LoadUiImage(ButtonImageDirPath);
 			}
 		}
@@ -1600,12 +1602,12 @@ void cSKILL::DrawSkillText()
 		
 		if(sinSkill.SkillPoint >= 0|| sinSkill.SkillPoint4 >= 0){
 			//1/2/3차 스킬포인트
-			wsprintf(strBuff,"%d",sinSkill.SkillPoint); //현재 보유 잔여 포인트
+			std::snprintf(strBuff, Priston::Text::Capacity(strBuff),"%d",sinSkill.SkillPoint); //현재 보유 잔여 포인트
 			dsTextLineOut(hdc,CheckEditSize(165,253, strBuff),578+(256-sinMoveKindInter[SIN_SKILL]),
 				strBuff,lstrlen(strBuff));
 		
 			//4차 스킬 잔여 포인트===================================================================
-			wsprintf(strBuff,"%d",sinSkill.SkillPoint4);    //4차 스킬 잔여 포인트
+			std::snprintf(strBuff, Priston::Text::Capacity(strBuff),"%d",sinSkill.SkillPoint4);    //4차 스킬 잔여 포인트
 			dsTextLineOut(hdc,CheckEditSize(250,253, strBuff),578+(256-sinMoveKindInter[SIN_SKILL]),
 				strBuff,lstrlen(strBuff));
 			//=======================================================================================
@@ -1613,7 +1615,7 @@ void cSKILL::DrawSkillText()
 		
 		if(SkillMasteryShowFlag){
 			MasteryLen = lstrlen(szUseSkillMastery);
-			lstrcpy(strBuff,szUseSkillMastery);
+			Priston::Text::Copy(strBuff,szUseSkillMastery);
 			MasteryShowX = UseSkillMasteryPosi.x+(12/MasteryLen);
 			if(MasteryLen <= 2)MasteryShowX +=4;
 			dsTextLineOut(hdc,MasteryShowX,UseSkillMasteryPosi.y+6+(256-sinMoveKindInter[SIN_SKILL]),
@@ -1633,8 +1635,8 @@ void cSKILL::DrawSkillText()
 	char szSkillInfoBuffBack[5000];
 	char szSkillInfoBuff2Back[5000];
 
-	lstrcpy(szSkillInfoBuffBack,szSkillInfoBuff); 
-	lstrcpy(szSkillInfoBuff2Back,szSkillInfoBuff2);
+	Priston::Text::Copy(szSkillInfoBuffBack,szSkillInfoBuff); 
+	Priston::Text::Copy(szSkillInfoBuff2Back,szSkillInfoBuff2);
 
 	len = lstrlen(szSkillInfoBuff);
 	len2 = lstrlen(szSkillInfoBuff2);
@@ -1758,8 +1760,8 @@ void cSKILL::DrawSkillText()
 
     SetBkMode( hdc, TRANSPARENT );
 	SetTextColor( hdc, RGB(255,255,255) );
-	lstrcpy(TempSkillInfo ,szSkillMasterInfoBuff);
-	lstrcpy(TempSkillInfo2 ,szSkillMasterInfoBuff2);
+	Priston::Text::Copy(TempSkillInfo ,szSkillMasterInfoBuff);
+	Priston::Text::Copy(TempSkillInfo2 ,szSkillMasterInfoBuff2);
 
 	len = lstrlen(szSkillMasterInfoBuff);
 	len2 = lstrlen(szSkillMasterInfoBuff2);
@@ -2059,8 +2061,8 @@ void AddSkillInfoLine(int &lineCount, const char *label, const char *valueFormat
 	va_start(args, valueFormat);
 	std::vsnprintf(value, sizeof(value), valueFormat, args);
 	va_end(args);
-	lstrcat(szSkillInfoBuff, label);
-	lstrcat(szSkillInfoBuff2, value);
+	Priston::Text::Append(szSkillInfoBuff, label);
+	Priston::Text::Append(szSkillInfoBuff2, value);
 	++lineCount;
 }
 
@@ -2072,8 +2074,8 @@ void AddSkillInfoText(int &lineCount, const char *format, ...)
 	va_start(args, format);
 	std::vsnprintf(text, sizeof(text), format, args);
 	va_end(args);
-	lstrcat(szSkillInfoBuff, text);
-	lstrcat(szSkillInfoBuff2, "\r");
+	Priston::Text::Append(szSkillInfoBuff, text);
+	Priston::Text::Append(szSkillInfoBuff2, "\r");
 	++lineCount;
 }
 }
@@ -2125,9 +2127,9 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 
 	////////////기본 공격 
 	if(pSkill->CODE == SKILL_NORMAL_ATTACK){ 
-		wsprintf(szSkillInfoBuff,"%s\r",NormalAttckName); 
-		lstrcpy(szTempSkillDoc2,"\r");
-		lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+		std::snprintf(szSkillInfoBuff, Priston::Text::Capacity(szSkillInfoBuff),"%s\r",NormalAttckName); 
+		Priston::Text::Copy(szTempSkillDoc2,"\r");
+		Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 		LineCount++;
 		GetInfoBoxSize(pSkillBox,LineCount);
 		return TRUE;
@@ -2137,21 +2139,21 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 	
 	if(pSkill->Point){     
 		if(pSkill->CODE == SKILL_FORCE_ORB || pSkill->CODE == CHANGE_JOB3_QUEST || pSkill->CODE == CHANGE_JOB5_QUEST || pSkill->CODE == CHANGE_ELEMENTARY_QUEST){
-			wsprintf(szSkillInfoBuff,"%s\r",pSkill->Skill_Info.SkillName); //스킬 이름 
+			std::snprintf(szSkillInfoBuff, Priston::Text::Capacity(szSkillInfoBuff),"%s\r",pSkill->Skill_Info.SkillName); //스킬 이름 
 		}
 		else{
-			wsprintf(szSkillInfoBuff,"%s LV:%d\r",pSkill->Skill_Info.SkillName,pSkill->Point); //스킬 이름 
+			std::snprintf(szSkillInfoBuff, Priston::Text::Capacity(szSkillInfoBuff),"%s LV:%d\r",pSkill->Skill_Info.SkillName,pSkill->Point); //스킬 이름 
 		}
-		lstrcpy(szTempSkillDoc2,"\r");
-		lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+		Priston::Text::Copy(szTempSkillDoc2,"\r");
+		Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 		LineCount++;
 
 		if(pSkill->Point < 10){
 			if(!Icon){
-				wsprintf(szTempSkillDoc2,RequirLevel3,pSkill->Skill_Info.RequireLevel+(pSkill->Point*2)); //스킬 이름 
-				lstrcat(szSkillInfoBuff,szTempSkillDoc2);
-				lstrcpy(szTempSkillDoc2,"\r");
-				lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+				std::snprintf(szTempSkillDoc2, Priston::Text::Capacity(szTempSkillDoc2),RequirLevel3,pSkill->Skill_Info.RequireLevel+(pSkill->Point*2)); //스킬 이름 
+				Priston::Text::Append(szSkillInfoBuff,szTempSkillDoc2);
+				Priston::Text::Copy(szTempSkillDoc2,"\r");
+				Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 				LineCount++;
 			}
 		}
@@ -2166,13 +2168,13 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 		   pSkill->CODE == SCROLL_P_INVULNERABILITY || pSkill->CODE == SCROLL_P_CRITICAL ||pSkill->CODE == SCROLL_P_EVASION  ||
 		   pSkill->CODE == BOOSTER_ITEM_LIFE	  || pSkill->CODE == BOOSTER_ITEM_MANA	 ||pSkill->CODE == BOOSTER_ITEM_STAMINA ) // 박재원 - 부스터 아이템
 		{
-			wsprintf(szSkillInfoBuff,"%s\r",pSkill->Skill_Info.SkillName); //스킬 이름 
+			std::snprintf(szSkillInfoBuff, Priston::Text::Capacity(szSkillInfoBuff),"%s\r",pSkill->Skill_Info.SkillName); //스킬 이름 
 		}
 		else{
-			wsprintf(szSkillInfoBuff,RequirLevel,pSkill->Skill_Info.SkillName,pSkill->Skill_Info.RequireLevel+(pSkill->Point*2)); //스킬 이름 
+			std::snprintf(szSkillInfoBuff, Priston::Text::Capacity(szSkillInfoBuff),RequirLevel,pSkill->Skill_Info.SkillName,pSkill->Skill_Info.RequireLevel+(pSkill->Point*2)); //스킬 이름 
 		}
-		lstrcpy(szTempSkillDoc2,"\r");
-		lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+		Priston::Text::Copy(szTempSkillDoc2,"\r");
+		Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 		LineCount++;
 
 	}
@@ -2201,8 +2203,8 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 		if ( StrCnt>30 ) {
 			StrCnt = 0;
 			szTempSkillDoc[cnt2++] = '\r';
-			lstrcpy(szTempSkillDoc2,"\r");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+			Priston::Text::Copy(szTempSkillDoc2,"\r");
+			Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 			SkillDocLineCnt[LineCount-2] = LineCount;
 		}
@@ -2210,10 +2212,10 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 	SkillDocLineCnt[LineCount+1-2] = LineCount+1; //라인 보정 
 
 
-	lstrcat(szSkillInfoBuff,szTempSkillDoc);
-	lstrcat(szSkillInfoBuff,szTemp);   
-	lstrcpy(szTempSkillDoc2,"\r");
-	lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+	Priston::Text::Append(szSkillInfoBuff,szTempSkillDoc);
+	Priston::Text::Append(szSkillInfoBuff,szTemp);   
+	Priston::Text::Copy(szTempSkillDoc2,"\r");
+	Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 	LineCount++;
 	// 장별 - 초 -> 한국어 들어가 있는 것 수정
 	if( pSkill->CODE == SCROLL_P_CRITICAL || pSkill->CODE == SCROLL_P_EVASION )		// pluto 페이틀 스크롤 어버트 스크롤 시간 표시
@@ -2226,18 +2228,18 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 		AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",pSkill->UseTime,SecName);
 	}
 
-	lstrcat(szSkillInfoBuff,"\r");   
-	lstrcpy(szTempSkillDoc2,"\r");
-	lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+	Priston::Text::Append(szSkillInfoBuff,"\r");   
+	Priston::Text::Copy(szTempSkillDoc2,"\r");
+	Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 	LineCount++;
 
 	
 
 	if(pSkill->Skill_Info.UseWeaponCode[0]){ //특정 무기만 사용될경우  
-		lstrcpy(szTempSkillDoc,UseItemGroupName);
-		lstrcat(szSkillInfoBuff,szTempSkillDoc);
-		lstrcpy(szTempSkillDoc2,"\r");
-		lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+		Priston::Text::Copy(szTempSkillDoc,UseItemGroupName);
+		Priston::Text::Append(szSkillInfoBuff,szTempSkillDoc);
+		Priston::Text::Copy(szTempSkillDoc2,"\r");
+		Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 		LineCount++;
 		SkillUseWeaponClass = LineCount;
 		for(i=0;i<8;i++){
@@ -2255,13 +2257,13 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 	}
 	if(SkillInconCnt){ 
 		SkillIconPosi.x = ((14*16) - (SkillInconCnt*18))/2;
-		lstrcat(szSkillInfoBuff,"\r"); 
-		lstrcpy(szTempSkillDoc2,"\r");
-		lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+		Priston::Text::Append(szSkillInfoBuff,"\r"); 
+		Priston::Text::Copy(szTempSkillDoc2,"\r");
+		Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 		LineCount++;
-		lstrcat(szSkillInfoBuff,"\r"); 
-		lstrcpy(szTempSkillDoc2,"\r");
-		lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+		Priston::Text::Append(szSkillInfoBuff,"\r"); 
+		Priston::Text::Copy(szTempSkillDoc2,"\r");
+		Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 		LineCount++;
 
 	}
@@ -2364,9 +2366,9 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 		if(i==1 && pSkill->Point == SKILL_POINT_MAX)break;
 		if(i==0 && !pSkill->Point)continue;
 		if(i==1 ){
-			lstrcat(szSkillInfoBuff,NextLevelText); 
-			lstrcpy(szTempSkillDoc2,"\r");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+			Priston::Text::Append(szSkillInfoBuff,NextLevelText); 
+			Priston::Text::Copy(szTempSkillDoc2,"\r");
+			Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 			NextSkillLevelLine = LineCount;
 		}
@@ -2445,9 +2447,9 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 		case SKILL_MECHANIC_WEAPON:
 			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_MECHANIC_WEAPON, SkillColumn::Mastery>()[pSkill->Point+i-1],"%");
 			//임의대로 한줄을 더 넣어준다 
-			lstrcat(szSkillInfoBuff,"\r"); 
-			lstrcpy(szTempSkillDoc2,"\r");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+			Priston::Text::Append(szSkillInfoBuff,"\r"); 
+			Priston::Text::Copy(szTempSkillDoc2,"\r");
+			Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 
 			break;
@@ -2472,9 +2474,9 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			break;
 		case SKILL_DAGGER_MASTERY:
 			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_DAGGER_MASTERY, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff,"\r");
-			lstrcpy(szTempSkillDoc2,"\r");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+			Priston::Text::Append(szSkillInfoBuff,"\r");
+			Priston::Text::Copy(szTempSkillDoc2,"\r");
+			Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 			break;
 		case SKILL_WISP:
@@ -2517,9 +2519,9 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			break;
 		case SKILL_FATAL_MASTERY:
 			AddSkillInfoLine(LineCount, PlusCriticalName, "%d%s\r",SkillLevels<SKILL_FATAL_MASTERY, SkillColumn::Critical>()[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff,"\r");
-			lstrcpy(szTempSkillDoc2,"\r");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+			Priston::Text::Append(szSkillInfoBuff,"\r");
+			Priston::Text::Copy(szTempSkillDoc2,"\r");
+			Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 			break;
 		case SKILL_POLLUTION:
@@ -2549,9 +2551,9 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			break;
 		case SKILL_INNER_PEACE:
 			AddSkillInfoLine(LineCount, IncreMana5, "%d%s\r",SkillLevels<SKILL_INNER_PEACE, SkillColumn::Mana>()[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff,"\r");
-			lstrcpy(szTempSkillDoc2,"\r");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+			Priston::Text::Append(szSkillInfoBuff,"\r");
+			Priston::Text::Copy(szTempSkillDoc2,"\r");
+			Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 			break;
 		case SKILL_SPIRITUAL_FLARE:
@@ -2587,10 +2589,10 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",SkillLevelSpells<SKILL_SCRATCH, SkillColumn::Damage>()[pSkill->Point+i-1].Base[0],SkillLevelSpells<SKILL_SCRATCH, SkillColumn::Damage>()[pSkill->Point+i-1].Base[1]);
 			break;
 		case SKILL_RECALL_BLOODYKNIGHT:
-			lstrcpy(szTempSkillDoc,sinAttackType);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			lstrcpy(szTempSkillDoc2,sinAttackType2[SummonSkillMode(SKILL_RECALL_BLOODYKNIGHT)]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+			Priston::Text::Copy(szTempSkillDoc,sinAttackType);
+			Priston::Text::Append(szSkillInfoBuff,szTempSkillDoc);
+			Priston::Text::Copy(szTempSkillDoc2,sinAttackType2[SummonSkillMode(SKILL_RECALL_BLOODYKNIGHT)]);
+			Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SUMMON_SKILL_TIME,SecName);
 			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",SkillLevelRanges<SKILL_RECALL_BLOODYKNIGHT, SkillColumn::Damage>()[pSkill->Point+i-1][0],SkillLevelRanges<SKILL_RECALL_BLOODYKNIGHT, SkillColumn::Damage>()[pSkill->Point+i-1][1]);
@@ -2617,9 +2619,9 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			break;
 		case SKILL_STRENGTH_MASTERY:
 			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_STRENGTH_MASTERY, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff,"\r");
-			lstrcpy(szTempSkillDoc2,"\r");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+			Priston::Text::Append(szSkillInfoBuff,"\r");
+			Priston::Text::Copy(szTempSkillDoc2,"\r");
+			Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 			break;
 		case SKILL_DOUBLE_BACKSPIN_BLOW:
@@ -2706,16 +2708,16 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			break;
 		case SKILL_HIGH_REGENERATION:
 			AddSkillInfoLine(LineCount, IncreLifePercent2, "%d%s\r",SkillLevels<SKILL_HIGH_REGENERATION, SkillColumn::Life>()[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff,"\r");
-			lstrcpy(szTempSkillDoc2,"\r");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+			Priston::Text::Append(szSkillInfoBuff,"\r");
+			Priston::Text::Copy(szTempSkillDoc2,"\r");
+			Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 			break;
 		case SKILL_DEFENSE_MASTERY:
 			AddSkillInfoLine(LineCount, IncreDefense, "%d%s\r",SkillLevels<SKILL_DEFENSE_MASTERY, SkillColumn::Defense>()[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff,"\r");
-			lstrcpy(szTempSkillDoc2,"\r");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+			Priston::Text::Append(szSkillInfoBuff,"\r");
+			Priston::Text::Copy(szTempSkillDoc2,"\r");
+			Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 			break;
 		case SKILL_HUNTING_HAWK:
@@ -2838,10 +2840,10 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			AddSkillInfoLine(LineCount, Area17, "%d\r",SkillLevels<SKILL_GALAXY_COUP, SkillColumn::Range>()[pSkill->Point+i-1]);
 			break;
 		case SKILL_SUMMON_ARCUDA:
-			lstrcpy(szTempSkillDoc,sinAttackType);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			lstrcpy(szTempSkillDoc2,sinAttackType2[SummonSkillMode(SKILL_SUMMON_ARCUDA)]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+			Priston::Text::Copy(szTempSkillDoc,sinAttackType);
+			Priston::Text::Append(szSkillInfoBuff,szTempSkillDoc);
+			Priston::Text::Copy(szTempSkillDoc2,sinAttackType2[SummonSkillMode(SKILL_SUMMON_ARCUDA)]);
+			Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SUMMON_SKILL_TIME,SecName);
 			AddSkillInfoLine(LineCount, DamageName, "%d-%d\r",SkillLevelRanges<SKILL_SUMMON_ARCUDA, SkillColumn::Damage>()[pSkill->Point+i-1][0],SkillLevelRanges<SKILL_SUMMON_ARCUDA, SkillColumn::Damage>()[pSkill->Point+i-1][1]);
@@ -2896,9 +2898,9 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 		case SKILL_MELEE_MASTERY: 
 			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_MELEE_MASTERY, SkillColumn::DamagePercent>()[pSkill->Point+i-1],"%");
 			//임의대로 한줄을 더 넣어준다 
-			lstrcat(szSkillInfoBuff,"\r"); 
-			lstrcpy(szTempSkillDoc2,"\r");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+			Priston::Text::Append(szSkillInfoBuff,"\r"); 
+			Priston::Text::Copy(szTempSkillDoc2,"\r");
+			Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 
 			break;
@@ -2911,15 +2913,15 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 
 			AddSkillInfoLine(LineCount, HitNumName, "%d\r",SkillLevels<SKILL_RAVING, SkillColumn::Speed>()[pSkill->Point+i-1]);
 
-			lstrcpy(szTempSkillDoc,DecreLifeName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
+			Priston::Text::Copy(szTempSkillDoc,DecreLifeName);
+			Priston::Text::Append(szSkillInfoBuff,szTempSkillDoc);
 
 			sinTemp1 = (int)(SkillLevelRates<SKILL_RAVING, SkillColumn::UseLife>()[pSkill->Point+i-1]*10);
 			RightSpot = sinTemp1 %10;
 			LeftSpot  = (sinTemp1-RightSpot)/10;
 
-			wsprintf(szTempSkillDoc2,"%d.%d%s\r",LeftSpot,RightSpot,"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+			std::snprintf(szTempSkillDoc2, Priston::Text::Capacity(szTempSkillDoc2),"%d.%d%s\r",LeftSpot,RightSpot,"%");
+			Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 			break;
 		case SKILL_IMPACT:
@@ -2989,9 +2991,9 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 		case SKILL_ICE_ATTRIBUTE:
 			AddSkillInfoLine(LineCount, IceName, "%d\r",SkillLevels<SKILL_ICE_ATTRIBUTE, SkillColumn::Percent>()[pSkill->Point+i-1]);
 			//임의대로 한줄을 더 넣어준다 
-			lstrcat(szSkillInfoBuff,"\r"); 
-			lstrcpy(szTempSkillDoc2,"\r");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+			Priston::Text::Append(szSkillInfoBuff,"\r"); 
+			Priston::Text::Copy(szTempSkillDoc2,"\r");
+			Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 
 
@@ -3025,9 +3027,9 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 		case SKILL_WEAPONE_DEFENCE_MASTERY:
 			AddSkillInfoLine(LineCount, DefenseRateIncre, "%d%s\r",SkillLevels<SKILL_WEAPONE_DEFENCE_MASTERY, SkillColumn::Block>()[pSkill->Point+i-1],"%");
 			//임의대로 한줄을 더 넣어준다 
-			lstrcat(szSkillInfoBuff,"\r"); 
-			lstrcpy(szTempSkillDoc2,"\r");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+			Priston::Text::Append(szSkillInfoBuff,"\r"); 
+			Priston::Text::Copy(szTempSkillDoc2,"\r");
+			Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 
 
@@ -3059,10 +3061,10 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 
 		case SKILL_VANISH:
 
-			wsprintf(szTempSkillDoc,"%s",AfterDamage7);       
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d%s\r",SkillLevels<SKILL_VANISH, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+			std::snprintf(szTempSkillDoc, Priston::Text::Capacity(szTempSkillDoc),"%s",AfterDamage7);       
+			Priston::Text::Append(szSkillInfoBuff,szTempSkillDoc);
+			std::snprintf(szTempSkillDoc2, Priston::Text::Capacity(szTempSkillDoc2),"%d%s\r",SkillLevels<SKILL_VANISH, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
+			Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 
 			AddSkillInfoLine(LineCount, MonsterSight7, "%d%s\r",SkillLevels<SKILL_VANISH, SkillColumn::Range>()[pSkill->Point+i-1],"%");
@@ -3074,9 +3076,9 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 		case SKILL_CRITICAL_MASTERY:
 			AddSkillInfoLine(LineCount, PlusCriticalName, "%d%s\r",SkillLevels<SKILL_CRITICAL_MASTERY, SkillColumn::Critical>()[pSkill->Point+i-1],"%");
 			//임의대로 한줄을 더 넣어준다 
-			lstrcat(szSkillInfoBuff,"\r"); 
-			lstrcpy(szTempSkillDoc2,"\r");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+			Priston::Text::Append(szSkillInfoBuff,"\r"); 
+			Priston::Text::Copy(szTempSkillDoc2,"\r");
+			Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 			
 			break;
@@ -3098,9 +3100,9 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 		case SKILL_SHOOTING_MASTERY:
 			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_SHOOTING_MASTERY, SkillColumn::DamagePercent>()[pSkill->Point+i-1],"%");
 			//임의대로 한줄을 더 넣어준다 
-			lstrcat(szSkillInfoBuff,"\r"); 
-			lstrcpy(szTempSkillDoc2,"\r");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+			Priston::Text::Append(szSkillInfoBuff,"\r"); 
+			Priston::Text::Copy(szTempSkillDoc2,"\r");
+			Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 
 
@@ -3118,9 +3120,9 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 		case SKILL_DIONS_EYE:
 			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d%s\r",SkillLevels<SKILL_DIONS_EYE, SkillColumn::AttackRate>()[pSkill->Point+i-1],"%");
 			//임의대로 한줄을 더 넣어준다 
-			lstrcat(szSkillInfoBuff,"\r"); 
-			lstrcpy(szTempSkillDoc2,"\r");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+			Priston::Text::Append(szSkillInfoBuff,"\r"); 
+			Priston::Text::Copy(szTempSkillDoc2,"\r");
+			Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 
 			break;
@@ -3156,13 +3158,13 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 		case SKILL_GOLDEN_FALCON:
 			AddSkillInfoLine(LineCount, SpiritFalconDamage2, "%d%s\r",SkillLevels<SKILL_GOLDEN_FALCON, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,LifeGegenPlus);     
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
+			Priston::Text::Copy(szTempSkillDoc,LifeGegenPlus);     
+			Priston::Text::Append(szSkillInfoBuff,szTempSkillDoc);
 			sinTemp1 = (int)(SkillLevelRates<SKILL_GOLDEN_FALCON, SkillColumn::LifeRegen>()[pSkill->Point+i-1]*10);
 			RightSpot = sinTemp1 %10;
 			LeftSpot  = (sinTemp1-RightSpot)/10;
-			wsprintf(szTempSkillDoc2,"%d.%d\r",LeftSpot,RightSpot);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+			std::snprintf(szTempSkillDoc2, Priston::Text::Capacity(szTempSkillDoc2),"%d.%d\r",LeftSpot,RightSpot);
+			Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 
 			AddSkillInfoLine(LineCount, CountinueTime, "%d\r",SkillLevels<SKILL_GOLDEN_FALCON, SkillColumn::Time>()[pSkill->Point+i-1]);
@@ -3227,9 +3229,9 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 		case SKILL_PHYSICAL_TRANING: 
 			AddSkillInfoLine(LineCount, sinAddStamina, "%d%s\r",SkillLevels<SKILL_PHYSICAL_TRANING, SkillColumn::Stamina>()[pSkill->Point+i-1],"%");
 			//임의대로 한줄을 더 넣어준다 
-			lstrcat(szSkillInfoBuff,"\r"); 
-			lstrcpy(szTempSkillDoc2,"\r");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+			Priston::Text::Append(szSkillInfoBuff,"\r"); 
+			Priston::Text::Copy(szTempSkillDoc2,"\r");
+			Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 
 
@@ -3271,9 +3273,9 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 		case SKILL_SWORD_MASTERY:
 			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_SWORD_MASTERY, SkillColumn::DamagePercent>()[pSkill->Point+i-1],"%");
 			//임의대로 한줄을 더 넣어준다 
-			lstrcat(szSkillInfoBuff,"\r"); 
-			lstrcpy(szTempSkillDoc2,"\r");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+			Priston::Text::Append(szSkillInfoBuff,"\r"); 
+			Priston::Text::Copy(szTempSkillDoc2,"\r");
+			Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 
 
@@ -3311,10 +3313,10 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			/*
 			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",110);
 			*/
-			lstrcpy(szTempSkillDoc,sinDamagePiercing);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			lstrcpy(szTempSkillDoc2,"\r");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+			Priston::Text::Copy(szTempSkillDoc,sinDamagePiercing);
+			Priston::Text::Append(szSkillInfoBuff,szTempSkillDoc);
+			Priston::Text::Copy(szTempSkillDoc2,"\r");
+			Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 
 			AddSkillInfoLine(LineCount, DamageName, "%d-%d(+LV/5)\r",SkillLevelRanges<SKILL_SHIELD_STRIKE, SkillColumn::Damage>()[pSkill->Point+i-1][0],SkillLevelRanges<SKILL_SHIELD_STRIKE, SkillColumn::Damage>()[pSkill->Point+i-1][1]);
@@ -3331,9 +3333,9 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 		case SKILL_THROWING_MASTERY:
 			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_THROWING_MASTERY, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 			//임의대로 한줄을 더 넣어준다 
-			lstrcat(szSkillInfoBuff,"\r"); 
-			lstrcpy(szTempSkillDoc2,"\r");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+			Priston::Text::Append(szSkillInfoBuff,"\r"); 
+			Priston::Text::Copy(szTempSkillDoc2,"\r");
+			Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 
 		break;
@@ -3424,10 +3426,10 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			PlusMinD += sinChar->Spirit/8;
 			PlusMaxD += sinChar->Spirit/6;
 
-			wsprintf(szTempSkillDoc,"%s",DamageName);       
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d(+%d)-%d(+%d)\r",SkillLevelRanges<SKILL_HOLY_BOLT, SkillColumn::Damage>()[pSkill->Point+i-1][0],PlusMinD,SkillLevelRanges<SKILL_HOLY_BOLT, SkillColumn::Damage>()[pSkill->Point+i-1][1],PlusMaxD);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+			std::snprintf(szTempSkillDoc, Priston::Text::Capacity(szTempSkillDoc),"%s",DamageName);       
+			Priston::Text::Append(szSkillInfoBuff,szTempSkillDoc);
+			std::snprintf(szTempSkillDoc2, Priston::Text::Capacity(szTempSkillDoc2),"%d(+%d)-%d(+%d)\r",SkillLevelRanges<SKILL_HOLY_BOLT, SkillColumn::Damage>()[pSkill->Point+i-1][0],PlusMinD,SkillLevelRanges<SKILL_HOLY_BOLT, SkillColumn::Damage>()[pSkill->Point+i-1][1],PlusMaxD);
+			Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 
 		break;
@@ -3462,18 +3464,18 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 		break;
 
 		case SKILL_MEDITATION:
-			lstrcpy(szTempSkillDoc,AddManaRegen);     
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
+			Priston::Text::Copy(szTempSkillDoc,AddManaRegen);     
+			Priston::Text::Append(szSkillInfoBuff,szTempSkillDoc);
 			sinTemp1 = (int)(SkillLevelRates<SKILL_MEDITATION, SkillColumn::Regen>()[pSkill->Point+i-1]*10);
 			RightSpot = sinTemp1 %10;
 			LeftSpot  = (sinTemp1-RightSpot)/10;
-			wsprintf(szTempSkillDoc2,"%d.%d\r",LeftSpot,RightSpot);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+			std::snprintf(szTempSkillDoc2, Priston::Text::Capacity(szTempSkillDoc2),"%d.%d\r",LeftSpot,RightSpot);
+			Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 			//임의대로 한줄을 더 넣어준다 
-			lstrcat(szSkillInfoBuff,"\r"); 
-			lstrcpy(szTempSkillDoc2,"\r");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+			Priston::Text::Append(szSkillInfoBuff,"\r"); 
+			Priston::Text::Copy(szTempSkillDoc2,"\r");
+			Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 
 		break;
@@ -3556,10 +3558,10 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			PlusMaxD += sinChar->Spirit/3;
 
 
-			wsprintf(szTempSkillDoc,"%s",DamageName);       
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d(+%d)-%d(+%d)\r",SkillLevelRanges<SKILL_VIGOR_BALL, SkillColumn::Damage>()[pSkill->Point+i-1][0],PlusMinD,SkillLevelRanges<SKILL_VIGOR_BALL, SkillColumn::Damage>()[pSkill->Point+i-1][1],PlusMaxD);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+			std::snprintf(szTempSkillDoc, Priston::Text::Capacity(szTempSkillDoc),"%s",DamageName);       
+			Priston::Text::Append(szSkillInfoBuff,szTempSkillDoc);
+			std::snprintf(szTempSkillDoc2, Priston::Text::Capacity(szTempSkillDoc2),"%d(+%d)-%d(+%d)\r",SkillLevelRanges<SKILL_VIGOR_BALL, SkillColumn::Damage>()[pSkill->Point+i-1][0],PlusMinD,SkillLevelRanges<SKILL_VIGOR_BALL, SkillColumn::Damage>()[pSkill->Point+i-1][1],PlusMaxD);
+			Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 
 		break;
@@ -3611,10 +3613,10 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 				PlusMinD += (SkillLevelRanges<SKILL_FIRE_BOLT, SkillColumn::Damage>()[pSkill->Point-1][0] * SkillLevels<SKILL_SPIRIT_ELEMENTAL, SkillColumn::Damage>()[TempPoint-1])/100;
 				PlusMaxD += (SkillLevelRanges<SKILL_FIRE_BOLT, SkillColumn::Damage>()[pSkill->Point-1][1] * SkillLevels<SKILL_SPIRIT_ELEMENTAL, SkillColumn::Damage>()[TempPoint-1])/100;
 			}
-			wsprintf(szTempSkillDoc,"%s",DamageName);       
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"%d(+%d)-%d(+%d)\r",SkillLevelRanges<SKILL_FIRE_BOLT, SkillColumn::Damage>()[pSkill->Point+i-1][0],PlusMinD,SkillLevelRanges<SKILL_FIRE_BOLT, SkillColumn::Damage>()[pSkill->Point+i-1][1],PlusMaxD);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+			std::snprintf(szTempSkillDoc, Priston::Text::Capacity(szTempSkillDoc),"%s",DamageName);       
+			Priston::Text::Append(szSkillInfoBuff,szTempSkillDoc);
+			std::snprintf(szTempSkillDoc2, Priston::Text::Capacity(szTempSkillDoc2),"%d(+%d)-%d(+%d)\r",SkillLevelRanges<SKILL_FIRE_BOLT, SkillColumn::Damage>()[pSkill->Point+i-1][0],PlusMinD,SkillLevelRanges<SKILL_FIRE_BOLT, SkillColumn::Damage>()[pSkill->Point+i-1][1],PlusMaxD);
+			Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 
 			/*
@@ -3694,9 +3696,9 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 		case SKILL_MENTAL_MASTERY:
 			AddSkillInfoLine(LineCount, IncreMana5, "%d%s\r",SkillLevels<SKILL_MENTAL_MASTERY, SkillColumn::Mana>()[pSkill->Point+i-1],"%");
 			//임의대로 한줄을 더 넣어준다 
-			lstrcat(szSkillInfoBuff,"\r"); 
-			lstrcpy(szTempSkillDoc2,"\r");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+			Priston::Text::Append(szSkillInfoBuff,"\r"); 
+			Priston::Text::Copy(szTempSkillDoc2,"\r");
+			Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 
 
@@ -3879,11 +3881,11 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			const bool hunting = Priston::ChangeJob5Quest::IsHunting( quest.State );
 			AddSkillInfoLine(LineCount, sinLimitTiem2, "%d%s\r",
 				( hunting ? Priston::ChangeJob5Quest::HUNT_SECONDS : Priston::ChangeJob5Quest::FIGHT_SECONDS )/60 , sinMinute2);
-			wsprintf(szTempSkillDoc,"%s: \r",sinGetMonsterName( hunting ? quest.MonsterCode : Priston::ChangeJob5Quest::HESTIAN_MONSTER_CODE ));
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			if ( hunting ) wsprintf(szTempSkillDoc2,"(%d/%d)\r",quest.Kills,Priston::ChangeJob5Quest::HUNT_KILLS);
-			else lstrcpy(szTempSkillDoc2,"\r");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+			std::snprintf(szTempSkillDoc, Priston::Text::Capacity(szTempSkillDoc),"%s: \r",sinGetMonsterName( hunting ? quest.MonsterCode : Priston::ChangeJob5Quest::HESTIAN_MONSTER_CODE ));
+			Priston::Text::Append(szSkillInfoBuff,szTempSkillDoc);
+			if ( hunting ) std::snprintf(szTempSkillDoc2, Priston::Text::Capacity(szTempSkillDoc2),"(%d/%d)\r",quest.Kills,Priston::ChangeJob5Quest::HUNT_KILLS);
+			else Priston::Text::Copy(szTempSkillDoc2,"\r");
+			Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 		}
 		break;
@@ -3891,28 +3893,28 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			AddSkillInfoLine(LineCount, sinLimitTiem2, "%d%s\r",70,sinMinute2);
 
 			//lstrcpy(szTempSkillDoc,szQuestMonsterName);   
-			wsprintf(szTempSkillDoc,"%s: \r",szQuestMonsterName);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			wsprintf(szTempSkillDoc2,"(%d/%d)\r",sinQuest_ChangeJob4.Monster[0],sinQuest_ChangeJob4.Monster[1]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+			std::snprintf(szTempSkillDoc, Priston::Text::Capacity(szTempSkillDoc),"%s: \r",szQuestMonsterName);
+			Priston::Text::Append(szSkillInfoBuff,szTempSkillDoc);
+			std::snprintf(szTempSkillDoc2, Priston::Text::Capacity(szTempSkillDoc2),"(%d/%d)\r",sinQuest_ChangeJob4.Monster[0],sinQuest_ChangeJob4.Monster[1]);
+			Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 
 		break;
 		case CHANGE_ELEMENTARY_QUEST:
 			if(chaQuest.sHaQuest100LV.CODE)
 			{
-				wsprintf(szTempSkillDoc,"%s: \r",chaQuest.szQuestMonsterName);
-				lstrcat(szSkillInfoBuff,szTempSkillDoc);
-				wsprintf(szTempSkillDoc2,"(%d/%d)\r",chaQuest.sHaQuest100LV.Monster[0],chaQuest.sHaQuest100LV.Monster[1]);
-				lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+				std::snprintf(szTempSkillDoc, Priston::Text::Capacity(szTempSkillDoc),"%s: \r",chaQuest.szQuestMonsterName);
+				Priston::Text::Append(szSkillInfoBuff,szTempSkillDoc);
+				std::snprintf(szTempSkillDoc2, Priston::Text::Capacity(szTempSkillDoc2),"(%d/%d)\r",chaQuest.sHaQuest100LV.Monster[0],chaQuest.sHaQuest100LV.Monster[1]);
+				Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 				LineCount++;
 			}
 			else
 			{
-				wsprintf(szTempSkillDoc,"%s: \r",chaQuest.szQuestMonsterName);
-				lstrcat(szSkillInfoBuff,szTempSkillDoc);
-				wsprintf(szTempSkillDoc2,"(%d/%d)\r",chaQuest.sHaQuestElementary[chaQuest.QuestKeyCode].Monster[0],chaQuest.sHaQuestElementary[chaQuest.QuestKeyCode].Monster[1]);
-				lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+				std::snprintf(szTempSkillDoc, Priston::Text::Capacity(szTempSkillDoc),"%s: \r",chaQuest.szQuestMonsterName);
+				Priston::Text::Append(szSkillInfoBuff,szTempSkillDoc);
+				std::snprintf(szTempSkillDoc2, Priston::Text::Capacity(szTempSkillDoc2),"(%d/%d)\r",chaQuest.sHaQuestElementary[chaQuest.QuestKeyCode].Monster[0],chaQuest.sHaQuestElementary[chaQuest.QuestKeyCode].Monster[1]);
+				Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 				LineCount++;
 			}
 		break;
@@ -3944,10 +3946,10 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_MAGNETIC_SPHERE, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 		break;
 		case SKILL_METAL_GOLEM:
-			lstrcpy(szTempSkillDoc,sinAttackType);//공격타입
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			lstrcpy(szTempSkillDoc2,sinAttackType2[SummonSkillMode(SKILL_METAL_GOLEM)]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+			Priston::Text::Copy(szTempSkillDoc,sinAttackType);//공격타입
+			Priston::Text::Append(szSkillInfoBuff,szTempSkillDoc);
+			Priston::Text::Copy(szTempSkillDoc2,sinAttackType2[SummonSkillMode(SKILL_METAL_GOLEM)]);
+			Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 
 			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SUMMON_SKILL_TIME,SecName);
@@ -3998,14 +4000,14 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 
 			AddSkillInfoLine(LineCount, ChargingAddPercentDamage4, "%d%s\r",SkillLevels<SKILL_CHARGING_STRIKE, SkillColumn::ChargingDamagePercent>()[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,ChargingTime4);//차징시간
-			lstrcat(szSkillInfoBuff,szTempSkillDoc); 
+			Priston::Text::Copy(szTempSkillDoc,ChargingTime4);//차징시간
+			Priston::Text::Append(szSkillInfoBuff,szTempSkillDoc); 
 			if((pSkill->Point+i)==1){
-				wsprintf(szTempSkillDoc2,"%d%s\r",0,"%");
+				std::snprintf(szTempSkillDoc2, Priston::Text::Capacity(szTempSkillDoc2),"%d%s\r",0,"%");
 			}
 			else
-				wsprintf(szTempSkillDoc2,"%d%s\r",SkillLevels<SKILL_CHARGING_STRIKE, SkillColumn::Time>()[(pSkill->Point+i-1)-1],"%");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+				std::snprintf(szTempSkillDoc2, Priston::Text::Capacity(szTempSkillDoc2),"%d%s\r",SkillLevels<SKILL_CHARGING_STRIKE, SkillColumn::Time>()[(pSkill->Point+i-1)-1],"%");
+			Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 		break;
 		case SKILL_VAGUE:
@@ -4020,10 +4022,10 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 		//[아쳐]
 		case SKILL_RECALL_WOLVERIN:
 
-			lstrcpy(szTempSkillDoc,sinAttackType);//공격타입
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			lstrcpy(szTempSkillDoc2,sinAttackType2[SummonSkillMode(SKILL_RECALL_WOLVERIN)]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+			Priston::Text::Copy(szTempSkillDoc,sinAttackType);//공격타입
+			Priston::Text::Append(szSkillInfoBuff,szTempSkillDoc);
+			Priston::Text::Copy(szTempSkillDoc2,sinAttackType2[SummonSkillMode(SKILL_RECALL_WOLVERIN)]);
+			Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 
 			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SUMMON_SKILL_TIME,SecName);
@@ -4044,15 +4046,15 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			
 			AddSkillInfoLine(LineCount, AddPercentDamage4, "%d%s\r",SkillLevels<SKILL_PHOENIX_SHOT, SkillColumn::DamagePercent>()[pSkill->Point+i-1],"%");
 
-			lstrcpy(szTempSkillDoc,ChargingTime4);//피닉스타임
-			lstrcat(szSkillInfoBuff,szTempSkillDoc); 
+			Priston::Text::Copy(szTempSkillDoc,ChargingTime4);//피닉스타임
+			Priston::Text::Append(szSkillInfoBuff,szTempSkillDoc); 
 			sinTemp1=(int)((SkillLevels<SKILL_PHOENIX_SHOT, SkillColumn::Time>()[pSkill->Point+i-1]+0.001f)*10);
 			RightSpot=sinTemp1%10;
 			LeftSpot=(sinTemp1-RightSpot)/10;
 
-			wsprintf(szTempSkillDoc2,"%d.%d%s\r",LeftSpot,RightSpot,SecName);
+			std::snprintf(szTempSkillDoc2, Priston::Text::Capacity(szTempSkillDoc2),"%d.%d%s\r",LeftSpot,RightSpot,SecName);
 
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+			Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 		break;
 		case SKILL_FORCE_OF_NATURE:
@@ -4151,22 +4153,22 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 		break;
 		case SKILL_REGENERATION_FIELD:
 
-			lstrcpy(szTempSkillDoc,AddLifeRegen4);//생명 재생력 추가
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
+			Priston::Text::Copy(szTempSkillDoc,AddLifeRegen4);//생명 재생력 추가
+			Priston::Text::Append(szSkillInfoBuff,szTempSkillDoc);
 	        TempLife=(int)(SkillLevelRates<SKILL_REGENERATION_FIELD, SkillColumn::LifeRegen>()[pSkill->Point+i-1]*10+0.001f);
 			RightSpot=TempLife%10;
 			LeftSpot=(TempLife-RightSpot)/10;
-			wsprintf(szTempSkillDoc2,"%d.%d\r",LeftSpot,RightSpot);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+			std::snprintf(szTempSkillDoc2, Priston::Text::Capacity(szTempSkillDoc2),"%d.%d\r",LeftSpot,RightSpot);
+			Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 
-			lstrcpy(szTempSkillDoc,AddManaRegen4);//마나 재생력추가
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
+			Priston::Text::Copy(szTempSkillDoc,AddManaRegen4);//마나 재생력추가
+			Priston::Text::Append(szSkillInfoBuff,szTempSkillDoc);
 	        TempMana=(int)(SkillLevelRates<SKILL_REGENERATION_FIELD, SkillColumn::ManaRegen>()[pSkill->Point+i-1]*10+0.001f);
 			RightSpot=TempMana%10;
 			LeftSpot=(TempMana-RightSpot)/10;
-			wsprintf(szTempSkillDoc2,"%d.%d\r",LeftSpot,RightSpot);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+			std::snprintf(szTempSkillDoc2, Priston::Text::Capacity(szTempSkillDoc2),"%d.%d\r",LeftSpot,RightSpot);
+			Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 
 			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_REGENERATION_FIELD, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
@@ -4222,10 +4224,10 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 		//[메지션]
 		case SKILL_FIRE_ELEMENTAL:
 
-			lstrcpy(szTempSkillDoc,sinAttackType);//공격타입
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			lstrcpy(szTempSkillDoc2,sinAttackType2[SummonSkillMode(SKILL_FIRE_ELEMENTAL)]);
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+			Priston::Text::Copy(szTempSkillDoc,sinAttackType);//공격타입
+			Priston::Text::Append(szSkillInfoBuff,szTempSkillDoc);
+			Priston::Text::Copy(szTempSkillDoc2,sinAttackType2[SummonSkillMode(SKILL_FIRE_ELEMENTAL)]);
+			Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 
 
@@ -4320,15 +4322,15 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 		if(!Icon){
 			const SkillLevelInts *useMana = FindSkillLevels( pSkill->Skill_Info.CODE , SkillColumn::UseMana );
 			if(useMana){
-				lstrcpy(szTempSkillDoc,UseManaName); 
-				lstrcat(szSkillInfoBuff,szTempSkillDoc);
+				Priston::Text::Copy(szTempSkillDoc,UseManaName); 
+				Priston::Text::Append(szSkillInfoBuff,szTempSkillDoc);
 
 
 				
 				// 장별 - 테리 속성
 				if( chaPremiumitem.m_ManaReducePotiontime > 0 && chaPremiumitem.m_TerryTime > 0 && sinChar->GravityScroolCheck[1] == 1)	// pluto 마나 리듀스 포션 텍스트 && 테리
 				{
-					wsprintf(szTempSkillDoc2,"%d(-%d)\r",(*useMana)[pSkill->Point+i-1],
+					std::snprintf(szTempSkillDoc2, Priston::Text::Capacity(szTempSkillDoc2),"%d(-%d)\r",(*useMana)[pSkill->Point+i-1],
 						((*useMana)[pSkill->Point+i-1] * chaPremiumitem.m_ManaReducePotionValue / 100) +
 						((*useMana)[pSkill->Point+i-1] * 20 / 100));
 				}
@@ -4336,59 +4338,59 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 				// pluto 마나 리듀스 포션 텍스트
 				else if( chaPremiumitem.m_ManaReducePotiontime > 0 )
 				{
-					wsprintf(szTempSkillDoc2,"%d(-%d)\r",(*useMana)[pSkill->Point+i-1], ((*useMana)[pSkill->Point+i-1] * chaPremiumitem.m_ManaReducePotionValue / 100) );
+					std::snprintf(szTempSkillDoc2, Priston::Text::Capacity(szTempSkillDoc2),"%d(-%d)\r",(*useMana)[pSkill->Point+i-1], ((*useMana)[pSkill->Point+i-1] * chaPremiumitem.m_ManaReducePotionValue / 100) );
 				}
 
 				// 레드 드래곤(테리) 사용 시 마나소비 15% 감소 텍스트 출력
 				else if( chaPremiumitem.m_TerryTime > 0 && sinChar->GravityScroolCheck[1] == 1)
 				{
-					wsprintf(szTempSkillDoc2,"%d(-%d)\r",(*useMana)[pSkill->Point+i-1], ((*useMana)[pSkill->Point+i-1] * 20 / 100) );
+					std::snprintf(szTempSkillDoc2, Priston::Text::Capacity(szTempSkillDoc2),"%d(-%d)\r",(*useMana)[pSkill->Point+i-1], ((*useMana)[pSkill->Point+i-1] * 20 / 100) );
 				}
 
 				// 아무것도 안썼을 때
 				else
 				{
-					wsprintf(szTempSkillDoc2,"%d\r",(*useMana)[pSkill->Point+i-1]);
+					std::snprintf(szTempSkillDoc2, Priston::Text::Capacity(szTempSkillDoc2),"%d\r",(*useMana)[pSkill->Point+i-1]);
 				}
 
 
-				lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+				Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 				LineCount++;
 			}
 			//근력
 			if(i==0 ){
 				if(pSkill->Skill_Info.UseStamina[0]){
-					lstrcpy(szTempSkillDoc,UseStaminaName);
-					lstrcat(szSkillInfoBuff,szTempSkillDoc);
+					Priston::Text::Copy(szTempSkillDoc,UseStaminaName);
+					Priston::Text::Append(szSkillInfoBuff,szTempSkillDoc);
 					if( chaPremiumitem.m_StaminaReducePotiontime > 0 )	// 박재원 - 근력 리듀스 포션
 					{
-						wsprintf(szTempSkillDoc2,"%d(-%d)\r",pSkill->Skill_Info.UseStamina[0]+(pSkill->Skill_Info.UseStamina[1]*(pSkill->Point-1)), ((pSkill->Skill_Info.UseStamina[0]+(pSkill->Skill_Info.UseStamina[1]*(pSkill->Point-1))) * chaPremiumitem.m_StaminaReducePotionValue / 100) );
+						std::snprintf(szTempSkillDoc2, Priston::Text::Capacity(szTempSkillDoc2),"%d(-%d)\r",pSkill->Skill_Info.UseStamina[0]+(pSkill->Skill_Info.UseStamina[1]*(pSkill->Point-1)), ((pSkill->Skill_Info.UseStamina[0]+(pSkill->Skill_Info.UseStamina[1]*(pSkill->Point-1))) * chaPremiumitem.m_StaminaReducePotionValue / 100) );
 					}
 					else
 					{
-						wsprintf(szTempSkillDoc2,"%d\r",pSkill->Skill_Info.UseStamina[0]+(pSkill->Skill_Info.UseStamina[1]*(pSkill->Point-1)));
+						std::snprintf(szTempSkillDoc2, Priston::Text::Capacity(szTempSkillDoc2),"%d\r",pSkill->Skill_Info.UseStamina[0]+(pSkill->Skill_Info.UseStamina[1]*(pSkill->Point-1)));
 					}
-					lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+					Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 					LineCount++;
-					lstrcat(szSkillInfoBuff,"\r"); 
-					lstrcpy(szTempSkillDoc2,"\r");
-					lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+					Priston::Text::Append(szSkillInfoBuff,"\r"); 
+					Priston::Text::Copy(szTempSkillDoc2,"\r");
+					Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 					LineCount++;
 				}
 			}
 			if(i == 1){
 				if(pSkill->Skill_Info.UseStamina[0]){
-					lstrcpy(szTempSkillDoc,UseStaminaName);
-					lstrcat(szSkillInfoBuff,szTempSkillDoc);
+					Priston::Text::Copy(szTempSkillDoc,UseStaminaName);
+					Priston::Text::Append(szSkillInfoBuff,szTempSkillDoc);
 					if( chaPremiumitem.m_StaminaReducePotiontime > 0 )	// 박재원 - 근력 리듀스 포션
 					{
-						wsprintf(szTempSkillDoc2,"%d(-%d)\r",pSkill->Skill_Info.UseStamina[0]+(pSkill->Skill_Info.UseStamina[1]*(pSkill->Point)), ((pSkill->Skill_Info.UseStamina[0]+(pSkill->Skill_Info.UseStamina[1]*(pSkill->Point))) * chaPremiumitem.m_StaminaReducePotionValue / 100) );
+						std::snprintf(szTempSkillDoc2, Priston::Text::Capacity(szTempSkillDoc2),"%d(-%d)\r",pSkill->Skill_Info.UseStamina[0]+(pSkill->Skill_Info.UseStamina[1]*(pSkill->Point)), ((pSkill->Skill_Info.UseStamina[0]+(pSkill->Skill_Info.UseStamina[1]*(pSkill->Point))) * chaPremiumitem.m_StaminaReducePotionValue / 100) );
 					}
 					else
 					{
-						wsprintf(szTempSkillDoc2,"%d\r",pSkill->Skill_Info.UseStamina[0]+(pSkill->Skill_Info.UseStamina[1]*(pSkill->Point)));
+						std::snprintf(szTempSkillDoc2, Priston::Text::Capacity(szTempSkillDoc2),"%d\r",pSkill->Skill_Info.UseStamina[0]+(pSkill->Skill_Info.UseStamina[1]*(pSkill->Point)));
 					}
-					lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+					Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 					LineCount++;
 				}
 
@@ -4397,23 +4399,23 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 	}
 
 	if(SkillMasterFlag == 1 && pSkill->Point < 10){ //스킬 배움 
-		lstrcpy(szTempSkillDoc,MasterSkillMoneyName);
-		lstrcat(szSkillInfoBuff,szTempSkillDoc);
+		Priston::Text::Copy(szTempSkillDoc,MasterSkillMoneyName);
+		Priston::Text::Append(szSkillInfoBuff,szTempSkillDoc);
 		//--------------------------------------------------------------------------//
 		#ifdef HASIEGE_MODE
 				//<ha>공성전 세율적용에 의해 수정됨
-			wsprintf(szTempSkillDoc2,"%d\r",cShop.haShopItemPrice(Priston::Fees::SkillLearning(pSkill->Skill_Info.SkillNum, pSkill->Point)));
+			std::snprintf(szTempSkillDoc2, Priston::Text::Capacity(szTempSkillDoc2),"%d\r",cShop.haShopItemPrice(Priston::Fees::SkillLearning(pSkill->Skill_Info.SkillNum, pSkill->Point)));
 		#else
-			wsprintf(szTempSkillDoc2,"%d\r",Priston::Fees::SkillLearning(pSkill->Skill_Info.SkillNum, pSkill->Point));
+			std::snprintf(szTempSkillDoc2, Priston::Text::Capacity(szTempSkillDoc2),"%d\r",Priston::Fees::SkillLearning(pSkill->Skill_Info.SkillNum, pSkill->Point));
 		#endif
 		//---------------------------------------------------------------------------//
-		lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
+		Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 		LineCount++;
 	}
 
 	if(!ShowSkillUpInfo){ //정보를 크게 보여주기 일때는 복사하지 않는다 
-		lstrcpy(szSkillMasterInfoBuff,szSkillInfoBuff);
-		lstrcpy(szSkillMasterInfoBuff2,szSkillInfoBuff2);
+		Priston::Text::Copy(szSkillMasterInfoBuff,szSkillInfoBuff);
+		Priston::Text::Copy(szSkillMasterInfoBuff2,szSkillInfoBuff2);
 	}
 	SkillInfoLineCnt = LineCount;
 	GetInfoBoxSize(pSkillBox,LineCount,Icon);
@@ -4449,7 +4451,7 @@ int cSKILL::GetSkillMastery(sSKILL *pSkill , sSKILLBOX *pSkillBox)
 {
 	int SkillMasteryTemp = 0;
 	SkillMasteryTemp = ((int)pSkill->UseSkillMastery/100);
-	wsprintf(szUseSkillMastery , "%d",SkillMasteryTemp);
+	std::snprintf(szUseSkillMastery , Priston::Text::Capacity(szUseSkillMastery), "%d",SkillMasteryTemp);
 
 	UseSkillMasteryPosi.x = pSkillBox->GageRect.left - (34/2);
 	UseSkillMasteryPosi.y = pSkillBox->GageRect.top - 29;
@@ -5149,7 +5151,7 @@ int cSKILL::SetBoosterItem(DWORD ItemCODE , int Time)
 
 	char szBuff[128];
 	if(!Mat_BoosterItem[UseFlag]){
-		wsprintf(szBuff,Path,UseFlag);
+		std::snprintf(szBuff, Priston::Text::Capacity(szBuff),Path,UseFlag);
 		Mat_BoosterItem[UseFlag] = CreateTextureMaterial(szBuff, 0, 0, 0,0, SMMAT_BLEND_ALPHA );
 		ReadTextures();	//텍스쳐 로딩
 	}
@@ -5222,7 +5224,7 @@ int cSKILL::SetSkillDelayItem(DWORD ItemCODE , int Time)
 
 	char szBuff[128];
 	if(!nMat_SkillDelayItem[UseFlag]){
-		wsprintf(szBuff,Path,UseFlag);
+		std::snprintf(szBuff, Priston::Text::Capacity(szBuff),Path,UseFlag);
 		nMat_SkillDelayItem[UseFlag] = CreateTextureMaterial(szBuff, 0, 0, 0,0, SMMAT_BLEND_ALPHA );
 		ReadTextures();	//텍스쳐 로딩
 	}
@@ -5465,20 +5467,20 @@ int cSKILL::SearchSkillDoc(sSKILL *pSkill)
 			if(pSkill->CODE == SKILL_FORCE_ORB){
 				if(pSkill->ElementIndex == 1000) // 박재원 - 빌링 매직 포스 유지형 아이콘 글자 표시
 				{
-					wsprintf(pSkill->Skill_Info.SkillName,"%s %s",BillingMagicForceName,sSkill_Info[i].SkillName);
+					std::snprintf(pSkill->Skill_Info.SkillName, Priston::Text::Capacity(pSkill->Skill_Info.SkillName),"%s %s",BillingMagicForceName,sSkill_Info[i].SkillName);
 				}
 				else if(pSkill->ElementIndex == 2000 )// 박재원 - 매직 포스 유지형 아이콘 글자 표시
 				{
-					wsprintf(pSkill->Skill_Info.SkillName,"%s %s %s",MagicForceName,SheltomName2[pSkill->Point-1],sSkill_Info[i].SkillName);
+					std::snprintf(pSkill->Skill_Info.SkillName, Priston::Text::Capacity(pSkill->Skill_Info.SkillName),"%s %s %s",MagicForceName,SheltomName2[pSkill->Point-1],sSkill_Info[i].SkillName);
 				}
 				else
-					wsprintf(pSkill->Skill_Info.SkillName,"%s %s",SheltomName2[pSkill->Point-1],sSkill_Info[i].SkillName);
+					std::snprintf(pSkill->Skill_Info.SkillName, Priston::Text::Capacity(pSkill->Skill_Info.SkillName),"%s %s",SheltomName2[pSkill->Point-1],sSkill_Info[i].SkillName);
 
 			}
 			else{
-				lstrcpy(pSkill->Skill_Info.SkillName,sSkill_Info[i].SkillName);
+				Priston::Text::Copy(pSkill->Skill_Info.SkillName,sSkill_Info[i].SkillName);
 			}
-			lstrcpy(pSkill->Skill_Info.SkillDoc,sSkill_Info[i].SkillDoc);
+			Priston::Text::Copy(pSkill->Skill_Info.SkillDoc,sSkill_Info[i].SkillDoc);
 			break;
 
 		}

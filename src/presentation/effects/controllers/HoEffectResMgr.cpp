@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 #include "presentation/effects/controllers/HoEffectResMgr.h"
 #include "assets/models/PatternCache.h"
 #include "platform/FileSystem.h"
@@ -14,7 +16,7 @@ HoEffectResTexture::~HoEffectResTexture()
 bool HoEffectResTexture::LoadingRes(const std::string &fileName)
 {
     char tempBuffer[128];
-    strcpy(tempBuffer, fileName.c_str());
+    Priston::Text::Copy(tempBuffer, fileName.c_str());
 
     m_iMatNum = CreateTextureMaterial(tempBuffer, 0, 0, 0, 0, SMMAT_BLEND_LAMP);
     smMaterialGroup->ReadTextures();

@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 
 #define CE_REPORT_CPP
 #include <windows.h>
@@ -152,7 +154,7 @@ void CLANEntity_report::menuInit(int num,LONG x, LONG y)
 
 void CLANEntity_report::InitMsg(char *msg)
 {
-	strcpy(szReport,msg);
+	Priston::Text::Copy(szReport,msg);
 }
 
 void CLANEntity_report::Draw()

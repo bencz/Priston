@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 #include "game/items/ItemTable.h"
 
 /*----------------------------------------------------------------------------*
@@ -312,7 +314,7 @@ void cINVENTORY::Init()
 	int i = 0;
 	char szBuff[128];
 	for(i = 0 ; i < 5 ; i++){
-		wsprintf(szBuff,"Image\\SinImage\\Effect\\Particle\\InvenPaticle%d.tga",i);
+		std::snprintf(szBuff, Priston::Text::Capacity(szBuff),"Image\\SinImage\\Effect\\Particle\\InvenPaticle%d.tga",i);
 		MatInvenParticle[i] = CreateTextureMaterial(szBuff, 0, 0, 0,0, SMMAT_BLEND_ALPHA );
 		
 	}
@@ -340,7 +342,7 @@ void cINVENTORY::Load()
 {
 	char szBuff[128];
 	for(int  i = 0 ; i < 4 ; i++){
-		wsprintf(szBuff,"image\\Sinimage\\Effect\\InterEffect\\UC-0%d.bmp",i+1);
+		std::snprintf(szBuff, Priston::Text::Capacity(szBuff),"image\\Sinimage\\Effect\\InterEffect\\UC-0%d.bmp",i+1);
 		lpUnionCoreEffect[i] = LoadUiImage(szBuff);
 
 	}
@@ -395,7 +397,7 @@ void cINVENTORY::InvenItemLoad()
 		if(InvenItem[i].Flag){
 			for(int j=0 ; j < MAX_ITEM ; j++){
 				if(InvenItem[i].CODE == sItem[j].CODE){	
-					wsprintf(szFilePath ,"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
+					std::snprintf(szFilePath , Priston::Text::Capacity(szFilePath),"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
 					if(!sItem[j].lpTempItem)
 						sItem[j].lpTempItem = LoadUiImage(szFilePath);
 					InvenItem[i].lpItem = sItem[j].lpTempItem;
@@ -406,7 +408,7 @@ void cINVENTORY::InvenItemLoad()
 		if(InvenItemTemp[i].Flag){
 			for(int j=0 ; j < MAX_ITEM ; j++){
 				if(InvenItemTemp[i].CODE == sItem[j].CODE){	
-					wsprintf(szFilePath ,"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
+					std::snprintf(szFilePath , Priston::Text::Capacity(szFilePath),"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
 					if(!sItem[j].lpTempItem)
 						sItem[j].lpTempItem = LoadUiImage(szFilePath);
 					InvenItemTemp[i].lpItem = sItem[j].lpTempItem;
@@ -1141,7 +1143,7 @@ void cINVENTORY::LButtonDown(int x , int y)
 	// 장별 - 입력창
 	if( nYesButton == 1 )
 	{
-		lstrcpy(cInvenTory.szSendDoc,cInvenTory.szDoc);
+		Priston::Text::Copy(cInvenTory.szSendDoc,cInvenTory.szDoc);
 		nName = 0;
 		isDrawClanMenu = 0;
 		SetIME_Mode(0);
@@ -2650,7 +2652,7 @@ void cINVENTORY::RButtonDown(int x , int y)
 
 
 			if ( cItem.GetItemLimitTime( &InvenItem[SelectInvenItemIndex-1] )==FALSE ) {
-				wsprintf(szBuff,"%s : %s",sinChar->szName, sinDeadCandyEat);
+				std::snprintf(szBuff, Priston::Text::Capacity(szBuff),"%s : %s",sinChar->szName, sinDeadCandyEat);
 				SendChatMessageToServer(szBuff);
 				InvenItem[SelectInvenItemIndex-1].Flag = 0;
 				sinUsePotionDelayFlag = 1;
@@ -2854,7 +2856,7 @@ int cINVENTORY::LoadItemInfo()
 				{
 					memcpy(&sinTempItem,&sItem[j],sizeof(sITEM));
 					memcpy(&sinTempItem.sItemInfo,&InvenItem[i].sItemInfo,sizeof(sITEMINFO));
-					wsprintf(szFilePath ,"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
+					std::snprintf(szFilePath , Priston::Text::Capacity(szFilePath),"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
 					//Money-related Fuzhou
 					if(!sItem[j].lpTempItem) //Loading the image in Temp
 					{
@@ -2873,14 +2875,14 @@ int cINVENTORY::LoadItemInfo()
 								if(sItem[cnt].sItemInfo.CODE == (sinPZ1|sin00))
 									break;
 							}
-							wsprintf(szFilePath ,"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[cnt].ItemFilePath,sItem[cnt].LastCategory);
+							std::snprintf(szFilePath , Priston::Text::Capacity(szFilePath),"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[cnt].ItemFilePath,sItem[cnt].LastCategory);
 							sItem[j].lpTempItem = LoadUiImage(szFilePath); //이미지를 먼저읽어준다
 							sinTempItem.w = sItem[cnt].w; //크기 보정 
 							sinTempItem.h = sItem[cnt].h;
 						}
 						else
 						{
-							wsprintf(szFilePath ,"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
+							std::snprintf(szFilePath , Priston::Text::Capacity(szFilePath),"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
 							sItem[j].lpTempItem = LoadUiImage(szFilePath); //이미지를 먼저읽어준다
 							sinTempItem.w = sItem[j].w; //크기 보정 
 							sinTempItem.h = sItem[j].h;
@@ -2914,7 +2916,7 @@ int cINVENTORY::LoadItemInfo()
 				{	
 					memcpy(&sinTempItem,&sItem[j],sizeof(sITEM));
 					memcpy(&sinTempItem.sItemInfo,&InvenItemTemp[i].sItemInfo,sizeof(sITEMINFO));
-					wsprintf(szFilePath ,"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
+					std::snprintf(szFilePath , Priston::Text::Capacity(szFilePath),"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
 					if(!sItem[j].lpTempItem)
 					{
 						sItem[j].lpTempItem = LoadUiImage(szFilePath);
@@ -2934,14 +2936,14 @@ int cINVENTORY::LoadItemInfo()
 								if(sItem[cnt].sItemInfo.CODE == (sinPZ1|sin00))
 									break;
 							}
-							wsprintf(szFilePath ,"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[cnt].ItemFilePath,sItem[cnt].LastCategory);
+							std::snprintf(szFilePath , Priston::Text::Capacity(szFilePath),"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[cnt].ItemFilePath,sItem[cnt].LastCategory);
 							sItem[j].lpTempItem = LoadUiImage(szFilePath); //이미지를 먼저읽어준다
 							sinTempItem.w = sItem[cnt].w; //크기 보정 
 							sinTempItem.h = sItem[cnt].h;
 						}
 						else
 						{
-							wsprintf(szFilePath ,"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
+							std::snprintf(szFilePath , Priston::Text::Capacity(szFilePath),"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
 							sItem[j].lpTempItem = LoadUiImage(szFilePath); //이미지를 먼저읽어준다
 							sinTempItem.w = sItem[j].w; //크기 보정 
 							sinTempItem.h = sItem[j].h;
@@ -3166,7 +3168,7 @@ int cINVENTORY::LoadItemInfo()
 			{
 				memcpy(&sinTempItem,&sItem[j],sizeof(sITEM));
 				memcpy(&sinTempItem.sItemInfo,&MouseItem.sItemInfo,sizeof(sITEMINFO));
-				wsprintf(szFilePath ,"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
+				std::snprintf(szFilePath , Priston::Text::Capacity(szFilePath),"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
 				if(!sItem[j].lpTempItem) //이미지를 템프로 로드 
 					sItem[j].lpTempItem = LoadUiImage(szFilePath);
 				sinTempItem.lpItem = sItem[j].lpTempItem;
@@ -3319,7 +3321,7 @@ int cINVENTORY::AutoSetInvenItem(sITEM *pItem , int PostBox )
 		pItem->SetY = StartY;
 		if(LastSetInvenItem(pItem,1))  //Return TRUE if the setting is completely washed over
 		{
-			wsprintf(szBuff,"%s %s",Priston::Items::ItemDisplayName(pItem->sItemInfo.CODE, pItem->sItemInfo.ItemName),RecvItemTT);
+			std::snprintf(szBuff, Priston::Text::Capacity(szBuff),"%s %s",Priston::Items::ItemDisplayName(pItem->sItemInfo.CODE, pItem->sItemInfo.ItemName),RecvItemTT);
 			cMessageBox.ShowMessageEvent(szBuff);
 			return TRUE;
 		}
@@ -3327,7 +3329,7 @@ int cINVENTORY::AutoSetInvenItem(sITEM *pItem , int PostBox )
 	//The only display the received item
 	if(PostBox==3)
 	{
-		wsprintf(szBuff,"%s %s",Priston::Items::ItemDisplayName(pItem->sItemInfo.CODE, pItem->sItemInfo.ItemName),RecvItemTT);
+		std::snprintf(szBuff, Priston::Text::Capacity(szBuff),"%s %s",Priston::Items::ItemDisplayName(pItem->sItemInfo.CODE, pItem->sItemInfo.ItemName),RecvItemTT);
 		cMessageBox.ShowMessageEvent(szBuff);
 	}
 
@@ -4981,7 +4983,7 @@ int cINVENTORY::DrawInvenText()
 		dsTextLineOut(hdc,CenterTextInRect(hdc, InvenTextPosi[0][0], InvenTextPosi[0][2], strBuff),InvenTextPosi[0][1]+(256-sinMoveKindInter[SIN_INVENTORY]),
 				strBuff,lstrlen(strBuff));
 	
-		wsprintf(strBuff,"%d/%d",sinChar->Weight[0],sinChar->Weight[1]);
+		std::snprintf(strBuff, Priston::Text::Capacity(strBuff),"%d/%d",sinChar->Weight[0],sinChar->Weight[1]);
 		dsTextLineOut(hdc,CenterTextInRect(hdc, InvenTextPosi[1][0], InvenTextPosi[1][2], strBuff),InvenTextPosi[1][1]+(256-sinMoveKindInter[SIN_INVENTORY]),
 				strBuff,lstrlen(strBuff));
 	}
@@ -4993,17 +4995,17 @@ int cINVENTORY::DrawInvenText()
 				if(InvenItem[i].x > 10 ){//땜빵 -_-
 					NoImageMessagePosi.x = InvenItem[i].x + (InvenItem[i].w/2)-5;
 					NoImageMessagePosi.y = InvenItem[i].y + (InvenItem[i].h/2)-20;
-					lstrcpy(strBuff,"NO");
+					Priston::Text::Copy(strBuff,"NO");
 					dsTextLineOut(hdc,NoImageMessagePosi.x , NoImageMessagePosi.y+(256-sinMoveKindInter[SIN_INVENTORY]),strBuff,lstrlen(strBuff));
 
 					NoImageMessagePosi.x = InvenItem[i].x + (InvenItem[i].w/2) -15;
 					NoImageMessagePosi.y = InvenItem[i].y + (InvenItem[i].h/2) -13;
-					lstrcpy(strBuff,"IMAGE");
+					Priston::Text::Copy(strBuff,"IMAGE");
 					dsTextLineOut(hdc,NoImageMessagePosi.x , NoImageMessagePosi.y+(256-sinMoveKindInter[SIN_INVENTORY])+20,strBuff,lstrlen(strBuff));
 				}
 			}
 			if(InvenItem[i].Class == ITEM_CLASS_POTION){
-				wsprintf(strBuff,"%d",InvenItem[i].sItemInfo.PotionCount);
+				std::snprintf(strBuff, Priston::Text::Capacity(strBuff),"%d",InvenItem[i].sItemInfo.PotionCount);
 				if(InvenItem[i].ItemPosition == 11 || InvenItem[i].ItemPosition == 12 || InvenItem[i].ItemPosition == 13){
 					dsTextLineOut(hdc,InvenItem[i].x , InvenItem[i].y,strBuff,lstrlen(strBuff));
 				}
@@ -5158,7 +5160,7 @@ int cINVENTORY::SearchJobAndSetting()
 		if ( JobDataBase[cnt].JobCode==0 ) break;
 		if ( JobDataBase[cnt].JobCode==sinChar->JOB_CODE ) {
 			sinJobList = GetJobDataCode(sinChar->JOB_CODE , sinChar->ChangeJob);
-			lstrcpy( JobName , sinJobList->szName2 );
+			Priston::Text::Copy( JobName , sinJobList->szName2 );
 			sinChar->JobBitMask = JobDataBase[cnt].JobBitCode;
 			sinChar->LifeFunction = JobDataBase[cnt].LifeFunction; //생명력 함수 
 			sinChar->ManaFunction = JobDataBase[cnt].ManaFunction; //기력 함수 
@@ -7027,7 +7029,7 @@ int cINVENTORY::ImsiCheckItemImageSize()
 	char szFilePath[256];
 	sinTestBuff[0] = 0;
 	for(int j=0 ; j < MAX_ITEM ; j++){
-		wsprintf(szFilePath ,"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
+		std::snprintf(szFilePath , Priston::Text::Capacity(szFilePath),"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
 		memcpy(&TestItem ,&sItem[j],sizeof(sITEM));  //구조체에 정의된 정보를 저장한다 
 		TestItem.lpItem = LoadUiImage(szFilePath);
 		TestPoint.x = 0;
@@ -7035,7 +7037,7 @@ int cINVENTORY::ImsiCheckItemImageSize()
 		if(TestItem.lpItem){
 			TestPoint = CheckImageSize(TestItem.lpItem);
 			if(TestPoint.x != sItem[j].w || TestPoint.y != sItem[j].h){
-				lstrcpy(sinTestBuff,sItem[j].LastCategory);
+				Priston::Text::Copy(sinTestBuff,sItem[j].LastCategory);
 			}
 
 		}
@@ -7213,7 +7215,7 @@ int cINVENTORY::UseEcore(sITEM *pItem)
 					
 				}
 				else{
-					lstrcpy(szLinkName,&pItem->sItemInfo.ItemName[len+1]);//자기자신은 링크코어를 사용할수엄따
+					Priston::Text::Copy(szLinkName,&pItem->sItemInfo.ItemName[len+1]);//자기자신은 링크코어를 사용할수엄따
 					if(_stricmp(sinChar->szName,szLinkName) != 0){
 						//무게는 어서 줄어주남 -_-?
 						SendLinkCoreToServer(&pItem->sItemInfo);
@@ -7256,7 +7258,7 @@ int cINVENTORY::EatSongPyeun(sITEM *pItem)
 	if ( cItem.GetItemLimitTime( pItem )==FALSE) {
 	//if(pItem->LimitTimeFlag){
 		//cMessageBox.ShowMessage(MESSAGE_DEAD_SONGPYUEN);
-		wsprintf(szBuff,"%s : %s",sinChar->szName, sinDeadSongPyeunEat);
+		std::snprintf(szBuff, Priston::Text::Capacity(szBuff),"%s : %s",sinChar->szName, sinDeadSongPyeunEat);
 		SendChatMessageToServer(szBuff);
 		ReFormInvenItem();
 		sinUsePotionDelayFlag = 1;
@@ -8827,7 +8829,7 @@ int cINVENTORY::CheckInvenEmpty(sITEM *pItem)
 	char szFilePath[256];
 	for(int j=0 ; j < MAX_ITEM ; j++){
 		if(pItem->CODE == sItem[j].CODE){	
-			wsprintf(szFilePath ,"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
+			std::snprintf(szFilePath , Priston::Text::Capacity(szFilePath),"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
 			if(!sItem[j].lpTempItem) //이미지가 없으면 로드한다
 				sItem[j].lpTempItem = LoadUiImage(szFilePath);
 			pItem->lpItem = sItem[j].lpTempItem; //템프에 있던 이미지 포인터를 넣어준다 
@@ -9467,7 +9469,7 @@ int cINVENTORY::ChangePuzzle(sITEM *pItem)
 				if(pItem->sItemInfo.CODE == sItem[j].CODE){	
 					CheckInvenItemForm(); 
 					//memcpy(pItem,&sItem[j],sizeof(sITEM));
-					wsprintf(szTestBuff2 ,"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
+					std::snprintf(szTestBuff2 , Priston::Text::Capacity(szTestBuff2),"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
 					sItem[j].lpTempItem = LoadUiImage(szTestBuff2);
 					pItem->lpItem = sItem[j].lpTempItem;
 					pItem->w = sItem[j].w;
@@ -9798,7 +9800,7 @@ int cINVENTORY::DrawForceOrbEffect(int x , int y)
 	char szBuff[128];
 	if(!MatForceOrbEffect[0]){
 		for( i = 0; i < 8; i++){
-			wsprintf(szBuff,Path,i+1);
+			std::snprintf(szBuff, Priston::Text::Capacity(szBuff),Path,i+1);
 			MatForceOrbEffect[i] = CreateTextureMaterial(szBuff, 0, 0, 0,0, SMMAT_BLEND_ALPHA );
 			  
 		}
@@ -9879,7 +9881,7 @@ int cINVENTORY::UseForceOrb(sITEM *pItem , int Flag)
 	char *Path = "image\\Sinimage\\skill\\ForceOrb\\FOS_0%d.tga";   // 박재원 : 빌링 포스(포스 아이콘 10부터 12추가)
 	char szBuff[128];
 	if(!MatForceOrb[UseFlag-1]){
-		wsprintf(szBuff,Path,UseFlag);
+		std::snprintf(szBuff, Priston::Text::Capacity(szBuff),Path,UseFlag);
 		MatForceOrb[UseFlag-1] = CreateTextureMaterial(szBuff, 0, 0, 0,0, SMMAT_BLEND_ALPHA );
 		ReadTextures();	//텍스쳐 로딩
 	}
@@ -9948,7 +9950,7 @@ int cINVENTORY::UseMagicForceOrb(sITEM *pItem , int Flag)
 	char *Path = "image\\Sinimage\\skill\\ForceOrb\\FOS_0%d.tga";   // 박재원 - 매직 포스(포스 아이콘 21부터 32추가)
 	char szBuff[128];
 	if(!MatForceOrb[UseFlag-1]){
-		wsprintf(szBuff,Path,UseFlag);
+		std::snprintf(szBuff, Priston::Text::Capacity(szBuff),Path,UseFlag);
 		MatForceOrb[UseFlag-1] = CreateTextureMaterial(szBuff, 0, 0, 0,0, SMMAT_BLEND_ALPHA );
 		ReadTextures();	//텍스쳐 로딩
 	}
@@ -10021,7 +10023,7 @@ int cINVENTORY::UseBillingMagicForceOrb(sITEM *pItem , int Flag)
 	char *Path = "image\\Sinimage\\skill\\ForceOrb\\FOS_0%d.tga";   // 박재원 : 빌링 매직 포스(포스 아이콘 35부터 37추가)
 	char szBuff[128];
 	if(!MatBillingMagicForceOrb[UseFlag-1]){
-		wsprintf(szBuff,Path,UseFlag+34);
+		std::snprintf(szBuff, Priston::Text::Capacity(szBuff),Path,UseFlag+34);
 		MatBillingMagicForceOrb[UseFlag-1] = CreateTextureMaterial(szBuff, 0, 0, 0,0, SMMAT_BLEND_ALPHA );
 		ReadTextures();	//텍스쳐 로딩
 	}
@@ -10062,7 +10064,7 @@ int cINVENTORY::SetMagicForceOrb(DWORD ItemCODE , int Time)
 	char *Path = "image\\Sinimage\\skill\\ForceOrb\\FOS_0%d.tga";      
 	char szBuff[128];
 	if(!MatForceOrb[UseFlag-1]){
-		wsprintf(szBuff,Path,UseFlag+20);
+		std::snprintf(szBuff, Priston::Text::Capacity(szBuff),Path,UseFlag+20);
 		MatForceOrb[UseFlag-1] = CreateTextureMaterial(szBuff, 0, 0, 0,0, SMMAT_BLEND_ALPHA );
 		ReadTextures();	//텍스쳐 로딩
 	}
@@ -10096,7 +10098,7 @@ int cINVENTORY::SetBillingMagicForceOrb(DWORD ItemCODE , int Time)
 	char *Path = "image\\Sinimage\\skill\\ForceOrb\\FOS_0%d.tga";      
 	char szBuff[128];
 	if(!MatForceOrb[UseFlag-1]){
-		wsprintf(szBuff,Path,UseFlag+34);
+		std::snprintf(szBuff, Priston::Text::Capacity(szBuff),Path,UseFlag+34);
 		MatForceOrb[UseFlag-1] = CreateTextureMaterial(szBuff, 0, 0, 0,0, SMMAT_BLEND_ALPHA );
 		ReadTextures();	//텍스쳐 로딩
 	}
@@ -10128,7 +10130,7 @@ int cINVENTORY::SetForceOrb(DWORD ItemCODE , int Time)
 	char *Path = "image\\Sinimage\\skill\\ForceOrb\\FOS_0%d.tga";      
 	char szBuff[128];
 	if(!MatForceOrb[UseFlag-1]){
-		wsprintf(szBuff,Path,UseFlag);
+		std::snprintf(szBuff, Priston::Text::Capacity(szBuff),Path,UseFlag);
 		MatForceOrb[UseFlag-1] = CreateTextureMaterial(szBuff, 0, 0, 0,0, SMMAT_BLEND_ALPHA );
 		ReadTextures();	//텍스쳐 로딩
 	}

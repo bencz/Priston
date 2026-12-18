@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 #include "platform/Types.h"
 
 #include "platform/Platform.h"
@@ -2336,7 +2338,7 @@ Skip_5:
 
 										Close();
 
-										lstrcpy( smCharInfo.szModelName , smCharInfo.szModelName2+1 );
+										Priston::Text::Copy( smCharInfo.szModelName , smCharInfo.szModelName2+1 );
 										SetLoadPattern( smCharInfo.szModelName );
 										smCharInfo.bUpdateInfo[0]++;
 										SetMotionFromCode(CHRMOTION_STATE_STAND);
@@ -2348,7 +2350,7 @@ Skip_5:
 								}
 
 								TRANS_CHATMESSAGE	TransChatMessage;
-								wsprintf( TransChatMessage.szMessage , "%s: %d " , smCharInfo.szName , EventAttackCount );
+								std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), "%s: %d " , smCharInfo.szName , EventAttackCount );
 								TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 								TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 								TransChatMessage.dwIP = 0;

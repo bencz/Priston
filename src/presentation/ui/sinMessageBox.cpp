@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 /*----------------------------------------------------------------------------*
 *	파일명 :  sinMessageBox.cpp
 *	하는일 :  각종 메세지 박스들을 관리한다 
@@ -977,7 +979,7 @@ void cMESSAGEBOX::KeyDown()
 							}
 						}
 					}
-					wsprintf(sMessageBox2[i].szCount, "%d", sMessageBox2[i].Count);
+					std::snprintf(sMessageBox2[i].szCount, Priston::Text::Capacity(sMessageBox2[i].szCount), "%d", sMessageBox2[i].Count);
 					sMessageBox2[i].Line = lstrlen(sMessageBox2[i].szCount);
 				}	
 			}
@@ -986,7 +988,7 @@ void cMESSAGEBOX::KeyDown()
 					if(sMessageBox2[i].Count <=0)break;
 					sMessageBox2[i].szCount[sMessageBox2[i].Line-1]=0;
 					sMessageBox2[i].Count = atoi(sMessageBox2[i].szCount);
-					wsprintf(sMessageBox2[i].szCount, "%d", sMessageBox2[i].Count);
+					std::snprintf(sMessageBox2[i].szCount, Priston::Text::Capacity(sMessageBox2[i].szCount), "%d", sMessageBox2[i].Count);
 					sMessageBox2[i].Line = lstrlen(sMessageBox2[i].szCount);
 				}
 			}
@@ -1038,7 +1040,7 @@ int cMESSAGEBOX::ShowMessageEvent(char *Msg)
 	}
 
 	sMessageBox[49].Flag = 1; //플랙을 준다 
-	lstrcpy(sMessageBox[49].MessageDoc,Msg);
+	Priston::Text::Copy(sMessageBox[49].MessageDoc,Msg);
 	sMessageBox[49].len = lstrlen(Msg);
 	sMessageBox[49].x = 400-((sMessageBox[49].len*10)/2)+40; 
 	sMessageBox[49].y = 5; 
@@ -1058,8 +1060,8 @@ int cMESSAGEBOX::ShowMessage(int Kind)
 	sMessageBox[Kind].Flag = 1; //플랙을 준다 
 	if(Kind == MESSAGE_100LVITEM_OK){
 		//이벤트 메세지에 아이템 이름을 넣기위한 TempBuff사용
-		lstrcpy(sMessageBox[Kind].MessageDoc2,ha100LVQuestItemName[chaQuest.iFuryQuestIndex[1]-1]);
-		lstrcat(sMessageBox[Kind].MessageDoc2,sMessageBox[Kind].MessageDoc);
+		Priston::Text::Copy(sMessageBox[Kind].MessageDoc2,ha100LVQuestItemName[chaQuest.iFuryQuestIndex[1]-1]);
+		Priston::Text::Append(sMessageBox[Kind].MessageDoc2,sMessageBox[Kind].MessageDoc);
 		sMessageBox[Kind].len = lstrlen(sMessageBox[Kind].MessageDoc2);		
 	}
 	else
@@ -1102,10 +1104,10 @@ int cMESSAGEBOX::ShowMessage2(int Kind)
 
 	if(MESSAGE_MYSHOP_ITEM == Kind){
 		if(MyShopMouseItem.Class == ITEM_CLASS_POTION){
-			lstrcpy(sMessageBox2[Kind].MessageDoc1,PotionCntDoc2);
+			Priston::Text::Copy(sMessageBox2[Kind].MessageDoc1,PotionCntDoc2);
 		}
 		else{
-			lstrcpy(sMessageBox2[Kind].MessageDoc1,ItemPrice7);
+			Priston::Text::Copy(sMessageBox2[Kind].MessageDoc1,ItemPrice7);
 
 		}
 	}
@@ -1152,7 +1154,7 @@ int cMESSAGEBOX::ShowMessage3(int Kind , char *Doc)
 	sMessageBox3[Kind].x    = 300;  
 	sMessageBox3[Kind].y    = 200; 
 	sinMessageBoxShowFlag   = 1;
-	lstrcpy(sMessageBox3[Kind].RecvMessage,Doc);
+	Priston::Text::Copy(sMessageBox3[Kind].RecvMessage,Doc);
 	
 	if( Kind == MESSAGE_FALLGAME){
 		sMessageBox3[Kind].x += 120;
@@ -1235,10 +1237,10 @@ void cMESSAGEBOX::DrawMessageText()
 		SetTextColor( hdc, RGB(222,231,255) );
 		dsTextLineOut(hdc,BackStartPos.x +48,BackStartPos.y+35,HoldStarNumDoc,lstrlen(HoldStarNumDoc));
 
-		wsprintf(HoldStarNum,"%s","x");
+		std::snprintf(HoldStarNum, Priston::Text::Capacity(HoldStarNum),"%s","x");
 		dsTextLineOut(hdc,BackStartPos.x +120,BackStartPos.y+75,HoldStarNum,lstrlen(HoldStarNum));
 
-		wsprintf(HoldStarNum,"%d",sStarShop.Count);
+		std::snprintf(HoldStarNum, Priston::Text::Capacity(HoldStarNum),"%d",sStarShop.Count);
 		dsTextLineOut(hdc,BackStartPos.x +160,BackStartPos.y+75,HoldStarNum,lstrlen(HoldStarNum));
 
 		dsTextLineOut(hdc,BackStartPos.x +83,BackStartPos.y+140,StarItemBuy7,lstrlen(StarItemBuy7));
@@ -1259,7 +1261,7 @@ void cMESSAGEBOX::DrawMessageText()
 		SetBkMode( hdc, TRANSPARENT );
 		SetTextColor( hdc, RGB(128,255,128) );
 		if(OverDay_Item_Flag){
-			wsprintf(szTempBuff5,"%s %s",sLost_Item.szDoc,ItemName87);
+			std::snprintf(szTempBuff5, Priston::Text::Capacity(szTempBuff5),"%s %s",sLost_Item.szDoc,ItemName87);
 			dsTextLineOut(hdc,BackStartPos.x +110,BackStartPos.y+90,szTempBuff5,lstrlen(szTempBuff5));
 
 		}
@@ -1295,7 +1297,7 @@ void cMESSAGEBOX::DrawMessageText()
 				PassNum = 1;
 
 			memcpy(szBuffDoc,sMessageBox_RecvItem.szDoc,(256/7)+PassNum);
-			lstrcpy(szBuffDoc2,&sMessageBox_RecvItem.szDoc[(256/7)+PassNum]);
+			Priston::Text::Copy(szBuffDoc2,&sMessageBox_RecvItem.szDoc[(256/7)+PassNum]);
 			dsTextLineOut(hdc,BackStartPos.x +10,BackStartPos.y+25,szBuffDoc,lstrlen(szBuffDoc));
 			dsTextLineOut(hdc,BackStartPos.x +10,BackStartPos.y+40,szBuffDoc2,lstrlen(szBuffDoc2));
 		}
@@ -1313,7 +1315,7 @@ void cMESSAGEBOX::DrawMessageText()
 			SelectObject( hdc, sinMessageFont);
 			SetBkMode( hdc, TRANSPARENT );
 			SetTextColor( hdc, RGB(128,255,128) );
-			wsprintf(szBuffDoc,"%d",sMessageBox_RecvItem.RecvItem.SellPrice);
+			std::snprintf(szBuffDoc, Priston::Text::Capacity(szBuffDoc),"%d",sMessageBox_RecvItem.RecvItem.SellPrice);
 			dsTextLineOut(hdc,BackStartPos.x +120,BackStartPos.y+90,szBuffDoc,lstrlen(szBuffDoc));
 			renderDevice.ReleaseUiTextDC(hdc);
 
@@ -1333,7 +1335,7 @@ void cMESSAGEBOX::DrawMessageText()
 			SelectObject( hdc, sinMessageFont);
 			SetBkMode( hdc, TRANSPARENT );
 			SetTextColor( hdc, RGB(128,255,128) );
-			wsprintf(szBuffDoc,"%d",sMessageBox_RecvItem.RecvItem.OldX);
+			std::snprintf(szBuffDoc, Priston::Text::Capacity(szBuffDoc),"%d",sMessageBox_RecvItem.RecvItem.OldX);
 			dsTextLineOut(hdc,BackStartPos.x +120,BackStartPos.y+90,szBuffDoc,lstrlen(szBuffDoc));
 			renderDevice.ReleaseUiTextDC(hdc);
 
@@ -1352,7 +1354,7 @@ void cMESSAGEBOX::DrawMessageText()
 			SelectObject( hdc, sinMessageFont);
 			SetBkMode( hdc, TRANSPARENT );
 			SetTextColor( hdc, RGB(128,255,128) );
-			wsprintf(szBuffDoc,"%d",sMessageBox_RecvItem.RecvItem.PotionCount);
+			std::snprintf(szBuffDoc, Priston::Text::Capacity(szBuffDoc),"%d",sMessageBox_RecvItem.RecvItem.PotionCount);
 			dsTextLineOut(hdc,BackStartPos.x +120,BackStartPos.y+90,szBuffDoc,lstrlen(szBuffDoc));
 			renderDevice.ReleaseUiTextDC(hdc);
 
@@ -1427,7 +1429,7 @@ void cMESSAGEBOX::DrawMessageText()
 		if(sMessageBox2[i].Flag){ //날치기로 맞췄다 
 			dsTextLineOut(hdc,sMessageBox2[i].x+45,sMessageBox2[i].y+15,sMessageBox2[i].MessageDoc1,lstrlen(sMessageBox2[i].MessageDoc1) );
 			dsTextLineOut(hdc,sMessageBox2[i].x+45,sMessageBox2[i].y+40,sMessageBox2[i].MessageDoc2,lstrlen(sMessageBox2[i].MessageDoc2) );
-	 		wsprintf(sMessageBox2[i].szCount,"%d",sMessageBox2[i].Count); 
+	 		std::snprintf(sMessageBox2[i].szCount, Priston::Text::Capacity(sMessageBox2[i].szCount),"%d",sMessageBox2[i].Count); 
 			NumLineComa(sMessageBox2[i].Count, szBuff5);
 			for(int t = 0 ; t < 10 ; t ++){
 				if(CheckCountSize[t] > sMessageBox2[i].Count){ 
@@ -1441,11 +1443,11 @@ void cMESSAGEBOX::DrawMessageText()
 				//wsprintf(szBuff15,"(%s) %s",szBuff5,szBuff);
 				sMessageBox2[i].TextSetX =  (int)(((sMessageBox2[i].x + 60)) -(((sMessageBox2[i].Line) * 6.5)/2));
 
-				wsprintf(szBuff15,"%s %s",BuyPotionKind,szBuff5);
+				std::snprintf(szBuff15, Priston::Text::Capacity(szBuff15),"%s %s",BuyPotionKind,szBuff5);
 				len2 = lstrlen(szBuff15);
 				dsTextLineOut(hdc,sMessageBox2[i].TextSetX-(len2),sMessageBox2[i].y+58,szBuff15,lstrlen(szBuff15) );	
 
-				wsprintf(szBuff15,"%s %d",BuyPotionMoney,sMyShop_Server.Price*sMessageBox2[i].Count);
+				std::snprintf(szBuff15, Priston::Text::Capacity(szBuff15),"%s %d",BuyPotionMoney,sMyShop_Server.Price*sMessageBox2[i].Count);
 				len2 = lstrlen(szBuff15);
 				dsTextLineOut(hdc,sMessageBox2[i].TextSetX-(len2),sMessageBox2[i].y+72,szBuff15,lstrlen(szBuff15) );	
 
@@ -1474,7 +1476,7 @@ void cMESSAGEBOX::DrawMessageText()
 			TempLenght = (int)((172-(lstrlen(sMessageBox3[i].MessageDoc1)*5.5))/2-5);
 			dsTextLineOut(hdc,sMessageBox3[i].x+TempLenght,sMessageBox3[i].y+35+8,sMessageBox3[i].MessageDoc1,lstrlen(sMessageBox3[i].MessageDoc1) );
 			if( i == MESSAGE_EVENT_SMASHTV){ //왕따시 날치기 ㅡ,.ㅡ
-				wsprintf(szTemp2,"%d%s",sinChar->Level*SMASHTV_MONEY , sMessageBox3[i].MessageDoc2);	
+				std::snprintf(szTemp2, Priston::Text::Capacity(szTemp2),"%d%s",sinChar->Level*SMASHTV_MONEY , sMessageBox3[i].MessageDoc2);	
 				dsTextLineOut(hdc,sMessageBox3[i].x+48,sMessageBox3[i].y+55+5,szTemp2,lstrlen(szTemp2) );
 			}
 			else if( i ==MESSAGE_SECRET_NUM){
@@ -1644,7 +1646,7 @@ int cMESSAGEBOX::CheckOkMessageBox2(int Kind)
 
 				sinQuest_ChangeJob.State = SIN_QUEST_COMPLETE;
 				sinJobList = GetJobDataCode(sinChar->JOB_CODE , sinChar->ChangeJob);
-				lstrcpy(cInvenTory.JobName,sinJobList->szName2);
+				Priston::Text::Copy(cInvenTory.JobName,sinJobList->szName2);
 				
 				sinQuest_ChangeJob.BackUpCode = sinQuest_ChangeJob.CODE;
 				sinQuest_ChangeJob.CODE = 0; //퀘스트가 완료되면 코드가 사라진다 
@@ -1656,7 +1658,7 @@ int cMESSAGEBOX::CheckOkMessageBox2(int Kind)
 			}
 			if(FindLastQuestCode(SIN_QUEST_CODE_CHANGEJOB2_NPC_M) ||FindLastQuestCode(SIN_QUEST_CODE_CHANGEJOB2_NPC_D)){ //모라이온
 				sinJobList = GetJobDataCode(sinChar->JOB_CODE , sinChar->ChangeJob);
-				lstrcpy(cInvenTory.JobName,sinJobList->szName2);
+				Priston::Text::Copy(cInvenTory.JobName,sinJobList->szName2);
 				sinSkillPontInitButtonFlag = 1; //스킬 포이트 초기화 박스를 띄운다 
 				//이부분에서 퀘스트코드관련 초기화를 해준
 				sinQuest_ChangeJob2.CODE = 0;
@@ -1665,7 +1667,7 @@ int cMESSAGEBOX::CheckOkMessageBox2(int Kind)
 			if(sinQuest_ChangeJob3.CODE){ 
 			//if(FindLastQuestCode(SIN_QUEST_CODE_CHANGEJOB3)){
 				sinJobList = GetJobDataCode(sinChar->JOB_CODE , sinChar->ChangeJob);
-				lstrcpy(cInvenTory.JobName,sinJobList->szName2);
+				Priston::Text::Copy(cInvenTory.JobName,sinJobList->szName2);
 				sinSkillPontInitButtonFlag = 1; //스킬 포이트 초기화 박스를 띄운다 
 				//이부분에서 퀘스트코드관련 초기화를 해준
 				//sinQuest_ChangeJob3.BackUpCode = sinQuest_ChangeJob3.CODE;
@@ -1949,7 +1951,7 @@ int cMESSAGEBOX::CheckOkMessageBox2(int Kind)
 			SkillMasterFlag = 1;  //스킬을 할당할수있게 해준다
 			sinQuest_ChangeJob4.State = 0;
 			sinJobList = GetJobDataCode(sinChar->JOB_CODE , sinChar->ChangeJob);
-			lstrcpy(cInvenTory.JobName,sinJobList->szName2);
+			Priston::Text::Copy(cInvenTory.JobName,sinJobList->szName2);
 				
 			sinQuest_ChangeJob4.BackUpCode = sinQuest_ChangeJob4.CODE;
 			sinQuest_ChangeJob4.CODE = 0; //퀘스트가 완료되면 코드가 사라진다 
@@ -2335,7 +2337,7 @@ int cMESSAGEBOX::CheckOkMessageBox(int Kind)
 
 			}
 			MessageBoxItem.sItemInfo.Money = sMessageBox2[Kind].Count; //금액을 넘겨준다 
-			wsprintf(MessageBoxItem.sItemInfo.ItemName,sinGold,MessageBoxItem.sItemInfo.Money);
+			std::snprintf(MessageBoxItem.sItemInfo.ItemName, Priston::Text::Capacity(MessageBoxItem.sItemInfo.ItemName),sinGold,MessageBoxItem.sItemInfo.Money);
 			ReformItem( &MessageBoxItem.sItemInfo ); //인증 
 			if(sinThrowItemToFeild(&MessageBoxItem)){
 				sinPlaySound(MessageBoxItem.SoundIndex);
@@ -2423,7 +2425,7 @@ int cMESSAGEBOX::CheckOkMessageBox(int Kind)
 		case MESSAGE_GIVE_MONEY:
 			sinGiveMoneyCheckFlag = 1;
 			sinGiveMoneyAmount = sMessageBox2[Kind].Count;
-			wsprintf(szGiveMoneyBuff,"%d",sinGiveMoneyAmount);
+			std::snprintf(szGiveMoneyBuff, Priston::Text::Capacity(szGiveMoneyBuff),"%d",sinGiveMoneyAmount);
 
 			/*
 			if(sinChar->Money - sMessageBox2[Kind].Count < 0){

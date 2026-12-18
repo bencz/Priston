@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 #include "platform/Types.h"
 #include <climits>
 #include <cstring>
@@ -83,12 +85,12 @@ int SetPlayerArmor( int armor )
 	if ( jobNum>MAX_JOBNUM ) 
 		jobNum=0;
 
-	lstrcpy( szbuff, szArmorDirectory );
+	Priston::Text::Copy( szbuff, szArmorDirectory );
 
 	if ( lpCurPlayer->smCharInfo.SizeLevel>0x1000 && lpCurPlayer->smCharInfo.SizeLevel<=0x1002 )
-		lstrcat( szbuff, szArmorNumFile_Comic[ArmorJobNum[jobNum]][ armor ] );
+		Priston::Text::Append( szbuff, szArmorNumFile_Comic[ArmorJobNum[jobNum]][ armor ] );
 	else
-		lstrcat( szbuff, szArmorNumFile[ArmorJobNum[jobNum]][ armor ] );
+		Priston::Text::Append( szbuff, szArmorNumFile[ArmorJobNum[jobNum]][ armor ] );
 
 	lpCurPlayer->PatLoading = TRUE;
 	AddLoaderPattern( lpCurPlayer , szbuff , lpCurPlayer->smCharInfo.szModelName2 );
@@ -123,12 +125,12 @@ int SetChrArmor( smCHAR *lpChar , int ItemNum )
 	if ( armor>ARMOR_FILE_MAX-1 ) armor=ARMOR_FILE_MAX-1;
 	if ( jobNum>MAX_JOBNUM ) jobNum=0;
 
-	lstrcpy( szbuff, szArmorDirectory );
+	Priston::Text::Copy( szbuff, szArmorDirectory );
 
 	if ( lpChar->smCharInfo.SizeLevel>0x1000 && lpChar->smCharInfo.SizeLevel<=0x1002 )
-		lstrcat( szbuff, szArmorNumFile_Comic[ArmorJobNum[jobNum]][ armor ] );
+		Priston::Text::Append( szbuff, szArmorNumFile_Comic[ArmorJobNum[jobNum]][ armor ] );
 	else
-		lstrcat( szbuff, szArmorNumFile[ArmorJobNum[jobNum]][ armor ] );
+		Priston::Text::Append( szbuff, szArmorNumFile[ArmorJobNum[jobNum]][ armor ] );
 
 	lpChar->PatLoading = TRUE;
 	AddLoaderPattern( lpChar , szbuff , lpChar->smCharInfo.szModelName2 );
@@ -230,7 +232,7 @@ int	ChangeModelSkin( smCHAR *lpChar , int ComicArmor , int ComicHeadNum , char *
 	for( cnt=len-1;cnt>=0;cnt-- ) 
 	{
 		if ( lpArmorFile[cnt]=='\\' ) {
-			lstrcpy( szArmorName , &lpArmorFile[cnt+1] );
+			Priston::Text::Copy( szArmorName , &lpArmorFile[cnt+1] );
 			break;
 		}
 	}
@@ -243,7 +245,7 @@ int	ChangeModelSkin( smCHAR *lpChar , int ComicArmor , int ComicHeadNum , char *
 		}
 	}
 */
-	lstrcpy( szHeadName , lpHeadFile );
+	Priston::Text::Copy( szHeadName , lpHeadFile );
 
 
 	if ( !szArmorName[0] || !szHeadName[0] ) 
@@ -261,9 +263,9 @@ int	ChangeModelSkin( smCHAR *lpChar , int ComicArmor , int ComicHeadNum , char *
 		if ( lstrcmpi( szArmorName, szArmorNumFile[ArmorJobNum[jobNum]][cnt] )==0 )
 		{
 			if ( ComicArmor )
-				lstrcpy( szArmorName , szArmorNumFile_Comic[ArmorJobNum[jobNum]][cnt] );
+				Priston::Text::Copy( szArmorName , szArmorNumFile_Comic[ArmorJobNum[jobNum]][cnt] );
 			else
-				lstrcpy( szArmorName , szArmorNumFile[ArmorJobNum[jobNum]][cnt] );
+				Priston::Text::Copy( szArmorName , szArmorNumFile[ArmorJobNum[jobNum]][cnt] );
 
 			FindArmor++;
 			break;
@@ -277,9 +279,9 @@ int	ChangeModelSkin( smCHAR *lpChar , int ComicArmor , int ComicHeadNum , char *
 			if ( lstrcmpi( szArmorName, szArmorNumFile_Comic[ArmorJobNum[jobNum]][cnt] )==0 )
 			{
 				if ( ComicArmor )
-					lstrcpy( szArmorName , szArmorNumFile_Comic[ArmorJobNum[jobNum]][cnt] );
+					Priston::Text::Copy( szArmorName , szArmorNumFile_Comic[ArmorJobNum[jobNum]][cnt] );
 				else
-					lstrcpy( szArmorName , szArmorNumFile[ArmorJobNum[jobNum]][cnt] );
+					Priston::Text::Copy( szArmorName , szArmorNumFile[ArmorJobNum[jobNum]][cnt] );
 
 				FindArmor++;
 				break;
@@ -300,11 +302,11 @@ int	ChangeModelSkin( smCHAR *lpChar , int ComicArmor , int ComicHeadNum , char *
 
 	JobFaceTable *faces = GetJobFaceTable( jobNum );
 	if ( !faces || !(*faces)[SelCount][HairCode] ) return FALSE;
-	lstrcpy( szHeadName , (*faces)[SelCount][HairCode] );
+	Priston::Text::Copy( szHeadName , (*faces)[SelCount][HairCode] );
 
-	lstrcpy( szbuff1, szArmorDirectory );
-	lstrcat( szbuff1, szArmorName );
-	lstrcpy( szbuff2, szHeadName );
+	Priston::Text::Copy( szbuff1, szArmorDirectory );
+	Priston::Text::Append( szbuff1, szArmorName );
+	Priston::Text::Copy( szbuff2, szHeadName );
 
 	lpChar->PatLoading = TRUE;
 	AddLoaderPattern( lpChar , szbuff1 , szbuff2 );
@@ -335,7 +337,7 @@ int ChangeHairModel( int HairCode )
 	if ( lstrcmpi( lpChar->smCharInfo.szModelName2 , lpSelFace[HairCode] ) == 0 ) 
 		return FALSE;
 
-	lstrcpy( lpChar->smCharInfo.szModelName2 , lpSelFace[HairCode] );
+	Priston::Text::Copy( lpChar->smCharInfo.szModelName2 , lpSelFace[HairCode] );
 	lpChar->smCharInfo.ModelNameCode2 = GetHairSkinCode( FaceCode , HairCode);		//머리변경 코드 저장 (나중에 복구하기 위해서....)
 
 	lpChar->PatLoading = TRUE;
@@ -357,7 +359,7 @@ int ChangeHairModel( int HairCode )
 int SetJobFace( char *szModelName )
 {
 
-	lstrcpy( lpCurPlayer->smCharInfo.szModelName2 , szModelName );
+	Priston::Text::Copy( lpCurPlayer->smCharInfo.szModelName2 , szModelName );
 	AddLoaderPattern( lpCurPlayer , lpCurPlayer->smCharInfo.szModelName , lpCurPlayer->smCharInfo.szModelName2 );
 	lpCurPlayer->smCharInfo.bUpdateInfo[0]++;
 	ReformCharForm();	//캐릭터 정보 인증 받기
@@ -395,7 +397,7 @@ int	CheckUserModel( smCHAR_INFO *lpCharInfo )
 	lpCharInfo->szModelName2[31] = 0;
 
 	len = lstrlen( lpCharInfo->szModelName );
-	lstrcpy( szBuff , lpCharInfo->szModelName );
+	Priston::Text::Copy( szBuff , lpCharInfo->szModelName );
 	for(cnt=len-1;cnt>=0;cnt--) {
 		if ( szBuff[cnt]=='\\' ) {
 			szBuff[cnt+1] = 0;
@@ -421,7 +423,7 @@ int	CheckUserModel( smCHAR_INFO *lpCharInfo )
 	}
 	if ( !lpCharInfo->szModelName2[0] )
 	{
-		lstrcpy( lpCharInfo->szModelName2 , (*faces)[0][0] );
+		Priston::Text::Copy( lpCharInfo->szModelName2 , (*faces)[0][0] );
 		return TRUE;
 	}
 

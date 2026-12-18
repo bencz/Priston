@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 /*----------------------------------------------------------------------------*
 *	파일명 :  AssaUtil.cpp
 *	하는일 :  이것저것 잡다한거
@@ -967,7 +969,7 @@ int AssaTestEffectImage()
 			if(_stricmp(boneName2, "b_") == 0){ //Bone 인지를 가려낸다 
 				cAssaEffect[Index]->Bone = 1;  //Bone 일경우 Bone을 먼저읽고 Mesh를 읽는다 
 				Index = SetAssaEffect(0,strBuff,lpCurPlayer,0,0);
-				lstrcpy(MeshName,&strBuff[2]);
+				Priston::Text::Copy(MeshName,&strBuff[2]);
 				Index = SetAssaEffect(0,MeshName,lpCurPlayer,0,0);
 
 			}
