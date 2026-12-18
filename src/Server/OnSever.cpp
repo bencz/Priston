@@ -1,4 +1,6 @@
 #include "platform/Window.h"
+#include "core/text/BoundedText.h"
+#include <cstdio>
 #include "platform/Network.h"
 #include "Server/TickSchedule.h"
 #include "persistence/FileWriteQueue.h"
@@ -1346,7 +1348,7 @@ int rsRefreshConfig()
 		Server_LimitVersion = rsServerConfig.LimitVersion;
 
 	if ( rsServerConfig.szServerName[0] && lstrlen(rsServerConfig.szServerName)<16 ) {
-		lstrcpy( TransServerList.szServerName , rsServerConfig.szServerName );
+		Priston::Text::Copy( TransServerList.szServerName , rsServerConfig.szServerName );
 	}
 
 	if ( rsServerConfig.Permit_Exp ) Permit_CheckExp = rsServerConfig.Permit_Exp;
@@ -1663,7 +1665,7 @@ int InitMonster()
 
 		//몬스터 보조이름만 있을경우 몬스터이름으로 확정
 		if ( chrMonInfoList[cnt].szName[0] && !chrMonsterList[cnt].szName[0]) {
-			lstrcpy( chrMonsterList[cnt].szName , chrMonInfoList[cnt].szName );
+			Priston::Text::Copy( chrMonsterList[cnt].szName , chrMonInfoList[cnt].szName );
 			chrMonInfoList[cnt].szName[0] = 0;
 		}
 
@@ -1681,7 +1683,7 @@ int ConvertMonsterNames()
 	for( cnt=0;cnt<chrMonsterCnt;cnt++ ) {
 		//몬스터 보조이름을 실제 이름으로 사용
 		if ( chrMonInfoList[cnt].szName[0] && chrMonsterList[cnt].szName[0]) {
-			lstrcpy( chrMonsterList[cnt].szName , chrMonInfoList[cnt].szName );
+			Priston::Text::Copy( chrMonsterList[cnt].szName , chrMonInfoList[cnt].szName );
 			chrMonInfoList[cnt].szName[0] = 0;
 		}
 		// Clients key their character cache by the name they receive.
@@ -1738,8 +1740,8 @@ int InitItems()
 
 	DefaultItemCount = 0;
 
-	lstrcpy( szFindPath , ItemPath );
-	lstrcat( szFindPath , "*.txt" );
+	Priston::Text::Copy( szFindPath , ItemPath );
+	Priston::Text::Append( szFindPath , "*.txt" );
 
 	hFindHandle = FindFirstFile( szFindPath , &fd );
 	if ( hFindHandle!=INVALID_HANDLE_VALUE )
@@ -1750,8 +1752,8 @@ int InitItems()
 			//ZeroMemory(&DefItem,sizeof(DefItem));
 			//-----------------------------------------------------  _ignore_bug_fix_0x00000000_ >
 
-			lstrcpy( szFilePath , ItemPath );	
-			lstrcat( szFilePath, fd.cFileName );
+			Priston::Text::Copy( szFilePath , ItemPath );	
+			Priston::Text::Append( szFilePath, fd.cFileName );
 
 			if ( !DecodeItemInfo( szFilePath , &DefaultItems[DefaultItemCount] ) || !DefaultItems[DefaultItemCount].Item.CODE ) {
 				if ( FindNextFile( hFindHandle , &fd )==FALSE ) break;
@@ -2131,7 +2133,7 @@ static void srMakeGold( psITEM *lpsItem , int money )
 {
 	ZeroMemory( lpsItem , sizeof( psITEM ) );
 	lpsItem->ItemInfo.CODE = sinGG1|sin01;
-	wsprintf( lpsItem->ItemInfo.ItemName , sinGold , money );
+	std::snprintf( lpsItem->ItemInfo.ItemName , Priston::Text::Capacity(lpsItem->ItemInfo.ItemName), sinGold , money );
 	lpsItem->ItemInfo.Money = money;
 	ReformItem( &lpsItem->ItemInfo );
 	rsMoneyTotalCount += money;
@@ -3210,7 +3212,7 @@ int	OpenMonsterFromCristal( DWORD dwItemCode , int x, int y, int z , rsPLAYINFO 
 				TransChatMessage.code = smTRANSCODE_MESSAGEBOX;
 				TransChatMessage.dwIP = 0;
 				TransChatMessage.dwObjectSerial = 0;
-				lstrcpy( TransChatMessage.szMessage , srMsg_202 );
+				Priston::Text::Copy( TransChatMessage.szMessage , srMsg_202 );
 				TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 
 				lpPlayInfo->lpsmSock->Send( (char *)&TransChatMessage , TransChatMessage.size , TRUE );
@@ -3264,7 +3266,7 @@ int	OpenMonsterFromCristal( DWORD dwItemCode , int x, int y, int z , rsPLAYINFO 
 				TransChatMessage.code = smTRANSCODE_MESSAGEBOX;
 				TransChatMessage.dwIP = 0;
 				TransChatMessage.dwObjectSerial = 0;
-				lstrcpy( TransChatMessage.szMessage , srMsg_200 );
+				Priston::Text::Copy( TransChatMessage.szMessage , srMsg_200 );
 				TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 
 				lpPlayInfo->lpsmSock->Send( (char *)&TransChatMessage , TransChatMessage.size , TRUE );
@@ -3294,7 +3296,7 @@ int	OpenMonsterFromCristal( DWORD dwItemCode , int x, int y, int z , rsPLAYINFO 
 				TransChatMessage.code = smTRANSCODE_MESSAGEBOX;
 				TransChatMessage.dwIP = 0;
 				TransChatMessage.dwObjectSerial = 0;
-				lstrcpy( TransChatMessage.szMessage , srMsg_200 );
+				Priston::Text::Copy( TransChatMessage.szMessage , srMsg_200 );
 				TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 
 				lpPlayInfo->lpsmSock->Send( (char *)&TransChatMessage , TransChatMessage.size , TRUE );
@@ -3305,7 +3307,7 @@ int	OpenMonsterFromCristal( DWORD dwItemCode , int x, int y, int z , rsPLAYINFO 
 				TransChatMessage.code = smTRANSCODE_MESSAGEBOX;
 				TransChatMessage.dwIP = 0;
 				TransChatMessage.dwObjectSerial = 0;
-				lstrcpy( TransChatMessage.szMessage , srMsg_201 );
+				Priston::Text::Copy( TransChatMessage.szMessage , srMsg_201 );
 				TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 
 				lpPlayInfo->lpsmSock->Send( (char *)&TransChatMessage , TransChatMessage.size , TRUE );
@@ -3354,7 +3356,7 @@ int	OpenMonsterFromCristal( DWORD dwItemCode , int x, int y, int z , rsPLAYINFO 
 			lpChar->SetMotionFromCode( CHRMOTION_STATE_STAND );
 			lpChar->TargetMoveCount = 0;
 			if ( lpPlayInfo ) {
-				lstrcpy( lpChar->smCharInfo.szModelName2+1 , lpPlayInfo->smCharInfo.szName );	//주인 이름
+				Priston::Text::CopyBounded( lpChar->smCharInfo.szModelName2+1 , sizeof( lpChar->smCharInfo.szModelName2 )-1 , lpPlayInfo->smCharInfo.szName );	//주인 이름
 				lpChar->smCharInfo.Next_Exp = lpPlayInfo->dwObjectSerial;						//주인 시리얼 코드 저장
 
 				if ( CastleFlag ) {
@@ -3541,7 +3543,7 @@ smCHAR *OpenMonsterFromSkill( DWORD SkillCode , int x, int y, int z , rsPLAYINFO
 				lpChar->HoSkillMode = 1;
 				//lstrcat( lpChar->smCharInfo.szName , "[/]" );		//이름에 표시를..
 				lpChar->smCharInfo.Brood = smCHAR_MONSTER_USER;		//몬스터 종족 (유저편)
-				lstrcpy( lpChar->smCharInfo.szModelName2+1 , lpPlayInfo->smCharInfo.szName );	//주인 이름
+				Priston::Text::CopyBounded( lpChar->smCharInfo.szModelName2+1 , sizeof( lpChar->smCharInfo.szModelName2 )-1 , lpPlayInfo->smCharInfo.szName );	//주인 이름
 				lpChar->smCharInfo.Next_Exp = lpPlayInfo->dwObjectSerial;						//주인 시리얼 코드 저장
 				lpChar->dwUpdateCharInfoTime = dwPlayServTime+4*60*1000;						//4분후 제거
 
@@ -3737,7 +3739,7 @@ smCHAR *OpenMonsterFromName( char *szName , int x, int y, int z , rsPLAYINFO *lp
 					lpChar->smMonsterInfo.dwAutoCharCode = 0;
 					//lstrcat( lpChar->smCharInfo.szName , "[/]" );		//이름에 표시를..
 					lpChar->smCharInfo.Brood = smCHAR_MONSTER_USER;		//몬스터 종족 (유저편)
-					lstrcpy( lpChar->smCharInfo.szModelName2+1 , lpPlayInfo->smCharInfo.szName );	//주인 이름
+					Priston::Text::CopyBounded( lpChar->smCharInfo.szModelName2+1 , sizeof( lpChar->smCharInfo.szModelName2 )-1 , lpPlayInfo->smCharInfo.szName );	//주인 이름
 					lpChar->smCharInfo.Next_Exp = lpPlayInfo->dwObjectSerial;						//주인 시리얼 코드 저장
 					lpChar->dwUpdateCharInfoTime = dwPlayServTime+4*60*1000;						//4분후 제거
 				}
@@ -4625,7 +4627,7 @@ int rsHardCoreEvent_OpenMonster( STG_AREA *lpStgArea , STG_CHAR_INFO *lpStgCharI
 						//정보 기록 ( 순위 출력 용 )
 						if ( TransSodResult.ResultCount<SOD_RESULT_MAX && !rsPlayInfo[cnt].HideMode ) {
 							TransSodResult.Result[ TransSodResult.ResultCount ].PlayerSlot = cnt+1;
-							lstrcpy( TransSodResult.Result[ TransSodResult.ResultCount ].szName , rsPlayInfo[cnt].smCharInfo.szName );
+							Priston::Text::Copy( TransSodResult.Result[ TransSodResult.ResultCount ].szName , rsPlayInfo[cnt].smCharInfo.szName );
 							TransSodResult.Result[ TransSodResult.ResultCount ].Class = rsPlayInfo[cnt].smCharInfo.ClassClan;
 							TransSodResult.Result[ TransSodResult.ResultCount ].JobCode = rsPlayInfo[cnt].smCharInfo.JOB_CODE;
 							TransSodResult.Result[ TransSodResult.ResultCount ].Score = rsPlayInfo[cnt].EventScore;
@@ -4831,7 +4833,7 @@ int rsHardCoreEvent_OpenMonster( STG_AREA *lpStgArea , STG_CHAR_INFO *lpStgCharI
 								//당신의 팀은 탈락했습니다 (점수)(순위)
 								//wsprintf( TransChatMessage2.szMessage , srMsg_110 , rsSodTeamScore[rsPlayInfo[cnt].sEventParam[0]] , rnk );
 								//당신의 팀은 탈락했습니다(%d위)  %d원을 획득했습니다
-								wsprintf( TransChatMessage2.szMessage , srMsg_110 , rnk , money );
+								std::snprintf( TransChatMessage2.szMessage , Priston::Text::Capacity(TransChatMessage2.szMessage), srMsg_110 , rnk , money );
 								TransChatMessage2.code = smTRANSCODE_MESSAGEBOX;
 								TransChatMessage2.size = 32+lstrlen(TransChatMessage2.szMessage);
 								TransChatMessage2.dwIP = 0;
@@ -5035,7 +5037,7 @@ TRANS_SOD_RESULT *rsSod_GetRealTimeScore( rsPLAYINFO *lpPlayInfo , int TeamNum )
 					if ( TransSodResult_RealTime[Team].ResultCount<SOD_RESULT_MAX ) {
 						rc = TransSodResult_RealTime[Team].ResultCount;
 						TransSodResult_RealTime[Team].Result[ rc ].PlayerSlot = cnt+1;
-						lstrcpy( TransSodResult_RealTime[Team].Result[ rc ].szName , rsPlayInfo[cnt].smCharInfo.szName );
+						Priston::Text::Copy( TransSodResult_RealTime[Team].Result[ rc ].szName , rsPlayInfo[cnt].smCharInfo.szName );
 						TransSodResult_RealTime[Team].Result[ rc ].Class = rsPlayInfo[cnt].smCharInfo.ClassClan;
 						TransSodResult_RealTime[Team].Result[ rc ].JobCode = rsPlayInfo[cnt].smCharInfo.JOB_CODE;
 						TransSodResult_RealTime[Team].Result[ rc ].Score = rsPlayInfo[cnt].EventScore;
@@ -5153,7 +5155,7 @@ int rsShowHardCoreEventScore2( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , int Sco
 {
 	TRANS_CHATMESSAGE	TransChatMessage;
 
-	wsprintf( TransChatMessage.szMessage , srMsg_111 , lpChar->smCharInfo.szName , Score );
+	std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), srMsg_111 , lpChar->smCharInfo.szName , Score );
 	TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 	TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 	TransChatMessage.dwIP = 3;
@@ -5425,7 +5427,7 @@ int rsSoD_CatchItem_SD205( rsPLAYINFO *lpPlayInfo , int StagePos , STG_AREA	*lpS
 		lpChar->lpMasterPlayInfo = lpPlayInfo;
 		lpChar->smMonsterInfo.dwAutoCharCode = 0;
 		lpChar->smCharInfo.Brood = smCHAR_MONSTER_USER;						//몬스터 종족 (유저편)
-		lstrcpy( lpChar->smCharInfo.szModelName2+1 , lpPlayInfo->smCharInfo.szName );	//주인 이름
+		Priston::Text::CopyBounded( lpChar->smCharInfo.szModelName2+1 , sizeof( lpChar->smCharInfo.szModelName2 )-1 , lpPlayInfo->smCharInfo.szName );	//주인 이름
 		lpChar->smCharInfo.Next_Exp = lpPlayInfo->dwObjectSerial;						//주인 시리얼 코드 저장
 		lpChar->dwUpdateCharInfoTime = dwPlayServTime+4*60*1000;						//4분후 제거
 
@@ -5641,10 +5643,10 @@ int SendOpenEvent( smCHAR *lpChar , rsPLAYINFO *lpPlayInfo , int EventFlag )
 	if ( !rsHardCoreEventMode ) {
 		//응답 메세지 보냄 ( 입장 시간이 아님 )
 		if ( MsgCnt ) {
-			lstrcpy( TransChatMessage.szMessage , lpChar->smMonsterInfo.lpNpcMessage[ 5+rand()%3 ] );
+			Priston::Text::Copy( TransChatMessage.szMessage , lpChar->smMonsterInfo.lpNpcMessage[ 5+rand()%3 ] );
 		}
 		else
-			lstrcpy( TransChatMessage.szMessage , srMsg_108 );
+			Priston::Text::Copy( TransChatMessage.szMessage , srMsg_108 );
 
 		TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 		lpsmSock->Send( (char *)&TransChatMessage , TransChatMessage.size , TRUE );
@@ -5655,10 +5657,10 @@ int SendOpenEvent( smCHAR *lpChar , rsPLAYINFO *lpPlayInfo , int EventFlag )
 		//응답 메세지 보냄
 		//응답 메세지 보냄 ( 입장 시간이 아님 )
 		if ( MsgCnt ) {
-			lstrcpy( TransChatMessage.szMessage , lpChar->smMonsterInfo.lpNpcMessage[ 8 ] );
+			Priston::Text::Copy( TransChatMessage.szMessage , lpChar->smMonsterInfo.lpNpcMessage[ 8 ] );
 		}
 		else
-			lstrcpy( TransChatMessage.szMessage , srMsg_107 );
+			Priston::Text::Copy( TransChatMessage.szMessage , srMsg_107 );
 
 		TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 		lpsmSock->Send( (char *)&TransChatMessage , TransChatMessage.size , TRUE );
@@ -5673,13 +5675,13 @@ int SendOpenEvent( smCHAR *lpChar , rsPLAYINFO *lpPlayInfo , int EventFlag )
 		rsEventTicketLevel[NpcTeam-1]>rsEVENT_TICKET_LEVEL_TOTAL ) {
 
 		if ( MsgCnt ) {
-			lstrcpy( TransChatMessage.szMessage , lpChar->smMonsterInfo.lpNpcMessage[ 2+rand()%3 ] );
+			Priston::Text::Copy( TransChatMessage.szMessage , lpChar->smMonsterInfo.lpNpcMessage[ 2+rand()%3 ] );
 		}
 		else {
 			if ( (dwServ_GameTimeHour&1)==0 )
-				lstrcpy( TransChatMessage.szMessage , srMsg_100 );
+				Priston::Text::Copy( TransChatMessage.szMessage , srMsg_100 );
 			else
-				lstrcpy( TransChatMessage.szMessage , srMsg_101 );
+				Priston::Text::Copy( TransChatMessage.szMessage , srMsg_101 );
 		}
 
 		//응답 메세지 보냄
@@ -5693,10 +5695,10 @@ int SendOpenEvent( smCHAR *lpChar , rsPLAYINFO *lpPlayInfo , int EventFlag )
 	}
 
 	if ( MsgCnt ) {
-		lstrcpy( TransChatMessage.szMessage , lpChar->smMonsterInfo.lpNpcMessage[ 0 ] );
+		Priston::Text::Copy( TransChatMessage.szMessage , lpChar->smMonsterInfo.lpNpcMessage[ 0 ] );
 	}
 	else {
-		lstrcpy( TransChatMessage.szMessage , srMsg_102 );
+		Priston::Text::Copy( TransChatMessage.szMessage , srMsg_102 );
 	}
 
 	//응답 메세지 보냄
@@ -5754,7 +5756,7 @@ int rsEnterHardCoreEvent( rsPLAYINFO *lpPlayInfo , int Money )
 			rsSendMoneyToUser( lpPlayInfo , Money );
 
 
-		lstrcpy( TransChatMessage.szMessage , srMsg_106 );
+		Priston::Text::Copy( TransChatMessage.szMessage , srMsg_106 );
 		TransChatMessage.code = smTRANSCODE_MESSAGEBOX;
 		TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 		TransChatMessage.dwIP = 0;
@@ -6256,7 +6258,7 @@ int STG_AREA::OpenNpc( smTRNAS_PLAYERINFO *lpTransPlayerInfo )
 
 			//보조 NPC 이름 ( 외국버전 ) 있는경우 보조 이름으로 적용
 			if ( lpChar->smMonsterInfo.szName[0] ) {
-				lstrcpy( lpChar->smCharInfo.szName , lpChar->smMonsterInfo.szName );
+				Priston::Text::Copy( lpChar->smCharInfo.szName , lpChar->smMonsterInfo.szName );
 				lpChar->smMonsterInfo.szName[0] = 0;
 			}
 			srLinkNpcItem( lpChar );
@@ -6460,16 +6462,16 @@ int STG_AREA::SendStgItem( rsPLAYINFO *lpPlayInfo )
 				dwCode = dwCode&sinITEM_MASK2;
 
 				if ( StgItems[cnt].Item.ItemInfo.PotionCount>1 && (dwCode&sinITEM_MASK1)==(sinPM1&sinITEM_MASK1) ) {
-					wsprintf( TransItems.Items[scnt].szName , "%sx%d" , StgItems[cnt].Item.ItemInfo.ItemName , StgItems[cnt].Item.ItemInfo.PotionCount );
+					std::snprintf( TransItems.Items[scnt].szName , Priston::Text::Capacity(TransItems.Items[scnt].szName), "%sx%d" , StgItems[cnt].Item.ItemInfo.ItemName , StgItems[cnt].Item.ItemInfo.PotionCount );
 				}
 				else 
-					lstrcpy( TransItems.Items[scnt].szName , StgItems[cnt].Item.ItemInfo.ItemName );
+					Priston::Text::Copy( TransItems.Items[scnt].szName , StgItems[cnt].Item.ItemInfo.ItemName );
 
 				//복주머니 검사
 				if ( dwCode==sinPZ1 || dwCode==sinPZ2 ) {
 					if ( StgItems[cnt].Item.ItemInfo.PotionCount<2 ) {
 						TransItems.Items[scnt].ItemCode = sinPZ1|sin00;
-						lstrcpy( TransItems.Items[scnt].szName , srItem_BB );
+						Priston::Text::Copy( TransItems.Items[scnt].szName , srItem_BB );
 					}
 				}
 
@@ -6506,16 +6508,16 @@ int STG_AREA::SendStgItem( rsPLAYINFO *lpPlayInfo )
 				dwCode = dwCode&sinITEM_MASK2;
 
 				if ( StgItems[cnt].Item.ItemInfo.PotionCount>1 && (dwCode&sinITEM_MASK1)==(sinPM1&sinITEM_MASK1) ) {
-					wsprintf( TransItems.Items[scnt].szName , "%sx%d" , StgItems[cnt].Item.ItemInfo.ItemName , StgItems[cnt].Item.ItemInfo.PotionCount );
+					std::snprintf( TransItems.Items[scnt].szName , Priston::Text::Capacity(TransItems.Items[scnt].szName), "%sx%d" , StgItems[cnt].Item.ItemInfo.ItemName , StgItems[cnt].Item.ItemInfo.PotionCount );
 				}
 				else
-					lstrcpy( TransItems.Items[scnt].szName , StgItems[cnt].Item.ItemInfo.ItemName );
+					Priston::Text::Copy( TransItems.Items[scnt].szName , StgItems[cnt].Item.ItemInfo.ItemName );
 
 				//복주머니 검사
 				if ( dwCode==sinPZ1 || dwCode==sinPZ2 ) {
 					if ( StgItems[cnt].Item.ItemInfo.PotionCount<2 ) {
 						TransItems.Items[scnt].ItemCode = sinPZ1|sin00;
-						lstrcpy( TransItems.Items[scnt].szName , srItem_BB );
+						Priston::Text::Copy( TransItems.Items[scnt].szName , srItem_BB );
 					}
 				}
 
@@ -6558,17 +6560,17 @@ int STG_AREA::SendStgItem( rsPLAYINFO *lpPlayInfo , STG_ITEMS *lpStgItem )
 	dwCode = dwCode&sinITEM_MASK2;
 
 	if ( lpStgItem->Item.ItemInfo.PotionCount>1 && (dwCode&sinITEM_MASK1)==(sinPM1&sinITEM_MASK1) ) {
-		wsprintf( TransItems.Items[0].szName , "%sx%d" , lpStgItem->Item.ItemInfo.ItemName , lpStgItem->Item.ItemInfo.PotionCount );
+		std::snprintf( TransItems.Items[0].szName , Priston::Text::Capacity(TransItems.Items[0].szName), "%sx%d" , lpStgItem->Item.ItemInfo.ItemName , lpStgItem->Item.ItemInfo.PotionCount );
 	}
 	else
-		lstrcpy( TransItems.Items[0].szName , lpStgItem->Item.ItemInfo.ItemName );
+		Priston::Text::Copy( TransItems.Items[0].szName , lpStgItem->Item.ItemInfo.ItemName );
 
 
 	//복주머니 검사
 	if ( dwCode==sinPZ1 || dwCode==sinPZ2 ) {
 		if ( lpStgItem->Item.ItemInfo.PotionCount<2 ) {
 			TransItems.Items[0].ItemCode = sinPZ1|sin00;
-			lstrcpy( TransItems.Items[0].szName , srItem_BB );
+			Priston::Text::Copy( TransItems.Items[0].szName , srItem_BB );
 		}
 	}
 
@@ -6605,16 +6607,16 @@ int STG_AREA::SendStgItemToNearUsers( STG_ITEMS *lpStgItem )
 		dwCode = dwCode&sinITEM_MASK2;
 
 		if ( lpStgItem->Item.ItemInfo.PotionCount>1 && (dwCode&sinITEM_MASK1)==(sinPM1&sinITEM_MASK1) ) {
-			wsprintf( TransItems.Items[0].szName , "%sx%d" , lpStgItem->Item.ItemInfo.ItemName , lpStgItem->Item.ItemInfo.PotionCount );
+			std::snprintf( TransItems.Items[0].szName , Priston::Text::Capacity(TransItems.Items[0].szName), "%sx%d" , lpStgItem->Item.ItemInfo.ItemName , lpStgItem->Item.ItemInfo.PotionCount );
 		}
 		else
-			lstrcpy( TransItems.Items[0].szName , lpStgItem->Item.ItemInfo.ItemName );
+			Priston::Text::Copy( TransItems.Items[0].szName , lpStgItem->Item.ItemInfo.ItemName );
 
 		//복주머니 검사
 		if ( dwCode==sinPZ1 || dwCode==sinPZ2 ) {
 			if ( lpStgItem->Item.ItemInfo.PotionCount<2 ) {
 				TransItems.Items[0].ItemCode = sinPZ1|sin00;
-				lstrcpy( TransItems.Items[0].szName , srItem_BB );
+				Priston::Text::Copy( TransItems.Items[0].szName , srItem_BB );
 			}
 		}
 
@@ -6661,16 +6663,16 @@ int STG_AREA::SendStgItemToPartyUsers( rsPLAYINFO *lpPlayInfo , STG_ITEMS *lpStg
 		dwCode = dwCode&sinITEM_MASK2;
 
 		if ( lpStgItem->Item.ItemInfo.PotionCount>1 && (dwCode&sinITEM_MASK1)==(sinPM1&sinITEM_MASK1) ) {
-			wsprintf( TransItems.Items[0].szName , "%sx%d" , lpStgItem->Item.ItemInfo.ItemName , lpStgItem->Item.ItemInfo.PotionCount );
+			std::snprintf( TransItems.Items[0].szName , Priston::Text::Capacity(TransItems.Items[0].szName), "%sx%d" , lpStgItem->Item.ItemInfo.ItemName , lpStgItem->Item.ItemInfo.PotionCount );
 		}
 		else
-			lstrcpy( TransItems.Items[0].szName , lpStgItem->Item.ItemInfo.ItemName );
+			Priston::Text::Copy( TransItems.Items[0].szName , lpStgItem->Item.ItemInfo.ItemName );
 
 		//복주머니 검사
 		if ( dwCode==sinPZ1 || dwCode==sinPZ2 ) {
 			if ( lpStgItem->Item.ItemInfo.PotionCount<2 ) {
 				TransItems.Items[0].ItemCode = sinPZ1|sin00;
-				lstrcpy( TransItems.Items[0].szName , srItem_BB );
+				Priston::Text::Copy( TransItems.Items[0].szName , srItem_BB );
 			}
 		}
 
@@ -6751,7 +6753,7 @@ int STG_AREA::SendStartPos( rsPLAYINFO *lpPlayInfo )
 					TransItems.Items[scnt].StgArea = (int)( this-StageArea );
 
 					//lstrcpy( TransItems.Items[scnt].szName , "위험! 몬스터 출현지점" );
-					lstrcpy( TransItems.Items[scnt].szName , szMonsterFlagMsg );
+					Priston::Text::Copy( TransItems.Items[scnt].szName , szMonsterFlagMsg );
 					scnt++;
 				}
 			}
@@ -9996,7 +9998,7 @@ int rsGetExp_GameTime( rsPLAYINFO *lpPlayInfo )
 					if ( gTime>(5*60-5) && gTimeChk!=gTime ) {			//5시간이 됐다~
 
 						TRANS_CHATMESSAGE	TransChatMessage;
-						wsprintf( TransChatMessage.szMessage , srMsg_Bl_01 , (5*60)-gTime ); 
+						std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), srMsg_Bl_01 , (5*60)-gTime ); 
 						TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 						TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 						TransChatMessage.dwIP = 3;
@@ -10059,7 +10061,7 @@ int rsGetExp_GameTime( rsPLAYINFO *lpPlayInfo )
 				( rsPlayInfo[cnt].dwHopeDisconnectTime && rsPlayInfo[cnt].dwHopeDisconnectTime<dwPlayServTime ) ) {
 
 				if ( rsPlayInfo[cnt].lpsmSock ) {
-					wsprintf( szTempBuff , "ID( %s ) Name( %s ) IP( %s ) TimeOut Message\r\n" , 
+					std::snprintf( szTempBuff , Priston::Text::Capacity(szTempBuff), "ID( %s ) Name( %s ) IP( %s ) TimeOut Message\r\n" , 
 						rsPlayInfo[cnt].szID , rsPlayInfo[cnt].szName , rsPlayInfo[cnt].lpsmSock->szIPAddr );
 					Record_TempLogFile( szTempBuff );
 				}
@@ -10071,7 +10073,7 @@ int rsGetExp_GameTime( rsPLAYINFO *lpPlayInfo )
 		if ( smWSock[cnt].sock && smWSock[cnt].dwLastRecvTime && 
 			(smWSock[cnt].dwLastRecvTime+1000*60*8)<dwPlayServTime ) {
 
-			wsprintf( szTempBuff , "Socket IP( %s ) TimeOut Message\r\n" , smWSock[cnt].szIPAddr );
+			std::snprintf( szTempBuff , Priston::Text::Capacity(szTempBuff), "Socket IP( %s ) TimeOut Message\r\n" , smWSock[cnt].szIPAddr );
 			Record_TempLogFile( szTempBuff );
 
 			DisconnectUser( &smWSock[cnt] );
@@ -10178,8 +10180,8 @@ int srDisplayBillingTime( rsPLAYINFO *lpPlayInfo , int Add_BillingTime )
 
 
 
-			if(hm!=0)	wsprintf( TransChatMessage.szMessage ,srMsg_Bl_100, lpBuff,h,hm,m,d,y, szBuff );
-			else		wsprintf( TransChatMessage.szMessage ,srMsg_Bl_1001, lpBuff,h,hm,m,d,y, szBuff );
+			if(hm!=0)	std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage),srMsg_Bl_100, lpBuff,h,hm,m,d,y, szBuff );
+			else		std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage),srMsg_Bl_1001, lpBuff,h,hm,m,d,y, szBuff );
 
 //중국
 
@@ -10197,7 +10199,7 @@ int srDisplayBillingTime( rsPLAYINFO *lpPlayInfo , int Add_BillingTime )
 	if ( lpPlayInfo->dwPeriodTime ) {
 		//정량제
 		if ( Add_BillingTime ) {
-			wsprintf( szBuff , srMsg_BI_04 , Add_BillingTime/(60*60));
+			std::snprintf( szBuff , Priston::Text::Capacity(szBuff), srMsg_BI_04 , Add_BillingTime/(60*60));
 		}
 
 		if ( lpPlayInfo->dwPeriodTime>(DWORD)tServerTime )
@@ -10216,10 +10218,10 @@ int srDisplayBillingTime( rsPLAYINFO *lpPlayInfo , int Add_BillingTime )
 		m = Time%60;
 
 		if ( h>0 ) {
-			wsprintf( TransChatMessage.szMessage ,srMsg_Bl_101, lpBuff,h , m , szBuff );
+			std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage),srMsg_Bl_101, lpBuff,h , m , szBuff );
 		}
 		else {
-			wsprintf( TransChatMessage.szMessage ,srMsg_Bl_102, lpBuff,m ,szBuff );
+			std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage),srMsg_Bl_102, lpBuff,m ,szBuff );
 		}
 
 		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
@@ -10306,7 +10308,7 @@ int  srBillingMain()
 
 				if ( Time<6*60 && Time>0 ) {
 					if ( Time<5*60 ) {
-						wsprintf( TransChatMessage.szMessage , srMsg_Bl_01 , Time/60 ); 
+						std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), srMsg_Bl_01 , Time/60 ); 
 						TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 						TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 						TransChatMessage.dwIP = 3;
@@ -10330,7 +10332,7 @@ int  srBillingMain()
 				if ( Time<6*60 && Time>0 ) {
 					if ( Time<5*60 ) {
 						//5분전 부터 종료 예고 메세지 보내기
-						wsprintf( TransChatMessage.szMessage , srMsg_Bl_01 , Time/60 ); 
+						std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), srMsg_Bl_01 , Time/60 ); 
 						TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 						TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 						TransChatMessage.dwIP = 3;
@@ -11157,7 +11159,7 @@ int	rsSendServerNoticeToUser( rsPLAYINFO *lpPlayInfo )
 {
 	TRANS_CHATMESSAGE	TransChatMessage;
 
-	wsprintf( TransChatMessage.szMessage , srMsg_011 , rsNoticeMessage.szMessage ); 
+	std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), srMsg_011 , rsNoticeMessage.szMessage ); 
 	TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 	TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 	TransChatMessage.dwIP = 3;
@@ -11174,7 +11176,7 @@ int	rsSendServerNoticeToUser( rsPLAYINFO *lpPlayInfo )
 //공지사항을 설정한다
 int	rsSetNoticeMessage( char *szMessage )
 {
-	lstrcpy( rsNoticeMessage.szMessage , szMessage );
+	Priston::Text::Copy( rsNoticeMessage.szMessage , szMessage );
 	rsNoticeMessage.Counter++;
 
 	return rsNoticeMessage.Counter;
@@ -11920,7 +11922,7 @@ int SendChatMessage()
 			tChatBuff.dwIP = lpChatBuff->dwIP;
 			tChatBuff.size = len;
 			memcpy( TransTemp , &tChatBuff , sizeof( TRANS_CHATBUFF ) );
-			lstrcpy( TransTemp+sizeof( TRANS_CHATBUFF ), lpChatBuff->szMessage );
+			Priston::Text::CopyBounded( TransTemp+sizeof( TRANS_CHATBUFF ), sizeof( TransTemp )-sizeof( TRANS_CHATBUFF ), lpChatBuff->szMessage );
 			if ( lpPlayInfo->lpsmSock->Send( TransTemp , len , TRUE )==TRUE ) {
 				lpPlayInfo->ChatBuffCnt++;
 			}
@@ -12141,7 +12143,7 @@ int SendOpenGiftExpress( rsPLAYINFO *lpPlayInfo , DWORD	dwItemCode , DWORD dwPas
 	if ( lpPlayInfo->PostPassFailCount>=5 ) {
 		//아이템 배달 비밀번호 연속 5회 이상 틀린 경우 작동 중지
 
-		lstrcpy( TransChatMessage.szMessage , srMsg_301 );
+		Priston::Text::Copy( TransChatMessage.szMessage , srMsg_301 );
 		TransChatMessage.code = smTRANSCODE_MESSAGEBOX;
 		TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 		TransChatMessage.dwIP = 0;
@@ -12188,7 +12190,7 @@ int SendOpenGiftExpress( rsPLAYINFO *lpPlayInfo , DWORD	dwItemCode , DWORD dwPas
 					cnt = lpPlayInfo->lpPostBoxItem->ItemCounter;
 					lpPlayInfo->PostPassFailCount ++;
 
-					lstrcpy( TransChatMessage.szMessage , srMsg_300 );
+					Priston::Text::Copy( TransChatMessage.szMessage , srMsg_300 );
 					TransChatMessage.code = smTRANSCODE_MESSAGEBOX;
 					TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 					TransChatMessage.dwIP = 0;
@@ -12269,8 +12271,8 @@ int SendOpenGiftExpress( rsPLAYINFO *lpPlayInfo , DWORD	dwItemCode , DWORD dwPas
 			if ( lpPlayInfo->lpPostBoxItem->PostItem[cnt].dwItemCode==(sinGG1|sin01) ||
 				lpPlayInfo->lpPostBoxItem->PostItem[cnt].dwItemCode==(sinGG1|sin02) ) {
 
-					lstrcpy( lpTransPostItem->szItemName , lpPlayInfo->lpPostBoxItem->PostItem[cnt].szItemCode );	//아이템 이름
-					lstrcpy( lpTransPostItem->szDoc , lpPlayInfo->lpPostBoxItem->PostItem[cnt].szDoc  );			//설명
+					Priston::Text::Copy( lpTransPostItem->szItemName , lpPlayInfo->lpPostBoxItem->PostItem[cnt].szItemCode );	//아이템 이름
+					Priston::Text::Copy( lpTransPostItem->szDoc , lpPlayInfo->lpPostBoxItem->PostItem[cnt].szDoc  );			//설명
 
 					lpTransPostItem->dwItemCode = lpPlayInfo->lpPostBoxItem->PostItem[cnt].dwItemCode;
 					lpTransPostItem->dwItemJobCode = lpPlayInfo->lpPostBoxItem->PostItem[cnt].dwJobCode;
@@ -12286,8 +12288,8 @@ int SendOpenGiftExpress( rsPLAYINFO *lpPlayInfo , DWORD	dwItemCode , DWORD dwPas
 			else {
 				//대기중인 다음 아이템 이름 찾기
 				if ( sDEF_ITEMINFO *lpDefItem = FindDefaultItem( lpPlayInfo->lpPostBoxItem->PostItem[cnt].dwItemCode ) ) {
-						lstrcpy( lpTransPostItem->szItemName , lpDefItem->Item.ItemName );				//아이템 이름
-						lstrcpy( lpTransPostItem->szDoc , lpPlayInfo->lpPostBoxItem->PostItem[cnt].szDoc  );	//설명
+						Priston::Text::Copy( lpTransPostItem->szItemName , lpDefItem->Item.ItemName );				//아이템 이름
+						Priston::Text::Copy( lpTransPostItem->szDoc , lpPlayInfo->lpPostBoxItem->PostItem[cnt].szDoc  );	//설명
 
 						lpTransPostItem->dwItemCode = lpPlayInfo->lpPostBoxItem->PostItem[cnt].dwItemCode;
 						lpTransPostItem->dwItemJobCode = lpPlayInfo->lpPostBoxItem->PostItem[cnt].dwJobCode;
@@ -13591,7 +13593,7 @@ int ManufactureItemInfo( rsPLAYINFO *lpPlayInfo )
 			for ( const int index : DefaultItemsWithCode( CreateItemCode[i] ) )
 			{
 				Item_Recv.ItemCode[num] = DefaultItems[index].Item.CODE;
-				lstrcpy( Item_Recv.ItemName[num], DefaultItems[index].Item.ItemName );//pluto 해외
+				Priston::Text::Copy( Item_Recv.ItemName[num], DefaultItems[index].Item.ItemName );//pluto 해외
 				Item_Recv.Weight[num] = DefaultItems[index].Item.Weight;
 				Item_Recv.Price[num] = DefaultItems[index].Item.Price;
 				num++;
@@ -14140,7 +14142,7 @@ int rsRecvWingItem( rsPLAYINFO *lpPlayInfo , sCRAFTITEM_SERVER *pCraftItem_Serve
 #ifdef	_TEST_SERVER
 					if ( lpPlayInfo->AdminMode ) {
 						TRANS_CHATMESSAGE	TransChatMessage;
-						wsprintf( TransChatMessage.szMessage, "오늘 발생할수 있는 아이템수를 초과했습니다(%d/%d)",
+						std::snprintf( TransChatMessage.szMessage, Priston::Text::Capacity(TransChatMessage.szMessage), "오늘 발생할수 있는 아이템수를 초과했습니다(%d/%d)",
 							lpDefItem->sGenDay[1] , lpDefItem->sGenDay[0] );
 
 						TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
@@ -14242,7 +14244,7 @@ int rsRecvMakeLinkCore( rsPLAYINFO *lpPlayInfo , TRANS_ITEMINFO *lpTransItemInfo
 	len2 = lstrlen( lpPlayInfo->szName );
 	if ( (len+len2)>32 ) return FALSE;		//이름이 너무 길다 실패
 
-	lstrcpy( lpTransItemInfo->Item.ItemName+len , lpPlayInfo->szName );
+	Priston::Text::CopyBounded( lpTransItemInfo->Item.ItemName+len , sizeof( lpTransItemInfo->Item.ItemName )-len , lpPlayInfo->szName );
 
 	ReformItem( &lpTransItemInfo->Item );
 
@@ -14280,7 +14282,7 @@ int rsRecvUseLinkCore( rsPLAYINFO *lpPlayInfo , TRANS_ITEMINFO *lpTransItemInfo 
 		rsCheckHardCoreEventArea( lpPlayInfo2->Position.x,lpPlayInfo2->Position.y,lpPlayInfo2->Position.z )==TRUE ||
 		lpPlayInfo->Position.Area==QUEST_ARENA_FIELD || lpPlayInfo2->Position.Area==rsCASTLE_FIELD ) {
 
-		lstrcpy( TransChatMessage.szMessage , szNotLinkCore );
+		Priston::Text::Copy( TransChatMessage.szMessage , szNotLinkCore );
 		TransChatMessage.code = smTRANSCODE_MESSAGEBOX;
 		TransChatMessage.dwIP = 0;
 		TransChatMessage.dwObjectSerial = 0;
@@ -14291,7 +14293,7 @@ int rsRecvUseLinkCore( rsPLAYINFO *lpPlayInfo , TRANS_ITEMINFO *lpTransItemInfo 
 	}
 
 	if ( lpPlayInfo2->dwClanCode!=lpPlayInfo->dwClanCode ) {
-		lstrcpy( TransChatMessage.szMessage , szNotLinkCore2 );
+		Priston::Text::Copy( TransChatMessage.szMessage , szNotLinkCore2 );
 		TransChatMessage.code = smTRANSCODE_MESSAGEBOX;
 		TransChatMessage.dwIP = 0;
 		TransChatMessage.dwObjectSerial = 0;
@@ -14309,7 +14311,7 @@ int rsRecvUseLinkCore( rsPLAYINFO *lpPlayInfo , TRANS_ITEMINFO *lpTransItemInfo 
 			if ( lpPlayInfo->smCharInfo.Level<FieldLimitLevel_Table[lpStgArea->lpField->FieldCode] ||
 				lpStgArea->lpField->FieldCode==QUEST_ARENA_FIELD ) {
 				//레벨 제한 필드
-				lstrcpy( TransChatMessage.szMessage , szNotLinkCore3 );
+				Priston::Text::Copy( TransChatMessage.szMessage , szNotLinkCore3 );
 				TransChatMessage.code = smTRANSCODE_MESSAGEBOX;
 				TransChatMessage.dwIP = 0;
 				TransChatMessage.dwObjectSerial = 0;
@@ -15017,7 +15019,7 @@ int	rsCheckItemCode( rsPLAYINFO *lpPlayInfo , sITEMINFO *lpItem )
 	FILE	*fp;
 
 	CreateDirectory( szErrorItemDir, NULL ); 
-	wsprintf( szBuff , "%s\\%s(%d).itm" , szErrorItemDir , lpPlayInfo->smCharInfo.szName , lpItem->ItemHeader.dwChkSum );
+	std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "%s\\%s(%d).itm" , szErrorItemDir , lpPlayInfo->smCharInfo.szName , lpItem->ItemHeader.dwChkSum );
 	fp = fopen( szBuff , "wb" );
 	if ( fp ) {
 		fwrite( lpItem , sizeof( sITEMINFO ) , 1, fp );
@@ -17573,7 +17575,7 @@ int rsSendNetLog( rsPLAYINFO *lpPlayInfo )
 {
 	TRANS_CHATMESSAGE	TransChatMessage;
 
-		wsprintf( TransChatMessage.szMessage , 
+		std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), 
 			"> Rcv(%d) Snd(%d) ScoopRcv(%d) ScoopFail(%d) SndFail(%d) RcvFail(%d)" ,
 			lpPlayInfo->lpsmSock->RecvPacketCount,
 			lpPlayInfo->lpsmSock->SendPacketCount,
@@ -17637,18 +17639,18 @@ int InitAdminCommand()
 	int cnt;
 
 	//기본 설정
-	lstrcpy( szAdminChar , szAdminMaster );
+	Priston::Text::Copy( szAdminChar , szAdminMaster );
 	for(cnt=0;cnt<3;cnt++) {
-		lstrcpy( szAdminMessage[cnt] , szAdminMsg[cnt] );
+		Priston::Text::Copy( szAdminMessage[cnt] , szAdminMsg[cnt] );
 	}
 
 	for(cnt=0;cnt<3;cnt++) {
 		if ( rsServerConfig.szAdminPassword[cnt][0] )
-			lstrcpy( szAdminMessage[cnt] , rsServerConfig.szAdminPassword[cnt] );
+			Priston::Text::Copy( szAdminMessage[cnt] , rsServerConfig.szAdminPassword[cnt] );
 	}
 
 	if ( rsServerConfig.szAdminName[0] )
-		lstrcpy( szAdminChar , rsServerConfig.szAdminName );
+		Priston::Text::Copy( szAdminChar , rsServerConfig.szAdminName );
 
 	return TRUE;
 }
@@ -17676,7 +17678,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	//bosstime para players
 	len = rsCompString("/bosstime", szChatCommand);
 	if (len) {
-		wsprintf(TransChatMessage.szMessage, "Boss Time: XX:%02d", OpenBossTimeMin);
+		std::snprintf(TransChatMessage.szMessage, Priston::Text::Capacity(TransChatMessage.szMessage), "Boss Time: XX:%02d", OpenBossTimeMin);
 		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 		TransChatMessage.size = 32 + lstrlen(TransChatMessage.szMessage);
 		TransChatMessage.dwIP = 0;
@@ -17701,13 +17703,13 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 
 		#ifdef USE_NEW_FEATURES
 		//global trade chat
-		wsprintf(TransChatMessage.szMessage, "%s: %s", lpPlayInfo->smCharInfo.szName, szChatCommand + len);
+		std::snprintf(TransChatMessage.szMessage, Priston::Text::Capacity(TransChatMessage.szMessage), "%s: %s", lpPlayInfo->smCharInfo.szName, szChatCommand + len);
 		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 		TransChatMessage.size = 32 + lstrlen(TransChatMessage.szMessage);
 		TransChatMessage.dwIP = 6;
 		TransChatMessage.dwObjectSerial = 0;
 		#else
-		wsprintf(lpPlayInfo->szChatMessage, "%s : %s", lpPlayInfo->smCharInfo.szName, szChatCommand + len);
+		std::snprintf(lpPlayInfo->szChatMessage, Priston::Text::Capacity(lpPlayInfo->szChatMessage), "%s : %s", lpPlayInfo->smCharInfo.szName, szChatCommand + len);
 		#endif
 		for(cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1)) {
 			if (rsPlayInfo[cnt].lpsmSock) {
@@ -17740,7 +17742,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 			smTransCharCommand.WParam  = lpPlayInfo->dwObjectSerial;
 			smTransCharCommand.LParam  = 0;
 			smTransCharCommand.SParam  = 0;
-			lstrcpy( smTransCharCommand.szName , lpPlayInfo->smCharInfo.szName );
+			Priston::Text::Copy( smTransCharCommand.szName , lpPlayInfo->smCharInfo.szName );
 
 			if ( lpPlayInfo->lpPartyMaster ) 
 				Level1 = lpPlayInfo->lpPartyMaster->PartyLevelAverage;
@@ -17759,7 +17761,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 					if ( lpPlayInfo->dwPartyInfo==PARTY_STATE_MEMBER ) {
 						//wsprintf( TransChatMessage.szMessage , "동료장인 %s님께 %s님의 가입을 추천했습니다" , 
 						if ( lpPlayInfo->lpPartyMaster ) {
-							wsprintf( TransChatMessage.szMessage , srMsg_001 , 
+							std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), srMsg_001 , 
 								lpPlayInfo->lpPartyMaster->smCharInfo.szName , lpPlayInfo2->smCharInfo.szName);
 							smTransCharCommand.WParam  = lpPlayInfo2->dwObjectSerial;
 							if ( lpPlayInfo->lpPartyMaster->lpsmSock ) {
@@ -17770,7 +17772,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 					}
 					else {
 						//wsprintf( TransChatMessage.szMessage , "%s님께 동료 신청을 했습니다" , lpPlayInfo2->smCharInfo.szName );
-						wsprintf( TransChatMessage.szMessage , srMsg_002 , lpPlayInfo2->smCharInfo.szName );
+						std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), srMsg_002 , lpPlayInfo2->smCharInfo.szName );
 						lpPlayInfo2->dwPartyInviteSerial = lpPlayInfo->dwObjectSerial;
 						lpPlayInfo2->lpsmSock->Send( (char *)&smTransCharCommand , smTransCharCommand.size , TRUE );
 					}
@@ -17779,16 +17781,16 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 					if ( lpPlayInfo->dwPartyInfo && lpPlayInfo2->dwPartyInfo ) {
 						if ( lpPlayInfo->lpPartyMaster==lpPlayInfo2->lpPartyMaster ) {
 							//wsprintf( TransChatMessage.szMessage , "%s님은 동료입니다" , lpPlayInfo2->smCharInfo.szName );
-							wsprintf( TransChatMessage.szMessage ,srMsg_003 , lpPlayInfo2->smCharInfo.szName );
+							std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage),srMsg_003 , lpPlayInfo2->smCharInfo.szName );
 						}
 						else {
 							//wsprintf( TransChatMessage.szMessage , "%s님은 현재 다른 동료에 가입되어 있습니다" , lpPlayInfo2->smCharInfo.szName );
-							wsprintf( TransChatMessage.szMessage , srMsg_004 , lpPlayInfo2->smCharInfo.szName );
+							std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), srMsg_004 , lpPlayInfo2->smCharInfo.szName );
 						}
 					}
 					else {
 						//wsprintf( TransChatMessage.szMessage , "%s님은 현재 다른 동료에 가입되어 있습니다" , lpPlayInfo2->smCharInfo.szName );
-						wsprintf( TransChatMessage.szMessage , srMsg_005 , lpPlayInfo2->smCharInfo.szName );
+						std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), srMsg_005 , lpPlayInfo2->smCharInfo.szName );
 /*
 					//파티장에게 보냄 ( 신청받은 사람이 파티원일 경우 )
 					wsprintf( TransChatMessage.szMessage , "%s님의 동료대장인 %s 님께 동료 가입신청을 했습니다" , 
@@ -17800,7 +17802,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 			}
 			else {
 				//wsprintf( TransChatMessage.szMessage , "레벨차이가 많아서 동료신청을 할수 없습니다" , lpPlayInfo2->smCharInfo.szName );
-				wsprintf( TransChatMessage.szMessage , srMsg_006 , lpPlayInfo2->smCharInfo.szName );
+				std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), srMsg_006 , lpPlayInfo2->smCharInfo.szName );
 			}
 
 			TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
@@ -17825,7 +17827,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 				if ( lstrcmp(szAdminMessage[cnt],szCmdBuff)==0 ) {
 					lpPlayInfo->AdminMode = cnt+2;
 
-					wsprintf( TransChatMessage.szMessage , "From> %s: %s" , szAdminChar , szAdminSucess[cnt] ); 
+					std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), "From> %s: %s" , szAdminChar , szAdminSucess[cnt] ); 
 					TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 					TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 					TransChatMessage.dwIP = 1;
@@ -17841,7 +17843,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 			if ( lpPlayInfo->AdminMode>=4 && lstrcmp(szAdminSpecial,szCmdBuff)==0 ) {
 				lpPlayInfo->AdminMode = 10;
 
-				wsprintf( TransChatMessage.szMessage , "From> %s: %s" , szAdminChar , szAdminSpecialSucess ); 
+				std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), "From> %s: %s" , szAdminChar , szAdminSpecialSucess ); 
 				TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 				TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 				TransChatMessage.dwIP = 1;
@@ -17867,7 +17869,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 
 			if ( lpPlayInfo2->WhisperMode ) {
 				//귓말 거부 상태
-				lstrcpy( TransChatMessage.szMessage , srMsg_034 );
+				Priston::Text::Copy( TransChatMessage.szMessage , srMsg_034 );
 				TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 				TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 				TransChatMessage.dwIP = 0;
@@ -17879,7 +17881,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 
 			rsGetWord( szTempBuff , lpBuff );	//ID 읽어옴
 			if ( szTempBuff[0] ) {
-				wsprintf( TransChatMessage.szMessage , "To> %s: %s" , szCmdBuff , lpBuff ); 
+				std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), "To> %s: %s" , szCmdBuff , lpBuff ); 
 				TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 				TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 				TransChatMessage.dwIP = 1;
@@ -17887,7 +17889,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 				lpPlayInfo->lpsmSock->Send( (char *)&TransChatMessage , TransChatMessage.size , TRUE );
 
 				if ( lpPlayInfo2->lpsmSock ) {
-					wsprintf( TransChatMessage.szMessage , "From> %s: %s" , lpPlayInfo->smCharInfo.szName , lpBuff ); 
+					std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), "From> %s: %s" , lpPlayInfo->smCharInfo.szName , lpBuff ); 
 					TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 					TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 					TransChatMessage.dwIP = 1;
@@ -17897,7 +17899,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 			}
 			else {
 				//wsprintf( TransChatMessage.szMessage , "%s 님은 현재 접속중입니다" , szCmdBuff );
-				wsprintf( TransChatMessage.szMessage , srMsg_007 , szCmdBuff );
+				std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), srMsg_007 , szCmdBuff );
 				TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 				TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 				TransChatMessage.dwIP = 0;
@@ -17908,7 +17910,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 		else {
 			if ( szCmdBuff[0] ) {
 				//wsprintf( TransChatMessage.szMessage , "%s 님은 현재 접속중이 아니거나 찾을수 없습니다" , szCmdBuff );
-				wsprintf( TransChatMessage.szMessage , srMsg_008 , szCmdBuff );
+				std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), srMsg_008 , szCmdBuff );
 				TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 				TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 				TransChatMessage.dwIP = 0;
@@ -17959,7 +17961,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 			if( lpStgArea->lpField->LimitLevel > lpPlayInfo->smCharInfo.Level )
 			{
 				if ( szCmdBuff[0] ) {
-					wsprintf( TransChatMessage.szMessage , "Your love is too far away to reach" );
+					std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), "Your love is too far away to reach" );
 					//wsprintf( TransChatMessage.szMessage , srMsg_008 , szCmdBuff );
 					TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 					TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
@@ -17993,7 +17995,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 				return TRUE;
 			}
 
-			wsprintf( TransChatMessage.szMessage , "%s" , szCmdBuff ); 
+			std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), "%s" , szCmdBuff ); 
 			TransChatMessage.code = smTRANSCODE_COUPLERING;
 			TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 			TransChatMessage.dwIP = 1;
@@ -18016,7 +18018,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 		{
 			if ( szCmdBuff[0] ) {
 				//wsprintf( TransChatMessage.szMessage , "%s 님은 현재 접속중이 아니거나 찾을수 없습니다" , szCmdBuff );
-				wsprintf( TransChatMessage.szMessage , srMsg_008 , szCmdBuff );
+				std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), srMsg_008 , szCmdBuff );
 				TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 				TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 				TransChatMessage.dwIP = 0;
@@ -18041,7 +18043,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 		lpPlayInfo->WhisperMode = TRUE;
 
 		//귓말 거부 상태
-		lstrcpy( TransChatMessage.szMessage , srMsg_035 );
+		Priston::Text::Copy( TransChatMessage.szMessage , srMsg_035 );
 		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 		TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 		TransChatMessage.dwIP = 0;
@@ -18062,7 +18064,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 		lpPlayInfo->WhisperMode = FALSE;
 
 		//귓말 허용 상태
-		lstrcpy( TransChatMessage.szMessage , srMsg_036 );
+		Priston::Text::Copy( TransChatMessage.szMessage , srMsg_036 );
 		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 		TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 		TransChatMessage.dwIP = 0;
@@ -18085,7 +18087,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 					break;
 				}
 			}
-			wsprintf( TransChatMessage.szMessage , "%s> %s" , lpPlayInfo->smCharInfo.szName , szChatCommand+len ); 
+			std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), "%s> %s" , lpPlayInfo->smCharInfo.szName , szChatCommand+len ); 
 			TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 			TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 			TransChatMessage.dwIP = 5;
@@ -18143,7 +18145,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 		SYSTEMTIME	st;
 		GetLocalTime( &st );
 
-		wsprintf( TransChatMessage.szMessage , "TIME [%d]> %d/%d/%d ( %d:%d:%d )", 
+		std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), "TIME [%d]> %d/%d/%d ( %d:%d:%d )", 
 			rsServerConfig.ServerCode ,
 			st.wYear , st.wMonth , st.wDay ,
 			st.wHour , st.wMinute , st.wSecond );
@@ -18159,7 +18161,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	//보스출현 분 표시
 	len = rsCompString( "/get_bosstime" , szChatCommand );
 	if ( len ) {
-		wsprintf( TransChatMessage.szMessage , "%d> Boss Time ( %d min.)", rsServerConfig.ServerCode , OpenBossTimeMin );
+		std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), "%d> Boss Time ( %d min.)", rsServerConfig.ServerCode , OpenBossTimeMin );
 		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 		TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 		TransChatMessage.dwIP = 0;
@@ -18172,7 +18174,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	len = rsCompString( "/get_forceorb" , szChatCommand );
 	if ( len && lpPlayInfo->dwForceOrb_Time && lpPlayInfo->dwForceOrb_Time>dwPlayServTime ) {
 
-		wsprintf( TransChatMessage.szMessage , "%d> Force Orb - [%d] ( %d sec )( %d dmg )", rsServerConfig.ServerCode , 
+		std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), "%d> Force Orb - [%d] ( %d sec )( %d dmg )", rsServerConfig.ServerCode , 
 			lpPlayInfo->dwForceOrb_Code , (lpPlayInfo->dwForceOrb_Time-dwPlayServTime)/1000 , lpPlayInfo->dwForceOrb_Damage  );
 
 		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
@@ -18187,7 +18189,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	len = rsCompString( "/get_primitem" , szChatCommand );
 	if ( len && ( lpPlayInfo->dwTime_PrimeItem_ExpUp || lpPlayInfo->dwTime_PrimeItem_X2 ) ) {
 
-		wsprintf( TransChatMessage.szMessage , "%d> Prime Item - Package[%d] DropItem( %d min ) ExpUp( %d min )", rsServerConfig.ServerCode , 
+		std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), "%d> Prime Item - Package[%d] DropItem( %d min ) ExpUp( %d min )", rsServerConfig.ServerCode , 
 			lpPlayInfo->dwPrimeItem_PackageCode , (lpPlayInfo->dwTime_PrimeItem_X2-(DWORD)tServerTime)/60 , (lpPlayInfo->dwTime_PrimeItem_ExpUp-(DWORD)tServerTime)/60  );
 
 		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
@@ -18208,7 +18210,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 		currencyTotal+= CurrencyLog.int64_ShopPotionMoney[0]+CurrencyLog.int64_ShopPotionMoney[1]+CurrencyLog.int64_ShopPotionMoney[2];
 		currencyTotal+= CurrencyLog.int64_ForceOrbMoney+CurrencyLog.int64_WarpgateMoney+CurrencyLog.int64_LearnSkillMoney;
 
-		wsprintf( TransChatMessage.szMessage , ">currency: Mx(%d) Ag(%d) Sh(%d) Po(%d %d %d) Fo(%d) Wp(%d) Sk(%d ) Tt(%d)" ,
+		std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), ">currency: Mx(%d) Ag(%d) Sh(%d) Po(%d %d %d) Fo(%d) Wp(%d) Sk(%d ) Tt(%d)" ,
 			(int)CurrencyLog.int64_CraftMoney , 
 			(int)CurrencyLog.int64_AgingMoney , 
 			(int)CurrencyLog.int64_ShopMoney , 
@@ -18226,7 +18228,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 		TransChatMessage.dwObjectSerial = 0;
 		lpPlayInfo->lpsmSock->Send( (char *)&TransChatMessage , TransChatMessage.size , TRUE );
 
-		wsprintf( TransChatMessage.szMessage , ">currency[M]: Mx(%d) Ag(%d) Sh(%d) Po(%d %d %d) Fo(%d) Wp(%d) Sk(%d ) Tt(%d)" ,
+		std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), ">currency[M]: Mx(%d) Ag(%d) Sh(%d) Po(%d %d %d) Fo(%d) Wp(%d) Sk(%d ) Tt(%d)" ,
 			(int)(CurrencyLog.int64_CraftMoney/1000000) , 
 			(int)(CurrencyLog.int64_AgingMoney/1000000) , 
 			(int)(CurrencyLog.int64_ShopMoney/1000000) , 
@@ -18327,7 +18329,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 		smTransCommand.EParam = 0;
 		rsSendDataServer( lpPlayInfo->lpsmSock , &smTransCommand );	
 
-		wsprintf( TransChatMessage.szMessage , "(%s)Item Init Success", UpKeepItemName[primeum_cnt-1] );
+		std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), "(%s)Item Init Success", UpKeepItemName[primeum_cnt-1] );
 		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 		TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 		TransChatMessage.dwIP = 0;
@@ -18355,7 +18357,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 		spJobCode = atoi(lpBuff);
 		spJobCodeTime = dwPlayServTime+60*1000;
 
-		wsprintf( TransChatMessage.szMessage , ">Specific (%d) 1 minute operation", spJobCode );
+		std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), ">Specific (%d) 1 minute operation", spJobCode );
 		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 		TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 		TransChatMessage.dwIP = 0;
@@ -18377,7 +18379,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 		spTimeAdjust = cnt*60*60*24;
 		spTimeAdjustTime = dwPlayServTime+60*1000;
 
-		wsprintf( TransChatMessage.szMessage , ">DaysRevision (%d) Valid for 1Min ", spTimeAdjust );
+		std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), ">DaysRevision (%d) Valid for 1Min ", spTimeAdjust );
 		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 		TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 		TransChatMessage.dwIP = 0;
@@ -18398,7 +18400,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 		spItemNormal = atoi(lpBuff);
 		spJobCodeTime = dwPlayServTime+60*1000;
 
-		wsprintf( TransChatMessage.szMessage , ">Item Performance setting (%d) effective 1 minutes", spItemNormal );
+		std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), ">Item Performance setting (%d) effective 1 minutes", spItemNormal );
 		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 		TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 		TransChatMessage.dwIP = 0;
@@ -18419,7 +18421,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 		JOB_DATA_CODE *lpJobDataCode = specJob>0 ? GetJobDataCode( specJob , 0 ) : 0;
 
 		if ( specJob<0 ) {
-			wsprintf( TransChatMessage.szMessage ,
+			std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage),
 				"Unknown spec %s (a class name, MS FS PS AS KS ATA PRS MG ASS SHA MA, 1-11 or none)" , szTempBuff );
 		}
 		else {
@@ -18430,16 +18432,16 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 				lpsItem->state = TRUE;
 				lpStgArea->AddItem( lpsItem , lpPlayInfo->Position.x>>FLOATNS, lpPlayInfo->Position.y>>FLOATNS,
 					lpPlayInfo->Position.z>>FLOATNS , TRUE );
-				wsprintf( TransChatMessage.szMessage , "Perfect %s created (%s)" , szCmdBuff ,
+				std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), "Perfect %s created (%s)" , szCmdBuff ,
 					lpJobDataCode ? lpJobDataCode->szName2 : "no spec" );
 			}
 			else if ( created<0 )
-				wsprintf( TransChatMessage.szMessage , "%s cannot take the %s spec" , szCmdBuff ,
+				std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), "%s cannot take the %s spec" , szCmdBuff ,
 					lpJobDataCode ? lpJobDataCode->szName2 : szTempBuff );
 			else if ( created==0 )
-				wsprintf( TransChatMessage.szMessage , "Unknown item code %s" , szCmdBuff );
+				std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), "Unknown item code %s" , szCmdBuff );
 			else
-				wsprintf( TransChatMessage.szMessage , "No field to drop %s on" , szCmdBuff );
+				std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), "No field to drop %s on" , szCmdBuff );
 			delete lpsItem;
 		}
 
@@ -18470,7 +18472,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 		//아이템 생성 명령
 		if ( CreateCommandItem( lpPlayInfo , 0 , lpBuff )==TRUE ) {
 			//wsprintf( TransChatMessage.szMessage , "아이템 %s를 생성했습니다" , lpBuff );
-			wsprintf( TransChatMessage.szMessage , srMsg_009 , lpBuff );
+			std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), srMsg_009 , lpBuff );
 			TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 			TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 			TransChatMessage.dwIP = 0;
@@ -18501,7 +18503,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 			//아이템 생성 명령
 			if ( CreateCommandItem( lpPlayInfo , lpPlayInfo2 , lpBuff )==TRUE ) {
 				//wsprintf( TransChatMessage.szMessage , "아이템 %s를 %s님께 보냈습니다" , lpBuff , lpPlayInfo2->smCharInfo.szName );
-				wsprintf( TransChatMessage.szMessage , srMsg_010 , lpBuff , lpPlayInfo2->smCharInfo.szName );
+				std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), srMsg_010 , lpBuff , lpPlayInfo2->smCharInfo.szName );
 				TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 				TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 				TransChatMessage.dwIP = 0;
@@ -18540,7 +18542,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 				lpStgArea->AddItem( lpsItem , lpPlayInfo->Position.x>>FLOATNS, lpPlayInfo->Position.y>>FLOATNS, lpPlayInfo->Position.z>>FLOATNS , TRUE );
 			}
 
-			wsprintf( TransChatMessage.szMessage , "+%d차 에이징아이템 %s를 생성했습니다" ,len, szCmdBuff );
+			std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), "+%d차 에이징아이템 %s를 생성했습니다" ,len, szCmdBuff );
 			//	wsprintf( TransChatMessage.szMessage , srMsg_009 , lpBuff );
 			TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 			TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
@@ -18596,7 +18598,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 			lpPlayInfo2=FindUserFromName3( szCmdBuff );
 
 		if ( lpPlayInfo2 ) {
-			wsprintf( TransChatMessage.szMessage , ">PL(%d %d %d %d) PM(%d %d %d %d) PS(%d %d %d %d)" , 
+			std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), ">PL(%d %d %d %d) PM(%d %d %d %d) PS(%d %d %d %d)" , 
 				lpPlayInfo2->ServerPotion[0][0],lpPlayInfo2->ServerPotion[0][1],lpPlayInfo2->ServerPotion[0][2],lpPlayInfo2->ServerPotion[0][3],
 				lpPlayInfo2->ServerPotion[1][0],lpPlayInfo2->ServerPotion[1][1],lpPlayInfo2->ServerPotion[1][2],lpPlayInfo2->ServerPotion[1][3],
 				lpPlayInfo2->ServerPotion[2][0],lpPlayInfo2->ServerPotion[2][1],lpPlayInfo2->ServerPotion[2][2],lpPlayInfo2->ServerPotion[2][3] );
@@ -18616,7 +18618,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	//전체 귓말
 	if ( szChatCommand[1]=='>' && lpPlayInfo->AdminMode>=2 ) {
 		if ( szChatCommand[2]!='>' ) {
-			wsprintf( TransChatMessage.szMessage , srMsg_011 , szChatCommand+2 ); 
+			std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), srMsg_011 , szChatCommand+2 ); 
 			TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 			TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 			TransChatMessage.dwIP = 3;
@@ -18655,11 +18657,11 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 		if ( szCmdBuff[0] ) {
 			rsConnectUserLimit = atoi( szCmdBuff );
 			//wsprintf( TransChatMessage.szMessage , "접속제한 인원을 %d명으로 설정 했습니다" , rsConnectUserLimit );
-			wsprintf( TransChatMessage.szMessage , srMsg_012 , rsConnectUserLimit );
+			std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), srMsg_012 , rsConnectUserLimit );
 		}
 		else {
 			//wsprintf( TransChatMessage.szMessage , "현재 접속제한 인원은 %d명 입니다" , rsConnectUserLimit );
-			wsprintf( TransChatMessage.szMessage , srMsg_013 , rsConnectUserLimit );
+			std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), srMsg_013 , rsConnectUserLimit );
 		}
 		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 		TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
@@ -18678,17 +18680,17 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 				cnt = atoi(szCmdBuff);
 				rsServerConfig.dwClientCheckSum[rsServerConfig.ClientCheckSumCount++] = cnt;
 				//wsprintf( TransChatMessage.szMessage , "%d번째 클라이언트 확인코드를 추가했습니다( %d )"
-				wsprintf( TransChatMessage.szMessage , srMsg_014 ,rsServerConfig.ClientCheckSumCount , cnt );
+				std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), srMsg_014 ,rsServerConfig.ClientCheckSumCount , cnt );
 			}
 			else {
 				//wsprintf( TransChatMessage.szMessage , "코드를 추가할수 없습니다-FULL" );
-				wsprintf( TransChatMessage.szMessage , srMsg_015 );
+				std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), srMsg_015 );
 			}
 		}
 		else {
 			rsServerConfig.ClientCheckSumCount = 0;
 			//wsprintf( TransChatMessage.szMessage , "클라이언트 확인을 해제했습니다" );
-			wsprintf( TransChatMessage.szMessage , srMsg_016 );
+			std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), srMsg_016 );
 		}
 
 		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
@@ -18721,7 +18723,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 
 		if ( lpPlayInfo2 ) {
 			//wsprintf( TransChatMessage.szMessage , "축하합니다. %s님을 짤랐습니다" , lpBuff , lpPlayInfo2->smCharInfo.szName );
-			wsprintf( TransChatMessage.szMessage , srMsg_017 , lpBuff , lpPlayInfo2->smCharInfo.szName );
+			std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), srMsg_017 , lpBuff , lpPlayInfo2->smCharInfo.szName );
 			TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 			TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 			TransChatMessage.dwIP = 0;
@@ -18748,7 +18750,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 
 		if ( lpPlayInfo2 ) {
 			//wsprintf( TransChatMessage.szMessage , "축하합니다. %s님을 짤랐습니다" , lpBuff , lpPlayInfo2->smCharInfo.szName );
-			wsprintf( TransChatMessage.szMessage , "> Killed ( %s )" , lpPlayInfo2->smCharInfo.szName );
+			std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), "> Killed ( %s )" , lpPlayInfo2->smCharInfo.szName );
 			TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 			TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 			TransChatMessage.dwIP = 0;
@@ -18841,11 +18843,11 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 
 				if ( lpRecordBase->InsertCharData( szCmdBuff , szTempBuff , TRUE ) ) {
 					//wsprintf( TransChatMessage.szMessage , "%s 계정에 %s 캐릭을 연결했습니다" , szCmdBuff , szTempBuff );
-					wsprintf( TransChatMessage.szMessage , srMsg_018 , szCmdBuff , szTempBuff );
+					std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), srMsg_018 , szCmdBuff , szTempBuff );
 				}
 				else {
 					//wsprintf( TransChatMessage.szMessage , "계정 연결에 실패했습니다" );
-					wsprintf( TransChatMessage.szMessage , srMsg_019 );
+					std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), srMsg_019 );
 				}
 				delete lpRecordBase;
 				TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
@@ -18866,16 +18868,16 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	len = rsCompString( "//동료정보" , szChatCommand );
 	if ( len ) {
 		//wsprintf( TransChatMessage.szMessage , "내상태(%d) ", lpPlayInfo->dwPartyInfo );
-		wsprintf( TransChatMessage.szMessage , srMsg_020 , lpPlayInfo->dwPartyInfo );
+		std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), srMsg_020 , lpPlayInfo->dwPartyInfo );
 		if ( lpPlayInfo->lpPartyMaster ) {
 			//wsprintf( szTempBuff , "동료장(%s) ", lpPlayInfo->lpPartyMaster->smCharInfo.szName );
-			wsprintf( szTempBuff , srMsg_021 , lpPlayInfo->lpPartyMaster->smCharInfo.szName );
-			lstrcat( TransChatMessage.szMessage , szTempBuff );
+			std::snprintf( szTempBuff , Priston::Text::Capacity(szTempBuff), srMsg_021 , lpPlayInfo->lpPartyMaster->smCharInfo.szName );
+			Priston::Text::Append( TransChatMessage.szMessage , szTempBuff );
 
 			for(cnt=0;cnt<PARTY_PLAYER_MAX;cnt++) {
 				if ( lpPlayInfo->lpPartyMaster->lpPartyPlayers[cnt] ) {
-					wsprintf( szTempBuff, "%s/", lpPlayInfo->lpPartyMaster->lpPartyPlayers[cnt]->smCharInfo.szName );
-					lstrcat( TransChatMessage.szMessage , szTempBuff );
+					std::snprintf( szTempBuff, Priston::Text::Capacity(szTempBuff), "%s/", lpPlayInfo->lpPartyMaster->lpPartyPlayers[cnt]->smCharInfo.szName );
+					Priston::Text::Append( TransChatMessage.szMessage , szTempBuff );
 				}
 			}
 		}
@@ -18891,7 +18893,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	if ( len ) {
 		if ( lpPlayInfo->SecedeParty() ) {
 			//wsprintf( TransChatMessage.szMessage , "동료에서 탈퇴했습니다" );
-			wsprintf( TransChatMessage.szMessage , srMsg_022 );
+			std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), srMsg_022 );
 			TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 			TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 			TransChatMessage.dwIP = 0;
@@ -18910,11 +18912,11 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 		lpPlayInfo2=FindUserFromName( szCmdBuff );
 		if ( lpPlayInfo2 && lpPlayInfo2->SecedeParty() ) {
 			//wsprintf( TransChatMessage.szMessage , "%s님을 동료에서 추방했습니다" , lpPlayInfo2->smCharInfo.szName );
-			wsprintf( TransChatMessage.szMessage , srMsg_023 , lpPlayInfo2->smCharInfo.szName );
+			std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), srMsg_023 , lpPlayInfo2->smCharInfo.szName );
 		}
 		else {
 			//wsprintf( TransChatMessage.szMessage , "%s님은 동료가 아니거나 추방할수 없습니다" , szCmdBuff );
-			wsprintf( TransChatMessage.szMessage , srMsg_024 , szCmdBuff );
+			std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), srMsg_024 , szCmdBuff );
 		}
 
 		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
@@ -18929,7 +18931,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	if ( len ) {
 		if ( lpPlayInfo->ReleaseParty() ) {
 			//wsprintf( TransChatMessage.szMessage , "동료를 해산 시켰습니다" );
-			wsprintf( TransChatMessage.szMessage , srMsg_025 );
+			std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), srMsg_025 );
 			TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 			TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 			TransChatMessage.dwIP = 0;
@@ -18948,7 +18950,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 		lpPlayInfo2=FindUserFromName( szCmdBuff );
 		if ( lpPlayInfo2 && lpPlayInfo->LeavePartyMaster(lpPlayInfo2) ) {
 			//wsprintf( TransChatMessage.szMessage , "파티장을 %s님께 이임 했습니다",lpPlayInfo2->smCharInfo.szName  );
-			wsprintf( TransChatMessage.szMessage , srMsg_026 ,lpPlayInfo2->smCharInfo.szName  );
+			std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), srMsg_026 ,lpPlayInfo2->smCharInfo.szName  );
 			TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 			TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 			TransChatMessage.dwIP = 0;
@@ -18975,7 +18977,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 		lpPlayInfo2=FindUserFromCode( atoi(szCmdBuff) );
 		if ( lpPlayInfo2 ) {
 			//wsprintf( TransChatMessage.szMessage , "계정( %s ) 이름( %s ) IP( %s ) 접속시간( %d분 )", 
-			wsprintf( TransChatMessage.szMessage , srMsg_027, 
+			std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), srMsg_027, 
 				lpPlayInfo2->szID, lpPlayInfo2->szName, lpPlayInfo2->lpsmSock->szIPAddr , 
 				(dwPlayServTime-lpPlayInfo2->dwConnectTime)/(60*1000) );
 
@@ -18983,7 +18985,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 		}
 		else {
 			//wsprintf( TransChatMessage.szMessage , "현재 접속중이 아니거나 찾을수 없습니다" );
-			wsprintf( TransChatMessage.szMessage , srMsg_028 );
+			std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), srMsg_028 );
 		}
 
 		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
@@ -19011,7 +19013,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 		lpPlayInfo2=FindUserFromID( szCmdBuff );
 		if ( lpPlayInfo2 ) {
 			//wsprintf( TransChatMessage.szMessage , "계정( %s ) 이름( %s ) IP( %s ) 접속시간( %d분 )", 
-			wsprintf( TransChatMessage.szMessage , srMsg_027, 
+			std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), srMsg_027, 
 				lpPlayInfo2->szID, lpPlayInfo2->szName, lpPlayInfo2->lpsmSock->szIPAddr , 
 				(dwPlayServTime-lpPlayInfo2->dwConnectTime)/(60*1000) );
 
@@ -19019,7 +19021,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 		}
 		else {
 			//wsprintf( TransChatMessage.szMessage , "현재 접속중이 아니거나 찾을수 없습니다" );
-			wsprintf( TransChatMessage.szMessage , srMsg_028 );
+			std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), srMsg_028 );
 		}
 
 		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
@@ -19045,7 +19047,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 		lpPlayInfo2=FindUserFromName2( szCmdBuff );
 		if ( lpPlayInfo2 ) {
 			//wsprintf( TransChatMessage.szMessage , "계정( %s ) 이름( %s ) IP( %s ) 접속시간( %d분 )", 
-			wsprintf( TransChatMessage.szMessage , srMsg_029, 
+			std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), srMsg_029, 
 				lpPlayInfo2->szID, lpPlayInfo2->szName, lpPlayInfo2->lpsmSock->szIPAddr , 
 				(dwPlayServTime-lpPlayInfo2->dwConnectTime)/(60*1000) );
 
@@ -19054,7 +19056,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 		}
 		else {
 			//wsprintf( TransChatMessage.szMessage , "현재 접속중이 아니거나 찾을수 없습니다" );
-			wsprintf( TransChatMessage.szMessage , srMsg_030 );
+			std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), srMsg_030 );
 		}
 
 		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
@@ -19141,7 +19143,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 			lpStgArea = FindStageField( lpPlayInfo2->Position.x, lpPlayInfo2->Position.z );
 			if ( lpStgArea ) {
 				//wsprintf( TransChatMessage.szMessage , "%s님의 위치 ( %s ) x=%d / z=%d ", lpPlayInfo2->smCharInfo.szName , lpStgArea->lpField->szName , lpPlayInfo2->Position.x>>FLOATNS , lpPlayInfo2->Position.z>>FLOATNS );
-				wsprintf( TransChatMessage.szMessage , srMsg_031, lpPlayInfo2->smCharInfo.szName , lpStgArea->lpField->szName , lpPlayInfo2->Position.x>>FLOATNS , lpPlayInfo2->Position.z>>FLOATNS );
+				std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), srMsg_031, lpPlayInfo2->smCharInfo.szName , lpStgArea->lpField->szName , lpPlayInfo2->Position.x>>FLOATNS , lpPlayInfo2->Position.z>>FLOATNS );
 				TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 				TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 				TransChatMessage.dwIP = 0;
@@ -19206,7 +19208,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 			delete lpsItem;
 
 
-			wsprintf( TransChatMessage.szMessage , ">What the hell~!!( %d )" , cnt );
+			std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), ">What the hell~!!( %d )" , cnt );
 
 			TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 			TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
@@ -19224,7 +19226,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	len = rsCompString( "/user" , szChatCommand );
 	if ( len && lpPlayInfo->AdminMode ) {
 		//wsprintf( TransChatMessage.szMessage , "접속인원 %d명 / 활동몬스터 %d개", rsGetUserCounter(PlayerCount) ,ActivePlayCounter  );
-		wsprintf( TransChatMessage.szMessage , srMsg_032, rsGetUserCounter(PlayerCount) ,ActivePlayCounter  );
+		std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), srMsg_032, rsGetUserCounter(PlayerCount) ,ActivePlayCounter  );
 		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 		TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 		TransChatMessage.dwIP = 0;
@@ -19239,7 +19241,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	len = rsCompString( "/소켓" , szChatCommand );
 	if ( len && lpPlayInfo->AdminMode ) {
 		//wsprintf( TransChatMessage.szMessage , "열린소켓 (%d) / 활성캐릭터 (%d)", PlayerCount ,ActivePlayCounter  );
-		wsprintf( TransChatMessage.szMessage , srMsg_033, PlayerCount ,ActivePlayCounter  );
+		std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), srMsg_033, PlayerCount ,ActivePlayCounter  );
 		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 		TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 		TransChatMessage.dwIP = 0;
@@ -19258,7 +19260,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 		if ( szCmdBuff[0] ) {
 			lpChar = srFindCharFromSerial( atoi(szCmdBuff) );
 			if ( lpChar ) {
-				wsprintf( TransChatMessage.szMessage , "%s: %s " , lpChar->smCharInfo.szName , lpBuff2 );
+				std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), "%s: %s " , lpChar->smCharInfo.szName , lpBuff2 );
 				TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 				TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 				TransChatMessage.dwIP = 0;
@@ -19281,7 +19283,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 			lpChar = srFindCharFromSerial( atoi(szCmdBuff) );
 			cnt = atoi(lpBuff2);
 			if ( lpChar && cnt>0 && cnt<100 ) {
-				wsprintf( TransChatMessage.szMessage , "> set_absorb (%s) %d->%d " , lpChar->smCharInfo.szName ,lpChar->smCharInfo.Absorption , cnt );
+				std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), "> set_absorb (%s) %d->%d " , lpChar->smCharInfo.szName ,lpChar->smCharInfo.Absorption , cnt );
 				TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 				TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 				TransChatMessage.dwIP = 0;
@@ -19307,7 +19309,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 
 		cnt = atoi(szCmdBuff);
 
-		wsprintf( TransChatMessage.szMessage , "> set_pcbang (%d) " ,  cnt );
+		std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), "> set_pcbang (%d) " ,  cnt );
 		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 		TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 		TransChatMessage.dwIP = 0;
@@ -19329,11 +19331,11 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 		lpBuff = rsGetWord( szCmdBuff , lpBuff );
 		if ( !szCmdBuff[0] ) {
 			rsConnectViewDist = DIST_TRANSLEVEL_HIGH;
-			lstrcpy( TransChatMessage.szMessage , "> Player Sight = [NEAR]" );
+			Priston::Text::Copy( TransChatMessage.szMessage , "> Player Sight = [NEAR]" );
 		}
 		else {
 			rsConnectViewDist = DIST_TRANSLEVEL_CONNECT;
-			lstrcpy( TransChatMessage.szMessage , "> Player Sight = [FAR]" );
+			Priston::Text::Copy( TransChatMessage.szMessage , "> Player Sight = [FAR]" );
 		}
 
 		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
@@ -19357,7 +19359,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 					len ++;
 			}
 		}
-		wsprintf( TransChatMessage.szMessage , "> Area(%d) Users(%d)" , lpPlayInfo->Position.Area , len  );
+		std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), "> Area(%d) Users(%d)" , lpPlayInfo->Position.Area , len  );
 		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 		TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 		TransChatMessage.dwIP = 0;
@@ -19490,7 +19492,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 					return FALSE;
 				}
 
-				wsprintf( TransChatMessage.szMessage , "> Set Event Monster ( %s ) (%d)Min. (%d/1000)" , 
+				std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), "> Set Event Monster ( %s ) (%d)Min. (%d/1000)" , 
 					lpStgArea->Event_lpChrMonster->szName , len , lpStgArea->Event_MonsterPercentage );
 
 				TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
@@ -19502,7 +19504,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 			else {
 				if ( lpStgArea->Event_dwMonsterTime && lpStgArea->Event_lpChrMonster ) {
 					len = (lpStgArea->Event_dwMonsterTime-dwPlayServTime)/1000;
-					wsprintf( TransChatMessage.szMessage , "> Event Monster ( %s ) Left %d Sec. (%d/1000)" , 
+					std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), "> Event Monster ( %s ) Left %d Sec. (%d/1000)" , 
 						lpStgArea->Event_lpChrMonster->szName , len , lpStgArea->Event_MonsterPercentage );
 
 					TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
@@ -19537,7 +19539,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 			}
 
 			if ( x || z || len || lpStgArea->MonsterCount ) {
-				wsprintf( TransChatMessage.szMessage , "> ResponePoint( %d ) ResponeMonster( %d ) Monster( %d ) MonsterCount( %d ) LimitTime( %d )"
+				std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), "> ResponePoint( %d ) ResponeMonster( %d ) Monster( %d ) MonsterCount( %d ) LimitTime( %d )"
 					, len , x , z , lpStgArea->MonsterCount , lpStgArea->rsMonsterList.dwIntervalTime/1000 );
 
 				TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
@@ -19600,7 +19602,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 				else
 					rsBlessCastle.dwMasterClan = atoi(szCmdBuff);
 
-				wsprintf( TransChatMessage.szMessage , "> Castle Master Clan [ %d ]" , rsBlessCastle.dwMasterClan );
+				std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), "> Castle Master Clan [ %d ]" , rsBlessCastle.dwMasterClan );
 				TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 				TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 				TransChatMessage.dwIP = 0;
@@ -19617,7 +19619,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 		len = rsCompString( "/get_castle_info" , szChatCommand );
 		if ( len && lpPlayInfo->AdminMode ) {
 
-			wsprintf( TransChatMessage.szMessage , "> BlessCastle ( MasterClan[%d] Tax[%d] NextTax[%d] ) MyClan(%d/%d) Mode(%d)" , 
+			std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), "> BlessCastle ( MasterClan[%d] Tax[%d] NextTax[%d] ) MyClan(%d/%d) Mode(%d)" , 
 				rsBlessCastle.dwMasterClan ,
 				rsBlessCastle.Tax ,
 				rsBlessCastle.NextTax,
@@ -19637,7 +19639,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 		len = rsCompString( "/get_fountain_info" , szChatCommand );
 		if ( len && lpPlayInfo->AdminMode ) {
 
-			wsprintf( TransChatMessage.szMessage , "> SoulFountain ( Potion[%d] LastUser[%d] Time[%d] Time2[%d] ) Count[%d]" , 
+			std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), "> SoulFountain ( Potion[%d] LastUser[%d] Time[%d] Time2[%d] ) Count[%d]" , 
 				rsBlessCastle.SoulFountain_PotionCount,
 				rsBlessCastle.SoulFountain_LastUserCount,
 				rsBlessCastle.dwSoulFountainTime-dwPlayServTime,
@@ -19660,7 +19662,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 			rsBlessCastle.dwSoulFountainTime = 0;
 			rsBlessCastle.dwSoulFountainTime2 = 0;
 
-			wsprintf( TransChatMessage.szMessage , "> Reset SoulFountain (PlayServTime %d)" , dwPlayServTime );
+			std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), "> Reset SoulFountain (PlayServTime %d)" , dwPlayServTime );
 			TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 			TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 			TransChatMessage.dwIP = 0;
@@ -19681,7 +19683,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 			rsBlessCastle.Tax = rsBlessCastle.NextTax;		//세율 미리 적용 (디버깅용)
 			rsBlessCastle.SelectedSkill = rsBlessCastle.BlessCastleSetup.ClanSkill;	//선택된 스킬 적용
 
-			wsprintf( TransChatMessage.szMessage , "> BlessCastle ( MasterClan[%d] Tax[%d] NextTax[%d]" , 
+			std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), "> BlessCastle ( MasterClan[%d] Tax[%d] NextTax[%d]" , 
 				rsBlessCastle.dwMasterClan ,
 				rsBlessCastle.Tax ,
 				rsBlessCastle.NextTax );
@@ -19715,7 +19717,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 		//나쁜자들 명단 모두 초기화
 		rsResetBackList();
 
-		lstrcpy( TransChatMessage.szMessage , "> Reset BlackUser OK!" );
+		Priston::Text::Copy( TransChatMessage.szMessage , "> Reset BlackUser OK!" );
 		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 		TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 		TransChatMessage.dwIP = 0;
@@ -19732,7 +19734,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 		lpBuff = szChatCommand + len;
 		lpBuff = rsGetWord( szCmdBuff , lpBuff );	//ID 읽어옴
 		if ( rsFreekBackListID( szCmdBuff )==TRUE ) {
-			lstrcpy( TransChatMessage.szMessage , "> Free BlackUser OK!" );
+			Priston::Text::Copy( TransChatMessage.szMessage , "> Free BlackUser OK!" );
 			TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 			TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 			TransChatMessage.dwIP = 0;
@@ -19743,7 +19745,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 // 해외 블랙유저 아닐경우의 메세지 출력 테스트
 		else
 		{
-			lstrcpy( TransChatMessage.szMessage , "> Non-Blackuser, Check again." );
+			Priston::Text::Copy( TransChatMessage.szMessage , "> Non-Blackuser, Check again." );
 			TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 			TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 			TransChatMessage.dwIP = 0;
@@ -19761,7 +19763,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	if ( len && lpPlayInfo->AdminMode ) {
 		lpPlayInfo->HideMode = TRUE;
 
-		lstrcpy( TransChatMessage.szMessage , "Hide OK!" );
+		Priston::Text::Copy( TransChatMessage.szMessage , "Hide OK!" );
 		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 		TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 		TransChatMessage.dwIP = 0;
@@ -19776,7 +19778,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	if ( len && lpPlayInfo->AdminMode ) {
 		lpPlayInfo->HideMode = FALSE;
 
-		lstrcpy( TransChatMessage.szMessage , "Show OK!" );
+		Priston::Text::Copy( TransChatMessage.szMessage , "Show OK!" );
 		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 		TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 		TransChatMessage.dwIP = 0;
@@ -19791,7 +19793,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	len = rsCompString( "/get_money" , szChatCommand );
 	if ( len && lpPlayInfo->AdminMode>2 && lpPlayInfo->ServerMoney ) {
 
-		wsprintf( TransChatMessage.szMessage , "> Server Money ( %d )( %d )" , 
+		std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), "> Server Money ( %d )( %d )" , 
 			lpPlayInfo->spMoney_Start , lpPlayInfo->ServerMoney );
 
 		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
@@ -19827,7 +19829,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	len = rsCompString( "/dm_info" , szChatCommand );
 	if ( len && lpPlayInfo->AdminMode ) {
 
-		wsprintf( TransChatMessage.szMessage , "Limit Damage ( %d %d %d )" , 
+		std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), "Limit Damage ( %d %d %d )" , 
 			lpPlayInfo->sLimitDamage[0], lpPlayInfo->sLimitDamage[1] , lpPlayInfo->sLimitCritical[0] );
 
 		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
@@ -19844,7 +19846,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	len = rsCompString( "/get_guid" , szChatCommand );
 	if ( len && lpPlayInfo->AdminMode ) {
 
-		wsprintf( TransChatMessage.szMessage , "> Guid( %s ) GpCode( %s ) PCRno( %d ) GpType( %d )" , 
+		std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), "> Guid( %s ) GpCode( %s ) PCRno( %d ) GpType( %d )" , 
 			lpPlayInfo->szGuid , lpPlayInfo->szGPCode , lpPlayInfo->Bl_RNo , lpPlayInfo->GpType );
 
 		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
@@ -19858,7 +19860,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	len = rsCompString( "/get_event_level" , szChatCommand );
 	if ( len && lpPlayInfo->AdminMode ) {
 
-		wsprintf( TransChatMessage.szMessage , "> Event Level ( %d ) " , lpPlayInfo->Event_StarTicketLevel );
+		std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), "> Event Level ( %d ) " , lpPlayInfo->Event_StarTicketLevel );
 
 		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 		TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
@@ -19879,7 +19881,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 
 			lpPlayInfo2->AdminMode = lpPlayInfo->AdminMode;
 
-			wsprintf( TransChatMessage.szMessage , "> %d 에게 권한(%d)이 부여되었습니다" , 
+			std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), "> %s 에게 권한(%d)이 부여되었습니다" , 
 				lpPlayInfo2->smCharInfo.szName , lpPlayInfo2->AdminMode );
 
 			TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
@@ -19950,7 +19952,7 @@ int SendQuickMessage( rsPLAYINFO *lpPlayInfo , char *szMessage )
 
 	TRANS_CHATMESSAGE	TransChatMessage;
 
-	wsprintf( TransChatMessage.szMessage , "From> %s: %s" , szAdminChar , szMessage ); 
+	std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), "From> %s: %s" , szAdminChar , szMessage ); 
 	TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 	TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 	TransChatMessage.dwIP = 0;
@@ -19967,7 +19969,7 @@ int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage )
 
 	TRANS_CHATMESSAGE	TransChatMessage;
 
-	wsprintf( TransChatMessage.szMessage , "%s" , szMessage ); 
+	std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), "%s" , szMessage ); 
 	TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 	TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 	TransChatMessage.dwIP = 0;
@@ -20200,8 +20202,8 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 	if ( LoginServer )
 	{
 		dwServer_DebugMessage = dwTransCode;
-		lstrcpy( szServer_DebugLastUserID , lpPlayInfo->szID );
-		lstrcpy( szServer_DebugLastUserName , lpPlayInfo->szName );
+		Priston::Text::Copy( szServer_DebugLastUserID , lpPlayInfo->szID );
+		Priston::Text::Copy( szServer_DebugLastUserName , lpPlayInfo->szName );
 		Server_DebugCount = 0;
 	}
 
@@ -20233,7 +20235,7 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 			if ( RecvCommand( lpPlayInfo , lpBuff )>=0 ) break;
 		}
 		else {
-			lstrcpy( lpPlayInfo->szChatMessage , lpBuff );
+			Priston::Text::Copy( lpPlayInfo->szChatMessage , lpBuff );
 		}
 
 		len = lstrlen( lpPlayInfo->szChatMessage );
@@ -20267,7 +20269,7 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 		lpBuff = &SockInfo->Buff[8];
 
 		len = lstrlen( lpBuff );
-		lstrcpy( lpPlayInfo->szChatMessage , lpBuff );
+		Priston::Text::Copy( lpPlayInfo->szChatMessage , lpBuff );
 
 		//긴말 ... 으로 끈음
 		if ( len>70 ) {
@@ -20512,11 +20514,11 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 
 					if( (lpStgItem->Item.ItemInfo.CODE&sinITEM_MASK2)==sinPZ1 || (lpStgItem->Item.ItemInfo.CODE&sinITEM_MASK2)==sinPZ2 ) {
 						//퍼즐 ( 내용 숨김 )
-						wsprintf( TransChatMessage.szMessage , srMsg_037 , lpPlayInfo->smCharInfo.szName , srItem_PZ );
+						std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), srMsg_037 , lpPlayInfo->smCharInfo.szName , srItem_PZ );
 					}
 					else {
 						//일반 아이템
-						wsprintf( TransChatMessage.szMessage , srMsg_037 , lpPlayInfo->smCharInfo.szName , lpStgItem->Item.ItemInfo.ItemName );
+						std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), srMsg_037 , lpPlayInfo->smCharInfo.szName , lpStgItem->Item.ItemInfo.ItemName );
 					}
 
 					if ( lpPlayInfo->lpPartyMaster )
@@ -21314,7 +21316,7 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 				cnt++;
 			}
 
-			wsprintf( TransChatMessage.szMessage , "LOAD [%d] ( %s )" , lpTransCharCommand->LParam , lpTransCharCommand->szName );
+			std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), "LOAD [%d] ( %s )" , lpTransCharCommand->LParam , lpTransCharCommand->szName );
 			rsRecordAdminCommand( lpPlayInfo , TransChatMessage.szMessage , 2 );		//관리자 명령 기록
 		}
 
@@ -21481,7 +21483,7 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 
 				Server_DebugCount = 1000;
 
-				lstrcpy( lpPlayInfo->szName , lpTransCharCommand->szName );
+				Priston::Text::Copy( lpPlayInfo->szName , lpTransCharCommand->szName );
 				lpPlayInfo->dwCode_Name = GetSpeedSum( lpPlayInfo->szName );		//고속 체크섬
 
 				if ( lpRecordBase->TransRecordData.ThrowItemCount>0 ) {
@@ -21521,7 +21523,7 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 				lpPlayInfo->smCharInfo.Exp = lpRecordBase->TransRecordData.smCharInfo.Exp;
 				lpPlayInfo->smCharInfo.Exp_High = lpRecordBase->TransRecordData.smCharInfo.Exp_High;
 				//이름 저장
-				lstrcpy( lpPlayInfo->smCharInfo.szName , lpRecordBase->TransRecordData.smCharInfo.szName );
+				Priston::Text::Copy( lpPlayInfo->smCharInfo.szName , lpRecordBase->TransRecordData.smCharInfo.szName );
 				//직업코드 저장
 				lpPlayInfo->smCharInfo.JOB_CODE = lpRecordBase->TransRecordData.smCharInfo.JOB_CODE;
 				//돈저장
@@ -21718,7 +21720,7 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 				//레벨 이하
 				if ( (lpPlayInfo->Bl_Meter&BIMASK_TIMELEVEL_USER)!=0 ) {
 					//시간제 무료
-					lstrcpy( lpPlayInfo->szGPCode , rsServerConfig.szFreeGpCode );
+					Priston::Text::Copy( lpPlayInfo->szGPCode , rsServerConfig.szFreeGpCode );
 
 					lpPlayInfo->dwPeriodTime = 0;//lpPlayInfo->dwPeriodTime2;
 					lpPlayInfo->UsePeriod = 0;
@@ -21798,7 +21800,7 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 			}
 		}
 */
-		lstrcpy( lpPlayInfo->szID , lpTransCharCommand2->szId );
+		Priston::Text::Copy( lpPlayInfo->szID , lpTransCharCommand2->szId );
 		lpPlayInfo->dwCode_ID  = GetSpeedSum(lpPlayInfo->szID);			//코드 작성
 
 
@@ -21877,7 +21879,7 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 		lpsmSock->Send2( (char *)lpTransCharCommand2 , lpTransCharCommand2->size , TRUE );
 
 		if ( lpTransCharCommand2->WParam==TRUE ) {							//접속자이름에 등록
-			lstrcpy( lpPlayInfo->szName , lpTransCharCommand2->szName );
+			Priston::Text::Copy( lpPlayInfo->szName , lpTransCharCommand2->szName );
 			lpPlayInfo->dwCode_Name = GetSpeedSum( lpPlayInfo->szName );		//고속 체크섬
 			RecordLogSql( LOG_SQL_NEWCHAR , lpPlayInfo->lpsmSock->szIPAddr , lpPlayInfo->szID , lpPlayInfo->szName ,lpPlayInfo->szGPCode ,0,0,0,0,0 );		//DB LOG 기록
 
@@ -23315,7 +23317,7 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 
 			if ( lpPlayInfo->AdminMode>1 ) {
 				//스킬 클라이언트에 출력
-				wsprintf( TransChatMessage.szMessage , ">Process Clan Skill[%d] ( %d )" , rsServerConfig.ServerCode , lpTransCommand->WParam );
+				std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), ">Process Clan Skill[%d] ( %d )" , rsServerConfig.ServerCode , lpTransCommand->WParam );
 				TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 				TransChatMessage.dwIP = 0;
 				TransChatMessage.dwObjectSerial = 0;
@@ -23408,14 +23410,14 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 			//이임
 			if ( lpPlayInfo2 && lpPlayInfo->LeavePartyMaster(lpPlayInfo2) ) {
 				//wsprintf( TransChatMessage.szMessage , "동료장을 %s님께 이임 했습니다",lpPlayInfo2->smCharInfo.szName  );
-				wsprintf( TransChatMessage.szMessage , srMsg_026,lpPlayInfo2->smCharInfo.szName  );
+				std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), srMsg_026,lpPlayInfo2->smCharInfo.szName  );
 			}
 			break;
 		case 1:
 			//해산
 			if ( lpPlayInfo->ReleaseParty() ) {
 				//wsprintf( TransChatMessage.szMessage , "동료를 해산 시켰습니다" );
-				wsprintf( TransChatMessage.szMessage , srMsg_025 );
+				std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), srMsg_025 );
 				
 			}
 			break;
@@ -23425,7 +23427,7 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 			if ( lpPlayInfo2 && lpPlayInfo2->SecedeParty() ) {
 
 				//wsprintf( TransChatMessage.szMessage , "%s님을 동료에서 추방했습니다" , lpPlayInfo2->smCharInfo.szName );
-				wsprintf( TransChatMessage.szMessage , srMsg_023 , lpPlayInfo2->smCharInfo.szName );
+				std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), srMsg_023 , lpPlayInfo2->smCharInfo.szName );
 				lpPlayInfo->SendPartyMessage( TransChatMessage.szMessage , 2 );
 				TransChatMessage.szMessage[0] = 0;
 			}
@@ -23435,7 +23437,7 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 			//탈퇴
 			if ( lpPlayInfo->SecedeParty() ) {
 				//wsprintf( TransChatMessage.szMessage , "동료에서 탈퇴했습니다" );
-				wsprintf( TransChatMessage.szMessage , srMsg_022 );
+				std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), srMsg_022 );
 			}
 			break;
 		}
@@ -23729,7 +23731,7 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 					/////////////////////////// 이사님 07_12_10 
 					if ( cnt>1000000 ) {
 						char szTemp[256];
-						wsprintf( szTemp , "Debug GetMoney ID(%s) Name(%s) ( Money:%d SvCode:%d SndCount:%d iHead:%d iChkSum:%d SeCode:%d %d %d %d )",
+						std::snprintf( szTemp , Priston::Text::Capacity(szTemp), "Debug GetMoney ID(%s) Name(%s) ( Money:%d SvCode:%d SndCount:%d iHead:%d iChkSum:%d SeCode:%d %d )",
 							lpPlayInfo->szID , lpPlayInfo->szName , cnt , lpTransCommandEx->LParam , lpTransCommandEx->SParam ,
 							lpTransCommandEx->WxParam , lpTransCommandEx->LxParam , lpTransCommandEx->SxParam , lpTransCommandEx->ExParam );
 						Record_TempLogFile( szTemp );
@@ -24127,7 +24129,7 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 			lpTransChatMessage = (TRANS_CHATMESSAGE *)SockInfo->Buff;
 			if ( lpPlayInfo->szServerID[0] || rsServerConfig.DisableThrowItem ) break;													//멀티군 연동서버 거래금지
 			lpTransChatMessage->szMessage[127] = 0;
-			lstrcpy( lpPlayInfo->szTradeMessage , lpTransChatMessage->szMessage );
+			Priston::Text::Copy( lpPlayInfo->szTradeMessage , lpTransChatMessage->szMessage );
 			lpPlayInfo->dwTradeMsgCode = lpTransChatMessage->dwIP;
 		break;
 
@@ -24135,7 +24137,7 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 			lpTransChatMessage = (TRANS_CHATMESSAGE *)SockInfo->Buff;
 			if ( lpPlayInfo->szServerID[0] || rsServerConfig.DisableThrowItem ) break;													//멀티군 연동서버 거래금지
 			lpTransChatMessage->szMessage[127] = 0;
-			lstrcpy( lpPlayInfo->szTradeMessage , lpTransChatMessage->szMessage );
+			Priston::Text::Copy( lpPlayInfo->szTradeMessage , lpTransChatMessage->szMessage );
 			lpPlayInfo->dwTradeMsgCode = lpTransChatMessage->dwIP;
 			break;
 		
@@ -24177,7 +24179,7 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 
 			if ( lpPlayInfo->szServerID[0] || rsServerConfig.DisableThrowItem ) break;													//멀티군 연동서버 거래금지
 			if ( lpPlayInfo2 && lpPlayInfo2->dwTradeMsgCode && lpPlayInfo2->dwTradeMsgCode==lpTransCommand->SParam ) {
-				lstrcpy( TransChatMessage.szMessage , lpPlayInfo2->szTradeMessage );
+				Priston::Text::Copy( TransChatMessage.szMessage , lpPlayInfo2->szTradeMessage );
 				TransChatMessage.code = smTRANSCODE_MYSHOP_MESSAGE;
 				TransChatMessage.dwIP = 0;
 				TransChatMessage.dwObjectSerial = lpTransCommand->LParam;
@@ -24451,7 +24453,7 @@ void DisplayMessage()
 	cnt = rsGetUserCounter( PlayerCount );
 
 	if ( ShutDownFlag ) {
-		wsprintf( szMessageBuff , "ShutDown Service (%d)\r\nClosing Server\r\nLeft %d Min.\r\n" ,cnt , ShutDownLeftTime+1 );
+		std::snprintf( szMessageBuff , Priston::Text::Capacity(szMessageBuff), "ShutDown Service (%d)\r\nClosing Server\r\nLeft %d Min.\r\n" ,cnt , ShutDownLeftTime+1 );
 		SetWindowText( hMsgTextWnd , szMessageBuff );
 		return;
 	}
@@ -24465,7 +24467,7 @@ void DisplayMessage()
 
 			if ( AutoPlayServer || UserPlayServer ) {
 
-				wsprintf( szMessageBuff, "Server State\r\nUsers : %d\r\nMonsters: %d\r\nRecvMsg : %d\r\nThread: ( Snd:%d Rcv:%d )\r\nRouteError: %d\r\nConnectError : %d (%d)" ,
+				std::snprintf( szMessageBuff, Priston::Text::Capacity(szMessageBuff), "Server State\r\nUsers : %d\r\nMonsters: %d\r\nRecvMsg : %d\r\nThread: ( Snd:%d Rcv:%d )\r\nRouteError: %d\r\nConnectError : %d (%d)" ,
 					cnt,ActivePlayCounter,  WSA_RecvMsgCount,
 					GetUseingSendThreadCount() , GetUseingRecvThreadCount() ,
 					srRouteErrorCount,
@@ -24478,7 +24480,7 @@ void DisplayMessage()
 			else {
 
 					//wsprintf( szMessageBuff, "Data Server Mode\r\nBuffer State : %d" ,cnt );
-					wsprintf( szMessageBuff, "[Login Server]\r\nUsers : %d\r\nLogin Failed: %d\r\nLogin Threads: %d Done(%d/%d) DLL_Code(%d)\r\nLogin Que: %d\r\nLogQue Using: %d\r\nLogQue Process: %d/ Avg(%d) Max(%d)\r\nLogQue Failed: %d\r\nItem Log: Using(%d) Failed(%d)\r\nEvent Log: Using(%d) Failed(%d)\r\n",
+					std::snprintf( szMessageBuff, Priston::Text::Capacity(szMessageBuff), "[Login Server]\r\nUsers : %d\r\nLogin Failed: %d\r\nLogin Threads: %d Done(%d/%d) DLL_Code(%d)\r\nLogin Que: %d\r\nLogQue Using: %d\r\nLogQue Process: %d/ Avg(%d) Max(%d)\r\nLogQue Failed: %d\r\nItem Log: Using(%d) Failed(%d)\r\nEvent Log: Using(%d) Failed(%d)\r\n",
 					cnt ,srLogFailedCount ,
 					LogOnThread_Total,LogOnThread_Sucess.load(),LogOnThread_Count.load(),UseDLL_Code,
 					rsGetLogOnQueCount(),
@@ -24491,14 +24493,14 @@ void DisplayMessage()
 
 		case 1:
 			//게임정보
-			wsprintf( szMessageBuff, "[Game Infomation]\r\nExp Count: %d\r\nOp.Monster: %d\r\nItem: %d [Mny %d]\r\nItemBuffOver: %d\r\n",
+			std::snprintf( szMessageBuff, Priston::Text::Capacity(szMessageBuff), "[Game Infomation]\r\nExp Count: %d\r\nOp.Monster: %d\r\nItem: %d [Mny %d]\r\nItemBuffOver: %d\r\n",
 				rsMonHuntCount, rsMonOpenCount, rsItemOpenCount, static_cast<int>( std::min<std::int64_t>( rsMoneyTotalCount , INT_MAX ) ),rsItemBuffOverCount );
 
 			break;
 
 		case 2:
 			//설정정보
-			wsprintf( szMessageBuff, "[Confguation]\r\nServer Code: %d\r\nServerName: %s\r\nVersion: %d - %d\r\nSafeCode Count: %d\r\nCheckSum Count: %d\r\nMonster: %d\r\nItem: %d",
+			std::snprintf( szMessageBuff, Priston::Text::Capacity(szMessageBuff), "[Confguation]\r\nServer Code: %d\r\nServerName: %s\r\nVersion: %d - %d\r\nSafeCode Count: %d\r\nCheckSum Count: %d\r\nMonster: %d\r\nItem: %d",
 				rsServerConfig.ServerCode, rsServerConfig.szServerName, rsServerConfig.LimitVersion, rsServerConfig.LimitVersionMax,
 				rsServerConfig.SafeClientCodeCount , rsServerConfig.ClientCheckSumCount, chrMonsterCnt, DefaultItemCount );				
 
@@ -24506,7 +24508,7 @@ void DisplayMessage()
 				
 		case 3:
 			//지역정보
-			wsprintf( szMessageBuff, "[Area Infomation]\r\n[Aser]Line: %d\r\n[Aser]NetState.: %d\r\n[Aser]Conn.: %d (%d)\r\n[Aser]Process: %d",
+			std::snprintf( szMessageBuff, Priston::Text::Capacity(szMessageBuff), "[Area Infomation]\r\n[Aser]Line: %d\r\n[Aser]NetState.: %d\r\n[Aser]Conn.: %d (%d)\r\n[Aser]Process: %d",
 				rsGetSystemLineCount(), rsSystemNetCount, rsSystemLineConnCount, rsSystemLineFailedCount, rsSystemLinePlayCount );
 
 			break;
@@ -24634,8 +24636,8 @@ int Serv_DisconnectPlayer( smWINSOCK *lpsmSock )
 	//디버그용 ( 임시 )
 	if ( LoginServer && tpInfo ) {
 		dwServer_DebugMessage = 100;
-		lstrcpy( szServer_DebugLastUserID , tpInfo->szID );
-		lstrcpy( szServer_DebugLastUserName , tpInfo->szName );
+		Priston::Text::Copy( szServer_DebugLastUserID , tpInfo->szID );
+		Priston::Text::Copy( szServer_DebugLastUserName , tpInfo->szName );
 	}
 	Server_DebugCount = 100;
 
@@ -24777,8 +24779,8 @@ int DisconnectUser( smWINSOCK *lpsmSock )
 	//디버그용 ( 임시 )
 	if ( LoginServer && tpInfo ) {
 		dwServer_DebugMessage = 200;
-		lstrcpy( szServer_DebugLastUserID , tpInfo->szID );
-		lstrcpy( szServer_DebugLastUserName , tpInfo->szName );
+		Priston::Text::Copy( szServer_DebugLastUserID , tpInfo->szID );
+		Priston::Text::Copy( szServer_DebugLastUserName , tpInfo->szName );
 	}
 	Server_DebugCount = 200;
 
@@ -24986,7 +24988,7 @@ static LRESULT APIENTRY WndProc(HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam
 			ShowWindow(hMsgTextWnd,SW_SHOW);
 
 
-			wsprintf( szMessageBuff , "System Initializing ( %d )" , CONNECTMAX );
+			std::snprintf( szMessageBuff , Priston::Text::Capacity(szMessageBuff), "System Initializing ( %d )" , CONNECTMAX );
 			//lstrcpy( szMessageBuff , "게임서버\r\n실행 준비중" );
 
 			SetWindowText( hMsgTextWnd , szMessageBuff );
@@ -25305,7 +25307,7 @@ void TrayIconCreat()
         hIcon=(HICON)LoadIcon( hInst,MAKEINTRESOURCE(IDI_SERVER_ICON) );
  
         tnd.hIcon=hIcon;
-        strcpy(tnd.szTip,"호떡 게임 호스트");
+        Priston::Text::Copy(tnd.szTip,"호떡 게임 호스트");
  
  
         //등록
@@ -25519,9 +25521,9 @@ int PushLogAccount( rsPLAYINFO	*lpPlayInfo , char *szID , char *szPassword , cha
 
 	LogAccountQue[cnt].lpPlayInfo = lpPlayInfo;
 	LogAccountQue[cnt].dwConnectCount = lpPlayInfo->dwConnectCount;
-	lstrcpy( LogAccountQue[cnt].szID , szID );
-	lstrcpy( LogAccountQue[cnt].szPassword , szPassword );
-	lstrcpy( LogAccountQue[cnt].szIP , szIP );
+	Priston::Text::Copy( LogAccountQue[cnt].szID , szID );
+	Priston::Text::Copy( LogAccountQue[cnt].szPassword , szPassword );
+	Priston::Text::Copy( LogAccountQue[cnt].szIP , szIP );
 	LogAccountQue[cnt].Flag = 0;
 
 	PushLogAccountQue++;
@@ -25827,8 +25829,8 @@ skip1:
 						LogAccount->lpPlayInfo->GpCode = GpCode;
 
 						if ( LogAccount->lpPlayInfo->GpCode>=0 ) {
-							lstrcpy( LogAccount->lpPlayInfo->szGPCode , szGPCode );
-							lstrcpy( LogAccount->lpPlayInfo->szGuid , szGuid );
+							Priston::Text::Copy( LogAccount->lpPlayInfo->szGPCode , szGPCode );
+							Priston::Text::Copy( LogAccount->lpPlayInfo->szGuid , szGuid );
 							LogAccount->lpPlayInfo->DisuseDay = DisuseDay;
 							LogAccount->lpPlayInfo->UsePeriod = UsePeriod;
 
@@ -25880,7 +25882,7 @@ skip1:
 					lpRecordBase = new rsRECORD_DBASE;
 
 					if ( szServerID[0] )
-						lstrcpy( LogAccount->lpPlayInfo->szServerID , szServerID );
+						Priston::Text::Copy( LogAccount->lpPlayInfo->szServerID , szServerID );
 
 					LogAccount->lpPlayInfo->CharLevelMax = 
 						lpRecordBase->SendUserDataToClient( LogAccount->szID , LogAccount->lpPlayInfo->lpsmSock , LogAccount->lpPlayInfo->szServerID );
@@ -26087,12 +26089,12 @@ DWORD WINAPI ShutDownThreadProc( void *pInfo )
 		ShutDownLeftTime = Min;
 
 		if ( rsServerDownCount<SERVER_DOWN_MSG_COUNT ) {
-			lstrcpy(TransChatMessage.szMessage , szServerDownMsg[rsServerDownCount] );
+			Priston::Text::Copy(TransChatMessage.szMessage , szServerDownMsg[rsServerDownCount] );
 			rsServerDownCount++;
 			Sleep(500);
 		}
 		else {
-			wsprintf( TransChatMessage.szMessage , szSeverDownCountMsg ,Min,Sec );
+			std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), szSeverDownCountMsg ,Min,Sec );
 			if ( Min==0 )
 				Sleep(1000*5);
 			else
@@ -26220,7 +26222,7 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 
 
 	GetLocalTime( &st );
-	wsprintf( szFileName ,filenameHack, HackLogDirectory , st.wMonth , st.wDay );
+	std::snprintf( szFileName , Priston::Text::Capacity(szFileName),filenameHack, HackLogDirectory , st.wMonth , st.wDay );
 
 /*
 		wsprintf( szBuff,msg1000, 
@@ -26230,13 +26232,13 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 	if ( lpPlayInfo && lpPlayInfo->lpsmSock )
 	{
 		lpPlayInfo->szID[31]=0;lpPlayInfo->szName[31]=0;
-		wsprintf( szBuff , "%d:%d:%d IP-( %s ) ID-( %s ) Name-( %s ) / ( %d ) - ( %d , %d )\r\n", 
+		std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "%d:%d:%d IP-( %s ) ID-( %s ) Name-( %s ) / ( %d ) - ( %d , %d )\r\n", 
 			st.wHour, st.wMinute , st.wSecond ,lpPlayInfo->lpsmSock->szIPAddr, lpPlayInfo->szID , lpPlayInfo->szName ,			
 			lpTransCommand->WParam , lpTransCommand->LParam , lpTransCommand->SParam );
 	}
 	else 
 	{
-		wsprintf( szBuff , "%d:%d:%d ( %d ) - ( %d , %d )\r\n", st.wHour, st.wMinute , st.wSecond , lpTransCommand->WParam , lpTransCommand->LParam , lpTransCommand->SParam );
+		std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "%d:%d:%d ( %d ) - ( %d , %d )\r\n", st.wHour, st.wMinute , st.wSecond , lpTransCommand->WParam , lpTransCommand->LParam , lpTransCommand->SParam );
 	}
 
 /*
@@ -26256,7 +26258,7 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 	if ( lpTransCommand->WParam==1000 ) 
 	{
 		//아이템 복사 경고
-		wsprintf( szBuff,msg1000, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg1000, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam );
 
@@ -26268,20 +26270,20 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 
 	if ( lpTransCommand->WParam==1010 ) {
 		//창고 아이템 복사 경고
-		wsprintf( szBuff,msg1010, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg1010, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam );
 	}
 	if ( lpTransCommand->WParam==1011 ) {
 		//창고 돈 경고
-		wsprintf( szBuff,msg1011, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg1011, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam );
 	}
 
 	if ( lpTransCommand->WParam==1100 ) {
 		//크랙 프로그램 발견 경고
-		wsprintf( szBuff,msg1100, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg1100, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , text.LParam );
 
@@ -26297,7 +26299,7 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 	}
 	if ( lpTransCommand->WParam==1101 ) {
 		//크랙 프로그램 발견 경고
-		wsprintf( szBuff, msg1101, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff), msg1101, 
 			st.wHour, st.wMinute , st.wSecond ,  lpPlayInfo->smCharInfo.szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , text.LParam );
 
@@ -26312,7 +26314,7 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 
 	if ( lpTransCommand->WParam==1102 ) {
 		//클라이언트 체크섬 오류
-		wsprintf( szBuff,msg1102, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg1102, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam );
 
@@ -26323,14 +26325,14 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 
 	if ( lpTransCommand->WParam==1103 ) {
 		//클라이언트 체크섬 오류
-		wsprintf( szBuff,msg1103, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg1103, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->SParam, text.LParam );
 	}
 
 	if ( lpTransCommand->WParam==1110 ) {
 		//클라이언트 소스보호 코드 오류
-		wsprintf( szBuff,msg1110, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg1110, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->SParam,lpTransCommand->LParam );
 		//나쁜자들 명단에 등록
@@ -26341,7 +26343,7 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 
 	if ( lpTransCommand->WParam==1120 ) {
 		//PlaySub모듈 소스보호 코드 오류
-		wsprintf( szBuff,msg1120, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg1120, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->SParam,lpTransCommand->LParam );
 
@@ -26356,7 +26358,7 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 
 	if ( lpTransCommand->WParam==1150 ) {
 		//돈초과 물약복사 시도 
-		wsprintf( szBuff,msg1150, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg1150, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->SParam,lpTransCommand->LParam );
 	}
@@ -26364,7 +26366,7 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 
 	if ( lpTransCommand->WParam==1200 ) {
 		//스피드핵 경고
-		wsprintf( szBuff,msg1200, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg1200, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam );
 
@@ -26383,7 +26385,7 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 
 	if ( lpTransCommand->WParam==1250 ) {
 		//스피드핵 경고 - 게임서버로 부터수신
-		wsprintf( szBuff,msg1250, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg1250, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam );
 
@@ -26401,7 +26403,7 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 
 	if ( lpTransCommand->WParam==1400 ) {
 		//스피드핵 경고 ( 시간오류 서버측 연결 강제 종료 )
-		wsprintf( szBuff,msg1400, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg1400, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->smCharInfo.szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam );
 
@@ -26411,14 +26413,14 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 
 	if ( lpTransCommand->WParam==1500 ) {
 		//공격 비율 오류 
-		wsprintf( szBuff,msg1500, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg1500, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam );
 	}
 
 	if ( lpTransCommand->WParam==1510 ) {
 		//물약 첵크 오류 
-		wsprintf( szBuff,msg1510, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg1510, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam );
 
@@ -26428,7 +26430,7 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 
 	if ( lpTransCommand->WParam==1530 ) {
 		//물약 갯수 오류 
-		wsprintf( szBuff,msg1530, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg1530, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam );
 
@@ -26447,7 +26449,7 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 
 	if ( lpTransCommand->WParam==1600 ) {
 		//캐릭터 정보 코드 오류 
-		wsprintf( szBuff,msg1600, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg1600, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->smCharInfo.szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam );
 
@@ -26459,7 +26461,7 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 
 	if ( lpTransCommand->WParam==1800 ) {
 		//( 경험치 획득 조작 방지 )
-		wsprintf( szBuff,msg1800, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg1800, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->smCharInfo.szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam );
 	}
@@ -26473,7 +26475,7 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 */
 	if ( lpTransCommand->WParam==1820 ) {
 		//( 일반 공격력 조작 오류 )
-		wsprintf( szBuff,msg1820, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg1820, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam );
 
@@ -26484,7 +26486,7 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 
 	if ( lpTransCommand->WParam==1821 ) {
 		//( 일반 공격력 조작 오류 )
-		wsprintf( szBuff,msg1821, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg1821, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam );
 
@@ -26495,7 +26497,7 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 
 	if ( lpTransCommand->WParam==1823 ) {
 		//( 5초 동안 과도한 공격 )
-		wsprintf( szBuff,msg1823, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg1823, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam );
 
@@ -26504,20 +26506,20 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 
 	if ( lpTransCommand->WParam==1830 ) {
 		//( 스킬 공격력 조작 오류 )
-		wsprintf( szBuff,msg1830, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg1830, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->smCharInfo.szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam );
 	}
 	if ( lpTransCommand->WParam==1833 ) {
 		//( 5초 동안 과도한 공격 )
-		wsprintf( szBuff,msg1833, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg1833, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->smCharInfo.szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam );
 	}
 
 	if ( lpTransCommand->WParam==1840 ) {
 		//( 제한구역 침범 )
-		wsprintf( szBuff,msg1840, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg1840, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam  );
 
@@ -26529,7 +26531,7 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 
 	if ( lpTransCommand->WParam==1900 ) {
 		//( 무게 오류 )
-		wsprintf( szBuff,msg1900, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg1900, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->smCharInfo.szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam );
 	}
@@ -26537,20 +26539,20 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 
 	if ( lpTransCommand->WParam==1950 ) {
 		//( 로딩 아이템 오류 )
-		wsprintf( szBuff,msg1950, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg1950, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->smCharInfo.szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam );
 	}
 	if ( lpTransCommand->WParam==1960 ) {
 		//( 로딩 아이템 오류 )
-		wsprintf( szBuff,msg1960, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg1960, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam);
 	}
 
 	if ( lpTransCommand->WParam==2000 ) {
 		//크랙 벌칙 종료 
-		wsprintf( szBuff,msg2000, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg2000, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam);
 	}
@@ -26558,7 +26560,7 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 	
 	if ( lpTransCommand->WParam==2100 ) {  
 		//레벨이 2단계 이상 급상승
-		wsprintf( szBuff,msg2100, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg2100, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam);
 
@@ -26568,56 +26570,56 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 
 	if ( lpTransCommand->WParam==2110 ) {
 		//과도한 경험치 획득 ( 10만 이상 )
-		wsprintf( szBuff,msg2110, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg2110, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam);
 	}
 
 	if ( lpTransCommand->WParam==2120 ) {
 		//빠른 경험치 획득 ( 렙20 이상 자기레벨 경험치의 10% 이상 )
-		wsprintf( szBuff,msg2120, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg2120, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam , lpTransCommand->EParam);
 	}
 
 	if ( lpTransCommand->WParam==2300 ) {
 		//저장시 레벨문제 발생
-		wsprintf( szBuff,msg2300, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg2300, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam);
 	}
 
 	if ( lpTransCommand->WParam==2400 ) {
 		//저장시 아이템측 문제 발생
-		wsprintf( szBuff,msg2400, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg2400, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam);
 	}
 
 	if ( lpTransCommand->WParam==2700 ) {
 		//클라이언트 연속 저장 실패
-		wsprintf( szBuff,msg2700, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg2700, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam);
 	}
 
 	if ( lpTransCommand->WParam==2800 ) {
 		//잘못된 계정에 캐릭 연결
-		wsprintf( szBuff,msg2800, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg2800, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , text.LParam , lpTransCommand->SParam , lpTransCommand->EParam );
 	}
 
 	if ( lpTransCommand->WParam==4000 ) {
 		//트레이드 인증 오류 
-		wsprintf( szBuff,msg4000, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg4000, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam);
 	}
 
 	if ( lpTransCommand->WParam==4100 ) {
 		//돈 이동 오류 
-		wsprintf( szBuff,msg4100, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg4100, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam);
 	}
@@ -26625,27 +26627,27 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 
 	if ( lpTransCommand->WParam==5000 ) {
 		//( 동일 IP 과다 연결 )
-		wsprintf( szBuff,msg5000, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg5000, 
 			st.wHour, st.wMinute , st.wSecond , lpTransCommand->LParam , lpTransCommand->SParam );
 	}
 
 	if ( lpTransCommand->WParam==5100 ) {
 		//( 과다 패킷 수신 )
-		wsprintf( szBuff,msg5100, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg5100, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->smCharInfo.szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam );
 	}
 
 	if ( lpTransCommand->WParam==5200 ) {
 		//게임서버IP오류
-		wsprintf( szBuff,msg5200, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg5200, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->SParam, text.LParam );
 	}
 
 	if ( lpTransCommand->WParam==6000 ) {
 		//초기 캐릭정보 이상 ( 경험치 , 돈 ) 확인
-		wsprintf( szBuff,msg6000, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg6000, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->SParam,lpTransCommand->LParam );
 
@@ -26656,14 +26658,14 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 
 	if ( lpTransCommand->WParam==6100 ) {
 		//레벨이 과도하게 높은경우
-		wsprintf( szBuff,msg6100, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg6100, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam);
 	}
 
 	if ( lpTransCommand->WParam==6200 ) {
 		//레벨이 과 경험치의 비가 맞지 않음
-		wsprintf( szBuff,msg6200, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg6200, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam);
 
@@ -26674,7 +26676,7 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 
 	if ( lpTransCommand->WParam==6500 ) {
 		//보낸 경험치 대 받은경험치 오류g
-		wsprintf( szBuff,msg6500, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg6500, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam , lpTransCommand->EParam);
 /*
@@ -26686,7 +26688,7 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 
 	if ( lpTransCommand->WParam==6510 ) {
 		//보낸 돈 대 받은돈 오류
-		wsprintf( szBuff,msg6510, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg6510, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam , lpTransCommand->EParam);
 /*
@@ -26700,7 +26702,7 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 
 	if ( lpTransCommand->WParam==6600 ) {
 		//예측 경험치와 실제 경험치의 차이가 많음
-		wsprintf( szBuff,msg6600, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg6600, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam );
 
@@ -26710,7 +26712,7 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 	}
 	if ( lpTransCommand->WParam==6610 ) {
 		//예측 금액과 실제 금액의 차이가 많음
-		wsprintf( szBuff,msg6610, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg6610, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam );
 
@@ -26720,7 +26722,7 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 	}
 	if ( lpTransCommand->WParam==6611 ) {
 		//예측 금액과 실제 금액의 차이가 많음
-		wsprintf( szBuff,msg6611, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg6611, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam );
 
@@ -26730,7 +26732,7 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 	}
 	if ( lpTransCommand->WParam==6612 ) {
 		//예측 금액과 실제 금액의 차이가 많음
-		wsprintf( szBuff,msg6612, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg6612, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam );
 
@@ -26740,7 +26742,7 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 	}
 	if ( lpTransCommand->WParam==6620 ) {
 		//서버경험치에 비해 클라이언트에서 올린 경험치가 30%를 넘을때 ( 몬스터 톡톡 쳐서 얻은 경험치 )
-		wsprintf( szBuff,msg6620, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg6620, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam );
 
@@ -26751,7 +26753,7 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 
 	if ( lpTransCommand->WParam==6630 ) {
 		//게임서버경험치로 클라이언트 경험치 보정
-		wsprintf( szBuff,msg6630, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg6630, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam , lpTransCommand->EParam );
 
@@ -26763,7 +26765,7 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 
 	if ( lpTransCommand->WParam==6800 ) {
 		//아이템 서버 첵크섬 오류
-		wsprintf( szBuff,msg6800, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg6800, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam , lpTransCommand->EParam );
 
@@ -26776,7 +26778,7 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 	}
 	if ( lpTransCommand->WParam==6810 ) {
 		//아이템 임시 첵크섬 오류
-		wsprintf( szBuff,msg6810, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg6810, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam , lpTransCommand->EParam );
 
@@ -26787,7 +26789,7 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 	}
 	if ( lpTransCommand->WParam==6900 ) {
 		//캐릭터 스텟 오류
-		wsprintf( szBuff,msg6900, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg6900, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam );
 
@@ -26796,7 +26798,7 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 	}
 	if ( lpTransCommand->WParam==6910 ) {
 		//캐릭터 스킬 포인트 오류
-		wsprintf( szBuff,msg6910, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg6910, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , (lpTransCommand->SParam&0xFFFF) , (lpTransCommand->SParam>>16), lpTransCommand->EParam );
 
@@ -26806,7 +26808,7 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 
 	if ( lpTransCommand->WParam==6920 ) {
 		//캐릭터 아이템 무게 오류
-		wsprintf( szBuff,msg6920, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg6920, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam );
 
@@ -26817,7 +26819,7 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 
 	if ( lpTransCommand->WParam==7000 ) {
 		//클라이언트의 프로세스가 일정시간동안 정지했음을 감지 ( 프로세스 디버거 경고 )
-		wsprintf( szBuff,msg7000, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg7000, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam );
 
@@ -26826,7 +26828,7 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 
 	if ( lpTransCommand->WParam==7010 ) {
 		//클라이언트 인벤토리 아이템 오류
-		wsprintf( szBuff,msg7010, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg7010, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam );
 
@@ -26840,21 +26842,21 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 
 	if ( lpTransCommand->WParam==7020 ) {
 		//캐릭터 모델 오류
-		wsprintf( szBuff,msg7020, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg7020, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , text.SParam , text.EParam );
 	}
 
 	if ( lpTransCommand->WParam==7030 ) {
 		//직업 코드 오류
-		wsprintf( szBuff,msg7030, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg7030, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam , lpTransCommand->EParam );
 	}
 
 	if ( lpTransCommand->WParam==7100 ) {
 		//클라이언트 공격/방어 수치 오류
-		wsprintf( szBuff,msg7100, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg7100, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam , lpTransCommand->EParam );
 	}
@@ -26864,7 +26866,7 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 				return FALSE;
 		}
 
-		wsprintf( szBuff,msg7110, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg7110, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam , lpTransCommand->EParam );
 
@@ -26873,7 +26875,7 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 	}
 	if ( lpTransCommand->WParam==7120 ) {
 		//경험치 통신 오류
-		wsprintf( szBuff,msg7120, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg7120, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam , lpTransCommand->EParam );
 
@@ -26883,14 +26885,14 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 
 	if ( lpTransCommand->WParam==7130 ) {
 		//땅에서 복사아이템 발견
-		wsprintf( szBuff,msg7130, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg7130, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , text.LParam , lpTransCommand->SParam , lpTransCommand->EParam );
 	}
 
 	if ( lpTransCommand->WParam==7140 ) {
 		//접속 금지 IP 접속 시도
-		wsprintf( szBuff,msg7140, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg7140, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->lpsmSock->szIPAddr );
 
 		rsAddBackListID( lpPlayInfo->szID , 1000*60*16 );			//16분동안 재접속 불허
@@ -26900,20 +26902,20 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 
 	if ( lpTransCommand->WParam==7150 ) {
 		//인벤토리에 복사아이템 발견
-		wsprintf( szBuff,msg7150, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg7150, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam , lpTransCommand->EParam );
 	}
 	if ( lpTransCommand->WParam==7160 ) {
 		//인벤토리에 돈 복사 발견
-		wsprintf( szBuff,msg7160, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg7160, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam , lpTransCommand->EParam );
 	}
 
 	if ( lpTransCommand->WParam==8000 ) {
 		//클라이언트 소유 아이템 오류
-		wsprintf( szBuff,msg8000, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg8000, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->WxParam ,
 			text.LxParam, lpTransCommand->LParam , lpTransCommand->SParam , lpTransCommand->EParam );
@@ -26921,21 +26923,21 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 
 	if ( lpTransCommand->WParam==8010 ) {
 		//클라이언트 소유 돈 오류
-		wsprintf( szBuff,msg8010, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg8010, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam , lpTransCommand->EParam );
 	}
 
 	if ( lpTransCommand->WParam==8020 ) {
 		//서버간 아이템 이동 코드 오류
-		wsprintf( szBuff,msg8020, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg8020, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam , lpTransCommand->EParam );
 	}
 
 	if ( lpTransCommand->WParam==8030 ) {
 		//저장데이타 캐릭이름이 서버의 이름과 틀림
-		wsprintf( szBuff,msg8030, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg8030, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , text.LParam , text.SParam , text.EParam );
 	}
@@ -26955,7 +26957,7 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 		if ( lpPlayInfo->WarningCount>10 ) return FALSE;
 
 		//아이템 착용위치 틀림
-		wsprintf( szBuff,msg8040, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg8040, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam , lpTransCommand->EParam );
 
@@ -26964,7 +26966,7 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 
 	if ( lpTransCommand->WParam==8050 ) {
 		//인벤 아이템 버퍼 초과
-		wsprintf( szBuff,msg8050, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg8050, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam , lpTransCommand->EParam );
 
@@ -26985,28 +26987,28 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 
 	if ( lpTransCommand->WParam==8060 ) {
 		//사용한 아이템 오류
-		wsprintf( szBuff,msg8060, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg8060, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam , lpTransCommand->EParam );
 	}
 
 	if ( lpTransCommand->WParam==8070 ) {
 		//로딩시 복사된듯한 아이템 발견
-		wsprintf( szBuff,msg8070, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg8070, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->WxParam , text.LxParam , lpTransCommand->LParam , lpTransCommand->SParam , lpTransCommand->EParam );
 	}
 
 	if ( lpTransCommand->WParam==8080 ) {
 		//메모리버퍼 저장오류
-		wsprintf( szBuff,msg8080, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg8080, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam , lpTransCommand->EParam );
 	}
 
 	if ( lpTransCommand->WParam==8100 ) {
 		//오토마우스 경고
-		wsprintf( szBuff,msg8100, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg8100, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam );
 
@@ -27024,21 +27026,21 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 
 	if ( lpTransCommand->WParam==8102 ) {
 		//매크로 오토 마우스 경고
-		wsprintf( szBuff,msg8102, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg8102, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam , lpTransCommand->EParam );
 	}
 
 	if ( lpTransCommand->WParam==8110 ) {
 		//공격력 비율오류 ( 방어 )
-		wsprintf( szBuff,msg8110, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg8110, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam , lpTransCommand->EParam );
 	}
 
 	if ( lpTransCommand->WParam==8120 ) {
 		//공격력 비율오류 ( 공격 )
-		wsprintf( szBuff,msg8120, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg8120, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam , lpTransCommand->EParam );
 	}
@@ -27050,41 +27052,41 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 
 	if ( lpTransCommand->WParam==8200 ) {
 		//복사아이템 에이징 실패 ( 쉘텀 )
-		wsprintf( szBuff,msg8200, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg8200, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam , lpTransCommand->EParam );
 	}
 	if ( lpTransCommand->WParam==8210 ) {
 		//복사아이템 에이징 실패 ( 일반 아이템 )
-		wsprintf( szBuff,msg8210, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg8210, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam , lpTransCommand->EParam , lpTransCommand->SxParam , lpTransCommand->ExParam );
 	}
 
 	if ( lpTransCommand->WParam==8300 ) {
 		//서버와 재연결 성공
-		wsprintf( szBuff,msg8300, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg8300, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam );
 	}
 
 	if ( lpTransCommand->WParam==8400 ) {
 		//서버인벤토리 확인 [연결종료]
-		wsprintf( szBuff,msg8400, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg8400, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam );
 	}
 
 	if ( lpTransCommand->WParam==8500 ) {
 		//데미지 패킷 오류
-		wsprintf( szBuff,msg8500, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg8500, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam , lpTransCommand->EParam );
 	}
 
 	if ( lpTransCommand->WParam==8510 ) {
 		//데미지 제한치 초과
-		wsprintf( szBuff,msg8510, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg8510, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->WxParam , 
 			lpTransCommand->LParam , lpTransCommand->SParam , lpTransCommand->EParam,
@@ -27093,21 +27095,21 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 
 	if ( lpTransCommand->WParam==8520 ) {
 		//모션 속도 오류
-		wsprintf( szBuff,msg8520, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg8520, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam );
 	}
 
 	if ( lpTransCommand->WParam==8530 ) {
 		//모션 속도 오류
-		wsprintf( szBuff,msg8530, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg8530, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam );
 	}
 
 	if ( lpTransCommand->WParam==8540 ) {
 		//스킬 조작 오류
-		wsprintf( szBuff,msg8540, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg8540, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam );
 		DisconnectUser( lpPlayInfo->lpsmSock );
@@ -27118,7 +27120,7 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 		if ( lpPlayInfo->WarningCount>30 ) return FALSE;
 
 		//스킬 조작 오류2
-		wsprintf( szBuff,msg8550, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg8550, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam , lpTransCommand->EParam );
 
@@ -27126,14 +27128,14 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 
 	if ( lpTransCommand->WParam==8560 ) {
 		//캐릭터 32비트 경험치 오류
-		wsprintf( szBuff,msg8560, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg8560, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam );
 	}
 
 	if ( lpTransCommand->WParam==8570 ) {
 		//과다한 업데이트로 연결 종료
-		wsprintf( szBuff,msg8570, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg8570, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam , lpTransCommand->EParam );
 
@@ -27142,7 +27144,7 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 
 	if ( lpTransCommand->WParam==8580 ) {
 		//클라이언트 데미지 패킷 오류
-		wsprintf( szBuff,msg8580, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg8580, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam );
 
@@ -27155,7 +27157,7 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 			return FALSE;
 		}
 
-		wsprintf( szBuff,msg8600, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg8600, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam );
 	}
@@ -27166,35 +27168,35 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 
 	if ( lpTransCommand->WParam==8720 ) {
 		//수상한 모듈 발견
-		wsprintf( szBuff,msg8720, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg8720, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , text.LParam , lpTransCommand->SParam );
 	}
 
 	if ( lpTransCommand->WParam==8730 ) {
 		//캐릭터 속성 오류
-		wsprintf( szBuff,msg8730, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg8730, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam , lpTransCommand->EParam );
 	}
 
 	if ( lpTransCommand->WParam==8800 ) {
 		//서버물약 갯수 오류
-		wsprintf( szBuff,msg8800, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg8800, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam , lpTransCommand->EParam );
 	}
 
 	if ( lpTransCommand->WParam==8810 ) {
 		//서버물약 갯수 이동 오류
-		wsprintf( szBuff,msg8810, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg8810, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam , lpTransCommand->EParam );
 	}
 
 	if ( lpTransCommand->WParam==8820 ) {
 		//퀘스트 코드 조작 경고
-		wsprintf( szBuff,msg8820, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg8820, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam );
 
@@ -27202,7 +27204,7 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 
 	if ( lpTransCommand->WParam==8830 ) {
 		//상점에서 위조 아이템 발견
-		wsprintf( szBuff,msg8830, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg8830, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam );
 
@@ -27210,7 +27212,7 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 
 	if ( lpTransCommand->WParam==8840 ) {
 		//서버 돈 수치오류
-		wsprintf( szBuff,msg8840, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg8840, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->WxParam ,
 			text.LxParam, lpTransCommand->LParam , lpTransCommand->SParam , lpTransCommand->EParam );
@@ -27219,21 +27221,21 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 
 	if ( lpTransCommand->WParam==8850 ) {
 		//스킬 사용레벨 오류
-		wsprintf( szBuff,msg8850, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg8850, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam );
 	}
 
 	if ( lpTransCommand->WParam==8860 ) {
 		//필드 지형 확인 오류
-		wsprintf( szBuff,msg8860, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg8860, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->WxParam , lpTransCommand->LParam , lpTransCommand->SParam , lpTransCommand->EParam , lpTransCommand->LxParam );
 	}
 
 	if ( lpTransCommand->WParam==8870 ) {
 		//클랜 코드 비교 오류
-		wsprintf( szBuff,msg8870, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg8870, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam , lpTransCommand->EParam );
 	}
@@ -27242,7 +27244,7 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 	if ( lpTransCommand->WParam==8880 )
 	{
 		//모델 파일 오류 (스킨핵 방지)
-		wsprintf( szBuff,msg8880, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg8880, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , text.LParam , text.SParam );
 
@@ -27251,7 +27253,7 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 
 	if ( lpTransCommand->WParam==8890 ) {
 		//캐릭터 재로딩 시도경고 (한게임돈복사 조사중)
-		wsprintf( szBuff,msg8890, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg8890, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , text.LParam , text.SParam, lpTransCommand->EParam );
 
@@ -27260,7 +27262,7 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 
 	if ( lpTransCommand->WParam==8900 ) {
 		//NPC기능 필드오류 (치트사용유무로그)
-		wsprintf( szBuff,msg8900, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg8900, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam );
 	}
@@ -27268,7 +27270,7 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 #ifdef _CHECK_MESH
 	if ( lpTransCommand->WParam==8910 ) {
 		//아이템메쉬 첵크오류
-		wsprintf( szBuff,msg8910, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg8910, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam );
 	}
@@ -27279,7 +27281,7 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 	if ( lpTransCommand->WParam==99000 ) {
 		//믹스쳐 오류 첵크용
 
-		wsprintf( szBuff, "%d:%d:%d - ID:( %s ) / Name:( %s ) / IP ( %s ) Item Mixing Error ( %d )( %d )\r\n", 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff), "%d:%d:%d - ID:( %s ) / Name:( %s ) / IP ( %s ) Item Mixing Error ( %d )( %d )\r\n", 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam );
 
@@ -27290,40 +27292,40 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 
 	if ( lpTransCommand->WParam==10000 ) {
 		//저장 데이타 불일치
-		wsprintf( szBuff,msg10000, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg10000, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr ,
 			text.SParam, text.LParam );
 	}
 	if ( lpTransCommand->WParam==10001 ) {
 		//저장 데이타 불일치
-		wsprintf( szBuff,msg10001, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg10001, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr ,
 			text.SParam, text.LParam );
 	}
 	if ( lpTransCommand->WParam==10002 ) {
 		//저장 데이타 불일치
-		wsprintf( szBuff,msg10002, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg10002, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr ,
 			text.SParam, text.LParam );
 	}
 	if ( lpTransCommand->WParam==10003 ) {
 		//저장 데이타 불일치
-		wsprintf( szBuff,msg10003, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg10003, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , text.SParam, text.LParam );
 	}
 	if ( lpTransCommand->WParam==10005 ) {
 		//저장 데이타 불일치
-		wsprintf( szBuff,msg10005, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg10005, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , text.SParam, text.LParam );
 	}
 	if ( lpTransCommand->WParam==10006 ) {
 		//저장 데이타 불일치
-		wsprintf( szBuff,msg10006, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg10006, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , text.SParam, text.LParam );
 	}
@@ -27338,14 +27340,14 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 
 	if ( lpTransCommand->WParam==10010 ) {
 		//캐릭터 마지막 저장계정과 로딩 계정이 틀림
-		wsprintf( szBuff,msg10010, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg10010, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , text.LParam );
 	}
 
 	if ( lpTransCommand->WParam==10020 ) {
 		//로그인시 계정 오류
-		wsprintf( szBuff,msg10020, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg10020, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , 
 			lpPlayInfo->lpsmSock->szIPAddr , text.LParam , text.SParam );
 	}
@@ -27353,7 +27355,7 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 
 	if ( lpTransCommand->WParam==11000 ) {
 		//서버를 셧다운 시킴
-		wsprintf( szBuff,msg11000, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg11000, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr );
 	}
@@ -27361,7 +27363,7 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 	//////////////////////////// 이벤트 기록 //////////////////////////////////////
 	if ( lpTransCommand->WParam==21000 ) {
 		//이벤트에서 고득점
-		wsprintf( szBuff,msg21000, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg21000, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam );
 	}
@@ -27372,13 +27374,13 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 	if ( lpTransCommand->WParam<1000 ) {
 
 		char	szTemp[256];
-		wsprintf( szTemp , "logfile [ %d %d %d %d ]\r\n" ,
+		std::snprintf( szTemp , Priston::Text::Capacity(szTemp), "logfile [ %d %d %d %d ]\r\n" ,
 			lpTransCommand->WParam ,  lpTransCommand->LParam , lpTransCommand->SParam , lpTransCommand->EParam );
 		Record_TempLogFile( szTemp );
 
 		//디버그용 ( 임시 )
 		if ( LoginServer ) {
-			wsprintf( szTemp , "DebugLog - LastMsg( %d ) LastUserID( %s ) LastUserName( %s ) DebugCount( %d )\r\n" ,
+			std::snprintf( szTemp , Priston::Text::Capacity(szTemp), "DebugLog - LastMsg( %d ) LastUserID( %s ) LastUserName( %s ) DebugCount( %d )\r\n" ,
 				dwServer_DebugMessage ,  szServer_DebugLastUserID , szServer_DebugLastUserName , Server_DebugCount );
 		}
 		Record_TempLogFile( szTemp );
@@ -27388,7 +27390,7 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 
 		if ( lpTransCommand->WParam!=100 ) {
 			//해킹 경고
-			wsprintf( szBuff,msgHack, 
+			std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msgHack, 
 				st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 				lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->WParam );
 
@@ -27404,7 +27406,7 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 		}
 		else {
 			//해킹 경고
-			wsprintf( szBuff,msgHack100, 
+			std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msgHack100, 
 				st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 				lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->WParam , lpTransCommand->SParam , lpTransCommand->LParam , lpTransCommand->EParam );
 /*
@@ -27452,22 +27454,22 @@ LogSkip:
 
 	if ( lpTransCommand->WParam==50000 ) {
 		//시간 만료 ( TimeOverflow - 약 50일 주기 )
-		wsprintf( szBuff, "%d:%d:%d >**** Timer Overflow **** - ( %d / %d )\r\n", 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff), "%d:%d:%d >**** Timer Overflow **** - ( %d / %d )\r\n", 
 			st.wHour, st.wMinute , st.wSecond , lpTransCommand->LParam , lpTransCommand->SParam );
 	}
 	if ( lpTransCommand->WParam==50010 ) {
 		//서버 셧다운 실행
-		wsprintf( szBuff, "%d:%d:%d >**** Shutdown Service **** - ( %d / %d )\r\n", 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff), "%d:%d:%d >**** Shutdown Service **** - ( %d / %d )\r\n", 
 			st.wHour, st.wMinute , st.wSecond , lpTransCommand->LParam , lpTransCommand->SParam );
 	}
 	if ( lpTransCommand->WParam==50020 ) {
 		//서버 서비스 시작
-		wsprintf( szBuff, "%d:%d:%d >**** Starting Service **** - ( %d / %d )\r\n", 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff), "%d:%d:%d >**** Starting Service **** - ( %d / %d )\r\n", 
 			st.wHour, st.wMinute , st.wSecond , lpTransCommand->LParam , lpTransCommand->SParam );
 	}
 	if ( lpTransCommand->WParam==50030 ) {
 		//서버 서비스 종료
-		wsprintf( szBuff, "%d:%d:%d >**** Closed Service **** - ( %d / %d )\r\n", 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff), "%d:%d:%d >**** Closed Service **** - ( %d / %d )\r\n", 
 			st.wHour, st.wMinute , st.wSecond , lpTransCommand->LParam , lpTransCommand->SParam );
 	}
 
@@ -27492,15 +27494,15 @@ int RecordDebugPlayLogFile( rsPLAYINFO *lpPlayInfo )
 	if ( !lpPlayInfo->lpsmSock ) return FALSE;
 
 	GetLocalTime( &st );
-	wsprintf( szFileName , filenameDebugLogin , DebugLogDirectory , st.wMonth , st.wDay );
+	std::snprintf( szFileName , Priston::Text::Capacity(szFileName), filenameDebugLogin , DebugLogDirectory , st.wMonth , st.wDay );
 
 	if ( lpPlayInfo->szID[0] ) {
-		wsprintf( szBuff,msgDebugloginID, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msgDebugloginID, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpPlayInfo->AdminMode );
 	}
 	else {
-		wsprintf( szBuff,msgDebugloginIP, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msgDebugloginIP, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->smCharInfo.szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpPlayInfo->AdminMode );
 	}
@@ -27522,9 +27524,9 @@ int RecordJobChanger( rsPLAYINFO *lpPlayInfo )
 	if ( !lpPlayInfo->lpsmSock ) return FALSE;
 
 	GetLocalTime( &st );
-	wsprintf( szFileName , "LogFile\\(전업)%d월%d일.log" , st.wMonth , st.wDay );
+	std::snprintf( szFileName , Priston::Text::Capacity(szFileName), "LogFile\\(전업)%d월%d일.log" , st.wMonth , st.wDay );
 
-	wsprintf( szBuff, "ID( %s ) Name( %s ) IP( %s ) - 직업( %d )/전업( %d )/레벨( %d )\r\n", 
+	std::snprintf( szBuff, Priston::Text::Capacity(szBuff), "ID( %s ) Name( %s ) IP( %s ) - 직업( %d )/전업( %d )/레벨( %d )\r\n", 
 		lpPlayInfo->szID , lpPlayInfo->szName ,lpPlayInfo->lpsmSock->szIPAddr , 
 		lpPlayInfo->smCharInfo.JOB_CODE , lpPlayInfo->smCharInfo.ChangeJob , lpPlayInfo->smCharInfo.Level );
 
@@ -27542,11 +27544,11 @@ int Record_TempLogFile( char *szMessage )
 	char	szBuff[256];
 
 	GetLocalTime( &st );
-	wsprintf( szFileName , "LogFile\\(Temp)%d-%d.log" , st.wMonth , st.wDay );
+	std::snprintf( szFileName , Priston::Text::Capacity(szFileName), "LogFile\\(Temp)%d-%d.log" , st.wMonth , st.wDay );
 
 
 
-	wsprintf( szBuff , "%d:%d:%d - %s" , st.wHour, st.wMinute , st.wSecond , szMessage );
+	std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "%d:%d:%d - %s" , st.wHour, st.wMinute , st.wSecond , szMessage );
 	len = lstrlen(szBuff);
 	if ( szBuff[len-1]!='\n' ) {
 		szBuff[len]='\r';
@@ -27571,10 +27573,10 @@ int Record_BillingLogFile( rsPLAYINFO *lpPlayInfo , DWORD wParam , DWORD lParam 
 	lpPlayInfo->szID[31]=0;lpPlayInfo->szName[31]=0;
 
 	GetLocalTime( &st );
-	wsprintf( szFileName , "LogFile\\(Billing)%d-%d.log" , st.wMonth , st.wDay );
+	std::snprintf( szFileName , Priston::Text::Capacity(szFileName), "LogFile\\(Billing)%d-%d.log" , st.wMonth , st.wDay );
 
 
-	wsprintf( szBuff , "%d:%d:%d - ID( %s ) Name( %s ) IP( %s ) - DisuseDay(%d) dwPeriodTime(%d) tTime(%d) PcUse(%d)\r\n" , st.wHour, st.wMinute , st.wSecond , 
+	std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "%d:%d:%d - ID( %s ) Name( %s ) IP( %s ) - DisuseDay(%d) dwPeriodTime(%d) tTime(%d) PcUse(%d)\r\n" , st.wHour, st.wMinute , st.wSecond , 
 		lpPlayInfo->szID , lpPlayInfo->szName , lpPlayInfo->lpsmSock->szIPAddr , wParam , lParam , sParam , eParam );
 
 	Priston::Persistence::FileWriteQueue::Instance().Append( "" , szFileName , std::string( szBuff , lstrlen(szBuff) ) );
@@ -27592,9 +27594,9 @@ int Record_DeadUser( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand )
 	if ( !lpPlayInfo->lpsmSock || lpPlayInfo->smCharInfo.Level<30 ) return FALSE;
 
 	GetLocalTime( &st );
-	wsprintf( szFileName , "LogFile\\(Death)%d-%d.log" , st.wMonth , st.wDay );
+	std::snprintf( szFileName , Priston::Text::Capacity(szFileName), "LogFile\\(Death)%d-%d.log" , st.wMonth , st.wDay );
 
-	wsprintf( szBuff, "%d:%d:%d - ID( %s ) Name( %s ) IP( %s ) - Level( %d )/Area( %d )\r\n", 
+	std::snprintf( szBuff, Priston::Text::Capacity(szBuff), "%d:%d:%d - ID( %s ) Name( %s ) IP( %s ) - Level( %d )/Area( %d )\r\n", 
 		st.wHour, st.wMinute , st.wSecond , 
 		lpPlayInfo->szID , lpPlayInfo->szName ,lpPlayInfo->lpsmSock->szIPAddr , 
 		lpPlayInfo->smCharInfo.Level , lpPlayInfo->Position.Area );
@@ -27615,9 +27617,9 @@ int RecordMixItem( rsPLAYINFO *lpPlayInfo , sITEMINFO *lpSrcItem , sITEMINFO *lp
 	if ( !lpPlayInfo->lpsmSock ) return FALSE;
 
 	GetLocalTime( &st );
-	wsprintf( szFileName , filenameMixItem , HackLogDirectory , st.wMonth , st.wDay );
+	std::snprintf( szFileName , Priston::Text::Capacity(szFileName), filenameMixItem , HackLogDirectory , st.wMonth , st.wDay );
 
-	wsprintf( szBuff,msgMixItem, 
+	std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msgMixItem, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpSrcItem->ItemName , 
 			lpSrcItem->ItemHeader.Head , lpSrcItem->ItemHeader.dwChkSum , lpSrcItem->ItemHeader.dwTime ,
@@ -27641,13 +27643,13 @@ int RecordAgingItem( rsPLAYINFO *lpPlayInfo , sITEMINFO *lpSrcItem , sITEMINFO *
 	if ( !lpPlayInfo->lpsmSock ) return FALSE;
 
 	GetLocalTime( &st );
-	wsprintf( szFileName , filenameAgingItem , HackLogDirectory , st.wMonth , st.wDay );
+	std::snprintf( szFileName , Priston::Text::Capacity(szFileName), filenameAgingItem , HackLogDirectory , st.wMonth , st.wDay );
 
 	if ( lpMixItem ) {
 		if ( !Mode ) lpMsg=msgAgingItem;
 		else lpMsg=msgAgingUpItem;
 
-		wsprintf( szBuff,lpMsg, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),lpMsg, 
 				st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 				lpPlayInfo->lpsmSock->szIPAddr , lpSrcItem->ItemName , lpMixItem->ItemAgingNum[0] ,
 				lpSrcItem->ItemHeader.Head , lpSrcItem->ItemHeader.dwChkSum , lpSrcItem->ItemHeader.dwTime ,
@@ -27655,7 +27657,7 @@ int RecordAgingItem( rsPLAYINFO *lpPlayInfo , sITEMINFO *lpSrcItem , sITEMINFO *
 
 	}
 	else {
-		wsprintf( szBuff,msgAgingFailItem, 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msgAgingFailItem, 
 				st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 				lpPlayInfo->lpsmSock->szIPAddr , lpSrcItem->ItemName , lpSrcItem->ItemAgingNum[0] ,
 				lpSrcItem->ItemHeader.Head , lpSrcItem->ItemHeader.dwChkSum , lpSrcItem->ItemHeader.dwTime );
@@ -27683,7 +27685,7 @@ int RecordCollectMoney( rsPLAYINFO *lpPlayInfo , int Money )
 	CreateDirectory( szRecordCollectDirectory , NULL );
 	GetLocalTime( &st );
 
-	wsprintf( szFileName ,filenameCollectMoney, szRecordCollectDirectory , st.wMonth , st.wDay );
+	std::snprintf( szFileName , Priston::Text::Capacity(szFileName),filenameCollectMoney, szRecordCollectDirectory , st.wMonth , st.wDay );
 
 	// The total is read and rewritten here, after the lines still queued for the file.
 	Priston::Persistence::FileWriteQueue::Instance().Flush( szFileName );
@@ -27700,14 +27702,14 @@ int RecordCollectMoney( rsPLAYINFO *lpPlayInfo , int Money )
 	//토탈 금액 저장
 	fp = fopen( szFileName , "wb" );
 	if ( fp ) {
-		wsprintf( szBuff, "%d" , TotalMoney );
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff), "%d" , TotalMoney );
 		fwrite( szBuff , lstrlen(szBuff)+1 , 1, fp );
 		fclose(fp);
 	}
 
-	wsprintf( szFileName ,filenameCollectMoney, szRecordCollectDirectory , st.wMonth , st.wDay );
+	std::snprintf( szFileName , Priston::Text::Capacity(szFileName),filenameCollectMoney, szRecordCollectDirectory , st.wMonth , st.wDay );
 
-	wsprintf( szBuff, msgKindPeople , 
+	std::snprintf( szBuff, Priston::Text::Capacity(szBuff), msgKindPeople , 
 		st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 		lpPlayInfo->lpsmSock->szIPAddr , Money , TotalMoney );
 
@@ -27728,10 +27730,10 @@ int RecordHackLogMoney( smCHAR_INFO *lpCharInfo )
 	if ( !lpCharInfo ) return FALSE;
 
 	GetLocalTime( &st );
-	wsprintf( szFileName , filenameHackLogMoney , HackLogDirectory , st.wMonth , st.wDay );
+	std::snprintf( szFileName , Priston::Text::Capacity(szFileName), filenameHackLogMoney , HackLogDirectory , st.wMonth , st.wDay );
 
 
-	wsprintf( szBuff, msgHackMoney , 
+	std::snprintf( szBuff, Priston::Text::Capacity(szBuff), msgHackMoney , 
 			st.wHour, st.wMinute , st.wSecond , 
 			lpCharInfo->szName, lpCharInfo->Level , lpCharInfo->Money );
 
@@ -27754,10 +27756,10 @@ int RecordGetHighItem( rsPLAYINFO *lpPlayInfo , STG_ITEMS *lpStgItem )
 	if ( !lpStgItem->BeginMode ) return FALSE;
 
 	GetLocalTime( &st );
-	wsprintf( szFileName , filenameGetHighItem , HackLogDirectory , st.wMonth , st.wDay );
+	std::snprintf( szFileName , Priston::Text::Capacity(szFileName), filenameGetHighItem , HackLogDirectory , st.wMonth , st.wDay );
 
 
-	wsprintf( szBuff,msgHighItem, 
+	std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msgHighItem, 
 			st.wHour, st.wMinute , st.wSecond , 
 			lpPlayInfo->smCharInfo.szName, lpPlayInfo->smCharInfo.Level ,
 			lpStgItem->Item.ItemInfo.ItemName,
@@ -27784,10 +27786,10 @@ int RecordDeleteCharacter( char *szID , char *szIP, smCHAR_INFO *lpCharInfo )
 	if ( !szID || !szIP || !lpCharInfo ) return FALSE;
 
 	GetLocalTime( &st );
-	wsprintf( szFileName , filenameDeleteCharacter , LogDirectory , st.wMonth , st.wDay );
+	std::snprintf( szFileName , Priston::Text::Capacity(szFileName), filenameDeleteCharacter , LogDirectory , st.wMonth , st.wDay );
 
 
-	wsprintf( szBuff,msgCharDelete1, 
+	std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msgCharDelete1, 
 			st.wHour, st.wMinute , st.wSecond , 
 			szID , lpCharInfo->szName, szIP , lpCharInfo->Level, 
 			lpCharInfo->Exp, lpCharInfo->Money );
@@ -27805,10 +27807,10 @@ int RecordDeleteCharacterError( char *szID , char *szName )
 	char	szBuff[256];
 
 	GetLocalTime( &st );
-	wsprintf( szFileName ,filenameDeleteCharactererror, LogDirectory , st.wMonth , st.wDay );
+	std::snprintf( szFileName , Priston::Text::Capacity(szFileName),filenameDeleteCharactererror, LogDirectory , st.wMonth , st.wDay );
 
 
-	wsprintf( szBuff,msgCharDelete2, 
+	std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msgCharDelete2, 
 			st.wHour, st.wMinute , st.wSecond , 
 			szID , szName );
 
@@ -27832,10 +27834,10 @@ int RecordBlackUser( char *szID , DWORD dwTime  )
 
 
 	GetLocalTime( &st );
-	wsprintf( szFileName , filenameBlackUser , LogDirectory , st.wMonth , st.wDay );
+	std::snprintf( szFileName , Priston::Text::Capacity(szFileName), filenameBlackUser , LogDirectory , st.wMonth , st.wDay );
 
 
-	wsprintf( szBuff,msgBlackUser,
+	std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msgBlackUser,
 			st.wHour, st.wMinute , st.wSecond , 
 			szID , dwTime/(1000*60) );
 
@@ -27859,9 +27861,9 @@ int RecordSmeltingItem( rsPLAYINFO *lpPlayInfo , sITEMINFO *lpSmeltingItem )
 	}
 
 	GetLocalTime( &st );
-	wsprintf( szFileName , filenameSmeltingItem , HackLogDirectory , st.wMonth , st.wDay );
+	std::snprintf( szFileName , Priston::Text::Capacity(szFileName), filenameSmeltingItem , HackLogDirectory , st.wMonth , st.wDay );
 
-	wsprintf( szBuff,msgSmeltingItem, 
+	std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msgSmeltingItem, 
 		st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 		lpPlayInfo->lpsmSock->szIPAddr , lpSmeltingItem->ItemName , 
 		lpSmeltingItem->ItemHeader.Head , lpSmeltingItem->ItemHeader.dwChkSum , lpSmeltingItem->ItemHeader.dwTime );
@@ -27885,9 +27887,9 @@ int RecordManufactureItem( rsPLAYINFO *lpPlayInfo, sITEMINFO *lpManufactureItem 
 	}
 
 	GetLocalTime( &st );
-	wsprintf( szFileName , filenameManufactureItem , HackLogDirectory , st.wMonth , st.wDay );
+	std::snprintf( szFileName , Priston::Text::Capacity(szFileName), filenameManufactureItem , HackLogDirectory , st.wMonth , st.wDay );
 
-	wsprintf( szBuff,msgManufactureItem, 
+	std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msgManufactureItem, 
 		st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 		lpPlayInfo->lpsmSock->szIPAddr , lpManufactureItem->ItemName , 
 		lpManufactureItem->ItemHeader.Head , lpManufactureItem->ItemHeader.dwChkSum , lpManufactureItem->ItemHeader.dwTime );
@@ -27912,9 +27914,9 @@ int RecordMixtureResetItem( rsPLAYINFO *lpPlayInfo, sITEMINFO *lpMixtureResetIte
 	}
 
 	GetLocalTime( &st );
-	wsprintf( szFileName , filenameMixtureResetItem , HackLogDirectory , st.wMonth , st.wDay );
+	std::snprintf( szFileName , Priston::Text::Capacity(szFileName), filenameMixtureResetItem , HackLogDirectory , st.wMonth , st.wDay );
 
-	wsprintf( szBuff, msgMixtureResetItem, 
+	std::snprintf( szBuff, Priston::Text::Capacity(szBuff), msgMixtureResetItem, 
 		st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 		lpPlayInfo->lpsmSock->szIPAddr , lpMixtureResetItem->ItemName , 
 		lpMixtureResetItem->ItemHeader.Head , lpMixtureResetItem->ItemHeader.dwChkSum , lpMixtureResetItem->ItemHeader.dwTime );
@@ -27941,9 +27943,9 @@ int RecordMovieBloodyBattleItem( rsPLAYINFO *lpPlayInfo, sITEMINFO *lpMovieBlood
 
 
 	GetLocalTime( &st );
-	wsprintf( szFileName , filenameMovieBloodyBattleItem , EventLogDirectory , st.wMonth , st.wDay );
+	std::snprintf( szFileName , Priston::Text::Capacity(szFileName), filenameMovieBloodyBattleItem , EventLogDirectory , st.wMonth , st.wDay );
 
-	wsprintf( szBuff,MovieBloodyBattleLog, 
+	std::snprintf( szBuff, Priston::Text::Capacity(szBuff),MovieBloodyBattleLog, 
 		st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName,
 		lpPlayInfo->lpsmSock->szIPAddr);
 
@@ -27974,7 +27976,7 @@ int rsAddBlockUserFile( char *szID , char *szLog )
 
 	CreateDirectory( szEverBlockDir , NULL );			//디렉토리 생성
 
-	wsprintf( szBuff , "%s\\%s.fev" , szEverBlockDir , szID );
+	std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "%s\\%s.fev" , szEverBlockDir , szID );
 
 	//생성
 	fp = fopen( szBuff , "wb" );
@@ -27994,7 +27996,7 @@ int	rsCheckBlockUserFile( char *szID )
 	WIN32_FIND_DATA	fd;
 	char szBuff[256];
 
-	wsprintf( szBuff , "%s\\%s.fev" , szEverBlockDir , szID );
+	std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "%s\\%s.fev" , szEverBlockDir , szID );
 
 	//파일을 찾음( 확장자 변경 파일 )
 	hFindHandle = FindFirstFile( szBuff , &fd );
@@ -28015,7 +28017,7 @@ int ResetBlackUserFiles()
 	WIN32_FIND_DATA	fd;
 	char szBuff[256];
 
-	wsprintf( szBuff , "%s\\*.bur" ,szBlackUserDir  );
+	std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "%s\\*.bur" ,szBlackUserDir  );
 	CreateDirectory( szBlackUserDir , NULL );			//디렉토리 생성
 
 	//파일을 찾음( 확장자 변경 파일 )
@@ -28025,7 +28027,7 @@ int ResetBlackUserFiles()
 		return 0;
 	}
 	while(1) {
-		wsprintf( szBuff , "%s\\%s" ,szBlackUserDir , fd.cFileName );
+		std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "%s\\%s" ,szBlackUserDir , fd.cFileName );
 		DeleteFile( szBuff );
 		if ( FindNextFile( hFindHandle , &fd )==FALSE ) break;
 	}
@@ -28044,12 +28046,12 @@ int ResetBlackUserFiles( char *szID , DWORD dwTime )
 	SYSTEMTIME	st;
 
 
-	wsprintf( szBuff , "%s\\%s.bur" , szBlackUserDir , szID );
+	std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "%s\\%s.bur" , szBlackUserDir , szID );
 
 	if ( dwTime ) {
 		//생성
 		GetLocalTime( &st );
-		wsprintf( szBuff2, msgBlackUser, st.wHour, st.wMinute , st.wSecond , szID , dwTime/(1000*60) );
+		std::snprintf( szBuff2, Priston::Text::Capacity(szBuff2), msgBlackUser, st.wHour, st.wMinute , st.wSecond , szID , dwTime/(1000*60) );
 		fp = fopen( szBuff , "wb" );
 		if ( fp ) {
 			fwrite( szBuff2, lstrlen( szBuff2 ) , 1, fp );
@@ -28072,7 +28074,7 @@ int FindBlackUserFile( char *szID )
 	WIN32_FIND_DATA	fd;
 	char szBuff[256];
 
-	wsprintf( szBuff , "%s\\%s.bur" ,szBlackUserDir , szID  );
+	std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "%s\\%s.bur" ,szBlackUserDir , szID  );
 
 	//파일을 찾음( 확장자 변경 파일 )
 	hFindHandle = FindFirstFile( szBuff , &fd );
@@ -28156,7 +28158,7 @@ int rsAddBackListID( char *szID , DWORD dwTime )
 
 	for( cnt=0;cnt<srBLACK_LIST_MAX;cnt++ ) {
 		if ( !srBlackList[cnt].szID[0] ) {
-			lstrcpy( srBlackList[cnt].szID , szID );
+			Priston::Text::Copy( srBlackList[cnt].szID , szID );
 			srBlackList[cnt].dwFreeTime = dwFreeTime;
 
 			//블랙 유저 파일 등록
@@ -28259,7 +28261,7 @@ int rsShowBlackList( smWINSOCK *lpsmSock , char *szID )
 	for( cnt=0;cnt<srBLACK_LIST_MAX;cnt++ ) {
 		if ( srBlackList[cnt].szID[0] ) {
 			if ( !szID[0] || lstrcmpi( szID , srBlackList[cnt].szID )==0 ) {
-				wsprintf( TransChatMessage.szMessage , "> ID ( %s ) / ( %d )Min.", srBlackList[cnt].szID , (srBlackList[cnt].dwFreeTime-dwPlayServTime)/60000 );
+				std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), "> ID ( %s ) / ( %d )Min.", srBlackList[cnt].szID , (srBlackList[cnt].dwFreeTime-dwPlayServTime)/60000 );
 				TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 				lpsmSock->Send( (char *)&TransChatMessage , TransChatMessage.size , TRUE );
 				dcnt++;
@@ -28267,7 +28269,7 @@ int rsShowBlackList( smWINSOCK *lpsmSock , char *szID )
 		}
 	}
 
-	wsprintf( TransChatMessage.szMessage , "> Total %d Users", dcnt);
+	std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), "> Total %d Users", dcnt);
 	TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 	lpsmSock->Send( (char *)&TransChatMessage , TransChatMessage.size , TRUE );
 
@@ -28419,8 +28421,8 @@ int	rsRecord_ItemLog( rsPLAYINFO *lpPlayInfo , DWORD dwItemCode , DWORD	dwHead ,
 	}
 
 	LogItem.Flag = Flag;
-	lstrcpy( LogItem.UserID , lpPlayInfo->szID );
-	lstrcpy( LogItem.CharName , lpPlayInfo->szName );
+	Priston::Text::Copy( LogItem.UserID , lpPlayInfo->szID );
+	Priston::Text::Copy( LogItem.CharName , lpPlayInfo->szName );
 	LogItem.IP = lpPlayInfo->lpsmSock->acc_sin.sin_addr.S_un.S_addr;
 	LogItem.Item[0].dwCode	 = dwItemCode;
 	LogItem.Item[0].dwINo[0] = dwHead;
@@ -28442,8 +28444,8 @@ int	rsRecord_ItemLog2( rsPLAYINFO *lpPlayInfo , DWORD dwItemCode , DWORD	dwHead 
 	if ( !lpPlayInfo->lpsmSock ) return FALSE;
 
 	LogItem.Flag = Flag;
-	lstrcpy( LogItem.UserID , lpPlayInfo->szID );
-	lstrcpy( LogItem.CharName , lpPlayInfo->szName );
+	Priston::Text::Copy( LogItem.UserID , lpPlayInfo->szID );
+	Priston::Text::Copy( LogItem.CharName , lpPlayInfo->szName );
 	LogItem.IP = lpPlayInfo->lpsmSock->acc_sin.sin_addr.S_un.S_addr;
 	LogItem.Item[0].dwCode	 = dwItemCode;
 	LogItem.Item[0].dwINo[0] = dwHead;
@@ -28467,8 +28469,8 @@ int	rsRecord_ItemLog_Change( rsPLAYINFO *lpPlayInfo , DWORD dwItemCode , DWORD	d
 	if ( !lpPlayInfo->lpsmSock ) return FALSE;
 
 	LogItem.Flag = Flag;
-	lstrcpy( LogItem.UserID , lpPlayInfo->szID );
-	lstrcpy( LogItem.CharName , lpPlayInfo->szName );
+	Priston::Text::Copy( LogItem.UserID , lpPlayInfo->szID );
+	Priston::Text::Copy( LogItem.CharName , lpPlayInfo->szName );
 	LogItem.IP = lpPlayInfo->lpsmSock->acc_sin.sin_addr.S_un.S_addr;
 
 	LogItem.Item[0].dwCode	 = dwItemCode;
@@ -28497,8 +28499,8 @@ int	rsRecord_ItemLost( rsPLAYINFO *lpPlayInfo , DWORD *lpItemCode , DWORD *lpHea
 	if ( !lpPlayInfo->lpsmSock ) return FALSE;
 
 	LogItem.Flag = Flag;
-	lstrcpy( LogItem.UserID , lpPlayInfo->szID );
-	lstrcpy( LogItem.CharName , lpPlayInfo->szName );
+	Priston::Text::Copy( LogItem.UserID , lpPlayInfo->szID );
+	Priston::Text::Copy( LogItem.CharName , lpPlayInfo->szName );
 	LogItem.IP = lpPlayInfo->lpsmSock->acc_sin.sin_addr.S_un.S_addr;
 
 	LogItem.ItemCount = 0;
@@ -28533,10 +28535,10 @@ int	rsRecord_ItemLog_Trade( rsPLAYINFO *lpPlayInfo , rsPLAYINFO *lpPlayInfo2, TR
 	if ( !lpPlayInfo2->lpsmSock ) return FALSE;
 
 	LogItem.Flag = 8;
-	lstrcpy( LogItem.UserID , lpPlayInfo->szID );
-	lstrcpy( LogItem.CharName , lpPlayInfo->szName );
-	lstrcpy( LogItem.TUserID  , lpPlayInfo2->szID );
-	lstrcpy( LogItem.TCharName , lpPlayInfo2->szName );
+	Priston::Text::Copy( LogItem.UserID , lpPlayInfo->szID );
+	Priston::Text::Copy( LogItem.CharName , lpPlayInfo->szName );
+	Priston::Text::Copy( LogItem.TUserID  , lpPlayInfo2->szID );
+	Priston::Text::Copy( LogItem.TCharName , lpPlayInfo2->szName );
 	LogItem.IP = lpPlayInfo->lpsmSock->acc_sin.sin_addr.S_un.S_addr;
 	LogItem.TIP = lpPlayInfo2->lpsmSock->acc_sin.sin_addr.S_un.S_addr;
 
@@ -28572,10 +28574,10 @@ int	rsRecord_ItemLog_MyShop( rsPLAYINFO *lpPlayInfo , rsPLAYINFO *lpPlayInfo2, D
 
 	ZeroMemory( &LogItem , sizeof(LogITEM_TRADE) );
 	LogItem.Flag = ITEMLOG_MYSHOP;
-	lstrcpy( LogItem.UserID , lpPlayInfo->szID );
-	lstrcpy( LogItem.CharName , lpPlayInfo->szName );
-	lstrcpy( LogItem.TUserID  , lpPlayInfo2->szID );
-	lstrcpy( LogItem.TCharName , lpPlayInfo2->szName );
+	Priston::Text::Copy( LogItem.UserID , lpPlayInfo->szID );
+	Priston::Text::Copy( LogItem.CharName , lpPlayInfo->szName );
+	Priston::Text::Copy( LogItem.TUserID  , lpPlayInfo2->szID );
+	Priston::Text::Copy( LogItem.TCharName , lpPlayInfo2->szName );
 	LogItem.IP = lpPlayInfo->lpsmSock->acc_sin.sin_addr.S_un.S_addr;
 	LogItem.TIP = lpPlayInfo2->lpsmSock->acc_sin.sin_addr.S_un.S_addr;
 
@@ -28589,10 +28591,10 @@ int	rsRecord_ItemLog_MyShop( rsPLAYINFO *lpPlayInfo , rsPLAYINFO *lpPlayInfo2, D
 
 	ZeroMemory( &LogItem , sizeof(LogITEM_TRADE) );
 	LogItem.Flag = ITEMLOG_MYSHOP;
-	lstrcpy( LogItem.UserID , lpPlayInfo2->szID );
-	lstrcpy( LogItem.CharName , lpPlayInfo2->szName );
-	lstrcpy( LogItem.TUserID  , lpPlayInfo->szID );
-	lstrcpy( LogItem.TCharName , lpPlayInfo->szName );
+	Priston::Text::Copy( LogItem.UserID , lpPlayInfo2->szID );
+	Priston::Text::Copy( LogItem.CharName , lpPlayInfo2->szName );
+	Priston::Text::Copy( LogItem.TUserID  , lpPlayInfo->szID );
+	Priston::Text::Copy( LogItem.TCharName , lpPlayInfo->szName );
 	LogItem.IP = lpPlayInfo2->lpsmSock->acc_sin.sin_addr.S_un.S_addr;
 	LogItem.TIP = lpPlayInfo->lpsmSock->acc_sin.sin_addr.S_un.S_addr;
 
@@ -28620,8 +28622,8 @@ int	rsRecord_ItemLog_Post( rsPLAYINFO *lpPlayInfo , DWORD dwItemCode , DWORD	dwH
 	ZeroMemory( &LogItem , sizeof(LogGiftITEM) );
 
 	LogItem.Flag = Flag;
-	lstrcpy( LogItem.UserID , lpPlayInfo->szID );
-	lstrcpy( LogItem.CharName , lpPlayInfo->szName );
+	Priston::Text::Copy( LogItem.UserID , lpPlayInfo->szID );
+	Priston::Text::Copy( LogItem.CharName , lpPlayInfo->szName );
 	LogItem.IP = lpPlayInfo->lpsmSock->acc_sin.sin_addr.S_un.S_addr;
 	LogItem.Gitem.dwCode	 = dwItemCode;
 	LogItem.Gitem.dwINo[0] = dwHead;
@@ -28631,7 +28633,7 @@ int	rsRecord_ItemLog_Post( rsPLAYINFO *lpPlayInfo , DWORD dwItemCode , DWORD	dwH
 
 	if ( szTelNum && szTelNum[0] ) {
 		szTelNum[15]=0;
-		lstrcpy( LogItem.TEL , szTelNum );
+		Priston::Text::Copy( LogItem.TEL , szTelNum );
 	}
 
 	//아이템 로그 큐에 데이타 넣음
@@ -28648,8 +28650,8 @@ int	rsRecord_SmeltingItemLog( rsPLAYINFO *lpPlayInfo, DWORD *lpItemCode, DWORD *
 	if( !lpPlayInfo->lpsmSock ) return FALSE;
 
 	LogItem.Flag = Flag;
-	lstrcpy( LogItem.UserID, lpPlayInfo->szID );
-	lstrcpy( LogItem.CharName, lpPlayInfo->szName );
+	Priston::Text::Copy( LogItem.UserID, lpPlayInfo->szID );
+	Priston::Text::Copy( LogItem.CharName, lpPlayInfo->szName );
 	LogItem.IP = lpPlayInfo->lpsmSock->acc_sin.sin_addr.S_un.S_addr;
 
 	LogItem.ItemCount = 0;
@@ -28680,8 +28682,8 @@ int	rsRecord_ManufactureItemLog(rsPLAYINFO *lpPlayInfo, DWORD *lpItemCode, DWORD
 	if( !lpPlayInfo->lpsmSock ) return FALSE;
 
 	LogItem.Flag = Flag;
-	lstrcpy( LogItem.UserID, lpPlayInfo->szID );
-	lstrcpy( LogItem.CharName, lpPlayInfo->szName );
+	Priston::Text::Copy( LogItem.UserID, lpPlayInfo->szID );
+	Priston::Text::Copy( LogItem.CharName, lpPlayInfo->szName );
 	LogItem.IP = lpPlayInfo->lpsmSock->acc_sin.sin_addr.S_un.S_addr;
 
 	LogItem.ItemCount = 0;
@@ -28712,8 +28714,8 @@ int rsRecord_MixtureResetItemLog( rsPLAYINFO *lpPlayInfo, sMIXTURE_RESET_ITEM_SE
 	if( !lpPlayInfo->lpsmSock ) return FALSE;
 
 	LogItem.Flag = Flag;
-	lstrcpy( LogItem.UserID, lpPlayInfo->szID );
-	lstrcpy( LogItem.CharName, lpPlayInfo->szName );
+	Priston::Text::Copy( LogItem.UserID, lpPlayInfo->szID );
+	Priston::Text::Copy( LogItem.CharName, lpPlayInfo->szName );
 	LogItem.IP = lpPlayInfo->lpsmSock->acc_sin.sin_addr.S_un.S_addr;
 
 	LogItem.ItemCount = 0;
@@ -28760,7 +28762,7 @@ int	rsSaveAgingItemToHDD( sITEMINFO *lpItem )
 	CreateDirectory( szLogItemDataDirectory , NULL );
 
 
-	wsprintf( szBuff , "%s\\%d@%d.itm" , szLogItemDataDirectory , lpItem->ItemHeader.Head ,lpItem->ItemHeader.dwChkSum );
+	std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "%s\\%d@%d.itm" , szLogItemDataDirectory , lpItem->ItemHeader.Head ,lpItem->ItemHeader.dwChkSum );
 	fp = fopen( szBuff, "wb" );
 	if ( fp ) {
 		fwrite( lpItem , sizeof(sITEMINFO) , 1, fp );
@@ -28793,7 +28795,7 @@ int	rsSaveCreateItemToHDD( psITEM	*lpItem )
 	CreateDirectory( szLogItemDataDirectory , NULL );
 
 
-	wsprintf( szBuff , "%s\\%d@%d.itm" , szLogItemDataDirectory , lpItem->ItemInfo.ItemHeader.Head ,lpItem->ItemInfo.ItemHeader.dwChkSum );
+	std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "%s\\%d@%d.itm" , szLogItemDataDirectory , lpItem->ItemInfo.ItemHeader.Head ,lpItem->ItemInfo.ItemHeader.dwChkSum );
 	fp = fopen( szBuff, "wb" );
 	if ( fp ) {
 		fwrite( &lpItem->ItemInfo , sizeof(sITEMINFO) , 1, fp );
@@ -28812,7 +28814,7 @@ int	rsLoadCreateItemToHDD( psITEM	*lpItem , char *szFileCode )
 	WIN32_FIND_DATA	fd;
 	char	szBuff[256];
 
-	wsprintf( szBuff , "%s\\%s.itm" , szLogItemDataDirectory , szFileCode );
+	std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "%s\\%s.itm" , szLogItemDataDirectory , szFileCode );
 
 	hFindHandle = FindFirstFile( szBuff , &fd );
 	if ( hFindHandle!=INVALID_HANDLE_VALUE ) {
@@ -30359,7 +30361,7 @@ int	rsSendMoneyToUser( rsPLAYINFO *lpPlayInfo , int Money )
 	TransItemInfo.size = sizeof(TRANS_ITEMINFO);
 	TransItemInfo.Item.CODE = ( sinGG1|sin01 );
 	TransItemInfo.Item.Money = Money;
-	wsprintf( TransItemInfo.Item.ItemName , sinGold , Money );
+	std::snprintf( TransItemInfo.Item.ItemName , Priston::Text::Capacity(TransItemInfo.Item.ItemName), sinGold , Money );
 	ReformItem( &TransItemInfo.Item );
 
 	lpPlayInfo->spMoney_Out += TransItemInfo.Item.Money;							//출금 기록
@@ -30435,7 +30437,7 @@ int rsSendCharInfoToLoginServer( rsPLAYINFO *lpPlayInfo )
 	smTransCharCommand.LParam = smTRANS_SYSCODE_CONNECT_USER;
 	smTransCharCommand.WParam = lpPlayInfo->dwObjectSerial;
 	smTransCharCommand.SParam = lpPlayInfo->dwCode_Name;
-	lstrcpy( smTransCharCommand.szName , lpPlayInfo->smCharInfo.szName );
+	Priston::Text::Copy( smTransCharCommand.szName , lpPlayInfo->smCharInfo.szName );
 
 	//로긴 서버로 데이타 보내기
 	return rsSendPacketToLoginLine( (char *)&smTransCharCommand , smTransCharCommand.size );
@@ -30840,7 +30842,7 @@ int rsInit_SerToServer()
 			hSerToServer_Thread = CreateThread( NULL , 0, rsTransServerMain_Thread , 0 , 0, &dwSerToServer_ID );
 		}
 
-		lstrcpy( szSerToSerIP , rsServerConfig.szLinkServerIP );
+		Priston::Text::Copy( szSerToSerIP , rsServerConfig.szLinkServerIP );
 		dwSerToSerIP = Priston::Platform::IPv4AddressOrNone(szSerToSerIP);
 	}
 	else {
@@ -30881,13 +30883,13 @@ int	rsSaveAdminCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand , int Level
 	GetLocalTime( &st );
 
 
-	wsprintf( szBuff, "%d:%d:%d - ID( %s ) Name( %s ) IP( %s ) AdminLv( %d )> %s\r\n", 
+	std::snprintf( szBuff, Priston::Text::Capacity(szBuff), "%d:%d:%d - ID( %s ) Name( %s ) IP( %s ) AdminLv( %d )> %s\r\n", 
 		st.wHour, st.wMinute , st.wSecond,
 		lpPlayInfo->szID , lpPlayInfo->szName ,lpPlayInfo->lpsmSock->szIPAddr , Level , szChatCommand );
 
 	len = lstrlen(szBuff);
 
-	wsprintf( szFileName , "%s\\(Admin)%d-%d.log" , AdminLogDirectory , st.wMonth , st.wDay );
+	std::snprintf( szFileName , Priston::Text::Capacity(szFileName), "%s\\(Admin)%d-%d.log" , AdminLogDirectory , st.wMonth , st.wDay );
 
 	Priston::Persistence::FileWriteQueue::Instance().Append( AdminLogDirectory , szFileName , std::string( szBuff , len ) );
 
@@ -30908,7 +30910,7 @@ int	rsRecordAdminCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand , int Lev
 		return TRUE;
 	}
 
-	lstrcpy( TransChatMessage.szMessage , szChatCommand );
+	Priston::Text::Copy( TransChatMessage.szMessage , szChatCommand );
 	TransChatMessage.dwIP = lpPlayInfo->AdminMode;
 	TransChatMessage.dwObjectSerial = lpPlayInfo->dwObjectSerial;
 	TransChatMessage.size = lstrlen(TransChatMessage.szMessage)+32;
@@ -30988,13 +30990,13 @@ int	rsClanMoneyLog( rsPLAYINFO *lpPlayInfo , int Money , int RestMoney )
 	GetLocalTime( &st );
 
 
-	wsprintf( szBuff, "%d:%d:%d - ID( %s ) Name( %s ) IP( %s ) Money( %d ) RestMoney( %d )\r\n", 
+	std::snprintf( szBuff, Priston::Text::Capacity(szBuff), "%d:%d:%d - ID( %s ) Name( %s ) IP( %s ) Money( %d ) RestMoney( %d )\r\n", 
 		st.wHour, st.wMinute , st.wSecond,
 		lpPlayInfo->szID , lpPlayInfo->szName ,lpPlayInfo->lpsmSock->szIPAddr , Money , RestMoney );
 
 	len = lstrlen(szBuff);
 
-	wsprintf( szFileName , "%s\\(ClanMoney)%d-%d.log" , HackLogDirectory , st.wMonth , st.wDay );
+	std::snprintf( szFileName , Priston::Text::Capacity(szFileName), "%s\\(ClanMoney)%d-%d.log" , HackLogDirectory , st.wMonth , st.wDay );
 
 	Priston::Persistence::FileWriteQueue::Instance().Append( HackLogDirectory , szFileName , std::string( szBuff , len ) );
 
@@ -31066,7 +31068,7 @@ int rsRecvStarPoint( rsPLAYINFO *lpPlayInfo ,  smTRANS_COMMAND *lpTransCommand )
 			TransChatMessage.code = smTRANSCODE_MESSAGEBOX;
 			TransChatMessage.dwIP = 0;
 			TransChatMessage.dwObjectSerial = 0;
-			wsprintf( TransChatMessage.szMessage , srMsg_400 , StarPoint );
+			std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), srMsg_400 , StarPoint );
 			TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 			lpPlayInfo->lpsmSock->Send( (char *)&TransChatMessage , TransChatMessage.size , TRUE );
 		}
@@ -31163,7 +31165,7 @@ int rsRecvGiveMoney( rsPLAYINFO *lpPlayInfo ,  smTRANS_COMMAND *lpTransCommand )
 		TransChatMessage.code = smTRANSCODE_MESSAGEBOX;
 		TransChatMessage.dwIP = 0;
 		TransChatMessage.dwObjectSerial = 0;
-		wsprintf( TransChatMessage.szMessage , srMsg_401 , lpTransCommand->WParam );
+		std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), srMsg_401 , lpTransCommand->WParam );
 		TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 		lpPlayInfo->lpsmSock->Send( (char *)&TransChatMessage , TransChatMessage.size , TRUE );
 
@@ -31363,7 +31365,7 @@ int rsDebugMessageToClient( rsPLAYINFO *lpPlayInfo , char *szDmgMsg )
 
 	if ( lpPlayInfo->AdminMode<=2 ) return FALSE;
 
-	lstrcpy( TransChatMessage.szMessage , szDmgMsg );
+	Priston::Text::Copy( TransChatMessage.szMessage , szDmgMsg );
 	TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 	TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 	TransChatMessage.dwIP = 0;
@@ -31411,7 +31413,7 @@ int	rsTrade_PersonalShop( rsPLAYINFO *lpPlayInfo , rsPLAYINFO *lpPlayInfo2 , smT
 				///////////////////////// 디버그용 출력 //////////////////////
 				rsDebugMessageToClient( lpPlayInfo , "> 개인상점 구입 신청" );
 
-				wsprintf( szBuff , "> 개인상점 구입 신청 ( %d %d )" , lpPlayInfo->dwMyShopTradeTime/1000 , dwPlayServTime/1000 );
+				std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "> 개인상점 구입 신청 ( %d %d )" , lpPlayInfo->dwMyShopTradeTime/1000 , dwPlayServTime/1000 );
 				rsDebugMessageToClient( lpPlayInfo , szBuff );
 
 #endif
@@ -31423,7 +31425,7 @@ int	rsTrade_PersonalShop( rsPLAYINFO *lpPlayInfo , rsPLAYINFO *lpPlayInfo2 , smT
 				lpPlayInfo->dwMyShopTradeTime = dwPlayServTime + 500;			//0.5초 구입 제한 대기
 #ifdef _TEST_SERVER
 				///////////////////////// 디버그용 출력 //////////////////////
-				wsprintf( szBuff , "> 개인상점 구입 대기 ( %d %d )" , lpPlayInfo->dwMyShopTradeTime/1000 , dwPlayServTime/1000 );
+				std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "> 개인상점 구입 대기 ( %d %d )" , lpPlayInfo->dwMyShopTradeTime/1000 , dwPlayServTime/1000 );
 				rsDebugMessageToClient( lpPlayInfo , szBuff );
 #endif
 
@@ -31513,7 +31515,7 @@ int	rsTrade_PersonalShop( rsPLAYINFO *lpPlayInfo , rsPLAYINFO *lpPlayInfo2 , smT
 
 #ifdef _TEST_SERVER
 	///////////////////////// 디버그용 출력 //////////////////////
-	wsprintf( szBuff , "> 개인상점 메세지 ( %d )" , lpMyShopItem->SendFlag );
+	std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "> 개인상점 메세지 ( %d )" , lpMyShopItem->SendFlag );
 	rsDebugMessageToClient( lpPlayInfo2 , szBuff );
 #endif
 
@@ -31758,7 +31760,7 @@ int	rsMorifEventMessage( smCHAR *lpChar )
 
 	if ( lpChar->lpTargetPlayInfo && lpChatMsg ) {
 
-		wsprintf( TransChatMessage.szMessage , "%s: %s " , lpChar->smCharInfo.szName , lpChatMsg );
+		std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), "%s: %s " , lpChar->smCharInfo.szName , lpChatMsg );
 		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 		TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 		TransChatMessage.dwIP = 0;
@@ -31794,7 +31796,7 @@ int	rsMollyWolfEventMessage( smCHAR *lpChar )
 
 	if ( lpChar->lpTargetPlayInfo && lpChatMsg ) {
 
-		wsprintf( TransChatMessage.szMessage , "%s: %s " , lpChar->smCharInfo.szName , lpChatMsg );
+		std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), "%s: %s " , lpChar->smCharInfo.szName , lpChatMsg );
 		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 		TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 		TransChatMessage.dwIP = 0;
@@ -31830,7 +31832,7 @@ int	rsChichenDayEventMessage( smCHAR *lpChar )
 
 	if ( lpChar->lpTargetPlayInfo && lpChatMsg ) {
 
-		wsprintf( TransChatMessage.szMessage , "%s: %s " , lpChar->smCharInfo.szName , lpChatMsg );
+		std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), "%s: %s " , lpChar->smCharInfo.szName , lpChatMsg );
 		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 		TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 		TransChatMessage.dwIP = 0;
@@ -31876,7 +31878,7 @@ int	rsQuestMasterMessage( smCHAR *lpChar , rsPLAYINFO *lpPlayInfo )
 		dist = x*x+z*z;
 		//거리 계산
 		if ( dist<DIST_TRANSLEVEL_LOW && abs(x)<TRANS_VIEW_LIMIT && abs(z)<TRANS_VIEW_LIMIT ) {
-			wsprintf( TransChatMessage.szMessage , "%s: %s " , lpChar->smCharInfo.szName , lpChatMsg );
+			std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), "%s: %s " , lpChar->smCharInfo.szName , lpChatMsg );
 			TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 			TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 			TransChatMessage.dwIP = 0;
@@ -31913,7 +31915,7 @@ int	rsSantaGoblinEventMessage( smCHAR *lpChar )
 
 	if ( lpChar->lpTargetPlayInfo && lpChatMsg ) {
 
-		wsprintf( TransChatMessage.szMessage , "%s: %s " , lpChar->smCharInfo.szName , lpChatMsg );
+		std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), "%s: %s " , lpChar->smCharInfo.szName , lpChatMsg );
 		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 		TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 		TransChatMessage.dwIP = 0;
@@ -32865,7 +32867,7 @@ int	rsBlessCastle_SoulFountainMain()
 
 				rsBlessCastle.SoulFountain_PotionCount--;
 
-				wsprintf( TransChatMessage.szMessage , srMsg_038 , lpPlayInfo->smCharInfo.szName , rsBlessCastle.SoulFountain_PotionCount );
+				std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), srMsg_038 , lpPlayInfo->smCharInfo.szName , rsBlessCastle.SoulFountain_PotionCount );
 				TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 				TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 				TransChatMessage.dwIP = 0;
@@ -33262,44 +33264,43 @@ int RecordBlessCastleLog( rsUSER_LIST_TOP10 *lpUserListDamageTop10 )
 	int cnt;
 
 	GetLocalTime( &st );
-	wsprintf( szFileName , filenameBlessCaslte , HackLogDirectory , st.wMonth , st.wDay );
+	std::snprintf( szFileName , Priston::Text::Capacity(szFileName), filenameBlessCaslte , HackLogDirectory , st.wMonth , st.wDay );
 
 
-	wsprintf( szBuff2, "=================== Check Time [ %d:%d:%d ] =====================\r\n" ,
+	std::snprintf( szBuff2, Priston::Text::Capacity(szBuff2), "=================== Check Time [ %d:%d:%d ] =====================\r\n" ,
 		st.wHour, st.wMinute , st.wSecond );
 
 
 	for(cnt=0;cnt<10;cnt++) {
 
-		wsprintf( szBuff, "%d> ClanCode[%d] Damage:%d Count:%d \r\n" ,
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff), "%d> ClanCode[%d] Damage:%d Count:%d \r\n" ,
 			cnt+1 ,
 			lpUserListDamageTop10->dwUserCode[cnt] ,
 			lpUserListDamageTop10->Damage[cnt] ,
-			lpUserListDamageTop10->Damage[cnt] ,
 			lpUserListDamageTop10->Counter[cnt] );
 
-		lstrcat( szBuff2 , szBuff );
+		Priston::Text::Append( szBuff2 , szBuff );
 
 	}
 
-	wsprintf( szBuff, "* Tower Crystal ( %d %d %d %d )\r\n" , 
+	std::snprintf( szBuff, Priston::Text::Capacity(szBuff), "* Tower Crystal ( %d %d %d %d )\r\n" , 
 		lpUserListDamageTop10->bCrystalTowerCount[0],
 		lpUserListDamageTop10->bCrystalTowerCount[1],
 		lpUserListDamageTop10->bCrystalTowerCount[2],
 		lpUserListDamageTop10->bCrystalTowerCount[3] );
 
-	lstrcat( szBuff2 , szBuff );
+	Priston::Text::Append( szBuff2 , szBuff );
 
 
 	if ( rsBlessCastle.lpChar_ValhallaTower && rsBlessCastle.lpChar_ValhallaTower->Flag && rsBlessCastle.lpChar_ValhallaTower->smCharInfo.dwCharSoundCode==snCHAR_SOUND_CASTLE_TOWER_B ) {
-		wsprintf( szBuff, "* ValhallaTower ( %d:%d )/( %d/%d )\r\n" , 
+		std::snprintf( szBuff, Priston::Text::Capacity(szBuff), "* ValhallaTower ( %d:%d )/( %d/%d )\r\n" , 
 			rsBlessCastle.lpChar_ValhallaTower->smMonsterInfo.PotionCount , 
 			rsBlessCastle.lpChar_ValhallaTower->smCharInfo.Life[0],
 
 			rsBlessCastle.lpChar_ValhallaTower->sObject_DisplayLife[0],
 			rsBlessCastle.lpChar_ValhallaTower->sObject_DisplayLife[1] );
 
-		lstrcat( szBuff2 , szBuff );
+		Priston::Text::Append( szBuff2 , szBuff );
 	}
 
 
@@ -33318,14 +33319,14 @@ int RecordBlessCastleSetup( rsPLAYINFO *lpPlayInfo , smTRANS_BLESSCASTLE *lpBles
 	char	szBuff2[4096];
 
 	GetLocalTime( &st );
-	wsprintf( szFileName , filenameBlessCaslte , HackLogDirectory , st.wMonth , st.wDay );
+	std::snprintf( szFileName , Priston::Text::Capacity(szFileName), filenameBlessCaslte , HackLogDirectory , st.wMonth , st.wDay );
 
-	wsprintf( szBuff , "%d:%d:%d - Name(%s)/IP(%s) MasterClan(%d) Price(%d)\r\n" ,
+	std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "%d:%d:%d - Name(%s)/IP(%s) MasterClan(%d) Price(%d)\r\n" ,
 		st.wHour , st.wMinute , st.wSecond ,
 		lpPlayInfo->smCharInfo.szName , lpPlayInfo->lpsmSock->szIPAddr ,
 		rsBlessCastle.dwMasterClan , lpBlessCastleSetup->Price );
 
-	wsprintf( szBuff2 , "%s=> TaxRate(%d) Tower(%d %d %d %d %d %d) Mercenary(%d %d %d) ClanSkill(%d)\r\n\r\n", szBuff ,
+	std::snprintf( szBuff2 , Priston::Text::Capacity(szBuff2), "%s=> TaxRate(%d) Tower(%d %d %d %d %d %d) Mercenary(%d %d %d) ClanSkill(%d)\r\n\r\n", szBuff ,
 		lpBlessCastleSetup->TaxRate ,
 		lpBlessCastleSetup->Tower[0] , lpBlessCastleSetup->Tower[1] , lpBlessCastleSetup->Tower[2] ,
 		lpBlessCastleSetup->Tower[3] , lpBlessCastleSetup->Tower[4] , lpBlessCastleSetup->Tower[5] ,
@@ -33492,7 +33493,7 @@ DWORD rsLowLevelItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar )
 			TRANS_CHATMESSAGE TransChatMessage;
 
 			if ( lpPlayInfo->AdminMode ) {
-				wsprintf( TransChatMessage.szMessage , "필연적 아이템 과의 만남( %d )" , SelCnt );
+				std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), "필연적 아이템 과의 만남( %d )" , SelCnt );
 				TransChatMessage.code = smTRANSCODE_CHATMESSAGE;
 				TransChatMessage.dwIP = 0;
 				TransChatMessage.dwObjectSerial = 0;
@@ -33606,7 +33607,7 @@ int rsStartUser_PresentItem( rsPLAYINFO *lpPlayInfo )
 
 
 	if ( lpDefItem ) {
-		wsprintf( TransChatMessage.szMessage , srMsg_StartUser_PresentItem , lpDefItem->Item.ItemName );
+		std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), srMsg_StartUser_PresentItem , lpDefItem->Item.ItemName );
 		TransChatMessage.code = smTRANSCODE_MESSAGEBOX;
 		TransChatMessage.dwIP = 0;
 		TransChatMessage.dwObjectSerial = 0;
@@ -33642,16 +33643,16 @@ int rsSendUserID_MainServer( rsPLAYINFO *lpPlayInfo )
 	smTransCharCommand.LParam = 0;
 	smTransCharCommand.SParam = 0;
 
-	lstrcpy( smTransCharCommand.szId , lpPlayInfo->szID );
-	lstrcpy( smTransCharCommand.szName , lpPlayInfo->szName );
+	Priston::Text::Copy( smTransCharCommand.szId , lpPlayInfo->szID );
+	Priston::Text::Copy( smTransCharCommand.szName , lpPlayInfo->szName );
 
 	return rsSendGameServer( lpPlayInfo->lpsmSock , &smTransCharCommand );
 }
 
 int rsRecvUserID_MainServer( rsPLAYINFO *lpPlayInfo , smTRANS_CHAR_COMMAND2 *lpTransCharCommand )
 {
-	lstrcpy( lpPlayInfo->szUserExpTimeID , lpTransCharCommand->szId );
-	lstrcpy( lpPlayInfo->szUserExpTimeName , lpTransCharCommand->szName );
+	Priston::Text::Copy( lpPlayInfo->szUserExpTimeID , lpTransCharCommand->szId );
+	Priston::Text::Copy( lpPlayInfo->szUserExpTimeName , lpTransCharCommand->szName );
 
 	if ( lpPlayInfo->dwExpGameTimeCheck==0 )
 		bSql_GetExpGameTime( lpPlayInfo , 0 );
@@ -33695,28 +33696,28 @@ int rsDispay_GameTime( rsPLAYINFO *lpPlayInfo , DWORD dwTimeOld )//해외
 	//----[ a. 3시간 미만 ]
 	if ( gTime>=1*60 && gTimeOld<1*60 ) 
 	{//1시간째
-		wsprintf( TransChatMessage.szMessage , MSG_TL_1_00 ); 
+		std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), MSG_TL_1_00 ); 
 	}
 	else if ( gTime>=2*60 && gTimeOld<2*60 ) 
 	{//2시간째
-		wsprintf( TransChatMessage.szMessage , MSG_TL_2_00 ); 
+		std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), MSG_TL_2_00 ); 
 	}
 	//----[ b. 3시간 초과 ~ 5시간 미만 ]
 	else if ( gTime>=3*60 && gTimeOld<3*60 ) 
 	{//3시간째
-		wsprintf( TransChatMessage.szMessage , MSG_TL_3_00 ); 
+		std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), MSG_TL_3_00 ); 
 	}
 	else if ( gTime>=(3*60+30) && gTimeOld<(3*60+30) ) 
 	{//3시간30분째
-		wsprintf( TransChatMessage.szMessage , MSG_TL_3_30 ); 
+		std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), MSG_TL_3_30 ); 
 	}
 	else if ( gTime>=4*60 && gTimeOld<4*60 ) 
 	{//4시간째
-		wsprintf( TransChatMessage.szMessage , MSG_TL_4_00 ); 
+		std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), MSG_TL_4_00 ); 
 	}
 	else if ( gTime>=(4*60+30) && gTimeOld<(4*60+30) ) 
 	{//4시간30분째
-		wsprintf( TransChatMessage.szMessage , MSG_TL_4_30 ); 
+		std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), MSG_TL_4_30 ); 
 	}
 	//----[ c. 5시간 초과 ]
 	else if ( gTime>=5*60  ) 
@@ -33724,7 +33725,7 @@ int rsDispay_GameTime( rsPLAYINFO *lpPlayInfo , DWORD dwTimeOld )//해외
 		Remainder = gTime % 60; // 분을 찾는다
 		OldRemainder = gTimeOld % 60;
 
-		wsprintf( TransChatMessage.szMessage , MSG_TL_X_00 ); 
+		std::snprintf( TransChatMessage.szMessage , Priston::Text::Capacity(TransChatMessage.szMessage), MSG_TL_X_00 ); 
 
 		if( OldRemainder<15 && Remainder>=15 )
 		{//15분

@@ -1,3 +1,5 @@
+#include "core/text/BoundedText.h"
+#include <cstdio>
 #include "persistence/FileWriteQueue.h"
 #include "core/text/ScriptTokens.h"
 #include "game/actors/progression/Experience.h"
@@ -401,7 +403,7 @@ int SetServerID( char *szID , char *szServerID )
 	int cnt,len;
 
 	if ( rsServerConfig.TT_DataServer_Count ) {
-		lstrcpy( szFile , szID );
+		Priston::Text::Copy( szFile , szID );
 		len = lstrlen(szFile);
 		for(cnt=len-1;cnt>=0;cnt--) {
 			if ( szFile[cnt]=='@' ) {
@@ -528,7 +530,7 @@ static int GetWareHouseFile_Backup( char *szName , char *szFileName , int Day )
 	char *szID = szName;
 	char szBuff[256];
 
-	wsprintf( szBuff , "%s\\%d" , rsServerConfig.szBackupPath , Day ); 
+	std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "%s\\%d" , rsServerConfig.szBackupPath , Day ); 
 
 	if ( szID[4]==0 && szID[3]>='0' && szID[3]<='9' && (
 		((szID[0]=='c' || szID[0]=='C') && (szID[1]=='o' || szID[1]=='O') && (szID[2]=='m' || szID[2]=='M')) || 
@@ -561,39 +563,39 @@ int CreateDataServerDirectory()
 
 	CreateDirectory( "DataServer" , NULL );				//디렉토리 생성
 	
-	wsprintf( szBuff , "DataServer\\%s" , szRecordUserInfoDir );
+	std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "DataServer\\%s" , szRecordUserInfoDir );
 	CreateDirectory( szBuff , NULL );				//디렉토리 생성
-	wsprintf( szBuff , "DataServer\\%s" , szRecordUserDataDir );
+	std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "DataServer\\%s" , szRecordUserDataDir );
 	CreateDirectory( szBuff , NULL );				//디렉토리 생성
-	wsprintf( szBuff , "DataServer\\%s" , szRecordWareHouseDir );
+	std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "DataServer\\%s" , szRecordWareHouseDir );
 	CreateDirectory( szBuff , NULL );				//디렉토리 생성
-	wsprintf( szBuff , "DataServer\\%s" , szRecordUserBackupDataDir );
+	std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "DataServer\\%s" , szRecordUserBackupDataDir );
 	CreateDirectory( szBuff , NULL );				//디렉토리 생성
-	wsprintf( szBuff , "DataServer\\%s" , szRecordDeleteDir );
+	std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "DataServer\\%s" , szRecordDeleteDir );
 	CreateDirectory( szBuff , NULL );				//디렉토리 생성
 
 
 	for( cnt=0;cnt<256;cnt++ ) {
-		wsprintf( szBuff , "DataServer\\%s\\%d" , szRecordUserInfoDir , cnt );
+		std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "DataServer\\%s\\%d" , szRecordUserInfoDir , cnt );
 		CreateDirectory( szBuff , NULL );			//디렉토리 생성
 	}
 	for( cnt=0;cnt<256;cnt++ ) {
-		wsprintf( szBuff , "DataServer\\%s\\%d" , szRecordUserDataDir , cnt );
+		std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "DataServer\\%s\\%d" , szRecordUserDataDir , cnt );
 		CreateDirectory( szBuff , NULL );			//디렉토리 생성
 	}
 	for( cnt=0;cnt<256;cnt++ ) {
-		wsprintf( szBuff , "DataServer\\%s\\%d" , szRecordWareHouseDir , cnt );
+		std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "DataServer\\%s\\%d" , szRecordWareHouseDir , cnt );
 		CreateDirectory( szBuff , NULL );			//디렉토리 생성
 	}
 	for( cnt=0;cnt<256;cnt++ ) {
-		wsprintf( szBuff , "DataServer\\%s\\%d" , szRecordUserBackupDataDir , cnt );
+		std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "DataServer\\%s\\%d" , szRecordUserBackupDataDir , cnt );
 		CreateDirectory( szBuff , NULL );			//디렉토리 생성
 	}
 
 	//우편함 디렉토리 만들기
 	if ( CreateDirectory( szPostBoxDir , NULL ) ) {			//디렉토리 생성
 		for( cnt=0;cnt<256;cnt++ ) {
-			wsprintf( szBuff , "%s\\%d" , szPostBoxDir , cnt );
+			std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "%s\\%d" , szPostBoxDir , cnt );
 			CreateDirectory( szBuff , NULL );				//디렉토리 생성
 		}
 	}
@@ -936,7 +938,7 @@ int RecordGameData( sGAME_SAVE_INFO *lpGameSaveInfo )
 
 	//저장할 당시의 계정ID 저장
 	if ( lstrlen(UserAccount)<32 ) {
-		lstrcpy( lpGameSaveInfo->szMasterID , UserAccount );
+		Priston::Text::Copy( lpGameSaveInfo->szMasterID , UserAccount );
 	}
 
 	//클라이언트에서 집계한 획득한 경험치와 돈 기록
@@ -1130,7 +1132,7 @@ int rsRECORD_DBASE::MakeRecordData( smCHAR_INFO *lpCharInfo , sITEM *lpItems , s
 	sRECORD_ITEM	sRecordItem;
 	int		CompSize;
 
-	lstrcpy( TransRecordData.szHeader , szRecordHeader );
+	Priston::Text::Copy( TransRecordData.szHeader , szRecordHeader );
 	memcpy( &TransRecordData.smCharInfo , lpCharInfo , sizeof( smCHAR_INFO ) );
 
 	TransRecordData.smCharInfo.wVersion[0] = Version_CharInfo;
@@ -1360,7 +1362,7 @@ int rsRECORD_DBASE::ResotrRecordData( smCHAR_INFO *lpCharInfo , sITEM *lpItems ,
 */
 	if ( smConfig.DebugMode && smConfig.szFile_Player[0] ) {
 		//운영자는 스킨 바꾸기 가능
-		lstrcpy( lpCharInfo->szModelName ,  smConfig.szFile_Player );
+		Priston::Text::Copy( lpCharInfo->szModelName ,  smConfig.szFile_Player );
 		lpCharInfo->szModelName[0] = 0;
 	}
 
@@ -1552,7 +1554,7 @@ int rsRECORD_DBASE::ResotrRecordData( smCHAR_INFO *lpCharInfo , sITEM *lpItems ,
 			//이벤트 아이템 날짜맞춰 제거
 			SetFlag = FALSE;
 
-			wsprintf( szMsgBuff , mgItemTimeOut , sRecordItem.sItemInfo.ItemName );
+			std::snprintf( szMsgBuff , Priston::Text::Capacity(szMsgBuff), mgItemTimeOut , sRecordItem.sItemInfo.ItemName );
 			AddChatBuff( szMsgBuff , 0 );
 		
 		//	if ( sRecordItem.sItemInfo.CODE==(sinOR2|sin01) ) 
@@ -2891,7 +2893,7 @@ int rsRECORD_DBASE::RecvRecordDataFromClient( TRANS_RECORD_DATAS *lpTransRecord 
 			TransRecordData.GameSaveInfo.PosZ = town.z;
 		}
 		//저장할 당시의 계정ID 저장
-		lstrcpy( TransRecordData.GameSaveInfo.szMasterID , lpPlayInfo->szID );
+		Priston::Text::Copy( TransRecordData.GameSaveInfo.szMasterID , lpPlayInfo->szID );
 
 		//서버DB에 데이타 저장요구
 		//if ( rsSaveRecData( &TransRecordData , 0,  szFile , szBackupFile )==FALSE ) {
@@ -3393,7 +3395,7 @@ int rsRECORD_DBASE::SendUserDataToClient( char *szID , smWINSOCK *lpsmSock , cha
 
 	GetUserInfoFile( szID , szFileInfo );
 
-	lstrcpy( LastAcessID , szID );
+	Priston::Text::Copy( LastAcessID , szID );
 
  	hFind = FindFirstFile( szFileInfo , &ffd );
 	FindClose( hFind );
@@ -3404,8 +3406,8 @@ int rsRECORD_DBASE::SendUserDataToClient( char *szID , smWINSOCK *lpsmSock , cha
 
 		//파일이 없을때 신규 생성
 		ZeroMemory( &sPlayUserData , sizeof( sPLAY_USER_DATA ) );
-		lstrcpy( sPlayUserData.szID , szID );
-		lstrcpy( sPlayUserData.szHeader , "PS_TAILID 1.10" );
+		Priston::Text::Copy( sPlayUserData.szID , szID );
+		Priston::Text::Copy( sPlayUserData.szHeader , "PS_TAILID 1.10" );
 
 		fp = fopen( szFileInfo , "wb" );
 		if ( !fp ) return FALSE;
@@ -3423,8 +3425,8 @@ int rsRECORD_DBASE::SendUserDataToClient( char *szID , smWINSOCK *lpsmSock , cha
 		if ( lstrcmpi( sPlayUserData.szID , szID )!=0 ) {
 			//파일이 없을때 신규 생성
 			ZeroMemory( &sPlayUserData , sizeof( sPLAY_USER_DATA ) );
-			lstrcpy( sPlayUserData.szID , szID );
-			lstrcpy( sPlayUserData.szHeader , "PS_TAILID 1.10" );
+			Priston::Text::Copy( sPlayUserData.szID , szID );
+			Priston::Text::Copy( sPlayUserData.szHeader , "PS_TAILID 1.10" );
 
 			fp = fopen( szFileInfo , "wb" );
 			if ( !fp ) return FALSE;
@@ -3435,7 +3437,7 @@ int rsRECORD_DBASE::SendUserDataToClient( char *szID , smWINSOCK *lpsmSock , cha
 
 	TransUserCharInfo.code = smTRANSCODE_ID_SETUSERINFO;
 	TransUserCharInfo.size = sizeof(TRANS_USERCHAR_INFO);
-	lstrcpy( TransUserCharInfo.szID , szID );
+	Priston::Text::Copy( TransUserCharInfo.szID , szID );
 
 	FindCnt = 0;
 	DeleteCnt = 0;
@@ -3455,9 +3457,9 @@ int rsRECORD_DBASE::SendUserDataToClient( char *szID , smWINSOCK *lpsmSock , cha
 
 					lpCharInfo = (_TRANS_CHAR_INFO *)&TransUserCharInfo.CharInfo[FindCnt];
 
-					lstrcpy( lpCharInfo->szName , TransRecordData.smCharInfo.szName );
-					lstrcpy( lpCharInfo->szModelName , TransRecordData.smCharInfo.szModelName );
-					lstrcpy( lpCharInfo->szModelName2 , TransRecordData.smCharInfo.szModelName2 );
+					Priston::Text::Copy( lpCharInfo->szName , TransRecordData.smCharInfo.szName );
+					Priston::Text::Copy( lpCharInfo->szModelName , TransRecordData.smCharInfo.szModelName );
+					Priston::Text::Copy( lpCharInfo->szModelName2 , TransRecordData.smCharInfo.szModelName2 );
 
 					lpCharInfo->Brood = TransRecordData.smCharInfo.Brood;
 					lpCharInfo->dwArmorCode = 0;
@@ -3558,7 +3560,7 @@ int rsRECORD_DBASE::InsertCharData( char *szID , char *szName , int Mode )
 
 	for( cnt=0;cnt<sPLAY_CHAR_MAX;cnt++) {
 		if ( !sPlayUserData.szCharName[cnt][0] ) {
-			lstrcpy( sPlayUserData.szCharName[cnt] , szName );
+			Priston::Text::Copy( sPlayUserData.szCharName[cnt] , szName );
 			fp = fopen( szFile , "wb" );
 			if ( fp ) {
 				fwrite( &sPlayUserData , sizeof( sPLAY_USER_DATA ) , 1, fp );
@@ -4458,15 +4460,15 @@ int ImportTTServerUser( char *szID , char *szServerID )
 
 			GetUserDataFile2( sPlayUserData.szCharName[cnt] , szFile2 , szServerID );
 
-			wsprintf( szName , "%s@%s" , sPlayUserData.szCharName[cnt] , szServerID );
-			lstrcpy( sPlayUserData.szCharName[cnt] , szName );
+			std::snprintf( szName , Priston::Text::Capacity(szName), "%s@%s" , sPlayUserData.szCharName[cnt] , szServerID );
+			Priston::Text::Copy( sPlayUserData.szCharName[cnt] , szName );
 
 			ZeroMemory( &TransRecordData , sizeof(TRANS_RECORD_DATA) );
 			Priston::LegacyRecordData::Load(szFile2, TransRecordData);
 			if ( TransRecordData.size>0 ) {
 				GetUserDataFile( sPlayUserData.szCharName[cnt] , szFile2 );
-				lstrcpy( TransRecordData.smCharInfo.szName , szName );
-				lstrcpy( TransRecordData.GameSaveInfo.szMasterID , szID );
+				Priston::Text::Copy( TransRecordData.smCharInfo.szName , szName );
+				Priston::Text::Copy( TransRecordData.GameSaveInfo.szMasterID , szID );
 
 				size = TransRecordData.size;
 				if ( size<16384 ) size = 16384;
@@ -4479,7 +4481,7 @@ int ImportTTServerUser( char *szID , char *szServerID )
 
 	GetUserInfoFile( szID , szFile );
 
-	lstrcpy( sPlayUserData.szID , szID );
+	Priston::Text::Copy( sPlayUserData.szID , szID );
 
 	fp = fopen( szFile , "wb" );
 	if ( fp ) {
@@ -4605,10 +4607,10 @@ int rsSaveRecData( TRANS_RECORD_DATA *lpTransRecordData , rsPLAYINFO *lpPlayInfo
 		}
 
 		lpTransRecordData->smCharInfo.szName[sizeof(lpTransRecordData->smCharInfo.szName)-1] = 0;
-		lstrcpy( sRecDataBuff[sRecDataBuffCount].szName , lpTransRecordData->smCharInfo.szName );
+		Priston::Text::Copy( sRecDataBuff[sRecDataBuffCount].szName , lpTransRecordData->smCharInfo.szName );
 
-		lstrcpy( sRecDataBuff[sRecDataBuffCount].szFileName , szFileName );
-		lstrcpy( sRecDataBuff[sRecDataBuffCount].szBackupFileName , szBackupFileName );
+		Priston::Text::Copy( sRecDataBuff[sRecDataBuffCount].szFileName , szFileName );
+		Priston::Text::Copy( sRecDataBuff[sRecDataBuffCount].szBackupFileName , szBackupFileName );
 		memcpy( &sRecDataBuff[sRecDataBuffCount].TransRecData , lpTransRecordData , lpTransRecordData->size );
 		sRecDataBuffCount++;
 
@@ -4702,13 +4704,13 @@ int	rsLoadPostBox( rsPLAYINFO	*lpPlayInfo )
 			pb=p;p=GetWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);	//받을 캐릭터 이름
 			if ( strBuff[0] ) {
 				strBuff[31] = 0;
-				lstrcpy( lpPostItem->szCharName , strBuff );
+				Priston::Text::Copy( lpPostItem->szCharName , strBuff );
 			}
 
 			pb=p;p=GetWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);	//아이템 코드
 			if ( strBuff[0] ) {
 				strBuff[31] = 0;
-				lstrcpy( lpPostItem->szItemCode , strBuff );
+				Priston::Text::Copy( lpPostItem->szItemCode , strBuff );
 
 				if ( lstrcmpi( strBuff , "MONEY" )==0 ) {		//돈
 					lpPostItem->dwItemCode = sinGG1|sin01;
@@ -4730,27 +4732,27 @@ int	rsLoadPostBox( rsPLAYINFO	*lpPlayInfo )
 			pb=p;p=GetWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);	//특화 코드 ( 직업 코드 )
 			if ( strBuff[0] ) {
 				strBuff[31] = 0;
-				lstrcpy( lpPostItem->szSpeJob , strBuff );
+				Priston::Text::Copy( lpPostItem->szSpeJob , strBuff );
 				lpPostItem->dwJobCode = static_cast<DWORD>( std::clamp( std::strtoll( strBuff , nullptr , 10 ) , 0LL , static_cast<long long>(INT_MAX) ) );
 			}
 
 			pb=p;p=GetWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);	//설명
 			if ( strBuff[0] ) {
 				strBuff[127] = 0;
-				lstrcpy( lpPostItem->szDoc , strBuff );
+				Priston::Text::Copy( lpPostItem->szDoc , strBuff );
 			}
 
 			pb=p;p=GetWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);	//인증코드
 			if ( strBuff[0] ) {
 				strBuff[63] = 0;
-				lstrcpy( lpPostItem->szFormCode , strBuff );
+				Priston::Text::Copy( lpPostItem->szFormCode , strBuff );
 				lpPostItem->dwFormCode = atoi(strBuff);
 			}
 
 			pb=p;p=GetWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);	//암호코드
 			if ( strBuff[0] ) {
 				strBuff[16] = 0;
-				lstrcpy( lpPostItem->szPassCode , strBuff );
+				Priston::Text::Copy( lpPostItem->szPassCode , strBuff );
 				lpPostItem->dwPassCode = GetSpeedSum( strBuff );
 				lpPostItem->dwParam[0] = TRUE;
 			}
@@ -4785,7 +4787,7 @@ int	rsSavePostBox( rsPLAYINFO	*lpPlayInfo )
 
 		if ( lpPlayInfo->lpPostBoxItem->PostItem[cnt].Flag ) {
 
-			wsprintf( strBuff , "%s		%s		%s		\"%s\"	%s	%s\r\n", 
+			std::snprintf( strBuff , Priston::Text::Capacity(strBuff), "%s		%s		%s		\"%s\"	%s	%s\r\n", 
 				lpPlayInfo->lpPostBoxItem->PostItem[cnt].szCharName,
 				lpPlayInfo->lpPostBoxItem->PostItem[cnt].szItemCode, 
 				lpPlayInfo->lpPostBoxItem->PostItem[cnt].szSpeJob,
@@ -4960,9 +4962,9 @@ int SaveCloseUserRecord( char *szUserName , int Level , int Exp , int Money  )
 	int		TotalMoney = 0;
 
 
-	wsprintf( szFileName , "UserRecord.txt"  );
+	std::snprintf( szFileName , Priston::Text::Capacity(szFileName), "UserRecord.txt"  );
 
-	wsprintf( szBuff , "%s		레벨(%d)	경험치(%d)	돈(%d)\r\n",szUserName , Level , Exp , Money );
+	std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "%s		레벨(%d)	경험치(%d)	돈(%d)\r\n",szUserName , Level , Exp , Money );
 
 	Priston::Persistence::FileWriteQueue::Instance().Append( "" , szFileName , std::string( szBuff , lstrlen(szBuff) ) );
 
@@ -4977,9 +4979,9 @@ int SaveWareHouseRecord( char *szUserName , int Money , int Weight1,int Weight2 
 	int		TotalMoney = 0;
 
 
-	wsprintf( szFileName , "UserRecord.txt"  );
+	std::snprintf( szFileName , Priston::Text::Capacity(szFileName), "UserRecord.txt"  );
 
-	wsprintf( szBuff , "ID( %s )	창고돈(%d)	무게( %d/%d )\r\n",szUserName , Money  , Weight1 ,Weight2 );
+	std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "ID( %s )	창고돈(%d)	무게( %d/%d )\r\n",szUserName , Money  , Weight1 ,Weight2 );
 
 	Priston::Persistence::FileWriteQueue::Instance().Append( "" , szFileName , std::string( szBuff , lstrlen(szBuff) ) );
 
@@ -5272,7 +5274,7 @@ int CheckWareHouseData( char *szFile )
 
 	if ( WareHouse.Weight[0]>WareHouse.Weight[1] || WareHouse.Money>=RECORD_MONEY_LIMIT ) {
 
-		lstrcpy( szName , szFile );
+		Priston::Text::Copy( szName , szFile );
 		len = lstrlen( szName );
 
 		for( cnt=0;cnt<len;cnt++ ) {
@@ -5306,16 +5308,16 @@ int CheckUserDataFull()
 
 	for( UserCnt=0;UserCnt<256;UserCnt++ ) {
 
-		wsprintf( szFindPath , "DataServer\\UserData\\%d\\*.dat" ,UserCnt );
+		std::snprintf( szFindPath , Priston::Text::Capacity(szFindPath), "DataServer\\UserData\\%d\\*.dat" ,UserCnt );
 
-		wsprintf( szMsgBuff , "캐릭터 확인중 ( %d/255 ) - %d", UserCnt,CharCount );
+		std::snprintf( szMsgBuff , Priston::Text::Capacity(szMsgBuff), "캐릭터 확인중 ( %d/255 ) - %d", UserCnt,CharCount );
 		SetWindowText( hDialog, szMsgBuff );
 
 
 		hFindHandle = FindFirstFile( szFindPath , &fd );
 		if ( hFindHandle!=INVALID_HANDLE_VALUE ) {
 			while(1) {
-				lstrcpy( szUserName , fd.cFileName );
+				Priston::Text::Copy( szUserName , fd.cFileName );
 				len = lstrlen( szUserName );
 
 				for( cnt=0;cnt<len;cnt++ ) {
@@ -5356,15 +5358,15 @@ int CheckWareHouseDataFull()
 
 	for( UserCnt=0;UserCnt<256;UserCnt++ ) {
 
-		wsprintf( szFindPath , "DataServer\\WareHouse\\%d\\*.war",UserCnt );
+		std::snprintf( szFindPath , Priston::Text::Capacity(szFindPath), "DataServer\\WareHouse\\%d\\*.war",UserCnt );
 
-		wsprintf( szMsgBuff , "아이템보관소 확인중 ( %d/255 ) - %d", UserCnt , CharCount );
+		std::snprintf( szMsgBuff , Priston::Text::Capacity(szMsgBuff), "아이템보관소 확인중 ( %d/255 ) - %d", UserCnt , CharCount );
 		SetWindowText( hDialog, szMsgBuff );
 
 		hFindHandle = FindFirstFile( szFindPath , &fd );
 		if ( hFindHandle!=INVALID_HANDLE_VALUE ) {
 			while(1) {
-				lstrcpy( szUserName , fd.cFileName );
+				Priston::Text::Copy( szUserName , fd.cFileName );
 				len = lstrlen( szUserName );
 
 				for( cnt=0;cnt<len;cnt++ ) {
@@ -5374,7 +5376,7 @@ int CheckWareHouseDataFull()
 					}
 				}
 
-				wsprintf( szUserPath , "DataServer\\WareHouse\\%d\\%s" ,UserCnt, fd.cFileName );
+				std::snprintf( szUserPath , Priston::Text::Capacity(szUserPath), "DataServer\\WareHouse\\%d\\%s" ,UserCnt, fd.cFileName );
 				CheckWareHouseData( szUserPath );
 
 				CharCount++;
@@ -5643,8 +5645,8 @@ int RestoreBackupData( char *szListFile , char *BackupPath )
 				///////////////// 경로 설정 ///////////////////
 				GetUserInfoFile( decode , szInfoFile );
 				GetUserDataFile( strBuff , szDestDataFile );
-				lstrcpy( szSrcDataFile , BackupPath );
-				lstrcat( szSrcDataFile , szDestDataFile );
+				Priston::Text::Copy( szSrcDataFile , BackupPath );
+				Priston::Text::Append( szSrcDataFile , szDestDataFile );
 				///////////////////////////////////////////////
 
 				flag = TRUE;
@@ -5674,7 +5676,7 @@ int RestoreBackupData( char *szListFile , char *BackupPath )
 								//만들 캐릭이 존재 하지 않는다 . 계정에 캐릭 삽입
 								for( cnt=0;cnt<sPLAY_CHAR_MAX;cnt++) {
 									if ( !sPlayUserData.szCharName[cnt][0] ) {
-										lstrcpy( sPlayUserData.szCharName[cnt] , strBuff );
+										Priston::Text::Copy( sPlayUserData.szCharName[cnt] , strBuff );
 										fp2 = fopen( szInfoFile , "wb" );
 										if ( fp2 ) {
 											fwrite( &sPlayUserData , sizeof( sPLAY_USER_DATA ) , 1, fp2 );
@@ -5686,7 +5688,7 @@ int RestoreBackupData( char *szListFile , char *BackupPath )
 							}
 							else {
 								flag = FALSE;
-								wsprintf( szLogBuff , "%s (%s) -> 실패 ( 신규캐릭이존재 )\r\n", decode , strBuff );
+								std::snprintf( szLogBuff , Priston::Text::Capacity(szLogBuff), "%s (%s) -> 실패 ( 신규캐릭이존재 )\r\n", decode , strBuff );
 								fwrite( szLogBuff , lstrlen( szLogBuff ) , 1, fp3 );
 							}
 						}
@@ -5694,22 +5696,22 @@ int RestoreBackupData( char *szListFile , char *BackupPath )
 						if ( flag ) {
 							//파일 복사
 
-							wsprintf( szFile , "BackupUser\\%s.dat" ,strBuff );
+							std::snprintf( szFile , Priston::Text::Capacity(szFile), "BackupUser\\%s.dat" ,strBuff );
 							CopyFile( szDestDataFile , szFile , TRUE );
 
 							CopyFile( szSrcDataFile , szDestDataFile , FALSE );
 
-							wsprintf( szLogBuff , "%s (%s) -> 성공\r\n", decode , strBuff );
+							std::snprintf( szLogBuff , Priston::Text::Capacity(szLogBuff), "%s (%s) -> 성공\r\n", decode , strBuff );
 							fwrite( szLogBuff , lstrlen( szLogBuff ) , 1, fp3 );
 						}
 					}
 					else {
-						wsprintf( szLogBuff , "%s (%s) -> 실패 ( 계정이없음 )\r\n", decode , strBuff );
+						std::snprintf( szLogBuff , Priston::Text::Capacity(szLogBuff), "%s (%s) -> 실패 ( 계정이없음 )\r\n", decode , strBuff );
 						fwrite( szLogBuff , lstrlen( szLogBuff ) , 1, fp3 );
 					}
 				}
 				else {
-					wsprintf( szLogBuff , "%s (%s) -> 실패 ( 소스파일없음 )\r\n", decode , strBuff );
+					std::snprintf( szLogBuff , Priston::Text::Capacity(szLogBuff), "%s (%s) -> 실패 ( 소스파일없음 )\r\n", decode , strBuff );
 					fwrite( szLogBuff , lstrlen( szLogBuff ) , 1, fp3 );
 				}
 			}

@@ -36,6 +36,11 @@ foreach(conversion
         REQUIRED_FILES "${original_client_dir}/${input}")
 endforeach()
 
+add_executable(PristonBoundedTextTests "${PROJECT_SOURCE_DIR}/tests/BoundedTextTests.cpp")
+target_include_directories(PristonBoundedTextTests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(PristonBoundedTextTests PRIVATE PristonBuildOptions)
+add_test(NAME bounded-text COMMAND PristonBoundedTextTests)
+
 add_executable(PristonFixedPointTests "${PROJECT_SOURCE_DIR}/tests/FixedPointTests.cpp")
 target_link_libraries(PristonFixedPointTests PRIVATE PristonEngineCore)
 add_test(NAME fixed-point-contracts COMMAND PristonFixedPointTests)

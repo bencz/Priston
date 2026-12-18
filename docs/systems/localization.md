@@ -125,6 +125,13 @@ random-job keys), `GetSpecJobCode()` in the same file (after its numeric and
 - Every string literal in the English headers is ASCII. Many of them keep the
   original Korean comments in CP949 bytes (`e_sinMsg.h` most of all); edit them
   as byte-preserving text, never re-encode the file.
+- Text written into a fixed array is bounded by the array (`core/text/BoundedText.h`): `Priston::Text::Copy` and
+  `Append` cut what does not fit and always end the text, and formatting is
+  `std::snprintf(text, Priston::Text::Capacity(text), ...)`, which keeps the compiler's format checks (now errors).
+  `Capacity`, `Copy` and `Append` refuse a pointer, so the bound is never a pointer's size; a copy into an array at
+  an offset uses `CopyBounded` with the room left. `bounded-text` checks the cuts and terminators. The server
+  (`OnSever.cpp`, `record.cpp`) was converted first: converting showed three format bugs (a name printed with `%d`,
+  two `%d` without arguments in a log, and a damage ranking whose count printed the damage).
 - Every C/C++ source is ASCII or CP949, without a byte order mark; `source-encoding`
   (`tools/tests/test_source_encoding.py`) fails on a BOM, on bytes that are not
   CP949 and on a UTF-8 file. MSVC reads and emits them as CP949

@@ -83,6 +83,8 @@ Applies throughout this repository. Follow the user's explicit instructions firs
 - Place code by domain under `src/` (`game`, `presentation`, `render`, `network`, `persistence`, `Server`, `core`,
   `platform`, `smLib3d`), never in a generic utilities folder. A file that grows past one responsibility is split by
   topic; a move removes the old definition instead of leaving a second path.
+- Text into a fixed array is bounded by the array: `Priston::Text::Copy`/`Append` (`core/text/BoundedText.h`) and
+  `std::snprintf(text, Priston::Text::Capacity(text), ...)`, never `lstrcpy`, `lstrcat`, `strcpy` or `wsprintf`.
 - Use named constants and the shared codes (`smTRANSCODE_*`, `ActionPattern` values, `fONE`), never raw numbers that
   repeat them. Keep units explicit: world fixed point (`fONE`), angles, animation frames and the 70 Hz logic clock
   are different units.
