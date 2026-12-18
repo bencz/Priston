@@ -149,12 +149,12 @@ For manual CMake usage, use a CMake version supporting your Visual Studio
 generator, set `VCPKG_ROOT`, then run:
 
 ```powershell
-cmake --preset windows-vulkan -G "Visual Studio 18 2026"
+cmake --preset windows-vulkan
 cmake --build --preset windows-vulkan --parallel 8
 ctest --test-dir build/windows-vulkan -C Release --output-on-failure
 ```
 
-Use `Visual Studio 17 2022` for VS 2022. Multi-configuration Visual Studio
+The preset uses `Visual Studio 18 2026`; for VS 2022 add `-G "Visual Studio 17 2022"`. Multi-configuration Visual Studio
 builds select Release through `--config Release` (already set in the build
 preset), rather than `CMAKE_BUILD_TYPE` alone.
 

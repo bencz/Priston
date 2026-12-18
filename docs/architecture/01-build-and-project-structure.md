@@ -53,7 +53,7 @@ server-sqlite preset as a dependency-free minimal server.
 | linux-scalar | inherited Linux configuration | Vulkan, x86 SIMD disabled | SQLite | both |
 | server-sqlite | Ninja, RelWithDebInfo | Vulkan engine library (not used by the server role) | SQLite | server |
 | server-postgresql | inherited server configuration | Vulkan engine library (not used by the server role) | PostgreSQL | server |
-| windows-vulkan | Visual Studio 17 2022, x64, x64-windows triplet; Release build preset | Vulkan | SQLite | both |
+| windows-vulkan | Visual Studio 18 2026, x64, x64-windows triplet; Release build preset | Vulkan | SQLite | both |
 
 Vulkan is the only renderer; there is no renderer cache option and no
 renderer-selection definition. The Direct3D 11 and OpenGL backends, their
@@ -259,12 +259,13 @@ exit codes and restores the previous PowerShell location.
 For manual Visual Studio use, select the installed generator and Release:
 
 ```powershell
-cmake --preset windows-vulkan -G "Visual Studio 18 2026"
+cmake --preset windows-vulkan
 cmake --build --preset windows-vulkan
 ctest --test-dir build/windows-vulkan -C Release --output-on-failure
 ```
 
-Use the VS 2022 generator name for VS 2022. Do not change a configured directory
+For VS 2022 add `-G "Visual Studio 17 2022"` (`tools/build-windows.ps1` picks the generator of the installed
+Visual Studio). Do not change a configured directory
 to another generator; use a separate build directory/configuration.
 
 Runtime outputs go directly to bin/Client and bin/Server for both single- and
